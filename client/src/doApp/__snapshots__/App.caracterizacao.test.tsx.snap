@@ -237,23 +237,29 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Deixa passar (a ficha atravessa): [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null,"janela":true,"grade":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Deixa ver (a visão atravessa): [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":false,"door":null,"janela":true,"grade":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Parede interna: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Clicar para andar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Furtividade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Quem anda deixa rastro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Mostrar a paisagem além da beira do prédio: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Quem manda aqui: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Contorno: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Manchas do chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Chão leve: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Render fiel (minimapa): [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Moldura com título: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Mostrar grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Grudar Token no centro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Grudar Parede na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Grudar Objeto na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Mostrar paredes tortas: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Transparente: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Soar alarme ao disparar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Travar no lugar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior"},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Clicar para andar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Furtividade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Quem anda deixa rastro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Molduras desenhadas: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Mostrar a paisagem além da beira do prédio: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Sombra macia no chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Mato na beira de trilha e água: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "O telhado abre só no que a ficha vê: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Copas cobrem o chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Quem manda aqui: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Contorno: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Manchas do chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Chão leve: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Render fiel (minimapa): [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Moldura com título: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Mostrar grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Grudar Token no centro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Grudar Parede na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Grudar Objeto na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Mostrar paredes tortas: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Transparente: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Soar alarme ao disparar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
 ]
 `;
 
@@ -262,24 +268,30 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Trancada: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal"}}]",
   "Secreta: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true}}]",
   "Jogador pode espiar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Parede interna: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Clicar para andar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Furtividade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Quem anda deixa rastro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Mostrar a paisagem além da beira do prédio: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Quem manda aqui: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Contorno: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Manchas do chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Chão leve: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Render fiel (minimapa): [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Moldura com título: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Mostrar grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Grudar Token no centro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Grudar Parede na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Grudar Objeto na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Mostrar paredes tortas: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Transparente: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
-  "Soar alarme ao disparar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior"}]",
+  "Parede interna: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Travar no lugar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Clicar para andar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Furtividade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Quem anda deixa rastro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Molduras desenhadas: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Mostrar a paisagem além da beira do prédio: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Sombra macia no chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Mato na beira de trilha e água: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "O telhado abre só no que a ficha vê: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Copas cobrem o chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Quem manda aqui: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Contorno: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Manchas do chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Chão leve: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Render fiel (minimapa): [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Moldura com título: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Mostrar grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Grudar Token no centro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Grudar Parede na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Grudar Objeto na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Mostrar paredes tortas: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Transparente: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Soar alarme ao disparar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
 ]
 `;
 
@@ -291,7 +303,12 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Clicar para andar: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Furtividade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Quem anda deixa rastro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Molduras desenhadas: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Mostrar a paisagem além da beira do prédio: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Sombra macia no chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Mato na beira de trilha e água: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "O telhado abre só no que a ficha vê: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Copas cobrem o chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Quem manda aqui: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Contorno: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Manchas do chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
@@ -313,25 +330,31 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Hachurado: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Preenchido: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "É água: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Travado: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Oculto para jogadores: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Clicar para andar: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Furtividade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Quem anda deixa rastro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Mostrar a paisagem além da beira do prédio: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Quem manda aqui: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Contorno: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Manchas do chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Chão leve: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Render fiel (minimapa): {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Moldura com título: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Mostrar grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Grudar Token no centro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Grudar Parede na grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Grudar Objeto na grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Mostrar paredes tortas: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Transparente: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Soar alarme ao disparar: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Terreno difícil: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Travado: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Oculto para jogadores: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Clicar para andar: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Furtividade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Quem anda deixa rastro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Molduras desenhadas: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Mostrar a paisagem além da beira do prédio: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Sombra macia no chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Mato na beira de trilha e água: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "O telhado abre só no que a ficha vê: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Copas cobrem o chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Quem manda aqui: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Contorno: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Manchas do chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Chão leve: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Render fiel (minimapa): {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Moldura com título: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Mostrar grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Grudar Token no centro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Grudar Parede na grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Grudar Objeto na grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Mostrar paredes tortas: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Transparente: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Soar alarme ao disparar: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
 ]
 `;
 
@@ -360,6 +383,8 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </div>
 </div>
 <div class="lb-editor__base">
+<div class="bm-ancora">
+</div>
 <div class="lb-toolbar-dock">
 <div class="lb-toolbar" role="toolbar" aria-label="Ferramentas do mapa">
 <span class="lb-toolbar__placa" aria-hidden="true">
@@ -868,6 +893,10 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -881,6 +910,7 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -917,11 +947,22 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -953,6 +994,45 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -2349,12 +2429,16 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -3144,6 +3228,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -3157,6 +3245,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -3193,11 +3282,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -3229,6 +3329,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -4625,12 +4764,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -5081,6 +5224,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -5094,6 +5241,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -5130,11 +5278,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -5166,6 +5325,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -6562,12 +6760,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -7140,6 +7342,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -7153,6 +7359,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -7189,11 +7396,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -7225,6 +7443,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -8621,12 +8878,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -9043,6 +9304,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -9056,6 +9321,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -9092,11 +9358,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -9128,6 +9405,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -10524,12 +10840,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -11068,6 +11388,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -11081,6 +11405,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -11117,11 +11442,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -11153,6 +11489,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -12549,12 +12924,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -13078,6 +13457,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -13091,6 +13474,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -13127,11 +13511,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -13163,6 +13558,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -14559,12 +14993,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -15096,6 +15534,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -15109,6 +15551,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -15145,11 +15588,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -15181,6 +15635,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -16577,12 +17070,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -17116,6 +17613,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -17129,6 +17630,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -17165,11 +17667,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -17201,6 +17714,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -18597,12 +19149,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -19020,6 +19576,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -19033,6 +19593,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -19069,11 +19630,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -19105,6 +19677,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -20501,12 +21112,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -20950,6 +21565,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -20963,6 +21582,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -20999,11 +21619,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -21035,6 +21666,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -22431,12 +23101,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -22902,6 +23576,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -22915,6 +23593,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -22951,11 +23630,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -22987,6 +23677,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -24383,12 +25112,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -25259,6 +25992,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <span class="gr-cartao__rot">Piso</span>
 <span class="gr-cartao__resumo">Térreo</span>
 </button>
+<button type="button" class="gr-cartao">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 12h14 M13 6.5l5.5 5.5-5.5 5.5">
+</path>
+</svg>
+<span class="gr-cartao__rot">Movimento</span>
+<span class="gr-cartao__resumo">No chão</span>
+</button>
 </div>
 </div>
 </div>
@@ -25267,6 +26008,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -25280,6 +26025,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -25316,11 +26062,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -25352,6 +26109,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -26748,12 +27544,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -27280,6 +28080,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -27293,6 +28097,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -27329,11 +28134,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -27365,6 +28181,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -28761,12 +29616,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -29363,12 +30222,27 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 </div>
 </section>
+<section class="lb-section" aria-label="Cadeado">
+<h2 class="lb-eyebrow">Cadeado</h2>
+<div class="lb-field">
+<label class="lb-switch">
+<span>Travar no lugar</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</div>
+</section>
 </div>
 </div>
 <div class="gr-folha" data-pagina="cena" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -29382,6 +30256,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -29418,11 +30293,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -29454,6 +30340,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -30850,12 +31775,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -31625,12 +32554,27 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 </div>
 </div>
+<section class="lb-section" aria-label="Cadeado">
+<h2 class="lb-eyebrow">Cadeado</h2>
+<div class="lb-field">
+<label class="lb-switch">
+<span>Travar no lugar</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</div>
+</section>
 </div>
 </div>
 <div class="gr-folha" data-pagina="cena" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -31644,6 +32588,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -31680,11 +32625,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -31716,6 +32672,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -33112,12 +34107,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -33595,6 +34594,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Lago, rio ou mar: com o relevo ligado, fica plana, sem virar morro, e não segura penhasco.</p>
 </div>
+<div class="lb-movimento">
+<label class="lb-switch">
+<span>Terreno difícil</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</div>
 <section class="lb-section lb-collapsible lb-advanced--subgrupo" data-secao="advanced">
 <h3 class="lb-collapsible__heading">
 <button type="button" class="lb-collapsible__toggle" aria-expanded="false" aria-controls="<id>-body">
@@ -33737,6 +34744,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -33750,6 +34761,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -33786,11 +34798,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -33822,6 +34845,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -35218,12 +36280,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -35711,12 +36777,27 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 </section>
+<section class="lb-section" aria-label="Cadeado">
+<h2 class="lb-eyebrow">Cadeado</h2>
+<div class="lb-field">
+<label class="lb-switch">
+<span>Travar no lugar</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" type="checkbox">
+</span>
+</label>
+</div>
+</section>
 </div>
 </div>
 <div class="gr-folha" data-pagina="cena" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -35730,6 +36811,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -35766,11 +36848,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -35802,6 +36895,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -37198,12 +38330,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -37906,6 +39042,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -37919,6 +39059,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -37955,11 +39096,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -37991,6 +39143,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -39387,12 +40578,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -40072,6 +41267,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -40085,6 +41284,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -40121,11 +41321,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -40157,6 +41368,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -41553,12 +42803,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -42213,6 +43467,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -42226,6 +43484,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -42262,11 +43521,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -42298,6 +43568,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -43694,12 +45003,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -44423,6 +45736,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -44436,6 +45753,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -44472,11 +45790,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -44508,6 +45837,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -45904,12 +47272,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
@@ -46570,6 +47942,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Esta cena</h2>
 <p class="gr-sub-pagina">Mapa da caracterização, 20 × 15 casas de 50 px</p>
+<div class="lb-field gr-paginas__visual-novo">
+<button type="button" class="lb-btn lb-btn--block" aria-describedby="<id>">Ligar o visual novo</button>
+<p id="<id>" class="lb-field__hint">Sombras, luzes, bordas, telhados e fichas desta cena ganham o desenho novo. Os jogadores veem igual. Ctrl+Z desfaz.</p>
+</div>
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
@@ -46583,6 +47959,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
+<div class="gr-paginas__vida">
 <div class="lb-field">
 <span id="<id>" class="lb-field__title">Ruído do mestre</span>
 <div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
@@ -46619,11 +47996,22 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+</div>
+<div class="lb-field gr-molduras" data-fichas-da-cena="">
+<h2 class="lb-eyebrow">Visual das fichas</h2>
+<label class="lb-switch">
+<span>Molduras desenhadas</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada ficha tem o aro liso de sempre.</p>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
-<label class="lb-vista__linha">Prédio<input maxlength="60" value="">
+<label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -46655,6 +48043,45 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </div>
 <p class="lb-field__hint" aria-live="polite">O desenho de hoje, com texturas. Os jogadores veem igual.</p>
+</div>
+<div class="lb-field gr-sombras" data-sombras-da-cena="">
+<h2 class="lb-eyebrow">Sombras</h2>
+<label class="lb-switch">
+<span>Sombra macia no chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, cada parede, móvel e carimbo fica com a sombra de antes.</p>
+</div>
+<div class="lb-field bv-ficha" data-bordas-do-mapa="">
+<h2 class="lb-eyebrow">Bordas vivas</h2>
+<div class="bv-bloco" data-borda-da-beira="">
+<label class="lb-switch">
+<span>Mato na beira de trilha e água</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
+</div>
+</div>
+<div class="lb-field lb-coberturas" data-coberturas-da-cena="">
+<h2 class="lb-eyebrow">Telhado e copa</h2>
+<label class="lb-switch">
+<span>O telhado abre só no que a ficha vê</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, a casa abre inteira para quem entra.</p>
+<label class="lb-switch">
+<span>Copas cobrem o chão</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Desligado, as árvores ficam no chão, atrás das fichas.</p>
 </div>
 <div class="lb-zona gr-paginas">
 <div class="gr-fichas">
@@ -48051,12 +49478,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-agenda">
+<div class="lb-agenda" tabindex="-1">
 <p class="lb-agenda__agora" aria-live="polite">Agora: dia 1, Aurora</p>
 <div class="lb-cenas__acoes">
 <button type="button" class="lb-btn" title="Avança a hora da mesa um apito e move as esteiras e cabines da cena">Próximo apito</button>
 <button type="button" class="lb-btn lb-btn--ghost" title="Vai à Aurora do dia seguinte">Próximo dia</button>
 </div>
+<button type="button" class="lb-agenda__criar">
+<b>Criar calendário</b>
+<span>Meses, luas e estações do seu mundo. A hora passa a mudar a luz das cenas externas.</span>
+</button>
 <p class="lb-agenda__vazio">Nenhum evento marcado.</p>
 <form class="lb-agenda__form" aria-label="Novo evento">
 <div class="lb-field">
