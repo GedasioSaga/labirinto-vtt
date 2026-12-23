@@ -175,18 +175,21 @@ test('Mundo que muda: o mestre liga a Chave geral à Energia, a Bia puxa, o mest
   const estado = mestre.getByLabel('Muda o estado')
   await expect(estado, 'escolher a alavanca deveria mostrar "Muda o estado"').toBeVisible()
   await estado.selectOption({ label: 'Energia' })
-  await expect(mestre.getByLabel('Para', { exact: true })).toHaveValue('Desligada')
+  // O chat do mestre também tem um "Para" (sussurro, item 41, 22/12/2026): o da alavanca é o da seção Muda o mundo, a
+  // <section> mais perto do "Muda o estado".
+  const mudaOMundo = estado.locator('xpath=ancestor::section[1]')
+  const para = mudaOMundo.getByLabel('Para', { exact: true })
+  await expect(para).toHaveValue('Desligada')
   await expect(mestre.getByRole('checkbox', { name: 'Perguntar antes' })).toBeChecked()
   // Com "Liga a: Nenhuma", a ajuda fala do estado, não de uma porta; a frase de onde vem a lista fica à vista.
   await expect(mestre.getByText('Puxar a alavanca abre ou fecha esta porta')).toHaveCount(0)
   await expect(mestre.getByText(/Sem porta nem água/)).toBeVisible()
   // A frase de onde vem a lista é o balão do "?" da linha "Para": abre quando o mestre para o ponteiro em cima.
-  await mestre.getByLabel('Para', { exact: true }).hover()
+  await para.hover()
   await expect(mestre.getByText(/O que muda vem de Energia Desligada/)).toBeVisible()
   if (PRINTS !== '') await mestre.screenshot({ path: resolve(PRINTS, 'programa-mestre-liga-1280.png') })
   // "Ao acionar" (19/12/2026) tem o próprio "Puxar de novo" (o radiogroup de "Mais opções"): a busca fica dentro da
-  // seção Muda o mundo, a <section> mais perto do "Muda o estado", e o campo dela é o select "Volta ao que era".
-  const mudaOMundo = estado.locator('xpath=ancestor::section[1]')
+  // seção Muda o mundo, e o campo dela é o select "Volta ao que era".
   const deNovo = mudaOMundo.getByRole('combobox', { name: 'Puxar de novo', exact: true })
   await expect(deNovo, 'o "Puxar de novo" da seção Muda o mundo começa em "Volta ao que era"').toHaveValue('volta')
   await deNovo.scrollIntoViewIfNeeded()
