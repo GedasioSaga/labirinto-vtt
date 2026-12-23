@@ -70,9 +70,11 @@ const PASSOS_DO_ARRASTO = 10
 const SALA_CLARA = { x0: 384, y0: 256, x1: 640, y1: 384 }
 const SALA_ESCURA = { x0: 704, y0: 512, x1: 960, y1: 640 }
 /** Ponto dentro de cada sala, longe do nome: serve para selecionar e para
- *  conferir a cor do chão. */
-const DENTRO_DA_CLARA = { x: 410, y: 284 }
-const DENTRO_DA_ESCURA = { x: 730, y: 540 }
+ *  conferir a cor do chão. Fica no canto de baixo à direita: desde 22/12/2026
+ *  (38459e073, itens 1 e 2) a parede do mapa novo deita sombra no chão, para
+ *  baixo e para a direita, e o canto de cima à esquerda está na sombra dela. */
+const DENTRO_DA_CLARA = { x: 600, y: 345 }
+const DENTRO_DA_ESCURA = { x: 920, y: 601 }
 /** Ponto vazio do mapa, para tirar a seleção antes de fotografar. */
 const VAZIO = { x: 1120, y: 160 }
 /** Canto para onde o ponteiro sai antes de fotografar. */
