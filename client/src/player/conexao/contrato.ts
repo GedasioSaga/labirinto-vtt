@@ -776,7 +776,7 @@ export interface PlayerConnection extends PedidosDaCampanha {
   vivoTiro(vivo: Omit<TiroVivo, 'rodada'>): boolean
   /** TIRO: a rodada acabou (o sino, ou desistiu pela pausa). Uma vez por rodada. */
   fimTiro(fim: TiroNumeros & { desfecho: TiroDesfecho }): boolean
-  /** TIRO: a tela fechou e o estado do tiro sai (a rodada aberta a tela já mandou como desistida, pelo `fimTiro`). */
+  /** TIRO: a tela fechou e o estado do tiro sai. Com a barraca aberta, o mestre fica sabendo que ela a largou, e pode chamar de novo. */
   fecharTiro(): void
   /**
    * MINHAS FICHAS EM OUTRAS CENAS — "Olhar por…": pede ao mestre para ver a

@@ -325,7 +325,7 @@ describe('a volta da queda: o que acabou no mestre chega à tela dela', () => {
     expect(m.s.pesca()[0]?.participantes.map((p) => [p.nome, p.status])).toEqual([['Ana', 'saiu'], ['Bia', 'saiu']])
   })
 
-  it('tiro: disse "Agora não" numa barraca e tocou no pino de outra, e a outra abre; no meio da rodada, não', () => {
+  it('tiro: disse "Agora não" numa barraca e tocou no pino de outra, e a outra abre; no meio da rodada também', () => {
     const OUTRO = 'pino-jogo-2'
     const barraca: MinigameDoPino = { ...MINIGAME_TIRO_PADRAO, entrada: 'pino', permitida: 'escolha' }
     const m = mesaComQueda(salao({ pins: [pino(PINO, barraca), pino(OUTRO, barraca)] }), AS_DUAS)
@@ -339,10 +339,12 @@ describe('a volta da queda: o que acabou no mestre chega à tela dela', () => {
     expect(ana.estado().tiro?.convite.pinId).toBe(OUTRO)
     expect(ana.conexao.prontoTiro('normal')).toBe(true)
     m.escoa()
+    // Fechar a tela no meio da rodada larga a barraca: a tentativa foi gasta, e ela não fica presa ali.
     ana.conexao.fecharTiro()
     expect(ana.conexao.pedirTiro(PINO)).toBe(true)
     m.escoa()
-    expect(ana.estado().tiroRecusado?.motivo).toBe('ocupado')
+    expect(ana.estado().tiroRecusado).toBeUndefined()
+    expect(ana.estado().tiro?.convite.pinId).toBe(PINO)
   })
 
   it.each<{ jogo: 'pesca' | 'tiro' | 'danca'; minigame: MinigameDoPino; fecha(ana: PaginaDaMesa): void; fechaFora: boolean }>(

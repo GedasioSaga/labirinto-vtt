@@ -386,5 +386,10 @@
  * `npc` na linha do chat, só com `fromMaster`; `visual` no efeito `golpe`; `poupadas` na mira e nos pedidos de habilidade e
  * de item; `aDedo` dentro das formas de área; `luz.passagem` e `luz.horaSolar` na vista. O resto (sombras, bordas, copas,
  * áreas presas, molduras) vai dentro do mapa, pelo recorte.
+ *
+ * 22/12/2026 (o convite dos minijogos numa regra só, `regras/convite/`), tudo aditivo. Jogador -> mestre: `danca.desistir` e
+ * `tiro.desistir` (só a `sessao`; o "Agora não" e a tela fechada no meio); mestre antigo recusa (`error invalid_message`)
+ * e segue achando que ela está lá. Campos do convite: `pronto` (dança, fogo, bolha e alavanca), só no repetido da volta e só
+ * se o mestre a tem pronta; `chamada` (pesca e tiro), da segunda chamada em diante na mesma sessão. Página antiga ignora os dois.
  */
 export const PROTOCOL_VERSION = 1

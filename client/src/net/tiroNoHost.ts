@@ -1,9 +1,12 @@
 import { DIF, medalha, passou, pontosMaximos, pontosMaximosPorAcertos, tirosMaximos } from '../minigames/tiro/sim'
 import type { DificuldadeTiro, MedalhaTiro, MinigameTiro } from '../minigames/tiro/tipos'
+import { JOGOS_DE_CONVITE } from '../regras/convite/vidaDoConvite'
+import { criarConviteDoMinijogo } from './conviteDoMinijogo'
 import { criarDespedidas, type Despedidas } from './despedidasDosMinijogos'
 import type {
   TiroConviteMessage,
   TiroDesfecho,
+  TiroDesistirMessage,
   TiroEstadoMessage,
   TiroFimMessage,
   TiroHostMessage,
@@ -116,6 +119,10 @@ interface Participante {
   nome: string
   status: TiroStatus
   usadas: number
+  /** Quantas vezes entrou nesta barraca (cada chamada ou pedido que abre a tela do zero). */
+  chamada: number
+  /** Fechou a tela: a volta da conexão não a reabre. */
+  fechou?: true
   dificuldade?: DificuldadeTiro
   /** A rodada aberta agora (só em `atirando`) e quando o host a liberou. */
   rodada?: { n: number; dificuldade: DificuldadeTiro; inicioEm: number }
@@ -139,6 +146,8 @@ export interface TiroNoHost {
   pronto(playerId: string, msg: TiroProntoMessage): SaidaDoTiro[]
   vivo(playerId: string, msg: TiroVivoMessage): SaidaDoTiro[]
   fim(playerId: string, msg: TiroFimMessage): SaidaDoTiro[]
+  /** Fechou a tela ("Agora não", ou no meio da rodada): larga a barraca, e pode ser chamada de novo. */
+  desistir(playerId: string, msg: TiroDesistirMessage): SaidaDoTiro[]
   /** "Pausar para todos" do pino. `null` = nada a fazer. */
   pausar(pinId: string): SaidaDoTiro[] | null
   retomar(pinId: string): SaidaDoTiro[] | null
@@ -152,8 +161,16 @@ export interface TiroNoHost {
 }
 
 const ativa = (s: Tiro): boolean => s.fase === 'aberta' || s.fase === 'pausa'
+/** Quem foi chamada anda pela regra do convite, nas palavras do tiro: aqui o Pronto já é a rodada, e quem recusou também `saiu`. */
+const { acontece, naMesa } = criarConviteDoMinijogo<TiroStatus>(JOGOS_DE_CONVITE.tiro, {
+  convidada: 'convidado',
+  jogando: 'atirando',
+  terminou: 'terminou',
+  recusou: 'saiu',
+  saiu: 'saiu',
+})
 /** Na barraca: recebe pausa, retomada e encerramento. */
-const naBarraca = (p: Participante): boolean => p.status === 'convidado' || p.status === 'atirando'
+const naBarraca = (p: Participante): boolean => naMesa(p.status)
 
 /** A última rodada, para a mesa dos colegas: as mesmas palavras do placar do mestre (`estadoNoPlacar`). */
 function ultimaNoFio(r: TiroRodadaNoMestre | undefined): TiroUltimaRodada | undefined {
@@ -227,6 +244,7 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
       premio: { ...m.premio },
       consequencia: { ...m.consequencia },
       participantes: s.participantes.map((item) => ({ playerId: item.playerId, nome: item.nome })),
+      ...(p.chamada > 1 ? { chamada: p.chamada } : {}),
     }
   }
 
@@ -255,8 +273,9 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
 
   /** Entra (ou volta) com as tentativas zeradas: só o mestre faz isso (chamar ou reabrir). */
   const entrar = (s: Tiro, jogador: { playerId: string; nome: string }): Participante => {
-    const novo: Participante = { playerId: jogador.playerId, nome: jogador.nome, status: 'convidado', usadas: 0, rodadas: [] }
     const i = s.participantes.findIndex((p) => p.playerId === jogador.playerId)
+    const chamada = i === -1 ? 1 : s.participantes[i].chamada + 1
+    const novo: Participante = { playerId: jogador.playerId, nome: jogador.nome, status: 'convidado', usadas: 0, chamada, rodadas: [] }
     if (i === -1) s.participantes.push(novo)
     else s.participantes[i] = novo
     return novo
@@ -277,15 +296,28 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
       return p === undefined ? [] : fazer(s, p)
     })
 
+  /** A rodada acabou (até o sino, largada ou perdida na queda): sem tentativa sobrando ela terminou, senão volta ao convite. */
+  const depoisDaRodada = (s: Tiro, p: Participante, evento: 'repetir' | 'cair'): void => {
+    p.rodada = undefined
+    p.vivo = undefined
+    acontece(p, p.usadas >= s.conf.minigame.tentativas ? 'terminar' : evento)
+  }
+
   /** Fecha a rodada aberta do participante no placar (sem números novos: vale o último vivo). */
   const fecharRodada = (s: Tiro, p: Participante, desfecho: TiroDesfechoNoMestre): void => {
     const r = p.rodada
     if (r === undefined) return
     const v = p.vivo
     p.rodadas.push({ rodada: r.n, dificuldade: r.dificuldade, desfecho, pontos: v?.pontos ?? 0, tiros: v?.tiros ?? 0, acertos: v?.acertos ?? 0, medalha: null, passou: false })
-    p.rodada = undefined
-    p.vivo = undefined
-    p.status = p.usadas >= s.conf.minigame.tentativas ? 'terminou' : 'convidado'
+    depoisDaRodada(s, p, desfecho === 'saiu' ? 'cair' : 'repetir')
+  }
+
+  /** Ela largou a barraca: a rodada aberta fecha, e a tela não volta sozinha. Quem gastou todas as tentativas segue no placar como quem terminou. */
+  const largar = (s: Tiro, p: Participante, desfecho: 'desistiu' | 'saiu'): SaidaDoTiro[] => {
+    const atirava = p.status === 'atirando'
+    if (atirava) fecharRodada(s, p, desfecho)
+    p.fechou = true
+    return acontece(p, 'fechar') || atirava ? estadoATodos(s) : []
   }
 
   const mudarPausa = (pinId: string, de: TiroFase, nova: TiroFase, tipo: 'tiro.pausa' | 'tiro.retoma'): SaidaDoTiro[] | null => {
@@ -316,16 +348,15 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
         return p === undefined ? [] : [{ s, p }]
       })
       if (outras.some(({ p }) => p.status === 'atirando')) return { outbound: [], resultado: { ok: false, motivo: 'ocupado' } }
-      // A página não avisa que fechou a tela: tocar noutro pino prova que ele largou a barraca de antes. As tentativas que gastou lá ficam.
-      const largadas = outras.flatMap(({ s, p }) => {
-        if (p.status !== 'convidado') return []
-        p.status = 'saiu'
-        return estadoATodos(s)
-      })
+      // A página antiga não avisa que fechou a tela: tocar noutro pino prova que ela largou a barraca de antes. As tentativas que gastou lá ficam.
+      const largadas = outras.flatMap(({ s, p }) => largar(s, p, 'desistiu'))
       const s = sessaoAtiva(conf.pinId) ?? abrir(conf)
       const ja = s.participantes.find((p) => p.playerId === jogador.playerId && p.status !== 'saiu')
       // Quem já está (até sem tentativa) recebe o convite de novo com as tentativas que usou: tocar no pino não dá tentativa nova.
-      if (ja !== undefined) return { outbound: [...largadas, ...boasVindas(s, ja)], resultado: { ok: true, sessao: s.sessao } }
+      if (ja !== undefined) {
+        ja.fechou = undefined
+        return { outbound: [...largadas, ...boasVindas(s, ja)], resultado: { ok: true, sessao: s.sessao } }
+      }
       const antigo = s.participantes.find((p) => p.playerId === jogador.playerId)
       const p = entrar(s, jogador)
       // Quem caiu e volta pelo pino continua com as tentativas que gastou.
@@ -343,11 +374,11 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
       if (achado === null) return []
       const { s, p } = achado
       const m = s.conf.minigame
-      if (s.fase !== 'aberta' || p.status !== 'convidado' || p.usadas >= m.tentativas) return []
+      if (s.fase !== 'aberta' || p.usadas >= m.tentativas) return []
       // "Só Extremo" do mestre vale no host: a tela do jogador pode estar velha (ou mentir).
       if (m.permitida !== 'escolha' && m.permitida !== msg.dificuldade) return []
+      if (!acontece(p, 'aprontar')) return []
       p.usadas++
-      p.status = 'atirando'
       p.dificuldade = msg.dificuldade
       p.rodada = { n: p.usadas, dificuldade: msg.dificuldade, inicioEm: ctx.agora() }
       p.vivo = undefined
@@ -389,10 +420,13 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
       }
       const med = msg.desfecho === 'fim' ? medalha(r.dificuldade, msg.pontos) : null
       p.rodadas.push({ rodada: r.n, dificuldade: r.dificuldade, desfecho: msg.desfecho, pontos: msg.pontos, tiros: msg.tiros, acertos: msg.acertos, medalha: med, passou: passou(med, s.conf.minigame.meta) })
-      p.rodada = undefined
-      p.vivo = undefined
-      p.status = p.usadas >= s.conf.minigame.tentativas ? 'terminou' : 'convidado'
+      depoisDaRodada(s, p, 'repetir')
       return estadoATodos(s)
+    },
+
+    desistir(playerId, msg) {
+      const achado = doJogador(playerId, msg.sessao)
+      return achado === null ? [] : largar(achado.s, achado.p, 'desistiu')
     },
 
     pausar(pinId) {
@@ -421,7 +455,8 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
       const antiga = sessoes.get(conf.pinId)
       if (antiga === undefined || antiga.fase !== 'encerrada') return null
       const s = abrir(conf)
-      const voltam = antiga.participantes.filter((p) => p.status !== 'saiu' && ctx.conexaoDe(p.playerId) !== null && !ocupado(p.playerId))
+      // Também quem fechou a tela: é o mestre chamando todo mundo outra vez. A expulsa já não tem conexão.
+      const voltam = antiga.participantes.filter((p) => ctx.conexaoDe(p.playerId) !== null && !ocupado(p.playerId))
       const novos = voltam.map((p) => entrar(s, p))
       return [...novos.flatMap((p) => para(p, conviteDe(s, p))), ...estadoATodos(s)]
     },
@@ -429,7 +464,7 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
     entrou(playerId) {
       const fechadas = [...despedidas.values()].flatMap((doPino) => doPino.naVolta(playerId))
       const abertas = emCadaSessao(playerId, (s, p) => {
-        if (p.status === 'saiu') return []
+        if (p.status === 'saiu' || p.fechou === true) return []
         // No meio da rodada a aba nova perdeu o jogo: a tentativa foi gasta, e a barraca volta ao convite.
         if (p.status === 'atirando') {
           fecharRodada(s, p, 'saiu')
@@ -449,12 +484,7 @@ export function criarTiroNoHost(ctx: ContextoDoTiro): TiroNoHost {
     },
 
     esquecer(playerId) {
-      return emCadaSessao(playerId, (s, p) => {
-        if (p.status === 'saiu') return []
-        if (p.status === 'atirando') fecharRodada(s, p, 'saiu')
-        p.status = 'saiu'
-        return estadoATodos(s)
-      })
+      return emCadaSessao(playerId, (s, p) => largar(s, p, 'saiu'))
     },
 
     aoVivo() {

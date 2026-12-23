@@ -338,6 +338,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'tiro.pronto':
       case 'tiro.vivo':
       case 'tiro.fim':
+      case 'tiro.desistir':
         return handleTiro(clientId, msg, world)
       case 'jogoDeMesa.abrir':
       case 'jogoDeMesa.desafiar':

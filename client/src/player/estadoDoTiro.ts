@@ -59,17 +59,15 @@ export function textoDaRecusaDoTiro(motivo: TiroMotivoDaRecusa): string {
 }
 
 /**
- * A mensagem do tiro aplicada ao estado. Convite de sessão nova recomeça do
- * zero; o convite da mesma sessão (a volta da conexão) troca as tentativas e
- * fecha a rodada que estava na tela (o host já a deu por perdida). O resto só
- * vale para a sessão que está na tela.
+ * A mensagem do tiro aplicada ao estado. O convite recomeça do zero, também o
+ * da mesma sessão (a volta da conexão): o host já deu a rodada por perdida, as
+ * tentativas vêm no convite, e a pausa, se ainda vale, vem logo depois. O resto
+ * só vale para a sessão que está na tela.
  */
 export function receberTiro(atual: TiroDoJogador | undefined, msg: TiroDaSessaoMessage, agora: number): TiroDoJogador | undefined {
   if (msg.type === 'tiro.convite') {
     const { type: _type, ...convite } = msg
-    const convites = (atual?.convites ?? 0) + 1
-    if (atual !== undefined && atual.sessao === msg.sessao) return { ...atual, convite, convites, usadas: msg.usadas, pedindo: undefined, rodada: undefined }
-    return { sessao: msg.sessao, convite, convites, usadas: msg.usadas, pausada: false }
+    return { sessao: msg.sessao, convite, convites: (atual?.convites ?? 0) + 1, usadas: msg.usadas, pausada: false }
   }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
   switch (msg.type) {

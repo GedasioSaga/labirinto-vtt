@@ -405,6 +405,8 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
         return { outbound: tiroNoHost.vivo(playerId, msg) }
       case 'tiro.fim':
         return { outbound: tiroNoHost.fim(playerId, msg) }
+      case 'tiro.desistir':
+        return { outbound: tiroNoHost.desistir(playerId, msg) }
     }
   }
 

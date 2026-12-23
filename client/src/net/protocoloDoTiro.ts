@@ -27,7 +27,8 @@ import { leitorTolerante } from '../lib/fio/leitorTolerante'
  *    `tiro.recusado`;
  *  - jogador → mestre: `tiro.pedir` (o pino de "Jogador toca no pino"),
  *    `tiro.pronto` (a dificuldade: pede uma rodada), `tiro.vivo` (pontos,
- *    tiros, balas, no máximo 4 por segundo) e `tiro.fim` (o resultado).
+ *    tiros, balas, no máximo 4 por segundo), `tiro.fim` (o resultado) e
+ *    `tiro.desistir` (fechou a tela).
  *
  * As tentativas são contadas no HOST: só o `tiro.inicio` abre uma rodada. Cada
  * aparelho joga a própria rodada; o host confere os números contra o teto do
@@ -123,6 +124,8 @@ export interface TiroConviteMessage {
   participantes: TiroParticipante[]
   /** Repetido porque a conexão é nova: a página que fechou esta tela não a reabre. Ausente = a chamada de agora. */
   volta?: boolean
+  /** Qual chamada dela é esta, da segunda em diante, na mesma sessão. A tela fechada numa não vale para a seguinte. */
+  chamada?: number
 }
 
 export interface TiroEstadoMessage {
@@ -183,7 +186,13 @@ export interface TiroFimMessage extends TiroNumeros {
   desfecho: TiroDesfecho
 }
 
-export type TiroPlayerMessage = TiroPedirMessage | TiroProntoMessage | TiroVivoMessage | TiroFimMessage
+/** Fechou a tela: larga a barraca. As tentativas gastas ficam, e o mestre pode chamar de novo. */
+export interface TiroDesistirMessage {
+  type: 'tiro.desistir'
+  sessao: string
+}
+
+export type TiroPlayerMessage = TiroPedirMessage | TiroProntoMessage | TiroVivoMessage | TiroFimMessage | TiroDesistirMessage
 
 function textoEntre(value: unknown, min: number, max: number): value is string {
   return typeof value === 'string' && value.length >= min && value.length <= max
@@ -248,6 +257,8 @@ export function parseTiroPlayerMessage(value: unknown): TiroPlayerMessage | null
       if (!rodadaValida(value.rodada) || desfecho === undefined || numeros === null) return null
       return { type: 'tiro.fim', sessao, rodada: value.rodada, desfecho, ...numeros }
     }
+    case 'tiro.desistir':
+      return { type: 'tiro.desistir', sessao }
     default:
       return null
   }
@@ -283,7 +294,8 @@ export function parseTiroHostMessage(value: unknown): TiroHostMessage | null {
       if (!idValido(pinId) || !textoEntre(npc, 0, NPC_MAX_LENGTH) || !textoEntre(fala, 0, FALA_MAX_LENGTH) || !textoEntre(barraca, 0, BARRACA_MAX_LENGTH)) return null
       if (!rodadaValida(tentativas) || !inteiroEntre(usadas, 0, tentativas) || permitida === undefined || meta === undefined) return null
       if (premio === null || consequencia === null || participantes === null) return null
-      return { type: 'tiro.convite', sessao, pinId, npc, fala, barraca, tentativas, usadas, permitida, meta, premio, consequencia, participantes, ...(value.volta === true ? { volta: true } : {}) }
+      const chamada = contagem(value.chamada) ? { chamada: value.chamada } : {}
+      return { type: 'tiro.convite', sessao, pinId, npc, fala, barraca, tentativas, usadas, permitida, meta, premio, consequencia, participantes, ...(value.volta === true ? { volta: true } : {}), ...chamada }
     }
     case 'tiro.estado': {
       const fase = umDaLista(FASES_NO_FIO, value.fase)

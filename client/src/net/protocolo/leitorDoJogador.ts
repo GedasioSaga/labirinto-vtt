@@ -456,6 +456,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'tiro.pronto':
     case 'tiro.vivo':
     case 'tiro.fim':
+    case 'tiro.desistir':
       return parseTiroPlayerMessage(value)
     case 'jogoDeMesa.abrir':
     case 'jogoDeMesa.desafiar':

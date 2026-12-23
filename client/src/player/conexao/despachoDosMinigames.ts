@@ -14,7 +14,7 @@ import { parsePescaHostMessage, type PescaPlayerMessage } from '../../net/protoc
 import { parseJogoDeMesaHostMessage } from '../../net/protocoloDoJogoDeMesa'
 import { receberJogoDeMesa } from '../estadoDoJogoDeMesa'
 import { PESCA_RECUSA_AVISO_MS, receberPesca } from '../estadoDaPesca'
-import { parseTiroHostMessage } from '../../net/protocoloDoTiro'
+import { parseTiroHostMessage, type TiroPlayerMessage } from '../../net/protocoloDoTiro'
 import { receberTiro, TIRO_RECUSA_AVISO_MS } from '../estadoDoTiro'
 import { conviteAbreNaTela, type ProntosDados } from './conviteNaTela'
 import { OBJETO_RECUSA_AVISO_MS, DOCUMENTO_RECUSA_AVISO_MS } from './partesDoEstado'
@@ -39,21 +39,10 @@ export interface ContextoDoDespachoDosMinigames {
   readonly enviarBolha: (message: BolhaPlayerMessage) => boolean
   readonly enviarAlavanca: (message: AlavancaPlayerMessage) => boolean
   readonly enviarPesca: (message: PescaPlayerMessage) => boolean
+  readonly enviarTiro: (message: TiroPlayerMessage) => boolean
 }
 
 export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
-  /**
-   * O convite repetido na volta de uma queda, de uma tela que ela fechou: fica fechada, e quem tem como avisa o mestre
-   * de novo (o "Agora não" dado fora do ar não chegou a ele). A chamada nova abre, e esquece que fechou.
-   * `repetido`: na pesca, no tiro e na dança, o `volta` do convite. No fogo, na bolha e na alavanca cada chamada é
-   * uma sessão nova, e o convite da mesma sessão só vem de novo na volta.
-   */
-  function jaFechou({ pinId, sessao }: { pinId: string; sessao: string }, repetido: boolean): boolean {
-    if (repetido && ctx.telasQueFechou.get(pinId) === `${sessao}#1`) return true
-    ctx.telasQueFechou.delete(pinId)
-    return false
-  }
-
   /** As mensagens do mestre sobre os minigames, o jogo de mesa, o objeto, o documento e o puzzle. */
   function despacharMinigames(data: Record<string, unknown>): void {
     switch (data.type) {
@@ -298,7 +287,11 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         // A tela da mesa só olha: a barraca é de quem entrou nela.
         if (ctx.isTable) return
         const msg = parseTiroHostMessage(data)
-        if (msg === null || (msg.type === 'tiro.convite' && jaFechou(msg, msg.volta === true))) return
+        if (msg === null) return
+        if (msg.type === 'tiro.convite') {
+          const sabe = { repetido: msg.volta === true, mestreATemPronta: false }
+          if (!conviteAbreNaTela(ctx, 'tiro', { sessao: msg.sessao, convite: msg }, sabe, () => ctx.enviarTiro({ type: 'tiro.desistir', sessao: msg.sessao }))) return
+        }
         if (msg.type === 'tiro.recusado') {
           if (ctx.state.status !== 'playing') return
           const id = ctx.nextNoticeId++

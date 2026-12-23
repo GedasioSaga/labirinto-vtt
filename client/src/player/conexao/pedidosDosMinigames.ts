@@ -546,8 +546,10 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
     },
 
     fecharTiro() {
-      if (ctx.state.tiro === undefined) return
-      lembrarQueFechou(ctx.state.tiro)
+      const tiro = ctx.state.tiro
+      if (tiro === undefined) return
+      if (tiro.encerrada === undefined) ctx.enviarTiro({ type: 'tiro.desistir', sessao: tiro.sessao })
+      lembrarQueFechou(tiro)
       ctx.setState({ tiro: undefined })
     }
   }

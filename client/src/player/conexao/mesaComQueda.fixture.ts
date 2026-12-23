@@ -33,7 +33,8 @@ function memoria(): StorageLike {
 }
 
 export interface PaginaDaMesa {
-  conexao: PlayerConnection
+  /** A conexão da página de agora: o `recarrega` troca. */
+  readonly conexao: PlayerConnection
   estado(): ReturnType<PlayerConnection['getState']>
   /** A rede piscou e a página viu. `mestreViu: false` = para o mestre a conexão ainda está de pé, e o que ele manda se perde. */
   cai(opcoes?: { mestreViu: boolean }): void
@@ -41,6 +42,8 @@ export interface PaginaDaMesa {
   emudece(): void
   /** A volta sozinha, no tempo da primeira tentativa, com o mestre difundindo como a ponte faz. */
   volta(): void
+  /** F5: a página some sem avisar e outra abre no mesmo aparelho. Só a memória do navegador passa de uma para a outra. */
+  recarrega(): void
 }
 
 /** `quem`: o nome de cada jogadora e a ficha que o mestre dá a ela. */
@@ -83,18 +86,21 @@ export function mesaComQueda(mundo: HostWorld, quem: Readonly<Record<string, str
 
   const abrirPagina = (nome: string): PaginaDaMesa & { abre(): void } => {
     const meus: SocketDaMesa[] = []
-    const conexao = createPlayerConnection({
-      url: 'ws://host/ws',
-      code: CODE,
-      name: nome,
-      storage: memoria(),
-      createSocket: () => {
-        const socket = new SocketDaMesa(`c-${nome}-${meus.length + 1}`)
-        meus.push(socket)
-        sockets.set(socket.id, socket)
-        return socket
-      },
-    })
+    const storage = memoria()
+    const liga = (): PlayerConnection =>
+      createPlayerConnection({
+        url: 'ws://host/ws',
+        code: CODE,
+        name: nome,
+        storage,
+        createSocket: () => {
+          const socket = new SocketDaMesa(`c-${nome}-${meus.length + 1}`)
+          meus.push(socket)
+          sockets.set(socket.id, socket)
+          return socket
+        },
+      })
+    let conexao = liga()
     const atual = (): SocketDaMesa => {
       const socket = meus.at(-1)
       if (socket === undefined) throw new Error('sem socket')
@@ -106,7 +112,9 @@ export function mesaComQueda(mundo: HostWorld, quem: Readonly<Record<string, str
       escoa()
     }
     return {
-      conexao,
+      get conexao() {
+        return conexao
+      },
       estado: () => conexao.getState(),
       abre,
       cai({ mestreViu } = { mestreViu: true }) {
@@ -124,6 +132,16 @@ export function mesaComQueda(mundo: HostWorld, quem: Readonly<Record<string, str
       },
       volta() {
         vi.advanceTimersByTime(reconnectDelayMs(1))
+        abre()
+        entrega(s.broadcast(mundo))
+        escoa()
+      },
+      recarrega() {
+        const socket = atual()
+        sockets.delete(socket.id)
+        conexao.close()
+        entrega(s.disconnect(socket.id))
+        conexao = liga()
         abre()
         entrega(s.broadcast(mundo))
         escoa()
