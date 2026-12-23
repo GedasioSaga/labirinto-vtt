@@ -49,6 +49,8 @@ export interface PecaComPe {
   readonly doChao: boolean
   /** Desenhada abaixo da faixa da sombra: a sombra dela vai para a altura dela. */
   readonly deBaixo: boolean
+  /** Em casas: quanto o sol a estica. */
+  readonly altura: number
   /** Deixa ver embaixo dela (a camada meio apagada, o móvel em linhas): nenhuma sombra entra no corpo dela. */
   readonly translucida: boolean
   /** O último `pe()` saiu pela caixa, porque o desenho do móvel ainda não chegou. */
@@ -156,7 +158,8 @@ function contornoEmLinhas(prop: Prop): RegionPoint[] {
 }
 
 function objetoComPe(prop: Prop, grid: number, lugar: LugarDaPeca): PecaComPe {
-  const parte = parteDaPeca(alturaDoObjeto(prop), Math.min(prop.width, prop.height) / grid)
+  const altura = alturaDoObjeto(prop)
+  const parte = parteDaPeca(altura, Math.min(prop.width, prop.height) / grid)
   const forca = lugar.alfa * forcaDoPe(prop)
   const emLinhas = saiEmLinhas(prop)
   let pronto: PeNoChao | null = null
@@ -166,7 +169,7 @@ function objetoComPe(prop: Prop, grid: number, lugar: LugarDaPeca): PecaComPe {
     const silhueta = emLinhas ? [contornoEmLinhas(prop)] : modulo === null ? 'esperando' : modulo.silhuetaDoMovel(prop)
     provisoria = silhueta === 'esperando'
     const contornos = silhueta === null || silhueta === 'esperando' ? [contornoSimples(prop, 0)] : silhueta
-    const novo: PeNoChao = { contornos, parte, forca, caixa: caixaDe(contornos) }
+    const novo: PeNoChao = { contornos, parte, forca, altura, caixa: caixaDe(contornos) }
     if (!provisoria) pronto = novo
     return novo
   }
@@ -174,6 +177,7 @@ function objetoComPe(prop: Prop, grid: number, lugar: LugarDaPeca): PecaComPe {
     caixa: caixaDe([contornoSimples(prop, FOLGA_DA_CAIXA)]),
     doChao: ehMovelDoChao(prop.mobilia),
     deBaixo: lugar.deBaixo,
+    altura,
     translucida: lugar.alfa < 1 || emLinhas,
     get provisoria() {
       return provisoria
@@ -236,12 +240,13 @@ function tapetePorCima({ x1, y1, x2, y2, meia }: Eixo, tapete: Contornos, grid: 
 }
 
 /** A parede ou o canto: tudo sai na hora, sem esperar desenho nenhum. */
-function pecaDeParede(eixo: Eixo, contorno: RegionPoint[], corpos: readonly Contornos[], parte: number, lugar: LugarDaPeca): PecaComPe {
-  const pe: PeNoChao = { contornos: [contorno], parte, forca: lugar.alfa, caixa: caixaDe([contorno]) }
+function pecaDeParede(eixo: Eixo, contorno: RegionPoint[], corpos: readonly Contornos[], altura: number, lugar: LugarDaPeca): PecaComPe {
+  const pe: PeNoChao = { contornos: [contorno], parte: parteDaPeca(altura, Infinity), forca: lugar.alfa, altura, caixa: caixaDe([contorno]) }
   return {
     caixa: caixaDe([contorno, ...corpos.flat()]),
     doChao: false,
     deBaixo: lugar.deBaixo,
+    altura,
     translucida: lugar.alfa < 1,
     provisoria: false,
     pe: () => pe,
@@ -252,7 +257,7 @@ function pecaDeParede(eixo: Eixo, contorno: RegionPoint[], corpos: readonly Cont
 
 function paredeComPe(w: Wall, grid: number, lugar: LugarDaPeca): PecaComPe {
   const eixo: Eixo = { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, meia: espessuraDaParede(w, grid) / 2 }
-  return pecaDeParede(eixo, retanguloDoEixo(eixo, 0), [[retanguloDoEixo({ ...eixo, meia: meiaDoCorpo(w, grid) }, 0)]], parteDaPeca(alturaDaParede(w), Infinity), lugar)
+  return pecaDeParede(eixo, retanguloDoEixo(eixo, 0), [[retanguloDoEixo({ ...eixo, meia: meiaDoCorpo(w, grid) }, 0)]], alturaDaParede(w), lugar)
 }
 
 /** Está em cena e barra o chão: a porta aberta o deixa livre, e o escondido no editor não aparece. */
@@ -282,8 +287,8 @@ function cantoDe(x: number, y: number, chegadas: readonly Chegada[]): PecaComPe 
     return [retanguloDoEixo({ x1: x - ux, y1: y - uy, x2: x + ux, y2: y + uy, meia: corpo }, 0)]
   })
   const { lugar } = chegadas.reduce((a, b) => (a.lugar.deBaixo && !b.lugar.deBaixo ? b : a))
-  const parte = Math.min(...chegadas.map((c) => parteDaPeca(alturaDaParede(c.w), Infinity)))
-  return pecaDeParede({ x1: x, y1: y, x2: x, y2: y, meia }, redondo(x, y, meia, meia, 0, LADOS_DO_CANTO), corpos, parte, lugar)
+  const altura = Math.min(...chegadas.map((c) => alturaDaParede(c.w)))
+  return pecaDeParede({ x1: x, y1: y, x2: x, y2: y, meia }, redondo(x, y, meia, meia, 0, LADOS_DO_CANTO), corpos, altura, lugar)
 }
 
 const marcaDoLugar = ({ alfa, deBaixo, sobOsTapetes }: LugarDaPeca): string => `${alfa}|${deBaixo}|${sobOsTapetes}`

@@ -1,4 +1,5 @@
 import { COR_DA_SOMBRA_RGB, DIRECAO_DA_SOMBRA, FORCA_DA_SOMBRA } from '../lib/sombra'
+import type { SolDaCena } from '../regras/sombra/sol'
 import { css, type DesenhoDeCarimbo, type Rgb, type SombraDoCarimbo } from './embutidos'
 
 /**
@@ -80,6 +81,39 @@ export function matrizDaSombra(jeito: Exclude<JeitoDaSombra, 'nenhuma'>): Matriz
   if (jeito === 'deitada') return [1, 0, 0, 1, DIRECAO.x * DESLOCAMENTO_DEITADO, DIRECAO.y * DESLOCAMENTO_DEITADO]
   const l = COMPRIMENTO[jeito]
   return [1, 0, -l * DIRECAO.x, -l * DIRECAO.y, 0, 0]
+}
+
+/** O comprimento do sol (casas de sombra por casa de altura) em que as sombras acima foram desenhadas: o do mapa novo, de dia. */
+const COMPRIMENTO_DO_DESENHO = 0.45
+/** A altura que o desenho já tem, em unidades do tamanho: é ela que o sol estica. */
+export const ALTURA_DO_JEITO: Readonly<Record<Exclude<JeitoDaSombra, 'nenhuma'>, number>> = {
+  'em-pe': COMPRIMENTO['em-pe'] / COMPRIMENTO_DO_DESENHO,
+  baixa: COMPRIMENTO.baixa / COMPRIMENTO_DO_DESENHO,
+  solta: DESLOCAMENTO_SOLTO / COMPRIMENTO_DO_DESENHO,
+  deitada: DESLOCAMENTO_DEITADO / COMPRIMENTO_DO_DESENHO,
+}
+/**
+ * A figura vista de lado se deita no chão pelo alto da tela. Com a sombra quase na horizontal ela viraria uma linha: a
+ * partir daqui, segue deitada só isto.
+ */
+const DEITA_NO_MINIMO = 0.25
+
+/**
+ * Para onde cada ponto do corpo cai com o sol da cena (22/12/2026, item 2): a `matrizDaSombra` com a direção e o
+ * comprimento dele. `fatorDaAltura` = quantas vezes a altura do desenho (`ALTURA_DO_JEITO`).
+ */
+export function matrizDaSombraDoSol(jeito: Exclude<JeitoDaSombra, 'nenhuma'>, sol: Pick<SolDaCena, 'x' | 'y' | 'comprimento'>, fatorDaAltura: number): Matriz {
+  const anda = ALTURA_DO_JEITO[jeito] * fatorDaAltura * sol.comprimento
+  if (jeito === 'solta' || jeito === 'deitada') return [1, 0, 0, 1, sol.x * anda, sol.y * anda]
+  const deita = (sol.y < 0 ? -1 : 1) * Math.max(DEITA_NO_MINIMO, Math.abs(sol.y))
+  return [1, 0, -anda * sol.x, -anda * deita, 0, 0]
+}
+
+/** A volta de uma matriz; `null` = ela achata o desenho numa linha. */
+export function inversa([a, b, c, d, e, f]: Matriz): Matriz | null {
+  const det = a * d - b * c
+  if (Math.abs(det) < 1e-9) return null
+  return [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det]
 }
 
 export interface ArteEmTela {

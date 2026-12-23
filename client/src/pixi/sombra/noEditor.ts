@@ -1,19 +1,22 @@
 /**
  * AS SOMBRAS NOVAS NO EDITOR (22/12/2026, itens 1, 2 e 4): a do chão (o pé e o sol, embaixo de carimbo, parede e móvel)
- * e a das fichas, cada uma na sua faixa. A do pé é `sombraDoPe.ts`; aqui se decide de que lista ela sai (o que o mestre
- * vê, ou só o que os jogadores veem na prévia) e onde a parte dos tapetes e a das peças de camada mais baixa entram.
+ * e a das fichas, cada uma na sua faixa. A do chão é `sombraDoChao.ts`; aqui se decide de que lista ela sai (o que o mestre
+ * vê, ou só o que os jogadores veem na prévia), que sol vale agora e onde a parte dos tapetes e a das peças de camada mais
+ * baixa entram.
  */
 import { Container, type Application } from 'pixi.js'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { MODELO_PADRAO, type ItemPorTipo } from '../../lib/camadas/padrao'
 import { visibleProps, visibleWalls } from '../../lib/layers'
+import { definirSolDaCena } from '../../lib/sombra'
+import { solDaCena, type QuandoDoSol } from '../../regras/sombra/sol'
 import type { MapData, Periodo, Prop, Wall } from '../../types/map'
 import type { Vista } from '../mapaDeLuz'
 import { criarParesDoEditor } from '../paresDoEditor'
 import { criarLugarDeBaixo, lugaresDaCena, NO_EDITOR, type LugaresDaCena } from './lugarDaPeca'
 import { novasMedidas, publicarMedidas, type MedidasDasSombras } from './medidas'
-import { criarSombraDoPe, type CenaDoPe, type SombraDoPe } from './sombraDoPe'
 import { porNoTapete } from './noTapete'
+import { criarSombraDoChao, type CenaDoChao, type SombraDoChao } from './sombraDoChao'
 
 export interface ContextoDasSombrasNoEditor {
   readonly app: Application
@@ -90,16 +93,17 @@ export function criarSombrasNoEditor(ctx: ContextoDasSombrasNoEditor): SombrasNo
   const fichas = camadaDeSombra('sombrasDasFichas')
   const medidas = novasMedidas()
   const filtrar = criarFiltro()
-  const doPalco = criarSombraDoPe({ pedir: ctx.pedir, medidas, aoMedir: () => publicarMedidas(ctx.el, medidas) })
+  const doPalco = criarSombraDoChao({ pedir: ctx.pedir, medidas, aoMedir: () => publicarMedidas(ctx.el, medidas) })
   chao.addChild(doPalco.no)
   const lugarDeBaixo = criarLugarDeBaixo(chao)
-  let daImagem: SombraDoPe | null = null
+  let daImagem: SombraDoChao | null = null
+  /** A hora do último quadro: a imagem exportada sai com o sol que está na tela. */
+  let agora: QuandoDoSol = { periodo: 'dia' }
 
-  function cenaDe(mapa: MapData, piso: number, comoJogador: boolean): CenaDoPe | null {
+  function cenaDe(mapa: MapData, piso: number, comoJogador: boolean): CenaDoChao | null {
     if (mapa.sombras?.ligado !== true) return null
     const { paredes, objetos, lugares } = filtrar(mapa, comoJogador)
-    const { largura, forca } = mapa.sombras.pe
-    return { chave: `${mapa.id}|${piso}`, paredes, objetos, lugares, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, largura, forca }
+    return { chave: `${mapa.id}|${piso}`, paredes, objetos, lugares, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, pe: mapa.sombras.pe, sol: solDaCena(mapa.sombras, agora) }
   }
 
   function largarImagem(): void {
@@ -114,8 +118,11 @@ export function criarSombrasNoEditor(ctx: ContextoDasSombrasNoEditor): SombrasNo
     chao,
     fichas,
     ligarFichas: () => undefined,
-    quadro({ mapa, piso, comoJogador, vista }) {
+    quadro({ mapa, piso, periodo, hora, comoJogador, vista }) {
+      agora = { periodo, hora }
       const cena = cenaDe(mapa, piso, comoJogador)
+      // O carimbo e o telhado, que têm a sombra deles, seguem o mesmo sol.
+      definirSolDaCena(cena === null ? null : cena.sol)
       doPalco.definir(cena)
       chao.visible = cena !== null
       lugarDeBaixo.por(doPalco.deBaixo, chao.parent, cena === null ? null : cena.lugares)
@@ -135,7 +142,7 @@ export function criarSombrasNoEditor(ctx: ContextoDasSombrasNoEditor): SombrasNo
       doPalco.noTapete.visible = false
       doPalco.deBaixo.visible = false
       if (cena === null || quadro === undefined) return
-      const daVez = criarSombraDoPe({ pedir: () => undefined, medidas: novasMedidas() })
+      const daVez = criarSombraDoChao({ pedir: () => undefined, medidas: novasMedidas() })
       daImagem = daVez
       daVez.definir(cena)
       daVez.pintar({ x: -quadro.x, y: -quadro.y, escala: 1, largura: quadro.width, altura: quadro.height }, Infinity)

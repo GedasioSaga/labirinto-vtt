@@ -7,7 +7,7 @@ import { Graphics } from 'pixi.js'
 import { ehMovelDoChao } from '../../lib/mobilia'
 import { sombrasNovasLigadas } from '../../lib/sombra'
 import type { Prop } from '../../types/map'
-import type { SombraDoPe } from './sombraDoPe'
+import type { SombraDoChao } from './sombraDoChao'
 
 export type PintarMoveis = (desenho: Graphics, itens: readonly Prop[]) => number
 
@@ -16,7 +16,7 @@ export interface MoveisComTapete {
   destruir(): void
 }
 
-export function criarMoveisComTapete(sombra: SombraDoPe): MoveisComTapete {
+export function criarMoveisComTapete(sombra: SombraDoChao): MoveisComTapete {
   /** O desenho dos móveis de cima de cada nó que tem tapete. */
   const deCima = new Map<Graphics, Graphics>()
 

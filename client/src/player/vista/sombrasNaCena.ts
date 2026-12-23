@@ -1,19 +1,20 @@
 /**
  * AS SOMBRAS NOVAS NA TELA DO JOGADOR (22/12/2026, itens 1, 2 e 4): a do chão sob a máscara do conhecido, a das fichas
  * logo embaixo delas. As contas são do que o recorte trouxe: o secreto não chegou aqui, então não tem sombra que o
- * entregue, e o que a máscara cobre continua coberto. A do pé é a mesma do editor (`pixi/sombra/sombraDoPe.ts`).
+ * entregue, e o que a máscara cobre continua coberto. A do chão é a mesma do editor (`pixi/sombra/sombraDoChao.ts`).
  */
 import { Container, Graphics, type Application } from 'pixi.js'
 import { contextoDoJogador } from '../../lib/camadas/doJogador'
 import { aImagemPinta } from '../../lib/importarMapa/paredesDaImagem'
 import { visibleProps, visibleWalls } from '../../lib/layers'
-import { sombrasNovasLigadas } from '../../lib/sombra'
+import { definirSolDaCena, sombrasNovasLigadas } from '../../lib/sombra'
 import type { Vista } from '../../pixi/mapaDeLuz'
 import { novasMedidas, publicarMedidas, type MedidasDasSombras } from '../../pixi/sombra/medidas'
 import { criarLugarDeBaixo, lugaresDaCena, NO_JOGADOR, type LugaresDaCena } from '../../pixi/sombra/lugarDaPeca'
 import { criarMoveisComTapete, type PintarMoveis } from '../../pixi/sombra/moveisComTapete'
 import { camadaDeSombra, ORCAMENTO_DO_QUADRO_MS } from '../../pixi/sombra/noEditor'
-import { criarSombraDoPe, type CenaDoPe } from '../../pixi/sombra/sombraDoPe'
+import { criarSombraDoChao, type CenaDoChao } from '../../pixi/sombra/sombraDoChao'
+import { solDaCena, type QuandoDoSol } from '../../regras/sombra/sol'
 import type { MapData, Periodo, Prop, Wall } from '../../types/map'
 import { criarParesDoJogador, entradaDoJogador } from '../pilhaDoJogador'
 
@@ -55,22 +56,22 @@ export function montarSombrasNaCena(
   sombrasDoChao.mask = sombrasDoChaoMask
   const sombrasDasFichas = camadaDeSombra('sombrasDasFichas')
   const medidas = novasMedidas()
-  const doPe = criarSombraDoPe({ pedir: ctx.pedir, medidas, aoMedir: () => publicarMedidas(el, medidas) })
-  sombrasDoChao.addChild(doPe.no)
-  const comTapete = criarMoveisComTapete(doPe)
+  const doChao = criarSombraDoChao({ pedir: ctx.pedir, medidas, aoMedir: () => publicarMedidas(el, medidas) })
+  sombrasDoChao.addChild(doChao.no)
+  const comTapete = criarMoveisComTapete(doChao)
   // A das peças que o mestre pôs numa camada mais baixa entra no mundo noutra altura: leva a máscara dela junto.
   const deBaixo = new Container()
   deBaixo.label = 'sombrasDoChaoDeBaixo'
   deBaixo.eventMode = 'none'
   deBaixo.interactiveChildren = false
   const mascaraDeBaixo = new Graphics(knownMask.context)
-  deBaixo.addChild(mascaraDeBaixo, doPe.deBaixo)
+  deBaixo.addChild(mascaraDeBaixo, doChao.deBaixo)
   deBaixo.mask = mascaraDeBaixo
   const lugarDeBaixo = criarLugarDeBaixo(sombrasDoChao)
   const paresDe = criarParesDoJogador()
   let listas: { chave: readonly unknown[]; paredes: readonly Wall[]; objetos: readonly Prop[]; lugares: LugaresDaCena } | null = null
 
-  function cenaDe(mapa: MapData): CenaDoPe | null {
+  function cenaDe(mapa: MapData, quando: QuandoDoSol): CenaDoChao | null {
     // `sombrasNovasLigadas` já traz o "Efeitos do mapa" dela e o modo leve (`redesenho.ts`).
     if (ctx.leve || !sombrasNovasLigadas() || mapa.sombras?.ligado !== true) return null
     const temImagem = ctx.temImagem()
@@ -81,8 +82,7 @@ export function montarSombrasNaCena(
       const objetos = visibleProps(mapa.props, mapa.hiddenLayers).filter((p) => camadas.alfa(camadas.camadaDe('objeto', p)) > 0)
       listas = { chave, paredes, objetos, lugares: lugaresDaCena(NO_JOGADOR, entradaDoJogador(mapa, paresDe(mapa)), camadas.camadaDe, paredes, objetos) }
     }
-    const { largura, forca } = mapa.sombras.pe
-    return { chave: mapa.id, paredes: listas.paredes, objetos: listas.objetos, lugares: listas.lugares, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, largura, forca }
+    return { chave: mapa.id, paredes: listas.paredes, objetos: listas.objetos, lugares: listas.lugares, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, pe: mapa.sombras.pe, sol: solDaCena(mapa.sombras, quando) }
   }
 
   return {
@@ -90,18 +90,20 @@ export function montarSombrasNaCena(
     sombrasDoChao,
     sombrasDasFichas,
     sombras: {
-      quadro({ mapa, vista }) {
-        const cena = cenaDe(mapa)
-        doPe.definir(cena)
+      quadro({ mapa, periodo, hora, vista }) {
+        const cena = cenaDe(mapa, { periodo, hora })
+        // O carimbo e o telhado, que têm a sombra deles, seguem o mesmo sol.
+        definirSolDaCena(cena === null ? null : cena.sol)
+        doChao.definir(cena)
         sombrasDoChao.visible = cena !== null
         lugarDeBaixo.por(deBaixo, sombrasDoChao.parent, cena === null ? null : cena.lugares)
-        if (cena !== null && doPe.pintar(vista, ORCAMENTO_DO_QUADRO_MS)) ctx.pedir()
+        if (cena !== null && doChao.pintar(vista, ORCAMENTO_DO_QUADRO_MS)) ctx.pedir()
       },
       moveis: comTapete.moveis,
       medidas,
       destruir() {
         comTapete.destruir()
-        doPe.destruir()
+        doChao.destruir()
         if (!deBaixo.destroyed) deBaixo.destroy({ children: true })
       },
     },

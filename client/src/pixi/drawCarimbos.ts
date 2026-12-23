@@ -1,4 +1,4 @@
-import { CanvasSource, Container, ImageSource, Sprite, Texture } from 'pixi.js'
+import { Container, ImageSource, Sprite, Texture } from 'pixi.js'
 import type { Carimbo, CarimboImportado, MapData } from '../types/map'
 import { ehTipoImportado, imagemNoGiro, mesmosCarimbos, radianosDoImportado, varianteDoGiro } from '../lib/carimbos'
 import { rotationDelta } from '../lib/roomRotation'
@@ -7,7 +7,7 @@ import { unidadeDoRelevo } from '../lib/relevo'
 import { desenhadoLigado } from '../lib/estiloDoMapa'
 import { assinarPeriodoDaSombra, forcaDaSombraAgora } from '../lib/sombra'
 import { assinarCarimbos, carimboDoCatalogo } from '../carimbos/catalogo'
-import { ALFA_DA_SOMBRA, assarDesenho, assarImagem, matrizDaSombra, QUADRO_DA_SOMBRA, type ArteEmTela, type QuadroDaArte } from '../carimbos/arte'
+import { ALFA_DA_SOMBRA, assarDesenho, assarImagem, type ArteEmTela, type Matriz, type QuadroDaArte } from '../carimbos/arte'
 import {
   ALFA_DA_SOMBRA_DESENHADA,
   assinarCarimbosDesenhados,
@@ -20,6 +20,9 @@ import {
 } from '../texturas/desenhado/carimbos'
 import { createBrilhoDosCarimbos, type BrilhoNoPalco } from './brilhoDosCarimbos'
 import type { MovimentoDasChamas } from './chamasDasFogueiras'
+import { cercaDaSombra, chaveDoSol, matrizAssada, pintarPedacoPadrao, porASombraDaPrevia, sombraNoPedaco, solDosCarimbos, texturaDaTela, type PedacoDeSombra, type SombraNoPedaco } from './sombra/sombraDoCarimbo'
+
+export type { GiroDaSombra, PedacoDeSombra, SombraNoPedaco } from './sombra/sombraDoCarimbo'
 
 /**
  * CARIMBOS no palco (`lib/carimbos.ts`): os objetos que o mestre soltou,
@@ -76,6 +79,8 @@ const ALFA_DE_QUEM_SAI = 0.28
 const ALFA_DO_CORPO_SOB_A_COPA = 0.22
 /** As artes que chegam a menos disto da anterior esperam e entram juntas: a mata que abre não redesenha uma a uma. */
 const ESPERA_DO_LOTE_MS = 80
+/** A grade de fábrica: a prévia pode chegar antes do primeiro desenho do mapa. */
+const GRADE_COMUM = 64
 /** Na prévia a ordem é um número só: o andar pesa mais que qualquer `y` do mapa. */
 const PESO_DO_ANDAR = 1e7
 
@@ -86,6 +91,8 @@ export interface ArteNoPalco {
   sombra: CanvasImageSource | null
   /** O quadro da silhueta, em unidades a partir do pé; ausente = `QUADRO_DA_SOMBRA` (o Atual). */
   quadroDaSombra?: { esquerda: number; topo: number; largura: number; altura: number }
+  /** Como a silhueta foi deitada no chão, em unidades a partir do pé; ausente = a `matrizDaSombra` do jeito do carimbo. */
+  assada?: Matriz
   chao: boolean
   /** A imagem vai transposta, (u, v) -> (v, u): o espelho diagonal do Desenhado (CONTRATO 9.4). */
   transposta?: boolean
@@ -141,37 +148,6 @@ export type AssarCarimbo = (
   aoEsbocar: (esboco: ArteNoPalco) => void,
 ) => ArteNoPalco | null | Promise<ArteNoPalco | null>
 
-/**
- * O giro de uma sombra no mundo: `rad` em volta do ponto (`px`, `py`). Só o
- * importado tem — a imagem dele gira de verdade (`posicionar`).
- */
-export interface GiroDaSombra {
-  rad: number
-  px: number
-  py: number
-}
-
-/** Uma sombra a pintar: a silhueta na caixa SEM giro e, no importado girado, o giro dela. */
-export interface SombraNoPedaco {
-  silhueta: CanvasImageSource
-  x: number
-  y: number
-  largura: number
-  altura: number
-  giro?: GiroDaSombra
-}
-
-/** Um pedaço da camada de sombras: a caixa no mundo e as sombras que caem nele. */
-export interface PedacoDeSombra {
-  x: number
-  y: number
-  lado: number
-  texels: number
-  sombras: SombraNoPedaco[]
-  /** A textura que este pedaço já tinha: a pintura padrão repinta a tela dela no lugar, sem alocar outra. */
-  textura?: Texture
-}
-
 export interface CarimbosRenderer {
   readonly camada: Container
   atualizar: (entrada: EntradaDosCarimbos | null) => void
@@ -188,10 +164,6 @@ export interface CarimbosRenderer {
 /** Lado do pedaço no mundo. */
 export function ladoDoPedacoNoMundo(mapa: Pick<MapData, 'width' | 'height' | 'grid'>): number {
   return Math.max(LADO_DO_PEDACO * unidadeDoRelevo(mapa), PEDACO_MINIMO_EM_CELULAS * mapa.grid)
-}
-
-function texturaDaTela(tela: HTMLCanvasElement): Texture {
-  return new Texture({ source: new CanvasSource({ resource: tela, autoGenerateMipmaps: true, scaleMode: 'linear' }) })
 }
 
 function carregarImagem(src: string): Promise<HTMLImageElement | null> {
@@ -228,36 +200,6 @@ function assarPadrao(lado: number): AssarCarimbo {
   }
 }
 
-/** A pintura padrão do pedaço: as silhuetas numa tela opaca, na resolução do pedaço. */
-function pintarPedacoPadrao(pedaco: PedacoDeSombra): Texture | null {
-  const anterior = pedaco.textura?.source.resource
-  const tela = anterior instanceof HTMLCanvasElement && anterior.width === pedaco.texels ? anterior : document.createElement('canvas')
-  tela.width = pedaco.texels
-  tela.height = pedaco.texels
-  const g = tela.getContext('2d')
-  if (g === null) return null
-  g.clearRect(0, 0, pedaco.texels, pedaco.texels)
-  const k = pedaco.texels / pedaco.lado
-  for (const s of pedaco.sombras) {
-    if (s.giro === undefined) {
-      g.drawImage(s.silhueta, (s.x - pedaco.x) * k, (s.y - pedaco.y) * k, s.largura * k, s.altura * k)
-      continue
-    }
-    // A silhueta do importado girado: gira em volta do meio da sombra, como o corpo em volta do dele.
-    g.save()
-    g.translate((s.giro.px - pedaco.x) * k, (s.giro.py - pedaco.y) * k)
-    g.rotate(s.giro.rad)
-    g.drawImage(s.silhueta, (s.x - s.giro.px) * k, (s.y - s.giro.py) * k, s.largura * k, s.altura * k)
-    g.restore()
-  }
-  if (pedaco.textura !== undefined && tela === anterior) {
-    // A mesma tela: só sobe os pixels novos para a placa de vídeo.
-    pedaco.textura.source.update()
-    return pedaco.textura
-  }
-  return texturaDaTela(tela)
-}
-
 /** A arte guardada: pronta (ou o esboço dela), assando (a imagem importada abrindo, o visto de cima na fila) ou sem jeito (`null`). */
 type Guardada = ArteNoPalco | null | 'assando'
 
@@ -288,12 +230,19 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
   chao.label = 'carimbos-chao'
   const sombras = new Container()
   sombras.label = 'carimbos-sombras'
-  // A força da sombra única no período da tela (`lib/sombra.ts`): mais fraca à tarde e à noite.
+  // A força da sombra única no período da tela (`lib/sombra.ts`): mais fraca à tarde e à noite. Com as sombras novas, a do sol.
   const aplicarForcaDaSombra = () => {
-    sombras.alpha = forcaDaSombraAgora(desenhadoAgora ? ALFA_DA_SOMBRA_DESENHADA : ALFA_DA_SOMBRA)
+    sombras.alpha = solDosCarimbos()?.forca ?? forcaDaSombraAgora(desenhadoAgora ? ALFA_DA_SOMBRA_DESENHADA : ALFA_DA_SOMBRA)
   }
   sombras.alpha = forcaDaSombraAgora(ALFA_DA_SOMBRA)
-  sombras.once('destroyed', assinarPeriodoDaSombra(aplicarForcaDaSombra))
+  sombras.once(
+    'destroyed',
+    assinarPeriodoDaSombra(() => {
+      aplicarForcaDaSombra()
+      // O sol andou: as sombras saem noutro lugar (os corpos, não).
+      if (ultima !== null) atualizar(ultima)
+    }),
+  )
   const corpos = new Container()
   corpos.label = 'carimbos-corpos'
   const rascunho = new Container()
@@ -348,7 +297,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
   /** O redesenho marcado para o lote de artes que está chegando, e quando saiu o último. */
   let lote: ReturnType<typeof setTimeout> | null = null
   let ultimoLote = -Infinity
-  let desenhada: { entrada: EntradaDosCarimbos; versao: number; desenhado: boolean } | null = null
+  let desenhada: { entrada: EntradaDosCarimbos; versao: number; desenhado: boolean; sol: string } | null = null
   /** Texturas que saíram do cache (pacote novo) e ainda podem estar em sprites: soltas no próximo desenho. */
   const aposentadas: Texture[] = []
   /**
@@ -466,6 +415,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
       quadroDaSombra: silhueta === null ? undefined : silhueta.quadro,
       chao: t.sombra.jeito === 'nenhuma',
       transposta: forma.espelho,
+      assada: matrizAssada(t.sombra),
     }
     artesDesenhadas.set(chave, arte)
     aposentarAtualDe(tipo)
@@ -574,44 +524,6 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     sprite.rotation = transposta ? Math.PI / 2 : ehTipoImportado(c.tipo) ? radianosDoImportado(c) : radianosQueFaltam(c, arte)
   }
 
-  function caixaDaSombra(c: Carimbo, arte: ArteNoPalco): { x: number; y: number; largura: number; altura: number } {
-    const q = arte.quadroDaSombra ?? QUADRO_DA_SOMBRA
-    return { x: c.x + q.esquerda * c.tamanho, y: c.y + q.topo * c.tamanho, largura: q.largura * c.tamanho, altura: q.altura * c.tamanho }
-  }
-
-  /**
-   * O giro da sombra do importado: a silhueta é o corpo empurrado pelo sol
-   * (`matrizDaSombra('solta')`), então gira em volta do meio dela — o corpo
-   * gira, e a sombra continua caindo para o mesmo lado. Sem giro livre, a
-   * sombra reta de antes (a inclinação de uns graus nunca a girou): `undefined`.
-   */
-  function giroDaSombra(c: Carimbo): GiroDaSombra | undefined {
-    if (!ehTipoImportado(c.tipo) || c.giroLivre !== true || c.giro === 0) return undefined
-    const empurrao = matrizDaSombra('solta')
-    return { rad: (c.giro * Math.PI) / 180, px: c.x + empurrao[4] * c.tamanho, py: c.y + empurrao[5] * c.tamanho }
-  }
-
-  /** A caixa que a sombra ocupa no mundo, já girada: é por ela que o pedaço sabe que a sombra cai nele. */
-  function cercaDaSombra(caixa: { x: number; y: number; largura: number; altura: number }, giro: GiroDaSombra | undefined): typeof caixa {
-    if (giro === undefined) return caixa
-    const cos = Math.cos(giro.rad)
-    const sin = Math.sin(giro.rad)
-    const xs: number[] = []
-    const ys: number[] = []
-    for (const [x, y] of [[caixa.x, caixa.y], [caixa.x + caixa.largura, caixa.y], [caixa.x, caixa.y + caixa.altura], [caixa.x + caixa.largura, caixa.y + caixa.altura]]) {
-      xs.push(giro.px + (x - giro.px) * cos - (y - giro.py) * sin)
-      ys.push(giro.py + (x - giro.px) * sin + (y - giro.py) * cos)
-    }
-    const minX = Math.min(...xs)
-    const minY = Math.min(...ys)
-    return { x: minX, y: minY, largura: Math.max(...xs) - minX, altura: Math.max(...ys) - minY }
-  }
-
-  function sombraNoPedaco(c: Carimbo, arte: ArteNoPalco, silhueta: CanvasImageSource): SombraNoPedaco {
-    const giro = giroDaSombra(c)
-    return giro === undefined ? { silhueta, ...caixaDaSombra(c, arte) } : { silhueta, ...caixaDaSombra(c, arte), giro }
-  }
-
   function identidadeDaArte(arte: ArteNoPalco): number {
     const conhecida = idDaArte.get(arte)
     if (conhecida !== undefined) return conhecida
@@ -640,10 +552,13 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
   /** Repinta só os pedaços cujas sombras mudaram. */
   function desenharSombras(lista: ReadonlyArray<{ c: Carimbo; arte: ArteNoPalco }>, mapa: EntradaDosCarimbos['mapa']): void {
     const lado = ladoDoPedacoNoMundo(mapa)
-    const porPedaco = new Map<string, { ix: number; iy: number; itens: Array<{ c: Carimbo; arte: ArteNoPalco }> }>()
-    for (const item of lista) {
-      if (item.arte.sombra === null) continue
-      const caixa = cercaDaSombra(caixaDaSombra(item.c, item.arte), giroDaSombra(item.c))
+    const sol = solDosCarimbos()
+    const doSol = chaveDoSol(sol)
+    const porPedaco = new Map<string, { ix: number; iy: number; itens: Array<{ c: Carimbo; arte: ArteNoPalco; sombra: SombraNoPedaco }> }>()
+    for (const { c, arte } of lista) {
+      if (arte.sombra === null) continue
+      const item = { c, arte, sombra: sombraNoPedaco(c, arte, arte.sombra, mapa.grid, sol) }
+      const caixa = cercaDaSombra(item.sombra)
       for (let ix = Math.floor(caixa.x / lado); ix <= Math.floor((caixa.x + caixa.largura) / lado); ix++) {
         for (let iy = Math.floor(caixa.y / lado); iy <= Math.floor((caixa.y + caixa.altura) / lado); iy++) {
           const chave = `${ix},${iy}`
@@ -655,7 +570,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     }
     for (const chave of [...pedacos.keys()]) if (!porPedaco.has(chave)) soltarPedaco(chave)
     for (const [chave, grupo] of porPedaco) {
-      const assinatura = `${lado}|${grupo.itens.map(({ c, arte }) => `${c.id}:${c.tipo}:${c.x}:${c.y}:${c.tamanho}:${c.giro}${c.giroLivre === true ? 'L' : ''}:${identidadeDaArte(arte)}`).join(' ')}`
+      const assinatura = `${lado}|${doSol}|${grupo.itens.map(({ c, arte }) => `${c.id}:${c.tipo}:${c.x}:${c.y}:${c.tamanho}:${c.giro}${c.giroLivre === true ? 'L' : ''}:${c.alturaDaSombra ?? ''}:${identidadeDaArte(arte)}`).join(' ')}`
       const existente = pedacos.get(chave)
       if (existente?.assinatura === assinatura) continue
       const pedaco: PedacoDeSombra = {
@@ -663,7 +578,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
         y: grupo.iy * lado,
         lado,
         texels: texelsDoPedaco,
-        sombras: grupo.itens.flatMap(({ c, arte }) => (arte.sombra === null ? [] : [sombraNoPedaco(c, arte, arte.sombra)])),
+        sombras: grupo.itens.map(({ sombra }) => sombra),
         textura: existente?.sprite.texture,
       }
       const textura = pintarPedaco(pedaco)
@@ -762,14 +677,15 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     }
     // O estilo é lido na hora (`lib/estiloDoMapa.ts`): trocar Atual por Desenhado repinta o mesmo mapa.
     desenhadoAgora = desenhadoLigado()
-    if (desenhada !== null && desenhada.versao === versaoDasArtes && desenhada.desenhado === desenhadoAgora && mesmaEntrada(desenhada.entrada, entrada)) {
+    const sol = chaveDoSol(solDosCarimbos())
+    if (desenhada !== null && desenhada.versao === versaoDasArtes && desenhada.desenhado === desenhadoAgora && desenhada.sol === sol && mesmaEntrada(desenhada.entrada, entrada)) {
       // O mesmo conteúdo em referências novas (o mapa do jogador): guarda as novas, e a próxima conferência sai barata.
       desenhada.entrada = entrada
       return
     }
     // Cena nova: os objetos da anterior saem NA HORA (não ficam por cima do mapa novo).
     if (desenhada !== null && desenhada.entrada.cena !== entrada.cena) limparTudo()
-    desenhada = { entrada, versao: versaoDasArtes, desenhado: desenhadoAgora }
+    desenhada = { entrada, versao: versaoDasArtes, desenhado: desenhadoAgora, sol }
     desenhar(entrada)
   }
 
@@ -811,17 +727,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
       let sombra: Sprite | null = null
       if (texturaDaSombra !== null) {
         sombra = new Sprite(texturaDaSombra)
-        const caixa = caixaDaSombra(c, arte)
-        const giro = giroDaSombra(c)
-        sombra.width = caixa.largura
-        sombra.height = caixa.altura
-        if (giro === undefined) sombra.position.set(caixa.x, caixa.y)
-        else {
-          // A mesma volta da pintura do pedaço: em torno do meio da sombra.
-          sombra.anchor.set((giro.px - caixa.x) / caixa.largura, (giro.py - caixa.y) / caixa.altura)
-          sombra.position.set(giro.px, giro.py)
-          sombra.rotation = giro.rad
-        }
+        if (arte.sombra !== null) porASombraDaPrevia(sombra, sombraNoPedaco(c, arte, arte.sombra, ultima?.mapa.grid ?? GRADE_COMUM, solDosCarimbos()))
         sombra.alpha = sombras.alpha
         rascunhoSombras.addChild(sombra)
       }

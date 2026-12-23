@@ -6,7 +6,7 @@ import { createEmptyMap } from '../../lib/mapFactory'
 import type { CamadaId, Wall } from '../../types/map'
 import { lugaresDaCena, NO_EDITOR } from './lugarDaPeca'
 import { novasMedidas } from './medidas'
-import { criarSombraDoPe } from './sombraDoPe'
+import { criarSombraDoChao } from './sombraDoChao'
 import { BEIRADA, ladoEmPx, pintarPedaco, pinturaVazia, type PeNoChao } from './pinturaDoBloco'
 
 /**
@@ -22,6 +22,7 @@ const FACE = 4.1
 const parede: PeNoChao = {
   contornos: [[{ x: 3.9 * GRID, y: 2 * GRID }, { x: FACE * GRID, y: 2 * GRID }, { x: FACE * GRID, y: 14 * GRID }, { x: 3.9 * GRID, y: 14 * GRID }]],
   parte: 1,
+  altura: 1.8,
   forca: 1,
   caixa: { x0: 3.9 * GRID, y0: 2 * GRID, x1: FACE * GRID, y1: 14 * GRID },
 }
@@ -30,7 +31,7 @@ const n = ladoEmPx(LADO, PX)
 
 function bloco(largura: number, linha = 0): Uint8Array {
   const alvo = new Uint8Array(n * n * 4)
-  pintarPedaco({ coluna: 0, linha, lado: LADO, pxPorCasa: PX, grid: GRID, larguraDoMapa: 20, alturaDoMapa: 20, largura, pes: [parede] }, { x: 0, y: 0, w: n, h: n }, alvo)
+  pintarPedaco({ coluna: 0, linha, lado: LADO, pxPorCasa: PX, grid: GRID, larguraDoMapa: 20, alturaDoMapa: 20, traco: { tipo: 'pe', largura }, pes: [parede] }, { x: 0, y: 0, w: n, h: n }, alvo)
   return alvo
 }
 
@@ -74,7 +75,7 @@ function escurosDaParede(camada: CamadaId | undefined, alfa: number): Record<'to
   const mapa = { ...createEmptyMap('sombra', 'Sombra', 20, 20, GRID), walls: [w] }
   const camadas = contextoDeCamadas(mapa)
   const pares = [{ faixa: 'wallsGraphics', camada: camadas.camadaDe('parede', w) }]
-  const sombra = criarSombraDoPe({ pedir: () => undefined, medidas: novasMedidas() })
+  const sombra = criarSombraDoChao({ pedir: () => undefined, medidas: novasMedidas() })
   sombra.definir({
     chave: 'cena',
     paredes: [w],
@@ -83,12 +84,12 @@ function escurosDaParede(camada: CamadaId | undefined, alfa: number): Record<'to
     grid: GRID,
     larguraDoMapa: 20,
     alturaDoMapa: 20,
-    largura: 0.8,
-    forca: 1,
+    pe: { largura: 0.8, forca: 1 },
+    sol: null,
   })
   sombra.pintar({ x: 0, y: 0, escala: 1, largura: LADO * GRID, altura: LADO * GRID }, Infinity)
   const ler = (dono: Container, casa: number): number => {
-    const folha = dono.children[0]
+    const folha = dono.children[0]?.children[0]
     const pixels: unknown = folha instanceof Sprite ? folha.texture.source.resource : null
     return pixels instanceof Uint8Array ? escuro(pixels, Math.floor(casa * PX) + BEIRADA, 4 * PX) : 0
   }
