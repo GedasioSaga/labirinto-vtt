@@ -500,7 +500,8 @@ describe('TOOL_VARIANTS', () => {
       ['Masmorra e armadilha', 22],
       ['Sala de tortura', 17],
       ['Cemitério', 20],
-      ['Magia e alquimia', 15],
+      // 15 e a mesa de alquimia (23/12/2026, 079b55619).
+      ['Magia e alquimia', 16],
     ])
     // Dentro de cada parte, a ordem das linhas de `GRUPO_DO_OBJETO`.
     // Os das 8 salas vêm por último em cada parte, na ordem das salas (a lista é a de `doMovelDeImagem/`).
