@@ -678,6 +678,15 @@ export function criarSpray(opcoes: OpcoesDoSpray): Spray {
 // denso deixa 0,62 do tamanho entre dois, abria buracos)
 
 /**
+ * Como a sombra cai: `em-pe` (alto, sombra comprida), `baixa` (rente ao chão),
+ * `deitada` (deitado no chão e comprido, como o tronco caído: a silhueta
+ * inteira desliza um tanto curto, sem a ponta de trás parecer no alto) ou
+ * `nenhuma` (do chão, como a poça). Mora aqui, e não com o desenho, porque a
+ * tabela dos vistos de cima chega ao Worker do Lobby (`lib/nuvem/pureza.test.ts`).
+ */
+export type SombraDoCarimbo = 'em-pe' | 'baixa' | 'deitada' | 'nenhuma'
+
+/**
  * Como um carimbo anda no TRAÇO: o espaço de um ao outro ao longo do caminho
  * e o que o desenho dele pede. Mora na definição do carimbo
  * (`DefinicaoDeCarimbo.traco`); sem ela, `TRACO_PADRAO`.

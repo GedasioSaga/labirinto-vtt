@@ -24,18 +24,12 @@
  *   baixo e para a direita pelo jeito de cada um (`sombra`), numa camada só.
  */
 
-import type { TracoDoCarimbo } from '../lib/carimbos'
+import type { SombraDoCarimbo, TracoDoCarimbo } from '../lib/carimbos'
 import type { QuadroDaArte } from './arte'
 
-export type Rgb = readonly [number, number, number]
+export type { SombraDoCarimbo }
 
-/**
- * Como a sombra cai: `em-pe` (alto, sombra comprida), `baixa` (rente ao chão),
- * `deitada` (deitado no chão e comprido, como o tronco caído: a silhueta
- * inteira desliza um tanto curto, sem a ponta de trás parecer no alto) ou
- * `nenhuma` (do chão, como a poça).
- */
-export type SombraDoCarimbo = 'em-pe' | 'baixa' | 'deitada' | 'nenhuma'
+export type Rgb = readonly [number, number, number]
 
 /**
  * O desenho de um objeto no quadro de unidades. `giro` em radianos (o

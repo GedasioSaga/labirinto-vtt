@@ -1,6 +1,5 @@
 /** O formato da ficha de cada peça vista de cima e os três jeitos de ela andar no Traço. Quem usa importa de `../tabela.ts`. */
-import type { TracoDoCarimbo } from '../../../lib/carimbos'
-import type { SombraDoCarimbo } from '../../embutidos'
+import type { SombraDoCarimbo, TracoDoCarimbo } from '../../../lib/carimbos'
 
 export interface PecaVistaDeCima {
   readonly nome: string
