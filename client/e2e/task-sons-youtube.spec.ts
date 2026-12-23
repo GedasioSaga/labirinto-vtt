@@ -33,6 +33,8 @@ declare global {
 
 const AVENTURA = 'Casa do Eco'
 const PASTA = 'C:/appdata/maps/map_eco'
+/** A pasta da mídia do app, como o navegador a pede quando a imagem leva o caminho cru do disco. */
+const MIDIA_NO_DISCO = 'file:///C:/appdata/midia/'
 const ESPERA = 10_000
 const HOST_DO_PLAYER = 'https://www.youtube-nocookie.com'
 const VIDEO = 'dQw4w9WgXcQ'
@@ -205,6 +207,9 @@ test('YouTube na aba Sons: colar link, tocar escondido, loop volta ao início, p
     const url = pedido.url()
     if (baseURL !== undefined && url.startsWith(baseURL)) return
     if (url.startsWith('data:') || url.startsWith('blob:')) return
+    // O disco de mentira do próprio app não é rede: ao abrir, ele mostra os desenhos dos itens da Alquimia que acabou de
+    // guardar na mídia (e944a154a, 23/12/2026), e aqui o `convertFileSrc` dá o caminho cru do disco.
+    if (url.startsWith(MIDIA_NO_DISCO)) return
     externas.push(url)
   })
   // Tudo do YouTube e do Google é cortado; só o embed do player cai no stub (a rota registrada por último vence).
