@@ -70,6 +70,8 @@ export interface AlavancaConviteMessage {
   sozinho: boolean
   /** A vitória abre uma porta do mapa (qual, o jogador não sabe). */
   abrePorta: boolean
+  /** Só no convite repetido na volta da conexão: o mestre a tem pronta (ou já girando). A página recarregada continua pronta. */
+  pronto?: true
 }
 
 export interface AlavancaEstadoMessage {
@@ -252,7 +254,7 @@ export function parseAlavancaHostMessage(value: unknown): AlavancaHostMessage | 
       if (!idValido(pinId) || !textoEntre(lugar, 0, TEXTO_MAX) || !textoEntre(fala, 0, TEXTO_MAX) || !tempoValido(tempo)) return null
       if (dificuldade === undefined || participantes === null || typeof sozinho !== 'boolean' || typeof abrePorta !== 'boolean') return null
       // A cena é cosmética: a que falta (mestre antigo) ou não se conhece (mestre mais novo) vira a ponte, sem derrubar o convite.
-      return { type: 'alavanca.convite', sessao, pinId, cena: cenaDaAlavanca(value.cena), lugar, fala, dificuldade, tempo, participantes, sozinho, abrePorta }
+      return { type: 'alavanca.convite', sessao, pinId, cena: cenaDaAlavanca(value.cena), lugar, fala, dificuldade, tempo, participantes, sozinho, abrePorta, ...(value.pronto === true ? { pronto: true } : {}) }
     }
     case 'alavanca.estado': {
       const fase = umDaLista(FASES_NO_FIO, value.fase)

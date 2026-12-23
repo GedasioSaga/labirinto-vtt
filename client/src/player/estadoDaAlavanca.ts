@@ -30,9 +30,12 @@ export interface AlavancaDoJogador {
 /** O aviso do "Girar a alavanca" que o host recusou some sozinho. */
 export const ALAVANCA_RECUSA_AVISO_MS = 4000
 
-/** O convite novo troca a alavanca inteira; mensagem de outra sessão é ignorada. */
+/**
+ * O convite troca a alavanca inteira (a rodada, se já corre, o mestre manda logo depois); só o Pronto fica, na volta da
+ * conexão: o da tela ou, na página recarregada, o que o mestre tem dela. Mensagem de outra sessão é ignorada.
+ */
 export function receberAlavanca(atual: AlavancaDoJogador | undefined, msg: AlavancaDaSessaoMessage): AlavancaDoJogador | undefined {
-  if (msg.type === 'alavanca.convite') return { sessao: msg.sessao, convite: msg, pronto: false }
+  if (msg.type === 'alavanca.convite') return { sessao: msg.sessao, convite: msg, pronto: atual?.sessao === msg.sessao ? atual.pronto : msg.pronto === true }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
   switch (msg.type) {
     case 'alavanca.estado':

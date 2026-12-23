@@ -2,6 +2,8 @@ import { CONTAGEM } from '../minigames/alavanca/som'
 import { criarPartida, DT, forcaMax, passo, regras, type Partida } from '../minigames/alavanca/sim'
 import { TEXTOS_DA_CENA } from '../minigames/alavanca/cenas'
 import { ALAVANCA_JOGADORES_MAX, type CenaAlavanca, type DificuldadeAlavanca, type MinigameAlavanca } from '../minigames/alavanca/tipos'
+import { JOGOS_DE_CONVITE } from '../regras/convite/vidaDoConvite'
+import { criarConviteDoMinijogo } from './conviteDoMinijogo'
 import { criarDespedidas } from './despedidasDosMinijogos'
 import type {
   AlavancaComecarMessage,
@@ -197,6 +199,15 @@ export function textoDoDesfechoDaAlavanca(tipo: AlavancaTipoDoFim, portaAberta: 
   return T.desfechoEncerrado
 }
 
+/** Quem foi chamada anda pela regra do convite, nas palavras da alavanca. Sem `terminou`: a rodada acaba para todos de uma vez. */
+const { acontece } = criarConviteDoMinijogo<AlavancaStatus>(JOGOS_DE_CONVITE.alavanca, {
+  convidada: 'convidado',
+  pronta: 'pronto',
+  jogando: 'girando',
+  recusou: 'fora',
+  saiu: 'saiu',
+})
+
 export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
   let alavanca: Alavanca | null = null
   /** Quem caiu no meio volta com a alavanca aberta na tela: na volta ouve como ela acabou. */
@@ -288,11 +299,10 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
     const prontos = a.participantes.filter((p) => p.status === 'pronto' && ctx.conexaoDe(p.playerId) !== null).slice(0, ALAVANCA_JOGADORES_MAX)
     const outbound: SaidaDaAlavanca[] = []
     for (const p of a.participantes) {
-      if (prontos.includes(p)) continue
-      if (p.status !== 'fora') outbound.push(...despedir(p.playerId, { type: 'alavanca.encerra', sessao: a.sessao, motivo: 'fora' }))
-      p.status = 'fora'
+      if (prontos.includes(p) || !acontece(p, 'fechar')) continue
+      outbound.push(...despedir(p.playerId, { type: 'alavanca.encerra', sessao: a.sessao, motivo: 'fora' }))
     }
-    for (const p of prontos) p.status = 'girando'
+    for (const p of prontos) acontece(p, 'comecar')
     a.ordem = prontos.map((p) => p.playerId)
     a.partida = criarPartida({ dif: a.conf.minigame.dificuldade, jogadores: a.ordem.length, tempo: a.tempo })
     a.fase = 'contagem'
@@ -416,8 +426,7 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
     pronto(playerId, sessao) {
       const a = daSessao(sessao)
       const p = a === null ? undefined : participanteDe(a, playerId)
-      if (a === null || p === undefined || a.fase !== 'convite' || p.status !== 'convidado') return []
-      p.status = 'pronto'
+      if (a === null || p === undefined || a.fase !== 'convite' || p.status === 'pronto' || !acontece(p, 'aprontar')) return []
       return comecaSeTodosProntos(a)
     },
 
@@ -453,12 +462,8 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
     desistir(playerId, sessao) {
       const a = daSessao(sessao)
       const p = a === null ? undefined : participanteDe(a, playerId)
-      if (a === null || p === undefined || p.status === 'fora' || p.status === 'saiu') return []
-      if (a.fase === 'convite') {
-        p.status = 'fora'
-        return comecaSeTodosProntos(a)
-      }
-      p.status = 'saiu'
+      if (a === null || p === undefined || !acontece(p, 'fechar')) return []
+      if (a.fase === 'convite') return comecaSeTodosProntos(a)
       // Ninguém mais girando: a rodada fecha sem desfecho.
       if (!a.participantes.some((q) => q.status === 'girando')) {
         a.fase = 'encerrada'
@@ -521,7 +526,7 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
       // Fora da alavanca de agora: a página pode ter ficado na que acabou (ou começou sem ele) enquanto ele estava fora do ar.
       if (a === null || p === undefined || p.status === 'fora' || p.status === 'saiu') return despedidas.naVolta(playerId)
       p.caiuEmMs = undefined
-      const outbound = para(playerId, conviteDe(a))
+      const outbound = para(playerId, p.status === 'convidado' ? conviteDe(a) : { ...conviteDe(a), pronto: true })
       if (a.fase !== 'convite' && p.status === 'girando') outbound.push(...para(playerId, comecarDe(a)))
       outbound.push(...para(playerId, estadoDe(a)))
       return outbound
@@ -541,11 +546,8 @@ export function criarAlavancaNoHost(ctx: ContextoDaAlavanca): AlavancaNoHost {
       const a = ativa()
       const p = a === null ? undefined : participanteDe(a, playerId)
       if (a === null || p === undefined) return []
-      if (a.fase === 'convite') {
-        p.status = 'fora'
-        return comecaSeTodosProntos(a)
-      }
-      if (p.status === 'girando') p.status = 'saiu'
+      acontece(p, 'fechar')
+      if (a.fase === 'convite') return comecaSeTodosProntos(a)
       if (!a.participantes.some((q) => q.status === 'girando')) a.fase = 'encerrada'
       return []
     },

@@ -149,9 +149,9 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         if (ctx.isTable) return
         const msg = parseAlavancaHostMessage(data)
         if (msg === null) return
-        if (msg.type === 'alavanca.convite' && jaFechou(msg, true)) {
-          ctx.enviarAlavanca({ type: 'alavanca.desistir', sessao: msg.sessao })
-          return
+        if (msg.type === 'alavanca.convite') {
+          const sabe = { repetido: SESSAO_POR_CHAMADA, mestreATemPronta: msg.pronto === true }
+          if (!conviteAbreNaTela(ctx, 'alavanca', { sessao: msg.sessao, convite: msg }, sabe, () => ctx.enviarAlavanca({ type: 'alavanca.desistir', sessao: msg.sessao }))) return
         }
         if (msg.type === 'alavanca.recusado') {
           if (ctx.state.status !== 'playing') return

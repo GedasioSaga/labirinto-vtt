@@ -267,7 +267,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
 
     prontoAlavanca() {
       const alavanca = ctx.state.alavanca
-      if (!alavancaAceitaPronto(alavanca) || !ctx.enviarAlavanca({ type: 'alavanca.pronto', sessao: alavanca.sessao })) return false
+      if (!alavancaAceitaPronto(alavanca) || !dizerSePronta('alavanca', alavanca, true, () => ctx.enviarAlavanca({ type: 'alavanca.pronto', sessao: alavanca.sessao }))) return false
       ctx.setState({ alavanca: { ...alavanca, pronto: true } })
       return true
     },
