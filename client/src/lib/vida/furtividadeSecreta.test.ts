@@ -17,6 +17,8 @@ import type { SuspeitaDeUm } from './suspeita'
 const GRID = 50
 const ANA = ficha('ana', 300, 300)
 const f = furtividadeDe({ ligada: true })
+/** O que é dela vai sempre: até onde o passo soa, a pedra (casas e espera) e a lanterna apagada. */
+const DELA = { a: 3, pd: [6, 10], la: 0, t: 'ana' }
 
 function mapa(guardas: readonly Token[]): MapData {
   return {
@@ -42,11 +44,11 @@ function telaDaAna(guardas: readonly Token[]): unknown {
 describe('a tela da furtividade não conta quem ela não vê (R5.2)', () => {
   it('guarda na sala secreta e guarda atrás da parede: a tela da Ana é a da mesa sem eles', () => {
     const sem = telaDaAna([])
-    expect(sem).toEqual({ a: 3 })
+    expect(sem).toEqual(DELA)
     expect(telaDaAna([guarda('cofre', 1200, 300), guarda('atras', 750, 300)])).toEqual(sem)
   })
 
   it('controle: o mesmo guarda à vista dela entra no medidor cheio', () => {
-    expect(telaDaAna([guarda('perto', 450, 300)])).toEqual({ a: 3, m: [['perto', 4]] })
+    expect(telaDaAna([guarda('perto', 450, 300)])).toEqual({ ...DELA, m: [['perto', 4]] })
   })
 })

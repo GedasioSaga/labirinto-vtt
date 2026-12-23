@@ -106,7 +106,9 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
       useVidaStore.subscribe((state, previous) => {
         // R0.3: os cones e os avisos (o tiro) mudam a tela de quem os vê, como a gente.
         const mudou = (a: ReadonlyMap<string, unknown>, b: ReadonlyMap<string, unknown>): boolean => a !== b && (a.size > 0 || b.size > 0)
-        if (mudou(state.gente, previous.gente) || mudou(state.cones, previous.cones) || mudou(state.avisos, previous.avisos)) notificarPontes((ponte) => ponte.notifyVidaChanged())
+        // 23/12/2026: a furtividade também (o anel, a pedra, a lanterna), que muda sozinha numa cena sem guarda.
+        const daFurtividade = state.telasDaFurtividade !== previous.telasDaFurtividade
+        if (daFurtividade || mudou(state.gente, previous.gente) || mudou(state.cones, previous.cones) || mudou(state.avisos, previous.avisos)) notificarPontes((ponte) => ponte.notifyVidaChanged())
       }),
     [],
   )

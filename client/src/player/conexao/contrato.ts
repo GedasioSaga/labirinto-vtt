@@ -202,6 +202,13 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
    */
   setOwnTokenJeito(tokenId: string, jeito: JeitoDeAndar, altura?: number): boolean
   /**
+   * FURTIVIDADE (23/12/2026): joga a pedra no ponto do mapa (px do mundo). O mestre confere tudo; a resposta chega em
+   * `PlayerState.pedra`. `false` (nada sai) sem a pedra liberada nesta cena, fora do jogo ou com o socket fechado.
+   */
+  jogarPedra(x: number, y: number): boolean
+  /** FURTIVIDADE: acende ou apaga a lanterna da ficha dela; a tela nova diz se acendeu. `false` como na pedra. */
+  acenderLanterna(acesa: boolean): boolean
+  /**
    * ITEM QUE ILUMINA: acende ou apaga o item `itemId` da mochila do PRÓPRIO
    * token. Troca o interruptor na hora (a luz chega no recorte seguinte) e
    * envia. Mesmas recusas da aura, mais a vaga que não está lá ou não ilumina.

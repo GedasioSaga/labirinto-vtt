@@ -1,5 +1,6 @@
 import type { JeitoDeAndar } from '../../lib/vida/furtividade'
 import { GRAU_MAXIMO_DO_MEDIDOR } from '../../regras/vida/furtividade'
+import type { RecusaDaPedra } from '../../tipos/rede'
 
 /**
  * OS TEXTOS DA FURTIVIDADE (R5, `docs/design/imersao/rotina/DESENHO.md` §5 e §7): a página Cena do mestre e a tela do
@@ -61,3 +62,27 @@ export function alcancouVoce(nome: string): string {
 }
 
 export const PRESA = 'Um guarda prendeu você. Só o mestre solta.'
+
+// Os botões dela (23/12/2026).
+export const ROTULO_DA_PEDRA = 'Pedra'
+export const ROTULO_DA_LANTERNA = 'Lanterna'
+export const LANTERNA_ACESA = 'Lanterna acesa: os guardas veem você no escuro'
+export const ROTULOS_DA_MIRA = { onde: 'Clique onde a pedra cai', desistir: 'Desistir' } as const
+
+/** Por que a pedra não saiu. Só o que ela já vê: nada aqui diz o que há do outro lado da parede. */
+export function recusaDaPedra(porque: RecusaDaPedra, casas: number, faltaS: number): string {
+  if (porque === 'longe') return `Longe demais: a pedra vai até ${casas} ${casas === 1 ? 'casa' : 'casas'}`
+  if (porque === 'parede') return 'Tem uma parede no caminho'
+  if (porque === 'naoVe') return 'Você não está vendo esse lugar'
+  if (porque === 'espera') return faltaS > 0 ? `Espere ${faltaS} s para jogar outra` : 'Já pode jogar outra'
+  return 'Agora não dá para jogar a pedra'
+}
+
+// ---------------------------------------------------------------------------------- por que ninguém vê (a página Cena)
+
+/** Por que os jogadores não veem a Furtividade (ou só parte dela) nesta cena; `null` = está tudo certo. */
+export function porQueNinguemVe(fichasDeJogadorNaCena: number, guardasNaCena: number): string | null {
+  if (fichasDeJogadorNaCena === 0) return 'Ninguém está vendo ainda: nenhum jogador na mesa tem ficha nesta cena. Para testar, abra a Visão de jogador.'
+  if (guardasNaCena === 0) return 'Sem guarda nesta cena: os jogadores veem o anel, a pedra e a lanterna, mas ninguém escuta nem procura. Para ter um guarda, abra a ficha de um NPC e escolha o jeito Guarda.'
+  return null
+}

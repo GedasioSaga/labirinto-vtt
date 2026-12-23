@@ -162,6 +162,12 @@ export interface FurtividadeNoFio {
   al?: string
   /** Presa por um guarda: só o mestre solta. */
   p?: 1
+  /** A PEDRA liberada nesta cena (23/12/2026): `[até quantas casas, espera entre uma e outra em s]`. Ausente = sem botão. */
+  pd?: [distancia: number, esperaS: number]
+  /** A LANTERNA liberada nesta cena: 1 acesa, 0 apagada. Ausente = sem botão. */
+  la?: 0 | 1
+  /** A ficha DELA que joga a pedra e acende a lanterna (o id que ela já recebe no mapa). Vai com `pd` ou `la`. */
+  t?: string
 }
 
 /** Teto do medidor no leitor do jogador: os guardas que ela vê de uma vez. */
@@ -173,7 +179,7 @@ const inteiroEntre = (v: unknown, min: number, max: number): v is number => type
 export function lerFurtividadeNoFio(valor: unknown): FurtividadeNoFio | null | undefined {
   if (valor === undefined) return undefined
   if (!isRecord(valor) || Array.isArray(valor)) return null
-  const { a, m, v, b, al, p } = valor
+  const { a, m, v, b, al, p, pd, la, t } = valor
   const lido: FurtividadeNoFio = {}
   if (a !== undefined) { if (!inteiroEntre(a, 0, 30)) return null; lido.a = a }
   if (m !== undefined) {
@@ -193,5 +199,14 @@ export function lerFurtividadeNoFio(valor: unknown): FurtividadeNoFio | null | u
   if (b !== undefined) { if (b !== 1) return null; lido.b = 1 }
   if (al !== undefined) { if (typeof al !== 'string' || al.length > 80) return null; lido.al = al }
   if (p !== undefined) { if (p !== 1) return null; lido.p = 1 }
+  // Campos novos: torto, só o botão some (o resto da tela continua).
+  const L = LIMITES_DA_FURTIVIDADE
+  if (Array.isArray(pd) && pd.length === 2) {
+    const distancia = numeroEntre(pd[0], L.pedraDistancia)
+    const esperaS = numeroEntre(pd[1], L.pedraEsperaS)
+    if (distancia !== undefined && esperaS !== undefined) lido.pd = [distancia, esperaS]
+  }
+  if (la === 0 || la === 1) lido.la = la
+  if (typeof t === 'string' && t !== '') lido.t = t
   return lido
 }

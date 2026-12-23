@@ -88,7 +88,7 @@ export interface VidaState {
   /** R5.2: a tela da furtividade de cada ficha de jogador, por cena (`telasDaFurtividade`). Sai só pelo `net/vidaNoHost.ts`. */
   telasDaFurtividade: ReadonlyMap<string, ReadonlyMap<string, FurtividadeNoFio>>
   /** R5.1: a ficha joga uma pedra em `alvo` (até 6 casas, onde ela vê, uma a cada 10 s); o barulho sai onde ela cai. */
-  jogarPedra: (tokenId: string, alvo: Ponto, opcoes?: { sceneId?: string; jogadoresQueOuviram?: readonly string[] }) => { ok: true } | { ok: false; porque: PorQueNaoPedra | 'semCena' }
+  jogarPedra: (tokenId: string, alvo: Ponto, opcoes?: { sceneId?: string; jogadoresQueOuviram?: readonly string[] }) => { ok: true; esperaS: number } | { ok: false; porque: PorQueNaoPedra | 'semCena'; faltaMs?: number }
   /** R5.1: acende ou apaga a lanterna da ficha (só vale com a Furtividade ligada na cena). */
   acenderLanterna: (tokenId: string, acesa: boolean) => void
   /** Um tique do relógio. */

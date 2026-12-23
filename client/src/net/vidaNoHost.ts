@@ -177,8 +177,12 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
    * R0.3: os cones e os avisos que o recorte deste jogador acompanha (`ViewInputs.conesDaVida`/`avisosDaVida`), por
    * referência, e só se ele lê a vida: a página antiga nunca refaz o recorte por um cone que gira.
    */
-  const avisosQueSeguem = (playerId: string, scene: HostScene): Pick<ViewInputs, 'conesDaVida' | 'avisosDaVida'> =>
-    (scene.cones !== undefined || scene.avisos !== undefined) && entendeVida(playerId) ? { conesDaVida: scene.cones, avisosDaVida: scene.avisos } : {}
+  const avisosQueSeguem = (playerId: string, scene: HostScene): Pick<ViewInputs, 'conesDaVida' | 'avisosDaVida' | 'furtiva'> => {
+    if ((scene.cones === undefined && scene.avisos === undefined && scene.furtiva === undefined) || !entendeVida(playerId)) return {}
+    // A furtividade é a DELA: o anel de uma colega não refaz a tela desta.
+    const furtiva = furtivaDela(playerId, scene)
+    return { conesDaVida: scene.cones, avisosDaVida: scene.avisos, ...(furtiva === undefined ? {} : { furtiva }) }
+  }
 
   /** Lê e zera o aviso de vida por acertar (o broadcast lê uma vez, no fim). */
   const tirarVidaPorAcertar = (): boolean => {

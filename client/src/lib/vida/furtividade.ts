@@ -8,6 +8,7 @@ import { segmentsIntersect } from '../collision'
 import { fichaNaLuz } from '../luzNaFicha'
 import { fichasNaCamadaDoJogador } from '../nevoa/escondidoDosJogadores'
 import { pisoDe } from '../pisos'
+import { tokenAsSeenByPlayer } from '../tokenPublicName'
 import { segmentosDoPiso } from './cones'
 import { type OuvidosDoGuarda, type QuemReagiu, barulhoNaCena } from './barulho'
 import type { FichaComVida, FichasComVida } from './fichas'
@@ -306,6 +307,10 @@ export function telasDaFurtividade(e: EntradaDaTela): Map<string, FurtividadeNoF
     const estado = e.estados.get(id) ?? FURTIVIDADE_DA_FICHA_ZERO
     const tela: FurtividadeNoFio = {}
     if (e.f.anel.ligado) tela.a = alcanceDoAnel(e.f, andar.casasEm3s)
+    if (e.f.pedra.ligada) tela.pd = [e.f.pedra.distancia, e.f.pedra.esperaS]
+    if (e.f.lanterna.ligada) tela.la = estado.lanterna ? 1 : 0
+    // Os dois botões pedem pela ficha desta tela, também para quem tem mais de uma.
+    if (e.f.pedra.ligada || e.f.lanterna.ligada) tela.t = id
     const medidor: [string, number][] = []
     for (const [gid, ficha] of e.fichas) {
       const guarda = porId.get(gid)
@@ -313,7 +318,8 @@ export function telasDaFurtividade(e: EntradaDaTela): Map<string, FurtividadeNoF
       const fase = ficha.guarda?.alvo === id ? ficha.guarda.fase : undefined
       const grau = fase !== undefined && PEGA.has(fase) ? GRAU_MAXIMO_DO_MEDIDOR : grauDoMedidor(e.suspeitas.get(gid)?.get(id)?.valor ?? 0)
       if (grau > 0) medidor.push([gid, grau])
-      if (fase === 'alcancou') tela.al = guarda.name
+      // O nome que a mesa vê, nunca o de trabalho do mestre (`Token.publicName`).
+      if (fase === 'alcancou') tela.al = tokenAsSeenByPlayer(guarda, false).name || 'Um guarda'
       if (fase === 'prendeu') tela.p = 1
     }
     if (medidor.length > 0) tela.m = medidor.sort((x, y) => (x[0] < y[0] ? -1 : 1))

@@ -22,6 +22,7 @@ import type { TiroPlayerMessage } from '../protocoloDoTiro'
 import type { JogoDeMesaPlayerMessage } from '../protocoloDoJogoDeMesa'
 import type { MedidaCompartilharMessage } from '../protocoloDaMedida'
 import type { TokenJeitoMessage } from '../protocoloDoJeito'
+import type { FurtividadePlayerMessage } from '../protocoloDaFurtividade'
 import type { DiceRolarMessage } from '../protocoloDosDados'
 import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
 import type { BatalhaAcaoPlayerMessage, BatalhaMiraMessage, BatalhaPlayerMessage } from '../protocoloDaBatalha'
@@ -772,6 +773,8 @@ export type PlayerMessage =
   | TokenAuraMessage
   // O JEITO DE ANDAR (item 22): a dona troca o da própria ficha, entre os que o mestre deixou (`protocoloDoJeito.ts`).
   | TokenJeitoMessage
+  // FURTIVIDADE: a pedra e a lanterna da própria ficha (`protocoloDaFurtividade.ts`).
+  | FurtividadePlayerMessage
   | ItemAcenderMessage
   | ItemUsarMessage
   | PinTravelRequestMessage

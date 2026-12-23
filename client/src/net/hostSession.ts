@@ -30,6 +30,7 @@ import { criarFichaNaSessao } from './sessao/fichaNaSessao'
 import { criarPortasEPinosNaSessao } from './sessao/portasEPinosNaSessao'
 import { criarAutomacaoNaSessao } from './sessao/automacaoNaSessao'
 import { criarSinaisNaSessao } from './sessao/sinaisNaSessao'
+import { criarFurtividadeNaSessao } from './sessao/furtividadeNaSessao'
 import { criarMovimentoNaSessao } from './sessao/movimentoNaSessao'
 import { criarEntradaNaSessao } from './sessao/entradaNaSessao'
 import { criarRecorteNaSessao } from './sessao/recorteNaSessao'
@@ -456,6 +457,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     loansFor, emBatalha, tokenRadiusIn, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, reply,
   })
 
+  // FURTIVIDADE: a pedra e a lanterna da jogadora, conferidas aqui (sessao/furtividadeNaSessao.ts).
+  const { handleFurtividade, telaAoAvisar } = criarFurtividadeNaSessao({
+    now, acoes: () => options.furtividade, players, byClient, ownership, pinAudiences, secretReveals, loansFor, statusOf,
+    tokenRadiusIn, memoryFor, sceneFor, inPausedScene, reply, handleResync,
+  })
+
   // MOVIMENTO: o token.move, o veículo dirigido, quem fica para trás e o desistir do pedido (sessao/movimentoNaSessao.ts).
   const {
     dropPendingTravel, objetoNaTela, handleMove, handleTravelCancel, dropFrozenTravels,
@@ -689,7 +696,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
     handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
-    handleJogoDeMesa, handleTokenJeito, handleSussurro,
+    handleJogoDeMesa, handleTokenJeito, handleFurtividade, telaAoAvisar, handleSussurro,
   })
 
   // RESPOSTAS DO MESTRE NA SESSÃO (sessao/respostasDoMestreNaSessao.ts).

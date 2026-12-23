@@ -24,6 +24,7 @@ import type { ObjetosLembrados } from '../objetosLembrados'
 import type { FiguranteNoFio, OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
 import type { RastrosRecebidos } from '../../regras/rastrosNoFio'
 import type { AvisosDaVidaNaTela } from '../../net/protocoloDaVida'
+import type { RespostaDaPedra } from './pedidosDaFurtividade'
 import type { TerrenoAlto } from '../../lib/terrenoAlto'
 import type { PointNotice } from '../../lib/pointActions'
 import type { VisitedPlace } from '../playerPlaces'
@@ -119,6 +120,8 @@ export interface PlayerState {
    * já cortados pelo mestre. Ausente = nenhum.
    */
   avisosDaVida?: AvisosDaVidaNaTela
+  /** A última resposta do mestre à pedra dela (`pedidosDaFurtividade.ts`): o voo, a espera e o recado. Ausente = nenhuma. */
+  pedra?: RespostaDaPedra
   /**
    * MINHAS FICHAS EM OUTRAS CENAS: as fichas dele fora da cena na tela, com
    * nome e Sala ('' = sem nome que ele possa ler). Nunca a cena. Cada

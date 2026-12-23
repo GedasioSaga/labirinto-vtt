@@ -6,6 +6,7 @@ import { hostPlayerChanges } from '../net/playerChanges'
 import { imagensDaMesaDoApp } from './imagensDaMesaDoApp'
 import { mundoQueMudaNoApp } from './mundoQueMudaNoApp'
 import { automacaoNoApp } from './automacaoNoApp'
+import { furtividadeNoApp } from './furtividadeNoApp'
 import { setPinPassageFromRequest } from '../net/pinPassageFromRequest'
 import { createSignalRouter } from '../net/chamadoDeFundo'
 import type { SalaNoLobby } from '../net/nuvem/salaNoLobby'
@@ -129,6 +130,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     ...mundoQueMudaNoApp,
     // A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o toque do jogador roda a lista do acionável.
     ...automacaoNoApp,
+    ...furtividadeNoApp,
     // "Deixar" do mestre ao pedido de esconder-se (passo do Ctrl+Z dele).
     hideToken: hideTokenFromRequest,
     // "Passar para pede" do pedido pelo pino trancado: o pino muda de modo

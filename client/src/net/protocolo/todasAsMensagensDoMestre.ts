@@ -40,6 +40,7 @@ import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
 import type { TelaPuxarMessage } from '../protocoloDaPuxada'
+import type { FurtividadeHostMessage } from '../protocoloDaFurtividade'
 import type { ImagemDoChatHostMessage } from '../protocoloDaImagemDoChat'
 import type { SussurroHostMessage } from '../protocoloDoSussurro'
 import type { CampanhaHostMessage } from '../campanha/protocoloDaCampanha'
@@ -273,6 +274,8 @@ export type HostMessage =
   | FundoHostMessage
   // PUXAR A TELA: o ponto, e quantas casas mostrar (`protocoloDaPuxada.ts`).
   | TelaPuxarMessage
+  // FURTIVIDADE: a pedra dela foi, ou por que não foi; só a quem jogou (`protocoloDaFurtividade.ts`).
+  | FurtividadeHostMessage
   // SUSSURRO: só às duas pontas (`protocoloDoSussurro.ts`).
   | SussurroHostMessage
   // IMAGEM DO CHAT: a conversa do envio, só com quem manda (`protocoloDaImagemDoChat.ts`).

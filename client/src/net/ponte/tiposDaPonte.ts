@@ -130,6 +130,8 @@ export interface HostBridgeDeps {
   previaDaAutomacao?: (toque: ToqueDaAutomacao) => PreviaDaAutomacao | null
   rodarAutomacao?: (toque: ToqueDaAutomacao, fixas: ReadonlySet<string>, aoRodar: (rodada: RodadaDaAutomacao) => void) => AutomacaoFeita | null
   getEstadosDoMundo?: HostSessionOptions['getEstadosDoMundo']
+  /** A PEDRA E A LANTERNA da jogadora (23/12/2026): a vida da cena que age. Ausente = os pedidos recusam. */
+  furtividade?: HostSessionOptions['furtividade']
   /** Os cronômetros que a ponte manda aos jogadores; ausente = os da mesa (a store). A Visão de jogador põe os do teste por cima. */
   getCronometros?: () => readonly Cronometro[]
   /** MESA DE CARTAS (22/12/2026): o gesto da jogadora, aplicado no app (`campanhaNaPonte.ts`). Ausente = esta mesa não joga cartas. */

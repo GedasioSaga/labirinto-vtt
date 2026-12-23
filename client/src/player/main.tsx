@@ -19,6 +19,8 @@ import { PlayerMarkCard } from './PlayerMarkCard'
 import { isPointInsideMap } from '../lib/pointActions'
 import { PlayerErrorBoundary } from './ErrorBoundary'
 import { FurtividadeDaJogadora } from './vista/FurtividadeDaJogadora'
+import { PedraNoMapa } from './vista/PedraNoMapa'
+import { usarPedra } from './vista/usarPedra'
 import { vezTokenIdDoJogador } from '../components/batalha/dadosDaFaixa'
 import { ultimoGestoDoJudge } from '../pixi/judgeDoMapa'
 import { estaNaMesa, type SessionProps, type Notice } from './pagina/tipos'
@@ -63,7 +65,7 @@ export function Session(props: SessionProps) {
   const { connection, onAcaoNoOlhar } = props
   const estadoEFerramentas = usarEstadoEFerramentas(props)
   const {
-    state, vistaDBT, measureArmed, laserArmed, destinationArmed, setDestinationArmed, focus, mapaQueTreme, settings, campoDaBatalha, alcanceDaVez,
+    state, vistaDBT, measureArmed, laserArmed, destinationArmed, setMeasureArmed, setLaserArmed, setDestinationArmed, focus, mapaQueTreme, settings, campoDaBatalha, alcanceDaVez,
     fotoDaForma, selosNasFichas, signalArmed, setSignalArmed, ferramenta, consultaDaFicha, mirandoNaBatalha, escolherNoMapa,
   } = estadoEFerramentas
   /** BILHETE NO LUGAR: bilhete aberto no cartão; `null` = fechado. */
@@ -86,6 +88,17 @@ export function Session(props: SessionProps) {
   const closeMark = useCallback(() => setOpenMarkId(null), [])
   const medidaEConversa = usarMedidaEConversa({ ...props, ...estadoEFerramentas, ...menusNotasECaminho })
   const { settleMeasure, medidaMudou, mapObstacles } = medidaEConversa
+  // A PEDRA (23/12/2026): a mira dela divide o toque do mapa com o Sinalizar; uma ferramenta por vez.
+  const furtividade = state.avisosDaVida?.furtividade
+  const pedra = usarPedra(furtividade, state.pedra, connection, signalArmed || measureArmed || laserArmed || destinationArmed || noteArmed)
+  const alternarPedra = () => {
+    setSignalArmed(false)
+    setMeasureArmed(false)
+    setLaserArmed(false)
+    setDestinationArmed(false)
+    setNoteArmed(false)
+    pedra.alternar()
+  }
 
   // VOLTO JÁ: fora da mesa, a tela é só o aviso e o "Voltar" — o mapa não fica
   // aberto no celular largado. Expulsão e sala encerrada passam na frente.
@@ -97,6 +110,8 @@ export function Session(props: SessionProps) {
     const telaDaMesa = calcularTelaDaMesa({ ...fichasEInventario, ...menusNotasECaminho, ...revelacaoECartoes, state })
     const { otherFloor, walkerId, playingMap, noCardOnTop, clueCardOpen, actionReply } = telaDaMesa
     // O CORPO NA TELA: o efeito sai só das fichas DELA (o recorte já não traz a vida de outra), com o que o mestre ligou.
+    const quemJoga = pedra.mirando ? state.map.tokens.find((t) => t.id === furtividade?.t) : undefined
+    const alcanceDaPedra = quemJoga === undefined || furtividade?.pd === undefined ? null : { x: quemJoga.x, y: quemJoga.y, casas: furtividade.pd[0] }
     const efeitosDoCorpo = efeitosDoCorpoLigados(settings) ? efeitosDaJogadora(state.map.tokens, ownTokens, state.corpoNaTela) : SEM_EFEITOS_DO_CORPO
     return (
       <PlayerErrorBoundary onReconnect={() => connection.reconnect()}>
@@ -212,8 +227,12 @@ export function Session(props: SessionProps) {
             destinoDaCaminhada={state.caminhada?.destino ?? null}
             signals={state.signals ?? NO_SIGNALS}
             laser={state.laser}
-            signalArmed={signalArmed}
+            signalArmed={signalArmed || pedra.mirando}
             onSignal={(x, y) => {
+              if (pedra.mirando) {
+                pedra.jogarEm(x, y)
+                return
+              }
               connection.sendSignal(x, y)
               // Modo de um toque: sinalizou, desliga.
               setSignalArmed(false)
@@ -290,8 +309,13 @@ export function Session(props: SessionProps) {
           </>
         )}
         <CorpoNaTela efeitos={efeitosDoCorpo} />
-        {/* R5.2: a furtividade da ficha dela (o anel, o medidor, "Te viram", a borda), por cima do mapa e sem toque. */}
-        <FurtividadeDaJogadora furtividade={state.avisosDaVida?.furtividade} nomeDe={(id) => state.map.tokens.find((t) => t.id === id)?.name} />
+        {/* R5.2: a furtividade da ficha dela (o anel, o medidor, "Te viram", a borda), por cima do mapa; só os botões têm toque. */}
+        <PedraNoMapa alcance={alcanceDaPedra} pedra={state.pedra} grid={state.map.grid} />
+        <FurtividadeDaJogadora
+          furtividade={furtividade}
+          nomeDe={(id) => state.map.tokens.find((t) => t.id === id)?.name}
+          botoes={{ pedra: { ...pedra, alternar: alternarPedra }, onLanterna: (acesa) => void connection.acenderLanterna(acesa) }}
+        />
         </div>
         {batalhaNoMapa({ ...telaDaMesa, ...fichasEInventario, ...props, ...estadoEFerramentas, state })}
         {painelDoJogador({ ...medidaEConversa, ...fichasEInventario, ...estadoEFerramentas, ...pinoAbertoEPuzzle, ...menusNotasECaminho, ...props, ...telaDaMesa, ...documentos, state })}

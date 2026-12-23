@@ -15,6 +15,7 @@ import { criarAvisosDeTeste, type AvisosDeTeste } from './avisosDeTeste'
 import { criarCamadaDeTeste, fantasmaDaFicha, mesmoFantasma, type CamadaDeTeste } from './camadaDeTeste'
 import type { Canal } from './canal'
 import { criarEscritoresDeTeste } from './escritoresDeTeste'
+import { criarFurtividadeDeTeste, type FurtividadeDeTeste } from './furtividadeDeTeste'
 import type { JanelaDeTeste } from './janela'
 import { lerMensagemDaJanela, type MensagemDaJanela, type MensagemDoHost } from './protocoloDoCanal'
 import { sementeDosAssentos, type SementeDoDono } from './semente'
@@ -212,6 +213,8 @@ interface Sessao {
   camada: CamadaDeTeste
   /** Os passos com atraso e as voltas da esteira do teste: da janela, como a camada; param no fechar. */
   relogiosDaAutomacao: RelogiosDoTeste
+  /** A FURTIVIDADE da ficha olhada (o anel, a pedra, a lanterna): só da janela, como a camada. */
+  furtividade: FurtividadeDeTeste
   /** Já há uma conferência do fantasma marcada para o fim desta volta do relógio. */
   fantasmaAgendado: boolean
   /** A janela está escondida (minimizada): o recorte agendado não sai até ela voltar. */
@@ -461,7 +464,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
 
   /** O mundo que a ponte de teste serve: o vivo do editor com o que o teste mudou por cima. */
   const mundoDoTeste = (s: Sessao): HostWorld => {
-    const mundo = s.camada.aplicarNoMundo(deps.getWorld())
+    const mundo = s.furtividade.noMundo(s.camada.aplicarNoMundo(deps.getWorld()))
     // Toda mudança (do teste ou do mestre) chega à janela por uma leitura destas.
     agendarFantasma(s)
     return mundo
@@ -540,6 +543,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
         relogios: s.relogiosDaAutomacao,
         embrulhar: (aoRodar) => (rodada) => (daGeracaoAtual() ? aoRodar(rodada) : s.ponte?.notifyMapChanged()),
       }),
+      furtividade: s.furtividade.acoes,
       // A ficha pode já estar em outro lugar no teste (geração nova depois de "Trocar ficha").
       loadTable: () => mesaSemente(codigo, nome, ficha.id, s.camada.aplicarNoMundo(deps.getWorld()), semente),
       loadExploration: () => exploradoSemente(nome, cenas),
@@ -701,6 +705,8 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
   const abrirSessao = (ficha: FichaParaTeste, modo: ModoDoTeste) => {
     const id = novaSessao()
     const canal = deps.abrirCanal()
+    const camada = criarCamadaDeTeste()
+    const relogiosDaAutomacao = criarRelogiosDoTeste()
     const s: Sessao = {
       id,
       canal,
@@ -717,8 +723,16 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       respondeu: false,
       ultimaResposta: agora(),
       relogio: setInterval(() => conferirVida(s), PING_DA_VISAO_MS),
-      camada: criarCamadaDeTeste(),
-      relogiosDaAutomacao: criarRelogiosDoTeste(),
+      camada,
+      relogiosDaAutomacao,
+      furtividade: criarFurtividadeDeTeste({
+        ficha: () => s.tokenId,
+        mundo: () => camada.aplicarNoMundo(deps.getWorld()),
+        mesa: deps.getWorld,
+        avisar: () => s.ponte?.notifyVidaChanged(),
+        esperar: relogiosDaAutomacao.esperar,
+        agora: () => Date.now(),
+      }),
       fantasmaAgendado: false,
       oculta: false,
       modoAoAbrir: modo,

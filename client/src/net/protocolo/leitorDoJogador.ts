@@ -28,6 +28,7 @@ import { parseJogoDeMesaPlayerMessage } from '../protocoloDoJogoDeMesa'
 import { parseMedidaCompartilhar } from '../protocoloDaMedida'
 import { parsePing } from '../protocoloDoPing'
 import { parseTokenJeito } from '../protocoloDoJeito'
+import { parseFurtividadePlayerMessage } from '../protocoloDaFurtividade'
 import { parseDiceRolar } from '../protocoloDosDados'
 import { parseSussurroEnviar } from '../protocoloDoSussurro'
 import { parseBatalhaAgir, parseBatalhaAjuda, parseBatalhaAjustar, parseBatalhaArmas, parseBatalhaCompanions, parseBatalhaContador, parseBatalhaDano, parseBatalhaDesfazer, parseBatalhaEvoluir, parseBatalhaInvocar, parseBatalhaMarcar, parseBatalhaMira, parseBatalhaPassar, parseBatalhaPassiva, parseBatalhaReagir, parseBatalhaRecarregar, parseBatalhaZerarCarga } from '../protocoloDaBatalha'
@@ -360,6 +361,9 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return isBoundedString(value.tokenId, 1, REQ_ID_MAX_LENGTH) && typeof value.ligada === 'boolean' ? { type: 'token.aura', tokenId: value.tokenId, ligada: value.ligada } : null
     case 'token.jeito':
       return parseTokenJeito(value)
+    case 'furtiva.pedra':
+    case 'furtiva.lanterna':
+      return parseFurtividadePlayerMessage(value)
     case 'personagem.criar':
       return parsePersonagemCriar(value)
     case 'personagem.editar':

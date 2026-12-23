@@ -1,10 +1,11 @@
 import { useId } from 'react'
 import { encerrarCacadas } from '../../lib/vida/furtividade'
+import { ehGuarda } from '../../lib/vida/guarda'
 import { useMapStore } from '../../stores/mapStore'
 import { useVidaStore } from '../../stores/vidaStore'
 import { type FurtividadeDaCena as Furtividade, furtividadeCompleta, LIMITES_DA_FURTIVIDADE } from '../../types/mapa/furtividade'
 import { Toggle } from '../Toggle'
-import { DICA_DA_FURTIVIDADE, ROTULO_DA_FURTIVIDADE, ROTULOS_DOS_AJUSTES as R, resumoDoFolego } from './rotulosDaFurtividade'
+import { DICA_DA_FURTIVIDADE, porQueNinguemVe, ROTULO_DA_FURTIVIDADE, ROTULOS_DOS_AJUSTES as R, resumoDoFolego } from './rotulosDaFurtividade'
 import './furtividade.css'
 
 /**
@@ -17,6 +18,9 @@ export function FurtividadeDaCena() {
   const id = useId()
   const atual = useMapStore((state) => state.map.vidaDaCena?.furtividade)
   const setFurtividadeDaCena = useMapStore((state) => state.setFurtividadeDaCena)
+  const guardas = useMapStore((state) => state.map.tokens.filter(ehGuarda).length)
+  const deJogador = useVidaStore((state) => state.fichasDosJogadores)
+  const jogadoresAqui = useMapStore((state) => state.map.tokens.filter((t) => deJogador.has(t.id)).length)
   const f = furtividadeCompleta(atual)
   const mudar = (parte: Partial<Furtividade>, typingKey?: string) => setFurtividadeDaCena({ ...f, ...parte }, typingKey)
   const ligar = (ligada: boolean) => {
@@ -42,12 +46,18 @@ export function FurtividadeDaCena() {
     </label>
   )
   const L = LIMITES_DA_FURTIVIDADE
+  const porque = f.ligada ? porQueNinguemVe(jogadoresAqui, guardas) : null
   return (
     <div className="lb-field lb-furtividade">
       <Toggle label={ROTULO_DA_FURTIVIDADE} checked={f.ligada} describedBy={`${id}-dica`} onChange={ligar} />
       <p id={`${id}-dica`} className="lb-field__hint">
         {f.ligada ? DICA_DA_FURTIVIDADE.ligada : DICA_DA_FURTIVIDADE.desligada}
       </p>
+      {porque !== null && (
+        <p className="lb-furtividade__porque" role="status">
+          {porque}
+        </p>
+      )}
       {f.ligada && (
         <div className="lb-furtividade__ajustes">
           <div className="lb-furtividade__linha">

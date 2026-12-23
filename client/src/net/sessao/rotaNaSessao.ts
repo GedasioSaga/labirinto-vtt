@@ -20,6 +20,7 @@ import { type ObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { type LivroPedirMessage } from '../protocoloDoLivro'
 import type { DiceRolarMessage } from '../protocoloDosDados'
 import type { TokenJeitoMessage } from '../protocoloDoJeito'
+import type { FurtividadePlayerMessage } from '../protocoloDaFurtividade'
 import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
 
 // ROTA NA SESSÃO: cada mensagem do jogador, já validada, vai ao seu tratador.
@@ -108,6 +109,8 @@ export interface ContextoDaRota {
   handleTiro: (clientId: string, msg: TiroPlayerMessage, world: HostWorld) => HostResult
   handleJogoDeMesa: (clientId: string, msg: JogoDeMesaPlayerMessage, world: HostWorld) => HostResult
   handleTokenJeito: (clientId: string, msg: TokenJeitoMessage, world: HostWorld) => HostResult
+  handleFurtividade: (clientId: string, msg: FurtividadePlayerMessage, world: HostWorld) => HostResult
+  telaAoAvisar: (clientId: string, world: HostWorld) => HostResult
   handleSussurro: (clientId: string, msg: SussurroEnviarMessage) => HostResult
 }
 
@@ -124,7 +127,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
     handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
-    handleJogoDeMesa, handleTokenJeito, handleSussurro,
+    handleJogoDeMesa, handleTokenJeito, handleFurtividade, telaAoAvisar, handleSussurro,
   } = ctx
 
   /** Cada mensagem já validada vai ao seu tratador. Quem chama roda protegido (`lib/fio/rotaProtegida.ts`): o erro vira aviso, sem rollback. */
@@ -146,8 +149,9 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'view.patches':
         // Antes do join (ou depois de um join recusado) morre calado: um
         // `not_joined` aqui chegaria depois do `bad_code` e o apagaria na tela.
-        if (byClient.has(clientId)) patchClients.set(clientId, { grupo: msg.grupo === true, vida: msg.vida === true, rastros: msg.rastros === true })
-        return { outbound: [] }
+        if (!byClient.has(clientId)) return { outbound: [] }
+        patchClients.set(clientId, { grupo: msg.grupo === true, vida: msg.vida === true, rastros: msg.rastros === true })
+        return msg.vida === true ? telaAoAvisar(clientId, world) : { outbound: [] }
       case 'signal':
         return handleSignal(clientId, msg, world)
       case 'destination':
@@ -172,6 +176,9 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
         return handleTokenAura(clientId, msg, world)
       case 'token.jeito':
         return handleTokenJeito(clientId, msg, world)
+      case 'furtiva.pedra':
+      case 'furtiva.lanterna':
+        return handleFurtividade(clientId, msg, world)
       case 'item.acender':
         return handleItemAcender(clientId, msg, world)
       case 'item.usar':

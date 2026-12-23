@@ -26,6 +26,7 @@ export type {
 } from '../net/hostSession'
 export type { HostBridge, RoomInfo, TunnelState } from '../net/hostBridge'
 export type { ChatEntry } from '../net/protocol'
+export type { RecusaDaPedra } from '../net/protocoloDaFurtividade'
 
 // Visão de jogador (o mestre testa a tela do jogador).
 export type { FichaParaTeste, VisaoDeJogadorNoPainel } from '../net/visaoDeTeste/tipos'

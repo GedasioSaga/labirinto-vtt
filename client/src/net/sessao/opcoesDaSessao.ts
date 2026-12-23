@@ -13,6 +13,7 @@ import type { RollDie } from '../../lib/dice'
 import type { PeriodoLido } from '../../lib/periodo'
 import type { CorpoNaTela } from '../../regras/corpoNaTela'
 import type { EstadoAgora } from '../../regras/automacao'
+import type { AcoesDaFurtividade } from '../protocoloDaFurtividade'
 import type { CatalogoDeJogosDeMesa } from '../jogoDeMesaNoHost'
 import type { PecaDoAcervo } from '../../puzzles/tipos'
 import type { Documento } from '../../documentos/tipos'
@@ -125,6 +126,8 @@ export interface HostSessionOptions {
    * do jogador (`regras/automacao.ts`, `planoDoToque`). Ausente = nenhum estado (mapa solto).
    */
   getEstadosDoMundo?: () => readonly EstadoAgora[]
+  /** A PEDRA E A LANTERNA da jogadora (23/12/2026): quem guarda a furtividade viva. Ausente = os pedidos recusam. */
+  furtividade?: AcoesDaFurtividade
   /**
    * A VISTA DO JOGADOR (`net/vistaDoPredioNoHost.ts`): monta a imagem do retrato de uma jogadora só com os andares
    * que ela conhece (a ponte passa `lib/vista/comporRetrato.ts`). Ausente = o retrato não sai.

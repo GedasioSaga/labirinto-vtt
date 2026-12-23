@@ -45,6 +45,7 @@ import { criarDespachoDoFundo } from './conexao/despachoDoFundo'
 import { criarDespachoDaCampanha } from './conexao/despachoDaCampanha'
 import { criarPedidosDaCampanha } from './conexao/pedidosDaCampanha'
 import { criarEnvioDeImagem } from './conexao/envioDeImagem'
+import { criarFurtividadeNaConexao } from './conexao/pedidosDaFurtividade'
 import { PREFIXO_DA_IMAGEM_DO_CHAT } from '../net/protocoloDaImagemDoChat'
 import { criarDespachoDasNotas } from './conexao/despachoDasNotas'
 import { criarDespachoDosSons } from './conexao/despachoDosSons'
@@ -480,6 +481,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharFundo } = criarDespachoDoFundo(ctx)
   const { despacharCampanha } = criarDespachoDaCampanha(ctx)
   const { despacharImagemDoChat, ...pedidosDeImagem } = criarEnvioDeImagem(ctx)
+  const { pedidosDaFurtividade, receberPedra } = criarFurtividadeNaConexao(ctx)
 
   const { despacharNotasEConversa } = criarDespachoDasNotas(ctx)
 
@@ -540,6 +542,10 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         return
       case 'fundo.pedacos':
         despacharFundo(data)
+        return
+      case 'furtiva.pedraFoi':
+      case 'furtiva.pedraNao':
+        receberPedra(data)
         return
       case 'notes.book':
       case 'notes.away':
@@ -793,6 +799,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     ...criarPedidosDaBatalha(ctx),
     ...criarPedidosDaCampanha(ctx),
     ...pedidosDeImagem,
+    ...pedidosDaFurtividade,
     reconnect: restart,
     wake() {
       if (ctx.state.reconnecting !== undefined) {

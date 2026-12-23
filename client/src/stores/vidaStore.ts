@@ -14,6 +14,7 @@ import { type OcupacaoDosAssentos, SEM_OCUPACAO } from '../regras/vida/assentos'
 import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
 import { type AvisosDaCena, avisosQueValem, SEM_AVISOS, tiroNaCena } from '../lib/vida/tiro'
 import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena'
+import { algumaCenaFurtivaComJogador, furtividadeLigada, telasQueMudaram } from '../lib/vida/cenaFurtiva'
 import { barulhoNaCena } from '../lib/vida/barulho'
 import { vidaDaCenaCompleta } from '../types/mapa/vida'
 import { olhosNaCena } from '../lib/vida/olhosNaCena'
@@ -30,8 +31,6 @@ import type { JuizDaFicha } from '../regras/vida/juiz'
 import type { SuspeitaDeUm } from '../lib/vida/suspeita'
 import { furtividadeDe, type FurtividadeNoFio, pedraPode, proximaPedra, VOO_DA_PEDRA_MS } from '../regras/vida/furtividade'
 import { depoisDosGuardas, escurosDaCena, FURTIVIDADE_DA_FICHA_ZERO, telasDaFurtividade, type FurtividadeDaFicha, passosNaCena } from '../lib/vida/furtividade'
-import { segmentosDoPiso } from '../lib/vida/cones'
-import { segmentsIntersect } from '../lib/collision'
 import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS } from '../lib/vida/tipos'
 import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
 import type { MapData, Periodo } from '../types/map'
@@ -134,9 +133,14 @@ function paradasDaVida(): ReadonlySet<string> {
   return new Set([...rotina.fixas, ...patrulha.fixas, ...patrulha.arrastadas])
 }
 
-/** O relógio corre enquanto alguma cena carregada tiver vida e os NPCs não estiverem pausados, e só então. */
+/**
+ * O relógio corre enquanto alguma cena carregada tiver vida, ou a Furtividade ligada com ficha de jogador (o anel dela
+ * não depende de guarda), e os NPCs não estiverem pausados, e só então.
+ */
 function acertarRelogio(): void {
-  const correr = usePausaDosNpcsStore.getState().pausadaDesde === null && algumaCenaComVida(cenasDaVida())
+  const cenas = cenasDaVida()
+  const temMotivo = algumaCenaComVida(cenas) || algumaCenaFurtivaComJogador(cenas, useVidaStore.getState().fichasDosJogadores)
+  const correr = usePausaDosNpcsStore.getState().pausadaDesde === null && temMotivo
   if (correr && relogio === null) {
     ultimoTique = null
     ultimoPassoDaGente.clear()
@@ -260,6 +264,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
   lutas: new Map(),
   furtividade: new Map(),
   telasDaFurtividade: new Map(),
+  // Se ela vê o ponto e se nada barra a linha, quem diz é a SESSÃO, pela tela dela (`net/sessao/furtividadeNaSessao.ts`):
+  // conferir aqui, no mapa do mestre, contaria a parede secreta.
   jogarPedra: (tokenId, alvo, opcoes = {}) => {
     const sceneId = opcoes.sceneId ?? cenaAbertaDaVida()
     const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
@@ -268,24 +274,25 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const f = furtividadeDe(cena.map.vidaDaCena?.furtividade)
     const agora = agoraDosNpcs()
     const antes = get().furtividade.get(tokenId) ?? FURTIVIDADE_DA_FICHA_ZERO
-    const linhaLivre = !segmentosDoPiso(cena.map, pisoDe(ficha)).some((s) => segmentsIntersect(ficha, alvo, { x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }))
-    const pode = pedraPode(f, { distanciaCasas: Math.hypot(alvo.x - ficha.x, alvo.y - ficha.y) / cena.map.grid, linhaLivre, agora, pedraEm: antes.pedraEm })
-    if (!pode.ok) return pode
+    const pode = pedraPode(f, { distanciaCasas: Math.hypot(alvo.x - ficha.x, alvo.y - ficha.y) / cena.map.grid, linhaLivre: true, agora, pedraEm: antes.pedraEm })
+    if (!pode.ok) return { ...pode, faltaMs: pode.porque === 'espera' ? antes.pedraEm - agora : 0 }
     set({ furtividade: new Map(get().furtividade).set(tokenId, { ...antes, pedraEm: proximaPedra(f, agora) }) })
     // O barulho sai quando a pedra cai, não quando sai da mão; a pedra é dela: os NPCs ouvem, seja qual for o Ruído do mestre.
     setTimeout(() => get().barulho(alvo, { alcance: f.pedra.alcance, jogadoresQueOuviram: opcoes.jogadoresQueOuviram ?? [], sceneId, piso: pisoDe(ficha), modo: 'ouvem' }), VOO_DA_PEDRA_MS)
-    return { ok: true }
+    return { ok: true, esperaS: f.pedra.esperaS }
   },
   acenderLanterna: (tokenId, acesa) => {
     const antes = get().furtividade.get(tokenId) ?? FURTIVIDADE_DA_FICHA_ZERO
     if (antes.lanterna === acesa) return
-    set({ furtividade: new Map(get().furtividade).set(tokenId, { ...antes, lanterna: acesa }) })
+    set({ furtividade: new Map(get().furtividade).set(tokenId, { ...antes, lanterna: acesa }), telasDaFurtividade: comALanterna(get().telasDaFurtividade, tokenId, acesa) })
   },
   fichasDosJogadores: new Set(),
   definirFichasDosJogadores: (ids) => {
     const antes = get().fichasDosJogadores
     if (antes.size === ids.size && [...ids].every((id) => antes.has(id))) return
     set({ fichasDosJogadores: new Set(ids) })
+    // Quem entrou (ou saiu) numa cena com a Furtividade ligada liga (ou desliga) o relógio.
+    acertarRelogio()
   },
   darPasso: () => {
     const comeco = performance.now()
@@ -380,6 +387,12 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
         }
         const correndo = depois.tokens.some((t) => { const fase = fichas.get(t.id)?.guarda?.fase; return fase === 'corre' || fase === 'alcancou' || fase === 'aoAlarme' || fase === 'tocando' })
         alarme = nivelDepois(alarme, agora, correndo)
+        // Só gente comum na cena, sem guarda: o anel, a pedra e a lanterna aparecem do mesmo jeito.
+        if (furtiva.ligada && jogadores.size > 0 && !telas.has(cena.sceneId)) telas.set(cena.sceneId, telasDaFurtividade({ map: depois, f: furtiva, fichas, suspeitas: suspeitasDaCena, estados: furtividade, andar: jogadores, agora }))
+      } else if (furtividadeLigada(cena.map)) {
+        // Cena sem NPC com vida: não há quem ouça nem quem veja, mas o que é DELA continua na tela.
+        const jogadores = andarDosJogadores(caminhoDosJogadores, cena.sceneId, cena.map, antes.fichasDosJogadores, agora)
+        if (jogadores.size > 0) telas.set(cena.sceneId, telasDaFurtividade({ map: cena.map, f: furtividadeDe(cena.map.vidaDaCena?.furtividade), fichas, suspeitas, estados: furtividade, andar: jogadores, agora }))
       }
       if (cenaSemNada(alarme)) alarmes.delete(cena.sceneId)
       else alarmes.set(cena.sceneId, alarme)
@@ -410,7 +423,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     for (const [tokenId, ficha] of comGiroDoOlhar(antes.fichas, fichas, dtMs)) fichas.set(tokenId, ficha)
     const juizes = juizesDepois(fichas, antes.juizes, agora)
     const vistos = vistosDepois(antes.vistos, eventos, agora)
-    set({ gente, assentos: assentos.size === 0 && antes.assentos.size === 0 ? antes.assentos : assentos, fichas, cones, avisos, suspeitas, ouvidos: ouvidosVivos === antes.ouvidos && ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos, alarmes: mesmoMapa(alarmes, antes.alarmes) ? antes.alarmes : alarmes, furtividade, telasDaFurtividade: telas.size === 0 && antes.telasDaFurtividade.size === 0 ? antes.telasDaFurtividade : telas })
+    set({ gente, assentos: assentos.size === 0 && antes.assentos.size === 0 ? antes.assentos : assentos, fichas, cones, avisos, suspeitas, ouvidos: ouvidosVivos === antes.ouvidos && ouvidos.size === antes.ouvidos.size ? antes.ouvidos : ouvidos, juizes, vistos, alarmes: mesmoMapa(alarmes, antes.alarmes) ? antes.alarmes : alarmes, furtividade, telasDaFurtividade: telasQueMudaram(antes.telasDaFurtividade, telas) })
     acertarAsPresas(juizes)
     regarAgenda()
     anotar(medidasDaVida.conesMs, conesMs)
@@ -716,6 +729,16 @@ function acertarAsPresas(juizes: ReadonlyMap<string, JuizDaFicha>): void {
   }
 }
 
+/** A tela da dona com a lanterna no estado novo, já: o botão dela responde no próximo envio, sem esperar o tique. */
+function comALanterna(telas: VidaState['telasDaFurtividade'], tokenId: string, acesa: boolean): VidaState['telasDaFurtividade'] {
+  const novas = new Map(telas)
+  for (const [sceneId, daCena] of telas) {
+    const tela = daCena.get(tokenId)
+    if (tela?.la !== undefined) novas.set(sceneId, new Map(daCena).set(tokenId, { ...tela, la: acesa ? 1 : 0 }))
+  }
+  return novas
+}
+
 /** Dois mapas com as mesmas entradas, pela referência de cada valor. */
 function mesmoMapa<V>(a: ReadonlyMap<string, V>, b: ReadonlyMap<string, V>): boolean {
   if (a.size !== b.size) return false
@@ -744,7 +767,8 @@ export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
     const lista = gente.get(chave)
     const daCena = cones.get(chave)
     const aviso = avisos.get(chave)
-    const furtiva = telasDaFurtividade.get(chave)
+    // Desligada com o relógio parado (pausa, cena sem NPC), a tela de antes não segue: quem manda é o mapa de agora.
+    const furtiva = furtividadeLigada(scene.map) ? telasDaFurtividade.get(chave) : undefined
     if ((lista === undefined || lista.length === 0) && daCena === undefined && aviso === undefined && furtiva === undefined) return scene
     const comVida: HostScene = { ...scene }
     if (lista !== undefined && lista.length > 0) {
@@ -764,9 +788,9 @@ export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
 // passeios: são da sessão que saiu. A troca de cena não passa por aqui.
 const pararAoAbrir = subscribeToOpenings(() => useVidaStore.getState().reset())
 
-// Vida que aparece ou some (ficha, área de gente, cena que carrega): o relógio liga ou desliga.
+// Vida que aparece ou some (ficha, área de gente, a Furtividade da cena, cena que carrega): o relógio liga ou desliga.
 const seguirOMapa = useMapStore.subscribe((estado, antes) => {
-  if (estado.map.tokens !== antes.map.tokens || estado.map.gente !== antes.map.gente) {
+  if (estado.map.tokens !== antes.map.tokens || estado.map.gente !== antes.map.gente || estado.map.vidaDaCena !== antes.map.vidaDaCena) {
     acertarRelogio()
     largarOQueSaiuDoMapa()
   }

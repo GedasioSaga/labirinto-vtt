@@ -20,6 +20,7 @@ import type { PlayerMemory } from './memoriaNoHost'
 import type { Figurante } from '../lib/vida/tipos'
 import type { ConeDaFicha } from '../lib/vida/cones'
 import type { AvisosDaCena } from '../lib/vida/tiro'
+import type { FurtividadeNoFio } from '../regras/vida/furtividade'
 import type { MarcaDeRastro } from '../types/mapa/rastros'
 import { luzParaComparar } from '../regras/luz/passagem'
 
@@ -70,6 +71,8 @@ export interface ViewInputs {
   conesDaVida?: readonly ConeDaFicha[]
   /** R0.3: as marcas e as ondas no ar na cena dele, por referência, só se ele lê a vida. */
   avisosDaVida?: AvisosDaCena
+  /** 23/12/2026: a furtividade da ficha DELE, por referência, só se ele lê a vida: o anel cresce sem o mapa mudar. */
+  furtiva?: FurtividadeNoFio
   /** RASTROS: as marcas da cena dele, por referência, só se ele as lê (`rastrosQueSeguem`, `net/rastrosNoHost.ts`). */
   rastros?: readonly MarcaDeRastro[]
 }
@@ -80,6 +83,7 @@ export function sameViewInputs(a: ViewInputs, b: ViewInputs): boolean {
     a.gente === b.gente &&
     a.conesDaVida === b.conesDaVida &&
     a.avisosDaVida === b.avisosDaVida &&
+    a.furtiva === b.furtiva &&
     a.rastros === b.rastros &&
     a.owned === b.owned &&
     a.radius === b.radius &&
