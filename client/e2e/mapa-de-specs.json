@@ -413,6 +413,20 @@
       ]
     },
     {
+      "area": "barra-de-atalhos",
+      "fontes": [
+        "client/src/lib/barraDoMestre/**",
+        "client/src/components/barraDoMestre/**",
+        "client/src/stores/barraDoMestreStore.ts",
+        "client/src/stores/aventura/fatiaDaBarra.ts",
+        "client/src/components/useArrastoDaLinha.tsx",
+        "client/src/components/DiceDock.tsx"
+      ],
+      "specs": [
+        "goal-2212-barra.spec.ts"
+      ]
+    },
+    {
       "area": "danca",
       "fontes": [
         "client/src/minigames/danca/**",

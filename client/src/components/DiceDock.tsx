@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import type { DiceRequest } from '../lib/dice'
+import { PuxadorDaRolagem } from './barraDoMestre/PuxadorDaRolagem'
 import { DiceFeed, DiceForm, type DiceFeedRoll } from './DiceControls'
 
 interface DiceDockProps {
@@ -45,7 +46,7 @@ export function DiceDock({ rolls, onRoll }: DiceDockProps) {
     <div className="lb-dice-dock" onKeyDown={open ? closeOnEscape : undefined}>
       <DiceFeed rolls={rolls} className="lb-dice-dock__feed" />
       <section ref={panelRef} id={panelId} className="lb-panel lb-dice-dock__panel" aria-label="Dados" hidden={!open}>
-        <DiceForm onRoll={onRoll} allowHidden />
+        <DiceForm onRoll={onRoll} allowHidden depoisDoRolar={(pedido, escondida) => <PuxadorDaRolagem pedido={pedido} escondida={escondida} />} />
       </section>
       <button
         ref={toggleRef}

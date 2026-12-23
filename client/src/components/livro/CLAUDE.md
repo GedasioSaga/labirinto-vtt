@@ -75,6 +75,14 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   na coluna do interruptor e a frase descia letra por letra). Prova nas larguras 262, 300, 360 e 460 px: o 2º teste de
   `e2e/task-jornada-som-do-aviso.spec.ts`; prints `docs/design/mecanicas/automacao-dos-acionaveis/ao-acionar-*px.png`.
 
+## O que sai do livro para a barra de atalhos (item 45, 22/12/2026)
+- Arrastam até o pé do mapa: o som (`paginaDosSons/LinhaDoSom.tsx`) e a linha de "Alavancas do mapa"
+  (`AlavancasDoMapa.tsx`), por `levarNoArrasto`; a cena e o personagem, por `useSoltarNaBarra`
+  (`components/barraDoMestre/levar.ts`). O clique de cada um segue o de sempre.
+- `PaginaSons.tsx` registra o `tocador` e o que está soando em `stores/barraDoMestreStore.ts`: a página fica sempre
+  montada, e sem ela a casa de som não toca. A janela de sons separada não registra (`doApp` nulo).
+- A ficha "Barra de atalhos" da página Mesa é `components/barraDoMestre/PreferenciaDaBarra.tsx` (mostrar e travar).
+
 ## Telhado e copa (item 20, 22/12/2026)
 - `CoberturasDaCena.tsx` + `coberturasDaCena.css` (Livro › Esta cena, "Telhado e copa"): uma chave para o telhado e uma
   para a copa; com a chave ligada, a força (e, na copa, a clareira de 1 a 8 casas). Desligar guarda os números. Grava por

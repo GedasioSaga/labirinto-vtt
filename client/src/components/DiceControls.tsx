@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import {
   DICE_COUNT_MAX,
   DICE_COUNT_MIN,
@@ -62,6 +62,8 @@ export interface DiceFormProps {
   onRoll: (request: DiceRequest, reservada: boolean) => void
   /** Só o mestre: mostra o "Rolar escondido". */
   allowHidden?: boolean
+  /** Só o mestre (`DiceDock`): o que vai embaixo do Rolar, com a conta de agora (`null` = não se lê) e se ela é escondida. Vem de fora: a jogadora também usa este formulário, e a barra de atalhos não é dela. */
+  depoisDoRolar?: (pedido: DiceRequest | null, escondida: boolean) => ReactNode
   /** Só o jogador: mostra o "Só para o mestre" (22/12/2026, item 41). */
   allowSoMestre?: boolean
 }
@@ -74,7 +76,7 @@ export interface DiceFormProps {
  * VÁRIOS DADOS (22/12/2026, item 41): a chave troca Quantidade e Modificador por
  * uma conta só, "2d6+1d4+3". Ali o botão do dado soma um à conta, em vez de escolher.
  */
-export function DiceForm({ onRoll, allowHidden = false, allowSoMestre = false }: DiceFormProps) {
+export function DiceForm({ onRoll, allowHidden = false, allowSoMestre = false, depoisDoRolar }: DiceFormProps) {
   const [sides, setSides] = useState<DiceSides>(DEFAULT_SIDES)
   const [count, setCount] = useState('1')
   const [modifier, setModifier] = useState('0')
@@ -94,6 +96,17 @@ export function DiceForm({ onRoll, allowHidden = false, allowSoMestre = false }:
   const errorId = `${baseId}-erro`
 
   const reservada = (allowHidden || allowSoMestre) && hidden
+
+  /** A conta dos campos como estão, sem reclamar deles: quem reclama é o Rolar. */
+  function pedidoDeAgora(): DiceRequest | null {
+    if (varios) {
+      const lida = lerFormulaDeDados(formula)
+      return lida.ok ? lida.pedido : null
+    }
+    const quantos = countOf(count)
+    const numero = modifierOf(modifier)
+    return quantos === null || numero === null ? null : { count: quantos, sides, modifier: numero }
+  }
 
   function changeCount(text: string) {
     setCount(text)
@@ -237,6 +250,7 @@ export function DiceForm({ onRoll, allowHidden = false, allowSoMestre = false }:
         {/* A caixa fica marcada para a próxima: o botão diz quem vai ver antes do clique. */}
         {allowSoMestre && hidden ? 'Rolar só para o mestre' : 'Rolar'}
       </button>
+      {depoisDoRolar?.(pedidoDeAgora(), hidden)}
       {/* E7 dos dados 3D: o mesmo botão do rodapé da batalha; a escolha vale para todas as mesas 3D deste computador. */}
       <BotaoDoEstiloDoDado variante="painel" />
     </form>

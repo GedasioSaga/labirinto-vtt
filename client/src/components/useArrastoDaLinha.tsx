@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { createPortal } from 'react-dom'
 import type { Personagem } from '../lib/personagem'
 import type { CasaDoSoltar } from '../stores/porPersonagemNoMapa'
+import { useSoltarNaBarra } from './barraDoMestre/levar'
 import { ImagemOuIniciais } from './FichaPecas'
 import './FichaDePersonagem.css'
 
@@ -87,6 +88,8 @@ function posicionarRealceNoToken(realce: HTMLElement, token: TokenNaTela): void 
 
 export function useArrastoDaLinha({ casaNaTela, tokenNaTela, onSoltarNoMapa, pastaSob, onMoverParaPasta, marcaDaPasta = MARCA_PADRAO }: ArrastoDaLinha) {
   const [arrastado, setArrastado] = useState<Personagem | null>(null)
+  // A barra de atalhos do mestre é mais um lugar de soltar: a casa passa a abrir esta ficha.
+  const dicaDaBarra = useSoltarNaBarra(arrastado === null ? null : { nome: arrastado.nome, acao: { tipo: 'personagem', personagemId: arrastado.id } })
   const apertoRef = useRef<ApertoNaLinha | null>(null)
   const ultimoPontoRef = useRef({ x: 0, y: 0 })
   const fantasmaRef = useRef<HTMLDivElement | null>(null)
@@ -215,7 +218,7 @@ export function useArrastoDaLinha({ casaNaTela, tokenNaTela, onSoltarNoMapa, pas
               <span className="lb-rpg__fantasma-retrato">
                 <ImagemOuIniciais imagem={arrastado.retrato} nome={arrastado.nome} />
               </span>
-              <span className="lb-rpg__fantasma-nome">{arrastado.nome || 'Personagem'}</span>
+              <span className="lb-rpg__fantasma-nome">{dicaDaBarra ?? (arrastado.nome || 'Personagem')}</span>
             </div>
           </>,
           document.body,

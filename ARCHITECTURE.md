@@ -161,6 +161,14 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 - **O jogador**: `player/conexao/despachoDoCronometro.ts` guarda a lista e o instante da chegada; `player/pagina/Cronometro.tsx` (montado em `recadosERespostas.tsx`, fora do mapa) conta sozinho, toca o tique dos últimos 10 s (`somDoTique.ts`) e some sem notícia.
 - Prova por cliques: `client/e2e/cronometro-jornada.spec.ts` (provas em `docs/design/mecanicas/cronometro/`).
 
+### Barra de atalhos do mestre
+- **O dado**: `Adventure.barra`, no `adventure.json`. Os tipos, o leitor, o alvo de cada casa, o acionar e o pacote do arrasto são puros e moram em `lib/barraDoMestre/`; as casas mudam por `stores/aventura/fatiaDaBarra.ts`. Ligada, travada e página são do computador (`lib/barraDoMestre/preferencia.ts`, `stores/barraDoMestreStore.ts`).
+- **A tela** é `components/barraDoMestre/`, no pé do mapa, com a ficha "Barra de atalhos" na página Mesa. Shift+1 a Shift+0 usam as casas; 1 a 9 puras seguem dos Sons.
+- **Para algo virar arrastável até ela**: `levarNoArrasto` (arrasto do navegador: som, alavanca, rolagem) ou `useSoltarNaBarra` (arrasto de ponteiro: cena em `ScenesSection.tsx`, personagem em `useArrastoDaLinha.tsx`), os dois em `components/barraDoMestre/levar.ts`. A linha de "Objetos do mapa" já entra pelo pacote dela.
+- **O que a casa faz** passa pelos caminhos que já existiam (`components/barraDoMestre/meiosDoApp.ts`). O som toca pela `PaginaSons`, dona do motor e da ponte, que registra o `tocador` na store.
+- **Nada da barra vai ao fio**: a mesa recebe só o efeito (o som, a porta que abre, a rolagem à vista). O formulário de dados é o mesmo da jogadora, e por isso o puxador "Levar à barra" entra por fora (`depoisDoRolar`, só no `DiceDock`).
+- Prova por cliques: `client/e2e/goal-2212-barra.spec.ts`.
+
 ### Publicação
 - Só por `node scripts/publicar-versao.cjs`.
 - O script builda o app e o site, roda a guarda do repo público e publica o Worker, o Pages e a release no GitHub com `latest.json` assinado. O app instalado lê esse arquivo para se atualizar.
