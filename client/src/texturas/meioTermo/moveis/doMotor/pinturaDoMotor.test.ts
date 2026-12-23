@@ -35,15 +35,17 @@ describe('caracterização do motor dos móveis', () => {
     const doCodigo = TIPOS_MOBILIA.filter((t) => !ehMovelDeImagem(t))
     const deCima = doCodigo.map((t) => linhaDoTipo(t, undefined))
     const tresQuartos = doCodigo.map((t) => linhaDoTipo(t, 'tres-quartos'))
+    // 23/12/2026: 526 -> 575 tipos, com os 48 da arte nova (item 16) e a mesa de alquimia (079b55619). A digital só dos 526
+    // de antes, medida à parte, continua 58315499 de cima e 335884541 na 3/4: nenhum móvel antigo mudou.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 58315499,
-        "tipos": 526,
-        "tresQuartos": 335884541,
+        "deCima": 3274289694,
+        "tipos": 575,
+        "tresQuartos": 177462952,
       }
     `)
   }, 600_000)
