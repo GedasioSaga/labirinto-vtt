@@ -1,5 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js'
 import type { Point } from './world'
+import { criarEtiquetaDoArrasto, porEtiquetaDoArrasto, type EtiquetaDoArrasto } from './drawEtiquetaDoArrasto'
 import { SELECTION_COLOR } from './constants'
 import { DEFAULT_TEXT_FONT_FAMILY } from '../lib/drawingFactory'
 
@@ -12,13 +13,14 @@ export interface MeasurementIndicatorRenderer {
    * `label` vem pronto de `lib/measurement.ts` (`measureDistance(...).label`)
    * — este módulo só desenha, não calcula distância.
    *
-   * `labelAnchor` move o rótulo para um ponto escolhido pelo chamador, com o
-   * texto centrado e apoiado ACIMA desse ponto (âncora 0.5/1). Existe para o
-   * contador de quadrados do arrasto de ficha: lá `end` é o CENTRO do disco,
-   * e o offset padrão jogaria o texto por dentro da peça, com a própria linha
-   * riscando as letras. Sem o parâmetro nada muda para a ferramenta Medir.
+   * `labelAnchor` troca o rótulo pela etiqueta do arrasto da ficha
+   * (`drawEtiquetaDoArrasto.ts`), centrada e apoiada ACIMA desse ponto: lá
+   * `end` é o CENTRO do disco, e o offset padrão jogaria o texto por dentro
+   * da peça, com a própria linha riscando as letras. Sem o parâmetro nada
+   * muda para a ferramenta Medir.
    *
-   * Devolve `true` quando o rótulo NASCEU nesta chamada: o Text novo sai na
+   * Devolve `true` quando o rótulo NASCEU nesta chamada, ou quando a etiqueta
+   * mudou de tamanho no mundo: o Text sai na
    * resolução do renderer, e quem desenha no mundo com zoom precisa ajustá-lo
    * (`syncWorldTextResolution`) — uma vez, não a cada passo.
    */
@@ -48,12 +50,17 @@ const LABEL_OFFSET_Y = -12
 export function createMeasurementIndicatorRenderer(): MeasurementIndicatorRenderer {
   let lineGraphics: Graphics | null = null
   let labelText: Text | null = null
+  let etiqueta: EtiquetaDoArrasto | null = null
 
-  function ensure(container: Container): { line: Graphics; label: Text; born: boolean } {
+  function ensureLine(container: Container): Graphics {
     if (!lineGraphics) {
       lineGraphics = new Graphics()
       container.addChild(lineGraphics)
     }
+    return lineGraphics
+  }
+
+  function ensureLabel(container: Container): { label: Text; born: boolean } {
     const born = labelText === null
     if (!labelText) {
       labelText = new Text({
@@ -68,29 +75,28 @@ export function createMeasurementIndicatorRenderer(): MeasurementIndicatorRender
       })
       container.addChild(labelText)
     }
-    return { line: lineGraphics, label: labelText, born }
+    return { label: labelText, born }
   }
 
   function show(container: Container, start: Point, end: Point, label: string, labelAnchor?: Point): boolean {
-    const { line, label: text, born } = ensure(container)
-
+    const line = ensureLine(container)
     line.clear()
     line.moveTo(start.x, start.y).lineTo(end.x, end.y).stroke({ width: LINE_WIDTH, color: SELECTION_COLOR, alpha: 0.85 })
     line.visible = true
 
-    text.text = label
     if (labelAnchor) {
-      // Centrado e apoiado em cima do ponto pedido.
-      text.anchor.set(0.5, 1)
-      text.x = labelAnchor.x
-      text.y = labelAnchor.y
-    } else {
-      // Âncora reposta toda vez: a mesma instância pode alternar entre os dois
-      // modos, e um `anchor` deixado em 0.5/1 deslocaria o rótulo da régua.
-      text.anchor.set(0, 0)
-      text.x = end.x + LABEL_OFFSET_X
-      text.y = end.y + LABEL_OFFSET_Y
+      if (labelText) labelText.visible = false
+      if (!etiqueta) {
+        etiqueta = criarEtiquetaDoArrasto()
+        container.addChild(etiqueta.raiz)
+      }
+      return porEtiquetaDoArrasto(etiqueta, label, labelAnchor, container.getGlobalTransform().a)
     }
+    if (etiqueta) etiqueta.raiz.visible = false
+    const { label: text, born } = ensureLabel(container)
+    text.text = label
+    text.x = end.x + LABEL_OFFSET_X
+    text.y = end.y + LABEL_OFFSET_Y
     text.visible = true
     return born
   }
@@ -98,6 +104,7 @@ export function createMeasurementIndicatorRenderer(): MeasurementIndicatorRender
   function hide(): void {
     if (lineGraphics) lineGraphics.visible = false
     if (labelText) labelText.visible = false
+    if (etiqueta) etiqueta.raiz.visible = false
   }
 
   return { show, hide }
