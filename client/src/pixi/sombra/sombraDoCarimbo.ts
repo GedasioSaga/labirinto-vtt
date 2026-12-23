@@ -1,12 +1,13 @@
 /**
  * A SOMBRA DE CADA CARIMBO na camada delas (22/12/2026, item 2; as contas de antes saíram de `pixi/drawCarimbos.ts`): a
  * silhueta já assada, na caixa dela, e o que o sol da cena muda nela. A silhueta foi assada com a direção de sempre e a
- * beira quase firme; com o sol novo, uma matriz a leva dali para onde ele manda, sem assar outra, e a borda macia é do
- * pedaço inteiro, na mesma medida da parede e do móvel. Sem as sombras novas, nada muda.
+ * beira quase firme; com o sol novo, uma matriz (na peça baixa, um leque delas) a leva dali para onde ele manda, sem
+ * assar outra, e a borda macia é do pedaço inteiro, na mesma medida da parede e do móvel. Sem as sombras novas, nada
+ * muda.
  */
 import { CanvasSource, Matrix, Texture, type Sprite } from 'pixi.js'
 import { carimboDoCatalogo } from '../../carimbos/catalogo'
-import { ALTURA_DO_JEITO, inversa, matrizDaSombra, matrizDaSombraDoSol, multiplicar, QUADRO_DA_SOMBRA, type JeitoDaSombra, type Matriz } from '../../carimbos/arte'
+import { ALTURA_DO_JEITO, inversa, matrizDaSombra, matrizesDaSombraDoSol, multiplicar, QUADRO_DA_SOMBRA, type JeitoDaSombra, type Matriz } from '../../carimbos/arte'
 import { ehTipoImportado } from '../../lib/carimbos'
 import { DIRECAO_DA_SOMBRA, solDaCenaAgora, sombrasNovasLigadas } from '../../lib/sombra'
 import { ANDAR_DO_CARIMBO, carimboDeCima } from '../../regras/carimbosDeCima'
@@ -29,8 +30,8 @@ export interface GiroDaSombra {
 
 /** O que o sol da cena faz com a sombra assada. */
 export interface SombraNoSol {
-  /** Do lugar da assada para o lugar novo, em px de mundo. */
-  readonly matriz: Matriz
+  /** Do lugar da assada para o lugar novo, em px de mundo: uma por cópia da silhueta, e juntas são uma sombra só. */
+  readonly matrizes: readonly Matriz[]
   /** A mesma sombra repetida até o pé, para a do alto não se soltar do corpo: quanto anda e quantas vezes. */
   readonly rastro: { readonly x: number; readonly y: number; readonly vezes: number }
 }
@@ -55,6 +56,8 @@ export interface PedacoDeSombra {
   sombras: SombraNoPedaco[]
   /** O desvio da borda macia (`bordaDoSol`), em px de mundo; 0 = como a silhueta foi assada. */
   borda: number
+  /** Com o sol da cena, onde o mapa acaba, em px de mundo: a sombra é cortada ali, como a da parede. Ausente = não corta. */
+  fimDoMapa?: { largura: number; altura: number }
   /** A textura que este pedaço já tinha: a pintura padrão repinta a tela dela no lugar, sem alocar outra. */
   textura?: Texture
 }
@@ -114,16 +117,18 @@ function noSol(c: Carimbo, arte: ArteNoPalco, grid: number, sol: SolDaCena): Som
   if (jeito === 'nenhuma') return undefined
   const assada = inversa(arte.assada ?? matrizDaSombra(jeito))
   if (assada === null) return undefined
-  const nova = matrizDaSombraDoSol(jeito, sol, fatorDaAltura(c, jeito, grid, sol.comprimento))
-  const [a, b, cc, d, e, f] = multiplicar(nova, assada)
+  const novas = matrizesDaSombraDoSol(jeito, sol, fatorDaAltura(c, jeito, grid, sol.comprimento))
   const t = c.tamanho
-  // Das unidades do desenho, com o pé na origem, para o mundo.
-  const matriz: Matriz = [a, b, cc, d, e * t + c.x - a * c.x - cc * c.y, f * t + c.y - b * c.x - d * c.y]
+  const matrizes = novas.map((nova): Matriz => {
+    const [a, b, cc, d, e, f] = multiplicar(nova, assada)
+    // Das unidades do desenho, com o pé na origem, para o mundo.
+    return [a, b, cc, d, e * t + c.x - a * c.x - cc * c.y, f * t + c.y - b * c.x - d * c.y]
+  })
   // O visto de lado já se deita desde o pé, e a copa é uma folhagem no alto: por baixo dela o sol passa.
-  if (jeito === 'em-pe' || jeito === 'baixa' || carimboDeCima(c.tipo)?.andar === ANDAR_DO_CARIMBO.copa) return { matriz, rastro: { x: 0, y: 0, vezes: 0 } }
-  const x = nova[4] * t
-  const y = nova[5] * t
-  return { matriz, rastro: { x, y, vezes: Math.min(MAXIMO_NO_RASTRO, Math.floor(Math.hypot(x, y) / (PASSO_DO_RASTRO * t))) } }
+  if (jeito === 'em-pe' || jeito === 'baixa' || carimboDeCima(c.tipo)?.andar === ANDAR_DO_CARIMBO.copa) return { matrizes, rastro: { x: 0, y: 0, vezes: 0 } }
+  const x = novas[0][4] * t
+  const y = novas[0][5] * t
+  return { matrizes, rastro: { x, y, vezes: Math.min(MAXIMO_NO_RASTRO, Math.floor(Math.hypot(x, y) / (PASSO_DO_RASTRO * t))) } }
 }
 
 function caixaDaSombra(c: Carimbo, arte: ArteNoPalco): Caixa {
@@ -149,13 +154,13 @@ export function sombraNoPedaco(c: Carimbo, arte: ArteNoPalco, silhueta: CanvasIm
   return { silhueta, ...caixaDaSombra(c, arte), ...(giro === undefined ? {} : { giro }), ...(doSol === undefined ? {} : { sol: doSol }) }
 }
 
-/** Da caixa sem giro ao mundo; `null` = fica onde está. */
-function matrizNoMundo({ giro, sol }: SombraNoPedaco): Matriz | null {
-  if (giro === undefined) return sol?.matriz ?? null
+/** Da caixa sem giro ao mundo, uma por cópia; `null` = fica onde está. */
+function matrizesNoMundo({ giro, sol }: SombraNoPedaco): readonly Matriz[] | null {
+  if (giro === undefined) return sol?.matrizes ?? null
   const cos = Math.cos(giro.rad)
   const sin = Math.sin(giro.rad)
   const girada: Matriz = [cos, sin, -sin, cos, giro.px - cos * giro.px + sin * giro.py, giro.py - sin * giro.px - cos * giro.py]
-  return sol === undefined ? girada : multiplicar(sol.matriz, girada)
+  return sol === undefined ? [girada] : sol.matrizes.map((m) => multiplicar(m, girada))
 }
 
 /** A caixa que a sombra ocupa no mundo, já girada, no sol e com a borda macia: é por ela que o pedaço sabe que a sombra cai nele. */
@@ -166,17 +171,19 @@ export function cercaDaSombra(sombra: SombraNoPedaco, borda: number): Caixa {
 }
 
 function semABorda(sombra: SombraNoPedaco): Caixa {
-  const m = matrizNoMundo(sombra)
-  if (m === null) return { x: sombra.x, y: sombra.y, largura: sombra.largura, altura: sombra.altura }
+  const matrizes = matrizesNoMundo(sombra)
+  if (matrizes === null) return { x: sombra.x, y: sombra.y, largura: sombra.largura, altura: sombra.altura }
   const { x: rx, y: ry } = sombra.sol?.rastro ?? { x: 0, y: 0 }
   const xs: number[] = []
   const ys: number[] = []
   for (const x of [sombra.x, sombra.x + sombra.largura]) {
     for (const y of [sombra.y, sombra.y + sombra.altura]) {
-      const noX = m[0] * x + m[2] * y + m[4]
-      const noY = m[1] * x + m[3] * y + m[5]
-      xs.push(noX, noX - rx)
-      ys.push(noY, noY - ry)
+      for (const m of matrizes) {
+        const noX = m[0] * x + m[2] * y + m[4]
+        const noY = m[1] * x + m[3] * y + m[5]
+        xs.push(noX, noX - rx)
+        ys.push(noY, noY - ry)
+      }
     }
   }
   const minX = Math.min(...xs)
@@ -204,13 +211,13 @@ function porAsSilhuetas(g: CanvasRenderingContext2D, sombras: readonly SombraNoP
       g.restore()
       continue
     }
-    const m = matrizNoMundo(s)
-    if (m === null) continue
     const { x, y, vezes } = s.sol?.rastro ?? { x: 0, y: 0, vezes: 0 }
-    for (let i = 0; i <= vezes; i += 1) {
-      const volta = vezes === 0 ? 0 : i / vezes
-      g.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, (m[4] - x * volta - x0) * k, (m[5] - y * volta - y0) * k)
-      g.drawImage(s.silhueta, s.x, s.y, s.largura, s.altura)
+    for (const m of matrizesNoMundo(s) ?? []) {
+      for (let i = 0; i <= vezes; i += 1) {
+        const volta = vezes === 0 ? 0 : i / vezes
+        g.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, (m[4] - x * volta - x0) * k, (m[5] - y * volta - y0) * k)
+        g.drawImage(s.silhueta, s.x, s.y, s.largura, s.altura)
+      }
     }
     g.setTransform(1, 0, 0, 1, 0, 0)
   }
@@ -253,9 +260,16 @@ export function pintarPedacoPadrao(pedaco: PedacoDeSombra): Texture | null {
   tela.height = pedaco.texels
   const g = tela.getContext('2d')
   if (g === null) return null
+  const k = pedaco.texels / pedaco.lado
   g.clearRect(0, 0, pedaco.texels, pedaco.texels)
+  if (pedaco.fimDoMapa !== undefined) {
+    // Trocar o tamanho da tela, no começo de cada pintura, já desfaz o corte da anterior.
+    g.beginPath()
+    g.rect(-pedaco.x * k, -pedaco.y * k, pedaco.fimDoMapa.largura * k, pedaco.fimDoMapa.altura * k)
+    g.clip()
+  }
   if (pedaco.borda > 0) porAsSilhuetasMacias(g, pedaco)
-  else porAsSilhuetas(g, pedaco.sombras, pedaco.x, pedaco.y, pedaco.texels / pedaco.lado)
+  else porAsSilhuetas(g, pedaco.sombras, pedaco.x, pedaco.y, k)
   if (pedaco.textura !== undefined && tela === anterior) {
     // A mesma tela: só sobe os pixels novos para a placa de vídeo.
     pedaco.textura.source.update()
@@ -264,11 +278,15 @@ export function pintarPedacoPadrao(pedaco: PedacoDeSombra): Texture | null {
   return texturaDaTela(tela)
 }
 
+/** Do leque, a cópia que melhor passa pela sombra inteira: a do meio de um dos lados. A do meio dele é a deitada, uma linha na horizontal. */
+const NO_LEQUE_DA_PREVIA = 0.75
+
 /** A sombra da prévia no lugar dela: um sprite com a silhueta inteira. */
 export function porASombraDaPrevia(sprite: Sprite, sombra: SombraNoPedaco): void {
   const { width, height } = sprite.texture.orig
-  const m = matrizNoMundo(sombra)
+  const matrizes = matrizesNoMundo(sombra) ?? []
+  const m = matrizes.at(Math.floor(matrizes.length * NO_LEQUE_DA_PREVIA))
   const naCaixa: Matriz = [sombra.largura / width, 0, 0, sombra.altura / height, sombra.x, sombra.y]
-  const [a, b, c, d, e, f] = m === null ? naCaixa : multiplicar(m, naCaixa)
+  const [a, b, c, d, e, f] = m === undefined ? naCaixa : multiplicar(m, naCaixa)
   sprite.setFromMatrix(new Matrix(a, b, c, d, e, f))
 }

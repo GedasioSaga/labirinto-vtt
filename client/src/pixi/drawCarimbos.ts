@@ -558,6 +558,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     const sol = solDosCarimbos()
     const doSol = chaveDoSol(sol)
     const borda = bordaDoSol(sol, mapa.grid)
+    const fimDoMapa = sol === null ? undefined : { largura: mapa.width * mapa.grid, altura: mapa.height * mapa.grid }
     const porPedaco = new Map<string, { ix: number; iy: number; itens: Array<{ c: Carimbo; arte: ArteNoPalco; sombra: SombraNoPedaco }> }>()
     for (const { c, arte } of lista) {
       if (arte.sombra === null) continue
@@ -574,7 +575,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     }
     for (const chave of [...pedacos.keys()]) if (!porPedaco.has(chave)) soltarPedaco(chave)
     for (const [chave, grupo] of porPedaco) {
-      const assinatura = `${lado}|${doSol}|${grupo.itens.map(({ c, arte }) => `${c.id}:${c.tipo}:${c.x}:${c.y}:${c.tamanho}:${c.giro}${c.giroLivre === true ? 'L' : ''}:${c.alturaDaSombra ?? ''}:${identidadeDaArte(arte)}`).join(' ')}`
+      const assinatura = `${lado}|${doSol}|${fimDoMapa?.largura ?? ''},${fimDoMapa?.altura ?? ''}|${grupo.itens.map(({ c, arte }) => `${c.id}:${c.tipo}:${c.x}:${c.y}:${c.tamanho}:${c.giro}${c.giroLivre === true ? 'L' : ''}:${c.alturaDaSombra ?? ''}:${identidadeDaArte(arte)}`).join(' ')}`
       const existente = pedacos.get(chave)
       if (existente?.assinatura === assinatura) continue
       const pedaco: PedacoDeSombra = {
@@ -584,6 +585,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
         texels: texelsDoPedaco,
         sombras: grupo.itens.map(({ sombra }) => sombra),
         borda,
+        fimDoMapa,
         textura: existente?.sprite.texture,
       }
       const textura = pintarPedaco(pedaco)

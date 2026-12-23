@@ -93,20 +93,46 @@ export const ALTURA_DO_JEITO: Readonly<Record<Exclude<JeitoDaSombra, 'nenhuma'>,
   deitada: DESLOCAMENTO_DEITADO / COMPRIMENTO_DO_DESENHO,
 }
 /**
- * A figura vista de lado se deita no chão pelo alto da tela. Com a sombra quase na horizontal ela viraria uma linha: a
- * partir daqui, segue deitada só isto.
+ * Até quanto o sol se afasta da vertical da tela com a base da figura ainda deitada na horizontal, como foi desenhada:
+ * o de fábrica (uns 32°). Dali até a horizontal a sombra tem de abrir para o lado, senão vira uma agulha.
  */
-const DEITA_NO_MINIMO = 0.25
+const FOLGA_DA_BASE = Math.atan2(DIRECAO.x, DIRECAO.y)
+const UM_QUARTO_DE_VOLTA = Math.PI / 2
+/** A peça baixa e larga vista de lado: o quanto ela é funda no chão, em vezes a largura. */
+const FUNDO_DA_BAIXA = 0.4
+/** O maior giro entre duas cópias do leque da peça baixa (15°): mais que isto, a beira da sombra sai em dentes. */
+const PASSO_DO_LEQUE = Math.PI / 12
 
 /**
  * Para onde cada ponto do corpo cai com o sol da cena (22/12/2026, item 2): a `matrizDaSombra` com a direção e o
  * comprimento dele. `fatorDaAltura` = quantas vezes a altura do desenho (`ALTURA_DO_JEITO`).
+ *
+ * O alto cai sempre na direção do sol. A LARGURA é que muda, medida na perpendicular dele (23/12/2026, conselho): presa ao
+ * eixo x da tela, a sombra quase na horizontal virava uma agulha, e saltava quando o sol o cruzava. A figura alta gira a
+ * base com o sol, até ficar de frente para ele na horizontal, e nunca perde mais de 16% da largura; por girar sem saltar
+ * a volta inteira, a sombra que cai para o alto da tela sai espelhada. A baixa e larga não pode girar: a base sairia de
+ * baixo dela. Ela vai em LEQUE, várias cópias em volta do pé que juntas dão o corpo redondo dela, e uma é sempre a da base
+ * deitada.
  */
-export function matrizDaSombraDoSol(jeito: Exclude<JeitoDaSombra, 'nenhuma'>, sol: Pick<SolDaCena, 'x' | 'y' | 'comprimento'>, fatorDaAltura: number): Matriz {
+export function matrizesDaSombraDoSol(jeito: Exclude<JeitoDaSombra, 'nenhuma'>, sol: Pick<SolDaCena, 'x' | 'y' | 'comprimento'>, fatorDaAltura: number): readonly Matriz[] {
   const anda = ALTURA_DO_JEITO[jeito] * fatorDaAltura * sol.comprimento
-  if (jeito === 'solta' || jeito === 'deitada') return [1, 0, 0, 1, sol.x * anda, sol.y * anda]
-  const deita = (sol.y < 0 ? -1 : 1) * Math.max(DEITA_NO_MINIMO, Math.abs(sol.y))
-  return [1, 0, -anda * sol.x, -anda * deita, 0, 0]
+  if (jeito === 'solta' || jeito === 'deitada') return [[1, 0, 0, 1, sol.x * anda, sol.y * anda]]
+  const comABase = (x: number, y: number): Matriz => [x, y, -anda * sol.x, -anda * sol.y, 0, 0]
+  const daVertical = Math.atan2(sol.y < 0 ? sol.x : -sol.x, Math.abs(sol.y))
+  /** 0 = até a folga; 1 = a sombra na horizontal. */
+  const passou = Math.max(0, (Math.abs(daVertical) - FOLGA_DA_BASE) / (UM_QUARTO_DE_VOLTA - FOLGA_DA_BASE))
+  if (jeito === 'em-pe') {
+    const torto = Math.sign(daVertical) * Math.min(Math.abs(daVertical), FOLGA_DA_BASE * (1 - passou))
+    const giro = Math.atan2(sol.y, sol.x) - UM_QUARTO_DE_VOLTA - torto
+    return [comABase(Math.cos(giro), Math.sin(giro))]
+  }
+  // As pontas do leque abrem aos poucos com o sol; as cópias do meio se repartem entre elas.
+  const abre = passou * UM_QUARTO_DE_VOLTA
+  const deCadaLado = Math.ceil(abre / PASSO_DO_LEQUE)
+  return Array.from({ length: 2 * deCadaLado + 1 }, (_, i) => {
+    const giro = deCadaLado === 0 ? 0 : (abre * (i - deCadaLado)) / deCadaLado
+    return comABase(Math.cos(giro), FUNDO_DA_BAIXA * Math.sin(giro))
+  })
 }
 
 /** A volta de uma matriz; `null` = ela achata o desenho numa linha. */
