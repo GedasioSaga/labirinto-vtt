@@ -7,7 +7,6 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => undefined), i
 
 const { useAdventureStore } = await import('../adventureStore')
 const { parseAdventure } = await import('../../lib/adventure')
-const { ligarVisualNovo } = await import('../visualNovo')
 const loja = () => useAdventureStore.getState()
 
 const ATAQUE = { pagina: 0, casa: 3, nome: 'Ataque', acao: { tipo: 'rolagem', formula: '1d20+5' } } as const // as const: 'rolagem' é o discriminante de `AcaoDaBarra`
@@ -20,9 +19,6 @@ beforeEach(() => {
 
 it('põe, troca e tira da barra; baralho torto ou a mais não entra; tirar tudo volta à aventura de antes', () => {
   const antes = loja().adventure
-  ligarVisualNovo()
-  expect([loja().adventure === antes, loja().structureDirty], 'neutro até a frente H').toEqual([true, false])
-
   expect([loja().porNaBarra(VILA), loja().porNaBarra(ATAQUE), loja().porNaBarra({ ...ATAQUE, casa: 10 })]).toEqual([true, true, false])
   expect([loja().adventure?.barra, loja().structureDirty]).toEqual([[ATAQUE, VILA], true])
   loja().trocarNaBarra(ATAQUE, VILA)

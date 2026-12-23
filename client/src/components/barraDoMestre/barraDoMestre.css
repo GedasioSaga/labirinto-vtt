@@ -183,6 +183,20 @@
   pointer-events: none;
 }
 
+/* A rolagem escondida: olho riscado no canto e contorno tracejado, para não se confundir com a aberta de mesma fórmula. */
+.bm-casa__escondida {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  display: grid;
+  color: var(--lb-color-brass-bright);
+  pointer-events: none;
+}
+.bm-casa__botao[data-escondida]:not(:focus-visible) {
+  outline: 1px dashed var(--lb-color-brass);
+  outline-offset: -4px;
+}
+
 /* A vazia é o rebaixo do couro; o "+" só aparece quando ela pode receber algo. */
 .bm-casa__botao--vazia {
   justify-content: center;

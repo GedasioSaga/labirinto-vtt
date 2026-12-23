@@ -4,6 +4,7 @@ import { TIPO_NA_BARRA } from '../../lib/barraDoMestre/alvo'
 import type { CasaDaBarra } from '../../lib/barraDoMestre/tipos'
 import { ImagemOuIniciais } from '../FichaPecas'
 import { Balao } from '../grimorio/Balao'
+import { EyeOffIcon } from '../icons'
 import { IconeDoLivro } from '../livro/icones'
 import { IconeDaAcao } from './icones'
 import type { AlvoNaTela } from './mundoDaBarra'
@@ -69,6 +70,8 @@ export interface CasaCheiaProps extends ComumDaCasa {
 export function CasaCheia({ casa, travada, tabIndex, aoFocar, atalho, alvo, tocando, aberta, onUsar, onContextMenu, onKeyDown, onDragStart }: CasaCheiaProps) {
   const { acao } = atalho
   const legenda = alvo.motivo ?? legendaDoTipo(atalho, tocando)
+  // A aberta e a escondida têm a mesma fórmula: sem a marca, um Shift+número errado mostra o segredo à mesa.
+  const escondida = acao.tipo === 'rolagem' && acao.escondida === true
   return (
     <Balao texto={alvo.nome} atalho={`Shift ${teclaDaCasa(casa)}`} grupo={legenda}>
       {(balao) => (
@@ -80,6 +83,7 @@ export function CasaCheia({ casa, travada, tabIndex, aoFocar, atalho, alvo, toca
           data-tocando={tocando ? '' : undefined}
           data-aberta={aberta ? '' : undefined}
           data-sumiu={alvo.motivo === null ? undefined : ''}
+          data-escondida={escondida ? '' : undefined}
           tabIndex={tabIndex}
           aria-label={`${alvo.nome}. ${legenda}`}
           aria-keyshortcuts={`Shift+${teclaDaCasa(casa)}`}
@@ -106,6 +110,11 @@ export function CasaCheia({ casa, travada, tabIndex, aoFocar, atalho, alvo, toca
           <span className="bm-casa__tecla" aria-hidden="true">
             {teclaDaCasa(casa)}
           </span>
+          {escondida && (
+            <span className="bm-casa__escondida" aria-hidden="true">
+              <EyeOffIcon size={12} />
+            </span>
+          )}
         </button>
       )}
     </Balao>
