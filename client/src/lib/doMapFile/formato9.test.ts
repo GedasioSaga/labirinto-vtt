@@ -1,9 +1,11 @@
 /**
  * O FORMATO 9 DO MAPA (23/12/2026): o som do YouTube na sala e no objeto grava o 9 (a 0.6.59 abre só para leitura, em vez
  * de gravar por cima sem o som) e volta igual; o som pronto, o id torto e o mapa sem som continuam como antes.
+ * O rastro "Sempre deixa" da ficha também grava o 9; "Segue a cena" e "Nunca deixa" gravam como antes.
  */
 import { expect, it } from 'vitest'
-import type { MapData, Prop, Region } from '../../types/map'
+import { comRastro, rastroDaFicha } from '../../regras/rastros'
+import type { MapData, Prop, Region, Token } from '../../types/map'
 import { createEmptyMap } from '../mapFactory'
 import { deserializeMap, serializeMap } from '../mapFile'
 
@@ -26,4 +28,15 @@ it('o som do YouTube na sala e no objeto grava o 9 e volta igual; sem ele, o map
   expect(formatoGravado(mapa({}))).toBeUndefined()
   const torto = deserializeMap(mapa({ props: [{ ...OBJETO, som: { ...video, fonte: 'youtube:<script>' } }] }))
   expect(torto.props[0]?.som, 'id torto não vira som').toBeUndefined()
+})
+
+it('o rastro "Sempre deixa" da ficha grava o 9 e volta igual; "Segue a cena" e "Nunca deixa", o mapa de antes', () => {
+  const nina: Token = { id: 'nina', characterId: null, name: 'Nina', x: 96, y: 96, size: 1, image: null, npc: true }
+  const sempre = mapa({ tokens: [comRastro(nina, 'sempre')] })
+  expect(formatoGravado(sempre)).toBe(9)
+  expect(deserializeMap(sempre).tokens.map(rastroDaFicha)).toEqual(['sempre'])
+  expect(JSON.parse(serializeMap(deserializeMap(sempre))), 'ler e gravar de novo dá o mesmo mapa').toEqual(JSON.parse(sempre))
+  expect(formatoGravado(mapa({ tokens: [comRastro(nina, 'nunca')] }))).toBeUndefined()
+  // Voltou para "Segue a cena": o mesmo arquivo da ficha em que ninguém mexeu.
+  expect(mapa({ tokens: [comRastro(comRastro(nina, 'sempre'), 'cena')] })).toBe(mapa({ tokens: [nina] }))
 })
