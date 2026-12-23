@@ -108,6 +108,8 @@ export interface BolhaConviteMessage {
    * mestre deixou (`escolha` = o jogador escolhe). Ausente = convite do mestre.
    */
   sozinho?: { permitida: 'escolha' | DificuldadeBolha }
+  /** Só no convite repetido na volta da conexão: o mestre a tem pronta. A página recarregada continua pronta. */
+  pronto?: true
 }
 
 /** Por que o começar sozinho não abriu: ficha longe, outra bolha acesa nesta sala, ou o pino não vale. */
@@ -385,6 +387,7 @@ export function parseBolhaHostMessage(value: unknown): BolhaHostMessage | null {
         if (permitida === undefined) return null
         convite.sozinho = { permitida }
       }
+      if (value.pronto === true) convite.pronto = true
       return convite
     }
     case 'bolha.estado': {

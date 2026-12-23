@@ -121,9 +121,9 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         if (ctx.isTable) return
         const msg = parseBolhaHostMessage(data)
         if (msg === null) return
-        if (msg.type === 'bolha.convite' && jaFechou(msg, true)) {
-          ctx.enviarBolha({ type: 'bolha.desistir', sessao: msg.sessao, motivo: 'recusou' })
-          return
+        if (msg.type === 'bolha.convite') {
+          const sabe = { repetido: SESSAO_POR_CHAMADA, mestreATemPronta: msg.pronto === true }
+          if (!conviteAbreNaTela(ctx, 'bolha', { sessao: msg.sessao, convite: msg }, sabe, () => ctx.enviarBolha({ type: 'bolha.desistir', sessao: msg.sessao, motivo: 'recusou' }))) return
         }
         if (msg.type === 'bolha.recusado') {
           if (ctx.state.status !== 'playing') return

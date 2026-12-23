@@ -33,14 +33,15 @@ export interface BolhaDoJogador {
 
 /**
  * A mensagem da bolha aplicada ao estado. Convite de sessão nova recomeça do
- * zero; o mesmo convite de novo (a volta da conexão) guarda o Pronto. O resto
- * só vale para a sessão que está na tela.
+ * zero; o mesmo convite de novo (a volta da conexão) guarda o Pronto, e a
+ * página recarregada continua com o que o mestre tem dela. O resto só vale para
+ * a sessão que está na tela.
  */
 export function receberBolha(atual: BolhaDoJogador | undefined, msg: BolhaDaSessaoMessage): BolhaDoJogador | undefined {
   if (msg.type === 'bolha.convite') {
-    const { type: _type, ...convite } = msg
+    const { type: _type, pronto = false, ...convite } = msg
     if (atual !== undefined && atual.sessao === msg.sessao) return { ...atual, convite }
-    return { sessao: msg.sessao, convite, pronto: false, pausada: false, fimEnviado: false }
+    return { sessao: msg.sessao, convite, pronto, pausada: false, fimEnviado: false }
   }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
   switch (msg.type) {

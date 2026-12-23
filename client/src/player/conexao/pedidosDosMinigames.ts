@@ -229,12 +229,12 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       if (!bolhaAceitaPronto(bolha)) return false
       const sozinho = bolha.convite.sozinho
       if (sozinho === undefined) {
-        if (!ctx.enviarBolha({ type: 'bolha.pronto', sessao: bolha.sessao })) return false
+        if (!dizerSePronta('bolha', bolha, true, () => ctx.enviarBolha({ type: 'bolha.pronto', sessao: bolha.sessao }))) return false
       } else {
         // Sozinho no pino: a dificuldade que o mestre deixou (o host recusaria calado a outra).
         const escolhida = sozinho.permitida === 'escolha' ? dificuldade : sozinho.permitida
         if (escolhida === undefined || (dificuldade !== undefined && dificuldade !== escolhida)) return false
-        if (!ctx.enviarBolha({ type: 'bolha.pronto', sessao: bolha.sessao, dificuldade: escolhida })) return false
+        if (!dizerSePronta('bolha', bolha, true, () => ctx.enviarBolha({ type: 'bolha.pronto', sessao: bolha.sessao, dificuldade: escolhida }))) return false
       }
       ctx.setState({ bolha: { ...bolha, pronto: true } })
       return true
@@ -321,7 +321,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
 
     falhouBolha() {
       const bolha = ctx.state.bolha
-      if (!bolhaAceitaDesistir(bolha) || !ctx.enviarBolha({ type: 'bolha.desistir', sessao: bolha.sessao, motivo: 'erro' })) return false
+      if (!bolhaAceitaDesistir(bolha) || !dizerSePronta('bolha', bolha, false, () => ctx.enviarBolha({ type: 'bolha.desistir', sessao: bolha.sessao, motivo: 'erro' }))) return false
       // O mestre voltou este jogador a Convidado: se o jogo carregar depois, o Pronto é pedido de novo.
       if (bolha.pronto) ctx.setState({ bolha: { ...bolha, pronto: false } })
       return true
