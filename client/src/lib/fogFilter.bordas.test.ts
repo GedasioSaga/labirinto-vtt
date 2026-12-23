@@ -26,10 +26,14 @@ const SECRETOS = {
 
 const COFRE: RegionPoint[] = SECRETOS.sala.points
 const calcado = (alvo: Extract<PinceladaDeTextura, { tipo: 'balde' }>['alvo']): PinceladaDeTextura[] => [{ id: 'calcado', tipo: 'balde', textura: 'calcamento', forca: 1, alvo }]
+const NA_TRILHA: RegionPoint[] = [ponto(11, 4), ponto(14, 4), ponto(14, 8), ponto(11, 8)]
 /** Em L, com um braço fino: a maior parte da caixa dela fica fora dela. */
 const EM_L: RegionPoint[] = [ponto(11, 7), ponto(14, 7), ponto(14, 7.5), ponto(11.8, 7.5), ponto(11.8, 10), ponto(11, 10)]
 
-/** Cada forma que o recorte não entrega a ela, e que a conta tomava por trilha ou por água: o mato nascia em volta e a desenhava. */
+/**
+ * Cada forma que o recorte não entrega a ela. A que a conta tomava por trilha ou por água ganhava mato em volta; a que fica em
+ * cima da trilha abria nela um vão sem mato. Os dois a desenhavam.
+ */
 const FORMAS_ESCONDIDAS: Record<string, Partial<MapData>> = {
   'balde de área na sala secreta': { regions: [{ ...SECRETOS.sala, filled: false }], walls: SECRETOS.paredes, texturas: calcado({ tipo: 'area', pontos: COFRE }) },
   'balde de área fechada por paredes invisíveis': { walls: SECRETOS.paredes.map((w) => ({ ...w, regionId: undefined, hidden: true, blocksLight: false })), texturas: calcado({ tipo: 'area', pontos: COFRE }) },
@@ -44,6 +48,11 @@ const FORMAS_ESCONDIDAS: Record<string, Partial<MapData>> = {
     regions: [{ ...SECRETOS.sala, points: EM_L }],
     floor: [{ id: 'calcada', op: 'add', material: 'calcamento', borda: 0, soPintura: true, modifiers: {}, shape: { kind: 'poly', points: EM_L } }],
   },
+  'trilha que passa pela sala secreta, com parede solta dentro': {
+    regions: [{ ...SECRETOS.sala, points: NA_TRILHA }],
+    walls: [{ ...SECRETOS.paredes[0], id: 'solta', regionId: undefined, x1: 12.5 * G, y1: 4 * G, x2: 12.5 * G, y2: 8 * G }],
+  },
+  'trilha que passa pela zona oculta': { concealZones: [{ id: 'zona', name: 'Zona', points: NA_TRILHA, revealed: false }] },
   'lago com os cantos de controle fora da sala secreta': { regions: [SECRETOS.sala], walls: SECRETOS.paredes, aguas: [{ id: 'lago', tipo: 'lago', cor: '#3f86a8', pontos: [ponto(12.5, 6.9), ponto(14.1, 8.5), ponto(12.5, 10.1), ponto(10.9, 8.5)] }] },
 }
 
@@ -65,12 +74,12 @@ describe('bordas vivas no recorte (item 6)', () => {
     const { map: dela } = filterMapForPlayer(COM_SEGREDO, 'p1', POSSE, RAIO)
     const { map: semSegredo } = filterMapForPlayer(SEM_SEGREDO, 'p1', POSSE, RAIO)
     const pecas = (dela.bordasVistas ?? []).flatMap((b) => lerBloco(b, G))
-    // A sala secreta fechada não entrega o que nasceria dentro dela; fora dali, tudo igual.
-    const foraDoCofre = (m: MapData) => (m.bordasVistas ?? []).flatMap((b) => lerBloco(b, G)).filter((p) => !(p.x > 11 * G && p.x < 14 * G && p.y > 7 * G && p.y < 10 * G))
-    expect(foraDoCofre(dela)).toEqual(foraDoCofre(semSegredo))
+    // Dentro da sala secreta fechada também: o vão sem mato teria o formato dela.
+    const pecasDe = (m: MapData) => (m.bordasVistas ?? []).flatMap((b) => lerBloco(b, G))
+    expect(pecasDe(dela)).toEqual(pecasDe(semSegredo))
     const quantasMudam = (segredo: Partial<MapData>) => {
-      const antes = new Set(foraDoCofre(semSegredo).map((p) => JSON.stringify(p)))
-      const agora = foraDoCofre(filterMapForPlayer(cena(segredo), 'p1', POSSE, RAIO).map).map((p) => JSON.stringify(p))
+      const antes = new Set(pecasDe(semSegredo).map((p) => JSON.stringify(p)))
+      const agora = pecasDe(filterMapForPlayer(cena(segredo), 'p1', POSSE, RAIO).map).map((p) => JSON.stringify(p))
       return agora.filter((p) => !antes.has(p)).length + [...antes].filter((p) => !agora.includes(p)).length
     }
     expect(Object.fromEntries(Object.entries(FORMAS_ESCONDIDAS).map(([nome, segredo]) => [nome, quantasMudam(segredo)]))).toEqual(

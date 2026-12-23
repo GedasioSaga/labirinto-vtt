@@ -267,7 +267,9 @@ export function faseDoPacote(ctx: {
           secretRoomIds,
           playerRegions,
           moraEmSalaSecreta: (pontos) => mostly(pontos, inSecretRoom),
-          conhece: (p) => !moraEscondido(p) && !inHiddenPlace(p) && isPointKnown(p),
+          // A sala secreta fechada e a zona oculta são chão para ela, como na trilha e na água que passam por elas: a conta
+          // já saiu sem o segredo, e o vão sem mato teria o formato dele.
+          conhece: conhecidoSemASalaSecreta,
         })
       : undefined,
     // ÁREAS PRESAS (item 32): entram depois, em `fogFilter.ts`, que tem o pacote pronto. Aqui, sempre ausente.
