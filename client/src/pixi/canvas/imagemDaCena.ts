@@ -1,7 +1,9 @@
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { FAIXAS_EDITOR } from '../../lib/camadas/ordem'
+import { fundoSemOSegredo } from '../../lib/fundo/fundoDaImagem'
 import { dataUrlToBytes, type ImageExportOptions, imageExportScale, mapForImageExport, type MapImageExporter } from '../../lib/mapImageExport'
 import { type FabricanteDeMiniatura, MINIATURA_LARGURA_PX, MINIATURA_SUPERAMOSTRA, planoDaMiniatura, reduzirParaMiniatura } from '../../lib/miniaturaDaCena'
+import { mapaDoPiso } from '../../lib/pisos'
 import { relevoLigado } from '../../lib/relevo'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
@@ -26,7 +28,8 @@ import type { criarTerrenoDoChao } from '../terrenoDoChao'
 import type { createTokensRenderer } from '../tokensRenderer'
 import type { Camera } from '../world'
 import { EDITOR_BACKGROUND_COLOR, EMPTY_FLOOR, valorOuNada } from './apoioDoCanvas'
-import { type Application, Container, type Graphics, Rectangle, type Sprite } from 'pixi.js'
+import { FAIXAS_DA_SESSAO, type NosDasCamadasDaImagem, porCamadasDaImagem } from './camadasDaImagem'
+import { type Application, Container, type Graphics, Rectangle, type Sprite, Texture } from 'pixi.js'
 import type { RefObject } from 'react'
 
 /**
@@ -38,7 +41,7 @@ import type { RefObject } from 'react'
  */
 
 /** O que o grupo usa do `useEffect` do canvas. Campo sem `readonly` = o grupo escreve nele. */
-export interface ContextoDaImagemDaCena {
+export interface ContextoDaImagemDaCena extends NosDasCamadasDaImagem {
   readonly relevo: ReturnType<typeof createRelevoRenderer>
   readonly entradaDoRelevo: (map: MapData) => EntradaDoRelevo
   readonly texturas: ReturnType<typeof createTexturasRenderer>
@@ -50,7 +53,6 @@ export interface ContextoDaImagemDaCena {
   camera: Camera
   readonly mapBoundsGraphics: Graphics
   readonly gridAlignOverlayGraphics: Graphics
-  readonly baseDaFaixa: (faixa: string) => Container
   readonly telhadosContainer: Container
   readonly pilha: ReturnType<typeof criarPilha<Container>>
   readonly signalsLayer: Container
@@ -109,6 +111,10 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     scale: number
     /** A imagem é dos jogadores (sem "Incluir objetos só do mestre"): o telhado fica, cheio (`paintTelhados`). */
     paraJogadores: boolean
+    /** O andar que `mapa` mostra. */
+    piso: number
+    /** A cena sem corte nenhum: diz o que tapar na imagem de fundo, que é do térreo (`fundoSemOSegredo`). */
+    cena: MapData
     /** A chave do terreno pintado à parte: a exportação e a miniatura não dividem a pintura uma da outra. */
     cenaDoTerreno: string
     /** O que só esta imagem esconde, além das camadas de trabalho (a miniatura: os nomes, borrão numa caixa de 40 px). */
@@ -116,27 +122,34 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     /** Tira a imagem do palco já trocado (`frame` em px da imagem). Roda UMA vez, dentro da troca. */
     extrair: (frame: Rectangle) => T
   }): Promise<T> => {
-    const { mapa: mapaDaImagem, quadro, scale, paraJogadores } = pedido
+    const { mapa: mapaDaImagem, quadro, scale, paraJogadores, piso } = pedido
     // RELEVO e TEXTURAS da imagem: os dois renderers são assíncronos (esperam
     // a mão parar), e o que está no palco é o do mestre — com a sala secreta
     // e a pincelada na zona oculta. Os da imagem saem do mapa DELA, gerados
     // à parte ANTES de trocar a cena: da troca ao `extract` não há `await`.
     // `allSettled`: um dos dois que falhe não derruba a exportação (o PNG sai sem
     // ele, como antes), e o que deu certo ainda chega ao `finally` e é destruído.
-    const [relevoGerado, texturasPintadas, terrenoPintado] = await Promise.allSettled([
+    const fundo = arquivoDoFundo(mapaDaImagem)
+    const fundoDoPalco = fundo !== null && fundo === arquivoDoFundo(useMapStore.getState().map)
+    const [relevoGerado, texturasPintadas, terrenoPintado, fundoTapado] = await Promise.allSettled([
       relevoLigado(mapaDaImagem) ? ctx.relevo.gerarAParte(ctx.entradaDoRelevo(mapaDaImagem)) : Promise.resolve(null),
       mapaDaImagem.texturas === undefined ? Promise.resolve(null) : ctx.texturas.pintarAParte(ctx.entradaDasTexturas(mapaDaImagem)),
       // TERRENO DO CHÃO: o da imagem sai das peças DELA (sem as escondidas e as da zona oculta).
       ctx.terreno.pintarAParte({ cena: pedido.cenaDoTerreno, mapa: mapaDaImagem, floor: contextoDeCamadas(mapaDaImagem).mestreVe('chao') ? mapaDaImagem.floor : EMPTY_FLOOR, importadas: mapaDaImagem.texturasImportadas }),
+      // FUNDO IMPORTADO (23/12/2026): o mapa pronto traz a sala secreta e a porta secreta pintadas nele.
+      paraJogadores && fundoDoPalco ? fundoSemOSegredo(mapaDoPiso(pedido.cena, 0), fundo) : Promise.resolve(null),
     ])
     const relevoDaImagem = valorOuNada(relevoGerado, '[exportar] o relevo da imagem falhou')
     const texturasDaImagem = valorOuNada(texturasPintadas, '[exportar] as texturas da imagem falharam')
     const terrenoDaImagem = valorOuNada(terrenoPintado, '[exportar] o terreno do chão da imagem falhou')
+    const telaDoFundo = valorOuNada(fundoTapado, '[exportar] a imagem de fundo sem o segredo falhou')
+    const fundoDaImagem = telaDoFundo === null ? null : Texture.from(telaDoFundo, true)
     // BORDAS VIVAS (22/12/2026, itens 6 e 7): as da imagem saem do mapa DELA, sem as da sala secreta.
     const bordasDaImagem = ctx.destroyed ? null : await ctx.bordasNoEditor.pintarAParte(mapaDaImagem)
     // O mapa fechou durante a espera: o palco já não existe para trocar.
     if (ctx.destroyed) {
       bordasDaImagem?.destroy({ children: true })
+      fundoDaImagem?.destroy(true)
       for (const pintura of [texturasDaImagem, terrenoDaImagem]) {
         if (pintura === null) continue
         soltarPintura(pintura)
@@ -156,7 +169,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     // quadro pela metade. E o fundo importado do palco é o da aberta: só fica na imagem se for o mesmo arquivo.
     const aberta = useMapStore.getState().map
     const outraCena = mapaDaImagem.id !== aberta.id
-    const escondeOFundo = outraCena && arquivoDoFundo(mapaDaImagem) !== arquivoDoFundo(aberta)
+    // Na dos jogadores, a que não deu para tapar também não sai: mostrá-la contaria o segredo.
+    const escondeOFundo = (outraCena && fundo !== arquivoDoFundo(aberta)) || (paraJogadores && (!fundoDoPalco || fundoTapado.status === 'rejected'))
     const editorCamera = ctx.camera
     // Camadas de trabalho do editor: o fundo (sombra fora do mapa), a
     // prévia do alinhamento e tudo o que a montagem põe depois dos pinos.
@@ -200,10 +214,13 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // E a CHUVA, a NEVE e o resto do Ambiente, pelo mesmo motivo; e o pincel do Ambiente que mora na sala
       // secreta, na zona oculta ou na casa de teto fechado sairia desenhado na imagem dos jogadores (FX-NEVOA2-062).
       ctx.neblinaDoEditor.ambiente,
+      // A gente, as pegadas e as áreas presas são da sessão, também as de dentro da sala secreta.
+      ...(paraJogadores ? FAIXAS_DA_SESSAO.map(ctx.baseDaFaixa) : []),
       ...pedido.esconderTambem,
     ]
     const wasVisible = overlays.map((overlay) => overlay.visible)
     const fundoVisivel = ctx.backgroundSprite.visible
+    const texturaDoFundo = ctx.backgroundSprite.texture
     // O TELHADO sai seco, como o chão: a neve do pincel que mora dentro da casa cobria o telhado dela na imagem.
     const climaDosTelhados = ctx.telhadosRenderer.clima()
     // O GÁS e as COPAS que a pilha pinta (os nós com camada, como em `aplicarAlfa`): o editor vê o gás ralo
@@ -211,6 +228,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     // O alfa de agora volta no `finally`: a pilha só o reescreve quando a entrada dela muda.
     const nosRalos = [...FAIXAS_DO_GAS, 'copasDoMapa'].flatMap((faixa) => ctx.pilha.nosDaFaixa(faixa)).filter((n) => n.camadas.length > 0)
     const alfasDosRalos = nosRalos.map(({ no }) => no.alpha)
+    let tirarCamadasDaImagem = (): void => undefined
     try {
       ctx.exportScene = {
         map: mapaDaImagem,
@@ -233,7 +251,10 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.nomesDosLugares.setCameraScale(scale)
       ctx.nomesDosLugares.concluirAparicao()
       for (const overlay of overlays) overlay.visible = false
+      // A poça, a plataforma, o gás, o abismo e o barranco desenham a store: na imagem dos jogadores, os do mapa dela.
+      if (paraJogadores) tirarCamadasDaImagem = porCamadasDaImagem(ctx, ctx.app.renderer, mapaDaImagem, piso)
       if (escondeOFundo) ctx.backgroundSprite.visible = false
+      if (fundoDaImagem !== null) ctx.backgroundSprite.texture = fundoDaImagem
       ctx.telhadosRenderer.setClima(null)
       ctx.redrawScene()
       // Outra cena densa: as camadas que a montagem adiou saem agora, antes do `extract`.
@@ -254,6 +275,9 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       return pedido.extrair(new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale))))
     } finally {
       ctx.exportScene = null
+      tirarCamadasDaImagem()
+      ctx.backgroundSprite.texture = texturaDoFundo
+      fundoDaImagem?.destroy(true)
       bordasDaImagem?.destroy({ children: true })
       ctx.sombrasNoEditor.desenharJa(null)
       if (texturasDaImagem !== null) {
@@ -300,11 +324,14 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     // Exportar logo depois de trocar de andar: a cena precisa estar inteira nesta chamada.
     if (paintedTextLayer(ctx.montagemDaCena.concluir())) ctx.syncTextResolution()
     // O piso em edição, como o mestre o vê: os pisos empilhados sairiam um por cima do outro.
-    const source = ctx.doPisoEmEdicao(useMapStore.getState().map)
+    const { map, pisoAtivo } = useMapStore.getState()
+    const source = ctx.doPisoEmEdicao(map)
     const width = source.width * source.grid
     const height = source.height * source.grid
     const base64 = await desenharImagemDaCena({
-      mapa: mapForImageExport(source, options),
+      mapa: mapForImageExport(source, options, pisoAtivo),
+      piso: pisoAtivo,
+      cena: map,
       quadro: { x: 0, y: 0, width, height },
       scale: imageExportScale(width, height),
       // Sem "Incluir objetos só do mestre", a imagem é dos jogadores: o telhado fica, cheio (`paintTelhados`).
@@ -331,6 +358,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     if (plano === null) return null
     const fonte = await desenharImagemDaCena({
       mapa: plano.mapa,
+      piso: plano.piso,
+      cena,
       quadro: plano.quadro,
       scale: (MINIATURA_LARGURA_PX * MINIATURA_SUPERAMOSTRA) / plano.quadro.width,
       paraJogadores: true,

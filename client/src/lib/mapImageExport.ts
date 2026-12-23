@@ -1,28 +1,32 @@
-import type { AlvoDoBalde, ConcealZone, Drawing, MapData, PinceladaDeTextura, Prop, Region, RegionPoint, Stair, Wall } from '../types/map'
+import type { AlvoDoBalde, Drawing, MapData, PinceladaDeTextura, Prop, Region, RegionPoint, Stair, Wall } from '../types/map'
 import { contextoDeCamadas } from './camadas/consulta'
-import { distanceToWall } from './doorReach'
 import { paredesQueSeguram, presoNaParede } from './faixasDaParede'
-import { shapeCenter } from './floorSdf'
+import { chaoDaImagem, comAsZonasComoChao, paredesDaImagem, semAsMarcasDoMestre } from './imagemDosJogadores'
 import { isHidden } from './itemTransform'
 import { isArrivalOnly } from './pinTravel'
-import { ancestorsOf, pointInPolygonInclusive, pointOnPolygonBorder, subtreeIds } from './roomNesting'
+import { pointInPolygonInclusive, pointOnPolygonBorder, subtreeIds } from './roomNesting'
 import { roomHasRoof } from './roomOps'
 import { rotatePointAround, rotationTrig } from './roomRotation'
 import { areaPassaPorParede, comTexturas, comTexturasImportadas, importadasParaJogador } from './texturas'
 import { comCarimbos, comCarimbosImportados, importadosParaJogador } from './carimbos'
 import { amostrasDaCercaCurva } from './cercaCurva'
 import { objetoEscondidoDosJogadores } from './fogFilter'
+import { floorPieceSamples, mostly } from './nevoa/amostras'
+import { salasFechadasPara } from './nevoa/escondidoDela'
+import { strictlyInside } from './nevoa/salaSecreta'
 import { emCimaDeEscondido } from '../regras/interior/oQueEstaEmCima'
+import { gasOndePassa } from '../regras/gas'
 
 /**
  * "Exportar imagem": o que o mestre escolhe no diálogo antes de salvar o PNG.
  *
  * `masterOnly` desligado é o caso de postar a imagem no grupo: nada do que é
  * só do mestre pode sair nela — item "Oculto para jogadores" (`secret`), sala
- * secreta com tudo o que está dentro, zona oculta com o que ela cobre, nome de
- * sala escondido dos jogadores, pino de chegada oculta, o que mora em camada
- * escondida dos jogadores e o interior da casa de teto fechado (o telhado sai
- * cheio). Mesmas regras estáticas do recorte do jogador (`lib/fogFilter.ts`),
+ * secreta com tudo o que está dentro, zona oculta com o que ela cobre, a porta
+ * secreta (sai como parede), nome de sala escondido dos jogadores, pino de
+ * chegada oculta, o que mora em camada escondida dos jogadores e o interior da
+ * casa de teto fechado (o telhado sai cheio). Mesmas regras estáticas do
+ * recorte do jogador (`lib/fogFilter.ts`; as peças em `imagemDosJogadores.ts`),
  * sem névoa: a imagem mostra a cena inteira.
  */
 export interface ImageExportOptions {
@@ -77,8 +81,9 @@ export function dataUrlToBytes(dataUrl: string): Uint8Array {
  * editor), item "Oculto no editor" (`hidden`) nunca sai — no editor ele é só
  * um fantasma de trabalho — e, sem `masterOnly`, sai sem nada do que é só do
  * mestre (ver `ImageExportOptions`). Não muda o mapa recebido.
+ * `piso`: o andar que `map` mostra (o gás, o abismo e o barranco guardam os andares juntos).
  */
-export function mapForImageExport(map: MapData, options: ImageExportOptions): MapData {
+export function mapForImageExport(map: MapData, options: ImageExportOptions, piso = 0): MapData {
   const shown: MapData = {
     ...map,
     showGrid: options.grid,
@@ -91,7 +96,7 @@ export function mapForImageExport(map: MapData, options: ImageExportOptions): Ma
     walls: map.walls.filter((w) => !isHidden(w)),
     regions: map.regions.filter((r) => !isHidden(r)),
   }
-  return options.masterOnly ? shown : withoutMasterOnly(shown, map.walls.filter(isHidden), new Set(map.tokens.map((t) => t.id)))
+  return options.masterOnly ? shown : withoutMasterOnly(shown, map, piso)
 }
 
 /**
@@ -149,6 +154,14 @@ function pontosDoObjeto(p: Prop): RegionPoint[] {
   return [centro, ...cantos.filter((q) => Number.isFinite(q.x) && Number.isFinite(q.y)), ...amostrasDaCercaCurva(p)]
 }
 
+/** As salas com o telhado que os jogadores veem fechado. */
+export function tetosDosJogadores(map: MapData): Region[] {
+  const camadas = contextoDeCamadas(map)
+  return map.regions.filter(
+    (r) => roomHasRoof(r.room) && camadas.jogadorVeItem('telhado', r) && r.points.length >= 3 && r.points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)),
+  )
+}
+
 /**
  * CASA DE TETO FECHADO (caça de 12/11/2026, decisão 31 do mestre): na imagem
  * para os jogadores ela sai com o telhado CHEIO (o canvas desenha o telhado
@@ -160,10 +173,7 @@ function pontosDoObjeto(p: Prop): RegionPoint[] {
  * parede de dentro (a do contorno fica) e as salas de dentro.
  */
 function semOInteriorDosTetos(map: MapData): MapData {
-  const camadas = contextoDeCamadas(map)
-  const tetos = map.regions.filter(
-    (r) => roomHasRoof(r.room) && camadas.jogadorVeItem('telhado', r) && r.points.length >= 3 && r.points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)),
-  )
+  const tetos = tetosDosJogadores(map)
   if (tetos.length === 0) return map
   const sobTeto = (p: RegionPoint): boolean => tetos.some((teto) => pointInPolygonInclusive(p, teto.points))
   const algumSob = (pontos: readonly RegionPoint[]): boolean => pontos.some(sobTeto)
@@ -192,32 +202,38 @@ function semOInteriorDosTetos(map: MapData): MapData {
     lines: map.lines.filter((l) => !algumSob(l.points)),
     drawings: map.drawings.filter((d) => !maioriaSob(drawingPoints(d))),
     ...(map.carimbos === undefined ? {} : { carimbos: map.carimbos.filter((c) => !sobTeto(c)) }),
+    ...(map.pocas === undefined ? {} : { pocas: map.pocas.filter((p) => !sobTeto(p)) }),
+    ...(map.gas === undefined ? {} : { gas: gasOndePassa(map.gas, (centro) => !sobTeto(centro)) }),
+    ...(map.plataformas === undefined ? {} : { plataformas: map.plataformas.filter((p) => !sobTeto({ x: p.x + p.largura / 2, y: p.y + p.altura / 2 })) }),
+    ...(map.marcas === undefined ? {} : { marcas: map.marcas.filter((m) => !sobTeto(m)) }),
   }
 }
 
 /**
- * Tudo que o jogador nunca recebe por decisão do mestre, fora do mapa.
- * `paredesInvisiveis`: as que `mapForImageExport` já tirou de `map`; contam
- * como paredes tiradas para a textura por área que acaba nelas (as de camada
- * escondida dos jogadores também). `todasAsFichas`: os ids de TODAS as fichas
- * da cena, também as "Ocultas no editor" que já saíram de `inteiro` (a tocha
- * presa numa delas sai junto).
+ * Tudo que o jogador nunca recebe por decisão do mestre, fora do mapa. `cru`: a
+ * cena sem corte nenhum. As paredes "Ocultas no editor" dela contam como
+ * tiradas para a textura por área que acaba nelas (as de camada escondida dos
+ * jogadores também), e a tocha presa numa ficha oculta sai com ela.
+ *
+ * A ZONA OCULTA é chão (0.6.39, `comAsZonasComoChao`): ela sai primeiro, e o
+ * resto já não pergunta por ela. O desenho e o objeto com uma ponta nela não
+ * saem; a estrada que só atravessa sai inteira, senão a falta dela contaria.
  *
  * PELA SILHUETA, NÃO PELO CENTRO (caça de 12/11/2026, decisão 36 do mestre):
- * sala secreta e zona oculta levam junto o objeto com QUALQUER ponta lá dentro
- * (as amostras do recorte do jogador, `objetoEscondidoDosJogadores`, e os
- * cantos de `pontosDoObjeto`); a luz presa numa ficha que não sai também não
- * sai (a do recorte, `masterHiddenTokenIds` em `lib/fogFilter.ts`). Pelo centro,
- * o armário com o centro no corredor e a ponta na sala secreta saía no PNG.
+ * a sala secreta leva junto o objeto com QUALQUER ponta lá dentro (as amostras
+ * do recorte do jogador, `objetoEscondidoDosJogadores`, e os cantos de
+ * `pontosDoObjeto`); a luz presa numa ficha que não sai também não sai (a do
+ * recorte, `masterHiddenTokenIds` em `lib/fogFilter.ts`). Pelo centro, o
+ * armário com o centro no corredor e a ponta na sala secreta saía no PNG.
  *
  * O DESENHO segue a régua da tela do jogador (decisão 21 do mestre): a sala
  * secreta leva só o que mora nela (a maioria das amostras de
  * `amostrasDoDesenho` lá dentro, o `mostly` de `drawingInHiddenPlace`); a
  * estrada que só atravessa sai inteira, também no trecho de dentro, sem corte
- * na borda. A zona oculta leva o desenho com qualquer ponto lá dentro
- * (`pontosQueEncostam`): a imagem não tem a névoa que cobre o trecho de dentro.
+ * na borda.
  */
-function withoutMasterOnly(inteiro: MapData, paredesInvisiveis: readonly Wall[], todasAsFichas: ReadonlySet<string>): MapData {
+function withoutMasterOnly(shown: MapData, cru: MapData, piso: number): MapData {
+  const { map: inteiro, naZona } = comAsZonasComoChao(shown)
   const naCamadaDosJogadores = soOQueOsJogadoresVeem(inteiro)
   const naCamada = new Set(naCamadaDosJogadores.walls)
   const paredesForaDaCamada = inteiro.walls.filter((w) => !naCamada.has(w))
@@ -229,60 +245,44 @@ function withoutMasterOnly(inteiro: MapData, paredesInvisiveis: readonly Wall[],
     seguramForaDaCamada.length === 0
       ? naCamadaDosJogadores
       : { ...naCamadaDosJogadores, props: naCamadaDosJogadores.props.filter((p) => !presoNaParede(p, seguramForaDaCamada) || presoNaParede(p, seguramNaCamada)) }
-  // Sala secreta OU região comum oculta: o mesmo conjunto de fogFilter.secretRoomsOf.
-  const secretRooms = map.regions.filter((r) => r.secret === true)
-  // Sala secreta leva junto as sub-salas e as paredes delas, como no recorte do jogador.
-  const goneRegionIds = new Set([
-    ...map.regions.filter((r) => r.secret).map((r) => r.id),
-    ...secretRooms.flatMap((r) => [...subtreeIds(map.regions, r.id)]),
-    ...map.regions.filter((r) => ancestorsOf(map.regions, r.id).some((a) => a.secret)).map((r) => r.id),
-  ])
-  const aneisDasSalasSecretas = secretRooms.map((r) => r.points)
-  const aneisDasZonas = activeZoneRings(map.concealZones)
-  const hiddenAreas = [...aneisDasSalasSecretas, ...aneisDasZonas]
-  const hidden = (point: RegionPoint): boolean => hiddenAreas.some((ring) => pointInPolygonInclusive(point, ring))
-  const anyHidden = (points: readonly RegionPoint[]): boolean => hiddenAreas.length > 0 && points.some(hidden)
+  // Sala secreta OU região comum oculta, com as sub-salas e as paredes delas: a conta do recorte do jogador.
+  const salas = salasFechadasPara(map, undefined)
+  const aneisDasSalasSecretas = salas.secretRooms.map((r) => r.points)
   const naSalaSecreta = (point: RegionPoint): boolean => aneisDasSalasSecretas.some((ring) => pointInPolygonInclusive(point, ring))
-  const naZona = (point: RegionPoint): boolean => aneisDasZonas.some((ring) => pointInPolygonInclusive(point, ring))
+  const algumNaSecreta = (points: readonly RegionPoint[]): boolean => aneisDasSalasSecretas.length > 0 && points.some(naSalaSecreta)
   const escondidoPelaSilhueta = objetoEscondidoDosJogadores(map)
-  // DESENHO (decisão 21 do mestre, a régua da tela do jogador): a sala secreta leva só o que MORA nela (a maioria
-  // das amostras lá dentro); o que só passa por ela (a estrada) sai inteiro. A zona oculta leva o que encosta nela:
-  // na tela a névoa da zona cobre o trecho de dentro, e a imagem não tem névoa.
-  const desenhoEscondido = (d: Drawing): boolean =>
-    (aneisDasSalasSecretas.length > 0 && maioriaDentro(amostrasDoDesenho(d), naSalaSecreta)) ||
-    (aneisDasZonas.length > 0 && pontosQueEncostam(d).some(naZona))
+  const desenhoEscondido = (d: Drawing): boolean => aneisDasSalasSecretas.length > 0 && maioriaDentro(amostrasDoDesenho(d), naSalaSecreta)
   const drawings = map.drawings.filter((d) => !d.secret && !desenhoEscondido(d))
-  const walls = map.walls.filter((w) => !(w.regionId !== undefined && goneRegionIds.has(w.regionId)) && !anyHidden(wallPoints(w)))
-  const ficam = new Set(walls)
-  const paredesTiradas = [...paredesInvisiveis, ...paredesForaDaCamada, ...map.walls.filter((w) => !ficam.has(w))]
-  const texturas = texturasSemSegredo(map, goneRegionIds, new Set(drawings.map((d) => d.id)), aneisDasSalasSecretas, aneisDasZonas, paredesTiradas)
+  const { walls, tiradas } = paredesDaImagem(map, salas)
+  const texturas = texturasSemSegredo(map, salas.secretRoomIds, new Set(drawings.map((d) => d.id)), aneisDasSalasSecretas, [...cru.walls.filter(isHidden), ...paredesForaDaCamada, ...tiradas])
 
-  const objetoFica = (p: Prop): boolean => !p.secret && !anyHidden(pontosDoObjeto(p)) && !escondidoPelaSilhueta(p)
-  // O que está em cima da mesa que não sai na imagem (secreta, noutra camada, na zona) não sai sozinho no ar.
+  const objetoFica = (p: Prop): boolean => !p.secret && !algumNaSecreta(pontosDoObjeto(p)) && !escondidoPelaSilhueta(p)
+  // O que está em cima da mesa que não sai na imagem (secreta, noutra camada) não sai sozinho no ar.
   const naImagem = new Set(map.props.filter(objetoFica).map((p) => p.id))
 
   const semSegredo: MapData = {
     ...map,
-    regions: map.regions.filter((r) => !goneRegionIds.has(r.id)).map(withoutHiddenRoomName),
+    ...chaoDaImagem(map, cru, piso, naZona, naSalaSecreta),
+    regions: map.regions.filter((r) => !salas.secretRoomIds.has(r.id) && !salas.dentroDaSecreta(r)),
     walls,
-    tokens: map.tokens.filter((t) => !t.secret && !anyHidden([t])),
+    tokens: map.tokens.filter((t) => !t.secret && !algumNaSecreta([t])),
     props: map.props.filter((p) => naImagem.has(p.id) && !emCimaDeEscondido(p, inteiro.props, (m) => !naImagem.has(m.id))),
-    pins: map.pins.filter((p) => !p.secret && !isArrivalOnly(p) && !anyHidden([p])),
-    lights: map.lights.filter((l) => !anyHidden([l])),
-    stairs: map.stairs.filter((s) => !s.secret && !anyHidden(stairPoints(s))),
+    pins: map.pins.filter((p) => !p.secret && !isArrivalOnly(p) && !algumNaSecreta([p])),
+    lights: map.lights.filter((l) => !algumNaSecreta([l])),
+    stairs: map.stairs.filter((s) => !s.secret && !algumNaSecreta(stairPoints(s))),
     drawings,
-    markers: map.markers.filter((m) => !anyHidden([{ x: m.cx, y: m.cy }])),
-    lines: map.lines.filter((l) => !anyHidden(l.points)),
-    floor: map.floor.filter((f) => !anyHidden([shapeCenter(f.shape)])),
-    // A zona é anotação do mestre: nem o contorno dela sai.
-    concealZones: [],
+    markers: map.markers.filter((m) => !algumNaSecreta([{ x: m.cx, y: m.cy }])),
+    lines: map.lines.filter((l) => !algumNaSecreta(l.points)),
+    // O chão da casa inteira, com o centro por acaso na sala secreta, fica: só sai a peça que mora nela.
+    floor: map.floor.filter((f) => !mostly(floorPieceSamples(f), naSalaSecreta)),
+    // CARIMBOS: o objeto numa sala secreta diria o que há lá (um oásis, a mata que esconde a entrada). O de fora fica.
+    carimbos: (map.carimbos ?? []).filter((c) => !algumNaSecreta([c])),
   }
-  // CARIMBOS: o objeto numa sala secreta ou numa zona oculta diria o que há lá
-  // (um oásis, a mata que esconde a entrada). O de fora fica.
   // Teto fechado por último: o interior sai depois do segredo (decisão 31, `semOInteriorDosTetos`).
-  const semTeto = semOInteriorDosTetos({ ...semSegredo, carimbos: (map.carimbos ?? []).filter((c) => !anyHidden([c])) })
+  const semTeto = semOInteriorDosTetos(semAsMarcasDoMestre(semSegredo, naSalaSecreta))
   // TOCHA PRESA NA FICHA que não sai (oculta, secreta, na sala secreta, na zona, sob o teto, na camada escondida):
   // a luz sai junto, mesmo afastada dela. O halo no lugar diria onde a ficha está. Vínculo com ficha que não existe fica.
+  const todasAsFichas = new Set(cru.tokens.map((t) => t.id))
   const fichasQueSaem = new Set(semTeto.tokens.map((t) => t.id))
   const presaEmFichaQueNaoSai = (l: MapData['lights'][number]): boolean =>
     l.attachedTokenId !== undefined && todasAsFichas.has(l.attachedTokenId) && !fichasQueSaem.has(l.attachedTokenId)
@@ -296,9 +296,7 @@ function withoutMasterOnly(inteiro: MapData, paredesInvisiveis: readonly Wall[],
 /**
  * TEXTURAS sem o que é do mestre: o balde enche a forma do alvo, então o
  * balde de uma sala secreta (ou de um desenho que não sai) desenharia a
- * silhueta dela; a pincelada que encosta (a menos de um raio) numa zona
- * oculta entrega o que tem lá (a imagem não tem a névoa que, na tela, cobre o
- * trecho de dentro). A borracha fica: ela só tira tinta, não mostra nada.
+ * silhueta dela. O que mora na zona oculta já saiu (`comAsZonasComoChao`).
  *
  * SALA SECRETA, A RÉGUA DA TELA DO JOGADOR (FX-NEVOA2-062): o caminho pintado
  * que só ATRAVESSA a sala sai inteiro, também no trecho de dentro, como o
@@ -311,17 +309,17 @@ function texturasSemSegredo(
   goneRegionIds: ReadonlySet<string>,
   drawingIds: ReadonlySet<string>,
   aneisDasSalasSecretas: readonly (readonly RegionPoint[])[],
-  aneisDasZonas: readonly (readonly RegionPoint[])[],
   paredesTiradas: readonly Wall[],
 ): PinceladaDeTextura[] {
-  const hiddenAreas = [...aneisDasSalasSecretas, ...aneisDasZonas]
   const naSalaSecreta = (p: RegionPoint): boolean => aneisDasSalasSecretas.some((ring) => pointInPolygonInclusive(p, ring))
-  const encosta = (p: RegionPoint, raio: number): boolean => encostaEm(hiddenAreas, p, raio)
-  // A ÁREA fechada por paredes não é forma do mapa: sai se o contorno encosta numa sala secreta ou zona
-  // oculta, ou se corre numa parede que a imagem tira (a do cofre, mesmo fora da borda dele): o contorno a desenharia.
+  // Encostada por fora (a sala vizinha, na mesma parede) fica: sem a textura, a falta dela contaria onde o segredo está.
+  const areaNaSecreta = (pontos: readonly RegionPoint[]): boolean =>
+    aneisDasSalasSecretas.some((ring) => pontos.some((p) => strictlyInside(ring, p))) || maioriaDentro(amostrasInternas(pontos, pontos), naSalaSecreta)
+  // A ÁREA fechada por paredes não é forma do mapa: sai se o contorno encosta numa sala secreta por
+  // dentro, ou se corre numa parede que a imagem tira (a do cofre, mesmo fora da borda dele): o contorno a desenharia.
   const alvoFica = (alvo: AlvoDoBalde): boolean =>
     alvo.tipo === 'area'
-      ? !alvo.pontos.some((p) => encosta(p, 0)) && !areaPassaPorParede(alvo.pontos, paredesTiradas, map.grid, map.walls)
+      ? !areaNaSecreta(alvo.pontos) && !areaPassaPorParede(alvo.pontos, paredesTiradas, map.grid, map.walls)
       : alvo.tipo === 'regiao'
       ? !goneRegionIds.has(alvo.id)
       : drawingIds.has(alvo.id)
@@ -329,31 +327,8 @@ function texturasSemSegredo(
     if (passo.tipo === 'balde' || passo.tipo === 'esvaziar') return alvoFica(passo.alvo)
     // A sala secreta não abre buraco na textura: o buraco desenharia a silhueta dela.
     if (passo.tipo === 'sala') return !goneRegionIds.has(passo.regiao)
-    if (aneisDasSalasSecretas.length > 0 && maioriaDentro(passo.pontos, naSalaSecreta)) return false
-    return passo.tipo === 'borracha' || !passo.pontos.some((p) => encostaEm(aneisDasZonas, p, passo.raio))
+    return aneisDasSalasSecretas.length === 0 || !maioriaDentro(passo.pontos, naSalaSecreta)
   })
-}
-
-/** O ponto cai em algum dos anéis ou passa a até `raio` da borda de um deles. */
-function encostaEm(aneis: readonly (readonly RegionPoint[])[], p: RegionPoint, raio: number): boolean {
-  return aneis.some(
-    (ring) =>
-      pointInPolygonInclusive(p, ring) ||
-      ring.some((a, i) => {
-        const b = ring[(i + 1) % ring.length]
-        return distanceToWall(p, { x1: a.x, y1: a.y, x2: b.x, y2: b.y }) <= raio
-      }),
-  )
-}
-
-function activeZoneRings(zones: readonly ConcealZone[]): RegionPoint[][] {
-  return zones.filter((z) => !z.revealed && z.points.length >= 3).map((z) => z.points)
-}
-
-/** Sala com "nome oculto para jogadores" sai sem o nome, como no recorte do jogador. */
-function withoutHiddenRoomName(region: Region): Region {
-  if (region.room === undefined || region.room.nameHiddenFromPlayers !== true) return region
-  return { ...region, room: { ...region.room, name: '' } }
 }
 
 function wallPoints(wall: Wall): RegionPoint[] {
@@ -373,8 +348,7 @@ function stairPoints(stair: Stair): RegionPoint[] {
 
 /**
  * Pontos que dizem onde o desenho está. O teto fechado conta a maioria deles;
- * a sala secreta conta a maioria de `amostrasDoDesenho`; a zona oculta, a
- * forma inteira (`pontosQueEncostam`).
+ * a sala secreta conta a maioria de `amostrasDoDesenho`.
  */
 function drawingPoints(drawing: Drawing): RegionPoint[] {
   switch (drawing.kind) {
@@ -401,8 +375,6 @@ function drawingPoints(drawing: Drawing): RegionPoint[] {
 /** Recuo das amostras internas: os MESMOS números de `interiorSamples` (`INTERIOR_PULL`, `INTERIOR_PULL_MIN`, `lib/fogFilter.ts`). */
 const RECUO_DA_AMOSTRA = 0.15
 const RECUO_MINIMO_DA_AMOSTRA_PX = 4
-/** Pontos do contorno do círculo e da elipse que contam (a cada 45 graus). */
-const PONTOS_NO_CONTORNO_DA_ELIPSE = 8
 
 /**
  * Amostras internas de uma forma, a conta do recorte do jogador
@@ -423,15 +395,6 @@ function amostrasInternas(pontos: readonly RegionPoint[], anel?: readonly Region
   if (anel === undefined || anel.length < 3) return amostras
   const dentro = amostras.filter((q) => pointInPolygonInclusive(q, anel))
   return dentro.length > 0 ? dentro : amostras
-}
-
-/** O contorno da elipse (a cada 45 graus), 1 px para dentro como os cantos do objeto. */
-function contornoDaElipse(cx: number, cy: number, rx: number, ry: number): RegionPoint[] {
-  const centro = { x: cx, y: cy }
-  return Array.from({ length: PONTOS_NO_CONTORNO_DA_ELIPSE }, (_, i) => {
-    const angulo = (i * 2 * Math.PI) / PONTOS_NO_CONTORNO_DA_ELIPSE
-    return puxarParaDentro({ x: cx + rx * Math.cos(angulo), y: cy + ry * Math.sin(angulo) }, centro, 1)
-  })
 }
 
 /** Mais da metade das amostras passa no teste: o `mostly` do recorte do jogador (`lib/fogFilter.ts`). */
@@ -476,34 +439,6 @@ function amostrasDoDesenho(drawing: Drawing): RegionPoint[] {
       return [{ x: drawing.x, y: drawing.y }]
     case 'rect':
       return amostrasInternas(cantosDoRetangulo(drawing))
-  }
-}
-
-/**
- * O DESENHO QUE ENCOSTA na zona oculta (caça de 12/11/2026, decisão 36): os
- * pontos de `drawingPoints` mais a forma inteira — as amostras do recorte do
- * jogador (`amostrasDoDesenho`), os cantos do retângulo e o contorno do
- * círculo e da elipse, 1 px para dentro. Basta um lá dentro para o desenho não
- * sair: a imagem não tem a névoa que, na tela, cobre o trecho de dentro.
- */
-function pontosQueEncostam(drawing: Drawing): RegionPoint[] {
-  const base = [...drawingPoints(drawing), ...amostrasDoDesenho(drawing)]
-  switch (drawing.kind) {
-    case 'rect': {
-      const centro = { x: drawing.x + drawing.w / 2, y: drawing.y + drawing.h / 2 }
-      return [...base, ...cantosDoRetangulo(drawing).map((p) => puxarParaDentro(p, centro, 1))]
-    }
-    case 'circle':
-      return [...base, ...contornoDaElipse(drawing.cx, drawing.cy, drawing.radius, drawing.radius)]
-    case 'ellipse':
-      return [...base, ...contornoDaElipse(drawing.cx, drawing.cy, drawing.rx, drawing.ry)]
-    case 'line':
-    case 'polygon':
-    case 'freehand':
-    case 'curve':
-    case 'path':
-    case 'text':
-      return base
   }
 }
 

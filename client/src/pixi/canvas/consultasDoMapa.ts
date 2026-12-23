@@ -104,7 +104,9 @@ export function criarConsultasDoMapa(ctx: ContextoDasConsultasDoMapa) {
     const aventura = useAdventureStore.getState()
     const sistemaId = sistemaAtivo(aventura)
     const sistema = sistemaId === undefined ? null : (useRpgStore.getState().biblioteca.find((candidato) => candidato.id === sistemaId) ?? null)
-    return vidasDaCena(map.tokens, personagensAtivos(aventura), sistema)
+    const personagens = personagensAtivos(aventura)
+    // Na imagem dos jogadores, só a vida que eles já veem: a do NPC é do mestre (`barraVistaPeloJogador`).
+    return vidasDaCena(map.tokens, ctx.exportScene?.paraJogadores === true ? personagens.filter((p) => p.tipo === 'jogador') : personagens, sistema)
   }
   /** O mesmo, para o clique, o hover e o laço: a ficha que é pino responde no pino inteiro, cabeça incluída. */
   const pinosNoToque = (map: MapData): PinosNoToque | undefined => {

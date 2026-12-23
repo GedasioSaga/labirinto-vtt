@@ -348,7 +348,8 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
   const paintPins = () => {
     const { map, selectedPinId } = ctx.sceneState()
     const camadas = contextoDeCamadas(map)
-    const semPar = unlinkedTravelPinIds(useAdventureStore.getState(), map)
+    // O pino sem par sai apagado: aviso do mestre, que a imagem dos jogadores não leva.
+    const semPar = ctx.exportScene?.paraJogadores === true ? new Set<string>() : unlinkedTravelPinIds(useAdventureStore.getState(), map)
     // CAMADAS (fatia 3b): o pino de camada escolhida desenha no nó dela, com renderer próprio.
     // DESAFIOS: o selo de cada desafio com lugar no mapa sai junto, com o nome do mestre (`lib/desafios.ts`).
     const pinos = visiblePins([...map.pins, ...selosDoPiso(map)], map).filter((pin) => !pin.hidden)

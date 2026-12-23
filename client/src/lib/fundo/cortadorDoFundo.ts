@@ -9,7 +9,7 @@ import { FORCA_DO_FUNDO } from '../fundoDoJogador'
 import { acertarTom, detalheDaBeira } from './acertoDoTom'
 import { type CopiaPequena, esquecerCopia, guardarCopia, LADO_DA_COPIA } from './aparencia'
 import type { Canto, Emenda } from './emendas'
-import { QUARTOS_POR_CASA } from './quartosDeCasa'
+import { type GradeDeQuartos, QUARTOS_POR_CASA } from './quartosDeCasa'
 
 export interface CortadorDoFundo {
   /** A imagem de `src` já está aberta para cortar? Se não, começa a abrir (`aoFicarPronta` avisa). */
@@ -43,10 +43,10 @@ export function mensagemDoFundo(pedido: PedidoDeFundo, medidas: { readonly lado:
   }
 }
 
-const abrirImagem = async (src: string): Promise<ImageBitmap> => createImageBitmap(await (await fetch(convertFileSrc(src))).blob())
+export const abrirImagem = async (src: string): Promise<ImageBitmap> => createImageBitmap(await (await fetch(convertFileSrc(src))).blob())
 
 /** A cópia pequena que diz como é o chão (`aparencia.ts`). */
-function copiaPequenaDe(imagem: ImageBitmap): CopiaPequena | null {
+export function copiaPequenaDe(imagem: ImageBitmap): CopiaPequena | null {
   const escala = Math.min(1, LADO_DA_COPIA / Math.max(imagem.width, imagem.height))
   const tela = document.createElement('canvas')
   tela.width = Math.max(1, Math.round(imagem.width * escala))
@@ -85,11 +85,16 @@ function comoDataUrl(blob: Blob): Promise<string> {
 
 const comoWebp = (tela: HTMLCanvasElement, qualidade: number): Promise<Blob | null> => new Promise((resolve) => tela.toBlob(resolve, 'image/webp', qualidade))
 
+interface LeitorDeQuartos {
+  readonly ler: (canto: Canto) => ImageData
+  readonly detalhe: (emenda: Emenda) => Float32Array
+}
+
 /**
  * Lê quartos da imagem já no tamanho da folha, e guarda o que leu: a mesma beira serve a uma fila inteira de remendos. `null` =
  * o navegador não deu a tela.
  */
-function criarLeitor(imagem: ImageBitmap, quartoNaImagem: number, lado: number): { ler: (canto: Canto) => ImageData; detalhe: (emenda: Emenda) => Float32Array } | null {
+function criarLeitor(imagem: ImageBitmap, quartoNaImagem: number, lado: number): LeitorDeQuartos | null {
   const tela = document.createElement('canvas')
   tela.width = lado
   tela.height = lado
@@ -131,11 +136,45 @@ function pintarFolha(ctx: CanvasRenderingContext2D, imagem: ImageBitmap, { casas
         ctx.drawImage(imagem, de.x, de.y, quartoNaImagem, quartoNaImagem, x, y, quartoNaFolha, quartoNaFolha)
         continue
       }
-      const quarto = leitor.ler(remendo)
-      acertarTom(quarto.data, quartoNaFolha, remendo.emendas.map((emenda) => ({ ...emenda, detalhe: leitor.detalhe(emenda) })))
-      ctx.putImageData(quarto, x, y)
+      ctx.putImageData(lerRemendo(leitor, remendo, quartoNaFolha), x, y)
     }
   })
+}
+
+/** O pedaço copiado, já no tom do que está em volta. */
+function lerRemendo(leitor: LeitorDeQuartos, remendo: Canto & { readonly emendas: readonly Emenda[] }, lado: number): ImageData {
+  const quarto = leitor.ler(remendo)
+  acertarTom(quarto.data, lado, remendo.emendas.map((emenda) => ({ ...emenda, detalhe: leitor.detalhe(emenda) })))
+  return quarto
+}
+
+/** Um quarto da imagem inteira com o segredo tapado. Sem `de`, não há de onde copiar: ele sai vazio. */
+export interface QuartoTapado {
+  readonly quarto: number
+  readonly de: (Canto & { readonly emendas: readonly Emenda[] }) | null
+}
+
+/** A imagem inteira, no tamanho dela, com os quartos do segredo tapados. `null` = o navegador não deu a tela. */
+export function imagemComRemendos(imagem: ImageBitmap, grade: GradeDeQuartos, tapados: readonly QuartoTapado[]): HTMLCanvasElement | null {
+  const tela = document.createElement('canvas')
+  tela.width = imagem.width
+  tela.height = imagem.height
+  const lado = Math.ceil(grade.lado)
+  const pedaco = document.createElement('canvas')
+  pedaco.width = lado
+  pedaco.height = lado
+  const [ctx, doPedaco, leitor] = [tela.getContext('2d'), pedaco.getContext('2d'), criarLeitor(imagem, grade.lado, lado)]
+  if (ctx === null || doPedaco === null || leitor === null) return null
+  ctx.drawImage(imagem, 0, 0)
+  for (const { quarto, de } of tapados) {
+    const [x, y] = [(quarto % grade.colunas) * grade.lado, Math.floor(quarto / grade.colunas) * grade.lado]
+    // Antes de tudo o segredo sai: a beira de um quarto quebrado (grade de 70 px) deixaria um fio dele por baixo.
+    ctx.clearRect(x, y, grade.lado, grade.lado)
+    if (de === null) continue
+    doPedaco.putImageData(lerRemendo(leitor, de, lado), 0, 0)
+    ctx.drawImage(pedaco, x, y, grade.lado, grade.lado)
+  }
+  return tela
 }
 
 export function criarCortadorDoFundo(aoFicarPronta: () => void, aoFalhar: (erro: unknown) => void): CortadorDoFundo {

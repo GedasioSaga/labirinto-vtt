@@ -31,7 +31,7 @@ export const MINIATURA_SUPERAMOSTRA = 2
  * Mudou o desenho da miniatura (outro enquadramento, outra camada)? Sobe o
  * número: as guardadas com o antigo deixam de valer e são refeitas.
  */
-export const VERSAO_DA_MINIATURA = 1
+export const VERSAO_DA_MINIATURA = 2
 
 /** WebP com perda leve: ~10-20 KB por cena, sem mancha visível no tamanho mostrado. */
 const QUALIDADE_DO_WEBP = 0.86
@@ -166,8 +166,8 @@ export function quadroDaMiniatura(caixa: Caixa, grid: number): QuadroDaMiniatura
  * grade, e também sem as fichas, os pinos e a luz presa numa ficha (o halo
  * boiaria onde ela estava). Na caixa de 40 px, a ficha era o "pontinho".
  */
-export function mapaDaMiniatura(map: MapData): MapData {
-  const paraOsJogadores = mapForImageExport(map, { grid: false, masterOnly: false })
+export function mapaDaMiniatura(map: MapData, piso = 0): MapData {
+  const paraOsJogadores = mapForImageExport(map, { grid: false, masterOnly: false }, piso)
   return {
     ...paraOsJogadores,
     tokens: [],
@@ -191,7 +191,7 @@ function pisosEmOrdem(map: MapData): number[] {
  */
 export function planoDaMiniatura(cena: MapData): PlanoDaMiniatura | null {
   for (const piso of pisosEmOrdem(cena)) {
-    const mapa = mapaDaMiniatura(mapaDoPiso(cena, piso))
+    const mapa = mapaDaMiniatura(mapaDoPiso(cena, piso), piso)
     const caixa = caixaDoConteudo(mapa)
     if (caixa !== null) return { mapa, piso, quadro: quadroDaMiniatura(caixa, mapa.grid) }
   }

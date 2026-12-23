@@ -1,14 +1,13 @@
 import { fundoQueVaiAoJogador, forcaDoFundo } from '../../lib/fundoDoJogador'
 import { aparenciaDe } from '../../lib/fundo/aparencia'
-import { chaoLivre, type QuartosEmVolta } from '../../lib/fundo/chaoEmVolta'
+import type { QuartosEmVolta } from '../../lib/fundo/chaoEmVolta'
 import { comodosDosQuartos } from '../../lib/fundo/comodos'
 import { DE_VERDADE, NADA, quartosComParede, quartosDaJogadora, REMENDO } from '../../lib/fundo/conhecido'
-import { type Emenda, emendasDosRemendos } from '../../lib/fundo/emendas'
+import type { Emenda } from '../../lib/fundo/emendas'
 import { type ParedesTapadas, paredesTapadas } from '../../lib/fundo/paredesTapadas'
 import { fonteLivre, type Passo } from '../../lib/fundo/passoDoRemendo'
 import { type GradeDeQuartos, gradeDeQuartos, QUARTOS_POR_CASA } from '../../lib/fundo/quartosDeCasa'
-import { escolherRemendos } from '../../lib/fundo/remendo'
-import { remendosDeParede } from '../../lib/fundo/remendoDaParede'
+import { remendar, tapadosDe } from '../../lib/fundo/remendar'
 import { activeConcealZones } from '../../lib/nevoa/salaSecreta'
 import { mapaDoPiso } from '../../lib/pisos'
 import type { ConcealZone, MapData, RegionPoint, Wall } from '../../types/map'
@@ -183,28 +182,18 @@ export function criarFundoNaSessao(ctx: ContextoDoFundoNaSessao): { metodosDoFun
     }
     mandado.tapadas = tapadas
     mandado.naHora = dasZonas.map((daZona, quarto) => daZona | tapadas.daPorta[quarto])
-    const tapados = quartos.map((quarto) => (quarto === REMENDO ? 1 : 0))
-    const alvos: number[] = []
-    tapados.forEach((tapado, q) => {
-      if (tapado === 1 && !mandado.passos.has(q)) alvos.push(q)
+    const tapados = tapadosDe(quartos)
+    const emendas = remendar({
+      grade: mandado.grade,
+      aparencia: tapados.includes(1) ? aparenciaDe(mandado.src, mandado.grade) : null,
+      vista: { quartos, emprestam, proibidos },
+      emVolta: { tapados, emprestam, ...lerParedes(map, mandado.grade) },
+      tapadas,
+      passos: mandado.passos,
+      deParede: mandado.deParede,
+      jaForam: mandado.emendasQueForam,
     })
-    const emVolta = { tapados, emprestam, ...lerParedes(map, mandado.grade) }
-    const aparencia = tapados.includes(1) ? aparenciaDe(mandado.src, mandado.grade) : null
-    if (aparencia !== null && alvos.length > 0) {
-      for (const [quarto, passo] of remendosDeParede({ grade: mandado.grade, aparencia, quartos: emVolta, proibidos, tapadas, alvos }, mandado.passos)) {
-        mandado.passos.set(quarto, passo)
-        mandado.deParede.add(quarto)
-      }
-      const deChao = alvos.filter((alvo) => !mandado.passos.has(alvo))
-      for (const [alvo, passo] of escolherRemendos({ grade: mandado.grade, aparencia, quartos: emVolta, alvos: deChao, tapadosAntes: mandado.passos })) mandado.passos.set(alvo, passo)
-    }
-    // Sem chão conhecido de onde copiar, o quarto espera: melhor vazio agora do que contar o segredo.
-    for (const alvo of alvos) if (!mandado.passos.has(alvo)) quartos[alvo] = NADA
-    if (aparencia !== null) {
-      const { grade, passos, emendasQueForam, deParede } = mandado
-      const livre = (vizinho: number, quarto: number): boolean => chaoLivre(emVolta, vizinho) || (deParede.has(quarto) && emprestam[vizinho] === 1 && tapadas.lisos[vizinho] === 1)
-      mandado.emendas = emendasDosRemendos({ grade, aparencia, quartos, passos, jaForam: emendasQueForam, livre })
-    }
+    if (emendas !== null) mandado.emendas = emendas
     mandado.quer = quartos
     const minhas = new Set(ctx.ownership[playerId] ?? [])
     const fichas = map.tokens.filter((t) => minhas.has(t.id))
