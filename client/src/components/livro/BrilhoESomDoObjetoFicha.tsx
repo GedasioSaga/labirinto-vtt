@@ -1,16 +1,18 @@
 import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import { ALCANCE_DO_BRILHO, ALCANCE_DO_SOM, BRILHO_PADRAO, brilhoAceso, FORCA_DO_BRILHO, INTERVALO_DO_SOM, SOM_DO_OBJETO_MAX_BYTES, SOM_PADRAO, somLigado, TINGE_DO_OBJETO } from '../../lib/brilhoESomDoObjeto'
 import { carregarBytesDoMestre } from '../../lib/sons/aoVivo/carregadorDoMestre'
-import type { BibliotecaDeSons, EfeitoDeSom, FonteDeArquivo } from '../../lib/sons/biblioteca'
+import type { BibliotecaDeSons, EfeitoDeSom, FonteDoSom } from '../../lib/sons/biblioteca'
 import { pararAmostra, tocarAmostra } from '../../lib/sons/sonsDosObjetos/amostra'
 import { PREFIXO_DO_SOM_PRONTO, SONS_PRONTOS, somProntoDaFonte } from '../../lib/sons/sonsDosObjetos/listaDosProntos'
 import { assinarOuvirNoEditor, ouveOsObjetosNoEditor, ouvirOsObjetosNoEditor } from '../../lib/sons/sonsDosObjetos/ouvirNoEditor'
+import { refDoYoutube } from '../../lib/sons/youtube/refDoYoutube'
 import { useBibliotecaDeSonsStore } from '../../stores/bibliotecaDeSonsStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { BrilhoDoObjeto, Prop, SomDoObjeto } from '../../types/map'
 import { CampoDeCorComPipeta } from '../CampoDeCorComPipeta'
 import { RitmoDaLuzControls } from '../RitmoDaLuzControls'
 import { Toggle } from '../Toggle'
+import { SomDoYoutubeNoLugar } from './SomDoYoutubeNoLugar'
 
 /**
  * BRILHO E SOM DO OBJETO (0.6.41, `lib/brilhoESomDoObjeto.ts`): cada efeito é uma chave com os ajustes dele embaixo, e
@@ -36,32 +38,43 @@ export function resumoDoBrilhoESom(prop: Prop): string {
 }
 
 /**
- * Os arquivos da biblioteca por categoria, na ordem da página dos Sons. O YouTube não toca num objeto. Também a escolha
- * do som do aviso da automação (`components/aoAcionar/SomDoAviso.tsx`).
+ * Os sons da biblioteca (arquivo e YouTube) por categoria, na ordem da página dos Sons. Também a escolha do som do aviso
+ * da automação (`components/aoAcionar/SomDoAviso.tsx`).
  */
-export function gruposDeArquivos(biblioteca: BibliotecaDeSons): { nome: string; sons: (EfeitoDeSom & { fonte: FonteDeArquivo })[] }[] {
-  const arquivos = biblioteca.efeitos.filter((e): e is EfeitoDeSom & { fonte: FonteDeArquivo } => e.fonte.tipo === 'arquivo').sort((a, b) => a.ordem - b.ordem)
+export function gruposDaBiblioteca(biblioteca: BibliotecaDeSons): { nome: string; sons: EfeitoDeSom[] }[] {
+  const sons = [...biblioteca.efeitos].sort((a, b) => a.ordem - b.ordem)
   const pastas = [...biblioteca.pastas].sort((a, b) => a.ordem - b.ordem)
   return [
-    { nome: 'Da sua biblioteca', sons: arquivos.filter((e) => e.pastaId === null) },
-    ...pastas.map((pasta) => ({ nome: pasta.nome, sons: arquivos.filter((e) => e.pastaId === pasta.id) })),
+    { nome: 'Da sua biblioteca', sons: sons.filter((e) => e.pastaId === null) },
+    ...pastas.map((pasta) => ({ nome: pasta.nome, sons: sons.filter((e) => e.pastaId === pasta.id) })),
   ].filter((grupo) => grupo.sons.length > 0)
 }
 
-function ehEsteArquivo(som: SomDoObjeto, fonte: FonteDeArquivo): boolean {
-  return som.fonte === fonte.ref && (som.corte?.inicioS ?? 0) === (fonte.inicioS ?? 0) && som.corte?.fimS === fonte.fimS
+/** O nome na lista de escolha: o do YouTube diz de onde vem. */
+export function nomeNaLista({ nome, fonte }: EfeitoDeSom): string {
+  return fonte.tipo === 'youtube' ? `${nome} (YouTube)` : nome
+}
+
+const refDaFonte = (fonte: FonteDoSom): string => (fonte.tipo === 'youtube' ? refDoYoutube(fonte.video) : fonte.ref)
+
+function grandeDemais({ fonte }: EfeitoDeSom): boolean {
+  return fonte.tipo === 'arquivo' && fonte.bytes > SOM_DO_OBJETO_MAX_BYTES
+}
+
+function ehEsteSom(som: SomDoObjeto, fonte: FonteDoSom): boolean {
+  return som.fonte === refDaFonte(fonte) && (som.corte?.inicioS ?? 0) === (fonte.inicioS ?? 0) && som.corte?.fimS === fonte.fimS
 }
 
 /**
  * Troca só de onde o som vem: volume, alcance e "desligado" ficam. O som curto já nasce "de vez em quando". O "Ouvir" do
  * som do aviso (`components/aoAcionar/SomDoAviso.tsx`) toca a amostra por aqui.
  */
-export function comArquivo(som: SomDoObjeto, efeito: EfeitoDeSom & { fonte: FonteDeArquivo }): SomDoObjeto {
+export function comSomDaBiblioteca(som: SomDoObjeto, efeito: EfeitoDeSom): SomDoObjeto {
   const { corte: _corte, nome: _nome, aCada, ...resto } = som
-  const { ref, inicioS, fimS } = efeito.fonte
+  const { inicioS, fimS } = efeito.fonte
   return {
     ...resto,
-    fonte: ref,
+    fonte: refDaFonte(efeito.fonte),
     nome: efeito.nome,
     ...(inicioS === undefined && fimS === undefined ? {} : { corte: { inicioS: inicioS ?? 0, ...(fimS === undefined ? {} : { fimS }) } }),
     ...(efeito.loop ? {} : { aCada: aCada ?? { ...DE_VEZ_EM_QUANDO } }),
@@ -140,20 +153,21 @@ function AjustesDoBrilho({ propId, brilho }: { propId: string; brilho: BrilhoDoO
 interface AjustesDoSomProps {
   som: SomDoObjeto
   mudar: (som: SomDoObjeto, arrasto?: string) => void
+  /** O som sai pelas portas: o do YouTube diz que atrás delas só abaixa. */
+  naSala?: boolean
 }
 
-function QualSom({ som, mudar }: AjustesDoSomProps) {
+function QualSom({ som, mudar, naSala = false }: AjustesDoSomProps) {
   const biblioteca = useBibliotecaDeSonsStore((state) => state.biblioteca)
   const id = useId()
   const [ouvindo, setOuvindo] = useState(false)
   const [mudo, setMudo] = useState(false)
   useEffect(() => pararAmostra, [])
-  const grupos = gruposDeArquivos(biblioteca)
+  const grupos = gruposDaBiblioteca(biblioteca)
   const pronto = somProntoDaFonte(som.fonte)
-  const arquivo = pronto !== null ? undefined : grupos.flatMap((g) => g.sons).find((e) => ehEsteArquivo(som, e.fonte))
-  const valor = pronto !== null ? `${PREFIXO_DO_SOM_PRONTO}${pronto}` : (arquivo?.id ?? FONTE_ATUAL)
-  const temYoutube = biblioteca.efeitos.some((e) => e.fonte.tipo === 'youtube')
-  const temGrande = grupos.some((g) => g.sons.some((e) => e.fonte.bytes > SOM_DO_OBJETO_MAX_BYTES))
+  const daBiblioteca = pronto !== null ? undefined : grupos.flatMap((g) => g.sons).find((e) => ehEsteSom(som, e.fonte))
+  const valor = pronto !== null ? `${PREFIXO_DO_SOM_PRONTO}${pronto}` : (daBiblioteca?.id ?? FONTE_ATUAL)
+  const temGrande = biblioteca.efeitos.some(grandeDemais)
   const escolher = (escolhido: string) => {
     pararAmostra()
     const id = somProntoDaFonte(escolhido)
@@ -162,7 +176,7 @@ function QualSom({ som, mudar }: AjustesDoSomProps) {
       return
     }
     const efeito = grupos.flatMap((g) => g.sons).find((e) => e.id === escolhido)
-    if (efeito !== undefined) mudar(comArquivo(som, efeito))
+    if (efeito !== undefined) mudar(comSomDaBiblioteca(som, efeito))
   }
   const ouvir = () => {
     if (ouvindo) {
@@ -191,8 +205,8 @@ function QualSom({ som, mudar }: AjustesDoSomProps) {
           {grupos.map((grupo) => (
             <optgroup key={grupo.nome} label={grupo.nome}>
               {grupo.sons.map((e) => (
-                <option key={e.id} value={e.id} disabled={e.fonte.bytes > SOM_DO_OBJETO_MAX_BYTES}>
-                  {e.nome}
+                <option key={e.id} value={e.id} disabled={grandeDemais(e)}>
+                  {nomeNaLista(e)}
                 </option>
               ))}
             </optgroup>
@@ -207,12 +221,8 @@ function QualSom({ som, mudar }: AjustesDoSomProps) {
           O som deste computador está no mudo.
         </p>
       )}
-      {(temGrande || temYoutube) && (
-        <p className="lb-field__hint">
-          {temGrande && 'Arquivo com mais de 3 MB não toca em objeto. '}
-          {temYoutube && 'Som do YouTube também fica de fora.'}
-        </p>
-      )}
+      {temGrande && <p className="lb-field__hint">Arquivo com mais de 3 MB não toca em objeto.</p>}
+      <SomDoYoutubeNoLugar fonte={som.fonte} naSala={naSala} />
     </div>
   )
 }
@@ -271,10 +281,10 @@ function QuandoToca({ som, mudar }: AjustesDoSomProps) {
   )
 }
 
-export function AjustesDoSom({ som, mudar }: AjustesDoSomProps) {
+export function AjustesDoSom({ som, mudar, naSala }: AjustesDoSomProps) {
   return (
     <>
-      <QualSom som={som} mudar={mudar} />
+      <QualSom som={som} mudar={mudar} naSala={naSala} />
       <Deslizante rotulo="Volume" valor={som.volume} mostra={porcento(som.volume)} min={0.05} max={1} passo={0.05} onChange={(volume) => mudar({ ...som, volume }, 'volume')} />
       <Deslizante rotulo="Ouve-se até" valor={som.alcance} mostra={casas(som.alcance)} {...ALCANCE_DO_SOM} passo={1} onChange={(alcance) => mudar({ ...som, alcance }, 'alcance')} />
       <QuandoToca som={som} mudar={mudar} />

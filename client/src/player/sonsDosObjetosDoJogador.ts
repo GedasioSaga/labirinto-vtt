@@ -2,6 +2,7 @@ import type { CarregadorDeBytes } from '../lib/sons/aoVivo/motor'
 import { sonsAOuvir, type Ponto, type SomAOuvir } from '../lib/sons/sonsDosObjetos/mistura'
 import type { SomPelaPortaNoFio } from '../net/protocoloDoSomPelaPorta'
 import { criarSonsDosObjetos, type SonsDosObjetos } from '../lib/sons/sonsDosObjetos/tocador'
+import { instanciaDoLugar } from '../lib/sons/youtube/refDoYoutube'
 import { PREFERENCIA_DE_SOM_PADRAO } from '../stores/somStore'
 import { criarCarregadorDaSala } from './carregadorDeSons'
 import type { PlayerConnection } from './playerConnection'
@@ -13,7 +14,7 @@ import type { PlayerConnection } from './playerConnection'
  */
 
 /** O pedaço da conexão que os sons dos objetos usam. */
-export type ConexaoDosObjetos = Pick<PlayerConnection, 'getState' | 'subscribe' | 'chaveDaMidia'>
+export type ConexaoDosObjetos = Pick<PlayerConnection, 'getState' | 'subscribe' | 'chaveDaMidia'> & Partial<Pick<PlayerConnection, 'informarSomFalhou'>>
 
 export interface OpcoesDosSonsDosObjetos {
   /** De onde vêm os bytes dos arquivos; o padrão é a sala (`/sons/<id>`). O som pronto não baixa nada. */
@@ -32,14 +33,21 @@ export function ouvidosDaTela(state: Pick<EstadoDaTela, 'map' | 'ownTokens' | 'p
   return (state.map?.tokens ?? []).filter((token) => donos.has(token.id)).map(({ x, y }) => ({ x, y }))
 }
 
-/** SOM PELA PORTA (ideia 7): o som da sala chega pronto do mestre (volume e corte do agudo); vira uma voz do mesmo tocador. */
+/**
+ * SOM PELA PORTA (ideia 7): o som da sala chega pronto do mestre (volume e corte do agudo); vira uma voz do mesmo tocador.
+ * A fonte e o trecho entram no nome da voz: o mestre que troca o som da sala troca o que ela já ouve.
+ */
 export function vozDoSomPelaPorta(item: SomPelaPortaNoFio): SomAOuvir {
-  return { voz: `porta:${item.chave}`, som: item.som, ganho: item.som.volume, filtroHz: item.filtroHz }
+  return { voz: `porta:${item.chave}|${item.som.fonte}|${item.som.corte?.inicioS ?? ''}-${item.som.corte?.fimS ?? ''}`, som: item.som, ganho: item.som.volume, filtroHz: item.filtroHz }
 }
 
 export function instalarSonsDosObjetos(conexao: ConexaoDosObjetos, opcoes: OpcoesDosSonsDosObjetos = {}): () => void {
   const carregar = opcoes.carregar ?? criarCarregadorDaSala({ chave: () => conexao.chaveDaMidia(), buscar: (url, init) => fetch(url, init) })
-  const tocador = opcoes.tocador ?? criarSonsDosObjetos(carregar, opcoes.ignorarPreferenciaGuardada === true ? { preferencia: () => PREFERENCIA_DE_SOM_PADRAO } : {})
+  const tocador = opcoes.tocador ?? criarSonsDosObjetos(carregar, {
+    ...(opcoes.ignorarPreferenciaGuardada === true ? { preferencia: () => PREFERENCIA_DE_SOM_PADRAO } : {}),
+    // O vídeo do YouTube que não toca aqui: o mestre lê o motivo. O mestre de antes não conhece a instância e a ignora.
+    aoFalharOVideo: (video, motivo) => conexao.informarSomFalhou?.(instanciaDoLugar(video), motivo),
+  })
   let lidos: { map: EstadoDaTela['map']; own: EstadoDaTela['ownTokens']; grupo: EstadoDaTela['partyTokens']; status: EstadoDaTela['status']; porta: EstadoDaTela['somPelaPorta'] } | null = null
   const passo = (): void => {
     const { map, ownTokens: own, partyTokens: grupo, status, somPelaPorta: porta } = conexao.getState()

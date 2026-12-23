@@ -2,11 +2,16 @@ import { estaCalado, preferenciaDoCanal, useSomStore, type PreferenciaDeSom } fr
 import type { SomDoObjeto } from '../../../types/map'
 import { idDaRefDeAudio } from '../../midia'
 import { agoraDosRitmos } from '../../ritmoDaLuz'
-import type { CarregadorDeBytes } from '../aoVivo/motor'
+import type { CarregadorDeBytes, MotivoDaRecusa } from '../aoVivo/motor'
+import type { VideoDoYoutube } from '../biblioteca'
 import { obterSaidaAoVivoDoNavegador, quandoOAudioRodar } from '../contexto'
+import { anotarFalhaDoVideo, esquecerFalhaDoVideo } from '../youtube/falhasDoYoutube'
+import { abrirMotorDoLugar } from '../youtube/motorDoLugar'
+import { videoDaFonte } from '../youtube/refDoYoutube'
 import { somProntoDaFonte } from './listaDosProntos'
 import { inicioDoLaco, proximoToque, type SomAOuvir } from './mistura'
 import { gerarSomPronto } from './prontos'
+import { criarYoutubeDoLugar } from './youtubeDoLugar'
 
 /**
  * O TOCADOR DOS SONS DOS OBJETOS (0.6.41): recebe a cada passo a lista de quem se ouve (`mistura.ts`) e cuida das vozes:
@@ -15,6 +20,9 @@ import { gerarSomPronto } from './prontos'
  *
  * O laço entra no ponto da HORA DO MUNDO, e não do começo: o alarme sobe junto com a luz que pulsa, nas duas telas.
  * Antes do primeiro gesto o navegador não deixa tocar; a última lista espera e começa quando o áudio rodar.
+ *
+ * O som do YouTube não passa pelo Web Audio: quem o toca, um por vez, é `youtubeDoLugar.ts`, com a mesma lista e o mesmo
+ * volume.
  */
 
 /** Quanto leva para a voz chegar no volume, e para sumir (constante de tempo, s). */
@@ -84,12 +92,21 @@ function criarBuffers(carregar: CarregadorDeBytes): (ctx: AudioContext, fonte: s
 export interface OpcoesDoTocador {
   /** O volume e o mudo que valem; o padrão é o dos efeitos de sala do aparelho (a TV, sem controle de som, passa o dela). */
   preferencia?: () => PreferenciaDeSom
+  /** O vídeo que não tocou: o jogador conta ao mestre. O padrão anota para o painel deste computador (o editor). */
+  aoFalharOVideo?: (video: VideoDoYoutube, motivo: MotivoDaRecusa) => void
 }
 
 export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesDoTocador = {}): SonsDosObjetos {
   const buffer = criarBuffers(carregar)
   const vozes = new Map<string, Voz>()
   let ultima: readonly SomAOuvir[] = []
+  let videos: readonly SomAOuvir[] = []
+  const doYoutube = criarYoutubeDoLugar({
+    abrirMotor: abrirMotorDoLugar,
+    destravado: () => obterSaidaAoVivoDoNavegador() !== null,
+    aoFalhar: opcoes.aoFalharOVideo ?? ((video, motivo) => anotarFalhaDoVideo(video, { motivo, quem: null })),
+    aoTocar: esquecerFalhaDoVideo,
+  })
   let geral: { ctx: AudioContext; ganho: GainNode } | null = null
   let destruido = false
   /** O volume da mesa já posto na saída: pedir de novo o mesmo encheria a fila do navegador. */
@@ -199,6 +216,7 @@ export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesD
   function aplicar(): void {
     if (destruido) return
     const mesa = volumeDaMesa()
+    doYoutube.atualizar(mesa > 0 ? videos : [], mesa)
     // Mudo: ninguém gera onda, baixa arquivo nem gira laço à toa.
     const lista = mesa > 0 ? ultima : []
     if (lista.length === 0 && vozes.size === 0) return
@@ -233,7 +251,8 @@ export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesD
 
   return {
     atualizar(lista) {
-      ultima = lista
+      videos = lista.filter(({ som }) => videoDaFonte(som.fonte) !== null)
+      ultima = videos.length === 0 ? lista : lista.filter(({ som }) => videoDaFonte(som.fonte) === null)
       aplicar()
     },
     destruir() {
@@ -241,6 +260,7 @@ export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesD
       destruido = true
       pararDeOuvirAMesa()
       pararDeEsperar()
+      doYoutube.destruir()
       const velho = geral
       geral = null
       if (velho === null) return

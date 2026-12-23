@@ -35,7 +35,7 @@ export function criarSomPelaPortaNaSessao(ctx: ContextoDoSomPelaPortaNaSessao) {
         const minhas = new Set(ctx.ownership[playerId] ?? [])
         const fichas = scene === null ? [] : scene.map.tokens.filter((t) => minhas.has(t.id))
         const conhecidas = scene === null ? new Set<string>() : (ctx.existingMemory(playerId, scene.map)?.secretRooms ?? new Set<string>())
-        const lista = scene === null ? [] : sonsPelaPortaParaJogadora(scene.map, fichas, conhecidas, (salaId) => noHost.apelido(salaId), (zoneId) => ctx.secretReveals.get(zoneId)?.has(playerId) === true)
+        const lista = scene === null ? [] : sonsPelaPortaParaJogadora(scene.map, fichas, conhecidas, (salaId) => noHost.apelido(salaId), (zoneId) => ctx.secretReveals.get(zoneId)?.has(playerId) === true, noHost.videoAtual(clientId))
         if (!noHost.mudou(clientId, lista)) continue
         const msg: HostMessage = { type: 'somPelaPorta', lista }
         outbound.push({ clientId, msg })

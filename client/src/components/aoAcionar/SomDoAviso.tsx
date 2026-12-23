@@ -1,8 +1,8 @@
 /**
  * O SOM DO AVISO (automação dos acionáveis): a escolha do som da biblioteca de sons do mestre para o efeito Avisar, com
  * "Ouvir" (só neste computador). O efeito guarda o id do som da biblioteca; quem toca na mesa é o app, pelos Sons ao
- * vivo, uma vez, a quem o aviso vai (`doApp/automacaoNoApp.ts`). Os arquivos vêm na mesma ordem e nas mesmas categorias
- * da página Sons; o YouTube fica de fora (o "Ouvir" não o toca). Vazio é "Sem som", nunca erro; o som que saiu da
+ * vivo, uma vez, a quem o aviso vai (`doApp/automacaoNoApp.ts`). Os sons, também os do YouTube, vêm na mesma ordem e nas mesmas
+ * categorias da página Sons. Vazio é "Sem som", nunca erro; o som que saiu da
  * biblioteca aparece com o porquê, e o aviso vai sem ele.
  */
 import { useEffect, useId, useState } from 'react'
@@ -10,7 +10,8 @@ import { SOM_PADRAO } from '../../lib/brilhoESomDoObjeto'
 import { carregarBytesDoMestre } from '../../lib/sons/aoVivo/carregadorDoMestre'
 import { pararAmostra, tocarAmostra } from '../../lib/sons/sonsDosObjetos/amostra'
 import { useBibliotecaDeSonsStore } from '../../stores/bibliotecaDeSonsStore'
-import { comArquivo, gruposDeArquivos } from '../livro/BrilhoESomDoObjetoFicha'
+import { comSomDaBiblioteca, gruposDaBiblioteca, nomeNaLista } from '../livro/BrilhoESomDoObjetoFicha'
+import { FalhaDoSomDoYoutube } from '../livro/SomDoYoutubeNoLugar'
 import * as R from './rotulosDoAoAcionar'
 
 const SEM_SOM = ''
@@ -32,23 +33,23 @@ export function SomDoAviso({ som, mudar }: SomDoAvisoProps) {
     void useBibliotecaDeSonsStore.getState().carregar()
   }, [])
   useEffect(() => pararAmostra, [])
-  const grupos = gruposDeArquivos(biblioteca)
+  const grupos = gruposDaBiblioteca(biblioteca)
   const escolhido = som === undefined ? undefined : grupos.flatMap((g) => g.sons).find((e) => e.id === som)
   const sumiu = som !== undefined && escolhido === undefined
   const vazia = grupos.length === 0
-  const temYoutube = biblioteca.efeitos.some((e) => e.fonte.tipo === 'youtube')
-  const dica = sumiu ? R.SOM_QUE_SAIU : vazia ? R.SEM_SONS_NA_BIBLIOTECA : temYoutube ? R.SOM_DO_YOUTUBE_FORA : R.SOM_DO_AVISO_DICA
+  const amostra = escolhido === undefined ? undefined : { ...comSomDaBiblioteca(SOM_PADRAO, escolhido), volume: escolhido.volume }
+  const dica = sumiu ? R.SOM_QUE_SAIU : vazia ? R.SEM_SONS_NA_BIBLIOTECA : escolhido?.fonte.tipo === 'youtube' ? R.SOM_DO_YOUTUBE_DICA : R.SOM_DO_AVISO_DICA
 
   const escolher = (valor: string) => {
     pararAmostra()
     mudar(valor === SEM_SOM ? undefined : valor)
   }
   const ouvir = () => {
-    if (ouvindo || escolhido === undefined) {
+    if (ouvindo || amostra === undefined) {
       pararAmostra()
       return
     }
-    const tocando = tocarAmostra({ ...comArquivo(SOM_PADRAO, escolhido), volume: escolhido.volume }, carregarBytesDoMestre, () => setOuvindo(false)) === 'tocando'
+    const tocando = tocarAmostra(amostra, carregarBytesDoMestre, () => setOuvindo(false)) === 'tocando'
     setOuvindo(tocando)
     setMudo(!tocando)
   }
@@ -66,7 +67,7 @@ export function SomDoAviso({ som, mudar }: SomDoAvisoProps) {
             <optgroup key={grupo.nome} label={grupo.nome}>
               {grupo.sons.map((e) => (
                 <option key={e.id} value={e.id}>
-                  {e.nome}
+                  {nomeNaLista(e)}
                 </option>
               ))}
             </optgroup>
@@ -81,6 +82,7 @@ export function SomDoAviso({ som, mudar }: SomDoAvisoProps) {
       <p className="lb-field__hint" id={`${ids}-som-dica`}>
         {mudo ? R.COMPUTADOR_NO_MUDO : dica}
       </p>
+      {amostra !== undefined && <FalhaDoSomDoYoutube fonte={amostra.fonte} />}
     </div>
   )
 }

@@ -12,6 +12,7 @@ import { ehMobiliaDeDestrocos } from './conteudoDoObjeto'
 import { ehRefDeAudio } from './midia'
 import { lerRitmoDaLuz } from './ritmoDaLuz'
 import { PREFIXO_DO_SOM_PRONTO, ehSomPronto } from './sons/sonsDosObjetos/listaDosProntos'
+import { videoDaFonte } from './sons/youtube/refDoYoutube'
 
 export const ALCANCE_DO_BRILHO = { min: 0.5, max: 20 } as const
 export const FORCA_DO_BRILHO = { min: 0.1, max: 1 } as const
@@ -60,9 +61,14 @@ export function lerBrilhoDoObjeto(valor: unknown): BrilhoDoObjeto | undefined {
   }
 }
 
-/** A fonte é um som pronto do programa ou um arquivo guardado na biblioteca de sons. */
+/** A fonte é um som pronto do programa, um arquivo guardado na biblioteca de sons ou um vídeo do YouTube dela. */
 export function ehFonteDeSom(valor: unknown): valor is string {
-  return ehSomPronto(valor) || ehRefDeAudio(valor)
+  return ehSomPronto(valor) || ehDaBiblioteca(valor)
+}
+
+/** Só o som da biblioteca do mestre tem nome próprio. */
+function ehDaBiblioteca(valor: unknown): boolean {
+  return ehRefDeAudio(valor) || videoDaFonte(valor) !== null
 }
 
 function lerCorte(valor: unknown): SomDoObjeto['corte'] {
@@ -91,7 +97,7 @@ export function lerSomDoObjeto(valor: unknown): SomDoObjeto | undefined {
   if (aCada !== undefined) som.aCada = aCada
   const corte = lerCorte(valor.corte)
   if (corte !== undefined) som.corte = corte
-  if (typeof valor.nome === 'string' && valor.nome.trim() !== '' && ehRefDeAudio(valor.fonte)) som.nome = valor.nome.trim().slice(0, NOME_MAX)
+  if (typeof valor.nome === 'string' && valor.nome.trim() !== '' && ehDaBiblioteca(valor.fonte)) som.nome = valor.nome.trim().slice(0, NOME_MAX)
   if (valor.desligado === true) som.desligado = true
   return som
 }

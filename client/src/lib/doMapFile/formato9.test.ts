@@ -1,0 +1,29 @@
+/**
+ * O FORMATO 9 DO MAPA (23/12/2026): o som do YouTube na sala e no objeto grava o 9 (a 0.6.59 abre só para leitura, em vez
+ * de gravar por cima sem o som) e volta igual; o som pronto, o id torto e o mapa sem som continuam como antes.
+ */
+import { expect, it } from 'vitest'
+import type { MapData, Prop, Region } from '../../types/map'
+import { createEmptyMap } from '../mapFactory'
+import { deserializeMap, serializeMap } from '../mapFile'
+
+const OBJETO: Prop = { id: 'sino', src: '', x: 128, y: 128, width: 64, height: 64, linkedMapPath: null, mobilia: 'caixa' }
+const SALA: Region = { id: 'sala', points: [{ x: 0, y: 0 }, { x: 256, y: 0 }, { x: 256, y: 256 }], tag: '', fillColor: '#8899aa', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Sala' } }
+const mapa = (novos: Partial<MapData>): string => serializeMap({ ...createEmptyMap('m_torre', 'Torre', 640, 640, 64), ...novos })
+const formatoGravado = (texto: string): unknown => JSON.parse(texto).versaoDoFormato
+
+it('o som do YouTube na sala e no objeto grava o 9 e volta igual; sem ele, o mapa de antes', () => {
+  const video = { fonte: 'youtube:dQw4w9WgXcQ', nome: 'Chuva no telhado', volume: 0.6, alcance: 8, corte: { inicioS: 12, fimS: 40 }, aCada: { min: 8, max: 20 } }
+  const casos: Partial<MapData>[] = [{ props: [{ ...OBJETO, som: video }] }, { regions: [{ ...SALA, som: { ...video, abafa: 0.45 } }] }]
+  for (const novos of casos) {
+    const texto = mapa(novos)
+    expect(formatoGravado(texto)).toBe(9)
+    expect(deserializeMap(texto)).toMatchObject(novos)
+    expect(JSON.parse(serializeMap(deserializeMap(texto))), 'ler e gravar de novo dá o mesmo mapa').toEqual(JSON.parse(texto))
+  }
+  const pronto = mapa({ props: [{ ...OBJETO, som: { ...video, fonte: 'pronto:maquina', nome: undefined } }] })
+  expect(formatoGravado(pronto)).toBeUndefined()
+  expect(formatoGravado(mapa({}))).toBeUndefined()
+  const torto = deserializeMap(mapa({ props: [{ ...OBJETO, som: { ...video, fonte: 'youtube:<script>' } }] }))
+  expect(torto.props[0]?.som, 'id torto não vira som').toBeUndefined()
+})

@@ -12,6 +12,8 @@ import { PREFIXO_DO_SOM_PRONTO } from './listaDosProntos'
 export const SONS_AO_MESMO_TEMPO_MAX = 8
 /** Até esta distância da beira do objeto o som sai inteiro, em casas. */
 const PERTO_EM_CASAS = 1
+/** Abaixo disto o objeto não se ouve: não abre voz. */
+const GANHO_MINIMO = 0.004
 
 export interface Ponto {
   x: number
@@ -53,6 +55,15 @@ function vozDe(id: string, som: SomDoObjeto): string {
   return `${som.fonte}|${som.corte?.inicioS ?? ''}-${som.corte?.fimS ?? ''}`
 }
 
+/** Os ouvidos ouvem este objeto agora? A conta de `sonsAOuvir`, para um só. */
+export function ouveOObjeto(prop: Pick<Prop, 'x' | 'y' | 'width' | 'height'>, som: Pick<SomDoObjeto, 'volume' | 'alcance'>, ouvidos: readonly Ponto[], casa: number): boolean {
+  return casa > 0 && ganhoDoObjeto(prop, som, ouvidos, casa) > GANHO_MINIMO
+}
+
+function ganhoDoObjeto(prop: Pick<Prop, 'x' | 'y' | 'width' | 'height'>, som: Pick<SomDoObjeto, 'volume' | 'alcance'>, ouvidos: readonly Ponto[], casa: number, alcanceMinimo = 0): number {
+  return som.volume * quedaDoSom(distanciaEmCasas(prop, ouvidos, casa), Math.max(som.alcance, alcanceMinimo))
+}
+
 /** `alcanceMinimo` (casas): o do mestre, que ouve a tela inteira mesmo de longe. */
 export function sonsAOuvir(
   props: readonly Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'som' | 'hidden' | 'mobilia'>[],
@@ -65,8 +76,8 @@ export function sonsAOuvir(
   for (const prop of props) {
     const som = somLigado(prop)
     if (som === undefined) continue
-    const ganho = som.volume * quedaDoSom(distanciaEmCasas(prop, ouvidos, casa), Math.max(som.alcance, alcanceMinimo))
-    if (ganho <= 0.004) continue
+    const ganho = ganhoDoObjeto(prop, som, ouvidos, casa, alcanceMinimo)
+    if (ganho <= GANHO_MINIMO) continue
     const voz = vozDe(prop.id, som)
     const igual = vozes.get(voz)
     if (igual === undefined || igual.ganho < ganho) vozes.set(voz, { voz, som, ganho })

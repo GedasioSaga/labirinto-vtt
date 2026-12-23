@@ -9,6 +9,8 @@ import { estatuasQueAndam } from '../../puzzles/estatuas/estatuasQueAndam'
 import { propForPlayer } from './pecasParaJogador'
 import { tokenRadiusOf } from '../doorReach'
 import { desafiosDo, pinosDosDesafios } from '../desafios'
+import { ouveOObjeto } from '../sons/sonsDosObjetos/mistura'
+import { videoDaFonte } from '../sons/youtube/refDoYoutube'
 import { papeisNoChao } from '../../documentos/recorte'
 import { pisoDoGrupo } from './olhos'
 import { isArrivalOnly } from '../pinTravel'
@@ -178,6 +180,14 @@ export function faseDosObjetosEPinos(ctx: {
   // preso na parede sai também pelos lados dela (`presoNaParedeAVista`).
   // A construção sai pela regra dela, acima.
   const estatuasQueAndamNoMapa = estatuasQueAndam(map)
+  /**
+   * SOM DO YOUTUBE (23/12/2026): o id do vídeo só vai a quem o ouve agora, pela conta que a tela dele faz
+   * (`ouveOObjeto`, com as fichas dele). Fora do alcance, o objeto sai como se não fizesse som.
+   */
+  const dasFichasDele = new Set(viewers.flatMap((v) => v.tokenIds))
+  const ouvidos = map.tokens.filter((t) => dasFichasDele.has(t.id))
+  const semVideoForaDoAlcance = (p: MapData['props'][number]): MapData['props'][number] =>
+    p.som === undefined || videoDaFonte(p.som.fonte) === null || ouveOObjeto(p, p.som, ouvidos, map.grid) ? p : { ...p, som: undefined }
   const fichasParaOAviso = ownTokens.map((t) => ({ x: t.x, y: t.y, raio: tokenRadiusOf(t, map.grid) }))
   const propsDoRecorte = [
     ...objetosDoJogador.filter(
@@ -191,7 +201,7 @@ export function faseDosObjetosEPinos(ctx: {
     ),
     ...construcoesDoRecorte,
   ].map((p) => {
-    const paraEle = propForPlayer(p, estatuasQueAndamNoMapa)
+    const paraEle = propForPlayer(semVideoForaDoAlcance(p), estatuasQueAndamNoMapa)
     // AVISO DE QUE DÁ PARA USAR (23/12/2026): só aqui, na peça que ele vê AGORA, e a distância contada com as fichas dele.
     const aviso = avisoNaTela({ tipo: 'objeto', peca: p }, map.avisosDeUso, map.grid, fichasParaOAviso)
     return aviso === undefined ? paraEle : { ...paraEle, avisoNaTela: aviso }

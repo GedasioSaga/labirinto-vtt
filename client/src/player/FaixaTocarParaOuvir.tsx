@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { assinarAEsperaDoToque, quantosEsperamOToque, tocarOQueEsperava } from '../lib/sons/sonsDosObjetos/esperaDoToque'
 import type { SonsAoVivo } from './sonsAoVivoDoJogador'
 import './FaixaTocarParaOuvir.css'
 
@@ -9,7 +10,8 @@ import './FaixaTocarParaOuvir.css'
  * começa ou quando nada mais espera. O toque nela, DENTRO do próprio clique e
  * sem esperar nada, destrava o áudio e prepara os `<audio>` de reserva (no
  * iOS, só o elemento que tocou dentro de um toque toca depois); o loop que
- * esperava começa no ponto certo (o motor corrige o deslocamento).
+ * esperava começa no ponto certo (o motor corrige o deslocamento). O vídeo do
+ * YouTube de uma sala ou de um objeto espera nela também (`esperaDoToque.ts`).
  *
  * Montada pela página do jogador (`main.tsx`) e pela tela da mesa
  * (`TableScreen.tsx`), nunca pelo `PlayerView` (que a Visão de jogador também usa).
@@ -29,11 +31,16 @@ function IconeDeSom() {
 
 export function FaixaTocarParaOuvir({ sons }: { sons: SonsAoVivo | null }) {
   const esperando = useSyncExternalStore(sons === null ? SEM_SONS : sons.assinar, sons === null ? NADA_ESPERA : sons.esperando)
+  const doLugar = useSyncExternalStore(assinarAEsperaDoToque, quantosEsperamOToque)
+  const tocar = (daMesa: SonsAoVivo) => {
+    daMesa.tocarParaOuvir()
+    tocarOQueEsperava()
+  }
   // A região viva fica sempre montada: só assim o leitor de tela anuncia a faixinha quando ela aparece.
   return (
     <div className="pp-ouvir" aria-live="polite">
-      {sons !== null && esperando > 0 && (
-        <button type="button" className="pp-ouvir__botao" onClick={() => sons.tocarParaOuvir()}>
+      {sons !== null && esperando + doLugar > 0 && (
+        <button type="button" className="pp-ouvir__botao" onClick={() => tocar(sons)}>
           <IconeDeSom />
           Toque para ouvir
         </button>

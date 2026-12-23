@@ -6,9 +6,14 @@
  * O que sai é LISTA BRANCA: apelido opaco da sala, fonte, volume, de vez em quando, trecho, corte do agudo, abafado,
  * lado e o texto do mestre. Nunca o id, o nome nem o lugar da sala; sala secreta que ela não conhece, ou na zona oculta,
  * só aparece se o mestre deixou vazar, e aí sem lado e com o texto do vazamento.
+ *
+ * SOM DO YOUTUBE (23/12/2026): das salas com vídeo que ela ouviria, vai uma só, a mais alta (`regras/umYoutubePorVez.ts`),
+ * e a que ela já ouve só cede a vez a outra bem mais alta. O id das outras não viaja.
  */
 import { SONS_AO_MESMO_TEMPO_MAX } from '../lib/sons/sonsDosObjetos/mistura'
 import { chegadaParaOuvidos, ouvidosDaSala, salaSemSom, somDaSalaLigado, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO } from '../regras/somPelaPorta'
+import { youtubeDaVez } from '../regras/umYoutubePorVez'
+import { videoDaFonte } from '../lib/sons/youtube/refDoYoutube'
 import type { MapData, Token } from '../types/map'
 import type { SomPelaPortaNoFio } from './protocoloDoSomPelaPorta'
 import type { HostScene, HostWorld } from './sessao/mundoDaSessao'
@@ -36,10 +41,12 @@ function arredondado(volume: number, filtroHz: number): { volume: number; filtro
   return { volume: Math.round(volume * PASSOS_DO_VOLUME) / PASSOS_DO_VOLUME, filtroHz: Math.round(filtroHz / passo) * passo }
 }
 
+const ehVideo = (item: SomPelaPortaNoFio): boolean => videoDaFonte(item.som.fonte) !== null
+
 /**
  * O que UMA jogadora ouve agora. `fichas`: as dela na cena (só as que ouvem: à mostra). `conhecidas`: as salas
  * secretas que ela já descobriu. `apelido`: o nome opaco da sala nesta sessão. `zonaRevelada`: a zona oculta que o
- * mestre abriu só a ela.
+ * mestre abriu só a ela. `videoAtual`: o apelido da sala cujo vídeo do YouTube ela ouve agora.
  */
 export function sonsPelaPortaParaJogadora(
   map: MapData,
@@ -47,8 +54,9 @@ export function sonsPelaPortaParaJogadora(
   conhecidas: ReadonlySet<string>,
   apelido: (salaId: string) => string,
   zonaRevelada?: (zoneId: string) => boolean,
+  videoAtual: string | null = null,
 ): SomPelaPortaNoFio[] {
-  const lista: SomPelaPortaNoFio[] = []
+  const todos: SomPelaPortaNoFio[] = []
   for (const sala of map.regions) {
     const som = somDaSalaLigado(sala)
     if (som === undefined) continue
@@ -63,8 +71,10 @@ export function sonsPelaPortaParaJogadora(
     const item: SomPelaPortaNoFio = { chave: apelido(sala.id), som: tocar, filtroHz, texto }
     if (chegada.abafado) item.abafado = true
     if (chegada.lado !== null) item.lado = chegada.lado
-    lista.push(item)
+    todos.push(item)
   }
+  const vez = youtubeDaVez(todos.filter(ehVideo).map((item) => ({ chave: item.chave, volume: item.som.volume })), videoAtual)
+  const lista = todos.filter((item) => !ehVideo(item) || item.chave === vez?.chave)
   // Só os mais fortes tocam: o resto ficaria por baixo, sem se ouvir.
   return lista.sort((a, b) => b.som.volume - a.som.volume || (a.chave < b.chave ? -1 : 1)).slice(0, SONS_AO_MESMO_TEMPO_MAX)
 }
@@ -74,6 +84,8 @@ export interface SomPelaPortaNoHost {
   apelido(salaId: string): string
   /** Guarda e diz se a lista desta conexão mudou desde o último envio (a primeira vazia não conta). */
   mudou(clientId: string, lista: readonly SomPelaPortaNoFio[]): boolean
+  /** O apelido da sala cujo vídeo esta conexão ouve, pela última lista; `null` = nenhum. */
+  videoAtual(clientId: string): string | null
   /** Esquece quem não está mais: quem voltar recebe de novo. */
   manterSo(presentes: ReadonlySet<string>): void
 }
@@ -81,6 +93,7 @@ export interface SomPelaPortaNoHost {
 export function criarSomPelaPortaNoHost(): SomPelaPortaNoHost {
   const apelidos = new Map<string, string>()
   const enviados = new Map<string, string>()
+  const videos = new Map<string, string>()
   return {
     apelido(salaId) {
       const ja = apelidos.get(salaId)
@@ -89,7 +102,11 @@ export function criarSomPelaPortaNoHost(): SomPelaPortaNoHost {
       apelidos.set(salaId, novo)
       return novo
     },
+    videoAtual: (clientId) => videos.get(clientId) ?? null,
     mudou(clientId, lista) {
+      const video = lista.find(ehVideo)
+      if (video === undefined) videos.delete(clientId)
+      else videos.set(clientId, video.chave)
       const chave = JSON.stringify(lista)
       const antes = enviados.get(clientId)
       if (antes === chave || (antes === undefined && lista.length === 0)) return false
@@ -98,6 +115,7 @@ export function criarSomPelaPortaNoHost(): SomPelaPortaNoHost {
     },
     manterSo(presentes) {
       for (const clientId of [...enviados.keys()]) if (!presentes.has(clientId)) enviados.delete(clientId)
+      for (const clientId of [...videos.keys()]) if (!presentes.has(clientId)) videos.delete(clientId)
     },
   }
 }

@@ -99,7 +99,7 @@ export interface BrilhoDoObjeto {
 
 /** O som que sai do objeto (0.6.41, `lib/brilhoESomDoObjeto.ts`): mais alto perto, some no alcance. */
 export interface SomDoObjeto {
-  /** `pronto:<nome>`, um som que o programa faz (`lib/sons/sonsDosObjetos/`), ou `midia:<id>`, um arquivo da biblioteca de sons. */
+  /** `pronto:<nome>`, um som que o programa faz (`lib/sons/sonsDosObjetos/`), `midia:<id>`, um arquivo da biblioteca de sons, ou `youtube:<id>`, um vídeo dela (`lib/sons/youtube/refDoYoutube.ts`). */
   fonte: string
   /** De 0 a 1. */
   volume: number
@@ -107,9 +107,9 @@ export interface SomDoObjeto {
   alcance: number
   /** "De vez em quando": de quantos em quantos segundos ele toca. Ausente = sem parar. */
   aCada?: { min: number; max: number }
-  /** O trecho do arquivo, copiado do som da biblioteca. Ausente = o som inteiro. */
+  /** O trecho do arquivo ou do vídeo, copiado do som da biblioteca. Ausente = o som inteiro. */
   corte?: { inicioS: number; fimS?: number }
-  /** O nome do arquivo na biblioteca. Só do mestre: nunca sai no recorte. */
+  /** O nome do som na biblioteca. Só do mestre: nunca sai no recorte. */
   nome?: string
   /** Calado pelo mestre sem perder as escolhas. Ausente = tocando. */
   desligado?: true

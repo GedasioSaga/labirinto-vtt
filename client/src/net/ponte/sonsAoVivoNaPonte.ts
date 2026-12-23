@@ -7,9 +7,12 @@ import type { HostResult, HostSession, HostWorld } from '../hostSession'
 import { parseSomHostMessage, SOM_DESLOCAMENTO_MAX_S, type FonteDeSomNaRede, type SomFalhouMessage, type SomHostMessage } from '../protocol'
 import { destinatarios, type TelasDaMesa } from '../audienciaDosSons'
 import { avisarFalhaDeSom, registrarRedeDosSons, type PedidoDeSomAoVivo, type RedeDosSons, type ResultadoDoSomNaRede } from '../ponteDosSons'
-import type { AlvoDosSons, ParteDosSons } from '../../lib/sons/biblioteca'
+import type { AlvoDosSons, ParteDosSons, VideoDoYoutube } from '../../lib/sons/biblioteca'
+import { anotarFalhaDoVideo, fraseDaFalhaDoVideo } from '../../lib/sons/youtube/falhasDoYoutube'
+import { refDoYoutube, videoDaInstanciaDoLugar } from '../../lib/sons/youtube/refDoYoutube'
 import { MAX_LOOPS } from '../../lib/sons/aoVivo/motor'
 import { usePausaDosSonsDaMesa } from '../../stores/pausaDosSonsDaMesa'
+import { PILHA_DO_EDITOR } from '../avisosDaPonte'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
 /** SONS AO VIVO: um loop tocando na mesa e quem o ouve agora (a reconciliação mantém). */
@@ -302,11 +305,33 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
   }
 
   /**
+   * O vídeo do YouTube de uma sala ou de um objeto não tocou na tela de um jogador: o mestre lê o motivo num aviso e na
+   * ficha do som. Só vale o vídeo que está em algum mapa da mesa (quem inventa um não conta).
+   */
+  const receberFalhaDoLugar = (clientId: string, video: VideoDoYoutube, motivo: SomFalhouMessage['motivo']) => {
+    const session = lerSessao()
+    if (session === null) return
+    const mundo = world()
+    const fonte = refDoYoutube(video)
+    const lugar = [mundo.open, ...mundo.background].flatMap(({ map }) => [...map.regions, ...map.props]).find((l) => l.som?.fonte === fonte)
+    if (lugar === undefined || !dentroDoTetoDeFalhas(clientId)) return
+    const quem = session.listPlayers(mundo).find((p) => p.clientId === clientId)?.name ?? 'um aparelho da mesa'
+    const falha = { motivo, quem }
+    // A mesma falha da mesma tela não vira outro aviso: a tela dela tenta de novo de tempos em tempos.
+    if (anotarFalhaDoVideo(video, falha)) (deps.toasts ?? PILHA_DO_EDITOR).push('info', `${lugar.som?.nome ?? 'Som do YouTube'}. ${fraseDaFalhaDoVideo(falha)}`)
+  }
+
+  /**
    * `som.falhou`: só conta para um toque que foi mesmo para esta conexão (quem
    * inventa instância ou não recebeu não conta), uma vez por conexão e dentro
    * do teto da janela. Não vira mensagem para ninguém: só o número do mestre.
    */
   const receberFalhaDeSom = (clientId: string, falha: SomFalhouMessage) => {
+    const video = videoDaInstanciaDoLugar(falha.instancia)
+    if (video !== null) {
+      receberFalhaDoLugar(clientId, video, falha.motivo)
+      return
+    }
     const ouvintes = loopsAoVivo.get(falha.instancia)?.ouvintes ?? efeitosAoVivo.get(falha.instancia)
     if (ouvintes === undefined || !ouvintes.has(clientId) || !dentroDoTetoDeFalhas(clientId)) return
     const contaram = falhasDosSons.get(falha.instancia) ?? new Set<string>()

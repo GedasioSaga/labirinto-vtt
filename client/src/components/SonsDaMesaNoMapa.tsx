@@ -3,7 +3,7 @@ import { useMapStore } from '../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../stores/pausaDosSonsDaMesa'
 import { useZonaReveladaPara } from '../stores/revelacoesDaMesaStore'
 import type { MapData, Region } from '../types/map'
-import { chegadaDoSom, ouvidosDaSala, porQueNaoOuve, somDaSalaLigado, type PorQueNaoOuve } from '../regras/somPelaPorta'
+import { chegadaDoSom, ouvidosDaSala, outroVideoTomaAVez, porQueNaoOuve, somDaSalaLigado, type PorQueNaoOuve } from '../regras/somPelaPorta'
 import './sonsDaMesaNoMapa.css'
 
 /**
@@ -15,7 +15,7 @@ import './sonsDaMesaNoMapa.css'
  * Só aparece com alguma sala com som no mapa (ou com uma pausa ligada).
  */
 
-const POR_QUE: Record<PorQueNaoOuve, string> = { segredo: 'sala secreta', zona: 'na zona oculta', portas: 'portas demais', longe: 'longe' }
+const POR_QUE: Record<PorQueNaoOuve | 'outroVideo', string> = { segredo: 'sala secreta', zona: 'na zona oculta', portas: 'portas demais', longe: 'longe', outroVideo: 'outro som do YouTube toca mais alto' }
 /** Até quantos nomes cada linha mostra antes do "e mais N". */
 const NOMES_NA_LINHA = 3
 
@@ -44,12 +44,17 @@ function saidaDosSons(map: MapData, fichas: readonly string[], pausadas: boolean
   const porMotivo = new Map<string, string[]>()
   for (const sala of salas) {
     let chegou = false
-    let motivo: PorQueNaoOuve | 'ninguem' = 'ninguem'
+    let motivo: PorQueNaoOuve | 'outroVideo' | 'ninguem' = 'ninguem'
     const ouvem = new Set(ouvidosDaSala(sala, naMesa.map((f) => f.token)))
     naMesa.forEach((f, i) => {
       if (!ouvem.has(f.token)) return
       const opcoes = { conhece: false, zonaRevelada: zonaReveladaPara(f.token.id) }
       if (chegadaDoSom(map, sala, f.token, opcoes) !== null) {
+        // Cada jogador ouve um YouTube por vez, o que chega mais alto.
+        if (outroVideoTomaAVez(map, sala, f.token, opcoes)) {
+          motivo = 'outroVideo'
+          return
+        }
         chegou = true
         vai[i]?.salas.push(nomeDaSala(sala))
       } else if (motivo !== 'segredo') motivo = porQueNaoOuve(map, sala, f.token, opcoes)

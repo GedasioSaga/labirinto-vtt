@@ -1,8 +1,10 @@
 import type { MapData, Region, SomDaSala, Token, Wall } from '../types/map'
 import { lerSomDoObjeto } from '../lib/brilhoESomDoObjeto'
+import { videoDaFonte } from '../lib/sons/youtube/refDoYoutube'
 import { salaNaZonaOculta } from '../lib/nevoa/salaNaZonaOculta'
 import { mapaDoPiso } from '../lib/pisos'
 import { ancestorsOf, pointInPolygonInclusive } from '../lib/roomNesting'
+import { youtubeDaVez } from './umYoutubePorVez'
 import { CUSTO_DA_PORTA_FECHADA, custoAte, ondaDoBarulho, type OndaDoBarulho } from './vida/onda'
 
 /**
@@ -15,6 +17,10 @@ import { CUSTO_DA_PORTA_FECHADA, custoAte, ondaDoBarulho, type OndaDoBarulho } f
  * O caminho é a onda do barulho da rotina (`vida/onda.ts`), com a parede infinita (corta) e a porta fechada pesando
  * `PESO_DA_PORTA` casas na escolha do caminho; a onda conta as portas fechadas do caminho (`barreiras`). O lado é a
  * entrada do som na sala de quem ouve: a casa dela por onde a onda chega primeiro, nunca o lugar de verdade.
+ *
+ * SOM DO YOUTUBE (23/12/2026): o player só deixa mexer no volume, então a porta fechada e a parede do vazamento só
+ * abaixam (`comoSoa`: nada de corte nem de "abafado", e a tela não promete o que o ouvido não ouve). Cada jogador ouve um
+ * vídeo por vez, o mais alto (`umYoutubePorVez.ts`, `outroVideoTomaAVez`).
  *
  * Puro: o mapa, a sala e o ouvido entram; sai o que chega. Quem chama: `net/somPelaPortaNoHost.ts` (o que vai a cada
  * jogadora), `components/SomDaSalaControls.tsx` (o "quem ouve" do mestre) e `components/SonsDaMesaNoMapa.tsx` (o que
@@ -89,6 +95,11 @@ export interface ChegadaDoSom {
 
 /** Por que um ouvido fora da sala não ouve (só a ficha do mestre lê; nunca vai ao fio). */
 export type PorQueNaoOuve = 'segredo' | 'zona' | 'portas' | 'longe'
+
+/** O corte do agudo e o "abafado" que se ouvem de verdade: o vídeo do YouTube só tem volume. */
+function comoSoa(som: SomDaSala, filtroHz: number, abafado: boolean): Pick<ChegadaDoSom, 'filtroHz' | 'abafado'> {
+  return videoDaFonte(som.fonte) === null ? { filtroHz, abafado } : { filtroHz: SOM_PELA_PORTA.aberto, abafado: false }
+}
 
 function preso(valor: unknown, { min, max }: { min: number; max: number }): number | null {
   return typeof valor === 'number' && Number.isFinite(valor) ? Math.min(max, Math.max(min, valor)) : null
@@ -294,7 +305,7 @@ export function chegadaDoSom(map: MapData, sala: Region, ouvido: Ponto, opcoes: 
   const casas = Math.round(d)
   if (escondida && som.vaza !== undefined) {
     const volume = som.volume * som.vaza.volume * pelaDistancia(d, som.alcance)
-    return volume < minimo ? null : { volume, filtroHz: SOM_PELA_PORTA.corteDoVazamento, portas, abafado: true, lado: null, dentro: false, vaza: true, casas }
+    return volume < minimo ? null : { volume, ...comoSoa(som, SOM_PELA_PORTA.corteDoVazamento, true), portas, lado: null, dentro: false, vaza: true, casas }
   }
   const volume = som.volume * pelaDistancia(d, som.alcance) * pelaPorta(abafa, portas)
   if (volume < minimo) return null
@@ -302,7 +313,7 @@ export function chegadaDoSom(map: MapData, sala: Region, ouvido: Ponto, opcoes: 
   // O lado é a entrada do som na sala de quem ouve (a casa dela onde a onda chega primeiro); fora de sala, sem lado.
   const ondeOuve = map.regions.find((r) => r.room !== undefined && r.id !== sala.id && (r.piso ?? 0) === (sala.piso ?? 0) && pointInPolygonInclusive(ouvido, r.points))
   const entrada = ondeOuve === undefined ? null : menorDistancia(onda, map.grid, ondeOuve.points, true)
-  return { volume, filtroHz, portas, abafado: filtroHz < SOM_PELA_PORTA.abafado, lado: entrada === null ? null : ladoDe(ouvido, entrada.meio, map.grid), dentro: false, vaza: false, casas }
+  return { volume, ...comoSoa(som, filtroHz, filtroHz < SOM_PELA_PORTA.abafado), portas, lado: entrada === null ? null : ladoDe(ouvido, entrada.meio, map.grid), dentro: false, vaza: false, casas }
 }
 
 /** Quando `chegadaDoSom` dá `null`, o porquê: sala calada (secreta ou na zona oculta), portas demais, ou longe (ou atrás de parede). */
@@ -325,6 +336,17 @@ export function porQueNaoOuve(map: MapData, sala: Region, ouvido: Ponto, opcoes:
 export function ouvidosDaSala<T extends Pick<Token, 'hidden' | 'piso'>>(sala: Pick<Region, 'piso'>, fichas: readonly T[]): T[] {
   const piso = sala.piso ?? 0
   return fichas.filter((t) => t.hidden !== true && (t.piso ?? 0) === piso)
+}
+
+/**
+ * O som do YouTube desta sala chega a este ouvido, mas outra sala com vídeo chega mais alto e é ela que toca. Só para o
+ * painel e a linha do mestre: quem escolhe o que vai é o host, com a histerese (`net/somPelaPortaNoHost.ts`).
+ */
+export function outroVideoTomaAVez(map: MapData, sala: Region, ouvido: Ponto, opcoes: OpcoesDoOuvido): boolean {
+  const comVideo = map.regions.filter((r) => videoDaFonte(somDaSalaLigado(r)?.fonte) !== null && (r.piso ?? 0) === (sala.piso ?? 0))
+  if (comVideo.length < 2 || !comVideo.includes(sala)) return false
+  const vez = youtubeDaVez(comVideo.map((r) => ({ chave: r.id, volume: chegadaDoSom(map, r, ouvido, opcoes)?.volume ?? 0 })), null)
+  return vez !== null && vez.chave !== sala.id
 }
 
 /** O melhor que chega a qualquer um dos ouvidos (as fichas de uma jogadora). */

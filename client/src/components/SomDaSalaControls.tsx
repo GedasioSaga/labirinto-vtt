@@ -3,8 +3,9 @@ import { salaNaZonaOculta } from '../lib/nevoa/salaNaZonaOculta'
 import { useMapStore } from '../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../stores/pausaDosSonsDaMesa'
 import { useZonaReveladaPara } from '../stores/revelacoesDaMesaStore'
+import { videoDaFonte } from '../lib/sons/youtube/refDoYoutube'
 import type { Region, SomDaSala, SomDoObjeto } from '../types/map'
-import { chegadaDoSom, ouvidosDaSala, palavraDoVolume, porQueNaoOuve, salaEscondida, type ChegadaDoSom, type PorQueNaoOuve, SOM_DA_SALA_PADRAO, SOM_PELA_PORTA, TEXTO_MAX_DO_SOM, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO, VAZAMENTO_PADRAO } from '../regras/somPelaPorta'
+import { chegadaDoSom, ouvidosDaSala, outroVideoTomaAVez, palavraDoVolume, porQueNaoOuve, salaEscondida, type ChegadaDoSom, type PorQueNaoOuve, SOM_DA_SALA_PADRAO, SOM_PELA_PORTA, TEXTO_MAX_DO_SOM, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO, VAZAMENTO_PADRAO } from '../regras/somPelaPorta'
 import { AjustesDoSom, Deslizante } from './livro/BrilhoESomDoObjetoFicha'
 import { Toggle } from './Toggle'
 import './somDaSala.css'
@@ -61,10 +62,13 @@ function QuemOuve({ sala }: { sala: Region }) {
         <ul className="lb-som-da-sala__quem" aria-label="Quem ouve agora">
           {fichas.map((t) => {
             const opcoes = { conhece: false, zonaRevelada: zonaReveladaPara(t.id) }
-            const c = chegadaDoSom(map, sala, t, opcoes)
+            const chega = chegadaDoSom(map, sala, t, opcoes)
+            // Cada um ouve um YouTube por vez: o desta sala perde a vez para o que chega mais alto.
+            const perdeAVez = chega !== null && outroVideoTomaAVez(map, sala, t, opcoes)
+            const c = perdeAVez ? null : chega
             const ouviria = c === null ? 'não ouve' : c.dentro ? 'ouve inteiro' : `${palavraDoVolume(c.volume)}${c.abafado ? ', abafado' : ''}`
             const como = c !== null && pausada ? 'pausado' : ouviria
-            const caminho = c === null ? MOTIVO[porQueNaoOuve(map, sala, t, opcoes)] : c.dentro ? 'está na sala' : casasEPortas(c)
+            const caminho = perdeAVez ? 'outro som do YouTube chega mais alto' : c === null ? MOTIVO[porQueNaoOuve(map, sala, t, opcoes)] : c.dentro ? 'está na sala' : casasEPortas(c)
             const onde = c !== null && pausada ? `você pausou "Das salas" (${caminho})` : caminho
             return (
               <li key={t.id} className="lb-som-da-sala__ficha">
@@ -105,7 +109,7 @@ export function SomDaSalaControls({ sala }: { sala: Region }) {
       {faz && (
         <>
           <QuemOuve sala={sala} />
-          <AjustesDoSom som={som} mudar={(base, arrasto) => mudar(comOQueEDaSala(base, som), arrasto)} />
+          <AjustesDoSom naSala som={som} mudar={(base, arrasto) => mudar(comOQueEDaSala(base, som), arrasto)} />
           <Deslizante
             rotulo="Porta fechada abafa"
             valor={som.abafa ?? SOM_PELA_PORTA.abafaPadrao}
@@ -138,7 +142,7 @@ export function SomDaSalaControls({ sala }: { sala: Region }) {
               />
               {/* `--fixa`: é aviso, não explicação (volta 2 do conselho: as três frases da sala secreta à vista, inteiras). */}
               <p className="lb-field__hint lb-field__hint--fixa" id={`${ids}-vaza`}>
-                Sai o próprio som da sala, baixo e abafado, sem dizer de que lado. O ouvido pode reconhecer o som mesmo com o texto “{som.vaza?.texto ?? TEXTO_PADRAO_DO_VAZAMENTO}”.
+                Sai o próprio som da sala, {videoDaFonte(som.fonte) === null ? 'baixo e abafado' : 'mais baixo'}, sem dizer de que lado. O ouvido pode reconhecer o som mesmo com o texto “{som.vaza?.texto ?? TEXTO_PADRAO_DO_VAZAMENTO}”.
               </p>
               {som.vaza !== undefined && (
                 <Deslizante rotulo="Quanto vaza" valor={som.vaza.volume} mostra={porcento(som.vaza.volume)} {...SOM_PELA_PORTA.vazaVolume} passo={0.05} onChange={(volume) => mudar({ ...som, vaza: { ...som.vaza, volume } }, 'vaza')} />
