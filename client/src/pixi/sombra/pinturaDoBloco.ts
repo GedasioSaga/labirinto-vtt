@@ -47,6 +47,11 @@ export interface PedidoDoBloco {
   readonly alturaDoMapa: number
   readonly traco: TracoDaSombra
   readonly pes: readonly PeNoChao[]
+  /**
+   * As casas com telhado, pela planta: do sol, a sombra do quarteirão inteiro cai na rua. No chão de dentro de qualquer
+   * uma delas não muda nada: lá valem só as paredes. A faixa do pé não os olha. Ausente = nenhuma.
+   */
+  readonly telhados?: readonly PeNoChao[]
   /** Só pinta em cima destes (os tapetes); ausente = no chão todo. */
   readonly soEm?: readonly Contornos[]
   /** Não pinta dentro destes: o corpo de quem não cobre a sombra (a peça desenhada abaixo dela, ou que deixa ver embaixo). */
@@ -226,17 +231,21 @@ function distancias(mascara: Float32Array, w: number, h: number): Float64Array {
   return grade
 }
 
-/** Amacia no lugar: a média de uma janela, nas duas direções. */
+/** Amacia no lugar: a média de uma janela, nas duas direções. O raio quebrado leva os dois px da ponta pela metade que falta. */
 function amaciar(alvo: Float32Array, w: number, h: number, raio: number): void {
-  if (raio < 1) return
+  if (raio <= 0) return
+  const inteiro = Math.floor(raio)
+  const resto = raio - inteiro
+  const peso = 2 * raio + 1
   const linha = new Float32Array(Math.max(w, h))
   const passar = (de: number, passo: number, n: number): void => {
     for (let i = 0; i < n; i += 1) linha[i] = alvo[de + i * passo]
     let soma = 0
-    for (let i = -raio; i <= raio; i += 1) soma += linha[Math.min(n - 1, Math.max(0, i))]
+    for (let i = -inteiro; i <= inteiro; i += 1) soma += linha[Math.min(n - 1, Math.max(0, i))]
     for (let i = 0; i < n; i += 1) {
-      alvo[de + i * passo] = soma / (2 * raio + 1)
-      soma += linha[Math.min(n - 1, i + raio + 1)] - linha[Math.max(0, i - raio)]
+      const entra = linha[Math.min(n - 1, i + inteiro + 1)]
+      alvo[de + i * passo] = (soma + resto * (entra + linha[Math.max(0, i - inteiro - 1)])) / peso
+      soma += entra - linha[Math.max(0, i - inteiro)]
     }
   }
   for (let y = 0; y < h; y += 1) passar(y * w, 1, w)
@@ -275,12 +284,14 @@ interface Conta {
 }
 
 const raioDoPe = (largura: number, pxPorCasa: number): number => Math.round(Math.min(AMACIADO, largura / 4) * pxPorCasa)
-/** O do sol passa duas vezes, e as duas juntas fazem a borda do tamanho pedido. Nunca zero: a beira serrilhava. */
-const raioDoSol = (desfoque: number, pxPorCasa: number): number => Math.max(1, Math.round((desfoque * pxPorCasa) / 2))
+/** A borda "firme" ainda amacia meio px: sem isto a beira serrilhava. */
+const RAIO_MINIMO = 0.5
+/** O do sol passa duas vezes, e as duas juntas fazem a borda do tamanho pedido. Quebrado: arredondado, os primeiros passos do controle não mudavam nada. */
+const raioDoSol = (desfoque: number, pxPorCasa: number): number => Math.max(RAIO_MINIMO, (desfoque * pxPorCasa) / 2)
 
 function folgaDoTraco(traco: TracoDaSombra, pxPorCasa: number): number {
   if (traco.tipo === 'pe') return Math.ceil(traco.largura * pxPorCasa) + raioDoPe(traco.largura, pxPorCasa) + 1
-  return 2 * raioDoSol(traco.sol.desfoque, pxPorCasa) + 1
+  return 2 * Math.ceil(raioDoSol(traco.sol.desfoque, pxPorCasa)) + 1
 }
 
 /** O escuro da faixa do pé, já amaciado. */
@@ -343,13 +354,22 @@ function escuroDoSol({ w, h, escala, dx, dy, pxPorCasa, larguraDoMapa, alturaDoM
   return escuro
 }
 
+/** Junta a sombra das casas com telhado, sem entrar em nenhuma delas: o corte é depois do amaciado, e fica embaixo do beiral. */
+function juntarOsTelhados(escuro: Float32Array, conta: Conta, telhados: readonly PeNoChao[], sol: SolDaCena, grid: number): void {
+  const { w, h, escala, dx, dy } = conta
+  const naRua = escuroDoSol(conta, telhados, sol, grid)
+  const deDentro = new Float32Array(w * h)
+  for (const { contornos } of telhados) encher(deDentro, w, h, contornos, escala, dx, dy)
+  for (let i = 0; i < escuro.length; i += 1) escuro[i] = Math.max(escuro[i], naRua[i] * (1 - deDentro[i]))
+}
+
 /**
  * Pinta um PEDAÇO do bloco em `alvo` (`ladoEmPx` ao quadrado, 4 bytes por px): branco com a transparência já
  * multiplicada; a cor entra na hora de pôr na tela. O resto do bloco não muda: arrastar uma mesa refaz só em volta dela,
  * e o pedaço emenda com o de antes sem costura, porque a conta é do ponto do mapa e não do pedaço.
  */
 export function pintarPedaco(pedido: PedidoDoBloco, pedaco: Pedaco, alvo: Uint8Array): void {
-  const { coluna, linha, lado, pxPorCasa, grid, traco, larguraDoMapa, alturaDoMapa, pes, soEm, fora, menos, junta } = pedido
+  const { coluna, linha, lado, pxPorCasa, grid, traco, larguraDoMapa, alturaDoMapa, pes, telhados = [], soEm, fora, menos, junta } = pedido
   const n = ladoEmPx(lado, pxPorCasa)
   const saida = new Uint32Array(alvo.buffer, alvo.byteOffset, n * n)
   // A folga em volta: até onde o que está fora do pedaço ainda alcança aqui dentro.
@@ -360,8 +380,10 @@ export function pintarPedaco(pedido: PedidoDoBloco, pedaco: Pedaco, alvo: Uint8A
   const dx = folga + BEIRADA - pedaco.x - coluna * pxPorCasa
   const dy = folga + BEIRADA - pedaco.y - linha * pxPorCasa
   const conta: Conta = { w, h, escala, dx, dy, pxPorCasa, larguraDoMapa, alturaDoMapa }
-  const queAlcancam = pes.filter((pe) => alcanca(alcanceDaSombra(pe.caixa, pe.altura, traco, grid), escala, dx, dy, w, h))
+  const osQueAlcancam = (lista: readonly PeNoChao[]): PeNoChao[] => lista.filter((pe) => alcanca(alcanceDaSombra(pe.caixa, pe.altura, traco, grid), escala, dx, dy, w, h))
+  const queAlcancam = osQueAlcancam(pes)
   const escuro = traco.tipo === 'pe' ? escuroDosPes(conta, queAlcancam, traco.largura) : escuroDoSol(conta, queAlcancam, traco.sol, grid)
+  if (traco.tipo === 'sol' && telhados.length > 0) juntarOsTelhados(escuro, conta, osQueAlcancam(telhados), traco.sol, grid)
   // O corpo sai depois do amaciado: a sombra acaba na beira dele, e não um pouco para dentro.
   if (fora !== undefined && fora.length > 0) {
     const corpos = new Float32Array(w * h)

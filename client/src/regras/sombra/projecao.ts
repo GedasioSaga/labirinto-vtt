@@ -14,6 +14,14 @@ export function alcanceDoSol(sol: Pick<SolDaCena, 'comprimento'>, altura: number
   return Math.max(0, Math.min(MAIOR_SOMBRA, altura * sol.comprimento))
 }
 
+/**
+ * O desvio (sigma, em casas) de uma borda deste `desfoque`: quem borra com uma gaussiana (o carimbo) fica com a mesma
+ * beira de quem passa duas médias de meia largura cada (a parede e o móvel, em `pixi/sombra/pinturaDoBloco.ts`).
+ */
+export function desvioDaBorda(desfoque: number): number {
+  return desfoque / Math.sqrt(6)
+}
+
 function area(anel: readonly RegionPoint[]): number {
   let soma = 0
   let a = anel[anel.length - 1]

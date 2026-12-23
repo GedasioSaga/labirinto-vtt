@@ -20,7 +20,7 @@ import {
 } from '../texturas/desenhado/carimbos'
 import { createBrilhoDosCarimbos, type BrilhoNoPalco } from './brilhoDosCarimbos'
 import type { MovimentoDasChamas } from './chamasDasFogueiras'
-import { cercaDaSombra, chaveDoSol, matrizAssada, pintarPedacoPadrao, porASombraDaPrevia, sombraNoPedaco, solDosCarimbos, texturaDaTela, type PedacoDeSombra, type SombraNoPedaco } from './sombra/sombraDoCarimbo'
+import { bordaDoSol, cercaDaSombra, chaveDoSol, matrizAssada, pintarPedacoPadrao, porASombraDaPrevia, sombraNoPedaco, solDosCarimbos, texturaDaTela, type PedacoDeSombra, type SombraNoPedaco } from './sombra/sombraDoCarimbo'
 
 export type { GiroDaSombra, PedacoDeSombra, SombraNoPedaco } from './sombra/sombraDoCarimbo'
 
@@ -232,7 +232,10 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
   sombras.label = 'carimbos-sombras'
   // A força da sombra única no período da tela (`lib/sombra.ts`): mais fraca à tarde e à noite. Com as sombras novas, a do sol.
   const aplicarForcaDaSombra = () => {
-    sombras.alpha = solDosCarimbos()?.forca ?? forcaDaSombraAgora(desenhadoAgora ? ALFA_DA_SOMBRA_DESENHADA : ALFA_DA_SOMBRA)
+    const sol = solDosCarimbos()
+    sombras.alpha = sol?.forca ?? forcaDaSombraAgora(desenhadoAgora ? ALFA_DA_SOMBRA_DESENHADA : ALFA_DA_SOMBRA)
+    // Multiplica, como a da parede e a do móvel: ao lado delas, a que cobre saía azulada.
+    for (const camada of [sombras, rascunhoSombras]) camada.blendMode = sol === null ? 'inherit' : 'multiply'
   }
   sombras.alpha = forcaDaSombraAgora(ALFA_DA_SOMBRA)
   sombras.once(
@@ -554,11 +557,12 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
     const lado = ladoDoPedacoNoMundo(mapa)
     const sol = solDosCarimbos()
     const doSol = chaveDoSol(sol)
+    const borda = bordaDoSol(sol, mapa.grid)
     const porPedaco = new Map<string, { ix: number; iy: number; itens: Array<{ c: Carimbo; arte: ArteNoPalco; sombra: SombraNoPedaco }> }>()
     for (const { c, arte } of lista) {
       if (arte.sombra === null) continue
       const item = { c, arte, sombra: sombraNoPedaco(c, arte, arte.sombra, mapa.grid, sol) }
-      const caixa = cercaDaSombra(item.sombra)
+      const caixa = cercaDaSombra(item.sombra, borda)
       for (let ix = Math.floor(caixa.x / lado); ix <= Math.floor((caixa.x + caixa.largura) / lado); ix++) {
         for (let iy = Math.floor(caixa.y / lado); iy <= Math.floor((caixa.y + caixa.altura) / lado); iy++) {
           const chave = `${ix},${iy}`
@@ -579,6 +583,7 @@ export function createCarimbosRenderer(opcoes: OpcoesDosCarimbos = {}): Carimbos
         lado,
         texels: texelsDoPedaco,
         sombras: grupo.itens.map(({ sombra }) => sombra),
+        borda,
         textura: existente?.sprite.texture,
       }
       const textura = pintarPedaco(pedaco)

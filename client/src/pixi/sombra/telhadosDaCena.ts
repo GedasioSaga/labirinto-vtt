@@ -1,0 +1,30 @@
+/**
+ * AS CASAS COM TELHADO na sombra do sol (22/12/2026, item 2): cada uma joga a sombra da planta inteira, e não só a das
+ * paredes. É o que faz as duas telas mostrarem o mesmo: de fora, a jogadora só conhece as paredes que já viu, mas o
+ * telhado ela vê inteiro. Nada a mais chega por aqui: a casa está no recorte dela ou não está.
+ */
+import { roomHasRoof } from '../../lib/roomOps'
+import { alturaDoTelhado } from '../../regras/sombra/alturas'
+import type { Region, RegionPoint, Wall } from '../../types/map'
+
+export interface TelhadoNaCena {
+  readonly pontos: readonly RegionPoint[]
+  /** Em casas; 0 = as paredes dela não fazem sombra, e o telhado também não. */
+  readonly altura: number
+  /** A opacidade da camada dele. */
+  readonly alfa: number
+}
+
+/**
+ * `alfaDe`: a opacidade do telhado nesta tela; 0 = ele não aparece. A casa em que a jogadora está vem sem o telhado e com
+ * a marca (`tetoAberto`): por fora ela segue lá, e a sombra não some quando ela entra.
+ */
+export function telhadosDaCena(regioes: readonly Region[], paredes: readonly Wall[], alfaDe: (r: Region) => number): TelhadoNaCena[] {
+  const saida: TelhadoNaCena[] = []
+  for (const r of regioes) {
+    if (r.points.length < 3 || !(roomHasRoof(r.room) || r.room?.tetoAberto === true)) continue
+    const alfa = alfaDe(r)
+    if (alfa > 0) saida.push({ pontos: r.points, altura: alturaDoTelhado(paredes.filter((w) => w.regionId === r.id)), alfa })
+  }
+  return saida
+}

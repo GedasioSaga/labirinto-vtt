@@ -22,6 +22,7 @@ import { wallWorldWidth } from '../drawWalls'
 import { espessuraDaPedra } from '../paredesDesenhadas'
 import type { LugarDaPeca, LugaresDaCena } from './lugarDaPeca'
 import type { CaixaDoPe, Contornos, PeNoChao } from './pinturaDoBloco'
+import type { TelhadoNaCena } from './telhadosDaCena'
 
 /** O redondo sem silhueta vira um polígono destes lados. */
 const LADOS_DA_ELIPSE = 28
@@ -260,6 +261,13 @@ function paredeComPe(w: Wall, grid: number, lugar: LugarDaPeca): PecaComPe {
   return pecaDeParede(eixo, retanguloDoEixo(eixo, 0), [[retanguloDoEixo({ ...eixo, meia: meiaDoCorpo(w, grid) }, 0)]], alturaDaParede(w), lugar)
 }
 
+/** A casa com telhado: só a sombra do sol a olha (`PecasDaCena.telhados`), e quem corta o de dentro é a pintura. */
+function casaComTelhado({ pontos, altura, alfa }: TelhadoNaCena): PecaComPe {
+  const contorno = [...pontos]
+  const pe: PeNoChao = { contornos: [contorno], parte: 1, forca: alfa, altura, caixa: caixaDe([contorno]) }
+  return { caixa: pe.caixa, doChao: false, deBaixo: false, altura, translucida: false, provisoria: false, pe: () => pe, corpo: () => [], passaSob: () => false }
+}
+
 /** Está em cena e barra o chão: a porta aberta o deixa livre, e o escondido no editor não aparece. */
 function paredeDePe(w: Wall): boolean {
   return !isHidden(w) && w.door?.open !== true
@@ -323,6 +331,8 @@ export interface PecasDaCena {
   readonly tapetes: ReadonlySet<PecaComPe>
   /** As que não cobrem a sombra: o corpo delas fica de fora da pintura. Quase sempre vazia. */
   readonly corpos: ReadonlySet<PecaComPe>
+  /** As casas com telhado: o sol faz delas um bloco só, visto da rua. Não têm faixa do pé. */
+  readonly telhados: ReadonlySet<PecaComPe>
 }
 
 /**
@@ -362,12 +372,13 @@ export function tracoDaCena(grid: number): string {
 }
 
 /** Quem monta as peças de uma cena: o que não mudou volta com a MESMA peça, e só o resto suja bloco. */
-export function criarLeitorDasPecas(): (paredes: readonly Wall[], objetos: readonly Prop[], grid: number, lugares: LugaresDaCena) => PecasDaCena {
+export function criarLeitorDasPecas(): (paredes: readonly Wall[], objetos: readonly Prop[], telhados: readonly TelhadoNaCena[], grid: number, lugares: LugaresDaCena) => PecasDaCena {
   let doGrid = 0
   let dasParedes = criarGuarda<Wall>()
   let dosObjetos = criarGuarda<Prop>()
   let dosCantos = new Map<string, PecaComPe>()
-  return (paredes, objetos, grid, lugares) => {
+  let dasCasas = new Map<string, PecaComPe>()
+  return (paredes, objetos, telhados, grid, lugares) => {
     if (grid !== doGrid) {
       doGrid = grid
       dasParedes = criarGuarda()
@@ -402,6 +413,10 @@ export function criarLeitorDasPecas(): (paredes: readonly Wall[], objetos: reado
     }
     dasParedes.virar()
     dosObjetos.virar()
-    return { comPe, tapetes, corpos }
+    dasCasas = new Map(telhados.map((casa) => {
+      const chave = JSON.stringify(casa)
+      return [chave, dasCasas.get(chave) ?? casaComTelhado(casa)]
+    }))
+    return { comPe, tapetes, corpos, telhados: new Set(dasCasas.values()) }
   }
 }

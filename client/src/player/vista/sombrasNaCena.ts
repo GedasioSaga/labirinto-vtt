@@ -6,7 +6,7 @@
 import { Container, Graphics, type Application } from 'pixi.js'
 import { contextoDoJogador } from '../../lib/camadas/doJogador'
 import { aImagemPinta } from '../../lib/importarMapa/paredesDaImagem'
-import { visibleProps, visibleWalls } from '../../lib/layers'
+import { visibleProps, visibleRegions, visibleWalls } from '../../lib/layers'
 import { definirSolDaCena, sombrasNovasLigadas } from '../../lib/sombra'
 import type { Vista } from '../../pixi/mapaDeLuz'
 import { novasMedidas, publicarMedidas, type MedidasDasSombras } from '../../pixi/sombra/medidas'
@@ -14,6 +14,7 @@ import { criarLugarDeBaixo, lugaresDaCena, NO_JOGADOR, type LugaresDaCena } from
 import { criarMoveisComTapete, type PintarMoveis } from '../../pixi/sombra/moveisComTapete'
 import { camadaDeSombra, ORCAMENTO_DO_QUADRO_MS } from '../../pixi/sombra/noEditor'
 import { criarSombraDoChao, type CenaDoChao } from '../../pixi/sombra/sombraDoChao'
+import { telhadosDaCena, type TelhadoNaCena } from '../../pixi/sombra/telhadosDaCena'
 import { solDaCena, type QuandoDoSol } from '../../regras/sombra/sol'
 import type { MapData, Periodo, Prop, Wall } from '../../types/map'
 import { criarParesDoJogador, entradaDoJogador } from '../pilhaDoJogador'
@@ -69,20 +70,21 @@ export function montarSombrasNaCena(
   deBaixo.mask = mascaraDeBaixo
   const lugarDeBaixo = criarLugarDeBaixo(sombrasDoChao)
   const paresDe = criarParesDoJogador()
-  let listas: { chave: readonly unknown[]; paredes: readonly Wall[]; objetos: readonly Prop[]; lugares: LugaresDaCena } | null = null
+  let listas: { chave: readonly unknown[]; paredes: readonly Wall[]; objetos: readonly Prop[]; telhados: readonly TelhadoNaCena[]; lugares: LugaresDaCena } | null = null
 
   function cenaDe(mapa: MapData, quando: QuandoDoSol): CenaDoChao | null {
     // `sombrasNovasLigadas` já traz o "Efeitos do mapa" dela e o modo leve (`redesenho.ts`).
     if (ctx.leve || !sombrasNovasLigadas() || mapa.sombras?.ligado !== true) return null
     const temImagem = ctx.temImagem()
-    const chave = [mapa.walls, mapa.props, mapa.hiddenLayers, mapa.camadasDoJogador, temImagem]
+    const chave = [mapa.walls, mapa.props, mapa.regions, mapa.hiddenLayers, mapa.camadasDoJogador, temImagem]
     if (listas === null || listas.chave.some((v, i) => v !== chave[i])) {
       const camadas = contextoDoJogador(mapa)
       const paredes = visibleWalls(mapa.walls, mapa.hiddenLayers).filter((w) => camadas.alfa(camadas.camadaDe('parede', w)) > 0 && !(temImagem && aImagemPinta(w)))
       const objetos = visibleProps(mapa.props, mapa.hiddenLayers).filter((p) => camadas.alfa(camadas.camadaDe('objeto', p)) > 0)
-      listas = { chave, paredes, objetos, lugares: lugaresDaCena(NO_JOGADOR, entradaDoJogador(mapa, paresDe(mapa)), camadas.camadaDe, paredes, objetos) }
+      const telhados = telhadosDaCena(visibleRegions(mapa.regions, mapa.hiddenLayers), mapa.walls, (r) => camadas.alfa(camadas.camadaDe('telhado', r)))
+      listas = { chave, paredes, objetos, telhados, lugares: lugaresDaCena(NO_JOGADOR, entradaDoJogador(mapa, paresDe(mapa)), camadas.camadaDe, paredes, objetos) }
     }
-    return { chave: mapa.id, paredes: listas.paredes, objetos: listas.objetos, lugares: listas.lugares, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, pe: mapa.sombras.pe, sol: solDaCena(mapa.sombras, quando) }
+    return { chave: mapa.id, paredes: listas.paredes, objetos: listas.objetos, telhados: listas.telhados, lugares: listas.lugares, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, pe: mapa.sombras.pe, sol: solDaCena(mapa.sombras, quando) }
   }
 
   return {

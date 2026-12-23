@@ -14,6 +14,7 @@ import { criarBlocosDaSombra, type BlocosDaSombra, type CenaDosBlocos } from './
 import type { LugaresDaCena } from './lugarDaPeca'
 import type { MedidasDasSombras } from './medidas'
 import { carregarSilhuetas, criarLeitorDasPecas, tracoDaCena, type PecasDaCena } from './pecasDaSombra'
+import type { TelhadoNaCena } from './telhadosDaCena'
 
 /** Quanto a sombra de antes e a nova levam para se cruzar. */
 const CRUZAMENTO_MS = 260
@@ -25,6 +26,8 @@ export interface CenaDoChao {
   readonly chave: string
   readonly paredes: readonly Wall[]
   readonly objetos: readonly Prop[]
+  /** As casas com telhado (`telhadosDaCena`); a mesma referência enquanto nada muda. */
+  readonly telhados: readonly TelhadoNaCena[]
   /** A altura de cada um na pilha de camadas; a mesma referência enquanto nada muda. */
   readonly lugares: LugaresDaCena
   readonly grid: number
@@ -93,10 +96,10 @@ export function criarSombraDoChao(ctx: { readonly pedir: () => void; readonly me
   function lerPecas(cena: CenaDoChao): PecasLidas {
     const traco = tracoDaCena(cena.grid)
     const mesma = lidas !== null && lidas.traco === traco && lidas.cena.chave === cena.chave && lidas.cena.grid === cena.grid
-    if (lidas !== null && mesma && lidas.cena.paredes === cena.paredes && lidas.cena.objetos === cena.objetos && lidas.cena.lugares === cena.lugares) return lidas
+    if (lidas !== null && mesma && lidas.cena.paredes === cena.paredes && lidas.cena.objetos === cena.objetos && lidas.cena.telhados === cena.telhados && lidas.cena.lugares === cena.lugares) return lidas
     // O contorno guardado é do desenho de antes: o mesmo móvel sai noutro com o estilo trocado.
     if (lidas !== null && lidas.traco !== traco) ler = criarLeitorDasPecas()
-    return { cena, traco, pecas: ler(cena.paredes, cena.objetos, cena.grid, cena.lugares) }
+    return { cena, traco, pecas: ler(cena.paredes, cena.objetos, cena.telhados, cena.grid, cena.lugares) }
   }
 
   function largarOSol(): void {

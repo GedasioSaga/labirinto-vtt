@@ -10,7 +10,7 @@ import './sombrasDaCena.css'
 const TEXTOS = {
   titulo: 'Sombras',
   chave: 'Sombra macia no chão',
-  sobre: 'As paredes, os móveis e os carimbos fazem sombra no chão, e o topo deles fica limpo. Os jogadores veem igual.',
+  sobre: 'As paredes, os telhados, os móveis e os carimbos fazem sombra no chão, e o topo deles fica limpo. Os jogadores veem igual.',
   desligada: 'Desligado, cada parede, móvel e carimbo fica com a sombra de antes.',
   pe: 'No pé da parede e do móvel',
   largura: 'Largura',

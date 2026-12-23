@@ -1,7 +1,8 @@
 /**
  * A SOMBRA DE CADA CARIMBO na camada delas (22/12/2026, item 2; as contas de antes saíram de `pixi/drawCarimbos.ts`): a
- * silhueta já assada, na caixa dela, e o que o sol da cena muda nela. A silhueta foi assada com a direção de sempre; com
- * o sol novo, uma matriz a leva dali para onde ele manda, sem assar outra. Sem as sombras novas, nada muda.
+ * silhueta já assada, na caixa dela, e o que o sol da cena muda nela. A silhueta foi assada com a direção de sempre e a
+ * beira quase firme; com o sol novo, uma matriz a leva dali para onde ele manda, sem assar outra, e a borda macia é do
+ * pedaço inteiro, na mesma medida da parede e do móvel. Sem as sombras novas, nada muda.
  */
 import { CanvasSource, Matrix, Texture, type Sprite } from 'pixi.js'
 import { carimboDoCatalogo } from '../../carimbos/catalogo'
@@ -10,7 +11,7 @@ import { ehTipoImportado } from '../../lib/carimbos'
 import { DIRECAO_DA_SOMBRA, solDaCenaAgora, sombrasNovasLigadas } from '../../lib/sombra'
 import { ANDAR_DO_CARIMBO, carimboDeCima } from '../../regras/carimbosDeCima'
 import { alturaDoCarimbo } from '../../regras/sombra/alturas'
-import { MAIOR_SOMBRA } from '../../regras/sombra/projecao'
+import { desvioDaBorda, MAIOR_SOMBRA } from '../../regras/sombra/projecao'
 import type { SolDaCena } from '../../regras/sombra/sol'
 import type { TexturaDoCarimbo } from '../../texturas/desenhado/carimbos'
 import type { Carimbo } from '../../types/map'
@@ -52,6 +53,8 @@ export interface PedacoDeSombra {
   lado: number
   texels: number
   sombras: SombraNoPedaco[]
+  /** O desvio da borda macia (`bordaDoSol`), em px de mundo; 0 = como a silhueta foi assada. */
+  borda: number
   /** A textura que este pedaço já tinha: a pintura padrão repinta a tela dela no lugar, sem alocar outra. */
   textura?: Texture
 }
@@ -76,6 +79,10 @@ const SOL_DE_CONTATO: SolDaCena = { ...DIRECAO_DA_SOMBRA, comprimento: 0.12, des
 /** O rastro repete a silhueta a cada tanto do tamanho dela; menos que isto entre duas não aparece. */
 const PASSO_DO_RASTRO = 0.16
 const MAXIMO_NO_RASTRO = 8
+/** Até onde uma borda chega, em desvios: além disto não sobra nada que se veja. */
+const DESVIOS_DA_BORDA = 3
+/** O desvio, em px, com que o borrão ainda sai liso: a borda maior é borrada numa tela menor, e custa o mesmo. */
+const DESVIO_NA_TELA_PEQUENA = 2
 
 /** O sol dos carimbos agora; `null` = as sombras novas estão desligadas e vale a sombra assada, como sempre foi. */
 export function solDosCarimbos(): SolDaCena | null {
@@ -84,7 +91,12 @@ export function solDosCarimbos(): SolDaCena | null {
 
 /** Muda = as sombras saem noutro lugar. A força é só a opacidade da camada. */
 export function chaveDoSol(sol: SolDaCena | null): string {
-  return sol === null ? '' : `${sol.x.toFixed(4)},${sol.y.toFixed(4)},${sol.comprimento}`
+  return sol === null ? '' : `${sol.x.toFixed(4)},${sol.y.toFixed(4)},${sol.comprimento},${sol.desfoque}`
+}
+
+/** A borda macia do sol, em px de mundo. */
+export function bordaDoSol(sol: SolDaCena | null, grid: number): number {
+  return sol === null ? 0 : desvioDaBorda(sol.desfoque) * grid
 }
 
 /** Quantas vezes a altura do desenho a peça tem: a escolhida pelo mestre, a da tabela dos vistos de cima, ou a do próprio desenho. */
@@ -146,8 +158,14 @@ function matrizNoMundo({ giro, sol }: SombraNoPedaco): Matriz | null {
   return sol === undefined ? girada : multiplicar(sol.matriz, girada)
 }
 
-/** A caixa que a sombra ocupa no mundo, já girada e no sol: é por ela que o pedaço sabe que a sombra cai nele. */
-export function cercaDaSombra(sombra: SombraNoPedaco): Caixa {
+/** A caixa que a sombra ocupa no mundo, já girada, no sol e com a borda macia: é por ela que o pedaço sabe que a sombra cai nele. */
+export function cercaDaSombra(sombra: SombraNoPedaco, borda: number): Caixa {
+  const { x, y, largura, altura } = semABorda(sombra)
+  const folga = DESVIOS_DA_BORDA * borda
+  return { x: x - folga, y: y - folga, largura: largura + 2 * folga, altura: altura + 2 * folga }
+}
+
+function semABorda(sombra: SombraNoPedaco): Caixa {
   const m = matrizNoMundo(sombra)
   if (m === null) return { x: sombra.x, y: sombra.y, largura: sombra.largura, altura: sombra.altura }
   const { x: rx, y: ry } = sombra.sol?.rastro ?? { x: 0, y: 0 }
@@ -170,25 +188,17 @@ export function texturaDaTela(tela: HTMLCanvasElement): Texture {
   return new Texture({ source: new CanvasSource({ resource: tela, autoGenerateMipmaps: true, scaleMode: 'linear' }) })
 }
 
-/** A pintura padrão do pedaço: as silhuetas numa tela opaca, na resolução do pedaço. */
-export function pintarPedacoPadrao(pedaco: PedacoDeSombra): Texture | null {
-  const anterior = pedaco.textura?.source.resource
-  const tela = anterior instanceof HTMLCanvasElement && anterior.width === pedaco.texels ? anterior : document.createElement('canvas')
-  tela.width = pedaco.texels
-  tela.height = pedaco.texels
-  const g = tela.getContext('2d')
-  if (g === null) return null
-  g.clearRect(0, 0, pedaco.texels, pedaco.texels)
-  const k = pedaco.texels / pedaco.lado
-  for (const s of pedaco.sombras) {
+/** As silhuetas em `g`, com o ponto (`x0`, `y0`) do mundo no canto e `k` px por px de mundo. */
+function porAsSilhuetas(g: CanvasRenderingContext2D, sombras: readonly SombraNoPedaco[], x0: number, y0: number, k: number): void {
+  for (const s of sombras) {
     if (s.giro === undefined && s.sol === undefined) {
-      g.drawImage(s.silhueta, (s.x - pedaco.x) * k, (s.y - pedaco.y) * k, s.largura * k, s.altura * k)
+      g.drawImage(s.silhueta, (s.x - x0) * k, (s.y - y0) * k, s.largura * k, s.altura * k)
       continue
     }
     if (s.giro !== undefined && s.sol === undefined) {
       // A silhueta do importado girado: gira em volta do meio da sombra, como o corpo em volta do dele.
       g.save()
-      g.translate((s.giro.px - pedaco.x) * k, (s.giro.py - pedaco.y) * k)
+      g.translate((s.giro.px - x0) * k, (s.giro.py - y0) * k)
       g.rotate(s.giro.rad)
       g.drawImage(s.silhueta, (s.x - s.giro.px) * k, (s.y - s.giro.py) * k, s.largura * k, s.altura * k)
       g.restore()
@@ -199,11 +209,53 @@ export function pintarPedacoPadrao(pedaco: PedacoDeSombra): Texture | null {
     const { x, y, vezes } = s.sol?.rastro ?? { x: 0, y: 0, vezes: 0 }
     for (let i = 0; i <= vezes; i += 1) {
       const volta = vezes === 0 ? 0 : i / vezes
-      g.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, (m[4] - x * volta - pedaco.x) * k, (m[5] - y * volta - pedaco.y) * k)
+      g.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, (m[4] - x * volta - x0) * k, (m[5] - y * volta - y0) * k)
       g.drawImage(s.silhueta, s.x, s.y, s.largura, s.altura)
     }
     g.setTransform(1, 0, 0, 1, 0, 0)
   }
+}
+
+/** A tela em que o borrão é feito, uma só para todos os pedaços. */
+let telaDoBorrao: HTMLCanvasElement | null = null
+
+/**
+ * As mesmas silhuetas com a borda macia: juntas numa tela com folga em volta, o borrão leva todas para o pedaço de uma
+ * vez, e onde duas se cruzam não escurece em dobro. A folga traz a beira da sombra que está logo fora dele, e os
+ * vizinhos emendam. Sem `filter` (Safari antigo) a borda fica firme, como a da silhueta.
+ */
+function porAsSilhuetasMacias(g: CanvasRenderingContext2D, { sombras, x, y, lado, texels, borda }: PedacoDeSombra): void {
+  const k = texels / lado
+  const menor = Math.max(1, (borda * k) / DESVIO_NA_TELA_PEQUENA)
+  const escala = k / menor
+  const folga = Math.ceil(DESVIOS_DA_BORDA * borda * escala) + 1
+  const n = Math.ceil(lado * escala) + 2 * folga
+  telaDoBorrao ??= document.createElement('canvas')
+  // Trocar o tamanho também a limpa.
+  telaDoBorrao.width = n
+  telaDoBorrao.height = n
+  const pequena = telaDoBorrao.getContext('2d')
+  if (pequena === null) return
+  porAsSilhuetas(pequena, sombras, x - folga / escala, y - folga / escala, escala)
+  // A tela por cima dela mesma, borrada: 'copy' deixa só o que saiu do borrão.
+  pequena.globalCompositeOperation = 'copy'
+  pequena.filter = `blur(${(borda * escala).toFixed(2)}px)`
+  pequena.drawImage(telaDoBorrao, 0, 0)
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(telaDoBorrao, -folga * menor, -folga * menor, n * menor, n * menor)
+}
+
+/** A pintura padrão do pedaço: as silhuetas numa tela, na resolução do pedaço, com a borda que o sol pede. */
+export function pintarPedacoPadrao(pedaco: PedacoDeSombra): Texture | null {
+  const anterior = pedaco.textura?.source.resource
+  const tela = anterior instanceof HTMLCanvasElement && anterior.width === pedaco.texels ? anterior : document.createElement('canvas')
+  tela.width = pedaco.texels
+  tela.height = pedaco.texels
+  const g = tela.getContext('2d')
+  if (g === null) return null
+  g.clearRect(0, 0, pedaco.texels, pedaco.texels)
+  if (pedaco.borda > 0) porAsSilhuetasMacias(g, pedaco)
+  else porAsSilhuetas(g, pedaco.sombras, pedaco.x, pedaco.y, pedaco.texels / pedaco.lado)
   if (pedaco.textura !== undefined && tela === anterior) {
     // A mesma tela: só sobe os pixels novos para a placa de vídeo.
     pedaco.textura.source.update()

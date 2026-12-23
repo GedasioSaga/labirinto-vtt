@@ -256,6 +256,7 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
     sujarADiferenca(antes.pecas.comPe, cena.pecas.comPe, cena)
     sujarADiferenca(antes.pecas.tapetes, cena.pecas.tapetes, cena)
     sujarADiferenca(antes.pecas.corpos, cena.pecas.corpos, cena)
+    if (cena.traco.tipo === 'sol') sujarADiferenca(antes.pecas.telhados, cena.pecas.telhados, cena)
   }
 
   /** Põe na tela a imagem que acabou de ser pintada; a que não escurece nada não ocupa a placa de vídeo. */
@@ -313,10 +314,11 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
         pes.push({ peca, pe: peca.pe() })
         if (performance.now() > ate + TOLERANCIA_DOS_CONTORNOS_MS) return false
       }
+      const telhados = traco.tipo === 'pe' ? [] : [...pecas.telhados].filter((p) => cruza(alcanceDaSombra(p.caixa, p.altura, traco, grid), x0, y0, x1, y1)).map((p) => p.pe())
       const aqui = (lista: ReadonlySet<PecaComPe>): PecaComPe[] => [...lista].filter((p) => cruza(p.caixa, x0, y0, x1, y1))
       const corpos = aqui(pecas.corpos)
       const osQueDeixamVer = corpos.filter((p) => p.translucida).flatMap((p) => p.corpo())
-      pintar(bloco.chao, { ...pedido, pes: pes.filter((p) => !p.peca.deBaixo).map((p) => p.pe), fora: corpos.flatMap((p) => p.corpo()) }, pedaco, n)
+      pintar(bloco.chao, { ...pedido, pes: pes.filter((p) => !p.peca.deBaixo).map((p) => p.pe), telhados, fora: corpos.flatMap((p) => p.corpo()) }, pedaco, n)
       if (corpos.some((p) => p.deBaixo) || pes.some((p) => p.peca.deBaixo)) {
         // Todos os pés, e só o que passa do que a do chão já pintou: no canto das duas, a tela junta as duas saídas.
         pintar(bloco.deBaixo, { ...pedido, pes: pes.map((p) => p.pe), fora: osQueDeixamVer, menos: pixelsDe(bloco.chao, n) }, pedaco, n)
@@ -326,7 +328,7 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
       if (tapetes.length === 0) limpar(bloco.tapete, pedido, pedaco, n)
       tapetes.forEach(({ soEm, sobEles }, i) => {
         const quemEscurece = pes.filter((p) => !p.peca.doChao && !sobEles.has(p.peca))
-        pintar(bloco.tapete, { ...pedido, pes: quemEscurece.map((p) => p.pe), soEm, fora: osQueDeixamVer, junta: i > 0 }, pedaco, n)
+        pintar(bloco.tapete, { ...pedido, pes: quemEscurece.map((p) => p.pe), telhados, soEm, fora: osQueDeixamVer, junta: i > 0 }, pedaco, n)
       })
       bloco.pendentes.shift()
       medidas.refeitos += 1

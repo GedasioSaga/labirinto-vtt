@@ -7,16 +7,17 @@
 import { Container, type Application } from 'pixi.js'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { MODELO_PADRAO, type ItemPorTipo } from '../../lib/camadas/padrao'
-import { visibleProps, visibleWalls } from '../../lib/layers'
+import { visibleProps, visibleRegions, visibleWalls } from '../../lib/layers'
 import { definirSolDaCena } from '../../lib/sombra'
 import { solDaCena, type QuandoDoSol } from '../../regras/sombra/sol'
-import type { MapData, Periodo, Prop, Wall } from '../../types/map'
+import type { MapData, Periodo, Prop, Region, Wall } from '../../types/map'
 import type { Vista } from '../mapaDeLuz'
 import { criarParesDoEditor } from '../paresDoEditor'
 import { criarLugarDeBaixo, lugaresDaCena, NO_EDITOR, type LugaresDaCena } from './lugarDaPeca'
 import { novasMedidas, publicarMedidas, type MedidasDasSombras } from './medidas'
 import { porNoTapete } from './noTapete'
 import { criarSombraDoChao, type CenaDoChao, type SombraDoChao } from './sombraDoChao'
+import { telhadosDaCena, type TelhadoNaCena } from './telhadosDaCena'
 
 export interface ContextoDasSombrasNoEditor {
   readonly app: Application
@@ -66,6 +67,7 @@ export function camadaDeSombra(nome: string): Container {
 interface QuemAparece {
   readonly paredes: readonly Wall[]
   readonly objetos: readonly Prop[]
+  readonly telhados: readonly TelhadoNaCena[]
   readonly lugares: LugaresDaCena
 }
 
@@ -74,7 +76,7 @@ function criarFiltro(): (mapa: MapData, comoJogador: boolean) => QuemAparece {
   let antes: (QuemAparece & { chave: readonly unknown[] }) | null = null
   const paresDe = criarParesDoEditor()
   return (mapa, comoJogador) => {
-    const chave = [mapa.walls, mapa.props, mapa.hiddenLayers, mapa.ocultasDoJogador, mapa.opacidadeDasCamadas, mapa.modeloCamadas, mapa.versaoDasCamadas, comoJogador]
+    const chave = [mapa.walls, mapa.props, mapa.regions, mapa.hiddenLayers, mapa.ocultasDoJogador, mapa.opacidadeDasCamadas, mapa.modeloCamadas, mapa.versaoDasCamadas, comoJogador]
     if (antes !== null && antes.chave.every((v, i) => v === chave[i])) return antes
     const camadas = contextoDeCamadas(mapa)
     const aparece = <K extends 'parede' | 'objeto'>(tipo: K, item: ItemPorTipo[K]): boolean =>
@@ -82,8 +84,15 @@ function criarFiltro(): (mapa: MapData, comoJogador: boolean) => QuemAparece {
     const paredes = visibleWalls(mapa.walls, mapa).filter((w) => aparece('parede', w))
     // O objeto secreto sai como fantasma no editor, e fantasma não tem pé; para os jogadores ele nem existe.
     const objetos = visibleProps(mapa.props, mapa).filter((p) => p.secret !== true && aparece('objeto', p))
+    // O telhado que o mestre escondeu, ou que os jogadores não veem, não joga sombra; as paredes da casa seguem com a delas.
+    const alfaDoTelhado = (r: Region): number => {
+      const camada = camadas.camadaDe('telhado', r)
+      const some = !camadas.mestreVe(camada) || (comoJogador && (r.secret === true || !camadas.jogadorVeItem('telhado', r)))
+      return some ? 0 : camadas.alfa(camada)
+    }
+    const telhados = telhadosDaCena(visibleRegions(mapa.regions, mapa), mapa.walls, alfaDoTelhado)
     const entrada = { modelo: mapa.modeloCamadas ?? MODELO_PADRAO, alfa: camadas.alfa, pares: paresDe(mapa) }
-    antes = { chave, paredes, objetos, lugares: lugaresDaCena(NO_EDITOR, entrada, camadas.camadaDe, paredes, objetos) }
+    antes = { chave, paredes, objetos, telhados, lugares: lugaresDaCena(NO_EDITOR, entrada, camadas.camadaDe, paredes, objetos) }
     return antes
   }
 }
@@ -102,8 +111,8 @@ export function criarSombrasNoEditor(ctx: ContextoDasSombrasNoEditor): SombrasNo
 
   function cenaDe(mapa: MapData, piso: number, comoJogador: boolean): CenaDoChao | null {
     if (mapa.sombras?.ligado !== true) return null
-    const { paredes, objetos, lugares } = filtrar(mapa, comoJogador)
-    return { chave: `${mapa.id}|${piso}`, paredes, objetos, lugares, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, pe: mapa.sombras.pe, sol: solDaCena(mapa.sombras, agora) }
+    const { paredes, objetos, telhados, lugares } = filtrar(mapa, comoJogador)
+    return { chave: `${mapa.id}|${piso}`, paredes, objetos, telhados, lugares, grid: mapa.grid, larguraDoMapa: mapa.width, alturaDoMapa: mapa.height, pe: mapa.sombras.pe, sol: solDaCena(mapa.sombras, agora) }
   }
 
   function largarImagem(): void {

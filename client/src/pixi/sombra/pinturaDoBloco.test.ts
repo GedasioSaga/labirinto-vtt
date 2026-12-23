@@ -80,6 +80,7 @@ function escurosDaParede(camada: CamadaId | undefined, alfa: number): Record<'to
     chave: 'cena',
     paredes: [w],
     objetos: [],
+    telhados: [],
     lugares: lugaresDaCena(NO_EDITOR, { modelo: MODELO_PADRAO, alfa: () => alfa, pares }, camadas.camadaDe, [w], []),
     grid: GRID,
     larguraDoMapa: 20,

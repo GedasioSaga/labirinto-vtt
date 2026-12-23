@@ -24,6 +24,11 @@ export function alturaDaParede(wall: Pick<Wall, 'thickness' | 'alturaDaSombra'>)
   return wall.alturaDaSombra ?? ALTURA_DA_PAREDE
 }
 
+/** O telhado pousa na parede mais alta da casa; sem parede nenhuma (a tenda, ou a casa que a jogadora só vê de fora), numa comum. */
+export function alturaDoTelhado(paredes: readonly Pick<Wall, 'thickness' | 'alturaDaSombra'>[]): number {
+  return paredes.length === 0 ? ALTURA_DA_PAREDE : Math.max(...paredes.map(alturaDaParede))
+}
+
 /** Quanto a ficha está acima do chão, em casas: a sombra dela se afasta do pé. A conta é a da regra do movimento. */
 export function elevacaoDaFicha(token: Pick<Token, 'movimento'>): number {
   return alturaDaFicha(token)
