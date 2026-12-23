@@ -1,0 +1,457 @@
+/*
+ * A MESA DE ALQUIMIA na tela do jogador: tela cheia por cima do mapa. Porte do protótipo aprovado pelo dono (23/12/2026), com os
+ * mesmos tokens do programa (client/src/theme.ts). Tudo mora embaixo de `.alquimia` ou leva `alq-` no nome.
+ */
+.alquimia {
+  --pedra: #1a1a1e;
+  --pedra-alta: #232328;
+  --pedra-toque: #2c2c33;
+  --linha: rgba(255, 255, 255, 0.08);
+  --linha-forte: rgba(255, 255, 255, 0.16);
+  --pergaminho: #eceae4;
+  --apagado: #a2a09a;
+  --latao: #e0a44a;
+  --latao-claro: #f3ba66;
+  --latao-leve: rgba(224, 164, 74, 0.14);
+  --sobre-latao: #1c1608;
+  --ruim: #eb9086;
+  --papel: #efe6cf;
+  --tinta: #26201a;
+  --tinta-fraca: #6a5c46;
+  --filete: rgba(74, 54, 28, 0.24);
+  --display: 'Sitka Banner', 'Sitka Display', Sitka, Constantia, Georgia, serif;
+  --impressa: 'Sitka Text', Constantia, Georgia, serif;
+  --sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --sai: cubic-bezier(0.23, 1, 0.32, 1);
+
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: auto;
+  background: #121214;
+  color: var(--pergaminho);
+  font: 400 13px/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  transition: opacity 180ms var(--sai);
+}
+@starting-style {
+  .alquimia { opacity: 0; }
+}
+.alquimia *, .alquimia *::before { box-sizing: border-box; }
+.alquimia :is(h1, h2, h3, p) { margin: 0; padding: 0; }
+.alquimia button { font: inherit; color: inherit; }
+.alquimia :focus-visible { outline: none; box-shadow: 0 0 0 2px #1a1a1e, 0 0 0 4px var(--latao); }
+
+/* ─── Topo ─────────────────────────────────────────────────────────────── */
+.alq-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--linha);
+  background: var(--pedra);
+}
+.alq-nome { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 14px; }
+.alq-nome h1 { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 20px/1.2 var(--display); }
+.alq-nome p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--apagado); }
+.alquimia h2 { font: 600 15px/1.2 var(--display); margin-bottom: 10px; }
+
+.alq-botao {
+  flex: none;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--linha-forte);
+  background: var(--pedra-alta);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 140ms var(--sai), background-color 140ms ease;
+}
+.alquimia .alq-botao.forte { background: var(--latao); border-color: transparent; color: var(--sobre-latao); font-weight: 600; }
+.alq-botao:active, .alq-vaga:active, .alq-linha:active { transform: scale(0.97); }
+.alq-botao[disabled] { opacity: 0.45; cursor: default; transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .alq-botao:not([disabled]):hover, .alq-vaga:hover { background: var(--pedra-toque); }
+  .alquimia .alq-botao.forte:not([disabled]):hover { background: var(--latao-claro); }
+  .alq-linha:hover { background: rgba(120, 84, 36, 0.1); }
+}
+
+/* ─── As três colunas ──────────────────────────────────────────────────── */
+.alq-mesa {
+  --e: clamp(176px, 16.2vw, 248px);
+  --d: clamp(206px, 19.3vw, 296px);
+  display: grid;
+  grid-template-columns: var(--e) minmax(0, 1fr) var(--d);
+  gap: 20px;
+  min-width: 800px;
+  min-height: 280px;
+  height: min(100%, calc((100vw - var(--e) - var(--d) - 80px) / 1.6 + 124px));
+  align-self: center;
+  padding: 16px 20px;
+}
+
+/* ─── Mochila ──────────────────────────────────────────────────────────── */
+.alq-mochila { display: flex; flex-direction: column; min-height: 0; }
+.alq-grade { display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: minmax(0, 178px); gap: 10px; min-height: 0; }
+.alq-vaga {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 0;
+  padding: 24px 6px 10px;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--pedra);
+  cursor: grab;
+  touch-action: none;
+  transition: transform 140ms var(--sai), background-color 140ms ease, opacity 160ms ease;
+}
+.alq-icone { display: block; pointer-events: none; }
+.alq-icone svg { display: block; width: 100%; height: 100%; }
+.alq-vaga .alq-icone { flex: none; width: 82px; height: 82px; }
+.alq-vaga .nome { margin-top: 4px; font-weight: 600; font-size: 13.5px; line-height: 1.2; text-align: center; }
+.alq-vaga .tema { font-size: 11.5px; line-height: 1.3; text-align: center; color: var(--apagado); }
+.alq-vaga .conta { position: absolute; right: 10px; top: 8px; font: 600 13px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--apagado); }
+.alq-vaga[aria-pressed='true'] { border-color: var(--latao); background: var(--latao-leve); }
+.alq-vaga[aria-disabled='true'] { opacity: 0.42; cursor: default; }
+/* Mochila cheia de plantas, quando a tabela crescer: três colunas, sem o tema embaixo do nome. */
+.alq-grade:has(.alq-vaga:nth-child(9)) { flex: 0 1 480px; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 6px; }
+.alq-grade:has(.alq-vaga:nth-child(9)) .alq-vaga { justify-content: center; padding: 3px 2px 5px; }
+.alq-grade:has(.alq-vaga:nth-child(9)) .alq-icone { width: 44px; height: 44px; }
+.alq-grade:has(.alq-vaga:nth-child(9)) .nome { font-size: 10.5px; font-weight: 400; }
+.alq-grade:has(.alq-vaga:nth-child(9)) .tema { display: none; }
+
+/* ─── O palco ──────────────────────────────────────────────────────────── */
+.alq-centro { container-type: size; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0; }
+.alq-palco {
+  container: palco / inline-size;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  width: min(100cqw, calc((100cqh - var(--pe, 92px)) * 1.6));
+  border-radius: 14px;
+  overflow: hidden;
+  background: #17110c;
+  box-shadow: 0 0 0 1px var(--linha), 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+.alquimia .alq-palco:focus-visible { box-shadow: 0 0 0 1px var(--linha), 0 12px 32px rgba(0, 0, 0, 0.4); }
+.alq-palco canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.alq-palco.jogando { cursor: none; }
+.alq-bancada, .alq-comeco { position: absolute; inset: 0; }
+
+.alq-lugar {
+  position: absolute;
+  width: 15%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.alq-lugar.vazio { border: 2px dashed rgba(255, 236, 200, 0.2); cursor: default; }
+.alq-lugar.alvo { border: 2px solid var(--latao-claro); background: rgba(243, 186, 102, 0.14); }
+.alq-lugar .alq-icone {
+  position: absolute;
+  inset: 2%;
+  filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.42));
+  transition: transform 150ms var(--sai), opacity 150ms var(--sai);
+}
+.alq-lugar .alq-icone.direto { transition: none; }
+@starting-style {
+  .alq-lugar .alq-icone { opacity: 0; transform: translateY(-14px) scale(0.95); }
+}
+.alq-saida { pointer-events: none; border: 0; }
+.alq-saida .alq-icone { inset: 4%; }
+.alq-rotulo {
+  position: absolute;
+  width: 17%;
+  transform: translate(-50%, 0);
+  font: 500 13px/1.2 var(--sans);
+  text-align: center;
+  color: #f1e6cf;
+  text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+.alq-leitura {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  width: 74%;
+  transform: translateX(-50%);
+  text-align: center;
+  text-shadow: 0 1px 3px #000, 0 0 14px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+.alq-leitura strong { display: block; font: 600 27px/1.2 var(--display); color: #f6ead0; }
+.alq-leitura span { color: #dccfb4; }
+
+/* ─── Por cima da mesa ─────────────────────────────────────────────────── */
+.alq-comeco { display: grid; place-items: end center; padding: 0 0 3.5%; pointer-events: none; }
+/* No alambique o frasco fica no pé da mesa: o cartão vai para o vão entre os bicos e ele. */
+.alq-comeco[data-gesto='extrair'] { place-items: center; padding: 6% 0 0; }
+.alq-comeco-cartao {
+  display: grid;
+  gap: min(5px, 0.6cqw);
+  max-width: 78%;
+  padding: min(13px, 1.5cqw) min(24px, 2.8cqw) min(15px, 1.7cqw);
+  border-radius: 14px;
+  background: rgba(26, 20, 14, 0.95);
+  box-shadow: 0 0 0 1px rgba(224, 164, 74, 0.34), 0 12px 32px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  transition: opacity 200ms var(--sai), transform 200ms var(--sai);
+}
+.alq-comeco strong { font: 600 clamp(14px, 2.7cqw, 23px)/1.2 var(--display); color: var(--latao-claro); }
+.alq-comeco .faz { font-size: clamp(10.5px, 1.8cqw, 16px); line-height: 1.4; text-wrap: balance; }
+.alq-comeco em { font-style: normal; font-size: clamp(10px, 1.55cqw, 13.5px); color: var(--latao-claro); }
+/* A dica fica na tela a etapa inteira, no pé da mesa, onde nenhuma cena tem nada. */
+.alq-dica {
+  position: absolute;
+  left: 50%;
+  bottom: 1.6%;
+  max-width: 94%;
+  transform: translateX(-50%);
+  border-radius: 9px;
+  background: rgba(22, 16, 11, 0.86);
+  font-size: clamp(10.5px, 1.85cqw, 16px);
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.alquimia .alq-dica { padding: min(5px, 0.6cqw) min(16px, 1.8cqw) min(6px, 0.7cqw); }
+.alq-dica[data-tom='perigo'] { background: #5a2018; color: #ffe3d6; }
+.alq-legenda {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  border-radius: 10px;
+  background: var(--papel);
+  color: var(--tinta);
+  font: 600 clamp(11px, 2.15cqw, 19px)/1.2 var(--impressa);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 160ms var(--sai), transform 160ms var(--sai);
+}
+.alquimia .alq-legenda { padding: min(6px, 0.8cqw) min(15px, 1.8cqw) min(8px, 1cqw); }
+.alq-painel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(12, 8, 5, 0.58);
+  transition: opacity 180ms ease;
+}
+.alq-painel-cartao {
+  display: grid;
+  justify-items: center;
+  gap: min(8px, 1cqw);
+  max-width: min(560px, 88%);
+  padding: min(22px, 2.6cqw) min(30px, 3.4cqw) min(24px, 2.8cqw);
+  border-radius: 14px;
+  background: rgba(26, 20, 14, 0.97);
+  box-shadow: 0 0 0 1px rgba(224, 164, 74, 0.34), 0 14px 40px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+.alq-painel strong { font: 600 clamp(17px, 3.4cqw, 29px)/1.2 var(--display); color: var(--latao-claro); }
+.alq-painel strong[data-tom='ruim'] { color: var(--ruim); }
+.alq-painel p { font-size: clamp(11.5px, 1.9cqw, 16.5px); line-height: 1.45; text-wrap: balance; }
+.alq-painel .pe { display: flex; gap: 8px; margin-top: min(8px, 1cqw); }
+.alq-carimbo {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  padding: 9px 24px 11px;
+  transform: translate(-50%, -50%);
+  border-radius: 9px;
+  background: rgba(26, 20, 14, 0.92);
+  color: var(--latao-claro);
+  font: 600 27px/1.2 var(--display);
+  box-shadow: 0 0 0 1px rgba(224, 164, 74, 0.35), 0 10px 28px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  transition: opacity 180ms var(--sai), transform 180ms var(--sai);
+}
+.alq-carimbo[data-tom='ruim'] { color: var(--ruim); }
+@starting-style {
+  .alq-comeco-cartao { opacity: 0; transform: translateY(8px); }
+  .alq-legenda { opacity: 0; transform: translate(-50%, calc(-100% + 6px)); }
+  .alq-painel, .alq-resultado { opacity: 0; }
+  .alq-carimbo { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
+}
+
+/* ─── A barra embaixo do palco ─────────────────────────────────────────── */
+.alq-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100cqw, calc((100cqh - var(--pe, 92px)) * 1.6));
+  height: 50px;
+  margin-top: 8px;
+}
+.alq-acoes { display: flex; gap: 8px; margin-left: auto; }
+.alq-etapas { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: etapa; }
+.alq-etapas li {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px 0 5px;
+  border-radius: 16px;
+  background: var(--pedra);
+  color: var(--apagado);
+  white-space: nowrap;
+  counter-increment: etapa;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.alq-etapas li::before {
+  content: counter(etapa);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pedra-toque);
+  font: 600 11.5px/1 var(--sans);
+}
+.alq-etapas li.feita { color: var(--pergaminho); }
+.alq-etapas li[aria-current] { background: var(--latao-leve); color: var(--latao-claro); }
+.alq-etapas b { font-weight: 600; color: #9fca9f; }
+.alq-etapas b[data-tom='ruim'] { color: var(--ruim); }
+.alquimia .alq-aviso { height: 26px; margin-top: 2px; color: var(--apagado); text-align: center; }
+.alquimia .alq-aviso[data-tom='forte'] { color: var(--latao-claro); }
+
+/* ─── O frasco que saiu ────────────────────────────────────────────────── */
+.alq-resultado {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  align-items: center;
+  padding: 0 7% 0 3%;
+  background: rgba(17, 12, 8, 0.95);
+  transition: opacity 200ms ease;
+}
+.alq-frascos { display: flex; justify-content: center; align-items: end; animation: alq-sobe 420ms var(--sai) both; }
+.alq-frascos .alq-icone { width: 88%; }
+.alq-frascos .alq-icone + .alq-icone { width: 56%; margin-left: -22%; }
+.alq-frascos:has(.alq-icone + .alq-icone) .alq-icone:first-child { width: 70%; }
+.alq-resultado .texto > * { animation: alq-entra 260ms var(--sai) both; }
+.alq-resultado .texto > :nth-child(2) { animation-delay: 70ms; }
+.alq-resultado .texto > :nth-child(3) { animation-delay: 130ms; }
+.alq-resultado .texto > :nth-child(n + 4) { animation-delay: 180ms; }
+@keyframes alq-sobe {
+  from { opacity: 0; transform: translateY(26px) scale(0.96); }
+}
+@keyframes alq-entra {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes alq-aparece {
+  from { opacity: 0; }
+}
+.alq-resultado .quali { font-size: 15px; color: var(--latao-claro); }
+.alq-resultado .quali[data-tom='ruim'] { color: var(--ruim); }
+.alquimia .alq-resultado h3 { margin: 2px 0 10px; font: 600 34px/1.12 var(--display); text-wrap: balance; }
+.alquimia .alq-resultado .efeito { max-width: 44ch; margin-bottom: 12px; font-size: 15px; line-height: 1.5; }
+.alquimia .alq-resultado .gasto { max-width: 46ch; margin-bottom: 18px; color: var(--apagado); }
+.alq-resultado .pe { display: flex; gap: 8px; }
+
+/* ─── O livro ──────────────────────────────────────────────────────────── */
+.alq-livro { display: flex; flex-direction: column; min-height: 0; }
+.alq-folha {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 14px 18px;
+  border-radius: 9px;
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--impressa);
+  font-variant-numeric: lining-nums;
+  box-shadow: inset 0 0 44px rgba(122, 86, 36, 0.24), 0 12px 32px rgba(0, 0, 0, 0.35);
+  scrollbar-color: #a58d5f transparent;
+  scrollbar-width: thin;
+}
+.alquimia .alq-folha h3 { padding: 0 6px 7px; font: 600 17px/1.2 var(--display); }
+.alquimia .alq-folha .alq-linha + h3 { margin-top: 26px; }
+.alquimia .alq-folha > p { padding: 9px 6px; border-top: 1px solid var(--filete); color: var(--tinta-fraca); font-size: 12.5px; line-height: 1.45; }
+.alq-linha {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 6px;
+  border: 0;
+  border-top: 1px solid var(--filete);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms var(--sai);
+}
+.alq-linha .alq-icone { width: 58px; height: 58px; }
+.alquimia .alq-linha.pronto { grid-template-columns: 42px 1fr; padding: 7px 6px 7px 14px; background: none; transform: none; cursor: default; }
+.alq-linha.pronto .alq-icone { width: 42px; height: 42px; }
+.alq-linha strong { display: block; font-size: 14.5px; line-height: 1.25; font-weight: 600; }
+.alq-linha .com { display: block; color: var(--tinta-fraca); font-size: 12px; line-height: 1.4; }
+.alq-linha .ef { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; }
+.alq-linha[data-falta='true'] { opacity: 0.55; }
+.alquimia :is(.alq-folha, .alq-linha):focus-visible { box-shadow: inset 0 0 0 2px #8a5a14; }
+
+.alq-fantasma {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 92px;
+  height: 92px;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.45));
+}
+
+/* ─── Telas menores ────────────────────────────────────────────────────── */
+/* Janela baixa (zoom de 150%, tela de 1280 x 720): o que sobra de altura vai todo para a mesa. */
+@media (max-height: 640px) {
+  .alq-topo { padding: 5px 20px; }
+  .alq-nome h1 { font-size: 17px; }
+  .alq-topo .alq-botao { height: 28px; }
+  .alq-mesa { height: 100%; padding: 8px 20px; }
+  .alquimia h2 { margin-bottom: 6px; }
+  .alq-centro { --pe: 66px; }
+  .alq-barra { gap: 8px; width: max(min(100cqw, 640px), min(100cqw, calc((100cqh - var(--pe, 92px)) * 1.6))); height: 40px; margin-top: 4px; }
+  .alquimia .alq-aviso { height: 20px; }
+  .alq-grade { flex: 0 1 300px; grid-auto-rows: minmax(0, 1fr); }
+  .alq-vaga { padding: 14px 6px 6px; }
+  .alq-vaga .alq-icone { width: min(82px, 10vh); height: min(82px, 10vh); }
+  .alq-vaga .tema { display: none; }
+}
+@media (max-width: 1060px) {
+  .alq-topo, .alq-mesa { padding-left: 10px; padding-right: 10px; }
+  .alq-mesa { gap: 10px; }
+  .alq-etapas { gap: 4px; }
+  .alq-etapas li { gap: 5px; padding: 0 9px 0 4px; }
+  .alq-barra .alq-botao { padding: 0 10px; }
+  .alq-linha { grid-template-columns: 40px 1fr; gap: 8px; }
+  .alq-linha .alq-icone { width: 40px; height: 40px; }
+  /* Jogando, a mesa fica com a largura toda. */
+  .alquimia:has(.alq-comeco, .alq-dica, .alq-painel) :is(.alq-mochila, .alq-livro) { display: none; }
+  .alquimia:has(.alq-comeco, .alq-dica, .alq-painel) .alq-mesa { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .alq-etapas li { padding: 0 9px; }
+  .alq-etapas li::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alq-legenda, .alq-comeco-cartao, .alq-carimbo, .alq-lugar .alq-icone { transition-property: opacity; }
+  .alq-vaga, .alq-linha, .alq-botao { transition-property: background-color, opacity; }
+  .alq-frascos, .alq-resultado .texto > * { animation-name: alq-aparece; animation-duration: 180ms; }
+  .alq-botao:active, .alq-vaga:active, .alq-linha:active { transform: none; }
+}
