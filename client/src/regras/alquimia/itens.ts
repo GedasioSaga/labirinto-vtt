@@ -24,7 +24,8 @@ export function frascoDeFabrica(receita: ReceitaDaAlquimia): ItemDoCatalogo {
     nome: receita.nome,
     descricao: receita.descricao,
     tipo: 'consumivel',
-    uso: { acao: '', onde: { batalha: true, fora: true } },
+    // O mesmo uso que o editor dá ao consumível novo (`editorDoItem.ts`): sem ele a carta dizia "sem alcance definido ()".
+    uso: { acao: 'Ação Simples', alcance: { tipo: 'si' }, onde: { batalha: true, fora: true } },
     ...(mecanica === undefined ? {} : { efeito: { mecanica, gasta: 'um', onde: 'sempre' }, aoUsar: mecanica }),
   }
 }
