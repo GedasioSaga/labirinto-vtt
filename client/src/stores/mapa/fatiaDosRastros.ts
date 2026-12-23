@@ -8,8 +8,10 @@ import type { ContextoDaStore } from './contexto'
 export interface AcoesDosRastros {
   /** Muda a configuração (o mapa sem ela nasce com a de fábrica). `juntar`: o arrasto de um deslizante é um passo só. */
   mudarRastros: (mudanca: Partial<RastrosDoMapa>, juntar?: string) => void
-  /** A ficha que não deixa rastro (o fantasma, quem voa), com desfazer. */
-  marcarSemRastro: (tokenId: string, sem: boolean) => void
+  /** As fichas que não deixam rastro (o fantasma, quem voa), num passo só do Ctrl+Z. */
+  marcarSemRastro: (tokenIds: readonly string[], sem: boolean) => void
+  /** Só estas fichas deixam rastro nesta cena, de jogador ou não: liga os rastros em "Todos" e tira o das outras, num passo só do Ctrl+Z. */
+  soEstasDeixamRastro: (tokenIds: readonly string[]) => void
 }
 
 function comLimites(rastros: RastrosDoMapa): RastrosDoMapa {
@@ -32,10 +34,18 @@ export function criarFatiaDosRastros(ctx: ContextoDaStore): AcoesDosRastros {
     mudarRastros: (mudanca, juntar) => {
       withHistory((m) => ({ ...m, rastros: comLimites({ ...(m.rastros ?? rastrosNovos()), ...mudanca }) }), juntar)
     },
-    marcarSemRastro: (tokenId, sem) => {
-      const ficha = get().map.tokens.find((t) => t.id === tokenId)
-      if (ficha === undefined || (ficha.semRastro === true) === sem) return
-      withHistory((m) => ({ ...m, tokens: m.tokens.map((t) => (t.id === tokenId ? semRastroEm(t, sem) : t)) }))
+    marcarSemRastro: (tokenIds, sem) => {
+      const muda = (t: Token): boolean => tokenIds.includes(t.id) && (t.semRastro === true) !== sem
+      if (!get().map.tokens.some(muda)) return
+      withHistory((m) => ({ ...m, tokens: m.tokens.map((t) => (muda(t) ? semRastroEm(t, sem) : t)) }))
+    },
+    soEstasDeixamRastro: (tokenIds) => {
+      if (!get().map.tokens.some((t) => tokenIds.includes(t.id))) return
+      withHistory((m) => ({
+        ...m,
+        rastros: { ...(m.rastros ?? rastrosNovos()), ligado: true, quem: 'todos' },
+        tokens: m.tokens.map((t) => semRastroEm(t, !tokenIds.includes(t.id))),
+      }))
     },
   }
 }

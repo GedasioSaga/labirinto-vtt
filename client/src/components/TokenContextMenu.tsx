@@ -186,7 +186,7 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
           {
             label: semRastro ? 'Volta a deixar rastro' : 'Não deixa rastro',
             onSelect: () => {
-              marcarSemRastro(tokenId, !semRastro)
+              marcarSemRastro([tokenId], !semRastro)
               onClose()
             },
           },

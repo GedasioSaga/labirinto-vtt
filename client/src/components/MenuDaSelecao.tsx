@@ -125,6 +125,8 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
   const [fichas] = useState(() => selection.filter((item) => item.kind === 'token').map((item) => item.id))
   const [objetos] = useState(() => selection.filter((item) => item.kind === 'prop').map((item) => item.id))
   const duplicarRef = useRef<HTMLButtonElement | null>(null)
+  const rastroRef = useRef<HTMLButtonElement | null>(null)
+  const soEsteRastroRef = useRef<HTMLButtonElement | null>(null)
   const porCimaRef = useRef<HTMLButtonElement | null>(null)
   const porBaixoRef = useRef<HTMLButtonElement | null>(null)
   const tresQuartosRef = useRef<HTMLButtonElement | null>(null)
@@ -334,6 +336,18 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
     onClose()
   }
 
+  /** RASTROS: o mesmo item do menu da ficha do jogador, aqui para qualquer ficha e para várias juntas, com a mesa fechada ou aberta. */
+  const mostraRastro = fichas.length > 0 && map.rastros?.ligado === true
+  const ninguemDeixaRastro = map.tokens.every((token) => !fichas.includes(token.id) || token.semRastro === true)
+  const alternarRastro = () => {
+    useMapStore.getState().marcarSemRastro(fichas, !ninguemDeixaRastro)
+    onClose()
+  }
+  const soEstas = () => {
+    useMapStore.getState().soEstasDeixamRastro(fichas)
+    onClose()
+  }
+
   const escolher = (destino: (typeof opcoes)[number]) => {
     useMapStore.getState().moverParaCamada(refs, destino)
     onClose()
@@ -354,7 +368,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
       return
     }
     if (!noSubmenu) {
-      const pais = [vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, comportaRef.current, itemRef.current, duplicarRef.current, porCimaRef.current, porBaixoRef.current, tresQuartosRef.current, cenaRef.current, fichaRef.current, desligarRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((item): item is HTMLButtonElement => item !== null)
+      const pais = [vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, comportaRef.current, itemRef.current, duplicarRef.current, soEsteRastroRef.current, rastroRef.current, porCimaRef.current, porBaixoRef.current, tresQuartosRef.current, cenaRef.current, fichaRef.current, desligarRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((item): item is HTMLButtonElement => item !== null)
       const noPai = pais.findIndex((item) => item === document.activeElement)
       if (event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
@@ -505,6 +519,27 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
           </span>
         </button>
       )}
+      {mostraRastro &&
+        [
+          { ref: soEsteRastroRef, texto: fichas.length === 1 ? 'Só esta deixa rastro' : 'Só estas deixam rastro', aoClicar: soEstas },
+          { ref: rastroRef, texto: ninguemDeixaRastro ? 'Volta a deixar rastro' : 'Não deixa rastro', aoClicar: alternarRastro },
+        ].map(({ ref, texto, aoClicar }) => (
+          <button
+            key={texto}
+            ref={ref}
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            className="lb-portamenu__item"
+            onPointerEnter={(event) => {
+              event.currentTarget.focus()
+              fecharSubmenus()
+            }}
+            onClick={aoClicar}
+          >
+            {texto}
+          </button>
+        ))}
       {objetos.length > 0 && (
         <>
           <button
