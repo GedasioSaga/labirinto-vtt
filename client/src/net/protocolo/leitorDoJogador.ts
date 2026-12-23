@@ -414,6 +414,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'danca.pronto':
     case 'danca.toques':
     case 'danca.fim':
+    case 'danca.desistir':
       return parseDancaPlayerMessage(value)
     case 'fogo.pedir':
     case 'fogo.pronto':

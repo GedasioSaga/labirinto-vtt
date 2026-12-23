@@ -1,5 +1,5 @@
 /** O leitor das mensagens do mestre sobre os minigames, o jogo de mesa, o objeto, o documento e o puzzle. Saiu do switch de `despacharMensagem` em `createPlayerConnection`. */
-import { parseDancaHostMessage } from '../../net/protocoloDaDanca'
+import { parseDancaHostMessage, type DancaPlayerMessage } from '../../net/protocoloDaDanca'
 import { receberDanca } from '../estadoDaDanca'
 import { parseFogoHostMessage, type FogoPlayerMessage } from '../../net/protocoloDoFogo'
 import { FOGO_RECUSA_AVISO_MS, receberFogo, type FogoParaOJogo } from '../estadoDoFogo'
@@ -34,6 +34,7 @@ export interface ContextoDoDespachoDosMinigames {
   readonly ouvintesDaAlavanca: Set<(msg: AlavancaVivoMessage) => void>
   readonly setState: (patch: Partial<PlayerState>) => void
   readonly receberPuzzle: (msg: PuzzleHostMessage) => void
+  readonly enviarDanca: (message: DancaPlayerMessage) => boolean
   readonly enviarFogo: (message: FogoPlayerMessage) => boolean
   readonly enviarBolha: (message: BolhaPlayerMessage) => boolean
   readonly enviarAlavanca: (message: AlavancaPlayerMessage) => boolean
@@ -67,7 +68,11 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         // A tela da mesa só olha: a dança é de quem o mestre chamou.
         if (ctx.isTable) return
         const msg = parseDancaHostMessage(data)
-        if (msg === null || (msg.type === 'danca.convite' && jaFechou(msg, msg.volta === true))) return
+        if (msg === null) return
+        if (msg.type === 'danca.convite') {
+          const sabe = { repetido: msg.volta === true, mestreATemPronta: msg.pronto !== undefined }
+          if (!conviteAbreNaTela(ctx, 'danca', { sessao: msg.sessao, convite: msg }, sabe, () => ctx.enviarDanca({ type: 'danca.desistir', sessao: msg.sessao }))) return
+        }
         const danca = receberDanca(ctx.state.danca, msg, performance.now())
         if (danca !== ctx.state.danca) ctx.setState({ danca })
         return

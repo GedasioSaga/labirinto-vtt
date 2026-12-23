@@ -295,6 +295,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'danca.pronto':
       case 'danca.toques':
       case 'danca.fim':
+      case 'danca.desistir':
         return handleDanca(clientId, msg)
       case 'fogo.pedir':
       case 'fogo.pronto':

@@ -53,14 +53,15 @@ export interface DancaDoJogador {
 
 /**
  * A mensagem da dança aplicada ao estado. Convite de sessão nova recomeça do
- * zero; o mesmo convite de novo (a volta da conexão) guarda o Pronto. O resto
- * só vale para a sessão que está na tela — de outra, é atrasada e cai.
+ * zero; o mesmo convite de novo (a volta da conexão) guarda o Pronto, e a
+ * página recarregada continua com o que o mestre tem dela. O resto só vale
+ * para a sessão que está na tela — de outra, é atrasada e cai.
  */
 export function receberDanca(atual: DancaDoJogador | undefined, msg: DancaHostMessage, agora: number): DancaDoJogador | undefined {
   if (msg.type === 'danca.convite') {
-    const { type: _type, ...convite } = msg
+    const { type: _type, pronto, ...convite } = msg
     if (atual !== undefined && atual.sessao === msg.sessao) return { ...atual, convite }
-    return { sessao: msg.sessao, convite, pausada: false, colegas: [], placares: {}, fimEnviado: false }
+    return { sessao: msg.sessao, convite, ...(pronto === undefined ? {} : { pronto }), pausada: false, colegas: [], placares: {}, fimEnviado: false }
   }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
   switch (msg.type) {
@@ -94,6 +95,11 @@ export function receberDanca(atual: DancaDoJogador | undefined, msg: DancaHostMe
 /** Ainda dá para mandar o Pronto: convite aberto, sem começar, sem fim. */
 export function dancaAceitaPronto(danca: DancaDoJogador | undefined): danca is DancaDoJogador {
   return danca !== undefined && danca.comecar === undefined && danca.encerrada === undefined && danca.desfecho === undefined && (danca.estado?.fase ?? 'convite') === 'convite'
+}
+
+/** Fechar a tela ainda diz algo ao mestre: nada acabou, nem para a mesa nem para ela. */
+export function dancaAceitaDesistir(danca: DancaDoJogador | undefined): danca is DancaDoJogador {
+  return danca !== undefined && danca.encerrada === undefined && danca.desfecho === undefined && !danca.fimEnviado
 }
 
 /** Ainda dá para mandar toques e o fim: a música começou para ESTE aparelho e nada a encerrou. */

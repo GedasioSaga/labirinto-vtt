@@ -21,8 +21,8 @@ import { isRecord } from '../lib/fio/validar'
  *    `danca.estado`, `danca.comecar`, `danca.pausa`, `danca.retoma`,
  *    `danca.encerra`, `danca.colegas` (os toques de um colega, nunca os do
  *    próprio) e `danca.desfecho`;
- *  - jogador → mestre: `danca.pronto`, `danca.toques` (lote de ~250 ms) e
- *    `danca.fim`.
+ *  - jogador → mestre: `danca.pronto`, `danca.toques` (lote de ~250 ms),
+ *    `danca.fim` e `danca.desistir` (fechou a tela).
  *
  * A rede nunca julga: cada aparelho julga os toques no próprio relógio de
  * áudio e manda o placar. A consequência e a porta ligada nunca viajam; o
@@ -115,6 +115,8 @@ export interface DancaConviteMessage {
   participantes: DancaParticipante[]
   /** Repetido porque a conexão é nova: a página que fechou esta tela não a reabre. Ausente = a chamada de agora. */
   volta?: boolean
+  /** Só com `volta`: o ritmo do Pronto que o mestre tem dela. A página recarregada continua pronta. */
+  pronto?: DificuldadeDanca
 }
 
 export interface DancaEstadoMessage {
@@ -196,7 +198,13 @@ export interface DancaFimMessage {
   placar: DancaPlacarFinal
 }
 
-export type DancaPlayerMessage = DancaProntoMessage | DancaToquesMessage | DancaFimMessage
+/** Fechou a tela: no convite fica de fora, e no meio da música sai, para o desfecho não esperar por ela. */
+export interface DancaDesistirMessage {
+  type: 'danca.desistir'
+  sessao: string
+}
+
+export type DancaPlayerMessage = DancaProntoMessage | DancaToquesMessage | DancaFimMessage | DancaDesistirMessage
 
 function textoEntre(value: unknown, min: number, max: number): value is string {
   return typeof value === 'string' && value.length >= min && value.length <= max
@@ -273,6 +281,8 @@ export function parseDancaPlayerMessage(value: unknown): DancaPlayerMessage | nu
       const placar = lerPlacarFinal(value.placar)
       return placar === null ? null : { type: 'danca.fim', sessao, placar }
     }
+    case 'danca.desistir':
+      return { type: 'danca.desistir', sessao }
     default:
       return null
   }
@@ -334,9 +344,10 @@ export function parseDancaHostMessage(value: unknown): DancaHostMessage | null {
       const premio = lerPremio(value.premio)
       const musica = lerMusica(value.musica)
       const participantes = listaDe(value.participantes, DANCA_PARTICIPANTES_MAX, lerParticipante, 1)
+      const pronto = umDaLista(DIFICULDADES_DANCA, value.pronto)
       if (!textoEntre(pinId, 1, DANCA_SESSAO_MAX) || !textoEntre(npc, 0, TEXTO_CURTO_MAX) || !textoEntre(fala, 0, TEXTO_CURTO_MAX)) return null
       if (permitida === undefined || notaMin === undefined || premio === null || musica === null || participantes === null) return null
-      return { type: 'danca.convite', sessao, pinId, npc, fala, permitida, notaMin, premio, musica, participantes, ...(value.volta === true ? { volta: true } : {}) }
+      return { type: 'danca.convite', sessao, pinId, npc, fala, permitida, notaMin, premio, musica, participantes, ...(value.volta === true ? { volta: true } : {}), ...(pronto === undefined ? {} : { pronto }) }
     }
     case 'danca.estado': {
       const fase = umDaLista(FASES_NO_FIO, value.fase)

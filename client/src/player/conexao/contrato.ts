@@ -580,7 +580,7 @@ export interface PlayerConnection extends PedidosDaCampanha {
   dancaToques(lote: { eventos: DancaEvento[]; placar: DancaPlacarAoVivo }): boolean
   /** DANÇA: o placar final. Uma vez só por dança; depois dele nenhum lote sai. */
   dancaFim(placar: DancaPlacarFinal): boolean
-  /** DANÇA: a tela fechou o resultado (ou o aviso de encerrada): o estado da dança sai. */
+  /** DANÇA: a tela fechou. No resultado ou no aviso de encerrada, só o estado sai; antes disso, o mestre fica sabendo ("Agora não"). */
   fecharDanca(): void
   /**
    * FOGO: "Pronto" com a ferramenta escolhida. `false` sem convite aberto ou

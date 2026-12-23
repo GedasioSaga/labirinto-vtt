@@ -3,7 +3,7 @@ import type { PlayerMessage, SomFalhouMessage, CutsceneCarregandoMessage, Cutsce
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
 import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
 import type { DancaPlayerMessage } from '../../net/protocoloDaDanca'
-import { dancaAceitaPronto, dancaNaPista } from '../estadoDaDanca'
+import { dancaAceitaDesistir, dancaAceitaPronto, dancaNaPista } from '../estadoDaDanca'
 import type { FogoPlayerMessage } from '../../net/protocoloDoFogo'
 import { fogoAceitaDesistir, fogoAceitaPronto, fogoEmJogo, type FogoParaOJogo } from '../estadoDoFogo'
 import type { BolhaPlayerMessage } from '../../net/protocoloDaBolha'
@@ -134,7 +134,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       // "Só Expert" do mestre: o host recusaria calado, e a tela ficaria esperando um Pronto que não valeu.
       const permitida = danca.convite.permitida
       if (permitida !== 'escolha' && permitida !== dificuldade) return false
-      if (!ctx.send({ type: 'danca.pronto', sessao: danca.sessao, dificuldade })) return false
+      if (!dizerSePronta('danca', danca, true, () => ctx.enviarDanca({ type: 'danca.pronto', sessao: danca.sessao, dificuldade }))) return false
       ctx.setState({ danca: { ...danca, pronto: dificuldade } })
       return true
     },
@@ -153,8 +153,10 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
     },
 
     fecharDanca() {
-      if (ctx.state.danca === undefined) return
-      lembrarQueFechou(ctx.state.danca)
+      const danca = ctx.state.danca
+      if (danca === undefined) return
+      if (dancaAceitaDesistir(danca)) ctx.enviarDanca({ type: 'danca.desistir', sessao: danca.sessao })
+      lembrarQueFechou(danca)
       ctx.setState({ danca: undefined })
     },
 

@@ -74,7 +74,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
   const { players, byClient, ownership, pinAudiences, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, inRoomOrder } = ctx
 
   /**
-   * DANÇA: pronto, lote de toques e placar final. Quem confere sessão, fase e
+   * DANÇA: pronto, lote de toques, placar final e desistência. Quem confere sessão, fase e
    * participante é `dancaNoHost`; o que não vale morre calado.
    */
   function handleDanca(clientId: string, msg: DancaPlayerMessage): HostResult {
@@ -82,6 +82,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
     if (msg.type === 'danca.pronto') return { outbound: dancaNoHost.pronto(playerId, msg) }
     if (msg.type === 'danca.toques') return { outbound: dancaNoHost.toques(playerId, msg) }
+    if (msg.type === 'danca.desistir') return { outbound: dancaNoHost.desistir(playerId, msg) }
     return { outbound: dancaNoHost.fim(playerId, msg) }
   }
 
