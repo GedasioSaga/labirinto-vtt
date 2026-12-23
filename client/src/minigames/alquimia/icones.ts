@@ -137,3 +137,8 @@ export function mioloDoIcone(nome: NomeDoIcone, cor?: string): string {
 export function svgDoIcone(nome: NomeDoIcone, cor?: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LADO_DO_DESENHO} ${LADO_DO_DESENHO}">${mioloDoIcone(nome, cor)}</svg>`
 }
+
+/** O ícone como endereço de `<img>`: a tela não escreve HTML cru (guarda do repo público). */
+export function urlDoIcone(nome: NomeDoIcone, cor?: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgDoIcone(nome, cor))}`
+}

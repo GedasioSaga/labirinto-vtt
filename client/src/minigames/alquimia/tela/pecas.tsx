@@ -4,7 +4,7 @@ import { itemDaFraca, listaEscrita, qualidadeDe, rendimentoDe } from '../../../r
 import type { GestoDoPreparo, IngredienteDaAlquimia, ReceitaDaAlquimia } from '../../../regras/alquimia/tabela'
 import type { CarriedItem } from '../../../types/map'
 import { corDaMistura, corPura, H, PIRES, PIRES_Y, SAIDA, W } from '../arte'
-import { ehIconeDaAlquimia, svgDoIcone } from '../icones'
+import { ehIconeDaAlquimia, urlDoIcone } from '../icones'
 import { GESTOS, O_QUE_SAIU, PALAVRA } from '../textos'
 import { efeitoDoFrasco, nomeDoIngrediente, type PainelDaBancada, type ResultadoDaBancada, type VistaDaBancada } from './motor'
 
@@ -12,8 +12,8 @@ import { efeitoDoFrasco, nomeDoIngrediente, type PainelDaBancada, type Resultado
 
 /** O desenho é uma constante do código (`icones.ts`), nunca texto de fora. */
 function Icone({ nome, cor, direto = false }: { nome: string; cor?: string; direto?: boolean }): JSX.Element | null {
-  const svg = useMemo(() => (ehIconeDaAlquimia(nome) ? svgDoIcone(nome, cor) : null), [nome, cor])
-  return svg === null ? null : <span className={direto ? 'alq-icone direto' : 'alq-icone'} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
+  const url = useMemo(() => (ehIconeDaAlquimia(nome) ? urlDoIcone(nome, cor) : null), [nome, cor])
+  return url === null ? null : <span className={direto ? 'alq-icone direto' : 'alq-icone'} aria-hidden="true"><img src={url} alt="" decoding="sync" draggable={false} /></span>
 }
 
 export const IconeDaPlanta = ({ id, direto }: { id: string; direto?: boolean }): JSX.Element | null => <Icone nome={nomeDoIngrediente(id)} direto={direto} />
