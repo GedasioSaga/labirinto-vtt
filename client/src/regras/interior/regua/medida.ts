@@ -1,4 +1,4 @@
-import type { Region, RegionPoint, TipoMobilia, Wall } from '../../../types/map'
+import type { NoPiso, Region, RegionPoint, TipoMobilia, Wall } from '../../../types/map'
 import { ficaEmCima } from '../../../lib/doMobilia/catalogo'
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import { meiaDoCorpo } from '../../posicaoValida'

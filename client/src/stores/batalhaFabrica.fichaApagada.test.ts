@@ -81,7 +81,8 @@ describe('ficha que sai do mapa no meio da luta', () => {
     const { loja, cena, cartaDe, mapaCom, todos, sem } = batalha()
     const lia = cartaDe('Lia')
     const alvo = cena().turnos.cartas[1]
-    if (alvo === undefined) throw new Error('faltou o alvo')
+    if (alvo?.nome === undefined) throw new Error('faltou o alvo')
+    const nomeDoAlvo = alvo.nome
     const ultimaLinha = (): string => cena().registro.at(-1)?.id ?? ''
     /** Faz `algo`, apaga a ficha do alvo, desfaz a linha de `algo` e devolve a ficha. */
     const desfazerComElaFora = (algo: () => unknown): void => {
@@ -106,7 +107,7 @@ describe('ficha que sai do mapa no meio da luta', () => {
 
     // "Entrou na luta" desfeita com ela fora: volta ao mapa, e não à ordem.
     loja().tirarCombatente(CENA, alvo.tokenId)
-    desfazerComElaFora(() => loja().incluirCombatente(CENA, { id: alvo.tokenId, characterId: alvo.personagemId, name: alvo.nome }))
+    desfazerComElaFora(() => loja().incluirCombatente(CENA, { id: alvo.tokenId, characterId: alvo.personagemId, name: nomeDoAlvo }))
     expect(cena().turnos.cartas.map((carta) => carta.tokenId)).not.toContain(alvo.tokenId)
   })
 
