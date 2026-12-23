@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 23/12/2026 13:45 (hora do `date`).
+Atualizado em 23/12/2026 17:14 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
 ### Objetivo
@@ -9,7 +9,7 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
 - Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
 - Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
-### Estado em 23/12/2026 13:45
+### Estado em 23/12/2026 17:14
 - **0.6.58 PUBLICADA em 23/12 às 13h08** (autorização do dono de 23/12 00h39). Release `v0.6.58` (commit `bcb53c81c`, ramo `release/0.6.58`), `latest.json` em 0.6.58, instalador baixado de volta com a assinatura conferida, Worker e site do Lobby no ar (o site pede o login de sempre). NÃO instalada no app do dono: ele atualiza quando quiser. Leva os 16 itens 1, 2, 6, 10, 11, 15, 20, 22, 25, 26, 27, 33, 36, 41, 44 e 45, a alquimia (Antídoto e Fórmula de Recuperação) e o chat do mestre em qualquer cena.
 - **Portões no commit de saída (`4a010c289`):** tsc limpo, guarda OK, repo público OK, campanha 13 de 13, 94 testes verdes nos arquivos consertados e na alquimia. A guarda do repo público barrou os ícones da alquimia em HTML cru; viraram `<img>` (`4a010c289`) e a jornada do Antídoto passou de novo no navegador.
 - **Testes da versão** (`provas/fechamento/vermelhos.md`): vitest 25.401 verdes; jornadas com 0 regressão no app, 7 vermelhos conhecidos e 2 em aberto (lentidão de pintura em `task-meio-termo-tres-quartos` partes 7 e 8: `bocaDeCaverna` 121 ms, `barcoNaufragado` 86 ms, mais quatro entre 56 e 58).
