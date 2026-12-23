@@ -188,7 +188,7 @@ export function LightControls({
               onChange={(event) => onIntensityChange(Number(event.target.value))}
             />
           </div>
-          {onRitmoChange !== undefined && <RitmoDaLuzControls ritmo={ritmo} onChange={onRitmoChange} />}
+          {onRitmoChange !== undefined && <RitmoDaLuzControls ritmo={ritmo} cor={color} onChange={onRitmoChange} />}
           {onFormaChange !== undefined && <FormaDaLuzControls forma={forma} onChange={onFormaChange} />}
           {onAcesaEmChange !== undefined && <AcesaEm acesaEm={acesaEm} onChange={onAcesaEmChange} porEstado={porEstado !== undefined} />}
           {onVistaDeLongeChange !== undefined && (

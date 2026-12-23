@@ -117,7 +117,7 @@ function AjustesDoBrilho({ propId, brilho }: { propId: string; brilho: BrilhoDoO
       </div>
       <Deslizante rotulo="Alcance do brilho" valor={brilho.alcance} mostra={casas(brilho.alcance)} {...ALCANCE_DO_BRILHO} passo={0.5} onChange={(alcance) => mudar({ alcance }, 'alcance')} />
       <Deslizante rotulo="Força" valor={brilho.forca} mostra={porcento(brilho.forca)} {...FORCA_DO_BRILHO} passo={0.05} onChange={(forca) => mudar({ forca }, 'forca')} />
-      <RitmoDaLuzControls ritmo={brilho.ritmo} onChange={(ritmo, arrastando) => mudar({ ritmo }, arrastando ? 'ritmo' : undefined)} />
+      <RitmoDaLuzControls ritmo={brilho.ritmo} cor={brilho.cor} onChange={(ritmo, arrastando) => mudar({ ritmo }, arrastando ? 'ritmo' : undefined)} />
       <div className="lb-field">
         <Toggle
           label="Tinge o objeto"

@@ -27,3 +27,54 @@
   min-width: 4ch;
   text-align: right;
 }
+
+/* A ANIMAÇÃO DA LUZ (item 12, `EscolhaDaAnimacao.tsx`): a amostra e a frase da que está à mostra, em cima das opções. A
+   altura é fixa: passar o mouse de uma para outra troca a frase sem empurrar os botões. */
+.lb-animacao {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-3);
+  min-height: 64px;
+}
+
+.lb-animacao__amostra {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--lb-color-line);
+  border-radius: var(--lb-radius-md);
+}
+
+.lb-animacao > .lb-field__hint {
+  margin: 0;
+}
+
+/* Os grupos entram na grade das opções como se fossem dela: três colunas, e o nome do assunto numa linha inteira. */
+.lb-animacao__grupo {
+  display: contents;
+}
+
+.lb-animacao__assunto {
+  grid-column: 1 / -1;
+  padding: var(--lb-space-1) var(--lb-space-1) 0;
+  color: var(--lb-color-parchment-faint);
+  font-size: var(--lb-font-size-xs);
+}
+
+.lb-animacao__opcoes > .lb-seg__option:first-child {
+  grid-column: 1 / -1;
+}
+
+.lb-animacao__opcoes .lb-seg__option {
+  /* De lado, só o que "Relâmpago" precisa para caber numa linha. */
+  padding: 6px 2px;
+  transition:
+    background var(--lb-motion-fast) var(--lb-motion-ease),
+    border-color var(--lb-motion-fast) var(--lb-motion-ease),
+    color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-animacao__opcoes .lb-seg__option:active:not(:disabled) {
+  transform: scale(0.97);
+}
