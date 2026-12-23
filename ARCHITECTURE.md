@@ -150,7 +150,8 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 ### Minijogos, puzzles e fechaduras
 - O pino de minigame (`Pin.minigame`, uma união por `jogo`) fica em `types/mapa/pinos.ts` (importe por `types/map`). O registro único é `minigames/registro.ts`.
 - Cada jogo tem um par `net/<jogo>NoHost.ts` + `net/protocoloDo<jogo>.ts`: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, jogo de mesa, puzzle, fechadura...
-- O ciclo do convite ainda está copiado por jogo, agora em `net/sessao/minijogosNaSessao.ts` (o pedido, as jogadas e os `metodosDosConvites` do mestre). Os painéis do mestre ficam em `net/ponte/minijogosNaPonte.ts`.
+- A vida do convite (chamada, pronta, jogando, terminou, recusou, saiu) é uma regra só, `regras/convite/`: o mestre a segue por `net/conviteDoMinijogo.ts` e a página por `player/conexao/conviteNaTela.ts`. Minijogo novo com convite entra lá. O pedido, as jogadas e os `metodosDosConvites` do mestre ficam em `net/sessao/minijogosNaSessao.ts`, e os painéis dele, em `net/ponte/minijogosNaPonte.ts`.
+- `regras/alquimia/`: a mesa de alquimia (ingredientes, receitas, a qualidade do frasco e a conta que gasta e entrega). Receita nova é uma linha de `tabela.ts`. O jogo é `minigames/alquimia/`, e a conta que vale é a de `net/alquimiaNoHost.ts`.
 - Os jogos Godot vêm num pacote baixado do GitHub (Rust `net/minigames.rs`, `scripts/pacote-minigames.cjs`).
 
 ### Cronômetro
@@ -168,6 +169,15 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 - **O que a casa faz** passa pelos caminhos que já existiam (`components/barraDoMestre/meiosDoApp.ts`). O som toca pela `PaginaSons`, dona do motor e da ponte, que registra o `tocador` na store.
 - **Nada da barra vai ao fio**: a mesa recebe só o efeito (o som, a porta que abre, a rolagem à vista). O formulário de dados é o mesmo da jogadora, e por isso o puxador "Levar à barra" entra por fora (`depoisDoRolar`, só no `DiceDock`).
 - Prova por cliques: `client/e2e/goal-2212-barra.spec.ts`.
+
+### O visual novo e o editor (goal de 22/12/2026)
+- `regras/sombra/`: o sol da cena, a altura de cada peça e a sombra dela no chão. Quem pinta é `pixi/sombra/`, no editor, na jogadora e na imagem exportada.
+- `regras/bordas/`: o capim, a pedra e a folha que nascem sozinhos na beira de trilha e água. Quem pinta é `pixi/bordas/`; o recorte dela é `lib/nevoa/bordasParaJogador.ts`.
+- `regras/copas.ts`: a copa da árvore que cobre o chão, abre em volta da ficha e, se o mestre ligar, esconde quem está embaixo. Quem pinta é `pixi/copas/`.
+- `regras/calendario/`: a data, as luas, as estações e a hora solar da campanha. A tela é `components/calendario/`, e a data vai à jogadora por `net/campanha/dataNoHost.ts`.
+- `regras/interior/regua/`: a régua que diz se uma sala mobiliada faz sentido (a lista de faltas). Só os testes e a medição a usam.
+- `lib/edicaoEmMassa/`: mudar vários de uma vez (cor, material, tamanho, cadeado) e quem sai no Delete. A tela é `components/edicaoEmMassa/`.
+- `lib/fundo/`: a imagem de fundo cortada para a jogadora, só no que ela já conhece, com o segredo coberto pelo chão ou pela parede do lado. Quem manda é `net/sessao/fundoNaSessao.ts` e `net/ponte/fundoNaPonte.ts`.
 
 ### Publicação
 - Só por `node scripts/publicar-versao.cjs`.
