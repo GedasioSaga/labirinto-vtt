@@ -7,8 +7,9 @@ import { caixa, dentroDe, elipse, poligono, type Forma, type Ponto } from '../fo
 import { contato, ruido } from '../motor'
 import { G, type MontarMovel } from '../contexto'
 import { levada } from '../apoioDosCaixotes'
-import { contornoDaPrancha, derrubar, lascaSolta, mioloDe, OLHO_LONGE, pau, pedacoNoChao, porBlocos, porTabuaInclinada, pranchaPartida, sombraDoBloco, sombraDoPlano, tampoInteiro, type Bloco, type Ponto3, type Prancha } from '../apoioDosMoveisGastos'
-import { ALTURA_DA_MESA, LADO_DA_PERNA, marcasDeUso, novaMesaVelha, pernaDaMesa, porPrancha, porTravessas, pranchasDoTampo, pregosDaPrancha, sombraDoTampo, travessasEm, type MesaVelha } from '../mesaVelha'
+import { luzNaCoisa, type Risco } from '../apoioDosLivrosEPapeis'
+import { contornoDaPrancha, derramado, derrubar, lascaSolta, mioloDe, OLHO_LONGE, pau, pedacoNoChao, porBlocos, porDeitado, porTabuaInclinada, pranchaPartida, sombraDoBloco, sombraDoPlano, sombraEncostada, tampoInteiro, type Bloco, type Ponto3, type Prancha } from '../apoioDosMoveisGastos'
+import { ALTURA_DA_MESA, LADO_DA_PERNA, marcasDeUso, novaMesaVelha, pernaDaMesa, porPrancha, porTravessas, pranchasDoTampo, pregosDaPrancha, sombraDoTampo, travessasEm, VINHO_SECO, type MesaVelha } from '../mesaVelha'
 
 // ---------- o canto quebrado ----------
 
@@ -91,13 +92,57 @@ function derrubarJunto({ pernas, tabuas }: MesaEmPe, queda: Parameters<typeof de
   return { pernas: todos.slice(0, pernas.length), tabuas: todos.slice(pernas.length) }
 }
 
-/** TOMBADA de lado: o tampo de quina, com o lado de baixo na luz, as travessas e as quatro pernas para fora. */
+/** Quanto a mesa tombada deita (rad): o tampo mostra todas as tábuas e toma mais da metade do desenho. */
+const TOMBO = 0.92
+/** Ela para torta na grade (rad): alinhada, com as pernas para baixo, seria o desenho de uma mesa em pé vista de frente. */
+const TORTA = 0.115
+/** Quanto do tampo de pé cabe na largura da pegada, e o quanto o desenho anda para ficar no meio dela (px). */
+const LARGURA_DA_TOMBADA = 0.92
+const ACERTO_DO_MEIO: Ponto = [1.6, -1]
+/** As pernas, em frações do meio tampo, e quanto cada par passa da beira (px): o de cima inteiro, o do chão mais curto, por dentro. */
+const PERNAS_DE_CIMA = { em: 0.83, passa: 13.6 }
+const PERNAS_DO_CHAO = { em: 0.6, passa: 11.6 }
+/** Até onde sobe a sombra do tampo erguido e a das pernas dele (px). */
+const SOMBRA_DO_TOMBO = 34
+const SOMBRA_DAS_PERNAS = 12
+/** Em dois dos quatro giros o tampo fica de costas para a luz: sem subir o tom dele, as tábuas e a mancha viravam breu. */
+const CLARO_DE_COSTAS = 1.38
+
+/**
+ * TOMBADA: a mesa virada para fazer barricada. O tampo apoia uma beira no chão e ergue a outra, e as quatro pernas saem
+ * de trás da beira erguida, todas para o mesmo lado.
+ *
+ * Na conta exata, com o tampo tão deitado, o par de pernas do chão ficaria escondido atrás dele: ele é puxado para
+ * fora, senão a mesa fica com duas pernas e vira uma bancada.
+ */
 const tombada: MontarMovel = (c, cena) => {
   const m = novaMesaVelha(c, cena)
-  const a = m.a * 0.88
-  const { pernas, tabuas } = derrubarJunto(mesaEmPe(m, -a, a, [-a * 0.86, a * 0.86], 5), { tomba: -2.1, rola: 0, vira: 0.025, y: -0.8 })
-  for (const b of tabuas) porTabuaInclinada(c, cena, b, { pele: contornoDaPrancha(pranchaDo(b), m.k) }, OLHO_LONGE)
-  porBlocos(c, cena, pernas, OLHO_LONGE)
+  const inteira = { ...m, a: m.a * LARGURA_DA_TOMBADA }
+  const vira = TORTA + m.lugar.ang
+  const deCostas = luzNaCoisa(c.giro, vira)[1] > 0
+  const emPe = mesaEmPe(inteira, -inteira.a, inteira.a, [], 5, deCostas ? CLARO_DE_COSTAS : 1).tabuas
+  const [beira, alto] = [m.b * Math.cos(TOMBO), 2 * m.b * Math.sin(TOMBO)]
+  const l = (LADO_DA_PERNA * G * m.k) / 2.3
+  const perna = (x: number, de: number, ate: number, passa: number, tom: number): Bloco =>
+    pau([x, beira - 4 * m.k, de], [x, beira + passa * m.k, ate], l, l, DE_LADO, { mat: m.mad, sem: 6, tom })
+  const doTombo = [-1, 1].flatMap((lado) => [
+    perna(lado * inteira.a * PERNAS_DO_CHAO.em, l, l, PERNAS_DO_CHAO.passa, 0.8),
+    perna(lado * inteira.a * PERNAS_DE_CIMA.em, alto * 0.7, alto * 0.62, PERNAS_DE_CIMA.passa, 1.02),
+  ])
+  // Primeiro o tampo cai, no referencial da mesa; as pernas entram; e o conjunto vira no chão de uma vez.
+  const caido = { pernas: doTombo, tabuas: derrubar(emPe, { tomba: TOMBO, rola: 0, vira: 0 }) }
+  const { pernas, tabuas } = derrubarJunto(caido, { tomba: 0, rola: 0, vira, x: ACERTO_DO_MEIO[0] * m.k, y: ACERTO_DO_MEIO[1] * m.k })
+  for (const b of tabuas) sombraEncostada(cena, b, OLHO_LONGE, SOMBRA_DO_TOMBO * m.k)
+  porDeitado(c, cena, pernas, OLHO_LONGE, SOMBRA_DAS_PERNAS * m.k)
+  sombraDoPlano(c, cena, tabuas, OLHO_LONGE)
+  // O tampo inclinado encurta as marcas: sem uma mancha maior, a do vinho sumia no veio.
+  const marcas = [...marcasDeUso(inteira), derramado(inteira.a * 0.06, inteira.b * 0.16, 15 * m.k, 13 * m.k, 0.4, 9, VINHO_SECO)]
+  tabuas.forEach((b, i) => {
+    // As marcas são do tampo inteiro; cada tábua pinta no referencial dela.
+    const [mx, my] = emPe[i].c
+    const nela = marcas.map((marca): Risco => (x, y, s, escala) => marca(x + mx, y + my, s, escala))
+    porTabuaInclinada(c, cena, { ...b, semSombra: true }, { pele: contornoDaPrancha(pranchaDo(b), m.k) }, OLHO_LONGE, nela)
+  })
 }
 
 /** PARTIDA ao meio: as duas metades caídas para dentro, cada uma de pé nas pernas da ponta de fora. */

@@ -375,7 +375,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     grupo: 'quarto',
     epoca: 'ambas',
     palavras: ['cama', 'lençol', 'coberta', 'cobertor', 'travesseiro', 'colchão', 'estalagem', 'bagunça', 'abandonada', 'casal'],
-    versoes: [{ id: 'levantou', nome: 'De quem acabou de levantar' }, { id: 'revirada', nome: 'Revirada' }, { id: 'podre', nome: 'Podre, com furos' }, { id: 'deCasal', nome: 'De casal' }],
+    versoes: [{ id: 'levantou', nome: 'De quem acabou de levantar' }, { id: 'revirada', nome: 'Revirada' }, { id: 'podre', nome: 'Podre, com furos' }, { id: 'deCasal', nome: 'De casal', tamanho: { largura: 2, altura: 2 } }],
     riscos: [linha(-0.92, -0.96, 0.92, -0.96, 0.92, 0.96, -0.92, 0.96, -0.92, -0.96), linha(-0.66, -0.84, 0.5, -0.88, 0.56, -0.58, -0.6, -0.54, -0.66, -0.84), linha(-0.92, -0.2, -0.3, -0.36, 0.2, -0.05, 0.92, -0.28), linha(-0.4, 0.92, -0.16, 0.3, 0.1, 0.02)],
   },
   mesaVelha: {
@@ -387,7 +387,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     grupo: 'mesasEAssentos',
     epoca: 'ambas',
     palavras: ['mesa', 'gasta', 'quebrada', 'virada', 'tombada', 'taverna', 'briga', 'ruína', 'tábuas', 'redonda'],
-    versoes: [{ id: 'gasta', nome: 'Gasta' }, { id: 'cantoQuebrado', nome: 'Com um canto quebrado' }, { id: 'tombada', nome: 'Tombada de lado' }, { id: 'partida', nome: 'Partida ao meio' }, { id: 'redonda', nome: 'Redonda' }],
+    versoes: [{ id: 'gasta', nome: 'Gasta' }, { id: 'cantoQuebrado', nome: 'Com um canto quebrado' }, { id: 'tombada', nome: 'Tombada de lado' }, { id: 'partida', nome: 'Partida ao meio' }, { id: 'redonda', nome: 'Redonda', tamanho: { largura: 1.2, altura: 1.2 } }],
     riscos: [linha(-0.95, -0.9, 0.95, -0.9, 0.95, 0.5, 0.72, 0.62, 0.66, 0.9, -0.95, 0.9, -0.95, -0.9), linha(-0.95, -0.3, 0.95, -0.34), linha(-0.95, 0.3, 0.94, 0.26), linha(0.2, -0.34, 0.34, -0.1, 0.24, 0.27)],
   },
   cadeiraTombada: {
@@ -400,7 +400,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     epoca: 'ambas',
     palavras: ['cadeira', 'tombada', 'virada', 'banqueta', 'banco', 'briga', 'fuga', 'saque', 'taverna', 'quebrada'],
     versoes: [{ id: 'deCostas', nome: 'De costas' }, { id: 'deLado', nome: 'De lado' }, { id: 'quebrada', nome: 'Quebrada, com ripas soltas' }, { id: 'banqueta', nome: 'Banqueta caída' }],
-    riscos: [linha(-0.2, -0.7, 0.55, -0.6, 0.45, 0.6, -0.3, 0.55, -0.2, -0.7), linha(-0.2, -0.7, -0.9, -0.62), linha(-0.3, 0.55, -0.94, 0.5), linha(-0.62, -0.66, -0.68, 0.52), linha(0.55, -0.6, 0.92, -0.9), linha(0.45, 0.6, 0.84, 0.88)],
+    riscos: [linha(-0.15, 0.46, -0.95, -0.09, -0.53, -0.92, 0.27, -0.37), linha(-0.39, 0.29, 0.03, -0.54), linha(-0.66, 0.1, -0.25, -0.73), linha(-0.05, 0.7, -0.21, 0.59, 0.34, -0.5, 0.5, -0.39, -0.05, 0.7), linha(-0.01, 0.61, 0.5, 0.97), linha(0.45, -0.31, 0.97, 0.04), linha(0.26, 0.8, 0.72, -0.13)],
   },
   velasEmPunhado: {
     rotulo: 'Velas em punhado',

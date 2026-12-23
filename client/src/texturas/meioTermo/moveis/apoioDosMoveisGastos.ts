@@ -256,6 +256,26 @@ export function porBlocos(c: ContextoDoMovel, cena: Cena, blocos: readonly Bloco
   }
 }
 
+/** A sombra ENCOSTADA de um bloco: arrastada do chão até a altura dele (`teto` = no máximo quanto, em px), sem vão no meio. */
+export function sombraEncostada(cena: Cena, b: Bloco, olho: number, teto: number): void {
+  const pontas = pontasDo(b)
+  const forma = poligono(casco(pontas.map((p) => visto(p, olho))))
+  cena.sombras.push(contato(forma, 0.36), { forma, z: Math.min(teto, Math.max(...pontas.map((p) => p[2]))) })
+}
+
+/** Até onde sobe a sombra do móvel deitado rente (px): mais alta, ela sai de perto do pau e o móvel parece em pé. */
+const ALTO_DA_SOMBRA_RENTE = 8
+
+/**
+ * O móvel DEITADO RENTE ao chão (a cadeira caída). A diferença para `porBlocos` é a sombra: a de cada pau encosta nele
+ * de ponta a ponta, mesmo a do que ficou no ar. Uma cadeira deitada, vista de cima, tem o contorno de uma em pé vista
+ * de frente; é a sombra colada em volta de tudo que diz que ela está no chão.
+ */
+export function porDeitado(c: ContextoDoMovel, cena: Cena, blocos: readonly Bloco[], olho = OLHO_PERTO, teto = ALTO_DA_SOMBRA_RENTE): void {
+  for (const b of blocos) if (b.semSombra !== true) sombraEncostada(cena, b, olho, teto)
+  porBlocos(c, cena, blocos.map((b): Bloco => ({ ...b, semSombra: true })), olho)
+}
+
 /** A sombra que uma peça a `alto` px do chão faz nas que estão embaixo dela. */
 export function sombraDeCima(alto: number): Projecao {
   return { dist: Math.min(3.4, 0.7 + Math.max(0, alto) * 0.13), forca: 0.34, suave: 0.6 + Math.max(0, alto) * 0.03 }

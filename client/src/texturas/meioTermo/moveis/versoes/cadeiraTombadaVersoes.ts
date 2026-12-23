@@ -4,17 +4,20 @@
  */
 import { misturar, type Rgb } from '../../../ruido'
 import { cadeia, poligono, type Ponto } from '../formas'
-import type { Cena, MaterialDaPeca, Peca } from '../motor'
+import type { Cena, MaterialDaPeca } from '../motor'
 import type { ContextoDoMovel, MontarMovel } from '../contexto'
 import { noTamanho } from '../apoioDosLivrosEPapeis'
-import { derrubar, ESCURO_DO_GASTO, lascaSolta, mioloDe, pau, porBlocos, type Bloco, type Ponto3 } from '../apoioDosMoveisGastos'
-import { ASSENTO, blocoDoAssento, blocosDaCadeira, blocosDoEncosto, MEIO_POSTE, PARA_CIMA, PEGADA_DA_CADEIRA } from '../cadeiraTombada'
+import { derrubar, ESCURO_DO_GASTO, lascaSolta, mioloDe, pau, porBlocos, porDeitado, type Bloco, type Ponto3 } from '../apoioDosMoveisGastos'
+import { blocoDoAssento, blocosDaCadeira, blocosDoEncosto, INTEIRA, MEIO_POSTE, OLHO_DA_DEITADA, PARA_CIMA, PEGADA_DA_CADEIRA, type FeitioDaCadeira } from '../cadeiraTombada'
 
-/** De LADO: o perfil inteiro no chão, o "h" que todo mundo reconhece, com o assento de quina na luz. */
+/** De lado, os postes de trás ficam na mesma largura dos da frente: é o quadro inteiro de um lado que encosta no chão. */
+const DE_PERFIL: FeitioDaCadeira = { ...INTEIRA, atras: INTEIRA.larga }
+
+/** De LADO: o perfil chapado no chão, o "h" que todo mundo reconhece, com o assento só na beira. */
 const deLado: MontarMovel = (c, cena) => {
   noTamanho(c, cena, PEGADA_DA_CADEIRA, (nova) => {
     nova.corDoPiso = ESCURO_DO_GASTO
-    porBlocos(c, nova, derrubar(blocosDaCadeira(c, nova), { tomba: -0.6, rola: -1.08, vira: 0.44 }))
+    porDeitado(c, nova, derrubar(blocosDaCadeira(DE_PERFIL, c, nova), { tomba: 0, rola: -Math.PI / 2, vira: -0.76 }), OLHO_DA_DEITADA)
   })
 }
 
@@ -39,19 +42,23 @@ function noChao(c: ContextoDoMovel, x: number, y: number, l: number, ang: number
 /** O que aparece pelo rasgo: o escuro levantado debaixo da palha, que não vira um furo preto, ou o enchimento do estofado. */
 const FUNDO_DO_RASGO: Rgb = [0x68, 0x52, 0x3b]
 const ENCHIMENTO: Rgb = [0xcf, 0xc0, 0x9e]
-/** O rombo segue os fios da trama, em degraus curtos: de pontas compridas ele virava uma estrela, ou uma letra. */
+/**
+ * O rasgo é uma FENDA comprida, que abre na beira da frente do assento e corre até quase o fundo, afinando: palha e
+ * pano se rompem assim, de onde arrebentou a borda. Um buraco no meio, de qualquer contorno, virava um desenho (uma
+ * estrela, uma letra, um naipe de baralho).
+ */
 const RASGO: readonly Ponto[] = [
-  [-6.4, -3.2], [-4, -3.6], [-3.8, -5.6], [1.2, -5.3], [1.5, -4.3], [4.6, -4.1], [4.8, -1.6], [6.4, -1.2], [6.2, 2.6], [4.2, 2.9], [4, 5], [-0.6, 5.2],
-  [-0.9, 4.2], [-4.4, 4], [-4.6, 1.6], [-6.6, 1.2],
+  [1.4, 9.4], [1.1, 6.8], [-0.2, 5.2], [0.1, 2.9], [-1.3, 0.5], [-1.5, -1.7], [-3, -3.8], [-3.4, -5.8], [-4.8, -7.8],
+  [-2.3, -5.9], [-1.2, -3.6], [0.4, -1.4], [1.2, 0.8], [2.9, 2.7], [3.4, 4.9], [5.2, 6.6], [6.6, 9.4],
 ]
-/** Os fios que sobraram na beira do rasgo, cada um solto na ponta de dentro. */
-const FIOS_SOLTOS: readonly (readonly [Ponto, Ponto])[] = [[[-6.4, -1.2], [-3.2, -0.3]], [[3, -4.4], [2.4, -1.9]], [[1.6, 5], [0.9, 2.6]]]
+/** Os fios que ainda atravessam a fenda, presos numa beira e soltos na outra. */
+const FIOS_SOLTOS: readonly (readonly [Ponto, Ponto])[] = [[[0, 6.1], [3, 7.2]], [[3.2, 3.8], [1.2, 3.1]], [[-1.6, 0], [0.2, 0.5]]]
 /** Num assento de tábua não há o que rasgar: ele racha ao comprido. */
 const RACHA: readonly Ponto[] = [[-13, 1.6], [-7, 0.6], [-4, 2], [1, 0.8], [5, 2.2], [13, 1.4]]
 
-/** O assento arrebentado: a palha ou o estofado com um rombo no meio, ou a tábua rachada. */
+/** O assento arrebentado: a palha ou o estofado aberto pela beira, ou a tábua rachada. */
 function assentoRasgado(c: ContextoDoMovel, cena: Cena): Bloco {
-  const inteiro = blocoDoAssento(c, cena)
+  const inteiro = blocoDoAssento(ARREBENTADA, c, cena)
   const { classe, rgb } = c.m.assento
   return {
     ...inteiro,
@@ -74,6 +81,8 @@ function assentoRasgado(c: ContextoDoMovel, cena: Cena): Bloco {
 
 /** O espaço (px) da quebrada: os pedaços em volta pedem um pouco mais que a cadeira inteira. */
 const PEGADA_DA_QUEBRADA = [47, 40.3] as const
+/** A que se arrebentou é mais baixa que a inteira: chapada, com o assento de face, ela ainda deixa lugar para os pedaços. */
+const ARREBENTADA: FeitioDaCadeira = { larga: 13.2, atras: 13.2, funda: 12.2, assento: 14.2, encosto: 30, reclina: 3.2, travessas: [[18.7, 1.7], [23.3, 1.7], [27.9, 2.2]] }
 
 /**
  * QUEBRADA: a cadeira que alguém arrebentou no chão. O assento caiu chapado, de palha rasgada para cima, e o encosto
@@ -85,7 +94,7 @@ const quebrada: MontarMovel = (c, cena) => {
     nova.corDoPiso = ESCURO_DO_GASTO
     const mat = c.m.madeira
     const assento = derrubar([assentoRasgado(c, nova)], { tomba: 0.12, rola: -0.1, vira: -1.36, x: 4.8, y: 0.2 })
-    const inteiro = blocosDoEncosto(mat, [ASSENTO - 1, ASSENTO + 4], 1)
+    const inteiro = blocosDoEncosto(ARREBENTADA, mat, [ARREBENTADA.assento - 1, ARREBENTADA.assento + 4], 1)
     const encosto = derrubar([...inteiro, ...farpas(inteiro[1], -1, c)], { tomba: 1.52, rola: 0, vira: -1.98, x: -10, y: 0.8 })
     const pernas = [noChao(c, 13.6, -11.6, 15, 0.82, 51), noChao(c, 14.4, 14.6, 14, -0.42, 52), noChao(c, -9.6, -15.6, 13, 0.2, 53)]
     // Uma perna e a ripa caíram por cima do resto: todas em volta, pareciam a moldura de um quadro.
@@ -101,21 +110,17 @@ const quebrada: MontarMovel = (c, cena) => {
 // ---------- a banqueta ----------
 
 /** O espaço (px) em que a banqueta foi medida: baixa, ela enche melhor a pegada que a cadeira. */
-const PEGADA_DA_BANQUETA = [40, 34.3] as const
+const PEGADA_DA_BANQUETA = [41, 35.2] as const
 const RAIO_DO_ASSENTO = 11.5
-const ALTO_DA_BANQUETA = 19
+const ALTO_DA_BANQUETA = 20
 /** De onde a perna sai, debaixo do assento, e onde ela pisa: as três se abrem. */
 const PERNA_EM_CIMA = 6.4
-const PERNA_NO_CHAO = 11.5
-const TRAVESSA_EM = 0.36
-const PERNAS: readonly number[] = [0.35, 0.35 + (Math.PI * 2) / 3, 0.35 + (Math.PI * 4) / 3]
+const PERNA_NO_CHAO = 13.6
+const TRAVESSA_EM = 0.4
+/** Deitada, ela descansa em duas pernas, e a terceira sobra em cima, no meio delas: por isso as três se veem em leque. */
+const PERNAS: readonly number[] = [Math.PI / 2, (Math.PI * 7) / 6, (Math.PI * 11) / 6]
 
-/** O sulco: um anel escuro e fino, que o torno deixou. */
-function sulco(c: ContextoDoMovel, volta: readonly Ponto[], tom: number): Peca {
-  return c.peca(cadeia(volta, 0.38), c.m.madeira, { tabua: 0, bisel: 0, contorno: 0, tom: tom * 0.7, alfa: 0.75, semente: 69 })
-}
-
-function blocosDaBanqueta(c: ContextoDoMovel, cena: Cena): Bloco[] {
+function blocosDaBanqueta(c: ContextoDoMovel): Bloco[] {
   const mat = c.m.madeira
   const naPerna = (ang: number, t: number): Ponto3 => {
     const r = PERNA_NO_CHAO + (PERNA_EM_CIMA - PERNA_NO_CHAO) * t
@@ -124,24 +129,17 @@ function blocosDaBanqueta(c: ContextoDoMovel, cena: Cena): Bloco[] {
   const blocos: Bloco[] = []
   PERNAS.forEach((ang, i) => {
     blocos.push(pau(naPerna(ang, 0), naPerna(ang, 1), 1.7, 1.7, [-Math.sin(ang), Math.cos(ang), 0], { mat, sem: 60 + i, tom: 0.98 }))
-    blocos.push(pau(naPerna(ang, TRAVESSA_EM), naPerna(PERNAS[(i + 1) % 3], TRAVESSA_EM), 1, 1, PARA_CIMA, { mat, sem: 64 + i, tom: 0.9, semSombra: true }))
+    blocos.push(pau(naPerna(ang, TRAVESSA_EM), naPerna(PERNAS[(i + 1) % 3], TRAVESSA_EM), 1, 1, PARA_CIMA, { mat, sem: 64 + i, tom: 0.92 }))
   })
-  blocos.push({
-    c: [0, 0, ALTO_DA_BANQUETA + 1.4], u: [RAIO_DO_ASSENTO, 0, 0], v: [0, RAIO_DO_ASSENTO, 0], w: [0, 0, 1.6], mat, sem: 68, tom: 1.05, redondo: true,
-    enfeite: (face) => {
-      // O sulco do torno, um anel perto da beira.
-      const volta = Array.from({ length: 22 }, (_, i) => face.ponto(face.a * 0.8 * Math.cos((i * Math.PI) / 10.5), face.b * 0.8 * Math.sin((i * Math.PI) / 10.5)))
-      cena.partes.push(sulco(c, volta, face.tom))
-    },
-  })
+  blocos.push({ c: [0, 0, ALTO_DA_BANQUETA + 1], u: [RAIO_DO_ASSENTO, 0, 0], v: [0, RAIO_DO_ASSENTO, 0], w: [0, 0, 1], mat, sem: 68, tom: 1.05, redondo: true })
   return blocos
 }
 
-/** BANQUETA caída: o disco do assento de quina e as três pernas abertas para o outro lado. */
+/** BANQUETA caída: o tampo de quina, uma elipse bem fina, e as três pernas abertas para o outro lado, rentes ao chão. */
 const banqueta: MontarMovel = (c, cena) => {
   noTamanho(c, cena, PEGADA_DA_BANQUETA, (nova) => {
     nova.corDoPiso = ESCURO_DO_GASTO
-    porBlocos(c, nova, derrubar(blocosDaBanqueta(c, nova), { tomba: 1.12, rola: 0.1, vira: -1.25 }))
+    porDeitado(c, nova, derrubar(blocosDaBanqueta(c), { tomba: 1.38, rola: 0, vira: -0.86 }), OLHO_DA_DEITADA)
   })
 }
 

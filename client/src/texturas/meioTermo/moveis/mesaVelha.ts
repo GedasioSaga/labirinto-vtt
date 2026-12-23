@@ -57,7 +57,7 @@ export function novaMesaVelha(c: ContextoDoMovel, cena: Cena): MesaVelha {
 
 // ---------- o que o uso deixou ----------
 
-const VINHO_SECO: Rgb = [0x4c, 0x33, 0x27]
+export const VINHO_SECO: Rgb = [0x4c, 0x33, 0x27]
 const FUNDO_DO_CORTE: Rgb = [0x56, 0x48, 0x3c]
 
 /** A roda que o copo molhado deixou: aberta de um lado, mais forte do outro. */
