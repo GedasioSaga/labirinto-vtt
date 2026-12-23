@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { createPortal } from 'react-dom'
 import { quantosNaMochila, receitasDaMesa } from '../../../regras/alquimia/preparo'
 import { INGREDIENTES } from '../../../regras/alquimia/tabela'
-import { estaCalado, PREFERENCIA_DE_SOM_PADRAO, percentualDoVolume, useSomStore } from '../../../stores/somStore'
+import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
 import type { CarriedItem } from '../../../types/map'
 import { textoDaRecusaDaAlquimia, type AlquimiaDoJogador } from '../../../player/estadoDaAlquimia'
 import { ganhoDaMesa } from '../../danca/tela/audioDaDanca'
@@ -55,8 +55,7 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
   const prontos = useMemo(() => frascosNaMochila(receitas, mochila), [receitas, mochila])
 
   const [comSom, setComSom] = useState(lerSom)
-  const volume = useSomStore((s) => s.volume)
-  const mudo = useSomStore((s) => s.mudo)
+  const { volume, mudo } = usePreferenciaDoCanal('efeitos')
   const somAtivo = comSom && !estaCalado({ volume, mudo })
   const ganho = somAtivo ? ganhoDaMesa({ volume, mudo }) : 0
   const audioRef = useRef<AudioDaBancada | null>(null)
@@ -113,9 +112,7 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
     setComSom(!somAtivo)
     if (somAtivo) return
     // Som da mesa calado: ligar aqui liga a mesa também, senão o botão mentiria.
-    const loja = useSomStore.getState()
-    if (loja.mudo) loja.alternarMudo()
-    if (!(percentualDoVolume(loja.volume) > 0)) loja.setVolume(PREFERENCIA_DE_SOM_PADRAO.volume)
+    useSomStore.getState().fazerSoar(['efeitos'])
   }
 
   // ─── O relógio, o palco e a saída ─────────────────────────────────────────

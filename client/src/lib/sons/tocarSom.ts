@@ -1,4 +1,5 @@
-import { estaCalado, useSomStore, type PreferenciaDeSom } from '../../stores/somStore'
+import type { CanalDeSom } from '../../regras/canaisDeSom'
+import { estaCalado, preferenciaDoCanal, useSomStore, type PreferenciaDeSom } from '../../stores/somStore'
 import { obterSaidaDeSom, type SaidaDeSom } from './contexto'
 import { RECEITAS, type SomId } from './receitas'
 import { tocarReceita } from './sintetizador'
@@ -27,12 +28,24 @@ export const INTERVALO_MINIMO_MS: Record<SomId, number> = {
   aviso: 2000,
 }
 
+/** Qual dos três sons do jogador é cada um (`regras/canaisDeSom.ts`): a porta é do lugar; o resto acontece com ele. */
+const CANAL_DO_SOM: Readonly<Record<SomId, CanalDeSom>> = {
+  passagem: 'efeitos',
+  item: 'efeitos',
+  portaAbre: 'sala',
+  portaFecha: 'sala',
+  trancada: 'sala',
+  dado: 'efeitos',
+  aviso: 'efeitos',
+}
+
 /** Produz o som `id` na saída e diz se tocou. */
 export type ProduzirSom<N> = (saida: SaidaDeSom<N>, id: SomId, volume: number) => boolean
 
 export interface OpcoesDoTocador<N> {
   obterSaida: () => SaidaDeSom<N> | null
-  lerPreferencia: () => PreferenciaDeSom
+  /** O volume e o mudo que valem agora para o canal; `geral` = o volume geral sozinho (a amostra da barra geral). */
+  lerPreferencia: (canal: CanalDeSom | 'geral') => PreferenciaDeSom
   /** Relógio em ms, monotônico. */
   agora: () => number
   /**
@@ -52,6 +65,8 @@ export interface OpcoesDoToque {
    * valem igual.
    */
   amostra?: boolean
+  /** Só na amostra: a barra de qual canal foi mexida; ausente = a geral. */
+  canal?: CanalDeSom
 }
 
 export type TocarSom = (id: SomId, opcoes?: OpcoesDoToque) => boolean
@@ -62,8 +77,8 @@ function sintetizarReceita<N>(saida: SaidaDeSom<N>, id: SomId, volume: number): 
 
 export function criarTocador<N>({ obterSaida, lerPreferencia, agora, produzir = sintetizarReceita }: OpcoesDoTocador<N>): TocarSom {
   const ultimoToque = new Map<SomId, number>()
-  return (id, { amostra = false } = {}) => {
-    const preferencia = lerPreferencia()
+  return (id, { amostra = false, canal } = {}) => {
+    const preferencia = lerPreferencia(amostra ? (canal ?? 'geral') : CANAL_DO_SOM[id])
     if (estaCalado(preferencia)) return false
     const instante = agora()
     const anterior = amostra ? undefined : ultimoToque.get(id)
@@ -80,9 +95,9 @@ export function criarTocador<N>({ obterSaida, lerPreferencia, agora, produzir = 
 
 export const tocarSom = criarTocador({
   obterSaida: obterSaidaDeSom,
-  lerPreferencia: () => useSomStore.getState(),
+  lerPreferencia: (canal) => (canal === 'geral' ? useSomStore.getState() : preferenciaDoCanal(canal)),
   agora: () => performance.now(),
 })
 
-/** A amostra do controle de volume (`ControleDeSom`): o `tocarSom` fora do intervalo mínimo. */
-export const tocarAmostra = (id: SomId): boolean => tocarSom(id, { amostra: true })
+/** A amostra do controle de volume (`ControleDeSom`): o `tocarSom` fora do intervalo mínimo, no volume da barra mexida. */
+export const tocarAmostra = (id: SomId, canal?: CanalDeSom): boolean => tocarSom(id, { amostra: true, ...(canal === undefined ? {} : { canal }) })

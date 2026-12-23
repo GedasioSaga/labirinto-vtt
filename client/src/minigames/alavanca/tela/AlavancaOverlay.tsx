@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AlavancaFimMessage, AlavancaMotivoDoFim, AlavancaVivoMessage } from '../../../net/protocoloDaAlavanca'
 import type { AlavancaDoJogador } from '../../../player/estadoDaAlavanca'
+import { fatorSoDoCanal, useSomStore } from '../../../stores/somStore'
 import { COR_DA_PRACA, CORES_J, desenharCena, desenharIcone, pontoDaPonte, SARILHO, type Poeira } from '../arte'
 import { BAL, bordasDoPoco, desenharCenaDoCanhao, pbz } from '../arteDoCanhao'
 import { TEXTOS_DA_CENA, type TextosDaCena } from '../cenas'
@@ -179,6 +180,10 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
   const [som, setSom] = useState(lerSom)
   const J = useRef<Jogo>(jogoNovo())
   const somRef = useRef(som)
+  // O volume da alavanca é dela (nunca seguiu a barra geral); os efeitos sonoros do jogador valem por cima.
+  const volume = VOLUME * useSomStore((estado) => fatorSoDoCanal(estado, 'efeitos'))
+  const volumeRef = useRef(volume)
+  volumeRef.current = volume
   const audio = useRef<CadeiaDeSom | null>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const icone = useRef<HTMLCanvasElement>(null)
@@ -222,7 +227,7 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
     if (typeof AudioContext !== 'function') return null
     const ctx = new AudioContext()
     const nova = cadeia(ctx, ctx.destination, ctx.currentTime, cenaRef.current)
-    nova.mestre.gain.value = somRef.current ? VOLUME : 0
+    nova.mestre.gain.value = somRef.current ? volumeRef.current : 0
     audio.current = nova
     return nova
   }, [])
@@ -239,13 +244,18 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
     },
     [],
   )
+  useEffect(() => {
+    const C = audio.current
+    if (C !== null) C.mestre.gain.setTargetAtTime(som ? volume : 0, C.ctx.currentTime, 0.02)
+  }, [som, volume])
+  const somAtivo = som && volume > 0
   const alternarSom = () => {
-    const novo = !somRef.current
+    const novo = !somAtivo
+    // Calada pelo "Som da mesa": ligar aqui liga lá também, senão o botão mentiria.
+    if (novo) useSomStore.getState().fazerSoar(['efeitos'])
     somRef.current = novo
     setSom(novo)
     gravarSom(novo)
-    const C = audio.current
-    if (C !== null) C.mestre.gain.setTargetAtTime(novo ? VOLUME : 0, C.ctx.currentTime, 0.02)
   }
 
   const anunciar = useCallback((txt: string) => {
@@ -722,8 +732,8 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
             <b>{T.nome}</b>
           </nav>
         </div>
-        <button type="button" className="al-btn al-btn--sm" aria-pressed={som} onClick={alternarSom}>
-          {som ? 'Som ligado' : 'Som desligado'}
+        <button type="button" className="al-btn al-btn--sm" aria-pressed={somAtivo} onClick={alternarSom}>
+          {somAtivo ? 'Som ligado' : 'Som desligado'}
         </button>
       </header>
 

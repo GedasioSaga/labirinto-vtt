@@ -1,7 +1,7 @@
 import { obterSaidaDeSom } from '../../lib/sons/contexto'
 import type { Voz } from '../../lib/sons/receitas'
 import { tocarReceita } from '../../lib/sons/sintetizador'
-import { estaCalado, useSomStore } from '../../stores/somStore'
+import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 
 /**
  * OS SONS DO COFRE DE DISCO (docs/design/fechaduras/PLANO.md, tipo 4),
@@ -79,7 +79,7 @@ const ultimoToque = new Map<SomDoCofre, number>()
 
 /** Toca um som do cofre agora. Devolve se tocou. */
 export function tocarSomDoCofre(id: SomDoCofre): boolean {
-  const preferencia = useSomStore.getState()
+  const preferencia = preferenciaDoCanal('efeitos')
   if (estaCalado(preferencia)) return false
   const agora = performance.now()
   const anterior = ultimoToque.get(id)

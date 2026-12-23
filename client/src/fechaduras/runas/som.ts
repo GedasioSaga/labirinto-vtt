@@ -1,7 +1,7 @@
 import { obterSaidaDeSom } from '../../lib/sons/contexto'
 import type { Voz } from '../../lib/sons/receitas'
 import { tocarReceita } from '../../lib/sons/sintetizador'
-import { estaCalado, useSomStore } from '../../stores/somStore'
+import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 
 /**
  * OS SONS DO SELO RÚNICO (docs/design/fechaduras/PLANO.md, tipo 5),
@@ -72,7 +72,7 @@ const ultimoToque = new Map<SomDasRunas, number>()
 
 /** Toca um som do selo agora. Devolve se tocou. */
 export function tocarSomDasRunas(id: SomDasRunas): boolean {
-  const preferencia = useSomStore.getState()
+  const preferencia = preferenciaDoCanal('efeitos')
   if (estaCalado(preferencia)) return false
   const agora = performance.now()
   const anterior = ultimoToque.get(id)

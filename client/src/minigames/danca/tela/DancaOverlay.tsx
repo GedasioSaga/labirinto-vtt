@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createPortal } from 'react-dom'
 import type { DancaEvento, DancaPlacarAoVivo, DancaPlacarFinal, DancaStatus } from '../../../net/protocoloDaDanca'
 import type { DancaDoJogador } from '../../../player/estadoDaDanca'
-import { estaCalado, PREFERENCIA_DE_SOM_PADRAO, percentualDoVolume, useSomStore } from '../../../stores/somStore'
+import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
 import { laneDaTecla } from '../entrada'
 import type { DificuldadeDanca } from '../tipos'
 import { criarAudioDoNavegador, ganhoDaMesa, type AudioDaDanca, type CriarAudioDaDanca } from './audioDaDanca'
@@ -120,12 +120,14 @@ function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegado
   const [controle, setControle] = useState<string | null>(null)
   const [saindo, setSaindo] = useState(false)
   const musica = usarMusicaImportada(danca, fontesDaMusica)
-  const volume = useSomStore((s) => s.volume)
-  const mudo = useSomStore((s) => s.mudo)
-  const somCalado = estaCalado({ volume, mudo })
-  const ganho = ganhoDaMesa({ volume, mudo })
-  const ganhoRef = useRef(ganho)
-  ganhoRef.current = ganho
+  const somDaMusica = usePreferenciaDoCanal('musica')
+  const somDosEfeitos = usePreferenciaDoCanal('efeitos')
+  // A dança é no ritmo da música: sem ela, a tela avisa e oferece ligar, mesmo com os efeitos soando.
+  const somCalado = estaCalado(somDaMusica)
+  const ganhoDaMusica = ganhoDaMesa(somDaMusica)
+  const ganhoDosEfeitos = ganhoDaMesa(somDosEfeitos)
+  const ganhosRef = useRef({ musica: ganhoDaMusica, efeitos: ganhoDosEfeitos })
+  ganhosRef.current = { musica: ganhoDaMusica, efeitos: ganhoDosEfeitos }
 
   const tela: Tela =
     danca.encerrada !== undefined ? 'encerrada' : inst.fase === 'fim' || danca.desfecho !== undefined ? 'resultado' : danca.comecar !== undefined ? 'pista' : calibrando ? 'calibra' : 'convite'
@@ -156,8 +158,8 @@ function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegado
   }, [motor, tela])
 
   useEffect(() => {
-    audioRef.current?.definirGanho(ganho)
-  }, [ganho])
+    audioRef.current?.definirGanhos({ musica: ganhoDaMusica, efeitos: ganhoDosEfeitos })
+  }, [ganhoDaMusica, ganhoDosEfeitos])
 
   /** Cria (ou retoma) o áudio da dança. Só funciona de verdade dentro de um gesto. */
   const garantirAudio = useCallback((): AudioDaDanca | null => {
@@ -166,7 +168,7 @@ function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegado
       void atual.retomar()
       return atual
     }
-    const novo = criarAudio(ganhoRef.current)
+    const novo = criarAudio(ganhosRef.current)
     audioRef.current = novo
     motor.definirAudio(novo)
     return novo
@@ -283,11 +285,7 @@ function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegado
     if (danca.pronto !== undefined && danca.pronto !== nova) acoesRef.current.dancaPronto(nova)
   }
 
-  const ligarSom = (): void => {
-    const loja = useSomStore.getState()
-    if (loja.mudo) loja.alternarMudo()
-    if (!(percentualDoVolume(loja.volume) > 0)) loja.setVolume(PREFERENCIA_DE_SOM_PADRAO.volume)
-  }
+  const ligarSom = (): void => useSomStore.getState().fazerSoar(['musica', 'efeitos'])
 
   const tocarMusica = (): void => {
     garantirAudio()

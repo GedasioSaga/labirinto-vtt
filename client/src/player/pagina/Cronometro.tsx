@@ -13,6 +13,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { formatarTempo, restanteDesde, TIQUE_DOS_ULTIMOS_MS } from '../../regras/cronometro'
+import { fatorSoDoCanal, useSomStore } from '../../stores/somStore'
 import { montarTique } from './somDoTique'
 import { CRONOMETRO_SEM_NOTICIA_MS, type CronometroNoFio } from '../../net/protocoloDoCronometro'
 import './cronometro.css'
@@ -42,8 +43,10 @@ function proximaMudanca(lista: readonly CronometroNoFio[], recebidoEm: number, a
 }
 
 let audio: AudioContext | null = null
-/** O estalo do tique. Sem áudio no navegador (ou bloqueado), fica só na tela. */
-function tocarTique(volume: number): void {
+/** O estalo do tique, no volume do mestre vezes os efeitos sonoros dela. Sem áudio no navegador (ou bloqueado), fica só na tela. */
+function tocarTique(volumeDoMestre: number): void {
+  const volume = volumeDoMestre * fatorSoDoCanal(useSomStore.getState(), 'efeitos')
+  if (!(volume > 0)) return
   try {
     audio ??= new AudioContext()
     montarTique(audio, audio.currentTime, volume)

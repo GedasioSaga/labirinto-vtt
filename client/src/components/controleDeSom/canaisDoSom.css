@@ -1,0 +1,88 @@
+/*
+ * OS TRÊS SONS DO JOGADOR (`CanaisDoSom.tsx`): três linhas iguais embaixo do
+ * volume geral, no popover do alto-falante. A barra, o botão e o valor são os
+ * de `ControleDeSom.css`, um passo menores: o geral manda, e se vê.
+ */
+
+.lb-som__canais {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--lb-color-stone-line, rgba(255, 255, 255, 0.08));
+}
+
+/* O botão à esquerda, na altura das duas linhas; o nome e a barra na coluna que sobra. */
+.lb-som__canal {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+}
+
+.lb-som__canal > .lb-som__mudo {
+  grid-row: 1 / span 2;
+  width: 32px;
+  height: 32px;
+  margin-top: 2px;
+}
+
+.lb-som__canal-textos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: baseline;
+}
+
+.lb-som__canal-nome {
+  font-size: 13px;
+  color: var(--lb-color-parchment, #eceae4);
+  cursor: pointer;
+}
+
+.lb-som__canal-o-que-e {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--lb-color-parchment-dim, #a2a09a);
+}
+
+/* Um passo menor que a geral: 24 px de alvo e a alça de 16. */
+.lb-som__canal .lb-som__barra {
+  width: 100%;
+  height: 24px;
+}
+
+.lb-som__canal .lb-som__barra::-webkit-slider-runnable-track {
+  height: 16px;
+}
+
+.lb-som__canal .lb-som__barra::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+}
+
+.lb-som__canal .lb-som__barra::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+}
+
+/* Desligado: a barra guarda o volume, apagada, como a geral no mudo; mexer nela liga. */
+.lb-som__canal[data-ligado='false'] .lb-som__barra {
+  opacity: 0.5;
+}
+
+/* O dedo precisa de alvo maior que o mouse. */
+@media (pointer: coarse) {
+  .lb-som__canal {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .lb-som__canal > .lb-som__mudo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .lb-som__canal .lb-som__barra {
+    height: 36px;
+  }
+}

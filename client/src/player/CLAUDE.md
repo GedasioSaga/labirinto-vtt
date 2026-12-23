@@ -99,7 +99,10 @@ Tudo o que roda no navegador do jogador (`player.html` → `boot.tsx` → `main.
   - `components/` (as telas compartilhadas, como a batalha);
   - `minigames/`, `puzzles/`, `documentos/` e `transicoes/`.
 - Nunca `net/hostSession.ts` nem `net/hostBridge.ts` (hoje nenhum arquivo importa, e deve continuar assim).
-- De `stores/`, quase nada: hoje só `somStore` (`sonsAoVivoDoJogador.ts`, `TableScreen.tsx`). A página do jogador não tem as stores do mestre.
+- De `stores/`, quase nada: hoje só `somStore` (`sonsAoVivoDoJogador.ts`, `TableScreen.tsx`, `boot.tsx`, `pagina/Cronometro.tsx`). A página do jogador não tem as stores do mestre.
+- OS TRÊS SONS DO JOGADOR (23/12/2026; regra em `regras/canaisDeSom.ts`, tela em `components/controleDeSom/`): música ambiente, efeitos sonoros e efeitos de sala, cada um com volume e liga/desliga, vezes o geral. **Som novo nesta página pergunta pelo canal dele** (`preferenciaDoCanal`, `useVolumeDoCanal` de `stores/somStore.ts`), nunca pelo `useSomStore` direto, senão foge das três barras.
+  - Só o `boot.tsx` da página guarda a escolha (`lb-som-canais`, no navegador dela); o mestre não fica sabendo. A TV e a Visão de jogador não guardam nada.
+  - O `som.tocar` não diz se veio de Músicas ou de Efeitos: `canalDoSomDoMestre` decide pelo que se ouve (repete, ou dura 30 s ou mais = música). Fora do alcance: o Fogo na Floresta e a Bolha d'Água (jogo do Godot, com som próprio e sem volume no contrato).
 
 ## Plano de corte (Fase 3, item 5)
 - `playerConnection.ts`: o leitor de mensagens sai por assunto, seguindo os `protocoloDo*.ts`. A validação passa a ser tolerante (Fase 2, item 2).

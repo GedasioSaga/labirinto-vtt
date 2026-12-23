@@ -1,3 +1,4 @@
+import type { SomDoMestre } from '../../../regras/canaisDeSom'
 import { estaCalado, type PreferenciaDeSom } from '../../../stores/somStore'
 import { ehVideoDoYoutube, VOLUME_DE_SOM_PADRAO, type FonteDoSom, type VideoDoYoutube } from '../biblioteca'
 import { ESPERA_DO_EFEITO_CURTO_MS, MAX_YOUTUBE, PRAZO_DO_CARREGAMENTO_MS, type EventoDoMotor, type MotivoDaRecusa, type MotivoDoFim, type OpcoesDoToqueAoVivo, type ResultadoDoToque } from '../aoVivo/motor'
@@ -46,7 +47,8 @@ export interface DependenciasDoMotorDoYoutube {
   aoDestravar: (ouvinte: () => void) => () => void
   /** Um toque na faixinha (jogador e TV), avisado DENTRO do gesto. */
   aoGesto?: (ouvinte: () => void) => () => void
-  lerPreferencia: () => PreferenciaDeSom
+  /** O volume e o Mudo que valem para este som (como em `aoVivo/motor.ts`). */
+  lerPreferencia: (som: SomDoMestre) => PreferenciaDeSom
   assinarPreferencia: (ouvinte: () => void) => () => void
   /** Relógio em ms, monotônico. */
   agora: () => number
@@ -87,6 +89,8 @@ interface Voz {
   readonly fimS: number | undefined
   readonly loop: boolean
   readonly deslocamentoS: number
+  /** O tamanho do trecho; `null` até o vídeo abrir, se o trecho não tem fim marcado. */
+  duracaoS: number | null
   volumeDoEfeito: number
   estado: 'esperando' | 'carregando' | 'tocando'
   avisouEspera: boolean
@@ -139,7 +143,7 @@ export function criarMotorDoYoutube(deps: DependenciasDoMotorDoYoutube): MotorDo
   }
 
   function volumeDoPlayer(voz: Voz): number {
-    const preferencia = deps.lerPreferencia()
+    const preferencia = deps.lerPreferencia(voz)
     return estaCalado(preferencia) ? 0 : Math.round(100 * voz.volumeDoEfeito * preferencia.volume * preferencia.volume)
   }
 
@@ -266,6 +270,10 @@ export function criarMotorDoYoutube(deps: DependenciasDoMotorDoYoutube): MotorDo
       voz.estado = 'tocando'
       limparRelogio(voz)
       const duracaoS = trechoS(voz, vaga)
+      // O tamanho do vídeo só se sabe com ele aberto: o vídeo curto deixa de contar como música.
+      const antes = volumeDoPlayer(voz)
+      if (duracaoS > 0) voz.duracaoS = duracaoS
+      if (volumeDoPlayer(voz) !== antes) aplicarVolume(voz)
       // O loop pego no meio (quem entrou depois) começa no ponto da volta de agora.
       const deslocamentoS = voz.loop && duracaoS > 0 ? voz.deslocamentoS % duracaoS : 0
       if (deslocamentoS > 0) vaga.player.seekTo(voz.inicioS + deslocamentoS, true)
@@ -340,6 +348,7 @@ export function criarMotorDoYoutube(deps: DependenciasDoMotorDoYoutube): MotorDo
         fimS,
         loop: opcoes.loop,
         deslocamentoS: segundosValidos(opcoes.deslocamentoS),
+        duracaoS: fimS === undefined ? null : fimS - inicioS,
         volumeDoEfeito: volumeValido(opcoes.volumeDoEfeito),
         estado: 'esperando',
         avisouEspera: false,

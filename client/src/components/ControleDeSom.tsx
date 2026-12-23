@@ -2,15 +2,19 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { destravarAudioNoPrimeiroGesto } from '../lib/sons/contexto'
 import type { SomId } from '../lib/sons/receitas'
 import { tocarAmostra } from '../lib/sons/tocarSom'
+import { CANAIS_DE_SOM, noCanal, type CanalDeSom } from '../regras/canaisDeSom'
 import { estaCalado, percentualDoVolume, useSomStore } from '../stores/somStore'
 import { AJUDA_DO_CHAO_LEVE, useChaoLeveStore } from '../stores/chaoLeveStore'
+import { BarraDeVolume, TECLAS_DA_BARRA } from './controleDeSom/BarraDeVolume'
+import { CanaisDoSom } from './controleDeSom/CanaisDoSom'
 import { SomIcon, SomMudoIcon } from './icons'
 import './ControleDeSom.css'
 
 /**
  * SOM DA MESA (pedido "sons", fatia 3): o alto-falante que regula os sons de
  * clima (`lib/sons`). Um clique abre um popover pequeno com a barra de volume
- * e o mudo de um clique. A escolha é do APARELHO (`somStore`, no localStorage
+ * e o mudo de um clique; no jogador, embaixo deles, a música, os efeitos e a
+ * sala, cada um com os seus (`controleDeSom/CanaisDoSom.tsx`). A escolha é do APARELHO (`somStore`, no localStorage
  * de quem ouve) e nunca vai pela rede.
  *
  * Serve às duas telas: no jogador flutua sobre o mapa, na pilha do canto de
@@ -30,9 +34,10 @@ export interface ControleDeSomProps {
   className?: string
   /**
    * Quem toca a amostra. Padrão: `tocarAmostra`, que respeita mudo, volume e
-   * destravamento, mas fica fora do intervalo mínimo dos sons do jogo.
+   * destravamento, mas fica fora do intervalo mínimo dos sons do jogo. O
+   * `canal` diz de qual dos três é a barra mexida; ausente, a geral.
    */
-  tocar?: (id: SomId) => unknown
+  tocar?: (id: SomId, canal?: CanalDeSom) => unknown
   /** Escuta os gestos que destravam o áudio. Padrão: o motor do app (`lib/sons/contexto.ts`). */
   destravar?: (alvo: EventTarget) => () => void
 }
@@ -44,8 +49,6 @@ export const TITULO_DO_SOM = 'Som da mesa'
 /** Como o popover abriu. Pelo teclado ele aparece na hora: animação depois da tecla parece atraso. */
 type Abertura = 'ponteiro' | 'teclado'
 
-/** Teclas que a barra de volume trata sozinha: passo, passo grande e as pontas. */
-const TECLAS_DA_BARRA: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'])
 /** Teclas que apertam o botão em foco. */
 const TECLAS_DO_BOTAO: ReadonlySet<string> = new Set([' ', 'Enter'])
 
@@ -122,11 +125,9 @@ export function ControleDeSom({ variante, className, tocar = tocarAmostra, destr
   const chaoLeveAjudaId = useId()
   const chaoLeve = useChaoLeveStore((estado) => estado.ligado)
   const aberto = abertura !== null
-  // Na ficha a barra está sempre à vista: soltar a alça toca a amostra do mesmo jeito.
-  const barraAVista = variante === 'ficha' || aberto
   const percentual = percentualDoVolume(volume)
-  /** Nada sai: mudo, ou a barra no 0%. A mesma regra cala os sons e o bipe. */
-  const calado = estaCalado({ volume, mudo })
+  /** Nada sai: mudo, a barra no 0%, ou os três sons calados. A mesma regra cala as fontes. */
+  const calado = useSomStore((estado) => CANAIS_DE_SOM.every((canal) => estaCalado(noCanal(estado, estado.canais, canal))))
   const icone = { size: TAMANHO_DO_ICONE[variante], strokeWidth: TRACO_DO_ICONE[variante] }
 
   // O gesto feito AQUI também destrava o áudio. O mestre e a sessão do jogador
@@ -158,41 +159,6 @@ export function ControleDeSom({ variante, className, tocar = tocarAmostra, destr
     window.addEventListener('resize', encaixar)
     return () => window.removeEventListener('resize', encaixar)
   }, [aberto])
-
-  // Soltar a alça toca a amostra. É o `change` nativo: o `onChange` do React
-  // é o `input`, que dispara a cada passo do arrasto e tocaria em rajada. Pelo
-  // teclado cada passo também é um `change`, e cada toque na seta toca. A seta
-  // SEGURADA é o arrasto do teclado: a repetição (uns 30 passos por segundo,
-  // cada sino soando 1 s) não toca a cada passo; toca ao soltar a tecla, no
-  // volume final.
-  useEffect(() => {
-    const barra = barraRef.current
-    if (!barraAVista || barra === null) return
-    let segurando = false
-    let devendo = false
-    const aoApertarTecla = (evento: HTMLElementEventMap['keydown']): void => {
-      if (TECLAS_DA_BARRA.has(evento.key)) segurando = evento.repeat
-    }
-    const aoSoltar = (): void => {
-      if (segurando) devendo = true
-      else tocar(SOM_DE_AMOSTRA)
-    }
-    const aoSoltarTecla = (evento: HTMLElementEventMap['keyup']): void => {
-      if (!TECLAS_DA_BARRA.has(evento.key)) return
-      segurando = false
-      if (!devendo) return
-      devendo = false
-      tocar(SOM_DE_AMOSTRA)
-    }
-    barra.addEventListener('keydown', aoApertarTecla)
-    barra.addEventListener('change', aoSoltar)
-    barra.addEventListener('keyup', aoSoltarTecla)
-    return () => {
-      barra.removeEventListener('keydown', aoApertarTecla)
-      barra.removeEventListener('change', aoSoltar)
-      barra.removeEventListener('keyup', aoSoltarTecla)
-    }
-  }, [barraAVista, tocar])
 
   // O toque fora e o foco que sai (Tab) fecham, sem roubar o gesto: o arrasto do mapa segue.
   useEffect(() => {
@@ -267,22 +233,7 @@ export function ControleDeSom({ variante, className, tocar = tocarAmostra, destr
       {mudo ? <SomMudoIcon {...icone} /> : <SomIcon {...icone} />}
     </button>
   )
-  const barra = (
-    <input
-      ref={barraRef}
-      id={barraId}
-      className="lb-som__barra"
-      type="range"
-      min={0}
-      max={100}
-      step={1}
-      value={percentual}
-      aria-valuetext={`${percentual}%`}
-      // A parte cheia do trilho vai até a alça (o primeiro fundo do `.lb-som__barra`).
-      style={{ backgroundSize: `${percentual}% 4px, 100% 4px` }}
-      onChange={(evento) => mudarVolume(Number(evento.currentTarget.value))}
-    />
-  )
+  const barra = <BarraDeVolume id={barraId} percentual={percentual} aoMudar={mudarVolume} aoSoltar={() => tocar(SOM_DE_AMOSTRA)} barraRef={barraRef} />
 
   // Na ficha (mestre): a barra vem antes do mudo, também no DOM, para o pop do
   // botão Som pôr o foco nela ao abrir, como o popover do jogador faz.
@@ -317,7 +268,7 @@ export function ControleDeSom({ variante, className, tocar = tocarAmostra, destr
         aria-expanded={aberto}
         aria-controls={aberto ? popoverId : undefined}
         data-estado={calado ? 'mudo' : 'ligado'}
-        title={mudo ? 'Som: mudo' : `Som: ${percentual}%`}
+        title={mudo ? 'Som: mudo' : calado && percentual > 0 ? 'Som: música, efeitos e sala desligados' : `Som: ${percentual}%`}
         onClick={alternarPopover}
       >
         {calado ? <SomMudoIcon {...icone} /> : <SomIcon {...icone} />}
@@ -335,10 +286,13 @@ export function ControleDeSom({ variante, className, tocar = tocarAmostra, destr
           // O `translate` compõe com o `transform` da entrada: a escala anima, o desvio fica.
           style={desvio.x === 0 && desvio.y === 0 ? undefined : { translate: `${desvio.x}px ${desvio.y}px` }}
         >
+          <p id={tituloId} className="lb-som__titulo">
+            {TITULO_DO_SOM}
+          </p>
           <div className="lb-som__cabeca">
-            <p id={tituloId} className="lb-som__titulo">
-              {TITULO_DO_SOM}
-            </p>
+            <label className="lb-som__geral" htmlFor={barraId}>
+              Volume geral
+            </label>
             {/* O leitor de tela já ouve o valor pela barra (`aria-valuetext`) e o mudo pelo botão. */}
             <span className="lb-som__valor" aria-hidden="true">
               {mudo ? 'Mudo' : `${percentual}%`}
@@ -346,13 +300,11 @@ export function ControleDeSom({ variante, className, tocar = tocarAmostra, destr
           </div>
           <div className="lb-som__linha">
             {botaoMudo}
-            <label className="lb-som__rotulo" htmlFor={barraId}>
-              Volume
-            </label>
             {barra}
           </div>
+          <CanaisDoSom tocar={tocar} />
           <p id={dicaId} className="lb-som__dica">
-            Sons baixos de clima.
+            Vale só neste aparelho.
           </p>
           {/* O jogador não tem outro menu do aparelho: o "Chão leve" mora aqui, abaixo do som. */}
           <label className="lb-som__chao-leve">

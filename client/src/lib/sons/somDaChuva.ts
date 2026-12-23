@@ -1,10 +1,10 @@
-import { estaCalado, useSomStore } from '../../stores/somStore'
+import { estaCalado, preferenciaDoCanal, useSomStore } from '../../stores/somStore'
 import { obterSaidaDeSom, quandoOAudioRodar } from './contexto'
 
 /**
  * SOM DA CHUVA (Ambiente, decisão do mestre de 12/11/2026: "ligado e baixo").
  * Ruído rosa filtrado, feito na hora (sem arquivo), num laço; o volume segue a
- * intensidade da chuva e o volume e o mudo da mesa de cada um (`somStore`). O
+ * intensidade da chuva e os efeitos de sala de cada um (`somStore`). O
  * trovão vem só junto do relâmpago. Antes do primeiro gesto o navegador não
  * deixa tocar: o som começa quando o áudio rodar.
  */
@@ -69,7 +69,7 @@ export function criarSomDaChuva(): SomDaChuva {
   let destruido = false
 
   function volumeDaMesa(): number {
-    const preferencia = useSomStore.getState()
+    const preferencia = preferenciaDoCanal('sala')
     return estaCalado(preferencia) ? 0 : preferencia.volume
   }
 

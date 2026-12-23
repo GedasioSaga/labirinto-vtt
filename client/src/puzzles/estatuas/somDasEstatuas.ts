@@ -1,7 +1,7 @@
 import { obterSaidaDeSom } from '../../lib/sons/contexto'
 import type { Voz } from '../../lib/sons/receitas'
 import { tocarReceita } from '../../lib/sons/sintetizador'
-import { estaCalado, useSomStore } from '../../stores/somStore'
+import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 
 /**
  * OS SONS DAS ESTÁTUAS (29/11, 2ª leva), sintetizados no mesmo Web Audio dos
@@ -60,7 +60,7 @@ const ultimoToque = new Map<SomDasEstatuas, number>()
 
 /** Toca um som da galeria agora. Devolve se tocou. */
 export function tocarSomDasEstatuas(id: SomDasEstatuas): boolean {
-  const preferencia = useSomStore.getState()
+  const preferencia = preferenciaDoCanal('efeitos')
   if (estaCalado(preferencia)) return false
   const agora = performance.now()
   const anterior = ultimoToque.get(id)
@@ -87,7 +87,7 @@ export function vozesDoEmpurraoNoMapa(naMarca: boolean, assentaS: number): Voz[]
 
 /** Toca o empurrão de uma estátua no mapa agora (o mudo, o volume e a rajada como os outros). Devolve se tocou. */
 export function tocarEmpurraoNoMapa(naMarca: boolean, assentaS: number): boolean {
-  const preferencia = useSomStore.getState()
+  const preferencia = preferenciaDoCanal('efeitos')
   if (estaCalado(preferencia)) return false
   const agora = performance.now()
   const anterior = ultimoToque.get('arrasta')

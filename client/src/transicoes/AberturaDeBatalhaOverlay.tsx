@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { estaCalado, useSomStore } from '../stores/somStore'
+import { useVolumeDoCanal } from '../stores/somStore'
 import { assinarTelasQueFaltam, entrarNaLargadaDoMestre, esperarLargadaDoJogador, largarAgora, telasQueFaltam, type EsperaDoJogador } from './largada'
 import { tocarAberturaDeBatalha, type ControleDeTransicao } from './motor'
 import './transicoes.css'
@@ -183,7 +183,7 @@ export function AberturaDeBatalhaOverlay({ abertura, volume, aoFicarPronta, aoCa
   const [saindo, setSaindo] = useState(false)
   const [fase, setFase] = useState<Fase>('preparando')
   const pularRef = useRef<HTMLButtonElement>(null)
-  const volumeDoAparelho = useSomStore((estado) => (estaCalado(estado) ? 0 : estado.volume))
+  const volumeDoAparelho = useVolumeDoCanal('efeitos')
   const faltam = useSyncExternalStore(assinarTelasQueFaltam, telasQueFaltam)
   const pedido = abertura ?? null
   const ativa = pedido !== null && pedido.transicao !== undefined && vista !== pedido.id

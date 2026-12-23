@@ -9,27 +9,33 @@ import { GANHO_EFEITOS } from '../som'
  * abafaria a música, e pausar a dança suspende o contexto inteiro — o clima e o
  * bipe do mestre não podem parar junto. Fecha quando a tela da dança sai.
  *
- *   música (um barramento por partida) ─┐
- *   efeitos (acerto, erro, metrônomo) ──┴─> mestre (volume da mesa) -> destination
+ *   música (um barramento por partida) ─> musica (a música ambiente dela) ──┐
+ *   efeitos (acerto, erro, metrônomo) ──> saidaDosEfeitos (os efeitos dela) ┴─> destination
+ *
+ * Duas saídas porque o jogador regula a música e os efeitos em separado (`regras/canaisDeSom.ts`).
  */
+
+/** O ganho de cada saída: volume², como os sons de clima; 0 com ela calada. */
+export interface GanhosDaDanca {
+  musica: number
+  efeitos: number
+}
 
 export interface AudioDaDanca {
   readonly ctx: AudioContext
-  /** O volume da mesa: ganho = volume², como os sons de clima; 0 com a mesa calada. */
-  readonly mestre: GainNode
   readonly efeitos: GainNode
   /** O único relógio do jogo (`relogio.ts`): toque -> tempo do som ouvido. */
   readonly relogio: RelogioDoAudio
-  /** Barramento novo da música, no mestre. Cada partida tem o seu; sair é desligá-lo. */
+  /** Barramento novo da música, sob o volume dela. Cada partida tem o seu; sair é desligá-lo. */
   novoBarramento(): GainNode
-  definirGanho(ganho: number): void
+  definirGanhos(ganhos: GanhosDaDanca): void
   /** `true` se o contexto ficou rodando. Chame dentro de gesto quando puder (o iOS exige). */
   retomar(): Promise<boolean>
   suspender(): Promise<void>
   fechar(): void
 }
 
-export type CriarAudioDaDanca = (ganhoInicial: number) => AudioDaDanca | null
+export type CriarAudioDaDanca = (ganhosIniciais: GanhosDaDanca) => AudioDaDanca | null
 
 /** O ganho do volume da mesa: o mesmo quadrado de `tocarReceita`, e silêncio quando a mesa está calada. */
 export function ganhoDaMesa(pref: PreferenciaDeSom): number {
@@ -48,26 +54,31 @@ function tocarSilencio(ctx: AudioContext): void {
 }
 
 /** Monta o áudio num contexto já criado. Separado para o teste montar num contexto de mentira. */
-export function montarAudioDaDanca(ctx: AudioContext, ganhoInicial: number): AudioDaDanca {
-  const mestre = ctx.createGain()
-  mestre.gain.value = ganhoInicial
-  mestre.connect(ctx.destination)
+export function montarAudioDaDanca(ctx: AudioContext, ganhosIniciais: GanhosDaDanca): AudioDaDanca {
+  const saida = (ganhoInicial: number): GainNode => {
+    const no = ctx.createGain()
+    no.gain.value = ganhoInicial
+    no.connect(ctx.destination)
+    return no
+  }
+  const musica = saida(ganhosIniciais.musica)
+  const saidaDosEfeitos = saida(ganhosIniciais.efeitos)
   const efeitos = ctx.createGain()
   efeitos.gain.value = GANHO_EFEITOS
-  efeitos.connect(mestre)
+  efeitos.connect(saidaDosEfeitos)
   const relogio = criarRelogio(ctx)
   return {
     ctx,
-    mestre,
     efeitos,
     relogio,
     novoBarramento() {
       const bus = ctx.createGain()
-      bus.connect(mestre)
+      bus.connect(musica)
       return bus
     },
-    definirGanho(ganho) {
-      mestre.gain.setTargetAtTime(ganho, ctx.currentTime, SUAVIZAR_GANHO_S)
+    definirGanhos(ganhos) {
+      musica.gain.setTargetAtTime(ganhos.musica, ctx.currentTime, SUAVIZAR_GANHO_S)
+      saidaDosEfeitos.gain.setTargetAtTime(ganhos.efeitos, ctx.currentTime, SUAVIZAR_GANHO_S)
     },
     async retomar() {
       try {
@@ -96,14 +107,14 @@ export function montarAudioDaDanca(ctx: AudioContext, ganhoInicial: number): Aud
  * contexto rodar. `null` sem Web Audio (navegador antigo) ou se o construtor
  * recusar (sem saída de som): a tela avisa e a dança segue sem música.
  */
-export function criarAudioDoNavegador(ganhoInicial: number): AudioDaDanca | null {
+export function criarAudioDoNavegador(ganhosIniciais: GanhosDaDanca): AudioDaDanca | null {
   const Construtor = globalThis.AudioContext
   if (typeof Construtor !== 'function') return null
   try {
     const ctx = new Construtor({ latencyHint: 'interactive' })
     void ctx.resume().catch(() => undefined)
     tocarSilencio(ctx)
-    return montarAudioDaDanca(ctx, ganhoInicial)
+    return montarAudioDaDanca(ctx, ganhosIniciais)
   } catch {
     return null
   }

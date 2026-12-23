@@ -61,7 +61,7 @@ function audioFalso(): AudioDaDanca {
       },
     },
   ) as unknown as AudioContext
-  return montarAudioDaDanca(ctx, 1)
+  return montarAudioDaDanca(ctx, { musica: 1, efeitos: 1 })
 }
 
 /** Sem laço de quadros: o teste anda o que precisa. */

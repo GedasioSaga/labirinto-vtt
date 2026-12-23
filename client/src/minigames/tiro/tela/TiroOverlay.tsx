@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { createPortal } from 'react-dom'
 import type { TiroDesfecho, TiroNumeros, TiroParticipante, TiroStatus, TiroUltimaRodada, TiroVivo } from '../../../net/protocoloDoTiro'
 import { tiroAceitaPronto, tiroAtirando, type TiroDoJogador } from '../../../player/estadoDoTiro'
-import { estaCalado, PREFERENCIA_DE_SOM_PADRAO, percentualDoVolume, useSomStore } from '../../../stores/somStore'
+import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
 import { ganhoDaMesa } from '../../danca/tela/audioDaDanca'
 import { usarEncaixe } from '../../pesca/tela/Telas'
 import { H, W, type DificuldadeSim } from '../sim'
@@ -157,8 +157,7 @@ function TelaDoTiro({ tiro, playerId, acoes, criarAudio = criarAudioDoNavegador,
   const [saindo, setSaindo] = useState(false)
   const [melhor, setMelhor] = useState<{ medalha: MedalhaTiro | null; pontos: number } | null>(null)
   const audioRef = useRef<AudioDoTiro | null>(null)
-  const volume = useSomStore((s) => s.volume)
-  const mudo = useSomStore((s) => s.mudo)
+  const { volume, mudo } = usePreferenciaDoCanal('efeitos')
   const somAtivo = prefs.som && !estaCalado({ volume, mudo })
   const ganho = somAtivo ? ganhoDaMesa({ volume, mudo }) : 0
   const ganhoRef = useRef(ganho)
@@ -328,9 +327,7 @@ function TelaDoTiro({ tiro, playerId, acoes, criarAudio = criarAudioDoNavegador,
       return
     }
     // Som da mesa calado: ligar aqui liga a mesa também, senão o botão mentiria.
-    const loja = useSomStore.getState()
-    if (loja.mudo) loja.alternarMudo()
-    if (!(percentualDoVolume(loja.volume) > 0)) loja.setVolume(PREFERENCIA_DE_SOM_PADRAO.volume)
+    useSomStore.getState().fazerSoar(['efeitos'])
     garantirAudio()
     setPrefs((p) => ({ ...p, som: true }))
   }

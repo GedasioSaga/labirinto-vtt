@@ -1,7 +1,7 @@
 import { obterSaidaDeSom } from '../../lib/sons/contexto'
 import type { Voz } from '../../lib/sons/receitas'
 import { tocarReceita } from '../../lib/sons/sintetizador'
-import { estaCalado, useSomStore } from '../../stores/somStore'
+import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 
 /**
  * OS SONS DO PAINEL DE SENHA (docs/design/fechaduras/PLANO.md, tipo 3),
@@ -69,7 +69,7 @@ const ultimoToque = new Map<SomDaSenha, number>()
 
 /** Toca um som do painel agora. Devolve se tocou. */
 export function tocarSomDaSenha(id: SomDaSenha): boolean {
-  const preferencia = useSomStore.getState()
+  const preferencia = preferenciaDoCanal('efeitos')
   if (estaCalado(preferencia)) return false
   const agora = performance.now()
   const anterior = ultimoToque.get(id)

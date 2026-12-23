@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type JSX, type PointerEvent as PointerDoReact, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { estaCalado, PREFERENCIA_DE_SOM_PADRAO, percentualDoVolume, useSomStore } from '../../../stores/somStore'
+import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
 import { abafarJogo, GANHO_SUSTO, tocarSusto } from '../../armadilha/som'
 import { ganhoDaMesa } from '../../danca/tela/audioDaDanca'
 import { H, W } from '../desenho'
@@ -188,8 +188,7 @@ function TelaDeAbrir({
   const idDoTitulo = useId()
   usarEncaixeDaCena(palcoRef, cenaRef)
 
-  const volume = useSomStore((s) => s.volume)
-  const mudo = useSomStore((s) => s.mudo)
+  const { volume, mudo } = usePreferenciaDoCanal('efeitos')
   const somAtivo = prefs.som && !estaCalado({ volume, mudo })
   const ganho = somAtivo ? ganhoDaMesa({ volume, mudo }) : 0
   const ganhoRef = useRef(ganho)
@@ -286,9 +285,7 @@ function TelaDeAbrir({
       return
     }
     // Som da mesa calado: ligar aqui liga a mesa também, senão o botão mentiria.
-    const loja = useSomStore.getState()
-    if (loja.mudo) loja.alternarMudo()
-    if (!(percentualDoVolume(loja.volume) > 0)) loja.setVolume(PREFERENCIA_DE_SOM_PADRAO.volume)
+    useSomStore.getState().fazerSoar(['efeitos'])
     garantirAudio()
     setPrefs({ som: true })
   }

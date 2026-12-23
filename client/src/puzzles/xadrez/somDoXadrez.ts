@@ -1,7 +1,7 @@
 import { obterSaidaDeSom } from '../../lib/sons/contexto'
 import type { Voz } from '../../lib/sons/receitas'
 import { tocarReceita } from '../../lib/sons/sintetizador'
-import { estaCalado, useSomStore } from '../../stores/somStore'
+import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 
 /**
  * OS SONS DA MESA DO ESTRATEGISTA (29/11, 4ª leva), sintetizados no mesmo Web
@@ -59,7 +59,7 @@ const ultimoToque = new Map<SomDoXadrez, number>()
 
 /** Toca um som da mesa agora. Devolve se tocou. */
 export function tocarSomDoXadrez(id: SomDoXadrez): boolean {
-  const preferencia = useSomStore.getState()
+  const preferencia = preferenciaDoCanal('efeitos')
   if (estaCalado(preferencia)) return false
   const agora = performance.now()
   const anterior = ultimoToque.get(id)

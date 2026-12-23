@@ -1,4 +1,4 @@
-import { estaCalado, useSomStore, type PreferenciaDeSom } from '../../../stores/somStore'
+import { estaCalado, preferenciaDoCanal, useSomStore, type PreferenciaDeSom } from '../../../stores/somStore'
 import type { SomDoObjeto } from '../../../types/map'
 import { idDaRefDeAudio } from '../../midia'
 import { agoraDosRitmos } from '../../ritmoDaLuz'
@@ -82,7 +82,7 @@ function criarBuffers(carregar: CarregadorDeBytes): (ctx: AudioContext, fonte: s
 }
 
 export interface OpcoesDoTocador {
-  /** O volume e o mudo que valem; o padrão é o do aparelho (a TV, sem controle de som, passa o dela). */
+  /** O volume e o mudo que valem; o padrão é o dos efeitos de sala do aparelho (a TV, sem controle de som, passa o dela). */
   preferencia?: () => PreferenciaDeSom
 }
 
@@ -96,7 +96,7 @@ export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesD
   let mesaAplicada = -1
 
   function volumeDaMesa(): number {
-    const preferencia = opcoes.preferencia?.() ?? useSomStore.getState()
+    const preferencia = opcoes.preferencia?.() ?? preferenciaDoCanal('sala')
     return estaCalado(preferencia) ? 0 : preferencia.volume
   }
 

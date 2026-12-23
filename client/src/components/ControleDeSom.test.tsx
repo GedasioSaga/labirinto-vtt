@@ -134,7 +134,7 @@ describe('ControleDeSom', () => {
     expect(barra().min).toBe('0')
     expect(barra().max).toBe('100')
     expect(barra().getAttribute('aria-valuetext')).toBe('35%')
-    expect(barra().labels?.[0]?.textContent).toBe('Volume')
+    expect(barra().labels?.[0]?.textContent).toBe('Volume geral')
     expect(document.activeElement).toBe(barra())
     expect(mudo().getAttribute('aria-pressed')).toBe('false')
     // O mesmo botão fecha.

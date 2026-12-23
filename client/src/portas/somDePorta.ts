@@ -1,6 +1,6 @@
 import type { BufferDeSom, ContextoDeSom, SaidaDeSom } from '../lib/sons/contexto'
 import { obterSaidaDeSom } from '../lib/sons/contexto'
-import { estaCalado, useSomStore, type PreferenciaDeSom } from '../stores/somStore'
+import { estaCalado, preferenciaDoCanal, type PreferenciaDeSom } from '../stores/somStore'
 import type { SomDaAnimacaoDePorta } from './animacoesDePorta'
 import type { CurvaBezier } from './curvaBezier'
 import { agendarSomDaPortaDoPacote, somDoPacote } from './somDasPortasDoPacote'
@@ -321,10 +321,10 @@ export function prefereMovimentoReduzido(): boolean {
   return typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
 }
 
-/** O tocador do app (mestre e jogador): o contexto único de `lib/sons/contexto.ts` e a preferência da mesa. */
+/** O tocador do app (mestre e jogador): o contexto único de `lib/sons/contexto.ts` e os efeitos de sala do aparelho. */
 export const tocarSomDePorta: TocarSomDePorta = criarTocadorDePorta({
   obterSaida: obterSaidaDeSom,
-  lerPreferencia: () => useSomStore.getState(),
+  lerPreferencia: () => preferenciaDoCanal('sala'),
   reduzido: prefereMovimentoReduzido,
   agora: () => performance.now(),
 })

@@ -104,7 +104,9 @@
 /*
  * Cartão opaco (por cima do mapa e das rolagens, nada atravessa), com a linha
  * fina e a sombra dos painéis flutuantes. Largura fixa e pequena: cabe numa
- * tela de 320 px com a margem de 12 px dos dois lados.
+ * tela de 320 px com a margem de 12 px dos dois lados. A altura é a que há
+ * entre o alto da tela e o botão (`--lb-som-embaixo`, o que o popover deixa
+ * livre no pé): na tela baixa ele rola por dentro, em vez de sair dela.
  */
 .lb-som__pop {
   position: absolute;
@@ -112,8 +114,11 @@
   box-sizing: border-box;
   display: grid;
   gap: 8px;
-  width: 232px;
+  width: 272px;
   max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - var(--lb-som-embaixo, 0px) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px;
   font-size: 13px;
   line-height: 1.4;
@@ -132,6 +137,8 @@
  * alto-falante. Passa por cima das rolagens enquanto está aberto.
  */
 .lb-som--flutuante .lb-som__pop {
+  /* O pé do alto-falante (`--pp-base-som`, player.css), a altura dele e o vão. */
+  --lb-som-embaixo: calc(var(--pp-base-som, 0px) + 46px + 8px);
   right: 0;
   bottom: calc(100% + 8px);
   transform-origin: bottom right;
@@ -147,6 +154,7 @@
  */
 @media (max-height: 480px) {
   .lb-som--flutuante .lb-som__pop {
+    --lb-som-embaixo: var(--pp-base-som, 0px);
     right: calc(100% + 8px);
     bottom: 0;
     transform-origin: bottom right;
@@ -199,17 +207,10 @@
   gap: 8px;
 }
 
-/* O nome da barra é para o leitor de tela: na vista, o título e o valor já dizem o que ela é. */
-.lb-som__rotulo {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
+/* O nome da barra geral, no jogador: a primeira das quatro, e a que vale para todas. */
+.lb-som__geral {
+  font-weight: var(--lb-font-weight-medium, 500);
+  cursor: pointer;
 }
 
 /* -------------------------------------------------------------- botão Mudo */
@@ -249,8 +250,9 @@
   transition-duration: 0ms;
 }
 
-/* Ligado (mudo): o latão do estado ativo, o mesmo dos botões apertados do app. */
-.lb-som__mudo[aria-pressed='true'] {
+/* Ligado (mudo), ou o som do canal desligado: o latão do estado ativo, o mesmo dos botões apertados do app. */
+.lb-som__mudo[aria-pressed='true'],
+.lb-som__mudo[aria-checked='false'] {
   color: var(--lb-color-brass-bright, #f3ba66);
   background: var(--lb-color-brass-soft, rgba(224, 164, 74, 0.14));
   border-color: var(--lb-color-brass, #e0a44a);

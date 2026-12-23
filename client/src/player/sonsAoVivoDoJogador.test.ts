@@ -6,7 +6,8 @@
  * observa é o que toca, de onde começa e o que volta ao mestre (`som.falhou`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { criarSomStore, PREFERENCIA_DE_SOM_PADRAO } from '../stores/somStore'
+import { CANAIS_NEUTROS } from '../regras/canaisDeSom'
+import { criarSomStore, PREFERENCIA_DE_SOM_PADRAO, useSomStore } from '../stores/somStore'
 import { BYTES_POR_SEGUNDO_FALSO, criarAudioFalso, criarElementoDeAudioFalso, type ElementoDeAudioFalso, type FonteFalsa, type NoFalso } from '../lib/sons/audioFalso.fixture'
 import { criarMotorDeSom, type ContextoDeSom } from '../lib/sons/contexto'
 import { criarMotorAoVivo, ESPERA_DO_EFEITO_CURTO_MS, type MotorAoVivo } from '../lib/sons/aoVivo/motor'
@@ -52,7 +53,7 @@ function idDeAudio(n: number, extensao = 'mp3'): string {
 }
 
 /** Uma sala: conexão de verdade, motor de verdade sobre áudio de mentira, `fetch` de mentira. */
-function sala({ role, elementoRecusaPlay = false, mudo = false, ignorarPreferenciaGuardada }: { role?: 'table'; elementoRecusaPlay?: boolean; mudo?: boolean; ignorarPreferenciaGuardada?: true } = {}) {
+function sala({ role, elementoRecusaPlay = false, mudo = false, ignorarPreferenciaGuardada, preferenciaDaPagina }: { role?: 'table'; elementoRecusaPlay?: boolean; mudo?: boolean; ignorarPreferenciaGuardada?: true; preferenciaDaPagina?: true } = {}) {
   const sockets: FakeSocket[] = []
   const conexao = createPlayerConnection({
     url: 'ws://host/ws',
@@ -104,7 +105,8 @@ function sala({ role, elementoRecusaPlay = false, mudo = false, ignorarPreferenc
   const sons = instalarSonsAoVivo(conexao, {
     buscar,
     reservas,
-    preferencia: preferenciaDoAparelho,
+    // Sem ela, vale a de verdade da página: o `somStore`, com a música e os efeitos em separado.
+    ...(preferenciaDaPagina === undefined ? { preferencia: preferenciaDoAparelho } : {}),
     ...(ignorarPreferenciaGuardada === undefined ? {} : { ignorarPreferenciaGuardada }),
     destravarAgora: () => contexto.destravarAgora(),
     destravarNoPrimeiroGesto: () => () => undefined,
@@ -157,7 +159,9 @@ function sala({ role, elementoRecusaPlay = false, mudo = false, ignorarPreferenc
     if (inicial === undefined) throw new Error('a fonte não está ligada a um ganho')
     return inicial
   }
-  return { conexao, socket, sons, som, motorCriado, arquivo, tocar, fontesTocadas, falhas, pedidos, buscar, respostas, avulsos, daReserva, reservas, ganhoInicialDe }
+  /** O último ganho para onde uma barra levou a fonte tocando; ausente = nenhuma mexeu nela. */
+  const ganhoMandadoA = (fonte: FonteFalsa): number | undefined => audio.ganhos.find((candidato) => candidato === fonte.destino)?.gain.linearRampToValueAtTime.mock.calls.at(-1)?.[0]
+  return { conexao, socket, sons, som, ganhoMandadoA, motorCriado, arquivo, tocar, fontesTocadas, falhas, pedidos, buscar, respostas, avulsos, daReserva, reservas, ganhoInicialDe }
 }
 
 beforeEach(() => {
@@ -433,6 +437,31 @@ describe('sons ao vivo do jogador: os fins de sessão param tudo', () => {
     s.tocar('som-1', s.arquivo(1, 1), false)
     await assentar()
     expect(s.fontesTocadas()).toEqual([])
+  })
+})
+
+describe('a música e os efeitos do jogador em separado', () => {
+  afterEach(() => useSomStore.setState({ ...PREFERENCIA_DE_SOM_PADRAO, canais: CANAIS_NEUTROS }))
+
+  it('o que se repete e a faixa inteira seguem a música dele; o som curto segue os efeitos', async () => {
+    useSomStore.setState({ volume: 1, mudo: false, canais: CANAIS_NEUTROS })
+    const s = sala({ preferenciaDaPagina: true })
+    s.sons.tocarParaOuvir()
+    s.tocar('ambiente', s.arquivo(1, 10), true)
+    await assentar()
+    s.tocar('faixa', s.arquivo(2, 45), false)
+    await assentar()
+    s.tocar('golpe', s.arquivo(3, 2), false)
+    await assentar()
+    const fontes = s.fontesTocadas()
+    expect(fontes).toHaveLength(3)
+    // O mestre manda os três a 70%: no neutro, soam como antes dos canais.
+    expect(fontes.map(s.ganhoInicialDe)).toEqual([0.7, 0.7, 0.7])
+
+    useSomStore.getState().setVolumeDoCanal('musica', 0.5)
+    expect(fontes.map(s.ganhoMandadoA)).toEqual([0.7 * 0.25, 0.7 * 0.25, undefined])
+    useSomStore.getState().alternarCanal('efeitos')
+    expect(fontes.map(s.ganhoMandadoA)).toEqual([0.7 * 0.25, 0.7 * 0.25, 0])
   })
 })
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { estaCalado, useSomStore } from '../stores/somStore'
+import { useVolumeDoCanal } from '../stores/somStore'
 import { RevelacaoDoLocal, type ImagemDoLocal } from './revelacao/RevelacaoDoLocal'
 import './cenario.css'
 
@@ -26,7 +26,7 @@ export function CenarioOverlay({ imagem, nome, descricao, onFim }: CenarioOverla
   const [saindo, setSaindo] = useState(false)
   const onFimRef = useRef(onFim)
   onFimRef.current = onFim
-  const volume = useSomStore((estado) => (estaCalado(estado) ? 0 : estado.volume))
+  const volume = useVolumeDoCanal('efeitos')
 
   useEffect(() => {
     if (!saindo) return

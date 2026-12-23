@@ -1,4 +1,4 @@
-import { estaCalado, useSomStore } from '../../stores/somStore'
+import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 import { obterSaidaDeSom } from './contexto'
 import type { Voz } from './receitas'
 import { tocarReceita } from './sintetizador'
@@ -115,7 +115,7 @@ export function ouvirMudoDoCombate(ouvinte: () => void): () => void {
 /** Toca um som do combate agora (no mesmo quadro do efeito). Devolve se tocou. */
 export function tocarSomDoCombate(id: SomDoCombate): boolean {
   if (!somDoCombateLigado()) return false
-  const preferencia = useSomStore.getState()
+  const preferencia = preferenciaDoCanal('efeitos')
   if (estaCalado(preferencia)) return false
   const agora = performance.now()
   const anterior = ultimoToque.get(id)

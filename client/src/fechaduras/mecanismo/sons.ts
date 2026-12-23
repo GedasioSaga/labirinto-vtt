@@ -1,7 +1,7 @@
 import { obterSaidaDeSom } from '../../lib/sons/contexto'
 import type { Voz } from '../../lib/sons/receitas'
 import { tocarReceita } from '../../lib/sons/sintetizador'
-import { estaCalado, useSomStore } from '../../stores/somStore'
+import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 import { INSTANTE_DO_FERROLHO_S, INSTANTE_DO_TRAVAR_S, tiquesDaCatraca } from './giro'
 import type { Resultado } from './logica'
 
@@ -85,7 +85,7 @@ const ultimoToque = new Map<SomDoMecanismo, number>()
 
 /** Toca um som do mecanismo agora. Devolve se tocou. */
 export function tocarSomDoMecanismo(id: SomDoMecanismo): boolean {
-  const preferencia = useSomStore.getState()
+  const preferencia = preferenciaDoCanal('efeitos')
   if (estaCalado(preferencia)) return false
   const agora = performance.now()
   const anterior = ultimoToque.get(id)

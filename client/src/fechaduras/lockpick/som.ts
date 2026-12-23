@@ -1,7 +1,7 @@
 import { obterSaidaDeSom } from '../../lib/sons/contexto'
 import type { Voz } from '../../lib/sons/receitas'
 import { tocarReceita } from '../../lib/sons/sintetizador'
-import { estaCalado, useSomStore } from '../../stores/somStore'
+import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 
 /**
  * OS SONS DO LOCK PICK (docs/design/fechaduras/PLANO.md, tipo 1), sintetizados
@@ -68,7 +68,7 @@ const ultimoToque = new Map<SomDoLockPick, number>()
 
 /** Toca um som do lock pick agora. Devolve se tocou. */
 export function tocarSomDoLockPick(id: SomDoLockPick): boolean {
-  const preferencia = useSomStore.getState()
+  const preferencia = preferenciaDoCanal('efeitos')
   if (estaCalado(preferencia)) return false
   const agora = performance.now()
   const anterior = ultimoToque.get(id)

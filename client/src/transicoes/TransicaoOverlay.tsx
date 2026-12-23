@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { estaCalado, useSomStore } from '../stores/somStore'
+import { useVolumeDoCanal } from '../stores/somStore'
 import type { TransicaoEscolhida } from './catalogo'
 import { TransicaoTela } from './TransicaoTela'
 import './transicoes.css'
@@ -34,7 +34,7 @@ export function TransicaoOverlay({ nonce, escolha, antes, nome }: TransicaoOverl
   const [vista, setVista] = useState<number | null>(null)
   const [saindo, setSaindo] = useState(false)
   const pularRef = useRef<HTMLButtonElement>(null)
-  const volume = useSomStore((estado) => (estaCalado(estado) ? 0 : estado.volume))
+  const volume = useVolumeDoCanal('efeitos')
   const ativa = vista !== nonce
 
   useEffect(() => {

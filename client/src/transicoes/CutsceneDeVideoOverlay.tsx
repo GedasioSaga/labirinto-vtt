@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { estaCalado, useSomStore } from '../stores/somStore'
+import { useVolumeDoCanal } from '../stores/somStore'
 import type { CutsceneVideoNoJogador } from '../player/playerConnection'
 import './cutsceneDeVideo.css'
 
@@ -121,7 +121,7 @@ function TelaDoVideo({ cutscene, url, volume, aoTerminar, aoFalhar }: TelaDoVide
 }
 
 export function CutsceneDeVideoOverlay({ cutscene, volume, aoTerminar, aoFalhar }: CutsceneDeVideoOverlayProps) {
-  const volumeDoAparelho = useSomStore((estado) => (estaCalado(estado) ? 0 : estado.volume))
+  const volumeDoAparelho = useVolumeDoCanal('efeitos')
   if (cutscene === undefined) return null
   const url = cutscene.url
   if (url === undefined || cutscene.largouEm === undefined) return <SeloDaBaixa cutscene={cutscene} />

@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { createPortal } from 'react-dom'
 import type { PescaDesfechoDoLance, PescaVivo } from '../../../net/protocoloDaPesca'
 import type { PescaDoJogador } from '../../../player/estadoDaPesca'
-import { estaCalado, PREFERENCIA_DE_SOM_PADRAO, percentualDoVolume, useSomStore } from '../../../stores/somStore'
+import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
 import { ganhoDaMesa } from '../../danca/tela/audioDaDanca'
 import { H, W } from '../arte'
 import { GANHO, SONS } from '../som'
@@ -131,8 +131,7 @@ function TelaDaPesca({ pesca, playerId, acoes, criarAudio = criarAudioDoNavegado
   const [verCesto, setVerCesto] = useState(false)
   const [saindo, setSaindo] = useState(false)
   const audioRef = useRef<AudioDaPesca | null>(null)
-  const volume = useSomStore((s) => s.volume)
-  const mudo = useSomStore((s) => s.mudo)
+  const { volume, mudo } = usePreferenciaDoCanal('efeitos')
   const somAtivo = prefs.som && !estaCalado({ volume, mudo })
   const ganho = somAtivo ? ganhoDaMesa({ volume, mudo }) : 0
   const ganhoRef = useRef(ganho)
@@ -313,9 +312,7 @@ function TelaDaPesca({ pesca, playerId, acoes, criarAudio = criarAudioDoNavegado
       return
     }
     // Som da mesa calado: ligar aqui liga a mesa também, senão o botão mentiria.
-    const loja = useSomStore.getState()
-    if (loja.mudo) loja.alternarMudo()
-    if (!(percentualDoVolume(loja.volume) > 0)) loja.setVolume(PREFERENCIA_DE_SOM_PADRAO.volume)
+    useSomStore.getState().fazerSoar(['efeitos'])
     garantirAudio()
     setPrefs((p) => ({ ...p, som: true }))
   }

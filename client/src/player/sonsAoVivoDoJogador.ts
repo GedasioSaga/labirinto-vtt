@@ -2,7 +2,8 @@ import { refDoId } from '../lib/midia'
 import type { CarregadorDeBytes, DependenciasDoMotor, ElementoDeAudio, MotivoDaRecusa, MotorAoVivo, ReservaDeAudios } from '../lib/sons/aoVivo/motor'
 import { criarMotorDoNavegadorComYoutube } from '../lib/sons/aoVivo/motorComYoutube'
 import type { FonteDoSom } from '../lib/sons/biblioteca'
-import { estaCalado, PREFERENCIA_DE_SOM_PADRAO, useSomStore } from '../stores/somStore'
+import { canalDoSomDoMestre } from '../regras/canaisDeSom'
+import { estaCalado, PREFERENCIA_DE_SOM_PADRAO, preferenciaDoCanal, useSomStore } from '../stores/somStore'
 import { destravarAudioAgora, destravarAudioNoPrimeiroGesto } from '../lib/sons/contexto'
 import type { MotivoDaFalhaDoSom, SomHostMessage } from '../net/protocol'
 import { criarCarregadorDaSala, type BuscarNaSala } from './carregadorDeSons'
@@ -125,8 +126,9 @@ export type ConexaoDosSons = Pick<PlayerConnection, 'getState' | 'subscribe' | '
 /** De onde vêm o volume e o Mudo que valem para os sons ao vivo. */
 export type PreferenciaDosSons = Pick<DependenciasDoMotor<unknown>, 'lerPreferencia' | 'assinarPreferencia'>
 
+/** A do jogador: o que se repete ou dura uma faixa é a música ambiente dele; o curto, um efeito sonoro. */
 const PREFERENCIA_DO_APARELHO: PreferenciaDosSons = {
-  lerPreferencia: () => useSomStore.getState(),
+  lerPreferencia: (som) => preferenciaDoCanal(canalDoSomDoMestre(som)),
   assinarPreferencia: (ouvinte) => useSomStore.subscribe(() => ouvinte()),
 }
 
@@ -181,14 +183,17 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
   const criarMotor = deps.criarMotor ?? ((carregarBytes, reservasDoMotor, preferenciaDoMotor) => criarMotorDoNavegadorComYoutube(carregarBytes, { reservas: reservasDoMotor, preferencia: preferenciaDoMotor }))
   const motor = criarMotor(carregar, reservas, preferencia)
   const destravarAgora = deps.destravarAgora ?? destravarAudioAgora
-  /** Com Mudo (ou volume 0) ninguém quer ouvir: nem faixinha, nem "não tocou" ao mestre. */
-  const calado = (): boolean => estaCalado(preferencia.lerPreferencia())
 
   const esperando = new Set<string>()
   /** As instâncias em loop (o loop que espera o gesto conta `sem-gesto`; o curto, só se for descartado). */
   const loops = new Set<string>()
   const contouSemGesto = new Set<string>()
   const ouvintes = new Set<() => void>()
+  /**
+   * Com Mudo, volume 0 ou o canal deste som desligado ninguém quer ouvir: nem faixinha, nem "não tocou" ao mestre. O
+   * que não se repete espera só 2 s pelo gesto e o tamanho ainda não chegou: conta como efeito curto (0 s).
+   */
+  const calado = (instancia: string): boolean => estaCalado(preferencia.lerPreferencia({ loop: loops.has(instancia), duracaoS: 0 }))
 
   function avisarOuvintes(): void {
     for (const ouvinte of [...ouvintes]) ouvinte()
@@ -205,7 +210,7 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
     switch (evento.tipo) {
       case 'esperando':
         mudarEspera(evento.instancia, true)
-        if (loops.has(evento.instancia) && !contouSemGesto.has(evento.instancia) && !calado()) {
+        if (loops.has(evento.instancia) && !contouSemGesto.has(evento.instancia) && !calado(evento.instancia)) {
           contouSemGesto.add(evento.instancia)
           conexao.informarSomFalhou(evento.instancia, 'sem-gesto')
         }
@@ -217,7 +222,7 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
         return
       case 'recusado':
         mudarEspera(evento.instancia, false)
-        if (evento.motivo === 'sem-gesto' && calado()) return
+        if (evento.motivo === 'sem-gesto' && calado(evento.instancia)) return
         conexao.informarSomFalhou(evento.instancia, MOTIVO_DA_FALHA[evento.motivo])
         return
     }
@@ -284,7 +289,7 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
   const pararDeDestravar = (deps.destravarNoPrimeiroGesto ?? destravarAudioNoPrimeiroGesto)(deps.alvoDoGesto ?? window)
 
   return {
-    esperando: () => (calado() ? 0 : esperando.size),
+    esperando: () => [...esperando].filter((instancia) => !calado(instancia)).length,
     assinar(ouvinte) {
       ouvintes.add(ouvinte)
       return () => {

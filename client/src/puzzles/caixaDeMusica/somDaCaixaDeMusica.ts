@@ -1,7 +1,7 @@
 import { obterSaidaDeSom } from '../../lib/sons/contexto'
 import type { Voz } from '../../lib/sons/receitas'
 import { tocarReceita } from '../../lib/sons/sintetizador'
-import { estaCalado, useSomStore } from '../../stores/somStore'
+import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 import { RECEITA_DO_TRINCO, receitaDaVolta, receitaDoPino, type EscalaDaCaixaDeMusica } from './musica'
 
 /**
@@ -23,7 +23,7 @@ const INTERVALO_MS = 45
 const ultimoToque = new Map<string, number>()
 
 function tocar(id: string, vozes: readonly Voz[], emRajada: boolean): boolean {
-  const preferencia = useSomStore.getState()
+  const preferencia = preferenciaDoCanal('efeitos')
   if (estaCalado(preferencia)) return false
   const agora = performance.now()
   const anterior = ultimoToque.get(id)
