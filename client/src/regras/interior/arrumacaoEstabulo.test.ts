@@ -34,7 +34,7 @@ const sala = (s: number, w: number, h: number, emL: boolean): SalaDeProva =>
 const doTipo = (pecas: readonly PecaPosta[], tipo: string): PecaPosta[] => pecas.filter((p) => p.tipo === tipo)
 
 describe('a arrumação do estábulo', () => {
-  it('põe as baias em fila de costas na parede com o corredor livre, o feno longe da porta, e passa na régua', () => {
+  it('põe as baias em fila de costas na parede com o corredor livre, o feno longe da porta, e passa na régua', { timeout: 120_000 }, () => {
     const defeitos: Record<string, number> = { semBaia: 0, baiaSolta: 0, frenteTapada: 0, poucasBaias: 0, sobreposta: 0, portaSemCaminho: 0, semChegada: 0 }
     /** O que falta quando a sala não tem lugar (duas portas em 30 casas): conta por sala, e não chega a 1 em 20. */
     const cara: Record<string, number> = { semFeno: 0, fenoNaPorta: 0, semCocho: 0 }

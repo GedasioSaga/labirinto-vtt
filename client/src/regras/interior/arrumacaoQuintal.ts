@@ -7,7 +7,7 @@ import type { Colocada } from './colocacao'
 import { type GradeDaSala, type Lado, OPOSTO } from './gradeDaSala'
 import type { VarianteDoInterior } from './modelos'
 import { fileira } from './pecasDaAdega'
-import { type ArLivre, ateAEntrada, atePegada, cabeNaConta, cenaDoArLivre, type CenaDoArLivre, coladaEm, type ContaDePecas, embaralhada, ladosPelaNota, type Montado, type Montar, naParede, nosFundos, quantasDe, quantasPostas, quebrarOVazio, soltoEm } from './pecasDoArLivre'
+import { type ArLivre, ateAEntrada, atePegada, cabeNaConta, casasTocadas, cenaDoArLivre, type CenaDoArLivre, coladaEm, type ContaDePecas, embaralhada, ladosPelaNota, type Montado, type Montar, naParede, nosFundos, quantasDe, quantasPostas, quebrarOVazio, soltoEm } from './pecasDoArLivre'
 import type { Posta } from './pecasDoBanheiro'
 import { type Bloco, blocoDaHorta, canteirosEmCruz, type CantoDoFundo, cercar, pertoDe, pocoNoMuro } from './pecasDoQuintal'
 import type { PontoLocal } from './salao'
@@ -40,12 +40,15 @@ const DISPOSICOES: Readonly<Record<Epoca, Readonly<Record<PadraoDaZona, readonly
   },
 }
 
-const CONTA: ContaDePecas = { fixas: 3, porCasa: { pobre: 0.075, medio: 0.09, rico: 0.1 }, folga: 2 }
+/** §6: de 12 a 22 peças por 100 casas no quintal de até 50, menos no grande. */
+const CONTA: ContaDePecas = { fixas: 4, porCasa: { pobre: 0.075, medio: 0.09, rico: 0.1 }, folga: 2 }
 /** Quantas casas da grade os móveis tocam, no máximo (a horta e os canteiros não contam): quintal é lugar aberto. */
 const CASAS_COM_MOVEL = 0.35
-/** No quintal pequeno, em que o poço sozinho toca 9 casas, cabem ainda a mesa e a água dele. */
-const CASAS_DO_PEQUENO = 16
+/** No quintal pequeno, um terço do chão não dá o poço com a mesa, a água e o varal. */
+const CASAS_DO_PEQUENO = 12
 const CASAS_MINIMAS = 18
+/** As casas da grade que uma sebe toca encostada no muro. */
+const CASAS_DA_SEBE = 2
 const LADO_MINIMO = 4
 /** O chão da horta, por quintal. */
 const PARTE_DA_HORTA: Readonly<Record<'patio' | 'horta', number>> = { patio: 0.1, horta: 0.2 }
@@ -206,7 +209,7 @@ const jardimCom = (tipo: TipoMobilia): Montar => (a) => {
   bancos(a, cena.padrao === 'rico' && cena.sorte() < 0.5 ? 'bancoDePedra' : 'bancoDePraca', medio ? 2 : 1)
   if (cena.casas >= QUINTAL_GRANDE) naParede(a, 'pergolaComTrepadeira', { frente: 0.8, nota: (l, ao) => ateAEntrada(a, l, ao) * 0.4 })
   if (medio) mesaDoPatio(a, null, 'mesa')
-  if (medio && cena.sorte() < 0.6) fileira(a, 'sebe', 'sebe', 'norte', { de: cena.sorte() < 0.5 ? -1 : 1, quantas: 2, cabe: () => cabeNaConta(a, 'sebe'), frente: 0 })
+  if (medio && cena.sorte() < 0.6) fileira(a, 'sebe', 'sebe', 'norte', { de: cena.sorte() < 0.5 ? -1 : 1, quantas: 2, cabe: () => cabeNaConta(a, 'sebe') && casasTocadas(a) + CASAS_DA_SEBE <= a.casasMaximas, frente: 0 })
   completar(a, [['laranjeiraEmCanteiro', 2], ['vaso', 2], ['jardineira', 2]], canteiros)
   return { foco: [centro.col], inteiro: canteiros.length / 4 }
 }

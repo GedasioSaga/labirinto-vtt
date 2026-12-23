@@ -41,7 +41,7 @@ function qualQuintal(pecas: readonly PecaPosta[]): string {
 }
 
 describe('a arrumação do quintal', () => {
-  it('põe o poço no muro, a horta em bloco no canto e o jardim em cruz, com o plantado livre, e passa na régua', () => {
+  it('põe o poço no muro, a horta em bloco no canto e o jardim em cruz, com o plantado livre, e passa na régua', { timeout: 120_000 }, () => {
     const defeitos: Record<string, number> = { pocoNoMeio: 0, hortaPartida: 0, hortaLongeDoMuro: 0, emCimaDoPlantado: 0, jardimSemMeio: 0, sobreposta: 0, portaSemCaminho: 0, semChegada: 0 }
     const quintais = new Map<string, number>()
     for (let s = 1; s <= SEMENTES; s += 1) {

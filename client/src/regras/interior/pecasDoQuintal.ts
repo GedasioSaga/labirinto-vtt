@@ -20,10 +20,12 @@ export type CantoDoFundo = 'oeste' | 'leste'
 const RUA_DA_HORTA = 0.15
 const HORTA_DO_MURO = 0.12
 /** QU-2: o poço fica a isto do muro, com o meio a 1,5 ou mais do meio do quintal e a 2 ou mais da porta. */
-const POCO_DO_MURO = 0.35
+const POCO_DO_MURO = 0.25
 const POCO_DO_MEIO = 1.5
 const POCO_DA_PORTA = 2
 const PASSO_DO_POCO = 0.5
+/** Quanto pesa contra o poço cada casa da grade que ele pega além de 2 ao longo do muro: torto na grade, ele toma o lugar da mesa e da lenha. */
+const PENA_DA_CASA_A_MAIS = 1.5
 /** QU-2: a casa livre na frente do poço. */
 const FRENTE_DO_POCO = 1
 /** A cerca corre a isto da horta, e deixa a passagem de 1 casa ou mais. */
@@ -46,7 +48,8 @@ export function pocoNoMuro(a: ArLivre): { col: Colocada; ret: Ret } | null {
       const c = naFaceDa(a, lado, ao, POCO_DO_MURO + h / 2)
       const daPorta = ateAEntrada(a, lado, ao)
       if (Math.hypot(c.x - meio.x, c.y - meio.y) < POCO_DO_MEIO || daPorta < POCO_DA_PORTA) continue
-      lugares.push({ lado, ao, nota: -0.6 * daPorta + 1.5 * a.cena.sorte() })
+      const casas = Math.ceil(ao + w / 2 - 1e-6) - Math.floor(ao - w / 2 + 1e-6)
+      lugares.push({ lado, ao, nota: -0.6 * daPorta + 1.5 * a.cena.sorte() - PENA_DA_CASA_A_MAIS * Math.max(0, casas - 2) })
     }
   }
   lugares.sort((p, q) => q.nota - p.nota)
