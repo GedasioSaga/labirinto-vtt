@@ -191,7 +191,7 @@ function graficoComTraco(cor: number): Graphics {
 const COR_DO_RASCUNHO = 0x12ab34
 
 describe('PixiCanvas — o mundo fora da árvore de eventos e em grupos de render (P2)', () => {
-  it('o world não recebe evento do Pixi e é grupo de render; dentro dele só tem grupo próprio o que muda a cada pointermove ou quadro com o mapa parado: o contorno de hover, ao desenhar o rascunho, a guia e o rótulo de medida, o fantasma do endireitar, o da ficha de teste, a prévia do spray de carimbos, as nuvens que andam e os fogos que tremulam (a grade não)', async () => {
+  it('o world não recebe evento do Pixi e é grupo de render; dentro dele só tem grupo próprio o que muda a cada pointermove ou quadro com o mapa parado: o contorno de hover, ao desenhar o rascunho, a guia e o rótulo de medida, o fantasma do endireitar, o da ficha de teste, as três prévias do spray de carimbos, as nuvens que andam e os fogos que tremulam (a grade não)', async () => {
     await monta()
     ponteiro('pointermove', { x: 160, y: 160 })
     const hover = contornoDeHover()
@@ -215,8 +215,14 @@ describe('PixiCanvas — o mundo fora da árvore de eventos e em grupos de rende
     expect(camadaDoTeste).not.toBeNull()
     // A prévia do spray de carimbos muda a cada passo do arrasto: grupo próprio,
     // existe desde a montagem (vazia), como a camada do fantasma de teste.
-    const previaDosCarimbos = descendentes(mundo()).find((no) => no.label === 'carimbos-rascunho') ?? null
-    expect(previaDosCarimbos).not.toBeNull()
+    // São TRÊS desenhistas (22/12/2026, item 20, `pixi/copas/carimbosComCopas.ts`): o do chão, o das copas e o do que
+    // está no ar. O spray de árvore ou de nuvem muda a prévia dos dois de cima a cada passo, então cada um tem a sua; sem
+    // copa nem nuvem no mapa, os dois ficam escondidos na camada das copas e não entram no quadro.
+    const previasDosCarimbos = descendentes(mundo()).filter((no) => no.label === 'carimbos-rascunho')
+    expect(previasDosCarimbos).toHaveLength(3)
+    const copas = descendentes(mundo()).find((no) => no.label === 'copas') ?? null
+    expect(copas?.visible).toBe(false)
+    expect(previasDosCarimbos.filter((previa) => copas !== null && descendentes(copas).includes(previa))).toHaveLength(2)
     // As NUVENS andam a cada quadro com o mapa parado (`drawNuvens.ts`): grupo
     // próprio, existe desde a montagem (escondida fora do Continente).
     const nuvens = descendentes(mundo()).find((no) => no.label === 'nuvens') ?? null
@@ -237,8 +243,8 @@ describe('PixiCanvas — o mundo fora da árvore de eventos e em grupos de rende
     // dos rótulos: o rótulo e o verde mudam a cada pointermove, e sem ele cada mudança refazia as paredes tortas.
     const paredesTortas = rotulo?.children.find((no) => no instanceof Graphics && no.isRenderGroup) ?? null
     expect(paredesTortas).not.toBeNull()
-    expect(grupos).toHaveLength(11)
-    for (const proprio of [hover, rascunho, guia, rotulo, paredesTortas, fantasma, camadaDoTeste, previaDosCarimbos, nuvens, telhados, fogos]) expect(grupos).toContain(proprio)
+    expect(grupos).toHaveLength(13)
+    for (const proprio of [hover, rascunho, guia, rotulo, paredesTortas, fantasma, camadaDoTeste, ...previasDosCarimbos, nuvens, telhados, fogos]) expect(grupos).toContain(proprio)
   })
 
   it('os ouvintes continuam no stage: o hover segue o ponteiro e o arrasto move a ficha', async () => {
