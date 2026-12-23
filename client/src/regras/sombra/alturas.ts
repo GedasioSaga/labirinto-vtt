@@ -1,8 +1,9 @@
 /**
  * A ALTURA DE CADA COISA, em casas (22/12/2026, item 3): é ela que estica a sombra. O campo da peça (`alturaDaSombra`)
- * vence; 0 = sem sombra. Pura. A tabela por tipo de móvel é da frente A1; até lá, tudo tem uma casa.
+ * vence; 0 = sem sombra. Pura. A tabela por tipo de móvel é do item 3; até lá, todo objeto tem uma casa.
  */
 import type { Carimbo, Prop, Token, Wall } from '../../types/map'
+import { carimboDeCima } from '../carimbosDeCima'
 import { alturaDaFicha } from '../movimento/altura'
 
 const ALTURA_COMUM = 1
@@ -12,8 +13,11 @@ export function alturaDoObjeto(prop: Pick<Prop, 'mobilia' | 'alturaDaSombra'>): 
   return prop.alturaDaSombra ?? ALTURA_COMUM
 }
 
-export function alturaDoCarimbo(carimbo: Pick<Carimbo, 'tipo' | 'tamanho' | 'alturaDaSombra'>, _grid: number): number {
-  return carimbo.alturaDaSombra ?? ALTURA_COMUM
+/** O visto de cima tem a altura na tabela dele, para o tamanho natural: a árvore encolhida pelo mestre encolhe inteira. */
+export function alturaDoCarimbo(carimbo: Pick<Carimbo, 'tipo' | 'tamanho' | 'alturaDaSombra'>, grid: number): number {
+  if (carimbo.alturaDaSombra !== undefined) return carimbo.alturaDaSombra
+  const deCima = carimboDeCima(carimbo.tipo)
+  return deCima === undefined ? ALTURA_COMUM : (deCima.altura * carimbo.tamanho) / (deCima.casas * grid)
 }
 
 export function alturaDaParede(wall: Pick<Wall, 'thickness' | 'alturaDaSombra'>): number {

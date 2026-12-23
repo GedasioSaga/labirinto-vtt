@@ -89,9 +89,20 @@ export function versaoDaSombraPintada(): '' | '|c0' {
   return novasLigadas ? '|c0' : ''
 }
 
-/** O sol do quadro; quando muda, avisa os mesmos ouvintes do período. `null` = sem sol, ou sombras desligadas. */
-export function definirSolDaCena(_sol: SolDaCena | null): void {}
+let solNaTela: SolDaCena | null = null
+
+const mesmoSol = (a: SolDaCena, b: SolDaCena): boolean => a.x === b.x && a.y === b.y && a.comprimento === b.comprimento && a.desfoque === b.desfoque && a.forca === b.forca
+
+/**
+ * O sol do quadro; quando muda, avisa os mesmos ouvintes do período. `null` = sem sol, ou sombras desligadas. Quem tem a
+ * sombra dele assada no desenho (o carimbo, o telhado) lê daqui.
+ */
+export function definirSolDaCena(sol: SolDaCena | null): void {
+  if (sol === solNaTela || (sol !== null && solNaTela !== null && mesmoSol(sol, solNaTela))) return
+  solNaTela = sol
+  for (const ouvinte of ouvintes) ouvinte()
+}
 
 export function solDaCenaAgora(): SolDaCena | null {
-  return null
+  return solNaTela
 }
