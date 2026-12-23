@@ -8,11 +8,13 @@ import { previaDoPassoEmBatalha } from '../../lib/batalha/previaDoPasso'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { validateTokenMove } from '../../lib/moveValidation'
 import { paredesParaAndar } from '../../lib/barranco'
-import { TIPOS_MOBILIA } from '../../lib/mobilia'
+import { TIPOS_MOBILIA, ehMovelQueBarra } from '../../lib/mobilia'
 import type { Agua, MapData, Prop, Region, TipoMobilia, Token, Wall } from '../../types/map'
 import type { JeitoDeAndar, MovimentoDaFicha } from '../../types/mapa/movimento'
 import { alturaDoObjeto } from '../sombra/alturas'
+import { alturaDoObjetoQueBarra } from './alturaDoQueBarra'
 import { custoDoTrecho } from './custo'
+import { alturaDecidida } from './moveisAltos'
 import { terrenoDaCena } from './terreno'
 
 const G = 64
@@ -93,6 +95,23 @@ describe('o móvel alto', () => {
     // O número que o mestre deu à peça ainda manda: o armário tombado, de meia casa, se escala.
     expect(andar(cena({ jeito: 'escalar' }, { props: [movel('armario', { barraPassagem: true, alturaDaSombra: 0.5 })] }))).toBe('chega')
     expect(passa('mesa', { jeito: 'voar', altura: 1 })).toBe('chega')
+  })
+
+  it('todo tipo que barra de fábrica tem a altura decidida, segura quem passa abaixo dela, e a sombra dele não muda', () => {
+    const barram = TIPOS_MOBILIA.filter((tipo) => ehMovelQueBarra(tipo))
+    expect(barram.filter((tipo) => alturaDecidida(tipo) === undefined), 'sem altura em moveisAltos.ts').toEqual([])
+    const passa = (tipo: TipoMobilia, movimento?: MovimentoDaFicha): string => andar(cena(movimento, { props: [movel(tipo)] }))
+    for (const tipo of barram) {
+      const altura = alturaDoObjetoQueBarra({ mobilia: tipo })
+      expect(passa(tipo, { jeito: 'voar', altura }), `voar a ${altura} sobre ${tipo}`).toBe('chega')
+      expect(passa(tipo, altura > 1 ? { jeito: 'voar', altura: altura - 1 } : undefined), `abaixo de ${tipo}`).toBe('objeto')
+      expect(alturaDoObjeto({ mobilia: tipo }), `a sombra de ${tipo}`).toBe(1)
+    }
+    const alturaDe = (tipos: TipoMobilia[]): number[] => tipos.map((tipo) => alturaDoObjetoQueBarra({ mobilia: tipo }))
+    expect(alturaDe(['predioDeJanelas', 'sobradoDeArdosia', 'guindasteDeTorre', 'frontaoDeTemplo', 'estufaDeVidro'])).toEqual([3, 3, 3, 3, 3])
+    expect(Math.min(...alturaDe(['muroDeFogo', 'tanqueDeVidro', 'torretaEmDomo', 'destiladorIndustrial', 'mastroDeSinais']))).toBeGreaterThanOrEqual(2)
+    // O erro inverso: quem voa a 1 cruza a lava, então cruza também o que é mais baixo que uma pessoa.
+    expect(alturaDe(['poco', 'chafariz', 'fossoDeBrasas'])).toEqual([1, 1, 1])
   })
 })
 

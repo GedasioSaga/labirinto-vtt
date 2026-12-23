@@ -1,15 +1,31 @@
 /**
- * OS MÓVEIS ALTOS (23/12/2026, item 22): o que passa da altura de uma pessoa, em casas, para quem voa ou escala. O que não
- * está aqui tem 1 casa, e a construção tem 3 ou mais (`alturaDoQueBarra.ts`). NÃO é a altura da sombra: ela continua a de
- * `regras/sombra/alturas.ts`, e o mapa antigo desenha igual. Curta de propósito: a altura de cada tipo, com o campo para o
- * mestre mudar, é do item 3. Pura.
+ * A ALTURA DO QUE BARRA (23/12/2026, item 22): quantas casas de altura cada tipo tem para quem voa ou escala. TODO tipo que
+ * barra de fábrica está aqui, o baixo também: o teste (`jeitos.test.ts`) reprova o tipo novo sem altura. O que não barra de
+ * fábrica e não está aqui tem 1 casa, e a construção, 3 (`alturaDoQueBarra.ts`), para quando o mestre liga "Barra a
+ * passagem". NÃO é a altura da sombra: ela continua a de `regras/sombra/alturas.ts`, e o mapa antigo desenha igual. O campo
+ * para o mestre mudar a altura de cada peça é do item 3. Pura.
  */
 import type { TipoMobilia } from '../../types/map'
 
+/** Até a altura de uma pessoa: dá para escalar e para passar voando a 1 casa. */
+const BAIXO = 1
 /** Mais alto que uma pessoa: nem se escala, nem se passa voando a 1 casa. */
 const ALTO = 2
 /** Vai até o teto, ou perto dele. */
 const ATE_O_TETO = 3
+
+const BAIXOS: readonly TipoMobilia[] = [
+  // Pedras, veículos, máquinas de cerco e o tonel.
+  'pedrasERochas', 'pedraDesabada', 'carroca', 'carrocaQuebrada', 'carroAntigo', 'catapulta', 'balista', 'tonelDeAdega', 'tubulao', 'cadinhoDeFundicao',
+  // Cercas e muretas: a cerca de alambrado passa de uma casa, mas é feita para se escalar.
+  'cercaDeAlambrado', 'balaustradaDeCamarote', 'parapeitoComAmeias',
+  // Canhões que se carregam do chão.
+  'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco',
+  // Construções baixas: quem voa a 1 cruza a lava, então cruza também a beira do poço e o fosso.
+  'poco', 'pocoDeSangue', 'chafariz', 'fossoDeBrasas', 'fossoDoSalao', 'fossoDeArena', 'tanqueComBorda', 'plataformaDeRitual', 'estradoEmMeiaLua', 'arquibancadaDePedra', 'chiqueiroCercado',
+  // Pontes e calçadas, que só barram se o mestre ligar.
+  'calcadaSobreAgua', 'passarelaDeTabuas', 'ponteDeCorrente', 'ponteDePedraQuebrada', 'ponteDeTabuasQuebrada', 'ponteSobrePilares',
+]
 
 const ALTOS: readonly TipoMobilia[] = [
   // Armários e guarda-roupas.
@@ -22,20 +38,34 @@ const ALTOS: readonly TipoMobilia[] = [
   // Fornos e lareiras.
   'fornoDePao', 'fornoDePaoDeParede', 'fornoDeOleiro', 'fornalha', 'fornalhaDeAlquimista', 'lareira', 'lareiraDeCoifa', 'lareiraCentral', 'lareiraDeCima', 'caldeiraAVapor',
   // Estátuas grandes e o que tem o tamanho delas.
-  'estatuaDeCavalo', 'estatuaDeCavaloSemPedestal', 'cabecaColossal', 'armadura', 'automato', 'estelaMaia', 'guilhotina', 'arvoreSeca', 'laranjeiraEmCanteiro', 'bocaDeCaverna', 'palicadaDeToras',
+  'estatuaDeCavalo', 'estatuaDeCavaloSemPedestal', 'cabecaColossal', 'armadura', 'automato', 'estelaMaia', 'guilhotina', 'arvoreSeca', 'laranjeiraEmCanteiro', 'bocaDeCaverna', 'palicadaDeToras', 'esfinge',
+  // As chamas, as máquinas e as peças de fortaleza que passam de uma pessoa.
+  'muroDeFogo', 'torretaEmDomo', 'destiladorIndustrial', 'bombaDePistao', 'cubaDeComposto', 'bussolaDePedestal',
+  // O toldo da barraca e o teto do contêiner: baixos para uma construção.
+  'barraca', 'conteiner',
 ]
 
 const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'colunaLisa', 'pilastraQuadrada', 'colunaComGlifos', 'colunaEgipcia', 'colunaDeDescarga', 'pilarComBraseiro', 'pilarDeOssos', 'pilarComTampa', 'mastroDeCima',
   'elevadorAntigo', 'gradeDeCorredor', 'celaComGrade', 'portaoDeJaula', 'caldeiraColossal', 'chamineIndustrial', 'tubulaoVertical',
+  // Prédios, fachadas e máquinas do tamanho de uma casa.
+  'predioDeJanelas', 'sobradoDeArdosia', 'frontaoDeTemplo', 'estufaDeVidro', 'relogioEmblema', 'guindasteDeTorre', 'mastroDeSinais', 'tanqueDeVidro',
+  'dinamoGigante', 'ventiladorGigante', 'cupulaBlindada', 'canhaoColossal',
+  // Construções: torres, casas e abrigos.
+  'torreDePedra', 'torreDeVigia', 'torreDeCerco', 'torreDoSino', 'torreDeRadio', 'torreDoDragao', 'torreaoComCanhao', 'farol', 'guarita', 'bunkerDeConcreto', 'moinho', 'cataVento', 'pombal', 'siloDeGraos',
+  'casaNaArvore', 'cabanaDeLajes', 'iglu', 'quiosque', 'caixaDAguaElevada', 'tanqueDeCombustivel', 'antenaParabolica', 'guindasteDePorto', 'posteComRelogio', 'rodaDagua', 'rodaGigante', 'forcaComCadafalso',
+  // Construções: monumentos, túmulos e montanhas.
+  'pilar', 'obelisco', 'estatua', 'anjoDePedra', 'estatuaEquestre', 'gargula', 'estatuaDeBesta', 'estatuaEncapuzada', 'blocoDeInscricoesAzul', 'blocoDeInscricoesVermelho', 'blocoDeInscricoesDourado',
+  'mausoleu', 'columbario', 'arcossolio', 'piramideEmDegraus', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande',
 ]
 
-const ALTURA_DO_MOVEL: ReadonlyMap<TipoMobilia, number> = new Map([
+const ALTURA_POR_TIPO: ReadonlyMap<TipoMobilia, number> = new Map([
+  ...BAIXOS.map((tipo) => [tipo, BAIXO] as const),
   ...ALTOS.map((tipo) => [tipo, ALTO] as const),
   ...DO_CHAO_AO_TETO.map((tipo) => [tipo, ATE_O_TETO] as const),
 ])
 
-/** A altura do tipo para quem passa por cima; `undefined` = um móvel comum. */
-export function alturaDoMovelAlto(tipo: TipoMobilia | undefined): number | undefined {
-  return tipo === undefined ? undefined : ALTURA_DO_MOVEL.get(tipo)
+/** A altura do tipo para quem passa por cima; `undefined` = ninguém a decidiu, vale o padrão de `alturaDoQueBarra.ts`. */
+export function alturaDecidida(tipo: TipoMobilia | undefined): number | undefined {
+  return tipo === undefined ? undefined : ALTURA_POR_TIPO.get(tipo)
 }
