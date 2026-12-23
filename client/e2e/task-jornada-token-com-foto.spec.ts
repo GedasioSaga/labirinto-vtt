@@ -66,8 +66,6 @@ const FOTO_NO_DISCO_DO_MESTRE = 'C:/fotos/heroi.png'
 type Cor = [number, number, number]
 const METADE_DE_CIMA: Cor = [255, 0, 255]
 const METADE_DE_BAIXO: Cor = [0, 200, 83]
-/** Fundo do mapa novo — `lib/mapFactory.ts` (`background.src` = #2b2b2b). */
-const FUNDO_DO_EDITOR: Cor = [43, 43, 43]
 /** Bolinha genérica do editor — `pixi/drawTokens.ts:17` (`0x5a8fd6`). */
 const BOLINHA_DO_MESTRE: Cor = [90, 143, 214]
 
@@ -82,6 +80,12 @@ const BOLINHA_DO_MESTRE: Cor = [90, 143, 214]
  * (magenta, verde, fundo, azul) e ainda recusa qualquer uma trocada por outra.
  */
 const TOLERANCIA = 60
+
+/** O latão tem luz de um lado e sombra do outro, mas é um metal só: o matiz quase não anda (medido em 23/12/2026: 33 a 36
+ *  graus nos cinco ângulos). A foto fica a 100 graus ou mais dele: magenta em 300, verde em 145. */
+const TOLERANCIA_DO_MATIZ = 12
+/** O fundo do editor é cinza (0); o latão mede de 0,6 para cima. */
+const SATURACAO_DA_MOLDURA = 0.4
 
 const GRID = 64
 const PAINT_MS = 200
@@ -146,6 +150,21 @@ function ehAMesmaCor(a: Cor, b: Cor, tolerancia = TOLERANCIA): boolean {
   return distancia(a, b) <= tolerancia
 }
 
+/** O matiz da cor em graus (0-360), ou `null` quando ela é quase cinza, como o fundo do editor: cinza não tem matiz. */
+function matiz(cor: Cor): number | null {
+  const [r, g, b] = cor
+  const maior = Math.max(r, g, b)
+  const vao = maior - Math.min(r, g, b)
+  if (maior === 0 || vao / maior < SATURACAO_DA_MOLDURA) return null
+  const h = maior === r ? (g - b) / vao : maior === g ? 2 + (b - r) / vao : 4 + (r - g) / vao
+  return (h * 60 + 360) % 360
+}
+
+function distanciaDeMatiz(a: number, b: number): number {
+  const d = Math.abs(a - b)
+  return Math.min(d, 360 - d)
+}
+
 function emTexto(cor: Cor): string {
   return `rgb(${cor[0]}, ${cor[1]}, ${cor[2]})`
 }
@@ -166,11 +185,17 @@ function pontoNoAnel(centro: { x: number; y: number }, raio: number, grau: numbe
 
 /**
  * Existe MOLDURA em volta do círculo? Verdadeiro quando algum raio entre
- * `raioMin` e `raioMax` tem, nos CINCO ângulos, a MESMA cor — e essa cor não é
+ * `raioMin` e `raioMax` tem, nos CINCO ângulos, o MESMO METAL — e ele não é
  * a foto nem o fundo.
  *
+ * Desde 22/12/2026 (8060d50df, item 33) o mapa novo nasce com a moldura de latão
+ * DESENHADA: pintada pela altura e acesa de cima e da esquerda, então o brilho
+ * muda ao longo do anel e "a mesma cor nos cinco" deixou de valer. O que não muda
+ * é o matiz: os cinco pontos têm de ser do mesmo, com cor de verdade (cinza do
+ * fundo não tem matiz e reprova), e nenhum pode ser a foto.
+ *
  * Por que os cinco, e iguais entre si: moldura é um anel, aparece em volta
- * INTEIRA e numa cor só. Exigir menos deixaria o quadrado de hoje passar — a
+ * INTEIRA e num metal só. Exigir menos deixaria o quadrado de hoje passar — a
  * borda serrilhada do sprite dá, num raio perto de 32 px, três ângulos com cor
  * de transição (0°, 90°, 180°, onde fica o lado do quadrado) e dois ainda
  * dentro da foto (45°, 135°). Três de cinco viraria verde de mentira.
@@ -181,7 +206,6 @@ async function molduraEmVolta(
   raioMin: number,
   raioMax: number,
   coresDaFoto: Cor[],
-  fundo: Cor,
 ): Promise<{ achou: boolean; relato: string }> {
   const relatos: string[] = []
   for (let raio = Math.round(raioMin); raio <= Math.round(raioMax); raio += 1) {
@@ -191,10 +215,12 @@ async function molduraEmVolta(
       amostras.push(await corNaTela(page, p.x, p.y))
     }
     relatos.push(`raio ${raio}px: ${amostras.map(emTexto).join(' | ')}`)
-    const anelUniforme = amostras.every((a) => ehAMesmaCor(a, amostras[0], 24))
-    if (!anelUniforme) continue
-    if (ehAMesmaCor(amostras[0], fundo)) continue
-    if (coresDaFoto.some((cor) => ehAMesmaCor(amostras[0], cor))) continue
+    const matizes = amostras.map(matiz)
+    const primeiro = matizes[0]
+    const anelDeUmMetal = primeiro !== null && matizes.every((m) => m !== null && distanciaDeMatiz(m, primeiro) <= TOLERANCIA_DO_MATIZ)
+    if (!anelDeUmMetal) continue
+    const matizesDaFoto = coresDaFoto.map(matiz)
+    if (matizes.some((m) => m !== null && matizesDaFoto.some((f) => f !== null && distanciaDeMatiz(m, f) <= TOLERANCIA_DO_MATIZ * 2))) continue
     return { achou: true, relato: relatos[relatos.length - 1] }
   }
   return { achou: false, relato: relatos.join('\n') }
@@ -331,7 +357,7 @@ test('1. token com foto no editor do mestre é redondo, com moldura, e a foto n�
 
   // A QUEIXA 1, segunda metade: MOLDURA em volta, sempre — não só quando o
   // token está selecionado.
-  const moldura = await molduraEmVolta(page, centro, raio * 0.8, raio * 1.4, [METADE_DE_CIMA, METADE_DE_BAIXO], FUNDO_DO_EDITOR)
+  const moldura = await molduraEmVolta(page, centro, raio * 0.8, raio * 1.4, [METADE_DE_CIMA, METADE_DE_BAIXO])
   expect(moldura.achou, `não há moldura nenhuma em volta da foto do token. O que há em cada raio:\n${moldura.relato}`).toBe(true)
 })
 

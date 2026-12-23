@@ -73,6 +73,11 @@ async function desenharParedeEm(page: Page, y: number): Promise<void> {
 
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
+  // Desde 22/12/2026 (c5ee60627, itens 1 e 2) a parede do mapa novo tem sombra macia no chão. O mapa abre encaixado (uns
+  // 42%), e ali a placa de vídeo amostra a sombra fora do pixel: 4 px da janela saem 1 tom em 255 diferentes depois do
+  // pan. A 100% o arrasto anda pixel por pixel, e a comparação segue sendo de bytes iguais, com a sombra junto.
+  await page.keyboard.press('Control+0')
+  await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
 })
 
 test('1. botão do meio começando EM CIMA de uma parede faz pan: a parede anda junto com a vista', async ({ page }) => {

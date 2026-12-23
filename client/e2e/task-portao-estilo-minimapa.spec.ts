@@ -11,6 +11,10 @@
 // e nenhum deles olha um pixel de estilo. Invariante sem comando é texto —
 // quem julga vira o gosto de quem lê o diff.
 //
+// Desde 22/12/2026 (38459e073, itens 1 e 2) o mapa novo nasce também com a sombra
+// da cena no chão, ao pé da parede. O teste 2 mede a LINHA da parede: a sombra é
+// desligada no livro antes, e o controle positivo dele prova que ela estava lá.
+//
 // COMO ELE MEDE, sem decodificador de PNG no projeto (não há `@types/node`
 // nem pngjs aqui): duas técnicas, as duas verificadas em 17/09/2026 neste
 // repositório antes de virarem asserção.
@@ -118,6 +122,15 @@ async function desligarAGrade(page: Page): Promise<void> {
   await page.waitForTimeout(PAINT_MS)
 }
 
+/** A sombra da cena cai no chão em volta da parede: a medida é da linha, não da sombra dela. */
+async function desligarAsSombras(page: Page): Promise<void> {
+  await abrirPaginaDoLivro(page, 'Cena')
+  const sombras = interruptor(page, 'Sombra macia no chão')
+  await expect(sombras).toBeChecked()
+  await sombras.uncheck({ force: true })
+  await page.waitForTimeout(PAINT_MS)
+}
+
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   // O mapa abre encaixado entre os livros (uns 42%); o teto da parede padrão é em px a 100% de zoom.
@@ -160,6 +173,9 @@ test('2. parede recém-traçada é linha CLARA e FINA: banda estreita, toda na c
   await page.waitForTimeout(PAINT_MS)
 
   const referenciaFundo = await referenciaDeCor(page, COR_DO_FUNDO)
+  // CONTROLE POSITIVO: 10 px abaixo da linha há sombra, e desligada volta o fundo liso.
+  expect((await janela(page, 700, 410, 1, 1)).equals(referenciaFundo), 'o mapa novo deveria nascer com a sombra ao pé da parede').toBe(false)
+  await desligarAsSombras(page)
   const referenciaParede = await referenciaDeCor(page, COR_DA_PAREDE)
 
   // Corte perpendicular à parede: px a px, quais não são fundo.
