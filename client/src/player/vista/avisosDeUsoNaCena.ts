@@ -22,8 +22,8 @@ export function criarAvisosDeUsoNaCena(contexto: Omit<ContextoDosAvisos, 'reduce
         ...map.pins.flatMap((peca) => (peca.avisoNaTela === undefined ? [] : [{ alvo: { tipo: 'pino' as const, peca }, aviso: peca.avisoNaTela }])),
       ]
       const naFolhagem = avisos.length === 0 ? null : folhagemFechada(map, proprias, visao)
-      const coberta = ({ alvo }: AvisoNoMapa): boolean =>
-        naFolhagem !== null && naFolhagem(alvo.tipo === 'objeto' ? { x: alvo.peca.x + alvo.peca.width / 2, y: alvo.peca.y + alvo.peca.height / 2 } : { x: alvo.peca.x, y: alvo.peca.y })
+      // O (x, y) do objeto já é o meio dele, como o do pino é o pé.
+      const coberta = ({ alvo: { peca } }: AvisoNoMapa): boolean => naFolhagem !== null && naFolhagem({ x: peca.x, y: peca.y })
       camada.mostrar(avisos.filter((aviso) => !coberta(aviso)), map.grid)
     },
   }

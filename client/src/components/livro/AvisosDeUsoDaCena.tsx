@@ -13,14 +13,20 @@ import { Toggle } from '../Toggle'
 const TEXTOS = {
   titulo: 'O que dá para usar',
   chave: 'Avisar em tudo que tem evento',
-  sobre: 'Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. Objeto secreto ou escondido nunca avisa.',
+  sobre: 'Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.',
+  deFora: 'Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.',
   semEventos: 'Nenhum objeto desta cena tem evento ainda. Ligue um na ficha dele, em “Ao acionar”.',
+  nenhumVale: 'Nenhum objeto avisa agora. A ficha de cada um diz por quê, em “Avisar que dá para usar”.',
   vence: 'O que você escolher na ficha do objeto vence.',
   como: 'Como avisa',
   mostrar: 'Mostrar de novo',
 } as const
 
-const valePara = (n: number): string => (n === 1 ? 'Vale para o único objeto com evento desta cena.' : `Vale para os ${n} objetos com evento desta cena.`)
+const valePara = (n: number): string => (n === 1 ? 'Vale para 1 objeto desta cena.' : `Vale para ${n} objetos desta cena.`)
+const conta = (comEvento: number, valem: number): string => {
+  if (comEvento === 0) return TEXTOS.semEventos
+  return valem === 0 ? TEXTOS.nenhumVale : `${valePara(valem)} ${TEXTOS.vence}`
+}
 const jaUsados = (n: number): string => (n === 1 ? '1 já foi usado por um jogador, e o aviso dele sumiu.' : `${n} já foram usados por jogadores, e o aviso deles sumiu.`)
 
 export function AvisosDeUsoDaCena() {
@@ -28,7 +34,7 @@ export function AvisosDeUsoDaCena() {
   const daCena = useMapStore((s) => s.map.avisosDeUso)
   const props = useMapStore((s) => s.map.props)
   const pins = useMapStore((s) => s.map.pins)
-  const { comEvento, usados } = useMemo(() => contaDosAvisos({ props, pins }), [props, pins])
+  const { comEvento, valem, usados } = useMemo(() => contaDosAvisos({ props, pins, avisosDeUso: daCena }), [props, pins, daCena])
   // Desligar e ligar de novo traz de volta a cor e a distância escolhidas.
   const ultimo = useRef<AvisoDeUso>(AVISO_NOVO)
   const { mudarAvisosDaCena, mostrarAvisoDeNovo } = useMapStore.getState()
@@ -43,8 +49,9 @@ export function AvisosDeUsoDaCena() {
       <p id={sobreId} className="lb-field__hint">
         {TEXTOS.sobre}
       </p>
-      {/* Sem ligação com a chave de propósito: a frase ligada vira balão (`lib/dicaDoPainel.ts`), e esta é a conta da cena. */}
-      {daCena !== undefined && <p className="lb-field__hint">{comEvento === 0 ? TEXTOS.semEventos : `${valePara(comEvento)} ${TEXTOS.vence}`}</p>}
+      {/* Sem ligação com a chave de propósito: a frase ligada vira balão (`lib/dicaDoPainel.ts`), e estas ficam à vista. */}
+      <p className="lb-field__hint">{TEXTOS.deFora}</p>
+      {daCena !== undefined && <p className="lb-field__hint">{conta(comEvento, valem)}</p>}
       {usados > 0 && (
         <div className="lb-aviso-de-uso__linha">
           <p className="lb-field__hint">{jaUsados(usados)}</p>

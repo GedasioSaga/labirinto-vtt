@@ -37,8 +37,11 @@ export interface FichaPerto {
   raio: number
 }
 
-/** Por que a peça não avisa: sem evento nenhum, só o mestre aciona, ou o evento já se gastou. `null` = avisa. */
-export type SemAvisoPorque = 'semEvento' | 'soOMestre' | 'gasto'
+/**
+ * Por que a peça não avisa: sem evento nenhum, oculta para os jogadores (ou no editor, que a tira deles também), só o
+ * mestre aciona, ou o evento já se gastou. `null` = avisa.
+ */
+export type SemAvisoPorque = 'semEvento' | 'oculta' | 'ocultaNoEditor' | 'soOMestre' | 'gasto'
 
 function podeTerAviso(alvo: PecaComAviso): boolean {
   return alvo.tipo === 'objeto' ? objetoMudaOMundo(alvo.peca.mobilia) : alvo.peca.kind === 'alavanca'
@@ -50,6 +53,8 @@ export function semAvisoPorque(alvo: PecaComAviso): SemAvisoPorque | null {
   const direta = alvo.tipo === 'pino' && (alvo.peca.portaLigada !== undefined || alvo.peca.aguaLigada !== undefined)
   const ligados = (lista?.efeitos ?? []).filter((efeito) => efeito.ligado)
   if (ligados.length === 0 && mudaOMundo === undefined && !direta) return 'semEvento'
+  if (alvo.peca.secret === true) return 'oculta'
+  if (alvo.peca.hidden === true) return 'ocultaNoEditor'
   // A lista responde primeiro: "só o mestre" recusa o toque inteiro, com a ligação antiga junto (`planoDoToque`).
   if (lista?.quem === 'mestre') return 'soOMestre'
   const listaGasta = lista?.puxada === true && lista.deNovo === 'nada'
@@ -67,9 +72,13 @@ export function escolhaDoAviso(daPeca: AvisoDeUso | undefined, daCena: AvisoDeUs
 export function avisoDaPeca(alvo: PecaComAviso, daCena: AvisoDeUso | undefined): (AvisoDeUso & AvisoNaTela) | null {
   const { peca } = alvo
   const { jeito, ...resto } = escolhaDoAviso(peca.avisoDeUso, daCena)
-  if (jeito === 'nada' || peca.hidden === true || peca.secret === true) return null
-  if (resto.someDepois === true && peca.avisoUsado === true) return null
+  if (jeito === 'nada' || jaSumiu(peca, resto.someDepois)) return null
   return semAvisoPorque(alvo) === null ? { jeito, ...resto } : null
+}
+
+/** O aviso que some depois de usado, na peça que um jogador já usou. */
+function jaSumiu(peca: Prop | Pin, someDepois: true | undefined): boolean {
+  return someDepois === true && peca.avisoUsado === true
 }
 
 /** Alguma ficha está a até `casas` da peça? Da borda da ficha à caixa do objeto (ou ao pé do pino). */
@@ -86,11 +95,19 @@ export function avisoNaTela(alvo: PecaComAviso, daCena: AvisoDeUso | undefined, 
   return { jeito: aviso.jeito, ...(aviso.cor === undefined ? {} : { cor: aviso.cor }) }
 }
 
-/** Quantas peças da cena têm evento que o jogador aciona, e quantas já gastaram o aviso. */
-export function contaDosAvisos(map: Pick<MapData, 'props' | 'pins'>): { comEvento: number; usados: number } {
+/**
+ * A conta da página Cena: quantas peças têm evento, em quantas o aviso VALE (fora a oculta, a que só o mestre aciona, a
+ * gasta e a que diz "Nada"; a já usada continua na conta) e em quantas dessas ele já sumiu porque um jogador usou.
+ */
+export function contaDosAvisos(map: Pick<MapData, 'props' | 'pins' | 'avisosDeUso'>): { comEvento: number; valem: number; usados: number } {
   const alvos: PecaComAviso[] = [...map.props.map((peca) => ({ tipo: 'objeto', peca }) as const), ...map.pins.map((peca) => ({ tipo: 'pino', peca }) as const)]
-  const deUsar = alvos.filter((alvo) => semAvisoPorque(alvo) === null)
-  return { comEvento: deUsar.length, usados: deUsar.filter((alvo) => alvo.peca.avisoUsado === true).length }
+  const daPeca = ({ peca }: PecaComAviso): AvisoDeUso => escolhaDoAviso(peca.avisoDeUso, map.avisosDeUso)
+  const valem = alvos.filter((alvo) => semAvisoPorque(alvo) === null && daPeca(alvo).jeito !== 'nada')
+  return {
+    comEvento: alvos.filter((alvo) => semAvisoPorque(alvo) !== 'semEvento').length,
+    valem: valem.length,
+    usados: valem.filter((alvo) => jaSumiu(alvo.peca, daPeca(alvo).someDepois)).length,
+  }
 }
 
 /** O que gravar na peça: `nada` onde a cena também não avisa é o mapa de antes, sem o campo. */
@@ -102,6 +119,11 @@ export function escolhaParaGravar(aviso: AvisoDeUso, daCena: AvisoDeUso | undefi
 function semCampo<T extends object, C extends keyof T>(peca: T, campo: C): T {
   const { [campo]: _fora, ...resto } = peca
   return resto as T
+}
+
+/** A peça sem a marca de já usada; a que não tem a marca volta a MESMA. */
+export function semAvisoUsado<T extends { avisoUsado?: true }>(peca: T): T {
+  return peca.avisoUsado === undefined ? peca : semCampo(peca, 'avisoUsado')
 }
 
 /** O mapa com a peça trocada; a troca que devolve a mesma peça devolve o MESMO mapa. */
@@ -137,8 +159,7 @@ export function avisoUsadoNoMapa(map: MapData, alvo: PecaDoMapa): boolean {
 
 /** Tira a marca de usado de toda peça: os avisos voltam a aparecer. */
 export function semUsosDoAviso(map: MapData): MapData {
-  const limpar = <T extends { avisoUsado?: true }>(peca: T): T => (peca.avisoUsado === undefined ? peca : semCampo(peca, 'avisoUsado'))
-  const [props, pins] = [map.props.map(limpar), map.pins.map(limpar)]
+  const [props, pins] = [map.props.map(semAvisoUsado), map.pins.map(semAvisoUsado)]
   return props.every((p, i) => p === map.props[i]) && pins.every((p, i) => p === map.pins[i]) ? map : { ...map, props, pins }
 }
 

@@ -203,8 +203,10 @@ export function faseDosObjetosEPinos(ctx: {
   ].map((p) => {
     const paraEle = propForPlayer(semVideoForaDoAlcance(p), estatuasQueAndamNoMapa)
     // AVISO DE QUE DÁ PARA USAR (23/12/2026): só aqui, na peça que ele vê AGORA, e a distância contada com as fichas dele.
+    // O objeto chega por uma ponta que encosta na luz, e o aviso se desenha por cima do escuro: sem o MEIO à vista, o
+    // contorno inteiro brilharia no preto. O preso na parede tem o meio dentro dela, e conta pelos lados.
     const aviso = avisoNaTela({ tipo: 'objeto', peca: p }, map.avisosDeUso, map.grid, fichasParaOAviso)
-    return aviso === undefined ? paraEle : { ...paraEle, avisoNaTela: aviso }
+    return aviso !== undefined && (isVisible({ x: p.x, y: p.y }) || presoNaParedeAVista(p)) ? { ...paraEle, avisoNaTela: aviso } : paraEle
   })
   /**
    * PINOS DA MESA: os do mapa e os SELOS dos desafios (o pino derivado, de mesmo

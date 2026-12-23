@@ -23,6 +23,8 @@ const TEXTOS = {
 } as const
 
 const SEM_AVISO: Record<Exclude<SemAvisoPorque, 'semEvento'>, string> = {
+  oculta: 'Agora não aparece: com “Oculto para jogadores” ligado, eles não ficam sabendo que isto existe.',
+  ocultaNoEditor: 'Agora não aparece: com “Oculto no editor” ligado, os jogadores também não veem isto.',
   soOMestre: 'Agora não aparece: só o mestre aciona, e os jogadores não ficam sabendo que há evento.',
   gasto: 'Agora não aparece: o evento já se gastou e não faz mais nada.',
 }

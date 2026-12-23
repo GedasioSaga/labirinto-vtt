@@ -8,6 +8,7 @@ import type { EstadoDoMundo } from '../../lib/estadoDoMundo'
 import type { AutomacaoDoAcionavel, EfeitoDaAutomacao, GatilhoDoMundo, MapData } from '../../types/map'
 import { passagemParaALista } from '../../regras/automacao/daAlavancaAntiga'
 import { EFEITOS_MAX, novaAutomacao, TRAVA_S } from '../../regras/automacao/limites'
+import { comUsoDoAviso } from '../../regras/avisoDeUso'
 import { limitarNaFaixa } from '../../regras/faixa'
 import type { ContextoDaStore } from './contexto'
 
@@ -149,7 +150,8 @@ export function criarFatiaDaAutomacao(ctx: ContextoDaStore): AcoesDaAutomacao {
       ),
     colarAutomacao: (acionavel, copia) => {
       if (!existe(get().map, acionavel)) return false
-      mudar(acionavel, () => semMarcas(copia))
+      // O evento colado é novo: a peça volta a avisar que dá para usar, mesmo que o de antes já tivesse sido usado.
+      passoSeMudou((map) => comUsoDoAviso(comAutomacao(map, acionavel, semMarcas(copia)), acionavel, false))
       return true
     },
     somarModelo: (acionavel, modelo) => {

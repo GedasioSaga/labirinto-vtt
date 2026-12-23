@@ -7,7 +7,7 @@ import { beforeEach, expect, it } from 'vitest'
 import { criarMotorDoMundoQueMuda } from '../net/motorDoMundoQueMuda'
 import { hostPlayerChanges } from '../net/playerChanges'
 import { buildPin, createEmptyMap } from '../lib/mapFactory'
-import { avisoDaPeca } from '../regras/avisoDeUso'
+import { avisoDaPeca, contaDosAvisos } from '../regras/avisoDeUso'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import type { AutomacaoDoAcionavel, MapData, Prop } from '../types/map'
@@ -82,4 +82,33 @@ it('o uso do jogador apaga o aviso, o Desfazer devolve, e o do mestre não conta
   expect(comAviso()).toEqual(['daLista', 'doMundo', 'semSumir'])
   useMapStore.getState().mostrarAvisoDeNovo()
   expect(comAviso()).toEqual(TODAS)
+})
+
+it('a cópia de uma peça já usada nasce avisando, a recortada continua usada, e a conta da Cena só tem quem avisa', () => {
+  const loja = () => useMapStore.getState()
+  const usar = (id: string) => automacaoNoApp.rodarAutomacao?.({ origem: { tipo: 'objeto', id }, aprovar: false, ...quem }, new Set(), () => {})
+  loja().loadMap({ ...cena(), props: [...cena().props, objeto('secreta', { automacao: LISTA, secret: true }), objeto('oculta', { automacao: LISTA, hidden: true })] })
+  const deAntes = new Set([...loja().map.props, ...loja().map.pins].map((peca) => peca.id))
+  const copiasComAviso = () => comAviso().filter((id) => !deAntes.has(id))
+  expect(contaDosAvisos(loja().map), 'fora da conta: a secreta, a oculta e a que diz "Nada"').toEqual({ comEvento: 7, valem: 4, usados: 0 })
+
+  usar('daLista')
+  hostPlayerChanges.applyUsoDoAviso('alav')
+  expect(contaDosAvisos(loja().map)).toEqual({ comEvento: 7, valem: 4, usados: 2 })
+  loja().setSelection([{ kind: 'prop', id: 'daLista' }, { kind: 'pin', id: 'alav' }])
+  loja().duplicateSelected()
+  expect(copiasComAviso(), 'Ctrl+D: as duas cópias avisam').toHaveLength(2)
+
+  loja().setSelection([{ kind: 'prop', id: 'daLista' }])
+  loja().cutSelected()
+  loja().pasteClipboardAt({ x: 400, y: 400 })
+  expect(copiasComAviso(), 'a recortada é a mesma peça, já usada').toHaveLength(2)
+  loja().pasteClipboardAt({ x: 600, y: 600 })
+  expect(copiasComAviso(), 'a colada de novo já é uma cópia').toHaveLength(3)
+
+  const [copia] = copiasComAviso()
+  usar(copia)
+  expect(copiasComAviso()).toHaveLength(2)
+  loja().colarAutomacao({ tipo: 'objeto', id: copia }, LISTA)
+  expect(copiasComAviso(), 'a ligação colada é um evento novo').toHaveLength(3)
 })

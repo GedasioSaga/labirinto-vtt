@@ -19,6 +19,7 @@ import { CAMADA_DA_AGUA, CAMADA_DO_BARRANCO } from '../../lib/terrenoNaSelecao'
 import { isStairPin, stairMouth, stairPinOf } from '../../lib/stairTravel'
 import { comCarimbos, comCarimbosImportados, ehTipoImportado, TETO_DE_CARIMBOS } from '../../lib/carimbos'
 import { type SelectionSet, type SelectionItem } from '../../lib/selectionModel'
+import { semAvisoUsado } from '../../regras/avisoDeUso'
 import { semMarcas } from './fatiaDaAutomacao'
 import { movedRoomIds } from './selecao'
 import { nascemNoPiso } from '../../lib/pisos'
@@ -533,8 +534,8 @@ export function cloneSelectionInto(
 
 /**
  * A CÓPIA DO ACIONÁVEL (a alavanca, a válvula, o pino Alavanca) nasce sem ter sido puxada (`semMarcas`, a mesma regra do
- * "Colar ligação"): com as marcas do original, o "uma vez só" já nascia gasto e o toque do jogador não fazia nada. A
- * peça recortada não passa por aqui: é a mesma, e continua como estava.
+ * "Colar ligação"): com as marcas do original, o "uma vez só" já nascia gasto e o toque do jogador não fazia nada, e o
+ * aviso de que dá para usar já nascia sumido. A peça recortada não passa por aqui: é a mesma, e continua como estava.
  */
 export function comoNuncaPuxado(cloned: CloneableEntity): CloneableEntity {
   if (cloned.kind === 'prop') return { kind: 'prop', entity: semTerSidoPuxada(cloned.entity) }
@@ -542,8 +543,12 @@ export function comoNuncaPuxado(cloned: CloneableEntity): CloneableEntity {
   return cloned
 }
 
-/** A peça sem as marcas da puxada: as da lista e as da ligação antiga ("Muda o mundo"). */
-function semTerSidoPuxada<T extends Pick<Prop, 'automacao' | 'mudaOMundo'>>(peca: T): T {
+/**
+ * A peça sem as marcas da puxada: as da lista, as da ligação antiga ("Muda o mundo") e a do aviso já usado (que a alavanca
+ * de porta ou de água tem mesmo sem lista nenhuma).
+ */
+function semTerSidoPuxada<T extends Pick<Prop, 'automacao' | 'mudaOMundo' | 'avisoUsado'>>(comMarca: T): T {
+  const peca = semAvisoUsado(comMarca)
   const { automacao, mudaOMundo } = peca
   if (automacao === undefined && mudaOMundo === undefined) return peca
   return { ...peca, ...(automacao === undefined ? {} : { automacao: semMarcas(automacao) }), ...(mudaOMundo === undefined ? {} : { mudaOMundo: semUso(mudaOMundo) }) }
