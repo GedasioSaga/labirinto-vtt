@@ -25,7 +25,7 @@ function pergunta(alvo: AlvoDaNevoa, quem: string, escopo: EscopoDaNevoa): strin
     return `A névoa ${escopo === 'cena' ? 'desta cena' : 'de todas as cenas'} volta a fechar para todos, até para quem não está na mesa, menos onde as fichas veem agora. Não dá para desfazer.`
   }
   // "Esta cena" é a do jogador, não a que o mestre está olhando: a frase diz qual.
-  return `A névoa de ${quem} volta a fechar ${escopo === 'cena' ? 'na cena em que está' : 'em todas as cenas'}, menos onde a ficha vê agora. Não dá para desfazer.`
+  return `A névoa de ${quem} volta a fechar ${escopo === 'cena' ? 'na cena em que está' : 'em todas as cenas'}, menos onde a ficha vê agora. Não dá para desfazer. Com "Quem faltou recebe" ligado, o que o grupo abriu pode voltar para ele depois de uma falta.`
 }
 
 function desfecho(alvo: AlvoDaNevoa, quem: string, resultado: ResultadoDoReinicio | null): string {

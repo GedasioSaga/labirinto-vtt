@@ -19,7 +19,7 @@ export function NevoaDaMesa({ quemFaltouRecebe, onQuemFaltouRecebe, onReiniciar 
     <div className="nevoa-mesa" role="group" aria-label="Névoa da mesa">
       <CampoLiga
         rotulo="Quem faltou recebe a névoa que o grupo abriu"
-        ajuda={`Vale para quem ficou ${MINUTOS_FORA} minutos ou mais fora. Sala secreta continua secreta.`}
+        ajuda={`Vale para quem ficou ${MINUTOS_FORA} minutos ou mais fora e para quem entra pela primeira vez. Sala secreta continua secreta.`}
         ligado={quemFaltouRecebe}
         onChange={onQuemFaltouRecebe}
       />
