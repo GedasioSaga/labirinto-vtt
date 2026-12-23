@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 22/12/2026 21:20 (hora do `date`).
+Atualizado em 22/12/2026 21:36 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
 ### Objetivo
@@ -9,10 +9,10 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
 - Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
 - Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
-### Estado em 22/12/2026 21:20
+### Estado em 22/12/2026 21:36
 - **Frente 0 fechada** (formato 8, protocolo, recorte, encaixes, teste da campanha). 125 de 125 mapas antigos gravam byte a byte iguais (commit `585921101` acertou o conserto dos pisos).
 - **Rodando (workflows da sessão 1665c923):** A1 `wf_b89679f7-c73`, A2 `wf_d2ad47cd-d18`, D `wf_2f2d9109-d2d`, E1 `wf_be4415ec-ef5`, E2 `wf_e34f570b-2d6`, F `wf_d768b9c7-e1d`, H1 `wf_82f802cc-caf`, H2 `wf_8056a413-a58`, B `wf_00cf71a7-b5c`, consertos de bugs `wf_46db94e5-23b`, arte segunda leva `wf_c00f4ad7-f96`; agentes: bugs dos minijogos, conselho da arte.
-- **Itens (22/12 19h33):** conferidos por agente novo: 1, 6, 10, 20, 22, 25, 26, 36, 44. Encaixados, na conferência: 11, 15, 41. Construindo: 27, 33, 45 e os seguintes de cada frente. Nenhum voto do conselho registrado ainda; a frente E1 (20 e 25) é a mais adiantada.
+- **Itens (22/12 21h36):** conferidos: 1, 6, 10, 15, 20, 22, 25, 26, 36, 44 (o 1, 6, 15 e 20 em retoque). Encaixados ou construídos: 11, 27, 33, 41, 45. Conselho: 25 aprovado; 20 reprovado na 1a passagem, consertado (`08067832d`), aguardando a 2a. Resto em construção ou por começar em cada frente; G (32, 35), 28 e 5 ainda não lançados.
 - **Item 16:** 407 de 407 imagens vistas; primeira leva 150 de 150 desenhada e INTEGRADA (415 carimbos, 48 móveis, 80 chãos; só `capim-de-outono-aguado` ficou fora); conselho da primeira leva, 1a passagem: 128 aprovadas, 22 reprovadas (`~/jogos/goal-2212/conselho/arte-1-passagem-1.json`, ressalvas em `arte-1-ressalvas.md`); refazendo e passando a 2a e última vez em `tmp/goal-2212/wf/arte-refazer-1.js` (16:00). Molde do conselho da arte: `modelo-conselho-arte.js`. Segunda leva de 143 em 43 famílias desenhando (`wf_c00f4ad7-f96`); depois: integrador lote 3, conselho dela. O dono aprovou a galeria e a segunda leva em 22/12: https://claude.ai/artifact/YMXT6FqJX5vPFDVAJtNPn7. Pendências do integrador em `estado/16-integrador.json` (32 retratos de teste vencidos para o fechamento).
 - **Bugs:** rodada 1 fechada (63 confirmados, 11 sobras, tudo encaixado). Minijogos: 12 consertos de convite e queda (`117c64d92`, `63de78d38`, `932f4f401`, `a8504e578`, `84aba22a8`, `017aa4482`, `cb4670d91`). 22/12 20h33: um agente troca os remendos por UMA regra de convite (estado em `bugs-convite-unico.json`; fecha também os 5 abertos e o bilhete `bugs3-net-claude-md.md`). Rodada 2 de caça: lançar quando duas frentes fecharem (molde `bugs-rodada-1-wf_98301ee9-5dc.js`, na pasta de roteiros da sessão), com ângulos nos itens novos já conferidos. Faltam 2 rodadas seguidas sem grave novo e medir a abertura da jogadora.
 - **Desempenho antes:** medido; a jogadora abrindo a cena tinha uma tarefa de 406 a 542 ms (meta 200).
@@ -64,7 +64,7 @@ Commits `2415c6435`, `c6900aa13`, `a9a1d86c1`, `ccc9b1982`, `332013d32` (frente 
 - **Frente D17 rodando (22/12 20h16):** item 17 em três trilhas, `tmp/goal-2212/wf/frente-D17.js` (gerador `gerar-D17.cjs`), com as referências dos 8 cômodos (`5f2fef491`) e a régua. Depois da D (16) fechar: medir de novo e cuidar de loja, cozinha, taverna e sala de estar.
 - **Conselho, 1a passagem da E1:** 25 aprovado (duas frases de tela a acrescentar antes de publicar); 20 REPROVADO, a frente conserta e passa a 2a e última vez. Defeito principal: a ficha alheia aparece desenhada por cima da copa fechada, e o painel promete o contrário.
 
-- **Fila da máquina (22/12 20h33):** `vez.cjs` agora espaça as largadas em 12 s e reserva 3,5/3/2,5 GB para quem acabou de entrar; `quem-aperta.ps1` registra em `quem-aperta.log` quem consome quando sobra menos de 3,5 GB (o tsc inteiro usa 5,9 GB). Sugeri ao dono desligar a hibernação (libera 13,6 GB); é ele quem roda.
+- **Fila da máquina (22/12 21h36):** `vez.cjs` com largada a cada 12 s, prioridade baixa, tsc inteiro de carona (uma rodada serve a todos que pediram antes de ela começar) e modo econômico com o app do dono aberto (tudo em série, tsc com 4,6 GB). `quem-aperta.log` registra os apertos. Sugeri ao dono desligar a hibernação (libera 13,6 GB); é ele quem roda.
 
 - **Esgoto, teste ao vivo do dono com um jogador (22/12 21h20):** cópia de antes em `~/jogos/esgoto-do-dono/instalacao-2212/antes-do-teste-com-jogador/` (mapa salvo com todos os itens, e a mesa aberta das 20h49). Ele vai salvar, fechar e avisar: aí devolver itens, portas, água, puzzles, estados e tentativas ao começo, MANTENDO as mudanças de parede dele (sala N e o vão da porta O-N). Oferecido e sem resposta: pôr a frase "Quem vê, quem brilha, quem abre, quem reina." na dica do Selo 2 (o painel tapa a inscrição; defeito do programa anotado em `bugs/rodada-2-sementes.md`).
 
