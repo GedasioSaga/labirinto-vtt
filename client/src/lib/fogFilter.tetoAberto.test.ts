@@ -4,7 +4,7 @@
  * `coberturas` manda às duas o mesmo que mandava antes.
  */
 import { expect, it } from 'vitest'
-import type { MapData, Region, Wall } from '../types/map'
+import type { MapData, Prop, Region, Wall } from '../types/map'
 import { createExploration, markRings } from './exploration'
 import { filterMapForPlayer } from './fogFilter'
 import { createEmptyMap } from './mapFactory'
@@ -89,7 +89,7 @@ function doisTelhados(ana: { x: number; y: number }, ligado: boolean, portaDoDep
   const muro = (id: string, x: number, aberta: boolean): Wall[] => [
     parede(`${id}-cima`, x, 100, x, 220), { ...parede(`${id}-porta`, x, 220, x, 280, true), door: { open: aberta, locked: false, kind: 'normal' } }, parede(`${id}-baixo`, x, 280, x, 400),
   ]
-  const bau = (id: string, x: number, y: number) => ({ id, src: '', x, y, width: 30, height: 30, linkedMapPath: null, mobilia: 'bau' })
+  const bau = (id: string, x: number, y: number): Prop => ({ id, src: '', x, y, width: 30, height: 30, linkedMapPath: null, mobilia: 'bau' })
   const gente = (id: string, x: number, y: number) => ({ id, characterId: null, name: `nome-${id}`, x, y, size: 1, image: null })
   const caixa = (id: string, x1: number, x2: number) => [parede(`${id}-n`, x1, 100, x2, 100), parede(`${id}-s`, x1, 400, x2, 400)]
   return {

@@ -105,7 +105,7 @@ export function cenaDaTorre(): MapData {
       fichas: { ligado: false, forca: 0.45 },
       luzes: { ligado: true, forca: 0 },
     },
-    coberturas: { telhado: { ligado: true, forca: 85 }, copa: { ligada: true, forca: 90, clareira: 4 } },
+    coberturas: { telhado: { ligado: true, forca: 85 }, copa: { ligada: true, forca: 90, clareira: 4, esconde: true } },
     movement: { maxStepCells: 7, tokensOccupy: true, terreno: { agua: 2.5, escalar: 3 } },
     efeitosNasFichas: { visao: true, luz: true },
     visualDasFichas: { ligado: true, moldura: 'ferro', grossura: 130, sai: 40, segundaBarra: { ligada: true, recurso: 'sp', soMestre: true } },

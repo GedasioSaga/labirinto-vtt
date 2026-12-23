@@ -9,6 +9,7 @@ import type { CoberturasDoMapa } from '../types/mapa/coberturas'
 import { criarToquesNaTela } from '../player/vista/toquesNaTela'
 import { filterMapForGroup, filterMapForPlayer } from './fogFilter'
 import { createEmptyMap } from './mapFactory'
+import { pointInPolygonInclusive } from './roomNesting'
 
 const CASA = 50
 const RAIO = 12 * CASA
@@ -49,6 +50,12 @@ it('de fora, o Lobo debaixo da copa não vai no fio; a colega e a TV da mesa seg
   expect(fichasDe(daAna(mapa(RUA, ESCONDE, { x: 8.2, y: 10 }))), 'meio corpo fora da folhagem aparece').toEqual(tudo)
   expect(fichasDe(daAna({ ...mapa(RUA, ESCONDE), hiddenLayers: ['terreno'] })), 'a copa que não chega a ela não esconde ninguém').toEqual(tudo)
   expect(fichasDe(filterMapForGroup(mapa(RUA, ESCONDE), [{ tokenIds: ['ficha-ana', 'ficha-bia'], visionRadius: RAIO }]).map), 'a TV da mesa').toEqual(tudo)
+
+  // Na cena escura, com a Ana vendo a 3 casas: a roda de claro da tocha do Lobo diria onde ele está.
+  const claroNoLobo = (map: MapData) =>
+    filterMapForPlayer({ ...map, dark: true }, 'ana', DONAS, 3 * CASA).vision.some((anel) => pointInPolygonInclusive({ x: 11 * CASA, y: 10 * CASA }, anel))
+  expect(claroNoLobo(mapa(RUA, SO_COBRE)), 'a tocha do Lobo clareia').toBe(true)
+  expect(claroNoLobo(mapa(RUA, ESCONDE)), 'debaixo da copa fechada, a tocha não entrega o lugar').toBe(false)
 })
 
 it('o toque dela não acha o baú debaixo da copa fechada, e acha quando ela abre ou com a chave desligada', () => {
