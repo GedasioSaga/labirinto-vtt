@@ -1023,7 +1023,7 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   // A arte nova (22/12/2026, item 16). Sem lugar de material: a cor é a do desenho (o papel, o vidro, a seda, o bicho).
   caixaReforcada: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho'), lugar('ferragens', 'Ferragens', METAIS, 'ferro')],
   pilhaTortaDeCaixotes: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho'), lugar('madeiraEscura', 'Madeira escura', MADEIRAS, 'nogueira')],
-  caixoteNevado: [lugar('madeira', 'Madeira', MADEIRAS, 'velha')],
+  caixoteNevado: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho')],
   sacosEmPilha: [lugar('pano', 'Pano', TECIDOS, 'linho')],
   vasosDeBarro: [lugar('vaso', 'Vaso', ['barro', 'arenito', 'granito', 'marmore'], 'barro')],
   caixoteAberto: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho')],

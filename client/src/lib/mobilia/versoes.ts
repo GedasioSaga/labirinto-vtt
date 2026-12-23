@@ -9,7 +9,9 @@
  *
  * - a 1ª opção é a de partida, o desenho de hoje: o mapa não a grava (ausente = a 1ª);
  * - versão que o tipo não conhece (texto torto, versão futura, a de outro tipo) some na leitura e na travessia;
- * - trocar a versão não mexe na pegada (o mestre pode ter esticado), então toda versão tem a pegada do tipo.
+ * - toda versão tem a pegada do tipo, menos a que diz a dela em `tamanho` (a pilha de três, o trio). Trocar a versão
+ *   leva a pegada de fábrica de uma para a da outra, no mesmo centro; a que o mestre esticou não muda
+ *   (`lib/doMobilia/tamanhoDaVersao.ts`).
  *
  * Sem import de Pixi nem de `types/map.ts`: só a lista de tipos (`tipos.ts`, que não importa nada), sem ciclo.
  */
@@ -23,6 +25,11 @@ export interface OpcaoDeVersao {
   readonly nome: string
   /** A versão apaga a luz do objeto (o lustre apagado ou caído); ausente = a luz do tipo, como sempre. */
   readonly semLuz?: true
+  /**
+   * A pegada de fábrica desta versão, em casas, quando ela é outra coisa que não cabe na do tipo (três caixas no lugar
+   * de uma). Ausente = a do tipo. A 1ª opção nunca tem: a pegada dela É a do tipo.
+   */
+  readonly tamanho?: { readonly largura: number; readonly altura: number }
 }
 
 /** As cores da chama do L02 (o id é a cor de `corDaChama.ts`; a 1ª, a laranja de sempre). */

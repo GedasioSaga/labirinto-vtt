@@ -244,14 +244,14 @@ export function trocarFormaDaCova(map: MapData, propId: string, forma: FormaDaCo
 }
 
 /**
- * "Versão" do painel de todo tipo da tabela `lib/mobilia/versoes.ts` (I0-a, 28/11/2026): só o desenho muda, a
- * pegada fica (`movelComOutraVersao`). A mesma versão, versão que o tipo não conhece, tipo sem versão ou id que não
- * existe devolvem o MESMO mapa (a store não empilha passo vazio).
+ * "Versão" do painel de todo tipo da tabela `lib/mobilia/versoes.ts` (I0-a, 28/11/2026): o desenho muda, e a pegada
+ * só na versão que tem a dela, se o mestre não esticou (`movelComOutraVersao`). A mesma versão, versão que o tipo não
+ * conhece, tipo sem versão ou id que não existe devolvem o MESMO mapa (a store não empilha passo vazio).
  */
 export function trocarVersaoDoMovel(map: MapData, propId: string, versao: string): MapData {
   const alvo = map.props.find((p) => p.id === propId)
   if (alvo === undefined) return map
-  const trocado = movelComOutraVersao(alvo, versao)
+  const trocado = movelComOutraVersao(alvo, versao, map.grid)
   if (trocado === alvo) return map
   return { ...map, props: map.props.map((p) => (p === alvo ? trocado : p)) }
 }

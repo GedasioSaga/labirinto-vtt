@@ -302,6 +302,13 @@ export interface Barril extends Lugar {
 
 /** O raio do barril em que os aros e a coroa têm a medida cheia; no barrilete eles encolhem junto, para sobrar tampo. */
 const RAIO_CHEIO = 15
+/** O aro do tampo e a coroa das aduelas, juntos (px do protótipo, no barril de raio cheio). */
+const ARO_E_COROA = 2.9
+
+/** O raio do fundo afundado de um barril: o que se pousa no tampo fica dentro dele, com o aro e a coroa à mostra em volta. */
+export function raioDoFundo(raio: number): number {
+  return raio * PONTA_DO_BARRIL - ARO_E_COROA * Math.min(1, raio / RAIO_CHEIO)
+}
 
 /**
  * Um barril visto de cima, com o desenho do barril do catálogo: as aduelas descendo até a barriga, o aro do quarto, o
@@ -321,7 +328,7 @@ export function barrilDeCima(c: ContextoDoMovel, cena: Cena, { x: cx, y: cy, ang
   L.push(P(anel(cx, cy, doQuarto[0], doQuarto[0], doQuarto[1], doQuarto[1]), aro, { bisel: 0.6 * k, contorno: 0.2, metal: 0.2, semente: sem + 1 }))
   L.push(P(elipse(cx, cy, rt, rt), aro, { bisel: 0.9, contorno: 0.2, metal: 0.2, semente: sem + 2 }))
   L.push(P(elipse(cx, cy, rt - 1.1 * k, rt - 1.1 * k), mad, { polar: roda, tabua: larguraDaAduela, bisel: 0.7, contorno: 0.2, tom: tom * 1.08, semente: sem }))
-  const rf = rt - 2.9 * k
+  const rf = raioDoFundo(R)
   L.push(P(elipse(cx, cy, rf, rf), mad, { eixo: ang, tabua: rf * 0.55, bisel: 0.5, recesso: { k: 1.8 * k, forca: 0.32 }, contorno: 0.24, tom: tom * 0.94, semente: sem + 3 }))
   L.push(P(elipse(cx + Math.cos(ang) * rf * 0.45, cy + Math.sin(ang) * rf * 0.45, 1.5 * k, 1.5 * k), mad, { tabua: 0, bisel: 1.2, contorno: 0.32, tom: tom * 0.7, semente: sem + 4 }))
 }

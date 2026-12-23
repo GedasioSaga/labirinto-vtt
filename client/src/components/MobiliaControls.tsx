@@ -645,7 +645,8 @@ export function MobiliaControls({
         )}
         {/* VERSÃO DENTRO DO OBJETO (I0-a, 28/11/2026): um segmentado só para todo tipo da tabela
             `lib/mobilia/versoes.ts`. Como o da cova, só onde o desenho a mostra (o Atual sem o Desenhado):
-            no Simples o objeto é a silhueta e o segmentado não teria efeito. A pegada não muda. */}
+            no Simples o objeto é a silhueta e o segmentado não teria efeito. A pegada muda só na versão que tem a
+            dela (a pilha, o trio), e nunca no objeto que o mestre esticou. */}
         {/* A PINTURA DE PAREDE (28/11/2026): a pintura, a moldura e o tamanho num lugar só, e o encaixe da imagem do
             mestre. Em todo estilo: o tamanho mexe na pegada e a imagem do mestre aparece também no Simples. */}
         {tipo === 'pintura' && onPinturaChange !== undefined && <PinturaControls prop={prop} onChange={onPinturaChange} />}

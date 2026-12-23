@@ -3,7 +3,9 @@
  *
  * - ABERTA: a mesma cinta de ferro sem a tampa; dentro, as paredes, o fundo de tábuas na sombra e um tufo de palha.
  * - COM CARGA: na mesma boca, dois sacos de grão amarrados, uma manta vinho enrolada e um barrilete, na palha.
- * - PILHA: três caixas menores, uma por cima da outra, cada uma num giro: os bicos de ferro fazem a estrela.
+ * - PILHA: duas caixas lado a lado, desencontradas, e uma em cima da emenda, com a tampa das três à mostra. A pegada é
+ *   própria (`tamanho` da versão, 1,6 x 1,3 casas). Refeita em 23/12, depois do conselho: três caixas no mesmo centro,
+ *   cada uma num giro, viravam uma roda de bicos de ferro, e a 64 px por casa lia como armadilha.
  *
  * Os lugares de material são os da fechada (`madeira`, `ferragens`); o linho, a manta, a corda e a palha são fixos.
  */
@@ -12,7 +14,7 @@ import { caixa, capsula, type Ponto } from '../formas'
 import type { Cena, MaterialDaPeca } from '../motor'
 import { QUARTO, type ContextoDoMovel } from '../contexto'
 import { barrilDeCima, camaDePalha, corpoDoCaixote, dentroDoCaixote, ferroAzulado, madeiraCrua, mancha, porNoLugar, tufoDePalha, type Por } from '../apoioDosCaixotes'
-import { ALTURA_DA_REFORCADA, caixaFechada, caixaInteira, cintaDe, ESCURO_DO_FERRO, ferragensDaCaixa, type Cinta } from '../caixaReforcada'
+import { caixaFechada, caixaInteira, cintaDe, ESCURO_DO_FERRO, ferragensDaCaixa, type Cinta } from '../caixaReforcada'
 import type { VersoesDesenhadas } from '.'
 
 /** O quanto o fundo fica para dentro da boca, visto do alto (px do protótipo). */
@@ -65,18 +67,27 @@ function mantaEnrolada(c: ContextoDoMovel, cena: Cena, x: number, y: number, mei
   }
 }
 
-/**
- * As três da pilha, de baixo para cima: o giro, o desencontro (px), o tom (a de baixo fica na sombra das outras) e o
- * lado, em fração da pegada. Cada uma é menor que a de baixo: do mesmo tamanho, só os bicos de ferro apareciam e a
- * pilha lia como uma roda dentada.
- */
-const EM_ESTRELA: readonly (readonly [number, number, number, number, number])[] = [
-  [-0.06, 0.8, 1, 0.8, 0.88],
-  [0.5, 0.2, 0.2, 0.94, 0.66],
-  [1.14, -1.4, -1.8, 1.08, 0.46],
+/** Uma caixa da pilha: o meio e os meios lados em frações da meia pegada, o giro (rad, até 10 graus) e o tom. */
+interface NaPilha {
+  readonly x: number
+  readonly y: number
+  readonly a: number
+  readonly b: number
+  readonly ang: number
+  readonly tom: number
+}
+/** As duas do chão, na sombra da de cima: quase no esquadro e desencontradas, como carga largada, e não parede de ferro. */
+const AS_DE_BAIXO: readonly NaPilha[] = [
+  { x: -0.5, y: -0.165, a: 0.465, b: 0.7, ang: -0.035, tom: 0.9 },
+  { x: 0.5, y: 0.165, a: 0.465, b: 0.7, ang: 0.05, tom: 0.86 },
 ]
-/** A altura de cada caixa da pilha, em casas, para uma do tamanho da pegada: a menor é mais baixa. */
-const ALTURA_NA_PILHA = ALTURA_DA_REFORCADA * 0.8
+/** A de cima pousa na emenda das duas, com o meio apoiado nas duas. */
+const A_DE_CIMA: NaPilha = { x: -0.06, y: -0.235, a: 0.385, b: 0.475, ang: 0.13, tom: 1.1 }
+/** O lado das de baixo quase reto: com o bico inteiro, as oito cantoneiras do chão espetavam a de cima. */
+const FLECHA_DE_BAIXO = 0.03
+/** A pegada de fábrica da pilha, em casas, e a altura de cada andar dela, em casas do mapa. */
+const PILHA = { largura: 1.6, altura: 1.3 }
+const ALTURA_DO_ANDAR = 0.3
 
 export const versoesDaCaixaReforcada: VersoesDesenhadas = {
   aberta: (c, cena) => {
@@ -98,12 +109,11 @@ export const versoesDaCaixaReforcada: VersoesDesenhadas = {
   },
   pilha: (c, cena) => {
     cena.corDoPiso = ESCURO_DO_FERRO
-    let topo = 0
-    EM_ESTRELA.forEach(([ang, x, y, tom, lado], i) => {
-      const m = Math.min(c.hw, c.hh) * lado
-      const alto = c.g * ALTURA_NA_PILHA * lado
-      topo += alto
-      caixaFechada(c, cena, { x, y, ang, a: m, b: m, topo, degrau: i === 0 ? 0 : alto, mad: madeiraCrua(c.m.madeira), tom, sem: 700 + i * 60, semSombraNoChao: i === 1 })
-    })
+    const andar = Math.min(c.w / PILHA.largura, c.h / PILHA.altura) * ALTURA_DO_ANDAR
+    const mad = madeiraCrua(c.m.madeira)
+    const por = ({ x, y, a, b, ang, tom }: NaPilha, degrau: number, sem: number, flecha?: number): void =>
+      caixaFechada(c, cena, { x: x * c.hw, y: y * c.hh, ang, a: a * c.hw, b: b * c.hh, topo: andar + degrau, degrau, mad, tom, sem }, flecha)
+    AS_DE_BAIXO.forEach((q, i) => por(q, 0, 700 + i * 60, FLECHA_DE_BAIXO))
+    por(A_DE_CIMA, andar, 820)
   },
 }

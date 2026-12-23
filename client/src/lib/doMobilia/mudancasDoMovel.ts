@@ -29,6 +29,7 @@ import {
 } from '../mobilia/pintura'
 import { lerTracadoDoMuro } from '../mobilia/muroDeFogo'
 import { normalizarVersaoDoMovel, versoesDoMovel } from '../mobilia/versoes'
+import { comPegadaDaVersao, pegadaDeFabrica } from './tamanhoDaVersao'
 import {
   tamanhoPadrao,
   normalizarFormaDoMovel,
@@ -65,9 +66,10 @@ function comVistaGravada(prop: Prop, vista: 'lado' | undefined): Prop {
 /**
  * O "Tipo" do painel: o mesmo móvel com outro tipo. Centro, giro, camada,
  * trava, ocultos, piso, rótulo e aparência ficam; o tamanho vai para o padrão
- * do tipo novo (o da mesa não serve para o barril). `x`/`y` são o centro, então
- * o tamanho novo não tira o móvel do lugar. A vista de lado fica só se o tipo
- * novo também tem vista (com o tamanho de lado dele); num tipo sem vista, some.
+ * do tipo novo, na versão em que ele abre (o da mesa não serve para o barril).
+ * `x`/`y` são o centro, então o tamanho novo não tira o móvel do lugar. A vista
+ * de lado fica só se o tipo novo também tem vista (com o tamanho de lado dele);
+ * num tipo sem vista, some.
  * Na PEÇA NOVA (MT4) o "Preencher" desligado não vai junto: ela sai sempre com
  * textura e o painel dela não tem como religá-lo.
  */
@@ -75,18 +77,19 @@ export function movelComOutroTipo(prop: Prop, tipo: TipoMobilia, grade: number):
   const vista = normalizarVistaDoMovel(tipo, prop.mobiliaVista)
   // A forma é só do tapete e dos pratos, como a curva é só da cerca: outro tipo não tem o que guardar.
   const forma = normalizarFormaDoTapete(tipo, prop.mobiliaForma)
+  // A VERSÃO (I0-a) é do tipo: no tipo novo fica só se ele conhece o mesmo id; senão some (o tipo novo abre na 1ª).
+  const versao = normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)
   const trocado = comFormaGravada(
-    { ...comVistaGravada(prop, vista), mobilia: tipo, ...tamanhoPadrao(tipo, vista ?? 'frente', grade, forma ?? 'retangular') },
+    { ...comVistaGravada(prop, vista), mobilia: tipo, ...pegadaDeFabrica(tipo, versao, grade, vista ?? 'frente', forma ?? 'retangular') },
     normalizarFormaDoMovel(tipo, prop.mobiliaForma),
   )
   // As cores de tecido são só das camas: outro tipo não tem travesseiro nem cobertor (da de solteiro para a de
   // casal, e de volta, elas ficam).
   // O traço é só do muro de fogo, e é do tamanho que ele tinha: com o tamanho padrão do tipo novo, sai (o muro
   // que vem de outro tipo nasce reto).
-  // A VERSÃO (I0-a) é do tipo: no tipo novo fica só se ele conhece o mesmo id; senão some (o tipo novo abre na 1ª).
   const curvado = comVersaoGravada(
     comTracadoGravado(semTecidoForaDaCama(comCurvaGravada(trocado, normalizarCurvaDaCerca(tipo, prop.mobiliaCurva))), undefined),
-    normalizarVersaoDoMovel(tipo, prop.mobiliaVersao),
+    versao,
   )
   // A versão em linhas só existe nos 11 de antes (MT12): a peça nova sai sempre com textura.
   // A IMAGEM DO MESTRE é só da pintura: outro tipo não tem janela.
@@ -240,14 +243,14 @@ function comImagemGravada(prop: Prop, imagem: ImagemDaPintura | undefined): Prop
 }
 
 /**
- * A "Versão" do painel (I0-a, `lib/mobilia/versoes.ts`): o mesmo objeto na outra versão, no MESMO tamanho (toda
- * versão tem a pegada do tipo, e o mestre pode ter esticado). A 1ª apaga o campo. Tipo sem versão, ou versão que o
- * tipo não conhece, devolve o mesmo objeto.
+ * A "Versão" do painel (I0-a, `lib/mobilia/versoes.ts`): o mesmo objeto na outra versão, no mesmo centro. O tamanho só
+ * muda se uma das duas tem o dela e o mestre não esticou (`comPegadaDaVersao`). A 1ª apaga o campo. Tipo sem versão, ou
+ * versão que o tipo não conhece, devolve o mesmo objeto.
  */
-export function movelComOutraVersao(prop: Prop, versao: string): Prop {
+export function movelComOutraVersao(prop: Prop, versao: string, grade: number): Prop {
   const versoes = versoesDoMovel(prop.mobilia)
   if (versoes === undefined || !versoes.opcoes.some((opcao) => opcao.id === versao)) return prop
-  return comVersaoGravada(prop, normalizarVersaoDoMovel(prop.mobilia, versao))
+  return comVersaoGravada(comPegadaDaVersao(prop, versao, grade), normalizarVersaoDoMovel(prop.mobilia, versao))
 }
 
 /** O que o painel da PINTURA troca (`components/PinturaControls.tsx`): o campo ausente fica como está. */
@@ -269,7 +272,7 @@ export function movelComOutraPintura(prop: Prop, mudanca: MudancaDaPintura, grad
   const tamanho = mudanca.tamanho ?? atual.tamanho
   let movel = comFormaGravada(prop, gravarOpcoesDaPintura(mudanca.moldura ?? atual.moldura, tamanho))
   if (mudanca.imagem !== undefined) movel = comImagemGravada(movel, normalizarImagemDaPintura(prop.mobilia, mudanca.imagem))
-  if (mudanca.versao !== undefined) movel = movelComOutraVersao(movel, mudanca.versao)
+  if (mudanca.versao !== undefined) movel = movelComOutraVersao(movel, mudanca.versao, grade)
   if (tamanho === atual.tamanho) return movel
   const [largura, altura] = MEDIDAS_DO_TAMANHO[tamanho].pegada
   return { ...movel, width: largura * grade, height: altura * grade }

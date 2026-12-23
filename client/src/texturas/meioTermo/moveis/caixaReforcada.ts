@@ -7,7 +7,7 @@
  * de madeira no meio; por isso não há X, nem trava, nem desenho na tampa: a caixa se repete e o detalhe viraria ruído.
  *
  * Aqui ficam a caixa FECHADA (o desenho de partida) e as partes que as outras versões reusam; a aberta, a com carga e
- * a pilha em estrela estão em `versoes/caixaReforcadaVersoes.ts`. Materiais: `madeira` e `ferragens`.
+ * a pilha de três estão em `versoes/caixaReforcadaVersoes.ts`. Materiais: `madeira` e `ferragens`.
  */
 import type { Rgb } from '../../ruido'
 import { caixa, dentroDe, menos, poligono, type Forma, type Ponto } from './formas'
@@ -16,7 +16,7 @@ import type { ContextoDoMovel, MontarMovel } from './contexto'
 import { corpoDoCaixote, ferroAzulado, madeiraCrua, rebite, tabuas, type Caixote, type Por } from './apoioDosCaixotes'
 
 /** A altura da caixa, em casas (a da caixa de madeira). */
-export const ALTURA_DA_REFORCADA = 0.5
+const ALTURA_DA_REFORCADA = 0.5
 /** Em frações da meia largura: o quanto o meio do lado entra, a largura da cinta ali e o braço da cantoneira. */
 const FLECHA = 0.12
 const CINTA = 0.125
@@ -55,10 +55,11 @@ export interface Cinta {
   readonly ib: number
 }
 
-export function cintaDe({ a, b }: Pick<Caixote, 'a' | 'b'>): Cinta {
+/** `flecha`: o quanto o meio do lado entra; a caixa que fica embaixo de outra quase não tem bico. */
+export function cintaDe({ a, b }: Pick<Caixote, 'a' | 'b'>, flecha = FLECHA): Cinta {
   const m = Math.min(a, b)
-  const borda = m * (FLECHA + CINTA)
-  return { fora: estrela(a, b, m * FLECHA), ia: a - borda, ib: b - borda }
+  const borda = m * (flecha + CINTA)
+  return { fora: estrela(a, b, m * flecha), ia: a - borda, ib: b - borda }
 }
 
 /** A cinta de ferro, as quatro cantoneiras e os rebites. `tampada`: a chapa do canto atravessa a boca, por cima da tampa. */
@@ -86,9 +87,9 @@ export function ferragensDaCaixa(c: ContextoDoMovel, por: Por, q: Caixote, { for
 const TABUA = 7.5
 const TABUAS_NO_MINIMO = 4
 
-/** Uma caixa fechada, no lugar dela: o corpo, as tábuas da tampa e o ferro. */
-export function caixaFechada(c: ContextoDoMovel, cena: Cena, q: Caixote): void {
-  const cinta = cintaDe(q)
+/** Uma caixa fechada, no lugar dela: o corpo, as tábuas da tampa e o ferro (`flecha`: ver `cintaDe`). */
+export function caixaFechada(c: ContextoDoMovel, cena: Cena, q: Caixote, flecha = FLECHA): void {
+  const cinta = cintaDe(q, flecha)
   const por = corpoDoCaixote(c, cena, q, cinta.fora)
   tabuas(por, [-cinta.ia - 0.6, -cinta.ib - 0.6, cinta.ia + 0.6, cinta.ib + 0.6], Math.max(TABUAS_NO_MINIMO, Math.round((2 * cinta.ia) / TABUA)), q.mad, q.tom, q.sem + 10)
   ferragensDaCaixa(c, por, q, cinta, true)

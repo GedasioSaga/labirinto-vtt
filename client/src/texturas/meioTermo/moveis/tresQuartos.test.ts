@@ -132,8 +132,9 @@ describe('vista 3/4: o catálogo inteiro', () => {
   const FOLGA_DO_PISO: Partial<Record<TipoMobilia, number>> = { chafariz: 0.004, cova: 0.004 }
   // O arcossólio (24/11/2026) é um arco cavado na parede: a sombra de baixo cresce 1,6% na 3/4 (a régua pede 2%).
   const GANHO_DA_SOMBRA: Partial<Record<TipoMobilia, number>> = { cataVentoBrinquedo: 1.005, ponte: 1.005, arcossolio: 1.01,
-    // O caixote aberto (22/12/2026) é baixo e a sombra dele já sai no desenho de cima: a de baixo cresce 0,7%.
-    caixoteAberto: 1.005 }
+    // O caixote aberto (22/12/2026) é baixo e a sombra dele já sai no desenho de cima: a de baixo cresce 0,7%. O
+    // caixote com neve, refeito em 23/12 sem neve pendurada para fora, é o mesmo corpo: 0,9%.
+    caixoteAberto: 1.005, caixoteNevado: 1.005 }
   // O OSSÁRIO (24/11/2026) é desenhado de frente nas duas vistas e a base dele enche a pegada: a sombra da 3/4 cai
   // embaixo do próprio desenho e a imagem sai igual. Segue as regras de cor; fica fora da troca do desenho e da sombra.
   // O canhão colossal visto de frente (14/12/2026) também: o desenho já é a vista de quem está na frente da boca.

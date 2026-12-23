@@ -738,7 +738,7 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       // A arte nova (22/12/2026, item 16).
       caixaReforcada: ['madeira:carvalho', 'ferragens:ferro'],
       pilhaTortaDeCaixotes: ['madeira:carvalho', 'madeiraEscura:nogueira'],
-      caixoteNevado: ['madeira:velha'],
+      caixoteNevado: ['madeira:carvalho'],
       sacosEmPilha: ['pano:linho'],
       vasosDeBarro: ['vaso:barro'],
       caixoteAberto: ['madeira:carvalho'],

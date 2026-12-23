@@ -48,7 +48,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     grupo: 'armazenagem',
     epoca: 'medieval',
     palavras: ['caixa', 'caixote', 'baú', 'carga', 'cantoneira', 'ferro', 'armazém', 'cais', 'mercadoria'],
-    versoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'aberta', nome: 'Aberta' }, { id: 'comCarga', nome: 'Aberta com carga' }, { id: 'pilha', nome: 'Pilha de três' }],
+    versoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'aberta', nome: 'Aberta' }, { id: 'comCarga', nome: 'Aberta com carga' }, { id: 'pilha', nome: 'Pilha de três', tamanho: { largura: 1.6, altura: 1.3 } }],
     riscos: [linha(-0.9, -0.9, 0.9, -0.9, 0.9, 0.9, -0.9, 0.9, -0.9, -0.9), linha(-0.45, -0.66, 0.45, -0.66, 0.66, -0.45, 0.66, 0.45, 0.45, 0.66, -0.45, 0.66, -0.66, 0.45, -0.66, -0.45, -0.45, -0.66)],
   },
   pilhaTortaDeCaixotes: {
@@ -72,7 +72,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     grupo: 'armazenagem',
     epoca: 'ambas',
     palavras: ['caixa', 'caixote', 'barril', 'neve', 'inverno', 'gelo', 'frio', 'carga'],
-    versoes: [{ id: 'caixote', nome: 'Caixote' }, { id: 'quebrado', nome: 'Caixote quebrado' }, { id: 'barril', nome: 'Barril' }, { id: 'trio', nome: 'Dois caixotes e um barril' }],
+    versoes: [{ id: 'caixote', nome: 'Caixote' }, { id: 'quebrado', nome: 'Caixote quebrado' }, { id: 'barril', nome: 'Barril' }, { id: 'trio', nome: 'Dois caixotes e um barril', tamanho: { largura: 1.6, altura: 1.4 } }],
     riscos: [linha(-0.9, -0.9, 0.9, -0.9, 0.9, 0.9, -0.9, 0.9, -0.9, -0.9), linha(-0.9, 0.35, -0.45, 0.2, -0.15, -0.2, 0.3, -0.35, 0.6, -0.9)],
   },
   sacosEmPilha: {
