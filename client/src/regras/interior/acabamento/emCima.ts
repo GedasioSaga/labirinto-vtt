@@ -183,12 +183,16 @@ function cabeNoTampo(a: Apoio, r: RetanguloGirado, lado: number): boolean {
   return perto.length === 0 || posicaoValida(comFolga, { paredes: [], portas: [], lado, outras: perto }).ok
 }
 
+/** Os tamanhos em que a coisa pode ir para o tampo, em casas, do maior ao menor. */
+export function tamanhosDaMiudeza(m: PecaDaMiudeza): { readonly largura: number; readonly altura: number }[] {
+  return ESCALAS.filter((escala) => escala >= (m.menorEscala ?? 0) && Math.min(m.largura, m.altura) * escala >= LADO_MINIMO_CASAS).map((escala) => ({ largura: m.largura * escala, altura: m.altura * escala }))
+}
+
 /** Põe a coisa no lugar querido do tampo (px, no quadro dele), ou perto, encolhendo se precisar. */
 function porPerto(a: Apoio, m: PecaDaMiudeza, alvo: RegionPoint, giro: number, lado: number): RetanguloGirado | null {
-  for (const escala of ESCALAS) {
-    const largura = m.largura * escala * lado
-    const altura = m.altura * escala * lado
-    if (Math.min(largura, altura) < LADO_MINIMO_CASAS * lado) return null
+  for (const tamanho of tamanhosDaMiudeza(m)) {
+    const largura = tamanho.largura * lado
+    const altura = tamanho.altura * lado
     const tentar = (dx: number, dy: number): RetanguloGirado | null => {
       const r = { ...doTampoAoMundo(a.tampo, { x: alvo.x + dx, y: alvo.y + dy }), largura, altura, giro: giroLimpo(giro + a.tampo.giro) }
       return cabeNoTampo(a, r, lado) ? r : null

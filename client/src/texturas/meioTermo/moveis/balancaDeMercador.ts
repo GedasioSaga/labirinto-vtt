@@ -11,9 +11,10 @@
  * pesos e as moedas são desenhados duas vezes, pelas âncoras do gancho com
  * carne: de cima, eles somem quando a 3/4 sobe o caixote; de frente, montados
  * do ponto 3D (x, y, altura) já girado para a tela, aparecem só na 3/4, por
- * cima do caixote, do fundo para a frente. Girada, a balança é vista de lado
- * ou de costas como ficaria: o travessão foge para o fundo e os pratos ficam um
- * atrás do outro.
+ * cima do caixote, do fundo para a frente. Girada, na 3/4, a balança é vista de
+ * lado ou de costas como ficaria: o travessão foge para o fundo e os pratos
+ * ficam um atrás do outro. De cima, girada, é o mesmo desenho de cima girado com
+ * o caixote (23/12/2026): antes saía a de frente, que pendia 0,3 casa para fora.
  */
 import { caixa, cadeia, capsula, elipse, menos, uniao, barra, type Caixa, type Forma, type Ponto } from './formas'
 import { SOMBRA_X, SOMBRA_Y, contato, texturaDaClasse, type Cena, type CriarPeca, type MaterialDaPeca, type OpcoesDaPeca, type Textura } from './motor'
@@ -492,18 +493,19 @@ function deCima(c: ContextoDoMovel, cena: Cena, b: Bancada): void {
   const { k } = b
   const y = Y_DA_BALANCA * k
   const r = RAIO_DO_PRATO * k
-  const sombra = (dx: number, dy: number): Desenho[] => [
-    { forma: barra(-MEIO_TRAVESSAO * k + dx, y + dy, MEIO_TRAVESSAO * k + dx, y + dy, 2 * k), mat: SOMBRA, o: DA_SOMBRA },
-  ]
-  const sombraDoPrato = SOMBRA_X * ALTURA_DO_PRATO * k
-  const sombraDoPratoY = SOMBRA_Y * ALTURA_DO_PRATO * k
+  // A cena gira depois: o que é da tela (a sombra para baixo à direita, a luz de cima à esquerda) sai desgirado.
+  const daTela = (dx: number, dy: number): Ponto => girarPonto(dx, dy, (4 - b.q) % 4)
+  const [travessaoX, travessaoY] = daTela(SOMBRA_X * ALTURA_DO_EIXO * k, SOMBRA_Y * ALTURA_DO_EIXO * k)
+  const [pratoX, pratoY] = daTela(SOMBRA_X * ALTURA_DO_PRATO * k, SOMBRA_Y * ALTURA_DO_PRATO * k)
+  const [coisaX, coisaY] = daTela(0.9 * k, 0.7 * k)
+  const [luzX, luzY] = daTela(-0.7 * k, -0.5 * k)
 
   // As sombras no pano: do travessão (alto), dos pratos e de cada peso.
   const coisas = coisasNoTampo(b)
   porDeCima(P, cena, [
-    ...sombra(SOMBRA_X * ALTURA_DO_EIXO * k, SOMBRA_Y * ALTURA_DO_EIXO * k),
-    ...[-1, 1].map((lado): Desenho => ({ forma: elipse(lado * MEIO_TRAVESSAO * k + sombraDoPrato, y + sombraDoPratoY, r, r), mat: SOMBRA, o: DA_SOMBRA })),
-    ...coisas.map((coisa): Desenho => ({ forma: elipse(coisa.x + 0.9 * k, coisa.y + 0.7 * k, 2.8 * k, 2.6 * k), mat: SOMBRA, o: { ...DA_SOMBRA, alfa: FORCA_DA_SOMBRA * 0.8 } })),
+    { forma: barra(-MEIO_TRAVESSAO * k + travessaoX, y + travessaoY, MEIO_TRAVESSAO * k + travessaoX, y + travessaoY, 2 * k), mat: SOMBRA, o: DA_SOMBRA },
+    ...[-1, 1].map((lado): Desenho => ({ forma: elipse(lado * MEIO_TRAVESSAO * k + pratoX, y + pratoY, r, r), mat: SOMBRA, o: DA_SOMBRA })),
+    ...coisas.map((coisa): Desenho => ({ forma: elipse(coisa.x + coisaX, coisa.y + coisaY, 2.8 * k, 2.6 * k), mat: SOMBRA, o: { ...DA_SOMBRA, alfa: FORCA_DA_SOMBRA * 0.8 } })),
   ])
 
   // A escadinha de pesos (o topo e o botão) e as moedas.
@@ -540,7 +542,7 @@ function deCima(c: ContextoDoMovel, cena: Cena, b: Bancada): void {
     if (lado < 0) {
       prato.push({ forma: menos(elipse(px, y + 0.3 * k, 4.9 * k, 4.9 * k), elipse(px, y + 0.3 * k, 3.5 * k, 3.5 * k)), mat: ESTOPA, o: { tabua: 0, bisel: 1, contorno: 0.26, semente: 211 } })
       prato.push({ forma: elipse(px, y + 0.3 * k, 3.6 * k, 3.6 * k), mat: TEMPERO, o: { tabua: 0, bisel: 1.6, contorno: 0.2, ruga: 0.8 } })
-      prato.push({ forma: elipse(px - 0.7 * k, y - 0.5 * k, 1.7 * k, 1.5 * k), mat: TEMPERO, o: { tabua: 0, bisel: 1, contorno: 0, tom: 1.12 } })
+      prato.push({ forma: elipse(px + luzX, y + luzY, 1.7 * k, 1.5 * k), mat: TEMPERO, o: { tabua: 0, bisel: 1, contorno: 0, tom: 1.12 } })
     } else {
       prato.push({ forma: elipse(px, y, 4.1 * k, 4.1 * k), mat: BRONZE, o: { tabua: 0, bisel: 1, contorno: 0.3 } })
       prato.push({ forma: elipse(px - 0.3 * k, y - 0.2 * k, 3 * k, 3 * k), mat: BRONZE, o: { tabua: 0, bisel: 0.9, contorno: 0.28, tom: 1.04 } })
@@ -585,7 +587,8 @@ export const montarBalancaDeMercador: MontarMovel = (c, cena) => {
     cena.partes.push(c.peca(caixa(gx - 0.55 * k, -cy - 0.3, gx + 0.55 * k, cy + 0.3), GALAO, { tabua: 0, bisel: 0.3, contorno: 0.12, tom: 0.88 }))
   }
 
-  // Girada, a cena só serve à 3/4: as peças de cima não entram.
-  if (q === 0) deCima(c, cena, b)
-  deFrente(c, novaTela(c.peca, cena, q), b, cx)
+  // Sem giro, as duas vistas vão na mesma cena, e cada uma some na outra (`soNoLugar`). Girada, a cena serve a uma só.
+  const tresQuartos = c.vista === 'tres-quartos'
+  if (q === 0 || !tresQuartos) deCima(c, cena, b)
+  if (q === 0 || tresQuartos) deFrente(c, novaTela(c.peca, cena, q), b, cx)
 }
