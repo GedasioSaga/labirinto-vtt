@@ -343,7 +343,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       // "Só Extremo" do mestre: o host recusaria calado, e a tela ficaria pescando sem placar.
       const permitida = pesca.convite.permitida
       if (permitida !== 'escolha' && permitida !== dificuldade) return false
-      if (!ctx.enviarPesca({ type: 'pesca.pronto', sessao: pesca.sessao, dificuldade })) return false
+      if (!dizerSePronta('pesca', pesca, true, () => ctx.enviarPesca({ type: 'pesca.pronto', sessao: pesca.sessao, dificuldade }))) return false
       ctx.setState({ pesca: { ...pesca, pronto: dificuldade } })
       return true
     },
@@ -370,6 +370,8 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
     fimPesca() {
       const pesca = ctx.state.pesca
       if (!pescaNaAgua(pesca) || !ctx.enviarPesca({ type: 'pesca.fim', sessao: pesca.sessao, cesto: pesca.cesto })) return false
+      // Acabou: um convite depois disso é para pescar de novo, com outro Pronto.
+      ctx.prontosDados.delete('pesca')
       ctx.setState({ pesca: { ...pesca, fimEnviado: true } })
       return true
     },

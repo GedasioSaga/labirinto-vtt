@@ -208,11 +208,12 @@ describe('pesca no cliente do jogador', () => {
 describe('estadoDaPesca (puro)', () => {
   const base = receberPesca(undefined, CONVITE, 0)
 
-  it('convite novo recomeça; o mesmo convite de novo guarda o que já houve', () => {
+  it('convite novo recomeça, também o da mesma sessão; só o repetido na volta guarda o que já houve', () => {
     if (base === undefined) throw new Error('o convite devia virar estado')
     const pescando = registrarLance({ ...base, pronto: 'normal' }, { lance: 1, resultado: 'pegou', peixe: TRUTA })
     if (pescando === null) throw new Error('o lance devia valer')
-    expect(receberPesca(pescando, CONVITE, 5)).toMatchObject({ pronto: 'normal', cesto: [TRUTA] })
+    expect(receberPesca(pescando, { ...CONVITE, volta: true }, 5)).toMatchObject({ pronto: 'normal', cesto: [TRUTA] })
+    expect(receberPesca(pescando, { ...CONVITE, chamada: 2 }, 5)).toMatchObject({ sessao: 's1', cesto: [], lances: [] })
     expect(receberPesca(pescando, { ...CONVITE, sessao: 's2' }, 5)).toMatchObject({ sessao: 's2', cesto: [], lances: [] })
   })
 

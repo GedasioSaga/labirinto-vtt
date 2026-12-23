@@ -35,6 +35,8 @@ import { isRecord } from '../lib/fio/validar'
 export const PESCA_SESSAO_MAX = 64
 /** Mais participantes que isso nem cabem na sala (`MAX_PLAYERS` do Rust é 16). */
 export const PESCA_PARTICIPANTES_MAX = 16
+/** Teto do contador de chamadas no fio (o mestre chamando a mesma pessoa de novo na mesma pesca). */
+const PESCA_CHAMADA_MAX = 10_000
 /** Teto do nome que viaja na pesca (o nome efetivo na sala, com "(2)" e tudo). */
 export const PESCA_NOME_MAX = 64
 /** O jogador manda `pesca.vivo` no máximo a cada 250 ms (4 por segundo; o servidor aceita 30 mensagens/s). */
@@ -104,6 +106,8 @@ export interface PescaConviteMessage {
   participantes: PescaParticipante[]
   /** Repetido porque a conexão é nova: a página que fechou esta tela não a reabre. Ausente = a chamada de agora. */
   volta?: boolean
+  /** Qual chamada dela é esta, da segunda em diante, na mesma sessão. O que ela fez numa não vale para a seguinte. */
+  chamada?: number
 }
 
 export interface PescaEstadoMessage {
@@ -273,7 +277,8 @@ export function parsePescaHostMessage(value: unknown): PescaHostMessage | null {
       const participantes = listaDe(value.participantes, PESCA_PARTICIPANTES_MAX, lerParticipante, 1)
       if (!idValido(pinId) || !textoEntre(npc, 0, NPC_MAX_LENGTH) || !textoEntre(fala, 0, FALA_MAX_LENGTH) || !textoEntre(lago, 0, LAGO_MAX_LENGTH)) return null
       if (!lanceValido(lances) || permitida === undefined || premio === null || consequencia === null || participantes === null) return null
-      return { type: 'pesca.convite', sessao, pinId, npc, fala, lago, lances, permitida, premio, consequencia, participantes, ...(value.volta === true ? { volta: true } : {}) }
+      const chamada = inteiroEntre(value.chamada, 1, PESCA_CHAMADA_MAX) ? { chamada: value.chamada } : {}
+      return { type: 'pesca.convite', sessao, pinId, npc, fala, lago, lances, permitida, premio, consequencia, participantes, ...(value.volta === true ? { volta: true } : {}), ...chamada }
     }
     case 'pesca.estado': {
       const fase = umDaLista(FASES_NO_FIO, value.fase)

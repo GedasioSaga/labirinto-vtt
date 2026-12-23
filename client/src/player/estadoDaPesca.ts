@@ -35,11 +35,6 @@ export interface PescaDoJogador {
   encerrada?: PescaMotivoDoFim
 }
 
-/**
- * A mensagem da pesca aplicada ao estado. Convite de sessão nova recomeça do
- * zero; o mesmo convite de novo (a volta da conexão) guarda o que já houve. O
- * resto só vale para a sessão que está na tela — de outra, é atrasada e cai.
- */
 /** O que o host manda DENTRO de uma sessão (a recusa vem antes de haver uma: `textoDaRecusaDaPesca`). */
 export type PescaDaSessaoMessage = Exclude<PescaHostMessage, { type: 'pesca.recusado' }>
 
@@ -58,10 +53,21 @@ export function textoDaRecusaDaPesca(motivo: PescaMotivoDaRecusa): string {
   }
 }
 
+/** O convite que chegou é o que já está na tela, repetido na volta da conexão. A pesca que ela já acabou não segue: o mestre a quer do começo. */
+function segueNaTela(atual: PescaDoJogador, msg: PescaConviteMessage): boolean {
+  return msg.volta === true && atual.sessao === msg.sessao && atual.convite.chamada === msg.chamada && atual.encerrada === undefined && !atual.fimEnviado
+}
+
+/**
+ * A mensagem da pesca aplicada ao estado. O convite recomeça do zero, também o
+ * de quem é chamada de novo na mesma sessão; só o repetido na volta da conexão
+ * guarda o que já houve (a pausa, se ainda vale, vem logo depois). O resto só
+ * vale para a sessão que está na tela — de outra, é atrasada e cai.
+ */
 export function receberPesca(atual: PescaDoJogador | undefined, msg: PescaDaSessaoMessage, agora: number): PescaDoJogador | undefined {
   if (msg.type === 'pesca.convite') {
     const { type: _type, ...convite } = msg
-    if (atual !== undefined && atual.sessao === msg.sessao) return { ...atual, convite }
+    if (atual !== undefined && segueNaTela(atual, msg)) return { ...atual, convite, pausada: false, pausaMudouEm: atual.pausada ? agora : atual.pausaMudouEm }
     return { sessao: msg.sessao, convite, pausada: false, lances: [], cesto: [], fimEnviado: false }
   }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual

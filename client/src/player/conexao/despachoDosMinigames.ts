@@ -203,9 +203,9 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         if (ctx.isTable) return
         const msg = parsePescaHostMessage(data)
         if (msg === null) return
-        if (msg.type === 'pesca.convite' && jaFechou(msg, msg.volta === true)) {
-          ctx.enviarPesca({ type: 'pesca.fim', sessao: msg.sessao, cesto: [] })
-          return
+        if (msg.type === 'pesca.convite') {
+          const sabe = { repetido: msg.volta === true, mestreATemPronta: false }
+          if (!conviteAbreNaTela(ctx, 'pesca', { sessao: msg.sessao, convite: msg }, sabe, () => ctx.enviarPesca({ type: 'pesca.fim', sessao: msg.sessao, cesto: [] }))) return
         }
         if (msg.type === 'pesca.recusado') {
           if (ctx.state.status !== 'playing') return

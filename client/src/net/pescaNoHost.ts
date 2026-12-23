@@ -13,6 +13,8 @@ import type {
   PescaVivo,
   PescaVivoMessage,
 } from './protocoloDaPesca'
+import { JOGOS_DE_CONVITE } from '../regras/convite/vidaDoConvite'
+import { criarConviteDoMinijogo } from './conviteDoMinijogo'
 import { criarDespedidas } from './despedidasDosMinijogos'
 
 /**
@@ -90,6 +92,8 @@ interface Participante {
   playerId: string
   nome: string
   status: PescaStatus
+  /** Quantas vezes entrou nesta pesca (cada chamada ou pedido que abre a tela do zero). */
+  chamada: number
   dificuldade?: DificuldadePesca
   vivo?: PescaVivo
   lances: PescaLanceNoMestre[]
@@ -129,8 +133,16 @@ export interface PescaNoHost {
   aoVivo(): PescaAoVivo[]
 }
 
+/** Quem foi chamada anda pela regra do convite, nas palavras da pesca: aqui o Pronto já é a pesca, e quem recusou também `saiu`. */
+const { acontece, naMesa } = criarConviteDoMinijogo<PescaStatus>(JOGOS_DE_CONVITE.pesca, {
+  convidada: 'convidado',
+  jogando: 'pescando',
+  terminou: 'terminou',
+  recusou: 'saiu',
+  saiu: 'saiu',
+})
 /** Quem ainda está no jogo: recebe pausa, retomada e encerramento. */
-const emJogo = (p: Participante): boolean => p.status === 'convidado' || p.status === 'pescando'
+const emJogo = (p: Participante): boolean => naMesa(p.status)
 const ativa = (s: Pesca): boolean => s.fase === 'aberta' || s.fase === 'pausa'
 
 function maiorDe(cesto: readonly PeixeNoCesto[]): PeixeNoCesto | undefined {
@@ -163,7 +175,7 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
     return s.participantes.filter((p) => p.status !== 'saiu').flatMap((p) => para(p, estado))
   }
 
-  const conviteDe = (s: Pesca): PescaConviteMessage => {
+  const conviteDe = (s: Pesca, p: Participante): PescaConviteMessage => {
     const m = s.conf.minigame
     return {
       type: 'pesca.convite',
@@ -176,13 +188,14 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
       permitida: m.permitida,
       premio: { ...m.premio },
       consequencia: { ...m.consequencia },
-      participantes: s.participantes.map((p) => ({ playerId: p.playerId, nome: p.nome })),
+      participantes: s.participantes.map((item) => ({ playerId: item.playerId, nome: item.nome })),
+      ...(p.chamada > 1 ? { chamada: p.chamada } : {}),
     }
   }
 
   /** O que a conexão nova de quem estava no convite recebe: o convite (de `volta`), o estado e, se pausada, a pausa. */
   const boasVindas = (s: Pesca, p: Participante): SaidaDaPesca[] => [
-    ...para(p, { ...conviteDe(s), volta: true }),
+    ...para(p, { ...conviteDe(s, p), volta: true }),
     ...para(p, estadoDe(s)),
     ...(s.fase === 'pausa' ? para(p, { type: 'pesca.pausa', sessao: s.sessao }) : []),
   ]
@@ -193,8 +206,8 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
   const despedidas = criarDespedidas<PescaHostMessage>((playerId) => ctx.conexaoDe(playerId))
 
   /** Quem pescava caiu, recarregou a página ou foi expulso: os peixes de agora em diante não contam. */
-  const tirarDaPesca = (s: Pesca, p: Participante): void => {
-    p.status = 'saiu'
+  const tirarDaPesca = (s: Pesca, p: Participante, evento: 'cair' | 'fechar'): void => {
+    acontece(p, evento)
     despedidas.guardar(p.playerId, encerra(s, 'saiu'))
   }
 
@@ -222,8 +235,9 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
   const entrar = (s: Pesca, jogador: { playerId: string; nome: string }): Participante => {
     // A sessão pode ser a mesma de que ele saiu: o fim guardado não vale para a entrada nova.
     despedidas.esquecer(jogador.playerId)
-    const novo: Participante = { playerId: jogador.playerId, nome: jogador.nome, status: 'convidado', lances: [] }
     const i = s.participantes.findIndex((p) => p.playerId === jogador.playerId)
+    const chamada = i === -1 ? 1 : s.participantes[i].chamada + 1
+    const novo: Participante = { playerId: jogador.playerId, nome: jogador.nome, status: 'convidado', chamada, lances: [] }
     if (i === -1) s.participantes.push(novo)
     else s.participantes[i] = novo
     return novo
@@ -260,9 +274,8 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
       if (livres.length === 0) return { outbound: [], resultado: { ok: false, motivo: 'ninguem' } }
       const s = sessaoQueServe(conf.pinId) ?? abrir(conf)
       const novos = livres.map((c) => entrar(s, c))
-      const convite = conviteDe(s)
       const outbound = [
-        ...novos.flatMap((p) => [...para(p, convite), ...(s.fase === 'pausa' ? para(p, { type: 'pesca.pausa', sessao: s.sessao }) : [])]),
+        ...novos.flatMap((p) => [...para(p, conviteDe(s, p)), ...(s.fase === 'pausa' ? para(p, { type: 'pesca.pausa', sessao: s.sessao }) : [])]),
         ...estadoATodos(s),
       ]
       return { outbound, resultado: { ok: true, sessao: s.sessao, convidados: novos.length } }
@@ -274,18 +287,18 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
       const s = sessaoQueServe(conf.pinId) ?? abrir(conf)
       const p = entrar(s, jogador)
       // O convite só para quem pediu; o estado (com ele na lista) a todos da sessão.
-      const outbound = [...para(p, conviteDe(s)), ...(s.fase === 'pausa' ? para(p, { type: 'pesca.pausa', sessao: s.sessao }) : []), ...estadoATodos(s)]
+      const outbound = [...para(p, conviteDe(s, p)), ...(s.fase === 'pausa' ? para(p, { type: 'pesca.pausa', sessao: s.sessao }) : []), ...estadoATodos(s)]
       return { outbound, resultado: { ok: true, sessao: s.sessao } }
     },
 
     pronto(playerId, msg) {
       const achado = doJogador(playerId, msg.sessao)
-      if (achado === null || achado.p.status !== 'convidado') return []
+      if (achado === null) return []
       const { s, p } = achado
       // "Só Extremo" do mestre vale no host: a tela do jogador pode estar velha (ou mentir).
       const permitida = s.conf.minigame.permitida
       if (permitida !== 'escolha' && permitida !== msg.dificuldade) return []
-      p.status = 'pescando'
+      if (!acontece(p, 'aprontar')) return []
       p.dificuldade = msg.dificuldade
       return estadoATodos(s)
     },
@@ -311,13 +324,9 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
     fim(playerId, msg) {
       const achado = doJogador(playerId, msg.sessao)
       if (achado === null || msg.cesto.length > achado.s.conf.minigame.lances) return []
-      if (achado.p.status === 'convidado') {
-        // "Agora não": em jogo, ele prendia a vaga, e o próximo toque no pino voltava "Você já está pescando".
-        achado.p.status = 'saiu'
-        return estadoATodos(achado.s)
-      }
-      if (achado.p.status !== 'pescando') return []
-      achado.p.status = 'terminou'
+      // No convite é o "Agora não": em jogo, ele prendia a vaga, e o próximo toque no pino voltava "Você já está pescando".
+      if (achado.p.status === 'convidado') return acontece(achado.p, 'fechar') ? estadoATodos(achado.s) : []
+      if (!acontece(achado.p, 'terminar')) return []
       achado.p.final = msg.cesto.map((peixe) => ({ ...peixe }))
       return estadoATodos(achado.s)
     },
@@ -349,7 +358,7 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
         if (p.status === 'convidado') return boasVindas(s, p)
         // No meio da pesca a aba nova perdeu o jogo: quem pescava sai, e ela fica sabendo.
         if (p.status !== 'pescando') return []
-        tirarDaPesca(s, p)
+        tirarDaPesca(s, p, 'cair')
         return [...para(p, encerra(s, 'saiu')), ...estadoATodos(s)]
       })
       return [...acabou, ...abertas]
@@ -359,7 +368,7 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
       // No convite a queda não muda nada: quem volta recebe o convite de novo.
       return emCadaSessao(playerId, (s, p) => {
         if (p.status !== 'pescando') return []
-        tirarDaPesca(s, p)
+        tirarDaPesca(s, p, 'cair')
         return estadoATodos(s)
       })
     },
@@ -367,7 +376,7 @@ export function criarPescaNoHost(ctx: ContextoDaPesca): PescaNoHost {
     esquecer(playerId) {
       return emCadaSessao(playerId, (s, p) => {
         if (p.status === 'convidado') s.participantes = s.participantes.filter((item) => item !== p)
-        else if (p.status === 'pescando') tirarDaPesca(s, p)
+        else if (p.status === 'pescando') tirarDaPesca(s, p, 'fechar')
         else return []
         return estadoATodos(s)
       })
