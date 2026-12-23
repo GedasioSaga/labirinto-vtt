@@ -41,7 +41,7 @@ export const VARIANTES_DO_TEMPLO: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'enfermaria', codigo: 'R4', nome: 'Templo-enfermaria', epoca: 'ambas', padroes: ['medio', 'rico'], minimo: [6, 8], ideal: [8, 16], principal: 'altar',
+    id: 'enfermaria', codigo: 'R4', nome: 'Templo-enfermaria', epoca: 'ambas', padroes: ['medio', 'rico'], minimo: [6, 8], ideal: [8, 16], principal: 'altar', foraDoSorteio: true,
     pecas: [
       peca('altar', 'altar', PAREDE_LONGE, [1, 1], [c('altar')], OBRIG),
       peca('camas', 'cama', PAREDE, [4, 12, 6], [c('camaDeDossel', MEDIEVAL, RICO), c('catre', MEDIEVAL), c('leitoHospitalar', MODERNO), c('macaComLencol', MODERNO)], EM_FILA),

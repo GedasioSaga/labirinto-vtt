@@ -96,12 +96,14 @@ export function variantesQueServem(g: GradeDaSala, modelo: ModeloDeInterior, epo
 }
 
 /**
- * A variante da vez: a forçada (`id`, a folha das variantes), senão a da semente entre as que servem (semente 1 = a
- * primeira, a base quando ela serve). Não gasta o sorteio do arranjo.
+ * A variante da vez: a forçada (`id`: a versão que o mestre escolheu), senão a da semente entre as que servem e estão no
+ * sorteio (semente 1 = a primeira, a base quando ela serve; `VarianteDoInterior.foraDoSorteio`). Não gasta o sorteio do
+ * arranjo.
  */
 export function varianteDaVez(g: GradeDaSala, modelo: ModeloDeInterior, epoca: Epoca, padrao: PadraoDaZona, semente: number, id?: string): VarianteDoInterior {
   if (id !== undefined) return varianteDoModelo(modelo, id)
   const servem = variantesQueServem(g, modelo, epoca, padrao)
-  const k = Math.max(0, Math.floor(semente) - 1) % servem.length
-  return servem[k]
+  const noSorteio = servem.filter((v) => v.foraDoSorteio !== true)
+  const lista = noSorteio.length > 0 ? noSorteio : servem
+  return lista[Math.max(0, Math.floor(semente) - 1) % lista.length]
 }

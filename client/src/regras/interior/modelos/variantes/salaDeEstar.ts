@@ -82,7 +82,7 @@ export const VARIANTES_DA_SALA: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'quitinete', codigo: 'S6', nome: 'Quitinete', epoca: 'moderno', padroes: ['pobre', 'medio'], minimo: [5, 4], ideal: [8, 4], principal: 'sofa',
+    id: 'quitinete', codigo: 'S6', nome: 'Quitinete', epoca: 'moderno', padroes: ['pobre', 'medio'], minimo: [5, 4], ideal: [8, 4], principal: 'sofa', foraDoSorteio: true,
     pecas: [
       peca('cozinha', 'bancada', PAREDE_PERTO, [1, 2, 10], [c('pia'), c('fogao'), c('geladeira')]),
       // A cama da quitinete é uma só, mesmo na sala grande (volta 3 do conselho, 18/12/2026).

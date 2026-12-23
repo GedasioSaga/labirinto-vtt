@@ -251,6 +251,11 @@ export interface VarianteDoInterior {
   readonly ideal: TamanhoEmCasas
   readonly principal: string
   readonly pecas: readonly PecaDoModelo[]
+  /**
+   * `true` = não sai no sorteio da vez (item 17, 22/12/2026: a sala dela não passa na régua do Mobiliar); segue na lista
+   * de versões da sala, à escolha do mestre (`varianteDaVez` e `variantesQueServem` em `variantes.ts`).
+   */
+  readonly foraDoSorteio?: true
   /** O meio vazio: nenhuma peça que barra pisa casa a esta folga da parede ou mais (a nave da capela sem bancos). */
   readonly meioLivre?: number
   /** Só da Casa inteira: as zonas da casa, na ordem da prioridade (`casaInteira.ts`). As `pecas` ficam vazias. */
