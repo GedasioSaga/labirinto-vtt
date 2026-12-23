@@ -139,26 +139,38 @@ export interface EncaixeDaFoto {
 const ALTO_DE_DENTRO = 0.9
 /** Quanto a cabeça passa do anel com "Sai do anel" em 100%, em partes do raio da ficha. */
 const SAIDA_MAXIMA = 0.9
-/** Até quanto a arte cresce para encher o anel: desenho pequeno numa imagem larga não vira um borrão. */
-const AUMENTO_MAXIMO = 2.2
+/** Até quanto a arte cresce para encher o anel: desenho pequeno numa imagem quase vazia não vira um borrão. */
+const AUMENTO_MAXIMO = 2.8
+/** Até onde a figura chega de cada lado, em partes do raio da ficha: a asa aberta cabe inteira, sem tomar a mesa. */
+const LADO_MAXIMO = 2.4
+/** O busto (`RecorteDaArte.busto`) fica daqui para cima, em partes do raio da foto: o rosto aparece no meio do anel. */
+const LINHA_DO_BUSTO = 0.7
 
 /**
- * O personagem fica de pé na beira de baixo do anel e a cabeça passa da de cima; com `sai` 0, ela fica inteira dentro (a
- * figura alta, centrada como retrato, perdia a cabeça). A largura da imagem nunca fica menor que
- * no encaixe de dentro (`fitPhotoSprite`), então ligar a saída não encolhe ninguém. Pura.
+ * O personagem fica de pé na beira de baixo do anel e a cabeça passa da de cima; com `sai` 0, ela fica inteira dentro. A
+ * largura da imagem não fica menor que no encaixe de dentro (`fitPhotoSprite`), menos na arte de corpo inteiro: ali o anel
+ * só mostraria orelha e chapéu, e ela diminui até o rosto caber. A arte pequena, que nem crescendo chega ao alto, fica
+ * apoiada embaixo. Pura.
  */
 export function encaixeDoPersonagem(recorte: RecorteDaArte, largura: number, altura: number, raio: number, daFoto: number, sai: number): EncaixeDaFoto {
   const topo = sai === 0 ? -daFoto * ALTO_DE_DENTRO : -(daFoto + (raio * SAIDA_MAXIMA * sai) / 100)
   const deDentro = Math.max((daFoto * 2) / largura, (daFoto * 2) / altura)
   const dePe = (daFoto - topo) / ((recorte.baixo - recorte.alto) * altura)
-  const escala = Math.max(deDentro, Math.min(dePe, deDentro * AUMENTO_MAXIMO))
-  return { x: (0.5 - recorte.eixo) * largura * escala, y: topo + (0.5 - recorte.alto) * altura * escala, escala }
+  const doBusto = (daFoto * LINHA_DO_BUSTO - topo) / ((recorte.busto - recorte.alto) * altura)
+  const ladoMaior = Math.max(recorte.eixo - recorte.esquerda, recorte.direita - recorte.eixo) * largura
+  const maior = Math.min(deDentro * AUMENTO_MAXIMO, (raio * LADO_MAXIMO) / ladoMaior)
+  const escala = Math.max(Math.min(deDentro, doBusto), Math.min(dePe, maior))
+  const y = escala < dePe ? daFoto + (0.5 - recorte.baixo) * altura * escala : topo + (0.5 - recorte.alto) * altura * escala
+  return { x: (0.5 - recorte.eixo) * largura * escala, y, escala }
 }
 
 /** O seno do ângulo em que o corpo começa a passar por cima do aro, e o em que já passou inteiro. */
 const PASSA_POR_CIMA = { de: 0.12, ate: 0.4 }
 /** A sombra do personagem: funda em cima do aro, leve no chão. */
 const SOMBRA_DO_CORPO = { noAro: 0.6, noChao: 0.3, borrao: 0.11, desvio: 0.07 }
+
+/** Em quanto a arte cortada pela largura some, em partes do raio. */
+const SUMICO_DO_LADO = 0.5
 
 /** O anel de quem chama passa por aqui, em partes do raio: logo por fora do aro. */
 const RAIO_DO_ANEL_DE_FORA = 1.05
@@ -193,7 +205,7 @@ function pintarSaida(foto: Texture, encaixe: EncaixeDaFoto, raio: number, daFoto
   if (imagem === null) return null
   const k = raioNaImagem(raio) / raio
   const folga = raio * (SOMBRA_DO_CORPO.borrao * 2 + SOMBRA_DO_CORPO.desvio)
-  const meiaLargura = Math.min(raio * 1.8, Math.abs(encaixe.x) + (foto.width * encaixe.escala) / 2) + folga
+  const meiaLargura = Math.min(raio * LADO_MAXIMO, Math.abs(encaixe.x) + (foto.width * encaixe.escala) / 2) + folga
   const topo = Math.min(raio * 2.2, (foto.height * encaixe.escala) / 2 - encaixe.y) + folga
   const largura = Math.max(2, Math.ceil(meiaLargura * 2 * k))
   const altura = Math.max(2, Math.ceil(topo * k))
@@ -209,7 +221,7 @@ function pintarSaida(foto: Texture, encaixe: EncaixeDaFoto, raio: number, daFoto
   corpo.ctx.setTransform(1, 0, 0, 1, 0, 0)
   const livres: Arco[] = []
   try {
-    const alfas = esmaecerEmbaixo(corpo.ctx, largura, altura, cx)
+    const alfas = esmaecerAsBeiras(corpo.ctx, largura, altura, cx, raio * SUMICO_DO_LADO * k)
     livres.push(...arcosLivres(alfas, largura, altura, raio * RAIO_DO_ANEL_DE_FORA * k))
   } catch {
     return null
@@ -245,24 +257,29 @@ function pintarSaida(foto: Texture, encaixe: EncaixeDaFoto, raio: number, daFoto
   return { textura: texturaDaTela(pronta.tela), centroX: cx, centroY: altura, pxPorMundo: k, livres }
 }
 
-/** O corpo só passa por cima do aro na parte do alto; perto da linha do meio ele some por baixo dele, sem risco reto. */
-function esmaecerEmbaixo(ctx: CanvasRenderingContext2D, largura: number, altura: number, cx: number): Uint8ClampedArray {
+/**
+ * O corpo só passa por cima do aro na parte do alto; perto da linha do meio ele some por baixo dele, sem risco reto. A arte
+ * que nem assim coube de lado (`LADO_MAXIMO`) some aos poucos nos últimos `sumico` px, em vez de acabar numa reta.
+ */
+function esmaecerAsBeiras(ctx: CanvasRenderingContext2D, largura: number, altura: number, cx: number, sumico: number): Uint8ClampedArray {
   const quadro = ctx.getImageData(0, 0, largura, altura)
   const { data } = quadro
+  let corta = false
+  for (let y = 0; y < altura && !corta; y += 1) corta = data[y * largura * 4 + 3] > 0 || data[(y * largura + largura - 1) * 4 + 3] > 0
   for (let y = 0; y < altura; y += 1) {
     const dy = altura - y - 0.5
     for (let x = 0; x < largura; x += 1) {
       const i = (y * largura + x) * 4 + 3
       if (data[i] === 0) continue
       const dx = x + 0.5 - cx
-      data[i] *= degrau(PASSA_POR_CIMA.de, PASSA_POR_CIMA.ate, dy / Math.sqrt(dx * dx + dy * dy))
+      data[i] *= degrau(PASSA_POR_CIMA.de, PASSA_POR_CIMA.ate, dy / Math.sqrt(dx * dx + dy * dy)) * (corta ? degrau(0, sumico, cx - Math.abs(dx)) : 1)
     }
   }
   ctx.putImageData(quadro, 0, 0)
   return data
 }
 
-/** O corpo só cobre a meia volta de cima (`esmaecerEmbaixo`): a de baixo é livre inteira. */
+/** O corpo só cobre a meia volta de cima (`esmaecerAsBeiras`): a de baixo é livre inteira. */
 function arcosLivres(pixels: Uint8ClampedArray, largura: number, altura: number, raio: number): Arco[] {
   const arcos: Arco[] = []
   let de: number | null = 0

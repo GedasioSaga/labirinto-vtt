@@ -91,6 +91,8 @@ function drawBadge(graphics: Graphics, symbol: ConditionSymbol, cx: number, cy: 
  *
  * `proprias`: as condições CRIADAS pelo mestre (`lib/condicoesProprias.ts`),
  * já limpas. Entram no mesmo leque, depois das de fábrica.
+ *
+ * `cabeca`: o alto do personagem que sai da moldura; `null` = ninguém sai (`conditionBadgeLayout`).
  */
 export function drawTokenConditions(
   graphics: Graphics,
@@ -98,10 +100,11 @@ export function drawTokenConditions(
   tokenRadius: number,
   gridSize: number,
   proprias: readonly CondicaoPropria[] = [],
+  cabeca: number | null = null,
 ): void {
   graphics.clear()
   const symbols = [...conditions.map((condition) => TOKEN_CONDITION_SYMBOLS[condition]), ...proprias.map(simboloDaCondicaoPropria)]
-  const layout = conditionBadgeLayout(symbols, tokenRadius, gridSize)
+  const layout = conditionBadgeLayout(symbols, tokenRadius, gridSize, cabeca)
   for (const badge of layout.badges) {
     drawBadge(graphics, badge.condition, badge.x, badge.y, layout.radius)
   }

@@ -8,8 +8,13 @@ export interface RecorteDaArte {
   /** Onde o personagem começa e acaba, de cima para baixo. */
   readonly alto: number
   readonly baixo: number
+  /** Onde ele começa e acaba de lado, asa e arma inclusive. */
+  readonly esquerda: number
+  readonly direita: number
   /** O meio dele, de lado: o eixo da cabeça e do peito, e não o da espada que sobra para um lado. */
   readonly eixo: number
+  /** Até aqui, de cima para baixo, vai metade do corpo: a cabeça inteira está para cima desta linha, mesmo embaixo de orelha comprida. */
+  readonly busto: number
 }
 
 /** O lado da cópia pequena em que a imagem é lida. */
@@ -57,6 +62,8 @@ export function medirRecorte(alfas: ArrayLike<number>, lado: number): RecorteDaA
   let doDisco = 0
   let somaDoEixo = 0
   let pesoDoEixo = 0
+  let acimaDaqui = 0
+  let busto = baixo + 1
   for (let y = alto; y <= baixo; y += 1) {
     for (let x = esquerda; x <= direita; x += 1) {
       const dentro = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
@@ -67,10 +74,19 @@ export function medirRecorte(alfas: ArrayLike<number>, lado: number): RecorteDaA
         somaDoEixo += x + 0.5
         pesoDoEixo += 1
       }
+      acimaDaqui += 1
     }
+    if (busto > baixo && acimaDaqui >= total / 2) busto = y + 1
   }
   if (noDisco > doDisco * CHEIO_DE_DISCO) return null
-  return { alto: alto / lado, baixo: (baixo + 1) / lado, eixo: pesoDoEixo === 0 ? 0.5 : somaDoEixo / pesoDoEixo / lado }
+  return {
+    alto: alto / lado,
+    baixo: (baixo + 1) / lado,
+    esquerda: esquerda / lado,
+    direita: (direita + 1) / lado,
+    eixo: pesoDoEixo === 0 ? 0.5 : somaDoEixo / pesoDoEixo / lado,
+    busto: busto / lado,
+  }
 }
 
 /** O que o canvas desenha. A foto de arquivo chega do Pixi como `ImageBitmap`; a embutida, como `Image`. */

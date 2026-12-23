@@ -112,7 +112,7 @@ const SELOS_NA_FICHA_OUTLINE = 0x1a1208
 /** Folga entre o pé do texto e o alto do disco, em fração do raio: as pastilhas de condição sentam na borda. */
 const SELOS_NA_FICHA_FOLGA = 0.35
 /** Folga mínima em px de mundo, para a ficha pequena. */
-const SELOS_NA_FICHA_FOLGA_MIN = 4
+export const FOLGA_DOS_SELOS_PX = 4
 
 /**
  * A cor da linha pela natureza do selo (a mesma das pílulas da carta,
@@ -171,10 +171,15 @@ export function criarTextoDosSelos(): Text {
   return texto
 }
 
+/** Do alto do disco ao pé dos selos. */
+export function folgaDosSelos(raio: number): number {
+  return Math.max(FOLGA_DOS_SELOS_PX, raio * SELOS_NA_FICHA_FOLGA)
+}
+
 /** Põe o texto (já criado) com os selos da ficha de raio `raio`, logo acima do disco. `''` esconde. */
 export function pintarTextoDosSelos(texto: Text, conteudo: string, raio: number, cameraScale: number): void {
   texto.text = conteudo
-  texto.position.set(0, -raio - Math.max(SELOS_NA_FICHA_FOLGA_MIN, raio * SELOS_NA_FICHA_FOLGA))
+  texto.position.set(0, -raio - folgaDosSelos(raio))
   escalarTextoDosSelos(texto, cameraScale)
 }
 

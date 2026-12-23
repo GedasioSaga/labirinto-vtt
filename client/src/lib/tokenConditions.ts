@@ -302,6 +302,8 @@ const BADGE_CELL_FRACTION = 0.18
 const BADGE_MAX_TOKEN_FRACTION = 0.5
 /** Folga entre pastilhas vizinhas, em fração do raio da pastilha. */
 const BADGE_GAP_FRACTION = 0.15
+/** Do alto da cabeça ao centro da pastilha, em raios dela: ela pousa no cabelo, sem flutuar nem descer à testa. */
+const BADGE_ABOVE_HEAD = 0.75
 /** O leque de pastilhas nunca passa da metade de cima da ficha: embaixo mora o nome. */
 const FAN_MAX_RADIANS = Math.PI
 
@@ -326,9 +328,12 @@ export interface ConditionBadgeLayout<T = TokenCondition> {
  * do meio da ficha (o nome é escrito embaixo). Se o leque não couber, as
  * pastilhas encolhem.
  *
+ * `cabeca`: o y do alto do personagem que sai da moldura (`pixi/fichas/moldura/`). O leque inteiro sobe com ele, encostado
+ * no cabelo: parado na borda do disco, ele tapava os olhos. `null` = ninguém sai, e o leque fica na borda.
+ *
  * Pastilha em px de mundo, como a ficha: acompanha o zoom junto com ela.
  */
-export function conditionBadgeLayout<T = TokenCondition>(conditions: readonly T[], tokenRadius: number, gridSize: number): ConditionBadgeLayout<T> {
+export function conditionBadgeLayout<T = TokenCondition>(conditions: readonly T[], tokenRadius: number, gridSize: number, cabeca: number | null = null): ConditionBadgeLayout<T> {
   const count = conditions.length
   if (count === 0 || !Number.isFinite(tokenRadius) || tokenRadius <= 0) return { radius: 0, badges: [] }
   const cell = Number.isFinite(gridSize) && gridSize > 0 ? gridSize : tokenRadius * 2
@@ -340,9 +345,10 @@ export function conditionBadgeLayout<T = TokenCondition>(conditions: readonly T[
     radius = Math.min(radius, (2 * tokenRadius * Math.sin(widestStep / 2)) / spacing)
   }
   const step = 2 * Math.asin(Math.min(1, (radius * spacing) / (2 * tokenRadius)))
+  const subida = cabeca === null ? 0 : Math.max(0, radius * BADGE_ABOVE_HEAD - cabeca - tokenRadius)
   const badges = conditions.map((condition, i) => {
     const angle = -Math.PI / 2 + (i - (count - 1) / 2) * step
-    return { condition, x: tokenRadius * Math.cos(angle), y: tokenRadius * Math.sin(angle) }
+    return { condition, x: tokenRadius * Math.cos(angle), y: tokenRadius * Math.sin(angle) - subida }
   })
   return { radius, badges }
 }

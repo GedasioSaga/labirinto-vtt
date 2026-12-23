@@ -91,21 +91,16 @@ export function escreverNoBalao(balao: BalaoDaFala, fala: string): boolean {
 export function posarBalao(balao: BalaoDaFala, topo: number, cameraScale: number): void {
   const sizing = screenLabelSizing(LETRA, cameraScale)
   balao.raiz.scale.set(sizing.scale)
-  balao.raiz.position.set(0, topo - FOLGA)
+  encostarBalao(balao, topo)
   balao.raiz.visible = balao.texto.text !== '' && sizing.visible
 }
 
-/** O y do que a ficha tem mais alto: o disco ou, por cima dele, as marcas e os selos à vista. */
-export function topoDaFicha(raio: number, porCima: readonly (Graphics | Text | null)[]): number {
-  let topo = -raio
-  for (const peca of porCima) {
-    if (peca === null || !peca.visible) continue
-    if (peca instanceof Text) {
-      if (peca.text !== '') topo = Math.min(topo, peca.position.y - peca.height)
-      continue
-    }
-    const caixa = peca.getLocalBounds()
-    if (caixa.height > 0) topo = Math.min(topo, caixa.y)
-  }
-  return topo
+/** Só o lugar: a ponta do bico logo acima de `topo`, no tamanho que ele já tem. */
+export function encostarBalao(balao: BalaoDaFala, topo: number): void {
+  balao.raiz.position.set(0, topo - FOLGA)
+}
+
+/** O y do alto do papel, contado do centro da ficha. */
+export function topoDoBalao(balao: BalaoDaFala): number {
+  return balao.raiz.position.y + balao.raiz.getLocalBounds().y * balao.raiz.scale.y
 }

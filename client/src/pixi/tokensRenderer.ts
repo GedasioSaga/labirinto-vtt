@@ -43,7 +43,8 @@ import { criarVistaDoMarcador, escalarVistaDoMarcador, pintarVistaDoMarcador, po
 import { lerAura } from '../lib/auras'
 import { criarAurasNoMapa } from './auras/vistaDaAura'
 import { AWAY_TOKEN_ALPHA, desenharAroDoJeito, drawAwaySeal, HIDDEN_TOKEN_GHOST_ALPHA, NO_AWAY_TOKENS, poseDaBatida, poseDaChegada, SECRET_RING_GAP, strokeDashedCircle, TOKEN_LABEL_FONT_SIZE, TOKEN_LIFT_MS, TOKEN_LIFT_SCALE, TOKEN_SETTLE_MS, TURN_RING_LABEL, TURN_RING_PULSE_MS, type PulsoDaVez } from './fichas/desenhoDaFicha'
-import { criarBalaoDaFala, escreverNoBalao, posarBalao, topoDaFicha } from './fichas/balaoDaFala'
+import { peDosSelos, topoDaFicha } from './fichas/altoDaFicha'
+import { criarBalaoDaFala, escreverNoBalao, posarBalao, topoDoBalao } from './fichas/balaoDaFala'
 import { SEM_APARENCIA, type AparenciaDasFichas } from './fichas/aparenciaDasFichas'
 import { raioDaFoto } from './fichas/moldura/medidas'
 import { encaixarDentro, sincronizarMoldura, soltarMoldura, topoDaMoldura } from './fichas/moldura/vistaDaMoldura'
@@ -430,6 +431,18 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     return track !== undefined && track.toX === target.x && track.toY === target.y
   }
 
+  function altoSemFala(entry: TokenEntry): number {
+    return topoDaFicha(entry.raio, [entry.marks, entry.alerta, entry.selos], entry.moldura?.cabeca ?? null)
+  }
+
+  /** O y, contado do centro da ficha, do que ela tem mais alto agora: é em cima dele que o número do arrasto se põe. */
+  function altoDe(tokenId: string): number | null {
+    const entry = cache.get(tokenId)
+    if (entry === undefined || entry.painted === null || entry.painted.pino !== null) return null
+    const alto = altoSemFala(entry)
+    return entry.fala === null || !entry.fala.raiz.visible ? alto : Math.min(alto, topoDoBalao(entry.fala))
+  }
+
   /** Nome no zoom atual. A ficha que é pino esconde o nome dela: o pino leva o seu, do tamanho fixo dele. */
   function applyLabelSizing(entry: TokenEntry): void {
     const sizing = screenLabelSizing(TOKEN_LABEL_FONT_SIZE, lastCameraScale)
@@ -437,7 +450,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     entry.label.visible = sizing.visible && (entry.painted === null || entry.painted.pino === null)
     if (entry.marcador !== null) escalarVistaDoMarcador(entry.marcador, lastCameraScale)
     if (entry.selos !== null) escalarTextoDosSelos(entry.selos, lastCameraScale)
-    if (entry.fala !== null) posarBalao(entry.fala, topoDaFicha(entry.raio, [entry.marks, entry.alerta, entry.selos]), lastCameraScale)
+    if (entry.fala !== null) posarBalao(entry.fala, altoSemFala(entry), lastCameraScale)
   }
 
   /** O BALÃO DA FALA em cima da ficha (`fichas/balaoDaFala.ts`). Devolve `true` quando a frase mudou. O lugar e o tamanho são do `applyLabelSizing`. */
@@ -466,6 +479,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     }
     const mudou = texto.text !== conteudo
     pintarTextoDosSelos(texto, conteudo, outlineRadius, lastCameraScale)
+    texto.position.y = peDosSelos(outlineRadius, entry.marks, entry.moldura?.cabeca ?? null)
     return mudou && conteudo !== ''
   }
 
@@ -621,6 +635,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
           graphics: null,
           moldura: null,
           reencaixar: null,
+          porNoAlto: null,
           ring,
           turnRing: null,
           bar: null,
@@ -692,6 +707,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
         // O pino não leva moldura nem aura, como não leva vida nem condição.
         entry.moldura = soltarMoldura(entry.moldura)
         entry.reencaixar = null
+        entry.porNoAlto = null
         auras.sincronizar(token.id, entry.wrapper, null, 0, entry.ring, 1)
         if (paintMarcador(entry, token, pino, selected)) changedLabels += 1
         // Já na pose de agora: o pino recém-nascido não espera o próximo quadro para ter pirâmide.
@@ -806,6 +822,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
               currentEntry.sprite.texture = texture
               // A proporção só é conhecida com a textura na mão, e a ficha pode ter mudado de tamanho enquanto ela vinha.
               currentEntry.reencaixar?.()
+              currentEntry.porNoAlto?.()
             })
             .catch(() => {
               // textura não carregou — sprite fica com Texture.EMPTY
@@ -892,12 +909,20 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       // Condição na ficha: pastilhas sentadas na borda de cima do disco que a
       // pessoa vê (`outlineRadius`), por cima de tudo. Fantasma e "Oculto para
       // jogadores" esmaecem a marca junto, pelo alpha do wrapper.
-      drawTokenConditions(entry.marks, tokenConditionsOf(token), outlineRadius, gridSize, condicoesPropriasOf(token))
+      // O personagem que sai da moldura as leva para cima da cabeça dele, com os selos e o balão (`fichas/altoDaFicha.ts`).
+      const raioDaBorda = outlineRadius
+      const marcar = () => drawTokenConditions(dona.marks, tokenConditionsOf(token), raioDaBorda, gridSize, condicoesPropriasOf(token), dona.moldura?.cabeca ?? null)
+      marcar()
       // OLHOS DO GUARDA: "?" desconfia, "!" percebeu — o mestre lê no guarda se a ficha chamou atenção.
       syncAlerta(entry, alerta, outlineRadius)
       // BATALHA F3: os selos ("ATORDOADO 2") logo acima das marcas, em pé como elas.
       if (syncSelos(entry, textoDosSelos, outlineRadius)) changedLabels += 1
       entry.raio = outlineRadius
+      entry.porNoAlto = () => {
+        marcar()
+        if (dona.selos !== null) dona.selos.position.y = peDosSelos(raioDaBorda, dona.marks, dona.moldura?.cabeca ?? null)
+        applyLabelSizing(dona)
+      }
       if (syncFala(entry, token.fala ?? '')) {
         changedLabels += 1
         comecaramAFalar.push(entry.wrapper)
@@ -942,5 +967,5 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     return changedLabels
   }
 
-  return { draw, setCameraScale, levantar, cancelarAnimacoes, involucroDe: (tokenId) => cache.get(tokenId)?.wrapper ?? null, mostrarVidaDe }
+  return { draw, setCameraScale, levantar, cancelarAnimacoes, involucroDe: (tokenId) => cache.get(tokenId)?.wrapper ?? null, altoDe, mostrarVidaDe }
 }

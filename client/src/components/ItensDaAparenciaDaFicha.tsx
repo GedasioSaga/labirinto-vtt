@@ -3,11 +3,11 @@ import { convertFileSrc } from '@tauri-apps/api/core'
 import { AURAS, lerAura, type TipoDeAura } from '../lib/auras'
 import { molduraDaFicha, MOLDURAS } from '../lib/molduras'
 import { ehImagemDaMesa } from '../lib/midia'
-import { formaNoToken, formasParaMudar, retratoNoToken, tokenNaBatalha } from '../lib/mudarFicha'
+import { formaNoToken, formasParaMudar, imagemDaFormaNoToken, retratoNoToken, tokenNaBatalha } from '../lib/mudarFicha'
 import { isTokenPhotoData, tokenPhotoRef } from '../lib/tokenPhoto'
 import { animarMiniaturaDaAura, aquecerMiniaturasDaAura, miniaturaDaAura } from '../pixi/auras/miniatura'
 import { recorteDaArte } from '../pixi/fichas/moldura/recorteDaArte'
-import { textureFromDataUrl } from '../pixi/tokenPhotoSprite'
+import { texturaDaForma } from '../pixi/tokenPhotoSprite'
 import { personagensAtivos, sistemaAtivo, useAdventureStore } from '../stores/adventureStore'
 import { useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { useBatalhaStore } from '../stores/batalhaStore'
@@ -17,6 +17,7 @@ import { sistemaPorId, useRpgStore } from '../stores/rpgStore'
 import type { Token } from '../types/map'
 import type { MolduraDaFicha } from '../types/mapa/visualDasFichas'
 import { ImagemOuIniciais } from './FichaPecas'
+import { useImagemDaMesa } from './ImagemDaMesa'
 import { MiniaturaDaMoldura } from './MiniaturaDaMoldura'
 import { SubmenuDeMiniaturas, type MiniaturaDoSubmenu } from './SubmenuDeMiniaturas'
 import './MenuDaSelecao.css'
@@ -128,16 +129,15 @@ function MiniaturaDaAura({ tipo }: { tipo: TipoDeAura }) {
 }
 
 /**
- * A foto deste token tem fundo transparente (e então o personagem pode sair do anel)? Lida da cópia embutida, a mesma que
- * vai para a mesa; `null` = ainda lendo, ou a ficha não tem cópia para ler.
+ * A imagem que o mapa mostra nesta ficha tem fundo transparente (e então o personagem pode sair do anel)? `foto` já vem
+ * pronta para carregar; `null` = ainda lendo, ou não há cópia para ler.
  */
-function useFundoTransparente(token: Token | undefined): boolean | null {
-  const foto = token?.imageData ?? token?.image ?? null
+function useFundoTransparente(foto: string | null): boolean | null {
   const [lida, setLida] = useState<{ foto: string; transparente: boolean } | null>(null)
   useEffect(() => {
-    if (foto === null || !isTokenPhotoData(foto)) return
+    if (foto === null) return
     let vale = true
-    textureFromDataUrl(foto)
+    texturaDaForma(foto)
       .then((textura) => {
         if (vale) setLida({ foto, transparente: recorteDaArte(textura) !== null })
       })
@@ -186,14 +186,19 @@ export function ItensDaAparenciaDaFicha({ tokenId, aberta, onAbrir, formaRef, au
   const batalhasOnePiece = useBatalhaStore((state) => state.cenas)
   const batalhasDragonBall = useBatalhaDBTStore((state) => state.cenas)
   const daCena = useMapStore((state) => state.map.visualDasFichas)
-  const fundoTransparente = useFundoTransparente(token)
+  const resolverImagem = useImagemDaMesa()
+  const personagem = token === undefined || token.characterId === null ? undefined : personagens.find((p) => p.id === token.characterId)
+  // A imagem que a ficha ligada dá ao token, como no mapa (`formasVisiveisDoMapa`): a transformação ligada, senão o retrato.
+  const daFicha = token === undefined || personagem === undefined ? null : (imagemDaFormaNoToken(token, personagem, sistema) ?? retratoNoToken(token, personagem))
+  // Sem ela, a foto do próprio token, lida da cópia embutida: o caminho do disco não se lê daqui.
+  const daCopia = token?.imageData ?? token?.image ?? null
+  const fundoTransparente = useFundoTransparente(daFicha !== null ? resolverImagem(daFicha) : isTokenPhotoData(daCopia) ? daCopia : null)
   // O menu abriu: as 9 miniaturas ficam prontas nas folgas, antes de o mouse chegar em "Aura ›".
   useEffect(() => {
     aquecerMiniaturasDaAura(TIPOS_DE_AURA, ladoDaMiniatura())
   }, [])
   if (token === undefined) return null
 
-  const personagem = token.characterId === null ? undefined : personagens.find((p) => p.id === token.characterId)
   const formas = personagem === undefined ? [] : formasParaMudar(personagem, sistema)
   const naBatalha = tokenNaBatalha(idDaCena ?? idDoMapa, token.characterId, { onePiece: batalhasOnePiece, dragonBall: batalhasDragonBall })
   const motivoDaForma = personagem === undefined ? MOTIVO_SEM_FICHA : formas.length === 0 ? MOTIVO_SEM_FORMA : naBatalha ? MOTIVO_NA_BATALHA : null
@@ -268,7 +273,7 @@ export function ItensDaAparenciaDaFicha({ tokenId, aberta, onAbrir, formaRef, au
   const comAro = molduraDaFicha(daCena, token) !== null
   const dicaDaSaida = fundoTransparente === false ? IMAGEM_OPACA : (daCena?.sai ?? 0) === 0 ? NAO_SAI_NA_CENA : null
   const peDaMoldura =
-    !comAro || tokenPhotoRef(token) === null ? undefined : dicaDaSaida !== null ? (
+    !comAro || (daFicha === null && tokenPhotoRef(token) === null) ? undefined : dicaDaSaida !== null ? (
       <p className="lb-menusel__motivo">{dicaDaSaida}</p>
     ) : (
       <button type="button" role="menuitemcheckbox" tabIndex={-1} aria-checked={sai} className="lb-portamenu__item lb-menusel__pai" onPointerEnter={(event) => event.currentTarget.focus()} onClick={alternarSaida}>

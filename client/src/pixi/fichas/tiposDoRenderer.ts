@@ -113,6 +113,8 @@ export interface TokensRenderer {
   cancelarAnimacoes: () => void
   /** D4 da batalha (`pixi/impactoNasFichas.ts`): o invólucro desenhado da ficha, para o recuo e o tombo. */
   involucroDe?: (tokenId: string) => Container | null
+  /** O y, contado do centro da ficha, do que ela tem mais alto na tela (a cabeça que sai da moldura, a marca, o selo, o balão); `null` = pino. */
+  altoDe?: (tokenId: string) => number | null
   /**
    * CAMPO DE BATALHA: a ficha sob o mouse (`null` = nenhuma). Na batalha a
    * barra de vida só aparece com o mouse em cima ou logo depois de mudar.

@@ -38,7 +38,8 @@ import { TOKEN_LOCK_LABEL, drawTokenLock } from '../../pixi/drawTokenLock'
 import { TOKEN_FROST_LABEL, drawTokenFrozen } from '../../pixi/drawTokenFrozen'
 import { tokenLabelObstacles, type LabelObstacle } from '../../pixi/drawRoomNames'
 import { applyTokenTouch } from '../tokenTouch'
-import { criarBalaoDaFala, escreverNoBalao, posarBalao, topoDaFicha, type BalaoDaFala } from '../../pixi/fichas/balaoDaFala'
+import { peDosSelos, topoDaFicha } from '../../pixi/fichas/altoDaFicha'
+import { criarBalaoDaFala, encostarBalao, escreverNoBalao, posarBalao, type BalaoDaFala } from '../../pixi/fichas/balaoDaFala'
 import { drawFacingNib, facingLabelOffset, tokenFacing } from '../facingMarker'
 import { syncTurn, type TokenTurns } from '../tokenTurn'
 import { lastSeenLabel, type LastSeenGhost } from '../lastSeen'
@@ -186,7 +187,7 @@ export function paintTokenView(view: TokenView, token: Token, grid: number, own:
   const temFoto = forma !== null || tokenPhotoRef(token) !== null
   // Já resolvida pelo mestre: a escolha da ficha e a da cena não chegam aqui.
   const daFicha = lerMolduraNaTela(token.molduraNaTela)
-  view.refazerOVisual = () => {
+  const vestir = () => {
     const moldura = view.semMoldura ? null : daFicha
     const dentro = raioDaFoto(radius, moldura)
     view.body.clear()
@@ -218,13 +219,18 @@ export function paintTokenView(view: TokenView, token: Token, grid: number, own:
       .circle(0, 0, radius - TOKEN_FRAME_WIDTH / 2)
       .stroke({ width: TOKEN_FRAME_WIDTH, color: chosen ?? (own ? TOKEN_FRAME_COLOR : OTHER_TOKEN_COLOR) })
   }
+  view.refazerOVisual = () => {
+    vestir()
+    // A condição que o mestre marcou chega junto com a ficha (o recorte de
+    // lib/fogFilter.ts só deixa passar ficha que este jogador pode ver). O
+    // personagem que sai da moldura a leva para cima da cabeça dele.
+    drawTokenConditions(view.marks, tokenConditionsOf(token), radius, grid, condicoesPropriasOf(token), view.moldura?.cabeca ?? null)
+    porNoAlto(view)
+  }
   view.refazerOVisual()
   // Barra de vida: a mesma do mestre, e o nome desce para baixo dela.
   const health = readTokenHealth(token.health)
   drawTokenHealthBar(view.bar, radius, health)
-  // A condição que o mestre marcou chega junto com a ficha (o recorte de
-  // lib/fogFilter.ts só deixa passar ficha que este jogador pode ver).
-  drawTokenConditions(view.marks, tokenConditionsOf(token), radius, grid, condicoesPropriasOf(token))
   // OLHOS DO GUARDA: a marca que o recorte pôs no guarda que este jogador vê.
   drawWatchAlert(view.alert, watchAlertOf(token), radius)
   // O que ela está dizendo: só chega a fala da ficha que este jogador vê. O lugar e o tamanho são do zoom (`sizeTokenView`).
@@ -450,6 +456,17 @@ export function syncSelosDaVista(view: TokenView, conteudo: string, cameraScale:
     view.selos = texto
   }
   pintarTextoDosSelos(texto, conteudo, view.radius, cameraScale)
+  porNoAlto(view)
+}
+
+function altoSemFala(view: TokenView): number {
+  return topoDaFicha(view.radius, [view.marks, view.alert, view.selos], view.moldura?.cabeca ?? null)
+}
+
+/** Os selos e o balão da fala acima da cabeça e das marcas (`pixi/fichas/altoDaFicha.ts`): na pintura, no texto novo e quando a foto chega. */
+function porNoAlto(view: TokenView): void {
+  if (view.selos !== null) view.selos.position.y = peDosSelos(view.radius, view.marks, view.moldura?.cabeca ?? null)
+  if (view.fala !== null) encostarBalao(view.fala, altoSemFala(view))
 }
 
 function escreverAFala(view: TokenView, fala: string): void {
@@ -546,7 +563,7 @@ export function sizeTokenView(view: TokenView, cameraScale: number, showNames: b
   if (view.selos !== null) escalarTextoDosSelos(view.selos, cameraScale)
   // O balão da fala também não segue "Mostrar nomes". Quem fala vem para a frente: a ficha vizinha não o cobre.
   if (view.fala !== null) {
-    posarBalao(view.fala, topoDaFicha(view.radius, [view.marks, view.alert, view.selos]), cameraScale)
+    posarBalao(view.fala, altoSemFala(view), cameraScale)
     if (view.fala.raiz.visible) view.wrapper.zIndex = Z_DE_QUEM_FALA
   }
   if (view.pino === null) {

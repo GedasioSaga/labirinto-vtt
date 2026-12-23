@@ -93,6 +93,7 @@ export function ensureGraphics(entry: TokenEntry): Graphics {
   if (entry.sprite) {
     entry.moldura = soltarMoldura(entry.moldura)
     entry.reencaixar = null
+    entry.porNoAlto = null
     entry.wrapper.removeChild(entry.sprite)
     entry.sprite.destroy()
     entry.sprite = null

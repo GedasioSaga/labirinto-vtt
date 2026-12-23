@@ -133,6 +133,8 @@ export interface TokenEntry {
   moldura: VistaDaMoldura | null
   /** Encaixa a foto e a moldura de novo com as medidas da última pintura: a textura chega depois dela. */
   reencaixar: (() => void) | null
+  /** Põe as marcas e os selos acima da cabeça que a moldura deixou sair. Como o `reencaixar`, roda de novo quando a textura chega. */
+  porNoAlto: (() => void) | null
   ring: Graphics
   /** Anel da VEZ (`TURN_RING_*`): Graphics próprio, e não um traço a mais em
    *  `ring`, porque é ele que pulsa (escala e transparência). Nasce só na

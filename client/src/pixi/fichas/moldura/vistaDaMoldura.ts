@@ -29,6 +29,8 @@ export interface VistaDaMoldura {
   saida: Sprite | null
   /** Os pedaços do anel de fora que a cabeça não cobre; `null` = o anel inteiro. Ver `anelSemACabeca`. */
   livres: readonly Arco[] | null
+  /** O y do alto do personagem, já com o giro dele; `null` = imagem que não sai do anel. Quem usa: `fichas/altoDaFicha.ts`. */
+  cabeca: number | null
   /** O aro que a ficha quer agora. */
   aro: Pick<EntradaDaMoldura, 'moldura' | 'raio' | 'cor'>
   /** Veste o aro que ela quer; sem ele pintado ainda, o de antes fica até o quadro em que ele estiver. */
@@ -91,6 +93,7 @@ function novaVista(aro: VistaDaMoldura['aro']): VistaDaMoldura {
     campo: null,
     saida: null,
     livres: null,
+    cabeca: null,
     aro,
     vestirOAro: () => {
       if (vista.moldura.destroyed) return
@@ -126,6 +129,7 @@ export function sincronizarMoldura(atual: VistaDaMoldura | null, entrada: Entrad
   const vista = atual ?? novaVista(aro)
   vista.aro = aro
   vista.livres = null
+  vista.cabeca = null
   const daFoto = raioDaFoto(raio, moldura)
   vista.vestirOAro()
   porAoLado(wrapper, vista.moldura, 'embaixo', aneis)
@@ -157,6 +161,7 @@ export function sincronizarMoldura(atual: VistaDaMoldura | null, entrada: Entrad
   // A foto e o pedaço que sai são o mesmo desenho, no mesmo lugar: giram juntos em volta do centro da ficha.
   const cos = Math.cos(foto.rotation)
   const sen = Math.sin(foto.rotation)
+  vista.cabeca = (encaixe.y + (recorte.alto - 0.5) * textura.height * encaixe.escala) * cos
   foto.scale.set(encaixe.escala)
   foto.position.set(encaixe.x * cos - encaixe.y * sen, encaixe.x * sen + encaixe.y * cos)
   const peca = moldura.sai > 0 ? saidaDaMoldura(textura, encaixe, moldura, raio) : null
