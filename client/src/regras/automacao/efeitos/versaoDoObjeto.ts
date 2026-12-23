@@ -11,6 +11,7 @@
 import { comPegadaDaVersao } from '../../../lib/doMobilia/tamanhoDaVersao'
 import { normalizarVersaoDoMovel, versaoEmVigor } from '../../../lib/mobilia/versoes'
 import type { MapData, Prop } from '../../../types/map'
+import { trocadoComOsDeCima } from '../../interior/oQueEstaEmCima'
 import type { AplicadorDeEfeitos } from '../aplicador'
 import { comMapa, type MundoDaAutomacao } from '../mundo'
 
@@ -29,7 +30,7 @@ function comVersao(mapa: MapData, propId: string, versao: string): MapData {
   const gravada = normalizarVersaoDoMovel(alvo.mobilia, versao)
   const { mobiliaVersao: _antiga, ...semVersao } = comPegadaDaVersao(alvo, versao, mapa.grid)
   const novo: Prop = gravada === undefined ? semVersao : { ...semVersao, mobiliaVersao: gravada }
-  return { ...mapa, props: mapa.props.map((p) => (p === alvo ? novo : p)) }
+  return trocadoComOsDeCima(mapa, { ...mapa, props: mapa.props.map((p) => (p === alvo ? novo : p)) }, propId)
 }
 
 export const efeitoDeVersao: AplicadorDeEfeitos<MundoDaAutomacao> = {

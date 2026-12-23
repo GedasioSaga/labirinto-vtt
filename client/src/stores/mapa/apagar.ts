@@ -1,0 +1,54 @@
+/** Tirar itens do mapa: o Delete, o Ctrl+X e a borracha passam por aqui, com a mesma regra do que está em cima dos móveis. */
+import { comOSegredoDeBaixo } from '../../regras/interior/oQueEstaEmCima'
+import * as mapFactory from '../../lib/mapFactory'
+import { semItensDoTerreno } from '../../lib/terrenoNaSelecao'
+import { semCarimbos } from '../../lib/carimbos'
+import type { SelectionSet } from '../../lib/selectionModel'
+import type { MapData } from '../../types/map'
+import { useToastStore } from '../toastStore'
+import { CHAVE_DOS_TRAVADOS, textoDosTravadosQueFicaram } from './textos'
+
+/**
+ * O mapa sem os itens. Despacho por `item.kind`, que reusa mapFactory direto (as mesmas funções que os removers de 1 item
+ * chamam por baixo), sem passar pelas ações com histórico próprio. O que ficou no ar sobre um móvel que a jogadora não
+ * recebia vira secreto (`comOSegredoDeBaixo`). Quem sai é a conta de `separarOsTravados`.
+ */
+export function semOsItens(map: MapData, itens: SelectionSet): MapData {
+  let next = map
+  // Carimbos aos milhares: juntos, um filtro só no fim (não um por item).
+  // Fase 4: águas e riscos do Barranco também, no mesmo passo.
+  const carimbos = new Set<string>()
+  const aguas = new Set<string>()
+  const riscos = new Set<string>()
+  const abismos = new Set<string>()
+  const objetos: string[] = []
+  for (const item of itens) {
+    switch (item.kind) {
+      case 'token': next = mapFactory.removeToken(next, item.id); break
+      case 'wall': next = mapFactory.removeWall(next, item.id); break
+      case 'light': next = mapFactory.removeLight(next, item.id); break
+      case 'region': next = mapFactory.removeRegion(next, item.id); break
+      case 'stair': next = mapFactory.removeStair(next, item.id); break
+      case 'prop': next = mapFactory.removeProp(next, item.id); objetos.push(item.id); break
+      case 'drawing': next = mapFactory.removeDrawing(next, item.id); break
+      case 'floor': next = mapFactory.removeFloorPiece(next, item.id); break
+      case 'carimbo': carimbos.add(item.id); break
+      case 'pin': next = mapFactory.removePin(next, item.id); break
+      case 'zone': next = mapFactory.removeConcealZone(next, item.id); break
+      case 'agua': aguas.add(item.id); break
+      case 'barranco': riscos.add(item.id); break
+      case 'abismo': abismos.add(item.id); break
+      default: {
+        // Exaustivo pelo compilador: tipo novo em `SelectionKind` sem regra de apagar não compila.
+        const semRegra: never = item.kind
+        throw new Error(`removeSelected: tipo sem regra de apagar: ${String(semRegra)}`)
+      }
+    }
+  }
+  return comOSegredoDeBaixo(map, semItensDoTerreno(semCarimbos(next, carimbos), aguas, riscos, abismos), objetos)
+}
+
+/** "1 item travado ficou. Destrave para apagar.": um aviso só, mesmo com a borracha arrastada por várias mesas. */
+export function avisarDosTravados(quantos: number): void {
+  if (quantos > 0) useToastStore.getState().push('info', textoDosTravadosQueFicaram(quantos, 'item'), undefined, { chave: CHAVE_DOS_TRAVADOS })
+}

@@ -581,7 +581,10 @@ export function ConteudoDoObjetoFicha({ prop }: { prop: Prop }) {
               const reposto = objetoReposto(prop)
               updateProp(prop.id, { conteudo: reposto.conteudo, mobilia: reposto.mobilia, width: reposto.width, height: reposto.height })
               botaoItensRef.current?.focus()
-              useToastStore.getState().push('info', 'Fechado e reposto, com o mesmo conteúdo.', DESFAZER_MS, { actions: [{ label: 'Desfazer', run: () => updateProp(prop.id, antes) }] })
+              // Nada mudou depois: o Ctrl+Z devolve também o lugar exato do que está em cima. Mudou: só o objeto volta.
+              const depois = useMapStore.getState().map
+              const desfazer = () => (useMapStore.getState().map === depois ? useMapStore.getState().undo() : updateProp(prop.id, antes))
+              useToastStore.getState().push('info', 'Fechado e reposto, com o mesmo conteúdo.', DESFAZER_MS, { actions: [{ label: 'Desfazer', run: desfazer }] })
             }}
           >
             Fechar e repor

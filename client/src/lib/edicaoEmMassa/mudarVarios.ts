@@ -198,21 +198,19 @@ export interface OQueSai {
   readonly apagar: SelectionSet
   /** Eles e, no fim, o que está solto em cima dos móveis deles. */
   readonly comOsDeCima: SelectionSet
-  /** Os objetos travados em cima de um móvel que sai: ficam no mapa. */
-  readonly ficamEmCima: readonly string[]
-  /** Quantos travados ficam ao todo, para o aviso. */
+  /** Quantos travados ficam ao todo, para o aviso: os escolhidos e os que estão em cima de um móvel que sai. */
   readonly ficam: number
 }
 
 /**
- * O que o Delete e o recortar levam: com 2 ou mais escolhidos, o travado fica. Um só, escolhido de propósito (o laço e o
+ * O que o Delete, o recortar e a borracha levam: com 2 ou mais escolhidos, o travado fica. Um só, escolhido de propósito (o laço e o
  * Ctrl+A pulam os travados), segue saindo como sempre. O que está em cima dos móveis que saem vai junto, menos o que tem
  * cadeado (o dele ou o da camada), com um escolhido ou com vários: esse o mestre não escolheu.
  */
 export function separarOsTravados(map: MapData, selecao: SelectionSet): OQueSai {
   const { soltos, travados } = selecao.length < 2 ? { soltos: selecao, travados: [] } : separar(map, selecao)
   const emCima = selecaoComOsDeCima(map, soltos).slice(soltos.length)
-  if (emCima.length === 0) return { apagar: soltos, comOsDeCima: soltos, ficamEmCima: [], ficam: travados.length }
+  if (emCima.length === 0) return { apagar: soltos, comOsDeCima: soltos, ficam: travados.length }
   const camadas = contextoDeCamadas(map)
   const presos = new Set(map.props.flatMap((prop) => (camadas.podeMexer('objeto', prop) ? [] : [prop.id])))
   const ficamEmCima = emCima.flatMap(({ id }) => (presos.has(id) ? [id] : []))
@@ -221,7 +219,6 @@ export function separarOsTravados(map: MapData, selecao: SelectionSet): OQueSai 
   return {
     apagar: soltos,
     comOsDeCima: [...soltos, ...emCima.filter(({ id }) => !presos.has(id))],
-    ficamEmCima,
     ficam: travados.length + ficamEmCima.filter((id) => !contados.has(chaveDoItem({ kind: 'prop', id }))).length,
   }
 }

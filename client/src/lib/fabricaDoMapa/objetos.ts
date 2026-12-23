@@ -24,6 +24,7 @@ import { ehMovelDeVento, formaDoMoinho, ventoDoMovel, type FormaDoMoinho, type V
 import { CASAS_DO_TAMANHO_DO_FOGO, tamanhoDoFogo, type TamanhoDoFogo } from '../mobilia/fogo'
 import { ehMovelQueAcende } from '../mobilia/fogoDeCasa'
 import { contextoDeCamadas } from '../camadas/consulta'
+import { trocadoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 
 export function addProp(map: MapData, prop: Prop): MapData {
   return { ...map, props: [...map.props, prop] }
@@ -31,6 +32,11 @@ export function addProp(map: MapData, prop: Prop): MapData {
 
 export function removeProp(map: MapData, propId: string): MapData {
   return { ...map, props: map.props.filter((p) => p.id !== propId) }
+}
+
+/** O mapa com `alvo` trocado por `novo` no mesmo lugar, para a troca que pode mudar a pegada: o que está em cima vai junto. */
+function comOMovelTrocado(map: MapData, alvo: Prop, novo: Prop): MapData {
+  return trocadoComOsDeCima(map, { ...map, props: map.props.map((p) => (p === alvo ? novo : p)) }, alvo.id)
 }
 
 /** "Pôr por cima" ou "Pôr por baixo" do menu do botão direito no objeto. */
@@ -89,7 +95,7 @@ export function setPropLayer(map: MapData, propId: string, layer: Prop['layer'])
 export function trocarTipoDoMovel(map: MapData, propId: string, tipo: TipoMobilia): MapData {
   const alvo = map.props.find((p) => p.id === propId)
   if (alvo?.mobilia === undefined || alvo.mobilia === tipo) return map
-  return { ...map, props: map.props.map((p) => (p === alvo ? movelComOutroTipo(p, tipo, map.grid) : p)) }
+  return comOMovelTrocado(map, alvo, movelComOutroTipo(alvo, tipo, map.grid))
 }
 
 /**
@@ -102,7 +108,7 @@ export function trocarTipoDoMovel(map: MapData, propId: string, tipo: TipoMobili
 export function trocarVistaDoMovel(map: MapData, propId: string, vista: VistaMobilia): MapData {
   const alvo = map.props.find((p) => p.id === propId)
   if (alvo === undefined || !aceitaVista(alvo.mobilia) || vistaDoMovel(alvo) === vista) return map
-  return { ...map, props: map.props.map((p) => (p === alvo ? movelComOutraVista(p, vista, map.grid) : p)) }
+  return comOMovelTrocado(map, alvo, movelComOutraVista(alvo, vista, map.grid))
 }
 
 /**
@@ -152,7 +158,7 @@ export function trocarFormaDaPilha(map: MapData, propId: string, forma: FormaDaP
   const alvo = map.props.find((p) => p.id === propId)
   if (alvo === undefined || formaDaPilhaDoMovel(alvo) === undefined || formaDaPilhaDoMovel(alvo) === forma) return map
   const trocado = movelComOutraFormaDaPilha(alvo, forma, map.grid)
-  return trocado === alvo ? map : { ...map, props: map.props.map((p) => (p === alvo ? trocado : p)) }
+  return trocado === alvo ? map : comOMovelTrocado(map, alvo, trocado)
 }
 
 /**
@@ -252,8 +258,7 @@ export function trocarVersaoDoMovel(map: MapData, propId: string, versao: string
   const alvo = map.props.find((p) => p.id === propId)
   if (alvo === undefined) return map
   const trocado = movelComOutraVersao(alvo, versao, map.grid)
-  if (trocado === alvo) return map
-  return { ...map, props: map.props.map((p) => (p === alvo ? trocado : p)) }
+  return trocado === alvo ? map : comOMovelTrocado(map, alvo, trocado)
 }
 
 /**
@@ -266,8 +271,7 @@ export function trocarTamanhoDoFogo(map: MapData, propId: string, tamanho: Taman
   const alvo = map.props.find((p) => p.id === propId)
   if (alvo?.mobilia !== 'fogo' || tamanhoDoFogo(alvo.width, alvo.height, map.grid) === tamanho) return map
   const casas = CASAS_DO_TAMANHO_DO_FOGO[tamanho]
-  const novo = { ...alvo, width: casas.largura * map.grid, height: casas.altura * map.grid }
-  return { ...map, props: map.props.map((p) => (p === alvo ? novo : p)) }
+  return comOMovelTrocado(map, alvo, { ...alvo, width: casas.largura * map.grid, height: casas.altura * map.grid })
 }
 
 /**

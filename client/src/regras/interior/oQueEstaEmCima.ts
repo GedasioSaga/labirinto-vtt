@@ -4,6 +4,7 @@
  * vela), com o centro na pegada girada do móvel, no mesmo piso. Sem id guardado: apagar a mesa não deixa referência
  * pendurada, e nenhum id de móvel secreto vai ao jogador.
  */
+import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { ehMovelDoChao, ficaEmCima } from '../../lib/doMobilia/catalogo'
 import { canInteract } from '../../lib/itemTransform'
 import { ehConstrucao } from '../../lib/mobilia/construcoes'
@@ -125,16 +126,40 @@ export function emCimaDeEscondido(peca: Prop, props: readonly Prop[], ficaDeFora
   return props.some((m) => m.id !== peca.id && pisoDe(m) === pisoDe(peca) && segura(m) && centroNaPegada(peca, m) && (m.hidden === true || m.secret === true || ficaDeFora(m)))
 }
 
+/** `emCimaDeEscondido` com o mapa inteiro do mestre: o móvel de baixo é secreto, oculto ou está numa camada que os jogadores não veem. */
+export function escondidaPeloDeBaixo(map: MapData, peca: Prop): boolean {
+  const camadas = contextoDeCamadas(map)
+  return emCimaDeEscondido(peca, map.props, (movel) => !camadas.jogadorVeItem('objeto', movel))
+}
+
 /**
- * O que FICOU no mapa quando o móvel de baixo saiu (o travado, `ficaram`): se a jogadora não o recebia por causa do móvel, ele
- * passa a secreto. Sozinho, apareceria na tela dela na hora em que o mestre apagasse a mesa secreta. O Ctrl+Z devolve os dois.
+ * Depois de tirar ou trocar os móveis `mexidos`: o que a jogadora não recebia por estar em cima de um deles, e agora
+ * receberia sozinho no ar, passa a secreto. Vale para o travado que ficou quando a mesa secreta saiu, para o que o mestre
+ * pôs na mesa que virou tapete e para o próprio prato trocado por cadeira. Nada a esconder = o mesmo `depois`.
  */
-export function comOSegredoDeBaixo<M extends Pick<MapData, 'props'>>(antes: M, depois: M, ficaram: readonly string[], ficaDeFora: (movel: Prop) => boolean): M {
-  if (ficaram.length === 0) return depois
-  const ids = new Set(ficaram)
-  const noMapa = new Set(depois.props.map((p) => p.id))
-  const sairam = antes.props.filter((p) => !noMapa.has(p.id))
-  return { ...depois, props: depois.props.map((p) => (ids.has(p.id) && emCimaDeEscondido(p, sairam, ficaDeFora) ? { ...p, secret: true } : p)) }
+export function comOSegredoDeBaixo<M extends MapData>(antes: M, depois: M, mexidos: readonly string[]): M {
+  if (mexidos.length === 0) return depois
+  const perto = new Set(comOsDeCima(antes, mexidos))
+  const eram = new Map(antes.props.filter((p) => perto.has(p.id)).map((p) => [p.id, p]))
+  const apareceria = (p: Prop): boolean => {
+    const era = eram.get(p.id)
+    return era !== undefined && escondidaPeloDeBaixo(antes, era) && !escondidaPeloDeBaixo(depois, p)
+  }
+  const segredos = new Set(depois.props.filter(apareceria).map((p) => p.id))
+  return segredos.size === 0 ? depois : { ...depois, props: depois.props.map((p) => (segredos.has(p.id) ? { ...p, secret: true } : p)) }
+}
+
+/**
+ * Depois de trocar o móvel `id` por outro no mesmo lugar (o tipo, a vista, a versão, a forma, o tamanho, "Fechar e repor"):
+ * o que está em cima dele vai para dentro da pegada nova, e o móvel que já não segura nada não deixa segredo no ar.
+ */
+export function trocadoComOsDeCima<M extends MapData>(antes: M, depois: M, id: string): M {
+  const era = antes.props.find((p) => p.id === id)
+  const agora = depois.props.find((p) => p.id === id)
+  if (era === undefined || agora === undefined) return depois
+  const mudouDeTamanho = era.width !== agora.width || era.height !== agora.height
+  const juntos = mudouDeTamanho && segura(agora) ? { ...depois, props: noTamanhoComOsDeCima(depois.props, id, antes.props) } : depois
+  return comOSegredoDeBaixo(antes, juntos, [id])
 }
 
 /**

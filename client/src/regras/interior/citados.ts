@@ -3,6 +3,7 @@ import type { Periodo } from '../../types/mapa/ambiente'
 import type { Desafio } from '../../types/mapa/desafios'
 import { estatuasDoPuzzle } from '../../puzzles/estatuas/estatuas'
 import { noPoligono } from './gradeDaSala'
+import { comOSegredoDeBaixo } from './oQueEstaEmCima'
 
 type MinigameDoPino = Desafio['minigame']
 
@@ -129,6 +130,12 @@ export function objetosDoComodo(map: Pick<MapData, 'regions' | 'props'>, sala: R
   })
 }
 
+/** O mapa sem os móveis `tirados`. O que fica em cima de um que era secreto (o travado, o citado) segue fora da vista. */
+function semOsMoveis<M extends MapData>(map: M, tirados: readonly string[]): M {
+  const sai = new Set(tirados)
+  return comOSegredoDeBaixo(map, { ...map, props: map.props.filter((p) => !sai.has(p.id)) }, tirados)
+}
+
 /**
  * Trocar os móveis da sala: tira os soltos que ninguém cita; o resto fica no mesmo x, y e giro. Os citados que
  * ficaram voltam com quem os cita, para o aviso. Sala que não existe: o mapa igual.
@@ -147,8 +154,7 @@ export function trocarOsMoveis<M extends MapData>(map: M, salaId: string, fora: 
     else ficaram.push({ propId: p.id, tipo: p.mobilia ?? null, citacoes })
   }
   if (tirados.length === 0) return { map, tirados, ficaram }
-  const sai = new Set(tirados)
-  return { map: { ...map, props: map.props.filter((p) => !sai.has(p.id)) }, tirados, ficaram }
+  return { map: semOsMoveis(map, tirados), tirados, ficaram }
 }
 
 /**
@@ -171,6 +177,5 @@ export function tirarOsSoltos<M extends MapData>(map: M, ids: readonly string[],
     else ficaram.push({ propId: p.id, tipo: p.mobilia ?? null, citacoes: citacoes ?? [] })
   }
   if (tirados.length === 0) return { map, tirados, ficaram }
-  const sai = new Set(tirados)
-  return { map: { ...map, props: map.props.filter((p) => !sai.has(p.id)) }, tirados, ficaram }
+  return { map: semOsMoveis(map, tirados), tirados, ficaram }
 }

@@ -15,6 +15,7 @@ import {
 import { comPiso, pisoDe } from './pisos'
 import type { AlcancePeloObjeto } from './tipoDoAlcancePeloObjeto'
 import { alcancaPino } from '../regras/alcance'
+import { comOSegredoDeBaixo, escondidaPeloDeBaixo } from '../regras/interior/oQueEstaEmCima'
 
 /**
  * ITEM NO MAPA (entrega 5 dos sistemas de RPG) — regras puras do item que o
@@ -229,9 +230,10 @@ export function trocarFormaDoItem(map: MapData, id: string, forma: FormaDoItem):
   const { prop } = alvo
   if (forma === 'pino') {
     const pino = comPiso(pinoDeItem(id, { x: prop.x, y: prop.y }, alvo.item), prop.piso)
-    if (prop.secret === true) pino.secret = true
+    // O pino não fica em cima de nada: o item da mesa secreta apareceria para a jogadora.
+    if (prop.secret === true || escondidaPeloDeBaixo(map, prop)) pino.secret = true
     if (prop.locked === true) pino.locked = true
-    return { ...map, props: map.props.filter((p) => p.id !== id), pins: [...map.pins, pino] }
+    return comOSegredoDeBaixo(map, { ...map, props: map.props.filter((p) => p.id !== id), pins: [...map.pins, pino] }, [id])
   }
   return { ...map, props: map.props.map((p) => (p.id === id ? objetoNaOutraForma(p, forma, ladoNoChao(map.grid)) : p)) }
 }

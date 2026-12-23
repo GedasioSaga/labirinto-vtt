@@ -10,26 +10,35 @@ import * as modeloDeCamadas from '../../lib/camadas/modelo'
 import { avisoDoMover, moverParaCamada as moverItensParaCamada, MOTIVO_CAMADA_PADRAO, nomeDaCamada, type RefDeItem } from '../../lib/camadas/mover'
 import { avisarViradaParaV2 } from '../../lib/camadas/avisoDaVirada'
 import { selectionOfItem } from '../../lib/selectionModel'
-import { comOsDeCima, giradoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
+import { comOsDeCima, giradoComOsDeCima, trocadoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
+import { separarOsTravados } from '../../lib/edicaoEmMassa/mudarVarios'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
+import { avisarDosTravados, semOsItens } from './apagar'
 import { selecaoQueSobra, escolhaNoPainel, selecaoNoPainel } from './selecao'
 
 export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
   const { set, get, withHistory } = ctx
   return {
     addProp: (prop) => withHistory((map) => mapFactory.addProp(map, prop)),
-    removeProp: (id) => withHistory((map) => mapFactory.removeProp(map, id)),
+    // A borracha: um só, com a regra do Delete para o que está em cima dele.
+    removeProp: (id) => {
+      const sai = separarOsTravados(get().map, [{ kind: 'prop', id }])
+      withHistory((map) => semOsItens(map, sai.comOsDeCima))
+      avisarDosTravados(sai.ficam)
+    },
     reordenarObjetos: (ids, lado) => {
       if (mapFactory.reordenarObjetos(get().map, ids, lado) === get().map) return
       withHistory((map) => mapFactory.reordenarObjetos(map, ids, lado))
     },
     moveProp: (id, x, y) => withHistory((map) => mapFactory.setPropPosition(map, id, x, y)),
-    updateProp: (id, patch) => withHistory((map) => ({
-      ...map,
+    updateProp: (id, patch) => withHistory((map) => {
       // O campo Rotação da ficha gira junto o que está em cima do móvel, como a alça.
-      props: ('rotation' in patch ? giradoComOsDeCima(map.props, id, patch.rotation) : map.props).map((p) => (p.id === id ? { ...p, ...patch } : p)),
-    })),
+      const girado = 'rotation' in patch ? { ...map, props: giradoComOsDeCima(map.props, id, patch.rotation) } : map
+      const depois = { ...girado, props: girado.props.map((p) => (p.id === id ? { ...p, ...patch } : p)) }
+      // "Fechar e repor" muda o tipo e o tamanho: o que está em cima entra na pegada nova, também como na alça.
+      return 'width' in patch || 'height' in patch || 'mobilia' in patch ? trocadoComOsDeCima(girado, depois, id) : depois
+    }),
     trocarFormaDoItem: (id, forma) => {
       const antes = get().map
       const depois = trocarForma(antes, id, forma)

@@ -22,6 +22,7 @@ import {
 } from '../roomRotation'
 import { canInteract } from '../itemTransform'
 import { addDoorOnWall } from './portas'
+import { comOSegredoDeBaixo } from '../../regras/interior/oQueEstaEmCima'
 
 export function addRegion(map: MapData, region: Region): MapData {
   return { ...map, regions: [...map.regions, region] }
@@ -38,7 +39,7 @@ export function removeRegion(map: MapData, regionId: string): MapData {
   const apagada = map.regions.find((r) => r.id === regionId)
   const deOutroPiso = (item: NoPiso): boolean => apagada !== undefined && pisoDe(item) !== pisoDe(apagada)
   const daSala = (w: Wall): boolean => w.regionId !== undefined && ids.has(w.regionId)
-  return {
+  const semASala: MapData = {
     ...semOQueMoraNasSalas(map, ids),
     regions: map.regions
       .filter((r) => !ids.has(r.id))
@@ -48,6 +49,8 @@ export function removeRegion(map: MapData, regionId: string): MapData {
       .map((w) => (daSala(w) ? paredeSolta(w) : w)),
     props: planta.moveis.size === 0 ? map.props : map.props.filter((p) => !planta.moveis.has(p.id)),
   }
+  // O que o mestre pôs à mão em cima de um móvel da planta fica; se o móvel era secreto, continua fora da vista.
+  return comOSegredoDeBaixo(map, semASala, [...planta.moveis])
 }
 
 /** A sala de outro piso que perdeu a de fora. Se era só a de fora que a escondia do jogador, ela mesma passa a ser oculta. */

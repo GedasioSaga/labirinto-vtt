@@ -1,74 +1,27 @@
 /** Fatia da store do mapa: a câmera, a seleção, os grupos, apagar, duplicar, copiar, recortar e colar. */
-import { comOSegredoDeBaixo, selecaoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
+import { selecaoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import * as mapFactory from '../../lib/mapFactory'
 import { areaSelectionBounds } from '../../lib/areaSelection'
 import { groupItems, NO_GROUPS, ungroupItems } from '../../lib/itemGroups'
 import { useToastStore } from '../toastStore'
-import { semItensDoTerreno } from '../../lib/terrenoNaSelecao'
-import { semCarimbos } from '../../lib/carimbos'
-import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { separarOsTravados, type OQueSai } from '../../lib/edicaoEmMassa/mudarVarios'
 import { EMPTY_SELECTION, selectionOfItem, selectionToAreaSelection, isSelectionEmpty, selectionFromItems, toggleSelectionItem, type SelectionSet } from '../../lib/selectionModel'
-import type { MapData } from '../../types/map'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
+import { avisarDosTravados, semOsItens } from './apagar'
 import { barradoPeloGesto } from './gesto'
-import { CHAVE_DOS_TRAVADOS, GROUP_CREATED_TEXT, GROUP_NEEDS_TWO_TEXT, GROUP_UNDONE_TEXT, PORTA_TIRADA_TEXT, UNGROUP_NOTHING_TEXT, textoDosTravadosQueFicaram } from './textos'
+import { GROUP_CREATED_TEXT, GROUP_NEEDS_TWO_TEXT, GROUP_UNDONE_TEXT, PORTA_TIRADA_TEXT, UNGROUP_NOTHING_TEXT } from './textos'
 import { SEM_ESCOLHA, selecaoNoPainel, conjuntoDoShift, selectionBounds } from './selecao'
 import { addClonedEntity, comODentroDaSala, comoNuncaPuxado, snapOffsetToGrid, cloneSelectionInto } from './copias'
 
-/**
- * O mapa sem os itens. Despacho por `item.kind`, que reusa mapFactory direto (as mesmas funções que os removers de 1 item
- * chamam por baixo), sem passar pelas ações com histórico próprio.
- */
-function semOsItens(map: MapData, itens: SelectionSet): MapData {
-  let next = map
-  // Carimbos aos milhares: juntos, um filtro só no fim (não um por item).
-  // Fase 4: águas e riscos do Barranco também, no mesmo passo.
-  const carimbos = new Set<string>()
-  const aguas = new Set<string>()
-  const riscos = new Set<string>()
-  const abismos = new Set<string>()
-  for (const item of itens) {
-    switch (item.kind) {
-      case 'token': next = mapFactory.removeToken(next, item.id); break
-      case 'wall': next = mapFactory.removeWall(next, item.id); break
-      case 'light': next = mapFactory.removeLight(next, item.id); break
-      case 'region': next = mapFactory.removeRegion(next, item.id); break
-      case 'stair': next = mapFactory.removeStair(next, item.id); break
-      case 'prop': next = mapFactory.removeProp(next, item.id); break
-      case 'drawing': next = mapFactory.removeDrawing(next, item.id); break
-      case 'floor': next = mapFactory.removeFloorPiece(next, item.id); break
-      case 'carimbo': carimbos.add(item.id); break
-      case 'pin': next = mapFactory.removePin(next, item.id); break
-      case 'zone': next = mapFactory.removeConcealZone(next, item.id); break
-      case 'agua': aguas.add(item.id); break
-      case 'barranco': riscos.add(item.id); break
-      case 'abismo': abismos.add(item.id); break
-      default: {
-        // Exaustivo pelo compilador: tipo novo em `SelectionKind` sem regra de apagar não compila.
-        const semRegra: never = item.kind
-        throw new Error(`removeSelected: tipo sem regra de apagar: ${String(semRegra)}`)
-      }
-    }
-  }
-  return semItensDoTerreno(semCarimbos(next, carimbos), aguas, riscos, abismos)
-}
-
 export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
   const { set, get, withHistory, avisarOQueFicouDeFora, gravarGrupos, encerrarDigitacao } = ctx
-  const avisarDosTravados = (quantos: number): void => {
-    if (quantos > 0) useToastStore.getState().push('info', textoDosTravadosQueFicaram(quantos, 'item'), undefined, { chave: CHAVE_DOS_TRAVADOS })
-  }
   /**
    * Tira os itens num passo só do Ctrl+Z (1 entrada pro Delete todo, não N) e limpa a seleção. O travado que ficou também
-   * sai da seleção: sozinho nela, o Delete seguinte o levaria. `ficamEmCima`: os travados em cima dos móveis que saem.
+   * sai da seleção: sozinho nela, o Delete seguinte o levaria.
    */
-  const apagarItens = (itens: SelectionSet, ficamEmCima: readonly string[]): void => {
-    withHistory((map) => {
-      const camadas = contextoDeCamadas(map)
-      return comOSegredoDeBaixo(map, semOsItens(map, itens), ficamEmCima, (movel) => !camadas.jogadorVeItem('objeto', movel))
-    })
+  const apagarItens = (itens: SelectionSet): void => {
+    withHistory((map) => semOsItens(map, itens))
     // O pino e a zona abertos no painel que saíram com o conjunto fecham.
     const { selectedPinId, selectedConcealZoneId } = get()
     const saiuOPino = selectedPinId !== null && itens.some((item) => item.kind === 'pin' && item.id === selectedPinId)
@@ -76,12 +29,12 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
     set({ selection: EMPTY_SELECTION, ...(saiuOPino ? { selectedPinId: null } : {}), ...(saiuAZona ? { selectedConcealZoneId: null } : {}) })
   }
   /** O que está solto em cima dos móveis sai junto (22/12/2026, item 15): sozinho, ficaria no ar. */
-  const tirarDoMapa = ({ apagar, comOsDeCima, ficamEmCima }: OQueSai): void => {
+  const tirarDoMapa = ({ apagar, comOsDeCima }: OQueSai): void => {
     // A PORTA SOZINHA sai e a parede fica inteira, um pedaço só (`tirarPorta`),
     // num passo de Ctrl+Z — apagar o pedaço deixava um buraco.
     const porta = mapFactory.portaSozinhaNaSelecao(get().map, apagar)
     if (porta === null) {
-      apagarItens(comOsDeCima, ficamEmCima)
+      apagarItens(comOsDeCima)
       return
     }
     withHistory((map) => mapFactory.tirarPorta(map, porta.id))
@@ -190,7 +143,7 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
       const recortadas = new Set(apagar.flatMap((item) => (item.kind === 'token' ? [item.id] : [])))
       const tochas = map.lights.filter((luz) => luz.attachedTokenId !== undefined && recortadas.has(luz.attachedTokenId))
       // A tocha travada também: ela segue a ficha, e já está na cópia. A porta sozinha segue pelo caminho dela.
-      if (tochas.length > 0) apagarItens(selectionFromItems([...comOsDeCima, ...tochas.map(({ id }) => ({ kind: 'light' as const, id }))]), sai.ficamEmCima)
+      if (tochas.length > 0) apagarItens(selectionFromItems([...comOsDeCima, ...tochas.map(({ id }) => ({ kind: 'light' as const, id }))]))
       else tirarDoMapa(sai)
       return true
     },
