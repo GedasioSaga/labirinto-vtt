@@ -171,6 +171,11 @@ export interface Wall extends NoPiso, NaCamada {
    */
   hidden?: boolean
   /**
+   * A IMAGEM JÁ A DESENHA (22/12/2026, item 27): a parede que veio de um mapa pronto. Nasce com `hidden`, mas não é
+   * segredo: o jogador a conhece como parede comum e só não a pinta (`lib/importarMapa/paredesDaImagem.ts`).
+   */
+  naImagem?: true
+  /**
    * JANELA — deixa a VISÃO passar e continua barrando o PASSO (`blocksMove`
    * vale como sempre). Desenhada como traço duplo fino (`pixi/drawWalls.ts`).
    * Só vale em parede SEM porta: porta tem as regras dela. Numa construção com

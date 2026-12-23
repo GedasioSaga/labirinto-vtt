@@ -47,6 +47,8 @@ function plainWallFor(id: string, from: RegionPoint, to: RegionPoint, look: Wall
   if (look?.camada !== undefined) plain.camada = look.camada
   // ALTURA DA SOMBRA idem (22/12/2026): sem ela, a sombra mudaria de tamanho bem no trecho secreto.
   if (look?.alturaDaSombra !== undefined) plain.alturaDaSombra = look.alturaDaSombra
+  // MAPA PRONTO idem (item 27): a página não pinta a vizinha que a imagem desenha, e o trecho pintado sozinho seria a pista.
+  if (look?.naImagem !== undefined) plain.naImagem = look.naImagem
   if (look?.regionId !== undefined && playerRegionIds.has(look.regionId)) {
     plain.regionId = look.regionId
     if (look.regionEdgeIndex !== undefined) plain.regionEdgeIndex = look.regionEdgeIndex

@@ -8,8 +8,11 @@ import type { MapData, Wall } from '../../types/map'
 
 export type ParedeDaImagem = Wall & { naImagem?: true }
 
-/** Quem a desenha é a imagem. A que o mestre tornou visível na ficha dela sai do recorte sem a marca: é parede comum. */
+/** Veio do mapa pronto. A parede que o mestre tornou visível na ficha dela sai do recorte sem a marca: é parede comum. */
 export const soNaImagem = (parede: ParedeDaImagem): boolean => parede.naImagem === true
+
+/** Com a imagem na tela, esta não se pinta por cima. A porta pinta sempre: aberta ou fechada, a imagem não muda. */
+export const aImagemPinta = (parede: ParedeDaImagem): boolean => soNaImagem(parede) && parede.door === null
 
 export const temParedeDaImagem = (map: Pick<MapData, 'walls'>): boolean => map.walls.some(soNaImagem)
 
@@ -25,7 +28,8 @@ function paraORecorte(parede: ParedeDaImagem): Wall {
   const pronta = paredesProntas.get(parede)
   if (pronta !== undefined) return pronta
   const { naImagem: _marca, hidden, ...comum } = parede
-  const nova: ParedeDaImagem = hidden === true ? { ...comum, naImagem: true } : comum
+  // A porta segue com a marca: a secreta vira parede lisa no recorte e tem de sair igual às vizinhas dela.
+  const nova: ParedeDaImagem = hidden === true || parede.door !== null ? { ...comum, naImagem: true } : comum
   paredesProntas.set(parede, nova)
   jaProntas.add(nova)
   return nova

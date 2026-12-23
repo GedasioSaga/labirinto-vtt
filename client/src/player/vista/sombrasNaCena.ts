@@ -5,6 +5,7 @@
  */
 import { Container, Graphics, type Application } from 'pixi.js'
 import { contextoDoJogador } from '../../lib/camadas/doJogador'
+import { aImagemPinta } from '../../lib/importarMapa/paredesDaImagem'
 import { visibleProps, visibleWalls } from '../../lib/layers'
 import { sombrasNovasLigadas } from '../../lib/sombra'
 import type { Vista } from '../../pixi/mapaDeLuz'
@@ -40,6 +41,8 @@ export interface ContextoDasSombrasNaCena {
   readonly leve: boolean
   readonly pedir: () => void
   readonly buscar: (tokenId: string) => { readonly wrapper: Container; readonly pino: unknown } | null
+  /** A imagem do mestre está na tela dela? A parede que a imagem desenha não ganha sombra por cima (item 27). */
+  readonly temImagem: () => boolean
 }
 
 export function montarSombrasNaCena(
@@ -70,10 +73,11 @@ export function montarSombrasNaCena(
   function cenaDe(mapa: MapData): CenaDoPe | null {
     // `sombrasNovasLigadas` já traz o "Efeitos do mapa" dela e o modo leve (`redesenho.ts`).
     if (ctx.leve || !sombrasNovasLigadas() || mapa.sombras?.ligado !== true) return null
-    const chave = [mapa.walls, mapa.props, mapa.hiddenLayers, mapa.camadasDoJogador]
+    const temImagem = ctx.temImagem()
+    const chave = [mapa.walls, mapa.props, mapa.hiddenLayers, mapa.camadasDoJogador, temImagem]
     if (listas === null || listas.chave.some((v, i) => v !== chave[i])) {
       const camadas = contextoDoJogador(mapa)
-      const paredes = visibleWalls(mapa.walls, mapa.hiddenLayers).filter((w) => camadas.alfa(camadas.camadaDe('parede', w)) > 0)
+      const paredes = visibleWalls(mapa.walls, mapa.hiddenLayers).filter((w) => camadas.alfa(camadas.camadaDe('parede', w)) > 0 && !(temImagem && aImagemPinta(w)))
       const objetos = visibleProps(mapa.props, mapa.hiddenLayers).filter((p) => camadas.alfa(camadas.camadaDe('objeto', p)) > 0)
       listas = { chave, paredes, objetos, lugares: lugaresDaCena(NO_JOGADOR, entradaDoJogador(mapa, paresDe(mapa)), camadas.camadaDe, paredes, objetos) }
     }

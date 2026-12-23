@@ -20,6 +20,7 @@ import { nomeDoJogadorNoHistorico } from '../../lib/ajusteDaFicha'
 import { type Outbound, type AppliedMove, type TravelCancelled, type FrozenTravel } from './tiposDosPedidos'
 import { objetoEscondidoDosJogadores, fichasNaCamadaDoJogador } from '../../lib/fogFilter'
 import { alcancaPino } from '../../regras/alcance'
+import { soNaImagem } from '../../lib/importarMapa/paredesDaImagem'
 import { type HostSessionOptions } from '../contratoDaSessao'
 import { type PlayerRecord, type PendingTravel, type TravelCheck } from './registrosDaSessao'
 import { type PlayerMemory } from '../memoriaNoHost'
@@ -256,7 +257,8 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const esbarrao = batalha === undefined || result.blocos === undefined ? [] : paredesDoEsbarrao(floorMap, playerId, msg, ownership, occupants, batalha.paredesDoJogador, result.blocos, batalha.muralha, { aguaAVista, terreno, vaosDoJogador: batalha.vaosDoJogador })
     if (esbarrao.length > 0) {
       const memoria = existingMemory(playerId, scene.map)
-      const invisiveis = esbarrao.filter((w) => w.hidden === true)
+      // A da imagem importada nasce com `hidden` e não é segredo (item 27): esbarrar nela é esbarrar em parede comum.
+      const invisiveis = esbarrao.filter((w) => w.hidden === true && !soNaImagem(w))
       if (memoria !== undefined && invisiveis.length > 0) {
         memoria.paredesReveladas ??= new Set()
         for (const w of invisiveis) memoria.paredesReveladas.add(w.id)

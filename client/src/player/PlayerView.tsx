@@ -437,7 +437,8 @@ function PlayerViewDoCanvas({
       aberturasRef.current = criarAberturasNaCena({ pai: faixaDasAberturas, el })
       aberturasRef.current.mostrar(latestRef.current.aberturasDaVista)
       // A IMAGEM DE FUNDO DO MESTRE (22/12/2026, item 27b): por cima da cor do mapa, só o que chegou (`vista/fundoNaCena.ts`).
-      fundoRef.current = criarFundoNaCena({ pai: scene.faixaDoFundo, el })
+      // A grade e as paredes da imagem dependem de ela estar na tela: colou o primeiro pedaço (ou saiu o último), redesenha.
+      fundoRef.current = criarFundoNaCena({ pai: scene.faixaDoFundo, el, aoMudarDeTer: () => redraw(scene) })
       fundoRef.current.mostrar(latestRef.current.fundo, latestRef.current.map.grid)
       // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.
       redrawMuralhas(scene)

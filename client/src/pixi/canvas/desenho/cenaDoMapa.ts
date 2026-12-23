@@ -1,5 +1,6 @@
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { compileFloor } from '../../../lib/floorSdf'
+import { forcaDoFundo } from '../../../lib/fundoDoJogador'
 import { isHidden } from '../../../lib/itemTransform'
 import { visibleProps } from '../../../lib/layers'
 import { layoutMapFrame } from '../../../lib/mapFrame'
@@ -224,6 +225,8 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
   const redrawBackground = async () => {
     const { map } = useMapStore.getState()
     const loadToken = (backgroundLoadToken += 1)
+    // A FORÇA da imagem (item 27): o mestre vê o mesmo tanto que os jogadores.
+    ctx.backgroundSprite.alpha = forcaDoFundo(map) / 100
 
     if (map.background.type !== 'image' || !map.background.src) {
       ctx.backgroundSprite.texture = Texture.EMPTY

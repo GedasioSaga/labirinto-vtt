@@ -4,7 +4,7 @@
  * px certo. E cada arquivo quebrado diz o que há de errado, sem deixar pasta para trás.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MapData, Token } from '../../types/map'
+import type { MapData, Region, Token, Wall } from '../../types/map'
 
 const disco = new Map<string, string | Uint8Array>()
 const pastas = new Set<string>()
@@ -113,9 +113,27 @@ describe('importar mapa pronto', () => {
 
     const ana: Token = { id: 'ana', characterId: null, name: 'Ana', x: 5 * CASA, y: 5 * CASA, size: 1, image: null }
     const alemDaPorta = { x: 13 * CASA, y: 5 * CASA }
-    const ve = (m: MapData) => filterMapForPlayer({ ...m, tokens: [ana] }, 'p1', { p1: ['ana'] }, 20 * CASA).vision.some((anel) => pointInRing(alemDaPorta, anel))
+    const daAna = (m: MapData) => filterMapForPlayer({ ...m, tokens: [ana] }, 'p1', { p1: ['ana'] }, 20 * CASA)
+    const ve = (m: MapData) => daAna(m).vision.some((anel) => pointInRing(alemDaPorta, anel))
     const abrir = (m: MapData): MapData => ({ ...m, walls: m.walls.map((w) => (w.door === null ? w : { ...w, door: { ...w.door, open: true } })) })
     expect([ve(mapa), ve(abrir(mapa))]).toEqual([false, true])
+
+    // A parede da imagem chega a ela como parede comum, com a marca: a luz da ficha para ali. A invisível de sempre não chega.
+    const paredesDaAna = (m: MapData) => daAna(m).map.walls.filter((w) => w.door === null)
+    expect(paredesDaAna(mapa).length).toBeGreaterThan(0)
+    expect(paredesDaAna(mapa).every((w) => w.hidden === undefined && w.naImagem === true)).toBe(true)
+    const semAMarca = mapa.walls.map(({ naImagem: _marca, ...w }) => w)
+    expect(paredesDaAna({ ...mapa, walls: semAMarca })).toEqual([])
+
+    // A passagem secreta na parede do meio não aparece: a porta importada que virou secreta emenda com a parede da imagem, e
+    // o trecho da sala secreta que tapa o vão leva a marca das vizinhas (sem ela, só ele seria pintado por cima da imagem).
+    const doMeio = (m: MapData) => daAna(m).map.walls.filter((w) => w.x1 === 10 * CASA && w.x2 === 10 * CASA)
+    const portaSecreta = mapa.walls.map((w) => (w.door === null ? w : { ...w, door: { ...w.door, secret: true } }))
+    expect(doMeio({ ...mapa, walls: portaSecreta }).map((w) => [w.y1 / CASA, w.y2 / CASA, w.door, w.naImagem])).toEqual([[0, 10, null, true]])
+    const cofre: Region = { id: 'cofre', tag: 'Cofre', fillColor: '#444444', fillPattern: 'solid', data: {}, secret: true, points: [{ x: 10, y: 4 }, { x: 12, y: 4 }, { x: 12, y: 6 }, { x: 10, y: 6 }].map((p) => ({ x: p.x * CASA, y: p.y * CASA })) }
+    const tampa: Wall = { id: 'tampa', x1: 10 * CASA, y1: 4 * CASA, x2: 10 * CASA, y2: 6 * CASA, blocksLight: true, blocksMove: true, door: null, regionId: 'cofre' }
+    const comCofre: MapData = { ...mapa, regions: [cofre], walls: [...mapa.walls.filter((w) => w.door === null), tampa] }
+    expect(doMeio(comCofre).map((w) => w.naImagem)).toEqual([true, true, true])
   })
 
   it('arquivo quebrado diz o que há de errado e não deixa pasta', async () => {

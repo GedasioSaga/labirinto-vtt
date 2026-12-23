@@ -376,7 +376,7 @@
  * 22/12/2026 (goal "passar o Foundry", passo 2; o mapa inteiro em `docs/planos/goal-2026-12-22/CONTRATO.md`, seção 3),
  * tudo aditivo: página antiga ignora o tipo que não conhece, mestre antigo recusa o pedido (`error invalid_message`).
  * Mestre -> jogador: `fundo.pedacos` (`protocoloDoFundo.ts`, os pedaços da imagem importada que ela já conhece, nunca o
- * endereço dela), `tela.puxar` (`protocoloDaPuxada.ts`, só o ponto e quantas casas), `sussurro.msg|historia|resultado`
+ * endereço dela, com `forca` opcional: sem casa nenhuma e com `forca`, só ela mudou; sem as duas, apagar), `tela.puxar` (`protocoloDaPuxada.ts`, só o ponto e quantas casas), `sussurro.msg|historia|resultado`
  * (`protocoloDoSussurro.ts`, só às duas pontas) e `campanha.pagina|pagina.recolhida|cartas|cartas.recusa|data`
  * (`campanha/protocoloDaCampanha.ts`, já recortadas para ela).
  * Jogador -> mestre: `token.jeito` (`protocoloDoJeito.ts`, a dona troca o jeito de andar da própria ficha), `dice.rolar`

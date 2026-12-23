@@ -68,7 +68,7 @@ import { emptyContentKey } from './chaoDoMapa'
 import { avisarCamadaQueFalhou } from './naCamada'
 import { montarAguaNaCena } from './aguaNaCena'
 import { criarCarimbosNaCena } from './carimbosNaCena'
-import { criarFaixaDoFundo } from './fundoNaCena'
+import { criarFaixaDoFundo, temImagemDoMestre } from './fundoNaCena'
 import { montarVisualNovoNaCena } from './visualNovoNaCena'
 import { montarPocasNaCena } from './pocasNaCena'
 import { montarPlataformasNaCena } from './plataformasNaCena'
@@ -341,7 +341,7 @@ export function montarCena(
   peekedRoofs.eventMode = 'none'
   const peekMask = new Graphics()
   // O VISUAL NOVO (goal de 22/12/2026, `visualNovoNaCena.ts`): sombras, claro da janela, bordas, áreas, telhado de dentro e vídeos.
-  const visualNovo = montarVisualNovoNaCena(el, { conhecido: knownMask, visao: visionMask }, { app, desenho, leve: modoLeve, buscar: (id) => tokenViews.get(id) ?? null })
+  const visualNovo = montarVisualNovoNaCena(el, { conhecido: knownMask, visao: visionMask }, { app, desenho, leve: modoLeve, buscar: (id) => tokenViews.get(id) ?? null, temImagem: () => temImagemDoMestre(faixaDoFundo) })
   const portasNoTelhado = new Graphics()
   portasNoTelhado.label = 'portasNoTelhado'
   portasNoTelhado.eventMode = 'none'

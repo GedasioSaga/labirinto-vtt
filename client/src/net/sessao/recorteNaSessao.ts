@@ -33,6 +33,7 @@ import { ceuDaCena } from '../../regras/calendario/horaSolar'
 import type { HoraDoSol } from '../../regras/calendario/tipos'
 import { efeitosDasFichasDoMapa, mapaComOsEfeitos } from '../../lib/condicoes/efeitosNaFicha'
 import { comSegundaBarra } from '../../lib/segundaBarra'
+import { comParedesDaImagem } from '../../lib/importarMapa/paredesDaImagem'
 import type { NevoaDoGrupoNaSessao } from './nevoaDoGrupoNaSessao'
 
 // RECORTE NA SESSÃO: a vista que vai a cada jogador. O snapshot (com as camadas do mapa:
@@ -251,7 +252,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // O EFEITO DA CONDIÇÃO (22/12/2026, item 31): aura, tamanho e luz da pastilha acesa entram na ficha pela mesma porta.
     const pastilhas = pastilhasDoMapa(map, world)
     const mapaComEfeitos = mapaComAsAurasDasFormas(mapaComOsEfeitos(map, efeitosDasFichasDoMapa(map, pastilhas)), aurasDoMapa(map, world))
-    const mapaDoRecorte = comParedesReveladas(mapaComEfeitos, memory.paredesReveladas)
+    // MAPA PRONTO (item 27): a parede que a imagem desenha não é segredo. Vai antes da revelada, que lhe tiraria a marca.
+    const mapaDoRecorte = comParedesReveladas(comParedesDaImagem(mapaComEfeitos), memory.paredesReveladas)
     const barras = barrasDoMapa(map, world, playerId)
     const formas = formasDoMapa(map, world)
     // PEÇA DO ACERVO LIGADA AO JOGADOR: a régua do host (`fichasDoPersonagem`) decide o que não sai `emprestada`.

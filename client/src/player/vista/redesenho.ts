@@ -65,7 +65,7 @@ import { naCamada } from './naCamada'
 import type { Scene } from './cena'
 import { sincronizarChaoDaBatalha, syncAnelDaVez, syncJudge } from './batalhaNaCena'
 import { startOwnerPulse, setCameraFromApp } from './cameraDaCena'
-import { gridMaskChanged, contextoDoPiso, esquecerChavesDoEstilo, redrawFloor, redrawNomesDosLugares } from './chaoNaCena'
+import { gradeNoMapaInteiro, gridMaskChanged, contextoDoPiso, esquecerChavesDoEstilo, redrawFloor, redrawNomesDosLugares } from './chaoNaCena'
 import { corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTriggers, redrawConcealed } from './nevoaNaCena'
 import { redrawNomesNoGas } from './gasNaCena'
 import { redrawRoofs, fotografarTelhadosQueFecham } from './telhadosNaCena'
@@ -340,13 +340,14 @@ export function criarRedesenho(
     naCamada('doorHints', () => redrawDoorHints(scene))
     const walls = visibleWalls(currentMap)
     scene.wallsCount = walls.length
-    const raster = isRasterMode(currentMap)
+    const gradeInteira = gradeNoMapaInteiro(scene, currentMap)
 
     // Grade só dentro do piso (salas com parede + chão por peças): fora dele o
     // jogador não vê grade. Render fiel não tem contorno vetorial: vale o mapa.
-    if (gridMaskChanged(scene, currentMap, walls, regions, raster)) naCamada('gridMask', () => {
-      const floorPolygons = raster || !planta.salas ? [] : scene.floorRenderer.polygons()
-      const hasFloor = raster
+    // O mapa pronto também não tem piso: com a imagem do mestre na tela, vale o mapa.
+    if (gridMaskChanged(scene, currentMap, walls, regions, gradeInteira)) naCamada('gridMask', () => {
+      const floorPolygons = gradeInteira || !planta.salas ? [] : scene.floorRenderer.polygons()
+      const hasFloor = gradeInteira
         ? (scene.gridMask.clear().rect(0, 0, worldWidth, worldHeight).fill({ color: 0xffffff }), true)
         : buildFloorMask(scene.gridMask, regions, walls, floorPolygons)
       scene.grid.visible = hasFloor

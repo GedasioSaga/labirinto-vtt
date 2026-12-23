@@ -39,6 +39,7 @@ import { SIGNAL_NEUTRAL_COLOR } from './signals'
 import { triggersWithRegions, type PlayerAreaTrigger } from './areaTriggers'
 import { clampDaVista, clipRingToCircle, clipSegmentToCircle, type Espiada, type EspiadaParede } from './espiar'
 import { ehConstrucao } from './mobilia/construcoes'
+import { comParedesDaImagem } from './importarMapa/paredesDaImagem'
 import { raioPelaFichaDeVerdade, type VisionRadius } from './nevoa/raio'
 export { comCegueira, type MarcaDaCegueira, raioDaNoite, type RaioDaNoite, raioDoPeriodo, type RaioDoPeriodo, type VisionRadius } from './nevoa/raio'
 import type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
@@ -248,7 +249,8 @@ function recorteDoGrupo(
    */
   // Camada a 0% conta como escondida dos jogadores daqui para baixo (`comCamadaApagadaOcultaDoJogador`).
   // Luz L3: a luz apagada no período da cena sai antes de tudo (`soLuzesAcesas`).
-  const mapaComAZona = comCamadaApagadaOcultaDoJogador(mapaDoPiso(soLuzesAcesas(mapaDaCena, viewers), pisoDoGrupo(mapaDaCena, viewers, loans)))
+  // MAPA PRONTO (item 27): a parede que a imagem desenha entra como parede comum, e não como a invisível.
+  const mapaComAZona = comCamadaApagadaOcultaDoJogador(mapaDoPiso(comParedesDaImagem(soLuzesAcesas(mapaDaCena, viewers)), pisoDoGrupo(mapaDaCena, viewers, loans)))
   if (isWorldMap(mapaComAZona))
     return filterWorldMapForGroup(mapaComAZona, viewers, explored, seenDoors, watchTargets, { pinAudiences, enteredRooms, playerId, seenRooms, secretReveals, discoveredSecretRooms, peekDoorIds, remembered: lembrancaDaPlanta, seenMarks, oneWayExits, companionOf, pinoOf, barras, formas, papeis, pastilhas, fichasDoPersonagem })
   const olhosNoMapaTodo = faseDasCamadasEDosOlhos({ loans, map: mapaComAZona, playerId, secretReveals, viewers })

@@ -47,7 +47,8 @@ function paredesDoUvtt(uvtt: MapaUvtt, grid: number, { novoId, passagemAberta }:
     if (parede === null) return []
     if (!passagem.fechada && passagemAberta === 'janela') return [{ ...parede, janela: true, hidden: true, naImagem: true }]
     const largura = Math.hypot(passagem.ate.x - passagem.de.x, passagem.ate.y - passagem.de.y)
-    return [{ ...parede, door: { open: !passagem.fechada, locked: false, kind: largura >= LARGURA_DE_DUAS_FOLHAS ? 'double' : 'normal' } }]
+    // A porta nasce à vista e leva a marca: virada secreta, ela emenda com a parede da imagem em vez de aparecer sozinha.
+    return [{ ...parede, naImagem: true, door: { open: !passagem.fechada, locked: false, kind: largura >= LARGURA_DE_DUAS_FOLHAS ? 'double' : 'normal' } }]
   })
   return [...paredes, ...passagens]
 }

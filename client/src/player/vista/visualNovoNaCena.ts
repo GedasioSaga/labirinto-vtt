@@ -42,11 +42,11 @@ export type FaixaDoVisualNovo =
 export function montarVisualNovoNaCena(
   el: HTMLElement,
   mascaras: { readonly conhecido: Graphics; readonly visao: Graphics },
-  ctx: { readonly app: Application; readonly desenho: DesenhoSobPedido; readonly leve: boolean; readonly buscar: ContextoDasSombrasNaCena['buscar'] },
+  ctx: { readonly app: Application; readonly desenho: DesenhoSobPedido; readonly leve: boolean; readonly buscar: ContextoDasSombrasNaCena['buscar']; readonly temImagem: () => boolean },
 ): { readonly faixas: Readonly<Record<FaixaDoVisualNovo, Container>>; readonly partes: PartesDoVisualNovo } {
-  const { app, desenho, leve, buscar } = ctx
+  const { app, desenho, leve, buscar, temImagem } = ctx
   const { claroDasJanelasMask, claroDasJanelas, clarosDasJanelas } = montarClarosDasJanelasNaCena(mascaras.conhecido)
-  const { sombrasDoChaoMask, sombrasDoChao, sombrasDasFichas, sombras } = montarSombrasNaCena(el, mascaras.conhecido, { app, leve, pedir: () => desenho.pedir(), buscar })
+  const { sombrasDoChaoMask, sombrasDoChao, sombrasDasFichas, sombras } = montarSombrasNaCena(el, mascaras.conhecido, { app, leve, pedir: () => desenho.pedir(), buscar, temImagem })
   const { bordasMask, bordasContainer, bordas } = montarBordasNaCena(el, mascaras.conhecido)
   const areasPresasDoMapa = criarFaixaDasAreas()
   const areasPresas = criarAreasNaCena({ pai: areasPresasDoMapa, ticker: app.ticker, el })

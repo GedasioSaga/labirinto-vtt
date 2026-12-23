@@ -145,8 +145,8 @@ export function Session(props: SessionProps) {
           )}
           <PlayerView
             map={state.map}
-            // A IMAGEM DE FUNDO DO MESTRE (22/12/2026, item 27): só os pedaços que o host mandou.
-            fundo={state.fundo}
+            // A IMAGEM DE FUNDO DO MESTRE (22/12/2026, item 27): só os pedaços que o host mandou, e só no lugar deles.
+            fundo={state.fundo?.lugar === state.place ? state.fundo : undefined}
             vision={visaoNaTela ?? state.vision}
             explored={state.explored}
             concealed={state.concealed}
