@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Prop } from '../types/map'
 import { escalaDoNivel } from '../texturas/meioTermo/moveis'
 import { BYTES_DE_TRABALHO_POR_PIXEL, pintarCenaEmPassos } from '../texturas/meioTermo/moveis/motor'
@@ -7,9 +7,9 @@ import { chaveDoMovel, LADO_MAXIMO_DA_IMAGEM, PASSO_DAS_CASAS, RasterDosMoveis, 
 /**
  * O raster com PASSADA POR DONO (revisão de correção e desempenho da MT2):
  * a fila pula o que nenhum dono pediu na última passada, a imagem pronta chama
- * o dono para se repintar, a imagem que sai do cache só é destruída quando
- * ninguém mais a cola, o cache conta as duas cópias e o buffer de trabalho, e
- * a pegada arredonda de 0,1 em 0,1 casa só na chave.
+ * o dono para se repintar, a imagem colada na tela não sai do cache (e a que
+ * o dono largou é destruída na fatia seguinte), o cache conta as duas cópias e
+ * o buffer de trabalho, e a pegada arredonda de 0,1 em 0,1 casa só na chave.
  */
 
 const CARVALHO = '#8b6b47'
@@ -164,7 +164,7 @@ describe('passada por dono', () => {
     expect(raster.prontas).toBe(2)
   })
 
-  it('a imagem que sai do cache só é destruída quando o dono que a cola se repinta sem ela', () => {
+  it('a imagem colada não sai do cache; quando o dono se repinta sem ela, a fatia seguinte a tira e destrói', () => {
     const fila = filaControlada()
     const raster = new RasterDosMoveis({ agendar: fila.agendar, tetoDeBytes: bytesDeUmBarril() * 1.5 })
     const d = dono()
@@ -180,7 +180,7 @@ describe('passada por dono', () => {
     raster.fecharPassada()
     let destruida = 0
     colada.textura.on('destroy', () => (destruida += 1))
-    // O dono passa a pedir outra coisa e um segundo dono pede outra imagem: a do carvalho sai do cache, mas segue colada.
+    // O dono passa a pedir outra coisa e um segundo dono pede outra imagem: a do carvalho segue colada, e por isso fica.
     raster.abrirPassada(d.id, d.repintar)
     raster.marcarColada(colada)
     raster.fecharPassada()
@@ -188,11 +188,14 @@ describe('passada por dono', () => {
     raster.abrirPassada(outro.id, outro.repintar)
     raster.imagemDoMovel(barril(NOGUEIRA), 1, 1)
     raster.fecharPassada()
-    expect(raster.guardada(chave(barril(CARVALHO)))).toBe(false)
+    fila.rodarTudo()
+    expect(raster.guardada(chave(barril(CARVALHO)))).toBe(true)
     expect(destruida).toBe(0)
     // O dono se repinta sem ela: agora sim.
     raster.abrirPassada(d.id, d.repintar)
     raster.fecharPassada()
+    fila.rodarTudo()
+    expect(raster.guardada(chave(barril(CARVALHO)))).toBe(false)
     expect(destruida).toBe(1)
     expect(raster.destruidas).toBe(1)
   })
@@ -226,5 +229,92 @@ describe('passada por dono', () => {
     expect(troca?.pedida.nivel).toBe(2)
     expect(troca?.mostrar?.nivel).toBe(1)
     expect(troca?.mostrar?.pronta).toBe(true)
+  })
+})
+
+/**
+ * OS OBJETOS QUE VIRAVAM LINHA (23/12/2026): num mapa com quase 300 peças, as imagens de perto passam do teto do cache.
+ * Cada troca de nível do zoom punha todas no desenho de linhas até a fila pintar o mapa inteiro de novo.
+ */
+describe('acima do teto do cache, a peça pintada não volta para linhas', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  /** Uma passada de um dono com um móvel só, como o `Graphics` de cada peça no editor; devolve o que ele colou. */
+  function pintar(raster: RasterDosMoveis, d: { id: object; repintar: () => void }, prop: Prop, nivel: number): { nivel: number } | null {
+    raster.abrirPassada(d.id, d.repintar)
+    const mostrar = raster.imagemParaDesenhar(prop, nivel, 1)?.mostrar ?? null
+    if (mostrar !== null) raster.marcarColada(mostrar)
+    raster.fecharPassada()
+    return mostrar
+  }
+
+  it('dois passos seguidos do zoom no nível novo seguem com a imagem do nível antigo, que só sai quando a nova chega', () => {
+    const fila = filaControlada()
+    const raster = new RasterDosMoveis({ agendar: fila.agendar, tetoDeBytes: bytesDeUmBarril() * 1.5 })
+    const pecas = [CARVALHO, NOGUEIRA, VELHA].map((cor) => ({ d: dono(), prop: barril(cor) }))
+    const passo = (nivel: number): (number | undefined)[] => pecas.map(({ d, prop }) => pintar(raster, d, prop, nivel)?.nivel)
+    passo(1)
+    fila.rodarTudo()
+    expect(passo(1)).toEqual([1, 1, 1])
+    expect(passo(2)).toEqual([1, 1, 1])
+    expect(passo(2)).toEqual([1, 1, 1])
+    fila.rodarTudo()
+    expect(passo(2)).toEqual([2, 2, 2])
+    // A memória do nível antigo volta: ninguém mais o cola.
+    fila.rodarTudo()
+    expect(pecas.some(({ prop }) => raster.guardada(chave(prop, 1)))).toBe(false)
+  })
+
+  it('a miniatura troca a cena do palco e a devolve no mesmo passo: as imagens da tela continuam prontas', () => {
+    const fila = filaControlada()
+    const raster = new RasterDosMoveis({ agendar: fila.agendar, tetoDeBytes: bytesDeUmBarril() * 0.5 })
+    const d = dono()
+    pintar(raster, d, barril(CARVALHO), 1)
+    fila.rodarTudo()
+    expect(pintar(raster, d, barril(CARVALHO), 1)?.nivel).toBe(1)
+    raster.soltarDono(d.id)
+    const daOutraCena = dono()
+    pintar(raster, daOutraCena, barril(NOGUEIRA), 1)
+    raster.soltarDono(daOutraCena.id)
+    expect(pintar(raster, dono(), barril(CARVALHO), 1)?.nivel).toBe(1)
+    fila.rodarTudo()
+    expect(raster.guardada(chave(barril(CARVALHO)))).toBe(true)
+    expect(raster.guardada(chave(barril(NOGUEIRA)))).toBe(false)
+  })
+
+  it('a imagem que falha (sem memória) não trava as outras, vai para o registro de erros e é tentada de novo', () => {
+    const fila = filaControlada()
+    const esperas: { tentar: () => void; ms: number }[] = []
+    // A memória falta até a primeira falha e volta logo depois: só a imagem da vez fica sem o buffer de trabalho.
+    let semMemoria = true
+    const esperar = (tentar: () => void, ms: number): void => {
+      semMemoria = false
+      esperas.push({ tentar, ms })
+    }
+    const raster = new RasterDosMoveis({ agendar: fila.agendar, esperar })
+    const [falha, boa] = [dono(), dono()]
+    pintar(raster, falha, barril(CARVALHO), 1)
+    pintar(raster, boa, barril(NOGUEIRA), 1)
+    const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.stubGlobal('Float32Array', new Proxy(Float32Array, {
+      construct(alvo, argumentos) {
+        if (semMemoria) throw new RangeError('Array buffer allocation failed')
+        return Reflect.construct(alvo, argumentos)
+      },
+    }))
+    fila.rodarTudo()
+    expect([falha.repintadas(), boa.repintadas()]).toEqual([0, 1])
+    expect(registro.mock.calls[0]?.[1]).toBeInstanceOf(RangeError)
+    semMemoria = true
+    esperas[0]?.tentar()
+    fila.rodarTudo()
+    expect(esperas.map((e) => e.ms)).toEqual([1000, 4000])
+    esperas[1]?.tentar()
+    fila.rodarTudo()
+    expect(falha.repintadas()).toBe(1)
+    expect(pintar(raster, falha, barril(CARVALHO), 1)?.nivel).toBe(1)
   })
 })
