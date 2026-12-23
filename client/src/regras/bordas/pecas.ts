@@ -5,7 +5,7 @@
  * A conta é por BLOCO de 8 x 8 casas e fica guardada: o bloco só é refeito quando muda alguma coisa a menos de
  * `ALCANCE_DO_BLOCO` casas dele. Arrastar uma parede refaz os blocos em volta dela; o resto do mapa nem é olhado.
  */
-import type { MapData } from '../../types/map'
+import type { MapData, RegionPoint } from '../../types/map'
 import type { BlocoDeBordas } from '../../types/mapa/bordas'
 import { ALCANCE_DO_BLOCO, plantarBeira, receitaDaBeira } from './beira'
 import { CASAS_DO_BLOCO, gravarBloco, lerBloco, BYTES_DA_PECA, PECAS_POR_PISO } from './bloco'
@@ -33,6 +33,13 @@ interface ListaPronta {
 interface VersaoDoBloco {
   readonly sinais: readonly unknown[]
   readonly bloco: BlocoDeBordas | null
+}
+
+/** O ponto da beira que chamou cada peça do bloco, na ordem delas. Não vai na rede: é por ele que o recorte sabe o que não mandar. */
+const beiras = new WeakMap<BlocoDeBordas, readonly RegionPoint[]>()
+
+export function beirasDoBloco(bloco: BlocoDeBordas): readonly RegionPoint[] {
+  return beiras.get(bloco) ?? []
 }
 
 const listas: ListaPronta[] = []
@@ -92,8 +99,10 @@ export function* contaDasBordas(map: MapaDasBordas): Generator<void, readonly Bl
       const versoes = porBloco.get(chave) ?? []
       let versao = versoes.find((v) => iguais(v.sinais, perto.sinais))
       if (versao === undefined) {
-        const pecas = plantarBeira({ coluna, linha, ...lugar }, receita, medirVizinhanca(perto, caixa, alcance))
-        versao = { sinais: perto.sinais, bloco: pecas.length === 0 ? null : gravarBloco(coluna, linha, pecas, grid) }
+        const plantadas = plantarBeira({ coluna, linha, ...lugar }, receita, medirVizinhanca(perto, caixa, alcance))
+        const bloco = plantadas.length === 0 ? null : gravarBloco(coluna, linha, plantadas.map((p) => p.peca), grid)
+        if (bloco !== null) beiras.set(bloco, plantadas.map((p) => p.beira))
+        versao = { sinais: perto.sinais, bloco }
         if (porBloco.size >= BLOCOS_GUARDADOS) porBloco.clear()
         porBloco.set(chave, [...versoes.slice(1 - VERSOES_DO_BLOCO), versao])
         yield

@@ -380,8 +380,22 @@ interface Pedra {
   r: number
 }
 
+/**
+ * O campo de um material. `sample` é o do contorno, e longe da peça ele devolve menos que a distância (até a CAIXA dela): o
+ * lado é certo, o número não. Quem precisa do número certo (o mato da beira) pergunta ao `corpo`.
+ */
+export interface CampoDoMaterial extends CompiledFloor {
+  /**
+   * Px até o corpo pintado, com a onda e sem as pedras soltas (negativo = dentro). Certo até `alcance` px da peça; mais
+   * longe, nunca passa do certo.
+   */
+  corpo: (x: number, y: number, alcance: number) => number
+  /** O disco encosta numa pedra solta das que o contorno desenha? */
+  encostaNaPedra: (x: number, y: number, raio: number) => boolean
+}
+
 /** O campo de distância de um material: as peças dele fundidas, os buracos depois delas, a borda e as pedras. */
-function campoDoMaterial(floor: readonly FloorPiece[], textura: string, grid: number, pedras: boolean): CompiledFloor | null {
+function campoDoMaterial(floor: readonly FloorPiece[], textura: string, grid: number, pedras: boolean): CampoDoMaterial | null {
   const entradas: Entrada[] = []
   const fusao = FUSAO_EM_CASAS * grid
   let caixa: Bounds | null = null
@@ -475,16 +489,18 @@ function campoDoMaterial(floor: readonly FloorPiece[], textura: string, grid: nu
   let celulaY = Number.NaN
   const pedrasEmVolta: Array<Pedra | null> = new Array<Pedra | null>(9).fill(null)
 
+  /** Quanto a beira ondulada avança (negativo) ou recua ali, em px. */
+  const onda = (x: number, y: number): number => {
+    if (bordaMaxima === 0) return 0
+    const borda = bordaPerto(x, y)
+    if (borda === 0) return 0
+    const larga = valueNoise(x / (ONDA_LARGA.escala * grid), y / (ONDA_LARGA.escala * grid), SEMENTE_DA_BORDA) * ONDA_LARGA.amplitude
+    const miuda = valueNoise(x / (fina.escala * grid), y / (fina.escala * grid), SEMENTE_DA_BORDA + 1) * fina.amplitude
+    return (larga + miuda) * grid * borda
+  }
+
   const sample = (x: number, y: number): number => {
-    let d = limpa(x, y)
-    if (bordaMaxima > 0) {
-      const borda = bordaPerto(x, y)
-      if (borda > 0) {
-        const larga = valueNoise(x / (ONDA_LARGA.escala * grid), y / (ONDA_LARGA.escala * grid), SEMENTE_DA_BORDA) * ONDA_LARGA.amplitude
-        const miuda = valueNoise(x / (fina.escala * grid), y / (fina.escala * grid), SEMENTE_DA_BORDA + 1) * fina.amplitude
-        d += (larga + miuda) * grid * borda
-      }
-    }
+    let d = limpa(x, y) + onda(x, y)
     if (comPedras) {
       const ix = Math.floor(x / lado)
       const iy = Math.floor(y / lado)
@@ -506,17 +522,40 @@ function campoDoMaterial(floor: readonly FloorPiece[], textura: string, grid: nu
     return d
   }
 
+  const corpo = (x: number, y: number, alcance: number): number => {
+    let d = Infinity
+    for (const e of entradas) {
+      const ateACaixa = distanciaACaixa(e.caixa, x, y)
+      const p = ateACaixa > alcance ? ateACaixa : pieceDistance(e.peca, x, y, alcance)
+      d = e.soma ? minSuave(d, p, fusao) : Math.max(d, -p)
+    }
+    // Além do alcance a onda não muda nada para quem pergunta, e é a parte cara.
+    return d > alcance ? d : d + onda(x, y)
+  }
+
+  const encostaNaPedra = (x: number, y: number, raio: number): boolean => {
+    if (!comPedras) return false
+    const ate = raio + (PEDRA.raioMin + PEDRA.raioVar) * grid
+    for (let iy = Math.floor((y - ate) / lado); iy <= Math.floor((y + ate) / lado); iy += 1) {
+      for (let ix = Math.floor((x - ate) / lado); ix <= Math.floor((x + ate) / lado); ix += 1) {
+        const pedra = pedraDaCelula(ix, iy)
+        if (pedra !== null && Math.hypot(x - pedra.x, y - pedra.y) < pedra.r + raio) return true
+      }
+    }
+    return false
+  }
+
   const inclinacaoDaBorda =
     bordaMaxima * INCLINACAO_DO_RUIDO * (ONDA_LARGA.amplitude / ONDA_LARGA.escala + fina.amplitude / fina.escala)
   // A troca de peça mais perto em `bordaPerto` muda a borda aos saltos entre dois traços de borda diferente: a folga de 1,25 cobre o salto pequeno.
-  return { sample, bounds, lipschitz: (1 + inclinacao + inclinacaoDaBorda) * 1.25 }
+  return { sample, corpo, encostaNaPedra, bounds, lipschitz: (1 + inclinacao + inclinacaoDaBorda) * 1.25 }
 }
 
 /**
- * O campo de um material: quantos px faltam até a beira dele (negativo = dentro), já com a onda e as pedras soltas do
- * desenho. É por ele que o capim da beira (`regras/bordas/`) sabe onde a trilha acaba de verdade. `null` = sem o material.
+ * O campo de um material, já com a onda e as pedras soltas do desenho. É por ele que o capim da beira (`regras/bordas/`)
+ * sabe onde a trilha acaba de verdade. `null` = sem o material.
  */
-export function campoDoTerreno(floor: readonly FloorPiece[], textura: string, grid: number): CompiledFloor | null {
+export function campoDoTerreno(floor: readonly FloorPiece[], textura: string, grid: number): CampoDoMaterial | null {
   return campoDoMaterial(floor, textura, grid, MATERIAIS_DO_CHAO.some((m) => m.textura === textura && m.pedras))
 }
 

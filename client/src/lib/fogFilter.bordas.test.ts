@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { lerBloco, pecasDaImagem, pecasDasBordas } from '../regras/bordas/pecas'
 import type { Agua, Drawing, MapData, PinceladaDeTextura, Region, RegionPoint, Token, Wall } from '../types/map'
+import type { BlocoDeBordas } from '../types/mapa/bordas'
 import { filterMapForPlayer } from './fogFilter'
 import { createEmptyMap } from './mapFactory'
 import { mapForImageExport } from './mapImageExport'
@@ -56,6 +57,12 @@ const FORMAS_ESCONDIDAS: Record<string, Partial<MapData>> = {
   'lago com os cantos de controle fora da sala secreta': { regions: [SECRETOS.sala], walls: SECRETOS.paredes, aguas: [{ id: 'lago', tipo: 'lago', cor: '#3f86a8', pontos: [ponto(12.5, 6.9), ponto(14.1, 8.5), ponto(12.5, 10.1), ponto(10.9, 8.5)] }] },
 }
 
+/**
+ * Trilha que passa à vista dela, mas que o recorte não entrega: os únicos pontos do traço ao alcance dos olhos moram na sala
+ * secreta. O mato em volta mostraria o caminho até lá.
+ */
+const PASSAGEM: Drawing = { id: 'passagem', kind: 'path', points: [ponto(-3, 9.5), ponto(12.5, 9.5), ponto(29, 9.5)], color: '#8a6a45', width: G }
+
 /** Campo aberto com uma trilha; a ficha vê umas 8 casas. */
 function cena(segredo: Partial<MapData>): MapData {
   return {
@@ -85,6 +92,25 @@ describe('bordas vivas no recorte (item 6)', () => {
     expect(Object.fromEntries(Object.entries(FORMAS_ESCONDIDAS).map(([nome, segredo]) => [nome, quantasMudam(segredo)]))).toEqual(
       Object.fromEntries(Object.keys(FORMAS_ESCONDIDAS).map((nome) => [nome, 0])),
     )
+    // O mato só vai com a beira que o chamou: sem a trilha da passagem, nenhuma peça na faixa dela que não seja da outra.
+    const comPassagem = cena({ drawings: [PASSAGEM], regions: [SECRETOS.sala], walls: SECRETOS.paredes })
+    const { map: semATrilha } = filterMapForPlayer(comPassagem, 'p1', POSSE, RAIO)
+    expect(semATrilha.drawings.map((d) => d.id)).toEqual(['trilha'])
+    const daPassagem = (m: readonly BlocoDeBordas[]) => m.flatMap((b) => lerBloco(b, G)).filter((p) => p.y > 8 * G)
+    expect(daPassagem(pecasDasBordas(comPassagem)).length).toBeGreaterThan(10)
+    expect(daPassagem(semATrilha.bordasVistas ?? [])).toEqual([])
+    // A calçada de balde que entra num cômodo que ela ainda não viu também não vai, e o mato em volta fica com ela.
+    const calcada: Drawing = { id: 'piso', kind: 'rect', x: 7 * G, y: 8.5 * G, w: 5 * G, h: 1.2 * G, color: '#8a6a45', width: 0, filled: true, fillAlpha: 1 }
+    const comodo: Region = { ...SECRETOS.sala, secret: undefined, room: { shape: 'rect', name: '', comodo: true } }
+    const comCalcada = cena({ drawings: [calcada], regions: [comodo], walls: SECRETOS.paredes, texturas: calcado({ tipo: 'desenho', id: 'piso' }) })
+    const { map: semACalcada } = filterMapForPlayer(comCalcada, 'p1', POSSE, RAIO)
+    expect(semACalcada.drawings.map((d) => d.id)).toEqual(['trilha'])
+    expect(daPassagem(pecasDasBordas(comCalcada)).length).toBeGreaterThan(5)
+    expect(daPassagem(semACalcada.bordasVistas ?? [])).toEqual([])
+    // E a beira que ela ainda não enxerga também não se conta pelo mato da frente: o rio corre logo depois do que ela vê.
+    const { map: aoLadoDoRio } = filterMapForPlayer(cena({ drawings: [], aguas: [{ id: 'adiante', tipo: 'rio', pontos: [ponto(14.9, -1), ponto(14.9, 13)], cor: '#3f86a8', largura: 1.5 }] }), 'p1', POSSE, RAIO)
+    expect(aoLadoDoRio.aguas ?? []).toEqual([])
+    expect(pecasDe(aoLadoDoRio).filter((p) => p.y < 4 * G || p.y > 8 * G)).toEqual([])
     // Não é igual por estar vazio, nem por mandar o mapa inteiro.
     expect(pecas.length).toBeGreaterThan(10)
     expect(Math.max(...pecas.map((p) => Math.hypot(p.x - ANA.x, p.y - ANA.y)))).toBeLessThan(10 * G)

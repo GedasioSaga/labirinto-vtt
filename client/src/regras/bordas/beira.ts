@@ -11,6 +11,7 @@
  */
 import { valueNoise } from '../../lib/floorSdf'
 import { hashDaCelula, RAIO_DA_MENOR_PEDRA } from '../../lib/terrenoDoChao'
+import type { RegionPoint } from '../../types/map'
 import type { BeiraViva } from '../../types/mapa/bordas'
 import { CASAS_DO_BLOCO, escalaGuardada, ESCALA_DA_PECA, PASSO_DO_GIRO, PASSOS_DO_GIRO, PECAS_POR_BLOCO, posicaoGuardada } from './bloco'
 import { PESO_NA_AGUA, PLANTIO, raioDaPeca, type FamiliaDaBeira, type OpcaoDePeca } from './tabelas'
@@ -84,7 +85,14 @@ export function receitaDaBeira(beira: BeiraViva | undefined, forca: number, seme
   return forca <= 0 || familias.length === 0 ? null : { semente, forca, familias }
 }
 
+/** A peça com o ponto da beira que a chamou: quem não recebe a beira não pode receber a peça. */
+export interface PecaPlantada {
+  readonly peca: PecaDaBorda
+  readonly beira: RegionPoint
+}
+
 interface Candidata extends PecaDaBorda {
+  readonly beira: RegionPoint
   /** O bloco em que ela acabou, depois de puxada. */
   readonly coluna: number
   readonly linha: number
@@ -121,7 +129,7 @@ export interface LugarDoBloco {
 }
 
 /** As peças da beira que moram no bloco. */
-export function plantarBeira(lugar: LugarDoBloco, receita: ReceitaDaBeira, perto: Vizinhanca): PecaDaBorda[] {
+export function plantarBeira(lugar: LugarDoBloco, receita: ReceitaDaBeira, perto: Vizinhanca): PecaPlantada[] {
   const { coluna, linha } = lugar
   const n = NUMEROS_DA_BEIRA
   const porBloco = Math.round(CASAS_DO_BLOCO / n.celula)
@@ -144,7 +152,7 @@ export function plantarBeira(lugar: LugarDoBloco, receita: ReceitaDaBeira, perto
     .sort((a, b) => b.vez - a.vez)
     .slice(0, PECAS_POR_BLOCO)
     .sort((a, b) => a.y - b.y)
-    .map(({ tipo, x, y, giro, escala, variante }) => ({ tipo, x, y, giro, escala, variante }))
+    .map(({ tipo, x, y, giro, escala, variante, beira }) => ({ peca: { tipo, x, y, giro, escala, variante }, beira }))
 }
 
 function juntas(a: Candidata, b: Candidata, forca: number): boolean {
@@ -213,15 +221,24 @@ function candidata(ix: number, iy: number, lugar: LugarDoBloco, { semente, forca
   const rumo = rumoDaBeira(medida, x, y, grid)
   if (rumo === null) return null
   const anda = daPraia ? 0 : Math.max(0, sobra - n.colada * grid * sorte(SEMENTES.x)) * (n.puxao[0] + (n.puxao[1] - n.puxao[0]) * sorte(SEMENTES.puxao))
-  const daPeca = { raio, naPraia, medida, rumo, grid }
+  // A faixa inteira, do centro da peça até o contorno: a folga, o raio dela e até onde a chance chega.
+  const folgaDela = trilha === beira ? n.folgaDaTrilha : mar === beira ? n.folgaDoMar : n.folgaDaAgua
+  const faixa = raio + (folgaDela + n.colada + n.alcance + (daPraia ? n.praia - n.folgaDoMar : 0)) * grid
+  const daPeca = { raio, naPraia, medida, rumo, faixa, grid }
   // A onda da trilha avança entre um ponto e outro, e a beira pode estar fora do mapa: se ali não cabe, a peça para antes.
   const passos: readonly number[] = anda > 0 ? PASSOS_DO_PUXAO : [0]
-  const lugares = passos.map((parte) => lugarGuardado(x + rumo.x * anda * parte, y + rumo.y * anda * parte, grid))
-  const onde = lugares.find((l) => noMapa(l.x, l.y, lugar) && cabe(l.x, l.y, daPeca, perto))
-  if (onde === undefined) return null
+  let onde: LugarGuardado | null = null
+  let ate: number | null = null
+  for (const parte of passos) {
+    onde = lugarGuardado(x + rumo.x * anda * parte, y + rumo.y * anda * parte, grid)
+    ate = noMapa(onde.x, onde.y, lugar) ? cabe(onde.x, onde.y, daPeca, perto) : null
+    if (ate !== null) break
+  }
+  if (onde === null || ate === null) return null
   const giro = Math.floor(sorte(SEMENTES.giro) * PASSOS_DO_GIRO) * PASSO_DO_GIRO
   // A grande tem a vez: a miúda é que sai de perto dela.
-  return { tipo: opcao.tipo, variante: opcao.variante, ...onde, giro, escala, raio, vez: raio / grid + sorte(SEMENTES.desenho) * 0.35, pedra: daVez.familia === 'pedras' }
+  const daBeira = { x: onde.x + rumo.x * ate, y: onde.y + rumo.y * ate }
+  return { tipo: opcao.tipo, variante: opcao.variante, ...onde, beira: daBeira, giro, escala, raio, vez: raio / grid + sorte(SEMENTES.desenho) * 0.35, pedra: daVez.familia === 'pedras' }
 }
 
 interface LugarGuardado {
@@ -245,17 +262,41 @@ interface PecaQueQuerNascer {
   /** A beira que a chamou, e para que lado ela fica. */
   readonly medida: Medida
   readonly rumo: { readonly x: number; readonly y: number }
+  /** Até onde a beira pode estar, em px do centro. */
+  readonly faixa: number
   readonly grid: number
 }
 
-function cabe(x: number, y: number, { raio, naPraia, medida, rumo, grid }: PecaQueQuerNascer, perto: Vizinhanca): boolean {
+/** A beira macia do pincel e a onda da trilha: a esta distância, em casas, já é ela. */
+const CHEGOU_NA_BEIRA = 0.03
+const PASSOS_ATE_A_BEIRA = 12
+
+/**
+ * Anda até a beira que chamou a peça e devolve quantos px andou; `null` = não há beira nenhuma ali. A medida pode dizer
+ * menos que a distância (a trilha que a borracha apagou, o buraco no Chão, a forma que só mede de perto), e o mato nascia
+ * em volta do que não está mais lá.
+ */
+function ateABeira(x: number, y: number, { medida, rumo, faixa, grid }: PecaQueQuerNascer): number | null {
+  let andou = 0
+  for (let i = 0; i < PASSOS_ATE_A_BEIRA && andou <= faixa; i += 1) {
+    const falta = medida(x + rumo.x * andou, y + rumo.y * andou)
+    if (falta < CHEGOU_NA_BEIRA * grid) return andou
+    andou += falta
+  }
+  return null
+}
+
+/** Quantos px a peça posta ali fica da beira que a chamou; `null` = ali ela não cabe. */
+function cabe(x: number, y: number, peca: PecaQueQuerNascer, perto: Vizinhanca): number | null {
+  const { raio, naPraia, rumo, grid } = peca
   const n = NUMEROS_DA_BEIRA
-  if (perto.semBeira(x, y) < raio + n.folgaSemBeira * grid || perto.barreira(x, y) < raio + n.folgaDaBarreira * grid) return false
-  if (perto.parede(x, y) < raio + n.folgaDaParede * grid) return false
-  if (!pecaLivre(x, y, raio, naPraia, grid, perto)) return false
+  if (perto.semBeira(x, y) < raio + n.folgaSemBeira * grid || perto.barreira(x, y) < raio + n.folgaDaBarreira * grid) return null
+  if (perto.parede(x, y) < raio + n.folgaDaParede * grid) return null
+  const beira = ateABeira(x, y, peca)
+  if (beira === null || !pecaLivre(x, y, raio, naPraia, grid, perto)) return null
   // O mato de fora não nasce por causa do rio de dentro. Um pouco além da beira: a parede em cima dela também separa.
-  const ate = medida(x, y) + grid * 0.5
-  return perto.parede(x, y) >= ate || !perto.paredeEntre(x, y, x + rumo.x * ate, y + rumo.y * ate)
+  const ate = beira + grid * 0.5
+  return perto.parede(x, y) >= ate || !perto.paredeEntre(x, y, x + rumo.x * ate, y + rumo.y * ate) ? beira : null
 }
 
 /**
@@ -264,6 +305,7 @@ function cabe(x: number, y: number, { raio, naPraia, medida, rumo, grid }: PecaQ
  */
 function pecaLivre(x: number, y: number, raio: number, naPraia: boolean, grid: number, perto: Vizinhanca): boolean {
   const folga = NUMEROS_DA_BEIRA.folgaDaTrilha * grid
+  if (perto.naPedraSolta(x, y, raio + folga)) return false
   const passo = PASSO_DA_CONFERENCIA * grid
   const aneis = Math.ceil(raio / passo)
   // Do contorno para o meio: é pela borda que a peça costuma tocar, e a recusa sai cedo.

@@ -13,7 +13,7 @@ import { curvaGuardada } from '../../lib/agua/forma'
 import { larguraDoRio, liquidoDa } from '../../lib/agua/dados'
 import { formaDoBalde, type RecorteDoBalde } from '../../lib/baldeDeTextura'
 import { espessuraDoMaterial } from '../../lib/faixasDaParede'
-import { compileFloor, pieceBounds, type CompiledFloor } from '../../lib/floorSdf'
+import { compileFloor, pieceBounds } from '../../lib/floorSdf'
 import { campoDoTerreno } from '../../lib/terrenoDoChao'
 import type { Agua, Drawing, FloorPiece, MapData, PinceladaDeTextura, Region, RegionPoint, Wall } from '../../types/map'
 import { caixasSeTocam, comSalto, distanciaAoTrecho2, emLinha, formaDoContorno, formaDoTraco, medirPerto, type CaixaDaForma, type Forma, type Medida } from './formas'
@@ -134,8 +134,13 @@ function caixaDoAlvo(passo: Exclude<PinceladaDeTextura, { raio: number }>, regio
 
 /** O que `beira.ts` pergunta. */
 export interface Vizinhanca {
-  /** Px até a trilha mais perto (negativo = em cima dela). */
+  /**
+   * Px até o corpo da trilha mais perto (negativo = em cima dela). Onde outra tinta ou um buraco comeu a trilha, o número
+   * pode vir menor que a distância: quem planta anda até a beira para ver se ela está lá.
+   */
   readonly trilha: Medida
+  /** O disco encosta numa pedra solta da trilha? Ela não chama mato: só não deixa nada nascer em cima. */
+  readonly naPedraSolta: (x: number, y: number, raio: number) => boolean
   /** Px até o rio ou o lago. */
   readonly agua: Medida
   /** Px até o mar: a praia dele é pintada para fora do contorno. */
@@ -210,15 +215,19 @@ function medidaDoPintado(passos: ItensDoMapa['passos'], caixa: CaixaDaForma, alc
   }
 }
 
-function campoComoMedida(campo: CompiledFloor | null, alcance: number): Medida[] {
-  return campo === null ? [] : [comSalto(campo.sample, alcance, campo.lipschitz)]
-}
-
 export function medirVizinhanca({ itens }: PertoDoBloco, caixa: CaixaDaForma, alcance: number): Vizinhanca {
   const { grid, chaos, passos, caminhos, aguas, paredes, barreiras, salas, regioes, desenhos } = itens
   const pecas = chaos.map((c) => c.ref)
   const materiais = [...new Set(pecas.flatMap((p) => (p.op === 'add' && p.material !== undefined ? [p.material] : [])))]
-  const campos = materiais.map((material) => ({ material, papel: papelDoMaterial(material), medida: campoComoMedida(campoDoTerreno(pecas, material, grid), alcance) }))
+  const campos = materiais.flatMap((material) => {
+    const campo = campoDoTerreno(pecas, material, grid)
+    if (campo === null) return []
+    const papel = papelDoMaterial(material)
+    // O chão pergunta só "é este?", e o campo do desenho responde. O mato da trilha mede: esse precisa do número certo.
+    const medida = comSalto(papel === 'caminho' ? (x, y) => campo.corpo(x, y, alcance) : campo.sample, alcance, campo.lipschitz)
+    return [{ material, papel, medida, campo }]
+  })
+  const trilhas = campos.filter((c) => c.papel === 'caminho')
   const pintado = medidaDoPintado(passos, caixa, alcance)
   const lisas = pecas.filter((p) => p.op === 'subtract' || p.material === undefined)
   const liso = lisas.some((p) => p.op === 'add') ? compileFloor([...lisas]).sample : null
@@ -226,10 +235,11 @@ export function medirVizinhanca({ itens }: PertoDoBloco, caixa: CaixaDaForma, al
   const doTipo = (tipo: AguaMedida['tipo']): Medida => menor(aguas.flatMap((a) => (a.tipo === tipo ? [medirPerto(a.forma, caixa, alcance)] : [])))
   const corpos = paredes.map(({ ref }) => ({ ...ref, meia: espessuraDoMaterial(ref, grid) / 2, folga: ref.door === null ? 0 : grid * FOLGA_DA_PORTA_EM_CASAS }))
   const dasSalas = salas.map((s) => ({ comodo: s.ref.room !== undefined, cheia: s.ref.filled !== false, medida: medirPerto(s.forma, caixa, alcance) }))
-  const obras = campos.filter((c) => c.papel === 'obra').flatMap((c) => c.medida)
+  const obras = campos.filter((c) => c.papel === 'obra').map((c) => c.medida)
 
   return {
-    trilha: menor([...campos.flatMap((c) => (c.papel === 'caminho' ? c.medida : [])), ...(pintado === null ? [] : [pintado]), ...caminhos.map((c) => medirPerto(c.forma, caixa, alcance))]),
+    trilha: menor([...trilhas.map((c) => c.medida), ...(pintado === null ? [] : [pintado]), ...caminhos.map((c) => medirPerto(c.forma, caixa, alcance))]),
+    naPedraSolta: (x, y, raio) => trilhas.some((c) => c.campo.encostaNaPedra(x, y, raio)),
     agua: doTipo('natural'),
     mar: doTipo('mar'),
     semBeira: doTipo('semBeira'),
@@ -243,7 +253,7 @@ export function medirVizinhanca({ itens }: PertoDoBloco, caixa: CaixaDaForma, al
     emSala: (x, y) => dasSalas.some((s) => s.comodo && s.medida(x, y) < 0),
     chao: (x, y) => {
       if (obras.some((m) => m(x, y) < 0)) return null
-      const campo = campos.filter((c) => c.papel === 'campo' && c.medida.some((m) => m(x, y) < 0)).at(-1)
+      const campo = campos.filter((c) => c.papel === 'campo' && c.medida(x, y) < 0).at(-1)
       const textura = campo?.material ?? tinta({ x, y })
       if (textura !== null) return classeDoChao(textura)
       // Sem tinta: a cor lisa do Chão ou do cômodo é piso; fora dela é a folha do mapa.

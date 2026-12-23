@@ -131,6 +131,28 @@ export function faseDoPacote(ctx: {
   }
   // TETO ABERTO (22/12/2026, item 20): a marca é DESTE recorte. A que vier no mapa do mestre é jogada fora (nas regiões).
   const tetosAbertos = tetosAbertosDoRecorte({ ligado: lerCoberturas(map.coberturas)?.telhado?.ligado === true, caixas: roofBoxes, fechados: closedRoofIds, conheceOContorno })
+  /** Os desenhos que ele recebe. Vêm antes: o mato da beira de um Caminho só vai com ele (`bordasVistas`). */
+  const desenhosDele = naCamadaDoJogador('desenho', recalledList(map.drawings, drawings, memoryMode)).filter((d) => {
+    if (d.secret) return false
+    const samples = drawingSamplePoints(d)
+    if (drawingInHiddenPlace(samples)) return false
+    return memoryMode || isShapeKnown(samples, drawingOutline(d)) || drawingKnownFromInside(d, true)
+  })
+  const idsDosDesenhosDele = new Set(desenhosDele.map((d) => d.id))
+  // Cômodo lembrado sai pela regra dele, na versão de agora (`recalledList`).
+  const salasDele = naCamadaDoJogador('regiao', recalledList(map.regions, regions, memoryMode, (r) => knownComodoIds.has(r.id))).filter((r) => {
+    if (regionHiddenByMaster(r)) return false
+    // Teto fechado: o "conhecido" é medido NO CONTORNO, nunca no interior
+    // — que está bloqueado justamente por causa do teto. Ver `contourSamples`.
+    // O contorno afastado é o que se mede também contra o pincel: o
+    // interior do teto fechado continua escondido mesmo pintado (`inBrushReveal`).
+    if (closedRoofIds.has(r.id)) return conheceOContorno(r.points)
+    // Cômodo: o não visto nem aparece; o lembrado sai inteiro, visto ou não agora.
+    if (unseenComodoIds.has(r.id)) return false
+    if (knownComodoIds.has(r.id)) return true
+    return memoryMode || isShapeKnown(interiorSamples(r.points, r.points), { points: r.points, closed: true }) || ringEntersRegion(r)
+  })
+  const idsDasSalasDele = new Set(salasDele.map((r) => r.id))
   const filtered: MapData = {
     ...mapSemConfronto,
     hiddenLayers: ocultasNoRecorte(map),
@@ -270,6 +292,8 @@ export function faseDoPacote(ctx: {
           // A sala secreta fechada e a zona oculta são chão para ela, como na trilha e na água que passam por elas: a conta
           // já saiu sem o segredo, e o vão sem mato teria o formato dele.
           conhece: conhecidoSemASalaSecreta,
+          vaiODesenho: (id) => idsDosDesenhosDele.has(id),
+          vaiASala: (id) => idsDasSalasDele.has(id),
         })
       : undefined,
     // ÁREAS PRESAS (item 32): entram depois, em `fogFilter.ts`, que tem o pacote pronto. Aqui, sempre ausente.
@@ -288,26 +312,8 @@ export function faseDoPacote(ctx: {
     stairs: playerStairs.map(stairForPlayer),
     // Ver `propsDoRecorte`: o alcance pelo objeto dos pinos lê esta mesma lista.
     props: propsDoRecorte,
-    drawings: naCamadaDoJogador('desenho', recalledList(map.drawings, drawings, memoryMode)).filter((d) => {
-      if (d.secret) return false
-      const samples = drawingSamplePoints(d)
-      if (drawingInHiddenPlace(samples)) return false
-      return memoryMode || isShapeKnown(samples, drawingOutline(d)) || drawingKnownFromInside(d, true)
-    }).map(drawingForPlayer),
-    // Cômodo lembrado sai pela regra dele, na versão de agora (`recalledList`).
-    regions: naCamadaDoJogador('regiao', recalledList(map.regions, regions, memoryMode, (r) => knownComodoIds.has(r.id)))
-      .filter((r) => {
-        if (regionHiddenByMaster(r)) return false
-        // Teto fechado: o "conhecido" é medido NO CONTORNO, nunca no interior
-        // — que está bloqueado justamente por causa do teto. Ver `contourSamples`.
-        // O contorno afastado é o que se mede também contra o pincel: o
-        // interior do teto fechado continua escondido mesmo pintado (`inBrushReveal`).
-        if (closedRoofIds.has(r.id)) return conheceOContorno(r.points)
-        // Cômodo: o não visto nem aparece; o lembrado sai inteiro, visto ou não agora.
-        if (unseenComodoIds.has(r.id)) return false
-        if (knownComodoIds.has(r.id)) return true
-        return memoryMode || isShapeKnown(interiorSamples(r.points, r.points), { points: r.points, closed: true }) || ringEntersRegion(r)
-      })
+    drawings: desenhosDele.map(drawingForPlayer),
+    regions: salasDele
       .map(withoutSecretMark)
       .map(regionForPlayer)
       .map((r) => {
