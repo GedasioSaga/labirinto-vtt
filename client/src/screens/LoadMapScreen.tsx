@@ -577,7 +577,7 @@ export function LoadMapScreen({ onOpenPath, onBack, onVoltarNoTempo }: LoadMapSc
             <button type="button" style={openButtonStyle(isBusy)} disabled={isBusy} onClick={() => onOpenPath(map.path)}>
               <span className="lb-maplist__name">{map.name}</span>
               <span className="lb-maplist__meta">
-                {map.width} × {map.height} · grade {map.grid}
+                {map.width} × {map.height} · grade {Math.round(map.grid)}
                 {map.aventuraDanificada === true && ' · lista de cenas danificada'}
               </span>
             </button>

@@ -103,7 +103,7 @@ export function MapPreview({ map, viewport }: MapPreviewProps) {
     return (
       <svg
         role="img"
-        aria-label={`Prévia do mapa: ${map.width} por ${map.height} casas de ${map.grid} px não formam uma área desenhável`}
+        aria-label={`Prévia do mapa: ${map.width} por ${map.height} casas de ${Math.round(map.grid)} px não formam uma área desenhável`}
       />
     )
   }
