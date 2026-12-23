@@ -148,6 +148,8 @@ test('Sombra no pé: o mestre liga e alarga, o chão junto da parede e da mesa e
   // 1) Liga, e com largura 0 não há faixa: é a medida de base.
   await chave.click()
   await expect(chave).toBeChecked()
+  // Sem o sol (item 2, `task-jornada-sol.spec.ts`): aqui se mede só a faixa do pé.
+  await mestre.locator('[data-sombra-do-sol]').getByRole('radio', { name: 'Sem sol' }).click()
   const largura = mestre.locator('[data-sombra-no-pe]').getByRole('slider', { name: 'Largura' })
   await largura.press('Home')
   await expect(largura).toHaveAttribute('aria-valuetext', 'sem faixa')
