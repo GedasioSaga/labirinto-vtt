@@ -562,14 +562,13 @@ function deCima(c: ContextoDoMovel, cena: Cena, b: Bancada): void {
   porDeCima(P, cena, travessao)
 }
 
-/** O escalão do detalhe: 1 na pegada de partida (1 x 0,7 casa), preso para a balança não sumir nem estourar se o mestre esticar o caixote. */
-const ESCALA_MINIMA = 0.8
+/** O escalão do detalhe: 1 na pegada de partida (1 x 0,7 casa), com teto para a balança não estourar se o mestre esticar o caixote. Para baixo ela encolhe junto: presa, saía da caixa no mapa de casa pequena (23/12/2026). */
 const ESCALA_MAXIMA = 1.4
 const FUNDO_DE_PARTIDA = 0.7
 
 export const montarBalancaDeMercador: MontarMovel = (c, cena) => {
   const q = quartosDoGiro(c.giro)
-  const k = Math.min(ESCALA_MAXIMA, Math.max(ESCALA_MINIMA, Math.min(c.w / G, c.h / (FUNDO_DE_PARTIDA * G))))
+  const k = Math.min(ESCALA_MAXIMA, c.w / G, c.h / (FUNDO_DE_PARTIDA * G))
   const cx = c.hw - FOLGA_X
   const cy = c.hh - FOLGA_Y
   const H = ALTURA_DO_CAIXOTE * G * k

@@ -27,6 +27,7 @@ import { pixelGrid } from '../../pixi/pixelAlign'
 import { armadilhasNoMapa, desenharZonasNaCamada, muralhasNoMapa } from '../../pixi/drawZonas'
 import { forgetExpired, lastSeenLabel, liveGhosts } from '../lastSeen'
 import { paredesVisiveis } from '../../regras/camadas'
+import { alturasDasCoisas } from '../../regras/interior/alturaDoTampo'
 import { MAP_BACKGROUND, prefersReducedMotion, DOOR_HINT_COLOR, DOOR_HINT_ALPHA, DOOR_HINT_WIDTH_PX, temSilhueta } from './constantes'
 import { folhagemFechada } from './copasNaCena'
 import { sameRefs, visibleWalls, drawPlayerGrid } from './chaoDoMapa'
@@ -131,9 +132,10 @@ export function criarCamadasDoMapa(
     // Cada nó das quatro faixas com os móveis da camada dele (Decoração com
     // opacidade própria separa dos de Objetos); mapa de hoje = um nó por faixa.
     let desenhadas = 0
+    const alturas = alturasDasCoisas(props, vistaDosMoveis)
     for (const { no, itens } of distribuir(silhuetas, scene.pilha.nosDaFaixa('props'), deObjeto)) {
       // Com as sombras novas, o tapete sai antes e a sombra do pé entra entre ele e o resto (`pixi/sombra/moveisComTapete.ts`).
-      if (no instanceof Graphics) desenhadas += scene.sombras.moveis(no, itens, (desenho, lista) => drawPropSilhouettes(desenho, lista, scale, res, vistaDosMoveis, currentMap.grid))
+      if (no instanceof Graphics) desenhadas += scene.sombras.moveis(no, itens, (desenho, lista) => drawPropSilhouettes(desenho, lista, scale, res, vistaDosMoveis, currentMap.grid, undefined, alturas))
     }
     // Fogueira que sai da visão (ou da camada visível) leva a chama junto.
     for (const { no, itens } of distribuir(silhuetas, scene.pilha.nosDaFaixa('chamasCamada'), deObjeto)) {
@@ -153,7 +155,7 @@ export function criarCamadasDoMapa(
     // Lista vazia também passa: limpa o que saiu.
     const { naParede: noDaParede } = scene
     const silhuetasNaParede = naParede.filter(temSilhueta)
-    desenhadas += drawPropSilhouettes(noDaParede.silhuetas, silhuetasNaParede, scale, res, vistaDosMoveis, currentMap.grid)
+    desenhadas += drawPropSilhouettes(noDaParede.silhuetas, silhuetasNaParede, scale, res, vistaDosMoveis, currentMap.grid, undefined, alturas)
     sincronizarChamas(noDaParede.chamas, noDaParede.chamasNo, silhuetasNaParede, { cameraScale: scale, rendererResolution: res, vistaDosMoveis })
     const feitoNaParede = noDaParede.looks.draw(noDaParede.imagens, noDaParede.rotulos, naParede, currentMap.grid, scale, latestRef.current.imagemDaMesa)
     contagem.images += feitoNaParede.images

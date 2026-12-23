@@ -76,20 +76,8 @@ const JA_VEM_CHEIO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'altarRedondo', 'lavatorioComJarro', 'pedestalComLivro',
 ])
 
-/**
- * A prateleira de potes DE LADO: o desenho dela só traz a fileira de frente e de costas; no quarto de volta sobra a tábua
- * nua, com um pote na ponta de baixo da tela. A tábua é o tampo, menos o pote.
- */
-const POTES_DE_LADO: Readonly<Record<number, Tampo>> = {
-  90: tampo('estante', 0.04, 0.05, 0.76, 0.95),
-  270: tampo('estante', 0.24, 0.05, 0.96, 0.95),
-}
-
 /** O tampo livre do móvel, ou `undefined` (não tem tampo, ou já vem com coisas desenhadas). */
-export function tampoDe(peca: Pick<PecaPosta, 'tipo' | 'giro'>): Tampo | undefined {
-  if (peca.tipo !== 'prateleiraDePotes') return TAMPOS[peca.tipo]
-  return POTES_DE_LADO[(((Math.round(peca.giro / 90) * 90) % 360) + 360) % 360]
-}
+export const tampoDe = (peca: Pick<PecaPosta, 'tipo'>): Tampo | undefined => TAMPOS[peca.tipo]
 
 /** O móvel é mesa, estante, bancada ou balcão, livre ou já cheio. A caixa e o barril não contam. */
 export const ehMovelDeApoio = (tipo: TipoMobilia): boolean => JA_VEM_CHEIO.has(tipo) || (TAMPOS[tipo] !== undefined && TAMPOS[tipo].jeito !== 'baixo')

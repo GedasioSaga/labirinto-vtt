@@ -4,6 +4,7 @@ import type { Epoca } from '../../../types/mapa/epoca'
 import { posicaoValida, type RetanguloGirado } from '../../posicaoValida'
 import type { QuantidadeDoInterior } from '../arranjo'
 import type { PecaPosta } from '../colocacao'
+import { COISAS_EM_CIMA } from '../limites'
 import { ACENDEM, miudezaDaEpoca, temaDoModelo, UMA_POR_SALA, type NomeDaMiudeza, type PecaDaMiudeza, type TemaDaSala } from './miudos'
 import { pende, pousaNoTampo } from './penduradas'
 import { dentroDoTampo, doMundoAoTampo, doTampoAoMundo, ehMovelDeApoio, naPegada, tampoNoMundo, type TampoNoMundo } from './superficies'
@@ -12,6 +13,9 @@ import { dentroDoTampo, doMundoAoTampo, doTampoAoMundo, ehMovelDeApoio, naPegada
  * COISAS EM CIMA DOS MÓVEIS (22/12/2026, item 15). A sala é arrumada como alguém a deixou, não por sorteio: o prato na
  * frente da cadeira e virado para ela, a vela e o pão no meio da mesa; na estante e no balcão, em fila com folgas
  * desiguais, o freguês com lugar para apoiar. Cada coisa fica INTEIRA no tampo e não encosta em outra.
+ *
+ * A RÉGUA É UMA FORÇA (23/12/2026): cada móvel é sempre arrumado até o teto dela, na ordem em que as coisas entrariam, e o
+ * "até quantas" só diz onde parar. Assim o número maior acrescenta e nunca troca nem tira o que o menor mostrava.
  */
 
 /** Folga entre duas coisas do mesmo tampo e da beira até a coisa, em casas. */
@@ -35,20 +39,25 @@ const CADEIRA_ATE = 0.75
 const GIRO_DO_LUGAR = 5
 const GIRO_DO_MEIO = 24
 const GIRO_DA_FILA = 7
+/** No máximo tantos pratos numa mesa: o resto da régua é a travessa, o pão e a vela do meio. */
+const PRATOS_POR_MESA = 4
 /** A chance de a caixa e o barril levarem uma coisa. */
 const CHANCE_NO_BAIXO: Readonly<Record<QuantidadeDoInterior, number>> = { pouca: 0, media: 0.3, cheia: 0.5 }
 
 /** No máximo tantas velas e lampiões por sala: cada um é uma luz de verdade no mapa. */
 const LUZES_POR_SALA = 4
 
-/** Onde ficam as coisas de uma fila, de -1 (a ponta esquerda) a 1: juntas de duas em duas, com um vão desigual. */
+/**
+ * Onde ficam as coisas de uma fila, de -1 (a ponta esquerda) a 1: juntas de duas em duas, com um vão desigual. Na ordem de
+ * ENTRAR, para a fila cortada em qualquer ponto não ficar amontoada numa ponta.
+ */
 const FILAS: Readonly<Record<number, readonly (readonly number[])[]>> = {
   1: [[-0.6], [0.55], [-0.2], [0.7]],
-  2: [[-0.8, 0.5], [-0.55, 0.8], [-0.85, -0.2], [0.2, 0.85]],
-  3: [[-0.9, -0.35, 0.7], [-0.75, 0.3, 0.88], [-0.88, 0.1, 0.62]],
-  4: [[-0.92, -0.45, 0.3, 0.86], [-0.85, -0.25, 0.35, 0.92]],
-  5: [[-0.94, -0.52, -0.05, 0.46, 0.92]],
-  6: [[-0.95, -0.6, -0.2, 0.18, 0.58, 0.95]],
+  2: [[-0.8, 0.5], [0.8, -0.55], [-0.85, -0.2], [0.85, 0.2]],
+  3: [[0.7, -0.9, -0.35], [-0.75, 0.88, 0.3], [0.62, -0.88, 0.1]],
+  4: [[-0.45, 0.86, -0.92, 0.3], [0.35, -0.85, 0.92, -0.25]],
+  5: [[-0.52, 0.46, 0.92, -0.94, -0.05]],
+  6: [[-0.6, 0.58, 0.95, -0.95, -0.2, 0.18]],
 }
 
 export interface PedidoDeCima {
@@ -62,11 +71,13 @@ export interface PedidoDeCima {
   readonly fixos: readonly RetanguloGirado[]
 }
 
-/** Um móvel com o tampo, o que já está nele e quantas coisas ele deve ter. */
+/** Um móvel com o tampo e o que já está nele. */
 interface Apoio {
   readonly movel: PecaPosta
   readonly tampo: TampoNoMundo
   readonly emCima: RetanguloGirado[]
+  /** Quantas a arrumação já tinha deixado: contam primeiro. */
+  readonly arrumadas: number
   /** O que já estava ali e não conta na soma: o que o desenho do móvel traz, o que pende sobre ele e os objetos do mestre. */
   readonly estorvam: readonly RetanguloGirado[]
   readonly nomes: Set<NomeDaMiudeza>
@@ -76,6 +87,19 @@ interface Apoio {
 interface Memoria {
   readonly usos: Map<NomeDaMiudeza, number>
   luzes: number
+}
+
+/** O que ainda vai para um móvel: as coisas já postas, na ordem de entrar, e os passos que faltam. */
+interface Arrumacao {
+  /** Quantas o móvel mostra: a régua, a quantidade e a sorte dele. */
+  readonly mostra: number
+  readonly postas: PecaPosta[]
+  /** Cada passo põe uma coisa, ou nenhuma se não coube. */
+  readonly passos: readonly (() => PecaPosta | null)[]
+  /** Tantos passos seguidos sem caber e o móvel está cheio. */
+  readonly desiste: number
+  /** Come-se em volta da travessa: a primeira do meio entra antes dos pratos. */
+  readonly oMeioPrimeiro: boolean
 }
 
 /** Um lugar na mesa: para que lado ele olha, no quadro do tampo (unitário), e onde está quem senta, em px. */
@@ -130,13 +154,16 @@ function jaNoMovel(deCima: readonly PecaPosta[]): Set<NomeDaMiudeza> {
   return nomes
 }
 
-/** Quantas coisas o móvel leva: a Pouca fica na metade de baixo do "até quantas", a Muita vai ao teto. */
+/** Quantas cabem lado a lado num tampo em fila. */
+const cabemNaFila = (tampo: TampoNoMundo, lado: number): number => limitar(Math.floor((tampo.meioLargura * 2) / (COMPRIMENTO_POR_COISA * lado)), 1, COISAS_EM_CIMA.maximo)
+
+/** Quantas coisas o móvel mostra: a Pouca fica na metade de baixo do "até quantas", a Muita vai ao teto. Nunca cai quando o "até quantas" sobe. */
 function quantasNoMovel(o: PedidoDeCima, tampo: TampoNoMundo, lado: number): number {
   const metade = Math.ceil(o.quantos / 2)
   const [de, ate] = o.quantidade === 'pouca' ? [1, metade] : o.quantidade === 'media' ? [metade, o.quantos] : [o.quantos, o.quantos]
   const querido = de + Math.floor(o.sorte() * (ate - de + 1))
   if (tampo.jeito === 'mesa' && tampo.meiaAltura * 2 >= FUNDO_DE_MESA * lado) return querido
-  return limitar(querido, 1, Math.max(1, Math.floor((tampo.meioLargura * 2) / (COMPRIMENTO_POR_COISA * lado))))
+  return limitar(querido, 1, cabemNaFila(tampo, lado))
 }
 
 /** Os lugares da mesa: um por cadeira encostada nela, mais os assentos que já vêm no desenho. */
@@ -185,7 +212,7 @@ function cabeNoTampo(a: Apoio, r: RetanguloGirado, lado: number): boolean {
 
 /** Os tamanhos em que a coisa pode ir para o tampo, em casas, do maior ao menor. */
 export function tamanhosDaMiudeza(m: PecaDaMiudeza): { readonly largura: number; readonly altura: number }[] {
-  return ESCALAS.filter((escala) => escala >= (m.menorEscala ?? 0) && Math.min(m.largura, m.altura) * escala >= LADO_MINIMO_CASAS).map((escala) => ({ largura: m.largura * escala, altura: m.altura * escala }))
+  return ESCALAS.filter((escala) => Math.min(m.largura, m.altura) * escala >= LADO_MINIMO_CASAS).map((escala) => ({ largura: m.largura * escala, altura: m.altura * escala }))
 }
 
 /** Põe a coisa no lugar querido do tampo (px, no quadro dele), ou perto, encolhendo se precisar. */
@@ -242,13 +269,12 @@ function porUma(a: Apoio, lista: readonly NomeDaMiudeza[], alvo: (m: PecaDaMiude
   return null
 }
 
-/** A mesa com cadeiras: um lugar na frente de quem senta e o resto no meio. */
-function naMesa(a: Apoio, lugares: readonly LugarNaMesa[], faltam: number, tema: TemaDaSala, memoria: Memoria, o: PedidoDeCima, lado: number): PecaPosta[] {
-  const out: PecaPosta[] = []
+/** A mesa com cadeiras: um lugar na frente de quem senta, já posto, e o resto no meio, nos passos. */
+function naMesa(a: Apoio, lugares: readonly LugarNaMesa[], mostra: number, tema: TemaDaSala, memoria: Memoria, o: PedidoDeCima, lado: number): Arrumacao {
+  const postas: PecaPosta[] = []
   const { meioLargura, meiaAltura, redondo } = a.tampo
-  // Come-se em volta da travessa: com uma coisa só, ela é a do meio. Na mesa de trabalho, a do meio vem depois do livro.
-  const total = faltam + a.emCima.length
-  const paraLugares = Math.min(lugares.length, faltam, tema.come === true ? (total <= 1 ? 0 : Math.ceil((total * 2) / 3)) : 1)
+  const cabem = Math.max(0, COISAS_EM_CIMA.maximo - a.arrumadas)
+  const paraLugares = Math.min(lugares.length, cabem, tema.come === true ? PRATOS_POR_MESA : 1)
   // Quem está mais longe do que já tem na mesa ganha o prato primeiro: um de cada lado, e não dois juntos.
   const livres = [...lugares]
   for (let k = 0; k < paraLugares && livres.length > 0; k += 1) {
@@ -276,27 +302,26 @@ function naMesa(a: Apoio, lugares: readonly LugarNaMesa[], faltam: number, tema:
       o,
       lado,
     )
-    if (posta !== null) out.push(posta)
+    if (posta !== null) postas.push(posta)
   }
-  // O meio nunca é o meio exato: um pouco para um lado. Duas coisas seguidas sem caber e a mesa está cheia.
-  let semCaber = 0
-  for (let k = out.length; k < faltam && semCaber < 2; k += 1) {
+  // O meio nunca é o meio exato: um pouco para um lado.
+  const noMeio = (): PecaPosta | null => {
     const alvo = { x: solto(o.sorte, 1) * meioLargura * 0.45, y: solto(o.sorte, 1) * meiaAltura * 0.3 }
-    const posta = porUma(a, naOrdem(tema.meio, a, memoria, o), () => alvo, solto(o.sorte, GIRO_DO_MEIO), memoria, o, lado)
-    semCaber = posta === null ? semCaber + 1 : 0
-    if (posta !== null) out.push(posta)
+    return porUma(a, naOrdem(tema.meio, a, memoria, o), () => alvo, solto(o.sorte, GIRO_DO_MEIO), memoria, o, lado)
   }
-  return out
+  // Na mesinha não há travessa no meio: com uma coisa só, é um lugar posto.
+  const mesinha = Math.max(meioLargura, meiaAltura) * 2 <= LADO_DA_MESINHA * lado
+  return { mostra, postas, passos: Array.from({ length: cabem - postas.length }, () => noMeio), desiste: 2, oMeioPrimeiro: tema.come === true && !mesinha && a.arrumadas === 0 }
 }
 
 /** Em fila: o balcão, a bancada, a estante, o aparador e a mesa sem cadeira. */
-function emFila(a: Apoio, faltam: number, lista: readonly NomeDaMiudeza[], memoria: Memoria, o: PedidoDeCima, lado: number): PecaPosta[] {
-  const out: PecaPosta[] = []
+function emFila(a: Apoio, lista: readonly NomeDaMiudeza[], mostra: number, memoria: Memoria, o: PedidoDeCima, lado: number): Arrumacao {
   const { meioLargura, meiaAltura } = a.tampo
-  const jeitos = FILAS[limitar(faltam, 1, 6)]
-  for (const t of jeitos[Math.floor(o.sorte() * jeitos.length)]) {
+  const faltam = cabemNaFila(a.tampo, lado) - a.arrumadas
+  const jeitos = faltam <= 0 ? [[]] : FILAS[faltam]
+  const passos = jeitos[Math.floor(o.sorte() * jeitos.length)].map((t) => (): PecaPosta | null => {
     const fundo = o.sorte()
-    const posta = porUma(
+    return porUma(
       a,
       naOrdem(lista, a, memoria, o),
       (m) => {
@@ -310,9 +335,22 @@ function emFila(a: Apoio, faltam: number, lista: readonly NomeDaMiudeza[], memor
       o,
       lado,
     )
-    if (posta !== null) out.push(posta)
-  }
-  return out
+  })
+  return { mostra, postas: [], passos, desiste: COISAS_EM_CIMA.maximo, oMeioPrimeiro: false }
+}
+
+/** As coisas novas de um móvel, na ordem de entrar. Os passos andam em rodadas (a 1ª de cada móvel, depois a 2ª): o que há de mais raro na sala fica à vista mesmo com a régua baixa. */
+function porEmRodadas(arrumacoes: readonly Arrumacao[]): readonly (readonly PecaPosta[])[] {
+  const doMeio = arrumacoes.map((): PecaPosta[] => [])
+  const semCaber = arrumacoes.map(() => 0)
+  for (let volta = 0; volta < COISAS_EM_CIMA.maximo; volta += 1)
+    arrumacoes.forEach((m, i) => {
+      if (volta >= m.passos.length || semCaber[i] >= m.desiste) return
+      const posta = m.passos[volta]()
+      semCaber[i] = posta === null ? semCaber[i] + 1 : 0
+      if (posta !== null) doMeio[i].push(posta)
+    })
+  return arrumacoes.map((m, i) => (m.oMeioPrimeiro ? [...doMeio[i].slice(0, 1), ...m.postas, ...doMeio[i].slice(1)] : [...m.postas, ...doMeio[i]]))
 }
 
 /** As coisas de cima dos móveis já postos: só as novas, na ordem dos móveis. */
@@ -323,19 +361,20 @@ export function coisasEmCima(pecas: readonly PecaPosta[], o: PedidoDeCima, lado:
   const apoios: Apoio[] = []
   for (const movel of pecas) {
     const tampo = tampoNoMundo(movel)
-    if (tampo !== null) apoios.push({ movel, tampo, emCima: deCima.filter((q) => naPegada(movel, q)), estorvam: [...tampo.jaTem, ...penduradas, ...o.fixos], nomes: jaNoMovel(deCima.filter((q) => naPegada(movel, q))) })
+    if (tampo === null) continue
+    const nele = deCima.filter((q) => naPegada(movel, q))
+    apoios.push({ movel, tampo, emCima: [...nele], arrumadas: nele.length, estorvam: [...tampo.jaTem, ...penduradas, ...o.fixos], nomes: jaNoMovel(nele) })
   }
   const altos = apoios.filter((a) => a.tampo.jeito !== 'baixo')
   const acesas = deCima.filter((q) => q.tipo === 'velaNoPires').length
   const memoria: Memoria = { usos: new Map(), luzes: limitar(Math.ceil(altos.length / 2), 1, LUZES_POR_SALA) - acesas }
-  const out: PecaPosta[] = []
-  for (const a of altos) {
-    const faltam = quantasNoMovel(o, a.tampo, lado) - a.emCima.length
-    if (faltam <= 0) continue
+  const arrumacoes = altos.map((a) => {
+    const mostra = quantasNoMovel(o, a.tampo, lado)
     const lugares = a.tampo.jeito === 'mesa' && a.tampo.meiaAltura * 2 >= FUNDO_DE_MESA * lado ? lugaresDaMesa(a, pecas, lado) : []
-    if (lugares.length > 0) out.push(...naMesa(a, lugares, faltam, tema, memoria, o, lado))
-    else out.push(...emFila(a, faltam, a.tampo.jeito === 'estante' || a.tampo.jeito === 'aparador' ? tema.alto : tema.fila, memoria, o, lado))
-  }
+    if (lugares.length > 0) return naMesa(a, lugares, mostra, tema, memoria, o, lado)
+    return emFila(a, a.tampo.jeito === 'estante' || a.tampo.jeito === 'aparador' ? tema.alto : tema.fila, mostra, memoria, o, lado)
+  })
+  const out = porEmRodadas(arrumacoes).flatMap((novas, i) => novas.slice(0, Math.max(0, arrumacoes[i].mostra - altos[i].arrumadas)))
   // A sala cheia demais para uma mesa (o paiol pequeno): uma caixa ou um barril serve de apoio.
   let semApoio = !pecas.some((q) => ehMovelDeApoio(q.tipo))
   for (const a of apoios) {

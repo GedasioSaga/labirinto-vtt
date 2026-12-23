@@ -28,6 +28,7 @@ import { varianteDaPonte } from '../lib/mobilia/ponte'
 import { formaDoMoinho } from '../lib/mobilia/cataVento'
 import { emOrdemDasVistas, movelEmTresQuartos } from '../lib/mobilia/vistaTresQuartos'
 import { versoesParaPrePintar } from '../lib/mobilia/versoes'
+import { ALTURA_DA_MESA } from '../regras/interior/alturaDoTampo'
 import { WALL_COLOR } from './drawWalls'
 import { alignToPixel, pixelGrid, strokeWidthInWorld, type PixelGrid } from './pixelAlign'
 import { tintaDoDesgaste } from './moveis/tintaDoDesgaste'
@@ -132,7 +133,7 @@ export type PropSilhouette = Pick<
   // O traço do muro de fogo (15/11/2026): a imagem e o desenho de linhas seguem a linha do mestre.
   | 'tracado'
 > &
-  // O id só escolhe a variação da lápide (`varianteDaLapide`); quem chama passa o objeto inteiro.
+  // O id só escolhe a variação da lápide (`varianteDaLapide`) e a altura do móvel de baixo; quem chama passa o objeto inteiro.
   Partial<Pick<Prop, 'id'>>
 
 /** Cor e opacidade de uma metade do desenho, no formato que `fill`/`stroke` recebem. */
@@ -493,16 +494,15 @@ function rasterParaPassada(graphics: Graphics, repintar: () => void): RasterDosM
   return modulo.rasterDosMoveis()
 }
 
-/**
- * Quanto a coisa em cima do móvel (`Prop.emCima`, item 15) sobe na 3/4, em px de mundo: 0,56 casa da imagem (50 px), a
- * altura da mesa posta (`ALTURA_DA_MESA_POSTA`). Sem isso ela fica no pé da mesa, que subiu sozinha.
- */
-const SUBIDA_DA_MESA_POSTA = 28
-/** As que já trazem essa subida pintada na imagem (`alturaSolta` no perfil da 3/4). */
+/** As que já trazem a subida da mesa pintada na imagem (`alturaSolta` no perfil da 3/4): falta só o que o móvel passa dela. */
 const JA_SOBEM: ReadonlySet<Prop['mobilia']> = new Set<Prop['mobilia']>(['pratos', 'pratoDeCarne', 'maquinaDeEscrever', 'centroDeMesa'])
 
-const subidaDeCima = (prop: PropSilhouette, vista: 'tres-quartos' | undefined): number =>
-  vista === undefined || prop.emCima !== true || JA_SOBEM.has(prop.mobilia) ? 0 : SUBIDA_DA_MESA_POSTA
+/**
+ * Quanto a coisa em cima do móvel (`Prop.emCima`, item 15) sobe na 3/4, em px de mundo: a altura do tampo dele
+ * (`regras/interior/alturaDoTampo.ts`). Sem isso ela fica no pé da mesa, que subiu sozinha.
+ */
+const subidaDeCima = (prop: PropSilhouette, vista: 'tres-quartos' | undefined, alturas: ReadonlyMap<string, number> | undefined): number =>
+  vista === undefined || prop.emCima !== true ? 0 : ((prop.id === undefined ? undefined : alturas?.get(prop.id)) ?? ALTURA_DA_MESA) - (JA_SOBEM.has(prop.mobilia) ? ALTURA_DA_MESA : 0)
 
 /**
  * MEIO-TERMO (chave de obra `meioTermoLigado()`): o móvel com textura, a
@@ -526,6 +526,7 @@ function drawTexturedFurniture(
   vista: 'tres-quartos' | undefined,
   gradeDoMapa: number | undefined,
   sombra: Graphics | undefined,
+  alturas: ReadonlyMap<string, number> | undefined,
 ): boolean {
   // O móvel que mexe (I0-e) cola só a parte parada: as peças vêm por cima, no nó da tela (`pecasQueMexem.ts`).
   const imagem = raster.imagemParaDesenhar(prop, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(prop, vista))
@@ -548,7 +549,7 @@ function drawTexturedFurniture(
   // volta pintado (a sombra e a luz não giram): aqui só gira o resto. O giro é o da imagem colada
   // (a do Atual pode estar no lugar da Desenhada enquanto ela pinta). O vaso Desenhado não gira nada.
   const trig = rotationTrig(mostrar.naoGira === true ? 0 : (prop.rotation ?? 0) - mostrar.giroPintado)
-  const y = prop.y - subidaDeCima(prop, vista)
+  const y = prop.y - subidaDeCima(prop, vista, alturas)
   if (mostrar.sombra !== undefined && !sombrasNovasLigadas()) {
     // A sombra à parte (F3d) vai para a camada única das sombras, opaca (a camada põe o 0,25 uma
     // vez só); sem a camada, por baixo do corpo neste mesmo desenho, a 0,25, como antes.
@@ -605,13 +606,15 @@ export function drawPropSilhouettes(
    * este desenho, opaca. Ausente = a sombra vai por baixo do corpo em `graphics`, a 0,25.
    */
   sombra?: Graphics,
+  /** A altura do móvel em que cada coisa está, na 3/4 (`alturasDasCoisas`). Ausente = todas na altura da mesa. */
+  alturas?: ReadonlyMap<string, number>,
 ): number {
   graphics.clear()
   sombra?.clear()
   const grid = pixelGrid(cameraScale, rendererResolution, PROP_SILHOUETTE_EDGE_SCREEN_PX)
   const edgeWidth = strokeWidthInWorld(grid)
   const repintar = (): void => {
-    if (!graphics.destroyed && sombra?.destroyed !== true) drawPropSilhouettes(graphics, props, cameraScale, rendererResolution, vistaDosMoveis, gradeDoMapa, sombra)
+    if (!graphics.destroyed && sombra?.destroyed !== true) drawPropSilhouettes(graphics, props, cameraScale, rendererResolution, vistaDosMoveis, gradeDoMapa, sombra, alturas)
   }
   // A chave de obra vale para os 11 móveis de antes, menos o que pediu a versão EM LINHAS (MT12);
   // a PEÇA NOVA (MT4) sai sempre com textura (`saiComTextura`).
@@ -628,7 +631,7 @@ export function drawPropSilhouettes(
     // O tapete fica no chão: pintado antes, por baixo de todo objeto. Os que estão em 3/4, pela base entre si.
     for (const prop of obraLigada ? emOrdemDasVistas(props, vistaDosMoveis) : emOrdemDeDesenho(props)) {
       if (!hasDrawableGeometry(prop)) continue
-      if (raster === null || modulo === null || !comTextura(prop) || !drawTexturedFurniture(graphics, prop, raster, modulo, cameraScale, rendererResolution, grid, edgeWidth, vistaDe(prop), gradeDoMapa, sombra)) {
+      if (raster === null || modulo === null || !comTextura(prop) || !drawTexturedFurniture(graphics, prop, raster, modulo, cameraScale, rendererResolution, grid, edgeWidth, vistaDe(prop), gradeDoMapa, sombra, alturas)) {
         drawSilhouette(graphics, prop, grid, edgeWidth)
       }
       drawn += 1

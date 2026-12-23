@@ -281,7 +281,11 @@ export const montarCestoDeVime: MontarMovel = (c, cena) => {
   const ry = RAIO_DO_CESTO * hh
   const R = Math.min(rx, ry)
   const k = Math.min(hw, hh) / MEIO_LADO_DE_PARTIDA
-  const H = g * ALTURA
+  // O cesto menor que o de partida é mais baixo também: com a altura cheia, a ponta do pano guardada debaixo da boca
+  // aparecia solta no chão, atrás dele (o mapa de casa pequena, 23/12/2026).
+  const menor = Math.min(1, k)
+  const H = g * ALTURA * menor
+  const subidaDaPonta = SUBIDA_DA_PONTA * menor
   const L = cena.partes
   /** O ponto em roda do meio do cesto: `graus` (90 = a frente) e `raio` em fração do raio do cesto. */
   const emRoda = (graus: number, raio: number): Ponto => [Math.cos(graus * GRAUS) * raio * rx, Math.sin(graus * GRAUS) * raio * ry]
@@ -291,11 +295,11 @@ export const montarCestoDeVime: MontarMovel = (c, cena) => {
   cena.sombras.push({ forma: bojo, z: H }, contato(bojo))
 
   // A ponta do pano que cai pela frente, guardada debaixo da boca: só a 3/4 a mostra, na frente da parede.
-  const caida = poligono(PONTA_CAIDA.map(([graus, queda]): Ponto => [Math.cos(graus * GRAUS) * rx, Math.sin(graus * GRAUS) * ry - H + queda * k + SUBIDA_DA_PONTA]))
+  const caida = poligono(PONTA_CAIDA.map(([graus, queda]): Ponto => [Math.cos(graus * GRAUS) * rx, Math.sin(graus * GRAUS) * ry - H + queda * k + subidaDaPonta]))
   // O pino dela fica no canto da pegada, logo fora do bojo (fora da coluna do cesto e perto da ponta guardada:
   // a caixa de pintura espelhada sai menor), e a caixa dele vai até a beira da pegada: é a última estrutura que a 3/4 pinta.
   const [px, py] = emRoda(PINO_DA_PONTA.graus, PINO_DA_PONTA.raio)
-  cena.sombras.push({ forma: pino(px, py, hh), z: SUBIDA_DA_PONTA, solta: true, forca: 0 })
+  cena.sombras.push({ forma: pino(px, py, hh), z: subidaDaPonta, solta: true, forca: 0 })
   L.push(P(centrada(caida, px, py), pano, { bisel: 0.7 * k, tom: TOM_DA_PONTA_CAIDA, contorno: 0.26, ruga: 0.9, textura: texDoPano(listra, k, 1), semente: 4201 }))
 
   // A parede trançada: o bojo inteiro, com a beira arredondada. A caixa dela é a pegada: é a maior peça, e é o

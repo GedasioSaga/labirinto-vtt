@@ -19,8 +19,6 @@ export interface PecaDaMiudeza {
   readonly versoes?: readonly string[]
   /** As formas do prato (`mobiliaForma`). */
   readonly formas?: readonly FormaDosPratos[]
-  /** Daqui para baixo a peça não encolhe (fração do tamanho dela): o desenho não acompanha e sai da caixa. */
-  readonly menorEscala?: number
 }
 
 const p = (id: TipoMobilia, largura: number, altura: number, resto: Omit<PecaDaMiudeza, 'id' | 'largura' | 'altura'> = {}): PecaDaMiudeza => ({ id, largura, altura, ...resto })
@@ -63,7 +61,7 @@ export const MIUDEZAS = {
   mala: [p('mala', 0.64, 0.4)],
   caixote: [p('caixa', 0.42, 0.42)],
   lingotes: [p('pilhaDeLingotes', 0.5, 0.35)],
-  balanca: [p('balancaDeMostrador', 0.44, 0.44), p('balancaDeMercador', 0.6, 0.42, { menorEscala: 0.8 })],
+  balanca: [p('balancaDeMostrador', 0.44, 0.44), p('balancaDeMercador', 0.6, 0.42)],
   radio: [p('radioComRetratos', 0.5, 0.4)],
   maquina: [p('maquinaDeEscrever', 0.5, 0.4)],
 } satisfies Readonly<Record<string, readonly PecaDaMiudeza[]>>

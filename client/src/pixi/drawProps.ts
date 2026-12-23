@@ -14,6 +14,7 @@ import { contornoDaCercaCurva } from '../lib/cercaCurva'
 import { propCorners } from '../lib/objectTransform'
 import { ehMovelDoChao, ficaEmCima, temParteAnimada } from '../lib/mobilia'
 import { emOrdemDasVistas, movelEmTresQuartos } from '../lib/mobilia/vistaTresQuartos'
+import { alturasDasCoisas } from '../regras/interior/alturaDoTampo'
 import { createChamasDasFogueiras, type OpcoesDasChamas } from './chamasDasFogueiras'
 import { createEstrelasDosItens, type EstrelaDoItem, type EstrelasDosItens } from './estrelasDosItens'
 import { ehEstrelaDeItem } from '../lib/itemNoMapa'
@@ -152,8 +153,11 @@ interface FurnitureEntry {
   drawing: Graphics
   /** A sombra do Desenhado deste móvel, na camada única das sombras (vazia no Atual). */
   sombra: Graphics
-  /** `estilo`: o `versaoDoEstilo()` da pintura; trocar o estilo do mapa repinta o móvel (Atual com textura, Simples em linhas). */
-  painted: { prop: Prop; cameraScale: number; rendererResolution: number; vistaDosMoveis: MapData['vistaDosMoveis']; gradeDoMapa: number | undefined; estilo: string } | null
+  /**
+   * `estilo`: o `versaoDoEstilo()` da pintura; trocar o estilo do mapa repinta o móvel (Atual com textura, Simples em linhas).
+   * `altura`: a do móvel embaixo desta coisa, na 3/4; trocar o móvel de baixo a repinta.
+   */
+  painted: { prop: Prop; cameraScale: number; rendererResolution: number; vistaDosMoveis: MapData['vistaDosMoveis']; gradeDoMapa: number | undefined; estilo: string; altura: number | undefined } | null
   /** A chama da fogueira (o nó logo acima do desenho), para a ordem da 3/4 levá-la junto. */
   chama: Container | null
   /** A imagem do mestre na pintura de parede ("Imagem sua"), logo acima do desenho, só na janela da moldura. */
@@ -287,11 +291,12 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
 
     highlightGraphics.clear()
 
+    const alturas = alturasDasCoisas(props, view.vistaDosMoveis)
     const fogueiras = new Set<string>()
     for (const prop of props) {
       propsById.set(prop.id, prop)
       if (prop.mobilia !== undefined) {
-        drawFurniture(container, prop, view)
+        drawFurniture(container, prop, view, alturas)
         // Fogueira, lareira e fornalha (a chama) e o chafariz (a água): a parte animada fica até a poda.
         if (temParteAnimada(prop.mobilia)) fogueiras.add(prop.id)
         markPropState(prop, selectedPropId)
@@ -444,7 +449,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
    * Nada de imagem: nem pedido de arquivo, nem aviso de imagem quebrada.
    * Só repinta quando a pintura mudou (`FurnitureEntry`).
    */
-  function drawFurniture(container: Container, prop: Prop, view: PropsView): void {
+  function drawFurniture(container: Container, prop: Prop, view: PropsView, alturas: ReadonlyMap<string, number>): void {
     let entry = furnitureCache.get(prop.id)
     if (!entry) {
       const drawing = new Graphics()
@@ -466,6 +471,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     const { painted } = entry
     const { cameraScale, rendererResolution, vistaDosMoveis, gradeDoMapa } = view
     const estilo = versaoDoEstilo() + versaoDaSombraPintada()
+    const altura = alturas.get(prop.id)
     // Mesma pintura: o desenho de antes continua valendo, nada a limpar.
     if (
       painted !== null &&
@@ -474,14 +480,15 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       painted.rendererResolution === rendererResolution &&
       painted.vistaDosMoveis === vistaDosMoveis &&
       painted.gradeDoMapa === gradeDoMapa &&
-      painted.estilo === estilo
+      painted.estilo === estilo &&
+      painted.altura === altura
     ) {
       return
     }
-    drawPropSilhouettes(entry.drawing, [prop], cameraScale, rendererResolution, vistaDosMoveis, gradeDoMapa, entry.sombra)
+    drawPropSilhouettes(entry.drawing, [prop], cameraScale, rendererResolution, vistaDosMoveis, gradeDoMapa, entry.sombra, alturas)
     entry.drawing.alpha = propAlpha(prop)
     entry.sombra.alpha = propAlpha(prop)
-    entry.painted = { prop, cameraScale, rendererResolution, vistaDosMoveis, gradeDoMapa, estilo }
+    entry.painted = { prop, cameraScale, rendererResolution, vistaDosMoveis, gradeDoMapa, estilo, altura }
     // A chama da fogueira, logo acima do desenho dela (o mesmo fantasma); outro tipo não tem chama.
     const chama = chamas.colocar(prop, view)
     entry.chama = chama

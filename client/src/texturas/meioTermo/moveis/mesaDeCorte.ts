@@ -22,8 +22,9 @@
  * desenhada, com `dy` zero (`soNoLugar`: o cutelo visto do alto some quando o
  * tampo o sobe, e o de pé nasce deslocado e aparece quando a 3/4 o sobe de
  * volta), e o de pé tem uma ÂNCORA (`ancorar`), a estrutura de um ponto só que
- * diz à 3/4 a altura e a ordem dele. Com o objeto girado a cena só serve à 3/4:
- * o desenho lê `c.giro`, não põe o cutelo visto do alto e desenha o de pé já
+ * diz à 3/4 a altura e a ordem dele. Com o objeto girado cada cena serve a uma
+ * vista só (`c.vista`): de cima vai o cutelo visto do alto, que gira com a mesa
+ * (até 23/12/2026 saía o de pé, 0,22 casa para fora do tampo); na 3/4, o de pé, já
  * na direção girada. Todo o resto da mesa a 3/4 deriva e gira sozinha.
  *
  * A 25% de zoom sobram o bloco claro com a beirada grossa, o risco prateado do
@@ -486,7 +487,7 @@ const ALEM_DO_TAMPO = 0.1
  * mais longe que a das coisas deitadas. O meio de cada peça cai dentro do
  * tampo, que a sobe na 3/4.
  */
-function montarCuteloDeCima(b: Mesa, cabo: MaterialDaPeca): void {
+function montarCuteloDeCima(b: Mesa, cabo: MaterialDaPeca, q: number, tampo: Forma): void {
   const { c, L, k } = b
   const P = c.peca
   const giro = LUGAR_DO_CUTELO.giro
@@ -503,9 +504,13 @@ function montarCuteloDeCima(b: Mesa, cabo: MaterialDaPeca): void {
   const a = CUTELO.meiaLamina
   const lamina = ([[-a, -TIRA_DA_LAMINA + 1], [-a + CUTELO.quina, -TIRA_DA_LAMINA], [a, -TIRA_DA_LAMINA], [a, TIRA_DA_LAMINA], [-a, TIRA_DA_LAMINA]] as Ponto[]).map(em)
   const macia = { bisel: 0, contorno: 0, alfa: SOMBRA_DO_CUTELO.alfa, suave: SOMBRA_DO_CUTELO.suave * k }
-  // As sombras: a da lâmina, perto, e a do cabo, que está mais alto, mais longe.
-  deCima(poligono(lamina.map(([x, y]): Ponto => [x + SOMBRA_X * CUTELO.altura * k, y + SOMBRA_Y * CUTELO.altura * k])), SOMBRA, macia)
-  deCima(fio(PE_DO_CABO, PONTA_DO_CABO, 1.6, SOMBRA_X * CUTELO.altura * 1.8 * k, SOMBRA_Y * CUTELO.altura * 1.8 * k), SOMBRA, macia)
+  // As sombras: a da lâmina, perto, e a do cabo, que está mais alto, mais longe. Saem desgiradas: a cena gira depois, e a
+  // sombra cai sempre para baixo à direita da tela.
+  const [sx, sy] = girarPonto(SOMBRA_X * CUTELO.altura * k, SOMBRA_Y * CUTELO.altura * k, (4 - q) % 4)
+  // Girada, a do cabo cairia para fora da beira: ela para no tampo.
+  const noTampo = (sombra: Forma): Forma => (q === 0 ? sombra : dentroDe(tampo, sombra))
+  deCima(noTampo(poligono(lamina.map(([x, y]): Ponto => [x + sx, y + sy]))), SOMBRA, macia)
+  deCima(noTampo(fio(PE_DO_CABO, PONTA_DO_CABO, 1.6, sx * 1.8, sy * 1.8)), SOMBRA, macia)
   deCima(fio([-a - 0.6, TIRA_DA_LAMINA + 0.3], [a + 0.2, TIRA_DA_LAMINA + 0.3], 0.6), CORTE_VELHO, { bisel: 0, contorno: 0, alfa: 0.8 })
   deCima(poligono(lamina), ACO, { tabua: 0, bisel: 0.7 * k, contorno: 0.3, metal: 0.5, semente: 4730 })
   const [fx, fy] = em([CUTELO.furo, 0.1])
@@ -585,7 +590,8 @@ export const montarMesaDeCorte: MontarMovel = (c, cena) => {
   montarCenoura(b)
   montarPano(b)
   montarFaca(b, cabo)
-  // O cutelo por último: visto do alto (só sem giro) e de pé (só na 3/4).
-  if (q === 0) montarCuteloDeCima(b, cabo)
-  montarCuteloCravado(b, novaTela(c.peca, cena, q), q, zTampo, cabo)
+  // O cutelo por último: visto do alto e de pé. Sem giro os dois vão na mesma cena, e cada um some na vista do outro.
+  const tresQuartos = c.vista === 'tres-quartos'
+  if (q === 0 || !tresQuartos) montarCuteloDeCima(b, cabo, q, tampo)
+  if (q === 0 || tresQuartos) montarCuteloCravado(b, novaTela(c.peca, cena, q), q, zTampo, cabo)
 }

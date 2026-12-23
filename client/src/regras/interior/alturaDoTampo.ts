@@ -1,0 +1,47 @@
+import type { MapData, Prop, TipoMobilia } from '../../types/map'
+import { movelDeCadaCoisa } from './oQueEstaEmCima'
+import { ehMovelDeImagem } from '../../lib/mobilia/moveisDeImagem'
+import { movelEmTresQuartos } from '../../lib/mobilia/vistaTresQuartos'
+
+/*
+ * A ALTURA DO TAMPO NA VISTA 3/4 (23/12/2026, item 15). Na 3/4 o tampo de cada móvel sobe a altura dele, e o que está em
+ * cima sobe junto: com uma subida só para todos, a maleta da estante aparecia flutuando na frente das prateleiras.
+ */
+
+/** Quanto sobe o que está numa mesa, em px de mundo: 0,56 casa da imagem (50 px), a altura da mesa posta (`ALTURA_DA_MESA_POSTA`). */
+export const ALTURA_DA_MESA = 28
+
+/**
+ * Os móveis em que o tampo não fica na altura da mesa (4 px ou mais de diferença), em px de mundo. É medida do desenho, e
+ * `drawPropSilhouettes.meioTermo.test.ts` a confere com a 3/4 de cada um.
+ */
+const ALTURA_DO_TAMPO: Readonly<Partial<Record<TipoMobilia, number>>> = {
+  estanteDeLivros: 80,
+  estanteDePocoes: 80,
+  prateleiraDeDeposito: 75,
+  armario: 76,
+  guardaRoupa: 85,
+  armarioDeFerro: 60,
+  armarioDeBanheiro: 68,
+  prateleiraDeToalhas: 63,
+  prateleiraDePotes: 61,
+  prateleiraDeFrascos: 66,
+  altar: 37,
+  altarRedondo: 50,
+  lavatorioComJarro: 36,
+  pedestalComLivro: 38,
+}
+
+/** Quanto o tampo deste móvel sobe na 3/4. O móvel de imagem tem um desenho só: não sobe nada. */
+export function alturaDoTampo(tipo: TipoMobilia | undefined): number {
+  if (ehMovelDeImagem(tipo)) return 0
+  return (tipo === undefined ? undefined : ALTURA_DO_TAMPO[tipo]) ?? ALTURA_DA_MESA
+}
+
+const NENHUMA: ReadonlyMap<string, number> = new Map()
+
+/** A altura do móvel em que está cada coisa marcada `emCima` que sai em 3/4, pelo id dela. A que não tem móvel embaixo fica de fora; o móvel que o mestre deixou visto de cima não sobe. */
+export function alturasDasCoisas(props: readonly Prop[], vistaDosMoveis: MapData['vistaDosMoveis']): ReadonlyMap<string, number> {
+  const donos = movelDeCadaCoisa(props, (p) => movelEmTresQuartos(p, vistaDosMoveis))
+  return donos.size === 0 ? NENHUMA : new Map([...donos].map(([id, movel]) => [id, movelEmTresQuartos(movel, vistaDosMoveis) ? alturaDoTampo(movel.mobilia) : 0]))
+}

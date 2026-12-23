@@ -112,7 +112,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 2151506278,
+          "digital": 3495312546,
         },
         "tresQuartos": {
           "comPreparo": [

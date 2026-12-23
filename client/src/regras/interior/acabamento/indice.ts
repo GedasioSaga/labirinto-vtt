@@ -7,8 +7,8 @@ import { ACABAMENTO_PADRAO, type AjustesDoAcabamento } from '../meusArranjos'
 import { apararOExcesso, coisasEmCima, semCoisasEmCima, semNadaNoMeioDaMesinha } from './emCima'
 import { temaDoModelo } from './miudos'
 import { comMovelDeApoio } from './movelDeApoio'
-import { varasNaBeiraDoDono } from './penduradas'
 import { semCoisaDeMesaNoChao } from './soltasNoChao'
+import { varasNaParede } from './varaNaParede'
 
 /*
  * O ACABAMENTO DA SALA (22/12/2026, itens 15 e 16): o que entra depois de os móveis estarem no lugar, as coisas em cima da
@@ -39,9 +39,9 @@ export function acabarNoMundo(grade: GradeDaSala, pecas: readonly PecaPosta[], p
   if (!ajustes.emCima) return semCoisasEmCima(noLugar)
   const epoca = pedido.epoca ?? EPOCA_PADRAO
   const sorte = sorteioDaSemente(pedido.semente * 7919 + SEMENTE_DE_CIMA)
-  const aparadas = apararOExcesso(noLugar, ajustes.emCimaQuantos)
-  const refeitas = temaDoModelo(pedido.modeloId).come === true && ajustes.emCimaQuantos > 1 ? semNadaNoMeioDaMesinha(aparadas, grade.lado) : aparadas
-  const moveis = comMovelDeApoio(grade, varasNaBeiraDoDono(grade, refeitas), { modeloId: pedido.modeloId, epoca, fixos: pedido.fixos, sorte })
+  const refeitas = temaDoModelo(pedido.modeloId).come === true ? semNadaNoMeioDaMesinha(noLugar, grade.lado) : noLugar
+  const moveis = comMovelDeApoio(grade, varasNaParede(grade, refeitas, pedido.fixos), { modeloId: pedido.modeloId, epoca, fixos: pedido.fixos, sorte })
   const coisas = coisasEmCima(moveis, { modeloId: pedido.modeloId, epoca, quantidade: pedido.quantidade ?? 'media', quantos: ajustes.emCimaQuantos, sorte, fixos: pedido.fixos }, grade.lado)
-  return [...moveis, ...coisas]
+  // O que a arrumação já tinha posto é aparado só aqui: antes, a régua mudaria o lugar do resto.
+  return [...apararOExcesso(moveis, ajustes.emCimaQuantos), ...coisas]
 }

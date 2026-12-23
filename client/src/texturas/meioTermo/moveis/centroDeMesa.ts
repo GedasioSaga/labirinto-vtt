@@ -47,6 +47,8 @@ const CACHOS: readonly (readonly [number, number, number])[] = [
   [0.72, -0.05, 0],
 ]
 const BAGO = 1.25
+/** O raio da boca da fruteira: na bandeja mais estreita que ela (o mapa de casa pequena), tudo o que está em cima encolhe junto. */
+const RAIO_DA_TACA = 8.5
 /** O castiçal: a distância do meio (fração do meio lado), a altura do fuste (px) e a da vela. */
 const CASTICAL = { lugar: 0.66, fuste: 11, vela: 10, chama: 3.2 } as const
 
@@ -72,21 +74,23 @@ export const montarCentroDeMesa: MontarMovel = (c, cena) => {
   }
 
   // A FRUTEIRA de pé: o pé, a haste e a taça que abre até a boca.
-  const rTaca = Math.min(ry * 0.92, 8.5)
-  const perfilDaTaca = (h: number): number => (h < 1.2 ? 3.4 : h < 3.6 ? 1.5 + 0.3 * Math.sin(h * 2.2) : 2 + (rTaca - 2) * Math.sin(Math.min(1, (h - 3.6) / 3.4) * Math.PI * 0.5))
-  const bocaDaTaca = 7
+  const rTaca = Math.min(ry * 0.92, RAIO_DA_TACA)
+  /** A escala do que está em cima da bandeja: 1 no tamanho de partida, menos no mapa de casa pequena. */
+  const e = rTaca / RAIO_DA_TACA
+  const perfilDaTaca = (h: number): number => (h < 1.2 ? 3.4 : h < 3.6 ? 1.5 + 0.3 * Math.sin(h * 2.2) : 2 + (RAIO_DA_TACA - 2) * Math.sin(Math.min(1, (h - 3.6) / 3.4) * Math.PI * 0.5))
+  const bocaDaTaca = 7 * e
   for (const h of alturas(0, bocaDaTaca, 0.5)) {
     const topo = h >= bocaDaTaca - 1e-6
-    const r = perfilDaTaca(h)
-    f.fatia(1, M + 2.2 + h, topo ? anel(0, 0, r, r, r - 0.9, r - 0.9) : disco(0, 0, r), metal, topo ? { tabua: 0, bisel: 0.5, tom: 1.1, contorno: 0.22, semente: 6010 } : lisa(0.92, torneado(0, 0, h > 3.6 ? -0.5 : 0), 6011))
+    const r = perfilDaTaca(h / e) * e
+    f.fatia(1, M + 2.2 + h, topo ? anel(0, 0, r, r, r - 0.9, r - 0.9) : disco(0, 0, r), metal, topo ? { tabua: 0, bisel: 0.5, tom: 1.1, contorno: 0.22, semente: 6010 } : lisa(0.92, torneado(0, 0, h > 3.6 * e ? -0.5 : 0), 6011))
   }
-  const zFruta = M + 2.2 + bocaDaTaca - 2.2
+  const zFruta = M + 2.2 + bocaDaTaca - 2.2 * e
 
   // As FOLHAS saindo da boca da fruteira.
   for (let k = 0; k < 5; k += 1) {
     const a = k * 1.3 + 0.4
     const [lx, ly] = [Math.cos(a) * rTaca * 0.92, Math.sin(a) * rTaca * 0.92]
-    f.fatia(2, zFruta + 1.4, elipseGirada(lx, ly, 3.2, 1.3, a), FOLHA, { tabua: 0, bisel: 0.6, tom: 0.9 + 0.12 * hash(k, 1, 6020), contorno: 0.22, semente: 6021 + k })
+    f.fatia(2, zFruta + 1.4 * e, elipseGirada(lx, ly, 3.2 * e, 1.3 * e, a), FOLHA, { tabua: 0, bisel: 0.6, tom: 0.9 + 0.12 * hash(k, 1, 6020), contorno: 0.22, semente: 6021 + k })
   }
 
   /** Uma bola em fatias, com a luz da esfera: a beira (o maior corte) leva o contorno da silhueta. */
@@ -107,13 +111,13 @@ export const montarCentroDeMesa: MontarMovel = (c, cena) => {
       f.fatia(camada, z, disco(cx, cy, rr), mat, z === maior ? { tabua: 0, bisel: 0, contorno: 0.18, tom: 1, textura: esfera, semente } : lisa(1, esfera, semente))
     }
   }
-  FRUTAS.forEach(([fx, fy, r, mat], i) => bola(2, fx * rTaca, fy * rTaca, zFruta + r * (i === FRUTAS.length - 1 ? 1.5 : 0.9), r, mat, 6030 + i, 0.6))
+  FRUTAS.forEach(([fx, fy, r, mat], i) => bola(2, fx * rTaca, fy * rTaca, zFruta + r * e * (i === FRUTAS.length - 1 ? 1.5 : 0.9), r * e, mat, 6030 + i, 0.6))
   CACHOS.forEach(([fx, fy, lado], j) => {
     for (let k = 0; k < 7; k += 1) {
       // O cacho cai pela beira: cada bago mais para fora e mais baixo.
       const fila = Math.floor(k / 2)
-      const [bx, by] = [fx * rTaca + Math.cos(lado) * fila * 1.7, fy * rTaca + (k % 2 === 0 ? -1 : 1) * 1.1 + Math.sin(lado) * fila]
-      bola(2, bx, by, zFruta + 2.4 - fila * 1.1, BAGO, UVA, 6040 + j * 10 + k, 0.5)
+      const [bx, by] = [fx * rTaca + Math.cos(lado) * fila * 1.7 * e, fy * rTaca + (k % 2 === 0 ? -1 : 1) * 1.1 * e + Math.sin(lado) * fila * e]
+      bola(2, bx, by, zFruta + 2.4 * e - fila * 1.1 * e, BAGO * e, UVA, 6040 + j * 10 + k, 0.5)
     }
   })
 
@@ -121,19 +125,20 @@ export const montarCentroDeMesa: MontarMovel = (c, cena) => {
   for (const lado of [-1, 1]) {
     const [cx, cy] = [lado * hw * CASTICAL.lugar, 0]
     const perfilDoFuste = (h: number): number => (h < 1.2 ? 3.2 - h * 0.8 : h > CASTICAL.fuste - 1.2 ? 2.3 : 0.95 + 0.55 * Math.abs(Math.sin(h * 0.75)))
-    for (const h of alturas(0, CASTICAL.fuste, 0.5)) {
-      const topo = h >= CASTICAL.fuste - 1e-6
-      f.fatia(1, M + 2.2 + h, disco(cx, cy, perfilDoFuste(h)), metal, topo ? { tabua: 0, bisel: 0.5, tom: 1.1, contorno: 0.22, semente: 6050 } : lisa(0.94, torneado(cx, cy, 0), 6051))
+    const [fuste, vela, chama] = [CASTICAL.fuste * e, CASTICAL.vela * e, CASTICAL.chama * e]
+    for (const h of alturas(0, fuste, 0.5)) {
+      const topo = h >= fuste - 1e-6
+      f.fatia(1, M + 2.2 + h, disco(cx, cy, perfilDoFuste(h / e) * e), metal, topo ? { tabua: 0, bisel: 0.5, tom: 1.1, contorno: 0.22, semente: 6050 } : lisa(0.94, torneado(cx, cy, 0), 6051))
     }
-    const zVela = M + 2.2 + CASTICAL.fuste
-    for (const h of alturas(0, CASTICAL.vela, 0.5)) {
-      const topo = h >= CASTICAL.vela - 1e-6
-      f.fatia(3, zVela + h, disco(cx, cy, 1.25), CERA, topo ? { tabua: 0, bisel: 0.4, tom: 1, contorno: 0.2, semente: 6060 } : lisa(0.95, torneado(cx, cy, 0), 6061))
+    const zVela = M + 2.2 + fuste
+    for (const h of alturas(0, vela, 0.5)) {
+      const topo = h >= vela - 1e-6
+      f.fatia(3, zVela + h, disco(cx, cy, 1.25 * e), CERA, topo ? { tabua: 0, bisel: 0.4, tom: 1, contorno: 0.2, semente: 6060 } : lisa(0.95, torneado(cx, cy, 0), 6061))
     }
-    for (const h of alturas(0.3, CASTICAL.chama, 0.4)) {
-      const t = h / CASTICAL.chama
-      const r = 0.85 * Math.sin(Math.PI * Math.min(1, t * 1.25)) + 0.15
-      f.fatia(4, zVela + CASTICAL.vela + h, elipse(cx, cy, r, r), CHAMA, { tabua: 0, bisel: 0, contorno: 0, tom: 1 - 0.1 * t, textura: acesa(0.92), semente: 6070 })
+    for (const h of alturas(0.3 * e, chama, 0.4)) {
+      const t = h / chama
+      const r = (0.85 * Math.sin(Math.PI * Math.min(1, t * 1.25)) + 0.15) * e
+      f.fatia(4, zVela + vela + h, elipse(cx, cy, r, r), CHAMA, { tabua: 0, bisel: 0, contorno: 0, tom: 1 - 0.1 * t, textura: acesa(0.92), semente: 6070 })
     }
   }
   f.fechar()

@@ -27,6 +27,16 @@ function centroNaPegada(peca: Pick<Prop, 'x' | 'y'>, movel: Pick<Prop, 'x' | 'y'
 /** O objeto segura coisas em cima: não é de chão, não é um prédio inteiro nem está, ele mesmo, em cima de outro. */
 const segura = (p: Prop): boolean => !ficaEmCima(p) && !ehMovelDoChao(p.mobilia) && !ehConstrucao(p.mobilia)
 
+/** O móvel em que cada peça marcada `emCima` está, pelo id dela: o mais de cima da pilha, no mesmo piso. */
+export function movelDeCadaCoisa(props: readonly Prop[], quais: (peca: Prop) => boolean): ReadonlyMap<string, Prop> {
+  const donos = new Map<string, Prop>()
+  const coisas = props.filter((p) => p.emCima === true && quais(p))
+  if (coisas.length === 0) return donos
+  const moveis = props.filter(segura)
+  for (const p of coisas) for (const m of moveis) if (pisoDe(m) === pisoDe(p) && centroNaPegada(p, m)) donos.set(p.id, m)
+  return donos
+}
+
 /**
  * Os ids pedidos mais os das peças de cima com o centro na pegada de um deles, no mesmo piso. O vaso entre duas mesas
  * coladas é da mesa em que o centro dele cai; o que está em cima do tapete não anda com ele.

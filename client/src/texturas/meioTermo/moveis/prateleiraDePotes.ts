@@ -29,9 +29,10 @@
  *   da 3/4 (x como na pegada; y = o y do chão menos a altura).
  * Nada fica guardado debaixo de outra peça, então não há fatia nem fresta.
  *
- * COM O OBJETO GIRADO a 3/4 dá o quarto de volta na cena antes de subir as
- * peças, e a cena só serve à 3/4. Por isso o desenho lê `c.giro`: girado, ele
- * não põe as bocas dos potes e desenha a frente já para o lado que ficou
+ * COM O OBJETO GIRADO cada cena serve a uma vista só (`c.vista`). De cima vai o
+ * mesmo desenho, girado (até 23/12/2026 saía a tábua nua, com os potes de pé 0,22
+ * casa para fora dela). A 3/4 dá o quarto de volta na cena antes de subir as
+ * peças: o desenho lê `c.giro`, não põe as bocas dos potes e desenha a frente já para o lado que ficou
  * virado para quem olha (de costas, as ripas do fundo na frente dos potes; de
  * lado, a ilharga com a mão-francesa), desgirada na fábrica (`novaTela`).
  *
@@ -655,7 +656,8 @@ function montarIlharga(v: Prateleira, tela: Tela): void {
 export const montarPrateleiraDePotes: MontarMovel = (c, cena) => {
   const { hw, hh } = c
   const q = quartosDoGiro(c.giro)
-  const k = limitar(c.h / (FUNDO_DE_PARTIDA * c.g), 0.8, 1.25)
+  // Sem piso: no mapa de casa pequena os potes encolhem com a tábua, e não passam da beira dela.
+  const k = Math.min(1.25, c.h / (FUNDO_DE_PARTIDA * c.g))
   const deLado = q % 2 === 1
   const x0 = -hw + FOLGA + LATERAL + 0.6
   const x1 = hw - FOLGA - LATERAL - 0.6
@@ -675,7 +677,9 @@ export const montarPrateleiraDePotes: MontarMovel = (c, cena) => {
   }
   cena.corDoPiso = escuroDaMadeira(c.m.madeira)
   montarTabuaDeCima(v)
-  if (q === 0) for (const lugar of v.deCima) poteDeCima(c.peca, cena.partes, lugar, k)
+  const tresQuartos = c.vista === 'tres-quartos'
+  if (q === 0 || !tresQuartos) for (const lugar of v.deCima) poteDeCima(c.peca, cena.partes, lugar, k)
+  if (q !== 0 && !tresQuartos) return
   const tela = novaTela(c.peca, cena, q)
   if (deLado) montarIlharga(v, tela)
   else montarFrente(v, tela)

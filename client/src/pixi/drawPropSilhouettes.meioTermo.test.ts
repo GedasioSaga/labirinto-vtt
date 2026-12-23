@@ -2,6 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Graphics, type Texture } from 'pixi.js'
 import type { Prop } from '../types/map'
 import { trocarObraNoTeste } from '../lib/estiloDoMapa'
+import { criarMovel } from '../lib/mobilia'
+import { ehMovelDeImagem } from '../lib/mobilia/moveisDeImagem'
+import { TIPOS_MOBILIA } from '../lib/mobilia/tipos'
+import { ehMovelDeApoio } from '../regras/interior/acabamento/superficies'
+import { alturaDoTampo, alturasDasCoisas } from '../regras/interior/alturaDoTampo'
+import { GRADE_DE_REFERENCIA, montarCena } from '../texturas/meioTermo/moveis'
+import { perfilDoTresQuartos, subidaDoPontoNaTresQuartos } from '../texturas/meioTermo/moveis/tresQuartos'
+import { chaveDoMovel } from './moveis/chaveDoMovel'
 import { G } from '../texturas/meioTermo/moveis/contexto'
 import { carregarMoveisDoMeioTermo, drawPropSilhouettes } from './drawPropSilhouettes'
 import { RasterDosMoveis, trocarRasterNoTeste, type ImagemDoMovel } from './rasterDosMoveis'
@@ -194,6 +202,41 @@ describe('drawPropSilhouettes com o Meio-Termo ligado', () => {
       expect(b * centro.x + d * centro.y, `${rotation}° y na tela`).toBeGreaterThan(0)
     }
     expect(raster.geradas).toBe(4)
+  })
+
+  // Item 15, 23/12/2026: com uma subida só para todos, a maleta e os frascos da estante flutuavam na frente das prateleiras.
+  it('na 3/4, o que está em cima de um móvel sobe a altura do tampo dele, e na mesa fica como estava', async () => {
+    await carregarMoveisDoMeioTermo()
+    trocarObraNoTeste(true)
+    const { rodar } = rasterComFila()
+    const g = new Graphics()
+    const sobe = (movel: Prop['mobilia'], coisa: Prop['mobilia']): number => {
+      if (movel === undefined || coisa === undefined) throw new Error('sem peça')
+      const props: Prop[] = [criarMovel(movel, { x: 300, y: 300 }, GRADE_DE_REFERENCIA, 'movel'), { ...criarMovel(coisa, { x: 300, y: 300 }, GRADE_DE_REFERENCIA, 'coisa'), emCima: true }]
+      drawPropSilhouettes(g, [props[1]], 1, 1, 'tres-quartos', GRADE_DE_REFERENCIA, undefined, alturasDasCoisas(props, 'tres-quartos'))
+      rodar()
+      return 300 - matriz(imagem(g))[5]
+    }
+    expect([sobe('mesa', 'garrafas'), sobe('balcao', 'garrafas'), sobe('estanteDeLivros', 'garrafas'), sobe('armario', 'garrafas')]).toEqual([28, 28, 80, 76])
+    // O prato já traz a altura da mesa na imagem: na estante falta só o que ela passa da mesa.
+    expect([sobe('mesa', 'pratos'), sobe('estanteDeLivros', 'pratos')]).toEqual([0, 52])
+    // O móvel de imagem tem um desenho só, sem tampo que suba.
+    expect(sobe('mesaRedondaDeSeis', 'garrafas')).toBe(0)
+  })
+
+  it('a altura de cada tampo é a que a 3/4 dele desenha', () => {
+    const erradas = TIPOS_MOBILIA.flatMap((tipo) => {
+      if (!ehMovelDeApoio(tipo) || ehMovelDeImagem(tipo)) return []
+      const prop = criarMovel(tipo, { x: 0, y: 0 }, GRADE_DE_REFERENCIA, tipo)
+      const chave = chaveDoMovel(prop, 1, 1)
+      if (chave === null) return [`${tipo} sem desenho`]
+      const cena = montarCena({ ...chave.desenho, giro: 0 })
+      const perfil = perfilDoTresQuartos(chave.desenho.tipo, chave.desenho.lado)
+      const pontos = [[0, 0], [-0.35, -0.2], [0.35, -0.2]].map(([x, y]) => subidaDoPontoNaTresQuartos(cena, perfil, (x * prop.width * G) / GRADE_DE_REFERENCIA, (y * prop.height * G) / GRADE_DE_REFERENCIA))
+      const desenhada = (Math.max(...pontos) * GRADE_DE_REFERENCIA) / G
+      return Math.abs(desenhada - alturaDoTampo(tipo)) <= 4 ? [] : [`${tipo}: ${alturaDoTampo(tipo)} e a 3/4 sobe ${desenhada.toFixed(0)}`]
+    })
+    expect(erradas).toEqual([])
   })
 
   it('móvel não quadrado que reusa a imagem de um quase igual: estica x e y cada um pelo seu fator', async () => {
