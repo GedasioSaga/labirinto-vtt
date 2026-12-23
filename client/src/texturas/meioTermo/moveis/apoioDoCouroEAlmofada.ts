@@ -601,43 +601,62 @@ interface Rasgo extends Lugar {
 
 /** O avesso cru do couro, que aparece na beira do rasgo. */
 const AVESSO: Rgb = [0xae, 0x8a, 0x64]
-const DENTES = 9
+const PONTAS_DA_BEIRA = 9
+/** Quanto a estopa fica para dentro da beira: do lado da luz sobra o vão escuro, que é a sombra do couro em cima dela. */
+const FUNDO_DO_RASGO = 0.95
 
-/** O rasgo: um corte de beira dentada, escuro por dentro, com a estopa estufando para fora em chumaços no meio dele. */
+/** Os fios da estopa: riscos curtos, cada chumaço penteado para um lado. */
+function fios(sem: number): Risco {
+  return (px, py, s, escala) => {
+    if (escala < 1.5) return
+    const ang = 5 * ruido(px * 0.26 + sem, py * 0.26)
+    s[3] += 0.09 * Math.sin((px * Math.cos(ang) + py * Math.sin(ang)) * 4.6 + 5 * ruido(px * 0.7, py * 0.7 + sem))
+  }
+}
+
+type Bola = readonly [x: number, y: number, r: number]
+
+/** Chumaços de estopa, encostados um no outro: a forma e o alto de cada ponto. */
+function chumacos(bolas: readonly Bola[], sem: number): { readonly forma: Forma; readonly altura: Altura } {
+  const xs = bolas.flatMap(([x, , r]) => [x - r - 1, x + r + 1])
+  const ys = bolas.flatMap(([, y, r]) => [y - r - 1, y + r + 1])
+  return {
+    forma: {
+      b: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+      d: (x, y) => bolas.reduce((menor, [bx, by, r]) => Math.min(menor, Math.hypot(x - bx, y - by) - r), Infinity) + ruido(x * 0.9 + sem, y * 0.9) * 0.7,
+    },
+    altura: (x, y) => 0.6 * Math.sqrt(bolas.reduce((h, [bx, by, r]) => Math.max(h, r * r - (x - bx) * (x - bx) - (y - by) * (y - by)), 0)) + ruido(x * 0.7 + sem, y * 0.7) * 0.9,
+  }
+}
+
+/** O rasgo: um corte de beira torta com duas línguas de couro viradas, a estopa estufando lá dentro e um chumaço já do lado de fora. */
 export function porRasgo(c: ContextoDoMovel, cena: Cena, q: Rasgo): void {
   const { a, b, sem, tons } = q
   const por = porNoLugar(c, cena, q)
+  const abre = (t: number): number => Math.sin(Math.PI * Math.min(0.99, Math.max(0.01, t)))
   const beira = (lado: 1 | -1, folga: number): Ponto[] =>
-    Array.from({ length: DENTES + 1 }, (_, i): Ponto => {
-      const t = i / DENTES
-      // Um dente sim, outro não: a beira de couro rasgado anda em ziguezague, não em curva.
-      const dente = i % 2 === 0 ? 0.62 : 1.12
-      const abre = Math.sin(Math.PI * Math.min(0.99, Math.max(0.01, t)))
-      return [-a + 2 * a * t + 0.7 * (hash(i, sem + lado, 70) - 0.5), lado * (abre * b * dente * (0.85 + 0.3 * hash(i, sem + lado, 71)) + folga * Math.min(1, abre * 3))]
+    Array.from({ length: PONTAS_DA_BEIRA + 1 }, (_, i): Ponto => {
+      const t = i / PONTAS_DA_BEIRA
+      return [-a + 2 * a * t + 1.3 * (hash(i, sem + lado, 70) - 0.5), lado * (abre(t) * b * (0.66 + 0.52 * hash(i, sem + lado, 71)) + folga * Math.min(1, abre(t) * 3))]
     })
   const buraco = (folga: number): Forma => poligono([...beira(-1, folga), ...beira(1, folga).reverse()])
-  por(buraco(0.6), liso(misturar(AVESSO, tons.escada[3], 0.4)), { tabua: 0, bisel: 0.5, contorno: 0.14, semente: sem + 1 })
+  por(buraco(0.65), liso(misturar(AVESSO, tons.escada[3], 0.35)), { tabua: 0, bisel: 0.5, contorno: 0.14, semente: sem + 1 })
   por(buraco(0), liso(tons.escada[0]), { tabua: 0, bisel: 0, contorno: 0.1, semente: sem + 2 })
-  const quantos = Math.max(4, Math.round(a / 1.15))
-  const chumacos = Array.from({ length: quantos }, (_, i) => {
-    const t = (i / (quantos - 1)) * 2 - 1
-    return { x: a * 0.6 * t, y: b * (0.16 + 0.95 * (hash(i, sem, 72) - 0.5)), r: b * (0.96 - 0.4 * t * t) * (0.66 + 0.5 * hash(i, sem, 73)) }
-  })
-  const [longe, alto] = [a * 0.6 + b * 1.3, b * 1.9]
-  const nuvem: Forma = {
-    b: [-longe, -alto, longe, alto],
-    d(x, y) {
-      let menor = Infinity
-      for (const f of chumacos) menor = Math.min(menor, Math.hypot(x - f.x, y - f.y) - f.r)
-      return menor + ruido(x * 0.9 + sem, y * 0.9) * 0.7
-    },
+  const quantos = Math.max(4, Math.round(a / (b * 0.6)))
+  const dentro = chumacos(
+    Array.from({ length: quantos }, (_, i): Bola => [-a + (2 * a * (i + 0.5)) / quantos, b * 0.5 * (hash(i, sem, 72) - 0.5), b * (0.86 + 0.3 * hash(i, sem, 73))]),
+    sem,
+  )
+  const luz = luzNaCoisa(c.giro, q.ang)
+  const [vao, fx, fy] = [buraco(-0.2), -luz[0] * FUNDO_DO_RASGO, -luz[1] * FUNDO_DO_RASGO]
+  const daEstopa = { tons: ESTOPA, topo: b * 0.8, base: 0.54, lustre: 0, riscos: [fios(sem)] }
+  estofar(c, por, q, { b: vao.b, d: (x, y) => Math.max(vao.d(x, y), vao.d(x - fx, y - fy), dentro.forma.d(x, y)) }, { ...daEstopa, altura: dentro.altura, sem: sem + 3 }, { contorno: 0.12 })
+  for (const [lado, t] of [[-1, 0.33], [1, 0.72]] as const) {
+    const [x, y] = [-a + 2 * a * t, lado * abre(t) * b * 0.92]
+    por(poligono([[x - b * 0.66, y], [x + b * 0.5, y - lado * 0.2], [x + b * 0.34 * lado, y + lado * b * 0.86]]), liso(AVESSO), { tabua: 0, bisel: 0.6, contorno: 0.18, semente: sem + 5 + lado, projeta: { dist: 0.7, forca: 0.36, suave: 0.6 } })
   }
-  const altura: Altura = (x, y) => {
-    let h = 0
-    for (const f of chumacos) h = Math.max(h, f.r * f.r - (x - f.x) * (x - f.x) - (y - f.y) * (y - f.y))
-    return Math.sqrt(h) * 0.6 + ruido(x * 0.7 + sem, y * 0.7) * 1.1
-  }
-  estofar(c, por, q, nuvem, { tons: ESTOPA, altura, topo: b * 0.8, sem: sem + 3, base: 0.6, lustre: 0 }, { contorno: 0.16, projeta: { dist: 0.9, forca: 0.36, suave: 0.7 } })
+  const fora = chumacos([[-a * 0.2, b * 1.02, b * 0.52], [-a * 0.2 + b * 0.62, b * 1.2, b * 0.42], [-a * 0.2 + b * 0.16, b * 1.5, b * 0.34]], sem + 9)
+  estofar(c, por, q, fora.forma, { ...daEstopa, topo: b * 0.4, altura: fora.altura, sem: sem + 10 }, { contorno: 0.14, projeta: { dist: 1, forca: 0.38, suave: 0.7 } })
 }
 
 interface Remendo extends Lugar {
