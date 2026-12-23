@@ -40,6 +40,7 @@ import {
   porMusgo,
   quantoEntra,
   ruidosDaPedra,
+  rumoDe,
   sombrear,
   virada,
   type Anel,
@@ -178,10 +179,12 @@ function medirTanque({ lobulos, oco }: PlantaDaFonte, px: number, py: number): v
     const dx = px - lx
     const dy = py - ly
     const r = Math.sqrt(dx * dx + dy * dy) || 1e-6
-    // Só vale o arco que existe: o resto do círculo está dentro da água.
+    // Só vale o arco que existe: o resto do círculo está dentro da água. E vale o mais perto, dos dois lados dele: ao lado do
+    // vinco o ponto está fora do círculo do vizinho, e com sinal essa distância ganhava da parede de verdade.
     const noVinco = vinco / 2 - LONGE
-    if ((dx * lx + dy * ly) / LONGE > (noVinco / oco) * r && oco - r < menor) {
-      menor = oco - r
+    const daParede = Math.abs(oco - r)
+    if ((dx * lx + dy * ly) / LONGE > (noVinco / oco) * r && daParede < menor) {
+      menor = daParede
       TANQUE.nx = dx / r
       TANQUE.ny = dy / r
     }
@@ -220,7 +223,7 @@ export function formaDaFonte(q: PlantaDaFonte): Forma {
     medirTrevo(q, dx / sx, dy / sy)
     let d = (TREVO.r - RAIO) * k
     if (d <= -PERTO) return d
-    const rumo = Math.atan2(TREVO.uy, TREVO.ux)
+    const rumo = rumoDe(TREVO.uy, TREVO.ux)
     d += quantoEntra(aneis[TREVO.i], rumo)
     // Sem a pedra, a beira que sobrou é a do leito dela, mais para dentro e roída.
     if (abertura !== undefined && naAbertura(q, abertura, rumo)) d += (3.4 + 7 * (ruido(dx * 0.16 + sem, dy * 0.16) + 0.3)) * k
@@ -327,7 +330,7 @@ function texturaDaFonte(q: PlantaDaFonte, tons: TonsDaPedra, e: ExtrasDaFonte): 
     const py = (y - cy) / sy
     medirTrevo(q, px, py)
     const { i, r, ux, uy, daDobra } = TREVO
-    const rumo = Math.atan2(uy, ux)
+    const rumo = rumoDe(uy, ux)
     const anel = aneis[i]
     const daLuz = virada(ux, uy)
     const aberto = abertura !== undefined && naAbertura(q, abertura, rumo)

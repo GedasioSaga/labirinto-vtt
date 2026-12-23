@@ -18,7 +18,7 @@ import { semEstourar } from './apoioDosFardosSacosEVasos'
 import { tonsDaRuina } from './apoioDaRuinaDePedra'
 import type { TonsDaPedra } from './pedraPartida'
 import type { ContextoDoMovel, MontarMovel } from './contexto'
-import type { Caixa, Forma } from './formas'
+import type { Caixa, Forma, Ponto } from './formas'
 import { contato, ruido, type Cena, type Textura } from './motor'
 import {
   acharNoAnel,
@@ -31,10 +31,13 @@ import {
   NO_ANEL,
   pintarFace,
   pintarPedra,
+  PONTO,
   porGrao,
   porMusgo,
   quantoEntra,
+  queda,
   ruidosDaPedra,
+  rumoDe,
   sombrear,
   tomDoChanfro,
   virada,
@@ -121,6 +124,13 @@ interface FatiaPronta {
 
 const aprontar = ({ de, a0, a1 }: Fatia): FatiaPronta => ({ de, c0: Math.cos(a0), s0: Math.sin(a0), c1: Math.cos(a1), s1: Math.sin(a1) })
 
+/** A caixa em volta do que caiu, com folga: fora dela ninguém mede a quebra. */
+function caixaDasFatias(fatias: readonly Fatia[], R: number): Caixa {
+  const pontos = fatias.flatMap(({ de, a0, a1 }) => [0, 0.25, 0.5, 0.75, 1].flatMap((t) => [de, R * 1.05].map((r): Ponto => [Math.cos(a0 + (a1 - a0) * t) * r, Math.sin(a0 + (a1 - a0) * t) * r])))
+  const [xs, ys] = [pontos.map((p) => p[0]), pontos.map((p) => p[1])]
+  return [Math.min(...xs) - LONGE, Math.min(...ys) - LONGE, Math.max(...xs) + LONGE, Math.max(...ys) + LONGE]
+}
+
 /** A distância até a quebra (negativa no que caiu) e para onde a pedra que sobrou olha ali. */
 const QUEBRA = { d: 0, nx: 0, ny: 0 }
 
@@ -164,7 +174,7 @@ export function formaDosAneis(q: PlantaDeAneis, fatias: readonly Fatia[] = []): 
     const py = dy / ey
     const r = Math.sqrt(px * px + py * py)
     let d = r - R
-    if (d > -LONGE) d += quantoEntra(ultimo, Math.atan2(py, px))
+    if (d > -LONGE) d += quantoEntra(ultimo, rumoDe(py, px))
     if (quebras.length > 0 && r > q.miolo - LONGE) {
       medirQuebra(quebras, px, py, sem)
       if (-QUEBRA.d > d) d = -QUEBRA.d
@@ -219,7 +229,10 @@ function texturaDosAneis(q: PlantaDeAneis, tons: TonsDaPedra, e: Extras): Textur
   const doAnel = aneis.map((_, i) => TOM_DE_DENTRO + (n === 1 ? 0 : ((TOM_DE_FORA - TOM_DE_DENTRO) * i) / (n - 1)))
   const junta = corDaJunta(tons)
   const redonda = Math.abs(ex - ey) < 1e-6
+  /** Daqui para dentro o miolo é liso: a quina e o sulco já ficaram para trás. */
+  const noLiso = q.miolo - SULCO - 3
   const quebras = (e.fatias ?? []).map(aprontar)
+  const perto = caixaDasFatias(e.fatias ?? [], q.R)
   const riscos = e.riscos ?? []
   const musgo = e.musgo ?? 0
   const quantoRecua = (i: number, rumo: number, treme: number): number => (i === 0 ? 0.5 + 0.8 * treme : quantoEntra(aneis[i - 1], rumo))
@@ -242,8 +255,16 @@ function texturaDosAneis(q: PlantaDeAneis, tons: TonsDaPedra, e: Extras): Textur
       ux /= g
       uy /= g
     }
-    const rumo = Math.atan2(py, px)
     let daLuz = virada(ux, uy)
+    const mancha = ruidos.nuvem(x, y) + 0.5 * treme
+    if (r < noLiso) {
+      // O meio do miolo não tem beira, junta nem degrau: só o tom.
+      PONTO.beira = SEM_BEIRA
+      pintarPedra(s, tons, junta, TOM_DO_MIOLO + 0.42 * mancha + 0.14 * daLuz * (r / q.miolo), escala, JEITO_DO_MIOLO)
+      for (const risco of riscos) risco(dx, dy, s, escala)
+      return
+    }
+    const rumo = rumoDe(py, px)
     const paraBaixo = uy > 0 ? uy : 0
 
     // Em que degrau o ponto está: o canto que saltou de uma pedra já é do degrau de baixo.
@@ -264,7 +285,8 @@ function texturaDosAneis(q: PlantaDeAneis, tons: TonsDaPedra, e: Extras): Textur
       }
     } else dentro = (r - raios[n]) / g + quantoRecua(n, rumo, treme)
 
-    if (quebras.length > 0) {
+    const naQuebra = px > perto[0] && px < perto[2] && py > perto[1] && py < perto[3]
+    if (naQuebra) {
       medirQuebra(quebras, px, py, sem)
       if (QUEBRA.d < 0) {
         pintarFace(s, tons, -QUEBRA.d / face, virada(QUEBRA.nx, QUEBRA.ny), 1)
@@ -272,7 +294,6 @@ function texturaDosAneis(q: PlantaDeAneis, tons: TonsDaPedra, e: Extras): Textur
         return
       }
     }
-    const mancha = ruidos.nuvem(x, y) + 0.5 * treme
     if (i > n) {
       // A face de fora: as juntas do último anel descem por ela.
       acharNoAnel(aneis[n - 1], rumo)
@@ -301,7 +322,7 @@ function texturaDosAneis(q: PlantaDeAneis, tons: TonsDaPedra, e: Extras): Textur
       s[2] *= 1 - pedra.quente
       const largo = 0.5 + degrau * paraBaixo
       const cai = 1 - (dentro - largo) / (SOMBRA + SOMBRA_CONTRA * Math.max(0, -daLuz))
-      if (cai > 0) sombrear(s, FORCA_DA_SOMBRA * Math.min(1, cai) ** 1.4)
+      if (cai > 0) sombrear(s, FORCA_DA_SOMBRA * queda(cai))
       // O musgo pega onde a pedra é mais escura: a mancha larga já diz onde.
       if (musgo > 0) porMusgo(s, x, y, limitar(2.2 * (musgo - 0.5 - 1.6 * ruidos.nuvem(x, y)) - Math.min(antes, depois, dentro - largo) / 3.4 + 0.9 * treme, 0, 1))
       const naFace = limitar((largo - dentro) * escala + 0.5, 0, 1)
@@ -313,7 +334,7 @@ function texturaDosAneis(q: PlantaDeAneis, tons: TonsDaPedra, e: Extras): Textur
         }
       }
     }
-    if (quebras.length > 0 && QUEBRA.d < 3.4) {
+    if (naQuebra && QUEBRA.d < 3.4) {
       // A quina da quebra: viva, áspera e mais clara que a pedra velha onde pega luz.
       daLuz = virada(QUEBRA.nx, QUEBRA.ny)
       const k = limitar((3.4 - QUEBRA.d) * 0.6, 0, 1)

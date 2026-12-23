@@ -36,6 +36,8 @@ import {
   PONTO,
   porGrao,
   quantoEntra,
+  queda,
+  rumoDe,
   sombrear,
   tomDoChanfro,
   virada,
@@ -288,7 +290,7 @@ function formaDaAlta(q: PlantaDaAlta, alto: number): Forma {
       const r = Math.sqrt(px * px + py * py)
       let d = r - R
       if (d < -LONGE) return d
-      d += quantoEntra(anel, Math.atan2(py, px))
+      d += quantoEntra(anel, rumoDe(py, px))
       for (const b of bocas) {
         const aoLongo = dx * b.x + dy * b.y
         const naBoca = Math.max(aoLongo - b.ate, Math.abs(dx * b.y + dy * b.x) - meiaBoca, -aoLongo)
@@ -445,7 +447,8 @@ function texturaDaAlta(q: PlantaDaAlta, tons: TonsDaPedra, e: ExtrasDaAlta): Tex
     let naBoca = false
     for (const b of bocas) if (dx * b.x + dy * b.y > 0 && Math.abs(dx * b.y + dy * b.x) < meiaBoca) naBoca = true
     if (!naBoca) {
-      const rumo = Math.atan2(py, px)
+      // No piso ao lado da mureta o rumo não importa.
+      const rumo = r > deDentro ? rumoDe(py, px) : 0
       const fora = R - r - quantoEntra(anel, rumo)
       if (fora < 0) {
         pintarFora(s, dx, dy, treme)
@@ -475,7 +478,7 @@ function texturaDaAlta(q: PlantaDaAlta, tons: TonsDaPedra, e: ExtrasDaAlta): Tex
       const largo = facinha * Math.max(0, -uy)
       const longe = -dentro
       const cai = 1 - (longe - largo) / (SOMBRA_DA_MURETA + SOMBRA_DO_LADO_DA_LUZ * Math.max(0, daLuz))
-      if (cai > 0) sombrear(s, FORCA_DA_SOMBRA * Math.min(1, cai) ** 1.3)
+      if (cai > 0) sombrear(s, FORCA_DA_SOMBRA * queda(cai))
       if (largo > 0.4) pintarFace(s, tons, longe / largo, virada(-ux, -uy), limitar((largo - longe) * escala + 0.5, 0, 1))
       return
     }
@@ -512,7 +515,7 @@ function texturaDaAlta(q: PlantaDaAlta, tons: TonsDaPedra, e: ExtrasDaAlta): Tex
       const noMeio = medalhao !== undefined && r < medalhao.anel.ate
       if (noMeio && r > medalhao.anel.de) {
         const { anel: faixa } = medalhao
-        acharNoAnel(faixa, Math.atan2(uy, ux))
+        acharNoAnel(faixa, rumoDe(uy, ux))
         const pedra = faixa.pedras[NO_ANEL.k]
         medirPedra(r - faixa.de, faixa.ate - r, NO_ANEL.antes * r - treme, NO_ANEL.depois * r + treme, ux, uy, 1.4)
         pintarPedra(s, tons, junta, -0.5 + pedra.tom + 0.3 * treme, escala, JEITO_DA_LAJE)

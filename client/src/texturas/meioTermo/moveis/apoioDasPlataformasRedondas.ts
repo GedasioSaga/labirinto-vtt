@@ -180,6 +180,22 @@ const DESENCONTRO = 0.26
 /** Em quantos rumos a quina de fora é guardada. */
 const RUMOS = 1024
 
+/**
+ * O rumo de (x, y), de -PI a PI: o arco tangente em quatro termos. Erra menos de 0,0003 rad (um vigésimo de px na beira da
+ * peça maior) e custa um terço da conta exata, que nestas peças roda uma vez por ponto.
+ */
+export function rumoDe(y: number, x: number): number {
+  const ax = x < 0 ? -x : x
+  const ay = y < 0 ? -y : y
+  const deitado = ax >= ay
+  const t = deitado ? ay / (ax || 1e-9) : ax / ay
+  const q = t * t
+  let a = t + t * q * (-0.327622764 + q * (0.15931422 - 0.0464964749 * q))
+  if (!deitado) a = Math.PI / 2 - a
+  if (x < 0) a = Math.PI - a
+  return y < 0 ? -a : a
+}
+
 /** A volta mais curta entre dois ângulos, com sinal. */
 function entreAngulos(a: number, b: number): number {
   const d = a - b
@@ -319,6 +335,9 @@ export function pintarFace(s: Float32Array, tons: TonsDaPedra, desce: number, v:
   tingir(s, DA_FACE, k)
 }
 
+/** A sombra que uma quina deixa cair, de 1 (junto dela) a 0: some mais depressa no fim. */
+export const queda = (cai: number): number => (cai >= 1 ? 1 : cai * (0.62 + 0.38 * cai))
+
 /** Escurece a cor já pintada, sem mexer na luz: a sombra de uma coisa na outra. */
 export function sombrear(s: Float32Array, k: number): void {
   if (k <= 0) return
@@ -366,10 +385,10 @@ export function porTouceiras(t: ContextoDoMovel, tela: Cena, touceiras: readonly
     const h = (i: number, k: number): number => hash(i + q.sem * 50, k, 4951)
     const [co, si] = [Math.cos(q.rumo), Math.sin(q.rumo)]
     const no = (ao: number, para: number): Ponto => [q.x - si * ao + co * para, q.y + co * ao + si * para]
-    const base = mancha(Array.from({ length: 12 }, (_, i): Ponto => {
+    const base = naMalha(mancha(Array.from({ length: 12 }, (_, i): Ponto => {
       const a = (i / 12) * VOLTA
       return no(Math.cos(a) * q.meia * 0.74, 2 + Math.sin(a) * q.meia * (0.2 + 0.1 * h(i, 9)))
-    }))
+    })))
     tela.sombras.push(contato(base, 0.2))
     tela.partes.push(t.peca(base, { classe: 'folha', rgb: VERDE_DA_HERA.escada[0] }, { bisel: 0, contorno: 0, suave: 1, semente: 2, projeta: { dist: 2.6, forca: 0.36, suave: 1.8 } }))
     for (let i = 0; i < q.hastes; i += 1) {
