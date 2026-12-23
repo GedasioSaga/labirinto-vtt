@@ -5,7 +5,8 @@
  *
  * As peças do corte são as do `recorteDoGrupo` (`lib/fogFilter.ts`): o térreo (como todo andar em que ninguém dela
  * está), a camada que os jogadores não veem, a zona oculta como chão e a sala secreta fechada, com a porta secreta e a
- * borda disfarçadas de parede. O teto de construção não entra: a abertura é o furo nele. A névoa também não: ver um
+ * borda disfarçadas de parede. A parede que a imagem de um mapa pronto já desenha conta como parede comum: na abertura não há
+ * imagem, e sem ela a porta secreta disfarçada ficava sozinha, um risco no lugar da passagem (23/12/2026). O teto de construção não entra: a abertura é o furo nele. A névoa também não: ver um
  * andar que ela não conhece é para isso que a abertura serve.
  *
  * CUSTO: roda a cada tela de cada jogadora que alcança a abertura, e o disfarce das paredes é quase todo ele (de 20 ms
@@ -17,6 +18,7 @@
 import type { MapData, Region, Wall } from '../../types/map'
 import { porReferencia } from '../cacheDoRecorte'
 import { contextoDeCamadas } from '../camadas/consulta'
+import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { mapaDoPiso } from '../pisos'
 import { type OQueAbriuParaEla, salasFechadasPara } from './escondidoDela'
 import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
@@ -47,7 +49,7 @@ function paredesDisfarcadas(map: MapData, salas: ReturnType<typeof salasFechadas
 }
 
 export function andarVistoDeCima(andar: MapData, quem: QuemOlhaDeCima = {}): Pick<MapData, 'regions' | 'walls' | 'tokens'> {
-  const comAZona = comCamadaApagadaOcultaDoJogador(mapaDoPiso(andar, 0))
+  const comAZona = comCamadaApagadaOcultaDoJogador(mapaDoPiso(comParedesDaImagem(andar), 0))
   const zonas = faseDasZonasOcultas({ map: comAZona, revealedToPlayer: quem.reveladoAEla ?? (() => false) })
   const map =
     zonas.zones.length === 0

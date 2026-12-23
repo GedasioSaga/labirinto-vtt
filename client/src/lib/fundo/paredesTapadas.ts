@@ -13,7 +13,7 @@ import { soNaImagem } from '../importarMapa/paredesDaImagem'
 import { type GradeDeQuartos, gradeDeQuartos, QUARTOS_POR_CASA } from './quartosDeCasa'
 
 /** Até onde a faixa vai para cada lado da parede: pega a porta grossa, a soleira e a sombra pintadas. */
-const FUNDO = 0.5
+export const FUNDO = 0.5
 /** Além de cada ponta: o batente. É também a distância que o trecho copiado guarda de porta, janela e quina. */
 const BATENTE = 0.25
 /** Duas paredes na mesma reta. */
@@ -52,6 +52,8 @@ interface NaReta {
 
 /** Um lado da faixa, com o trecho da mesma parede de onde ele pode ser copiado. */
 export interface LadoDaFaixa {
+  /** Para que lado da reta: 1 ou -1. */
+  readonly para: Lado
   /** Os quartos por tapar, com o pedaço da reta que cada um ocupa e a distância até ela. */
   readonly quartos: readonly QuartoNaFaixa[]
   /** Os quartos do trecho liso, deste lado e no mesmo cômodo: dizem como é a parede. */
@@ -74,6 +76,13 @@ export interface QuartoNaFaixa {
   readonly longe: number
 }
 
+/** Uma porta secreta tapada, com os lados que têm parede para pôr por cima dela. */
+export interface PortaTapada {
+  readonly reta: Reta
+  readonly vao: Intervalo
+  readonly lados: readonly LadoDaFaixa[]
+}
+
 export interface ParedesTapadas {
   readonly faixas: readonly FaixaDaParede[]
   /** 1 = quarto com porta secreta desenhada, e com parede para copiar por cima. */
@@ -82,6 +91,7 @@ export interface ParedesTapadas {
   readonly lisos: Uint8Array
   /** De cada porta secreta: em quantos lados a imagem continua a mostrá-la. */
   readonly aMostra: ReadonlyMap<string, 0 | 1 | 2>
+  readonly portas: ReadonlyMap<string, PortaTapada>
 }
 
 const emOrdem = (a: number, b: number): Intervalo => (a <= b ? [a, b] : [b, a])
@@ -238,6 +248,7 @@ function montar(map: MapaDasParedes): ParedesTapadas {
   const faixas: FaixaDaParede[] = []
   const [daPorta, lisos] = [new Uint8Array(grade.colunas * grade.linhas), new Uint8Array(grade.colunas * grade.linhas)]
   const aMostra = new Map<string, 0 | 1 | 2>()
+  const portas = new Map<string, PortaTapada>()
 
   /** Guarda os lados da faixa que têm de onde copiar, e os devolve. */
   const tapar = (leitura: LeituraDaReta, faixa: Intervalo): readonly LadoDaFaixa[] => {
@@ -253,7 +264,7 @@ function montar(map: MapaDasParedes): ParedesTapadas {
       for (const { quarto } of lisosDoLado) lisos[quarto] = 1
       const [antes, depois] = achado.comodo
       const doComodo = lisosDoLado.filter(({ de, ate }) => de >= antes && ate <= depois)
-      return [{ ...achado, quartos, lisos: doComodo.length > 0 ? doComodo : lisosDoLado }]
+      return [{ ...achado, para: lado, quartos, lisos: doComodo.length > 0 ? doComodo : lisosDoLado }]
     })
     if (lados.length > 0) faixas.push({ rumo: reta, lados })
     return lados
@@ -272,6 +283,7 @@ function montar(map: MapaDasParedes): ParedesTapadas {
     const entrePassagens = leitura.passagens.some(({ id, trecho }) => id !== porta.id && cruzam(trecho, faixa))
     const tapados = entrePassagens ? [] : tapar(leitura, faixa)
     for (const { quartos } of tapados) for (const { quarto } of quartos) daPorta[quarto] = 1
+    portas.set(porta.id, { reta: leitura.reta, vao, lados: tapados })
     aMostra.set(porta.id, tapados.length === 2 ? 0 : tapados.length === 1 ? 1 : 2)
   }
 
@@ -291,7 +303,7 @@ function montar(map: MapaDasParedes): ParedesTapadas {
       }
     }
   }
-  return { faixas, daPorta, lisos, aMostra }
+  return { faixas, daPorta, lisos, aMostra, portas }
 }
 
 type MapaDasParedes = Pick<MapData, 'walls' | 'concealZones' | 'width' | 'height' | 'grid'>

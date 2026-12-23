@@ -11,7 +11,7 @@ import { escolherRemendos } from '../../lib/fundo/remendo'
 import { remendosDeParede } from '../../lib/fundo/remendoDaParede'
 import { activeConcealZones } from '../../lib/nevoa/salaSecreta'
 import { mapaDoPiso } from '../../lib/pisos'
-import type { MapData, RegionPoint, Wall } from '../../types/map'
+import type { ConcealZone, MapData, RegionPoint, Wall } from '../../types/map'
 import type { HostSession } from '../contratoDaSessao'
 import type { PlayerMemory } from '../memoriaNoHost'
 import { CASAS_POR_FOLHA } from '../protocoloDoFundo'
@@ -69,10 +69,12 @@ interface Mandado {
   readonly grid: number
   readonly grade: GradeDeQuartos
   forca: number | null
-  /** Por quarto: `NADA`, `DE_VERDADE` ou `REMENDO`. O que foi de verdade não volta atrás (ela já viu), menos a porta que virou secreta. */
+  /** Por quarto: `NADA`, `DE_VERDADE` ou `REMENDO`. O que foi de verdade não volta atrás (ela já viu), menos onde `naHora`. */
   readonly foi: Uint8Array
   /** O que cada quarto deve ser agora. */
   quer: Uint8Array
+  /** 1 = porta secreta ou zona oculta: sai também da tela de quem já o tinha visto. A beira do teto não, que abre e fecha toda hora. */
+  naHora: Uint8Array
   /** Onde a imagem tem de mostrar parede lisa, na última leitura. */
   tapadas: ParedesTapadas | null
   /** De onde vem o desenho de cada remendo: o mesmo em todo reenvio da casa. */
@@ -90,6 +92,8 @@ interface Mandado {
   explorado: PlayerMemory['sentExplored']
   /** As paredes da última leitura: porta que vira secreta, ou é revelada, muda a imagem mesmo com a tela igual. */
   paredes: readonly Wall[] | null
+  /** As zonas ocultas para ela na última leitura, pelo mesmo motivo. */
+  zonas: readonly ConcealZone[]
 }
 
 const QUARTOS_DA_CASA = QUARTOS_POR_CASA * QUARTOS_POR_CASA
@@ -104,9 +108,8 @@ function casaDoQuarto(quarto: number, grade: GradeDeQuartos): { c: number; l: nu
   return { c, l, s: (linha - l * QUARTOS_POR_CASA) * QUARTOS_POR_CASA + (coluna - c * QUARTOS_POR_CASA) }
 }
 
-/** A porta que virou secreta sai também da tela de quem já a tinha visto: a ficha dela promete parede ao mestre. */
-const temNovidade = ({ foi, quer, tapadas }: Mandado, quarto: number): boolean =>
-  quer[quarto] !== NADA && (foi[quarto] === NADA || (foi[quarto] === REMENDO && quer[quarto] === DE_VERDADE) || (tapadas?.daPorta[quarto] === 1 && foi[quarto] === DE_VERDADE && quer[quarto] === REMENDO))
+const temNovidade = ({ foi, quer, naHora }: Mandado, quarto: number): boolean =>
+  quer[quarto] !== NADA && (foi[quarto] === NADA || (foi[quarto] === REMENDO && quer[quarto] === DE_VERDADE) || (naHora[quarto] === 1 && foi[quarto] === DE_VERDADE && quer[quarto] === REMENDO))
 
 /** As casas com novidade, da mais perto das fichas dela à mais longe: a tela enche a partir de onde ela está. */
 function casasPorMandar(mandado: Mandado, fichas: readonly RegionPoint[]): number[] {
@@ -159,14 +162,14 @@ export function criarFundoNaSessao(ctx: ContextoDoFundoNaSessao): { metodosDoFun
   }
 
   /** Relê o que ela conhece e refaz a fila. `map` já é só o térreo. */
-  const reler = (mandado: Mandado, map: MapData, memory: PlayerMemory, playerId: string): void => {
+  const reler = (mandado: Mandado, map: MapData, memory: PlayerMemory, playerId: string, zonas: readonly ConcealZone[]): void => {
     const tapadas = paredesTapadas(map)
-    const { quartos, emprestam, proibidos } = quartosDaJogadora(mandado.grade, {
+    const { quartos, emprestam, proibidos, dasZonas } = quartosDaJogadora(mandado.grade, {
       explorado: memory.exp,
       visao: memory.vision,
       tetos: memory.covered,
       secretas: [...(memory.secretasFechadas?.values() ?? [])],
-      zonas: activeConcealZones(map).filter((zona) => ctx.secretReveals.get(zona.id)?.has(playerId) !== true),
+      zonas,
       portas: tapadas.daPorta,
     })
     // O remendo que ela ainda não recebeu, ou que já deu lugar ao desenho de verdade, é escolhido de novo quando as paredes ou as
@@ -179,6 +182,7 @@ export function criarFundoNaSessao(ctx: ContextoDoFundoNaSessao): { metodosDoFun
       mandado.emendasQueForam.delete(quarto)
     }
     mandado.tapadas = tapadas
+    mandado.naHora = dasZonas.map((daZona, quarto) => daZona | tapadas.daPorta[quarto])
     const tapados = quartos.map((quarto) => (quarto === REMENDO ? 1 : 0))
     const alvos: number[] = []
     tapados.forEach((tapado, q) => {
@@ -208,6 +212,7 @@ export function criarFundoNaSessao(ctx: ContextoDoFundoNaSessao): { metodosDoFun
     mandado.visao = memory.vision
     mandado.explorado = memory.sentExplored
     mandado.paredes = map.walls
+    mandado.zonas = zonas
   }
 
   const pedidoDe = (clientId: string, playerId: string, world: HostWorld, pronta: (src: string) => boolean): PedidoDeFundo | null => {
@@ -234,10 +239,12 @@ export function criarFundoNaSessao(ctx: ContextoDoFundoNaSessao): { metodosDoFun
     const mandado: Mandado =
       antes !== undefined && antes.lugar === memory.place
         ? antes
-        : { lugar: memory.place, src, grid, grade, forca: null, foi: vazia(), quer: vazia(), tapadas: null, passos: new Map(), deParede: new Set(), emendas: new Map(), emendasQueForam: new Map(), fila: [], visao: null, explorado: null, paredes: null }
+        : { lugar: memory.place, src, grid, grade, forca: null, foi: vazia(), quer: vazia(), naHora: vazia(), tapadas: null, passos: new Map(), deParede: new Set(), emendas: new Map(), emendasQueForam: new Map(), fila: [], visao: null, explorado: null, paredes: null, zonas: [] }
     mandados.set(clientId, mandado)
     const terreo = mapaDoPiso(scene.map, 0)
-    if (mandado.visao !== memory.vision || mandado.explorado !== memory.sentExplored || mandado.paredes !== terreo.walls) reler(mandado, terreo, memory, playerId)
+    const zonas = activeConcealZones(terreo).filter((zona) => ctx.secretReveals.get(zona.id)?.has(playerId) !== true)
+    const mesmasZonas = zonas.length === mandado.zonas.length && zonas.every((zona, i) => zona === mandado.zonas[i])
+    if (mandado.visao !== memory.vision || mandado.explorado !== memory.sentExplored || mandado.paredes !== terreo.walls || !mesmasZonas) reler(mandado, terreo, memory, playerId, zonas)
     const forca = forcaDoFundo(scene.map)
     const casas = mandado.fila.splice(0, CASAS_POR_FOLHA).map((casa) => tirarCasa(mandado, casa))
     if (casas.length === 0 && forca === mandado.forca) return null

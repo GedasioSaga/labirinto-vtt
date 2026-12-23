@@ -34,6 +34,8 @@ export interface QuartosDaJogadora {
   readonly emprestam: Uint8Array
   /** 1 = segredo ou teto fechado, conhecido ou não: o desenho dali não sai nem num remendo. */
   readonly proibidos: Uint8Array
+  /** 1 = dentro de uma zona oculta para ela, conhecido ou não. */
+  readonly dasZonas: Uint8Array
 }
 
 function marcarExplorado(mascara: Uint8Array, grade: GradeDeQuartos, explorado: VistaDaJogadora['explorado']): void {
@@ -69,7 +71,7 @@ function marcarZona(mascara: Uint8Array, grade: GradeDeQuartos, zona: ConcealZon
 
 export function quartosDaJogadora(grade: GradeDeQuartos, vista: VistaDaJogadora): QuartosDaJogadora {
   const mascara = (): Uint8Array => new Uint8Array(grade.colunas * grade.linhas)
-  const [conhecido, tapado, segredo] = [mascara(), mascara(), mascara()]
+  const [conhecido, tapado, segredo, dasZonas] = [mascara(), mascara(), mascara(), mascara()]
   marcarExplorado(conhecido, grade, vista.explorado)
   for (const anel of vista.visao) marcarTocados(conhecido, grade, anel)
   for (const teto of vista.tetos) {
@@ -77,16 +79,16 @@ export function quartosDaJogadora(grade: GradeDeQuartos, vista: VistaDaJogadora)
     marcarCobertos(tapado, grade, teto)
   }
   for (const sala of vista.secretas) marcarTocadosSemEscapar(segredo, grade, sala)
-  for (const zona of vista.zonas) marcarZona(segredo, grade, zona)
+  for (const zona of vista.zonas) marcarZona(dasZonas, grade, zona)
   const [quartos, emprestam, proibidos] = [mascara(), mascara(), mascara()]
   for (let q = 0; q < quartos.length; q += 1) {
-    if (vista.portas[q] === 1) segredo[q] = 1
+    if (vista.portas[q] === 1 || dasZonas[q] === 1) segredo[q] = 1
     proibidos[q] = segredo[q] | tapado[q]
     if (conhecido[q] === 0 || tapado[q] === 1) continue
     quartos[q] = segredo[q] === 1 ? REMENDO : DE_VERDADE
     emprestam[q] = segredo[q] === 1 ? 0 : 1
   }
-  return { quartos, emprestam, proibidos }
+  return { quartos, emprestam, proibidos, dasZonas }
 }
 
 /** Quanto do lado de um quarto a parede alcança para cada lado: o desenho dela na imagem tem grossura. */

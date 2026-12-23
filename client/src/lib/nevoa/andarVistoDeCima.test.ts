@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { MapData, Region, Token, Wall } from '../../types/map'
+import type { ParedeDaImagem } from '../importarMapa/paredesDaImagem'
 import { createEmptyMap } from '../mapFactory'
 import { andarVistoDeCima } from './andarVistoDeCima'
 
@@ -41,5 +42,11 @@ describe('o andar visto de cima não refaz o disfarce das paredes a cada tela', 
 
     const semMuro = andarVistoDeCima({ ...andar, walls: andar.walls.slice(2) })
     expect(semMuro.walls.map((w) => w.id)).toEqual(['muro-b'])
+
+    // MAPA PRONTO (item 27): a parede que a imagem pinta nasce invisível e não é segredo. Sem ela, a secreta ficava sozinha,
+    // um risco no lugar exato da passagem. A invisível do mestre segue de fora.
+    const daImagem = (w: Wall): ParedeDaImagem => ({ ...w, naImagem: true, ...(w.door === null ? { hidden: true } : {}) })
+    const importado = andarVistoDeCima({ ...andar, walls: [...andar.walls.slice(0, 3).map(daImagem), parede('barreira', 100, 400, 250, { hidden: true })] })
+    expect(importado.walls.map((w) => [w.x1, w.x2, w.y1, w.door])).toEqual([[100, 400, 50, null]])
   })
 })

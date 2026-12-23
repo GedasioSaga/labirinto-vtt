@@ -7,7 +7,7 @@ import { type CasaNoFio, FOLHA_MAX, type FundoHostMessage, LADO_DA_CASA } from '
 import type { PedidoDeFundo } from '../../net/sessao/fundoNaSessao'
 import { FORCA_DO_FUNDO } from '../fundoDoJogador'
 import { acertarTom, detalheDaBeira } from './acertoDoTom'
-import { esquecerCopia, guardarCopia, LADO_DA_COPIA } from './aparencia'
+import { type CopiaPequena, esquecerCopia, guardarCopia, LADO_DA_COPIA } from './aparencia'
 import type { Canto, Emenda } from './emendas'
 import { QUARTOS_POR_CASA } from './quartosDeCasa'
 
@@ -46,15 +46,32 @@ export function mensagemDoFundo(pedido: PedidoDeFundo, medidas: { readonly lado:
 const abrirImagem = async (src: string): Promise<ImageBitmap> => createImageBitmap(await (await fetch(convertFileSrc(src))).blob())
 
 /** A cópia pequena que diz como é o chão (`aparencia.ts`). */
-function guardarCopiaPequena(src: string, imagem: ImageBitmap): void {
+function copiaPequenaDe(imagem: ImageBitmap): CopiaPequena | null {
   const escala = Math.min(1, LADO_DA_COPIA / Math.max(imagem.width, imagem.height))
   const tela = document.createElement('canvas')
   tela.width = Math.max(1, Math.round(imagem.width * escala))
   tela.height = Math.max(1, Math.round(imagem.height * escala))
   const ctx = tela.getContext('2d', { willReadFrequently: true })
-  if (ctx === null) return
+  if (ctx === null) return null
   ctx.drawImage(imagem, 0, 0, tela.width, tela.height)
-  guardarCopia(src, { largura: tela.width, altura: tela.height, escala, px: ctx.getImageData(0, 0, tela.width, tela.height).data })
+  return { largura: tela.width, altura: tela.height, escala, px: ctx.getImageData(0, 0, tela.width, tela.height).data }
+}
+
+let ultimaLida: { readonly src: string; readonly copia: Promise<CopiaPequena | null> } | null = null
+
+/** A cópia pequena para quem só quer olhar, com a mesa fechada também (a ficha da porta). A última fica guardada; `null` = não abriu. */
+export function lerCopiaDoFundo(src: string): Promise<CopiaPequena | null> {
+  if (ultimaLida?.src === src) return ultimaLida.copia
+  const copia = abrirImagem(src).then(
+    (imagem) => {
+      const lida = copiaPequenaDe(imagem)
+      imagem.close()
+      return lida
+    },
+    () => null,
+  )
+  ultimaLida = { src, copia }
+  return copia
 }
 
 function comoDataUrl(blob: Blob): Promise<string> {
@@ -138,7 +155,8 @@ export function criarCortadorDoFundo(aoFicarPronta: () => void, aoFalhar: (erro:
         imagem.close()
         return
       }
-      guardarCopiaPequena(src, imagem)
+      const copia = copiaPequenaDe(imagem)
+      if (copia !== null) guardarCopia(src, copia)
       abertas.set(src, imagem)
       aoFicarPronta()
     }, aoFalhar)

@@ -2,6 +2,7 @@ import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarMovel } from '../../lib/mobilia'
+import { useMapStore } from '../../stores/mapStore'
 import type { Prop } from '../../types/map'
 import { ConcealZoneControls } from '../ConcealZoneControls'
 import { LightControls } from '../LightControls'
@@ -185,6 +186,14 @@ describe('Zona oculta e "Virar porta"', () => {
     expect(container.querySelector('.gr-essencial')?.textContent).toContain('Revelar para jogadores')
     expect(Array.from(container.querySelectorAll('button')).some((b) => b.textContent === 'Excluir zona')).toBe(false)
     expect(titulosDasFichas()).toEqual([])
+    // Só quando os jogadores veem a imagem do mapa, e com a zona escondida, a ficha avisa da emenda.
+    const avisa = (): boolean => container.textContent?.includes('podem notar a emenda na beira dela') === true
+    expect(avisa()).toBe(false)
+    act(() => useMapStore.setState((s) => ({ map: { ...s.map, background: { type: 'image', src: 'C:/mapa.png' }, fundoDoJogador: { ligado: true, forca: 100 } } })))
+    expect(avisa()).toBe(true)
+    montar(<ConcealZoneControls {...props} revealed />)
+    expect(avisa()).toBe(false)
+    act(() => useMapStore.setState((s) => ({ map: { ...s.map, background: { type: 'color', src: '#2b2b2b' }, fundoDoJogador: undefined } })))
     montar(<ConcealZoneControls {...props} estado={<p>estado da zona</p>} />)
     expect(titulosDasFichas()).toEqual(['Depende do estado'])
     expect(fechada('Depende do estado')).toBe(true)

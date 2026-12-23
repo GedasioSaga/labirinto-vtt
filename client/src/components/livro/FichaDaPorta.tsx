@@ -1,7 +1,10 @@
-import { useId, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { DoorKind, DoorSide, DoorState } from '../../types/map'
+import type { CopiaPequena } from '../../lib/fundo/aparencia'
+import { lerCopiaDoFundo } from '../../lib/fundo/cortadorDoFundo'
 import type { Fechadura } from '../../lib/fechaduras/tipos'
 import { ladosComAPortaNaImagem } from '../../lib/fundo/portaNaImagem'
+import { fundoQueVaiAoJogador } from '../../lib/fundoDoJogador'
 import { CampoDaFechadura, resumoDaFechadura } from '../fechaduras/CampoDaFechadura'
 import { assinarAnimacoesDePorta, listarAnimacoesDePorta, type AnimacaoDePorta } from '../../portas/animacoesDePorta'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
@@ -54,6 +57,25 @@ const O_QUE_OS_JOGADORES_VEEM: Readonly<Record<0 | 1 | 2, string>> = {
   0: 'Os jogadores veem parede até você revelar.',
   1: 'De um dos lados, a imagem do mapa ainda mostra esta porta: ali não há parede lisa para copiar por cima dela.',
   2: 'A imagem do mapa ainda mostra esta porta: não há parede lisa ao lado para copiar por cima dela.',
+}
+
+/** O que a ficha diz da porta secreta; `null` enquanto a imagem do mapa abre: até lá ela não promete nada. */
+function useOQueOsJogadoresVeem(door: DoorState): string | null {
+  const src = useMapStore((s) => (door.secret === true ? fundoQueVaiAoJogador(s.map) : null))
+  const [lida, setLida] = useState<{ readonly src: string; readonly copia: CopiaPequena | null } | null>(null)
+  useEffect(() => {
+    if (src === null) return
+    let vale = true
+    void lerCopiaDoFundo(src).then((copia) => {
+      if (vale) setLida({ src, copia })
+    })
+    return () => {
+      vale = false
+    }
+  }, [src])
+  const copia = lida !== null && lida.src === src ? lida.copia : undefined
+  const lados = useMapStore((s) => ladosComAPortaNaImagem(s.map, door, copia ?? null))
+  return src !== null && copia === undefined ? null : O_QUE_OS_JOGADORES_VEEM[lados]
 }
 
 type Estado = 'aberta' | 'fechada'
@@ -136,7 +158,7 @@ export function FichaDaPorta({
   const marcado = tipoMarcado(door, largura)
   const animacoes = useSyncExternalStore(assinarAnimacoesDePorta, listarAnimacoesDePorta)
   const secreta = door.secret === true
-  const oQueOsJogadoresVeem = O_QUE_OS_JOGADORES_VEEM[useMapStore((s) => ladosComAPortaNaImagem(s.map, door))]
+  const oQueOsJogadoresVeem = useOQueOsJogadoresVeem(door)
   const lado = door.opensFrom
   const umLado = lado !== undefined
   return (

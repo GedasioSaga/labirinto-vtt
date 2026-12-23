@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
+import { fundoQueVaiAoJogador } from '../lib/fundoDoJogador'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
+import { useMapStore } from '../stores/mapStore'
 import type { ConcealZone } from '../types/map'
 import { Essencial } from './grimorio/Cartoes'
 import { Fichas } from './grimorio/Ficha'
@@ -41,6 +43,7 @@ const PREFIXO_LEMBRADO = 'lb-section:ficha-zona-'
  * sem redesenhar.
  */
 export function ConcealZoneControls({ name, onNameChange, revealed, onRevealedChange, reveal = null, estado, porEstado }: ConcealZoneControlsProps) {
+  const imagemAMostra = useMapStore((s) => fundoQueVaiAoJogador(s.map) !== null)
   return (
     <section className="lb-ficha-da-zona">
       {/* O título que as jornadas procuram ("Zona oculta"), só para o leitor de tela: a cabeça já diz o tipo. */}
@@ -54,6 +57,11 @@ export function ConcealZoneControls({ name, onNameChange, revealed, onRevealedCh
             <input id="lb-conceal-zone-name" className="lb-input" value={name} onChange={(event) => onNameChange(event.target.value)} />
           </div>
           <Toggle label="Revelar para jogadores" checked={revealed} onChange={onRevealedChange} />
+          {imagemAMostra && !revealed && (
+            <Nota>
+              Neste mapa, o desenho faz parte da imagem. Os jogadores não veem o que está na zona, mas podem notar a emenda na beira dela. Evite cortar móveis e trilhas ao meio.
+            </Nota>
+          )}
           {reveal !== null && !revealed && <RevealToControls {...reveal} />}
         </section>
       </Essencial>
