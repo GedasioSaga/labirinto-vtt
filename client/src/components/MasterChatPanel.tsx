@@ -207,15 +207,7 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
     // A moldura é dele, como a do RoomPanel na aba Jogo. O Esc passa direto:
     // largar a seleção continua sendo do editor.
     <section className="lb-panel lb-mchat" aria-label="Chat dos jogadores" {...{ [ATRIBUTO_DO_CHAT]: '' }}>
-      <div
-        className="lb-mchat__channels"
-        role="group"
-        aria-label="Canal"
-        // Escolheu o canal e colou: o Ctrl+V é da conversa, não dos itens copiados do mapa. As outras teclas seguem valendo lá.
-        onKeyDown={(event) => {
-          if (imagens !== undefined && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v') event.stopPropagation()
-        }}
-      >
+      <div className="lb-mchat__channels" role="group" aria-label="Canal">
         {pastilhas.map(({ id, name }) => {
           const { count, mention } = novidadeDe.get(id) ?? { count: 0, mention: false }
           return (

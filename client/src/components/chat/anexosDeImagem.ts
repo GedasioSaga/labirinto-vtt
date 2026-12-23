@@ -137,8 +137,17 @@ export function useAreaQueRecebeImagem(onArquivo: ((arquivo: Blob) => void) | un
       event.preventDefault()
       onArquivoRef.current?.(arquivo)
     }
+    // O mapa ouve o Ctrl+V na janela e, com itens copiados dele, cola os itens e cancela o `paste`. Falando com o chat, a
+    // tecla para aqui; as outras seguem para o mapa.
+    const segurarOCtrlV = (event: KeyboardEvent): void => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v' && ehDoChat(area, event.target)) event.stopPropagation()
+    }
     document.addEventListener('paste', colar)
-    return () => document.removeEventListener('paste', colar)
+    document.addEventListener('keydown', segurarOCtrlV)
+    return () => {
+      document.removeEventListener('paste', colar)
+      document.removeEventListener('keydown', segurarOCtrlV)
+    }
   }, [recebe, area, foraTambem])
 
   return {
