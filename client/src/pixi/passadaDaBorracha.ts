@@ -1,5 +1,6 @@
 import type { MapData } from '../types/map'
 import type { Point } from './world'
+import { avisarDosTravados } from '../stores/mapa/apagar'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import { AVISO_BORRACHA_NAO_APAGA_CHAO } from '../lib/floorTool'
@@ -26,6 +27,8 @@ export interface PassadaDaBorracha {
   fechar: () => void
   /** A borracha não apaga chão: o aviso sai uma vez por passada. */
   avisarQueNaoApagaChao: () => void
+  /** A borracha parou neste item travado: um aviso por passada, com quantos travados ela já encontrou. */
+  avisarDoTravado: (id: string) => void
 }
 
 export function criarPassadaDaBorracha(dep: { apagar: (ponto: Point) => void }): PassadaDaBorracha {
@@ -38,6 +41,8 @@ export function criarPassadaDaBorracha(dep: { apagar: (ponto: Point) => void }):
    * aviso reapareceria a cada micro-movimento depois de dispensado.
    */
   let avisouChao = false
+  /** Os itens travados em que esta passada já parou. */
+  const travados = new Set<string>()
 
   return {
     abrir() {
@@ -46,6 +51,7 @@ export function criarPassadaDaBorracha(dep: { apagar: (ponto: Point) => void }):
       pastDeAntes = past
       futureDeAntes = future
       avisouChao = false
+      travados.clear()
     },
     /**
      * Por quê (passeio cego de 16/09/2026, "apaguei um risco e não consegui
@@ -90,6 +96,11 @@ export function criarPassadaDaBorracha(dep: { apagar: (ponto: Point) => void }):
       const toasts = useToastStore.getState()
       if (toasts.toasts.some((toast) => toast.text === AVISO_BORRACHA_NAO_APAGA_CHAO)) return
       toasts.push('instrucao', AVISO_BORRACHA_NAO_APAGA_CHAO)
+    },
+    avisarDoTravado(id) {
+      if (travados.has(id)) return
+      travados.add(id)
+      avisarDosTravados(travados.size)
     },
   }
 }

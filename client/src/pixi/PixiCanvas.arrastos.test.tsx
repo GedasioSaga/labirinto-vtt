@@ -7,14 +7,15 @@ import { createEmptyMap } from '../lib/mapFactory'
 import { criarMovel } from '../lib/mobilia'
 import { selecaoDoLacoNoPiso } from '../lib/pisoEmEdicao'
 import { useMapStore } from '../stores/mapStore'
+import { useToastStore } from '../stores/toastStore'
 import type { SelectionItem } from '../lib/selectionModel'
-import type { Drawing, MapData, Pin, Prop, Region, Stair, Token, Wall } from '../types/map'
+import type { Carimbo, Drawing, MapData, Pin, Prop, Region, Stair, Token, Wall } from '../types/map'
 import { PixiCanvas } from './PixiCanvas'
 
 /**
  * O ARRASTO DO MESTRE (22/12/2026, bugs 12, 13 e 14), com o PixiCanvas montado e o ponteiro e o teclado de verdade: o
  * Esc no meio devolve o que estava na mão, a ponta da linha gasta um Ctrl+Z por arrasto, e o cadeado da Sala segura
- * também pela parede, pelo laço e na borracha.
+ * também pela parede, pelo laço e na borracha. De 23/12/2026, o cadeado de cada item na borracha.
  *
  * Mesmo arranjo sem navegador de `PixiCanvas.soltarFora.test.tsx`.
  */
@@ -310,5 +311,97 @@ describe('o cadeado da Sala', () => {
     ponteiro('pointerdown', mesa)
     ponteiro('pointerup', mesa)
     expect(s().selection).toEqual([{ kind: 'prop', id: 'mesa' }, { kind: 'prop', id: 'mesa2' }])
+  })
+})
+
+describe('o item travado na borracha (23/12/2026)', () => {
+  const NO_CHAO: Ponto = { x: 400, y: 450 }
+  const TRAVADA: Prop = { ...criarMovel('mesa', NO_CHAO, GRADE, 'travada'), locked: true }
+  const avisos = (): string[] => useToastStore.getState().toasts.map((t) => t.text)
+  const UM_FICOU = '1 item travado ficou. Destrave para apagar.'
+
+  async function abreABorracha(map: MapData): Promise<void> {
+    await abre(map)
+    act(() => {
+      useToastStore.setState({ toasts: [] })
+      useMapStore.setState({ activeTool: 'eraser', eraseMode: 'objeto' })
+    })
+  }
+  const apaga = (ponto: Ponto): void => {
+    ponteiro('pointerdown', ponto)
+    ponteiro('pointerup', ponto)
+  }
+
+  it('o móvel travado segura a sala embaixo dele, no clique e no arrasto, com um aviso por gesto; o solto por cima sai', async () => {
+    const antes: MapData = { ...mapaBase(), props: [TRAVADA] }
+    await abreABorracha(antes)
+    for (const modo of ['objeto', 'parte'] as const) {
+      act(() => {
+        useToastStore.setState({ toasts: [] })
+        useMapStore.setState({ eraseMode: modo })
+      })
+      apaga(NO_CHAO)
+      expect(s().map, `o clique, no modo ${modo}`).toBe(antes)
+      expect(avisos()).toEqual([UM_FICOU])
+
+      // No arrasto, o aviso dispensado não volta até soltar.
+      act(() => useToastStore.setState({ toasts: [] }))
+      arrasta({ x: NO_CHAO.x - 12, y: NO_CHAO.y }, NO_CHAO, 3)
+      expect(avisos()).toEqual([UM_FICOU])
+      act(() => useToastStore.setState({ toasts: [] }))
+      ponteiro('pointermove', { x: NO_CHAO.x + 8, y: NO_CHAO.y })
+      ponteiro('pointerup', { x: NO_CHAO.x + 8, y: NO_CHAO.y })
+      expect(s().map, `o arrasto, no modo ${modo}`).toBe(antes)
+      expect(avisos()).toEqual([])
+    }
+
+    act(() => useMapStore.setState({ map: { ...antes, props: [TRAVADA, criarMovel('mesa', NO_CHAO, GRADE, 'solta')] }, eraseMode: 'objeto' }))
+    apaga(NO_CHAO)
+    expect(s().map.props).toEqual([TRAVADA])
+    expect(s().map.regions).toEqual([SALA])
+    expect(avisos()).toEqual([])
+  })
+
+  it('a ficha, a parede, a escada e o texto travados também; dois num gesto só somam no mesmo aviso, e o que está por cima deles na tela sai', async () => {
+    const naSala: Token = { ...GUARDA, x: 320, y: 320, locked: true }
+    const divisoria: Wall = { ...SOLTA, id: 'divisoria', x1: 420, y1: 320, x2: 420, y2: 400, locked: true }
+    const degraus: Stair = { ...ESCADA, segments: [{ x1: 540, y1: 330, x2: 540, y2: 400 }], locked: true }
+    const placa: Drawing = { id: 'placa', kind: 'text', x: 300, y: 500, text: 'Cripta', color: '#ffffff', fontSize: 24, locked: true }
+    const antes: MapData = { ...mapaBase(), tokens: [naSala], walls: [...PAREDES, divisoria], stairs: [degraus], drawings: [placa] }
+    await abreABorracha(antes)
+    for (const ponto of [naSala, { x: 420, y: 360 }, { x: 540, y: 365 }, { x: 312, y: 508 }]) {
+      act(() => useToastStore.setState({ toasts: [] }))
+      apaga(ponto)
+      expect(s().map).toBe(antes)
+      expect(avisos()).toEqual([UM_FICOU])
+    }
+    act(() => useToastStore.setState({ toasts: [] }))
+    ponteiro('pointerdown', naSala)
+    ponteiro('pointermove', { x: 420, y: 360 })
+    ponteiro('pointerup', { x: 420, y: 360 })
+    expect(s().map).toBe(antes)
+    expect(avisos()).toEqual(['2 itens travados ficaram. Destrave para apagar.'])
+
+    // A escada solta fica por cima da parede travada, e a copa da árvore, por cima da mesa travada.
+    const arvore: Carimbo = { id: 'arvore', tipo: 'carvalho', x: 1120, y: 480, tamanho: 256, giro: 0 }
+    const debaixoDaCopa: Prop = { ...TRAVADA, x: 1120, y: 400 }
+    const porCima: MapData = {
+      ...mapaBase(),
+      walls: [...PAREDES, { ...SOLTA, x1: 800, y1: 640, x2: 1000, y2: 640, locked: true }],
+      props: [debaixoDaCopa],
+      drawings: [],
+      carimbos: [arvore],
+      coberturas: { copa: { ligada: true, forca: 100, clareira: 3 } },
+    }
+    act(() => {
+      useToastStore.setState({ toasts: [] })
+      useMapStore.setState({ map: porCima })
+    })
+    apaga({ x: 896, y: 640 })
+    expect(s().map.stairs).toEqual([])
+    apaga(debaixoDaCopa)
+    expect(s().map.carimbos ?? []).toEqual([])
+    expect(s().map.props).toEqual([debaixoDaCopa])
+    expect(avisos()).toEqual([])
   })
 })

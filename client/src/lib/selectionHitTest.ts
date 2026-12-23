@@ -633,7 +633,8 @@ export function camadaTravadaNaBorracha(map: MapData, point: Point, pinos?: Pino
 /**
  * O mapa sem o que a borracha já tira UM A UM antes de olhar a camada
  * (`interagiveis`, PixiCanvas): o item travado por ITEM (`locked`) e a ficha
- * ou o objeto oculto no editor (`hidden`). Esses não são alvo nem barreira.
+ * ou o objeto oculto no editor (`hidden`). Aqui esses não são alvo nem barreira:
+ * quem para a borracha no travado é `travadoPorCima` (`pixi/canvas/ponteiro/borracha.ts`).
  * Sem tirá-los aqui, uma ficha travada (camada livre) por cima de um texto de
  * camada travada respondia "livre", o hit-test pulava os dois e a borracha
  * apagava a sala de baixo.

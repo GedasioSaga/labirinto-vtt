@@ -1,10 +1,14 @@
 import { avisarCamadaTravada } from '../../../lib/avisoCamadaTravada'
+import { carimboPorId } from '../../../lib/carimbos'
+import { desenhoFicaSobAsSalas } from '../../../lib/desenhoSobAsSalas'
 import { eraseDecisionForProp, eraseDecisionForStair, eraseDecisionForToken, eraseDecisionForWall } from '../../../lib/eraseGeometry'
-import { canInteract } from '../../../lib/itemTransform'
+import { canInteract, isHidden } from '../../../lib/itemTransform'
 import type { PinosNoToque } from '../../../lib/marcadorDeContinente'
 import { camadaTravadaNaBorrachaNoPiso } from '../../../lib/pisoEmEdicao'
 import { findErasableAt, type SelectableHit } from '../../../lib/selectionHitTest'
-import { terrenoNoPonto } from '../../../lib/terrenoNaSelecao'
+import { terrenoNoPonto, type AcertoNoTerreno } from '../../../lib/terrenoNaSelecao'
+import { estaNoAr } from '../../../regras/carimbosDeCima'
+import { ehCopa } from '../../../regras/copas'
 import { useMapStore } from '../../../stores/mapStore'
 import type { MapData, Region, Wall } from '../../../types/map'
 import type { SelectionKind } from '../../../types/tools'
@@ -18,7 +22,7 @@ import type { Point } from '../../world'
  * respeitando a camada travada. Saiu do `useEffect` gigante sem mudar o
  * comportamento: a função é a de antes, criada uma vez por `criarBorracha`; a
  * passada (um Ctrl+Z por gesto) continua em `passadaDaBorracha.ts`. Teste:
- * `PixiCanvas.camadaTravada.test.tsx`, `PixiCanvas.fantasmaDeTeste.test.tsx` e, o cadeado da Sala, `PixiCanvas.arrastos.test.tsx`.
+ * `PixiCanvas.camadaTravada.test.tsx`, `PixiCanvas.fantasmaDeTeste.test.tsx` e, o cadeado da Sala e o de cada item, `PixiCanvas.arrastos.test.tsx`.
  */
 
 // Fase 5, N1 "borracha: apagar parte" — raio do círculo de corte, como fração
@@ -32,6 +36,15 @@ const ERASE_PART_RADIUS_RATIO = 0.25
 type TipoDoTerrenoNaBorracha = 'carimbo' | 'pin' | 'zone' | 'agua' | 'barranco' | 'abismo'
 function ehTipoDoTerrenoNaBorracha(kind: SelectionKind): kind is TipoDoTerrenoNaBorracha {
   return TIPOS_SO_COM_CONTORNO.has(kind)
+}
+
+/** Do fundo para a frente, como o editor desenha (`FAIXAS_EDITOR`, `lib/camadas/ordem.ts`). */
+const ORDEM_NA_TELA: readonly SelectionKind[] = ['region', 'drawing', 'wall', 'stair', 'prop', 'light', 'token']
+
+/** A copa ligada e o que está no ar ficam por cima dos móveis (`pixi/copas/carimbosComCopas.ts`); o resto do Terreno, embaixo. */
+function porCimaDosMoveis(map: MapData, acerto: AcertoNoTerreno): boolean {
+  const carimbo = acerto.kind === 'carimbo' ? carimboPorId(map.carimbos, acerto.id) : undefined
+  return carimbo !== undefined && (estaNoAr(carimbo.tipo) || (map.coberturas?.copa?.ligada === true && ehCopa(carimbo)))
 }
 
 /** O que o grupo usa do `useEffect` do canvas. Campo sem `readonly` = o grupo escreve nele. */
@@ -96,6 +109,26 @@ export function criarBorracha(ctx: ContextoDaBorracha) {
   }
 
   /**
+   * O ITEM COM O CADEADO É BARREIRA (23/12/2026): `hitTestMap` tira o travado da lista, e o toque em cima da mesa travada
+   * seguia até a sala de baixo e a apagava inteira. Devolve o id do travado que cobre o que a borracha pegaria (`hit`), ou
+   * `null`. O solto por cima dele na tela sai como sempre, mesmo quando o clique prefere o de baixo (a luz sobre o móvel, a
+   * escada sobre a parede). Não seguram: o escondido no editor e a tinta travada, que pode cobrir o mapa inteiro. A sala
+   * tem a regra dela, em `naSalaTravada`.
+   */
+  const travadoPorCima = (map: MapData, point: Point, hit: SelectableHit | null): string | null => {
+    const piso = ctx.doPisoEmEdicao(map)
+    const aVista: MapData = {
+      ...piso,
+      tokens: piso.tokens.filter((token) => !isHidden(token)),
+      props: piso.props.filter((prop) => !isHidden(prop)),
+      drawings: piso.drawings.filter((drawing) => canInteract(drawing) || !desenhoFicaSobAsSalas(drawing)),
+    }
+    const porCima = findErasableAt(aVista, point, ctx.pinosNoToque(map))
+    if (porCima === null || porCima.kind === 'region' || porCima.id === hit?.id) return null
+    return hit !== null && ORDEM_NA_TELA.indexOf(hit.kind) > ORDEM_NA_TELA.indexOf(porCima.kind) ? null : porCima.id
+  }
+
+  /**
    * Hit-test da borracha: reaproveita a mesma cadeia de prioridade da
    * ferramenta "Selecionar" (token > prop > light > drawing > wall >
    * region — drawing já cobre texto/linha/círculo/curva/pincel) e decide
@@ -155,13 +188,18 @@ export function criarBorracha(ctx: ContextoDaBorracha) {
     // travada é barreira, como no resto. No modo "Só uma parte" só o
     // carimbo sai (pequeno, inteiro): a água e o risco esperam o modo
     // "Objeto inteiro", ou a borracha da ferramenta deles.
-    if (hit === null || hit.kind === 'region') {
-      const terreno = terrenoNoPonto(ctx.doPisoEmEdicao(map), pisoAtivo, point, hit === null)
-      if (terreno !== null && terreno.travada !== null) {
+    const terreno = hit === null || hit.kind === 'region' ? terrenoNoPonto(ctx.doPisoEmEdicao(map), pisoAtivo, point, hit === null) : null
+    const travado = travadoPorCima(map, point, hit)
+    if (travado !== null && (terreno === null || !porCimaDosMoveis(map, terreno.acerto))) {
+      ctx.passadaDaBorracha.avisarDoTravado(travado)
+      return
+    }
+    if (terreno !== null) {
+      if (terreno.travada !== null) {
         avisarCamadaTravada(terreno.travada)
         return
       }
-      if (terreno !== null && (eraseMode !== 'parte' || terreno.acerto.kind === 'carimbo')) {
+      if (eraseMode !== 'parte' || terreno.acerto.kind === 'carimbo') {
         useMapStore.getState().apagarItemDoTerreno(terreno.acerto)
         return
       }
