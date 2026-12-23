@@ -18,7 +18,8 @@ import { loadPendingScenes, type ArrivedScene } from '../lib/mapFileIO'
 import { pushPast, useMapStore, type MapClipboard } from './mapStore'
 import { useSessionStore } from './sessionStore'
 import { useToastStore } from './toastStore'
-import { donoDosPersonagens, espelhoDasFichas, fichasDonasDaMochila, todoBonecoMostraAFicha } from './donoDasFichas'
+import { donoDosPersonagens, espelhoDasFichas, fichasDonasDaMochila, personagensAtivos, todoBonecoMostraAFicha } from './donoDasFichas'
+import { ligarPersonagensDaMesa } from './mapa/oQueAMesaViu'
 import { gravarAventura, temTrabalhoPorSalvar } from './persistenciaDaAventura'
 import type { SceneSlot, AdventureState } from './aventura/estado'
 import { type SceneState, pinScenesOf, stairTravelOf, travelSceneOptions } from './aventura/seletores'
@@ -749,6 +750,9 @@ function syncBonecosDasFichas(after: MapData, before: MapData): void {
     if (map === after) useMapStore.setState({ map: { ...after, tokens } })
   })
 }
+
+// Apagar uma sala secreta pergunta de quem é cada ficha (`stores/mapa/oQueAMesaViu.ts`): a store do mapa não importa esta.
+ligarPersonagensDaMesa(() => personagensAtivos(useAdventureStore.getState()))
 
 // Liga uma vez, ao carregar o módulo, como o `syncModeloDeCamadas`: sem ele a mochila do boneco ligado some na próxima troca de cena.
 useMapStore.subscribe((state) => state.map, syncBonecosDasFichas)

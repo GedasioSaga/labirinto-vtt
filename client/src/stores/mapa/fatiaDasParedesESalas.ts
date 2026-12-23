@@ -13,6 +13,7 @@ import { eraseFromDrawing } from '../../lib/eraseGeometry'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { avisarDoSegredo } from './apagar'
+import { oQueAMesaViu } from './oQueAMesaViu'
 import { comFeitioDaFerramenta, comMaterialDaFerramenta } from './escolhasDasFerramentas'
 import { movedRoomIds } from './selecao'
 import { reparentRooms, semCampoAgua } from './ajudantes'
@@ -147,8 +148,9 @@ export function criarFatiaDasParedesESalas(ctx: ContextoDaStore) {
     addRegion: (region) => withHistory((map) => mapFactory.addRegion(map, region)),
     removeRegion: (id) => {
       const antes = get().map
-      withHistory((map) => mapFactory.removeRegion(map, id))
-      avisarDoSegredo(antes, get().map)
+      const viu = oQueAMesaViu(antes)
+      withHistory((map) => mapFactory.removeRegion(map, id, viu))
+      avisarDoSegredo(antes, get().map, viu)
     },
     addRoom: (region, walls) =>
       withHistory((map) => mapFactory.addRoom(map, region, walls.map((wall) => comFeitioDaFerramenta(map, get().wallFeitio, wall)))),

@@ -5,6 +5,7 @@ import { type Outbound, type PlayerStatus } from './tiposDosPedidos'
 import { pecaDoPino, type PecaDeColecao } from '../../lib/colecao'
 import { type PinClueState } from './resultadoDaSessao'
 import { cleanPinName } from '../../lib/pins'
+import { pisoDe } from '../../lib/pisoDaEntidade'
 import { markAll, mergeExplored, markRings } from '../../lib/exploration'
 import { sameExploration, type SentView, type ViewInputs } from '../telaEnviadaNoHost'
 import { blankExploration, dimsOf, forgetSceneMemories, type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
@@ -67,7 +68,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
     dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, telaDaMesaEnviada, avancarViewEpoch,
   } = ctx
 
-  const metodosDasRevelacoes: Pick<HostSession, 'setPinAudience' | 'pinAudience' | 'pinAudiences' | 'showPin' | 'pinClues' | 'lerCenario' | 'leiturasDosCenarios' | 'dizerFala' | 'falasDitas' | 'setSecretReveal' | 'secretReveal' | 'secretReveals' | 'revealPlan' | 'revealPlanFor' | 'giveGroupView' | 'forgetView' | 'shareMap' | 'giveRoomsMap' | 'hidePlan' | 'podarFerrolhos'> = {
+  const metodosDasRevelacoes: Pick<HostSession, 'setPinAudience' | 'pinAudience' | 'pinAudiences' | 'showPin' | 'pinClues' | 'lerCenario' | 'leiturasDosCenarios' | 'dizerFala' | 'falasDitas' | 'setSecretReveal' | 'secretReveal' | 'secretReveals' | 'revealPlan' | 'revealPlanFor' | 'giveGroupView' | 'forgetView' | 'shareMap' | 'giveRoomsMap' | 'hidePlan' | 'podarFerrolhos' | 'vistoPelosJogadores'> = {
     setPinAudience(pinId, playerIds) {
       // O pino pode estar no recorte de qualquer um: todos refazem no próximo broadcast.
       avancarViewEpoch()
@@ -367,6 +368,21 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       forgetSceneMemories(memories.get(playerId), scene.map.id)
       for (const tokenId of owned) forgetSceneMemories(tokenMemories.get(tokenId), scene.map.id)
       if (scene.sceneId !== null) dropPlanGrants(playerId, scene.sceneId)
+    },
+
+    vistoPelosJogadores(map) {
+      const andares = new Set([0, ...map.regions.map(pisoDe), ...map.stairs.flatMap((s) => [pisoDe(s), s.levaAoPiso ?? 0]), ...(map.plataformas ?? []).flatMap((p) => p.paradas)])
+      const salas = new Set<string>()
+      const pisos = new Set<number>()
+      for (const playerId of players.keys()) {
+        for (const piso of andares) {
+          const memoria = existingMemory(playerId, map, piso)
+          if (memoria === undefined) continue
+          pisos.add(piso)
+          for (const sala of memoria.secretRooms) salas.add(sala)
+        }
+      }
+      return { salas, pisos }
     },
 
     podarFerrolhos(source) {

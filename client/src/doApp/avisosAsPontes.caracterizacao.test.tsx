@@ -24,7 +24,7 @@ vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
 const SALA = { code: 'MESA42', urls: ['http://192.168.0.7:1420/player.html'], qrSvg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }
 const chamadas = vi.hoisted((): { lista: string[]; criada: boolean } => ({ lista: [], criada: false }))
 /** Os métodos que o render lê a toda hora: não são aviso, ficam fora da lista. */
-const LEITURAS = new Set(['tokenVisionRadii', 'players', 'activeAlarm', 'tableKey', 'then'])
+const LEITURAS = new Set(['tokenVisionRadii', 'vistoPelosJogadores', 'players', 'activeAlarm', 'tableKey', 'then'])
 function ponteQueAnota(): HostBridge {
   const conhecidas: Record<string, unknown> = { start: async () => SALA, tableKey: () => 'chave-da-mesa' }
   const ponte: object = new Proxy(

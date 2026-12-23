@@ -10,10 +10,11 @@ import { ehMovelDoChao, ficaEmCima } from '../../lib/doMobilia/catalogo'
 import { canInteract } from '../../lib/itemTransform'
 import { ehConstrucao } from '../../lib/mobilia/construcoes'
 import { propSamplePoints } from '../../lib/nevoa/amostras'
-import { activeConcealZones, secretRoomsOf } from '../../lib/nevoa/salaSecreta'
-import { pointInPolygonInclusive } from '../../lib/roomNesting'
+import { boxRings, inAnyRing } from '../../lib/nevoa/caixas'
+import { faseDasZonasOcultas } from '../../lib/nevoa/faseDasZonasOcultas'
+import { secretRoomsOf } from '../../lib/nevoa/salaSecreta'
 import type { SelectionItem } from '../../lib/selectionModel'
-import type { MapData, Prop } from '../../types/map'
+import type { MapData, Prop, RegionPoint } from '../../types/map'
 
 const pisoDe = (p: { readonly piso?: number }): number => p.piso ?? 0
 
@@ -145,30 +146,63 @@ export function emCimaDeEscondido(peca: Prop, props: readonly Prop[], ficaDeFora
   return props.some((m) => m.id !== peca.id && pisoDe(m) === pisoDe(peca) && segura(m) && centroNaPegada(peca, m) && (m.hidden === true || m.secret === true || ficaDeFora(m)))
 }
 
-/**
- * `emCimaDeEscondido` com o mapa inteiro do mestre: o móvel de baixo é secreto, oculto, está numa camada que os jogadores
- * não veem ou tem uma ponta que seja numa sala secreta ou numa zona oculta (23/12/2026: a mesa com a ponta na sala secreta,
- * apagada, deixava o prato travado à vista). A zona conta inteira, com o pedaço que o pincel revelou: na dúvida, esconde.
- */
-export function escondidaPeloDeBaixo(map: MapData, peca: Prop): boolean {
+const NENHUMA: ReadonlySet<string> = new Set()
+
+/** O ponto não chega a jogador nenhum: está numa sala secreta que ninguém achou ou numa zona oculta, fora do que o pincel revelou. */
+function lugarFechado(map: MapData, piso: number, descobertas: ReadonlySet<string>): (p: RegionPoint) => boolean {
+  const salas = boxRings(secretRoomsOf(map).filter((r) => pisoDe(r) === piso && !descobertas.has(r.id)).map((r) => r.points))
+  const soDoPiso = { ...map, concealZones: (map.concealZones ?? []).filter((zona) => pisoDe(zona) === piso) }
+  const { inConcealZone } = faseDasZonasOcultas({ map: soDoPiso, revealedToPlayer: (id) => descobertas.has(id) })
+  return (p) => inAnyRing(salas, p) || inConcealZone(p)
+}
+
+/** O que esconde a peça dos jogadores, com o móvel de baixo na conta. */
+interface OQueEsconde {
+  /** O móvel de baixo, por ele mesmo: secreto, oculto ou numa camada que os jogadores não veem. */
+  readonly oMovel: boolean
+  /** O lugar do móvel: uma ponta dele numa sala secreta ou zona oculta (`lugarFechado`). */
+  readonly oLugarDoMovel: boolean
+  /** O lugar da própria peça: sozinha ali, ela continua fora da vista. */
+  readonly oLugarDela: boolean
+}
+
+function oQueEsconde(map: MapData, peca: Prop, descobertas: ReadonlySet<string>): OQueEsconde {
   const camadas = contextoDeCamadas(map)
-  const lugares = [...secretRoomsOf(map), ...activeConcealZones(map)].filter((lugar) => pisoDe(lugar) === pisoDe(peca) && lugar.points.length >= 3)
-  const comAPontaLa = (movel: Prop): boolean => lugares.length > 0 && propSamplePoints(movel).some((p) => lugares.some((lugar) => pointInPolygonInclusive(p, lugar.points)))
-  return emCimaDeEscondido(peca, map.props, (movel) => !camadas.jogadorVeItem('objeto', movel) || comAPontaLa(movel))
+  const fechado = lugarFechado(map, pisoDe(peca), descobertas)
+  return {
+    oMovel: emCimaDeEscondido(peca, map.props, (movel) => !camadas.jogadorVeItem('objeto', movel)),
+    oLugarDoMovel: emCimaDeEscondido(peca, map.props, (movel) => propSamplePoints(movel).some(fechado)),
+    oLugarDela: propSamplePoints(peca).some(fechado),
+  }
 }
 
 /**
- * Depois de tirar ou trocar os móveis `mexidos`: o que a jogadora não recebia por estar em cima de um deles, e agora
- * receberia sozinho no ar, passa a secreto. Vale para o travado que ficou quando a mesa secreta saiu, para o que o mestre
- * pôs na mesa que virou tapete e para o próprio prato trocado por cadeira. Nada a esconder = o mesmo `depois`.
+ * Tirada de cima do móvel, a peça apareceria para os jogadores no ponto em que está? Vale para o item que vira pino
+ * (`lib/itemNoMapa.ts`). Dentro de uma sala secreta inteira, não: a sala a esconde, e revelada a sala ela tem de aparecer.
  */
-export function comOSegredoDeBaixo<M extends MapData>(antes: M, depois: M, mexidos: readonly string[]): M {
+export function soOMovelEsconde(map: MapData, peca: Prop, descobertas: ReadonlySet<string> = NENHUMA): boolean {
+  const esconde = oQueEsconde(map, peca, descobertas)
+  return esconde.oMovel || (esconde.oLugarDoMovel && !lugarFechado(map, pisoDe(peca), descobertas)(peca))
+}
+
+/**
+ * Depois de tirar ou trocar os móveis `mexidos`: o que nenhum jogador recebia por estar em cima de um deles, e agora
+ * apareceria sozinho no ar, passa a secreto. Vale para o travado que ficou quando a mesa secreta saiu, para o que o mestre
+ * pôs na mesa que virou tapete, para o próprio prato trocado por cadeira e para o prato da mesa com só a ponta na sala
+ * secreta (23/12/2026). Nada a esconder = o mesmo `depois`.
+ *
+ * O prato que o LUGAR dele já esconde fica como está: a mesa inteira na sala secreta sai, e o prato aparece quando a sala
+ * for revelada. `descobertas`: as salas secretas que algum jogador já achou (`OQueAMesaViu`), que não escondiam dele.
+ */
+export function comOSegredoDeBaixo<M extends MapData>(antes: M, depois: M, mexidos: readonly string[], descobertas: ReadonlySet<string> = NENHUMA): M {
   if (mexidos.length === 0) return depois
   const perto = new Set(comOsDeCima(antes, mexidos))
   const eram = new Map(antes.props.filter((p) => perto.has(p.id)).map((p) => [p.id, p]))
   const apareceria = (p: Prop): boolean => {
     const era = eram.get(p.id)
-    return era !== undefined && escondidaPeloDeBaixo(antes, era) && !escondidaPeloDeBaixo(depois, p)
+    if (era === undefined || p.secret === true) return false
+    const [antesDela, agora] = [oQueEsconde(antes, era, descobertas), oQueEsconde(depois, p, descobertas)]
+    return (antesDela.oMovel && !agora.oMovel) || (antesDela.oLugarDoMovel && !agora.oLugarDoMovel && !agora.oLugarDela)
   }
   const segredos = new Set(depois.props.filter(apareceria).map((p) => p.id))
   return segredos.size === 0 ? depois : { ...depois, props: depois.props.map((p) => (segredos.has(p.id) ? { ...p, secret: true } : p)) }
@@ -178,13 +212,13 @@ export function comOSegredoDeBaixo<M extends MapData>(antes: M, depois: M, mexid
  * Depois de trocar o móvel `id` por outro no mesmo lugar (o tipo, a vista, a versão, a forma, o tamanho, "Fechar e repor"):
  * o que está em cima dele vai para dentro da pegada nova, e o móvel que já não segura nada não deixa segredo no ar.
  */
-export function trocadoComOsDeCima<M extends MapData>(antes: M, depois: M, id: string): M {
+export function trocadoComOsDeCima<M extends MapData>(antes: M, depois: M, id: string, descobertas: ReadonlySet<string> = NENHUMA): M {
   const era = antes.props.find((p) => p.id === id)
   const agora = depois.props.find((p) => p.id === id)
   if (era === undefined || agora === undefined) return depois
   const mudouDeTamanho = era.width !== agora.width || era.height !== agora.height
   const juntos = mudouDeTamanho && segura(agora) ? { ...depois, props: noTamanhoComOsDeCima(depois.props, id, antes.props) } : depois
-  return comOSegredoDeBaixo(antes, juntos, [id])
+  return comOSegredoDeBaixo(antes, juntos, [id], descobertas)
 }
 
 /**

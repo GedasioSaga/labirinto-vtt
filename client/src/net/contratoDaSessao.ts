@@ -33,6 +33,7 @@ import type { MiraNaMesaNoFio } from './protocoloDaBatalha'
 import type { SavedGroupFog, SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../lib/savedTable'
 import type { DestinoDaImagem, ImagemDoChat, RecusaDaImagem } from '../regras/imagemDoChat'
 import type { AlvoDaNevoa, EscopoDaNevoa, ResultadoDoReinicio } from '../regras/nevoaDoGrupo'
+import type { VistoPelosJogadores } from '../regras/salaSecretaApagada'
 import type { PedidoDeFundo } from './sessao/fundoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from './tiroNoHost'
 import type { TradeProposal } from '../lib/troca'
@@ -871,6 +872,11 @@ export interface HostSession {
    * de dois donos fica com o MENOR; ficha sem dono fica de fora.
    */
   tokenVisionRadii(map: MapData): Map<string, number>
+  /**
+   * De `map`, as salas secretas que algum jogador já descobriu nesta mesa (`PlayerMemory.secretRooms`) e os andares de que algum
+   * já recebeu a tela: apagar uma sala secreta não esconde o que alguém já viu (`stores/mapa/oQueAMesaViu.ts`).
+   */
+  vistoPelosJogadores(map: MapData): VistoPelosJogadores
   /**
    * COMPANHEIROS: `party.update` para cada jogador conectado cuja lista MUDOU
    * desde o último envio àquela conexão. A lista é dele: os outros jogadores,

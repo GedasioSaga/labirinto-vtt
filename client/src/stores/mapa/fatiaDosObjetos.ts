@@ -15,6 +15,7 @@ import { separarOsTravados } from '../../lib/edicaoEmMassa/mudarVarios'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { avisarDoSegredo, avisarDosTravados, semOsItens } from './apagar'
+import { oQueAMesaViu } from './oQueAMesaViu'
 import { selecaoQueSobra, escolhaNoPainel, selecaoNoPainel } from './selecao'
 
 export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
@@ -24,9 +25,10 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
     // A borracha: um só, com a regra do Delete para o que está em cima dele.
     removeProp: (id) => {
       const antes = get().map
+      const viu = oQueAMesaViu(antes)
       const sai = separarOsTravados(antes, [{ kind: 'prop', id }])
-      withHistory((map) => semOsItens(map, sai.comOsDeCima))
-      avisarDoSegredo(antes, get().map)
+      withHistory((map) => semOsItens(map, sai.comOsDeCima, viu))
+      avisarDoSegredo(antes, get().map, viu)
       avisarDosTravados(sai.ficam)
     },
     reordenarObjetos: (ids, lado) => {
@@ -39,13 +41,14 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
       const girado = 'rotation' in patch ? { ...map, props: giradoComOsDeCima(map.props, id, patch.rotation) } : map
       const depois = { ...girado, props: girado.props.map((p) => (p.id === id ? { ...p, ...patch } : p)) }
       // "Fechar e repor" muda o tipo e o tamanho: o que está em cima entra na pegada nova, também como na alça.
-      return 'width' in patch || 'height' in patch || 'mobilia' in patch ? trocadoComOsDeCima(girado, depois, id) : depois
+      return 'width' in patch || 'height' in patch || 'mobilia' in patch ? trocadoComOsDeCima(girado, depois, id, oQueAMesaViu(map).descobertas) : depois
     }),
     trocarFormaDoItem: (id, forma) => {
       const antes = get().map
-      const depois = trocarForma(antes, id, forma)
+      const { descobertas } = oQueAMesaViu(antes)
+      const depois = trocarForma(antes, id, forma, descobertas)
       if (depois === antes) return
-      withHistory((map) => trocarForma(map, id, forma))
+      withHistory((map) => trocarForma(map, id, forma, descobertas))
       const virouPino = get().map.pins.some((p) => p.id === id)
       set(
         virouPino

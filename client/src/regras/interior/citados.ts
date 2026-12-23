@@ -43,6 +43,8 @@ export interface AssentoOcupado {
 export interface ListasDeFora {
   readonly mesasComJogo?: readonly MesaComJogo[]
   readonly assentosOcupados?: readonly AssentoOcupado[]
+  /** As salas secretas que algum jogador já achou (`OQueAMesaViu`): o móvel que sai delas não leva o que está nele para o segredo. */
+  readonly descobertas?: ReadonlySet<string>
 }
 
 /** O mapa como os citados o leem. */
@@ -131,9 +133,9 @@ export function objetosDoComodo(map: Pick<MapData, 'regions' | 'props'>, sala: R
 }
 
 /** O mapa sem os móveis `tirados`. O que fica em cima de um que era secreto (o travado, o citado) segue fora da vista. */
-function semOsMoveis<M extends MapData>(map: M, tirados: readonly string[]): M {
+function semOsMoveis<M extends MapData>(map: M, tirados: readonly string[], { descobertas }: ListasDeFora): M {
   const sai = new Set(tirados)
-  return comOSegredoDeBaixo(map, { ...map, props: map.props.filter((p) => !sai.has(p.id)) }, tirados)
+  return comOSegredoDeBaixo(map, { ...map, props: map.props.filter((p) => !sai.has(p.id)) }, tirados, descobertas)
 }
 
 /**
@@ -154,7 +156,7 @@ export function trocarOsMoveis<M extends MapData>(map: M, salaId: string, fora: 
     else ficaram.push({ propId: p.id, tipo: p.mobilia ?? null, citacoes })
   }
   if (tirados.length === 0) return { map, tirados, ficaram }
-  return { map: semOsMoveis(map, tirados), tirados, ficaram }
+  return { map: semOsMoveis(map, tirados, fora), tirados, ficaram }
 }
 
 /**
@@ -177,5 +179,5 @@ export function tirarOsSoltos<M extends MapData>(map: M, ids: readonly string[],
     else ficaram.push({ propId: p.id, tipo: p.mobilia ?? null, citacoes: citacoes ?? [] })
   }
   if (tirados.length === 0) return { map, tirados, ficaram }
-  return { map: semOsMoveis(map, tirados), tirados, ficaram }
+  return { map: semOsMoveis(map, tirados, fora), tirados, ficaram }
 }

@@ -39,6 +39,7 @@ import type { PeriodoLido } from '../../lib/periodo'
 import type { DiceRequest } from '../../lib/dice'
 import type { OpcoesDaFalaDoMestre } from '../../lib/chat'
 import type { AlvoDaNevoa, EscopoDaNevoa, ResultadoDoReinicio } from '../../regras/nevoaDoGrupo'
+import type { VistoPelosJogadores } from '../../regras/salaSecretaApagada'
 import type { ContextoDaCampanha } from './campanhaNaPonte'
 import type { AppliedObjetoAberto } from '../objetoNoHost'
 import type { AppliedPuzzle, PuzzleAoVivo } from '../puzzleNoHost'
@@ -482,6 +483,8 @@ export interface HostBridge extends RedeDosSons {
    * `map` (`HostSession.tokenVisionRadii`). Sala fechada = nenhum raio.
    */
   tokenVisionRadii(map: MapData): OwnerVisionRadii
+  /** O que os jogadores já viram de `map` (`HostSession.vistoPelosJogadores`). `null` = sala fechada. */
+  vistoPelosJogadores(map: MapData): VistoPelosJogadores | null
   /** Jogadores com conexão viva agora (0 com a sala fechada): quem cai se o mestre fechar o app. */
   connectedPlayerCount(): number
   room(): RoomInfo | null

@@ -10,6 +10,7 @@ import { useAvisosDeSoLeitura } from './components/avisosDeSoLeitura'
 import { ligarSoLeituraDaMesa } from './stores/soLeituraDaMesa'
 import { useToastStore } from './stores/toastStore'
 import { ligarFalaNoChat } from './stores/falaNoChat'
+import { ligarMemoriaDaMesa, NADA_VISTO } from './stores/mapa/oQueAMesaViu'
 import { subscribeToDirtyFlag } from './stores/sessionStore'
 import type { RecoveryAutosave } from './stores/recoveryAutosave'
 import type { PendingRecoveryCopy } from './lib/recoveryCopy'
@@ -202,6 +203,11 @@ function App() {
   // VISÃO DOS JOGADORES: o anel do editor usa o raio que a sessão aplica a cada ficha; sem sala, nenhum.
   useEffect(() => {
     useVisaoDosJogadoresStore.getState().definirRaiosDaSessao((alvo) => hostBridgeRef.current?.tokenVisionRadii(alvo) ?? NO_OWNER_RADII)
+  }, [])
+  // APAGAR SALA SECRETA: a que um jogador já descobriu não esconde nada dele. Quem sabe é a memória da mesa aberta.
+  useEffect(() => {
+    ligarMemoriaDaMesa((alvo) => hostBridgeRef.current?.vistoPelosJogadores(alvo) ?? NADA_VISTO)
+    return () => ligarMemoriaDaMesa(null)
   }, [])
   // Fase 8 (o "Usar" fora da batalha): o aviso do uso vai ao chat Global pela sala aberta; sem sala, nada sai.
   useEffect(() => {

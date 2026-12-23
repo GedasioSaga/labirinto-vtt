@@ -51,7 +51,7 @@ export interface ContextoDasFichas {
   pruneReturnToasts: () => void
 }
 
-export function criarMetodosDasFichasNaPonte(ctx: ContextoDasFichas): Pick<HostBridge, 'assignToken' | 'unassignToken' | 'lendToken' | 'kick' | 'storeTokens' | 'lendTokens' | 'endLoans' | 'storedTokens' | 'dismissPlayer' | 'handOverPlayer' | 'players' | 'tokenVisionRadii' | 'connectedPlayerCount' | 'playerScreen' | 'watchPlayerScreens' | 'tokenSeenBy'> {
+export function criarMetodosDasFichasNaPonte(ctx: ContextoDasFichas): Pick<HostBridge, 'assignToken' | 'unassignToken' | 'lendToken' | 'kick' | 'storeTokens' | 'lendTokens' | 'endLoans' | 'storedTokens' | 'dismissPlayer' | 'handOverPlayer' | 'players' | 'tokenVisionRadii' | 'vistoPelosJogadores' | 'connectedPlayerCount' | 'playerScreen' | 'watchPlayerScreens' | 'tokenSeenBy'> {
   const {
     deps,
     toastSink,
@@ -260,6 +260,10 @@ export function criarMetodosDasFichasNaPonte(ctx: ContextoDasFichas): Pick<HostB
     tokenVisionRadii(map) {
       const session = lerSessao()
       return session === null ? NO_OWNER_RADII : session.tokenVisionRadii(map)
+    },
+
+    vistoPelosJogadores(map) {
+      return lerSessao()?.vistoPelosJogadores(map) ?? null
     },
 
     connectedPlayerCount() {

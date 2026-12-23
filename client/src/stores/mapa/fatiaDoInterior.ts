@@ -11,11 +11,13 @@
  */
 import { pisoDe } from '../../lib/pisos'
 import { mobiliarSala, type PedidoDoInterior, type ResultadoDoInterior } from '../../regras/interior/aplicar'
+import type { ListasDeFora } from '../../regras/interior/citados'
 import { aplicarEstado, voltarAoArrumado, type PedidoDoEstado } from '../../regras/interior/estado/indice'
 import type { LayerId, MapData } from '../../types/map'
 import { camadaRecusa as recusaDasCamadas } from './ajudantes'
 import { avisarDoSegredo } from './apagar'
 import type { ContextoDaStore } from './contexto'
+import { oQueAMesaViu } from './oQueAMesaViu'
 import {
   comAPlanta,
   comOutrosMoveis,
@@ -87,9 +89,12 @@ function semMapa<R extends { readonly map: unknown }>(resultado: R): Omit<R, 'ma
 export function criarFatiaDoInterior(ctx: ContextoDaStore) {
   const camadaRecusa = (camadas: readonly LayerId[]): boolean => recusaDasCamadas(ctx.get().map, camadas)
 
+  /** O pedido com as salas secretas que algum jogador já achou: o prato que ele vê não some com a mesa trocada. */
+  const comOQueJaViram = <P extends { readonly fora?: ListasDeFora }>(pedido: P): P => ({ ...pedido, fora: { ...pedido.fora, descobertas: oQueAMesaViu(ctx.get().map).descobertas } })
+
   /** Um cômodo: o resultado entra no passo da `chave`, com os móveis no piso da sala (não no piso em edição). */
   const umComodo = (pedido: PedidoDoInterior, chave: string): ResultadoDaEscolha => {
-    const resultado = mobiliarSala(ctx.get().map, pedido, novoId)
+    const resultado = mobiliarSala(ctx.get().map, comOQueJaViram(pedido), novoId)
     if (resultado.map !== ctx.get().map) ctx.withHistory(() => resultado.map, chave, resultado.piso)
     return semMapa(resultado)
   }
@@ -97,8 +102,9 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
   /** Faz o passo e diz o que virou secreto com os móveis que saíram: o prato travado da mesa que os jogadores não viam. */
   const avisandoDoSegredo = <R>(fazer: () => R): R => {
     const antes = ctx.get().map
+    const viu = oQueAMesaViu(antes)
     const resultado = fazer()
-    avisarDoSegredo(antes, ctx.get().map)
+    avisarDoSegredo(antes, ctx.get().map, viu)
     return resultado
   }
 
@@ -142,18 +148,20 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
     },
     porPlanta: (pedido: PedidoDaPlantaNaCasa, chave: string) => {
       if (camadaRecusa(CAMADAS_DA_PLANTA)) return null
-      return noPassoDaChave(comAPlanta(ctx.get().map, pedido, novoId), chave)
+      return noPassoDaChave(comAPlanta(ctx.get().map, comOQueJaViram(pedido), novoId), chave)
     },
     outrosMoveis: (pedido: PedidoDosOutrosMoveis, chave: string) => {
       // Só os móveis mudam: as camadas das paredes não seguram este clique.
       if (camadaRecusa([CAMADA_DO_MOVEL])) return null
-      return noPassoDaChave(comOutrosMoveis(ctx.get().map, pedido, novoId), chave)
+      return noPassoDaChave(comOutrosMoveis(ctx.get().map, comOQueJaViram(pedido), novoId), chave)
     },
     tirarAPlanta: (salaId: string, opcoes?: OpcoesDoTirar) => {
       if (camadaRecusa(CAMADAS_DA_PLANTA)) return null
-      const resultado = semAPlanta(ctx.get().map, salaId, opcoes)
+      const resultado = semAPlanta(ctx.get().map, salaId, comOQueJaViram(opcoes ?? {}))
       // Sem chave: um passo próprio, que não emenda em nada (nem na planta da escolha aberta).
-      if (resultado.map !== ctx.get().map) ctx.withHistory(() => resultado.map)
+      avisandoDoSegredo(() => {
+        if (resultado.map !== ctx.get().map) ctx.withHistory(() => resultado.map)
+      })
       limparSelecao()
       return semMapa(resultado)
     },

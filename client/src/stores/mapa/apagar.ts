@@ -5,16 +5,17 @@ import { semItensDoTerreno } from '../../lib/terrenoNaSelecao'
 import { semCarimbos } from '../../lib/carimbos'
 import type { SelectionSet } from '../../lib/selectionModel'
 import type { MapData } from '../../types/map'
-import { quantosViraramSecretos, sobrouSemChave } from '../../regras/salaSecretaApagada'
+import { ficouAVistaPorDescoberta, type OQueAMesaViu, quantosViraramSecretos, semChaveNaSala } from '../../regras/salaSecretaApagada'
 import { useToastStore } from '../toastStore'
 import { CHAVE_DO_SEGREDO, CHAVE_DOS_TRAVADOS, textoDosQueViraramSecretos, textoDosTravadosQueFicaram } from './textos'
 
 /**
  * O mapa sem os itens. Despacho por `item.kind`, que reusa mapFactory direto (as mesmas funções que os removers de 1 item
  * chamam por baixo), sem passar pelas ações com histórico próprio. O que ficou no ar sobre um móvel que a jogadora não
- * recebia vira secreto (`comOSegredoDeBaixo`). Quem sai é a conta de `separarOsTravados`.
+ * recebia vira secreto (`comOSegredoDeBaixo`), menos o que algum jogador já conhecia (`viu`). Quem sai é a conta de
+ * `separarOsTravados`.
  */
-export function semOsItens(map: MapData, itens: SelectionSet): MapData {
+export function semOsItens(map: MapData, itens: SelectionSet, viu: OQueAMesaViu): MapData {
   let next = map
   // Carimbos aos milhares: juntos, um filtro só no fim (não um por item).
   // Fase 4: águas e riscos do Barranco também, no mesmo passo.
@@ -28,7 +29,7 @@ export function semOsItens(map: MapData, itens: SelectionSet): MapData {
       case 'token': next = mapFactory.removeToken(next, item.id); break
       case 'wall': next = mapFactory.removeWall(next, item.id); break
       case 'light': next = mapFactory.removeLight(next, item.id); break
-      case 'region': next = mapFactory.removeRegion(next, item.id); break
+      case 'region': next = mapFactory.removeRegion(next, item.id, viu); break
       case 'stair': next = mapFactory.removeStair(next, item.id); break
       case 'prop': next = mapFactory.removeProp(next, item.id); objetos.push(item.id); break
       case 'drawing': next = mapFactory.removeDrawing(next, item.id); break
@@ -46,7 +47,7 @@ export function semOsItens(map: MapData, itens: SelectionSet): MapData {
       }
     }
   }
-  return comOSegredoDeBaixo(map, semItensDoTerreno(semCarimbos(next, carimbos), aguas, riscos, abismos), objetos)
+  return comOSegredoDeBaixo(map, semItensDoTerreno(semCarimbos(next, carimbos), aguas, riscos, abismos), objetos, viu.descobertas)
 }
 
 /** "1 item travado ficou. Destrave para apagar.": um aviso só, mesmo com a borracha arrastada por várias mesas. */
@@ -54,9 +55,16 @@ export function avisarDosTravados(quantos: number): void {
   if (quantos > 0) useToastStore.getState().push('info', textoDosTravadosQueFicaram(quantos, 'item'), undefined, { chave: CHAVE_DOS_TRAVADOS })
 }
 
-/** O que virou secreto porque a sala ou o móvel que o escondia saiu, e o que ficou lá sem essa chave: o mestre fica sabendo. */
-export function avisarDoSegredo(antes: MapData, depois: MapData): void {
-  const quantos = quantosViraramSecretos(antes, depois)
-  const sobrou = sobrouSemChave(antes, depois)
-  if (quantos > 0 || sobrou) useToastStore.getState().push('info', textoDosQueViraramSecretos(quantos, sobrou), undefined, { chave: CHAVE_DO_SEGREDO })
+/**
+ * O que virou secreto porque a sala ou o móvel que o escondia saiu, o que ficou à vista porque um jogador já conhecia a sala, e
+ * o que ficou lá sem essa chave: o mestre fica sabendo. `viu` é o de ANTES de apagar (`oQueAMesaViu`), o mesmo da regra.
+ */
+export function avisarDoSegredo(antes: MapData, depois: MapData, viu: OQueAMesaViu): void {
+  if (antes === depois) return
+  const texto = textoDosQueViraramSecretos({
+    quantos: quantosViraramSecretos(antes, depois),
+    jaConheciam: ficouAVistaPorDescoberta(antes, depois, viu),
+    semChave: semChaveNaSala(antes, depois, viu),
+  })
+  if (texto !== null) useToastStore.getState().push('info', texto, undefined, { chave: CHAVE_DO_SEGREDO })
 }

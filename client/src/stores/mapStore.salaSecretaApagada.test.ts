@@ -3,8 +3,14 @@ import { objetoAberto, objetoReposto } from '../lib/conteudoDoObjeto'
 import { filterMapForPlayer } from '../lib/fogFilter'
 import { createEmptyMap } from '../lib/mapFactory'
 import { criarMovel } from '../lib/mobilia'
+import { novoPersonagem } from '../lib/personagem'
+import { SISTEMA_ONE_PIECE } from '../lib/sistemaOnePiece'
 import { comPincelada } from '../regras/gas'
 import type { Drawing, MapData, Pin, Prop, Region, RegionPoint, Stair, Token } from '../types/map'
+import { createHostSession } from '../net/hostSession'
+import { useAdventureStore } from './adventureStore'
+import { useDonosDasFichasStore } from './donosDasFichasStore'
+import { ligarMemoriaDaMesa } from './mapa/oQueAMesaViu'
 import { useMapStore } from './mapStore'
 import { useToastStore } from './toastStore'
 
@@ -45,7 +51,8 @@ const COFRE: MapData = {
   // A parede do pátio que corre na beira do cofre é do pátio: não conta como sobra da sala secreta.
   walls: [{ id: 'beira', x1: 8 * G, y1: 2 * G, x2: 8 * G, y2: 3 * G, blocksLight: false, blocksMove: false, door: null }],
   regions: [sala('cofre', 2, 2, 6, 4, { secret: true }), sala('alcova', 6, 4, 1, 1), sala('patio', 10, 2, 4, 4)],
-  tokens: [LARA, ficha('guarda', 4, 4), ficha('vigia', 12, 9), ficha('bento', 5, 4, { playerCharacter: true })],
+  // O Bento está em cima do muro do cofre: ainda é fora, e ninguém o descobriu.
+  tokens: [LARA, ficha('guarda', 4, 4), ficha('vigia', 12, 9), ficha('bento', 2, 5, { playerCharacter: true })],
   props: [movel('mesa', 'mesa', 3, 3), movel('mesa', 'na-beira', 8.3, 4), movel('mesa', 'banco', 12, 7)],
   pins: [pino],
   stairs: [escada],
@@ -55,7 +62,12 @@ const COFRE: MapData = {
   plataformas: [{ id: 'elevador', ...casa(3, 4), largura: G, altura: G, paradas: [0, 1], atual: 0, segundos: 3, aparencia: 'madeira' }],
 }
 
-beforeEach(() => useToastStore.setState({ toasts: [] }))
+beforeEach(() => {
+  useToastStore.setState({ toasts: [] })
+  useDonosDasFichasStore.setState({ posse: {} })
+  useAdventureStore.setState({ adventure: null })
+  ligarMemoriaDaMesa(null)
+})
 
 describe('o que estava escondido só pelo que saiu', () => {
   it('apagar a sala secreta deixa secreto o que o mestre pôs dentro dela, por qualquer caminho, com aviso e Ctrl+Z', () => {
@@ -88,6 +100,12 @@ describe('o que estava escondido só pelo que saiu', () => {
     loja().removeRegion('cofre')
     expect(avisos()[0]).toContain('fica à vista: cubra com uma Zona oculta.')
     useToastStore.setState({ toasts: [] })
+    // Quem está no andar de cima vê a plataforma e a escada que chegam lá: escondê-las aqui as tiraria da tela dele.
+    loja().loadMap({ ...COFRE, tokens: [...COFRE.tokens, ficha('alto', 12, 9, { piso: 1, playerCharacter: true })], stairs: [{ ...escada, levaAoPiso: 1 }] })
+    loja().removeRegion('cofre')
+    expect([mapa().plataformas?.[0].secret, mapa().stairs[0].secret]).toEqual([undefined, undefined])
+    expect(avisos()[0]).toContain('O que havia de escada para outro andar e plataforma na sala secreta fica à vista')
+    useToastStore.setState({ toasts: [] })
     // A sala comum sai como sempre: nada vira secreto, e ninguém é avisado.
     loja().loadMap({ ...COFRE, regions: [sala('cofre', 2, 2, 6, 4)] })
     loja().removeRegion('cofre')
@@ -112,6 +130,61 @@ describe('o que estava escondido só pelo que saiu', () => {
         expect(chegam()).not.toContain('prato')
         expect(avisos()).toContain('1 item virou secreto: estava escondido dos jogadores só pelo que saiu. Ctrl+Z desfaz.')
       }
+    }
+  })
+
+  it('a ficha ligada à ficha de um jogador nunca vira secreta, nem a sem marca; a do guarda, sim', () => {
+    const [kane, capanga] = [{ ...novoPersonagem(SISTEMA_ONE_PIECE, 'jogador', 'Kane'), id: 'pj-kane' }, { ...novoPersonagem(SISTEMA_ONE_PIECE, 'npc', 'Capanga'), id: 'npc-capanga' }]
+    useAdventureStore.setState({ adventure: { version: 1, id: 'adv', name: 'A', startSceneId: 's', scenes: [], personagens: [kane, capanga] } })
+    const fichas = [ficha('kane', 2, 5, { characterId: 'pj-kane' }), ficha('capanga', 4, 4, { characterId: 'npc-capanga' }), ficha('sem-a-ficha', 5, 4, { characterId: 'pj-de-outra-aventura' })]
+    loja().loadMap({ ...COFRE, tokens: [LARA, ...fichas] })
+    loja().removeRegion('cofre')
+    expect(mapa().tokens.filter((t) => t.secret === true).map((t) => t.id)).toEqual(['capanga'])
+    expect(chegam()).toEqual(expect.arrayContaining(['kane', 'sem-a-ficha']))
+  })
+
+  it('a sala que um jogador já descobriu sai sem esconder nada do que ele via, e o aviso diz isso', () => {
+    const doCofre = ['guarda', 'mesa', 'carta', 'escada', 'risco', 'poca', 'gas', 'plataforma']
+    const aviso = 'Um jogador já conhecia a sala secreta: o que estava nela não virou secreto, e agora todos podem ver. Ctrl+Z desfaz.'
+    const laraEm = (x: number, y: number): MapData => ({ ...COFRE, tokens: COFRE.tokens.map((t) => (t.id === 'lara' ? { ...t, ...casa(x, y) } : t)) })
+    // A Lara está dentro agora: o guarda, a mesa e a carta estão na tela dela.
+    useDonosDasFichasStore.setState({ posse: { p1: ['lara'] } })
+    loja().loadMap(laraEm(5, 5))
+    expect(chegam()).toEqual(expect.arrayContaining(doCofre))
+    loja().removeRegion('cofre')
+    expect(chegam()).toEqual(expect.arrayContaining(doCofre))
+    expect(avisos()).toEqual([aviso])
+
+    // Ela entrou, viu e saiu: quem lembra é a sessão. Outro jogador, que nunca entrou, não conta.
+    const sessao = createHostSession({ code: 'COFRE1', visionRadius: 1600 })
+    for (const [cliente, nome, fichaDele] of [['c0', 'Bento', 'bento'], ['c1', 'Lara', 'lara']]) {
+      const entrou = sessao.handleMessage(cliente, { type: 'join', code: 'COFRE1', name: nome }, COFRE).outbound[0]?.msg
+      if (entrou?.type !== 'welcome') throw new Error('esperava welcome')
+      sessao.assignToken(entrou.playerId, fichaDele)
+    }
+    ligarMemoriaDaMesa((map) => sessao.vistoPelosJogadores(map))
+    sessao.broadcast(COFRE)
+    expect([...sessao.vistoPelosJogadores(COFRE).salas]).toEqual([])
+    sessao.broadcast(laraEm(5, 5))
+    useToastStore.setState({ toasts: [] })
+    loja().loadMap(COFRE)
+    loja().removeRegion('cofre')
+    expect(chegam()).toEqual(expect.arrayContaining(doCofre))
+    expect(avisos()).toEqual([aviso])
+  })
+
+  it('o prato travado da mesa que está inteira na sala secreta continua dela: aparece quando a sala é revelada', () => {
+    const cena: MapData = {
+      ...COFRE,
+      props: [movel('mesa', 'mesa', 4, 4), movel('pratos', 'prato', 4, 4, { width: 0.3 * G, height: 0.3 * G, locked: true })],
+    }
+    const trocas: readonly (() => void)[] = [() => loja().removeProp('mesa'), () => loja().updateProp('mesa', { mobilia: 'tapete' })]
+    for (const trocar of trocas) {
+      loja().loadMap(cena)
+      trocar()
+      expect(chegam()).not.toContain('prato')
+      loja().setItemSecret('region', 'cofre', false)
+      expect(chegam()).toContain('prato')
     }
   })
 

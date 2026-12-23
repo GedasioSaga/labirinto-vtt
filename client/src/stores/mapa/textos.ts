@@ -26,16 +26,27 @@ export function textoDosTravadosQueFicaram(quantos: number, nome: 'item' | 'obje
 /** Um aviso só do que virou secreto, por mais salas que a borracha apague. */
 export const CHAVE_DO_SEGREDO = 'viraram-secretos'
 
-/**
- * O que só não chegava aos jogadores por causa da sala secreta ou do móvel que saiu passou a secreto (23/12/2026).
- * `sobrou`: ficou lá também o que não tem essa chave.
- */
-export function textoDosQueViraramSecretos(quantos: number, sobrou: boolean): string {
+/** "luz, papel e desafio". */
+const emLista = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
+
+/** O que aconteceu com o segredo ao apagar a sala secreta ou o móvel que o escondia (23/12/2026). */
+export interface SegredoAoApagar {
+  /** Quantos só não chegavam aos jogadores por causa do que saiu, e viraram secretos. */
+  readonly quantos: number
+  /** Um jogador já conhecia a sala: nada dela virou secreto. */
+  readonly jaConheciam: boolean
+  /** O que ficou lá e não tem a chave de secreto. */
+  readonly semChave: readonly string[]
+}
+
+/** `null` = nada a dizer. */
+export function textoDosQueViraramSecretos({ quantos, jaConheciam, semChave }: SegredoAoApagar): string | null {
   const partes = [
     ...(quantos === 0 ? [] : [`${quantos === 1 ? '1 item virou secreto: estava escondido' : `${quantos} itens viraram secretos: estavam escondidos`} dos jogadores só pelo que saiu.`]),
-    ...(sobrou ? ['O que havia de parede solta, luz, chão, carimbo ou abismo na sala secreta fica à vista: cubra com uma Zona oculta.'] : []),
+    ...(jaConheciam ? ['Um jogador já conhecia a sala secreta: o que estava nela não virou secreto, e agora todos podem ver.'] : []),
+    ...(semChave.length === 0 ? [] : [`O que havia de ${emLista.format(semChave)} na sala secreta fica à vista: cubra com uma Zona oculta.`]),
   ]
-  return `${partes.join(' ')} Ctrl+Z desfaz.`
+  return partes.length === 0 ? null : `${partes.join(' ')} Ctrl+Z desfaz.`
 }
 
 /** O "Destravar tudo": quantos soltaram, que podem estar fora da vista (22/12/2026, item 26). */

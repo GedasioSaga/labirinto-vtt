@@ -15,7 +15,7 @@ import {
 import { comPiso, pisoDe } from './pisos'
 import type { AlcancePeloObjeto } from './tipoDoAlcancePeloObjeto'
 import { alcancaPino } from '../regras/alcance'
-import { comOSegredoDeBaixo, escondidaPeloDeBaixo } from '../regras/interior/oQueEstaEmCima'
+import { comOSegredoDeBaixo, soOMovelEsconde } from '../regras/interior/oQueEstaEmCima'
 
 /**
  * ITEM NO MAPA (entrega 5 dos sistemas de RPG) — regras puras do item que o
@@ -213,9 +213,9 @@ export function ladoNoChao(grid: number): number {
  * (não haveria o que desenhar). Entre imagem e estrela o objeto é o mesmo
  * (camada, oculto no editor e o resto ficam); a estrela nasce com uma casa e
  * sem giro, e a imagem que sai dela fica na caixa da estrela. Nada a trocar
- * (já está na forma, ou não é item) devolve o MESMO mapa.
+ * (já está na forma, ou não é item) devolve o MESMO mapa. `descobertas`: as salas secretas que algum jogador já achou.
  */
-export function trocarFormaDoItem(map: MapData, id: string, forma: FormaDoItem): MapData {
+export function trocarFormaDoItem(map: MapData, id: string, forma: FormaDoItem, descobertas?: ReadonlySet<string>): MapData {
   const alvo = acharItemNoMapa(map, id)
   if (alvo === null || alvo.forma === forma) return map
   if (forma === 'chao' && alvo.item.imagem === undefined) return map
@@ -231,9 +231,9 @@ export function trocarFormaDoItem(map: MapData, id: string, forma: FormaDoItem):
   if (forma === 'pino') {
     const pino = comPiso(pinoDeItem(id, { x: prop.x, y: prop.y }, alvo.item), prop.piso)
     // O pino não fica em cima de nada: o item da mesa secreta apareceria para a jogadora.
-    if (prop.secret === true || escondidaPeloDeBaixo(map, prop)) pino.secret = true
+    if (prop.secret === true || soOMovelEsconde(map, prop, descobertas)) pino.secret = true
     if (prop.locked === true) pino.locked = true
-    return comOSegredoDeBaixo(map, { ...map, props: map.props.filter((p) => p.id !== id), pins: [...map.pins, pino] }, [id])
+    return comOSegredoDeBaixo(map, { ...map, props: map.props.filter((p) => p.id !== id), pins: [...map.pins, pino] }, [id], descobertas)
   }
   return { ...map, props: map.props.map((p) => (p.id === id ? objetoNaOutraForma(p, forma, ladoNoChao(map.grid)) : p)) }
 }
