@@ -291,6 +291,9 @@ async function mexerNaCamera(page: Page): Promise<void> {
 
 /** Arrasta o cartão até `para` como a mão: aperta, anda em passos, chega perto, para em cima e solta (com Alt, se pedido). */
 async function arrastar(page: Page, cartao: Locator, para: Ponto, comAlt = false): Promise<void> {
+  // A pasta Alquimia (os itens do antídoto, e944a154a, 23/12/2026) vem antes da Arma: o cartão pode estar abaixo da dobra,
+  // e a pessoa rola a estante até ele antes de pegar.
+  await cartao.scrollIntoViewIfNeeded()
   const caixa = await cartao.boundingBox()
   if (caixa === null) throw new Error('o cartão do item não está na tela')
   const de = { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 }
