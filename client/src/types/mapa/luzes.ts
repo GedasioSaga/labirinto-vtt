@@ -6,8 +6,15 @@ import type { EfeitoNaLuz, RegraDeEstado } from './estadoDoMundo'
 import type { FormaDaLuz } from './luzViva'
 import type { NoPiso } from './pisos'
 
-/** O jeito de a luz bater (0.6.41): treme como fogo, pulsa, acende e apaga como sirene, ou falha como lâmpada velha. */
-export type TipoDeRitmoDaLuz = 'crepita' | 'pulsa' | 'sirene' | 'falha'
+/**
+ * O jeito de a luz bater. Os quatro da 0.6.41 (treme como fogo, pulsa, acende e apaga como sirene, falha como lâmpada
+ * velha) e os 13 do item 12 (22/12/2026), que o app de antes do formato 8 lê como luz parada (`ehAnimacaoNova`).
+ */
+export type TipoDeRitmoDaLuz =
+  | 'crepita' | 'pulsa' | 'sirene' | 'falha'
+  | 'vela' | 'tocha' | 'brasa' | 'respira' | 'coracao' | 'relampago'
+  | 'neon' | 'giratoria' | 'ondas' | 'redemoinho' | 'arcoiris' | 'fantasma'
+  | 'musica'
 export type VelocidadeDoRitmo = 'lenta' | 'media' | 'rapida'
 
 /** Lido e contado em `lib/ritmoDaLuz.ts`. O que é igual ao de sempre fica ausente. */

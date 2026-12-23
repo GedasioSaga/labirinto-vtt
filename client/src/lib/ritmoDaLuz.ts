@@ -14,22 +14,57 @@
  * luzes que batem junto escurecem nos mesmos instantes.
  */
 
+import { BATIDA_COMUM_MS, BATIDAS_POR_SEGUNDO_MAX, faseDoId, fracao, suave } from '../regras/luz/compasso'
+import { ondaDaAnimacao, type AnimacaoNova } from '../regras/luz/ondas'
 import type { Light, RitmoDaLuz, TipoDeRitmoDaLuz, VelocidadeDoRitmo } from '../types/mapa/luzes'
 
-export const BATIDAS_POR_SEGUNDO_MAX = 2
-
-/** O relógio comum das luzes que batem junto: a queda de cada uma cai numa destas batidas. */
-export const BATIDA_COMUM_MS = 1000 / BATIDAS_POR_SEGUNDO_MAX
+export { BATIDA_COMUM_MS, BATIDAS_POR_SEGUNDO_MAX, faseDoId }
 
 /** Abaixo deste brilho mínimo (em %) a luz escurece forte e conta para a segurança dos olhos. */
 export const MINIMO_QUE_PISCA_FORTE = 50
 
-export const TIPOS_DE_RITMO: readonly { tipo: TipoDeRitmoDaLuz; nome: string }[] = [
-  { tipo: 'crepita', nome: 'Crepita' },
-  { tipo: 'pulsa', nome: 'Pulsa' },
-  { tipo: 'sirene', nome: 'Sirene' },
-  { tipo: 'falha', nome: 'Falha' },
+/** Os jeitos de bater, juntos pelo assunto: é a ordem do painel. */
+export const GRUPOS_DE_RITMO: readonly { nome: string; tipos: readonly { tipo: TipoDeRitmoDaLuz; nome: string }[] }[] = [
+  {
+    nome: 'Fogo',
+    tipos: [
+      { tipo: 'crepita', nome: 'Crepita' },
+      { tipo: 'vela', nome: 'Vela' },
+      { tipo: 'tocha', nome: 'Tocha' },
+      { tipo: 'brasa', nome: 'Brasa' },
+    ],
+  },
+  {
+    nome: 'Magia',
+    tipos: [
+      { tipo: 'pulsa', nome: 'Pulsa' },
+      { tipo: 'respira', nome: 'Respira' },
+      { tipo: 'coracao', nome: 'Coração' },
+      { tipo: 'ondas', nome: 'Ondas' },
+      { tipo: 'redemoinho', nome: 'Espiral' },
+      { tipo: 'fantasma', nome: 'Fantasma' },
+      { tipo: 'arcoiris', nome: 'Arco-íris' },
+    ],
+  },
+  {
+    nome: 'Máquina',
+    tipos: [
+      { tipo: 'sirene', nome: 'Sirene' },
+      { tipo: 'giratoria', nome: 'Giratória' },
+      { tipo: 'falha', nome: 'Falha' },
+      { tipo: 'neon', nome: 'Neon' },
+    ],
+  },
+  {
+    nome: 'Tempestade e som',
+    tipos: [
+      { tipo: 'relampago', nome: 'Relâmpago' },
+      { tipo: 'musica', nome: 'Música' },
+    ],
+  },
 ]
+
+export const TIPOS_DE_RITMO: readonly { tipo: TipoDeRitmoDaLuz; nome: string }[] = GRUPOS_DE_RITMO.flatMap(({ tipos }) => tipos)
 
 export const VELOCIDADES_DO_RITMO: readonly { velocidade: VelocidadeDoRitmo; nome: string }[] = [
   { velocidade: 'lenta', nome: 'Lenta' },
@@ -46,16 +81,55 @@ const VOLTA_MS: Record<TipoDeRitmoDaLuz, Record<VelocidadeDoRitmo, number>> = {
   pulsa: { lenta: 4000, media: 2000, rapida: 1000 },
   sirene: { lenta: 2000, media: 1000, rapida: 500 },
   falha: { lenta: 2400, media: 1400, rapida: 800 },
+  // Do item 12. No fogo, de quanto em quanto tempo o acaso troca de rumo (duas trocas = uma subida, no máximo).
+  vela: { lenta: 900, media: 620, rapida: 420 },
+  tocha: { lenta: 470, media: 370, rapida: 310 },
+  brasa: { lenta: 4200, media: 2800, rapida: 1700 },
+  respira: { lenta: 7000, media: 5000, rapida: 3500 },
+  // Múltiplos de `BATIDA_COMUM_MS`: o coração, o relâmpago e o neon escurecem forte, e nas batidas comuns.
+  coracao: { lenta: 2000, media: 1500, rapida: 1000 },
+  relampago: { lenta: 12000, media: 7000, rapida: 4000 },
+  neon: { lenta: 8000, media: 5000, rapida: 3000 },
+  // Uma volta do desenho: dois fachos, três anéis, os braços da espiral e a névoa (`regras/luz/desenhosDaLuz.ts`).
+  giratoria: { lenta: 8000, media: 5000, rapida: 3000 },
+  ondas: { lenta: 9000, media: 6000, rapida: 3600 },
+  redemoinho: { lenta: 26000, media: 17000, rapida: 11000 },
+  fantasma: { lenta: 90000, media: 60000, rapida: 36000 },
+  arcoiris: { lenta: 20000, media: 12000, rapida: 7000 },
+  // Só vale sem música para medir, quando ela respira.
+  musica: { lenta: 7000, media: 5000, rapida: 3500 },
+}
+
+/** Quanto dura uma volta deste ritmo, em ms. */
+export function voltaDoRitmo(ritmo: RitmoDaLuz): number {
+  return VOLTA_MS[ritmo.tipo][ritmo.velocidade ?? 'media']
 }
 
 /** O brilho mínimo de cada ritmo quando o mestre não escolhe, em %. */
-const MINIMO_PADRAO: Record<TipoDeRitmoDaLuz, number> = { crepita: 55, pulsa: 30, sirene: 10, falha: 15 }
+const MINIMO_PADRAO: Record<TipoDeRitmoDaLuz, number> = {
+  crepita: 55, pulsa: 30, sirene: 10, falha: 15,
+  vela: 65, tocha: 50, brasa: 50, respira: 50, coracao: 35, relampago: 10, neon: 20,
+  giratoria: 30, ondas: 30, redemoinho: 25, fantasma: 40, arcoiris: 85, musica: 50,
+}
 
 /**
  * Se o ritmo nasce batendo junto. Os que escurecem forte sim: três soltas da pulsa, da sirene ou da falha passam de 2
  * claros por segundo na velocidade rápida. A crepita nasce em 55% e não escurece forte.
  */
-const JUNTAS_PADRAO: Record<TipoDeRitmoDaLuz, boolean> = { crepita: false, pulsa: true, sirene: true, falha: true }
+const JUNTAS_PADRAO: Record<TipoDeRitmoDaLuz, boolean> = {
+  crepita: false, pulsa: true, sirene: true, falha: true,
+  vela: false, tocha: false, brasa: false, respira: false, coracao: true, relampago: true, neon: true,
+  giratoria: false, ondas: true, redemoinho: false, fantasma: false, arcoiris: false, musica: true,
+}
+
+/** Os que trocam de rumo depressa: soltos e abaixo de `MINIMO_QUE_PISCA_FORTE`, somam claros com os vizinhos. */
+const DEPRESSA: ReadonlySet<TipoDeRitmoDaLuz> = new Set<TipoDeRitmoDaLuz>(['crepita', 'vela', 'tocha', 'coracao', 'relampago', 'neon'])
+
+/** O painel avisa: com este ajuste a luz escurece forte fora do compasso das outras. A música tem o compasso dela. */
+export function piscaForaDoCompasso(ritmo: RitmoDaLuz): boolean {
+  if (minimoDoRitmo(ritmo) >= MINIMO_QUE_PISCA_FORTE) return false
+  return ritmo.tipo === 'musica' || (DEPRESSA.has(ritmo.tipo) && !bateJunto(ritmo))
+}
 
 /** Quanto da volta a sirene leva para acender e para apagar: rampa curta, sem estalo. */
 const RAMPA_DA_SIRENE = 0.16
@@ -122,19 +196,9 @@ export function chaveDoRitmo(ritmo: RitmoDaLuz | undefined): string {
   return ritmo === undefined ? '' : `${ritmo.tipo},${ritmo.velocidade ?? ''},${ritmo.minimo ?? ''},${bateJunto(ritmo) ? 1 : 0}`
 }
 
-/** As animações que o app de antes do formato 8 do mapa já conhece. */
-const TIPOS_ANTES_DO_FORMATO_8: readonly string[] = ['crepita', 'pulsa', 'sirene', 'falha']
-
-/** Animação que o app de antes do formato 8 não conhece: o mapa que a usa grava o 8. Vale quando a união crescer. */
-export function ehAnimacaoNova(ritmo: RitmoDaLuz | undefined): boolean {
-  return ritmo !== undefined && !TIPOS_ANTES_DO_FORMATO_8.includes(ritmo.tipo)
-}
-
-/** FNV-1a do id, em [0, 1): cada luz no seu passo, igual nas duas telas. */
-export function faseDoId(id: string): number {
-  let hash = 0x811c9dc5
-  for (let i = 0; i < id.length; i += 1) hash = Math.imul(hash ^ id.charCodeAt(i), 0x01000193)
-  return (hash >>> 0) / 2 ** 32
+/** Animação do item 12, que o app de antes do formato 8 não conhece: o mapa que a usa grava o 8. */
+export function ehAnimacaoNova(ritmo: RitmoDaLuz | undefined): ritmo is RitmoDaLuz & { tipo: AnimacaoNova } {
+  return ritmo !== undefined && ritmo.tipo !== 'crepita' && ritmo.tipo !== 'pulsa' && ritmo.tipo !== 'sirene' && ritmo.tipo !== 'falha'
 }
 
 /**
@@ -154,15 +218,6 @@ export function tremorDoFogo(tempoMs: number, fase: number): number {
  */
 export function agoraDosRitmos(): number {
   return performance.timeOrigin + performance.now()
-}
-
-function fracao(valor: number): number {
-  return valor - Math.floor(valor)
-}
-
-function rampa(t: number): number {
-  const p = Math.min(1, Math.max(0, t))
-  return p * p * (3 - 2 * p)
 }
 
 /**
@@ -207,10 +262,11 @@ function ondaDaFalhaNaBatida(tempoMs: number, janelaMs: number): number {
   return 1
 }
 
-/** A onda do ritmo no instante, de 0 (o mínimo) a 1 (a força cheia). */
-function onda(ritmo: RitmoDaLuz, tempoMs: number, id: string): number {
+/** A onda do ritmo no instante, de 0 (o mínimo) a 1 (a força cheia). `nivel`: o da música, só para a luz que a segue. */
+export function ondaDoRitmo(ritmo: RitmoDaLuz, tempoMs: number, id: string, nivel: number | null = null): number {
   const junto = bateJunto(ritmo)
-  const voltaMs = VOLTA_MS[ritmo.tipo][ritmo.velocidade ?? 'media']
+  const voltaMs = voltaDoRitmo(ritmo)
+  if (ehAnimacaoNova(ritmo)) return ondaDaAnimacao(ritmo.tipo, tempoMs, voltaMs, junto ? '' : id, nivel)
   if (ritmo.tipo === 'falha' && junto) return ondaDaFalhaNaBatida(tempoMs, voltaMs)
   // O fogo não se repete a cada volta: a fase dele anda várias, para dois fogos vizinhos não parecerem o mesmo.
   const solta = faseDoId(id) * (ritmo.tipo === 'crepita' ? VOLTAS_ENTRE_FOGOS : 1)
@@ -220,15 +276,15 @@ function onda(ritmo: RitmoDaLuz, tempoMs: number, id: string): number {
   if (ritmo.tipo === 'pulsa') return 0.5 - 0.5 * Math.cos(2 * Math.PI * fracao(voltas))
   if (ritmo.tipo === 'falha') return ondaDaFalha(voltas, id)
   const p = fracao(voltas)
-  return p < 0.5 ? rampa(p / RAMPA_DA_SIRENE) : 1 - rampa((p - 0.5) / RAMPA_DA_SIRENE)
+  return p < 0.5 ? suave(p / RAMPA_DA_SIRENE) : 1 - suave((p - 0.5) / RAMPA_DA_SIRENE)
 }
 
 /**
  * Quanto da força da luz vale agora, de 0 a 1. `parado` = "menos movimento"
  * ligado no sistema: a luz fica num brilho só, no meio do caminho.
  */
-export function forcaDoRitmo(ritmo: RitmoDaLuz, tempoMs: number, id: string, parado = false): number {
+export function forcaDoRitmo(ritmo: RitmoDaLuz, tempoMs: number, id: string, parado = false, nivel: number | null = null): number {
   const minimo = minimoDoRitmo(ritmo) / 100
   if (parado) return (1 + minimo) / 2
-  return minimo + (1 - minimo) * onda(ritmo, tempoMs, id)
+  return minimo + (1 - minimo) * ondaDoRitmo(ritmo, tempoMs, id, nivel)
 }
