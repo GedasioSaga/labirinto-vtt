@@ -9,8 +9,8 @@
  * a GROSSURA da laje aparece por dentro, clara do lado que olha para a luz e escura do outro (o contrário de um bloco em
  * pé); e a sombra da beira cai no fundo. O piso do mapa não gira, então o desenho só gira de 90 em 90 graus (o de tábua,
  * de 180), para os lados retos continuarem nas juntas. Tentado e largado: a rocha do fundo em pedaços de chão rachado
- * (lia como calçamento), a grossura em cor cheia (acendia na laje escura) e a da tábua medida por igual em volta da
- * farpa (a ponta saía em cachos).
+ * (lia como calçamento), a grossura em cor própria (acendia na laje escura), o fundo castanho (na masmorra, da mesma
+ * claridade do piso, lia como lama) e a grossura da tábua medida por igual em volta da farpa (a ponta saía em cachos).
  *
  * Os oito desenhos: terra no fundo (0), rocha no fundo (1), comprido (2), em cunha (3), placa afundada quase sem buraco
  * (4), grande com ilhas de piso (5), dois buracos (6) e comprido com rocha (7).
@@ -133,16 +133,19 @@ function buracoDe(contornos: readonly (readonly Ponto[])[], ilhas: readonly (rea
   return emGrade([x0 - folga, y0 - folga, x1 + folga, y1 + folga], 0.8, (x, y) => f.d(x, y))
 }
 
-const FRANJA = rgb('#7a6850')
+const FRANJA = rgb('#4f483f')
 
-/** A terra que transbordou por cima da pedra, em volta do buraco: falhada, e com grão. */
+/**
+ * A terra que transbordou por cima da pedra, em volta do buraco: falhada, e com grão. Escura e rala, porque a cor dela tem
+ * de ser quase a do piso do mapa: castanha e cheia, na masmorra ela lia como poça de lama.
+ */
 function porFranja({ c, cena, buraco, s }: Obra): void {
   const textura: Textura = (_u, _v, x, y, _p, q) => {
     const d = buraco.d(x, y)
     const alcance = Math.max(1.5, 6.5 + vai(x, y, 13, s) * 8)
     const k = 1 - d / alcance
     const grao = graoEm(x, y, 2.3, 640, 0.2 + 0.55 * k) * passoSuave(-1.6, 0, k)
-    q[5] = d < -0.7 ? 0 : Math.max(passoSuave(0.1, 0.9, k + vai(x, y, 3, s + 9) * 0.35) * 0.5, grao * 0.62)
+    q[5] = d < -0.7 ? 0 : Math.max(passoSuave(0.1, 0.9, k + vai(x, y, 3, s + 9) * 0.35) * 0.34, grao * 0.5)
     q[3] += vai(x, y, 2, s + 13) * 0.1 - grao * 0.22
   }
   cena.partes.push(c.peca(buraco, { classe: 'liso', rgb: FRANJA }, { bisel: 0, contorno: 0, suave: 13, semente: 2, textura }))
@@ -155,35 +158,54 @@ const QUINA = rgb('#f4efe2')
 const PE_DA_BEIRA = rgb('#7f7768')
 const CONTRA_A_LUZ = rgb('#332e28')
 
+interface Beira {
+  /** Quanto a grossura cobre o ponto, de 0 a 1, e em que altura dela ele fica: 0 = na quina de cima, 1 = no pé. */
+  readonly na: number
+  readonly desce: number
+  /** De -1 (de costas para a luz) a 1 (de frente para ela). */
+  readonly luz: number
+  /** De 0 a 1: quanto o piso do mapa aparece ali. */
+  readonly piso: number
+}
+
 /**
- * A grossura do piso, por dentro do buraco: do lado que olha para a luz, a quina clara e o pé dela; do outro, escuro. A
- * cor é meio transparente de propósito: quem dá o tom da pedra é o piso do mapa, e ela serve na laje clara e na escura.
+ * A grossura do piso, por dentro do buraco. No lado que olha para a luz quem aparece é o próprio piso do mapa, e o fundo não
+ * é pintado ali: assim a grossura é da cor da laje, clara ou escura. Pintada de bege, ela acendia no piso escuro.
  */
-function porBeirada({ c, cena, buraco, s }: Obra): void {
+function beiraEm({ buraco, s }: Obra, x: number, y: number): Beira | undefined {
+  const t = -buraco.d(x, y)
+  if (t > GROSSURA + GROSSURA_VARIA + 0.4) return undefined
+  const w = GROSSURA + GROSSURA_VARIA * (0.5 + 0.5 * vai(x, y, 8, s + 21))
+  const na = passoSuave(w + 0.4, w - 0.4, t)
+  if (na === 0) return undefined
+  const [gx, gy] = paraFora(buraco, x, y)
+  const luz = -(gx * LUZ_X + gy * LUZ_Y)
+  return { na, desce: t / w, luz, piso: na * passoSuave(0, 0.35, luz) }
+}
+
+/** Do lado da luz, a quina clara e o pé dela, bem ralos em cima do piso do mapa; do outro lado, o escuro. */
+function porBeirada(o: Obra): void {
+  const { c, cena, buraco, s } = o
   const textura: Textura = (_u, _v, x, y, _p, q) => {
-    const t = -buraco.d(x, y)
-    const w = GROSSURA + GROSSURA_VARIA * (0.5 + 0.5 * vai(x, y, 8, s + 21))
-    const na = passoSuave(w + 0.4, w - 0.4, t)
-    if (na === 0) {
+    const b = beiraEm(o, x, y)
+    if (b === undefined) {
       q[5] = 0
       return
     }
-    const [gx, gy] = paraFora(buraco, x, y)
-    const luz = -(gx * LUZ_X + gy * LUZ_Y)
-    const k = Math.min(1, Math.abs(luz) * 1.15)
-    const quina = luz > 0 ? k * passoSuave(0.62, 0.42, t / w + 0.25 * vai(x, y, 5, s + 25)) : 0
-    const contra = luz > 0 ? 0 : k
-    for (let i = 0; i < 3; i += 1) q[i] = PE_DA_BEIRA[i] + (QUINA[i] - PE_DA_BEIRA[i]) * quina + (CONTRA_A_LUZ[i] - PE_DA_BEIRA[i]) * contra
-    // A quina é a mais transparente: opaca, ela acendia feito giz no piso escuro.
-    q[5] = na * (0.56 - 0.12 * quina + 0.28 * contra)
+    const k = Math.min(1, Math.abs(b.luz) * 1.15)
+    const quina = b.luz > 0 ? k * passoSuave(0.62, 0.42, b.desce + 0.25 * vai(x, y, 5, s + 25)) : 0
+    const escuro = b.luz > 0 ? b.piso * (1 - quina) : k
+    for (let i = 0; i < 3; i += 1) q[i] = PE_DA_BEIRA[i] + (QUINA[i] - PE_DA_BEIRA[i]) * quina + (CONTRA_A_LUZ[i] - PE_DA_BEIRA[i]) * escuro
+    q[5] = b.na * (b.luz > 0 ? 0.56 : 0.56 + 0.28 * k) - 0.3 * b.piso
   }
   cena.partes.push(c.peca(buraco, { classe: 'liso', rgb: PE_DA_BEIRA }, { bisel: 0, contorno: 0, semente: 4, textura }))
 }
 
-const TERRA_ESCURA = rgb('#372d26')
-const TERRA_CLARA = rgb('#685643')
-const PEDRISCO: TonsDaPedra = [rgb('#4b443b'), rgb('#6f675a'), rgb('#928a7a')]
-const TORRAO: TonsDaPedra = [rgb('#43362b'), rgb('#614d3c'), rgb('#7d664f')]
+// O fundo é escuro e quase sem cor: com o meio-tom castanho, na laje escura ele ficava da mesma claridade do piso.
+const TERRA_ESCURA = rgb('#2b2622')
+const TERRA_CLARA = rgb('#574c41')
+const PEDRISCO: TonsDaPedra = [rgb('#3c3934'), rgb('#524e48'), rgb('#6b665e')]
+const TORRAO: TonsDaPedra = [rgb('#383029'), rgb('#4c423a'), rgb('#62564b')]
 
 function porTerraNoFundo(o: Obra): void {
   const { c, cena, buraco, s, sorte } = o
@@ -194,6 +216,7 @@ function porTerraNoFundo(o: Obra): void {
     const escuro = graoEm(x + 23, y, 2.8, 710 + c.semente, 0.26)
     const k = Math.max(0, Math.min(1.3, 0.2 + nuvem * 0.6 + passoSuave(3, 16, t) * 0.22 + claro * 0.42 - escuro * 0.4))
     for (let i = 0; i < 3; i += 1) q[i] = TERRA_ESCURA[i] + (TERRA_CLARA[i] - TERRA_ESCURA[i]) * k
+    q[5] = 1 - (beiraEm(o, x, y)?.piso ?? 0)
   }
   cena.partes.push(c.peca(buraco, { classe: 'liso', rgb: TERRA_ESCURA }, { bisel: 0, contorno: 0, semente: 3, textura }))
   const graos = espalharPunhado({ quantos: 70, ninhos: 12, alcance: 13, semente: 5710 + c.semente, raioMenor: 0.8, raioMaior: 4.6, vao: 0.6, limite: MEIO, lugar: (a, b) => [(a - 0.5) * 80, (b - 0.5) * 70] })
@@ -203,7 +226,7 @@ function porTerraNoFundo(o: Obra): void {
   }
 }
 
-const ROCHA: TonsDaPedra = [rgb('#38342f'), rgb('#58524a'), rgb('#80786a')]
+const ROCHA: TonsDaPedra = [rgb('#302d2a'), rgb('#47433e'), rgb('#645e55')]
 
 /** A rocha que aparece no fundo: pedras grandes de faces chapadas, encostadas umas nas outras, com a terra entre elas. */
 function porRochaNoFundo(o: Obra): void {
@@ -222,7 +245,12 @@ function porRochaNoFundo(o: Obra): void {
     const faces = ladosDaPedra(pontos, x, y).map(({ rumo, beira }, i) => faceCaindo(Math.cos(rumo) * beira, Math.sin(rumo) * beira, 0, rumo, alto / (raio * (0.2 + 0.55 * sorte(numero * 5 + i, 86)))))
     const topo = tampo(alto, (sorte(numero, 84) - 0.5) * 0.5, (sorte(numero, 85) - 0.5) * 0.5)
     const forma = dentroDe(chapa(pontos, 1, 0.8, numero), buraco)
-    cena.partes.push(c.peca(forma, { classe: 'pedra', pedra: 'granito', rgb: ROCHA[1] }, { bisel: 0.9, contorno: 0.2, textura: texturaDeFaces(x, y, [topo, ...faces], ROCHA, 0.8), semente: 600 + numero, projeta: { dist: 2.4, forca: 0.45, suave: 1.6 } }))
+    const daPedra = texturaDeFaces(x, y, [topo, ...faces], ROCHA, 0.8)
+    const textura: Textura = (u, v, px, py, p, q, escala) => {
+      daPedra(u, v, px, py, p, q, escala)
+      q[5] *= 1 - (beiraEm(o, px, py)?.piso ?? 0)
+    }
+    cena.partes.push(c.peca(forma, { classe: 'pedra', pedra: 'granito', rgb: ROCHA[1] }, { bisel: 0.9, contorno: 0.2, textura, semente: 600 + numero, projeta: { dist: 2.4, forca: 0.45, suave: 1.6 } }))
   }
 }
 
@@ -283,7 +311,7 @@ function montar(c: ContextoDoCarimbo, cena: Cena): void {
   const ilhas = r.ilhas.map((b, i) => emBicos(b, sorte, 900 + i * 300).map(virado))
   const buraco = buracoDe(contornos, ilhas, 15)
   const o: Obra = { c, cena, buraco, s: salto(c.semente, 5), sorte }
-  cena.corDoPiso = [0x4a, 0x40, 0x37]
+  cena.corDoPiso = [0x42, 0x3c, 0x37]
   const placa = r.placa === undefined ? undefined : buracoDe([emBicos(r.placa, sorte, 2000).map(virado)], [], 13)
   if (placa !== undefined) porFranja({ ...o, buraco: placa })
   porFranja(o)
