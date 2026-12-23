@@ -1,6 +1,6 @@
 # HANDOFF (curto; histórico em docs/arquivo/HANDOFF-2026.md)
 
-Atualizado em 23/12/2026 12:44 (hora do `date`).
+Atualizado em 23/12/2026 13:09 (hora do `date`).
 
 ## Próximo goal: passar o Foundry, 41 itens (EM CURSO desde 22/12 02:07)
 ### Objetivo
@@ -9,14 +9,15 @@ Construir os 41 itens que o dono escolheu, sem publicar nem instalar. Plano e cr
 - `~/jogos/goal-2212/`: `REGRAS-DO-AGENTE.md` (todo agente lê), `vez.cjs` (fila: 1 tsc, 1 vitest, 1 playwright, 3 navegadores; espera RAM, memória comprometida e disco de 8 GB; `--quem dono-...` passa na frente), `trava.cjs` (costura, um por vez), `painel.cjs "60 minutes ago"` (situação de tudo), `vigia.cjs <min>` (acorda se disco ou RAM apertarem), `estado/` (um arquivo por item e lote), `bilhetes/`, `bugs/`, `fontes/`, `desempenho/COMO-RODAR.md`.
 - Roteiros em `tmp/goal-2212/wf/` (`frentes.cjs` + `gerar.cjs` geram `frente-X.js`; `gerar-consertos.cjs` para bugs; `arte-2.js`). Workflow só aceita script de dentro do repo.
 - Em segundo plano: `servidor-fotos.mjs` (porta 1549, sem recarga) e `segurar-grafo.cjs` (segura o refazer do grafo; parar no fim e rodar `node ~/.claude/scripts/graph-sync.js C:/dev/labirinto --foreground`).
-### Estado em 23/12/2026 12:44
-- **AGORA: fechando a 0.6.58 (intermediária), autorizada pelo dono em 23/12 00h39** ("pode sim, fecha a versão intermediária e publica"). Os 16 itens dela (1, 2, 6, 10, 11, 15, 20, 22, 25, 26, 27, 33, 36, 41, 44, 45), a alquimia (Antídoto e Fórmula de Recuperação) e o chat do mestre em qualquer cena estão na main, aprovados na conferência e no conselho (`conselho/intermediaria-*.json`; voto por `node ~/jogos/goal-2212/votos.cjs`, nunca pelo campo etapa).
-- **Testes já feitos** (cópia limpa `C:/dev/labirinto-fecho`, conta em `~/jogos/goal-2212/provas/fechamento/vermelhos.md`): vitest 25.401 verdes e 5 vermelhos explicados e consertados; jornadas explicadas, 0 regressão no app, 7 vermelhos conhecidos e 2 em aberto (lentidão de pintura em `task-meio-termo-tres-quartos` partes 7 e 8: `bocaDeCaverna` 121 ms, `barcoNaufragado` 86 ms, mais quatro entre 56 e 58; fila da versão seguinte).
-- **Desempenho FEITO (23/12 12h44), sem reprovação:** antes contra depois, 5 voltas alternadas, máquina a 14%. A maior congelada da jogadora ao abrir caiu de 387 a 474 ms para 100 a 131 ms nos 4 mapas; o mapa grande fica pronto no mestre em 3,2 s (antes 3,9); quadros em 60 por segundo. Uma medida reprovou na primeira rodada (cena 4, chão da jogadora, +14%) e na repetição de 6 voltas deu +8% (0,12 s), dentro do limite de 10%. Sobram dúvidas de até 0,8 ms de CPU por quadro ao arrastar, do tamanho do ruído do controle. Arquivos: desempenho/final.json, cmp-depois.txt, confere-cena4.json, c4-depois.txt. Falta medir o custo do visual novo LIGADO (COMO-RODAR.md), no fechamento do goal.
-- **Falta para publicar:** (1) no commit final: tsc, guarda, repo público, campanha e os 5 arquivos do vitest; (2) `git push origin main`; (3) na cópia limpa, `git checkout --detach main`, ramo `release/0.6.58` com os 5 arquivos de versão (modelo `324a689ca`), push do ramo; (4) `node scripts/publicar-versao.cjs --publicar --com-google --notas C:/Users/gedasio.filho/jogos/goal-2212/notas-intermediaria.md`. Não commitar durante o build; disco acima de 12 GB antes.
+### Estado em 23/12/2026 13:09
+- **0.6.58 PUBLICADA em 23/12 às 13h08** (autorização do dono de 23/12 00h39). Release `v0.6.58` (commit `bcb53c81c`, ramo `release/0.6.58`), `latest.json` em 0.6.58, instalador baixado de volta com a assinatura conferida, Worker e site do Lobby no ar (o site pede o login de sempre). NÃO instalada no app do dono: ele atualiza quando quiser. Leva os 16 itens 1, 2, 6, 10, 11, 15, 20, 22, 25, 26, 27, 33, 36, 41, 44 e 45, a alquimia (Antídoto e Fórmula de Recuperação) e o chat do mestre em qualquer cena.
+- **Portões no commit de saída (`4a010c289`):** tsc limpo, guarda OK, repo público OK, campanha 13 de 13, 94 testes verdes nos arquivos consertados e na alquimia. A guarda do repo público barrou os ícones da alquimia em HTML cru; viraram `<img>` (`4a010c289`) e a jornada do Antídoto passou de novo no navegador.
+- **Testes da versão** (`provas/fechamento/vermelhos.md`): vitest 25.401 verdes; jornadas com 0 regressão no app, 7 vermelhos conhecidos e 2 em aberto (lentidão de pintura em `task-meio-termo-tres-quartos` partes 7 e 8: `bocaDeCaverna` 121 ms, `barcoNaufragado` 86 ms, mais quatro entre 56 e 58).
+- **Desempenho (23/12 12h44), sem reprovação:** a maior congelada da jogadora ao abrir caiu de 387 a 474 ms para 100 a 131 ms nos 4 mapas; mapa grande pronto no mestre em 3,2 s (antes 3,9); 60 quadros por segundo. Cena 4: chão da jogadora 8% mais tarde (0,12 s), dentro do limite. Falta medir o visual novo LIGADO (COMO-RODAR.md), no fechamento do goal.
+- **Para a próxima publicação:** compilar com `NODE_OPTIONS=--max-old-space-size=12288` (sem isso o tsc da compilação estoura) e, se `git status` acusar só fim de linha no Cargo.toml, `git add` nele limpa.
 - **Notas da versão** (`notas-intermediaria.md`) conferidas contra o código por auditoria do pedido literal (23/12 10h08).
 - **Cópia limpa:** `node_modules`, `client/node_modules` e `lobby/nuvem/node_modules` são JUNÇÕES: `rmdir` antes de `git worktree remove`. As fotos regravadas pelos testes estão guardadas num commit solto (`provas/fechamento/sobras-commit.txt`), que nunca sobe.
-- **Trava dos encaixes congelada** por `congelado.json` até a versão sair: apagar para soltar.
+- Trava dos encaixes solta (`congelado.json` apagado em 23/12).
 - O texto comprido do andamento até 23/12 11h45 está em `~/jogos/goal-2212/handoff-goal-ate-2312-1145.md`.
 ### Depois de publicar (ordem do dono de 23/12: no máximo 5 agentes em paralelo, até 3 itens por vez, versão pequena a cada 5 a 8 itens)
 1. Imagem colada no chat, mestre e jogadores (`bilhetes/chat-imagem.md`, pronta e ensaiada fora da main).
