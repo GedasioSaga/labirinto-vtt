@@ -39,6 +39,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
+import { desligarAsSombras } from './helpers/sombrasDaCena'
 
 /** Fundo do mapa novo — `lib/mapFactory.ts:createEmptyMap` (`background.src`). */
 const COR_DO_FUNDO = '#2b2b2b'
@@ -122,15 +123,6 @@ async function desligarAGrade(page: Page): Promise<void> {
   await page.waitForTimeout(PAINT_MS)
 }
 
-/** A sombra da cena cai no chão em volta da parede: a medida é da linha, não da sombra dela. */
-async function desligarAsSombras(page: Page): Promise<void> {
-  await abrirPaginaDoLivro(page, 'Cena')
-  const sombras = interruptor(page, 'Sombra macia no chão')
-  await expect(sombras).toBeChecked()
-  await sombras.uncheck({ force: true })
-  await page.waitForTimeout(PAINT_MS)
-}
-
 test.beforeEach(async ({ page }) => {
   await enterEditor(page)
   // O mapa abre encaixado entre os livros (uns 42%); o teto da parede padrão é em px a 100% de zoom.
@@ -176,6 +168,7 @@ test('2. parede recém-traçada é linha CLARA e FINA: banda estreita, toda na c
   // CONTROLE POSITIVO: 10 px abaixo da linha há sombra, e desligada volta o fundo liso.
   expect((await janela(page, 700, 410, 1, 1)).equals(referenciaFundo), 'o mapa novo deveria nascer com a sombra ao pé da parede').toBe(false)
   await desligarAsSombras(page)
+  await page.waitForTimeout(PAINT_MS)
   const referenciaParede = await referenciaDeCor(page, COR_DA_PAREDE)
 
   // Corte perpendicular à parede: px a px, quais não são fundo.

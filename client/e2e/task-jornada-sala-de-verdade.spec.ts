@@ -27,6 +27,7 @@
  */
 import { test, expect, type Page } from '@playwright/test'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
+import { desligarAsSombras } from './helpers/sombrasDaCena'
 import { pickTool } from './helpers/tools'
 
 test.use({ trace: 'off', video: 'off' })
@@ -429,6 +430,8 @@ test('o mestre distingue uma sala da outra na tela, o rótulo da mãe não cobre
   // =========================================================================
   await abrirEditor(page)
   await esconderGrade(page)
+  // A régua mede a linha da parede: a sombra que ela deita no chão sairia na silhueta de um lado só.
+  await desligarAsSombras(page)
   await ferramenta(page, 'Sala Circular')
   const telaVazia = await fotografarCirculo(page)
   await desenharDoCentro(page)
@@ -455,6 +458,7 @@ test('o mestre distingue uma sala da outra na tela, o rótulo da mãe não cobre
   // régua enxerga faceta de verdade, e não que qualquer número passa.
   await abrirEditor(page)
   await esconderGrade(page)
+  await desligarAsSombras(page)
   await ferramenta(page, 'Polígono Regular')
   await page.locator('#lb-polygon-sides').fill('12')
   await expect(page.locator('#lb-polygon-sides')).toHaveValue('12')
