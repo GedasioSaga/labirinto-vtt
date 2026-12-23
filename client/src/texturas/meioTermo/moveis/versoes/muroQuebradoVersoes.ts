@@ -2,9 +2,11 @@
  * As VERSÕES do MURO QUEBRADO (22/12/2026, item 16 do goal): em L, em T, em U, a ponta que se desfaz em blocos, o alicerce
  * baixo, o com hera e o com neve. A versão de partida (o reto) é o `montarMuroQuebrado` de `../muroQuebrado.ts`.
  *
- * O L, o T e o U moram na pegada do reto (3 x 0,7) e ali são o muro com o toco da parede que saía dele; ESTICADOS para uns
- * 3 x 2,5 casas viram a planta inteira, porque a grossura é a de uma parede e só os braços crescem. A versão não muda o
- * tamanho da pegada.
+ * O L, o T e o U nascem na pegada do reto (3 x 0,7), porque a versão não muda o tamanho dela, e ali só cabe o braço de
+ * cima. Então as pernas descem 1,5 casa para FORA da pegada, como o canto do `guardaCorpoDeMadeira`: espremidas dentro dela
+ * viravam tocos, e o U lia como banco de pedra visto de frente. ESTICADOS para 1,2 casa de altura ou mais, eles enchem a
+ * pegada. A parede é a do reto nos dois casos, e as pernas correm onde um reto em pé correria: com as beiras alinhadas, uma
+ * peça emenda na outra.
  */
 import { hash, type Rgb } from '../../../ruido'
 import type { ContextoDoMovel } from '../contexto'
@@ -13,6 +15,7 @@ import { ruido, type Cena } from '../motor'
 import { ESCURO_DA_PEDRA } from '../apoioDasReferencias'
 import { mancha } from '../apoioDosCaixotes'
 import { naTela } from '../pilhaDeFatias'
+import { quartosDoGiro } from '../pipaDeitada'
 import { bloco, paraBaixo, porNeveNaPedra, porPedraCaida, porPedrisco, tonsDaRuina } from '../apoioDaRuinaDePedra'
 import {
   caidosDoBraco,
@@ -22,17 +25,18 @@ import {
   INTEIRA,
   levantarMuro,
   medidasDoMuro,
-  pedriscoDosCaidos,
   plantaDeUmBraco,
   porCaido,
   RUINA,
-  SOBRA_DA_QUINA,
   subidaDo,
   type Braco,
   type Caido,
+  type Medidas,
   type MuroNaTela,
+  type Ninho,
   type NoVao,
   type Planta,
+  type Ponta,
 } from '../muroQuebrado'
 import { folhasDaHaste, haste, porHaste, porHera, tonsDaHera, VERDE_DA_HERA, type FolhaDeHera } from '../../../../carimbos/pintados/_hera'
 import type { ContextoDoCarimbo } from '../../../../carimbos/pintados/pintura'
@@ -40,20 +44,61 @@ import type { VersoesDesenhadas } from '.'
 
 // ---------- o L, o T e o U ----------
 
-/** Um braço que sai do deitado para baixo: onde (fração da largura), até onde (fração da altura) e o número dele. */
+/** Um braço que desce do deitado: onde (0 = a beira de cá, 1 = a de lá), até onde (fração da altura) e o número dele. */
 type Perna = readonly [onde: number, ate: number, sem: number]
+
+/**
+ * Até esta altura (px) a pegada só tem lugar para o braço de cima, e as pernas saem dela. A de fábrica (0,7 casa) fica
+ * abaixo em toda grade até 100; na de 64, a planta passa a encher a pegada com 1,1 casa de altura.
+ */
+const PEGADA_BAIXA = 80
+/** O comprimento da perna que sai da pegada, em grossuras do muro: 1,5 casa na de fábrica. */
+const PERNA_DE_FORA = 3.25
+/** O muro mais fino que ainda se lê (px), e o mais que a face tem para cada px de grossura: o do reto. */
+const GROSSURA_MINIMA = 9
+const FACE_POR_GROSSURA = 0.63
+/** A ponta da perna: um degrau só. Quem desce na tela mostra a face de cada degrau, e dois seguidos liam como escada. */
+const PONTA_DA_PERNA: Ponta = { degraus: [20], queda: 34 }
+/** Quantas grossuras a planta precisa de altura, com a face, e de largura por perna: menos que isso a perna vira toco. */
+const NA_ALTURA = 4.2
+const NA_LARGURA = 1.1
+
+/**
+ * A planta tem a grossura do muro reto, para um emendar no outro. Na pegada que não dá para isso a parede afina, e a perna
+ * guarda a proporção: com 2 casas de altura ela já tem a do reto.
+ */
+function medidasDaPlanta(c: ContextoDoMovel, baixa: boolean, pernas: number): Medidas {
+  const reto = medidasDoMuro(c)
+  const naLargura = (c.w - 2 * FOLGA) / (NA_LARGURA * (pernas + 1))
+  const naAltura = baixa ? Infinity : (c.h - 2 * FOLGA) / NA_ALTURA
+  const grossura = Math.max(GROSSURA_MINIMA, Math.min(reto.grossura, naLargura, naAltura))
+  return { grossura, face: Math.min(reto.face, grossura * FACE_POR_GROSSURA) }
+}
+
+/** A que distância da beira do chão corre o meio de um braço: a do reto posto ao longo dela, para um emendar no outro. */
+const daBeira = ({ grossura, face }: Medidas, dePeNaTela: boolean): number => (grossura + (dePeNaTela ? face : 0)) / 2
+
+/** O pedrisco ao pé dos blocos que caíram, um ninho a cada dois: a perna leva os dela para fora da pegada. */
+const pedriscoDaPlanta = (caidos: readonly Caido[]): Ninho[] => caidos.flatMap((k, i): Ninho[] => (i % 2 === 0 ? [[k.x, k.y, k.a + 2, 4]] : []))
 
 /** O braço de cima, de lado a lado, e as pernas que descem dele, cada uma com o bloco maior no encontro. */
 function plantaComPernas(c: ContextoDoMovel, pernas: readonly Perna[], pontas: Braco['pontas'], sem: number): Planta {
-  const medidas = medidasDoMuro(c, true)
+  const baixa = c.h <= PEGADA_BAIXA
+  const medidas = medidasDaPlanta(c, baixa, pernas.length)
   const chao = chaoDoMuro(c, medidas.face)
   const t = medidas.grossura
-  const meio = chao.y0 + SOBRA_DA_QUINA + t / 2
-  const [e, d] = [chao.x0 + SOBRA_DA_QUINA + t / 2, chao.x1 - SOBRA_DA_QUINA - t / 2]
-  const deitado: Braco = { deitado: true, de: chao.x0 + (pontas[0] === INTEIRA ? SOBRA_DA_QUINA : 0), ate: chao.x1 - (pontas[1] === INTEIRA ? SOBRA_DA_QUINA : 0), meio, pontas, sem }
-  const emPe = pernas.map(([onde, ate, s]): Braco => ({ deitado: false, de: meio + t / 2, ate: chao.y0 + (chao.y1 - chao.y0) * ate, meio: e + (d - e) * onde, pontas: [INTEIRA, RUINA], sem: s }))
-  const caidos = [...caidosDoBraco(c, deitado, 1, t * 0.7), ...emPe.flatMap((b) => caidosDoBraco(c, b, 1, t * 0.7))]
-  return { medidas, bracos: [deitado, ...emPe], quinas: emPe.map((b): Ponto => [b.meio, meio]), caidos, pedrisco: pedriscoDosCaidos(caidos) }
+  const tombado = quartosDoGiro(c.giro) % 2 === 1
+  // Na pegada baixa o braço de cima é o muro reto, no lugar dele, e as pernas descem para fora.
+  const meio = baixa ? (chao.y0 + chao.y1) / 2 : chao.y0 + daBeira(medidas, tombado)
+  const fundo = baixa ? meio + t / 2 + PERNA_DE_FORA * t : chao.y1
+  const [e, d] = [chao.x0 + daBeira(medidas, !tombado), chao.x1 - daBeira(medidas, !tombado)]
+  const deitado: Braco = { deitado: true, de: pontas[0] === INTEIRA ? e - t / 2 : chao.x0, ate: pontas[1] === INTEIRA ? d + t / 2 : chao.x1, meio, pontas, sem }
+  const emPe = pernas.map(([onde, ate, s]): Braco => ({ deitado: false, de: meio + t / 2, ate: chao.y0 + (fundo - chao.y0) * ate, meio: e + (d - e) * onde, pontas: [INTEIRA, PONTA_DA_PERNA], sem: s }))
+  // O que cai da perna cai fora da pegada, junto com ela; o da segunda perna, espelhado, para as duas não saírem iguais.
+  const comAsPernas: ContextoDoMovel = { ...c, hh: c.hh + fundo - chao.y1 }
+  const largo = t * 0.7
+  const caidos = [...caidosDoBraco(c, deitado, 1, largo), ...emPe.flatMap((b, i) => caidosDoBraco(comAsPernas, b, 1, i === 0 ? largo : -largo))]
+  return { medidas, bracos: [deitado, ...emPe], quinas: emPe.map((b): Ponto => [b.meio, meio]), caidos, pedrisco: pedriscoDaPlanta(caidos) }
 }
 
 // ---------- a ponta que se desfaz ----------
@@ -216,8 +261,8 @@ function porNeveNoMuro(c: ContextoDoMovel, cena: Cena, muro: MuroNaTela): void {
 
 export const versoesDoMuroQuebrado: VersoesDesenhadas = {
   emL: (c, cena) => levantarMuro(c, cena, plantaComPernas(c, [[0, 1, 1140]], [INTEIRA, RUINA], 1100)),
-  emT: (c, cena) => levantarMuro(c, cena, plantaComPernas(c, [[0.44, 1, 1240]], [DEGRAU, RUINA], 1200)),
-  emU: (c, cena) => levantarMuro(c, cena, plantaComPernas(c, [[0, 1, 1340], [1, 0.8, 1370]], [INTEIRA, INTEIRA], 1300)),
+  emT: (c, cena) => levantarMuro(c, cena, plantaComPernas(c, [[0.5, 1, 1240]], [DEGRAU, RUINA], 1200)),
+  emU: (c, cena) => levantarMuro(c, cena, plantaComPernas(c, [[0, 1, 1340], [1, 0.86, 1370]], [INTEIRA, INTEIRA], 1300)),
   ponta: (c, cena) => levantarMuro(c, cena, plantaDeUmBraco(c, [INTEIRA, { degraus: [21, 17], queda: 78 }], 1400, DESFAZ)),
   alicerce: porAlicerce,
   // A ruína de cada uma fica num lugar: com a planta do reto, três muros lado a lado liam como o mesmo carimbo.

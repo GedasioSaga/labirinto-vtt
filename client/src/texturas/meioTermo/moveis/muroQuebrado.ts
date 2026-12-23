@@ -58,13 +58,9 @@ export interface Medidas {
   readonly face: number
 }
 
-/**
- * A grossura e a face para uma pegada. No reto a grossura enche a pegada. Na planta ela é a de uma parede e afina na pegada
- * baixa: com a grossura cheia em 0,7 casa, a perna do L sumia debaixo do bloco da quina.
- */
-export function medidasDoMuro(c: ContextoDoMovel, emPlanta: boolean): Medidas {
+/** A grossura e a face do muro reto: ele enche a pegada. */
+export function medidasDoMuro(c: ContextoDoMovel): Medidas {
   const menor = Math.min(c.w, c.h) - 2 * FOLGA
-  if (emPlanta) return { grossura: limitar(0.112 * menor + 6.7, 9, 22), face: limitar(0.075 * menor + 3.8, 6, FACE) }
   const face = Math.min(FACE, menor * 0.385)
   return { face, grossura: Math.min(menor - face, GROSSURA_MAXIMA) }
 }
@@ -374,7 +370,7 @@ export function caidosDoBraco(c: ContextoDoMovel, b: Braco, i: 0 | 1, largo: num
 export type Ninho = readonly [number, number, number, number]
 
 /** O pedrisco em volta dos blocos que caíram. */
-export const pedriscoDosCaidos = (caidos: readonly Caido[]): Ninho[] => caidos.flatMap((k, i): Ninho[] => (i % 2 === 0 ? [[k.x * 0.985, k.y * 0.8, k.a + 1.5, 4]] : []))
+const pedriscoDosCaidos = (caidos: readonly Caido[]): Ninho[] => caidos.flatMap((k, i): Ninho[] => (i % 2 === 0 ? [[k.x * 0.985, k.y * 0.8, k.a + 1.5, 4]] : []))
 
 // ---------- o muro inteiro ----------
 
@@ -447,7 +443,7 @@ function porQuina(c: ContextoDoMovel, cena: Cena, [x, y]: Ponto, q: number, medi
   })
 }
 /** Quanto o bloco da quina passa do muro, de cada lado, e o meio lado em que as lascas dele têm a medida cheia (px). */
-export const SOBRA_DA_QUINA = 2.2
+const SOBRA_DA_QUINA = 2.2
 const LADO_CHEIO_DA_QUINA = 13
 
 /** Levanta a planta: os trechos do fundo para a frente da tela, os mais baixos antes dos mais altos, e o que caiu. */
@@ -500,7 +496,7 @@ export function porCaido(c: ContextoDoMovel, cena: Cena, k: Caido, tons: TonsDaP
 
 /** A planta de um braço só, deitado e no meio da pegada, com os blocos caídos das duas pontas. */
 export function plantaDeUmBraco(c: ContextoDoMovel, pontas: readonly [Ponta, Ponta], sem: number, quais?: readonly NoVao[]): Planta {
-  const medidas = medidasDoMuro(c, false)
+  const medidas = medidasDoMuro(c)
   const chao = chaoDoMuro(c, medidas.face)
   const braco: Braco = { deitado: true, de: chao.x0, ate: chao.x1, meio: (chao.y0 + chao.y1) / 2, pontas, sem }
   const caidos = ([0, 1] as const).flatMap((i) => caidosDoBraco(c, { ...braco, meio: 0 }, i, c.hh * 0.62, quais))
