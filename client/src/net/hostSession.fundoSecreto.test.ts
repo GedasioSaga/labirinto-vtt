@@ -2,11 +2,14 @@
  * SEGURANÇA DA IMAGEM DE FUNDO (22/12/2026, item 27b): a Ana está num salão, com uma casa de teto fechado, uma sala secreta e
  * uma zona oculta à vista. A sessão de verdade diz quais quartos de casa da imagem cortar; o teste confere ponto a ponto, por
  * fora, que nenhum pedaço de verdade cai no que ela não viu, no teto nem no segredo, e que o remendo vem de chão que ela já
- * conhece. Mutação que deixa vermelho: em `lib/fundo/conhecido.ts`, tratar o `segredo` como o resto (`DE_VERDADE`).
+ * conhece. O salão tem dois pisos, tábua e ladrilho, e um segredo em cada um: o remendo de cada segredo tem o piso dele, senão um
+ * quadrado do piso errado diria onde o segredo está. Mutações que deixam vermelho: em `lib/fundo/conhecido.ts`, tratar o
+ * `segredo` como o resto (`DE_VERDADE`); em `lib/fundo/chaoEmVolta.ts`, dar a todos os quartos o chão do primeiro.
  */
 import { describe, expect, it } from 'vitest'
 import { decodeExploration, isPointExplored } from '../lib/exploration'
 import { pointInRing } from '../lib/floorContour'
+import { type CopiaPequena, guardarCopia } from '../lib/fundo/aparencia'
 import { mensagemDoFundo } from '../lib/fundo/cortadorDoFundo'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { MapData, Region, RegionPoint, Token, Wall } from '../types/map'
@@ -40,15 +43,35 @@ const salao = (zonaRevelada = false): MapData => ({
   tokens: [ana],
 })
 
-/** Pontos por dentro do quarto, longe da beira dele. */
-function pontosDoQuarto(c: number, l: number, s: number): RegionPoint[] {
-  const [x, y] = [c * GRID + (s % 4) * QUARTO, l * GRID + Math.floor(s / 4) * QUARTO]
+/** Daqui para baixo o chão é ladrilho, com uma marca em cada casa; para cima, tábua corrida. */
+const LADRILHO_DESDE = 8 * GRID
+const PX_DA_COPIA_POR_CASA = 16
+
+/** A imagem do salão, pequena, com os segredos numa cor que não existe no chão. */
+function arteDoSalao(): CopiaPequena {
+  const [largura, altura] = [24 * PX_DA_COPIA_POR_CASA, 14 * PX_DA_COPIA_POR_CASA]
+  const px = new Uint8ClampedArray(largura * altura * 4)
+  for (let y = 0; y < altura; y += 1) {
+    for (let x = 0; x < largura; x += 1) {
+      const noMapa = { x: ((x + 0.5) / PX_DA_COPIA_POR_CASA) * GRID, y: ((y + 0.5) / PX_DA_COPIA_POR_CASA) * GRID }
+      const [dx, dy] = [x % PX_DA_COPIA_POR_CASA, y % PX_DA_COPIA_POR_CASA]
+      const tabua = y % 6 === 0 ? [60, 40, 25] : [138, 104, 68]
+      const ladrilho = dx === 0 || dy === 0 ? [70, 75, 80] : dx < 7 && dy > 1 && dy < 5 ? [30, 30, 35] : [116, 126, 136]
+      const piso = noMapa.y < LADRILHO_DESDE ? tabua : ladrilho
+      px.set([...([SECRETA, OCULTA, CASA_COM_TETO].some((anel) => pointInRing(noMapa, anel)) ? [255, 0, 255] : piso), 255], (y * largura + x) * 4)
+    }
+  }
+  return { largura, altura, escala: PX_DA_COPIA_POR_CASA / GRID, px }
+}
+
+/** Pontos por dentro do quarto da imagem que começa neste canto, longe da beira dele. */
+function pontosDoQuarto({ x, y }: RegionPoint): RegionPoint[] {
   const alturas = [0.06, 0.28, 0.5, 0.72, 0.94]
   return alturas.flatMap((a) => alturas.map((b) => ({ x: x + a * QUARTO, y: y + b * QUARTO })))
 }
 
 const quartosDaCasa = ({ c, l, m, remendos }: CasaPedida) =>
-  Array.from({ length: 16 }, (_, s) => ({ s, veio: (m & (1 << s)) !== 0, remendo: remendos.find((r) => r.s === s), pontos: pontosDoQuarto(c, l, s) })).filter((q) => q.veio)
+  Array.from({ length: 16 }, (_, s) => ({ s, veio: (m & (1 << s)) !== 0, remendo: remendos.find((r) => r.s === s), pontos: pontosDoQuarto({ x: c * GRID + (s % 4) * QUARTO, y: l * GRID + Math.floor(s / 4) * QUARTO }) })).filter((q) => q.veio)
 
 describe('a imagem de fundo que vai à jogadora', () => {
   it('só leva o que ela conhece; no segredo vai um remendo de chão conhecido; a zona revelada reenvia o de verdade', () => {
@@ -58,6 +81,7 @@ describe('a imagem de fundo que vai à jogadora', () => {
     const entrada = s.handleMessage('c-ana', { type: 'join', code: 'FUNDO1', name: 'Ana' }, mapa).outbound[0]?.msg
     if (entrada?.type !== 'welcome') throw new Error('esperava welcome')
     s.assignToken(entrada.playerId, 'ficha-ana')
+    guardarCopia(SRC, arteDoSalao())
     expect(s.fundoAMandar(mapa, () => true)).toEqual([])
     const tela = s.broadcast(mapa).outbound.find((o) => o.msg.type === 'snapshot')?.msg
     if (tela?.type !== 'snapshot') throw new Error('esperava a tela')
@@ -87,8 +111,18 @@ describe('a imagem de fundo que vai à jogadora', () => {
     const remendados = quartos.filter((q) => q.remendo !== undefined)
     expect(deVerdade.filter((q) => q.pontos.some(segredo))).toEqual([])
     expect(quartos.filter((q) => !q.pontos.some(conhece))).toEqual([])
-    const fontes = remendados.flatMap(({ remendo }) => (remendo === undefined ? [] : [pontosDoQuarto(remendo.deC, remendo.deL, remendo.deS)]))
-    expect(fontes.filter((pontos) => pontos.some(segredo) || !pontos.some(conhece))).toEqual([])
+    const fontes = remendados.flatMap(({ remendo }) => (remendo === undefined ? [] : [pontosDoQuarto(remendo)]))
+    // O tom da beira também só se mede no que ela conhece: a cor do segredo não mancha o remendo.
+    const beiras = remendados.flatMap(({ remendo }) => remendo?.emendas ?? []).flatMap(({ dele, meu }) => [pontosDoQuarto(dele), pontosDoQuarto(meu)])
+    expect(beiras.length).toBeGreaterThan(0)
+    expect([...fontes, ...beiras].filter((pontos) => pontos.some(segredo) || !pontos.some(conhece))).toEqual([])
+    // Cada remendo tem o piso do lugar que ele tapa, e a marca de cada ladrilho vem inteira: um passo só, e não retalhos.
+    const ehLadrilho = (p: RegionPoint): boolean => p.y >= LADRILHO_DESDE
+    const noLadrilho = remendados.filter((q) => ehLadrilho(q.pontos[12]))
+    expect([noLadrilho.length > 0, noLadrilho.length < remendados.length]).toEqual([true, true])
+    expect(remendados.filter((q, i) => fontes[i].some((p) => ehLadrilho(p) !== ehLadrilho(q.pontos[12])))).toEqual([])
+    const passos = noLadrilho.map((q) => { const de = fontes[remendados.indexOf(q)][0]; return `${Math.round(de.x - q.pontos[0].x)},${Math.round(de.y - q.pontos[0].y)}` })
+    expect(new Set(passos).size).toBe(1)
     // O segredo à vista está tapado por inteiro, e não é um buraco: cada ponto dele que ela conhece tem desenho.
     const coberto = (p: RegionPoint): boolean => quartos.some((q) => pointInRing(p, [q.pontos[0], q.pontos[4], q.pontos[24], q.pontos[20]]))
     for (const p of [{ x: 9.35 * GRID, y: 4.15 * GRID }, { x: 4.35 * GRID, y: 10.15 * GRID }]) {
@@ -100,7 +134,7 @@ describe('a imagem de fundo que vai à jogadora', () => {
     // No fio não sai o caminho da imagem, o nome nem o id da cena, nem que há remendo.
     const noFio = pedidos.map((p) => mensagemDoFundo(p, { lado: 64, colunas: 8 }, 'data:image/webp;base64,AAAA'))
     expect(Object.keys(noFio[0]).sort()).toEqual(['casas', 'colunas', 'folha', 'lado', 'lugar', 'type'])
-    expect(JSON.stringify(noFio)).not.toMatch(/cripta|background|remendo|deC|cofre|alcapao/i)
+    expect(JSON.stringify(noFio)).not.toMatch(/cripta|background|remendo|emenda|cofre|alcapao/i)
     expect(noFio.map((m) => parseFundoPedacos({ ...m }))).toEqual(noFio)
 
     // O mestre revela a zona: só as casas dela voltam, agora com o desenho de verdade.

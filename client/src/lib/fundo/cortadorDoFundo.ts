@@ -6,7 +6,9 @@ import { convertFileSrc } from '@tauri-apps/api/core'
 import { type CasaNoFio, FOLHA_MAX, type FundoHostMessage, LADO_DA_CASA } from '../../net/protocoloDoFundo'
 import type { PedidoDeFundo } from '../../net/sessao/fundoNaSessao'
 import { FORCA_DO_FUNDO } from '../fundoDoJogador'
+import { acertarTom, detalheDaBeira } from './acertoDoTom'
 import { esquecerCopia, guardarCopia, LADO_DA_COPIA } from './aparencia'
+import type { Canto, Emenda } from './emendas'
 import { QUARTOS_POR_CASA } from './quartosDeCasa'
 
 export interface CortadorDoFundo {
@@ -43,7 +45,7 @@ export function mensagemDoFundo(pedido: PedidoDeFundo, medidas: { readonly lado:
 
 const abrirImagem = async (src: string): Promise<ImageBitmap> => createImageBitmap(await (await fetch(convertFileSrc(src))).blob())
 
-/** A cópia pequena que diz onde o chão é liso (`aparencia.ts`). Sem canvas, o remendo usa qualquer chão conhecido. */
+/** A cópia pequena que diz como é o chão (`aparencia.ts`). */
 function guardarCopiaPequena(src: string, imagem: ImageBitmap): void {
   const escala = Math.min(1, LADO_DA_COPIA / Math.max(imagem.width, imagem.height))
   const tela = document.createElement('canvas')
@@ -66,26 +68,55 @@ function comoDataUrl(blob: Blob): Promise<string> {
 
 const comoWebp = (tela: HTMLCanvasElement, qualidade: number): Promise<Blob | null> => new Promise((resolve) => tela.toBlob(resolve, 'image/webp', qualidade))
 
+/**
+ * Lê quartos da imagem já no tamanho da folha, e guarda o que leu: a mesma beira serve a uma fila inteira de remendos. `null` =
+ * o navegador não deu a tela.
+ */
+function criarLeitor(imagem: ImageBitmap, quartoNaImagem: number, lado: number): { ler: (canto: Canto) => ImageData; detalhe: (emenda: Emenda) => Float32Array } | null {
+  const tela = document.createElement('canvas')
+  tela.width = lado
+  tela.height = lado
+  const ctx = tela.getContext('2d', { willReadFrequently: true })
+  if (ctx === null) return null
+  const detalhes = new Map<string, Float32Array>()
+  const ler = ({ x, y }: Canto): ImageData => {
+    ctx.drawImage(imagem, x, y, quartoNaImagem, quartoNaImagem, 0, 0, lado, lado)
+    return ctx.getImageData(0, 0, lado, lado)
+  }
+  return {
+    ler,
+    detalhe(emenda) {
+      const { lado: doLado, dele, meu, tom } = emenda
+      const chave = [doLado, dele.x, dele.y, meu.x, meu.y, ...tom].join()
+      const guardado = detalhes.get(chave)
+      if (guardado !== undefined) return guardado
+      const lido = detalheDaBeira(ler(dele).data, ler(meu).data, lado, emenda)
+      detalhes.set(chave, lido)
+      return lido
+    },
+  }
+}
+
 /** Pinta cada quarto liberado no lugar dele na folha: o de verdade da própria casa, o remendo de onde o pedido mandar. */
 function pintarFolha(ctx: CanvasRenderingContext2D, imagem: ImageBitmap, { casas, grid }: PedidoDeFundo, lado: number, colunas: number): void {
   const quartoNaImagem = grid / QUARTOS_POR_CASA
   const quartoNaFolha = lado / QUARTOS_POR_CASA
+  const leitor = criarLeitor(imagem, quartoNaImagem, quartoNaFolha)
   casas.forEach(({ c, l, m, remendos }, i) => {
-    const deOutra = new Map(remendos.map((r) => [r.s, r]))
+    const doSegredo = new Map(remendos.map((r) => [r.s, r]))
     for (let s = 0; s < QUARTOS_POR_CASA * QUARTOS_POR_CASA; s += 1) {
       if ((m & (1 << s)) === 0) continue
-      const { deC, deL, deS } = deOutra.get(s) ?? { deC: c, deL: l, deS: s }
-      ctx.drawImage(
-        imagem,
-        deC * grid + (deS % QUARTOS_POR_CASA) * quartoNaImagem,
-        deL * grid + Math.floor(deS / QUARTOS_POR_CASA) * quartoNaImagem,
-        quartoNaImagem,
-        quartoNaImagem,
-        (i % colunas) * lado + (s % QUARTOS_POR_CASA) * quartoNaFolha,
-        Math.floor(i / colunas) * lado + Math.floor(s / QUARTOS_POR_CASA) * quartoNaFolha,
-        quartoNaFolha,
-        quartoNaFolha,
-      )
+      const remendo = doSegredo.get(s)
+      const [coluna, linha] = [s % QUARTOS_POR_CASA, Math.floor(s / QUARTOS_POR_CASA)]
+      const [x, y] = [(i % colunas) * lado + coluna * quartoNaFolha, Math.floor(i / colunas) * lado + linha * quartoNaFolha]
+      if (remendo === undefined || leitor === null) {
+        const de = remendo ?? { x: c * grid + coluna * quartoNaImagem, y: l * grid + linha * quartoNaImagem }
+        ctx.drawImage(imagem, de.x, de.y, quartoNaImagem, quartoNaImagem, x, y, quartoNaFolha, quartoNaFolha)
+        continue
+      }
+      const quarto = leitor.ler(remendo)
+      acertarTom(quarto.data, quartoNaFolha, remendo.emendas.map((emenda) => ({ ...emenda, detalhe: leitor.detalhe(emenda) })))
+      ctx.putImageData(quarto, x, y)
     }
   })
 }

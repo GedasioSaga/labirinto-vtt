@@ -3,12 +3,12 @@
  * (`remendo.ts`) copiar chão liso, e não o balcão ou a mesa que estavam por perto: o móvel repetido chama a atenção para o
  * lugar que devia passar despercebido.
  *
- * Quem abre a imagem é `cortadorDoFundo.ts`, que guarda aqui uma cópia pequena dela. Sem cópia, vale qualquer chão conhecido.
+ * Quem abre a imagem é `cortadorDoFundo.ts`, que guarda aqui uma cópia pequena dela.
  */
 import type { GradeDeQuartos } from './quartosDeCasa'
 
-/** O lado maior da cópia pequena, em px: dá alguns px por quarto até num mapa de cem casas. */
-export const LADO_DA_COPIA = 1024
+/** O lado maior da cópia pequena, em px: dá alguns px por quarto até num mapa de cem casas, e uma tábua não some nela. */
+export const LADO_DA_COPIA = 2048
 
 export interface CopiaPequena {
   readonly largura: number
@@ -23,6 +23,10 @@ export interface AparenciaDosQuartos {
   readonly cor: Float32Array
   /** O quanto o tom varia dentro do quarto: tábua lisa é pouco, prato e cadeira é muito. */
   readonly aspereza: Float32Array
+  /** A maior diferença de cor para um quarto encostado: a beira da mesa dá um salto, o meio do chão não. */
+  readonly salto: Float32Array
+  /** De onde saiu a medida: o encaixe fino do remendo compara px com px. */
+  readonly copia: CopiaPequena
 }
 
 const copias = new Map<string, CopiaPequena>()
@@ -31,7 +35,22 @@ const medidas = new WeakMap<CopiaPequena, { readonly lado: number; readonly apar
 export const guardarCopia = (src: string, copia: CopiaPequena): void => void copias.set(src, copia)
 export const esquecerCopia = (src: string): void => void copias.delete(src)
 
-export function medirQuartos({ largura, altura, escala, px }: CopiaPequena, grade: GradeDeQuartos): AparenciaDosQuartos {
+function medirSaltos(cor: Float32Array, { colunas, linhas }: GradeDeQuartos): Float32Array {
+  const salto = new Float32Array(colunas * linhas)
+  const comparar = (a: number, b: number): void => {
+    const d = Math.hypot(cor[a * 3] - cor[b * 3], cor[a * 3 + 1] - cor[b * 3 + 1], cor[a * 3 + 2] - cor[b * 3 + 2])
+    salto[a] = Math.max(salto[a], d)
+    salto[b] = Math.max(salto[b], d)
+  }
+  for (let q = 0; q < salto.length; q += 1) {
+    if ((q + 1) % colunas !== 0) comparar(q, q + 1)
+    if (q + colunas < salto.length) comparar(q, q + colunas)
+  }
+  return salto
+}
+
+function medirQuartos(copia: CopiaPequena, grade: GradeDeQuartos): AparenciaDosQuartos {
+  const { largura, altura, escala, px } = copia
   const total = grade.colunas * grade.linhas
   const cor = new Float32Array(total * 3)
   const aspereza = new Float32Array(total)
@@ -57,7 +76,7 @@ export function medirQuartos({ largura, altura, escala, px }: CopiaPequena, grad
     cor.set([r / n, g / n, b / n], q * 3)
     aspereza[q] = Math.sqrt(Math.max(0, tom2 / n - (tom / n) ** 2))
   }
-  return { cor, aspereza }
+  return { cor, aspereza, salto: medirSaltos(cor, grade), copia }
 }
 
 /** A aparência da imagem na grade deste mapa. `null` = ela ainda não foi aberta para cortar. */
@@ -69,35 +88,4 @@ export function aparenciaDe(src: string, grade: GradeDeQuartos): AparenciaDosQua
   const aparencia = medirQuartos(copia, grade)
   medidas.set(copia, { lado: grade.lado, aparencia })
   return aparencia
-}
-
-/** Até quantos quartos em volta do que se vai tapar se olha o chão. */
-const EM_VOLTA = 3
-/** Com menos chão que isto em volta, não dá para dizer como ele é. */
-const AMOSTRA_MINIMA = 6
-/** A maior diferença de cor, de 0 a 441 (do preto ao branco). */
-const COR_PARECIDA = 22
-/** Quantas vezes mais áspero que o chão em volta ainda passa por chão, e o piso disso em mapa muito liso. */
-const ASPEREZA_PARECIDA = 1.5
-const ASPEREZA_LIVRE = 3
-
-const doMeio = (valores: number[]): number => valores.sort((a, b) => a - b)[Math.floor(valores.length / 2)]
-
-/** Diz se um quarto se parece com o chão em volta dos quartos por tapar. Sem chão bastante em volta, todos servem. */
-export function chaoParecido({ cor, aspereza }: AparenciaDosQuartos, grade: GradeDeQuartos, alvos: readonly number[], empresta: (quarto: number) => boolean): (quarto: number) => boolean {
-  const volta = new Set<number>()
-  for (const alvo of alvos) {
-    const [coluna, linha] = [alvo % grade.colunas, Math.floor(alvo / grade.colunas)]
-    for (let l = Math.max(0, linha - EM_VOLTA); l <= Math.min(grade.linhas - 1, linha + EM_VOLTA); l += 1) {
-      for (let c = Math.max(0, coluna - EM_VOLTA); c <= Math.min(grade.colunas - 1, coluna + EM_VOLTA); c += 1) {
-        const q = l * grade.colunas + c
-        if (empresta(q)) volta.add(q)
-      }
-    }
-  }
-  if (volta.size < AMOSTRA_MINIMA) return () => true
-  const quartos = [...volta]
-  const [r, g, b] = [0, 1, 2].map((canal) => doMeio(quartos.map((q) => cor[q * 3 + canal])))
-  const teto = Math.max(ASPEREZA_LIVRE, doMeio(quartos.map((q) => aspereza[q])) * ASPEREZA_PARECIDA)
-  return (q) => aspereza[q] <= teto && Math.hypot(cor[q * 3] - r, cor[q * 3 + 1] - g, cor[q * 3 + 2] - b) <= COR_PARECIDA
 }

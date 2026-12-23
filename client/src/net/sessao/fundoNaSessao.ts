@@ -1,8 +1,11 @@
 import { fundoQueVaiAoJogador, forcaDoFundo } from '../../lib/fundoDoJogador'
-import { aparenciaDe, chaoParecido } from '../../lib/fundo/aparencia'
+import { aparenciaDe } from '../../lib/fundo/aparencia'
+import { chaoLivre } from '../../lib/fundo/chaoEmVolta'
 import { DE_VERDADE, NADA, quartosComParede, quartosDaJogadora, REMENDO } from '../../lib/fundo/conhecido'
+import { type Emenda, emendasDosRemendos } from '../../lib/fundo/emendas'
+import type { Passo } from '../../lib/fundo/passoDoRemendo'
 import { type GradeDeQuartos, gradeDeQuartos, QUARTOS_POR_CASA } from '../../lib/fundo/quartosDeCasa'
-import { escolherRemendos, type Passo } from '../../lib/fundo/remendo'
+import { escolherRemendos } from '../../lib/fundo/remendo'
 import { activeConcealZones } from '../../lib/nevoa/salaSecreta'
 import { mapaDoPiso } from '../../lib/pisos'
 import type { MapData, RegionPoint, Wall } from '../../types/map'
@@ -18,12 +21,13 @@ import type { PlayerStatus } from './tiposDosPedidos'
  * imagem (`lib/fundo/cortadorDoFundo.ts`).
  */
 
-/** Um quarto da casa que ela não pode ver, tapado com o quarto de outra casa. */
+/** Um quarto da casa que ela não pode ver, tapado com um pedaço do mesmo tamanho de chão que ela conhece. */
 export interface RemendoDaCasa {
   readonly s: number
-  readonly deC: number
-  readonly deL: number
-  readonly deS: number
+  /** O canto do pedaço copiado, em px do mapa. */
+  readonly x: number
+  readonly y: number
+  readonly emendas: readonly Emenda[]
 }
 
 export interface CasaPedida {
@@ -67,8 +71,11 @@ interface Mandado {
   /** O que cada quarto deve ser agora. */
   quer: Uint8Array
   /** De onde vem o desenho de cada remendo: o mesmo em todo reenvio da casa. */
-  readonly fontes: Map<number, number>
-  passos: readonly Passo[]
+  readonly passos: Map<number, Passo>
+  /** Como o tom de cada remendo ainda por mandar encontra o que está em volta. */
+  emendas: ReadonlyMap<number, readonly Emenda[]>
+  /** As dos que já foram, para sempre as mesmas: reenviar um remendo com outra cara diria que ali não é a imagem. */
+  readonly emendasQueForam: Map<number, readonly Emenda[]>
   /** As casas com algo por mandar, da mais perto à mais longe. */
   fila: number[]
   /** A última tela já lida: a mesma tela não é varrida de novo. */
@@ -88,7 +95,8 @@ function casaDoQuarto(quarto: number, grade: GradeDeQuartos): { c: number; l: nu
   return { c, l, s: (linha - l * QUARTOS_POR_CASA) * QUARTOS_POR_CASA + (coluna - c * QUARTOS_POR_CASA) }
 }
 
-const temNovidade = ({ foi, quer }: Mandado, quarto: number): boolean => (quer[quarto] !== NADA && foi[quarto] === NADA) || (quer[quarto] === DE_VERDADE && foi[quarto] === REMENDO)
+const temNovidade = ({ foi, quer }: Mandado, quarto: number): boolean =>
+  quer[quarto] !== NADA && (foi[quarto] === NADA || (foi[quarto] === REMENDO && quer[quarto] === DE_VERDADE))
 
 /** As casas com novidade, da mais perto das fichas dela à mais longe: a tela enche a partir de onde ela está. */
 function casasPorMandar(mandado: Mandado, fichas: readonly RegionPoint[]): number[] {
@@ -109,7 +117,7 @@ function casasPorMandar(mandado: Mandado, fichas: readonly RegionPoint[]): numbe
 
 /** A casa inteira como ela deve ficar, já anotada como mandada: na tela dela, a casa que volta troca a de antes. */
 function tirarCasa(mandado: Mandado, casa: number): CasaPedida {
-  const { grade, foi, quer, fontes } = mandado
+  const { grade, foi, quer, passos, emendas, emendasQueForam } = mandado
   const colunas = grade.colunas / QUARTOS_POR_CASA
   const [c, l] = [casa % colunas, Math.floor(casa / colunas)]
   let m = 0
@@ -119,10 +127,11 @@ function tirarCasa(mandado: Mandado, casa: number): CasaPedida {
     if (temNovidade(mandado, quarto)) foi[quarto] = quer[quarto]
     if (foi[quarto] === NADA) continue
     m |= 1 << s
-    const fonte = foi[quarto] === REMENDO ? fontes.get(quarto) : undefined
-    if (fonte === undefined) continue
-    const de = casaDoQuarto(fonte, grade)
-    remendos.push({ s, deC: de.c, deL: de.l, deS: de.s })
+    const passo = foi[quarto] === REMENDO ? passos.get(quarto) : undefined
+    if (passo === undefined) continue
+    const daBeira = emendasQueForam.get(quarto) ?? emendas.get(quarto) ?? []
+    emendasQueForam.set(quarto, daBeira)
+    remendos.push({ s, x: ((quarto % grade.colunas) + passo.dx) * grade.lado, y: (Math.floor(quarto / grade.colunas) + passo.dy) * grade.lado, emendas: daBeira })
   }
   return { c, l, m, remendos }
 }
@@ -148,26 +157,20 @@ export function criarFundoNaSessao(ctx: ContextoDoFundoNaSessao): { metodosDoFun
       secretas: [...(memory.secretasFechadas?.values() ?? [])],
       zonas: activeConcealZones(map).filter((zona) => ctx.secretReveals.get(zona.id)?.has(playerId) !== true),
     })
-    const paredes = comParede(map, mandado.grade)
+    const tapados = quartos.map((quarto) => (quarto === REMENDO ? 1 : 0))
     const alvos: number[] = []
-    quartos.forEach((quarto, q) => {
-      if (quarto === REMENDO && !mandado.fontes.has(q)) alvos.push(q)
+    tapados.forEach((tapado, q) => {
+      if (tapado === 1 && !mandado.passos.has(q)) alvos.push(q)
     })
-    if (alvos.length > 0) {
-      const livre = (q: number): boolean => emprestam[q] === 1 && paredes[q] === 0
-      const aparencia = aparenciaDe(mandado.src, mandado.grade)
-      const parecido = aparencia === null ? () => true : chaoParecido(aparencia, mandado.grade, alvos, livre)
-      const { fontes, passosUsados } = escolherRemendos({
-        grade: mandado.grade,
-        alvos,
-        bom: (q) => livre(q) && parecido(q),
-        serve: (q) => emprestam[q] === 1,
-        passosUsados: mandado.passos,
-      })
-      for (const [alvo, fonte] of fontes) mandado.fontes.set(alvo, fonte)
-      mandado.passos = passosUsados
-      // Sem chão conhecido de onde copiar, o quarto espera: melhor vazio agora do que contar o segredo.
-      for (const alvo of alvos) if (!fontes.has(alvo)) quartos[alvo] = NADA
+    const emVolta = { tapados, emprestam, paredes: comParede(map, mandado.grade) }
+    const aparencia = tapados.includes(1) ? aparenciaDe(mandado.src, mandado.grade) : null
+    if (aparencia !== null && alvos.length > 0) {
+      for (const [alvo, passo] of escolherRemendos({ grade: mandado.grade, aparencia, quartos: emVolta, alvos, tapadosAntes: mandado.passos })) mandado.passos.set(alvo, passo)
+    }
+    // Sem chão conhecido de onde copiar, o quarto espera: melhor vazio agora do que contar o segredo.
+    for (const alvo of alvos) if (!mandado.passos.has(alvo)) quartos[alvo] = NADA
+    if (aparencia !== null) {
+      mandado.emendas = emendasDosRemendos({ grade: mandado.grade, aparencia, quartos, passos: mandado.passos, jaForam: mandado.emendasQueForam, livre: (quarto) => chaoLivre(emVolta, quarto) })
     }
     mandado.quer = quartos
     const minhas = new Set(ctx.ownership[playerId] ?? [])
@@ -201,7 +204,7 @@ export function criarFundoNaSessao(ctx: ContextoDoFundoNaSessao): { metodosDoFun
     const mandado: Mandado =
       antes !== undefined && antes.lugar === memory.place
         ? antes
-        : { lugar: memory.place, src, grid, grade, forca: null, foi: vazia(), quer: vazia(), fontes: new Map(), passos: [], fila: [], visao: null, explorado: null }
+        : { lugar: memory.place, src, grid, grade, forca: null, foi: vazia(), quer: vazia(), passos: new Map(), emendas: new Map(), emendasQueForam: new Map(), fila: [], visao: null, explorado: null }
     mandados.set(clientId, mandado)
     if (mandado.visao !== memory.vision || mandado.explorado !== memory.sentExplored) reler(mandado, mapaDoPiso(scene.map, 0), memory, playerId)
     const forca = forcaDoFundo(scene.map)
