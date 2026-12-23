@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { CloseIcon } from '../icons'
 import { Botao } from './Botao'
@@ -57,6 +57,9 @@ export function Dialogo({ aberto, titulo, onFechar, pequeno, cena, alerta, focoI
   const apertouNoFundo = useRef(false)
   const [montado, setMontado] = useState(aberto)
   if (aberto && !montado) setMontado(true)
+  // Cada abertura começa do zero: reaberto no meio da saída, o conteúdo ainda estava montado e trazia o rascunho cancelado.
+  const [abertura, setAbertura] = useState({ vez: 0, aberto })
+  if (abertura.aberto !== aberto) setAbertura({ vez: aberto ? abertura.vez + 1 : abertura.vez, aberto })
   const saindo = !aberto && montado
 
   useEffect(() => {
@@ -162,7 +165,7 @@ export function Dialogo({ aberto, titulo, onFechar, pequeno, cena, alerta, focoI
           </Botao>
         </div>
         <div ref={corpo} className="gr-dlg__corpo">
-          {children}
+          <Fragment key={abertura.vez}>{children}</Fragment>
         </div>
       </div>
     </div>,

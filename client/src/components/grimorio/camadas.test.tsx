@@ -2,7 +2,7 @@ import { act, useRef, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Balao } from './Balao'
-import { SAIDA_DO_POP_MS } from './comum'
+import { SAIDA_DO_DIALOGO_MS, SAIDA_DO_POP_MS } from './comum'
 import { Dialogo } from './Dialogo'
 import { MenuItem, Pop } from './Pop'
 import { Torrada } from './Torrada'
@@ -235,6 +235,17 @@ describe('Dialogo', () => {
     mouse(um('.gr-dlg-fundo'), 'mouseup')
     passar(140)
     expect(no('[role="alertdialog"]')).not.toBeNull()
+  })
+
+  it('reaberto no meio da saída, começa do zero: o rascunho cancelado não volta', () => {
+    montar(<DialogoDeTeste />)
+    abrirDialogo()
+    um<HTMLInputElement>('input').value = 'rascunho'
+    act(() => botao('Fechar').click())
+    passar(SAIDA_DO_DIALOGO_MS / 2)
+    abrirDialogo()
+    expect(um<HTMLInputElement>('input').value).toBe('')
+    expect(document.activeElement).toBe(um('input'))
   })
 })
 
