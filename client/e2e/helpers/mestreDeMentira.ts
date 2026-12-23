@@ -2,6 +2,17 @@ import { expect, type Page } from '@playwright/test'
 import { abrirOMenuInicial } from './menuInicial'
 import { segurarOVite } from './vigiaDoVite'
 
+declare global {
+  interface Window {
+    /** O `write_file` do app de mentira: o arquivo fica com o ajudante, que o serve em `MIDIA_NA_PAGINA`. */
+    __guardarArquivoDeMentira?: (caminho: string, base64: string) => Promise<void>
+  }
+}
+
+/** A pasta da mídia no disco de mentira, e o endereço por onde a página a lê. */
+const MIDIA_NO_DISCO = 'C:/appdata/midia/'
+const MIDIA_NA_PAGINA = '/midia-de-mentira/'
+
 /**
  * O APP DO MESTRE no navegador, em modo Tauri de mentira: `window.isTauri`
  * ligado e um `__TAURI_INTERNALS__` com disco em memória (os arquivos dados)
@@ -20,8 +31,19 @@ export async function abrirAventuraDeMentira(
   /** Endereço do app (ex. `/?obra=meio-termo` para a obra do Meio-Termo). */
   endereco = '/',
 ): Promise<void> {
+  // As imagens que o app grava na mídia (desde e944a154a, 23/12/2026, ele desenha as dos itens da Alquimia ao abrir) voltam
+  // para a tela: a ponte de arquivos do Tauri dá um endereço que a página lê, e o caminho cru do disco ela recusa. O que
+  // ninguém gravou responde 404, e o erro aparece no console como apareceria no app.
+  const gravados = new Map<string, string>()
+  await page.exposeFunction('__guardarArquivoDeMentira', (caminho: string, base64: string) => {
+    gravados.set(caminho, base64)
+  })
+  await page.route(`**${MIDIA_NA_PAGINA}*`, (rota) => {
+    const base64 = gravados.get(MIDIA_NO_DISCO + new URL(rota.request().url()).pathname.slice(MIDIA_NA_PAGINA.length))
+    return base64 === undefined ? rota.fulfill({ status: 404 }) : rota.fulfill({ body: Buffer.from(base64, 'base64'), contentType: 'image/png' })
+  })
   await page.addInitScript(
-    ({ arquivos, codigo }: { arquivos: Record<string, string>; codigo: string }) => {
+    ({ arquivos, codigo, midiaNoDisco, midiaNaPagina }: { arquivos: Record<string, string>; codigo: string; midiaNoDisco: string; midiaNaPagina: string }) => {
       const textos: Record<string, string> = { ...arquivos }
       const pastas = new Set<string>()
       const semBarraFinal = (p: string): string => p.replace(/[/]+$/, '')
@@ -42,7 +64,7 @@ export async function abrirAventuraDeMentira(
       janela.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: (_event: string, id: number) => ouvintes.delete(id) }
       janela.__TAURI_INTERNALS__ = {
         metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
-        convertFileSrc: (caminho: string) => String(caminho),
+        convertFileSrc: (caminho: string) => String(caminho).replace(midiaNoDisco, midiaNaPagina),
         transformCallback: (cb: Ouvinte) => {
           proximoId += 1
           callbacks.set(proximoId, cb)
@@ -80,6 +102,9 @@ export async function abrirAventuraDeMentira(
             case 'plugin:fs|write_text_file':
               if (args instanceof Uint8Array) textos[decodeURIComponent(options?.headers?.path ?? '')] = new TextDecoder().decode(args)
               return null
+            case 'plugin:fs|write_file':
+              if (args instanceof Uint8Array) await window.__guardarArquivoDeMentira?.(decodeURIComponent(options?.headers?.path ?? ''), btoa(Array.from(args, (b) => String.fromCharCode(b)).join('')))
+              return null
             case 'plugin:fs|read_text_file': {
               const caminho = String(a.path)
               if (!(caminho in textos)) throw new Error(`arquivo não existe: ${caminho}`)
@@ -114,7 +139,7 @@ export async function abrirAventuraDeMentira(
         },
       }
     },
-    { arquivos, codigo },
+    { arquivos, codigo, midiaNoDisco: MIDIA_NO_DISCO, midiaNaPagina: MIDIA_NA_PAGINA },
   )
   // O HMR do vite segurado (`vigiaDoVite.ts`): a edição de outro agente em `src/` não recarrega o app no meio do teste.
   await segurarOVite(page, 'mestre')
