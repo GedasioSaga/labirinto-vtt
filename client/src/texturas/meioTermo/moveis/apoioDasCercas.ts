@@ -282,7 +282,7 @@ export interface Rolico {
 const [DE_LADO, DE_CIMA] = [0.785, 0.62]
 
 /** O tom (0 a 1) de um pau roliço em `l` (-1 a 1, de través), com a luz vindo do lado `daLuz`. */
-const luzDoRolico = (l: number, daLuz: number): number => limitar01(0.14 + 0.86 * (l * daLuz * DE_LADO + Math.sqrt(Math.max(0, 1 - l * l)) * DE_CIMA))
+export const luzDoRolico = (l: number, daLuz: number): number => limitar01(0.14 + 0.86 * (l * daLuz * DE_LADO + Math.sqrt(Math.max(0, 1 - l * l)) * DE_CIMA))
 
 /** A forma de um pau de `de` a `ate`, afinando, com as pontas cortadas retas. */
 export function pauRolico({ de: [ax, ay], ate, r, rDaPonta = r, sem }: Pick<Rolico, 'de' | 'ate' | 'r' | 'rDaPonta' | 'sem'>): Forma {
