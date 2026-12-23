@@ -158,6 +158,8 @@ describe('LivroDoMestre — lombada, recolher e topo', () => {
     expect(itensDoMenu()).toEqual([
       'Abrir…',
       'Importar mapa (pasta)…',
+      // Item 27 (22/12/2026): o mapa feito em outro programa.
+      'Importar mapa pronto (.dd2vtt, .uvtt)…',
       'Exportar mapa (pasta)…',
       'Exportar imagem (PNG)…',
       'Importar imagem de fundo…',
