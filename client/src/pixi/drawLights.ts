@@ -1,10 +1,14 @@
-import { Color, Container, FillGradient, Graphics } from 'pixi.js'
+import { Color, Container, FillGradient, Graphics, type Texture } from 'pixi.js'
 import type { Light, RegionPoint } from '../types/map'
 import { SELECTION_COLOR } from './constants'
 import { LIGHT_HIT_RADIUS } from '../lib/selectionHitTest'
 import { computeVisibility, type Segment } from '../lib/visibility'
-import { agoraDosRitmos, forcaDoRitmo, minimoDoRitmo } from '../lib/ritmoDaLuz'
+import { agoraDosRitmos, ehAnimacaoNova, forcaDoRitmo, minimoDoRitmo } from '../lib/ritmoDaLuz'
+import { nivelDaMusicaAgora } from '../lib/sons/nivelDaMusica'
+import { quadroDaAnimacao } from '../regras/luz/animacoes'
 import { areaDaLuz } from '../regras/luz/formaDaLuz'
+import { criarClaroVivo, criarTexturasDosDesenhos, type ClaroVivo } from './luz/claroVivo'
+import { matrizRedonda, texturaPintada } from './luz/quedas'
 import { criarQuedasDaForma } from './luz/quedasDaForma'
 
 /** De quanto em quanto tempo o halo com ritmo troca de força, em ms (o passo do mapa de luz). */
@@ -103,6 +107,8 @@ interface Halo {
   sombra: Graphics
   /** TINGE O OBJETO: o disco que pinta o próprio objeto da cor do brilho; vazio quando a luz não tinge. */
   nucleo: Graphics
+  /** O claro da luz animada (`luz/claroVivo.ts`), no lugar do `halo`; `null` na luz parada e nos quatro ritmos de antes. */
+  vivo: ClaroVivo | null
 }
 
 /** O núcleo que tinge: cheio no meio do objeto, apagando até a beira dele. */
@@ -151,6 +157,9 @@ export function createLightsRenderer(): LightsRenderer {
   const cache = new Map<string, FillGradient>()
   const polygons = new Map<string, PolygonCache>()
   const quedasDaForma = criarQuedasDaForma(quedaDoHalo)
+  // Só nascem com uma luz animada: a queda do halo numa textura (o gradiente não gira nem encolhe) e os desenhos.
+  const texturasDosDesenhos = criarTexturasDosDesenhos()
+  let texturaDoHalo: Texture | null = null
   const halos: Halo[] = []
   let markers: Graphics | null = null
 
@@ -161,7 +170,7 @@ export function createLightsRenderer(): LightsRenderer {
       const halo = new Graphics()
       // Multiplica: o objeto embaixo fica da cor do brilho sem perder o desenho (madeira, ferragem, sombra).
       const nucleo = new Graphics({ blendMode: 'multiply', visible: false })
-      halos.push({ halo, sombra, nucleo })
+      halos.push({ halo, sombra, nucleo, vivo: null })
       container.addChild(sombra, halo, nucleo)
     }
     if (markers === null) markers = new Graphics()
@@ -187,16 +196,42 @@ export function createLightsRenderer(): LightsRenderer {
   function pintarNucleo(nucleo: Graphics, light: Light, usados: Set<string>): void {
     const tinge = light.tingeDoObjeto
     if (tinge === undefined || !(tinge.raio > 0) || !(tinge.forca > 0)) return
-    const chave = `nucleo|${new Color(light.color).toHex()}`
+    // A luz animada pode trocar de cor: o disco é branco, e a cor de agora entra por cima dele.
+    const cor = ehAnimacaoNova(light.ritmo) ? '#ffffff' : light.color
+    const chave = `nucleo|${new Color(cor).toHex()}`
     let gradiente = cache.get(chave)
     if (!gradiente) {
-      gradiente = criarGradienteDoNucleo(light.color)
+      gradiente = criarGradienteDoNucleo(cor)
       cache.set(chave, gradiente)
     }
     usados.add(chave)
     nucleo.circle(light.x, light.y, tinge.raio).fill(gradiente)
     nucleo.visible = true
+    nucleo.tint = 0xffffff
     nucleo.alpha = light.ritmo === undefined ? tinge.forca : 0
+  }
+
+  /** O claro de uma luz animada, no lugar do halo dela: a mesma queda e a mesma força no centro. */
+  function animarHalo(light: Light, occluders: Segment[]): ClaroVivo {
+    const inteiro = clipPolygon(light, occluders)
+    const { forma } = light
+    const claro = criarClaroVivo(
+      { x: light.x, y: light.y, raio: light.radius, poligono: areaDaLuz(light, inteiro), poligonoInteiro: inteiro, ...(forma !== undefined ? { forma } : {}) },
+      {
+        queda(x, y, raio) {
+          if (forma !== undefined) return quedasDaForma.deitar({ x, y, forma }, raio, 0)
+          texturaDoHalo ??= texturaPintada((t) => {
+            const queda = t < 1 ? quedaDoHalo(t) : 0
+            return [queda, queda]
+          })
+          return { texture: texturaDoHalo, matrix: matrizRedonda(x, y, raio) }
+        },
+        desenho: (figura) => texturasDosDesenhos.de(figura, 0),
+        cor: (cor) => cor,
+        mistura: 'normal',
+      },
+    )
+    return claro
   }
 
   /** Luzes e obstáculos da última pintura dos halos; `null` = nada pintado ainda. */
@@ -209,7 +244,7 @@ export function createLightsRenderer(): LightsRenderer {
   }
 
   /** Halos (gradiente + recorte por parede) e a coleta de gradientes e recortes fora de uso. */
-  function drawHalos(lights: Light[], occluders: Segment[]): void {
+  function drawHalos(container: Container, lights: Light[], occluders: Segment[]): void {
     const usedGradients = new Set<string>()
     const usedPolygons = new Set<string>()
     quedasDaForma.comecar()
@@ -221,10 +256,21 @@ export function createLightsRenderer(): LightsRenderer {
       nucleo.clear()
       nucleo.visible = false
       halo.mask = null
+      halos[i].vivo?.destruir()
+      halos[i].vivo = null
       const light: Light | undefined = lights[i]
       // ESTADO DO MUNDO: apagada pelo estado ("energia desligada") não ilumina.
       if (light === undefined || !(light.radius > 0) || light.apagada === true) {
         halo.visible = false
+        continue
+      }
+      if (ehAnimacaoNova(light.ritmo)) {
+        halo.visible = false
+        usedPolygons.add(lightShapeKey(light))
+        const vivo = animarHalo(light, occluders)
+        halos[i].vivo = vivo
+        container.addChildAt(vivo.no, container.getChildIndex(halo))
+        pintarNucleo(nucleo, light, usedGradients)
         continue
       }
       halo.visible = true
@@ -275,12 +321,22 @@ export function createLightsRenderer(): LightsRenderer {
     const passo = reduzido ? -1 : Math.floor(agoraDosRitmos() / PASSO_DO_RITMO_MS)
     if (passo === passoDoRitmo) return
     passoDoRitmo = passo
+    const nivel = !reduzido && lastHalos.lights.some((light) => light.ritmo?.tipo === 'musica') ? nivelDaMusicaAgora() : null
     lastHalos.lights.forEach((light, i) => {
       if (light.ritmo === undefined) return
-      const { halo, nucleo } = halos[i]
-      const forca = forcaDoRitmo(light.ritmo, passo * PASSO_DO_RITMO_MS, light.id, reduzido)
-      const alfa = Math.round(forca * 100) / 100
-      if (halo.visible && halo.alpha !== alfa) halo.alpha = alfa
+      const { halo, nucleo, vivo } = halos[i]
+      let forca: number
+      if (vivo === null) {
+        forca = forcaDoRitmo(light.ritmo, passo * PASSO_DO_RITMO_MS, light.id, reduzido)
+        const alfa = Math.round(forca * 100) / 100
+        if (halo.visible && halo.alpha !== alfa) halo.alpha = alfa
+      } else {
+        const cor = new Color(light.color).toNumber()
+        const quadro = quadroDaAnimacao(light.ritmo, passo * PASSO_DO_RITMO_MS, light.id, cor, reduzido, nivel)
+        forca = quadro.forca
+        vivo.por(quadro, cor, clamp01(light.intensity) * LIGHT_GRADIENT_STOPS[0].alphaPerIntensity)
+        nucleo.tint = quadro.cor ?? cor
+      }
       if (!nucleo.visible || light.tingeDoObjeto === undefined) return
       // O objeto toma a cor só no que o brilho sobe acima do mínimo: no vale ele fica com a cor dele.
       const minimo = minimoDoRitmo(light.ritmo) / 100
@@ -296,9 +352,10 @@ export function createLightsRenderer(): LightsRenderer {
     const markersGraphics = ensureHalos(container, lights.length)
     if (semHalo) {
       // À noite o mapa de luz já tinge o objeto: o núcleo sai junto do halo.
-      for (const { halo, nucleo } of halos) {
+      for (const { halo, nucleo, vivo } of halos) {
         halo.visible = false
         nucleo.visible = false
+        if (vivo !== null) vivo.no.visible = false
       }
       // A volta do halo repinta tudo (`drawHalos` refaz o `visible` de cada um).
       lastHalos = null
@@ -307,7 +364,7 @@ export function createLightsRenderer(): LightsRenderer {
       // (item a item — o filtro de camada devolve lista nova a cada redesenho)
       // e os mesmos obstáculos, só o marcador em px de tela é refeito.
       if (!sameHalos(lights, occluders)) {
-        drawHalos(lights, occluders)
+        drawHalos(container, lights, occluders)
         passoDoRitmo = null
       }
       lastHalos = { lights: [...lights], occluders }
@@ -334,7 +391,14 @@ export function createLightsRenderer(): LightsRenderer {
     for (const gradient of cache.values()) gradient.destroy()
     cache.clear()
     polygons.clear()
+    for (const entrada of halos) {
+      entrada.vivo?.destruir()
+      entrada.vivo = null
+    }
     quedasDaForma.destruir()
+    texturasDosDesenhos.destruir()
+    texturaDoHalo?.destroy(true)
+    texturaDoHalo = null
     // Gradientes destruídos: o próximo draw precisa repintar os halos.
     lastHalos = null
   }

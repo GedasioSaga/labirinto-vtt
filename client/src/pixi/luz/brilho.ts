@@ -12,6 +12,7 @@ import { deslocamentoDaChama } from '../../lib/mobilia/vistaTresQuartos'
 import { rotationTrig } from '../../lib/roomRotation'
 import { cortarPelaJanela } from '../../regras/olharParaBaixo'
 import type { MapData, Prop, TipoMobilia } from '../../types/map'
+import type { TipoDeRitmoDaLuz } from '../../types/mapa/luzes'
 import type { LuzNoMapa } from './partePura'
 import { matrizRedonda } from './quedas'
 import { corDoBrilho } from './realce'
@@ -70,9 +71,12 @@ export function brilhoDoObjeto(fogo: FogoQueBrilha, alcance: number, casa: numbe
   }
 }
 
-/** A luz posta à mão ou de um item: só a que queima ("Crepita como fogo" ou o ritmo Crepita). A luz de ambiente não tem chama. */
+/** As animações de luz que são de uma chama. */
+const RITMOS_QUE_QUEIMAM: ReadonlySet<TipoDeRitmoDaLuz> = new Set<TipoDeRitmoDaLuz>(['crepita', 'vela', 'tocha', 'brasa'])
+
+/** A luz posta à mão ou de um item: só a que queima ("Crepita como fogo" ou uma animação de fogo). A luz de ambiente não tem chama. */
 export function brilhoDaLuz(luz: Pick<LuzNoMapa, 'x' | 'y' | 'crepita' | 'ritmo'>, alcance: number, casa: number | undefined): OndeBrilha | null {
-  const queima = luz.crepita === true || luz.ritmo?.tipo === 'crepita'
+  const queima = luz.crepita === true || (luz.ritmo !== undefined && RITMOS_QUE_QUEIMAM.has(luz.ritmo.tipo))
   return queima ? { x: luz.x, y: luz.y, raio: raioDoBrilho(alcance, casa, 0) } : null
 }
 

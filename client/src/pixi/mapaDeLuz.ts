@@ -3,10 +3,13 @@ import type { Light, LuzViva, MapData, RegionPoint, RitmoDaLuz } from '../types/
 import { fogoAcendeLuz, luzesDosCarimbos, type CarimboQueIlumina, type FogoQueIlumina } from '../lib/luzDoFogo'
 import { anguloDoFacho, cunhasDoFacho, type FachoQueGira } from '../lib/fachoDoFarol'
 import { forcaDaLuzViva } from '../lib/luzViva'
-import { agoraDosRitmos, faseDoId, forcaDoRitmo, tremorDoFogo } from '../lib/ritmoDaLuz'
+import { agoraDosRitmos, ehAnimacaoNova, faseDoId, forcaDoRitmo, tremorDoFogo } from '../lib/ritmoDaLuz'
+import { nivelDaMusicaAgora } from '../lib/sons/nivelDaMusica'
 import type { Segment } from '../lib/visibility'
+import { quadroDaAnimacao } from '../regras/luz/animacoes'
 import type { Arco } from './fichas/moldura/texturasDaMoldura'
 import { brilhoDaLuz, brilhoDoObjeto, conteudoDoBrilho, desenharBrilho, type FogoQueBrilha, type OndeBrilha } from './luz/brilho'
+import { criarClaroVivo, criarTexturasDosDesenhos, type ClaroVivo } from './luz/claroVivo'
 import {
   ALFA_DO_FIO,
   BRANCO,
@@ -193,6 +196,8 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   const quedaViva = criarQuedaViva()
   // A queda da luz com raio claro ou cone (`Light.forma`): uma textura por forma. Sem elas, nada é criado.
   const quedasDaForma = criarQuedasDaForma()
+  // Os desenhos das luzes animadas (fachos, anéis, espiral, névoa): cada um só é pintado quando uma luz o usa.
+  const texturasDosDesenhos = criarTexturasDosDesenhos()
   const porCima = criarPorCimaDaTinta(renderizador)
   let realce = 0
   // `dynamic`: sem ele o Sprite do Pixi não ouve o `resize` da textura e guarda o
@@ -239,6 +244,8 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   let luzesQueCrepitamNoPalco: { desenho: Graphics; fase: number; forca: number; brilho: Graphics | null; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
   // As luzes com ritmo (`Light.ritmo`), no mesmo palco das que crepitam, cada uma na sua conta.
   let luzesComRitmoNoPalco: { desenho: Graphics; filtro: Graphics; brilho: Graphics | null; id: string; ritmo: RitmoDaLuz; forca: number; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
+  // As que além da força mudam de tamanho, de lugar, de cor ou de desenho (`regras/luz/animacoes.ts`).
+  let luzesVivasNoPalco: { claro: ClaroVivo; brilho: Graphics | null; id: string; ritmo: RitmoDaLuz; cor: number; forca: number; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
   let passoDoRitmo = RITMO_POR_DESENHAR
   let versaoDoRitmo = 0
   // Os fachos do farol, um Graphics por farol (as cunhas dele), redesenhado a cada passo do giro.
@@ -265,7 +272,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   let chaveDoContorno: string | null = null
 
   /** A queda desta luz com esta força de realce, já no lugar. */
-  function quedaDe(luz: LuzNoMapa, forca: number): { texture: Texture; matrix: Matrix } {
+  function quedaDe(luz: Pick<LuzNoMapa, 'x' | 'y' | 'raio' | 'forma'>, forca: number): { texture: Texture; matrix: Matrix } {
     if (luz.forma !== undefined) return quedasDaForma.deitar({ x: luz.x, y: luz.y, forma: luz.forma }, luz.raio, forca)
     return { texture: forca > 0 ? quedaViva.textura : queda, matrix: matrizRedonda(luz.x, luz.y, luz.raio) }
   }
@@ -282,6 +289,18 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     const desenho = desenharBrilho(luz, onde, nevoaDaChama)
     porCima.brilhos.addChild(desenho)
     return desenho
+  }
+
+  /** O claro de uma luz animada, na mesma queda e na mesma cor das outras. O `bater` o põe no quadro de agora. */
+  function animar(luz: LuzNoMapa): ClaroVivo {
+    const comQueda = (forca: number) => (x: number, y: number, raio: number) => quedaDe({ x, y, raio, ...(luz.forma !== undefined ? { forma: luz.forma } : {}) }, forca)
+    return criarClaroVivo(luz, {
+      queda: comQueda(realce),
+      desenho: (figura) => texturasDosDesenhos.de(figura, realce),
+      cor: (cor) => corViva(cor, realce),
+      mistura: realce > 0 ? 'normal' : 'add',
+      filtro: { queda: comQueda(0), opacidade: FILTRO_DA_COR },
+    })
   }
 
   function refazerGeometria(quadro: QuadroDoMapaDeLuz, tinta: Tinta): void {
@@ -307,18 +326,30 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       comRitmo.brilho?.destroy()
     }
     luzesComRitmoNoPalco = []
+    for (const viva of luzesVivasNoPalco) {
+      viva.claro.destruir()
+      viva.brilho?.destroy()
+    }
+    luzesVivasNoPalco = []
     quedasDaForma.comecar()
     for (const luz of luzes) {
       if (luz.crepita !== true && luz.ritmo === undefined) {
         pintarClaro(claros, luz.poligono, luz, luz.forca)
         continue
       }
+      const caixa = { minX: luz.x - luz.raio, minY: luz.y - luz.raio, maxX: luz.x + luz.raio, maxY: luz.y + luz.raio }
+      const brilho = porBrilho(luz, brilhoDaLuz(luz, luz.raio, quadro.casa))
+      if (luz.ritmo !== undefined && ehAnimacaoNova(luz.ritmo)) {
+        const claro = animar(luz)
+        clarosQueCrepitam.addChild(claro.no)
+        if (claro.filtro !== null) filtrosDaCor.addChild(claro.filtro)
+        luzesVivasNoPalco.push({ claro, brilho, id: luz.id, ritmo: luz.ritmo, cor: luz.cor, forca: luz.forca, caixa })
+        continue
+      }
       const desenho = new Graphics()
       pintarClaro(desenho, luz.poligono, luz, 1)
       desenho.alpha = luz.forca
       clarosQueCrepitam.addChild(desenho)
-      const caixa = { minX: luz.x - luz.raio, minY: luz.y - luz.raio, maxX: luz.x + luz.raio, maxY: luz.y + luz.raio }
-      const brilho = porBrilho(luz, brilhoDaLuz(luz, luz.raio, quadro.casa))
       if (luz.ritmo === undefined) {
         luzesQueCrepitamNoPalco.push({ desenho, fase: faseDoId(luz.id), forca: luz.forca, brilho, caixa })
         continue
@@ -461,9 +492,9 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
    * Fora da vista, nada anda; com "menos movimento", a força parada do ritmo.
    */
   function bater(quadro: QuadroDoMapaDeLuz): void {
-    if (luzesComRitmoNoPalco.length === 0) return
+    if (luzesComRitmoNoPalco.length === 0 && luzesVivasNoPalco.length === 0) return
     conferirMovimento(performance.now())
-    if (!algumaNaVista(quadro, luzesComRitmoNoPalco.map((luz) => luz.caixa))) return
+    if (!algumaNaVista(quadro, [...luzesComRitmoNoPalco, ...luzesVivasNoPalco].map((luz) => luz.caixa))) return
     const passo = reduzido ? -1 : Math.floor(agoraDosRitmos() / QUADRO_DO_RITMO_MS)
     if (passo === passoDoRitmo) return
     passoDoRitmo = passo
@@ -475,6 +506,14 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       desenho.alpha = alfa
       filtro.alpha = alfa * FILTRO_DA_COR
       if (brilho !== null) brilho.alpha = alfa
+      mudou = true
+    }
+    // Quem segue a música lê o som desta página; sem luz assim, ninguém mede nada.
+    const nivel = !reduzido && luzesVivasNoPalco.some(({ ritmo }) => ritmo.tipo === 'musica') ? nivelDaMusicaAgora() : null
+    for (const { claro, brilho, id, ritmo, cor, forca } of luzesVivasNoPalco) {
+      const animado = quadroDaAnimacao(ritmo, passo * QUADRO_DO_RITMO_MS, id, cor, reduzido, nivel)
+      claro.por(animado, cor, forca)
+      if (brilho !== null) brilho.alpha = forca * animado.forca
       mudou = true
     }
     if (mudou) versaoDoRitmo += 1
@@ -643,6 +682,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     // O borrão recebido em `criarMapaDeLuz` é deste mapa: sai junto.
     borrao?.destruir()
     borraoComOpacidade?.destruir()
+    for (const { claro } of luzesVivasNoPalco) claro.destruir()
     // Os claros podem estar fora do palco (luz macia): destruídos à parte.
     luzes.destroy({ children: true })
     claroAParte.destroy()
@@ -653,11 +693,13 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     folhas.clear()
     for (const t of [textura, queda, quedaViva.textura, nevoaDaChama]) t.destroy(true)
     quedasDaForma.destruir()
+    texturasDosDesenhos.destruir()
     poligonos.clear()
     poligonosDosFogos.clear()
     luzesDosFogosNoPalco = []
     luzesQueCrepitamNoPalco = []
     luzesComRitmoNoPalco = []
+    luzesVivasNoPalco = []
     fachosNoPalco = []
     obstaculosGuardados = null
   }
