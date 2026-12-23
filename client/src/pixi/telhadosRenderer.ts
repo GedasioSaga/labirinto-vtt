@@ -6,7 +6,7 @@ import { BEIRAL_PX } from '../lib/telhado/aguas'
 import { MODELO_PADRAO_DO_TETO, corDoTetoOuPadrao, type ModeloDoTeto } from '../lib/telhado/paletas'
 import { comecarTelhado, pintarTelhado, type ExtrasDoTelhado, type ImagemDoTelhado, type PinturaDoTelhado } from '../texturas/telhado'
 import { desenhadoLigado, meioTermoLigado } from '../lib/estiloDoMapa'
-import { assinarPeriodoDaSombra, COR_DA_SOMBRA, DIRECAO_DA_SOMBRA, FORCA_DA_SOMBRA, forcaDaSombraAgora } from '../lib/sombra'
+import { assinarPeriodoDaSombra, COR_DA_SOMBRA, DIRECAO_DA_SOMBRA, FORCA_DA_SOMBRA, forcaDaSombraAgora, solDaCenaAgora, sombrasNovasLigadas } from '../lib/sombra'
 import { assinarDesenhado, pedirItemDoTelhado } from '../texturas/desenhado/carregador'
 import { comecarTelhadoDesenhado, idDoTelhadoDoModelo, type DesenhoDoTelhado } from '../texturas/desenhado/telhado'
 import { rampaGuardada } from '../texturas/desenhado/tingir'
@@ -15,7 +15,8 @@ import { rampaGuardada } from '../texturas/desenhado/tingir'
  * TELHADOS DESENHADOS (pedido de 19/10/2026, protótipo aprovado em
  * docs/design/telhado/). Um Sprite por Sala com teto, com a textura de
  * `pintarTelhado` (telha ou madeira, na cor da Sala) e a sombra no chão: a
- * mesma silhueta, escura, deslocada para baixo e à direita.
+ * mesma silhueta, escura, deslocada para onde o sol da cena manda (com as
+ * sombras da cena desligadas, para baixo e à direita, como sempre).
  *
  * Jogador (`player/PlayerView.tsx`): teto que SAI do pacote (a ficha entrou)
  * desbota em 300 ms subindo 6 px de tela e crescendo 3,5%; teto que VOLTA (a
@@ -52,6 +53,20 @@ export const ALFA_DA_SOMBRA_DO_TELHADO = FORCA_DA_SOMBRA
 /** Sombra no chão, em px do mapa: 10 px na direção única; ela se afasta mais um tanto igual enquanto o telhado sobe. */
 export const SOMBRA_DO_TELHADO_X = 10 * DIRECAO_DA_SOMBRA.x
 export const SOMBRA_DO_TELHADO_Y = 10 * DIRECAO_DA_SOMBRA.y
+
+/** O comprimento do sol que dá a distância de sempre (o de fábrica, de manhã): mais baixo o sol, mais longe ela cai. */
+const COMPRIMENTO_DE_SEMPRE = 0.45
+
+/** Para onde a sombra do telhado cai e com que força: a do sol da cena; com as sombras novas desligadas, a de sempre. */
+function sombraDoTelhadoAgora(): { x: number; y: number; forca: number } {
+  if (!sombrasNovasLigadas()) return { x: SOMBRA_DO_TELHADO_X, y: SOMBRA_DO_TELHADO_Y, forca: forcaDaSombraAgora(ALFA_DA_SOMBRA_DO_TELHADO) }
+  const sol = solDaCenaAgora()
+  // "Sem sol": o telhado também não joga sombra, como a parede e o móvel.
+  if (sol === null) return { x: 0, y: 0, forca: 0 }
+  const longe = 10 * Math.min(2, sol.comprimento / COMPRIMENTO_DE_SEMPRE)
+  return { x: sol.x * longe, y: sol.y * longe, forca: sol.forca }
+}
+
 /** ~50 ms de pintura no pior caso medido (madeira, 1024 × 1024 a escala 1). */
 export const MAXIMO_DE_PIXELS_DA_TEXTURA = 1024 * 1024
 /** Tempo de pintura por tarefa na palha em fatias (a mesma fatia do relevo, `drawRelevo.ts`). */
@@ -733,8 +748,9 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     t.topo.position.set(t.cx, t.cy - SUBIDA_DO_TELHADO_PX * porTela * subida)
     t.topo.scale.set(1 + CRESCIMENTO_DO_TELHADO * subida)
     t.topo.alpha = p
-    t.sombra.position.set(SOMBRA_DO_TELHADO_X * (1 + subida), SOMBRA_DO_TELHADO_Y * (1 + subida))
-    t.sombra.alpha = p * forcaDaSombraAgora(ALFA_DA_SOMBRA_DO_TELHADO)
+    const sombra = sombraDoTelhadoAgora()
+    t.sombra.position.set(sombra.x * (1 + subida), sombra.y * (1 + subida))
+    t.sombra.alpha = p * sombra.forca
     t.raiz.visible = p > 0 || t.foto !== null
   }
 

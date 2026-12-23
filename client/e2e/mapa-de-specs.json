@@ -427,6 +427,20 @@
       ]
     },
     {
+      "area": "sombras-do-mapa",
+      "fontes": [
+        "client/src/regras/sombra/**",
+        "client/src/pixi/sombra/**",
+        "client/src/lib/sombra.ts",
+        "client/src/player/vista/sombrasNaCena.ts",
+        "client/src/components/livro/SombrasDaCena.tsx"
+      ],
+      "specs": [
+        "task-jornada-sombras.spec.ts",
+        "task-jornada-sol.spec.ts"
+      ]
+    },
+    {
       "area": "danca",
       "fontes": [
         "client/src/minigames/danca/**",
