@@ -240,6 +240,8 @@ O mestre clica numa sala e escolhe um modelo (Quarto, Taverna, Templo...); a reg
 - `convite/vidaDoConvite.ts` (A VIDA DO CONVITE, 22/12/2026): o que acontece a quem foi chamada para um minijogo (convidada, pronta, jogando, terminou, recusou, saiu) a cada evento (chamar, aprontar, falhar, fechar, começar, repetir, terminar, cair), e o que a página faz com o convite que se repete na volta da queda (`respostaAoConvite`). O que muda de um jogo para outro está em `JOGOS_DE_CONVITE` (três campos). **Minijogo novo com convite entra ali**, e não escreve a vida do convite à mão.
   - Quem chama: `net/conviteDoMinijogo.ts` (o `*NoHost` da dança, do fogo, da bolha, da alavanca, da pesca e do tiro) e `player/conexao/conviteNaTela.ts` (o convite que chega à página).
   - Provas: `vidaDoConvite.test.ts` (a tabela) e `player/conexao/vidaDoConviteNosMinijogos.test.tsx` (evento x minijogo, com mestre e página de verdade).
+- `alquimia/` (A MESA DE ALQUIMIA, 23/12/2026, `docs/design/alquimia/ENCAIXE.md`): `tabela.ts` (`INGREDIENTES` e `RECEITAS`: **receita nova é uma linha aqui**), `itens.ts` (os itens de fábrica do Acervo, com id fixo, que é o que liga a mochila à tabela) e `preparo.ts` (a nota vira qualidade, `mochilaDepoisDoPreparo` gasta e entrega numa conta só, `enfraquecer` faz a versão fraca, `segundosNoMinimo`).
+  - Quem chama: `net/alquimiaNoHost.ts` (a conta que vale), `minigames/alquimia/` (a jogada e a tela), `lib/itens/alquimiaNoAcervo.ts` (o Acervo) e o painel do mestre. Teste: `preparo.test.ts`.
 
 ## Como testar
 - Um assunto: `cd client; npx vitest run src/regras/alcance.test.ts`.

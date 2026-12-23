@@ -168,6 +168,8 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   tanqueDeVidro: { alcanceEmCasas: 3, cor: 0xdcc8f0, forca: 0.5, fumacaEBrasas: false },
   // A arte nova (22/12/2026, item 16): o lampião de mesa (a versão apagada não ilumina) e a vela em cima da pilha de livros.
   lampiaoDeMesa: { alcanceEmCasas: 3, cor: 0xffe2a0, forca: 0.75, fumacaEBrasas: false },
+  // A mesa de alquimia (22/12/2026): só o fogareiro da "Em uso" está aceso, e o fio de vapor já está no desenho.
+  mesaDeAlquimia: { alcanceEmCasas: 2, cor: 0xffdca6, forca: 0.7, fumacaEBrasas: false, soNasVersoes: ['emUso'] },
   pilhaDeLivros: { alcanceEmCasas: 1.5, cor: 0xffe8c4, forca: 0.7, fumacaEBrasas: false, soNasVersoes: ['vela'] },
   // As velas e a lareira de cima (22/12/2026), no tom das de sempre. As versões apagadas, tombada e em ruína não iluminam (`semLuz`).
   velasEmPunhado: { alcanceEmCasas: 1.5, cor: 0xffe8c4, forca: 0.7, fumacaEBrasas: false },

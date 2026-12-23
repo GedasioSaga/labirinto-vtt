@@ -784,6 +784,7 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       fogueiraApagada: ['pedras:granito', 'lenha:lenhaCarvalho'],
       barcoNaufragado: ['madeira:velha'],
       mastroDeCima: ['madeira:carvalho', 'pano:linho', 'ferragens:ferro'],
+      mesaDeAlquimia: ['madeira:nogueira', 'metal:cobre'],
     })
   })
 

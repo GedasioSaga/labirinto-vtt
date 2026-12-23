@@ -102,6 +102,8 @@ import { montarBarcoNaufragado } from '../barcoNaufragado'
 import { versoesDoBarcoNaufragado } from '../versoes/barcoNaufragadoVersoes'
 import { montarMastroDeCima } from '../mastroDeCima'
 import { versoesDoMastroDeCima } from '../versoes/mastroDeCimaVersoes'
+import { montarMesaDeAlquimia } from '../mesaDeAlquimia'
+import { versoesDaMesaDeAlquimia } from '../versoes/mesaDeAlquimiaVersoes'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -152,6 +154,7 @@ export const MONTADORES_DA_ARTE_NOVA = {
   fogueiraApagada: montarFogueiraApagada,
   barcoNaufragado: montarBarcoNaufragado,
   mastroDeCima: montarMastroDeCima,
+  mesaDeAlquimia: montarMesaDeAlquimia,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -203,4 +206,5 @@ export const VERSOES_DA_ARTE_NOVA = {
   fogueiraApagada: versoesDaFogueiraApagada,
   barcoNaufragado: versoesDoBarcoNaufragado,
   mastroDeCima: versoesDoMastroDeCima,
+  mesaDeAlquimia: versoesDaMesaDeAlquimia,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

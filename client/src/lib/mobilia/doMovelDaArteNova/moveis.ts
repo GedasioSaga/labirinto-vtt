@@ -635,6 +635,18 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     versoes: [{ id: 'enrolada', nome: 'Vela enrolada' }, { id: 'so', nome: 'Só o mastro' }, { id: 'aberta', nome: 'Vela aberta' }, { id: 'rasgada', nome: 'Vela rasgada' }, { id: 'toco', nome: 'Toco quebrado' }, { id: 'caido', nome: 'Caído no convés' }],
     riscos: [linha(-0.98, 0.03, -0.1, -0.2, 0.1, -0.2, 0.98, 0.03, 0.1, 0.26, -0.1, 0.26, -0.98, 0.03), anel(0, -0.27, 0.1, 0.43), linha(-0.92, 0.2, -0.5, 0.55, 0.5, 0.55, 0.92, 0.2)],
   },
+  mesaDeAlquimia: {
+    rotulo: 'Mesa de alquimia',
+    artigo: 'uma mesa de alquimia',
+    tamanho: { largura: 2, altura: 1 },
+    redonda: false,
+    alturaDaSombra: 0.5,
+    grupo: 'magiaEAlquimia',
+    epoca: 'medieval',
+    palavras: ['mesa', 'alquimia', 'alquimista', 'alambique', 'laboratório', 'poção', 'poções', 'almofariz', 'pilão', 'fogareiro', 'frascos', 'ervas', 'flores', 'bruxa', 'herbalista'],
+    versoes: [{ id: 'arrumada', nome: 'Arrumada' }, { id: 'emUso', nome: 'Em uso' }, { id: 'abandonada', nome: 'Abandonada' }, { id: 'viagem', nome: 'De viagem' }],
+    riscos: [linha(-0.95, -0.9, 0.95, -0.9, 0.95, 0.9, -0.95, 0.9, -0.95, -0.9), anel(-0.52, -0.2, 0.2, 0.42), linha(-0.34, -0.24, -0.12, -0.02, -0.02, 0.22), anel(0, 0.28, 0.08, 0.17), linha(0.22, 0.04, 0.64, 0.04, 0.64, 0.6, 0.22, 0.6, 0.22, 0.04), linha(0.43, 0.04, 0.43, 0.6), anel(0.22, -0.52, 0.08, 0.16), anel(0.6, -0.5, 0.08, 0.16)],
+  },
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {
@@ -698,5 +710,6 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     fogueiraApagada: valor(m.fogueiraApagada),
     barcoNaufragado: valor(m.barcoNaufragado),
     mastroDeCima: valor(m.mastroDeCima),
+    mesaDeAlquimia: valor(m.mesaDeAlquimia),
   }
 }

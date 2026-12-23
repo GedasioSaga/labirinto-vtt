@@ -1069,6 +1069,7 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   fogueiraApagada: [lugar('pedras', 'Pedras', ['granito', 'arenito', 'ardosia'], 'granito'), lugar('lenha', 'Lenha', ['lenhaCarvalho', 'lenhaPinho', 'lenhaBetula'], 'lenhaCarvalho')],
   barcoNaufragado: [lugar('madeira', 'Madeira', MADEIRAS, 'velha')],
   mastroDeCima: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho'), lugar('pano', 'Pano', TECIDOS, 'linho'), lugar('ferragens', 'Ferragens', METAIS, 'ferro')],
+  mesaDeAlquimia: [lugar('madeira', 'Madeira', MADEIRAS, 'nogueira'), lugar('metal', 'Alambique', METAIS, 'cobre')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

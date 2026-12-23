@@ -1329,7 +1329,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // móveis de imagem da taverna (20/12/2026) entram com os parentes, no começo: as fatias do fim não andam.
     // A arte nova (22/12/2026, item 16) soma 48, também com os parentes; `catalogo` é a lista sem ela.
     expect(catalogo).toHaveLength(532)
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 133)
+    // E a mesa de alquimia (23/12/2026), 1, no mesmo lugar.
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 133)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
@@ -1399,6 +1400,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // Desde 18/12/2026 (categorias novas) a Magia e alquimia tem também os 6 de fantasia que moravam no Templo e masmorra.
     // A fornalha de alquimista (20/12/2026, a oficina do estúdio) vem antes, pela palavra da busca.
     expect(acharObjetos(itens, 'alquimia').map((item) => item.tipo)).toEqual([
+      // A mesa de alquimia (23/12/2026) tem a palavra no nome, e vem primeiro.
+      'mesaDeAlquimia',
       'fornalhaDeAlquimista', 'frascosDeRemedio',
       'circuloMagico', 'estanteDePocoes', 'bolaDeCristal', 'pedestalComLivro', 'globoDeLuzRubra', 'seloDeOrbitas',
       'pedestalComCristal', 'arandelaDeCristal', 'braseiroDeChamaFria', 'seloDeCristal', 'portalMagico', 'esferaArmilar',

@@ -68,4 +68,5 @@ export const PERFIS_DA_ARTE_NOVA = {
   fogueiraApagada: DE_LUZ_PROPRIA,
   barcoNaufragado: DE_LUZ_PROPRIA,
   mastroDeCima: DE_LUZ_PROPRIA,
+  mesaDeAlquimia: DE_LUZ_PROPRIA,
 } as const satisfies Record<IdDaArteNova, PerfilDoTresQuartos>
