@@ -1,10 +1,11 @@
-import { Container, Graphics, GraphicsContext, Matrix, RenderTexture, Sprite, Texture } from 'pixi.js'
+import { Container, Graphics, GraphicsContext, Matrix, RenderTexture, Sprite, Texture, type StrokeInput } from 'pixi.js'
 import type { Light, LuzViva, MapData, RegionPoint, RitmoDaLuz } from '../types/map'
 import { fogoAcendeLuz, luzesDosCarimbos, type CarimboQueIlumina, type FogoQueIlumina } from '../lib/luzDoFogo'
 import { anguloDoFacho, cunhasDoFacho, type FachoQueGira } from '../lib/fachoDoFarol'
 import { forcaDaLuzViva } from '../lib/luzViva'
 import { agoraDosRitmos, faseDoId, forcaDoRitmo, tremorDoFogo } from '../lib/ritmoDaLuz'
 import type { Segment } from '../lib/visibility'
+import type { Arco } from './fichas/moldura/texturasDaMoldura'
 import { brilhoDaLuz, brilhoDoObjeto, conteudoDoBrilho, desenharBrilho, type FogoQueBrilha, type OndeBrilha } from './luz/brilho'
 import {
   ALFA_DO_FIO,
@@ -78,6 +79,17 @@ export interface FichaComContorno {
   x: number
   y: number
   raio: number
+  /** Só estes pedaços do contorno: o resto passaria por cima da cabeça que sai do anel. Ausente = o círculo inteiro. */
+  arcos?: readonly Arco[]
+}
+
+/**
+ * Cada arco é um caminho próprio (`beginPath`): com um `moveTo` antes dele, o primeiro ponto entrava duas vezes, e o Pixi
+ * não desenhava o começo do arco.
+ */
+function tracarOContorno(g: Graphics, x: number, y: number, raio: number, arcos: readonly Arco[] | undefined, traco: StrokeInput): void {
+  if (arcos === undefined) g.circle(x, y, raio).stroke(traco)
+  else for (const [de, ate] of arcos) g.beginPath().arc(x, y, raio, de, ate).stroke(traco)
 }
 
 export interface QuadroDoMapaDeLuz {
@@ -562,11 +574,11 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     contorno.visible = true
     // O desenho é relativo à primeira ficha e o Graphics anda até ela pela posição. A ficha que desliza só move o
     // Graphics; refazer a geometria a cada quadro fazia o Pixi reconstruir as instruções da cena inteira em todo quadro
-    // (cidade cheia, C3b: 0,5 ms no p95 do quadro da jogadora). A geometria só refaz com tinta, zoom, raio ou distância
-    // entre as fichas novos.
+    // (cidade cheia, C3b: 0,5 ms no p95 do quadro da jogadora). A geometria só refaz com tinta, zoom, raio, arcos ou
+    // distância entre as fichas novos.
     const primeira = quadro.fichas[0] ?? { x: 0, y: 0 }
     contorno.position.set(primeira.x, primeira.y)
-    const chave = `${alfa}|${escala}|${quadro.fichas.map((f) => `${f.x - primeira.x},${f.y - primeira.y},${f.raio}`).join(';')}`
+    const chave = `${alfa}|${escala}|${quadro.fichas.map((f) => `${f.x - primeira.x},${f.y - primeira.y},${f.raio},${f.arcos?.join('/') ?? ''}`).join(';')}`
     if (chave === chaveDoContorno) return
     chaveDoContorno = chave
     const creme = CONTORNO_DA_FICHA_PX / escala
@@ -575,8 +587,8 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     for (const ficha of quadro.fichas) {
       const x = ficha.x - primeira.x
       const y = ficha.y - primeira.y
-      contorno.circle(x, y, ficha.raio + creme / 2).stroke({ width: creme, color: COR_DO_CONTORNO, alpha: alfa })
-      contorno.circle(x, y, ficha.raio + creme + fio / 2).stroke({ width: fio, color: COR_DO_FIO, alpha: ALFA_DO_FIO * alfa })
+      tracarOContorno(contorno, x, y, ficha.raio + creme / 2, ficha.arcos, { width: creme, color: COR_DO_CONTORNO, alpha: alfa })
+      tracarOContorno(contorno, x, y, ficha.raio + creme + fio / 2, ficha.arcos, { width: fio, color: COR_DO_FIO, alpha: ALFA_DO_FIO * alfa })
     }
   }
 

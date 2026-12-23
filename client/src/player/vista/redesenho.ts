@@ -33,6 +33,7 @@ import { drawPerigos } from '../../pixi/drawPerigos'
 import { drawDrawings } from '../../pixi/drawDrawings'
 import { buildFloorMask } from '../../pixi/floorMask'
 import { textoDosSelosNaFicha } from '../../pixi/tokenPhotoSprite'
+import { topoDaMoldura } from '../../pixi/fichas/moldura/vistaDaMoldura'
 import { lerAura } from '../../lib/auras'
 import { playerTokenAlpha } from '../../lib/tokenHiding'
 import { regioesComContagem } from '../../lib/portasPorAtravessar'
@@ -490,7 +491,7 @@ export function criarRedesenho(
       const noDela = noDaFicha === undefined ? scene.tokens : noDaFicha(token)
       if (view.wrapper.parent !== noDela) noDela.addChild(view.wrapper)
       // Fora do `if` de propósito: trocar uma foto por outra não muda a chave.
-      syncTokenPhoto(view, token, currentMap.grid, forma)
+      syncTokenPhoto(view, token, forma)
       syncSelosDaVista(view, view.pino === null ? textoComAltura(textoDosSelosNaFicha(selosNasFichas?.get(token.id)), token) : '', scene.camera.scale)
       // A posse muda sem a view nascer de novo (o mestre atribui ou tira a ficha).
       // A ficha sob o dedo continua agarrada: a posse sozinha devolveria a mão aberta no meio do arrasto.
@@ -507,8 +508,8 @@ export function criarRedesenho(
       view.wrapper.alpha = playerTokenAlpha(token, isOwn)
       view.wrapper.visible = true
       // AURA DA FICHA: a mesma do mestre, atrás do disco e, o raio e a faísca, logo acima da moldura
-      // e do aro de dono (por baixo da barra e do nome). O pino do continente não leva aura.
-      scene.auras.sincronizar(token.id, view.wrapper, view.pino === null ? lerAura(token.aura) : null, view.radius, view.ring, 1)
+      // e do aro de dono, ou da cabeça que sai do anel (por baixo da barra e do nome). O pino do continente não leva aura.
+      scene.auras.sincronizar(token.id, view.wrapper, view.pino === null ? lerAura(token.aura) : null, view.radius, topoDaMoldura(view.moldura, view.ring), 1)
       // A ficha sob o dedo é do arrasto (abaixo): não desliza atrás dele.
       const animate = sameScene && !reducedMotion && token.id !== draggedId
       // QUEM EMPURRA ACOMPANHA: a ficha que empurra ou puxa uma estátua anda na curva e no relógio da pedra.

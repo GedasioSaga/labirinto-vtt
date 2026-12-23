@@ -411,7 +411,7 @@ export function syncFacing(view: TokenView, token: Token, turns: TokenTurns, syn
  * BATALHA F3: `forma` (a imagem da forma, já pronta) vence a foto; a da mídia
  * vem por URL da sala e vai ao `Assets.load` (`texturaDaForma`).
  */
-export function syncTokenPhoto(view: TokenView, token: Token, _grid: number, forma: string | null = null): void {
+export function syncTokenPhoto(view: TokenView, token: Token, forma: string | null = null): void {
   const ref = forma ?? tokenPhotoRef(token)
   if (ref === null || (forma === null && !isTokenPhotoData(ref))) {
     view.loadedPhoto = null

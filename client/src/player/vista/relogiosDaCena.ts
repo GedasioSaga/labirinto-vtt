@@ -8,6 +8,7 @@ import { carimbosComOsAbismos } from '../../lib/abismo'
 import { tintaDoJogador, type FichaComContorno } from '../../pixi/mapaDeLuz'
 import { definirPeriodoDaSombra } from '../../lib/sombra'
 import { porNoMundo } from '../../pixi/luz/noMundo'
+import { anelSemACabeca } from '../../pixi/fichas/moldura/vistaDaMoldura'
 import { registrarCameraDaBatalha } from '../../pixi/cameraDaBatalha'
 import { registrarFichasDoImpacto } from '../../pixi/impactoNasFichas'
 import { desenharMarcaDaCaminhada } from '../../pixi/drawMarcaDaCaminhada'
@@ -368,7 +369,7 @@ export function ligarRelogiosDaCena(
     const fichas: FichaComContorno[] = []
     for (const id of own) {
       const view = scene.tokenViews.get(id)
-      if (view !== undefined && view.wrapper.visible && view.pino === null) fichas.push({ x: view.wrapper.x, y: view.wrapper.y, raio: view.radius })
+      if (view !== undefined && view.wrapper.visible && view.pino === null) fichas.push({ x: view.wrapper.x, y: view.wrapper.y, raio: view.radius, arcos: anelSemACabeca(view.moldura) })
     }
     const refeitosAntes = scene.mapaDeLuz.medidas.refeitos
     scene.mapaDeLuz.atualizar({
