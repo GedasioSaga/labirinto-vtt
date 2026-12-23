@@ -26,6 +26,8 @@ export const TIPOS_DE_MESA_DE_JOGO: ReadonlySet<TipoMobilia> = new Set<TipoMobil
   'mesaDeCalibragem',
   // Os móveis de imagem (20/12/2026): a mesa de seis da taverna e as "mesa…" do estúdio (pela regra do nome).
   'mesaRedondaDeSeis', 'mesaComTapete', 'mesaDeCentro', 'mesinhaComAbajur', 'mesaDeBanhoDoBebe',
+  // A arte vista de cima (22/12/2026).
+  'mesaVelha',
 ])
 
 /** O objeto é uma mesa do catálogo. Item no chão desenhado como mesa não conta: é coisa de pegar. */

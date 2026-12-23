@@ -47,7 +47,7 @@ scratchpad/
 docs/arquivo/worktrees/
 
 # Pasta de trabalho do dono, fora do git (decisão de 11/12)
-Minigames/
+/Minigames/
 
 # Rascunhos de IA do logo (107 MB), ficam só no disco (DECISÃO DO CLAUDE 11/12)
 docs/design/logo-mascara-caveira/ia/
