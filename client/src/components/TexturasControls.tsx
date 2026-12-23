@@ -308,7 +308,8 @@ export function TexturasControls() {
   const remover = useMapStore((s) => s.removerTexturaImportada)
   const apagarTodas = useMapStore((s) => s.apagarTodasAsTexturas)
   const catalogo = useSyncExternalStore(assinarTexturas, listarTexturas)
-  const grupos = useMemo(() => agruparPorForma(catalogo), [catalogo])
+  // A aposentada só existe para o mapa que já foi pintado com ela.
+  const grupos = useMemo(() => agruparPorForma(catalogo.filter((t) => t.aposentada !== true)), [catalogo])
   const [importando, setImportando] = useState(false)
   // A última forma usada de cada grupo: o cartão volta a ela (a primeira, na primeira vez).
   const [lembradas, setLembradas] = useState<ReadonlyMap<string, string>>(() => lembrarForma(new Map(), grupos, escolhida))

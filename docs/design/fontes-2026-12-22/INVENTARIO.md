@@ -168,7 +168,7 @@ Todas são vistas **de cima** e desenhadas do zero no nosso traço (Meio-Termo, 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 94 | Ondas em volta das coisas | Anel de onda | `anel-de-onda` | carimbo | 69 | 207 | 1,8 x 1,8 | 0 | 5 e 3 irmãos | à mão | F056, F126, F360 | desenhada (`anel-de-onda`) |
 | 95 | Ondas em volta das coisas | Fios de onda da margem | `fios-de-margem` | carimbo | 27 | 81 | 1,2 x 0,5 | 0 | 4 e 2 irmãos | à mão | F017, F222, F278 | desenhada (`fios-de-margem`) |
-| 96 | Luz e sombra para pintar | Claro de sol | `claro-de-sol` | textura | 36 | 72 | 4 x 4 | 0 | 1 e 2 formas | à mão | F008, F194, F374 | desenhada (`claro-de-sol`) |
+| 96 | Luz e sombra para pintar | Claro de sol | `claro-de-sol` | carimbo | 36 | 72 | 5 x 5 | 0 | 1 e 8 irmãos | à mão | F008, F194, F374 | desenhada (`claro-de-sol`) |
 | 97 | Luz e sombra para pintar | Sombra de nuvem | `sombra-de-nuvem` | carimbo | 18 | 36 | 6 x 4,5 | 0 | 4 e 2 irmãos | à mão | F069, F228, F404 | desenhada (`sombra-de-nuvem`) |
 | 98 | Luz e sombra para pintar | Facho de luz | `facho-de-luz` | carimbo | 15 | 30 | 5 x 2 | 0 | 4 e 2 irmãos | à mão | F004, F197, F316 | desenhada (`facho-de-luz`) |
 | 99 | Superfície da água | Bolha na água | `bolha-na-agua` | carimbo | 18 | 54 | 0,9 x 0,9 | 0 | 5 e 1 irmão | à mão | F015, F308, F389 | desenhada (`bolha-na-agua`) |

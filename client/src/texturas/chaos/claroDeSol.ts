@@ -1,5 +1,9 @@
 /**
- * CLARO DE SOL (22/12/2026): não é chão, é luz para pintar POR CIMA do chão pronto, com o pincel e de 20 a 40% de força: a
+ * CLARO DE SOL (22/12/2026), a textura. APOSENTADA no mesmo dia: a luz do sol agora é um carimbo
+ * (`carimbos/pintados/claroDeSol.ts`). O pincel abre em 80% de força, a luz pintada fica por baixo da pedra e do móvel, e a
+ * mancha lia como tinta no chão. O painel não a oferece mais; o mapa que já foi pintado com ela abre igual.
+ *
+ * Não é chão, é luz para pintar POR CIMA do chão pronto, com o pincel e de 20 a 40% de força: a
  * clareira da mata, o largo da vila, a faixa entre a cerca e as casas, o claro embaixo do buraco no teto da gruta. É o par
  * da Sombra lisa (`sombraLisa.ts`): uma clareia, a outra escurece. As irmãs: o claro do dia, creme, para a neve e a areia
  * (onde o amarelo suja), e o claro de luar, verde-água.
@@ -54,7 +58,7 @@ function vidaDo({ luz, funda, palida }: Claro): VidaDoChao {
 }
 
 function claroDe(id: string, nome: string, claro: Claro, semente: number): DefinicaoDeTextura {
-  return { id, nome: 'Claro de sol', escala: 64, casas: 8, lado: LADO, forma: { grupo: 'claro-de-sol', nome }, cor: corDo(claro, semente), vida: vidaDo(claro) }
+  return { id, nome: 'Claro de sol', escala: 64, casas: 8, lado: LADO, forma: { grupo: 'claro-de-sol', nome }, cor: corDo(claro, semente), vida: vidaDo(claro), aposentada: true }
 }
 
 export const textura = claroDe('claro-de-sol', 'De sol', DE_SOL, 15610)

@@ -26,6 +26,8 @@ export interface FamiliaVistaDeCima {
    * sombra da nuvem) passa por cima até da copa. Ver `regras/carimbosDeCima.ts`.
    */
   readonly andar?: 'mancha' | 'plato' | 'copa' | 'ar'
+  /** Toda de borrão, sem nada miúdo nem quina (o claro de sol): a imagem guarda metade dos texels, em um quarto do tempo. */
+  readonly macia?: true
   readonly busca: string
   readonly pecas: Readonly<Record<string, PecaVistaDeCima>>
 }

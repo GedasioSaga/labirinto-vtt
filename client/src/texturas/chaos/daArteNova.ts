@@ -61,5 +61,5 @@ export const NEVES_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [
   neveRala.textura, neveRala.cheia, neveRala.terra,
 ]
 
-/** De pintar por cima de outro chão, com força baixa, como a Sombra lisa. */
+/** De pintar por cima de outro chão, com força baixa, como a Sombra lisa. Aposentados: só para o mapa que já os tem. */
 export const CLAROS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [claroDeSol.textura, claroDeSol.doDia, claroDeSol.deLuar]

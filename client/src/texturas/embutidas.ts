@@ -133,6 +133,11 @@ export interface DefinicaoDeTextura {
    * ladrilho, que se repete. Ausente = a textura é só o ladrilho.
    */
   vida?: VidaDoChao
+  /**
+   * Fora do painel (22/12/2026, o Claro de sol, que virou carimbo): o mapa pintado com ela abre igual, mas a biblioteca
+   * não a oferece mais, como o carimbo aposentado (`carimbos/embutidos.ts`). Ausente = oferecida.
+   */
+  aposentada?: true
 }
 
 /** O ladrilho maior, das texturas de período longo (Bosque, Pântano, Terra). */

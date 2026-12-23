@@ -16,7 +16,7 @@ export const CARIMBOS_VISTOS_DE_CIMA: readonly DefinicaoDeCima[] = FAMILIAS_VIST
     casas,
     altura,
     quadro: QUADRO_CENTRADO,
-    ladoDaArte: ladoDaArte(casas),
+    ladoDaArte: ladoDaArte(casas) / (familia.macia === true ? 2 : 1),
     pintar: pintorDe(id, sombra),
   })),
 )

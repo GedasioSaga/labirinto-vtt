@@ -2,13 +2,14 @@
  * SOMBRA DE NUVEM (22/12/2026): a sombra de uma coisa que está fora do quadro e passa por cima de tudo, pedra, planta e
  * trilha, sem seguir o contorno delas. A Sombra lisa é de pincel, quase preta, e fica por baixo das peças; a sombra do sol
  * do programa só nasce de peça que está no mapa. Esta é a do céu: enche o campo aberto, que sem ela fica chapado. As
- * irmãs: a comprida, a dupla, a de rasgo de sol, a da copa que está fora do mapa, a do morro e a do prédio.
+ * irmãs: a comprida, a dupla, a de rasgo de sol, a rala, a da copa que está fora do mapa, a do morro e a do prédio.
  *
  * Como lê a 25% de zoom: uma mancha larga, fria, de barrigas redondas e beira macia. A de copa, a mesma mancha miúda e com
  * pintas de sol; a de morro e a de prédio, um degrau escuro que entra pela beira do mapa.
  *
  * A cor é uma só e o miolo é liso: é o contorno que diz "nuvem". Um lado dela é firme e o outro se desfaz, porque a nuvem
- * é grossa de um lado e rala do outro. Tentado e largado: miolo com nuvens de ruído (lia como fuligem no chão), rampa pela
+ * é grossa de um lado e rala do outro. Na neve o quase preto lia como fuligem: a rala é azul e tem metade da força, como a
+ * sombra de verdade ali, que é o azul do céu. Tentado e largado: miolo com nuvens de ruído (lia como fuligem no chão), rampa pela
  * distância até a beira (cada barriga virava uma bolha) e duas bolas encostadas na dupla (boneco de neve).
  */
 import { hash, misturar, passoSuave, rgb, type Rgb } from '../../texturas/ruido'
@@ -22,12 +23,23 @@ import { carimboPintado, type CarimboPintado, type ContextoDoCarimbo } from './p
 /** O azul-noite da sombra, e o da beira dela, onde ainda chega o azul do céu. */
 const SOMBRA = rgb('#1f2a3c')
 const BEIRA = rgb('#2b3d5c')
-/** A força no miolo. */
-const FORCA = 0.33
+/** Os da sombra rala: o azul que a neve tem na sombra. */
+const SOMBRA_NA_NEVE = rgb('#34537f')
+const BEIRA_NA_NEVE = rgb('#4a6fa3')
+
+/** A tinta de uma sombra: a força no miolo e a cor de cada força. */
+interface Tinta {
+  readonly forca: number
+  readonly cor: (forca: number) => Rgb
+}
 
 const DEGRAUS_DE_TOM = 32
-const TONS: readonly Rgb[] = Array.from({ length: DEGRAUS_DE_TOM + 1 }, (_, i) => misturar(BEIRA, SOMBRA, i / DEGRAUS_DE_TOM))
-const corDaSombra = (forca: number): Rgb => TONS[Math.min(DEGRAUS_DE_TOM, Math.round((forca / FORCA) * DEGRAUS_DE_TOM))]
+function tinta(forca: number, miolo: Rgb, beira: Rgb): Tinta {
+  const tons = Array.from({ length: DEGRAUS_DE_TOM + 1 }, (_, i) => misturar(beira, miolo, i / DEGRAUS_DE_TOM))
+  return { forca, cor: (f) => tons[Math.min(DEGRAUS_DE_TOM, Math.round((f / forca) * DEGRAUS_DE_TOM))] }
+}
+const CHEIA = tinta(0.33, SOMBRA, BEIRA)
+const RALA = tinta(0.17, SOMBRA_NA_NEVE, BEIRA_NA_NEVE)
 
 /** Leva um ponto do desenho (em casas) para a cena (em px, no giro do carimbo). */
 function noGiro(giro: number): (x: number, y: number) => Ponto {
@@ -93,13 +105,13 @@ function manchaDa(c: ContextoDoCarimbo, n: Nuvem, { onda, quanto, folga }: Beira
 const NO_CEU: Espalho = { passo: 3.5, firme: 2, solta: 4 }
 const BEIRA_DA_NUVEM: Beira = { onda: 27, quanto: 4, folga: 34 }
 
-function nublar(c: ContextoDoCarimbo, cena: Cena, n: Nuvem): void {
+const nublar = (de: Tinta) => (c: ContextoDoCarimbo, cena: Cena, n: Nuvem): void => {
   const mancha = manchaDa(c, n, BEIRA_DA_NUVEM)
   const s = salto(c.semente, 5)
   const co = Math.cos(c.giro + n.solta * VOLTA)
   const si = Math.sin(c.giro + n.solta * VOLTA)
   const veu = penumbra(mancha, NO_CEU, (x, y) => passoSuave(-40, 90, x * co + y * si + vai(x, y, 90, s) * 40))
-  porVeu(c, cena, veu.forma, SOMBRA, (x, y) => veu.forca(x, y) * FORCA, corDaSombra)
+  porVeu(c, cena, veu.forma, SOMBRA, (x, y) => veu.forca(x, y) * de.forca, de.cor)
 }
 
 // ---------- a copa ----------
@@ -153,7 +165,7 @@ function sombrear(c: ContextoDoCarimbo, cena: Cena, copa: Copa): void {
   const co = Math.cos(c.giro + copa.solta * VOLTA)
   const si = Math.sin(c.giro + copa.solta * VOLTA)
   const veu = penumbra(mancha, NA_COPA, (x, y) => passoSuave(-50, 80, x * co + y * si))
-  porVeu(c, cena, veu.forma, SOMBRA, (x, y) => veu.forca(x, y) * FORCA, corDaSombra)
+  porVeu(c, cena, veu.forma, SOMBRA, (x, y) => veu.forca(x, y) * CHEIA.forca, CHEIA.cor)
 }
 
 // ---------- o morro e o prédio ----------
@@ -193,7 +205,7 @@ function porDegraus(c: ContextoDoCarimbo, cena: Cena, degraus: Degraus): void {
   const si = Math.sin(c.giro) / PX
   // Longe de quem a faz, a sombra amolece.
   const veu = penumbra({ caixa: [x0 - 12, y0 - 12, x1 + 12, y1 + 12], cheias: [forma] }, NA_PAREDE, (x, y) => passoSuave(LADO_RETO, 2, y * co - x * si))
-  porVeu(c, cena, dentroDe(quadroNoGiro(c.giro, [-3.4, LADO_RETO, 3.4, 2.3]), veu.forma), SOMBRA, (x, y) => veu.forca(x, y) * FORCA_DURA, corDaSombra)
+  porVeu(c, cena, dentroDe(quadroNoGiro(c.giro, [-3.4, LADO_RETO, 3.4, 2.3]), veu.forma), SOMBRA, (x, y) => veu.forca(x, y) * FORCA_DURA, CHEIA.cor)
 }
 
 // ---------- as formas ----------
@@ -290,12 +302,13 @@ function pintada<T>(id: string, nome: string, casas: number, desenhos: readonly 
 }
 
 /** Quatro casas de sombra cheia; a meia casa a mais é a beira que se desfaz. */
-export const carimbo = pintada('sombra-de-nuvem', 'Sombra de nuvem', 4.5, REDONDAS, nublar)
-export const comprida = pintada('sombra-de-nuvem-comprida', 'Sombra de nuvem comprida', 7, COMPRIDAS, nublar)
-export const dupla = pintada('sombra-de-nuvem-dois-lobulos', 'Sombra de nuvem dupla', 6, DUPLAS, nublar)
-export const rasgada = pintada('sombra-de-nuvem-rasgo', 'Sombra de nuvem com rasgo de sol', 6, RASGADAS, nublar)
+export const carimbo = pintada('sombra-de-nuvem', 'Sombra de nuvem', 4.5, REDONDAS, nublar(CHEIA))
+export const comprida = pintada('sombra-de-nuvem-comprida', 'Sombra de nuvem comprida', 7, COMPRIDAS, nublar(CHEIA))
+export const dupla = pintada('sombra-de-nuvem-dois-lobulos', 'Sombra de nuvem dupla', 6, DUPLAS, nublar(CHEIA))
+export const rasgada = pintada('sombra-de-nuvem-rasgo', 'Sombra de nuvem com rasgo de sol', 6, RASGADAS, nublar(CHEIA))
+export const rala = pintada('sombra-de-nuvem-rala', 'Sombra de nuvem rala, para a neve', 4.5, REDONDAS, nublar(RALA))
 export const deCopa = pintada('sombra-de-nuvem-copa', 'Sombra de copa', 5, COPAS, sombrear)
 export const deMorro = pintada('sombra-de-nuvem-morro', 'Sombra de morro', 7, MORROS, (c, cena, d) => porDegraus(c, cena, quebrada(d, 7800 + c.semente)))
 export const dePredio = pintada('sombra-de-nuvem-predio', 'Sombra de prédio', 7, PREDIOS, porDegraus)
 
-export const paleta: readonly Rgb[] = [SOMBRA, BEIRA]
+export const paleta: readonly Rgb[] = [SOMBRA, BEIRA, SOMBRA_NA_NEVE, BEIRA_NA_NEVE]

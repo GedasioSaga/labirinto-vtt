@@ -12,6 +12,7 @@ import * as capimDaMargem from './capimDaMargem'
 import * as capimEmEstrela from './capimEmEstrela'
 import * as capimSeco from './capimSeco'
 import * as caveiraSolta from './caveiraSolta'
+import * as claroDeSol from './claroDeSol'
 import * as cogumelosMiudos from './cogumelosMiudos'
 import * as copaAberta from './copaAberta'
 import * as copaAbertaNevada from './copaAbertaNevada'
@@ -173,6 +174,7 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   teiaDeCanto,
   vagaLumes,
   fachoDeLuz,
+  claroDeSol,
   sombraDeNuvem,
 ]
 

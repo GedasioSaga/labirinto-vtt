@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { FORCA_PADRAO, TAMANHO_DO_PINCEL_PADRAO } from '../lib/texturas'
 import { useMapStore } from '../stores/mapStore'
-import { agruparPorForma, listarTexturas } from '../texturas/catalogo'
+import { agruparPorForma, listarTexturas, texturaDoCatalogo } from '../texturas/catalogo'
 import { TexturasControls } from './TexturasControls'
 
 /*
@@ -50,9 +50,14 @@ function indice(nome: string): number {
   return radios('Textura').findIndex((b) => b.textContent === nome)
 }
 
+/** Os cartões que o painel oferece: os do catálogo, menos as aposentadas (o Claro de sol, que virou carimbo). */
+function oferecidas() {
+  return agruparPorForma(listarTexturas().filter((t) => t.aposentada !== true))
+}
+
 /** A textura que o último cartão escolhe na primeira vez (a primeira forma dele). */
 function ultimaDaBiblioteca(): string | undefined {
-  return agruparPorForma(listarTexturas()).at(-1)?.formas[0]?.id
+  return oferecidas().at(-1)?.formas[0]?.id
 }
 
 function botao(texto: string): HTMLButtonElement | undefined {
@@ -65,7 +70,7 @@ describe('TexturasControls', () => {
     const opcoes = radios('Textura')
     // L11 (01/12/2026): um cartão por textura sozinha ou por grupo de formas, na ordem do catálogo. A lista vem do
     // catálogo (`agruparPorForma`), não escrita aqui: cada lote de chão da frente de arte (L07 a L12) quebrava este teste.
-    const cartoes = agruparPorForma(listarTexturas()).map((grupo) => grupo.nome)
+    const cartoes = oferecidas().map((grupo) => grupo.nome)
     expect(opcoes.map((b) => b.textContent)).toEqual(cartoes)
     // Os de antes seguem na ordem: o Cascalho depois da Terra (12/11), os de 14/11 e o lote das referências (ae53649d).
     expect(cartoes.slice(0, 4)).toEqual(['Areia', 'Duna', 'Areia com ondinhas', 'Campo'])
@@ -73,6 +78,9 @@ describe('TexturasControls', () => {
     expect(ordem.map((nome) => cartoes.indexOf(nome)).every((indice, i, todos) => indice >= 0 && (i === 0 || indice > todos[i - 1]))).toBe(true)
     expect(opcoes.filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.textContent)).toEqual(['Floresta'])
     expect(opcoes.filter((b) => b.tabIndex === 0)).toHaveLength(1)
+    // 22/12/2026: a luz do sol não se pinta mais com o pincel (lia como tinta no chão), mas o mapa pintado com ela ainda a acha.
+    expect(cartoes).not.toContain('Claro de sol')
+    expect(texturaDoCatalogo('claro-de-sol')?.nome).toBe('Claro de sol')
   })
 
   it('clique e setas escolhem a textura (seta para baixo anda uma linha de três)', () => {

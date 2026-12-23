@@ -126,7 +126,8 @@ export function penumbra({ caixa: [x0, y0, x1, y1], cheias, furos = [], torta }:
   for (const f of cheias) passar(f, (k, cobre) => { if (cobre > cheia[k]) cheia[k] = cobre })
   for (const f of furos) passar(f, (k, cobre) => { if (1 - cobre < cheia[k]) cheia[k] = 1 - cobre })
   const nos = borrar(cheia, nx, ny, firme, 2)
-  const larga = borrar(cheia, nx, ny, solta, 2)
+  // A que se desfaz igual em toda a volta (o claro de sol) tem um borrão só.
+  const larga = solta === firme ? nos : borrar(cheia, nx, ny, solta, 2)
   for (let j = 0, k = 0; j < ny; j += 1) for (let i = 0; i < nx; i += 1, k += 1) nos[k] += (larga[k] - nos[k]) * desfaz(x0 + i * passo, y0 + j * passo)
   // A casa da grade em que os quatro cantos são zero não tem nada: numa sombra deitada na diagonal, é metade do quadro.
   const pinta = new Uint8Array(nx * ny)
