@@ -91,13 +91,18 @@ export interface TampoDaIlha {
   readonly forma?: Forma
   readonly envelope?: boolean
   readonly pele?: Risco
-  readonly sem?: number
 }
+
+/**
+ * A semente das tábuas do tampo: em nenhuma largura o tom desce do alto para o pé (descendo, o tampo lia como um cocho), e
+ * as emendas de topo ficam longe uma da outra.
+ */
+const SEMENTE_DAS_TABUAS = 509
 
 /** O tampo, com a moldura em volta; `forma` troca o contorno (o corte da desabada), e a madeira continua a mesma. */
 export function tampoDaIlha(c: ContextoDoMovel, cena: Cena, { hw, hh, franja, m }: Ilha, q: TampoDaIlha = {}): void {
   const [a, b] = [hw - franja, hh - franja]
-  const textura = texturaDoTampoDeIlha({ x: 0, y: 0, a, b, m, giro: c.giro, sem: q.sem ?? 5, envelope: q.envelope, pele: q.pele })
+  const textura = texturaDoTampoDeIlha({ x: 0, y: 0, a, b, m, giro: c.giro, sem: SEMENTE_DAS_TABUAS, envelope: q.envelope, pele: q.pele })
   cena.partes.push(c.peca(q.forma ?? caixa(-a, -b, a, b, 0.8), liso(m.campo), { tabua: 0, bisel: 1.1, contorno: 0.12, textura, projeta: SOMBRA_DO_TAMPO }))
 }
 

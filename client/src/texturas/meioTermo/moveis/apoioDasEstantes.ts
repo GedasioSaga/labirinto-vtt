@@ -300,15 +300,16 @@ const LARGURA_DA_TABUA = 6.6
 const COSTAS = 2.2
 
 /**
- * A moldura do tampo a `e` px da beira: o aro que sobe para dentro, o filete claro, a gola que desce e o filete fino.
- * Pinta a cor e devolve quanto a madeira sobe ali, no rumo de dentro. `k` = a escala da moldura.
+ * A moldura do tampo a `e` px da beira: o aro que sobe para dentro, o filete claro, a gola quase rasa e o filete fino.
+ * Pinta a cor e devolve quanto a madeira sobe ali, no rumo de dentro. `k` = a escala da moldura. A gola que descia
+ * de verdade fazia do tampo um cocho vazio: escura no alto e clara no pé.
  */
 function moldura(e: number, ao: number, k: number, m: MadeiraDaEstante, s: Float32Array, escala: number, mancha = 1): number {
   const q = e / k
   const noAro = q < FILETES[0].em
   cor(s, noAro ? m.aro : m.gola)
   s[3] += veio(ao, e, noAro ? 61 : 62, mancha)
-  let sobe = noAro ? 0.2 : -0.26
+  let sobe = noAro ? 0.2 : -0.06
   for (const f of FILETES) {
     const d = (q - f.em) * k
     const meia = f.meia * k
@@ -347,10 +348,10 @@ const ALCANCE_DA_EMENDA = 20
 
 /**
  * A sombra que a moldura faz no campo, `d` px para dentro do lado virado para a luz na força `paraLuz` (de -1 a 1). Curta e
- * leve: funda, o tampo virava um cocho vazio.
+ * leve: o tampo é plano, e o filete sobe só um fio.
  */
 function sombraDaMoldura(d: number, paraLuz: number): number {
-  return paraLuz <= 0 || d > 6 ? 0 : 0.24 * paraLuz * Math.exp(-(d < 0 ? 0 : d) / 1.2)
+  return paraLuz <= 0 || d > 6 ? 0 : 0.1 * paraLuz * Math.exp(-(d < 0 ? 0 : d) / 1.2)
 }
 
 const tabuasEm = (larga: number): number => Math.max(1, Math.round(larga / LARGURA_DA_TABUA))
