@@ -21,7 +21,7 @@ import { mapaDoPiso } from '../pisos'
 import { type OQueAbriuParaEla, salasFechadasPara } from './escondidoDela'
 import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
-import { disguisedSecretBorderWalls, mergeSecretDoorSeams, secretDoorAsWall } from './paredesDaPortaSecreta'
+import { paredesComoElaConhece } from './paredesDaPortaSecreta'
 import { mapaSemOQueMoraNaZona } from './zonaComoChao'
 
 const NENHUMA: ReadonlySet<string> = new Set()
@@ -41,10 +41,7 @@ function paredesDisfarcadas(map: MapData, salas: ReturnType<typeof salasFechadas
   const abertas = JSON.stringify([...salas.openSecretIds])
   const guardadas = porAbertas.get(abertas)
   if (guardadas !== undefined) return guardadas
-  const portasSecretas = new Set(map.walls.filter((w) => w.door?.secret === true).map((w) => w.id))
-  const lisas = portasSecretas.size > 0 ? map.walls.map(secretDoorAsWall) : map.walls
-  const disfarce = disguisedSecretBorderWalls(lisas, salas.secretRoomIds, salas.playerRegions)
-  const conhecidas = mergeSecretDoorSeams(disfarce.size === 0 ? lisas : lisas.flatMap((w) => disfarce.get(w) ?? [w]), portasSecretas).filter((w) => !salas.daSalaSecreta(w))
+  const conhecidas = paredesComoElaConhece(map.walls, salas.secretRoomIds, salas.playerRegions).filter((w) => !salas.daSalaSecreta(w))
   porAbertas.set(abertas, conhecidas)
   return conhecidas
 }

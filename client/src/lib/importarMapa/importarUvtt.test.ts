@@ -133,7 +133,7 @@ describe('importar mapa pronto', () => {
     const cofre: Region = { id: 'cofre', tag: 'Cofre', fillColor: '#444444', fillPattern: 'solid', data: {}, secret: true, points: [{ x: 10, y: 4 }, { x: 12, y: 4 }, { x: 12, y: 6 }, { x: 10, y: 6 }].map((p) => ({ x: p.x * CASA, y: p.y * CASA })) }
     const tampa: Wall = { id: 'tampa', x1: 10 * CASA, y1: 4 * CASA, x2: 10 * CASA, y2: 6 * CASA, blocksLight: true, blocksMove: true, door: null, regionId: 'cofre' }
     const comCofre: MapData = { ...mapa, regions: [cofre], walls: [...mapa.walls.filter((w) => w.door === null), tampa] }
-    expect(doMeio(comCofre).map((w) => w.naImagem)).toEqual([true, true, true])
+    expect(doMeio(comCofre).map((w) => [w.y1 / CASA, w.y2 / CASA, w.naImagem])).toEqual([[0, 10, true]])
   })
 
   it('a porta fora da linha abre o vão sem deixar fresta, a que não entrou é dita, e a linha em serra não derruba a leitura', async () => {

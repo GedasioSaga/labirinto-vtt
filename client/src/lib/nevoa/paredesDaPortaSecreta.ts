@@ -4,8 +4,10 @@
  * (Fase 3 do plano de arrumação).
  */
 import type { Region, RegionPoint, Wall } from '../../types/map'
-import { NESTING_TOLERANCE, pointOnPolygonBorder } from '../roomNesting'
+import { NESTING_TOLERANCE, pertoDoSegmento, pointOnPolygonBorder } from '../roomNesting'
 import { wallLineSamples } from './amostras'
+import { idOpaco } from './idOpaco'
+import { gradeSoNaJanela, wallForPlayer } from './pecasParaJogador'
 
 /** Só a reta de uma parede: o que as contas de continuidade e cobertura olham. */
 type WallLine = Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>
@@ -27,33 +29,32 @@ function continuesInLine(wall: WallLine, other: WallLine): boolean {
   return touches && ends.every((q) => offLine(q) <= NESTING_TOLERANCE)
 }
 
+/** O vínculo da parede com a Sala. */
+type Vinculo = Pick<Wall, 'regionId' | 'regionEdgeIndex'>
+
+function vinculoDe({ regionId, regionEdgeIndex }: Wall): Vinculo {
+  return { ...(regionId === undefined ? {} : { regionId }), ...(regionEdgeIndex === undefined ? {} : { regionEdgeIndex }) }
+}
+
+/** A parede como ela sai no fio: sem o que é só do editor (cadeado, desenho dono, planta da casa). */
+function comoSai(wall: Wall): Wall {
+  return gradeSoNaJanela(wallForPlayer(wall))
+}
+
+/** Parede lisa que segura a visão: a que pode dar a cara dela a um trecho disfarçado. Porta aberta e janela deixam ver. */
+function daACara(wall: Wall): boolean {
+  return !wall.hidden && wall.door === null && wall.blocksLight && wall.janela !== true
+}
+
 /**
- * A parede que o jogador recebe no lugar de um trecho de parede (ou porta) de
- * sala secreta: LISTA DO QUE VAI, montada aqui. Sem porta e com a CARA e o
- * VÍNCULO da parede vizinha na mesma reta — nunca os da parede secreta, cuja
- * espessura ou `regionId` já seriam a pista. O vínculo só vem de parede de
- * sala do jogador (`playerRegionIds`): é a Biblioteca, que ele já recebe, e
- * sem ele o trecho sairia como um pedaço sem sala, do tamanho da porta, no
- * meio da borda dela. Sem vizinha, a aparência padrão e sem vínculo.
+ * O trecho `line` com a CARA INTEIRA de `look`, uma parede que o jogador já recebe: todo campo dela vem junto (o
+ * material, a altura, o que ainda vai nascer), menos o lugar, o id e o vínculo, que quem chama decide. Lista do que
+ * vai, campo a campo, foi o defeito de 23/12/2026: o material nasceu depois da lista, e a porta secreta saía como um
+ * vão no meio do tijolo.
  */
-function plainWallFor(id: string, from: RegionPoint, to: RegionPoint, look: Wall | undefined, playerRegionIds: ReadonlySet<string>): Wall {
-  const plain: Wall = { id, x1: from.x, y1: from.y, x2: to.x, y2: to.y, blocksLight: true, blocksMove: true, door: null }
-  if (look?.wallKind !== undefined) plain.wallKind = look.wallKind
-  if (look?.thickness !== undefined) plain.thickness = look.thickness
-  if (look?.lineStyle !== undefined) plain.lineStyle = look.lineStyle
-  if (look?.color !== undefined) plain.color = look.color
-  // CAMADA da vizinha também: a tela do jogador divide as paredes por nó, e o
-  // trecho noutra camada (outra opacidade, outra altura) denunciaria a sala.
-  if (look?.camada !== undefined) plain.camada = look.camada
-  // ALTURA DA SOMBRA idem (22/12/2026): sem ela, a sombra mudaria de tamanho bem no trecho secreto.
-  if (look?.alturaDaSombra !== undefined) plain.alturaDaSombra = look.alturaDaSombra
-  // MAPA PRONTO idem (item 27): a página não pinta a vizinha que a imagem desenha, e o trecho pintado sozinho seria a pista.
-  if (look?.naImagem !== undefined) plain.naImagem = look.naImagem
-  if (look?.regionId !== undefined && playerRegionIds.has(look.regionId)) {
-    plain.regionId = look.regionId
-    if (look.regionEdgeIndex !== undefined) plain.regionEdgeIndex = look.regionEdgeIndex
-  }
-  return plain
+function comACaraDe(look: Wall, id: string, line: WallLine, vinculo: Vinculo): Wall {
+  const { regionId: _sala, regionEdgeIndex: _aresta, ...cara } = comoSai(look)
+  return { ...cara, id, x1: line.x1, y1: line.y1, x2: line.x2, y2: line.y2, blocksLight: true, door: null, ...vinculo }
 }
 
 /**
@@ -74,13 +75,16 @@ export function secretDoorAsWall(wall: Wall): Wall {
 
 /** Campos de posição e nome da parede; o resto é a cara e o vínculo dela. */
 const WALL_GEOMETRY_KEYS: ReadonlySet<string> = new Set(['id', 'x1', 'y1', 'x2', 'y2'])
+const CAMPOS_DO_VINCULO: ReadonlySet<string> = new Set(['regionId', 'regionEdgeIndex'])
 
-/** Mesma cara e mesmo vínculo: todo campo fora de id e pontas é igual (inclusive ausente dos dois lados). */
-function sameWallLook(a: Wall, b: Wall): boolean {
-  const lookA = new Map<string, unknown>(Object.entries(a))
-  const lookB = new Map<string, unknown>(Object.entries(b))
+/** Mesma cara no fio: todo campo que sai, fora de id e pontas, é igual (inclusive ausente dos dois lados). O cadeado de um dos pedaços não os separa. */
+function sameWallLook(a: Wall, b: Wall, comVinculo = true): boolean {
+  if ((a.hidden === true) !== (b.hidden === true)) return false
+  const lookA = new Map<string, unknown>(Object.entries(comoSai(a)))
+  const lookB = new Map<string, unknown>(Object.entries(comoSai(b)))
   for (const key of new Set([...lookA.keys(), ...lookB.keys()])) {
-    if (!WALL_GEOMETRY_KEYS.has(key) && !Object.is(lookA.get(key), lookB.get(key))) return false
+    if (WALL_GEOMETRY_KEYS.has(key) || (!comVinculo && CAMPOS_DO_VINCULO.has(key))) continue
+    if (!Object.is(lookA.get(key), lookB.get(key))) return false
   }
   return true
 }
@@ -96,6 +100,39 @@ function sharesEnd(a: WallLine, b: WallLine): boolean {
     { x: b.x2, y: b.y2 },
   ]
   return aEnds.some((p) => bEnds.some((q) => Math.hypot(p.x - q.x, p.y - q.y) <= NESTING_TOLERANCE))
+}
+
+/** Uma ponta de uma das duas está em cima da outra: a emenda, a quina, a curva e o T. */
+function encosta(a: WallLine, b: WallLine): boolean {
+  const emCima = (l: WallLine, m: WallLine): boolean =>
+    pertoDoSegmento({ x: l.x1, y: l.y1 }, { x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }, NESTING_TOLERANCE) ||
+    pertoDoSegmento({ x: l.x2, y: l.y2 }, { x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }, NESTING_TOLERANCE)
+  return emCima(a, b) || emCima(b, a)
+}
+
+/**
+ * A passagem virada parede (`ids`) com a cara da vizinha. O pedaço da porta costuma ter a da parede de onde foi
+ * cortado, mas não sempre: o arquivo aberto liga a porta à Sala e deixa os pedaços do lado soltos, e a parede que
+ * ganhou material depois não o passou à porta. Diferente das vizinhas, ele não emendaria e apareceria no meio delas.
+ *
+ * Quem manda é a vizinha da mesma reta (com o vínculo dela); sem nenhuma (curva, quina), a que encosta, e o vínculo
+ * fica o do pedaço. Já igual a uma vizinha, ou sozinho, fica como está. `podeDar`: a parede que o jogador recebe.
+ */
+export function vestirComoAVizinha(walls: Wall[], ids: ReadonlySet<string>, podeDar: (wall: Wall) => boolean = () => true): Wall[] {
+  if (ids.size === 0) return walls
+  const vizinhas = walls.filter((o) => !ids.has(o.id) && daACara(o) && podeDar(o))
+  return walls.map((w) => {
+    if (!ids.has(w.id) || w.hidden) return w
+    const naReta = vizinhas.filter((o) => continuesInLine(w, o))
+    if (naReta.length > 0) {
+      if (naReta.some((o) => sameWallLook(w, o))) return w
+      const look = naReta.find((o) => o.regionId === w.regionId) ?? naReta[0]
+      return comACaraDe(look, w.id, w, vinculoDe(look))
+    }
+    const deLado = vizinhas.filter((o) => encosta(w, o))
+    if (deLado.length === 0 || deLado.some((o) => sameWallLook(w, o, false))) return w
+    return comACaraDe(deLado[0], w.id, w, vinculoDe(w))
+  })
 }
 
 /**
@@ -116,10 +153,9 @@ function seamChain(seam: Wall, walls: readonly Wall[]): Wall[] {
 }
 
 /**
- * Uma parede só no lugar da corrente, no sentido da porta (que é o da parede de
- * onde `addDoorOnWall` a cortou: a junção devolve a parede original). O id é o
- * da parede comum de onde a reta começa; só porta secreta na corrente, o da
- * primeira.
+ * Uma parede só no lugar da corrente: a parede comum de onde a reta começa,
+ * esticada, com o id e o sentido dela (o pedaço da sala secreta corre ao
+ * contrário, e a parede virada contaria). Só porta secreta na corrente, a primeira.
  */
 function joinChain(seam: Wall, chain: readonly Wall[], seamIds: ReadonlySet<string>): Wall {
   const dx = seam.x2 - seam.x1
@@ -137,16 +173,17 @@ function joinChain(seam: Wall, chain: readonly Wall[], seamIds: ReadonlySet<stri
   }
   const plain = ends.filter((e) => !seamIds.has(e.w.id)).sort((a, b) => along(a.p) - along(b.p))
   const owner = plain[0]?.w ?? seam
-  return { ...owner, x1: start.p.x, y1: start.p.y, x2: end.p.x, y2: end.p.y }
+  const aoContrario = along({ x: owner.x1, y: owner.y1 }) > along({ x: owner.x2, y: owner.y2 })
+  const [de, ate] = aoContrario ? [end.p, start.p] : [start.p, end.p]
+  return { ...owner, x1: de.x, y1: de.y, x2: ate.x, y2: ate.y }
 }
 
 /**
  * PORTA SECRETA SEM COSTURA NA REDE. `addDoorOnWall` parte a parede em
  * antes/porta/depois; com a porta virada parede (`secretDoorAsWall`) o jogador
  * receberia 3 pedaços na mesma reta, o do meio com o id da porta e o
- * comprimento exato de uma porta — a mesma pista que
- * `disguisedSecretBorderWalls` evita na sala secreta ("as quebras na rede
- * marcam as pontas da porta"). Na tela não aparece (`drawWalls` encadeia os
+ * comprimento exato de uma porta. Os trechos de `disguisedSecretBorderWalls`
+ * emendam pela mesma conta (`paredesComoElaConhece`). Na tela não aparece (`drawWalls` encadeia os
  * pedaços), mas quem inspeciona o WebSocket acharia a passagem.
  *
  * Roda em `knownWalls`, ANTES de qualquer recorte e antes das duas visões:
@@ -178,6 +215,23 @@ export function mergeSecretDoorSeams(walls: Wall[], seamIds: ReadonlySet<string>
     if (r === undefined) return [w]
     return r === null ? [] : [r]
   })
+}
+
+/**
+ * As paredes do mestre que `sent` (o pacote) mostrou, para a memória da planta: as que saíram com o próprio id e as que
+ * foram dentro de uma emendada, que leva o id de uma só. Sem elas, revelar a porta longe dos olhos da jogadora abriria
+ * um buraco no lugar do outro pedaço. A porta que a emenda cobre fica de fora: ela ainda não a viu.
+ */
+export function paredesQueSairam(walls: readonly Wall[], sent: readonly Wall[]): Map<string, Wall> {
+  const ids = new Set(sent.map((w) => w.id))
+  const porId = new Map(walls.map((w) => [w.id, w]))
+  const emendadas = sent.filter((w) => {
+    const doMestre = porId.get(w.id)
+    return w.door === null && (doMestre === undefined || doMestre.x1 !== w.x1 || doMestre.y1 !== w.y1 || doMestre.x2 !== w.x2 || doMestre.y2 !== w.y2)
+  })
+  const dentroDe = (w: Wall, o: Wall): boolean =>
+    pontasDe(w).every((p) => pertoDoSegmento(p, { x: o.x1, y: o.y1 }, { x: o.x2, y: o.y2 }, NESTING_TOLERANCE)) && sameWallLook(w, o)
+  return new Map(walls.filter((w) => ids.has(w.id) || (w.door === null && !w.hidden && emendadas.some((o) => dentroDe(w, o)))).map((w) => [w.id, w]))
 }
 
 /** As duas pontas de `other` estão na reta de `wall` (tolerância `NESTING_TOLERANCE`). */
@@ -231,7 +285,7 @@ function uncoveredSpans(wall: Wall, covers: readonly Wall[]): [SpanEnd, SpanEnd]
  * (o que se fazia antes) deixava um VÃO: a visão atravessava e desenhava o
  * interior da sala secreta, e a parede chegava com um buraco — exatamente a
  * pista que o oculto promete não dar. Chave: a parede original; valor: as
- * paredes comuns que a substituem (`plainWallFor`) — lista vazia = some.
+ * paredes comuns que a substituem (`comACaraDe`) — lista vazia = some.
  *
  * Só sai o trecho que NENHUMA parede fixa não secreta já percorre. No caso
  * comum (cada Sala com a própria parede na aresta comum, `mapFactory`), a
@@ -239,20 +293,25 @@ function uncoveredSpans(wall: Wall, covers: readonly Wall[]): [SpanEnd, SpanEnd]
  * Secreto somem, porque mandá-los por cima dela seria a pista — o traço
  * sobreposto desenha mais claro (`drawWalls`) e as quebras na rede marcam as
  * pontas da porta. Um trecho descoberto herda a cara e o vínculo da parede que
- * o continua, para ninguém distinguir onde um termina e o outro começa.
+ * continua a CORRENTE dele (o lado da sala secreta partido pela porta são
+ * vários trechos seguidos, e só os das pontas encostam numa parede do jogador),
+ * para ninguém distinguir onde um termina e o outro começa. Sem parede na mesma
+ * reta, a cara é a da que encosta na quina; sem nenhuma, a aparência padrão.
  *
  * A borda não depende de Sala: corredor feito com a ferramenta de parede, sem
  * região, tem a mesma estante tapando o mesmo buraco. Fora do contorno de sala
  * do jogador, sai o trecho descoberto que TAPA UM BURACO numa parede reta que
- * o jogador recebe — as DUAS pontas continuam, na mesma reta, uma parede fixa
- * não secreta (`plugsGapInLine`).
+ * o jogador recebe — as DUAS pontas da corrente continuam, na mesma reta, uma
+ * parede fixa não secreta (`plugsGapInLine`) — ou num contorno que dobra ali
+ * (a curva, a quina): sem o trecho, as duas vizinhas ficariam com a ponta no ar
+ * (`plugsGapInOutline`).
  *
  * Trecho que continua a parede do jogador de um lado só (o norte do Quarto
  * Secreto seguindo o norte do corredor) não sai: seria um toco desenhando o
  * contorno da sala. Sala secreta solta no meio de um salão, sem encostar em
  * nada, continua sumindo inteira: não pode virar um bloco de paredes sem porta.
  */
-export function disguisedSecretBorderWalls(walls: readonly Wall[], secretIds: ReadonlySet<string>, playerRegions: readonly Region[]): Map<Wall, Wall[]> {
+function disguisedSecretBorderWalls(walls: readonly Wall[], secretIds: ReadonlySet<string>, playerRegions: readonly Region[]): Map<Wall, Wall[]> {
   const out = new Map<Wall, Wall[]>()
   if (secretIds.size === 0) return out
   const isSecret = (w: Wall): boolean => w.regionId !== undefined && secretIds.has(w.regionId)
@@ -260,35 +319,108 @@ export function disguisedSecretBorderWalls(walls: readonly Wall[], secretIds: Re
   // Parede que o jogador recebe e que segura a visão sempre: porta não conta
   // (aberta, deixaria a sala secreta à vista pelo vão).
   // Janela também não: a visão a atravessa, e a sala secreta apareceria por ela.
-  const fixed = walls.filter((o) => !isSecret(o) && !o.hidden && o.door === null && o.blocksLight && o.janela !== true)
+  const fixed = walls.filter((o) => !isSecret(o) && daACara(o))
   // Vizinha da mesma sala do jogador primeiro: é a cara e o vínculo que o trecho tem de ter.
   const looksFirst = [...fixed.filter((o) => o.regionId !== undefined && playerRegionIds.has(o.regionId)), ...fixed.filter((o) => o.regionId === undefined || !playerRegionIds.has(o.regionId))]
-  for (const w of walls) {
-    if (!isSecret(w)) continue
+
+  const trechos = walls.filter(isSecret).flatMap((w): TrechoSecreto[] => {
     const samples = wallLineSamples(w)
-    const onPlayerRoomBorder = playerRegions.some((r) => samples.every((p) => pointOnPolygonBorder(p, r.points)))
-    const spans = uncoveredSpans(w, fixed).map(([from, to]): WallLine => ({ x1: from.p.x, y1: from.p.y, x2: to.p.x, y2: to.p.y }))
-    const kept = onPlayerRoomBorder ? spans : spans.filter((line) => plugsGapInLine(line, fixed))
-    if (!onPlayerRoomBorder && kept.length === 0) continue
-    out.set(
-      w,
-      kept.map((line, i) => {
-        const look = looksFirst.find((o) => continuesInLine(line, o))
-        return plainWallFor(i === 0 ? w.id : `${w.id}-${i}`, { x: line.x1, y: line.y1 }, { x: line.x2, y: line.y2 }, look, playerRegionIds)
-      }),
-    )
+    const naBorda = playerRegions.filter((r) => samples.every((p) => pointOnPolygonBorder(p, r.points)))
+    if (naBorda.length > 0) out.set(w, [])
+    return uncoveredSpans(w, fixed).map(([from, to], i) => ({ w, i, naBorda, line: { x1: from.p.x, y1: from.p.y, x2: to.p.x, y2: to.p.y } }))
+  })
+  for (const { w, i, naBorda, line } of trechos) {
+    const corrente = correnteDoTrecho(line, trechos)
+    if (naBorda.length === 0 && !plugsGapInLine(corrente, fixed) && !plugsGapInOutline(corrente, fixed)) continue
+    // O sufixo contaria que a parede foi partida ali: do segundo trecho em diante, id opaco.
+    const id = i === 0 ? w.id : idOpaco(`trecho|${w.id}|${i}`)
+    out.set(w, [...(out.get(w) ?? []), trechoDisfarcado(id, line, corrente, naBorda, looksFirst, playerRegionIds)])
   }
   return out
+}
+
+/** Um trecho de parede da sala secreta que nenhuma parede do jogador cobre, e as salas dele em cuja borda ela corre. */
+interface TrechoSecreto {
+  w: Wall
+  i: number
+  naBorda: readonly Region[]
+  line: WallLine
+}
+
+/** De ponta a ponta, os trechos que continuam `line` na mesma reta: o lado da sala secreta partido pela porta é um só. */
+function correnteDoTrecho(line: WallLine, trechos: readonly TrechoSecreto[]): WallLine {
+  const corrente = [line]
+  for (const atual of corrente) {
+    for (const { line: outra } of trechos) {
+      if (!corrente.includes(outra) && sharesEnd(atual, outra) && onSameLine(line, outra)) corrente.push(outra)
+    }
+  }
+  const aoLongo = (p: RegionPoint): number => (p.x - line.x1) * (line.x2 - line.x1) + (p.y - line.y1) * (line.y2 - line.y1)
+  const pontas = corrente.flatMap((l) => [{ x: l.x1, y: l.y1 }, { x: l.x2, y: l.y2 }]).sort((a, b) => aoLongo(a) - aoLongo(b))
+  const [de, ate] = [pontas[0], pontas[pontas.length - 1]]
+  return { x1: de.x, y1: de.y, x2: ate.x, y2: ate.y }
+}
+
+/**
+ * A parede que o jogador recebe no lugar do trecho: a cara e o vínculo de uma parede que ele já recebe, nunca os da
+ * parede secreta, cuja espessura ou `regionId` já seriam a pista. O vínculo só vem de parede de sala do jogador
+ * (`playerRegionIds`): sem ele o trecho sairia como um pedaço sem sala no meio da borda dela.
+ */
+function trechoDisfarcado(id: string, line: WallLine, corrente: WallLine, naBorda: readonly Region[], looksFirst: readonly Wall[], playerRegionIds: ReadonlySet<string>): Wall {
+  const naReta = looksFirst.find((o) => continuesInLine(corrente, o))
+  if (naReta !== undefined) return comACaraDe(naReta, id, line, naReta.regionId === undefined || playerRegionIds.has(naReta.regionId) ? vinculoDe(naReta) : {})
+  const daSala = looksFirst.filter((o) => naBorda.some((r) => r.id === o.regionId))
+  const look = daSala.find((o) => encosta(corrente, o)) ?? looksFirst.find((o) => encosta(corrente, o)) ?? daSala[0]
+  if (look === undefined) return { id, ...line, blocksLight: true, blocksMove: true, door: null }
+  return comACaraDe(look, id, line, vinculoDaAresta(line, naBorda.find((r) => r.id === look.regionId)))
+}
+
+/** O vínculo com a aresta da sala em que o trecho corre; sem sala, nenhum. */
+function vinculoDaAresta(line: WallLine, sala: Region | undefined): Vinculo {
+  if (sala === undefined) return {}
+  const n = sala.points.length
+  const aresta = sala.points.findIndex((a, i) => {
+    const b = sala.points[(i + 1) % n]
+    return pertoDoSegmento({ x: line.x1, y: line.y1 }, a, b, NESTING_TOLERANCE) && pertoDoSegmento({ x: line.x2, y: line.y2 }, a, b, NESTING_TOLERANCE)
+  })
+  return aresta === -1 ? { regionId: sala.id } : { regionId: sala.id, regionEdgeIndex: aresta }
+}
+
+function pontasDe(line: WallLine): RegionPoint[] {
+  return [
+    { x: line.x1, y: line.y1 },
+    { x: line.x2, y: line.y2 },
+  ]
+}
+
+function terminaEm(o: WallLine, p: RegionPoint): boolean {
+  return pontasDe(o).some((q) => Math.hypot(q.x - p.x, q.y - p.y) <= NESTING_TOLERANCE)
 }
 
 /** Cada uma das duas pontas de `line` é ponta de alguma parede de `fixed` na mesma reta: o trecho tapa um buraco nela. */
 function plugsGapInLine(line: WallLine, fixed: readonly Wall[]): boolean {
   const inLine = fixed.filter((o) => onSameLine(line, o))
-  const isEndOf = (p: RegionPoint, o: WallLine): boolean =>
-    Math.hypot(o.x1 - p.x, o.y1 - p.y) <= NESTING_TOLERANCE || Math.hypot(o.x2 - p.x, o.y2 - p.y) <= NESTING_TOLERANCE
-  const ends = [
-    { x: line.x1, y: line.y1 },
-    { x: line.x2, y: line.y2 },
-  ]
-  return ends.every((p) => inLine.some((o) => isEndOf(p, o)))
+  return pontasDe(line).every((p) => inLine.some((o) => terminaEm(o, p)))
+}
+
+/** Cada ponta de `line` é a ponta solta de uma parede de `fixed` (só ela termina ali): sem o trecho, o contorno abriria. */
+function plugsGapInOutline(line: WallLine, fixed: readonly Wall[]): boolean {
+  return pontasDe(line).every((p) => fixed.filter((o) => encosta(o, { x1: p.x, y1: p.y, x2: p.x, y2: p.y })).length === 1 && fixed.some((o) => terminaEm(o, p)))
+}
+
+/**
+ * AS PAREDES COMO ELA AS CONHECE, a conta inteira num lugar só: a porta secreta e a borda da sala secreta viram parede
+ * com a cara da vizinha e emendam nela. A mesma lista quando o mapa não tem segredo. A parede da sala secreta que não
+ * vira disfarce continua na lista, com o vínculo: quem chama a tira.
+ */
+export function paredesComoElaConhece(walls: Wall[], secretRoomIds: ReadonlySet<string>, playerRegions: readonly Region[]): Wall[] {
+  const portas = walls.filter((w) => w.door?.secret === true)
+  const lisas = portas.length > 0 ? walls.map(secretDoorAsWall) : walls
+  const disfarces = disguisedSecretBorderWalls(lisas, secretRoomIds, playerRegions)
+  if (portas.length === 0 && disfarces.size === 0) return walls
+  const daSalaSecreta = (w: Wall): boolean => w.regionId !== undefined && secretRoomIds.has(w.regionId)
+  const conhecidas = disfarces.size === 0 ? lisas : lisas.flatMap((w) => disfarces.get(w) ?? [w])
+  const portasDela = new Set(portas.filter((w) => !daSalaSecreta(w)).map((w) => w.id))
+  const vestidas = vestirComoAVizinha(conhecidas, portasDela, (o) => !daSalaSecreta(o))
+  return mergeSecretDoorSeams(vestidas, new Set([...portas.map((w) => w.id), ...[...disfarces.values()].flat().map((w) => w.id)]))
 }

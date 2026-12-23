@@ -55,7 +55,9 @@ export { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondid
 import { companionsByToken } from './nevoa/fichasParaJogador'
 export { type ClaimableToken, claimableTokensForPlayer } from './nevoa/fichasParaJogador'
 import { byId, keepSent } from './nevoa/memoriaDaPlanta'
+import { paredesQueSairam } from './nevoa/paredesDaPortaSecreta'
 export { emptyPlanMemory } from './nevoa/memoriaDaPlanta'
+export { paredesQueSairam } from './nevoa/paredesDaPortaSecreta'
 export { comCabineParaJogador, marcarTrancasParaJogador, pinCardForPlayer, pinClueForPlayer, type PlayerClueContent, roomClueForPlayer, type TrancasDaCena } from './nevoa/pinosParaJogador'
 export { abaloSetaForPlayer, alarmForPlayer, diceRollForPlayer, noiseCueForPlayer, type SceneAlarm, sceneNameForPlayer, waitingTokensForPlayer } from './nevoa/avisosParaJogador'
 import { livresNoPacote, recorteSemCamadaTorta, salasSecasDoRecorte, soChavesDoRecorte } from './nevoa/pacoteDoRecorte'
@@ -114,7 +116,7 @@ export function planOfWholeMap(map: MapData): PlanMemory {
   }
   const { map: shown } = filterMapForPlayer({ ...map, hiddenLayers: [], ocultasDoJogador: [] }, '', {}, 0, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, everything)
   return {
-    walls: keepSent(everything.walls, shown.walls),
+    walls: paredesQueSairam(map.walls, shown.walls),
     floor: keepSent(everything.floor, shown.floor),
     regions: keepSent(everything.regions, shown.regions),
     drawings: keepSent(everything.drawings, shown.drawings),

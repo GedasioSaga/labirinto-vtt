@@ -124,7 +124,8 @@ describe('dentro da sala secreta: a ficha vê o próprio cômodo', () => {
     expect(json).not.toContain('pino-chegada')
     expect(json).not.toContain('"ana"')
     for (const id of ['sec-n', 'sec-l', 'sec-s']) expect(json).not.toContain(`"${id}"`)
-    expect(view.map.walls.find((w) => w.id === 'estante')?.door).toBeNull()
+    // A estante emenda na parede da Biblioteca: nem porta, nem o id dela.
+    expect(view.map.walls.some((w) => w.id === 'estante' || w.door !== null)).toBe(false)
     expect(view.occupiedSecretRooms).toEqual([])
     // N3 (caça de 12/11/2026, `873686fc`): a sala FECHADA para a Bia saiu de `blocked` (a memória dela lembra ali o
     // chão vazio que a visão mostra, sem o buraco preto com o formato da sala). Ela mora em `closedSecretRooms`,
@@ -143,7 +144,7 @@ describe('dentro da sala secreta: a ficha vê o próprio cômodo', () => {
     for (const segredo of ['r-secreto', 'Quarto Secreto', 'pino-chegada', 'pino-secreto', 'pino-cofre', 'r-cofre', 'Cofre', '"ana"', '"sec-n"', '"sec-l"', '"sec-s"', '"cofre-o"', '"cofre-s"']) {
       expect(jsonLembrando, segredo).not.toContain(segredo)
     }
-    expect(lembrando.map.walls.find((w) => w.id === 'estante')?.door).toBeNull()
+    expect(lembrando.map.walls.some((w) => w.id === 'estante' || w.door !== null)).toBe(false)
     expect(lembrando.occupiedSecretRooms).toEqual([])
   })
 

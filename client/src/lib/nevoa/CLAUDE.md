@@ -32,7 +32,11 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `raioDaSala.ts`: o raio de visão que a Sala impõe a quem está dentro.
 - `amostras.ts`: os pontos testados em parede, porta, desenho, objeto, escada, chão e borda da ficha.
 - `vislumbres.ts`: o que se vê de dentro do prédio fechado pela porta ou janela aberta.
-- `paredesDaPortaSecreta.ts`: a porta secreta como parede comum, emendada, e a borda disfarçada da sala secreta.
+- `paredesDaPortaSecreta.ts`: a porta secreta como parede comum, emendada, e a borda disfarçada da sala secreta. Quem
+  chama usa `paredesComoElaConhece` (a conta inteira). O disfarce copia TODOS os campos da vizinha que ela já recebe
+  (`comACaraDe`), nunca uma lista: em 23/12/2026 o `material` tinha nascido depois da lista, e a porta secreta aparecia
+  como um vão no tijolo. A memória da planta pergunta por `paredesQueSairam` (a emendada leva o id de um pedaço só).
+  Prova: `paredesDaPortaSecreta.test.ts`, que lê os campos do tipo `Wall`; campo novo da parede o faz falhar.
 - `escondidoDosJogadores.ts`: ficha, objeto, carimbo, abismo e água que camada apagada, zona oculta ou sala secreta escondem.
 - `escondidoDela.ts` (22/12/2026): o objeto ou a porta que o recorte de UMA jogadora não entrega (camada, piso, zona oculta com o pincel, sala secreta fechada), para as mensagens que correm ao lado do recorte. Quem chama: `andarVistoDeCima.ts`, `net/sessao/canhaoNaSessao.ts` e `net/sessao/recadosDoMundoNaSessao.ts`. Mensagem nova que aponte peça ou lugar pergunta aqui, e não só à luz e ao teto: `memory.covered` não tem a zona oculta desde a 0.6.39. Desde 22/12 (sobras) responde também pela luz (`luz`): a escondida, a de outra camada ou piso, a da zona ou da sala secreta, e a tocha de ficha escondida.
 - `andarVistoDeCima.ts` (22/12/2026): o andar de baixo pela abertura (salas, paredes e fichas do térreo) com o corte do recorte; a névoa e o teto não entram. As paredes disfarçadas ficam guardadas por referência (roda a cada tela de cada jogadora). Quem chama: `net/vistaDoPredioNoHost.ts` e a miniatura do mestre (`components/vista/ContornoDaAberturaNoMapa.tsx`). Prova: `net/hostSession.vistaDoPredio.test.ts`.

@@ -1,4 +1,4 @@
-import { disguisedSecretBorderWalls, mergeSecretDoorSeams, secretDoorAsWall } from './paredesDaPortaSecreta'
+import { paredesComoElaConhece, secretDoorAsWall } from './paredesDaPortaSecreta'
 import { isUsablePolygon, roofRoomsOf, strictlyInside } from './salaSecreta'
 import { boxOf, boxRings, type ClosedRoof, inAnyRing, porBloco } from './caixas'
 import { dentroOuNaBorda } from '../faixasDoPoligono'
@@ -85,17 +85,13 @@ export function faseDasParedesTetosEVisao(ctx: {
    * aberta), nunca entra em `visibleDoorIds` (o host recusa o toque) e segue
    * as regras de parede daqui para baixo — inclusive sumir junto com a sala
    * secreta a que pertence, porque o `regionId` fica.
-   */
-  const secretDoorIds = new Set(map.walls.filter((w) => w.door?.secret === true).map((w) => w.id))
-  const withSecretDoorsAsWalls = secretDoorIds.size > 0 ? map.walls.map(secretDoorAsWall) : map.walls
-  const disguised = disguisedSecretBorderWalls(withSecretDoorsAsWalls, secretRoomIds, playerRegions)
-  /**
+   *
    * As paredes como o jogador as conhece: a da sala secreta na borda já
    * trocada pela parede comum. Vale para as DUAS visões (abaixo) e para o
    * pacote: com a estante aberta e a sala ainda secreta, nem a autoridade olha
    * para dentro — senão o que está lá sairia no pacote.
    */
-  const knownWalls = mergeSecretDoorSeams(disguised.size === 0 ? withSecretDoorsAsWalls : withSecretDoorsAsWalls.flatMap((w) => disguised.get(w) ?? [w]), secretDoorIds)
+  const knownWalls = paredesComoElaConhece(map.walls, secretRoomIds, playerRegions)
 
   /**
    * TETO DE CONSTRUÇÃO. Sala com `room.roof` esconde o INTERIOR com o mesmo

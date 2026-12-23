@@ -17,7 +17,7 @@ import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { dentroOuNaBorda } from '../../lib/faixasDoPoligono'
 import { drawingSamplePoints, floorPieceSamples, stairSamples, wallSamples } from '../../lib/nevoa/amostras'
 import { boxOf, boxRings, type BoxedRing } from '../../lib/nevoa/caixas'
-import { disguisedSecretBorderWalls, secretDoorAsWall } from '../../lib/nevoa/paredesDaPortaSecreta'
+import { paredesComoElaConhece } from '../../lib/nevoa/paredesDaPortaSecreta'
 import { wallStepSamples } from '../../lib/nevoa/pincelNoChao'
 import { secretRoomsOf } from '../../lib/nevoa/salaSecreta'
 import { caminhoMoraEm } from '../../lib/penhasco'
@@ -76,10 +76,10 @@ export function limparParaAMesa(map: MapData, { secretRoomIds, playerRegions, mo
   const veOChao = camadas.jogadorVe('chao')
   const secretas = boxRings(secretRoomsOf(map).flatMap((r) => (secretRoomIds.has(r.id) ? [r.points] : [])))
   const naSecreta = (p: RegionPoint): boolean => moraEmSalaSecreta([p])
-  const disfarces = disguisedSecretBorderWalls(map.walls, secretRoomIds, playerRegions)
   const daSalaSecreta = (w: Wall): boolean => w.regionId !== undefined && secretRoomIds.has(w.regionId)
   const foraDaVista = (w: Wall): boolean => w.hidden === true || !camadas.jogadorVeItem('parede', w)
-  const mudaDeCara = (w: Wall): boolean => disfarces.has(w) || daSalaSecreta(w) || w.door?.secret === true || foraDaVista(w) || soltaNaSecreta(w, secretas)
+  const conhecidas = paredesComoElaConhece(map.walls, secretRoomIds, playerRegions)
+  const doMestre = new Set(conhecidas === map.walls ? [] : map.walls)
   // `denunciaSegredo` do recorte: a área que encosta na sala secreta, ou cujo contorno corre numa parede que ela não recebe.
   const paredesEscondidas = map.walls.filter((w) => daSalaSecreta(w) || foraDaVista(w))
   const denuncia = (pontos: readonly RegionPoint[]): boolean =>
@@ -94,15 +94,10 @@ export function limparParaAMesa(map: MapData, { secretRoomIds, playerRegions, mo
     texturas: map.texturas === undefined ? undefined : soAs(map.texturas, (t) => !texturaEscondida(t)),
     regions: soAs(map.regions, (r) => r.hidden !== true && !secretRoomIds.has(r.id) && camadas.jogadorVeItem('regiao', r)),
     drawings: soAs(map.drawings, (d) => d.secret !== true && camadas.jogadorVeItem('desenho', d) && !moraEmSalaSecreta(drawingSamplePoints(d))),
-    walls: !map.walls.some(mudaDeCara)
-      ? map.walls
-      : map.walls.flatMap((w) => {
-          if (foraDaVista(w)) return []
-          const disfarce = disfarces.get(w)
-          if (disfarce !== undefined) return disfarce.map(aMesma)
-          if (daSalaSecreta(w) || soltaNaSecreta(w, secretas)) return []
-          return w.door?.secret === true ? [aMesma(secretDoorAsWall(w))] : [w]
-        }),
+    walls: soAs(
+      conhecidas === map.walls ? conhecidas : conhecidas.map((w) => (doMestre.has(w) ? w : aMesma(w))),
+      (w) => !foraDaVista(w) && !daSalaSecreta(w) && !soltaNaSecreta(w, secretas),
+    ),
     aguas: map.aguas === undefined ? undefined : veOChao ? soAs(map.aguas, (a) => a.secret !== true && !moraEm(curvaGuardada(a, map.grid), naSecreta)) : [],
     stairs: soAs(map.stairs, (s) => s.secret !== true && s.hidden !== true && camadas.jogadorVeItem('escada', s) && !stairSamples(s).some(naSecreta)),
     penhascos: map.penhascos === undefined ? undefined : soAs(map.penhascos, (p) => !caminhoMoraEm(p, naSecreta)),

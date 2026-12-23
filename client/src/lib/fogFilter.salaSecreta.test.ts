@@ -117,7 +117,8 @@ describe('sala secreta: a porta na borda chega como parede inteira', () => {
     const view = filterMapForPlayer(mansao({ porta: aberta, fichas: [ficha('lanterna', 825, 275), ficha('guarda', 1000, 275)] }), 'p1', ownership, RADIUS)
     expect(JSON.stringify(view.map)).not.toContain('guarda')
     expect(pointInRing({ x: 1000, y: 275 }, view.vision[0])).toBe(false)
-    expect(view.map.walls.find((w) => w.id === 'estante')?.door).toBeNull()
+    // A estante emenda na parede da Biblioteca: nem porta, nem o id dela.
+    expect(view.map.walls.some((w) => w.id === 'estante' || w.door !== null)).toBe(false)
   })
 
   it('mestre desliga o oculto e destranca: a porta aparece de verdade, no estado real, e o jogador pode tocá-la', () => {
@@ -238,9 +239,9 @@ describe('sala secreta: pedaço secreto já coberto pela parede da sala do jogad
     expect(JSON.stringify(view.map)).not.toContain('guarda')
   })
 
-  it('pedaço secreto coberto só em parte sai APARADO no trecho descoberto, com a cara e o vínculo da Biblioteca', () => {
+  it('pedaço secreto coberto só em parte tapa só o trecho descoberto, emendado na parede da Biblioteca, com a cara e o vínculo dela', () => {
     // Biblioteca com a parede leste partida (vão em 250-300) e o Quarto Secreto
-    // com uma parede só, inteira, de 100 a 450: sai só o trecho 250-300.
+    // com uma parede só, inteira, de 100 a 450: o trecho 250-300 fecha o vão, e em x = 900 sai uma parede só.
     const base = mansao()
     const map: MapData = {
       ...base,
@@ -251,10 +252,10 @@ describe('sala secreta: pedaço secreto já coberto pela parede da sala do jogad
     }
     const view = filterMapForPlayer(map, 'p1', ownership, RADIUS)
     const emX900 = view.map.walls.filter((w) => w.x1 === ESTANTE_X && w.x2 === ESTANTE_X)
-    const disfarce = emX900.filter((w) => w.id !== 'bib-l1' && w.id !== 'bib-l2')
-    expect(disfarce).toHaveLength(1)
-    const [trecho] = disfarce
-    expect([Math.min(trecho.y1, trecho.y2), Math.max(trecho.y1, trecho.y2)]).toEqual([250, 300])
+    expect(emX900).toHaveLength(1)
+    const [trecho] = emX900
+    expect(['bib-l1', 'bib-l2']).toContain(trecho.id)
+    expect([trecho.y1, trecho.y2]).toEqual([100, 450])
     expect(trecho.regionId).toBe('r-bib')
     expect(trecho.regionEdgeIndex).toBe(1)
     expect(trecho.wallKind).toBe('interior')

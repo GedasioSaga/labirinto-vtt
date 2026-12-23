@@ -16,7 +16,7 @@ import type { PlanMemory } from './tiposDaVista'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { drawingSamplePoints, floorPieceSamples, interiorSamples, isStrokeDrawing, mostly, propSamplePoints, stairSamples, wallMidpoint, wallSamples } from './amostras'
 import { drawingOutline, floorInCells, hasHiddenStretch, listaSemIds, type ShapeOutline, wallRunsWhere, wallStepSamples } from './pincelNoChao'
-import { mergeSecretDoorSeams, secretDoorAsWall } from './paredesDaPortaSecreta'
+import { mergeSecretDoorSeams, secretDoorAsWall, vestirComoAVizinha } from './paredesDaPortaSecreta'
 import { clippedIslandId, drawingAreaRing, floorOutsideZones, regionOutsideZones, type ZoneProbe, zoneProbes, zonesRevealedByFloor, zonesRevealedByOutline } from './recorteNaZona'
 import { stairMidpoint } from '../stairCurve'
 import { cellCenter } from '../concealBrush'
@@ -209,9 +209,10 @@ export function mapaSemOQueMoraNaZona(ctx: {
   const semAZonaNasParedes = (walls: Wall[]): Wall[] => {
     const dentro = new Set<string>()
     const encostam = new Set<string>()
+    const passagens = new Set<string>()
     // Porta secreta com o pincel por cima: vira parede e emenda ANTES do corte, senão o pedaço pintado sairia com o id dela.
     const secretas = new Set(pintada ? walls.filter((w) => pertoDaZona(w) && secretDoorAsWall(w) !== w).map((w) => w.id) : [])
-    const semSecretas = secretas.size === 0 ? walls : mergeSecretDoorSeams(walls.map((w) => (secretas.has(w.id) ? secretDoorAsWall(w) : w)), secretas)
+    const semSecretas = secretas.size === 0 ? walls : mergeSecretDoorSeams(vestirComoAVizinha(walls.map((w) => (secretas.has(w.id) ? secretDoorAsWall(w) : w)), secretas), secretas)
     const lisas = semSecretas.map((w) => {
       if (!pertoDaZona(w)) return w
       const passagem = w.door !== null || w.janela === true
@@ -220,10 +221,12 @@ export function mapaSemOQueMoraNaZona(ctx: {
       if (passagem ? !escondido(wallMidpoint(w)) : !comecaDentro && !terminaDentro && !inteiraNoAnel(w)) return w
       encostam.add(w.id)
       if (passagem || (comecaDentro && terminaDentro)) dentro.add(w.id)
-      return passagem ? passagemComoParede(w) : w
+      if (!passagem) return w
+      passagens.add(w.id)
+      return passagemComoParede(w)
     })
     if (encostam.size === 0) return walls
-    return mergeSecretDoorSeams(mergeSecretDoorSeams(lisas, dentro), encostam).flatMap(aparada)
+    return mergeSecretDoorSeams(mergeSecretDoorSeams(vestirComoAVizinha(lisas, passagens), dentro), encostam).flatMap(aparada)
   }
 
   // ------------------------------------------------------------------ o chão, as Salas e os desenhos
