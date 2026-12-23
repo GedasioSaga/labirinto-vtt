@@ -28,7 +28,7 @@ const { textura: laminas, mata, noite, curta, alta } = gramaDeLaminas
 
 export const GRAMAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [
   laminas, curta, alta, mata, noite,
-  gramaComFolhagem.textura, gramaComFolhagem.miuda, gramaComFolhagem.mata, gramaComFolhagem.noite,
+  gramaComFolhagem.miuda, gramaComFolhagem.textura, gramaComFolhagem.mata, gramaComFolhagem.noite,
   capimDeOutono.textura, capimDeOutono.ferrugem, capimDeOutono.seco,
   gramaGasta.textura, gramaGasta.umida, gramaGasta.cinza, gramaGasta.terra,
 ]

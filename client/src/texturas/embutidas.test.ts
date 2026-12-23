@@ -100,7 +100,7 @@ describe('biblioteca inicial de texturas', () => {
       'areia', 'duna', 'areia-com-ondas', 'areia-com-ondas-em-pe', 'areia-com-ondas-molhada', 'areia-com-ondas-deserto', 'areia-com-ondas-laranja',
       'grama', 'grama-amarela', 'grama-morta', 'grama-escura',
       'grama-de-laminas', 'grama-de-laminas-curta', 'grama-de-laminas-alta', 'grama-de-laminas-mata', 'grama-de-laminas-noite',
-      'grama-com-folhagem', 'grama-com-folhagem-miuda', 'grama-com-folhagem-mata', 'grama-com-folhagem-noite',
+      'grama-com-folhagem-miuda', 'grama-com-folhagem', 'grama-com-folhagem-mata', 'grama-com-folhagem-noite',
       'capim-de-outono', 'capim-de-outono-ferrugem', 'capim-de-outono-seco', 'grama-gasta', 'grama-gasta-umida', 'grama-gasta-cinza', 'grama-gasta-terra',
       'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'folhico-da-mata', 'folhico-da-mata-ralo', 'folhico-da-mata-molhado', 'folhico-da-mata-noite',
       'pantano', 'terra', 'terra-rachada', 'terra-batida', 'terra-batida-lisa', 'terra-batida-ocre', 'terra-batida-escura', 'terra-batida-fria',
@@ -539,5 +539,19 @@ describe('Calçamento (pedido de 13/10/2026)', () => {
     const porCasa = juntas / (fileiras * casas)
     expect(porCasa).toBeGreaterThan(1.5)
     expect(porCasa).toBeLessThan(2.8)
+  })
+})
+
+describe('Grama e folhas (item 16, 22/12/2026)', () => {
+  it('as três com capim não leem como camuflagem: a mancha do tamanho de uma folha pesa bem menos que o desenho das lâminas', () => {
+    // O conselho da arte reprovou as primeiras, silhuetas chapadas de até 1,2 casa: borrado em um quarto de casa, o
+    // ladrilho delas guardava mais mancha que desenho miúdo (1,04 a 1,13 vezes). Na grama de lâminas, a aprovada, é 0,45.
+    const lado = 256
+    for (const id of ['grama-com-folhagem', 'grama-com-folhagem-mata', 'grama-com-folhagem-noite']) {
+      const d = pixelsDoLadrilho(texturaDe(id).cor, lado)
+      const luz = Float64Array.from({ length: lado * lado }, (_, i) => luzDe(d, i * 4))
+      const mancha = borrarNaVolta(luz, lado, lado / (texturaDe(id).casas ?? 1) / 4)
+      expect(desvio(mancha) / desvio(luz.map((l, i) => l - mancha[i])), id).toBeLessThan(0.6)
+    }
   })
 })

@@ -1,12 +1,13 @@
 /**
- * O CAPIM DE LÂMINAS, para a família Gramas e capins de chão (22/12/2026): a grama de lâminas, o capim de outono e a
- * grama gasta são o mesmo desenho com outro plantio e outra cor. Aqui moram o plantio (as mechas, o rumo e quem fica por
- * cima de quem) e a pintura de um ponto; cada textura diz as cores, o tamanho e o chão que aparece no vão.
+ * O CAPIM DE LÂMINAS, para a família Gramas e capins de chão (22/12/2026): a grama de lâminas, o capim de outono, a
+ * grama gasta e o capim da grama com folhas são o mesmo desenho com outro plantio e outra cor. Aqui moram o plantio (as
+ * mechas, o rumo e quem fica por cima de quem) e a pintura de um ponto; cada textura diz as cores, o tamanho, o chão que
+ * aparece no vão e as plantas de folha larga que nascem entre as mechas.
  *
  * O ladrilho tem 8 casas e é um TORO: a lâmina que passa da borda entra do outro lado, numa cópia dela.
  */
 import { empacotar, fbm, hash, limitar01, misturar, passoSuave, rgb, valor, type Rgb } from '../ruido'
-import { espalhar } from '../espalhar'
+import { espalhar, naVolta } from '../espalhar'
 import type { VidaDoChao } from '../meioTermo/chaoNoMundo'
 import type { DefinicaoDeTextura } from '../embutidas'
 
@@ -40,6 +41,8 @@ export interface Lamina {
   readonly tons: TonsDaLamina
   /** Só na estampa (`pintarEstampa`): as folhas da mesma planta, seguidas na lista, fazem uma silhueta só. */
   readonly planta?: number
+  /** É folha larga, e não capim (`luzDaFolha`): quanto ela cobre o que está embaixo, de 0 a 1. */
+  readonly folha?: number
 }
 
 /** Como as lâminas pousam: a borda e a sombra curta de uma na outra. */
@@ -60,13 +63,21 @@ export interface Acabamento {
   readonly sombra: Rgb
 }
 
-/** Campos de cada lâmina na tabela: pé (x, y), rumo (cos, sen), comprimento, meia largura, curva, luz, as três cores e a planta. */
-const CAMPOS = 18
+/** Campos de cada lâmina na tabela: pé (x, y), rumo (cos, sen), comprimento, meia largura, curva, luz, as três cores, a planta e a folha. */
+const CAMPOS = 19
 /** A luz, de cima à esquerda. */
 export const LUZ_X = -0.79
 export const LUZ_Y = -0.61
 /** Quanto as duas metades da lâmina dobrada se separam, em luz. */
 const DOBRA = 0.028
+/** A mesma dobra na folha larga, e quanto a nervura do meio dela clareia e a beira escurece, em luz. */
+const DOBRA_DA_FOLHA = 0.07
+const NERVURA = 0.11
+const BEIRA_DA_FOLHA = 0.08
+/** A borda da folha larga, em casas: um texel e meio, para a silhueta ser firme no meio do capim macio. */
+const MACIO_DA_FOLHA = TEXEL * 1.5
+/** Quantas vezes a sombra da folha larga é mais forte que a do capim: ela fica um dedo acima dele. */
+const SOMBRA_DA_FOLHA = 1.5
 /** Meia passagem da sombra, em casas: ela não tem beira dura. */
 const PASSAGEM_DA_SOMBRA = 0.02
 /** Folga da busca em volta da lâmina, em casas: a borda macia e a barriga da curva. */
@@ -103,7 +114,7 @@ export function canteiro(laminas: readonly Lamina[], grade: number, acabamento: 
         k = copias
         copias += 1
         copiaDe.set(chave, k)
-        dados.push(l.x - vx * CASAS, l.y - vy * CASAS, co, si, l.comprimento, l.meiaLargura, l.curva, l.luz, ...l.tons.pe, ...l.tons.meio, ...l.tons.ponta, l.planta ?? 0)
+        dados.push(l.x - vx * CASAS, l.y - vy * CASAS, co, si, l.comprimento, l.meiaLargura, l.curva, l.luz, ...l.tons.pe, ...l.tons.meio, ...l.tons.ponta, l.planta ?? 0, l.folha ?? 0)
       }
       const balde = baldes[(cy - vy * grade) * grade + (cx - vx * grade)]
       if (balde[balde.length - 1] !== k) balde.push(k)
@@ -160,6 +171,17 @@ function medir(d: Float64Array, o: number, dx: number, dy: number): void {
   MEDIDA[2] = e / (w || 1e-9)
 }
 
+/**
+ * A luz de um ponto da folha larga, a partir de 0. No capim a dobra é um degradê; aqui são dois planos, com a nervura clara
+ * no meio e a beira um tom mais funda: é o que faz dela uma folha, e não uma mancha da cor de uma folha.
+ * `lado`: de -1 a 1, de uma beira à outra. `t`: do pé à ponta. `daLuz`: quanto o lado positivo olha para a luz.
+ */
+function luzDaFolha(lado: number, t: number, daLuz: number): number {
+  const longe = Math.abs(lado)
+  const plano = Math.max(-1, Math.min(1, lado * 3)) * daLuz * DOBRA_DA_FOLHA
+  return plano + NERVURA * passoSuave(0.3, 0.1, longe) * passoSuave(1, 0.6, t) - BEIRA_DA_FOLHA * passoSuave(0.6, 1, longe)
+}
+
 /** Pinta o ponto (em casas, dentro do ladrilho): as lâminas de cima para baixo, cada uma cobrindo o que sobra. Deixa em `COBERTA`. */
 function pintarPonto(c: Canteiro, a: Acabamento, x: number, y: number): void {
   const { dados, inicio, lista, grade } = c
@@ -176,10 +198,12 @@ function pintarPonto(c: Canteiro, a: Acabamento, x: number, y: number): void {
     const dx = x - dados[o]
     const dy = y - dados[o + 1]
     medir(dados, o, dx, dy)
-    let cobre = limitar01(0.5 - MEDIDA[0] / macio)
+    const folha = dados[o + 18]
+    let cobre = limitar01(0.5 - MEDIDA[0] / (folha > 0 ? MACIO_DA_FOLHA : macio))
     if (cobre > 0) {
       const t = MEDIDA[1]
-      if (t < raiz) cobre *= passoSuave(0, raiz, t)
+      if (folha > 0) cobre *= folha
+      else if (t < raiz) cobre *= passoSuave(0, raiz, t)
       // Três tons do pé à ponta, em passagem larga: o pé fica no escuro da mecha.
       const de = t < 0.5 ? o + 8 : o + 11
       const k = t < 0.5 ? passoSuave(0.08, 0.5, t) : passoSuave(0.5, 1, t)
@@ -187,7 +211,8 @@ function pintarPonto(c: Canteiro, a: Acabamento, x: number, y: number): void {
       const cg = dados[de + 1] + (dados[de + 4] - dados[de + 1]) * k
       const cb = dados[de + 2] + (dados[de + 5] - dados[de + 2]) * k
       // A lâmina dobrada: a metade que olha para a luz clareia um nada, a outra escurece.
-      const dobra = Math.max(-1, Math.min(1, MEDIDA[2] * 1.6)) * (-dados[o + 3] * LUZ_X + dados[o + 2] * LUZ_Y) * DOBRA
+      const daLuz = -dados[o + 3] * LUZ_X + dados[o + 2] * LUZ_Y
+      const dobra = folha > 0 ? luzDaFolha(MEDIDA[2], t, daLuz) : Math.max(-1, Math.min(1, MEDIDA[2] * 1.6)) * daLuz * DOBRA
       const f = (1 + dados[o + 7] + dobra) * resta * cobre
       r += (cr + (sr - cr) * sombra) * f
       g += (cg + (sg - cg) * sombra) * f
@@ -195,10 +220,11 @@ function pintarPonto(c: Canteiro, a: Acabamento, x: number, y: number): void {
       resta *= 1 - cobre
       if (resta < 0.02) break
     }
-    if (sombra >= forca) continue
+    const daSombra = folha > 0 ? Math.min(1, forca * SOMBRA_DA_FOLHA) : forca
+    if (sombra >= daSombra) continue
     medir(dados, o, dx - sombraX, dy - sombraY)
     // Só a sombra mais forte vale: somadas, as das mechas de cima faziam riscos escuros.
-    sombra = Math.max(sombra, forca * passoSuave(PASSAGEM_DA_SOMBRA, -PASSAGEM_DA_SOMBRA, MEDIDA[0]))
+    sombra = Math.max(sombra, daSombra * passoSuave(PASSAGEM_DA_SOMBRA, -PASSAGEM_DA_SOMBRA, MEDIDA[0]))
   }
   COBERTA[0] = r
   COBERTA[1] = g
@@ -322,11 +348,18 @@ function curvaDoLugar(p: Plantio, u: number, v: number, rumo: number, tamanho: n
   return (p.acompanha * Math.tan(Math.max(-VIRA_NO_MAXIMO, Math.min(VIRA_NO_MAXIMO, vira)))) / 2
 }
 
+/** Uma mecha plantada: onde ela nasce (no ladrilho, de 0 a 1) e as lâminas, da de cima para a de baixo. */
+interface Mecha {
+  readonly u: number
+  readonly v: number
+  readonly laminas: readonly Lamina[]
+}
+
 /**
  * As mechas do ladrilho, da de cima para a de baixo. A MECHA tem as lâminas lado a lado, quase no mesmo rumo e com a mesma
  * curva: de um ponto só, em leque, o tufo lia como concha.
  */
-function plantar(p: Plantio): Lamina[] {
+function plantar(p: Plantio): Mecha[] {
   const espaco = p.espaco / CASAS
   const { pontos } = espalhar({
     semente: p.semente,
@@ -338,8 +371,7 @@ function plantar(p: Plantio): Lamina[] {
   })
   const altura = pontos.map((t) => t.c + (p.escama === 0 ? 0 : p.escama * fbm(t.x, t.y, p.redemoinhos, 2, p.semente + 1)))
   const ordem = pontos.map((_, i) => i).sort((a, b) => altura[a] - altura[b])
-  const laminas: Lamina[] = []
-  for (const i of ordem) {
+  return ordem.map((i): Mecha => {
     const t = pontos[i]
     const doTufo = (q: number): number => hash(i, q, p.semente + 3)
     const doLugar = rumoDoLugar(p, t.x, t.y)
@@ -351,13 +383,13 @@ function plantar(p: Plantio): Lamina[] {
     const tons = p.tons({ u: t.x, v: t.y, sorte: (q) => doTufo(10 + q) })
     // As do meio da mecha ficam por cima das de fora.
     const mecha = Array.from({ length: n }, (_, k) => k - (n - 1) / 2).sort((a, b) => Math.abs(a) - Math.abs(b))
-    for (const k of mecha) {
+    const laminas = mecha.map((k): Lamina => {
       const sorte = (q: number): number => hash(i * 16 + Math.round(k * 2) + 8, q, p.semente + 2)
       const angulo = rumo + (k / n) * p.abertura + (sorte(1) - 0.5) * p.desordem
       const raiz = k * p.vaoDasRaizes
       const longe = p.pes * Math.sqrt(sorte(6))
       const lado = sorte(7) * Math.PI * 2
-      laminas.push({
+      return {
         x: t.x * CASAS - Math.cos(rumo) * tamanho * p.recuo - Math.sin(rumo) * raiz + Math.cos(lado) * longe,
         y: t.y * CASAS - Math.sin(rumo) * tamanho * p.recuo + Math.cos(rumo) * raiz + Math.sin(lado) * longe,
         rumo: angulo,
@@ -366,10 +398,41 @@ function plantar(p: Plantio): Lamina[] {
         curva: curvaDoTufo + (k / n) * p.curvaDeFora + (sorte(4) - 0.5) * 0.2,
         luz: luzDoTufo + (sorte(5) - 0.5) * 0.06 + p.luzDoRumo * (Math.cos(angulo) * LUZ_X + Math.sin(angulo) * LUZ_Y),
         tons,
-      })
-    }
+      }
+    })
+    return { u: t.x, v: t.y, laminas }
+  })
+}
+
+/** Uma planta de folha larga no meio do capim. */
+export interface PlantaNoCapim {
+  /** O meio dela, no ladrilho (de 0 a 1). */
+  readonly u: number
+  readonly v: number
+  /** Quanto do capim em volta passa por cima dela: 0 = nenhum, 1 = todo. */
+  readonly funda: number
+  /** Da de cima para a de baixo. */
+  readonly folhas: readonly Lamina[]
+}
+
+/** Até onde o capim conta como "em volta" da planta, no ladrilho: uma mecha cuja lâmina ainda chega nela. */
+const EM_VOLTA = 0.55 / CASAS
+
+/**
+ * As mechas com as plantas no meio. A altura da planta sai das mechas vizinhas, e não de um número: com o capim em escama
+ * a altura muda pelo lugar, e um número só deixava a planta enterrada de um lado do redemoinho e boiando do outro.
+ */
+function comPlantas(mechas: readonly Mecha[], plantas: readonly PlantaNoCapim[]): Lamina[] {
+  const naMecha: PlantaNoCapim[][] = mechas.map(() => [])
+  const porCima: PlantaNoCapim[] = []
+  for (const planta of plantas) {
+    // As mechas já vêm da de cima para a de baixo: a planta entra logo depois da última que passa por cima dela.
+    const perto = mechas.flatMap((m, i) => (Math.hypot(naVolta(m.u - planta.u), naVolta(m.v - planta.v)) < EM_VOLTA ? [i] : []))
+    const quantas = Math.round(perto.length * planta.funda)
+    if (quantas === 0) porCima.push(planta)
+    else naMecha[perto[quantas - 1]].push(planta)
   }
-  return laminas
+  return [...porCima.flatMap((p) => p.folhas), ...mechas.flatMap((m, i) => [...m.laminas, ...naMecha[i].flatMap((p) => p.folhas)])]
 }
 
 /** A terra que aparece entre os tufos ralos. */
@@ -438,11 +501,14 @@ export type CorDoChao = DefinicaoDeTextura['cor']
 /** Células da grade de busca por lado do ladrilho. */
 const GRADE = 128
 
-/** A cor do chão de capim: as lâminas e, no que sobra, o vão entre elas. As mechas são plantadas na primeira cor pedida. */
-export function chaoDeCapim(plantio: Plantio, acabamento: Acabamento, vao: Vao, miudos?: Cisco): CorDoChao {
+/**
+ * A cor do chão de capim: as lâminas e, no que sobra, o vão entre elas. As mechas (e as `plantas` de folha larga no meio
+ * delas) são plantadas na primeira cor pedida.
+ */
+export function chaoDeCapim(plantio: Plantio, acabamento: Acabamento, vao: Vao, miudos?: Cisco, plantas: () => readonly PlantaNoCapim[] = () => []): CorDoChao {
   let pronto: Canteiro | null = null
   return (u, v) => {
-    pronto ??= canteiro([...plantar(plantio), ...(miudos === undefined ? [] : cisco(miudos))], GRADE, acabamento)
+    pronto ??= canteiro([...comPlantas(plantar(plantio), plantas()), ...(miudos === undefined ? [] : cisco(miudos))], GRADE, acabamento)
     pintarPonto(pronto, acabamento, (u - Math.floor(u)) * CASAS, (v - Math.floor(v)) * CASAS)
     const resta = COBERTA[3]
     const chao = resta > 0 ? vao(u, v, COBERTA[4]) : acabamento.sombra
