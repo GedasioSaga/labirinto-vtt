@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { deixarDeSerDoChat } from '../../lib/imagem/listaDoChatNoDisco'
 import type { Json } from '../../lib/nuvem/json'
 
 /**
@@ -121,6 +122,8 @@ export function comandosDaR1(invocar: Invocar = invocarDoTauri): ComandosDaR1 {
       return invocar('nuvem_enviar_midia', { campanhaId, pastaId, midiaId })
     },
     async baixarMidia(campanhaId, midiaId) {
+      // Se o chat já tinha esse arquivo, ele deixa de ser do chat. A lista que não abre não segura a descida: a imagem continua no Lobby.
+      await deixarDeSerDoChat([midiaId]).catch(() => undefined)
       await invocar('nuvem_baixar_midia', { campanhaId, midiaId })
     },
   }

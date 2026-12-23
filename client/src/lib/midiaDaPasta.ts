@@ -6,6 +6,7 @@ import { useToastStore } from '../stores/toastStore'
 import { baseName } from './adventure'
 import { carriedItemsOf } from './items'
 import { ehIdDeAudio, ehIdDeMidia, idDaRef, idDoAudio, idDosBytes, MIDIA_AUDIO_MAX_BYTES, MIDIA_MAX_BYTES, refDoId } from './midia'
+import { deixarDeSerDoChat } from './imagem/listaDoChatNoDisco'
 import { AUDIO_GRANDE_DEMAIS, AUDIO_NAO_E_AUDIO, pastaDaMidia } from './midiaNoDisco'
 import { ARQUIVO_DE_SONS, audiosCitadosNoTexto, SONS_JSON_MAX_BYTES, type AudiosCitados } from './sons/biblioteca'
 
@@ -365,6 +366,8 @@ export async function importarMidiaDaPasta(pasta: string): Promise<MidiaTrazida>
   } catch {
     return { importados: [], recusados: nomes, pastaIlegivel: false }
   }
+  // A imagem da aventura que o chat também tinha deixa de ser dele. A lista que não abre não segura a abertura: a cópia da pasta fica.
+  await deixarDeSerDoChat(nomes.filter(ehIdDeMidia)).catch(() => undefined)
   const jaNoApp = await arquivosDaPasta(destino)
   for (const id of nomes) {
     try {

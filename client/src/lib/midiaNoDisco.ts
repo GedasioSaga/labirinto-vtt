@@ -2,6 +2,7 @@ import { exists, readFile, stat, writeFile } from '@tauri-apps/plugin-fs'
 import { appDataDir, join } from '@tauri-apps/api/path'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { ehIdDeVideo } from '../net/protocol'
+import { deixarDeSerDoChat } from './imagem/listaDoChatNoDisco'
 import { ensureDir } from './mapFileIO'
 import { bytesDaDataUrl, idDaRef, idDaRefDeAudio, idDoAudio, idDosBytes, MIDIA_AUDIO_MAX_BYTES, MIDIA_MAX_BYTES, refDoId } from './midia'
 
@@ -29,12 +30,24 @@ export async function pastaDaMidia(): Promise<string> {
  * Grava os bytes (se ainda não estão lá) e devolve a referência `midia:<id>`.
  * Lança com a frase pronta quando não é imagem aceita ou passa do teto: o
  * Rust recusaria servir, e a imagem sumiria da tela do jogador sem aviso.
+ * Se o chat já tinha esse mesmo arquivo, ele deixa de ser do chat, que não o apaga mais.
  */
 export async function guardarMidia(bytes: Uint8Array): Promise<string> {
+  const id = await idDaImagem(bytes)
+  await deixarDeSerDoChat([id])
+  return gravarNaPasta(id, bytes)
+}
+
+/** A imagem do chat, que o chat pode apagar depois. SÓ a guarda dele usa (`lib/imagem/discoDasImagensDoChat.ts`). */
+export async function guardarMidiaDoChat(bytes: Uint8Array): Promise<string> {
+  return gravarNaPasta(await idDaImagem(bytes), bytes)
+}
+
+async function idDaImagem(bytes: Uint8Array): Promise<string> {
   if (bytes.length > MIDIA_MAX_BYTES) throw new Error(MIDIA_GRANDE_DEMAIS)
   const id = await idDosBytes(bytes)
   if (id === null) throw new Error(MIDIA_NAO_E_IMAGEM)
-  return gravarNaPasta(id, bytes)
+  return id
 }
 
 /**

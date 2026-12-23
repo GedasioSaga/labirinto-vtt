@@ -38,6 +38,9 @@ function doJpg(vista: DataView): Medidas {
       i += 1
       continue
     }
+    // Marca sem tamanho (enchimento, TEM, reinício, começo e fim) não aparece antes da medida num JPEG de verdade. Ler um tamanho
+    // depois dela leva a uma medida falsa, e quem abre a imagem lê a verdadeira.
+    if (marca <= 0x01 || (marca >= 0xd0 && marca <= 0xd9)) return null
     // SOF0 a SOF15, menos DHT (C4), JPG (C8) e DAC (CC), que dividem a faixa.
     if (marca >= 0xc0 && marca <= 0xcf && marca !== 0xc4 && marca !== 0xc8 && marca !== 0xcc) return { altura: vista.getUint16(i + 5), largura: vista.getUint16(i + 7) }
     const tamanho = vista.getUint16(i + 2)

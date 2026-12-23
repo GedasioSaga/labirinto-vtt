@@ -21,10 +21,11 @@ export class ErroDaImagem extends Error {
 }
 
 /**
- * Da melhor para a mais leve: a primeira que couber no envio vale. Nenhuma é a 0,86 do documento e do puzzle: a mesma foto
- * lá e aqui vira dois arquivos na mídia, e o chat apaga o dele sem levar o do outro.
+ * Da melhor para a mais leve: a primeira que couber no envio vale. A primeira não é a 0,85 do retrato nem a 0,86 do documento
+ * e do puzzle: quase sempre a mesma foto lá e aqui vira dois arquivos. Quando vira um só, quem impede o chat de apagar o do
+ * outro é `listaDasImagensDoChat.ts`.
  */
-const QUALIDADES = [0.85, 0.7, 0.55] as const
+const QUALIDADES = [0.84, 0.7, 0.55] as const
 const QUALIDADE_DA_MINIATURA = 0.75
 /** O fundo de quem não tem transparência (o JPEG do Safari): o escuro da conversa, e não o preto do canvas. */
 const FUNDO_SEM_TRANSPARENCIA = '#16161c'

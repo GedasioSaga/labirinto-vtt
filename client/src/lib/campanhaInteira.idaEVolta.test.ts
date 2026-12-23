@@ -659,7 +659,7 @@ const QUEM_GRAVA_NA_PASTA_DO_APP: Readonly<Record<string, Readonly<Record<string
   'lib/chatStore.ts': { 'chat/adv_reino/global.jsonl': 'fora' },
   'lib/contasNoDisco.ts': { 'contas/contas.json': 'fora' },
   'lib/ia/iaNoDisco.ts': { 'livros/ia.json': 'fora' },
-  'lib/imagem/discoDasImagensDoChat.ts': { 'chat/imagens.json': 'fora' },
+  'lib/imagem/listaDoChatNoDisco.ts': { 'chat/imagens.json': 'fora' },
   'lib/livros/catalogoNoDisco.ts': { 'livros/one-piece/catalogo.json': 'entra', 'livros/one-piece/catalogo.json.antes-das-armas': 'fora' },
   'lib/livros/jogadoresVistos.ts': { 'livros/jogadores-vistos.json': 'fora' },
   'lib/mapFileIO.ts': { 'maps/adv_reino/adventure.json': 'entra', 'maps/adv_reino/scenes/s_masmorra/map.json': 'entra', 'maps/adv_reino/fundo.webp': 'fora' },

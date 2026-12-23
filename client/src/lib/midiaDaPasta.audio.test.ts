@@ -259,7 +259,7 @@ describe('importarMidiaDaPasta: o áudio da biblioteca de sons fica na pasta', (
     arquivos.set(`${PASTA}/${imagem}`, png(3))
     arquivos.set(SONS, '{ quebrado')
     expect((await importarMidiaDaPasta(PASTA)).importados).toEqual([imagem])
-    expect(fsFalso.exists).not.toHaveBeenCalled()
+    expect(fsFalso.exists).not.toHaveBeenCalledWith(SONS)
   })
 })
 
