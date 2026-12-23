@@ -38,6 +38,11 @@ const RAIO_QUE_APARECE = 13
 /** O tom (-1 a 1) abaixo do qual a face está na sombra. */
 const NA_SOMBRA = 0.14
 /**
+ * Até quantos px abaixo da quina a face na sombra fica nua. Dali para o pé a neve da pedra vizinha encosta nela de novo:
+ * nua inteira, a face da pedra maior rachava o manto em duas pernas.
+ */
+const DESCE_NUA = 13
+/**
  * O relevo que a neve veste, de 0 a 1 (`fazerNeve` chama de tampo o que passa de 0,9): a pedra faz calombo, e a face nua
  * é um degrau para baixo, em que a neve não assenta.
  */
@@ -73,15 +78,16 @@ export function mantoDeNeve({ alto, fora, caixa: [x0, y0, x1, y1], pedras }: Ped
       for (let i = Math.max(0, Math.floor((a0 - x0) / passo)); i < Math.min(W, (a1 - x0) / passo); i += 1) {
         const [x, y] = [x0 + i * passo, y0 + j * passo]
         if (p.forma.d(x, y) > 0) continue
-        let z = Infinity
-        let tom = 1
+        let naSombra = Infinity
+        let naLuz = Infinity
         for (const f of p.faces) {
           const aqui = f.c + f.gx * (x - p.x) + f.gy * (y - p.y)
-          if (aqui >= z) continue
-          z = aqui
-          tom = f.tom
+          if (f.tom < NA_SOMBRA) naSombra = Math.min(naSombra, aqui)
+          else naLuz = Math.min(naLuz, aqui)
         }
-        relevo[j * W + i] = p.raio > RAIO_QUE_APARECE && tom < NA_SOMBRA ? FACE_NUA : CHAO_DA_NEVE + CALOMBO * Math.min(1, Math.max(0, z / PEDRA_MAIS_ALTA))
+        const desce = naLuz - naSombra
+        const nua = p.raio > RAIO_QUE_APARECE && desce > 0 && desce < DESCE_NUA
+        relevo[j * W + i] = nua ? FACE_NUA : CHAO_DA_NEVE + CALOMBO * Math.min(1, Math.max(0, Math.min(naLuz, naSombra) / PEDRA_MAIS_ALTA))
       }
     }
   }
