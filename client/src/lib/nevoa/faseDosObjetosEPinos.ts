@@ -181,7 +181,8 @@ export function faseDosObjetosEPinos(ctx: {
         !ehConstrucao(p.mobilia) &&
         !p.hidden &&
         !p.secret &&
-        !emCimaDeEscondido(p, map.props) &&
+        // O móvel que não sai por camada, sala secreta, teto fechado ou cômodo não visto leva junto o que está em cima dele.
+        !emCimaDeEscondido(p, map.props, (m) => !idsDosObjetosDoJogador.has(m.id) || propSamplePoints(m).some(inHiddenPlace)) &&
         ((!propSamplePoints(p).some(inHiddenPlace) && objetoAVista(p)) || fogoNoTelhadoAVista(p) || presoNaParedeAVista(p)),
     ),
     ...construcoesDoRecorte,

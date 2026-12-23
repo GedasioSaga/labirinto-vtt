@@ -258,7 +258,8 @@ export interface AcoesDaCena {
   /** `modifiers` (Onda 3, item 17): Shift preserva a proporção original,
    *  Alt redimensiona a partir do centro — ver `lib/objectTransform.ts`. */
   resizeDrawingCornerLive: (drawingId: string, corner: Corner, x: number, y: number, modifiers: ResizeModifiers) => void
-  resizePropCornerLive: (propId: string, corner: Corner, x: number, y: number, modifiers: ResizeModifiers) => void
+  /** Com `antes` (o mapa do pointerdown), o que estava em cima do móvel acompanha o tamanho novo, sem passar da beira. */
+  resizePropCornerLive: (propId: string, corner: Corner, x: number, y: number, modifiers: ResizeModifiers, antes?: MapData) => void
   /**
    * Onda 3, item 18 — variante "live" do raio de um Drawing 'circle' (alça
    * de raio nova, `pixi/drawEditHandles.ts`), mesmo padrão SEM histórico de

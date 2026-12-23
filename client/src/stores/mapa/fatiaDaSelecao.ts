@@ -1,5 +1,5 @@
 /** Fatia da store do mapa: a câmera, a seleção, os grupos, apagar, duplicar, copiar, recortar e colar. */
-import { comOsDeCima } from '../../regras/interior/oQueEstaEmCima'
+import { comOsDeCima, selecaoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import * as mapFactory from '../../lib/mapFactory'
 import { areaSelectionBounds } from '../../lib/areaSelection'
 import { groupItems, NO_GROUPS, ungroupItems } from '../../lib/itemGroups'
@@ -148,13 +148,16 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
       const hasRoom = selection.some((item) => item.kind === 'region' && map.regions.find((r) => r.id === item.id)?.room !== undefined)
       const bounds = hasRoom ? areaSelectionBounds(map, selectionToAreaSelection(selection)) : null
       const offset = bounds ? { dx: bounds.maxX - bounds.minX + map.grid, dy: 0 } : { dx: map.grid, dy: map.grid }
-      const lote = cloneSelectionInto(map, map, selection, offset, false, get().pisoAtivo)
+      // A mesa leva a cópia do que está em cima dela. A seleção nova fica só no que o mestre escolheu: a mesa sozinha abre
+      // o painel dela, e o que está em cima anda junto do mesmo jeito.
+      const comDeCima = selecaoComOsDeCima(map, selection)
+      const lote = cloneSelectionInto(map, map, comDeCima, offset, false, get().pisoAtivo)
       avisarOQueFicouDeFora(lote)
       // Nenhum item entrou (não existia mais no mapa, ou a camada e o teto
       // seguraram tudo): sem passo vazio no desfazer, e a seleção antiga fica.
       if (lote.items.length === 0) return
       withHistory(() => lote.map)
-      set(selecaoNoPainel(lote.items))
+      set(selecaoNoPainel(lote.items.length === comDeCima.length ? lote.items.slice(0, selection.length) : lote.items))
     },
     clipboard: null,
     copySelected: () => {
@@ -162,7 +165,7 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
       const bounds = selectionBounds(map, selection)
       if (bounds === null) return false
       const center = { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 }
-      set({ clipboard: { source: map, items: selection, center, cut: false } })
+      set({ clipboard: { source: map, items: selecaoComOsDeCima(map, selection), center, cut: false } })
       return true
     },
     cutSelected: () => {

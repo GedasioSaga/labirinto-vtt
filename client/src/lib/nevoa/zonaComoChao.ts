@@ -10,6 +10,7 @@
  */
 import type { ConcealZone, Drawing, FloorPiece, Light, MapData, PinceladaDeTextura, Region, RegionPoint, Token, Wall } from '../../types/map'
 import { gasOndePassa } from '../../regras/gas'
+import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { GasDaCena } from '../../types/mapa/gas'
 import type { PlanMemory } from './tiposDaVista'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
@@ -345,7 +346,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
     tokens,
     lights: ficam(map.lights, luzFica),
     pins: ficam(map.pins ?? [], pinoFica),
-    props: ficam(map.props, objetoFica),
+    // A mesa com um canto na zona sai inteira: o que está em cima dela não fica no ar do lado de fora.
+    props: ficam(map.props, (p) => objetoFica(p) && !emCimaDeEscondido(p, map.props, (m) => !objetoFica(m))),
     stairs: ficam(map.stairs, escadaFica),
     lines: ficam(map.lines, linhaFica),
     markers: ficam(map.markers, marcadorFica),

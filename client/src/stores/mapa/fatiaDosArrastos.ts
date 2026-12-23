@@ -6,7 +6,7 @@ import { canInteract } from '../../lib/itemTransform'
 import { alignSelectionItems, distributeSelectionItems } from '../../lib/alignDistribute'
 import { arrastarPontoChave, editavelPorPontos, inserirPontoChave, removerPontoChave, trocarDesenhoPorPontos } from '../../lib/pontosChave'
 import { selectionToAreaSelection, isSelectionEmpty } from '../../lib/selectionModel'
-import { emCimaDosEscolhidos, giradoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
+import { emCimaDosEscolhidos, giradoComOsDeCima, levarOsDeCima, noTamanhoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { barradoPeloGesto } from './gesto'
@@ -63,9 +63,10 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
     resizeDrawingCornerLive: (drawingId, corner, x, y, modifiers) => set((state) => ({
       map: mapFactory.resizeDrawingCornerLive(state.map, drawingId, corner, x, y, modifiers),
     })),
-    resizePropCornerLive: (propId, corner, x, y, modifiers) => set((state) => ({
-      map: mapFactory.resizePropCornerLive(state.map, propId, corner, x, y, modifiers),
-    })),
+    resizePropCornerLive: (propId, corner, x, y, modifiers, antes) => set((state) => {
+      const map = mapFactory.resizePropCornerLive(state.map, propId, corner, x, y, modifiers)
+      return { map: antes === undefined ? map : { ...map, props: noTamanhoComOsDeCima(map.props, propId, antes.props) } }
+    }),
     resizeCircleDrawingRadiusLive: (drawingId, x, y) => set((state) => ({
       map: mapFactory.resizeCircleDrawingRadiusLive(state.map, drawingId, x, y),
     })),
@@ -191,14 +192,14 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
       const { map, selection } = get()
       const aligned = alignSelectionItems(map, selection, edge)
       if (aligned === map) return
-      const after = reparentRooms(aligned, movedRoomIds(aligned, selection), map)
+      const after = reparentRooms(levarOsDeCima(map, aligned, selectionToAreaSelection(selection).props), movedRoomIds(aligned, selection), map)
       withHistory(() => after)
     },
     distributeSelection: (axis) => {
       const { map, selection } = get()
       const distributed = distributeSelectionItems(map, selection, axis)
       if (distributed === map) return
-      const after = reparentRooms(distributed, movedRoomIds(distributed, selection), map)
+      const after = reparentRooms(levarOsDeCima(map, distributed, selectionToAreaSelection(selection).props), movedRoomIds(distributed, selection), map)
       withHistory(() => after)
     },
   } satisfies Partial<MapStoreState>

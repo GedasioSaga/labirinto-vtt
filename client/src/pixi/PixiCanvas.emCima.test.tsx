@@ -10,7 +10,8 @@ import { PixiCanvas } from './PixiCanvas'
 
 /**
  * O QUE ESTÁ EM CIMA DO MÓVEL (22/12/2026, item 15) nos gestos do mestre: arrastar (sozinha ou com o banco), empurrar com as
- * setas, girar e apagar a mesa leva a vela dela, nunca o prato da mesa ao lado, e a seleção mostrada segue sendo só a mesa.
+ * setas, girar, mudar o tamanho, alinhar, copiar, trocar de camada e apagar a mesa leva a vela dela, nunca o prato da mesa
+ * ao lado, e a seleção mostrada segue sendo só a mesa.
  * A regra é `regras/interior/oQueEstaEmCima.ts`. O palco sem GPU é o de `PixiCanvas.guias.test.tsx`.
  */
 const tela = vi.hoisted(() => {
@@ -146,7 +147,7 @@ it('arrastar a mesa leva a vela o mesmo tanto, num Ctrl+Z só, e a seleção seg
   desfazerTudo()
 })
 
-it('girar a mesa pela alça ou pela ficha gira a vela em volta dela; apagar a mesa apaga a vela. Um Ctrl+Z cada', () => {
+it('girar, mudar o tamanho, alinhar, copiar, trocar de camada e apagar a mesa levam a vela dela. Um Ctrl+Z cada', () => {
   const naAlca = (graus: number): [number, number] => {
     const raio = 80 + ROOM_ROTATE_HANDLE.offsetPx
     const a = (graus * Math.PI) / 180
@@ -166,6 +167,47 @@ it('girar a mesa pela alça ou pela ficha gira a vela em volta dela; apagar a me
   act(() => useMapStore.getState().updateProp('mesa', { rotation: 90 }))
   expect(inteiros()).toEqual(girada)
   desfazerTudo()
+
+  // Encolhida pela alça do canto, um quarto menor: a vela fica no mesmo lugar do tampo.
+  escolher('mesa')
+  ponteiro('pointerdown', 380, 380)
+  for (const xy of [360, 340]) ponteiro('pointermove', xy, xy)
+  ponteiro('pointerup', 340, 340)
+  expect(onde()).toEqual({ ...NO_LUGAR, mesa: [280, 280], vela: [310, 310] })
+  desfazerTudo()
+
+  escolher('mesa', 'banco')
+  act(() => useMapStore.getState().alignSelection('right'))
+  expect(onde()).toEqual({ ...NO_LUGAR, mesa: [550, 300], vela: [590, 340] })
+  desfazerTudo()
+
+  // A cópia nasce com a cópia da vela, e a seleção nova é só a mesa.
+  escolher('mesa')
+  act(() => useMapStore.getState().duplicateSelected())
+  expect(useMapStore.getState().map.props.slice(5).map((p) => [p.x, p.y])).toEqual([[364, 364], [404, 404]])
+  expect(useMapStore.getState().selection.map((item) => item.id)).toEqual([useMapStore.getState().map.props[5].id])
+  desfazerTudo()
+
+  // Recortar e colar traz a vela de volta (o apagar já a levava).
+  escolher('mesa')
+  act(() => {
+    useMapStore.getState().cutSelected()
+    useMapStore.getState().pasteClipboardAt({ x: 300, y: 300 })
+  })
+  expect(useMapStore.getState().map.props.slice(3).map((p) => [p.x, p.y])).toEqual([[300, 300], [340, 340]])
+  act(() => useMapStore.getState().undo())
+  desfazerTudo()
+
+  // Para a Decoração, a vela vai junto; a mesa travada não vai, e a vela fica com ela.
+  const naDecoracao = () => useMapStore.getState().map.props.flatMap((p) => (p.layer === 'decoracao' ? [p.id] : []))
+  act(() => useMapStore.getState().moverParaCamada([{ tipo: 'objeto', id: 'mesa' }], 'decoracao'))
+  expect(naDecoracao()).toEqual(['mesa', 'vela'])
+  desfazerTudo()
+  const travar = (locked: boolean): void => act(() => useMapStore.setState((s) => ({ map: { ...s.map, props: s.map.props.map((p) => (p.id === 'mesa' ? { ...p, locked } : p)) } })))
+  travar(true)
+  act(() => useMapStore.getState().moverParaCamada([{ tipo: 'objeto', id: 'mesa' }], 'decoracao'))
+  expect(naDecoracao()).toEqual([])
+  travar(false)
 
   escolher('mesa')
   act(() => useMapStore.getState().removeSelected())

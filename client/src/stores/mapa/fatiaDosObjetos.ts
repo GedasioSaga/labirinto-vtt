@@ -7,10 +7,10 @@ import { avisarCamadaOculta, avisarCamadaTravada } from '../../lib/avisoCamadaTr
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { alternarOlhoDosJogadores, definirOpacidade } from '../../lib/camadas/estado'
 import * as modeloDeCamadas from '../../lib/camadas/modelo'
-import { avisoDoMover, moverParaCamada as moverItensParaCamada, MOTIVO_CAMADA_PADRAO, nomeDaCamada } from '../../lib/camadas/mover'
+import { avisoDoMover, moverParaCamada as moverItensParaCamada, MOTIVO_CAMADA_PADRAO, nomeDaCamada, type RefDeItem } from '../../lib/camadas/mover'
 import { avisarViradaParaV2 } from '../../lib/camadas/avisoDaVirada'
 import { selectionOfItem } from '../../lib/selectionModel'
-import { giradoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
+import { comOsDeCima, giradoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { selecaoQueSobra, escolhaNoPainel, selecaoNoPainel } from './selecao'
@@ -121,7 +121,12 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
     },
     moverParaCamada: (refs, destino) => {
       const antes = get().map
-      const movido = moverItensParaCamada(antes, refs, destino)
+      // A mesa leva para a camada nova o que está em cima dela: numa camada que os jogadores não veem, o vaso ficaria no ar.
+      // A travada (ela ou a camada dela) não vai, e o que está nela também não.
+      const pedidos = new Set(refs.flatMap((ref) => (ref.tipo === 'objeto' ? [ref.id] : [])))
+      const vao = antes.props.filter((p) => pedidos.has(p.id) && contextoDeCamadas(antes).podeMexer('objeto', p)).map((p) => p.id)
+      const juntos = comOsDeCima(antes, vao).slice(vao.length).map((id): RefDeItem => ({ tipo: 'objeto', id }))
+      const movido = moverItensParaCamada(antes, [...refs, ...juntos], destino)
       if (movido.map === antes) {
         if (movido.camadaQueRecusa !== undefined) avisarCamadaTravada(movido.camadaQueRecusa)
         else if (movido.recusa === 'origem-travada') useToastStore.getState().push('info', 'O item está travado: destrave na ficha para mudar de camada.')

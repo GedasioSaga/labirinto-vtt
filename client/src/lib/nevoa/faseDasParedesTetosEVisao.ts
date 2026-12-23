@@ -17,6 +17,7 @@ import { visionRadiusAt } from '../hazards'
 import { roomVisionRadiusAt } from './raioDaSala'
 import { computeVisibility, type Segment, visionSegments } from '../visibility'
 import { paredesQueSeguram, presoNaParede } from '../faixasDaParede'
+import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import { construcoesQueContem, objetoTapaVisao } from '../obstaculosDeObjeto'
 import { semCarimbosQueTapamEscondidos } from '../carimbosQueBarram'
 import { SEM_PROPS, SEM_TEXTURAS } from './listasVazias'
@@ -426,9 +427,13 @@ export function faseDasParedesTetosEVisao(ctx: {
     // ponta na sala secreta fechada não sai, e o claro dele sairia sem fonte
     // (caça de 12/11/2026, F03). A tocha presa só em parede de camada escondida
     // dos jogadores mora na camada dela (`objetosDoJogador`).
+    // O lampião em cima do móvel que ela não recebe não sai no pacote: o claro dele abriria a visão sem fonte, em volta
+    // da mesa escondida (22/12/2026).
+    const doJogador = new Set(objetosDoJogador.map((p) => p.id))
+    const emLugarFechado = (p: MapData['props'][number]): boolean => propSamplePoints(p).some((q) => inSecretRoom(q) || inClosedRoof(q))
     const luzesDeObjeto = objetosDoJogador.flatMap((p) => {
       const luz = luzDoObjeto(p)
-      if (luz === null || p.secret || propSamplePoints(p).some((q) => inSecretRoom(q) || inClosedRoof(q))) return []
+      if (luz === null || p.secret || emLugarFechado(p) || emCimaDeEscondido(p, map.props, (m) => !doJogador.has(m.id) || emLugarFechado(m))) return []
       return [{ x: p.x, y: p.y, radius: raioDaLuzDoObjeto(p, luz, map.grid), capped: true }]
     })
     // O CARIMBO QUE ILUMINA (lote C6 de 14/11/2026, `LUZ_DOS_CARIMBOS`): o da camada dele clareia como o objeto de

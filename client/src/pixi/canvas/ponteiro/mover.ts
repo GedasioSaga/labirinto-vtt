@@ -398,7 +398,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   // Onda 3, item 17 — `modifiers`, mesma regra do Drawing acima.
   if (ctx.gesto.mode === 'resizing-prop-corner' && ctx.gesto.resizingPropId !== null && ctx.gesto.resizingPropCorner !== null) {
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
-    useMapStore.getState().resizePropCornerLive(ctx.gesto.resizingPropId, ctx.gesto.resizingPropCorner, worldPoint.x, worldPoint.y, { shift: event.shiftKey, alt: event.altKey })
+    useMapStore.getState().resizePropCornerLive(ctx.gesto.resizingPropId, ctx.gesto.resizingPropCorner, worldPoint.x, worldPoint.y, { shift: event.shiftKey, alt: event.altKey }, ctx.gesto.resizingPropSnapshot ?? undefined)
     return
   }
 

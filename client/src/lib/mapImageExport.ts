@@ -12,6 +12,7 @@ import { areaPassaPorParede, comTexturas, comTexturasImportadas, importadasParaJ
 import { comCarimbos, comCarimbosImportados, importadosParaJogador } from './carimbos'
 import { amostrasDaCercaCurva } from './cercaCurva'
 import { objetoEscondidoDosJogadores } from './fogFilter'
+import { emCimaDeEscondido } from '../regras/interior/oQueEstaEmCima'
 
 /**
  * "Exportar imagem": o que o mestre escolhe no diálogo antes de salvar o PNG.
@@ -82,7 +83,8 @@ export function mapForImageExport(map: MapData, options: ImageExportOptions): Ma
     ...map,
     showGrid: options.grid,
     tokens: map.tokens.filter((t) => !isHidden(t)),
-    props: map.props.filter((p) => !isHidden(p)),
+    // Oculto no editor não sai nunca, e na imagem dos jogadores o que está em cima dele também não.
+    props: map.props.filter((p) => !isHidden(p) && (options.masterOnly || !emCimaDeEscondido(p, map.props))),
     pins: map.pins.filter((p) => !isHidden(p)),
     lights: map.lights.filter((l) => !isHidden(l)),
     stairs: map.stairs.filter((s) => !isHidden(s)),
@@ -181,7 +183,7 @@ function semOInteriorDosTetos(map: MapData): MapData {
     ...map,
     regions: map.regions.filter((r) => !deDentro.has(r.id)),
     walls: map.walls.filter((w) => !paredeDeDentro(w)),
-    props: map.props.filter((p) => !algumSob(pontosDoObjeto(p))),
+    props: map.props.filter((p) => !algumSob(pontosDoObjeto(p)) && !emCimaDeEscondido(p, map.props, (m) => algumSob(pontosDoObjeto(m)))),
     tokens: map.tokens.filter((t) => !sobTeto(t)),
     pins: map.pins.filter((p) => !sobTeto(p)),
     lights: map.lights.filter((l) => !sobTeto(l)),
@@ -255,12 +257,16 @@ function withoutMasterOnly(inteiro: MapData, paredesInvisiveis: readonly Wall[],
   const paredesTiradas = [...paredesInvisiveis, ...paredesForaDaCamada, ...map.walls.filter((w) => !ficam.has(w))]
   const texturas = texturasSemSegredo(map, goneRegionIds, new Set(drawings.map((d) => d.id)), aneisDasSalasSecretas, aneisDasZonas, paredesTiradas)
 
+  const objetoFica = (p: Prop): boolean => !p.secret && !anyHidden(pontosDoObjeto(p)) && !escondidoPelaSilhueta(p)
+  // O que está em cima da mesa que não sai na imagem (secreta, noutra camada, na zona) não sai sozinho no ar.
+  const naImagem = new Set(map.props.filter(objetoFica).map((p) => p.id))
+
   const semSegredo: MapData = {
     ...map,
     regions: map.regions.filter((r) => !goneRegionIds.has(r.id)).map(withoutHiddenRoomName),
     walls,
     tokens: map.tokens.filter((t) => !t.secret && !anyHidden([t])),
-    props: map.props.filter((p) => !p.secret && !anyHidden(pontosDoObjeto(p)) && !escondidoPelaSilhueta(p)),
+    props: map.props.filter((p) => naImagem.has(p.id) && !emCimaDeEscondido(p, inteiro.props, (m) => !naImagem.has(m.id))),
     pins: map.pins.filter((p) => !p.secret && !isArrivalOnly(p) && !anyHidden([p])),
     lights: map.lights.filter((l) => !anyHidden([l])),
     stairs: map.stairs.filter((s) => !s.secret && !anyHidden(stairPoints(s))),

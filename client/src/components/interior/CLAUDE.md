@@ -14,7 +14,7 @@ desenha, pergunta e chama a store (`stores/mapa/fatiaDoInterior.ts`). Ligada por
 - `InteriorDaSala.tsx`: a ficha fechada (dica, "Mobiliar" e, na casa grande, "Dividir em cômodos").
 - `EscolhaDoInterior.tsx`: Época, Riqueza, os modelos, as versões (`VersoesDoModelo.tsx`, `versoesDaSala.ts`), os
   ajustes (`AjustesDoArranjo.tsx`, `escolhaLembrada.ts`; "Coisas em cima dos móveis", a chave e "até quantas", é
-  `ajustes.acabamento`, e a regra dela mora em `regras/interior/acabamento/`), "Meus arranjos" (`MeusArranjos.tsx`, `GuardarArranjo.tsx`),
+  `ajustes.acabamento`, e a regra dela mora em `regras/interior/acabamento/`; a tela é `CoisasEmCimaDosMoveis.tsx`, a mesma no Mobiliar e na planta), "Meus arranjos" (`MeusArranjos.tsx`, `GuardarArranjo.tsx`),
   o aviso do que ficou (`AvisoDosCitados.tsx`) e "Mobiliar a casa" na sala com sub-salas (`MobiliarVarios.tsx`).
   O cartão "Casa inteira" saiu da lista em 18/12/2026 (P7a): a casa grande se divide pela planta.
 - As miniaturas: `desenhoDaMiniatura.ts` (o `mobiliarSala` simulado, sem store) e `MiniaturaDoArranjo.tsx` (SVG no
@@ -34,7 +34,8 @@ Plano: `docs/planos/cidade-viva/PARTE-5-PLANTA.md` (§6 e a volta 3 do conselho 
   gera de novo); o chão, as paredes e as portas na hora (`tracadoDaPlanta`) e os móveis um por quadro ocioso
   (`desenhoDaPlanta`: `aplicarPlanta` sobre a casa sem a planta, na mesma grade).
 - `PlantaDaCasa.tsx`: Época, Riqueza, Tipo (só a Casa de família), a grade "Planta 1".."Planta N" (uma por linha, na
-  largura do trilho: em duas colunas a 31x15 não se lia) com a frase de cada uma e a lista dos cômodos, "Mais plantas", "Outros móveis" (mesmo passo do Ctrl+Z, pela chave da planta), "Voltar à planta anterior" (na
+  largura do trilho: em duas colunas a 31x15 não se lia) com a frase de cada uma e a lista dos cômodos, "Mais plantas", "Outros móveis" (mesmo passo do Ctrl+Z, pela chave da planta), a chave e a régua das coisas em cima (refazem os móveis da
+  planta posta na mesma vez, no mesmo passo do Ctrl+Z; com o mapa já mexido depois da planta, só valem no próximo clique), "Voltar à planta anterior" (na
   primeira, "Voltar à casa vazia"; desligado com o porquê quando o passo da planta deixou de ser o último) e "Tirar a
   planta" (vale em qualquer dia; tira só o que a planta pôs; a dica dele é `lb-field__hint--fixa`, senão
   `lib/dicaDoPainel.ts` a vira balão escondido). O Ctrl+Z do teclado também conta: a planta cujas
