@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { Poca } from '../types/mapa/pocas'
 import type { MarcaDeRastro, RastrosDoMapa } from '../types/mapa/rastros'
-import { alfaDaMarca, CASAS_MOLHADAS, marcarPasso, rastrosDe, rastrosQueValem, TETO_DE_MARCAS, type FichaQueAnda, type MundoDoPasso } from './rastros'
+import { alfaDaMarca, CASAS_MOLHADAS, comRastro, deixaRastro, marcarPasso, rastroDaFicha, rastrosDe, rastrosQueValem, TETO_DE_MARCAS, type FichaQueAnda, type MundoDoPasso } from './rastros'
 
 const GRID = 50
 const MIN = 60_000
 const LIGADOS: RastrosDoMapa = { ligado: true, duracaoMin: 10, pegadas: true, sangue: { ligado: true, limiarDaVida: 30 }, arrasto: true, molhada: true, quem: 'jogadores' }
-const ANA: FichaQueAnda = { id: 'f-ana', semRastro: false, deJogador: true, caida: false, vida: 80 }
+const ANA: FichaQueAnda = { id: 'f-ana', rastro: 'cena', deJogador: true, caida: false, vida: 80 }
 const mundo = (extra: Partial<MundoDoPasso> = {}): MundoDoPasso => ({ grid: GRID, agora: 1_000, proximoId: 1, molhada: null, ...extra })
 /** Anda da casa (cx, 0) para a casa (cx + casas, 0), pelo meio das casas. */
 const andar = (ficha: FichaQueAnda, cx: number, casas: number, config = rastrosDe(LIGADOS), m = mundo(), marcas: readonly MarcaDeRastro[] = []) =>
   marcarPasso(marcas, { ficha, antes: { x: cx * GRID + 25, y: 25 }, depois: { x: (cx + casas) * GRID + 25, y: 25 }, piso: 0 }, config, m)
 
 describe('rastros: a regra', () => {
-  it('quem deixa, que tipo e uma marca por casa: jogador sim, NPC só com "todos", semRastro nunca; caída arrasta, ferida sangra', () => {
+  it('quem deixa, que tipo e uma marca por casa: jogador sim, NPC só com "todos", "Nunca deixa" nunca; caída arrasta, ferida sangra', () => {
     expect(andar(ANA, 0, 3).marcas.map((m) => [m.tipo, Math.floor(m.x / GRID), m.fichaId])).toEqual([
       ['pegada', 1, 'f-ana'],
       ['pegada', 2, 'f-ana'],
@@ -22,7 +22,7 @@ describe('rastros: a regra', () => {
     const npc: FichaQueAnda = { ...ANA, id: 'npc', deJogador: false }
     expect(andar(npc, 0, 3).marcas).toEqual([])
     expect(andar(npc, 0, 3, rastrosDe({ ...LIGADOS, quem: 'todos' })).marcas).toHaveLength(3)
-    expect(andar({ ...ANA, semRastro: true }, 0, 3).marcas).toEqual([])
+    expect(andar({ ...ANA, rastro: 'nunca' }, 0, 3).marcas).toEqual([])
     expect(andar({ ...ANA, caida: true }, 0, 2).marcas.map((m) => m.tipo)).toEqual(['arrasto', 'arrasto'])
     expect(andar({ ...ANA, caida: true }, 0, 2, rastrosDe({ ...LIGADOS, arrasto: false })).marcas).toEqual([])
     expect(andar({ ...ANA, vida: 20 }, 0, 1).marcas.map((m) => m.tipo)).toEqual(['sangue'])
@@ -31,6 +31,23 @@ describe('rastros: a regra', () => {
     // Mexer dentro da mesma casa não marca; salto longo do mestre marca só a chegada.
     expect(marcarPasso([], { ficha: ANA, antes: { x: 10, y: 10 }, depois: { x: 40, y: 40 }, piso: 0 }, rastrosDe(LIGADOS), mundo()).marcas).toEqual([])
     expect(andar(ANA, 0, 20).marcas.map((m) => Math.floor(m.x / GRID))).toEqual([20])
+  })
+
+  it('o rastro da ficha: "Sempre deixa" vale com a cena em "Só jogadores", "Nunca deixa" cala até o jogador, e o semRastro do mapa antigo é "Nunca deixa"', () => {
+    const soJogadores = rastrosDe(LIGADOS)
+    const npc: FichaQueAnda = { ...ANA, id: 'npc', deJogador: false }
+    const quemDeixa = (config: typeof soJogadores): boolean[] =>
+      [ANA, npc, { ...ANA, rastro: 'nunca' as const }, { ...npc, rastro: 'sempre' as const }].map((ficha) => deixaRastro(config, ficha))
+    expect(quemDeixa(soJogadores)).toEqual([true, false, false, true])
+    expect(quemDeixa(rastrosDe({ ...LIGADOS, quem: 'todos' }))).toEqual([true, true, false, true])
+    // A chave da cena desligada cala até quem "Sempre deixa".
+    expect(quemDeixa(rastrosDe({ ...LIGADOS, ligado: false }))).toEqual([false, false, false, false])
+
+    // O arquivo: a ficha de antes (sem campo, ou só com o `semRastro`) lê igual, e voltar para "Segue a cena" não deixa campo nenhum.
+    expect([{}, { semRastro: true as const }, { rastroSempre: true as const }].map(rastroDaFicha)).toEqual(['cena', 'nunca', 'sempre'])
+    expect(comRastro({ semRastro: true as const }, 'sempre')).toEqual({ rastroSempre: true })
+    expect(comRastro({ rastroSempre: true as const }, 'nunca')).toEqual({ semRastro: true })
+    expect(Object.keys(comRastro({ semRastro: true as const }, 'cena'))).toEqual([])
   })
 
   it('quanto dura e como some: inteira até 30%, desbota em linha reta, some na duração; tipo desligado esconde as já feitas; teto tira a mais velha', () => {

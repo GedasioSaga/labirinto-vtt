@@ -357,12 +357,15 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    */
   congelado?: boolean
   /**
-   * RASTROS: "Não deixa rastro" (clique direito na ficha). Ausente = deixa, como
-   * a cena manda (`regras/rastros.ts`). Nunca vai ao jogador (`tokenForPlayer` é
-   * lista branca). O arquivo antigo guarda o campo sem código (a leitura das
-   * fichas leva o resto inteiro).
+   * RASTROS: "Nunca deixa" (`semRastro`, o campo de sempre) e "Sempre deixa"
+   * (`rastroSempre`, 23/12/2026: vale mesmo com a cena em "Só jogadores").
+   * Nenhum dos dois = segue a cena. Quem lê e grava é só `rastroDaFicha` e
+   * `comRastro` (`regras/rastros.ts`), um de cada vez. Nunca vão ao jogador
+   * (`tokenForPlayer` é lista branca). O arquivo os guarda sem código (a leitura
+   * das fichas leva o resto inteiro).
    */
   semRastro?: true
+  rastroSempre?: true
   /** Não renderiza NO EDITOR — organização de cena para o próprio mestre.
    *  NÃO significa "invisível para o jogador": este app não tem segunda
    *  tela/modo jogador, então essa promessa não existe. `undefined` === false

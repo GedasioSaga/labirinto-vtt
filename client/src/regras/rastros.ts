@@ -6,8 +6,10 @@
  *   teto de `TETO_DE_MARCAS` por cena, a mais velha sai primeiro);
  * - `rastrosQueValem`: as marcas que ainda aparecem agora, com o desbotar;
  * - `alfaDaMarca`: o desbotar de uma marca pela idade (o desenho dos dois lados);
+ * - `rastroDaFicha`/`comRastro`: o que a ficha diz do rastro dela, lido e gravado num lugar só;
  * - `marcaViva`: a marca ainda à vista pela idade (a loja do mestre e `rastrosQueValem`).
  */
+import type { Token } from '../types/map'
 import type { LiquidoDaPoca, Poca } from '../types/mapa/pocas'
 import type { MarcaDeRastro, QuemDeixaRastro, RastrosDoMapa, TipoDeMarca } from '../types/mapa/rastros'
 import { limitarNaFaixa, type Faixa } from './faixa'
@@ -80,10 +82,30 @@ export function tipoLigado(config: RastrosResolvidos, tipo: TipoDeMarca): boolea
   return config.molhada
 }
 
+/** O rastro de UMA ficha: segue a cena, sempre deixa (mesmo com "Só jogadores") ou nunca deixa. */
+export type RastroDaFicha = 'cena' | 'sempre' | 'nunca'
+type CamposDoRastro = Pick<Token, 'semRastro' | 'rastroSempre'>
+
+/** O que a ficha diz. O `semRastro` do mapa antigo é "nunca", e vence o par torto que só um arquivo mexido à mão teria. */
+export function rastroDaFicha(ficha: CamposDoRastro): RastroDaFicha {
+  if (ficha.semRastro === true) return 'nunca'
+  return ficha.rastroSempre === true ? 'sempre' : 'cena'
+}
+
+/** A mesma ficha com outro rastro. "Segue a cena" não grava campo nenhum: a ficha que ninguém mexeu continua igual no arquivo. */
+export function comRastro<T extends CamposDoRastro>(ficha: T, rastro: RastroDaFicha): T {
+  const nova = { ...ficha }
+  delete nova.semRastro
+  delete nova.rastroSempre
+  if (rastro === 'nunca') nova.semRastro = true
+  if (rastro === 'sempre') nova.rastroSempre = true
+  return nova
+}
+
 /** O que a regra precisa saber da ficha que andou. */
 export interface FichaQueAnda {
   id: string
-  semRastro: boolean
+  rastro: RastroDaFicha
   deJogador: boolean
   caida: boolean
   /** A vida em porcento (0 a 100), ou `null` sem ficha do sistema: aí não há sangue. */
@@ -122,8 +144,8 @@ export interface ResultadoDoPasso {
 
 /** Esta ficha deixa rastro com esta configuração? */
 export function deixaRastro(config: RastrosResolvidos, ficha: FichaQueAnda): boolean {
-  if (!config.ligado || ficha.semRastro) return false
-  return config.quem === 'todos' || ficha.deJogador
+  if (!config.ligado || ficha.rastro === 'nunca') return false
+  return ficha.rastro === 'sempre' || config.quem === 'todos' || ficha.deJogador
 }
 
 function tipoDaMarca(config: RastrosResolvidos, ficha: FichaQueAnda, molhada: Molhada | null): TipoDeMarca | null {

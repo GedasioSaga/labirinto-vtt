@@ -1,0 +1,17 @@
+/* O RASTRO DE UMA FICHA (23/12/2026): o cartão "Rastro" da ficha. As pastilhas e o botão são os de main.css. */
+
+.lb-rastro__frase {
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: var(--lb-font-leading-normal);
+  color: var(--lb-color-parchment-dim);
+  text-wrap: pretty;
+}
+
+/* No submenu do botão direito: "Só esta deixa rastro" separada das três escolhas, porque mexe nas outras fichas também. */
+.lb-portamenu__item.lb-rastro__so-esta {
+  margin-top: var(--lb-space-1);
+  border-top: 1px solid var(--lb-color-line);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}

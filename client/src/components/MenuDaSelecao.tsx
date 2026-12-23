@@ -16,6 +16,7 @@ import { desligarFichaDosTokens, ligarFichaAosTokens } from '../stores/ligarFich
 import { useMapStore } from '../stores/mapStore'
 import { ItensDaAparenciaDaFicha, type AparenciaAberta } from './ItensDaAparenciaDaFicha'
 import { ItensRapidosDaFicha, type RapidoAberto } from './ItensRapidosDaFicha'
+import { ItemDoRastro } from './rastro/ItemDoRastro'
 import { SubmenuDeCenas } from './SubmenuDeCenas'
 import { SubmenuLigarFicha } from './SubmenuLigarFicha'
 import type { ComSaidaFilho } from './grimorio/ComSaida'
@@ -125,8 +126,9 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
   const [fichas] = useState(() => selection.filter((item) => item.kind === 'token').map((item) => item.id))
   const [objetos] = useState(() => selection.filter((item) => item.kind === 'prop').map((item) => item.id))
   const duplicarRef = useRef<HTMLButtonElement | null>(null)
+  // "Rastro ›" aberto (23/12/2026): segue a cena, sempre deixa, nunca deixa, "Só esta".
+  const [rastroAberto, setRastroAberto] = useState<{ focar: boolean } | null>(null)
   const rastroRef = useRef<HTMLButtonElement | null>(null)
-  const soEsteRastroRef = useRef<HTMLButtonElement | null>(null)
   const porCimaRef = useRef<HTMLButtonElement | null>(null)
   const porBaixoRef = useRef<HTMLButtonElement | null>(null)
   const tresQuartosRef = useRef<HTMLButtonElement | null>(null)
@@ -246,6 +248,13 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
     setFichasAbertas(null)
     setAparenciaAberta(null)
     setRapidoAberto(null)
+    setRastroAberto(null)
+  }
+
+  /** "Rastro ›": o mesmo da ficha do jogador, aqui para qualquer ficha e para várias juntas, com a mesa fechada ou aberta. */
+  const abrirRastro = (aberto: { focar: boolean } | null) => {
+    if (aberto !== null) fecharSubmenus()
+    setRastroAberto(aberto)
   }
 
   /** "Vida ›": abrir fecha os outros submenus; `null` fecha só ele. */
@@ -265,6 +274,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
     setFichasAbertas(null)
     setAparenciaAberta(null)
     setRapidoAberto(null)
+    setRastroAberto(null)
     if (motivo !== null) return
     setSubmenuAberto(true)
     if (!focar) return
@@ -287,6 +297,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
     setFichasAbertas(null)
     setAparenciaAberta(null)
     setRapidoAberto(null)
+    setRastroAberto(null)
     setCenasAbertas({ focar })
   }
 
@@ -295,6 +306,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
     setCenasAbertas(null)
     setAparenciaAberta(null)
     setRapidoAberto(null)
+    setRastroAberto(null)
     setFichasAbertas({ focar })
   }
 
@@ -336,18 +348,6 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
     onClose()
   }
 
-  /** RASTROS: o mesmo item do menu da ficha do jogador, aqui para qualquer ficha e para várias juntas, com a mesa fechada ou aberta. */
-  const mostraRastro = fichas.length > 0 && map.rastros?.ligado === true
-  const ninguemDeixaRastro = map.tokens.every((token) => !fichas.includes(token.id) || token.semRastro === true)
-  const alternarRastro = () => {
-    useMapStore.getState().marcarSemRastro(fichas, !ninguemDeixaRastro)
-    onClose()
-  }
-  const soEstas = () => {
-    useMapStore.getState().soEstasDeixamRastro(fichas)
-    onClose()
-  }
-
   const escolher = (destino: (typeof opcoes)[number]) => {
     useMapStore.getState().moverParaCamada(refs, destino)
     onClose()
@@ -368,12 +368,13 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
       return
     }
     if (!noSubmenu) {
-      const pais = [vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, comportaRef.current, itemRef.current, duplicarRef.current, soEsteRastroRef.current, rastroRef.current, porCimaRef.current, porBaixoRef.current, tresQuartosRef.current, cenaRef.current, fichaRef.current, desligarRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((item): item is HTMLButtonElement => item !== null)
+      const pais = [vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, comportaRef.current, itemRef.current, duplicarRef.current, rastroRef.current, porCimaRef.current, porBaixoRef.current, tresQuartosRef.current, cenaRef.current, fichaRef.current, desligarRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((item): item is HTMLButtonElement => item !== null)
       const noPai = pais.findIndex((item) => item === document.activeElement)
       if (event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
         if (document.activeElement === cenaRef.current) abrirCenas(true)
         else if (document.activeElement === fichaRef.current) abrirFichas(true)
+        else if (document.activeElement === rastroRef.current) abrirRastro({ focar: true })
         else if (document.activeElement === duplicarRef.current) {
           if (event.key !== 'ArrowRight') duplicar()
         } else if (document.activeElement === porCimaRef.current || document.activeElement === porBaixoRef.current) {
@@ -519,27 +520,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
           </span>
         </button>
       )}
-      {mostraRastro &&
-        [
-          { ref: soEsteRastroRef, texto: fichas.length === 1 ? 'Só esta deixa rastro' : 'Só estas deixam rastro', aoClicar: soEstas },
-          { ref: rastroRef, texto: ninguemDeixaRastro ? 'Volta a deixar rastro' : 'Não deixa rastro', aoClicar: alternarRastro },
-        ].map(({ ref, texto, aoClicar }) => (
-          <button
-            key={texto}
-            ref={ref}
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            className="lb-portamenu__item"
-            onPointerEnter={(event) => {
-              event.currentTarget.focus()
-              fecharSubmenus()
-            }}
-            onClick={aoClicar}
-          >
-            {texto}
-          </button>
-        ))}
+      {fichas.length > 0 && <ItemDoRastro tokenIds={fichas} aberto={rastroAberto} onAbrir={abrirRastro} itemRef={rastroRef} onClose={onClose} />}
       {objetos.length > 0 && (
         <>
           <button

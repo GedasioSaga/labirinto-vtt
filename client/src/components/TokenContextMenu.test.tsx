@@ -59,7 +59,7 @@ describe('TokenContextMenu', () => {
 
   // Mudou de propósito: o token com ficha ganhou "Vida›" e "Abrir ficha" no 9949ec1ed (25/11), "Condições›" no
   // 30578cf39 (E4b) e "Enviar para perto de›" no a2dcb5ff7 (26/11), entre a mensagem e o "Enviar para cena›".
-  const DA_FICHA = ['Vida›', 'Condições›', 'Abrir ficha', 'Enviar para perto de›']
+  const DA_FICHA = ['Vida›', 'Condições›', 'Abrir ficha', 'Enviar para perto de›', 'Rastro›']
 
   it('diz em qual token o mestre clicou e oferece Congelar e Enviar mensagem, com o foco no primeiro', () => {
     abrir()

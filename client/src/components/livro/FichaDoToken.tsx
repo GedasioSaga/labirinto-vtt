@@ -50,6 +50,7 @@ import { IconeDoLivro, type NomeDoIcone } from './icones'
 import { estaCongelada } from '../../regras/congelado'
 import { cartaoDaArea } from '../area/AreaDaFichaControls'
 import { cartaoDoMovimento } from '../movimento/MovimentoDaFichaControls'
+import { cartaoDoRastro } from '../rastro/RastroDaFichaControls'
 import './fichaDoToken.css'
 
 /*
@@ -301,6 +302,7 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
     })
   }
   cartoes.push(...cartaoDoMovimento(token))
+  cartoes.push(...cartaoDoRastro(token))
   return cartoes
 }
 

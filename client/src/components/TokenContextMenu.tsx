@@ -2,11 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import type { PlayerNoteDelivery } from '../tipos/rede'
 import { opcoesDoEnvio } from '../lib/enviarParaCena'
 import { useAdventureStore } from '../stores/adventureStore'
-import { useMapStore } from '../stores/mapStore'
 import { enviarParaCena } from '../stores/enviarParaCena'
 import { useToastStore } from '../stores/toastStore'
 import { ItensDaAparenciaDaFicha, type AparenciaAberta } from './ItensDaAparenciaDaFicha'
 import { ItensRapidosDaFicha, type RapidoAberto } from './ItensRapidosDaFicha'
+import { ItemDoRastro } from './rastro/ItemDoRastro'
 import { NoteForm } from './ScenesSection'
 import { SubmenuDeCenas } from './SubmenuDeCenas'
 import { classes } from './grimorio/comum'
@@ -69,10 +69,9 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
   // Quem tinha o foco antes de o menu abrir: o Esc devolve a ele.
   const focusBefore = useRef<Element | null>(document.activeElement)
   const [escrevendoPara, setEscrevendoPara] = useState<JogadorDoToken | null>(null)
-  // RASTROS: com rastros ligados na cena, a ficha pode deixar de deixar rastro (o fantasma, quem voa).
-  const rastrosLigados = useMapStore((s) => s.map.rastros?.ligado === true)
-  const semRastro = useMapStore((s) => s.map.tokens.find((t) => t.id === tokenId)?.semRastro === true)
-  const marcarSemRastro = useMapStore((s) => s.marcarSemRastro)
+  // "Rastro ›" (23/12/2026): segue a cena, sempre deixa, nunca deixa.
+  const [rastroAberto, setRastroAberto] = useState<{ focar: boolean } | null>(null)
+  const rastroRef = useRef<HTMLButtonElement | null>(null)
   // "Enviar para cena ›" aberto; `focar` = abriu pelo teclado.
   const [cenasAbertas, setCenasAbertas] = useState<{ focar: boolean } | null>(null)
   const cenaRef = useRef<HTMLButtonElement | null>(null)
@@ -131,6 +130,7 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
   const abrirCenas = (focar: boolean) => {
     setAparenciaAberta(null)
     setRapidoAberto(null)
+    setRastroAberto(null)
     if (envio.motivo === null) setCenasAbertas({ focar })
   }
 
@@ -139,6 +139,7 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
     if (aberta !== null) {
       setCenasAbertas(null)
       setRapidoAberto(null)
+      setRastroAberto(null)
     }
     setAparenciaAberta(aberta)
   }
@@ -148,6 +149,7 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
     if (aberto !== null) {
       setCenasAbertas(null)
       setAparenciaAberta(null)
+      setRastroAberto(null)
     }
     setRapidoAberto(aberto)
   }
@@ -157,6 +159,13 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
     setCenasAbertas(null)
     setAparenciaAberta(null)
     setRapidoAberto(null)
+    setRastroAberto(null)
+  }
+
+  /** "Rastro ›": abrir fecha os outros submenus. */
+  const abrirRastro = (aberto: { focar: boolean } | null) => {
+    if (aberto !== null) fecharSubmenus()
+    setRastroAberto(aberto)
   }
 
   const fecharCenas = () => {
@@ -181,17 +190,6 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
             onClose()
           },
         },
-    ...(rastrosLigados
-      ? [
-          {
-            label: semRastro ? 'Volta a deixar rastro' : 'Não deixa rastro',
-            onSelect: () => {
-              marcarSemRastro([tokenId], !semRastro)
-              onClose()
-            },
-          },
-        ]
-      : []),
     ...(onMensagem === undefined
       ? []
       : jogadores.map((jogador) => ({
@@ -204,7 +202,7 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
     // Nenhuma tecla do menu vale como atalho do editor (Esc largaria a seleção, setas moveriam o token).
     event.stopPropagation()
     if (escrevendoPara !== null) return
-    const list = [...itemRefs.current.slice(0, items.length), vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, cenaRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((el): el is HTMLButtonElement => el !== null)
+    const list = [...itemRefs.current.slice(0, items.length), vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, rastroRef.current, cenaRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((el): el is HTMLButtonElement => el !== null)
     const current = list.findIndex((el) => el === document.activeElement)
     const focusAt = (index: number) => {
       event.preventDefault()
@@ -225,6 +223,9 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
         if (document.activeElement === cenaRef.current) {
           event.preventDefault()
           abrirCenas(true)
+        } else if (document.activeElement === rastroRef.current) {
+          event.preventDefault()
+          abrirRastro({ focar: true })
         }
         return
       case 'ArrowDown':
@@ -282,6 +283,7 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
       {escrevendoPara === null && (
         <>
           <ItensRapidosDaFicha tokenIds={[tokenId]} aberto={rapidoAberto} onAbrir={abrirRapido} vidaRef={vidaRef} abrirRef={abrirFichaRef} pertoRef={pertoRef} condicoesRef={condicoesRef} onPassar={fecharSubmenus} onClose={onClose} />
+          <ItemDoRastro tokenIds={[tokenId]} aberto={rastroAberto} onAbrir={abrirRastro} itemRef={rastroRef} onClose={onClose} />
           <button
             ref={(node) => {
               cenaRef.current = node
