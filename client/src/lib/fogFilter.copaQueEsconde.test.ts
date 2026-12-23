@@ -58,15 +58,18 @@ it('de fora, o Lobo debaixo da copa não vai no fio; a colega e a TV da mesa seg
   expect(claroNoLobo(mapa(RUA, ESCONDE)), 'debaixo da copa fechada, a tocha não entrega o lugar').toBe(false)
 })
 
-it('o toque dela não acha o baú debaixo da copa fechada, e acha quando ela abre ou com a chave desligada', () => {
-  const tocar = (ana: { x: number; y: number }, copa: typeof ESCONDE | typeof SO_COBRE) => {
+it('o toque dela não acha o baú debaixo da copa fechada, com a chave ligada ou não, e acha quando ela abre ou com as copas desligadas', () => {
+  const tocar = (ana: { x: number; y: number }, copa: NonNullable<CoberturasDoMapa['copa']>) => {
     const vista = filterMapForPlayer(mapa(ana, copa), 'ana', DONAS, RAIO)
     const scene = { world: { toLocal: (p: { x: number; y: number }) => p }, camera: { scale: 1 } }
     const ctx = { latestRef: { current: { map: vista.map, vision: vista.vision, ownTokens: ['ficha-ana'], onObjetoAbrir: () => {} } }, sceneRef: { current: scene } }
     const { objetoAbrivelAtScreen } = criarToquesNaTela(ctx as unknown as Parameters<typeof criarToquesNaTela>[0]) // `as`: só o que a busca do toque lê; a cena de verdade pede Pixi.
     return objetoAbrivelAtScreen(scene as unknown as Parameters<typeof objetoAbrivelAtScreen>[0], 11 * CASA, 11 * CASA) // `as`: idem.
   }
-  expect(tocar(RUA, SO_COBRE)).toBe('bau')
-  expect(tocar(RUA, ESCONDE)).toBeNull()
-  expect(tocar(DEBAIXO, ESCONDE)).toBe('bau')
+  // A chave só decide sobre as fichas: o baú está debaixo da folhagem nos dois casos, e tocá-lo dali diria que ele existe.
+  for (const copa of [SO_COBRE, ESCONDE]) {
+    expect(tocar(RUA, copa)).toBeNull()
+    expect(tocar(DEBAIXO, copa)).toBe('bau')
+  }
+  expect(tocar(RUA, { ...SO_COBRE, ligada: false }), 'sem copas, a árvore fica no chão e o baú à vista').toBe('bau')
 })

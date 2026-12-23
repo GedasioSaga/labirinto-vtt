@@ -16,7 +16,7 @@ const TEXTOS = {
   sobreACopaQueEsconde: 'A copa das árvores cobre o chão, os objetos, a gente de fundo e as suas fichas. Ela abre em volta da ficha que está embaixo, e os outros jogadores seguem vendo a copa fechada.',
   copaDesligada: 'Desligado, as árvores ficam no chão, atrás das fichas.',
   esconde: 'A copa esconde quem está embaixo',
-  sobreEsconder: 'Personagem ou inimigo seu debaixo da copa fechada some da tela do jogador, com nome e tudo, e volta quando a copa abre para ele. As fichas dos jogadores e a TV da mesa não mudam.',
+  sobreEsconder: 'Personagem ou inimigo seu debaixo da copa fechada some da tela do jogador, com nome, pegadas e grito, e volta quando a copa abre para ele. As fichas dos jogadores e a TV da mesa não mudam.',
   semEsconder: 'Desligado, todos veem quem está debaixo da copa.',
   forca: 'Força',
   clareira: 'Clareira',

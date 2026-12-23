@@ -15,8 +15,8 @@
  * paredes que ela conhece, sem o que mora na zona oculta e com a porta secreta como parede), e cortados só pela visão e
  * pelo teto. A zona oculta é chão para ela (0.6.39): cortar na borda da zona, ou usar o cone e a onda do mestre (que
  * param nas paredes da tenda), desenharia a forma da zona. A onda vai sem o alcance e sem o custo absoluto: o custo
- * conta a partir da primeira casa que ela vê, e a onda de outro piso, ou nascida em sala secreta fechada ou em zona
- * oculta, não vai.
+ * conta a partir da primeira casa que ela vê, e a onda de outro piso, ou nascida em sala secreta fechada, em zona
+ * oculta ou debaixo de copa que esconde, não vai.
  */
 import type { MapData, RegionPoint } from '../../types/map'
 import type { ConeDaFicha } from '../vida/cones'
@@ -27,6 +27,7 @@ import { watchConePolygon } from '../npcWatch'
 import { type Segment, visionSegments } from '../visibility'
 import { ABERTURA_DO_CONE_GRAUS, ALCANCE_DO_CONE_CASAS } from '../vida/cones'
 import { ondaDoBarulho } from '../vida/ouvir'
+import { copaFechadaPara } from '../../regras/copas'
 import { type CustosDoSom, ondaPresaNaSala } from '../../regras/vida/onda'
 import { vidaDaCenaCompleta } from '../../types/mapa/vida'
 import type { MarcaDaVida } from '../vida/tiro'
@@ -56,8 +57,8 @@ export interface EntradaDaVidaParaJogador {
   mapa: MapData
   /** O piso dela: cone e onda de outro piso não vão. */
   piso: number
-  /** O recorte dela agora: o mapa recortado (as fichas que ela vê), a visão, os tetos e as salas secretas fechadas. */
-  vista: Pick<PlayerMapView, 'map' | 'vision' | 'roofs' | 'closedSecretRooms'>
+  /** O recorte dela agora: o mapa recortado (as fichas que ela vê), a visão, os tetos, as salas secretas fechadas e os olhos dela. */
+  vista: Pick<PlayerMapView, 'map' | 'vision' | 'roofs' | 'closedSecretRooms' | 'eyes'>
   zonaReveladaAEla: (zoneId: string) => boolean
   /** R3.3: quem é ela (o playerId). A marca do barulho só vai a quem ouviu; sem isso, nenhuma marca com causa vai. */
   jogador?: string
@@ -96,10 +97,27 @@ function noChaoQueElaVe(vista: EntradaDaVidaParaJogador['vista']): (p: RegionPoi
   }
 }
 
-/** A onda nascida aqui conta um segredo: sala secreta fechada ou zona oculta que não foi revelada a ela. */
+/**
+ * A COPA QUE ESCONDE (`coberturas.copa.esconde`, item 20): este ponto está debaixo de copa fechada para ela? A pergunta que
+ * o recorte faz das fichas do mestre (`faseDasFichasELuzes.ts`), para o que elas deixam no chão e para o som que fazem.
+ * Quem abre a copa são os olhos dela (`vista.eyes`), nunca a ficha de um colega. `null` = a copa não esconde ninguém.
+ */
+export function sobCopaQueEsconde(vista: Pick<PlayerMapView, 'map' | 'vision' | 'eyes'>): ((p: RegionPoint) => boolean) | null {
+  const olhos = new Set(vista.eyes.map((olho) => olho.tokenId))
+  return copaFechadaPara({
+    copa: vista.map.coberturas?.copa,
+    carimbos: vista.map.carimbos,
+    grid: vista.map.grid,
+    fichas: vista.map.tokens.filter((t) => olhos.has(t.id)),
+    visao: vista.vision,
+  })
+}
+
+/** A onda nascida aqui conta um segredo: sala secreta fechada, zona oculta não revelada a ela ou copa fechada que esconde. */
 function lugarEscondidoDela(e: Pick<EntradaDaVidaParaJogador, 'mapa' | 'vista' | 'zonaReveladaAEla'>): (p: RegionPoint) => boolean {
   const zonas = activeConcealZones(e.mapa).filter((zona) => !e.zonaReveladaAEla(zona.id))
-  return (p) => e.vista.closedSecretRooms.some((s) => dentroDoAnel(p, s.points)) || zonas.some((zona) => dentroDoAnel(p, zona.points))
+  const naFolhagem = sobCopaQueEsconde(e.vista)
+  return (p) => e.vista.closedSecretRooms.some((s) => dentroDoAnel(p, s.points)) || zonas.some((zona) => dentroDoAnel(p, zona.points)) || naFolhagem?.(p) === true
 }
 
 const noFio = (px: number, grid: number): number => Math.round((px * POSICAO_POR_CASA) / grid)

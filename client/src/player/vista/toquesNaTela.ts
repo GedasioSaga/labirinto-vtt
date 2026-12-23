@@ -30,7 +30,7 @@ export function criarToquesNaTela(
   const { latestRef, sceneRef } = ctx
 
   /**
-   * A COPA QUE ESCONDE (22/12/2026, item 20; `coberturas.copa.esconde`): o dedo caiu na folhagem fechada para ela. O que
+   * A COPA QUE COBRE (22/12/2026, item 20; `coberturas.copa.ligada`): o dedo caiu na folhagem fechada para ela. O que
    * é desenhado DEBAIXO da copa (objeto, item, porta) não responde ali: ela não vê o que tocou. Vale o ponto do
    * dedo, e não a peça: o pedaço que sai da folhagem continua tocável. Pino, papel, bilhete e ficha ficam por cima e não mudam.
    */

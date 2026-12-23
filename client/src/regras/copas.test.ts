@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest'
 import type { Carimbo } from '../types/map'
 import { sobraDoTeto } from './coberturas'
-import { clareiraDaCopa, ehCopa, fichasSobAsCopas } from './copas'
+import { clareiraDaCopa, copaFechadaPara, ehCopa, fichasSobAsCopas } from './copas'
 import { dentroDoPoligono } from './olharParaBaixo'
 
 const CASA = 64
@@ -27,6 +27,23 @@ it('a clareira abre em volta da ficha que está debaixo, só onde ela enxerga: a
   expect(abre(11, 10), 'a 1 casa, atrás da parede').toBe(false)
   expect(abre(6, 10), 'à vista, mas além do raio').toBe(false)
   expect(clareiraDaCopa(debaixo, 3 * CASA).some((anel) => dentroDoPoligono({ x: 11 * CASA, y: 10 * CASA }, anel)), 'no editor não há visão: o círculo inteiro').toBe(true)
+})
+
+/** Cada árvore desenhada de lado e a altura em que a folhagem dela é mais larga, em frações do tamanho, medida na arte. */
+const FOLHAGEM_DE_LADO: Readonly<Record<string, number>> = {
+  pinheiro: -0.2, 'pinheiro-nevado': -0.2, arvore: -0.5, 'arvore-redonda': -0.4, palmeira: -0.7, betula: -0.7, cerejeira: -0.6, mangue: -0.7,
+  'palmeira-de-selva': -0.7, carvalho: -0.7, bananeira: -0.6, bambuzal: -0.6, tamareira: -0.7, macieira: -0.6, 'arvore-de-outono': -0.8,
+  'arvore-de-doces': -0.7, 'arvore-congelada': -0.5, salgueiro: -0.5, 'cogumelo-gigante': -0.6, araucaria: -1, 'ipe-roxo': -0.6, 'ipe-amarelo': -0.6,
+}
+
+it('a árvore desenhada de lado esconde quem está atrás das folhas, e não quem está na grama ao lado do tronco', () => {
+  const tamanho = 4 * CASA
+  const cobre = Object.entries(FOLHAGEM_DE_LADO).map(([tipo, altura]) => {
+    const pe = { x: 10 * CASA, y: 10 * CASA }
+    const some = copaFechadaPara({ copa: { ligada: true, forca: 100, clareira: 3, esconde: true }, carimbos: [carimbo('a', tipo, pe.x, pe.y, { tamanho })], grid: CASA, fichas: [] })
+    return [tipo, { atrasDasFolhas: some?.({ x: pe.x, y: pe.y + altura * tamanho }), aEsquerda: some?.({ x: pe.x - CASA, y: pe.y - 0.1 * tamanho }), aDireita: some?.({ x: pe.x + CASA, y: pe.y - 0.1 * tamanho }) }]
+  })
+  expect(cobre).toEqual(Object.keys(FOLHAGEM_DE_LADO).map((tipo) => [tipo, { atrasDasFolhas: true, aEsquerda: false, aDireita: false }]))
 })
 
 it('sobraDoTeto: 0 com a sala toda à vista, metade com metade', () => {

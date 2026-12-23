@@ -16,25 +16,52 @@ export interface FormaDaCopa {
   readonly raio: number
 }
 
-/** A árvore desenhada de lado: o ponto é o pé do tronco e a copa fica acima dele. */
-const DE_LADO: FormaDaCopa = { cx: 0, cy: -0.5, raio: 0.5 }
+/**
+ * O carimbo desenhado de lado que o mestre marcou como copa: o ponto é o pé, e a folhagem fica acima dele. A grama ao lado
+ * do pé fica de fora. As árvores da casa têm a forma medida, em `ARVORES_DE_LADO`.
+ */
+const DE_LADO: FormaDaCopa = { cx: 0, cy: -0.5, raio: 0.4 }
 /** A vista de cima: o ponto é o meio, e a folhagem quase encosta na beira do quadro. */
 const DE_CIMA: FormaDaCopa = { cx: 0, cy: 0, raio: 0.46 }
 const DO_IMPORTADO: FormaDaCopa = { cx: 0, cy: 0, raio: 0.5 }
 
+const folhagem = (cy: number, raio: number, cx = 0): FormaDaCopa => ({ cx, cy, raio })
+
 /**
- * As árvores desenhadas de lado que são copa sem o mestre dizer nada. De fora de propósito: `arvore-morta` e
- * `arvore-de-ossos` (sem folha, não cobrem nada), arbusto e capim. As vistas de cima já dizem que são copa na tabela
- * delas (`andar: 'copa'`, `carimbos/pintados/tabela.ts`): espécie nova de lá entra aqui sozinha.
+ * As árvores desenhadas de lado que são copa sem o mestre dizer nada, com o círculo que mais cobre folha e menos grama,
+ * medido no desenho nos 8 giros: 80% ou mais dele é folha, menos no bambuzal e nas copas ralas (as palmeiras, a tamareira
+ * e a araucária). Um círculo só, do pé ao alto, sumia com quem estava na grama ao lado do tronco. De fora de propósito:
+ * `arvore-morta` e `arvore-de-ossos` (sem folha, não cobrem nada), arbusto e capim. As vistas de cima já dizem que são copa
+ * na tabela delas (`andar: 'copa'`, `carimbos/pintados/tabela.ts`): espécie nova de lá entra aqui sozinha.
  */
-const ARVORES_DE_LADO: ReadonlySet<string> = new Set([
-  'pinheiro', 'pinheiro-nevado', 'arvore', 'arvore-redonda', 'palmeira', 'betula', 'cerejeira', 'mangue', 'palmeira-de-selva', 'carvalho', 'bananeira',
-  'bambuzal', 'tamareira', 'macieira', 'arvore-de-outono', 'arvore-de-doces', 'arvore-congelada', 'salgueiro', 'cogumelo-gigante', 'araucaria',
-  'ipe-roxo', 'ipe-amarelo',
+const ARVORES_DE_LADO: ReadonlyMap<string, FormaDaCopa> = new Map([
+  ['pinheiro', folhagem(-0.3, 0.26)],
+  ['pinheiro-nevado', folhagem(-0.3, 0.26)],
+  ['arvore', folhagem(-0.64, 0.4)],
+  ['arvore-redonda', folhagem(-0.46, 0.42)],
+  ['palmeira', folhagem(-0.76, 0.16, 0.06)],
+  ['betula', folhagem(-0.68, 0.34)],
+  ['cerejeira', folhagem(-0.68, 0.36)],
+  ['mangue', folhagem(-0.7, 0.36)],
+  ['palmeira-de-selva', folhagem(-0.66, 0.24)],
+  ['carvalho', folhagem(-0.6, 0.5)],
+  ['bananeira', folhagem(-0.54, 0.42)],
+  ['bambuzal', folhagem(-0.48, 0.36)],
+  ['tamareira', folhagem(-0.64, 0.16)],
+  ['macieira', folhagem(-0.58, 0.4)],
+  ['arvore-de-outono', folhagem(-0.68, 0.42)],
+  ['arvore-de-doces', folhagem(-0.7, 0.4)],
+  ['arvore-congelada', folhagem(-0.64, 0.4)],
+  ['salgueiro', folhagem(-0.54, 0.44)],
+  ['cogumelo-gigante', folhagem(-0.54, 0.42)],
+  ['araucaria', folhagem(-0.88, 0.26, -0.06)],
+  ['ipe-roxo', folhagem(-0.64, 0.34)],
+  ['ipe-amarelo', folhagem(-0.64, 0.34)],
 ])
 
 function daEspecie(tipo: string): FormaDaCopa | undefined {
-  if (ARVORES_DE_LADO.has(tipo)) return DE_LADO
+  const deLado = ARVORES_DE_LADO.get(tipo)
+  if (deLado !== undefined) return deLado
   return andarDoCarimbo(tipo) === ANDAR_DO_CARIMBO.copa ? DE_CIMA : undefined
 }
 
@@ -114,14 +141,14 @@ export interface OlharSobACopa {
 }
 
 /**
- * A COPA QUE ESCONDE (22/12/2026, `coberturas.copa.esconde`): o ponto está debaixo de copa FECHADA para quem olha? É a
- * mesma copa e a mesma clareira do desenho (`fichasSobAsCopas`, `clareiraDaCopa`), feitas pergunta por ponto. O recorte
- * tira com ela a ficha do mestre (`lib/nevoa/faseDasFichasELuzes.ts`) e a tela dela tira o toque
- * (`player/vista/toquesNaTela.ts`). `null` = a copa não esconde ninguém nesta cena.
+ * O ponto está debaixo de FOLHAGEM FECHADA para quem olha? É a mesma copa e a mesma clareira do desenho
+ * (`fichasSobAsCopas`, `clareiraDaCopa`), feitas pergunta por ponto. Vale com as copas ligadas, esconda ela as fichas ou
+ * não: o que a folha cobre no chão (baú, item, porta) não responde ao toque nem ganha selo
+ * (`player/vista/copasNaCena.ts`). `null` = nesta cena não há copa por cima de nada.
  */
-export function copaFechadaPara(olhar: OlharSobACopa): ((ponto: RegionPoint) => boolean) | null {
+export function folhagemFechadaPara(olhar: OlharSobACopa): ((ponto: RegionPoint) => boolean) | null {
   const { copa, carimbos, grid, fichas, visao } = olhar
-  if (copa?.ligada !== true || copa.esconde !== true || carimbos === undefined) return null
+  if (copa?.ligada !== true || carimbos === undefined) return null
   const todas = copasDaLista(carimbos)
   if (todas.length === 0) return null
   const chegam = new Map<Carimbo, boolean>()
@@ -147,4 +174,13 @@ export function copaFechadaPara(olhar: OlharSobACopa): ((ponto: RegionPoint) => 
     })
   }
   return (p) => sobCopa(p, 0) && !aberta(p)
+}
+
+/**
+ * A COPA QUE ESCONDE (22/12/2026, `coberturas.copa.esconde`): a mesma pergunta, para quem está embaixo. O recorte tira com
+ * ela a ficha do mestre (`lib/nevoa/faseDasFichasELuzes.ts`), as pegadas e o grito (`lib/nevoa/vidaParaJogador.ts`).
+ * `null` = a copa não esconde ninguém nesta cena.
+ */
+export function copaFechadaPara(olhar: OlharSobACopa): ((ponto: RegionPoint) => boolean) | null {
+  return olhar.copa?.esconde === true ? folhagemFechadaPara(olhar) : null
 }
