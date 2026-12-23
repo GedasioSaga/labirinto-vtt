@@ -20,7 +20,7 @@ import type { HostWorld } from './hostSession'
 
 const ROOM = { code: 'S0MAV1', urls: ['http://192.168.0.2:7777'], qrSvg: '<svg/>' }
 const MIDIA_DO_SINO = `${'c'.repeat(64)}.ogg`
-const SEGREDOS = ['automacao', 'efeitos', 'avisar', 'som-sino', 'som-apagado', 'Sino da torre', 'quemTocou']
+const SEGREDOS = ['automacao', '"efeitos":', 'avisar', 'som-sino', 'som-apagado', 'Sino da torre', 'quemTocou']
 
 const SO_SOM_A_QUEM_TOCOU: EfeitoDaAutomacao = { tipo: 'avisar', ligado: true, alvo: '', valor: 'quemTocou', frase: '', som: 'som-sino' }
 const NA_SALA_C_COM_SOM: EfeitoDaAutomacao = { tipo: 'avisar', ligado: true, alvo: 'sala-c', valor: 'sala', frase: 'A grade range.', som: 'som-sino' }
@@ -97,7 +97,7 @@ describe('o som do aviso: a quem o aviso vai, uma vez, só o que soa', () => {
 
   it('no toque da Ana: o som só a ela (quem tocou) e à Bia (dona da ficha na sala C); sem som e som apagado não tocam; o "Acionar agora" leva o som à sala', async () => {
     const m = await mesa()
-    const SOM = { type: 'som.tocar', instancia: expect.any(String), fonte: { tipo: 'arquivo', midia: MIDIA_DO_SINO }, volume: 0.6, loop: false }
+    const SOM = { type: 'som.tocar', instancia: expect.any(String), fonte: { tipo: 'arquivo', midia: MIDIA_DO_SINO }, volume: 0.6, loop: false, parte: 'efeitos' }
 
     m.doJogador('c-ana', { type: 'objeto.acionar', propId: 'alavanca-do-sino' })
     expect([m.comTexto('c-bia', 'A grade range.'), m.comTexto('c-bia', 'Sem som.'), m.comTexto('c-ana', 'A grade range.')], 'a lista rodou e a frase segue como era: só às da sala C').toEqual([1, 1, 0])
@@ -113,7 +113,7 @@ describe('o som do aviso: a quem o aviso vai, uma vez, só o que soa', () => {
     expect(acionarDoMestre({ acionavel: { tipo: 'objeto', id: 'alavanca-do-mestre' } })).not.toBeNull()
     expect([m.sons('c-ana'), m.sons('c-bia')]).toEqual([[], [SOM]])
 
-    // Nada do que foi à mesa diz a lista, o nome do som nem o id da biblioteca.
+    // Nada do que foi à mesa diz a lista (a chave "efeitos" da automação; a `parte` do som pode), o nome do som nem o id da biblioteca.
     useMapStore.getState().loadMap(cena())
     m.avanca(10_000)
     m.enviados.length = 0

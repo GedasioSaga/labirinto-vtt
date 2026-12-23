@@ -305,8 +305,8 @@ describe('PixiCanvas — ferramenta Texturas', () => {
     act(() => useMapStore.getState().setTexturaModo('balde'))
     ponteiro('pointerdown', { x: 300, y: 300 })
     expect(passos()).toHaveLength(1)
-    // Uma sala secreta com outra textura no balde: só o mestre a vê.
-    const segredo: Region = { ...TERRA, id: 'segredo', secret: true, points: TERRA.points.map((p) => ({ x: p.x + 10, y: p.y + 10 })) }
+    // Uma sala secreta com outra textura no balde: só o mestre a vê. Ao lado da terra: a sala que cobre a outra inteira a leva junto.
+    const segredo: Region = { ...TERRA, id: 'segredo', secret: true, points: TERRA.points.map((p) => ({ x: p.x, y: p.y + 400 })) }
     act(() => {
       const { map } = useMapStore.getState()
       useMapStore.setState({

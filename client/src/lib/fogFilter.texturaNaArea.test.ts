@@ -236,7 +236,7 @@ function corredorComCofre(): MapData {
 }
 
 describe('textura na área com parede escondida no meio de um lado do contorno', () => {
-  it('SEGURANÇA: o lado do corredor que corre num trecho de parede de sala secreta, ou de camada escondida dos jogadores, segura a área: não sai para o jogador nem (a da sala secreta) na imagem', () => {
+  it('SEGURANÇA: o lado do corredor que corre num trecho de parede de sala secreta, ou de camada escondida dos jogadores, segura a área para o jogador; na imagem, o lado da sala secreta é parede lisa, e a área sai inteira', () => {
     const comCofre = corredorComCofre()
     const comCamada = corredorCom([{ ...parede('n-meio', 500, 400, 900, 400), camada: LIVRE }], { ocultasDoJogador: [LIVRE] })
     // A premissa: o contorno são só os quatro cantos do corredor, nenhum em cima do trecho.
@@ -244,11 +244,16 @@ describe('textura na área com parede escondida no meio de um lado do contorno',
 
     const saidas: [string, MapData][] = [
       ['jogador, sala secreta', filterMapForPlayer(comCofre, 'p1', POSSE, 300).map],
-      ['imagem, sala secreta', mapForImageExport(comCofre, SEM_O_MESTRE)],
       ['jogador, camada escondida', filterMapForPlayer(comCamada, 'p1', POSSE, 300).map],
     ]
     const vazou = saidas.filter(([, saida]) => passos(saida).length > 0).map(([onde]) => onde)
     expect(vazou, 'a borda reta da textura desenhou a parede que quem recebe não ganha').toEqual([])
+
+    // A IMAGEM (23/12/2026): o lado do cofre sai como parede lisa, num traço só com as vizinhas; a textura encosta em parede que se vê.
+    const imagem = mapForImageExport(comCofre, SEM_O_MESTRE)
+    const norte = imagem.walls.filter((w) => w.y1 === 400 && w.y2 === 400)
+    expect(norte.map((w) => [Math.min(w.x1, w.x2), Math.max(w.x1, w.x2)]), 'um traço só: nada diz onde o cofre começa').toEqual([[140, 1260]])
+    expect(passos(imagem)).toHaveLength(1)
   })
 
   it('controle: a parede escondida a mais de uma casa do contorno, ou a sala secreta já descoberta pelo jogador, deixa a área ir como hoje', () => {
