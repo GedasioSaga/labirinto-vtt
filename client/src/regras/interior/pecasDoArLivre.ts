@@ -5,7 +5,7 @@ import { usoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
 import type { Arranjo } from './arranjo'
 import type { OpcoesDaArrumacaoNova } from './arrumacoesNovas'
 import { noMundo, salaoDoFundo } from './arrumacaoSala'
-import { naFaceDa, ocupado, porExato, type Ret, sobrepoe } from './baseDaSala'
+import { blocoTocado, naFaceDa, ocupado, porExato, type Ret, sobrepoe } from './baseDaSala'
 import { type Colocada, desfazer, type PecaPosta } from './colocacao'
 import { type GradeDaSala, type Lado, LADOS } from './gradeDaSala'
 import { idDaPeca, portasDoQuarto } from './grupoDoQuarto'
@@ -186,11 +186,22 @@ function faixasEmVolta(volta: Ret, r: Ret): Ret[] {
   ].filter((f) => f.x2 - f.x1 > 1e-6 && f.y2 - f.y1 > 1e-6)
 }
 
-/** A peça de chão (a horta, o canteiro): nunca na frente de uma porta nem por baixo ou por cima de outra. */
+/**
+ * A pegada, com a meia parede em volta, só toca chão livre da sala. O `limite` é a caixa da sala e não vê a quina de
+ * dentro do L; o móvel que passa dela cai na conferência do mundo (`tentar`), que a peça de chão não tem, e o bloco leve
+ * aceitava o canteiro com até 1,4 casa para fora.
+ */
+function soNoChaoDaSala(a: ArLivre, r: Ret): boolean {
+  const b = blocoTocado(crescido(a, r, a.s.face))
+  for (let u = b.u; u < b.u + b.w; u += 1) for (let v = b.v; v < b.v + b.h; v += 1) if (!deDentro(a.s, u, v)) return false
+  return true
+}
+
+/** A peça de chão (a horta, o canteiro): nunca fora da sala, na frente de uma porta nem por baixo ou por cima de outra. */
 export function noChaoEm(a: ArLivre, peca: string, tipo: TipoMobilia, centro: PontoLocal, costas: Lado): { col: Colocada; ret: Ret } | null {
   const { w, h } = pegadaLocal(a.s, tipo, costas)
   const ret = retDe(centro, w, h)
-  if (naFrenteDaPorta(a, ret) || ocupado(a, ret)) return null
+  if (naFrenteDaPorta(a, ret) || ocupado(a, ret) || !soNoChaoDaSala(a, ret)) return null
   for (const [c, r] of a.pegadas) if (c.chao && a.s.e.colocadas.includes(c) && sobrepoe(r, ret)) return null
   const col = porExato(a, peca, tipo, centro, costas, { sob: () => false })
   if (col === null) return null
