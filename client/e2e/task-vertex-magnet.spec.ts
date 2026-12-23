@@ -43,7 +43,9 @@ const region: Region = {
 }
 
 async function resetMapWithRegion(page: Page) {
-  await page.evaluate(async (regionArg: Region) => {
+  // A região vai como texto: o `Region` passado de fora virava `Unboxed<Region>` no Playwright, fundo demais para o tsc (TS2589).
+  await page.evaluate(async (texto: string) => {
+    const regionArg = JSON.parse(texto) as Region // cast seguro: a região daqui de cima, como texto
     const mapFactory = await import('/src/lib/mapFactory.ts')
     const mod = await import('/src/stores/mapStore.ts')
     let map = mapFactory.createEmptyMap('map_e2e_vertex_magnet', 'E2E', 30, 20, 64)
@@ -53,7 +55,7 @@ async function resetMapWithRegion(page: Page) {
     // Desliga o snap de grade: sem isso não dá pra distinguir "grudou no vértice
     // da região" de "coincidiu com uma célula da grade" — 700 nem é múltiplo de 64.
     mod.useMapStore.getState().setSnapEnabled(false)
-  }, region)
+  }, JSON.stringify(region))
 }
 
 // Linha mora no botão Desenho: `pickTool` abre a setinha e escolhe o rádio.

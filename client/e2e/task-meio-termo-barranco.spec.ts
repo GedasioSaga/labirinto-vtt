@@ -57,6 +57,8 @@ function anel(x0: number, y0: number, x1: number, y1: number): RegionPoint[] {
 }
 
 const ILHA: Region = { id: 'ilha', points: anel(200, 200, 2800, COSTA_Y), tag: 'region', fillColor: '#8cbf80', fillPattern: 'solid', data: {} }
+/** A ilha vai à página como texto: o `Region` passado de fora virava `Unboxed<Region>` no Playwright, fundo demais para o tsc (TS2589). */
+const TEXTO_DA_ILHA = JSON.stringify(ILHA)
 
 function risco(id: string, de: number, ate: number, altura: TracoDePenhasco['altura']): TracoDePenhasco {
   const pontos: RegionPoint[] = []
@@ -97,7 +99,8 @@ interface MedidaDaTextura {
  */
 async function medirTextura(page: Page): Promise<MedidaDaTextura> {
   return page.evaluate(
-    async ({ mapa, ilha, riscos, trechos }) => {
+    async ({ mapa, textoDaIlha, riscos, trechos }) => {
+      const ilha = JSON.parse(textoDaIlha) as Region // cast seguro: a ILHA daqui, como texto
       const relevo = (await import(/* @vite-ignore */ '/src/lib/relevo.ts')) as typeof import('../src/lib/relevo') // cast seguro: o caminho é este mesmo módulo servido pelo Vite
       const raster = (await import(/* @vite-ignore */ '/src/pixi/relevoRaster.ts')) as typeof import('../src/pixi/relevoRaster') // cast seguro: idem
       const plano = relevo.planoDoRelevo(mapa, [ilha], [], undefined, riscos)
@@ -182,7 +185,7 @@ async function medirTextura(page: Page): Promise<MedidaDaTextura> {
       tela.height = 0
       return { ms, largura: w, altura: h, trechos: medidas }
     },
-    { mapa: { width: COLUNAS, height: LINHAS, grid: GRADE }, ilha: ILHA, riscos: RISCOS, trechos: [...TRECHOS] },
+    { mapa: { width: COLUNAS, height: LINHAS, grid: GRADE }, textoDaIlha: TEXTO_DA_ILHA, riscos: RISCOS, trechos: [...TRECHOS] },
   )
 }
 
@@ -225,7 +228,8 @@ interface TempoDaTextura {
 /** Fria (a primeira da página), mediana morna de 5, a etapa da parede e as tarefas longas das 6 gerações. */
 async function medirTempo(page: Page): Promise<TempoDaTextura> {
   return page.evaluate(
-    async ({ mapa, ilha, riscos }) => {
+    async ({ mapa, textoDaIlha, riscos }) => {
+      const ilha = JSON.parse(textoDaIlha) as Region // cast seguro: a ILHA daqui, como texto
       const relevo = (await import(/* @vite-ignore */ '/src/lib/relevo.ts')) as typeof import('../src/lib/relevo') // cast seguro: o módulo servido pelo Vite
       const raster = (await import(/* @vite-ignore */ '/src/pixi/relevoRaster.ts')) as typeof import('../src/pixi/relevoRaster') // cast seguro: idem
       const plano = relevo.planoDoRelevo(mapa, [ilha], [], undefined, riscos)
@@ -251,7 +255,7 @@ async function medirTempo(page: Page): Promise<TempoDaTextura> {
       const parede = performance.getEntriesByName('relevo:parede', 'measure').at(-1)?.duration ?? -1
       return { fria, morna: mornas[2], parede, maiorLonga: longas.length === 0 ? 0 : Math.max(...longas), longas: longas.length }
     },
-    { mapa: { width: COLUNAS, height: LINHAS, grid: GRADE }, ilha: ILHA, riscos: RISCOS },
+    { mapa: { width: COLUNAS, height: LINHAS, grid: GRADE }, textoDaIlha: TEXTO_DA_ILHA, riscos: RISCOS },
   )
 }
 
@@ -384,7 +388,8 @@ test('folha de contato: barranco antes e depois, em 3 zooms e 3 alturas', async 
   test.setTimeout(120_000)
   await page.goto('/player.html')
   const png = await page.evaluate(
-    async ({ mapa, ilha, riscos, costa }) => {
+    async ({ mapa, textoDaIlha, riscos, costa }) => {
+      const ilha = JSON.parse(textoDaIlha) as Region // cast seguro: a ILHA daqui, como texto
       const relevo = (await import(/* @vite-ignore */ '/src/lib/relevo.ts')) as typeof import('../src/lib/relevo') // cast seguro: o módulo servido pelo Vite
       const raster = (await import(/* @vite-ignore */ '/src/pixi/relevoRaster.ts')) as typeof import('../src/pixi/relevoRaster') // cast seguro: idem
       const estilo = (await import(/* @vite-ignore */ '/src/lib/estiloDoMapa.ts')) as typeof import('../src/lib/estiloDoMapa') // cast seguro: idem
@@ -467,7 +472,7 @@ test('folha de contato: barranco antes e depois, em 3 zooms e 3 alturas', async 
       for (const v of versoes) v.tela.width = 0
       return folha.toDataURL('image/png').slice('data:image/png;base64,'.length)
     },
-    { mapa: { width: COLUNAS, height: LINHAS, grid: GRADE }, ilha: ILHA, riscos: RISCOS, costa: COSTA_Y },
+    { mapa: { width: COLUNAS, height: LINHAS, grid: GRADE }, textoDaIlha: TEXTO_DA_ILHA, riscos: RISCOS, costa: COSTA_Y },
   )
   writeFileSync(`${PROVAS}/mt8-folha-de-contato.png`, Buffer.from(png, 'base64'))
 })

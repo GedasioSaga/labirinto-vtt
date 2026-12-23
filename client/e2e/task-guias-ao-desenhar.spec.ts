@@ -51,8 +51,11 @@ function salaRetangular(id: string, minX: number, minY: number, maxX: number, ma
 
 /** Mapa vazio com as salas dadas (com as 4 paredes de cada, como a ferramenta Sala cria), grade desligada. */
 async function montaMapa(page: Page, salas: Array<{ region: Region; walls: Wall[] }>): Promise<void> {
+  // As salas vão como texto: o `Region` passado de fora virava `Unboxed<Region>` no Playwright, fundo demais para o tsc
+  // (TS2589), como em task-guias-desenho.spec.ts.
   await page.evaluate(
-    async ({ salas, grade }) => {
+    async ({ texto, grade }) => {
+      const salas = JSON.parse(texto) as Array<{ region: Region; walls: Wall[] }> // cast seguro: as salas do lado do Node, como texto
       const mapFactory = await import('/src/lib/mapFactory.ts')
       const mod = await import('/src/stores/mapStore.ts')
       const store = mod.useMapStore.getState()
@@ -61,7 +64,7 @@ async function montaMapa(page: Page, salas: Array<{ region: Region; walls: Wall[
       store.setActiveTool('select')
       store.setSnapEnabled(false)
     },
-    { salas, grade: GRADE },
+    { texto: JSON.stringify(salas), grade: GRADE },
   )
 }
 

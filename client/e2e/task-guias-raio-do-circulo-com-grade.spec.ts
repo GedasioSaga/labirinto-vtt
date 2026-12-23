@@ -54,8 +54,11 @@ function salaRetangular(id: string, minX: number, minY: number, maxX: number, ma
 
 /** Mapa vazio com a vizinha e a grade LIGADA: é o caso que estava quebrado. */
 async function montaMapaComGrade(page: Page, sala: { region: Region; walls: Wall[] }): Promise<void> {
+  // A sala vai como texto: o `Region` passado de fora virava `Unboxed<Region>` no Playwright, fundo demais para o tsc
+  // (TS2589), como em task-guias-desenho.spec.ts.
   await page.evaluate(
-    async ({ sala, grade }) => {
+    async ({ texto, grade }) => {
+      const sala = JSON.parse(texto) as { region: Region; walls: Wall[] } // cast seguro: a sala do lado do Node, como texto
       const mapFactory = await import('/src/lib/mapFactory.ts')
       const mod = await import('/src/stores/mapStore.ts')
       const store = mod.useMapStore.getState()
@@ -64,7 +67,7 @@ async function montaMapaComGrade(page: Page, sala: { region: Region; walls: Wall
       store.setActiveTool('select')
       store.setSnapEnabled(true)
     },
-    { sala, grade: GRADE },
+    { texto: JSON.stringify(sala), grade: GRADE },
   )
 }
 
