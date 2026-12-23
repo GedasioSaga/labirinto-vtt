@@ -174,6 +174,8 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
     if (!move) return
     const newer = hasNewerPending(reqId, move.tokenId)
     ctx.pending.delete(reqId)
+    // Este passo passou: o motivo da recusa de antes já não vale, e ficava na tela com a ficha do outro lado.
+    if (ctx.state.moveNotice !== undefined) ctx.setState({ moveNotice: undefined })
     // ROTA COM PARADAS: a mesa parou a ficha antes da parada (passo máximo, parede que ela não via). O resto da rota foi
     // medido de lá, e seguir cortaria caminho.
     if (ctx.walk?.arrasto === true && ctx.walk.reqId === reqId && (x !== move.x || y !== move.y)) stopWalk()

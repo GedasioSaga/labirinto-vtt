@@ -11,6 +11,7 @@ import { paredesParaAndar } from '../../lib/barranco'
 import { TIPOS_MOBILIA } from '../../lib/mobilia'
 import type { Agua, MapData, Prop, Region, TipoMobilia, Token, Wall } from '../../types/map'
 import type { JeitoDeAndar, MovimentoDaFicha } from '../../types/mapa/movimento'
+import { alturaDoObjeto } from '../sombra/alturas'
 import { custoDoTrecho } from './custo'
 import { terrenoDaCena } from './terreno'
 
@@ -76,6 +77,22 @@ describe('o jeito de andar', () => {
     expect(andar(cena({ jeito: 'voar', altura: 2 }, COISAS.movelAlto))).toBe('chega')
     expect(andar(cena({ jeito: 'voar', altura: 2 }, COISAS.torre))).toBe('objeto')
     expect(andar(cena({ jeito: 'voar', altura: 2 }, COISAS.parede))).toBe('wall')
+  })
+})
+
+describe('o móvel alto', () => {
+  it('voar a 1 e escalar não passam por cima de armário, estante, forno nem coluna; a 2 passa do armário, e a sombra deles não muda', () => {
+    const altos: TipoMobilia[] = ['armario', 'estanteDeLivros', 'guardaRoupa', 'fornoDePao', 'colunaLisa', 'estatuaDeCavalo']
+    const passa = (tipo: TipoMobilia, movimento: MovimentoDaFicha): string => andar(cena(movimento, { props: [movel(tipo, { barraPassagem: true })] }))
+    for (const tipo of altos) {
+      expect(passa(tipo, { jeito: 'voar', altura: 1 }), `voar a 1 sobre ${tipo}`).toBe('objeto')
+      expect(passa(tipo, { jeito: 'escalar' }), `escalar ${tipo}`).toBe('objeto')
+      expect(alturaDoObjeto({ mobilia: tipo }), `a sombra de ${tipo}`).toBe(1)
+    }
+    expect(passa('armario', { jeito: 'voar', altura: 2 })).toBe('chega')
+    // O número que o mestre deu à peça ainda manda: o armário tombado, de meia casa, se escala.
+    expect(andar(cena({ jeito: 'escalar' }, { props: [movel('armario', { barraPassagem: true, alturaDaSombra: 0.5 })] }))).toBe('chega')
+    expect(passa('mesa', { jeito: 'voar', altura: 1 })).toBe('chega')
   })
 })
 

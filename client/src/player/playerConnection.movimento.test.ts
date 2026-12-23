@@ -99,5 +99,10 @@ describe('Lugar ocupado no cliente do jogador', () => {
     connection.requestMove('heroi', 325, 125)
     socket.receive({ type: 'token.move.rejected', reqId: lastReqId(socket), reason: 'occupied' })
     expect(connection.getState().moveNotice?.id).not.toBe(first)
+
+    // O passo seguinte passou: o aviso do anterior sai na hora, e não 2,5 s depois com a ficha já do outro lado.
+    connection.requestMove('heroi', 225, 125)
+    socket.receive({ type: 'token.move.accepted', reqId: lastReqId(socket), x: 225, y: 125 })
+    expect(connection.getState().moveNotice).toBeUndefined()
   })
 })
