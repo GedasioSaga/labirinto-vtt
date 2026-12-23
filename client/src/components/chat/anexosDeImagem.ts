@@ -91,6 +91,17 @@ function arquivoColado(data: DataTransfer | null): File | null {
   return imagemDaTransferencia(data) ?? data.files.item(0)
 }
 
+/** Marca o chat inteiro do mestre: os canais e os ajustes em volta da conversa também são dele. */
+export const ATRIBUTO_DO_CHAT = 'data-chat-da-mesa'
+
+/** Quem escolheu o canal, ou acabou de abrir a aba, e colou está falando com o chat: o foco ficou no botão, e não na conversa. */
+function ehDoChat(area: HTMLElement, alvo: EventTarget | null): boolean {
+  if (!(alvo instanceof Element)) return false
+  if ((area.closest(`[${ATRIBUTO_DO_CHAT}]`) ?? area).contains(alvo)) return true
+  const painelDaAba = alvo.closest('[role="tab"]')?.getAttribute('aria-controls') ?? null
+  return painelDaAba !== null && document.getElementById(painelDaAba)?.contains(area) === true
+}
+
 export interface AreaQueRecebeImagem {
   /** Um arquivo está em cima, esperando ser solto. */
   soltando: boolean
@@ -104,8 +115,9 @@ export interface AreaQueRecebeImagem {
 }
 
 /**
- * Colar e soltar em qualquer lugar da conversa. `onArquivo` ausente = a área não recebe agora. `foraTambem`: o Ctrl+V sem
- * campo nenhum focado também vale (a página da jogadora; no app do mestre, ali ele cola os itens do mapa).
+ * Soltar em qualquer lugar da conversa, e colar em qualquer lugar do chat (`ehDoChat`). `onArquivo` ausente = a área não
+ * recebe agora. `foraTambem`: o Ctrl+V sem campo nenhum focado também vale (a página da jogadora; no app do mestre, ali ele
+ * cola os itens do mapa).
  */
 export function useAreaQueRecebeImagem(onArquivo: ((arquivo: Blob) => void) | undefined, foraTambem = false): AreaQueRecebeImagem {
   const [area, setArea] = useState<HTMLElement | null>(null)
@@ -119,8 +131,7 @@ export function useAreaQueRecebeImagem(onArquivo: ((arquivo: Blob) => void) | un
     const colar = (event: ClipboardEvent): void => {
       const alvo = event.target
       if (event.defaultPrevented) return
-      const dentro = alvo instanceof Node && area.contains(alvo)
-      if (!dentro && (!foraTambem || ehCampoDeTexto(alvo) || (alvo instanceof Element && alvo.closest(`[${ATRIBUTO_COLA_IMAGEM}]`) !== null))) return
+      if (!ehDoChat(area, alvo) && (!foraTambem || ehCampoDeTexto(alvo) || (alvo instanceof Element && alvo.closest(`[${ATRIBUTO_COLA_IMAGEM}]`) !== null))) return
       const arquivo = arquivoColado(event.clipboardData)
       if (arquivo === null) return
       event.preventDefault()
