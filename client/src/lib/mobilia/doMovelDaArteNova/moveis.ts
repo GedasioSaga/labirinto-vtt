@@ -302,7 +302,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     epoca: 'ambas',
     barra: true,
     palavras: ['desabamento', 'desmoronamento', 'entulho', 'pedra', 'rocha', 'corredor', 'bloqueio', 'ruína', 'mina', 'escombros'],
-    versoes: [{ id: 'rocha', nome: 'Rocha' }, { id: 'blocos', nome: 'Blocos de parede' }, { id: 'tabuas', nome: 'Com tábuas' }, { id: 'neve', nome: 'Com neve' }],
+    versoes: [{ id: 'rocha', nome: 'Rocha' }, { id: 'corredor', nome: 'Desabamento de corredor' }, { id: 'blocos', nome: 'Blocos de parede' }, { id: 'tabuas', nome: 'Com tábuas' }, { id: 'neve', nome: 'Com neve' }],
     riscos: [linha(-0.95, -0.5, -0.4, -0.9, 0.05, -0.5, -0.1, 0.1, -0.7, 0.2, -0.95, -0.5), linha(0.05, -0.5, 0.6, -0.85, 0.95, -0.3, 0.7, 0.25, -0.1, 0.1), linha(-0.7, 0.2, -0.95, 0.7, -0.2, 0.9, 0.2, 0.5, -0.1, 0.1), linha(0.2, 0.5, 0.7, 0.25, 0.95, 0.7, 0.4, 0.95, -0.2, 0.9)],
   },
   teiaEsticada: {

@@ -2,11 +2,12 @@
  * OS PERFIS DA VISTA 3/4 DOS MÓVEIS DA ARTE NOVA (22/12/2026, item 16), como cada desenhista os provou no visor: o que
  * é baixo e mora na mesa não ganha beirada (`espessura: 0`), o que é volume de pano ou monte fica em pé (o derivado
  * fatiava o fardo e sumia com um saco), e o que já traz a própria luz passa sem mudança (`propria`). Também passam sem
- * mudança a pilha de livros e os papéis, que a beirada cobria, e o desabamento, que termina em pedra miúda e ficava com
- * um risco de sombra solto embaixo (folha das 26 lida em 22/12/2026).
+ * mudança a pilha de livros e os papéis, que a beirada cobria (folha das 26 lida em 22/12/2026).
  *
- * As do 2º lote que passam sem mudança e a boca de caverna são `DE_LUZ_PROPRIA`: o montador lê o quarto de volta (`c.giro`) para a luz, a chama e a face do muro
- * ficarem certas na tela em qualquer giro, e só o modo derivado manda pintar o quarto na imagem (`giroDaImagem`).
+ * As do 2º lote que passam sem mudança, a boca de caverna e o desabamento são `DE_LUZ_PROPRIA`: o montador lê o quarto de
+ * volta (`c.giro`) para a luz, a chama e a face do muro ficarem certas na tela em qualquer giro, e só o modo derivado
+ * manda pintar o quarto na imagem (`giroDaImagem`). O desabamento de corredor é deitado de lado todo dia: com a imagem
+ * girada, a luz das pedras vinha de baixo.
  */
 import type { IdDaArteNova } from '../../../../lib/mobilia/doMovelDaArteNova/ids'
 import { SOMBRA_DO_TAPETE } from '../tapete'
@@ -39,7 +40,7 @@ export const PERFIS_DA_ARTE_NOVA = {
   mapaAberto: DE_MESA,
   ferramentasSoltas: COMO_ESTA,
   moedasEmPilha: DERIVADO,
-  pedraDesabada: COMO_ESTA,
+  pedraDesabada: DE_LUZ_PROPRIA,
   teiaEsticada: DERIVADO,
   casuloDeTeia: DE_LUZ_PROPRIA,
   frascosDeRemedio: DE_MESA,

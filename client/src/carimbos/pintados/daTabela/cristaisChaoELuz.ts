@@ -93,9 +93,9 @@ export const CRISTAIS_CHAO_E_LUZ: readonly FamiliaVistaDeCima[] = [
     grupo: 'chao',
     busca: 'entulho escombro ruina parede quebrada',
     pecas: {
+      'tijolos-caidos-barro': { nome: 'Tijolos de barro caídos', casas: 1.1, altura: 0.2, sombra: 'deitada' },
       'tijolos-caidos': { nome: 'Tijolos e blocos caídos', casas: 1.1, altura: 0.2, sombra: 'deitada' },
       'tijolos-caidos-areia': { nome: 'Blocos de arenito caídos', casas: 1.1, altura: 0.2, sombra: 'deitada' },
-      'tijolos-caidos-barro': { nome: 'Tijolos de barro caídos', casas: 1.1, altura: 0.2, sombra: 'deitada' },
     },
   },
   {
@@ -105,6 +105,8 @@ export const CRISTAIS_CHAO_E_LUZ: readonly FamiliaVistaDeCima[] = [
     pecas: {
       'lajes-soltas': { nome: 'Lajes soltas do piso', casas: 1.45, altura: 0, sombra: 'nenhuma' },
       'lajes-soltas-areia': { nome: 'Lajes soltas de arenito', casas: 1.45, altura: 0, sombra: 'nenhuma' },
+      'lajes-soltas-vao': { nome: 'Laje arrancada com o vão', casas: 1.9, altura: 0, sombra: 'nenhuma' },
+      'lajes-soltas-vao-areia': { nome: 'Laje de arenito arrancada com o vão', casas: 1.9, altura: 0, sombra: 'nenhuma' },
     },
   },
   {
