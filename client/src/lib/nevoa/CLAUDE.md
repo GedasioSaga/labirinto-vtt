@@ -19,7 +19,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   que a mesa sem nada ali. Campo novo no recorte tem de passar nela. A exceção é o que o mestre mostra com o pincel de
   revelar, e a ficha de colega, que continua à vista lá dentro.
 - Teste da área: `npx vitest run src/lib/fogFilter src/lib/juntarMundo.fogFilter src/lib/espiar.recorte`.
-- AVISO DE QUE DÁ PARA USAR (23/12/2026): `avisoNaTela` entra em `faseDosObjetosEPinos.ts` (objeto) e em `faseDoPacote.ts` (alavanca), só na peça vista AGORA; `avisosDeUso`, `avisoDeUso` e `avisoUsado` nunca saem. Teste: `lib/fogFilter.avisoDeUso.test.ts`.
+- AVISO DE QUE DÁ PARA USAR (23/12/2026): `avisoNaTela` entra em `faseDosObjetosEPinos.ts` (objeto) e em `faseDoPacote.ts` (alavanca), só na peça vista AGORA e com o MEIO à vista (o objeto preso na parede, por um lado dela): a que chega só por uma ponta na luz não avisa, porque o aviso se desenha por cima do escuro; `avisosDeUso`, `avisoDeUso` e `avisoUsado` nunca saem. Teste: `lib/fogFilter.avisoDeUso.test.ts`.
 
 ## Módulos
 
@@ -76,6 +76,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   também `sentados`: os números, em ordem, dos figurantes À VISTA dela sentados (`sentadoEm.fase === 'sentado'`); o
   assento nunca sai daqui.
 - `vidaParaJogador.ts` (R0.3): o resto da `vida` que vai à jogadora, com o mesmo ponto à vista do
+- `furtividadeParaJogador.ts` (23/12/2026): a furtividade da ficha dela sem o guarda que ela não vê (ficha secreta, zona oculta, raio, teto), pela mesma régua dos cones: medidor, "Te viram", borda e "te alcançou". Presa, ela lê só que foi presa. Quem chama é o `net/vidaNoHost.ts`, em toda tela.
   `genteParaJogador` (`pontoAVistaDela`: visão, menos teto, sala secreta fechada e zona oculta não revelada).
   - **A geometria dela (auditoria de 14/12):** o cone e a onda são REFEITOS sobre o mapa do recorte dela
     (`vista.map`: as paredes que ela conhece, sem o que mora na zona oculta, porta secreta como parede) e cortados só

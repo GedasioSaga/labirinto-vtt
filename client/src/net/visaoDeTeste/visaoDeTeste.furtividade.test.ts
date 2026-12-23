@@ -40,7 +40,7 @@ it('o anel, a pedra e a lanterna valem sem guarda, e a recusa não conta a sala 
     await vi.waitFor(() => expect(conexao.getState().pedra?.n).toBe(antes + 1))
     return conexao.getState().pedra?.resposta
   }
-  await vi.waitFor(() => expect(naTela()).toEqual({ a: 0, pd: [6, 10], la: 0, t: ANA.id }))
+  await vi.waitFor(() => expect(naTela()).toEqual({ a: 0, pd: [6, 10, 10], fo: [5, 3], la: 0, t: ANA.id }))
 
   // O segredo primeiro: a mesma resposta dos dois lados, sem dizer qual parede é.
   const naSecreta = await jogar(400, ANA.y)

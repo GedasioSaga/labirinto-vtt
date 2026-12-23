@@ -21,7 +21,8 @@ import { drawSharedRoute, sharedRouteLabel } from '../drawSharedRoute'
 import { zoomLimits } from '../playerZoom'
 import { numeroDeCasas } from '../../regras/movimento/rotulo'
 import { terrenoDaCena } from '../../regras/movimento/terreno'
-import { conhecidoDaJogadora, previewTokenDrag } from '../playerTokenDrag'
+import { conhecidoDaJogadora, contornoDoFolego, previaComFolego, previewTokenDrag } from '../playerTokenDrag'
+import { passoMaximoDaFicha } from '../../lib/movementRules'
 import { REVISIT_NOTE, REVISIT_PAD_PX } from '../revisitPulse'
 import { MEASURE_LABEL_OFFSET_PX, prefersReducedMotion, VEIL_KEYFRAMES, VEIL_TIMING } from './constantes'
 import type { Drag, Scene } from './cena'
@@ -341,7 +342,11 @@ export function criarMedidaERotulos(
       // LENTO (Fase 3): a ficha lenta anda metade do passo; a prévia mostra o mesmo corte que o host faz ao soltar.
       // TERRENO CUSTA MAIS (22/12/2026, item 22): idem, com o custo do que ela conhece.
       const ficha = map.tokens.find((t) => t.id === drag.tokenId)
-      const preview = previewTokenDrag(map, drag.origin, wanted, ficha, ficha === undefined ? undefined : terrenoDaCena(map, ficha, conhecidoDaJogadora(latestRef.current)))
+      const terreno = ficha === undefined ? undefined : terrenoDaCena(map, ficha, conhecidoDaJogadora(latestRef.current))
+      // O FÔLEGO (23/12/2026): refeito a cada movimento do dedo, porque ele volta enquanto ela segura a ficha.
+      const resta = latestRef.current.folegoDa?.(drag.tokenId) ?? Number.POSITIVE_INFINITY
+      const preview = previaComFolego(map, previewTokenDrag(map, drag.origin, wanted, ficha, terreno), drag.origin, ficha ?? drag.origin, resta, terreno)
+      if (Number.isFinite(resta) && passoMaximoDaFicha(map, ficha ?? {}) === null) drag.reach = contornoDoFolego(ficha ?? drag.origin, resta, map.grid)
       drag.x = preview.at.x
       drag.y = preview.at.y
       drag.label = preview.label

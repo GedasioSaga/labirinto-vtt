@@ -19,6 +19,7 @@ import { PlayerMarkCard } from './PlayerMarkCard'
 import { isPointInsideMap } from '../lib/pointActions'
 import { PlayerErrorBoundary } from './ErrorBoundary'
 import { FurtividadeDaJogadora } from './vista/FurtividadeDaJogadora'
+import { limiteDoFolego } from './conexao/folegoDaFicha'
 import { PedraNoMapa } from './vista/PedraNoMapa'
 import { usarPedra } from './vista/usarPedra'
 import { vezTokenIdDoJogador } from '../components/batalha/dadosDaFaixa'
@@ -111,6 +112,9 @@ export function Session(props: SessionProps) {
     const { otherFloor, walkerId, playingMap, noCardOnTop, clueCardOpen, actionReply } = telaDaMesa
     // O CORPO NA TELA: o efeito sai só das fichas DELA (o recorte já não traz a vida de outra), com o que o mestre ligou.
     const quemJoga = pedra.mirando ? state.map.tokens.find((t) => t.id === furtividade?.t) : undefined
+    // O FÔLEGO: o da ficha desta tela, fora da batalha e a pé.
+    const limite = furtividade?.t === undefined ? null : limiteDoFolego(state, furtividade.t)
+    const folegoDela = limite === null ? null : { limite, gastos: state.folego?.[furtividade?.t ?? ''] }
     const alcanceDaPedra = quemJoga === undefined || furtividade?.pd === undefined ? null : { x: quemJoga.x, y: quemJoga.y, casas: furtividade.pd[0] }
     const efeitosDoCorpo = efeitosDoCorpoLigados(settings) ? efeitosDaJogadora(state.map.tokens, ownTokens, state.corpoNaTela) : SEM_EFEITOS_DO_CORPO
     return (
@@ -219,6 +223,7 @@ export function Session(props: SessionProps) {
               ultimaFichaArrastada.current = id
               connection.requestRota(id, pontos)
             }}
+            folegoDa={(tokenId) => connection.folegoDa(tokenId)}
             onFloorClick={(x, y) => {
               // O clique que só fechou o menu do toque longo não anda.
               if (cliqueFechouMenu.current) return
@@ -313,6 +318,7 @@ export function Session(props: SessionProps) {
         <PedraNoMapa alcance={alcanceDaPedra} pedra={state.pedra} grid={state.map.grid} />
         <FurtividadeDaJogadora
           furtividade={furtividade}
+          folego={folegoDela}
           nomeDe={(id) => state.map.tokens.find((t) => t.id === id)?.name}
           botoes={{ pedra: { ...pedra, alternar: alternarPedra }, onLanterna: (acesa) => void connection.acenderLanterna(acesa) }}
         />

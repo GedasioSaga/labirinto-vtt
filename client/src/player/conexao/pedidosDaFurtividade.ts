@@ -3,6 +3,8 @@ import type { PlayerMessage } from '../../net/protocol'
 import { parseFurtividadeHostMessage, type FurtividadeHostMessage } from '../../net/protocoloDaFurtividade'
 import type { PlayerConnection } from './contrato'
 import type { PlayerState } from './estado'
+import type { PendingMove } from './ajudantesDoEstado'
+import { folegoDaFicha } from './folegoDaFicha'
 
 /** A última resposta do mestre à pedra dela. `n` cresce a cada uma: o voo e o recado tocam uma vez por número. */
 export interface RespostaDaPedra {
@@ -14,11 +16,12 @@ export interface RespostaDaPedra {
 
 export interface ContextoDaFurtividade {
   readonly state: PlayerState
+  readonly pending: ReadonlyMap<string, PendingMove>
   readonly setState: (patch: Partial<PlayerState>) => void
   readonly send: (message: PlayerMessage) => boolean
 }
 
-export type PedidosDaFurtividade = Pick<PlayerConnection, 'jogarPedra' | 'acenderLanterna'>
+export type PedidosDaFurtividade = Pick<PlayerConnection, 'jogarPedra' | 'acenderLanterna' | 'folegoDa'>
 
 export function criarFurtividadeNaConexao(ctx: ContextoDaFurtividade): { pedidosDaFurtividade: PedidosDaFurtividade; receberPedra: (data: Record<string, unknown>) => void } {
   /** A ficha DELA que a tela da furtividade nomeia, só com o botão liberado nesta cena. */
@@ -28,6 +31,7 @@ export function criarFurtividadeNaConexao(ctx: ContextoDaFurtividade): { pedidos
   }
   return {
     pedidosDaFurtividade: {
+      folegoDa: (tokenId) => folegoDaFicha(ctx.state, ctx.pending, tokenId, Date.now()),
       jogarPedra(x, y) {
         const tokenId = ficha('pd')
         return tokenId !== undefined && ctx.send({ type: 'furtiva.pedra', tokenId, x, y })

@@ -1,7 +1,7 @@
 import type { MapData, Token } from '../../types/map'
 import type { Periodo } from '../../types/mapa/ambiente'
 import type { FurtividadeDaCena } from '../../types/mapa/furtividade'
-import { CASAS_NO_FIO_MAXIMAS, CASAS_POR_PASSO, type Furtividade, type FurtividadeNoFio, GRAU_MAXIMO_DO_MEDIDOR, JEITOS_NO_FIO, alcanceDoAnel, bordaAcesa, grauDoMedidor, perigoAteVendo } from '../../regras/vida/furtividade'
+import { CASAS_NO_FIO_MAXIMAS, CASAS_POR_PASSO, type Furtividade, type FurtividadeNoFio, GRAU_MAXIMO_DO_MEDIDOR, JEITOS_NO_FIO, alcanceDoAnel, bordaAcesa, folegoVale, grauDoMedidor, perigoAteVendo } from '../../regras/vida/furtividade'
 import { suspeitaPeloBarulho } from '../../regras/vida/onda'
 import { ANEL_DO_PASSO, PARADO_ATE_CASAS } from '../../regras/vida/passo'
 import { segmentsIntersect } from '../collision'
@@ -341,10 +341,11 @@ export function telasDaFurtividade(e: EntradaDaTela): Map<string, TelaDaFicha> {
     const tela: TelaDaFicha = {}
     const quem: GuardasDaTela = {}
     if (e.f.anel.ligado) tela.a = alcanceDoAnel(e.f, andar.casasEm3s)
-    if (e.f.pedra.ligada) tela.pd = [e.f.pedra.distancia, e.f.pedra.esperaS]
+    if (e.f.pedra.ligada) tela.pd = [e.f.pedra.distancia, e.f.pedra.esperaS, e.f.pedra.alcance]
+    if (folegoVale(e.f)) tela.fo = [e.f.folego.casas, e.f.folego.segundos]
     if (e.f.lanterna.ligada) tela.la = estado.lanterna ? 1 : 0
-    // Os dois botões pedem pela ficha desta tela, também para quem tem mais de uma.
-    if (e.f.pedra.ligada || e.f.lanterna.ligada) tela.t = id
+    // Os dois botões e o fôlego são da ficha desta tela, também para quem tem mais de uma.
+    if (e.f.pedra.ligada || e.f.lanterna.ligada || folegoVale(e.f)) tela.t = id
     const medidor: [string, number][] = []
     for (const [gid, ficha] of e.fichas) {
       const guarda = porId.get(gid)

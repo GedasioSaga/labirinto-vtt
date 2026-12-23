@@ -5,7 +5,7 @@ import { useMapStore } from '../../stores/mapStore'
 import { useVidaStore } from '../../stores/vidaStore'
 import { type FurtividadeDaCena as Furtividade, furtividadeCompleta, LIMITES_DA_FURTIVIDADE } from '../../types/mapa/furtividade'
 import { Toggle } from '../Toggle'
-import { DICA_DA_FURTIVIDADE, porQueNinguemVe, ROTULO_DA_FURTIVIDADE, ROTULOS_DOS_AJUSTES as R, resumoDoFolego } from './rotulosDaFurtividade'
+import { DICA_DA_FURTIVIDADE, oQueOSomDaPedraFaz, porQueNinguemVe, ROTULO_DA_FURTIVIDADE, ROTULOS_DOS_AJUSTES as R, resumoDoFolego } from './rotulosDaFurtividade'
 import './furtividade.css'
 
 /**
@@ -74,6 +74,7 @@ export function FurtividadeDaCena() {
             <Toggle label={R.pedra} checked={f.pedra.ligada} onChange={(ligada) => mudar({ pedra: { ...f.pedra, ligada } })} />
             {f.pedra.ligada && numero(R.alcanceDaPedra, f.pedra.alcance, L.pedraAlcance, 'pedra-alcance', (alcance) => mudar({ pedra: { ...f.pedra, alcance } }, `${id}-pedra`))}
           </div>
+          {f.pedra.ligada && <p className="lb-field__hint">{oQueOSomDaPedraFaz(f.pedra.alcance)}</p>}
           <div className="lb-furtividade__linha">
             <Toggle label={R.lanterna} checked={f.lanterna.ligada} onChange={(ligada) => mudar({ lanterna: { ...f.lanterna, ligada } })} />
           </div>

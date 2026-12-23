@@ -5,6 +5,8 @@ import { cliqueParaAndarLigado } from '../../lib/cliqueParaAndar'
 import { WALK_LEG_PAUSE_MS, isMoveRejection } from './prazos'
 import type { MapData, Token } from '../../types/map'
 import { estaCongelada } from '../../regras/congelado'
+import { ateOndeOFolegoDeixa } from '../../regras/vida/folego'
+import { folegoDaFicha } from './folegoDaFicha'
 import { aguaDoRecorteQueBarra } from '../../lib/agua/regra'
 import type { PlayerMessage, SomFalhouMessage, CutsceneProntaMessage, CutsceneCarregandoMessage, CutsceneVideoDoJogador } from '../../net/protocol'
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
@@ -28,10 +30,13 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
    * Move otimista: aplica local e envia. Devolve o `reqId` do pedido, ou
    * `null` se o token não existe ou o socket não está aberto.
    */
-  function sendMove(tokenId: string, x: number, y: number, caminhada = false): string | null {
+  function sendMove(tokenId: string, pedidoX: number, pedidoY: number, caminhada = false): string | null {
     const map = ctx.state.map
     const token = map?.tokens.find((t) => t.id === tokenId)
     if (!map || !token) return null
+    // O FÔLEGO (23/12/2026): vai até onde ele deixa, a conta do mestre; sem nenhuma casa, nada sai e a ficha fica.
+    const { x, y } = ateOndeOFolegoDeixa(token, { x: pedidoX, y: pedidoY }, folegoDaFicha(ctx.state, ctx.pending, tokenId, Date.now()), map.grid)
+    if (x === token.x && y === token.y && (x !== pedidoX || y !== pedidoY)) return null
     const reqId = `m${ctx.nextReqId++}`
     // MODO BATALHA (B6): a prévia sobre o recorte, ANTES do movimento otimista (é de onde a ficha sai).
     // L7 (MUR): com a Muralha de pé que o host mandou, a mesma parede que ele conta.
@@ -78,6 +83,12 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
       return
     }
     current.reqId = reqId
+    // O fôlego acabou no meio do trecho: a caminhada termina ali, e a marca do destino vem junto.
+    const foi = ctx.pending.get(reqId)
+    if (foi !== undefined && (foi.x !== next.x || foi.y !== next.y)) {
+      current.legs.length = 0
+      ctx.setState({ caminhada: { tokenId: current.tokenId, destino: { x: foi.x, y: foi.y } } })
+    }
   }
 
   /**

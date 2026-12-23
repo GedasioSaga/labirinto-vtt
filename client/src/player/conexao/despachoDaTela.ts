@@ -10,15 +10,17 @@ import { parseSnapshotPlaces, parseElsewhere } from '../../net/protocol'
 import { parsePlayerAreaTriggers } from '../../lib/areaTriggers'
 import { lerLuzDoJogador } from '../../lib/periodo'
 import { lerCorpoNaTela } from '../../regras/corpoNaTela'
+import { lerFolegoNoFio } from '../../regras/vida/folego'
 import { lerPortasPorAtravessar } from '../../lib/portasPorAtravessar'
 import type { criarTelaDoMestre } from './telaDoMestre'
 import type { criarNotasAcoesELaser } from './notasAcoesELaser'
 import type { criarAvisosDoMapa } from './avisosDoMapa'
-import type { criarMovimento } from './movimento'
+import type { ContextoDoMovimento, criarMovimento } from './movimento'
 import type { VariaveisDaConexao } from './variaveis'
 
 /** O que criarDespachoDaTela usa da conexão do jogador (a closure de `createPlayerConnection`). */
 export interface ContextoDoDespachoDaTela extends Pick<VariaveisDaConexao, 'soltarMapaDaTransicao' | 'state' | 'pending'> {
+  readonly setState: ContextoDoMovimento['setState']
   readonly recusarTela: ReturnType<typeof criarTelaDoMestre>['recusarTela']
   readonly applySnapshot: ReturnType<typeof criarTelaDoMestre>['applySnapshot']
   readonly handleWaitMessage: ReturnType<typeof criarNotasAcoesELaser>['handleWaitMessage']
@@ -31,6 +33,15 @@ export interface ContextoDoDespachoDaTela extends Pick<VariaveisDaConexao, 'solt
 }
 
 export function criarDespachoDaTela(ctx: ContextoDoDespachoDaTela) {
+  /** O FÔLEGO que a ficha deste pedido já gastou, na conta do mestre. `false` = a resposta não trouxe. */
+  function guardarFolego(reqId: string, valor: unknown): boolean {
+    const tokenId = ctx.pending.get(reqId)?.tokenId
+    const gastos = valor === undefined ? null : lerFolegoNoFio(valor, Date.now())
+    if (tokenId === undefined || gastos === null) return false
+    ctx.setState({ folego: { ...ctx.state.folego, [tokenId]: gastos } })
+    return true
+  }
+
   /** A tela e o movimento: a vista cheia (`snapshot`/`delta`) e o remendo, a espera, o perigo e a resposta ao passo. */
   function despacharTelaEMovimento(data: Record<string, unknown>): void {
     switch (data.type) {
@@ -109,6 +120,7 @@ export function criarDespachoDaTela(ctx: ContextoDoDespachoDaTela) {
         // Resposta a pedido que já não está pendente (troca de cena) não mexe na ficha nem avisa.
         const known = ctx.pending.has(data.reqId)
         const previstos = ctx.pending.get(data.reqId)?.previstos
+        guardarFolego(data.reqId, data.folego)
         ctx.handleAccepted(data.reqId, data.x, data.y)
         // MODO BATALHA (B6): o host parou antes da prévia (parede que ele não via). Vale o host, com aviso.
         const andou = typeof data.blocos === 'number' && Number.isInteger(data.blocos) && data.blocos >= 0 ? data.blocos : undefined
@@ -121,7 +133,8 @@ export function criarDespachoDaTela(ctx: ContextoDoDespachoDaTela) {
         if (typeof data.reqId !== 'string') return
         // A ficha já voltou; o aviso do motivo sai em `handleRejected`. Motivo
         // desconhecido ou ausente ainda desfaz o movimento; só não vira aviso.
-        ctx.handleRejected(data.reqId, data.reason)
+        // Sem fôlego (só logo depois de voltar de uma queda): quem conta é o mostrador, não o aviso de ficha segura.
+        ctx.handleRejected(data.reqId, guardarFolego(data.reqId, data.folego) ? undefined : data.reason)
         return
     }
   }

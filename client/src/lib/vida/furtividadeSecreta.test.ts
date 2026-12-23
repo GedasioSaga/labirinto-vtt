@@ -18,7 +18,7 @@ const GRID = 50
 const ANA = ficha('ana', 300, 300)
 const f = furtividadeDe({ ligada: true })
 /** O que é dela vai sempre: até onde o passo soa, a pedra (casas e espera) e a lanterna apagada. */
-const DELA = { a: 3, pd: [6, 10], la: 0, t: 'ana' }
+const DELA = { a: 3, pd: [6, 10, 10], fo: [5, 3], la: 0, t: 'ana' }
 
 function mapa(guardas: readonly Token[]): MapData {
   return {

@@ -1,3 +1,5 @@
+import { ateOndeOFolegoDeixa } from '../../regras/vida/folego'
+import { criarFolegoNaSessao } from './folegoNaSessao'
 import { type MapData, type Token, type Wall, type Prop, type Abismo, type Agua } from '../../types/map'
 import { trechoNoConhecido, cliqueParaAndarLigado } from '../../lib/cliqueParaAndar'
 import { type TokenMoveMessage, type HostMessage, type PinTravelCancelReason } from '../protocol'
@@ -54,6 +56,8 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
     existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, validTravel,
   } = ctx
+
+  const { folegoDoPasso } = criarFolegoNaSessao(options.now ?? Date.now)
 
   /**
    * CLICAR PARA ANDAR: o trecho da ficha até (`to.x`, `to.y`) fica todo no que
@@ -231,8 +235,14 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // A água também: a que ele não está vendo barra igual, sem dizer que é água.
     const aguaAVista = aguaNaTela(playerId, scene.map.id)
     const abismoAVista = abismoNaTela(playerId, scene.map.id)
-    const result = validateTokenMove(floorMap, { playerId, tokenId: msg.tokenId, x: msg.x, y: msg.y }, ownership, { occupants, batalha, objetoAVista, aguaAVista, abismoAVista, terreno })
+    // O FÔLEGO DA FURTIVIDADE (23/12/2026, `folegoNaSessao.ts`): fora da batalha e a pé, o passo para no último ponto que
+    // ele paga, como no passo máximo. Sem nenhuma casa, a recusa de sempre: a página antiga já sabe ler.
+    const folego = ficha === undefined || carrier !== null || batalha !== undefined ? null : folegoDoPasso(scene, msg.tokenId)
+    const ate = folego === null || ficha === undefined ? msg : ateOndeOFolegoDeixa(ficha, msg, folego.resta, scene.map.grid)
+    const result = validateTokenMove(floorMap, { playerId, tokenId: msg.tokenId, x: ate.x, y: ate.y }, ownership, { occupants, batalha, objetoAVista, aguaAVista, abismoAVista, terreno })
     if (!result.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: result.reason })
+    const semFolego = ate !== msg && ate.x === ficha?.x && ate.y === ficha.y
+    if (folego !== null && semFolego && result.landing === undefined) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked', folego: folego.noFio() })
     // CLICAR PARA ANDAR: o trecho marcado anda só no que ele conhece (a conta da
     // tela dele, aqui no host). Depois de todas as recusas de sempre: a marca só acrescenta.
     if (msg.caminhada === true && !caminhadaNoConhecido(playerId, scene.map, msg.tokenId, result)) {
@@ -269,7 +279,10 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // (chão em zona oculta ou sala secreta nunca vira destino; sala com teto vira,
     // como no movimento normal, e o teto abre porque a ficha entrou).
     const landing = result.landing === undefined ? {} : { landing: result.landing }
-    const accepted: HostMessage = { type: 'token.move.accepted', reqId: msg.reqId, x: result.x, y: result.y, ...landing, ...blocos }
+    // Levada ao chão mais próximo, ela não andou: não gasta.
+    if (folego !== null && ficha !== undefined && result.landing === undefined) folego.gastar(Math.hypot(result.x - ficha.x, result.y - ficha.y) / scene.map.grid)
+    const doFolego = folego === null ? {} : { folego: folego.noFio() }
+    const accepted: HostMessage = { type: 'token.move.accepted', reqId: msg.reqId, x: result.x, y: result.y, ...landing, ...blocos, ...doFolego }
     const outbound: Outbound[] = [{ clientId, msg: accepted }]
     // O motorista não anda sozinho no mapa do mestre: quem anda é o VEÍCULO, e
     // `setTokenPosition` leva todos a bordo pelo mesmo deslocamento (ele inclusive).

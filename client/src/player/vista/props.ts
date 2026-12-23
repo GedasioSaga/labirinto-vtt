@@ -269,6 +269,8 @@ export interface PlayerViewProps {
    * toque do dedo não chama (só PC nesta fatia). Ausente = o clique não faz nada.
    */
   onFloorClick?: (x: number, y: number) => void
+  /** FÔLEGO DA FURTIVIDADE: quantas casas a ficha ainda anda agora (`PlayerConnection.folegoDa`). Ausente = anda livre. */
+  folegoDa?: (tokenId: string) => number
   /** CLICAR PARA ANDAR: onde a caminhada em curso termina (a marca no chão); `null`/ausente = sem caminhada. */
   destinoDaCaminhada?: { x: number; y: number } | null
   /** BILHETE NO LUGAR: toque curto num bilhete deixado no chão abre o cartão dele. */

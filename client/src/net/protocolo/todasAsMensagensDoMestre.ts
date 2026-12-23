@@ -41,6 +41,7 @@ import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
 import type { TelaPuxarMessage } from '../protocoloDaPuxada'
 import type { FurtividadeHostMessage } from '../protocoloDaFurtividade'
+import type { FolegoNoFio } from '../../regras/vida/folego'
 import type { ImagemDoChatHostMessage } from '../protocoloDaImagemDoChat'
 import type { SussurroHostMessage } from '../protocoloDoSussurro'
 import type { CampanhaHostMessage } from '../campanha/protocoloDaCampanha'
@@ -109,7 +110,8 @@ export type HostMessage =
   // `blocos` (MODO BATALHA, B4): os blocos que o host contou neste movimento; o cliente só mostra.
   // Em batalha (x, y) é o centro da casa e pode ficar antes do pedido: a ficha parou na última
   // casa legal, sem motivo (`lib/batalha/movimentoEmBatalha.ts`). Ausente = fora da batalha.
-  | { type: 'token.move.accepted'; reqId: string; x: number; y: number; landing?: TokenMoveLanding; blocos?: number }
+  // `folego` (FURTIVIDADE, 23/12/2026): as casas que ela gastou e em quanto tempo voltam. Só com o fôlego ligado; página antiga ignora.
+  | { type: 'token.move.accepted'; reqId: string; x: number; y: number; landing?: TokenMoveLanding; blocos?: number; folego?: FolegoNoFio }
   // MODO BATALHA (B4): o mestre ligou a batalha na cena; vai aos jogadores da cena e à tela da
   // mesa que a mostra, uma vez. `transicao`: id da animação de abertura escolhida; `texto`: o
   // nome que aparece nela (ex.: "Royals"). Os dois opcionais: ausente = sem animação ou sem texto.
@@ -122,7 +124,7 @@ export type HostMessage =
   | CutsceneVideoPrepararMessage
   | CutsceneVideoTocarMessage
   | CutsceneVideoPararMessage
-  | { type: 'token.move.rejected'; reqId: string; reason: TokenMoveRejectionReason }
+  | { type: 'token.move.rejected'; reqId: string; reason: TokenMoveRejectionReason; folego?: FolegoNoFio }
   // VEÍCULO: o "Subir"/"Descer" não valeu, e por quê (`VehicleRejection`). Aceito não tem resposta: vem no snapshot.
   | { type: 'vehicle.rejected'; reason: VehicleRejection }
   // `unheard`: só no eco de quem sinalizou (sai tracejado). Quer dizer "nenhum colega que você vê AGORA

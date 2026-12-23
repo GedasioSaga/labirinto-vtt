@@ -82,6 +82,7 @@ type PropsSemPadrao =
   | 'onPinsChoose'
   | 'onRoomOpen'
   | 'onFloorClick'
+  | 'folegoDa'
   | 'onMarkOpen'
   | 'onPapelTocar'
   | 'laser'

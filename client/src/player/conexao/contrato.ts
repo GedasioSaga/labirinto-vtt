@@ -208,6 +208,8 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   jogarPedra(x: number, y: number): boolean
   /** FURTIVIDADE: acende ou apaga a lanterna da ficha dela; a tela nova diz se acendeu. `false` como na pedra. */
   acenderLanterna(acesa: boolean): boolean
+  /** FURTIVIDADE: quantas casas a ficha dela ainda anda agora, na conta do mestre. `Infinity` = anda livre. */
+  folegoDa(tokenId: string): number
   /**
    * ITEM QUE ILUMINA: acende ou apaga o item `itemId` da mochila do PRÓPRIO
    * token. Troca o interruptor na hora (a luz chega no recorte seguinte) e

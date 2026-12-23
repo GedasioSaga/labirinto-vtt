@@ -60,7 +60,7 @@ it('sem nenhum NPC na cena, a jogadora vê o anel, a pedra e a lanterna; parada 
   // Ela entrou na mesa: ninguém chama o tique à mão, o relógio liga sozinho.
   useVidaStore.getState().definirFichasDosJogadores(new Set(['cris']))
   vi.advanceTimersByTime(UM_TIQUE_MS)
-  expect(naTelaDaCris()).toEqual({ a: 0, pd: [6, 10], la: 0, t: 'cris' })
+  expect(naTelaDaCris()).toEqual({ a: 0, pd: [6, 10, 10], fo: [5, 3], la: 0, t: 'cris' })
 
   // Quatro casas de uma vez: "Passo: 3 casas" ou mais.
   const parada = useVidaStore.getState().telasDaFurtividade

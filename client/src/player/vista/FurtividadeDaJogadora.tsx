@@ -1,6 +1,7 @@
 import type { FurtividadeNoFio } from '../../regras/vida/furtividade'
 import { GRAU_MAXIMO_DO_MEDIDOR, JEITOS_NO_FIO } from '../../regras/vida/furtividade'
-import { alcancouVoce, DICA_DO_ANEL, GUARDA_SEM_NOME, grauDoGuarda, LANTERNA_ACESA, passoNoAnel, PRESA, recusaDaPedra, ROTULO_DA_LANTERNA, ROTULO_DA_PEDRA, ROTULOS_DA_MIRA, TE_VIRAM, teViramComo } from '../../components/vida/rotulosDaFurtividade'
+import { alcancouVoce, DICA_DO_ANEL, GUARDA_SEM_NOME, grauDoGuarda, LANTERNA_ACESA, ondeAPedraCai, passoNoAnel, PRESA, recusaDaPedra, ROTULO_DA_LANTERNA, ROTULO_DA_PEDRA, ROTULOS_DA_MIRA, TE_VIRAM, teViramComo } from '../../components/vida/rotulosDaFurtividade'
+import { FolegoNaTela, type FolegoDela } from './FolegoNaTela'
 import type { PedraNaTela } from './usarPedra'
 import '../../components/vida/furtividade.css'
 
@@ -43,7 +44,7 @@ export interface BotoesDaFurtividade {
  * prisão. Só o que vem no fio: nunca o número da suspeita, a fase do guarda nem o cone inteiro. Sem furtividade, nada.
  * 23/12/2026: os botões PEDRA e LANTERNA, só com a opção ligada pelo mestre (`pd` e `la` no fio).
  */
-export function FurtividadeDaJogadora({ furtividade, nomeDe, botoes }: { furtividade: FurtividadeNoFio | undefined; nomeDe: (tokenId: string) => string | undefined; botoes?: BotoesDaFurtividade }) {
+export function FurtividadeDaJogadora({ furtividade, nomeDe, botoes, folego }: { furtividade: FurtividadeNoFio | undefined; nomeDe: (tokenId: string) => string | undefined; botoes?: BotoesDaFurtividade; folego?: FolegoDela | null }) {
   if (furtividade === undefined) return null
   const { a, m, v, b, al, p, pd, la } = furtividade
   const pedra = pd === undefined ? undefined : botoes?.pedra
@@ -61,6 +62,7 @@ export function FurtividadeDaJogadora({ furtividade, nomeDe, botoes }: { furtivi
             <span>{passoNoAnel(a)}</span>
           </div>
         )}
+        {folego !== undefined && folego !== null && <FolegoNaTela folego={folego} />}
         {m !== undefined &&
           m.map(([id, grau]) => (
             <div key={id} className="lb-furtiva__medidor" data-grau={grau} aria-label={grauDoGuarda(nomeDe(id) ?? GUARDA_SEM_NOME, grau)}>
@@ -71,7 +73,7 @@ export function FurtividadeDaJogadora({ furtividade, nomeDe, botoes }: { furtivi
             </div>
           ))}
         {pedra !== undefined && (pedra.recusa !== null || pedra.mirando) && (
-          <p className={`lb-furtiva__dica${pedra.recusa === null ? '' : ' lb-furtiva__dica--recusa'}`}>{pedra.recusa === null ? ROTULOS_DA_MIRA.onde : recusaDaPedra(pedra.recusa.porque, pd?.[0] ?? 0, pedra.faltaS)}</p>
+          <p className={`lb-furtiva__dica${pedra.recusa === null ? '' : ' lb-furtiva__dica--recusa'}`}>{pedra.recusa === null ? ondeAPedraCai(pd?.[2] ?? 0) : recusaDaPedra(pedra.recusa.porque, pd?.[0] ?? 0, pedra.faltaS)}</p>
         )}
         {la === 1 && <p className="lb-furtiva__dica">{LANTERNA_ACESA}</p>}
       </div>
