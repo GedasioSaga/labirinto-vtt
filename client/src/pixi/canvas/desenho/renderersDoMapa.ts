@@ -55,6 +55,7 @@ import type { Camera } from '../../world'
 import { prefersReducedMotion, SEM_CHAO_DA_AGUA } from '../apoioDoCanvas'
 import { type Application, Container, Graphics } from 'pixi.js'
 import type { useRef } from 'react'
+import { criarAvisosNoEditor } from './avisosNoEditor'
 
 /**
  * OS RENDERERS DO MAPA do editor (`PixiCanvas.tsx`, Fase 3 da arrumação): a
@@ -229,6 +230,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     },
   )
   ctx.app.stage.addChildAt(particulasDoMapa.camada, ctx.app.stage.getChildIndex(ctx.world) + 1)
+  // AVISO DE QUE DÁ PARA USAR (23/12/2026): o contorno e a seta, no palco, logo acima do mundo.
+  const avisosNoEditor = criarAvisosNoEditor({ app: ctx.app, world: ctx.world, el: ctx.el })
   // O que as partículas leram do mapa: só refazem a entrada quando uma destas referências muda.
   let particulasLidas: { cena: string; particulas: MapData['particulas']; props: MapData['props']; grid: number } | null = null
   let ultimaTintaEscrita = ''
@@ -250,6 +253,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     // PRÉVIA (Luz L4c, painel "Ambiente da cena"): a cena aberta vista noutro período, só aqui no editor.
     const cena = previa === null ? map : { externa: map.externa, periodoFixo: previa, ambientePorPeriodo: map.ambientePorPeriodo }
     const pisoAtivo = useMapStore.getState().pisoAtivo
+    avisosNoEditor.quadro(map, pisoAtivo)
     // TEMA DO AMBIENTE (17/11/2026): o do piso em edição (o dele, senão o do mapa), no mesmo sprite da tinta.
     // A troca de período em curso e o céu do calendário (22/12/2026, itens 13 e 44); a prévia de um período não segue nenhum dos dois.
     const passagem = previa === null ? passagemDaCena(map) : null
@@ -366,5 +370,5 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     }
   }
   ctx.app.ticker.add(tickMapaDeLuz)
-  return { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, sonsDosObjetos, tickMapaDeLuz }
+  return { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, avisosNoEditor, sonsDosObjetos, tickMapaDeLuz }
 }

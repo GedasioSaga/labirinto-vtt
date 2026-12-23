@@ -1,0 +1,9 @@
+/* O AVISO DE QUE DÁ PARA USAR (23/12/2026): os campos da ficha e da página Cena, um embaixo do outro. */
+.lb-aviso-de-uso { display: flex; flex-direction: column; gap: 10px; }
+/* A dica e o botão dela na mesma linha; na página estreita o botão desce. */
+.lb-aviso-de-uso__linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.lb-aviso-de-uso__linha > .lb-field__hint { flex: 1 1 12em; min-width: 0; margin: 0; }
+.lb-aviso-de-uso__linha > .lb-btn { flex: none; }
+/* Quatro escolhas na página estreita: a que não cabe desce inteira, em vez de perder as pontas. */
+.lb-aviso-de-uso .gr-seg { flex-wrap: wrap; }
+.lb-aviso-de-uso .gr-seg__op { flex: 1 0 auto; }

@@ -20,6 +20,7 @@ import type { criarMapaDeLuz } from '../mapaDeLuz'
 import type { createMontadorEmFatias } from '../montagemEmFatias'
 import type { criarNeblinaDoEditor } from '../neblinaNoEditor'
 import type { criarParticulasDoMapa } from '../particulasDoMapa'
+import type { AvisosNoEditor } from './desenho/avisosNoEditor'
 import { type criarPilha, FAIXAS_DO_GAS, nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
 import { paintedTextLayer } from '../shapesRedraw'
 import type { createTelhadosRenderer } from '../telhadosRenderer'
@@ -65,6 +66,7 @@ export interface ContextoDaImagemDaCena extends NosDasCamadasDaImagem {
   readonly aguaDoMapa: ReturnType<typeof criarAguaDoMapa>
   readonly cachoeiraDoMapa: ReturnType<typeof criarCachoeiraDoMapa>
   readonly particulasDoMapa: ReturnType<typeof criarParticulasDoMapa>
+  readonly avisosNoEditor: AvisosNoEditor
   readonly gasNoEditor: Pick<GasNoEditor, 'camadaDoSugado'>
   readonly backgroundSprite: Sprite
   readonly telhadosRenderer: ReturnType<typeof createTelhadosRenderer>
@@ -216,6 +218,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.cachoeiraDoMapa.camada,
       // E as PARTÍCULAS: fumaça e brasa são um instante, e moram no palco, na câmera do editor.
       ctx.particulasDoMapa.camada,
+      // E o AVISO DE QUE DÁ PARA USAR: é da sessão, e contaria na imagem quais objetos têm evento.
+      ctx.avisosNoEditor.camada,
       // E o GÁS SUGADO pelo ralo (o fraco da ferramenta Gás aberta): é ajuda do editor, não o mapa.
       ctx.gasNoEditor.camadaDoSugado,
       // E a CHUVA, a NEVE e o resto do Ambiente, pelo mesmo motivo; e o pincel do Ambiente que mora na sala

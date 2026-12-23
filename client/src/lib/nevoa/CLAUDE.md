@@ -19,6 +19,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   que a mesa sem nada ali. Campo novo no recorte tem de passar nela. A exceção é o que o mestre mostra com o pincel de
   revelar, e a ficha de colega, que continua à vista lá dentro.
 - Teste da área: `npx vitest run src/lib/fogFilter src/lib/juntarMundo.fogFilter src/lib/espiar.recorte`.
+- AVISO DE QUE DÁ PARA USAR (23/12/2026): `avisoNaTela` entra em `faseDosObjetosEPinos.ts` (objeto) e em `faseDoPacote.ts` (alavanca), só na peça vista AGORA; `avisosDeUso`, `avisoDeUso` e `avisoUsado` nunca saem. Teste: `lib/fogFilter.avisoDeUso.test.ts`.
 
 ## Módulos
 

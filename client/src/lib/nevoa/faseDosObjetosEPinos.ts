@@ -7,10 +7,12 @@ import { ehConstrucao } from '../mobilia/construcoes'
 import { amostrasAoLongoDoMuro } from '../cercaCurva'
 import { estatuasQueAndam } from '../../puzzles/estatuas/estatuasQueAndam'
 import { propForPlayer } from './pecasParaJogador'
+import { tokenRadiusOf } from '../doorReach'
 import { desafiosDo, pinosDosDesafios } from '../desafios'
 import { papeisNoChao } from '../../documentos/recorte'
 import { pisoDoGrupo } from './olhos'
 import { isArrivalOnly } from '../pinTravel'
+import { avisoNaTela } from '../../regras/avisoDeUso'
 import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { faseDasFichasELuzes } from './faseDasFichasELuzes'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
@@ -47,6 +49,7 @@ export function faseDosObjetosEPinos(ctx: {
   mapWithoutHazards: ReturnType<typeof faseDasFichasELuzes>['mapWithoutHazards']
   naCamadaDoJogador: ReturnType<typeof faseDasCamadasEDosOlhos>['naCamadaDoJogador']
   objetosDoJogador: ReturnType<typeof faseDasParedesTetosEVisao>['objetosDoJogador']
+  ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   papeis: PlayerOnlyView['papeis']
   pinPoint: ReturnType<typeof faseDaMemoria>['pinPoint']
   playerStairs: ReturnType<typeof faseDasFichasELuzes>['playerStairs']
@@ -54,7 +57,7 @@ export function faseDosObjetosEPinos(ctx: {
   rings: ReturnType<typeof faseDasParedesTetosEVisao>['rings']
   viewers: readonly GroupViewer[]
 }) {
-  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
+  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, ownTokens, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
 
 
   // PERIGO QUE SE ALASTRA: a lista do mestre também fica (id, salas fora da
@@ -175,6 +178,7 @@ export function faseDosObjetosEPinos(ctx: {
   // preso na parede sai também pelos lados dela (`presoNaParedeAVista`).
   // A construção sai pela regra dela, acima.
   const estatuasQueAndamNoMapa = estatuasQueAndam(map)
+  const fichasParaOAviso = ownTokens.map((t) => ({ x: t.x, y: t.y, raio: tokenRadiusOf(t, map.grid) }))
   const propsDoRecorte = [
     ...objetosDoJogador.filter(
       (p) =>
@@ -186,7 +190,12 @@ export function faseDosObjetosEPinos(ctx: {
         ((!propSamplePoints(p).some(inHiddenPlace) && objetoAVista(p)) || fogoNoTelhadoAVista(p) || presoNaParedeAVista(p)),
     ),
     ...construcoesDoRecorte,
-  ].map((p) => propForPlayer(p, estatuasQueAndamNoMapa))
+  ].map((p) => {
+    const paraEle = propForPlayer(p, estatuasQueAndamNoMapa)
+    // AVISO DE QUE DÁ PARA USAR (23/12/2026): só aqui, na peça que ele vê AGORA, e a distância contada com as fichas dele.
+    const aviso = avisoNaTela({ tipo: 'objeto', peca: p }, map.avisosDeUso, map.grid, fichasParaOAviso)
+    return aviso === undefined ? paraEle : { ...paraEle, avisoNaTela: aviso }
+  })
   /**
    * PINOS DA MESA: os do mapa e os SELOS dos desafios (o pino derivado, de mesmo
    * id, `lib/desafios.ts`). O selo passa pela memória da planta como passava o

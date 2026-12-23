@@ -14,6 +14,7 @@ import { ChaveCliqueParaAndar } from './ChaveCliqueParaAndar'
 import { LinhaDoRuidoDaCena } from '../vida/LinhaDoRuidoDaCena'
 import { NivelDaCenaEscolha } from '../vida/AlarmeNoCartao'
 import { FurtividadeDaCena } from '../vida/FurtividadeDaCena'
+import { AvisosDeUsoDaCena } from './AvisosDeUsoDaCena'
 import { RastrosDaCena } from './RastrosDaCena'
 import { VistaDoJogadorDaCena } from '../vista/VistaDoJogadorDaCena'
 import { EscolhaDoEstilo } from './EscolhaDoEstilo'
@@ -93,6 +94,8 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
         <FurtividadeDaCena />
         {/* RASTROS (mecânica 1): quem anda deixa pegadas que somem com o tempo, desligado de fábrica. */}
         <RastrosDaCena />
+        {/* AVISO DE QUE DÁ PARA USAR (23/12/2026): o contorno e a seta em tudo que tem evento, desligado de fábrica. */}
+        <AvisosDeUsoDaCena />
       </div>
       {/* Itens 33 e 34, 31 e 35 (22/12/2026): o que se vê em cima e em volta das fichas desta cena. */}
       <FichasDaCena />

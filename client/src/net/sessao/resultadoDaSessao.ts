@@ -41,6 +41,8 @@ export interface HostResult {
   applyDoor?: AppliedDoor
   /** A alavanca ligada a uma água: o integrador troca o nível dela e faz o broadcast. */
   applyNivelDaAgua?: AppliedNivelDaAgua
+  /** AVISO DE QUE DÁ PARA USAR (23/12/2026): a alavanca que a jogadora puxou na porta ou na água; o integrador marca o uso. */
+  usoDaAlavanca?: { pinId: string; sceneId?: string }
   /** O MUNDO QUE MUDA (ideia 8): o gatilho acionado; o app decide a mudança. */
   mudarOMundo?: PedidoDoMundo
   /** A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o toque que a lista deixou seguir; o app roda a lista (ou pede o Deixar). */

@@ -39,6 +39,8 @@ export interface MudancaDoMundoFeita {
   mudanca: string
   /** A ligação antes da mudança: o Desfazer devolve o valor de antes guardado nela. */
   gatilhoAntes: GatilhoDoMundo
+  /** O aviso de que dá para usar já tinha sumido antes deste puxão: o Desfazer não o traz de volta. */
+  avisoJaUsado: boolean
 }
 
 export interface ContextoDoMundoQueMuda {

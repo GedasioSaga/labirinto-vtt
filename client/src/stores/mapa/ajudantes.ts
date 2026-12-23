@@ -18,7 +18,7 @@ export function mesmoConteudo(a: unknown, b: unknown): boolean {
 }
 
 /** Os grupos de ajuste da cena que o formato 8 trouxe (22/12/2026): um objeto pequeno cada, todos opcionais. */
-type AjusteDaCena = 'sombras' | 'bordas' | 'coberturas' | 'efeitosNasFichas' | 'visualDasFichas' | 'golpes'
+type AjusteDaCena = 'sombras' | 'bordas' | 'coberturas' | 'efeitosNasFichas' | 'visualDasFichas' | 'golpes' | 'avisosDeUso'
 
 /** O mapa com o ajuste trocado (`undefined` = sem a chave). Conteúdo igual devolve o MESMO mapa: o `passoSeMudou` não gasta passo. */
 export function comCampoDoMapa<C extends AjusteDaCena>(map: MapData, campo: C, valor: MapData[C]): MapData {

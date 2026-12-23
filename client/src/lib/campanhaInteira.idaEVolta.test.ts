@@ -1236,6 +1236,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const doMestre = [
       'estadoDoInterior', '"semente"', '"beira"', '"parede"', 'efeitosNasFichas', 'naFicha', 'doDono', 'visualDasFichas', '"moldura"', '"golpes"', '"areas"', 'aoEntrar',
       NOME_DA_NUVEM, NOME_DO_OLHO, 'fundoDoJogador', 'agua_rio_secreto', 'p_mesa_escondida', 'p_banco', '"segundaBarra"', '"minuto"', '"calendario"', 'versaoDoFormato', '"tetoAberto"',
+      '"avisosDeUso"', '"avisoDeUso"', '"avisoUsado"', '"someDepois"',
     ]
     // Peças calculadas de funções ainda NEUTRAS: a frente dona (entre parênteses) troca a linha dela quando as encher.
     const aindaNeutro = ['"areasVistas"' /* G */]

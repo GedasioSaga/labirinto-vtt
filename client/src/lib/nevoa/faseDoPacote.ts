@@ -10,6 +10,8 @@ import { abismosDoMapa } from '../abismoPintado'
 import { aguasParaJogador } from '../agua/recorte'
 import { pocasParaJogador } from './pocasParaJogador'
 import { gasParaJogador } from './gasParaJogador'
+import { avisoNaTela } from '../../regras/avisoDeUso'
+import { tokenRadiusOf } from '../doorReach'
 import { gasSugado } from '../../regras/ralo'
 import { plataformasParaJogador } from './plataformasParaJogador'
 import { bordasVistasDoJogador } from './bordasParaJogador'
@@ -497,8 +499,10 @@ export function faseDoPacote(ctx: {
       // "?" FALAS E PISTAS (P5): só as entradas ditas a ele ou livres; sem nenhuma, o "?" sai vazio
       // (pedido de 16/11/2026) e continua em `perguntasCaladas`, que o "Dizer agora" a todos lê.
       const comFalasDele = falasParaJogador(recortado, p, leituras)
+      // AVISO DE QUE DÁ PARA USAR (23/12/2026): só no pino que ele vê AGORA; o lembrado e o marco vão sem ele.
+      const aviso = isVisible(point) ? avisoNaTela({ tipo: 'pino', peca: p }, map.avisosDeUso, map.grid, ownTokens.map((t) => ({ x: t.x, y: t.y, raio: tokenRadiusOf(t, map.grid) }))) : undefined
       if (comFalasDele.falasVisiveis?.length === 0) perguntasCaladas.push(p.id)
-      return [comFalasDele]
+      return [aviso === undefined ? comFalasDele : { ...comFalasDele, avisoNaTela: aviso }]
     }),
     // BILHETE NO LUGAR: quem passar ali depois vê. Sai na visão atual; no
     // explorado, só a marca que ele JÁ VIU (`seenMarks`, como `seenDoors`) —

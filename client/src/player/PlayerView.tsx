@@ -44,6 +44,7 @@ import { ligarCorpoNaCamera } from './efeitosDaTela/corpoNaCamera'
 import { criarGenteNaCena, type GenteNaCena } from './vista/genteNaCena'
 import { criarRastrosNaCena, type RastrosNaCena } from './vista/rastrosNaCena'
 import { criarArcosDoSomNaCena, type ArcosDoSomNaCena } from './vista/arcosDoSomNaCena'
+import { criarAvisosDeUsoNaCena, type AvisosDeUsoNaCena } from './vista/avisosDeUsoNaCena'
 import { criarAberturasNaCena, type AberturasNaCena } from './vista/aberturasNaCena'
 import { desenharChaoDaBatalha, sincronizarChaoDaBatalha, ajustarGradeDaBatalhaAVista, syncAnelDaVez, syncJudge } from './vista/batalhaNaCena'
 import { applyCamera, posicionarMundo, startOwnerPulse, setCameraFromApp, stepZoom, snapTokenToMap } from './vista/cameraDaCena'
@@ -204,6 +205,7 @@ function PlayerViewDoCanvas({
   const genteRef = useRef<GenteNaCena | null>(null)
   const rastrosRef = useRef<RastrosNaCena | null>(null)
   const arcosDoSomRef = useRef<ArcosDoSomNaCena | null>(null)
+  const avisosDeUsoRef = useRef<AvisosDeUsoNaCena | null>(null)
   const aberturasRef = useRef<AberturasNaCena | null>(null)
   const fundoRef = useRef<FundoNaCena | null>(null)
   // ITEM NO CHÃO: de onde vem a imagem do item (a URL da sala; na janela de teste, a ponte de arquivos).
@@ -433,6 +435,9 @@ function PlayerViewDoCanvas({
       // SOM PELA PORTA: os arcos em volta da ficha dela, logo acima do pulso da própria ficha (`vista/arcosDoSomNaCena.ts`).
       arcosDoSomRef.current = criarArcosDoSomNaCena({ app, world, scene, acimaDe: pulseLayer, el })
       arcosDoSomRef.current.mostrar(latestRef.current.somPelaPorta, latestRef.current.ownTokens, latestRef.current.map.grid)
+      // AVISO DE QUE DÁ PARA USAR: o contorno e a seta que o mestre mandou, logo acima do mundo (`vista/avisosDeUsoNaCena.ts`).
+      avisosDeUsoRef.current = criarAvisosDeUsoNaCena({ app, world, el })
+      avisosDeUsoRef.current.mostrar(latestRef.current.map, latestRef.current.ownTokens, latestRef.current.vision)
       // OLHAR PARA BAIXO: as aberturas entre o chão e as fichas, logo abaixo dos nomes das salas (`vista/aberturasNaCena.ts`).
       aberturasRef.current = criarAberturasNaCena({ pai: faixaDasAberturas, el })
       aberturasRef.current.mostrar(latestRef.current.aberturasDaVista)
@@ -529,6 +534,8 @@ function PlayerViewDoCanvas({
         rastrosRef.current = null
         arcosDoSomRef.current?.destruir()
         arcosDoSomRef.current = null
+        avisosDeUsoRef.current?.destruir()
+        avisosDeUsoRef.current = null
         aberturasRef.current?.destruir()
         aberturasRef.current = null
         fundoRef.current?.destruir()
@@ -642,6 +649,10 @@ function PlayerViewDoCanvas({
   useEffect(() => {
     arcosDoSomRef.current?.mostrar(somPelaPorta, ownTokens, map.grid)
   }, [somPelaPorta, ownTokens, map.grid])
+
+  useEffect(() => {
+    avisosDeUsoRef.current?.mostrar(map, ownTokens, vision)
+  }, [map, ownTokens, vision])
 
   // OLHAR PARA BAIXO: cada vista nova refaz as imagens das aberturas; a câmera anda com o mundo.
   useEffect(() => {

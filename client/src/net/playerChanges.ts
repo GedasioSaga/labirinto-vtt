@@ -5,6 +5,7 @@ import { useMapStore } from '../stores/mapStore'
 import type { MapData, MarcaNoLugar } from '../types/map'
 import { openPinLock } from '../lib/pinLock'
 import { comNivelDaAgua } from '../lib/lever'
+import { comUsoDoAviso } from '../regras/avisoDeUso'
 import { adicionarMarca, apagarMarca } from '../lib/marcas'
 import { mapaComAuraLigada } from '../lib/auras'
 import { mapaComJeito } from '../regras/movimento/jeito'
@@ -216,6 +217,7 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
     applyDoor: (wallId: string, open: boolean, sceneId?: string): void => destino.aplicar(sceneId, setDoorOpen(wallId, open)),
     // ALAVANCA LIGADA A UMA ÁGUA (08/12/2026): o nível que a sessão validou, fora do Ctrl+Z do mestre, como a porta.
     applyNivelDaAgua: (aguaId: string, nivel: 'alta' | 'baixa', sceneId?: string): void => destino.aplicar(sceneId, (map) => comNivelDaAgua(map, aguaId, nivel)),
+    applyUsoDoAviso: (pinId: string, sceneId?: string): void => destino.aplicar(sceneId, (map) => comUsoDoAviso(map, { tipo: 'pino', id: pinId }, true)),
     // A FOTO SEGUE A FICHA: a foto nova no token e, quando o retrato da ficha ligada venceria, no retrato dela também.
     applyTokenEdit: (edit: AppliedTokenEdit): void => {
       destino.aplicar(edit.sceneId, editToken(edit))

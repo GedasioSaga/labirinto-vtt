@@ -26,6 +26,7 @@ import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } 
 import type { AreaDeGente, VidaDaCena } from './mapa/vida'
 import type { EfeitosDosPredios } from './mapa/predios'
 import type { SombrasDoMapa } from './mapa/sombras'
+import type { AvisoDeUso } from './mapa/avisoDeUso'
 import type { LuzViva } from './mapa/luzViva'
 import type { BlocoDeBordas, BordasDoMapa } from './mapa/bordas'
 import type { CoberturasDoMapa } from './mapa/coberturas'
@@ -601,6 +602,8 @@ export interface MapData {
   manchasDoChao?: true
   /** SOMBRAS NOVAS (22/12/2026, itens 1 a 5, `types/mapa/sombras.ts`). Ausente = as de antes. Vai ao jogador: é só aparência. Grava o formato 8. */
   sombras?: SombrasDoMapa
+  /** AVISO DE QUE DÁ PARA USAR (23/12/2026, `types/mapa/avisoDeUso.ts`): o de toda peça com evento sem escolha própria. Ausente = nenhum. Nunca sai no recorte. Grava o formato 8. */
+  avisosDeUso?: AvisoDeUso
   /** BORDAS VIVAS (22/12/2026, itens 6 a 9, `types/mapa/bordas.ts`). Ausente = como antes. O jogador recebe só o encontro e a margem. Grava o formato 8. */
   bordas?: BordasDoMapa
   /** SÓ NO RECORTE DO JOGADOR: as peças das bordas que ele conhece, prontas. Nunca no arquivo. */

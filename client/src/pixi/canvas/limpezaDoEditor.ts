@@ -19,7 +19,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     fantasmaRenderer, fogos, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, gestoDaAgua, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
     neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens, onCanvasPointerLeave, onWindowBlur, pararDeOuvirAMira,
-    paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
+    avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
     soltarImpactoDasFichas, sonsDosObjetos, stopWatchingResolution, straightenGhost, telhadosRenderer, terreno, textResolutionTask,
     texturas, tickDestinations, tickLaser, tickMapaDeLuz, tickMedidasDosJogadores, tickPlayerLasers, tickSignals,
     tokensRenderer, unsubscribeAbismo, unsubscribeAlturaDoPiso, unsubscribeAwayTokens, unsubscribeBackground,
@@ -152,6 +152,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   // E o gás do perigo (sai do relógio e solta o ruído dele).
   perigosDasSalas.destruir()
   particulasDoMapa.destruir()
+  avisosNoEditor.destruir()
   // E as chamas das fogueiras (com as formas compartilhadas delas).
   propsRenderer.destruir()
   // E as estrelas dos itens (saem do relógio e soltam as texturas).

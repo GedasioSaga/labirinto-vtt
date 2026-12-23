@@ -284,6 +284,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   vistaDosMoveis: 'vai',
   manchasDoChao: 'vai',
   sombras: 'vai',
+  // AVISO DE USO (23/12/2026): a chave da cena contaria que há evento; o que desenhar vai pronto em cada peça vista.
+  avisosDeUso: 'fica',
   // BORDAS VIVAS (22/12/2026): só o encontro e a margem (`bordasParaJogador`); as peças vão prontas, só as conhecidas.
   bordas: 'vai',
   bordasVistas: 'vai',

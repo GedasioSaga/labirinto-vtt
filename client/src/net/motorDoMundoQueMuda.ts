@@ -7,6 +7,7 @@
  *
  * São os retornos `previaDoMundo`, `mudarOMundo` e `desfazerMudancaDoMundo` da ponte (`ponte/tiposDaPonte.ts`).
  */
+import { avisoUsadoNoMapa, comUsoDoAviso } from '../regras/avisoDeUso'
 import { ROTULO_MOBILIA } from '../lib/doMobilia/catalogo'
 import { aplicarEstadoNoMapa, type EstadoDoMundo } from '../lib/estadoDoMundo'
 import { coisasQueMudaram, gatilhoDepois, gatilhoDesfeito, linhaDaCoisa, objetoMudaOMundo, proximaMudanca, quemFicaPreso } from '../regras/mundoQueMuda'
@@ -55,11 +56,15 @@ function gatilhoNoMapa(map: MapData, origem: PedidoDoMundo['origem']): GatilhoAc
   return { gatilho: prop.mudaOMundo, nome: ROTULO_MOBILIA[prop.mobilia].toLowerCase() }
 }
 
-/** Só `antes` e `usado` mudam: o resto da ligação é do mestre, e a troca entra também nos passos do desfazer. */
-function comMarcasDoGatilho(origem: PedidoDoMundo['origem'], novo: GatilhoDoMundo): MapTransform {
+/**
+ * Só `antes` e `usado` mudam: o resto da ligação é do mestre, e a troca entra também nos passos do desfazer. Junto, o
+ * aviso de que dá para usar (`regras/avisoDeUso.ts`), se é dos que somem depois de usados.
+ */
+function comMarcasDoGatilho(origem: PedidoDoMundo['origem'], novo: GatilhoDoMundo, avisoUsado: boolean): MapTransform {
   // A ligação do mestre com as marcas (`antes`, `usado`) de `novo`: a mesma conta do Desfazer.
   const marcar = (g: GatilhoDoMundo): GatilhoDoMundo => gatilhoDesfeito(g, novo)
-  return (map) => {
+  return (antes) => {
+    const map = comUsoDoAviso(antes, origem, avisoUsado)
     if (origem.tipo === 'pino') {
       if (!map.pins.some((p) => p.id === origem.id && p.mudaOMundo !== undefined)) return map
       return { ...map, pins: map.pins.map((p) => (p.id === origem.id && p.mudaOMundo !== undefined ? { ...p, mudaOMundo: marcar(p.mudaOMundo) } : p)) }
@@ -118,14 +123,16 @@ export function criarMotorDoMundoQueMuda(dono: DonoDoMundoQueMuda): MotorDoMundo
       if (previa === null) return null
       const { achado, proxima } = previa
       if (!dono.trocarEstado(proxima.estadoId, proxima.valor, fixas)) return null
-      dono.gravarMapa(pedido.sceneId, comMarcasDoGatilho(pedido.origem, gatilhoDepois(achado.gatilho, proxima)))
-      return { pedido, estadoId: proxima.estadoId, antes: proxima.antes, nome: achado.nome, mudanca: previa.mudanca, gatilhoAntes: achado.gatilho }
+      const mapa = dono.mapaDaCena(pedido.sceneId)
+      const avisoJaUsado = mapa !== null && avisoUsadoNoMapa(mapa, pedido.origem)
+      dono.gravarMapa(pedido.sceneId, comMarcasDoGatilho(pedido.origem, gatilhoDepois(achado.gatilho, proxima), true))
+      return { avisoJaUsado, pedido, estadoId: proxima.estadoId, antes: proxima.antes, nome: achado.nome, mudanca: previa.mudanca, gatilhoAntes: achado.gatilho }
     },
 
     desfazerMudancaDoMundo: (feita, fixas) => {
       dono.trocarEstado(feita.estadoId, feita.antes, fixas)
       const achado = gatilhoNaCena(feita.pedido)
-      if (achado !== null) dono.gravarMapa(feita.pedido.sceneId, comMarcasDoGatilho(feita.pedido.origem, gatilhoDesfeito(achado.gatilho, feita.gatilhoAntes)))
+      if (achado !== null) dono.gravarMapa(feita.pedido.sceneId, comMarcasDoGatilho(feita.pedido.origem, gatilhoDesfeito(achado.gatilho, feita.gatilhoAntes), feita.avisoJaUsado))
     },
   }
 }

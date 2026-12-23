@@ -15,6 +15,7 @@
  * Os passos com atraso rodam depois, um por um, sobre o mundo DAQUELA hora; o Desfazer cancela os que ainda não
  * rodaram e roda a volta de tudo o que a ida fez.
  */
+import { avisoUsadoNoMapa, comUsoDoAviso } from '../regras/avisoDeUso'
 import { advanceRoomConveyor } from '../lib/conveyors'
 import { ROTULO_MOBILIA } from '../lib/doMobilia/catalogo'
 import type { EstadoDoMundo } from '../lib/estadoDoMundo'
@@ -209,6 +210,16 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
     return 'recusa' in plano ? null : { plano, nome: nomeDoAcionavel(map, onde.acionavel) }
   }
 
+  /** AVISO DE QUE DÁ PARA USAR (23/12/2026, `regras/avisoDeUso.ts`): o que some depois de usado. Sem aviso, nada é gravado. */
+  const usado = (onde: OndeAcionar): boolean => {
+    const map = dono.mapaDaCena(onde.sceneId)
+    return map !== null && avisoUsadoNoMapa(map, onde.acionavel)
+  }
+  const marcarUso = (onde: OndeAcionar, usado: boolean): void => {
+    const map = dono.mapaDaCena(onde.sceneId)
+    if (map !== null && comUsoDoAviso(map, onde.acionavel, usado) !== map) dono.gravarMapa(onde.sceneId, (m) => comUsoDoAviso(m, onde.acionavel, usado), 'jogador')
+  }
+
   return {
     previa(onde) {
       const agora = planoDeAgora(onde)
@@ -218,9 +229,13 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
       const agora = planoDeAgora(onde)
       if (agora === null) return null
       const entrega: Entrega = { onde, fixas, aoRodar, relogios: relogiosDaLista(dono.esperar) }
+      const jaUsado = usado(onde)
+      // Antes da lista, para a tela que a rodada difunde já ir sem o aviso. O "Acionar agora" do mestre não é um uso.
+      if (modo === 'jogador') marcarUso(onde, true)
       if (!rodarPlano(entrega, agora.plano, modo)) return null
       const desfazer = () => {
         entrega.relogios.cancelar()
+        if (modo === 'jogador') marcarUso(onde, jaUsado)
         const map = dono.mapaDaCena(onde.sceneId)
         const automacao = map === null ? undefined : automacaoNoMapa(map, onde.acionavel)
         const volta = automacao === undefined ? null : planoDoDesfazer(automacao)

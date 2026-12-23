@@ -245,6 +245,12 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    * Nada da galeria além disso. A leitura do disco o descarta.
    */
   empurravel?: 'empurrar' | 'puxar'
+  /** AVISO DE QUE DÁ PARA USAR (23/12/2026, `./avisoDeUso.ts`), só do objeto que se aciona. Ausente = segue a cena. Só do mestre. */
+  avisoDeUso?: import('./avisoDeUso').AvisoDeUso
+  /** Um jogador já usou e o aviso é dos que somem. Gravada pelo mestre; ausente = ainda não. */
+  avisoUsado?: true
+  /** Campo de FIO, só no recorte do jogador: o contorno e a seta a desenhar agora. A leitura do disco o descarta. */
+  avisoNaTela?: import('./avisoDeUso').AvisoNaTela
   /** ÚNICO override de camada do schema. 'objetos' vs 'decoracao' é a
    *  única distinção que o tipo da entidade não deriva sozinho.
    *  undefined = 'objetos'. */

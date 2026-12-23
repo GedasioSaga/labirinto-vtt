@@ -110,6 +110,8 @@ export interface HostBridgeDeps {
   applyDoor: (wallId: string, open: boolean, sceneId?: string) => void
   /** ALAVANCA LIGADA A UMA ÁGUA (08/12/2026): o nível novo, já validado pela sessão. Ausente = a alavanca não mexe na água. */
   applyNivelDaAgua?: (aguaId: string, nivel: 'alta' | 'baixa', sceneId?: string) => void
+  /** A alavanca de porta ou de água foi puxada por uma jogadora: o aviso dela some, se é dos que somem (`regras/avisoDeUso.ts`). */
+  applyUsoDoAviso?: (pinId: string, sceneId?: string) => void
   /**
    * O MUNDO QUE MUDA (ideia 8): o app lê a ligação do gatilho na cena e diz o que mudaria (`null` = nada), muda o
    * estado da aventura (com as fichas dos jogadores paradas) e desfaz. Ausentes = o gatilho não faz nada.

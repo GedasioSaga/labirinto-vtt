@@ -12,13 +12,13 @@ import type { Documento } from '../../documentos/tipos'
 import type { ChatEntry } from '../../net/protocol'
 import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArranjos'
-import type { Carimbo, CondicaoPropria, Light, MapData, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
+import type { Carimbo, CondicaoPropria, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
 import { ADVENTURE_VERSION, sceneFileFor, type Adventure } from '../adventure'
 import type { CasaDaBarra } from '../barraDoMestre/tipos'
 import { REGRAS_DE_FABRICA, type Baralho, type MesaDeCartas } from '../cartas/tipos'
 import { porCondicao } from '../condicoes/naFicha'
 import { createExploration, encodeExploration, markRings } from '../exploration'
-import { createEmptyMap } from '../mapFactory'
+import { buildPin, createEmptyMap } from '../mapFactory'
 import { novoCartao, novoPersonagem, type Personagem } from '../personagem'
 import { SAVED_EXPLORATION_VERSION, type SavedGroupScene } from '../savedTable'
 import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
@@ -184,6 +184,15 @@ export const LAMPADA: Light = { id: 'l_lampada', x: 6.5 * CASA, y: 6.5 * CASA, r
 const JANELA_DO_FAROL = parede('w_janela', [3, 5], [5, 5], { blocksLight: false, janela: true, janelaDePerto: 3 })
 export const PORTA_SECRETA = parede('w_porta_secreta', [5, 5], [6, 5], { door: { open: false, locked: false, kind: 'normal', secret: true } })
 
+/** O AVISO DE QUE DÁ PARA USAR (23/12/2026): o da cena, o da manivela já usada e o da alavanca, que diz "Nada". */
+export const MANIVELA_COM_AVISO: Prop = {
+  ...movel('p_manivela', 'manivelaDeValvula', 5, 7),
+  automacao: { quem: 'sozinho', soDePerto: true, deNovo: 'repete', travaS: 0, efeitos: [{ ligado: true, tipo: 'avisar', alvo: '', valor: 'quemTocou', frase: 'A lâmpada range.' }] },
+  avisoDeUso: { jeito: 'ambos', cor: '#7cc8ff', perto: 4, someDepois: true },
+  avisoUsado: true,
+}
+export const ALAVANCA_SEM_AVISO: Pin = { ...buildPin('pin_alavanca', { x: 6 * CASA, y: 7 * CASA }, 'alavanca'), portaLigada: PORTA_SECRETA.id, avisoDeUso: { jeito: 'nada' } }
+
 export function cenaDoFarol(): MapData {
   return {
     ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA),
@@ -191,6 +200,9 @@ export function cenaDoFarol(): MapData {
     tokens: [ficha('t_nara', 'Nara', 5, 8, { characterId: 'p_nara' })],
     walls: [JANELA_DO_FAROL, PORTA_SECRETA],
     lights: [LAMPADA],
+    avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },
+    props: [MANIVELA_COM_AVISO],
+    pins: [ALAVANCA_SEM_AVISO],
   }
 }
 
@@ -409,6 +421,7 @@ export function cenaTorta(): Record<string, unknown> {
     coberturas: { telhado: { ligado: true, forca: 5 }, copa: 7 },
     visualDasFichas: 'ouro',
     golpes: { quais: 'alguns' },
+    avisosDeUso: { jeito: 'piscar', someDepois: true },
     fundoDoJogador: true,
     efeitosNasFichas: {},
     movement: { maxStepCells: 7, terreno: { agua: 99, escalar: 'muito' } },
@@ -422,7 +435,8 @@ export function cenaTorta(): Record<string, unknown> {
     lights: [{ ...LAMPADA, forma: { claro: 'muito', cone: 3, giro: 45 } }],
     regions: [{ ...SALA_DO_TRONO, room: { ...SALA_DO_TRONO.room, tetoAberto: true } }, { ...CASA_QUEIMADA, custoDeAndar: 'caro', estadoDoInterior: { estado: 'inundada' } }],
     props: [
-      movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 99 }),
+      movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 99, avisoDeUso: { jeito: 'seta' }, avisoNaTela: { jeito: 'seta' } }),
+      { ...movel('p_roda', 'manivelaDeValvula', 7, 10), avisoDeUso: { jeito: 'seta', cor: 'azul', perto: 99 }, avisoUsado: 'sim' },
       { ...VASO_DA_ESCONDIDA, emCima: 'sim' },
       { ...CADEIRA, desgaste: 'mofado' },
       { ...movel('p_filme', 'mesa', 5, 10), video: { midia: '../fora.mp4' } },
@@ -450,7 +464,7 @@ export function cenaTortaAberta(): Partial<MapData> {
     walls: [muro, janela],
     lights: [{ ...LAMPADA, forma: { cone: 10, giro: 45 } }],
     regions: [SALA_DO_TRONO, casa],
-    props: [movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 8 }), vaso, CADEIRA, movel('p_filme', 'mesa', 5, 10)],
+    props: [movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 8 }), movel('p_roda', 'manivelaDeValvula', 7, 10, { avisoDeUso: { jeito: 'seta', perto: 10 } }), vaso, CADEIRA, movel('p_filme', 'mesa', 5, 10)],
     carimbos: [carimbo('c_pedras', 'pedras', 8, 13, { alturaDaSombra: 0 })],
   }
 }

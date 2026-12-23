@@ -35,6 +35,7 @@ export type EscritoresDeTeste = Required<
     | 'applyCaravanMoves'
     | 'applyDoor'
     | 'applyNivelDaAgua'
+    | 'applyUsoDoAviso'
     | 'applyItems'
     | 'applyTokenEdit'
     | 'applyLock'

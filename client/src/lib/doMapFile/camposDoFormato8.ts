@@ -2,6 +2,7 @@
  * OS CAMPOS DO FORMATO 8 DO MAPA (22/12/2026, `docs/planos/goal-2026-12-22/CONTRATO.md`): um lugar só para a leitura do que
  * entrou no 8. Ausente continua ausente, e a peça sem campo novo volta na MESMA referência; torto sai e o resto abre.
  */
+import { avisosDeUsoDoArquivo, objetoComAvisoDoArquivo } from '../../regras/avisoDeUso'
 import { areaComCustoDoArquivo, efeitosNasFichasDoArquivo, fichaComMovimentoDoArquivo } from '../../regras/movimento/leitura'
 import { lerAlturaDaSombra, sombrasDoArquivo } from '../../regras/sombra/leitura'
 import type { MapData, Prop, Region, Token, Wall } from '../../types/map'
@@ -15,7 +16,7 @@ import { coberturasDoArquivo } from './coberturasDoArquivo'
 import { salaComEstadoDoArquivo } from './estadoDoInterior'
 import { visualDasFichasDoArquivo } from './visualDasFichasDoArquivo'
 
-type CamposNovos = 'sombras' | 'luzViva' | 'bordas' | 'coberturas' | 'fundoDoJogador' | 'efeitosNasFichas' | 'visualDasFichas' | 'golpes'
+type CamposNovos = 'sombras' | 'luzViva' | 'bordas' | 'coberturas' | 'fundoDoJogador' | 'efeitosNasFichas' | 'visualDasFichas' | 'golpes' | 'avisosDeUso'
 
 export function camposNovosDoMapa(parsed: Partial<Record<keyof MapData, unknown>>): Pick<MapData, CamposNovos> {
   return {
@@ -27,6 +28,7 @@ export function camposNovosDoMapa(parsed: Partial<Record<keyof MapData, unknown>
     ...efeitosNasFichasDoArquivo(parsed.efeitosNasFichas),
     ...visualDasFichasDoArquivo(parsed.visualDasFichas),
     ...golpesDoArquivo(parsed.golpes),
+    ...avisosDeUsoDoArquivo(parsed.avisosDeUso),
   }
 }
 
@@ -35,9 +37,9 @@ export function paredeDoFormato8(parede: Wall): Wall {
   return lerAlturaDaSombra(janelaDePertoDoArquivo(parede))
 }
 
-/** `alturaDaSombra` e `video`. `emCima` e `desgaste` são do móvel (`propMobiliaFromFile`). */
+/** `alturaDaSombra`, `video` e o aviso de uso. `emCima` e `desgaste` são do móvel (`propMobiliaFromFile`). */
 export function objetoDoFormato8(objeto: Prop): Prop {
-  return lerAlturaDaSombra(lerVideoDoObjeto(objeto))
+  return lerAlturaDaSombra(lerVideoDoObjeto(objetoComAvisoDoArquivo(objeto)))
 }
 
 /** `movimento`, `moldura` e `areas`; tira as marcas de fio `molduraNaTela` e `segundaBarra`. */

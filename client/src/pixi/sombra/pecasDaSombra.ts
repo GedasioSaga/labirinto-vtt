@@ -158,6 +158,16 @@ function contornoEmLinhas(prop: Prop): RegionPoint[] {
   return deLado === null ? contornoSimples(prop, 0) : noLugar(prop, deLado)
 }
 
+/**
+ * O contorno do objeto em px de mundo: a silhueta do desenho dele ou, enquanto ela não chega (`provisoria`) ou se o tipo
+ * não tem, a caixa ou a elipse. É o do pé da sombra e o do aviso de uso (`pixi/avisoDeUso/`).
+ */
+export function contornosDoObjeto(prop: Prop): { contornos: Contornos; provisoria: boolean } {
+  const silhueta = saiEmLinhas(prop) ? [contornoEmLinhas(prop)] : modulo === null ? 'esperando' : modulo.silhuetaDoMovel(prop)
+  if (silhueta === null || silhueta === 'esperando') return { contornos: [contornoSimples(prop, 0)], provisoria: silhueta === 'esperando' }
+  return { contornos: silhueta, provisoria: false }
+}
+
 function objetoComPe(prop: Prop, grid: number, lugar: LugarDaPeca): PecaComPe {
   const altura = alturaDoObjeto(prop)
   const parte = parteDaPeca(altura, Math.min(prop.width, prop.height) / grid)
@@ -167,9 +177,8 @@ function objetoComPe(prop: Prop, grid: number, lugar: LugarDaPeca): PecaComPe {
   let provisoria = false
   function pe(): PeNoChao {
     if (pronto !== null) return pronto
-    const silhueta = emLinhas ? [contornoEmLinhas(prop)] : modulo === null ? 'esperando' : modulo.silhuetaDoMovel(prop)
-    provisoria = silhueta === 'esperando'
-    const contornos = silhueta === null || silhueta === 'esperando' ? [contornoSimples(prop, 0)] : silhueta
+    const { contornos, provisoria: esperando } = contornosDoObjeto(prop)
+    provisoria = esperando
     const novo: PeNoChao = { contornos, parte, forca, altura, caixa: caixaDe(contornos) }
     if (!provisoria) pronto = novo
     return novo

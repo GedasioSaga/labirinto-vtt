@@ -633,6 +633,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     if (agua !== null) {
       return {
         outbound: pulled,
+        usoDaAlavanca: { pinId: pin.id, ...backgroundSceneId(scene, world) },
         applyNivelDaAgua: { aguaId: agua.id, nivel: nivelAoPuxar(agua), ...backgroundSceneId(scene, world), ...backgroundSceneName(scene, world), playerId, playerName: record.name },
         ...mundo,
         ...automacao,
@@ -644,6 +645,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
 
     return {
       outbound: pulled,
+      usoDaAlavanca: { pinId: pin.id, ...backgroundSceneId(scene, world) },
       applyDoor: { wallId: door.id, open: !door.door.open, ...backgroundSceneId(scene, world), playerId, playerName: record.name },
       ...mundo,
       ...automacao,

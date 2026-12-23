@@ -21,6 +21,7 @@ import { AcionarAgora } from '../aoAcionar/AcionarAgora'
 import { AcoesDaLista } from '../aoAcionar/AcoesDaLista'
 import { LinhaDoEfeito } from '../aoAcionar/LinhaDoEfeito'
 import { useNomesDeFora } from '../aoAcionar/nomesDeFora'
+import { AvisoDeUsoDaPeca } from '../aoAcionar/AvisoDeUsoDaPeca'
 import { OpcoesDoAcionavel } from '../aoAcionar/OpcoesDoAcionavel'
 import * as R from '../aoAcionar/rotulosDoAoAcionar'
 import { IconeDoLivro } from './icones'
@@ -91,6 +92,7 @@ export function AoAcionarFicha({ acionavel, gesto }: AoAcionarFichaProps) {
       )}
       <AcoesDaLista acionavel={acionavel} nomes={nomes} abrirMaisOpcoes={() => setAbrirMais((n) => n + 1)} />
       <OpcoesDoAcionavel acionavel={acionavel} automacao={automacao} gesto={gesto} estados={estados} abrirMais={abrirMais} />
+      <AvisoDeUsoDaPeca key={`${acionavel.tipo}:${acionavel.id}`} acionavel={acionavel} />
     </section>
   )
 }

@@ -513,6 +513,12 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
    * sai no recorte do jogador. Ausente = como todo mapa de antes.
    */
   automacao?: AutomacaoDoAcionavel
+  /** AVISO DE QUE DÁ PARA USAR (23/12/2026), só da ALAVANCA: como no objeto (`Prop.avisoDeUso`). Só do mestre. */
+  avisoDeUso?: import('./avisoDeUso').AvisoDeUso
+  /** Um jogador já usou e o aviso é dos que somem. */
+  avisoUsado?: true
+  /** Campo de FIO, só no recorte do jogador: o que desenhar agora. A leitura do disco o descarta. */
+  avisoNaTela?: import('./avisoDeUso').AvisoNaTela
   /**
    * Só do MINIGAME: o desafio inteiro do jogo escolhido — a dança (NPC, fala,
    * música, nota mínima, prêmio e consequência) ou a pesca (NPC, fala, lago,
