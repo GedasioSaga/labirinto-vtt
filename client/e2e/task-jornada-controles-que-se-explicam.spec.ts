@@ -8,12 +8,13 @@
 // 6) ENVIAR PARA CENA: o mesmo nome na Ficha, no Grupo e no botão direito, e a Ficha manda também o token da jogadora.
 // 7) GRADE: "Mostrar grade" abre a janela do mapa, com o resto parado enquanto ela está escondida, e a tela da Ana diz isso.
 // 8) BARRA A PASSAGEM: à vista na ficha do objeto, no botão direito e na seleção de vários; o móvel nasce sem barrar.
+// 9) VER COMO É: as 6 fechaduras e os 6 jogos fecham com Esc no meio e no fim, sem botão morto; "Testar sozinho" abre no jogo.
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts); o áudio sai do disco de mentira do mestre e do `/sons/<id>` da
 // sala. Nenhum setState nem store direto.
 //
 // COMO RODAR: cd client; npx playwright test e2e/task-jornada-controles-que-se-explicam.spec.ts
-// Fotos: LAB_PRINTS=<pasta>.
+// Fotos: LAB_PRINTS=<pasta>. Em 1920x1080: LAB_TELA=cheia.
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { novoDesafio } from '../src/lib/desafios'
 import { createEmptyMap } from '../src/lib/mapFactory'
@@ -39,17 +40,21 @@ const PASTA = `C:/appdata/maps/${CHAVE_DO_MAPA}`
 const GRADE = 50
 const LARGURA = 14 * GRADE
 const ALTURA = 10 * GRADE
-const TELA = { width: 1280, height: 720 }
+/** A janela pequena é a que aperta; `LAB_TELA=cheia` confere em 1920x1080. */
+const TELA = process.env.LAB_TELA === 'cheia' ? { width: 1920, height: 1080 } : { width: 1280, height: 720 }
 const ESPERA = 10_000
 const PRINTS = process.env.LAB_PRINTS ?? ''
 /** A chave da mídia que o servidor da sala manda no primeiro frame (`midia.chave`). */
 const CHAVE_DA_MIDIA = 'ab'.repeat(32)
 const CHUVA = 'Chuva'
+/** O efeito curto, sem repetir. */
+const SINO = 'Sino'
 
 /** O token que a Ana vai controlar, ainda sem ficha ligada. */
 const LARA: Token = { id: 'tok-lara', characterId: null, name: 'Lara', x: 4 * GRADE + GRADE / 2, y: 5 * GRADE + GRADE / 2, size: 1, image: null, color: '#3cff00' }
 
 /** Um guarda de posto e um baú que o mestre vai marcar como alarme, longe dos livros. */
+const NINA: Token = { ...LARA, id: 'tok-nina', name: 'Nina', x: 7 * GRADE + GRADE / 2, color: '#ff3cf0' }
 const POSTO = { x: 8 * GRADE + GRADE / 2, y: 2 * GRADE + GRADE / 2 }
 const BAU = { x: 2 * GRADE + GRADE / 2, y: 7 * GRADE + GRADE / 2 }
 const fica = { faz: 'fica' as const, onde: { t: 'ponto' as const, ...POSTO } }
@@ -113,12 +118,14 @@ function disco(idDaChuva: string, mapaDaCena: MapData, comCripta: boolean): Reco
   const aventura = { version: 1, id: 'adv_controles', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }, ...(comCripta ? [{ id: ID_CRIPTA, name: CRIPTA, file: `scenes/${ID_CRIPTA}/map.json` }] : [])], sistemaDeRpg: 'one-piece', personagens }
   const chuva = comEfeitoNovo(bibliotecaDeSonsVazia(), { nome: CHUVA, fonte: { tipo: 'arquivo', ref: `midia:${idDaChuva}`, bytes: WAV.length }, loop: true }, 'som_chuva')
   if (chuva === null) throw new Error('a biblioteca de sons não montou')
+  const sino = comEfeitoNovo(chuva.biblioteca, { nome: SINO, fonte: { tipo: 'arquivo', ref: `midia:${idDaChuva}`, bytes: WAV.length }, loop: false }, 'som_sino')
+  if (sino === null) throw new Error('a biblioteca de sons não montou')
   return {
     [`${PASTA}/map.json`]: serializeMap(mapaDaCena),
     ...(comCripta ? { [`${PASTA}/scenes/${ID_CRIPTA}/map.json`]: serializeMap(aCripta()) } : {}),
     [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
     'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }),
-    'C:/appdata/sons/sons.json': serializarBiblioteca(chuva.biblioteca),
+    'C:/appdata/sons/sons.json': serializarBiblioteca(sino.biblioteca),
   }
 }
 
@@ -230,7 +237,13 @@ test('Sons: a sala fechada, quem não ouviu e o Repetir no meio do som se dizem 
   await cabeNaPagina(naoTocou)
   await foto(mestre, '1-sons-nao-tocou')
   await foto(ana, '1-sons-tela-da-ana')
+  // O som curto diz o mesmo; no clique dela, os dois avisos saem.
+  await sons.getByRole('button', { name: new RegExp(`^${SINO}`) }).click()
+  const doSino = sons.getByRole('listitem').filter({ hasText: SINO }).getByText('Não tocou para 1. Ana: falta um clique na tela do jogo.')
+  await expect(doSino).toBeVisible({ timeout: ESPERA })
+  await foto(mestre, '1-sons-curto')
   await ana.getByRole('button', { name: 'Toque para ouvir' }).click()
+  await expect(doSino, 'ela clicou: o aviso do som curto sai junto, sem esperar').toHaveCount(0, { timeout: 3_000 })
   await expect(naoTocou, 'ela clicou e o som começou: o aviso sai').toHaveCount(0, { timeout: ESPERA })
 
   // O Repetir trocado com o som soando só vale no próximo toque.
@@ -257,6 +270,8 @@ test('Sol: escolher um período prende a cena, e o botão Luz e o Grupo dizem is
   await expect(presaDentro).toBeVisible()
   await elaVe('noite')
   await cabeNaPagina(presaDentro)
+  // Nenhum botão do canto (os Dados) tapa as chaves do balão.
+  await sol.getByRole('checkbox', { name: 'Brilho em volta da chama' }).click({ trial: true })
   await foto(mestre, '2-sol-interior-presa')
   await sol.getByRole('button', { name: 'Seguir o Período' }).click()
   await expect(presaDentro, 'solta, o aviso sai').toHaveCount(0)
@@ -359,7 +374,14 @@ test('Guarda e alarme: com a Furtividade desligada, os dois dizem que só valem 
   await cabeNaPagina(livro.getByRole('button', { name: 'Ligar a Furtividade' }))
   await foto(mestre, '4-alarme')
   await livro.getByRole('button', { name: 'Tocar agora' }).click()
-  await expect(mestre.getByRole('region', { name: 'Guardas' }).getByText('Você tocou o alarme.')).toBeVisible({ timeout: ESPERA })
+  const guardas = mestre.getByRole('region', { name: 'Guardas' })
+  await expect(guardas.getByText('Você tocou o alarme.')).toBeVisible({ timeout: ESPERA })
+  // O cartão fica no mapa, ao lado do livro: as abas seguem clicáveis.
+  for (const aba of await livro.getByRole('tab').all()) await aba.click({ trial: true })
+  const caixaDoCartao = await guardas.boundingBox()
+  const caixaDaMesa = await mestre.getByRole('complementary', { name: 'Livro da mesa' }).boundingBox()
+  expect((caixaDoCartao?.x ?? 0) + (caixaDoCartao?.width ?? Infinity), 'o cartão cabe entre os dois livros').toBeLessThanOrEqual(caixaDaMesa?.x ?? 0)
+  await foto(mestre, '4-cartao-dos-guardas')
   await livro.getByRole('button', { name: 'Ligar a Furtividade' }).click()
   await expect(doAlarme, 'ligada, o aviso sai').toHaveCount(0)
   await expect(livro.getByRole('checkbox', { name: 'Este é um alarme' }), 'o foco volta à chave do alarme').toBeFocused()
@@ -388,6 +410,13 @@ test('Porta: aberta, espiar diz por que está parado; trancada, "Abre por" diz q
   await expect(espiarDela).toHaveCount(0)
   await cabeNaPagina(aberta)
   await foto(mestre, '5-porta-aberta')
+  // O botão direito diz o mesmo.
+  await clicarNoMapa(mestre, { x: 275, y: 275 }, { button: 'right' })
+  const menuDaPorta = mestre.getByRole('menu', { name: 'Porta' })
+  await expect(menuDaPorta.getByRole('menuitem', { name: 'Não deixar espiar' })).toHaveAttribute('aria-disabled', 'true')
+  await expect(menuDaPorta.getByText('Só com a porta fechada: aberta, o jogador já vê o outro lado.')).toBeVisible()
+  await foto(mestre, '5-porta-aberta-menu')
+  await mestre.keyboard.press('Escape')
   await livro.getByRole('button', { name: 'Fechar a porta' }).click()
   await expect(aberta, 'fechada, o aviso sai').toHaveCount(0)
   await expect(espiar).toBeEnabled()
@@ -413,9 +442,41 @@ test('Porta: aberta, espiar diz por que está parado; trancada, "Abre por" diz q
   await expect(quemAbre).toContainText('Os dois lados')
 })
 
+/** O aviso está por cima de tudo no lugar dele, sem receber o clique nem o foco. */
+async function porCimaDoJogo(aviso: Locator): Promise<void> {
+  await expect(aviso).toBeVisible({ timeout: ESPERA })
+  await expect(aviso).toHaveCSS('pointer-events', 'none')
+  const acima = await aviso.evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    // Sem clique, o `elementFromPoint` não o acha: só nesta leitura ele volta a receber.
+    if (el instanceof HTMLElement) el.style.pointerEvents = 'auto'
+    const achado = document.elementFromPoint(left + width / 2, top + height / 2)
+    if (el instanceof HTMLElement) el.style.pointerEvents = ''
+    return { noAlto: achado === el, comFoco: el.contains(document.activeElement) }
+  })
+  expect(acima, 'nada cobre o aviso, e ele não tira o foco do jogo').toEqual({ noAlto: true, comFoco: false })
+}
+
+/** Sai da pesca como quem joga: Esc pausa (só com a linha na água), "Sair da pesca", e "Fechar" no cesto. */
+async function sairDaPesca(page: Page): Promise<void> {
+  const tela = page.locator('.lb-pesca')
+  await expect(async () => {
+    const botao = tela.getByRole('button', { name: /^(Sair da pesca|Fechar|Próximo lance|Ver o cesto)$/ }).first()
+    if (await botao.isVisible()) await botao.click({ timeout: 1_000 })
+    else if ((await tela.count()) > 0) await page.keyboard.press('Escape')
+    expect(await tela.count()).toBe(0)
+  }).toPass({ timeout: 45_000, intervals: [700] })
+}
+
 test('Enviar para cena: o mesmo nome nos três lugares, e a Ficha manda também o token da jogadora', async ({ page: mestre, browser, baseURL }) => {
-  test.setTimeout(240_000)
-  const rede = await abrirAMesa(mestre, mapa(), true)
+  test.setTimeout(300_000)
+  const poco = { x: 4 * GRADE + GRADE / 2, y: 4 * GRADE + GRADE / 2 }
+  const mesaDasDamas = { x: 5 * GRADE + GRADE / 2, y: 6 * GRADE + GRADE / 2 }
+  const novo = novoDesafio('d-pesca', 'pesca', { tipo: 'ponto', ...poco })
+  if (novo.minigame.jogo !== 'pesca') throw new Error('o desafio novo não é de pesca')
+  const pesca = { ...novo, nome: 'Poço', nomeProprio: true as const, minigame: { ...novo.minigame, entrada: 'pino' as const } }
+  const mesa = { id: 'mesa', src: '', ...mesaDasDamas, width: 2 * GRADE, height: GRADE, linkedMapPath: null, mobilia: 'mesaDeJogo' as const }
+  const rede = await abrirAMesa(mestre, mapa({ tokens: [LARA, NINA], desafios: [pesca], props: [mesa] }), true)
   const ana = await aAnaEntra(mestre, rede, browser, baseURL)
   const livro = livroDoMestre(mestre)
   const grupo = mestre.locator('#lb-rail-panel-room')
@@ -455,6 +516,57 @@ test('Enviar para cena: o mesmo nome nos três lugares, e a Ficha manda também 
   await expect(naCena(AVENTURA)).toBeVisible({ timeout: ESPERA })
   await mestre.keyboard.press('Control+y')
   await expect(naCena(CRIPTA)).toBeVisible({ timeout: ESPERA })
+  await mestre.keyboard.press('Control+z')
+  await expect(naCena(AVENTURA)).toBeVisible({ timeout: ESPERA })
+
+  // No meio da pesca, o mestre lê isso antes: Esperar não manda ninguém; Enviar mesmo assim, o aviso dela fica por cima do jogo.
+  const pergunta = mestre.getByRole('alertdialog', { name: 'Ana está pescando' })
+  const pelaCripta = async (): Promise<void> => {
+    await clicarNoMapa(mestre, LARA, { button: 'right' })
+    await mestre.getByRole('menuitem', { name: 'Enviar para cena' }).click()
+    await mestre.getByRole('menuitem', { name: new RegExp(CRIPTA) }).click()
+  }
+  const levada = ana.getByText('O mestre levou você para outro lugar').first()
+  await expect(levada, 'o aviso da primeira viagem já venceu').toHaveCount(0, { timeout: 90_000 })
+  const noPoco = await naTelaDaAna(ana, poco)
+  await ana.mouse.click(noPoco.x, noPoco.y)
+  await ana.getByRole('button', { name: 'Pescar', exact: true }).click()
+  await ana.getByRole('button', { name: 'Ir pescar' }).click()
+  await expect(ana.locator('.lb-pesca .pz-campo')).toBeVisible({ timeout: ESPERA })
+  await pelaCripta()
+  await expect(pergunta).toBeVisible()
+  await expect(pergunta.getByRole('button', { name: 'Esperar' })).toBeFocused()
+  await foto(mestre, '6-ana-esta-pescando')
+  await pergunta.getByRole('button', { name: 'Esperar' }).click()
+  await expect(pergunta).toHaveCount(0)
+  await expect(naCena(AVENTURA)).toBeVisible()
+  await pelaCripta()
+  await pergunta.getByRole('button', { name: 'Enviar mesmo assim' }).click()
+  await expect(naCena(CRIPTA)).toBeVisible({ timeout: ESPERA })
+  await porCimaDoJogo(levada)
+  await expect(ana.locator('.lb-pesca .pz-campo'), 'o jogo dela segue').toBeVisible()
+  await foto(ana, '6-aviso-na-pesca')
+
+  // Nas Damas com a Bia, o mesmo.
+  await mestre.keyboard.press('Control+z')
+  await expect(naCena(AVENTURA)).toBeVisible({ timeout: ESPERA })
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: 'Bia', viewport: TELA, espera: ESPERA })
+  await mestreAtribui(mestre, 'Bia', NINA.name)
+  await sairDaPesca(ana)
+  await expect(levada).toHaveCount(0, { timeout: 90_000 })
+  const naMesa = await naTelaDaAna(ana, mesaDasDamas)
+  await ana.mouse.click(naMesa.x, naMesa.y)
+  const convite = ana.getByRole('dialog', { name: 'Jogar nesta mesa' })
+  await convite.getByRole('radio', { name: 'Damas' }).click()
+  await convite.getByRole('checkbox', { name: 'Bia' }).click()
+  await convite.getByRole('button', { name: 'Desafiar' }).click()
+  await bia.getByRole('dialog', { name: /te desafia para Damas/ }).getByRole('button', { name: 'Aceitar' }).click()
+  await expect(ana.locator('section.jm-janela')).toBeVisible({ timeout: ESPERA })
+  await pelaCripta()
+  await mestre.getByRole('alertdialog', { name: 'Ana está jogando Damas' }).getByRole('button', { name: 'Enviar mesmo assim' }).click()
+  await porCimaDoJogo(levada)
+  await foto(ana, '6-aviso-nas-damas')
 })
 
 test('Grade: "Mostrar grade" abre a janela do mapa e o resto fica parado sem ela; a tela da Ana diz isso', async ({ page: mestre, browser, baseURL }) => {
@@ -480,9 +592,14 @@ test('Grade: "Mostrar grade" abre a janela do mapa e o resto fica parado sem ela
   await expect(motivo).toBeVisible()
   await expect(janela.getByLabel('Opacidade')).toBeDisabled()
   await expect(janela.getByRole('radio', { name: 'Tracejada' })).toBeDisabled()
+  // Parado e com cara de parado: os quatro ajustes apagados.
+  const apagados = janela.locator('.lb-regua-da-chave[data-apagada]')
+  await expect(apagados).toHaveCount(4)
+  for (const ajuste of await apagados.all()) await expect(ajuste).toHaveCSS('opacity', '0.5')
   await foto(mestre, '7-grade-escondida')
   await mostrar.check()
   await expect(motivo, 'à mostra, o aviso sai').toHaveCount(0)
+  await expect(apagados).toHaveCount(0)
   await janela.getByRole('radio', { name: 'Tracejada' }).click()
   await expect(janela.getByRole('radio', { name: 'Tracejada' })).toHaveAttribute('aria-checked', 'true')
   await foto(mestre, '7-grade-a-mostra')
@@ -565,6 +682,16 @@ async function verAteOFim(page: Page, janela: Locator, nome: string): Promise<vo
   await expect(deNovo, `${nome}: o exemplo tem de acabar sozinho`).toBeVisible({ timeout: 60_000 })
 }
 
+/** Esc fecha a demonstração já andando (o jogo não pode ter roubado o foco); depois abre de novo. */
+async function escNoMeio(page: Page, janela: Locator, abrir: () => Promise<void>): Promise<void> {
+  await page.waitForTimeout(3_000)
+  await expect(janela.getByRole('button', { name: 'Ver de novo' }), 'ainda no meio').toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(janela, 'Esc no meio fecha').toHaveCount(0, { timeout: 2_000 })
+  await abrir()
+  await expect(janela).toBeVisible()
+}
+
 test('Ver como é, nas fechaduras: o mestre vê cada uma na ficha da porta, e a Ana vê a dela sem gastar tentativa', async ({ page: mestre, browser, baseURL }) => {
   test.setTimeout(420_000)
   const fechadura = { tipo: 'cofre' as const, dificuldade: 'normal' as const }
@@ -596,6 +723,7 @@ test('Ver como é, nas fechaduras: o mestre vê cada uma na ficha da porta, e a 
     await livro.getByRole('button', { name: 'Ver como é' }).click()
     const janela = mestre.getByRole('dialog', { name: 'Ver como é' })
     await expect(janela).toBeVisible()
+    await escNoMeio(mestre, janela, () => livro.getByRole('button', { name: 'Ver como é' }).click())
     await verAteOFim(mestre, janela, nome.toLocaleLowerCase('pt-BR').replace(/[^a-z]+/g, '-'))
     await mestre.keyboard.press('Escape')
     await expect(janela).toHaveCount(0)
@@ -655,14 +783,58 @@ test('Ver como é, nos jogos: a Ana vê antes de pescar; o mestre vê na ficha d
     await ver.scrollIntoViewIfNeeded()
     if (jogo === 'alavanca' || jogo === 'bolha' || jogo === 'fogo') await expect(livro.getByText('Testar sozinho ainda não dá neste jogo')).toBeVisible()
     else await expect(livro.getByRole('button', { name: 'Testar sozinho' })).toBeEnabled()
+    if (jogo === 'pesca') {
+      const noSeloDela = livro.getByRole('radio', { name: 'O jogador começa no selo' })
+      await cabeNaPagina(noSeloDela.locator('span'))
+      await cabeNaPagina(noSeloDela)
+      await foto(mestre, '9-como-comeca')
+      await ver.scrollIntoViewIfNeeded()
+    }
     await foto(mestre, `9-ficha-${jogo}`)
     await ver.click()
     const janela = mestre.getByRole('dialog', { name: 'Ver como é' })
+    // A Bolha e o Fogo só pegavam o foco depois de carregar o jogo.
+    if (jogo === 'bolha' || jogo === 'fogo') await mestre.waitForTimeout(12_000)
+    await escNoMeio(mestre, janela, () => ver.click())
     await verAteOFim(mestre, janela, jogo)
+    // Nenhum botão do jogo que não faz nada: só os da janela, fora o campo da pesca e as setas da dança, que são o jogo.
+    await expect(janela.locator('.vce-palco button:not(.pz-campo, .dz-pad):visible')).toHaveCount(0)
+    await expect(janela.getByRole('button', { name: 'Fechar' })).toHaveCount(1)
     // O Fogo confere a partida a cada 50 passos (5 s): sem isto, um exemplo que acabasse ainda carregando passaria.
     if (jogo === 'fogo') expect(await mestre.evaluate(() => (window as unknown as { conferencias: number }).conferencias), 'o Fogo jogou, não só carregou').toBeGreaterThan(0)
-    await janela.getByRole('button', { name: 'Fechar' }).click()
-    await expect(janela).toHaveCount(0)
+    await mestre.keyboard.press('Escape')
+    await expect(janela, 'Esc no fim fecha').toHaveCount(0, { timeout: 2_000 })
     await foto(mestre, `9-depois-${jogo}`)
+  }
+
+  // "Testar sozinho": um clique e o jogo está na janela da Visão de jogador, sem chamar ninguém. A janela do desktop vira popup.
+  await mestre.evaluate(() => {
+    const tauri = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (comando: string, args?: Record<string, unknown>) => Promise<unknown> }
+    const antes = tauri.invoke
+    tauri.invoke = async (comando, args) => {
+      // A janela já aberta: o Rust a traz para a frente e responde que existe.
+      if (comando === 'mostrar_visao_jogador') return true
+      if (comando !== 'abrir_visao_jogador') return antes(comando, args)
+      return window.open(`/visao-jogador.html?sessao=${encodeURIComponent(String(args?.sessao ?? ''))}`, 'visao', 'popup,width=1100,height=720') !== null
+    }
+  })
+  let visao: Page | null = null
+  for (const { jogo, nome } of jogos.slice(0, 3)) {
+    await livro.getByRole('tab', { name: 'Jogos', exact: true }).click()
+    const paraALista = livro.getByRole('button', { name: /(^|para )Jogos$/ })
+    if (await paraALista.isVisible()) await paraALista.click()
+    await livro.getByRole('button', { name: new RegExp(nome) }).first().click()
+    if (visao === null) {
+      const popup = mestre.context().waitForEvent('page')
+      await livro.getByRole('button', { name: 'Testar sozinho' }).click()
+      visao = await popup
+    } else await livro.getByRole('button', { name: 'Testar sozinho' }).click()
+    await expect(visao.locator(`.lb-${jogo}`), `${jogo}: o jogo abre sozinho na janela`).toBeVisible({ timeout: 45_000 })
+    if (PRINTS !== '') await visao.screenshot({ path: `${PRINTS}/9-testar-sozinho-${jogo}.png` })
+    // Sai deste jogo antes do próximo, como quem testa um depois do outro com a janela aberta.
+    if (jogo === 'pesca') {
+      await visao.getByRole('button', { name: 'Ir pescar' }).click()
+      await sairDaPesca(visao)
+    } else if (jogo === 'tiro') await visao.getByRole('button', { name: 'Sair da barraca' }).click()
   }
 })

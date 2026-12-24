@@ -64,6 +64,20 @@
   transform: translateZ(0);
 }
 
+/*
+ * Quem joga aqui é a mão: "Pausar", "Fechar" e "Ver o cesto" do jogo seriam botões mortos, e o maior deles era o
+ * "Fechar" errado. Ficam só o campo da pesca (é nele que a barra se desenha) e as setas da dança, que acendem com a
+ * mão; elas perdem a cara de botão.
+ */
+.vce-palco button:not(.pz-campo, .dz-pad) {
+  display: none;
+}
+
+.vce-palco .dz-pad:not([data-on='1']) {
+  border-color: transparent;
+  background: none;
+}
+
 .vce-palco > .lb-alavanca,
 .vce-palco > .lb-bolha,
 .vce-palco > .lb-fogo {
