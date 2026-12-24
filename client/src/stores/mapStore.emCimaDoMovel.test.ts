@@ -48,7 +48,8 @@ describe('o que está em cima do móvel que sai, encolhe ou vira outro', () => {
       { nome: 'tipo menor', dono: mesa, emCima: postos, ficam: ['dono', 'solto', 'preso'], mexer: () => loja().trocarTipoDoMovel('dono', 'barril') },
       { nome: 'tipo que não segura nada', dono: mesa, emCima: postos, ficam: ['dono', 'solto', 'preso'], mexer: () => loja().trocarTipoDoMovel('dono', 'tapete') },
       { nome: 'versão menor', dono: pilha, emCima: naPilha, ficam: ['dono', 'solto', 'preso'], mexer: () => loja().trocarVersaoDoMovel('dono', 'fechada') },
-      { nome: 'trocar os móveis', dono: mesa, emCima: postos, ficam: ['preso'], mexer: () => { loja().mobiliarSala({ salaId: 'copa', modeloId: 'quarto', modo: 'trocar', vez: 1 }, 'interior:copa:1') } },
+      // A mesa secreta foi o mestre quem escondeu: desde 24/12 o Trocar não a tira (`regras/interior/citados.ts`).
+      { nome: 'trocar os móveis', dono: mesa, emCima: postos, ficam: ['dono', 'preso'], mexer: () => { loja().mobiliarSala({ salaId: 'copa', modeloId: 'quarto', modo: 'trocar', vez: 1 }, 'interior:copa:1') } },
       { nome: 'apagar a sala da planta', dono: { ...mesa, planta: { casa: 'copa' } }, emCima: postos, ficam: ['solto', 'preso'], mexer: () => loja().removeRegion('copa') },
       { nome: 'item que vira pino', dono: mesa, emCima: [POCAO], ficam: ['dono'], mexer: () => loja().trocarFormaDoItem('pocao', 'pino') },
     ]
