@@ -104,8 +104,9 @@ const ESTREITAR = [1, 0.95, 0.9] as const
 const NA_PAREDE_DE_PROPOSITO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['cartazDeProcurado', 'esteiraDePalha', 'latrinaDeCela', 'palcoDeBardo'])
 
 /** Só as paredes, com as das portas: o tapete não passa por baixo do batente. */
-function paredesDoDesenho(cx: ContextoDaPosicao | null): ContextoDaPosicao | null {
-  return cx === null ? null : { paredes: [...cx.paredes, ...cx.portas], portas: [], lado: cx.lado, outras: [] }
+function paredesDoDesenho({ paredes, lado }: GradeDaSala): ContextoDaPosicao | null {
+  if (paredes === undefined) return null
+  return { paredes: [...paredes.filter((w) => !w.porta), ...paredes.filter((w) => w.porta)], portas: [], lado, outras: [] }
 }
 
 /**
@@ -160,7 +161,7 @@ export function conferirNoMundo(grade: GradeDaSala, pecas: readonly PecaPosta[],
   const aceitas: PecaPosta[] = []
   const recusadas: PecaPosta[] = []
   const barram: RetanguloGirado[] = [...fixos]
-  const paredes = paredesDoDesenho(cx)
+  const paredes = paredesDoDesenho(grade)
   pecas.forEach((p, k) => {
     const pelaPegada = !tudoPeloDesenho && NA_PAREDE_DE_PROPOSITO.has(p.tipo)
     if (chao[k]) {
