@@ -922,7 +922,7 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -931,7 +931,7 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -3277,7 +3277,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -3286,7 +3286,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -5293,7 +5293,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -5302,7 +5302,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -7431,7 +7431,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -7440,7 +7440,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -9413,7 +9413,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -9422,7 +9422,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -11517,7 +11517,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -11526,7 +11526,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -13606,7 +13606,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -13615,7 +13615,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -15703,7 +15703,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -15712,7 +15712,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -17802,7 +17802,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -17811,7 +17811,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -19785,7 +19785,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -19794,7 +19794,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -21794,7 +21794,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -21803,7 +21803,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -23825,7 +23825,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -23834,7 +23834,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -26285,7 +26285,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -26294,7 +26294,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -28377,7 +28377,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -28386,7 +28386,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -30556,7 +30556,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -30565,7 +30565,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -32908,7 +32908,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -32917,7 +32917,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -35101,7 +35101,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -35110,7 +35110,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -37171,7 +37171,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -37180,7 +37180,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -39443,7 +39443,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -39452,7 +39452,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -41688,7 +41688,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -41697,7 +41697,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -43909,7 +43909,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -43918,7 +43918,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -46198,7 +46198,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -46207,7 +46207,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>
@@ -48424,7 +48424,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
-<p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
+<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -48433,7 +48433,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-dica" type="checkbox">
 </span>
 </label>
-<p id="<id>-dica" class="lb-field__hint">Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.</p>
+<p id="<id>-dica" class="lb-field__hint">Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.</p>
 </div>
 <div class="lb-field" data-rastros-da-cena="">
 <h2 class="lb-eyebrow">Rastros</h2>

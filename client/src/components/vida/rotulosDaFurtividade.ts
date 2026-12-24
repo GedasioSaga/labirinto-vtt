@@ -12,6 +12,7 @@ export const ROTULO_DA_FURTIVIDADE = 'Furtividade'
 export const DICA_DA_FURTIVIDADE = {
   ligada: 'Os jogadores veem o anel do passo, o medidor dos guardas, "Te viram" e a borda; jogam pedra e acendem a lanterna.',
   desligada: 'Desligada: o guarda que vê alguém só avisa você. Nada disso aparece para os jogadores.',
+  desligadaSemGuarda: 'Desligada: nada aparece para os jogadores. Ligada, vale mesmo sem guarda nesta cena: eles veem o anel do passo, jogam pedra e acendem a lanterna.',
 } as const
 
 export const ROTULOS_DOS_AJUSTES = {

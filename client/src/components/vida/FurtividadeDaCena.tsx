@@ -51,7 +51,7 @@ export function FurtividadeDaCena() {
     <div className="lb-field lb-furtividade">
       <Toggle label={ROTULO_DA_FURTIVIDADE} checked={f.ligada} describedBy={`${id}-dica`} onChange={ligar} />
       <p id={`${id}-dica`} className="lb-field__hint">
-        {f.ligada ? DICA_DA_FURTIVIDADE.ligada : DICA_DA_FURTIVIDADE.desligada}
+        {DICA_DA_FURTIVIDADE[f.ligada ? 'ligada' : guardas === 0 ? 'desligadaSemGuarda' : 'desligada']}
       </p>
       {porque !== null && (
         <p className="lb-furtividade__porque" role="status">
