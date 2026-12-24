@@ -21,7 +21,7 @@ import { variantesQueServem } from '../variantes'
 import { comAsCamasCertas, faltasDeCama, type OndeFicamAsCamas } from './camasDoQuarto'
 import type { PlantaGerada } from './gerador'
 import { FORA_DA_PLANTA, mobiliarOComodo, type PedidoDoComodo } from './mobiliaDoComodo'
-import { jeitosDaMesa, mesaPrincipal } from './mesaDaCasa'
+import { comMaisUmNaParede, dosDoisLados, jeitosDaMesa, mesaPrincipal } from './mesaDaCasa'
 import { ANEXOS_DE_TRABALHO, type ComodoDoPrograma } from './programa'
 
 /*
@@ -174,9 +174,11 @@ function comOQueEstavaEmCima(pecas: readonly PecaPosta[], fica: (p: PecaPosta, n
   return pecas.filter((p, n) => (p.emCima === true ? !saem.some((s) => embaixoDe(p, s)) : true) && fica(p, n))
 }
 
-/** O tapete de sala e de quarto fica debaixo de um móvel, que pisa nele com pelo menos esta parte da pegada. */
-const PISA_NO_TAPETE = 0.25
+/** O tapete de sala e de quarto fica debaixo de um móvel, que pisa nele com pelo menos esta parte da pegada (a prova pede 0,25; a folga é da quina que só encosta). */
+const PISA_NO_TAPETE = 0.3
 const TAPETES_DE_BAIXO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['tapete', 'tapeteLongo'])
+/** A esteira de palha é a cama de quem dorme nela, ou o tapete da casa pobre: aí a peça se chama tapete. */
+const ehTapeteDeBaixo = (p: PecaPosta): boolean => TAPETES_DE_BAIXO.has(p.tipo) || (p.tipo === 'esteiraDePalha' && p.peca.split(':')[0] === 'tapete')
 
 /** Sem o tapete que ficou sozinho no chão (24/12/2026: no quarto das crianças ele sobrava longe das camas). */
 function semTapeteSolto(g: GradeDaSala, pecas: readonly PecaPosta[]): PecaPosta[] {
@@ -187,7 +189,7 @@ function semTapeteSolto(g: GradeDaSala, pecas: readonly PecaPosta[]): PecaPosta[
   }
   const pisam = pecas.filter((p) => p.emCima !== true && !ehMovelDoChao(p.tipo)).map(caixa)
   return pecas.filter((p) => {
-    if (!TAPETES_DE_BAIXO.has(p.tipo)) return true
+    if (!ehTapeteDeBaixo(p)) return true
     const [x1, y1, x2, y2] = caixa(p)
     return pisam.some(([a1, b1, a2, b2]) => Math.max(0, Math.min(x2, a2) - Math.max(x1, a1)) * Math.max(0, Math.min(y2, b2) - Math.max(y1, b1)) >= PISA_NO_TAPETE * (a2 - a1) * (b2 - b1))
   })
@@ -259,36 +261,76 @@ function variantesDasTentativas(recorte: GradeDaSala, modelo: ModeloDeInterior, 
   return [comodo.variante, ...outras.map((v) => v.id)]
 }
 
-/** O que barra uma peça nova neste cômodo: as paredes, as portas, o que já estava e as outras peças. */
+/**
+ * As casas coladas às portas do cômodo, como se um móvel já estivesse nelas: quem entra precisa de onde pisar (24/12/2026:
+ * a cama de casal e a cadeira a mais paravam ali).
+ */
+const frentesDasPortas = (g: GradeDaSala): ContextoDaPosicao['outras'] =>
+  [...new Set(g.portas.flatMap((p) => p.frente[0] ?? []))].map((i) => {
+    const meio = { x: g.quadro.origem.x + ((i % g.colunas) + 0.5) * g.lado, y: g.quadro.origem.y + (Math.floor(i / g.colunas) + 0.5) * g.lado }
+    return { ...doQuadroAoMundo(g.quadro, meio), largura: g.lado, altura: g.lado, giro: g.quadro.giro }
+  })
+
+/** O que barra uma peça nova neste cômodo: as paredes, as portas e a frente delas, o que já estava e as outras peças. */
 const ondeCabe = (recorte: GradeDaSala, fixos: ContextoDaPosicao['outras']): OndeFicamAsCamas => {
   const cx = contextoDaGrade(recorte)
-  return { contexto: cx === null ? null : { ...cx, lado: recorte.lado, outras: fixos }, lado: recorte.lado, naoBarra: (p) => p.emCima === true || ehMovelDoChao(p.tipo) || ehMovelDeCimaDaMesa(p.tipo) }
+  return { contexto: cx === null ? null : { ...cx, lado: recorte.lado, outras: [...fixos, ...frentesDasPortas(recorte)] }, lado: recorte.lado, naoBarra: (p) => p.emCima === true || ehMovelDoChao(p.tipo) || ehMovelDeCimaDaMesa(p.tipo) }
+}
+
+/** As faltas de quem tirou móvel demais: um a mais na parede resolve. */
+const CHAO_VAZIO: ReadonlySet<string> = new Set(['ocupacaoMinima', 'maiorVazio'])
+
+export interface PedidoDaMesa {
+  readonly pede: number
+  /** A cadeira que se soma quando a mesa ainda não tem nenhuma. */
+  readonly cadeira: TipoMobilia
+  /** Os móveis de parede que enchem o cômodo que perdeu cadeiras. */
+  readonly apoio: readonly TipoMobilia[]
+  readonly epoca: PedidoDoComodo['epoca']
 }
 
 /**
- * O cômodo com `pede` lugares à mesa (`mesaDaCasa.ts`), já com as paredes no mapa. O que sobra ou falta se acerta só
- * quando toda cadeira continua à mão e a régua do Mobiliar não acusa nada a mais: senão o cômodo fica como estava.
+ * O cômodo com `pede` lugares à mesa (`mesaDaCasa.ts`), já com as paredes no mapa, e as cadeiras dos dois lados dela. O
+ * que sobra ou falta se acerta só quando toda cadeira continua à mão e a régua do Mobiliar não acusa nada a mais: senão
+ * o cômodo fica como estava.
  */
-export function comAMesaDaCasa(mapa: MapaDaGrade, sala: Region, modelo: ModeloDeInterior, feita: SalaMobiliada, pede: number, cadeira: TipoMobilia, epoca: PedidoDoComodo['epoca']): SalaMobiliada {
+export function* comAMesaDaCasa(mapa: MapaDaGrade, sala: Region, modelo: ModeloDeInterior, feita: SalaMobiliada, { pede, cadeira, apoio, epoca }: PedidoDaMesa): EmFatias<SalaMobiliada> {
   const comSala: MapaDaGrade = { ...mapa, regions: [...mapa.regions, sala] }
   const fixos = objetosDaSala(comSala, sala).map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }))
   const { recorte, arranjo } = feita
-  const faltas = (pecas: readonly PecaPosta[]): number => {
+  const cabem = ondeCabe(recorte, fixos)
+  /** Quantas faltas o cômodo tem com estas peças, quantos assentos sem chegada, e se todas são de chão vazio demais. */
+  const conferir = (pecas: readonly PecaPosta[]): { readonly faltas: number; readonly longe: number; readonly soVazio: boolean } => {
     const moveis = pecas.map((p, n) => movelDaPeca(p, mapa.grid, `conta-${n}`, recorte.piso))
-    const daRegua = ehModeloDaRegua(modelo.id) ? (conferirSala({ mapa: { ...comSala, props: [...comSala.props, ...moveis] }, salaId: sala.id, modelo: modelo.id, epoca })?.length ?? 0) : 0
-    return daRegua + assentosSemChegada(comSala, sala, moveis).size
+    const daRegua = ehModeloDaRegua(modelo.id) ? (conferirSala({ mapa: { ...comSala, props: [...comSala.props, ...moveis] }, salaId: sala.id, modelo: modelo.id, epoca }) ?? []) : []
+    const longe = assentosSemChegada(comSala, sala, moveis).size
+    return { faltas: daRegua.length + longe, longe, soVazio: longe === 0 && daRegua.every((f) => CHAO_VAZIO.has(f.regra)) }
   }
-  const antes = faltas(arranjo.pecas)
-  const longe = (n: number): number => Math.abs(n - pede)
+  const antes = conferir(arranjo.pecas)
+  /** Não piora o cômodo; e uma falta da régua a menos não paga um assento a que ninguém chega. */
+  const serve = (conta: { readonly faltas: number; readonly longe: number }): boolean => conta.faltas <= antes.faltas && conta.longe <= antes.longe
+  const pronta = (pecas: readonly PecaPosta[]): SalaMobiliada => {
+    const lados = dosDoisLados(pecas, cabem)
+    return { ...feita, arranjo: { ...arranjo, pecas: lados !== null && serve(conferir(lados)) ? lados : pecas } }
+  }
+  const distancia = (n: number): number => Math.abs(n - pede)
   const atual = mesaPrincipal(arranjo.pecas, recorte.lado)?.lugares ?? 0
   // Do certo para o mais perto dele que couber, e só o que melhora.
-  for (const n of Array.from({ length: Math.max(pede, atual) }, (_, k) => k + 1).filter((n) => longe(n) < longe(atual)).sort((a, b) => longe(a) - longe(b))) {
-    for (const jeito of jeitosDaMesa(arranjo.pecas, n, cadeira, ondeCabe(recorte, fixos))) {
-      const pecas = comOQueSaiu(arranjo.pecas, jeito)
-      if (faltas(pecas) <= antes) return { ...feita, arranjo: { ...arranjo, pecas } }
+  for (const n of Array.from({ length: Math.max(pede, atual) }, (_, k) => k + 1).filter((n) => distancia(n) < distancia(atual)).sort((a, b) => distancia(a) - distancia(b))) {
+    for (const jeito of jeitosDaMesa(arranjo.pecas, n, cadeira, cabem)) {
+      const pecas = semTapeteSolto(recorte, comOQueSaiu(arranjo.pecas, jeito))
+      const conta = conferir(pecas)
+      yield
+      if (serve(conta)) return pronta(pecas)
+      if (!conta.soVazio) continue
+      for (const cheio of comMaisUmNaParede(pecas, apoio, cabem)) {
+        const comApoio = conferir(cheio)
+        yield
+        if (serve(comApoio)) return pronta(cheio)
+      }
     }
   }
-  return feita
+  return pronta(arranjo.pecas)
 }
 
 /** As peças de depois, sem o que estava em cima de quem saiu. */

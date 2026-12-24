@@ -1,4 +1,4 @@
-import type { Prop, Region, Wall } from '../../../types/map'
+import type { Prop, Region, TipoMobilia, Wall } from '../../../types/map'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { acabarNoMundo } from '../acabamento/indice'
 import { movelDaPeca } from '../aplicar'
@@ -20,7 +20,7 @@ import { comAsPortasFechadas } from './portas'
 import { comPortasDeFora, portasDeFora, type ContornoComPortas } from './portasDeFora'
 import type { ComodoDoPrograma } from './programa'
 import { recorteDoComodo } from './recorteDoComodo'
-import { comAMesaDaCasa, mapaEmVolta, deUmaVez, mobiliarComoSala, mobiliarOQuintalEmL, salaDoComodo, type EmFatias, type PedidoDaSalaDoComodo, type SalaMobiliada } from './salaDoComodo'
+import { comAMesaDaCasa, mapaEmVolta, deUmaVez, mobiliarComoSala, mobiliarOQuintalEmL, salaDoComodo, type EmFatias, type PedidoDaMesa, type PedidoDaSalaDoComodo, type SalaMobiliada } from './salaDoComodo'
 
 /*
  * A PLANTA APLICADA (P5, §3 e §5 do plano): o resultado puro que a store do P6 põe no mapa num passo só. As paredes
@@ -119,7 +119,7 @@ interface CasaComParedes {
   /** Os móveis do cômodo `k`, feitos agora ou já guardados; `null` = o cômodo não leva móvel (corredor, hall). */
   readonly mobiliar: (k: number) => EmFatias<SalaMobiliada | null>
   /** Com todos os cômodos prontos: um lugar à mesa para cada um que dorme na casa. */
-  readonly comAMesa: (salas: readonly (SalaMobiliada | null)[]) => readonly (SalaMobiliada | null)[]
+  readonly comAMesa: (salas: readonly (SalaMobiliada | null)[]) => EmFatias<readonly (SalaMobiliada | null)[]>
 }
 
 /** A casa com as paredes da planta postas e o Mobiliar de cada cômodo à mão; `null` = a sala não existe no mapa. */
@@ -154,7 +154,7 @@ function casaComParedes(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGer
     mobiliadas.set(k, feita)
     return feita
   }
-  const comAMesa = (salas: readonly (SalaMobiliada | null)[]): readonly (SalaMobiliada | null)[] => {
+  const comAMesa = function* (salas: readonly (SalaMobiliada | null)[]): EmFatias<readonly (SalaMobiliada | null)[]> {
     const jaFeitas = COM_A_MESA.get(mobiliadas)
     if (jaFeitas !== undefined) return jaFeitas
     // A esteira da sala é tapete; sem quarto nenhum (a casa de um cômodo), a cama é a da sala.
@@ -165,19 +165,26 @@ function casaComParedes(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGer
     const usos = planta.comodos.map((c) => ONDE_SE_COME.indexOf(c.comodo.uso))
     // -1 = não se come aqui; 0 = dá para comer, mas ainda não há mesa.
     const lugares = salas.map((feita, k) => (feita === null || usos[k] < 0 ? -1 : (mesaPrincipal(feita.arranjo.pecas, grade.lado)?.lugares ?? 0)))
-    const [daMesa] = lugares.map((_, k) => k).filter((k) => lugares[k] >= 0).sort((a, b) => lugares[b] - lugares[a] || usos[a] - usos[b])
-    const certas = salas.map((feita, k) => {
-      const modelo = modeloDe(k)
-      const comoSala = salaDoComodo(sala, grade, planta, k)
-      // As outras mesas da casa só perdem os lugares a mais.
-      if (feita === null || modelo === undefined || comoSala === null || lugares[k] < 0 || (k !== daMesa && lugares[k] <= pede)) return feita
-      return comAMesaDaCasa(comParedes, comoSala, modelo, feita, pede, pedido.padrao === 'pobre' ? 'banqueta' : 'cadeira', pedido.epoca)
-    })
+    const candidatas = lugares.map((_, k) => k).filter((k) => lugares[k] >= 0).sort((a, b) => lugares[b] - lugares[a] || usos[a] - usos[b])
+    const daMesa: PedidoDaMesa = { pede, cadeira: pedido.padrao === 'pobre' ? 'banqueta' : 'cadeira', apoio: APOIO_NA_PAREDE[pedido.padrao === 'pobre' ? 'pobre' : pedido.epoca], epoca: pedido.epoca }
+    const certas = [...salas]
+    let achou = false
+    // Na sala em que não cabe a mesa da casa, come-se na cozinha. As outras mesas só perdem os lugares a mais.
+    for (const k of candidatas) {
+      const [feita, modelo, comoSala] = [salas[k], modeloDe(k), salaDoComodo(sala, grade, planta, k)]
+      if (feita === null || modelo === undefined || comoSala === null) continue
+      const certa: SalaMobiliada = yield* comAMesaDaCasa(comParedes, comoSala, modelo, feita, achou && lugares[k] <= pede ? { ...daMesa, pede: lugares[k] } : daMesa)
+      certas[k] = certa
+      achou ||= mesaPrincipal(certa.arranjo.pecas, grade.lado)?.lugares === pede
+    }
     COM_A_MESA.set(mobiliadas, certas)
     return certas
   }
   return { sala, contorno, paredes, portas, comAMesa, falta: (k) => modeloDe(k) !== undefined && !mobiliadas.has(k), mobiliar }
 }
+
+/** O que se encosta na parede da sala que perdeu cadeiras. */
+const APOIO_NA_PAREDE: Readonly<Record<'pobre' | Epoca, readonly TipoMobilia[]>> = { pobre: ['barril', 'bau'], medieval: ['aparador', 'bau', 'barril'], moderno: ['aparador', 'estanteDeLivros', 'bau'] }
 
 /**
  * Mobilia a planta um cômodo por vez e guarda: cada passo do gerador é um pedaço de um cômodo, e quem chama respira entre eles. Depois
@@ -193,7 +200,7 @@ export function* mobiliarAosPoucos(mapa: MapaDaGrade, grade: GradeDaSala, planta
     yield* casa.mobiliar(k)
     yield
   }
-  casa.comAMesa(planta.comodos.map((_, k) => deUmaVez(casa.mobiliar(k))))
+  yield* casa.comAMesa(planta.comodos.map((_, k) => deUmaVez(casa.mobiliar(k))))
 }
 
 /**
@@ -206,7 +213,7 @@ export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: Pla
   const { contorno, paredes, portas, sala } = casa
   const moveis: Prop[] = []
   const comodos: ComodoMobiliado[] = []
-  const salas = casa.comAMesa(planta.comodos.map((_, k) => deUmaVez(casa.mobiliar(k))))
+  const salas = deUmaVez(casa.comAMesa(planta.comodos.map((_, k) => deUmaVez(casa.mobiliar(k)))))
   salas.forEach((feita, k) => {
     if (feita === null) return
     const ids: string[] = []

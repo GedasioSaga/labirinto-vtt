@@ -3,11 +3,12 @@ import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { gradeDaSala } from '../gradeDaSala'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from '../salasDeProva.fixture'
 import { ladoDaPorta, portaPrincipal } from '../zonas'
+import type { ContextoDaPosicao } from '../../posicaoValida'
 import { aplicarPlanta } from './aplicarPlanta'
-import { faltasDeCama, leitosDa } from './camasDoQuarto'
+import { faltasDeCama, leitosDa, type OndeFicamAsCamas } from './camasDoQuarto'
 import { gerarPlantas, type PlantaGerada } from './gerador'
-import { LUGARES_ATE, mesaPrincipal, ONDE_SE_COME } from './mesaDaCasa'
-import { programaDaCasa, type TipoDeCasa } from './programa'
+import { dosDoisLados, LUGARES_ATE, mesaPrincipal, ONDE_SE_COME } from './mesaDaCasa'
+import { casaQueOLotePede, programaDaCasa, type TipoDeCasa } from './programa'
 import { porQueNaoServe } from './tipoDaCasa'
 import { arestasDasPortas } from './vaoDaPorta'
 
@@ -17,6 +18,8 @@ import { arestasDasPortas } from './vaoDaPorta'
  */
 
 const PORTA_EMBAIXO = 2
+/** Cada teste gera e mobilia casas inteiras: 2 s com a máquina livre, mais de 10 com ela cheia. */
+const ESPERA_MS = 60_000
 
 function plantas(tipo: TipoDeCasa, epoca: Epoca, padrao: PadraoDaZona, largura: number, altura: number) {
   const { mapa, salaId } = salaDeProva({ nome: tipo, pontos: retangulo(largura, altura), portas: [{ aresta: PORTA_EMBAIXO, casa: Math.floor(largura / 2) }] })
@@ -40,7 +43,7 @@ describe('o conselho dos cômodos', () => {
       expect(p.comodos[loja].casas).toContain(casa.entrada.casa)
       if (deposito >= 0) expect(p.portas.some((d) => d.comodos.includes(loja) && d.comodos.includes(deposito))).toBe(true)
     }
-  })
+  }, ESPERA_MS)
 
   it('camas paralelas com passagem, cama de casal no quarto do casal, e à mesa um lugar para cada um que dorme', () => {
     const casa = plantas('familia', 'medieval', 'medio', 20, 13)
@@ -55,7 +58,33 @@ describe('o conselho dos cômodos', () => {
       if (lugares === Math.min(LUGARES_ATE, leitos)) certas += 1
     }
     expect(certas, 'uma planta pode não ter lugar para mais uma cadeira').toBeGreaterThanOrEqual(casa.plantas.length - 1)
-  })
+  }, ESPERA_MS)
+
+  it('o quintal não passa da casa em nenhum tipo, e a planta pobre num terreno enorme enche os tetos dela', () => {
+    const casas = [['mercador', 'medio', 22, 13], ['senhor', 'rico', 22, 13], ['familia', 'medio', 18, 12], ['familia', 'pobre', 31, 15]] as const
+    for (const [tipo, padrao, largura, altura] of casas) {
+      const { plantas: daCasa } = plantas(tipo, 'medieval', padrao, largura, altura)
+      expect(daCasa.length, `${tipo} ${largura}x${altura}`).toBeGreaterThanOrEqual(3)
+      for (const p of daCasa) {
+        const quintal = p.comodos.filter((c) => c.comodo.uso === 'quintal').reduce((s, c) => s + c.casas.length, 0)
+        const casa = largura * altura - quintal
+        expect(casa >= quintal || casa >= casaQueOLotePede(p.programa), `${tipo} ${largura}x${altura}: quintal ${quintal}, casa ${casa}`).toBe(true)
+        if (tipo !== 'familia' || padrao !== 'pobre') expect(quintal).toBeLessThanOrEqual(casa)
+      }
+    }
+  }, ESPERA_MS)
+
+  it('as banquetas em fila passam para os dois lados da mesa, e sem lugar do outro lado ficam onde estão', () => {
+    const lado = GRADE_DE_PROVA
+    const mesa = { peca: 'mesa', tipo: 'mesa' as const, x: 5 * lado, y: 5 * lado, largura: 2 * lado, altura: lado, giro: 0 }
+    const fila = [-0.7, 0, 0.7].map((d) => ({ peca: 'mesa', tipo: 'banqueta' as const, x: (5 + d) * lado, y: 5.8 * lado, largura: 0.5 * lado, altura: 0.5 * lado, giro: 180 }))
+    const onde = (outras: ContextoDaPosicao['outras']): OndeFicamAsCamas => ({ contexto: { paredes: [], portas: [], outras, lado }, lado, naoBarra: () => false })
+    const depois = dosDoisLados([mesa, ...fila], onde([])) ?? []
+    expect(depois.filter((p) => p.tipo === 'banqueta' && p.y < mesa.y).map((p) => p.giro)).toEqual([0])
+    expect(depois.filter((p) => p.tipo === 'banqueta' && p.y > mesa.y)).toHaveLength(2)
+    const parede = { x: 5 * lado, y: 4.2 * lado, largura: 6 * lado, altura: 0.6 * lado, giro: 0 }
+    expect(dosDoisLados([mesa, ...fila], onde([parede]))).toBeNull()
+  }, ESPERA_MS)
 
   it('cada tipo diz por que não serve, e o apartamento nunca tem quintal', () => {
     expect(porQueNaoServe('familia', 'medieval', 'pobre', 465)).toBeNull()
@@ -67,7 +96,7 @@ describe('o conselho dos cômodos', () => {
     const { plantas: doPredio } = plantas('apartamento', 'moderno', 'medio', 12, 9)
     expect(doPredio.length).toBeGreaterThan(0)
     for (const p of doPredio) expect(usosDe(p)).not.toContain('quintal')
-  })
+  }, ESPERA_MS)
 })
 
 const novoId = (): (() => string) => {

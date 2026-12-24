@@ -23,6 +23,15 @@ const PASSAGEM = 0.97
 const PASSO = 0.25
 /** Duas camas são paralelas até este giro de diferença, em graus. */
 const TORTA = 5
+/**
+ * A largura da cama de casal onde a inteira não passa. Num quarto de três casas com a porta no meio, as duas casas da cama
+ * e a meia parede de cada lado entram um dedo na casa da porta: com 1,8 de largura ela cabe sem tapar nada.
+ */
+const CAMA_ESTREITA = 0.9
+/** Os postes da cama de dossel passam da pegada dela: rente à parede, eles saíam do outro lado. Em casas. */
+const FOLGA_DOS_POSTES = 0.08
+/** O casal sem cama de casal pesa mais que o quarto um pouco vazio: a cama grande tira o que estava no lugar dela. */
+const CASAL_SEM_CAMA = 3
 
 interface Caixa {
   readonly x1: number
@@ -57,7 +66,7 @@ function combinam(a: PecaPosta, b: PecaPosta, lado: number): boolean {
 export function faltasDeCama(pecas: readonly PecaPosta[], variante: string | undefined, lado: number): number {
   const camas = pecas.filter((p) => leitosDa(p.tipo) > 0)
   const juntas = camas.filter((a, n) => camas.slice(n + 1).some((b) => !combinam(a, b, lado))).length
-  return juntas + (pedeCamaDeCasal(variante) && !camas.some((p) => DE_CASAL.has(p.tipo)) ? 1 : 0)
+  return juntas + (pedeCamaDeCasal(variante) && !camas.some((p) => DE_CASAL.has(p.tipo)) ? CASAL_SEM_CAMA : 0)
 }
 
 export interface OndeFicamAsCamas {
@@ -67,13 +76,38 @@ export interface OndeFicamAsCamas {
   readonly naoBarra: (p: PecaPosta) => boolean
 }
 
+/** A cama de dossel afastada das paredes até os postes dela caberem dentro do quarto; sem lugar válido ela fica. */
+function comOsPostesDentro(pecas: readonly PecaPosta[], contexto: ContextoDaPosicao | null, lado: number): PecaPosta[] {
+  const cantos = contexto?.sala ?? []
+  if (contexto === null || cantos.length === 0) return [...pecas]
+  const [xs, ys] = [cantos.map((c) => c.x), cantos.map((c) => c.y)]
+  const preso = (v: number, de: number, ate: number): number => (de > ate ? v : Math.min(ate, Math.max(de, v)))
+  return pecas.map((p) => {
+    if (p.tipo !== 'camaDeDossel') return p
+    const deLado = Math.round(p.giro / 90) % 2 !== 0
+    const [meiaX, meiaY] = [(deLado ? p.altura : p.largura) / 2 + FOLGA_DOS_POSTES * lado, (deLado ? p.largura : p.altura) / 2 + FOLGA_DOS_POSTES * lado]
+    const x = preso(p.x, Math.min(...xs) + meiaX, Math.max(...xs) - meiaX)
+    const y = preso(p.y, Math.min(...ys) + meiaY, Math.max(...ys) - meiaY)
+    const lugar = x === p.x && y === p.y ? null : noLugarValido({ ...p, x, y }, contexto)
+    return lugar === null ? p : { ...p, x: lugar.x, y: lugar.y }
+  })
+}
+
 /** Conserta as camas do cômodo: a de solteiro do casal vira de casal, e a segunda vai para o lado da primeira ou sai. */
-export function comAsCamasCertas(pecas: readonly PecaPosta[], variante: string | undefined, { contexto, lado, naoBarra }: OndeFicamAsCamas): PecaPosta[] {
+export function comAsCamasCertas(pecas: readonly PecaPosta[], variante: string | undefined, onde: OndeFicamAsCamas): PecaPosta[] {
+  return comOsPostesDentro(camasNoLugar(pecas, variante, onde), onde.contexto, onde.lado)
+}
+
+function camasNoLugar(pecas: readonly PecaPosta[], variante: string | undefined, { contexto, lado, naoBarra }: OndeFicamAsCamas): PecaPosta[] {
   if (contexto === null) return [...pecas]
   const cabe = (p: PecaPosta, entre: readonly PecaPosta[]): boolean => posicaoValida(p, { ...contexto, outras: [...contexto.outras, ...entre.filter((q) => !naoBarra(q))] }).ok
   let atuais = [...pecas]
   const primeira = atuais.find((p) => leitosDa(p.tipo) > 0)
-  if (primeira === undefined) return atuais
+  if (primeira === undefined) {
+    // O arranjo do quarto pequeno saiu sem cama nenhuma: a do casal entra, e sai quem estava onde ela fica.
+    const cama = pedeCamaDeCasal(variante) ? camasDeCasal('cama', contexto, lado)[0] : undefined
+    return cama === undefined ? atuais : [...atuais.filter((p) => naoBarra(p) || vaoEntre(p, cama) >= 0), cama]
+  }
   if (pedeCamaDeCasal(variante) && !atuais.some((p) => DE_CASAL.has(p.tipo))) {
     const semEla = atuais.filter((p) => p !== primeira)
     const nova = deCasalNoLugar(primeira, lado, (p) => cabe(p, semEla))
@@ -123,16 +157,28 @@ function deCasalNoLugar(p: PecaPosta, lado: number, cabe: (p: PecaPosta) => bool
 
 /** A cama de casal com a cabeceira em outra parede do quarto, o mais perto de onde a de solteiro estava; `null` = não cabe. */
 function deCasalNoutraParede(p: PecaPosta, contexto: ContextoDaPosicao, lado: number): PecaPosta | null {
+  return camasDeCasal(p.peca, contexto, lado).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0] ?? null
+}
+
+/** Os lugares da cama de casal no quarto; a estreita só quando a inteira não tem nenhum. */
+function camasDeCasal(peca: string, contexto: ContextoDaPosicao, lado: number): PecaPosta[] {
+  const inteiras = naParede(peca, 'camaDeCasal', contexto, lado)
+  return inteiras.length > 0 ? inteiras : naParede(peca, 'camaDeCasal', contexto, lado, CAMA_ESTREITA)
+}
+
+/** Os lugares da peça de costas para uma parede do cômodo, de um quarto em um quarto de casa. */
+export function naParede(peca: string, tipo: TipoMobilia, contexto: ContextoDaPosicao, lado: number, largura = 1): PecaPosta[] {
   const cantos = contexto.sala ?? []
-  if (cantos.length === 0) return null
+  if (cantos.length === 0) return []
   const [xs, ys] = [cantos.map((c) => c.x), cantos.map((c) => c.y)]
   const [x1, x2, y1, y2] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const { width, height } = tamanhoPadrao('camaDeCasal', 'frente', lado)
+  const inteira = tamanhoPadrao(tipo, 'frente', lado)
+  const [width, height] = [inteira.width * largura, inteira.height]
   const achadas: PecaPosta[] = []
   const tentar = (x: number, y: number, giro: number): void => {
-    const cama: PecaPosta = { peca: p.peca, tipo: 'camaDeCasal', x, y, giro, largura: width, altura: height }
-    const lugar = noLugarValido(cama, contexto)
-    if (lugar !== null) achadas.push({ ...cama, x: lugar.x, y: lugar.y })
+    const nova: PecaPosta = { peca, tipo, x, y, giro, largura: width, altura: height }
+    const lugar = noLugarValido(nova, contexto)
+    if (lugar !== null) achadas.push({ ...nova, x: lugar.x, y: lugar.y })
   }
   for (let x = x1 + width / 2; x <= x2 - width / 2; x += PASSO * lado) {
     tentar(x, y1 + height / 2, 0)
@@ -142,7 +188,7 @@ function deCasalNoutraParede(p: PecaPosta, contexto: ContextoDaPosicao, lado: nu
     tentar(x2 - height / 2, y, 90)
     tentar(x1 + height / 2, y, 270)
   }
-  return achadas.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0] ?? null
+  return achadas
 }
 
 /** A segunda cama no mesmo rumo da primeira, a uma casa ou mais dela, na mesma parede ou na de frente; `null` = não cabe. */
