@@ -12,7 +12,7 @@
  * `planta.casa` (pelo filtro do Trocar seguro, `tirarOsSoltos`), o chão do quintal (`lib/chaoDaPlanta.ts`) e a marca da sala. A parede que o dono mudou e o móvel
  * posto à mão (sem marca) ficam.
  */
-import type { MapData, Region } from '../../types/map'
+import type { MapData, Region, Wall } from '../../types/map'
 import type { FaltaDoArranjo } from '../../regras/interior/arranjo'
 import { objetosDoComodo, tirarOsSoltos, type CitadoQueFicou, type ListasDeFora } from '../../regras/interior/citados'
 import { gradeDaSala } from '../../regras/interior/gradeDaSala'
@@ -243,7 +243,11 @@ export function comOutrosMoveis<M extends MapData>(map: M, pedido: PedidoDosOutr
   if (aplicada === null) return { ...vazio, recusa: 'sem-sala' }
   // Só os móveis: as paredes que a regra refez ficam de fora (as do mapa seguem, com os mesmos ids).
   return {
-    map: { ...semMoveis.map, props: [...semMoveis.map.props, ...aplicada.moveis] },
+    map: {
+      ...semMoveis.map,
+      props: [...semMoveis.map.props, ...aplicada.moveis],
+      regions: semMoveis.map.regions.map((r) => (r.id === sala.id && r.planta !== undefined ? { ...r, planta: { ...r.planta, vezDosMoveis: pedido.vez } } : r)),
+    },
     salaId: sala.id,
     piso: grade.piso,
     moveis: aplicada.moveis.map((p) => p.id),

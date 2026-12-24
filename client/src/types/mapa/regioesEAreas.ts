@@ -1,6 +1,7 @@
 /** A região (sala), a zona de esconder e as áreas com efeito: perigo, gatilho e esteira (saíram do `types/map.ts`, Fase 3). */
 
 import type { NaCamada, PlayerSecret } from './camadas'
+import type { Epoca, PadraoDaZona } from './epoca'
 import type { EfeitoNaZona, RegraDeEstado } from './estadoDoMundo'
 import type { NoPiso } from './pisos'
 import type { RegionPoint, RoomMeta } from './salas'
@@ -247,6 +248,14 @@ export interface PlantaDaCasa {
   estrategia: string
   vez: number
   comodos: ComodoDaPlanta[]
+  /**
+   * O que a ficha reaberta precisa para achar esta planta e trocar só os móveis (24/12/2026): a época e a riqueza da
+   * escolha, a semente da planta e a vez dos móveis. Ausentes = planta posta antes disso.
+   */
+  epoca?: Epoca
+  padrao?: PadraoDaZona
+  semente?: number
+  vezDosMoveis?: number
 }
 
 /** Direção da reta que divide a sala: em pé (|), deitada (—) ou diagonal (/). */

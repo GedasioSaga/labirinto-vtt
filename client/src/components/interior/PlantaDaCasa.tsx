@@ -3,10 +3,12 @@ import type { CitadoQueFicou } from '../../regras/interior/citados'
 import type { AjustesDoAcabamento } from '../../regras/interior/meusArranjos'
 import { oQueATrocaDesfaz, plantaNaVez } from '../../stores/mapa/plantaNaCasa'
 import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
+import { casaDividida } from '../../regras/interior/planta/casaDividida'
 import { quantasMudancas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
 import type { TipoDeCasa } from '../../regras/interior/planta/programa'
 import { useMapStore } from '../../stores/mapStore'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+import { MotivoDeEstarParado } from '../controleParado/ControleParado'
 import { Toggle } from '../Toggle'
 import { listasDeFora } from './apoioDaEscolha'
 import { AvisoDosCitados } from './AvisoDosCitados'
@@ -15,7 +17,8 @@ import type { DesenhoDaMiniatura, PlantaDaSala, TracadoDaPlanta } from './desenh
 import { escolhaLembrada, lembrarEscolha } from './escolhaLembrada'
 import { LegendaDaMiniatura, MiniaturaDoArranjo } from './MiniaturaDoArranjo'
 import { ParedesQueNaoFecham } from './ParedesQueNaoFecham'
-import { casaTemPlanta, motivoDaCasa, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, type EscolhaDaPlanta } from './plantasDaCasa'
+import { reconhecerAPlanta } from './plantaReconhecida'
+import { casaTemPlanta, motivoDaCasa, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, temParedeDoMestre, type EscolhaDaPlanta } from './plantasDaCasa'
 import * as P from './rotulosDaPlanta'
 import * as R from './rotulosDoInterior'
 import { TrocarDePlanta } from './TrocarDePlanta'
@@ -42,6 +45,8 @@ interface PlantaPosta {
   /** O índice no conjunto dela: "Planta 2" é o 1. */
   readonly indice: number
   readonly chaveDoConjunto: string
+  /** A casa em que ela nasceu: noutro tamanho, os cômodos dela não caem mais no lugar. */
+  readonly chaveDaCasa: string
   readonly escolha: EscolhaDaPlanta
   /** As paredes que ela pôs (as portas inclusive): dizem se ela ainda está no mapa e se o passo dela é o último. */
   readonly paredes: readonly string[]
@@ -55,6 +60,8 @@ interface PlantaPosta {
 
 interface Props {
   salaId: string
+  /** Veio do botão "Outros móveis" da ficha fechada: assim que acha a planta da casa, já troca os móveis. */
+  arrumarAoAbrir?: boolean
   onFechar: () => void
 }
 
@@ -62,11 +69,13 @@ interface Props {
 const TIPOS_DA_TELA: readonly TipoDeCasa[] = ['familia']
 const PRIMEIRA_VEZ = 1
 
-export function PlantaDaCasa({ salaId, onFechar }: Props) {
-  const [epoca, setEpoca] = useState<Epoca>(() => escolhaLembrada().epoca)
-  const [padrao, setPadrao] = useState<PadraoDaZona>(() => escolhaLembrada().padrao)
+export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props) {
+  // A casa dividida abre na escolha dela, gravada na marca: é nesse conjunto que a planta de agora está.
+  const [gravada] = useState(() => useMapStore.getState().map.regions.find((r) => r.id === salaId)?.planta)
+  const [epoca, setEpoca] = useState<Epoca>(() => gravada?.epoca ?? escolhaLembrada().epoca)
+  const [padrao, setPadrao] = useState<PadraoDaZona>(() => gravada?.padrao ?? escolhaLembrada().padrao)
   const [tipo] = useState<TipoDeCasa>(TIPOS_DA_TELA[0])
-  const [vez, setVez] = useState(PRIMEIRA_VEZ)
+  const [vez, setVez] = useState(gravada?.vez ?? PRIMEIRA_VEZ)
   const escolha = useMemo<EscolhaDaPlanta>(() => ({ tipo, epoca, padrao }), [tipo, epoca, padrao])
   const [acabamento, setAcabamento] = useState<AjustesDoAcabamento>(() => escolhaLembrada().ajustes.acabamento)
   const [portasAbertas, setPortasAbertas] = useState(() => escolhaLembrada().portasAbertas)
@@ -105,6 +114,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   const idDaDicaDoTipo = useId()
   const idDasPlantas = useId()
   const idDoVoltar = useId()
+  const idDosOutros = useId()
   const idDoTirar = useId()
   const idDasPortas = useId()
 
@@ -126,7 +136,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
     // `null`: a camada Paredes, Portas ou Objetos recusou (a store já mostrou o aviso com o botão que libera).
     if (resultado === null) return setNota(P.CAMADA_RECUSOU)
     if (resultado.recusa !== undefined) return setNota(P.RECUSA_DA_STORE[resultado.recusa])
-    setPostas((antes) => [...antes, { chave, planta, indice, chaveDoConjunto: conjunto.chave, escolha: conjunto.escolha, paredes: resultado.paredes, portas: resultado.portas, vezDosMoveis: 1, antesTinhaPlanta }])
+    setPostas((antes) => [...antes, { chave, planta, indice, chaveDoConjunto: conjunto.chave, chaveDaCasa: conjunto.chaveDaCasa, escolha: conjunto.escolha, paredes: resultado.paredes, portas: resultado.portas, vezDosMoveis: 1, antesTinhaPlanta }])
     setFicaram(resultado.ficaram)
     setNota(null)
   }
@@ -156,6 +166,21 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
     })
     return () => cancelar(alca)
   }, [pondo, conjunto, tela.moveis])
+  /** A ficha reaberta: a planta que já está na casa entra na pilha, com as ações dela. */
+  const jaArrumou = useRef(!arrumarAoAbrir)
+  const pilhaVazia = topo === undefined
+  useEffect(() => {
+    if (!pilhaVazia || conjunto === null || tela.casa === null) return
+    const { map, past } = useMapStore.getState()
+    const achada = reconhecerAPlanta(map, salaId, tela.casa.grade, conjunto)
+    if (achada === null) return
+    const anterior = past[past.length - 1]
+    const posta: PlantaPosta = { ...achada, chave: novaChaveDaPlanta(salaId), planta: conjunto.plantas[achada.indice], chaveDoConjunto: conjunto.chave, chaveDaCasa: conjunto.chaveDaCasa, escolha: conjunto.escolha, antesTinhaPlanta: anterior !== undefined && casaTemPlanta(anterior, salaId) }
+    setPostas([posta])
+    if (jaArrumou.current) return
+    jaArrumou.current = true
+    refazerMoveis(posta, posta.vezDosMoveis + 1, acabamento, P.OUTROS_MOVEIS_POSTOS)
+  }, [pilhaVazia, conjunto?.chave, sala?.planta])
   if (sala === undefined) return null
 
   /** Os móveis da planta posta, na vez e com as coisas em cima pedidas; as paredes ficam. Emenda no passo dela do Ctrl+Z. */
@@ -180,14 +205,17 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
     setNota(aviso)
   }
 
+  const dividida = casaDividida({ regions }, salaId)
+  /** A planta do topo ainda é a desta casa: os cômodos dela caem no lugar. */
+  const serve = topo !== undefined && topoNoMapa && topo.chaveDaCasa === tela.chaveDaCasa
   const outrosMoveis = () => {
-    if (topo !== undefined && topoNoMapa) refazerMoveis(topo, topo.vezDosMoveis + 1, acabamento, P.OUTROS_MOVEIS_POSTOS)
+    if (serve) refazerMoveis(topo, topo.vezDosMoveis + 1, acabamento, P.OUTROS_MOVEIS_POSTOS)
   }
 
   const mudarAcabamento = (novo: AjustesDoAcabamento) => {
     setAcabamento(novo)
     lembrarEscolha({ ajustes: { ...escolhaLembrada().ajustes, acabamento: novo } })
-    if (topo === undefined || !topoNoMapa) return
+    if (!serve) return
     // Refazer os móveis apagaria o que o mestre mexeu depois da planta: aí a escolha só vale no próximo clique dele.
     if (podeVoltar) refazerMoveis(topo, topo.vezDosMoveis, novo, null)
     else setNota(P.ACABAMENTO_NO_PROXIMO)
@@ -303,6 +331,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
               {tela.desenhando ? P.FAZENDO_PLANTAS : P.MAIS_PLANTAS}
             </button>
           </div>
+          {sala.planta !== undefined && temParedeDoMestre({ walls, grid }, sala) && <p className="lb-field__hint lb-field__hint--fixa">{P.PAREDE_SUA_FICA}</p>}
           <GradeDasPlantas
             idDoRotulo={idDasPlantas}
             sala={tela.sala}
@@ -335,16 +364,17 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
         }}
       />
 
-      {topo !== undefined && (
+      {(topo !== undefined || dividida) && (
         <div className="lb-planta__acoes">
           <div className="lb-interior__acoes">
-            <button type="button" className="lb-btn" disabled={!topoNoMapa || arrumando || pondo !== null} aria-busy={arrumando} onClick={outrosMoveis}>
+            <button type="button" className="lb-btn" disabled={!serve || arrumando || pondo !== null} aria-busy={arrumando} aria-describedby={serve ? undefined : idDosOutros} onClick={outrosMoveis}>
               {arrumando ? P.ARRUMANDO : P.OUTROS_MOVEIS}
             </button>
             <button type="button" className="lb-btn" disabled={!podeVoltar} aria-describedby={podeVoltar ? undefined : idDoVoltar} onClick={voltar}>
               {naPrimeira ? P.VOLTAR_A_VAZIA : P.VOLTAR_A_ANTERIOR}
             </button>
           </div>
+          {!serve && pondo === null && <MotivoDeEstarParado id={idDosOutros}>{tela.desenhando ? P.PROCURANDO_A_PLANTA : P.OUTROS_MOVEIS_PARADO}</MotivoDeEstarParado>}
           {!podeVoltar && (
             <p id={idDoVoltar} className="lb-field__hint lb-planta__porque">
               {P.VOLTAR_DESLIGADO}

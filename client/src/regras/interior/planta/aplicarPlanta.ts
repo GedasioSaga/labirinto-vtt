@@ -166,5 +166,5 @@ export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: Pla
     }
     comodos.push({ indice: k, ...feita, moveis: ids })
   })
-  return { paredes, portas, moveis, sala: { ...sala, planta: planta.marca }, comodos }
+  return { paredes, portas, moveis, sala: { ...sala, planta: { ...planta.marca, epoca: pedido.epoca, padrao: pedido.padrao, semente: planta.semente } }, comodos }
 }

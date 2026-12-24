@@ -88,6 +88,10 @@ export const SEM_PLANTA = 'Nenhuma planta coube nesta casa. Se ela é pequena, a
 /** Ao lado de "Tirar a planta" (volta 3 do conselho). */
 export const DICA_DO_TIRAR = 'Tira só o que a planta pôs, guarda o que você mexeu.'
 /** "Voltar" desligado: o passo da planta deixou de ser o último do Ctrl+Z (volta 3 do conselho). */
+/** "Outros móveis" parado: a tela não achou na casa a planta que ela tem. */
+export const PROCURANDO_A_PLANTA = 'Achando a planta desta casa…'
+export const OUTROS_MOVEIS_PARADO = 'A casa mudou desde que foi dividida. Escolha uma planta de novo para trocar os móveis.'
+export const PAREDE_SUA_FICA = 'A parede que você pôs aqui dentro fica onde está, também na planta nova.'
 export const VOLTAR_DESLIGADO = 'Só volta enquanto a planta for a última coisa feita no mapa.'
 
 export const CAMADA_RECUSOU = 'A camada Paredes, Portas ou Objetos está travada ou escondida. Destrave e mostre a camada para dividir.'

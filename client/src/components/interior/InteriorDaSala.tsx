@@ -14,7 +14,7 @@ import * as P from './rotulosDaPlanta'
 import * as R from './rotulosDoInterior'
 import { EstadoDaSala } from './EstadoDaSala'
 
-type Aberta = 'nada' | 'mobiliar' | 'planta'
+type Aberta = 'nada' | 'mobiliar' | 'planta' | 'outrosMoveis'
 
 /**
  * O MIOLO DA FICHA "INTERIOR" DA SALA (Cidade viva, parte 4, I3): fechada, a dica e o botão "Mobiliar"; aberta, a
@@ -44,7 +44,7 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
   }, [salaId, props, regions, walls, grid])
 
   if (aberta === 'mobiliar') return <EscolhaDoInterior salaId={salaId} onFechar={() => setAberta('nada')} />
-  if (aberta === 'planta') return <PlantaDaCasa salaId={salaId} onFechar={() => setAberta('nada')} />
+  if (aberta === 'planta' || aberta === 'outrosMoveis') return <PlantaDaCasa salaId={salaId} arrumarAoAbrir={aberta === 'outrosMoveis'} onFechar={() => setAberta('nada')} />
   const dividida = casaDividida({ regions }, salaId)
   const tirar = () => {
     const resultado = useMapStore.getState().tirarAPlanta(salaId, { fora: listasDeFora() })
@@ -81,7 +81,7 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
         <>
           <MotivoDeEstarParado id={idDoParado}>{P.MOBILIAR_PARADO}</MotivoDeEstarParado>
           <div className="lb-interior__acoes">
-            <button type="button" className="lb-btn" onClick={() => setAberta('planta')}>
+            <button type="button" className="lb-btn" onClick={() => setAberta('outrosMoveis')}>
               {P.OUTROS_MOVEIS}
             </button>
             <button type="button" className="lb-btn" onClick={tirar}>

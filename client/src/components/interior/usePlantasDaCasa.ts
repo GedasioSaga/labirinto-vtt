@@ -33,6 +33,8 @@ export interface ConjuntoDePlantas {
 
 export interface PlantasNaTela {
   readonly casa: CasaDaPlanta | null
+  /** A assinatura da casa de agora: muda com a forma, o tamanho e a porta da rua. */
+  readonly chaveDaCasa: string
   /** O chão e a porta da rua da casa sem a planta: o fundo de toda miniatura. */
   readonly sala: PlantaDaSala | null
   /** O conjunto à vista; durante um pedido novo da mesma casa, o de antes. */
@@ -226,6 +228,7 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
   }, [conjunto, chaveDaCasa, portasAbertas])
   return {
     casa,
+    chaveDaCasa,
     sala,
     conjunto: aVista,
     desenhando: casa !== null && casa.entrada !== null && casa.retangular && (aVista === null || aVista.chave !== chave),

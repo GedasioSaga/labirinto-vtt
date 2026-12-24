@@ -109,6 +109,9 @@ function paredeDeDentro(w: Wall, sala: Region, salaId: string, casa: number): bo
   return noPoligono(meio, sala.points, 0) && longeDaBorda(meio, sala.points, casa * DENTRO_DA_BORDA_EM_CASAS)
 }
 
+/** O mestre pôs uma parede dele dentro da casa. */
+export const temParedeDoMestre = (map: Pick<MapData, 'walls' | 'grid'>, sala: Region): boolean => map.walls.some((w) => paredeDeDentro(w, sala, sala.id, map.grid > 0 ? map.grid : 1))
+
 /** O ponto fica a mais de `folga` de toda aresta do polígono. */
 function longeDaBorda(p: { readonly x: number; readonly y: number }, pontos: readonly { readonly x: number; readonly y: number }[], folga: number): boolean {
   for (let i = 0; i < pontos.length; i += 1) {
@@ -146,8 +149,8 @@ export function motivoDaCasa(map: Pick<MapData, 'regions' | 'walls' | 'grid'>, s
   if (casa.entrada === null) return 'semEntrada'
   const programa = programaDaEscolha(casa, escolha)
   if (programa !== null && programa.comodos.length <= 1) return 'pequena'
-  const lado = map.grid > 0 ? map.grid : 1
-  if (map.walls.some((w) => paredeDeDentro(w, sala, sala.id, lado))) return 'paredesDeDentro'
+  // Na casa já dividida, a parede que o mestre pôs a mais não some com as opções: a tela diz que ela fica (o conselho, 24/12/2026).
+  if (sala.planta === undefined && temParedeDoMestre(map, sala)) return 'paredesDeDentro'
   return null
 }
 

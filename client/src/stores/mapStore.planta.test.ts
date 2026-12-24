@@ -9,6 +9,9 @@ import { GRADE_DE_PROVA, retangulo, salaDeProva } from '../regras/interior/salas
 import { casaPlanejada, type PortaDaRua } from '../regras/interior/planta/casaPlanejada.fixture'
 import type { PlantaGerada } from '../regras/interior/planta/gerador'
 import { quantasMudancas } from '../regras/interior/planta/oQueOMestreMudou'
+import { gerarNaCasa } from '../components/interior/geracaoDasPlantas'
+import { reconhecerAPlanta } from '../components/interior/plantaReconhecida'
+import { casaDaPlanta, motivoDaCasa, type EscolhaDaPlanta } from '../components/interior/plantasDaCasa'
 import { textoDoQueSePerde } from '../components/interior/rotulosDaPlanta'
 import { comAsPortasDaPlanta, oQueATrocaDesfaz, type PedidoDaPlantaNaCasa } from './mapa/plantaNaCasa'
 import type { MapData, Wall } from '../types/map'
@@ -60,7 +63,7 @@ describe('planta da casa na store', () => {
     const depoisDa2 = s().map
     expect(paredesDaPlanta(depoisDa2).length).toBeGreaterThan(0)
     expect(idsDosMoveisDaPlanta(depoisDa2).sort()).toEqual([...(p2?.moveis ?? [])].sort())
-    expect(depoisDa2.regions.find((r) => r.id === SALA)?.planta).toEqual(conjunto[1]?.marca)
+    expect(depoisDa2.regions.find((r) => r.id === SALA)?.planta).toEqual({ ...conjunto[1]?.marca, epoca: 'medieval', padrao: 'medio', semente: conjunto[1]?.semente })
     expect(s().past.length).toBe(1)
 
     // Clicar noutra miniatura troca as paredes num passo novo: nada da planta 2 fica.
@@ -70,7 +73,7 @@ describe('planta da casa na store', () => {
     expect(paredesDa4.map(pontas).sort()).not.toEqual(paredesDaPlanta(depoisDa2).map(pontas).sort())
     expect(paredesDa4.map((w) => w.id).sort()).toEqual([...(p4?.paredes ?? [])].sort())
     expect(idsDosMoveisDaPlanta(s().map).sort()).toEqual([...(p4?.moveis ?? [])].sort())
-    expect(s().map.regions.find((r) => r.id === SALA)?.planta).toEqual(conjunto[3]?.marca)
+    expect(s().map.regions.find((r) => r.id === SALA)?.planta).toMatchObject({ ...conjunto[3]?.marca })
 
     // "Outros móveis" mantém as paredes (os mesmos ids) e emenda no passo da planta 4.
     const outros = s().outrosMoveis({ ...pedido(3), vez: 2 }, 'planta:sala:2')
@@ -203,6 +206,43 @@ describe('planta da casa na store', () => {
     s().porPlanta(pedido(1), 'planta:sala:2')
     expect(s().map.walls.filter((w) => w.planta === undefined).map((w) => w.id)).toContain('dele')
     expect(quantasMudancas(oQueATrocaDesfaz(s().map, SALA))).toBe(0)
+  })
+
+  it('Reabrir a ficha acha a planta da casa pela marca, com a parede do mestre dentro, a porta trancada e a casa arrastada', () => {
+    const escolha: EscolhaDaPlanta = { tipo: 'familia', epoca: 'medieval', padrao: 'medio' }
+    const abrirAFicha = () => {
+      const casa = casaDaPlanta(s().map, SALA)
+      const marca = s().map.regions.find((r) => r.id === SALA)?.planta
+      if (casa === null || casa.entrada === null || marca === undefined) throw new Error('a casa de prova sumiu')
+      const { colunas, linhas, dentro } = casa.grade
+      const { plantas } = gerarNaCasa({ colunas, linhas, dentro, entrada: casa.entrada, casas: casa.casas, vez: marca.vez, ...escolha }, () => 0)
+      return { casa, plantas, achada: reconhecerAPlanta(s().map, SALA, casa.grade, { plantas, escolha }) }
+    }
+    s().porPlanta(pedido(1), 'planta:sala:1')
+    s().outrosMoveis({ ...pedido(1), vez: 3 }, 'planta:sala:1')
+    const porta = paredesDaPlanta(s().map).find((w) => w.door !== null)
+    const lisa = paredesDaPlanta(s().map).find((w) => w.door === null)
+    const dele: Wall = { id: 'dele', x1: 5 * GRADE_DE_PROVA, y1: 5 * GRADE_DE_PROVA, x2: 8 * GRADE_DE_PROVA, y2: 5 * GRADE_DE_PROVA, blocksLight: true, blocksMove: true, door: null }
+    s().loadMap(deserializeMap(serializeMap({
+      ...s().map,
+      walls: [...s().map.walls.map((w) => (w.id === lisa?.id ? { ...w, x1: w.x1 + 9, x2: w.x2 + 9 } : w.id === porta?.id && w.door !== null ? { ...w, door: { ...w.door, locked: true } } : w)), dele],
+    })))
+    const { casa, plantas, achada } = abrirAFicha()
+    expect(achada).toMatchObject({ indice: 1, vezDosMoveis: 3 })
+    expect(achada?.portas, 'cada porta da planta acha a parede dela').toHaveLength(plantas[1].portas.length)
+    expect(achada?.portas).not.toContain('')
+    const sala = s().map.regions.find((r) => r.id === SALA)
+    if (sala === undefined) throw new Error('a casa de prova sumiu')
+    expect(motivoDaCasa(s().map, sala, casa, escolha), 'a parede dele não esconde as opções').toBeNull()
+
+    // A casa arrastada inteira é a mesma; a de outro tamanho pede uma planta nova. Sem planta, nada a achar.
+    s().loadMap(mapFactory.moveRegion(s().map, SALA, 2 * GRADE_DE_PROVA, 3 * GRADE_DE_PROVA))
+    expect(abrirAFicha().achada?.indice).toBe(1)
+    s().loadMap({ ...s().map, regions: s().map.regions.map((r) => (r.room === undefined ? r : { ...r, room: { ...r.room, shape: 'rect' } })) })
+    s().resizeRoomDimensions(SALA, 22 * GRADE_DE_PROVA, 15 * GRADE_DE_PROVA)
+    expect(abrirAFicha().achada).toBeNull()
+    s().loadMap({ ...s().map, regions: s().map.regions.map(({ planta: _planta, ...r }) => r) })
+    expect(reconhecerAPlanta(s().map, SALA, casa.grade, { plantas, escolha })).toBeNull()
   })
 
   it('camada Paredes travada recusa a planta e o Tirar, com o aviso', () => {

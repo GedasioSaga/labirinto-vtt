@@ -6,6 +6,7 @@
  * sala ficam; na planta da sala, o cômodo torto sai sozinho e o resto vale.
  */
 import type { ComodoDaPlanta, MarcaDaPlantaNaParede, MarcaDaPlantaNoMovel, PlantaDaCasa, Prop, Region, Wall } from '../../types/map'
+import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
 import { MAX_CASAS_DE_LADO } from '../../regras/interior/gradeDaSala'
 import { ehTextoAte, isRecord } from '../fio/validar'
 
@@ -59,7 +60,16 @@ export function lerPlantaDaCasa(valor: unknown): PlantaDaCasa | undefined {
     const comodo = lerComodo(item)
     if (comodo !== null) lidos.push(comodo)
   }
-  return { tipo, estrategia, vez, comodos: lidos }
+  const epoca = EPOCAS.find((e) => e === valor.epoca)
+  const padrao = PADROES_DA_ZONA.find((p) => p === valor.padrao)
+  const { semente, vezDosMoveis } = valor
+  return {
+    tipo, estrategia, vez, comodos: lidos,
+    ...(epoca === undefined ? {} : { epoca }),
+    ...(padrao === undefined ? {} : { padrao }),
+    ...(typeof semente === 'number' && Number.isSafeInteger(semente) ? { semente } : {}),
+    ...(typeof vezDosMoveis === 'number' && Number.isSafeInteger(vezDosMoveis) && vezDosMoveis >= 1 ? { vezDosMoveis } : {}),
+  }
 }
 
 /** A parede lida do arquivo com a marca conferida: sem o campo, a mesma parede. */
