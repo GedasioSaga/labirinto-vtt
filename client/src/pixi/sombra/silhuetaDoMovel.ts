@@ -1,6 +1,7 @@
 /**
  * A SILHUETA DO MÓVEL VISTA DE CIMA (22/12/2026, itens 1 e 2): os contornos do que o desenho do Meio-Termo ocupa, tirados
  * das peças dele (`montarCena`). A mesa redonda tem pé redondo, a cadeira tem o recorte dela, e o vão do meio é buraco.
+ * O brilho, o halo e a sombra pintados em volta dele não tapam o chão: ficam fora.
  * O móvel de imagem (o PNG do estúdio) tem a silhueta da própria imagem.
  *
  * Este módulo puxa o motor dos móveis: entra SÓ por `import()` (`pecasDaSombra.ts`), como o raster deles. Quem chama
@@ -20,7 +21,7 @@ import { pedirImagemDoMovel } from '../../texturas/moveisDeImagem/carregador'
 import { PX_POR_CASA_DO_ESTUDIO } from '../../texturas/moveisDeImagem/planejar'
 import type { Contornos } from './pinturaDoBloco'
 
-/** Peça mais rala que isto (o vapor, o brilho, o vidro) não tapa o chão. */
+/** Mais ralo que isto (o vapor, o brilho, o vidro, a sombra pintada) não tapa o chão. */
 const ALFA_QUE_TAPA = 0.6
 /** O passo da medida, em px do desenho (56 por casa): a peça pequena pede mais pontos, a grande se contenta com menos. */
 const PASSO_MIUDO = 1.75
@@ -47,6 +48,49 @@ function area(anel: readonly RegionPoint[]): number {
   return Math.abs(soma) / 2
 }
 
+/** O que a textura da peça escreve: [r, g, b, luz, emissão, alfa, pontilhado] (`motor.ts`). */
+const SAIDA = new Float32Array(7)
+const ALFA = 5
+const VOLTA_INTEIRA = Math.PI * 2
+
+/**
+ * Quanto a peça tapa em cada ponto dela, de 0 a 1: o alfa dela vezes o que a textura diz ali. É na textura que mora o halo
+ * (o do lampião tem 5 vezes a largura dele e 10% de força), e a peça inteira diz alfa 1. As contas de `u` e `v` são as de
+ * `pintarParte`, em `motor.ts`. `null` = a peça é lisa, e tapa por igual.
+ */
+function opacidadeDa(p: Peca): ((x: number, y: number) => number) | null {
+  const { tex, polar, arco } = p
+  if (tex === null) return null
+  const cos = Math.cos(p.eixo)
+  const sen = Math.sin(p.eixo)
+  return (x, y) => {
+    let u = x * cos + y * sen
+    let v = y * cos - x * sen
+    if (polar !== undefined) {
+      u = Math.hypot(x - polar.cx, y - polar.cy)
+      v = Math.atan2(y - polar.cy, x - polar.cx) * polar.r
+    } else if (arco !== undefined) {
+      const volta = Math.atan2(y - arco.cy, x - arco.cx) - arco.a0
+      u = (volta - Math.round(volta / VOLTA_INTEIRA) * VOLTA_INTEIRA) * arco.r
+      v = Math.hypot(x - arco.cx, y - arco.cy) - arco.r
+    }
+    SAIDA.set(p.base)
+    SAIDA[3] = p.luz
+    SAIDA[4] = 0
+    SAIDA[ALFA] = 1
+    SAIDA[6] = 0
+    tex(u + p.su, v + p.sv, x, y, p, SAIDA, 1)
+    return p.alfa * SAIDA[ALFA]
+  }
+}
+
+/**
+ * A opacidade é lida num ponto a cada 2 por 2, e só onde esse já é ralo se lê cada um: a maioria das texturas é cheia, e ler
+ * tudo dobrava o tempo das silhuetas ao abrir o mapa.
+ */
+const LADO_DA_CELULA = 2
+const NAO_LIDA = -1
+
 function contornosDasPecas(partes: readonly Peca[]): Contornos {
   const tapam = partes.filter((p) => p.alfa >= ALFA_QUE_TAPA)
   let x0 = Infinity
@@ -67,17 +111,32 @@ function contornosDasPecas(partes: readonly Peca[]): Contornos {
   const colunas = Math.ceil((x1 - x0) / passo) + 3
   const linhas = Math.ceil((y1 - y0) / passo) + 3
   const valores = new Float32Array(colunas * linhas).fill(passo)
-  for (const { forma, dx, dy } of tapam) {
+  for (const peca of tapam) {
+    const { forma, dx, dy } = peca
     const de = Math.max(1, Math.floor((forma.b[0] + dx - x0) / passo) - 1)
     const ate = Math.min(colunas - 2, Math.ceil((forma.b[2] + dx - x0) / passo) + 1)
     const cima = Math.max(1, Math.floor((forma.b[1] + dy - y0) / passo) - 1)
     const baixo = Math.min(linhas - 2, Math.ceil((forma.b[3] + dy - y0) / passo) + 1)
+    const opacidade = opacidadeDa(peca)
+    const celulas = opacidade === null ? null : new Float32Array(Math.ceil(colunas / LADO_DA_CELULA))
     for (let j = cima; j <= baixo; j += 1) {
+      if (j === cima || j % LADO_DA_CELULA === 0) celulas?.fill(NAO_LIDA)
       for (let i = de; i <= ate; i += 1) {
         const onde = j * colunas + i
         // Já bem dentro de outra peça: a conta desta não muda nada.
         if (valores[onde] <= -passo) continue
-        const d = forma.d(x0 + i * passo - dx, y0 + j * passo - dy)
+        const x = x0 + i * passo - dx
+        const y = y0 + j * passo - dy
+        let d = forma.d(x, y)
+        if (d >= valores[onde]) continue
+        let tapa = 1
+        if (opacidade !== null && celulas !== null) {
+          const celula = Math.floor(i / LADO_DA_CELULA)
+          if (celulas[celula] === NAO_LIDA) celulas[celula] = opacidade(x, y)
+          tapa = celulas[celula] >= ALFA_QUE_TAPA ? 1 : opacidade(x, y)
+        }
+        // Ralo ali: fora do pé, e tanto mais quanto mais ralo, para a beira do que some aos poucos sair lisa.
+        if (tapa < ALFA_QUE_TAPA) d = Math.max(d, passo * (1 - tapa / ALFA_QUE_TAPA))
         if (d < valores[onde]) valores[onde] = d
       }
     }
