@@ -146,8 +146,6 @@ const RODADAS_PARA_A_TELA_CHEIA = 2
 const RODADAS_DE_CANDIDATAS = 4
 /** A planta com falta só entra na tela que tem menos plantas que isto: duas boas valem mais que quatro com a cozinha longe. */
 const COM_FALTA_ATE = 2
-/** Quanto da diferença mínima basta para a planta sem falta entrar no lugar de uma com falta. */
-const DIFERENCA_ANTES_DA_FALTA = 0.5
 /** Quanto cada cômodo do programa que ficou de fora (o gerador encolheu) tira da nota: a planta com tudo vem antes. */
 const PESO_DO_QUE_SAIU = 3
 
@@ -676,17 +674,14 @@ function nosMoldes(vez: CandidataEmObra, programa: ProgramaDaCasa): PlantaGerada
 /**
  * A escolha diversa (§2.5): a de melhor nota; depois a mais diferente das já escolhidas, acima da `diferencaMinima`.
  * 24/12/2026: as sem falta na régua da casa vêm antes; as outras só entram na tela que ficaria com menos de
- * `COM_FALTA_ATE`, as de menos faltas primeiro. E a diferença é a das casas (`diferencaEntreCasas`): a mesma casa espelhada não entra de novo. Antes de pôr
- * uma com falta entra a sem falta um pouco menos diferente (`DIFERENCA_ANTES_DA_FALTA`): na casa do mercador de 21x10 a
- * escolha era entre outra casa boa e uma com a loja nos fundos.
+ * `COM_FALTA_ATE`, as de menos faltas primeiro. E a diferença é a das casas (`diferencaEntreCasas`): a mesma casa espelhada
+ * não entra de novo, nem quando a outra opção é uma com falta (na 10x8 saíam duas quase iguais na mesma tela).
  */
 export function escolherDiferentes(candidatas: readonly PlantaGerada[], o: OpcoesResolvidas, grade: GradeDaComparacao): PlantaGerada[] {
   const escolhidas: PlantaGerada[] = []
   for (const faltas of [...new Set(candidatas.map((c) => c.faltas))].sort((a, b) => a - b)) {
-    const doMinimo = Math.min(o.plantasNaTela, FAIXAS_DA_PLANTA.plantasNaTela.minimo)
     const iguais = candidatas.filter((c) => c.faltas === faltas)
     completarCom(escolhidas, iguais, faltas === 0 ? o.plantasNaTela : Math.min(o.plantasNaTela, COM_FALTA_ATE), o.diferencaMinima, grade)
-    if (faltas === 0 && iguais.length < candidatas.length) completarCom(escolhidas, iguais, doMinimo, o.diferencaMinima * DIFERENCA_ANTES_DA_FALTA, grade)
   }
   return escolhidas
 }

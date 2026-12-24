@@ -126,7 +126,9 @@ function conferir(nome: string, m: Map<string, QuartosDaCombinacao>, { faixas, r
     const rico = m.get(`rico ${epoca}`)
     if (pobre === undefined || medio === undefined || rico === undefined) throw new Error(`combinação faltando em ${nome} ${epoca}`)
     const [mp, mm, mr] = [mediana(pobre.quartos), mediana(medio.quartos), mediana(rico.quartos)]
-    expect(mp < mm && mm <= mr, `${nome} ${epoca}: o quarto cresce com a riqueza, nunca ao contrário (${mp} < ${mm} <= ${mr})\n${texto}`).toBe(true)
+    // No lote pequeno a rica usa a MESMA tabela de tamanhos da média (`CASA_RICA_A_PARTIR_DE`, 24/12/2026): entre as duas a mediana só
+    // diz quais plantas foram à tela (18 e 16,5 na 10x8 moderna). As duas seguem maiores que a pobre e dentro da mesma faixa.
+    expect(mp < mm && (ricoMaior ? mm <= mr : mp < mr), `${nome} ${epoca}: o quarto cresce com a riqueza, nunca ao contrário (${mp} < ${mm} <= ${mr})\n${texto}`).toBe(true)
     const [ap, am, ar] = [media(pobre.quartos), media(medio.quartos), media(rico.quartos)]
     expect(ap < am && (am < ar || !ricoMaior), `${nome} ${epoca}: a área média cresce com a riqueza (${ap.toFixed(1)} < ${am.toFixed(1)} < ${ar.toFixed(1)})\n${texto}`).toBe(true)
     for (const [padrao, r] of [['pobre', pobre], ['medio', medio], ['rico', rico]] as const) {
