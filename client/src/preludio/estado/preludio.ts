@@ -5,6 +5,7 @@ import { IndiceDeCitacoes, entradaDaBusca, type EntradaDaBusca } from '../../lib
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { comRevelacoes, reveladoVazio, type MudancaDeRevelacao } from '../../lib/preparo/revelado'
 import { indiceComAsPastas } from '../../lib/preparo/pastasDeVerbetes'
+import { comSessaoDoMapa, sessoesDosMapasDe, type SessoesDosMapas } from '../../lib/preparo/sessaoDoMapa'
 import { comEvento, semEvento, tempoVazio } from '../../lib/preparo/sessoes'
 import { ARQUIVO_DO_INDICE, type Campanha, type Evento, type IndiceDoPreparo, type PastaDeVerbetes, type Revelado, type Tempo, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
 import { registrarSalvarAoFechar } from '../aoFechar'
@@ -97,6 +98,8 @@ interface EstadoDoPreludio {
   pastas: readonly PastaDeVerbetes[]
   /** A sessão em jogo ("Jogar esta sessão", P2), do índice; `null` = nenhuma. */
   emJogo: string | null
+  /** A sessão que o mestre escolheu para cada mapa, do índice (`lib/preparo/sessaoDoMapa.ts`). */
+  sessoesDosMapas: SessoesDosMapas
   verbetes: ReadonlyMap<string, Verbete>
   /** Id → por que abre só para leitura. */
   soLeitura: ReadonlyMap<string, string>
@@ -162,6 +165,12 @@ interface EstadoDoPreludio {
    */
   jogarSessao: (sessaoId: string | null) => Promise<string | null>
   /**
+   * A SESSÃO DO MAPA: guarda no índice a sessão deste mapa, que volta sempre com
+   * ele até o mestre trocar (`null` = o mapa fica sem sessão guardada). Devolve
+   * o motivo quando não gravou.
+   */
+  ligarSessaoAoMapa: (chave: string, sessaoId: string | null) => Promise<string | null>
+  /**
    * PASTAS DE VERBETES (E3): troca a lista na memória na hora e grava o índice
    * pelo salvar automático (o mesmo rodapé e o mesmo "Tentar de novo" dos
    * verbetes). Travado ou fechado: nada muda, e devolve `false`.
@@ -191,10 +200,9 @@ function motivo(erro: unknown): string {
   return erro instanceof Error ? erro.message : String(erro)
 }
 
-/** A sessão em jogo do índice lido (`null` = nenhuma, ou o índice não abriu). */
-function emJogoDoIndice(indice: DocumentoLido<IndiceDoPreparo>): string | null {
-  if (indice.estado !== 'ok' && indice.estado !== 'somenteLeitura') return null
-  return indice.valor?.emJogo ?? null
+/** O que a loja guarda do índice, fora as pastas (que esta janela pode ter mudado e ainda não gravado). */
+function doIndice(indice: IndiceDoPreparo | null): Pick<EstadoDoPreludio, 'campanhas' | 'emJogo' | 'sessoesDosMapas'> {
+  return { campanhas: indice?.campanhas ?? [], emJogo: indice?.emJogo ?? null, sessoesDosMapas: sessoesDosMapasDe(indice) }
 }
 
 function campanhaGuardada(): string | null {
@@ -342,11 +350,18 @@ export function gravacaoPendente(chave: string): boolean {
 
 // ─── Índice ──────────────────────────────────────────────────────────────────
 
-/** Uma gravação do índice por vez nesta janela: as pastas e a campanha leem, mudam e gravam o mesmo arquivo. */
+/** Uma gravação por vez também entre as janelas do app (Web Locks, mesma origem). Sem ele (teste, navegador antigo), vale só a fila desta janela. */
+function umaPorVezNoApp<T>(oQue: string, tarefa: () => Promise<T>): Promise<T> {
+  const travasDoApp = typeof navigator !== 'undefined' && 'locks' in navigator ? navigator.locks : undefined
+  return travasDoApp === undefined ? tarefa() : travasDoApp.request(`labirinto-preparo-${oQue}`, tarefa)
+}
+
+/** Uma gravação do índice por vez: as pastas, a campanha e a sessão de cada mapa leem, mudam e gravam o mesmo arquivo, nas duas janelas. */
 let filaDoIndice: Promise<unknown> = Promise.resolve()
 
 function naVezDoIndice<T>(tarefa: () => Promise<T>): Promise<T> {
-  const minha = filaDoIndice.then(tarefa, tarefa)
+  const rodar = (): Promise<T> => umaPorVezNoApp('indice', tarefa)
+  const minha = filaDoIndice.then(rodar, rodar)
   filaDoIndice = minha.catch(() => undefined)
   return minha
 }
@@ -356,6 +371,24 @@ async function indiceParaMudar(): Promise<IndiceDoPreparo> {
   const lido = await lerIndiceDoPreparo()
   if (lido.estado === 'falhou' || lido.estado === 'somenteLeitura') throw new Error(lido.aviso)
   return lido.estado === 'novo' ? { formato: ARQUIVO_DO_INDICE.formato, campanhas: [] } : lido.valor
+}
+
+/** Muda o índice relido do disco, grava na hora e avisa a outra janela. `mudar` devolve o índice novo, ou o motivo de não mudar. Devolve o motivo quando não gravou. */
+async function mudarOIndice(oQue: string, mudar: (indice: IndiceDoPreparo) => IndiceDoPreparo | string): Promise<string | null> {
+  if (usePreludio.getState().carga.t !== 'pronta') return 'O Prelúdio ainda está abrindo.'
+  if (travas.size > 0) return 'O Prelúdio está gravando uma importação ou uma cópia restaurada. Tente de novo quando terminar.'
+  try {
+    return await naVezDoIndice(async () => {
+      const novo = mudar(await indiceParaMudar())
+      if (typeof novo === 'string') return novo
+      await gravarIndiceDoPreparo(novo)
+      usePreludio.setState(doIndice(novo))
+      avisarMudanca({ o: 'indice' })
+      return null
+    })
+  } catch (erro) {
+    return `Não deu para gravar ${oQue}: ${motivoDaFalhaDeDisco(erro)}.`
+  }
 }
 
 /** As pastas da memória vão para o índice do disco (as campanhas e a sessão em jogo de lá ficam). */
@@ -402,8 +435,7 @@ const filaDoRevelado = new Map<string, Promise<unknown>>()
  * app pelo Web Locks (mesma origem). Sem ele (teste, navegador antigo), vale a fila.
  */
 function naVezDoRevelado<T>(campanhaId: string, tarefa: () => Promise<T>): Promise<T> {
-  const travas = typeof navigator !== 'undefined' && 'locks' in navigator ? navigator.locks : undefined
-  const rodar = (): Promise<T> => (travas === undefined ? tarefa() : travas.request(`labirinto-preparo-revelado:${campanhaId}`, tarefa))
+  const rodar = (): Promise<T> => umaPorVezNoApp(`revelado:${campanhaId}`, tarefa)
   const antes = filaDoRevelado.get(campanhaId) ?? Promise.resolve()
   const minha = antes.then(rodar, rodar)
   filaDoRevelado.set(campanhaId, minha)
@@ -612,6 +644,7 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
   campanhas: [],
   pastas: [],
   emJogo: null,
+  sessoesDosMapas: new Map(),
   verbetes: new Map(),
   soLeitura: new Map(),
   avisos: [],
@@ -634,8 +667,8 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
     set({ carga: { t: 'lendo' } })
     try {
       const indice = await lerIndiceDoPreparo()
-      const campanhas = indice.estado === 'ok' || (indice.estado === 'somenteLeitura' && indice.valor !== null) ? (indice.valor?.campanhas ?? []) : []
-      const emJogo = emJogoDoIndice(indice)
+      const lidoDoIndice = doIndice(indice.estado === 'ok' || indice.estado === 'somenteLeitura' ? indice.valor : null)
+      const { campanhas } = lidoDoIndice
       const pastas = pastasDoIndice(indice, get().pastas)
       const ids = await listarNoPreparo('verbetes')
       const lidos = await Promise.all(ids.map(async (id) => ({ id, lido: await lerVerbete(id) })))
@@ -670,7 +703,7 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
       if (minha !== geracao) return
       const guardada = campanhaGuardada()
       const campanhaId = guardada !== null && campanhas.some((campanha) => campanha.id === guardada) ? guardada : null
-      set({ carga: { t: 'pronta' }, campanhas, pastas, emJogo, verbetes, soLeitura, avisos, versao: get().versao + 1, campanhaId, revelados, avisoDoRevelado: null, tempo, avisoDoTempo: null, salvamento: situacao() })
+      set({ carga: { t: 'pronta' }, ...lidoDoIndice, pastas, verbetes, soLeitura, avisos, versao: get().versao + 1, campanhaId, revelados, avisoDoRevelado: null, tempo, avisoDoTempo: null, salvamento: situacao() })
     } catch (erro) {
       if (minha === geracao) set({ carga: { t: 'falhou', aviso: `Não deu para ler o Prelúdio: ${motivoDaFalhaDeDisco(erro)}.` } })
     }
@@ -836,32 +869,19 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
       case 'indice': {
         const lido = await lerIndiceDoPreparo()
         if (!aindaValendo() || (lido.estado !== 'ok' && lido.estado !== 'somenteLeitura') || lido.valor === null) return
-        set({ campanhas: lido.valor.campanhas, emJogo: emJogoDoIndice(lido), pastas: pastasDoIndice(lido, get().pastas) })
+        set({ ...doIndice(lido.valor), pastas: pastasDoIndice(lido, get().pastas) })
         return
       }
     }
   },
 
-  async jogarSessao(sessaoId) {
-    if (get().carga.t !== 'pronta') return 'O Prelúdio ainda está abrindo.'
-    if (travas.size > 0) return 'O Prelúdio está gravando uma importação ou uma cópia restaurada. Tente de novo quando terminar.'
-    try {
-      // Na fila do índice, como as pastas e a campanha: ler-mudar-gravar em paralelo com elas perdia uma das mudanças.
-      return await naVezDoIndice(async () => {
-        const lido = await lerIndiceDoPreparo()
-        if (lido.estado === 'falhou' || lido.estado === 'somenteLeitura') return lido.aviso
-        const indice: IndiceDoPreparo = lido.estado === 'novo' ? { formato: ARQUIVO_DO_INDICE.formato, campanhas: [] } : lido.valor
-        // Parar de jogar tira o campo: o índice de quem nunca jogou fica como era.
-        const { emJogo: _antes, ...semEmJogo } = indice
-        const novo: IndiceDoPreparo = sessaoId === null ? semEmJogo : { ...semEmJogo, emJogo: sessaoId }
-        await gravarIndiceDoPreparo(novo)
-        set({ campanhas: novo.campanhas, emJogo: sessaoId })
-        avisarMudanca({ o: 'indice' })
-        return null
-      })
-    } catch (erro) {
-      return `Não deu para gravar a sessão em jogo: ${motivoDaFalhaDeDisco(erro)}.`
-    }
+  jogarSessao(sessaoId) {
+    // Parar de jogar tira o campo: o índice de quem nunca jogou fica como era.
+    return mudarOIndice('a sessão em jogo', ({ emJogo: _antes, ...semEmJogo }) => (sessaoId === null ? semEmJogo : { ...semEmJogo, emJogo: sessaoId }))
+  },
+
+  ligarSessaoAoMapa(chave, sessaoId) {
+    return mudarOIndice('a sessão deste mapa', (indice) => comSessaoDoMapa(indice, chave, sessaoId))
   },
 
   mudarPastas(pastas) {
@@ -870,22 +890,12 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
     return agendarGravacaoDeFora(CHAVE_DAS_PASTAS, gravarAsPastas)
   },
 
-  async mudarCampanha(campanhaId, mudar) {
-    if (get().carga.t !== 'pronta') return 'O Prelúdio ainda está abrindo.'
-    if (travas.size > 0) return 'O Prelúdio está gravando uma importação ou uma cópia restaurada. Tente de novo quando terminar.'
-    try {
-      return await naVezDoIndice(async () => {
-        const indice = await indiceParaMudar()
-        if (!indice.campanhas.some((campanha) => campanha.id === campanhaId)) return 'Essa campanha não está mais no Prelúdio.'
-        const novo: IndiceDoPreparo = { ...indice, campanhas: indice.campanhas.map((campanha) => (campanha.id === campanhaId ? mudar(campanha) : campanha)) }
-        await gravarIndiceDoPreparo(novo)
-        set({ campanhas: novo.campanhas })
-        avisarMudanca({ o: 'indice' })
-        return null
-      })
-    } catch (erro) {
-      return `Não deu para gravar a campanha: ${motivoDaFalhaDeDisco(erro)}.`
-    }
+  mudarCampanha(campanhaId, mudar) {
+    return mudarOIndice('a campanha', (indice) =>
+      indice.campanhas.some((campanha) => campanha.id === campanhaId)
+        ? { ...indice, campanhas: indice.campanhas.map((campanha) => (campanha.id === campanhaId ? mudar(campanha) : campanha)) }
+        : 'Essa campanha não está mais no Prelúdio.',
+    )
   },
 
   tentarDeNovo() {

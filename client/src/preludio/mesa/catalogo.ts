@@ -264,10 +264,15 @@ function nomeDoCard({ aventura, aberto }: LojasDoMapa): string {
  * A chave do mapa aberto como a lista de mapas a dá: a da pasta de mapas; na
  * aventura, o nome da pasta dela; no mapa solto, o id dele (`listSavedMaps`).
  */
+function chaveNaMemoria(pastaDoMapa: string | undefined, solto: boolean, dir: string | null, idDoAberto: string): string | null {
+  const chave = pastaDoMapa ?? (solto ? idDoAberto : dir === null ? '' : ultimoTrecho(dir))
+  return chave === '' ? null : chave
+}
+
 export function mapaNaMemoria({ aventura, aberto }: LojasDoMapa): MapaNaMemoria | null {
   const { pasta, dir, adventure, activeSceneId, cache } = aventura
-  const chave = pasta?.chave ?? (adventure === null ? aberto.id : dir === null ? '' : ultimoTrecho(dir))
-  if (chave === '') return null
+  const chave = chaveNaMemoria(pasta?.chave, adventure === null, dir, aberto.id)
+  if (chave === null) return null
   return {
     chave,
     nome: nomeDoCard({ aventura, aberto }),
@@ -284,6 +289,15 @@ export function mapaNaMemoria({ aventura, aberto }: LojasDoMapa): MapaNaMemoria 
 /** O mapa aberto agora (fora da renderização). */
 export function mapaNaMemoriaAgora(): MapaNaMemoria | null {
   return mapaNaMemoria({ aventura: useAdventureStore.getState(), aberto: useMapStore.getState().map })
+}
+
+/** Só a chave do mapa aberto: não refaz a tela a cada pino mexido. */
+export function useChaveDoMapaNaMemoria(): string | null {
+  const pastaDoMapa = useAdventureStore((estado) => estado.pasta?.chave)
+  const solto = useAdventureStore((estado) => estado.adventure === null)
+  const dir = useAdventureStore((estado) => estado.dir)
+  const id = useMapStore((estado) => estado.map.id)
+  return chaveNaMemoria(pastaDoMapa, solto, dir, id)
 }
 
 /** O mapa aberto, acompanhando as lojas: apagar uma cena ou um pino no editor já muda o link. */

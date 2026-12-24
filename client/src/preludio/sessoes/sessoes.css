@@ -271,7 +271,6 @@
   font: 600 var(--lb-font-size-sm)/1.4 var(--lb-font-sans);
 }
 .pr-em-jogo__selo i { width: 8px; height: 8px; border-radius: 50%; background: var(--lb-color-brass-bright); }
-.pr-roteiro__em-jogo { font-size: var(--lb-font-size-sm); color: var(--lb-color-brass-bright); }
 .pr-cenas-da-sessao__lista { list-style: none; margin: 0 0 var(--lb-space-2); padding: 0; display: flex; flex-direction: column; gap: 2px; width: 100%; }
 .pr-cenas-da-sessao__item { display: flex; align-items: center; gap: var(--lb-space-2); min-height: 34px; padding: 2px var(--lb-space-2); border-radius: var(--lb-radius-sm); }
 .pr-cenas-da-sessao__item.e-aberta { background: var(--lb-color-brass-soft); }

@@ -123,6 +123,13 @@ export const INDICE_DO_PREPARO = objeto({
    * dos verbetes. Ausente = nenhuma. Campo opcional novo: o formato fica.
    */
   pastas: opcional(lista(PASTA_DE_VERBETES)),
+  /**
+   * A SESSÃO DE CADA MAPA (24/12/2026): a que o mestre escolheu para aquele
+   * mapa e que volta sempre com ele (`lib/preparo/sessaoDoMapa.ts`). `chave` é
+   * a do mapa na lista, a mesma da `LigaCena`. Ausente = nenhuma. Campo
+   * opcional novo: o formato fica, e o app de antes o devolve igual ao salvar.
+   */
+  sessoesDosMapas: opcional(lista(objeto({ chave: texto(), sessaoId: texto() }))),
 })
 
 // ─── Verbete: verbetes/<id>.json ─────────────────────────────────────────────
