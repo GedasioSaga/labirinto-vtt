@@ -8,6 +8,11 @@ const FAIXA = 0.24
 
 const prontas = new Map<string, HTMLCanvasElement>()
 
+/** A miniatura que já foi pintada, se foi: pintar uma custa uns 10 ms. */
+export function miniaturaJaPintada(id: IdDaMoldura, lado: number): HTMLCanvasElement | null {
+  return prontas.get(`${id}|${lado}`) ?? null
+}
+
 /** A miniatura da moldura para os menus: o aro com o campo escuro dentro, num canvas de `lado` px. Pintada uma vez. */
 export function miniaturaDaMoldura(id: IdDaMoldura, lado: number): HTMLCanvasElement {
   const chave = `${id}|${lado}`

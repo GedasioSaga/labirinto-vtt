@@ -1,4 +1,5 @@
 import { Container } from 'pixi.js'
+import { noOcioso } from '../../lib/noOcioso'
 import type { Caixa } from '../../lib/texturas'
 import { mapaDoPiso } from '../../lib/pisos'
 import { contaDasBordas, pecasDaImagem, type MapaDasBordas } from '../../regras/bordas/pecas'
@@ -16,6 +17,9 @@ export interface BordasNoEditor {
 
 /** Quanto a conta pode gastar de cada vez: o mapa grande que abre é feito em pedaços, sem travar a tela. */
 const FATIA_MS = 8
+const FATIA_MINIMA_MS = 3
+/** A página que não folga (um mapa pesado abrindo) dá uma fatia à conta de tanto em tanto. */
+const PRAZO_DA_FATIA_MS = 250
 
 /** O que muda as peças. Objeto, carimbo e ficha ficam de fora: arrastar móvel não refaz o mato. */
 function chaves(map: MapaDasBordas, piso: number): readonly unknown[] {
@@ -34,9 +38,10 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
   // O atlas só abre quando há o que desenhar: o mapa sem bordas não paga a memória dele.
   let desenho: DesenhoDasBordas | null = null
   let vista: Caixa | null = null
-  let relogio: ReturnType<typeof setTimeout> | null = null
+  let desistir: (() => void) | null = null
 
   function mostrar(blocos: readonly BlocoDeBordas[], grid: number): void {
+    camada.visible = true
     if (blocos.length === 0) {
       desenho?.destruir()
       desenho = null
@@ -51,14 +56,18 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
     el.dataset.bordas = String(desenho?.quantas() ?? 0)
   }
 
-  function refazer(map: MapData, piso: number): void {
-    if (relogio !== null) clearTimeout(relogio)
-    relogio = null
+  /**
+   * A edição aparece na hora. O mapa que ABRE espera a página folgar: o mato é enfeite, e feito junto com o resto ele
+   * atrasava o chão e os telhados e segurava a tela a 30 quadros por segundo (24/12/2026).
+   */
+  function refazer(map: MapData, piso: number, abrindo: boolean): void {
+    desistir?.()
+    desistir = null
     const doPiso = mapaDoPiso(map, piso)
     const conta = contaDasBordas(doPiso)
-    const andar = (): void => {
-      relogio = null
-      const fim = performance.now() + FATIA_MS
+    const andar = (sobra: number): void => {
+      desistir = null
+      const fim = performance.now() + Math.min(FATIA_MS, Math.max(FATIA_MINIMA_MS, sobra))
       for (;;) {
         const passo = conta.next()
         if (passo.done === true) {
@@ -66,26 +75,35 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
           return
         }
         if (performance.now() < fim) continue
-        relogio = setTimeout(andar, 0)
+        desistir = noOcioso(andar, PRAZO_DA_FATIA_MS)
         return
       }
     }
-    andar()
+    if (!abrindo) {
+      andar(FATIA_MS)
+      return
+    }
+    // Até a conta acabar, o mato que está na tela é o da cena de antes.
+    camada.visible = false
+    desistir = noOcioso(andar, PRAZO_DA_FATIA_MS)
   }
 
   const inicial = useMapStore.getState()
-  refazer(inicial.map, inicial.pisoAtivo)
+  let naTela = inicial.map.id
+  refazer(inicial.map, inicial.pisoAtivo, true)
   const parar = useMapStore.subscribe(
     (s) => chaves(s.map, s.pisoAtivo),
     () => {
       const { map, pisoAtivo } = useMapStore.getState()
-      refazer(map, pisoAtivo)
+      const outroMapa = map.id !== naTela
+      naTela = map.id
+      refazer(map, pisoAtivo, outroMapa)
     },
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
   camada.on('destroyed', () => {
     parar()
-    if (relogio !== null) clearTimeout(relogio)
+    desistir?.()
     desenho?.destruir()
     desenho = null
   })
