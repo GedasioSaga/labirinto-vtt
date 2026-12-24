@@ -7,11 +7,14 @@
  * O perigo (fogo, fumaça) fica de fora da cópia: é o que está acontecendo na sala, não o que ela é.
  */
 import type { Agua, AreaTrigger, MapData, PinceladaDeTextura } from '../types/map'
+import { casaDoChao, chaoNoLugar } from './chaoDaPlanta'
 import { pisoDe } from './pisoDaEntidade'
 
-/** A sala (ou região) de que o passo de textura é, pelo id. `undefined` = o passo é do chão, de um desenho ou de uma área. */
+/** A sala (ou região) de que o passo de textura é, pelo id. `undefined` = o passo é do chão, de um desenho ou de uma área do mestre. */
 function salaDoPasso(passo: PinceladaDeTextura): string | undefined {
   if (passo.tipo === 'sala') return passo.regiao
+  const casa = casaDoChao(passo)
+  if (casa !== undefined) return casa
   return (passo.tipo === 'balde' || passo.tipo === 'esvaziar') && passo.alvo.tipo === 'regiao' ? passo.alvo.id : undefined
 }
 
@@ -70,7 +73,13 @@ function comAsDe<T extends { id: string }>(
  * parada no começo.
  */
 export function comOQueMoraNasSalas(map: MapData, source: MapData, novaDe: ReadonlyMap<string, string>, recorte: boolean): MapData {
+  const ondeEsta = (m: MapData, id: string | undefined): { x: number; y: number } => m.regions.find((r) => r.id === id)?.points[0] ?? { x: 0, y: 0 }
   const texturas = comAsDe(map.texturas, source.texturas, novaDe, salaDoPasso, (passo, sala): PinceladaDeTextura => {
+    // O chão da planta é uma área: anda o tanto que a casa copiada andou.
+    if (passo.tipo === 'balde' && passo.planta !== undefined) {
+      const [de, para] = [ondeEsta(source, passo.planta.casa), ondeEsta(map, sala)]
+      return chaoNoLugar(passo, (p) => ({ x: p.x + para.x - de.x, y: p.y + para.y - de.y }), sala)
+    }
     if (passo.tipo === 'sala') return { ...passo, regiao: sala }
     return passo.tipo === 'balde' || passo.tipo === 'esvaziar' ? { ...passo, alvo: { tipo: 'regiao', id: sala } } : passo
   })

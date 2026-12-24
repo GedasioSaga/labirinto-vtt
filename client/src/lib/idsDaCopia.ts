@@ -12,6 +12,7 @@ import type { AutomacaoDoAcionavel, Desafio, EfeitoDaAutomacao, EstadoDoInterior
 import type { LugarDoDesafio } from '../types/mapa/desafios'
 import type { LinhaDoDia } from '../types/mapa/diaDaFicha'
 import type { SelectionKind } from '../types/tools'
+import { casaDoChao } from './chaoDaPlanta'
 
 /** Por tipo de item, o id velho e o novo de cada um que mudou. */
 export type IdsTrocados = Partial<Record<SelectionKind, ReadonlyMap<string, string>>>
@@ -80,6 +81,8 @@ function naTextura(passo: PinceladaDeTextura, id: Troca): PinceladaDeTextura {
     const regiao = id('region', passo.regiao)
     return regiao === passo.regiao ? passo : { ...passo, regiao }
   }
+  const casa = casaDoChao(passo)
+  if (passo.tipo === 'balde' && casa !== undefined) return id('region', casa) === casa ? passo : { ...passo, planta: { casa: id('region', casa) } }
   if ((passo.tipo !== 'balde' && passo.tipo !== 'esvaziar') || passo.alvo.tipo === 'area') return passo
   const alvo = id(passo.alvo.tipo === 'regiao' ? 'region' : 'drawing', passo.alvo.id)
   return alvo === passo.alvo.id ? passo : { ...passo, alvo: { tipo: passo.alvo.tipo, id: alvo } }

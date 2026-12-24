@@ -16,6 +16,8 @@ import type { RegionPoint } from './salas'
  * - `esvaziar`: o Alt + clique do Balde — tira a textura (qualquer uma) da
  *   forma inteira do `alvo`, com força cheia (pedido de 12/11/2026).
  * `forca` (0 a 1) é o quanto o passo cobre o que veio antes: 1 cobre tudo.
+ * `planta` (só no `balde`, 24/12/2026): a planta da casa `planta.casa` pintou este chão (o quintal); ele anda e sai com
+ * ela (`lib/chaoDaPlanta.ts`). Só do mestre: a jogadora recebe o passo sem a marca.
  * `piso` (`NoPiso`): o piso em que o passo foi feito; ausente = térreo, mapa
  * de antes abre igual. Cada piso pinta só os passos dele (`mapaDoPiso`).
  * Passo de tipo desconhecido (de uma versão mais nova do app) sai na leitura
@@ -24,7 +26,7 @@ import type { RegionPoint } from './salas'
 export type PinceladaDeTextura = NoPiso & (
   | { id: string; tipo: 'pincel'; textura: string; forca: number; raio: number; pontos: RegionPoint[] }
   | { id: string; tipo: 'borracha'; forca: number; raio: number; pontos: RegionPoint[] }
-  | { id: string; tipo: 'balde'; textura: string; forca: number; alvo: AlvoDoBalde }
+  | { id: string; tipo: 'balde'; textura: string; forca: number; alvo: AlvoDoBalde; planta?: { casa: string } }
   | { id: string; tipo: 'sala'; regiao: string }
   | { id: string; tipo: 'esvaziar'; alvo: AlvoDoBalde }
 )

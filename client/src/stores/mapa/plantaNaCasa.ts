@@ -9,7 +9,7 @@
  * chamá-los no lugar de `semAPlanta` e de `sementeDosMoveis`.
  *
  * O que é da planta sai só pelas marcas: a parede com `planta.casa` e a assinatura que confere, o móvel com
- * `planta.casa` (pelo filtro do Trocar seguro, `tirarOsSoltos`) e a marca da sala. A parede que o dono mudou e o móvel
+ * `planta.casa` (pelo filtro do Trocar seguro, `tirarOsSoltos`), o chão do quintal (`lib/chaoDaPlanta.ts`) e a marca da sala. A parede que o dono mudou e o móvel
  * posto à mão (sem marca) ficam.
  */
 import type { MapData, Region, Wall } from '../../types/map'
@@ -19,6 +19,8 @@ import { gradeDaSala } from '../../regras/interior/gradeDaSala'
 import { aplicarPlanta, type PedidoDeAplicar, type PlantaAplicada } from '../../regras/interior/planta/aplicarPlanta'
 import type { PlantaGerada } from '../../regras/interior/planta/gerador'
 import { assinaturaDaParede } from '../../regras/interior/planta/paredes'
+import { chaoDoQuintal } from '../../regras/interior/planta/chaoDoQuintal'
+import { semOChaoDaPlanta } from '../../lib/chaoDaPlanta'
 
 /** "Dividir em cômodos" com uma planta: a escolhida na tela, gerada na grade da casa sem a planta (`casaSemAPlanta`). */
 export interface PedidoDaPlantaNaCasa extends PedidoDeAplicar {
@@ -135,9 +137,14 @@ const comoAPlantaPos = (w: Wall): boolean => w.planta !== undefined && assinatur
 /** A parede leva uma escolha do mestre que se vê sem a assinatura: a trava, a invisível, a porta com chave ou secreta. */
 const comEscolhaDoMestre = (w: Wall): boolean => w.locked === true || w.hidden === true || w.door?.locked === true || w.door?.secret === true
 
+function semOQuintalPintado<M extends MapData>(map: M, salaId: string): M {
+  const texturas = semOChaoDaPlanta(map.texturas, salaId)
+  return texturas === map.texturas ? map : { ...map, texturas }
+}
+
 /**
  * Tira a planta da casa: as paredes marcadas (só as de assinatura que confere, sem `todas`), os móveis marcados pelo
- * filtro do Trocar seguro e a marca da sala. Nada a tirar = o mesmo mapa (não vira passo do Ctrl+Z).
+ * filtro do Trocar seguro, o chão que ela pintou no quintal e a marca da sala. Nada a tirar = o mesmo mapa (não vira passo do Ctrl+Z).
  */
 export function semAPlanta<M extends MapData>(map: M, salaId: string, opcoes: OpcoesDoTirar = {}): PlantaTirada<M> {
   const paredesTiradas: string[] = []
@@ -156,7 +163,7 @@ export function semAPlanta<M extends MapData>(map: M, salaId: string, opcoes: Op
   const moveis = tirarOsSoltos(semParedes, sala === undefined ? [] : moveisMarcados(semParedes, sala), opcoes.fora)
   const marcaTirada = sala?.planta !== undefined
   const semAMarca: M = marcaTirada ? { ...moveis.map, regions: moveis.map.regions.map((r) => (r.id === salaId ? semMarca(r) : r)) } : moveis.map
-  return { map: semAMarca, salaId, paredesTiradas, paredesQueFicaram, moveisTirados: moveis.tirados, ficaram: moveis.ficaram, marcaTirada }
+  return { map: semOQuintalPintado(semAMarca, salaId), salaId, paredesTiradas, paredesQueFicaram, moveisTirados: moveis.tirados, ficaram: moveis.ficaram, marcaTirada }
 }
 
 /**
@@ -186,7 +193,7 @@ const comodosComMoveis = (aplicada: PlantaAplicada): ComodoComMoveis[] =>
 
 /**
  * Põe a planta na casa: tira a planta de antes (todas as paredes marcadas, os móveis marcados soltos), refaz a grade e
- * aplica a pedida, com as paredes, os móveis e a marca da sala. Recusa = o mesmo mapa.
+ * aplica a pedida, com as paredes, os móveis, o chão do quintal e a marca da sala. Recusa = o mesmo mapa.
  */
 export function comAPlanta<M extends MapData>(map: M, pedido: PedidoDaPlantaNaCasa, novoId: () => string): PlantaNaCasa<M> {
   const sala = salaDaCasa(map, pedido.salaId)
@@ -197,8 +204,10 @@ export function comAPlanta<M extends MapData>(map: M, pedido: PedidoDaPlantaNaCa
   if (grade === null) return { ...vazio, recusa: 'sem-casa' }
   const aplicada = aplicarPlanta(limpo.map, grade, pedido.planta, pedido, novoId)
   if (aplicada === null) return { ...vazio, recusa: 'sem-sala' }
+  const chao = chaoDoQuintal(aplicada.sala, grade, pedido.planta, pedido.padrao, novoId)
   const posto: M = {
     ...limpo.map,
+    ...(chao.length === 0 ? {} : { texturas: [...(limpo.map.texturas ?? []), ...chao] }),
     walls: [...limpo.map.walls, ...aplicada.paredes],
     props: [...limpo.map.props, ...aplicada.moveis],
     regions: limpo.map.regions.map((r) => (r.id === aplicada.sala.id ? aplicada.sala : r)),

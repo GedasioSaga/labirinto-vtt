@@ -10,6 +10,7 @@ import type { MapData, NoPiso, Wall, Region, RegionPoint, RoomMeta, Prop } from 
 import type { Point } from '../../pixi/world'
 import { syncLinkedWallsToPoints, remapForInsert, remapForRemove, translateLinkedWalls, previousEdgeIndex } from '../roomLink'
 import { simplifyPolygon, chaikinSmooth } from '../regionSmoothing'
+import { chaoNoLugar, comOChaoDaPlanta } from '../chaoDaPlanta'
 import { semOQueMoraNasSalas } from '../moraNaSala'
 import { pisoDe } from '../pisoDaEntidade'
 import { ancestorsOf, edgesCoveredByParent, findContainingRoom, insertIndexAfterSubtree, pointInPolygonInclusive, subtreeDoPiso, subtreeIds } from '../roomNesting'
@@ -133,6 +134,12 @@ function comAsPecasDaPlanta(
     walls: pecas.paredes.size === 0 ? walls : walls.map((w) => (pecas.paredes.has(w.id) ? naParede(w) : w)),
     props: pecas.moveis.size === 0 ? props : props.map((p) => (pecas.moveis.has(p.id) ? noMovel(p) : p)),
   }
+}
+
+/** O mapa com o chão que a planta das `casas` pintou (o quintal) noutro lugar; sem ele, o mesmo mapa. */
+function comOChaoLevado(map: MapData, casas: ReadonlySet<string>, onde: (p: RegionPoint) => RegionPoint): MapData {
+  const texturas = comOChaoDaPlanta(map.texturas, casas, (passo) => chaoNoLugar(passo, onde))
+  return texturas === map.texturas ? map : { ...map, texturas }
 }
 
 /** Sub-sala (`parentId` de uma sala existente) entra logo depois da subárvore da mãe: desenha por cima e ganha o clique. */
@@ -459,7 +466,7 @@ export function moveRegion(map: MapData, regionId: string, dx: number, dy: numbe
     (p) => ({ ...p, x: p.x + dx, y: p.y + dy }),
   )
   return {
-    ...map,
+    ...comOChaoLevado(map, ids, (p) => ({ x: p.x + dx, y: p.y + dy })),
     regions: map.regions.map((r) =>
       ids.has(r.id) ? { ...r, points: r.points.map((p) => ({ x: p.x + dx, y: p.y + dy })) } : r,
     ),
@@ -542,7 +549,7 @@ export function rotateRegion(map: MapData, regionId: string, degrees: number, pi
     (w) => wallWithoutRotationNoise(rotateWallAround(w, pivot, trig)),
     (p) => rotatePropAround(p, pivot, trig, turn),
   )
-  const girado: MapData = { ...map, regions, walls: levadas.walls, props: levadas.props }
+  const girado: MapData = { ...comOChaoLevado(map, ids, (p) => rotatePointAround(p, pivot, trig)), regions, walls: levadas.walls, props: levadas.props }
   return pivo === 'grade' && !isQuarterAngle(anguloAntes) ? landOnGridAtQuarterAngle(girado, regionId) : girado
 }
 

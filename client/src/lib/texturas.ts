@@ -141,6 +141,13 @@ export function mesmoAlvo(a: AlvoDoBalde, b: AlvoDoBalde): boolean {
   return a.tipo === b.tipo && a.id === b.id
 }
 
+/** A marca da planta da casa no balde (`lib/chaoDaPlanta.ts`); torta, só ela sai, e o passo fica como pintura do mestre. */
+function plantaLida(valor: object): { planta?: { casa: string } } {
+  const planta = 'planta' in valor ? valor.planta : undefined
+  if (typeof planta !== 'object' || planta === null || !('casa' in planta)) return {}
+  return typeof planta.casa === 'string' && planta.casa !== '' ? { planta: { casa: planta.casa } } : {}
+}
+
 function lerPincelada(valor: unknown): PinceladaDeTextura | null {
   if (typeof valor !== 'object' || valor === null || !('id' in valor) || !('tipo' in valor)) return null
   const { id, tipo } = valor
@@ -159,7 +166,7 @@ function lerPincelada(valor: unknown): PinceladaDeTextura | null {
     const textura = 'textura' in valor ? valor.textura : undefined
     const alvo = lerAlvo('alvo' in valor ? valor.alvo : undefined)
     if (!ehIdDeTextura(textura) || alvo === null) return null
-    return { id, tipo, textura, forca, alvo, ...pisoLido(valor) }
+    return { id, tipo, textura, forca, alvo, ...plantaLida(valor), ...pisoLido(valor) }
   }
   if (tipo !== 'pincel' && tipo !== 'borracha') return null
   const raio = 'raio' in valor ? valor.raio : undefined
@@ -499,6 +506,13 @@ function conheceUmCantoPorDentro(pontos: readonly RegionPoint[], conhece: (p: Re
   return false
 }
 
+/** O passo sem a casa da planta que o pintou: a marca é só do mestre. */
+function semACasa(passo: PinceladaDeTextura): PinceladaDeTextura {
+  if (passo.tipo !== 'balde' || passo.planta === undefined) return passo
+  const { planta: _planta, ...resto } = passo
+  return resto
+}
+
 /**
  * Os passos que vão ao jogador:
  * - pincel e borracha: só os pedaços cujo disco encosta no que ele conhece
@@ -533,7 +547,7 @@ export function texturasParaJogador(
   const saida: PinceladaDeTextura[] = []
   for (const item of lista) {
     if (item.tipo === 'balde' || item.tipo === 'esvaziar') {
-      if (noRecorte(item.alvo)) saida.push(item)
+      if (noRecorte(item.alvo)) saida.push(semACasa(item))
       continue
     }
     // A sala que ele não conhece não abre buraco na textura: fica como estava para ele.

@@ -1,6 +1,7 @@
 import type { AlturaDeUmPiso, AlturaDoPiso, Desafio, Light, MapData, NoPiso, Pin, Stair, Token } from '../types/map'
 import type { SelectionKind } from '../types/tools'
 import { carriedBy, carrierIdOf, withoutCarrier } from './carry'
+import { comOChaoDaPlanta } from './chaoDaPlanta'
 import { pecasDaPlantaDaCasa, reparentRoom } from './fabricaDoMapa/salas'
 import { subtreeDoPiso } from './roomNesting'
 import { stairCenterline } from './stairCurve'
@@ -313,7 +314,10 @@ export function comSelecaoNoPiso(map: MapData, itens: readonly ItemParaPiso[], p
   // A ficha leva o que anda com ela (a ficha levada, a tocha, o pino preso): `comFichasNoPiso`.
   const comFichas = comFichasNoPiso(map, ids('token'), piso)
   const fichasMudaram = comFichas.tokens !== map.tokens || comFichas.lights !== map.lights || comFichas.pins !== map.pins
-  const base: MapData = fichasMudaram ? { ...map, ...comFichas } : map
+  // O chão que a planta da casa pintou (o quintal) sobe com ela.
+  const texturas = comOChaoDaPlanta(map.texturas, salas, (passo) => comPiso(passo, piso))
+  const comOChao: MapData = texturas === map.texturas ? map : { ...map, texturas }
+  const base: MapData = fichasMudaram ? { ...comOChao, ...comFichas } : comOChao
   // Devolver a MESMA lista é "nada mudou": `comCadaTipo` devolve o mesmo mapa.
   const levado = comCadaTipo(base, (lista, tipo) => {
     const vaiDoTipo = vai[tipo]
