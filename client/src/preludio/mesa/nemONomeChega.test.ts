@@ -116,7 +116,8 @@ let mapaPosto: MapData
 
 beforeAll(async () => {
   Reflect.set(globalThis, '__TAURI_INTERNALS__', {})
-  useMapStore.getState().loadMap({ ...createEmptyMap('m', 'M', 20, 20, 50), tokens: [ficha('ana', 225), ficha('caio', 275)] })
+  // O mapa feito de uma moldura leva o nome dela, que pode ser o de um oculto: o nome do mapa e o da cena também são isca.
+  useMapStore.getState().loadMap({ ...createEmptyMap('m', 'ISCA-MAPA', 20, 20, 50), tokens: [ficha('ana', 225), ficha('caio', 275)] })
   contarMapaNaTela(true, 'C:/appdata/maps/m/map.json')
   useAcervoDeItensStore.setState({ podeGravar: true, itens: [], salvarItem: async () => undefined } as never) // só o que `prepararVerbeteNaMesa` usa
   const revelado = comRevelacoes(reveladoVazio(), [alvoDoVerbete('vb-praca'), alvoDaForma('vb-praca', 'f'), alvoDaSecao('vb-praca', 'f', 's')].map((alvo) => ({ alvo, para: 'todos' as const })), '2026-12-24T10:00:00.000Z')
@@ -154,13 +155,16 @@ it('o mapa que nasce de uma moldura não sabe quem falta posicionar', async () =
 
 type Sessao = ReturnType<typeof createHostSession>
 
+/** A outra cena da aventura, para onde o mestre manda gente. Só o "Nome para os jogadores" (`publicName`) sai, e esta não tem. */
+const OUTRA_CENA = { sceneId: 's2', name: 'ISCA-FUNDO', map: createEmptyMap('m2', 'ISCA-FUNDO', 20, 20, 50) }
+
 function abrirSala() {
   let n = 0
   let agora = 0
   const ids: string[] = []
   let map = mapaPosto
   const saidas: string[] = []
-  const mundo = () => ({ open: { sceneId: 's', name: 'Cena', map }, background: [] })
+  const mundo = () => ({ open: { sceneId: 's', name: 'ISCA-CENA', map }, background: [OUTRA_CENA] })
   const s = createHostSession({
     code: 'PR12AB',
     visionRadius: 900,
@@ -224,8 +228,12 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   ...Object.fromEntries(['pinId', 'propId', 'itemId', 'tokenId', 'npcTokenId'].map((nome) => [nome, (_: Sala, coisa: { id: string }) => coisa.id])),
   ...Object.fromEntries(['requestId', 'offerId', 'callId', 'letterId', 'checkId', 'partida', 'convite', 'id'].map((nome) => [nome, (sala: Sala) => sala.ids.at(-1) ?? ''])),
   falaId: (_, coisa) => coisa.falaId,
-  ...Object.fromEntries(['sceneId', 'toSceneId', 'key'].map((nome) => [nome, () => 's'])),
+  ...Object.fromEntries(['sceneId', 'key'].map((nome) => [nome, () => 's'])),
+  toSceneId: () => 's2',
   sceneIds: () => ['s'],
+  // O convite de jogo de mesa: quem joga e quem é chamado, pelo número do lugar e pela referência sorteada.
+  com: () => [1],
+  ref: (sala) => sala.ids.at(-1) ?? '',
   roomIds: () => ['sala'],
   vizinhas: () => [],
   ...Object.fromEntries(['raw', 'text', 'motivo', 'label'].map((nome) => [nome, () => 'Recado'])),
@@ -247,7 +255,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   corpo: () => ({ destino: { canal: 'mesa' }, sceneKey: 's', legenda: '', imagem: { ref: 'midia:x', largura: 10, altura: 10 } }),
   tiro: () => ({ id: 't', peca: 'canhao', mapId: 'm', modelo: 'canhao', forma: 'bala', voo: 1, area: 1, tremor: 0, origem: { x: 225, y: 225 }, quedas: [{ x: 275, y: 225 }] }),
   ponto: () => ({ x: 225, y: 225, casas: 20 }),
-  antes: () => ({ open: { sceneId: 's', name: 'Cena', map: { ...mapaPosto, tokens: [], pins: [], props: [] } }, background: [] }),
+  antes: () => ({ open: { sceneId: 's', name: 'ISCA-CENA', map: { ...mapaPosto, tokens: [], pins: [], props: [] } }, background: [] }),
   depois: (sala) => sala.mundo(),
   ...Object.fromEntries(['percebem', 'foto', 'videoFalhou'].map((nome) => [nome, () => undefined])),
   pronta: () => () => true,
@@ -334,7 +342,7 @@ const SEM_PRELUDIO: Readonly<Record<string, readonly string[]>> = {
   'entrada: já feita ao abrir a sala': ['join'],
   'ficha da própria jogadora: não lê o mapa': ['personagem.editar', 'personagem.imagem', 'personagem.ajustar'],
   'partida andando: o nome de quem luta sai do recorte do mapa, conferido aqui, e do registro (batalhaNoHost.semSegredo.test.ts)': ['batalha.passar', 'batalha.recarregar', 'batalha.desfazer', 'batalha.agir', 'batalha.reagir', 'batalha.dano', 'batalha.armas', 'batalha.zerarCarga', 'batalha.passiva', 'batalha.evoluir', 'batalha.invocar', 'batalha.marcar', 'batalha.ajustar', 'batalha.contador', 'batalha.ajuda', 'batalha.companions', 'batalha.mira', 'batalhaDBT.declarar', 'batalhaDBT.agir', 'batalhaDBT.responder', 'batalhaDBT.passar', 'batalhaDBT.desfazer'],
-  'partida andando: só o andamento do jogo, sem nome de pino, item nem token': ['danca.pronto', 'danca.toques', 'danca.fim', 'danca.desistir', 'fogo.pronto', 'fogo.entradas', 'fogo.hash', 'fogo.fim', 'fogo.desistir', 'bolha.pronto', 'bolha.fim', 'bolha.desistir', 'alavanca.pronto', 'alavanca.giro', 'alavanca.pausa', 'alavanca.continuar', 'alavanca.desistir', 'alquimia.preparar', 'alquimia.fim', 'alquimia.sair', 'pesca.pronto', 'pesca.vivo', 'pesca.lance', 'pesca.fim', 'objeto.venceu', 'puzzle.acao', 'puzzle.sair', 'tiro.pronto', 'tiro.vivo', 'tiro.fim', 'tiro.desistir', 'jogoDeMesa.desafiar', 'jogoDeMesa.cancelar', 'jogoDeMesa.responder', 'jogoDeMesa.lance', 'jogoDeMesa.desistir', 'jogoDeMesa.sair'],
+  'partida andando: só o andamento do jogo, sem nome de pino, item nem token': ['danca.pronto', 'danca.toques', 'danca.fim', 'danca.desistir', 'fogo.pronto', 'fogo.entradas', 'fogo.hash', 'fogo.fim', 'fogo.desistir', 'bolha.pronto', 'bolha.fim', 'bolha.desistir', 'alavanca.pronto', 'alavanca.giro', 'alavanca.pausa', 'alavanca.continuar', 'alavanca.desistir', 'alquimia.preparar', 'alquimia.fim', 'alquimia.sair', 'pesca.pronto', 'pesca.vivo', 'pesca.lance', 'pesca.fim', 'objeto.venceu', 'puzzle.acao', 'puzzle.sair', 'tiro.pronto', 'tiro.vivo', 'tiro.fim', 'tiro.desistir', 'jogoDeMesa.desafiar', 'jogoDeMesa.cancelar', 'jogoDeMesa.responder', 'jogoDeMesa.chamar', 'jogoDeMesa.lance', 'jogoDeMesa.desistir', 'jogoDeMesa.sair'],
 }
 const semPreludio = new Set(Object.values(SEM_PRELUDIO).flat())
 
