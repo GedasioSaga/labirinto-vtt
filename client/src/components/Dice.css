@@ -265,6 +265,12 @@
   padding: 12px;
 }
 
+/* O balão aberto da barra (a Luz da cena, as variantes da ferramenta) fica por cima dos Dados: em janela de 1280 o
+   botão tapava a chave "Brilho em volta da chama" (24/12/2026). */
+.lb-editor__base:has(.lb-toolvariant-menu) {
+  z-index: 3;
+}
+
 /* `.lb-panel` põe `display`: o atributo `hidden` sozinho perderia. */
 .lb-dice-dock__panel[hidden] {
   display: none;
