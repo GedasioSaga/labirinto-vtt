@@ -58,6 +58,13 @@ export const ACESSO_DO_USO: Readonly<Record<UsoDoComodo, readonly UsoDoComodo[]>
   corredor: ['salaDeEstar', 'hall', 'jantar', 'loja'],
 }
 
+/** A casa de um cômodo só (24/12/2026): sem corredor, a alcova, a despensa e o quintal abrem para o próprio cômodo. */
+export const ACESSO_SEM_CORREDOR: Readonly<Partial<Record<UsoDoComodo, readonly UsoDoComodo[]>>> = {
+  quarto: ['salaDeEstar', 'corredor', 'hall'],
+  despensa: ['salaDeEstar', 'cozinha', 'corredor'],
+  quintal: ['salaDeEstar', 'despensa', ...DO_ANEXO],
+}
+
 /** As portas que só entram como segunda porta (o cômodo já tem o acesso da tabela): o jantar com a cozinha. */
 export const ACESSO_A_MAIS: Readonly<Partial<Record<UsoDoComodo, readonly UsoDoComodo[]>>> = { jantar: ['cozinha'], cozinha: ['jantar'] }
 

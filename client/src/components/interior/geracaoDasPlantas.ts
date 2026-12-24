@@ -91,7 +91,7 @@ function ehPortaGerada(valor: unknown): boolean {
 function ehPlantaGerada(valor: unknown): valor is PlantaGerada {
   if (!isRecord(valor) || !isRecord(valor.programa) || !isRecord(valor.marca)) return false
   if (typeof valor.estrategia !== 'string' || typeof valor.espelho !== 'boolean') return false
-  if (!ehNumeroFinito(valor.semente) || !ehNumeroFinito(valor.vez) || !ehNumeroFinito(valor.nota)) return false
+  if (!ehNumeroFinito(valor.semente) || !ehNumeroFinito(valor.vez) || !ehNumeroFinito(valor.nota) || !ehNumeroFinito(valor.faltas)) return false
   if (umDe(TIPOS_DE_CASA, valor.programa.tipo) === undefined || !Array.isArray(valor.programa.comodos)) return false
   if (!Array.isArray(valor.comodos) || !valor.comodos.every(ehComodoGerado)) return false
   if (!Array.isArray(valor.portas) || !valor.portas.every(ehPortaGerada)) return false

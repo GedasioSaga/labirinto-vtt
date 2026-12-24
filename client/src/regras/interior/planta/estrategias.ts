@@ -3,6 +3,8 @@ import type { OpcoesResolvidas } from './limitesDaPlanta'
 import { areaMinima, type ComodoDoPrograma } from './programa'
 import { arestaFundo, comodoDeCirculacao, montarRascunho, type ComodoPosto, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
 import { trocarParaOAcesso } from './troca'
+import { NUMEROS_DA_CASA } from './reguaDaCasa'
+import { casaEmFaixas } from './faixas'
 import { alvosNaArea, area, cabeNoRet, faixaDoComprimento, treemap, type Ancora, type ItemDaArea, type ItemDoTreemap, type Ret } from './treemap'
 
 /*
@@ -32,10 +34,10 @@ export interface ContextoDaTentativa {
   /** A riqueza: a suíte do rico na hierarquia de acesso. */
   readonly padrao: PadraoDaZona
   /**
-   * O quintal do fundo (P5.2, decisão do dono): a casa fica nas `H - fundo` fileiras da frente e o quintal, de parede a
-   * parede, no resto; só entram os moldes com a circulação na parede do fundo da casa (a porta do quintal sai dela).
+   * O quintal da sobra (P5.2, decisão do dono; 24/12/2026, também do lado): a casa fica no retângulo `casa`, colada à
+   * rua (y 0), e o quintal no resto do lote; preferem-se os moldes com a circulação numa parede que dá para ele.
    */
-  readonly quintal?: { readonly comodo: ComodoDoPrograma; readonly fundo: number }
+  readonly quintal?: { readonly comodo: ComodoDoPrograma; readonly casa: Ret }
 }
 
 interface Regiao {
@@ -78,6 +80,8 @@ const PESO_DO_PRIVADO_NA_FRENTE = 0.25
 /** O corredor a menos de tantas colunas da porta da rua perde nota (quem entra veria as portas dos quartos). */
 const LONGE_DA_PORTA = 4
 const PESO_DO_ALINHADO = 0.75
+/** Regra 8 (24/12/2026): cada 1% de circulação acima do que a régua da casa aceita pesa isto na nota do molde. */
+const PESO_DA_CIRCULACAO = 1.5
 /** Quanto cada coluna de barra que não chega à parede pesa na nota do molde do hall central (P3a.1). */
 const PESO_DA_PONTA_DA_BARRA = 0.3
 
@@ -112,6 +116,8 @@ const precisaEncostar = (c: ComodoDoPrograma, r?: Regiao): boolean =>
   c.lugar === 'privado' || c.uso === 'salaDeEstar' || (c.uso === 'quintal' && r !== undefined && !r.frente && r.daCirculacao)
 /** O serviço pequeno (a despensa, o porão, a adega) vem logo depois da cozinha: no treemap, fica colado a ela (P3a.1). */
 const DO_LADO_DA_COZINHA = new Set(['despensa', 'porao', 'adega'])
+/** Regra 6 (24/12/2026): a comida guardada e a mesa tentam primeiro a região da cozinha. */
+const NA_REGIAO_DA_COZINHA = new Set(['despensa', 'porao', 'adega', 'jantar'])
 const ordemNaRegiao = (c: ComodoDoPrograma): number =>
   c.lugar === 'privado' ? 0 : c.uso === 'quintal' ? 0.5 : c.uso === 'salaDeEstar' ? 1 : c.uso === 'cozinha' ? 2 : DO_LADO_DA_COZINHA.has(c.uso) ? 3 : 5
 
@@ -413,6 +419,18 @@ function repartirNasRegioes(regioes: readonly Regiao[], cs: readonly ComodoDoPro
   const onde = new Array<number>(ordem.length).fill(-1)
   let nos = 0
   let regiaoDaSala = -1
+  let regiaoDaCozinha = -1
+  // Regra 6 (24/12/2026): a cozinha vai para a região em que também cabem a mesa e a comida guardada, se houver uma.
+  const comACozinha = cs.filter((c) => c.uso === 'cozinha' || NA_REGIAO_DA_COZINHA.has(c.uso)).reduce((s, c) => s + areaMinima(c), 0)
+  const daCozinha = (ks: readonly number[]): number[] => {
+    const cabe = (k: number): boolean => A[k] - sMin[k] >= comACozinha
+    return comEssa(ks, regiaoDaSala, false).sort((a, b) => Number(cabe(b)) - Number(cabe(a)))
+  }
+  const comEssa = (ks: readonly number[], essa: number, primeiro: boolean): number[] => {
+    const nela = ks.filter((k) => k === essa)
+    const fora = ks.filter((k) => k !== essa)
+    return primeiro ? [...nela, ...fora] : [...fora, ...nela]
+  }
   const vai = (i: number): boolean => {
     nos += 1
     if (nos > NOS_DA_REPARTICAO) return false
@@ -426,7 +444,7 @@ function repartirNasRegioes(regioes: readonly Regiao[], cs: readonly ComodoDoPro
     if (falta > tetoDepois[i] || vazias > ordem.length - i) return false
     if (i === ordem.length) return regioes.every((r, k) => regiaoServe(r, ordem.filter((_, j) => onde[j] === k), run, o))
     const c = ordem[i]
-    const ks = c.uso === 'cozinha' && regiaoDaSala >= 0 ? [...escolhas[i].filter((k) => k !== regiaoDaSala), ...escolhas[i].filter((k) => k === regiaoDaSala)] : escolhas[i]
+    const ks = c.uso === 'cozinha' && regiaoDaSala >= 0 ? daCozinha(escolhas[i]) : NA_REGIAO_DA_COZINHA.has(c.uso) && regiaoDaCozinha >= 0 ? comEssa(escolhas[i], regiaoDaCozinha, true) : escolhas[i]
     for (let j = igualAoAnterior[i] ? posicao[i - 1] : 0; j < ks.length; j += 1) {
       const k = ks[j]
       posicao[i] = j
@@ -438,8 +456,10 @@ function repartirNasRegioes(regioes: readonly Regiao[], cs: readonly ComodoDoPro
       cont[k] += 1
       onde[i] = k
       if (c.uso === 'salaDeEstar') regiaoDaSala = k
+      if (c.uso === 'cozinha') regiaoDaCozinha = k
       if (vai(i + 1)) return true
       if (c.uso === 'salaDeEstar') regiaoDaSala = -1
+      if (c.uso === 'cozinha') regiaoDaCozinha = -1
       sMin[k] -= areaMinima(c)
       sTeto[k] -= c.teto
       cont[k] -= 1
@@ -476,7 +496,7 @@ function encherOMolde(molde: Molde, ctx: ContextoDaTentativa): ComodoPosto[] | n
     const r = regioes[k]
     // Na ordem do treemap: os privados, a sala e a cozinha primeiro (ficam na faixa colada à âncora); depois os maiores.
     const cs = [...lista[k]].sort((a, b) => ordemNaRegiao(a) - ordemNaRegiao(b) || b.ideal - a.ideal)
-    const tetoDe = (c: ComodoDoPrograma): number => (c.uso === 'salaDeEstar' && maiorQuarto > 0 ? Math.min(c.teto, Math.floor(o.salaAteOQuarto * maiorQuarto)) : c.teto)
+    const tetoDe = (c: ComodoDoPrograma): number => (c.uso === 'salaDeEstar' && maiorQuarto > 0 ? Math.min(c.teto, Math.max(c.ideal, Math.floor(o.salaAteOQuarto * maiorQuarto))) : c.teto)
     const alvos = alvosNaArea(cs.map((c) => naArea(c, tetoDe(c))), area(r.ret))
     const rets = treemap(r.ret, {
       itens: cs.map((c, i) => itemDe(c, alvos[i], o, tetoDe(c))),
@@ -496,11 +516,27 @@ function encherOMolde(molde: Molde, ctx: ContextoDaTentativa): ComodoPosto[] | n
   return saida
 }
 
+/**
+ * Uma tentativa com a casa em faixas (24/12/2026): o rascunho no lote, com o quintal da sobra no que a casa não usa.
+ * `quintal` dá o cômodo do quintal com tantas casas; ausente = a casa enche o lote.
+ */
+export function tentarEmFaixas(estrategia: EstrategiaDaPlanta, lote: ContextoDaTentativa, quintal?: (casas: number) => ComodoDoPrograma | null): Rascunho | null {
+  const { W, H, opcoes: o } = lote
+  const porta = trechoDaPorta(o)
+  const feita = casaEmFaixas(estrategia, { ...lote, comodos: lote.comodos.filter((c) => c.uso !== 'lavabo') }, quintal !== undefined, porta)
+  if (feita === null) return null
+  const sobra = W * H - area(feita.casa)
+  const comodo = sobra === 0 ? null : (quintal?.(sobra) ?? null)
+  if (sobra > 0 && comodo === null) return null
+  const r = comodo === null ? montarRascunho(W, H, estrategia, lote.ex, feita.postos, feita.passagens) : noLote(lote, { comodo, casa: feita.casa }, estrategia, feita.postos, feita.passagens)
+  return r === null ? null : trocarParaOAcesso(r, o, lote.padrao, porta)
+}
+
 /** Uma tentativa da estratégia: o rascunho inteiro, ou `null` (quem chama tenta outra sorte). */
 export function tentarEstrategia(estrategia: EstrategiaDaPlanta, doLote: ContextoDaTentativa): Rascunho | null {
   const quintal = doLote.quintal
-  // A casa fica nas fileiras da frente; o `quintal` segue no contexto para os moldes do T saberem.
-  const ctx: ContextoDaTentativa = quintal === undefined ? doLote : { ...doLote, H: doLote.H - quintal.fundo }
+  // A casa é gerada no retângulo dela e depois vai para o lugar no lote; o `quintal` segue no contexto para os moldes do T.
+  const ctx: ContextoDaTentativa = quintal === undefined ? doLote : { ...doLote, W: quintal.casa.w, H: quintal.casa.h, ex: doLote.ex - quintal.casa.x }
   const { W, H, opcoes: o } = ctx
   const util = W * H - circulacaoEstimada(estrategia, W, H, o)
   const valores = alvosNaArea(ctx.comodos.map((c) => naArea(c)), util)
@@ -509,22 +545,49 @@ export function tentarEstrategia(estrategia: EstrategiaDaPlanta, doLote: Context
   const alvo = (c: ComodoDoPrograma): number => alvoDe.get(c) ?? c.ideal
   const hall = ctx.comodos.find((c) => c.uso === 'hall')
   const moldes = estrategia === 'hallCentral' ? moldesDoHallCentral(ctx, alvo) : hall !== undefined ? moldesComHall(ctx, hall, alvo) : moldesSemHall(ctx, alvo)
-  moldes.sort((a, b) => a.nota - b.nota)
-  const queServem = quintal === undefined ? moldes : moldes.filter((m) => circulacaoNoFundo(m, H))
+  const peso = new Map(moldes.map((m) => [m, m.nota + circulacaoDemais(m, W * H) * PESO_DA_CIRCULACAO]))
+  moldes.sort((a, b) => (peso.get(a) ?? a.nota) - (peso.get(b) ?? b.nota))
+  const comPorta = quintal === undefined ? [] : moldes.filter((m) => circulacaoNoQuintal(m, quintal.casa, doLote))
+  const queServem = comPorta.length > 0 ? comPorta : moldes
   for (const molde of escolherMoldes(queServem, ctx.sorte)) {
     const postos = encherOMolde(molde, ctx)
     if (postos === null) continue
-    const doFundo = quintal === undefined ? [] : [{ comodo: quintal.comodo, partes: [{ x: 0, y: H, w: W, h: quintal.fundo }] }]
-    const r = montarRascunho(W, doLote.H, estrategia, ctx.ex, [...postos, ...doFundo], molde.passagens)
+    const r = quintal === undefined ? montarRascunho(W, H, estrategia, ctx.ex, postos, molde.passagens) : noLote(doLote, quintal, estrategia, postos, molde.passagens)
     const trocado = r === null ? null : trocarParaOAcesso(r, o, ctx.padrao, trechoDaPorta(o))
     if (trocado !== null) return trocado
   }
   return null
 }
 
-/** A circulação do molde chega à parede do fundo da casa (a haste do T, o corredor reto): o quintal abre porta nela. */
-const circulacaoNoFundo = (m: Molde, H: number): boolean =>
-  m.postos.some((p) => (p.comodo.uso === 'corredor' || p.comodo.uso === 'hall') && p.partes.some((q) => q.y + q.h === H))
+/** Quanto por cento da casa a circulação do molde passa do que a régua aceita (0 = na medida). */
+function circulacaoDemais(m: Molde, casas: number): number {
+  const dela = m.postos.reduce((s, p) => s + (p.comodo.uso === 'corredor' || p.comodo.uso === 'hall' ? p.partes.reduce((n, q) => n + area(q), 0) : 0), 0)
+  return Math.max(0, (dela / casas - NUMEROS_DA_CASA.corredorAte) * 100)
+}
+
+/** A circulação do molde chega a uma parede da casa que dá para o quintal (o fundo ou o lado): a porta dele sai dela. */
+function circulacaoNoQuintal(m: Molde, casa: Ret, lote: { readonly W: number; readonly H: number }): boolean {
+  const toca = (q: Ret): boolean =>
+    (casa.h < lote.H && q.y + q.h === casa.h) || (casa.x > 0 && q.x === 0) || (casa.x + casa.w < lote.W && q.x + q.w === casa.w)
+  return m.postos.some((p) => (p.comodo.uso === 'corredor' || p.comodo.uso === 'hall') && p.partes.some(toca))
+}
+
+/** A casa gerada no retângulo dela, posta no lote com o quintal no resto (o fundo de parede a parede e os lados). */
+function noLote(lote: ContextoDaTentativa, quintal: NonNullable<ContextoDaTentativa['quintal']>, estrategia: EstrategiaDaPlanta, postos: readonly ComodoPosto[], passagens: readonly number[]): Rascunho | null {
+  const { W, H } = lote
+  const { casa, comodo } = quintal
+  const partes = [
+    { x: 0, y: casa.h, w: W, h: H - casa.h },
+    { x: 0, y: 0, w: casa.x, h: casa.h },
+    { x: casa.x + casa.w, y: 0, w: W - casa.x - casa.w, h: casa.h },
+  ].filter((q) => area(q) > 0)
+  const doLote = postos.map((p) => ({ comodo: p.comodo, partes: p.partes.map((q) => ({ ...q, x: q.x + casa.x })) }))
+  const chaves = passagens.map((chave) => {
+    const i = chave >> 1
+    return 2 * (Math.floor(i / casa.w) * W + (i % casa.w) + casa.x) + (chave & 1)
+  })
+  return montarRascunho(W, H, estrategia, lote.ex, [...doLote, { comodo, partes }], chaves)
+}
 
 /** Os moldes de uma tentativa: os de melhor nota e alguns sorteados entre os outros. */
 function escolherMoldes(moldes: readonly Molde[], sorte: () => number): Molde[] {

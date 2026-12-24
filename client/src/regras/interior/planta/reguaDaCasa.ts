@@ -1,0 +1,182 @@
+import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
+import { arestaDaGrade, casasDaArestaNaGrade } from './arestaDaGrade'
+import { faixaDaArea } from './areaDoComodo'
+import type { EntradaDaPlanta, GradeDaPlanta, PlantaGerada } from './gerador'
+import { quartoDeCasal, type UsoDoComodo } from './programa'
+
+/*
+ * A RÉGUA DA CASA (24/12/2026): o que uma casa bem dividida tem, tirado de
+ * `docs/design/referencias-casas/como-se-divide-uma-casa.md` (as 14 regras) e de `cotejo-com-o-gerador.md` (§1, o
+ * tamanho de cada cômodo no catálogo). Confere só a divisão; o móvel de cada cômodo é da régua do Mobiliar
+ * (`interior/regua/`). Pura: quem a lê é o teste e a medida das casas. Número marcado PALPITE não tem fonte.
+ */
+
+export type RegraDaCasa =
+  | 'tamanho'
+  | 'salaMenor'
+  | 'tripa'
+  | 'corredor'
+  | 'semPorta'
+  | 'banheiroNoLugarErrado'
+  | 'quartoNaEntrada'
+  | 'cozinhaLonge'
+  | 'despensaLonge'
+  | 'repetido'
+  | 'semBanheiro'
+  | 'semOBasico'
+
+export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
+  tamanho: 'cômodo grande ou pequeno demais para o uso',
+  salaMenor: 'a sala menor que um quarto',
+  tripa: 'cômodo comprido e estreito',
+  corredor: 'o corredor come a casa',
+  semPorta: 'cômodo sem porta, ou só por dentro de outro que não é passagem',
+  banheiroNoLugarErrado: 'banheiro que abre para a cozinha ou para a sala',
+  quartoNaEntrada: 'quarto colado à porta da rua',
+  cozinhaLonge: 'cozinha longe de onde se come',
+  despensaLonge: 'despensa ou adega longe da cozinha',
+  repetido: 'o mesmo cômodo de serviço duas vezes',
+  semBanheiro: 'casa moderna sem banheiro',
+  semOBasico: 'casa sem a sala, a cozinha ou nenhum quarto',
+}
+
+export interface FaltaDaCasa {
+  readonly regra: RegraDaCasa
+  readonly uso?: UsoDoComodo
+  readonly numero: number
+}
+
+/** O que não pode faltar; a casa de um cômodo só tem a sala. */
+const O_BASICO: readonly UsoDoComodo[] = ['salaDeEstar', 'cozinha', 'quarto']
+
+/** Os números da régua; troca-se qualquer um. */
+export const NUMEROS_DA_CASA = {
+  /** Regra 13: até 2:1. */
+  proporcao: 2,
+  /** Regra 2: a sala nunca menor que o maior quarto. */
+  salaDoQuarto: 1,
+  /** Regra 8, circulação mínima: o corredor e a entrada até esta parte da casa (PALPITE). */
+  corredorAte: 0.15,
+  /** Regra 6: a cozinha até tantas casas andadas de onde se come, e a despensa até tantas da cozinha (9 m; PALPITE). */
+  pertoAte: 6,
+  /** Regra 7: a porta do quarto a pelo menos tantas casas andadas da porta da rua (PALPITE). */
+  quartoLongeDaRua: 4,
+  /** A casa moderna pobre a partir de tantas casas tem banheiro; a média e a rica, sempre. */
+  banheiroDoPobreAPartirDe: 100,
+} as const
+
+const CIRCULACAO: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['corredor', 'hall'])
+/** Por estes se passa para chegar a outro; pelos outros (quarto, banheiro, despensa) não. */
+const DE_PASSAR: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['corredor', 'hall', 'salaDeEstar', 'jantar', 'cozinha', 'loja', 'quintal'])
+/** Regra 6: o que guarda comida fica perto da cozinha. */
+const DE_COMIDA: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['despensa', 'adega'])
+/** Quantos de cada uso a casa pode ter sem parecer enchimento; ausente = 1. As duas despensas são as da regra 6. */
+const ATE_QUANTOS: Readonly<Partial<Record<UsoDoComodo, number>>> = { quarto: 6, banheiro: 2, despensa: 2 }
+
+export interface CasaParaConferir {
+  readonly planta: PlantaGerada
+  readonly grade: GradeDaPlanta
+  readonly entrada: EntradaDaPlanta
+  readonly epoca: Epoca
+  readonly padrao: PadraoDaZona
+}
+
+/** As faltas da casa pela régua, na ordem da tabela. Vazia = a casa está boa. */
+export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaParaConferir): FaltaDaCasa[] {
+  const N = NUMEROS_DA_CASA
+  const { colunas } = grade
+  const saida: FaltaDaCasa[] = []
+  const usos = planta.comodos.map((c) => c.comodo.uso)
+  const areas = planta.comodos.map((c) => c.casas.length)
+  const total = areas.reduce((s, a, k) => s + (usos[k] === 'quintal' ? 0 : a), 0)
+  const fechados = planta.comodos.map((_, k) => k).filter((k) => !CIRCULACAO.has(usos[k]) && usos[k] !== 'quintal')
+
+  for (const k of fechados) {
+    const c = planta.comodos[k]
+    const faixa = faixaDaArea(usos[k], quartoDeCasal(c.comodo.variante), padrao)
+    if (faixa !== undefined && (areas[k] < faixa[0] || areas[k] > faixa[1])) saida.push({ regra: 'tamanho', uso: usos[k], numero: areas[k] })
+  }
+  const sala = usos.indexOf('salaDeEstar')
+  const maior = Math.max(0, ...fechados.filter((k) => usos[k] === 'quarto').map((k) => areas[k]))
+  if (sala >= 0 && areas[sala] < N.salaDoQuarto * maior) saida.push({ regra: 'salaMenor', uso: 'salaDeEstar', numero: areas[sala] / maior })
+  for (const k of fechados) {
+    const cs = planta.comodos[k].casas.map((i) => i % colunas)
+    const ls = planta.comodos[k].casas.map((i) => Math.floor(i / colunas))
+    const w = Math.max(...cs) - Math.min(...cs) + 1
+    const h = Math.max(...ls) - Math.min(...ls) + 1
+    if (Math.max(w, h) > N.proporcao * Math.min(w, h)) saida.push({ regra: 'tripa', uso: usos[k], numero: Math.max(w, h) / Math.min(w, h) })
+  }
+  const circulacao = areas.reduce((s, a, k) => s + (CIRCULACAO.has(usos[k]) ? a : 0), 0) / total
+  if (circulacao > N.corredorAte) saida.push({ regra: 'corredor', numero: circulacao })
+
+  // Por onde se passa: as portas e as bocas sem parede.
+  const dono = new Map<number, number>()
+  planta.comodos.forEach((c, k) => c.casas.forEach((i) => dono.set(i, k)))
+  const vizinhos = planta.comodos.map(() => new Set<number>())
+  const ligar = (a: number | undefined, b: number | undefined): void => {
+    if (a === undefined || b === undefined || a === b) return
+    vizinhos[a].add(b)
+    vizinhos[b].add(a)
+  }
+  for (const p of planta.portas) ligar(p.comodos[0], p.comodos[1])
+  for (const chave of planta.passagens) ligar(...paresDaAresta(dono, colunas, chave))
+  const inicio = dono.get(entrada.casa)
+  const chega = new Set<number>(inicio === undefined ? [] : [inicio])
+  for (const k of chega) if (DE_PASSAR.has(usos[k]) || k === inicio) for (const v of vizinhos[k]) chega.add(v)
+  usos.forEach((uso, k) => {
+    if (!chega.has(k)) saida.push({ regra: 'semPorta', uso, numero: 0 })
+  })
+  usos.forEach((uso, k) => {
+    if (uso !== 'banheiro') return
+    if (![...vizinhos[k]].every((v) => CIRCULACAO.has(usos[v]) || usos[v] === 'quarto')) saida.push({ regra: 'banheiroNoLugarErrado', uso, numero: 0 })
+  })
+  const andado = andarDe(planta, grade, [entrada.casa])
+  usos.forEach((uso, k) => {
+    if (uso !== 'quarto') return
+    const perto = Math.min(...planta.comodos[k].casas.map((i) => andado.get(i) ?? Number.POSITIVE_INFINITY))
+    if (perto < N.quartoLongeDaRua) saida.push({ regra: 'quartoNaEntrada', uso, numero: perto })
+  })
+  /** As casas andadas do cômodo `k` ao mais perto dos `alvos`, pelas portas. */
+  const longe = (k: number, alvos: readonly number[]): number => {
+    const d = andarDe(planta, grade, planta.comodos[k].casas)
+    return Math.min(...alvos.flatMap((a) => planta.comodos[a].casas.map((i) => d.get(i) ?? Number.POSITIVE_INFINITY)))
+  }
+  const cozinhas = fechados.filter((k) => usos[k] === 'cozinha')
+  const jantares = fechados.filter((k) => usos[k] === 'jantar')
+  const comer = jantares.length > 0 ? jantares : fechados.filter((k) => usos[k] === 'salaDeEstar')
+  for (const k of cozinhas) {
+    const d = comer.length > 0 ? longe(k, comer) : 0
+    if (d > N.pertoAte) saida.push({ regra: 'cozinhaLonge', uso: 'cozinha', numero: d })
+  }
+  for (const k of fechados) {
+    const d = DE_COMIDA.has(usos[k]) && cozinhas.length > 0 ? longe(k, cozinhas) : 0
+    if (d > N.pertoAte) saida.push({ regra: 'despensaLonge', uso: usos[k], numero: d })
+  }
+  for (const uso of planta.programa.tipo === 'umComodo' ? O_BASICO.slice(0, 1) : O_BASICO) if (!usos.includes(uso)) saida.push({ regra: 'semOBasico', uso, numero: 0 })
+  for (const uso of new Set(usos)) {
+    const n = usos.filter((u) => u === uso).length
+    if (n > (ATE_QUANTOS[uso] ?? 1)) saida.push({ regra: 'repetido', uso, numero: n })
+  }
+  if (epoca === 'moderno' && !usos.includes('banheiro') && (padrao !== 'pobre' || total >= N.banheiroDoPobreAPartirDe)) saida.push({ regra: 'semBanheiro', numero: total })
+  return saida
+}
+
+function paresDaAresta(dono: ReadonlyMap<number, number>, colunas: number, chave: number): [number | undefined, number | undefined] {
+  const [a, b] = casasDaArestaNaGrade(colunas, chave)
+  return [dono.get(a), dono.get(b)]
+}
+
+/** As casas andadas de `de` até cada casa, pelas portas (abertas ou não) e pelas bocas sem parede. */
+function andarDe(planta: PlantaGerada, grade: GradeDaPlanta, de: readonly number[]): Map<number, number> {
+  const portas = new Set(planta.portas.flatMap((p) => p.arestas))
+  const paredes = new Set(planta.paredes.filter((c) => !portas.has(c)))
+  const visto = new Map<number, number>(de.map((i) => [i, 0]))
+  for (const [i, d] of visto) {
+    const c = i % grade.colunas
+    for (const j of [c > 0 ? i - 1 : -1, c < grade.colunas - 1 ? i + 1 : -1, i - grade.colunas, i + grade.colunas]) {
+      if (j < 0 || grade.dentro[j] !== 1 || visto.has(j)) continue
+      if (!paredes.has(arestaDaGrade(grade.colunas, i, j))) visto.set(j, d + 1)
+    }
+  }
+  return visto
+}

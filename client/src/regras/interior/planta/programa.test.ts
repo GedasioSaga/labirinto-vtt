@@ -17,6 +17,7 @@ import { tipoDaCasaPara, tiposQueServem } from './tipoDaCasa'
 const somar = (cs: readonly ComodoDoPrograma[], f: (c: ComodoDoPrograma) => number): number => cs.reduce((s, c) => s + f(c), 0)
 const RIQUEZAS: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const EPOCAS: readonly Epoca[] = ['medieval', 'moderno']
+const DO_BASICO: ReadonlySet<string> = new Set(['hall', 'loja', 'salaDeEstar', 'cozinha', 'quarto', 'banheiro'])
 const TAMANHOS: readonly (readonly [number, number])[] = [[10, 8], [18, 12], [31, 15]]
 
 describe('a conta da 31x15 (465 casas, Casa de família, medieval)', () => {
@@ -26,9 +27,11 @@ describe('a conta da 31x15 (465 casas, Casa de família, medieval)', () => {
     // O pobre: 1 quarto a mais, o jantar, a oficina (ideal 24 e teto 45, na medida da sala) e a sobra que a riqueza
     // aceita (P5.2, decisão do dono de 19/12: até 4 quartos e 2 despensas; o resto do lote vira o quintal no gerador).
     // O médio medieval enche a 31x15 antes da sobra (a tabela dele também tem o quintal desde a tentativa 3).
-    pobre: { comodos: 10, ideal: [97, 126], teto: [145, 198] },
-    medio: { comodos: 11, ideal: [208, 107], teto: [312, 163] },
-    rico: { comodos: 9, ideal: [324, 0], teto: [485, 0] },
+    // 24/12/2026: o teto de cada cômodo é a faixa de área do uso dele (`areaDoComodo.ts`), não mais 1,5 vez o ideal; a
+    // despensa do pobre não se repete.
+    pobre: { comodos: 9, ideal: [79, 78], teto: [108, 106] },
+    medio: { comodos: 12, ideal: [193, 145], teto: [255, 223] },
+    rico: { comodos: 10, ideal: [298, 48], teto: [410, 72] },
   }
   it.each(RIQUEZAS)('%s: bate com o plano e fecha (ideais abaixo de 430, tetos acima)', (padrao) => {
     const p = programaDaCasa('familia', 'medieval', padrao, casas)
@@ -53,9 +56,9 @@ describe('a conta da 31x15 (465 casas, Casa de família, medieval)', () => {
   })
   it('o crescimento entra na ordem do P5.2: os quartos a mais, o resto da lista, um anexo só e a sobra em quartos', () => {
     const usos = (padrao: PadraoDaZona): string[] => (programaDaCasa('familia', 'medieval', padrao, casas)?.comodos ?? []).filter((c) => c.doCrescimento).map((c) => c.uso)
-    expect(usos('pobre')).toEqual(['quarto', 'jantar', 'oficina', 'quarto', 'despensa'])
-    expect(usos('medio')).toEqual(['quarto', 'hall', 'escritorio', 'adega'])
-    expect(usos('rico')).toEqual([])
+    expect(usos('pobre')).toEqual(['quarto', 'jantar', 'oficina', 'quarto'])
+    expect(usos('medio')).toEqual(['quarto', 'hall', 'escritorio', 'adega', 'oficina'])
+    expect(usos('rico')).toEqual(['escritorio'])
   })
 })
 
@@ -94,15 +97,18 @@ describe('os 5 tipos nos 3 tamanhos', () => {
             if (anexos.some((c) => c.doCrescimento)) expect(somar(anexos, (c) => c.teto), `${onde}: anexos acima de 40%`).toBeLessThanOrEqual((w * h - corredorEstimado(w * h, opcoesDaPlanta())) * 0.4)
             const sala = p.comodos.find((c) => c.uso === 'salaDeEstar')
             if (sala !== undefined) for (const a of anexos) expect(a.teto, `${onde}: ${a.id} maior que a sala`).toBeLessThanOrEqual(sala.teto)
-            // Cabe: a soma dos mínimos com a circulação, ou sobrou só o cômodo da entrada.
-            expect(p.comodos.length === 1 || somar(p.comodos.filter((c) => !c.doCrescimento), (c) => c.minimo[0] * c.minimo[1]) * 1.25 <= w * h, onde).toBe(true)
+            // Cabe: a soma dos mínimos com a circulação, ou sobrou só o básico da casa (24/12/2026: a sala, a cozinha, o
+            // quarto e o banheiro nunca saem; o gerador os encaixa na 10x8 rica com o corredor mais curto que a conta).
+            const base = p.comodos.filter((c) => !c.doCrescimento)
+            const soOBasico = base.every((c) => DO_BASICO.has(c.uso)) && new Set(base.map((c) => c.uso)).size === base.length
+            expect(soOBasico || somar(base, (c) => c.minimo[0] * c.minimo[1]) * 1.25 <= w * h, onde).toBe(true)
           }
         }
       }
     }
     expect(programas).toBeGreaterThanOrEqual(30)
-    // A 10x8 média encolhe: a sala de jantar fica de fora.
-    expect(programaDaCasa('familia', 'medieval', 'medio', 80)?.ficouDeFora.map((c) => c.id)).toEqual(['jantar'])
+    // A 10x8 média encolhe: a sala de jantar e o 3º quarto ficam de fora.
+    expect(programaDaCasa('familia', 'medieval', 'medio', 80)?.ficouDeFora.map((c) => c.id)).toEqual(['jantar', 'terceiroQuarto'])
   })
 
   it('a troca do "ficou de fora", a sobra com o tipo da mesma riqueza e o tipo sugerido', () => {
@@ -117,10 +123,10 @@ describe('os 5 tipos nos 3 tamanhos', () => {
     expect(new Set(usosDosAnexos).size).toBe(usosDosAnexos.length)
     expect(pobre?.sobra.descoberta).toBeGreaterThan(0)
     expect(pobre?.sobra).toMatchObject({ avisa: true, sugestao: 'duasCasas' })
-    // P5.2 (decisão do dono, 19/12): a sobra do pobre para em 4 quartos e 2 despensas (o resto do lote vira o quintal
-    // no gerador), e nenhum teto passou de 1,5 vez o ideal da variante.
+    // P5.2 (decisão do dono, 19/12): a sobra do pobre para em 4 quartos e, desde 24/12/2026, 1 despensa (o resto do
+    // lote vira o quintal no gerador), e nenhum teto passou do máximo do uso.
     expect(pobre?.comodos.filter((c) => c.uso === 'quarto').length).toBe(4)
-    expect(pobre?.comodos.filter((c) => c.uso === 'despensa').length).toBe(2)
+    expect(pobre?.comodos.filter((c) => c.uso === 'despensa').length).toBe(1)
     for (const c of pobre?.comodos ?? []) if (c.modelo !== null) expect(c.teto, c.id).toBeLessThanOrEqual(maximoDoComodo(c.uso, areaIdeal(c.modelo, c.variante) ?? 0, c.minimo, opcoesDaPlanta()))
     expect(programaDaCasa('familia', 'medieval', 'medio', enorme)?.sobra.sugestao).toBe('mercador')
     expect(programaDaCasa('familia', 'medieval', 'rico', enorme)?.sobra.sugestao).toBe('senhor')

@@ -50,8 +50,8 @@ export const NOME_DO_TIPO: Readonly<Record<TipoDeCasa, string>> = {
 
 /** A frase embaixo de cada planta (§6): o jeito da planta, sem nome técnico. */
 export const FRASE_DA_PLANTA: Readonly<Record<EstrategiaDaPlanta, string>> = {
-  corredorReto: 'Um corredor leva aos quartos',
-  hallCentral: 'Uma entrada pequena no meio, com os quartos atrás',
+  corredorReto: 'Um corredor entre os cômodos, da frente ao fundo',
+  hallCentral: 'A sala e a cozinha na frente, os quartos atrás do corredor',
 }
 
 /** As portas de dentro (24/12/2026): a chave da próxima planta e da posta, e o botão da casa que já tem portas abertas. */
