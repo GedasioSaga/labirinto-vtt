@@ -45,6 +45,8 @@ function fechada(titulo: string): boolean {
 }
 const resumoDaFicha = (titulo: string) => ficha(titulo)?.querySelector('.gr-ficha__resumo')?.textContent ?? null
 const tituloOculto = () => container.querySelector('h2.gr-sr')?.textContent
+/** O essencial do objeto vem em blocos: "Barra a passagem" no alto (0197a32ca) e o que é só daquele tipo. */
+const textoDoEssencial = () => Array.from(container.querySelectorAll('.gr-essencial')).map((bloco) => bloco.textContent)
 
 describe('FichaDaParede', () => {
   it('essencial com cor, espessura, ajuste fino e o Avançado; "O que a parede deixa" e "Tipo" nascem fechadas, com resumo', () => {
@@ -97,9 +99,8 @@ describe('FichaDoObjeto', () => {
   it('tapete: Tipo e Forma no essencial; Aparência fechada; No mapa aberta com a camada; Para os jogadores fechada', () => {
     montar(<FichaDoObjeto prop={criarMovel('tapete', { x: 300, y: 200 }, 64, 't1')} {...ligacoes()} />)
     expect(tituloOculto()).toBe('Objeto')
-    const essencial = container.querySelector('.gr-essencial')
-    expect(essencial?.querySelector('select')).not.toBeNull()
-    expect(essencial?.querySelector('[role="radiogroup"][aria-label="Forma"]')).not.toBeNull()
+    expect(container.querySelector('.gr-essencial select')).not.toBeNull()
+    expect(container.querySelector('.gr-essencial [role="radiogroup"][aria-label="Forma"]')).not.toBeNull()
     // 0.6.41: todo objeto que não é item ganha a ficha Brilho e som, fechada de fábrica.
     // R4.3 da rotina (15/12, 8ef3a9ac1): qualquer objeto pode ser alarme, com a ficha Alarme fechada de fábrica.
     expect(titulosDasFichas()).toEqual(['Aparência', 'No mapa', 'Alarme', 'Brilho e som', 'Para os jogadores'])
@@ -118,14 +119,14 @@ describe('FichaDoObjeto', () => {
     montar(<FichaDoObjeto prop={{ ...criarMovel('catre', { x: 300, y: 200 }, 64, 'c1'), mobiliaDesenho: 'linhas' }} {...ligacoes()} />)
     expect(ficha('Aparência')?.textContent).toContain('Cor do travesseiro')
     expect(ficha('Aparência')?.textContent).toContain('Cor do cobertor')
-    expect(container.querySelector('.gr-essencial')?.textContent).not.toContain('Cor do travesseiro')
+    expect(textoDoEssencial().join()).not.toContain('Cor do travesseiro')
   })
 
-  it('imagem sem nenhum campo opcional: sem essencial, só No mapa, Alarme, Brilho e som e Para os jogadores', () => {
+  it('imagem sem nenhum campo opcional: no essencial só o Barra a passagem; depois No mapa, Alarme, Brilho e som e Para os jogadores', () => {
     const imagem: Prop = { id: 'img', src: 'x.png', x: 100, y: 100, width: 64, height: 64, linkedMapPath: null }
     montar(<FichaDoObjeto prop={imagem} {...ligacoes()} />)
     expect(tituloOculto()).toBe('Objeto')
-    expect(container.querySelector('.gr-essencial')).toBeNull()
+    expect(textoDoEssencial()).toEqual([expect.stringContaining('Barra a passagem')])
     // R4.3 da rotina (15/12, 8ef3a9ac1): o objeto de imagem também pode ser alarme.
     expect(titulosDasFichas()).toEqual(['No mapa', 'Alarme', 'Brilho e som', 'Para os jogadores'])
     expect(ficha('Para os jogadores')?.textContent).toContain('Só a silhueta')
