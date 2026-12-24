@@ -161,10 +161,13 @@ function sobAMesa(donos: readonly DonoDaPeca[], arranjo: Arranjo, chao: number, 
   return mesas.some((m) => m === dele || (ehAssento(dele) && distancia(cantosEmCasas(m), cantosEmCasas(dele)) <= SENTA_A_MESA))
 }
 
+/** De quantas portas para cima a cela guarda só a frente delas; com uma ou duas, o caminho todo, como as outras salas. */
+const PORTAS_DA_CELA_APERTADA = 3
+
 /**
- * A cela guarda só a casa da frente de cada porta (24/12/2026): na 3x3 de 3 portas (semente 7) e na 3x6 de 4 (semente 151)
- * o caminho entre as portas toma todo encosto, e a cama ou o vaso só cabem nele. Quem prova que se passa é o
- * `portaSemCaminho` e o `semChegada`, que seguem valendo para ela.
+ * A cela de 3 portas ou mais guarda só a casa da frente de cada uma (24/12/2026): na 3x3 de 3 portas (semente 7) e na 3x6
+ * de 4 (semente 151) o caminho entre as portas toma todo encosto, e a cama ou o vaso só cabem nele. Quem prova que se
+ * passa é o `portaSemCaminho` e o `semChegada`, que seguem valendo para ela.
  */
 function frenteDasPortas(g: GradeDaSala): Uint8Array {
   const casas = new Uint8Array(g.dentro.length)
@@ -183,7 +186,8 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
     const l = Math.floor(i / g.colunas)
     return [{ x: c + 0.05, y: l + 0.05 }, { x: c + 0.95, y: l + 0.05 }, { x: c + 0.95, y: l + 0.95 }, { x: c + 0.05, y: l + 0.95 }].every((q) => noPoligono(q, contorno, 0))
   }
-  const reservada = modelo.id === 'cela' ? frenteDasPortas(g) : faixaLivre(g).reservada
+  const celaApertada = modelo.id === 'cela' && g.portas.filter((p) => !p.secreta).length >= PORTAS_DA_CELA_APERTADA
+  const reservada = celaApertada ? frenteDasPortas(g) : faixaLivre(g).reservada
   const d: Defeitos = { fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 }
   const bloqueada = new Uint8Array(g.dentro.length)
   const casasDe: number[][] = []
