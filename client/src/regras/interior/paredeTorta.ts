@@ -96,15 +96,22 @@ function projetar(pontos: readonly RegionPoint[], eixo: RegionPoint): [number, n
   return [min, max]
 }
 
+/** O lado de `p` a `q` corre ao longo da grade (a folga é a do arredondamento do giro). */
+const noEsquadro = (p: RegionPoint, q: RegionPoint): boolean => Math.abs(p.x - q.x) < 1e-9 || Math.abs(p.y - q.y) < 1e-9
+
 /** O retângulo girado (4 cantos) e a caixa reta se sobrepõem de verdade (encostar não conta): separação por eixos. */
 export function tocaACaixa(cantos: readonly RegionPoint[], x1: number, y1: number, x2: number, y2: number): boolean {
+  // Os dois eixos da caixa primeiro, sem montar nada: é a conta inteira da peça no esquadro, e um clique a faz centenas de milhares de vezes.
+  const [a, b, c, d] = cantos
+  if (Math.max(a.x, b.x, c.x, d.x) <= x1 + EPS || x2 <= Math.min(a.x, b.x, c.x, d.x) + EPS || Math.max(a.y, b.y, c.y, d.y) <= y1 + EPS || y2 <= Math.min(a.y, b.y, c.y, d.y) + EPS) return false
+  if (noEsquadro(a, b) && noEsquadro(a, d)) return true
   const caixa = [
     { x: x1, y: y1 },
     { x: x2, y: y1 },
     { x: x2, y: y2 },
     { x: x1, y: y2 },
   ]
-  const eixos = [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: cantos[1].x - cantos[0].x, y: cantos[1].y - cantos[0].y }, { x: cantos[3].x - cantos[0].x, y: cantos[3].y - cantos[0].y }]
+  const eixos = [{ x: b.x - a.x, y: b.y - a.y }, { x: d.x - a.x, y: d.y - a.y }]
   for (const eixo of eixos) {
     const tam = Math.hypot(eixo.x, eixo.y)
     if (tam < 1e-9) continue
