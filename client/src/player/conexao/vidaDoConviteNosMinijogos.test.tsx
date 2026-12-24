@@ -26,6 +26,8 @@ import type { HostWorld } from '../../net/hostSession'
 import type { FogoAlturaNoPlacar, FogoPlacar } from '../../net/protocoloDoFogo'
 import { INGREDIENTES, RECEITAS } from '../../regras/alquimia/tabela'
 import type { Token } from '../../types/map'
+import { AvisoDeViagem } from '../AvisoDeViagem'
+import { estaNaMesa } from '../pagina/tipos'
 import { mesaComQueda, type PaginaDaMesa } from './mesaComQueda.fixture'
 
 const PINO = 'pino-jogo'
@@ -787,6 +789,37 @@ describe.each(JOGOS.filter((jogo) => jogo.mostra !== undefined))('a tela do conv
     espera()
     expect({ ana: cena.vida('Ana'), telaDaAna: jogo.tela(cena.ana), bia: cena.vida('Bia') }).toEqual({ ana: 'fora da mesa', telaDaAna: 'fechada', bia: 'convidada' })
     act(() => raiz.unmount())
+    caixa.remove()
+    vi.restoreAllMocks()
+  })
+})
+
+/** O que a tela do jogo diz a quem está fora dela, com o jogo aberto na página de verdade. */
+describe.each(JOGOS.filter((jogo) => ['fogo', 'bolha', 'pesca'].includes(jogo.nome)))('o jogo aberto e a página: $nome', (jogo) => {
+  it('avisa que o motor liga (o mestre espera mais), e o aviso da viagem não cobre o placar', () => {
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const cena = cenaDoJogo(jogo, 'mestre')
+    cena.chama('Ana', 'Bia')
+    const motor = vi.spyOn(cena.ana.conexao, 'motorCarregando')
+    const estado = cena.ana.estado()
+    if (!estaNaMesa(estado)) throw new Error('a Ana deveria estar na mesa')
+    const caixa = document.body.appendChild(document.createElement('div'))
+    const raiz = createRoot(caixa)
+    act(() =>
+      raiz.render(
+        <>
+          {jogo.mostra?.(cena.ana)}
+          <AvisoDeViagem state={estado} travel={{ id: 1, phase: 'moved' }} onDesistir={() => undefined} />
+        </>,
+      ),
+    )
+    // O fogo e a bolha ligam um motor que trava a página por segundos; a pesca não.
+    expect(motor.mock.lastCall?.[0]).toBe(jogo.nome === 'pesca' ? undefined : true)
+    // Só a bolha tem placar no meio do alto.
+    expect(document.querySelector('.pp-notice--por-cima')?.classList.contains('pp-notice--abaixo-do-placar')).toBe(jogo.nome === 'bolha')
+    act(() => raiz.unmount())
+    expect(motor.mock.lastCall?.[0]).toBe(jogo.nome === 'pesca' ? undefined : false)
     caixa.remove()
     vi.restoreAllMocks()
   })

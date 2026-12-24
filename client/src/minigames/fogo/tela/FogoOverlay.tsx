@@ -95,6 +95,8 @@ export interface AcoesDoFogo {
   fecharFogo(): void
   falhouFogo(): boolean
   ouvirFogo(ouvinte: (msg: FogoParaOJogo) => void): () => void
+  /** O motor do jogo está ligando ou montando a partida (a página vai travar): a conexão avisa o host. */
+  motorCarregando?(sim: boolean): void
 }
 
 export interface FogoOverlayProps {
@@ -204,6 +206,15 @@ function TelaDoFogo({ fogo, playerId, acoes, urlDoJogo = urlDoJogoFogoPara(windo
       vigiaRef.current = null
     }
   }, [urlDoJogo, tentativa])
+
+  // O motor liga, e depois monta a floresta, cada um numa tarefa só: a página trava segundos sem mandar ping. Avisado
+  // antes, o host espera (`HOST_AWAY_STALE_AFTER_MS`) em vez de dar a jogadora como caída: ela lia "Você saiu do jogo"
+  // no meio do preparo. Fora dele o prazo continua o de sempre.
+  const preparando = estadoDoJogo === 'carregando' || (estadoDoJogo === 'esperando' && fogo.comecar !== undefined)
+  useEffect(() => {
+    acoesRef.current.motorCarregando?.(preparando)
+  }, [preparando])
+  useEffect(() => () => acoesRef.current.motorCarregando?.(false), [])
 
   const tentarDeNovo = () => {
     if (ponteRef.current?.recarregar() !== true) return
