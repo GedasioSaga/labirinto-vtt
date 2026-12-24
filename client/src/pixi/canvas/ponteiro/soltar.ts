@@ -364,7 +364,10 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   // sem histórico.
   if (ctx.gesto.mode === 'resizing-room-corner' && ctx.gesto.roomCornerDragSnapshot) {
     // Canto arrastado pode tirar a aresta de cima da parede da mãe (ou afastar a mãe das filhas).
-    if (ctx.gesto.resizingRoomId !== null) useMapStore.getState().reparentAfterMoveLive(ctx.gesto.roomCornerDragSnapshot, [ctx.gesto.resizingRoomId])
+    if (ctx.gesto.resizingRoomId !== null) {
+      useMapStore.getState().reparentAfterMoveLive(ctx.gesto.roomCornerDragSnapshot, [ctx.gesto.resizingRoomId])
+      useMapStore.getState().plantaNoTamanhoNovoLive(ctx.gesto.roomCornerDragSnapshot, ctx.gesto.resizingRoomId)
+    }
     useMapStore.getState().commitDragHistory(ctx.gesto.roomCornerDragSnapshot)
   }
   ctx.fecharArrastoDePonta()

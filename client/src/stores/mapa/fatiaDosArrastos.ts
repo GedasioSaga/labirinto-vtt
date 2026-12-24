@@ -1,5 +1,5 @@
 /** Fatia da store do mapa: girar e redimensionar, os pontos das curvas e dos desenhos, os arrastos ao vivo e mover, alinhar e distribuir a seleção. */
-import type { Prop } from '../../types/map'
+import type { MapData, Prop } from '../../types/map'
 import * as mapFactory from '../../lib/mapFactory'
 import { roomRotationOf, rotationDelta } from '../../lib/roomRotation'
 import { canInteract } from '../../lib/itemTransform'
@@ -7,6 +7,7 @@ import { alignSelectionItems, distributeSelectionItems } from '../../lib/alignDi
 import { arrastarPontoChave, editavelPorPontos, inserirPontoChave, removerPontoChave, trocarDesenhoPorPontos } from '../../lib/pontosChave'
 import { selectionToAreaSelection, isSelectionEmpty } from '../../lib/selectionModel'
 import { emCimaDosEscolhidos, giradoComOsDeCima, levarOsDeCima, noTamanhoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
+import { comAPlantaNoTamanhoNovo } from '../../regras/interior/planta/aoMudarOTamanho'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { barradoPeloGesto } from './gesto'
@@ -14,10 +15,25 @@ import { SEM_MURALHA, moveTokenExplaining } from './moverFicha'
 import { movedRoomIds, selecaoDepoisDoHistorico } from './selecao'
 import { moverSelecaoNoArrasto, reparentRooms, settleRoomRotation } from './ajudantes'
 
+const novoId = (): string => crypto.randomUUID()
+
 export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
   const { set, get, withHistory, encerrarDigitacao } = ctx
+  /** A última conta do campo de largura e altura; vale enquanto o mapa for o que ela deixou. */
+  let digitado: { readonly id: string; readonly antes: MapData; readonly depois: MapData } | null = null
   return {
-    resizeRoomDimensions: (id, wPx, hPx) => withHistory((map) => reparentRooms(mapFactory.resizeRoomDimensions(map, id, wPx, hPx), [id], map)),
+    // O campo muda a sala a cada número digitado: "1200" passa por 1 e por 12. A conta sai sempre da casa de antes da
+    // digitação; em cima da casa encolhida pelo meio do número, as paredes da planta já estariam cortadas.
+    resizeRoomDimensions: (id, wPx, hPx) => {
+      const agora = get().map
+      const antes = digitado !== null && digitado.id === id && digitado.depois === agora ? digitado.antes : agora
+      withHistory(() => comAPlantaNoTamanhoNovo(antes, reparentRooms(mapFactory.resizeRoomDimensions(antes, id, wPx, hPx), [id], antes), id, novoId))
+      digitado = { id, antes, depois: get().map }
+    },
+    plantaNoTamanhoNovoLive: (before, id) => set((state) => {
+      const map = comAPlantaNoTamanhoNovo(before, state.map, id, novoId)
+      return map === state.map ? {} : { map }
+    }),
     resizeRoomCornerLive: (id, corner, x, y, passo) => set((state) => ({
       map: mapFactory.resizeRoomCornerLive(state.map, id, corner, x, y, passo),
     })),

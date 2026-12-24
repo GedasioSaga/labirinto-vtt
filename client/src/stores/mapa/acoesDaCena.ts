@@ -217,6 +217,8 @@ export interface AcoesDaCena {
    *  `map` a cada pointermove do arrasto. Par de `commitDragHistory(before)`
    *  no pointerup, mesmo padrão de `updateLightRadiusLive`. */
   resizeRoomCornerLive: (id: string, corner: RoomCorner, x: number, y: number, passo?: number) => void
+  /** No soltar da alça de canto, sem histórico: as paredes e o quintal da planta vão ao contorno novo (`before` = o mapa de antes do gesto). */
+  plantaNoTamanhoNovoLive: (before: MapData, id: string) => void
   /** Alça de ponta da porta (`mapFactory.resizeDoorEnd`), SEM histórico: par de
    *  `commitDragHistory(before)` no pointerup (`pixi/doorEndGesture.ts`). */
   resizeDoorEndLive: (wallId: string, ponta: 0 | 1, x: number, y: number, passo?: number) => void

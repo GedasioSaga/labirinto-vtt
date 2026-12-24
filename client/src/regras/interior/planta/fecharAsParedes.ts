@@ -9,7 +9,8 @@ import { meiaDoCorpo } from '../../posicaoValida'
  * "FECHAR AS PAREDES" (24/12/2026): o conserto da casa que foi dividida antes de as paredes nascerem fechadas, ou que
  * mudou de tamanho depois de dividida. Só anda a PONTA da parede que sobrou solta, na reta dela, até a parede de fora; a
  * que passou da casa encolhida volta até ela, e só pela ponta que está na rua. Nada mais muda: nem a planta, nem os
- * móveis, nem a parede que o mestre mexeu e já encosta noutra. Nunca roda sozinho: quem chama é o botão da ficha.
+ * móveis, nem a parede que o mestre mexeu e já encosta noutra. Quem chama é o botão da ficha e o fim do gesto que muda o
+ * tamanho da casa (`aoMudarOTamanho.ts`); ao abrir o mapa, nunca.
  *
  * O que fica como está, e o aviso conta (`naRua`): a parede inteira na rua, a de que sobraria um toco, a porta e a parede
  * travada ou invisível que passam da casa. Encurtar qualquer uma delas sumiria com o que o mestre pôs.
@@ -75,7 +76,27 @@ interface ParedesDaCasa extends EstadoDasParedes {
   readonly acertos: ReadonlyMap<string, Acerto>
 }
 
-function paredesDaCasa(map: MapaDaGrade, salaId: string): ParedesDaCasa {
+/** A parede `id`, na ponta `qual`, encostava na parede de fora antes de a casa mudar de tamanho. */
+export type EncostavaAntes = (id: string, qual: Ponta) => boolean
+
+/** As pontas das paredes da planta que encostam na parede de fora, para fechar as mesmas depois de a casa mudar de tamanho. */
+export function pontasNaParedeDeFora(map: MapaDaGrade, salaId: string): EncostavaAntes {
+  const sala = map.regions.find((r) => r.id === salaId)
+  const pontas = new Set<string>()
+  if (sala === undefined) return () => false
+  const contorno = ladosDoContorno(sala.points)
+  const deFora = map.walls.filter((w) => pisoDe(w) === pisoDe(sala) && w.planta?.casa !== salaId && contorno.some((l) => distancia({ x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 }, l) <= PAREDE_DO_CONTORNO * map.grid))
+  for (const w of map.walls) {
+    if (w.planta?.casa !== salaId) continue
+    for (const qual of ['a', 'b'] as const) {
+      const p = pontaDe(w, qual)
+      if ([...contorno, ...deFora].some((r) => distancia(p, r) <= ENCOSTA * map.grid)) pontas.add(`${w.id}:${qual}`)
+    }
+  }
+  return (id, qual) => pontas.has(`${id}:${qual}`)
+}
+
+function paredesDaCasa(map: MapaDaGrade, salaId: string, encostava?: EncostavaAntes): ParedesDaCasa {
   const acertos = new Map<string, Acerto>()
   const conta = { curtas: 0, compridas: 0, naRua: 0, naPorta: 0 }
   const sala: Region | undefined = map.regions.find((r) => r.id === salaId)
@@ -134,6 +155,7 @@ function paredesDaCasa(map: MapaDaGrade, salaId: string): ParedesDaCasa {
         continue
       }
       if (w.door !== null || presa || falta <= 0) continue
+      if (encostava !== undefined && !encostava(w.id, qual)) continue
       // Outra parede de dentro vem antes da de fora: este vão é do mestre, não da sobra da casa.
       if (daPlanta.some((o) => o !== w && entre(cruzaEm(ponto, rumo, o), 0, falta - PASSOU_DA_PAREDE * casa))) continue
       soltas.push({ parede: w, qual, ponto, rumo, falta })
@@ -142,7 +164,7 @@ function paredesDaCasa(map: MapaDaGrade, salaId: string): ParedesDaCasa {
   for (const w of daPlanta) if (portasDeFora.some((d) => caiNaPorta(pontaDe(w, 'a'), d, casa) || caiNaPorta(pontaDe(w, 'b'), d, casa))) conta.naPorta += 1
   for (const p of soltas) {
     const destino = andar(p)
-    if (p.falta >= UMA_CASA * casa && ladosTocados.has(ladoDe(destino, contorno))) continue
+    if (encostava === undefined && p.falta >= UMA_CASA * casa && ladosTocados.has(ladoDe(destino, contorno))) continue
     if (p.falta > 0 && acertos.get(p.parede.id) === undefined) conta.curtas += 1
     acertos.set(p.parede.id, { ...acertos.get(p.parede.id), [p.qual]: destino })
   }
@@ -162,10 +184,11 @@ export const temFresta = (map: MapaDaGrade, salaId: string): boolean => paredesD
 
 /**
  * A casa com as paredes da planta levadas até a parede de fora. Nada a fechar = o mesmo mapa. A parede que ainda era como
- * a planta a pôs continua sendo ("Tirar a planta" a leva); a que o mestre mudou continua dele.
+ * a planta a pôs continua sendo ("Tirar a planta" a leva); a que o mestre mudou continua dele. Com `encostava`, só se
+ * estica a ponta que encostava na parede de fora antes: a que o mestre encurtou de propósito fica curta.
  */
-export function fecharAsParedes<M extends MapaDaGrade>(map: M, salaId: string): M {
-  const { acertos } = paredesDaCasa(map, salaId)
+export function fecharAsParedes<M extends MapaDaGrade>(map: M, salaId: string, encostava?: EncostavaAntes): M {
+  const { acertos } = paredesDaCasa(map, salaId, encostava)
   if (acertos.size === 0) return map
   const walls = map.walls.map((w) => {
     const acerto = acertos.get(w.id)
