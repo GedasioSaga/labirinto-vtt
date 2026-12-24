@@ -1,6 +1,7 @@
 import type { MapData, Prop, Region, TipoMobilia } from '../../types/map'
 import type { Periodo } from '../../types/mapa/ambiente'
 import type { Desafio } from '../../types/mapa/desafios'
+import { nasceSoltoPorEscolha } from '../../lib/doMobilia/catalogo'
 import { estatuasDoPuzzle } from '../../puzzles/estatuas/estatuas'
 import { noPoligono } from './gradeDaSala'
 import { comOSegredoDeBaixo } from './oQueEstaEmCima'
@@ -9,8 +10,8 @@ type MinigameDoPino = Desafio['minigame']
 
 /*
  * O TROCAR SEGURO (interiores prontos, I3; PARTE-4, decisão 3): "Trocar os móveis" tira só os móveis SOLTOS da sala.
- * Fica, no mesmo lugar, todo objeto que outra coisa usa: o que guarda algo (conteúdo, alarme, gatilho do mundo,
- * canhão, item, comporta), o travado, o de grupo salvo e o CITADO POR ID. Quem cita:
+ * Fica, no mesmo lugar, todo objeto a que o mestre deu alguma coisa (`oQueOMestreDeu`: o segredo, o nome, o conteúdo, a
+ * automação, a trava, a cor...), o de grupo salvo e o CITADO POR ID. Quem cita:
  * - a linha do dia de uma ficha (`{ t: 'movel', id }`, `types/mapa/diaDaFicha.ts`);
  * - o desafio no objeto (`lugar` ou `outrosLugares`, `types/mapa/desafios.ts`);
  * - as estátuas e as marcas do puzzle de estátuas no mapa (`puzzle.futuro.noMapa`), no desafio ou no pino de antes;
@@ -50,11 +51,16 @@ export interface ListasDeFora {
 /** O mapa como os citados o leem. */
 export type MapaDosCitados = Pick<MapData, 'regions' | 'props' | 'tokens' | 'pins' | 'desafios' | 'grupos'>
 
-/** Um objeto citado que ficou na sala, com quem o cita. */
+/** O motivo que não é campo do objeto: ele está num grupo salvo. */
+export const MOTIVO_DO_GRUPO = 'grupo'
+
+/** Um móvel que ficou na sala, com quem o cita e o que o mestre deu a ele. */
 export interface CitadoQueFicou {
   readonly propId: string
   readonly tipo: TipoMobilia | null
   readonly citacoes: readonly Citacao[]
+  /** O que o mestre deu a ele: os campos do objeto no mapa (`oQueOMestreDeu`) e o `MOTIVO_DO_GRUPO`. */
+  readonly motivos: readonly string[]
 }
 
 /** O que o Trocar fez: o mapa sem os soltos, quem saiu e os citados que ficaram (para o aviso). */
@@ -113,12 +119,31 @@ export function idsEmGrupo(map: Pick<MapData, 'grupos'>): ReadonlySet<string> {
   return ids
 }
 
-/** Móvel solto: é móvel, não guarda nada, não está travado nem em grupo salvo. O citado é conferido à parte. */
-export function ehMovelSolto(p: Prop, emGrupo: ReadonlySet<string>): boolean {
-  if (p.mobilia === undefined) return false
-  if (p.conteudo !== undefined || p.alarme !== undefined || p.mudaOMundo !== undefined || p.canhao !== undefined) return false
-  if (p.item !== undefined || p.cortaAgua !== undefined || p.locked === true) return false
-  return !emGrupo.has(p.id)
+/**
+ * Os campos que o próprio Mobiliar escreve (`movelDaPeca`, em `aplicar.ts`; a marca da planta, em `planta/`). O lugar, o
+ * giro, o tamanho, a forma e a versão mudam de peça para peça: por eles não dá para saber se o mestre mexeu.
+ */
+const DO_MOBILIAR: ReadonlySet<string> = new Set<keyof Prop>(['id', 'x', 'y', 'width', 'height', 'rotation', 'piso', 'mobilia', 'mobiliaForma', 'mobiliaVersao', 'emCima', 'planta'])
+
+/** Os liga e desliga que a ficha do objeto grava desligados: `false` é o mesmo que não ter. */
+const DESLIGADO_E_NADA: ReadonlySet<string> = new Set<keyof Prop>(['locked', 'hidden', 'secret'])
+
+/** O campo está como no móvel recém-posto? */
+function comoNasceu(campo: string, valor: unknown, tipo: TipoMobilia | undefined): boolean {
+  if (DO_MOBILIAR.has(campo) || valor === undefined || valor === null || valor === '') return true
+  if (campo === 'barraPassagem') return valor === false && nasceSoltoPorEscolha(tipo)
+  return valor === false && DESLIGADO_E_NADA.has(campo)
+}
+
+/**
+ * O QUE O MESTRE DEU AO MÓVEL, campo a campo. A lista é ao contrário (24/12/2026): até ali ela dizia o que segurava
+ * (conteúdo, alarme, canhão...), e o Trocar apagava sem aviso o secreto, a alavanca com automação, o ralo, o de vídeo e o
+ * que levava a outro mapa. Agora segura todo campo que o Mobiliar não escreve: o que ainda vai nascer já entra seguro.
+ */
+export function oQueOMestreDeu(p: Prop, emGrupo: ReadonlySet<string>): readonly string[] {
+  const campos: readonly [string, unknown][] = Object.entries(p)
+  const motivos = campos.flatMap(([campo, valor]) => (comoNasceu(campo, valor, p.mobilia) ? [] : [campo]))
+  return emGrupo.has(p.id) ? [...motivos, MOTIVO_DO_GRUPO] : motivos
 }
 
 /** Os objetos da sala: os do piso dela com o centro dentro, fora das sub-salas (cada cômodo cuida dos seus). */
@@ -138,23 +163,29 @@ function semOsMoveis<M extends MapData>(map: M, tirados: readonly string[], { de
   return comOSegredoDeBaixo(map, { ...map, props: map.props.filter((p) => !sai.has(p.id)) }, tirados, descobertas)
 }
 
-/**
- * Trocar os móveis da sala: tira os soltos que ninguém cita; o resto fica no mesmo x, y e giro. Os citados que
- * ficaram voltam com quem os cita, para o aviso. Sala que não existe: o mapa igual.
- */
-export function trocarOsMoveis<M extends MapData>(map: M, salaId: string, fora: ListasDeFora = {}): TrocaDaSala & { readonly map: M } {
-  const sala = map.regions.find((r) => r.id === salaId)
-  if (sala === undefined) return { map, tirados: [], ficaram: [] }
+/** Os móveis de `deles` que saem e os que ficam, com quem cita cada um e o que o mestre deu a ele. */
+function separar(map: MapData, deles: readonly Prop[], fora: ListasDeFora): Pick<TrocaDaSala, 'tirados' | 'ficaram'> {
   const citados = quemCita(map, fora)
   const emGrupo = idsEmGrupo(map)
   const tirados: string[] = []
   const ficaram: CitadoQueFicou[] = []
-  for (const p of objetosDoComodo(map, sala)) {
-    if (!ehMovelSolto(p, emGrupo)) continue
-    const citacoes = citados.get(p.id)
-    if (citacoes === undefined) tirados.push(p.id)
-    else ficaram.push({ propId: p.id, tipo: p.mobilia ?? null, citacoes })
+  for (const p of deles) {
+    const citacoes = citados.get(p.id) ?? []
+    const motivos = oQueOMestreDeu(p, emGrupo)
+    if (p.mobilia !== undefined && citacoes.length === 0 && motivos.length === 0) tirados.push(p.id)
+    else ficaram.push({ propId: p.id, tipo: p.mobilia ?? null, citacoes, motivos })
   }
+  return { tirados, ficaram }
+}
+
+/**
+ * Trocar os móveis da sala: tira os soltos que ninguém cita; o resto fica no mesmo x, y e giro. Os que ficaram voltam
+ * com o porquê, para o aviso; a imagem do mestre, que não é móvel, nem entra na conta. Sala que não existe: o mapa igual.
+ */
+export function trocarOsMoveis<M extends MapData>(map: M, salaId: string, fora: ListasDeFora = {}): TrocaDaSala & { readonly map: M } {
+  const sala = map.regions.find((r) => r.id === salaId)
+  if (sala === undefined) return { map, tirados: [], ficaram: [] }
+  const { tirados, ficaram } = separar(map, objetosDoComodo(map, sala).filter((p) => p.mobilia !== undefined), fora)
   if (tirados.length === 0) return { map, tirados, ficaram }
   return { map: semOsMoveis(map, tirados, fora), tirados, ficaram }
 }
@@ -162,22 +193,13 @@ export function trocarOsMoveis<M extends MapData>(map: M, salaId: string, fora: 
 /**
  * Tira os móveis `ids` (os que o clique anterior da escolha pôs) pelo filtro do Trocar: sai só o solto que ninguém
  * cita. A escolha fica aberta sem modal, então entre dois cliques o mestre pode ligar a cadeira ao dia de uma ficha ou
- * pôr algo no baú; esse fica no mesmo lugar e volta em `ficaram`, para o aviso: o citado com quem o cita, o que guarda
- * algo (conteúdo, item, trava, grupo salvo) sem citação. Id que já não está no mapa não conta.
+ * pôr algo no baú; esse fica no mesmo lugar e volta em `ficaram`, com o porquê. Id que já não está no mapa não conta.
  */
 export function tirarOsSoltos<M extends MapData>(map: M, ids: readonly string[], fora: ListasDeFora = {}): TrocaDaSala & { readonly map: M } {
   const pedidos = new Set(ids)
   const deles = map.props.filter((p) => pedidos.has(p.id))
   if (deles.length === 0) return { map, tirados: [], ficaram: [] }
-  const citados = quemCita(map, fora)
-  const emGrupo = idsEmGrupo(map)
-  const tirados: string[] = []
-  const ficaram: CitadoQueFicou[] = []
-  for (const p of deles) {
-    const citacoes = citados.get(p.id)
-    if (citacoes === undefined && ehMovelSolto(p, emGrupo)) tirados.push(p.id)
-    else ficaram.push({ propId: p.id, tipo: p.mobilia ?? null, citacoes: citacoes ?? [] })
-  }
+  const { tirados, ficaram } = separar(map, deles, fora)
   if (tirados.length === 0) return { map, tirados, ficaram }
   return { map: semOsMoveis(map, tirados, fora), tirados, ficaram }
 }

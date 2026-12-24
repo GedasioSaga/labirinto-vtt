@@ -90,6 +90,39 @@ describe('Trocar seguro: o citado fica', () => {
   })
 })
 
+// A CONFERÊNCIA DE 24/12: o Trocar apagava sem aviso o objeto secreto (450 de 450), a alavanca com automação, o ralo, o de
+// vídeo e o que levava a outro mapa, porque a regra citava o que segurava. Um baú por campo, e um campo que ainda não existe.
+describe('Trocar seguro: o que o mestre deu ao objeto o segura', () => {
+  it('cada campo que o mestre deu fica na sala e diz qual foi; o móvel como o Mobiliar o pôs sai', () => {
+    const dados: Partial<Prop>[] = [
+      { secret: true },
+      { hidden: true },
+      { locked: true },
+      { playerLabel: 'Baú do capitão' },
+      { conteudo: { ...conteudoVazio(), moedas: 10 } },
+      { automacao: { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 0, efeitos: [] } },
+      { linkedMapPath: 'porao/map.json' },
+      { ralo: { ligado: true, alcance: 3, gas: 'fumaca', paraNaParede: true } },
+      { video: { midia: 'cena.webm' } },
+      { som: { fonte: 'fogo', volume: 0.5, alcance: 4 } },
+      { brilho: { cor: '#ffd080', alcance: 3, forca: 0.6 } },
+      { camada: 'decoracao' },
+      { mobiliaCor: '#aa3322' },
+    ]
+    const comCampo = dados.map((dado, n) => ({ campo: Object.keys(dado)[0], bau: { ...movel(`bau-${n}`, 'bau', n % 7, 1 + (n % 4)), ...dado } }))
+    const doFuturo = { campo: 'campoQueAindaVaiNascer', bau: Object.assign(movel('bau-futuro', 'bau', 6, 4), { campoQueAindaVaiNascer: { ligado: true } }) }
+    const lisos = [movel('liso', 'bau', 2, 2, 90), { ...movel('desligado', 'bau', 4, 2), secret: false, locked: false, hidden: false, playerLabel: '' }]
+    const casos = [...comCampo, doFuturo]
+    const casa: MapData = { ...mapaDaCasa(), tokens: [], desafios: [], props: [...casos.map((c) => c.bau), ...lisos] }
+
+    const troca = trocarOsMoveis(casa, 'r-casa')
+
+    expect(troca.tirados).toEqual(['liso', 'desligado'])
+    expect(troca.ficaram.map((f) => [f.propId, f.motivos])).toEqual(casos.map((c) => [c.bau.id, [c.campo]]))
+    for (const c of casos) expect(troca.map.props.find((p) => p.id === c.bau.id), c.campo).toEqual(c.bau)
+  })
+})
+
 // O "OUTRO" SEGURO (volta 2 do conselho, 18/12): a escolha fica aberta sem modal, então entre dois cliques o mestre pode
 // ligar um móvel recém-posto ao dia de uma ficha ou pôr algo dentro dele. O "Outro" seguinte tira os do clique anterior
 // pelo mesmo filtro do Trocar: só sai o solto que ninguém cita; o resto fica no mesmo lugar e entra no aviso.
