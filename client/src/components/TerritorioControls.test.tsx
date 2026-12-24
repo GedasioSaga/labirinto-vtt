@@ -2,13 +2,14 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { classificarDicas } from '../lib/dicaDoPainel'
-import { TerritorioControls, type TerritorioControlsProps } from './TerritorioControls'
+import { AlertaDaCena, TerritorioControls, type TerritorioControlsProps } from './TerritorioControls'
 import { RoomControls, type RoomControlsProps } from './RoomControls'
 
 /**
  * FACÇÃO E ALERTA, lado do mestre: o bloco "Território" (filtro "Quem manda
  * aqui", legenda das facções e o alerta da cena) e o campo "Facção" no painel
- * da Sala.
+ * da Sala. O alerta está fora da tela desde 24/12/2026 (`ALERTA_DA_CENA_NA_TELA`): aqui ele é montado à parte, para voltar
+ * inteiro.
  *
  * Peça mapa-inteiro-enxuto (laudo do painel, rodada 2): o alerta é o
  * segmentado do projeto (`.lb-seg`, rádios com nome), sem o rádio nativo azul
@@ -45,6 +46,12 @@ function renderTerritorio(overrides: Partial<TerritorioControlsProps> = {}): Ter
   }
   act(() => root.render(<TerritorioControls {...props} />))
   return props
+}
+
+function renderAlerta(alerta: TerritorioControlsProps['alerta'] = 'calmo'): TerritorioControlsProps['onAlertaChange'] {
+  const onAlertaChange = vi.fn()
+  act(() => root.render(<AlertaDaCena alerta={alerta} onAlertaChange={onAlertaChange} />))
+  return onAlertaChange
 }
 
 function interruptor(rotulo: string): HTMLInputElement {
@@ -119,7 +126,7 @@ describe('TerritorioControls', () => {
   })
 
   it('o alerta da cena é o segmentado do projeto: três rádios com nome, a atual marcada, nenhum rádio nativo', () => {
-    renderTerritorio({ alerta: 'atento' })
+    renderAlerta('atento')
     const grupo = grupoDoAlerta()
     expect(nomeDoGrupo(grupo)).toBe('Alerta da cena')
     expect(grupo.classList.contains('lb-seg')).toBe(true)
@@ -131,13 +138,13 @@ describe('TerritorioControls', () => {
   })
 
   it('escolher Caçada sobe o alerta', () => {
-    const props = renderTerritorio()
+    const onAlertaChange = renderAlerta()
     act(() => opcao('Caçada').click())
-    expect(props.onAlertaChange).toHaveBeenCalledWith('cacada')
+    expect(onAlertaChange).toHaveBeenCalledWith('cacada')
   })
 
   it('o painel diz que facção e alerta nunca vão para os jogadores; a linha dessa dica é o campo, com o "?" logo depois do rótulo', () => {
-    renderTerritorio()
+    renderAlerta()
     const grupo = grupoDoAlerta()
     const [dica] = descricoes(grupo)
     expect(dica?.textContent).toMatch(/jogadores não/i)

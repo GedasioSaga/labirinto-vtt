@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
-import { ROTULO_ALERTA } from '../../lib/faccoes'
+import { ALERTA_DA_CENA_NA_TELA, ROTULO_ALERTA } from '../../lib/faccoes'
 import { AmbienteDaCenaControls, resumoDoAmbiente, type AmbienteDaCenaControlsProps } from '../AmbienteDaCenaControls'
 import { FloorLayersList, type FloorLayersListProps } from '../FloorLayersList'
 import { FloorStyleControls, type FloorStyleControlsProps } from '../FloorStyleControls'
@@ -116,7 +116,7 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
           {objetos}
           {/* Nasce fechada (o mestre mexe nela durante o jogo) e antes do Chão do mapa, como antes; o resumo já diz o alerta. */}
           {territorio !== undefined && (
-            <FichaDaPagina id="territorio" titulo="Território" icone="bandeira" padrao={false} resumo={`Alerta ${ROTULO_ALERTA[territorio.alerta].toLowerCase()}`}>
+            <FichaDaPagina id="territorio" titulo="Território" icone="bandeira" padrao={false} resumo={ALERTA_DA_CENA_NA_TELA ? `Alerta ${ROTULO_ALERTA[territorio.alerta].toLowerCase()}` : undefined}>
               <TerritorioControls {...territorio} />
             </FichaDaPagina>
           )}

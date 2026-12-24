@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import type { NivelAlerta } from '../types/map'
-import { NIVEIS_ALERTA, ROTULO_ALERTA } from '../lib/faccoes'
+import { ALERTA_DA_CENA_NA_TELA, NIVEIS_ALERTA, ROTULO_ALERTA } from '../lib/faccoes'
 import { Toggle } from './Toggle'
 
 /** Uma linha da legenda: a facção, a cor CSS da amostra e quantas salas ela manda. */
@@ -28,14 +28,11 @@ function contarSalas(salas: number): string {
 /**
  * TERRITÓRIO — o bloco do mapa inteiro para FACÇÃO E ALERTA: o filtro "Quem
  * manda aqui" (pinta cada distrito com a cor da facção), a legenda das
- * facções e o alerta da cena, que o mestre sobe conforme o grupo faz barulho.
+ * facções e, quando está na tela (`ALERTA_DA_CENA_NA_TELA`), o alerta da cena.
  * Tudo aqui é só do mestre: `lib/fogFilter.ts` tira facção e alerta do
  * pacote de todo jogador.
  *
  * Peça mapa-inteiro-enxuto (laudo do painel, rodada 2):
- * - o alerta é o segmentado do projeto, a mesma pastilha de "Precisão do
- *   contorno" e "Abre por", no lugar dos rádios nativos (13 px, azul do
- *   navegador, fora de `theme.ts`);
  * - "Nenhuma sala tem facção" diz por que o "Quem manda aqui" não pinta nada:
  *   é a explicação do interruptor (`aria-describedby`), então mora no "?" dele
  *   como dica sob demanda (`lib/dicaDoPainel.ts`), não em duas linhas da coluna.
@@ -44,7 +41,6 @@ export function TerritorioControls({ filtroLigado, onFiltroChange, legenda, aler
   const baseId = useId()
   const filtroHintId = `${baseId}-filtro-hint`
   const semFaccaoId = `${baseId}-sem-faccao`
-  const alertaHintId = `${baseId}-alerta-hint`
   const semFaccao = legenda.length === 0
   return (
     <div className="lb-territorio">
@@ -73,9 +69,20 @@ export function TerritorioControls({ filtroLigado, onFiltroChange, legenda, aler
         </ul>
       )}
 
-      {/* Rótulo e segmentado no mesmo campo: é a "linha" que a dica paira, com o
-          "?" logo depois do rótulo. O nome do grupo vem de `aria-label`, como
-          nos outros segmentados do painel ("Abre por", "Abrir na parede"). */}
+      {ALERTA_DA_CENA_NA_TELA && <AlertaDaCena alerta={alerta} onAlertaChange={onAlertaChange} />}
+    </div>
+  )
+}
+
+/**
+ * O ALERTA DA CENA, que o mestre sobe conforme o grupo faz barulho: o segmentado do projeto, a mesma pastilha de "Precisão
+ * do contorno" e "Abre por". Rótulo e segmentado no mesmo campo: é a "linha" que a dica paira, com o "?" logo depois do
+ * rótulo. O nome do grupo vem de `aria-label`, como nos outros segmentados do painel.
+ */
+export function AlertaDaCena({ alerta, onAlertaChange }: Pick<TerritorioControlsProps, 'alerta' | 'onAlertaChange'>) {
+  const alertaHintId = `${useId()}-alerta-hint`
+  return (
+    <>
       <div className="lb-field">
         <span className="lb-label">Alerta da cena</span>
         <div className="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby={alertaHintId}>
@@ -96,6 +103,6 @@ export function TerritorioControls({ filtroLigado, onFiltroChange, legenda, aler
       <p className="lb-field__hint" id={alertaHintId}>
         Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.
       </p>
-    </div>
+    </>
   )
 }
