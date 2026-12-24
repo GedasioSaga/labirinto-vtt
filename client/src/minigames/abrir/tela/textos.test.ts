@@ -7,6 +7,7 @@ describe('cartão de resultado', () => {
   it('a linha da armadilha diz o dano e o efeito com os turnos; sem armadilha, nada', () => {
     expect(linhaDaArmadilha({ armadilha: 'cobra', dano: 8, efeito: 'Envenenado', turnos: 3 })).toBe('A cobra picou: -8 PV. Envenenado por 3 turnos.')
     expect(linhaDaArmadilha({ armadilha: 'aranha', dano: 5, efeito: 'Lento', turnos: 2 })).toBe('A aranha picou: -5 PV. Lento por 2 turnos.')
+    expect(linhaDaArmadilha({ armadilha: 'cobra', dano: 0, efeito: 'Envenenado', turnos: 3 })).toBe('A cobra picou. Envenenado por 3 turnos.')
     expect(linhaDaArmadilha({ armadilha: null, dano: 0, efeito: null, turnos: 0 })).toBeNull()
   })
 

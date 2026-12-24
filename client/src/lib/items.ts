@@ -198,6 +198,25 @@ export function mochilaComItemDoAcervo(mochila: readonly CarriedItem[], item: It
   return { mochila: [...mochila, novo], vagaId: freshId, entraram: quantos }
 }
 
+/** Quantas vagas novas um achado abre de uma vez: três rubis que não empilham são três vagas, mil não. */
+export const VAGAS_POR_ACHADO_MAX = 30
+
+/**
+ * O que um BAÚ ou um PUZZLE dá, de verdade: a pilha entra numa vaga, e o que não empilha abre uma vaga por unidade
+ * (até `VAGAS_POR_ACHADO_MAX`). Antes entrava só uma, e o cartão dizia três. `entraram` é o que a tela pode contar.
+ */
+export function mochilaComAchado(mochila: readonly CarriedItem[], item: ItemParaDar, quantidade: number, novoId: () => string): { mochila: CarriedItem[]; entraram: number } {
+  let atual = [...mochila]
+  let entraram = 0
+  for (let vez = 0; vez < VAGAS_POR_ACHADO_MAX && entraram < quantidade; vez += 1) {
+    const recebeu = mochilaComItemDoAcervo(atual, item, quantidade - entraram, novoId())
+    if (recebeu === null || recebeu.entraram === 0) break
+    atual = recebeu.mochila
+    entraram += recebeu.entraram
+  }
+  return { mochila: atual, entraram }
+}
+
 /**
  * "Dar a…" do ACERVO DE ITENS (o mestre dá um item do acervo a um
  * personagem): a regra de `mochilaComItemDoAcervo` na mochila do boneco.

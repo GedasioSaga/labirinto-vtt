@@ -61,6 +61,11 @@ export function moedasDe(token: Pick<Token, 'moedas'>): number {
   return isCoinAmount(moedas) ? moedas : 0
 }
 
+/** Quantas das `ganhou` moedas cabem na bolsa: o teto é `MOEDAS_MAX`, e o cartão só diz o que entrou. */
+export function moedasQueEntram(bolsa: Pick<Token, 'moedas'>, ganhou: number): number {
+  return Math.min(ganhou, MOEDAS_MAX - moedasDe(bolsa))
+}
+
 /**
  * `Token.moedas` como vem do disco: só inteiro positivo até o teto. Zero,
  * negativo, quebrado ou texto voltam AUSENTE (bolsa vazia), sem migração.

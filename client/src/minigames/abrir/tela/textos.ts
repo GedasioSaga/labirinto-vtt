@@ -4,12 +4,13 @@ import type { DesfechoDoObjetoNoJogador } from './JogoDeAbrirOverlay'
 
 const QUEM: Readonly<Record<'cobra' | 'aranha', string>> = { cobra: 'A cobra', aranha: 'A aranha' }
 
-/** "A cobra picou: -8 PV. Envenenado por 3 turnos." ou null sem armadilha. */
+/** "A cobra picou: -8 PV. Envenenado por 3 turnos." ou null sem armadilha. Sem PV tirado (a ficha sem vida), "picou" fica sem número. */
 export function linhaDaArmadilha(d: Pick<DesfechoDoObjetoNoJogador, 'armadilha' | 'dano' | 'efeito' | 'turnos'>): string | null {
   if (d.armadilha === null) return null
   const quem = QUEM[d.armadilha]
-  const partes = [d.dano > 0 ? `${quem} picou: -${d.dano} PV.` : `${quem} pulou, mas não picou.`]
-  if (d.efeito !== null && d.turnos > 0) partes.push(`${d.efeito} por ${d.turnos} ${d.turnos === 1 ? 'turno' : 'turnos'}.`)
+  const pegou = d.efeito !== null && d.turnos > 0
+  const partes = [d.dano > 0 ? `${quem} picou: -${d.dano} PV.` : pegou ? `${quem} picou.` : `${quem} pulou, mas não picou.`]
+  if (pegou) partes.push(`${d.efeito} por ${d.turnos} ${d.turnos === 1 ? 'turno' : 'turnos'}.`)
   return partes.join(' ')
 }
 

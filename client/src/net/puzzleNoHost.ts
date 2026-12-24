@@ -5,13 +5,13 @@ import { aplicarAjuste } from '../lib/ajusteDaFicha'
 import { comFechaduraNoConteudo, itemParaAMochila } from '../lib/conteudoDoObjeto'
 import { mapaComProgressoDoPuzzle, seloDoPonto } from '../lib/desafios'
 import { comOErroDe } from '../lib/fechaduras/fechadura'
-import { mochilaComItemDoAcervo, type ItemParaDar } from '../lib/items'
+import { mochilaComAchado, mochilaComItemDoAcervo, type ItemParaDar } from '../lib/items'
 import { fichaComMochila } from '../lib/mochila/juncao'
 import type { Fechadura } from '../lib/fechaduras/tipos'
 import type { Personagem } from '../lib/personagem'
 import { mudarFichaNoMapa } from '../lib/prazoDaCondicao'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
-import { moedasDe } from '../lib/troca'
+import { moedasDe, moedasQueEntram } from '../lib/troca'
 import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
 import { agirNoPuzzle, progressoInicial } from '../puzzles/motor'
 import { TEXTO_DO_CASTIGO_PADRAO, TEXTO_DO_DESFECHO_PADRAO } from '../puzzles/padroes'
@@ -165,8 +165,8 @@ export interface AppliedPuzzle {
   progresso: ProgressoDoPuzzle
   /** As fichas de personagem que mudaram (mochila, bolsa, PV), inteiras. */
   personagens: Personagem[]
-  /** Bonecos SEM ficha de personagem cuja mochila mudou, neste mapa. */
-  mochilasDosBonecos: { tokenId: string; mochila: CarriedItem[] }[]
+  /** Bonecos SEM ficha de personagem cuja mochila (ou bolsa, `moedas`) mudou, neste mapa. */
+  mochilasDosBonecos: { tokenId: string; mochila: CarriedItem[]; moedas?: number }[]
   /** A parede-porta ligada (`Desafio.portaLigada`) que destranca e abre: resolvido com "Abre a porta". */
   abrirPorta?: string
   /** FECHADURAS: a fechadura desta parede-porta depois do erro. Só os erros e a trava vão ao mapa do mestre (`comOErroDe`). */
@@ -218,10 +218,10 @@ function mapaComFechaduraNoObjeto(map: MapData, { propId, fechadura }: NonNullab
   return { ...map, props: map.props.map((p) => (p.id === propId ? { ...p, conteudo: comOErro } : p)) }
 }
 
-/** A mochila nova de cada boneco sem ficha (pura e reaplicável: o boneco que não existe no passo fica como está). */
+/** A mochila (e a bolsa, quando mudou) nova de cada boneco sem ficha (pura e reaplicável: o boneco que não existe no passo fica como está). */
 export function mapaComMochilasDosBonecos(map: MapData, mochilas: AppliedPuzzle['mochilasDosBonecos']): MapData {
   let novo = map
-  for (const { tokenId, mochila } of mochilas) novo = mudarFichaNoMapa(novo, tokenId, (token) => comMochila(token, mochila))
+  for (const { tokenId, mochila, moedas } of mochilas) novo = mudarFichaNoMapa(novo, tokenId, (token) => ({ ...comMochila(token, mochila), ...(moedas === undefined ? {} : { moedas }) }))
   return novo
 }
 
@@ -280,6 +280,8 @@ interface Livro {
   fichas: Map<string, Personagem>
   /** As mochilas novas dos bonecos sem ficha, pelo id do boneco. */
   bonecos: Map<string, CarriedItem[]>
+  /** As bolsas novas dos bonecos sem ficha, pelo id do boneco. */
+  bolsas: Map<string, number>
   /** O que não deu para entregar, para o aviso do mestre. */
   avisos: string[]
 }
@@ -305,6 +307,15 @@ function mochilaDoDestino(destino: Destino): readonly CarriedItem[] {
 function gravarMochila(livro: Livro, destino: Destino, mochila: readonly CarriedItem[]): void {
   if (destino.tipo === 'ficha') livro.fichas.set(destino.ficha.id, fichaComMochila(destino.ficha, mochila, moedasDe(destino.ficha)))
   else livro.bonecos.set(destino.tokenId, [...mochila])
+}
+
+/** Os bonecos que mudaram, como vão ao mapa: a mochila de agora e, se mudou, a bolsa. */
+function bonecosQueMudaram(livro: Livro): AppliedPuzzle['mochilasDosBonecos'] {
+  return [...new Set([...livro.bonecos.keys(), ...livro.bolsas.keys()])].map((tokenId) => {
+    const moedas = livro.bolsas.get(tokenId)
+    const mochila = livro.bonecos.get(tokenId) ?? [...(livro.map.tokens.find((t) => t.id === tokenId)?.mochila ?? [])]
+    return { tokenId, mochila, ...(moedas === undefined ? {} : { moedas }) }
+  })
 }
 
 /** O id de antes, se ninguém na mochila o usa; senão, um novo. */
@@ -353,9 +364,9 @@ export interface PecasDevolvidas {
  * sem ficha; o id da vaga de antes, se ainda estiver livre. Pura.
  */
 export function devolverPecasNoHost(entrada: { map: MapData; personagens: readonly Personagem[]; pecas: readonly PecaPosta[]; novoId: () => string }): PecasDevolvidas {
-  const livro: Livro = { map: entrada.map, personagens: entrada.personagens, sistema: null, novoId: entrada.novoId, fichas: new Map(), bonecos: new Map(), avisos: [] }
+  const livro: Livro = { map: entrada.map, personagens: entrada.personagens, sistema: null, novoId: entrada.novoId, fichas: new Map(), bonecos: new Map(), bolsas: new Map(), avisos: [] }
   for (const peca of entrada.pecas) devolver(livro, peca.por, peca.vaga)
-  return { personagens: [...livro.fichas.values()], mochilasDosBonecos: [...livro.bonecos].map(([tokenId, mochila]) => ({ tokenId, mochila })), avisos: livro.avisos }
+  return { personagens: [...livro.fichas.values()], mochilasDosBonecos: bonecosQueMudaram(livro), avisos: livro.avisos }
 }
 
 /** O que os documentos do desfecho precisam para entrar na lista de quem resolveu. */
@@ -385,7 +396,7 @@ function entregarDocumentos(livro: Livro, destino: Destino, para: QuemMexe, docI
   return dados.entraram
 }
 
-/** O desfecho de quem resolveu: os itens (como o baú), as moedas e os documentos (só com ficha) e a porta ligada. */
+/** O desfecho de quem resolveu: os itens e as moedas (como o baú; sem personagem, vão ao boneco), os documentos (só com ficha) e a porta ligada. */
 function entregar(livro: Livro, para: QuemMexe, desfecho: DesfechoDoPuzzle, entrega: EntregaDeDocumentos): PremioDoPuzzleNoFio {
   const premio: PremioDoPuzzleNoFio = { itens: [], moedas: 0, documentos: [] }
   let destino = destinoDe(livro, para)
@@ -395,17 +406,20 @@ function entregar(livro: Livro, para: QuemMexe, desfecho: DesfechoDoPuzzle, entr
   }
   for (const { item, quantidade } of desfecho.itens) {
     const mochila = mochilaDoDestino(destino)
-    const recebeu = mochilaComItemDoAcervo(mochila, itemParaAMochila(item), quantidade, livro.novoId())
-    if (recebeu === null || recebeu.entraram === 0) continue
+    const recebeu = mochilaComAchado(mochila, itemParaAMochila(item), quantidade, livro.novoId)
+    if (recebeu.entraram < quantidade) livro.avisos.push(`${item.nome}: ${quantidade - recebeu.entraram} não ${quantidade - recebeu.entraram === 1 ? 'coube' : 'couberam'} na mochila de ${para.nome}.`)
+    if (recebeu.entraram === 0) continue
     gravarMochila(livro, destino, recebeu.mochila)
     destino = destinoDe(livro, para) ?? destino
     premio.itens.push({ nome: item.nome, quantidade: recebeu.entraram })
   }
   if (desfecho.moedas > 0) {
-    if (destino.tipo === 'ficha') {
-      livro.fichas.set(destino.ficha.id, fichaComMochila(destino.ficha, destino.ficha.mochila ?? [], moedasDe(destino.ficha) + desfecho.moedas))
-      premio.moedas = desfecho.moedas
-    } else livro.avisos.push(`${para.nome} não tem ficha de personagem: as ${desfecho.moedas} moedas não foram entregues.`)
+    const bolsa = destino.tipo === 'ficha' ? destino.ficha : { moedas: livro.map.tokens.find((t) => t.id === para.tokenId)?.moedas }
+    premio.moedas = moedasQueEntram(bolsa, desfecho.moedas)
+    const total = moedasDe(bolsa) + premio.moedas
+    if (destino.tipo === 'ficha') livro.fichas.set(destino.ficha.id, fichaComMochila(destino.ficha, destino.ficha.mochila ?? [], total))
+    else livro.bolsas.set(destino.tokenId, total)
+    if (premio.moedas < desfecho.moedas) livro.avisos.push(`A bolsa de ${para.nome} está cheia: ${desfecho.moedas - premio.moedas} moedas não entraram.`)
   }
   // A ficha de agora (com os itens e as moedas já dentro): os documentos entram por cima dela.
   premio.documentos = entregarDocumentos(livro, destinoDe(livro, para) ?? destino, para, desfecho.documentos, entrega)
@@ -470,7 +484,7 @@ export function agirNoHost(pedido: PedidoNoPuzzle): ResultadoNoHost {
   const recusa = resultado.efeitos.find((efeito): efeito is Extract<EfeitoDoPuzzle, { tipo: 'recusado' }> => efeito.tipo === 'recusado')
   if (recusa !== undefined) return { ok: false, motivo: recusa.motivo }
 
-  const livro: Livro = { map: pedido.map, personagens: pedido.personagens, sistema: pedido.sistema, novoId: pedido.novoId, fichas: new Map(), bonecos: new Map(), avisos: [] }
+  const livro: Livro = { map: pedido.map, personagens: pedido.personagens, sistema: pedido.sistema, novoId: pedido.novoId, fichas: new Map(), bonecos: new Map(), bolsas: new Map(), avisos: [] }
   // A mochila de quem agiu, como o motor a deixou: a peça saiu (ou a de antes voltou). Igual = a ficha não regrava.
   if (JSON.stringify(resultado.mochila) !== JSON.stringify(mochilaQueConta(token, ficha))) {
     gravarMochila(livro, ficha !== null ? { tipo: 'ficha', ficha } : { tipo: 'boneco', tokenId: token.id, mochila: [] }, resultado.mochila)
@@ -532,7 +546,7 @@ export function agirNoHost(pedido: PedidoNoPuzzle): ResultadoNoHost {
     desafioId: desafio.id,
     progresso: resultado.progresso,
     personagens: [...livro.fichas.values()],
-    mochilasDosBonecos: [...livro.bonecos].map(([tokenId, mochila]) => ({ tokenId, mochila })),
+    mochilasDosBonecos: bonecosQueMudaram(livro),
     ...(abrirPorta === undefined ? {} : { abrirPorta }),
     ...(aviso === null ? {} : { aviso }),
   }

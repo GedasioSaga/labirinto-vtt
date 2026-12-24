@@ -2,13 +2,12 @@ import type { CarriedItem, ConteudoDoObjeto, MapData, Prop, Token } from '../typ
 import { aplicarAjuste } from '../lib/ajusteDaFicha'
 import { conteudoVazio, ehMobiliaQueAbre, fraseDaArmadilha, itemParaAMochila, MINIGAME_DO_OBJETO, NOME_DO_OBJETO, objetoAberto, oQueLevou, type MobiliaComConteudo } from '../lib/conteudoDoObjeto'
 import { distanciaAoObjeto } from '../lib/itemNoMapa'
-import { ITEM_REACH_CELLS, mochilaComItemDoAcervo } from '../lib/items'
-import { darNaFicha } from '../lib/mochila/darNaFicha'
+import { ITEM_REACH_CELLS, mochilaComAchado } from '../lib/items'
 import { fichaComMochila } from '../lib/mochila/juncao'
 import type { Personagem } from '../lib/personagem'
 import { mudarFichaNoMapa, porCondicaoNaFicha } from '../lib/prazoDaCondicao'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
-import { moedasDe } from '../lib/troca'
+import { moedasDe, moedasQueEntram } from '../lib/troca'
 import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
 import { tokenRadiusOf } from '../lib/doorReach'
 import type { AlcancePeloObjeto } from '../lib/tipoDoAlcancePeloObjeto'
@@ -24,7 +23,7 @@ import type { DocumentoDaBiblioteca } from './puzzleNoHost'
  * mapa do mestre, fora do Ctrl+Z dele, como o "Pegar" do item.
  *
  * Ao vencer, na ordem: os itens vão para a mochila da FICHA DE PERSONAGEM do
- * token (a porta da Fase 1, `darNaFicha`; token sem ficha: a mochila do
+ * token (`mochilaComAchado`; token sem ficha: a mochila e a bolsa do
  * token), as moedas para a bolsa da ficha, a picada tira vida pela ficha
  * (`aplicarAjuste` no recurso de vida) e a pastilha acende com o prazo
  * (`porCondicaoNaFicha`). O objeto fica marcado aberto; a caixa e o barril
@@ -72,6 +71,8 @@ export interface AppliedObjetoAberto {
   efeito: { nome: string; turnos: number; porVez: number } | null
   /** Token sem ficha de personagem: a mochila dele com os itens (o resto do caminho é da ficha). */
   mochilaDoToken?: CarriedItem[]
+  /** Token sem ficha de personagem: a bolsa dele com as moedas do objeto. */
+  moedasDoToken?: number
   /** A ficha de personagem depois de receber e de levar a picada; `null` = token sem ficha. */
   personagem: Personagem | null
   registro: RegistroDoObjetoAberto
@@ -112,18 +113,22 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
   const avisos: string[] = []
   let ficha = personagem
   let mochilaDoToken: CarriedItem[] | undefined
+  // O cartão da jogadora e a linha do mestre só contam o que entrou de fato (24/12/2026).
+  const entraram: ConteudoDoObjeto['itens'] = []
   for (const { item, quantidade } of conteudo.itens) {
-    if (ficha !== null) {
-      ficha = darNaFicha(ficha, itemParaAMochila(item), quantidade, novoId())?.personagem ?? ficha
-      continue
-    }
-    const recebeu = mochilaComItemDoAcervo(mochilaDoToken ?? token.mochila ?? [], itemParaAMochila(item), quantidade, novoId())
-    if (recebeu !== null) mochilaDoToken = recebeu.mochila
+    const achado = mochilaComAchado((ficha === null ? (mochilaDoToken ?? token.mochila) : ficha.mochila) ?? [], itemParaAMochila(item), quantidade, novoId)
+    const faltam = quantidade - achado.entraram
+    if (faltam > 0) avisos.push(`${item.nome}: ${faltam} não ${faltam === 1 ? 'coube' : 'couberam'} na mochila de ${token.name}.`)
+    if (achado.entraram === 0) continue
+    entraram.push({ item, quantidade: achado.entraram })
+    if (ficha === null) mochilaDoToken = achado.mochila
+    else ficha = fichaComMochila(ficha, achado.mochila, moedasDe(ficha))
   }
-  if (conteudo.moedas > 0) {
-    if (ficha !== null) ficha = fichaComMochila(ficha, ficha.mochila ?? [], moedasDe(ficha) + conteudo.moedas)
-    else avisos.push(`${token.name} não tem ficha de personagem: as ${conteudo.moedas} moedas ficaram no ${NOME_DO_OBJETO[jogo].toLowerCase()}.`)
-  }
+  // A ficha sem personagem também tem bolsa: as moedas ficam no token, como os itens.
+  const moedas = moedasQueEntram(ficha ?? token, conteudo.moedas)
+  const moedasDoToken = ficha === null && moedas > 0 ? moedasDe(token) + moedas : undefined
+  if (ficha !== null && moedas > 0) ficha = fichaComMochila(ficha, ficha.mochila ?? [], moedasDe(ficha) + moedas)
+  if (moedas < conteudo.moedas) avisos.push(`A bolsa de ${token.name} está cheia: ${conteudo.moedas - moedas} moedas não entraram.`)
   const nomeDoObjeto = prop.playerLabel?.trim() || NOME_DO_OBJETO[jogo]
   // Os documentos vão à lista da ficha de personagem, com o "novo" (o "de" é o nome que o jogador vê no objeto).
   const docIds = conteudo.documentos ?? []
@@ -137,18 +142,20 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
     avisos.push(...avisosDosDocumentos(dados, ficha.nome))
   }
   const armadilha = conteudo.armadilha
+  let danoTirado = 0
   if (armadilha !== null && armadilha.dano > 0) {
     const recurso = recursoDeVida(sistema)
     const vida = ficha === null || recurso === null ? null : vidaDoPersonagem(ficha, recurso)
     if (ficha !== null && sistema !== null && recurso !== null && vida !== null) {
       ficha = aplicarAjuste(ficha, sistema, { parte: 'recurso', chave: recurso.id, valor: vida.atual - armadilha.dano })
+      danoTirado = Math.min(armadilha.dano, Math.max(0, vida.atual))
     } else {
       avisos.push(`${token.name} não tem vida numa ficha de personagem: os ${armadilha.dano} PV da picada não foram tirados.`)
     }
   }
-  const levou = oQueLevou(conteudo, documentos)
+  const levou = oQueLevou({ itens: entraram, moedas }, documentos)
   // A miniatura de cada item: só a referência de mídia, que vai à mochila de quem abriu junto do item.
-  const itensLevados: ItemDoDesfecho[] = conteudo.itens.map(({ item, quantidade }) => (ehRefDeMidia(item.imagem) ? { nome: item.nome, quantidade, imagem: item.imagem } : { nome: item.nome, quantidade }))
+  const itensLevados: ItemDoDesfecho[] = entraram.map(({ item, quantidade }) => (ehRefDeMidia(item.imagem) ? { nome: item.nome, quantidade, imagem: item.imagem } : { nome: item.nome, quantidade }))
   const verbo = ehMobiliaQueAbre(jogo) ? 'abriu' : 'quebrou'
   const artigo = jogo === 'caixa' ? 'a' : 'o'
   const registro: RegistroDoObjetoAberto = {
@@ -165,10 +172,10 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
     armadilha: armadilha?.tipo ?? null,
     jumpscare: !semJumpscare,
     itens: itensLevados,
-    moedas: conteudo.moedas,
+    moedas,
     // Só com documento: o desfecho de sempre não muda de forma (`documentos` ausente = nenhum).
     ...(documentos.length > 0 ? { documentos } : {}),
-    dano: armadilha?.dano ?? 0,
+    dano: danoTirado,
     efeito: armadilha !== null && armadilha.turnos > 0 ? armadilha.efeito : null,
     turnos: armadilha?.turnos ?? 0,
   }
@@ -181,6 +188,7 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
       tokenId: token.id,
       efeito: armadilha !== null && armadilha.turnos > 0 ? { nome: armadilha.efeito, turnos: armadilha.turnos, porVez: armadilha.porVez } : null,
       ...(mochilaDoToken === undefined ? {} : { mochilaDoToken }),
+      ...(moedasDoToken === undefined ? {} : { moedasDoToken }),
       personagem: ficha === personagem ? null : ficha,
       registro,
     },
@@ -190,15 +198,15 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
 /**
  * A abertura no mapa (pura e reaplicável, para o passo do desfazer da cena):
  * o objeto aberto ou quebrado, e na ficha a pastilha com o prazo e, sem ficha
- * de personagem, a mochila nova. Objeto já aberto ou ficha que sumiu: o resto vale.
+ * de personagem, a mochila e a bolsa novas. Objeto já aberto ou ficha que sumiu: o resto vale.
  */
-export function mapaComObjetoAberto(map: MapData, aberto: Pick<AppliedObjetoAberto, 'propId' | 'por' | 'em' | 'tokenId' | 'efeito' | 'mochilaDoToken'>): MapData {
+export function mapaComObjetoAberto(map: MapData, aberto: Pick<AppliedObjetoAberto, 'propId' | 'por' | 'em' | 'tokenId' | 'efeito' | 'mochilaDoToken' | 'moedasDoToken'>): MapData {
   const props = map.props.map((prop) => (prop.id === aberto.propId ? objetoAberto(prop, aberto.por, aberto.em) : prop))
   const comObjeto = props.some((prop, i) => prop !== map.props[i]) ? { ...map, props } : map
-  const { efeito, mochilaDoToken } = aberto
-  if (efeito === null && mochilaDoToken === undefined) return comObjeto
+  const { efeito, mochilaDoToken, moedasDoToken } = aberto
+  if (efeito === null && mochilaDoToken === undefined && moedasDoToken === undefined) return comObjeto
   return mudarFichaNoMapa(comObjeto, aberto.tokenId, (token) => {
-    const comMochila = mochilaDoToken === undefined ? token : { ...token, mochila: mochilaDoToken }
+    const comMochila = { ...token, ...(mochilaDoToken === undefined ? {} : { mochila: mochilaDoToken }), ...(moedasDoToken === undefined ? {} : { moedas: moedasDoToken }) }
     return efeito === null ? comMochila : porCondicaoNaFicha(comMochila, efeito.nome, [], { turnos: efeito.turnos, porVez: efeito.porVez })
   })
 }
