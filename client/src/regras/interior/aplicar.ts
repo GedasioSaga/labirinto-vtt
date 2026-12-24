@@ -8,6 +8,7 @@ import { tirarOsSoltos, trocarOsMoveis, type CitadoQueFicou, type ListasDeFora }
 import type { PecaPosta } from './colocacao'
 import { gradeDaSala, noPoligono, objetosDaSala } from './gradeDaSala'
 import { comOMeioDaSala } from './meioDaSala'
+import { comQuemEstaDePe, emPeNaSala } from './emPeNaSala'
 import { conferirNoMundo } from './naFace'
 import { modeloDeInterior, type ModeloDeInterior } from './modelos'
 import { casaDividida } from './planta/casaDividida'
@@ -111,8 +112,11 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   // O citado do clique anterior que ficou também passa pelo Trocar: entra no aviso uma vez só.
   const jaAvisados = new Set(doCliqueAnterior.ficaram.map((f) => f.propId))
   const ficaram = [...doCliqueAnterior.ficaram, ...troca.ficaram.filter((f) => !jaAvisados.has(f.propId))]
-  const grade = gradeDaSala(troca.map, sala.id)
-  if (grade === null) return { ...vazio, recusa: 'sem-casa' }
+  const semGente = gradeDaSala(troca.map, sala.id)
+  if (semGente === null) return { ...vazio, recusa: 'sem-casa' }
+  // Nada cai em cima do pino do mestre nem da ficha que está na sala.
+  const emPe = emPeNaSala(map, sala)
+  const grade = comQuemEstaDePe(troca.map, semGente, emPe)
   // A Casa inteira não corta zonas por cima de parede de dentro (20/12/2026): recusa com o motivo, o mapa fica igual.
   if (modelo.casaInteira === true && temParedeDeDentro(grade)) return { ...vazio, recusa: 'parede-de-dentro' }
   const opcoes = pedido.opcoes ?? {}
@@ -122,7 +126,7 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   const doArranjo = daRegua === undefined ? opcoes : { ...opcoes, quantidade: undefined }
   const { vez, arranjo } = pedido.outro === true ? outraSaida(grade, modelo, doArranjo, pedido.vez) : { vez: pedido.vez, arranjo: saidaCheia(grade, modelo, doArranjo, pedido.vez) }
   // A conferência final no mundo (19/12/2026): com os objetos que ficam na sala e, na Casa inteira, entre as zonas.
-  const fixos = objetosDaSala(troca.map, sala).map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }))
+  const fixos = [...objetosDaSala(troca.map, sala).map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 })), ...emPe]
   const conferidas = conferirNoMundo(grade, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos).pecas
   // O MEIO DA SALA (24/12/2026, `meioDaSala.ts`): o pedaço vazio grande demais ganha um grupo que faz sentido ali.
   const comMeio = comOMeioDaSala(grade, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca: opcoes.epoca, padrao: opcoes.padrao, enfeites: opcoes.enfeites, teto: opcoes.teto, semente: vez, fixos })

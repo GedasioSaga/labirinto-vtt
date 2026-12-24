@@ -72,7 +72,10 @@ export interface GradeDaSala {
   readonly obstaculos: readonly string[]
   /** O contorno da sala no quadro (px, sem giro): a peça na parede torta da sala redonda anda até ele (`paredeTorta.ts`). */
   readonly poligono?: readonly RegionPoint[]
-  /** Só no recorte de uma zona (`zonas.ts`): as casas que a faixa livre da sala inteira já reservou. Nada as pisa. */
+  /**
+   * As casas em que nenhum móvel entra: no recorte de uma zona (`zonas.ts`), as que a faixa livre da sala inteira já
+   * reservou; na sala inteira, as de um pino ou de uma ficha (`emPeNaSala.ts`).
+   */
   readonly reservada?: Uint8Array
   /**
    * Só no recorte de uma zona: a máscara dos lados que dão para outra zona da mesma sala (a divisa, sem parede). O
@@ -97,9 +100,12 @@ export interface ParedeDaGrade {
   readonly porta: boolean
 }
 
+/** O que ocupa casas da sala: um objeto do mapa, ou a caixa de um pino ou de uma ficha (`emPeNaSala.ts`). */
+export type ObstaculoDaGrade = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation'>
+
 export interface OpcoesDaGrade {
   /** Os objetos que ficam. Ausente = todos os da sala no piso dela (menos os de chão, como o tapete). */
-  readonly obstaculos?: readonly Prop[]
+  readonly obstaculos?: readonly ObstaculoDaGrade[]
 }
 
 /** O mapa como a grade o lê. */
@@ -706,7 +712,7 @@ function maisPerto(p: RegionPoint, a: RegionPoint, b: RegionPoint): RegionPoint 
   return { x: a.x + dx * t, y: a.y + dy * t }
 }
 
-function casasOcupadas(k: Construcao, dentro: Uint8Array, obstaculos: readonly Prop[]): { ocupada: Uint8Array; ids: string[] } {
+function casasOcupadas(k: Construcao, dentro: Uint8Array, obstaculos: readonly ObstaculoDaGrade[]): { ocupada: Uint8Array; ids: string[] } {
   const ocupada = new Uint8Array(dentro.length)
   const ids: string[] = []
   for (const p of obstaculos) {

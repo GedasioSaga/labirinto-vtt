@@ -44,6 +44,17 @@ function frentesDasPortas(g: GradeDaSala): Ret[] {
   })
 }
 
+/** As casas em que já há alguém ou alguma coisa: o objeto que ficou, a ficha do preso, o pino do mestre. */
+function casasTomadas(g: GradeDaSala): Ret[] {
+  const out: Ret[] = []
+  for (let i = 0; i < g.dentro.length; i += 1) {
+    if (g.ocupada[i] !== 1 && g.reservada?.[i] !== 1) continue
+    const [c, l] = [i % g.colunas, Math.floor(i / g.colunas)]
+    out.push({ x1: c, y1: l, x2: c + 1, y2: l + 1 })
+  }
+  return out
+}
+
 /** A sala com as peças já postas e o jeito de pôr a próxima. */
 export interface SalaApertada {
   /** Quantas portas com a frente livre (a secreta não conta). */
@@ -57,6 +68,7 @@ export interface SalaApertada {
 export function salaApertada(g: GradeDaSala, epoca: Epoca, sorte: () => number): SalaApertada | null {
   const cx = contextoDaGrade(g)
   const portas = frentesDasPortas(g)
+  const semPeca = [...portas, ...casasTomadas(g)]
   if (cx === null) return null
   const k = chaoDa(g)
   const pecas: PecaPosta[] = []
@@ -81,7 +93,7 @@ export function salaApertada(g: GradeDaSala, epoca: Epoca, sorte: () => number):
             const p: PecaPosta = { ...pecaEm(g, peca, tipo, x, y, para), costas }
             if (!posicaoValida(p, { ...cx, outras: [] }).ok || pecas.some((z) => sobrepoe(caixaDa(g, z), caixaDa(g, p)))) continue
             const r = caixaDa(g, p)
-            if (!portas.some((z) => sobrepoe(z, r))) {
+            if (!semPeca.some((z) => sobrepoe(z, r))) {
               const doCanto = Math.min(d.x === 0 ? r.x1 : r.y1, d.x === 0 ? g.colunas - r.x2 : g.linhas - r.y2)
               out.push({ p, nota: (doCanto > NO_CANTO ? 1 : 0) - PESO_DA_PORTA * portas.reduce((soma, z) => soma + entreMeios(z, r), 0) + sorte() * PESO_DA_SORTE })
             }

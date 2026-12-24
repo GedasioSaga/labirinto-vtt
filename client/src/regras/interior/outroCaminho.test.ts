@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import { createEmptyMap } from '../../lib/mapFactory'
-import type { MapData, Prop } from '../../types/map'
+import type { MapData, Prop, Token } from '../../types/map'
 import { mobiliarSala, type PedidoDoInterior } from './aplicar'
 import { retangulo, salaDeProva, type PortaDeProva } from './salasDeProva.fixture'
 
@@ -41,11 +41,27 @@ function moveisDe(map: MapData, salaId: string, caso: Caso): Prop[] {
   return r.map.props.filter((p) => postos.has(p.id) && !ehMovelDoChao(p.mobilia))
 }
 
+/** A ficha de tamanho 1 no meio do `movel`: onde ele caiu quando ela não estava lá. */
+const fichaEm = (movel: Prop, n: number): Token => ({ id: `ficha-${n}`, characterId: null, name: `Ficha ${n}`, x: movel.x, y: movel.y, size: 1, image: null, color: '#ffaa00' })
+
+/** O móvel cobre o ponto? Vale para os móveis destas salas, todos a 0, 90, 180 ou 270 graus. */
+function cobre(p: Prop, ponto: { readonly x: number; readonly y: number }): boolean {
+  const deitado = Math.round((p.rotation ?? 0) / 90) % 2 !== 0
+  const [w, h] = deitado ? [p.height, p.width] : [p.width, p.height]
+  return Math.abs(p.x - ponto.x) < w / 2 && Math.abs(p.y - ponto.y) < h / 2
+}
+
 describe('Mobiliar acha outro caminho', () => {
-  it('a sala com 4 portas não sai vazia, e os bancos do templo ficam dos dois lados do altar', () => {
+  it('a sala com 4 portas não sai vazia, nada cai em cima das fichas dela, e os bancos do templo ficam dos dois lados', () => {
     for (const caso of VAZIAS) {
       const { map, salaId } = mapaDo(caso)
-      expect(moveisDe(map, salaId, caso).length, `${caso.modelo} ${caso.lados.join('x')}`).toBeGreaterThanOrEqual(2)
+      const nome = `${caso.modelo} ${caso.lados.join('x')}`
+      const vazia = moveisDe(map, salaId, caso)
+      expect(vazia.length, nome).toBeGreaterThanOrEqual(2)
+      const fichas = vazia.slice(0, 2).map(fichaEm)
+      const comGente = moveisDe({ ...map, tokens: fichas }, salaId, caso)
+      expect(comGente.length, `${nome} com 2 fichas`).toBeGreaterThanOrEqual(1)
+      expect(fichas.filter((f) => comGente.some((p) => cobre(p, f))), `${nome}: fichas embaixo de móvel`).toEqual([])
     }
     const templo: Caso = { modelo: 'templo', lados: [7, 14], portas: [porta(0, 0), porta(2, 6)], vez: 1, opcoes: { epoca: 'moderno', padrao: 'medio', quantidade: 'media' } }
     const { map, salaId } = mapaDo(templo)
