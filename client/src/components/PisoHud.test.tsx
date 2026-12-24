@@ -51,7 +51,7 @@ describe('PisoHud', () => {
   })
 
   // Pedido de 23/12/2026: "mesmo tendo textura o andar de cima fica sem nada".
-  it('do 1º piso para cima, escolhe como ver o andar de baixo: Borrado de saída, guardado neste computador e fora do mapa', () => {
+  it('do 1º piso para cima, escolhe como ver o andar de baixo: Nítido de saída, guardado neste computador e fora do mapa', () => {
     const escolha = () => container.querySelector<HTMLSelectElement>('select[aria-label="Ver o andar de baixo"]')
     act(() => root.render(<PisoHud piso={0} onPisoChange={() => undefined} />))
     expect(escolha()).toBeNull()
@@ -59,22 +59,22 @@ describe('PisoHud', () => {
     act(() => root.render(<PisoHud piso={1} onPisoChange={() => undefined} />))
     const select = escolha()
     if (select === null) throw new Error('sem a escolha de como ver o andar de baixo')
-    expect(select.value).toBe('borrado')
-    expect([...select.options].map((o) => o.textContent)).toEqual(['Borrado', 'Nítido', 'Não ver'])
+    expect(select.value).toBe('nitido')
+    expect([...select.options].map((o) => o.textContent)).toEqual(['Nítido', 'Borrado', 'Não ver'])
 
     const mapa = useMapStore.getState().map
     act(() => {
-      select.value = 'nitido'
+      select.value = 'borrado'
       select.dispatchEvent(new Event('change', { bubbles: true }))
     })
-    expect(escolha()?.value).toBe('nitido')
+    expect(escolha()?.value).toBe('borrado')
     expect(useMapStore.getState().map).toBe(mapa)
-    // O programa aberto de novo lê a escolha; um valor torto no armazém volta ao Borrado.
-    expect(criarAndarDeBaixoStore(localStorage).getState().modo).toBe('nitido')
-    localStorage.setItem(CHAVE_DO_ANDAR_DE_BAIXO, 'torto')
+    // O programa aberto de novo lê a escolha; um valor torto no armazém volta ao Nítido.
     expect(criarAndarDeBaixoStore(localStorage).getState().modo).toBe('borrado')
+    localStorage.setItem(CHAVE_DO_ANDAR_DE_BAIXO, 'torto')
+    expect(criarAndarDeBaixoStore(localStorage).getState().modo).toBe('nitido')
     localStorage.removeItem(CHAVE_DO_ANDAR_DE_BAIXO)
-    act(() => useAndarDeBaixoNoEditor.getState().definir('borrado'))
+    act(() => useAndarDeBaixoNoEditor.getState().definir('nitido'))
   })
 })
 

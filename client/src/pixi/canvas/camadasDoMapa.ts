@@ -651,10 +651,11 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // no meio do arrasto seria engasgo (ver `createGuideLabelPool`).
   const guideLabels = createGuideLabelPool(guideLabelsContainer)
   // O ANDAR DE BAIXO com tudo o que ele tem: as pinturas caras vêm dos mesmos desenhistas do andar em edição (e dos caches deles).
-  pisoDeBaixo.ligarPintor(criarPintorDoAndar({ renderer: ctx.app.renderer, relevo, texturas, terreno, bordas: bordasNoEditor }), (ms) => {
-    ctx.el.dataset.andarDeBaixoMs = String(Math.round(ms))
+  pisoDeBaixo.ligarPintor(criarPintorDoAndar({ renderer: ctx.app.renderer, relevo, texturas, terreno, bordas: bordasNoEditor }), (ms, oQue) => {
+    ctx.el.dataset[oQue === 'andar' ? 'andarDeBaixoMs' : 'andarDeBaixoDetalheMs'] = String(Math.round(ms))
     ctx.desenho.pedir()
   })
+  pisosNaVista.push({ ajustarAVista: (vista) => pisoDeBaixo.ajustarAVista(vista, ctx.camera.scale * ctx.app.renderer.resolution) })
 
   return {
     world, signalsLayer, backgroundSprite, pisoDeBaixo, mapBoundsGraphics, gridGraphics, gridOutsideGraphics,

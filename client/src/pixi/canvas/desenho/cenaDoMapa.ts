@@ -259,7 +259,11 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
   // depois da exportação a põe de volta, sem refazer a textura).
   const redrawPisoDeBaixo = () => {
     const { map, pisoAtivo } = useMapStore.getState()
-    if (pisoAtivo < 1 || ctx.exportScene !== null) {
+    if (ctx.exportScene !== null) {
+      ctx.pisoDeBaixo.esconder()
+      return
+    }
+    if (pisoAtivo < 1) {
       ctx.pisoDeBaixo.atualizar(null)
       return
     }

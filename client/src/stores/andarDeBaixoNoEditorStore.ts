@@ -7,7 +7,8 @@ import { create } from 'zustand'
  */
 export type ModoDoAndarDeBaixo = 'borrado' | 'nitido' | 'oculto'
 
-export const MODO_PADRAO: ModoDoAndarDeBaixo = 'borrado'
+/** Nítido: a queixa foi não ver nada embaixo. O que separa os dois andares é o de baixo ficar mais escuro e sem cor viva. */
+export const MODO_PADRAO: ModoDoAndarDeBaixo = 'nitido'
 export const CHAVE_DO_ANDAR_DE_BAIXO = 'lb-andar-de-baixo'
 
 /** O pedaço de `Storage` usado: o `localStorage` real ou um dublê nos testes. */
@@ -17,7 +18,7 @@ export function ehModoDoAndarDeBaixo(valor: string | null): valor is ModoDoAndar
   return valor === 'borrado' || valor === 'nitido' || valor === 'oculto'
 }
 
-/** Storage bloqueado, vazio ou adulterado: Borrado, e nada lança. */
+/** Storage bloqueado, vazio ou adulterado: Nítido, e nada lança. */
 function ler(armazem: Armazem | null): ModoDoAndarDeBaixo {
   try {
     const valor = armazem?.getItem(CHAVE_DO_ANDAR_DE_BAIXO) ?? null

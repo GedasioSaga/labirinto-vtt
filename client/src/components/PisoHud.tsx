@@ -94,13 +94,13 @@ function TemaDoPisoHud({ piso, andarDaCena }: { piso: number; andarDaCena: numbe
 }
 
 const MODOS: readonly { id: ModoDoAndarDeBaixo; rotulo: string }[] = [
-  { id: 'borrado', rotulo: 'Borrado' },
   { id: 'nitido', rotulo: 'Nítido' },
+  { id: 'borrado', rotulo: 'Borrado' },
   { id: 'oculto', rotulo: 'Não ver' },
 ]
 
 /**
- * COMO VER O ANDAR DE BAIXO enquanto se edita este (23/12/2026): Borrado (o de sempre), Nítido ou Não ver. É do
+ * COMO VER O ANDAR DE BAIXO enquanto se edita este (23/12/2026): Nítido (o de saída), Borrado ou Não ver. É do
  * computador do mestre, não do mapa: não entra no arquivo nem no desfazer, e a tela dos jogadores não muda.
  */
 function AndarDeBaixoHud({ piso, andarDaCena }: { piso: number; andarDaCena: number }) {
