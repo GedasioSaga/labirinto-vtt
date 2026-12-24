@@ -1,9 +1,12 @@
 import { ehMovelDoChao } from '../../../lib/doMobilia/catalogo'
+import { createEmptyMap } from '../../../lib/mapFactory'
 import { usoDoObjeto } from '../../../lib/mobilia/usoDoObjeto'
 import type { Prop, Region, RegionPoint } from '../../../types/map'
+import { assentosDaSala, lugaresDoPiso } from '../../vida/assentos'
 import { acabarNoMundo } from '../acabamento/indice'
 import { movelDaPeca } from '../aplicar'
 import type { Arranjo } from '../arranjo'
+import type { PecaPosta } from '../colocacao'
 import { doMundoAoQuadro, doQuadroAoMundo, gradeDaSala, objetosDaSala, type GradeDaSala, type MapaDaGrade } from '../gradeDaSala'
 import { comOMeioDaSala } from '../meioDaSala'
 import type { AjustesDoAcabamento } from '../meusArranjos'
@@ -12,9 +15,10 @@ import { conferirNoMundo } from '../naFace'
 import { ehModeloDaRegua } from '../regua/comodos'
 import { conferirSala } from '../regua/faltas'
 import { saidaDaVez } from '../saidaDaVez'
+import { variantesQueServem } from '../variantes'
 import type { PlantaGerada } from './gerador'
-import { mobiliarOComodo, type PedidoDoComodo } from './mobiliaDoComodo'
-import type { ComodoDoPrograma } from './programa'
+import { FORA_DA_PLANTA, mobiliarOComodo, type PedidoDoComodo } from './mobiliaDoComodo'
+import { ANEXOS_DE_TRABALHO, type ComodoDoPrograma } from './programa'
 
 /*
  * O CÔMODO COMO SALA DO MAPA (24/12/2026; o dono, depois de aprovar o Mobiliar: "faz a mesma coisa com o criar
@@ -63,6 +67,26 @@ function caixaDas(casas: readonly number[], colunas: number): Caixa {
   return { c1: Math.min(...cs), c2: Math.max(...cs), l1: Math.min(...ls), l2: Math.max(...ls) }
 }
 
+/** Um canto da grade da casa: a coluna e a linha, contadas nas divisas (0 = a beira de cima e a da esquerda). */
+type Canto = readonly [coluna: number, linha: number]
+
+const cantosDa = ({ c1, c2, l1, l2 }: Caixa): Canto[] => [[c1, l1], [c2 + 1, l1], [c2 + 1, l2 + 1], [c1, l2 + 1]]
+
+/** Onde o canto cai no mundo: o da beira da planta vai até o contorno da casa, quando sobra menos de uma casa até ele. */
+function cantoNoMundo(casa: Region, g: GradeDaSala, planta: PlantaGerada): (canto: Canto) => RegionPoint {
+  const todas = caixaDas(planta.comodos.flatMap((c) => c.casas), g.colunas)
+  const noQuadro = casa.points.map((p) => doMundoAoQuadro(g.quadro, p))
+  const xs = noQuadro.map((p) => p.x)
+  const ys = noQuadro.map((p) => p.y)
+  const ate = (naGrade: number, daCasa: number): number => (Math.abs(daCasa - naGrade) < g.lado ? daCasa : naGrade)
+  const lugar = (n: number, origem: number, primeira: number, ultima: number, daCasa: readonly number[]): number => {
+    const naGrade = origem + n * g.lado
+    if (n === primeira) return ate(naGrade, Math.min(...daCasa))
+    return n === ultima + 1 ? ate(naGrade, Math.max(...daCasa)) : naGrade
+  }
+  return ([c, l]) => doQuadroAoMundo(g.quadro, { x: lugar(c, g.quadro.origem.x, todas.c1, todas.c2, xs), y: lugar(l, g.quadro.origem.y, todas.l1, todas.l2, ys) })
+}
+
 /**
  * O cômodo `k` como sala: o retângulo das casas dele no mundo. O que encosta na beira da casa vai até o contorno dela,
  * porque a casa quase nunca tem um número inteiro de casas. `null` = o cômodo não é um retângulo. Com `casas`, só esse
@@ -71,17 +95,7 @@ function caixaDas(casas: readonly number[], colunas: number): Caixa {
 export function salaDoComodo(casa: Region, g: GradeDaSala, planta: PlantaGerada, k: number, casas: readonly number[] = planta.comodos[k].casas): Region | null {
   const q = caixaDas(casas, g.colunas)
   if ((q.c2 - q.c1 + 1) * (q.l2 - q.l1 + 1) !== casas.length) return null
-  const todas = caixaDas(planta.comodos.flatMap((c) => c.casas), g.colunas)
-  const noQuadro = casa.points.map((p) => doMundoAoQuadro(g.quadro, p))
-  const { x: ox, y: oy } = g.quadro.origem
-  // A beira da casa, quando sobra menos de uma casa até ela.
-  const ate = (naGrade: number, daCasa: number): number => (Math.abs(daCasa - naGrade) < g.lado ? daCasa : naGrade)
-  const x1 = q.c1 === todas.c1 ? ate(ox + q.c1 * g.lado, Math.min(...noQuadro.map((p) => p.x))) : ox + q.c1 * g.lado
-  const y1 = q.l1 === todas.l1 ? ate(oy + q.l1 * g.lado, Math.min(...noQuadro.map((p) => p.y))) : oy + q.l1 * g.lado
-  const x2 = q.c2 === todas.c2 ? ate(ox + (q.c2 + 1) * g.lado, Math.max(...noQuadro.map((p) => p.x))) : ox + (q.c2 + 1) * g.lado
-  const y2 = q.l2 === todas.l2 ? ate(oy + (q.l2 + 1) * g.lado, Math.max(...noQuadro.map((p) => p.y))) : oy + (q.l2 + 1) * g.lado
-  const points: RegionPoint[] = [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }, { x: x1, y: y2 }].map((p) => doQuadroAoMundo(g.quadro, p))
-  return { ...casa, id: `${casa.id}:comodo:${k}`, parentId: undefined, planta: undefined, points }
+  return { ...casa, id: `${casa.id}:comodo:${k}`, parentId: undefined, planta: undefined, points: cantosDa(q).map(cantoNoMundo(casa, g, planta)) }
 }
 
 /** Os retângulos de um cômodo que não é um: cada trecho de fileira que se repete na de baixo. O maior primeiro. */
@@ -103,6 +117,44 @@ function retangulosDo(casas: readonly number[], colunas: number): number[][] {
     }
   }
   return feitos.map((r) => r.casas).sort((a, b) => b.length - a.length)
+}
+
+/** A volta das casas pelos cantos, sem os do meio de uma reta. `null` = com buraco, em pedaços ou presas só por uma quina. */
+function voltaDas(casas: readonly number[], colunas: number): Canto[] | null {
+  const dela = new Set(casas)
+  const segue = new Map<string, Canto>()
+  const liga = (de: Canto, para: Canto): boolean => {
+    if (segue.has(de.join())) return false
+    segue.set(de.join(), para)
+    return true
+  }
+  for (const i of casas) {
+    const [c, l] = [i % colunas, Math.floor(i / colunas)]
+    const [a, b, d, e]: Canto[] = [[c, l], [c + 1, l], [c + 1, l + 1], [c, l + 1]]
+    if (!dela.has(i - colunas) && !liga(a, b)) return null
+    if ((c === colunas - 1 || !dela.has(i + 1)) && !liga(b, d)) return null
+    if (!dela.has(i + colunas) && !liga(d, e)) return null
+    if ((c === 0 || !dela.has(i - 1)) && !liga(e, a)) return null
+  }
+  const volta: Canto[] = []
+  const comeco = segue.keys().next().value
+  for (let aqui = segue.get(comeco ?? ''); aqui !== undefined && volta.length < segue.size; aqui = segue.get(aqui.join())) {
+    volta.push(aqui)
+    if (aqui.join() === comeco) break
+  }
+  if (volta.length === 0 || volta.length < segue.size) return null
+  return volta.filter(([c, l], n) => {
+    const [antes, depois] = [volta[(n + volta.length - 1) % volta.length], volta[(n + 1) % volta.length]]
+    return !(antes[0] === c && depois[0] === c) && !(antes[1] === l && depois[1] === l)
+  })
+}
+
+/** O contorno do cômodo no mundo, o L e o U também; o que não tem uma volta só sai em pedaços retos. */
+export function contornosDoComodo(casa: Region, g: GradeDaSala, planta: PlantaGerada, k: number): RegionPoint[][] {
+  const { casas } = planta.comodos[k]
+  const volta = voltaDas(casas, g.colunas)
+  const pedacos = volta === null ? retangulosDo(casas, g.colunas).map((r) => cantosDa(caixaDas(r, g.colunas))) : [volta]
+  return pedacos.map((cantos) => cantos.map(cantoNoMundo(casa, g, planta)))
 }
 
 /** O que o quintal em L repete nos dois pedaços; o resto (o poço, o forno, o varal, o galinheiro) é um só. */
@@ -155,10 +207,32 @@ export interface SalaMobiliada {
 }
 
 /**
- * Mobilia o cômodo pelos passos do Mobiliar: a variante do programa primeiro, depois as que o Mobiliar sorteia. Para no
- * primeiro arranjo sem falta na régua dele; sem nenhum, fica o de menos faltas. `mapa` já tem as paredes da planta. O
- * jantar usa o modelo da sala de estar, e quem o arruma é a planta: a mesa no meio, sem o grupo da sala. No jantar rico
- * pequeno a mesa de banquete não cabe, e da 2ª tentativa em diante a mesa é a da casa média.
+ * As variantes do cômodo, uma por tentativa: a do programa e depois as que servem ao tamanho dele. A casa inteira num
+ * cômodo e as camas em fila ficam de fora (24/12/2026: a esteira de dormir da casa de um cômodo aparecia, solta, na sala
+ * da casa de família), a não ser que o programa as peça.
+ */
+function variantesDasTentativas(recorte: GradeDaSala, modelo: ModeloDeInterior, comodo: ComodoDoPrograma, { epoca, padrao }: PedidoDoComodo): string[] {
+  const outras = variantesQueServem(recorte, modelo, epoca, padrao).filter((v) => v.foraDoSorteio !== true && !FORA_DA_PLANTA.has(v.id))
+  return [comodo.variante, ...outras.map((v) => v.id)]
+}
+
+/** Os assentos do cômodo em que ninguém chega a pé da porta dele, pela conta de quem senta no jogo (`vida/assentos.ts`). */
+function assentosSemChegada(mapa: MapaDaGrade, sala: Region, moveis: readonly Prop[]): ReadonlySet<string> {
+  const daqui = new Set(moveis.filter((p) => p.mobilia !== undefined && usoDoObjeto(p.mobilia)?.lugares !== undefined).map((p) => p.id))
+  if (daqui.size === 0) return daqui
+  const doJogo = { ...createEmptyMap('conta', '', 1, 1, mapa.grid), regions: mapa.regions, walls: mapa.walls, props: [...mapa.props, ...moveis] }
+  const sentam = new Set(lugaresDoPiso(doJogo, sala.piso ?? 0).map((l) => l.objeto))
+  for (const a of assentosDaSala(doJogo, sala.id)) sentam.delete(a.objeto)
+  return new Set([...sentam].filter((id) => daqui.has(id)))
+}
+
+/**
+ * Mobilia o cômodo pelos passos do Mobiliar: a variante do programa primeiro, depois as outras que servem. Para no
+ * primeiro arranjo sem falta na régua dele e com todo assento à mão; sem nenhum, fica o de menos faltas, sem o assento a
+ * que não se chega. `mapa` já tem as paredes da planta. O jantar usa o modelo da sala de estar, e quem o arruma é a
+ * planta: a mesa no meio, sem o grupo da sala. No jantar rico pequeno a mesa de banquete não cabe, e da 2ª tentativa em
+ * diante a mesa é a da casa média. O cômodo de trabalho alterna com o arranjo da planta (`mobiliaDoComodo.ts`), que
+ * encosta caixas e barris na parede vazia: a oficina de uma bancada só ficava com o meio nu.
  */
 export function* mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: ModeloDeInterior, comodo: ComodoDoPrograma, pedido: PedidoDaSalaDoComodo): EmFatias<SalaMobiliada | null> {
   const comSala: MapaDaGrade = { ...mapa, regions: [...mapa.regions, sala] }
@@ -167,24 +241,32 @@ export function* mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: Model
   const { epoca, padrao } = pedido
   const fixos = objetosDaSala(comSala, sala).map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }))
   const jantar = comodo.uso === 'jantar'
+  const deTrabalho = ANEXOS_DE_TRABALHO.has(comodo.uso)
+  const variantes = variantesDasTentativas(recorte, modelo, comodo, pedido)
   const daRegua = ehModeloDaRegua(modelo.id) ? modelo.id : null
-  let melhor: { feita: SalaMobiliada; faltas: number } | null = null
+  let melhor: { feita: SalaMobiliada; faltas: number; semChegada: ReadonlySet<number> } | null = null
   for (let t = 0; t < TENTATIVAS_POR_COMODO; t += 1) {
     const semente = pedido.semente + t
-    const variante = t === 0 ? comodo.variante : undefined
-    const arranjo = jantar ? mobiliarOComodo(recorte, modelo, comodo, { epoca, padrao: t > 0 && padrao === 'rico' ? 'medio' : padrao, semente }) : saidaDaVez(recorte, modelo, { epoca, padrao, variante }, semente)
+    const daPlanta = jantar || (deTrabalho && t % 2 === 1)
+    const arranjo = daPlanta ? mobiliarOComodo(recorte, modelo, comodo, { epoca, padrao: t > 0 && padrao === 'rico' ? 'medio' : padrao, semente, comApoio: deTrabalho }) : saidaDaVez(recorte, modelo, { epoca, padrao, variante: variantes[t % variantes.length] }, semente)
     yield
     const conferidas = conferirNoMundo(recorte, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos).pecas
     const comMeio = comOMeioDaSala(recorte, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca, padrao, semente, fixos })
     yield
     const pecas = acabarNoMundo(recorte, comMeio, { modeloId: modelo.id, epoca, padrao, semente, fixos, ajustes: pedido.ajustes })
     yield
-    const props = [...comSala.props, ...pecas.map((p, n) => movelDaPeca(p, mapa.grid, `conta-${n}`, recorte.piso))]
+    const moveis = pecas.map((p, n) => movelDaPeca(p, mapa.grid, `conta-${n}`, recorte.piso))
+    const props = [...comSala.props, ...moveis]
+    const cercados = assentosSemChegada(comSala, sala, moveis)
+    yield
     const semMesa = jantar && !pecas.some((p) => usoDoObjeto(p.tipo)?.papel === 'mesa')
-    const faltas = (daRegua === null ? 0 : (conferirSala({ mapa: { ...comSala, props }, salaId: sala.id, modelo: daRegua, epoca })?.length ?? 0)) + (semMesa ? JANTAR_SEM_MESA : 0)
-    if (melhor === null || faltas < melhor.faltas) melhor = { feita: { recorte, arranjo: { ...arranjo, pecas } }, faltas }
+    const faltas = (daRegua === null ? 0 : (conferirSala({ mapa: { ...comSala, props }, salaId: sala.id, modelo: daRegua, epoca })?.length ?? 0)) + (semMesa ? JANTAR_SEM_MESA : 0) + cercados.size
+    if (melhor === null || faltas < melhor.faltas) melhor = { feita: { recorte, arranjo: { ...arranjo, pecas } }, faltas, semChegada: new Set(moveis.flatMap((p, n) => (cercados.has(p.id) ? [n] : []))) }
     if (faltas === 0) break
     yield
   }
-  return melhor?.feita ?? null
+  if (melhor === null) return null
+  const { feita, semChegada } = melhor
+  const pecas: PecaPosta[] = feita.arranjo.pecas.filter((_, n) => !semChegada.has(n))
+  return semChegada.size === 0 ? feita : { ...feita, arranjo: { ...feita.arranjo, pecas } }
 }

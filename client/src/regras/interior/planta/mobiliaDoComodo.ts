@@ -30,6 +30,8 @@ export interface PedidoDoComodo {
   readonly epoca: Epoca
   readonly padrao: PadraoDaZona
   readonly semente: number
+  /** Põe as peças de apoio mesmo com a densidade na régua (a oficina de uma bancada só, que fecha a conta e fica nua). */
+  readonly comApoio?: boolean
 }
 
 /** A régua de densidade (P5.1). */
@@ -47,7 +49,7 @@ export const REGUA_DA_DENSIDADE = {
 } as const
 
 /** As variantes que a planta não usa numa casa de família: a casa inteira num cômodo (com o fogo e a esteira de dormir) e as camas em fila. */
-const FORA_DA_PLANTA: ReadonlySet<string> = new Set(['quitinete', 'dormitorio', 'casaDeUmComodo'])
+export const FORA_DA_PLANTA: ReadonlySet<string> = new Set(['quitinete', 'dormitorio', 'casaDeUmComodo'])
 /** Os usos em que a planta troca de variante pela área (nos outros, a do programa fica e ganha apoio). */
 const TROCA_DE_VARIANTE: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['salaDeEstar', 'quarto', 'cozinha'])
 /** Quantas variantes a planta experimenta por cômodo, a do programa inclusive. */
@@ -172,10 +174,12 @@ export function mobiliarOComodo(recorte: GradeDaSala, modelo: ModeloDeInterior, 
     const daPlanta: VarianteDoInterior = comMesa.principal === v.principal ? v : { ...semMeio, principal: comMesa.principal }
     const m = comAsPecas(modelo, daPlanta, comMesa.pecas, comMesa.principal)
     const primeira = tentar(m, daPlanta)
-    if (guardar(primeira)) break
-    if (primeira.densidade < regua.minima) {
+    if (guardar(primeira) && pedido.comApoio !== true) break
+    if (primeira.densidade < regua.minima || pedido.comApoio === true) {
       const falta = Math.ceil(REGUA_DA_DENSIDADE.alvoDoApoio * area) - Math.round(primeira.densidade * area)
-      if (guardar(tentar(comAsPecas(modelo, daPlanta, pecasComApoio({ ...daPlanta, pecas: comMesa.pecas }, comodo.uso, falta), comMesa.principal), daPlanta, SEM_ARRUMACAO))) break
+      const comApoio = tentar(comAsPecas(modelo, daPlanta, pecasComApoio({ ...daPlanta, pecas: comMesa.pecas }, comodo.uso, falta), comMesa.principal), daPlanta, SEM_ARRUMACAO)
+      if (pedido.comApoio === true && nota(comApoio) === 0) melhor = comApoio
+      if (guardar(comApoio)) break
     } else if (primeira.densidade > regua.maxima) {
       if (guardar(tentar(m, daPlanta, { ...SEM_ARRUMACAO, quantidade: 'pouca' }))) break
       // Ainda cheio (o quarto de 4x5 com a lareira e as poltronas): só a principal e as obrigatórias, na quantidade pouca.

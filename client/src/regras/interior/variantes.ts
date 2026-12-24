@@ -102,8 +102,8 @@ export function variantesQueServem(g: GradeDaSala, modelo: ModeloDeInterior, epo
  */
 export function varianteDaVez(g: GradeDaSala, modelo: ModeloDeInterior, epoca: Epoca, padrao: PadraoDaZona, semente: number, id?: string): VarianteDoInterior {
   if (id !== undefined) return varianteDoModelo(modelo, id)
-  const servem = variantesQueServem(g, modelo, epoca, padrao)
-  const noSorteio = servem.filter((v) => v.foraDoSorteio !== true)
-  const lista = noSorteio.length > 0 ? noSorteio : servem
+  // A de fora do sorteio sai ANTES da conta de tamanho: a oficina de casa (F8) era a única que cabia na sala moderna
+  // pequena e tomava o lugar da oficina mecânica que o Mobiliar sempre deu ali (24/12/2026).
+  const lista = variantesQueServem(g, { ...modelo, variantes: modelo.variantes?.filter((v) => v.foraDoSorteio !== true) }, epoca, padrao)
   return lista[Math.max(0, Math.floor(semente) - 1) % lista.length]
 }

@@ -8,6 +8,7 @@ import type { Arranjo } from './arranjo'
 import { arranjarNaSala } from './casaInteira'
 import type { PecaPosta } from './colocacao'
 import { gradeDaSala } from './gradeDaSala'
+import type { ModeloDeInterior } from './modelos'
 import { FERRARIA } from './modelos/trabalho'
 import { GRADE_DE_PROVA, type PortaDeProva, retangulo, salaDeProva, type SalaDeProva } from './salasDeProva.fixture'
 import { variantesQueServem } from './variantes'
@@ -58,6 +59,12 @@ const PADROES: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const ESPESSURAS: readonly WallThicknessPreset[] = ['thin', 'medium', 'thick']
 /** As variantes da oficina que entram no aceite: todas as da Ferraria, menos a fundição anã (F5, o cadinho no meio). */
 const FORA_DO_ACEITE: ReadonlySet<string> = new Set(['fundicaoAna'])
+/**
+ * A Ferraria sem a oficina de casa (F8, 24/12/2026): ela é o cômodo de 3x3 a 4x4 da planta, fora do sorteio do Mobiliar,
+ * sem painel nem baia de carro, e quem a mede é o robô dos móveis da planta (`planta/planta.moveis.robo.test.ts`). Contada
+ * aqui, trocava a sala de cada semente, e as contas exatas abaixo mediam outra coisa.
+ */
+const OFICINA: ModeloDeInterior = { ...FERRARIA, variantes: FERRARIA.variantes?.filter((v) => v.id !== 'oficinaDeBanca') }
 
 /**
  * OS OBJETOS DE IMAGEM (3ª volta, 21/12/2026; as regras L-1 a L-20 de `oficina.md`, "Lote 1 e 2: onde cada objeto vai"):
@@ -345,7 +352,7 @@ function gerarCasos(semImagem = false): Caso[] {
           const sala = salaDeProva({ nome, pontos: retangulo(w, h), portas }, { material: 'pedra-rustica', thickness: ESPESSURAS[s % 3] })
           const grade = gradeDaSala(sala.mapa, sala.salaId)
           if (grade === null) throw new Error(`sem grade: ${nome}`)
-          const servem = variantesQueServem(grade, FERRARIA, epoca, padrao).filter((v) => !FORA_DO_ACEITE.has(v.id))
+          const servem = variantesQueServem(grade, OFICINA, epoca, padrao).filter((v) => !FORA_DO_ACEITE.has(v.id))
           const variante = servem[s % Math.max(1, servem.length)] ?? servem[0]
           if (variante === undefined) throw new Error(`sem variante: ${nome}`)
           out.push({ sala, w, h, epoca, padrao, portas, variante: variante.id, principal: variante.principal, nome: `${nome} ${variante.id}`, arranjo: arranjarNaSala(grade, FERRARIA, { quantidade: QUANTIDADE_DO_ACEITE, semente: s, epoca, padrao, variante: variante.id, ...opcoes }) })

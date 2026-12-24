@@ -56,7 +56,8 @@ const COMODOS: readonly Comodo[] = [
   { nome: 'banheiro', modelo: BANHEIRO, salas: [[3, 2], [3, 3], [4, 3], [5, 4]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDoBanheiro ?? BANHEIRO.arrumacaoDoBanheiro ?? []).length > 0 },
   { nome: 'loja', modelo: LOJA, salas: [[4, 4], [5, 4], [6, 5], [8, 6]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDaLoja ?? LOJA.arrumacaoDaLoja ?? []).length > 0 },
   { nome: 'adega', modelo: DEPOSITO, salas: [[4, 3], [6, 4], [8, 5], [8, 7]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDaAdega ?? []).length > 0 },
-  { nome: 'oficina', modelo: FERRARIA, salas: [[5, 4], [7, 6], [10, 8], [14, 12]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDaOficina ?? FERRARIA.arrumacaoDaOficina ?? []).length > 0 },
+  // Sem a oficina de casa (F8, 24/12/2026): o cômodo da planta, fora do sorteio; aqui trocava a sala de cada semente.
+  { nome: 'oficina', modelo: { ...FERRARIA, variantes: FERRARIA.variantes?.filter((v) => v.id !== 'oficinaDeBanca') }, salas: [[5, 4], [7, 6], [10, 8], [14, 12]], epocas: ['medieval', 'moderno'], temArrumacao: (v) => (v.arrumacaoDaOficina ?? FERRARIA.arrumacaoDaOficina ?? []).length > 0 },
 ]
 
 interface Conta {

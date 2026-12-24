@@ -61,6 +61,8 @@ interface MedidaDoMeio {
 const MEDIDA: Readonly<Record<string, MedidaDoMeio>> = {
   // Fileiras no meio só no depósito grande, com o corredor da mercadoria (`deposito.md`, DE-4); o de até 56 casas tem o meio livre.
   deposito: { vazio: 0.3, ocupado: 0.17, passagem: 1.1, desde: 56 },
+  // Só a oficina de casa tem receita: as outras ficam como o arranjo as deixou.
+  ferraria: { vazio: 0.5, ocupado: 0.2, desde: 12 },
   loja: { vazio: 0.33, ocupado: 0.17 }, cozinha: { vazio: 0.33, ocupado: 0.22 }, taverna: { vazio: 0.235, ocupado: 0.165 }, salaDeEstar: { vazio: 0.33, ocupado: 0.215 },
 }
 /** Quanto a sala passa da medida, para não ficar na beira dela. A Pouca e a Muita vêm depois (`quantidadeNaSala.ts`). */

@@ -265,12 +265,24 @@ const DEPOSITO: readonly ReceitaDoMeio[] = [
   { variantes: ['adega'], vezes: 1, monta: () => pilhaCom('pilhaDeCaixas', ['barril', 'barril']) },
 ]
 
+/**
+ * A oficina de casa (24/12/2026): no cômodo de 4x5 da planta a bancada na parede é quase tudo, e o resto ficava nu. Só ela;
+ * a forja, o ferrador e o carro têm o meio livre de propósito (`oficina.md`, O-13).
+ */
+const OFICINA_DE_CASA = ['oficinaDeBanca']
+const OFICINA: readonly ReceitaDoMeio[] = [
+  { variantes: OFICINA_DE_CASA, vezes: 1, monta: () => mesaCom('trabalho', 'mesa', 'banqueta', { sul: 1 }) },
+  { variantes: OFICINA_DE_CASA, vezes: 1, monta: (c) => (c.quantas('mesa') > 0 ? null : mesaCom('trabalho', 'mesaQuadrada', 'banqueta', { sul: 1 })) },
+  ...(['prateleiraDeDeposito', 'armarioDeFerro', 'engradados', 'caixa'] as const).map((t): ReceitaDoMeio => ({ variantes: OFICINA_DE_CASA, vezes: 1, monta: () => daParede(t) })), // o literal é o `TipoMobilia`
+]
+
 /** As receitas de cada modelo: os grupos soltos e, depois, o que fecha a parede. Modelo fora daqui fica como o arranjo o deixou. */
 export const RECEITAS_DO_MEIO: Readonly<Partial<Record<string, readonly ReceitaDoMeio[]>>> = {
   loja: [...LOJA, ...LOJA_NA_PAREDE.map((t) => ({ vezes: t === 'prateleiraDeDeposito' ? 2 : 1, monta: () => daParede(t) }))],
   cozinha: [...COZINHA, ...COZINHA_NA_PAREDE.map((t) => ({ vezes: t === 'armario' ? 2 : 1, monta: () => daParede(t) }))],
   taverna: [...TAVERNA, ...TAVERNA_NA_PAREDE.map((t) => ({ vezes: t === 'barril' ? 2 : 1, monta: () => daParede(t) }))],
   deposito: DEPOSITO,
+  ferraria: OFICINA,
   salaDeEstar: [...SALA_DE_ESTAR, ...SALA_NA_PAREDE.map((t) => ({ vezes: 1, monta: () => daParede(t) })), ...SALA_POBRE_NA_PAREDE.map((t): ReceitaDoMeio => ({ ...MEDIEVAL, padroes: ['pobre'], vezes: 1, monta: () => daParede(t) }))],
 }
 
