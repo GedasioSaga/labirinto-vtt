@@ -159,3 +159,44 @@ Os quatro pedidos desta lista foram feitos em 29/11 (3ª leva): estão em Feito.
 - **As duas sobras do xadrez: resolvidas em 30/11 (2ª parte, vai para a 0.6.19).** O mate em 4 ou 5 numa posição cheia (8 x 8, 12 peças) é conferido pela ficha num Web Worker, com "Conferindo…" e Cancelar (o mate em 5 da prova fecha em ~1,5 s, sem tarefa longa de 200 ms na tela); a resposta vira um selo no puzzle, que o host aceita só pela chave da posição, e o teto de trabalho continua no host e no jogo. Na promoção, o peão desliza como peão e vira a peça escolhida quando assenta (troca direta com movimento reduzido).
 - **O que ainda fica fora do xadrez:** na posição selada (cheia, mate em 4 ou 5), as pretas na mesa defendem com a busca curta e podem ceder antes do mínimo (a ficha avisa); as pretas não escolhem a peça na promoção pela tela (são o robô, escolhem a melhor).
 - **As ideias do Claude que ficaram** (montar direto no quadro grande nos fios e nos espelhos, a ponte que cruza sem tocar, curto sem cores, misturar cores da luz, o mestre escolher qual espelho ou cano falta): nenhuma entrou. A de valor alto e custo baixo, para a próxima: o mestre escolher qual espelho ou cano falta (só a ficha muda).
+
+## Fila nova (24/12/2026)
+
+O dono aprovou os oito visuais de máquina e pediu mais, sem limite; depois: "você pode tambem fazer outros tipos de puzzle, ou seja expandar essa mecanica o maximo que conseguir fique a vontade." Os visuais têm lista própria (`docs/planos/visuais-de-puzzle.md`). Aqui ficam os tipos novos, cada um com um jeito de pensar que nenhum dos prontos pede.
+
+O que todo tipo novo tem:
+- a resposta mora só no mestre, e o jogador nunca a recebe;
+- de fábrica, gerado por semente ou montado pelo mestre, e o gerado e o de fábrica sempre têm solução; no montado, a ficha confere e avisa;
+- dica, castigo e desfecho iguais aos dos outros; cada regra liga e desliga na ficha;
+- dois visuais no padrão do lote 1 (Blender, Meio-Termo), com a reação e o som próprios;
+- um robô que joga como gente, com a meta em número escrita antes, e o dono joga por último;
+- uma mesa de RPG é por turno: nada depende de reflexo.
+
+### 1ª leva, na ordem
+
+1. **Cada um vê uma parte.** Dois ou três jogadores abrem o mesmo puzzle e cada um recebe um pedaço diferente da pista (metade do desenho, as cores de um lado, a ordem do outro). Ninguém resolve sozinho: é preciso falar na mesa. Com um jogador só, o mestre escolhe se ele vê tudo ou se troca de lado.
+2. **Balança.** Uma balança de pratos e objetos que parecem iguais. Achar o falso em poucas pesagens, ou pôr os pesos que equilibram a porta. O prato desce de verdade, e as pesagens feitas ficam anotadas do lado.
+3. **Disco de cifra.** O mestre escreve uma mensagem, e o app a embaralha num bilhete, que pode ser um documento achado no mapa. O jogador gira o disco de letras até a frase fazer sentido. A volta certa pode estar escondida na cena.
+4. **Válvulas ligadas.** Três a cinco registros e outros tantos ponteiros. Cada registro mexe em mais de um ponteiro, e todos têm de ficar no verde ao mesmo tempo.
+5. **Quem senta onde.** Retratos ou bonecos dos convidados e uma mesa com lugares. Pistas curtas ("a viúva não senta ao lado do capitão") dizem a única ordem possível. O mestre pode usar os rostos do acervo dele.
+6. **Traço da runa.** Um símbolo de pontos e riscos, que se percorre inteiro sem levantar a mão e sem passar duas vezes no mesmo risco. A runa acende conforme o traço anda.
+
+### 2ª leva, ideias guardadas
+
+- **Constelação:** ligar as estrelas certas num céu cheio, com a figura descrita num documento.
+- **Travessia:** o barco que leva dois por vez, e quem não pode ficar sozinho com quem.
+- **Mosaico quebrado:** juntar os cacos de um prato, de um vitral ou de um mapa rasgado.
+- **Chave moldada:** limar os dentes de uma chave até ela casar com o desenho da fechadura.
+- **Sinais de luz:** o farol pisca, e o grupo responde com a lamparina pela tabela de sinais.
+- **Chão que cede:** no mapa, atravessar a sala pisando em cada laje uma vez só.
+- **Sinos da torre:** tocar na ordem que o eco conta.
+- **Contrapesos:** pôr e tirar pesos até o elevador parar no andar certo.
+- **Cofre de ouvido:** girar o segredo e escutar o clique, com a marca visual para quem joga sem som.
+- **Labirinto de portas:** cada porta abre duas e fecha uma.
+
+### Mais jeitos dos que já existem
+
+- Fios: um visual de encanamento com água no lugar da corrente.
+- Fios e espelhos: o mestre escolhe qual cano ou qual espelho falta (valor alto, custo baixo).
+- Cooperação: os visuais de máquina também nela.
+- Combinação: fechadura de letras com palavra do mestre.
