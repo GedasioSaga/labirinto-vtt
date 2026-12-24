@@ -1,6 +1,6 @@
 // Adaptado do Grimório: src/components/ligacoesCanvas.ts e dropsDeEntidade.tsx (a seta nativa
 // do tldraw presa nos dois cartões, que acompanha quando um deles se move).
-import { createShapeId, getArrowBindings, renderPlaintextFromRichText, toRichText, type Editor, type TLArrowShape, type TLShapeId } from 'tldraw'
+import { createShapeId, getArrowBindings, renderPlaintextFromRichText, toRichText, unsafe__withoutCapture, type Editor, type TLArrowShape, type TLShapeId } from 'tldraw'
 import { setasDasLigacoes } from '../../lib/preparo/ligacoes'
 import { verbeteDoRegistro } from '../../lib/preparo/quadros'
 import type { Ligacao, Verbete } from '../../lib/preparo/tipos'
@@ -18,10 +18,16 @@ import { CARD_ALTURA_PADRAO, CARD_LARGURA_PADRAO, marcarChegada, tipoDeCartaoDo,
 /** Âncora comum aos dois lados da seta das ligações: o centro do cartão, sem grudar no ponto exato. */
 const ANCORA_DA_SETA = { normalizedAnchor: { x: 0.5, y: 0.5 }, isPrecise: false, isExact: false, snap: 'none' } as const
 
-/** Os cartões da página aberta, pelo id do verbete do Prelúdio (o id do Grimório já traduzido). */
+/**
+ * Os cartões da página aberta, pelo id do verbete do Prelúdio (o id do Grimório já traduzido).
+ * Quem observa (`useValue`) só refaz a conta quando uma forma entra ou sai: o cartão não troca de
+ * verbete, e arrastar um não pode percorrer o quadro inteiro a cada quadro de tela.
+ */
 export function cartoesPorVerbete(editor: Editor, verbetes: ReadonlyMap<string, Verbete>): Map<string, TLShapeId[]> {
   const mapa = new Map<string, TLShapeId[]>()
-  for (const forma of editor.getCurrentPageShapes()) {
+  const formas = [...editor.getCurrentPageShapeIds()]
+  for (const forma of unsafe__withoutCapture(() => formas.map((formaId) => editor.getShape(formaId)))) {
+    if (forma === undefined) continue
     const id = verbeteDoRegistro(forma as unknown as Record<string, unknown>)
     if (id === null) continue
     const real = verbeteDoCartao(verbetes, id)?.id ?? id
