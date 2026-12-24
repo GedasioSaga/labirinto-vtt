@@ -78,12 +78,25 @@ export function aoGravarExplorado(contar: (tableId: string) => readonly string[]
   contarNuncaLidos = contar
 }
 
+/**
+ * O explorado sem a hora em que cada jogadora foi vista. Com ela conectada, a hora é a de agora a cada gravação: vai ao
+ * arquivo no próximo Salvar, mas sozinha não é mudança do mestre e não pode pedir para salvar.
+ */
+function semAHora(explorado: SavedExploration | undefined): string {
+  const grupo = explorado?.grupo
+  return JSON.stringify(grupo === undefined ? explorado : { ...explorado, grupo: { ...grupo, saidas: grupo.saidas.map((saida) => ({ ...saida, em: 0 })) } })
+}
+
 export function gravarExploradoDaMesa(tableId: string, novo: SavedExploration): void {
   const nuncaLidos = contarNuncaLidos?.(tableId) ?? lerExploradoDaMesa(tableId)?.nuncaLidos ?? []
   const explorado: SavedExploration = nuncaLidos.length === 0 ? novo : { ...novo, nuncaLidos: [...nuncaLidos] }
   const adventure = aventuraDaMesa(tableId)
   if (adventure === null) storeSavedExploration(armazemAntigoDaMesa(), tableId, explorado)
-  else marcarPorSalvar(trocarParteDaMesa(adventure, 'explorado', explorado))
+  else {
+    const antes = mesaDaAventura(adventure).explorado
+    const mudou = trocarParteDaMesa(adventure, 'explorado', explorado)
+    marcarPorSalvar(mudou && semAHora(antes) !== semAHora(explorado))
+  }
 }
 
 export function gravarNotasDaMesa(tableId: string, notas: SavedMyNotes): void {
