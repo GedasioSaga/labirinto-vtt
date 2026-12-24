@@ -19,7 +19,7 @@ import { escolhaLembrada, lembrarEscolha } from './escolhaLembrada'
 import { LegendaDaMiniatura, MiniaturaDoArranjo } from './MiniaturaDoArranjo'
 import { ParedesQueNaoFecham } from './ParedesQueNaoFecham'
 import { reconhecerAPlanta } from './plantaReconhecida'
-import { casaDaPlanta, casaTemPlanta, motivoDaCasa, naoCoube, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, temParedeDoMestre, type EscolhaDaPlanta } from './plantasDaCasa'
+import { casaDaPlanta, casaTemPlanta, motivoDaCasa, naoCoube, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, separarOQueNaoCoube, temParedeDoMestre, type EscolhaDaPlanta } from './plantasDaCasa'
 import * as P from './rotulosDaPlanta'
 import * as R from './rotulosDoInterior'
 import { TiposDeCasa } from './TiposDeCasa'
@@ -169,7 +169,10 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
   useEffect(() => {
     if (pondo === null) return
     // O conjunto mudou enquanto ela esperava: o clique era na planta de antes.
-    if (conjunto?.chave !== pondo.chave) return setPondo(null)
+    if (conjunto?.chave !== pondo.chave) {
+      setPondo(null)
+      return setNota(P.PLANTAS_TROCARAM)
+    }
     if (!tela.moveis.has(pondo.indice)) return
     // Depois de a tela dizer que está pondo: na casa grande, pôr no mapa redesenha paredes, móveis e sombras.
     const alca = quandoOcioso(() => {
@@ -469,10 +472,12 @@ function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, frases, naoCoube
       </p>
     )
   }
+  const { emNenhuma, porPlanta } = separarOQueNaoCoube(naoCouberam)
   // A moldura de cada miniatura tem a proporção da casa: a 31x15 não encolhe num quadro de 4:3.
   const proporcao: CSSProperties | undefined = sala === null ? undefined : { aspectRatio: `${sala.caixa.largura} / ${sala.caixa.altura}` }
   return (
     <>
+      {emNenhuma.length > 0 && <p className="lb-field__hint lb-field__hint--fixa">{P.textoDoQueNaoCoubeEmNenhuma(emNenhuma)}</p>}
       <div
         className="lb-seg lb-seg--grid lb-planta__grade"
         role="radiogroup"
@@ -486,7 +491,7 @@ function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, frases, naoCoube
             numero={indice + 1}
             frase={frases[indice] ?? ''}
             comodos={P.listaDosComodos(planta.comodos.map((c) => c.comodo.uso))}
-            naoCoube={naoCouberam[indice] ?? []}
+            naoCoube={porPlanta[indice] ?? []}
             marcada={indice === marcada}
             pondo={indice === pondo}
             sala={sala}

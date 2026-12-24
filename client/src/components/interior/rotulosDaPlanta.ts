@@ -70,6 +70,10 @@ export function textoDoTipoParado(tipo: TipoDeCasa, parado: TipoParado): string 
 }
 /** "Não coube: sala de jantar." no cartão da planta. */
 export const textoDoQueNaoCoube = (usos: readonly UsoDoComodo[]): string => `Não coube: ${listaDosComodos(usos)}`
+/** O que falta em todas as plantas, uma vez só, acima dos cartões. */
+export const textoDoQueNaoCoubeEmNenhuma = (usos: readonly UsoDoComodo[]): string => `Não coube nesta casa, em nenhuma das plantas: ${listaDosComodos(usos)}.`
+/** O clique numa planta que saiu da tela antes de ela ir ao mapa. */
+export const PLANTAS_TROCARAM = 'As plantas mudaram enquanto você clicava. Clique na que quer usar.'
 
 /** As portas de dentro (24/12/2026): a chave da próxima planta e da posta, e o botão da casa que já tem portas abertas. */
 export const PORTAS_ABERTAS = 'Sala, cozinha e corredor de porta aberta'

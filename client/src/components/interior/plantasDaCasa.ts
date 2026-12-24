@@ -198,4 +198,11 @@ export function naoCoube(planta: PlantaGerada, casa: Pick<CasaDaPlanta, 'casas'>
   return [...new Set(pedidos)].filter((uso) => !tem.has(uso) && !ehPassagemOuQuintal(uso))
 }
 
+/** O que não coube em nenhuma das plantas, para dizer uma vez acima dos cartões, e o que sobra para cada cartão. */
+export function separarOQueNaoCoube(naoCouberam: readonly (readonly UsoDoComodo[])[]): { readonly emNenhuma: UsoDoComodo[]; readonly porPlanta: UsoDoComodo[][] } {
+  // Com uma planta só, o cartão dela já diz.
+  const emNenhuma = naoCouberam.length < 2 ? [] : naoCouberam[0].filter((uso) => naoCouberam.every((usos) => usos.includes(uso)))
+  return { emNenhuma, porPlanta: naoCouberam.map((usos) => usos.filter((uso) => !emNenhuma.includes(uso))) }
+}
+
 const ehPassagemOuQuintal = (uso: UsoDoComodo): boolean => uso === 'hall' || uso === 'corredor' || uso === 'quintal'
