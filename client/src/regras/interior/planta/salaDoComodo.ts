@@ -250,7 +250,7 @@ export function* mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: Model
     const daPlanta = jantar || (deTrabalho && t % 2 === 1)
     const arranjo = daPlanta ? mobiliarOComodo(recorte, modelo, comodo, { epoca, padrao: t > 0 && padrao === 'rico' ? 'medio' : padrao, semente, comApoio: deTrabalho }) : saidaDaVez(recorte, modelo, { epoca, padrao, variante: variantes[t % variantes.length] }, semente)
     yield
-    const conferidas = conferirNoMundo(recorte, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos).pecas
+    const conferidas = conferirNoMundo(recorte, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos, true).pecas
     const comMeio = comOMeioDaSala(recorte, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca, padrao, semente, fixos })
     yield
     const pecas = acabarNoMundo(recorte, comMeio, { modeloId: modelo.id, epoca, padrao, semente, fixos, ajustes: pedido.ajustes })

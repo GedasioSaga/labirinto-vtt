@@ -1,6 +1,8 @@
 import { ehMovelDeCimaDaMesa } from '../../lib/doMobilia/catalogo'
-import { noLugarValido, posicaoValida, TENTATIVAS_DO_AJUSTE, type ContextoDaPosicao, type RetanguloGirado } from '../posicaoValida'
+import type { TipoMobilia } from '../../types/map'
+import { FOLGAS_DA_POSICAO, noLugarValido, posicaoValida, TENTATIVAS_DO_AJUSTE, type ContextoDaPosicao, type RetanguloGirado } from '../posicaoValida'
 import { contextoDaGrade, retanguloNoQuadro, sobrepoemRetangulos, type AjusteNaParede, type Colocada, type PecaPosta, type Retangulo } from './colocacao'
+import { desenhoDaPeca } from './desenhoDasPecas'
 import type { GradeDaSala } from './gradeDaSala'
 
 /*
@@ -92,20 +94,79 @@ function lugarSemSairDaParede(peca: PecaPosta, cx: ContextoDaPosicao): Retangulo
 /** A peça que barra (nem de chão, nem de cima da mesa): é com ela que as outras não se sobrepõem. */
 const barra = (p: PecaPosta, chao: boolean): boolean => !chao && !ehMovelDeCimaDaMesa(p.tipo)
 
+/** Até onde o desenho pode entrar no corpo da parede, em casas: a peça de chão, nada que se veja; a firme, os pés e a quina. */
+const DESENHO_NA_PAREDE = { chao: 0.05, firme: 0.156 } as const
+/** Quanto da medida a peça de chão que não cabe guarda, até a menor que ainda se lê como o que é. */
+const ENCOLHER = [1, 0.9, 0.8, 0.7, 0.6] as const
+/** A firme presa entre duas paredes estreita até isto; mais que isso ela já é outra peça, e fica como está. */
+const ESTREITAR = [1, 0.95, 0.9] as const
+/** O que fica encostado ou em cima da parede de propósito, nas salas que o dono aprovou (22/12/2026). */
+const NA_PAREDE_DE_PROPOSITO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['cartazDeProcurado', 'esteiraDePalha', 'latrinaDeCela', 'palcoDeBardo'])
+
+/** Só as paredes, com as das portas: o tapete não passa por baixo do batente. */
+function paredesDoDesenho(cx: ContextoDaPosicao | null): ContextoDaPosicao | null {
+  return cx === null ? null : { paredes: [...cx.paredes, ...cx.portas], portas: [], lado: cx.lado, outras: [] }
+}
+
+/**
+ * O desenho da peça sem a beirada que pode entrar na parede. A beirada sai do desenho, e não do corpo da parede: na
+ * parede de linha fina não há corpo de onde tirar, e a cama ia parar longe da cabeceira. A `posicaoValida` já tolera
+ * `FOLGAS_DA_POSICAO.parede`.
+ */
+function desenhoQueConfere(p: PecaPosta, lado: number, tolera: number): RetanguloGirado {
+  const d = desenhoDaPeca(p, lado)
+  const sai = 2 * (tolera * lado - FOLGAS_DA_POSICAO.parede)
+  return { ...d, largura: Math.max(1, d.largura - sai), altura: Math.max(1, d.altura - sai) }
+}
+
+/** A peça de chão confere só o desenho com as paredes: anda, encolhe (primeiro num lado só) ou sai (`null`). */
+function chaoPeloDesenho(p: PecaPosta, cx: ContextoDaPosicao): PecaPosta | null {
+  for (const w of ENCOLHER) {
+    for (const h of ENCOLHER) {
+      const menor = w === 1 && h === 1 ? p : { ...p, largura: p.largura * w, altura: p.altura * h }
+      const desenho = desenhoQueConfere(menor, cx.lado, DESENHO_NA_PAREDE.chao)
+      const lugar = noLugarValido(desenho, cx)
+      if (lugar === null) continue
+      return lugar === desenho ? menor : { ...menor, x: menor.x + lugar.x - desenho.x, y: menor.y + lugar.y - desenho.y }
+    }
+  }
+  return null
+}
+
+/** A peça firme cujo desenho entra demais na parede anda para fora dela; presa dos dois lados, estreita. */
+function firmePeloDesenho(p: PecaPosta, cx: ContextoDaPosicao, daPegada: ContextoDaPosicao): PecaPosta {
+  for (const k of ESTREITAR) {
+    const menor = k === 1 ? p : { ...p, largura: p.largura * k }
+    const desenho = desenhoQueConfere(menor, cx.lado, DESENHO_NA_PAREDE.firme)
+    const lugar = noLugarValido(desenho, cx)
+    if (lugar === null) continue
+    if (lugar === desenho) return menor
+    const andada = { ...menor, x: menor.x + lugar.x - desenho.x, y: menor.y + lugar.y - desenho.y }
+    if (posicaoValida(andada, daPegada).ok) return andada
+  }
+  return p
+}
+
 /**
  * A conferência final no mundo, na ordem do arranjo: cada peça firme confere com as paredes, as portas, o contorno, as
- * peças já aceitas e os objetos que ficam (`fixos`); anda o que a conferência pede ou sai. O de chão passa como está.
+ * peças já aceitas e os objetos que ficam (`fixos`); anda o que a conferência pede ou sai. A de chão confere só o desenho
+ * com as paredes (24/12/2026): o tapete, a horta e o canteiro ficavam por cima do muro. `tudoPeloDesenho` = na casa
+ * dividida, nem o que as salas aprovadas põem na parede de propósito passa.
  * Devolve as aceitas (com a posição andada) e quantas saíram.
  */
-export function conferirNoMundo(grade: GradeDaSala, pecas: readonly PecaPosta[], chao: readonly boolean[], fixos: readonly RetanguloGirado[] = []): { pecas: PecaPosta[]; recusadas: PecaPosta[] } {
+export function conferirNoMundo(grade: GradeDaSala, pecas: readonly PecaPosta[], chao: readonly boolean[], fixos: readonly RetanguloGirado[] = [], tudoPeloDesenho = false): { pecas: PecaPosta[]; recusadas: PecaPosta[] } {
   const cx = contextoDaGrade(grade)
   if (cx === null && fixos.length === 0) return { pecas: [...pecas], recusadas: [] }
   const aceitas: PecaPosta[] = []
   const recusadas: PecaPosta[] = []
   const barram: RetanguloGirado[] = [...fixos]
+  const paredes = paredesDoDesenho(cx)
   pecas.forEach((p, k) => {
+    const pelaPegada = !tudoPeloDesenho && NA_PAREDE_DE_PROPOSITO.has(p.tipo)
     if (chao[k]) {
-      aceitas.push(p)
+      const noChao = paredes === null || pelaPegada ? p : chaoPeloDesenho(p, paredes)
+      if (noChao === null) recusadas.push(p)
+      else aceitas.push(noChao)
       return
     }
     const outras = ehMovelDeCimaDaMesa(p.tipo) ? [] : barram
@@ -115,7 +176,8 @@ export function conferirNoMundo(grade: GradeDaSala, pecas: readonly PecaPosta[],
       recusadas.push(p)
       return
     }
-    const posta = lugar.x === p.x && lugar.y === p.y ? p : { ...p, x: lugar.x, y: lugar.y }
+    const naPegada = lugar.x === p.x && lugar.y === p.y ? p : { ...p, x: lugar.x, y: lugar.y }
+    const posta = paredes === null || pelaPegada || ehMovelDeCimaDaMesa(p.tipo) ? naPegada : firmePeloDesenho(naPegada, paredes, contexto)
     aceitas.push(posta)
     if (barra(posta, chao[k])) barram.push(posta)
   })
