@@ -2,6 +2,7 @@ import type { CarregadorDeBytes } from '../lib/sons/aoVivo/motor'
 import { sonsAOuvir, type Ponto, type SomAOuvir } from '../lib/sons/sonsDosObjetos/mistura'
 import type { SomPelaPortaNoFio } from '../net/protocoloDoSomPelaPorta'
 import { criarSonsDosObjetos, type SonsDosObjetos } from '../lib/sons/sonsDosObjetos/tocador'
+import type { VideoDoYoutube } from '../lib/sons/biblioteca'
 import { instanciaDoLugar } from '../lib/sons/youtube/refDoYoutube'
 import { PREFERENCIA_DE_SOM_PADRAO } from '../stores/somStore'
 import { criarCarregadorDaSala } from './carregadorDeSons'
@@ -14,7 +15,7 @@ import type { PlayerConnection } from './playerConnection'
  */
 
 /** O pedaço da conexão que os sons dos objetos usam. */
-export type ConexaoDosObjetos = Pick<PlayerConnection, 'getState' | 'subscribe' | 'chaveDaMidia'> & Partial<Pick<PlayerConnection, 'informarSomFalhou'>>
+export type ConexaoDosObjetos = Pick<PlayerConnection, 'getState' | 'subscribe' | 'chaveDaMidia'> & Partial<Pick<PlayerConnection, 'informarSomFalhou' | 'informarSomTocou'>>
 
 export interface OpcoesDosSonsDosObjetos {
   /** De onde vêm os bytes dos arquivos; o padrão é a sala (`/sons/<id>`). O som pronto não baixa nada. */
@@ -43,10 +44,18 @@ export function vozDoSomPelaPorta(item: SomPelaPortaNoFio): SomAOuvir {
 
 export function instalarSonsDosObjetos(conexao: ConexaoDosObjetos, opcoes: OpcoesDosSonsDosObjetos = {}): () => void {
   const carregar = opcoes.carregar ?? criarCarregadorDaSala({ chave: () => conexao.chaveDaMidia(), buscar: (url, init) => fetch(url, init) })
+  /** Os vídeos que falharam nesta tela: quando um deles toca, o mestre fica sabendo. Quem ouve bem não manda nada. */
+  const falharam = new Set<VideoDoYoutube>()
   const tocador = opcoes.tocador ?? criarSonsDosObjetos(carregar, {
     ...(opcoes.ignorarPreferenciaGuardada === true ? { preferencia: () => PREFERENCIA_DE_SOM_PADRAO } : {}),
     // O vídeo do YouTube que não toca aqui: o mestre lê o motivo. O mestre de antes não conhece a instância e a ignora.
-    aoFalharOVideo: (video, motivo) => conexao.informarSomFalhou?.(instanciaDoLugar(video), motivo),
+    aoFalharOVideo: (video, motivo) => {
+      falharam.add(video)
+      conexao.informarSomFalhou?.(instanciaDoLugar(video), motivo)
+    },
+    aoTocarOVideo: (video) => {
+      if (falharam.has(video) && conexao.informarSomTocou?.(instanciaDoLugar(video)) === true) falharam.delete(video)
+    },
   })
   let lidos: { map: EstadoDaTela['map']; own: EstadoDaTela['ownTokens']; grupo: EstadoDaTela['partyTokens']; status: EstadoDaTela['status']; porta: EstadoDaTela['somPelaPorta'] } | null = null
   const passo = (): void => {

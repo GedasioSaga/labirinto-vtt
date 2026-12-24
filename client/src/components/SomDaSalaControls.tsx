@@ -3,6 +3,7 @@ import { salaNaZonaOculta } from '../lib/nevoa/salaNaZonaOculta'
 import { useMapStore } from '../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../stores/pausaDosSonsDaMesa'
 import { useZonaReveladaPara } from '../stores/revelacoesDaMesaStore'
+import { useVideoDaVezStore } from '../stores/videoDaVezStore'
 import { videoDaFonte } from '../lib/sons/youtube/refDoYoutube'
 import type { Region, SomDaSala, SomDoObjeto } from '../types/map'
 import { chegadaDoSom, ouvidosDaSala, outroVideoTomaAVez, palavraDoVolume, porQueNaoOuve, salaEscondida, type ChegadaDoSom, type PorQueNaoOuve, SOM_DA_SALA_PADRAO, SOM_PELA_PORTA, TEXTO_MAX_DO_SOM, TEXTO_PADRAO_DO_SOM, TEXTO_PADRAO_DO_VAZAMENTO, VAZAMENTO_PADRAO } from '../regras/somPelaPorta'
@@ -51,6 +52,7 @@ function QuemOuve({ sala }: { sala: Region }) {
   const map = useMapStore((state) => state.map)
   const pausada = usePausaDosSonsDaMesa((state) => state.salas)
   const zonaReveladaPara = useZonaReveladaPara()
+  const videoDaVez = useVideoDaVezStore((state) => state.porFicha)
   // A ficha com vida (o NPC da rotina) não é de jogadora: fica fora da lista; quem ouve é a regra do host.
   const fichas = ouvidosDaSala(sala, map.tokens.filter((t) => t.vida === undefined)).slice(0, FICHAS_NA_LISTA)
   return (
@@ -63,12 +65,12 @@ function QuemOuve({ sala }: { sala: Region }) {
           {fichas.map((t) => {
             const opcoes = { conhece: false, zonaRevelada: zonaReveladaPara(t.id) }
             const chega = chegadaDoSom(map, sala, t, opcoes)
-            // Cada um ouve um YouTube por vez: o desta sala perde a vez para o que chega mais alto.
-            const perdeAVez = chega !== null && outroVideoTomaAVez(map, sala, t, opcoes)
+            // Cada um ouve um YouTube por vez: com o dono na mesa, vale a escolha do host.
+            const perdeAVez = chega !== null && outroVideoTomaAVez(map, sala, t, opcoes, videoDaVez[t.id])
             const c = perdeAVez ? null : chega
             const ouviria = c === null ? 'não ouve' : c.dentro ? 'ouve inteiro' : `${palavraDoVolume(c.volume)}${c.abafado ? ', abafado' : ''}`
             const como = c !== null && pausada ? 'pausado' : ouviria
-            const caminho = perdeAVez ? 'outro som do YouTube chega mais alto' : c === null ? MOTIVO[porQueNaoOuve(map, sala, t, opcoes)] : c.dentro ? 'está na sala' : casasEPortas(c)
+            const caminho = perdeAVez ? 'outro som do YouTube está na vez' : c === null ? MOTIVO[porQueNaoOuve(map, sala, t, opcoes)] : c.dentro ? 'está na sala' : casasEPortas(c)
             const onde = c !== null && pausada ? `você pausou "Das salas" (${caminho})` : caminho
             return (
               <li key={t.id} className="lb-som-da-sala__ficha">

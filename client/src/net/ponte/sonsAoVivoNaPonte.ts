@@ -5,13 +5,16 @@
  */
 import type { HostResult, HostSession, HostWorld } from '../hostSession'
 import { parseSomHostMessage, SOM_DESLOCAMENTO_MAX_S, type FonteDeSomNaRede, type SomFalhouMessage, type SomHostMessage } from '../protocol'
+import type { SomTocouMessage } from '../protocoloDoSomDoLugar'
 import { destinatarios, type TelasDaMesa } from '../audienciaDosSons'
 import { avisarFalhaDeSom, registrarRedeDosSons, type PedidoDeSomAoVivo, type RedeDosSons, type ResultadoDoSomNaRede } from '../ponteDosSons'
 import type { AlvoDosSons, ParteDosSons, VideoDoYoutube } from '../../lib/sons/biblioteca'
-import { anotarFalhaDoVideo, fraseDaFalhaDoVideo } from '../../lib/sons/youtube/falhasDoYoutube'
-import { refDoYoutube, videoDaInstanciaDoLugar } from '../../lib/sons/youtube/refDoYoutube'
+import { anotarFalhaDoVideo, esquecerFalhaDoVideo, esquecerFalhasDosJogadores, esquecerFalhasDoVideo, fraseDaFalhaDoVideo, haFalhaDeVideo } from '../../lib/sons/youtube/falhasDoYoutube'
+import { refDoYoutube, videoDaFonte, videoDaInstanciaDoLugar } from '../../lib/sons/youtube/refDoYoutube'
 import { MAX_LOOPS } from '../../lib/sons/aoVivo/motor'
+import { useMapStore } from '../../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../../stores/pausaDosSonsDaMesa'
+import type { MapData } from '../../types/map'
 import { PILHA_DO_EDITOR } from '../avisosDaPonte'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
@@ -56,6 +59,11 @@ export interface ContextoDosSonsAoVivo {
   reportError: (context: string, error: unknown) => void
   /** A cutscene em vídeo se registra junto com os sons: fechar a sala tira os dois registros, nesta ordem. */
   soltarRegistroDaCutscene: () => void
+}
+
+/** Os vídeos das salas e dos objetos deste mapa. */
+function videosDoMapa(map: MapData): Set<VideoDoYoutube> {
+  return new Set([...map.regions, ...map.props].map((lugar) => videoDaFonte(lugar.som?.fonte)).filter((video) => video !== null))
 }
 
 export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
@@ -306,7 +314,8 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
 
   /**
    * O vídeo do YouTube de uma sala ou de um objeto não tocou na tela de um jogador: o mestre lê o motivo num aviso e na
-   * ficha do som. Só vale o vídeo que está em algum mapa da mesa (quem inventa um não conta).
+   * ficha do som. Só vale o vídeo que está em algum mapa da mesa (quem inventa um não conta). Um aviso por vídeo e
+   * jogador: a tela dele tenta de novo de tempos em tempos.
    */
   const receberFalhaDoLugar = (clientId: string, video: VideoDoYoutube, motivo: SomFalhouMessage['motivo']) => {
     const session = lerSessao()
@@ -315,18 +324,37 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     const fonte = refDoYoutube(video)
     const lugar = [mundo.open, ...mundo.background].flatMap(({ map }) => [...map.regions, ...map.props]).find((l) => l.som?.fonte === fonte)
     if (lugar === undefined || !dentroDoTetoDeFalhas(clientId)) return
-    const quem = session.listPlayers(mundo).find((p) => p.clientId === clientId)?.name ?? 'um aparelho da mesa'
-    const falha = { motivo, quem }
-    // A mesma falha da mesma tela não vira outro aviso: a tela dela tenta de novo de tempos em tempos.
-    if (anotarFalhaDoVideo(video, falha)) (deps.toasts ?? PILHA_DO_EDITOR).push('info', `${lugar.som?.nome ?? 'Som do YouTube'}. ${fraseDaFalhaDoVideo(falha)}`)
+    const jogador = session.listPlayers(mundo).find((p) => p.clientId === clientId)
+    const falha = { motivo, quem: jogador?.name ?? 'um aparelho da mesa' }
+    if (anotarFalhaDoVideo(video, falha, jogador?.playerId ?? clientId)) (deps.toasts ?? PILHA_DO_EDITOR).push('info', `${lugar.som?.nome ?? 'Som do YouTube'}. ${fraseDaFalhaDoVideo(falha)}`)
   }
+
+  /** `som.tocou`: o vídeo que tinha falhado naquela tela tocou. Se falhar de novo, é novidade outra vez. */
+  const receberVideoQueTocou = (clientId: string, { instancia }: SomTocouMessage) => {
+    const video = videoDaInstanciaDoLugar(instancia)
+    if (video === null) return
+    const jogador = lerSessao()?.listPlayers(world()).find((p) => p.clientId === clientId)
+    esquecerFalhaDoVideo(video, jogador?.playerId ?? clientId)
+  }
+
+  // O mestre trocou o som de uma sala ou de um objeto: o vídeo que saiu do mapa pode voltar, e a falha dele é novidade.
+  useMapStore.subscribe(({ map: agora }, { map: antes }) => {
+    if (agora.id !== antes.id || (agora.regions === antes.regions && agora.props === antes.props) || !haFalhaDeVideo()) return
+    const ficaram = videosDoMapa(agora)
+    for (const video of videosDoMapa(antes)) if (!ficaram.has(video)) esquecerFalhasDoVideo(video)
+  })
 
   /**
    * `som.falhou`: só conta para um toque que foi mesmo para esta conexão (quem
    * inventa instância ou não recebeu não conta), uma vez por conexão e dentro
    * do teto da janela. Não vira mensagem para ninguém: só o número do mestre.
+   * O `som.tocou`, que desfaz a falha do vídeo de um lugar, entra pela mesma porta.
    */
-  const receberFalhaDeSom = (clientId: string, falha: SomFalhouMessage) => {
+  const receberFalhaDeSom = (clientId: string, falha: SomFalhouMessage | SomTocouMessage) => {
+    if (falha.type === 'som.tocou') {
+      receberVideoQueTocou(clientId, falha)
+      return
+    }
     const video = videoDaInstanciaDoLugar(falha.instancia)
     if (video !== null) {
       receberFalhaDoLugar(clientId, video, falha.motivo)
@@ -365,6 +393,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     efeitosAoVivo.clear()
     volumesDosEfeitos.clear()
     falhasDosSons.clear()
+    esquecerFalhasDosJogadores()
     janelasDeFalhaDeSom.clear()
     midiasLiberadas.clear()
     preCargaAoVivo = null

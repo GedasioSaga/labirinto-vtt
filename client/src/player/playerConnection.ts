@@ -2,6 +2,7 @@
 import {
   parseSomFalhou,
 } from '../net/protocol'
+import { parseSomTocou } from '../net/protocoloDoSomDoLugar'
 import {
   lerCutsceneCarregando,
   lerCutscenePronta,
@@ -759,6 +760,10 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     informarSomFalhou(instancia, motivo) {
       // A mesma conferência do host antes de sair: o que ele ignoraria não gasta a cota do servidor.
       const conferida = parseSomFalhou({ type: 'som.falhou', instancia, motivo })
+      return conferida !== null && send(conferida)
+    },
+    informarSomTocou(instancia) {
+      const conferida = parseSomTocou({ type: 'som.tocou', instancia })
       return conferida !== null && send(conferida)
     },
     informarCutscenePronta(preparo) {

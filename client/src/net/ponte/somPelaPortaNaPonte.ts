@@ -4,10 +4,15 @@
  * (`sessao/somPelaPortaNaSessao.ts`). Vale para a cena aberta no editor e para as de fundo: com o grupo dividido, a
  * jogadora pode estar numa cena que o mestre não olha. Com alguma sala com som em qualquer delas, confere também a
  * cada segundo (quem entrou agora, quem trocou de cena). Sem sala com som, nada roda: o relógio nem liga.
+ *
+ * SOM DO YOUTUBE: leva à sessão o vídeo que não tocou na tela de um jogador (`falhasDoYoutube.ts`) e conta ao painel do
+ * mestre qual sala a sessão escolheu para cada ficha (`stores/videoDaVezStore.ts`).
  */
+import { videoFalhouNaTela } from '../../lib/sons/youtube/falhasDoYoutube'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../../stores/pausaDosSonsDaMesa'
+import { contarVideosDaVez } from '../../stores/videoDaVezStore'
 import type { MapData } from '../../types/map'
 import type { HostResult, HostSession, HostWorld } from '../hostSession'
 import { mundoComSalasCaladas } from '../somPelaPortaNoHost'
@@ -43,7 +48,8 @@ export function criarSomPelaPortaNaPonte(ctx: ContextoDoSomPelaPortaNaPonte) {
     const session = lerSessao()
     if (session === null) return
     // Salas pausadas para todos (a pílula "Das salas"): a sessão vê o mundo sem som de sala e manda a lista vazia.
-    const result = session.somPelaPorta(usePausaDosSonsDaMesa.getState().salas ? mundoComSalasCaladas(world()) : world())
+    const result = session.somPelaPorta(usePausaDosSonsDaMesa.getState().salas ? mundoComSalasCaladas(world()) : world(), (playerId, video) => videoFalhouNaTela(video, playerId))
+    contarVideosDaVez(ctx, result.videoPorFicha)
     if (result.outbound.length === 0) return
     dispatch(result).catch((error: unknown) => reportError('somPelaPorta', error))
   }
@@ -78,6 +84,7 @@ export function criarSomPelaPortaNaPonte(ctx: ContextoDoSomPelaPortaNaPonte) {
     esquecerSomPelaPorta: () => {
       if (agendado !== null) clearTimeout(agendado)
       agendado = null
+      contarVideosDaVez(ctx, {})
     },
   }
 }

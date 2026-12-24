@@ -16,6 +16,7 @@ import { type BolhaPlayerMessage, parseBolhaPlayerMessage } from '../../net/prot
 import { type AlavancaPlayerMessage, parseAlavancaPlayerMessage } from '../../net/protocoloDaAlavanca'
 import { type TiroPlayerMessage, parseTiroPlayerMessage } from '../../net/protocoloDoTiro'
 import { type PlayerMessage, type SomFalhouMessage, type CutsceneProntaMessage, type CutsceneCarregandoMessage, type CutsceneVideoDoJogador, PLAYER_MESSAGE_MAX_BYTES } from '../../net/protocol'
+import type { SomTocouMessage } from '../../net/protocoloDoSomDoLugar'
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
 import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
 import type { CampanhaPlayerMessage } from '../../net/campanha/protocoloDaCampanha'
@@ -169,11 +170,11 @@ export function criarEnvios(ctx: ContextoDosEnvios) {
     return conferida !== null && send(conferida)
   }
 
-  function send(message: PlayerMessage | SomFalhouMessage | CutsceneProntaMessage | CutsceneCarregandoMessage | CutsceneVideoDoJogador | MochilaPlayerMessage | TrocaPlayerMessage | CampanhaPlayerMessage | ImagemDoChatPlayerMessage): boolean {
+  function send(message: PlayerMessage | SomFalhouMessage | SomTocouMessage | CutsceneProntaMessage | CutsceneCarregandoMessage | CutsceneVideoDoJogador | MochilaPlayerMessage | TrocaPlayerMessage | CampanhaPlayerMessage | ImagemDoChatPlayerMessage): boolean {
     // Tela da mesa só olha: nenhum pedido sai dela, nem se o mestre errar e der uma ficha a ela.
-    // A exceção é o `som.falhou` (a TV toca os sons, decisão de 23/10): o mestre precisa saber que ela não soou.
+    // A exceção é o `som.falhou` (a TV toca os sons, decisão de 23/10) e o `som.tocou`, que o desfaz: o mestre precisa saber que ela não soou.
     // E o `cutscene.pronta` e o `cutscene.carregando` (09/11): a TV também toca a abertura, e a mesa espera por ela para largar.
-    const daTela = message.type === 'join' || message.type === 'ping' || message.type === 'som.falhou' || message.type === 'cutscene.pronta' || message.type === 'cutscene.carregando' || message.type.startsWith('cutscene.video.')
+    const daTela = message.type === 'join' || message.type === 'ping' || message.type === 'som.falhou' || message.type === 'som.tocou' || message.type === 'cutscene.pronta' || message.type === 'cutscene.carregando' || message.type.startsWith('cutscene.video.')
     if (ctx.isTable && !daTela) return false
     if (!ctx.socket || ctx.socket.readyState !== SOCKET_OPEN) return false
     const texto = JSON.stringify(message)

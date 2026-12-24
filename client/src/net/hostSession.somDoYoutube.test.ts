@@ -2,7 +2,7 @@
  * SOM DO YOUTUBE NA SALA E NO OBJETO (23/12/2026), o segredo: o id do vídeo é a pista (quem o lê abre o vídeo e sabe o
  * que há ali), então ele só sai a quem está ouvindo, e sem o nome que o mestre deu. A Ana está no Corredor. O Cofre é
  * sala secreta de porta ABERTA para ele, com o som mais alto de todos: nada dele viaja, nem escondendo a vez dos outros.
- * Das salas que ela ouviria, só a mais alta vai: a outra não toca nela. O objeto que ela vê mas não ouve vai calado.
+ * Das salas que ela ouviria vai uma só, aquela onde ela está: a outra não toca nela. O objeto que ela vê mas não ouve vai calado.
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -76,8 +76,10 @@ describe('o vídeo de uma sala ou de um objeto só sai a quem o ouve', () => {
     expect(naZona.lista.map((i) => i.som.fonte)).toEqual([`youtube:${VIDEO.corredor}`])
     expect(naZona.fio).not.toContain(VIDEO.cofre)
 
-    // O controle: sem segredo nenhum, o Cofre é o mais alto e é ele que vai, só mais baixo (o player não tem abafado).
-    const aberto = oQueSai(mapa({}))
+    // O controle: sem segredo nenhum e com o Corredor calado (a sala onde ela está ganharia a vez), o Cofre é o mais alto
+    // e é ele que vai, só mais baixo (o player não tem abafado).
+    const semSegredo = mapa({})
+    const aberto = oQueSai({ ...semSegredo, regions: semSegredo.regions.map((r) => (r.id === 'r-corredor' ? { ...r, som: undefined } : r)) })
     expect(aberto.lista.map((i) => i.som.fonte)).toEqual([`youtube:${VIDEO.cofre}`])
     expect(aberto.lista[0]?.abafado).toBeUndefined()
     expect(aberto.lista[0]?.som.volume).toBeLessThan(1)

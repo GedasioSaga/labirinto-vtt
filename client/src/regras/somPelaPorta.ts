@@ -1,10 +1,13 @@
 import type { MapData, Region, SomDaSala, Token, Wall } from '../types/map'
+import { areaDoContorno } from '../lib/abismo'
 import { lerSomDoObjeto } from '../lib/brilhoESomDoObjeto'
+import { distanciaAoTraco } from '../lib/caminhamento/malha'
+import type { VideoDoYoutube } from '../lib/sons/biblioteca'
 import { videoDaFonte } from '../lib/sons/youtube/refDoYoutube'
 import { salaNaZonaOculta } from '../lib/nevoa/salaNaZonaOculta'
 import { mapaDoPiso } from '../lib/pisos'
 import { ancestorsOf, pointInPolygonInclusive } from '../lib/roomNesting'
-import { youtubeDaVez } from './umYoutubePorVez'
+import { youtubeDaVez, type CandidatoDoYoutube } from './umYoutubePorVez'
 import { CUSTO_DA_PORTA_FECHADA, custoAte, ondaDoBarulho, type OndaDoBarulho } from './vida/onda'
 
 /**
@@ -20,7 +23,7 @@ import { CUSTO_DA_PORTA_FECHADA, custoAte, ondaDoBarulho, type OndaDoBarulho } f
  *
  * SOM DO YOUTUBE (23/12/2026): o player só deixa mexer no volume, então a porta fechada e a parede do vazamento só
  * abaixam (`comoSoa`: nada de corte nem de "abafado", e a tela não promete o que o ouvido não ouve). Cada jogador ouve um
- * vídeo por vez, o mais alto (`umYoutubePorVez.ts`, `outroVideoTomaAVez`).
+ * vídeo por vez: o da sala onde está, senão o mais alto (`umYoutubePorVez.ts`; quem disputa sai de `videosQueChegam`).
  *
  * Puro: o mapa, a sala e o ouvido entram; sai o que chega. Quem chama: `net/somPelaPortaNoHost.ts` (o que vai a cada
  * jogadora), `components/SomDaSalaControls.tsx` (o "quem ouve" do mestre) e `components/SonsDaMesaNoMapa.tsx` (o que
@@ -338,15 +341,71 @@ export function ouvidosDaSala<T extends Pick<Token, 'hidden' | 'piso'>>(sala: Pi
   return fichas.filter((t) => t.hidden !== true && (t.piso ?? 0) === piso)
 }
 
+/** Uma sala com som do YouTube que chega às fichas; a `chave` é o id dela (só do lado do mestre). */
+export interface VideoQueChega extends CandidatoDoYoutube {
+  video: VideoDoYoutube
+}
+
 /**
- * O som do YouTube desta sala chega a este ouvido, mas outra sala com vídeo chega mais alto e é ela que toca. Só para o
- * painel e a linha do mestre: quem escolhe o que vai é o host, com a histerese (`net/somPelaPortaNoHost.ts`).
+ * As salas com vídeo que estas fichas (as de uma jogadora) ouviriam, com o melhor volume de cada uma e se alguma ficha
+ * está nela. Na sala dentro de outra sala, a ficha está na de dentro. É a disputa de `umYoutubePorVez.ts`: o host e o
+ * painel do mestre partem da mesma.
  */
-export function outroVideoTomaAVez(map: MapData, sala: Region, ouvido: Ponto, opcoes: OpcoesDoOuvido): boolean {
-  const comVideo = map.regions.filter((r) => videoDaFonte(somDaSalaLigado(r)?.fonte) !== null && (r.piso ?? 0) === (sala.piso ?? 0))
-  if (comVideo.length < 2 || !comVideo.includes(sala)) return false
-  const vez = youtubeDaVez(comVideo.map((r) => ({ chave: r.id, volume: chegadaDoSom(map, r, ouvido, opcoes)?.volume ?? 0 })), null)
-  return vez !== null && vez.chave !== sala.id
+export function videosQueChegam(
+  map: MapData,
+  fichas: readonly Pick<Token, 'x' | 'y' | 'hidden' | 'piso'>[],
+  opcoesDe: (sala: Region) => OpcoesDoOuvido,
+): VideoQueChega[] {
+  const chegam: { sala: Region; video: VideoDoYoutube; volume: number }[] = []
+  const ondeEsta = new Map<Ponto, { salaId: string; area: number }>()
+  for (const sala of map.regions) {
+    const video = videoDaFonte(somDaSalaLigado(sala)?.fonte)
+    if (video === null) continue
+    let volume = 0
+    for (const ficha of ouvidosDaSala(sala, fichas)) {
+      const chegada = chegadaDoSom(map, sala, ficha, opcoesDe(sala))
+      if (chegada === null) continue
+      volume = Math.max(volume, chegada.volume)
+      if (!chegada.dentro) continue
+      const area = areaDoContorno(sala.points)
+      const antes = ondeEsta.get(ficha)
+      if (antes === undefined || area < antes.area) ondeEsta.set(ficha, { salaId: sala.id, area })
+    }
+    if (volume > 0) chegam.push({ sala, video, volume })
+  }
+  const salasDelas = new Set([...ondeEsta.values()].map((onde) => onde.salaId))
+  return chegam.map(({ sala, video, volume }) => ({ chave: sala.id, video, volume, aqui: salasDelas.has(sala.id) }))
+}
+
+/** A quantas casas da outra sala a ficha já passou da porta de verdade: um passo além da soleira ainda é a porta. */
+const PASSOU_DA_PORTA_CASAS = 1.5
+
+/** Alguma destas fichas está em `para` e já se afastou de `de`? Dentro das duas (uma sala na outra), nunca. */
+export function passouDaPorta(map: MapData, fichas: readonly Ponto[], de: string, para: string): boolean {
+  const salaDe = map.regions.find((r) => r.id === de)
+  const salaPara = map.regions.find((r) => r.id === para)
+  if (salaDe === undefined || salaPara === undefined) return true
+  const longe = PASSOU_DA_PORTA_CASAS * map.grid
+  return fichas.some(
+    (p) =>
+      pointInPolygonInclusive(p, salaPara.points) &&
+      !pointInPolygonInclusive(p, salaDe.points) &&
+      salaDe.points.every((a, i) => {
+        const b = salaDe.points[(i + 1) % salaDe.points.length] ?? a
+        return distanciaAoTraco(p.x, p.y, a.x, a.y, b.x, b.y) >= longe
+      }),
+  )
+}
+
+/**
+ * O som do YouTube desta sala chega a esta ficha, mas a vez é de outra sala. Para o painel e a linha do mestre.
+ * `daVez`: a sala que o host escolheu para o dono da ficha (`stores/videoDaVezStore.ts`), e é ela que vale. Sem dono na
+ * mesa, a mesma conta do host para quem chega agora.
+ */
+export function outroVideoTomaAVez(map: MapData, sala: Region, ficha: Pick<Token, 'x' | 'y' | 'hidden' | 'piso'>, opcoes: OpcoesDoOuvido, daVez?: string): boolean {
+  if (videoDaFonte(somDaSalaLigado(sala)?.fonte) === null) return false
+  const vez = daVez ?? youtubeDaVez(videosQueChegam(map, [ficha], () => opcoes), null)?.chave
+  return vez !== undefined && vez !== sala.id
 }
 
 /** O melhor que chega a qualquer um dos ouvidos (as fichas de uma jogadora). */

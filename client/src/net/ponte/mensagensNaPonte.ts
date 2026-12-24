@@ -16,6 +16,7 @@ import type { PortaDasContas, VeredictoDaConta } from '../entradaComConta'
 import type { AppliedDoor, AppliedItems, AppliedMark, AppliedNivelDaAgua, AppliedTransfer, BarDispute, ChamadaParaMestre, ContaEntrou, Doacao, DoorRequest, FichasPeloNome, HideRequest, HostPeek, HostResult, HostSession, HostWorld, ItemRequest, LetterRequest, LockAttempt, MasterCall, PartesDoBroadcast, PedidoAoNpc, PedidoDoMundo, PersonagemSemToken, ToqueDaAutomacao, PlayerInfo, PointActionRequest, PurchaseRequest, ReclaimedSeat, ReturnCandidate, SeatClaim, TokenActionRequest, TradeUpdate, TrancaAviso, TravelCancelled, TravelRequest } from '../hostSession'
 import type { AppliedObjetoAberto } from '../objetoNoHost'
 import { lerCutsceneCarregando, lerCutscenePronta, lerCutsceneVideoDoJogador, parsePlayerMessage, parseSomFalhou, type CutsceneVideoDoJogador, type SomFalhouMessage } from '../protocol'
+import { parseSomTocou, type SomTocouMessage } from '../protocoloDoSomDoLugar'
 import type { AppliedPuzzle } from '../puzzleNoHost'
 import { PREFIXO_DA_IMAGEM_DO_CHAT } from '../protocoloDaImagemDoChat'
 import type { CampanhaNaPonte } from './campanhaNaPonte'
@@ -62,7 +63,7 @@ export interface ContextoDasMensagens {
   aplicarDocumento: (aplicado: AppliedDocumento) => void
   notifySecretChecksIfChanged: () => void
   dispatch: (result: HostResult) => Promise<void>
-  receberFalhaDeSom: (clientId: string, falha: SomFalhouMessage) => void
+  receberFalhaDeSom: (clientId: string, falha: SomFalhouMessage | SomTocouMessage) => void
   receberDoVideo: (clientId: string, msg: CutsceneVideoDoJogador) => void
   /** A CAMPANHA (`campanhaNaPonte.ts`): `campanha.*` de quem entrou. */
   receberDaCampanha: CampanhaNaPonte['receberDaCampanha']
@@ -199,12 +200,12 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     // Qualquer mensagem é prova de vida, não só o ping.
     lastHeard.set(clientId, now())
     // SONS AO VIVO: o canal é só mestre → jogador. Do jogador (ou da TV) que ENTROU vale só o
-    // `som.falhou`, e nada de som passa pela sessão: ninguém faz o host tocar ou parar. Antes da
+    // `som.falhou` (e o `som.tocou`, que o desfaz), e nada de som passa pela sessão: ninguém faz o host tocar ou parar. Antes da
     // marca de "aba de lado": o `som.falhou` sai da F5 sozinho, não prova que alguém olha a aba.
     // Quem não entrou segue para a sessão, que recusa e derruba (`concludeMessage`), como todo lixo.
     const crua: unknown = event.payload.msg
     if (isRecord(crua) && typeof crua.type === 'string' && crua.type.startsWith('som.') && entrouNaSala(session, clientId)) {
-      const falha = parseSomFalhou(crua)
+      const falha = parseSomFalhou(crua) ?? parseSomTocou(crua)
       if (falha !== null) receberFalhaDeSom(clientId, falha)
       return
     }

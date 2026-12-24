@@ -62,6 +62,11 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
    */
   informarSomFalhou(instancia: string, motivo: MotivoDaFalhaDoSom): boolean
   /**
+   * SOM DO YOUTUBE DE UM LUGAR: o vídeo que tinha falhado nesta tela tocou, e o mestre apaga a falha
+   * (`net/protocoloDoSomDoLugar.ts`). A tela da mesa também manda. `false` = não saiu.
+   */
+  informarSomTocou(instancia: string): boolean
+  /**
    * LARGADA COMBINADA: conta ao mestre que a abertura do `preparo` está
    * carregada nesta tela (ou que ela desistiu: pulou, saiu). A tela da mesa
    * também manda. `false` = não saiu (sem socket).

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useMapStore } from '../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../stores/pausaDosSonsDaMesa'
 import { useZonaReveladaPara } from '../stores/revelacoesDaMesaStore'
+import { useVideoDaVezStore } from '../stores/videoDaVezStore'
 import type { MapData, Region } from '../types/map'
 import { chegadaDoSom, ouvidosDaSala, outroVideoTomaAVez, porQueNaoOuve, somDaSalaLigado, type PorQueNaoOuve } from '../regras/somPelaPorta'
 import './sonsDaMesaNoMapa.css'
@@ -15,7 +16,7 @@ import './sonsDaMesaNoMapa.css'
  * Só aparece com alguma sala com som no mapa (ou com uma pausa ligada).
  */
 
-const POR_QUE: Record<PorQueNaoOuve | 'outroVideo', string> = { segredo: 'sala secreta', zona: 'na zona oculta', portas: 'portas demais', longe: 'longe', outroVideo: 'outro som do YouTube toca mais alto' }
+const POR_QUE: Record<PorQueNaoOuve | 'outroVideo', string> = { segredo: 'sala secreta', zona: 'na zona oculta', portas: 'portas demais', longe: 'longe', outroVideo: 'outro som do YouTube está na vez' }
 /** Até quantos nomes cada linha mostra antes do "e mais N". */
 const NOMES_NA_LINHA = 3
 
@@ -33,7 +34,7 @@ function juntos(nomes: readonly string[]): string {
 }
 
 /** O que sai para cada ficha e o que fica com o mestre, com o porquê. Só fichas à mostra, no piso da sala. */
-function saidaDosSons(map: MapData, fichas: readonly string[], pausadas: boolean, zonaReveladaPara: ReturnType<typeof useZonaReveladaPara>): Saida {
+function saidaDosSons(map: MapData, fichas: readonly string[], pausadas: boolean, zonaReveladaPara: ReturnType<typeof useZonaReveladaPara>, videoDaVez: Readonly<Record<string, string>>): Saida {
   const salas = map.regions.filter((r) => somDaSalaLigado(r) !== undefined)
   const naMesa = fichas.flatMap((id) => {
     const token = map.tokens.find((t) => t.id === id && t.hidden !== true)
@@ -50,8 +51,8 @@ function saidaDosSons(map: MapData, fichas: readonly string[], pausadas: boolean
       if (!ouvem.has(f.token)) return
       const opcoes = { conhece: false, zonaRevelada: zonaReveladaPara(f.token.id) }
       if (chegadaDoSom(map, sala, f.token, opcoes) !== null) {
-        // Cada jogador ouve um YouTube por vez, o que chega mais alto.
-        if (outroVideoTomaAVez(map, sala, f.token, opcoes)) {
+        // Cada jogador ouve um YouTube por vez: vale a escolha do host.
+        if (outroVideoTomaAVez(map, sala, f.token, opcoes, videoDaVez[f.token.id])) {
           motivo = 'outroVideo'
           return
         }
@@ -79,10 +80,11 @@ export function SonsDaMesaNoMapa({ fichasDosJogadores }: { fichasDosJogadores: r
   const map = useMapStore((state) => state.map)
   const { cena, salas, alternarCena, alternarSalas } = usePausaDosSonsDaMesa()
   const zonaReveladaPara = useZonaReveladaPara()
+  const videoDaVez = useVideoDaVezStore((state) => state.porFicha)
   const soando = map.regions.filter((r) => somDaSalaLigado(r) !== undefined).length
   // A lista chega nova a cada render da tela: a conta só refaz quando os ids mudam (a chave resume a lista).
   const chaveDasFichas = fichasDosJogadores.join('\n')
-  const saida = useMemo(() => saidaDosSons(map, chaveDasFichas === '' ? [] : chaveDasFichas.split('\n'), salas, zonaReveladaPara), [map, chaveDasFichas, salas, zonaReveladaPara])
+  const saida = useMemo(() => saidaDosSons(map, chaveDasFichas === '' ? [] : chaveDasFichas.split('\n'), salas, zonaReveladaPara, videoDaVez), [map, chaveDasFichas, salas, zonaReveladaPara, videoDaVez])
   if (soando === 0 && !cena && !salas) return null
   return (
     <>

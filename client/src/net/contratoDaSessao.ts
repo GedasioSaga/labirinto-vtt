@@ -22,6 +22,8 @@ import type { FalasDitas, LeiturasDosCenarios } from '../types/cenarioEFalas'
 import type { FogoAoVivo, FogoConviteResultado } from './fogoNoHost'
 import type { LaserMessage } from './protocol'
 import type { MapData } from '../types/map'
+import type { VideoDoYoutube } from '../lib/sons/biblioteca'
+import type { ResultadoDoSomPelaPorta } from './sessao/somPelaPortaNaSessao'
 import type { AlquimiaAoVivo } from './alquimiaNoHost'
 import type { PescaAoVivo, PescaConviteResultado } from './pescaNoHost'
 import type { JogosDeMesaNoMestre, ResultadoDoDesafio } from './jogoDeMesaNoHost'
@@ -449,8 +451,11 @@ export interface HostSession {
   abalo(origem: AbaloOrigem, textos: AbaloTextos, vizinhas: readonly string[], source: HostMapSource): AbaloResult
   /** CANHÃO QUE ATIRA (ideia 18, `sessao/canhaoNaSessao.ts`): o tiro a cada jogadora da cena, cortado pela luz dela. */
   tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult
-  /** SOM PELA PORTA (ideia 7, `sessao/somPelaPortaNaSessao.ts`): a lista do que cada jogadora ouve, só a quem mudou. */
-  somPelaPorta(source: HostMapSource): HostResult
+  /**
+   * SOM PELA PORTA (ideia 7, `sessao/somPelaPortaNaSessao.ts`): a lista do que cada jogadora ouve, só a quem mudou.
+   * `videoFalhou`: o vídeo do YouTube não tocou na tela dela, e a vez vai a outro que ela ouça.
+   */
+  somPelaPorta(source: HostMapSource, videoFalhou?: (playerId: string, video: VideoDoYoutube) => boolean): ResultadoDoSomPelaPorta
   /**
    * IMAGEM DE FUNDO (22/12/2026, item 27b; `sessao/fundoNaSessao.ts`): as casas da imagem a cortar e mandar agora, por
    * conexão. Só a que está `pronta` para cortar entra, para a marca de "já mandei" não mentir.

@@ -1,3 +1,4 @@
+import type { VideoDoYoutube } from '../../lib/sons/biblioteca'
 import type { MapData } from '../../types/map'
 import type { PlayerMemory } from '../memoriaNoHost'
 import type { HostMessage } from '../protocol'
@@ -21,27 +22,35 @@ export interface ContextoDoSomPelaPortaNaSessao {
   secretReveals: ReadonlyMap<string, ReadonlySet<string>>
 }
 
+export interface ResultadoDoSomPelaPorta extends HostResult {
+  /** Só do mestre, para o "Quem ouve agora": por ficha de jogador, o id da sala cujo vídeo do YouTube toca para o dono. */
+  videoPorFicha: Record<string, string>
+}
+
 export function criarSomPelaPortaNaSessao(ctx: ContextoDoSomPelaPortaNaSessao) {
   const noHost = criarSomPelaPortaNoHost()
   const metodosDoSomPelaPorta = {
     /** As listas que mudaram desde a última vez; chame depois de qualquer mudança no mapa ou nas fichas. */
-    somPelaPorta(source: HostMapSource): HostResult {
+    somPelaPorta(source: HostMapSource, videoFalhou: (playerId: string, video: VideoDoYoutube) => boolean = () => false): ResultadoDoSomPelaPorta {
       const world = toWorld(source)
       const outbound: Outbound[] = []
       const presentes = new Set<string>()
+      const videoPorFicha: Record<string, string> = {}
       for (const [clientId, playerId] of ctx.byClient) {
         presentes.add(clientId)
         const scene = ctx.statusOf(playerId) === 'playing' ? ctx.sceneFor(playerId, world) : null
         const minhas = new Set(ctx.ownership[playerId] ?? [])
         const fichas = scene === null ? [] : scene.map.tokens.filter((t) => minhas.has(t.id))
         const conhecidas = scene === null ? new Set<string>() : (ctx.existingMemory(playerId, scene.map)?.secretRooms ?? new Set<string>())
-        const lista = scene === null ? [] : sonsPelaPortaParaJogadora(scene.map, fichas, conhecidas, (salaId) => noHost.apelido(salaId), (zoneId) => ctx.secretReveals.get(zoneId)?.has(playerId) === true, noHost.videoAtual(clientId))
+        const lista = scene === null ? [] : sonsPelaPortaParaJogadora(scene.map, fichas, conhecidas, (salaId) => noHost.apelido(salaId), (zoneId) => ctx.secretReveals.get(zoneId)?.has(playerId) === true, noHost.escolhaDoVideo(clientId, scene.map, fichas, (video) => videoFalhou(playerId, video)))
+        const daVez = noHost.videoAtual(clientId)
+        if (daVez !== null) for (const ficha of fichas) videoPorFicha[ficha.id] = daVez
         if (!noHost.mudou(clientId, lista)) continue
         const msg: HostMessage = { type: 'somPelaPorta', lista }
         outbound.push({ clientId, msg })
       }
       noHost.manterSo(presentes)
-      return { outbound }
+      return { outbound, videoPorFicha }
     },
   }
   return { metodosDoSomPelaPorta }

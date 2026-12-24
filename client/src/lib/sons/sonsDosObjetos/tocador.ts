@@ -94,6 +94,8 @@ export interface OpcoesDoTocador {
   preferencia?: () => PreferenciaDeSom
   /** O vídeo que não tocou: o jogador conta ao mestre. O padrão anota para o painel deste computador (o editor). */
   aoFalharOVideo?: (video: VideoDoYoutube, motivo: MotivoDaRecusa) => void
+  /** O vídeo que tocou. O padrão apaga a falha anotada neste computador. */
+  aoTocarOVideo?: (video: VideoDoYoutube) => void
 }
 
 export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesDoTocador = {}): SonsDosObjetos {
@@ -105,7 +107,7 @@ export function criarSonsDosObjetos(carregar: CarregadorDeBytes, opcoes: OpcoesD
     abrirMotor: abrirMotorDoLugar,
     destravado: () => obterSaidaAoVivoDoNavegador() !== null,
     aoFalhar: opcoes.aoFalharOVideo ?? ((video, motivo) => anotarFalhaDoVideo(video, { motivo, quem: null })),
-    aoTocar: esquecerFalhaDoVideo,
+    aoTocar: opcoes.aoTocarOVideo ?? ((video) => esquecerFalhaDoVideo(video)),
   })
   let geral: { ctx: AudioContext; ganho: GainNode } | null = null
   let destruido = false
