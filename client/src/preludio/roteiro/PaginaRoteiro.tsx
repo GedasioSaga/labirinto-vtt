@@ -3,7 +3,8 @@ import { TituloDaPagina } from '../../components/livro/FolhaDoLivro'
 import { formaDe } from '../../lib/preparo/enciclopedia'
 import { comAsMarcadas, sessaoDoMapa } from '../../lib/preparo/sessaoDoMapa'
 import { paginasDaSessao, sessoesEmOrdem, type AlvoNaMesa } from '../../lib/preparo/sessoes'
-import type { Campanha, LigaCena, Verbete } from '../../lib/preparo/tipos'
+import type { Campanha, Verbete } from '../../lib/preparo/tipos'
+import type { AbrirNaMesa } from '../mesa/ponte'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -33,7 +34,7 @@ import './roteiro.css'
 const SUB = 'Só leitura. O roteiro muda no Prelúdio, em Sessões.'
 
 interface PaginaRoteiroProps {
-  aoAbrirNaMesa: (alvo: LigaCena) => void
+  aoAbrirNaMesa: AbrirNaMesa
 }
 
 function avisar(texto: string): void {
@@ -45,7 +46,7 @@ function avisar(texto: string): void {
  * frente) já na sessão, com o quadro dela, o mapa mental do mestre. Sem
  * sessão, abre onde a janela estiver.
  */
-function AbrirOPreludio({ foco, aoAbrirNaMesa }: { foco: FocoNoPreludio | null; aoAbrirNaMesa: (alvo: LigaCena) => void }) {
+function AbrirOPreludio({ foco, aoAbrirNaMesa }: { foco: FocoNoPreludio | null; aoAbrirNaMesa: AbrirNaMesa }) {
   return (
     <button
       type="button"
@@ -91,7 +92,7 @@ interface SessaoNoLivroProps {
   chaveDoMapa: string | null
   /** A sessão guardada com este mapa; `null` = nenhuma ainda. */
   gravada: string | null
-  aoAbrirNaMesa: (alvo: LigaCena) => void
+  aoAbrirNaMesa: AbrirNaMesa
 }
 
 function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo, chaveDoMapa, gravada, aoAbrirNaMesa }: SessaoNoLivroProps) {
@@ -116,7 +117,7 @@ function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo
           if (aviso !== null) avisar(aviso)
           return
         }
-        aoAbrirNaMesa(alvo.pinoId === undefined ? { chave: alvo.chave, sceneId: alvo.sceneId } : { chave: alvo.chave, sceneId: alvo.sceneId, pinoId: alvo.pinoId })
+        void aoAbrirNaMesa(alvo.pinoId === undefined ? { chave: alvo.chave, sceneId: alvo.sceneId } : { chave: alvo.chave, sceneId: alvo.sceneId, pinoId: alvo.pinoId })
       },
       revelarMencao: (verbeteId) => {
         const citado = verbetes.get(verbeteId)

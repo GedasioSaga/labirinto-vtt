@@ -14,7 +14,7 @@ import { levarMidiaDoMapaSolto } from '../lib/midiaDaPasta'
 import { pastaAbertaDoArquivo, type PastaAberta } from '../lib/pastasDeMapas'
 import { pedirPonto } from '../lib/pontos/pedirPonto'
 import type { Ponto } from '../lib/pontos/ponteDosPontos'
-import type { LigaCena } from '../lib/preparo/tipos'
+import type { AbrirNaMesa } from '../preludio/mesa/ponte'
 import type { PendingRecoveryCopy } from '../lib/recoveryCopy'
 import { withStoredTokens } from '../lib/storedTokens'
 import { hasUnsavedWork, useAdventureStore } from '../stores/adventureStore'
@@ -89,7 +89,7 @@ export interface ContextoDoArquivo {
 export interface AcoesDoArquivo {
   handleSave: () => Promise<void>
   handleGoHome: () => void
-  abrirNaMesaPeloRoteiro: (alvo: LigaCena) => void
+  abrirNaMesaPeloRoteiro: AbrirNaMesa
   handleOpen: () => void
   handleOpenSavedPath: (path: string) => void
   /** Volta a campanha para um ponto. Só responde se ela não voltou: quando volta, o app reinicia. */
@@ -293,13 +293,16 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
 
   /**
    * PRELÚDIO (F4): o link de cena ou pino do roteiro abre o mapa dele, na cena
-   * e no pino. Trocar de mapa passa pela mesma pergunta de trabalho não salvo.
+   * e no pino. Trocar de mapa passa pela mesma pergunta de trabalho não salvo;
+   * o Prelúdio a faz na tela dele e manda a resposta (`naoSalvo`).
    */
-  const abrirNaMesaPeloRoteiro = (alvo: LigaCena) => {
+  const abrirNaMesaPeloRoteiro: AbrirNaMesa = async (alvo, naoSalvo) => {
     const avisar = (texto: string, tipo: ToastKind) => useToastStore.getState().push(tipo, texto)
-    void import('../preludio/mesa/irParaAMesa').then(
-      ({ abrirNaMesa }) =>
-        abrirNaMesa(alvo, {
+    try {
+      const { abrirNaMesa } = await import('../preludio/mesa/irParaAMesa')
+      return await abrirNaMesa(
+        alvo,
+        {
           caminhoAberto: () => currentMapPathRef.current,
           abrirArquivo: openMapFileWithFolder,
           // O canvas descarta o pedido de câmera que chega antes de montar: o link espera o mapa ficar pronto.
@@ -307,11 +310,18 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
             setScreen('editor')
             return imageExporterRef.current !== null ? Promise.resolve() : new Promise<void>((pronto) => esperasDoMapaRef.current.push(pronto))
           },
+          comTrabalhoNaoSalvo: () => (hasUnsavedWork() ? useMapStore.getState().map.name.trim() || 'Mapa sem nome' : null),
+          salvar: async () => void (await persistMap()),
           antesDeTrocar: askBeforeReplacingMap,
           avisar,
-        }),
-      () => avisar('Não deu para abrir o mapa do link. Feche e abra o Labirinto de novo.', 'error'),
-    )
+        },
+        naoSalvo,
+      )
+    } catch {
+      const motivo = 'Não deu para abrir o mapa do link. Feche e abra o Labirinto de novo.'
+      avisar(motivo, 'error')
+      return { t: 'falhou', motivo }
+    }
   }
 
   const handleOpen = () => askBeforeReplacingMap(openMapFromPicker)

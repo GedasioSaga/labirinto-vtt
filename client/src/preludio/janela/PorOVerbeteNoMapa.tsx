@@ -10,6 +10,7 @@ import { usePreludio } from '../estado/preludio'
 import { anotarFicha, useTiposDasFichasLigadas } from '../enciclopedia/tiposDasFichas'
 import { lerPastaParaNpc, retratoDaMidia, VirarNpc } from '../enciclopedia/VirarNpc'
 import { cancelarPorVerbete, gravarFichaNaPasta, porVerbeteNoMapa, useMesaNaJanela } from './mesaNaJanela'
+import { SEM_RESPOSTA } from './NaMesaNoPreludio'
 import type { ComoVaiAoMapa } from './protocolo'
 
 /**
@@ -62,7 +63,8 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
   const minha = pondo !== null && pondo.fonte.verbeteId === verbete.id
   const tipos = useTiposDasFichasLigadas(useMemo(() => [verbete], [verbete]))
   useEscCancelaOVerbete(minha)
-  if (!ligada || como === undefined) return null
+  if (como === undefined) return null
+  const semResposta = ligada && !viva
 
   const ficha: LigaFicha | null = verbete.liga?.fichas[0] ?? null
   // O token vai com a primeira ficha ligada: o texto fala dela (a que a loja ainda não leu conta como NPC, o texto de antes).
@@ -118,7 +120,7 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
     else pedir(ficha)
   }
 
-  const avisoMostrado = avisoLocal ?? (pondo === null ? aviso : null)
+  const avisoMostrado = avisoLocal ?? (pondo === null && aviso !== null && aviso.verbeteId === verbete.id ? aviso.motivo : null)
   return (
     <section className="pr-trilho__bloco" aria-labelledby={tituloId}>
       <h3 id={tituloId} className="pr-trilho__titulo">
@@ -132,12 +134,13 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
           aria-expanded={como === 'token' && ficha === null ? escolhendo : undefined}
           aria-controls={como === 'token' && ficha === null ? escolhasId : undefined}
           aria-pressed={minha ? true : undefined}
-          disabled={!viva || preparando}
-          title={viva ? undefined : 'A janela do mapa não está respondendo.'}
+          disabled={semResposta || preparando}
+          title={semResposta ? SEM_RESPOSTA : undefined}
           onClick={aoPor}
         >
           {preparando ? 'Fazendo a ficha…' : naMesa ? 'Pôr de novo' : 'Pôr no mapa'}
         </button>
+        {semResposta && <span className="pr-por__motivo">{SEM_RESPOSTA}</span>}
         {naMesa && (
           <span className="pr-chip pr-por__chip" role="status">
             <span aria-hidden="true">✓</span> Na mesa

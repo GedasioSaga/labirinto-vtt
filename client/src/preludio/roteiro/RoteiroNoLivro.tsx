@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import type { PaginaExtraDoMestre } from '../../components/livro/LivroDoMestre'
 import { FolhaDoLivro, TituloDaPagina } from '../../components/livro/FolhaDoLivro'
 import { preparoLigado } from '../../lib/preparo/chave'
-import type { LigaCena } from '../../lib/preparo/tipos'
+import type { AbrirNaMesa } from '../mesa/ponte'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 
 /**
@@ -37,7 +37,7 @@ export function usePaginasDoPreludioNoLivro(): readonly PaginaExtraDoMestre[] | 
 
 interface PropsDaPagina {
   /** Abre o mapa do link na cena e no pino; o App troca de mapa (perguntando antes, se há trabalho não salvo). */
-  aoAbrirNaMesa: (alvo: LigaCena) => void
+  aoAbrirNaMesa: AbrirNaMesa
 }
 
 /** O pedaço da página não chegou (o app foi atualizado com ele aberto). */
@@ -69,7 +69,7 @@ export function RoteiroNoLivro({ aoAbrirNaMesa }: PropsDaPagina) {
   useLayoutEffect(() => {
     ultima.current = aoAbrirNaMesa
   })
-  const abrirNaMesa = useCallback((alvo: LigaCena) => ultima.current(alvo), [])
+  const abrirNaMesa = useCallback<AbrirNaMesa>((alvo, naoSalvo) => ultima.current(alvo, naoSalvo), [])
   return (
     <FolhaDoLivro pagina="roteiro">
       {visto && (

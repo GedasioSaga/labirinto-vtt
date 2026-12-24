@@ -10,6 +10,8 @@ export interface UnsavedChangesDialogProps {
   onCancel: () => void
   /** O que vem depois da resposta: abrir outro mapa (padrão), voltar à tela inicial ou voltar a campanha no tempo. */
   destino?: 'abrir' | 'inicio' | 'voltar'
+  /** O nome do mapa, quando a pergunta aparece longe dele (no Prelúdio). */
+  mapa?: string
 }
 
 /** A pergunta de trabalho não salvo aberta pelo Voltar ao início. */
@@ -43,7 +45,7 @@ const TEXTOS_DA_PERGUNTA = {
  * regra do Alert Dialog do Radix. Mora em `doApp/` ao lado de `App.tsx`, que decide
  * QUANDO perguntar; o layout reusa as classes de `MapSettingsDialog`.
  */
-export function UnsavedChangesDialog({ onSaveAndContinue, onDiscardAndContinue, onCancel, destino = 'abrir' }: UnsavedChangesDialogProps) {
+export function UnsavedChangesDialog({ onSaveAndContinue, onDiscardAndContinue, onCancel, destino = 'abrir', mapa }: UnsavedChangesDialogProps) {
   const textos = TEXTOS_DA_PERGUNTA[destino]
   const titleId = useId()
   const textId = useId()
@@ -104,7 +106,7 @@ export function UnsavedChangesDialog({ onSaveAndContinue, onDiscardAndContinue, 
         </header>
         <div className="lb-dialog__body" style={{ padding: 'var(--lb-space-4)' }}>
           <p id={textId} style={{ margin: 0, lineHeight: 'var(--lb-font-leading-normal)' }}>
-            Você tem alterações não salvas neste mapa. {textos.acao} joga fora o que você desenhou desde o último
+            Você tem alterações não salvas {mapa === undefined ? 'neste mapa' : `no mapa ${mapa}`}. {textos.acao} joga fora o que você desenhou desde o último
             Salvar.
           </p>
         </div>
@@ -119,7 +121,7 @@ export function UnsavedChangesDialog({ onSaveAndContinue, onDiscardAndContinue, 
           }}
         >
           <button ref={keepEditingRef} type="button" className="lb-btn lb-btn--ghost" onClick={onCancel}>
-            Continuar editando
+            {mapa === undefined ? 'Continuar editando' : 'Não abrir agora'}
           </button>
           <button type="button" className="lb-btn lb-btn--danger" onClick={onDiscardAndContinue}>
             {textos.descartar}

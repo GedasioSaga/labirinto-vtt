@@ -43,6 +43,7 @@ import { useLivroDaMesaAberto } from './components/livro/LivroDaMesa'
 import { useLivroDaMesaStore } from './stores/livroDaMesaStore'
 import type { Bounds } from './pixi/world'
 import { registrarDepsDaMesa } from './preludio/janela/portaDaJanela'
+import { contarMapaNaTela } from './preludio/mesa/mapaNaTela'
 import { useMesaDoPino } from './stores/mesaDoPino'
 import { vigiarPinosLigados } from './lib/vigiaDosPinosLigados'
 import { usePaginasDoPreludioNoLivro } from './preludio/roteiro/RoteiroNoLivro'
@@ -707,6 +708,7 @@ function App() {
   // P3: o "Abrir no Prelúdio" da ficha do pino ligado abre a janela sem receber isto por propriedade (sempre a função mais nova).
   useEffect(() => {
     registrarDepsDaMesa({ abrirNaMesa: abrirNaMesaPeloRoteiro, avisar: (texto) => useToastStore.getState().push('error', texto) })
+    contarMapaNaTela(screen === 'editor', currentMapPath)
   })
 
   // ATALHOS DO EDITOR (Ctrl+S, Ctrl+O, Ctrl+K) e a medida da barra de ferramentas: `doApp/atalhosEBarraDoEditor.ts`.

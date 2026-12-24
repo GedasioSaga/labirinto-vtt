@@ -13,6 +13,8 @@ import { chaveDosPinos, useCatalogoDaMesa, type MapaNoCatalogo } from './catalog
  */
 
 interface EscolherNaMesaProps {
+  /** Só cena ou pino: nas cenas da sessão, uma ficha não serve, e nem aparece. */
+  soCena?: boolean
   aoFechar: () => void
   aoEscolher: (alvo: AlvoNaMesa, rotulo: string) => void
 }
@@ -29,19 +31,21 @@ function usePastaDoTexto(): string | null {
 
 type Modo = 'cena' | 'ficha'
 
-export function EscolherNaMesa({ aoFechar, aoEscolher }: EscolherNaMesaProps) {
+export function EscolherNaMesa({ soCena = false, aoFechar, aoEscolher }: EscolherNaMesaProps) {
   const [modo, setModo] = useState<Modo>('cena')
   const pastaDoTexto = usePastaDoTexto()
   return (
-    <Dialogo aberto titulo="Ligar à mesa" onFechar={aoFechar} descricao="O link guarda o endereço, não uma cópia: renomear a cena ou o pino não o quebra.">
-      <div className="pr-mesa-escolha__modos" role="group" aria-label="O que ligar">
-        <button type="button" className="pr-chip" aria-pressed={modo === 'cena'} onClick={() => setModo('cena')}>
-          Cena ou pino
-        </button>
-        <button type="button" className="pr-chip" aria-pressed={modo === 'ficha'} onClick={() => setModo('ficha')}>
-          Ficha do Livro
-        </button>
-      </div>
+    <Dialogo aberto titulo={soCena ? 'Ligar uma cena' : 'Ligar à mesa'} onFechar={aoFechar} descricao="O link guarda o endereço, não uma cópia: renomear a cena ou o pino não o quebra.">
+      {!soCena && (
+        <div className="pr-mesa-escolha__modos" role="group" aria-label="O que ligar">
+          <button type="button" className="pr-chip" aria-pressed={modo === 'cena'} onClick={() => setModo('cena')}>
+            Cena ou pino
+          </button>
+          <button type="button" className="pr-chip" aria-pressed={modo === 'ficha'} onClick={() => setModo('ficha')}>
+            Ficha do Livro
+          </button>
+        </div>
+      )}
       {modo === 'cena' ? <EscolhaDeCena pastaDoTexto={pastaDoTexto} aoEscolher={aoEscolher} /> : <EscolhaDeFicha pastaDoTexto={pastaDoTexto} aoEscolher={aoEscolher} />}
     </Dialogo>
   )

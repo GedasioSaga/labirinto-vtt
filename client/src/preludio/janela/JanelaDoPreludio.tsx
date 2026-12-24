@@ -1,7 +1,7 @@
 import { isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { LigaCena } from '../../lib/preparo/tipos'
+import type { AbrirNaMesa } from '../mesa/ponte'
 import { abrirCanalDoNavegador } from '../../net/visaoDeTeste/canal'
 import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import { usePreludio } from '../estado/preludio'
@@ -181,7 +181,11 @@ export function JanelaDoPreludio({ sessao }: { sessao: string }) {
     }
   }, [])
 
-  const irAMesa = useCallback((alvo: LigaCena) => fio.current?.irAMesa(alvo), [])
+  const irAMesa = useCallback<AbrirNaMesa>(async (alvo, naoSalvo) => {
+    if (fio.current === null) return { t: 'falhou', motivo: 'A janela do Prelúdio ainda não achou a mesa.' }
+    // Quem pergunta do trabalho não salvo é esta janela (`devolver`): pelo fio só vai a resposta.
+    return fio.current.irAMesa(alvo, naoSalvo === 'salvar' || naoSalvo === 'descartar' ? naoSalvo : undefined)
+  }, [])
 
   return (
     <div className="pr-janela">

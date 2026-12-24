@@ -4,6 +4,7 @@ import { ehRegistro } from '../../lib/preparo/molde'
 import { idDePastaValido } from '../../lib/pastasDeMapas'
 import { personagemDoArquivo, type Personagem } from '../../lib/personagem'
 import type { LigaCena, LigaFicha } from '../../lib/preparo/tipos'
+import type { RespostaDoNaoSalvo } from '../mesa/ponte'
 
 /**
  * O FIO ENTRE A MESA (janela principal) E A JANELA DO PRELÚDIO, P1 do estudo
@@ -116,7 +117,7 @@ export type PedidoDoPreludio =
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'por-no-mapa'; readonly pedido: number; readonly fonte: SecaoParaOMapa; readonly kind: TipoParaOMapa }
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'cancelar-por'; readonly pedido: number }
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'ping'; readonly n: number }
-  | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'ir-a-mesa'; readonly pedido: number; readonly alvo: LigaCena }
+  | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'ir-a-mesa'; readonly pedido: number; readonly alvo: LigaCena; /** A resposta do mestre ao `precisa-decidir`; ausente = ainda não perguntou. */ readonly naoSalvo?: RespostaDoNaoSalvo }
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'mudou'; readonly mudanca: MudancaNoPreparo }
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'gravou'; readonly pedido: number; readonly motivo: string | null }
   /** P4: "Ler agora" de um "!" da lista "Na mesa", para todos da cena do pino. A mesa confere o pino e responde com `resposta`. */
@@ -133,6 +134,8 @@ export type RecadoDaMesa =
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'pondo'; readonly pedido: number; readonly andamento: AndamentoDoPor; readonly motivo: string | null }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'na-mesa'; readonly itens: readonly ItemNaMesa[] }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'resposta'; readonly pedido: number; readonly ok: boolean; readonly motivo: string | null }
+  /** O `ir-a-mesa` trocaria um mapa com trabalho não salvo: nada mudou, e o Prelúdio pergunta ao mestre, na janela em que ele está. */
+  | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'precisa-decidir'; readonly pedido: number; readonly mapa: string }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'mudou'; readonly mudanca: MudancaNoPreparo }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'salvar-agora'; readonly pedido: number }
 
@@ -285,7 +288,9 @@ export function lerPedidoDoPreludio(dado: unknown, sessao: string): PedidoDoPrel
       return numeroValido(dado.n) ? { ...envelope, tipo: 'ping', n: dado.n } : null
     case 'ir-a-mesa': {
       const alvo = lerAlvoNaMesa(dado.alvo)
-      return alvo !== null && numeroValido(dado.pedido) ? { ...envelope, tipo: 'ir-a-mesa', pedido: dado.pedido, alvo } : null
+      const { naoSalvo } = dado
+      if (alvo === null || !numeroValido(dado.pedido) || (naoSalvo !== undefined && naoSalvo !== 'salvar' && naoSalvo !== 'descartar')) return null
+      return { ...envelope, tipo: 'ir-a-mesa', pedido: dado.pedido, alvo, ...(naoSalvo === undefined ? {} : { naoSalvo }) }
     }
     case 'mudou': {
       const mudanca = lerMudanca(dado.mudanca)
@@ -371,6 +376,8 @@ export function lerRecadoDaMesa(dado: unknown, sessao: string): RecadoDaMesa | n
       if (motivo === undefined || !numeroValido(dado.pedido) || typeof dado.ok !== 'boolean') return null
       return { ...envelope, tipo: 'resposta', pedido: dado.pedido, ok: dado.ok, motivo }
     }
+    case 'precisa-decidir':
+      return numeroValido(dado.pedido) && nomeValido(dado.mapa, NOME_MAX) ? { ...envelope, tipo: 'precisa-decidir', pedido: dado.pedido, mapa: dado.mapa } : null
     case 'mudou': {
       const mudanca = lerMudanca(dado.mudanca)
       return mudanca === null ? null : { ...envelope, tipo: 'mudou', mudanca }

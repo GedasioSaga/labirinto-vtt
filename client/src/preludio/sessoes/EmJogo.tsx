@@ -2,10 +2,10 @@ import { useId, useState } from 'react'
 import type { AlvoNaMesa } from '../../lib/preparo/sessoes'
 import type { LigaCena, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
-import { mesmaCena, useCenaAbertaNaMesa } from '../janela/mesaNaJanela'
 import { useEstadoDoLink } from '../mesa/catalogo'
 import { EscolherNaMesa } from '../mesa/EscolherNaMesa'
-import { abrirNaMesaPeloPreludio, podeAbrirNaMesa } from '../mesa/ponte'
+import { mesmaCena, useMesaAgora } from '../mesa/mesaAgora'
+import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
 
 /**
  * A SESSÃO EM JOGO (P2 do estudo de 15/11): "Jogar esta sessão" marca a
@@ -70,11 +70,9 @@ function LinhaDaCena({ cena, aberta, editavel, aoTirar }: { cena: LigaCena; aber
         {onde !== '' && onde !== nome && <small>{onde}</small>}
         {aberta && <small>Aberta na mesa</small>}
       </span>
-      {!aberta && (
-        <button type="button" className="gr-bt gr-bt--latao gr-bt--p" disabled={link.t === 'quebrado' || !podeAbrirNaMesa()} onClick={() => abrirNaMesaPeloPreludio(cena)}>
-          Abrir na mesa
-        </button>
-      )}
+      <button type="button" className="gr-bt gr-bt--latao gr-bt--p" disabled={link.t === 'quebrado'} title={link.t === 'quebrado' ? link.aviso : undefined} onClick={() => void abrirNaMesaPeloPreludio(cena)}>
+        {aberta ? 'Ir ao mapa' : 'Abrir na mesa'}
+      </button>
       {editavel && (
         <button type="button" className="gr-bt gr-bt--fantasma gr-bt--p" aria-label={`Tirar ${nome} das cenas desta sessão`} title="Tirar das cenas desta sessão" onClick={aoTirar}>
           ×
@@ -87,13 +85,16 @@ function LinhaDaCena({ cena, aberta, editavel, aoTirar }: { cena: LigaCena; aber
 export function CenasDaSessao({ sessao, editavel }: { sessao: Verbete; editavel: boolean }) {
   const titulo = useId()
   const mudarVerbete = usePreludio((estado) => estado.mudarVerbete)
-  const aberta = useCenaAbertaNaMesa()
+  const mesa = useMesaAgora()
   const [escolhendo, setEscolhendo] = useState(false)
   const cenas = sessao.liga?.cenas ?? []
   const mudarCenas = (fazer: (atuais: readonly LigaCena[]) => LigaCena[]) =>
     mudarVerbete(sessao.id, (atual) => ({ ...atual, liga: { ...(atual.liga ?? { fichas: [], cenas: [] }), cenas: fazer(atual.liga?.cenas ?? []) } }))
   const ligar = (cena: LigaCena) => mudarCenas((atuais) => (atuais.some((uma) => mesmaCena(uma, cena) && uma.pinoId === cena.pinoId) ? [...atuais] : [...atuais, cena]))
-  const abertaJaLigada = aberta !== null && cenas.some((cena) => mesmaCena(cena, aberta.alvo))
+  // Só o que está mesmo na tela conta como aberto; o último mapa (no Prelúdio de tela cheia) ainda serve para ligar.
+  const aberta = mesa.t === 'aberto' ? mesa.cena : null
+  const paraLigar = mesa.t === 'aberto' || mesa.t === 'ultimo' ? mesa.cena : null
+  const jaLigada = paraLigar !== null && cenas.some((cena) => mesmaCena(cena, paraLigar.alvo))
   return (
     <section className="pr-trilho__bloco pr-cenas-da-sessao" aria-labelledby={titulo}>
       <h3 id={titulo} className="pr-trilho__titulo">
@@ -116,11 +117,13 @@ export function CenasDaSessao({ sessao, editavel }: { sessao: Verbete; editavel:
       )}
       {editavel && (
         <div className="pr-cenas-da-sessao__acoes">
-          {aberta !== null && !abertaJaLigada && (
-            <button type="button" className="gr-bt gr-bt--latao gr-bt--p" onClick={() => ligar(aberta.alvo)}>
-              + Ligar a cena aberta ({aberta.nome})
+          {paraLigar !== null && !jaLigada && (
+            <button type="button" className="gr-bt gr-bt--latao gr-bt--p" onClick={() => ligar(paraLigar.alvo)}>
+              + Ligar {mesa.t === 'aberto' ? 'a cena aberta' : 'o último mapa aberto'} ({paraLigar.nome})
             </button>
           )}
+          {mesa.t === 'sem-mapa' && <p className="pr-quieto">Nenhum mapa aberto agora. Escolha a cena na lista de mapas.</p>}
+          {mesa.t === 'sem-salvar' && <p className="pr-quieto">O mapa aberto ({mesa.nome}) ainda não está salvo na pasta dos mapas. Salve-o para poder ligar, ou escolha outro.</p>}
           <button type="button" className="gr-bt gr-bt--fantasma gr-bt--p" onClick={() => setEscolhendo(true)}>
             + Escolher cena…
           </button>
@@ -128,10 +131,10 @@ export function CenasDaSessao({ sessao, editavel }: { sessao: Verbete; editavel:
       )}
       {escolhendo && (
         <EscolherNaMesa
+          soCena
           aoFechar={() => setEscolhendo(false)}
           aoEscolher={(alvo) => {
             setEscolhendo(false)
-            // A ficha do Livro não é cena: a escolha de ficha não entra nesta lista.
             if (alvo.tipo !== 'cena') return
             ligar(alvo.pinoId === undefined ? { chave: alvo.chave, sceneId: alvo.sceneId } : { chave: alvo.chave, sceneId: alvo.sceneId, pinoId: alvo.pinoId })
           }}

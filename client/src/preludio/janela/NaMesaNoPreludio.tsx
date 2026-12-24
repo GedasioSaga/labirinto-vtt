@@ -9,8 +9,8 @@ import './janela.css'
  * "PÔR NO MAPA" E "NA MESA" (P3 do estudo de 15/11), dentro do Prelúdio em
  * janela própria: cada seção comum de um verbete pode virar um pino ligado no
  * mapa ("!" para ler, "?" para dizer), e a lista "Na mesa" diz onde cada
- * verbete já está. Fora da janela (a tela do Prelúdio dentro da principal),
- * nada disto aparece: o mapa está por baixo, sem lugar para o clique.
+ * verbete já está. No Prelúdio de tela cheia, que cobre o mapa, "Pôr no mapa"
+ * abre o mapa e deixa a ferramenta na mão; "Na mesa" é só da janela.
  *
  * Seção de segredo não tem "Pôr no mapa" (o motivo fica escrito). Se a seção
  * já está no mapa e vira segredo, o aviso diz que o jogador passa a ler
@@ -24,6 +24,9 @@ const OPCOES: readonly { readonly kind: TipoParaOMapa; readonly rotulo: string; 
   { kind: 'exclamacao', rotulo: '! Como cenário', sub: 'O jogador lê este texto ao tocar no pino.' },
   { kind: 'interrogacao', rotulo: '? Como fala ou pista', sub: 'Vira uma entrada oculta até você dizer. Clique num ? que já existe para juntar a ele, ou noutro lugar para um ? novo.' },
 ]
+
+/** O botão parado diz por quê, no lugar dele. */
+export const SEM_RESPOSTA = 'A janela do mapa não está respondendo.'
 
 /** Um pino pode usar várias seções (as entradas do "?", P5): a chave leva a seção. */
 function chaveDoItem(item: ItemNaMesa): string {
@@ -71,8 +74,9 @@ export function PorNoMapaDaSecao({ verbete, forma, secao, compacto = false }: Po
   const idDasEscolhas = useId()
   const minha = pondo !== null && pondo.fonte.verbeteId === verbete.id && pondo.fonte.formaId === forma.id && pondo.fonte.secaoId === secao.id
   useEscCancela(minha)
-  // Fora da janela, ou num verbete que nunca vai ao jogador (a sessão), não há o que pôr no mapa.
-  if (!ligada || verbete.tipo === 'sessao') return null
+  // Um verbete que nunca vai ao jogador (a sessão) não tem o que pôr no mapa.
+  if (verbete.tipo === 'sessao') return null
+  const semResposta = ligada && !viva
   const fonte = { verbeteId: verbete.id, formaId: forma.id, secaoId: secao.id }
   return (
     <div className={`pr-por${compacto ? ' pr-por--compacto' : ''}`} onPointerDown={(evento) => evento.stopPropagation()}>
@@ -86,14 +90,15 @@ export function PorNoMapaDaSecao({ verbete, forma, secao, compacto = false }: Po
           className="gr-bt gr-bt--latao gr-bt--p"
           aria-expanded={escolhendo}
           aria-controls={idDasEscolhas}
-          disabled={!viva}
-          title={viva ? 'Põe esta seção no mapa: o pino aponta para cá, e o texto continua morando aqui.' : 'A janela do mapa não está respondendo.'}
+          disabled={semResposta}
+          title={semResposta ? SEM_RESPOSTA : 'Põe esta seção no mapa: o pino aponta para cá, e o texto continua morando aqui.'}
           onClick={() => setEscolhendo((antes) => !antes)}
         >
           Pôr no mapa
         </button>
       )}
       {secao.segredo && !compacto && <span className="pr-por__motivo">Segredo não vai ao mapa.</span>}
+      {semResposta && !secao.segredo && !compacto && <span className="pr-por__motivo">{SEM_RESPOSTA}</span>}
       {escolhendo && !secao.segredo && (
         <div id={idDasEscolhas} className="pr-por__escolhas" role="group" aria-label="Como pôr no mapa">
           {OPCOES.map((opcao) => (
@@ -136,9 +141,9 @@ export function PorNoMapaDaSecao({ verbete, forma, secao, compacto = false }: Po
           Esta seção está no mapa e virou segredo: o jogador passa a ler "Texto indisponível.". Tire o segredo ou desligue o pino no mapa.
         </p>
       )}
-      {aviso !== null && pondo === null && !compacto && itens.length === 0 && (
+      {aviso !== null && aviso.secaoId === secao.id && pondo === null && (
         <p className="pr-aviso pr-por__aviso" role="alert">
-          {aviso}
+          {aviso.motivo}
         </p>
       )}
     </div>

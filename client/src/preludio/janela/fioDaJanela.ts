@@ -1,6 +1,7 @@
 import type { Canal } from '../../net/visaoDeTeste/canal'
 import type { Personagem } from '../../lib/personagem'
 import type { LigaCena, LigaFicha } from '../../lib/preparo/tipos'
+import type { Abertura, RespostaDoNaoSalvo } from '../mesa/ponte'
 import {
   lerRecadoDaMesa,
   motivoParaOFio,
@@ -25,7 +26,8 @@ import {
  * - Ao ligar, diz `ola`: a mesa responde com o estado e o foco que esperava.
  * - Um `ping` a cada `PING_MS`; sem `pong` por `VIVA_MS`, a faixa diz que a mesa
  *   não responde (a principal recarregou, ou travou).
- * - O link de cena e pino do roteiro vira `ir-a-mesa`; a mesa confere e responde.
+ * - O link de cena e pino do roteiro vira `ir-a-mesa`; a mesa confere e responde
+ *   como foi (abriu, não deu, ou é preciso decidir o trabalho não salvo).
  * - `salvar-agora` (a principal vai fechar): grava tudo e responde `gravou`.
  */
 
@@ -34,6 +36,10 @@ export const PING_MS = 2000
 const ESPERA_DA_FICHA_MS = 15000
 export const MESA_NAO_GRAVOU_A_FICHA = 'A janela do mapa não respondeu a tempo. A ficha pode não ter sido gravada: confira na pasta.'
 export const VIVA_MS = 6000
+/** Quanto o link espera a mesa abrir o mapa: a leitura, a tela do editor e a cena (`irParaAMesa.ts`) cabem aqui. */
+const ESPERA_DO_MAPA_MS = 30_000
+const MESA_SUMIU = 'A janela do mapa não está respondendo.'
+const MESA_NAO_ABRIU_A_TEMPO = 'O mapa não abriu a tempo. Veja a janela do mapa.'
 
 export interface DepsDoFio {
   sessao: string
@@ -55,8 +61,8 @@ export interface DepsDoFio {
 }
 
 export interface FioDoPreludio {
-  /** O link do roteiro: a mesa leva o mapa até a cena e o pino. */
-  irAMesa(alvo: LigaCena): void
+  /** O link do roteiro: a mesa leva o mapa até a cena e o pino, e responde como foi. */
+  irAMesa(alvo: LigaCena, naoSalvo?: RespostaDoNaoSalvo): Promise<Abertura>
   /** Esta janela gravou algo em preparo/: a mesa relê. */
   avisarMudanca(mudanca: MudancaNoPreparo): void
   /** "Pôr no mapa" (P3): a mesa espera o clique do mestre. Devolve o número do pedido. */
@@ -80,6 +86,8 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
   let pedidos = 0
   /** Os "gravar-ficha" esperando a `resposta` da mesa, pelo número do pedido. */
   const esperandoFicha = new Map<number, (motivo: string | null) => void>()
+  /** Os "ir-a-mesa" esperando a mesa abrir o mapa. */
+  const esperandoMapa = new Map<number, (abertura: Abertura) => void>()
 
   const enviar = (corpo: CorpoDoPedido) => {
     if (ligado) deps.canal.enviar(pedidoDoPreludio(deps.sessao, corpo))
@@ -89,6 +97,7 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
     if (agoraViva === viva) return
     viva = agoraViva
     deps.aoViva(viva)
+    if (!viva) for (const responder of [...esperandoMapa.values()]) responder({ t: 'falhou', motivo: MESA_SUMIU })
   }
 
   const pararDeOuvir = deps.canal.ouvir((dado) => {
@@ -118,9 +127,15 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
           daFicha(recado.ok ? null : (recado.motivo ?? 'A mesa não gravou a ficha.'))
           return
         }
-        deps.aoAviso(recado.ok ? null : (recado.motivo ?? 'A mesa não abriu este link.'))
+        const motivo = recado.ok ? null : (recado.motivo ?? 'A mesa não abriu este link.')
+        const doMapa = esperandoMapa.get(recado.pedido)
+        if (doMapa !== undefined) doMapa(motivo === null ? { t: 'abriu' } : { t: 'falhou', motivo })
+        else deps.aoAviso(motivo)
         return
       }
+      case 'precisa-decidir':
+        esperandoMapa.get(recado.pedido)?.({ t: 'decidir', mapa: recado.mapa })
+        return
       case 'mudou':
         deps.aoMudar(recado.mudanca)
         return
@@ -143,9 +158,23 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
   }, PING_MS)
 
   return {
-    irAMesa(alvo) {
+    irAMesa(alvo, naoSalvo) {
       pedidos += 1
-      enviar({ tipo: 'ir-a-mesa', pedido: pedidos, alvo })
+      const pedido = pedidos
+      return new Promise<Abertura>((resolver) => {
+        const fim = (abertura: Abertura) => {
+          clearTimeout(prazo)
+          esperandoMapa.delete(pedido)
+          // A faixa da mesa diz o que não deu; abrir (ou perguntar) limpa o aviso velho.
+          deps.aoAviso(abertura.t === 'falhou' ? abertura.motivo : null)
+          resolver(abertura)
+        }
+        const prazo = setTimeout(() => fim({ t: 'falhou', motivo: MESA_NAO_ABRIU_A_TEMPO }), ESPERA_DO_MAPA_MS)
+        esperandoMapa.set(pedido, fim)
+        // A mesa que já respondeu e sumiu não vai abrir nada: diz agora. A que ainda nem respondeu (a janela acabou de nascer) espera.
+        if (!viva && ultimoPong !== Number.NEGATIVE_INFINITY) fim({ t: 'falhou', motivo: MESA_SUMIU })
+        else enviar({ tipo: 'ir-a-mesa', pedido, alvo, ...(naoSalvo === undefined ? {} : { naoSalvo }) })
+      })
     },
     avisarMudanca(mudanca) {
       enviar({ tipo: 'mudou', mudanca })
@@ -186,6 +215,7 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
       ligado = false
       for (const responder of esperandoFicha.values()) responder(MESA_NAO_GRAVOU_A_FICHA)
       esperandoFicha.clear()
+      for (const responder of [...esperandoMapa.values()]) responder({ t: 'falhou', motivo: MESA_SUMIU })
       clearInterval(relogio)
       pararDeOuvir()
     },

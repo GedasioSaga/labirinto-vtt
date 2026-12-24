@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import { PAGINA_DA_JANELA_DO_PRELUDIO, SESSAO_DA_JANELA_VALIDA } from '../../lib/janelaDoPreludio'
 import { abrirCanalDoNavegador, type Canal } from '../../net/visaoDeTeste/canal'
 import { useAdventureStore } from '../../stores/adventureStore'
@@ -8,15 +9,15 @@ import { registrarSalvarNaJanela } from '../aoFechar'
 import { usePreludio } from '../estado/preludio'
 import { definirAvisoDeMudanca } from './mudancas'
 import { marcarJanelaDoPreludio, type DepsDaMesa, type FocoNoPreludio } from './portaDaJanela'
-import { PIN_NOME_MAX_LENGTH } from '../../lib/pins'
-import { quemDizEmDia, situacaoDaFonte } from '../../lib/preparo/pinoLigado'
-import { comecarColocacao, definirFimDaColocacao, terminarColocacao, useColocacaoDoPreludio } from '../../stores/colocacaoDoPreludio'
+import { definirFimDaColocacao, terminarColocacao, useColocacaoDoPreludio } from '../../stores/colocacaoDoPreludio'
 import { sceneMaps } from '../../stores/adventureStore'
 import { mapaNaMemoriaAgora } from '../mesa/catalogo'
+import { temEndereco, useMapaNaTela } from '../mesa/mapaNaTela'
+import { porSecaoNaMesa, porVerbeteNaMesa } from './porNaMesa'
 import { lerCenarioAgora, type FimDoLerAgora } from '../../stores/mesaDoPino'
-import type { LigaCena, LigaFicha } from '../../lib/preparo/tipos'
+import type { LigaCena } from '../../lib/preparo/tipos'
 import type { Pin } from '../../types/map'
-import { gravarFichaPelaMesa, prepararVerbeteNaMesa } from './verbeteNaMesa'
+import { gravarFichaPelaMesa } from './verbeteNaMesa'
 import {
   idDoMapaParaOFio,
   lerPedidoDoPreludio,
@@ -26,14 +27,11 @@ import {
   nomeDoCanal,
   nomeParaOFio,
   recadoDaMesa,
-  type ComoVaiAoMapa,
   type CorpoDoRecado,
   type EstadoDaMesa,
   type ItemNaMesa,
   type PedidoDoPreludio,
   type SecaoParaOMapa,
-  type TipoParaOMapa,
-  type VerbeteParaOMapa,
 } from './protocolo'
 
 /**
@@ -100,8 +98,18 @@ function nomeDoPino(nome: string | undefined, tipo: string): string {
   return tipo === 'interrogacao' ? 'Pino ?' : tipo === 'exclamacao' ? 'Pino !' : 'Pino sem nome'
 }
 
-/** O que está em jogo na mesa agora, no tamanho do fio. */
+const SEM_MAPA: EstadoDaMesa = { mapa: null, cena: null, pino: null }
+
+/** A chave do mapa que está na tela, se um link pode achá-lo depois; `null` = nenhum mapa, ou um que não mora na pasta dos mapas. */
+function chaveNaTela(): string | null {
+  const { editor, caminho } = useMapaNaTela.getState()
+  const chave = editor ? idDoMapaParaOFio(mapaNaMemoriaAgora()?.chave) : null
+  return chave !== null && temEndereco(caminho, chave) ? chave : null
+}
+
+/** O que está em jogo na mesa agora, no tamanho do fio. Fora do editor não há mapa aberto, mesmo com o último ainda na memória. */
 export function estadoDaMesaAgora(): EstadoDaMesa {
+  if (!useMapaNaTela.getState().editor) return SEM_MAPA
   const { map, selection, selectedPinId } = useMapStore.getState()
   const { adventure, activeSceneId } = useAdventureStore.getState()
   const cena = adventure?.scenes.find((uma) => uma.id === activeSceneId)
@@ -110,7 +118,7 @@ export function estadoDaMesaAgora(): EstadoDaMesa {
   const pinoId = selectedPinId ?? (unico?.kind === 'pin' ? unico.id : null)
   const pino = pinoId === null ? undefined : map.pins.find((um) => um.id === pinoId)
   return {
-    mapa: { nome: nomeParaOFio(map.name.trim() || 'Mapa sem nome'), chave: idDoMapaParaOFio(mapaNaMemoriaAgora()?.chave) },
+    mapa: { nome: nomeParaOFio(map.name.trim() || 'Mapa sem nome'), chave: chaveNaTela() },
     cena: cena === undefined ? null : { id: cena.id, nome: nomeParaOFio(cena.name.trim() || 'Cena sem nome') },
     pino: pino === undefined ? null : { id: pino.id, nome: nomeParaOFio(nomeDoPino(pino.nome, pino.kind)) },
   }
@@ -138,7 +146,7 @@ function secoesDoPino(pin: Pin): SecaoParaOMapa[] {
  * de fora (a lista inteira seria recusada do outro lado).
  */
 export function itensNaMesaAgora(): ItemNaMesa[] {
-  const chave = idDoMapaParaOFio(mapaNaMemoriaAgora()?.chave)
+  const chave = chaveNaTela()
   if (chave === null) return []
   const aventura = useAdventureStore.getState()
   const nomeDaCena = (sceneId: string) => aventura.adventure?.scenes.find((cena) => cena.id === sceneId)?.name ?? ''
@@ -170,7 +178,7 @@ export function itensNaMesaAgora(): ItemNaMesa[] {
  * seção), nunca o que viesse pelo fio; quem confere a cena de cada jogador é o host.
  */
 export function lerAgoraPeloPreludio(alvo: LigaCena): FimDoLerAgora {
-  const chave = idDoMapaParaOFio(mapaNaMemoriaAgora()?.chave)
+  const chave = chaveNaTela()
   if (chave === null || chave !== alvo.chave) return { ok: false, motivo: 'Este pino não está no mapa aberto. Use Mostrar no mapa antes.' }
   let pin: Pin | undefined
   for (const [sceneId, mapa] of sceneMaps(useAdventureStore.getState(), useMapStore.getState().map)) {
@@ -179,6 +187,14 @@ export function lerAgoraPeloPreludio(alvo: LigaCena): FimDoLerAgora {
   if (pin === undefined) return { ok: false, motivo: 'O pino não está mais no mapa.' }
   if (pin.kind !== 'exclamacao') return { ok: false, motivo: 'Ler agora é do ! (cenário).' }
   return lerCenarioAgora(pin, null)
+}
+
+/** O mestre clicou na janela do Prelúdio, e o resultado (o mapa aberto, a ferramenta na mão) está nesta: ela vem para a frente. */
+function trazerParaAFrente(): void {
+  if (!isTauri()) return
+  const janela = getCurrentWindow()
+  // Sem a permissão do sistema a janela só não vem sozinha; o que ela mostra está certo do mesmo jeito.
+  void janela.unminimize().then(() => janela.setFocus()).catch(() => undefined)
 }
 
 function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
@@ -280,9 +296,16 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
           enviar({ tipo: 'resposta', pedido: pedido.pedido, ok: false, motivo: 'A mesa ainda não está pronta.' })
           return
         }
-        // A mesma porta dos links do Livro: abre o mapa (perguntando antes, se há trabalho não salvo), a cena e o pino.
-        deps.abrirNaMesa(pedido.alvo)
-        enviar({ tipo: 'resposta', pedido: pedido.pedido, ok: true, motivo: null })
+        // A mesma porta dos links do Livro. O trabalho não salvo volta como pergunta: quem clicou está na outra janela.
+        const numero = pedido.pedido
+        void deps.abrirNaMesa(pedido.alvo, pedido.naoSalvo ?? 'devolver').then((abertura) => {
+          if (abertura.t === 'decidir') {
+            enviar({ tipo: 'precisa-decidir', pedido: numero, mapa: nomeParaOFio(abertura.mapa) })
+            return
+          }
+          if (abertura.t === 'abriu') trazerParaAFrente()
+          enviar({ tipo: 'resposta', pedido: numero, ok: abertura.t === 'abriu', motivo: abertura.t === 'falhou' ? motivoParaOFio(abertura.motivo) : null })
+        })
         return
       }
       case 'mudou':
@@ -293,7 +316,7 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
         esperandoGravacao.delete(pedido.pedido)
         return
       case 'por-no-mapa':
-        void porNoMapa(pedido.pedido, pedido.fonte, pedido.kind)
+        void porSecaoNaMesa(pedido.pedido, pedido.fonte, pedido.kind).then((motivo) => contarOPor(pedido.pedido, motivo))
         return
       case 'cancelar-por':
         if (useColocacaoDoPreludio.getState().pendente?.pedido === pedido.pedido) terminarColocacao('cancelado')
@@ -304,7 +327,7 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
         return
       }
       case 'por-verbete':
-        void porVerbeteNoMapa(pedido.pedido, pedido.fonte, pedido.como, pedido.ficha)
+        void porVerbeteNaMesa(pedido.pedido, pedido.fonte, pedido.como, pedido.ficha).then((motivo) => contarOPor(pedido.pedido, motivo))
         return
       case 'gravar-ficha': {
         const numero = pedido.pedido
@@ -316,52 +339,10 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
     }
   }
 
-  /** "PÔR NO MAPA" POR TIPO (E3): a mesa prepara o verbete inteiro (`verbeteNaMesa.ts`) e põe a ferramenta na mão. */
-  const porVerbeteNoMapa = async (pedido: number, fonte: VerbeteParaOMapa, como: ComoVaiAoMapa, ficha: LigaFicha | null) => {
-    const preparado = await prepararVerbeteNaMesa(fonte, como, ficha)
-    if (!preparado.ok) {
-      enviar({ tipo: 'pondo', pedido, andamento: 'recusado', motivo: motivoParaOFio(preparado.motivo) })
-      return
-    }
-    comecarColocacao({ pedido, kind: 'exclamacao', nome: preparado.nome, coisa: preparado.coisa })
-    enviar({ tipo: 'pondo', pedido, andamento: 'esperando', motivo: null })
-  }
-
-  /**
-   * "PÔR NO MAPA" (P3): a mesa lê a seção do disco, no próprio verbete (o
-   * texto nunca vem pelo fio), confere que existe e não é segredo, e põe a
-   * ferramenta Pino na mão esperando o clique do mestre.
-   */
-  const porNoMapa = async (pedido: number, fonte: SecaoParaOMapa, kind: TipoParaOMapa) => {
-    const recusar = (motivo: string) => enviar({ tipo: 'pondo', pedido, andamento: 'recusado', motivo: motivoParaOFio(motivo) })
-    const preludio = usePreludio.getState()
-    if (preludio.carga.t === 'pronta') await preludio.relerDoDisco({ o: 'verbete', id: fonte.verbeteId })
-    else await preludio.carregar()
-    const { carga, verbetes } = usePreludio.getState()
-    if (carga.t !== 'pronta') {
-      recusar('A janela do mapa não conseguiu ler o Prelúdio.')
-      return
-    }
-    const situacao = situacaoDaFonte(fonte, verbetes)
-    if (situacao.t === 'sumiu') {
-      recusar(situacao.o === 'verbete' ? 'Este verbete ainda não está no disco. Espere o Prelúdio gravar e tente de novo.' : 'Esta seção ainda não está no disco. Espere o Prelúdio gravar e tente de novo.')
-      return
-    }
-    if (situacao.t === 'segredo') {
-      recusar('Seção de segredo não vai ao mapa.')
-      return
-    }
-    // "?" da seção de um Personagem (P5): a entrada nasce "Fala", dita por ele.
-    const quem = kind === 'interrogacao' ? quemDizEmDia(fonte.verbeteId, verbetes) : null
-    comecarColocacao({
-      pedido,
-      fonte: { ...fonte, verbete: situacao.verbete, secao: situacao.secao },
-      kind,
-      texto: situacao.texto,
-      nome: situacao.verbete.slice(0, PIN_NOME_MAX_LENGTH).trim(),
-      ...(quem === null ? {} : { quem: { verbeteId: fonte.verbeteId, nome: quem } }),
-    })
-    enviar({ tipo: 'pondo', pedido, andamento: 'esperando', motivo: null })
+  /** O "Pôr no mapa" preparado (`porNaMesa.ts`): esperando o clique do mestre, ou o motivo da recusa. */
+  const contarOPor = (pedido: number, motivo: string | null) => {
+    if (motivo === null) trazerParaAFrente()
+    enviar({ tipo: 'pondo', pedido, andamento: motivo === null ? 'esperando' : 'recusado', motivo: motivo === null ? null : motivoParaOFio(motivo) })
   }
   definirFimDaColocacao((pedido, fim) => {
     if (aberta) enviar({ tipo: 'pondo', pedido, andamento: fim, motivo: null })
@@ -392,6 +373,8 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
   }
   useMapStore.subscribe(conferirLojas)
   useAdventureStore.subscribe(conferirLojas)
+  // Voltar ao menu não mexe nas lojas do mapa: é a tela que diz que ele fechou.
+  useMapaNaTela.subscribe(agendarEstado)
 
   const pararDeVigiarPopup = () => {
     if (vigiaDoPopup !== null) clearInterval(vigiaDoPopup)

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { LabyrinthMark } from '../components/icons'
 import { ROTULO_DO_TIPO } from '../lib/preparo/enciclopedia'
 import { esquecerTabelaDeMidia } from '../lib/preparo/quadros'
-import type { Campanha, LigaCena } from '../lib/preparo/tipos'
+import type { Campanha } from '../lib/preparo/tipos'
 import { BuscaGeral } from './busca/BuscaGeral'
 import { PainelDaCopia } from './copia/PainelDaCopia'
 import { precarregarEditor } from './editor/sobDemanda'
@@ -19,7 +19,8 @@ import { useCatalogoDaMesa } from './mesa/catalogo'
 import { useQuadros } from './quadro/estadoDosQuadros'
 import { Quadros } from './quadro/Quadros'
 import { precarregarQuadro } from './quadro/sobDemanda'
-import { definirAberturaNaMesa } from './mesa/ponte'
+import { PerguntasDaMesa } from './mesa/PerguntasDaMesa'
+import { definirAberturaNaMesa, type Abertura, type AbrirNaMesa } from './mesa/ponte'
 import { Sessoes } from './sessoes/Sessoes'
 import { LinhaDoTempo } from './tempo/LinhaDoTempo'
 import { TITULO_DO_PRELUDIO } from './textos'
@@ -30,7 +31,7 @@ import './preludio.css'
 interface TelaDoPreludioProps {
   onBack: () => void
   /** Abre o mapa do link na cena e no pino (o App sabe trocar de mapa); sem ela, o link de cena só não abre. */
-  aoAbrirNaMesa?: (alvo: LigaCena) => void
+  aoAbrirNaMesa?: AbrirNaMesa
   /**
    * PRELÚDIO EM JANELA PRÓPRIA (P1): não há menu para onde voltar, e importar do
    * Grimório e a cópia no Google Drive ficam no Prelúdio da janela principal
@@ -229,7 +230,8 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
   })
   const temPorta = aoAbrirNaMesa !== undefined
   useEffect(() => {
-    definirAberturaNaMesa(temPorta ? (alvo) => abrirNaMesa.current?.(alvo) : null)
+    const semPorta: Promise<Abertura> = Promise.resolve({ t: 'falhou', motivo: 'O mapa só abre pelo programa do Labirinto.' })
+    definirAberturaNaMesa(temPorta ? (alvo, naoSalvo) => abrirNaMesa.current?.(alvo, naoSalvo) ?? semPorta : null)
     return () => definirAberturaNaMesa(null)
   }, [temPorta])
 
@@ -408,6 +410,7 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
         </main>
       </div>
       {buscando && <BuscaGeral aoFechar={() => setBuscando(false)} />}
+      <PerguntasDaMesa />
     </div>
   )
 }

@@ -1,0 +1,55 @@
+import { PIN_NOME_MAX_LENGTH } from '../../lib/pins'
+import { quemDizEmDia, situacaoDaFonte } from '../../lib/preparo/pinoLigado'
+import type { LigaFicha } from '../../lib/preparo/tipos'
+import { comecarColocacao } from '../../stores/colocacaoDoPreludio'
+import { usePreludio } from '../estado/preludio'
+import { useMapaNaTela } from '../mesa/mapaNaTela'
+import type { ComoVaiAoMapa, SecaoParaOMapa, TipoParaOMapa, VerbeteParaOMapa } from './protocolo'
+import { prepararVerbeteNaMesa } from './verbeteNaMesa'
+
+/**
+ * "PÔR NO MAPA", do lado do mapa: confere, prepara e põe a ferramenta na mão do
+ * mestre, esperando o clique. O mesmo caminho para os dois Prelúdios: a janela
+ * própria pede pelo fio (`mesaDoPreludio.ts`), e o de tela cheia chama daqui
+ * depois de abrir o mapa (`mesaNaJanela.ts`). Devolve o motivo da recusa;
+ * `null` = esperando o clique.
+ */
+
+const SEM_MAPA = 'Nenhum mapa aberto. Escolha um mapa e ele abre pronto para o clique.'
+
+function haMapaNaTela(): boolean {
+  return useMapaNaTela.getState().editor
+}
+
+/** O verbete inteiro, pelo tipo (E3): a mesa prepara a ficha, o item ou a imagem (`verbeteNaMesa.ts`). */
+export async function porVerbeteNaMesa(pedido: number, fonte: VerbeteParaOMapa, como: ComoVaiAoMapa, ficha: LigaFicha | null): Promise<string | null> {
+  if (!haMapaNaTela()) return SEM_MAPA
+  const preparado = await prepararVerbeteNaMesa(fonte, como, ficha)
+  if (!preparado.ok) return preparado.motivo
+  comecarColocacao({ pedido, kind: 'exclamacao', nome: preparado.nome, coisa: preparado.coisa })
+  return null
+}
+
+/** Uma seção (P3): lida do disco, no próprio verbete (o texto nunca vem de quem pede), conferindo que existe e não é segredo. */
+export async function porSecaoNaMesa(pedido: number, fonte: SecaoParaOMapa, kind: TipoParaOMapa): Promise<string | null> {
+  if (!haMapaNaTela()) return SEM_MAPA
+  const preludio = usePreludio.getState()
+  if (preludio.carga.t === 'pronta') await preludio.relerDoDisco({ o: 'verbete', id: fonte.verbeteId })
+  else await preludio.carregar()
+  const { carga, verbetes } = usePreludio.getState()
+  if (carga.t !== 'pronta') return 'A janela do mapa não conseguiu ler o Prelúdio.'
+  const situacao = situacaoDaFonte(fonte, verbetes)
+  if (situacao.t === 'sumiu') return `${situacao.o === 'verbete' ? 'Este verbete' : 'Esta seção'} ainda não está no disco. Espere o Prelúdio gravar e tente de novo.`
+  if (situacao.t === 'segredo') return 'Seção de segredo não vai ao mapa.'
+  // "?" da seção de um Personagem (P5): a entrada nasce "Fala", dita por ele.
+  const quem = kind === 'interrogacao' ? quemDizEmDia(fonte.verbeteId, verbetes) : null
+  comecarColocacao({
+    pedido,
+    fonte: { ...fonte, verbete: situacao.verbete, secao: situacao.secao },
+    kind,
+    texto: situacao.texto,
+    nome: situacao.verbete.slice(0, PIN_NOME_MAX_LENGTH).trim(),
+    ...(quem === null ? {} : { quem: { verbeteId: fonte.verbeteId, nome: quem } }),
+  })
+  return null
+}

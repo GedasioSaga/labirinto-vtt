@@ -6,6 +6,7 @@ import { useAdventureStore } from '../../stores/adventureStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import { cenaDoLinkNaAventura } from './catalogo'
+import type { Abertura, NaoSalvo } from './ponte'
 
 /**
  * O LINK DO ROTEIRO ABRE A MESA (plano §2, "Como liga com o Labirinto"): pela
@@ -26,7 +27,11 @@ export interface PonteDaMesa {
    * pedido cedo demais virava o enquadramento do mapa inteiro.
    */
   readonly irAoEditor: () => Promise<void>
-  /** Com trabalho não salvo em outro mapa, pergunta antes; roda `seguir` se puder. */
+  /** O nome do mapa aberto, se ele tem trabalho não salvo; `null` = pode trocar sem perder nada. */
+  readonly comTrabalhoNaoSalvo: () => string | null
+  /** Grava o mapa aberto (o mesmo do Ctrl+S); rejeita se não gravou. */
+  readonly salvar: () => Promise<void>
+  /** Com trabalho não salvo em outro mapa, pergunta antes, na janela do mapa; roda `seguir` se puder. */
   readonly antesDeTrocar: (seguir: () => Promise<void>) => void
   readonly avisar: (texto: string, tipo: 'info' | 'error') => void
 }
@@ -112,36 +117,48 @@ export async function irNaCena(alvo: LigaCena): Promise<string | null> {
   return null
 }
 
-/** Do Prelúdio (ou do Roteiro, para outro mapa): abre o mapa pela chave e vai à cena e ao pino. */
-export function abrirNaMesa(alvo: LigaCena, ponte: PonteDaMesa): void {
-  void (async () => {
+/**
+ * Do Prelúdio (ou do Roteiro, para outro mapa): abre o mapa pela chave e vai à
+ * cena e ao pino. O mapa que já está aberto nem passa pelo disco. Se OUTRO mapa
+ * tem trabalho não salvo, `naoSalvo` diz quem pergunta, ou traz a resposta.
+ */
+export async function abrirNaMesa(alvo: LigaCena, ponte: PonteDaMesa, naoSalvo: NaoSalvo = 'perguntar-aqui'): Promise<Abertura> {
+  const falhou = (motivo: string): Abertura => {
+    ponte.avisar(motivo, 'error')
+    return { t: 'falhou', motivo }
+  }
+  const abrir = async (caminho: string | null): Promise<Abertura> => {
     try {
-      const mapa = (await listSavedMaps()).find((entrada) => entrada.id === alvo.chave)
-      if (mapa === undefined) {
-        ponte.avisar('O mapa deste link não existe mais.', 'error')
-        return
-      }
-      if (mapa.damaged === true) {
-        ponte.avisar('O mapa deste link não abriu: o arquivo dele está danificado.', 'error')
-        return
-      }
-      const mesmo = (await chaveDoMapaAberto(ponte.caminhoAberto())) === alvo.chave
-      const seguir = async () => {
-        try {
-          if (!mesmo) await ponte.abrirArquivo(mapa.path)
-          await esperarOMapa(ponte)
-          const aviso = await irNaCena(alvo)
-          if (aviso !== null) ponte.avisar(aviso, 'error')
-        } catch (erro) {
-          ponte.avisar(`Não deu para abrir o mapa: ${erro instanceof Error ? erro.message : String(erro)}`, 'error')
-        }
-      }
-      if (mesmo) await seguir()
-      else ponte.antesDeTrocar(seguir)
+      if (caminho !== null) await ponte.abrirArquivo(caminho)
+      await esperarOMapa(ponte)
+      const aviso = await irNaCena(alvo)
+      return aviso === null ? { t: 'abriu' } : falhou(aviso)
     } catch (erro) {
-      ponte.avisar(`Não deu para achar o mapa: ${erro instanceof Error ? erro.message : String(erro)}`, 'error')
+      return falhou(`Não deu para abrir o mapa: ${erro instanceof Error ? erro.message : String(erro)}`)
     }
-  })()
+  }
+  try {
+    if ((await chaveDoMapaAberto(ponte.caminhoAberto())) === alvo.chave) return await abrir(null)
+    const mapa = (await listSavedMaps()).find((entrada) => entrada.id === alvo.chave)
+    if (mapa === undefined) return falhou('O mapa deste link não existe mais.')
+    if (mapa.damaged === true) return falhou('O mapa deste link não abriu: o arquivo dele está danificado.')
+    const aberto = ponte.comTrabalhoNaoSalvo()
+    if (aberto !== null && naoSalvo === 'devolver') return { t: 'decidir', mapa: aberto }
+    if (aberto !== null && naoSalvo === 'perguntar-aqui') {
+      ponte.antesDeTrocar(async () => void (await abrir(mapa.path)))
+      return { t: 'decidir', mapa: aberto }
+    }
+    if (aberto !== null && naoSalvo === 'salvar') {
+      try {
+        await ponte.salvar()
+      } catch (erro) {
+        return falhou(`O mapa ${aberto} não foi salvo, e por isso o outro não abriu: ${erro instanceof Error ? erro.message : String(erro)}`)
+      }
+    }
+    return await abrir(mapa.path)
+  } catch (erro) {
+    return falhou(`Não deu para achar o mapa: ${erro instanceof Error ? erro.message : String(erro)}`)
+  }
 }
 
 /**

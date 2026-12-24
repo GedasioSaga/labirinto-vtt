@@ -1,4 +1,4 @@
-import type { LigaCena } from '../../lib/preparo/tipos'
+import type { AbrirNaMesa } from '../mesa/ponte'
 import type { AbaDoVerbete } from './protocolo'
 
 /**
@@ -16,8 +16,8 @@ export interface FocoNoPreludio {
 
 /** O que só o App sabe fazer pela janela do Prelúdio. */
 export interface DepsDaMesa {
-  /** Abre o mapa do link na cena e no pino (perguntando antes, se há trabalho não salvo). */
-  readonly abrirNaMesa: (alvo: LigaCena) => void
+  /** Abre o mapa do link na cena e no pino. Com trabalho não salvo em outro mapa, faz o que `naoSalvo` diz (o padrão pergunta aqui mesmo). */
+  readonly abrirNaMesa: AbrirNaMesa
   readonly avisar: (texto: string) => void
 }
 
