@@ -100,7 +100,8 @@ describe('a conta do ritmo', () => {
         }
       }
     }
-  })
+    // São milhares de trios: com a máquina cheia passa dos 5 s de fábrica.
+  }, 60_000)
 })
 
 describe('o ritmo no arquivo e no jogador', () => {
