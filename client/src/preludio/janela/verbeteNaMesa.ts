@@ -136,14 +136,14 @@ export async function prepararVerbeteNaMesa(fonte: VerbeteParaOMapa, como: ComoV
     }
     const noMapa = itemDoAcervoNoMapa(itemParaDar(item, useAcervoDeItensStore.getState().itens))
     if (noMapa === null) return { ok: false, motivo: 'O item precisa de um nome para ir ao mapa.' }
-    return { ok: true, nome, coisa: { o: 'item', item: noMapa, novoNoAcervo: existente === null } }
+    return { ok: true, nome, coisa: { o: 'item', item: { ...noMapa, doVerbete: { verbeteId: verbete.id } }, novoNoAcervo: existente === null } }
   }
 
   // Token.
   if (ficha === null) {
     const blob = await blobDaMidia(imagem)
     const foto = blob === null ? null : await talvez(() => buildTokenPhotoData(blob))
-    return { ok: true, nome, coisa: { o: 'token', characterId: null, npc: true, foto } }
+    return { ok: true, nome, coisa: { o: 'token', characterId: null, npc: true, foto, verbeteId: verbete.id } }
   }
   const pasta = useAdventureStore.getState().pasta
   if (pasta === null || pasta.pastaId !== ficha.pastaId || pasta.proprio === true) {
@@ -156,7 +156,7 @@ export async function prepararVerbeteNaMesa(fonte: VerbeteParaOMapa, como: ComoV
   }
   const personagem = pasta.personagens.find((um) => um.id === ficha.personagemId)
   if (personagem === undefined) return { ok: false, motivo: 'A ficha ligada a este verbete não está mais na pasta.' }
-  return { ok: true, nome: personagem.nome || nome, coisa: { o: 'token', characterId: personagem.id, npc: personagem.tipo === 'npc', foto: await fotoDoRetrato(personagem.retrato) } }
+  return { ok: true, nome: personagem.nome || nome, coisa: { o: 'token', characterId: personagem.id, npc: personagem.tipo === 'npc', foto: await fotoDoRetrato(personagem.retrato), ...(personagem.tipo === 'npc' ? { verbeteId: verbete.id } : {}) } }
 }
 
 /** "Virar NPC" pela mesa: a ficha entra na pasta (ou troca a de mesmo id) por `editarRpgDaPasta`, que também põe na cópia aberta. */

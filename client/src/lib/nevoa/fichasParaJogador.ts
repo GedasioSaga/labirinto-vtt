@@ -20,6 +20,8 @@ import { ehPiso } from '../pisos'
 import { FALA_MAX_LETRAS } from '../npcPatrol'
 import { lerAura } from '../auras'
 import { ehImagemDaMesa } from '../midia'
+import { itemEmDia } from '../../regras/nomeDoVerbete'
+import { leONomeDe, type LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import { fichasNaCamadaDoJogador } from './escondidoDosJogadores'
 import { movimentoParaOJogador } from '../../regras/movimento/rotulo'
 import type { MolduraNaTela, SegundaBarraNaTela } from '../../types/mapa/visualDasFichas'
@@ -87,6 +89,8 @@ interface TokenCut {
   isOwner: boolean
   /** O dono lê o nome de trabalho; o resto — a emprestada inclusive — lê o "Nome para os jogadores". */
   readsRealName: boolean
+  /** PRELÚDIO: o que ela pode ler; ausente = nada além do revelado a todos. */
+  preludio?: LeitorDoPreludio
   /** A marca do guarda que ESTE recorte decidiu; `null` = nenhuma. */
   alert: WatchAlert | null
   /** AJUDANTE CONTRATADO: o acordo da SESSÃO, só na emprestada que vai a quem a segura. */
@@ -177,7 +181,8 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   const forPlayer: Token = {
     id: token.id,
     characterId: null,
-    name: tokenAsSeenByPlayer(token, cut.readsRealName).name,
+    // PRELÚDIO: revelado só a ela, é só ela que lê o nome (a todos, o "Nome para os jogadores" já abriu).
+    name: token.nomeDoVerbete !== undefined && leONomeDe(cut.preludio, token.nomeDoVerbete) ? token.name : tokenAsSeenByPlayer(token, cut.readsRealName).name,
     x: token.x,
     y: token.y,
     size: token.size,
@@ -204,7 +209,7 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   if (cut.isOwner) {
     const mochila = readCarriedItems(token.mochila)
     // EFEITO DO ITEM (Fase 7, decisão C8): a vaga vai com a frase do efeito, nunca com as peças; o host lê as dele.
-    if (mochila !== undefined) forPlayer.mochila = mochila.map(semAsPecasDoEfeito)
+    if (mochila !== undefined) forPlayer.mochila = mochila.map((vaga) => semAsPecasDoEfeito(itemEmDia(vaga, (id) => (leONomeDe(cut.preludio, id) ? 'mostra' : 'fica'))))
     // BOLSA: mesma regra da mochila — só o dono lê quanto a ficha carrega.
     const moedas = readMoedas(token.moedas)
     if (moedas !== undefined) forPlayer.moedas = moedas

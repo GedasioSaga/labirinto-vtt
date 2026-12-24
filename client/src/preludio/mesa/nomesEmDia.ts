@@ -1,0 +1,42 @@
+import { estaNaLixeira } from '../../lib/preparo/lixeira'
+import { itemEmDia, mapaComNomesEmDia, type RumoDoNome } from '../../regras/nomeDoVerbete'
+import { soONome, type PreludioDaMesa } from '../../regras/reveladoNoPino'
+import { personagensAtivos, useAdventureStore } from '../../stores/adventureStore'
+import { useMapStore } from '../../stores/mapStore'
+import { usePreludio } from '../estado/preludio'
+
+/**
+ * OS NOMES SEGUEM O PRELÚDIO na janela do mapa (24/12/2026): revelou o verbete a
+ * todos, o item e o token dele ganham o nome sozinhos, no chão, na mochila e nas
+ * outras cenas; ocultou, voltam a não ter. Entra como mudança de fora
+ * (`applyPlayerChange`): não vira passo do Ctrl+Z.
+ *
+ * Verbete apagado (de vez ou na Lixeira): fica como estava. O que era oculto
+ * continua sem nome, e arrumar o Prelúdio não apaga o nome de item já conhecido.
+ */
+export function rumoDoNome(mesa: PreludioDaMesa | null, verbeteId: string): RumoDoNome {
+  const verbete = usePreludio.getState().verbetes.get(verbeteId)
+  if (mesa === null || verbete === undefined || estaNaLixeira(verbete)) return 'fica'
+  return mesa.quemLe(soONome(verbeteId)) === 'todos' ? 'mostra' : 'esconde'
+}
+
+export function porNomesEmDia(mesa: PreludioDaMesa | null): void {
+  if (mesa === null) return
+  const rumoDe = (verbeteId: string): RumoDoNome => rumoDoNome(mesa, verbeteId)
+  const emDia = (map: Parameters<typeof mapaComNomesEmDia>[0]) => mapaComNomesEmDia(map, rumoDe)
+  // As fichas primeiro: a mochila é delas, e o boneco no mapa só mostra (`lib/mochila/espelho.ts`).
+  const aventura = useAdventureStore.getState()
+  const mudam = personagensAtivos(aventura).filter((ficha) => ficha.mochila?.some((vaga) => itemEmDia(vaga, rumoDe) !== vaga) === true)
+  if (mudam.length > 0) {
+    aventura.ajustarPersonagens(
+      mudam.map((ficha) => ficha.id),
+      (ficha) => ({ ...ficha, mochila: ficha.mochila?.map((vaga) => itemEmDia(vaga, rumoDe)) }),
+    )
+  }
+  const mapa = useMapStore.getState()
+  if (emDia(mapa.map) !== mapa.map) mapa.applyPlayerChange(emDia)
+  const { cache, activeSceneId, applyPlayerChangeToBackgroundScene } = useAdventureStore.getState()
+  for (const [sceneId, slot] of Object.entries(cache)) {
+    if (sceneId !== activeSceneId && slot.status === 'ok' && emDia(slot.map) !== slot.map) applyPlayerChangeToBackgroundScene(sceneId, emDia)
+  }
+}

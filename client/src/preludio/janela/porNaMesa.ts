@@ -1,9 +1,12 @@
 import { PIN_NOME_MAX_LENGTH } from '../../lib/pins'
 import { quemDizEmDia, situacaoDaFonte } from '../../lib/preparo/pinoLigado'
 import type { LigaFicha } from '../../lib/preparo/tipos'
-import { comecarColocacao } from '../../stores/colocacaoDoPreludio'
+import { itemEmDia } from '../../regras/nomeDoVerbete'
+import { comecarColocacao, type CoisaDoVerbete } from '../../stores/colocacaoDoPreludio'
+import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
 import { usePreludio } from '../estado/preludio'
 import { useMapaNaTela } from '../mesa/mapaNaTela'
+import { rumoDoNome } from '../mesa/nomesEmDia'
 import { ligarReveladoNaMesa } from '../mesa/reveladoNaMesa'
 import type { ComoVaiAoMapa, SecaoParaOMapa, TipoParaOMapa, VerbeteParaOMapa } from './protocolo'
 import { prepararVerbeteNaMesa } from './verbeteNaMesa'
@@ -22,13 +25,23 @@ function haMapaNaTela(): boolean {
   return useMapaNaTela.getState().editor
 }
 
+/**
+ * O item já vai para a mão do mestre como os jogadores podem lê-lo: de verbete oculto, "Item desconhecido", com o de
+ * verdade guardado (`regras/nomeDoVerbete.ts`). Prelúdio ainda não lido por aqui: fechado, e abre sozinho.
+ */
+function comoOsJogadoresPodemLer(coisa: CoisaDoVerbete): CoisaDoVerbete {
+  if (coisa.o !== 'item') return coisa
+  const { mesa } = usePreludioNaMesa.getState()
+  return { ...coisa, item: itemEmDia(coisa.item, (verbeteId) => (rumoDoNome(mesa, verbeteId) === 'mostra' ? 'mostra' : 'esconde')) }
+}
+
 /** O verbete inteiro, pelo tipo (E3): a mesa prepara a ficha, o item ou a imagem (`verbeteNaMesa.ts`). */
 export async function porVerbeteNaMesa(pedido: number, fonte: VerbeteParaOMapa, como: ComoVaiAoMapa, ficha: LigaFicha | null): Promise<string | null> {
   if (!haMapaNaTela()) return SEM_MAPA
+  ligarReveladoNaMesa()
   const preparado = await prepararVerbeteNaMesa(fonte, como, ficha)
   if (!preparado.ok) return preparado.motivo
-  ligarReveladoNaMesa()
-  comecarColocacao({ pedido, kind: 'exclamacao', nome: preparado.nome, coisa: preparado.coisa })
+  comecarColocacao({ pedido, kind: 'exclamacao', nome: preparado.nome, coisa: comoOsJogadoresPodemLer(preparado.coisa) })
   return null
 }
 

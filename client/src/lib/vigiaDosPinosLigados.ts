@@ -4,6 +4,7 @@ import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import type { MapData } from '../types/map'
 import { temLigacaoAoPreludio } from './falasDoPino'
 import { preparoLigado } from './preparo/chave'
+import { temNomeDoVerbete } from '../regras/nomeDoVerbete'
 
 /**
  * A PORTA DO PINO LIGADO AO PRELÚDIO no pacote principal (P3): pequena de
@@ -18,8 +19,9 @@ import { preparoLigado } from './preparo/chave'
  * Devolve o cancelamento.
  */
 
+/** Também o item e o token postos pelo Prelúdio: o nome deles segue o verbete. */
 function temPinoLigado(map: MapData): boolean {
-  return map.pins.some(temLigacaoAoPreludio)
+  return map.pins.some(temLigacaoAoPreludio) || temNomeDoVerbete(map)
 }
 
 let baixou = false
@@ -52,7 +54,7 @@ export function vigiarPinosLigados(): () => void {
     if (algum) baixar()
   }
   const pararMapa = useMapStore.subscribe((estado, antes) => {
-    if (estado.map.pins !== antes.map.pins) conferir()
+    if (estado.map.pins !== antes.map.pins || estado.map.props !== antes.map.props || estado.map.tokens !== antes.map.tokens) conferir()
   })
   const pararAventura = useAdventureStore.subscribe((estado, antes) => {
     if (estado.cache !== antes.cache) conferir()

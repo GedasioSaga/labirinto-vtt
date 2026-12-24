@@ -27,13 +27,14 @@ import { useToastStore } from './toastStore'
 /**
  * O VERBETE INTEIRO no mapa (E3, 16/11): já preparado pela mesa
  * (`preludio/janela/verbeteNaMesa.ts`), espera só o clique.
- * - `token`: o Personagem, ligado à ficha de NPC (`characterId`) ou sem ficha.
+ * - `token`: o Personagem, ligado à ficha de NPC (`characterId`) ou sem ficha. Com `verbeteId`, nasce sem nome para
+ *   os jogadores, e o nome aparece quando o verbete for revelado (`regras/nomeDoVerbete.ts`).
  * - `item`: o pino de item pegável com o item do Acervo (criado ou o de mesmo nome);
  *   sem imagem, a estrela brilhando no chão (`estrelaDaColocacao`).
  * - `lugar`: o "!" com o texto do verbete e a imagem que pode ir ao jogador.
  */
 export type CoisaDoVerbete =
-  | { readonly o: 'token'; readonly characterId: string | null; readonly npc: boolean; readonly foto: string | null }
+  | { readonly o: 'token'; readonly characterId: string | null; readonly npc: boolean; readonly foto: string | null; readonly verbeteId?: string }
   | { readonly o: 'item'; readonly item: PinItem; readonly novoNoAcervo: boolean }
   | { readonly o: 'lugar'; readonly texto: string; readonly imagem: string | null; readonly fonte?: FonteNoPreludio }
 
@@ -214,7 +215,7 @@ export function porTokenDaColocacao(pin: Pin): boolean {
   const { coisa } = pendente
   const { map, pisoAtivo } = useMapStore.getState()
   const at = snapPointForTarget('token', map.gridShape, pin.x, pin.y, map.grid)
-  const id = criarToken(pendente.nome.trim() || 'Personagem', { at, imageData: coisa.foto, npc: coisa.npc, piso: pisoAtivo, ...(coisa.characterId === null ? {} : { characterId: coisa.characterId }) }, null)
+  const id = criarToken(pendente.nome.trim() || 'Personagem', { at, imageData: coisa.foto, npc: coisa.npc, piso: pisoAtivo, ...(coisa.characterId === null ? {} : { characterId: coisa.characterId }), ...(coisa.verbeteId === undefined ? {} : { nomeDoVerbete: coisa.verbeteId }) }, null)
   if (id === null) return true
   terminarColocacao('posto')
   return true

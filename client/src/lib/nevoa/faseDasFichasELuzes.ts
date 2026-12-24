@@ -70,6 +70,7 @@ export function faseDasFichasELuzes(ctx: {
   pastilhas: PlayerOnlyView['pastilhas']
   pinoOf: PlayerOnlyView['pinoOf']
   playerId: PlayerOnlyView['playerId']
+  preludio: PlayerOnlyView['preludio']
   radiusOf: ReturnType<typeof faseDasSalasSecretas>['radiusOf']
   raioNormalDe: ReturnType<typeof faseDasSalasSecretas>['raioNormalDe']
   regioesNaCamada: ReturnType<typeof faseDasCamadasEDosOlhos>['regioesNaCamada']
@@ -81,7 +82,7 @@ export function faseDasFichasELuzes(ctx: {
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
   watchTargets: ReadonlySet<string> | undefined
 }) {
-  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, companionOf, fichasDeJogador, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, olhoDeCima, owned, ownTokens, pastilhas, pinoOf, playerId, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets } = ctx
+  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, companionOf, fichasDeJogador, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, olhoDeCima, owned, ownTokens, pastilhas, pinoOf, playerId, preludio, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets } = ctx
 
 
   /**
@@ -396,6 +397,7 @@ export function faseDasFichasELuzes(ctx: {
       isOwner: own,
       // Emprestada: o jogador lê o nome que a MESA lê. O de trabalho é do mestre.
       readsRealName: own && contrato === undefined,
+      preludio,
       alert,
       contract: playerId === undefined ? undefined : contrato,
       // Sem `fichasDoPersonagem` (tela da mesa, recorte de conferência), nenhuma exceção: a regra de antes.

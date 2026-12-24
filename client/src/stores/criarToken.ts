@@ -36,6 +36,8 @@ export interface OpcoesDaFichaNova {
   image?: string | null
   imageData?: string | null
   npc?: boolean
+  /** O verbete do Prelúdio dono do nome: nasce sem nome para os jogadores, até ele ser revelado (`regras/nomeDoVerbete.ts`). */
+  nomeDoVerbete?: string
   /** A ficha de personagem ligada (`Token.characterId`); ausente = sem personagem. */
   characterId?: string
   /** O piso em edição; ausente ou 0 = o térreo (o campo não é gravado). */
@@ -120,6 +122,7 @@ export function criarToken(name: string, opts: OpcoesDaFichaNova, vista: Tamanho
     // Só grava a marca quando ela vale: ficha comum continua sem o campo,
     // igual ao mapa salvo antes dele existir.
     ...(opts.npc === true ? { npc: true } : {}),
+    ...(opts.nomeDoVerbete === undefined ? {} : { publicName: null, nomeDoVerbete: opts.nomeDoVerbete }),
     ...(opts.piso !== undefined && opts.piso !== 0 ? { piso: opts.piso } : {}),
     ...(opts.mochila !== undefined && opts.mochila.length > 0 ? { mochila: opts.mochila } : {}),
     ...(opts.moedas !== undefined ? { moedas: opts.moedas } : {}),

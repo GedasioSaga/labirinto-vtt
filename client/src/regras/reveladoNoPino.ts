@@ -1,6 +1,7 @@
 import type { FalaDoPino } from '../types/cenarioEFalas'
 import type { FonteNoPreludio, Pin } from '../types/map'
 import { PIN_NOME_MAX_LENGTH } from '../lib/pins'
+import { itemEmDia } from './nomeDoVerbete'
 
 /**
  * UMA REGRA SÓ PARA MOSTRAR AO JOGADOR (24/12/2026): o que é do Prelúdio (o
@@ -131,7 +132,10 @@ export function falaComoElaLe(fala: FalaDoPino, leitor: LeitorDoPreludio | undef
  * ela não pode ler sai do pino antes de qualquer outra regra (perto, "Ao
  * chegar", falas): elas só TIRAM do que passou por aqui.
  */
-export function pinoComoElaLe(pin: Pin, leitor: LeitorDoPreludio | undefined): Pin {
+export function pinoComoElaLe(bruto: Pin, leitor: LeitorDoPreludio | undefined): Pin {
+  // O item de um verbete revelado só a ela: o nome aparece para ela. A todos, ele já está no próprio item.
+  const item = bruto.item === undefined ? undefined : itemEmDia(bruto.item, (id) => (leONomeDe(leitor, id) ? 'mostra' : 'fica'))
+  const pin = item === bruto.item ? bruto : { ...bruto, item }
   const comFalas = comONomeDela(comAsFalasDela(pin, leitor), pin, leitor)
   if (pin.fonte === undefined) return comFalas
   const le = leituraDaFonte(leitor, pin.fonte)

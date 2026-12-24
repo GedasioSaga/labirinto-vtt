@@ -92,6 +92,17 @@ export interface DadosDoItem {
    * diferiam do Acervo. Mostrado embaixo do item. Só o mestre escreve. Ausente = nenhum.
    */
   notaDaVaga?: string
+  /**
+   * ITEM DE UM VERBETE DO PRELÚDIO (24/12/2026, `regras/nomeDoVerbete.ts`): só do mestre, nunca vai no fio nem à nuvem
+   * (`semAsPecasDoEfeito`). Ausente = o item não segue verbete nenhum, sem migração.
+   */
+  doVerbete?: ItemDoVerbete
+}
+
+/** `guardado`: o item de verdade enquanto o verbete está oculto; ausente = já revelado, e o item é ele mesmo. `type`: viaja como JSON. */
+export type ItemDoVerbete = {
+  verbeteId: string
+  guardado?: { nome: string } & Omit<DadosDoItem, 'doVerbete' | 'quantidade' | 'luz'>
 }
 
 /** O bloco de requisitos guardado no item e na vaga: JSON puro (a vaga viaja como JSON da nuvem, como as peças do efeito). */

@@ -20,10 +20,11 @@ export function tokenPublicNameMode(publicName: Token['publicName']): TokenPubli
  * Ficha sem o campo volta pela mesma referência.
  */
 export function tokenAsSeenByPlayer(token: Token, isOwner: boolean): Token {
-  if (!('publicName' in token)) return token
-  // `publicName` descartado de propósito: é só o rest que viaja.
-  const { publicName, ...rest } = token
-  if (isOwner) return rest
+  if (!('publicName' in token) && !('nomeDoVerbete' in token)) return token
+  // `publicName` e `nomeDoVerbete` descartados de propósito: é só o rest que viaja.
+  const { publicName, nomeDoVerbete: doPreludio, ...rest } = token
+  // Verbete oculto do Prelúdio: nem quem joga com o token lê o nome (a ficha emprestada, o NPC atribuído), até o mestre revelar.
+  if (isOwner && !(typeof doPreludio === 'string' && publicName === null)) return rest
   if (publicName === null) return { ...rest, name: '' }
   return typeof publicName === 'string' ? { ...rest, name: publicName } : rest
 }
@@ -33,9 +34,18 @@ export function tokenAsSeenByPlayer(token: Token, isOwner: boolean): Token {
  * (arquivo editado à mão) some — a ficha volta a "O mesmo". Ficha sem o campo
  * ou com valor válido volta pela mesma referência, sem ganhar chave nova.
  */
-export function tokenPublicNameFromFile(token: Token): Token {
+export function tokenPublicNameFromFile(lido: Token): Token {
+  const token = semLigacaoTorta(lido)
   const value: unknown = token.publicName
   if (value === undefined || value === null || typeof value === 'string') return token
   const { publicName: _torto, ...rest } = token
+  return rest
+}
+
+/** A ligação com o Prelúdio que não é texto (arquivo editado à mão) sai sozinha; o nome continua como o `publicName` manda. */
+function semLigacaoTorta(token: Token): Token {
+  const ligacao: unknown = token.nomeDoVerbete
+  if (ligacao === undefined || (typeof ligacao === 'string' && ligacao !== '')) return token
+  const { nomeDoVerbete: _torta, ...rest } = token
   return rest
 }

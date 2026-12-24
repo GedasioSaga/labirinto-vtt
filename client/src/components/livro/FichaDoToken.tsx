@@ -46,6 +46,7 @@ import { TokenSizeControls, type TokenSizeControlsProps } from '../TokenSizeCont
 import { TokenVehicleControls, type TokenVehicleControlsProps } from '../TokenVehicleControls'
 import { TokenWatchControls, type TokenWatchControlsProps } from '../TokenWatchControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
+import { NomeDoPreludio } from './NomeDoPreludio'
 import { IconeDoLivro, type NomeDoIcone } from './icones'
 import { estaCongelada } from '../../regras/congelado'
 import { cartaoDaArea } from '../area/AreaDaFichaControls'
@@ -424,6 +425,7 @@ export function FichaDoToken(props: FichaDoTokenProps) {
         <FichaDoTokenLembrada id="nome" titulo="Nome" icone="ficha" padrao resumo={resumoDoNome(token)}>
           {/* `key` pela ficha: o "Outro nome" digitado e não confirmado não passa para a ficha seguinte. */}
           <TokenNameControls key={token.id} name={token.name} publicName={token.publicName} {...props.tokenName} semTitulo />
+          <NomeDoPreludio verbeteId={token.nomeDoVerbete} />
         </FichaDoTokenLembrada>
         <FichaDoTokenLembrada
           id="condicoes"

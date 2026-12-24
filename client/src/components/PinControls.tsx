@@ -19,6 +19,8 @@ import { ShowPinNowControls, type ShowPinNowControlsProps } from './ShowPinNowCo
 import { Toggle } from './Toggle'
 import { Acoes, Botao } from './grimorio/Botao'
 import { comModoDePegar, DadosDoItemNoMapa } from './ItemNoMapaControls'
+import { NomeDoPreludio } from './livro/NomeDoPreludio'
+import { itemComNomeDoMestre, nomeParaOMestre } from '../regras/nomeDoVerbete'
 
 export interface PinControlsProps {
   kind: PinKind
@@ -282,18 +284,18 @@ export function PinItemControls({
   /** Dentro da ficha do recurso (fatia 12): sem o interruptor, que lá é o "Tirar do pino". */
   embutido?: boolean
 }) {
-  const [draft, setDraft] = useState(value?.nome ?? '')
-  const nome = value?.nome ?? ''
+  const nome = value === null ? '' : nomeParaOMestre(value)
+  const [draft, setDraft] = useState(nome)
   useEffect(() => setDraft(nome), [nome])
   const commit = () => {
     if (value === null) return
     const limpo = cleanItemName(draft)
     // Nome apagado volta ao que era: item sem nome não é pegável, e sumiria calado.
-    if (limpo === '' || limpo === value.nome) {
-      setDraft(value.nome)
+    if (limpo === '' || limpo === nome) {
+      setDraft(nome)
       return
     }
-    onChange({ ...value, nome: limpo })
+    onChange(itemComNomeDoMestre(value, limpo))
   }
   return (
     <>
@@ -312,6 +314,7 @@ export function PinItemControls({
               if (event.key === 'Enter') commit()
             }}
           />
+          <NomeDoPreludio verbeteId={value.doVerbete?.verbeteId} />
           <Toggle label="Pega sem pedir ao mestre" checked={value.livre === true} onChange={(livre) => onChange(comModoDePegar(value, livre))} />
           {/* PINO DE ITEM (entrega 5): o item que veio do acervo mostra a imagem, a pilha e a troca para estrela ou imagem no chão. */}
           {temDadosDoAcervo(value) && onTrocarForma !== undefined && (

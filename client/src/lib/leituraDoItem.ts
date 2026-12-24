@@ -1,4 +1,4 @@
-import type { DadosDoItem, EfeitoDoItem, PecasDoEfeito } from '../types/map'
+import type { DadosDoItem, EfeitoDoItem, ItemDoVerbete, PecasDoEfeito } from '../types/map'
 import { requisitosGuardados } from './batalha/requisitos/guardados'
 import { notaDaVagaLida, regraDaVagaLida, tipoDoItemLido } from './itens/leitura'
 import { luzDoItemLida } from './luzDoItem'
@@ -129,7 +129,23 @@ export function dadosDoItemLidos(value: Record<string, unknown>): DadosDoItem {
   if (regra !== undefined) dados.regra = regra
   const nota = notaDaVagaLida(value.notaDaVaga)
   if (nota !== undefined) dados.notaDaVaga = nota
+  // ITEM DO PRELÚDIO (24/12/2026): a ligação por toda porta do item; sem ela, o item oculto nunca mais teria nome.
+  const doVerbete = doVerbeteLido(value.doVerbete)
+  if (doVerbete !== undefined) dados.doVerbete = doVerbete
   return dados
+}
+
+/** Teto do id de um verbete guardado no item: folga sobre o do Prelúdio. */
+const VERBETE_ID_MAX = 200
+
+function doVerbeteLido(value: unknown): ItemDoVerbete | undefined {
+  if (!isRecord(value) || typeof value.verbeteId !== 'string' || value.verbeteId === '' || value.verbeteId.length > VERBETE_ID_MAX) return undefined
+  const { verbeteId, guardado } = value
+  if (!isRecord(guardado) || typeof guardado.nome !== 'string') return { verbeteId }
+  const nome = cleanItemName(guardado.nome)
+  if (nome === '') return { verbeteId }
+  const { doVerbete: _aninhado, quantidade: _daVaga, luz: _aVista, ...dados } = dadosDoItemLidos({ ...guardado, doVerbete: undefined })
+  return { verbeteId, guardado: { nome, ...dados } }
 }
 
 /** Teto da frase do efeito na vaga (SISTEMA.md §5.1). */
@@ -185,11 +201,12 @@ export function efeitoResumoLido(value: unknown): string | undefined {
 
 /**
  * O item como vai ao JOGADOR (decisão C8): sem as peças do efeito, só a
- * frase. O host lê o efeito da cópia DELE; o pacote fica leve e ninguém
+ * frase, e sem a ligação com o Prelúdio. O host lê o efeito da cópia DELE; o pacote fica leve e ninguém
  * forja efeito. Sem efeito, a mesma referência.
  */
-export function semAsPecasDoEfeito<T extends DadosDoItem>(item: T): Omit<T, 'efeito'> {
-  if (item.efeito === undefined) return item
-  const { efeito: _doMestre, ...semPecas } = item
+export function semAsPecasDoEfeito<T extends DadosDoItem>(item: T): Omit<T, 'efeito' | 'doVerbete'> {
+  if (item.efeito === undefined && item.doVerbete === undefined) return item
+  // A ligação com o Prelúdio guarda o nome do verbete oculto: é do mestre como as peças.
+  const { efeito: _doMestre, doVerbete: _oculto, ...semPecas } = item
   return semPecas
 }

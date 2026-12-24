@@ -18,6 +18,7 @@ import type { FonteNoPreludio, MapData, Pin } from '../../types/map'
 import { usePreludio } from '../estado/preludio'
 import { blobDaMidia } from '../janela/verbeteNaMesa'
 import { useMapaNaTela } from './mapaNaTela'
+import { porNomesEmDia } from './nomesEmDia'
 
 /**
  * O QUE CADA JOGADORA PODE LER, NA JANELA DO MAPA (24/12/2026): a cada mudança
@@ -69,11 +70,10 @@ function publicar(): void {
   const pastaId = useAdventureStore.getState().pasta?.pastaId ?? null
   const campanhaId = campanhaDaMesa(pastaId, emJogo === null ? null : (verbetes.get(emJogo) ?? null), campanhas)
   lerRetratos(retratosDaMesa(campanhaId, verbetes, revelados))
-  usePreludioNaMesa.setState({
-    campanhaId,
-    mesa: montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe: (midia) => retratos.get(midia) }),
-    revelar: revelarFontes,
-  })
+  const mesa = montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe: (midia) => retratos.get(midia) })
+  // Antes de avisar as pontes: ocultar tira o nome do mapa na mesma mensagem que oculta o resto.
+  porNomesEmDia(mesa)
+  usePreludioNaMesa.setState({ campanhaId, mesa, revelar: revelarFontes })
   avisarPinosDeAntes()
 }
 
@@ -256,6 +256,17 @@ function publicarJa(): void {
   })
 }
 
+let nomesAgendados = false
+/** Item ou token do Prelúdio que entrou no mapa (posto, aberto, trazido de outra cena, desfeito): o nome fica como o verbete manda. */
+function nomesJa(): void {
+  if (nomesAgendados) return
+  nomesAgendados = true
+  queueMicrotask(() => {
+    nomesAgendados = false
+    porNomesEmDia(usePreludioNaMesa.getState().mesa)
+  })
+}
+
 let ligado = false
 /** Liga uma vez por janela e vale enquanto ela viver. Quem lê o Prelúdio do disco é `pinosLigados.ts`. */
 export function ligarReveladoNaMesa(): void {
@@ -272,6 +283,9 @@ export function ligarReveladoNaMesa(): void {
   subscribeToOpenings(() => {
     respondido = false
     publicarJa()
+  })
+  useMapStore.subscribe((estado, antes) => {
+    if (estado.map.pins !== antes.map.pins || estado.map.props !== antes.map.props || estado.map.tokens !== antes.map.tokens) nomesJa()
   })
   useMapaNaTela.subscribe((estado, antes) => {
     if (estado.editor !== antes.editor) avisarPinosDeAntes()

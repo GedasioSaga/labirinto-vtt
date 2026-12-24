@@ -3,6 +3,9 @@ import { fichaMinima } from '../../lib/livros/combate'
 import { PERSONAGEM_NOME_MAX } from '../../net/protocoloDoPersonagem'
 import { campanhaComPastaDoVerbete, campanhaParaLigar, descricaoDoNpc, imagemDaForma } from '../../lib/preparo/doVerbeteParaOMapa'
 import { fichaDeMesmoNome } from '../../lib/preparo/fichaDoVerbete'
+import { campanhaDoVerbeteNaMesa, montarPreludioDaMesa } from '../../lib/preparo/preludioDaMesa'
+import { alvoDoVerbete } from '../../lib/preparo/revelado'
+import { soONome } from '../../regras/reveladoNoPino'
 import type { TipoDePersonagem } from '../../lib/personagem'
 import type { Forma, LigaFicha, Verbete } from '../../lib/preparo/tipos'
 import { LigarCampanhaAPasta } from '../campanhas/LigarCampanhaAPasta'
@@ -58,6 +61,10 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
   const ativa = usePreludio((estado) => estado.campanhaId)
   const verbetes = usePreludio((estado) => estado.verbetes)
   const mudarVerbete = usePreludio((estado) => estado.mudarVerbete)
+  const revelados = usePreludio((estado) => estado.revelados)
+  const revelar = usePreludio((estado) => estado.revelar)
+  /** Pôr pede resposta antes: os jogadores não conhecem este verbete, e a ficha a levar já foi escolhida. */
+  const [perguntando, setPerguntando] = useState<{ readonly ficha: LigaFicha | null } | null>(null)
   const [escolhendo, setEscolhendo] = useState(false)
   const [virando, setVirando] = useState(false)
   const [preparando, setPreparando] = useState(false)
@@ -79,10 +86,26 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
   const fonte = { verbeteId: verbete.id, formaId: forma.id }
   const naMesa = posto !== null && posto.verbeteId === verbete.id
 
+  const campanhaDoNome = campanhaDoVerbeteNaMesa(verbete, ativa)
+  const doNome = campanhaDoNome === null ? undefined : revelados.get(campanhaDoNome)
+  // A ficha de jogador é de quem joga: o nome é dele, e não há o que perguntar. O "!" do lugar pergunta depois, no mapa.
+  const nomeOculto =
+    como !== 'lugar' && tipoDaFicha !== 'jogador' && montarPreludioDaMesa({ campanhaId: campanhaDoNome, verbetes, revelados, imagemDe: () => null }).quemLe(soONome(verbete.id)) !== 'todos'
+
+  const por = (ligacao: LigaFicha | null) => {
+    setPerguntando(null)
+    void porVerbeteNoMapa(fonte, como, ligacao)
+  }
   const pedir = (ligacao: LigaFicha | null) => {
     setEscolhendo(false)
     setAvisoLocal(null)
-    void porVerbeteNoMapa(fonte, como, ligacao)
+    if (nomeOculto) setPerguntando({ ficha: ligacao })
+    else por(ligacao)
+  }
+  const revelarEPor = async (ligacao: LigaFicha | null) => {
+    if (campanhaDoNome === null || doNome?.revelado == null || doNome.soLeitura !== null) return
+    await revelar(campanhaDoNome, [{ alvo: alvoDoVerbete(verbete.id), para: 'todos' }])
+    por(ligacao)
   }
 
   /** "Ficha mínima e pôr": a ficha mínima do sistema da campanha (ou a de mesmo nome que já está na pasta, de NPC ou de jogador), ligada, e o token na mão. */
@@ -121,7 +144,8 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
   }
 
   const aoPor = () => {
-    if (como === 'token' && ficha === null) setEscolhendo((antes) => !antes)
+    if (perguntando !== null) setPerguntando(null)
+    else if (como === 'token' && ficha === null) setEscolhendo((antes) => !antes)
     else pedir(ficha)
   }
 
@@ -168,6 +192,23 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
               ) : (
                 <LigarCampanhaAPasta campanha={paraLigar} aoLigar={() => undefined} />
               ))}
+          </div>
+        )}
+        {perguntando !== null && (
+          <div className="pr-por__escolhas" role="group" aria-label={`Os jogadores não conhecem ${verbete.titulo || 'este verbete'}`}>
+            <p className="pr-por__motivo">
+              Os jogadores ainda não conhecem este nome. {como === 'item' ? 'Sem ele, leem “Item desconhecido”.' : 'Sem ele, o token fica sem nome para eles.'}
+              {campanhaDoNome === null ? ' Para poder revelar, marque uma campanha no verbete.' : ' Quando você revelar o verbete, o nome aparece sozinho.'}
+            </p>
+            <button type="button" className="gr-bt gr-bt--primario gr-bt--p" autoFocus onClick={() => por(perguntando.ficha)}>
+              Pôr sem nome
+            </button>
+            <button type="button" className="gr-bt gr-bt--p" disabled={doNome?.revelado == null || doNome.soLeitura !== null} onClick={() => void revelarEPor(perguntando.ficha)}>
+              Revelar o nome e pôr
+            </button>
+            <button type="button" className="gr-bt gr-bt--fantasma gr-bt--p" onClick={() => setPerguntando(null)}>
+              Cancelar
+            </button>
           </div>
         )}
         {minha && (

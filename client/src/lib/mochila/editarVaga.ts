@@ -63,6 +63,8 @@ export function mochilaComAVagaEditada(mochila: readonly CarriedItem[], vagaId: 
     ...(vaga.tipo === undefined ? {} : { tipo: vaga.tipo }),
     ...(vaga.regra === undefined ? {} : { regra: vaga.regra }),
     ...(vaga.notaDaVaga === undefined ? {} : { notaDaVaga: vaga.notaDaVaga }),
+    // O item do Prelúdio segue o verbete enquanto o mestre não lhe dá outro nome.
+    ...(vaga.doVerbete === undefined || nome !== vaga.nome ? {} : { doVerbete: vaga.doVerbete }),
   }
   return mochila.map((item) => (item === vaga ? editada : item))
 }

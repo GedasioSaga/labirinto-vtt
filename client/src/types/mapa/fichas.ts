@@ -289,6 +289,12 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    *  (`lib/tokenPublicName.ts`, `lib/fogFilter.ts`). */
   publicName?: string | null
   /**
+   * TOKEN POSTO PELO PRELÚDIO (24/12/2026): o verbete dono do nome. Enquanto ele está oculto, `publicName` é `null`;
+   * revelado, o campo sai sozinho (`regras/nomeDoVerbete.ts`). O mestre que escolhe o "Nome para os jogadores" à mão
+   * solta a ligação. NÃO viaja para jogador nenhum, como o `publicName`.
+   */
+  nomeDoVerbete?: string
+  /**
    * Condições marcadas pelo mestre (envenenado, caído...), desenhadas como
    * pastilhas em cima da ficha no editor e na tela de quem joga.
    * Ausente é nenhuma condição — sem linha de migração, mesmo padrão de

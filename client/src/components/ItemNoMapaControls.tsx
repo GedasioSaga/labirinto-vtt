@@ -2,7 +2,9 @@ import { useEffect, useId, useState } from 'react'
 import type { PinItem } from '../types/map'
 import { cleanItemName, ITEM_NAME_MAX_LENGTH, ITEM_QUANTIDADE_MAX, quantidadeDe } from '../lib/items'
 import type { FormaDoItem, FormaNoChao } from '../lib/itemNoMapa'
+import { itemComNomeDoMestre, nomeParaOMestre } from '../regras/nomeDoVerbete'
 import { ImagemOuIniciais } from './FichaPecas'
+import { NomeDoPreludio } from './livro/NomeDoPreludio'
 import { Toggle } from './Toggle'
 import './AcervoDeItensPanel.css'
 import './ItemNoMapaControls.css'
@@ -38,10 +40,10 @@ export function DadosDoItemNoMapa({ item, forma, onChange, onTrocarForma }: Dado
     <div className="lb-item-no-mapa">
       <div className="lb-item-no-mapa__cabeca">
         <span className="lb-itens__foto lb-item-no-mapa__foto">
-          <ImagemOuIniciais imagem={item.imagem} nome={item.nome} alt="" />
+          <ImagemOuIniciais imagem={item.imagem} nome={nomeParaOMestre(item)} alt="" />
         </span>
         <span className="lb-item-no-mapa__resumo">
-          <span className="lb-item-no-mapa__nome">{item.nome}</span>
+          <span className="lb-item-no-mapa__nome">{nomeParaOMestre(item)}</span>
           {item.categoria !== undefined && <span className="lb-label">{item.categoria}</span>}
         </span>
       </div>
@@ -134,16 +136,17 @@ export interface ItemNoChaoControlsProps {
  * para jogadores" são os do objeto, logo abaixo (`ItemTransformControls`).
  */
 export function ItemNoChaoControls({ item, forma, onChange, onTrocarForma }: ItemNoChaoControlsProps) {
-  const [rascunho, setRascunho] = useState(item.nome)
-  useEffect(() => setRascunho(item.nome), [item.nome])
+  const nome = nomeParaOMestre(item)
+  const [rascunho, setRascunho] = useState(nome)
+  useEffect(() => setRascunho(nome), [nome])
   const gravarNome = () => {
     const limpo = cleanItemName(rascunho)
     // Nome apagado volta ao que era: item sem nome não é pegável, e sumiria calado.
-    if (limpo === '' || limpo === item.nome) {
-      setRascunho(item.nome)
+    if (limpo === '' || limpo === nome) {
+      setRascunho(nome)
       return
     }
-    onChange({ ...item, nome: limpo })
+    onChange(itemComNomeDoMestre(item, limpo))
   }
   return (
     <>
@@ -160,6 +163,7 @@ export function ItemNoChaoControls({ item, forma, onChange, onTrocarForma }: Ite
           if (event.key === 'Enter') gravarNome()
         }}
       />
+      <NomeDoPreludio verbeteId={item.doVerbete?.verbeteId} />
       <Toggle label="Pega sem pedir ao mestre" checked={item.livre === true} onChange={(livre) => onChange(comModoDePegar(item, livre))} />
       <DadosDoItemNoMapa item={item} forma={forma} onChange={onChange} onTrocarForma={onTrocarForma} />
     </>

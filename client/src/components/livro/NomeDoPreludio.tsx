@@ -14,10 +14,10 @@ const FRASES = {
   'sem-campanha': 'Só você lê este nome: o verbete não está em nenhuma campanha, ou foi apagado.',
 } as const
 
-/** `verbeteId`: o dono do nome; `null` = o nome é do mestre, e não há nada a dizer. */
-export function NomeDoPreludio({ verbeteId }: { verbeteId: string | null }) {
-  const quem = usePreludioNaMesa((estado) => (verbeteId === null ? null : (estado.mesa?.quemLe(soONome(verbeteId)) ?? 'ninguem')))
-  if (verbeteId === null || quem === null) return null
+/** `verbeteId`: o dono do nome; `null` ou ausente = o nome é do mestre, e não há nada a dizer. */
+export function NomeDoPreludio({ verbeteId }: { verbeteId: string | null | undefined }) {
+  const quem = usePreludioNaMesa((estado) => (verbeteId == null ? null : (estado.mesa?.quemLe(soONome(verbeteId)) ?? 'ninguem')))
+  if (verbeteId == null || quem === null) return null
   return (
     <div className="lb-pino-ligado__quem" data-quem={quem}>
       <span>{FRASES[quem]}</span>

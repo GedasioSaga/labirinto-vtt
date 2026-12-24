@@ -11,6 +11,8 @@ import { useToastStore } from '../stores/toastStore'
 import type { CarriedItem } from '../types/map'
 import { itemCasaNaBusca, palavrasDaBusca, textosDeBusca } from './BuscaDoAcervoDeItens'
 import { InventarioDaFicha } from './InventarioDaFicha'
+import { nomeParaOMestre } from '../regras/nomeDoVerbete'
+import { NomeDoPreludio } from './livro/NomeDoPreludio'
 
 /**
  * O MESTRE EDITA A MOCHILA DO JOGADOR (pedido de 16/11/2026 11h03): o
@@ -428,10 +430,11 @@ export function MochilaDoMestre({ itens, dono, vazio, gravar, mochilaDeAgora, ac
   return (
     <div className="lb-inv-mestre">
       <InventarioDaFicha
-        itens={itens}
+        itens={itens.map((vaga) => (vaga.doVerbete?.guardado === undefined ? vaga : { ...vaga, nome: nomeParaOMestre(vaga) }))}
         vazio={vazio}
         acoes={(item, fechar) => (
           <>
+            <NomeDoPreludio verbeteId={item.doVerbete?.verbeteId} />
             {/* Itens refeitos (E3): Equipar e Guardar, com o limite "Armas por batalha" da ficha. */}
             {seEquipa(item, acervo) && (
               <button type="button" className="lb-btn lb-btn--compact" aria-pressed={item.equipado === true} onClick={() => alternarEquipado(item)}>

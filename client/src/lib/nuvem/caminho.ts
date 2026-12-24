@@ -119,7 +119,8 @@ export const CAMPOS_SIMPLES_DO_CARTAO = chavesDe(CAMPO_SIMPLES_DO_CARTAO, ehCamp
 /** Partes do item trocadas por `definir`; a `quantidade` soma. */
 /** EFEITO DO ITEM (Fase 7, decisão C8): as peças ficam no app do mestre; pela nuvem vai só a frase (`efeitoResumo`). */
 // Fase B2 dos requisitos: o bloco da vaga anda (o jogador o vê, como a frase), mas só o mestre grava (`CAMPOS_DO_ITEM_DO_MESTRE`).
-export type CampoDoItem = Exclude<keyof CarriedItem, 'id' | 'quantidade' | 'efeito'>
+// O nome guardado do verbete oculto (24/12/2026) também fica no app: a nuvem é lida pelos jogadores.
+export type CampoDoItem = Exclude<keyof CarriedItem, 'id' | 'quantidade' | 'efeito' | 'doVerbete'>
 const CAMPO_DO_ITEM: Record<CampoDoItem, true> = {
   nome: true,
   itemId: true,
