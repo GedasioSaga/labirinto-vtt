@@ -18,6 +18,7 @@ import { useFollowStore } from '../stores/followStore'
 import { useLaserStore } from '../stores/laserStore'
 import { useMapStore } from '../stores/mapStore'
 import { useNoiseStore } from '../stores/noiseStore'
+import { perguntarSeJoga } from '../stores/perguntaDoEnvio'
 import { quantosMudamNaHoraDaSessao, useVidaStore } from '../stores/vidaStore'
 import type { MapData } from '../types/map'
 
@@ -90,7 +91,11 @@ export function propsDaSala(ctx: ContextoDaSala): RoomPanelProps {
           // PISOS: e o editor no piso da ficha (ausente = térreo).
           if (member.token !== null) useAdventureStore.getState().goToPointNoPiso(member.sceneId, { x: member.token.x, y: member.token.y }, member.token.piso ?? 0)
         },
-        onSend: (playerId, sceneId, pinId) => hostBridgeRef.current?.sendPlayer(playerId, sceneId, pinId) ?? false,
+        // No meio de um jogo, a pergunta vem antes (como no botão direito e na Ficha).
+        onSend: (playerId, sceneId, pinId) => {
+          const enviar = () => hostBridgeRef.current?.sendPlayer(playerId, sceneId, pinId) ?? false
+          return perguntarSeJoga(hostBridgeRef.current, [playerId], enviar) || enviar()
+        },
         // ITEM PEGÁVEL: tirar, devolver ao chão ou dar, gravado na cena
         // da ficha (fora do desfazer, em todo passo dele). A cena de
         // fundo não passa pelo `useMapStore`: o snapshot sai por aqui.

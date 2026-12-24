@@ -5,6 +5,7 @@ import { FaixaDaColocacao } from '../components/FaixaDaColocacao'
 import { FechaduraDoMestre } from '../components/fechaduras/FechaduraDoMestre'
 import { JogoDeMesaDoMestre } from '../components/jogosDeMesa/JogoDeMesaDoMestre'
 import { LerJuntoDoMestre } from '../components/LerJuntoDoMestre'
+import { PerguntaDoEnvio } from '../components/PerguntaDoEnvio'
 import { JanelaDoSol } from '../components/sol/JanelaDoSol'
 import { Toast } from '../components/Toast'
 import type { BatalhaSalvaNaMesa, OfertaDaBatalhaSalva } from '../stores/batalhaSalvaNaMesa'
@@ -40,6 +41,8 @@ export function pilhaDeAvisosDoApp({ pilhaDeAvisos, pausarAvisos, retomarAvisos,
       {screen === 'editor' && <JogoDeMesaDoMestre />}
       {/* SOL E SOMBRA (24/12/2026): a janela dos ajustes do sol da cena aberta, chamada de Período. */}
       {screen === 'editor' && <JanelaDoSol />}
+      {/* "Ana está pescando": antes de mudar de cena quem está no meio de um jogo. */}
+      {screen === 'editor' && <PerguntaDoEnvio />}
       <LerJuntoDoMestre />
       {screen === 'editor' && ofertaDaBatalha !== null && (
         <RetomarBatalhaDialog

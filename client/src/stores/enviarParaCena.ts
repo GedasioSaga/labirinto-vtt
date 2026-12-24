@@ -6,6 +6,7 @@ import { removeSelectionItem, selectionHas, type SelectionItem } from '../lib/se
 import { tamanhoAoEntrar } from '../lib/tamanhoAoEntrar'
 import { useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
+import { perguntarSeJoga, type JogosDaSala } from './perguntaDoEnvio'
 import { useToastStore } from './toastStore'
 
 /**
@@ -29,8 +30,8 @@ import { useToastStore } from './toastStore'
  * passo vira um Ctrl+Z que não muda nada — nunca uma ficha em duas cenas.
  */
 
-/** O que o envio precisa da sala: quem é dono de qual ficha, e as duas pontas da viagem do jogador. */
-export type PonteDoEnvio = Pick<HostBridge, 'players' | 'sendPlayer' | 'returnPlayer'>
+/** O que o envio precisa da sala: quem é dono de qual ficha, quem está no meio de um jogo e as duas pontas da viagem. */
+export type PonteDoEnvio = JogosDaSala & Pick<HostBridge, 'sendPlayer' | 'returnPlayer'>
 
 let ponteDaSala: () => PonteDoEnvio | null = () => null
 
@@ -222,8 +223,18 @@ function marcarTopo(lista: 'past' | 'future', marca: Marca): void {
  * aberta, e o refazer que havia acaba, como em toda ação nova do mestre.
  * `chegada`: sem ela, o pino de chegada da cena (o botão direito, que não
  * pergunta). `false` = nenhuma foi (o aviso diz por quê), e nada mudou.
+ * Com uma dona no meio de um jogo, a pergunta abre (`perguntaDoEnvio.ts`) e o
+ * envio espera a resposta: `true`, porque não falhou.
  */
 export function enviarParaCena(tokenIds: readonly string[], destinoId: string, chegada?: string | null): boolean {
+  const ponte = ponteDaSala()
+  const { jogando } = donosNaSala(ponte)
+  const donos = tokenIds.flatMap((tokenId) => jogando.get(tokenId) ?? [])
+  if (perguntarSeJoga(ponte, donos, () => enviarAgora(tokenIds, destinoId, chegada))) return true
+  return enviarAgora(tokenIds, destinoId, chegada)
+}
+
+function enviarAgora(tokenIds: readonly string[], destinoId: string, chegada: Chegada): boolean {
   const { envio, porque } = ida(tokenIds, destinoId, chegada)
   if (envio === null) {
     useToastStore.getState().push('error', porque)

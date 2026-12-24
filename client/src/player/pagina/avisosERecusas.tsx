@@ -19,7 +19,7 @@ import { textoDaRecusaDoTiro } from '../estadoDoTiro'
 import { textoDaRecusaDoFogo } from '../estadoDoFogo'
 import { textoDaRecusaDaBolha } from '../estadoDaBolha'
 import { textoDaRecusaDaAlavanca } from '../estadoDaAlavanca'
-import { travelNoticeText } from '../travelNoticeText'
+import { AvisoDeViagem } from '../AvisoDeViagem'
 import { PASSAGE_OPENED_TEXT } from './constantes'
 import { PointActionMenu } from '../PointActionMenu'
 import { MenuDaFichaDoJogador } from '../MenuDaFichaDoJogador'
@@ -137,17 +137,7 @@ export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
           {textoDaRecusaDaAlavanca(state.alavancaRecusado.motivo)}
         </p>
       )}
-      {state.travel && (
-        <p key={state.travel.id} className="pp-notice pp-notice--travel" role="status" aria-live="polite">
-          {travelNoticeText(state.travel)}
-          {/* DESISTIR: só quem espera o MESTRE (o pino livre não espera ninguém). */}
-          {state.travel.phase === 'waiting' && !state.travel.direct && (
-            <button type="button" className="pp-notice__action" disabled={state.travel.cancelling === true} onClick={() => connection.cancelTravel()}>
-              {state.travel.cancelling === true ? 'Desistindo…' : 'Desistir'}
-            </button>
-          )}
-        </p>
-      )}
+      {state.travel && <AvisoDeViagem key={state.travel.id} state={state} travel={state.travel} onDesistir={() => connection.cancelTravel()} />}
       {state.passageOpened && (
         // "Me avise quando der": a passagem que ele marcou abriu. Não diz
         // para onde leva — só que agora dá para tentar de novo.

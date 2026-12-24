@@ -1,0 +1,31 @@
+/* "Ana está pescando": a caixa do `lb-dialog`, com a entrada curta das outras perguntas. */
+.lb-pergunta-do-envio {
+  animation: lb-pergunta-do-envio-entra 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes lb-pergunta-do-envio-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-pergunta-do-envio {
+    animation: none;
+  }
+}
+
+.lb-pergunta-do-envio__texto {
+  margin: 0;
+  padding: var(--lb-space-4);
+  line-height: var(--lb-font-leading-normal);
+}
+
+.lb-pergunta-do-envio__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-2);
+  justify-content: flex-end;
+  padding: 0 var(--lb-space-4) var(--lb-space-4);
+}

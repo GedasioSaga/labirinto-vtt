@@ -178,3 +178,5 @@ import '../AvisoDaPuxada'
 import '../PlayerSussurro'
 import './CampanhaDoJogador'
 import './campanha/DataDaCampanha'
+// O aviso da viagem por cima do jogo aberto (`AvisoDeViagem.css`).
+import '../AvisoDeViagem'

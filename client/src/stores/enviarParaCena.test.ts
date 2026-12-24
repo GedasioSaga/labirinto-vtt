@@ -34,6 +34,7 @@ const { useMapStore } = await import('./mapStore')
 const { useSessionStore } = await import('./sessionStore')
 const { useToastStore } = await import('./toastStore')
 const { enviarParaCena, ligarSalaAoEnvio } = await import('./enviarParaCena')
+const { usePerguntaDoEnvio } = await import('./perguntaDoEnvio')
 const { createEmptyMap, addPin } = await import('../lib/mapFactory')
 const { arrivalSpot } = await import('../lib/pinTravel')
 const { createHostBridge } = await import('../net/hostBridge')
@@ -196,5 +197,41 @@ describe('"Enviar para cena ›" no clique direito do token', () => {
     expect(casaDe(terreo, 'diego')).toBeNull()
     expect(trocasDeCena()).toEqual(['master', 'master'])
     await bridge.stop()
+  })
+
+  it('a dona está pescando: a pergunta vem antes, o Esperar não manda ninguém e o Enviar mesmo assim manda', () => {
+    const { terreo } = montarAventura()
+    const pescando = { fase: 'aberta', participantes: [{ playerId: 'p-ana', status: 'pescando' }] }
+    const sendPlayer = vi.fn(() => true)
+    const sala = {
+      players: () => [{ playerId: 'p-ana', name: 'Ana', status: 'playing', tokenIds: ['diego'] }],
+      sendPlayer,
+      returnPlayer: () => true,
+      pesca: () => [pescando],
+      tiro: () => [],
+      danca: () => null,
+      fogo: () => null,
+      bolha: () => null,
+      alavanca: () => null,
+      jogosDeMesa: () => null,
+    }
+    // A sala inteira só para ler quem joga: o dublê tem o que o envio lê.
+    ligarSalaAoEnvio(() => sala as unknown as ReturnType<Parameters<typeof ligarSalaAoEnvio>[0]>)
+
+    expect(enviarParaCena(['diego'], terreo)).toBe(true)
+    expect(usePerguntaDoEnvio.getState().pergunta?.quem).toBe('Ana está pescando')
+    usePerguntaDoEnvio.getState().responder(false)
+    expect(usePerguntaDoEnvio.getState().pergunta).toBeNull()
+    expect(sendPlayer).not.toHaveBeenCalled()
+
+    enviarParaCena(['diego'], terreo)
+    usePerguntaDoEnvio.getState().responder(true)
+    expect(sendPlayer).toHaveBeenCalledTimes(1)
+
+    // O cesto dela acabou: vai direto.
+    pescando.participantes[0].status = 'terminou'
+    enviarParaCena(['diego'], terreo)
+    expect(usePerguntaDoEnvio.getState().pergunta).toBeNull()
+    expect(sendPlayer).toHaveBeenCalledTimes(2)
   })
 })

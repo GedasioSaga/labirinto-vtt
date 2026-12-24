@@ -1,0 +1,33 @@
+import type { TravelNotice } from './playerConnection'
+import { travelNoticeText } from './travelNoticeText'
+import type { EstadoNaMesa } from './pagina/tipos'
+import './AvisoDeViagem.css'
+
+/** Quem não pediu para viajar e pode estar no meio de um jogo quando a cena troca. */
+const LEVARAM: ReadonlySet<TravelNotice['phase']> = new Set<TravelNotice['phase']>(['moved', 'rode', 'gathered'])
+
+/** Uma tela de jogo por cima do mapa: cobre o pé da tela, onde os avisos moram. */
+function jogoPorCima(state: EstadoNaMesa): boolean {
+  return [state.danca, state.pesca, state.tiro, state.fogo, state.bolha, state.alavanca, state.alquimia, state.objeto, state.puzzle, state.jogoDeMesa?.partida].some((jogo) => jogo !== undefined)
+}
+
+/**
+ * O aviso da passagem, no pé do mapa. Com um jogo aberto, o "O mestre levou
+ * você para outro lugar" (e o do veículo e o da reunião) sobe para o alto,
+ * por cima do jogo: antes ficava escondido embaixo dele e vencia sem ninguém
+ * ler (24/12/2026). Não recebe clique nem foco, então a jogada segue.
+ */
+export function AvisoDeViagem({ state, travel, onDesistir }: { state: EstadoNaMesa; travel: TravelNotice; onDesistir: () => void }) {
+  const porCima = LEVARAM.has(travel.phase) && jogoPorCima(state)
+  return (
+    <p className={porCima ? 'pp-notice pp-notice--travel pp-notice--por-cima' : 'pp-notice pp-notice--travel'} role="status" aria-live="polite">
+      {travelNoticeText(travel)}
+      {/* DESISTIR: só quem espera o MESTRE (o pino livre não espera ninguém). */}
+      {travel.phase === 'waiting' && !travel.direct && (
+        <button type="button" className="pp-notice__action" disabled={travel.cancelling === true} onClick={onDesistir}>
+          {travel.cancelling === true ? 'Desistindo…' : 'Desistir'}
+        </button>
+      )}
+    </p>
+  )
+}

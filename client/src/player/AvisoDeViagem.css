@@ -1,0 +1,37 @@
+/*
+ * O aviso da viagem por cima do jogo aberto. O alto do meio é livre em todos
+ * os jogos (o placar mora nos cantos). Acima da tela do jogo (10000), da
+ * janela do puzzle (10001) e do "Ver como é" (12000).
+ * Depois de lido ele sai de cima do jogo; fechado o jogo, volta ao pé do mapa
+ * até vencer, para quem não o viu.
+ */
+.pp-notice.pp-notice--por-cima {
+  top: 12px;
+  bottom: auto;
+  z-index: 12001;
+  translate: none;
+  pointer-events: none;
+  animation:
+    pp-notice-por-cima-entra 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    pp-notice-por-cima-sai 200ms cubic-bezier(0.23, 1, 0.32, 1) 12s forwards;
+}
+
+@keyframes pp-notice-por-cima-entra {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+
+@keyframes pp-notice-por-cima-sai {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-notice.pp-notice--por-cima {
+    animation: pp-notice-por-cima-sai 200ms cubic-bezier(0.23, 1, 0.32, 1) 12s forwards;
+  }
+}
