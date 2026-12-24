@@ -136,6 +136,13 @@ interface MoveisDoConjunto {
 
 const SEM_MOVEIS: ReadonlyMap<number, DesenhoDaMiniatura> = new Map()
 
+/** A casa sem a planta é a mesma antes e depois de pôr uma: a mesma referência, para as miniaturas não se refazerem. */
+function useMesmoDesenho(sala: PlantaDaSala | null): PlantaDaSala | null {
+  const guardada = useRef(sala)
+  if (guardada.current !== sala && JSON.stringify(guardada.current) !== JSON.stringify(sala)) guardada.current = sala
+  return guardada.current
+}
+
 export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: number, acabamento: AjustesDoAcabamento, portasAbertas: boolean): PlantasNaTela {
   const props = useMapStore((s) => s.map.props)
   const regions = useMapStore((s) => s.map.regions)
@@ -143,7 +150,7 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
   const grid = useMapStore((s) => s.map.grid)
   // O mapa entra pelas referências da casa: a ficha que anda não refaz nada.
   const casa = useMemo(() => casaDaPlanta(useMapStore.getState().map, salaId, listasDeFora()), [salaId, props, regions, walls, grid])
-  const sala = useMemo(() => (casa === null ? null : plantaDaSala(casa.base, salaId)), [casa, salaId])
+  const sala = useMesmoDesenho(useMemo(() => (casa === null ? null : plantaDaSala(casa.base, salaId)), [casa, salaId]))
   const chaveDaCasa = casa === null ? '' : assinaturaDaCasa(casa)
   const chave = `${chaveDaCasa}|${escolha.tipo}|${escolha.epoca}|${escolha.padrao}|${vez}`
   // Os móveis que ficam na casa (os da planta saem na `base`): só eles mudam o que a miniatura mobilia.
@@ -193,10 +200,11 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
       alca = null
       const item = fila.find((i) => i.indice === naFrente.current) ?? fila[0]
       if (!viva || item === undefined) return
-      if (!andarUmaFatia(item.comodos)) {
-        alca = quandoOcioso(passo)
-        return
-      }
+      // O desenho da planta pronta vai num quadro só dele: junto do último pedaço, a tela parava pelos dois.
+      alca = quandoOcioso(andarUmaFatia(item.comodos) ? () => desenhar(item) : passo)
+    }
+    const desenhar = (item: (typeof fila)[number]): void => {
+      alca = null
       fila.splice(fila.indexOf(item), 1)
       const desenho = desenhoDaPlanta(base, grade, item.planta, pedido)
       setMoveis((antes) => ({ chave: conjunto.chave, porIndice: new Map(antes.chave === conjunto.chave ? antes.porIndice : SEM_MOVEIS).set(item.indice, desenho) }))

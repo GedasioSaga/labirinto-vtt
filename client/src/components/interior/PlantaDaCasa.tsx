@@ -17,6 +17,7 @@ import { ParedesQueNaoFecham } from './ParedesQueNaoFecham'
 import { casaTemPlanta, motivoDaCasa, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, type EscolhaDaPlanta } from './plantasDaCasa'
 import * as P from './rotulosDaPlanta'
 import * as R from './rotulosDoInterior'
+import { cancelar, quandoOcioso } from './useMiniaturas'
 import { mobiliarEmFatias, usePlantasDaCasa } from './usePlantasDaCasa'
 import './interior.css'
 
@@ -70,7 +71,10 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   const tela = usePlantasDaCasa(salaId, escolha, vez, acabamento, portasAbertas)
   const [postas, setPostas] = useState<readonly PlantaPosta[]>([])
   const [nota, setNota] = useState<string | null>(null)
-  /** A planta clicada que ainda espera os móveis: eles saem em fatias, e ela vai ao mapa quando ficam prontos. */
+  /**
+   * A planta clicada que ainda não está no mapa: espera os móveis, que saem em fatias, e vai num quadro só dela. O cartão
+   * diz que está pondo e não aceita o segundo clique; o clique noutra planta troca o pedido.
+   */
   const [pondo, setPondo] = useState<{ readonly chave: string; readonly indice: number } | null>(null)
   const [ficaram, setFicaram] = useState<readonly CitadoQueFicou[]>([])
   /** Os móveis de "Outros móveis" saem em fatias; a escolha seguinte (ou fechar a ficha) para a de antes. */
@@ -124,11 +128,8 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   }
 
   const escolherPlanta = (indice: number) => {
-    if (conjunto === null || indice === marcada) return
-    if (tela.moveis.has(indice)) {
-      setPondo(null)
-      return porPlanta(indice)
-    }
+    if (conjunto === null || indice === pondo?.indice) return
+    if (indice === marcada) return setPondo(null)
     tela.adiantar(indice)
     setNota(null)
     setPondo({ chave: conjunto.chave, indice })
@@ -138,8 +139,12 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
     // O conjunto mudou enquanto ela esperava: o clique era na planta de antes.
     if (conjunto?.chave !== pondo.chave) return setPondo(null)
     if (!tela.moveis.has(pondo.indice)) return
-    setPondo(null)
-    porPlanta(pondo.indice)
+    // Depois de a tela dizer que está pondo: na casa grande, pôr no mapa redesenha paredes, móveis e sombras.
+    const alca = quandoOcioso(() => {
+      setPondo(null)
+      porPlanta(pondo.indice)
+    })
+    return () => cancelar(alca)
   }, [pondo, conjunto, tela.moveis])
   if (sala === undefined) return null
 
@@ -294,6 +299,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
             tracados={conjunto?.tracados ?? []}
             moveis={tela.moveis}
             marcada={marcada}
+            pondo={pondo !== null && pondo.chave === conjunto?.chave ? pondo.indice : null}
             desenhando={tela.desenhando}
             vazia={conjunto !== null && conjunto.plantas.length === 0 && !tela.desenhando}
             recusa={conjunto?.recusa ?? null}
@@ -313,7 +319,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
       {topo !== undefined && (
         <div className="lb-planta__acoes">
           <div className="lb-interior__acoes">
-            <button type="button" className="lb-btn" disabled={!topoNoMapa || arrumando} aria-busy={arrumando} onClick={outrosMoveis}>
+            <button type="button" className="lb-btn" disabled={!topoNoMapa || arrumando || pondo !== null} aria-busy={arrumando} onClick={outrosMoveis}>
               {arrumando ? P.ARRUMANDO : P.OUTROS_MOVEIS}
             </button>
             <button type="button" className="lb-btn" disabled={!podeVoltar} aria-describedby={podeVoltar ? undefined : idDoVoltar} onClick={voltar}>
@@ -351,6 +357,8 @@ interface PropsDaGrade {
   tracados: readonly TracadoDaPlanta[]
   moveis: ReadonlyMap<number, DesenhoDaMiniatura>
   marcada: number | null
+  /** A planta clicada que ainda vai ao mapa. */
+  pondo: number | null
   desenhando: boolean
   /** O gerador não deu planta nesta vez: o estado vazio, com "Tentar de novo" (nunca uma grade vazia muda). */
   vazia: boolean
@@ -361,7 +369,7 @@ interface PropsDaGrade {
 
 
 /** A grade "Plantas": a miniatura de cada planta nesta casa e a frase dela; antes da 1ª, a linha de espera. */
-function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, moveis, marcada, desenhando, vazia, recusa, onEscolher, onTentarDeNovo }: PropsDaGrade) {
+function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, moveis, marcada, pondo, desenhando, vazia, recusa, onEscolher, onTentarDeNovo }: PropsDaGrade) {
   if (vazia) {
     const texto = recusa === null || recusa === 'semArrumacao' ? P.SEM_PLANTA : P.RECUSA_DO_GERADOR[recusa]
     return (
@@ -400,6 +408,7 @@ function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, moveis, marcada,
             frase={P.FRASE_DA_PLANTA[planta.estrategia]}
             comodos={P.listaDosComodos(planta.comodos.map((c) => c.comodo.uso))}
             marcada={indice === marcada}
+            pondo={indice === pondo}
             sala={sala}
             tracado={tracados[indice] ?? null}
             desenho={moveis.get(indice) ?? null}
@@ -419,6 +428,7 @@ interface PropsDoCartao {
   /** "sala, cozinha, 3 quartos, banheiro": o que separa duas plantas da mesma frase. */
   comodos: string
   marcada: boolean
+  pondo: boolean
   sala: PlantaDaSala | null
   tracado: TracadoDaPlanta | null
   desenho: DesenhoDaMiniatura | null
@@ -427,7 +437,7 @@ interface PropsDoCartao {
 }
 
 /** Uma planta: a miniatura (chão, paredes, portas e, quando a fila chegar, os móveis), o nome e a frase. */
-function CartaoDaPlanta({ numero, frase, comodos, marcada, sala, tracado, desenho, proporcao, onEscolher }: PropsDoCartao) {
+function CartaoDaPlanta({ numero, frase, comodos, marcada, pondo, sala, tracado, desenho, proporcao, onEscolher }: PropsDoCartao) {
   const idDaFrase = useId()
   return (
     <button
@@ -437,7 +447,9 @@ function CartaoDaPlanta({ numero, frase, comodos, marcada, sala, tracado, desenh
       aria-label={P.nomeDaPlanta(numero)}
       aria-describedby={idDaFrase}
       className="lb-seg__option lb-interior__cartao lb-planta__cartao"
+      aria-busy={pondo}
       data-pronta={desenho !== null ? '' : undefined}
+      data-pondo={pondo ? '' : undefined}
       onClick={onEscolher}
     >
       <span className="lb-interior__quadro lb-planta__quadro" style={proporcao}>
@@ -446,7 +458,7 @@ function CartaoDaPlanta({ numero, frase, comodos, marcada, sala, tracado, desenh
       <span className="lb-interior__texto lb-planta__texto">
         <span className="lb-interior__nome">{P.nomeDaPlanta(numero)}</span>
         <span id={idDaFrase} className="lb-planta__descricao">
-          <span className="lb-interior__variante lb-planta__frase">{frase}</span>
+          <span className="lb-interior__variante lb-planta__frase">{pondo ? P.PONDO_NO_CARTAO : frase}</span>
           {comodos.length > 0 && <span className="lb-planta__comodos">{comodos}</span>}
         </span>
       </span>

@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { DesenhoDaMiniatura, FaixaDaSala, PlantaDaSala, TracadoDaPlanta } from './desenhoDaMiniatura'
 import * as P from './rotulosDaPlanta'
 import * as R from './rotulosDoInterior'
@@ -22,8 +23,11 @@ interface Props {
  *
  * Com o `tracado` (a planta da casa), a ordem é a da folha do P5: o chão dos cômodos, as paredes de dentro e as portas
  * por cima do chão e por baixo dos móveis, que vêm apagados para a parede mandar na leitura.
+ *
+ * `memo` (24/12/2026): são centenas de peças por cartão, e pôr uma planta na casa de 31x15 redesenhava as seis no mesmo
+ * clique (53 ms dos 216 da tarefa). Quem chama passa as mesmas referências enquanto o desenho é o mesmo.
  */
-export function MiniaturaDoArranjo({ planta, desenho, faixa, tracado = null }: Props) {
+export const MiniaturaDoArranjo = memo(function MiniaturaDoArranjo({ planta, desenho, faixa, tracado = null }: Props) {
   const { caixa } = planta
   return (
     <svg
@@ -69,7 +73,7 @@ export function MiniaturaDoArranjo({ planta, desenho, faixa, tracado = null }: P
       ))}
     </svg>
   )
-}
+})
 
 interface PropsDaLegenda {
   planta: PlantaDaSala | null

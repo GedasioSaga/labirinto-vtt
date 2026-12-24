@@ -631,6 +631,15 @@
   opacity: 0.5;
 }
 
+/* A planta clicada, até ela aparecer no mapa: a miniatura recua e a frase diz o que está acontecendo. */
+.lb-planta__cartao[data-pondo] .lb-planta__quadro {
+  opacity: 0.5;
+}
+
+.lb-planta__cartao[data-pondo] .lb-planta__frase {
+  color: var(--lb-color-brass);
+}
+
 .lb-planta__espera {
   margin: 0;
   padding: var(--lb-space-4) var(--lb-space-2);

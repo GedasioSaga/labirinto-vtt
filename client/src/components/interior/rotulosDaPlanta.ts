@@ -76,6 +76,8 @@ export const ARRUMANDO = 'Arrumando…'
 export const FAZENDO_PLANTAS = 'Fazendo plantas…'
 /** O clique na planta que ainda não tem os móveis prontos: eles saem em fatias, sem travar o mapa. */
 export const pondoAPlanta = (n: number): string => `Pondo a planta ${n} no mapa…`
+/** O mesmo, no cartão clicado: a linha de baixo da ficha pode estar fora da vista. */
+export const PONDO_NO_CARTAO = 'Pondo no mapa…'
 export const DESENHANDO = 'Desenhando as plantas desta casa…'
 export const SEM_PLANTA = 'Nenhuma planta coube nesta casa. Se ela é pequena, aumente a casa ou escolha outro tipo; se a porta da rua fica perto do canto, leve a porta para mais longe dele.'
 /** Ao lado de "Tirar a planta" (volta 3 do conselho). */
