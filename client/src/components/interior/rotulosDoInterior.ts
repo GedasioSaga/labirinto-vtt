@@ -166,8 +166,12 @@ export const TEXTO_DA_RECUSA: Readonly<Record<RecusaDoInterior, string>> = {
   'sem-sala': 'Esta sala não existe mais.',
   'sem-modelo': 'Este modelo não existe.',
   'sem-casa': 'A sala não tem uma casa inteira livre para mobiliar.',
+  dividida: 'Esta casa está dividida em cômodos: troque os móveis em Planta da casa, com Outros móveis.',
   'parede-de-dentro': 'A Casa inteira não serve a sala com parede de dentro: escolha um modelo para cada cômodo.',
 }
+
+/** A linha da casa dividida em "Mobiliar todos os pisos": o botão não mexe nela. */
+export const JA_DIVIDIDA = 'dividida em cômodos: fica como está'
 
 /** O nome do móvel, como o painel Objeto o mostra. */
 export function nomeDoMovel(tipo: CitadoQueFicou['tipo']): string {

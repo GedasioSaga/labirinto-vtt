@@ -227,6 +227,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   return (
     <div className="lb-interior lb-planta">
       <p className="lb-field__hint">{P.DICA_ABERTA}</p>
+      <p className="lb-field__hint lb-field__hint--fixa">{P.VALE_PARA_A_CASA}</p>
       <ParedesQueNaoFecham salaId={salaId} />
       <div className="lb-field">
         <span id={idDaEpoca} className="lb-label">

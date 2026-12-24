@@ -3,6 +3,7 @@ import { nomeDoPiso } from '../../lib/pisos'
 import type { ModoDoInterior, PedidoDoInterior } from '../../regras/interior/aplicar'
 import type { CitadoQueFicou } from '../../regras/interior/citados'
 import { nomeDoModelo } from '../../regras/interior/modelos'
+import { casaDividida } from '../../regras/interior/planta/casaDividida'
 import { PRIMEIRA_VEZ } from '../../regras/interior/saidaDaVez'
 import type { OpcoesDaSaida } from '../../regras/interior/saidaDaVez'
 import { modeloSugerido, modelosNaOrdem } from '../../regras/interior/sugestao'
@@ -37,6 +38,7 @@ export function MobiliarVarios({ salaId, comodos, titulo, dica, epoca, opcoes, m
   // Os móveis que este botão pôs: o Desfazer do aviso só vale enquanto o passo deles for o último (como na escolha).
   const [postos, setPostos] = useState<readonly string[]>([])
   const podeDesfazer = useMapStore((s) => passoDosMoveisNoTopo(s.past, s.map, postos))
+  const regions = useMapStore((s) => s.map.regions)
   const idBase = useId()
   const idDoTitulo = useId()
   const modelos = modelosNaOrdem('').filter((m) => modeloDaEpoca(m, epoca))
@@ -45,8 +47,10 @@ export function MobiliarVarios({ salaId, comodos, titulo, dica, epoca, opcoes, m
     const nome = r.room?.name?.trim() || R.COMODO_SEM_NOME
     return comPiso ? `${nomeDoPiso(r.piso ?? 0)} · ${nome}` : nome
   }
+  const dividida = (id: string): boolean => casaDividida({ regions }, id)
+  const aMobiliar = comodos.filter((r) => !dividida(r.id))
   const mobiliar = () => {
-    const pedidos: PedidoDoInterior[] = comodos.map((r) => ({ salaId: r.id, modeloId: modeloDe(r), modo, vez: PRIMEIRA_VEZ, opcoes, fora: listasDeFora() }))
+    const pedidos: PedidoDoInterior[] = aMobiliar.map((r) => ({ salaId: r.id, modeloId: modeloDe(r), modo, vez: PRIMEIRA_VEZ, opcoes, fora: listasDeFora() }))
     const resultados = useMapStore.getState().mobiliarComodos(pedidos, novaChave(`varios:${salaId}`))
     if (resultados === null) return
     setPostos(resultados.flatMap((r) => r.postos))
@@ -70,18 +74,24 @@ export function MobiliarVarios({ salaId, comodos, titulo, dica, epoca, opcoes, m
         {comodos.map((r, i) => (
           <div key={r.id} className="lb-interior__linha">
             <label htmlFor={`${idBase}-${i}`}>{nomeDo(r)}</label>
-            <select id={`${idBase}-${i}`} className="lb-input" value={modeloDe(r)} onChange={(e) => setEscolhidos({ ...escolhidos, [r.id]: e.target.value })}>
-              {modelos.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {nomeDoModelo(m, epoca)}
-                </option>
-              ))}
-            </select>
+            {dividida(r.id) ? (
+              <span id={`${idBase}-${i}`} className="lb-field__hint">
+                {R.JA_DIVIDIDA}
+              </span>
+            ) : (
+              <select id={`${idBase}-${i}`} className="lb-input" value={modeloDe(r)} onChange={(e) => setEscolhidos({ ...escolhidos, [r.id]: e.target.value })}>
+                {modelos.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {nomeDoModelo(m, epoca)}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         ))}
       </div>
-      <button type="button" className="lb-btn lb-btn--block" onClick={mobiliar}>
-        {R.botaoDosVarios(comodos.length)}
+      <button type="button" className="lb-btn lb-btn--block" disabled={aMobiliar.length === 0} onClick={mobiliar}>
+        {R.botaoDosVarios(aMobiliar.length)}
       </button>
       {feito !== null && (
         <p className="lb-field__hint lb-interior__status" role="status">

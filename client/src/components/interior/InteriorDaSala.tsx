@@ -1,5 +1,10 @@
 import { useId, useMemo, useState } from 'react'
+import type { CitadoQueFicou } from '../../regras/interior/citados'
+import { casaDividida } from '../../regras/interior/planta/casaDividida'
 import { useMapStore } from '../../stores/mapStore'
+import { MotivoDeEstarParado } from '../controleParado/ControleParado'
+import { listasDeFora } from './apoioDaEscolha'
+import { AvisoDosCitados } from './AvisoDosCitados'
 import { EscolhaDoInterior } from './EscolhaDoInterior'
 import { escolhaLembrada } from './escolhaLembrada'
 import { ParedesQueNaoFecham } from './ParedesQueNaoFecham'
@@ -18,7 +23,9 @@ type Aberta = 'nada' | 'mobiliar' | 'planta'
  *
  * A PLANTA DA CASA (parte 5, P7a): ao lado de "Mobiliar", "Dividir em cômodos", sempre à vista na casa grande; quando
  * não serve, desligado e com o motivo embaixo dos dois botões (`botaoDaPlanta`). Na casa que já tem planta, o mesmo
- * botão diz "Planta da casa" e abre a escolha mesmo com motivo: o "Tirar a planta" vale em qualquer dia.
+ * botão diz "Planta da casa" e abre a escolha mesmo com motivo: o "Tirar a planta" vale em qualquer dia. Nela o "Mobiliar"
+ * fica parado, com o motivo e os dois botões que resolvem: para o mapa ela é uma sala só, e ele tirava os móveis de todos
+ * os cômodos (o conselho, 24/12/2026).
  */
 export function InteriorDaSala({ salaId }: { salaId: string }) {
   const [aberta, setAberta] = useState<Aberta>('nada')
@@ -26,7 +33,10 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
   const regions = useMapStore((s) => s.map.regions)
   const walls = useMapStore((s) => s.map.walls)
   const grid = useMapStore((s) => s.map.grid)
+  const [nota, setNota] = useState<string | null>(null)
+  const [ficaram, setFicaram] = useState<readonly CitadoQueFicou[]>([])
   const idDoMotivo = useId()
+  const idDoParado = useId()
   // O mapa entra pelas referências da casa: a ficha que anda não refaz a conta.
   const botao = useMemo(() => {
     const { epoca, padrao } = escolhaLembrada()
@@ -35,12 +45,18 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
 
   if (aberta === 'mobiliar') return <EscolhaDoInterior salaId={salaId} onFechar={() => setAberta('nada')} />
   if (aberta === 'planta') return <PlantaDaCasa salaId={salaId} onFechar={() => setAberta('nada')} />
+  const dividida = casaDividida({ regions }, salaId)
+  const tirar = () => {
+    const resultado = useMapStore.getState().tirarAPlanta(salaId, { fora: listasDeFora() })
+    setFicaram(resultado?.ficaram ?? [])
+    setNota(resultado === null ? P.CAMADA_RECUSOU : P.textoDoTirar(resultado.paredesTiradas.length, resultado.paredesQueFicaram.length, resultado.moveisTirados.length))
+  }
   const desligado = botao.mostra && botao.motivo !== null && !botao.temPlanta
   return (
     <div className="lb-interior">
       <p className="lb-field__hint">{R.DICA_FECHADA}</p>
       <div className={botao.mostra ? 'lb-interior__entrada lb-interior__entrada--dupla' : 'lb-interior__entrada'}>
-        <button type="button" className="lb-btn lb-btn--block" onClick={() => setAberta('mobiliar')}>
+        <button type="button" className="lb-btn lb-btn--block" disabled={dividida} aria-describedby={dividida ? idDoParado : undefined} onClick={() => setAberta('mobiliar')}>
           {R.MOBILIAR}
         </button>
         {botao.mostra && (
@@ -61,6 +77,26 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
           </p>
         )}
       </div>
+      {dividida && (
+        <>
+          <MotivoDeEstarParado id={idDoParado}>{P.MOBILIAR_PARADO}</MotivoDeEstarParado>
+          <div className="lb-interior__acoes">
+            <button type="button" className="lb-btn" onClick={() => setAberta('planta')}>
+              {P.OUTROS_MOVEIS}
+            </button>
+            <button type="button" className="lb-btn" onClick={tirar}>
+              {P.TIRAR}
+            </button>
+          </div>
+          <p className="lb-field__hint lb-field__hint--fixa">{P.VALE_PARA_A_CASA}</p>
+        </>
+      )}
+      {nota !== null && (
+        <p role="status" className="lb-field__hint lb-field__hint--fixa">
+          {nota}
+        </p>
+      )}
+      <AvisoDosCitados ficaram={ficaram} />
       <ParedesQueNaoFecham salaId={salaId} />
       <EstadoDaSala salaId={salaId} />
     </div>

@@ -10,6 +10,7 @@ import { gradeDaSala, noPoligono, objetosDaSala } from './gradeDaSala'
 import { comOMeioDaSala } from './meioDaSala'
 import { conferirNoMundo } from './naFace'
 import { modeloDeInterior, type ModeloDeInterior } from './modelos'
+import { casaDividida } from './planta/casaDividida'
 import { comAQuantidade } from './quantidadeNaSala'
 import { ehModeloDaRegua } from './regua/comodos'
 import { conferirSala } from './regua/faltas'
@@ -42,7 +43,7 @@ export interface PedidoDoInterior {
 }
 
 /** Por que a sala não foi mobiliada. */
-export type RecusaDoInterior = 'sem-sala' | 'sem-modelo' | 'sem-casa' | 'parede-de-dentro'
+export type RecusaDoInterior = 'sem-sala' | 'sem-modelo' | 'sem-casa' | 'parede-de-dentro' | 'dividida'
 
 export interface ResultadoDoInterior<M extends MapData = MapData> {
   readonly map: M
@@ -98,6 +99,8 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   const piso = sala === undefined ? 0 : pisoDe(sala)
   const vazio = { map, salaId: pedido.salaId, piso, vez: pedido.vez, postos: [], tirados: [], ficaram: [], faltou: [] }
   if (sala === undefined || sala.room === undefined) return { ...vazio, recusa: 'sem-sala' }
+  // A casa dividida ainda é uma sala só: o Trocar tirava os móveis de todos os cômodos (24/12/2026).
+  if (casaDividida(map, sala.id)) return { ...vazio, recusa: 'dividida' }
   const modelo = modeloDeInterior(pedido.modeloId)
   if (modelo === undefined) return { ...vazio, recusa: 'sem-modelo' }
   // Os do clique anterior saem pelo filtro do Trocar: o que ganhou uso no meio (citado, ou com algo dentro) fica.

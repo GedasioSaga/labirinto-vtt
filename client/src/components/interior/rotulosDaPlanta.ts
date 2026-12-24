@@ -37,6 +37,10 @@ export const MOTIVO_DO_BOTAO: Readonly<Record<MotivoDoBotao, string>> = {
   paredesDeDentro: 'A casa já tem paredes por dentro: por enquanto, use Mobiliar.',
 }
 
+/** A casa dividida segue uma sala só no mapa (o conselho, 24/12/2026): a tela avisa antes de o mestre descobrir em jogo. */
+export const VALE_PARA_A_CASA = 'Som, segredo e gente valem para a casa inteira.'
+/** "Mobiliar" parado na casa dividida; embaixo, os dois botões que resolvem. */
+export const MOBILIAR_PARADO = 'Esta casa está dividida: Mobiliar tiraria os móveis de todos os cômodos. Troque os móveis de cada cômodo ou tire a planta.'
 export const DICA_ABERTA = 'Clique numa planta: a casa ganha paredes, portas e móveis. Clicar noutra troca as paredes.'
 export const ROTULO_DO_TIPO = 'Tipo de casa'
 export const DICA_DO_TIPO = 'Os outros tipos de casa chegam depois.'
@@ -56,7 +60,7 @@ export const FRASE_DA_PLANTA: Readonly<Record<EstrategiaDaPlanta, string>> = {
 
 /** As portas de dentro (24/12/2026): a chave da próxima planta e da posta, e o botão da casa que já tem portas abertas. */
 export const PORTAS_ABERTAS = 'Sala, cozinha e corredor de porta aberta'
-export const DICA_DAS_PORTAS = 'Quarto, banheiro, despensa e o resto nascem de porta fechada. Desligada, todas nascem.'
+export const DICA_DAS_PORTAS = 'Quarto, banheiro, despensa e o resto nascem de porta fechada. Desligada, todas as portas começam fechadas.'
 export const FECHAR_AS_PORTAS = 'Fechar as portas de dentro'
 
 /** A casa já dividida com parede que não chega na de fora, ou que passa dela (`ParedesQueNaoFecham.tsx`). */

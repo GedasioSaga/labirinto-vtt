@@ -85,6 +85,15 @@ describe('planta da casa na store', () => {
     expect(s().past.length).toBe(0)
   })
 
+  it('Mobiliar na casa dividida recusa e não mexe em nada: para o mapa ela é uma sala só', () => {
+    s().porPlanta(pedido(0), 'planta:sala:1')
+    const antes = s().map
+    const pedidoDaCozinha = { salaId: SALA, modeloId: 'cozinha', modo: 'trocar', vez: 1 } as const
+    expect(s().mobiliarSala(pedidoDaCozinha, 'interior:sala:1')?.recusa).toBe('dividida')
+    expect(s().mobiliarComodos([pedidoDaCozinha], 'varios:sala:1')?.map((r) => r.recusa)).toEqual(['dividida'])
+    expect(s().map).toBe(antes)
+  })
+
   it('Tirar a planta num outro dia tira as paredes e os móveis marcados e deixa a parede mudada e o móvel posto à mão', () => {
     s().porPlanta(pedido(0), 'planta:sala:1')
     // Outro dia: o mapa vai ao arquivo e volta (a escolha fechou; só as marcas sabem o que é da planta).
