@@ -52,5 +52,6 @@ describe('Mobiliar: clicar de novo no mesmo cartão', () => {
         }
         act(() => raiz?.unmount())
       }
-  })
+    // 36 salas montadas: na máquina cheia passa dos 5 s do padrão.
+  }, 60_000)
 })
