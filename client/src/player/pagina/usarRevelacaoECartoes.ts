@@ -9,6 +9,7 @@ import type { usarPinoAbertoEPuzzle } from './usarPinoAbertoEPuzzle'
 import { useCallback, useRef, useEffect } from 'react'
 import { type RevelacaoAberta, revelacaoDoLerAgora, cenarioQueAbreAoChegar, revelacaoAoChegar, useRelerCenario, atenderReleitura } from '../cenarioNaTela'
 import { deveTocarCenario, marcarCenarioVisto } from '../../cenario/jaVisto'
+import { useVerbetesNaTela } from '../verbetesNaTela'
 import { NO_NOTES, cartaoTemOQueFazer } from './constantes'
 import { revelacaoDoPino } from '../../cenario/revelacao/doPino'
 
@@ -79,8 +80,22 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
   const cenarioLido = state.cenarioLido
   useEffect(() => {
     if (cenarioLido === undefined) return
-    abrirRevelacao(revelacaoDoLerAgora(cenarioLido, connection.getState().map?.pins.find((p) => p.id === cenarioLido.pinId)))
+    abrirRevelacao(revelacaoDoLerAgora(cenarioLido, connection.getState().map?.pins.find((p) => p.id === cenarioLido.pinId), connection.getState().verbetes))
   }, [cenarioLido, connection, abrirRevelacao])
+  // O QUE VOCÊ JÁ SABE: o Caderno lê da store; o que o mestre acabou de ocultar fecha na tela, sem contar como lido.
+  const { verbetes, ocultados } = state
+  useEffect(() => useVerbetesNaTela.setState({ verbetes: verbetes ?? [] }), [verbetes])
+  useEffect(() => {
+    if (ocultados === undefined) return
+    const saiu = (pinId: string | null | undefined): boolean => typeof pinId === 'string' && ocultados.pinIds.includes(pinId)
+    if (saiu(revelacaoPinoRef.current)) {
+      revelacaoPinoRef.current = undefined
+      setRevelacao(null)
+    }
+    if (saiu(cartaoDepoisDaRevelacaoRef.current)) cartaoDepoisDaRevelacaoRef.current = null
+    setOpenPinId((aberto) => (saiu(aberto) ? null : aberto))
+    if (saiu(connection.getState().shownPin?.pin.id)) connection.dismissShownPin()
+  }, [ocultados, connection, setRevelacao, setOpenPinId])
   // "AO CHEGAR": a ficha encostou num "!" que abre sozinho; uma vez por pino nesta tela (`jaVisto`).
   const pinosDoRecorte = state.map?.pins
   const mapaDoRecorte = state.map?.id

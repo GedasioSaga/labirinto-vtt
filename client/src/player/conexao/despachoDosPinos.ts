@@ -10,6 +10,7 @@ import {
   parseTravelDenyText,
   type NoteEntry,
 } from '../../net/protocol'
+import { comVerbetesRevelados, parseVerbetesRevelados } from '../../net/protocolo/verbetesRevelados'
 import type { TravelNotice, LockAnswerPhase, OpenNote } from './avisos'
 import type { PlayerState } from './estado'
 
@@ -97,6 +98,16 @@ export function criarDespachoDosPinos(ctx: ContextoDoDespachoDosPinos) {
         const lido = parseCenarioLer(data)
         if (lido === null) return
         ctx.setState({ cenarioLido: { id: ctx.nextNoticeId++, pinId: lido.pinId, nome: lido.nome, texto: lido.texto } })
+        return
+      }
+      case 'verbetes.revelados': {
+        // Vale também aguardando: o que ela já sabe é dela, não da cena, como as pistas.
+        const revelados = parseVerbetesRevelados(data)
+        if (revelados === null) return
+        ctx.setState({
+          verbetes: comVerbetesRevelados(ctx.state.verbetes ?? [], revelados),
+          ...(revelados.fechar.length > 0 ? { ocultados: { id: ctx.nextNoticeId++, pinIds: revelados.fechar } } : {}),
+        })
         return
       }
       case 'scene.note': {

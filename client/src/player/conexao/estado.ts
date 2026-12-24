@@ -77,6 +77,7 @@ import type { CampanhaDaJogadora } from './despachoDaCampanha'
 import type { SussurroEnvio, TelaPuxada } from './despachoDaMesaAoVivo'
 import type { ImagensDoChatNoEstado } from './envioDeImagem'
 import type { FundoRecebido } from './despachoDoFundo'
+import type { VerbeteNaTela } from '../../net/protocolo/verbetesRevelados'
 import type { LetterPeers, LetterSend, ChatLog, ChatUnread, ChatSend, ClueShow, MapShare } from './chatECorreio'
 import type { ItemNotice, TradeOfferState, CompraNotice, CallNotice, LeverPhase, SeatClaimNotice } from './itensETrocas'
 import type {
@@ -378,6 +379,10 @@ export interface PlayerState {
    * datilografada abre por cima de tudo; `id` novo a cada `cenario.ler`.
    */
   cenarioLido?: { id: number; pinId: string; nome: string; texto: string }
+  /** O QUE VOCÊ JÁ SABE (24/12/2026): os cartões do Prelúdio revelados a ele, o mais novo por último. */
+  verbetes?: VerbeteNaTela[]
+  /** O mestre ocultou agora: o cartão ou a revelação destes pinos fecha, se estiver aberta. `id` novo a cada vez. */
+  ocultados?: { id: number; pinIds: readonly string[] }
   /**
    * PAUSA POR CENA: o mestre pausou a cena deste jogador (está com outro
    * grupo). Enquanto `true`, a tela mostra o aviso fixo; quem manda é o host,

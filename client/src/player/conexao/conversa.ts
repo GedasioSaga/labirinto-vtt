@@ -38,9 +38,13 @@ export function criarConversa(ctx: ContextoDaConversa) {
     const msg = parseClueMessage(data)
     if (msg === null) return
     switch (msg.type) {
-      case 'clues.book':
-        ctx.setState({ clues: msg.clues })
+      case 'clues.book': {
+        // O mestre ocultou um texto do Prelúdio: a pista saiu do caderno, e o cartão que o colega mostrou fecha junto.
+        const mostrada = ctx.state.shownClue
+        const saiu = mostrada !== undefined && !msg.clues.some((clue) => clue.id === mostrada.clue.id)
+        ctx.setState({ clues: msg.clues, ...(saiu ? { shownClue: undefined } : {}) })
         return
+      }
       case 'clue.added':
         ctx.setState({ clues: withClue(ctx.state.clues ?? [], msg.clue) })
         return

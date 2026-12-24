@@ -1,5 +1,6 @@
 import type { ClueEntry } from '../net/protocol'
 import type { ColecaoProgresso } from '../lib/colecao'
+import { OQueVoceJaSabe } from './OQueVoceJaSabe'
 import { PlayerClueList, PlayerColecaoList } from './PlayerClues'
 import { placeLabel, type VisitedPlace } from './playerPlaces'
 
@@ -54,7 +55,16 @@ interface PlayerCluesByPlaceProps {
  * embaixo, as pistas de cada lugar por onde ele passou. Tocar numa reabre o
  * cartão dela, como antes no Caderno.
  */
-export function PlayerCluesByPlace({ clues: todas, colecoes, places, currentPlace, names, onOpen }: PlayerCluesByPlaceProps) {
+export function PlayerCluesByPlace(props: PlayerCluesByPlaceProps) {
+  return (
+    <>
+      <OQueVoceJaSabe />
+      <PistasPorLugar {...props} />
+    </>
+  )
+}
+
+function PistasPorLugar({ clues: todas, colecoes, places, currentPlace, names, onOpen }: PlayerCluesByPlaceProps) {
   // "?" FALAS E PISTAS (P5): o que o mestre disse fica numa seção própria, com
   // o texto como foi dito, fora dos lugares.
   const falas = todas.filter((clue) => clue.tipo === 'fala')

@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { revelacaoDoPino, type DadosDaRevelacao } from '../cenario/revelacao/doPino'
+import { pinoDoVerbete, type VerbeteNaTela } from '../net/protocolo/verbetesRevelados'
 import type { Pin } from '../types/map'
+import { revelacaoDoVerbete } from './verbetesNaTela'
 
 /**
  * "!" CENÁRIO NA TELA DO JOGADOR (P4): de onde a revelação datilografada abre
@@ -34,7 +36,14 @@ function soOPainel(nome: string, texto: string): DadosDaRevelacao {
  * A revelação do "Ler agora". O texto é o que o mestre mandou; o pino do
  * recorte, se já chegou com a imagem e a animação do cenário, empresta as duas.
  */
-export function revelacaoDoLerAgora(lido: { readonly pinId: string; readonly nome: string; readonly texto: string }, pino: Pin | undefined): RevelacaoAberta {
+export function revelacaoDoLerAgora(
+  lido: { readonly pinId: string; readonly nome: string; readonly texto: string },
+  pino: Pin | undefined,
+  verbetes: readonly VerbeteNaTela[] = [],
+): RevelacaoAberta {
+  // Um verbete revelado agora (24/12/2026): o retrato e o texto inteiro já chegaram na lista dela.
+  const verbete = verbetes.find((um) => pinoDoVerbete(um.id) === lido.pinId)
+  if (verbete !== undefined) return { ...revelacaoDoVerbete(verbete), pinId: lido.pinId }
   const doPino = pino === undefined ? null : revelacaoDoPino(pino)
   const base = doPino !== null && doPino.imagem !== null ? { ...doPino, nome: lido.nome.trim(), descricao: lido.texto.trim() } : soOPainel(lido.nome, lido.texto)
   return { ...base, pinId: lido.pinId }
@@ -54,7 +63,7 @@ export function cenarioQueAbreAoChegar(pins: readonly Pin[] | undefined, jaAbriu
 // ─── "Ler de novo" do caderno ──────────────────────────────────────────────
 
 interface EstadoDaReleitura {
-  pedido: { readonly id: number; readonly nome: string; readonly texto: string } | null
+  pedido: { readonly id: number; readonly nome: string; readonly texto: string; readonly verbete?: VerbeteNaTela } | null
 }
 
 /** O caderno pede, a tela do mapa abre a revelação. Fica fora do painel para não passar por ele. */
@@ -66,10 +75,17 @@ export function lerDeNovo(nome: string, texto: string): void {
   useRelerCenario.setState({ pedido: { id: proximo++, nome, texto } })
 }
 
+/** O cartão de um verbete revelado, outra vez. */
+export function lerVerbeteDeNovo(verbete: VerbeteNaTela): void {
+  useRelerCenario.setState({ pedido: { id: proximo++, nome: verbete.nome, texto: verbete.texto, verbete } })
+}
+
 /** A revelação do "Ler de novo"; o pedido sai da fila. */
 export function atenderReleitura(): RevelacaoAberta | null {
   const { pedido } = useRelerCenario.getState()
   if (pedido === null) return null
   useRelerCenario.setState({ pedido: null })
+  // Com o id do cartão: se o mestre ocultar com ele aberto, ele fecha.
+  if (pedido.verbete !== undefined) return { ...revelacaoDoVerbete(pedido.verbete), pinId: pinoDoVerbete(pedido.verbete.id) }
   return soOPainel(pedido.nome, pedido.texto)
 }

@@ -1,0 +1,40 @@
+/* O QUE VOCÊ JÁ SABE (Lugares › Minhas pistas): a linha da pista (`.pp-clues__item`) com o retrato à esquerda. */
+.pp-sabe {
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  transition: background-color 120ms ease-out, transform 120ms ease-out;
+}
+
+.pp-sabe:active {
+  transform: scale(0.98);
+}
+
+.pp-sabe__retrato {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.pp-sabe__textos {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Só o começo do texto: a lista é índice, o cartão é a leitura. */
+.pp-sabe__resumo {
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--lb-color-parchment-muted, rgba(236, 234, 228, 0.7));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-sabe:active {
+    transform: none;
+  }
+}
