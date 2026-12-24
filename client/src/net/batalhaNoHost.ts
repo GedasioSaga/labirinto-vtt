@@ -1,5 +1,5 @@
 import type { InvocadoNaBatalha } from '../lib/batalha/combate'
-import type { Personagem } from '../lib/personagem'
+import { PERSONAGEM_SEM_NOME, type Personagem } from '../lib/personagem'
 import { aliadosDe } from '../lib/batalha/equipes'
 import type { BatalhaEmTurnos, PonteDaBatalha, VezEsperada } from '../lib/batalha/ponte'
 import { podeDesfazer } from '../lib/batalha/registro'
@@ -274,7 +274,20 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     const daVez = cartaDaVez(cena.turnos)
     if (daVez === null || daVez.personagemId === null || daVez.bando !== undefined) return null
     if (!lugar.meusTokens.has(daVez.tokenId) || lugar.meusPersonagens.has(daVez.personagemId)) return null
-    return personagens.find((personagem) => personagem.id === daVez.personagemId) ?? null
+    const personagem = personagens.find((um) => um.id === daVez.personagemId)
+    if (personagem === undefined) return null
+    // 24/12/2026: a pessoa de um verbete oculto do Prelúdio está sem nome também na tela de quem a controla.
+    return lugar.fichasNaTela.some((ficha) => ficha.id === daVez.tokenId && ficha.name.trim() === '') ? semDizerQuemE(personagem) : personagem
+  }
+
+  /** Uma cópia por ficha: a referência nova a cada passo mandaria a lista dos aliados de novo a cada passo. */
+  const semNome = new WeakMap<Personagem, Personagem>()
+  const semDizerQuemE = (personagem: Personagem): Personagem => {
+    const guardada = semNome.get(personagem)
+    if (guardada !== undefined) return guardada
+    const copia: Personagem = { ...personagem, nome: PERSONAGEM_SEM_NOME, descricao: '' }
+    semNome.set(personagem, copia)
+    return copia
   }
 
   const syncDe = (conexao: ConexaoNaBatalha, mesa: FichasDaMesa | undefined): SaidaDaBatalha[] => {

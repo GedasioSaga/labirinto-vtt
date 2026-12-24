@@ -123,6 +123,27 @@ describe('batalhaNoHost: o colega disfarçado na mensagem inteira', () => {
   })
 })
 
+describe('o NPC emprestado que está sem nome (verbete oculto do Prelúdio)', () => {
+  const NA_VEZ: BatalhaEmTurnos = { ...EM_BATALHA, registro: [], turnos: { ...EM_BATALHA.turnos, vez: 'carta_lobo', companions: [] } }
+  /** A Ana controla o Lobo, e é a vez dele: a ficha vai inteira, para o menu. */
+  const comOLobo = (nome: string): ConexaoNaBatalha => {
+    const base = naTela({ tok_rosa: 'Rosa', tok_lobo: nome })
+    return { ...base, lugar: base.lugar === null ? null : { ...base.lugar, meusTokens: new Set(['tok_rosa', 'tok_lobo']) } }
+  }
+  type Saidas = ReturnType<ReturnType<typeof host>['host']['entrou']>
+  /** O nome do Lobo em cada lista de fichas que foi à Ana (a dela, da Rosa, vai junto). */
+  const nomesDoLobo = (saidas: Saidas) => saidas.flatMap(({ msg }) => (msg.type === 'batalha.aliados' ? [msg.personagens.find((ficha) => ficha.id === LOBO)?.nome] : []))
+
+  it('na vez dele a ficha chega para jogar, sem o nome; revelado, o nome vem; sem mudança, nada vai de novo', () => {
+    const { host: batalha } = host(NA_VEZ)
+    const antes = batalha.entrou(comOLobo(''), mesa)
+    expect(nomesDoLobo(antes)).toEqual(['Personagem sem nome'])
+    expect(JSON.stringify(antes)).not.toContain('Lobo')
+    expect(nomesDoLobo(batalha.sync([comOLobo('')], mesa))).toEqual([])
+    expect(nomesDoLobo(batalha.sync([comOLobo('Lobo')], mesa))).toEqual(['Lobo'])
+  })
+})
+
 describe('K: o selo do companion diz o dono pelo nome da tela dele', () => {
   /** O companion do Lobo, um NPC que a tela da Ana chama de "Estranho". */
   const DO_LOBO: BatalhaEmTurnos = {

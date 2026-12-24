@@ -4,7 +4,7 @@ import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { nomesSemLinkNasCampanhas } from '../../lib/preparo/pacoteDoJogador'
 import { pinosQueLiam } from '../../lib/preparo/pinosQueLiam'
 import { sceneMemoryId } from '../../net/memoriaNoHost'
-import { lerExploradoDaMesa } from '../../stores/mesaDaSalaNoApp'
+import { aoGravarExplorado, lerExploradoDaMesa } from '../../stores/mesaDaSalaNoApp'
 import { frasesDosCitados, mostrarOsNomes } from '../revelar/citados'
 import { campanhaDaMesa, campanhaDoVerbeteNaMesa, montarPreludioDaMesa, mudancasParaRevelar, retratosDaMesa } from '../../lib/preparo/preludioDaMesa'
 import { revelacoesPorAlvo } from '../../lib/preparo/revelado'
@@ -143,11 +143,21 @@ function fontesOcultas(pin: Pin): LigacaoComVerbete[] {
   return [...doPino, ...(pin.falas ?? []).flatMap((fala) => (fala.livre === true && escondido(fala.fonte, fala.texto) ? [fala.fonte] : []))]
 }
 
-/** Os pinos do mapa que os jogadores já liam e que a regra escondeu. A conta cara (`pinosQueLiam`) só roda no mapa que tem algum. */
+/** A chave da mesa que está aberta: a da aventura, ou a do mapa solto. */
+function mesaAberta(): string {
+  return useAdventureStore.getState().adventure?.id ?? useMapStore.getState().map.id
+}
+
+/** Os pinos do mapa que os jogadores já liam e que a regra escondeu. */
 function pinosQueSumiram(map: MapData): Pin[] {
-  const candidatos = map.pins.filter((pin) => fontesEscondidas(pin).length > 0)
+  const nuncaLidos = new Set(lerExploradoDaMesa(mesaAberta())?.nuncaLidos)
+  return osQueLiam(map, map.pins.filter((pin) => !nuncaLidos.has(pin.id) && fontesEscondidas(pin).length > 0))
+}
+
+/** Dos `candidatos`, os que alguém já alcançou, pelo explorado guardado. É a conta cara: sem candidato, nem começa. */
+function osQueLiam(map: MapData, candidatos: Pin[]): Pin[] {
   if (candidatos.length === 0) return []
-  const explorados = (lerExploradoDaMesa(useAdventureStore.getState().adventure?.id ?? map.id)?.seats ?? []).flatMap((lugar) =>
+  const explorados = (lerExploradoDaMesa(mesaAberta())?.seats ?? []).flatMap((lugar) =>
     lugar.scenes.flatMap((cena) => {
       const exp = decodeExploration(cena.explored)
       return exp === null ? [] : [{ mapId: cena.mapId, exp }]
@@ -202,6 +212,32 @@ function marcado(pin: Pin): Pin {
   if (pin.fonte !== undefined) novo.fonte = { ...pin.fonte, soRevelado: true }
   if (pin.falas !== undefined) novo.falas = pin.falas.map((fala) => (fala.fonte === undefined ? fala : { ...fala, fonte: { ...fala.fonte, soRevelado: true } }))
   return novo
+}
+
+/** O pino tem alguma ligação posta antes da regra. */
+function ligadoAntesDaRegra(pin: Pin): boolean {
+  return [pin.fonte, ...(pin.falas ?? []).map((fala) => fala.fonte)].some((fonte) => fonte !== undefined && fonte.soRevelado !== true)
+}
+
+/** Os que a conta de baixo já achou lidos nesta abertura: quem leu, leu, e a gravação do explorado é a cada passo. */
+const jaLidos = new Set<string>()
+
+/**
+ * O que os jogadores exploram DAQUI EM DIANTE eles já veem sem o texto. Antes de o explorado novo entrar, separa os pinos
+ * de antes que ninguém tinha alcançado: sem isto, a pergunta os contaria depois como lidos, e "Manter" entregaria um texto
+ * que ninguém leu.
+ */
+function pinosNuncaLidos(tableId: string): readonly string[] {
+  const guardados = lerExploradoDaMesa(tableId)?.nuncaLidos ?? []
+  // A sala pode seguir numa aventura que o mestre já trocou: os mapas abertos não são os dela.
+  if (tableId !== mesaAberta()) return guardados
+  const nunca = new Set(guardados)
+  for (const [, map] of mapasAbertos()) {
+    const candidatos = map.pins.filter((pin) => !nunca.has(pin.id) && !jaLidos.has(pin.id) && ligadoAntesDaRegra(pin))
+    for (const pin of osQueLiam(map, candidatos)) jaLidos.add(pin.id)
+    for (const pin of candidatos) if (!jaLidos.has(pin.id)) nunca.add(pin.id)
+  }
+  return [...nunca]
 }
 
 let respondido = false
@@ -280,8 +316,10 @@ export function ligarReveladoNaMesa(): void {
     if (estado.pasta !== antes.pasta) publicarJa()
     else if (estado.cache !== antes.cache && usePreludioNaMesa.getState().mesa !== null) avisarPinosDeAntes()
   })
+  aoGravarExplorado(pinosNuncaLidos)
   subscribeToOpenings(() => {
     respondido = false
+    jaLidos.clear()
     publicarJa()
   })
   useMapStore.subscribe((estado, antes) => {

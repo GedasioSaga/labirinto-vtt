@@ -69,7 +69,18 @@ export function gravarDonosDaMesa(tableId: string, donos: SavedTable): void {
   else marcarPorSalvar(trocarParteDaMesa(adventure, 'donos', donos))
 }
 
-export function gravarExploradoDaMesa(tableId: string, explorado: SavedExploration): void {
+/**
+ * PINOS DE ANTES: quem conta os que ninguém leu (`preludio/mesa/reveladoNaMesa.ts`), chamado com o explorado de ANTES
+ * ainda guardado. Sem ninguém ligado (mapa sem pino do Prelúdio), fica o que já estava.
+ */
+let contarNuncaLidos: ((tableId: string) => readonly string[]) | null = null
+export function aoGravarExplorado(contar: (tableId: string) => readonly string[]): void {
+  contarNuncaLidos = contar
+}
+
+export function gravarExploradoDaMesa(tableId: string, novo: SavedExploration): void {
+  const nuncaLidos = contarNuncaLidos?.(tableId) ?? lerExploradoDaMesa(tableId)?.nuncaLidos ?? []
+  const explorado: SavedExploration = nuncaLidos.length === 0 ? novo : { ...novo, nuncaLidos: [...nuncaLidos] }
   const adventure = aventuraDaMesa(tableId)
   if (adventure === null) storeSavedExploration(armazemAntigoDaMesa(), tableId, explorado)
   else marcarPorSalvar(trocarParteDaMesa(adventure, 'explorado', explorado))

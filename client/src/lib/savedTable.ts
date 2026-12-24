@@ -189,7 +189,16 @@ export interface SavedExploration {
   seats: SavedSeatExploration[]
   /** Ausente = mesa de antes, ou grupo que ainda não abriu nada. O app de antes ignora a chave: a versão não muda. */
   grupo?: SavedGroupFog
+  /**
+   * PINOS DE ANTES (24/12/2026): os pinos ligados ao Prelúdio, postos antes da regra do revelado, que ninguém tinha
+   * alcançado quando alguém explorou já com a regra. Mora junto do explorado porque só diz algo com ele: um sem o outro
+   * (mapa solto fechado sem salvar) contaria como lido o que ninguém leu. Ausente = nenhum.
+   */
+  nuncaLidos?: string[]
 }
+
+/** Teto de pinos lidos do arquivo, pelo mesmo motivo dos outros. */
+const MAX_NUNCA_LIDOS = 4096
 
 /** Teto de cenas do grupo: acima dele ficam as que o grupo mexeu por último. */
 export const MAX_CENAS_DO_GRUPO = 32
@@ -366,7 +375,8 @@ export function parseSavedExploration(raw: unknown): SavedExploration | null {
     .filter((seat): seat is SavedSeatExploration => seat !== null)
   const grupo = parseGroupFog(raw.grupo)
   if (seats.length === 0 && grupo === undefined) return null
-  return { version: SAVED_EXPLORATION_VERSION, seats, ...(grupo === undefined ? {} : { grupo }) }
+  const nuncaLidos = (Array.isArray(raw.nuncaLidos) ? raw.nuncaLidos : []).filter((id): id is string => typeof id === 'string' && id !== '').slice(0, MAX_NUNCA_LIDOS)
+  return { version: SAVED_EXPLORATION_VERSION, seats, ...(grupo === undefined ? {} : { grupo }), ...(nuncaLidos.length === 0 ? {} : { nuncaLidos }) }
 }
 
 export function loadSavedExploration(storage: TableStorage | null, tableId: string): SavedExploration | null {
@@ -380,8 +390,8 @@ export function loadSavedExploration(storage: TableStorage | null, tableId: stri
 }
 
 /** Só a cena mais recente de cada jogador, sem a névoa do grupo: o que cabe quando o storage não aguenta tudo. */
-function latestScenesOnly(exploration: SavedExploration): SavedExploration {
-  return { version: exploration.version, seats: exploration.seats.map((seat) => ({ ...seat, scenes: seat.scenes.slice(-1) })) }
+function latestScenesOnly({ version, seats, nuncaLidos }: SavedExploration): SavedExploration {
+  return { version, seats: seats.map((seat) => ({ ...seat, scenes: seat.scenes.slice(-1) })), ...(nuncaLidos === undefined ? {} : { nuncaLidos }) }
 }
 
 /**
