@@ -10,7 +10,7 @@
  *
  * `ItensDoMapa` guarda a caixa de cada coisa uma vez por mapa; `vizinhancaDoBloco` filtra e mede. Pura.
  */
-import { consultaDoChaoPintado } from '../../lib/chaoPintado'
+import { consultaDoChaoPintado, type ConsultaDoChao } from '../../lib/chaoPintado'
 import { curvaGuardada } from '../../lib/agua/forma'
 import { larguraDoRio, liquidoDa } from '../../lib/agua/dados'
 import { formaDoBalde, type RecorteDoBalde } from '../../lib/baldeDeTextura'
@@ -19,7 +19,7 @@ import { compileFloor, pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import { campoDoTerreno } from '../../lib/terrenoDoChao'
 import type { Agua, Drawing, FloorPiece, MapData, PinceladaDeTextura, Region, RegionPoint, Wall } from '../../types/map'
 import type { MatoDaBeira } from '../../types/mapa/bordas'
-import { caixasSeTocam, comSalto, distanciaAoTrecho2, emLinha, formaDoContorno, formaDoTraco, medirPerto, type CaixaDaForma, type Forma, type Medida } from './formas'
+import { caixasSeTocam, comSalto, distanciaAoTrecho2, emLinha, formaDoContorno, formaDoTraco, medirPerto, semBeiraPerto, SEM_NADA_PERTO, type CaixaDaForma, type Forma, type Medida } from './formas'
 import { classeDoChao, ehCaminhoPintado, ehTintaDeLuz, papelDoMaterial, type ClasseDoChao } from './tabelas'
 
 export type ChaoDasBordas = Pick<MapData, 'grid' | 'bordas' | 'floor' | 'texturas' | 'regions' | 'drawings' | 'walls' | 'aguas' | 'stairs' | 'penhascos'>
@@ -152,6 +152,8 @@ function caixaDoAlvo(passo: Exclude<PinceladaDeTextura, { raio: number }>, regio
 
 /** O que `beira.ts` pergunta. */
 export interface Vizinhanca {
+  /** Passa uma beira aqui perto? A caixa do lago grande cobre o mapa, e quase todo bloco dela está longe da margem. */
+  readonly temBeira: boolean
   /**
    * Px até o corpo da trilha mais perto (negativo = em cima dela). Onde outra tinta ou um buraco comeu a trilha, o número
    * pode vir menor que a distância: quem planta anda até a beira para ver se ela está lá.
@@ -213,7 +215,12 @@ export function pertoDoBloco(itens: ItensDoMapa, caixa: CaixaDaForma, alcance: n
   return { sinais: [...sinais, ...desenhosPerto], itens: daqui, temBeira }
 }
 
-function menor(medidas: readonly Medida[]): Medida {
+/** O que não chega perto do bloco não muda conta nenhuma, e o mapa grande tem dezenas deles por bloco. */
+const quePassam = (medidas: readonly Medida[]): Medida[] => medidas.filter((m) => m !== SEM_NADA_PERTO)
+
+function menor(todas: readonly Medida[]): Medida {
+  const medidas = quePassam(todas)
+  if (medidas.length === 0) return SEM_NADA_PERTO
   if (medidas.length === 1) return medidas[0]
   return (x, y) => {
     let d = Infinity
@@ -224,8 +231,14 @@ function menor(medidas: readonly Medida[]): Medida {
 
 /** A mancha final do caminho pintado: cada passo de caminho soma, e o que veio depois tapa. */
 function medidaDoPintado(passos: ItensDoMapa['passos'], caixa: CaixaDaForma, alcance: number): Medida | null {
-  const etapas = passos.flatMap(({ pintado }) => (pintado === null ? [] : [{ caminho: pintado.caminho, soma: medirPerto(pintado.soma, caixa, alcance), furos: pintado.furos.map((f) => medirPerto(f, caixa, alcance)) }]))
-  if (!etapas.some((e) => e.caminho)) return null
+  if (!passos.some((p) => p.pintado?.caminho === true)) return null
+  const etapas = passos.flatMap(({ pintado }) => {
+    const soma = pintado === null ? SEM_NADA_PERTO : medirPerto(pintado.soma, caixa, alcance)
+    if (pintado === null || soma === SEM_NADA_PERTO) return []
+    return [{ caminho: pintado.caminho, soma, furos: quePassam(pintado.furos.map((f) => medirPerto(f, caixa, alcance))) }]
+  })
+  // Nenhum caminho chega aqui: o que o tapa não faz beira.
+  if (!etapas.some((e) => e.caminho)) return SEM_NADA_PERTO
   return (x, y) => {
     let d = Infinity
     for (const { caminho, soma, furos } of etapas) {
@@ -277,7 +290,8 @@ export function medirVizinhanca({ itens }: PertoDoBloco, caixa: CaixaDaForma, al
   const pintado = medidaDoPintado(passos, caixa, alcance)
   const lisas = pecas.filter((p) => p.op === 'subtract' || p.material === undefined)
   const liso = lisas.some((p) => p.op === 'add') ? compileFloor([...lisas]).sample : null
-  const tinta = consultaDoChaoPintado(passos.map((p) => p.ref), regioes, desenhos)
+  // A tinta só é lida se alguma candidata chegar perto de uma beira.
+  let tinta: ConsultaDoChao | null = null
   const doTipo = (tipo: AguaMedida['tipo']): Dona[] => aguas.flatMap((a) => (a.tipo === tipo ? [{ medida: medirPerto(a.forma, caixa, alcance), escolha: daMesma(a.ref.mato) }] : []))
   const medidaDas = (donas: readonly Dona[]): Medida => menor(donas.map((d) => d.medida))
   const doChao = pecas.filter((p) => p.op === 'add' && p.material !== undefined && papelDoMaterial(p.material) === 'caminho')
@@ -292,10 +306,11 @@ export function medirVizinhanca({ itens }: PertoDoBloco, caixa: CaixaDaForma, al
   }
   const quemEscolhe: Record<QualBeira, Dona['escolha']> = { trilha: escolhaDaMaisPerto(donas.trilha), agua: escolhaDaMaisPerto(donas.agua), mar: escolhaDaMaisPerto(donas.mar) }
   const corpos = paredes.map(({ ref }) => ({ ...ref, meia: espessuraDoMaterial(ref, grid) / 2, folga: ref.door === null ? 0 : grid * FOLGA_DA_PORTA_EM_CASAS }))
-  const dasSalas = salas.map((s) => ({ comodo: s.ref.room !== undefined, cheia: s.ref.filled !== false, medida: medirPerto(s.forma, caixa, alcance) }))
+  const dasSalas = salas.map((s) => ({ comodo: s.ref.room !== undefined, cheia: s.ref.filled !== false, medida: medirPerto(s.forma, caixa, alcance) })).filter((s) => s.medida !== SEM_NADA_PERTO)
   const obras = campos.filter((c) => c.papel === 'obra').map((c) => c.medida)
 
   return {
+    temBeira: Object.values(donas).some((lista) => lista.some((d) => !semBeiraPerto(d.medida))),
     trilha: medidaDas(donas.trilha),
     naPedraSolta: (x, y, raio) => trilhas.some((c) => c.campo.encostaNaPedra(x, y, raio)),
     agua: medidaDas(donas.agua),
@@ -312,7 +327,7 @@ export function medirVizinhanca({ itens }: PertoDoBloco, caixa: CaixaDaForma, al
     chao: (x, y) => {
       if (obras.some((m) => m(x, y) < 0)) return null
       const campo = campos.filter((c) => c.papel === 'campo' && c.medida(x, y) < 0).at(-1)
-      const textura = campo?.material ?? tinta({ x, y })
+      const textura = campo?.material ?? (tinta ??= consultaDoChaoPintado(passos.map((p) => p.ref), regioes, desenhos))({ x, y })
       if (textura !== null) return classeDoChao(textura)
       // Sem tinta: a cor lisa do Chão ou do cômodo é piso; fora dela é a folha do mapa.
       if (liso !== null && liso(x, y) < 0) return null

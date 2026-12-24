@@ -1,5 +1,6 @@
 import type { AlvoDoBaldePorId, Drawing, PinceladaDeTextura, Region, RegionPoint } from '../types/map'
-import { dentroDoPoligono, formaDoBalde, type RecorteDoBalde } from './baldeDeTextura'
+import { formaDoBalde, type RecorteDoBalde } from './baldeDeTextura'
+import { perguntarDentroDoContorno } from './contornoEmFaixas'
 import type { Caixa } from './texturas'
 
 /**
@@ -29,7 +30,7 @@ interface Mancha {
 
 interface Passo {
   readonly caixa: Caixa
-  readonly cobre: (p: RegionPoint) => boolean
+  readonly cobre: Cobre
   /**
    * O que o passo cobre como CHÃO: o mesmo que `cobre`, menos os recortes do
    * Balde. O traço desenhado por cima da tinta (a estrada a Pincel na grama)
@@ -37,21 +38,48 @@ interface Passo {
    * desenho cheio, que já é chão (`formasDeChao`).
    */
   readonly chao: Mancha
+  readonly cobreComoChao: Cobre
   /** O que fica no ponto quando este passo o cobre (`null` = a borracha, a sala). */
   readonly textura: string | null
 }
 
 const NADA: ConsultaDoChao = () => null
 
-function naMancha({ pontos, raio }: Mancha, p: RegionPoint): boolean {
-  return raio === null ? dentroDoPoligono(p, pontos) : pertoDoCaminho(p, pontos, false, raio)
+type Cobre = (p: RegionPoint) => boolean
+
+/** O dentro do polígono, com as arestas separadas só na primeira pergunta: a maioria dos passos nem chega a ser perguntada. */
+function dentroDe(pontos: readonly RegionPoint[]): Cobre {
+  let dentro: ((x: number, y: number) => boolean) | null = null
+  return (p) => {
+    dentro ??= perguntarDentroDoContorno(pontos.flatMap((q) => [q.x, q.y]))
+    return dentro(p.x, p.y)
+  }
+}
+
+const cobreAMancha = ({ pontos, raio }: Mancha): Cobre => (raio === null ? dentroDe(pontos) : (p) => pertoDoCaminho(p, pontos, false, raio))
+
+interface PassoGuardado {
+  readonly regioes: readonly Region[]
+  readonly desenhos: readonly Drawing[]
+  readonly passo: Passo | null
+}
+
+/** Cada passo guarda a forma da última conta: a borda viva pergunta do mesmo mapa bloco a bloco, com as mesmas listas. */
+const passosGuardados = new WeakMap<PinceladaDeTextura, PassoGuardado>()
+
+function passoPronto(item: PinceladaDeTextura, regioes: readonly Region[], desenhos: readonly Drawing[]): Passo | null {
+  const guardado = passosGuardados.get(item)
+  if (guardado !== undefined && guardado.regioes === regioes && guardado.desenhos === desenhos) return guardado.passo
+  const passo = passoDe(item, regioes, desenhos)
+  passosGuardados.set(item, { regioes, desenhos, passo })
+  return passo
 }
 
 /** Os passos que ainda têm forma, na ordem em que foram dados. */
 function passosDe(passos: readonly PinceladaDeTextura[], regioes: readonly Region[], desenhos: readonly Drawing[]): Passo[] {
   const lista: Passo[] = []
   for (const item of passos) {
-    const passo = passoDe(item, regioes, desenhos)
+    const passo = passoPronto(item, regioes, desenhos)
     if (passo !== null) lista.push(passo)
   }
   return lista
@@ -64,7 +92,7 @@ function consultaDos(lista: readonly Passo[], comoChao: boolean): ConsultaDoChao
       const passo = lista[i]
       const { caixa } = passo
       if (p.x < caixa.minX || p.x > caixa.maxX || p.y < caixa.minY || p.y > caixa.maxY) continue
-      if (comoChao ? naMancha(passo.chao, p) : passo.cobre(p)) return passo.textura
+      if (comoChao ? passo.cobreComoChao(p) : passo.cobre(p)) return passo.textura
     }
     return null
   }
@@ -327,6 +355,11 @@ export function formasDeChao(regioes: readonly Region[], desenhos: readonly Draw
   return formas
 }
 
+function passoSemRecorte(caixa: Caixa, chao: Mancha, textura: string | null): Passo {
+  const cobreComoChao = cobreAMancha(chao)
+  return { caixa, cobre: cobreComoChao, chao, cobreComoChao, textura }
+}
+
 function passoDe(item: PinceladaDeTextura, regioes: readonly Region[], desenhos: readonly Drawing[]): Passo | null {
   switch (item.tipo) {
     case 'pincel':
@@ -334,33 +367,39 @@ function passoDe(item: PinceladaDeTextura, regioes: readonly Region[], desenhos:
       if (item.pontos.length === 0 || !(item.raio > 0)) return null
       const { pontos, raio } = item
       const chao: Mancha = { pontos, raio }
-      return { caixa: caixaDe(pontos, raio), cobre: (p) => naMancha(chao, p), chao, textura: item.tipo === 'pincel' ? item.textura : null }
+      return passoSemRecorte(caixaDe(pontos, raio), chao, item.tipo === 'pincel' ? item.textura : null)
     }
     case 'balde': {
       const forma = formaDoBalde(item.alvo, regioes, desenhos)
       if (forma === null) return null
       const { contorno, recortes } = forma
       const chao: Mancha = { pontos: contorno, raio: null }
-      return { caixa: forma.caixa, cobre: (p) => naMancha(chao, p) && !recortes.some((r) => recorteCobre(r, p)), chao, textura: item.textura }
+      const cobreComoChao = cobreAMancha(chao)
+      const recorta = recortes.map(cobreORecorte)
+      return { caixa: forma.caixa, cobre: (p) => cobreComoChao(p) && !recorta.some((r) => r(p)), chao, cobreComoChao, textura: item.textura }
     }
     case 'esvaziar': {
       // O Alt + clique do Balde tira a textura da forma inteira (sem recortes, como a sala).
       const forma = formaDoBalde(item.alvo, regioes, desenhos)
       if (forma === null) return null
       const chao: Mancha = { pontos: forma.contorno, raio: null }
-      return { caixa: forma.caixa, cobre: (p) => naMancha(chao, p), chao, textura: null }
+      return passoSemRecorte(forma.caixa, chao, null)
     }
     case 'sala': {
       const regiao = regioes.find((r) => r.id === item.regiao)
       if (regiao === undefined || regiao.points.length < 3) return null
       const chao: Mancha = { pontos: regiao.points, raio: null }
-      return { caixa: caixaDe(regiao.points, 0), cobre: (p) => naMancha(chao, p), chao, textura: null }
+      return passoSemRecorte(caixaDe(regiao.points, 0), chao, null)
     }
   }
 }
 
-function recorteCobre(r: RecorteDoBalde, p: RegionPoint): boolean {
-  return r.tipo === 'area' ? dentroDoPoligono(p, r.pontos) : pertoDoCaminho(p, r.pontos, r.fechada, r.largura / 2)
+/** A caixa vem antes da conta: um balde grande tem centenas de desenhos por cima, e o ponto está perto de um ou dois. */
+function cobreORecorte(r: RecorteDoBalde): Cobre {
+  const meia = r.tipo === 'area' ? 0 : r.largura / 2
+  const caixa = caixaDe(r.pontos, meia)
+  const cobre: Cobre = r.tipo === 'area' ? dentroDe(r.pontos) : (p) => pertoDoCaminho(p, r.pontos, r.fechada, meia)
+  return (p) => p.x >= caixa.minX && p.x <= caixa.maxX && p.y >= caixa.minY && p.y <= caixa.maxY && cobre(p)
 }
 
 function juntaCaixas(a: Caixa, b: Caixa): Caixa {
