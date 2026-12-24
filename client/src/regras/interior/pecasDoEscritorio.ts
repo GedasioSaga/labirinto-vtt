@@ -6,7 +6,7 @@ import { noMundo, salaoDoFundo } from './arrumacaoSala'
 import type { OpcoesDaArrumacaoNova } from './arrumacoesNovas'
 import { aoLongoNorteSul, medidaNaParede, porExato, type Ret, sobrepoe } from './baseDaSala'
 import { type Colocada, pecaNoMundo, type PecaPosta } from './colocacao'
-import { doMundoAoQuadro, type GradeDaSala, type Lado, LADOS, OPOSTO } from './gradeDaSala'
+import { cantosDoObjeto, doMundoAoQuadro, type GradeDaSala, type Lado, LADOS, noPoligono, OPOSTO } from './gradeDaSala'
 import { idDaPeca, naFaixaDa, portasDoQuarto } from './grupoDoQuarto'
 import type { CandidatoDaPeca, PecaDoModelo, VarianteDoInterior } from './modelos'
 import { marcar, voltarA } from './pecasDaAdega'
@@ -723,13 +723,18 @@ function noFundo(p: PedidoDosFundos, fundo: Lado, daPorta: Lado, rodada: Rodada,
   return null
 }
 
-/** A peça, já no mundo, entra na frente guardada de uma porta ou no caminho entre elas (o que se pisa pode). `ja` guarda a resposta: só a peça nova muda de lugar. */
+/** Um canto da peça fora do contorno: na quina de dentro do L ela atravessava a parede. */
+function saiDaSala(g: GradeDaSala, x: PecaPosta): boolean {
+  const contorno = g.poligono
+  return contorno !== undefined && cantosDoObjeto({ x: x.x, y: x.y, width: x.largura, height: x.altura, rotation: x.giro }, 1).some((c) => !noPoligono(doMundoAoQuadro(g.quadro, c), contorno))
+}
+
+/** A peça, já no mundo, entra na frente guardada de uma porta ou no caminho entre elas (o que se pisa pode), ou sai da sala. `ja` guarda a resposta: só a peça nova muda de lugar. */
 function pisaAFaixa(p: PedidoDosFundos, x: PecaPosta, ja: Map<string, boolean>): boolean {
-  if (ehMovelDoChao(x.tipo)) return false
   const onde = `${x.x},${x.y},${x.giro},${x.largura},${x.altura}`
   const sabida = ja.get(onde)
   if (sabida !== undefined) return sabida
-  const pisa = casasNoMundo(p.grade, x).some((i) => p.reservada[i] === 1)
+  const pisa = saiDaSala(p.grade, x) || (!ehMovelDoChao(x.tipo) && casasNoMundo(p.grade, x).some((i) => p.reservada[i] === 1))
   ja.set(onde, pisa)
   return pisa
 }
@@ -804,7 +809,8 @@ function tentar(p: PedidoDosFundos, fundo: Lado, daPorta: Lado, rodada: Rodada, 
   const firme = (x: PecaPosta): boolean => firmes.has(chave(x))
   const final = noMundo(a.s)
   if (final.recusadas.some(firme)) return [...a.lugaresFirmes]
-  const pecas = chegaNoMundo(p.grade, final.pecas, firme)
+  // O tapete entra por último, sem conferência: na quina do L o que passa para o outro cômodo sai.
+  const pecas = chegaNoMundo(p.grade, final.pecas.filter((x) => !ehMovelDoChao(x.tipo) || !saiDaSala(p.grade, x)), firme)
   if (pecas === null || !pecas.some((x) => x.peca === p.variante.principal)) return [...a.lugaresFirmes]
   if (pecas.length > p.o.teto) return []
   const m = medirOChao(a)

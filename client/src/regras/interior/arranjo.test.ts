@@ -14,7 +14,8 @@ import { varianteDoModelo } from './variantes'
 import { arranjarNaSala } from './casaInteira'
 import { jogoDe } from './encostado'
 import { CASA_INTEIRA } from './modelos/casaInteira'
-import { cantos as cantosEmCasas, distancia } from './aceiteNoMundo.testkit'
+import { cantos as cantosEmCasas, distancia, ehAssento } from './aceiteNoMundo.testkit'
+import { ehTampo } from './regua/comodos'
 
 /*
  * Os 2 testes da I1 (PARTE-4): "nunca bloqueia porta" (200 sementes) e "cabe de 3x3 a 20x20". A conferência aqui não
@@ -149,6 +150,17 @@ function sobOEstrado(arranjo: Arranjo, chao: number, movel: number): boolean {
   return camas.some((c) => c === pecas[movel] || distancia(cantosEmCasas(c), cantosEmCasas(pecas[movel])) <= ENCOSTA_NA_CAMA)
 }
 
+/** Item 17 (22/12/2026): no escritório o tapete fica sob a mesa de quem trabalha e sob quem senta nela, até a esta distância (casas). */
+const SENTA_A_MESA = 0.6
+
+/** O tapete `chao` do escritório divide o chão com o `movel`: é a mesa em cima dele, ou um assento dela. */
+function sobAMesa(donos: readonly DonoDaPeca[], arranjo: Arranjo, chao: number, movel: number): boolean {
+  if (donos[chao].modelo !== 'escritorio') return false
+  const [tapete, dele] = [cantosEmCasas(arranjo.pecas[chao]), arranjo.pecas[movel]]
+  const mesas = arranjo.pecas.filter((p) => ehTampo(p.tipo) && distancia(cantosEmCasas(p), tapete) < 0)
+  return mesas.some((m) => m === dele || (ehAssento(dele) && distancia(cantosEmCasas(m), cantosEmCasas(dele)) <= SENTA_A_MESA))
+}
+
 /** Confere um arranjo pelos móveis que saem dele. */
 function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo): Defeitos {
   const g = gradeDaSala(sala.mapa, sala.salaId)
@@ -179,7 +191,7 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
       const chao = Number(ehMovelDoChao(p.tipo)) + Number(ehMovelDoChao(arranjo.pecas[j].tipo))
       // O tapete `sob` (P4) fica embaixo da peça de referência e do jogo dela; embaixo de outro móvel, é defeito.
       const [oDoChao, oMovel] = ehMovelDoChao(p.tipo) ? [k, j] : [j, k]
-      if (chao === 1 && !sobOJogo(donos, arranjo, oDoChao, oMovel) && !sobOEstrado(arranjo, oDoChao, oMovel)) d.chaoSobMovel += 1
+      if (chao === 1 && !sobOJogo(donos, arranjo, oDoChao, oMovel) && !sobOEstrado(arranjo, oDoChao, oMovel) && !sobAMesa(donos, arranjo, oDoChao, oMovel)) d.chaoSobMovel += 1
       else if (chao !== 1) d.sobreposta += 1
     }
     if (ehMovelDoChao(p.tipo)) return
@@ -206,7 +218,7 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
   arranjo.pecas.forEach((p, k) => {
     const papel = donos[k].peca?.papel
     // A mesa se usa pelas cadeiras em volta: quem precisa de chegada é a cadeira (o id dela termina em ':cadeira').
-    const mesaCercada = papel === 'mesaComCadeiras' && !p.peca.endsWith(':cadeira')
+    const mesaCercada = (papel === 'mesaComCadeiras' && !p.peca.endsWith(':cadeira')) || (ehTampo(p.tipo) && donos[k].modelo === 'delegacia' && arranjo.pecas.some((q) => ehAssento(q) && distancia(cantosEmCasas(p), cantosEmCasas(q)) <= SENTA_A_MESA))
     if (ehMovelDoChao(p.tipo) || ehMovelDeCimaDaMesa(p.tipo) || papel === 'enfeite' || mesaCercada) return
     const chega = casasDe[k].some((i) => i >= 0 && g.dentro[i] === 1 && LADOS.some((lado) => {
       const j = vizinha(g, i, lado)
