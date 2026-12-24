@@ -4,9 +4,10 @@
  * "grafo" ou "estratégia" na tela (§6, último item).
  */
 import type { RecusaDaPlanta } from '../../regras/interior/planta/gerador'
+import { quantasMudancas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
 import type { TipoDeCasa, UsoDoComodo } from '../../regras/interior/planta/programa'
 import type { EstrategiaDaPlanta } from '../../regras/interior/planta/rascunho'
-import type { RecusaDaPlantaNaCasa } from '../../stores/mapa/plantaNaCasa'
+import type { PlantaTirada, RecusaDaPlantaNaCasa } from '../../stores/mapa/plantaNaCasa'
 import type { MotivoDoBotao } from './plantasDaCasa'
 
 // Os nomes exatos que a jornada (`e2e/planta-jornada.spec.ts`) clica: não mude sem ela.
@@ -174,10 +175,35 @@ export const ACABAMENTO_NO_PROXIMO = 'O mapa já mudou depois da planta: a escol
 export const OUTROS_MOVEIS_POSTOS = 'Outros móveis postos; as paredes ficaram.'
 
 const paredes = (n: number): string => (n === 1 ? '1 parede' : `${n} paredes`)
+const moveis = (n: number): string => (n === 1 ? '1 móvel' : `${n} móveis`)
+
+/** "2 paredes, 1 porta secreta e 3 móveis". */
+function emLista(partes: readonly string[]): string {
+  return partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`
+}
+
+/** A pergunta antes de trocar a planta em que o mestre já mexeu. */
+export const TROCAR_DE_PLANTA = 'Trocar de planta?'
+export const TROCAR = 'Trocar'
+export const CANCELAR = 'Cancelar'
+export function textoDoQueSePerde(m: MudancasNaPlanta): string {
+  const n = quantasMudancas(m)
+  const portas = (quantas: number, qual: string, quais: string): string[] => (quantas === 0 ? [] : [quantas === 1 ? `1 porta${qual}` : `${quantas} portas${quais}`])
+  const partes = [
+    ...(m.paredes === 0 ? [] : [paredes(m.paredes)]),
+    ...portas(m.portasSecretas, ' secreta', ' secretas'),
+    ...portas(m.portasTrancadas, ' trancada', ' trancadas'),
+    ...portas(m.portas, '', ''),
+    ...(m.moveis === 0 ? [] : [moveis(m.moveis)]),
+  ]
+  return `Você mudou ${n === 1 ? '1 coisa' : `${n} coisas`}: ${emLista(partes)}. Trocar de planta desfaz isso. O que você pôs por conta própria fica.`
+}
 
 /** O aviso do "Tirar a planta": o que saiu e o que ficou. Nada a tirar = a casa não tinha planta. */
-export function textoDoTirar(paredesTiradas: number, paredesQueFicaram: number, moveisTirados: number): string {
-  if (paredesTiradas === 0 && paredesQueFicaram === 0 && moveisTirados === 0) return 'Esta casa não tem planta para tirar.'
-  const ficaram = paredesQueFicaram === 0 ? '' : ` ${paredesQueFicaram === 1 ? 'Ficou 1 parede' : `Ficaram ${paredes(paredesQueFicaram)}`} que você mudou.`
-  return `Planta tirada: ${paredes(paredesTiradas)} e ${moveisTirados === 1 ? '1 móvel' : `${moveisTirados} móveis`}.${ficaram}`
+export function textoDoTirar({ paredesTiradas, paredesQueFicaram, moveisTirados, moveisQueFicaram }: Pick<PlantaTirada, 'paredesTiradas' | 'paredesQueFicaram' | 'moveisTirados' | 'moveisQueFicaram'>): string {
+  const n = { paredes: paredesQueFicaram.length, moveis: moveisQueFicaram.length }
+  if (paredesTiradas.length + n.paredes + moveisTirados.length + n.moveis === 0) return 'Esta casa não tem planta para tirar.'
+  const quais = emLista([...(n.paredes === 0 ? [] : [paredes(n.paredes)]), ...(n.moveis === 0 ? [] : [moveis(n.moveis)])])
+  const ficaram = quais === '' ? '' : ` ${n.paredes + n.moveis === 1 ? 'Ficou' : 'Ficaram'} ${quais} que você mudou.`
+  return `Planta tirada: ${paredes(paredesTiradas.length)} e ${moveis(moveisTirados.length)}.${ficaram}`
 }

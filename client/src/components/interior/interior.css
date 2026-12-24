@@ -695,6 +695,13 @@
   margin: 0;
 }
 
+/* A pergunta antes de trocar a planta mexida: a saída segura primeiro. */
+.lb-planta__pergunta {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lb-space-2);
+}
+
 /* A miniatura da planta: a folha clara dentro do quadro escuro. Chão pelo uso, paredes de dentro escuras por cima do
    chão e por baixo dos móveis, a porta aberta laranja e a fechada vermelha, os móveis apagados. */
 .lb-miniatura[data-modo='planta'] .lb-miniatura__chao {

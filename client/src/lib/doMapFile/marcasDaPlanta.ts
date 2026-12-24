@@ -29,7 +29,15 @@ export function lerMarcaDaParede(valor: unknown): MarcaDaPlantaNaParede | undefi
 
 export function lerMarcaDoMovel(valor: unknown): MarcaDaPlantaNoMovel | undefined {
   if (!isRecord(valor) || !ehTextoDaMarca(valor.casa)) return undefined
-  return { casa: valor.casa }
+  const posto = lerPosto(valor.posto)
+  return { casa: valor.casa, ...(posto === undefined ? {} : { posto }) }
+}
+
+function lerPosto(valor: unknown): MarcaDaPlantaNoMovel['posto'] {
+  if (!isRecord(valor)) return undefined
+  const { x, y, giro } = valor
+  if (typeof x !== 'number' || typeof y !== 'number' || typeof giro !== 'number' || ![x, y, giro].every(Number.isFinite)) return undefined
+  return { x, y, giro }
 }
 
 function lerComodo(valor: unknown): ComodoDaPlanta | null {

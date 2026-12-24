@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { CitadoQueFicou } from '../../regras/interior/citados'
 import type { AjustesDoAcabamento } from '../../regras/interior/meusArranjos'
-import { plantaNaVez } from '../../stores/mapa/plantaNaCasa'
+import { oQueATrocaDesfaz, plantaNaVez } from '../../stores/mapa/plantaNaCasa'
 import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
+import { quantasMudancas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
 import type { TipoDeCasa } from '../../regras/interior/planta/programa'
 import { useMapStore } from '../../stores/mapStore'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
@@ -17,6 +18,7 @@ import { ParedesQueNaoFecham } from './ParedesQueNaoFecham'
 import { casaTemPlanta, motivoDaCasa, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, type EscolhaDaPlanta } from './plantasDaCasa'
 import * as P from './rotulosDaPlanta'
 import * as R from './rotulosDoInterior'
+import { TrocarDePlanta } from './TrocarDePlanta'
 import { cancelar, quandoOcioso } from './useMiniaturas'
 import { mobiliarEmFatias, usePlantasDaCasa } from './usePlantasDaCasa'
 import './interior.css'
@@ -76,6 +78,8 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
    * diz que está pondo e não aceita o segundo clique; o clique noutra planta troca o pedido.
    */
   const [pondo, setPondo] = useState<{ readonly chave: string; readonly indice: number } | null>(null)
+  /** O clique que desfaria o que o mestre mudou na planta de agora: espera a resposta dele. */
+  const [perguntando, setPerguntando] = useState<{ readonly indice: number; readonly perde: MudancasNaPlanta } | null>(null)
   const [ficaram, setFicaram] = useState<readonly CitadoQueFicou[]>([])
   /** Os móveis de "Outros móveis" saem em fatias; a escolha seguinte (ou fechar a ficha) para a de antes. */
   const [arrumando, setArrumando] = useState(false)
@@ -130,6 +134,12 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   const escolherPlanta = (indice: number) => {
     if (conjunto === null || indice === pondo?.indice) return
     if (indice === marcada) return setPondo(null)
+    const perde = oQueATrocaDesfaz(useMapStore.getState().map, salaId, listasDeFora())
+    if (quantasMudancas(perde) > 0) return setPerguntando({ indice, perde })
+    pedirPlanta(indice)
+  }
+  const pedirPlanta = (indice: number) => {
+    if (conjunto === null) return
     tela.adiantar(indice)
     setNota(null)
     setPondo({ chave: conjunto.chave, indice })
@@ -204,7 +214,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
     if (resultado === null) return setNota(P.CAMADA_RECUSOU)
     setPostas([])
     setFicaram(resultado.ficaram)
-    setNota(P.textoDoTirar(resultado.paredesTiradas.length, resultado.paredesQueFicaram.length, resultado.moveisTirados.length))
+    setNota(P.textoDoTirar(resultado))
   }
 
   const trocarEpoca = (nova: Epoca) => {
@@ -316,6 +326,14 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
         {nota !== null && <p className="lb-field__hint">{nota}</p>}
       </div>
       <AvisoDosCitados ficaram={ficaram} />
+      <TrocarDePlanta
+        perde={perguntando?.perde ?? null}
+        onCancelar={() => setPerguntando(null)}
+        onTrocar={() => {
+          setPerguntando(null)
+          if (perguntando !== null) pedirPlanta(perguntando.indice)
+        }}
+      />
 
       {topo !== undefined && (
         <div className="lb-planta__acoes">

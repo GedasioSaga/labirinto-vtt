@@ -49,7 +49,7 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
   const tirar = () => {
     const resultado = useMapStore.getState().tirarAPlanta(salaId, { fora: listasDeFora() })
     setFicaram(resultado?.ficaram ?? [])
-    setNota(resultado === null ? P.CAMADA_RECUSOU : P.textoDoTirar(resultado.paredesTiradas.length, resultado.paredesQueFicaram.length, resultado.moveisTirados.length))
+    setNota(resultado === null ? P.CAMADA_RECUSOU : P.textoDoTirar(resultado))
   }
   const desligado = botao.mostra && botao.motivo !== null && !botao.temPlanta
   return (

@@ -268,7 +268,7 @@ function comAPlantaDaCasa(
     const chave = chaveDoItem({ kind: 'prop', id: prop.id })
     const casa = prop.planta === undefined ? undefined : novaDe.get(prop.planta.casa)
     if (casa === undefined || !pecas.moveis.has(prop.id) || copiaDe.has(chave)) continue
-    const mesma: Prop = { ...cloneProp(prop, offset), planta: { casa } }
+    const mesma: Prop = { ...cloneProp(prop, offset), planta: { ...prop.planta, casa } }
     const copia = recorte ? mesma : objetoDeCopia(semTerSidoPuxada(mesma))
     copiaDe.set(chave, { kind: 'prop', id: copia.id })
     props.push(copia)

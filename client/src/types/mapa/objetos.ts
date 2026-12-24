@@ -196,6 +196,11 @@ export interface CanhaoDoObjeto {
  */
 export interface MarcaDaPlantaNoMovel {
   casa: string
+  /**
+   * Onde a planta o pôs (24/12/2026): por ele a tela sabe que o mestre o tirou do lugar, e avisa antes de trocar a planta.
+   * Ausente = planta de antes disso: não se sabe.
+   */
+  posto?: { x: number; y: number; giro: number }
 }
 
 export interface Prop extends PlayerSecret, NoPiso, NaCamada {

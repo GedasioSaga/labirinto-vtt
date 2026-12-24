@@ -160,7 +160,7 @@ export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: Pla
     if (feita === null) return
     const ids: string[] = []
     for (const peca of feita.arranjo.pecas) {
-      const movel: Prop = { ...movelDaPeca(peca, mapa.grid, novoId(), grade.piso), planta: { casa: grade.salaId } }
+      const movel: Prop = { ...movelDaPeca(peca, mapa.grid, novoId(), grade.piso), planta: { casa: grade.salaId, posto: { x: peca.x, y: peca.y, giro: peca.giro } } }
       moveis.push(movel)
       ids.push(movel.id)
     }

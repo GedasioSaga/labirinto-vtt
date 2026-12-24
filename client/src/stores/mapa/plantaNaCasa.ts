@@ -12,13 +12,13 @@
  * `planta.casa` (pelo filtro do Trocar seguro, `tirarOsSoltos`), o chão do quintal (`lib/chaoDaPlanta.ts`) e a marca da sala. A parede que o dono mudou e o móvel
  * posto à mão (sem marca) ficam.
  */
-import type { MapData, Region, Wall } from '../../types/map'
+import type { MapData, Region } from '../../types/map'
 import type { FaltaDoArranjo } from '../../regras/interior/arranjo'
 import { objetosDoComodo, tirarOsSoltos, type CitadoQueFicou, type ListasDeFora } from '../../regras/interior/citados'
 import { gradeDaSala } from '../../regras/interior/gradeDaSala'
 import { aplicarPlanta, type PedidoDeAplicar, type PlantaAplicada } from '../../regras/interior/planta/aplicarPlanta'
 import type { PlantaGerada } from '../../regras/interior/planta/gerador'
-import { assinaturaDaParede } from '../../regras/interior/planta/paredes'
+import { contarMudancas, moveisMexidos, paredesMudadas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
 import { chaoDoQuintal } from '../../regras/interior/planta/chaoDoQuintal'
 import { semOChaoDaPlanta } from '../../lib/chaoDaPlanta'
 
@@ -84,6 +84,8 @@ export interface PlantaTirada<M extends MapData = MapData> {
   /** As paredes da planta que o dono mudou (moveu, trancou, fez secreta): ficam, e o aviso as nomeia. */
   readonly paredesQueFicaram: readonly string[]
   readonly moveisTirados: readonly string[]
+  /** Os móveis da planta que o mestre tirou do lugar: ficam, como as paredes que ele mudou. */
+  readonly moveisQueFicaram: readonly string[]
   /** Os móveis da planta que ficaram (citados ou com algo dentro), com quem os cita: vão ao aviso. */
   readonly ficaram: readonly CitadoQueFicou[]
   /** A sala tinha a marca `planta` e a perdeu. */
@@ -131,39 +133,39 @@ function semMarca(r: Region): Region {
   return resto
 }
 
-/** A parede ainda é como a planta a pôs: a assinatura confere (abrir a porta e repintar não contam). */
-const comoAPlantaPos = (w: Wall): boolean => w.planta !== undefined && assinaturaDaParede(w) === w.planta.assinatura
-
-/** A parede leva uma escolha do mestre que se vê sem a assinatura: a trava, a invisível, a porta com chave ou secreta. */
-const comEscolhaDoMestre = (w: Wall): boolean => w.locked === true || w.hidden === true || w.door?.locked === true || w.door?.secret === true
-
 function semOQuintalPintado<M extends MapData>(map: M, salaId: string): M {
   const texturas = semOChaoDaPlanta(map.texturas, salaId)
   return texturas === map.texturas ? map : { ...map, texturas }
 }
 
 /**
- * Tira a planta da casa: as paredes marcadas (só as de assinatura que confere, sem `todas`), os móveis marcados pelo
- * filtro do Trocar seguro, o chão que ela pintou no quintal e a marca da sala. Nada a tirar = o mesmo mapa (não vira passo do Ctrl+Z).
+ * Tira a planta da casa: as paredes marcadas e os móveis marcados, pelo filtro do Trocar seguro (sem `todas`, o que o
+ * mestre mudou neles fica), o chão que ela pintou no quintal e a marca da sala. Nada a tirar = o mesmo mapa (não vira passo do Ctrl+Z).
  */
 export function semAPlanta<M extends MapData>(map: M, salaId: string, opcoes: OpcoesDoTirar = {}): PlantaTirada<M> {
   const paredesTiradas: string[] = []
   const paredesQueFicaram: string[] = []
-  const daCasa = map.walls.filter((w) => w.planta?.casa === salaId)
-  // 24/12/2026: a assinatura guarda o lugar da parede. Na casa movida ou copiada inteira nenhuma confere, e o Tirar não
-  // tirava nada: ali só fica a parede com uma escolha do mestre.
-  const andouInteira = daCasa.length > 1 && !daCasa.some(comoAPlantaPos)
-  for (const w of daCasa) {
-    if (opcoes.todas === true || comoAPlantaPos(w) || (andouInteira && !comEscolhaDoMestre(w))) paredesTiradas.push(w.id)
-    else paredesQueFicaram.push(w.id)
-  }
+  const mudadas = new Set(opcoes.todas === true ? [] : paredesMudadas(map.walls, salaId).map((w) => w.id))
+  for (const w of map.walls) if (w.planta?.casa === salaId) (mudadas.has(w.id) ? paredesQueFicaram : paredesTiradas).push(w.id)
   const sai = new Set(paredesTiradas)
   const semParedes: M = sai.size === 0 ? map : { ...map, walls: map.walls.filter((w) => !sai.has(w.id)) }
   const sala = salaDaCasa(semParedes, salaId)
-  const moveis = tirarOsSoltos(semParedes, sala === undefined ? [] : moveisMarcados(semParedes, sala), opcoes.fora)
+  const mexidos = new Set(sala === undefined || opcoes.todas === true ? [] : moveisMexidos(semParedes, sala).map((p) => p.id))
+  const moveis = tirarOsSoltos(semParedes, sala === undefined ? [] : moveisMarcados(semParedes, sala).filter((id) => !mexidos.has(id)), opcoes.fora)
   const marcaTirada = sala?.planta !== undefined
   const semAMarca: M = marcaTirada ? { ...moveis.map, regions: moveis.map.regions.map((r) => (r.id === salaId ? semMarca(r) : r)) } : moveis.map
-  return { map: semOQuintalPintado(semAMarca, salaId), salaId, paredesTiradas, paredesQueFicaram, moveisTirados: moveis.tirados, ficaram: moveis.ficaram, marcaTirada }
+  return { map: semOQuintalPintado(semAMarca, salaId), salaId, paredesTiradas, paredesQueFicaram, moveisTirados: moveis.tirados, moveisQueFicaram: [...mexidos], ficaram: moveis.ficaram, marcaTirada }
+}
+
+/**
+ * O que trocar de planta desfaz: as paredes dela que o mestre mudou e os móveis dela que ele tirou do lugar. O móvel
+ * citado ou com algo dentro fica na troca, e não conta.
+ */
+export function oQueATrocaDesfaz(map: MapData, salaId: string, fora?: ListasDeFora): MudancasNaPlanta {
+  const sala = salaDaCasa(map, salaId)
+  const saem = new Set(semAPlanta(map, salaId, { todas: true, fora }).moveisTirados)
+  const moveis = sala === undefined ? 0 : moveisMexidos(map, sala).filter((p) => saem.has(p.id)).length
+  return contarMudancas(paredesMudadas(map.walls, salaId), moveis)
 }
 
 /**

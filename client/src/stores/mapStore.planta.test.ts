@@ -8,7 +8,9 @@ import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from '../regras/interior/salasDeProva.fixture'
 import { casaPlanejada, type PortaDaRua } from '../regras/interior/planta/casaPlanejada.fixture'
 import type { PlantaGerada } from '../regras/interior/planta/gerador'
-import { comAsPortasDaPlanta, type PedidoDaPlantaNaCasa } from './mapa/plantaNaCasa'
+import { quantasMudancas } from '../regras/interior/planta/oQueOMestreMudou'
+import { textoDoQueSePerde } from '../components/interior/rotulosDaPlanta'
+import { comAsPortasDaPlanta, oQueATrocaDesfaz, type PedidoDaPlantaNaCasa } from './mapa/plantaNaCasa'
 import type { MapData, Wall } from '../types/map'
 
 /**
@@ -171,6 +173,36 @@ describe('planta da casa na store', () => {
     s().loadMap({ ...aberta, regions: aberta.regions.map((r) => ({ ...r, points: r.points.map((p) => ({ ...p, x: p.x + 40 })) })), walls: andou })
     expect(s().tirarAPlanta(SALA)?.paredesQueFicaram).toEqual([chave.id])
     expect(paredesDaPlanta(s().map).map((w) => w.id)).toEqual([chave.id])
+  })
+
+  it('Antes de trocar, a conta diz o que se perde; o que o mestre pôs por conta própria fica, e o Tirar guarda o que ele mudou', () => {
+    s().porPlanta(pedido(0), 'planta:sala:1')
+    const nada = oQueATrocaDesfaz(s().map, SALA)
+    expect(quantasMudancas(nada), 'a planta recém-posta não tem mudança').toBe(0)
+    const lisas = paredesDaPlanta(s().map).filter((w) => w.door === null && Math.hypot(w.x2 - w.x1, w.y2 - w.y1) > 3 * GRADE_DE_PROVA)
+    const porta = paredesDaPlanta(s().map).find((w) => w.door !== null)
+    const [movida, partida] = lisas
+    const cama = s().map.props.find((p) => p.planta?.casa === SALA && p.emCima !== true)
+    if (movida === undefined || partida === undefined || porta === undefined || cama === undefined) throw new Error('a planta precisa de 2 paredes compridas, 1 porta e 1 móvel')
+    const dele: Wall = { id: 'dele', x1: 300, y1: 300, x2: 400, y2: 300, blocksLight: true, blocksMove: true, door: null }
+    const mexido = mapFactory.addDoorOnWall(s().map, partida.id, { x: (partida.x1 + partida.x2) / 2, y: (partida.y1 + partida.y2) / 2 }, GRADE_DE_PROVA, 'normal')
+    s().loadMap(deserializeMap(serializeMap({
+      ...mexido,
+      walls: [...mexido.walls.map((w) => (w.id === movida.id ? { ...w, x1: w.x1 + 10, x2: w.x2 + 10 } : w.id === porta.id && w.door !== null ? { ...w, door: { ...w.door, secret: true } } : w)), dele],
+      props: mexido.props.map((p) => (p.id === cama.id ? { ...p, x: p.x + 20 } : p)),
+    })))
+    const perde = oQueATrocaDesfaz(s().map, SALA)
+    expect(perde).toEqual({ paredes: 1, portasSecretas: 1, portasTrancadas: 0, portas: 1, moveis: 1 })
+    expect(textoDoQueSePerde(perde)).toMatch(/^Você mudou 4 coisas: 1 parede, 1 porta secreta, 1 porta e 1 móvel\./)
+    // A casa arrastada inteira não vira uma mudança por peça.
+    expect(oQueATrocaDesfaz(mapFactory.moveRegion(s().map, SALA, 64, 128), SALA).moveis).toBe(1)
+
+    const mexidoInteiro = s().map
+    expect(s().tirarAPlanta(SALA)?.moveisQueFicaram).toEqual([cama.id])
+    s().loadMap(mexidoInteiro)
+    s().porPlanta(pedido(1), 'planta:sala:2')
+    expect(s().map.walls.filter((w) => w.planta === undefined).map((w) => w.id)).toContain('dele')
+    expect(quantasMudancas(oQueATrocaDesfaz(s().map, SALA))).toBe(0)
   })
 
   it('camada Paredes travada recusa a planta e o Tirar, com o aviso', () => {
