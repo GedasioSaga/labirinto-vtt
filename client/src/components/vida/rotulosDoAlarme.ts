@@ -3,7 +3,7 @@ import type { NivelDaCena } from '../../regras/vida/alarme'
 /** Os textos do alarme, do nível da cena e da luta (R4.3 e R4.4 da rotina de NPC). Num lugar só. */
 
 export const ESTE_E_UM_ALARME = 'Este é um alarme'
-export const DICA_DO_ALARME = 'O guarda com “Vai ao alarme” corre até aqui e leva 3 s para tocar. Tocado, a cena entra em Caçada.'
+export const DICA_DO_ALARME = 'O guarda com “Vai ao alarme” corre até aqui e leva 3 s para tocar. Tocado, a gente que ouviu foge e até 4 guardas vêm ver.'
 export const SECAO_DO_ALARME = 'Alarme'
 export const ALCANCE_DO_TOQUE = 'Ouve-se a'
 export const TOCAR_AGORA = 'Tocar agora'
