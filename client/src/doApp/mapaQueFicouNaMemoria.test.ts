@@ -38,7 +38,7 @@ const PINO = { id: 'pino', x: 1, y: 1, kind: 'exclamacao' as const, description:
 const COLOCACAO = { pedido: 1, kind: 'exclamacao' as const, nome: 'Doca', coisa: { o: 'lugar' as const, texto: 'Texto da Doca', imagem: null } }
 
 /** O App em miniatura: a tela, o caminho e a pergunta, com as ações de verdade. */
-const SALA: Pick<HostBridge, 'room'> = { room: () => ({ code: 'PR12AB', url: '', port: 0 }) }
+const SALA: Pick<HostBridge, 'room'> = { room: () => ({ code: 'PR12AB', urls: [], qrSvg: '' }) }
 const app = { sala: false, caminho: { current: null as string | null }, editor: false, pergunta: null as AberturaPendente | null }
 function acoes() {
   return acoesDoArquivo({

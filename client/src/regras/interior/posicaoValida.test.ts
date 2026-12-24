@@ -5,6 +5,7 @@ import { ehMovelDoChao, ficaEmCima } from '../../lib/doMobilia/catalogo'
 import { meiaDoCorpo, posicaoValida, type RetanguloGirado } from '../posicaoValida'
 import { mobiliarSala } from './aplicar'
 import type { PecaPosta } from './colocacao'
+import { desenhoDaPeca } from './desenhoDasPecas'
 import { gradeDaSala } from './gradeDaSala'
 import { MODELOS_DE_INTERIOR, modeloDeInterior } from './modelos'
 import { ESPESSURAS_DE_PROVA, GRADE_DE_PROVA, salaComParede, salaGrandeComParede, SOBRAS_DE_PROVA, type SalaDeProva } from './salasDeProva.fixture'
@@ -47,7 +48,10 @@ function mapaDoCaso(c: Caso): MapData {
 
 const retanguloDe = (p: Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation'>): RetanguloGirado => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 })
 
-/** A folga da costa até a face da parede de trás (negativa = dentro do corpo); `null` = sem parede atrás dela. */
+/**
+ * A folga da costa até a face da parede de trás (negativa = dentro do corpo); `null` = sem parede atrás dela. A costa é a
+ * do DESENHO, o que se vê: a ponta do timão passa da pegada, e pela pegada ele parecia solto com a pintura já encostada.
+ */
 function folgaDaCosta(peca: PecaPosta, paredes: readonly Wall[], grid: number): number | null {
   const n = peca.costas
   if (n === undefined) return null
@@ -120,7 +124,7 @@ function conferirSemente(s: number, r: Resumo, detalhes: string[]): number {
     for (const peca of saidaDaVez(grade, modelo, {}, caso.vez).pecas) {
       // O de chão (tapete, horta, canteiro) não é móvel encostado: fica como o mapa o põe, como na conferência.
       if (ehMovelDoChao(peca.tipo)) continue
-      const folga = folgaDaCosta(peca, res.map.walls, GRADE_DE_PROVA)
+      const folga = folgaDaCosta({ ...peca, ...desenhoDaPeca(peca, GRADE_DE_PROVA) }, res.map.walls, GRADE_DE_PROVA)
       if (folga !== null && folga > COSTA_ATE_A_FACE_PX) {
         r.costaLonge += 1
         defeitos += 1

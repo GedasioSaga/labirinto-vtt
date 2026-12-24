@@ -72,15 +72,18 @@ export function MolduraDaFechadura({ fechadura, semente, titulo, estado, aviso, 
     setVendo(false)
     caixa.current?.focus()
   }, [])
+  // No documento, e não na janela: o editor ouve na janela, e o mesmo Esc soltaria a porta e levaria o teste junto. Não é em
+  // captura porque o mecanismo usa o primeiro Esc para largar a peça que está na mão.
   useEffect(() => {
     const aoTeclar = (evento: KeyboardEvent) => {
       if (evento.key !== 'Escape') return
       evento.preventDefault()
+      evento.stopPropagation()
       if (vendo) voltarAoJogo()
       else aoFechar()
     }
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
+    document.addEventListener('keydown', aoTeclar)
+    return () => document.removeEventListener('keydown', aoTeclar)
   }, [aoFechar, vendo, voltarAoJogo])
   // A primeira tecla de jogo conta como mexer (as de fechar, andar no foco e as dos botões do pé, não). Em captura: há tela que não a propaga.
   useEffect(() => {
