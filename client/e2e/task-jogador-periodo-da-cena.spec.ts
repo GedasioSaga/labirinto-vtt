@@ -241,6 +241,6 @@ test('o mestre aperta Noite: a cena externa recebe numa mensagem, a interior nã
   expect(paraAna[0]?.luz?.periodo).toBe('noite')
   expect(telasDesde(rede, 'c2', antesBruno), 'cena interior: nada sai para o Bruno').toEqual([])
   await expect(bruno.locator('.pp-estado')).toHaveAttribute('data-periodo', 'dia')
-  // Hora nenhuma viaja.
-  expect(JSON.stringify([...rede.enviados.values()])).not.toMatch(/"relogio"|"hora"|"periodoFixo"|"ambientePorPeriodo"|"externa"/)
+  // Hora nenhuma viaja (o campo; "hora" sozinho é o nome do modo do sol, "Pela hora", que vai em todo mapa).
+  expect(JSON.stringify([...rede.enviados.values()])).not.toMatch(/"relogio"|"hora":|"periodoFixo"|"ambientePorPeriodo"|"externa"/)
 })
