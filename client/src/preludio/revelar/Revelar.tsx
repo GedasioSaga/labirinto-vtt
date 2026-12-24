@@ -5,12 +5,15 @@ import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
 import { alvoDaForma, alvoDaSecao, alvoDoVerbete, paraDe, paraNormal, revelacoesPorAlvo, type ParaQuem } from '../../lib/preparo/revelado'
 import type { AlvoDaRevelacao, Campanha, Forma, Revelacao, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
+import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
+import { useMesaNaJanela } from '../janela/mesaNaJanela'
 import { useContasDoJogo, type ContaDoJogo } from './contas'
 import { VerComoJogador } from './VerComoJogador'
 import './revelar.css'
 
 /**
- * REVELAR AOS JOGADORES (plano §1 e §2, F2c), ainda só no PC: no topo do
+ * REVELAR AOS JOGADORES (plano §1 e §2, F2c): com a mesa aberta, chega na hora
+ * à tela do jogador (`mesa/reveladoNaMesa.ts`, 24/12/2026). No topo do
  * verbete, o estado "oculto / revelado a todos / revelado a fulano" e o "Ver
  * como jogador"; o mesmo controle em cada forma e em cada seção. Tudo nasce
  * oculto, e cada clique vai ao disco na hora (`estado/preludio.ts`).
@@ -65,6 +68,39 @@ export function useRevelacoesDaCampanha(campanhaId: string | null): RevelacoesNa
   const porAlvo = useMemo(() => (daCampanha === undefined ? NENHUMA : revelacoesPorAlvo(daCampanha.revelado)), [daCampanha])
   const bloqueio = campanhaId === null ? SEM_CAMPANHA : daCampanha === undefined ? NAO_ABRIU : (daCampanha.soLeitura ?? (travado ? TRAVADO : null))
   return { porAlvo, bloqueio }
+}
+
+// ─── A mesa ──────────────────────────────────────────────────────────────────
+
+type MesaDaRevelacao = 'fechada' | 'aberta' | 'outra' | 'sem-campanha'
+
+const CHEGA: Readonly<Record<MesaDaRevelacao, string>> = {
+  fechada: 'A mesa está fechada: vale quando o jogador entrar.',
+  aberta: 'A mesa está aberta: revelar abre o cartão na tela do jogador, e ocultar tira na hora.',
+  outra: 'A mesa aberta é de outra campanha: vale quando esta for à mesa.',
+  'sem-campanha': 'O mapa aberto não está na pasta de nenhuma campanha: o jogador só recebe quando o mapa for desta.',
+}
+
+/** Revelar chega agora? Na janela separada, pelo que a mesa contou; na tela cheia, direto. */
+function useMesaDaRevelacao(campanhaId: string | null): MesaDaRevelacao {
+  const naJanela = useMesaNaJanela((estado) => estado.ligada)
+  const daJanela = useMesaNaJanela((estado) => estado.estado?.sala)
+  const aqui = usePreludioNaMesa((estado) => estado.sala)
+  const daqui = usePreludioNaMesa((estado) => estado.campanhaId)
+  if (naJanela ? daJanela === undefined : !aqui) return 'fechada'
+  const daMesa = naJanela ? (daJanela?.campanhaId ?? null) : daqui
+  if (daMesa === null) return 'sem-campanha'
+  return daMesa === campanhaId ? 'aberta' : 'outra'
+}
+
+/** A frase que diz se revelar chega à tela do jogador agora ou depois. */
+export function QuandoChega({ campanhaId, className }: { campanhaId: string | null; className: string }) {
+  const mesa = useMesaDaRevelacao(campanhaId)
+  return (
+    <p className={className} data-mesa={mesa}>
+      {CHEGA[mesa]}
+    </p>
+  )
 }
 
 // ─── O controle ──────────────────────────────────────────────────────────────
@@ -219,6 +255,7 @@ export function ControleDeRevelacao({
                 </ul>
               )}
               <p className="pr-revelar-pop__explica">{explica}</p>
+              <QuandoChega campanhaId={campanhaId} className="pr-revelar-pop__explica" />
               {acimaOculto !== null && <p className="pr-revelar-pop__explica pr-revelar-pop__espera">{acimaOculto}</p>}
               {para !== null && extra?.(para)}
             </>

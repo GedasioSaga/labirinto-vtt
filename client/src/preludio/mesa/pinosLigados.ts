@@ -8,6 +8,7 @@ import { contarSituacaoDosPinosLigados, type PersonagemQueDiz, type SituacaoDoPi
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { usePreludio } from '../estado/preludio'
+import { ligarReveladoNaMesa } from './reveladoNaMesa'
 
 /**
  * O PINO LIGADO SEGUE O PRELÚDIO (P3 do estudo de 15/11), na janela do mapa:
@@ -84,6 +85,7 @@ function agendar(): void {
 export function ligarPinosLigados(): void {
   if (ligado) return
   ligado = true
+  ligarReveladoNaMesa()
   // Só o que pode mudar o texto ou trazer pino ligado novo: verbetes e carga do Prelúdio, pinos da cena aberta, cenas de fundo.
   usePreludio.subscribe((estado, antes) => {
     if (estado.verbetes !== antes.verbetes || estado.carga !== antes.carga) agendar()

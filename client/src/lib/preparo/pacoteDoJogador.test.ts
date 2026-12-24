@@ -12,6 +12,8 @@ import { filterMapForPlayer } from '../fogFilter'
 import { TEXTO_INDISPONIVEL } from '../fonteNoPreludio'
 import { createEmptyMap } from '../mapFactory'
 import { pinosEmDia } from './pinoLigado'
+import { montarPreludioDaMesa, mudancasParaRevelar } from './preludioDaMesa'
+import type { LeitorDoPreludio, LigacaoComVerbete } from '../../regras/reveladoNoPino'
 import type { FalaDoPino, LeiturasDoJogador } from '../../types/cenarioEFalas'
 import { chaveDaFala } from '../falasDoPino'
 
@@ -23,6 +25,12 @@ const BIA = 'conta-bia'
 const QUANDO = '2026-11-09T12:00:00.000Z'
 
 const midia = (letra: string, extensao = 'png') => `midia/${letra.repeat(64)}.${extensao}`
+
+/** O que a Ana lê com TODAS as partes destas fontes reveladas a todos, até as de segredo. */
+function tudoRevelado(verbetes: ReadonlyMap<string, Verbete>, fontes: readonly LigacaoComVerbete[]): LeitorDoPreludio {
+  const tudo = comRevelacoes(reveladoVazio(), mudancasParaRevelar(fontes, new Map()), QUANDO)
+  return montarPreludioDaMesa({ campanhaId: MAR, verbetes, revelados: new Map([[MAR, { revelado: tudo }]]), imagemDe: () => null }).leitorDe(ANA)
+}
 
 // ─── Montagem dos dados ──────────────────────────────────────────────────────
 
@@ -514,7 +522,7 @@ describe('pino ligado a um verbete: o segredo não chega ao recorte do jogador (
     pins: pinos,
   }
   const emDia = pinosEmDia(mapa, verbetes)
-  const recorte = filterMapForPlayer(emDia, ANA, { [ANA]: ['ficha-ana'] }, 300)
+  const recorte = filterMapForPlayer(emDia, ANA, { [ANA]: ['ficha-ana'] }, 300, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, tudoRevelado(verbetes, pinos.flatMap((um) => um.fonte ?? [])))
   const doJogador = (id: string) => recorte.map.pins.find((pino) => pino.id === id)
 
   it('o texto de teste está mesmo em cada lugar perigoso do mapa do mestre', () => {
@@ -527,13 +535,12 @@ describe('pino ligado a um verbete: o segredo não chega ao recorte do jogador (
     for (const pino of recorte.map.pins) expect('fonte' in pino).toBe(false)
   })
 
-  it('a seção comum chega limpa, e o que virou segredo vira "Texto indisponível."', () => {
+  it('revelada, a seção comum chega limpa; o segredo e o verbete apagado não levam texto nem com tudo revelado', () => {
     expect(doJogador('comum')?.description).toContain('Texto VISIVEL')
-    for (const id of ['de-segredo', 'virou-segredo', 'chave-desconhecida', 'da-sessao']) expect(doJogador(id)?.description).toBe(TEXTO_INDISPONIVEL)
-  })
-
-  it('o verbete apagado deixa a cópia de reserva', () => {
-    expect(doJogador('apagado')?.description).toBe('Cópia VISIVEL de reserva')
+    for (const id of ['de-segredo', 'virou-segredo', 'chave-desconhecida', 'da-sessao', 'apagado']) expect(doJogador(id)?.description).toBe('')
+    // O mestre, no pino dele, continua a ler o aviso e a cópia.
+    expect(emDia.pins.find((pino) => pino.id === 'virou-segredo')?.description).toBe(TEXTO_INDISPONIVEL)
+    expect(emDia.pins.find((pino) => pino.id === 'apagado')?.description).toBe('Cópia VISIVEL de reserva')
   })
 
   it('pino sem ligação e mapa sem pino ligado ficam iguais (mesma referência)', () => {
@@ -673,7 +680,7 @@ describe('"?" com entrada ligada a uma seção: o segredo não chega ao recorte 
   const emDia = pinosEmDia(mapa, verbetes)
   const ditasAAna = new Set(['dita', 'de-segredo', 'virou-segredo', 'da-sessao', 'oculta-que-nao-existe'].map((falaId) => chaveDaFala('taverna', falaId)))
   const recorteDe = (jogador: string, ficha: string, leituras?: LeiturasDoJogador) =>
-    filterMapForPlayer(emDia, jogador, { [jogador]: [ficha] }, 300, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, leituras)
+    filterMapForPlayer(emDia, jogador, { [jogador]: [ficha] }, 300, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, leituras, undefined, undefined, undefined, tudoRevelado(verbetes, falas.flatMap((fala) => fala.fonte ?? [])))
   const daAna = recorteDe(ANA, 'ficha-ana', { cenarios: new Set(), falas: ditasAAna })
   const daBia = recorteDe(BIA, 'ficha-bia')
   const visiveis = (recorte: ReturnType<typeof recorteDe>) => recorte.map.pins.find((pino) => pino.id === 'taverna')?.falasVisiveis ?? []
@@ -692,16 +699,15 @@ describe('"?" com entrada ligada a uma seção: o segredo não chega ao recorte 
     }
   })
 
-  it('dita só à Ana: a entrada ligada chega a ela limpa, com o nome do Personagem em dia; o segredo vira "Texto indisponível."', () => {
+  it('dita só à Ana: a entrada ligada chega a ela limpa, com o nome do Personagem em dia; a de segredo não chega nem dita', () => {
     const porId = new Map(visiveis(daAna).map((fala) => [fala.id, fala]))
-    expect([...porId.keys()]).toEqual(['dita', 'de-segredo', 'virou-segredo', 'chave-desconhecida', 'da-sessao'])
+    expect([...porId.keys()]).toEqual(['dita'])
     expect(porId.get('dita')?.texto).toContain('Texto VISIVEL')
     expect(porId.get('dita')?.quem).toBe('Capitão Nuvem')
-    for (const id of ['de-segredo', 'virou-segredo', 'chave-desconhecida', 'da-sessao']) expect(porId.get(id)?.texto).toBe(TEXTO_INDISPONIVEL)
   })
 
-  it('Bia, a quem nada foi dito, só recebe a livre; e o mapa em dia não muda mais (mesma referência)', () => {
-    expect(visiveis(daBia).map((fala) => fala.id)).toEqual(['chave-desconhecida'])
+  it('Bia, a quem nada foi dito, não recebe nem a livre, que é de segredo; e o mapa em dia não muda mais (mesma referência)', () => {
+    expect(visiveis(daBia)).toEqual([])
     expect(pinosEmDia(emDia, verbetes)).toBe(emDia)
   })
 })

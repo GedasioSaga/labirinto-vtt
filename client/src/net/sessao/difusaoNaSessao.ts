@@ -21,6 +21,8 @@ import { type BatalhaDBTNoHost, type ConexaoNaBatalhaDBT } from '../batalhaDBTNo
 // Saiu do objeto da sessão em hostSession.ts (Fase 3).
 
 export interface ContextoDaDifusao {
+  /** PRELÚDIO: os cartões revelados e ocultados de cada conexão (`preludioNaSessao.ts`). */
+  syncPreludio: (world: HostWorld) => Outbound[]
   podarFerrolhosDe: (world: HostWorld) => void
   verAsBatalhasDe: (world: HostWorld) => void
   expireDue: (world: HostWorld) => Outbound[]
@@ -97,7 +99,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, loansFor, namesOf, waits,
     awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, avancarBroadcastsFeitos, revPorConexao,
-    lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa, tirarVidaPorAcertar,
+    lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa, tirarVidaPorAcertar, syncPreludio,
   } = ctx
 
   const metodosDaDifusao: Pick<HostSession, 'broadcast' | 'listPlayers' | 'partyUpdates'> = {
@@ -203,6 +205,8 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       // FICHA DE PERSONAGEM: o mestre editou a ficha de alguém, ou alguém ganhou
       // ou perdeu ficha (token): só essa conexão recebe, e só o que mudou.
       outbound.push(...syncPersonagens(world))
+      // PRELÚDIO: depois dos mapas — os cartões revelados a cada uma, o que foi ocultado, e a pista que saiu do caderno.
+      outbound.push(...syncPreludio(world))
       // PUZZLES: depois das fichas — a vista nova de quem está dentro (o colega pôs, o mestre mudou ou zerou).
       outbound.push(...syncPuzzles(world))
       // BATALHA F1: depois dos mapas e das fichas — o recorte da ordem só mostra fichas que a

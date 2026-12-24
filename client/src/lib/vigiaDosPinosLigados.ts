@@ -1,5 +1,6 @@
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
+import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import type { MapData } from '../types/map'
 import { temLigacaoAoPreludio } from './falasDoPino'
 import { preparoLigado } from './preparo/chave'
@@ -46,7 +47,8 @@ export function vigiarPinosLigados(): () => void {
   const conferir = () => {
     if (baixou || !preparoLigado()) return
     const aventura = useAdventureStore.getState()
-    const algum = temPinoLigado(useMapStore.getState().map) || Object.values(aventura.cache).some((slot) => slot.status === 'ok' && temPinoLigado(slot.map))
+    // Sala aberta (24/12/2026): o que o mestre já revelou vai a quem entrar, mesmo sem pino ligado no mapa.
+    const algum = usePreludioNaMesa.getState().sala || temPinoLigado(useMapStore.getState().map) || Object.values(aventura.cache).some((slot) => slot.status === 'ok' && temPinoLigado(slot.map))
     if (algum) baixar()
   }
   const pararMapa = useMapStore.subscribe((estado, antes) => {
@@ -55,9 +57,13 @@ export function vigiarPinosLigados(): () => void {
   const pararAventura = useAdventureStore.subscribe((estado, antes) => {
     if (estado.cache !== antes.cache) conferir()
   })
+  const pararSala = usePreludioNaMesa.subscribe((estado, antes) => {
+    if (estado.sala !== antes.sala) conferir()
+  })
   function parar() {
     pararMapa()
     pararAventura()
+    pararSala()
     if (pararDeVigiar === parar) pararDeVigiar = null
   }
   pararDeVigiar = parar

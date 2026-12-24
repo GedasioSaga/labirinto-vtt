@@ -28,7 +28,7 @@ export function VerComoJogador({ aberto, aoFechar, verbeteId, campanhaId }: VerC
     <Dialogo
       aberto={aberto}
       titulo="Ver como jogador"
-      descricao="Montado pela mesma função que vai mandar o revelado ao Lobby: o que aparece aqui é o que o jogador recebe."
+      descricao="Montado pela mesma função que decide o que vai à mesa. Na tela do jogador chegam o nome, um retrato e estes textos."
       onFechar={aoFechar}
       classe="pr-jogador-dlg"
     >

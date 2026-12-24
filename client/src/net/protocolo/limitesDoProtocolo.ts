@@ -104,4 +104,11 @@ export const ROUTE_MIN_POINTS = 2
 /** Teto de pontos do traço: sobra para uma régua com dobras, pouco para desenhar a planta ponto a ponto. */
 export const ROUTE_MAX_POINTS = 20
 
+/** VERBETES REVELADOS (`verbetesRevelados.ts`): os cartões do Prelúdio na tela da jogadora. */
+export const VERBETE_NOME_MAX_LENGTH = 200
+export const VERBETE_TEXTO_MAX_LENGTH = 8000
+export const VERBETES_NA_TELA_MAX = 40
+/** O id de um verbete serve de nome de arquivo (até 128); com folga para o prefixo do cartão. */
+export const VERBETE_ID_MAX_LENGTH = 160
+
 export const JOIN_CODE_PATTERN = /^[A-Z0-9]{6}$/

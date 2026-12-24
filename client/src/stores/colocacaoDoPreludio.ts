@@ -10,6 +10,7 @@ import type { FonteNoPreludio, Pin, PinItem, PinKind, Prop } from '../types/map'
 import type { DrawingTool } from '../types/tools'
 import { criarToken } from './criarToken'
 import { useMapStore } from './mapStore'
+import { perguntarSeRevela } from './preludioNaMesaStore'
 import { useToastStore } from './toastStore'
 
 /**
@@ -34,7 +35,7 @@ import { useToastStore } from './toastStore'
 export type CoisaDoVerbete =
   | { readonly o: 'token'; readonly characterId: string | null; readonly npc: boolean; readonly foto: string | null }
   | { readonly o: 'item'; readonly item: PinItem; readonly novoNoAcervo: boolean }
-  | { readonly o: 'lugar'; readonly texto: string; readonly imagem: string | null }
+  | { readonly o: 'lugar'; readonly texto: string; readonly imagem: string | null; readonly fonte?: FonteNoPreludio }
 
 export interface ColocacaoDoVerbete {
   readonly pedido: number
@@ -98,6 +99,9 @@ export function terminarColocacao(fim: FimDaColocacao): void {
     if (mapa.activeTool === 'pin') mapa.setActiveTool(voltar.tool)
   }
   aoTerminar?.(pendente.pedido, fim)
+  // Posto com o verbete ainda oculto: o mestre fica sabendo ali, com o botão (24/12/2026).
+  const fonte = !ehDoVerbete(pendente) ? pendente.fonte : pendente.coisa.o === 'lugar' ? pendente.coisa.fonte : undefined
+  if (fim === 'posto' && fonte !== undefined) perguntarSeRevela([fonte])
 }
 
 /** Começa a esperar o clique. Uma colocação de cada vez: a anterior conta como desistência. */
@@ -140,7 +144,7 @@ export function pinoDaColocacao(pin: Pin): Pin {
       const deItem = pinoDeItem(pin.id, { x: pin.x, y: pin.y }, coisa.item)
       return pin.piso === undefined ? deItem : { ...deItem, piso: pin.piso }
     }
-    return pinoDoLugar(pin, { nome: pendente.nome, texto: coisa.texto, imagem: coisa.imagem })
+    return pinoDoLugar(pin, { nome: pendente.nome, texto: coisa.texto, imagem: coisa.imagem, fonte: coisa.fonte })
   }
   const ligado: Pin =
     pendente.kind === 'interrogacao'

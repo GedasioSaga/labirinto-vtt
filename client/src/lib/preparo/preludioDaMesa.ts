@@ -1,0 +1,171 @@
+import { LUGAR_INTEIRO, type LeitorDoPreludio, type LigacaoComVerbete, type OQueElaLe, type PreludioDaMesa, type VerbeteRevelado } from '../../regras/reveladoNoPino'
+import { imagemDaForma } from './doVerbeteParaOMapa'
+import { montarPacoteDoJogador, textoDoPacoteEmLinhas, type FormaDoPacote, type PacoteDoJogador, type VerbeteDoPacote } from './pacoteDoJogador'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, revelacoesPorAlvo, type MudancaDeRevelacao } from './revelado'
+import type { AlvoDaRevelacao, Campanha, Revelacao, Revelado, Verbete } from './tipos'
+
+/**
+ * O PRELÚDIO VISTO PELA MESA (24/12/2026): quem responde "o que ESTA jogadora
+ * pode ler" para a regra de `regras/reveladoNoPino.ts`. Não tem filtro próprio:
+ * lê o pacote do jogador (`pacoteDoJogador.ts`), o mesmo do "Ver como jogador".
+ * O que não está no pacote dela não existe para ela. Puro.
+ */
+
+/** Os cartões que uma jogadora guarda: os revelados por último. */
+export const VERBETES_DA_JOGADORA_MAX = 40
+/** O teto do texto de um cartão no fio; abaixo do do protocolo (`VERBETE_TEXTO_MAX_LENGTH`). */
+export const TEXTO_DO_VERBETE_MAX = 4000
+
+const NADA: OQueElaLe = { nome: false, texto: false, imagem: false }
+
+export interface EntradaDaMesa {
+  /** A campanha do mapa aberto (`campanhaDaMesa`); `null` = não dá para saber. */
+  readonly campanhaId: string | null
+  readonly verbetes: ReadonlyMap<string, Verbete>
+  /** Por campanha; `null` = o arquivo não abriu, e nada dela é revelado. */
+  readonly revelados: ReadonlyMap<string, { readonly revelado: Revelado | null }>
+  /** O retrato já pronto para o fio; `null` = não há; `undefined` = ainda sendo lido. */
+  readonly imagemDe: (midia: string) => string | null | undefined
+}
+
+/**
+ * A CAMPANHA DA MESA: a da pasta do mapa aberto; sem ela, a da sessão em jogo;
+ * sem ela, a única que existe. Duas campanhas na mesma pasta, ou nenhuma pista:
+ * `null`, e nenhum cartão sai (revelar a um grupo não pode chegar a outro).
+ */
+export function campanhaDaMesa(pastaId: string | null, sessaoEmJogo: Pick<Verbete, 'campanhas'> | null, campanhas: readonly Campanha[]): string | null {
+  const umaSo = (lista: readonly string[]): string | null => (lista.length === 1 ? (lista[0] ?? null) : null)
+  const daSessao = campanhas.filter((uma) => sessaoEmJogo?.campanhas.includes(uma.id) === true).map((uma) => uma.id)
+  if (pastaId !== null) {
+    const daPasta = campanhas.filter((uma) => uma.pastaId === pastaId).map((uma) => uma.id)
+    if (daPasta.length > 0) return umaSo(daPasta) ?? umaSo(daPasta.filter((id) => daSessao.includes(id)))
+  }
+  return umaSo(daSessao) ?? umaSo(campanhas.map((uma) => uma.id))
+}
+
+/** A campanha em que ESTE verbete se revela na mesa: a do mapa; se ele não está nela, a única dele. `null` = não dá para revelar. */
+export function campanhaDoVerbeteNaMesa(verbete: Pick<Verbete, 'campanhas'> | undefined, daMesa: string | null): string | null {
+  if (verbete === undefined) return null
+  if (daMesa !== null && verbete.campanhas.includes(daMesa)) return daMesa
+  return verbete.campanhas.length === 1 ? (verbete.campanhas[0] ?? null) : null
+}
+
+/** Os alvos que têm de estar revelados para a fonte ser lida: o verbete, a forma e, na seção, a seção. */
+export function alvosDaFonte({ verbeteId, formaId, secaoId }: LigacaoComVerbete): AlvoDaRevelacao[] {
+  const deCima = [alvoDoVerbete(verbeteId), alvoDaForma(verbeteId, formaId)]
+  return secaoId === LUGAR_INTEIRO ? deCima : [...deCima, alvoDaSecao(verbeteId, formaId, secaoId)]
+}
+
+/** Revelar estas fontes a todos, sem tirar nem repetir o que já vale. */
+export function mudancasParaRevelar(fontes: Iterable<LigacaoComVerbete>, porAlvo: ReadonlyMap<string, Revelacao>): MudancaDeRevelacao[] {
+  const mudancas = new Map<string, MudancaDeRevelacao>()
+  for (const fonte of fontes) {
+    for (const alvo of alvosDaFonte(fonte)) {
+      const chave = chaveDoAlvo(alvo)
+      if (chave !== null && porAlvo.get(chave)?.para !== 'todos') mudancas.set(chave, { alvo, para: 'todos' })
+    }
+  }
+  return [...mudancas.values()]
+}
+
+function textoDaSecao(secao: FormaDoPacote['secoes'][number]): string {
+  return textoDoPacoteEmLinhas(secao.texto).trim()
+}
+
+function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: LigacaoComVerbete): OQueElaLe {
+  const verbete = pacote.verbetes.find((um) => um.id === verbeteId)
+  if (verbete === undefined) return NADA
+  const forma = verbete.formas.find((uma) => uma.id === formaId)
+  if (forma === undefined) return { nome: true, texto: false, imagem: false }
+  if (secaoId !== LUGAR_INTEIRO) {
+    const ve = forma.secoes.some((secao) => secao.id === secaoId)
+    return { nome: true, texto: ve, imagem: ve }
+  }
+  // O lugar inteiro: o resumo da forma; sem ele, a primeira seção QUE ELA VÊ (a do mestre pode ser outra).
+  const primeira = forma.secoes[0]
+  const textoDela = forma.resumo.trim() || (primeira === undefined ? '' : textoDaSecao(primeira))
+  return { nome: true, texto: true, textoDela, imagem: true }
+}
+
+/** O texto do cartão: de cada forma revelada, o nome (quando há mais de uma), o resumo e as seções com o título. */
+function textoDoCartao(verbete: VerbeteDoPacote): string {
+  const partes: string[] = []
+  for (const forma of verbete.formas) {
+    if (verbete.formas.length > 1 && forma.nome.trim() !== '') partes.push(forma.nome.trim())
+    if (forma.resumo.trim() !== '') partes.push(forma.resumo.trim())
+    for (const secao of forma.secoes) {
+      const texto = textoDaSecao(secao)
+      if (texto !== '') partes.push(secao.titulo.trim() === '' ? texto : `${secao.titulo.trim()}\n${texto}`)
+    }
+  }
+  return partes.join('\n\n').slice(0, TEXTO_DO_VERBETE_MAX).trim()
+}
+
+export function montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe }: EntradaDaMesa): PreludioDaMesa {
+  const pacotes = new Map<string, PacoteDoJogador>()
+  const pacoteDe = (campanha: string, contaId: string | null): PacoteDoJogador => {
+    const chave = JSON.stringify([campanha, contaId])
+    const pronto = pacotes.get(chave)
+    if (pronto !== undefined) return pronto
+    const novo = montarPacoteDoJogador({ campanhaId: campanha, contaId, verbetes: verbetes.values(), revelado: revelados.get(campanha)?.revelado ?? null })
+    pacotes.set(chave, novo)
+    return novo
+  }
+  const leitores = new Map<string | null, LeitorDoPreludio>()
+  const leitorDe = (contaId: string | null): LeitorDoPreludio => {
+    const pronto = leitores.get(contaId)
+    if (pronto !== undefined) return pronto
+    const leitor: LeitorDoPreludio = (fonte) => {
+      const campanha = campanhaDoVerbeteNaMesa(verbetes.get(fonte.verbeteId), campanhaId)
+      return campanha === null ? NADA : leNoPacote(pacoteDe(campanha, contaId), fonte)
+    }
+    leitores.set(contaId, leitor)
+    return leitor
+  }
+
+  return {
+    campanhaId,
+    leitorDe,
+    quemLe(fonte) {
+      const campanha = campanhaDoVerbeteNaMesa(verbetes.get(fonte.verbeteId), campanhaId)
+      if (campanha === null) return 'sem-campanha'
+      if (leitorDe(null)(fonte).texto) return 'todos'
+      const contas = new Set<string>()
+      for (const { alvo, para } of revelacoesPorAlvo(revelados.get(campanha)?.revelado ?? null).values()) {
+        if (para !== 'todos' && (alvo.id === fonte.verbeteId || alvo.verbeteId === fonte.verbeteId)) for (const conta of para) contas.add(conta)
+      }
+      return [...contas].some((conta) => leitorDe(conta)(fonte).texto) ? 'alguns' : 'ninguem'
+    },
+    reveladosPara(contaId) {
+      if (campanhaId === null) return []
+      const porAlvo = revelacoesPorAlvo(revelados.get(campanhaId)?.revelado ?? null)
+      const quando = (id: string) => porAlvo.get(chaveDoAlvo(alvoDoVerbete(id)) ?? '')?.quando ?? ''
+      return [...pacoteDe(campanhaId, contaId).verbetes]
+        .sort((a, b) => quando(a.id).localeCompare(quando(b.id)))
+        .slice(-VERBETES_DA_JOGADORA_MAX)
+        .map((verbete): VerbeteRevelado => {
+          const midia = verbete.formas.map((forma) => forma.retrato ?? forma.imagens[0]?.midia).find((uma) => uma !== undefined)
+          return {
+            id: verbete.id,
+            nome: verbete.titulo.trim(),
+            texto: textoDoCartao(verbete),
+            imagem: midia === undefined ? null : imagemDe(midia),
+            partes: verbete.formas.flatMap((forma) => [forma.id, ...forma.secoes.map((secao) => `${forma.id}/${secao.id}`)]),
+          }
+        })
+    },
+  }
+}
+
+/** Os retratos que os cartões desta campanha podem pedir: os dos verbetes com alguma revelação. */
+export function retratosDaMesa(campanhaId: string | null, verbetes: ReadonlyMap<string, Verbete>, revelados: EntradaDaMesa['revelados']): string[] {
+  if (campanhaId === null) return []
+  const midias = new Set<string>()
+  for (const { alvo } of revelacoesPorAlvo(revelados.get(campanhaId)?.revelado ?? null).values()) {
+    if (alvo.tipo !== 'forma' || alvo.verbeteId === undefined) continue
+    const forma = verbetes.get(alvo.verbeteId)?.formas.find((uma) => uma.id === alvo.id)
+    const midia = forma === undefined ? null : imagemDaForma(forma)
+    if (midia !== null) midias.add(midia)
+  }
+  return [...midias]
+}

@@ -1,5 +1,5 @@
 import { CENARIO_PADRAO } from '../../cenario/catalogo'
-import type { Pin } from '../../types/map'
+import type { FonteNoPreludio, Pin } from '../../types/map'
 import { isPlayerSafePinImage } from '../pins'
 
 /**
@@ -9,9 +9,10 @@ import { isPlayerSafePinImage } from '../pins'
  * datilografia (`cenario/revelacao/doPino.ts`). Imagem que não pode ir não
  * entra, e sem imagem não há cenário. O recorte do jogador ainda segura nome,
  * texto e imagem até ele chegar perto para ler (`pinForPlayer`, lib/fogFilter.ts).
+ * Nasce LIGADO ao verbete (24/12/2026, `LUGAR_INTEIRO`): só vai o que foi revelado.
  */
-export function pinoDoLugar(pin: Pin, lugar: { readonly nome: string; readonly texto: string; readonly imagem: string | null }): Pin {
-  const base: Pin = { ...pin, kind: 'exclamacao', description: lugar.texto, image: null }
+export function pinoDoLugar(pin: Pin, lugar: { readonly nome: string; readonly texto: string; readonly imagem: string | null; readonly fonte?: FonteNoPreludio }): Pin {
+  const base: Pin = { ...pin, kind: 'exclamacao', description: lugar.texto, image: null, ...(lugar.fonte === undefined ? {} : { fonte: lugar.fonte }) }
   delete base.cenario
   if (lugar.nome.trim() !== '') base.nome = lugar.nome.trim()
   if (!isPlayerSafePinImage(lugar.imagem)) return base

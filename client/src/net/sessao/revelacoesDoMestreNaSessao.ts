@@ -9,7 +9,7 @@ import { pisoDe } from '../../lib/pisoDaEntidade'
 import { markAll, mergeExplored, markRings } from '../../lib/exploration'
 import { sameExploration, type SentView, type ViewInputs } from '../telaEnviadaNoHost'
 import { blankExploration, dimsOf, forgetSceneMemories, type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
-import { type MapData, type TokenContract } from '../../types/map'
+import { type MapData, type Pin, type TokenContract } from '../../types/map'
 import { type ClueEntry, type HostMessage } from '../protocol'
 import { type Ferrolho, type PlayerRecord } from './registrosDaSessao'
 import { type HostSession } from '../contratoDaSessao'
@@ -58,6 +58,10 @@ export interface ContextoDasRevelacoesDoMestre {
   vistaDoAndar: (playerId: string, map: MapData, memory: PlayerMemory) => unknown
   telaDaMesaEnviada: Map<string, string>
   avancarViewEpoch: () => void
+  /** PRELÚDIO: o pino como a jogadora o lê (`preludioNaSessao.ts`). */
+  pinoPara: (playerId: string, pin: Pin) => Pin
+  /** PRELÚDIO: o texto deste pino está oculto a ela? */
+  preludioEscondeDe: (playerId: string, pin: Pin) => boolean
 }
 
 export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMestre) {
@@ -65,7 +69,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
     pinAudiences, players, audienceOf, statusOf, sceneFor, pinReceived, rememberClue, rememberPiece, inRoomOrder, pinRead,
     jogadorVePino, porNoQuemVe, cenarios, now, secretReveals, secretRevealOf, memoryFor, floorMapOf, ownership, loansFor,
     lastViews, forgetSentView, planGrants, existingMemory, pisoOf, sentViews, giveMap, giftMemoryFor, memories, tokenMemories,
-    dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, telaDaMesaEnviada, avancarViewEpoch,
+    dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, telaDaMesaEnviada, avancarViewEpoch, pinoPara, preludioEscondeDe,
   } = ctx
 
   const metodosDasRevelacoes: Pick<HostSession, 'setPinAudience' | 'pinAudience' | 'pinAudiences' | 'showPin' | 'pinClues' | 'lerCenario' | 'leiturasDosCenarios' | 'dizerFala' | 'falasDitas' | 'setSecretReveal' | 'secretReveal' | 'secretReveals' | 'revealPlan' | 'revealPlanFor' | 'giveGroupView' | 'forgetView' | 'shareMap' | 'giveRoomsMap' | 'hidePlan' | 'podarFerrolhos' | 'vistoPelosJogadores'> = {
@@ -93,8 +97,11 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       // A cena DELE, não a aberta no editor: o id de um pino de outra cena não
       // pode virar cartão (seria contar ao jogador o que há do outro lado).
       const map = sceneFor(playerId, toWorld(source))?.map
-      const pin = map?.pins.find((p) => p.id === pinId)
-      if (map === undefined || pin === undefined) return { outbound: [] }
+      const doMestre = map?.pins.find((p) => p.id === pinId)
+      if (map === undefined || doMestre === undefined) return { outbound: [] }
+      // PRELÚDIO: o pino ligado que ela não pode ler não vira cartão vazio: nada sai, e o mestre é avisado.
+      if (preludioEscondeDe(playerId, doMestre)) return { outbound: [] }
+      const pin = pinoPara(playerId, doMestre)
       const card = pinCardForPlayer(pin)
       if (card === null) return { outbound: [] }
       const audience = pinAudiences.get(pinId)
@@ -136,8 +143,11 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
         if (clientId === null || statusOf(playerId) !== 'playing' || (playerIds !== null && !playerIds.includes(playerId))) continue
         // A cena DELE: o pino tem de morar onde ele está (o id de outra cena não vira revelação).
         const map = sceneFor(playerId, world)?.map
-        const pin = map?.pins.find((p) => p.id === pinId)
-        if (map === undefined || pin === undefined || pin.kind !== 'exclamacao' || pin.secret === true || pin.hidden === true) continue
+        const doMestre = map?.pins.find((p) => p.id === pinId)
+        if (map === undefined || doMestre === undefined || doMestre.kind !== 'exclamacao' || doMestre.secret === true || doMestre.hidden === true) continue
+        // PRELÚDIO: ler em voz alta não passa por cima do que está oculto a ela.
+        if (preludioEscondeDe(playerId, doMestre)) continue
+        const pin = pinoPara(playerId, doMestre)
         // "Ler para todos" (e o "Ler agora" do Prelúdio) é a todos que VEEM o pino: o "Quem vê", a zona
         // oculta, a sala secreta e a névoa valem. "Escolher" é escolha do mestre: alcança quem ele marcou.
         if (playerIds === null && !jogadorVePino(playerId, map.id, pinId)) continue
@@ -171,8 +181,10 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
         if (clientId === null || statusOf(playerId) !== 'playing' || (playerIds !== null && !playerIds.includes(playerId))) continue
         // A cena DELE: o pino tem de morar onde ele está (o id de outra cena não vira fala).
         const map = sceneFor(playerId, world)?.map
-        const pin = map?.pins.find((p) => p.id === pinId)
-        if (map === undefined || pin === undefined || pin.kind !== 'interrogacao' || pin.secret === true || pin.hidden === true) continue
+        const doMestre = map?.pins.find((p) => p.id === pinId)
+        if (map === undefined || doMestre === undefined || doMestre.kind !== 'interrogacao' || doMestre.secret === true || doMestre.hidden === true) continue
+        // PRELÚDIO: a entrada ligada a um texto oculto a ela não está neste pino, e não se diz.
+        const pin = pinoPara(playerId, doMestre)
         // "Dizer agora" a todos é a todos que VEEM o pino (como o "Ler para todos"); "Dizer a…" alcança quem o mestre marcou.
         if (playerIds === null && !jogadorVePino(playerId, map.id, pinId)) continue
         const fala = pin.falas?.find((umaFala) => umaFala.id === falaId)

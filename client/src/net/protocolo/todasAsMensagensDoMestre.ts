@@ -1,5 +1,6 @@
 /** A união `HostMessage` (tudo o que o mestre manda ao jogador) e os andares que vão no snapshot (saíram do `protocol.ts`, Fase 3). */
 
+import type { VerbetesReveladosMessage } from './verbetesRevelados'
 import type { HazardKind, MapData, RegionPoint } from '../../types/map'
 import type { PlayerHazard } from '../../lib/hazards'
 import type { CaminhosDaBatalha } from '../../lib/batalha/caminhoAndado'
@@ -231,6 +232,7 @@ export type HostMessage =
   | RouteHostMessage
   | PinShowMessage
   | CenarioLerMessage
+  | VerbetesReveladosMessage
   | PeekHostMessage
   // FICHA DE PERSONAGEM: o sistema, os personagens DESTE jogador e a resposta aos pedidos dele.
   | PersonagemHostMessage

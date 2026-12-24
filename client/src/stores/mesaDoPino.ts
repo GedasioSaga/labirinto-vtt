@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { FalasDitas, LeiturasDosCenarios } from '../types/cenarioEFalas'
-import type { Pin } from '../types/map'
+import type { FonteNoPreludio, Pin } from '../types/map'
+import { perguntarSeRevela } from './preludioNaMesaStore'
 import { useToastStore } from './toastStore'
 
 /**
@@ -54,10 +55,13 @@ const NINGUEM = 'Ninguém recebeu: nenhum jogador conectado vê este pino. Para 
  * "LER AGORA" de um "!": manda a revelação e abre o "Ler junto" do mestre com
  * o mesmo texto. Ninguém recebeu = aviso, nunca silêncio.
  */
-export function lerCenarioAgora(pin: Pick<Pin, 'id' | 'nome' | 'description'>, playerIds: readonly string[] | null): FimDoLerAgora {
+export function lerCenarioAgora(pin: Pick<Pin, 'id' | 'nome' | 'description' | 'fonte'>, playerIds: readonly string[] | null): FimDoLerAgora {
   const { acoes } = useMesaDoPino.getState()
   const para = acoes === null ? null : acoes.lerCenario(pin.id, playerIds)
   if (para === null || para.length === 0) {
+    // O texto do Prelúdio está oculto a eles: ler não passa por cima; revelar ali mesmo lê em seguida.
+    const oculto = para === null || pin.fonte === undefined ? null : perguntarSeRevela([pin.fonte], () => lerCenarioAgora(pin, playerIds))
+    if (oculto !== null) return { ok: false, motivo: oculto }
     const motivo = para === null ? SEM_SALA : NINGUEM
     useToastStore.getState().push('info', motivo)
     return { ok: false, motivo }
@@ -70,10 +74,12 @@ const SEM_SALA_PARA_DIZER = 'Abra a sala para dizer aos jogadores.'
 const NINGUEM_OUVIU = 'Ninguém ouviu: nenhum jogador conectado vê este pino. Para dizer a alguém, escolha em Dizer a…'
 
 /** "DIZER AGORA" de uma entrada do "?". Ninguém ouviu = aviso, nunca silêncio. */
-export function dizerFalaAgora(pinId: string, falaId: string, playerIds: readonly string[] | null): FimDoLerAgora {
+export function dizerFalaAgora(pinId: string, falaId: string, playerIds: readonly string[] | null, fonte?: FonteNoPreludio): FimDoLerAgora {
   const { acoes } = useMesaDoPino.getState()
   const para = acoes === null ? null : acoes.dizerFala(pinId, falaId, playerIds)
   if (para === null || para.length === 0) {
+    const oculto = para === null || fonte === undefined ? null : perguntarSeRevela([fonte], () => dizerFalaAgora(pinId, falaId, playerIds, fonte))
+    if (oculto !== null) return { ok: false, motivo: oculto }
     const motivo = para === null ? SEM_SALA_PARA_DIZER : NINGUEM_OUVIU
     useToastStore.getState().push('info', motivo)
     return { ok: false, motivo }

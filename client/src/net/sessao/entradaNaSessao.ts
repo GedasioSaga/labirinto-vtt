@@ -47,6 +47,9 @@ const SEAT_OPTION_UNNAMED = 'Ficha sem nome'
 const NO_SEAT_OPTIONS_KEY = '[]'
 
 export interface ContextoDaEntrada {
+  /** PRELÚDIO: tira do caderno dela o que foi ocultado; os cartões que ela já pode ler (`preludioNaSessao.ts`). */
+  limparCaderno: (playerId: string, world: HostWorld) => string[]
+  preludioNaEntrada: (clientId: string, playerId: string) => Outbound[]
   options: HostSessionOptions
   now: () => number
   randomId: () => string
@@ -155,7 +158,7 @@ export interface ContextoDaEntrada {
 
 export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
   const {
-    options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
+    limparCaderno, preludioNaEntrada, options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
@@ -434,8 +437,12 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     const book = notebooks.get(playerId) ?? []
     if (book.length > 0) outbound.push({ clientId, msg: notebookMessage(book, takeUnseenLetters(playerId, book)) })
     // MINHAS PISTAS: é o que faz a pista sobreviver a recarregar a página. Só a entrada, nunca a `source`.
+    // PRELÚDIO: o que foi ocultado enquanto ela estava fora sai antes de o caderno ir.
+    limparCaderno(playerId, world)
     const clues = cluebooks.get(playerId) ?? []
     if (clues.length > 0) outbound.push({ clientId, msg: { type: 'clues.book', clues: clues.map((item) => ({ ...item.entry })) } })
+    // O QUE VOCÊS JÁ SABEM: os cartões do Prelúdio revelados a ela, sem abrir nenhum.
+    outbound.push(...preludioNaEntrada(clientId, playerId))
     // COLEÇÃO DE PISTAS: depois do caderno, para a casa cheia já achar a pista que reabre.
     const colecoes = colecoesMessage(playerId)
     if (colecoes !== null) outbound.push({ clientId, msg: colecoes })

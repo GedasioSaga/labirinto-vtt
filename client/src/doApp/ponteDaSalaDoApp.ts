@@ -22,6 +22,7 @@ import {
   periodoDaSessao,
   useAdventureStore,
 } from '../stores/adventureStore'
+import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { useAwayTokensStore } from '../stores/awayTokensStore'
 import { ponteDaBatalha, useBatalhaStore } from '../stores/batalhaStore'
 import { ponteDaBatalhaDBT, useBatalhaDBTStore } from '../stores/batalhaDBTStore'
@@ -238,6 +239,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     pedirCartas: pedirCartasNoApp,
     // O CORPO NA TELA: só a configuração viaja; o efeito sai da ficha de cada jogadora na página dela.
     getCorpoNaTela: () => corpoNaTelaQueVale(useAdventureStore.getState().adventure) ?? null,
+    getPreludio: () => usePreludioNaMesa.getState().mesa,
     getNevoaDoGrupo: () => useAdventureStore.getState().adventure?.nevoaDoGrupo ?? null,
     onTableScreensChange: setTableScreens,
     // B1 — sinal do jogador: o canvas desenha pela store e o bipe avisa quem não está olhando.

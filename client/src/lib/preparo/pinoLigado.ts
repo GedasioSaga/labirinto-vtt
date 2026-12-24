@@ -2,14 +2,16 @@ import type { FonteNoPreludio, MapData, Pin } from '../../types/map'
 import type { FalaDoPino } from '../../types/cenarioEFalas'
 import { QUEM_DIZ_MAX } from '../falasDoPino'
 import { nomeDaFonte, TEXTO_INDISPONIVEL } from '../fonteNoPreludio'
+import { LUGAR_INTEIRO } from '../../regras/reveladoNoPino'
+import { textoDoLugar } from './doVerbeteParaOMapa'
 import { podeIrAoJogador, textoDaSecaoParaOMapa } from './pacoteDoJogador'
 import type { Verbete } from './tipos'
 
 /**
  * O PINO LIGADO A UM VERBETE (P3 do estudo de 15/11): de onde sai o texto que
  * o jogador lê. O texto mora no Prelúdio; a janela do mapa guarda no pino
- * (`description`) a cópia em dia, já limpa, e é ela que vai ao jogador pela
- * lista do que vai da névoa (`pinForPlayer`). Puro: quem chama decide quando.
+ * (`description`) a cópia em dia, já limpa. Dela, à jogadora só vai o que foi
+ * revelado a ela (`regras/reveladoNoPino.ts`). Puro: quem chama decide quando.
  *
  * - Seção comum: o texto dela pelo limpador do pacote do jogador
  *   (`textoDaSecaoParaOMapa`).
@@ -30,7 +32,13 @@ export type SituacaoDaFonte =
 export function situacaoDaFonte(fonte: Pick<FonteNoPreludio, 'verbeteId' | 'formaId' | 'secaoId'>, verbetes: ReadonlyMap<string, Verbete>): SituacaoDaFonte {
   const verbete = verbetes.get(fonte.verbeteId)
   if (verbete === undefined) return { t: 'sumiu', o: 'verbete' }
-  const secao = verbete.formas.find((forma) => forma.id === fonte.formaId)?.secoes.find((uma) => uma.id === fonte.secaoId)
+  const forma = verbete.formas.find((uma) => uma.id === fonte.formaId)
+  // O "!" do lugar inteiro (24/12/2026): o resumo da forma, como nasceu (`textoDoLugar`).
+  if (fonte.secaoId === LUGAR_INTEIRO && forma !== undefined) {
+    const nome = nomeDaFonte(verbete.titulo)
+    return podeIrAoJogador(verbete) ? { t: 'ok', texto: textoDoLugar(verbete, forma, verbetes), verbete: nome, secao: '' } : { t: 'segredo', verbete: nome, secao: '' }
+  }
+  const secao = forma?.secoes.find((uma) => uma.id === fonte.secaoId)
   if (secao === undefined) return { t: 'sumiu', o: 'secao' }
   const nomes = { verbete: nomeDaFonte(verbete.titulo), secao: nomeDaFonte(secao.titulo) }
   if (secao.segredo || secao.extras !== undefined || !podeIrAoJogador(verbete)) return { t: 'segredo', ...nomes }

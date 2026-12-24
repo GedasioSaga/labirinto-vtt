@@ -68,6 +68,8 @@ export interface EstadoDaMesa {
   readonly cena: { readonly id: string; readonly nome: string } | null
   /** O pino selecionado no mapa, se um pino (e só ele) está selecionado. */
   readonly pino: { readonly id: string; readonly nome: string } | null
+  /** A sala está aberta aos jogadores, e de que campanha é o mapa (`null` = de nenhuma). Ausente = mesa fechada. */
+  readonly sala?: { readonly campanhaId: string | null }
 }
 
 /** A seção de um verbete que vai ao mapa ("Pôr no mapa", P3). */
@@ -332,7 +334,7 @@ export function lerPedidoDoPreludio(dado: unknown, sessao: string): PedidoDoPrel
 
 function lerEstado(valor: unknown): EstadoDaMesa | null {
   if (!ehRegistro(valor)) return null
-  const { mapa, cena, pino } = valor
+  const { mapa, cena, pino, sala } = valor
   let mapaLido: EstadoDaMesa['mapa'] = null
   if (mapa !== null) {
     if (!ehRegistro(mapa) || !nomeValido(mapa.nome, NOME_MAX)) return null
@@ -349,7 +351,9 @@ function lerEstado(valor: unknown): EstadoDaMesa | null {
     if (!ehRegistro(pino) || !idDoMapaValido(pino.id) || !nomeValido(pino.nome, NOME_MAX)) return null
     pinoLido = { id: pino.id, nome: pino.nome }
   }
-  return { mapa: mapaLido, cena: cenaLida, pino: pinoLido }
+  if (sala === undefined) return { mapa: mapaLido, cena: cenaLida, pino: pinoLido }
+  if (!ehRegistro(sala) || (sala.campanhaId !== null && !idDoMapaValido(sala.campanhaId))) return null
+  return { mapa: mapaLido, cena: cenaLida, pino: pinoLido, sala: { campanhaId: sala.campanhaId } }
 }
 
 /** O Prelúdio lê o que veio da mesa. `null` = ignorar. */

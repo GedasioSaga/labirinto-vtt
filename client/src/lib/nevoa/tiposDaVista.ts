@@ -3,6 +3,7 @@
  * e o que recebe de cada jogador. Só tipos, sem código. Saíram do fogFilter
  * sem mudar nada (Fase 3 do plano).
  */
+import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { Drawing, FloorPiece, HazardKind, MapData, MapLine, MapMarker, Pin, Region, RegionPoint, Stair, TokenCompanion, TokenContract, Wall } from '../../types/map'
 import type { PlayerHazard } from '../hazards'
 import type { PlayerAreaTrigger } from '../areaTriggers'
@@ -356,6 +357,12 @@ export interface PlayerOnlyView {
    * mandar" sai sem texto e o "?" só com as entradas livres (falha fechada).
    */
   leituras?: LeiturasDoJogador
+  /**
+   * PRELÚDIO (24/12/2026): o que ESTA jogadora pode ler do que está ligado a um
+   * verbete (`regras/reveladoNoPino.ts`). Ausente = nada do Prelúdio: o pino
+   * ligado sai sem nome, sem texto e sem imagem (falha fechada).
+   */
+  preludio?: LeitorDoPreludio
   /**
    * DOCUMENTOS NO CHÃO (plano dos puzzles, §2.3): o título e o papel de cada
    * documento da biblioteca do app (`papeisDaBiblioteca`, montado pelo host,

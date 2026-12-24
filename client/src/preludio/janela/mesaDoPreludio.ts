@@ -11,6 +11,7 @@ import { definirAvisoDeMudanca } from './mudancas'
 import { marcarJanelaDoPreludio, type DepsDaMesa, type FocoNoPreludio } from './portaDaJanela'
 import { definirFimDaColocacao, terminarColocacao, useColocacaoDoPreludio } from '../../stores/colocacaoDoPreludio'
 import { sceneMaps } from '../../stores/adventureStore'
+import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
 import { mapaNaMemoriaAgora } from '../mesa/catalogo'
 import { abrirFichaNaCena } from '../mesa/irParaAMesa'
 import { temEndereco, useMapaNaTela } from '../mesa/mapaNaTela'
@@ -110,6 +111,12 @@ function chaveNaTela(): string | null {
 
 /** O que está em jogo na mesa agora, no tamanho do fio. Fora do editor não há mapa aberto, mesmo com o último ainda na memória. */
 export function estadoDaMesaAgora(): EstadoDaMesa {
+  const { sala, campanhaId } = usePreludioNaMesa.getState()
+  const estado = oQueEstaNaTela()
+  return sala ? { ...estado, sala: { campanhaId } } : estado
+}
+
+function oQueEstaNaTela(): EstadoDaMesa {
   if (!useMapaNaTela.getState().editor) return SEM_MAPA
   const { map, selection, selectedPinId } = useMapStore.getState()
   const { adventure, activeSceneId } = useAdventureStore.getState()
@@ -382,6 +389,9 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
   useAdventureStore.subscribe(conferirLojas)
   // Voltar ao menu não mexe nas lojas do mapa: é a tela que diz que ele fechou.
   useMapaNaTela.subscribe(agendarEstado)
+  usePreludioNaMesa.subscribe((estado, antes) => {
+    if (estado.sala !== antes.sala || estado.campanhaId !== antes.campanhaId) agendarEstado()
+  })
 
   const pararDeVigiarPopup = () => {
     if (vigiaDoPopup !== null) clearInterval(vigiaDoPopup)

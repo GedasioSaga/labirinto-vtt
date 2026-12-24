@@ -43,9 +43,9 @@ export function nomeDaFonte(valor: unknown): string {
  */
 export function readFonteNoPreludio(bruto: unknown): FonteNoPreludio | undefined {
   if (!ehRegistro(bruto)) return undefined
-  const { verbeteId, formaId, secaoId, verbete, secao } = bruto
+  const { verbeteId, formaId, secaoId, verbete, secao, soRevelado } = bruto
   if (typeof verbeteId !== 'string' || !ID_DO_VERBETE.test(verbeteId) || !idDentroDoVerbete(formaId) || !idDentroDoVerbete(secaoId)) return undefined
-  return { verbeteId, formaId, secaoId, verbete: nomeDaFonte(verbete), secao: nomeDaFonte(secao) }
+  return { verbeteId, formaId, secaoId, verbete: nomeDaFonte(verbete), secao: nomeDaFonte(secao), ...(soRevelado === true ? { soRevelado: true } : {}) }
 }
 
 /** "Vila Tasmaturi › Ao chegar": a ligação como o mestre a lê. */
@@ -54,5 +54,5 @@ export function caminhoDaFonte(fonte: Pick<FonteNoPreludio, 'verbete' | 'secao'>
   return fonte.secao === '' ? verbete : `${verbete} › ${fonte.secao}`
 }
 
-/** O que o jogador lê quando a seção ligada virou segredo depois de posta no mapa. */
+/** O que fica no pino do mestre quando a seção ligada vira segredo. À jogadora não vai nem isto (`regras/reveladoNoPino.ts`). */
 export const TEXTO_INDISPONIVEL = 'Texto indisponível.'

@@ -1,0 +1,129 @@
+/**
+ * O PRELÚDIO NO FIO (24/12/2026): uma regra só para mostrar ao jogador. Uma isca em cada lugar do verbete (nome,
+ * apelido, resumo, seção comum, bloco e seção de segredo, a outra forma, legenda) e nas cópias do pino, procurada em
+ * TODA mensagem que sai para cada jogadora: com o verbete oculto, revelado só à Ana, a todos, e ocultado de novo.
+ * A Ana entra com conta; a Bia, com outra. Dados inventados (o repositório é público).
+ */
+import { describe, expect, it } from 'vitest'
+import { createEmptyMap } from '../lib/mapFactory'
+import { alvosDaFonte, montarPreludioDaMesa } from '../lib/preparo/preludioDaMesa'
+import { alvoDoVerbete, comRevelacoes, reveladoVazio, type ParaQuem } from '../lib/preparo/revelado'
+import type { Revelado, TextoRico, Verbete } from '../lib/preparo/tipos'
+import { LUGAR_INTEIRO } from '../regras/reveladoNoPino'
+import type { FonteNoPreludio, MapData, Pin } from '../types/map'
+import { createHostSession, type HostResult } from './hostSession'
+
+const ISCAS = ['ISCA-NOME', 'ISCA-APELIDO', 'ISCA-RESUMO', 'ISCA-COMUM', 'ISCA-BLOCO', 'ISCA-SECRETA', 'ISCA-NOITE', 'ISCA-LEGENDA', 'ISCA-PINO', 'ISCA-LIGACAO', 'ISCA-RETRATO'] as const
+const RETRATO = `data:image/png;base64,${btoa('ISCA-RETRATO')}`
+const doc = (...content: unknown[]): TextoRico => ({ type: 'doc', content })
+const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
+
+const TAVERNA: Verbete = {
+  formato: 1, id: 'vb-taverna', tipo: 'lugar', titulo: 'ISCA-NOME', apelidos: ['ISCA-APELIDO'], campanhas: ['camp-1'], formaAtivaId: 'dia',
+  formas: [
+    {
+      id: 'dia', nome: 'Dia', resumo: 'ISCA-RESUMO', retrato: `midia/${'a'.repeat(64)}.png`, imagens: [{ midia: `midia/${'b'.repeat(64)}.png`, legenda: 'ISCA-LEGENDA' }],
+      secoes: [
+        { id: 'comum', titulo: 'Ao chegar', segredo: false, texto: doc(p('ISCA-COMUM'), { type: 'segredo', content: [p('ISCA-BLOCO')] }) },
+        { id: 'secreta', titulo: 'ISCA-SECRETA', segredo: true, texto: doc(p('ISCA-SECRETA')) },
+      ],
+    },
+    { id: 'noite', nome: 'ISCA-NOITE', resumo: 'ISCA-NOITE', imagens: [], secoes: [{ id: 'comum-n', titulo: '', segredo: false, texto: doc(p('ISCA-NOITE')) }] },
+  ],
+}
+
+const fonte = (secaoId: string): FonteNoPreludio => ({ verbeteId: 'vb-taverna', formaId: 'dia', secaoId, verbete: 'ISCA-LIGACAO', secao: 'ISCA-LIGACAO' })
+const pino = (id: string, resto: Partial<Pin>): Pin => ({ id, x: 240, y: 200, kind: 'exclamacao', description: '', image: null, ...resto })
+const MAPA: MapData = {
+  ...createEmptyMap('m', 'M', 20, 20, 50),
+  tokens: ['ana', 'bia'].map((id, i) => ({ id, characterId: null, name: id, x: 200 + i * 20, y: 200, size: 1, image: null })),
+  pins: [
+    pino('secao', { nome: 'ISCA-PINO', description: 'ISCA-PINO', fonte: fonte('comum') }),
+    pino('lugar', { nome: 'ISCA-PINO', description: 'ISCA-PINO', image: RETRATO, fonte: fonte(LUGAR_INTEIRO) }),
+    pino('falas', { kind: 'interrogacao', falas: [{ id: 'f1', etiqueta: 'Fala', texto: 'ISCA-PINO', quem: 'ISCA-PINO', quemVerbeteId: 'vb-taverna', livre: true, fonte: fonte('comum') }] }),
+  ],
+}
+
+function mesa() {
+  let n = 0
+  let revelado: Revelado = reveladoVazio()
+  const montar = () => montarPreludioDaMesa({ campanhaId: 'camp-1', verbetes: new Map([[TAVERNA.id, TAVERNA]]), revelados: new Map([['camp-1', { revelado }]]), imagemDe: () => RETRATO })
+  let preludio = montar()
+  const s = createHostSession({ code: 'PR12AB', visionRadius: 600, now: () => (n += 5000), randomId: () => `id-${(n += 1)}`, getPreludio: () => preludio })
+  const mundo = { open: { sceneId: 's', name: 'Cena', map: MAPA }, background: [] }
+  const ids = new Map<string, string>()
+  const entrar = (nome: string): HostResult => {
+    const entrou = s.joinWithAccount(`c-${nome}`, { code: 'PR12AB', conta: { id: `conta-${nome}`, nome } }, mundo)
+    const welcome = entrou.outbound[0]?.msg
+    if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    ids.set(nome, welcome.playerId)
+    s.assignToken(welcome.playerId, nome)
+    return entrou
+  }
+  // O primeiro mapa de cada uma sai aqui: conta como o resto do fio, na primeira conferência.
+  let doComeco = [entrar('ana'), entrar('bia'), s.broadcast(mundo)].flatMap((r) => r.outbound)
+  /** Tudo o que sai para cada uma quando o mestre difunde e tenta mostrar o pino pelas outras portas. */
+  const tudo = () => {
+    const [ana, bia] = [ids.get('ana') ?? '', ids.get('bia') ?? '']
+    const agora = [s.broadcast(mundo), s.lerCenario('secao', null, mundo).result, s.lerCenario('lugar', [ana, bia], mundo).result, s.dizerFala('falas', 'f1', [ana, bia], mundo).result, s.showPin(ana, 'secao', mundo), s.showPin(bia, 'lugar', mundo), s.broadcast(mundo)].flatMap((r) => r.outbound)
+    const saidas = [...doComeco, ...agora]
+    doComeco = []
+    const de = (nome: string) => {
+      const msgs = saidas.filter((o) => o.clientId === `c-${nome}`).map((o) => o.msg)
+      const texto = JSON.stringify(msgs).replaceAll(RETRATO, 'ISCA-RETRATO')
+      return { iscas: ISCAS.filter((isca) => texto.includes(isca)), abriu: msgs.flatMap((m) => (m.type === 'cenario.ler' ? [m.pinId] : [])), msgs }
+    }
+    return { ana: de('ana'), bia: de('bia') }
+  }
+  const mostrar = (para: ParaQuem | null) => {
+    revelado = comRevelacoes(revelado, alvosDaFonte(fonte('comum')).map((alvo) => ({ alvo, para })), '2026-12-24T07:00:00.000Z')
+    preludio = montar()
+  }
+  return { s, mundo, tudo, mostrar, entrar, soONome: () => { revelado = comRevelacoes(reveladoVazio(), [{ alvo: alvoDoVerbete('vb-taverna'), para: 'todos' }], '2026-12-24T07:00:00.000Z'); preludio = montar() } }
+}
+
+describe('o Prelúdio no fio: a jogadora só recebe o que foi revelado a ela', () => {
+  const REVELADO = ['ISCA-NOME', 'ISCA-RESUMO', 'ISCA-COMUM', 'ISCA-PINO', 'ISCA-RETRATO']
+
+  it('oculto, só à Ana, a todos e ocultado: nenhuma isca passa do que ela pode ler', () => {
+    const { tudo, mostrar } = mesa()
+    const oculto = tudo()
+    expect([oculto.ana.iscas, oculto.bia.iscas]).toEqual([[], []])
+    // Os pinos estão no mapa dela, só que vazios: sem isto a conferência de cima passaria sem mapa nenhum.
+    expect(oculto.ana.msgs.flatMap((m) => (m.type === 'snapshot' ? [m.map.pins.length] : []))).toContain(3)
+
+    mostrar(['conta-ana'])
+    const soAna = tudo()
+    expect(soAna.ana.iscas).toEqual(REVELADO)
+    expect(soAna.ana.abriu).toEqual(['verbete:vb-taverna', 'secao', 'lugar'])
+    expect(soAna.bia.iscas).toEqual([])
+
+    mostrar('todos')
+    const todas = tudo()
+    expect(todas.bia.iscas).toEqual(REVELADO)
+    expect(todas.bia.abriu).toEqual(['verbete:vb-taverna', 'secao', 'lugar'])
+
+    mostrar(null)
+    const denovo = tudo()
+    for (const dela of [denovo.ana, denovo.bia]) {
+      expect(dela.iscas).toEqual([])
+      expect(dela.abriu).toEqual([])
+      // Tira na hora: o cartão da lista, o que estiver aberto e a pista do caderno.
+      expect(dela.msgs.find((m) => m.type === 'verbetes.revelados')).toMatchObject({ sairam: ['vb-taverna'], fechar: expect.arrayContaining(['verbete:vb-taverna', 'secao', 'lugar', 'falas']) })
+      expect(dela.msgs.find((m) => m.type === 'clues.book')).toMatchObject({ clues: [] })
+    }
+  })
+
+  it('quem entra depois recebe a lista do que já foi revelado, sem cartão abrindo; só o nome revelado não leva o texto', () => {
+    const { s, mundo, mostrar, entrar } = mesa()
+    mostrar('todos')
+    s.disconnect('c-bia')
+    const volta = [...entrar('bia').outbound, ...s.broadcast(mundo).outbound].filter((o) => o.clientId === 'c-bia').map((o) => o.msg)
+    expect(volta.flatMap((m) => (m.type === 'verbetes.revelados' ? m.verbetes.map((um) => [um.nome, um.texto, um.imagem]) : []))).toEqual([['ISCA-NOME', 'ISCA-RESUMO\n\nAo chegar\nISCA-COMUM', RETRATO]])
+    expect(volta.filter((m) => m.type === 'cenario.ler')).toEqual([])
+
+    const nova = mesa()
+    nova.soONome()
+    expect(nova.tudo().ana.iscas).toEqual(['ISCA-NOME', 'ISCA-PINO'])
+  })
+})

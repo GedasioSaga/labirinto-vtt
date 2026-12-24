@@ -4,6 +4,7 @@ import type { LigaFicha } from '../../lib/preparo/tipos'
 import { comecarColocacao } from '../../stores/colocacaoDoPreludio'
 import { usePreludio } from '../estado/preludio'
 import { useMapaNaTela } from '../mesa/mapaNaTela'
+import { ligarReveladoNaMesa } from '../mesa/reveladoNaMesa'
 import type { ComoVaiAoMapa, SecaoParaOMapa, TipoParaOMapa, VerbeteParaOMapa } from './protocolo'
 import { prepararVerbeteNaMesa } from './verbeteNaMesa'
 
@@ -26,6 +27,7 @@ export async function porVerbeteNaMesa(pedido: number, fonte: VerbeteParaOMapa, 
   if (!haMapaNaTela()) return SEM_MAPA
   const preparado = await prepararVerbeteNaMesa(fonte, como, ficha)
   if (!preparado.ok) return preparado.motivo
+  ligarReveladoNaMesa()
   comecarColocacao({ pedido, kind: 'exclamacao', nome: preparado.nome, coisa: preparado.coisa })
   return null
 }
@@ -43,9 +45,11 @@ export async function porSecaoNaMesa(pedido: number, fonte: SecaoParaOMapa, kind
   if (situacao.t === 'segredo') return 'Seção de segredo não vai ao mapa.'
   // "?" da seção de um Personagem (P5): a entrada nasce "Fala", dita por ele.
   const quem = kind === 'interrogacao' ? quemDizEmDia(fonte.verbeteId, verbetes) : null
+  // Quem já leu o Prelúdio sabe se o texto está oculto: a pergunta sai junto com o pino.
+  ligarReveladoNaMesa()
   comecarColocacao({
     pedido,
-    fonte: { ...fonte, verbete: situacao.verbete, secao: situacao.secao },
+    fonte: { ...fonte, verbete: situacao.verbete, secao: situacao.secao, soRevelado: true },
     kind,
     texto: situacao.texto,
     nome: situacao.verbete.slice(0, PIN_NOME_MAX_LENGTH).trim(),

@@ -1,3 +1,4 @@
+import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import { type PlayerMapView, alarmForPlayer, playerEyeTokens, salasSecretasPara, type GroupViewer, pisoDoGrupo, filterMapForGroup, allPlayerTokens, filterMapForPlayer, type PlayerClueContent, type SceneAlarm } from '../../lib/fogFilter'
 import { type PlayerWait, type SecretCheckRecord, isSecretCheckSettled, type PendingTravel, type PlayerRecord } from './registrosDaSessao'
 import { type FimDaEspera, type MinhaEspera, MS_POR_MINUTO } from '../../lib/encontroMarcado'
@@ -32,6 +33,8 @@ import { efeitosDasFichasDoMapa, mapaComOsEfeitos } from '../../lib/condicoes/ef
 // os gatilhos e perigos de área. Saiu do closure de hostSession.ts (Fase 3).
 
 export interface ContextoDasEsperasEMesa {
+  /** PRELÚDIO: o que a tela da mesa pode ler (`preludioNaSessao.ts`). */
+  leitorDaMesa: () => LeitorDoPreludio | undefined
   ownership: Record<string, string[]>
   waits: Map<string, PlayerWait>
   players: Map<string, PlayerRecord>
@@ -83,7 +86,7 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     rememberClue, dancaNoHost, pendingTravels, awayPlayers, statusOf, noteSceneOf, lastViews, telaDoJogador, toldScene,
     lostSecretCheckCard, forgetSentView, secretChecks, inRoomOrder, alarmShown, byClient, sceneFor, lerAlarm, loansFor,
     lerTableSceneChoice, tokenRadiusIn, existingMemory, aurasDoMapa, pinAudiences, barrasDoMapa, formasDoMapa, pastilhasDoMapa,
-    revPorConexao, triggerSeen, hazardSeen, options, tableKey, tableClients,
+    revPorConexao, triggerSeen, hazardSeen, options, tableKey, tableClients, leitorDaMesa,
   } = ctx
 
   /** O dono da ficha, se ela é de algum jogador da sala (NPC não tem). */
@@ -406,6 +409,8 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
       barras: barrasDoMapa(map, world),
       formas: formasDoMapa(map, world),
       pastilhas,
+      // PRELÚDIO: a tela da mesa é de todos, então só o revelado a todos.
+      preludio: leitorDaMesa(),
     })
     // Mesmas regras de `snapshotFor`: a visão de agora entra na memória que
     // viaja, fora de zona oculta (a sala secreta fechada é chão vazio, N3: o

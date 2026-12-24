@@ -6,7 +6,7 @@ import { alvosParaRevelar, comParaRevelar, dadosDaSessao, formaParaRevelar, situ
 import type { AlvoDaRevelacao, DadosDaSessao, ParaRevelar, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { useContasDoJogo, type ContaDoJogo } from '../revelar/contas'
-import { bloqueioDoVerbete, estadoEmTexto, useCampanhaDaRevelacao, useRevelacoesDaCampanha, type CampanhaDaRevelacao } from '../revelar/Revelar'
+import { bloqueioDoVerbete, estadoEmTexto, useCampanhaDaRevelacao, QuandoChega, useRevelacoesDaCampanha, type CampanhaDaRevelacao } from '../revelar/Revelar'
 import './sessoes.css'
 
 /**
@@ -357,6 +357,7 @@ export function RevelarHoje({ sessao, editavel, mencionados = [], aoAbrir, titul
         </label>
       )}
       {bloqueio !== null && <p className="pr-quieto">{bloqueio}</p>}
+      {bloqueio === null && dados.revelarHoje.length > 0 && <QuandoChega campanhaId={campanha.campanhaId} className="pr-quieto" />}
       {dados.revelarHoje.length === 0 ? (
         <p className="pr-quieto">{editavel ? 'Nada na lista ainda. Ponha aqui o que os jogadores podem descobrir hoje: o Revelar mostra com um clique, também no mapa.' : 'Nada para revelar nesta sessão.'}</p>
       ) : (

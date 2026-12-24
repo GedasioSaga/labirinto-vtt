@@ -21,6 +21,7 @@ import type { PonteDaBatalha } from '../../lib/batalha/ponte'
 import type { PonteDaBatalhaDBT } from '../../lib/dbt/batalha/ponte'
 import type { SavedGroupFog, SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../../lib/savedTable'
 import type { HoraDoSol } from '../../regras/calendario/tipos'
+import type { PreludioDaMesa } from '../../regras/reveladoNoPino'
 import type { PassagemDoPeriodo } from '../../regras/luz/passagem'
 import type { NevoaDoGrupo } from '../../regras/nevoaDoGrupo'
 import type { MapData } from '../../types/map'
@@ -119,6 +120,13 @@ export interface HostSessionOptions {
    * Vão no snapshot só ligados (`corpoParaOFio`); a página calcula o efeito com a ficha DELA. Ausente = nada sai.
    */
   getCorpoNaTela?: () => CorpoNaTela | null
+  /**
+   * PRELÚDIO (24/12/2026): o que cada jogadora pode ler do que está ligado a um
+   * verbete, e os cartões revelados a ela (`regras/reveladoNoPino.ts`). A mesma
+   * referência enquanto nada muda. Ausente ou `null` (o Prelúdio ainda não foi
+   * lido, chave desligada) = nada do Prelúdio sai (falha fechada).
+   */
+  getPreludio?: () => PreludioDaMesa | null
   /** A NÉVOA DO GRUPO (22/12/2026, item 25): o que o mestre deixa a quem faltou, lido a cada entrega. Ausente = nada. */
   getNevoaDoGrupo?: () => NevoaDoGrupo | null
   /**

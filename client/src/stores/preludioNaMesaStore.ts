@@ -1,0 +1,85 @@
+import { create } from 'zustand'
+import type { LigacaoComVerbete, PreludioDaMesa } from '../regras/reveladoNoPino'
+import { useToastStore } from './toastStore'
+
+/**
+ * O PRELÚDIO NA MESA (24/12/2026), no pacote principal e pequeno de propósito:
+ * o que cada jogadora pode ler, para as pontes que servem telas de jogadora.
+ * Quem escreve é `preludio/mesa/reveladoNaMesa.ts`, que só baixa com o Prelúdio
+ * ligado e um mapa com pino ligado ou a sala aberta. `mesa` nula = nada do
+ * Prelúdio sai (falha fechada). Só desta sessão: não vai ao arquivo.
+ */
+interface EstadoDoPreludioNaMesa {
+  mesa: PreludioDaMesa | null
+  /** A campanha do mapa aberto (`campanhaDaMesa`); `null` = não dá para saber. */
+  campanhaId: string | null
+  /** A sala está aberta aos jogadores (o App escreve): revelar chega na hora, ou vale quando entrarem. */
+  sala: boolean
+  /**
+   * "Revelar" a partir do mapa: o verbete, a forma e a seção destas fontes, a
+   * todos. Devolve o motivo de não dar; `null` = revelado. Nula com o Prelúdio
+   * não lido.
+   */
+  revelar: ((fontes: readonly LigacaoComVerbete[]) => Promise<string | null>) | null
+}
+
+export const usePreludioNaMesa = create<EstadoDoPreludioNaMesa>()(() => ({ mesa: null, campanhaId: null, sala: false, revelar: null }))
+
+const ESPERA_DO_PRELUDIO_MS = 10_000
+const NAO_VEEM = 'Os jogadores ainda não veem o texto. Revelar?'
+const SO_ALGUNS = 'Só quem você escolheu vê o texto. Revelar a todos?'
+const SEM_CAMPANHA = 'Os jogadores não veem este texto: o verbete não está em nenhuma campanha. Marque uma no Prelúdio para poder revelar.'
+
+/** Revela e diz como foi. */
+export async function revelarPeloMapa(fontes: readonly LigacaoComVerbete[]): Promise<boolean> {
+  const { revelar } = usePreludioNaMesa.getState()
+  const motivo = revelar === null ? 'O Prelúdio ainda não foi lido nesta janela.' : await revelar(fontes)
+  useToastStore.getState().push(motivo === null ? 'info' : 'error', motivo ?? 'Revelado aos jogadores.')
+  return motivo === null
+}
+
+/**
+ * O texto que o mestre pôs no mapa, ou mandou ler, está oculto a todos ou a
+ * parte da mesa: o aviso com o botão ali. `depois` roda se ele revelar (o "Ler
+ * agora" que esbarrou no oculto segue sozinho). Devolve a frase; `null` = todos
+ * já leem, ou não dá para saber.
+ */
+export function perguntarSeRevela(fontes: readonly LigacaoComVerbete[], depois?: () => void): string | null {
+  if (fontes.length === 0) return null
+  const { mesa } = usePreludioNaMesa.getState()
+  if (mesa === null) {
+    // O primeiro pino do Prelúdio deste mapa: o Prelúdio está sendo lido agora, e a pergunta sai quando ele chegar.
+    const parar = usePreludioNaMesa.subscribe((estado) => {
+      if (estado.mesa === null) return
+      desistir()
+      perguntarSeRevela(fontes, depois)
+    })
+    const relogio = setTimeout(parar, ESPERA_DO_PRELUDIO_MS)
+    const desistir = () => {
+      clearTimeout(relogio)
+      parar()
+    }
+    return null
+  }
+  const quem = fontes.map((fonte) => mesa.quemLe(fonte))
+  if (quem.every((um) => um === 'todos')) return null
+  const { push } = useToastStore.getState()
+  if (quem.includes('sem-campanha')) {
+    push('error', SEM_CAMPANHA)
+    return SEM_CAMPANHA
+  }
+  const frase = quem.includes('ninguem') ? NAO_VEEM : SO_ALGUNS
+  push('info', frase, null, {
+    chave: 'texto-oculto-do-preludio',
+    actions: [
+      {
+        label: 'Revelar',
+        run: () =>
+          void revelarPeloMapa(fontes).then((foi) => {
+            if (foi) depois?.()
+          }),
+      },
+    ],
+  })
+  return frase
+}

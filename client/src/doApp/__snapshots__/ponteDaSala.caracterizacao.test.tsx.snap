@@ -81,6 +81,7 @@ exports[`App: a ponte da sala > entrega ao createHostBridge as mesmas ligações
   "getHoraDoSol",
   "pedirCartas",
   "getCorpoNaTela",
+  "getPreludio",
   "getNevoaDoGrupo",
   "onTableScreensChange",
   "onSignal",

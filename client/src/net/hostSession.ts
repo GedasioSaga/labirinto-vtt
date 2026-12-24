@@ -49,6 +49,7 @@ import { criarCanhaoNaSessao } from './sessao/canhaoNaSessao'
 import { criarRecadosDoMundoNaSessao } from './sessao/recadosDoMundoNaSessao'
 import { criarSomPelaPortaNaSessao } from './sessao/somPelaPortaNaSessao'
 import { criarFichasRaiosETrancasNaSessao } from './sessao/fichasRaiosETrancasNaSessao'
+import { criarPreludioNaSessao } from './sessao/preludioNaSessao'
 import { criarVistaECadernoNaSessao } from './sessao/vistaECadernoNaSessao'
 import { criarEsperasEMesaNaSessao } from './sessao/esperasEMesaNaSessao'
 import { criarChamadasEPedidosNaSessao } from './sessao/chamadasEPedidosNaSessao'
@@ -228,6 +229,11 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const vistasEnviadas = porJogador.registrar('conexao', new Map<string, string>())
   const { vistaDoPredioPara } = criarVistaDoPredioNoHost({ enviadas: vistasEnviadas, existingMemory, ownership, secretReveals, comporRetrato: options.comporRetrato })
 
+  // PRELÚDIO NA SESSÃO (sessao/preludioNaSessao.ts): uma regra só para o que é de um verbete. Antes de todo recorte.
+  const { leitorPara, leitorDaMesa, pinoPara, preludioEscondeDe, podeLerAPista, limparCaderno, preludioNaEntrada, syncPreludio } = criarPreludioNaSessao({
+    options, players, byClient, statusOf, cluebooks, enviados: porJogador.registrar('conexao', new Map()),
+  })
+
   // VISTA E CADERNO NA SESSÃO (sessao/vistaECadernoNaSessao.ts).
   const {
     rememberNote, noteMessage, ownsTokenIn, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor, floorsFor,
@@ -235,7 +241,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     markUnseenLetter, sceneOfOwnToken, viewFor, rememberPiece, colecoesMessage, takeUnseenLetters, pausedUpdate, pendingNoteFor,
     dropPlanGrants, carriedAway, viewUnchanged, arrivalNote, onlyYouMessage,
   } = criarVistaECadernoNaSessao({
-    ownership, currentScene, existingMemory, tokenRadiusIn, pinAudiences, loansFor, radiusFor, lastViews, toldScene, noteSceneOf,
+    leitorPara, ownership, currentScene, existingMemory, tokenRadiusIn, pinAudiences, loansFor, radiusFor, lastViews, toldScene, noteSceneOf,
     seenPins, telaDoJogador, pendingTravels, enteredRooms, cluebooks, randomId, now, memories, colecoesByPlayer, unseenLetters,
     statusOf, notebooks, lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar, genteQueSegue,
     avisosQueSeguem: avisosERastrosQueSeguem,
@@ -252,7 +258,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     formasDoMapa, pastilhasDoMapa, aurasDoMapa, snapshotFor, forgetSentView, barrasDoMapa, resendView, seedSentView,
     viewIfChanged,
   } = criarRecorteNaSessao({
-    options, now, players, ownership, papeisDaSessao, peeks, enteredRooms, bitsAtLastCut, seenPins, pinAudiences,
+    leitorPara, options, now, players, ownership, papeisDaSessao, peeks, enteredRooms, bitsAtLastCut, seenPins, pinAudiences,
     secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, sentViews, patchClients,
     patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, tokenRadiusIn, nevoaDoGrupo,
     pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
@@ -283,7 +289,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     syncAlarms, uniqueName, handleTableJoin, handleSecretCheckAnswer, handleWaitSet, handleWaitClear, comDesfechoDaDanca,
     tableView, hazardEntriesIn, triggerEntriesIn, trimSecretChecks, closeSecretCheckFor,
   } = criarEsperasEMesaNaSessao({
-    ownership, waits, players, now, randomId, rememberNote, notebookMessage, notebooks, rememberClue, dancaNoHost, pendingTravels,
+    leitorDaMesa, ownership, waits, players, now, randomId, rememberNote, notebookMessage, notebooks, rememberClue, dancaNoHost, pendingTravels,
     awayPlayers, statusOf, noteSceneOf, lastViews, telaDoJogador, toldScene, lostSecretCheckCard, forgetSentView, secretChecks,
     inRoomOrder, alarmShown, byClient, sceneFor, loansFor, tokenRadiusIn, existingMemory, aurasDoMapa, pinAudiences, barrasDoMapa,
     formasDoMapa, pastilhasDoMapa, triggerSeen, hazardSeen, options, tableKey, tableClients, revPorConexao,
@@ -518,6 +524,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleMapShare,
     handleRouteShow,
   } = criarPistasEMapasNaSessao({
+    podeLerAPista,
     now,
     players,
     byClient,
@@ -655,7 +662,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     findSeatClaim, endLoansOf, loansReturnedField, forgetPlayer, returnStillValid, mergeInto, entryOutbound,
     inheritPlayerMemories, clampRadius, buildSavedSeats, seatedPlayers, seatNameOf, namesOf,
   } = criarEntradaNaSessao({
-    options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
+    limparCaderno, preludioNaEntrada, options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
@@ -742,7 +749,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // REVELAÇÕES DO MESTRE NA SESSÃO (sessao/revelacoesDoMestreNaSessao.ts).
   const { metodosDasRevelacoes } = criarRevelacoesDoMestreNaSessao({
-    pinAudiences, players, audienceOf, statusOf, sceneFor, pinReceived, rememberClue, rememberPiece, inRoomOrder, pinRead,
+    pinoPara, preludioEscondeDe, pinAudiences, players, audienceOf, statusOf, sceneFor, pinReceived, rememberClue, rememberPiece, inRoomOrder, pinRead,
     jogadorVePino, porNoQuemVe, cenarios, now, secretReveals, secretRevealOf, memoryFor, floorMapOf, ownership, loansFor,
     lastViews, forgetSentView, planGrants, existingMemory, pisoOf, sentViews, giveMap, giftMemoryFor, memories, tokenMemories,
     dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, telaDaMesaEnviada, avancarViewEpoch: () => {
@@ -752,7 +759,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // DIFUSÃO NA SESSÃO (sessao/difusaoNaSessao.ts).
   const { metodosDaDifusao } = criarDifusaoNaSessao({
-    podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, cenaDaMesa, byClient,
+    syncPreludio, podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, cenaDaMesa, byClient,
     statusOf, sceneFor, lastViews, unseenLetters, carriedAway, forgetSentView, viajouNoVeiculo, tellScene, viewUnchanged,
     viewIfChanged, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,

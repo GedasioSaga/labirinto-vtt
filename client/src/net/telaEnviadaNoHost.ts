@@ -4,6 +4,7 @@
  * se o broadcast refaz o recorte, manda `patch` ou a tela inteira. Saiu de
  * hostSession.ts sem mudar nada.
  */
+import type { LeitorDoPreludio } from '../regras/reveladoNoPino'
 import type { DoorState, MapData, Wall } from '../types/map'
 import { encodeExploration, type Exploration, type ExploredWire, type MemoryRing } from '../lib/exploration'
 import { paredesQueSairam, type PlanMemory } from '../lib/fogFilter'
@@ -62,6 +63,8 @@ export interface ViewInputs {
    * ligar a forma muda o recorte sem o mapa mudar. Comparada por conteúdo (`mesmasAurasDasFormas`).
    */
   auras: ReadonlyMap<string, TipoDeAura> | undefined
+  /** PRELÚDIO: o que ela pode ler, por referência (`PreludioDaMesa.leitorDe`): revelar ou ocultar muda o recorte sem o mapa mudar. */
+  preludio?: LeitorDoPreludio
   /**
    * GENTE DE FUNDO (R0.2a): os figurantes da cena dele, por referência, só se ele lê a vida (`genteQueSegue`,
    * `net/vidaNoHost.ts`). A gente anda sem o mapa mudar; ausente = o passo dela não refaz este recorte.
@@ -90,6 +93,7 @@ export function sameViewInputs(a: ViewInputs, b: ViewInputs): boolean {
     a.epoch === b.epoch &&
     a.cabines === b.cabines &&
     a.ocupadas === b.ocupadas &&
+    a.preludio === b.preludio &&
     mesmasFormasVisiveis(a.formas, b.formas) &&
     mesmasPastilhas(a.pastilhas, b.pastilhas) &&
     mesmasAurasDasFormas(a.auras, b.auras) &&

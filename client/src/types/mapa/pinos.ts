@@ -186,13 +186,13 @@ export interface PinColecao {
  * ganham o mesmo campo, uma fatia cada.
  *
  * Só do mestre: NUNCA sai no recorte do jogador (`pinForPlayer` é lista do que
- * vai, e este campo não está nela). O texto que o jogador lê continua sendo o
- * `description` do pino, que a janela do mapa mantém em dia com a seção já
- * passada pelo limpador do pacote do jogador (`lib/preparo/pinoLigado.ts`):
- * sem bloco de segredo, sem link da mesa; seção que virou segredo vira "Texto
- * indisponível.". O `description` é também a CÓPIA DE RESERVA: com o Prelúdio
- * fechado (outro PC, chave desligada) ou o verbete apagado, o jogador lê o que
- * estava. Ausente = o pino de sempre, com texto próprio — sem migração. O
+ * vai, e este campo não está nela). O `description` do pino é a cópia do
+ * MESTRE, que a janela do mapa mantém em dia com a seção já passada pelo
+ * limpador do pacote do jogador (`lib/preparo/pinoLigado.ts`): sem bloco de
+ * segredo, sem link da mesa. Ela fica no pino se ele o desligar do Prelúdio. A
+ * JOGADORA só recebe o que foi REVELADO A ELA (`regras/reveladoNoPino.ts`,
+ * 24/12/2026): oculto, segredo, verbete apagado ou Prelúdio não lido = nada.
+ * Ausente = o pino de sempre, com texto próprio — sem migração. O
  * disco só aceita a forma certa (`readFonteNoPreludio`, `lib/mapFile.ts`).
  */
 export interface FonteNoPreludio {
@@ -204,6 +204,12 @@ export interface FonteNoPreludio {
   /** Cópia do nome do verbete e do título da seção: o mestre reconhece a ligação com o Prelúdio fechado. */
   verbete: string
   secao: string
+  /**
+   * Posto no mapa já com a regra de 24/12/2026 (só vai ao jogador o que foi
+   * revelado). Ausente = pino de antes, cujo texto os jogadores liam mesmo
+   * oculto: ao abrir o mapa o mestre é avisado e escolhe.
+   */
+  soRevelado?: true
 }
 
 /**

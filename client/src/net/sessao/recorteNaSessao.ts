@@ -1,3 +1,4 @@
+import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { CenariosNaSessao } from '../cenariosNaSessao'
 import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena } from '../../lib/fogFilter'
 import { signalColor } from '../../lib/signals'
@@ -41,6 +42,8 @@ import type { NevoaDoGrupoNaSessao } from './nevoaDoGrupoNaSessao'
 // e o reenvio. Saiu de hostSession.ts (Fase 3).
 
 export interface ContextoDoRecorte {
+  /** PRELÚDIO: o que esta jogadora pode ler (`preludioNaSessao.ts`). */
+  leitorPara: (playerId: string) => LeitorDoPreludio | undefined
   options: HostSessionOptions
   now: () => number
   players: Map<string, PlayerRecord>
@@ -118,7 +121,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
     floorsFor, planRevealedFor, isOtherPlayersToken, waitingTokenIds, settleWait, meusPersonagensDe,
-    fichasDoPersonagem, ocupadasPorOutros, vidaDoJogador, rastrosDoJogador, vistaDoPredioPara,
+    fichasDoPersonagem, ocupadasPorOutros, vidaDoJogador, rastrosDoJogador, vistaDoPredioPara, leitorPara,
   } = ctx
 
   /**
@@ -283,6 +286,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
         papeisDaSessao(),
         pastilhas,
         fichasDele,
+        leitorPara(playerId),
       )
     let cut = recortar()
     // SALA SECRETA QUE ABRE (N3, passo 4): o lugar dela nasce PRETO, não lembrado.

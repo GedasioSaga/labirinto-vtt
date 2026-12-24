@@ -15,6 +15,8 @@ import { fotoDoRetrato } from '../../stores/porPersonagemNoMapa'
 import { editarRpgDaPasta } from '../../stores/rpgDaPasta'
 import { usePreludio } from '../estado/preludio'
 import { prepararMidia, urlDaMidia } from '../midia'
+import { nomeDaFonte } from '../../lib/fonteNoPreludio'
+import { LUGAR_INTEIRO } from '../../regras/reveladoNoPino'
 import { comAFicha } from './mesaNaJanela'
 import type { ComoVaiAoMapa, VerbeteParaOMapa } from './protocolo'
 
@@ -35,7 +37,7 @@ import type { ComoVaiAoMapa, VerbeteParaOMapa } from './protocolo'
 const TIPO_POR_EXTENSAO: Readonly<Record<string, string>> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }
 
 /** Os bytes de uma imagem do Prelúdio (`midia/<sha>.<ext>`); `null` = sem imagem ou não deu para ler. */
-async function blobDaMidia(midia: string | null): Promise<Blob | null> {
+export async function blobDaMidia(midia: string | null): Promise<Blob | null> {
   if (midia === null) return null
   const raiz = await prepararMidia()
   const url = raiz === null ? null : urlDaMidia(raiz, midia)
@@ -109,7 +111,7 @@ export async function prepararVerbeteNaMesa(fonte: VerbeteParaOMapa, como: ComoV
   if (como === 'lugar') {
     const blob = await blobDaMidia(imagem)
     const dataUrl = blob === null ? null : await talvez(() => pinImageFromBlob(blob))
-    return { ok: true, nome, coisa: { o: 'lugar', texto: textoDoLugar(verbete, forma, verbetes), imagem: dataUrl } }
+    return { ok: true, nome, coisa: { o: 'lugar', texto: textoDoLugar(verbete, forma, verbetes), imagem: dataUrl, fonte: { verbeteId: verbete.id, formaId: forma.id, secaoId: LUGAR_INTEIRO, verbete: nomeDaFonte(verbete.titulo), secao: '', soRevelado: true } } }
   }
 
   if (como === 'item') {

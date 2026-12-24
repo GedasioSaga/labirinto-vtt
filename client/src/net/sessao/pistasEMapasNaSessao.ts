@@ -50,10 +50,12 @@ export interface ContextoDasPistasEMapas {
   dropPendingTravel: (playerId: string, reason: PinTravelCancelReason) => TravelCancelled | null
   corParaColegas: (playerId: string, map: MapData) => string
   chatSceneUpdate: (clientId: string, playerId: string, world: HostWorld) => Outbound[]
+  /** PRELÚDIO: a pista de um texto do Prelúdio pode ir a esta jogadora? (`preludioNaSessao.ts`) */
+  podeLerAPista: (playerId: string, source: string, world: HostWorld) => boolean
 }
 
 export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
-  const { now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, revPorConexao, seedSentView, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate } = ctx
+  const { now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, revPorConexao, seedSentView, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate, podeLerAPista } = ctx
 
   /**
    * MINHAS PISTAS — o jogador abriu o cartão do pino. Só vale pino do ÚLTIMO
@@ -135,6 +137,8 @@ export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
     if (sender === undefined || shown === undefined || statusOf(playerId) !== 'playing') return refused
     const target = peersOf(playerId, world).find((other) => other.name === msg.to)
     if (target === undefined || target.clientId === null) return refused
+    // PRELÚDIO: a pista de um texto que o mestre só revelou a uma não passa a outra por aqui.
+    if (!podeLerAPista(target.playerId, shown.source, world)) return refused
     const at = now()
     const last = lastClueShowAt.get(playerId)
     // Só chega aqui quem está na cena: o "espere" não conta nada que a lista de colegas já não conte.

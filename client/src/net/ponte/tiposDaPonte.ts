@@ -342,6 +342,8 @@ export interface HostBridgeDeps {
   getHoraDoSol?: HostSessionOptions['getHoraDoSol']
   /** O CORPO NA TELA: os efeitos ligados na aventura (`HostSessionOptions.getCorpoNaTela`). */
   getCorpoNaTela?: HostSessionOptions['getCorpoNaTela']
+  /** PRELÚDIO: o que cada jogadora pode ler (`HostSessionOptions.getPreludio`). */
+  getPreludio?: HostSessionOptions['getPreludio']
   /** NÉVOA DO GRUPO: o que a aventura deixa a quem faltou (`HostSessionOptions.getNevoaDoGrupo`). */
   getNevoaDoGrupo?: HostSessionOptions['getNevoaDoGrupo']
   /** TELA DA MESA: quantas telas estão conectadas mudou (entrou, caiu, sala fechou). */

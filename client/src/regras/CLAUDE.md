@@ -10,6 +10,10 @@ A regra que o mestre (`net/hostSession.ts` e os módulos de `net/sessao/`, que d
 - Mudou a regra aqui: muda no app e no site juntos. Não copie a conta para fora; importe daqui.
 
 ## As funções e quem chama
+- `reveladoNoPino.ts` (24/12/2026): UMA REGRA SÓ PARA MOSTRAR O QUE É DO PRELÚDIO. O pino ligado, a entrada ligada do "?" e o cartão do verbete só vão a quem o mestre revelou (a todos, ou à conta dela). Fecha por padrão: sem leitor, nada sai.
+  - `pinoComoElaLe(pin, leitor)`: `lib/nevoa/faseDoPacote.ts` (o recorte, antes de qualquer outra regra do pino) e `net/sessao/preludioNaSessao.ts` ("Ler agora", "Mostrar agora", "Dizer", o caderno). Porta nova por onde um pino saia chama por aqui.
+  - O `LeitorDoPreludio` nasce em `lib/preparo/preludioDaMesa.ts`, do mesmo pacote do "Ver como jogador". O `*` em `secaoId` (`LUGAR_INTEIRO`) é o "!" do lugar inteiro.
+  - Prova: `net/hostSession.preludio.test.ts` (uma isca em cada campo, em toda mensagem de cada jogadora).
 - `alcance.ts` (antes: `tokenReachesPin` em `lib/items.ts` e `lib/doorReach.ts`, `tokenAlcancaPino` em `lib/ferrolho.ts`):
   - `alcancaPino(ficha, ponto, grid, pelosObjetos?)`: `net/sessao/` (chegadas, minijogos, movimento, portas e pinos, puzzles, viagens), `player/pagina/usarDocumentos.ts` e `usarPinoAbertoEPuzzle.ts`, `lib/pinTravelers.ts`, `lib/nevoa/pinosParaJogador.ts`, `lib/itemNoMapa.ts` e `lib/doorReach.ts`;
   - `ALCANCE_DE_TOQUE_CASAS` e `raioDaFicha`: `lib/doorReach.ts` (`DOOR_REACH_CELLS`, `tokenRadiusOf`) e `lib/items.ts` (`ITEM_REACH_CELLS`).

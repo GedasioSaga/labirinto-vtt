@@ -1,0 +1,120 @@
+import type { FalaDoPino } from '../types/cenarioEFalas'
+import type { FonteNoPreludio, Pin } from '../types/map'
+
+/**
+ * UMA REGRA SÓ PARA MOSTRAR AO JOGADOR (24/12/2026): o que é do Prelúdio (o
+ * pino ligado, a entrada ligada do "?", o cartão do verbete) só vai a uma
+ * jogadora se foi REVELADO A ELA, a todos ou à conta dela. Pura: quem sabe o
+ * que foi revelado é o `LeitorDoPreludio`, que o Prelúdio monta
+ * (`lib/preparo/preludioDaMesa.ts`) e a sessão usa em toda porta por onde um
+ * pino sai: o recorte, o "Ler agora", o "Mostrar agora", o "Dizer" e o caderno.
+ *
+ * FECHA POR PADRÃO: sem leitor (o Prelúdio ainda não foi lido, a chave está
+ * desligada), o pino ligado chega sem nome, sem texto e sem imagem. O marcador
+ * continua no mapa, como o "?" sem nada dito (pedido de 16/11/2026).
+ */
+
+/** O que uma jogadora pode ler de uma fonte. */
+export interface OQueElaLe {
+  /** O nome do verbete: basta o verbete revelado. */
+  readonly nome: boolean
+  /** O texto da fonte: verbete, forma e seção revelados. */
+  readonly texto: boolean
+  /** O texto DELA, quando não é a cópia do pino (o lugar inteiro sem resumo: a primeira seção que ela vê). */
+  readonly textoDela?: string
+  /** A imagem do pino: a da forma no lugar inteiro; a que o mestre pôs à mão, junto do texto da seção. */
+  readonly imagem: boolean
+}
+
+export type LigacaoComVerbete = Pick<FonteNoPreludio, 'verbeteId' | 'formaId' | 'secaoId'>
+
+/** O que UMA jogadora lê de cada fonte. */
+export type LeitorDoPreludio = (fonte: LigacaoComVerbete) => OQueElaLe
+
+/** O cartão de um verbete revelado, como vai a uma jogadora. */
+export interface VerbeteRevelado {
+  readonly id: string
+  readonly nome: string
+  readonly texto: string
+  /** Data URL pequena; `null` = sem retrato; `undefined` = ainda sendo lida do disco (quem envia espera). */
+  readonly imagem: string | null | undefined
+  /** As partes reveladas (formas e seções). Só do mestre: diz se a revelação CRESCEU; nunca vai no fio. */
+  readonly partes: readonly string[]
+}
+
+/** O Prelúdio visto pela mesa aberta. Objeto novo a cada mudança: a troca de referência refaz o recorte. */
+export interface PreludioDaMesa {
+  /** A campanha do mapa aberto; outra campanha é outra lista de cartões. */
+  readonly campanhaId: string | null
+  /** `null` = a tela da mesa, ou jogadora sem conta: só o revelado a todos. A mesma função enquanto o objeto for o mesmo. */
+  leitorDe(contaId: string | null): LeitorDoPreludio
+  /** Os cartões dela, do revelado há mais tempo ao mais novo. */
+  reveladosPara(contaId: string | null): readonly VerbeteRevelado[]
+  /** Para o mestre: quem lê o texto desta fonte. `sem-campanha` = não há onde revelar (ou o verbete foi apagado). */
+  quemLe(fonte: LigacaoComVerbete): QuemLe
+}
+
+export type QuemLe = 'todos' | 'alguns' | 'ninguem' | 'sem-campanha'
+
+/**
+ * O "!" DE UM LUGAR INTEIRO: a fonte dele não é uma seção, é a forma toda (o
+ * resumo e a imagem). Um app antigo procura a seção "*", não acha, e mostra a
+ * cópia do pino, como faz com a seção apagada.
+ */
+export const LUGAR_INTEIRO = '*'
+
+const NADA: OQueElaLe = { nome: false, texto: false, imagem: false }
+
+export function leituraDaFonte(leitor: LeitorDoPreludio | undefined, fonte: LigacaoComVerbete): OQueElaLe {
+  return leitor === undefined ? NADA : leitor(fonte)
+}
+
+/** O nome deste verbete já foi revelado a ela? (quem diz uma entrada do "?") */
+export function leONomeDe(leitor: LeitorDoPreludio | undefined, verbeteId: string): boolean {
+  return leituraDaFonte(leitor, { verbeteId, formaId: '', secaoId: '' }).nome
+}
+
+/** A entrada do "?" como ela a lê: a mesma, sem quem disse (Personagem oculto), ou `null` (texto oculto). */
+export function falaComoElaLe(fala: FalaDoPino, leitor: LeitorDoPreludio | undefined): FalaDoPino | null {
+  let texto = fala.texto
+  if (fala.fonte !== undefined) {
+    const le = leituraDaFonte(leitor, fala.fonte)
+    if (!le.texto) return null
+    texto = le.textoDela ?? texto
+  }
+  const calaQuem = fala.quemVerbeteId !== undefined && fala.quem !== undefined && !leONomeDe(leitor, fala.quemVerbeteId)
+  if (texto === fala.texto && !calaQuem) return fala
+  const nova: FalaDoPino = { ...fala, texto }
+  if (calaQuem) delete nova.quem
+  return nova
+}
+
+/**
+ * O pino como UMA jogadora o lê. Pino sem nada do Prelúdio volta o MESMO. O que
+ * ela não pode ler sai do pino antes de qualquer outra regra (perto, "Ao
+ * chegar", falas): elas só TIRAM do que passou por aqui.
+ */
+export function pinoComoElaLe(pin: Pin, leitor: LeitorDoPreludio | undefined): Pin {
+  const comFalas = comAsFalasDela(pin, leitor)
+  if (pin.fonte === undefined) return comFalas
+  const le = leituraDaFonte(leitor, pin.fonte)
+  const novo: Pin = { ...comFalas, description: le.texto ? (le.textoDela ?? pin.description) : '' }
+  if (!le.nome) delete novo.nome
+  if (!le.imagem) {
+    novo.image = null
+    delete novo.cenario
+  }
+  return novo
+}
+
+function comAsFalasDela(pin: Pin, leitor: LeitorDoPreludio | undefined): Pin {
+  if (!Array.isArray(pin.falas)) return pin
+  const falas = pin.falas.flatMap((fala) => falaComoElaLe(fala, leitor) ?? [])
+  const iguais = falas.length === pin.falas.length && falas.every((fala, indice) => fala === pin.falas?.[indice])
+  return iguais ? pin : { ...pin, falas }
+}
+
+/** O texto deste pino está escondido dela pelo Prelúdio? (o aviso do mestre, e a pista que sai do caderno) */
+export function preludioEsconde(pin: Pin, leitor: LeitorDoPreludio | undefined): boolean {
+  return pin.fonte !== undefined && !leituraDaFonte(leitor, pin.fonte).texto
+}

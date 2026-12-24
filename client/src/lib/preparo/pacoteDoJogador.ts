@@ -355,6 +355,11 @@ export function textoDaSecaoParaOMapa(texto: TextoRico, todos: ReadonlyMap<strin
   return linhasDoPacote(textoDoPacote(texto, contexto).content).join('\n')
 }
 
+/** O texto de um pedaço do pacote em linhas puras: o cartão do verbete na tela da jogadora. */
+export function textoDoPacoteEmLinhas(texto: TextoDoPacote): string {
+  return linhasDoPacote(texto.content).join('\n')
+}
+
 // ─── A montagem ──────────────────────────────────────────────────────────────
 
 function porId(a: { readonly id: string }, b: { readonly id: string }): number {

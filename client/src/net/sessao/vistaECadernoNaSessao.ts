@@ -1,3 +1,4 @@
+import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import { type HostScene, type HostWorld, allScenes, sceneKey } from './mundoDaSessao'
 import { type OwnTokenElsewhere, filterMapForPlayer, ownTokensInView, fichasNaCamadaDoJogador, sceneNameForPlayer, type PlayerMapView, roomClueForPlayer, type PlayerClueContent, type FloorMemoryView } from '../../lib/fogFilter'
 import { type ViewInputs, type TelaMontada, type TelaSemRev, sameViewInputs } from '../telaEnviadaNoHost'
@@ -20,6 +21,8 @@ import { type PastilhasDasFichas } from '../../lib/condicoes/pastilhas'
 // planta revelada. Saiu do closure de hostSession.ts (Fase 3).
 
 export interface ContextoDaVistaECaderno {
+  /** PRELÚDIO: o que esta jogadora pode ler (`preludioNaSessao.ts`). */
+  leitorPara: (playerId: string) => LeitorDoPreludio | undefined
   ownership: Record<string, string[]>
   currentScene: Map<string, string>
   existingMemory: (playerId: string, map: MapData, piso?: number) => PlayerMemory | undefined
@@ -66,7 +69,7 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
     pastilhasDoMapa, aurasDoMapa, ocupadasPorOutros, lastViews, toldScene, noteSceneOf, seenPins, telaDoJogador, snapshotFor,
     pendingTravels, enteredRooms, cluebooks, randomId, now, memories, colecoesByPlayer, unseenLetters, statusOf, notebooks,
     lastNoteByScene, pausedScenes, pausedSent, pendingNotes, planGrants, vistaDoAndar, genteQueSegue,
-    avisosQueSeguem,
+    avisosQueSeguem, leitorPara,
   } = ctx
 
   const ownsTokenIn = (playerId: string, scene: HostScene): boolean => {
@@ -129,6 +132,7 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
     formas: formasDoMapa(here.map, world),
     pastilhas: pastilhasDoMapa(here.map, world),
     auras: aurasDoMapa(here.map, world),
+    preludio: leitorPara(playerId),
     gente: genteQueSegue(playerId, here),
     ...avisosQueSeguem(playerId, here),
   })

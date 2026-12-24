@@ -11,6 +11,7 @@ import type { MasterChatState, PinClueState, PlayerInfo, SecretCheckState } from
 import type { PescaAoVivo } from '../net/pescaNoHost'
 import type { PuzzleAoVivo } from '../net/puzzleNoHost'
 import type { TiroAoVivo } from '../net/tiroNoHost'
+import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { useRevelacoesDaMesaStore } from '../stores/revelacoesDaMesaStore'
 import type { MapData } from '../types/map'
 import { NO_MASTER_CHAT } from './ajudantesDoEditor'
@@ -56,6 +57,9 @@ export function useEstadoDaSalaNoEditor(map: MapData) {
   const [secretReveals, setSecretReveals] = useState<Record<string, string[]>>({})
   // Os painéis do som leem por fora do App: a zona aberta só à Ana deixa o som sair para ela.
   useEffect(() => useRevelacoesDaMesaStore.setState({ porItem: secretReveals }), [secretReveals])
+  // PRELÚDIO: com a sala aberta, o que ele revelou vai à mesa mesmo sem pino ligado no mapa.
+  const salaAberta = room !== null
+  useEffect(() => usePreludioNaMesa.setState({ sala: salaAberta }), [salaAberta])
   // Testes secretos e as respostas: só o mestre vê. O dono é a sessão do host.
   const [secretChecks, setSecretChecks] = useState<SecretCheckState[]>([])
   // MINIGAME DE DANÇA: a dança como o painel do pino a lê (convite, prontos, placar, desfecho). O dono é a sessão do host.

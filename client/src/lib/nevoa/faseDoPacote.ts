@@ -34,6 +34,7 @@ import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 import type { faseDosComodos } from './faseDosComodos'
 import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import type { GroupViewer, PlayerOnlyView } from './tiposDaVista'
+import { pinoComoElaLe } from '../../regras/reveladoNoPino'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import type { faseDasFichasELuzes } from './faseDasFichasELuzes'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
@@ -77,6 +78,7 @@ export function faseDoPacote(ctx: {
   knownComodoIds: ReturnType<typeof faseDosComodos>['knownComodoIds']
   knownWalls: ReturnType<typeof faseDasParedesTetosEVisao>['knownWalls']
   leituras: PlayerOnlyView['leituras']
+  preludio: PlayerOnlyView['preludio']
   lines: ReturnType<typeof faseDaMemoria>['lines']
   loans: PlayerOnlyView['loans']
   map: MapData
@@ -117,7 +119,7 @@ export function faseDoPacote(ctx: {
   unseenComodoIds: ReturnType<typeof faseDosComodos>['unseenComodoIds']
   viewers: readonly GroupViewer[]
 }) {
-  const { camadas, carimboConhecido, ceuDoMundi, chaoDoCeu, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoSemASalaSecreta, forgottenWallsStillRemembered, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, naCamadaDoJogador, occupiedRooms, oneWayExits, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
+  const { camadas, carimboConhecido, ceuDoMundi, chaoDoCeu, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoSemASalaSecreta, forgottenWallsStillRemembered, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, naCamadaDoJogador, occupiedRooms, oneWayExits, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
 
   /** Os "?" que passaram por toda regra do pino e saem vazios por não ter entrada para ele (ver `PlayerMapView.perguntasCaladas`). */
   const perguntasCaladas: string[] = []
@@ -469,7 +471,9 @@ export function faseDoPacote(ctx: {
       pins,
       memoryMode,
       (p) => p.marco === true || p.escadaId !== undefined,
-    ).flatMap((p) => {
+    ).flatMap((bruto) => {
+      // PRELÚDIO: o que ela não pode ler sai antes de tudo, também da versão lembrada (`regras/reveladoNoPino.ts`).
+      const p = pinoComoElaLe(bruto, preludio)
       if (isArrivalOnly(p)) return []
       if (!pinReachesPlayer(pinAudiences, p.id, playerId)) return []
       // Pino de escada: a escada manda (ver `playerStairIds`); o segredo do próprio pino também.

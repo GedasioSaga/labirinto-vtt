@@ -13,6 +13,7 @@ import { Acoes, Botao } from '../grimorio/Botao'
 import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
 import { CampoSel, CampoTexto, type OpcaoDoSel } from '../grimorio/CampoTexto'
 import { Nota } from '../grimorio/Nota'
+import { QuemLeDoPreludio } from './QuemLeDoPreludio'
 import type { ShowPinNowCandidate } from '../ShowPinNowControls'
 import { mudarPino } from './CenarioDoPinoNaFicha'
 
@@ -68,20 +69,19 @@ interface TextoLigadoProps {
   texto: string
   /** A situação da seção, contada por quem segue o Prelúdio; `undefined` = ainda não lida. */
   situacao: 'ok' | 'segredo' | 'sumiu' | undefined
-  lido: boolean
   onDesligar: () => void
 }
 
 /** O texto da entrada ligada a uma seção do Prelúdio (P5): só leitura, com os avisos do pino ligado (P3). */
-function TextoLigado({ fonte, texto, situacao, lido, onDesligar }: TextoLigadoProps) {
+function TextoLigado({ fonte, texto, situacao, onDesligar }: TextoLigadoProps) {
   return (
     <div className="lb-pino-ligado" role="group" aria-label="Texto do Prelúdio">
-      <div className="lb-pino-ligado__de">Do Prelúdio · o jogador lê</div>
+      <div className="lb-pino-ligado__de">Do Prelúdio</div>
       <div className="lb-pino-ligado__caminho">{caminhoDaFonte(fonte)}</div>
       <p className="lb-pino-ligado__texto">{texto.trim() === '' ? 'A seção ainda não tem texto.' : texto}</p>
-      {situacao === 'segredo' && <Nota>Esta seção virou segredo no Prelúdio. O jogador lê "Texto indisponível." até você tirar o segredo ou desligar a entrada.</Nota>}
-      {situacao === 'sumiu' && <Nota>A fonte sumiu do Prelúdio (o verbete ou a seção foram apagados). O jogador lê a cópia guardada na entrada.</Nota>}
-      {!lido && <Nota>O Prelúdio ainda não foi lido nesta janela: o jogador lê a cópia guardada na entrada.</Nota>}
+      {situacao === 'segredo' && <Nota>Esta seção virou segredo no Prelúdio. Os jogadores não leem nada até você tirar o segredo ou desligar a entrada.</Nota>}
+      {situacao === 'sumiu' && <Nota>A fonte sumiu do Prelúdio (o verbete ou a seção foram apagados), e os jogadores não leem mais este texto. Desligar deixa a cópia na entrada.</Nota>}
+      {situacao !== 'segredo' && situacao !== 'sumiu' && <QuemLeDoPreludio fonte={fonte} />}
       <Acoes>
         <Botao variante="latao" tamanho="p" onClick={() => abrirNoPreludio({ verbeteId: fonte.verbeteId, aba: null, secaoId: fonte.secaoId })}>
           Abrir no Prelúdio
@@ -117,7 +117,7 @@ export function FalasDoPinoNaFicha({ pinId, candidatos }: FalasDoPinoNaFichaProp
   const jogadores = useMesaDoPino.getState().acoes?.jogadores() ?? []
 
   const dizer = (falaId: string, ids: readonly string[] | null) => {
-    if (dizerFalaAgora(pinId, falaId, ids).ok) setEscolhendo(null)
+    if (dizerFalaAgora(pinId, falaId, ids, falas.find((fala) => fala.id === falaId)?.fonte).ok) setEscolhendo(null)
   }
   const adicionar = () => mudarFalas(pinId, (antes) => [...antes, novaFala(idDeFalaNova(), 'Fala', '')])
   const apagar = (falaId: string) => mudarFalas(pinId, (antes) => antes.filter((fala) => fala.id !== falaId))
@@ -174,7 +174,7 @@ export function FalasDoPinoNaFicha({ pinId, candidatos }: FalasDoPinoNaFichaProp
               {fala.fonte === undefined ? (
                 <CampoTexto id={`lb-fala-texto-${fala.id}`} rotulo="O que diz · o jogador lê" valor={fala.texto} multilinha onChange={(texto) => mudarFala(pinId, fala.id, (antes) => ({ ...antes, texto }))} />
               ) : (
-                <TextoLigado fonte={fala.fonte} texto={fala.texto} situacao={situacoes.get(chaveDaSituacao(pin, fala))} lido={lido} onDesligar={() => desligar(fala.id)} />
+                <TextoLigado fonte={fala.fonte} texto={fala.texto} situacao={situacoes.get(chaveDaSituacao(pin, fala))} onDesligar={() => desligar(fala.id)} />
               )}
               <Acoes>
                 <button type="button" className="lb-falas-ficha__livre" aria-pressed={fala.livre === true} onClick={() => trocarLivre(fala.id)}>
