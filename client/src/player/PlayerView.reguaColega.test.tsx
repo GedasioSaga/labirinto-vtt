@@ -97,8 +97,8 @@ function mundo(): Container {
  * não contam na posição.
  */
 function camadaDoCaminho(): Graphics {
-  // A camada das partículas (fumaça e brasas) entra logo acima do mundo e não conta na posição; os arcos do som, idem.
-  const camada = palco().children.filter((filho) => filho.label !== 'particulas' && filho.label !== 'arcosDoSom')[6]
+  // A camada das partículas (fumaça e brasas) entra logo acima do mundo e não conta na posição; os arcos do som e o aviso de uso, idem.
+  const camada = palco().children.filter((filho) => filho.label !== 'particulas' && filho.label !== 'arcosDoSom' && filho.label !== 'avisosDeUso')[6]
   if (!(camada instanceof Graphics)) throw new Error('a PlayerView não montou a camada do caminho')
   return camada
 }

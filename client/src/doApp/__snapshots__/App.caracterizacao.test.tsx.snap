@@ -241,6 +241,7 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Clicar para andar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Furtividade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Quem anda deixa rastro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
+  "Avisar em tudo que tem evento: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Molduras desenhadas: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Mostrar a paisagem além da beira do prédio: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Sombra macia no chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
@@ -273,6 +274,7 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Clicar para andar: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Furtividade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Quem anda deixa rastro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
+  "Avisar em tudo que tem evento: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Molduras desenhadas: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Mostrar a paisagem além da beira do prédio: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Sombra macia no chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
@@ -303,6 +305,7 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Clicar para andar: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Furtividade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Quem anda deixa rastro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Avisar em tudo que tem evento: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Molduras desenhadas: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Mostrar a paisagem além da beira do prédio: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Sombra macia no chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
@@ -336,6 +339,7 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Clicar para andar: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Furtividade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Quem anda deixa rastro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
+  "Avisar em tudo que tem evento: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Molduras desenhadas: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Mostrar a paisagem além da beira do prédio: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Sombra macia no chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
@@ -946,6 +950,17 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </span>
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
 </div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
@@ -2630,7 +2645,7 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -3282,6 +3297,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -4965,7 +4991,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -5278,6 +5304,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -6961,7 +6998,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -7396,6 +7433,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -9079,7 +9127,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -9358,6 +9406,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -11041,7 +11100,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -11442,6 +11501,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -13125,7 +13195,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -13511,6 +13581,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -15194,7 +15275,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -15588,6 +15669,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -17271,7 +17363,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -17667,6 +17759,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -19350,7 +19453,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -19630,6 +19733,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -21313,7 +21427,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -21619,6 +21733,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -23302,7 +23427,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -23630,6 +23755,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -25313,7 +25449,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -26000,6 +26136,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <span class="gr-cartao__rot">Movimento</span>
 <span class="gr-cartao__resumo">No chão</span>
 </button>
+<button type="button" class="gr-cartao">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7.2 4.2c1.6 0 2.5 1.7 2.4 3.9-.1 1.5-.6 2.8-.6 3.9H5.6c0-1.1-.7-2.4-.7-3.9 0-2.2.8-3.9 2.3-3.9z M5.8 14.2h3.1v1a1.55 1.55 0 0 1-3.1 0z M16.6 8c1.5 0 2.4 1.7 2.3 3.9-.1 1.5-.7 2.8-.7 3.9h-3.4c0-1.1-.6-2.4-.6-3.9 0-2.2.9-3.9 2.4-3.9z M15 18h3.1v.9a1.55 1.55 0 0 1-3.1 0z">
+</path>
+</svg>
+<span class="gr-cartao__rot">Rastro</span>
+<span class="gr-cartao__resumo">Segue a cena</span>
+</button>
 </div>
 </div>
 </div>
@@ -26061,6 +26205,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
 </div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
@@ -27745,7 +27900,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -28133,6 +28288,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
 </div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
@@ -29817,7 +29983,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -30293,6 +30459,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -31976,7 +32153,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -32625,6 +32802,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -34308,7 +34496,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -34798,6 +34986,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -36481,7 +36680,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -36848,6 +37047,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -38531,7 +38741,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -38918,6 +39128,10 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 </div>
 </details>
+<div class="lb-field" data-aviso-de-uso="">
+<span class="lb-field__title">Avisar que dá para usar</span>
+<p class="lb-field__hint">Ligue um evento acima. Depois escolha aqui se os jogadores veem um contorno de luz, uma seta ou os dois.</p>
+</div>
 </section>
 </div>
 <label class="lb-switch">
@@ -39095,6 +39309,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
 </div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
@@ -40779,7 +41004,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -41321,6 +41546,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -43004,7 +43240,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -43522,6 +43758,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -45205,7 +45452,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -45791,6 +46038,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
 </div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
+</div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
 <h2 class="lb-eyebrow">Visual das fichas</h2>
@@ -47474,7 +47732,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
@@ -47996,6 +48254,17 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 </label>
 <p id="<id>" class="lb-field__hint">Ligue a chave acima para ajustar.</p>
+</div>
+<div class="lb-field lb-aviso-de-uso" data-avisos-da-cena="">
+<h2 class="lb-eyebrow">O que dá para usar</h2>
+<label class="lb-switch">
+<span>Avisar em tudo que tem evento</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um contorno de luz e uma seta mostram aos jogadores que dá para interagir. O que está oculto para eles nunca avisa.</p>
+<p class="lb-field__hint">Baús, mesa de alquimia e puzzles ficam de fora: já têm o próprio sinal.</p>
 </div>
 </div>
 <div class="lb-field gr-molduras" data-fichas-da-cena="">
@@ -49680,7 +49949,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <section class="mg-tentativas" aria-labelledby="mg-tentativas-titulo">
 <h3 id="mg-tentativas-titulo" class="mg-secao">Tentativas nas fechaduras <small>0</small>
 </h3>
-<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, a tentativa fica aqui (o aviso some; esta lista não).</p>
+<p class="gr-nota">Nenhuma ainda. Quando um jogador tentar abrir uma porta com fechadura, ou um cofre ou baú com senha, a tentativa fica aqui (o aviso some; esta lista não).</p>
 </section>
 </div>
 </div>
