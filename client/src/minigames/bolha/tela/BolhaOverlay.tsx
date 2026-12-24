@@ -95,13 +95,15 @@ export interface BolhaOverlayProps {
   urlDoJogo?: string
   /** Onde a tela entra (o portal). Ausente = o `body`; o "Ver como é" passa a caixa dele. */
   raiz?: Element
+  /** O "Ver como é": quem joga é o robô do jogo, e o teclado fica com a janela da demonstração (Esc a fecha). */
+  demonstracao?: boolean
 }
 
 export function BolhaOverlay(props: BolhaOverlayProps) {
   return createPortal(<TelaDaBolha key={props.bolha.sessao} {...props} />, props.raiz ?? document.body)
 }
 
-function TelaDaBolha({ bolha, playerId, acoes, urlDoJogo = urlDoJogoBolhaPara(window.location) }: BolhaOverlayProps) {
+function TelaDaBolha({ bolha, playerId, acoes, urlDoJogo = urlDoJogoBolhaPara(window.location), demonstracao = false }: BolhaOverlayProps) {
   const quadroRef = useRef<HTMLIFrameElement>(null)
   const ponteRef = useRef<PonteDaBolha | null>(null)
   const acoesRef = useRef(acoes)
@@ -190,8 +192,8 @@ function TelaDaBolha({ bolha, playerId, acoes, urlDoJogo = urlDoJogoBolhaPara(wi
     if (comecar === undefined || playerId === undefined) return
     ponteRef.current?.iniciar({ ...comecar, eu: playerId })
     // O teclado vai para o jogo (Esc pausa lá dentro).
-    quadroRef.current?.focus()
-  }, [comecar, playerId])
+    if (!demonstracao) quadroRef.current?.focus()
+  }, [comecar, playerId, demonstracao])
 
   useEffect(() => {
     ponteRef.current?.pausar(bolha.pausada)

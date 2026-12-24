@@ -43,5 +43,5 @@ export default function PalcoDaBolha({ raiz, semente, aoAcabar }: PropsDoPalco) 
     [acabar],
   )
   if (falhou) return <p className="vce-nota">O jogo não carregou aqui. Confira a conexão e veja de novo.</p>
-  return <BolhaOverlay bolha={{ ...bolha, pausada: acabou }} playerId={EU} acoes={acoes} raiz={raiz} urlDoJogo={comORobo(urlDoJogoBolhaPara(window.location), 'robo')} />
+  return <BolhaOverlay bolha={{ ...bolha, pausada: acabou }} playerId={EU} acoes={acoes} raiz={raiz} demonstracao urlDoJogo={comORobo(urlDoJogoBolhaPara(window.location), 'robo')} />
 }

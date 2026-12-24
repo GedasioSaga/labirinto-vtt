@@ -43,6 +43,22 @@ export function VerComoE({ jogo, aoFechar }: VerComoEProps) {
     window.addEventListener('keydown', ouvir, true)
     return () => window.removeEventListener('keydown', ouvir, true)
   }, [aoFechar])
+  // O Godot pega o foco do quadro dele sozinho ao ligar, e a tecla apertada lá dentro nunca chega aqui: o Esc deixaria de fechar.
+  useEffect(() => {
+    let volta: number | undefined
+    const aoPerderOFoco = () => {
+      // No instante do `blur` o navegador ainda não disse para onde o foco foi.
+      volta = window.setTimeout(() => {
+        const ativo = document.activeElement
+        if (ativo instanceof HTMLIFrameElement && caixa?.contains(ativo) === true) fechar.current?.focus({ preventScroll: true })
+      }, 0)
+    }
+    window.addEventListener('blur', aoPerderOFoco)
+    return () => {
+      window.removeEventListener('blur', aoPerderOFoco)
+      window.clearTimeout(volta)
+    }
+  }, [caixa])
 
   return createPortal(
     // O clique não sobe para a tela do jogo de verdade, que está por baixo (o portal sobe pela árvore do React).

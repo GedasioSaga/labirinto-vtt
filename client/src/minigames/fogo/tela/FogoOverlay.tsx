@@ -104,6 +104,8 @@ export interface FogoOverlayProps {
   urlDoJogo?: string
   /** Onde a tela entra (o portal). Ausente = o `body`; o "Ver como é" passa a caixa dele. */
   raiz?: Element
+  /** O "Ver como é": quem joga é o robô do jogo, e o teclado fica com a janela da demonstração (Esc a fecha). */
+  demonstracao?: boolean
 }
 
 export function FogoOverlay(props: FogoOverlayProps) {
@@ -116,7 +118,7 @@ function ferramentaDoConvite(fogo: FogoDoJogador, playerId: string | undefined):
   return doEstado ?? fogo.convite.participantes.find((p) => p.playerId === playerId)?.ferramenta ?? FERRAMENTAS_FOGO[0]
 }
 
-function TelaDoFogo({ fogo, playerId, acoes, urlDoJogo = urlDoJogoFogoPara(window.location) }: FogoOverlayProps) {
+function TelaDoFogo({ fogo, playerId, acoes, urlDoJogo = urlDoJogoFogoPara(window.location), demonstracao = false }: FogoOverlayProps) {
   const quadroRef = useRef<HTMLIFrameElement>(null)
   const ponteRef = useRef<PonteDoJogo | null>(null)
   const acoesRef = useRef(acoes)
@@ -213,8 +215,8 @@ function TelaDoFogo({ fogo, playerId, acoes, urlDoJogo = urlDoJogoFogoPara(windo
     if (comecar === undefined || playerId === undefined) return
     ponteRef.current?.iniciar({ ...comecar, eu: playerId })
     // O teclado vai para o jogo: WASD e Espaço são dele daqui em diante.
-    quadroRef.current?.focus()
-  }, [comecar, playerId])
+    if (!demonstracao) quadroRef.current?.focus()
+  }, [comecar, playerId, demonstracao])
 
   useEffect(() => ponteRef.current?.pausar(fogo.pausada), [fogo.pausada])
 

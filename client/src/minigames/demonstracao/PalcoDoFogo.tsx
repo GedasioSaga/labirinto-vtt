@@ -52,5 +52,5 @@ export default function PalcoDoFogo({ raiz, semente, aoAcabar }: PropsDoPalco) {
     [acabar],
   )
   if (falhou) return <p className="vce-nota">O jogo não carregou aqui. Confira a conexão e veja de novo.</p>
-  return <FogoOverlay fogo={{ ...fogo, pausada: acabou }} playerId={EU} acoes={acoes} raiz={raiz} urlDoJogo={comORobo(urlDoJogoFogoPara(window.location), 'robo-rede')} />
+  return <FogoOverlay fogo={{ ...fogo, pausada: acabou }} playerId={EU} acoes={acoes} raiz={raiz} demonstracao urlDoJogo={comORobo(urlDoJogoFogoPara(window.location), 'robo-rede')} />
 }
