@@ -110,3 +110,6 @@ export const ESSENCIAIS: Readonly<Record<ModeloDaRegua, readonly GrupoEssencial[
   paiol: [{ nome: 'feno', serve: um('feno') }],
   quintal: [{ nome: 'poço, horta ou canteiro', serve: um('poco', 'horta', 'canteiroDeFlores', 'fornoDePao', 'mesaDePatio') }],
 }
+
+/** O modelo tem régua (todos, menos a Casa inteira). */
+export const ehModeloDaRegua = (modelo: string): modelo is ModeloDaRegua => Object.hasOwn(ESSENCIAIS, modelo)

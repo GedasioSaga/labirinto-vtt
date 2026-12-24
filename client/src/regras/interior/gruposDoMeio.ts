@@ -70,7 +70,7 @@ function assento(mesa: TipoMobilia, tipo: TipoMobilia, lado: Lado, ao = 0): Peca
 }
 
 /** A mesa com os assentos em volta: `lados` diz quantos em cada lado. */
-function mesaCom(id: string, mesa: TipoMobilia, cadeira: TipoMobilia, lados: Readonly<Partial<Record<Lado, number>>>): GrupoDoMeio {
+export function mesaCom(id: string, mesa: TipoMobilia, cadeira: TipoMobilia, lados: Readonly<Partial<Record<Lado, number>>>): GrupoDoMeio {
   const m = medida(mesa, 'norte')
   const pecas: PecaDoGrupo[] = [{ tipo: mesa, x: 0, y: 0, costas: 'norte' }]
   for (const lado of LADOS) {
@@ -154,10 +154,10 @@ function duasFileiras(a: GrupoDoMeio, b: GrupoDoMeio): GrupoDoMeio {
 }
 
 /** Uma peça só, de costas na parede. */
-const daParede = (tipo: TipoMobilia): GrupoDoMeio => ({ id: `parede:${tipo}`, pecas: [{ tipo, x: 0, y: 0, costas: 'norte' }], naParede: true })
+export const daParede = (tipo: TipoMobilia): GrupoDoMeio => ({ id: `parede:${tipo}`, pecas: [{ tipo, x: 0, y: 0, costas: 'norte' }], naParede: true })
 
 /** A mesa encostada, com um assento em cada ponta: o que cabe na sala pequena, em que a mesa solta fecha a passagem. */
-const mesaNaParede = (mesa: TipoMobilia, cadeira: TipoMobilia, lados: Readonly<Partial<Record<Lado, number>>> = { leste: 1, oeste: 1 }): GrupoDoMeio => ({ ...mesaCom(`parede:${mesa}`, mesa, cadeira, lados), naParede: true })
+export const mesaNaParede = (mesa: TipoMobilia, cadeira: TipoMobilia, lados: Readonly<Partial<Record<Lado, number>>> = { leste: 1, oeste: 1 }): GrupoDoMeio => ({ ...mesaCom(`parede:${mesa}`, mesa, cadeira, lados), naParede: true })
 
 /** O assento que a sala já usa, para a mesa nova não destoar; sem nenhum, o primeiro da lista. */
 function daSala(c: CenaDoMeio, lista: readonly TipoMobilia[]): TipoMobilia {
@@ -167,7 +167,7 @@ function daSala(c: CenaDoMeio, lista: readonly TipoMobilia[]): TipoMobilia {
 
 const CADEIRAS: readonly TipoMobilia[] = ['cadeira', 'cadeiraDeEspaldarAlto', 'banqueta']
 const CADEIRAS_POBRES: readonly TipoMobilia[] = ['cadeiraRemendada', 'banqueta', 'cadeira']
-const cadeiraDaCena = (c: CenaDoMeio): TipoMobilia => daSala(c, c.padrao === 'pobre' ? CADEIRAS_POBRES : CADEIRAS)
+export const cadeiraDaCena = (c: CenaDoMeio): TipoMobilia => daSala(c, c.padrao === 'pobre' ? CADEIRAS_POBRES : CADEIRAS)
 const MEDIEVAL = { epoca: 'medieval' } as const // o literal é a `Epoca`
 const MODERNO = { epoca: 'moderno' } as const // idem
 

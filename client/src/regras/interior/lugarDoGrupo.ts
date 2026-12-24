@@ -9,7 +9,7 @@ import { ehRenteAoPiso } from './rentesAoPiso'
 /*
  * ONDE O GRUPO CABE (24/12/2026, item 17): os lugares de um grupo de `gruposDoMeio.ts` na malha da sala
  * (`chaoDaSala.ts`), soltos no maior vazio ou de costas para uma parede, e as peças dele de pé no mundo. Quem chama:
- * `meioDaSala.ts` e `consertosDoMeio.ts`.
+ * `meioDaSala.ts`, `consertosDoMeio.ts` e `quantidadeNaSala.ts`.
  */
 
 /** O grupo virado `voltas` quartos de volta, com a caixa dele. */
@@ -135,6 +135,19 @@ export function lugaresNaParede(g: GradeDaSala, a: ChaoAgora, grupo: GrupoDoMeio
   return out
 }
 
+/** Os lugares conferidos no mundo por grupo, a tantas casas um do outro. */
+const LONGE_UM_DO_OUTRO = 0.6
+const LUGARES_CONFERIDOS = 5
+/** Os melhores lugares de um grupo, longe um do outro: cinco vizinhos do mesmo ponto falhariam pelo mesmo motivo. */
+export function espalhados(lugares: readonly Lugar[]): Lugar[] {
+  const out: Lugar[] = []
+  for (const l of [...lugares].sort((a, b) => a.nota - b.nota)) {
+    if (out.length === LUGARES_CONFERIDOS) break
+    if (out.every((q) => q.parede !== l.parede || Math.hypot(q.x - l.x, q.y - l.y) >= LONGE_UM_DO_OUTRO)) out.push(l)
+  }
+  return out
+}
+
 /** O giro da cadeira que alguém puxou, em graus. */
 const GIRO_SOLTO = 9
 /** O passo com que o grupo de parede anda até a face, em casas, e até quanto. */
@@ -163,7 +176,9 @@ export function dePe(g: GradeDaSala, cx: ContextoDaPosicao, atuais: readonly Pec
       const daParede = l.parede !== undefined && p.costas === l.parede && !ehMovelDoChao(p.tipo)
       return daParede ? { ...posta, costas: girar(DIRECAO_DO_LADO[p.costas], { x: 0, y: 0 }, g.quadro.giro) } : posta
     })
-  const vale = (novas: readonly PecaPosta[]): boolean => deEmPe(cx, novas, outras)
+  // O canteiro e a horta são de chão, e a conta de pé não os vê: encostados na parede, têm de caber dentro da sala.
+  const naSala = (p: PecaPosta): boolean => l.parede === undefined || !ehMovelDoChao(p.tipo) || posicaoValida(p, { ...cx, outras: [] }).ok
+  const vale = (novas: readonly PecaPosta[]): boolean => deEmPe(cx, novas, outras) && novas.every(naSala)
   const primeira = noLugar(0, 0, l.parede === undefined)
   if (l.parede === undefined) {
     if (vale(primeira)) return primeira

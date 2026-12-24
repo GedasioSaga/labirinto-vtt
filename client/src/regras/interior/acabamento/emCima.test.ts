@@ -109,7 +109,8 @@ describe('coisas em cima dos móveis (item 15)', () => {
     expect(demais.slice(0, 20)).toEqual([])
     expect(vazios.slice(0, 20)).toEqual([])
     expect(salasSemApoio.slice(0, 20)).toEqual([])
-  }, 60_000)
+    // 40 s sozinho: a Pouca e a Muita conferem a régua a cada peça. Com a máquina cheia passava dos 60.
+  }, 120_000)
 
   it('aumentar a régua só acrescenta: de até 1 a até 6, nada sai de cima de móvel nenhum', () => {
     const sumiram: string[] = []

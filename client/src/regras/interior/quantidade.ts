@@ -1,11 +1,13 @@
 import type { QuantidadeDoInterior } from './arranjo'
 
 /*
- * A QUANTIDADE (Pouca, Média, Muita) numa conta só (20/12/2026). A escolha da tela (`OpcoesDoArranjo.quantidade`) vale
- * no arranjo peça a peça (`arranjo.ts`, as cópias acima do mínimo de cada peça) e nas 8 arrumações das referências
- * (`arrumacoes.ts`), sobre a régua de peças da sala: a Pouca tira peças de completar, a Muita põe mais até o teto da
- * régua, a Média (e a quantidade ausente) é o alvo de sempre, sem mudar nada. O foco, a obrigatória da variante e a
- * chegada a pé não dependem do alvo: cada arrumação os põe antes de completar.
+ * A QUANTIDADE (Pouca, Média, Muita) numa conta só (20/12/2026). Desde 24/12/2026 o Mobiliar de um cômodo arranja sempre
+ * a Média e tira ou põe peças na sala pronta (`quantidadeNaSala.ts`); a conta daqui vale para quem chama o arranjo com a
+ * quantidade, hoje a Casa inteira. A escolha (`OpcoesDoArranjo.quantidade`) vale no arranjo peça a peça (`arranjo.ts`, as
+ * cópias acima do mínimo de cada peça) e nas 8 arrumações das referências (`arrumacoes.ts`), sobre a régua de peças da
+ * sala: a Pouca tira peças de completar, a Muita põe mais até o teto da régua, a Média (e a quantidade ausente) é o alvo
+ * de sempre, sem mudar nada. O foco, a obrigatória da variante e a chegada a pé não dependem do alvo: cada arrumação os
+ * põe antes de completar.
  */
 
 /** Quanto a quantidade multiplica as peças a mais (as acima do mínimo; numa arrumação, as acima do piso da régua). */
