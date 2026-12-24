@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react'
 import { useMapStore } from '../../stores/mapStore'
 import { EscolhaDoInterior } from './EscolhaDoInterior'
 import { escolhaLembrada } from './escolhaLembrada'
+import { ParedesQueNaoFecham } from './ParedesQueNaoFecham'
 import { PlantaDaCasa } from './PlantaDaCasa'
 import { botaoDaPlanta } from './plantasDaCasa'
 import * as P from './rotulosDaPlanta'
@@ -60,6 +61,7 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
           </p>
         )}
       </div>
+      <ParedesQueNaoFecham salaId={salaId} />
       <EstadoDaSala salaId={salaId} />
     </div>
   )

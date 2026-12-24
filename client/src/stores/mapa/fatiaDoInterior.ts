@@ -13,6 +13,7 @@ import { pisoDe } from '../../lib/pisos'
 import { mobiliarSala, type PedidoDoInterior, type ResultadoDoInterior } from '../../regras/interior/aplicar'
 import type { ListasDeFora } from '../../regras/interior/citados'
 import { aplicarEstado, voltarAoArrumado, type PedidoDoEstado } from '../../regras/interior/estado/indice'
+import { fecharAsParedes } from '../../regras/interior/planta/fecharAsParedes'
 import type { LayerId, MapData } from '../../types/map'
 import { camadaRecusa as recusaDasCamadas } from './ajudantes'
 import { avisarDoSegredo } from './apagar'
@@ -20,6 +21,7 @@ import type { ContextoDaStore } from './contexto'
 import { oQueAMesaViu } from './oQueAMesaViu'
 import {
   comAPlanta,
+  comAsPortasDaPlanta,
   comOutrosMoveis,
   semAPlanta,
   type MoveisDaPlanta,
@@ -64,6 +66,16 @@ export interface AcoesDoInterior {
    * `null` = a camada Paredes, Portas ou Objetos recusou.
    */
   tirarAPlanta: (salaId: string, opcoes?: OpcoesDoTirar) => ResultadoDoTirar | null
+  /**
+   * "FECHAR AS PAREDES" (24/12/2026): leva até a parede de fora as pontas soltas da planta desta casa, num passo só do
+   * Ctrl+Z (`regras/interior/planta/fecharAsParedes.ts`). `false` = nada a fechar, ou a camada Paredes ou Portas recusou.
+   */
+  fecharAsParedesDaCasa: (salaId: string) => boolean
+  /**
+   * Abre ou fecha as portas de dentro da planta: as de `quais` ou todas. Com a `chave` da planta atual, emenda no passo
+   * dela. `false` = nada mudou, ou a camada Portas recusou.
+   */
+  abrirPortasDaPlanta: (salaId: string, quais: readonly string[] | 'todas', aberta: boolean, chave?: string) => boolean
   /**
    * ESTADO DA SALA (22/12/2026, item 19): abandonada, saqueada ou queimada. `chave` = `estado:<sala>:<n>`: a força e "Outro
    * jeito" emendam no passo da escolha. `recusado` = a camada Objetos está travada ou oculta, com o aviso.
@@ -164,6 +176,22 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
       })
       limparSelecao()
       return semMapa(resultado)
+    },
+    fecharAsParedesDaCasa: (salaId: string): boolean => {
+      if (camadaRecusa(['paredes', 'portas'])) return false
+      const { map } = ctx.get()
+      const depois = fecharAsParedes(map, salaId)
+      if (depois === map) return false
+      ctx.withHistory(() => depois)
+      return true
+    },
+    abrirPortasDaPlanta: (salaId: string, quais: readonly string[] | 'todas', aberta: boolean, chave?: string): boolean => {
+      if (camadaRecusa(['portas'])) return false
+      const { map } = ctx.get()
+      const depois = comAsPortasDaPlanta(map, salaId, quais, aberta)
+      if (depois === map) return false
+      ctx.withHistory(() => depois, chave)
+      return true
     },
     mudarEstadoDaSala: (pedido: PedidoDoEstado, chave: string): ResultadoDoEstado => {
       if (camadaRecusa([CAMADA_DO_MOVEL])) return 'recusado'

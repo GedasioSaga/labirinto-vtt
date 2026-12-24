@@ -67,8 +67,6 @@ export const FAIXAS_DA_PLANTA = {
   larguraDaPorta: { minimo: 1, maximo: 2, padrao: 1 },
   /** Casas de parede inteira de cada lado da porta, até o canto. */
   portaLongeDoCanto: { minimo: 0, maximo: 2, padrao: 1 },
-  /** A porta entre dois cômodos até este nível nasce aberta; a que dá para um nível acima, fechada. */
-  portasAbertasAteONivel: { minimo: 0, maximo: 2, padrao: 1 },
   /** A casa com menos casas livres que isto não se divide. */
   casasParaAPlanta: { minimo: 24, maximo: 120, padrao: 40 },
   menorLadoDaPlanta: { minimo: 3, maximo: 10, padrao: 5 },
@@ -91,12 +89,6 @@ export const FAIXAS_DA_PLANTA = {
   /** Quantos anexos de trabalho em fila a porta pode atravessar até o cômodo, ele incluído (`acesso.ts`). */
   cadeiaDeAnexos: { minimo: 1, maximo: 3, padrao: 1 },
 } satisfies Record<string, Faixa>
-
-export interface PortasAbertas {
-  readonly ligado: boolean
-  /** A porta entre dois cômodos de nível até este nasce aberta (0 a 2). */
-  readonly ateONivel: number
-}
 
 /** A hierarquia de acesso (`acesso.ts`): quem pode dar porta para quem. */
 export interface HierarquiaDeAcesso {
@@ -122,7 +114,8 @@ export interface OpcoesDaPlanta {
   readonly corredorEstimado?: number
   readonly larguraDaPorta?: number
   readonly portaLongeDoCanto?: number
-  readonly portasAbertas?: Partial<PortasAbertas>
+  /** A porta entre a entrada, o corredor, a sala, o jantar e a cozinha nasce aberta (`portas.ts`). Ausente = sim. */
+  readonly portasAbertas?: boolean
   readonly banheiroNaoAbreNaCozinha?: boolean
   readonly quartoNaoVistoDaRua?: boolean
   readonly casasParaAPlanta?: number
@@ -150,7 +143,7 @@ export interface OpcoesResolvidas {
   readonly corredorEstimado: number
   readonly larguraDaPorta: number
   readonly portaLongeDoCanto: number
-  readonly portasAbertas: PortasAbertas
+  readonly portasAbertas: boolean
   readonly banheiroNaoAbreNaCozinha: boolean
   readonly quartoNaoVistoDaRua: boolean
   readonly casasParaAPlanta: number
@@ -209,10 +202,7 @@ export function opcoesDaPlanta(o: OpcoesDaPlanta = {}): OpcoesResolvidas {
     corredorEstimado: naFaixa(o.corredorEstimado, F.corredorEstimado),
     larguraDaPorta: inteiroNaFaixa(o.larguraDaPorta, F.larguraDaPorta),
     portaLongeDoCanto: inteiroNaFaixa(o.portaLongeDoCanto, F.portaLongeDoCanto),
-    portasAbertas: {
-      ligado: o.portasAbertas?.ligado ?? true,
-      ateONivel: inteiroNaFaixa(o.portasAbertas?.ateONivel, F.portasAbertasAteONivel),
-    },
+    portasAbertas: o.portasAbertas ?? true,
     banheiroNaoAbreNaCozinha: o.banheiroNaoAbreNaCozinha ?? true,
     quartoNaoVistoDaRua: o.quartoNaoVistoDaRua ?? true,
     casasParaAPlanta: inteiroNaFaixa(o.casasParaAPlanta, F.casasParaAPlanta),

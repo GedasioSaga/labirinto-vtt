@@ -265,8 +265,14 @@ export interface TracadoDaPlanta {
   readonly portasFechadas: string
 }
 
-/** O canto (coluna, linha) da grade, no mundo. */
-const cantoNoMundo = (g: GradeDaSala, coluna: number, linha: number): RegionPoint => doQuadroAoMundo(g.quadro, noQuadro(g, coluna, linha))
+/** O canto (coluna, linha) da grade, no mundo. O da beira vai até a parede de fora: a sobra da casa quebrada é do cômodo. */
+function cantoNoMundo(g: GradeDaSala, coluna: number, linha: number): RegionPoint {
+  const p = noQuadro(g, coluna, linha)
+  const xs = g.poligono?.map((q) => q.x) ?? []
+  const ys = g.poligono?.map((q) => q.y) ?? []
+  const naBeira = (v: number, k: number, fim: number, borda: readonly number[]): number => (borda.length === 0 ? v : k === 0 ? Math.min(...borda) : k === fim ? Math.max(...borda) : v)
+  return doQuadroAoMundo(g.quadro, { x: naBeira(p.x, coluna, g.colunas, xs), y: naBeira(p.y, linha, g.linhas, ys) })
+}
 
 const ponto = (p: RegionPoint): string => `${umaCasa(p.x)} ${umaCasa(p.y)}`
 
@@ -309,6 +315,9 @@ export function tracadoDaPlanta(g: GradeDaSala, planta: PlantaGerada): TracadoDa
     portasFechadas: juntar(planta.portas.filter((p) => !p.aberta).flatMap((p) => p.arestas)),
   }
 }
+
+/** O traçado com todas as portas de dentro fechadas: a chave da tela desligada, sem refazer as paredes. */
+export const comAsPortasFechadasNoTracado = (t: TracadoDaPlanta): TracadoDaPlanta => (t.portasAbertas.length === 0 ? t : { ...t, portasAbertas: '', portasFechadas: t.portasFechadas + t.portasAbertas })
 
 /**
  * Os móveis da planta nesta casa: a planta aplicada sobre a casa sem a planta (`base`, na `grade` da geração), como a

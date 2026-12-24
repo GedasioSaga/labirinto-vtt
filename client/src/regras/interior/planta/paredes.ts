@@ -1,5 +1,6 @@
-import type { Wall } from '../../../types/map'
+import type { RegionPoint, Wall } from '../../../types/map'
 import { doQuadroAoMundo, noQuadro, type GradeDaSala } from '../gradeDaSala'
+import { pontaNaParedeDeFora } from './encontroDasParedes'
 import type { PlantaGerada } from './gerador'
 
 /*
@@ -8,6 +9,7 @@ import type { PlantaGerada } from './gerador'
  * cada porta é uma parede própria com `door` (aberta ou fechada como a planta mandou, destrancada, `normal`), no molde
  * dos 3 pedaços colineares do `addDoorOnWall`. Toda parede leva `wallKind: 'interior'`, barra a luz e o passo, o piso
  * da casa, o estilo da casa (a parede mais comum dela, opção `estilo`) e a marca `planta` com a casa e a assinatura.
+ * A que chega à beira da casa termina na parede de fora, nunca na última casa inteira (`encontroDasParedes.ts`).
  * A planta não usa `regionId` (§5): arrastar a divisória não move a casa.
  */
 
@@ -102,10 +104,21 @@ function juntar(trechos: readonly Trecho[]): Trecho[] {
   return saida
 }
 
-/** As duas pontas do trecho no mundo. */
+/** A linha de parede acaba na beira da casa: na `fila` seguinte ao fim do trecho, nenhum dos dois lados é da sala. */
+function acabaNaBeira(g: GradeDaSala, t: Trecho, fila: number): boolean {
+  const naSala = (coluna: number, linha: number): boolean => coluna >= 0 && linha >= 0 && coluna < g.colunas && linha < g.linhas && g.dentro[linha * g.colunas + coluna] === 1
+  return t.emPe ? !naSala(t.fixo - 1, fila) && !naSala(t.fixo, fila) : !naSala(fila, t.fixo - 1) && !naSala(fila, t.fixo)
+}
+
+/**
+ * As duas pontas do trecho no mundo. A que acaba na última casa inteira da casa vai até a parede de FORA (24/12/2026,
+ * `encontroDasParedes.ts`): na casa de 12,66 casas de largura a parede parava na 12ª e sobrava uma fresta de 0,66.
+ */
 function pontasNoMundo(g: GradeDaSala, t: Trecho): { x1: number; y1: number; x2: number; y2: number } {
-  const a = doQuadroAoMundo(g.quadro, t.emPe ? noQuadro(g, t.fixo, t.de) : noQuadro(g, t.de, t.fixo))
-  const b = doQuadroAoMundo(g.quadro, t.emPe ? noQuadro(g, t.fixo, t.ate) : noQuadro(g, t.ate, t.fixo))
+  const ponto = (k: number): RegionPoint => (t.emPe ? noQuadro(g, t.fixo, k) : noQuadro(g, k, t.fixo))
+  const paraFora = (sentido: 1 | -1): RegionPoint => (t.emPe ? { x: 0, y: sentido } : { x: sentido, y: 0 })
+  const a = acabaNaBeira(g, t, t.de - 1) ? pontaNaParedeDeFora(g, ponto(t.de), paraFora(-1)) : doQuadroAoMundo(g.quadro, ponto(t.de))
+  const b = acabaNaBeira(g, t, t.ate) ? pontaNaParedeDeFora(g, ponto(t.ate), paraFora(1)) : doQuadroAoMundo(g.quadro, ponto(t.ate))
   return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }
 }
 

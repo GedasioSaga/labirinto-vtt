@@ -4,7 +4,7 @@ import type { AjustesDoAcabamento } from '../../regras/interior/meusArranjos'
 import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
 import { useMapStore } from '../../stores/mapStore'
 import { listasDeFora } from './apoioDaEscolha'
-import { desenhoDaPlanta, plantaDaSala, tracadoDaPlanta, type DesenhoDaMiniatura, type PlantaDaSala, type TracadoDaPlanta } from './desenhoDaMiniatura'
+import { comAsPortasFechadasNoTracado, desenhoDaPlanta, plantaDaSala, tracadoDaPlanta, type DesenhoDaMiniatura, type PlantaDaSala, type TracadoDaPlanta } from './desenhoDaMiniatura'
 import { gerarNaCasa, respostaDoFio, type PedidoDasPlantas, type RespostaDasPlantas } from './geracaoDasPlantas'
 import { assinaturaDaCasa, casaDaPlanta, type CasaDaPlanta, type EscolhaDaPlanta } from './plantasDaCasa'
 import { cancelar, quandoOcioso, type Alca } from './useMiniaturas'
@@ -102,7 +102,7 @@ interface MoveisDoConjunto {
 
 const SEM_MOVEIS: ReadonlyMap<number, DesenhoDaMiniatura> = new Map()
 
-export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: number, acabamento: AjustesDoAcabamento): PlantasNaTela {
+export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: number, acabamento: AjustesDoAcabamento, portasAbertas: boolean): PlantasNaTela {
   const props = useMapStore((s) => s.map.props)
   const regions = useMapStore((s) => s.map.regions)
   const walls = useMapStore((s) => s.map.walls)
@@ -166,8 +166,11 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
     // dos móveis refazem só os móveis: a planta (o worker) é a mesma.
   }, [conjunto, chaveDaCasa, daCasa, acabamento])
 
-  // O conjunto de outra casa não aparece (os índices das casas não valem nela).
-  const aVista = conjunto !== null && conjunto.chaveDaCasa === chaveDaCasa ? conjunto : null
+  // O conjunto de outra casa não aparece (os índices das casas não valem nela). A chave das portas só troca a cor delas.
+  const aVista = useMemo(() => {
+    if (conjunto === null || conjunto.chaveDaCasa !== chaveDaCasa) return null
+    return portasAbertas ? conjunto : { ...conjunto, tracados: conjunto.tracados.map(comAsPortasFechadasNoTracado) }
+  }, [conjunto, chaveDaCasa, portasAbertas])
   return {
     casa,
     sala,
