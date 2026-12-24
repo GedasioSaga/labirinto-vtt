@@ -18,7 +18,7 @@ import type { AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
 import { PESCA_VIVO_INTERVALO_MS, type PescaPlayerMessage } from '../../net/protocoloDaPesca'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import type { JogoDeMesaPlayerMessage } from '../../net/protocoloDoJogoDeMesa'
-import { esquecerDeixadas, fecharPartidaDeMesa } from '../estadoDoJogoDeMesa'
+import { esquecerDeixadas, fecharPartidaDeMesa, voltarAPropriaPartida } from '../estadoDoJogoDeMesa'
 import { pescaAceitaPronto, pescaNaAgua, registrarLance } from '../estadoDaPesca'
 import { TIRO_VIVO_INTERVALO_MS, type TiroPlayerMessage } from '../../net/protocoloDoTiro'
 import { tiroAceitaPronto, tiroAtirando } from '../estadoDoTiro'
@@ -427,6 +427,11 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       if (ctx.state.status !== 'playing') return false
       const prop = ctx.state.map?.props.find((p) => p.id === propId)
       if (prop === undefined || !ehMesaDeJogo(prop)) return false
+      const minha = voltarAPropriaPartida(ctx.state.jogoDeMesa)
+      if (minha !== null) {
+        ctx.setState({ jogoDeMesa: minha })
+        return true
+      }
       return ctx.enviarJogoDeMesa({ type: 'jogoDeMesa.abrir', propId })
     },
 

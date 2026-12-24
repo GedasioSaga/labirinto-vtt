@@ -1195,8 +1195,21 @@
   text-align: center;
 }
 
-/* Minimizada: a pílula com a vez, que reabre. */
+/* Minimizada: a pílula com a vez, que reabre. Contêiner de tamanho não conta o que tem dentro: a caixa da pílula media
+   zero, e no canto direito a pílula saía inteira da tela. */
+.jm-raiz:has(> .jm-pilula) {
+  container-type: normal;
+}
+
+/* Na página da jogadora, a coluna do zoom, do som e da mão continua à vista. */
+.pp-jogo-de-mesa:has(> .jm-raiz.jm-janela-mini) {
+  padding-right: var(--pp-coluna-de-pedra, 12px);
+}
+
 .jm-pilula {
+  box-sizing: border-box;
+  max-width: min(360px, calc(100vw - 24px));
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1223,6 +1236,7 @@
 }
 
 .jm-pilula-ponto {
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -1239,7 +1253,9 @@
 }
 
 .jm-pilula-vez {
+  overflow: hidden;
   color: var(--lb-color-parchment-dim);
+  text-overflow: ellipsis;
 }
 
 /* ---------------------------------------------------------------- convite e escolha (F5b) */

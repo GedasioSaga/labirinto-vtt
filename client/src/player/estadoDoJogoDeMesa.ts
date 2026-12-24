@@ -79,6 +79,14 @@ function temLugarNoJogo(partida: JogoDeMesaEstadoMessage | undefined): boolean {
   return partida !== undefined && partida.lugar !== null && partida.vez !== null && partida.resultado === undefined
 }
 
+/**
+ * Ela tocou numa mesa com a própria partida correndo: a janela remonta aberta, esteja guardada numa pílula ou não. A
+ * mesa só ofereceria "Assistir", que não vale para quem joga. `null` = não há partida dela, e o toque vai ao host.
+ */
+export function voltarAPropriaPartida(j: JogoDeMesaDoJogador | undefined): JogoDeMesaDoJogador | null {
+  return j !== undefined && temLugarNoJogo(j.partida) ? { ...j, mesa: undefined, aberturas: j.aberturas + 1 } : null
+}
+
 /** O motivo do host já pode vir com o ponto ("A mesa saiu do mapa."). */
 const comPonto = (texto: string): string => (texto.endsWith('.') ? texto : `${texto}.`)
 

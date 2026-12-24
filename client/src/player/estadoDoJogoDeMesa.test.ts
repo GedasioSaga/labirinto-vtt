@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { JogoDeMesaEstadoMessage, JogoDeMesaMesaMessage } from '../net/protocoloDoJogoDeMesa'
-import { receberJogoDeMesa } from './estadoDoJogoDeMesa'
+import { receberJogoDeMesa, voltarAPropriaPartida } from './estadoDoJogoDeMesa'
 
 const MESA: JogoDeMesaMesaMessage = {
   type: 'jogoDeMesa.mesa',
@@ -43,5 +43,18 @@ describe('jogo de mesa no jogador', () => {
     j = receberJogoDeMesa(j, { type: 'jogoDeMesa.fim', partida: 'c1', motivo: 'a partida foi encerrada pelo mestre' })
     expect(j.partida?.vez).toBeNull()
     expect(j.aviso).toBe('A partida foi encerrada pelo mestre.')
+    // Acabada, a partida não prende mais a mesa: o toque volta a perguntar ao host.
+    expect(voltarAPropriaPartida(j)).toBeNull()
+  })
+
+  it('quem tem lugar numa partida e toca em qualquer mesa volta à dele, com a janela aberta; quem só assiste não', () => {
+    const minha = receberJogoDeMesa(receberJogoDeMesa(undefined, MESA), ESTADO)
+    const volta = voltarAPropriaPartida(minha)
+    expect(volta?.partida?.partida).toBe('c1')
+    // A janela remonta: guardada numa pílula, ela abre.
+    expect(volta?.aberturas).toBe(minha.aberturas + 1)
+    expect(volta?.mesa).toBeUndefined()
+    expect(voltarAPropriaPartida(receberJogoDeMesa(undefined, { ...ESTADO, lugar: null }))).toBeNull()
+    expect(voltarAPropriaPartida(undefined)).toBeNull()
   })
 })
