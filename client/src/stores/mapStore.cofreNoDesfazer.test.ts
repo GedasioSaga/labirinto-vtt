@@ -28,7 +28,7 @@ const conteudo = () => {
   if (dentro === undefined) throw new Error('sem conteúdo')
   return dentro
 }
-const PORTA: DoorState = { open: false, locked: true, fechadura: TECLADO }
+const PORTA: DoorState = { open: false, locked: true, kind: 'normal', fechadura: TECLADO }
 const daPorta = () => loja().map.walls[0]?.door?.fechadura
 
 /** O erro que o host manda aplicar: a fechadura de agora com mais um. */
@@ -38,7 +38,7 @@ function errar(onde: Pick<AppliedPuzzle, 'fechadura' | 'fechaduraDoObjeto'>): vo
 
 it('o Ctrl+Z devolve a senha de antes mesmo com um erro no meio, no cofre e na porta; a cópia nasce fechada e limpa', () => {
   const guardado = { itens: [{ item: { nome: 'Rubi', itemId: 'item_rubi' }, quantidade: 1 }], moedas: 35, armadilha: null }
-  const porta: Wall = { id: 'p1', x1: 0, y1: 0, x2: 50, y2: 0, regionId: null, door: PORTA }
+  const porta: Wall = { id: 'p1', x1: 0, y1: 0, x2: 50, y2: 0, door: PORTA }
   loja().loadMap({
     ...createEmptyMap('m', 'M', 20, 10, 50),
     walls: [porta],
