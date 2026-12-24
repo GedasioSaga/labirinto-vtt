@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode, type Ref } from 'react'
 import type { TiroDoJogador } from '../../../player/estadoDoTiro'
+import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import { desenharMedalha, desenharProibidos, desenharRetrato } from '../arte'
 import { BALAS, DIF, MEDALHAS, passou, pontosDaMedalha, type DificuldadeSim } from '../sim'
 import { DIFICULDADES_TIRO, MINIGAME_TIRO_PADRAO, type MedalhaTiro } from '../tipos'
@@ -189,6 +190,7 @@ export function Convite(p: ConviteProps) {
         <button type="button" className="tz-btn tz-btn--sm" aria-pressed={p.realejo} onClick={p.aoAlternarRealejo}>
           {p.realejo ? 'Realejo ligado' : 'Realejo desligado'}
         </button>
+        <BotaoVerComoE jogo="tiro" className="tz-btn tz-btn--sm" />
         <button type="button" className="tz-btn tz-btn--sm tz-linha__sair" onClick={p.aoSair}>
           Sair da barraca
         </button>
@@ -379,6 +381,7 @@ export function Resultado({ r, convite, bloqueio, esperando, restam, aoDeNovo, a
         <button type="button" className="tz-btn" onClick={aoVoltar}>
           Voltar ao convite
         </button>
+        {!passouNaMeta && <BotaoVerComoE jogo="tiro" className="tz-btn" />}
       </div>
     </section>
   )

@@ -1,9 +1,13 @@
-import { Suspense, useEffect, useId, useRef, useSyncExternalStore } from 'react'
+import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { NOME_DA_DIFICULDADE, type Fechadura } from '../lib/fechaduras/tipos'
 import type { AjudaDoAtributo } from '../lib/fechaduras/atributo'
 import { REGISTRO_DAS_FECHADURAS } from './registro'
+import { DemonstracaoNaMoldura } from './demonstracao/VerComoEDaFechadura'
+import { demonstracaoDe } from './demonstracao/demonstracoes'
+import { VER_COMO_E } from './demonstracao/rotulos'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from './tipos'
+import { useMovimentoReduzido } from './useMovimentoReduzido'
 import './moldura.css'
 
 /**
@@ -12,6 +16,8 @@ import './moldura.css'
  * o "Desistir" (também o Esc). Acabou: "A porta abriu", "Não abriu" (com
  * "Tentar de novo") ou a recusa do host, e "Fechar". Quem joga (o jogador
  * pela rede, o mestre no "Testar") controla o estado; a moldura só mostra.
+ * "Ver como é" (24/12/2026), antes do primeiro gesto e depois de perder: a
+ * mão joga um exemplo aqui dentro, e a tentativa espera do mesmo jeito.
  */
 export interface MolduraDaFechaduraProps {
   fechadura: Fechadura
@@ -43,23 +49,15 @@ function linhaDaAjuda(fechadura: Fechadura, ajuda: AjudaDoAtributo | null): stri
   return `${ajuda.nome} ${ajuda.valor}${rank}: ${oQue} ${porcento}% maior.`
 }
 
-const CONSULTA_DO_MOVIMENTO = '(prefers-reduced-motion: reduce)'
-
-function assinarMovimento(avisar: () => void): () => void {
-  const consulta = window.matchMedia(CONSULTA_DO_MOVIMENTO)
-  consulta.addEventListener('change', avisar)
-  return () => consulta.removeEventListener('change', avisar)
-}
-
-function movimentoReduzido(): boolean {
-  return window.matchMedia(CONSULTA_DO_MOVIMENTO).matches
-}
-
 export function MolduraDaFechadura({ fechadura, semente, titulo, estado, aviso, aoTerminar, aoTentarSenha, aoTentarDeNovo, aoFechar, atributo = null, temAPeca = null, asCegas }: MolduraDaFechaduraProps) {
   const ajuda = linhaDaAjuda(fechadura, atributo)
   const tituloId = useId()
   const caixa = useRef<HTMLDivElement>(null)
-  const reduzido = useSyncExternalStore(assinarMovimento, movimentoReduzido)
+  const reduzido = useMovimentoReduzido()
+  const demonstracao = demonstracaoDe(fechadura, asCegas)
+  const [vendo, setVendo] = useState(false)
+  /** A tentativa em que a pessoa já mexeu: dali em diante o "Ver como é" só volta se ela perder. */
+  const [mexeuNa, setMexeuNa] = useState<number | null>(null)
   const definicao = REGISTRO_DAS_FECHADURAS[fechadura.tipo]
   const Tela = definicao.Tela
 
@@ -70,55 +68,86 @@ export function MolduraDaFechadura({ fechadura, semente, titulo, estado, aviso, 
     return () => antes?.focus()
   }, [])
 
+  const voltarAoJogo = useCallback(() => {
+    setVendo(false)
+    caixa.current?.focus()
+  }, [])
   useEffect(() => {
     const aoTeclar = (evento: KeyboardEvent) => {
       if (evento.key !== 'Escape') return
       evento.preventDefault()
-      aoFechar()
+      if (vendo) voltarAoJogo()
+      else aoFechar()
     }
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [aoFechar])
+  }, [aoFechar, vendo, voltarAoJogo])
+  // A primeira tecla de jogo conta como mexer (as de fechar, andar no foco e as dos botões do pé, não). Em captura: há tela que não a propaga.
+  useEffect(() => {
+    if (vendo) return
+    const aoJogar = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape' || evento.key === 'Tab' || evento.key === 'Shift') return
+      if (evento.target instanceof HTMLElement && evento.target.closest('.fch-moldura__pe') !== null) return
+      setMexeuNa(semente)
+    }
+    window.addEventListener('keydown', aoJogar, true)
+    return () => window.removeEventListener('keydown', aoJogar, true)
+  }, [vendo, semente])
 
   const jogando = estado.fase === 'jogando' || estado.fase === 'conferindo'
   return createPortal(
     <div className="fch-fundo">
       <div ref={caixa} className="fch-moldura" role="dialog" aria-modal="true" aria-labelledby={tituloId} tabIndex={-1} data-fase={estado.fase}>
-        <header className="fch-moldura__cabeca">
-          <h2 id={tituloId} className="fch-moldura__titulo">
-            {titulo}
-          </h2>
-          <p className="fch-moldura__tipo">
-            {definicao.nome} · {NOME_DA_DIFICULDADE[fechadura.dificuldade]}
-          </p>
-          {ajuda !== null && <p className="fch-moldura__ajuda">{ajuda}</p>}
-        </header>
-        {jogando && (
-          <div className="fch-moldura__jogo" aria-busy={estado.fase === 'conferindo'}>
-            <Suspense fallback={<p className="fch-moldura__carregando">Preparando a fechadura…</p>}>
-              <Tela fechadura={fechadura} semente={semente} reduzido={reduzido} aoTerminar={aoTerminar} aoTentarSenha={aoTentarSenha} aviso={aviso} atributo={atributo} temAPeca={temAPeca} asCegas={asCegas} />
-            </Suspense>
-            <p className="fch-moldura__aviso" role="status">
-              {estado.fase === 'conferindo' ? 'Conferindo…' : (aviso?.texto ?? '')}
-            </p>
-          </div>
+        {vendo && demonstracao !== null ? (
+          <DemonstracaoNaMoldura fechadura={fechadura} demonstracao={demonstracao} tituloId={tituloId} rotuloDeFechar="Voltar ao jogo" aoFechar={voltarAoJogo} />
+        ) : (
+          <>
+            <header className="fch-moldura__cabeca">
+              <h2 id={tituloId} className="fch-moldura__titulo">
+                {titulo}
+              </h2>
+              <p className="fch-moldura__tipo">
+                {definicao.nome} · {NOME_DA_DIFICULDADE[fechadura.dificuldade]}
+              </p>
+              {ajuda !== null && <p className="fch-moldura__ajuda">{ajuda}</p>}
+            </header>
+            {jogando && (
+              <div className="fch-moldura__jogo" aria-busy={estado.fase === 'conferindo'} onPointerDownCapture={() => setMexeuNa(semente)}>
+                <Suspense fallback={<p className="fch-moldura__carregando">Preparando a fechadura…</p>}>
+                  <Tela fechadura={fechadura} semente={semente} reduzido={reduzido} aoTerminar={aoTerminar} aoTentarSenha={aoTentarSenha} aviso={aviso} atributo={atributo} temAPeca={temAPeca} asCegas={asCegas} />
+                </Suspense>
+                <p className="fch-moldura__aviso" role="status">
+                  {estado.fase === 'conferindo' ? 'Conferindo…' : (aviso?.texto ?? '')}
+                </p>
+              </div>
+            )}
+            {!jogando && (
+              <div className={`fch-moldura__fim fch-moldura__fim--${estado.fase}`} role="status">
+                <p className="fch-moldura__resultado">{estado.fase === 'venceu' ? 'A porta abriu' : estado.fase === 'falhou' ? 'Não abriu' : 'Não dá agora'}</p>
+                <p className="fch-moldura__texto">{estado.texto}</p>
+              </div>
+            )}
+            <footer className="fch-moldura__pe">
+              {demonstracao !== null && (jogando || estado.fase === 'falhou') && (
+                <button
+                  type="button"
+                  className={jogando && mexeuNa === semente ? 'fch-botao fch-botao--a-esquerda fch-botao--guardado' : 'fch-botao fch-botao--a-esquerda'}
+                  onClick={() => setVendo(true)}
+                >
+                  {VER_COMO_E}
+                </button>
+              )}
+              {estado.fase === 'falhou' && (
+                <button type="button" className="fch-botao fch-botao--principal" onClick={aoTentarDeNovo}>
+                  Tentar de novo
+                </button>
+              )}
+              <button type="button" className="fch-botao" onClick={aoFechar}>
+                {jogando ? 'Desistir' : 'Fechar'}
+              </button>
+            </footer>
+          </>
         )}
-        {!jogando && (
-          <div className={`fch-moldura__fim fch-moldura__fim--${estado.fase}`} role="status">
-            <p className="fch-moldura__resultado">{estado.fase === 'venceu' ? 'A porta abriu' : estado.fase === 'falhou' ? 'Não abriu' : 'Não dá agora'}</p>
-            <p className="fch-moldura__texto">{estado.texto}</p>
-          </div>
-        )}
-        <footer className="fch-moldura__pe">
-          {estado.fase === 'falhou' && (
-            <button type="button" className="fch-botao fch-botao--principal" onClick={aoTentarDeNovo}>
-              Tentar de novo
-            </button>
-          )}
-          <button type="button" className="fch-botao" onClick={aoFechar}>
-            {jogando ? 'Desistir' : 'Fechar'}
-          </button>
-        </footer>
       </div>
     </div>,
     document.body,

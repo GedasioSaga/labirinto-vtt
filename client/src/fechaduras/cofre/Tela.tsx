@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState, type PointerEvent as EventoDoPonteiro } from 'react'
 import { alargarDoAtributo } from '../../lib/fechaduras/atributo'
+import { useMaoDaDemonstracao } from '../demonstracao/useMaoDaDemonstracao'
 import type { PropsDaTela } from '../tipos'
 import {
   apagarOUltimo,
@@ -19,6 +20,7 @@ import {
   type PassoDoCofre,
   type Sentido,
 } from './logica'
+import { maoDoCofre } from './mao'
 import { tocarSomDoCofre } from './som'
 import './cofre.css'
 
@@ -143,7 +145,7 @@ const FaceDoDisco = memo(function FaceDoDisco() {
   )
 })
 
-export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar, aoTentarSenha, aviso, atributo, asCegas }: PropsDaTela) {
+export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar, aoTentarSenha, aviso, atributo, asCegas, demonstracao = false }: PropsDaTela) {
   const [partida, setPartida] = useState(() => criarPartida(fechadura, semente, { alargar: alargarDoAtributo(atributo), asCegas }))
   /** Às cegas: o mestre está conferindo a combinação que saiu. */
   const [conferindo, setConferindo] = useState(false)
@@ -260,6 +262,8 @@ export default function TelaDeCofre({ fechadura, semente, reduzido, aoTerminar, 
     setLadoSegurado(null)
     aplicar(soltar(partidaRef.current))
   }, [aplicar])
+
+  useMaoDaDemonstracao(demonstracao, maoDoCofre, () => partidaRef.current, (gesto) => (gesto === 'soltar' ? parar() : comecar(gesto, 'botao', 'motor')))
 
   // Às cegas, a resposta do mestre chega como aviso: a combinação errada volta ao começo; a trava para o disco.
   useEffect(() => {

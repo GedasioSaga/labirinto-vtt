@@ -1,3 +1,4 @@
+import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import { useEffect, useRef } from 'react'
 import type { DancaDesfechoMessage, DancaPlacarAoVivo, DancaStatus } from '../../../net/protocoloDaDanca'
 import type { ResultadoDaDanca } from '../partida'
@@ -141,6 +142,7 @@ export function Resultado({ resultado, dif, notaMin, desfecho, euId, participant
       <button type="button" className="dz-btn dz-btn--primario dz-btn--bloco" onClick={aoFechar}>
         Voltar ao mapa
       </button>
+      {!passou && <BotaoVerComoE jogo="danca" className="dz-btn dz-btn--fantasma dz-btn--pequeno" />}
     </div>
   )
 }

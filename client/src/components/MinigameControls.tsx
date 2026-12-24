@@ -23,6 +23,7 @@ import { DANCA_DURACAO_MAX_S } from '../servicos/minijogos'
 import { DancaAoVivoPainel } from './DancaAoVivo'
 import './MinigameControls.css'
 import type { CaminhoDaMusica, MinigameControlsProps } from './controlesDoMinigame/props'
+import { VerETestar } from './controlesDoMinigame/VerETestar'
 import { CampoDeTexto, Pastilhas } from './controlesDoMinigame/campos'
 import { PainelDoPuzzle } from './controlesDoMinigame/PainelDoPuzzle'
 import { PainelDaPesca, PainelDoTiro, PainelDoFogo, PainelDaBolha } from './controlesDoMinigame/PaineisDosJogos'
@@ -538,6 +539,7 @@ export function MinigameControls(props: MinigameControlsProps) {
         {trocaTravada !== null && <span className="lb-label">{trocaTravada}</span>}
       </fieldset>
       )}
+      <VerETestar jogo={minigame.jogo} teste={props.testeSozinho} />
       {painelDoJogo(minigame.jogo, props, minigame)}
     </div>
   )

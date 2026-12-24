@@ -5,7 +5,8 @@
  */
 
 /* Ação de MESA, não de edição do pino: separada do desafio por uma linha. */
-.lb-danca {
+/* Não `.lb-danca`: é a raiz da tela do jogo (`danca.css`, fixa na janela), que o "Ver como é" também carrega no editor. */
+.lb-danca-ao-vivo {
   display: flex;
   flex-direction: column;
   gap: var(--lb-space-2);

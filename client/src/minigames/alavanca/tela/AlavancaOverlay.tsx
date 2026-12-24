@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import type { AlavancaFimMessage, AlavancaMotivoDoFim, AlavancaVivoMessage } from '../../../net/protocoloDaAlavanca'
 import type { AlavancaDoJogador } from '../../../player/estadoDaAlavanca'
 import { fatorSoDoCanal, useSomStore } from '../../../stores/somStore'
@@ -38,6 +39,8 @@ export interface AlavancaOverlayProps {
   /** `undefined` antes de entrar na mesa: a tela só olha (ninguém é "Você"). */
   playerId: string | undefined
   acoes: AcoesDaAlavanca
+  /** Onde a tela entra (o portal). Ausente = o `body`; o "Ver como é" passa a caixa dele. */
+  raiz?: Element
 }
 
 type Tela = 'convite' | 'contagem' | 'rodada' | 'fim' | 'resultado'
@@ -166,7 +169,7 @@ function pintarCor(cor: string) {
 }
 
 export function AlavancaOverlay(props: AlavancaOverlayProps) {
-  return createPortal(<TelaDaAlavanca key={props.alavanca.sessao} {...props} />, document.body)
+  return createPortal(<TelaDaAlavanca key={props.alavanca.sessao} {...props} />, props.raiz ?? document.body)
 }
 
 function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
@@ -802,6 +805,7 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
               >
                 {alavanca.pronto ? 'Esperando a equipe…' : 'Começar'}
               </button>
+              <BotaoVerComoE jogo="alavanca" className="al-btn al-btn--block" />
               <button type="button" className="al-btn al-btn--block" onClick={fecharTudo}>
                 Agora não
               </button>
@@ -915,6 +919,7 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
                     Tentar de novo
                   </button>
                 )}
+                {fim.tipo !== 'baixou' && <BotaoVerComoE jogo="alavanca" className="al-btn al-btn--block" />}
                 <button type="button" className={`al-btn al-btn--block${sozinho ? '' : ' al-btn--primary'}`} onClick={fecharTudo}>
                   Fechar
                 </button>

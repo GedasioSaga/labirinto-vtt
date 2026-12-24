@@ -56,4 +56,14 @@ export interface MinigameControlsProps {
    * "Onde fica e como começa"). Ficam as regras, o que vale e a mesa. Ausente = o painel inteiro.
    */
   naFicha?: boolean
+  /** "Testar sozinho": a Visão de jogador, aberta daqui. Ausente = a tela não tem como abrir (vitrine, testes). */
+  testeSozinho?: TesteSozinho
+}
+
+export interface TesteSozinho {
+  aberta: boolean
+  /** O nome da ficha com que a Visão de jogador está aberta. */
+  ficha: string | null
+  /** Abre com a ficha selecionada, ou a primeira do mapa. `false` = não há ficha para testar. */
+  abrir: () => boolean
 }

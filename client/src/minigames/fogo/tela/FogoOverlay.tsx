@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import type { FogoDoJogador, FogoParaOJogo } from '../../../player/estadoDoFogo'
 import { FOGO_REPASSE_MS, type FogoEntrada, type FogoPlacar, type FogoResumoDoPlacar, type FogoStatus } from '../../../net/protocoloDoFogo'
 import { ALTURAS_FOGO, DIFICULDADES_FOGO, FERRAMENTAS_FOGO, type DificuldadeFogo, type FerramentaFogo } from '../tipos'
@@ -101,10 +102,12 @@ export interface FogoOverlayProps {
   acoes: AcoesDoFogo
   /** Troca para a mesa de prova; o app usa a rota do mestre. */
   urlDoJogo?: string
+  /** Onde a tela entra (o portal). Ausente = o `body`; o "Ver como é" passa a caixa dele. */
+  raiz?: Element
 }
 
 export function FogoOverlay(props: FogoOverlayProps) {
-  return createPortal(<TelaDoFogo key={props.fogo.sessao} {...props} />, document.body)
+  return createPortal(<TelaDoFogo key={props.fogo.sessao} {...props} />, props.raiz ?? document.body)
 }
 
 /** A ferramenta que o mestre deu a este jogador no convite (a sugestão inicial). */
@@ -395,6 +398,7 @@ function Convite({ fogo, playerId, ferramenta, setFerramenta, estadoDoJogo, erro
             {pronto === undefined ? 'Pronto' : pronto === ferramenta ? 'Pronto: esperando o mestre começar' : 'Trocar para esta ferramenta'}
           </button>
         )}
+        <BotaoVerComoE jogo="fogo" className="lb-btn lb-btn--ghost" />
         <button type="button" className="lb-btn lb-btn--ghost" onClick={acoes.fecharFogo}>
           Agora não
         </button>
@@ -472,6 +476,7 @@ function Resultado({ fogo, playerId, onFechar }: { fogo: FogoDoJogador; playerId
       <button type="button" className="lb-btn lb-btn--primary" onClick={onFechar}>
         Voltar ao mapa
       </button>
+      {!d.seu.passou && <BotaoVerComoE jogo="fogo" className="lb-btn lb-btn--ghost" />}
     </div>
   )
 }

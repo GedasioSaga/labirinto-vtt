@@ -351,7 +351,7 @@ export function DancaAoVivoPainel({ pinId, players, danca, onConvidar, onComecar
   }
 
   return (
-    <section className="lb-danca" aria-labelledby={headingId}>
+    <section className="lb-danca-ao-vivo" aria-labelledby={headingId}>
       <h3 id={headingId} className="lb-eyebrow">
         Dança ao vivo
       </h3>

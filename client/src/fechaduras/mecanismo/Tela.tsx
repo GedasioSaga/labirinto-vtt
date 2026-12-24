@@ -1,8 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent as EventoDeTecla, type PointerEvent as EventoDePonteiro } from 'react'
+import { useMaoDaDemonstracao } from '../demonstracao/useMaoDaDemonstracao'
 import type { PropsDaTela } from '../tipos'
 import { amostrarGiro, DURACAO_DO_GIRO, relacoesDoGiro } from './giro'
 import { useImagemDaMesa } from '../../components/ImagemDaMesa'
 import { acionar, colocar, estadoInicial, gerarMecanismo, NOME_DO_TAMANHO, porAPeca, RAIO, tirar, tirarAPeca, type EstadoDoMecanismo, type Resultado, type Tamanho } from './logica'
+import { maoDoMecanismo } from './mao'
 import { CURSO_DO_FERROLHO, IconeDaEngrenagem, medidasDaPlaca, Placa, pontoDoEixo, U } from './Placa'
 import { somDoResultado, tocarSomDoMecanismo } from './sons'
 import './mecanismo.css'
@@ -48,7 +50,7 @@ function textoDoResultado(r: Resultado, sentido: 1 | -1, peca: string | undefine
   return { texto: 'Girou solto: a força não chega à trava.', tom: 'ruim' }
 }
 
-export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTerminar, temAPeca }: PropsDaTela) {
+export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTerminar, temAPeca, demonstracao = false }: PropsDaTela) {
   const m = useMemo(() => gerarMecanismo(fechadura, semente), [fechadura, semente])
   const resolverImagem = useImagemDaMesa()
   const [estado, setEstado] = useState<EstadoDoMecanismo>(estadoInicial)
@@ -294,6 +296,12 @@ export default function TelaDeMecanismo({ fechadura, semente, reduzido, aoTermin
     if (estado.postas[eixoId] !== undefined) return devolver(eixoId)
     setMensagem({ texto: 'Escolha uma engrenagem na bandeja primeiro.', tom: 'neutro' })
   }
+
+  useMaoDaDemonstracao(demonstracao, maoDoMecanismo, () => ({ m, estado, naMao, girando: girando !== null }), (gesto) => {
+    if (gesto.faz === 'pegar') tocarNaBandeja(gesto.peca)
+    else if (gesto.faz === 'por') tocarNoEixo(gesto.eixo)
+    else puxar()
+  })
 
   const teclar = (evento: EventoDeTecla<HTMLDivElement>) => {
     if (evento.key === 'Escape' && naMao !== null) {

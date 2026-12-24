@@ -4,6 +4,10 @@
 // 2) SOL: escolher um período no botão Luz prende a cena; ele e o Período do Grupo dizem isso e a soltam ali.
 // 3) TOKEN DE JOGADOR sem ficha: o botão direito diz o que falta embaixo dos itens apagados e liga a ficha ali.
 // 4) GUARDA E ALARME com a Furtividade desligada: os dois dizem que só valem com ela e a ligam ali; o "Tocar agora" toca.
+// 5) PORTA: aberta, "Jogador pode espiar" diz por que está parado; trancada, "Abre por" diz quem abre de verdade.
+// 6) ENVIAR PARA CENA: o mesmo nome na Ficha, no Grupo e no botão direito, e a Ficha manda também o token da jogadora.
+// 7) GRADE: "Mostrar grade" abre a janela do mapa, com o resto parado enquanto ela está escondida, e a tela da Ana diz isso.
+// 8) BARRA A PASSAGEM: à vista na ficha do objeto, no botão direito e na seleção de vários; o móvel nasce sem barrar.
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts); o áudio sai do disco de mentira do mestre e do `/sons/<id>` da
 // sala. Nenhum setState nem store direto.
@@ -11,11 +15,13 @@
 // COMO RODAR: cd client; npx playwright test e2e/task-jornada-controles-que-se-explicam.spec.ts
 // Fotos: LAB_PRINTS=<pasta>.
 import { test, expect, type Locator, type Page } from '@playwright/test'
+import { novoDesafio } from '../src/lib/desafios'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { bibliotecaDeSonsVazia, comEfeitoNovo, serializarBiblioteca } from '../src/lib/sons/biblioteca'
 import type { MapData, Token } from '../src/types/map'
 import { naTela } from './helpers/corNaTela'
+import { folhaDeContato } from './helpers/folhaDeContato'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui, type RedeDeMentira } from './helpers/lanDeMentira'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 
@@ -26,6 +32,8 @@ const ANA = 'Ana'
 const CLIENTE_DA_ANA = 'c-ana'
 const AVENTURA = 'TESTE-CLAUDE Controles'
 const ID_CENA = 'scene_controles'
+const ID_CRIPTA = 'scene_cripta'
+const CRIPTA = 'Cripta'
 const CHAVE_DO_MAPA = 'map_controles'
 const PASTA = `C:/appdata/maps/${CHAVE_DO_MAPA}`
 const GRADE = 50
@@ -46,6 +54,9 @@ const POSTO = { x: 8 * GRADE + GRADE / 2, y: 2 * GRADE + GRADE / 2 }
 const BAU = { x: 2 * GRADE + GRADE / 2, y: 7 * GRADE + GRADE / 2 }
 const fica = { faz: 'fica' as const, onde: { t: 'ponto' as const, ...POSTO } }
 const RUI: Token = { id: 'tok-rui', characterId: null, name: 'Guarda Rui', ...POSTO, size: 1, image: null, color: '#aa3333', npc: true, vida: { jeito: 'guarda', dia: { dia: fica, tarde: fica, noite: fica } } }
+
+/** Onde se chega na Cripta: um pino, e não o centro, para a escolha da Chegada contar. */
+const ALCAPAO = { x: 3 * GRADE + GRADE / 2, y: 3 * GRADE + GRADE / 2 }
 
 /** Um seno de 440 Hz, 1 s, 8 kHz, 16 bits, mono (sem os tipos do Node, como os outros specs). */
 function wavDeSeno(): Uint8Array {
@@ -87,26 +98,36 @@ function mapa(mais: Partial<MapData> = {}): MapData {
   }
 }
 
-function disco(idDaChuva: string, mapaDaCena: MapData): Record<string, string> {
+/** A outra cena da aventura, com o pino em que se chega. */
+function aCripta(): MapData {
+  return {
+    ...createEmptyMap('map_cripta', CRIPTA, 14, 10, GRADE),
+    floor: [{ id: 'chao', shape: { kind: 'rect', cx: LARGURA / 2, cy: ALTURA / 2, w: LARGURA, h: ALTURA }, op: 'add', modifiers: {} }],
+    pins: [{ id: 'pin-alcapao', ...ALCAPAO, kind: 'viagem', description: 'Alçapão', image: null }],
+  }
+}
+
+function disco(idDaChuva: string, mapaDaCena: MapData, comCripta: boolean): Record<string, string> {
   const atributos = { forca: 30, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }
   const personagens = [{ id: 'p-lara', tipo: 'jogador', nome: 'Lara Vento', atributos, recursos: { hp: 80, sp: 50 }, maximos: { hp: 100, sp: 50 } }]
-  const aventura = { version: 1, id: 'adv_controles', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens }
+  const aventura = { version: 1, id: 'adv_controles', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }, ...(comCripta ? [{ id: ID_CRIPTA, name: CRIPTA, file: `scenes/${ID_CRIPTA}/map.json` }] : [])], sistemaDeRpg: 'one-piece', personagens }
   const chuva = comEfeitoNovo(bibliotecaDeSonsVazia(), { nome: CHUVA, fonte: { tipo: 'arquivo', ref: `midia:${idDaChuva}`, bytes: WAV.length }, loop: true }, 'som_chuva')
   if (chuva === null) throw new Error('a biblioteca de sons não montou')
   return {
     [`${PASTA}/map.json`]: serializeMap(mapaDaCena),
+    ...(comCripta ? { [`${PASTA}/scenes/${ID_CRIPTA}/map.json`]: serializeMap(aCripta()) } : {}),
     [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
     'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }),
     'C:/appdata/sons/sons.json': serializarBiblioteca(chuva.biblioteca),
   }
 }
 
-async function abrirAMesa(mestre: Page, mapaDaCena: MapData = mapa()): Promise<RedeDeMentira> {
+async function abrirAMesa(mestre: Page, mapaDaCena: MapData = mapa(), comCripta = false): Promise<RedeDeMentira> {
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
   await mestre.setViewportSize(TELA)
   const id = await idDoAudio()
-  return mestreAbreAMesa(mestre, { arquivos: disco(id, mapaDaCena), binarios: { [`C:/appdata/midia/${id}`]: Array.from(WAV) }, aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
+  return mestreAbreAMesa(mestre, { arquivos: disco(id, mapaDaCena, comCripta), binarios: { [`C:/appdata/midia/${id}`]: Array.from(WAV) }, aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
 }
 
 /** A Ana entra com o `/sons/<id>` do servidor da sala (só com a chave no cabeçalho) e ganha a Lara. */
@@ -134,6 +155,32 @@ async function foto(alvo: Page, nome: string): Promise<void> {
   if (PRINTS !== '') await alvo.screenshot({ path: `${PRINTS}/${nome}.png` })
 }
 
+const livroDoMestre = (mestre: Page): Locator => mestre.getByRole('complementary', { name: 'Livro do mestre' })
+
+async function clicarNoMapa(mestre: Page, onde: { x: number; y: number }, opcoes: Parameters<Page['mouse']['click']>[2] = {}): Promise<void> {
+  const { x, y } = await naTela(mestre, onde.x, onde.y)
+  await mestre.mouse.click(x, y, opcoes)
+}
+
+/** Mundo para a tela da jogadora, pela câmera que o canvas dela publica (`data-camera`). */
+async function naTelaDaAna(ana: Page, p: { x: number; y: number }): Promise<{ x: number; y: number }> {
+  const canvas = ana.locator('canvas[data-camera]').first()
+  const caixa = await canvas.boundingBox()
+  const [x = 0, y = 0, escala = 1] = (await canvas.getAttribute('data-camera'))?.split(' ').map(Number) ?? []
+  return { x: (caixa?.x ?? 0) + p.x * escala + x, y: (caixa?.y ?? 0) + p.y * escala + y }
+}
+
+/** O gesto da jogadora: aperta na ficha, arrasta em passos e solta no destino. */
+async function aAnaArrasta(ana: Page, de: { x: number; y: number }, para: { x: number; y: number }): Promise<void> {
+  const a = await naTelaDaAna(ana, de)
+  const b = await naTelaDaAna(ana, para)
+  await ana.mouse.move(a.x, a.y)
+  await ana.mouse.down()
+  await ana.mouse.move(b.x, b.y, { steps: 12 })
+  await ana.waitForTimeout(150)
+  await ana.mouse.up()
+}
+
 /** O texto cabe na página do livro: nada passa da borda dela nem é cortado. */
 async function cabeNaPagina(texto: Locator): Promise<void> {
   const sobra = await texto.evaluate((el) => {
@@ -146,6 +193,14 @@ async function cabeNaPagina(texto: Locator): Promise<void> {
 
 test.afterEach(async () => {
   await fecharAsJogadoras()
+})
+
+/** O Fogo é 3D: com a placa de vídeo, como na máquina de verdade; sem ela a página para por minutos. */
+test.use({
+  launchOptions: [
+    async ({ launchOptions }, usar) => usar({ ...launchOptions, args: [...(launchOptions.args ?? []), '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }),
+    { scope: 'worker' },
+  ],
 })
 
 test('Sons: a sala fechada, quem não ouviu e o Repetir no meio do som se dizem ali', async ({ page: mestre, browser, baseURL }) => {
@@ -314,4 +369,300 @@ test('Guarda e alarme: com a Furtividade desligada, os dois dizem que só valem 
   await expect(livro.getByRole('checkbox', { name: 'Furtividade', exact: true })).toBeChecked()
   await expect(ana.getByText(/alarme/i)).toHaveCount(0)
   await foto(mestre, '4-furtividade-ligada')
+})
+
+test('Porta: aberta, espiar diz por que está parado; trancada, "Abre por" diz quem abre de verdade', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(240_000)
+  const porta = { id: 'porta', x1: 275, y1: 250, x2: 275, y2: 300, blocksLight: true, blocksMove: true, door: { open: true, locked: false, kind: 'normal' as const } }
+  const rede = await abrirAMesa(mestre, mapa({ walls: [porta] }))
+  const ana = await aAnaEntra(mestre, rede, browser, baseURL)
+  const livro = livroDoMestre(mestre)
+  const espiarDela = ana.getByRole('button', { name: 'Espiar pela porta' })
+
+  // Aberta: a chave de espiar não faz nada, diz por quê, e o botão fecha a porta: aí a Ana pode espiar.
+  await clicarNoMapa(mestre, { x: 275, y: 275 })
+  const espiar = livro.getByRole('checkbox', { name: 'Jogador pode espiar' })
+  const aberta = livro.getByText('Espiar vale com a porta fechada. Aberta, o jogador já vê o outro lado.')
+  await expect(espiar).toBeDisabled()
+  await expect(aberta).toBeVisible()
+  await expect(espiarDela).toHaveCount(0)
+  await cabeNaPagina(aberta)
+  await foto(mestre, '5-porta-aberta')
+  await livro.getByRole('button', { name: 'Fechar a porta' }).click()
+  await expect(aberta, 'fechada, o aviso sai').toHaveCount(0)
+  await expect(espiar).toBeEnabled()
+  await expect(espiarDela).toBeVisible({ timeout: ESPERA })
+
+  // Trancada: a nota acompanha o resumo ("Só o mestre"), e destrancar ali devolve o "Abre por".
+  const quemAbre = livro.getByRole('button', { name: /^Quem abre/ })
+  await quemAbre.click()
+  const qualquerUm = livro.getByText('Qualquer jogador encostado abre.')
+  await expect(qualquerUm).toBeVisible()
+  await livro.getByRole('checkbox', { name: 'Trancada' }).check()
+  const trancada = livro.getByText('Trancada: só você abre. O lado só vale com ela destrancada.')
+  await expect(trancada).toBeVisible()
+  await expect(qualquerUm).toHaveCount(0)
+  await expect(quemAbre).toContainText('Só o mestre')
+  await cabeNaPagina(trancada)
+  await trancada.scrollIntoViewIfNeeded()
+  await foto(mestre, '5-porta-trancada')
+  await foto(ana, '5-tela-da-ana')
+  await livro.getByRole('button', { name: 'Destrancar', exact: true }).click()
+  await expect(trancada).toHaveCount(0)
+  await expect(qualquerUm).toBeVisible()
+  await expect(quemAbre).toContainText('Os dois lados')
+})
+
+test('Enviar para cena: o mesmo nome nos três lugares, e a Ficha manda também o token da jogadora', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(240_000)
+  const rede = await abrirAMesa(mestre, mapa(), true)
+  const ana = await aAnaEntra(mestre, rede, browser, baseURL)
+  const livro = livroDoMestre(mestre)
+  const grupo = mestre.locator('#lb-rail-panel-room')
+  const naCena = (cena: string): Locator => grupo.getByRole('region', { name: cena, exact: true }).getByText(ANA, { exact: true })
+
+  // O Grupo e o botão direito dizem o mesmo nome.
+  await paginaDaMesa(mestre, 'Grupo')
+  const enviarNoGrupo = grupo.getByRole('button', { name: 'Enviar para cena', exact: true })
+  if (!(await enviarNoGrupo.isVisible())) {
+    // O cartão dela pode já estar aberto: o clique no nome fecharia.
+    const acoes = grupo.getByRole('radio', { name: 'Ações', exact: true })
+    if (!(await acoes.isVisible())) await grupo.getByRole('button', { name: new RegExp(`${ANA} —`) }).click()
+    await acoes.click()
+  }
+  await expect(enviarNoGrupo).toBeVisible()
+  await foto(mestre, '6-enviar-no-grupo')
+  await clicarNoMapa(mestre, LARA, { button: 'right' })
+  await expect(mestre.getByRole('menuitem', { name: 'Enviar para cena' })).toBeVisible()
+  await mestre.keyboard.press('Escape')
+
+  // A Ficha manda o token da Ana, com a chegada escolhida: a tela dela troca de cena.
+  await clicarNoMapa(mestre, LARA)
+  await livro.getByRole('button', { name: /^Enviar para cena/ }).click()
+  const envio = livro.getByRole('form', { name: `Enviar ${LARA.name} para outra cena` })
+  await envio.getByLabel('Destino').selectOption({ label: CRIPTA })
+  await envio.getByLabel('Chegada').selectOption({ label: 'Alçapão' })
+  await envio.scrollIntoViewIfNeeded()
+  await foto(mestre, '6-enviar-na-ficha')
+  await envio.getByRole('button', { name: 'Enviar', exact: true }).click()
+  await expect(ana.getByText('O mestre levou você para outro lugar').first()).toBeVisible({ timeout: ESPERA })
+  await expect(naCena(CRIPTA)).toBeVisible({ timeout: ESPERA })
+  await foto(mestre, '6-enviada')
+  await foto(ana, '6-tela-da-ana')
+
+  // Um Ctrl+Z traz a jogadora de volta; o Ctrl+Y a leva outra vez.
+  await mestre.keyboard.press('Control+z')
+  await expect(naCena(AVENTURA)).toBeVisible({ timeout: ESPERA })
+  await mestre.keyboard.press('Control+y')
+  await expect(naCena(CRIPTA)).toBeVisible({ timeout: ESPERA })
+})
+
+test('Grade: "Mostrar grade" abre a janela do mapa e o resto fica parado sem ela; a tela da Ana diz isso', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(240_000)
+  const rede = await abrirAMesa(mestre, mapa({ showGrid: false }))
+  const ana = await aAnaEntra(mestre, rede, browser, baseURL)
+  const doMestre = ana.getByText('O mestre desligou a grade neste mapa.')
+  const gradeDela = ana.getByRole('checkbox', { name: 'Grade', exact: true })
+
+  await expect(gradeDela).toBeDisabled()
+  await expect(doMestre).toBeVisible()
+  await doMestre.scrollIntoViewIfNeeded()
+  // O mapa dela sai do carregando antes da foto.
+  await expect(ana.locator('canvas[data-camera]').first()).toBeVisible()
+  await ana.waitForTimeout(2_000)
+  await foto(ana, '7-grade-tela-da-ana')
+
+  await mestre.getByRole('button', { name: 'Configurações do mapa' }).click()
+  const janela = mestre.getByRole('dialog', { name: 'Configurações do mapa' })
+  const mostrar = janela.getByRole('checkbox', { name: 'Mostrar grade' })
+  const motivo = janela.getByText('Grade escondida. Ligue "Mostrar grade" para mudar a cor, a opacidade, a espessura e o estilo.')
+  await expect(mostrar).not.toBeChecked()
+  await expect(motivo).toBeVisible()
+  await expect(janela.getByLabel('Opacidade')).toBeDisabled()
+  await expect(janela.getByRole('radio', { name: 'Tracejada' })).toBeDisabled()
+  await foto(mestre, '7-grade-escondida')
+  await mostrar.check()
+  await expect(motivo, 'à mostra, o aviso sai').toHaveCount(0)
+  await janela.getByRole('radio', { name: 'Tracejada' }).click()
+  await expect(janela.getByRole('radio', { name: 'Tracejada' })).toHaveAttribute('aria-checked', 'true')
+  await foto(mestre, '7-grade-a-mostra')
+  await expect(gradeDela).toBeEnabled({ timeout: ESPERA })
+  await expect(doMestre).toHaveCount(0)
+  await mestre.keyboard.press('Escape')
+
+  // Um lugar só: ela saiu das Camadas da página Cena.
+  await abrirPaginaDoLivro(mestre, 'Cena')
+  await expect(livroDoMestre(mestre).getByRole('checkbox', { name: 'Grudar Token no centro' })).toBeVisible()
+  await expect(livroDoMestre(mestre).getByRole('checkbox', { name: 'Mostrar grade' })).toHaveCount(0)
+})
+
+test('Barra a passagem: à vista na ficha, no botão direito e em vários; o móvel nasce sem barrar', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(240_000)
+  const casa = (coluna: number, linha: number): { x: number; y: number } => ({ x: coluna * GRADE + GRADE / 2, y: linha * GRADE + GRADE / 2 })
+  const PERTO = casa(5, 5)
+  const LONGE = casa(9, 5)
+  const objeto = (id: string, mobilia: 'mesa' | 'tapete', onde: { x: number; y: number }) => ({ id, src: '', ...onde, width: GRADE, height: GRADE, linkedMapPath: null, mobilia })
+  const rede = await abrirAMesa(mestre, mapa({ props: [objeto('mesa-perto', 'mesa', PERTO), objeto('mesa-longe', 'mesa', LONGE), objeto('tapete', 'tapete', casa(2, 8))] }))
+  const ana = await aAnaEntra(mestre, rede, browser, baseURL)
+  const livro = livroDoMestre(mestre)
+  const naFicha = livro.getByRole('checkbox', { name: 'Barra a passagem' })
+
+  // O móvel grande nasce sem barrar, com a chave à vista, fora de qualquer pasta.
+  await mestre.getByRole('toolbar', { name: 'Ferramentas do mapa' }).getByRole('button', { name: 'Objeto', exact: true }).click()
+  await livro.getByRole('radio', { name: 'Móvel', exact: true }).click()
+  await livro.getByRole('searchbox', { name: 'Procurar objeto' }).fill('Carroça')
+  await livro.getByRole('radio', { name: 'Carroça', exact: true }).click()
+  await clicarNoMapa(mestre, casa(7, 2))
+  await expect(livro.getByRole('button', { name: 'Desfazer' }), 'a carroça entrou no mapa').toBeEnabled()
+  await mestre.keyboard.press('Escape')
+  await clicarNoMapa(mestre, casa(7, 2))
+  await expect(naFicha).toBeVisible()
+  await expect(naFicha, 'a carroça nova nasce sem barrar').not.toBeChecked()
+  await foto(mestre, '8-carroca-nova')
+
+  // O tapete não pode barrar, e diz por quê.
+  await clicarNoMapa(mestre, casa(2, 8))
+  await expect(naFicha).toBeDisabled()
+  const doTapete = livro.getByText('Fica no chão: a ficha pisa em cima dele.')
+  await expect(doTapete).toBeVisible()
+  await cabeNaPagina(doTapete)
+  await foto(mestre, '8-tapete')
+
+  // Pelo botão direito, a mesa na frente da Ana passa a barrar: ela bate; na Ficha, a mesma chave.
+  await clicarNoMapa(mestre, PERTO, { button: 'right' })
+  const noMenu = mestre.getByRole('menuitemcheckbox', { name: 'Barra a passagem' })
+  await expect(noMenu).toHaveAttribute('aria-checked', 'false')
+  await foto(mestre, '8-menu')
+  await noMenu.click()
+  await clicarNoMapa(mestre, PERTO)
+  await expect(naFicha).toBeChecked()
+  await aAnaArrasta(ana, LARA, casa(7, 5))
+  await expect(ana.getByText('Objeto no caminho').first()).toBeVisible({ timeout: ESPERA })
+  await foto(ana, '8-tela-da-ana')
+
+  // Em vários de uma vez: a chave diz em quantos vale, liga as duas, e desliga as duas.
+  await mestre.keyboard.down('Shift')
+  await clicarNoMapa(mestre, LONGE)
+  await mestre.keyboard.up('Shift')
+  const varios = livro.getByRole('region', { name: 'Mudar vários' })
+  const emTodos = varios.getByRole('checkbox', { name: /^Barra a passagem/ })
+  await expect(varios.getByText('1 de 2')).toBeVisible()
+  await emTodos.click()
+  await expect(emTodos).toBeChecked()
+  await emTodos.scrollIntoViewIfNeeded()
+  await foto(mestre, '8-varios')
+  await emTodos.click()
+  await expect(emTodos).not.toBeChecked()
+  await aAnaArrasta(ana, LARA, casa(7, 5))
+  await clicarNoMapa(mestre, casa(7, 5), { button: 'right' })
+  await expect(mestre.getByRole('menu', { name: `Token: ${LARA.name}` }), 'sem barrar, ela atravessou a mesa').toBeVisible({ timeout: ESPERA })
+})
+
+/** Espera a demonstração acabar (até 15 s, com folga para a máquina cheia), com a folha de contato quando há pasta de fotos. */
+async function verAteOFim(page: Page, janela: Locator, nome: string): Promise<void> {
+  const deNovo = janela.getByRole('button', { name: 'Ver de novo' })
+  if (PRINTS !== '') await folhaDeContato(page, janela, `${PRINTS}/9-folha-${nome}.png`, () => deNovo.isVisible())
+  await expect(deNovo, `${nome}: o exemplo tem de acabar sozinho`).toBeVisible({ timeout: 60_000 })
+}
+
+test('Ver como é, nas fechaduras: o mestre vê cada uma na ficha da porta, e a Ana vê a dela sem gastar tentativa', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(420_000)
+  const fechadura = { tipo: 'cofre' as const, dificuldade: 'normal' as const }
+  const porta = { id: 'porta', x1: 275, y1: 250, x2: 275, y2: 300, blocksLight: true, blocksMove: true, door: { open: false, locked: true, kind: 'normal' as const, fechadura } }
+  const rede = await abrirAMesa(mestre, mapa({ walls: [porta] }))
+  const ana = await aAnaEntra(mestre, rede, browser, baseURL)
+
+  // A Ana: antes do primeiro gesto o botão está lá; o exemplo termina, e a porta segue trancada e a tentativa, inteira.
+  await ana.getByRole('button', { name: 'Tentar abrir' }).click()
+  const moldura = ana.locator('.fch-moldura')
+  await moldura.getByRole('button', { name: 'Ver como é' }).click()
+  await expect(moldura).toContainText('só um exemplo, não conta tentativa')
+  await foto(ana, '9-fechadura-na-tela-da-ana')
+  await expect(moldura.getByText('É assim que abre')).toBeVisible({ timeout: 30_000 })
+  await moldura.getByRole('button', { name: 'Voltar ao jogo' }).click()
+  await expect(moldura.getByRole('button', { name: 'Ver como é' }), 'nada foi gasto: o jogo de verdade nem começou').toBeVisible()
+  await ana.keyboard.press('Escape')
+
+  // O mestre: na ficha da porta, ao lado do "Testar a fechadura", para cada tipo.
+  await clicarNoMapa(mestre, { x: 275, y: 275 })
+  const livro = livroDoMestre(mestre)
+  const ficha = livro.getByRole('button', { name: /^Fechadura/ })
+  if ((await ficha.getAttribute('aria-expanded')) === 'false') await ficha.click()
+  const tipo = livro.getByLabel('Fechadura', { exact: true })
+  const nomes = (await tipo.locator('option').allInnerTexts()).filter((nome) => nome !== 'Sem fechadura')
+  expect(nomes.length).toBeGreaterThan(4)
+  for (const nome of nomes) {
+    await tipo.selectOption({ label: nome })
+    await livro.getByRole('button', { name: 'Ver como é' }).click()
+    const janela = mestre.getByRole('dialog', { name: 'Ver como é' })
+    await expect(janela).toBeVisible()
+    await verAteOFim(mestre, janela, nome.toLocaleLowerCase('pt-BR').replace(/[^a-z]+/g, '-'))
+    await mestre.keyboard.press('Escape')
+    await expect(janela).toHaveCount(0)
+  }
+})
+
+test('Ver como é, nos jogos: a Ana vê antes de pescar; o mestre vê na ficha de cada jogo, com o "Testar sozinho" ou por que não dá', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(720_000)
+  const selo = { x: 5 * GRADE + GRADE / 2, y: 5 * GRADE + GRADE / 2 }
+  const jogos = [
+    { jogo: 'pesca', nome: 'Poço do exemplo' },
+    { jogo: 'tiro', nome: 'Barraca do exemplo' },
+    { jogo: 'danca', nome: 'Baile do exemplo' },
+    { jogo: 'alavanca', nome: 'Ponte do exemplo' },
+    { jogo: 'bolha', nome: 'Clareira do exemplo' },
+    { jogo: 'fogo', nome: 'Mata do exemplo' },
+  ] as const
+  const desafios = jogos.map(({ jogo, nome }, i) => {
+    const novo = novoDesafio(`d-${jogo}`, jogo, jogo === 'pesca' ? { tipo: 'ponto', ...selo } : { tipo: 'ponto', x: selo.x + i * GRADE, y: GRADE / 2 })
+    return { ...novo, nome, nomeProprio: true as const, minigame: novo.minigame.jogo === 'pesca' ? { ...novo.minigame, entrada: 'pino' as const } : novo.minigame }
+  })
+  const rede = await abrirAMesa(mestre, mapa({ desafios }))
+  const ana = await aAnaEntra(mestre, rede, browser, baseURL)
+
+  // A Ana: no convite, antes de pescar. Fechar no meio volta ao convite, com os lances inteiros.
+  const noSelo = await naTelaDaAna(ana, selo)
+  await ana.mouse.click(noSelo.x, noSelo.y)
+  await ana.getByRole('button', { name: 'Pescar', exact: true }).click()
+  const convite = ana.locator('.lb-pesca')
+  await convite.getByRole('button', { name: 'Ver como é' }).click()
+  const exemplo = ana.getByRole('dialog', { name: 'Ver como é' })
+  await expect(exemplo).toContainText('Só um exemplo: não conta tentativa nem prêmio.')
+  await expect(exemplo.locator('.lb-pesca')).toBeVisible({ timeout: 45_000 })
+  await ana.waitForTimeout(2_500)
+  await foto(ana, '9-pesca-na-tela-da-ana')
+  await ana.keyboard.press('Escape')
+  await expect(exemplo).toHaveCount(0)
+  await expect(convite.getByRole('button', { name: 'Ir pescar' })).toBeVisible()
+
+  // O mestre: na ficha de cada jogo da página Jogos.
+  await mestre.evaluate(() => {
+    const janela = window as unknown as { conferencias: number }
+    janela.conferencias = 0
+    window.addEventListener('message', (e: MessageEvent<unknown>) => {
+      const recado = typeof e.data === 'string' ? e.data : (JSON.stringify(e.data) ?? '')
+      if (recado.includes('"fogo"') && recado.includes('"hash"')) janela.conferencias += 1
+    })
+  })
+  const livro = livroDoMestre(mestre)
+  for (const { jogo, nome } of jogos) {
+    await livro.getByRole('tab', { name: 'Jogos', exact: true }).click()
+    // Da ficha de um jogo para a lista: o "Jogos" do alto da ficha (a aba já está na página).
+    const paraALista = livro.getByRole('button', { name: /(^|para )Jogos$/ })
+    if (await paraALista.isVisible()) await paraALista.click()
+    await livro.getByRole('button', { name: new RegExp(nome) }).first().click()
+    const ver = livro.getByRole('button', { name: 'Ver como é' })
+    await ver.scrollIntoViewIfNeeded()
+    if (jogo === 'alavanca' || jogo === 'bolha' || jogo === 'fogo') await expect(livro.getByText('Testar sozinho ainda não dá neste jogo')).toBeVisible()
+    else await expect(livro.getByRole('button', { name: 'Testar sozinho' })).toBeEnabled()
+    await foto(mestre, `9-ficha-${jogo}`)
+    await ver.click()
+    const janela = mestre.getByRole('dialog', { name: 'Ver como é' })
+    await verAteOFim(mestre, janela, jogo)
+    // O Fogo confere a partida a cada 50 passos (5 s): sem isto, um exemplo que acabasse ainda carregando passaria.
+    if (jogo === 'fogo') expect(await mestre.evaluate(() => (window as unknown as { conferencias: number }).conferencias), 'o Fogo jogou, não só carregou').toBeGreaterThan(0)
+    await janela.getByRole('button', { name: 'Fechar' }).click()
+    await expect(janela).toHaveCount(0)
+    await foto(mestre, `9-depois-${jogo}`)
+  }
 })

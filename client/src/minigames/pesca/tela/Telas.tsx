@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, type PointerEvent as PointerDoReact, type ReactNode, type RefObject } from 'react'
 import type { PescaDoJogador } from '../../../player/estadoDaPesca'
+import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import { desenharNpc, desenharPlaca, IH, IW, spriteDoPeixe, type ResultadoNaCena } from '../arte'
 import { DIF, type Peixe } from '../sim'
 import { MINIGAME_PESCA_PADRAO, type DificuldadePesca } from '../tipos'
@@ -170,6 +171,7 @@ export function Convite({ convite, dif, aoMudarDif, pausadaPeloMestre, erro, som
         <button type="button" className="pz-btn pz-btn--sm" aria-pressed={somAtivo} onClick={aoAlternarSom}>
           {somAtivo ? 'Som ligado' : 'Som desligado'}
         </button>
+        <BotaoVerComoE jogo="pesca" className="pz-btn pz-btn--sm" />
       </div>
       <p className="pz-teclas">
         Segurar: <kbd>Espaço</kbd>
@@ -309,6 +311,7 @@ export function ResultadoDoLanceTela({ r, lances, pausadaPeloMestre, aoSeguir }:
       <button ref={seguirRef} type="button" className="pz-btn pz-btn--primario pz-btn--bloco" disabled={travado} onClick={aoSeguir}>
         {ultimo ? 'Ver o cesto' : 'Próximo lance'}
       </button>
+      {r.tipo !== 'pegou' && <BotaoVerComoE jogo="pesca" className="pz-btn pz-btn--sm" />}
     </section>
   )
 }

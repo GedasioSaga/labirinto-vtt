@@ -1,3 +1,4 @@
+import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import { useEffect, useId, useRef } from 'react'
 import type { DancaStatus } from '../../../net/protocoloDaDanca'
 import type { DancaDoJogador } from '../../../player/estadoDaDanca'
@@ -165,6 +166,7 @@ export function Convite({ danca, euId, dif, aoMudarDif, prefs, aoMudarPrefs, mus
       )}
 
       <div className="dz-ajustes">
+        <BotaoVerComoE jogo="danca" className="dz-btn dz-btn--fantasma dz-btn--pequeno" />
         <button type="button" className="dz-btn dz-btn--fantasma dz-btn--pequeno" onClick={aoAjustarAtraso}>
           Ajustar atraso <kbd>{fmtMs(prefs.ajusteMs)}</kbd>
         </button>

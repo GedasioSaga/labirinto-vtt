@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { SENHA_MAX } from '../../lib/fechaduras/tipos'
 import { PlayerLockPad } from '../../player/PlayerLockPad'
+import { useMaoDaDemonstracao } from '../demonstracao/useMaoDaDemonstracao'
 import type { PropsDaTela } from '../tipos'
 import { tremer } from '../tremor'
 import {
@@ -27,6 +28,7 @@ import {
   type PartidaDaSenha,
   type PassoDaSenha,
 } from './logica'
+import { maoDaSenha } from './mao'
 import { tocarSomDaSenha, type SomDaSenha } from './som'
 import './senha.css'
 
@@ -102,7 +104,7 @@ function semFoco(evento: { preventDefault: () => void }): void {
  */
 export const TREMOR_DO_NEGADO = { deslocamentos: [-6, 5, -3, 1.5], duracaoMs: 300 } as const
 
-export default function TelaDeSenha({ fechadura, reduzido, aoTentarSenha, aviso }: PropsDaTela) {
+export default function TelaDeSenha({ fechadura, reduzido, aoTentarSenha, aviso, demonstracao = false }: PropsDaTela) {
   const [partida, setPartida] = useState(() => criarPartida(fechadura))
   const [anuncio, setAnuncio] = useState('')
   const partidaRef = useRef(partida)
@@ -207,6 +209,12 @@ export default function TelaDeSenha({ fechadura, reduzido, aoTentarSenha, aviso 
     botao.classList.add('is-apertada')
     window.setTimeout(() => botao.classList.remove('is-apertada'), ACENDE_MS)
   }, [])
+
+  useMaoDaDemonstracao(demonstracao, maoDaSenha, () => partidaRef.current, (tecla) => {
+    acender(tecla)
+    if (tecla === 'ok') enviar()
+    else tocarTecla(tecla)
+  })
 
   // O teclado do computador digita, apaga e confirma (o Esc é da moldura: desiste).
   useEffect(() => {

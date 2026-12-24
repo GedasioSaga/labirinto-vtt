@@ -254,7 +254,6 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Chão leve: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Render fiel (minimapa): [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Moldura com título: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Mostrar grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Grudar Token no centro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Grudar Parede na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Grudar Objeto na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
@@ -287,7 +286,6 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Chão leve: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Render fiel (minimapa): [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Moldura com título: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
-  "Mostrar grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Grudar Token no centro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Grudar Parede na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Grudar Objeto na grade: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
@@ -318,7 +316,6 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Chão leve: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Render fiel (minimapa): {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Moldura com título: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Mostrar grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Grudar Token no centro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Grudar Parede na grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Grudar Objeto na grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
@@ -352,7 +349,6 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Chão leve: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Render fiel (minimapa): {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Moldura com título: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Mostrar grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Grudar Token no centro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Grudar Parede na grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Grudar Objeto na grade: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
@@ -1362,12 +1358,6 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -2843,6 +2833,9 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </path>
 </svg>Colar link</button>
 </div>
+<div class="lb-sons__sala-fechada">
+<p class="lb-sons__nota lb-sons__nota--latao">Sala fechada: só você ouve.</p>
+</div>
 <p class="lb-sons__soando" aria-live="polite">Nada tocando</p>
 <div class="lb-sons__volume" data-estado="ligado">
 <div class="gr-campo__rot">
@@ -3717,12 +3710,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -5733,12 +5720,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -7872,12 +7853,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
 <label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
-<label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" type="checkbox">
@@ -9853,12 +9828,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -11958,12 +11927,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
 <label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
-<label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" type="checkbox">
@@ -14046,12 +14009,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -16143,12 +16100,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -18243,12 +18194,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
 <label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
-<label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" type="checkbox">
@@ -20225,12 +20170,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -22234,12 +22173,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -24265,12 +24198,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -26726,12 +26653,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
 <label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
-<label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" type="checkbox">
@@ -28817,12 +28738,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -30997,12 +30912,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
 <label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
-<label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" type="checkbox">
@@ -32568,12 +32477,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p id="<id>-secreta" class="gr-nota">Os jogadores veem parede até você revelar.</p>
 </div>
+<div>
 <label class="lb-switch">
 <span>Jogador pode espiar</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" type="checkbox" checked="">
 </span>
 </label>
+</div>
 </div>
 </div>
 <div class="gr-fichas">
@@ -32601,6 +32512,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>" inert="">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
+<div>
 <div class="gr-campo">
 <span class="gr-campo__rot" id="<id>">Abre por</span>
 <div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
@@ -32610,6 +32522,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" data-valor="um" class="gr-seg__op" aria-checked="false" tabindex="-1">
 <span>Só deste lado</span>
 </button>
+</div>
 </div>
 </div>
 <p class="gr-nota">Qualquer jogador encostado abre.</p>
@@ -33348,12 +33261,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -35542,12 +35449,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
 <label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
-<label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" type="checkbox">
@@ -37611,12 +37512,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -39884,12 +39779,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
 <label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
-<label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" type="checkbox">
@@ -42129,12 +42018,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
 <label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
-<label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" type="checkbox">
@@ -43697,6 +43580,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Puzzle</button>
 </div>
 </fieldset>
+<div class="lb-minigame__grupo">
+<div class="lb-minigame__acoes">
+<button type="button" class="lb-btn lb-btn--sm">Ver como é</button>
+<button type="button" class="lb-btn lb-btn--sm">Testar sozinho</button>
+</div>
+</div>
 <div class="lb-field">
 <label class="lb-label" for="<id>-npc">Quem chama</label>
 <input id="<id>-npc" class="lb-input" maxlength="40" type="text" value="Dona Ziza">
@@ -44349,12 +44238,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
@@ -46639,12 +46522,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
 <label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
-<label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" type="checkbox">
@@ -48864,12 +48741,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
 <div class="lb-quick-toggles" role="group" aria-label="Grade">
-<label class="lb-switch">
-<span>Mostrar grade</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox" checked="">
-</span>
-</label>
 <label class="lb-switch">
 <span>Grudar Token no centro</span>
 <span class="lb-switch__track">

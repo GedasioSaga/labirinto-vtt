@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent as EventoDoMouse, type PointerEvent as EventoDoPonteiro } from 'react'
 import { alargarDoAtributo } from '../../lib/fechaduras/atributo'
+import { useMaoDaDemonstracao } from '../demonstracao/useMaoDaDemonstracao'
 import type { PropsDaTela } from '../tipos'
 import { avancar, criarPartida, dentroDaZona, empurrar, posicaoDoMarcador, terminou, zonaDaVez, type EventoDoArrombar, type PartidaDoArrombar, type PassoDoArrombar } from './logica'
+import { maoDoArrombar } from './mao'
 import { tocarSomDoArrombar } from './som'
 import './arrombar.css'
 
@@ -72,7 +74,7 @@ function tremer(alvo: Element | null, reduzido: boolean, amplitude: number): voi
   )
 }
 
-export default function TelaDeArrombar({ fechadura, semente, reduzido, aoTerminar, atributo }: PropsDaTela) {
+export default function TelaDeArrombar({ fechadura, semente, reduzido, aoTerminar, atributo, demonstracao = false }: PropsDaTela) {
   const [partida, setPartida] = useState(() => criarPartida(fechadura, semente, { alargar: alargarDoAtributo(atributo) }))
   const [anuncio, setAnuncio] = useState('')
   const partidaRef = useRef(partida)
@@ -131,6 +133,8 @@ export default function TelaDeArrombar({ fechadura, semente, reduzido, aoTermina
   }, [aplicar])
 
   const empurrarAgora = useCallback(() => aplicar(empurrar(partidaRef.current)), [aplicar])
+
+  useMaoDaDemonstracao(demonstracao, maoDoArrombar, () => partidaRef.current, empurrarAgora)
 
   // Espaço empurra em qualquer lugar da moldura (menos noutro controle); Enter, com o foco no botão.
   useEffect(() => {

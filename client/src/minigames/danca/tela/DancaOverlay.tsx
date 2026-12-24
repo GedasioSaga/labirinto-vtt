@@ -47,6 +47,8 @@ export interface DancaOverlayProps {
    * vista e respondendo.
    */
   raiz?: Element
+  /** Só o "Ver como é": quem dança no lugar da pessoa, chamado a cada quadro. O som começa sozinho (o clique que abriu já valeu). */
+  mao?: (motor: MotorDaDanca, agora: number) => void
 }
 
 /** O que a página que monta a tela do jogador troca na dança (a Visão de jogador); o resto vem da conexão. */
@@ -93,7 +95,7 @@ function usarMusicaImportada(danca: DancaDoJogador, fontes: FontesDaMusica): { e
 
 type Tela = 'convite' | 'calibra' | 'pista' | 'resultado' | 'encerrada'
 
-function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegador, fontesDaMusica = FONTES_SEM_SALA, armazem, ambiente, raiz }: DancaOverlayProps) {
+function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegador, fontesDaMusica = FONTES_SEM_SALA, armazem, ambiente, raiz, mao }: DancaOverlayProps) {
   const acoesRef = useRef(acoes)
   acoesRef.current = acoes
   const reduzido = usarMovimentoReduzido()
@@ -173,6 +175,18 @@ function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegado
     motor.definirAudio(novo)
     return novo
   }, [criarAudio, motor])
+
+  useEffect(() => {
+    if (mao === undefined) return
+    garantirAudio()
+    let quadro = 0
+    const andar = (): void => {
+      quadro = requestAnimationFrame(andar)
+      mao(motor, performance.now())
+    }
+    quadro = requestAnimationFrame(andar)
+    return () => cancelAnimationFrame(quadro)
+  }, [mao, motor, garantirAudio])
 
   // ---------------------------------------------------------------- estado da rede -> motor
 

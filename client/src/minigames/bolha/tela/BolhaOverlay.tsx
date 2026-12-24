@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import type { BolhaDoJogador } from '../../../player/estadoDaBolha'
 import type { BolhaPlacar, BolhaStatus } from '../../../net/protocoloDaBolha'
 import { DIFICULDADES_BOLHA, NOME_DA_DIFICULDADE_BOLHA, NOME_DO_CENARIO_BOLHA, type DificuldadeBolha } from '../tipos'
@@ -92,10 +93,12 @@ export interface BolhaOverlayProps {
   acoes: AcoesDaBolha
   /** Troca para uma mesa de prova; o app usa a rota do mestre. */
   urlDoJogo?: string
+  /** Onde a tela entra (o portal). Ausente = o `body`; o "Ver como é" passa a caixa dele. */
+  raiz?: Element
 }
 
 export function BolhaOverlay(props: BolhaOverlayProps) {
-  return createPortal(<TelaDaBolha key={props.bolha.sessao} {...props} />, document.body)
+  return createPortal(<TelaDaBolha key={props.bolha.sessao} {...props} />, props.raiz ?? document.body)
 }
 
 function TelaDaBolha({ bolha, playerId, acoes, urlDoJogo = urlDoJogoBolhaPara(window.location) }: BolhaOverlayProps) {
@@ -348,6 +351,7 @@ function Convite({ bolha, playerId, estadoDoJogo, erroDoJogo, carga, aoTentarDeN
             {bolha.pronto ? 'Pronto: esperando o mestre começar' : 'Pronto'}
           </button>
         )}
+        <BotaoVerComoE jogo="bolha" className="lb-btn lb-btn--ghost" />
         <button type="button" className="lb-btn lb-btn--ghost" onClick={acoes.fecharBolha}>
           Agora não
         </button>
@@ -434,6 +438,7 @@ function Resultado({ bolha, playerId, onFechar }: { bolha: BolhaDoJogador; playe
       <button type="button" className="lb-btn lb-btn--primary" onClick={onFechar}>
         Voltar ao mapa
       </button>
+      {!d.seu.passou && <BotaoVerComoE jogo="bolha" className="lb-btn lb-btn--ghost" />}
     </div>
   )
 }

@@ -175,3 +175,10 @@
   font-family: var(--lb-font-utility);
   font-size: var(--lb-font-size-md);
 }
+
+/* "Ver como é" e "Testar sozinho", lado a lado no alto da ficha do jogo. */
+.lb-minigame__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as EventoDoPonteiro } from 'react'
 import { alargarDoAtributo } from '../../lib/fechaduras/atributo'
+import { useMaoDaDemonstracao } from '../demonstracao/useMaoDaDemonstracao'
 import type { PropsDaTela } from '../tipos'
 import { tremer } from '../tremor'
 import { apertar, avancar, criarPartida, soltar, terminou, type EventoDoLockPick, type PartidaDoLockPick, type PassoDoLockPick } from './logica'
+import { maoDoLockPick } from './mao'
 import { tocarSomDoLockPick } from './som'
 import './lockpick.css'
 
@@ -56,7 +58,7 @@ function anuncioDe(eventos: readonly EventoDoLockPick[], p: PartidaDoLockPick): 
 export const TREMOR_DO_ESTALO = { deslocamentos: [1.5, -1.5], duracaoMs: 140 } as const
 export const TREMOR_DO_ESCORREGAO = { deslocamentos: [3, -3], duracaoMs: 140 } as const
 
-export default function TelaDeLockPick({ fechadura, semente, reduzido, aoTerminar, atributo }: PropsDaTela) {
+export default function TelaDeLockPick({ fechadura, semente, reduzido, aoTerminar, atributo, demonstracao = false }: PropsDaTela) {
   const [partida, setPartida] = useState(() => criarPartida(fechadura, semente, { alargar: alargarDoAtributo(atributo) }))
   const [segurando, setSegurando] = useState(false)
   const [anuncio, setAnuncio] = useState('')
@@ -129,6 +131,8 @@ export default function TelaDeLockPick({ fechadura, semente, reduzido, aoTermina
     setSegurando(false)
     aplicar(soltar(partidaRef.current))
   }, [aplicar])
+
+  useMaoDaDemonstracao(demonstracao, maoDoLockPick, () => partidaRef.current, (gesto) => (gesto === 'apertar' ? comecarASegurar() : pararDeSegurar()))
 
   // Espaço segura em qualquer lugar da moldura (menos noutro controle); Enter, com o foco no botão.
   useEffect(() => {

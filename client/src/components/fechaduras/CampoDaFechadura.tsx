@@ -19,6 +19,9 @@ import {
   type TipoDeFechadura,
 } from '../../lib/fechaduras/tipos'
 import { numerosDaSorteada } from '../../fechaduras/cofre/logica'
+import { demonstracaoDe } from '../../fechaduras/demonstracao/demonstracoes'
+import { VER_COMO_E } from '../../fechaduras/demonstracao/rotulos'
+import { VerComoEDaFechadura } from '../../fechaduras/demonstracao/VerComoEDaFechadura'
 import { MolduraDaFechadura } from '../../fechaduras/MolduraDaFechadura'
 import { REGISTRO_DAS_FECHADURAS } from '../../fechaduras/registro'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from '../../fechaduras/tipos'
@@ -68,6 +71,8 @@ export function resumoDaFechadura(fechadura: Fechadura | undefined): string {
 
 export function CampoDaFechadura({ fechadura, trancada, onChange }: CampoDaFechaduraProps) {
   const [testando, setTestando] = useState(false)
+  const [vendo, setVendo] = useState(false)
+  const fecharOExemplo = useCallback(() => setVendo(false), [])
   const escolha: Escolha = fechadura?.tipo ?? 'nenhuma'
   return (
     <div className="lb-campo-da-fechadura">
@@ -87,8 +92,14 @@ export function CampoDaFechadura({ fechadura, trancada, onChange }: CampoDaFecha
             <Botao variante="latao" tamanho="p" onClick={() => setTestando(true)}>
               Testar a fechadura
             </Botao>
+            {demonstracaoDe(fechadura) !== null && (
+              <Botao tamanho="p" onClick={() => setVendo(true)}>
+                {VER_COMO_E}
+              </Botao>
+            )}
           </Acoes>
           {testando && <TesteDaFechadura fechadura={fechadura} aoFechar={() => setTestando(false)} />}
+          {vendo && <VerComoEDaFechadura fechadura={fechadura} aoFechar={fecharOExemplo} />}
         </>
       )}
     </div>

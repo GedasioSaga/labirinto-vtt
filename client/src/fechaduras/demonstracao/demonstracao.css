@@ -1,0 +1,27 @@
+/* "Ver como é": as frases por cima da tela que joga sozinha (`VerComoEDaFechadura.tsx`). */
+.fch-exemplo__frases {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: 1.3em;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+/* Depois do primeiro gesto o "Ver como é" some sem mexer no "Desistir". */
+.fch-botao--guardado {
+  visibility: hidden;
+}
+
+.fch-botao--a-esquerda {
+  margin-right: auto;
+}
+
+/* Na tela baixa o exemplo rola, e o "Fechar" fica sempre à mão. */
+.fch-exemplo__pe {
+  position: sticky;
+  bottom: -16px;
+  margin: 0 -20px -16px;
+  padding: 10px 20px 16px;
+  background: var(--fch-papel);
+}

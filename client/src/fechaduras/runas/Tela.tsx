@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as EventoDoPonteiro } from 'react'
+import { useMaoDaDemonstracao } from '../demonstracao/useMaoDaDemonstracao'
 import type { PropsDaTela } from '../tipos'
 import { alinhado, avancar, criarPartida, girar, modulo, quantosAlinhados, terminou, type EventoDasRunas, type PartidaDasRunas, type PassoDasRunas, type Sentido } from './logica'
+import { maoDasRunas } from './mao'
 import { tocarSomDasRunas } from './som'
 import './runas.css'
 
@@ -103,7 +105,7 @@ function anuncioDoFim(eventos: readonly EventoDasRunas[]): string | null {
   return null
 }
 
-export default function TelaDeRunas({ fechadura, semente, reduzido, aoTerminar }: PropsDaTela) {
+export default function TelaDeRunas({ fechadura, semente, reduzido, aoTerminar, demonstracao = false }: PropsDaTela) {
   const [partida, setPartida] = useState(() => criarPartida(fechadura, semente))
   const [selecionado, setSelecionado] = useState(() => partida.config.aneis - 1)
   const [ultimo, setUltimo] = useState<{ anel: number; movidos: readonly number[] } | null>(null)
@@ -161,6 +163,11 @@ export default function TelaDeRunas({ fechadura, semente, reduzido, aoTerminar }
     },
     [agendarFim, piscar],
   )
+
+  useMaoDaDemonstracao(demonstracao, maoDasRunas, () => partidaRef.current, ({ anel, sentido }) => {
+    setSelecionado(anel)
+    girarAnel(anel, sentido)
+  })
 
   // O relógio do jogo: um quadro por vez, parado antes do primeiro giro e depois do fim.
   useEffect(() => {

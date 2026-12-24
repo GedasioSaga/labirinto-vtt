@@ -40,6 +40,8 @@ export interface PropsDaTela {
   atributo: AjudaDoAtributo | null
   /** Mecanismo com peça que falta: a ficha de quem joga tem a peça na mochila? `null` = não falta peça, ou não se sabe (o "Testar" do mestre). */
   temAPeca: boolean | null
+  /** "Ver como é": a mão (`<tipo>/mao.ts`) joga esta tela sozinha, com a fechadura do exemplo. */
+  demonstracao?: boolean
   /** Só o disco: quantos números o jogador grava sem a página saber a combinação (o cofre do mapa). Ausente = o jogo da porta. */
   asCegas?: number
 }

@@ -113,6 +113,14 @@ function painelDaAlavanca(map: MapData, pin: Pin) {
   }
 }
 
+/** "Testar sozinho": a janela abre com a primeira ficha do mapa (lá dentro dá para trocar). `false` = o mapa não tem ficha. */
+function testarComAPrimeiraFicha(map: MapData, visaoDeTeste: Pick<ControladorDaVisao, 'abrir'>): boolean {
+  const ficha = map.tokens[0]
+  if (ficha === undefined) return false
+  visaoDeTeste.abrir(ficha.id)
+  return true
+}
+
 /**
  * MINIGAME aberto no painel: o desafio (gravado inteiro no pino, com
  * desfazer), a porta que a dança abre (a mesma lista da alavanca) e, com a
@@ -140,6 +148,7 @@ export function painelDoMinigame(
       options: leverDoorOptions(map),
       onChange: (wallId: string | null) => gravar({ portaLigada: wallId ?? undefined }),
     },
+    testeSozinho: { aberta: estadoDaVisao.aberta, ficha: estadoDaVisao.ficha?.nome ?? null, abrir: () => testarComAPrimeiraFicha(map, visaoDeTeste) },
     aoVivo: dancaNoPainel(
       alvo.id,
       // A ponte de teste é recriada a cada geração: lida na hora de cada comando.
