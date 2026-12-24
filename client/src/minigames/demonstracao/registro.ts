@@ -16,11 +16,11 @@ export const DEMONSTRACOES_DOS_JOGOS = {
     Palco: lazy(() => import('./PalcoDoTiro')),
   },
   danca: {
-    frases: ['A seta cai: aperte a mesma seta quando ela chegar na linha.', 'Na seta comprida, segure até o rabo passar.'],
+    frases: ['A seta cai: aperte a mesma seta quando ela chegar na linha.', 'Quanto mais perto da linha, mais pontos.'],
     Palco: lazy(() => import('./PalcoDaDanca')),
   },
   alavanca: {
-    frases: ['Aperte X, ou o botão Girar, sem parar.', 'Se a mão para, a catraca solta e a corrente puxa tudo de volta.', 'Chegue ao fim antes de o tempo acabar.'],
+    frases: ['Aperte X sem parar; no toque, aperte Girar.', 'Se a mão para, a catraca solta e a corrente puxa tudo de volta.', 'Chegue ao fim antes de o tempo acabar.'],
     Palco: lazy(() => import('./PalcoDaAlavanca')),
   },
   bolha: {
