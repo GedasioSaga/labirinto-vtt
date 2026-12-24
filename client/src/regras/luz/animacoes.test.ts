@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { BATIDAS_POR_SEGUNDO_MAX, ehAnimacaoNova, minimoDoRitmo, TIPOS_DE_RITMO, VELOCIDADES_DO_RITMO } from '../../lib/ritmoDaLuz'
+import { createEmptyMap } from '../../lib/mapFactory'
+import { deserializeMap, serializeMap } from '../../lib/mapFile'
+import { BATIDAS_POR_SEGUNDO_MAX, ehAnimacaoNova, lerRitmoDaLuz, minimoDoRitmo, TIPOS_DE_RITMO, VELOCIDADES_DO_RITMO } from '../../lib/ritmoDaLuz'
 import type { RitmoDaLuz } from '../../types/mapa/luzes'
-import { claroNoPonto, quadroDaAnimacao } from './animacoes'
+import { claroNoPonto, quadroDaAnimacao, type QuadroDaAnimacao } from './animacoes'
 
 /** Um minuto de luz, de 10 em 10 ms, a partir de uma hora qualquer do mundo. */
 const INICIO = 1_797_000_000_000
@@ -60,15 +62,22 @@ function semelhanca(a: readonly number[], b: readonly number[]): number {
   return a.reduce((soma, v, i) => soma + (v - ma) * (b[i] - mb), 0) / (va * vb)
 }
 
+/** O quanto a curva sobe e desce. */
+const vaivem = (claros: readonly number[]): number => Math.max(...claros) - Math.min(...claros)
+
+/** O quanto o quadro se afasta da luz parada no tamanho, no lugar e na cor, de 0 a 1. */
+function longeDaParada({ raio, dx, dy, cor }: QuadroDaAnimacao): number {
+  const canal = (valor: number, qual: number): number => (valor >> qual) & 255
+  return Math.max(1 - raio, Math.abs(dx), Math.abs(dy), ...[16, 8, 0].map((qual) => Math.abs(canal(cor ?? COR, qual) - canal(COR, qual)) / 255))
+}
+
 describe('as animações novas da luz', () => {
-  it('são 13, cada uma com a sua curva, dentro do brilho dela e sem passar do limite dos olhos', () => {
+  it('são 13, cada uma com a sua curva e sem passar do limite dos olhos; a força as traz para perto da luz parada, e o mapa a guarda no formato 9', () => {
     expect(novos).toHaveLength(13)
     const curvas = novos.map((ritmo) => ({ tipo: ritmo.tipo, claros: curva(ritmo) }))
     for (const { tipo, claros } of curvas) {
-      const menor = Math.min(...claros)
-      const maior = Math.max(...claros)
-      expect(maior, `${tipo}: nunca passa da luz cheia`).toBeLessThanOrEqual(1)
-      expect(maior - menor, `${tipo}: muda de verdade`).toBeGreaterThan(CONTA_COMO_CLARAO)
+      expect(Math.max(...claros), `${tipo}: nunca passa da luz cheia`).toBeLessThanOrEqual(1)
+      expect(vaivem(claros), `${tipo}: muda de verdade`).toBeGreaterThan(CONTA_COMO_CLARAO)
     }
     for (const [i, a] of curvas.entries()) {
       for (const b of curvas.slice(i + 1)) expect(semelhanca(a.claros, b.claros), `${a.tipo} e ${b.tipo}`).toBeLessThan(0.9)
@@ -82,14 +91,32 @@ describe('as animações novas da luz', () => {
         expect(quantos, `${ritmo.tipo} ${velocidade}: claros por segundo`).toBeLessThanOrEqual(BATIDAS_POR_SEGUNDO_MAX)
       }
     }
-  })
 
-  it('com menos movimento ligado, ficam todas quietas: um brilho, um lugar e a cor da luz', () => {
+    // Com menos movimento, um quadro só: um brilho, um lugar e a cor da luz.
     for (const ritmo of novos) {
       const quieta = quadroDaAnimacao(ritmo, INICIO, 'luz-da-cripta', COR, true, 0.2)
       for (const t of [90, 1300, 7777, 60_000]) expect(quadroDaAnimacao(ritmo, INICIO + t, 'luz-da-cripta', COR, true, 0.9), ritmo.tipo).toEqual(quieta)
       expect(quieta, ritmo.tipo).toMatchObject({ raio: 1, dx: 0, dy: 0, cor: null })
       expect(quieta.forca, `${ritmo.tipo}: acesa`).toBeGreaterThan(0.5)
     }
+
+    // A FORÇA: a 20%, a mesma animação na mesma hora, com um quinto do vaivém, do balanço e da troca de cor.
+    for (const [i, ritmo] of novos.entries()) {
+      const fraca: RitmoDaLuz = { ...ritmo, forca: 20 }
+      expect(vaivem(curva(fraca)), `${ritmo.tipo} a 20%: quase parada`).toBeLessThan(0.35 * vaivem(curvas[i].claros))
+      expect(vaivem(curva(fraca)), `${ritmo.tipo} a 20%: ainda anda`).toBeGreaterThan(0.1 * vaivem(curvas[i].claros))
+      for (const t of [0, 900, 2300, 4100]) {
+        const quadro = (com: RitmoDaLuz): QuadroDaAnimacao => quadroDaAnimacao(com, INICIO + t, 'luz-da-cripta', COR, false, nivel(t))
+        expect(longeDaParada(quadro(fraca)), `${ritmo.tipo} a 20%, em ${t} ms: tamanho, lugar e cor`).toBeCloseTo(0.2 * longeDaParada(quadro(ritmo)), 2)
+      }
+    }
+    const guardado = (ritmo: RitmoDaLuz): unknown => {
+      const mapa = { ...createEmptyMap('m', 'Cripta', 10, 10, 50), lights: [{ id: 'l', x: 100, y: 100, radius: 100, color: '#ffba7b', intensity: 1, ritmo }] }
+      const texto = serializeMap(mapa)
+      return { formato: (JSON.parse(texto) as Record<string, unknown>).versaoDoFormato, ritmo: deserializeMap(texto).lights[0]?.ritmo } // `as`: o JSON.parse não tem tipo, e só o número é lido
+    }
+    expect(guardado({ tipo: 'tocha', forca: 40 })).toEqual({ formato: 9, ritmo: { tipo: 'tocha', forca: 40 } })
+    expect(lerRitmoDaLuz({ tipo: 'tocha', forca: 100 }), 'inteira é a de sempre: sem campo').toEqual({ tipo: 'tocha' })
+    expect(guardado({ tipo: 'tocha' }), 'sem a força, o formato de antes').toEqual({ formato: 8, ritmo: { tipo: 'tocha' } })
   })
 })

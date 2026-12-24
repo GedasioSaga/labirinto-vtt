@@ -26,6 +26,11 @@ export interface RitmoDaLuz {
   minimo?: number
   /** Bate junto com as outras luzes deste ritmo, em vez de cada uma no seu passo. */
   juntas?: boolean
+  /**
+   * A força da animação, em % (10 a 100): quanto dela aparece, no brilho, no tamanho, na cor e no desenho. Ausente =
+   * inteira. Grava o formato 9 (`lib/doMapFile/formato9.ts`).
+   */
+  forca?: number
 }
 
 export interface Light extends NoPiso, NaCamada {

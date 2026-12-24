@@ -49,7 +49,14 @@
   margin: 0;
 }
 
-/* Os grupos entram na grade das opções como se fossem dela: três colunas, e o nome do assunto numa linha inteira. */
+/* Seis colunas: cada opção pega duas, e as largas, três (`deDuasEmDuas`). Os grupos entram na grade como se fossem
+   dela, e o nome do assunto numa linha inteira. Com as duas classes: o `.lb-seg` (em colunas) do `main.css` pode entrar
+   depois deste arquivo, e com uma só ele vencia e embaralhava as opções. */
+.lb-seg.lb-animacao__opcoes {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
 .lb-animacao__grupo {
   display: contents;
 }
@@ -66,7 +73,7 @@
 }
 
 .lb-animacao__opcoes .lb-seg__option {
-  /* De lado, só o que "Relâmpago" precisa para caber numa linha. */
+  grid-column: span 2;
   padding: 6px 2px;
   transition:
     background var(--lb-motion-fast) var(--lb-motion-ease),
@@ -75,6 +82,16 @@
     transform var(--lb-motion-fast) var(--lb-motion-ease);
 }
 
+.lb-animacao__opcoes .lb-animacao__larga {
+  grid-column: span 3;
+}
+
 .lb-animacao__opcoes .lb-seg__option:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-animacao__opcoes .lb-seg__option:active:not(:disabled) {
+    transform: none;
+  }
 }

@@ -12,22 +12,28 @@
  *
  * O cofre que guarda coisas e a senha do cofre ou do baú (`usaConteudoDoCofre`) também: a 0.6.59 não lê o conteúdo do
  * cofre nem a senha, e gravaria por cima sem eles. O cofre vazio e sem senha não grava campo.
+ *
+ * A força da animação da luz e do brilho do objeto (`RitmoDaLuz.forca`) também: a 0.6.59 conhece as animações, mas leria a
+ * luz inteira e gravaria por cima sem a força. A animação inteira (100%) não grava campo.
  */
 import { usaAvisoDeUso } from '../../regras/avisoDeUso'
 import { rastroDaFicha } from '../../regras/rastros'
-import type { MapData } from '../../types/map'
+import type { MapData, RitmoDaLuz } from '../../types/map'
 import { videoDaFonte } from '../sons/youtube/refDoYoutube'
 
-export type MapaDoFormato9 = Pick<MapData, 'props' | 'regions' | 'tokens' | 'avisosDeUso' | 'pins' | 'rastros'>
+export type MapaDoFormato9 = Pick<MapData, 'props' | 'regions' | 'tokens' | 'avisosDeUso' | 'pins' | 'rastros' | 'lights'>
 
 /** Um cofre com conteúdo, ou um cofre ou baú com senha: o que o app do formato 8 apagaria. */
 function usaConteudoDoCofre(props: MapaDoFormato9['props']): boolean {
   return props.some(({ conteudo, mobilia }) => conteudo !== undefined && (mobilia === 'cofre' || conteudo.fechadura !== undefined))
 }
 
+const comForcaEscolhida = (ritmo: RitmoDaLuz | undefined): boolean => ritmo?.forca !== undefined
+
 /** O mapa usa algum campo que o app do formato 8 perderia ao gravar? */
 export function usaCampoDoFormato9(map: MapaDoFormato9): boolean {
-  const { props, regions, tokens } = map
+  const { props, regions, tokens, lights } = map
   if (usaAvisoDeUso(map) || usaConteudoDoCofre(props) || map.rastros?.quem === 'escolhidas') return true
+  if (lights.some((luz) => comForcaEscolhida(luz.ritmo)) || props.some((objeto) => comForcaEscolhida(objeto.brilho?.ritmo))) return true
   return [...props, ...regions].some((lugar) => videoDaFonte(lugar.som?.fonte) !== null) || tokens.some((ficha) => rastroDaFicha(ficha) === 'sempre')
 }

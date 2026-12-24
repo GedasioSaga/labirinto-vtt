@@ -1,7 +1,8 @@
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
 import { CLARO_DA_LUZ, CONE_DA_LUZ } from '../../lib/luzViva'
 import type { Light } from '../../types/map'
 import { Toggle } from '../Toggle'
+import { Deslizante } from './Deslizante'
 
 export interface FormaDaLuzControlsProps {
   forma: Light['forma']
@@ -69,32 +70,6 @@ export function FormaDaLuzControls({ forma, onChange }: FormaDaLuzControlsProps)
           Ilumina só para um lado, como farol e lanterna. No escuro, quem está fora do cone não é visto.
         </p>
       </div>
-    </>
-  )
-}
-
-interface DeslizanteProps {
-  id: string
-  rotulo: string
-  valor: number
-  /** O valor como o painel o mostra, e como o leitor de tela o diz. */
-  texto: string
-  faixa: { readonly minimo: number; readonly maximo: number; readonly passo: number }
-  onChange: (valor: number) => void
-  children?: ReactNode
-}
-
-function Deslizante({ id, rotulo, valor, texto, faixa, onChange, children }: DeslizanteProps) {
-  return (
-    <>
-      <div className="lb-section__row">
-        <label className="lb-label" htmlFor={id}>
-          {rotulo}
-        </label>
-        <span className="lb-num">{texto}</span>
-      </div>
-      <input id={id} className="lb-range" type="range" min={faixa.minimo} max={faixa.maximo} step={faixa.passo} value={valor} aria-valuetext={texto} onChange={(event) => onChange(Number(event.target.value))} />
-      {children}
     </>
   )
 }

@@ -180,7 +180,7 @@ export function cenaDaVilaNova(): MapData {
 
 // ------------------------------------------------------------------ o Farol: luz viva, forma da luz e a janela de perto
 
-export const LAMPADA: Light = { id: 'l_lampada', x: 6.5 * CASA, y: 6.5 * CASA, radius: 5 * CASA, color: '#ffcc88', intensity: 0.8, forma: { claro: 40, cone: 90, giro: 45 }, ritmo: { tipo: 'crepita' } }
+export const LAMPADA: Light = { id: 'l_lampada', x: 6.5 * CASA, y: 6.5 * CASA, radius: 5 * CASA, color: '#ffcc88', intensity: 0.8, forma: { claro: 40, cone: 90, giro: 45 }, ritmo: { tipo: 'redemoinho', velocidade: 'lenta', forca: 40 } }
 const JANELA_DO_FAROL = parede('w_janela', [3, 5], [5, 5], { blocksLight: false, janela: true, janelaDePerto: 3 })
 export const PORTA_SECRETA = parede('w_porta_secreta', [5, 5], [6, 5], { door: { open: false, locked: false, kind: 'normal', secret: true } })
 

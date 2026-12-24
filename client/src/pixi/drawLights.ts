@@ -3,7 +3,7 @@ import type { Light, RegionPoint } from '../types/map'
 import { SELECTION_COLOR } from './constants'
 import { LIGHT_HIT_RADIUS } from '../lib/selectionHitTest'
 import { computeVisibility, type Segment } from '../lib/visibility'
-import { agoraDosRitmos, ehAnimacaoNova, forcaDoRitmo, minimoDoRitmo } from '../lib/ritmoDaLuz'
+import { agoraDosRitmos, comAForca, ehAnimacaoNova, forcaDoRitmo, minimoDoRitmo } from '../lib/ritmoDaLuz'
 import { nivelDaMusicaAgora } from '../lib/sons/nivelDaMusica'
 import { quadroDaAnimacao } from '../regras/luz/animacoes'
 import { areaDaLuz } from '../regras/luz/formaDaLuz'
@@ -339,8 +339,8 @@ export function createLightsRenderer(): LightsRenderer {
       }
       if (!nucleo.visible || light.tingeDoObjeto === undefined) return
       // O objeto toma a cor só no que o brilho sobe acima do mínimo: no vale ele fica com a cor dele.
-      const minimo = minimoDoRitmo(light.ritmo) / 100
-      const subida = minimo >= 1 ? 1 : (forca - minimo) / (1 - minimo)
+      const minimo = comAForca(light.ritmo, minimoDoRitmo(light.ritmo) / 100)
+      const subida = minimo >= 1 ? 1 : comAForca(light.ritmo, (forca - minimo) / (1 - minimo))
       const tom = Math.round(light.tingeDoObjeto.forca * subida * 100) / 100
       if (nucleo.alpha !== tom) nucleo.alpha = tom
     })

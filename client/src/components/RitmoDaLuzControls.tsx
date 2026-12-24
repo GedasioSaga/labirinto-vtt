@@ -1,6 +1,7 @@
 import { useId } from 'react'
-import { bateJunto, MINIMO_QUE_PISCA_FORTE, minimoDoRitmo, piscaForaDoCompasso, VELOCIDADES_DO_RITMO } from '../lib/ritmoDaLuz'
+import { bateJunto, comOutroJeito, FORCA_DA_ANIMACAO, forcaDaAnimacao, MINIMO_QUE_PISCA_FORTE, minimoDoRitmo, piscaForaDoCompasso, VELOCIDADES_DO_RITMO } from '../lib/ritmoDaLuz'
 import type { RitmoDaLuz } from '../types/map'
+import { Deslizante } from './luzViva/Deslizante'
 import { EscolhaDaAnimacao } from './luzViva/EscolhaDaAnimacao'
 import { Toggle } from './Toggle'
 
@@ -14,14 +15,15 @@ interface RitmoDaLuzControlsProps {
   disabled?: boolean
 }
 
+const FAIXA_DO_MINIMO = { minimo: 0, maximo: 90, passo: 5 } as const
+
 /**
  * RITMO DA LUZ (0.6.41, `lib/ritmoDaLuz.ts`; as animações novas, 22/12/2026, item 12): parada, ou um dos jeitos de bater,
- * com velocidade, brilho mínimo e "junto". A que segue a música só tem o brilho mínimo: o compasso é o do som.
+ * com força, velocidade, brilho mínimo e "junto". A que segue a música não tem velocidade nem "junto": o compasso é o do som.
  */
 export function RitmoDaLuzControls({ ritmo, cor, onChange, disabled = false }: RitmoDaLuzControlsProps) {
   const id = useId()
   const velocidadeId = `${id}-velocidade`
-  const minimoId = `${id}-minimo`
   const juntasId = `${id}-juntas`
   const seguindoOSom = ritmo?.tipo === 'musica'
   return (
@@ -30,11 +32,11 @@ export function RitmoDaLuzControls({ ritmo, cor, onChange, disabled = false }: R
         ritmo={ritmo}
         cor={cor}
         disabled={disabled}
-        // Trocar o jeito guarda a velocidade; o mínimo e o "junto" voltam aos do jeito novo (cada um nasce com os seus).
-        onEscolher={(tipo) => onChange(tipo === undefined ? undefined : { tipo, ...(ritmo?.velocidade === undefined ? {} : { velocidade: ritmo.velocidade }) }, false)}
+        onEscolher={(tipo) => onChange(tipo === undefined ? undefined : comOutroJeito(ritmo, tipo), false)}
       />
       {ritmo !== undefined && (
         <div className="lb-field">
+          <Deslizante id={`${id}-forca`} rotulo="Força da animação" valor={forcaDaAnimacao(ritmo)} texto={`${forcaDaAnimacao(ritmo)}%`} faixa={FORCA_DA_ANIMACAO} disabled={disabled} onChange={(forca) => onChange({ ...ritmo, forca }, true)} />
           {seguindoOSom ? (
             <p className="lb-field__hint lb-field__hint--fixa">Segue as músicas e os sons que tocam no programa. Vídeo do YouTube não conta.</p>
           ) : (
@@ -59,23 +61,7 @@ export function RitmoDaLuzControls({ ritmo, cor, onChange, disabled = false }: R
               </div>
             </>
           )}
-          <div className="lb-section__row">
-            <label className="lb-label" htmlFor={minimoId}>
-              Brilho mínimo
-            </label>
-            <span className="lb-num">{minimoDoRitmo(ritmo)}%</span>
-          </div>
-          <input
-            id={minimoId}
-            className="lb-range"
-            type="range"
-            min={0}
-            max={90}
-            step={5}
-            value={minimoDoRitmo(ritmo)}
-            disabled={disabled}
-            onChange={(event) => onChange({ ...ritmo, minimo: Number(event.target.value) }, true)}
-          />
+          <Deslizante id={`${id}-minimo`} rotulo="Brilho mínimo" valor={minimoDoRitmo(ritmo)} texto={`${minimoDoRitmo(ritmo)}%`} faixa={FAIXA_DO_MINIMO} disabled={disabled} onChange={(minimo) => onChange({ ...ritmo, minimo }, true)} />
           {piscaForaDoCompasso(ritmo) && (
             <p className="lb-field__hint lb-field__hint--fixa">
               {seguindoOSom

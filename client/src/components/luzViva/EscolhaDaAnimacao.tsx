@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react'
-import { GRUPOS_DE_RITMO } from '../../lib/ritmoDaLuz'
+import { comOutroJeito, GRUPOS_DE_RITMO } from '../../lib/ritmoDaLuz'
 import type { RitmoDaLuz, TipoDeRitmoDaLuz } from '../../types/mapa/luzes'
 import { AmostraDaLuz } from './AmostraDaLuz'
 import './luzViva.css'
@@ -28,6 +28,10 @@ const O_QUE_FAZ: Readonly<Record<Opcao, string>> = {
   musica: 'Bate com o som do programa. Sem som, respira.',
 }
 
+const POR_LINHA = 3
+/** Quantas do fim do grupo vão de duas em duas, para nenhuma linha acabar com uma opção sozinha: 4 viram 2 e 2; 7, 3, 2 e 2. */
+const deDuasEmDuas = (quantas: number): number => 2 * ((POR_LINHA - (quantas % POR_LINHA)) % POR_LINHA)
+
 export interface EscolhaDaAnimacaoProps {
   /** Ausente = parada. */
   ritmo: RitmoDaLuz | undefined
@@ -46,16 +50,16 @@ export function EscolhaDaAnimacao({ ritmo, cor, disabled, onEscolher }: EscolhaD
   const [espiada, setEspiada] = useState<Opcao | null>(null)
   const escolhida: Opcao = ritmo?.tipo ?? 'parada'
   const mostrada = espiada ?? escolhida
-  // A escolhida aparece com os ajustes dela; a espiada, como ela nasce.
-  const naAmostra = useMemo(() => (mostrada === 'parada' ? undefined : mostrada === ritmo?.tipo ? ritmo : { tipo: mostrada }), [mostrada, ritmo])
-  const opcao = (qual: Opcao, nome: string) => (
+  // A escolhida aparece com os ajustes dela; a espiada, como ela fica se for a escolhida.
+  const naAmostra = useMemo(() => (mostrada === 'parada' ? undefined : mostrada === ritmo?.tipo ? ritmo : comOutroJeito(ritmo, mostrada)), [mostrada, ritmo])
+  const opcao = (qual: Opcao, nome: string, larga = false) => (
     <button
       key={qual}
       type="button"
       role="radio"
       aria-checked={escolhida === qual}
       disabled={disabled}
-      className="lb-seg__option"
+      className={larga ? 'lb-seg__option lb-animacao__larga' : 'lb-seg__option'}
       onClick={() => onEscolher(qual === 'parada' ? undefined : qual)}
       onPointerEnter={(evento) => {
         if (evento.pointerType === 'mouse') setEspiada(qual)
@@ -81,12 +85,12 @@ export function EscolhaDaAnimacao({ ritmo, cor, disabled, onEscolher }: EscolhaD
       <p className="lb-sr-only" id={`${id}-dica`}>
         {O_QUE_FAZ[escolhida]}
       </p>
-      <div className="lb-seg lb-seg--grid lb-animacao__opcoes" role="radiogroup" aria-labelledby={`${id}-nome`} aria-describedby={`${id}-dica`}>
+      <div className="lb-seg lb-animacao__opcoes" role="radiogroup" aria-labelledby={`${id}-nome`} aria-describedby={`${id}-dica`}>
         {opcao('parada', 'Parada')}
         {GRUPOS_DE_RITMO.map(({ nome, tipos }) => (
           <div key={nome} className="lb-animacao__grupo">
             <span className="lb-animacao__assunto">{nome}</span>
-            {tipos.map(({ tipo, nome: nomeDoTipo }) => opcao(tipo, nomeDoTipo))}
+            {tipos.map(({ tipo, nome: nomeDoTipo }, i) => opcao(tipo, nomeDoTipo, i >= tipos.length - deDuasEmDuas(tipos.length)))}
           </div>
         ))}
       </div>

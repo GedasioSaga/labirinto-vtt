@@ -17,7 +17,7 @@ import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
  * número e grava por cima sem os campos novos.
  */
 
-/** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. 4 = o gás pintado. 5 = os rastros. 6 = a automação dos acionáveis (a lista e o gás desligado). 7 = o ralo que suga o gás. 8 = o visual novo, o movimento e os campos das peças de 22/12/2026 (`doMapFile/formato8.ts`). 9 = o som do YouTube na sala e no objeto, o rastro "Sempre deixa" da ficha , o aviso de que dá para usar e o cofre com conteúdo ou senha (`doMapFile/formato9.ts`). */
+/** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. 4 = o gás pintado. 5 = os rastros. 6 = a automação dos acionáveis (a lista e o gás desligado). 7 = o ralo que suga o gás. 8 = o visual novo, o movimento e os campos das peças de 22/12/2026 (`doMapFile/formato8.ts`). 9 = o som do YouTube na sala e no objeto, o rastro "Sempre deixa" da ficha, o aviso de que dá para usar, o cofre com conteúdo ou senha e a força da animação da luz (`doMapFile/formato9.ts`). */
 export const VERSAO_DO_FORMATO_DO_MAPA = FORMATO_CONHECIDO.mapa
 
 export const AVISO_DE_FORMATO_NOVO =

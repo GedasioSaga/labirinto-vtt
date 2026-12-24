@@ -23,6 +23,9 @@ export { BATIDA_COMUM_MS, BATIDAS_POR_SEGUNDO_MAX, faseDoId }
 /** Abaixo deste brilho mínimo (em %) a luz escurece forte e conta para a segurança dos olhos. */
 export const MINIMO_QUE_PISCA_FORTE = 50
 
+/** A força da animação, em %. 100 = inteira, e o campo fica ausente; a luz sem animação nenhuma é a "Parada". */
+export const FORCA_DA_ANIMACAO = { minimo: 10, maximo: 100, passo: 5 } as const
+
 /** Os jeitos de bater, juntos pelo assunto: é a ordem do painel. */
 export const GRUPOS_DE_RITMO: readonly { nome: string; tipos: readonly { tipo: TipoDeRitmoDaLuz; nome: string }[] }[] = [
   {
@@ -127,7 +130,7 @@ const DEPRESSA: ReadonlySet<TipoDeRitmoDaLuz> = new Set<TipoDeRitmoDaLuz>(['crep
 
 /** O painel avisa: com este ajuste a luz escurece forte fora do compasso das outras. A música tem o compasso dela. */
 export function piscaForaDoCompasso(ritmo: RitmoDaLuz): boolean {
-  if (minimoDoRitmo(ritmo) >= MINIMO_QUE_PISCA_FORTE) return false
+  if (100 * comAForca(ritmo, minimoDoRitmo(ritmo) / 100) >= MINIMO_QUE_PISCA_FORTE) return false
   return ritmo.tipo === 'musica' || (DEPRESSA.has(ritmo.tipo) && !bateJunto(ritmo))
 }
 
@@ -161,6 +164,25 @@ export function minimoDoRitmo(ritmo: RitmoDaLuz): number {
   return ritmo.minimo ?? MINIMO_PADRAO[ritmo.tipo]
 }
 
+/** A força da animação em uso, em % (a escolhida ou inteira). */
+export function forcaDaAnimacao(ritmo: RitmoDaLuz): number {
+  return ritmo.forca ?? FORCA_DA_ANIMACAO.maximo
+}
+
+/** Um valor da animação em que 1 é o da luz parada, já com a força dela: inteira é ele mesmo; menos, mais perto de 1. */
+export function comAForca(ritmo: RitmoDaLuz, valor: number): number {
+  return ritmo.forca === undefined ? valor : 1 - (ritmo.forca / 100) * (1 - valor)
+}
+
+/** O mesmo ritmo com outro jeito: a velocidade e a força ficam; o mínimo e o "junto" voltam aos de sempre do jeito novo. */
+export function comOutroJeito(ritmo: RitmoDaLuz | undefined, tipo: TipoDeRitmoDaLuz): RitmoDaLuz {
+  return {
+    tipo,
+    ...(ritmo?.velocidade === undefined ? {} : { velocidade: ritmo.velocidade }),
+    ...(ritmo?.forca === undefined ? {} : { forca: ritmo.forca }),
+  }
+}
+
 /** Bate no mesmo instante que as outras luzes com este ritmo? (O escolhido ou o de sempre do tipo.) */
 export function bateJunto(ritmo: RitmoDaLuz): boolean {
   return ritmo.juntas ?? JUNTAS_PADRAO[ritmo.tipo]
@@ -173,7 +195,7 @@ export function bateJunto(ritmo: RitmoDaLuz): boolean {
  */
 export function lerRitmoDaLuz(valor: unknown): RitmoDaLuz | undefined {
   if (typeof valor !== 'object' || valor === null) return undefined
-  const { tipo, velocidade, minimo, juntas } = valor as Record<string, unknown>
+  const { tipo, velocidade, minimo, juntas, forca } = valor as Record<string, unknown>
   if (!ehTipo(tipo)) return undefined
   const ritmo: RitmoDaLuz = { tipo }
   if (velocidade === 'lenta' || velocidade === 'rapida') ritmo.velocidade = velocidade
@@ -182,6 +204,10 @@ export function lerRitmoDaLuz(valor: unknown): RitmoDaLuz | undefined {
     if (preso !== MINIMO_PADRAO[tipo]) ritmo.minimo = preso
   }
   if (typeof juntas === 'boolean' && juntas !== JUNTAS_PADRAO[tipo]) ritmo.juntas = juntas
+  if (typeof forca === 'number' && Number.isFinite(forca)) {
+    const presa = Math.round(Math.min(FORCA_DA_ANIMACAO.maximo, Math.max(FORCA_DA_ANIMACAO.minimo, forca)))
+    if (presa !== FORCA_DA_ANIMACAO.maximo) ritmo.forca = presa
+  }
   return ritmo
 }
 
@@ -193,7 +219,7 @@ export function comRitmoOuNada(valor: unknown): Pick<Light, 'ritmo'> {
 
 /** O ritmo em texto: chave de cache e comparação por conteúdo. Vazio = parada. */
 export function chaveDoRitmo(ritmo: RitmoDaLuz | undefined): string {
-  return ritmo === undefined ? '' : `${ritmo.tipo},${ritmo.velocidade ?? ''},${ritmo.minimo ?? ''},${bateJunto(ritmo) ? 1 : 0}`
+  return ritmo === undefined ? '' : `${ritmo.tipo},${ritmo.velocidade ?? ''},${ritmo.minimo ?? ''},${bateJunto(ritmo) ? 1 : 0},${ritmo.forca ?? ''}`
 }
 
 /** Animação do item 12, que o app de antes do formato 8 não conhece: o mapa que a usa grava o 8. */
@@ -285,6 +311,5 @@ export function ondaDoRitmo(ritmo: RitmoDaLuz, tempoMs: number, id: string, nive
  */
 export function forcaDoRitmo(ritmo: RitmoDaLuz, tempoMs: number, id: string, parado = false, nivel: number | null = null): number {
   const minimo = minimoDoRitmo(ritmo) / 100
-  if (parado) return (1 + minimo) / 2
-  return minimo + (1 - minimo) * ondaDoRitmo(ritmo, tempoMs, id, nivel)
+  return comAForca(ritmo, parado ? (1 + minimo) / 2 : minimo + (1 - minimo) * ondaDoRitmo(ritmo, tempoMs, id, nivel))
 }

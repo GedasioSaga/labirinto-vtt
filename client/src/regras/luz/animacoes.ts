@@ -3,8 +3,11 @@
  * hora do mundo no mestre e na jogadora: as duas telas mostram o mesmo quadro. Quem desenha é `pixi/luz/claroVivo.ts`.
  *
  * Só o CLARO muda: o que o jogador enxerga conta a luz acesa o tempo todo, no raio inteiro.
+ *
+ * A FORÇA (`RitmoDaLuz.forca`) puxa TUDO para a luz parada na mesma medida: brilho, tamanho, balanço, cor e desenho.
+ * Animação nova com outro efeito passa por ela também.
  */
-import { bateJunto, faseDoId, forcaDoRitmo, minimoDoRitmo, ondaDoRitmo, voltaDoRitmo } from '../../lib/ritmoDaLuz'
+import { bateJunto, comAForca, faseDoId, forcaDaAnimacao, forcaDoRitmo, minimoDoRitmo, ondaDoRitmo, voltaDoRitmo } from '../../lib/ritmoDaLuz'
 import type { RitmoDaLuz, TipoDeRitmoDaLuz } from '../../types/mapa/luzes'
 import { fracao } from './compasso'
 import { claroDoDesenho, desenhoDaAnimacao, type DesenhoDaAnimacao } from './desenhosDaLuz'
@@ -69,21 +72,23 @@ export function quadroDaAnimacao(ritmo: RitmoDaLuz, tempoMs: number, id: string,
   const { tipo } = ritmo
   const desenho = desenhoDaAnimacao(tipo)
   const semente = bateJunto(ritmo) ? '' : id
-  const fundo = desenho === 'nenhum' ? 1 : minimoDoRitmo(ritmo) / 100
+  const fundo = desenho === 'nenhum' ? 1 : comAForca(ritmo, minimoDoRitmo(ritmo) / 100)
   const forca = forcaDoRitmo(ritmo, tempoMs, id, parado, nivel)
   const fase = semente === '' ? 0 : faseDoId(semente)
   if (parado) return { forca, raio: 1, dx: 0, dy: 0, cor: null, desenho, volta: fase, fundo }
   const onda = ondaDoRitmo(ritmo, tempoMs, id, nivel)
   const menor = ENCOLHE[tipo] ?? 1
-  const balanco = 2 * (BALANCO[tipo] ?? 0)
+  const quanto = forcaDaAnimacao(ritmo) / 100
+  const balanco = 2 * (BALANCO[tipo] ?? 0) * quanto
   const passos = tempoMs / voltaDoRitmo(ritmo)
   const volta = fracao(passos + fase)
+  const cor = corDaAnimacao(tipo, corDaLuz, onda, volta)
   return {
     forca,
-    raio: menor + (1 - menor) * onda,
+    raio: comAForca(ritmo, menor + (1 - menor) * onda),
     dx: balanco === 0 ? 0 : balanco * (acasoMacio(passos, `${id}|x`) - 0.5),
     dy: balanco === 0 ? 0 : balanco * (acasoMacio(passos, `${id}|y`) - 0.5),
-    cor: corDaAnimacao(tipo, corDaLuz, onda, volta),
+    cor: cor === null || quanto === 1 ? cor : misturar(corDaLuz, cor, quanto),
     desenho,
     volta,
     fundo,
