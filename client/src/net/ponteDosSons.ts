@@ -1,6 +1,6 @@
 import { ehVideoDoYoutube, parteDe, type AlvoDosSons, type EfeitoDeSom, type FonteDoSom, type ParteDosSons } from '../lib/sons/biblioteca'
-import type { MotorAoVivo, ResultadoDoToque } from '../lib/sons/aoVivo/motor'
-import type { FalhaNaMesa, NaoTocouNaMesa } from '../lib/sons/aoVivo/naoTocouNaMesa'
+import type { MotivoDaRecusa, MotorAoVivo, ResultadoDoToque } from '../lib/sons/aoVivo/motor'
+import { TODA_A_MESA, type FalhaNaMesa, type NaoTocouNaMesa } from '../lib/sons/aoVivo/naoTocouNaMesa'
 import { idDaRefDeAudio } from '../lib/midia'
 import type { FonteDeSomNaRede } from './protocol'
 
@@ -44,6 +44,8 @@ export interface RedeDosSons {
   precarregarSonsAoVivo(midias: readonly string[], alvo?: AlvoDosSons): number
   /** As telas que contaram (`som.falhou`) que aquele toque não soou, com o nome e o motivo: o "Não tocou para N" do mestre. */
   falhasDoSom(instancia: string): readonly FalhaNaMesa[]
+  /** O som acabou: quem não o ouviu deixa de contar. */
+  esquecerFalhasDoSom(instancia: string): void
   /**
    * Os ids de áudio que esta sala mandou à conexão `clientId` (tocar ou
    * pré-carregar): o que a F5 pode servir por `/sons/<id>` a ELA. Sem
@@ -140,7 +142,17 @@ export interface PonteDosSons {
   mudarVolume(efeitoId: string, volume: number): void
   /** Por id da biblioteca, em que telas o último toque de cada som não soou. */
   naoTocou(): NaoTocouNaMesa
+  /**
+   * O motor daqui recusou o som: para na mesa também. Se a culpa é do próprio vídeo (`VALE_PARA_TODA_A_MESA`), ele não
+   * toca em tela nenhuma, e a linha do som diz isso até o próximo toque.
+   */
+  recusadoAqui(efeitoId: string, motivo: MotivoDaRecusa): void
+  /** O som acabou: a linha dele deixa de dizer quem não ouviu. */
+  esquecerQuemNaoOuviu(efeitoId: string): void
 }
+
+/** O YouTube recusa estes em qualquer aparelho, e não só no do mestre. */
+const VALE_PARA_TODA_A_MESA: ReadonlySet<MotivoDaRecusa> = new Set(['youtube-bloqueado', 'youtube-indisponivel'])
 
 export interface DependenciasDaPonte {
   motor: MotorAoVivo
@@ -178,8 +190,23 @@ export function criarPonteDosSons(deps: DependenciasDaPonte): PonteDosSons {
     return novo
   }
 
+  /** Os vídeos que o YouTube recusou no último toque, por id da biblioteca. */
+  const videosRecusados = new Map<string, MotivoDaRecusa>()
+
+  function parar(efeitoId: string): void {
+    deps.motor.parar(efeitoId)
+    const rede = deps.rede()
+    if (rede === null) return
+    const apelidos = apelidosDa(rede)
+    const apelido = apelidos.get(efeitoId)
+    if (apelido === undefined) return
+    apelidos.delete(efeitoId)
+    rede.pararSomAoVivo(apelido)
+  }
+
   return {
     tocar(efeito, alvo, { local }) {
+      if (videosRecusados.delete(efeito.id)) avisarOuvintes()
       const resultadoLocal = local ? deps.motor.tocar(efeito.id, efeito.fonte, { loop: efeito.loop, volumeDoEfeito: efeito.volume }) : null
       // O que o motor do mestre recusa na hora (4º loop, arquivo que não está no disco) também não iria tocar na mesa.
       if (resultadoLocal !== null && !resultadoLocal.aceito) return { local: resultadoLocal, rede: null }
@@ -193,18 +220,13 @@ export function criarPonteDosSons(deps: DependenciasDaPonte): PonteDosSons {
       if (resultadoLocal !== null && !resultadoDaRede.ok && resultadoDaRede.motivo !== 'sem-sala') deps.motor.parar(efeito.id)
       return { local: resultadoLocal, rede: resultadoDaRede }
     },
-    parar(efeitoId) {
-      deps.motor.parar(efeitoId)
-      const rede = deps.rede()
-      if (rede === null) return
-      const apelidos = apelidosDa(rede)
-      const apelido = apelidos.get(efeitoId)
-      if (apelido === undefined) return
-      apelidos.delete(efeitoId)
-      rede.pararSomAoVivo(apelido)
-    },
+    parar,
     pararTudo() {
       deps.motor.pararTudo()
+      if (videosRecusados.size > 0) {
+        videosRecusados.clear()
+        avisarOuvintes()
+      }
       const rede = deps.rede()
       if (rede === null) return
       apelidosDa(rede).clear()
@@ -218,8 +240,20 @@ export function criarPonteDosSons(deps: DependenciasDaPonte): PonteDosSons {
     },
     naoTocou() {
       const rede = deps.rede()
-      if (rede === null) return {}
-      return Object.fromEntries([...apelidosDa(rede)].map(([efeitoId, apelido]) => [efeitoId, rede.falhasDoSom(apelido)] as const).filter(([, falhas]) => falhas.length > 0))
+      const naMesa = rede === null ? [] : [...apelidosDa(rede)].map(([efeitoId, apelido]) => [efeitoId, rede.falhasDoSom(apelido)] as const).filter(([, falhas]) => falhas.length > 0)
+      const doVideo = [...videosRecusados].map(([efeitoId, motivo]) => [efeitoId, [{ quem: TODA_A_MESA, motivo }]] as const)
+      return Object.fromEntries([...naMesa, ...doVideo])
+    },
+    recusadoAqui(efeitoId, motivo) {
+      parar(efeitoId)
+      if (!VALE_PARA_TODA_A_MESA.has(motivo)) return
+      videosRecusados.set(efeitoId, motivo)
+      avisarOuvintes()
+    },
+    esquecerQuemNaoOuviu(efeitoId) {
+      const rede = deps.rede()
+      const apelido = rede === null ? undefined : apelidosDa(rede).get(efeitoId)
+      if (rede !== null && apelido !== undefined) rede.esquecerFalhasDoSom(apelido)
     },
   }
 }

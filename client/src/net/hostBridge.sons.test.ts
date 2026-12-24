@@ -527,6 +527,22 @@ describe('hostBridge: o "não tocou para N" conta quem ouve o loop agora', () =>
   })
 })
 
+describe('hostBridge: o "não tocou para N" do som curto', () => {
+  it('quem clica sai da conta, quem cai também, e o som que acabou esquece o resto', async () => {
+    const m = await mesa()
+    m.bridge.tocarSomAoVivo(curto('grito'), { tipo: 'todos' })
+    for (const clientId of ['c-ana', 'c-bia', 'c-caio']) m.doJogador(clientId, { type: 'som.falhou', instancia: 'grito', motivo: 'sem-gesto' })
+    const quem = () => m.bridge.falhasDoSom('grito').map((falha) => falha.quem)
+    expect(quem()).toEqual(['Ana', 'Bia', 'Caio'])
+    m.doJogador('c-ana', { type: 'som.tocou', instancia: 'grito' })
+    expect(quem()).toEqual(['Bia', 'Caio'])
+    m.cai('c-bia')
+    expect(quem()).toEqual(['Caio'])
+    m.bridge.esquecerFalhasDoSom('grito')
+    expect(quem()).toEqual([])
+  })
+})
+
 describe('hostBridge: a TV que espera não toca', () => {
   it('cena escolhida que não está no mundo: a TV espera (como no recorte) e não recebe o "Só a cena" dessa chave', async () => {
     const m = await mesa()

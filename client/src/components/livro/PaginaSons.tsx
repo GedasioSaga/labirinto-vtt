@@ -22,6 +22,7 @@ import { ColarLinkDoYoutube } from './ColarLinkDoYoutube'
 import { TituloDaPagina } from './FolhaDoLivro'
 import { IconeDoLivro } from './icones'
 import { SalaFechadaNosSons } from './paginaDosSons/AvisosDosSons'
+import { useAvisosQueVencem } from './paginaDosSons/avisosQueVencem'
 import { contagemDasPartes, gruposDaParte, impedimentoDaLoja, NOME_DA_PARTE } from './paginaDosSons/bibliotecaNaPagina'
 import { AbasDasPartes, CategoriaDeSons, FerramentasDaParte, NovaCategoria } from './paginaDosSons/CategoriasDosSons'
 import { EditorDoSom } from './paginaDosSons/EditorDoSom'
@@ -167,9 +168,9 @@ export function midiasParaPreCarregar(biblioteca: BibliotecaDeSons): string[] {
 /**
  * Os toques que estão soando, pelo id do efeito (a instância do motor é o próprio id).
  * `aoPararSozinho`: o som parou aqui sem ninguém pedir: o motor recusou (na hora ou depois do clique, quando o arquivo
- * não abre) ou o derrubou para abrir vaga a outro.
+ * não abre; `motivo`) ou o derrubou para abrir vaga a outro.
  */
-function useToquesDoMotor(motor: MotorDaPagina, nomeDe: (id: string) => string, aoPararSozinho: (id: string) => void, avisarRecusa: boolean): ReadonlyMap<string, Toque> {
+function useToquesDoMotor(motor: MotorDaPagina, nomeDe: (id: string) => string, aoPararSozinho: (id: string, motivo?: MotivoDaRecusa) => void, avisarRecusa: boolean): ReadonlyMap<string, Toque> {
   const [toques, setToques] = useState<ReadonlyMap<string, Toque>>(() => new Map())
   const nome = useRef(nomeDe)
   nome.current = nomeDe
@@ -197,7 +198,7 @@ function useToquesDoMotor(motor: MotorDaPagina, nomeDe: (id: string) => string, 
         if (evento.motivo === 'derrubado') parouSozinho.current(evento.instancia)
       } else if (evento.tipo === 'recusado') {
         tirar(evento.instancia)
-        parouSozinho.current(evento.instancia)
+        parouSozinho.current(evento.instancia, evento.motivo)
         if (avisar.current) avisarRecusaDoSom(evento.motivo, nome.current(evento.instancia))
       }
     })
@@ -381,11 +382,15 @@ export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquiv
   // O motor daqui recusou depois do clique (o arquivo não abre neste computador) ou derrubou o som (o 3º vídeo do
   // YouTube tira o mais antigo): a mesa já recebeu o toque, e um loop lá seguiria sem botão aceso para pará-lo. O
   // mestre ouve o que a mesa ouve: para lá também (sem apelido, nada sai).
-  const pararNaMesa = (id: string) => ponte.parar(id)
+  const pararNaMesa = (id: string, motivo?: MotivoDaRecusa) => {
+    if (doApp !== null && motivo !== undefined) doApp.ponte.recusadoAqui(id, motivo)
+    else ponte.parar(id)
+  }
   // Com a página na janela dos sons, quem avisa da recusa é a janela (o mestre está olhando para ela).
   const toques = useToquesDoMotor(motor, (id) => useBibliotecaDeSonsStore.getState().biblioteca.efeitos.find((efeito) => efeito.id === id)?.nome ?? 'O som', pararNaMesa, !emJanela)
   const toquesAgora = useRef(toques)
   toquesAgora.current = toques
+  useAvisosQueVencem(toques, doApp === null ? null : doApp.ponte.esquecerQuemNaoOuviu)
 
   /** Toca (ou para o loop que já toca). `peloClique`: só o clique pulsa o selo. */
   const tocar = (efeito: EfeitoDeSom, peloClique: boolean) => {

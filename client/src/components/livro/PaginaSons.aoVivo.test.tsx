@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MotorAoVivo } from '../../lib/sons/aoVivo/motor'
 import type { FalhaNaMesa } from '../../lib/sons/aoVivo/naoTocouNaMesa'
+import { ehVideoDoYoutube } from '../../lib/sons/biblioteca'
 import type { RedeDosSons } from '../../net/ponteDosSons'
 
 /*
@@ -25,6 +26,7 @@ const { useBibliotecaDeSonsStore } = await import('../../stores/bibliotecaDeSons
 const { useToastStore } = await import('../../stores/toastStore')
 const { avisarFalhaDeSom, registrarRedeDosSons } = await import('../../net/ponteDosSons')
 const { midiasParaPreCarregar, PaginaSons, PRE_CARGA_MAX_BYTES } = await import('./PaginaSons')
+const { AVISO_DO_SOM_QUE_ACABOU_MS } = await import('./paginaDosSons/avisosQueVencem')
 const { PRE_CARGA_MAX_ARQUIVOS } = await import('../../lib/sons/aoVivo/motor')
 const { SOM_PRECARGA_MAX } = await import('../../net/protocol')
 type EfeitoDeSom = import('../../lib/sons/biblioteca').EfeitoDeSom
@@ -80,6 +82,7 @@ function redeFalsa(tocar: RedeDosSons['tocarSomAoVivo'] = () => ({ ok: true, env
     volumeDoSom: vi.fn<RedeDosSons['volumeDoSom']>(() => 2),
     precarregarSonsAoVivo: vi.fn<RedeDosSons['precarregarSonsAoVivo']>(() => 2),
     falhasDoSom: vi.fn<RedeDosSons['falhasDoSom']>(() => []),
+    esquecerFalhasDoSom: vi.fn<RedeDosSons['esquecerFalhasDoSom']>(),
     midiasDeSomLiberadas: vi.fn<RedeDosSons['midiasDeSomLiberadas']>(() => []),
     mudarPastaDosSons: vi.fn<RedeDosSons['mudarPastaDosSons']>(),
   } satisfies RedeDosSons
@@ -188,6 +191,52 @@ describe('Página Sons: o que não vale agora se diz ali', () => {
     expect(container.textContent).not.toContain('próximo toque')
     await clicar(container.querySelector<HTMLElement>(`[aria-label="Repetir ${CHUVA.nome} até parar"]`) ?? document.body)
     expect(linhaDo(CHUVA.nome)).toContain('Repetir desligado: vale no próximo toque.')
+  })
+
+  it('o aviso do som curto vence depois que ele acaba; o vídeo que o YouTube recusa diz que não tocou para ninguém', async () => {
+    const motor = motorFalso()
+    const ouvinte = ouvirOMotor(motor)
+    const doBardo = 'dQw4w9WgXcQ'
+    if (!ehVideoDoYoutube(doBardo)) throw new Error('vídeo inválido no teste')
+    const video = efeito('bardo', 'e', { ordem: 4, fonte: { tipo: 'youtube', video: doBardo } })
+    await montar(motor)
+    await abrirComSons([GRITO, video])
+    const falhas = new Map<string, readonly FalhaNaMesa[]>()
+    const rede = {
+      ...redeFalsa(),
+      falhasDoSom: vi.fn<RedeDosSons['falhasDoSom']>((instancia) => falhas.get(instancia) ?? []),
+      esquecerFalhasDoSom: vi.fn<RedeDosSons['esquecerFalhasDoSom']>((instancia) => {
+        if (falhas.delete(instancia)) avisarFalhaDeSom()
+      }),
+    }
+    await act(async () => desfazer.push(registrarRedeDosSons(rede)))
+    await clicar(botaoDo(GRITO.nome))
+    const [pedido] = rede.tocarSomAoVivo.mock.calls[0] ?? []
+    if (pedido === undefined) throw new Error('o grito não foi à mesa')
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const emitir = (evento: Parameters<Parameters<MotorAoVivo['assinar']>[0]>[0]) => act(async () => ouvinte.atual?.(evento))
+      await emitir({ tipo: 'tocando', instancia: 'grito', loop: false, duracaoS: 30, deslocamentoS: 0, inicioEmMs: performance.now() })
+      falhas.set(pedido.instancia, [{ quem: 'Ana', motivo: 'sem-gesto' }])
+      await act(async () => avisarFalhaDeSom())
+      await act(async () => void vi.advanceTimersByTime(2 * AVISO_DO_SOM_QUE_ACABOU_MS))
+      expect(linhaDo(GRITO.nome), 'soando, o aviso fica').toContain('Não tocou para 1. Ana')
+      await emitir({ tipo: 'terminou', instancia: 'grito', motivo: 'fim' })
+      await act(async () => void vi.advanceTimersByTime(AVISO_DO_SOM_QUE_ACABOU_MS - 1))
+      expect(linhaDo(GRITO.nome), 'acabou agora: ainda dá para ler').toContain('Não tocou para 1. Ana')
+      await act(async () => void vi.advanceTimersByTime(1))
+      expect(container.textContent).not.toContain('Não tocou')
+
+      await clicar(botaoDo(video.nome))
+      await emitir({ tipo: 'recusado', instancia: 'bardo', motivo: 'youtube-bloqueado' })
+      expect(rede.pararSomAoVivo).toHaveBeenCalledTimes(1)
+      expect(linhaDo(video.nome)).toContain('Não tocou para ninguém: este vídeo não toca fora do YouTube.')
+      await clicar(botaoDo(video.nome))
+      expect(container.textContent, 'tocou de novo: outra chance').not.toContain('Não tocou')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

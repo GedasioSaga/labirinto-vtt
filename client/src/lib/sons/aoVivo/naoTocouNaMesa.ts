@@ -18,6 +18,9 @@ export type NaoTocouNaMesa = Readonly<Record<string, readonly FalhaNaMesa[]>>
 /** A tela da mesa (TV) e o jogador que já saiu da lista: não há nome para dizer. */
 export const APARELHO_DA_MESA = 'um aparelho da mesa'
 
+/** O som não tocou em tela nenhuma, nem na do mestre: o YouTube recusou o próprio vídeo. */
+export const TODA_A_MESA = 'toda a mesa'
+
 /** Nomes por motivo; daí em diante, "e mais N". */
 const NOMES_POR_EXTENSO = 4
 
@@ -45,6 +48,8 @@ const comMaiuscula = (texto: string): string => texto.charAt(0).toUpperCase() + 
 /** "Não tocou para 2. Ana: falta um clique na tela do jogo. Bia: o som não abriu lá."; `null` = tocou para todos. */
 export function fraseDeQuemNaoOuviu(falhas: readonly FalhaNaMesa[]): string | null {
   if (falhas.length === 0) return null
+  const deTodos = falhas.find(({ quem }) => quem === TODA_A_MESA)
+  if (deTodos !== undefined) return `Não tocou para ninguém: ${PORQUE[deTodos.motivo]}.`
   const porMotivo = new Map<string, string[]>()
   for (const { quem, motivo } of falhas) {
     const nomes = porMotivo.get(PORQUE[motivo]) ?? []

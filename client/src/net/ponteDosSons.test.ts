@@ -42,6 +42,7 @@ function redeFalsa() {
     volumeDoSom: vi.fn<RedeDosSons['volumeDoSom']>(() => 2),
     precarregarSonsAoVivo: vi.fn<RedeDosSons['precarregarSonsAoVivo']>(() => 2),
     falhasDoSom: vi.fn<RedeDosSons['falhasDoSom']>(() => []),
+    esquecerFalhasDoSom: vi.fn<RedeDosSons['esquecerFalhasDoSom']>(),
     midiasDeSomLiberadas: vi.fn<RedeDosSons['midiasDeSomLiberadas']>(() => []),
     // A rede ganhou a pasta da aventura na F5 (coberta em ponteDosSons.pasta.test.ts).
     mudarPastaDosSons: vi.fn<RedeDosSons['mudarPastaDosSons']>(),

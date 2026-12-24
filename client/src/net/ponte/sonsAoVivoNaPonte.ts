@@ -164,8 +164,9 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
   const esquecerConexaoDosSons = (clientId: string) => {
     janelasDeFalhaDeSom.delete(clientId)
     midiasLiberadas.delete(clientId)
+    // O curto não passa pela reconciliação dos loops: sem isto, "Bia" ficava na linha do som depois de ela sair.
+    if ([...falhasDosSons.values()].filter((falhas) => falhas.delete(clientId)).length > 0) avisarFalhaDeSom()
   }
-
 
   /**
    * O LOOP É ESTADO: quem passou a ser do alvo (entrou, voltou, chegou à cena;
@@ -338,7 +339,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
   const receberSomQueTocou = (clientId: string, { instancia }: SomTocouMessage) => {
     const video = videoDaInstanciaDoLugar(instancia)
     if (video === null) {
-      // O loop da aba Sons que esperava um clique na tela dela e começou.
+      // Da aba Sons: o loop que esperava um clique na tela dela e começou, ou o curto que já passou, com ela agora ouvindo.
       if (falhasDosSons.get(instancia)?.delete(clientId) === true) avisarFalhaDeSom()
       return
     }
@@ -386,6 +387,9 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     volumeDoSom,
     precarregarSonsAoVivo,
     falhasDoSom: (instancia) => [...(falhasDosSons.get(instancia)?.values() ?? [])],
+    esquecerFalhasDoSom: (instancia) => {
+      if (falhasDosSons.delete(instancia)) avisarFalhaDeSom()
+    },
     midiasDeSomLiberadas,
     // F5: o servidor da sala só serve áudio de dentro desta pasta. Sem sala não há a quem contar (a próxima recebe ao registrar).
     mudarPastaDosSons: (pasta) => {

@@ -15,6 +15,7 @@ function rede() {
     volumeDoSom: vi.fn<RedeDosSons['volumeDoSom']>(() => 1),
     precarregarSonsAoVivo: vi.fn<RedeDosSons['precarregarSonsAoVivo']>(() => 1),
     falhasDoSom: vi.fn<RedeDosSons['falhasDoSom']>(() => []),
+    esquecerFalhasDoSom: vi.fn<RedeDosSons['esquecerFalhasDoSom']>(),
     midiasDeSomLiberadas: vi.fn<RedeDosSons['midiasDeSomLiberadas']>(() => []),
     mudarPastaDosSons: vi.fn<RedeDosSons['mudarPastaDosSons']>(),
   } satisfies RedeDosSons

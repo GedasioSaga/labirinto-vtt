@@ -4,7 +4,7 @@ import { criarMotorDoNavegadorComYoutube } from '../lib/sons/aoVivo/motorComYout
 import type { FonteDoSom } from '../lib/sons/biblioteca'
 import { canalDoSomDoMestre, type SomDoMestre } from '../regras/canaisDeSom'
 import { estaCalado, PREFERENCIA_DE_SOM_PADRAO, preferenciaDoCanal, useSomStore } from '../stores/somStore'
-import { destravarAudioAgora, destravarAudioNoPrimeiroGesto } from '../lib/sons/contexto'
+import { destravarAudioAgora, destravarAudioNoPrimeiroGesto, quandoOAudioRodar } from '../lib/sons/contexto'
 import type { MotivoDaFalhaDoSom, SomHostMessage } from '../net/protocol'
 import { criarCarregadorDaSala, type BuscarNaSala } from './carregadorDeSons'
 import type { PlayerConnection, PlayerState } from './playerConnection'
@@ -19,8 +19,8 @@ import type { PlayerConnection, PlayerState } from './playerConnection'
  *  - O que o motor recusa volta ao mestre como `som.falhou` (motivo da lista
  *    fechada): é o "não tocou para N" do botão dele. O loop que espera o gesto
  *    conta `sem-gesto` uma vez (a TV que ninguém tocou ainda); o efeito curto
- *    só conta se o motor o descartar depois dos 2 s. O loop que soa depois do
- *    clique desfaz a conta (`som.tocou`).
+ *    só conta se o motor o descartar depois dos 2 s. O clique desfaz a conta
+ *    (`som.tocou`): o loop soa, e o curto, que já passou, só deixa de faltar.
  *  - Fim de sessão (sala fechada, expulso, aba trocada, erro, socket caído)
  *    para tudo: o mestre não manda nada nesses casos, e a conexão só limpa os
  *    loops guardados, sem avisar quem ouve. Por isso a regra assina o ESTADO.
@@ -158,6 +158,8 @@ export interface DependenciasDosSonsAoVivo {
   destravarAgora?: () => void
   /** Escuta os gestos da página: o toque que o jogador já dá também destrava. */
   destravarNoPrimeiroGesto?: (alvo: EventTarget) => () => void
+  /** Avisa quando o áudio da página passa a rodar (o clique que faltava). */
+  aoDestravar?: (ouvinte: () => void) => () => void
   alvoDoGesto?: EventTarget
 }
 
@@ -189,6 +191,8 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
   /** O que se sabe de cada toque vivo: o loop que espera o gesto conta `sem-gesto` (o curto, só se for descartado). */
   const toques = new Map<string, Pick<SomDoMestre, 'loop' | 'parte'>>()
   const contouSemGesto = new Set<string>()
+  /** Os curtos que o motor descartou por falta de um clique: não voltam a tocar, mas o clique que vier apaga o aviso no mestre. */
+  const curtosSemClique = new Set<string>()
   const ouvintes = new Set<() => void>()
   /**
    * Com Mudo, volume 0 ou o canal deste som desligado ninguém quer ouvir: nem faixinha, nem "não tocou" ao mestre. O
@@ -207,6 +211,11 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
     avisarOuvintes()
   }
 
+  function avisarQueJaOuve(): void {
+    for (const instancia of curtosSemClique) conexao.informarSomTocou(instancia)
+    curtosSemClique.clear()
+  }
+
   const desligarMotor = motor.assinar((evento) => {
     switch (evento.tipo) {
       case 'esperando':
@@ -223,6 +232,8 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
         mudarEspera(evento.instancia, false)
         // O loop que esperava o clique soou: o "não tocou" do mestre deixa de valer para esta tela.
         if (contouSemGesto.delete(evento.instancia)) conexao.informarSomTocou(evento.instancia)
+        // O contexto já rodava e só o `<audio>` pedia o clique (iOS): um som que soa prova que ele veio.
+        avisarQueJaOuve()
         return
       case 'terminou':
         mudarEspera(evento.instancia, false)
@@ -233,17 +244,21 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
         mudarEspera(evento.instancia, false)
         const ninguemQueria = evento.motivo === 'sem-gesto' && calado(evento.instancia)
         toques.delete(evento.instancia)
-        if (!ninguemQueria) conexao.informarSomFalhou(evento.instancia, MOTIVO_DA_FALHA[evento.motivo])
+        if (ninguemQueria) return
+        conexao.informarSomFalhou(evento.instancia, MOTIVO_DA_FALHA[evento.motivo])
+        if (evento.motivo === 'sem-gesto') curtosSemClique.add(evento.instancia)
         return
       }
     }
   })
+  const pararDeEsperarOClique = (deps.aoDestravar ?? quandoOAudioRodar)(avisarQueJaOuve)
   // O Mudo que liga ou desliga mostra ou esconde a faixinha.
   const desligarPreferencia = preferencia.assinarPreferencia(avisarOuvintes)
 
   function pararTudo(): void {
     toques.clear()
     contouSemGesto.clear()
+    curtosSemClique.clear()
     motor.pararTudo()
   }
 
@@ -252,6 +267,7 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
       case 'som.tocar': {
         // Toque novo da instância: conta de novo se esperar.
         contouSemGesto.delete(msg.instancia)
+        curtosSemClique.delete(msg.instancia)
         toques.set(msg.instancia, { loop: msg.loop, parte: msg.parte })
         const fonte: FonteDoSom =
           msg.fonte.tipo === 'youtube'
@@ -264,6 +280,7 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
       }
       case 'som.parar':
         toques.delete(msg.instancia)
+        curtosSemClique.delete(msg.instancia)
         motor.parar(msg.instancia, msg.fadeMs)
         return
       case 'som.pararTudo':
@@ -315,6 +332,7 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
       desligarEstado()
       pararDeDestravar()
       desligarPreferencia()
+      pararDeEsperarOClique()
       desligarMotor()
       motor.desmontar()
       reservas.esvaziar()

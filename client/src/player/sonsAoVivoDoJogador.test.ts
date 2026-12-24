@@ -110,6 +110,7 @@ function sala({ role, elementoRecusaPlay = false, mudo = false, ignorarPreferenc
     ...(ignorarPreferenciaGuardada === undefined ? {} : { ignorarPreferenciaGuardada }),
     destravarAgora: () => contexto.destravarAgora(),
     destravarNoPrimeiroGesto: () => () => undefined,
+    aoDestravar: (ouvinte) => contexto.quandoRodar(ouvinte),
     // A preferência que o instalador escolheu (a do aparelho, ou a fixa da TV) é a que o motor lê.
     criarMotor: (carregar, reservasDoMotor, preferencia = preferenciaDoAparelho) => {
       motor = criarMotorAoVivo<NoFalso>({
@@ -266,7 +267,7 @@ describe('sons ao vivo do jogador: toca o que o mestre manda', () => {
     sons.desinstalar()
   })
 
-  it('efeito curto que esperou o gesto 2 s é descartado e vira "sem-gesto"; o toque depois não o toca', async () => {
+  it('efeito curto que esperou o gesto 2 s é descartado e vira "sem-gesto"; o toque depois não o toca, e diz ao mestre que a tela já ouve', async () => {
     const s = sala()
     s.tocar('som-grito', s.arquivo(2, 1), false)
     expect(s.sons.esperando()).toBe(1)
@@ -274,9 +275,16 @@ describe('sons ao vivo do jogador: toca o que o mestre manda', () => {
     vi.advanceTimersByTime(ESPERA_DO_EFEITO_CURTO_MS)
     expect(s.falhas()).toEqual([{ type: 'som.falhou', instancia: 'som-grito', motivo: 'sem-gesto' }])
     expect(s.sons.esperando()).toBe(0)
+    const ouviu = () => s.socket.sent.filter((m) => m.type === 'som.tocou')
+    expect(ouviu()).toEqual([])
     s.sons.tocarParaOuvir()
     await assentar()
     expect(s.fontesTocadas()).toEqual([])
+    // Sem isto, "Ana: falta um clique na tela do jogo" ficava no mestre depois de ela clicar. Uma vez só.
+    expect(ouviu()).toEqual([{ type: 'som.tocou', instancia: 'som-grito' }])
+    s.sons.tocarParaOuvir()
+    await assentar()
+    expect(ouviu()).toHaveLength(1)
   })
 
   it('recusa do motor vira som.falhou com o motivo da lista fechada, sem a chave', async () => {
