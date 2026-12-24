@@ -33,3 +33,9 @@ export function comQuemEstaDePe(map: MapaDaGrade, grade: GradeDaSala, emPe: read
   const deles = gradeDaSala(map, grade.salaId, { obstaculos })?.ocupada
   return deles === undefined ? grade : { ...grade, reservada: grade.reservada?.map((v, i) => v | deles[i]) ?? deles }
 }
+
+/** Onde está cada um que está de pé na sala, em texto: muda quando um deles entra, sai ou anda dentro dela. */
+export function chaveDeQuemEsta(map: MapaDeQuemEsta & Pick<MapData, 'regions'>, salaId: string): string {
+  const sala = map.regions.find((r) => r.id === salaId)
+  return sala === undefined ? '' : emPeNaSala(map, sala).map((c) => `${c.x},${c.y},${c.largura}`).join(' ')
+}

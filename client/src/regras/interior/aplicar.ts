@@ -16,7 +16,8 @@ import { comAQuantidade } from './quantidadeNaSala'
 import { ehModeloDaRegua } from './regua/comodos'
 import { conferirSala } from './regua/faltas'
 import { saidaCheia } from './outroCaminho'
-import { outraSaida, type OpcoesDaSaida } from './saidaDaVez'
+import { outraSala, type SalaPronta } from './outraSala'
+import type { OpcoesDaSaida } from './saidaDaVez'
 
 /*
  * MOBILIAR UMA SALA (interiores prontos, I3): o mapa com o modelo posto na sala. Puro: a fatia
@@ -31,9 +32,9 @@ export interface PedidoDoInterior {
   readonly salaId: string
   readonly modeloId: string
   readonly modo: ModoDoInterior
-  /** A vez da escolha (`saidaDaVez`). No "Outro", a vez atual: a regra acha a próxima diferente. */
+  /** A vez da escolha (`saidaDaVez`). No "Outro", a vez em que a procura começa. */
   readonly vez: number
-  /** O "Outro": sorteia outro arranjo do mesmo modelo, diferente do da vez atual. */
+  /** O "Outro": a primeira vez, de `vez` em diante, cuja sala pronta difere da que o clique anterior pôs (`outraSala.ts`). */
   readonly outro?: boolean
   /**
    * Os móveis que o clique anterior desta escolha pôs: saem antes (o Outro e a troca de modelo não somam), pelo filtro
@@ -124,20 +125,25 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   // Casa inteira fica com o arranjo dela por quantidade.
   const daRegua = ehModeloDaRegua(modelo.id) ? modelo.id : undefined
   const doArranjo = daRegua === undefined ? opcoes : { ...opcoes, quantidade: undefined }
-  const { vez, arranjo } = pedido.outro === true ? outraSaida(grade, modelo, doArranjo, pedido.vez) : { vez: pedido.vez, arranjo: saidaCheia(grade, modelo, doArranjo, pedido.vez) }
   // A conferência final no mundo (19/12/2026): com os objetos que ficam na sala e, na Casa inteira, entre as zonas.
   const fixos = [...objetosDaSala(troca.map, sala).map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 })), ...emPe]
-  const conferidas = conferirNoMundo(grade, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos).pecas
-  // O MEIO DA SALA (24/12/2026, `meioDaSala.ts`): o pedaço vazio grande demais ganha um grupo que faz sentido ali.
-  const comMeio = comOMeioDaSala(grade, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca: opcoes.epoca, padrao: opcoes.padrao, enfeites: opcoes.enfeites, teto: opcoes.teto, semente: vez, fixos })
-  const naQuantidade = (moveis: readonly PecaPosta[]): PecaPosta[] => daRegua === undefined ? [...moveis] : comAQuantidade(grade, moveis, {
-    modeloId: daRegua, variante: arranjo.variante, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, enfeites: opcoes.enfeites, teto: opcoes.teto, semente: vez, fixos,
-    ...pecasQueFicam(modelo, arranjo.variante),
-    faltas: (pecas) => conferirSala({ mapa: { ...troca.map, props: [...troca.map.props, ...pecas.map((p, n) => movelDaPeca(p, map.grid, `conta-${n}`, piso))] }, salaId: sala.id, modelo: daRegua, epoca: opcoes.epoca ?? EPOCA_PADRAO })?.length ?? 0,
-  })
-  // O ACABAMENTO (22/12/2026, `acabamento/indice.ts`): o que fica em cima dos móveis, já postos e conferidos.
-  const acabadas = acabarNoMundo(grade, comMeio, { modeloId: modelo.id, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, ajustes: opcoes.acabamento, semente: vez, fixos, naQuantidade })
-  const moveis = acabadas.map((peca) => movelDaPeca(peca, map.grid, novoId(), piso))
+  /** A sala inteira na vez `vez`: o arranjo, a conferência, o meio, a quantidade e as coisas em cima. */
+  const naVez = (vez: number): SalaPronta => {
+    const arranjo = saidaCheia(grade, modelo, doArranjo, vez)
+    const conferidas = conferirNoMundo(grade, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos).pecas
+    // O MEIO DA SALA (24/12/2026, `meioDaSala.ts`): o pedaço vazio grande demais ganha um grupo que faz sentido ali.
+    const comMeio = comOMeioDaSala(grade, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca: opcoes.epoca, padrao: opcoes.padrao, enfeites: opcoes.enfeites, teto: opcoes.teto, semente: vez, fixos })
+    const naQuantidade = (moveis: readonly PecaPosta[]): PecaPosta[] => daRegua === undefined ? [...moveis] : comAQuantidade(grade, moveis, {
+      modeloId: daRegua, variante: arranjo.variante, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, enfeites: opcoes.enfeites, teto: opcoes.teto, semente: vez, fixos,
+      ...pecasQueFicam(modelo, arranjo.variante),
+      faltas: (pecas) => conferirSala({ mapa: { ...troca.map, props: [...troca.map.props, ...pecas.map((p, n) => movelDaPeca(p, map.grid, `conta-${n}`, piso))] }, salaId: sala.id, modelo: daRegua, epoca: opcoes.epoca ?? EPOCA_PADRAO })?.length ?? 0,
+    })
+    // O ACABAMENTO (22/12/2026, `acabamento/indice.ts`): o que fica em cima dos móveis, já postos e conferidos.
+    const pecas = acabarNoMundo(grade, comMeio, { modeloId: modelo.id, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, ajustes: opcoes.acabamento, semente: vez, fixos, naQuantidade })
+    return { vez, arranjo, pecas }
+  }
+  const { vez, arranjo, pecas } = pedido.outro === true ? outraSala(naVez, pedido.vez, map.props.filter((p) => doCliqueAnterior.tirados.includes(p.id))) : naVez(pedido.vez)
+  const moveis = pecas.map((peca) => movelDaPeca(peca, map.grid, novoId(), piso))
   return {
     map: { ...troca.map, props: [...troca.map.props, ...moveis] },
     salaId: sala.id,
