@@ -65,6 +65,8 @@
 
 .mg-onde { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
 .mg-nota-pe { margin-top: 14px; }
+/* "O jogador começa no selo" não cabe na metade do livro: quebra em duas linhas, em vez de perder o fim. */
+.mg-bloco .gr-seg__op { white-space: normal; padding-block: 4px; line-height: 1.2; text-wrap: balance; }
 
 @media (prefers-reduced-motion: reduce) {
   .mg-pulsando { animation: none; }
