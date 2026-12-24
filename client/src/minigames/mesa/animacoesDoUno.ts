@@ -1,76 +1,27 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { EventoUno, VisaoUno } from '../../lib/jogosDeMesa/uno'
-import { movimentoReduzido } from '../../lib/primitivosDaTela'
-import { EASE_OUT } from './comum'
+import { DEPOIS_DA_JOGADA_MS, ESCADA_MS, ESCALA_NO_LUGAR, pousar, voar, VOOS, type PecasDoVoo } from './movimentoDasCartas'
 import { tocarSomDasCartas } from './somDasCartas'
 
 /**
  * O movimento da mesa de Uno. A visão traz os `eventos` numerados: a tela
  * mostra os que ainda não mostrou, uma vez cada. A carta jogada sai de onde
  * estava (a mão desta tela ou o lugar de quem jogou) e pousa no descarte; a
- * comprada vai de costas do monte ao lugar de quem comprou. Só `transform` e
- * `opacity`, até 220 ms. Com movimento reduzido, só opacidade.
+ * comprada vai de costas do monte ao lugar de quem comprou. No +2, quem compra
+ * só recebe as cartas quando a jogada já está pousando.
  */
 
-const POUSO_MS = 220
-const VOO_MS = 200
-const ESCADA_MS = 45
-/** No +2, quem compra só recebe as cartas quando a jogada já está pousando: a causa antes do efeito. */
-const DEPOIS_DA_JOGADA_MS = 120
-/** Cartas de costas que voam ao mesmo tempo; comprar 8 mostra 4. */
-export const VOOS = 4
-/** A carta no lugar dos outros é pequena: o voo começa e termina nesse tamanho. */
-const ESCALA_NO_LUGAR = 0.45
-
-export interface PecasDaMesa {
-  mesa: RefObject<HTMLDivElement | null>
+export interface PecasDaMesa extends PecasDoVoo {
   monte: RefObject<HTMLElement | null>
   topo: RefObject<HTMLDivElement | null>
   mao: RefObject<HTMLDivElement | null>
   lugares: RefObject<Map<number, HTMLElement>>
   cartas: RefObject<Map<string, HTMLElement>>
-  voos: RefObject<(HTMLDivElement | null)[]>
   /** Onde estava a carta que esta tela acabou de jogar (o fim do arrasto, ou a mão). */
   saiuDe: RefObject<DOMRect | null>
 }
 
 const maiorN = (visao: VisaoUno): number => visao.eventos[visao.eventos.length - 1]?.n ?? 0
-const meioDe = (r: DOMRect): { x: number; y: number } => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
-
-/** `el` parte de cima de `de` e vai para o próprio lugar; com `atraso`, espera em `de`. */
-function pousar(el: HTMLElement, de: DOMRect, escala: number, atraso = 0): void {
-  if (typeof el.animate !== 'function') return
-  const tempo: KeyframeAnimationOptions = { duration: POUSO_MS, delay: atraso, fill: 'backwards', easing: EASE_OUT }
-  if (movimentoReduzido()) {
-    el.animate([{ opacity: 0 }, { opacity: 1 }], tempo)
-    return
-  }
-  const la = meioDe(de)
-  const ca = meioDe(el.getBoundingClientRect())
-  // O posto da carta no leque é um transform: o caminho entra na frente dele, nos dois quadros, para ele valer até o fim.
-  const quadro = (x: number, y: number, tamanho: number): Keyframe => ({ transform: `translate(${x}px, ${y}px) ${el.style.transform} scale(${tamanho})` })
-  el.animate([quadro(la.x - ca.x, la.y - ca.y, escala), quadro(0, 0, 1)], tempo)
-}
-
-function voar(pecas: PecasDaMesa, de: DOMRect, para: DOMRect, quantas: number, atraso: number): void {
-  const mesa = pecas.mesa.current
-  if (mesa === null || movimentoReduzido()) return
-  const base = mesa.getBoundingClientRect()
-  const [a, b] = [meioDe(de), meioDe(para)]
-  const ponto = (p: { x: number; y: number }, escala: number): string => `translate(${p.x - base.left}px, ${p.y - base.top}px) translate(-50%, -50%) scale(${escala})`
-  for (let i = 0; i < Math.min(quantas, VOOS); i += 1) {
-    const el = pecas.voos.current[i]
-    if (!el || typeof el.animate !== 'function') continue
-    el.animate(
-      [
-        { opacity: 1, transform: ponto(a, 1) },
-        { opacity: 1, transform: ponto(b, ESCALA_NO_LUGAR), offset: 0.85 },
-        { opacity: 0, transform: ponto(b, ESCALA_NO_LUGAR) },
-      ],
-      { duration: VOO_MS, delay: atraso + i * ESCADA_MS, easing: EASE_OUT },
-    )
-  }
-}
 
 function somDo(evento: EventoUno): Parameters<typeof tocarSomDasCartas>[0] | null {
   if (evento.tipo === 'jogou') return 'jogar'

@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
+import type { IdDoJogo } from '../../lib/jogosDeMesa/index'
 import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
 import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, plural, textoDoConfronto } from './comum'
 import { MesaDeDomino } from './MesaDeDomino'
+import { MesaDeTruco } from './MesaDeTruco'
 import { MesaDeUno } from './MesaDeUno'
 import { TabuleiroDamas } from './TabuleiroDamas'
 import { TabuleiroXadrez } from './TabuleiroXadrez'
 import { classes } from '../../lib/primitivosDaTela'
-import { maosDoUno, propsDoTabuleiro, type TabuleiroNoFio } from './visaoNoFio'
+import { maosDoTruco, maosDoUno, propsDoTabuleiro, type TabuleiroNoFio } from './visaoNoFio'
 import './mesa.css'
 import './seloDoChat.css'
 
@@ -44,10 +46,20 @@ export interface PropsDaJanela {
   onMinimizar?: (minimizada: boolean) => void
 }
 
+/** Os jogos de cartas usam a janela larga: a mão precisa de espaço. */
+const DE_CARTAS: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['uno', 'truco'])
+
+/** Espera-se algo desta tela? No Truco a dupla inteira responde ao pedido, e a vez aponta só um. */
+function ehComigo(estado: JogoDeMesaEstadoMessage): boolean {
+  if (estado.vez === null || estado.lugar === null) return false
+  return estado.vez === estado.lugar || (estado.jogo === 'truco' && (estado.lances?.length ?? 0) > 0)
+}
+
 function textoDaVez(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio | null): string {
   if (estado.vez === null) return 'Partida encerrada'
   if (tabuleiro?.jogo === 'uno' && tabuleiro.visao.fimDaRodada !== null) return 'Fim da rodada'
-  if (estado.vez === estado.lugar) return 'Sua vez'
+  if (tabuleiro?.jogo === 'truco' && tabuleiro.visao.fimDaMao !== null) return 'Fim da mão'
+  if (ehComigo(estado)) return tabuleiro?.jogo === 'truco' && tabuleiro.visao.pedido !== null ? 'Responda ao pedido' : 'Sua vez'
   return `Vez de ${nomeDoLugar(estado.nomes, estado.vez)}`
 }
 
@@ -58,7 +70,7 @@ export function PilulaDaPartida({ estado, onReabrir }: { estado: JogoDeMesaEstad
   const vez = textoDaVez(estado, tabuleiro)
   return (
     <button type="button" className="jm-pilula" aria-label={`Reabrir ${nomeDoJogo}, ${textoDoConfronto(estado.jogo, estado.nomes)}: ${vez}`} onClick={onReabrir}>
-      <span className={classes('jm-pilula-ponto', estado.vez !== null && estado.vez === estado.lugar && 'jm-pilula-ponto--minha')} aria-hidden="true" />
+      <span className={classes('jm-pilula-ponto', ehComigo(estado) && 'jm-pilula-ponto--minha')} aria-hidden="true" />
       <span className="jm-pilula-jogo">{nomeDoJogo}</span>
       <span className="jm-pilula-vez">{vez}</span>
     </button>
@@ -85,6 +97,9 @@ function Tabuleiro(props: { tabuleiro: TabuleiroNoFio; estado: JogoDeMesaEstadoM
   if (tabuleiro.jogo === 'damas') return <TabuleiroDamas visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
   if (tabuleiro.jogo === 'uno') {
     return <MesaDeUno visao={tabuleiro.visao} lances={tabuleiro.lances} conectados={estado.conectados} maosAbertas={maosDoUno(maos, tabuleiro.visao.lugares)} {...comuns} />
+  }
+  if (tabuleiro.jogo === 'truco') {
+    return <MesaDeTruco visao={tabuleiro.visao} lances={tabuleiro.lances} conectados={estado.conectados} maosAbertas={maosDoTruco(maos, tabuleiro.visao.lugares)} {...comuns} />
   }
   return <MesaDeDomino visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
 }
@@ -116,6 +131,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   const podeFechar = tabuleiro === null || !sentado || acabou
   // Com três ou mais nas cartas, quem sai deixa o lugar vazio e os outros continuam.
   const seguemSemMim = tabuleiro?.jogo === 'uno' && tabuleiro.visao.sairam.filter((saiu) => !saiu).length > 2
+  const derrota = estado.jogo === 'truco' && estado.nomes.length > 2 ? 'conta como derrota da sua dupla' : 'conta como derrota'
   const sair = seguemSemMim ? 'Sair da partida' : 'Desistir'
   // F8: quem caiu no meio da partida. O host segura o lugar; aqui só avisa.
   const lugaresCaidos = acabou ? [] : estado.nomes.flatMap((_, i) => (estado.conectados?.[i] === false ? [i] : []))
@@ -140,7 +156,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   }
 
   return (
-    <section className={classes('jm-raiz jm-janela', estado.jogo === 'uno' && 'jm-janela--cartas')} aria-label={`${nomeDoJogo}: ${textoDoConfronto(estado.jogo, estado.nomes)}`}>
+    <section className={classes('jm-raiz jm-janela', DE_CARTAS.has(estado.jogo) && 'jm-janela--cartas')} aria-label={`${nomeDoJogo}: ${textoDoConfronto(estado.jogo, estado.nomes)}`}>
       <header className="jm-janela-topo">
         <div className="jm-janela-titulos">
           <h2 className="jm-janela-titulo">{nomeDoJogo}</h2>
@@ -187,7 +203,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
       )}
       {confirmando && podeDesistir && (
         <div className="jm-confirmar" role="alertdialog" aria-label={seguemSemMim ? 'Sair da partida' : 'Desistir da partida'}>
-          <p>{seguemSemMim ? 'Sair da partida? Você perde o lugar e os pontos, e os outros continuam.' : 'Desistir da partida? Ela acaba agora e conta como derrota.'}</p>
+          <p>{seguemSemMim ? 'Sair da partida? Você perde o lugar e os pontos, e os outros continuam.' : `Desistir da partida? Ela acaba agora e ${derrota}.`}</p>
           <div className="jm-acoes">
             <button
               type="button"

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
 import { JOGO_DE_MESA_REF_DO_MESTRE, type ConvidavelNaMesa, type JogoNaMesa } from '../../net/protocoloDoJogoDeMesa'
-import { jogaEmDupla, OPCOES_DO_JOGO, plural, textoDoConfronto } from './comum'
+import { jogaEmDupla, OPCOES_DO_JOGO, PESSOAS_POSSIVEIS, plural, textoDoConfronto } from './comum'
 import './mesa.css'
 
 /**
@@ -41,12 +41,14 @@ export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, onDesafiar, onCa
   const sozinhos = escolhidos.filter((r) => r !== parceiro)
   const ordem = emDupla && parceiro !== null ? [sozinhos[0] ?? '', parceiro, sozinhos[1] ?? ''] : escolhidos
   const regras = jogo === null ? undefined : OPCOES_DO_JOGO[jogo.id]
-  const cabe = jogo !== null && total >= jogo.min && total <= jogo.max
+  const possiveis = jogo === null ? undefined : PESSOAS_POSSIVEIS[jogo.id]
+  const cabe = jogo !== null && total >= jogo.min && total <= jogo.max && (possiveis?.includes(total) ?? true)
 
   let dica = ''
   if (jogo === null) dica = 'Escolha o jogo.'
   else if (total < jogo.min) dica = `${jogo.nome}: escolha mais ${plural(jogo.min - total, 'adversário', 'adversários')}.`
   else if (total > jogo.max) dica = `${jogo.nome} é para até ${jogo.max} pessoas: tire ${plural(total - jogo.max, 'adversário', 'adversários')}.`
+  else if (!cabe) dica = `${jogo.nome} é para ${possiveis?.join(' ou ')} pessoas: ponha ou tire alguém.`
 
   const alternar = (ref: string): void => setEscolhidos((lista) => (lista.includes(ref) ? lista.filter((r) => r !== ref) : [...lista, ref]))
 

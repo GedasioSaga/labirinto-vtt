@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CORES_DO_UNO, type CorDoUno, type LanceUno, type VisaoUno } from '../../lib/jogosDeMesa/uno'
 import { classes } from '../../lib/primitivosDaTela'
-import { useMovimentoDoUno, VOOS, type PecasDaMesa } from './animacoesDoUno'
+import { useMovimentoDoUno, type PecasDaMesa } from './animacoesDoUno'
 import { CartaDoUno, COR_NA_TELA, CostasDaCarta, nomeDaCarta, SimboloDaCor } from './cartaDoUno'
 import { CartaoDoFim, juntarNomes, nomeDoLugar, plural, type PropsDoJogoDeMesa } from './comum'
 import { maoArrumada } from './leque'
-import { MaoDoUno } from './MaoDoUno'
+import { VOOS } from './movimentoDasCartas'
+import { MaoEmLeque } from './MaoEmLeque'
 import { dicaDaVez, relatoDaMesa } from './relatoDoUno'
 import { feltroDoDomino, madeiraDaMoldura } from './texturas'
 import './uno.css'
@@ -186,7 +187,14 @@ export function MesaDeUno({ visao, lances, nomes, lugar, encerrada, onLance, onF
               </button>
             )}
           </div>
-          <MaoDoUno mao={visao.minhaMao} servem={servem} minhaVez={minhaVez} comprada={visao.comprada} caixa={mao} cartas={cartas} onJogar={jogar} />
+          <MaoEmLeque
+            mao={maoArrumada(visao.minhaMao).map((c) => ({ chave: c, nome: nomeDaCarta(c), desenho: <CartaDoUno carta={c} />, destaque: visao.comprada === c }))}
+            servem={servem}
+            minhaVez={minhaVez}
+            caixa={mao}
+            cartas={cartas}
+            onJogar={jogar}
+          />
         </>
       )}
       {maosAbertas !== undefined && <MaosAbertas maos={maosAbertas} nomes={nomes} sairam={visao.sairam} />}

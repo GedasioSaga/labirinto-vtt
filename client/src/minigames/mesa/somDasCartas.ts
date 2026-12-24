@@ -9,7 +9,7 @@ import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
  * de vezes por partida. Seguem o volume e o mudo do canal "Efeitos".
  */
 
-export type SomDasCartas = 'jogar' | 'comprar' | 'dar' | 'suaVez' | 'grito' | 'bateu'
+export type SomDasCartas = 'jogar' | 'comprar' | 'dar' | 'suaVez' | 'grito' | 'bateu' | 'truco' | 'aceito'
 
 /** O papel deslizando: ruído num passa-banda que sobe devagar e some. */
 function deslize(inicio: number, pico: number): Voz[] {
@@ -31,6 +31,20 @@ export const RECEITAS_DAS_CARTAS: Readonly<Record<SomDasCartas, readonly Voz[]>>
   grito: [
     { fonte: 'osc', forma: 'sine', hzIni: 880, inicio: 0, ataque: 0.004, duracao: 0.34, pico: 0.06 },
     { fonte: 'osc', forma: 'sine', hzIni: 2428, inicio: 0, ataque: 0.003, duracao: 0.16, pico: 0.018 },
+  ],
+  // O tapa na mesa de quem pede truco: madeira grave, o estalo da palma e o latão que treme um instante.
+  truco: [
+    { fonte: 'osc', forma: 'sine', hzIni: 132, hzFim: 58, inicio: 0, ataque: 0.003, duracao: 0.24, pico: 0.26 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.002, duracao: 0.07, pico: 0.13, filtro: { tipo: 'lowpass', hz: 900 } },
+    { fonte: 'osc', forma: 'triangle', hzIni: 220, inicio: 0.03, ataque: 0.008, duracao: 0.3, pico: 0.035, filtro: { tipo: 'lowpass', hz: 1600 } },
+    { fonte: 'osc', forma: 'triangle', hzIni: 311.13, inicio: 0.03, ataque: 0.008, duracao: 0.26, pico: 0.028, filtro: { tipo: 'lowpass', hz: 1600 } },
+  ],
+  // Quem aceita responde com dois nós dos dedos na madeira.
+  aceito: [
+    { fonte: 'osc', forma: 'sine', hzIni: 210, hzFim: 140, inicio: 0, ataque: 0.002, duracao: 0.07, pico: 0.11 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.002, duracao: 0.025, pico: 0.045, filtro: { tipo: 'lowpass', hz: 1400 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 230, hzFim: 150, inicio: 0.13, ataque: 0.002, duracao: 0.08, pico: 0.12 },
+    { fonte: 'ruido', inicio: 0.13, ataque: 0.002, duracao: 0.025, pico: 0.05, filtro: { tipo: 'lowpass', hz: 1400 } },
   ],
   bateu: [
     { fonte: 'osc', forma: 'triangle', hzIni: 293.66, inicio: 0, ataque: 0.01, duracao: 0.3, pico: 0.05, filtro: { tipo: 'lowpass', hz: 2000 } },

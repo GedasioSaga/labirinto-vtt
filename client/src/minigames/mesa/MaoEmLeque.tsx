@@ -1,10 +1,10 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { classes } from '../../lib/primitivosDaTela'
-import { CartaDoUno, nomeDaCarta } from './cartaDoUno'
-import { maoArrumada, postosDoLeque } from './leque'
+import { postosDoLeque } from './leque'
 
 /**
- * A mão desta tela, em leque na borda de baixo. As cartas que servem ficam
+ * A mão desta tela, em leque na borda de baixo, a mesma em todo jogo de cartas:
+ * quem chama dá as cartas já na ordem e desenhadas. As que servem ficam
  * levantadas. Joga-se com um clique ou arrastando para a mesa; a carta segue o
  * ponteiro direto no elemento, sem redesenhar o resto. Com o teclado, as setas
  * andam pela mão e Enter joga.
@@ -25,20 +25,27 @@ interface Arrasto {
   andou: boolean
 }
 
+export interface CartaNaMao {
+  /** Única na mão. */
+  chave: string
+  nome: string
+  desenho: ReactNode
+  destaque?: boolean
+}
+
 export interface PropsDaMao {
-  mao: readonly string[]
+  mao: readonly CartaNaMao[]
   /** As que dá para jogar agora. */
   servem: ReadonlySet<string>
   /** É a vez desta tela: as que não servem escurecem. */
   minhaVez: boolean
-  comprada: string | null
   caixa: RefObject<HTMLDivElement | null>
   cartas: RefObject<Map<string, HTMLElement>>
   /** `de` = onde a carta estava na tela, para o movimento sair dali. */
-  onJogar: (carta: string, de: DOMRect) => void
+  onJogar: (chave: string, de: DOMRect) => void
 }
 
-export function MaoDoUno({ mao, servem, minhaVez, comprada, caixa, cartas, onJogar }: PropsDaMao) {
+export function MaoEmLeque({ mao, servem, minhaVez, caixa, cartas, onJogar }: PropsDaMao) {
   const [largura, setLargura] = useState(LARGURA_PADRAO)
   const [focada, setFocada] = useState<string | null>(null)
   const arrasto = useRef<Arrasto | null>(null)
@@ -54,7 +61,7 @@ export function MaoDoUno({ mao, servem, minhaVez, comprada, caixa, cartas, onJog
     return () => olho.disconnect()
   }, [caixa])
 
-  const ordem = useMemo(() => maoArrumada(mao), [mao])
+  const ordem = mao.map((c) => c.chave)
   const postos = postosDoLeque(ordem.length, largura, LARGURA_DA_CARTA)
   const noPosto = (i: number): string => {
     const p = postos[i]
@@ -104,7 +111,7 @@ export function MaoDoUno({ mao, servem, minhaVez, comprada, caixa, cartas, onJog
 
   return (
     <div className={classes('un-mao', minhaVez && 'un-mao--vez')} ref={caixa} role="group" aria-label={`Sua mão: ${ordem.length === 1 ? '1 carta' : `${ordem.length} cartas`}`}>
-      {ordem.map((carta, i) => {
+      {mao.map(({ chave: carta, nome, desenho, destaque }, i) => {
         const serve = servem.has(carta)
         return (
           <button
@@ -114,10 +121,10 @@ export function MaoDoUno({ mao, servem, minhaVez, comprada, caixa, cartas, onJog
               if (el === null) cartas.current.delete(carta)
               else cartas.current.set(carta, el)
             }}
-            className={classes('un-carta', serve && 'un-carta--serve', minhaVez && !serve && 'un-carta--fora', comprada === carta && 'un-carta--comprada')}
+            className={classes('un-carta', serve && 'un-carta--serve', minhaVez && !serve && 'un-carta--fora', destaque === true && 'un-carta--destaque')}
             style={{ transform: noPosto(i) }}
             data-carta={carta}
-            aria-label={nomeDaCarta(carta)}
+            aria-label={nome}
             aria-disabled={!serve}
             tabIndex={carta === comTab ? 0 : -1}
             onFocus={() => setFocada(carta)}
@@ -132,7 +139,7 @@ export function MaoDoUno({ mao, servem, minhaVez, comprada, caixa, cartas, onJog
             }}
           >
             <span className="un-carta-corpo">
-              <CartaDoUno carta={carta} />
+              {desenho}
             </span>
           </button>
         )

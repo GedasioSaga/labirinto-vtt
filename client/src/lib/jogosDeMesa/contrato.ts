@@ -6,7 +6,7 @@
  * rede. O sorteio, quando existe (dominó, cartas), vem só da semente de `comecar`.
  */
 
-export type IdDoJogo = 'xadrez' | 'damas' | 'domino' | 'uno'
+export type IdDoJogo = 'xadrez' | 'damas' | 'domino' | 'uno' | 'truco'
 
 export interface Resultado {
   /** Lugares que ganharam. Vazio em empate. Em duplas, os dois da dupla. */

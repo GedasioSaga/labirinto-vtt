@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { domino } from '../../lib/jogosDeMesa/domino'
 import type { IdDoJogo, OpcaoDoJogo, OpcoesDaPartida, Resultado } from '../../lib/jogosDeMesa/index'
+import { OPCOES_DO_TRUCO, truco } from '../../lib/jogosDeMesa/truco'
 import { OPCOES_DO_UNO } from '../../lib/jogosDeMesa/uno'
 import { classes, movimentoReduzido } from '../../lib/primitivosDaTela'
 import type { RespostaAoConvite } from '../../net/protocoloDoJogoDeMesa'
@@ -52,12 +53,15 @@ export function juntarNomes(lista: readonly string[]): string {
   return `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`
 }
 
-export const NOME_DO_JOGO: Record<IdDoJogo, string> = { xadrez: 'Xadrez', damas: 'Damas', domino: 'Dominó', uno: 'Uno' }
+export const NOME_DO_JOGO: Record<IdDoJogo, string> = { xadrez: 'Xadrez', damas: 'Damas', domino: 'Dominó', uno: 'Uno', truco: 'Truco' }
 
 /** As regras da casa que quem desafia liga e desliga; jogo fora daqui não tem nenhuma. */
-export const OPCOES_DO_JOGO: Partial<Record<IdDoJogo, readonly OpcaoDoJogo[]>> = { uno: OPCOES_DO_UNO }
+export const OPCOES_DO_JOGO: Partial<Record<IdDoJogo, readonly OpcaoDoJogo[]>> = { uno: OPCOES_DO_UNO, truco: OPCOES_DO_TRUCO }
 
-const DUPLAS_COM: Partial<Record<IdDoJogo, readonly number[]>> = { domino: domino.duplasCom }
+const DUPLAS_COM: Partial<Record<IdDoJogo, readonly number[]>> = { domino: domino.duplasCom, truco: truco.duplasCom }
+
+/** O jogo que pula um número entre o mínimo e o máximo (o Truco é de 2 ou de 4); fora daqui, todos valem. */
+export const PESSOAS_POSSIVEIS: Partial<Record<IdDoJogo, readonly number[]>> = { truco: truco.lugaresPossiveis }
 
 /** Com esse número de pessoas o jogo é de duplas (0 e 2 contra 1 e 3)? */
 export function jogaEmDupla(jogo: IdDoJogo, pessoas: number): boolean {
@@ -150,8 +154,8 @@ export function BlocoDaVez({ vez, nomes, lugar }: { vez: number | null; nomes: r
  * Cartão de fim sobre o tabuleiro: quem venceu, o motivo do motor e os pontos
  * de cada um (`dosPontos` diz do que são: no dominó, os que ficaram na mão). "Ver a mesa" some com o cartão só nesta tela.
  */
-export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly string[]; lugar: number | null; onFechar?: () => void; dosPontos?: string }) {
-  const { resultado, nomes, lugar, onFechar, dosPontos = ' na mão' } = props
+export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly string[]; lugar: number | null; onFechar?: () => void; dosPontos?: string; unidade?: readonly [string, string] }) {
+  const { resultado, nomes, lugar, onFechar, dosPontos = ' na mão', unidade: [um, varios] = ['ponto', 'pontos'] } = props
   const [dispensado, setDispensado] = useState(false)
   const camada = useRef<HTMLDivElement>(null)
   const cartao = useRef<HTMLDivElement>(null)
@@ -177,7 +181,7 @@ export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly strin
               {resultado.pontos.map((pontos, l) => (
                 <tr key={l} className={classes(resultado.vencedores.includes(l) && 'jm-venceu')}>
                   <td>{nomeDoLugar(nomes, l)}</td>
-                  <td>{plural(pontos, 'ponto', 'pontos')}{dosPontos}</td>
+                  <td>{plural(pontos, um, varios)}{dosPontos}</td>
                 </tr>
               ))}
             </tbody>

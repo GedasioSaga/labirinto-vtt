@@ -471,7 +471,7 @@
   opacity: 0.42;
 }
 
-.un-carta--comprada > .un-carta-corpo {
+.un-carta--destaque > .un-carta-corpo {
   box-shadow: 0 0 0 3px var(--lb-color-brass-bright);
 }
 
