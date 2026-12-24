@@ -4,6 +4,7 @@ import { deveAvisarJogadoresDBT, useBatalhaDBTStore } from '../stores/batalhaDBT
 import { deveAvisarJogadores, useBatalhaStore } from '../stores/batalhaStore'
 import { periodoDaSessao, subscribeToServedScenes, useAdventureStore } from '../stores/adventureStore'
 import { useCondicoesPropriasStore } from '../stores/condicoesPropriasStore'
+import { useCorpoPorPadrao } from '../stores/corpoNaTelaPadraoStore'
 import { mapChangeCause, useMapStore } from '../stores/mapStore'
 import { subscribeToPlayerWorldChanges } from '../stores/playerWorldSubscription'
 import { useRpgStore } from '../stores/rpgStore'
@@ -84,6 +85,8 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
       }),
     [],
   )
+  // O CORPO NA TELA por padrão: guardar ou esquecer muda a tela das jogadoras da aventura que ainda não escolheu.
+  useEffect(() => useCorpoPorPadrao.subscribe(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
   // O mestre trocou Dia/Tarde/Noite: o período e a visão da noite chegam na hora, numa mensagem só.
   useEffect(
     () =>

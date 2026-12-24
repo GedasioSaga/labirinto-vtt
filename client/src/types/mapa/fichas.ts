@@ -127,7 +127,7 @@ export interface CondicaoPropria {
   origem?: OrigemDaCondicao
   /**
    * O CORPO NA TELA (PLANO.md das mecânicas novas, §2): o efeito na tela de quem joga com a ficha, se o mestre o
-   * ligou em Grupo › O corpo na tela. Ausente = nenhum. Lido em `lerCondicaoPropria`; torto some.
+   * ligou em Cena › O corpo na tela. Ausente = nenhum. Lido em `lerCondicaoPropria`; torto some.
    */
   efeitoNaTela?: EfeitoNaTela
   /**

@@ -20,6 +20,17 @@
 /* Com a margem, o nome do nível não cabe ao lado dos três botões: ele vai em cima, como no ruído e no estilo do mapa. */
 .gr-paginas__vida .lb-alarme__nivel { flex-direction: column; align-items: stretch; }
 
+/*
+ * O corpo na tela: uma ficha só, no meio das chaves da cena. O resumo traz até três nomes, que ao lado do título o
+ * espremiam: aqui ele fica embaixo do título, e a altura é a mesma aberta e fechada.
+ */
+.gr-paginas__corpo { padding-block: 0; margin: 14px 0 0; }
+.gr-paginas__corpo .gr-ficha__cab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 9px; row-gap: 1px; align-content: center; min-height: 48px; }
+.gr-paginas__corpo .gr-ficha__med, .gr-paginas__corpo .gr-ficha__seta { grid-row: 1 / span 2; }
+.gr-paginas__corpo .gr-ficha__seta { grid-column: 3; }
+.gr-paginas__corpo .gr-ficha.gr-e-aberta .gr-ficha__tit { grid-row: 1 / span 2; }
+.gr-paginas__corpo .gr-ficha__resumo { grid-column: 2; grid-row: 2; max-width: none; }
+
 /* Fechada, depois do recolher (200 ms), o miolo sai da pintura: some da tela de
    verdade, e não só fica transparente atrás de uma altura zero. Ao abrir ele
    volta na hora, antes de a altura crescer. */

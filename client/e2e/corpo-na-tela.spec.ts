@@ -9,8 +9,8 @@ import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { medir, TAREFA_LONGA_MS } from './helpers/medirNaJornada'
 
 /**
- * O CORPO NA TELA (PLANO.md §2), na mesa da rotina (a gente de fundo ligada): o mestre liga o efeito em Grupo › O corpo
- * na tela e põe "Envenenado" na ficha da Bia pelo livro; só a tela da Bia fica verde (a da Ana, não). Depois, as
+ * O CORPO NA TELA (PLANO.md §2), na mesa da rotina (a gente de fundo ligada): o mestre liga o efeito em Cena › O corpo
+ * na tela (na página Grupo até 24/12/2026) e põe "Envenenado" na ficha da Bia pelo livro; só a tela da Bia fica verde (a da Ana, não). Depois, as
  * provas por efeito: o gráfico a cada 0,1 s, a folha de contato de 12 quadros, o p95 com tudo ligado e o movimento
  * reduzido. Vida baixa e bêbado acendem por condições do mestre já postas na ficha dela (só a chave da campanha
  * é clicada aqui).
@@ -43,12 +43,17 @@ test.afterEach(async () => {
   await fecharAsJogadoras()
 })
 
-function grupo(mestre: Page): Locator {
-  return mestre.locator('#lb-rail-panel-room')
+/** A ficha "O corpo na tela" da página Cena, aberta. */
+async function fichaDoCorpo(mestre: Page): Promise<Locator> {
+  await abrirPaginaDoLivro(mestre, 'Cena')
+  const ficha = mestre.locator('[data-secao="corpo-na-tela"]')
+  const cabecalho = ficha.locator('.gr-ficha__cab')
+  if ((await cabecalho.getAttribute('aria-expanded')) !== 'true') await cabecalho.click()
+  return ficha
 }
 
 async function chave(mestre: Page, rotulo: 'Vida baixa' | 'Veneno' | 'Bêbado', ligada: boolean): Promise<void> {
-  const caixa = grupo(mestre).getByRole('checkbox', { name: rotulo, exact: true })
+  const caixa = (await fichaDoCorpo(mestre)).getByRole('checkbox', { name: rotulo, exact: true })
   await caixa.scrollIntoViewIfNeeded()
   if (ligada) await caixa.check()
   else await caixa.uncheck()
@@ -278,7 +283,7 @@ test('o corpo na tela: o mestre liga e põe Envenenado; só a jogadora da ficha 
   const rede = await mestreAbreAMesa(mestre, { arquivos: discoComAsCondicoes(), aventura: AVENTURA_DA_ROTINA, codigo: 'CORPO1', guardaAsGravacoes: false })
   const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: 'Bia', viewport: TELA, espera: ESPERA })
   const ana = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-ana', nome: 'Ana', viewport: TELA, espera: ESPERA })
-  await expect.poll(() => grupo(mestre).innerText(), { timeout: ESPERA }).toContain('Ana')
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain('Ana')
   await mestreAtribui(mestre, 'Bia', 'Ficha Bia')
   await mestreAtribui(mestre, 'Ana', 'Ficha Ana')
   await expect(bia.locator('canvas').first()).toBeVisible({ timeout: ESPERA })
@@ -376,7 +381,7 @@ test('o corpo na tela: o mestre liga e põe Envenenado; só a jogadora da ficha 
   await chave(mestre, 'Veneno', true)
   await chave(mestre, 'Vida baixa', true)
   await chave(mestre, 'Bêbado', true)
-  const secaoDoMestre = grupo(mestre).locator('section.lb-corpo')
+  const secaoDoMestre = (await fichaDoCorpo(mestre)).locator('.lb-corpo')
   await secaoDoMestre.scrollIntoViewIfNeeded()
   await secaoDoMestre.screenshot({ path: `${PROVAS}/10-mestre-corpo-na-tela.png` })
   await bia.locator('button.pp-toggle[aria-expanded="false"]').click()

@@ -180,7 +180,7 @@ export const LISTA_DA_FABRICA: readonly CondicaoDeFabrica[] = [
     [{ tipo: 'pagar', como: 'e', paga: 'acao', atr: 'agilidade', cd: 12 }, { tipo: 'dano', dano: 'gelo' }],
   ),
   // O CORPO NA TELA (15/12/2026, PLANO.md das mecânicas novas §2): a vista balança. Nada na luta (só a nota): o efeito
-  // é da tela de quem joga e só acende com o Bêbado ligado em Grupo › O corpo na tela.
+  // é da tela de quem joga e só acende com o Bêbado ligado em Cena › O corpo na tela.
   { ...fabricada('bebado', 'Bêbado', 'negativa', 'Amarelo', 'estrela', [nota('A vista balança.')], ATE_TIRAR, [SAI_COM_CURA]), efeitoNaTela: 'balanco' },
   fabricada('regenerando', 'Regenerando', 'positiva', 'Verde', 'coracao', [vez({ faz: 'da', v: 15 })], turnos(3)),
   fabricada('fortalecido', 'Fortalecido', 'positiva', 'Laranja', 'sobe', [atributo('forca', { faz: 'soma', v: 20 }), danoCura({ cauV: 10 })], turnos(3)),

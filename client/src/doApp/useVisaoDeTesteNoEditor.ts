@@ -11,6 +11,7 @@ import { hostWorldOf, periodoDaSessao, useAdventureStore } from '../stores/adven
 import { useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { useBatalhaStore } from '../stores/batalhaStore'
 import { mundoComAsCondicoesCriadas } from '../stores/condicoesPropriasStore'
+import { corpoNaTelaQueVale } from '../stores/corpoNaTelaPadraoStore'
 import { useCronometroStore } from '../stores/cronometroStore'
 import { mundoComAGenteDaVida } from '../stores/vidaStore'
 import { mundoComOsRastros } from '../stores/rastrosStore'
@@ -43,7 +44,7 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
       getPeriodo: () => periodoDaSessao(useAdventureStore.getState()),
       getPassagem: passagemDaCena,
       getHoraDoSol: () => horaDoSolDaAventura(useAdventureStore.getState().adventure),
-      getCorpoNaTela: () => useAdventureStore.getState().adventure?.corpoNaTela ?? null,
+      getCorpoNaTela: () => corpoNaTelaQueVale(useAdventureStore.getState().adventure) ?? null,
       // A LISTA "AO ACIONAR" no teste lê os estados, os relógios e os sons da mesa de verdade; grava só na camada.
       automacao: {
         estados: () => useAdventureStore.getState().adventure?.estados ?? [],

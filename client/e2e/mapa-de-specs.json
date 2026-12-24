@@ -440,7 +440,21 @@
       ],
       "specs": [
         "task-jornada-sombras.spec.ts",
-        "task-jornada-sol.spec.ts"
+        "task-jornada-sol.spec.ts",
+        "task-jornada-sol-no-periodo.spec.ts"
+      ]
+    },
+    {
+      "area": "corpo-na-tela",
+      "fontes": [
+        "client/src/regras/corpoNaTela.ts",
+        "client/src/components/CorpoNaTelaSection.tsx",
+        "client/src/components/livro/CorpoNaTelaDaCena.tsx",
+        "client/src/stores/corpoNaTelaPadraoStore.ts"
+      ],
+      "specs": [
+        "corpo-na-tela.spec.ts",
+        "task-jornada-sol-no-periodo.spec.ts"
       ]
     },
     {

@@ -11,7 +11,7 @@ const OPCOES: readonly OpcaoDaPeca<ValorDoEfeito>[] = [
   { valor: 'balanco', rotulo: 'A vista balança (bêbado)' },
 ]
 
-export const EFEITO_NA_TELA_HINT = 'Muda a tela de quem joga com a ficha, se o efeito estiver ligado em Grupo › O corpo na tela.'
+export const EFEITO_NA_TELA_HINT = 'Muda a tela de quem joga com a ficha, se o efeito estiver ligado em Cena › O corpo na tela.'
 
 /** A condição com o efeito trocado; "Nenhum" tira a chave (a condição de antes volta igual). */
 export function comEfeitoNaTela(condicao: CondicaoPropria, efeito: EfeitoNaTela | undefined): CondicaoPropria {
