@@ -1,8 +1,10 @@
+import { useId } from 'react'
 import type { GridSettings, GridShape } from '../types/map'
 import type { SnapTargetKind, SnapTargets } from '../pixi/grid'
 import { GridShapePicker } from './GridShapePicker'
 import { Toggle } from './Toggle'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
+import { MotivoDeEstarParado } from './controleParado/ControleParado'
 import { useTelhadosNoEditor } from '../stores/telhadosNoEditor'
 import { useParedesTortas } from '../stores/paredesTortas'
 import { useMapStore } from '../stores/mapStore'
@@ -44,21 +46,17 @@ export interface GridControlsProps {
   onGridSettingsChange: (patch: Partial<GridSettings>) => void
 }
 
-export type GridQuickTogglesProps = Pick<
-  GridControlsProps,
-  'showGrid' | 'onShowGridChange' | 'snapTargets' | 'onSnapTargetChange'
->
+export type GridQuickTogglesProps = Pick<GridControlsProps, 'snapTargets' | 'onSnapTargetChange'>
 
 /**
- * Acesso rápido da grade: "Mostrar grade" e o snap por alvo. São os
- * interruptores que se mexe durante a edição, então ficam no painel; o resto
- * da grade (formato, cor, opacidade, espessura, estilo) é configuração do
- * mapa e fica em `GridControls`.
+ * Acesso rápido da grade: o snap por alvo, que se mexe durante a edição e por
+ * isso fica no painel. "Mostrar grade" e a aparência dela são configuração do
+ * mapa e ficam juntas em `GridControls` (24/12/2026): a cor de uma grade
+ * escondida parecia não fazer nada.
  */
-export function GridQuickToggles({ showGrid, onShowGridChange, snapTargets, onSnapTargetChange }: GridQuickTogglesProps) {
+export function GridQuickToggles({ snapTargets, onSnapTargetChange }: GridQuickTogglesProps) {
   return (
     <div className="lb-quick-toggles" role="group" aria-label="Grade">
-      <Toggle label="Mostrar grade" checked={showGrid} onChange={onShowGridChange} />
       {SNAP_TARGET_ORDER.map((kind) => (
         <Toggle
           key={kind}
@@ -136,11 +134,21 @@ export function TransparenteDosTelhados() {
   )
 }
 
-/** Formato e estilo visual da grade (visibilidade e snap: `GridQuickToggles`). */
-export function GridControls({ gridShape, onGridShapeChange, gridSettings, onGridSettingsChange }: GridControlsProps) {
+/**
+ * Mostrar a grade, o formato e a aparência dela (o snap: `GridQuickToggles`).
+ * Escondida, a aparência fica parada com o motivo; o formato segue valendo,
+ * porque o snap e as distâncias também o usam.
+ */
+export function GridControls({ showGrid, onShowGridChange, gridShape, onGridShapeChange, gridSettings, onGridSettingsChange }: GridControlsProps) {
+  const motivoId = useId()
   return (
     <section className="lb-section">
       <h2 className="lb-eyebrow">Grade</h2>
+
+      <Toggle label="Mostrar grade" checked={showGrid} onChange={onShowGridChange} describedBy={showGrid ? undefined : motivoId} />
+      {!showGrid && (
+        <MotivoDeEstarParado id={motivoId}>Grade escondida. Ligue &quot;Mostrar grade&quot; para mudar a cor, a opacidade, a espessura e o estilo.</MotivoDeEstarParado>
+      )}
 
       <div className="lb-field">
         <span className="lb-label">Formato</span>
@@ -154,6 +162,7 @@ export function GridControls({ gridShape, onGridShapeChange, gridSettings, onGri
         <CampoDeCorComPipeta
           id="lb-grid-color"
           value={gridSettings.color}
+          disabled={!showGrid}
           onChange={(cor) => onGridSettingsChange({ color: cor })}
         />
       </div>
@@ -173,6 +182,7 @@ export function GridControls({ gridShape, onGridShapeChange, gridSettings, onGri
           max={1}
           step={0.05}
           value={gridSettings.opacity}
+          disabled={!showGrid}
           onChange={(event) => onGridSettingsChange({ opacity: Number(event.target.value) })}
         />
       </div>
@@ -192,6 +202,7 @@ export function GridControls({ gridShape, onGridShapeChange, gridSettings, onGri
           max={6}
           step={1}
           value={gridSettings.lineWidth}
+          disabled={!showGrid}
           onChange={(event) => onGridSettingsChange({ lineWidth: Number(event.target.value) })}
         />
       </div>
@@ -205,6 +216,7 @@ export function GridControls({ gridShape, onGridShapeChange, gridSettings, onGri
               type="button"
               role="radio"
               aria-checked={gridSettings.lineStyle === value}
+              disabled={!showGrid}
               className="lb-seg__option"
               onClick={() => onGridSettingsChange({ lineStyle: value })}
             >

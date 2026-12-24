@@ -17,12 +17,12 @@
 // Tudo é medido por PIXEL, nas duas telas, lendo a foto do que aparece: nada
 // de store, nada de `showGrid` lido por evaluate. A régua é a mesma nos dois
 // meios (SVG da prévia e canvas do editor) e tem controle positivo: antes de
-// julgar, a jornada vira "Mostrar grade" na página Cena do livro e exige que a
+// julgar, a jornada vira "Mostrar grade" nas Configurações do mapa e exige que a
 // régua acuse as linhas num estado e não no outro. Régua que não acusa nada com
 // a grade ligada é régua cega, e aí o vermelho seria do teste, não do app.
 import { test, expect, type Page, type Locator } from '@playwright/test'
-import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { canvasDoMapa } from './helpers/canvasDoMapa'
+import { virarGrade } from './helpers/mostrarGrade'
 
 test.use({ trace: 'off', video: 'off' })
 
@@ -165,14 +165,11 @@ test('a prévia da criação promete a mesma grade que o editor entrega', async 
   const linhasColuna = contarLinhas(await luminancias(page, fotoEditor, COLUNA_EDITOR))
   const editorTemGrade = linhasEditor >= LINHAS_MIN
 
-  // CONTROLE POSITIVO, antes de julgar qualquer coisa: virar "Mostrar grade" na
-  // página Cena tem de mudar a resposta da mesma régua, no mesmo canvas e com o
+  // CONTROLE POSITIVO, antes de julgar qualquer coisa: virar "Mostrar grade" nas
+  // Configurações do mapa tem de mudar a resposta da mesma régua, no mesmo canvas e com o
   // mesmo limiar: linhas nas duas faixas com a grade ligada, nenhuma grade com ela
   // desligada. Se não mudar, o vermelho lá embaixo seria cegueira da régua.
-  await abrirPaginaDoLivro(page, 'Cena')
-  const interruptorGrade = page.locator('label.lb-switch', { hasText: 'Mostrar grade' })
-  await expect(interruptorGrade).toBeVisible()
-  await interruptorGrade.locator('.lb-switch__track').click()
+  await virarGrade(page, !editorTemGrade)
   await esperarTelaParar(canvas)
   const fotoVirada = await canvas.screenshot()
   const linhasViradas = contarLinhas(await luminancias(page, fotoVirada, FAIXA_EDITOR))
@@ -194,7 +191,7 @@ test('a prévia da criação promete a mesma grade que o editor entrega', async 
 
   // Devolve a tela ao estado em que o usuário a recebeu, e confere que a
   // leitura de antes não era um quadro velho.
-  await interruptorGrade.locator('.lb-switch__track').click()
+  await virarGrade(page, editorTemGrade)
   await esperarTelaParar(canvas)
   const linhasDeVolta = await linhasNaFaixa(page, canvas, FAIXA_EDITOR)
   expect(

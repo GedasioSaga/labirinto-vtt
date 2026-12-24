@@ -30,6 +30,7 @@ import {
 import type { PlayerPanelProps } from './painel/props'
 import { MedalhaDaFicha, SignOutButton, UnreadDot, inicialDoNome } from './painel/pecasPequenas'
 import { PECAS_DE_BATALHA, mapActionHint } from './painel/acoesNoMapa'
+import { CaixaDaGrade } from './painel/CaixaDaGrade'
 
 // Os ajustes guardados e os tipos do painel moram em `painel/`; quem os importa daqui não muda.
 export {
@@ -108,6 +109,7 @@ export function PlayerPanel({
   characters,
   characterColor,
   settings,
+  gradeDoMestre = true,
   onSettingsChange,
   onFocusToken,
   signalArmed,
@@ -811,10 +813,7 @@ export function PlayerPanel({
                   onChange={changeBrightness}
                 />
               </div>
-              <label className="pp-check">
-                <input type="checkbox" checked={settings.showGrid} onChange={(e) => onSettingsChange({ ...settings, showGrid: e.target.checked })} />
-                <span>Grade</span>
-              </label>
+              <CaixaDaGrade ligada={settings.showGrid} doMestre={gradeDoMestre} onMudar={(showGrid) => onSettingsChange({ ...settings, showGrid })} />
               <label className="pp-check">
                 <input type="checkbox" checked={settings.showNames} onChange={(e) => onSettingsChange({ ...settings, showNames: e.target.checked })} />
                 <span>Nomes</span>

@@ -30,3 +30,14 @@ export function ControleParado({ children, botao, aoResolver, controle }: Contro
     </div>
   )
 }
+
+/** O mesmo aviso sem botão: a chave que resolve já está ali do lado, ou não há o que resolver. `id` = o `describedBy` do controle. */
+export function MotivoDeEstarParado({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <div className="lb-parado">
+      <p id={id} role="status">
+        {children}
+      </p>
+    </div>
+  )
+}

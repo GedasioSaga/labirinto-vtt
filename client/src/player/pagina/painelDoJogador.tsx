@@ -57,6 +57,7 @@ export function painelDoJogador(ctx: EntradaDePainelDoJogador) {
       characters={characters}
       characterColor={OWN_TOKEN_CSS}
       settings={settings}
+      gradeDoMestre={state.map.showGrid}
       onSettingsChange={changeSettings}
       onFocusToken={focusToken}
       onFocusPoint={(point) => focusOnPoint(point.x, point.y)}

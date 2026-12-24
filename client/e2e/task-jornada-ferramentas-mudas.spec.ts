@@ -19,8 +19,8 @@
 // fica em x >= 340 e 120 <= y <= 680.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
-import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { pickTool } from './helpers/tools'
+import { conferirGrade } from './helpers/mostrarGrade'
 
 type Rgb = [number, number, number]
 
@@ -271,12 +271,11 @@ test('mapa recém-criado com grade quadrada já abre mostrando a grade e o limit
   await page.waitForSelector('canvas')
   await page.waitForTimeout(500)
   await cameraUmParaUm(page)
-  await abrirPaginaDoLivro(page, 'Cena')
 
   const box = await caixaDoCanvas(page)
 
   // 1) O interruptor que a pessoa NÃO deveria precisar mexer já está ligado.
-  await expect.soft(page.getByLabel('Mostrar grade'), 'o mapa novo abre com "Mostrar grade" desligado').toBeChecked()
+  await conferirGrade(page, true, 'o mapa novo abre com "Mostrar grade" desligado')
 
   // 2) Há linha de grade desenhada: faixa horizontal atravessando a divisa de
   //    quadros em x = 8 * 64 = 512 (fora do painel lateral). Com a grade

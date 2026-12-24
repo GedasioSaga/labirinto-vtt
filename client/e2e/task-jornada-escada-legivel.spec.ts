@@ -29,8 +29,8 @@
 // centroide de tinta), como a mira do mestre sai do que ele enxerga.
 import { test, expect, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
-import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { canvasDoMapa } from './helpers/canvasDoMapa'
+import { virarGrade } from './helpers/mostrarGrade'
 
 /** O que `locator.screenshot()` devolve — sem @types/node no tsconfig dos e2e. */
 type Foto = Awaited<ReturnType<ReturnType<Page['locator']>['screenshot']>>
@@ -301,11 +301,8 @@ test('o mestre sabe pela TELA que aquilo é uma escada e para que lado ela vai, 
   // O mapa abre encaixado entre os livros (uns 42%); as medidas em px desta jornada valem a 100%.
   await page.keyboard.press('Control+0')
   await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
-  // O mapa novo nasce com a grade à mostra (26/11/2026); as linhas dela contariam como tinta. O mestre a desliga na página Cena.
-  await abrirPaginaDoLivro(page, 'Cena')
-  const grade = page.locator('label.lb-switch', { hasText: 'Mostrar grade' })
-  await grade.locator('.lb-switch__track').click()
-  await expect(grade.getByRole('checkbox')).not.toBeChecked()
+  // O mapa novo nasce com a grade à mostra (26/11/2026); as linhas dela contariam como tinta. O mestre a desliga nas Configurações do mapa.
+  await virarGrade(page, false)
   const caixa = await canvasDoMapa(page).boundingBox()
   if (!caixa) throw new Error('canvas sem bounding box')
   const naTela = (x: number, y: number) => ({ x: caixa.x + x, y: caixa.y + y })

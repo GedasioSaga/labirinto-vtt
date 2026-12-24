@@ -7,7 +7,7 @@
 //
 // A RESPOSTA DELE: "Ele herda e pergunta, além de da para desligar nas
 // configurações." Esta jornada fixa o "herda" e o "pergunta":
-//   - o mestre desliga a grade em Esta cena > Camadas > Mostrar grade;
+//   - o mestre desliga a grade em Configurações do mapa > Mostrar grade;
 //   - desenha uma Sala, põe uma escada que desce dentro dela;
 //   - na ficha "Para onde leva" da escada, desmarca "Trazer as paredes do
 //     prédio" e clica "Criar andar de baixo";
@@ -22,6 +22,7 @@ import { abrirOMenuInicial } from './helpers/menuInicial'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { mostrarColunaDireita } from './helpers/colunaDireita'
 import { pickTool } from './helpers/tools'
+import { conferirGrade, virarGrade } from './helpers/mostrarGrade'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -162,12 +163,8 @@ test('andar novo: herda a grade desligada e, sem "Trazer as paredes do prédio",
   await page.getByRole('button', { name: 'Criar mapa', exact: true }).click()
   await page.waitForSelector('canvas')
 
-  // 1. Desliga a grade em Esta cena > Camadas > Mostrar grade.
-  await abrirCamadas(page)
-  const grade = page.getByRole('checkbox', { name: 'Mostrar grade' })
-  await expect(grade, 'o mapa novo nasce com a grade ligada').toBeChecked()
-  await grade.click()
-  await expect(grade).not.toBeChecked()
+  // 1. Desliga a grade em Configurações do mapa > Mostrar grade.
+  await virarGrade(page, false)
 
   // 2. Uma Sala e, dentro dela, uma escada que desce.
   const box = await page.locator('canvas').first().boundingBox()
@@ -217,8 +214,8 @@ test('andar novo: herda a grade desligada e, sem "Trazer as paredes do prédio",
   await expect.poll(() => estaDestacada(entrada), { message: `clicar em "${andar}" deveria abri-lo`, timeout: ESPERA }).toBe(true)
 
   // Sem grade (herdou a de cima), sem paredes nem Sala, com a escada par.
+  await conferirGrade(page, false, 'o andar novo herda a grade desligada')
   await abrirCamadas(page)
-  await expect(page.getByRole('checkbox', { name: 'Mostrar grade' }), 'o andar novo herda a grade desligada').not.toBeChecked({ timeout: ESPERA })
   await expect(linhaDaCamada(page, 'Paredes'), 'sem "Trazer as paredes do prédio", o andar nasce sem paredes').toHaveText(/^Paredes\s*0$/, { timeout: ESPERA })
   await expect(linhaDaCamada(page, 'Salas'), 'nem a Sala do prédio vem junto').toHaveText(/^Salas\s*0$/)
   await expect(linhaDaCamada(page, 'Escadas'), 'a escada par liga os andares e fica').toHaveText(/^Escadas\s*1$/)

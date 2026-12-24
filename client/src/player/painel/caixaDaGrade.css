@@ -1,0 +1,12 @@
+/* A caixa parada da Visão e o motivo dela, embaixo (`CaixaDaGrade.tsx`). */
+.pp-check:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pp-check__motivo {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.8;
+}

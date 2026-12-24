@@ -8,6 +8,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
+import { virarGrade } from './helpers/mostrarGrade'
 
 async function resetMap(page: Page) {
   await page.evaluate(async () => {
@@ -150,13 +151,10 @@ test('4. interruptores rápidos da grade dentro de Camadas mudam a store', async
   // Mapa novo nasce com a grade à vista (qualidade de vida de 26/11/2026, 039f5bc91).
   expect(await getGridState(page)).toEqual({ showGrid: true, snapTargets: { token: false, wall: false, prop: false } })
 
-  // O input do Toggle fica visualmente escondido (Toggle.tsx); mesmo `force` dos outros specs.
-  const showGrid = quick.getByRole('checkbox', { name: 'Mostrar grade', exact: true })
-  await expect(showGrid).toBeChecked()
+  // "Mostrar grade" mora nas Configurações do mapa, junto da aparência dela.
   for (const ligada of [false, true]) {
-    await showGrid.click({ force: true })
+    await virarGrade(page, ligada)
     await expect.poll(async () => (await getGridState(page)).showGrid).toBe(ligada)
-    await expect(showGrid).toBeChecked({ checked: ligada })
   }
 
   const snapCases = [

@@ -82,7 +82,6 @@ Parte de: editor com aventura, Selecionar, nada selecionado. Vai para: Página C
 | Chão do mapa: Cor do chão | textbox "Cor do chão" | (livro do mestre) > clicar tab "Cena" > clicar button "Chão do mapa" | (do bloco) |
 | Chão do mapa: conta-gotas da cor | button "Pegar do mapa a cor do chão" | (livro do mestre) > clicar tab "Cena" > clicar button "Chão do mapa" | (do bloco) |
 | Chão do mapa: Contorno | checkbox "Contorno" | (livro do mestre) > clicar tab "Cena" > clicar button "Chão do mapa" | (do bloco) |
-| Camadas: Mostrar grade | checkbox "Mostrar grade" | (livro do mestre) > clicar tab "Cena" > clicar button "Camadas" | (do bloco) |
 | Camadas: Grudar Token no centro | checkbox "Grudar Token no centro" | (livro do mestre) > clicar tab "Cena" > clicar button "Camadas" | (do bloco) |
 | Camadas: Grudar Parede na grade | checkbox "Grudar Parede na grade" | (livro do mestre) > clicar tab "Cena" > clicar button "Camadas" | (do bloco) |
 | Camadas: Grudar Objeto na grade | checkbox "Grudar Objeto na grade" | (livro do mestre) > clicar tab "Cena" > clicar button "Camadas" | (do bloco) |
@@ -469,7 +468,7 @@ Parte de: token selecionado no mapa. Vai para: Cabeça da ficha: retrato ou meda
 
 ### Ficha do token
 
-Parte de: token selecionado no mapa. Vai para: Página Ficha: Tipo de ficha, Nome, Condições, No mapa, Levar para outra cena, cartões de Comportamento (feito). Fatia: 9.
+Parte de: token selecionado no mapa. Vai para: Página Ficha: Tipo de ficha, Nome, Condições, No mapa, Enviar para cena, cartões de Comportamento (feito). Fatia: 9.
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
@@ -948,6 +947,7 @@ Parte de: diálogo aberto pela engrenagem. Vai para: Mesmo diálogo, casca nova 
 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
+| Mostrar grade | checkbox "Mostrar grade" | (tela) | (do bloco) |
 | Formato da grade | radiogroup "Formato da grade" | (tela) | (do bloco) |
 | Cor da grade | textbox "Cor da grade" | (tela) | (do bloco) |
 | Opacidade | slider "Opacidade" | (tela) | (do bloco) |
@@ -1108,7 +1108,7 @@ Parte de: Ana jogando na Cripta, ficha aberta. Vai para: Seg Ações · Mochila 
 | Controle | Nome acessível | Caminho hoje | Vai para |
 |---|---|---|---|
 | Seguir | button "Seguir" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Ações" | (do bloco) |
-| Mandar para… | button "Mandar para…" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Ações" | (do bloco) |
+| Enviar para cena | button "Enviar para cena" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Ações" | (do bloco) |
 | Ver tela de Ana | button "Ver tela de Ana" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Ações" | (do bloco) |
 | Dar o que o grupo viu | button "Dar o que o grupo viu" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Ações" | (do bloco) |
 | Passar o mapa de Ana a | combobox "Passar o mapa de Ana a" | (livro da mesa) > clicar button "/Ana — jogando/" > clicar radio "Ações" | (do bloco) |
@@ -1202,7 +1202,7 @@ Parte de: jogador no celular, painel aberto. Vai para: Folha com abas: "No mapa"
 | Endireitar na sala ou parede solta | só com traço torto; coberto no desenho |
 | Abrir para o corredor (no "Mais ações" da ficha da sala desde a fatia 15) | só com corredor a abrir ou parede encostando na borda da sala; task-abrir-para-o-corredor.spec.ts abre o vão pelo item do menu, e CabecaDaSelecao.abrirCorredor.test.tsx cobre o item apagado com o motivo (sala travada, secreta, uma linha só) |
 | Marcas dos jogadores (MarcasDaCena) | só com marcas deixadas por jogadores |
-| Visto por / Ninguém vê (abaixo do tipo de ficha), Levar para outra cena (ficha), Rotina e Luzes (cartões de Comportamento) do token | pedem sala aberta, outra cena ou Estado do mundo com valores; PropertiesPanel.ficha.test.tsx abre Rotina e Luzes |
+| Visto por / Ninguém vê (abaixo do tipo de ficha), Enviar para cena (ficha), Rotina e Luzes (cartões de Comportamento) do token | pedem sala aberta, outra cena ou Estado do mundo com valores; PropertiesPanel.ficha.test.tsx abre Rotina e Luzes |
 | Vida do token (Vida atual, Vida máxima, Jogadores veem a barra) | saiu da ficha do token na fatia 9 (D); desde a fatia 10 a barra no mapa lê o HP da ficha do sistema ligada no cartão "Personagem" (o ajuste é na própria ficha: "Abrir ficha" > HP). Mestre vê sempre; jogador vê a das fichas de jogador e das que controla, só a proporção. A vida antiga fica no arquivo sem uso. task-jornada-barra-de-vida.spec.ts cobre |
 | Livro de regras (página Mesa; e Grupo com a sala fechada) | só com sistema de RPG que tem livro |
 | Divisor "Altura das Cenas" (coluna da direita) | saiu na fatia 4: as Cenas viraram uma página do livro da mesa e não há mais altura a repartir; a chave guardada sai do aparelho |

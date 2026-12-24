@@ -195,7 +195,6 @@ export const BLOCOS: readonly Bloco[] = [
       l('Chão do mapa: Cor do chão', ['textbox', 'Cor do chão'], marcador('Cena'), b('Chão do mapa')),
       l('Chão do mapa: conta-gotas da cor', b('Pegar do mapa a cor do chão'), marcador('Cena'), b('Chão do mapa')),
       l('Chão do mapa: Contorno', cx('Contorno'), marcador('Cena'), b('Chão do mapa')),
-      l('Camadas: Mostrar grade', cx('Mostrar grade'), marcador('Cena'), b('Camadas')),
       l('Camadas: Grudar Token no centro', cx('Grudar Token no centro'), marcador('Cena'), b('Camadas')),
       l('Camadas: Grudar Parede na grade', cx('Grudar Parede na grade'), marcador('Cena'), b('Camadas')),
       l('Camadas: Grudar Objeto na grade', cx('Grudar Objeto na grade'), marcador('Cena'), b('Camadas')),
@@ -317,7 +316,7 @@ export const BLOCOS: readonly Bloco[] = [
     tela: 'mestre', titulo: 'Ficha do token', estado: 'token selecionado no mapa', escopo: 'esquerda',
     // Esc depois de cada linha: na sub-ficha de um cartão ele volta à ficha (o cartão seguinte fica à vista); fora dela, larga a seleção, que o preparo refaz.
     preparo: { ...sel('token', 't1'), escape: true },
-    vai: 'Página Ficha: Tipo de ficha, Nome, Condições, No mapa, Levar para outra cena, cartões de Comportamento (feito)', fatia: '9',
+    vai: 'Página Ficha: Tipo de ficha, Nome, Condições, No mapa, Enviar para cena, cartões de Comportamento (feito)', fatia: '9',
     linhas: [
       ...todos([cx('Ficha de NPC'), cx('Ficha de jogador')]),
       ...todos([['textbox', 'Nome'], rg('Nome para os jogadores')]),
@@ -525,7 +524,7 @@ export const BLOCOS: readonly Bloco[] = [
   {
     tela: 'mestre', titulo: 'Configurações do mapa', estado: 'diálogo aberto pela engrenagem', escopo: 'pagina', preparo: { abrir: b('Configurações do mapa') },
     vai: 'Mesmo diálogo, casca nova com navegação vertical', fatia: '20',
-    linhas: todos([rg('Formato da grade'), ['textbox', 'Cor da grade'], ['slider', 'Opacidade'], ['slider', 'Espessura'], rg('Estilo da linha da grade'), ['heading', 'Alinhar grade à imagem'], ['spinbutton', 'Unidades por casa'], ['textbox', 'Unidade'], ['spinbutton', 'Casas decimais'], ['combobox', 'Modo de medição'], ['spinbutton', 'Passo máximo (casas)'], cx('Fichas ocupam espaço'), ['spinbutton', 'Largura (casas)'], ['spinbutton', 'Altura (casas)'], b('Aplicar 30 × 20'), ['textbox', 'Texto de chegada'], cx('Rostos só de perto'), ['spinbutton', 'Casas'], b('Escolher sistema…')]),
+    linhas: todos([cx('Mostrar grade'), rg('Formato da grade'), ['textbox', 'Cor da grade'], ['slider', 'Opacidade'], ['slider', 'Espessura'], rg('Estilo da linha da grade'), ['heading', 'Alinhar grade à imagem'], ['spinbutton', 'Unidades por casa'], ['textbox', 'Unidade'], ['spinbutton', 'Casas decimais'], ['combobox', 'Modo de medição'], ['spinbutton', 'Passo máximo (casas)'], cx('Fichas ocupam espaço'), ['spinbutton', 'Largura (casas)'], ['spinbutton', 'Altura (casas)'], b('Aplicar 30 × 20'), ['textbox', 'Texto de chegada'], cx('Rostos só de perto'), ['spinbutton', 'Casas'], b('Escolher sistema…')]),
   },
   {
     tela: 'mestre', titulo: 'Configurar cena', estado: 'diálogo aberto pela engrenagem da cena (livro da mesa, página Cenas)', escopo: 'pagina', preparo: { abrir: b('Configurar Cripta'), abrirDe: { escopo: 'direita', gatilho: marcador('Cenas') } },
@@ -637,7 +636,7 @@ export const BLOCOS: readonly Bloco[] = [
     tela: 'mestre-com-jogadores', titulo: 'Grupo: ficha de Ana, cada parte do seg', estado: 'Ana jogando na Cripta, ficha aberta', escopo: 'direita', dentro: ['group', 'Ficha de Ana'],
     vai: 'Seg Ações · Mochila · Visão · Ficha dentro da ficha aberta', fatia: '5',
     linhas: [
-      ...todos([b('Seguir'), b('Mandar para…'), b('Ver tela de Ana'), b('Dar o que o grupo viu'), ['combobox', 'Passar o mapa de Ana a'], b('Dar um mapa a Ana'), b('Emprestar como ajudante…'), b('Expulsar')], b('/Ana — jogando/'), ['radio', 'Ações']),
+      ...todos([b('Seguir'), b('Enviar para cena'), b('Ver tela de Ana'), b('Dar o que o grupo viu'), ['combobox', 'Passar o mapa de Ana a'], b('Dar um mapa a Ana'), b('Emprestar como ajudante…'), b('Expulsar')], b('/Ana — jogando/'), ['radio', 'Ações']),
       ...todos([b('Dar item a Ana'), b('Moedas de Ana'), b('Propor troca a Ana')], b('/Ana — jogando/'), ['radio', 'Mochila']),
       ...todos([['slider', 'Raio de visão'], ['slider', 'Fator de visão'], b('Revelar planta'), b('Reiniciar a névoa')], b('/Ana — jogando/'), ['radio', 'Visão']),
       ...todos([b('Remover Guerreira'), b('Atribuir token')], b('/Ana — jogando/'), ['radio', 'Ficha']),
@@ -693,7 +692,7 @@ export const FORA_DO_ESPECIFICADO: readonly (readonly [string, string])[] = [
     'só com corredor a abrir ou parede encostando na borda da sala; task-abrir-para-o-corredor.spec.ts abre o vão pelo item do menu, e CabecaDaSelecao.abrirCorredor.test.tsx cobre o item apagado com o motivo (sala travada, secreta, uma linha só)',
   ],
   ['Marcas dos jogadores (MarcasDaCena)', 'só com marcas deixadas por jogadores'],
-  ['Visto por / Ninguém vê (abaixo do tipo de ficha), Levar para outra cena (ficha), Rotina e Luzes (cartões de Comportamento) do token', 'pedem sala aberta, outra cena ou Estado do mundo com valores; PropertiesPanel.ficha.test.tsx abre Rotina e Luzes'],
+  ['Visto por / Ninguém vê (abaixo do tipo de ficha), Enviar para cena (ficha), Rotina e Luzes (cartões de Comportamento) do token', 'pedem sala aberta, outra cena ou Estado do mundo com valores; PropertiesPanel.ficha.test.tsx abre Rotina e Luzes'],
   [
     'Vida do token (Vida atual, Vida máxima, Jogadores veem a barra)',
     'saiu da ficha do token na fatia 9 (D); desde a fatia 10 a barra no mapa lê o HP da ficha do sistema ligada no cartão "Personagem" (o ajuste é na própria ficha: "Abrir ficha" > HP). Mestre vê sempre; jogador vê a das fichas de jogador e das que controla, só a proporção. A vida antiga fica no arquivo sem uso. task-jornada-barra-de-vida.spec.ts cobre',

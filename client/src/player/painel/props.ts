@@ -41,6 +41,8 @@ export interface PlayerPanelProps {
   /** Cor CSS da bolinha: a mesma do token do jogador no canvas. */
   characterColor: string
   settings: PlayerViewSettings
+  /** O mestre mostra a grade deste mapa? Sem ela, a caixa "Grade" fica parada e diz isso. Ausente = mostra. */
+  gradeDoMestre?: boolean
   onSettingsChange: (settings: PlayerViewSettings) => void
   /**
    * Centralizar a ficha. `animate`: o pedido veio do dedo ou do mouse, e a câmera

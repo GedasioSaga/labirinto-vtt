@@ -35,7 +35,7 @@ export interface LayersPanelProps {
   onOpacity: (id: CamadaId, opacidade: number, gesto: string) => void
   /** Criar, renomear, ordenar e apagar. Ausente = a lista é só de leitura (sem alça nem "Nova camada"). */
   modelo?: AcoesDoModelo
-  /** Linha de acesso rápido acima da lista (hoje: Mostrar grade / Grudar). */
+  /** Linha de acesso rápido acima da lista (hoje: Grudar na grade). */
   quickToggles?: ReactNode
   /** Aninhado na linha Chão: as camadas de pincel ("Camadas do chão"), com os controles de hoje. */
   chao?: ReactNode

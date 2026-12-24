@@ -13,7 +13,7 @@
 // MEDIDO em 22/09/2026, no código de hoje:
 //   - clicar no TÍTULO "Camadas" (um <button>) e apertar W FUNCIONA — virou
 //     controle abaixo. O que reproduz o achado 10 é clicar no interruptor
-//     "Mostrar grade", o primeiro controle da seção CAMADAS: ele é um
+//     "Grudar Token no centro", o primeiro controle da seção CAMADAS: ele é um
 //     <input type="checkbox">, e `isEditableTarget` (`src/lib/keymap.ts`)
 //     trata TODO INPUT como campo de texto, então `resolveShortcut` devolve
 //     null para a letra;
@@ -141,24 +141,24 @@ test('CONTROLE: depois de clicar no título CAMADAS (um botão do painel), W já
   })
 })
 
-test('(a) depois de clicar no interruptor "Mostrar grade" do painel CAMADAS, W põe a Parede na mão', async ({ page }) => {
+test('(a) depois de clicar no interruptor "Grudar Token no centro" do painel CAMADAS, W põe a Parede na mão', async ({ page }) => {
   test.setTimeout(60_000)
   await expect(botaoDaParede(page)).not.toHaveAttribute('aria-pressed', 'true')
 
   // O gesto do passeio: a pessoa mexe no painel CAMADAS e, sem voltar ao mapa,
   // aperta W. O interruptor é uma caixa de marcar, não um campo de texto.
   await abrirPaginaDoLivro(page, 'Cena')
-  const interruptor = page.getByRole('group', { name: 'Grade' }).getByText('Mostrar grade', { exact: true })
+  const interruptor = page.getByRole('group', { name: 'Grade' }).getByText('Grudar Token no centro', { exact: true })
   await interruptor.scrollIntoViewIfNeeded()
   await interruptor.hover()
   await page.waitForTimeout(80)
   await interruptor.click()
-  await expect(page.getByRole('checkbox', { name: 'Mostrar grade' }), 'o clique não chegou ao interruptor da grade').toBeFocused()
+  await expect(page.getByRole('checkbox', { name: 'Grudar Token no centro' }), 'o clique não chegou ao interruptor da grade').toBeFocused()
   await page.keyboard.press('w')
 
   await expect(
     botaoDaParede(page),
-    'W depois de clicar no interruptor "Mostrar grade" (caixa de marcar, não campo de texto) não pôs a Parede na mão',
+    'W depois de clicar no interruptor "Grudar Token no centro" (caixa de marcar, não campo de texto) não pôs a Parede na mão',
   ).toHaveAttribute('aria-pressed', 'true', { timeout: TELA_MS })
 })
 

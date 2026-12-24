@@ -26,9 +26,9 @@
  *     não escala com o raio: num raio grande os lados retos aparecem.
  */
 import { test, expect, type Page } from '@playwright/test'
-import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { desligarAsSombras } from './helpers/sombrasDaCena'
 import { pickTool } from './helpers/tools'
+import { virarGrade } from './helpers/mostrarGrade'
 
 test.use({ trace: 'off', video: 'off' })
 
@@ -329,14 +329,10 @@ const RECORTE_CIRCULO = {
 
 /**
  * O mapa novo nasce com a grade à mostra, e ela clareia quando o primeiro chão aparece: entre as duas
- * fotos as linhas mudariam de cor e entrariam na silhueta. O mestre a desliga na página Cena.
+ * fotos as linhas mudariam de cor e entrariam na silhueta. O mestre a desliga nas Configurações do mapa.
  */
 async function esconderGrade(page: Page): Promise<void> {
-  await abrirPaginaDoLivro(page, 'Cena')
-  const grade = page.locator('label.lb-switch', { hasText: 'Mostrar grade' })
-  await expect(grade.getByRole('checkbox')).toBeChecked()
-  await grade.locator('.lb-switch__track').click()
-  await expect(grade.getByRole('checkbox')).not.toBeChecked()
+  await virarGrade(page, false)
 }
 
 async function fotografarCirculo(page: Page): Promise<Foto> {

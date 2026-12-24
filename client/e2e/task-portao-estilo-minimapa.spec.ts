@@ -40,6 +40,7 @@ import { enterEditor } from './helpers/enterEditor'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { desligarAsSombras } from './helpers/sombrasDaCena'
+import { virarGrade } from './helpers/mostrarGrade'
 
 /** Fundo do mapa novo — `lib/mapFactory.ts:createEmptyMap` (`background.src`). */
 const COR_DO_FUNDO = '#2b2b2b'
@@ -118,8 +119,7 @@ async function arrastar(page: Page, de: { x: number; y: number }, para: { x: num
 
 /** A grade nasce ligada e passa por cima do chão: as medidas são do fundo, da parede e do chão, não dela. */
 async function desligarAGrade(page: Page): Promise<void> {
-  await abrirPaginaDoLivro(page, 'Cena')
-  await interruptor(page, 'Mostrar grade').uncheck({ force: true })
+  await virarGrade(page, false)
   await page.waitForTimeout(PAINT_MS)
 }
 
@@ -133,10 +133,6 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('1. fundo do mapa novo é escuro e chapado com a grade desligada (e o portão sabe ver grade quando ela aparece)', async ({ page }) => {
-  // O interruptor mora na página Cena do livro; o livro abre na Ficha.
-  await abrirPaginaDoLivro(page, 'Cena')
-  const grade = interruptor(page, 'Mostrar grade')
-  await expect(grade).toBeChecked()
   await desligarAGrade(page)
 
   const fundo = await janela(page, 900, 200, 1, 1)
@@ -147,12 +143,11 @@ test('1. fundo do mapa novo é escuro e chapado com a grade desligada (e o port�
 
   // CONTROLE POSITIVO: a mesma medida tem de REPROVAR com a grade ligada.
   // Sem isto, "chapado" passaria igual com o detector cego.
-  await grade.check({ force: true })
+  await virarGrade(page, true)
   await page.waitForTimeout(PAINT_MS)
   expect(await estaChapado(page, 880, 180, 140, 100), 'a medida de chapado não enxerga nem uma grade desenhada').toBe(false)
 
-  await grade.uncheck({ force: true })
-  await page.waitForTimeout(PAINT_MS)
+  await desligarAGrade(page)
   expect(await estaChapado(page, 880, 180, 140, 100)).toBe(true)
 })
 

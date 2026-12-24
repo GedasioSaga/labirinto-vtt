@@ -35,6 +35,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { enterEditor } from './helpers/enterEditor'
 import { abrirPaginaDoLivro, livroDoMestre } from './helpers/livroDoMestre'
 import { canvasDoMapa } from './helpers/canvasDoMapa'
+import { virarGrade } from './helpers/mostrarGrade'
 
 /** Onde cada marcador é cravado, em px do canvas. */
 const P1 = { x: 520, y: 380 }
@@ -154,14 +155,11 @@ async function pegarFerramentaDeMarcador(page: Page): Promise<void> {
   await ferramenta.click()
 }
 
-/** Câmera a 100% (Ctrl+0) e grade desligada na página Cena: o fundo vazio fica liso e igual nos três pontos. */
+/** Câmera a 100% (Ctrl+0) e grade desligada nas Configurações do mapa: o fundo vazio fica liso e igual nos três pontos. */
 async function prepararATela(page: Page): Promise<void> {
   await page.keyboard.press('Control+0')
   await expect(page.getByRole('button', { name: 'Zoom: 100%', exact: true })).toBeVisible()
-  await abrirPaginaDoLivro(page, 'Cena')
-  const grade = page.locator('label.lb-switch', { hasText: 'Mostrar grade' })
-  await grade.locator('.lb-switch__track').click()
-  await expect(grade.getByRole('checkbox')).not.toBeChecked()
+  await virarGrade(page, false)
   await abrirPaginaDoLivro(page, 'Ficha')
 }
 

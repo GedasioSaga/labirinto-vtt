@@ -28,6 +28,7 @@ import { enterEditor } from './helpers/enterEditor'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { canvasDoMapa } from './helpers/canvasDoMapa'
+import { virarGrade } from './helpers/mostrarGrade'
 
 /** O Pixi redesenha na mutação, mas PINTA no próximo quadro (requestAnimationFrame). */
 const PAINT_MS = 150
@@ -192,12 +193,9 @@ async function provarQueAVistaAndou(
   ).toBe(true)
 }
 
-/** Grade desligada na página Cena, como o mestre faz (o mapa novo nasce com ela desde 26/11/2026): o fundo vazio fica liso e igual em todo lugar. */
+/** Grade desligada nas Configurações do mapa, como o mestre faz (o mapa novo nasce com ela desde 26/11/2026): o fundo vazio fica liso e igual em todo lugar. */
 async function esconderAGrade(page: Page): Promise<void> {
-  await abrirPaginaDoLivro(page, 'Cena')
-  const grade = page.locator('label.lb-switch', { hasText: 'Mostrar grade' })
-  await grade.locator('.lb-switch__track').click()
-  await expect(grade.getByRole('checkbox')).not.toBeChecked()
+  await virarGrade(page, false)
   await abrirPaginaDoLivro(page, 'Ficha')
 }
 
