@@ -1,12 +1,13 @@
-import { ehMovelDoChao } from '../../../lib/doMobilia/catalogo'
+import { ehMovelDeCimaDaMesa, ehMovelDoChao } from '../../../lib/doMobilia/catalogo'
 import { createEmptyMap } from '../../../lib/mapFactory'
 import { usoDoObjeto } from '../../../lib/mobilia/usoDoObjeto'
 import type { Prop, Region, RegionPoint, TipoMobilia } from '../../../types/map'
 import { assentosDaSala, lugaresDoPiso } from '../../vida/assentos'
+import type { ContextoDaPosicao } from '../../posicaoValida'
 import { acabarNoMundo } from '../acabamento/indice'
 import { movelDaPeca } from '../aplicar'
 import type { Arranjo } from '../arranjo'
-import type { PecaPosta } from '../colocacao'
+import { contextoDaGrade, type PecaPosta } from '../colocacao'
 import { cantosDoObjeto, doMundoAoQuadro, doQuadroAoMundo, gradeDaSala, objetosDaSala, type GradeDaSala, type MapaDaGrade } from '../gradeDaSala'
 import { comOMeioDaSala } from '../meioDaSala'
 import type { AjustesDoAcabamento } from '../meusArranjos'
@@ -17,8 +18,10 @@ import { ehModeloDaRegua } from '../regua/comodos'
 import { conferirSala } from '../regua/faltas'
 import { saidaDaVez } from '../saidaDaVez'
 import { variantesQueServem } from '../variantes'
+import { comAsCamasCertas, faltasDeCama, type OndeFicamAsCamas } from './camasDoQuarto'
 import type { PlantaGerada } from './gerador'
 import { FORA_DA_PLANTA, mobiliarOComodo, type PedidoDoComodo } from './mobiliaDoComodo'
+import { jeitosDaMesa, mesaPrincipal } from './mesaDaCasa'
 import { ANEXOS_DE_TRABALHO, type ComodoDoPrograma } from './programa'
 
 /*
@@ -234,6 +237,8 @@ export function deUmaVez<T>(conta: EmFatias<T>): T {
 
 export interface PedidoDaSalaDoComodo extends PedidoDoComodo {
   readonly ajustes?: AjustesDoAcabamento
+  /** A casa que o dono já aprovou (`casasAprovadas.ts`): os móveis dela não passam pelas regras de depois. */
+  readonly aprovada?: boolean
 }
 
 export interface SalaMobiliada {
@@ -252,6 +257,44 @@ function variantesDasTentativas(recorte: GradeDaSala, modelo: ModeloDeInterior, 
   if (comodo.variante === QUINTAL_SEM_POCO) return [comodo.variante]
   const outras = variantesQueServem(recorte, modelo, epoca, padrao).filter((v) => v.foraDoSorteio !== true && !FORA_DA_PLANTA.has(v.id))
   return [comodo.variante, ...outras.map((v) => v.id)]
+}
+
+/** O que barra uma peça nova neste cômodo: as paredes, as portas, o que já estava e as outras peças. */
+const ondeCabe = (recorte: GradeDaSala, fixos: ContextoDaPosicao['outras']): OndeFicamAsCamas => {
+  const cx = contextoDaGrade(recorte)
+  return { contexto: cx === null ? null : { ...cx, lado: recorte.lado, outras: fixos }, lado: recorte.lado, naoBarra: (p) => p.emCima === true || ehMovelDoChao(p.tipo) || ehMovelDeCimaDaMesa(p.tipo) }
+}
+
+/**
+ * O cômodo com `pede` lugares à mesa (`mesaDaCasa.ts`), já com as paredes no mapa. O que sobra ou falta se acerta só
+ * quando toda cadeira continua à mão e a régua do Mobiliar não acusa nada a mais: senão o cômodo fica como estava.
+ */
+export function comAMesaDaCasa(mapa: MapaDaGrade, sala: Region, modelo: ModeloDeInterior, feita: SalaMobiliada, pede: number, cadeira: TipoMobilia, epoca: PedidoDoComodo['epoca']): SalaMobiliada {
+  const comSala: MapaDaGrade = { ...mapa, regions: [...mapa.regions, sala] }
+  const fixos = objetosDaSala(comSala, sala).map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }))
+  const { recorte, arranjo } = feita
+  const faltas = (pecas: readonly PecaPosta[]): number => {
+    const moveis = pecas.map((p, n) => movelDaPeca(p, mapa.grid, `conta-${n}`, recorte.piso))
+    const daRegua = ehModeloDaRegua(modelo.id) ? (conferirSala({ mapa: { ...comSala, props: [...comSala.props, ...moveis] }, salaId: sala.id, modelo: modelo.id, epoca })?.length ?? 0) : 0
+    return daRegua + assentosSemChegada(comSala, sala, moveis).size
+  }
+  const antes = faltas(arranjo.pecas)
+  const longe = (n: number): number => Math.abs(n - pede)
+  const atual = mesaPrincipal(arranjo.pecas, recorte.lado)?.lugares ?? 0
+  // Do certo para o mais perto dele que couber, e só o que melhora.
+  for (const n of Array.from({ length: Math.max(pede, atual) }, (_, k) => k + 1).filter((n) => longe(n) < longe(atual)).sort((a, b) => longe(a) - longe(b))) {
+    for (const jeito of jeitosDaMesa(arranjo.pecas, n, cadeira, ondeCabe(recorte, fixos))) {
+      const pecas = comOQueSaiu(arranjo.pecas, jeito)
+      if (faltas(pecas) <= antes) return { ...feita, arranjo: { ...arranjo, pecas } }
+    }
+  }
+  return feita
+}
+
+/** As peças de depois, sem o que estava em cima de quem saiu. */
+function comOQueSaiu(antes: readonly PecaPosta[], depois: readonly PecaPosta[]): PecaPosta[] {
+  const sairam = antes.filter((p) => p.emCima !== true && !depois.includes(p))
+  return depois.filter((p) => p.emCima !== true || !sairam.some((s) => embaixoDe(p, s) && !depois.some((q) => q.emCima !== true && embaixoDe(p, q))))
 }
 
 /** Os assentos do cômodo em que ninguém chega a pé da porta dele, pela conta de quem senta no jogo (`vida/assentos.ts`). */
@@ -291,14 +334,15 @@ export function* mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: Model
     const conferidas = conferirNoMundo(recorte, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos, true).pecas
     const comMeio = comOMeioDaSala(recorte, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca, padrao, semente, fixos, ...(jantar ? { semTipos: FORA_DO_JANTAR } : {}) })
     yield
-    const pecas = acabarNoMundo(recorte, comMeio, { modeloId: modelo.id, epoca, padrao, semente, fixos, ajustes: pedido.ajustes })
+    const comCamas = pedido.aprovada === true ? comMeio : comAsCamasCertas(comMeio, comodo.variante, ondeCabe(recorte, fixos))
+    const pecas = acabarNoMundo(recorte, comCamas, { modeloId: modelo.id, epoca, padrao, semente, fixos, ajustes: pedido.ajustes })
     yield
     const moveis = pecas.map((p, n) => movelDaPeca(p, mapa.grid, `conta-${n}`, recorte.piso))
     const props = [...comSala.props, ...moveis]
     const cercados = assentosSemChegada(comSala, sala, moveis)
     yield
     const semMesa = jantar && !pecas.some((p) => usoDoObjeto(p.tipo)?.papel === 'mesa')
-    const faltas = (daRegua === null ? 0 : (conferirSala({ mapa: { ...comSala, props }, salaId: sala.id, modelo: daRegua, epoca })?.length ?? 0)) + (semMesa ? JANTAR_SEM_MESA : 0) + cercados.size
+    const faltas = (daRegua === null ? 0 : (conferirSala({ mapa: { ...comSala, props }, salaId: sala.id, modelo: daRegua, epoca })?.length ?? 0)) + (semMesa ? JANTAR_SEM_MESA : 0) + cercados.size + (pedido.aprovada === true ? 0 : faltasDeCama(pecas, comodo.variante, recorte.lado))
     if (melhor === null || faltas < melhor.faltas) melhor = { feita: { recorte, arranjo: { ...arranjo, pecas } }, faltas, semChegada: new Set(moveis.flatMap((p, n) => (cercados.has(p.id) ? [n] : []))) }
     if (faltas === 0) break
     yield
