@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { DoorKind, DoorSide, DoorState } from '../../types/map'
 import type { CopiaPequena } from '../../lib/fundo/aparencia'
 import { lerCopiaDoFundo } from '../../lib/fundo/cortadorDoFundo'
@@ -15,6 +15,7 @@ import { CampoSel, type OpcaoDoSel } from '../grimorio/CampoTexto'
 import { Essencial } from '../grimorio/Cartoes'
 import { Fichas } from '../grimorio/Ficha'
 import { Nota } from '../grimorio/Nota'
+import { ControleParado } from '../controleParado/ControleParado'
 import { DOOR_KIND_OPTIONS } from '../DoorKindControls'
 import { BotaoProcurarAnimacoes } from '../ProcurarAnimacoes'
 import { CorDaPorta } from './CorDaPorta'
@@ -22,6 +23,7 @@ import { Toggle } from '../Toggle'
 import { DoorKeyField, type WallDoorControlsProps } from '../WallDoorControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { IconeDoLivro } from './icones'
+import { notaDoLado, porQueOLadoNaoVale, resumoDeQuemAbre } from './quemAbreAPorta'
 import './fichaDaPorta.css'
 
 /*
@@ -108,15 +110,6 @@ function outroLado(lado: DoorSide): DoorSide {
 /** Valor de "Sem animação" na lista: fora da forma de id, não colide com nenhuma animação. */
 const SEM_ANIMACAO = ''
 
-/**
- * Quem abre, numa palavra e sem mentir: trancada, só quem tem o item (ou o
- * mestre); destrancada, qualquer jogador encostado, de um lado ou dos dois.
- */
-function resumoDeQuemAbre(door: DoorState): string {
-  if (door.locked) return door.abreCom?.trim() || 'Só o mestre'
-  return door.opensFrom === undefined ? 'Os dois lados' : 'Só deste lado'
-}
-
 /** Meio px de folga: a porta posta pelo tipo tem a largura exata dele; a alça a deixa em qualquer valor. */
 const FOLGA_DA_LARGURA = 0.5
 
@@ -167,6 +160,8 @@ export function FichaDaPorta({
   const oQueOsJogadoresVeem = useOQueOsJogadoresVeem(door)
   const lado = door.opensFrom
   const umLado = lado !== undefined
+  const espiarRef = useRef<HTMLDivElement>(null)
+  const abrePorRef = useRef<HTMLDivElement>(null)
   return (
     <div className="lb-ficha-da-porta">
       <Essencial>
@@ -196,7 +191,16 @@ export function FichaDaPorta({
           </Acoes>
         )}
         {/* Na porta secreta não há o que espiar: para o jogador ela é parede. */}
-        {!secreta && <Toggle label="Jogador pode espiar" checked={door.semEspiar !== true} onChange={onToggleSemEspiar} />}
+        {!secreta && (
+          <div ref={espiarRef}>
+            <Toggle label="Jogador pode espiar" checked={door.semEspiar !== true} onChange={onToggleSemEspiar} disabled={door.open} />
+          </div>
+        )}
+        {!secreta && door.open && (
+          <ControleParado botao="Fechar a porta" aoResolver={onToggleOpen} controle={espiarRef}>
+            Espiar vale com a porta fechada. Aberta, o jogador já vê o outro lado.
+          </ControleParado>
+        )}
       </Essencial>
       <Fichas>
         <FichaDaPortaLembrada id="quem-abre" titulo="Quem abre" icone="chave" resumo={resumoDeQuemAbre(door)}>
@@ -204,16 +208,24 @@ export function FichaDaPorta({
           {door.locked && onKeyChange !== undefined && (
             <DoorKeyField value={door.abreCom ?? ''} onChange={onKeyChange} placeholder="Vazio: só o mestre abre" />
           )}
-          <CampoSeg
-            rotulo="Abre por"
-            opcoes={OPCOES_DO_LADO}
-            valor={umLado ? 'um' : 'dois'}
-            onChange={(lados) => {
-              if ((lados === 'um') === umLado) return
-              onOpensFromChange(lados === 'um' ? PRIMEIRO_LADO : null)
-            }}
-          />
-          <Nota>{umLado ? 'A seta no mapa mostra o lado que abre. Do outro, o jogador lê "Não abre deste lado".' : 'Qualquer jogador encostado abre.'}</Nota>
+          <div ref={abrePorRef}>
+            <CampoSeg
+              rotulo="Abre por"
+              opcoes={OPCOES_DO_LADO}
+              valor={umLado ? 'um' : 'dois'}
+              onChange={(lados) => {
+                if ((lados === 'um') === umLado) return
+                onOpensFromChange(lados === 'um' ? PRIMEIRO_LADO : null)
+              }}
+            />
+          </div>
+          {door.locked ? (
+            <ControleParado botao="Destrancar" aoResolver={onToggleLocked} controle={abrePorRef}>
+              {porQueOLadoNaoVale(door)}
+            </ControleParado>
+          ) : (
+            <Nota>{notaDoLado(door)}</Nota>
+          )}
           {lado !== undefined && (
             <Acoes>
               <Botao onClick={() => onOpensFromChange(outroLado(lado))}>
