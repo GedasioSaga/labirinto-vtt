@@ -82,5 +82,5 @@ export function ateAsParedes(s: SalaMobiliada, p: Prop): number[] {
 }
 
 export const ehMesa = (p: Prop): boolean => p.mobilia !== undefined && usoDoObjeto(p.mobilia)?.papel === 'mesa'
-/** Onde o preso dorme: a cama, o catre ou o banco de pedra. */
-export const ehCama = (p: Prop): boolean => /cama|catre|bancoDePedra/i.test(p.mobilia ?? '')
+/** Onde o preso dorme: a cama, o catre, o beliche ou o banco de pedra. */
+export const ehCama = (p: Prop): boolean => /cama|catre|beliche|bancoDePedra/i.test(p.mobilia ?? '')

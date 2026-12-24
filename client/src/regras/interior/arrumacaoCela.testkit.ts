@@ -11,8 +11,6 @@ const SEMENTES = 20
 const NOVE_CASAS = [3, 3] as const
 const TAMANHOS = [[4, 3], [5, 5]] as const
 const SEM_FALTA = 0.95
-/** LIMITE CONHECIDO: a de 3x3 com 2 portas em paredes diferentes não tem parede livre para a cama (sai peça a peça). */
-const SEM_FALTA_NA_3X3 = 0.87
 const NO_CANTO = 0.75
 const DO_CANTO = 0.45
 /** Na 4x3 cabem poucos jeitos: até 3 das 40 salas saem iguais. */
@@ -20,7 +18,10 @@ const IGUAIS_NA_PEQUENA = 3
 
 /** Põe a cama no canto, passa na régua em 3 tamanhos e no L, e varia. */
 export function aceiteDaCela(): void {
-  expect(parte(salasDoAceite('cela', [NOVE_CASAS], SEMENTES), (s) => s.faltas.length === 0), '3x3 sem falta').toBeGreaterThanOrEqual(SEM_FALTA_NA_3X3)
+  // Cela sem cama não é cela, nem com as portas em paredes vizinhas (24/12/2026: antes, 31 das 240 da régua sem onde deitar).
+  const apertadas = salasDoAceite('cela', [NOVE_CASAS], SEMENTES)
+  expect(parte(apertadas, (s) => s.moveis.some(ehCama)), '3x3 com onde deitar').toBe(1)
+  expect(parte(apertadas, (s) => s.faltas.length === 0), '3x3 sem falta').toBeGreaterThanOrEqual(SEM_FALTA)
   for (const tamanho of TAMANHOS) {
     const salas = salasDoAceite('cela', [tamanho], SEMENTES)
     expect(parte(salas, (s) => s.faltas.length === 0), `${tamanho.join('x')} sem falta`).toBeGreaterThanOrEqual(SEM_FALTA)

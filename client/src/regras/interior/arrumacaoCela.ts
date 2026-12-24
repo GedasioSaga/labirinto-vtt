@@ -2,6 +2,7 @@ import type { TipoMobilia } from '../../types/map'
 import type { Arranjo } from './arranjo'
 import type { OpcoesDaArrumacaoNova } from './arrumacoesNovas'
 import type { Ret } from './baseDaSala'
+import { celaApertada, temOndeDeitar } from './celaApertada'
 import type { GradeDaSala, Lado } from './gradeDaSala'
 import type { VarianteDoInterior } from './modelos'
 import type { Posta } from './pecasDoBanheiro'
@@ -34,7 +35,8 @@ import {
  *     canto longe da porta no medieval (CE-3); a mesinha na parede da frente da cama (CE-5) e o meio livre (CE-6);
  *   - `masmorra` (X1): os grilhões no fundo, a palha debaixo deles e o balde no canto;
  *   - `refem` (X5): a cama, a escrivaninha com a cadeira, o baú e o tapete de quem vale resgate (CE-12).
- * O xadrez coletivo (X4) segue peça a peça: já fecha a régua inteira.
+ * O xadrez coletivo (X4) segue peça a peça: já fecha a régua inteira. A cela pequena com as portas em paredes vizinhas, em
+ * que nada disso acha lugar para a cama, é a de `celaApertada.ts`.
  */
 
 /** Acima disto é um pavilhão: vai peça a peça, com a repetição da sala grande. */
@@ -61,7 +63,9 @@ export function arrumarCela(grade: GradeDaSala, variante: VarianteDoInterior, o:
   const casas = grade.dentro.reduce((n, d) => n + d, 0)
   const d = DA_VARIANTE[variante.id]
   if (d === undefined || casas > CASAS_MAXIMAS) return null
-  return arrumarPelosFundos({ grade, variante, o, reservada, sorte, ocupacao: d === 'refem' ? OCUPACAO_DO_REFEM : OCUPACAO, montar: MONTAR[d] })
+  const feita = arrumarPelosFundos({ grade, variante, o, reservada, sorte, ocupacao: d === 'refem' ? OCUPACAO_DO_REFEM : OCUPACAO, montar: MONTAR[d] })
+  // Cela sem cama não é cela: quando ela não acha lugar, entra antes de tudo, a um palmo da casa da porta.
+  return feita !== null && temOndeDeitar(feita.pecas) ? feita : (celaApertada(grade, variante, o, sorte) ?? feita)
 }
 
 const MONTAR: Readonly<Record<Disposicao, (a: Comodo) => boolean>> = { camas: (a) => camas(a), masmorra: (a) => masmorra(a), refem: (a) => refem(a) }
