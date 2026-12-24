@@ -610,7 +610,7 @@
   font-family: var(--lb-font-sans);
 }
 /* O tldraw desliga o ponteiro do contêiner HTML, e o CSS dele chega depois (pedaço sob demanda): o cartão religa com mais peso, senão os botões dele não recebem o clique. */
-.tl-html-container.pr-cartao { pointer-events: all; }
+.tl-html-container.pr-cartao { pointer-events: all; color: var(--lb-color-parchment); }
 .pr-cartao__principal { flex: 0 0 var(--pr-cartao-coluna, 100%); min-width: 0; display: flex; flex-direction: column; }
 .pr-cartao__retrato { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--lb-gr-papel-baixo); }
 .pr-cartao__retrato img { width: 100%; height: 100%; object-fit: cover; }
