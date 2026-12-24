@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { PISO_MAX, PISO_MIN, alturaDoPiso, nomeDoPiso } from '../lib/pisos'
 import { TEMAS_DO_AMBIENTE, corEForcaDoTema, temaDoPiso } from '../lib/temasDoAmbiente'
 import { NOME_DA_ALTURA } from '../lib/terrenoAlto'
+import { type ModoDoAndarDeBaixo, ehModoDoAndarDeBaixo, useAndarDeBaixoNoEditor } from '../stores/andarDeBaixoNoEditorStore'
 import { useMapStore } from '../stores/mapStore'
 import type { AlturaDoPiso, IdDoTema } from '../types/map'
 import './PisoHud.css'
@@ -92,6 +93,35 @@ function TemaDoPisoHud({ piso, andarDaCena }: { piso: number; andarDaCena: numbe
   )
 }
 
+const MODOS: readonly { id: ModoDoAndarDeBaixo; rotulo: string }[] = [
+  { id: 'borrado', rotulo: 'Borrado' },
+  { id: 'nitido', rotulo: 'Nítido' },
+  { id: 'oculto', rotulo: 'Não ver' },
+]
+
+/**
+ * COMO VER O ANDAR DE BAIXO enquanto se edita este (23/12/2026): Borrado (o de sempre), Nítido ou Não ver. É do
+ * computador do mestre, não do mapa: não entra no arquivo nem no desfazer, e a tela dos jogadores não muda.
+ */
+function AndarDeBaixoHud({ piso, andarDaCena }: { piso: number; andarDaCena: number }) {
+  const modo = useAndarDeBaixoNoEditor((state) => state.modo)
+  const escolher = (valor: string) => {
+    if (ehModoDoAndarDeBaixo(valor)) useAndarDeBaixoNoEditor.getState().definir(valor)
+  }
+  return (
+    <label className="lb-pisohud__tema" title={`Como você vê o ${nomeDoPiso(piso - 1 + andarDaCena)} por baixo enquanto edita este andar. Vale só neste computador; os jogadores não percebem.`}>
+      <span className="lb-pisohud__rotulo">Embaixo</span>
+      <select className="lb-pisohud__escolha" value={modo} aria-label="Ver o andar de baixo" onChange={(event) => escolher(event.target.value)}>
+        {MODOS.map(({ id, rotulo }) => (
+          <option key={id} value={id}>
+            {rotulo}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 /**
  * A largura do HUD no `.lb-editor` onde ele mora (`--lb-pisohud-largura`),
  * enquanto ele está no mapa: os avisos dos NPCs, no mesmo pé do mapa, param
@@ -119,7 +149,8 @@ function usePublicarLargura() {
  * PISOS NA MESMA CENA — o piso em edição, no canto do canvas, acima do zoom.
  * O editor desenha e mira só este piso, e tudo que o mestre cria nasce nele;
  * os botões sobem e descem um piso (o de cima pode estar vazio: é assim que
- * um piso novo começa). Do 1º piso para cima, a "Altura" dele fica ao lado;
+ * um piso novo começa). Do 1º piso para cima, a "Altura" dele e como ver o
+ * andar de baixo ficam ao lado;
  * em todo piso, o "Tema" da luz dele (17/11/2026).
  * Plano em `docs/planos/pisos-na-mesma-cena.md`.
  */
@@ -136,6 +167,7 @@ export function PisoHud({ piso, andarDaCena = 0, onPisoChange }: PisoHudProps) {
       {piso >= 1 && (
         <>
           <AlturaDoPisoHud piso={piso} andarDaCena={andarDaCena} />
+          <AndarDeBaixoHud piso={piso} andarDaCena={andarDaCena} />
           <span className="lb-pisohud__divisa" aria-hidden="true" />
         </>
       )}

@@ -6,6 +6,7 @@ import { definirSombrasDaCena } from '../../lib/sombra'
 import { chaoQueLimita } from '../../lib/offFloor'
 import { alturaDoPiso } from '../../lib/pisos'
 import { personagensAtivos, sistemaAtivo, useAdventureStore } from '../../stores/adventureStore'
+import { useAndarDeBaixoNoEditor } from '../../stores/andarDeBaixoNoEditorStore'
 import { useAwayTokensStore } from '../../stores/awayTokensStore'
 import { subscribeToBackgroundRedraw } from '../../stores/backgroundSubscription'
 import { useBatalhaStore } from '../../stores/batalhaStore'
@@ -483,12 +484,18 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
   })
   // PISOS NA MESMA CENA: outro piso em edição é outra planta inteira na tela.
   const unsubscribePisoAtivo = useMapStore.subscribe((state) => state.pisoAtivo, () => ctx.redrawScene())
-  // TERRENO ALTO: a "Altura" do piso em edição (painel do piso, ou o Ctrl+Z dela) só muda a planta borrada de baixo.
-  const unsubscribeAlturaDoPiso = useMapStore.subscribe((state) => alturaDoPiso(state.map, state.pisoAtivo), () => ctx.redrawPisoDeBaixo())
-  // TERRENO ALTO: a ficha do térreo que anda (jogador, host) entra na planta de baixo com folga: no máximo uma
-  // vez a cada FOLGA_DA_PLANTA_MS, com o lugar mais novo, e só a textura das fichas (pixi/pisoDeBaixoNoEditor.ts).
+  // TERRENO ALTO: a "Altura" do piso em edição (painel do piso, ou o Ctrl+Z dela) e a escolha Borrado/Nítido/Não ver
+  // só mudam o andar de baixo.
+  const pararDeOuvirAltura = useMapStore.subscribe((state) => alturaDoPiso(state.map, state.pisoAtivo), () => ctx.redrawPisoDeBaixo())
+  const pararDeOuvirModo = useAndarDeBaixoNoEditor.subscribe(() => ctx.redrawPisoDeBaixo())
+  const unsubscribeAlturaDoPiso = () => {
+    pararDeOuvirAltura()
+    pararDeOuvirModo()
+  }
+  // TERRENO ALTO: o que muda no térreo (a ficha que anda, a porta que o jogador abre) entra no andar de baixo com folga:
+  // no máximo uma vez a cada FOLGA_DA_PLANTA_MS, com o estado mais novo, e só o que mudou lá (pixi/pisoDeBaixoNoEditor.ts).
   const unsubscribeFichasDaPlanta = useMapStore.subscribe(
-    (state) => state.map.tokens,
+    (state) => state.map,
     () => {
       if (ctx.plantaDasFichasTimer !== null || useMapStore.getState().pisoAtivo < 1) return
       ctx.plantaDasFichasTimer = setTimeout(() => {

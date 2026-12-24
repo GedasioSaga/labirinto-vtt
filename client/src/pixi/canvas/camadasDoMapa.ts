@@ -39,6 +39,7 @@ import { criarPocasNoEditor } from '../pocaNoEditor'
 import { criarPlataformasNoEditor } from '../plataformasNoEditor'
 import { criarGasNoEditor } from '../gasNoEditor'
 import { alfaProprioDaFaixaNoEditor, criarPilha } from '../pilhaDeCamadas'
+import { criarPintorDoAndar } from '../andarDeBaixo/pinturaDoAndar'
 import { criarPisoDeBaixoNoEditor } from '../pisoDeBaixoNoEditor'
 import { type ContextoDoPiso, criarCamadaDePiso } from '../pisoDesenhado'
 import { ENDIREITAR_FANTASMA_LABEL } from '../straightenGhost'
@@ -649,6 +650,11 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // Os números das cotas nascem aqui, escondidos: criar Text e medir a fonte
   // no meio do arrasto seria engasgo (ver `createGuideLabelPool`).
   const guideLabels = createGuideLabelPool(guideLabelsContainer)
+  // O ANDAR DE BAIXO com tudo o que ele tem: as pinturas caras vêm dos mesmos desenhistas do andar em edição (e dos caches deles).
+  pisoDeBaixo.ligarPintor(criarPintorDoAndar({ renderer: ctx.app.renderer, relevo, texturas, terreno, bordas: bordasNoEditor }), (ms) => {
+    ctx.el.dataset.andarDeBaixoMs = String(Math.round(ms))
+    ctx.desenho.pedir()
+  })
 
   return {
     world, signalsLayer, backgroundSprite, pisoDeBaixo, mapBoundsGraphics, gridGraphics, gridOutsideGraphics,

@@ -9,7 +9,7 @@ import { hazardAreas } from '../../../lib/hazards'
 import { visibleDrawings, visibleRegions } from '../../../lib/layers'
 import { lugaresComNome, nomesDosLugaresLigados, regioesSemPilula } from '../../../lib/nomesDosLugares'
 import { nuvensLigadas } from '../../../lib/nuvens'
-import { regioesDaTerra, relevoLigado } from '../../../lib/relevo'
+import { relevoLigado } from '../../../lib/relevo'
 import { selectionSingle, selectionToAreaSelection } from '../../../lib/selectionModel'
 import { useAdventureStore } from '../../../stores/adventureStore'
 import { useDocumentosStore } from '../../../stores/documentosStore'
@@ -30,11 +30,12 @@ import { drawPatrolRoutes } from '../../drawNpcPatrol'
 import { drawWatchCones } from '../../drawNpcWatch'
 import type { createNuvensRenderer } from '../../drawNuvens'
 import { drawPerigos } from '../../drawPerigos'
-import type { createRelevoRenderer, EntradaDoRelevo } from '../../drawRelevo'
+import type { createRelevoRenderer } from '../../drawRelevo'
 import { type createRoomNamesRenderer, roomLabelText } from '../../drawRoomNames'
 import { drawAreaSelectionOutline } from '../../drawSelectionMarquee'
 import type { createTextLabelsRenderer } from '../../drawTextLabels'
 import type { createTexturasRenderer, EntradaDasTexturas } from '../../drawTexturas'
+import { entradaDasTexturas as texturasDoPiso, entradaDoRelevo } from '../../entradasDaPintura'
 import { createMontadorEmFatias } from '../../montagemEmFatias'
 import { type criarPilha, nosCriadosDasFaixas } from '../../pilhaDeCamadas'
 import { contornoDoGrupoAparece, createShapesRedrawer, paintedTextLayer, type ShapesLayer, type ShapesSnapshot } from '../../shapesRedraw'
@@ -157,30 +158,8 @@ export function criarMontagemDasFormas(ctx: ContextoDaMontagemDasFormas) {
   // repinta a sala, o nome, as paredes, a máscara da grade e a luz que ela
   // barra; selecionar repinta o destaque; o zoom repinta só o que tem
   // espessura em px de tela.
-  /** O que o relevo desenha deste mapa: as salas e os desenhos à vista, e os riscos de penhasco. */
-  const entradaDoRelevo = (map: MapData): EntradaDoRelevo => ({
-    cena: map.id,
-    mapa: map,
-    // ÁGUA: fora do continente, região de água não é terra (`regioesDaTerra`).
-    regioes: regioesDaTerra(map, visibleRegions(map.regions, map.hiddenLayers)),
-    desenhos: visibleDrawings(map.drawings, map),
-    // PENHASCO: os riscos do mestre; a parede nasce na costa debaixo deles.
-    penhascos: map.penhascos,
-    // TEXTURAS: o chão do alto da borda do penhasco Desenhado (só a malha; a textura do relevo não muda).
-    texturas: map.texturas,
-  })
-  /** O que a camada das texturas pinta deste mapa: os passos e as formas que o balde enche. */
-  const entradaDasTexturas = (map: MapData): EntradaDasTexturas => ({
-    // PISOS: cada piso é uma pintura própria. Trocar de piso cai em "cena nova" e
-    // a pintura do piso anterior sai NA HORA, em vez de ficar ~250 ms por cima da
-    // planta do outro (a espera é da edição, não da troca).
-    cena: `${map.id}|${useMapStore.getState().pisoAtivo}`,
-    mapa: map,
-    passos: map.texturas,
-    importadas: map.texturasImportadas,
-    regioes: visibleRegions(map.regions, map.hiddenLayers),
-    desenhos: visibleDrawings(map.drawings, map),
-  })
+  /** O que o relevo e as texturas pintam deste mapa (`entradasDaPintura.ts`). */
+  const entradaDasTexturas = (map: MapData): EntradaDasTexturas => texturasDoPiso(map, useMapStore.getState().pisoAtivo)
   const redrawLayers = createShapesRedrawer({
     floor: ctx.paintFloor,
     gridMask: ctx.redrawGridMask,

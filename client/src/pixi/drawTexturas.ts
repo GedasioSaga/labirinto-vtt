@@ -94,6 +94,28 @@ export interface OpcoesDasTexturas {
   palco?: { renderer: Renderer; ticker: Ticker }
 }
 
+export interface OpcoesPorPartes {
+  /** Só o ladrilho repetido, sem os pedaços do Meio-Termo: borrada, a diferença some, e nada passa pelo worker. */
+  leve: boolean
+  /** O mundo inteiro que vai ser desenhado: dá o nível dos pedaços, o mesmo em todas as partes. */
+  mundo: Caixa
+}
+
+/**
+ * Uma pintura que se mostra uma parte do mundo por vez. A `pintarAParte` pede o mapa inteiro de uma vez, e num mapa
+ * grande são centenas de MB de pedaços vivos no mesmo instante: aqui só ficam vivos os da parte de agora.
+ */
+export interface PinturaPorPartes {
+  readonly camada: Container
+  /** Prende a pintura a `parte` do mundo; resolve quando ela está pronta para desenhar. */
+  preparar: (parte: Caixa) => Promise<void>
+  /** Solta os pedaços, as máscaras e a camada (o ladrilho fica no cache). */
+  soltar: () => void
+}
+
+/** Vista vazia: a pintura por partes nasce sem pedir pedaço nenhum. */
+const NADA_A_VISTA: Caixa = { minX: 0, minY: 0, maxX: 0, maxY: 0 }
+
 export interface TexturasRenderer {
   readonly camada: Container
   /**
@@ -109,6 +131,8 @@ export interface TexturasRenderer {
    * `soltarPintura`.
    */
   pintarAParte: (entrada: EntradaDasTexturas) => Promise<Container | null>
+  /** A pintura desta entrada para desenhar aos pedaços do mundo (o andar de baixo do editor, `andarDeBaixo/`). `null` = nada a pintar. */
+  pintarPorPartes: (entrada: EntradaDasTexturas, opcoes: OpcoesPorPartes) => Promise<PinturaPorPartes | null>
   /**
    * O pedaço do mundo à vista (`vistaDaCamera`); `null` = sem recorte. A
    * textura repetida do palco cobre só o que está na tela: o Pixi passa a
@@ -538,6 +562,7 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
     vista: Caixa | null,
     meioTermo = false,
     leveDesenhado = false,
+    noPalco = true,
   ): Recortavel[] {
     const montadas: Recortavel[] = []
     plano.camadas.forEach((c, i) => {
@@ -568,7 +593,7 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
         cacheDoChao ??= new CacheDoChao({ fora: pedacoNoWorker })
         // A máscara entra como filtro com a área presa à vista (`mascaraNaVista`, pedacosDoChao.ts), não por
         // `setMask`: os pedaços passam da vista, e a textura do filtro chegava a 8192 px por camada a cada quadro.
-        const chao = montarChaoEmPedacos({ cache: cacheDoChao, chaveDoChao: doChao.chave, chao: doChao.chao, caixa: c.caixa, repetida, vista, mascara, aoFicarPronto: () => marcar('chao:pronto'), aoMudar: () => vitrine?.sujar('aos-poucos') })
+        const chao = montarChaoEmPedacos({ cache: cacheDoChao, chaveDoChao: doChao.chave, chao: doChao.chao, caixa: c.caixa, repetida, vista, mascara, aoFicarPronto: () => marcar('chao:pronto'), aoMudar: () => { if (noPalco) vitrine?.sujar('aos-poucos') } })
         alvo.addChild(chao.grupo, mascara)
         montadas.push({ repetida, caixa: c.caixa, chao })
         return
@@ -672,10 +697,37 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
     }
   }
 
+  async function pintarPorPartes(entrada: EntradaDasTexturas, { leve, mundo }: OpcoesPorPartes): Promise<PinturaPorPartes | null> {
+    if (destruido) return null
+    const plano = planoDe(entrada)
+    const pronto = plano === null ? null : await prepararPlano(plano, entrada, () => destruido)
+    if (plano === null || pronto === null) return null
+    const alvo = new Container()
+    alvo.eventMode = 'none'
+    alvo.label = 'texturas-por-partes'
+    // Fora do palco: os pedaços que chegam aqui não mandam a vitrine do andar em edição compor de novo.
+    const montadas = montarPlano(alvo, plano, entrada, pronto, NADA_A_VISTA, meioTermoLigado() && !leve, desenhadoLigado() && leve, false)
+    return {
+      camada: alvo,
+      preparar: async (parte) => {
+        for (const { repetida, caixa, chao } of montadas) {
+          recortarNaVista(repetida, caixa, parte)
+          chao?.ajustar(mundo, parte)
+        }
+        await Promise.all(montadas.map((m) => m.chao?.pronto()))
+      },
+      soltar: () => {
+        soltarPintura(alvo)
+        alvo.destroy()
+      },
+    }
+  }
+
   return {
     camada,
     atualizar,
     pintarAParte,
+    pintarPorPartes,
     ajustarAVista: (agora) => {
       vista = agora
       // Com a vitrine, quem recorta é ela, na hora de compor (tela + margem, `recortarPilha`).

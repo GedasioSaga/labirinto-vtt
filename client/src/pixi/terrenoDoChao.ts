@@ -4,7 +4,7 @@ import { mapFloorClip } from '../lib/floorContour'
 import type { Caixa } from '../lib/texturas'
 import { temMaterial } from '../lib/terrenoDoChao'
 import { pedirTerreno } from '../lib/terrenoNoWorker'
-import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas } from './drawTexturas'
+import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas, type OpcoesPorPartes, type PinturaPorPartes } from './drawTexturas'
 
 /**
  * TERRENO DO CHÃO no palco (`lib/terrenoDoChao.ts`): as peças de Chão com
@@ -41,6 +41,8 @@ export interface TerrenoDoChao {
   ajustarAVista: (vista: Caixa | null) => void
   /** A pintura desta entrada num contêiner NOVO (a imagem exportada); `null` = nada a pintar. */
   pintarAParte: (entrada: EntradaDoTerreno) => Promise<Container | null>
+  /** A mesma, para desenhar aos pedaços do mundo (o andar de baixo do editor, `andarDeBaixo/`). */
+  pintarPorPartes: (entrada: EntradaDoTerreno, opcoes: OpcoesPorPartes) => Promise<PinturaPorPartes | null>
   destruir: () => void
 }
 
@@ -103,14 +105,23 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
     else pendente = setTimeout(pintar, ESPERA_DO_TERRENO_MS)
   }
 
+  const entradaContada = async (entrada: EntradaDoTerreno): Promise<EntradaDasTexturas | null> => {
+    const passos = passosDaEntrada(entrada)
+    const daEntrada = passos === null ? null : entradaDasTexturas(entrada, await passos)
+    return destruido ? null : daEntrada
+  }
+
   return {
     camada: pintor.camada,
     atualizar,
     ajustarAVista: (vista) => pintor.ajustarAVista(vista),
     pintarAParte: async (entrada) => {
-      const passos = passosDaEntrada(entrada)
-      const daEntrada = passos === null ? null : entradaDasTexturas(entrada, await passos)
-      return daEntrada === null || destruido ? null : pintor.pintarAParte(daEntrada)
+      const daEntrada = await entradaContada(entrada)
+      return daEntrada === null ? null : pintor.pintarAParte(daEntrada)
+    },
+    pintarPorPartes: async (entrada, opcoesDaPintura) => {
+      const daEntrada = await entradaContada(entrada)
+      return daEntrada === null ? null : pintor.pintarPorPartes(daEntrada, opcoesDaPintura)
     },
     destruir: () => {
       destruido = true

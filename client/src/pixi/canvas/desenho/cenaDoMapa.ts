@@ -10,6 +10,7 @@ import { alturaDoPiso, mapaDoPiso } from '../../../lib/pisos'
 import { selectionSingle } from '../../../lib/selectionModel'
 import { acompanharEstatuas, avancarDeslizes, criarRastroDasEstatuas } from '../../../puzzles/estatuas/deslizeDaEstatua'
 import { idsDasEstatuasNoMapa } from '../../../puzzles/estatuas/estatuasQueAndam'
+import { useAndarDeBaixoNoEditor } from '../../../stores/andarDeBaixoNoEditorStore'
 import type { MapStoreState } from '../../../stores/mapa/estado'
 import { useMapStore } from '../../../stores/mapStore'
 import type { MapData, MapFrame, Prop } from '../../../types/map'
@@ -253,12 +254,17 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
   }
 
   /** Tudo o que depende do mapa ou da câmera, na ordem da montagem. */
-  // TERRENO ALTO: editando o piso 1 ou acima, o piso de baixo borrado por baixo (pixi/pisoDeBaixoNoEditor.ts); no terreo, nada.
+  // TERRENO ALTO: editando o piso 1 ou acima, o piso de baixo por baixo, como o mestre escolheu vê-lo (pixi/pisoDeBaixoNoEditor.ts); no terreo, nada.
   // Na "Exportar imagem" também nada: a planta é guia do editor, e o PNG é o piso em edição (o `redrawScene` de
   // depois da exportação a põe de volta, sem refazer a textura).
   const redrawPisoDeBaixo = () => {
     const { map, pisoAtivo } = useMapStore.getState()
-    ctx.pisoDeBaixo.atualizar(pisoAtivo < 1 || ctx.exportScene !== null ? null : { mapa: mapaDoPiso(map, pisoAtivo - 1), altura: alturaDoPiso(map, pisoAtivo) })
+    if (pisoAtivo < 1 || ctx.exportScene !== null) {
+      ctx.pisoDeBaixo.atualizar(null)
+      return
+    }
+    const piso = pisoAtivo - 1
+    ctx.pisoDeBaixo.atualizar({ mapa: mapaDoPiso(map, piso), piso, altura: alturaDoPiso(map, pisoAtivo), modo: useAndarDeBaixoNoEditor.getState().modo })
   }
   const redrawScene = () => {
     redrawPisoDeBaixo()

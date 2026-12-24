@@ -1,6 +1,8 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CHAVE_DO_ANDAR_DE_BAIXO, criarAndarDeBaixoStore, useAndarDeBaixoNoEditor } from '../stores/andarDeBaixoNoEditorStore'
+import { useMapStore } from '../stores/mapStore'
 import { PisoHud } from './PisoHud'
 import { LevarAoPisoControls, PisoControls } from './PisoControls'
 
@@ -46,6 +48,33 @@ describe('PisoHud', () => {
     expect(container.textContent).toContain('999º piso')
     expect(botao('Editar o 1000º piso').disabled).toBe(true)
     expect(botao('Editar o 998º piso').disabled).toBe(false)
+  })
+
+  // Pedido de 23/12/2026: "mesmo tendo textura o andar de cima fica sem nada".
+  it('do 1º piso para cima, escolhe como ver o andar de baixo: Borrado de saída, guardado neste computador e fora do mapa', () => {
+    const escolha = () => container.querySelector<HTMLSelectElement>('select[aria-label="Ver o andar de baixo"]')
+    act(() => root.render(<PisoHud piso={0} onPisoChange={() => undefined} />))
+    expect(escolha()).toBeNull()
+
+    act(() => root.render(<PisoHud piso={1} onPisoChange={() => undefined} />))
+    const select = escolha()
+    if (select === null) throw new Error('sem a escolha de como ver o andar de baixo')
+    expect(select.value).toBe('borrado')
+    expect([...select.options].map((o) => o.textContent)).toEqual(['Borrado', 'Nítido', 'Não ver'])
+
+    const mapa = useMapStore.getState().map
+    act(() => {
+      select.value = 'nitido'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(escolha()?.value).toBe('nitido')
+    expect(useMapStore.getState().map).toBe(mapa)
+    // O programa aberto de novo lê a escolha; um valor torto no armazém volta ao Borrado.
+    expect(criarAndarDeBaixoStore(localStorage).getState().modo).toBe('nitido')
+    localStorage.setItem(CHAVE_DO_ANDAR_DE_BAIXO, 'torto')
+    expect(criarAndarDeBaixoStore(localStorage).getState().modo).toBe('borrado')
+    localStorage.removeItem(CHAVE_DO_ANDAR_DE_BAIXO)
+    act(() => useAndarDeBaixoNoEditor.getState().definir('borrado'))
   })
 })
 

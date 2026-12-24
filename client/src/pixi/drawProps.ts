@@ -182,7 +182,12 @@ interface FurnitureEntry {
  * `addChildAt(…, 0)`, então o chão volta ao fundo no fim de cada `draw`. Dentro
  * do chão os tapetes seguem a ordem da lista, como na tela do jogador.
  */
-export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estrelasDaTela?: EstrelasDosItens, videosDaTela?: VideosDosObjetos): PropsRenderer {
+/** A imagem que não abriu vira aviso na tela do mestre. Quem desenha de novo o que ele já viu (o andar de baixo, `andarDeBaixo/`) passa um mudo. */
+const avisarNaTela = (texto: string): void => {
+  useToastStore.getState().push('error', texto)
+}
+
+export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estrelasDaTela?: EstrelasDosItens, videosDaTela?: VideosDosObjetos, avisar = avisarNaTela): PropsRenderer {
   const chamas = createChamasDasFogueiras(opcoesDasChamas)
   // ESTRELA DO ITEM: a da tela (um relógio e uma textura para todas); sem ela (testes), uma própria, parada.
   const estrelas = estrelasDaTela ?? createEstrelasDosItens()
@@ -346,7 +351,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
             // (warnedSrcPaths), não uma vez por prop nem por frame.
             if (!warnedSrcPaths.has(srcPath)) {
               warnedSrcPaths.add(srcPath)
-              useToastStore.getState().push('error', aviso)
+              avisar(aviso)
             }
           })
       }
@@ -438,7 +443,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       .catch(() => {
         if (warnedSrcPaths.has(midia)) return
         warnedSrcPaths.add(midia)
-        useToastStore.getState().push('error', 'O vídeo do mapa não abriu. Escolha outro na ficha dele.')
+        avisar('O vídeo do mapa não abriu. Escolha outro na ficha dele.')
       })
   }
 
@@ -538,7 +543,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       .catch(() => {
         if (warnedSrcPaths.has(midia)) return
         warnedSrcPaths.add(midia)
-        useToastStore.getState().push('error', 'A imagem da pintura não carregou. Encaixe outra no painel do objeto.')
+        avisar('A imagem da pintura não carregou. Encaixe outra no painel do objeto.')
       })
   }
 
