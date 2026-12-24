@@ -4,7 +4,7 @@
   margin: 16px 0 0;
 }
 
-/* Um assunto da sombra (o pé, o sol, a ficha): o título colado nas réguas dele, e longe do assunto de antes. */
+/* Um assunto da sombra (o pé, o sol): o título colado no que é dele, e longe do assunto de antes. */
 .gr-sombras__assunto {
   display: flex;
   flex-direction: column;
@@ -14,44 +14,4 @@
 
 .gr-sombras__assunto + .gr-sombras__assunto {
   margin-top: 14px;
-}
-
-/* A bússola à esquerda e o ajuste fino ao lado, na mesma altura. */
-.gr-sombras__direcao {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
-}
-
-.gr-sombras__fina {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.gr-bussola {
-  display: grid;
-  grid-template-columns: repeat(3, 28px);
-  grid-auto-rows: 28px;
-  gap: 2px;
-}
-
-.gr-bussola__rumo {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-}
-
-/* A coisa que faz a sombra. */
-.gr-bussola__meio {
-  place-self: center;
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: 0.45;
 }

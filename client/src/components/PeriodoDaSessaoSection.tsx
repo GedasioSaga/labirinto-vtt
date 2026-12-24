@@ -3,6 +3,7 @@ import type { Periodo } from '../types/map'
 import { PERIODOS } from '../lib/periodo'
 import { Toggle } from './Toggle'
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
+import { LinhaDoSol } from './sol/LinhaDoSol'
 import { EscolhaDaHora } from './vida/EscolhaDaHora'
 
 export interface PeriodoDaSessaoSectionProps {
@@ -98,6 +99,8 @@ export function PeriodoDaSessaoSection({ periodo, externa, periodoFixo, onPeriod
           {estadoDaCenaAberta(periodo, externa, periodoFixo)}
         </p>
       </div>
+      {/* O SOL (24/12/2026): da cena aberta, como a Cena externa; os ajustes abrem numa janela por cima do mapa. */}
+      <LinhaDoSol />
       <div className="lb-field">
         <Toggle label="Ver como jogador" checked={comoJogador} describedBy={verComoJogadorId} onChange={setComoJogador} />
         <p id={verComoJogadorId} className="lb-field__hint">

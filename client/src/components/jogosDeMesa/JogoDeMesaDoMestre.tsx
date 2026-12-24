@@ -1,4 +1,4 @@
-import { useMemo, useRef, type PointerEvent, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import type { IdDoJogo } from '../../lib/jogosDeMesa/index'
 import { CartaoDeConvite } from '../../minigames/mesa/CartaoDeConvite'
 import { EscolhaDoJogo } from '../../minigames/mesa/EscolhaDoJogo'
@@ -7,6 +7,7 @@ import { NOME_DO_MESTRE_NA_MESA } from '../../servicos/minijogos'
 import type { ConviteNoMestre, PartidaNoMestre, JogoDeMesaEstadoMessage, MotivoDaRecusaDeMesa } from '../../tipos/rede'
 import { ponteDoJogoDeMesa, useJogoDeMesaDoMestreStore, type PonteDoJogoDeMesa } from '../../stores/jogoDeMesaDoMestreStore'
 import { useToastStore } from '../../stores/toastStore'
+import { JanelaArrastavel } from '../janela/JanelaArrastavel'
 import './jogoDeMesaDoMestre.css'
 
 /**
@@ -74,48 +75,6 @@ function comPonte(fazer: (ponte: PonteDoJogoDeMesa) => void): void {
   else fazer(ponte)
 }
 
-/** Margem que a janela arrastada guarda das bordas da tela. */
-const MARGEM_DA_TELA_PX = 8
-
-/**
- * A janela anda pelo topo dela (fora dos botões). O arrasto mexe só no `transform` desta caixa, direto no elemento:
- * a partida não re-renderiza durante o gesto. Ela não sai da tela.
- */
-function JanelaArrastavel({ children }: { children: ReactNode }) {
-  const caixa = useRef<HTMLDivElement>(null)
-  const desvio = useRef({ x: 0, y: 0 })
-  const arrasto = useRef<{ id: number; x: number; y: number; limites: DOMRect; inicio: { x: number; y: number } } | null>(null)
-
-  const comecar = (e: PointerEvent<HTMLDivElement>) => {
-    const alvo = e.target
-    if (e.button !== 0 || arrasto.current !== null || caixa.current === null) return
-    if (!(alvo instanceof Element) || alvo.closest('.jm-janela-topo') === null || alvo.closest('button') !== null) return
-    arrasto.current = { id: e.pointerId, x: e.clientX, y: e.clientY, limites: caixa.current.getBoundingClientRect(), inicio: { ...desvio.current } }
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
-
-  const mover = (e: PointerEvent<HTMLDivElement>) => {
-    const a = arrasto.current
-    const el = caixa.current
-    if (a === null || a.id !== e.pointerId || el === null) return
-    const { limites } = a
-    const dx = Math.min(Math.max(e.clientX - a.x, MARGEM_DA_TELA_PX - limites.left), window.innerWidth - MARGEM_DA_TELA_PX - limites.right)
-    const dy = Math.min(Math.max(e.clientY - a.y, MARGEM_DA_TELA_PX - limites.top), window.innerHeight - MARGEM_DA_TELA_PX - limites.bottom)
-    desvio.current = { x: a.inicio.x + dx, y: a.inicio.y + dy }
-    el.style.transform = `translate(${desvio.current.x}px, ${desvio.current.y}px)`
-  }
-
-  const soltar = (e: PointerEvent<HTMLDivElement>) => {
-    if (arrasto.current?.id === e.pointerId) arrasto.current = null
-  }
-
-  return (
-    <div ref={caixa} className="jmm-janela" onPointerDown={comecar} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}>
-      {children}
-    </div>
-  )
-}
-
 export function JogoDeMesaDoMestre() {
   const jogos = useJogoDeMesaDoMestreStore((s) => s.jogos)
   const aberta = useJogoDeMesaDoMestreStore((s) => s.aberta)
@@ -128,7 +87,7 @@ export function JogoDeMesaDoMestre() {
   return (
     <div className="jmm-camada">
       {estado !== null && (
-        <JanelaArrastavel key={estado.partida}>
+        <JanelaArrastavel key={estado.partida} className="jmm-janela" pegador=".jm-janela-topo">
           <JanelaDoJogoDeMesa
             estado={estado}
             onLance={({ partida: id, versao, indice }: LanceDaJanela) => comPonte((ponte) => ponte.jogarNaMesa(id, versao, indice))}
