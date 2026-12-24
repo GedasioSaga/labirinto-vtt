@@ -111,6 +111,47 @@ describe('planta da casa na store', () => {
     expect(s().map.regions.find((r) => r.id === SALA)?.planta).toBeUndefined()
   })
 
+  it('Fechar as paredes num passo só, sem mexer na planta; só a passagem e o convívio nascem de porta aberta', () => {
+    // A casa cresceu 0,66 casa depois de dividida: as paredes de dentro ficam para trás, como na casa quebrada de antes.
+    s().porPlanta(pedido(0), 'planta:sala:1')
+    const planta = conjunto[0]
+    const direita = Math.max(...s().map.regions[0].points.map((p) => p.x))
+    const vai = (x: number): number => (Math.abs(x - direita) < 0.01 ? x + 0.66 * GRADE_DE_PROVA : x)
+    const mapa = s().map
+    s().loadMap({
+      ...mapa,
+      regions: mapa.regions.map((r) => ({ ...r, points: r.points.map((p) => ({ ...p, x: vai(p.x) })) })),
+      walls: mapa.walls.map((w) => (w.planta === undefined ? { ...w, x1: vai(w.x1), x2: vai(w.x2) } : w)),
+    })
+    const aberta = s().map
+
+    expect(s().fecharAsParedesDaCasa(SALA)).toBe(true)
+    expect(s().past.length).toBe(1)
+    const fechada = s().map
+    expect(fechada.props).toBe(aberta.props)
+    const mexidas = fechada.walls.filter((w, i) => w !== aberta.walls[i])
+    expect(mexidas.length).toBeGreaterThan(0)
+    expect(mexidas.every((w) => w.planta?.casa === SALA && Math.max(w.x1, w.x2) === direita + 0.66 * GRADE_DE_PROVA)).toBe(true)
+    // Já fechada: nem passo, nem mapa novo. O Ctrl+Z devolve a de antes.
+    expect(s().fecharAsParedesDaCasa(SALA)).toBe(false)
+    expect(s().map).toBe(fechada)
+
+    // As portas: a planta abre só as do convívio; fechar todas é um passo, e a chave não conta como parede mexida.
+    const convivio = new Set(['hall', 'corredor', 'salaDeEstar', 'jantar', 'cozinha'])
+    const abertas = planta.portas.filter((p) => p.comodos.every((k) => convivio.has(planta.comodos[k].comodo.uso)))
+    const portasAbertas = (): number => paredesDaPlanta(s().map).filter((w) => w.door?.open === true).length
+    expect(abertas.length).toBeGreaterThan(0)
+    expect(portasAbertas()).toBe(abertas.length)
+    expect(s().abrirPortasDaPlanta(SALA, 'todas', false)).toBe(true)
+    expect(portasAbertas()).toBe(0)
+    // Fechar as paredes e as portas não vira "parede que você mudou": o Tirar leva a planta inteira.
+    expect(s().tirarAPlanta(SALA)?.paredesQueFicaram).toEqual([])
+    s().undo()
+    s().undo()
+    s().undo()
+    expect(s().map).toEqual(aberta)
+  })
+
   it('camada Paredes travada recusa a planta e o Tirar, com o aviso', () => {
     s().porPlanta(pedido(0), 'planta:sala:1')
     s().toggleLayerLock('paredes')

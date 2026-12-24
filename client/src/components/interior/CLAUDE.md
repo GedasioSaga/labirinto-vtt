@@ -40,6 +40,8 @@ Plano: `docs/planos/cidade-viva/PARTE-5-PLANTA.md` (§6 e a volta 3 do conselho 
   planta" (vale em qualquer dia; tira só o que a planta pôs; a dica dele é `lb-field__hint--fixa`, senão
   `lib/dicaDoPainel.ts` a vira balão escondido). O Ctrl+Z do teclado também conta: a planta cujas
   paredes saíram do mapa sai da pilha da tela. Gerador sem planta: a frase e "Tentar de novo" (a vez seguinte).
+- `ParedesQueNaoFecham.tsx` (24/12/2026): o aviso e o botão "Fechar as paredes", só quando a casa já dividida tem parede de dentro que não chega na de fora (`temFresta`). Aparece na ficha fechada e na planta aberta. Abrir o mapa nunca conserta sozinho.
+- "Sala, cozinha e corredor de porta aberta" (24/12/2026, `portasAbertas` em `escolhaLembrada.ts`, ligada de fábrica): desligada, todas as portas de dentro nascem fechadas, na miniatura também. Mudar a chave refaz as portas da planta posta no mesmo passo do Ctrl+Z; "Fechar as portas de dentro" serve à casa de outro dia.
 - A miniatura da planta (`MiniaturaDoArranjo` com `tracado`, `data-modo="planta"`): o chão pelo uso (cinza o corredor
   e a entrada, azul quarto e banho, amarelo a sala, bege o resto; a régua da folha do P5), as paredes de dentro como
   linha (`path.lb-miniatura__paredes`, que a jornada lê) por cima do chão e por baixo dos móveis, a porta aberta

@@ -1,7 +1,8 @@
 import type { PadraoDaZona } from '../../../types/mapa/epoca'
 import { acessoPermitido, cadeiaPelaPorta, portaAMaisPermitida } from './acesso'
 import type { OpcoesResolvidas } from './limitesDaPlanta'
-import type { ComodoDoPrograma } from './programa'
+import type { ComodoDoPrograma, UsoDoComodo } from './programa'
+import type { PlantaGerada } from './gerador'
 import { arestasDeParede, chaveDoPar, vizinhanca, type Trecho } from './corredor'
 import { casasDaAresta, type Rascunho } from './rascunho'
 
@@ -222,11 +223,22 @@ export function porAsPortas(r: Rascunho, o: OpcoesResolvidas, sorte: () => numbe
   }
   if (ligado.some((l) => l === 0)) return null
   segundasPortas(r, viz, paredes, e, o, sorte, padrao)
-  return e.portas.map((p) => ({ ...p, aberta: abreANivel(r.comodos[p.a].comodo, r.comodos[p.b].comodo, o) }))
+  return e.portas.map((p) => ({ ...p, aberta: nasceAberta(r.comodos[p.a].comodo, r.comodos[p.b].comodo, o) }))
 }
 
-/** A porta nasce aberta entre dois cômodos até o nível `ateONivel` (§2.1); desligado, todas fechadas. */
-const abreANivel = (a: ComodoDoPrograma, b: ComodoDoPrograma, o: OpcoesResolvidas): boolean => o.portasAbertas.ligado && Math.max(a.nivel, b.nivel) <= o.portasAbertas.ateONivel
+/** Onde se passa e onde a família passa o dia: entre estes a porta fica aberta, e da rua se chega à sala sem abrir nada. */
+const PASSAGEM_E_CONVIVIO: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['hall', 'corredor', 'salaDeEstar', 'jantar', 'cozinha'])
+
+/**
+ * A porta de dentro nasce ABERTA só entre a entrada, o corredor, a sala, o jantar e a cozinha (24/12/2026, pela
+ * referência: a passagem cruzada só tem um biombo para o salão). O resto nasce fechado: quarto e banheiro pela
+ * privacidade; despensa, depósito e oficina pelo cheiro e pela poeira; a loja porque é de estranhos. Até aqui o nível 1
+ * abria também a despensa e o depósito. Fechar a entrada prendia nela a gente de fundo (`plantaComGente.robo.test.ts`).
+ */
+const nasceAberta = (a: ComodoDoPrograma, b: ComodoDoPrograma, o: OpcoesResolvidas): boolean => o.portasAbertas && PASSAGEM_E_CONVIVIO.has(a.uso) && PASSAGEM_E_CONVIVIO.has(b.uso)
+
+/** A mesma planta com todas as portas de dentro fechadas (a chave da tela desligada): as paredes não mudam. */
+export const comAsPortasFechadas = (planta: PlantaGerada): PlantaGerada => ({ ...planta, portas: planta.portas.map((p) => (p.aberta ? { ...p, aberta: false } : p)) })
 
 /** A segunda porta: só entre cômodos de fora do privado, e só se encurta o caminho de alguém em `ATALHO_MINIMO`. */
 function segundasPortas(r: Rascunho, viz: Map<number, Trecho[]>, paredes: readonly number[], e: Estado, o: OpcoesResolvidas, sorte: () => number, padrao: PadraoDaZona): void {

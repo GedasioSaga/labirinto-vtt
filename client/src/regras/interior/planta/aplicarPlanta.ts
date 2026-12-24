@@ -9,6 +9,7 @@ import { modeloDeInterior } from '../modelos'
 import type { PlantaGerada } from './gerador'
 import { mobiliarOComodo } from './mobiliaDoComodo'
 import { estiloDaCasa, paredesDaPlanta, type EstiloDaParede } from './paredes'
+import { comAsPortasFechadas } from './portas'
 import { recorteDoComodo } from './recorteDoComodo'
 
 /*
@@ -27,6 +28,8 @@ export interface PedidoDeAplicar {
   readonly estilo?: EstiloDaParede
   /** As coisas em cima dos móveis (item 15): a chave e a régua da tela. Ausente = o de fábrica. */
   readonly ajustes?: AjustesDoAcabamento
+  /** `false` = todas as portas de dentro nascem fechadas (a chave da tela). Ausente = como a planta mandou. */
+  readonly portasAbertas?: boolean
 }
 
 export interface ComodoMobiliado {
@@ -60,7 +63,7 @@ export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: Pla
   const sala = mapa.regions.find((r) => r.id === grade.salaId)
   if (sala === undefined) return null
   const estilo = pedido.estilo === 'padrao' ? {} : estiloDaCasa(mapa.walls, grade.salaId)
-  const { paredes, portas } = paredesDaPlanta(grade, planta, grade.salaId, novoId, estilo)
+  const { paredes, portas } = paredesDaPlanta(grade, pedido.portasAbertas === false ? comAsPortasFechadas(planta) : planta, grade.salaId, novoId, estilo)
   const moveis: Prop[] = []
   const comodos: ComodoMobiliado[] = []
   planta.comodos.forEach((c, k) => {

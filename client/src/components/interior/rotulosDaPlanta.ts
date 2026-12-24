@@ -54,6 +54,16 @@ export const FRASE_DA_PLANTA: Readonly<Record<EstrategiaDaPlanta, string>> = {
   hallCentral: 'Uma entrada pequena no meio, com os quartos atrás',
 }
 
+/** As portas de dentro (24/12/2026): a chave da próxima planta e da posta, e o botão da casa que já tem portas abertas. */
+export const PORTAS_ABERTAS = 'Sala, cozinha e corredor de porta aberta'
+export const DICA_DAS_PORTAS = 'Quarto, banheiro, despensa e o resto nascem de porta fechada. Desligada, todas nascem.'
+export const FECHAR_AS_PORTAS = 'Fechar as portas de dentro'
+
+/** A casa já dividida com parede que não chega na de fora (`ParedesQueNaoFecham.tsx`). */
+export const FECHAR_AS_PAREDES = 'Fechar as paredes'
+export const PAREDES_ABERTAS = 'Alguma parede de dentro não chega na parede de fora: dá para ver e passar pela fresta.'
+export const PAREDES_FECHADAS = 'Paredes fechadas. Os cômodos e os móveis ficaram como estavam.'
+
 export const DESENHANDO = 'Desenhando as plantas desta casa…'
 export const SEM_PLANTA = 'Nenhuma planta coube nesta casa desta vez. Tente de novo: cada vez sai outro jeito.'
 /** Ao lado de "Tirar a planta" (volta 3 do conselho). */

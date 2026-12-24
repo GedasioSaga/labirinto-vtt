@@ -667,6 +667,19 @@
   gap: var(--lb-space-1);
 }
 
+/* A casa dividida com parede que não chega na de fora: o que está errado e o botão que conserta, juntos. */
+.lb-planta__fresta {
+  display: grid;
+  gap: var(--lb-space-2);
+  padding: var(--lb-space-2) var(--lb-space-3);
+  border-radius: var(--lb-radius-sm);
+  background: var(--lb-color-stone-sunken);
+}
+
+.lb-planta__fresta > .lb-field__hint {
+  margin: 0;
+}
+
 /* O porquê do "Voltar" desligado e a dica do "Tirar" ficam colados no botão deles. */
 .lb-planta__acoes > .lb-planta__porque,
 .lb-planta__tirar > .lb-field__hint {

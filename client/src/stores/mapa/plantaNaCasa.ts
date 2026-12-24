@@ -138,6 +138,18 @@ export function semAPlanta<M extends MapData>(map: M, salaId: string, opcoes: Op
   return { map: semAMarca, salaId, paredesTiradas, paredesQueFicaram, moveisTirados: moveis.tirados, ficaram: moveis.ficaram, marcaTirada }
 }
 
+/**
+ * Abre ou fecha as portas de dentro que a planta pôs: as de `quais`, ou todas. Só a porta da planta desta casa muda, e
+ * abrir pula a trancada e a secreta, que são escolha do mestre. A assinatura não conta a porta aberta: "Tirar a planta"
+ * segue valendo. Nada a mudar = o mesmo mapa.
+ */
+export function comAsPortasDaPlanta<M extends MapData>(map: M, salaId: string, quais: readonly string[] | 'todas', aberta: boolean): M {
+  const muda = (w: Wall): boolean =>
+    w.planta?.casa === salaId && w.door !== null && w.door.open !== aberta && (quais === 'todas' || quais.includes(w.id)) && !(aberta && (w.door.locked || w.door.secret === true))
+  if (!map.walls.some(muda)) return map
+  return { ...map, walls: map.walls.map((w) => (w.door !== null && muda(w) ? { ...w, door: { ...w.door, open: aberta } } : w)) }
+}
+
 /** A casa como a planta a recebe: sem nenhuma parede da planta e sem os móveis dela. A tela gera as plantas nesta. */
 export function casaSemAPlanta<M extends MapData>(map: M, salaId: string, fora?: ListasDeFora): M {
   return semAPlanta(map, salaId, { todas: true, fora }).map

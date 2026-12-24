@@ -5,12 +5,14 @@ import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/
 import type { TipoDeCasa } from '../../regras/interior/planta/programa'
 import { useMapStore } from '../../stores/mapStore'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
+import { Toggle } from '../Toggle'
 import { listasDeFora } from './apoioDaEscolha'
 import { AvisoDosCitados } from './AvisoDosCitados'
 import { CoisasEmCimaDosMoveis } from './CoisasEmCimaDosMoveis'
 import type { DesenhoDaMiniatura, PlantaDaSala, TracadoDaPlanta } from './desenhoDaMiniatura'
 import { escolhaLembrada, lembrarEscolha } from './escolhaLembrada'
 import { LegendaDaMiniatura, MiniaturaDoArranjo } from './MiniaturaDoArranjo'
+import { ParedesQueNaoFecham } from './ParedesQueNaoFecham'
 import { casaTemPlanta, motivoDaCasa, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, type EscolhaDaPlanta } from './plantasDaCasa'
 import * as P from './rotulosDaPlanta'
 import * as R from './rotulosDoInterior'
@@ -39,6 +41,8 @@ interface PlantaPosta {
   readonly escolha: EscolhaDaPlanta
   /** As paredes que ela pôs (as portas inclusive): dizem se ela ainda está no mapa e se o passo dela é o último. */
   readonly paredes: readonly string[]
+  /** A parede de cada porta, na ordem de `planta.portas`: a chave das portas acha nelas as que a planta abre. */
+  readonly portas: readonly string[]
   /** A vez dos móveis: 1 = os do clique na planta; cada "Outros móveis" passa à seguinte. */
   readonly vezDosMoveis: number
   /** A casa já tinha planta antes desta: o Ctrl+Z volta a ela, não à casa vazia. */
@@ -61,7 +65,8 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   const [vez, setVez] = useState(PRIMEIRA_VEZ)
   const escolha = useMemo<EscolhaDaPlanta>(() => ({ tipo, epoca, padrao }), [tipo, epoca, padrao])
   const [acabamento, setAcabamento] = useState<AjustesDoAcabamento>(() => escolhaLembrada().ajustes.acabamento)
-  const tela = usePlantasDaCasa(salaId, escolha, vez, acabamento)
+  const [portasAbertas, setPortasAbertas] = useState(() => escolhaLembrada().portasAbertas)
+  const tela = usePlantasDaCasa(salaId, escolha, vez, acabamento, portasAbertas)
   const [postas, setPostas] = useState<readonly PlantaPosta[]>([])
   const [nota, setNota] = useState<string | null>(null)
   const [ficaram, setFicaram] = useState<readonly CitadoQueFicou[]>([])
@@ -71,6 +76,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   const walls = useMapStore((s) => s.map.walls)
   const grid = useMapStore((s) => s.map.grid)
   const temPlanta = useMapStore((s) => casaTemPlanta(s.map, salaId))
+  const temPortaAberta = useMapStore((s) => s.map.walls.some((w) => w.planta?.casa === salaId && w.door?.open === true))
   // O Ctrl+Z (o do teclado também) levou as paredes da planta do topo: ela sai da pilha e a anterior volta a valer.
   const topoNoMapa = useMapStore((s) => topo === undefined || paredesNoMapa(s.map, topo.paredes))
   const podeVoltar = useMapStore((s) => topo !== undefined && paredesNoTopo(s.past, s.map, topo.paredes))
@@ -85,6 +91,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   const idDasPlantas = useId()
   const idDoVoltar = useId()
   const idDoTirar = useId()
+  const idDasPortas = useId()
 
   const sala = regions.find((r) => r.id === salaId)
   const motivo = useMemo(
@@ -101,11 +108,11 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
     if (conjunto === null || planta === undefined || indice === marcada) return
     const chave = novaChaveDaPlanta(salaId)
     const antesTinhaPlanta = casaTemPlanta(useMapStore.getState().map, salaId)
-    const resultado = useMapStore.getState().porPlanta({ salaId, planta, epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, fora: listasDeFora(), ajustes: acabamento }, chave)
+    const resultado = useMapStore.getState().porPlanta({ salaId, planta, epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, fora: listasDeFora(), ajustes: acabamento, portasAbertas }, chave)
     // `null`: a camada Paredes, Portas ou Objetos recusou (a store já mostrou o aviso com o botão que libera).
     if (resultado === null) return setNota(P.CAMADA_RECUSOU)
     if (resultado.recusa !== undefined) return setNota(P.RECUSA_DA_STORE[resultado.recusa])
-    setPostas((antes) => [...antes, { chave, planta, indice, chaveDoConjunto: conjunto.chave, escolha: conjunto.escolha, paredes: resultado.paredes, vezDosMoveis: 1, antesTinhaPlanta }])
+    setPostas((antes) => [...antes, { chave, planta, indice, chaveDoConjunto: conjunto.chave, escolha: conjunto.escolha, paredes: resultado.paredes, portas: resultado.portas, vezDosMoveis: 1, antesTinhaPlanta }])
     setFicaram(resultado.ficaram)
     setNota(null)
   }
@@ -132,6 +139,15 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
     // Refazer os móveis apagaria o que o mestre mexeu depois da planta: aí a escolha só vale no próximo clique dele.
     if (podeVoltar) refazerMoveis(topo, topo.vezDosMoveis, novo, null)
     else setNota(P.ACABAMENTO_NO_PROXIMO)
+  }
+
+  const mudarPortas = (abertas: boolean) => {
+    setPortasAbertas(abertas)
+    lembrarEscolha({ portasAbertas: abertas })
+    if (topo === undefined || !topoNoMapa) return
+    // Só as que a planta abre: a porta do quarto que o mestre abriu à mão fica como está.
+    const quais = topo.portas.filter((_, i) => topo.planta.portas[i]?.aberta === true)
+    useMapStore.getState().abrirPortasDaPlanta(salaId, quais, abertas, podeVoltar ? topo.chave : undefined)
   }
 
   const voltar = () => {
@@ -169,6 +185,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   return (
     <div className="lb-interior lb-planta">
       <p className="lb-field__hint">{P.DICA_ABERTA}</p>
+      <ParedesQueNaoFecham salaId={salaId} />
       <div className="lb-field">
         <span id={idDaEpoca} className="lb-label">
           {R.ROTULO_DA_EPOCA}
@@ -209,6 +226,17 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
         </p>
       </div>
       <CoisasEmCimaDosMoveis acabamento={acabamento} onMudar={mudarAcabamento} />
+      <div className="lb-field">
+        <Toggle label={P.PORTAS_ABERTAS} checked={portasAbertas} describedBy={idDasPortas} onChange={mudarPortas} />
+        <p id={idDasPortas} className="lb-field__hint">
+          {P.DICA_DAS_PORTAS}
+        </p>
+        {temPortaAberta && (
+          <button type="button" className="lb-btn" onClick={() => useMapStore.getState().abrirPortasDaPlanta(salaId, 'todas', false)}>
+            {P.FECHAR_AS_PORTAS}
+          </button>
+        )}
+      </div>
 
       {motivo !== null ? (
         <p className="lb-planta__motivo">{P.MOTIVO_DO_BOTAO[motivo]}</p>
