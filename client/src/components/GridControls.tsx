@@ -136,11 +136,12 @@ export function TransparenteDosTelhados() {
 
 /**
  * Mostrar a grade, o formato e a aparência dela (o snap: `GridQuickToggles`).
- * Escondida, a aparência fica parada com o motivo; o formato segue valendo,
- * porque o snap e as distâncias também o usam.
+ * Escondida, a aparência fica parada e apagada, com o motivo; o formato segue
+ * valendo, porque o snap e as distâncias também o usam.
  */
 export function GridControls({ showGrid, onShowGridChange, gridShape, onGridShapeChange, gridSettings, onGridSettingsChange }: GridControlsProps) {
   const motivoId = useId()
+  const apagada = showGrid ? undefined : ''
   return (
     <section className="lb-section">
       <h2 className="lb-eyebrow">Grade</h2>
@@ -155,7 +156,7 @@ export function GridControls({ showGrid, onShowGridChange, gridShape, onGridShap
         <GridShapePicker value={gridShape} onChange={onGridShapeChange} groupLabel="Formato da grade" />
       </div>
 
-      <div className="lb-section__row">
+      <div className="lb-section__row lb-regua-da-chave" data-apagada={apagada}>
         <label className="lb-label" htmlFor="lb-grid-color">
           Cor da grade
         </label>
@@ -167,7 +168,7 @@ export function GridControls({ showGrid, onShowGridChange, gridShape, onGridShap
         />
       </div>
 
-      <div className="lb-field">
+      <div className="lb-field lb-regua-da-chave" data-apagada={apagada}>
         <div className="lb-section__row">
           <label className="lb-label" htmlFor="lb-grid-opacity">
             Opacidade
@@ -187,7 +188,7 @@ export function GridControls({ showGrid, onShowGridChange, gridShape, onGridShap
         />
       </div>
 
-      <div className="lb-field">
+      <div className="lb-field lb-regua-da-chave" data-apagada={apagada}>
         <div className="lb-section__row">
           <label className="lb-label" htmlFor="lb-grid-linewidth">
             Espessura
@@ -207,7 +208,7 @@ export function GridControls({ showGrid, onShowGridChange, gridShape, onGridShap
         />
       </div>
 
-      <div className="lb-field">
+      <div className="lb-field lb-regua-da-chave" data-apagada={apagada}>
         <span className="lb-label">Estilo da linha</span>
         <div className="lb-seg" role="radiogroup" aria-label="Estilo da linha da grade">
           {LINE_STYLES.map(({ value, label }) => (
