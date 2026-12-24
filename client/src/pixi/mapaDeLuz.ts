@@ -2,7 +2,7 @@ import { Container, Graphics, GraphicsContext, Matrix, RenderTexture, Sprite, Te
 import type { Light, LuzViva, MapData, RegionPoint, RitmoDaLuz } from '../types/map'
 import { fogoAcendeLuz, luzesDosCarimbos, type CarimboQueIlumina, type FogoQueIlumina } from '../lib/luzDoFogo'
 import { anguloDoFacho, cunhasDoFacho, type FachoQueGira } from '../lib/fachoDoFarol'
-import { forcaDaLuzViva } from '../lib/luzViva'
+import { forcaDaLuzViva, LUZ_VIVA_PADRAO } from '../lib/luzViva'
 import { agoraDosRitmos, ehAnimacaoNova, faseDoId, forcaDoRitmo, tremorDoFogo } from '../lib/ritmoDaLuz'
 import { nivelDaMusicaAgora } from '../lib/sons/nivelDaMusica'
 import type { Segment } from '../lib/visibility'
@@ -193,7 +193,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   const queda = texturaDaQueda()
   const nevoaDaChama = texturaDoBrilho()
   // O claro com realce (`luz/realce.ts`): cobre a tinta em vez de só somar. Repintado quando a força muda.
-  const quedaViva = criarQuedaViva()
+  const quedaViva = criarQuedaViva(forcaDaLuzViva(LUZ_VIVA_PADRAO, 'realce'))
   // A queda da luz com raio claro ou cone (`Light.forma`): uma textura por forma. Sem elas, nada é criado.
   const quedasDaForma = criarQuedasDaForma()
   // Os desenhos das luzes animadas (fachos, anéis, espiral, névoa): cada um só é pintado quando uma luz o usa.
