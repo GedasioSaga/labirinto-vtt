@@ -5,8 +5,8 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { IndiceDoPreparo, Verbete } from '../../lib/preparo/tipos'
 
-vi.mock('@tauri-apps/plugin-fs', () => ({ exists: async () => false, readTextFile: async () => '' }))
-vi.mock('@tauri-apps/api/path', () => ({ appDataDir: async () => 'C:/appdata', join: async (...partes: string[]) => partes.join('/') }))
+vi.mock('@tauri-apps/plugin-fs', async (original) => ({ ...(await original<typeof import('@tauri-apps/plugin-fs')>()), exists: async () => false, readTextFile: async () => '' }))
+vi.mock('@tauri-apps/api/path', async (original) => ({ ...(await original<typeof import('@tauri-apps/api/path')>()), appDataDir: async () => 'C:/appdata', join: async (...partes: string[]) => partes.join('/') }))
 
 /** `map_ruim` está no disco, mas o arquivo dele não abre. */
 const MAPAS = ['map_cais', 'map_torre', 'map_ruim'].map((id) => ({ id, name: id, path: `C:/appdata/maps/${id}/map.json`, ...(id === 'map_ruim' ? { damaged: true } : {}) }))
@@ -23,7 +23,8 @@ vi.mock('../../lib/preparo/disco', () => ({
   lerTempo: vi.fn(async () => ({ estado: 'novo' })),
 }))
 vi.mock('../midia', () => ({ prepararMidia: vi.fn(async () => null) }))
-vi.mock('../../lib/mapFileIO', () => ({
+vi.mock('../../lib/mapFileIO', async (original) => ({
+  ...(await original<typeof import('../../lib/mapFileIO')>()),
   defaultMapsDir: async () => 'C:/appdata/maps',
   loadMapFromDisk: vi.fn(),
   listSavedMaps: vi.fn(async () => MAPAS),
