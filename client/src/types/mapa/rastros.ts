@@ -39,6 +39,11 @@ export interface RastrosDoMapa {
   /** Quantas casas a pegada molhada segue fora da poça (1 a 20, padrão 6). Guardado mesmo com a molhada desligada: religar volta com o mesmo número. */
   casasMolhadas?: number
   quem: QuemDeixaRastro
+  /**
+   * Como a cena estava antes de o "Sempre deixa" de uma ficha a ligar só para as escolhidas: desligada, com este `quem`, ou
+   * sem rastros nenhum (`nada`). Só existe com a cena ligada assim; ausente = foi o mestre que escolheu "Só quem eu escolher".
+   */
+  antesDasEscolhidas?: QuemDeixaRastro | 'nada'
 }
 
 export type TipoDeMarca = 'pegada' | 'sangue' | 'arrasto' | 'molhada'

@@ -123,8 +123,10 @@ export interface PlayerState {
   avisosDaVida?: AvisosDaVidaNaTela
   /** A última resposta do mestre à pedra dela (`pedidosDaFurtividade.ts`): o voo, a espera e o recado. Ausente = nenhuma. */
   pedra?: RespostaDaPedra
-  /** O FÔLEGO gasto por ficha dela, com a hora em que cada pedaço volta (`folegoDaFicha.ts`). Ausente = nada gasto. */
+  /** O FÔLEGO gasto por ficha dela, com a hora em que cada pedaço volta, no `performance.now()` da página (`folegoDaFicha.ts`). Ausente = nada gasto. */
   folego?: Readonly<Record<string, readonly GastoDeFolego[]>>
+  /** A ficha dela que está na mão ou andou por último: é a do mostrador do fôlego. Ausente = a primeira. */
+  fichaDoFolego?: string
   /**
    * MINHAS FICHAS EM OUTRAS CENAS: as fichas dele fora da cena na tela, com
    * nome e Sala ('' = sem nome que ele possa ler). Nunca a cena. Cada

@@ -14,10 +14,11 @@ import { createHostSession, type HostWorld } from './hostSession'
 const CASA = 50
 const LINHA = 125
 
-function mesa(furtividade: FurtividadeDaCena, tela: FurtividadeNoFio | undefined) {
+function mesa(furtividade: FurtividadeDaCena, tela: FurtividadeNoFio | undefined, regua: MapData['measurementMode'] = 'chessboard') {
   const relogio = { agora: 0 }
   let map: MapData = {
     ...createEmptyMap('patio', 'Pátio', 60, 20, CASA),
+    measurementMode: regua,
     tokens: [{ id: 'lara', characterId: null, name: 'Lara', x: LINHA, y: LINHA, size: 1, image: null }],
     vidaDaCena: { furtividade },
   }
@@ -28,10 +29,10 @@ function mesa(furtividade: FurtividadeDaCena, tela: FurtividadeNoFio | undefined
   sessao.assignToken(welcome.playerId, 'lara')
   return {
     relogio,
-    /** Pede `casas` para a direita e devolve a resposta; o passo aceito entra no mapa. */
-    pedir(casas: number) {
-      const de = map.tokens[0]?.x ?? 0
-      const r = sessao.handleMessage('c1', { type: 'token.move', reqId: 'r', tokenId: 'lara', x: de + casas * CASA, y: LINHA }, mundo())
+    /** Pede `casas` para a direita (e `descer` para baixo) e devolve a resposta; o passo aceito entra no mapa. */
+    pedir(casas: number, descer = 0) {
+      const de = map.tokens[0] ?? { x: 0, y: 0 }
+      const r = sessao.handleMessage('c1', { type: 'token.move', reqId: 'r', tokenId: 'lara', x: de.x + casas * CASA, y: de.y + descer * CASA }, mundo())
       const foi = r.applyMove
       if (foi !== undefined) map = { ...map, tokens: map.tokens.map((t) => ({ ...t, x: foi.x, y: foi.y })) }
       return r.outbound[0]?.msg
@@ -64,4 +65,12 @@ it('vários passos seguidos param no fôlego e ele volta com o tempo; o mestre a
   const livre = { type: 'token.move.accepted', reqId: 'r', x: LINHA + 30 * CASA, y: LINHA }
   expect(mesa({ ligada: false }, undefined).pedir(30)).toEqual(livre)
   expect(mesa({ ligada: true, folego: { ligado: false, casas: 5, segundos: 3 } }, { a: 0 }).pedir(30)).toEqual(livre)
+})
+
+it('o fôlego conta casas pela régua do mapa: na diagonal do tabuleiro ela anda as 5, e só a régua reta para antes', () => {
+  const tabuleiro = mesa({ ligada: true }, { fo: [5, 3], t: 'lara' })
+  expect(tabuleiro.pedir(7, 7)).toEqual({ type: 'token.move.accepted', reqId: 'r', x: LINHA + 5 * CASA, y: LINHA + 5 * CASA, folego: [[5, 3000]] })
+  expect(tabuleiro.pedir(1, 1)).toMatchObject({ type: 'token.move.rejected', reason: 'locked' })
+  // 5 casas em linha reta são 3,53 em cada eixo.
+  expect(mesa({ ligada: true }, { fo: [5, 3], t: 'lara' }, 'euclidean').pedir(7, 7)).toMatchObject({ x: LINHA + 176, y: LINHA + 176 })
 })

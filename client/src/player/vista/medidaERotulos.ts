@@ -346,7 +346,7 @@ export function criarMedidaERotulos(
       // O FÔLEGO (23/12/2026): refeito a cada movimento do dedo, porque ele volta enquanto ela segura a ficha.
       const resta = latestRef.current.folegoDa?.(drag.tokenId) ?? Number.POSITIVE_INFINITY
       const preview = previaComFolego(map, previewTokenDrag(map, drag.origin, wanted, ficha, terreno), drag.origin, ficha ?? drag.origin, resta, terreno)
-      if (Number.isFinite(resta) && passoMaximoDaFicha(map, ficha ?? {}) === null) drag.reach = contornoDoFolego(ficha ?? drag.origin, resta, map.grid)
+      if (Number.isFinite(resta) && passoMaximoDaFicha(map, ficha ?? {}) === null) drag.reach = contornoDoFolego(map, ficha ?? drag.origin, resta)
       drag.x = preview.at.x
       drag.y = preview.at.y
       drag.label = preview.label

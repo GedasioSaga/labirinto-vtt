@@ -34,7 +34,7 @@ function fimDaEspera(pedra: RespostaDaPedra | undefined): number {
  */
 export function usarPedra(furtividade: FurtividadeNoFio | undefined, pedra: RespostaDaPedra | undefined, connection: Pick<PlayerConnection, 'jogarPedra'>, outraFerramenta: boolean): PedraNaTela {
   const [mira, setMira] = useState(false)
-  const [agora, setAgora] = useState(() => Date.now())
+  const [agora, setAgora] = useState(() => performance.now())
   const liberada = furtividade?.pd !== undefined
   const mirando = mira && liberada
   const fim = fimDaEspera(pedra)
@@ -42,13 +42,13 @@ export function usarPedra(furtividade: FurtividadeNoFio | undefined, pedra: Resp
 
   useEffect(() => {
     if (pedra === undefined) return undefined
-    setAgora(Date.now())
+    setAgora(performance.now())
     const fechou = pedra.resposta.type === 'furtiva.pedraFoi' || pedra.resposta.porque === 'espera' || pedra.resposta.porque === 'indisponivel'
     if (fechou) setMira(false)
     const acaba = Math.max(fimDaEspera(pedra), pedra.em + RECADO_DA_PEDRA_MS)
     const relogio = window.setInterval(() => {
-      setAgora(Date.now())
-      if (Date.now() >= acaba) window.clearInterval(relogio)
+      setAgora(performance.now())
+      if (performance.now() >= acaba) window.clearInterval(relogio)
     }, CONTAGEM_MS)
     return () => window.clearInterval(relogio)
   }, [pedra])

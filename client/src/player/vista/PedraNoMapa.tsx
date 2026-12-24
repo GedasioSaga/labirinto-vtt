@@ -86,7 +86,7 @@ export function PedraNoMapa({ alcance, pedra, grid }: Props) {
         c.stroke()
         c.setLineDash([])
       }
-      const passou = voo === undefined ? Number.POSITIVE_INFINITY : Date.now() - voo.em
+      const passou = voo === undefined ? Number.POSITIVE_INFINITY : performance.now() - voo.em
       const noAr = passou < VOO_DA_PEDRA_MS + ANEL_DA_QUEDA_MS
       if (voo !== undefined && voo.resposta.type === 'furtiva.pedraFoi' && noAr) {
         const de = naTela(...voo.resposta.de)

@@ -35,7 +35,7 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
     const token = map?.tokens.find((t) => t.id === tokenId)
     if (!map || !token) return null
     // O FÔLEGO (23/12/2026): vai até onde ele deixa, a conta do mestre; sem nenhuma casa, nada sai e a ficha fica.
-    const { x, y } = ateOndeOFolegoDeixa(token, { x: pedidoX, y: pedidoY }, folegoDaFicha(ctx.state, ctx.pending, tokenId, Date.now()), map.grid)
+    const { x, y } = ateOndeOFolegoDeixa(map, token, { x: pedidoX, y: pedidoY }, folegoDaFicha(ctx.state, ctx.pending, tokenId, performance.now()))
     if (x === token.x && y === token.y && (x !== pedidoX || y !== pedidoY)) return null
     const reqId = `m${ctx.nextReqId++}`
     // MODO BATALHA (B6): a prévia sobre o recorte, ANTES do movimento otimista (é de onde a ficha sai).
@@ -50,10 +50,10 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
     const phase = ctx.state.travel?.phase
     if (phase === 'gathered' || phase === 'arrived' || phase === 'moved' || phase === 'rode') {
       ctx.clearTravelTimer()
-      ctx.setState({ map: withTokenAt(map, tokenId, x, y), travel: undefined })
+      ctx.setState({ map: withTokenAt(map, tokenId, x, y), fichaDoFolego: tokenId, travel: undefined })
       return reqId
     }
-    ctx.setState({ map: withTokenAt(map, tokenId, x, y) })
+    ctx.setState({ map: withTokenAt(map, tokenId, x, y), fichaDoFolego: tokenId })
     return reqId
   }
 

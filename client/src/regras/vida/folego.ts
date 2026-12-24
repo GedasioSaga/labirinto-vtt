@@ -1,8 +1,12 @@
 /**
  * A CONTA DO FÔLEGO (23/12/2026): cada passo da jogadora gasta casas, e cada gasto volta inteiro `segundos` depois. O
  * mestre confere (`net/sessao/folegoNaSessao.ts`) e a tela dela para no mesmo ponto (`player/conexao/folegoDaFicha.ts`).
- * Quanto resta sai de `folegoQueResta` (`regras/vida/furtividade.ts`), a mesma do robô. Puro.
+ * Quanto resta sai de `folegoQueResta` (`regras/vida/furtividade.ts`), a mesma do robô. As casas são as da régua do mapa
+ * (`measurementMode`), a mesma da ferramenta Medir e do "6 casas" do arrasto. Puro.
  */
+import { clampToMaxStep, type StepMap } from '../../lib/movementRules'
+import { measureCells } from '../../lib/measurement'
+
 interface Ponto {
   readonly x: number
   readonly y: number
@@ -17,8 +21,6 @@ export interface GastoDeFolego {
 /** O que ainda não voltou, no fio: `[casas, daqui a quantos ms volta]`. Vai junto da resposta do passo. */
 export type FolegoNoFio = [casas: number, faltaMs: number][]
 
-/** Folga da conta em px: só o erro do ponto flutuante. */
-const FOLGA_PX = 1e-6
 /** Teto do leitor: gastos numa janela. */
 const GASTOS_NO_FIO_MAX = 400
 
@@ -33,17 +35,14 @@ export function proximaVolta(gastos: readonly GastoDeFolego[], agora: number): n
   return faltam.length === 0 ? 0 : Math.min(...faltam)
 }
 
+/** Quantas casas tem o passo de `de` a `para`, pela régua do mapa. */
+export function casasDoPasso(map: StepMap, de: Ponto, para: Ponto): number {
+  return measureCells(de, para, map.grid, map.gridShape, map.measurementMode)
+}
+
 /** Até onde a ficha vai de `de` a `para` com `resta` casas: o próprio pedido se cabe, senão o último ponto da reta. */
-export function ateOndeOFolegoDeixa<P extends Ponto>(de: Ponto, para: P, resta: number, grid: number): P | Ponto {
-  const dx = para.x - de.x
-  const dy = para.y - de.y
-  const distancia = Math.hypot(dx, dy)
-  const cabe = resta * grid
-  if (!(distancia > cabe + FOLGA_PX)) return para
-  const parte = cabe / distancia
-  // Trunca na direção da saída: o ponto inteiro nunca passa do que resta.
-  const px = (v: number): number => Math.trunc(v * parte + Math.sign(v) * FOLGA_PX)
-  return { x: de.x + px(dx), y: de.y + px(dy) }
+export function ateOndeOFolegoDeixa(map: StepMap, de: Ponto, para: Ponto, resta: number): Ponto {
+  return clampToMaxStep(map, de, para, resta)
 }
 
 export function folegoParaOFio(gastos: readonly GastoDeFolego[], agora: number): FolegoNoFio {

@@ -1,4 +1,4 @@
-import { ateOndeOFolegoDeixa } from '../../regras/vida/folego'
+import { ateOndeOFolegoDeixa, casasDoPasso } from '../../regras/vida/folego'
 import { criarFolegoNaSessao } from './folegoNaSessao'
 import { type MapData, type Token, type Wall, type Prop, type Abismo, type Agua } from '../../types/map'
 import { trechoNoConhecido, cliqueParaAndarLigado } from '../../lib/cliqueParaAndar'
@@ -238,7 +238,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // O FÔLEGO DA FURTIVIDADE (23/12/2026, `folegoNaSessao.ts`): fora da batalha e a pé, o passo para no último ponto que
     // ele paga, como no passo máximo. Sem nenhuma casa, a recusa de sempre: a página antiga já sabe ler.
     const folego = ficha === undefined || carrier !== null || batalha !== undefined ? null : folegoDoPasso(scene, msg.tokenId)
-    const ate = folego === null || ficha === undefined ? msg : ateOndeOFolegoDeixa(ficha, msg, folego.resta, scene.map.grid)
+    const ate = folego === null || ficha === undefined ? msg : ateOndeOFolegoDeixa(scene.map, ficha, msg, folego.resta)
     const result = validateTokenMove(floorMap, { playerId, tokenId: msg.tokenId, x: ate.x, y: ate.y }, ownership, { occupants, batalha, objetoAVista, aguaAVista, abismoAVista, terreno })
     if (!result.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: result.reason })
     const semFolego = ate !== msg && ate.x === ficha?.x && ate.y === ficha.y
@@ -280,7 +280,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // como no movimento normal, e o teto abre porque a ficha entrou).
     const landing = result.landing === undefined ? {} : { landing: result.landing }
     // Levada ao chão mais próximo, ela não andou: não gasta.
-    if (folego !== null && ficha !== undefined && result.landing === undefined) folego.gastar(Math.hypot(result.x - ficha.x, result.y - ficha.y) / scene.map.grid)
+    if (folego !== null && ficha !== undefined && result.landing === undefined) folego.gastar(casasDoPasso(scene.map, ficha, result))
     const doFolego = folego === null ? {} : { folego: folego.noFio() }
     const accepted: HostMessage = { type: 'token.move.accepted', reqId: msg.reqId, x: result.x, y: result.y, ...landing, ...blocos, ...doFolego }
     const outbound: Outbound[] = [{ clientId, msg: accepted }]

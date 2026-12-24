@@ -80,11 +80,21 @@ export function criarFurtividadeDeTeste(ctx: ContextoDaFurtividadeDeTeste): Furt
     return ultima.telas
   }
 
+  /** Desligada a Furtividade, ou só a opção "Lanterna": religar não devolve a que ficou acesa no teste (como na mesa, `vidaStore`). */
+  const esquecer = (cena: HostScene, tokenId: string): void => {
+    const dela = mexidas.get(tokenId)
+    if (dela === undefined) return
+    if (!furtividadeLigada(cena.map)) mexidas.delete(tokenId)
+    else if (dela.lanterna && !furtividadeDe(cena.map.vidaDaCena?.furtividade).lanterna.ligada) mexidas.set(tokenId, { ...dela, lanterna: false })
+  }
+
   return {
     noMundo(mundo) {
       const tokenId = ctx.ficha()
       const cena = cenaDaFicha(mundo, tokenId)
-      if (cena === undefined || !furtividadeLigada(cena.map)) return mundo
+      if (cena === undefined) return mundo
+      esquecer(cena, tokenId)
+      if (!furtividadeLigada(cena.map)) return mundo
       const furtiva = telasCom(cena, tokenId)
       const com = (scene: HostScene): HostScene => (scene === cena ? { ...scene, furtiva } : scene)
       return { ...mundo, open: com(mundo.open), background: mundo.background.map(com) }

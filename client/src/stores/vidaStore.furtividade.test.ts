@@ -74,15 +74,26 @@ it('sem nenhum NPC na cena, a jogadora vê o anel, a pedra e a lanterna; parada 
   useVidaStore.getState().acenderLanterna('cris', true)
   expect(naTelaDaCris()?.la).toBe(1)
 
-  // Os NPCs pausaram com o anel aberto: ninguém mais mede o passo, e ele volta a "Parada".
+  // Os NPCs pausaram com o anel aberto: ninguém mais mede o passo, e ele sai da tela em vez de dizer "Parada". O resto fica.
   usePausaDosNpcsStore.getState().pausar()
-  expect(naTelaDaCris()?.a).toBe(0)
+  expect(naTelaDaCris()).toEqual({ pd: [6, 10, 10], fo: [5, 3], la: 1, t: 'cris' })
   usePausaDosNpcsStore.getState().retomar()
+  vi.advanceTimersByTime(UM_TIQUE_MS)
+  expect(naTelaDaCris()).toHaveProperty('a')
 
   useMapStore.getState().setFurtividadeDaCena({ ligada: false })
   expect(naTelaDaCris()).toBeUndefined()
   // Religar começa do zero: a lanterna que ficou acesa não volta acesa.
   useMapStore.getState().setFurtividadeDaCena({ ligada: true })
+  vi.advanceTimersByTime(UM_TIQUE_MS)
+  expect(naTelaDaCris()?.la).toBe(0)
+
+  // Só a opção "Lanterna" desligada e religada: a que estava acesa também não volta.
+  useVidaStore.getState().acenderLanterna('cris', true)
+  useMapStore.getState().setFurtividadeDaCena({ ligada: true, lanterna: { ligada: false, raio: 3 } })
+  vi.advanceTimersByTime(UM_TIQUE_MS)
+  expect(naTelaDaCris()).not.toHaveProperty('la')
+  useMapStore.getState().setFurtividadeDaCena({ ligada: true, lanterna: { ligada: true, raio: 3 } })
   vi.advanceTimersByTime(UM_TIQUE_MS)
   expect(naTelaDaCris()?.la).toBe(0)
 })

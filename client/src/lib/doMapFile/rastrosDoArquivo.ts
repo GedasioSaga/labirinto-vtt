@@ -28,6 +28,7 @@ export function lerRastros(valor: unknown): RastrosDoMapa | undefined {
     ...(valor.molhada === true ? { molhada: true } : {}),
     ...(typeof valor.casasMolhadas === 'number' && Number.isFinite(valor.casasMolhadas) ? { casasMolhadas: limitarNaFaixa(valor.casasMolhadas, CASAS_MOLHADAS) } : {}),
     quem: lerQuemDeixa(valor.quem),
+    ...(valor.antesDasEscolhidas === undefined || valor.quem !== 'escolhidas' ? {} : { antesDasEscolhidas: valor.antesDasEscolhidas === 'nada' ? ('nada' as const) : lerQuemDeixa(valor.antesDasEscolhidas) }),
   }
 }
 

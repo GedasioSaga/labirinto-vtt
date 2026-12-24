@@ -11,7 +11,7 @@ import type { Exploration } from '../lib/exploration'
 import type { KnownArea } from '../lib/knownPath'
 import type { MapData, RegionPoint } from '../types/map'
 import type { Point } from '../pixi/world'
-import { maxStepOf, passoMaximoDaFicha } from '../lib/movementRules'
+import { maxStepOf, passoMaximoDaFicha, reachOutline } from '../lib/movementRules'
 import { ateOndeOCustoDeixa } from '../regras/movimento/custo'
 import { medirRota, rotuloDaRota } from '../regras/movimento/rota'
 import { TERRENO_NEUTRO, type TerrenoDaCena } from '../regras/movimento/terreno'
@@ -47,20 +47,13 @@ export function previewTokenDrag(map: DragMap, origin: Point, wanted: Point, fic
  * dela no mapa (`ficha`), que é de onde o mestre mede. `resta` infinito = a mesma prévia.
  */
 export function previaComFolego(map: DragMap, previa: TokenDragPreview, origin: Point, ficha: Point, resta: number, terreno: TerrenoDaCena = TERRENO_NEUTRO): TokenDragPreview {
-  const at = ateOndeOFolegoDeixa(ficha, previa.at, resta, map.grid)
+  const at = ateOndeOFolegoDeixa(map, ficha, previa.at, resta)
   if (at === previa.at) return previa
   const andou = rotuloDaRota(medirRota(map, terreno, [origin, at]))
   return { at, label: andou === null ? 'Sem fôlego' : `${andou} · fim do fôlego` }
 }
 
-/** Pontas do círculo do fôlego. */
-const PONTAS_DO_CIRCULO = 48
-
-/** Até onde o fôlego leva a ficha, em volta dela; `null` = anda livre. */
-export function contornoDoFolego(ficha: Point, resta: number, grid: number): Point[] | null {
-  if (!Number.isFinite(resta)) return null
-  return Array.from({ length: PONTAS_DO_CIRCULO }, (_, i) => {
-    const angulo = (i / PONTAS_DO_CIRCULO) * 2 * Math.PI
-    return { x: ficha.x + Math.cos(angulo) * resta * grid, y: ficha.y + Math.sin(angulo) * resta * grid }
-  })
+/** Até onde o fôlego leva a ficha, em volta dela, na forma da régua do mapa (quadrado no tabuleiro); `null` = anda livre. */
+export function contornoDoFolego(map: DragMap, ficha: Point, resta: number): Point[] | null {
+  return Number.isFinite(resta) ? reachOutline(map, ficha, resta) : null
 }

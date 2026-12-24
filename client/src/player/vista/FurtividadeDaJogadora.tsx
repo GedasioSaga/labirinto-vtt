@@ -1,7 +1,8 @@
 import type { FurtividadeNoFio } from '../../regras/vida/furtividade'
 import { GRAU_MAXIMO_DO_MEDIDOR, JEITOS_NO_FIO } from '../../regras/vida/furtividade'
 import { alcancouVoce, DICA_DO_ANEL, GUARDA_SEM_NOME, grauDoGuarda, LANTERNA_ACESA, ondeAPedraCai, passoNoAnel, PRESA, recusaDaPedra, ROTULO_DA_LANTERNA, ROTULO_DA_PEDRA, ROTULOS_DA_MIRA, TE_VIRAM, teViramComo } from '../../components/vida/rotulosDaFurtividade'
-import { FolegoNaTela, type FolegoDela } from './FolegoNaTela'
+import type { FolegoDela } from '../conexao/folegoDaFicha'
+import { FolegoNaTela } from './FolegoNaTela'
 import type { PedraNaTela } from './usarPedra'
 import '../../components/vida/furtividade.css'
 

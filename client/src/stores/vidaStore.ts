@@ -14,7 +14,7 @@ import { type OcupacaoDosAssentos, SEM_OCUPACAO } from '../regras/vida/assentos'
 import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
 import { type AvisosDaCena, avisosQueValem, SEM_AVISOS, tiroNaCena } from '../lib/vida/tiro'
 import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena'
-import { algumaCenaFurtivaComJogador, comOsAneisParados, furtividadeLigada, telasQueMudaram } from '../lib/vida/cenaFurtiva'
+import { algumaCenaFurtivaComJogador, furtividadeLigada, semOsAneis, telasQueMudaram } from '../lib/vida/cenaFurtiva'
 import { barulhoNaCena } from '../lib/vida/barulho'
 import { vidaDaCenaCompleta } from '../types/mapa/vida'
 import { olhosNaCena } from '../lib/vida/olhosNaCena'
@@ -731,12 +731,16 @@ function acertarAsPresas(juizes: ReadonlyMap<string, JuizDaFicha>): void {
 
 /**
  * A Furtividade foi desligada nesta cena: a lanterna acesa, a pedra e os avisos das fichas dela acabam junto. Sem isto,
- * religar devolvia a lanterna acesa que ela não acendeu.
+ * religar devolvia a lanterna acesa que ela não acendeu. Só a opção "Lanterna" desligada apaga as lanternas.
  */
 function esquecerAFurtividade(map: MapData): void {
-  if (furtividadeLigada(map)) return
-  const { furtividade, telasDaFurtividade } = useVidaStore.getState()
+  const { furtividade, telasDaFurtividade, acenderLanterna } = useVidaStore.getState()
   const daqui = new Set(map.tokens.map((t) => t.id))
+  if (furtividadeLigada(map)) {
+    if (furtividadeDe(map.vidaDaCena?.furtividade).lanterna.ligada) return
+    for (const [id, dela] of furtividade) if (dela.lanterna && daqui.has(id)) acenderLanterna(id, false)
+    return
+  }
   if (!telasDaFurtividade.has(cenaAbertaDaVida()) && ![...furtividade.keys()].some((id) => daqui.has(id))) return
   const telas = new Map(telasDaFurtividade)
   telas.delete(cenaAbertaDaVida())
@@ -822,7 +826,7 @@ const seguirAsCenas = useAdventureStore.subscribe((estado, antes) => {
 const seguirAPausa = assinarPausa(
   () => {
     acertarRelogio()
-    useVidaStore.setState((s) => ({ telasDaFurtividade: comOsAneisParados(s.telasDaFurtividade) }))
+    useVidaStore.setState((s) => ({ telasDaFurtividade: semOsAneis(s.telasDaFurtividade) }))
   },
   (pausadoMs) => {
     const s = useVidaStore.getState()

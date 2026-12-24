@@ -28,15 +28,20 @@ export const ROTULOS_DOS_AJUSTES = {
 } as const
 
 const casasEscritas = (n: number): string => String(Math.round(n * 10) / 10).replace('.', ',')
+/** "1 casa", "1,5 casa", "5 casas". */
+function comACasa(n: number): string {
+  const escrito = Math.round(n * 10) / 10
+  return `${casasEscritas(n)} ${escrito > 0 && escrito < 2 ? 'casa' : 'casas'}`
+}
 
-/** O que o número do som faz, para o mestre (a regra é `regras/vida/onda.ts`: "claro" até a metade do alcance). */
+/** O que o número do som faz, para o mestre (`regras/vida/onda.ts`: "claro" até a metade do alcance; `lib/vida/barulho.ts`: só um vai ver). */
 export function oQueOSomDaPedraFaz(alcance: number): string {
-  return `Guarda a até ${casasEscritas(alcance / 2)} casas de onde ela cai vai olhar. De ${casasEscritas(alcance / 2)} a ${casasEscritas(alcance)}, ele só vira o rosto. Parede no caminho abafa o som.`
+  return `Só o guarda mais perto vai ver, se estiver a até ${comACasa(alcance / 2)} de onde ela cai. Os outros, a até ${comACasa(alcance)}, só viram o rosto. Parede no caminho abafa o som.`
 }
 
 /** "Sempre: 5 casas a cada 3 s". */
 export function resumoDoFolego(casas: number, segundos: number): string {
-  return `Sempre: ${casas} casas a cada ${segundos} s`
+  return `Sempre: ${comACasa(casas)} a cada ${segundos} s`
 }
 
 // ---------------------------------------------------------------------------------------------- a tela do jogador
@@ -78,17 +83,17 @@ export const ROTULOS_DA_MIRA = { desistir: 'Desistir' } as const
 
 /** A dica da mira: onde clicar e o que o barulho faz. */
 export function ondeAPedraCai(som: number): string {
-  return `Clique onde a pedra cai: guarda a até ${casasEscritas(som / 2)} casas dali vai olhar; até ${casasEscritas(som)}, só vira o rosto`
+  return `Clique onde a pedra cai: só o guarda mais perto dali, a até ${comACasa(som / 2)}, vai olhar; os outros viram o rosto`
 }
 
 /** O mostrador do fôlego: "Fôlego: 5 casas", "Fôlego: 2 de 5 casas · mais em 2 s", "Sem fôlego · volta em 2 s". */
 export function folegoNoMostrador(resta: number, casas: number, faltaMs: number): string {
-  if (faltaMs <= 0) return `Fôlego: ${casasEscritas(casas)} casas`
+  if (faltaMs <= 0) return `Fôlego: ${comACasa(casas)}`
   const s = Math.max(1, Math.ceil(faltaMs / 1000))
-  return resta < 0.05 ? `Sem fôlego · volta em ${s} s` : `Fôlego: ${casasEscritas(resta)} de ${casasEscritas(casas)} casas · mais em ${s} s`
+  return resta < 0.05 ? `Sem fôlego · volta em ${s} s` : `Fôlego: ${casasEscritas(resta)} de ${comACasa(casas)} · mais em ${s} s`
 }
 export function dicaDoFolego(casas: number, segundos: number): string {
-  return `Você anda até ${casasEscritas(casas)} casas a cada ${segundos} s`
+  return `Você anda até ${comACasa(casas)} a cada ${segundos} s`
 }
 
 /** Por que a pedra não saiu. Só o que ela já vê: nada aqui diz o que há do outro lado da parede. */

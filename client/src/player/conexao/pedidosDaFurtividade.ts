@@ -9,7 +9,7 @@ import { folegoDaFicha } from './folegoDaFicha'
 /** A última resposta do mestre à pedra dela. `n` cresce a cada uma: o voo e o recado tocam uma vez por número. */
 export interface RespostaDaPedra {
   n: number
-  /** Quando chegou, no relógio da página (`Date.now()`): dali saem o voo, a espera e o recado. */
+  /** Quando chegou, no relógio da página (`performance.now()`, que não volta quando o do aparelho volta): dali saem o voo, a espera e o recado. */
   em: number
   resposta: FurtividadeHostMessage
 }
@@ -31,7 +31,11 @@ export function criarFurtividadeNaConexao(ctx: ContextoDaFurtividade): { pedidos
   }
   return {
     pedidosDaFurtividade: {
-      folegoDa: (tokenId) => folegoDaFicha(ctx.state, ctx.pending, tokenId, Date.now()),
+      folegoDa(tokenId) {
+        // Quem pergunta é o arrasto, pela ficha na mão dela: o mostrador já conta o fôlego dessa.
+        if (ctx.state.fichaDoFolego !== tokenId) ctx.setState({ fichaDoFolego: tokenId })
+        return folegoDaFicha(ctx.state, ctx.pending, tokenId, performance.now())
+      },
       jogarPedra(x, y) {
         const tokenId = ficha('pd')
         return tokenId !== undefined && ctx.send({ type: 'furtiva.pedra', tokenId, x, y })
@@ -44,7 +48,7 @@ export function criarFurtividadeNaConexao(ctx: ContextoDaFurtividade): { pedidos
     receberPedra(data) {
       const resposta = parseFurtividadeHostMessage(data)
       if (resposta === null || ctx.state.status !== 'playing') return
-      ctx.setState({ pedra: { n: (ctx.state.pedra?.n ?? 0) + 1, em: Date.now(), resposta } })
+      ctx.setState({ pedra: { n: (ctx.state.pedra?.n ?? 0) + 1, em: performance.now(), resposta } })
     },
   }
 }

@@ -36,7 +36,7 @@ export function criarDespachoDaTela(ctx: ContextoDoDespachoDaTela) {
   /** O FÔLEGO que a ficha deste pedido já gastou, na conta do mestre. `false` = a resposta não trouxe. */
   function guardarFolego(reqId: string, valor: unknown): boolean {
     const tokenId = ctx.pending.get(reqId)?.tokenId
-    const gastos = valor === undefined ? null : lerFolegoNoFio(valor, Date.now())
+    const gastos = valor === undefined ? null : lerFolegoNoFio(valor, performance.now())
     if (tokenId === undefined || gastos === null) return false
     ctx.setState({ folego: { ...ctx.state.folego, [tokenId]: gastos } })
     return true
