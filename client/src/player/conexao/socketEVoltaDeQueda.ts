@@ -6,6 +6,7 @@ import { tableJoin, type PlayerConnectionOptions, type StorageLike } from './opc
 import { ACEITA_GZIP, criarEntradaEmOrdem } from '../../net/pacoteComprimido'
 import { lerObjetoDoFio } from '../../lib/fio/validar'
 import { lerNumeroDoPing } from '../../net/protocoloDoPing'
+import { IDS_DOS_JOGOS } from '../../net/protocoloDoJogoDeMesa'
 import { criarMedidorDoPing } from './medidorDoPing'
 import type { PlayerState } from './estado'
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
@@ -331,7 +332,7 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
    * `vida`: a gente de fundo (`vida.gente`, R0.2a). Mestre antigo ignora os campos.
    */
   function avisarQueLeRemendos(): void {
-    ctx.send({ type: 'view.patches', grupo: true, vida: true, rastros: true })
+    ctx.send({ type: 'view.patches', grupo: true, vida: true, rastros: true, jogosDeMesa: [...IDS_DOS_JOGOS] })
   }
 
   /** O mestre aceitou a volta de uma queda: a tela esquece o que ele não vai dizer que acabou, e os pedidos que ele esqueceu. */

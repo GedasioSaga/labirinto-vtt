@@ -22,6 +22,8 @@ export interface JogoDeMesaDoJogador {
   aberturas: number
   /** Texto curto para o aviso quieto (convite fechado, partida encerrada pelo mestre). */
   aviso?: string
+  /** As partidas que ela deixou nesta conexão: o estado que ainda vinha a caminho não reabre a janela. */
+  deixadas?: readonly string[]
 }
 
 const VAZIO: JogoDeMesaDoJogador = { convites: [], aberturas: 0 }
@@ -37,15 +39,18 @@ export function receberJogoDeMesa(atual: JogoDeMesaDoJogador | undefined, msg: J
     case 'jogoDeMesa.mesa':
       return { ...j, mesa: semTipo(msg), aviso: undefined }
     case 'jogoDeMesa.convite': {
-      const convites = [...j.convites.filter((c) => c.convite !== msg.convite), semTipo(msg)]
-      // O desafio saiu: a escolha deste jogador fecha e o cartão dele (Cancelar) aparece.
-      return { ...j, convites, mesa: msg.lugar === 0 ? undefined : j.mesa }
+      const conhecido = j.convites.some((c) => c.convite === msg.convite)
+      // O mesmo convite de novo (alguém respondeu) fica no lugar dele na pilha.
+      const convites = conhecido ? j.convites.map((c) => (c.convite === msg.convite ? semTipo(msg) : c)) : [...j.convites, semTipo(msg)]
+      // O desafio saiu: a escolha deste jogador fecha e o cartão dele (Cancelar) aparece. O aviso do convite de antes sai.
+      return { ...j, convites, mesa: msg.lugar === 0 ? undefined : j.mesa, aviso: conhecido ? j.aviso : undefined }
     }
     case 'jogoDeMesa.conviteFechado':
       // O mestre repete o fechamento a cada volta de queda: sem o convite na tela, não há cartão nem aviso.
       if (!j.convites.some((c) => c.convite === msg.convite)) return j
       return { ...j, convites: j.convites.filter((c) => c.convite !== msg.convite), aviso: msg.motivo }
     case 'jogoDeMesa.estado': {
+      if (j.deixadas?.includes(msg.partida) === true) return j
       const nova = j.partida?.partida !== msg.partida
       // A mesa que ela só olha nunca toma a janela da partida em que ela tem lugar.
       if (nova && msg.lugar === null && temLugarNoJogo(j.partida)) return j
@@ -62,7 +67,7 @@ export function receberJogoDeMesa(atual: JogoDeMesaDoJogador | undefined, msg: J
       if (j.partida?.partida !== msg.partida) return j
       const partida: JogoDeMesaEstadoMessage = { ...j.partida, vez: null, lances: undefined }
       if ('resultado' in msg) return { ...j, partida: { ...partida, resultado: msg.resultado } }
-      return { ...j, partida, aviso: `${maiuscula(msg.motivo)}.` }
+      return { ...j, partida, aviso: comPonto(maiuscula(msg.motivo)) }
     }
     case 'jogoDeMesa.recusado':
       return j
@@ -74,7 +79,18 @@ function temLugarNoJogo(partida: JogoDeMesaEstadoMessage | undefined): boolean {
   return partida !== undefined && partida.lugar !== null && partida.vez !== null && partida.resultado === undefined
 }
 
+/** O motivo do host já pode vir com o ponto ("A mesa saiu do mapa."). */
+const comPonto = (texto: string): string => (texto.endsWith('.') ? texto : `${texto}.`)
+
 /** Fecha a janela da partida (Fechar, ou depois de desistir/sair). */
 export function fecharPartidaDeMesa(j: JogoDeMesaDoJogador): JogoDeMesaDoJogador {
-  return { ...j, partida: undefined }
+  return { ...j, partida: undefined, deixadas: j.partida === undefined ? j.deixadas : [...(j.deixadas ?? []), j.partida.partida] }
+}
+
+/**
+ * A janela volta a abrir para as que ela deixou: na conexão nova (a saída pode ter se perdido na queda, e quem ainda tem
+ * o lugar precisa vê-lo) e quando ela pede para assistir.
+ */
+export function esquecerDeixadas(j: JogoDeMesaDoJogador | undefined): JogoDeMesaDoJogador | undefined {
+  return j?.deixadas === undefined ? j : { ...j, deixadas: undefined }
 }

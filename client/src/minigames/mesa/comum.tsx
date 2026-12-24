@@ -3,6 +3,7 @@ import { domino } from '../../lib/jogosDeMesa/domino'
 import type { IdDoJogo, OpcaoDoJogo, OpcoesDaPartida, Resultado } from '../../lib/jogosDeMesa/index'
 import { OPCOES_DO_UNO } from '../../lib/jogosDeMesa/uno'
 import { classes, movimentoReduzido } from '../../lib/primitivosDaTela'
+import type { RespostaAoConvite } from '../../net/protocoloDoJogoDeMesa'
 
 /**
  * Peças comuns dos tabuleiros de jogo de mesa: textos, cartão de jogador,
@@ -81,6 +82,19 @@ export function textoDoConfronto(jogo: IdDoJogo, nomes: readonly string[]): stri
   if (lados !== undefined && nomes.length === 2) return `${nome(0)} de ${lados[0]} contra ${nome(1)} de ${lados[1]}`
   if (jogaEmDupla(jogo, nomes.length)) return `${nome(0)} e ${nome(2)} contra ${nome(1)} e ${nome(3)}`
   return juntarNomes(nomes)
+}
+
+/** O que cada convidado respondeu, em frases curtas: "Bia aceitou. Caio recusou. Falta Davi responder." */
+export function textoDasRespostas(nomes: readonly string[], respostas: readonly RespostaAoConvite[]): string {
+  const quem = (r: RespostaAoConvite): string[] => nomes.filter((_, l) => l !== 0 && respostas[l] === r)
+  const frase = (lista: readonly string[], um: string, varios: string): string[] => (lista.length === 0 ? [] : [`${juntarNomes(lista)} ${lista.length === 1 ? um : varios}.`])
+  const faltam = quem('espera')
+  return [
+    ...frase(quem('aceitou'), 'aceitou', 'aceitaram'),
+    ...frase(quem('recusou'), 'recusou', 'recusaram'),
+    ...frase(quem('recarregar'), 'precisa recarregar a página para jogar', 'precisam recarregar a página para jogar'),
+    ...(faltam.length === 0 ? [] : [`${faltam.length === 1 ? 'Falta' : 'Faltam'} ${juntarNomes(faltam)} responder.`]),
+  ].join(' ')
 }
 
 export function tituloDoResultado(r: Resultado, nomes: readonly string[], lugar: number | null): string {

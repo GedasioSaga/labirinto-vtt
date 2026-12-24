@@ -10,6 +10,7 @@ import type { TokenAction } from '../../lib/tokenActions'
 import type { PersonagemPlayerMessage } from '../protocoloDoPersonagem'
 import type { LivroPlayerMessage } from '../protocoloDoLivro'
 import type { DancaPlayerMessage } from '../protocoloDaDanca'
+import type { IdDoJogo } from '../../lib/jogosDeMesa'
 import type { AlquimiaPlayerMessage } from '../protocoloDaAlquimia'
 import type { PescaPlayerMessage } from '../protocoloDaPesca'
 import type { ObjetoPlayerMessage } from '../protocoloDoObjeto'
@@ -92,12 +93,14 @@ export type JoinAccept = 'gzip'
  * ausente (página antiga) = a troca do grupo segue indo a ele na tela inteira. `vida` (R0.2a): e lê a gente de fundo
  * (`snapshot.vida`, `patch.vida`); ausente = não recebe figurante nenhum, nem tela por causa deles. `rastros`
  * (mecânica 1): e lê as marcas no chão (`snapshot.rastros`, `patch.rastros`); ausente = não recebe marca nenhuma.
+ * `jogosDeMesa` (24/12/2026): os jogos de mesa que esta página abre; ausente = só xadrez, damas e dominó.
  */
 export interface ViewPatchesMessage {
   type: 'view.patches'
   grupo?: true
   vida?: true
   rastros?: true
+  jogosDeMesa?: IdDoJogo[]
 }
 
 /** A tela do jogador não é a `base` do `patch` que chegou: ele pede a inteira. */

@@ -150,7 +150,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
         // Antes do join (ou depois de um join recusado) morre calado: um
         // `not_joined` aqui chegaria depois do `bad_code` e o apagaria na tela.
         if (!byClient.has(clientId)) return { outbound: [] }
-        patchClients.set(clientId, { grupo: msg.grupo === true, vida: msg.vida === true, rastros: msg.rastros === true })
+        patchClients.set(clientId, { grupo: msg.grupo === true, vida: msg.vida === true, rastros: msg.rastros === true, jogosDeMesa: msg.jogosDeMesa })
         return msg.vida === true ? telaAoAvisar(clientId, world) : { outbound: [] }
       case 'signal':
         return handleSignal(clientId, msg, world)

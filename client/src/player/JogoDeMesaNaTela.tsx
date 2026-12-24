@@ -6,6 +6,9 @@ import { EscolhaDoJogo } from '../minigames/mesa/EscolhaDoJogo'
 import { JanelaDoJogoDeMesa, type LanceDaJanela } from '../minigames/mesa/JanelaDoJogoDeMesa'
 import { jogosDaOferta, type MotivoDaRecusaDeMesa } from '../net/protocoloDoJogoDeMesa'
 import type { JogoDeMesaDoJogador } from './estadoDoJogoDeMesa'
+import { useFalasNovas, type ConversaNaPartida } from './seloDoChat'
+
+export type { ConversaNaPartida } from './seloDoChat'
 
 /**
  * JOGOS DE MESA na tela do jogador (PLANO.md, F6): a escolha "Jogar nesta
@@ -33,19 +36,41 @@ const TEXTO_DA_RECUSA: Record<MotivoDaRecusaDeMesa, string> = {
   indisponivel: 'Esta mesa não tem jogo agora.',
   ocupado: 'Já tem uma partida nesta mesa.',
   jogando: 'Você está em outra partida. Acabe ou saia dela para assistir.',
+  recarregar: 'Quem você chamou precisa recarregar a página para jogar este jogo.',
 }
 
 export function textoDaRecusaDaMesa(motivo: MotivoDaRecusaDeMesa): string {
   return TEXTO_DA_RECUSA[motivo]
 }
 
-export function JogoDeMesaNaTela({ jogo: j, eu, acoes }: { jogo: JogoDeMesaDoJogador; eu: string; acoes: AcoesDoJogoDeMesa }) {
+/** A janela da partida com o selo do chat: guardada numa pílula, ela descobre a aba, e a conversa aberta conta como lida. */
+function JanelaNaPagina({ partida, eu, acoes, conversa }: { partida: NonNullable<JogoDeMesaDoJogador['partida']>; eu: string; acoes: AcoesDoJogoDeMesa; conversa?: ConversaNaPartida }) {
+  const [minimizada, setMinimizada] = useState(false)
+  const novas = useFalasNovas(conversa, eu, minimizada && conversa?.naTela === true)
+  return (
+    <div className="pp-jogo-de-mesa">
+      <JanelaDoJogoDeMesa
+        estado={partida}
+        onLance={(lance) => acoes.jogarNaMesa(lance)}
+        onDesistir={() => acoes.desistirNaMesa(partida.partida)}
+        onFechar={() => acoes.fecharPartidaDeMesa()}
+        onMinimizar={setMinimizada}
+        chat={conversa === undefined ? undefined : { novas, onAbrir: conversa.aoAbrir }}
+      />
+    </div>
+  )
+}
+
+export function JogoDeMesaNaTela({ jogo: j, eu, acoes, conversa }: { jogo: JogoDeMesaDoJogador; eu: string; acoes: AcoesDoJogoDeMesa; conversa?: ConversaNaPartida }) {
   // Respondeu (aceitar ou recusar): o cartão some já, sem esperar a volta do host.
   const [respondidos, setRespondidos] = useState<ReadonlySet<string>>(new Set())
   const [avisoApagado, setAvisoApagado] = useState<string | undefined>(undefined)
   useEffect(() => {
     const aviso = j.aviso
-    if (aviso === undefined) return
+    if (aviso === undefined) {
+      setAvisoApagado(undefined)
+      return
+    }
     const timer = setTimeout(() => setAvisoApagado(aviso), AVISO_MS)
     return () => clearTimeout(timer)
   }, [j.aviso])
@@ -59,17 +84,7 @@ export function JogoDeMesaNaTela({ jogo: j, eu, acoes }: { jogo: JogoDeMesaDoJog
 
   return (
     <>
-      {partida !== undefined && (
-        <div className="pp-jogo-de-mesa">
-          <JanelaDoJogoDeMesa
-            key={`${partida.partida}-${j.aberturas}`}
-            estado={partida}
-            onLance={(lance) => acoes.jogarNaMesa(lance)}
-            onDesistir={() => acoes.desistirNaMesa(partida.partida)}
-            onFechar={() => acoes.fecharPartidaDeMesa()}
-          />
-        </div>
-      )}
+      {partida !== undefined && <JanelaNaPagina key={`${partida.partida}-${j.aberturas}`} partida={partida} eu={eu} acoes={acoes} conversa={conversa} />}
       {(mesa !== undefined || convites.length > 0 || aviso !== undefined) && (
         <div className="pp-jogo-de-mesa-cartoes">
           {aviso !== undefined && (
@@ -85,6 +100,8 @@ export function JogoDeMesaNaTela({ jogo: j, eu, acoes }: { jogo: JogoDeMesaDoJog
               nomes={c.nomes}
               lugar={c.lugar}
               opcoes={c.opcoes}
+              respostas={c.respostas}
+              onComecar={c.podeComecar === true ? () => acoes.responderConviteDeMesa(c.convite, true) : undefined}
               onAceitar={() => responder(c.convite, true)}
               onRecusar={() => responder(c.convite, false)}
               onCancelar={() => acoes.cancelarConviteDeMesa(c.convite)}

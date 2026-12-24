@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
 import { CartaoDeConvite } from '../../minigames/mesa/CartaoDeConvite'
 import { EscolhaDoJogo } from '../../minigames/mesa/EscolhaDoJogo'
-import { JanelaDoJogoDeMesa, type LanceDaJanela } from '../../minigames/mesa/JanelaDoJogoDeMesa'
+import { JanelaDoJogoDeMesa, PilulaDaPartida, type LanceDaJanela } from '../../minigames/mesa/JanelaDoJogoDeMesa'
 import { jogosDaOferta, NOME_DO_MESTRE_NA_MESA } from '../../servicos/minijogos'
 import type { ConviteNoMestre, PartidaNoMestre, JogoDeMesaEstadoMessage, MotivoDaRecusaDeMesa } from '../../tipos/rede'
 import { ponteDoJogoDeMesa, useJogoDeMesaDoMestreStore, type PonteDoJogoDeMesa } from '../../stores/jogoDeMesaDoMestreStore'
@@ -17,7 +17,8 @@ import './jogoDeMesaDoMestre.css'
  *  - o cartão de cada convite em que o mestre tem lugar e ainda não respondeu (ou o desafio dele, que espera);
  *  - a janela da partida aberta (uma de cada vez), arrastável pelo topo, com a MESMA visão que a ponte dá ao lugar
  *    dele: no dominó e nas cartas ele não vê a mão dos outros. Assistindo a um jogo de cartas ele tem a chave "Ver as
- *    mãos", desligada por padrão, que avisa a mesa inteira quando liga.
+ *    mãos", desligada por padrão, que avisa a mesa inteira quando liga. Em duas partidas ao mesmo tempo, a que não está
+ *    na janela fica numa pílula que diz de quem é a vez; o clique troca de janela.
  * O mestre joga pela ponte da sala (`stores/jogoDeMesaDoMestreStore.ts`), nunca pela rede.
  */
 
@@ -29,6 +30,7 @@ const TEXTO_DA_RECUSA: Record<MotivoDaRecusaDeMesa, string> = {
   ocupado: 'Esta mesa já tem partida ou convite, ou alguém escolhido já está jogando.',
   // Só quem assiste ouve este motivo, e o mestre assiste pela ficha da mesa, sem pedir.
   jogando: 'Você está em outra partida.',
+  recarregar: 'Quem você chamou precisa recarregar a página para jogar este jogo.',
 }
 
 function avisar(texto: string): void {
@@ -91,7 +93,9 @@ export function JogoDeMesaDoMestre() {
       ? undefined
       : { ligado: partida.verAsMaos, maos: partida.maosAbertas, onMudar: (ligado: boolean) => comPonte((ponte) => ponte.verAsMaosNaMesa(partida.partida, ligado)) }
 
-  if (escolha === null && cartoes.length === 0 && estado === null) return null
+  const guardadas = jogos.partidas.filter((p) => p.lugarDoMestre !== null && !p.acabou && p.partida !== aberta)
+
+  if (escolha === null && cartoes.length === 0 && estado === null && guardadas.length === 0) return null
   return (
     <div className="jmm-camada">
       {estado !== null && (
@@ -105,6 +109,13 @@ export function JogoDeMesaDoMestre() {
             onTirar={partida?.podeTirar === true ? (lugar) => comPonte((ponte) => ponte.tirarDaPartidaDeMesa(estado.partida, lugar)) : undefined}
           />
         </JanelaArrastavel>
+      )}
+      {guardadas.length > 0 && (
+        <div className="jm-raiz jmm-guardadas">
+          {guardadas.map((p) => (
+            <PilulaDaPartida key={p.partida} estado={estadoDaPartida(p)} onReabrir={() => useJogoDeMesaDoMestreStore.getState().abrir(p.partida)} />
+          ))}
+        </div>
       )}
       {(escolha !== null || cartoes.length > 0) && (
         <div className="jmm-cartoes">
@@ -127,6 +138,8 @@ export function JogoDeMesaDoMestre() {
               nomes={c.nomes}
               lugar={c.lugar}
               opcoes={c.opcoes}
+              respostas={c.nomes.length > 2 ? c.respostas : undefined}
+              onComecar={c.nomes.length > 2 && c.podeComecar ? () => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, true)) : undefined}
               onAceitar={() => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, true))}
               onRecusar={() => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, false))}
               onCancelar={() => encerrar(c.convite)}

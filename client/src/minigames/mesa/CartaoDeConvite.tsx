@@ -1,13 +1,16 @@
 import { useId } from 'react'
 import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
-import { jogaEmDupla, juntarNomes, NOME_DO_JOGO, nomeDoLugar, textoDasRegras, textoDoConfronto } from './comum'
+import type { RespostaAoConvite } from '../../net/protocoloDoJogoDeMesa'
+import { jogaEmDupla, juntarNomes, NOME_DO_JOGO, nomeDoLugar, textoDasRegras, textoDasRespostas, textoDoConfronto } from './comum'
 import './mesa.css'
 
 /**
  * Cartão do convite para um jogo de mesa (`jogoDeMesa.convite`), igual no
  * jogador e no mestre. Quem é convidado vê quem desafia, o jogo e os lugares
  * (as duplas no dominó a 4) e responde Aceitar ou Recusar. Quem desafiou
- * recebe o mesmo convite com `lugar` 0: espera os outros e só pode Cancelar.
+ * recebe o mesmo convite com `lugar` 0: espera os outros e pode Cancelar. Com
+ * três ou mais ele lê quem já respondeu e, se der o número do jogo, começa com
+ * quem aceitou.
  * Só apresentação: os dados e as respostas vêm por props.
  */
 
@@ -21,12 +24,16 @@ export interface PropsDoConvite {
   lugar: number
   /** As regras da partida, nos jogos que têm opções: quem aceita sabe o que aceita. */
   opcoes?: OpcoesDaPartida
+  /** Só para quem desafiou, com três ou mais: o que cada lugar respondeu. */
+  respostas?: readonly RespostaAoConvite[]
+  /** Ausente = ainda não dá para começar com quem aceitou. */
+  onComecar?: () => void
   onAceitar: () => void
   onRecusar: () => void
   onCancelar: () => void
 }
 
-export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
+export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, respostas, onComecar, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
   // Id próprio de cada cartão: o mestre pode ter vários empilhados, e cada diálogo se chama pelo título dele.
   const idDoTitulo = useId()
   const nomeDoJogo = NOME_DO_JOGO[jogo]
@@ -47,9 +54,14 @@ export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, onAceitar, onR
       {desafiante ? (
         <>
           <p className="jm-cartao-detalhe" aria-live="polite">
-            Esperando {juntarNomes(outros)} responder.
+            {respostas === undefined ? `Esperando ${juntarNomes(outros)} responder.` : textoDasRespostas(nomes, respostas)}
           </p>
           <div className="jm-acoes">
+            {onComecar !== undefined && (
+              <button type="button" className="jm-btn jm-btn--primario" onClick={onComecar}>
+                Começar com quem aceitou
+              </button>
+            )}
             <button type="button" className="jm-btn" onClick={onCancelar}>
               Cancelar
             </button>

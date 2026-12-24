@@ -26,6 +26,7 @@ import { criarAlquimiaNoHost } from '../alquimiaNoHost'
 import { criarPescaNoHost } from '../pescaNoHost'
 import { criarTiroNoHost } from '../tiroNoHost'
 import { criarJogoDeMesaNoHost } from '../jogoDeMesaNoHost'
+import { paginaConhece } from '../protocoloDoJogoDeMesa'
 import { catalogoDosJogosDeMesa } from '../../lib/catalogoDosJogosDeMesa'
 import { type Outbound, type SussurroNoMestre } from './tiposDosPedidos'
 import type { SussurroNoFio } from '../protocoloDoSussurro'
@@ -438,7 +439,12 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
   // MINIGAME DE TIRO: uma barraca por pino (a de agora ou a última), com as tentativas de cada um.
   const tiroNoHost = criarTiroNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId(), agora: () => now() })
   // JOGOS DE MESA: convites e partidas nas mesas do mapa, só na memória do host, com os motores do app (o teste injeta outro).
-  const jogoDeMesaNoHost = criarJogoDeMesaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId(), catalogo: options.jogosDeMesa ?? catalogoDosJogosDeMesa })
+  const jogoDeMesaNoHost = criarJogoDeMesaNoHost({
+    conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null,
+    randomId: () => randomId(),
+    catalogo: options.jogosDeMesa ?? catalogoDosJogosDeMesa,
+    conhece: (playerId, jogo) => paginaConhece(patchClients.get(players.get(playerId)?.clientId ?? '')?.jogosDeMesa, jogo),
+  })
   /** O fim da partida de quem foi dispensado: o `dismissPlayer` só devolve sim/não, e a ponte envia logo depois. */
   const saidasDeMesaAEnviar: Outbound[] = []
   // BATALHA F1: o recorte da ordem dos turnos por conexão e os pedidos do jogador.

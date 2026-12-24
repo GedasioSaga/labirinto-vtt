@@ -7,7 +7,7 @@ import type {
   JogoDeMesaMesaMessage,
   MotivoDaRecusaDeMesa,
 } from './protocoloDoJogoDeMesa'
-import { listasDaOferta } from './protocoloDoJogoDeMesa'
+import { listasDaOferta, type RespostaAoConvite } from './protocoloDoJogoDeMesa'
 import { criarDespedidas } from './despedidasDosMinijogos'
 
 /**
@@ -33,6 +33,10 @@ import { criarDespedidas } from './despedidasDosMinijogos'
  * que fazer, e o lance de uma `versao` velha ainda vale se quem o mandou não jogou depois dela e ele segue na lista
  * (sem isso, o grito de um matava a jogada do outro no mesmo instante). `segueSemQuemSaiu`: quem desiste sai do lugar
  * e a partida continua. O mestre que ASSISTE pode ligar "Ver as mãos", e a mesa toda recebe o aviso (`mestreVe`).
+ *
+ * O CONVITE COM TRÊS OU MAIS (24/12/2026): quem recusa ou cai sai só ele. Todos aceitaram, a partida começa; faltando
+ * alguém, quem convidou lê quem respondeu e, se der o número do jogo, começa com quem aceitou (o "aceito" dele, do
+ * lugar 0). Só fecha quando não há mais como juntar gente. A página que não conhece o jogo não é chamada.
  */
 
 export type MotorDeJogoDeMesa = JogoDeMesa<unknown, unknown, unknown>
@@ -74,6 +78,9 @@ export interface ConviteNoMestre {
   jogo: IdDoJogo
   nomes: string[]
   aceitos: boolean[]
+  respostas: RespostaAoConvite[]
+  /** Já dá para começar com quem aceitou: quem convidou (lugar 0) decide. */
+  podeComecar: boolean
   /** O lugar do mestre neste convite; `null` = ele não joga (só vê). */
   lugarDoMestre: number | null
   /** As regras da partida, quando o jogo tem opções. */
@@ -131,6 +138,8 @@ export interface ContextoDoJogoDeMesa {
   conexaoDe(playerId: string): string | null
   randomId(): string
   catalogo: CatalogoDeJogosDeMesa
+  /** A página dele abre este jogo? A que não conhece derruba o convite calada, e ele ficaria preso ao que não vê. Ausente = abre. */
+  conhece?(playerId: string, jogo: IdDoJogo): boolean
 }
 
 export interface JogoDeMesaNoHost {
@@ -142,6 +151,7 @@ export interface JogoDeMesaNoHost {
   desafiar(pedido: PedidoDeDesafio): { outbound: SaidaDoJogoDeMesa[]; resultado: ResultadoDoDesafio }
   /** Só quem desafiou cancela. */
   cancelar(quem: PessoaNaMesa, convite: string): SaidaDoJogoDeMesa[]
+  /** `aceito` de quem convidou (lugar 0) = começar com quem já aceitou, se der o número. */
   responder(quem: PessoaNaMesa, convite: string, aceito: boolean): SaidaDoJogoDeMesa[]
   lance(quem: PessoaNaMesa, partida: string, versao: number, indice: number): SaidaDoJogoDeMesa[]
   desistir(quem: PessoaNaMesa, partida: string): SaidaDoJogoDeMesa[]
@@ -156,9 +166,9 @@ export interface JogoDeMesaNoHost {
   encerrar(id: string): SaidaDoJogoDeMesa[] | null
   /** A conexão do jogador é nova (entrou, voltou): o convite e o estado de novo. */
   entrou(playerId: string): SaidaDoJogoDeMesa[]
-  /** A conexão caiu: o convite dele fecha; a partida espera a volta, e os outros veem o lugar dele desligado. */
+  /** A conexão caiu: ele sai do convite (o que ele mandou fecha); a partida espera a volta, e os outros veem o lugar dele desligado. */
   caiu(playerId: string): SaidaDoJogoDeMesa[]
-  /** Expulso, dispensado ou passado a outro jogador: o convite fecha e a partida conta como desistência dele. */
+  /** Expulso, dispensado ou passado a outro jogador: ele sai do convite, e a partida conta como desistência dele. */
   esquecer(playerId: string): SaidaDoJogoDeMesa[]
   /**
    * "É ela": quem entrou com a conexão nova (`de`) é a mesma pessoa que `para`. O lugar, o convite e o assistir de
@@ -179,7 +189,7 @@ interface Convite {
   jogo: IdDoJogo
   motor: MotorDeJogoDeMesa
   lugares: PessoaNaMesa[]
-  aceitos: boolean[]
+  respostas: RespostaAoConvite[]
   opcoes?: OpcoesDaPartida
 }
 
@@ -191,7 +201,7 @@ interface Partida {
   estado: unknown
   versao: number
   /** Só com `foraDaVez`: os últimos estados e quem jogou em cada um, para o lance que saiu junto com o de outro. */
-  antes: { versao: number; estado: unknown; quem: number }[]
+  antes: { versao: number; estado: unknown; quem: number; lance: string; solto: boolean }[]
   lugares: LugarNaPartida[]
   /** playerIds de quem assiste (sem lugar). */
   assistindo: Set<string>
@@ -240,16 +250,34 @@ const lancesDe = (motor: MotorDeJogoDeMesa, estado: unknown, lugar: number): unk
 
 /**
  * O lance que o índice aponta na lista que o jogador viu. Versão velha só vale nos jogos com lance fora da vez, se ele
- * não jogou depois dela (o clique duplo morre) e se o mesmo lance segue na lista de agora.
+ * não gastou a vez nem fez o mesmo lance depois dela (o clique duplo morre) e se o mesmo lance segue na lista de agora.
+ * O "Uno!" não gasta a vez: a carta que ele manda junto, vista na mesma tela, vale também.
  */
 function lanceEscolhido(p: Partida, lugar: number, versao: number, indice: number): unknown {
   const agora = lancesDe(p.motor, p.estado, lugar)
   if (versao === p.versao) return agora[indice]
   const visto = p.antes.find((a) => a.versao === versao)
-  if (visto === undefined || p.antes.some((a) => a.versao >= versao && a.quem === lugar)) return undefined
-  const lance = lancesDe(p.motor, visto.estado, lugar)[indice]
+  const lance = visto === undefined ? undefined : lancesDe(p.motor, visto.estado, lugar)[indice]
+  if (lance === undefined) return undefined
   const texto = JSON.stringify(lance)
-  return lance === undefined ? undefined : agora.find((l) => JSON.stringify(l) === texto)
+  if (p.antes.some((a) => a.versao >= versao && a.quem === lugar && (!a.solto || a.lance === texto))) return undefined
+  return agora.find((l) => JSON.stringify(l) === texto)
+}
+
+/** O jogo é para `pessoas`? */
+const serveA = (motor: MotorDeJogoDeMesa, pessoas: number): boolean =>
+  pessoas >= motor.lugares.min && pessoas <= motor.lugares.max && (motor.lugaresPossiveis?.includes(pessoas) ?? true)
+
+/** Ainda conta com o lugar: aceitou, ou não respondeu. */
+const segueNoConvite = (r: RespostaAoConvite | undefined): boolean => r === 'aceitou' || r === 'espera'
+const quantosAceitaram = (c: Convite): number => c.respostas.filter((r) => r === 'aceitou').length
+/** Com alguém de fora: quem convidou pode começar com quem aceitou. Com todos, a partida começa sozinha. */
+const podeComecar = (c: Convite): boolean => serveA(c.motor, quantosAceitaram(c))
+/** Com quem sobrou no convite ainda dá para chegar a um número que o jogo aceita. */
+function aindaDa(c: Convite, respostas: readonly RespostaAoConvite[]): boolean {
+  const aceitaram = respostas.filter((r) => r === 'aceitou').length
+  const sobraram = respostas.filter(segueNoConvite).length
+  return Array.from({ length: sobraram + 1 - aceitaram }, (_, i) => aceitaram + i).some((n) => serveA(c.motor, n))
 }
 
 export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHost {
@@ -292,7 +320,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
   const mesaOcupada = (propId: string): boolean => partidaNaMesa(propId) !== undefined || [...convites.values()].some((c) => c.propId === propId)
   const jogadorOcupado = (playerId: string): boolean => {
     const chave = chaveDoJogador(playerId)
-    return [...convites.values(), ...emAndamento()].some((item) => lugarPorChave(item.lugares, chave) !== -1)
+    return sentadoEmPartida(playerId) || [...convites.values()].some((c) => segueNoConvite(c.respostas[lugarPorChave(c.lugares, chave)]))
   }
 
   const sentadoEmPartida = (playerId: string): boolean => emAndamento().some((p) => lugarPorChave(p.lugares, chaveDoJogador(playerId)) !== -1)
@@ -305,6 +333,8 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     nomes: nomesDe(c.lugares),
     lugar,
     ...(c.opcoes === undefined ? {} : { opcoes: c.opcoes }),
+    // Só quem convidou decide com quem começa; a dois não há o que decidir.
+    ...(lugar === 0 && c.lugares.length > 2 ? { respostas: [...c.respostas], ...(podeComecar(c) ? { podeComecar: true as const } : {}) } : {}),
   })
 
   /** O que um lugar (ou quem assiste, `null`) vê da partida agora. */
@@ -360,13 +390,24 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
   const fecharConvite = (c: Convite, motivo: string, peloMestre: boolean): SaidaDoJogoDeMesa[] => {
     convites.delete(c.id)
     if (!peloMestre) avisarOMestre(c, { tipo: 'convite', motivo })
-    return c.lugares.flatMap((l) => despedirPessoa(l, { type: 'jogoDeMesa.conviteFechado', convite: c.id, motivo }))
+    return c.lugares.flatMap((l, i) => (segueNoConvite(c.respostas[i]) ? despedirPessoa(l, { type: 'jogoDeMesa.conviteFechado', convite: c.id, motivo }) : []))
   }
 
+  /** Um lugar sai do convite (recusou, caiu, foi expulso). Sem quem convidou, ou sem gente para o jogo, o convite fecha. */
+  const sairDoConvite = (c: Convite, lugar: number, motivo: string, paraEle: string, peloMestre: boolean): SaidaDoJogoDeMesa[] => {
+    const respostas = c.respostas.map((r, i) => (i === lugar ? 'recusou' : r))
+    if (lugar === 0 || !aindaDa(c, respostas)) return fecharConvite(c, motivo, peloMestre)
+    c.respostas = respostas
+    if (!peloMestre) avisarOMestre(c, { tipo: 'convite', motivo })
+    return [...despedirPessoa(c.lugares[lugar], { type: 'jogoDeMesa.conviteFechado', convite: c.id, motivo: paraEle }), ...aPessoa(c.lugares[0], conviteMsg(c, 0))]
+  }
+
+  /** Senta quem aceitou, na ordem do convite; quem não respondeu a tempo fica sabendo. */
   const comecar = (c: Convite): SaidaDoJogoDeMesa[] => {
+    const lugares = c.lugares.filter((_, i) => c.respostas[i] === 'aceitou')
     let estado: unknown
     try {
-      estado = c.motor.comecar(c.lugares.length, sementeDe(ctx.randomId()), c.opcoes)
+      estado = c.motor.comecar(lugares.length, sementeDe(ctx.randomId()), c.opcoes)
     } catch {
       return fecharConvite(c, 'O jogo não pôde começar.', false)
     }
@@ -374,10 +415,11 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     // A partida que acabou nesta mesa sai da lista do mestre: fica só a nova.
     for (const [id, velha] of partidas) if (velha.propId === c.propId) partidas.delete(id)
     // Quem senta para de assistir às outras mesas: cada lance delas tomaria a janela do jogo dele.
-    for (const l of c.lugares) if (l.tipo === 'jogador') for (const outra of partidas.values()) outra.assistindo.delete(l.playerId)
-    const p: Partida = { id: c.id, propId: c.propId, jogo: c.jogo, motor: c.motor, estado, versao: 0, antes: [], lugares: c.lugares, assistindo: new Set(), encerradaPeloMestre: false, mestreVe: false }
+    for (const l of lugares) if (l.tipo === 'jogador') for (const outra of partidas.values()) outra.assistindo.delete(l.playerId)
+    const p: Partida = { id: c.id, propId: c.propId, jogo: c.jogo, motor: c.motor, estado, versao: 0, antes: [], lugares, assistindo: new Set(), encerradaPeloMestre: false, mestreVe: false }
     partidas.set(p.id, p)
-    return estadoATodos(p)
+    const deFora = c.lugares.filter((_, i) => c.respostas[i] === 'espera')
+    return [...deFora.flatMap((l) => despedirPessoa(l, { type: 'jogoDeMesa.conviteFechado', convite: c.id, motivo: 'A partida começou sem você.' })), ...estadoATodos(p)]
   }
 
   /** O host fecha a partida sem vencedor. `avisar`: o mestre não a encerrou com a mão dele (a mesa sumiu). */
@@ -403,12 +445,12 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     return encerrarPartida(p, `${nomeDe(quem)} desistiu.`, false)
   }
 
-  /** Fecha os convites em que o jogador tem lugar (caiu ou foi expulso). */
-  const fecharConvitesDe = (playerId: string): SaidaDoJogoDeMesa[] => {
+  /** Tira dos convites quem caiu ou foi expulso. */
+  const tirarDosConvites = (playerId: string): SaidaDoJogoDeMesa[] => {
     const chave = chaveDoJogador(playerId)
     return [...convites.values()].flatMap((c) => {
       const lugar = lugarPorChave(c.lugares, chave)
-      return lugar === -1 ? [] : fecharConvite(c, `${nomeDe(c.lugares[lugar])} saiu.`, false)
+      return segueNoConvite(c.respostas[lugar]) ? sairDoConvite(c, lugar, `${nomeDe(c.lugares[lugar])} saiu.`, 'Você saiu do desafio.', false) : []
     })
   }
 
@@ -420,7 +462,10 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       return []
     }
     if (!resposta.ok) return []
-    if (p.motor.foraDaVez === true) p.antes = [...p.antes, { versao: p.versao, estado: p.estado, quem: lugar }].slice(-ANTES_MAX)
+    if (p.motor.foraDaVez === true) {
+      const feito = { versao: p.versao, estado: p.estado, quem: lugar, lance: JSON.stringify(lance), solto: p.motor.naoGastaAVez?.(lance) === true }
+      p.antes = [...p.antes, feito].slice(-ANTES_MAX)
+    }
     p.estado = resposta.estado
     p.versao += 1
     return depoisDaMudanca(p, p.lugares[lugar].tipo !== 'mestre')
@@ -480,13 +525,19 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       const recusa = (motivo: MotivoDaRecusaDeMesa) => ({ outbound: [], resultado: { ok: false as const, motivo } })
       const motor = ctx.catalogo[jogo]
       const lugares = [quem, ...convidados]
-      if (motor === undefined || lugares.length < motor.lugares.min || lugares.length > motor.lugares.max) return recusa('indisponivel')
+      if (motor === undefined || !serveA(motor, lugares.length)) return recusa('indisponivel')
       if (new Set(lugares.map(chaveDe)).size !== lugares.length) return recusa('indisponivel')
       if (mesaOcupada(propId) || lugares.some((l) => l.tipo === 'jogador' && jogadorOcupado(l.playerId))) return recusa('ocupado')
-      const c: Convite = { id: ctx.randomId(), propId, jogo, motor, lugares, aceitos: lugares.map((_, i) => i === 0) }
+      const semOJogo = (l: PessoaNaMesa): boolean => l.tipo === 'jogador' && ctx.conhece?.(l.playerId, jogo) === false
+      const respostas = lugares.map((l, i): RespostaAoConvite => (i === 0 ? 'aceitou' : semOJogo(l) ? 'recarregar' : 'espera'))
+      const c: Convite = { id: ctx.randomId(), propId, jogo, motor, lugares, respostas }
       if (motor.opcoes !== undefined) c.opcoes = lerOpcoes(motor.opcoes, opcoes)
+      lugares.forEach((l, i) => {
+        if (respostas[i] === 'recarregar') avisarOMestre(c, { tipo: 'convite', motivo: `${nomeDe(l)} precisa recarregar a página.` })
+      })
+      if (!aindaDa(c, respostas)) return recusa('recarregar')
       convites.set(c.id, c)
-      return { outbound: lugares.flatMap((l, i) => aPessoa(l, conviteMsg(c, i))), resultado: { ok: true, convite: c.id } }
+      return { outbound: lugares.flatMap((l, i) => (segueNoConvite(respostas[i]) ? aPessoa(l, conviteMsg(c, i)) : [])), resultado: { ok: true, convite: c.id } }
     },
 
     cancelar(quem, id) {
@@ -497,11 +548,14 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     responder(quem, id, aceito) {
       const c = convites.get(id)
       const lugar = c === undefined ? -1 : lugarPorChave(c.lugares, chaveDe(quem))
-      // Quem desafiou (lugar 0) já aceitou; quem não está no convite não responde.
-      if (c === undefined || lugar <= 0) return []
-      if (!aceito) return fecharConvite(c, `${nomeDe(quem)} recusou.`, quem.tipo === 'mestre')
-      c.aceitos[lugar] = true
-      return c.aceitos.every(Boolean) ? comecar(c) : []
+      if (c === undefined || !segueNoConvite(c.respostas[lugar])) return []
+      if (lugar === 0) return aceito && podeComecar(c) ? comecar(c) : []
+      if (!aceito) return sairDoConvite(c, lugar, `${nomeDe(quem)} recusou.`, 'Você recusou.', quem.tipo === 'mestre')
+      c.respostas[lugar] = 'aceitou'
+      if (c.respostas.every((r) => r === 'aceitou')) return comecar(c)
+      // Ninguém mais vem, e com quem aceitou não dá o número do jogo: o convite não fica pendurado.
+      if (!aindaDa(c, c.respostas)) return fecharConvite(c, `${quantosAceitaram(c)} aceitaram, e ${c.motor.nome} não é para esse número de pessoas.`, false)
+      return aPessoa(c.lugares[0], conviteMsg(c, 0))
     },
 
     lance(quem, id, versao, indice) {
@@ -560,7 +614,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       const chave = chaveDoJogador(playerId)
       const dosConvites = [...convites.values()].flatMap((c) => {
         const lugar = lugarPorChave(c.lugares, chave)
-        return lugar === -1 ? [] : aoJogador(playerId, conviteMsg(c, lugar))
+        return segueNoConvite(c.respostas[lugar]) ? aoJogador(playerId, conviteMsg(c, lugar)) : []
       })
       const dasPartidas = emAndamento().flatMap((p) => {
         // De volta ao lugar: todos veem o lugar religado, e ele recebe o estado de novo.
@@ -574,7 +628,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       // A partida espera a volta: os outros lugares e quem assiste veem o lugar dele desligado.
       const chave = chaveDoJogador(playerId)
       const dasPartidas = emAndamento().flatMap((p) => (lugarPorChave(p.lugares, chave) === -1 ? [] : estadoATodos(p)))
-      return [...fecharConvitesDe(playerId), ...dasPartidas]
+      return [...tirarDosConvites(playerId), ...dasPartidas]
     },
 
     esquecer(playerId) {
@@ -584,7 +638,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
         const lugar = lugarPorChave(p.lugares, chave)
         return lugar === -1 ? [] : desistirDoLugar(p, lugar)
       })
-      return [...fecharConvitesDe(playerId), ...dasPartidas]
+      return [...tirarDosConvites(playerId), ...dasPartidas]
     },
 
     juntar(de, para) {
@@ -593,11 +647,11 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       const pessoa: PessoaNaMesa = { tipo: 'jogador', playerId: para.playerId, nome: para.nome }
       const dosConvites = [...convites.values()].flatMap((c) => {
         const lugar = lugarPorChave(c.lugares, chave)
-        if (lugar === -1) return []
-        if (lugarPorChave(c.lugares, chavePara) !== -1) return fecharConvite(c, `${nomeDe(c.lugares[lugar])} saiu.`, false)
+        if (!segueNoConvite(c.respostas[lugar])) return []
+        if (lugarPorChave(c.lugares, chavePara) !== -1) return sairDoConvite(c, lugar, `${nomeDe(c.lugares[lugar])} saiu.`, 'Você saiu do desafio.', false)
         c.lugares[lugar] = pessoa
         // Os outros lugares veem o nome certo; o dele chega pelo `entrou` da conexão nova.
-        return c.lugares.flatMap((l, i) => (i === lugar ? [] : aPessoa(l, conviteMsg(c, i))))
+        return c.lugares.flatMap((l, i) => (i === lugar || !segueNoConvite(c.respostas[i]) ? [] : aPessoa(l, conviteMsg(c, i))))
       })
       const dasPartidas = emAndamento().flatMap((p) => {
         const lugar = lugarPorChave(p.lugares, chave)
@@ -626,7 +680,9 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
           propId: c.propId,
           jogo: c.jogo,
           nomes: nomesDe(c.lugares),
-          aceitos: [...c.aceitos],
+          aceitos: c.respostas.map((r) => r === 'aceitou'),
+          respostas: [...c.respostas],
+          podeComecar: podeComecar(c),
           lugarDoMestre: lugarOuNulo(lugarPorChave(c.lugares, 'mestre')),
           ...(c.opcoes === undefined ? {} : { opcoes: c.opcoes }),
         })),

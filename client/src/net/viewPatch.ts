@@ -6,6 +6,7 @@ import type { TerrenoAlto } from '../lib/terrenoAlto'
 import type { AlturaDoPiso, MapData, RegionPoint, Token } from '../types/map'
 import { type VidaNoFio, vidaVazia } from './protocoloDaVida'
 import type { RastrosNoFio } from '../regras/rastrosNoFio'
+import type { IdDoJogo } from '../lib/jogosDeMesa'
 
 /**
  * SÓ O QUE MUDOU na tela do jogador. O host guarda, por conexão, a última tela
@@ -156,6 +157,8 @@ export interface LeituraDoPatch {
    * Ausente = não avisou.
    */
   rastros?: boolean
+  /** JOGOS DE MESA: os que a página abre. Ausente = a de antes de contar (xadrez, damas e dominó). */
+  jogosDeMesa?: readonly IdDoJogo[]
 }
 
 /** Só os pedaços da tela que mudaram; tudo ausente = a tela é a mesma. */

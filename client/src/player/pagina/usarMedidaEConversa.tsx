@@ -4,7 +4,7 @@
 import type { SessionProps } from './tipos'
 import type { usarEstadoEFerramentas } from './usarEstadoEFerramentas'
 import type { usarMenusNotasECaminho } from './usarMenusNotasECaminho'
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { RegionPoint } from '../../types/map'
 import type { MedidaCompartilhada } from '../../lib/batalha/ferramentasDoJogador'
 import { gravarCompartilharComMestre } from '../compartilharComMestre'
@@ -57,6 +57,10 @@ export function usarMedidaEConversa(ctx: EntradaDeUsarMedidaEConversa) {
     [connection],
   )
   const readChat = useCallback((channel: ChatChannel) => connection.markChatRead(channel), [connection])
+  // O chat pedido de fora do painel (o selo da partida) e se a conversa está à vista.
+  const [pedidoDeChat, setPedidoDeChat] = useState(0)
+  const abrirChat = useCallback(() => setPedidoDeChat((n) => n + 1), [])
+  const [chatNaTela, setChatNaTela] = useState(false)
   /** Painel e barra do jogador: a câmera lê, na hora, o que eles cobrem do mapa. */
   const panelRef = useRef<HTMLElement | null>(null)
   const barRef = useRef<HTMLDivElement | null>(null)
@@ -76,7 +80,7 @@ export function usarMedidaEConversa(ctx: EntradaDeUsarMedidaEConversa) {
   const reconnecting = state.reconnecting && <ReconnectingOverlay info={state.reconnecting} onRetry={() => connection.retryNow()} />
   const closeArrival = useCallback(() => connection.dismissArrival(), [connection])
   return {
-    settleMeasure, medidaMudou, mapObstacles, panelRef, barRef, trocarCompartilhar, sendChat, readChat, askCluePeers, closeArrival,
+    settleMeasure, medidaMudou, mapObstacles, panelRef, barRef, trocarCompartilhar, sendChat, readChat, pedidoDeChat, abrirChat, chatNaTela, setChatNaTela, askCluePeers, closeArrival,
     dismissSharedRoute, askRoutePeers, openPointMenu, menuDaFichaAberto, auraDoMenu, jeitoDoMenu, closeWaitEnded, reconnecting,
   }
 }

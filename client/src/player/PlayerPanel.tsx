@@ -171,6 +171,18 @@ export function PlayerPanel({
   const [chosenTab, setTab] = useState<PanelTab>('jogo')
   // O chat some quando o mestre reinicia a sessão: quem estava na aba dele volta ao Jogo.
   const tab: PanelTab = chosenTab === 'chat' && chat === undefined ? 'jogo' : chosenTab
+  // O pedido de fora vale uma vez: depois ela escolhe a aba que quiser.
+  const pedidoDeChat = chat?.pedido ?? 0
+  const [chatAtendido, setChatAtendido] = useState(pedidoDeChat)
+  if (pedidoDeChat !== chatAtendido) {
+    setChatAtendido(pedidoDeChat)
+    setTab('chat')
+    if (drawerScreen) setDrawerOpen(true)
+    else setColumnOpen(true)
+  }
+  const chatAVista = open && tab === 'chat'
+  const aoMostrarChat = chat?.aoMostrar
+  useEffect(() => aoMostrarChat?.(chatAVista), [aoMostrarChat, chatAVista])
   const chatUnread = chat?.unread
   // O sussurro é sempre para ela: acende o mesmo ponto da menção.
   const chatMention = (chatUnread !== undefined && (chatUnread.cena.length > 0 || chatUnread.global.length > 0)) || (chat?.sussurro?.naoLidos ?? 0) > 0

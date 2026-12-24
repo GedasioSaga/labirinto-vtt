@@ -111,4 +111,19 @@ describe('PlayerPanel: aba Chat', () => {
     act(() => aba(/Chat/).click())
     expect(lidos).toEqual(['cena'])
   })
+
+  it('o pedido de fora (o selo da partida) abre o painel na aba Chat, e o painel conta se a conversa está à vista', () => {
+    const aoMostrar = vi.fn()
+    render({ ...chat(undefined), pedido: 0, aoMostrar })
+    act(() => botaoPainel().click())
+    expect(aoMostrar).toHaveBeenLastCalledWith(false)
+    render({ ...chat(undefined), pedido: 1, aoMostrar })
+    expect(aba(/Chat/).getAttribute('aria-selected')).toBe('true')
+    expect(aoMostrar).toHaveBeenLastCalledWith(true)
+    // O mesmo pedido não prende a aba: ela escolhe outra e fica nela.
+    act(() => aba(/Jogo/).click())
+    render({ ...chat(undefined), pedido: 1, aoMostrar })
+    expect(aba(/Jogo/).getAttribute('aria-selected')).toBe('true')
+    expect(aoMostrar).toHaveBeenLastCalledWith(false)
+  })
 })

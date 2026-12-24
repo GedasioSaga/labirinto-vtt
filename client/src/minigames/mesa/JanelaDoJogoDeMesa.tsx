@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
-import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, textoDoConfronto } from './comum'
+import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, plural, textoDoConfronto } from './comum'
 import { MesaDeDomino } from './MesaDeDomino'
 import { MesaDeUno } from './MesaDeUno'
 import { TabuleiroDamas } from './TabuleiroDamas'
@@ -8,6 +8,7 @@ import { TabuleiroXadrez } from './TabuleiroXadrez'
 import { classes } from '../../lib/primitivosDaTela'
 import { maosDoUno, propsDoTabuleiro, type TabuleiroNoFio } from './visaoNoFio'
 import './mesa.css'
+import './seloDoChat.css'
 
 /**
  * Moldura da partida de jogo de mesa, a mesma no jogador (F6) e no mestre
@@ -38,6 +39,9 @@ export interface PropsDaJanela {
   verAsMaos?: { ligado: boolean; maos: string[][] | undefined; onMudar: (ligado: boolean) => void }
   /** Só o mestre, e só nos jogos que seguem sem quem saiu: tira da partida quem caiu e não volta. */
   onTirar?: (lugar: number) => void
+  /** Na página, a janela cobre a aba Chat: o botão conta as falas novas, guarda a janela e abre a conversa. */
+  chat?: { novas: number; onAbrir: () => void }
+  onMinimizar?: (minimizada: boolean) => void
 }
 
 function textoDaVez(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio | null): string {
@@ -45,6 +49,33 @@ function textoDaVez(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio |
   if (tabuleiro?.jogo === 'uno' && tabuleiro.visao.fimDaRodada !== null) return 'Fim da rodada'
   if (estado.vez === estado.lugar) return 'Sua vez'
   return `Vez de ${nomeDoLugar(estado.nomes, estado.vez)}`
+}
+
+/** A partida guardada: o jogo, a vez (com o ponto aceso na minha) e o clique que a reabre. */
+export function PilulaDaPartida({ estado, onReabrir }: { estado: JogoDeMesaEstadoMessage; onReabrir: () => void }) {
+  const tabuleiro = useMemo(() => propsDoTabuleiro(estado.jogo, estado.visao, estado.lances), [estado])
+  const nomeDoJogo = NOME_DO_JOGO[estado.jogo]
+  const vez = textoDaVez(estado, tabuleiro)
+  return (
+    <button type="button" className="jm-pilula" aria-label={`Reabrir ${nomeDoJogo}, ${textoDoConfronto(estado.jogo, estado.nomes)}: ${vez}`} onClick={onReabrir}>
+      <span className={classes('jm-pilula-ponto', estado.vez !== null && estado.vez === estado.lugar && 'jm-pilula-ponto--minha')} aria-hidden="true" />
+      <span className="jm-pilula-jogo">{nomeDoJogo}</span>
+      <span className="jm-pilula-vez">{vez}</span>
+    </button>
+  )
+}
+
+function BotaoDoChat({ novas, onAbrir }: { novas: number; onAbrir: () => void }) {
+  return (
+    <button type="button" className="jm-btn jm-chat" aria-label={novas === 0 ? 'Abrir o chat' : `Abrir o chat: ${plural(novas, 'fala nova', 'falas novas')}`} onClick={onAbrir}>
+      Chat
+      {novas > 0 && (
+        <span key={novas} className="jm-chat-selo">
+          {novas > 99 ? '99+' : novas}
+        </span>
+      )}
+    </button>
+  )
 }
 
 function Tabuleiro(props: { tabuleiro: TabuleiroNoFio; estado: JogoDeMesaEstadoMessage; maos: string[][] | undefined; onLance: (indice: number) => void; onFechar: () => void }) {
@@ -74,7 +105,7 @@ function IconeFechar() {
   )
 }
 
-export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verAsMaos, onTirar }: PropsDaJanela) {
+export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verAsMaos, onTirar, chat, onMinimizar }: PropsDaJanela) {
   const [minimizada, setMinimizada] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const tabuleiro = useMemo(() => propsDoTabuleiro(estado.jogo, estado.visao, estado.lances), [estado])
@@ -90,16 +121,20 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   const lugaresCaidos = acabou ? [] : estado.nomes.flatMap((_, i) => (estado.conectados?.[i] === false ? [i] : []))
   const caidos = lugaresCaidos.map((i) => nomeDoLugar(estado.nomes, i))
   const nomeDoJogo = NOME_DO_JOGO[estado.jogo]
-  const vez = textoDaVez(estado, tabuleiro)
+  const guardar = (sim: boolean): void => {
+    setMinimizada(sim)
+    onMinimizar?.(sim)
+  }
+  const abrirChat = (): void => {
+    guardar(true)
+    chat?.onAbrir()
+  }
 
   if (minimizada) {
     return (
       <div className="jm-raiz jm-janela-mini">
-        <button type="button" className="jm-pilula" aria-label={`Reabrir ${nomeDoJogo}: ${vez}`} onClick={() => setMinimizada(false)}>
-          <span className={estado.vez !== null && estado.vez === estado.lugar ? 'jm-pilula-ponto jm-pilula-ponto--minha' : 'jm-pilula-ponto'} aria-hidden="true" />
-          <span className="jm-pilula-jogo">{nomeDoJogo}</span>
-          <span className="jm-pilula-vez">{vez}</span>
-        </button>
+        {chat !== undefined && chat.novas > 0 && <BotaoDoChat novas={chat.novas} onAbrir={abrirChat} />}
+        <PilulaDaPartida estado={estado} onReabrir={() => guardar(false)} />
       </div>
     )
   }
@@ -112,6 +147,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
           <p className="jm-confronto">{textoDoConfronto(estado.jogo, estado.nomes)}</p>
         </div>
         <div className="jm-janela-acoes">
+          {chat !== undefined && <BotaoDoChat novas={chat.novas} onAbrir={abrirChat} />}
           {verAsMaos !== undefined && !acabou && (
             <label className="jm-opcao">
               <input type="checkbox" checked={verAsMaos.ligado} onChange={(ev) => verAsMaos.onMudar(ev.target.checked)} />
@@ -123,7 +159,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
               {sair}
             </button>
           )}
-          <button type="button" className="jm-btn-icone" aria-label="Minimizar" title="Minimizar (a partida continua)" onClick={() => setMinimizada(true)}>
+          <button type="button" className="jm-btn-icone" aria-label="Minimizar" title="Minimizar (a partida continua)" onClick={() => guardar(true)}>
             <IconeMinimizar />
           </button>
           {podeFechar && (

@@ -29,7 +29,7 @@ import { TransicaoOverlay } from '../../transicoes/TransicaoOverlay'
 import { AberturaDeBatalhaOverlay } from '../../transicoes/AberturaDeBatalhaOverlay'
 import { CutsceneDeVideoOverlay } from '../../transicoes/CutsceneDeVideoOverlay'
 
-type EntradaDeTelasPorCima = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'revelacao' | 'musicaDaSala'> & Pick<ReturnType<typeof usarRevelacaoECartoes>, 'fecharRevelacao'> & Pick<SessionProps, 'connection' | 'ajustesDaDanca' | 'ajustesDaPesca' | 'ajustesDoTiro'> & Pick<ReturnType<typeof usarFichasEInventario>, 'servePersonagens' | 'map'> & Pick<ReturnType<typeof usarDocumentos>, 'linhasDosDocumentos' | 'documentoAberto' | 'pedidoDeLeitura' | 'nomeDoItemQueLeu' | 'fecharLeituraDoDocumento' | 'lerDaLista'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'euNoPuzzle' | 'pvNoPuzzle' | 'agirNoPuzzle' | 'sairDoPuzzle' | 'puzzleFoiFechado'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'reconnecting'> & {
+type EntradaDeTelasPorCima = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'revelacao' | 'musicaDaSala'> & Pick<ReturnType<typeof usarRevelacaoECartoes>, 'fecharRevelacao'> & Pick<SessionProps, 'connection' | 'ajustesDaDanca' | 'ajustesDaPesca' | 'ajustesDoTiro'> & Pick<ReturnType<typeof usarFichasEInventario>, 'servePersonagens' | 'map'> & Pick<ReturnType<typeof usarDocumentos>, 'linhasDosDocumentos' | 'documentoAberto' | 'pedidoDeLeitura' | 'nomeDoItemQueLeu' | 'fecharLeituraDoDocumento' | 'lerDaLista'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'euNoPuzzle' | 'pvNoPuzzle' | 'agirNoPuzzle' | 'sairDoPuzzle' | 'puzzleFoiFechado'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'reconnecting' | 'abrirChat' | 'chatNaTela'> & {
   state: EstadoNaMesa
 }
 
@@ -40,7 +40,7 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
   const {
     revelacao, fecharRevelacao, state, connection, musicaDaSala, ajustesDaDanca, ajustesDaPesca, ajustesDoTiro, servePersonagens, map,
     linhasDosDocumentos, documentoAberto, pedidoDeLeitura, nomeDoItemQueLeu, fecharLeituraDoDocumento, euNoPuzzle, pvNoPuzzle, agirNoPuzzle,
-    sairDoPuzzle, puzzleFoiFechado, lerDaLista, reconnecting,
+    sairDoPuzzle, puzzleFoiFechado, lerDaLista, reconnecting, abrirChat, chatNaTela,
   } = ctx
   // MESA DE ALQUIMIA: a mochila é a da ficha que está na bancada, a mesma de onde o mestre gasta.
   const naBancada = state.alquimia === undefined ? undefined : map?.tokens.find((token) => token.id === state.alquimia?.convite.tokenId)
@@ -64,7 +64,14 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
       )}
       {state.pesca && <PescaOverlay pesca={state.pesca} playerId={state.playerId} acoes={connection} {...ajustesDaPesca} />}
       {/* JOGOS DE MESA (F6): escolha, convites e a janela da partida, por cima do mapa. */}
-      {state.jogoDeMesa && <JogoDeMesaNaTela jogo={state.jogoDeMesa} eu={state.selfName ?? ''} acoes={connection} />}
+      {state.jogoDeMesa && (
+        <JogoDeMesaNaTela
+          jogo={state.jogoDeMesa}
+          eu={state.selfName ?? ''}
+          acoes={connection}
+          conversa={state.chat === undefined ? undefined : { log: state.chat, sussurros: state.sussurros ?? [], naTela: chatNaTela, aoAbrir: abrirChat }}
+        />
+      )}
       {state.fogo && <FogoOverlay fogo={state.fogo} playerId={state.playerId} acoes={connection} />}
       {/* BOLHA D'ÁGUA: o convite (do mestre ou do pino) abre por cima do mapa, até o resultado ou o encerramento. */}
       {state.bolha && <BolhaOverlay bolha={state.bolha} playerId={state.playerId} acoes={connection} />}

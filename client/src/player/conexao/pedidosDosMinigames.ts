@@ -18,7 +18,7 @@ import type { AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
 import { PESCA_VIVO_INTERVALO_MS, type PescaPlayerMessage } from '../../net/protocoloDaPesca'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import type { JogoDeMesaPlayerMessage } from '../../net/protocoloDoJogoDeMesa'
-import { fecharPartidaDeMesa } from '../estadoDoJogoDeMesa'
+import { esquecerDeixadas, fecharPartidaDeMesa } from '../estadoDoJogoDeMesa'
 import { pescaAceitaPronto, pescaNaAgua, registrarLance } from '../estadoDaPesca'
 import { TIRO_VIVO_INTERVALO_MS, type TiroPlayerMessage } from '../../net/protocoloDoTiro'
 import { tiroAceitaPronto, tiroAtirando } from '../estadoDoTiro'
@@ -431,6 +431,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
 
     assistirMesaDeJogo(propId) {
       if (ctx.state.status !== 'playing') return false
+      ctx.setState({ jogoDeMesa: esquecerDeixadas(ctx.state.jogoDeMesa) })
       return ctx.enviarJogoDeMesa({ type: 'jogoDeMesa.assistir', propId })
     },
 

@@ -57,16 +57,34 @@ const OPCAO_VALOR_MAX = 15
 
 /** Record e não lista: id novo no contrato que não entre aqui não compila. */
 const JOGOS_NO_FIO: Record<IdDoJogo, IdDoJogo> = { xadrez: 'xadrez', damas: 'damas', domino: 'domino', uno: 'uno' }
-const IDS_DOS_JOGOS: readonly IdDoJogo[] = Object.values(JOGOS_NO_FIO)
+/** O que esta página abre: ela conta ao mestre ao entrar (`view.patches`), e ele não a chama para jogo de fora daqui. */
+export const IDS_DOS_JOGOS: readonly IdDoJogo[] = Object.values(JOGOS_NO_FIO)
 /**
  * Os jogos que a página de antes de 24/12/2026 conhece. Ela recusa a oferta inteira se a lista trouxer outro id, então
  * os novos vão num campo que ela ignora (`novos`) e a mesa dela segue com estes.
  */
 const JOGOS_DE_SEMPRE: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['xadrez', 'damas', 'domino'])
 
-/** `jogando`: quem tem lugar numa partida pediu para assistir a outra. A página antiga ignora o motivo que não conhece. */
-export type MotivoDaRecusaDeMesa = 'longe' | 'indisponivel' | 'ocupado' | 'jogando'
-const MOTIVOS_DA_RECUSA: readonly MotivoDaRecusaDeMesa[] = ['longe', 'indisponivel', 'ocupado', 'jogando']
+/** A página abre este jogo? `ditos` = o que ela contou; a de antes de contar conhece os de sempre. */
+export function paginaConhece(ditos: readonly IdDoJogo[] | undefined, jogo: IdDoJogo): boolean {
+  return JOGOS_DE_SEMPRE.has(jogo) || ditos?.includes(jogo) === true
+}
+
+/** O que a página contou que abre. O jogo que só ela conhece (página mais nova que o mestre) sai da lista. */
+export function lerJogosQueConhece(value: unknown): IdDoJogo[] {
+  return Array.isArray(value) ? IDS_DOS_JOGOS.filter((id) => value.includes(id)) : []
+}
+
+/**
+ * `jogando`: quem tem lugar numa partida pediu para assistir a outra. `recarregar`: sem a gente que tem a página antiga
+ * não dá o número do jogo. A página antiga ignora o motivo que não conhece.
+ */
+export type MotivoDaRecusaDeMesa = 'longe' | 'indisponivel' | 'ocupado' | 'jogando' | 'recarregar'
+const MOTIVOS_DA_RECUSA: readonly MotivoDaRecusaDeMesa[] = ['longe', 'indisponivel', 'ocupado', 'jogando', 'recarregar']
+
+/** `recarregar` = a página dele não conhece o jogo, e ele não foi chamado. */
+export type RespostaAoConvite = 'aceitou' | 'espera' | 'recusou' | 'recarregar'
+const RESPOSTAS: readonly RespostaAoConvite[] = ['aceitou', 'espera', 'recusou', 'recarregar']
 
 export interface JogoDeMesaAbrirMessage {
   type: 'jogoDeMesa.abrir' | 'jogoDeMesa.assistir'
@@ -92,6 +110,7 @@ export interface JogoDeMesaCancelarMessage {
 export interface JogoDeMesaResponderMessage {
   type: 'jogoDeMesa.responder'
   convite: string
+  /** De quem convidou (lugar 0), `true` = começar com quem já aceitou. */
   aceito: boolean
 }
 
@@ -171,6 +190,10 @@ export interface JogoDeMesaConviteMessage {
   lugar: number
   /** As regras da partida, já completas pelo host. */
   opcoes?: OpcoesDaPartida
+  /** Só para quem convidou, com três ou mais: o que cada lugar respondeu, na ordem de `nomes`. */
+  respostas?: RespostaAoConvite[]
+  /** Já dá para começar com quem aceitou. */
+  podeComecar?: true
 }
 
 export interface JogoDeMesaConviteFechadoMessage {
@@ -425,8 +448,16 @@ export function parseJogoDeMesaHostMessage(value: unknown): JogoDeMesaHostMessag
       if (!idValido(value.convite) || jogo === undefined || !textoEntre(value.de, 1, JOGO_DE_MESA_NOME_MAX) || nomes === null) return null
       if (!inteiroEntre(value.lugar, 0, nomes.length - 1)) return null
       const convite: JogoDeMesaConviteMessage = { type: 'jogoDeMesa.convite', convite: value.convite, jogo, de: value.de, nomes, lugar: value.lugar }
-      const opcoes = leitorTolerante('jogador:jogoDeMesa.convite')('opcoes', value.opcoes, lerOpcoesNoFio)
-      return opcoes === undefined ? convite : { ...convite, opcoes }
+      const opcional = leitorTolerante('jogador:jogoDeMesa.convite')
+      const opcoes = opcional('opcoes', value.opcoes, lerOpcoesNoFio)
+      if (opcoes !== undefined) convite.opcoes = opcoes
+      const respostas = opcional('respostas', value.respostas, (item) => {
+        const lidas = listaDe(item, JOGO_DE_MESA_LUGARES_MAX, (cada) => umDaLista(RESPOSTAS, cada) ?? null)
+        return lidas !== null && lidas.length === nomes.length ? lidas : null
+      })
+      if (respostas !== undefined) convite.respostas = respostas
+      if (value.podeComecar === true) convite.podeComecar = true
+      return convite
     }
     case 'jogoDeMesa.conviteFechado':
       if (!idValido(value.convite) || !textoEntre(value.motivo, 1, MOTIVO_MAX)) return null

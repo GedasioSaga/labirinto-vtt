@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { comprimirPacote } from '../net/pacoteComprimido'
+import { IDS_DOS_JOGOS } from '../net/protocoloDoJogoDeMesa'
 import { createPlayerConnection } from './playerConnection'
 import type { SocketLike, StorageLike } from './playerConnection'
 
@@ -85,13 +86,13 @@ describe('playerConnection: pacote comprimido', () => {
     socket.open()
     // BROADCAST SÓ O QUE MUDOU (outra feature): logo depois do join sai o aviso
     // `view.patches`, na mesma conexão. O join em si continua o que se prova.
-    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana', accept: ['gzip'] }, { type: 'view.patches', grupo: true, vida: true, rastros: true }])
+    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana', accept: ['gzip'] }, { type: 'view.patches', grupo: true, vida: true, rastros: true, jogosDeMesa: IDS_DOS_JOGOS }])
   })
 
   it('sem a opção, o join é o de sempre (mestre manda texto)', () => {
     const { socket } = setup()
     socket.open()
-    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches', grupo: true, vida: true, rastros: true }])
+    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches', grupo: true, vida: true, rastros: true, jogosDeMesa: IDS_DOS_JOGOS }])
   })
 
   it('o envelope é aberto e lido como a mensagem de dentro', async () => {

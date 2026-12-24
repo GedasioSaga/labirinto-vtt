@@ -1,4 +1,5 @@
 /** O leitor das mensagens do mestre sobre a entrada na sala (boas-vindas, espera) e a troca de cena. Saiu do switch de `despacharMensagem` em `createPlayerConnection`. */
+import { esquecerDeixadas } from '../estadoDoJogoDeMesa'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import { isRoomName } from '../../net/protocol'
 import type { ObjetoPlayerMessage } from '../../net/protocoloDoObjeto'
@@ -111,6 +112,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           sussurroEnvio: undefined,
           sussurrosNaoLidos: undefined,
           campanha: undefined,
+          jogoDeMesa: esquecerDeixadas(ctx.state.jogoDeMesa),
           // IMAGEM NO CHAT: a que estava indo segue na volta de queda. Outra pessoa neste aparelho não a herda.
           ...(data.playerId === ctx.state.playerId ? {} : { imagensDoChat: undefined }),
           // CHAT: o nome da sala ("Ana (2)") é o que as menções do host usam.

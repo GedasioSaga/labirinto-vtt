@@ -24,7 +24,7 @@ import { parseFogoPlayerMessage } from '../protocoloDoFogo'
 import { parseBolhaPlayerMessage } from '../protocoloDaBolha'
 import { parseAlavancaPlayerMessage } from '../protocoloDaAlavanca'
 import { parseTiroPlayerMessage } from '../protocoloDoTiro'
-import { parseJogoDeMesaPlayerMessage } from '../protocoloDoJogoDeMesa'
+import { lerJogosQueConhece, parseJogoDeMesaPlayerMessage } from '../protocoloDoJogoDeMesa'
 import { parseMedidaCompartilhar } from '../protocoloDaMedida'
 import { parsePing } from '../protocoloDoPing'
 import { parseTokenJeito } from '../protocoloDoJeito'
@@ -338,7 +338,13 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     }
     case 'view.patches':
       // `grupo` e `vida` tortos valem como ausentes: o aviso do remendo não pode cair por um campo a mais.
-      return { type: 'view.patches', ...(value.grupo === true ? { grupo: true } : {}), ...(value.vida === true ? { vida: true } : {}), ...(value.rastros === true ? { rastros: true } : {}) }
+      return {
+        type: 'view.patches',
+        ...(value.grupo === true ? { grupo: true } : {}),
+        ...(value.vida === true ? { vida: true } : {}),
+        ...(value.rastros === true ? { rastros: true } : {}),
+        ...(value.jogosDeMesa === undefined ? {} : { jogosDeMesa: lerJogosQueConhece(value.jogosDeMesa) }),
+      }
     case 'signal':
       return parseSignal(value)
     case 'destination':

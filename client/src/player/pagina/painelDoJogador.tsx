@@ -19,7 +19,7 @@ import type { SussurroNoChat } from '../PlayerSussurro'
 /** Sem conversa ainda: a mesma lista vazia a cada render. */
 const SEM_SUSSURROS: SussurroNoChat['sussurros'] = []
 
-type EntradaDePainelDoJogador = Pick<ReturnType<typeof usarMedidaEConversa>, 'panelRef' | 'barRef' | 'trocarCompartilhar' | 'sendChat' | 'readChat'> & Pick<ReturnType<typeof usarFichasEInventario>, 'characters' | 'focusToken' | 'ownHidden' | 'backpack' | 'inventoryList' | 'canOpenInventory' | 'setInventory' | 'map' | 'chatFaces' | 'servePersonagens' | 'setFicha'> & Pick<ReturnType<typeof usarEstadoEFerramentas>, 'settings' | 'placeNames' | 'renamePlace' | 'signalArmed' | 'setSignalArmed' | 'setMeasureArmed' | 'setLaserArmed' | 'setDestinationArmed' | 'ferramenta' | 'setFerramenta' | 'compartilhar' | 'measureArmed' | 'laserArmed' | 'destinationArmed' | 'setOpenClueId' | 'vistaDBT'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'changeSettings'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'focusOnPoint' | 'setNoteArmed' | 'noteArmed'> & Pick<SessionProps, 'connection' | 'onSignOut'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'chatLog'> & Pick<ReturnType<typeof usarDocumentos>, 'novosDocumentos' | 'gavetaDeDocumentos' | 'alternarGavetaDeDocumentos'> & {
+type EntradaDePainelDoJogador = Pick<ReturnType<typeof usarMedidaEConversa>, 'panelRef' | 'barRef' | 'trocarCompartilhar' | 'sendChat' | 'readChat' | 'pedidoDeChat' | 'setChatNaTela'> & Pick<ReturnType<typeof usarFichasEInventario>, 'characters' | 'focusToken' | 'ownHidden' | 'backpack' | 'inventoryList' | 'canOpenInventory' | 'setInventory' | 'map' | 'chatFaces' | 'servePersonagens' | 'setFicha'> & Pick<ReturnType<typeof usarEstadoEFerramentas>, 'settings' | 'placeNames' | 'renamePlace' | 'signalArmed' | 'setSignalArmed' | 'setMeasureArmed' | 'setLaserArmed' | 'setDestinationArmed' | 'ferramenta' | 'setFerramenta' | 'compartilhar' | 'measureArmed' | 'laserArmed' | 'destinationArmed' | 'setOpenClueId' | 'vistaDBT'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'changeSettings'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'focusOnPoint' | 'setNoteArmed' | 'noteArmed'> & Pick<SessionProps, 'connection' | 'onSignOut'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'chatLog'> & Pick<ReturnType<typeof usarDocumentos>, 'novosDocumentos' | 'gavetaDeDocumentos' | 'alternarGavetaDeDocumentos'> & {
   state: EstadoNaMesa
 }
 
@@ -31,7 +31,7 @@ export function painelDoJogador(ctx: EntradaDePainelDoJogador) {
     panelRef, barRef, characters, settings, changeSettings, focusToken, focusOnPoint, state, placeNames, renamePlace, signalArmed, setSignalArmed,
     setMeasureArmed, setLaserArmed, setDestinationArmed, setNoteArmed, ferramenta, setFerramenta, compartilhar, trocarCompartilhar, measureArmed,
     laserArmed, destinationArmed, noteArmed, connection, ownHidden, setOpenClueId, backpack, inventoryList, canOpenInventory, setInventory, map,
-    chatLog, chatFaces, sendChat, readChat, onSignOut, servePersonagens, setFicha, novosDocumentos, gavetaDeDocumentos, alternarGavetaDeDocumentos,
+    chatLog, chatFaces, sendChat, readChat, pedidoDeChat, setChatNaTela, onSignOut, servePersonagens, setFicha, novosDocumentos, gavetaDeDocumentos, alternarGavetaDeDocumentos,
     vistaDBT,
   } = ctx
   const sussurro: SussurroNoChat = {
@@ -148,7 +148,7 @@ export function painelDoJogador(ctx: EntradaDePainelDoJogador) {
       chat={
         chatLog === undefined
           ? undefined
-          : { log: chatLog, unread: state.chatUnread, status: state.chatSend, selfName: state.selfName, faces: chatFaces, onSend: sendChat, onRead: readChat, sussurro, imagem }
+          : { log: chatLog, unread: state.chatUnread, status: state.chatSend, selfName: state.selfName, faces: chatFaces, onSend: sendChat, onRead: readChat, sussurro, imagem, pedido: pedidoDeChat, aoMostrar: setChatNaTela }
       }
       onRollDice={(request, soMestre) => connection.rollDice(request, soMestre)}
       diceRolls={state.diceRolls ?? NO_DICE_ROLLS}

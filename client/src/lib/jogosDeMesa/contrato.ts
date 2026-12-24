@@ -38,6 +38,8 @@ export interface JogoDeMesa<Estado, Lance, Visao> {
   id: IdDoJogo
   nome: string
   lugares: { min: number; max: number }
+  /** Os números de pessoas que valem, quando não é a faixa inteira (truco: 2 ou 4, nunca 3). */
+  lugaresPossiveis?: readonly number[]
   /** Com quantos lugares se joga em duplas (0 e 2 contra 1 e 3). Ausente = nunca. */
   duplasCom?: readonly number[]
   /** As regras que quem desafia escolhe. Ausente = nenhuma. */

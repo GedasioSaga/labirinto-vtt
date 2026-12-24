@@ -4,6 +4,7 @@ import { createEmptyMap, addToken } from '../lib/mapFactory'
 import type { MapData } from '../types/map'
 import { NAME_MAX_LENGTH } from '../net/protocol'
 import { TRAVEL_REQUEST_MIN_INTERVAL_MS, TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS } from '../net/hostSession'
+import { IDS_DOS_JOGOS } from '../net/protocoloDoJogoDeMesa'
 import { SIGNAL_TTL_MS } from '../lib/signals'
 import { LASER_MAX_POINTS_PER_MESSAGE, LASER_TRAIL_MS } from '../lib/laser'
 import {
@@ -96,7 +97,7 @@ describe('createPlayerConnection', () => {
     const { connection, socket } = setup()
     expect(connection.getState().status).toBe('connecting')
     socket.open()
-    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches', grupo: true, vida: true, rastros: true }])
+    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches', grupo: true, vida: true, rastros: true, jogosDeMesa: IDS_DOS_JOGOS }])
   })
 
   it('guarda resumeToken no welcome e o reenvia no próximo join da mesma sala', () => {
@@ -334,7 +335,7 @@ describe('createPlayerConnection', () => {
     socket.receive({ type: 'snapshot', rev: 1, map: mapWithToken(10, 10), vision: [] })
     expect(connection.requestMove('nope', 1, 1)).toBe(false)
     // Só o que sai ao abrir: join e o aviso view.patches.
-    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches', grupo: true, vida: true, rastros: true }])
+    expect(socket.sent).toEqual([{ type: 'join', code: 'ABC123', name: 'Ana' }, { type: 'view.patches', grupo: true, vida: true, rastros: true, jogosDeMesa: IDS_DOS_JOGOS }])
   })
 
   it('kicked muda status e limpa o resume', () => {

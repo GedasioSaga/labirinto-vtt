@@ -1,0 +1,35 @@
+/* O botão do chat na janela da partida: a janela larga cobre a aba, e o selo conta o que chegou por baixo dela. */
+.jm-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jm-chat-selo {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: var(--lb-radius-full);
+  background: var(--lb-color-brass-bright);
+  color: var(--lb-color-stone-solid);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  animation: jm-entrar 160ms var(--jm-ease);
+}
+
+/* Guardada, o selo fica ao lado da pílula. */
+.jm-janela-mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jm-chat-selo {
+    animation-name: jm-aparecer;
+  }
+}

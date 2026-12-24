@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { xadrez } from '../../lib/jogosDeMesa/index'
 import { criarMovel } from '../../lib/mobilia'
 import { botaoComTexto, casa, clicar } from '../../minigames/mesa/testeDaMesa'
-import type { AvisoDeMesaNoMestre, ConviteNoMestre } from '../../net/jogoDeMesaNoHost'
+import type { AvisoDeMesaNoMestre, ConviteNoMestre, PartidaNoMestre } from '../../net/jogoDeMesaNoHost'
 import type { JogoDeMesaMesaMessage } from '../../net/protocoloDoJogoDeMesa'
 import { JOGOS_DE_MESA_VAZIOS, ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore, type PonteDoJogoDeMesa } from '../../stores/jogoDeMesaDoMestreStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -106,7 +106,7 @@ describe('jogos de mesa na tela do mestre', () => {
     act(() => root.render(<JogoDeMesaDoMestre />))
     act(() =>
       useJogoDeMesaDoMestreStore.getState().trocar({
-        convites: [{ convite: 'c1', propId: 'mesa-1', jogo: 'xadrez', nomes: ['Bia', 'Mestre'], aceitos: [true, false], lugarDoMestre: 1 }],
+        convites: [{ convite: 'c1', propId: 'mesa-1', jogo: 'xadrez', nomes: ['Bia', 'Mestre'], aceitos: [true, false], respostas: ['aceitou', 'espera'], podeComecar: false, lugarDoMestre: 1 }],
         partidas: [],
         avisos: [],
       }),
@@ -144,10 +144,51 @@ describe('jogos de mesa na tela do mestre', () => {
     expect(ponte.jogarNaMesa).toHaveBeenCalledWith('p1', 4, lances.findIndex((l) => l.de === 'e2' && l.para === 'e4'))
   })
 
+  it('duas partidas dele: a que não está na janela fica numa pílula com a vez, e o clique troca de janela', () => {
+    ligarPonte()
+    act(() => root.render(<JogoDeMesaDoMestre />))
+    const inicio = xadrez.comecar(2, 1)
+    const partida = (id: string, outro: string, vez: number): PartidaNoMestre => ({
+      partida: id,
+      propId: `mesa-${id}`,
+      jogo: 'xadrez',
+      nomes: ['Mestre', outro],
+      conectados: [true, true],
+      versao: 0,
+      vez,
+      lugarDoMestre: 0,
+      visao: JSON.parse(JSON.stringify(xadrez.visaoDoLugar(inicio, 0))),
+      acabou: false,
+    })
+    const mostrar = (...partidas: PartidaNoMestre[]): void => act(() => useJogoDeMesaDoMestreStore.getState().trocar({ convites: [], partidas, avisos: [] }))
+    const janela = (): string => container.querySelector('section')?.getAttribute('aria-label') ?? ''
+    mostrar(partida('p1', 'Bia', 1))
+    expect(janela()).toContain('Bia')
+    expect(container.querySelector('.jm-pilula')).toBeNull()
+
+    mostrar(partida('p1', 'Bia', 0), partida('p2', 'Caio', 1))
+    expect(janela()).toContain('Caio')
+    const pilula = container.querySelector('.jm-pilula')
+    expect(pilula?.textContent).toContain('Sua vez')
+    clicar(pilula)
+    expect(janela()).toContain('Bia')
+    expect(container.querySelector('.jm-pilula')?.getAttribute('aria-label')).toContain('Caio')
+  })
+
+  it('o convite dele a três: lê quem respondeu e começa com quem aceitou', () => {
+    const ponte = ligarPonte()
+    act(() => root.render(<JogoDeMesaDoMestre />))
+    const convite: ConviteNoMestre = { convite: 'c9', propId: 'mesa-1', jogo: 'uno', nomes: ['Mestre', 'Bia', 'Caio', 'Davi'], aceitos: [true, true, false, false], respostas: ['aceitou', 'aceitou', 'recusou', 'espera'], podeComecar: true, lugarDoMestre: 0 }
+    act(() => useJogoDeMesaDoMestreStore.getState().trocar({ convites: [convite], partidas: [], avisos: [] }))
+    expect(container.textContent).toContain('Bia aceitou. Caio recusou. Falta Davi responder.')
+    clicar(botaoComTexto(container, 'Começar com quem aceitou'))
+    expect(ponte.responderConviteDeMesa).toHaveBeenCalledWith('c9', true)
+  })
+
   it('com a Visão de jogador aberta, a tela mostra o convite do TESTE e não o da sala; fechar o teste volta aos da sala', () => {
     ligarPonte()
     act(() => root.render(<JogoDeMesaDoMestre />))
-    const convite = (id: string, de: string): ConviteNoMestre => ({ convite: id, propId: 'mesa-1', jogo: 'damas', nomes: [de, 'Mestre'], aceitos: [true, false], lugarDoMestre: 1 })
+    const convite = (id: string, de: string): ConviteNoMestre => ({ convite: id, propId: 'mesa-1', jogo: 'damas', nomes: [de, 'Mestre'], aceitos: [true, false], respostas: ['aceitou', 'espera'], podeComecar: false, lugarDoMestre: 1 })
     act(() => useJogoDeMesaDoMestreStore.getState().trocar({ convites: [convite('c-sala', 'Caio')], partidas: [], avisos: [] }))
     expect(container.textContent).toContain('Caio te desafia para Damas')
 

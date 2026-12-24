@@ -41,6 +41,17 @@
   width: auto;
 }
 
+/* As outras partidas dele, em pílulas no canto do mapa: a janela nasce no meio e não as cobre. */
+.jmm-guardadas {
+  position: absolute;
+  top: var(--jmm-topo);
+  left: calc(var(--jmm-esq) + 16px);
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  pointer-events: auto;
+}
+
 /* Quem arrasta pega pelo topo; os botões dele seguem botões. */
 .jmm-janela .jm-janela-topo {
   cursor: grab;

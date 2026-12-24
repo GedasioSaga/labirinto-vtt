@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { createHostSession, type HostResult } from '../net/hostSession'
 import type { HostMessage } from '../net/protocol'
+import { IDS_DOS_JOGOS } from '../net/protocoloDoJogoDeMesa'
 import type { ConcealZone, Drawing, MapData, Region, Token, Wall } from '../types/map'
 import { createPlayerConnection, type SocketLike } from './playerConnection'
 
@@ -124,7 +125,7 @@ describe('task-player-page: o join que sai do jogador', () => {
   it('é exatamente { type, code, name }: o aviso de que o jogador aplica patch vai em mensagem própria, depois', () => {
     const mesa = mesaDeSpec(createEmptyMap('m-player', 'Teste jogador', 20, 12, GRID))
     expect(mesa.received[0]).toEqual({ type: 'join', code: CODE, name: 'Ana' })
-    expect(mesa.received[1]).toEqual({ type: 'view.patches', grupo: true, vida: true, rastros: true })
+    expect(mesa.received[1]).toEqual({ type: 'view.patches', grupo: true, vida: true, rastros: true, jogosDeMesa: IDS_DOS_JOGOS })
     expect(mesa.received).toHaveLength(2)
   })
 })

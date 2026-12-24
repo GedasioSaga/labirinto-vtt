@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { juntarNomes, NOME_DO_JOGO, textoDoConfronto } from '../../minigames/mesa/comum'
+import { NOME_DO_JOGO, textoDasRespostas, textoDoConfronto } from '../../minigames/mesa/comum'
 import type { ConviteNoMestre, PartidaNoMestre } from '../../tipos/rede'
 import { ponteDoJogoDeMesa, useJogoDeMesaDoMestreStore } from '../../stores/jogoDeMesaDoMestreStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -10,7 +10,7 @@ import { Nota } from '../grimorio/Nota'
  * A FICHA "JOGOS DE MESA" de uma mesa do mapa, na tela do mestre (PLANO.md §3, "Na tela do mestre"): sem nada na
  * mesa, "Jogar nesta mesa" pede à ponte a oferta dela (os jogadores conectados na cena da mesa) e abre a escolha do
  * jogo; com partida, "Assistir" (ou "Abrir partida", quando ele joga nela) e "Encerrar partida", que pede confirmação
- * porque acaba o jogo de todos; com convite, quem falta responder e "Encerrar convite". O mestre não precisa de ficha
+ * porque acaba o jogo de todos; com convite, o que cada um respondeu e "Encerrar convite". O mestre não precisa de ficha
  * encostada na mesa.
  */
 
@@ -70,15 +70,13 @@ function PartidaNaFicha({ partida }: { partida: PartidaNoMestre }) {
 }
 
 function ConviteNaFicha({ convite }: { convite: ConviteNoMestre }) {
-  const faltam = convite.nomes.filter((_, lugar) => !convite.aceitos[lugar])
   const encerrar = () => {
     if (ponteDoJogoDeMesa()?.encerrarPartidaDeMesa(convite.convite) !== true) useToastStore.getState().push('info', TEXTO_SEM_SALA)
   }
   return (
     <>
       <Nota>
-        Convite para {NOME_DO_JOGO[convite.jogo]}: {textoDoConfronto(convite.jogo, convite.nomes)}. {faltam.length > 1 ? 'Faltam' : 'Falta'}{' '}
-        {juntarNomes(faltam)} responder.
+        Convite para {NOME_DO_JOGO[convite.jogo]}: {textoDoConfronto(convite.jogo, convite.nomes)}. {textoDasRespostas(convite.nomes, convite.respostas)}
       </Nota>
       <Acoes>
         <Botao tamanho="p" onClick={encerrar}>
