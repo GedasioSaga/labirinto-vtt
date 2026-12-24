@@ -24,6 +24,7 @@ import { GolpesDaCena } from '../batalha/GolpesDaCena'
 import { BordasDoMapaControls } from '../bordas/BordasDoMapaControls'
 import { FundoParaJogadores } from '../importarMapa/FundoParaJogadores'
 import { CoberturasDaCena } from './CoberturasDaCena'
+import { CorpoNaTelaDaCena } from './CorpoNaTelaDaCena'
 import { EfeitosNasFichasDaCena } from './EfeitosNasFichasDaCena'
 import { FichasDaCena } from './FichasDaCena'
 import { LigarVisualNovo } from './LigarVisualNovo'
@@ -101,6 +102,10 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
       <FichasDaCena />
       <EfeitosNasFichasDaCena />
       <GolpesDaCena />
+      {/* O corpo na tela (24/12/2026; veio da página Grupo): da aventura toda, recolhido, com o que está ligado no resumo. */}
+      <div className="gr-paginas gr-paginas__corpo">
+        <CorpoNaTelaDaCena />
+      </div>
       {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e a abertura para o andar de baixo. */}
       <VistaDoJogadorDaCena />
       {/* A imagem de fundo do mestre também para os jogadores (item 27). */}

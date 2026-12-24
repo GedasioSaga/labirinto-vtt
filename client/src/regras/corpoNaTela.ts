@@ -20,7 +20,7 @@ export interface VidaBaixaDoCorpo extends EfeitoDoCorpo {
   limiar: number
 }
 
-/** `Adventure.corpoNaTela`: o que o mestre ligou em Grupo › O corpo na tela. Chave ausente = efeito desligado. */
+/** `Adventure.corpoNaTela`: o que o mestre ligou em Cena › O corpo na tela. Chave ausente = efeito desligado. */
 export interface CorpoNaTela {
   vidaBaixa?: VidaBaixaDoCorpo
   veneno?: EfeitoDoCorpo

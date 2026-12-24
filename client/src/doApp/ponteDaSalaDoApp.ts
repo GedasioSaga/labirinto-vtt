@@ -26,6 +26,7 @@ import { useAwayTokensStore } from '../stores/awayTokensStore'
 import { ponteDaBatalha, useBatalhaStore } from '../stores/batalhaStore'
 import { ponteDaBatalhaDBT, useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { mundoComAsCondicoesCriadas } from '../stores/condicoesPropriasStore'
+import { corpoNaTelaQueVale } from '../stores/corpoNaTelaPadraoStore'
 import { mundoComAGenteDaVida } from '../stores/vidaStore'
 import { mundoComOsRastros } from '../stores/rastrosStore'
 import { portaDasContasDoApp } from '../stores/contasStore'
@@ -236,7 +237,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     getHoraDoSol: () => horaDoSolDaAventura(useAdventureStore.getState().adventure),
     pedirCartas: pedirCartasNoApp,
     // O CORPO NA TELA: só a configuração viaja; o efeito sai da ficha de cada jogadora na página dela.
-    getCorpoNaTela: () => useAdventureStore.getState().adventure?.corpoNaTela ?? null,
+    getCorpoNaTela: () => corpoNaTelaQueVale(useAdventureStore.getState().adventure) ?? null,
     getNevoaDoGrupo: () => useAdventureStore.getState().adventure?.nevoaDoGrupo ?? null,
     onTableScreensChange: setTableScreens,
     // B1 — sinal do jogador: o canvas desenha pela store e o bipe avisa quem não está olhando.

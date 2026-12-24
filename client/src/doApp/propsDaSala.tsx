@@ -151,11 +151,6 @@ export function propsDaSala(ctx: ContextoDaSala): RoomPanelProps {
           },
         },
       },
-      // O CORPO NA TELA: os 3 efeitos da aventura; a sessão os manda no snapshot (`getCorpoNaTela`, ponteDaSalaDoApp.ts).
-      corpoNaTela: {
-        corpo: adventure?.corpoNaTela,
-        onChange: (corpo) => useAdventureStore.getState().setCorpoNaTela(corpo),
-      },
       clues: hostCluesProps({
         world,
         members,

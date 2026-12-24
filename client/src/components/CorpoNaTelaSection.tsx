@@ -13,7 +13,7 @@ import { Toggle } from './Toggle'
 import './corpoNaTelaSection.css'
 
 export interface CorpoNaTelaSectionProps {
-  /** O que está na aventura (`Adventure.corpoNaTela`); ausente = tudo desligado. */
+  /** O que vale nesta aventura (`corpoNaTelaQueVale`); ausente = tudo desligado. */
   corpo: CorpoNaTela | undefined
   onChange(corpo: CorpoNaTela): void
 }
@@ -32,12 +32,17 @@ const LINHAS: readonly Linha[] = [
   { chave: 'bebado', rotulo: 'Bêbado', dica: 'A vista balança com Bêbado ou condição com "Efeito na tela: balanço".' },
 ]
 
-export const CORPO_NA_TELA_HINT = 'Só a jogadora daquela ficha vê. Ela pode desligar na própria tela; com movimento reduzido fica só a cor.'
+export const CORPO_NA_TELA_HINT = 'Vale para a aventura toda, em todas as cenas. Só a jogadora daquela ficha vê. Ela pode desligar na própria tela; com movimento reduzido fica só a cor.'
 
 /** A prévia de um efeito ligado nunca some: na força 0 a cor ainda fica a 25%, e chega a 100% na força inteira. */
 const OPACIDADE_MIN_DA_PREVIA = 0.25
 /** De 5 em 5 (%): o passo do deslizador da força e do campo do limiar. */
 const PASSO_DA_FORCA = 5
+
+/** Os nomes dos efeitos acesos, na ordem da tela: o resumo de quem monta. */
+export function efeitosLigados(corpo: CorpoNaTela | undefined): string[] {
+  return LINHAS.filter(({ chave }) => corpo?.[chave]?.ligado === true).map(({ rotulo }) => rotulo)
+}
 
 function efeitoDe(corpo: CorpoNaTela | undefined, chave: Chave): EfeitoDoCorpo {
   return corpo?.[chave] ?? { ligado: false, forca: FORCA_PADRAO }
@@ -51,24 +56,18 @@ function comEfeito(corpo: CorpoNaTela | undefined, chave: Chave, efeito: EfeitoD
 }
 
 /**
- * O CORPO NA TELA na aba Grupo do mestre (PLANO.md §2, "Opções da campanha"): 3 linhas, cada uma com a chave, a
- * força e a prévia. Vale para a aventura inteira, como o Período; a jogadora só vê o efeito da ficha DELA.
+ * O CORPO NA TELA, na página Cena (PLANO.md §2, "Opções da campanha"): 3 linhas, cada uma com a chave, a força e a
+ * prévia. Vale para a aventura inteira, como o Período; a jogadora só vê o efeito da ficha DELA. O título e o padrão
+ * deste computador são de quem monta (`livro/CorpoNaTelaDaCena.tsx`).
  */
 export function CorpoNaTelaSection({ corpo, onChange }: CorpoNaTelaSectionProps) {
-  const headingId = useId()
-  const hintId = useId()
   return (
-    <section className="lb-corpo" aria-labelledby={headingId} aria-describedby={hintId}>
-      <h3 id={headingId} className="lb-eyebrow">
-        O corpo na tela
-      </h3>
-      <p id={hintId} className="lb-field__hint">
-        {CORPO_NA_TELA_HINT}
-      </p>
+    <div className="lb-corpo">
+      <p className="lb-field__hint">{CORPO_NA_TELA_HINT}</p>
       {LINHAS.map((linha) => (
         <LinhaDoCorpo key={linha.chave} linha={linha} corpo={corpo} onChange={onChange} />
       ))}
-    </section>
+    </div>
   )
 }
 
@@ -87,6 +86,7 @@ function LinhaDoCorpo({ linha, corpo, onChange }: { linha: Linha; corpo: CorpoNa
       <label className="lb-corpo__forca">
         <span>Força</span>
         <input
+          className="lb-range"
           type="range"
           min={0}
           max={FORCA_MAX}

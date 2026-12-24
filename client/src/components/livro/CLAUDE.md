@@ -41,7 +41,7 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   "Passou para a lista. Veja em Ao acionar." (`role="status"`, o foco vai a ela). Jornada:
   `e2e/task-jornada-passar-para-a-lista.spec.ts` (2 cliques e o Ctrl+Z).
 
-## O sol saiu da página Cena (pedido do dono, 24/12/2026)
+## O sol e o corpo na tela trocaram de página (dois pedidos do dono, 24/12/2026)
 - SOL E SOMBRA: os ajustes do sol da cena aberta saíram da página Cena. A linha com o resumo e o "Expandir" fica em Grupo › Período
   (`components/sol/LinhaDoSol.tsx`, chamada por `PeriodoDaSessaoSection.tsx`) e abre a janela solta (`sol/JanelaDoSol.tsx`,
   montada em `doApp/pilhaDeAvisosDoApp.tsx`; o miolo é `sol/AjustesDoSol.tsx`). Na página Cena, `SombrasDaCena.tsx` ficou
@@ -50,6 +50,10 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   - `components/janela/JanelaArrastavel.tsx` é a janela que anda (a mesma dos jogos de mesa): arrasto só no `transform`, alça
     com `data-alca` que anda com as setas. Com `aoAbrir` ela fica sempre inteira na tela. Janela nova usa esta.
   - Esc com o foco fora dela só a fecha se o mapa não o espera (seleção, ferramenta, campo de texto, outra janela).
+- O CORPO NA TELA: `CorpoNaTelaDaCena.tsx` (ficha recolhida, `lazy`, com o que está ligado no resumo) sobre a
+  `CorpoNaTelaSection.tsx`. Vale para a aventura toda. "Ligar por padrão" guarda as escolhas neste computador
+  (`stores/corpoNaTelaPadraoStore.ts`); a página Grupo ficou só com a frase que leva até aqui (`OndeFicouOCorpoNaTela`).
+- Jornada dos dois: `e2e/task-jornada-sol-no-periodo.spec.ts`.
 
 ## A seção Ralo (`FichaDoObjeto.tsx`, O RALO QUE SUGA O GÁS, 21/12/2026)
 - Só no ralo de masmorra (`ehRalo`), depois do Canhão, lembrada como as outras (`FichaDoObjetoLembrada id="ralo"`, ícone

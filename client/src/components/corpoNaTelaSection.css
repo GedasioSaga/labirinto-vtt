@@ -1,4 +1,4 @@
-/* O CORPO NA TELA na aba Grupo (components/CorpoNaTelaSection.tsx). */
+/* O CORPO NA TELA na página Cena (components/CorpoNaTelaSection.tsx e livro/CorpoNaTelaDaCena.tsx). */
 .lb-corpo {
   display: grid;
   gap: 10px;
@@ -47,6 +47,14 @@
 
 .lb-corpo__linha:not([data-ligado]) .lb-corpo__forca {
   opacity: 0.55;
+}
+
+/* O padrão deste computador: outro assunto, abaixo dos três efeitos. */
+.lb-corpo__padrao {
+  align-items: flex-start;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lb-color-line);
 }
 
 /* A prévia: um pedaço de chão com o efeito, na força escolhida. Só mostra; não é o efeito de verdade. */
