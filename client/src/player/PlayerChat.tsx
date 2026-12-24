@@ -10,6 +10,7 @@ import { ImagemOuIniciais } from '../components/FichaPecas'
 import type { ChatLog, ChatSend, ChatUnread } from './playerConnection'
 import { useImagemNoCampo, type ImagemNoChat } from './imagemNoCampo'
 import { PlayerSussurro, type SussurroNoChat } from './PlayerSussurro'
+import type { CanalDaConversa, PedidoDeChat } from './seloDoChat'
 import './PlayerChat.css'
 
 /**
@@ -40,6 +41,10 @@ export interface PlayerChatProps {
   sussurro?: SussurroNoChat
   /** IMAGEM (23/12/2026): se o mestre deixa mandar, e o envio de agora. Ausente (teste, mestre antigo) = sem o botão. */
   imagem?: ImagemNoChat
+  /** Alguém de fora do painel pediu a conversa (o selo da partida): cada `vez` nova abre o canal pedido. */
+  pedido?: PedidoDeChat
+  /** O canal à vista mudou; `null` = a aba saiu da tela. */
+  aoMostrar?: (canal: CanalDaConversa | null) => void
   /** A aba está à vista: só então as marcas do canal aberto contam como lidas. */
   visible: boolean
   /** Manda a mensagem; `false` = não saiu (sem conexão com o mestre). */
@@ -132,9 +137,17 @@ function counterText(left: number): string | null {
   return `Passou ${-left} ${left === -1 ? 'caractere' : 'caracteres'} do limite`
 }
 
-export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FACES, sussurro, imagem, visible, onSend, onRead }: PlayerChatProps) {
+export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FACES, sussurro, imagem, pedido, aoMostrar, visible, onSend, onRead }: PlayerChatProps) {
   const [channel, setChannel] = useState<ChatChannel>('cena')
   const [sussurroAberto, setSussurroAberto] = useState(false)
+  const vezPedida = pedido?.vez ?? 0
+  const [pedidoAtendido, setPedidoAtendido] = useState(vezPedida)
+  if (vezPedida !== pedidoAtendido) {
+    setPedidoAtendido(vezPedida)
+    const canal = pedido?.canal ?? null
+    if (canal !== null) setSussurroAberto(canal === 'sussurro')
+    if (canal === 'cena' || canal === 'global') setChannel(canal)
+  }
   const [draft, setDraft] = useState('')
   const [caret, setCaret] = useState(0)
   const [activeIndex, setActiveIndex] = useState(0)
@@ -189,6 +202,9 @@ export function PlayerChat({ log, unread, status, selfName, party, faces = NO_FA
     if (!visible || noSussurro || unreadHere === 0) return
     onRead(channel)
   }, [visible, noSussurro, channel, unreadHere, onRead])
+
+  const canalAVista: CanalDaConversa | null = !visible ? null : noSussurro ? 'sussurro' : channel
+  useEffect(() => aoMostrar?.(canalAVista), [aoMostrar, canalAVista])
 
   // Só a confirmação limpa o campo; o que foi escrito enquanto a mensagem ia fica.
   useEffect(() => {

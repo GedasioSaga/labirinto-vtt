@@ -783,7 +783,10 @@ export interface HostBridge extends RedeDosSons {
    */
   ofertaDaMesa(propId: string): JogoDeMesaMesaMessage | null
   desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: readonly string[], opcoes?: OpcoesDaPartida): ResultadoDoDesafio | null
-  responderConviteDeMesa(convite: string, aceito: boolean): void
+  /** `com` = quem convidou começa só com estes lugares. */
+  responderConviteDeMesa(convite: string, aceito: boolean, com?: readonly number[]): void
+  /** O mestre que convidou chama outra pessoa para o lugar vazio; sem `ref`, pede a lista de quem está livre. */
+  chamarParaConviteDeMesa(convite: string, ref?: string): void
   jogarNaMesa(partida: string, versao: number, indice: number): void
   desistirNaMesa(partida: string): void
   /** "Ver as mãos" do mestre que assiste a um jogo de cartas; a mesa inteira recebe o aviso. */

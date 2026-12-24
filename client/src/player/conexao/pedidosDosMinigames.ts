@@ -98,6 +98,7 @@ export type PedidosDosMinigames = Pick<
   | 'desafiarNaMesa'
   | 'cancelarConviteDeMesa'
   | 'responderConviteDeMesa'
+  | 'chamarParaConviteDeMesa'
   | 'jogarNaMesa'
   | 'desistirNaMesa'
   | 'fecharPartidaDeMesa'
@@ -444,8 +445,12 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       return ctx.state.status === 'playing' && ctx.enviarJogoDeMesa({ type: 'jogoDeMesa.cancelar', convite })
     },
 
-    responderConviteDeMesa(convite, aceito) {
-      return ctx.state.status === 'playing' && ctx.enviarJogoDeMesa({ type: 'jogoDeMesa.responder', convite, aceito })
+    responderConviteDeMesa(convite, aceito, com) {
+      return ctx.state.status === 'playing' && ctx.enviarJogoDeMesa({ type: 'jogoDeMesa.responder', convite, aceito, ...(com === undefined ? {} : { com }) })
+    },
+
+    chamarParaConviteDeMesa(convite, ref) {
+      return ctx.state.status === 'playing' && ctx.enviarJogoDeMesa({ type: 'jogoDeMesa.chamar', convite, ...(ref === undefined ? {} : { ref }) })
     },
 
     jogarNaMesa({ partida, versao, indice }) {

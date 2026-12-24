@@ -80,6 +80,25 @@ describe('jogos de mesa: convite, quem assiste e o lance junto com o grito', () 
     expect(host.doMestre().partidas).toMatchObject([{ partida: convite, lugarDoMestre: 1 }])
   })
 
+  it('truco a quatro parado em três: o convite segue aberto, e quem convidou joga com um deles ou chama outra pessoa', () => {
+    const { host, desafiar } = montar()
+    const colegas = ['bia', 'davi', 'eva'].map((nome) => ({ playerId: nome, nome }))
+    const { convite } = desafiar('m1', 'truco', pessoa('ana'), [pessoa('bia'), MESTRE, pessoa('davi')])
+    host.responder(pessoa('davi'), convite, false)
+    host.responder(MESTRE, convite, true)
+    const terceira = host.responder(pessoa('bia'), convite, true)
+    expect(para(terceira, 'ana')).toMatchObject([{ type: 'jogoDeMesa.convite', soCom: [1, 2], podeChamar: true }])
+    expect(para(host.chamar(pessoa('ana'), convite, null, colegas, true), 'ana')).toMatchObject([{ livres: [{ nome: 'davi' }, { nome: 'eva' }] }])
+    // Só quem convidou chama. A Eva senta no lugar vazio, e com quatro a partida fecha as duplas.
+    expect(host.chamar(pessoa('bia'), convite, pessoa('eva'), colegas, true)).toEqual([])
+    expect(para(host.chamar(pessoa('ana'), convite, pessoa('eva'), colegas, true), 'eva')).toMatchObject([{ type: 'jogoDeMesa.convite', lugar: 3 }])
+    host.responder(pessoa('eva'), convite, false)
+    const comeco = host.responder(pessoa('ana'), convite, true, [1])
+    expect(para(comeco, 'ana')).toMatchObject([{ type: 'jogoDeMesa.estado', nomes: ['ana', 'bia'], lugar: 0 }])
+    expect(host.doMestre().convites).toEqual([])
+    expect(host.doMestre().avisos.at(-1)).toMatchObject({ motivo: 'A partida começou sem você.' })
+  })
+
   it('sem ninguém para jogar com ela o convite fecha; quem cai no meio conta como quem recusou', () => {
     const { host, desafiar } = montar()
     const { convite } = desafiar('m1', 'uno', pessoa('ana'), [pessoa('bia'), pessoa('davi')])

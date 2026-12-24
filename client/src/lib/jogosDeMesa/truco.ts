@@ -39,7 +39,7 @@ const COBERTA = -1
 export const BARALHO_DO_TRUCO: readonly Carta[] = baralhoFrances({ valores: FORCA_DO_TRUCO })
 
 export const OPCOES_DO_TRUCO: readonly OpcaoDoJogo[] = [
-  { id: 'manilhas', nome: 'Manilhas', dica: 'Qual carta manda na mão.', escolhas: ['Manilha pela vira', 'Manilhas fixas (como no mineiro)'], padrao: 0 },
+  { id: 'manilhas', nome: 'Manilhas', dica: 'Qual carta manda na mão.', escolhas: ['Manilha pela vira', 'Manilhas fixas (as do mineiro; tentos do paulista)'], padrao: 0 },
   { id: 'coberta', nome: 'Carta coberta', dica: 'Da segunda vaza em diante, dá para jogar a carta virada para baixo. Ela não vale nada.', padrao: 0 },
 ]
 

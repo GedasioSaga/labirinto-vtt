@@ -42,7 +42,17 @@ export function trocar(elemento: ReactElement): void {
   act(() => montada.render(elemento))
 }
 
+/** Um clique de gente: entre um e outro passa um segundo. Sem ele, a trava do clique duplo engoliria o lance seguinte. */
+const PAUSA_ENTRE_CLIQUES_MS = 1000
+
 export function clicar(el: Element | null | undefined): void {
+  const adiante = performance.now() + PAUSA_ENTRE_CLIQUES_MS
+  vi.spyOn(performance, 'now').mockReturnValue(adiante)
+  clicarEmSeguida(el)
+}
+
+/** O segundo clique de um par: sem pausa nenhuma. */
+export function clicarEmSeguida(el: Element | null | undefined): void {
   if (!(el instanceof HTMLElement)) throw new Error('nada para clicar')
   act(() => el.click())
 }

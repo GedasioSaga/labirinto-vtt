@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
-import type { RespostaAoConvite } from '../../net/protocoloDoJogoDeMesa'
-import { jogaEmDupla, juntarNomes, NOME_DO_JOGO, nomeDoLugar, textoDasRegras, textoDasRespostas, textoDoConfronto } from './comum'
+import type { ConvidavelNaMesa, RespostaAoConvite } from '../../net/protocoloDoJogoDeMesa'
+import { jogaEmDupla, juntarNomes, NOME_DO_JOGO, nomeDoLugar, PESSOAS_POSSIVEIS, textoDasRegras, textoDasRespostas, textoDoConfronto } from './comum'
 import './mesa.css'
 
 /**
@@ -10,7 +10,8 @@ import './mesa.css'
  * (as duplas no dominó a 4) e responde Aceitar ou Recusar. Quem desafiou
  * recebe o mesmo convite com `lugar` 0: espera os outros e pode Cancelar. Com
  * três ou mais ele lê quem já respondeu e, se der o número do jogo, começa com
- * quem aceitou.
+ * quem aceitou. No jogo que pula um número (Truco, 2 ou 4), parado em três,
+ * ele escolhe com quem joga ou chama outra pessoa para o lugar vazio.
  * Só apresentação: os dados e as respostas vêm por props.
  */
 
@@ -28,12 +29,18 @@ export interface PropsDoConvite {
   respostas?: readonly RespostaAoConvite[]
   /** Ausente = ainda não dá para começar com quem aceitou. */
   onComecar?: () => void
+  /** Parado num número que o jogo não aceita: os lugares com quem dá para jogar a dois. */
+  soCom?: readonly number[]
+  onJogarCom?: (lugar: number) => void
+  /** Há um lugar vazio. Sem `ref`, pede a lista de quem está livre (`livres`). */
+  onChamar?: (ref?: string) => void
+  livres?: readonly ConvidavelNaMesa[]
   onAceitar: () => void
   onRecusar: () => void
   onCancelar: () => void
 }
 
-export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, respostas, onComecar, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
+export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, respostas, onComecar, soCom = [], onJogarCom, onChamar, livres, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
   // Id próprio de cada cartão: o mestre pode ter vários empilhados, e cada diálogo se chama pelo título dele.
   const idDoTitulo = useId()
   const nomeDoJogo = NOME_DO_JOGO[jogo]
@@ -41,6 +48,7 @@ export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, respostas, onC
   const outros = nomes.filter((_, l) => l !== 0)
   const dupla = jogaEmDupla(jogo, nomes.length) ? nomeDoLugar(nomes, (lugar + 2) % nomes.length) : null
   const regras = textoDasRegras(jogo, opcoes)
+  const possiveis = PESSOAS_POSSIVEIS[jogo]?.join(' ou ')
 
   return (
     <div className="jm-raiz jm-cartao" role="dialog" aria-labelledby={idDoTitulo}>
@@ -56,10 +64,36 @@ export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, respostas, onC
           <p className="jm-cartao-detalhe" aria-live="polite">
             {respostas === undefined ? `Esperando ${juntarNomes(outros)} responder.` : textoDasRespostas(nomes, respostas)}
           </p>
+          {soCom.length > 0 && (
+            <p className="jm-cartao-detalhe">
+              {possiveis === undefined ? '' : `${nomeDoJogo} é para ${possiveis} pessoas. `}
+              Escolha com quem jogar{onChamar === undefined ? '' : ' ou chame outra pessoa'}.
+            </p>
+          )}
+          {onChamar !== undefined && livres !== undefined && (
+            <div className="jm-chamar" role="group" aria-label="Quem está livre">
+              {livres.length === 0 && <p className="jm-cartao-detalhe">Ninguém livre para chamar agora.</p>}
+              {livres.map((p) => (
+                <button key={p.ref} type="button" className="jm-btn" onClick={() => onChamar(p.ref)}>
+                  Chamar {p.nome}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="jm-acoes">
+            {soCom.map((l) => (
+              <button key={l} type="button" className="jm-btn jm-btn--primario" onClick={() => onJogarCom?.(l)}>
+                Jogar com {nomeDoLugar(nomes, l)}
+              </button>
+            ))}
             {onComecar !== undefined && (
               <button type="button" className="jm-btn jm-btn--primario" onClick={onComecar}>
                 Começar com quem aceitou
+              </button>
+            )}
+            {onChamar !== undefined && livres === undefined && (
+              <button type="button" className="jm-btn" onClick={() => onChamar()}>
+                Chamar outra pessoa
               </button>
             )}
             <button type="button" className="jm-btn" onClick={onCancelar}>

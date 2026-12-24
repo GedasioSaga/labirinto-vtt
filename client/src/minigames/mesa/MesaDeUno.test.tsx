@@ -4,7 +4,7 @@ import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
 import { EscolhaDoJogo } from './EscolhaDoJogo'
 import { JanelaDoJogoDeMesa } from './JanelaDoJogoDeMesa'
 import { postosDoLeque } from './leque'
-import { botaoComTexto, clicar, montar, trocar } from './testeDaMesa'
+import { botaoComTexto, clicar, clicarEmSeguida, montar, trocar } from './testeDaMesa'
 
 const NOMES = ['Bia', 'Caio', 'Mestre']
 
@@ -50,6 +50,9 @@ describe('mesa de uno', () => {
     expect(onLance).not.toHaveBeenCalled()
     expect(tela.textContent).toContain('Essa carta não serve agora.')
     clicar(naMao(tela, 'vd5.1'))
+    // O segundo clique do par cai na carta que a mão deixou debaixo do ponteiro: ela não sai.
+    clicarEmSeguida(naMao(tela, 'cg.1'))
+    expect(tela.textContent).not.toContain('Qual cor vale agora?')
     expect(lanceDe(0)).toEqual({ tipo: 'jogar', carta: 'vd5.1' })
     clicar(naMao(tela, 'cg.1'))
     expect(onLance).toHaveBeenCalledTimes(1)

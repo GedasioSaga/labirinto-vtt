@@ -491,3 +491,18 @@
     }
   }
 }
+
+/* Correr caro pergunta no lugar dos botões: o "Sim" nunca nasce debaixo do ponteiro que clicou em Correr. */
+.tr-correr {
+  display: inline-flex;
+  flex-wrap: wrap;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+}
+
+.tr-correr > span {
+  order: 1;
+  color: var(--lb-color-parchment);
+  font-size: 13px;
+}

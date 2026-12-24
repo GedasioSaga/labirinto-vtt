@@ -140,6 +140,10 @@ export function JogoDeMesaDoMestre() {
               opcoes={c.opcoes}
               respostas={c.nomes.length > 2 ? c.respostas : undefined}
               onComecar={c.nomes.length > 2 && c.podeComecar ? () => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, true)) : undefined}
+              soCom={c.soCom}
+              onJogarCom={(lugar) => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, true, [lugar]))}
+              onChamar={c.podeChamar === true ? (ref) => comPonte((ponte) => ponte.chamarParaConviteDeMesa(c.convite, ref)) : undefined}
+              livres={c.livres}
               onAceitar={() => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, true))}
               onRecusar={() => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, false))}
               onCancelar={() => encerrar(c.convite)}

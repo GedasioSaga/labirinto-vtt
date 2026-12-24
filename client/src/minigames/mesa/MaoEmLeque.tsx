@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { classes } from '../../lib/primitivosDaTela'
 import { postosDoLeque } from './leque'
+import type { TravaDoClique } from './travaDoClique'
 
 /**
  * A mão desta tela, em leque na borda de baixo, a mesma em todo jogo de cartas:
@@ -41,11 +42,13 @@ export interface PropsDaMao {
   minhaVez: boolean
   caixa: RefObject<HTMLDivElement | null>
   cartas: RefObject<Map<string, HTMLElement>>
+  /** A mesma dos botões da mesa: um clique duplo joga uma vez só. */
+  trava: TravaDoClique
   /** `de` = onde a carta estava na tela, para o movimento sair dali. */
   onJogar: (chave: string, de: DOMRect) => void
 }
 
-export function MaoEmLeque({ mao, servem, minhaVez, caixa, cartas, onJogar }: PropsDaMao) {
+export function MaoEmLeque({ mao, servem, minhaVez, caixa, cartas, trava, onJogar }: PropsDaMao) {
   const [largura, setLargura] = useState(LARGURA_PADRAO)
   const [focada, setFocada] = useState<string | null>(null)
   const arrasto = useRef<Arrasto | null>(null)
@@ -69,6 +72,12 @@ export function MaoEmLeque({ mao, servem, minhaVez, caixa, cartas, onJogar }: Pr
   }
   const comTab = focada !== null && ordem.includes(focada) ? focada : ordem[0]
 
+  const jogar = (carta: string, de: DOMRect, cliques: number) => {
+    if (!trava.livre(cliques)) return
+    // A que não serve só mostra o aviso: não gasta a vez de clicar na certa.
+    if (servem.has(carta)) trava.jogou()
+    onJogar(carta, de)
+  }
   const pegar = (ev: PointerEvent<HTMLButtonElement>, carta: string) => {
     if (ev.button !== 0 || arrasto.current !== null) return
     acabouDeArrastar.current = false
@@ -98,7 +107,7 @@ export function MaoEmLeque({ mao, servem, minhaVez, caixa, cartas, onJogar }: Pr
     el.classList.remove('un-carta--na-mao')
     el.style.transform = noPosto(i)
     const borda = caixa.current?.getBoundingClientRect().top ?? 0
-    if (valendo && ev.clientY < borda) onJogar(a.carta, de)
+    if (valendo && ev.clientY < borda) jogar(a.carta, de, 1)
   }
   const andar = (ev: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const alvo = ev.key === 'ArrowRight' ? i + 1 : ev.key === 'ArrowLeft' ? i - 1 : ev.key === 'Home' ? 0 : ev.key === 'End' ? ordem.length - 1 : null
@@ -135,7 +144,7 @@ export function MaoEmLeque({ mao, servem, minhaVez, caixa, cartas, onJogar }: Pr
             onPointerCancel={(ev) => largar(ev, i, false)}
             onClick={(ev) => {
               if (acabouDeArrastar.current) acabouDeArrastar.current = false
-              else onJogar(carta, ev.currentTarget.getBoundingClientRect())
+              else jogar(carta, ev.currentTarget.getBoundingClientRect(), ev.detail)
             }}
           >
             <span className="un-carta-corpo">

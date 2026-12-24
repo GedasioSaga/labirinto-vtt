@@ -309,7 +309,9 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
       case 'jogoDeMesa.cancelar':
         return { outbound: jogoDeMesaNoHost.cancelar(quem, msg.convite) }
       case 'jogoDeMesa.responder':
-        return { outbound: jogoDeMesaNoHost.responder(quem, msg.convite, msg.aceito) }
+        return { outbound: jogoDeMesaNoHost.responder(quem, msg.convite, msg.aceito, msg.com) }
+      case 'jogoDeMesa.chamar':
+        return chamarParaOConvite(quem, msg.convite, msg.ref, world)
       case 'jogoDeMesa.lance':
         return { outbound: jogoDeMesaNoHost.lance(quem, msg.partida, msg.versao, msg.indice) }
       case 'jogoDeMesa.desistir':
@@ -317,6 +319,16 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
       case 'jogoDeMesa.sair':
         return { outbound: jogoDeMesaNoHost.sair(playerId, msg.partida) }
     }
+  }
+
+  /** Quem convidou chama outra pessoa para o lugar vazio: os colegas são os da cena da MESA, como no desafio. */
+  function chamarParaOConvite(quem: PessoaNaMesa, convite: string, ref: string | undefined, world: HostWorld): HostResult {
+    const propId = jogoDeMesaNoHost.mesaDoConvite(convite)
+    const scene = propId === null ? undefined : cenaDaMesa(propId, world)
+    if (scene === undefined) return { outbound: [] }
+    const colegas = colegasNaCena(sceneKey(scene), world)
+    const pessoa = ref === undefined ? null : (convidadosDaMesa([ref], colegas)?.[0] ?? null)
+    return { outbound: jogoDeMesaNoHost.chamar(quem, convite, pessoa, colegas, quem.tipo === 'jogador') }
   }
 
   const recusaDaMesa = (clientId: string, propId: string, motivo: MotivoDaRecusaDeMesa): HostResult => reply(clientId, { type: 'jogoDeMesa.recusado', propId, motivo })
@@ -449,7 +461,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
   }
 
   /** Os métodos do mestre: convidar, começar, pausar, retomar e encerrar cada minijogo (o tiro vem depois dos puzzles, na ordem de sempre). */
-  const metodosDosConvites: Pick<HostSession, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'repassarFogo' | 'fogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'repassarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'alquimia' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'verAsMaosNaMesa' | 'tirarDaPartidaDeMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa'> = {
+  const metodosDosConvites: Pick<HostSession, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'repassarFogo' | 'fogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'repassarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'alquimia' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'chamarParaConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'verAsMaosNaMesa' | 'tirarDaPartidaDeMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa'> = {
     convidarParaDanca(pinId, playerIds, source) {
       const world = toWorld(source)
       // DESAFIOS: o minigame mora no desafio de mesmo id (`lib/desafios.ts`), com ou sem lugar no mapa.
@@ -692,8 +704,12 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
       return { outbound, desafio: resultado }
     },
 
-    responderConviteDeMesa(convite, aceito) {
-      return { outbound: jogoDeMesaNoHost.responder(MESTRE_NA_MESA, convite, aceito) }
+    responderConviteDeMesa(convite, aceito, com) {
+      return { outbound: jogoDeMesaNoHost.responder(MESTRE_NA_MESA, convite, aceito, com) }
+    },
+
+    chamarParaConviteDeMesa(convite, ref, source) {
+      return chamarParaOConvite(MESTRE_NA_MESA, convite, ref, toWorld(source))
     },
 
     jogarNaMesa(partida, versao, indice) {

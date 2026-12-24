@@ -414,7 +414,10 @@ export interface HostSession {
    */
   ofertaDaMesa(propId: string, source: HostMapSource): JogoDeMesaMesaMessage | null
   desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: readonly string[], source: HostMapSource, opcoes?: OpcoesDaPartida): HostResult & { desafio: ResultadoDoDesafio }
-  responderConviteDeMesa(convite: string, aceito: boolean): HostResult
+  /** `com` = quem convidou começa só com estes lugares. */
+  responderConviteDeMesa(convite: string, aceito: boolean, com?: readonly number[]): HostResult
+  /** O mestre que convidou chama outra pessoa para o lugar de quem recusou; sem `ref`, só pede a lista de quem está livre. */
+  chamarParaConviteDeMesa(convite: string, ref: string | undefined, source: HostMapSource): HostResult
   jogarNaMesa(partida: string, versao: number, indice: number): HostResult
   desistirNaMesa(partida: string): HostResult
   /** "Ver as mãos" do mestre que assiste a um jogo de cartas; a mesa inteira recebe o aviso. */

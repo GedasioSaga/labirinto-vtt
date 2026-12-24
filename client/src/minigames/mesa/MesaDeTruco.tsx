@@ -8,6 +8,7 @@ import { CostasDaCarta } from './cartaDoUno'
 import { CartaoDoFim, juntarNomes, nomeDoLugar, plural, type PropsDoJogoDeMesa } from './comum'
 import { MaoEmLeque } from './MaoEmLeque'
 import { VOOS } from './movimentoDasCartas'
+import { useTravaDoClique } from './travaDoClique'
 import { dicaDoTruco, lugaresDaDupla, nomesDaDupla, palavraDoPedido, relatoDaMesaDeTruco, rotuloDaDupla, tentos } from './relatoDoTruco'
 import { feltroDoDomino, madeiraDaMoldura } from './texturas'
 import './uno.css'
@@ -29,6 +30,8 @@ export interface PropsDaMesaDeTruco extends PropsDoJogoDeMesa<VisaoTruco, LanceT
 }
 
 const EVENTOS_NO_RELATO = 2
+/** Daqui em diante, correr entrega tentos demais para um clique só. */
+const CORRER_PERGUNTA_COM = 6
 /** Da mais forte à mais fraca, como no motor (`truco.ts`). */
 const MANILHAS_FIXAS = [['4', 'paus'], ['7', 'copas'], ['A', 'espadas'], ['7', 'ouros']] as const
 const PONTAS = ['baixo', 'esquerda', 'cima', 'direita'] as const
@@ -37,6 +40,8 @@ const CADA_TENTO = Array.from({ length: TENTOS_DA_PARTIDA }, (_, i) => i)
 export function MesaDeTruco({ visao, lances, nomes, lugar, encerrada, onLance, onFechar, conectados, maosAbertas }: PropsDaMesaDeTruco) {
   const [virada, setVirada] = useState(false)
   const [recusa, setRecusa] = useState(false)
+  const [correndo, setCorrendo] = useState(false)
+  const trava = useTravaDoClique()
   const mesa = useRef<HTMLDivElement>(null)
   const monte = useRef<HTMLDivElement>(null)
   const mao = useRef<HTMLDivElement>(null)
@@ -53,6 +58,7 @@ export function MesaDeTruco({ visao, lances, nomes, lugar, encerrada, onLance, o
   useEffect(() => {
     setRecusa(false)
     setVirada(false)
+    setCorrendo(false)
   }, [visao.lancesFeitos])
 
   const indiceDe = (tipo: LanceTruco['tipo']): number => lances.findIndex((l) => l.tipo === tipo)
@@ -60,12 +66,27 @@ export function MesaDeTruco({ visao, lances, nomes, lugar, encerrada, onLance, o
     const indice = indiceDe(tipo)
     const lance = lances[indice]
     if (lance === undefined) return null
+    const vale = 'vale' in lance ? lance.vale : 0
+    const jogar = (cliques: number): void => {
+      if (!trava.livre(cliques)) return
+      if (tipo === 'correr' && correrPesa(vale)) {
+        setCorrendo(true)
+        return
+      }
+      trava.jogou()
+      onLance(indice)
+    }
     return (
-      <button type="button" className={classes('jm-btn', classe)} onClick={() => onLance(indice)}>
-        {texto('vale' in lance ? lance.vale : 0)}
+      <button type="button" className={classes('jm-btn', classe)} onClick={(ev) => jogar(ev.detail)}>
+        {texto(vale)}
       </button>
     )
   }
+
+  /** Correr daqui entrega 6 tentos ou mais, ou fecha a partida para o outro lado. */
+  const doOutroLado = lugar === null ? 0 : visao.placar[duplaDe(lugar) === 0 ? 1 : 0]
+  const correrPesa = (vale: number): boolean => vale >= CORRER_PERGUNTA_COM || doOutroLado + vale >= TENTOS_DA_PARTIDA
+  const correr = lances.find((l) => l.tipo === 'correr')
 
   const minhaMao = visao.minhaMao ?? []
   /** Na mão de ferro a carta não tem cara: a chave é a posição. */
@@ -175,7 +196,28 @@ export function MesaDeTruco({ visao, lances, nomes, lugar, encerrada, onLance, o
                 Virada
               </button>
             )}
-            {encerrada !== true && (
+            {encerrada !== true && correndo && correr !== undefined && (
+              <span className="tr-correr" role="alertdialog" aria-label="Correr da mão">
+                <span>
+                  Correr dá {tentos(correr.vale)} ao outro lado{doOutroLado + correr.vale >= TENTOS_DA_PARTIDA ? ' e acaba a partida' : ''}.
+                </span>
+                <button
+                  type="button"
+                  className="jm-btn jm-btn--perigo-cheio"
+                  onClick={(ev) => {
+                    if (!trava.livre(ev.detail)) return
+                    trava.jogou()
+                    onLance(indiceDe('correr'))
+                  }}
+                >
+                  Sim, correr
+                </button>
+                <button type="button" className="jm-btn" autoFocus onClick={() => setCorrendo(false)}>
+                  Voltar
+                </button>
+              </span>
+            )}
+            {encerrada !== true && !correndo && (
               <>
                 {botao('continuar', () => 'Dar as cartas', 'jm-btn--primario')}
                 {botao('pedir', (vale) => `${palavraDoPedido(vale)}!`, 'un-btn-grito')}
@@ -196,6 +238,7 @@ export function MesaDeTruco({ visao, lances, nomes, lugar, encerrada, onLance, o
             minhaVez={minhaVez}
             caixa={mao}
             cartas={cartas}
+            trava={trava}
             onJogar={jogar}
           />
         </>
@@ -240,10 +283,10 @@ function nomeNaMesa(carta: string, vira: string | null): string {
 }
 
 function situacaoDe(visao: VisaoTruco, l: number, daVez: boolean, caiu: boolean, eu: number | null): string {
-  if (caiu) return 'caiu'
-  if (daVez) return 'joga agora'
-  if (visao.quemDeu === l) return 'embaralhou'
-  return eu !== null && l !== eu && duplaDe(l) === duplaDe(eu) ? 'sua dupla' : ''
+  const agora = caiu ? 'caiu' : daVez ? 'joga agora' : visao.quemDeu === l ? 'embaralhou' : ''
+  // O parceiro é sempre "sua dupla": a vez dele ou o embaralhar vêm depois, e não no lugar.
+  const parceiro = eu !== null && l !== eu && duplaDe(l) === duplaDe(eu)
+  return [...(parceiro ? ['sua dupla'] : []), ...(agora === '' ? [] : [agora])].join(', ')
 }
 
 function Placa({ nome, cartas, situacao, daVez, guardar }: { nome: string; cartas: number; situacao: string; daVez: boolean; guardar: (el: HTMLElement | null) => void }) {

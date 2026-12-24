@@ -21,7 +21,8 @@ export interface AcoesDoJogoDeMesa {
   assistirMesaDeJogo(propId: string): boolean
   desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida): boolean
   cancelarConviteDeMesa(convite: string): boolean
-  responderConviteDeMesa(convite: string, aceito: boolean): boolean
+  responderConviteDeMesa(convite: string, aceito: boolean, com?: number[]): boolean
+  chamarParaConviteDeMesa(convite: string, ref?: string): boolean
   jogarNaMesa(lance: LanceDaJanela): boolean
   desistirNaMesa(partida: string): boolean
   fecharPartidaDeMesa(): void
@@ -46,7 +47,7 @@ export function textoDaRecusaDaMesa(motivo: MotivoDaRecusaDeMesa): string {
 /** A janela da partida com o selo do chat: guardada numa pílula, ela descobre a aba, e a conversa aberta conta como lida. */
 function JanelaNaPagina({ partida, eu, acoes, conversa }: { partida: NonNullable<JogoDeMesaDoJogador['partida']>; eu: string; acoes: AcoesDoJogoDeMesa; conversa?: ConversaNaPartida }) {
   const [minimizada, setMinimizada] = useState(false)
-  const novas = useFalasNovas(conversa, eu, minimizada && conversa?.naTela === true)
+  const { novas, canal } = useFalasNovas(conversa, eu, minimizada ? (conversa?.naTela ?? null) : null)
   return (
     <div className="pp-jogo-de-mesa">
       <JanelaDoJogoDeMesa
@@ -55,7 +56,7 @@ function JanelaNaPagina({ partida, eu, acoes, conversa }: { partida: NonNullable
         onDesistir={() => acoes.desistirNaMesa(partida.partida)}
         onFechar={() => acoes.fecharPartidaDeMesa()}
         onMinimizar={setMinimizada}
-        chat={conversa === undefined ? undefined : { novas, onAbrir: conversa.aoAbrir }}
+        chat={conversa === undefined ? undefined : { novas, onAbrir: () => conversa.aoAbrir(canal) }}
       />
     </div>
   )
@@ -74,6 +75,14 @@ export function JogoDeMesaNaTela({ jogo: j, eu, acoes, conversa }: { jogo: JogoD
     const timer = setTimeout(() => setAvisoApagado(aviso), AVISO_MS)
     return () => clearTimeout(timer)
   }, [j.aviso])
+
+  // O convite fechado sai da lista: quem recusou e é chamado de novo para ele vê o cartão outra vez.
+  useEffect(() => {
+    setRespondidos((atual) => {
+      const abertos = [...atual].filter((id) => j.convites.some((c) => c.convite === id))
+      return abertos.length === atual.size ? atual : new Set(abertos)
+    })
+  }, [j.convites])
 
   const responder = (convite: string, aceito: boolean) => {
     if (acoes.responderConviteDeMesa(convite, aceito)) setRespondidos((atual) => new Set(atual).add(convite))
@@ -102,6 +111,10 @@ export function JogoDeMesaNaTela({ jogo: j, eu, acoes, conversa }: { jogo: JogoD
               opcoes={c.opcoes}
               respostas={c.respostas}
               onComecar={c.podeComecar === true ? () => acoes.responderConviteDeMesa(c.convite, true) : undefined}
+              soCom={c.soCom}
+              onJogarCom={(lugar) => acoes.responderConviteDeMesa(c.convite, true, [lugar])}
+              onChamar={c.podeChamar === true ? (ref) => acoes.chamarParaConviteDeMesa(c.convite, ref) : undefined}
+              livres={c.livres}
               onAceitar={() => responder(c.convite, true)}
               onRecusar={() => responder(c.convite, false)}
               onCancelar={() => acoes.cancelarConviteDeMesa(c.convite)}

@@ -478,6 +478,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'jogoDeMesa.desafiar':
     case 'jogoDeMesa.cancelar':
     case 'jogoDeMesa.responder':
+    case 'jogoDeMesa.chamar':
     case 'jogoDeMesa.lance':
     case 'jogoDeMesa.desistir':
     case 'jogoDeMesa.assistir':

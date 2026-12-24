@@ -172,7 +172,7 @@ export function PlayerPanel({
   // O chat some quando o mestre reinicia a sessão: quem estava na aba dele volta ao Jogo.
   const tab: PanelTab = chosenTab === 'chat' && chat === undefined ? 'jogo' : chosenTab
   // O pedido de fora vale uma vez: depois ela escolhe a aba que quiser.
-  const pedidoDeChat = chat?.pedido ?? 0
+  const pedidoDeChat = chat?.pedido?.vez ?? 0
   const [chatAtendido, setChatAtendido] = useState(pedidoDeChat)
   if (pedidoDeChat !== chatAtendido) {
     setChatAtendido(pedidoDeChat)
@@ -181,8 +181,6 @@ export function PlayerPanel({
     else setColumnOpen(true)
   }
   const chatAVista = open && tab === 'chat'
-  const aoMostrarChat = chat?.aoMostrar
-  useEffect(() => aoMostrarChat?.(chatAVista), [aoMostrarChat, chatAVista])
   const chatUnread = chat?.unread
   // O sussurro é sempre para ela: acende o mesmo ponto da menção.
   const chatMention = (chatUnread !== undefined && (chatUnread.cena.length > 0 || chatUnread.global.length > 0)) || (chat?.sussurro?.naoLidos ?? 0) > 0
@@ -897,7 +895,7 @@ export function PlayerPanel({
           {/* Montada mesmo escondida, como a aba Jogo: o rascunho e o canal escolhido ficam para quando ele voltar. */}
           {chat !== undefined && (
             <div role="tabpanel" id={`${panelId}-panel-chat`} aria-labelledby={`${panelId}-tab-chat`} className="pp-tabpanel" hidden={tab !== 'chat'}>
-              <PlayerChat {...chat} party={party} visible={open && tab === 'chat'} />
+              <PlayerChat {...chat} party={party} visible={chatAVista} />
             </div>
           )}
         </div>

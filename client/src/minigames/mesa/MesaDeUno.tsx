@@ -6,6 +6,7 @@ import { CartaDoUno, COR_NA_TELA, CostasDaCarta, nomeDaCarta, SimboloDaCor } fro
 import { CartaoDoFim, juntarNomes, nomeDoLugar, plural, type PropsDoJogoDeMesa } from './comum'
 import { maoArrumada } from './leque'
 import { VOOS } from './movimentoDasCartas'
+import { useTravaDoClique } from './travaDoClique'
 import { MaoEmLeque } from './MaoEmLeque'
 import { dicaDaVez, relatoDaMesa } from './relatoDoUno'
 import { feltroDoDomino, madeiraDaMoldura } from './texturas'
@@ -52,6 +53,7 @@ export function MesaDeUno({ visao, lances, nomes, lugar, encerrada, onLance, onF
   const servem = useMemo(() => new Set(lances.flatMap((l) => (l.tipo === 'jogar' ? [l.carta] : []))), [lances])
   // A pergunta (cor, pessoa) dura enquanto a carta servir: o grito e a acusação dos outros mudam a mesa e não a fecham.
   useEffect(() => setEscolha((aberta) => (aberta !== null && servem.has(aberta.carta) ? aberta : null)), [servem])
+  const trava = useTravaDoClique()
   const indiceDe = (tipo: LanceUno['tipo']): number => lances.findIndex((l) => l.tipo === tipo)
   const enviar = (indice: number): void => {
     if (indice >= 0) onLance(indice)
@@ -193,6 +195,7 @@ export function MesaDeUno({ visao, lances, nomes, lugar, encerrada, onLance, onF
             minhaVez={minhaVez}
             caixa={mao}
             cartas={cartas}
+            trava={trava}
             onJogar={jogar}
           />
         </>

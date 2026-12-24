@@ -34,7 +34,7 @@ describe('o selo do chat na janela da partida', () => {
   it('conta a fala do mestre que chega com a janela aberta, não conta a dela, e o clique abre a conversa', () => {
     const aoAbrir = vi.fn()
     const tela = (cena: ChatEntry[], conversa: Partial<ConversaNaPartida> = {}) => (
-      <JogoDeMesaNaTela jogo={JOGO} eu="Ana" acoes={ACOES} conversa={{ log: { cena, global: [] }, sussurros: [], naTela: false, aoAbrir, ...conversa }} />
+      <JogoDeMesaNaTela jogo={JOGO} eu="Ana" acoes={ACOES} conversa={{ log: { cena, global: [] }, sussurros: [], naTela: null, aoAbrir, ...conversa }} />
     )
     const antiga = fala('m1', 'Mestre', true)
     const onde = montar(tela([antiga]))
@@ -45,15 +45,16 @@ describe('o selo do chat na janela da partida', () => {
     const botao = botaoComTexto(onde, 'Abrir o chat: 2 falas novas')
     expect(botao?.textContent).toBe('Chat2')
     clicar(botao)
-    expect(aoAbrir).toHaveBeenCalledOnce()
+    // No canal da fala que acendeu o selo, e não onde a conversa estava.
+    expect(aoAbrir).toHaveBeenCalledWith('cena')
     // A janela virou pílula, a conversa está à vista: nada mais por ler.
     expect(onde.querySelector('.jm-pilula')).not.toBeNull()
-    trocar(tela(depois, { naTela: true }))
+    trocar(tela(depois, { naTela: 'cena' }))
     expect(onde.textContent).not.toContain('Chat')
 
     // Reaberta, a janela volta a cobrir a aba: a fala seguinte acende, mesmo com a aba Chat escolhida.
     clicar(onde.querySelector('.jm-pilula'))
-    trocar(tela([...depois, fala('m5', 'Mestre', true)], { naTela: true }))
+    trocar(tela([...depois, fala('m5', 'Mestre', true)], { naTela: 'cena' }))
     expect(botaoComTexto(onde, 'Abrir o chat: 1 fala nova')).toBeDefined()
   })
 })

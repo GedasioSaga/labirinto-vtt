@@ -112,6 +112,15 @@ export interface JogoDeMesaResponderMessage {
   convite: string
   /** De quem convidou (lugar 0), `true` = começar com quem já aceitou. */
   aceito: boolean
+  /** Só de quem convidou: começar com estes lugares, e não com todos os que aceitaram. */
+  com?: number[]
+}
+
+/** Quem convidou quer pôr outra pessoa no lugar de quem recusou: sem `ref`, pede a lista de quem está livre. */
+export interface JogoDeMesaChamarMessage {
+  type: 'jogoDeMesa.chamar'
+  convite: string
+  ref?: string
 }
 
 export interface JogoDeMesaLanceMessage {
@@ -133,6 +142,7 @@ export type JogoDeMesaPlayerMessage =
   | JogoDeMesaDesafiarMessage
   | JogoDeMesaCancelarMessage
   | JogoDeMesaResponderMessage
+  | JogoDeMesaChamarMessage
   | JogoDeMesaLanceMessage
   | JogoDeMesaPartidaMessage
 
@@ -194,6 +204,12 @@ export interface JogoDeMesaConviteMessage {
   respostas?: RespostaAoConvite[]
   /** Já dá para começar com quem aceitou. */
   podeComecar?: true
+  /** Com todos os que aceitaram não dá o número do jogo, mas a dois dá: os lugares com quem ele pode jogar. */
+  soCom?: number[]
+  /** Sobrou lugar de quem recusou (ou não abre o jogo): dá para chamar outra pessoa. */
+  podeChamar?: true
+  /** A lista que ele pediu de quem está livre, para escolher um. */
+  livres?: ConvidavelNaMesa[]
 }
 
 export interface JogoDeMesaConviteFechadoMessage {
@@ -311,6 +327,14 @@ function lerLance(value: Record<string, unknown>): JogoDeMesaLanceMessage | null
   return { type: 'jogoDeMesa.lance', partida, versao, indice }
 }
 
+const lerLugarDaMesa = (value: unknown): number | null => (inteiroEntre(value, 0, JOGO_DE_MESA_LUGARES_MAX - 1) ? value : null)
+
+function lerResposta(convite: string, aceito: boolean, comBruto: unknown): JogoDeMesaResponderMessage | null {
+  if (comBruto === undefined) return { type: 'jogoDeMesa.responder', convite, aceito }
+  const com = listaDe(comBruto, JOGO_DE_MESA_LUGARES_MAX, lerLugarDaMesa, 1)
+  return com === null ? null : { type: 'jogoDeMesa.responder', convite, aceito, com }
+}
+
 /** Do jogador, no host. Qualquer campo torto recusa a mensagem inteira. */
 export function parseJogoDeMesaPlayerMessage(value: unknown): JogoDeMesaPlayerMessage | null {
   if (!isRecord(value)) return null
@@ -324,7 +348,11 @@ export function parseJogoDeMesaPlayerMessage(value: unknown): JogoDeMesaPlayerMe
       return idValido(value.convite) ? { type: 'jogoDeMesa.cancelar', convite: value.convite } : null
     case 'jogoDeMesa.responder':
       if (!idValido(value.convite) || typeof value.aceito !== 'boolean') return null
-      return { type: 'jogoDeMesa.responder', convite: value.convite, aceito: value.aceito }
+      return lerResposta(value.convite, value.aceito, value.com)
+    case 'jogoDeMesa.chamar':
+      if (!idValido(value.convite)) return null
+      if (value.ref === undefined) return { type: 'jogoDeMesa.chamar', convite: value.convite }
+      return idValido(value.ref) ? { type: 'jogoDeMesa.chamar', convite: value.convite, ref: value.ref } : null
     case 'jogoDeMesa.lance':
       return lerLance(value)
     case 'jogoDeMesa.desistir':
@@ -457,6 +485,11 @@ export function parseJogoDeMesaHostMessage(value: unknown): JogoDeMesaHostMessag
       })
       if (respostas !== undefined) convite.respostas = respostas
       if (value.podeComecar === true) convite.podeComecar = true
+      const soCom = opcional('soCom', value.soCom, (item) => listaDe(item, JOGO_DE_MESA_LUGARES_MAX, lerLugarDaMesa, 1))
+      if (soCom !== undefined) convite.soCom = soCom
+      if (value.podeChamar === true) convite.podeChamar = true
+      const livres = opcional('livres', value.livres, (item) => listaDe(item, JOGO_DE_MESA_CONVIDAVEIS_MAX, lerConvidavel))
+      if (livres !== undefined) convite.livres = livres
       return convite
     }
     case 'jogoDeMesa.conviteFechado':

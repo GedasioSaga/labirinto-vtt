@@ -6,6 +6,9 @@ const MARGEM_DA_TELA_PX = 8
 const PASSO_PX = 16
 const PASSO_GRANDE_PX = 64
 
+/** O que responde ao próprio clique: capturar o ponteiro ali levava o clique para a caixa, e a chave ficava morta. */
+const CONTROLE = 'button, label, input, select, textarea, a'
+
 const RUMO_DA_SETA: Readonly<Partial<Record<string, Ponto>>> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
@@ -20,7 +23,7 @@ interface Ponto {
 
 export interface JanelaArrastavelProps {
   className: string
-  /** Seletor da parte por onde se pega. Botão dentro dela segue botão, menos a alça (`data-alca`), que também anda com as setas. */
+  /** Seletor da parte por onde se pega. Botão, chave e campo dentro dela seguem respondendo ao clique, menos a alça (`data-alca`), que também anda com as setas. */
   pegador: string
   /**
    * Onde a janela abre, dado o tamanho dela. Com isto a janela fica sempre inteira na tela: ao abrir, ao crescer e quando
@@ -93,8 +96,8 @@ export function JanelaArrastavel({ className, pegador, aoAbrir, aoPousar, childr
     const alvo = e.target
     if (e.button !== 0 || arrasto.current !== null || caixa.current === null) return
     if (!(alvo instanceof Element) || alvo.closest(pegador) === null) return
-    const botao = alvo.closest('button')
-    if (botao !== null && !('alca' in botao.dataset)) return
+    const controle = alvo.closest(CONTROLE)
+    if (controle !== null && !controle.hasAttribute('data-alca')) return
     arrasto.current = { id: e.pointerId, ponteiro: { x: e.clientX, y: e.clientY }, inicio: desvio.current, medida: medir(caixa.current) }
     e.currentTarget.setPointerCapture(e.pointerId)
   }

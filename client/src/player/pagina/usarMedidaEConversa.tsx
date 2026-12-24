@@ -10,6 +10,7 @@ import type { MedidaCompartilhada } from '../../lib/batalha/ferramentasDoJogador
 import { gravarCompartilharComMestre } from '../compartilharComMestre'
 import type { ChatChannel } from '../../lib/chat'
 import { coverBounds } from '../playerCamera'
+import type { CanalDaConversa, PedidoDeChat } from '../seloDoChat'
 import { auraQueOJogadorLiga } from '../../lib/auras'
 import { alturaDaFicha } from '../../regras/movimento/altura'
 import { jeitoQueAJogadoraTroca } from '../../regras/movimento/jeito'
@@ -57,10 +58,10 @@ export function usarMedidaEConversa(ctx: EntradaDeUsarMedidaEConversa) {
     [connection],
   )
   const readChat = useCallback((channel: ChatChannel) => connection.markChatRead(channel), [connection])
-  // O chat pedido de fora do painel (o selo da partida) e se a conversa está à vista.
-  const [pedidoDeChat, setPedidoDeChat] = useState(0)
-  const abrirChat = useCallback(() => setPedidoDeChat((n) => n + 1), [])
-  const [chatNaTela, setChatNaTela] = useState(false)
+  // O chat pedido de fora do painel (o selo da partida) e o canal que está à vista.
+  const [pedidoDeChat, setPedidoDeChat] = useState<PedidoDeChat>({ vez: 0, canal: null })
+  const abrirChat = useCallback((canal: CanalDaConversa | null) => setPedidoDeChat(({ vez }) => ({ vez: vez + 1, canal })), [])
+  const [chatNaTela, setChatNaTela] = useState<CanalDaConversa | null>(null)
   /** Painel e barra do jogador: a câmera lê, na hora, o que eles cobrem do mapa. */
   const panelRef = useRef<HTMLElement | null>(null)
   const barRef = useRef<HTMLDivElement | null>(null)

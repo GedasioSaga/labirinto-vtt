@@ -24,12 +24,7 @@ export interface PlayerCharacter {
 }
 
 /** O que o Painel repassa à aba Chat: o Grupo vem de `party`, e "à vista" sai da aba escolhida com o painel aberto. */
-export type PlayerPanelChat = Omit<PlayerChatProps, 'party' | 'visible'> & {
-  /** Sobe a cada pedido de fora (o selo da partida): o painel abre na aba Chat. */
-  pedido?: number
-  /** A conversa ficou à vista, ou deixou de estar (outra aba, painel fechado). */
-  aoMostrar?: (visivel: boolean) => void
-}
+export type PlayerPanelChat = Omit<PlayerChatProps, 'party' | 'visible'>
 
 /** ESCONDER-SE: o "Esconder" do personagem próprio. Quem decide é o mestre. */
 export interface PlayerHideControls {

@@ -358,6 +358,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'jogoDeMesa.desafiar':
       case 'jogoDeMesa.cancelar':
       case 'jogoDeMesa.responder':
+      case 'jogoDeMesa.chamar':
       case 'jogoDeMesa.lance':
       case 'jogoDeMesa.desistir':
       case 'jogoDeMesa.assistir':
