@@ -10,6 +10,7 @@ import { MODELO_PADRAO, type ItemPorTipo } from '../../lib/camadas/padrao'
 import { visibleProps, visibleRegions, visibleWalls } from '../../lib/layers'
 import { definirSolDaCena } from '../../lib/sombra'
 import { solDaCena, type QuandoDoSol } from '../../regras/sombra/sol'
+import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import type { MapData, Periodo, Prop, Region, Wall } from '../../types/map'
 import type { Vista } from '../mapaDeLuz'
 import { criarParesDoEditor } from '../paresDoEditor'
@@ -85,7 +86,7 @@ function criarFiltro(): (mapa: MapData, comoJogador: boolean) => QuemAparece {
     const camadas = contextoDeCamadas(mapa)
     const aparece = <K extends 'parede' | 'objeto'>(tipo: K, item: ItemPorTipo[K]): boolean =>
       camadas.alfa(camadas.camadaDe(tipo, item)) > 0 && (!comoJogador || camadas.jogadorVeItem(tipo, item))
-    const paredes = visibleWalls(mapa.walls, mapa).filter((w) => aparece('parede', w))
+    const paredes = visibleWalls(paredesComVaoDasPortas(mapa.walls), mapa).filter((w) => aparece('parede', w))
     // O objeto secreto sai como fantasma no editor, e fantasma não tem pé; para os jogadores ele nem existe.
     const objetos = visibleProps(mapa.props, mapa).filter((p) => p.secret !== true && aparece('objeto', p))
     // O telhado que o mestre escondeu, ou que os jogadores não veem, não joga sombra; as paredes da casa seguem com a delas.

@@ -12,6 +12,7 @@ import { relevoLigado } from '../../lib/relevo'
 import { pecasLisas } from '../../lib/terrenoDoChao'
 import type { Caixa } from '../../lib/texturas'
 import { vistaNoPiso } from '../../regras/plataforma'
+import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import type { Drawing, FloorPiece, MapData } from '../../types/map'
 import { criarAguaDoMapa } from '../aguaDoMapa'
 import { createAnimadorDePortas } from '../animadorDePortas'
@@ -259,7 +260,7 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
     esperas.push(() => desenhados < lista.length && performance.now() - quando < CARIMBOS_QUIETOS_MS)
     aoSoltar.push(() => desenhista.destruir())
   }
-  const asParedes = visibleWalls(mapa.walls, mapa)
+  const asParedes = visibleWalls(paredesComVaoDasPortas(mapa.walls), mapa)
   const pintarParedes = (): void => {
     const pintor = criarPintorDeParedes()
     pintor.desenhar(paredes, { walls: asParedes, selectedWallId: null, cameraScale: escala, rendererResolution: 1, highlightedRegionId: null, marcarPassagem: true, grid })

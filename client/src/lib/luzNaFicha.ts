@@ -1,4 +1,5 @@
 import { dentroDoCone } from '../regras/luz/formaDaLuz'
+import { mapaComVaoDasPortas } from '../regras/vaoDaPorta'
 import type { Light, MapData, RegionPoint } from '../types/map'
 import { pointInRing } from './floorContour'
 import { luzDoCarimbo, luzDoObjeto, luzesDosCarimbos, raioDaLuzDoObjeto, raioDaLuzDosCarimbos } from './luzDoFogo'
@@ -64,7 +65,7 @@ function medir(map: MapData, tokenId: string, sessao: PeriodoLido | null | undef
   // A regra única de escuro (`cenaNoEscuro`): a mesma que a visão do jogador lê.
   const escuro = cenaNoEscuro(map, periodoDaCena(map, sessao)) || dentroDeSalaEscura(doPiso, centro)
   if (!escuro) return true
-  const paredes = visionSegments(doPiso)
+  const paredes = visionSegments(mapaComVaoDasPortas(doPiso))
   return pontosDeLuz(doPiso, sessao).some((luz) => Math.hypot(luz.x - centro.x, luz.y - centro.y) <= luz.raio && dentroDoCone({ x: luz.x, y: luz.y, radius: luz.raio, forma: luz.forma }, centro) && hasLineOfSight({ x: luz.x, y: luz.y }, centro, paredes, 'luz'))
 }
 

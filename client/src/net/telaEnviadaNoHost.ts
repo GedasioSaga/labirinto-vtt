@@ -7,7 +7,7 @@
 import type { LeitorDoPreludio } from '../regras/reveladoNoPino'
 import type { DoorState, MapData, Wall } from '../types/map'
 import { encodeExploration, type Exploration, type ExploredWire, type MemoryRing } from '../lib/exploration'
-import { paredesQueSairam, type PlanMemory } from '../lib/fogFilter'
+import { comOVaoQueSaiu, paredesQueSairam, type PlanMemory } from '../lib/fogFilter'
 import { cacheDoRecorte } from '../lib/cacheDoRecorte'
 import type { CabineDeTransporte } from '../lib/cabine'
 import { mesmasFormasVisiveis, type FormasVisiveis } from '../lib/mudarFicha'
@@ -297,7 +297,7 @@ export function planOfSent(map: MapData, sent: MapData): PlanMemory {
     return new Map(all.filter((item) => ids.has(item.id)).map((item) => [item.id, item]))
   }
   return {
-    walls: paredesQueSairam(map.walls, sent.walls),
+    walls: paredesQueSairam(comOVaoQueSaiu(map.walls, sent.walls), sent.walls),
     floor: keep(map.floor, sent.floor),
     regions: keep(map.regions, sent.regions),
     drawings: keep(map.drawings, sent.drawings),

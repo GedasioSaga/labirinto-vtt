@@ -2,6 +2,7 @@ import type { Point } from '../../pixi/world'
 import type { MapData, Token } from '../../types/map'
 import { abismosDoMapa } from '../abismoPintado'
 import { paredesDoNpc } from '../obstaculosDeObjeto'
+import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { tokenSizeInSquares } from '../tokenSize'
 import type { FichaNoCaminho } from './busca'
@@ -45,7 +46,7 @@ export function entradaDaFicha(map: MapData, tokenId: string, posicoes?: Readonl
   // ABISMO (16/11/2026) entra igual: o NPC dá a volta na boca.
   const aqui = posicoes?.get(tokenId) ?? token
   return {
-    mapa: { walls: paredesDoNpc(doPiso.walls, map.props, map.grid, piso, aqui, map.carimbos, abismosDoMapa(map)), grid: map.grid, width: map.width, height: map.height },
+    mapa: { walls: paredesDoNpc(paredesComVaoDasPortas(doPiso.walls), map.props, map.grid, piso, aqui, map.carimbos, abismosDoMapa(map)), grid: map.grid, width: map.width, height: map.height },
     raio: raioDaFicha(token, map.grid),
     fichas,
   }

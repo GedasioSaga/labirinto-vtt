@@ -22,6 +22,7 @@ import { disputamACasa } from '../regras/movimento/altura'
 import { ateOndeOCustoDeixa, custoEntreCasas } from '../regras/movimento/custo'
 import { atravessaAAgua, atravessaOBuraco } from '../regras/movimento/jeito'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../regras/movimento/paredes'
+import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { terrenoDaCena, type TerrenoDaCena } from '../regras/movimento/terreno'
 import { vaoQueBarra } from '../regras/plataforma'
 import type { PlataformaVista } from '../types/mapa/plataformas'
@@ -288,7 +289,7 @@ function rescueDirections(map: MapData, from: Point): Direction[] {
     const angle = (i / RESCUE_DIRECTIONS) * 2 * Math.PI
     directions.push({ dx: Math.cos(angle), dy: Math.sin(angle) })
   }
-  const blockers = map.walls.filter((wall) => wall.blocksMove && !isDoorPassable(wall.door))
+  const blockers = paredesComVaoDasPortas(map.walls).filter((wall) => wall.blocksMove && !isDoorPassable(wall.door))
   const seen = (target: Point): boolean => !blockers.some((wall) => moveCrossesWall(from, target, wall))
   const aimAt = (target: Point): void => {
     if (directions.length >= MAX_RESCUE_RAYS || !seen(target)) return
@@ -341,7 +342,7 @@ function findNearestFloor(map: MapData, compiled: CompiledFloor, from: Point): P
   hits.sort((a, b) => a.distance - b.distance)
   for (const hit of hits) {
     const point = { x: hit.x, y: hit.y }
-    if (findTokenPath(from, point, map.walls, map.grid) === null) continue
+    if (findTokenPath(from, point, paredesComVaoDasPortas(map.walls), map.grid) === null) continue
     return point
   }
   return null

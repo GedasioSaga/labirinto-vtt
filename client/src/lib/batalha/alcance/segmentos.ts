@@ -10,6 +10,7 @@
  */
 
 import type { MapData, NoPiso } from '../../../types/map'
+import { mapaComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../../pisos'
 import { visionSegments } from '../../visibility'
 import type { MuralhaDaZona } from '../combate'
@@ -24,7 +25,7 @@ export function mapaDoAlcance(map: MapData, piso: number): MapaDoAlcance {
   const doPiso = mapaDoPiso(map, piso)
   const guardado = guardados.get(doPiso)
   if (guardado !== undefined) return guardado
-  const novo: MapaDoAlcance = { segmentos: map.gridShape === 'hex' ? [] : visionSegments(doPiso), colunas: map.width, linhas: map.height, grade: map.grid }
+  const novo: MapaDoAlcance = { segmentos: map.gridShape === 'hex' ? [] : visionSegments(mapaComVaoDasPortas(doPiso)), colunas: map.width, linhas: map.height, grade: map.grid }
   guardados.set(doPiso, novo)
   return novo
 }

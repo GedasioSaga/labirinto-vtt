@@ -2,6 +2,7 @@ import type { MapData, RegionPoint, Token, TokenWatch, WatchAlert } from '../typ
 import { visibleTokens } from './layers'
 import type { Personagem } from './personagem'
 import { distanciaAoTrecho, trechoSegura } from './linhaDeVisao'
+import { mapaComVaoDasPortas } from '../regras/vaoDaPorta'
 import { visionSegments, type Segment } from './visibility'
 
 /**
@@ -191,7 +192,7 @@ export function guardSightings(map: MapData, targetIds: ReadonlySet<string>, seg
   })
   const targets = tokens.filter((t) => targetIds.has(t.id))
   if (guards.length === 0 || targets.length === 0) return []
-  const walls = segments ?? visionSegments(map)
+  const walls = segments ?? visionSegments(mapaComVaoDasPortas(map))
   const sightings: GuardSighting[] = []
   for (const { token: guard, watch } of guards) {
     for (const target of targets) {

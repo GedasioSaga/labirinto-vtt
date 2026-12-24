@@ -2,6 +2,7 @@ import type { EntourageSeat, GatherArrival, HostScene, HostWorld } from '../net/
 import type { MapData, Token, Wall } from '../types/map'
 import { snapPointForTarget } from '../pixi/tokenInteraction'
 import { carrierIdOf } from './carry'
+import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { findTokenPath } from './collision'
 import { compileFloor } from './floorSdf'
 import { chaoQueLimita } from './offFloor'
@@ -188,7 +189,7 @@ function seatFinder(map: MapData, pin: Point, movingTokenIds: ReadonlySet<string
   const width = map.width * grid
   const height = map.height * grid
   const floor = compileFloor(chaoQueLimita(map))
-  const blocking = map.walls.filter((wall) => wall.blocksMove)
+  const blocking = paredesComVaoDasPortas(map.walls).filter((wall) => wall.blocksMove)
   const origin = snapPointForTarget('token', map.gridShape, pin.x, pin.y, grid)
   const originKey = `${Math.round(origin.x)}|${Math.round(origin.y)}`
 

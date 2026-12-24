@@ -4,6 +4,7 @@ import { visibleTokens } from '../lib/layers'
 import { fichasDeJogadorNoMapa, guardAlerts, tokenWatchOf, watchConePolygon } from '../lib/npcWatch'
 import { chaoQueLimita } from '../lib/offFloor'
 import type { Personagem } from '../lib/personagem'
+import { mapaComVaoDasPortas } from '../regras/vaoDaPorta'
 import { visionSegments, type Segment } from '../lib/visibility'
 import { CONDITION_INK } from '../lib/tokenConditions'
 import { parseHexColor } from '../lib/tokenColor'
@@ -81,7 +82,7 @@ function segmentsOf(map: MapData): Segment[] {
   const floor = chaoQueLimita(map)
   // CONSTRUÇÕES (12/11/2026): a construção que tapa a visão segura o olhar do guarda; mexer nos objetos refaz.
   if (cached === null || cached.walls !== map.walls || cached.floor !== floor || cached.props !== map.props) {
-    cached = { walls: map.walls, floor, props: map.props, segments: visionSegments(map) }
+    cached = { walls: map.walls, floor, props: map.props, segments: visionSegments(mapaComVaoDasPortas(map)) }
   }
   return cached.segments
 }

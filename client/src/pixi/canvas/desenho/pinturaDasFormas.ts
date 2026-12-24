@@ -3,6 +3,7 @@ import { papeisDoMestre } from '../../../documentos/noMapa'
 import { papeisDaBiblioteca } from '../../../documentos/recorte'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { abrivelNoMapa, trancadosPeloPuzzle } from '../../../regras/puzzleNaTampa'
+import { mapaComVaoDasPortas, paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { ehCofreAberto } from '../../cofresAbertos'
 import { pinosDosDesafios } from '../../../lib/desafios'
 import { desenhoFicaSobAsSalas } from '../../../lib/desenhoSobAsSalas'
@@ -130,8 +131,10 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
     const single = selectionSingle(selection)
     const camadas = contextoDeCamadas(map)
     const deParede = (w: Wall) => camadas.camadaDe('parede', w)
-    const walls = visibleWalls(map.walls, map)
     const selectedWallId = single?.kind === 'wall' ? single.id : null
+    // A parede da sala vizinha não corta a porta ao meio. A escolhida aparece inteira: é ela que o mestre está mexendo.
+    const comVao = paredesComVaoDasPortas(map.walls, selectedWallId === null ? undefined : { portaAbre: () => true, paredeCede: (w) => w.id !== selectedWallId })
+    const walls = visibleWalls(comVao, map)
     const res = ctx.app.renderer.resolution
     // Cada nó da faixa com as paredes da camada dele; mapa de hoje = um nó, a mesma lista.
     for (const { no, itens } of distribuir(walls, ctx.pilha.nosDaFaixa('wallsGraphics'), deParede)) {
@@ -160,7 +163,7 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
     if (lightOccluders !== null && lightOccluders.walls === map.walls && lightOccluders.floor === floor && lightOccluders.props === map.props) {
       return lightOccluders.segments
     }
-    const segments = visionSegments(map)
+    const segments = visionSegments(mapaComVaoDasPortas(map))
     lightOccluders = { walls: map.walls, floor, props: map.props, segments }
     return segments
   }

@@ -19,6 +19,7 @@ import type { MapData, Region, Wall } from '../../types/map'
 import { porReferencia } from '../cacheDoRecorte'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
+import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso } from '../pisos'
 import { type OQueAbriuParaEla, salasFechadasPara } from './escondidoDela'
 import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
@@ -43,7 +44,9 @@ function paredesDisfarcadas(map: MapData, salas: ReturnType<typeof salasFechadas
   const abertas = JSON.stringify([...salas.openSecretIds])
   const guardadas = porAbertas.get(abertas)
   if (guardadas !== undefined) return guardadas
-  const conhecidas = paredesComoElaConhece(map.walls, salas.secretRoomIds, salas.playerRegions).filter((w) => !salas.daSalaSecreta(w))
+  // A porta na divisa de duas salas abre também a parede da vizinha, menos a da sala secreta (como no recorte).
+  const comVao = paredesComVaoDasPortas(map.walls, { portaAbre: (porta) => !salas.daSalaSecreta(porta), paredeCede: (w) => !salas.daSalaSecreta(w) })
+  const conhecidas = paredesComoElaConhece(comVao, salas.secretRoomIds, salas.playerRegions).filter((w) => !salas.daSalaSecreta(w))
   porAbertas.set(abertas, conhecidas)
   return conhecidas
 }

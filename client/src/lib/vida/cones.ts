@@ -2,6 +2,7 @@ import type { MapData, Token } from '../../types/map'
 import type { VidaDaFicha } from '../../types/mapa/vida'
 import { watchConePolygon } from '../npcWatch'
 import { chaoQueLimita } from '../offFloor'
+import { mapaComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { type Segment, visionSegments } from '../visibility'
 import type { FichaComVida } from './fichas'
@@ -48,7 +49,7 @@ export function segmentosDoPiso(map: MapData, piso: number): readonly Segment[] 
   const floor = chaoQueLimita(map)
   const antes = porPiso.get(piso)
   if (antes !== undefined && antes.floor === floor && antes.props === map.props) return antes.segmentos
-  const segmentos = visionSegments(mapaDoPiso(map, piso))
+  const segmentos = visionSegments(mapaComVaoDasPortas(mapaDoPiso(map, piso)))
   porPiso.set(piso, { floor, props: map.props, segmentos })
   return segmentos
 }

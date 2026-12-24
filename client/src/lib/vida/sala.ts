@@ -3,6 +3,7 @@ import { abismosDoMapa } from '../abismoPintado'
 import { distanciaAoTraco, papelDaParede } from '../caminhamento/malha'
 import { segmentsIntersect } from '../collision'
 import { paredesDoNpc } from '../obstaculosDeObjeto'
+import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { pointInPolygonInclusive, roomsAt } from '../roomNesting'
 import type { Ponto, Sorte } from './tipos'
@@ -77,7 +78,7 @@ export function salaDaVida(map: MapData, salaId: string): SalaDaVida | null {
   if (sala === undefined || sala.room === undefined || sala.points.length < 3) return null
   const piso = pisoDe(sala)
   const doPiso = mapaDoPiso(map, piso)
-  const paredes = paredesDoNpc(doPiso.walls, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
+  const paredes = paredesDoNpc(paredesComVaoDasPortas(doPiso.walls), map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
   return { sala, piso, grid: map.grid, paredes, barreiras: barreirasDa(sala, paredes, map.grid) }
 }
 

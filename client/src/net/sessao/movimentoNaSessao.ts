@@ -16,6 +16,7 @@ import { carriedBy } from '../../lib/carry'
 import { vehicleCarrying, driverOf, passengerIdsOf, driveTarget, withRiders } from '../../lib/vehicle'
 import { mapaComOJeitoDoVeiculo } from '../../regras/movimento/jeito'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
+import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { TERRENO_NEUTRO, terrenoDaCena, type TerrenoDaCena } from '../../regras/movimento/terreno'
 import { congeladaPresaA, estaCongelada } from '../../lib/congelar'
 import { nomeDoJogadorNoHistorico } from '../../lib/ajusteDaFicha'
@@ -101,7 +102,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const ficha = floorMap.tokens.find((t) => t.id === msg.tokenId)
     if (ficha === undefined) return []
     const grade = { grid: floorMap.grid, colunas: floorMap.width, linhas: floorMap.height }
-    return paredesQueBarramOCaminho(soConhecidas.caminho, floorMap.walls, conhecidas, { x: ficha.x, y: ficha.y, tamanho: ficha.size }, grade)
+    return paredesQueBarramOCaminho(soConhecidas.caminho, paredesComVaoDasPortas(floorMap.walls), conhecidas, { x: ficha.x, y: ficha.y, tamanho: ficha.size }, grade)
   }
 
   /**

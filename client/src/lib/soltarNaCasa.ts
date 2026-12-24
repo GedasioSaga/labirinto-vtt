@@ -1,5 +1,6 @@
 import type { Point } from '../pixi/world'
 import type { MapData, Token } from '../types/map'
+import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { isTokenPathClear } from './collision'
 
 /**
@@ -65,7 +66,7 @@ export function motivoParaNaoSoltar(map: MapaDoSoltar, ficha: FichaQueSolta, cas
   const { col, row } = casa
   if (!Number.isInteger(col) || !Number.isInteger(row) || col < 0 || row < 0 || col >= map.width || row >= map.height) return 'Essa casa fica fora do mapa.'
   if (!casaPertoDaFicha(ficha, casa, map.grid)) return SOLTE_PERTO
-  if (!isTokenPathClear({ x: ficha.x, y: ficha.y }, centroDaCasaDoMapa(casa, map.grid), map.walls)) return 'Tem uma parede no caminho.'
+  if (!isTokenPathClear({ x: ficha.x, y: ficha.y }, centroDaCasaDoMapa(casa, map.grid), paredesComVaoDasPortas(map.walls))) return 'Tem uma parede no caminho.'
   return null
 }
 

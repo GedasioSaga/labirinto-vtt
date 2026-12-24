@@ -2,6 +2,7 @@ import type { MapData, Region, Wall } from '../../types/map'
 import { papelDaParede } from '../../lib/caminhamento/malha'
 import { segmentsIntersect } from '../../lib/collision'
 import { mapaDoPiso } from '../../lib/pisos'
+import { paredesComVaoDasPortas } from '../vaoDaPorta'
 import { pointInPolygonInclusive, roomsAt } from '../../lib/roomNesting'
 
 /**
@@ -161,7 +162,7 @@ export function ondaDoBarulho(map: MapData, origem: Ponto, alcance: number, piso
   const custo = new Float32Array(largura * altura).fill(Number.POSITIVE_INFINITY)
   const barreiras = new Uint8Array(largura * altura)
   if (grid <= 0 || !(alcance > 0)) return { coluna, linha, largura, altura, custo, barreiras, alcance, origem }
-  const perto = paredesPorCasa(mapaDoPiso(map, piso).walls, custos, { coluna, linha, largura, altura }, grid)
+  const perto = paredesPorCasa(paredesComVaoDasPortas(mapaDoPiso(map, piso).walls), custos, { coluna, linha, largura, altura }, grid)
   const a: Ponto = { x: 0, y: 0 }
   const b: Ponto = { x: 0, y: 0 }
   const cruzar = (lista: readonly ParedeQuePesa[], diagonal: boolean, maior: number): number => {

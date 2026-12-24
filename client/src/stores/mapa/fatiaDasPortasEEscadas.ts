@@ -27,9 +27,11 @@ export function criarFatiaDasPortasEEscadas(ctx: ContextoDaStore) {
     addDoorOnWall: (wallId, point, kind) => withHistory((map) =>
       mapFactory.addDoorOnWall(map, wallId, point, DOOR_LENGTH_BY_KIND[kind], kind),
     ),
-    addOpeningOnWall: (wallId, point) => withHistory((map) =>
-      mapFactory.addOpeningOnWall(map, wallId, point, map.grid),
-    ),
+    // O vão não tem folha que diga "sou porta", como a porta (`regras/vaoDaPorta.ts`): corta as duas paredes da divisa.
+    addOpeningOnWall: (wallId, point) => {
+      const map = get().map
+      aplicarCorteNaParede(abrirVaoDosDoisLados(map, wallId, point, map.grid))
+    },
     abrirVaoAqui: (wallId, point) => {
       const map = get().map
       aplicarCorteNaParede(abrirVaoDosDoisLados(map, wallId, point, map.grid))

@@ -47,6 +47,18 @@ export function findWallAt(walls: Wall[], point: Point, tolerance = WALL_HIT_TOL
   return null
 }
 
+/**
+ * A porta na divisa de duas salas divide a linha com a parede da outra sala, que segue inteira no mapa. O clique no vão
+ * pega a porta, que é o que se vê ali; ao lado dela, a parede. A folga cobre a divisa que ficou a quase 1 px.
+ */
+const FOLGA_DA_PORTA_NA_DIVISA = 2
+
+function portaEmCimaDaParede(walls: Wall[], parede: Wall, point: Point): Wall | null {
+  if (parede.door !== null) return null
+  const ate = distanceToSegment(point, { x: parede.x1, y: parede.y1 }, { x: parede.x2, y: parede.y2 }) + FOLGA_DA_PORTA_NA_DIVISA
+  return findWallAt(walls.filter((w) => w.door !== null), point, ate)
+}
+
 const STAIR_HIT_TOLERANCE = 8 // mesma tolerância de WALL_HIT_TOLERANCE — lance tem espessura de interação equivalente à de uma parede
 
 /**
@@ -396,7 +408,8 @@ function findStructureAt(map: MapData, point: Point): SelectableHit | null {
     ? new Set(visibleDrawings(map.drawings, map.hiddenLayers).map((drawing) => drawing.id))
     : null
   const clicaveis = donos === null ? visiveis : visiveis.filter((parede) => parede.desenhoId === undefined || donos.has(parede.desenhoId))
-  const wall = findWallAt(clicaveis, point)
+  const acertada = findWallAt(clicaveis, point)
+  const wall = acertada === null ? null : (portaEmCimaDaParede(clicaveis, acertada, point) ?? acertada)
   if (wall) return wall.desenhoId === undefined ? { kind: 'wall', id: wall.id, draggable: false } : { kind: 'drawing', id: wall.desenhoId, draggable: true }
 
   // DEPOIS de wall, ANTES de region: escada encostada em parede não pode

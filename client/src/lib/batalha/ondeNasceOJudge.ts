@@ -2,6 +2,7 @@ import type { MapData, Token } from '../../types/map'
 import { paredesParaAndar } from '../barranco'
 import { compileFloor } from '../floorSdf'
 import { chaoQueLimita } from '../offFloor'
+import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { conferirPasso, montarMapaDosBlocos } from './blocos'
 import { ladoNaBatalha, type LadosDaBatalha } from './equipes'
@@ -113,7 +114,7 @@ export function judgeNoMapaDaBatalha(map: MapData, combatentes: readonly Combate
   const piso = pisoDoGrupo(grupo)
   if (piso === null) return null
   const recorte = mapaDoPiso(map, piso)
-  const blocos = montarMapaDosBlocos(paredesParaAndar(recorte.walls, recorte, piso), map.grid, map.width, map.height)
+  const blocos = montarMapaDosBlocos(paredesParaAndar(paredesComVaoDasPortas(recorte.walls), recorte, piso), map.grid, map.width, map.height)
   const chao = compileFloor(chaoQueLimita(recorte))
   const grade: GradeDoJudge = {
     grid: map.grid,

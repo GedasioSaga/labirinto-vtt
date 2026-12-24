@@ -1,5 +1,6 @@
 import type { Conveyor, ConveyorDirection, MapData, Region, RegionPoint, Token } from '../types/map'
 import { cabinDestinations, cabinTransfers, type CabinTransfer } from './cabins'
+import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { moveCrossesWall } from './collision'
 import { pointInRing, signedArea } from './floorContour'
 import { NO_OWNER_RADII, seenOccupant, type OwnerVisionRadii } from './imposedOccupancy'
@@ -170,10 +171,11 @@ function conveyedPosition(
   radii: OwnerVisionRadii,
 ): RegionPoint {
   const { dx, dy } = DIRECTION_VECTOR[belt.conveyor.direction]
+  const paredes = paredesComVaoDasPortas(map.walls)
   let at: RegionPoint = { x: token.x, y: token.y }
   for (let step = 0; step < belt.conveyor.stepCells; step += 1) {
     const next = { x: at.x + dx * map.grid, y: at.y + dy * map.grid }
-    if (!insideMap(map, next) || map.walls.some((wall) => moveCrossesWall(at, next, wall))) break
+    if (!insideMap(map, next) || paredes.some((wall) => moveCrossesWall(at, next, wall))) break
     if (blockers !== null && seenOccupant(map, { ...token, x: at.x, y: at.y }, next, blockers, radii) !== undefined) break
     at = next
     if (!pointInRing(at, belt.ring)) break

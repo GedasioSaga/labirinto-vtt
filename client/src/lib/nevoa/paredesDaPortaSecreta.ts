@@ -3,6 +3,7 @@
  * Saiu do recorte do jogador (`lib/fogFilter.ts`) sem mudar comportamento
  * (Fase 3 do plano de arrumação).
  */
+import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import type { Region, RegionPoint, Wall } from '../../types/map'
 import { NESTING_TOLERANCE, pertoDoSegmento, pointOnPolygonBorder } from '../roomNesting'
 import { wallLineSamples } from './amostras'
@@ -232,6 +233,19 @@ export function paredesQueSairam(walls: readonly Wall[], sent: readonly Wall[]):
   const dentroDe = (w: Wall, o: Wall): boolean =>
     pontasDe(w).every((p) => pertoDoSegmento(p, { x: o.x1, y: o.y1 }, { x: o.x2, y: o.y2 }, NESTING_TOLERANCE)) && sameWallLook(w, o)
   return new Map(walls.filter((w) => ids.has(w.id) || (w.door === null && !w.hidden && emendadas.some((o) => dentroDe(w, o)))).map((w) => [w.id, w]))
+}
+
+/**
+ * As paredes do mestre com o vão que a porta da sala vizinha abriu NESTE pacote (`regras/vaoDaPorta.ts`): a memória da
+ * planta guarda o que saiu. A que saiu inteira (a da sala secreta, que o recorte deixa de pé) fica inteira.
+ */
+export function comOVaoQueSaiu(walls: Wall[], sent: readonly Wall[]): Wall[] {
+  const enviadas = new Map(sent.map((w) => [w.id, w]))
+  const saiuInteira = (w: Wall): boolean => {
+    const enviada = enviadas.get(w.id)
+    return enviada !== undefined && enviada.x1 === w.x1 && enviada.y1 === w.y1 && enviada.x2 === w.x2 && enviada.y2 === w.y2
+  }
+  return paredesComVaoDasPortas(walls, { portaAbre: () => true, paredeCede: (w) => !saiuInteira(w) })
 }
 
 /** As duas pontas de `other` estão na reta de `wall` (tolerância `NESTING_TOLERANCE`). */
