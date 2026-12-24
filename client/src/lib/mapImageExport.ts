@@ -14,9 +14,11 @@ import { amostrasDaCercaCurva } from './cercaCurva'
 import { objetoEscondidoDosJogadores } from './fogFilter'
 import { floorPieceSamples, mostly } from './nevoa/amostras'
 import { salasFechadasPara } from './nevoa/escondidoDela'
+import { penduradoNaSecreta } from './nevoa/penduradoNaSecreta'
 import { strictlyInside } from './nevoa/salaSecreta'
 import { emCimaDeEscondido } from '../regras/interior/oQueEstaEmCima'
 import { gasOndePassa } from '../regras/gas'
+import type { LeitorDoPreludio } from '../regras/reveladoNoPino'
 
 /**
  * "Exportar imagem": o que o mestre escolhe no diálogo antes de salvar o PNG.
@@ -33,6 +35,8 @@ import { gasOndePassa } from '../regras/gas'
 export interface ImageExportOptions {
   grid: boolean
   masterOnly: boolean
+  /** O que os jogadores já leem do Prelúdio (o revelado a todos). Ausente = nada: o nome de verbete nenhum sai na imagem deles. */
+  preludio?: LeitorDoPreludio
 }
 
 /** Gera o PNG da cena atual (bytes do arquivo). Mora no canvas do editor (`pixi/PixiCanvas.tsx`). */
@@ -106,7 +110,7 @@ export function mapForImageExport(map: MapData, options: ImageExportOptions, pis
     walls: map.walls.filter((w) => !isHidden(w)),
     regions: map.regions.filter((r) => !isHidden(r)),
   }
-  return options.masterOnly ? shown : withoutMasterOnly(shown, map, piso)
+  return options.masterOnly ? shown : withoutMasterOnly(shown, map, piso, options.preludio)
 }
 
 /**
@@ -242,7 +246,7 @@ function semOInteriorDosTetos(map: MapData): MapData {
  * estrada que só atravessa sai inteira, também no trecho de dentro, sem corte
  * na borda.
  */
-function withoutMasterOnly(shown: MapData, cru: MapData, piso: number): MapData {
+function withoutMasterOnly(shown: MapData, cru: MapData, piso: number, preludio: LeitorDoPreludio | undefined): MapData {
   const { map: inteiro, naZona } = comAsZonasComoChao(shown)
   const naCamadaDosJogadores = soOQueOsJogadoresVeem(inteiro)
   const naCamada = new Set(naCamadaDosJogadores.walls)
@@ -266,7 +270,8 @@ function withoutMasterOnly(shown: MapData, cru: MapData, piso: number): MapData 
   const { walls, tiradas } = paredesDaImagem(map, salas)
   const texturas = texturasSemSegredo(map, salas.secretRoomIds, new Set(drawings.map((d) => d.id)), aneisDasSalasSecretas, [...cru.walls.filter(isHidden), ...paredesForaDaCamada, ...tiradas])
 
-  const objetoFica = (p: Prop): boolean => !p.secret && !algumNaSecreta(pontosDoObjeto(p)) && !escondidoPelaSilhueta(p)
+  const pendeDaSecreta = penduradoNaSecreta(map.walls, map.grid, salas.secretRoomRings)
+  const objetoFica = (p: Prop): boolean => !p.secret && !algumNaSecreta(pontosDoObjeto(p)) && !escondidoPelaSilhueta(p) && !pendeDaSecreta(p)
   // O que está em cima da mesa que não sai na imagem (secreta, noutra camada) não sai sozinho no ar.
   const naImagem = new Set(map.props.filter(objetoFica).map((p) => p.id))
 
@@ -289,7 +294,7 @@ function withoutMasterOnly(shown: MapData, cru: MapData, piso: number): MapData 
     carimbos: (map.carimbos ?? []).filter((c) => !algumNaSecreta([c])),
   }
   // Teto fechado por último: o interior sai depois do segredo (decisão 31, `semOInteriorDosTetos`).
-  const semTeto = semOInteriorDosTetos(semAsMarcasDoMestre(semSegredo, naSalaSecreta))
+  const semTeto = semOInteriorDosTetos(semAsMarcasDoMestre(semSegredo, naSalaSecreta, preludio))
   // TOCHA PRESA NA FICHA que não sai (oculta, secreta, na sala secreta, na zona, sob o teto, na camada escondida):
   // a luz sai junto, mesmo afastada dela. O halo no lugar diria onde a ficha está. Vínculo com ficha que não existe fica.
   const todasAsFichas = new Set(cru.tokens.map((t) => t.id))

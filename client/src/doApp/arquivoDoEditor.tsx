@@ -25,6 +25,7 @@ import { converterItensAoAbrir } from '../stores/conversaoDosItens'
 import { esquecerOMapa, renomearNaMemoria } from '../stores/mapaNaMemoria'
 import { useMapStore } from '../stores/mapStore'
 import { terminarColocacao } from '../stores/colocacaoDoPreludio'
+import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { useCronometroStore } from '../stores/cronometroStore'
 import { usePatrulhaAndandoStore } from '../stores/patrulhaAndandoStore'
 import { restoreRecoveryCopy, type RecoveryAutosave } from '../stores/recoveryAutosave'
@@ -507,7 +508,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     }
     setExportImageState({ busy: true, error: null })
     try {
-      const bytes = await exporter(options)
+      const bytes = await exporter({ ...options, preludio: usePreludioNaMesa.getState().mesa?.leitorDe(null) })
       const saved = await saveMapImage(bytes, imageExportFileName(useMapStore.getState().map.name))
       if (saved === null) {
         setExportImageState({ busy: false, error: null })

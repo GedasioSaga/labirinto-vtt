@@ -8,6 +8,7 @@
  * a imagem mostra a cena inteira.
  */
 import type { MapData, Region, RegionPoint, Token, Wall } from '../types/map'
+import { pinoComoElaLe, type LeitorDoPreludio } from '../regras/reveladoNoPino'
 import { gasOndePassa } from '../regras/gas'
 import { gasSugado } from '../regras/ralo'
 import { abismosParaJogador } from './abismo'
@@ -115,10 +116,11 @@ function salaDaImagem(region: Region): Region {
  * O que a cena desenha por cima das peças e só o mestre lê. O pino "ler só de perto" fica sem o nome, o selo do desafio
  * sai como o jogador o recebe (sem o nome dado pelo mestre, e só com o objeto dele na imagem), e o gatilho só se revelado.
  */
-export function semAsMarcasDoMestre(map: MapData, naSalaSecreta: Lugar): MapData {
+export function semAsMarcasDoMestre(map: MapData, naSalaSecreta: Lugar, preludio?: LeitorDoPreludio): MapData {
   const objetos = new Set(map.props.map((p) => p.id))
   const selos = pinosDosDesafios(map, 'mesa', (id) => objetos.has(id)).filter((pin) => !naSalaSecreta(pin))
-  const pins = map.pins.map((pin) => (isPinReadDistance(pin.lerDePerto) && pin.nome !== undefined ? { ...pin, nome: undefined } : pin))
+  // PRELÚDIO: o nome do verbete que nem todos conhecem não sai pintado; sem o Prelúdio lido, nenhum sai.
+  const pins = map.pins.map((bruto) => pinoComoElaLe(bruto, preludio)).map((pin) => (isPinReadDistance(pin.lerDePerto) && pin.nome !== undefined ? { ...pin, nome: undefined } : pin))
   return {
     ...map,
     tokens: map.tokens.map(fichaDaImagem),
