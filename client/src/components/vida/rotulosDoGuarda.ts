@@ -13,8 +13,8 @@ export const NOME_DO_AO_FLAGRAR: Readonly<Record<AoFlagrar, string>> = {
   avisa: 'Só me avisa',
 }
 
-/** Até o R4.3 (o alarme), "Vai ao alarme" age como "Só me avisa": a ficha diz isso. */
-export const DICA_DO_ALARME = 'O alarme chega depois: por enquanto ele só avisa você.'
+/** Com a Furtividade desligada, toda escolha age como "Só me avisa". */
+export const GUARDA_SEM_FURTIVIDADE = 'Só vale com a Furtividade ligada. Sem ela, este guarda só avisa você.'
 
 export const TITULO_DO_CARTAO = 'Guardas'
 

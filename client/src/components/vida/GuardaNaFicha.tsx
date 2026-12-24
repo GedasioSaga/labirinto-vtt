@@ -1,10 +1,11 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import type { FichaComVida } from '../../lib/vida/fichas'
 import { deixarPassar, esquecer, fazerAndar, parar, soltar } from '../../lib/vida/guarda'
 import { useMapStore } from '../../stores/mapStore'
 import { useVidaStore } from '../../stores/vidaStore'
 import type { Token } from '../../types/map'
 import { AOS_FLAGRAR, type VidaDaFicha } from '../../types/mapa/vida'
+import { PrecisaDaFurtividade } from './PrecisaDaFurtividade'
 import * as R from './rotulosDoGuarda'
 import './guarda.css'
 
@@ -26,6 +27,7 @@ function situacaoDoGuarda(fichas: ReadonlyMap<string, FichaComVida>, id: string)
  */
 export function GuardaNaFicha({ token, vida }: GuardaNaFichaProps) {
   const grupoId = useId()
+  const escolhas = useRef<HTMLDivElement>(null)
   const situacao = useVidaStore((s) => situacaoDoGuarda(s.fichas, token.id))
   const [fase = '', alvo = '', parado = ''] = situacao.split('|')
   const ao = vida.aoFlagrar ?? 'corre'
@@ -40,14 +42,14 @@ export function GuardaNaFicha({ token, vida }: GuardaNaFichaProps) {
         <span id={grupoId} className="lb-label">
           {R.ROTULO_DO_AO_FLAGRAR}
         </span>
-        <div className="lb-seg" role="radiogroup" aria-labelledby={grupoId}>
+        <div ref={escolhas} className="lb-seg" role="radiogroup" aria-labelledby={grupoId}>
           {AOS_FLAGRAR.map((a) => (
             <button key={a} type="button" role="radio" aria-checked={ao === a} className="lb-seg__option" onClick={() => useMapStore.getState().darAoFlagrar(token.id, a)}>
               {R.NOME_DO_AO_FLAGRAR[a]}
             </button>
           ))}
         </div>
-        {ao === 'alarme' && <p className="lb-field__hint">{R.DICA_DO_ALARME}</p>}
+        {ao !== 'avisa' && <PrecisaDaFurtividade controle={escolhas}>{R.GUARDA_SEM_FURTIVIDADE}</PrecisaDaFurtividade>}
       </div>
       <div className="lb-guarda-na-ficha__botoes">
         {parado === '' ? (

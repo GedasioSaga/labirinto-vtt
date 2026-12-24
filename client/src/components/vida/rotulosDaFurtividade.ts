@@ -8,6 +8,7 @@ import type { RecusaDaPedra } from '../../tipos/rede'
  */
 
 export const ROTULO_DA_FURTIVIDADE = 'Furtividade'
+export const LIGAR_A_FURTIVIDADE = 'Ligar a Furtividade'
 
 export const DICA_DA_FURTIVIDADE = {
   ligada: 'Os jogadores veem o anel do passo, o medidor dos guardas, "Te viram" e a borda; jogam pedra e acendem a lanterna.',

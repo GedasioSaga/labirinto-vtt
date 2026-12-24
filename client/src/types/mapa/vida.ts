@@ -28,8 +28,8 @@ export interface VidaDaFicha extends MarcasDoJeito {
 }
 
 /**
- * "Ao flagrar" (R4.1, `DESENHO.md` §4). "Vai ao alarme" ainda age como "Só me avisa": o alarme chega no R4.3. A máquina
- * mora em `lib/vida/guarda.ts`.
+ * "Ao flagrar" (R4.1, `DESENHO.md` §4). Com a Furtividade da cena desligada, toda escolha age como "Só me avisa". A
+ * máquina mora em `lib/vida/guarda.ts`.
  */
 export const AOS_FLAGRAR = ['corre', 'pergunta', 'alarme', 'avisa'] as const
 export type AoFlagrar = (typeof AOS_FLAGRAR)[number]

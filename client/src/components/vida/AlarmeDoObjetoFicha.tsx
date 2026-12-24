@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { alarmeDoMapa } from '../../lib/vida/alarmes'
 import { ALARME_PADRAO, ALCANCE_DO_ALARME, alarmeLigado, alcanceDoAlarme, consertarCorda, cortarCorda, podeCortarACorda } from '../../regras/vida/alarme'
 import { useMapStore } from '../../stores/mapStore'
@@ -6,6 +6,7 @@ import { useVidaStore } from '../../stores/vidaStore'
 import type { Prop } from '../../types/map'
 import { Toggle } from '../Toggle'
 import { useAlarmeDaCenaAberta } from './AlarmeNoCartao'
+import { PrecisaDaFurtividade } from './PrecisaDaFurtividade'
 import * as A from './rotulosDoAlarme'
 
 /**
@@ -15,6 +16,7 @@ import * as A from './rotulosDoAlarme'
  */
 export function AlarmeDoObjetoFicha({ prop }: { prop: Prop }) {
   const ids = useId()
+  const chave = useRef<HTMLDivElement>(null)
   const darAlarmeAPeca = useMapStore((s) => s.darAlarmeAPeca)
   const alarme = useAlarmeDaCenaAberta()
   // A corda: re-desenha quando as fichas dos jogadores andam perto (a chave é só o sim/não).
@@ -33,10 +35,13 @@ export function AlarmeDoObjetoFicha({ prop }: { prop: Prop }) {
   const mudarCorda = (cortar: boolean) => useVidaStore.getState().mudarOAlarme((a) => (cortar ? cortarCorda(a, prop.id) : consertarCorda(a, prop.id)))
   return (
     <section className="lb-section">
-      <Toggle label={A.ESTE_E_UM_ALARME} checked={ligado} describedBy={`${ids}-dica`} onChange={trocar} />
-      <p className="lb-field__hint" id={`${ids}-dica`}>
-        {A.DICA_DO_ALARME}
-      </p>
+      <div ref={chave} className="lb-field">
+        <Toggle label={A.ESTE_E_UM_ALARME} checked={ligado} describedBy={`${ids}-dica`} onChange={trocar} />
+        <p className="lb-field__hint" id={`${ids}-dica`}>
+          {A.DICA_DO_ALARME}
+        </p>
+        {ligado && <PrecisaDaFurtividade controle={chave}>{A.ALARME_SEM_FURTIVIDADE}</PrecisaDaFurtividade>}
+      </div>
       {ligado && (
         <>
           <div className="lb-field">

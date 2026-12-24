@@ -3,6 +3,7 @@
 // 1) SONS: a sala fechada, a tela em que o som não tocou (com quem, até ela clicar) e o Repetir trocado no meio do som.
 // 2) SOL: escolher um período no botão Luz prende a cena; ele e o Período do Grupo dizem isso e a soltam ali.
 // 3) TOKEN DE JOGADOR sem ficha: o botão direito diz o que falta embaixo dos itens apagados e liga a ficha ali.
+// 4) GUARDA E ALARME com a Furtividade desligada: os dois dizem que só valem com ela e a ligam ali; o "Tocar agora" toca.
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts); o áudio sai do disco de mentira do mestre e do `/sons/<id>` da
 // sala. Nenhum setState nem store direto.
@@ -40,6 +41,12 @@ const CHUVA = 'Chuva'
 /** O token que a Ana vai controlar, ainda sem ficha ligada. */
 const LARA: Token = { id: 'tok-lara', characterId: null, name: 'Lara', x: 4 * GRADE + GRADE / 2, y: 5 * GRADE + GRADE / 2, size: 1, image: null, color: '#3cff00' }
 
+/** Um guarda de posto e um baú que o mestre vai marcar como alarme, longe dos livros. */
+const POSTO = { x: 8 * GRADE + GRADE / 2, y: 2 * GRADE + GRADE / 2 }
+const BAU = { x: 2 * GRADE + GRADE / 2, y: 7 * GRADE + GRADE / 2 }
+const fica = { faz: 'fica' as const, onde: { t: 'ponto' as const, ...POSTO } }
+const RUI: Token = { id: 'tok-rui', characterId: null, name: 'Guarda Rui', ...POSTO, size: 1, image: null, color: '#aa3333', npc: true, vida: { jeito: 'guarda', dia: { dia: fica, tarde: fica, noite: fica } } }
+
 /** Um seno de 440 Hz, 1 s, 8 kHz, 16 bits, mono (sem os tipos do Node, como os outros specs). */
 function wavDeSeno(): Uint8Array {
   const taxa = 8000
@@ -71,34 +78,35 @@ async function idDoAudio(): Promise<string> {
   return `${Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('')}.wav`
 }
 
-function mapa(): MapData {
+function mapa(mais: Partial<MapData> = {}): MapData {
   return {
     ...createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 14, 10, GRADE),
     floor: [{ id: 'chao', shape: { kind: 'rect', cx: LARGURA / 2, cy: ALTURA / 2, w: LARGURA, h: ALTURA }, op: 'add', modifiers: {} }],
     tokens: [LARA],
+    ...mais,
   }
 }
 
-function disco(idDaChuva: string): Record<string, string> {
+function disco(idDaChuva: string, mapaDaCena: MapData): Record<string, string> {
   const atributos = { forca: 30, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }
   const personagens = [{ id: 'p-lara', tipo: 'jogador', nome: 'Lara Vento', atributos, recursos: { hp: 80, sp: 50 }, maximos: { hp: 100, sp: 50 } }]
   const aventura = { version: 1, id: 'adv_controles', name: AVENTURA, startSceneId: ID_CENA, scenes: [{ id: ID_CENA, name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens }
   const chuva = comEfeitoNovo(bibliotecaDeSonsVazia(), { nome: CHUVA, fonte: { tipo: 'arquivo', ref: `midia:${idDaChuva}`, bytes: WAV.length }, loop: true }, 'som_chuva')
   if (chuva === null) throw new Error('a biblioteca de sons não montou')
   return {
-    [`${PASTA}/map.json`]: serializeMap(mapa()),
+    [`${PASTA}/map.json`]: serializeMap(mapaDaCena),
     [`${PASTA}/adventure.json`]: JSON.stringify(aventura, null, 2),
     'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }),
     'C:/appdata/sons/sons.json': serializarBiblioteca(chuva.biblioteca),
   }
 }
 
-async function abrirAMesa(mestre: Page): Promise<RedeDeMentira> {
+async function abrirAMesa(mestre: Page, mapaDaCena: MapData = mapa()): Promise<RedeDeMentira> {
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
   await mestre.setViewportSize(TELA)
   const id = await idDoAudio()
-  return mestreAbreAMesa(mestre, { arquivos: disco(id), binarios: { [`C:/appdata/midia/${id}`]: Array.from(WAV) }, aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
+  return mestreAbreAMesa(mestre, { arquivos: disco(id, mapaDaCena), binarios: { [`C:/appdata/midia/${id}`]: Array.from(WAV) }, aventura: AVENTURA, codigo: CODIGO, guardaAsGravacoes: false })
 }
 
 /** A Ana entra com o `/sons/<id>` do servidor da sala (só com a chave no cabeçalho) e ganha a Lara. */
@@ -259,4 +267,51 @@ test('Token de jogador sem ficha: o botão direito diz o que falta e liga a fich
   await expect(menu).toHaveCSS('opacity', '1')
   await foto(mestre, '3-menu-com-ficha')
   await foto(ana, '3-tela-da-ana')
+})
+
+test('Guarda e alarme: com a Furtividade desligada, os dois dizem que só valem com ela e a ligam ali', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(240_000)
+  const bau = { id: 'bau', src: '', ...BAU, width: GRADE, height: GRADE, linkedMapPath: null, mobilia: 'bau' as const }
+  const rede = await abrirAMesa(mestre, mapa({ tokens: [LARA, RUI], props: [bau] }))
+  const ana = await aAnaEntra(mestre, rede, browser, baseURL)
+  const livro = mestre.getByRole('complementary', { name: 'Livro do mestre' })
+  const clicar = async (onde: { x: number; y: number }): Promise<void> => {
+    const { x, y } = await naTela(mestre, onde.x, onde.y)
+    await mestre.mouse.click(x, y)
+  }
+
+  // O guarda: a escolha dele não vale sem a Furtividade; "Só me avisa" é o que a regra já faz, e o aviso sai.
+  await clicar(POSTO)
+  await livro.getByRole('button', { name: /^O dia dele/ }).click()
+  const aoFlagrar = livro.getByRole('radiogroup', { name: 'Ao flagrar' })
+  const doGuarda = livro.getByText('Só vale com a Furtividade ligada. Sem ela, este guarda só avisa você.')
+  await expect(doGuarda).toBeVisible()
+  await aoFlagrar.getByRole('radio', { name: 'Só me avisa' }).click()
+  await expect(doGuarda).toHaveCount(0)
+  await aoFlagrar.getByRole('radio', { name: 'Vai ao alarme' }).click()
+  await expect(doGuarda).toBeVisible()
+  await expect(livro.getByText(/O alarme chega depois/)).toHaveCount(0)
+  await cabeNaPagina(doGuarda)
+  await foto(mestre, '4-guarda')
+
+  // O alarme: para os guardas, o mesmo; o "Tocar agora" toca sem ela.
+  await clicar(BAU)
+  await livro.getByRole('button', { name: /^Alarme/ }).click()
+  await livro.getByRole('checkbox', { name: 'Este é um alarme' }).check()
+  const doAlarme = livro.getByText('Para os guardas, só vale com a Furtividade ligada. O Tocar agora funciona sem ela.')
+  await expect(doAlarme).toBeVisible()
+  await livro.getByRole('button', { name: 'Tocar agora' }).scrollIntoViewIfNeeded()
+  await cabeNaPagina(livro.getByRole('button', { name: 'Ligar a Furtividade' }))
+  await foto(mestre, '4-alarme')
+  await livro.getByRole('button', { name: 'Tocar agora' }).click()
+  await expect(mestre.getByRole('region', { name: 'Guardas' }).getByText('Você tocou o alarme.')).toBeVisible({ timeout: ESPERA })
+  await livro.getByRole('button', { name: 'Ligar a Furtividade' }).click()
+  await expect(doAlarme, 'ligada, o aviso sai').toHaveCount(0)
+  await expect(livro.getByRole('checkbox', { name: 'Este é um alarme' }), 'o foco volta à chave do alarme').toBeFocused()
+
+  // É a mesma chave da página Cena, e a Ana não lê nada do alarme.
+  await abrirPaginaDoLivro(mestre, 'Cena')
+  await expect(livro.getByRole('checkbox', { name: 'Furtividade', exact: true })).toBeChecked()
+  await expect(ana.getByText(/alarme/i)).toHaveCount(0)
+  await foto(mestre, '4-furtividade-ligada')
 })
