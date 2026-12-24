@@ -131,7 +131,8 @@ export function Dialogo({ aberto, titulo, onFechar, pequeno, cena, alerta, focoI
       className={classes('gr-dlg-fundo', semEntrada && 'gr-dlg-fundo--parado', saindo && 'gr-sai')}
       inert={saindo}
       onMouseDown={(evento) => {
-        apertouNoFundo.current = evento.target === evento.currentTarget
+        // O segundo clique de um clique duplo no botão que abriu a caixa cai aqui: não é um pedido para fechar.
+        apertouNoFundo.current = evento.detail < 2 && evento.target === evento.currentTarget
       }}
       onMouseUp={(evento) => {
         const noFundo = apertouNoFundo.current && evento.target === evento.currentTarget
