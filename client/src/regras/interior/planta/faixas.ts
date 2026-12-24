@@ -1,3 +1,4 @@
+import { corredorAte, larguraDoCorredorEm } from './larguraDoCorredor'
 import type { OpcoesResolvidas } from './limitesDaPlanta'
 import type { ContextoDaTentativa } from './estrategias'
 import { ANEXOS_DE_TRABALHO, type ComodoDoPrograma, type UsoDoComodo } from './programa'
@@ -40,6 +41,7 @@ export interface CasaEmFaixas {
 /** As funduras de faixa que se tentam. */
 const FRENTES = [4, 5, 6, 7, 8] as const
 const FUNDOS = [3, 4, 5, 6, 7] as const
+const LARGURAS_DO_CORREDOR = [1, 2] as const
 /** Quantos arranjos se sorteiam por chamada e quantas medidas boas de um arranjo disputam. */
 const SORTEIOS = 60
 /** O quintal, do lado ou atrás da casa: menos que isto é beco. */
@@ -325,6 +327,8 @@ interface Medida {
   readonly outra: number
   /** A largura da ala; 0 = sem ala. */
   readonly ala: number
+  /** A largura do corredor: 2 na casa grande. */
+  readonly wc: number
   readonly nota: number
 }
 
@@ -339,28 +343,30 @@ function medidasDaCasa(a: Arranjo, estrategia: EstrategiaDaPlanta, ctx: Contexto
   const larguraDoHall = entrada?.uso === 'hall' ? HALL_W : 0
   const cabe = (s: Faixa | null, L: number): boolean => s !== null && s[0] <= L && L <= s[1]
   const notaDe = (w: number, h: number): number => (1 - (w * h) / (W * H)) * PESO_DO_QUINTAL + sorte() * SORTE_DA_MEDIDA
+  /** A largura é a da casa deste tamanho, e a reta do corredor não vira túnel. */
+  const naMedida = (casas: number, wc: number, reta: number): boolean => wc === larguraDoCorredorEm(ctx.opcoes, casas) && reta <= corredorAte(ctx.opcoes, wc)
   for (const t of FRENTES) {
     const frente = somaDaFila(daFrente, t, comp)
     if (frente === null) continue
     if (estrategia === 'hallCentral') {
-      for (const f of FUNDOS) {
-        const h = t + ctx.opcoes.larguraDoCorredor + f
+      for (const [f, wc] of FUNDOS.flatMap((f) => LARGURAS_DO_CORREDOR.map((wc) => [f, wc] as const))) {
+        const h = t + wc + f
         const fundo = somaDaFila(a.filas[0], f, comp)
         if (h > H || !altura(h) || fundo === null) continue
         for (const ala of a.ala === null ? [0] : ALAS) {
           if (a.ala !== null && !cabe(somaDaFila(a.ala.comodos, ala, comp), h)) continue
-          for (const w of larguras) if (cabe(frente, w - ala - larguraDoHall) && cabe(fundo, w - ala)) saida.push({ w, h, frente: t, outra: f, ala, nota: notaDe(w, h) })
+          for (const w of larguras) if (naMedida(w * h, wc, w - ala) && cabe(frente, w - ala - larguraDoHall) && cabe(fundo, w - ala)) saida.push({ w, h, frente: t, outra: f, ala, wc, nota: notaDe(w, h) })
         }
       }
       continue
     }
-    for (const w of larguras) {
+    for (const [w, wc] of larguras.flatMap((w) => LARGURAS_DO_CORREDOR.map((wc) => [w, wc] as const))) {
       if (!cabe(frente, w - larguraDoHall)) continue
-      for (let xc = 3; xc <= w - ctx.opcoes.larguraDoCorredor - 3; xc += 1) {
+      for (let xc = 3; xc <= w - wc - 3; xc += 1) {
         const e = somaDaFila(a.filas[0], xc, comp)
-        const d = somaDaFila(a.filas[1], w - xc - ctx.opcoes.larguraDoCorredor, comp)
+        const d = somaDaFila(a.filas[1], w - xc - wc, comp)
         if (e === null || d === null) continue
-        for (let L = Math.max(3, e[0], d[0]); L <= Math.min(e[1], d[1], H - t); L += 1) if (altura(t + L)) saida.push({ w, h: t + L, frente: t, outra: xc, ala: 0, nota: notaDe(w, t + L) })
+        for (let L = Math.max(3, e[0], d[0]); L <= Math.min(e[1], d[1], H - t); L += 1) if (altura(t + L) && naMedida(w * (t + L), wc, L)) saida.push({ w, h: t + L, frente: t, outra: xc, ala: 0, wc, nota: notaDe(w, t + L) })
       }
     }
   }
@@ -415,13 +421,13 @@ export function casaEmFaixas(estrategia: EstrategiaDaPlanta, ctx: ContextoDaTent
   const comp = comprimentosDe(ctx.comodos, o, porta)
   // Onde o quarto pode abrir para a sala (a casa de um cômodo), não há corredor.
   if (o.hierarquiaDeAcesso.tabela?.quarto?.includes('salaDeEstar') === true) return casaSemCorredor(ctx, comQuintal, comp, porta)
-  const wc = o.larguraDoCorredor
   let melhor: { casa: CasaEmFaixas; nota: number } | null = null
   for (let n = 0; n < SORTEIOS; n += 1) {
     const a = sortearArranjo(ctx.comodos, estrategia, sorte, ctx.jeito)
     if (a === null) return null
     for (const m of medidasDaCasa(a, estrategia, ctx, comQuintal, comp).slice(0, MEDIDAS_POR_ARRANJO)) {
       const emPe = estrategia === 'corredorReto'
+      const { wc } = m
       const wd = m.w - m.ala
       const dx = a.ala?.naEsquerda === true ? m.ala : 0
       const xAla = dx > 0 ? 0 : wd
@@ -433,7 +439,7 @@ export function casaEmFaixas(estrategia: EstrategiaDaPlanta, ctx: ContextoDaTent
         // As paredes que saem da rua: as beiras da casa e a da ala; as do cômodo da entrada, a conta da frente confere.
         const naPorta = (coluna: number): boolean => ctx.noVao?.has(x + coluna) === true
         if (naPorta(0) || naPorta(m.w) || (m.ala > 0 && naPorta(dx > 0 ? dx : wd))) continue
-        frente = medirAFrente(a.frente, m.frente, wd, emPe ? [porta0, m.outra] : [porta0 - dx], comp, (coluna) => naPorta(dx + coluna))
+        frente = medirAFrente(a.frente, m.frente, wd, emPe ? [porta0, m.outra, m.outra + wc - 1] : [porta0 - dx], comp, (coluna) => naPorta(dx + coluna))
         x0 = x
         if (frente !== null) break
       }
@@ -457,7 +463,8 @@ export function casaEmFaixas(estrategia: EstrategiaDaPlanta, ctx: ContextoDaTent
       }
       if (!temPortaParaOQuintal(casa, ctx, postos, porta, () => false)) continue
       const nota = notaDosPostos(postos, corredor, m.w * m.h, o)
-      if (nota === null) continue
+      const passagem = [...corredor, ...postos.filter((p) => p.comodo.uso === 'hall').flatMap((p) => p.partes)].reduce((s, q) => s + q.w * q.h, 0)
+      if (nota === null || passagem > (m.w * m.h * o.corredorMaximo) / 100) continue
       const total = nota + m.nota
       if (melhor === null || total < melhor.nota) melhor = { nota: total, casa: { casa, postos: [...postos, { comodo: comodoDeCirculacao('corredor', o, ctx.W * ctx.H), partes: corredor }], passagens } }
     }

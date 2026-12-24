@@ -1,4 +1,5 @@
 import type { PlantaGerada } from './gerador'
+import { casasEstreitas, maiorReta } from './larguraDoCorredor'
 import type { ProgramaDaCasa } from './programa'
 import { semCorredorEm, temCota } from './salaoNaTela'
 
@@ -13,6 +14,9 @@ export type RegraDaCasa =
   | 'corredorDemaisNaTela'
   | 'primeiroCartaoSemSalao'
   | 'salaoNaoEOMaior'
+  // Item 9: o corredor na medida da casa.
+  | 'corredorEstreitoNaCasaGrande'
+  | 'corredorTunel'
 
 export interface FaltaDaCasa {
   readonly regra: RegraDaCasa
@@ -24,7 +28,13 @@ export interface CasaNaTela {
   readonly nome: string
   readonly programa: ProgramaDaCasa
   readonly plantas: readonly PlantaGerada[]
+  /** A largura da grade da casa. */
+  readonly colunas: number
 }
+
+/** Os números do pedido, escritos aqui de novo: se o gerador mudar os dele, a régua acusa. */
+const CASA_GRANDE = 200
+const RETA_DO_CORREDOR = 8
 
 const tem = (p: PlantaGerada, uso: string): boolean => p.comodos.some((c) => c.comodo.uso === uso)
 
@@ -42,4 +52,17 @@ export function faltasDoSalao({ nome, programa, plantas }: CasaNaTela): FaltaDaC
     if (salao < Math.max(...outros, 0)) saida.push({ regra: 'salaoNaoEOMaior', quem: `${nome}: ${salao} contra ${Math.max(...outros)}` })
   }
   return saida
+}
+
+/** Item 9: o corredor da casa grande com 2 casas de largura; o da pequena com 1, sem virar túnel. */
+export function faltasDoCorredor({ nome, plantas, colunas }: CasaNaTela): FaltaDaCasa[] {
+  return plantas.flatMap((p) => {
+    const de = (...usos: string[]): number[] => p.comodos.filter((c) => usos.includes(c.comodo.uso)).flatMap((c) => c.casas)
+    const doCorredor = de('corredor')
+    const casas = p.comodos.filter((c) => c.comodo.uso !== 'quintal').reduce((s, c) => s + c.casas.length, 0)
+    const estreitas = casasEstreitas(doCorredor, new Set(de('corredor', 'hall')), colunas)
+    const reta = maiorReta(doCorredor, colunas)
+    if (casas >= CASA_GRANDE) return estreitas > 0 ? [{ regra: 'corredorEstreitoNaCasaGrande' as const, quem: `${nome}: ${casas} casas por dentro` }] : []
+    return estreitas > 0 && reta > RETA_DO_CORREDOR ? [{ regra: 'corredorTunel' as const, quem: `${nome}: ${reta} em reta` }] : []
+  })
 }

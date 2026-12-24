@@ -1,3 +1,4 @@
+import { larguraDoCorredorEm } from './larguraDoCorredor'
 import type { PadraoDaZona } from '../../../types/mapa/epoca'
 import type { OpcoesResolvidas } from './limitesDaPlanta'
 import { areaMinima, type ComodoDoPrograma } from './programa'
@@ -157,7 +158,7 @@ function moldesSemHall(ctx: ContextoDaTentativa, alvo: (c: ComodoDoPrograma) => 
   const { W, H, ex, opcoes: o, sorte } = ctx
   const sala = ctx.comodos.find((c) => c.uso === 'salaDeEstar') ?? ctx.comodos[0]
   const resto = ctx.comodos.filter((c) => c !== sala)
-  const wc = o.larguraDoCorredor
+  const wc = larguraDoCorredorEm(o, W * H)
   const itemDaSala = itemDe(sala, alvo(sala), o)
   const DfEstimada = (alvo(sala) + resto.filter(ehFrente).reduce((s, c) => s + alvo(c), 0)) / W
   const temPrivado = resto.some((c) => c.lugar === 'privado')
@@ -191,7 +192,7 @@ function moldesComHall(ctx: ContextoDaTentativa, hall: ComodoDoPrograma, alvo: (
   const { W, H, ex, opcoes: o, sorte } = ctx
   const resto = ctx.comodos.filter((c) => c !== hall)
   const hd = funduraDoHall(o)
-  const wc = o.larguraDoCorredor
+  const wc = larguraDoCorredorEm(o, W * H)
   const DfEstimada = resto.filter(ehFrente).reduce((s, c) => s + alvo(c), 0) / (W - LARGURA_DO_HALL)
   const saida: Molde[] = []
   for (const hx0 of xsDoHall(W, ex)) {
@@ -215,7 +216,7 @@ function moldesDoHallCentral(ctx: ContextoDaTentativa, alvo: (c: ComodoDoProgram
   const hall = ctx.comodos.find((c) => c.uso === 'hall') ?? comodoDeCirculacao('hall', o, W * H)
   const resto = ctx.comodos.filter((c) => c !== hall)
   const hd = funduraDoHall(o)
-  const wc = o.larguraDoCorredor
+  const wc = larguraDoCorredorEm(o, W * H)
   const temPrivado = resto.some((c) => c.lugar === 'privado')
   const DfEstimada = resto.filter(ehFrente).reduce((s, c) => s + alvo(c), 0) / (W - LARGURA_DO_HALL)
   const saida: Molde[] = []
@@ -261,7 +262,7 @@ function moldesDoHallCentral(ctx: ContextoDaTentativa, alvo: (c: ComodoDoProgram
  */
 function moldesEmT(ctx: ContextoDaTentativa, Df: number, doHall: ComodoPosto, haste: Ret, barra: Ret, passagens: readonly number[], hx0: number, base: number): Molde[] {
   const { W, H, opcoes: o, sorte } = ctx
-  const wc = o.larguraDoCorredor
+  const wc = larguraDoCorredorEm(o, W * H)
   const fundo = H - Df - wc
   if (fundo < FUNDURA_DOS_PRIVADOS) return []
   const saida: Molde[] = []
@@ -487,7 +488,8 @@ function repartirNasRegioes(regioes: readonly Regiao[], cs: readonly ComodoDoPro
 export function circulacaoEstimada(estrategia: EstrategiaDaPlanta, W: number, H: number, o: OpcoesResolvidas): number {
   if (estrategia === 'salao') return 0
   const haste = LARGURA_DO_HALL * FUNDURA_DO_HALL
-  return estrategia === 'corredorReto' ? Math.round(o.larguraDoCorredor * H * 0.6) : haste + LARGURA_DO_HALL * 2 + W * o.larguraDoCorredor
+  const largura = larguraDoCorredorEm(o, W * H)
+  return estrategia === 'corredorReto' ? Math.round(largura * H * 0.6) : haste + LARGURA_DO_HALL * 2 + W * largura
 }
 
 /** As regiões do molde viradas cômodos: a repartição e um treemap por região; `null` = este molde não deu. */

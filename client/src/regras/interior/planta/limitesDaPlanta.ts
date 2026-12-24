@@ -60,6 +60,10 @@ export const FAIXAS_DA_PLANTA = {
   /** O lado maior sobre o menor de cada cômodo; o corredor fica fora. */
   proporcaoMaxima: { minimo: 1.5, maximo: 3, padrao: 2 },
   larguraDoCorredor: { minimo: 1, maximo: 2, padrao: 1 },
+  /** Da casa com tantas casas por dentro em diante, o corredor tem 2 de largura (24/12/2026, item 9 do conselho). */
+  corredorLargoDesde: { minimo: 100, maximo: 1000, padrao: 200 },
+  /** O corredor de 1 casa de largura até tantas em linha reta: mais que isso é túnel. */
+  corredorEmLinha: { minimo: 5, maximo: 30, padrao: 8 },
   /** O corredor (e as partes dele) não passa desta porcentagem da casa. */
   corredorMaximo: { minimo: 5, maximo: 25, padrao: 15 },
   /** O corredor que o programa conta antes de existir planta, em porcentagem da casa (a 31x15: 35 casas). */
@@ -110,6 +114,8 @@ export interface OpcoesDaPlanta {
   readonly hallMaximo?: number
   readonly proporcaoMaxima?: number
   readonly larguraDoCorredor?: number
+  readonly corredorLargoDesde?: number
+  readonly corredorEmLinha?: number
   readonly corredorMaximo?: number
   readonly corredorEstimado?: number
   readonly larguraDaPorta?: number
@@ -139,6 +145,8 @@ export interface OpcoesResolvidas {
   readonly hallMaximo: number
   readonly proporcaoMaxima: number
   readonly larguraDoCorredor: number
+  readonly corredorLargoDesde: number
+  readonly corredorEmLinha: number
   readonly corredorMaximo: number
   readonly corredorEstimado: number
   readonly larguraDaPorta: number
@@ -198,6 +206,8 @@ export function opcoesDaPlanta(o: OpcoesDaPlanta = {}): OpcoesResolvidas {
     hallMaximo: inteiroNaFaixa(o.hallMaximo, F.hallMaximo),
     proporcaoMaxima: naFaixa(o.proporcaoMaxima, F.proporcaoMaxima),
     larguraDoCorredor: inteiroNaFaixa(o.larguraDoCorredor, F.larguraDoCorredor),
+    corredorLargoDesde: inteiroNaFaixa(o.corredorLargoDesde, F.corredorLargoDesde),
+    corredorEmLinha: inteiroNaFaixa(o.corredorEmLinha, F.corredorEmLinha),
     corredorMaximo: naFaixa(o.corredorMaximo, F.corredorMaximo),
     corredorEstimado: naFaixa(o.corredorEstimado, F.corredorEstimado),
     larguraDaPorta: inteiroNaFaixa(o.larguraDaPorta, F.larguraDaPorta),

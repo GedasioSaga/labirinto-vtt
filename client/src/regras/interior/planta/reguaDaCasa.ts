@@ -1,3 +1,4 @@
+import { casasEstreitas, maiorReta } from './larguraDoCorredor'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { arestaDaGrade, casasDaArestaNaGrade } from './arestaDaGrade'
 import { faixaDaArea, riquezaDoTamanho } from './areaDoComodo'
@@ -16,6 +17,8 @@ export type RegraDaCasa =
   | 'salaMenor'
   | 'tripa'
   | 'corredor'
+  | 'corredorEstreito'
+  | 'corredorTunel'
   | 'semPorta'
   | 'banheiroNoLugarErrado'
   | 'quartoNaEntrada'
@@ -32,6 +35,8 @@ export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
   salaMenor: 'a sala menor que um quarto',
   tripa: 'cômodo comprido e estreito',
   corredor: 'o corredor come a casa',
+  corredorEstreito: 'casa grande com corredor em que duas pessoas não se cruzam',
+  corredorTunel: 'corredor de uma casa de largura comprido demais',
   semPorta: 'cômodo sem porta, ou só por dentro de outro que não é passagem',
   banheiroNoLugarErrado: 'banheiro que abre para a cozinha ou para a sala',
   quartoNaEntrada: 'quarto colado à porta da rua',
@@ -61,6 +66,9 @@ export const NUMEROS_DA_CASA = {
   salaDoQuarto: 1,
   /** Regra 8, circulação mínima: o corredor e a entrada até esta parte da casa (PALPITE). */
   corredorAte: 0.15,
+  /** Item 9 do conselho: desta área por dentro em diante o corredor tem 2 casas; abaixo, 1, até `corredorEmLinha` em reta. */
+  corredorLargoDesde: 200,
+  corredorEmLinha: 8,
   /** Regra 6: a cozinha até tantas casas andadas de onde se come, e a despensa até tantas da cozinha (9 m; PALPITE). */
   pertoAte: 6,
   /** Regra 7: a porta do quarto a pelo menos tantas casas andadas da porta da rua (PALPITE). */
@@ -112,6 +120,11 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
   }
   const circulacao = areas.reduce((s, a, k) => s + (CIRCULACAO.has(usos[k]) ? a : 0), 0) / total
   if (circulacao > N.corredorAte) saida.push({ regra: 'corredor', numero: circulacao })
+  const doCorredor = planta.comodos.filter((c) => c.comodo.uso === 'corredor').flatMap((c) => c.casas)
+  const passagem = new Set(planta.comodos.filter((c) => CIRCULACAO.has(c.comodo.uso)).flatMap((c) => c.casas))
+  const estreitas = casasEstreitas(doCorredor, passagem, colunas)
+  if (total >= N.corredorLargoDesde && estreitas > 0) saida.push({ regra: 'corredorEstreito', uso: 'corredor', numero: estreitas })
+  if (total < N.corredorLargoDesde && estreitas > 0 && maiorReta(doCorredor, colunas) > N.corredorEmLinha) saida.push({ regra: 'corredorTunel', uso: 'corredor', numero: maiorReta(doCorredor, colunas) })
 
   // Por onde se passa: as portas e as bocas sem parede.
   const dono = new Map<number, number>()
