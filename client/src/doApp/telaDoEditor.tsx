@@ -53,6 +53,7 @@ import { PAUSE_NPCS_SHORTCUT } from '../lib/keymap'
 import { fundoTrazSegredo, type MapImageExporter } from '../lib/mapImageExport'
 import { PixiCanvas } from '../pixi/PixiCanvas'
 import type { Bounds } from '../pixi/world'
+import { ParaPosicionarNoEditor } from '../preludio/mesa/ParaPosicionarNoEditor'
 import { sceneMaps } from '../stores/adventureStore'
 import type { AdventureState } from '../stores/aventura/estado'
 import type { MapStoreState } from '../stores/mapa/estado'
@@ -517,6 +518,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       {/* CANHÃO QUE ATIRA (ideia 18): a mira do canhão pego, a bala, a queda e a carta do tiro. */}
       <CanhaoNoEditor hostBridgeRef={hostBridgeRef} />
       <JanelasDaMesaNoEditor />
+      {/* A MOLDURA VIRA MAPA: o que veio da moldura do Prelúdio com este mapa e ainda falta pôr nele. */}
+      <ParaPosicionarNoEditor />
     </div>
   )
 }

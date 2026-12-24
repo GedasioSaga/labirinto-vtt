@@ -19,6 +19,7 @@ import { porSecaoNaMesa, porVerbeteNaMesa } from './porNaMesa'
 import { lerCenarioAgora, type FimDoLerAgora } from '../../stores/mesaDoPino'
 import type { LigaCena } from '../../lib/preparo/tipos'
 import type { Pin } from '../../types/map'
+import { fazerMapa } from './mapaQueNasce'
 import { gravarFichaPelaMesa } from './verbeteNaMesa'
 import {
   idDoMapaParaOFio,
@@ -343,15 +344,17 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
       case 'por-verbete':
         void porVerbeteNaMesa(pedido.pedido, pedido.fonte, pedido.como, pedido.ficha).then((motivo) => contarOPor(pedido.pedido, motivo))
         return
-      case 'gravar-ficha': {
-        const numero = pedido.pedido
-        void gravarFichaPelaMesa(pedido.pastaId, pedido.personagem).then((motivo) =>
-          enviar({ tipo: 'resposta', pedido: numero, ok: motivo === null, motivo: motivo === null ? null : motivoParaOFio(motivo) }),
-        )
+      case 'gravar-ficha':
+        void gravarFichaPelaMesa(pedido.pastaId, pedido.personagem).then((motivo) => responder(pedido.pedido, motivo))
         return
-      }
+      case 'fazer-mapa':
+        void fazerMapa(pedido.mapa).then((motivo) => responder(pedido.pedido, motivo))
+        return
     }
   }
+
+  /** O que a mesa gravou a pedido do Prelúdio, ou o motivo de não gravar. */
+  const responder = (pedido: number, motivo: string | null) => enviar({ tipo: 'resposta', pedido, ok: motivo === null, motivo: motivo === null ? null : motivoParaOFio(motivo) })
 
   /** O "Pôr no mapa" preparado (`porNaMesa.ts`): esperando o clique do mestre, ou o motivo da recusa. */
   const contarOPor = (pedido: number, motivo: string | null) => {

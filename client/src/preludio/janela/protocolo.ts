@@ -3,7 +3,8 @@ import { idDoPreparoValido } from '../../lib/preparo/disco'
 import { ehRegistro } from '../../lib/preparo/molde'
 import { idDePastaValido } from '../../lib/pastasDeMapas'
 import { personagemDoArquivo, type Personagem } from '../../lib/personagem'
-import type { LigaCena, LigaFicha } from '../../lib/preparo/tipos'
+import { midiaDoPacote } from '../../lib/preparo/pacoteDoJogador'
+import type { LigaCena, LigaFicha, TipoDeVerbete } from '../../lib/preparo/tipos'
 import type { RespostaDoNaoSalvo } from '../mesa/ponte'
 
 /**
@@ -95,6 +96,23 @@ export type ComoVaiAoMapa = 'token' | 'item' | 'lugar'
 /** Como a seção entra no mapa: "!" (cenário, para ler) ou "?" (fala ou pista). P4/P5 dão papel próprio a cada um. */
 export type TipoParaOMapa = 'exclamacao' | 'interrogacao'
 
+/** Como cada tipo de verbete vai inteiro ao mapa; os outros tipos, só pelas seções. */
+export const COMO_DO_TIPO: Partial<Record<TipoDeVerbete, ComoVaiAoMapa>> = { personagem: 'token', item: 'item', lugar: 'lugar' }
+
+/**
+ * O MAPA QUE NASCE DE UMA MOLDURA (P6). A chave vem de quem pede: o pedido
+ * repetido (a mesa demorou e o mestre clicou de novo) acha o mapa já feito, e
+ * não faz outro. O que vai ser posto nele NÃO vai aqui: fica no Prelúdio.
+ */
+export interface PedidoDeMapa {
+  readonly chave: string
+  readonly nome: string
+  /** A pasta de mapas onde ele nasce: uma que existe, uma nova com este nome, ou nenhuma. */
+  readonly pasta: { readonly id: string } | { readonly nova: string } | null
+  /** A imagem da moldura que vira o fundo (`midia/…`). */
+  readonly fundo: string | null
+}
+
 /** O andamento de um "Pôr no mapa": a mesa espera o clique, pôs, desistiu ou recusou. */
 export type AndamentoDoPor = 'esperando' | 'posto' | 'cancelado' | 'recusado'
 
@@ -131,6 +149,8 @@ export type PedidoDoPreludio =
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'por-verbete'; readonly pedido: number; readonly fonte: VerbeteParaOMapa; readonly como: ComoVaiAoMapa; readonly ficha: LigaFicha | null }
   /** E3 "Virar NPC": a ficha nova (ou a mesma, pelo id) entra na pasta pela mesa, que é quem tem a cópia aberta. Responde com `resposta`. */
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'gravar-ficha'; readonly pedido: number; readonly pastaId: string; readonly personagem: Personagem }
+  /** P6 "Fazer um mapa daqui": a mesa cria e salva o mapa, sem abrir nada. Responde com `resposta`. */
+  | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'fazer-mapa'; readonly pedido: number; readonly mapa: PedidoDeMapa }
 
 export type RecadoDaMesa =
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'estado'; readonly estado: EstadoDaMesa }
@@ -211,6 +231,8 @@ export function lerAlvoNaMesa(valor: unknown): LigaCena | null {
   return idDoMapaValido(pinoId) ? { chave, sceneId, pinoId } : null
 }
 
+const CHAVE_DE_MAPA_NOVO = /^map_[0-9a-f-]{36}$/
+
 /** Teto da lista "Na mesa" (um mapa com mais pinos ligados que isso manda os primeiros). */
 export const NA_MESA_MAX = 500
 
@@ -247,6 +269,19 @@ function lerLigaFicha(valor: unknown): LigaFicha | null | undefined {
   if (!ehRegistro(valor)) return undefined
   const { pastaId, personagemId } = valor
   return idDePastaValido(pastaId) && idDoMapaValido(personagemId) ? { pastaId, personagemId } : undefined
+}
+
+/** O mapa que o Prelúdio pede. A chave é a que o próprio app dá aos mapas: nenhuma outra vira nome de pasta no disco. */
+export function lerPedidoDeMapa(valor: unknown): PedidoDeMapa | null {
+  if (!ehRegistro(valor)) return null
+  const { chave, nome, pasta, fundo } = valor
+  if (typeof chave !== 'string' || !CHAVE_DE_MAPA_NOVO.test(chave) || !nomeValido(nome, NOME_MAX)) return null
+  const midia = midiaDoPacote(fundo)
+  if (fundo !== null && midia === null) return null
+  if (pasta === null) return { chave, nome, pasta, fundo: midia }
+  if (!ehRegistro(pasta)) return null
+  if (idDePastaValido(pasta.id)) return { chave, nome, pasta: { id: pasta.id }, fundo: midia }
+  return nomeValido(pasta.nova, NOME_MAX) ? { chave, nome, pasta: { nova: pasta.nova }, fundo: midia } : null
 }
 
 function lerItemNaMesa(valor: unknown): ItemNaMesa | null {
@@ -326,6 +361,10 @@ export function lerPedidoDoPreludio(dado: unknown, sessao: string): PedidoDoPrel
       // A ficha passa pela MESMA leitura do disco (`personagemDoArquivo`): o que não é ficha não entra na pasta.
       const personagem = personagemDoArquivo(dado.personagem)
       return personagem === null || !idDePastaValido(dado.pastaId) || !numeroValido(dado.pedido) ? null : { ...envelope, tipo: 'gravar-ficha', pedido: dado.pedido, pastaId: dado.pastaId, personagem }
+    }
+    case 'fazer-mapa': {
+      const mapa = lerPedidoDeMapa(dado.mapa)
+      return mapa === null || !numeroValido(dado.pedido) ? null : { ...envelope, tipo: 'fazer-mapa', pedido: dado.pedido, mapa }
     }
     default:
       return null

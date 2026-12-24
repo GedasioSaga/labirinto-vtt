@@ -130,6 +130,29 @@ export const INDICE_DO_PREPARO = objeto({
    * opcional novo: o formato fica, e o app de antes o devolve igual ao salvar.
    */
   sessoesDosMapas: opcional(lista(objeto({ chave: texto(), sessaoId: texto() }))),
+  /**
+   * O MAPA DE CADA MOLDURA (24/12/2026, `lib/preparo/mapaDaMoldura.ts`): qual
+   * mapa nasceu de qual moldura de qual quadro, e os verbetes dela que o mestre
+   * ainda quer pôr nele. Ausente = nenhum. Campo opcional novo: o formato fica.
+   */
+  mapasDasMolduras: opcional(
+    lista(
+      objeto({
+        chave: texto(),
+        quadroId: texto(),
+        /** O id da forma no tldraw (`shape:…`). */
+        molduraId: texto(),
+        /** O nome da moldura quando o mapa nasceu: diz de onde ele veio, mesmo sem ela. */
+        moldura: texto(),
+        /** Os verbetes da lista "Para posicionar". */
+        itens: lista(texto()),
+        /** Os que o mestre tirou da lista: abrir o mapa pela moldura não os traz de volta. */
+        foraDaLista: opcional(lista(texto())),
+        /** A imagem da moldura que virou o fundo do mapa: a miniatura a mostra. */
+        fundo: opcional(texto()),
+      }),
+    ),
+  ),
 })
 
 // ─── Verbete: verbetes/<id>.json ─────────────────────────────────────────────

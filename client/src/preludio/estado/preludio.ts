@@ -6,6 +6,7 @@ import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { comRevelacoes, reveladoVazio, type MudancaDeRevelacao } from '../../lib/preparo/revelado'
 import { indiceComAsPastas } from '../../lib/preparo/pastasDeVerbetes'
 import { comSessaoDoMapa, sessoesDosMapasDe, type SessoesDosMapas } from '../../lib/preparo/sessaoDoMapa'
+import { comAListaMudada, comMapaDaMoldura, mapasDasMoldurasDe, type MapaDaMoldura, type MudancaNaLista } from '../../lib/preparo/mapaDaMoldura'
 import { comEvento, semEvento, tempoVazio } from '../../lib/preparo/sessoes'
 import { ARQUIVO_DO_INDICE, type Campanha, type Evento, type IndiceDoPreparo, type PastaDeVerbetes, type Revelado, type Tempo, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
 import { registrarSalvarAoFechar } from '../aoFechar'
@@ -100,6 +101,8 @@ interface EstadoDoPreludio {
   emJogo: string | null
   /** A sessão que o mestre escolheu para cada mapa, do índice (`lib/preparo/sessaoDoMapa.ts`). */
   sessoesDosMapas: SessoesDosMapas
+  /** Os mapas que nasceram de molduras dos quadros, com a lista "Para posicionar" de cada um. */
+  mapasDasMolduras: readonly MapaDaMoldura[]
   verbetes: ReadonlyMap<string, Verbete>
   /** Id → por que abre só para leitura. */
   soLeitura: ReadonlyMap<string, string>
@@ -170,6 +173,9 @@ interface EstadoDoPreludio {
    * o motivo quando não gravou.
    */
   ligarSessaoAoMapa: (chave: string, sessaoId: string | null) => Promise<string | null>
+  /** O mapa que nasceu de uma moldura, ligado também à sessão dela. Devolve o motivo quando não gravou, como as duas abaixo. */
+  guardarMapaDaMoldura: (novo: MapaDaMoldura, sessaoId: string | null) => Promise<string | null>
+  mudarListaDoMapa: (chave: string, mudanca: MudancaNaLista) => Promise<string | null>
   /**
    * PASTAS DE VERBETES (E3): troca a lista na memória na hora e grava o índice
    * pelo salvar automático (o mesmo rodapé e o mesmo "Tentar de novo" dos
@@ -201,8 +207,8 @@ function motivo(erro: unknown): string {
 }
 
 /** O que a loja guarda do índice, fora as pastas (que esta janela pode ter mudado e ainda não gravado). */
-function doIndice(indice: IndiceDoPreparo | null): Pick<EstadoDoPreludio, 'campanhas' | 'emJogo' | 'sessoesDosMapas'> {
-  return { campanhas: indice?.campanhas ?? [], emJogo: indice?.emJogo ?? null, sessoesDosMapas: sessoesDosMapasDe(indice) }
+function doIndice(indice: IndiceDoPreparo | null): Pick<EstadoDoPreludio, 'campanhas' | 'emJogo' | 'sessoesDosMapas' | 'mapasDasMolduras'> {
+  return { campanhas: indice?.campanhas ?? [], emJogo: indice?.emJogo ?? null, sessoesDosMapas: sessoesDosMapasDe(indice), mapasDasMolduras: mapasDasMoldurasDe(indice) }
 }
 
 function campanhaGuardada(): string | null {
@@ -645,6 +651,7 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
   pastas: [],
   emJogo: null,
   sessoesDosMapas: new Map(),
+  mapasDasMolduras: [],
   verbetes: new Map(),
   soLeitura: new Map(),
   avisos: [],
@@ -882,6 +889,14 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
 
   ligarSessaoAoMapa(chave, sessaoId) {
     return mudarOIndice('a sessão deste mapa', (indice) => comSessaoDoMapa(indice, chave, sessaoId))
+  },
+
+  guardarMapaDaMoldura(novo, sessaoId) {
+    return mudarOIndice('o mapa desta moldura', (indice) => comMapaDaMoldura(indice, novo, sessaoId))
+  },
+
+  mudarListaDoMapa(chave, mudanca) {
+    return mudarOIndice('a lista deste mapa', (indice) => comAListaMudada(indice, chave, mudanca))
   },
 
   mudarPastas(pastas) {

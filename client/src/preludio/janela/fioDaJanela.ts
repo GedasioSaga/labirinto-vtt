@@ -14,6 +14,7 @@ import {
   type EstadoDaMesa,
   type ItemNaMesa,
   type MudancaNoPreparo,
+  type PedidoDeMapa,
   type SecaoParaOMapa,
   type TipoParaOMapa,
   type VerbeteParaOMapa,
@@ -36,6 +37,9 @@ export const PING_MS = 2000
 /** Quanto o "Virar NPC" espera a mesa gravar a ficha na pasta. */
 const ESPERA_DA_FICHA_MS = 15000
 export const MESA_NAO_GRAVOU_A_FICHA = 'A janela do mapa não respondeu a tempo. A ficha pode não ter sido gravada: confira na pasta.'
+/** Criar o mapa pode trazer uma imagem grande para o fundo. */
+const ESPERA_DO_MAPA_NOVO_MS = 45_000
+export const MESA_NAO_FEZ_O_MAPA = 'A janela do mapa não respondeu a tempo, e o mapa pode não ter nascido. Clique de novo: se ele já existir, não nasce outro.'
 export const VIVA_MS = 6000
 /** Quanto o link espera a mesa abrir o mapa: a leitura, a tela do editor e a cena (`irParaAMesa.ts`) cabem aqui. */
 const ESPERA_DO_MAPA_MS = 30_000
@@ -75,6 +79,8 @@ export interface FioDoPreludio {
   porVerbete(fonte: VerbeteParaOMapa, como: ComoVaiAoMapa, ficha: LigaFicha | null): number
   /** E3 "Virar NPC": a mesa grava a ficha na pasta. `null` = gravou; senão, o motivo. */
   gravarFicha(pastaId: string, personagem: Personagem): Promise<string | null>
+  /** P6 "Fazer um mapa daqui": a mesa cria e salva o mapa. `null` = está no disco; senão, o motivo. */
+  fazerMapa(mapa: PedidoDeMapa): Promise<string | null>
   /** "Ler agora" (P4): a mesa lê o "!" para todos da cena dele e responde com `resposta` (o aviso, se não deu). */
   lerAgora(alvo: LigaCena): void
   desligar(): void
@@ -87,13 +93,28 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
   let viva = false
   let n = 0
   let pedidos = 0
-  /** Os "gravar-ficha" esperando a `resposta` da mesa, pelo número do pedido. */
-  const esperandoFicha = new Map<number, (motivo: string | null) => void>()
+  /** Os "gravar-ficha" e os "fazer-mapa" esperando a `resposta` da mesa, pelo número do pedido. */
+  const esperandoGravar = new Map<number, { readonly responder: (motivo: string | null) => void; readonly semResposta: string; readonly semMotivo: string }>()
   /** Os "ir-a-mesa" esperando a mesa abrir o mapa. */
   const esperandoMapa = new Map<number, (abertura: Abertura) => void>()
 
   const enviar = (corpo: CorpoDoPedido) => {
     if (ligado) deps.canal.enviar(pedidoDoPreludio(deps.sessao, corpo))
+  }
+  /** Pede algo que a mesa grava e espera a resposta, com prazo. `null` = gravou. */
+  const pedirQueGrave = (corpo: (pedido: number) => CorpoDoPedido, prazoMs: number, semResposta: string, semMotivo: string): Promise<string | null> => {
+    pedidos += 1
+    const pedido = pedidos
+    return new Promise((resolver) => {
+      const responder = (motivo: string | null) => {
+        clearTimeout(prazo)
+        esperandoGravar.delete(pedido)
+        resolver(motivo)
+      }
+      const prazo = setTimeout(() => responder(semResposta), prazoMs)
+      esperandoGravar.set(pedido, { responder, semResposta, semMotivo })
+      enviar(corpo(pedido))
+    })
   }
   const conferirVida = () => {
     const agoraViva = agora() - ultimoPong < VIVA_MS
@@ -124,10 +145,9 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
         deps.aoNaMesa(recado.itens)
         return
       case 'resposta': {
-        const daFicha = esperandoFicha.get(recado.pedido)
-        if (daFicha !== undefined) {
-          esperandoFicha.delete(recado.pedido)
-          daFicha(recado.ok ? null : (recado.motivo ?? 'A mesa não gravou a ficha.'))
+        const gravando = esperandoGravar.get(recado.pedido)
+        if (gravando !== undefined) {
+          gravando.responder(recado.ok ? null : (recado.motivo ?? gravando.semMotivo))
           return
         }
         const motivo = recado.ok ? null : (recado.motivo ?? 'A mesa não abriu este link.')
@@ -200,19 +220,10 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
       return pedidos
     },
     gravarFicha(pastaId, personagem) {
-      pedidos += 1
-      const pedido = pedidos
-      return new Promise<string | null>((resolver) => {
-        const prazo = setTimeout(() => {
-          esperandoFicha.delete(pedido)
-          resolver(MESA_NAO_GRAVOU_A_FICHA)
-        }, ESPERA_DA_FICHA_MS)
-        esperandoFicha.set(pedido, (motivo) => {
-          clearTimeout(prazo)
-          resolver(motivo)
-        })
-        enviar({ tipo: 'gravar-ficha', pedido, pastaId, personagem })
-      })
+      return pedirQueGrave((pedido) => ({ tipo: 'gravar-ficha', pedido, pastaId, personagem }), ESPERA_DA_FICHA_MS, MESA_NAO_GRAVOU_A_FICHA, 'A mesa não gravou a ficha.')
+    },
+    fazerMapa(mapa) {
+      return pedirQueGrave((pedido) => ({ tipo: 'fazer-mapa', pedido, mapa: { ...mapa, nome: nomeParaOFio(mapa.nome) } }), ESPERA_DO_MAPA_NOVO_MS, MESA_NAO_FEZ_O_MAPA, 'A mesa não criou o mapa.')
     },
     lerAgora(alvo) {
       pedidos += 1
@@ -220,8 +231,7 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
     },
     desligar() {
       ligado = false
-      for (const responder of esperandoFicha.values()) responder(MESA_NAO_GRAVOU_A_FICHA)
-      esperandoFicha.clear()
+      for (const { responder, semResposta } of [...esperandoGravar.values()]) responder(semResposta)
       for (const responder of [...esperandoMapa.values()]) responder({ t: 'falhou', motivo: MESA_SUMIU })
       clearInterval(relogio)
       pararDeOuvir()

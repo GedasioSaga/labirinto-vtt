@@ -24,6 +24,15 @@ import type { MapData, Pin, Token } from '../../types/map'
 import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
 
 vi.mock('../midia', () => ({ prepararMidia: vi.fn(async () => null), urlDaMidia: () => null }))
+const mapasFeitos = vi.hoisted(() => [] as unknown[])
+vi.mock('@tauri-apps/api/path', async (original) => ({ ...(await original<typeof import('@tauri-apps/api/path')>()), join: async (...partes: string[]) => partes.join('/') }))
+vi.mock('../../lib/fsDaJanela', async (original) => ({ ...(await original<typeof import('../../lib/fsDaJanela')>()), exists: async () => false }))
+vi.mock('../../lib/mapFileIO', async (original) => ({
+  ...(await original<typeof import('../../lib/mapFileIO')>()),
+  mapDirFor: async (id: string) => `maps/${id}`,
+  listSavedMaps: async () => [],
+  saveMapToAppData: async (mapa: unknown) => void mapasFeitos.push(mapa),
+}))
 
 const { usePreludio } = await import('../estado/preludio')
 const { verbeteNovo } = await import('../../lib/preparo/enciclopedia')
@@ -33,6 +42,8 @@ const { usePreludioNaMesa } = await import('../../stores/preludioNaMesaStore')
 const { pinoDaColocacao, terminarColocacao } = await import('../../stores/colocacaoDoPreludio')
 const { cravarPinoPeloGesto } = await import('../../stores/pinoPeloGesto')
 const { porSecaoNaMesa, porVerbeteNaMesa } = await import('../janela/porNaMesa')
+const { fazerMapa } = await import('../janela/mapaQueNasce')
+const { lerPedidoDeMapa } = await import('../janela/protocolo')
 const { contarMapaNaTela } = await import('./mapaNaTela')
 
 /** Uma sala por caminho, umas 260: folgado para a máquina cheia. */
@@ -76,9 +87,9 @@ const COMO_POR: Readonly<Record<ComoVaiAoMapa | TipoParaOMapa, () => Promise<voi
   exclamacao: () => porSecoes('exclamacao'),
   interrogacao: () => porSecoes('interrogacao'),
 }
-/** O que o Prelúdio pede à mesa: `põe` está em `COMO_POR`; `mostra` é o "Ler agora" (`showPin`); o resto não leva nada aos jogadores. */
-const PEDIDOS_DO_PRELUDIO: Readonly<Record<string, 'põe' | 'mostra' | 'nada'>> = {
-  'por-no-mapa': 'põe', 'por-verbete': 'põe', 'ler-agora': 'mostra',
+/** O que o Prelúdio pede à mesa: `põe` está em `COMO_POR`; `mostra` é o "Ler agora" (`showPin`); `mapa`, o que nasce de uma moldura, tem teste próprio; o resto não leva nada aos jogadores. */
+const PEDIDOS_DO_PRELUDIO: Readonly<Record<string, 'põe' | 'mostra' | 'mapa' | 'nada'>> = {
+  'por-no-mapa': 'põe', 'por-verbete': 'põe', 'ler-agora': 'mostra', 'fazer-mapa': 'mapa',
   ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada',
 }
 
@@ -129,6 +140,14 @@ it('os jeitos de pôr na mesa são os do código', () => {
   expect([...new Set(pedidos)].sort()).toEqual(Object.keys(PEDIDOS_DO_PRELUDIO).sort())
   // Todos foram para o mapa: 3 inteiros (o token, o item e o lugar) e 6 seções de cada tipo.
   expect([mapaPosto.tokens.length - 2, mapaPosto.pins.length + mapaPosto.props.length]).toEqual([1, 14])
+})
+
+it('o mapa que nasce de uma moldura não sabe quem falta posicionar', async () => {
+  // A lista da moldura fica no Prelúdio: nem quem a mandar no pedido a faz entrar no arquivo do mapa, que vai à exportação e ao recorte do jogador.
+  const pedido = lerPedidoDeMapa({ chave: 'map_00000000-0000-4000-8000-000000000009', nome: 'Praia', pasta: null, fundo: null, itens: ocultos.map((um) => um.id), moldura: OCULTOS.lugar.titulo })
+  expect(pedido === null ? 'pedido recusado' : await fazerMapa(pedido)).toBeNull()
+  expect(mapasFeitos).toHaveLength(1)
+  expect(JSON.stringify(mapasFeitos)).not.toMatch(/ISCA|vb-/)
 })
 
 // ─── A sala ──────────────────────────────────────────────────────────────────

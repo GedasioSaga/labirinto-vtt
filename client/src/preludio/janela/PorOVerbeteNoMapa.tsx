@@ -14,7 +14,7 @@ import { anotarFicha, useTiposDasFichasLigadas } from '../enciclopedia/tiposDasF
 import { lerPastaParaNpc, retratoDaMidia, VirarNpc } from '../enciclopedia/VirarNpc'
 import { cancelarPorVerbete, gravarFichaNaPasta, porVerbeteNoMapa, useMesaNaJanela } from './mesaNaJanela'
 import { SEM_RESPOSTA } from './NaMesaNoPreludio'
-import type { ComoVaiAoMapa } from './protocolo'
+import { COMO_DO_TIPO, type ComoVaiAoMapa } from './protocolo'
 
 /**
  * "PÔR NO MAPA" POR TIPO (E3 de 16/11/2026, tela 4 do protótipo aprovado):
@@ -25,8 +25,6 @@ import type { ComoVaiAoMapa } from './protocolo'
  * (o padrão, um clique), "Fazer a ficha antes" ou "Só o token, sem ficha".
  * O "Pôr no mapa" de cada seção (o "!" e o "?" de sempre) continua igual.
  */
-
-const COMO_DO_TIPO: Partial<Record<Verbete['tipo'], ComoVaiAoMapa>> = { personagem: 'token', item: 'item', lugar: 'lugar' }
 
 /** Este tipo de verbete vai inteiro ao mapa (os outros, só pelas seções). */
 export function oVerbeteVaiAoMapa(verbete: Verbete): boolean {

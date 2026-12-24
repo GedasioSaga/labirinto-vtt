@@ -8,7 +8,7 @@ import { cenasQueAbrem } from '../mesa/mapasDaSessao'
 import { perguntarQualMapa } from '../mesa/perguntas'
 import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
 import type { FioDoPreludio } from './fioDaJanela'
-import type { AndamentoDoPor, ComoVaiAoMapa, EstadoDaMesa, ItemNaMesa, SecaoParaOMapa, TipoParaOMapa, VerbeteParaOMapa } from './protocolo'
+import type { AndamentoDoPor, ComoVaiAoMapa, EstadoDaMesa, ItemNaMesa, PedidoDeMapa, SecaoParaOMapa, TipoParaOMapa, VerbeteParaOMapa } from './protocolo'
 
 /**
  * A MESA VISTA DE DENTRO DO PRELÚDIO (P2): o que a janela principal contou pelo
@@ -187,6 +187,12 @@ export async function gravarFichaNaPasta(pastaId: string, personagem: Personagem
   } catch (erro) {
     return erro instanceof Error ? erro.message : String(erro)
   }
+}
+
+/** O MAPA DE UMA MOLDURA (P6), criado e salvo por quem grava os mapas: a janela principal. `null` = está no disco; senão, o motivo. */
+export async function fazerMapaNaMesa(mapa: PedidoDeMapa): Promise<string | null> {
+  if (fio !== null) return fio.fazerMapa(mapa)
+  return (await import('./mapaQueNasce')).fazerMapa(mapa)
 }
 
 /** A lista com a ficha: no lugar da de mesmo id, ou no fim. */

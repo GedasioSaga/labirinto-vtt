@@ -36,6 +36,8 @@ import { cartoesPorVerbete, desenharSetasDasLigacoes, mostrarForma, pontasDaSeta
 import { PerguntaDaLigacao, type PerguntaDeLigacao } from './PerguntaDaLigacao'
 import { estaNaLixeira, mudancaDaImagem, PerguntaDaImagem, type DestinoDaImagem, type JaRetrato } from './PerguntaDaImagem'
 import { registrarAtalhosDoQuadro } from './atalhosDoQuadro'
+import { COMPONENTES_DO_QUADRO, QuadroDasMoldurasProvider, type QuadroDasMolduras } from './MoldurasComMapa'
+import { criarMontagemEmPartes } from './montagemEmPartes'
 import { ContarAEscolha } from './ContarAEscolha'
 import { preferenciasAoAbrir } from './temaDoQuadro'
 import { UTILS_DA_PLANTA, definirResolvedoresDaPlanta } from './planta'
@@ -63,6 +65,8 @@ import { definirQuadroAberto, focoFicaFora, MIME_DO_VERBETE, viraCartao } from '
  *   ligações), a pergunta "criar a ligação?" quando o mestre liga dois cartões
  *   com uma seta, a busca (Ctrl+K) achando cartões, a câmera que volta onde
  *   estava e o alvo vindo de uma citação no texto.
+ * - P5: o quadro grande entra em levas (`montagemEmPartes.ts`), e a gaveta só
+ *   depois dele.
  */
 
 export interface EditorDoQuadroProps {
@@ -260,6 +264,9 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   const recemCriado = useQuadros((estado) => estado.recemCriado === id)
   const [nome, setNome] = useState(quadro.nome)
   const [editor, setEditor] = useState<Editor | null>(null)
+  const [montagem] = useState(() => criarMontagemEmPartes(store))
+  /** Tudo o que o quadro tem já está na tela. */
+  const [inteiro, setInteiro] = useState(false)
   const [exportando, setExportando] = useState(false)
   const [resultado, setResultado] = useState<{ texto: string; falhou: boolean } | null>(null)
   const [gavetaAberta, setGavetaAberta] = useState(gavetaGuardada)
@@ -507,7 +514,9 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
       pararDeOuvir = montado.store.listen(agendar, { scope: 'document', source: 'user' })
     }
     setEditor(montado)
+    const pararMontagem = montagem.comecar(montado, () => setInteiro(true))
     return () => {
+      pararMontagem()
       const { x, y, z } = montado.getCamera()
       cameras.set(id, { x, y, z })
       pararAtalhos()
@@ -543,6 +552,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   const exportar = async (formato: FormatoDeExportacao) => {
     if (editor === null || exportando) return
     setExportando(true)
+    montagem.terminar()
     try {
       const caminho = await exportarQuadro(editor, nomeGravado.current, formato)
       if (caminho !== null) setResultado({ texto: `${formato.toUpperCase()} salvo em ${caminho}`, falhou: false })
@@ -614,9 +624,10 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
 
   // ─── A gaveta e a pergunta da seta ───
 
-  const chaveNoQuadro = useValue('verbetes no quadro', () => (editor === null || !gavetaAberta ? '' : [...cartoesPorVerbete(editor, verbetes).keys()].sort().join('\n')), [editor, gavetaAberta, verbetes])
+  const comGaveta = gavetaAberta && inteiro
+  const chaveNoQuadro = useValue('verbetes no quadro', () => (editor === null || !comGaveta ? '' : [...cartoesPorVerbete(editor, verbetes).keys()].sort().join('\n')), [editor, comGaveta, verbetes])
   const noQuadro = useMemo(() => new Set(chaveNoQuadro === '' ? [] : chaveNoQuadro.split('\n')), [chaveNoQuadro])
-  const faltam = useValue('setas que faltam', () => (editor === null || !gavetaAberta || somenteVer ? 0 : setasQueFaltam(editor, ligacoes.lista, verbetes)), [editor, gavetaAberta, somenteVer, ligacoes.lista, verbetes])
+  const faltam = useValue('setas que faltam', () => (editor === null || !comGaveta || somenteVer ? 0 : setasQueFaltam(editor, ligacoes.lista, verbetes)), [editor, comGaveta, somenteVer, ligacoes.lista, verbetes])
   const tipos = useMemo(() => tiposParaSugerir(ligacoes.lista), [ligacoes.lista])
 
   const escolherNaGaveta = (verbete: Verbete) => {
@@ -666,6 +677,12 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     editor?.focus()
     return null
   }
+
+  // A moldura que vira mapa (P6): o pedido e o selo moram dentro do tldraw, e o que eles sabem do quadro vem daqui.
+  const dasMolduras = useMemo<QuadroDasMolduras>(
+    () => ({ quadroId: id, quadro: { ...quadro, nome }, editavel: podePor, tela, avisar: (texto, falhou) => setResultado({ texto, falhou }) }),
+    [id, quadro, nome, podePor],
+  )
 
   const bloqueioDaLigacao = travado ? TRAVADO : ligacoes.bloqueio
 
@@ -849,7 +866,18 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
           onDragOverCapture={aoArrastarSobre}
           onDropCapture={aoSoltar}
         >
-          <Tldraw store={store} shapeUtils={UTILS_DO_QUADRO} assetUrls={ENDERECOS_DO_TLDRAW} licenseKey={CHAVE_DO_TLDRAW} autoFocus={!focoFicaFora()} onMount={aoMontar} />
+          <QuadroDasMoldurasProvider value={dasMolduras}>
+            <Tldraw
+              store={store}
+              shapeUtils={UTILS_DO_QUADRO}
+              components={COMPONENTES_DO_QUADRO}
+              assetUrls={ENDERECOS_DO_TLDRAW}
+              getShapeVisibility={montagem.visibilidade}
+              licenseKey={CHAVE_DO_TLDRAW}
+              autoFocus={!focoFicaFora()}
+              onMount={aoMontar}
+            />
+          </QuadroDasMoldurasProvider>
           {soltando && (
             <>
               <div ref={fantasma} className="pr-quadro__fantasma" aria-hidden="true" />
@@ -873,7 +901,9 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
             />
           )}
         </div>
-        {gavetaAberta && editor !== null && (
+        {/* O lugar da gaveta já nasce guardado: o quadro não muda de largura quando ela chega. */}
+        {gavetaAberta && editor !== null && !inteiro && <div className="pr-gaveta" aria-hidden="true" />}
+        {comGaveta && editor !== null && (
           <GavetaDeVerbetes
             id={ID_DA_GAVETA}
             campanhaId={quadro.campanhaId ?? campanhaDoFiltro}
