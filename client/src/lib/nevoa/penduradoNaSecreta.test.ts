@@ -30,6 +30,9 @@ const banheiro = (): MapData => ({
 
 const queElaRecebe = (map: MapData, props: Prop[]): string[] => filterMapForPlayer({ ...map, props }, 'ana', { ana: ['nara'] }, 1500).map.props.map((p) => p.id)
 
+/** Nara ao norte do banheiro. */
+const comNaraAoNorte = (map: MapData): MapData => ({ ...map, tokens: map.tokens.map((t) => ({ ...t, x: OESTE + 2 * G, y: NORTE - G })) })
+
 describe('sala secreta mobiliada na "Muita": nada dela chega à jogadora', () => {
   it('as peças ficam com o meio na sala, e o espelho posto dentro da parede só vai se olhar para o corredor', () => {
     let n = 0
@@ -41,5 +44,12 @@ describe('sala secreta mobiliada na "Muita": nada dela chega à jogadora', () =>
     // O corpo da parede de madeira tem 20 px: o meio 9 px para fora do eixo ainda é ela que o segura.
     const naParede = (id: string, rotation: number): Prop => ({ ...criarMovel('espelhoDeParede', { x: OESTE - 9, y: NORTE + 2 * G }, G, id), rotation })
     expect(queElaRecebe(banheiro(), [naParede('de dentro', 270), naParede('do corredor', 90)])).toEqual(['do corredor'])
+  })
+
+  // A segunda conferência: sem giro a frente é o sul, e na parede norte isso é para dentro da sala. O espelho que o mestre
+  // só arrastou para o lado de fora, sem girar, sumia da tela da jogadora.
+  it('o que o mestre pendura por fora sem girar segue à vista; o que tem o meio dentro da sala, não', () => {
+    const naNorte = (px: number): Prop => criarMovel('espelhoDeParede', { x: OESTE + 2 * G, y: NORTE - px }, G, `a ${px} px`)
+    expect(queElaRecebe(comNaraAoNorte(banheiro()), [6, 9, 12, 14, -6, -16].map(naNorte))).toEqual(['a 6 px', 'a 9 px', 'a 12 px', 'a 14 px'])
   })
 })
