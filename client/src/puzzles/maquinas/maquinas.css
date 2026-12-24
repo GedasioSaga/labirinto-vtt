@@ -42,7 +42,7 @@
 }
 
 /* Até a base chegar só o aviso aparece, e só se ela demorar: na rede de casa ninguém o vê. */
-.qmq.is-carregando > :not(.qmq-base) {
+.qmq.is-carregando {
   visibility: hidden;
 }
 
