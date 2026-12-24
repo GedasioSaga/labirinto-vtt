@@ -2,8 +2,8 @@ import { useEffect, useId, useState } from 'react'
 import type { MapData, Periodo } from '../types/map'
 import {
   ATALHOS_DA_NOITE,
-  PERIODOS,
   PERIODOS_AJUSTAVEIS,
+  PERIODO_NA_FRASE,
   ambienteDoPeriodo,
   atalhoDaNoiteAtual,
   lerPeriodo,
@@ -16,7 +16,7 @@ import {
 import { SCENE_VISION_CELLS_MAX } from '../lib/sceneVision'
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
-import { PERIODO_LABEL, VER_COMO_JOGADOR_HINT, estadoDaCenaAberta } from './PeriodoDaSessaoSection'
+import { PERIODO_LABEL, VER_COMO_JOGADOR_HINT } from './PeriodoDaSessaoSection'
 import { Toggle } from './Toggle'
 import { andarPelosRadios } from './grimorio/comum'
 
@@ -27,7 +27,6 @@ export interface AmbienteDaCenaControlsProps {
   /** O período da sessão (o da aventura; no mapa solto, o da sessão). */
   periodoDaSessao: Periodo
   cena: CenaDoAmbiente
-  onPeriodoFixoChange: (periodo: Periodo | undefined) => void
   onCorChange: (periodo: PeriodoConfiguravel, cor: string) => void
   /** Chamado a cada passo do arrasto: quem grava emenda os passos num Ctrl+Z só. */
   onForcaChange: (periodo: PeriodoConfiguravel, forca: number) => void
@@ -38,14 +37,6 @@ export interface AmbienteDaCenaControlsProps {
 }
 
 const PASSO_DA_FORCA = 0.05
-
-/** "Nenhum" no segmentado do período fixo: a cena segue a regra (externa ou interior). */
-const SEM_FIXO = 'nenhum'
-type EscolhaDoFixo = Periodo | typeof SEM_FIXO
-const ESCOLHAS_DO_FIXO: readonly { valor: EscolhaDoFixo; rotulo: string }[] = [
-  { valor: SEM_FIXO, rotulo: 'Nenhum' },
-  ...PERIODOS.map((periodo) => ({ valor: periodo, rotulo: PERIODO_LABEL[periodo] })),
-]
 
 /** Sem valor na visão do período: o que vale (a regra da L2). */
 const VISAO_SEM_VALOR: Record<PeriodoConfiguravel, string> = {
@@ -59,12 +50,12 @@ function porcento(forca: number): string {
   return `${Math.round(forca * 100)}%`
 }
 
-/** O que a ficha fechada diz: o atalho com que a noite casa (ou a força dela) e o período fixo. */
+/** O que a ficha fechada diz: o atalho com que a noite casa (ou a força dela) e o período em que a cena está presa. */
 export function resumoDoAmbiente(cena: CenaDoAmbiente): string {
   const atalho = ATALHOS_DA_NOITE.find((a) => a.id === atalhoDaNoiteAtual(cena))
   const noite = atalho?.rotulo ?? `Noite ${porcento(ambienteDoPeriodo(cena, 'noite').forca)}`
   const fixo = lerPeriodo(cena.periodoFixo)
-  return fixo === undefined ? noite : `${noite}, sempre ${fixo === 'dia' ? 'de dia' : fixo === 'tarde' ? 'à tarde' : 'à noite'}`
+  return fixo === undefined ? noite : `${noite}, sempre ${PERIODO_NA_FRASE[fixo]}`
 }
 
 /** O período que o painel abre ajustando: o da cena se for tarde ou noite; senão a noite, a que mais se mexe. */
@@ -75,19 +66,18 @@ function periodoInicial(cena: CenaDoAmbiente, sessao: Periodo): PeriodoConfigura
 
 /**
  * AMBIENTE DA CENA (Luz L4c, pedido D7 do usuário): como esta cena fica à
- * tarde e à noite. Em cima, o período fixo da cena (item (e) da L1) com a
- * frase do que ela mostra agora; no meio, Tarde ou Noite com cor, força e
- * visão em casas (e os atalhos da noite); embaixo, o que só o editor vê: a
- * prévia do período no mapa e "Ver como jogador" (o mesmo do painel Período).
+ * tarde e à noite. Em cima, Tarde ou Noite com cor, força e visão em casas
+ * (e os atalhos da noite); embaixo, o que só o editor vê: a prévia do período
+ * no mapa e "Ver como jogador" (o mesmo do painel Período). Prender a cena num
+ * período e soltar é no sol da barra (`LuzDaCenaRapida.tsx`, 24/12/2026).
  *
  * Os controles são os do painel de sempre (segmentado, amostra de cor com
  * pipeta, deslizante de `lb-range`, campo de número, interruptor). Cada
  * mudança vai ao mapa na hora e entra no Ctrl+Z (o App grava; ver
  * `stores/mapStore.ts`, "AMBIENTE DA CENA").
  */
-export function AmbienteDaCenaControls({ periodoDaSessao, cena, onPeriodoFixoChange, onCorChange, onForcaChange, onVisaoChange, onAtalho, onPadrao }: AmbienteDaCenaControlsProps) {
+export function AmbienteDaCenaControls({ periodoDaSessao, cena, onCorChange, onForcaChange, onVisaoChange, onAtalho, onPadrao }: AmbienteDaCenaControlsProps) {
   const id = useId()
-  const estadoId = `${id}-estado`
   const corId = `${id}-cor`
   const forcaId = `${id}-forca`
   const visaoId = `${id}-visao`
@@ -112,8 +102,6 @@ export function AmbienteDaCenaControls({ periodoDaSessao, cena, onPeriodoFixoCha
     if (previaLigada) setPrevia(periodo)
   }
 
-  const fixo = lerPeriodo(cena.periodoFixo)
-  const escolhaDoFixo: EscolhaDoFixo = fixo ?? SEM_FIXO
   const ambiente = ambienteDoPeriodo(cena, ajustando)
   const visao = visaoDoPeriodo(cena, ajustando)
   const atalhoAtual = atalhoDaNoiteAtual(cena)
@@ -131,32 +119,6 @@ export function AmbienteDaCenaControls({ periodoDaSessao, cena, onPeriodoFixoCha
 
   return (
     <div className="lb-ambiente">
-      <div className="lb-field">
-        <span className="lb-label" aria-hidden="true">
-          Período fixo
-        </span>
-        <div className="lb-seg" role="radiogroup" aria-label="Período fixo" aria-describedby={estadoId} onKeyDown={andarPelosRadios}>
-          {ESCOLHAS_DO_FIXO.map((opcao) => (
-            <button
-              key={opcao.valor}
-              type="button"
-              role="radio"
-              aria-checked={escolhaDoFixo === opcao.valor}
-              tabIndex={escolhaDoFixo === opcao.valor ? 0 : -1}
-              className="lb-seg__option"
-              onClick={() => onPeriodoFixoChange(opcao.valor === SEM_FIXO ? undefined : opcao.valor)}
-            >
-              {opcao.rotulo}
-            </button>
-          ))}
-        </div>
-        {/* `status`: trocar o fixo muda a frase, e o leitor de tela a lê sem roubar o foco. `--fixa`: é aviso de estado, não
-            explicação do controle; sem ela, as dicas do painel (`lib/dicaDoPainel.ts`) a escondiam num balão (L11). */}
-        <p id={estadoId} className="lb-field__hint lb-field__hint--fixa" role="status">
-          {estadoDaCenaAberta(periodoDaSessao, cena.externa === true, fixo)}
-        </p>
-      </div>
-
       <div className="lb-ambiente__grupo">
         <div className="lb-field">
           <span className="lb-label" aria-hidden="true">

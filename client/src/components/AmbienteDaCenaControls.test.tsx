@@ -1,6 +1,5 @@
 /**
- * AMBIENTE DA CENA (Luz L4c), o painel da página Cena: período fixo com a
- * frase do que a cena mostra, Tarde/Noite com cor, força e visão em casas,
+ * AMBIENTE DA CENA (Luz L4c), o painel da página Cena: Tarde/Noite com cor, força e visão em casas,
  * os atalhos da noite, e a prévia no mapa com "Ver como jogador" (só no
  * editor, nada vai ao arquivo nem ao jogador).
  */
@@ -9,7 +8,6 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { AmbienteDaCenaControls, resumoDoAmbiente, type AmbienteDaCenaControlsProps } from './AmbienteDaCenaControls'
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
-import { classificarDicas } from '../lib/dicaDoPainel'
 
 let container: HTMLDivElement
 let root: Root
@@ -29,7 +27,6 @@ afterEach(() => {
 
 function render(props: Partial<AmbienteDaCenaControlsProps> = {}) {
   const handlers = {
-    onPeriodoFixoChange: vi.fn(),
     onCorChange: vi.fn(),
     onForcaChange: vi.fn(),
     onVisaoChange: vi.fn(),
@@ -75,30 +72,6 @@ function mudar(campo: HTMLInputElement, valor: string) {
 }
 
 describe('AmbienteDaCenaControls', () => {
-  it('período fixo: Nenhum marcado na cena sem campo, e a frase diz o que ela mostra', () => {
-    const { onPeriodoFixoChange } = render({ cena: { externa: true }, periodoDaSessao: 'tarde' })
-    expect(radiosDe('Período fixo').map((r) => [r.textContent, r.getAttribute('aria-checked')])).toEqual([
-      ['Nenhum', 'true'],
-      ['Dia', 'false'],
-      ['Tarde', 'false'],
-      ['Noite', 'false'],
-    ])
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('Esta cena segue o período: agora está à tarde.')
-    act(() => radiosDe('Período fixo')[3].click())
-    expect(onPeriodoFixoChange).toHaveBeenCalledWith('noite')
-    act(() => radiosDe('Período fixo')[0].click())
-    expect(onPeriodoFixoChange).toHaveBeenLastCalledWith(undefined)
-  })
-
-  it('a frase do período fixo é aviso de estado: fica no fluxo, não vira balão das dicas do painel', () => {
-    // L11 (01/12/2026): a jornada task-luz-ambiente-da-cena não achava o `status` na página Cena; ligado ao grupo por
-    // aria-describedby, ele virava balão escondido (`classificarDicas`), e o leitor de tela não ouvia a troca.
-    render({ cena: { periodoFixo: 'noite' } })
-    const estado = container.querySelector<HTMLElement>('[role="status"]')
-    expect(estado?.textContent).toBe('Esta cena fica sempre à noite.')
-    expect(classificarDicas(container).sobDemanda.filter((dica) => dica === estado)).toEqual([])
-  })
-
   it('abre ajustando o período em que a cena está; senão, a noite', () => {
     render({ cena: { periodoFixo: 'tarde' } })
     expect(radiosDe('Ajustar').find((r) => r.getAttribute('aria-checked') === 'true')?.textContent).toBe('Tarde')

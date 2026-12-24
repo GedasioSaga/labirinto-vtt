@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import type { Periodo } from '../types/map'
 import { ambienteNoEscuro, PASSO_DO_ESCURO } from '../lib/luzDaCena'
 import { PERIODOS, ambienteDoPeriodo, lerPeriodo, periodoDaCena } from '../lib/periodo'
@@ -7,6 +7,7 @@ import { periodoDaSessao, useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
 import { PERIODO_LABEL } from './PeriodoDaSessaoSection'
+import { CenaPresaNoPeriodo } from './controleParado/CenaPresaNoPeriodo'
 import { Toggle } from './Toggle'
 import type { ComSaidaFilho } from './grimorio/ComSaida'
 import { andarPelosRadios } from './grimorio/comum'
@@ -21,11 +22,17 @@ export interface LuzDaCenaRapidaProps extends ComSaidaFilho {
   onPorLuz: () => void
 }
 
-const FRASE_DO_PERIODO: Readonly<Record<Periodo, string>> = {
-  dia: 'Esta cena fica de dia. Os jogadores veem o mapa claro.',
-  tarde: 'Esta cena fica à tarde. O fogo e as luzes clareiam um pouco.',
-  noite: 'Esta cena fica à noite. Longe do fogo e das luzes fica escuro.',
+const O_QUE_O_PERIODO_FAZ: Readonly<Record<Periodo, string>> = {
+  dia: 'Os jogadores veem o mapa claro.',
+  tarde: 'O fogo e as luzes clareiam um pouco.',
+  noite: 'Longe do fogo e das luzes fica escuro.',
 }
+
+/** Escolher um período aqui prende a cena nele: a frase avisa antes do clique. */
+const ATE_ESCOLHER = {
+  externa: 'Esta cena segue o Período do Grupo até você escolher um aqui. ',
+  interior: 'Esta cena é interior: fica de dia até você escolher um aqui. ',
+} as const
 
 function porcento(forca: number): string {
   return `${Math.round(forca * 100)}%`
@@ -53,6 +60,7 @@ export function LuzDaCenaRapida({ onClose, onPorLuz, saindo }: LuzDaCenaRapidaPr
   const forcaDicaId = `${id}-forca-dica`
   const verId = `${id}-ver`
   const raiz = useRef<HTMLDivElement>(null)
+  const periodos = useRef<HTMLDivElement>(null)
 
   const externa = useMapStore((s) => s.map.externa)
   const periodoFixo = useMapStore((s) => s.map.periodoFixo)
@@ -65,6 +73,20 @@ export function LuzDaCenaRapida({ onClose, onPorLuz, saindo }: LuzDaCenaRapidaPr
   // Abriu pelo botão: o foco entra no balão, para as setas valerem aqui.
   useEffect(() => {
     raiz.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus()
+  }, [])
+
+  // O teto do balão é o que sobra acima do botão, como no menu de variantes: com a barra em duas fileiras (janela de
+  // 1280 px), sem a medida ele passava do topo da janela e escondia o Dia, Tarde e Noite.
+  useLayoutEffect(() => {
+    const balao = raiz.current
+    if (!balao) return
+    const medir = () => {
+      const ancora = balao.offsetParent ?? balao
+      balao.style.setProperty('--lb-toolvariant-teto', `${Math.max(0, Math.round(ancora.getBoundingClientRect().top))}px`)
+    }
+    medir()
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
   }, [])
 
   // O Escape fecha o balão onde quer que o foco esteja (o mestre abre, clica num
@@ -83,7 +105,7 @@ export function LuzDaCenaRapida({ onClose, onPorLuz, saindo }: LuzDaCenaRapidaPr
 
   const cena = { externa, periodoFixo, ambientePorPeriodo }
   const periodo = periodoDaCena(cena, sessao)
-  const segueASessao = lerPeriodo(periodoFixo) === undefined
+  const preso = lerPeriodo(periodoFixo)
   const ambiente = periodo === 'dia' ? null : ambienteDoPeriodo(cena, periodo)
 
   const mudarForca = (forca: number) => {
@@ -104,7 +126,7 @@ export function LuzDaCenaRapida({ onClose, onPorLuz, saindo }: LuzDaCenaRapidaPr
       </h3>
 
       <div className="lb-field">
-        <div className="lb-seg" role="radiogroup" aria-labelledby={tituloId} aria-describedby={fraseId} onKeyDown={andarPelosRadios}>
+        <div ref={periodos} className="lb-seg" role="radiogroup" aria-labelledby={tituloId} aria-describedby={fraseId} onKeyDown={andarPelosRadios}>
           {PERIODOS.map((opcao) => (
             <button
               key={opcao}
@@ -121,9 +143,10 @@ export function LuzDaCenaRapida({ onClose, onPorLuz, saindo }: LuzDaCenaRapidaPr
         </div>
         {/* `status`: trocar o período muda a frase, e o leitor de tela a lê sem roubar o foco. */}
         <p id={fraseId} className="lb-field__hint" role="status">
-          {FRASE_DO_PERIODO[periodo]}
-          {segueASessao && externa === true ? ' Ela segue o período do Grupo até você escolher um aqui.' : ''}
+          {preso === undefined ? ATE_ESCOLHER[externa === true ? 'externa' : 'interior'] : ''}
+          {O_QUE_O_PERIODO_FAZ[periodo]}
         </p>
+        {preso !== undefined && <CenaPresaNoPeriodo preso={preso} externa={externa === true} controle={periodos} />}
       </div>
 
       <div className="lb-field">

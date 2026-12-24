@@ -44,7 +44,7 @@ export interface PaginaCenaProps {
   grid: GridControlsProps
   /** Leitura do "Mapa vivo" da cena e quem abre o "Configurar cena" nessa seção; ausente, a linha não aparece. */
   mapaVivo?: MapaVivoDaCena
-  /** "Ambiente da cena" (Luz L4c): tarde e noite desta cena e o período fixo; ausente, a ficha não aparece. */
+  /** "Ambiente da cena" (Luz L4c): tarde e noite desta cena; ausente, a ficha não aparece. */
   ambiente?: AmbienteDaCenaControlsProps
 }
 

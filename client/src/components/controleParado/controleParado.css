@@ -1,0 +1,17 @@
+/* O motivo e o botão que resolve, embaixo do controle parado (`ControleParado.tsx`). */
+.lb-parado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--lb-gr-filete-latao);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-brass-soft);
+}
+
+.lb-parado p {
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: var(--lb-font-leading-normal);
+}

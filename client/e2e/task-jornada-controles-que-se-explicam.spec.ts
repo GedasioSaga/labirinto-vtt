@@ -1,6 +1,7 @@
 // CONTROLES QUE SE EXPLICAM (24/12/2026): o controle que não vale agora diz ali o motivo e mostra o que resolve.
 // Um teste por controle, só de cliques, com o app inteiro do mestre a 1280x720 e uma jogadora na mesa:
 // 1) SONS: a sala fechada, a tela em que o som não tocou (com quem, até ela clicar) e o Repetir trocado no meio do som.
+// 2) SOL: escolher um período no botão Luz prende a cena; ele e o Período do Grupo dizem isso e a soltam ali.
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts); o áudio sai do disco de mentira do mestre e do `/sons/<id>` da
 // sala. Nenhum setState nem store direto.
@@ -13,6 +14,7 @@ import { serializeMap } from '../src/lib/mapFile'
 import { bibliotecaDeSonsVazia, comEfeitoNovo, serializarBiblioteca } from '../src/lib/sons/biblioteca'
 import type { MapData, Token } from '../src/types/map'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui, type RedeDeMentira } from './helpers/lanDeMentira'
+import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -170,4 +172,55 @@ test('Sons: a sala fechada, quem não ouviu e o Repetir no meio do som se dizem 
   await linha.getByRole('button', { name: `Repetir ${CHUVA} até parar` }).click()
   await expect(linha.getByText('Repetir desligado: vale no próximo toque.')).toBeVisible()
   await foto(mestre, '1-sons-repetir')
+})
+
+test('Sol: escolher um período prende a cena, e o botão Luz e o Grupo dizem isso e a soltam ali', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(240_000)
+  const rede = await abrirAMesa(mestre)
+  const ana = await aAnaEntra(mestre, rede, browser, baseURL)
+  const elaVe = (periodo: 'dia' | 'tarde' | 'noite'): Promise<void> => expect(ana.locator('.pp-estado')).toHaveAttribute('data-periodo', periodo, { timeout: ESPERA })
+  await elaVe('dia')
+
+  // A cena interior: o balão avisa antes de prender; solta, ela volta a ficar de dia.
+  const botaoLuz = mestre.getByRole('button', { name: 'Luz', exact: true })
+  const sol = mestre.getByRole('dialog', { name: 'Luz da cena' })
+  await botaoLuz.click()
+  await expect(sol.getByText('Esta cena é interior: fica de dia até você escolher um aqui.')).toBeVisible()
+  expect((await sol.boundingBox())?.y ?? -1, 'o balão começa dentro da janela').toBeGreaterThanOrEqual(0)
+  await sol.getByRole('radio', { name: 'Noite' }).click()
+  const presaDentro = sol.getByText('Esta cena está presa: fica sempre à noite. É interior: solta, volta a ficar de dia.')
+  await expect(presaDentro).toBeVisible()
+  await elaVe('noite')
+  await cabeNaPagina(presaDentro)
+  await foto(mestre, '2-sol-interior-presa')
+  await sol.getByRole('button', { name: 'Seguir o Período' }).click()
+  await expect(presaDentro, 'solta, o aviso sai').toHaveCount(0)
+  await expect(sol.getByRole('radio', { name: 'Dia' }), 'o foco fica na escolha').toBeFocused()
+  await elaVe('dia')
+
+  // A externa presa à tarde: a Noite do Grupo não chega à Ana, o Grupo diz por quê, e soltar ali a faz chegar.
+  await paginaDaMesa(mestre, 'Grupo')
+  const grupo = mestre.locator('#lb-rail-panel-room')
+  await grupo.getByRole('checkbox', { name: 'Cena externa' }).check()
+  await botaoLuz.click()
+  await expect(sol.getByText('Esta cena segue o Período do Grupo até você escolher um aqui.')).toBeVisible()
+  await sol.getByRole('radio', { name: 'Tarde' }).click()
+  await mestre.keyboard.press('Escape')
+  await grupo.getByRole('radiogroup', { name: 'Período' }).getByRole('radio', { name: 'Noite' }).click()
+  const presaFora = grupo.getByText('Esta cena está presa: fica sempre à tarde e não segue o Período do Grupo.')
+  await expect(presaFora).toBeVisible()
+  await elaVe('tarde')
+  await cabeNaPagina(presaFora)
+  await foto(mestre, '2-grupo-presa')
+  await foto(ana, '2-tela-da-ana-presa')
+  await grupo.getByRole('button', { name: 'Seguir o Período' }).click()
+  await expect(presaFora).toHaveCount(0)
+  await elaVe('noite')
+
+  // Um lugar só: o "Período fixo" saiu do Ambiente da página Cena.
+  await abrirPaginaDoLivro(mestre, 'Cena')
+  await mestre.getByRole('button', { name: /^Ambiente da cena/ }).click()
+  await expect(mestre.getByRole('radiogroup', { name: 'Ajustar' })).toBeVisible()
+  await expect(mestre.getByRole('radiogroup', { name: 'Período fixo' })).toHaveCount(0)
+  await foto(mestre, '2-ambiente-da-cena')
 })

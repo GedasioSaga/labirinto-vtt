@@ -79,6 +79,9 @@ describe('PeriodoDaSessaoSection', () => {
     render({ periodo: 'noite', externa: true })
     expect(estado()).toBe('Esta cena segue o período: agora está à noite.')
     render({ periodo: 'noite', externa: true, periodoFixo: 'tarde' })
-    expect(estado()).toBe('Esta cena fica sempre à tarde.')
+    // Presa, ela não segue estes botões: o motivo e o botão que solta ficam embaixo deles, uma vez só (24/12/2026).
+    expect(container.querySelector('.lb-periodo__estado')).toBeNull()
+    expect(container.querySelector('.lb-parado p')?.textContent).toBe('Esta cena está presa: fica sempre à tarde e não segue o Período do Grupo.')
+    expect(container.querySelector('.lb-parado button')?.textContent).toBe('Seguir o Período')
   })
 })

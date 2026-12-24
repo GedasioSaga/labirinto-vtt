@@ -1,7 +1,8 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useId, useRef } from 'react'
 import { FAIXAS_DA_SOMBRA, SOMBRAS_PADRAO } from '../../regras/sombra/leitura'
 import { useMapStore } from '../../stores/mapStore'
-import { Botao } from '../grimorio/Botao'
+import { SEGUIR_O_PERIODO, soltarACena } from '../controleParado/CenaPresaNoPeriodo'
+import { ControleParado } from '../controleParado/ControleParado'
 import { andarPelosRadios } from '../grimorio/comum'
 import { ReguaDaSombra, emPorCento } from '../livro/ReguaDaSombra'
 import { MODOS_NA_TELA } from './textosDoSol'
@@ -12,8 +13,7 @@ const TEXTOS = {
   ligarASombra: 'Ligar a sombra',
   interior: 'Esta cena é interior: fica sempre de dia, e a sombra não anda.',
   ligarExterna: 'Ligar Cena externa',
-  periodoFixo: 'Esta cena fica sempre no mesmo período, e a sombra não anda.',
-  soltarPeriodo: 'Tirar o período fixo',
+  periodoFixo: 'Esta cena está presa num período, e a sombra não anda.',
   paraOnde: 'Para onde a sombra cai',
   direcao: 'Direção',
   direcaoDeManha: 'Direção de manhã',
@@ -69,18 +69,6 @@ function Bussola({ rotuloId, graus, aoMudar }: { rotuloId: string; graus: number
   )
 }
 
-/** Por que nada muda no mapa, com a chave que resolve ao lado da frase. */
-function PorQueNaoMuda({ children, botao, aoLigar }: { children: ReactNode; botao: string; aoLigar: () => void }) {
-  return (
-    <div className="lb-sol__aviso">
-      <p role="status">{children}</p>
-      <Botao variante="latao" tamanho="p" onClick={aoLigar}>
-        {botao}
-      </Botao>
-    </div>
-  )
-}
-
 /**
  * O SOL DA CENA ABERTA: o jeito, para onde a sombra cai, o comprimento, a borda e a força (item 2 de 22/12/2026). Morava na
  * página Cena; desde 24/12/2026 é o miolo da janela "Sol e sombra" (`JanelaDoSol.tsx`). Cada arrasto de um deslizante é um
@@ -92,7 +80,6 @@ export function AjustesDoSol() {
   const periodoFixo = useMapStore((s) => s.map.periodoFixo !== undefined)
   const mudarSombras = useMapStore((s) => s.mudarSombras)
   const setOutdoor = useMapStore((s) => s.setOutdoor)
-  const setPeriodoFixo = useMapStore((s) => s.setPeriodoFixo)
   const direcaoId = useId()
   const modos = useRef<HTMLDivElement>(null)
   const ligada = salvas?.ligado === true
@@ -101,28 +88,22 @@ export function AjustesDoSol() {
   // "Pela hora" numa cena parada no tempo: sem dizer, parece defeito.
   const parada = ligada && peloRelogio && (periodoFixo || !externa)
 
-  /** O botão some junto com o aviso: o foco vai ao jeito escolhido, e não ao nada. */
-  const resolver = (acao: () => void) => () => {
-    acao()
-    requestAnimationFrame(() => modos.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus())
-  }
-
   return (
     <div className="lb-sol" data-sombra-do-sol={sol.modo}>
       {!ligada && (
-        <PorQueNaoMuda botao={TEXTOS.ligarASombra} aoLigar={resolver(() => mudarSombras({ ligado: true }))}>
+        <ControleParado botao={TEXTOS.ligarASombra} aoResolver={() => mudarSombras({ ligado: true })} controle={modos}>
           {TEXTOS.desligada}
-        </PorQueNaoMuda>
+        </ControleParado>
       )}
       {parada && periodoFixo && (
-        <PorQueNaoMuda botao={TEXTOS.soltarPeriodo} aoLigar={resolver(() => setPeriodoFixo(undefined))}>
+        <ControleParado botao={SEGUIR_O_PERIODO} aoResolver={soltarACena} controle={modos}>
           {TEXTOS.periodoFixo}
-        </PorQueNaoMuda>
+        </ControleParado>
       )}
       {parada && !periodoFixo && (
-        <PorQueNaoMuda botao={TEXTOS.ligarExterna} aoLigar={resolver(() => setOutdoor(true))}>
+        <ControleParado botao={TEXTOS.ligarExterna} aoResolver={() => setOutdoor(true)} controle={modos}>
           {TEXTOS.interior}
-        </PorQueNaoMuda>
+        </ControleParado>
       )}
       <fieldset className="lb-sol__ajustes" disabled={!ligada}>
         <div ref={modos} className="lb-seg" role="radiogroup" aria-label={TEXTOS.modo} onKeyDown={andarPelosRadios}>

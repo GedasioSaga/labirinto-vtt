@@ -39,7 +39,6 @@ export function propsDaCenaNoPainel(ctx: ContextoDaCenaNoPainel): PropsDaCenaNoP
     ambiente: {
       periodoDaSessao: periodoAtual,
       cena: map,
-      onPeriodoFixoChange: (periodo) => useMapStore.getState().setPeriodoFixo(periodo),
       onCorChange: (periodo, cor) => useMapStore.getState().setAmbienteDaCena(periodo, { cor }, `ambiente:${periodo}:cor`),
       onForcaChange: (periodo, forca) => liveSliderChange(`ambiente-forca-${periodo}`, () => useMapStore.getState().setAmbienteDaCenaLive(periodo, { forca })),
       onVisaoChange: (periodo, casas) => useMapStore.getState().setVisaoDoPeriodo(periodo, casas),

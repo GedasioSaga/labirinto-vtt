@@ -3,7 +3,7 @@
 //
 // COMO PROVA: o editor de verdade (vite, sem Tauri), um mapa grande (cobre a
 // tela inteira em qualquer câmera) posto na store, e gestos reais no painel:
-// o rádio "Período fixo: Noite", as setas e o arrasto do deslizante "Força",
+// a Noite do botão Luz da barra, as setas e o arrasto do deslizante "Força",
 // o Ctrl+Z. A tinta aplicada é lida do atributo que o tique do mapa de luz
 // escreve no quadro em que ela muda (`data-mapa-de-luz-tinta`, PixiCanvas);
 // o "um quadro" é contado por um laço de requestAnimationFrame da página.
@@ -86,9 +86,11 @@ test('mexer na força muda a tinta do mapa no quadro seguinte, e um Ctrl+Z desfa
   // Mapa sem campo, interior, sessão de dia: sem tinta.
   await expect(editor).toHaveAttribute('data-mapa-de-luz-tinta', 'nenhuma')
 
+  // Prender a cena num período é no botão Luz desde 24/12/2026: o Ambiente ficou com a cor, a força e a visão.
+  await page.getByRole('button', { name: 'Luz', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Luz da cena' }).getByRole('radio', { name: 'Noite' }).click()
+  await page.keyboard.press('Escape')
   const ficha = await abrirAmbiente(page)
-  await ficha.getByRole('radiogroup', { name: 'Período fixo' }).getByRole('radio', { name: 'Noite' }).click()
-  await expect(ficha.getByRole('status')).toHaveText('Esta cena fica sempre à noite.')
   // A noite padrão (85%) a 50% no editor.
   await expect(editor).toHaveAttribute('data-mapa-de-luz-tinta', /^noite [0-9a-f]{6} 0\.5$/)
   const antes = await editor.getAttribute('data-mapa-de-luz-tinta')

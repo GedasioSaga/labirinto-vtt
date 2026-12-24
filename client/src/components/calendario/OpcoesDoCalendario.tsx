@@ -34,7 +34,7 @@ export interface OpcoesDoCalendarioProps {
 function fraseDaCena(agenda: AgendaDaCampanha, map: MapData): string | null {
   const sol = horaDoSolDaAgenda(agenda)
   if (sol === null) return null
-  if (map.periodoFixo !== undefined) return 'Esta cena fica sempre no mesmo período, e a hora não muda nada nela. Isso se muda em Período fixo, no Ambiente da cena.'
+  if (map.periodoFixo !== undefined) return 'Esta cena fica sempre no mesmo período, e a hora não muda nada nela. Para mudar, aperte Seguir o Período no botão Luz da barra.'
   if (ceuDaCena(map, sol) === null) return 'Esta cena é interior, sempre de dia, e a hora não muda nada nela. Para mudar, ligue Cena externa: aba Grupo, em Período.'
   if (sombraAndaComAHora(map.sombras)) return 'Nesta cena a sombra do sol também anda com a hora.'
   return 'Nesta cena a sombra do sol fica parada. Para ela andar, ligue Sombra macia no chão na página Cena, em Sombras, com o Sol em Pela hora.'
@@ -53,7 +53,7 @@ export function OpcoesDoCalendario({ agenda, calendario, onGravar }: OpcoesDoCal
       <div className="lb-field">
         <Toggle label="A hora muda a luz" checked={calendario.mudaALuz === true} describedBy={luzId} onChange={ligar('mudaALuz')} />
         <p id={luzId} className="lb-field__hint">
-          Só nas cenas externas. As interiores e as de período fixo não mudam.
+          Só nas cenas externas. As interiores e as presas num período não mudam.
         </p>
         {/* `--fixa`: é estado desta cena, e não dica do controle (`lib/dicaDoPainel.ts` a esconderia num balão). */}
         {nestaCena !== null && <p className="lb-field__hint lb-field__hint--fixa">{nestaCena}</p>}

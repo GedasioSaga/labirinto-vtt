@@ -3,10 +3,14 @@
  * Escape só o fechava com o foco DENTRO dele. Com o foco em outro lugar (o
  * mestre abriu, clicou num campo do painel e apertou Esc) o balão ficava
  * aberto. Esc e clique fora fecham sempre, e o foco volta ao botão do sol.
+ *
+ * Escolher um período aqui prende a cena: o balão diz isso e solta ali mesmo (24/12/2026).
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createEmptyMap } from '../lib/mapFactory'
+import { useMapStore } from '../stores/mapStore'
 import { Toolbar } from './Toolbar'
 import type { ToolVariantBindings } from './ToolVariantMenu'
 
@@ -69,7 +73,32 @@ function abrirComOFocoFora(): HTMLInputElement {
   return campo
 }
 
+const balao = () => document.body.querySelector<HTMLElement>('.lb-luz-da-cena')
+const noBalao = (nome: string) => Array.from(balao()?.querySelectorAll('button') ?? []).find((b) => b.textContent === nome)
+
 describe('Toolbar: o balão "Luz da cena"', () => {
+  it('escolher um período prende a cena: o balão diz e "Seguir o Período" solta ali mesmo; a interior volta a ficar de dia', async () => {
+    act(() => useMapStore.getState().loadMap({ ...createEmptyMap('map_vale', 'Vale', 10, 10, 64), externa: true }))
+    act(() => botaoDoSol().click())
+    expect(balao()?.textContent).toContain('Esta cena segue o Período do Grupo até você escolher um aqui.')
+    expect(noBalao('Seguir o Período')).toBeUndefined()
+
+    act(() => noBalao('Noite')?.click())
+    expect(useMapStore.getState().map.periodoFixo).toBe('noite')
+    expect(balao()?.textContent).toContain('Esta cena está presa: fica sempre à noite e não segue o Período do Grupo.')
+    act(() => noBalao('Seguir o Período')?.click())
+    expect(useMapStore.getState().map.periodoFixo).toBeUndefined()
+    expect(noBalao('Seguir o Período')).toBeUndefined()
+    // O botão sumiu com o aviso: o foco fica na escolha, e não no nada.
+    await act(async () => void (await new Promise((pronto) => requestAnimationFrame(pronto))))
+    expect(document.activeElement?.textContent).toBe('Dia')
+
+    act(() => useMapStore.getState().setOutdoor(false))
+    expect(balao()?.textContent).toContain('Esta cena é interior: fica de dia até você escolher um aqui.')
+    act(() => noBalao('Tarde')?.click())
+    expect(balao()?.textContent).toContain('Esta cena está presa: fica sempre à tarde. É interior: solta, volta a ficar de dia.')
+  })
+
   it('o Escape fecha o balão mesmo com o foco fora dele, e o foco volta ao botão do sol', () => {
     const campo = abrirComOFocoFora()
     act(() => {

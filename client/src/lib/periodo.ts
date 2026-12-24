@@ -20,6 +20,9 @@ import type { CeuDaHora } from '../regras/calendario/tipos'
 
 export const PERIODOS: readonly Periodo[] = ['dia', 'tarde', 'noite']
 
+/** Como a frase da tela diz o período: "fica sempre à noite". */
+export const PERIODO_NA_FRASE: Readonly<Record<Periodo, string>> = { dia: 'de dia', tarde: 'à tarde', noite: 'à noite' }
+
 /** Sessão sem período, cena interior e valor que não se lê: dia. */
 export const PERIODO_PADRAO: Periodo = 'dia'
 

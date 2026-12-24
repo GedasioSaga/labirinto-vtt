@@ -1,8 +1,9 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { Periodo } from '../types/map'
-import { PERIODOS } from '../lib/periodo'
+import { PERIODOS, PERIODO_NA_FRASE } from '../lib/periodo'
 import { Toggle } from './Toggle'
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
+import { CenaPresaNoPeriodo } from './controleParado/CenaPresaNoPeriodo'
 import { LinhaDoSol } from './sol/LinhaDoSol'
 import { EscolhaDaHora } from './vida/EscolhaDaHora'
 
@@ -26,17 +27,13 @@ export interface VidaNaTrocaDaHora {
 
 export const PERIODO_LABEL: Readonly<Record<Periodo, string>> = { dia: 'Dia', tarde: 'Tarde', noite: 'Noite' }
 
-/** "de dia", "à tarde", "à noite": como a frase do estado da cena diz o período. */
-const PERIODO_NA_FRASE: Readonly<Record<Periodo, string>> = { dia: 'de dia', tarde: 'à tarde', noite: 'à noite' }
-
 export const PERIODO_HINT = 'Vale para as cenas externas. As outras cenas não mudam.'
 
 /** O mestre vê a tinta da tarde e da noite pela metade (D5); ligado, vê como os jogadores. */
 export const VER_COMO_JOGADOR_HINT = 'No mapa, a tarde e a noite aparecem pela metade. Ligado, você vê a cor inteira e só as luzes que os jogadores veem.'
 
-/** O que a cena ABERTA mostra aos jogadores agora, em uma frase. */
-export function estadoDaCenaAberta(periodo: Periodo, externa: boolean, periodoFixo: Periodo | undefined): string {
-  if (periodoFixo !== undefined) return `Esta cena fica sempre ${PERIODO_NA_FRASE[periodoFixo]}.`
+/** O que a cena ABERTA mostra aos jogadores agora, em uma frase. A presa num período já diz isso no aviso dela. */
+function estadoDaCenaAberta(periodo: Periodo, externa: boolean): string {
   if (externa) return `Esta cena segue o período: agora está ${PERIODO_NA_FRASE[periodo]}.`
   return 'Esta cena é interior: fica sempre de dia.'
 }
@@ -46,13 +43,15 @@ export function estadoDaCenaAberta(periodo: Periodo, externa: boolean, periodoFi
  * (rádios de botão, o mesmo segmentado do resto do painel; o marcado acende em
  * latão) e a marca de cena externa da cena ABERTA, com a frase do que ela
  * mostra agora. O período é um só para a aventura inteira; a marca é de cada
- * cena. Cena sem marca é interior e ignora a troca (decisão D1 do plano).
+ * cena. Cena sem marca é interior e ignora a troca (decisão D1 do plano). A cena aberta PRESA num período também a
+ * ignora: o aviso fica embaixo dos botões, com o "Seguir o Período" (24/12/2026).
  */
 export function PeriodoDaSessaoSection({ periodo, externa, periodoFixo, onPeriodoChange, onExternaChange, vida }: PeriodoDaSessaoSectionProps) {
   const headingId = useId()
   const hintId = useId()
   const estadoId = useId()
   const verComoJogadorId = useId()
+  const periodos = useRef<HTMLDivElement>(null)
   const comoJogador = useTintaNoEditor((estado) => estado.comoJogador)
   const setComoJogador = useTintaNoEditor((estado) => estado.setComoJogador)
   // A hora pedida que espera a resposta da pergunta da vida (R2.3).
@@ -71,7 +70,7 @@ export function PeriodoDaSessaoSection({ periodo, externa, periodoFixo, onPeriod
       <h3 id={headingId} className="lb-eyebrow">
         Período
       </h3>
-      <div className="lb-seg" role="radiogroup" aria-labelledby={headingId} aria-describedby={hintId}>
+      <div ref={periodos} className="lb-seg" role="radiogroup" aria-labelledby={headingId} aria-describedby={hintId}>
         {PERIODOS.map((opcao) => (
           <button key={opcao} type="button" role="radio" aria-checked={periodo === opcao} className="lb-seg__option" onClick={() => escolher(opcao)}>
             {PERIODO_LABEL[opcao]}
@@ -92,12 +91,15 @@ export function PeriodoDaSessaoSection({ periodo, externa, periodoFixo, onPeriod
       <p id={hintId} className="lb-field__hint">
         {PERIODO_HINT}
       </p>
+      {periodoFixo !== undefined && <CenaPresaNoPeriodo preso={periodoFixo} externa={externa} controle={periodos} />}
       <div className="lb-field">
-        <Toggle label="Cena externa" checked={externa} describedBy={estadoId} onChange={onExternaChange} />
+        <Toggle label="Cena externa" checked={externa} describedBy={periodoFixo === undefined ? estadoId : undefined} onChange={onExternaChange} />
         {/* `status`: trocar o período ou a marca muda a frase, e o leitor de tela a lê sem roubar o foco. */}
-        <p id={estadoId} className="lb-field__hint lb-periodo__estado" role="status">
-          {estadoDaCenaAberta(periodo, externa, periodoFixo)}
-        </p>
+        {periodoFixo === undefined && (
+          <p id={estadoId} className="lb-field__hint lb-periodo__estado" role="status">
+            {estadoDaCenaAberta(periodo, externa)}
+          </p>
+        )}
       </div>
       {/* O SOL (24/12/2026): da cena aberta, como a Cena externa; os ajustes abrem numa janela por cima do mapa. */}
       <LinhaDoSol />
