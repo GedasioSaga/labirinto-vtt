@@ -4,7 +4,7 @@ import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
 import { EscolhaDoJogo } from './EscolhaDoJogo'
 import { JanelaDoJogoDeMesa } from './JanelaDoJogoDeMesa'
 import { postosDoLeque } from './leque'
-import { botaoComTexto, clicar, montar } from './testeDaMesa'
+import { botaoComTexto, clicar, montar, trocar } from './testeDaMesa'
 
 const NOMES = ['Bia', 'Caio', 'Mestre']
 
@@ -13,22 +13,26 @@ function mesaCom(mao: string[], topo: string): EstadoUno {
   const e = uno.comecar(3, 7)
   const usadas = new Set([...mao, topo])
   const sobras = [...e.maos.flat(), ...e.monte, ...e.descarte].filter((c) => !usadas.has(c))
-  return { ...e, maos: [mao, sobras.slice(0, 7), sobras.slice(7, 14)], monte: sobras.slice(14), descarte: [topo], cor: 'verde', vez: 0, aPagar: 0, comprada: null, devendo: null, eventos: [] }
+  return { ...e, maos: [mao, sobras.slice(0, 7), sobras.slice(7, 14)], monte: sobras.slice(14), descarte: [topo], cor: 'verde', vez: 0, aPagar: 0, comprada: null, devendo: [], eventos: [] }
 }
 
-function telaDe(e: EstadoUno, lugar: number | null, extra: Partial<Parameters<typeof JanelaDoJogoDeMesa>[0]> = {}) {
-  const lances = lugar === null ? [] : uno.lancesValidos(e, lugar)
-  const estado: JogoDeMesaEstadoMessage = {
+function estadoDe(e: EstadoUno, lugar: number | null): JogoDeMesaEstadoMessage {
+  return {
     type: 'jogoDeMesa.estado',
     partida: 'p1',
     jogo: 'uno',
-    versao: 5,
+    versao: 5 + e.lancesFeitos,
     lugar,
     nomes: NOMES,
     vez: uno.vez(e),
     visao: JSON.parse(JSON.stringify(uno.visaoDoLugar(e, lugar))),
-    lances: JSON.parse(JSON.stringify(lances)),
+    lances: lugar === null ? [] : JSON.parse(JSON.stringify(uno.lancesValidos(e, lugar))),
   }
+}
+
+function telaDe(e: EstadoUno, lugar: number | null, extra: Partial<Parameters<typeof JanelaDoJogoDeMesa>[0]> = {}) {
+  const lances = lugar === null ? [] : uno.lancesValidos(e, lugar)
+  const estado = estadoDe(e, lugar)
   const onLance = vi.fn<(l: { indice: number }) => void>()
   const onDesistir = vi.fn()
   const onFechar = vi.fn()
@@ -51,6 +55,34 @@ describe('mesa de uno', () => {
     expect(onLance).toHaveBeenCalledTimes(1)
     clicar(botaoComTexto(tela, 'azul'))
     expect(lanceDe(1)).toEqual({ tipo: 'jogar', carta: 'cg.1', cor: 'azul' })
+  })
+
+  it('a escolha da cor e a da pessoa ficam abertas quando outro grita ou acusa; só fecham se a carta deixou de servir', () => {
+    const janela = (e: EstadoUno) => <JanelaDoJogoDeMesa estado={estadoDe(e, 0)} onLance={onLance} onDesistir={() => undefined} onFechar={() => undefined} />
+    const onLance = vi.fn<(l: { indice: number }) => void>()
+    const faz = (e: EstadoUno, lugar: number, lance: LanceUno): EstadoUno => {
+      const r = uno.jogar(e, lugar, lance)
+      if (!r.ok) throw new Error(r.motivo)
+      return r.estado
+    }
+    // O Caio ficou com uma carta sem gritar e o Mestre pode acusar: os dois agem fora da vez da Bia.
+    const base = mesaCom(['cg.1', 'vd7.1', 'am2.1'], 'vd8.1')
+    const e: EstadoUno = { ...base, maos: [base.maos[0] ?? [], ['az1.1'], base.maos[2] ?? []], monte: [...base.monte, ...(base.maos[1] ?? []).filter((c) => c !== 'az1.1')].filter((c) => c !== 'az1.1'), devendo: [1], opcoes: { ...base.opcoes, seteZero: 1 } }
+    const tela = montar(janela(e))
+    clicar(naMao(tela, 'cg.1'))
+    expect(tela.textContent).toContain('Qual cor vale agora?')
+    const gritou = faz(e, 1, { tipo: 'gritar' })
+    trocar(janela(gritou))
+    expect(tela.textContent).toContain('Qual cor vale agora?')
+    clicar(botaoComTexto(tela, 'Voltar'))
+    clicar(naMao(tela, 'vd7.1'))
+    expect(tela.textContent).toContain('Trocar de mão com quem?')
+    trocar(janela(faz(e, 2, { tipo: 'acusar', lugar: 1 })))
+    expect(tela.textContent).toContain('Trocar de mão com quem?')
+    // A vez passou: a carta não serve mais, e a pergunta sai.
+    trocar(janela(faz(e, 0, { tipo: 'comprar' })))
+    expect(tela.textContent).not.toContain('Trocar de mão com quem?')
+    expect(onLance).not.toHaveBeenCalled()
   })
 
   it('com três na mesa, sair avisa que os outros continuam e fecha a janela; "Ver as mãos" só mostra as cartas com a chave ligada', () => {

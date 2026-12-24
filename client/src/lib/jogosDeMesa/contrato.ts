@@ -44,6 +44,8 @@ export interface JogoDeMesa<Estado, Lance, Visao> {
   opcoes?: readonly OpcaoDoJogo[]
   /** Há lances fora da vez (gritar, acusar): `lancesValidos` vale para todo lugar, não só o da vez. */
   foraDaVez?: true
+  /** O lance não mexe na vez de ninguém (gritar, acusar): a jogada que o mesmo lugar mandou junto com ele ainda vale. */
+  naoGastaAVez?(lance: Lance): boolean
   /** Quem desiste sai da mesa e os outros seguem; a partida só acaba quando sobra um. */
   segueSemQuemSaiu?: true
   /** Lança `RangeError` se `lugares` estiver fora de `{min, max}`: o host valida antes. */

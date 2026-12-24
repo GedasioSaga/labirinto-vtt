@@ -49,7 +49,7 @@ function textoDaVez(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio |
 
 function Tabuleiro(props: { tabuleiro: TabuleiroNoFio; estado: JogoDeMesaEstadoMessage; maos: string[][] | undefined; onLance: (indice: number) => void; onFechar: () => void }) {
   const { tabuleiro, estado, maos, onLance, onFechar } = props
-  const comuns = { nomes: estado.nomes, lugar: estado.lugar, onLance, onFechar }
+  const comuns = { nomes: estado.nomes, lugar: estado.lugar, encerrada: estado.vez === null && estado.resultado === undefined, onLance, onFechar }
   if (tabuleiro.jogo === 'xadrez') return <TabuleiroXadrez visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
   if (tabuleiro.jogo === 'damas') return <TabuleiroDamas visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
   if (tabuleiro.jogo === 'uno') {

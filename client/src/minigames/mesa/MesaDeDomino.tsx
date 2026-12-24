@@ -68,12 +68,12 @@ function caixaDoAlvo(p: PecaNaFila, u: number, x0: number, y0: number): CSSPrope
   return { left: `${(x0 + p.cx * u - largura / 2).toFixed(1)}px`, top: `${(y0 + p.cy * u - altura / 2).toFixed(1)}px`, width: `${largura}px`, height: `${altura}px` }
 }
 
-function Assento(props: { visao: VisaoDoDomino; nomes: readonly string[]; lugar: number; posicao: string; meu: number | null }) {
-  const { visao, nomes, lugar, posicao, meu } = props
+function Assento(props: { visao: VisaoDoDomino; vez: number | null; nomes: readonly string[]; lugar: number; posicao: string; meu: number | null }) {
+  const { visao, vez, nomes, lugar, posicao, meu } = props
   const quantidade = visao.quantidadeNaMao[lugar] ?? 0
   const parceiro = visao.duplas && meu !== null && lugar !== meu && lugar % 2 === meu % 2
   return (
-    <div className={classes('jm-assento', `jm-assento--${posicao}`, visao.vez === lugar && 'jm-assento--vez')}>
+    <div className={classes('jm-assento', `jm-assento--${posicao}`, vez === lugar && 'jm-assento--vez')}>
       <div className="jm-assento-nome">
         <span className={`jm-chip jm-chip--${chipDoLugar(visao, lugar)}`} aria-hidden="true" />
         {nomeDoLugar(nomes, lugar)}
@@ -91,7 +91,8 @@ function Assento(props: { visao: VisaoDoDomino; nomes: readonly string[]; lugar:
   )
 }
 
-export function MesaDeDomino({ visao, lances, nomes, lugar, onLance, onFechar }: PropsDoDomino) {
+export function MesaDeDomino({ visao, lances, nomes, lugar, encerrada, onLance, onFechar }: PropsDoDomino) {
+  const vez = encerrada === true ? null : visao.vez
   const [guardada, setEscolha] = useState<Escolha | null>(null)
   const escolha = guardada !== null && guardada.visao === visao ? guardada : null
   const escolhida = escolha?.peca ?? null
@@ -122,7 +123,7 @@ export function MesaDeDomino({ visao, lances, nomes, lugar, onLance, onFechar }:
 
   const n = visao.lugares
   const perspectiva = lugar ?? 0
-  const minhaVez = visao.vez !== null && visao.vez === lugar && lances.length > 0
+  const minhaVez = vez !== null && vez === lugar && lances.length > 0
   const { u, fila } = encaixar(visao.mesa, visao.centro, tamanho.largura, tamanho.altura)
   const x0 = tamanho.largura / 2
   const y0 = tamanho.altura / 2
@@ -134,7 +135,7 @@ export function MesaDeDomino({ visao, lances, nomes, lugar, onLance, onFechar }:
 
   const tocarPeca = (peca: PecaDomino): void => {
     if (!minhaVez) {
-      escolher({ erro: visao.vez === null ? '' : 'Espere a sua vez.' })
+      escolher({ erro: vez === null ? '' : 'Espere a sua vez.' })
       return
     }
     const opcoes = opcoesDa(peca)
@@ -173,7 +174,7 @@ export function MesaDeDomino({ visao, lances, nomes, lugar, onLance, onFechar }:
         <DefsDasPecas />
         {(POSICOES[n] ?? []).map((posicao, k) => {
           const outro = (perspectiva + k + 1) % n
-          return <Assento key={outro} visao={visao} nomes={nomes} lugar={outro} posicao={posicao} meu={lugar} />
+          return <Assento key={outro} visao={visao} vez={vez} nomes={nomes} lugar={outro} posicao={posicao} meu={lugar} />
         })}
         <div className="jm-feltro-moldura" style={madeira ? { backgroundImage: madeira } : undefined}>
           <div className="jm-feltro" ref={feltro} role="group" aria-label="Mesa do dominó" style={textura ? { backgroundImage: `radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.22) 85%), ${textura}` } : undefined}>
@@ -225,7 +226,7 @@ export function MesaDeDomino({ visao, lances, nomes, lugar, onLance, onFechar }:
         <div className="jm-mao-area">
           {mao === null ? (
             <>
-              <Assento visao={visao} nomes={nomes} lugar={0} posicao="baixo" meu={null} />
+              <Assento visao={visao} vez={vez} nomes={nomes} lugar={0} posicao="baixo" meu={null} />
               <p className="jm-assistindo">Você está assistindo: as mãos ficam escondidas.</p>
             </>
           ) : (
@@ -234,7 +235,7 @@ export function MesaDeDomino({ visao, lances, nomes, lugar, onLance, onFechar }:
                 <strong>
                   <span className={`jm-chip jm-chip--${chipDoLugar(visao, perspectiva)}`} aria-hidden="true" /> {nomeDoLugar(nomes, perspectiva)}
                 </strong>
-                <BlocoDaVez vez={visao.vez} nomes={nomes} lugar={lugar} />
+                <BlocoDaVez vez={vez} nomes={nomes} lugar={lugar} />
               </div>
               <div className="jm-mao" role="group" aria-label="Sua mão">
                 {mao.map((peca) => {

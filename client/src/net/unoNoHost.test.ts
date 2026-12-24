@@ -64,9 +64,10 @@ describe('uno no host', () => {
     // Alguém ficou devendo o grito, e a vez é de outro que tem uma carta para jogar.
     const { daVez, acusador } = jogarAte(m, () => {
       const { visao, vez } = m.vista('bia')
-      if (visao.devendo === null || vez === null || vez === visao.devendo) return undefined
+      const [devedor] = visao.devendo
+      if (devedor === undefined || vez === null || visao.devendo.includes(vez)) return undefined
       const daVez = NOMES[vez] ?? 'bia'
-      const acusador = NOMES.find((_, l) => l !== vez && l !== visao.devendo) ?? 'bia'
+      const acusador = NOMES.find((_, l) => l !== vez && l !== devedor) ?? 'bia'
       return m.vista(daVez).lances.some((l) => l.tipo === 'jogar') ? { daVez, acusador } : undefined
     })
     const [dela, dele] = [m.vista(daVez), m.vista(acusador)]

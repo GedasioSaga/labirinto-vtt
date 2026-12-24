@@ -28,6 +28,8 @@ export interface PropsDoJogoDeMesa<Visao, Lance> {
   lugar: number | null
   /** Posição do lance escolhido em `lances` (a rede manda só o índice). */
   onLance: (indice: number) => void
+  /** O host fechou a partida sem resultado (o mestre encerrou, a mesa saiu do mapa): a `visao` ainda aponta alguém na vez, e ninguém joga. */
+  encerrada?: boolean
   /** Botão "Fechar" do cartão de fim; sem ele o cartão só tem "Ver a mesa". */
   onFechar?: () => void
 }

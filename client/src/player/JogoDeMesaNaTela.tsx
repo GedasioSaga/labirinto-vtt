@@ -32,6 +32,7 @@ const TEXTO_DA_RECUSA: Record<MotivoDaRecusaDeMesa, string> = {
   longe: 'Chegue mais perto da mesa para jogar.',
   indisponivel: 'Esta mesa não tem jogo agora.',
   ocupado: 'Já tem uma partida nesta mesa.',
+  jogando: 'Você está em outra partida. Acabe ou saia dela para assistir.',
 }
 
 export function textoDaRecusaDaMesa(motivo: MotivoDaRecusaDeMesa): string {

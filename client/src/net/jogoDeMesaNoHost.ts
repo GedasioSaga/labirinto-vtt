@@ -145,7 +145,7 @@ export interface JogoDeMesaNoHost {
   responder(quem: PessoaNaMesa, convite: string, aceito: boolean): SaidaDoJogoDeMesa[]
   lance(quem: PessoaNaMesa, partida: string, versao: number, indice: number): SaidaDoJogoDeMesa[]
   desistir(quem: PessoaNaMesa, partida: string): SaidaDoJogoDeMesa[]
-  /** O host já conferiu cena e recorte. Quem tem lugar na partida recebe a visão do lugar (reabrir a janela). */
+  /** O host já conferiu cena e recorte. Quem tem lugar na partida recebe a visão do lugar (reabrir a janela); quem joga noutra mesa não assiste. */
   assistir(playerId: string, propId: string): SaidaDoJogoDeMesa[]
   sair(playerId: string, partida: string): SaidaDoJogoDeMesa[]
   /** "Ver as mãos" do mestre que assiste. A mesa inteira recebe o aviso, ao ligar e ao desligar. */
@@ -295,6 +295,8 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     return [...convites.values(), ...emAndamento()].some((item) => lugarPorChave(item.lugares, chave) !== -1)
   }
 
+  const sentadoEmPartida = (playerId: string): boolean => emAndamento().some((p) => lugarPorChave(p.lugares, chaveDoJogador(playerId)) !== -1)
+
   const conviteMsg = (c: Convite, lugar: number): JogoDeMesaConviteMessage => ({
     type: 'jogoDeMesa.convite',
     convite: c.id,
@@ -371,6 +373,8 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     convites.delete(c.id)
     // A partida que acabou nesta mesa sai da lista do mestre: fica só a nova.
     for (const [id, velha] of partidas) if (velha.propId === c.propId) partidas.delete(id)
+    // Quem senta para de assistir às outras mesas: cada lance delas tomaria a janela do jogo dele.
+    for (const l of c.lugares) if (l.tipo === 'jogador') for (const outra of partidas.values()) outra.assistindo.delete(l.playerId)
     const p: Partida = { id: c.id, propId: c.propId, jogo: c.jogo, motor: c.motor, estado, versao: 0, antes: [], lugares: c.lugares, assistindo: new Set(), encerradaPeloMestre: false, mestreVe: false }
     partidas.set(p.id, p)
     return estadoATodos(p)
@@ -518,7 +522,10 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       const p = partidaNaMesa(propId)
       if (p === undefined) return []
       const lugar = lugarOuNulo(lugarPorChave(p.lugares, chaveDoJogador(playerId)))
-      if (lugar === null) p.assistindo.add(playerId)
+      if (lugar === null) {
+        if (sentadoEmPartida(playerId)) return aoJogador(playerId, { type: 'jogoDeMesa.recusado', propId, motivo: 'jogando' })
+        p.assistindo.add(playerId)
+      }
       return aoJogador(playerId, estadoPara(p, lugar))
     },
 
@@ -595,11 +602,12 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       const dasPartidas = emAndamento().flatMap((p) => {
         const lugar = lugarPorChave(p.lugares, chave)
         const temLugar = lugarPorChave(p.lugares, chavePara) !== -1
-        if (p.assistindo.delete(de) && !temLugar) p.assistindo.add(para.playerId)
+        if (p.assistindo.delete(de) && !temLugar && !sentadoEmPartida(para.playerId)) p.assistindo.add(para.playerId)
         if (lugar === -1) return []
         if (temLugar) return desistirDoLugar(p, lugar)
         // O estado com o nome novo sai a todos pelo `entrou` da conexão nova.
         p.lugares[lugar] = pessoa
+        for (const outra of partidas.values()) outra.assistindo.delete(para.playerId)
         return []
       })
       return [...dosConvites, ...dasPartidas]

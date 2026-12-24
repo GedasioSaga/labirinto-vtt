@@ -64,8 +64,9 @@ const IDS_DOS_JOGOS: readonly IdDoJogo[] = Object.values(JOGOS_NO_FIO)
  */
 const JOGOS_DE_SEMPRE: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['xadrez', 'damas', 'domino'])
 
-export type MotivoDaRecusaDeMesa = 'longe' | 'indisponivel' | 'ocupado'
-const MOTIVOS_DA_RECUSA: readonly MotivoDaRecusaDeMesa[] = ['longe', 'indisponivel', 'ocupado']
+/** `jogando`: quem tem lugar numa partida pediu para assistir a outra. A página antiga ignora o motivo que não conhece. */
+export type MotivoDaRecusaDeMesa = 'longe' | 'indisponivel' | 'ocupado' | 'jogando'
+const MOTIVOS_DA_RECUSA: readonly MotivoDaRecusaDeMesa[] = ['longe', 'indisponivel', 'ocupado', 'jogando']
 
 export interface JogoDeMesaAbrirMessage {
   type: 'jogoDeMesa.abrir' | 'jogoDeMesa.assistir'

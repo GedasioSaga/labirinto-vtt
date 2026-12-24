@@ -27,6 +27,8 @@ const TEXTO_DA_RECUSA: Record<MotivoDaRecusaDeMesa, string> = {
   longe: 'Esta mesa não está em nenhuma cena da aventura aberta.',
   indisponivel: 'Não deu para desafiar: alguém saiu da cena, a cena está em pausa ou o jogo não é para esse número de pessoas.',
   ocupado: 'Esta mesa já tem partida ou convite, ou alguém escolhido já está jogando.',
+  // Só quem assiste ouve este motivo, e o mestre assiste pela ficha da mesa, sem pedir.
+  jogando: 'Você está em outra partida.',
 }
 
 function avisar(texto: string): void {

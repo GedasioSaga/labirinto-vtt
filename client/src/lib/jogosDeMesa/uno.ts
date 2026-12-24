@@ -1,6 +1,6 @@
 /**
- * Uno, de 2 a 8 pessoas, cada um por si. As regras estão em
- * docs/pedidos/2026-12-24-cartas.md: as oficiais, e as da casa como opção.
+ * Uno, de 2 a 8 pessoas, cada um por si: as regras oficiais, e as da casa
+ * como opção (`OPCOES_DO_UNO`).
  *
  * - 108 cartas próprias (4 cores, com um símbolo por cor na tela), 7 por pessoa.
  * - O +4 só entra quando a mão não tem carta da cor da vez. O motor confere,
@@ -84,8 +84,8 @@ export interface EstadoUno extends MesaDeCartas {
   aPagar: number
   /** A carta que o lugar da vez acabou de comprar e pode jogar agora. */
   comprada: Carta | null
-  /** Quem ficou com uma carta e ainda não gritou. */
-  devendo: number | null
+  /** Quem ficou com uma carta e ainda não gritou. O 7 que troca e o 0 que gira podem deixar mais de um. */
+  devendo: number[]
   gritou: boolean[]
   /** Voltas seguidas de quem não tinha o que jogar nem comprar. */
   passesPresos: number
@@ -115,7 +115,7 @@ export interface VisaoUno {
   aPagar: number
   /** Só para o dono dela. */
   comprada: Carta | null
-  devendo: number | null
+  devendo: number[]
   gritou: boolean[]
   sairam: boolean[]
   rodada: number
@@ -232,8 +232,8 @@ function lancesDe(e: EstadoUno, lugar: number): LanceUno[] {
   if (e.fimDaRodada !== null) return [{ tipo: 'continuar' }]
   const daVez = e.vez === lugar ? lancesDaVez(e) : []
   const antesDeJogar = maoDe(e, lugar).length === 2 && !e.gritou[lugar] && daVez.some((l) => l.tipo === 'jogar')
-  if (e.devendo === lugar || (ligada(e, 'gritar') && antesDeJogar)) daVez.push({ tipo: 'gritar' })
-  if (e.devendo !== null && e.devendo !== lugar) daVez.push({ tipo: 'acusar', lugar: e.devendo })
+  if (e.devendo.includes(lugar) || (ligada(e, 'gritar') && antesDeJogar)) daVez.push({ tipo: 'gritar' })
+  for (const outro of e.devendo) if (outro !== lugar) daVez.push({ tipo: 'acusar', lugar: outro })
   return daVez
 }
 
@@ -246,10 +246,11 @@ function gritosQueValem(e: EstadoUno): EstadoUno {
   return { ...e, gritou }
 }
 
-/** O lugar compra; a mesa só fica sabendo quantas. */
+/** O lugar compra; a mesa só fica sabendo quantas. O grito de antes era da carta que ele tinha: não vale para a próxima vez que ficar com uma. */
 function fazerComprar(e: EstadoUno, lugar: number, quantas: number): { estado: EstadoUno; compradas: Carta[] } {
   const { mesa, compradas } = comprar(e, lugar, quantas)
-  return { estado: anotar(mesa, { tipo: 'comprou', lugar, quantas: compradas.length }), compradas }
+  const gritou = mesa.gritou.map((sim, i) => sim && (i !== lugar || compradas.length === 0))
+  return { estado: anotar({ ...mesa, gritou }, { tipo: 'comprou', lugar, quantas: compradas.length }), compradas }
 }
 
 function encerrarRodada(e: EstadoUno, bateu: number | null): EstadoUno {
@@ -269,7 +270,7 @@ function encerrarRodada(e: EstadoUno, bateu: number | null): EstadoUno {
     vez: vencedor ?? e.vez,
     aPagar: 0,
     comprada: null,
-    devendo: null,
+    devendo: [],
     gritou: e.gritou.map(() => false),
     fimDaRodada: { vencedor, trancou, ganhou, naMao },
   }
@@ -306,7 +307,7 @@ function aplicarFace(e: EstadoUno, autor: number, face: FaceDoUno): EstadoUno {
 function jogarCarta(e: EstadoUno, lugar: number, lance: LanceUno & { tipo: 'jogar' }): EstadoUno {
   const { cor, face } = lerCartaDoUno(lance.carta)
   const escolhida = cor ?? lance.cor ?? e.cor
-  let depois: EstadoUno = { ...descartar(e, lugar, lance.carta), cor: escolhida, comprada: null, passesPresos: 0, devendo: null }
+  let depois: EstadoUno = { ...descartar(e, lugar, lance.carta), cor: escolhida, comprada: null, passesPresos: 0, devendo: [] }
   depois = anotar(depois, { tipo: 'jogou', lugar, carta: lance.carta, ...(cor === null && escolhida !== null ? { cor: escolhida } : {}) })
   if (maoDe(depois, lugar).length === 0) {
     // A última carta com +2 ou +4 ainda faz o próximo comprar, e esses pontos contam.
@@ -314,15 +315,23 @@ function jogarCarta(e: EstadoUno, lugar: number, lance: LanceUno & { tipo: 'joga
     if (quantas > 0) depois = fazerComprar(depois, proximo(depois, lugar), depois.aPagar + quantas).estado
     return encerrarRodada(depois, lugar)
   }
-  if (lance.com !== undefined) depois = anotar(trocarMaos(depois, lugar, lance.com), { tipo: 'trocou', lugar, com: lance.com })
-  else if (face === '0' && ligada(e, 'seteZero')) depois = anotar(girarMaos(depois, e.sentido, e.sairam), { tipo: 'girou', lugar })
+  /** Os outros que ficaram com a mão de alguém: quem recebe uma carta só passa a dever o grito, tenha gritado a dele ou não. */
+  let receberam: number[] = []
+  if (lance.com !== undefined) {
+    depois = anotar(trocarMaos(depois, lugar, lance.com), { tipo: 'trocou', lugar, com: lance.com })
+    receberam = [lance.com]
+  } else if (face === '0' && ligada(e, 'seteZero')) {
+    depois = anotar(girarMaos(depois, e.sentido, e.sairam), { tipo: 'girou', lugar })
+    receberam = naMesa(e).filter((l) => l !== lugar)
+  }
   depois = aplicarFace(depois, lugar, face)
-  const deve = ligada(e, 'gritar') && maoDe(depois, lugar).length === 1 && !e.gritou[lugar]
-  return { ...depois, devendo: deve ? lugar : null }
+  if (!ligada(e, 'gritar')) return depois
+  const devendo = naMesa(depois).filter((l) => maoDe(depois, l).length === 1 && (l === lugar ? !e.gritou[l] : receberam.includes(l)))
+  return { ...depois, devendo, gritou: depois.gritou.map((sim, l) => sim && !devendo.includes(l)) }
 }
 
 function comprarNaVez(e: EstadoUno, lugar: number): EstadoUno {
-  const base: EstadoUno = { ...e, devendo: null, passesPresos: 0 }
+  const base: EstadoUno = { ...e, devendo: [], passesPresos: 0 }
   if (e.aPagar > 0) {
     const { estado } = fazerComprar(base, lugar, e.aPagar)
     return { ...estado, aPagar: 0, vez: proximo(estado, lugar) }
@@ -335,7 +344,7 @@ function comprarNaVez(e: EstadoUno, lugar: number): EstadoUno {
 
 function passar(e: EstadoUno, lugar: number): EstadoUno {
   const preso = e.comprada === null
-  const depois = anotar({ ...e, comprada: null, devendo: null, vez: proximo(e, lugar), passesPresos: preso ? e.passesPresos + 1 : 0 }, { tipo: 'passou', lugar })
+  const depois = anotar({ ...e, comprada: null, devendo: [], vez: proximo(e, lugar), passesPresos: preso ? e.passesPresos + 1 : 0 }, { tipo: 'passou', lugar })
   return depois.passesPresos >= naMesa(e).length ? encerrarRodada(depois, null) : depois
 }
 
@@ -355,7 +364,7 @@ function abrirRodada(e: EstadoUno): EstadoUno {
     cor,
     aPagar: 0,
     comprada: null,
-    devendo: null,
+    devendo: [],
     gritou: e.sairam.map(() => false),
     passesPresos: 0,
     fimDaRodada: null,
@@ -390,10 +399,10 @@ function executar(e: EstadoUno, lugar: number, lance: LanceUno): EstadoUno {
     case 'passar':
       return passar(e, lugar)
     case 'gritar':
-      return anotar({ ...e, devendo: e.devendo === lugar ? null : e.devendo, gritou: e.gritou.map((sim, i) => sim || i === lugar) }, { tipo: 'gritou', lugar })
+      return anotar({ ...e, devendo: e.devendo.filter((l) => l !== lugar), gritou: e.gritou.map((sim, i) => sim || i === lugar) }, { tipo: 'gritou', lugar })
     case 'acusar': {
       const { mesa, compradas } = comprar(e, lance.lugar, COMPRA_DA_ACUSACAO)
-      return anotar({ ...mesa, devendo: null }, { tipo: 'acusou', lugar, com: lance.lugar, quantas: compradas.length })
+      return anotar({ ...mesa, devendo: e.devendo.filter((l) => l !== lance.lugar) }, { tipo: 'acusou', lugar, com: lance.lugar, quantas: compradas.length })
     }
     case 'continuar':
       return abrirRodada({ ...e, rodada: e.rodada + 1, quemDeu: proximoLugar(e.quemDeu, 1, e.sairam) })
@@ -420,12 +429,12 @@ function sair(e: EstadoUno, lugar: number): EstadoUno {
     // O que era só dele sai com ele: a carta comprada e a soma do empilhar.
     comprada: eraDele ? null : e.comprada,
     aPagar: eraDele ? 0 : e.aPagar,
-    devendo: e.devendo === lugar ? null : e.devendo,
+    devendo: e.devendo.filter((l) => l !== lugar),
     passesPresos: 0,
   }
   const restam = naMesa(depois)
   if (restam.length > 1) return gritosQueValem(depois)
-  return { ...depois, comprada: null, aPagar: 0, devendo: null, fim: { vencedores: restam, empate: false, motivo: 'todos os outros saíram', pontos: e.placar } }
+  return { ...depois, comprada: null, aPagar: 0, devendo: [], fim: { vencedores: restam, empate: false, motivo: 'todos os outros saíram', pontos: e.placar } }
 }
 
 export const uno: JogoDeMesa<EstadoUno, LanceUno, VisaoUno> = {
@@ -434,6 +443,7 @@ export const uno: JogoDeMesa<EstadoUno, LanceUno, VisaoUno> = {
   lugares: { min: 2, max: 8 },
   opcoes: OPCOES_DO_UNO,
   foraDaVez: true,
+  naoGastaAVez: (lance) => lance.tipo === 'gritar' || lance.tipo === 'acusar',
   segueSemQuemSaiu: true,
 
   comecar(lugares, semente, opcoes) {
@@ -454,7 +464,7 @@ export const uno: JogoDeMesa<EstadoUno, LanceUno, VisaoUno> = {
       cor: null,
       aPagar: 0,
       comprada: null,
-      devendo: null,
+      devendo: [],
       gritou: sairam,
       passesPresos: 0,
       rodada: 1,
@@ -491,7 +501,7 @@ export const uno: JogoDeMesa<EstadoUno, LanceUno, VisaoUno> = {
       vez: e.fim ? null : e.vez,
       aPagar: e.aPagar,
       comprada: dono !== null && dono === e.vez ? e.comprada : null,
-      devendo: e.devendo,
+      devendo: [...e.devendo],
       gritou: [...e.gritou],
       sairam: [...e.sairam],
       rodada: e.rodada,

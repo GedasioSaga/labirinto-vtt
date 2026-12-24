@@ -84,7 +84,7 @@ function movimentosDoLance(u: LanceFeitoXadrez | null): MovimentoDaPeca[] {
   return lista
 }
 
-export function TabuleiroXadrez({ visao, lances, nomes, lugar, onLance, onFechar }: PropsDoXadrez) {
+export function TabuleiroXadrez({ visao, lances, nomes, lugar, encerrada, onLance, onFechar }: PropsDoXadrez) {
   const [guardada, setEscolha] = useState<Escolha | null>(null)
   const escolha = guardada !== null && guardada.visao === visao ? guardada : null
   const selecao = escolha?.selecao ?? null
@@ -93,7 +93,7 @@ export function TabuleiroXadrez({ visao, lances, nomes, lugar, onLance, onFechar
   const escolher = (mudanca: Partial<Omit<Escolha, 'visao'>>): void =>
     setEscolha({ visao, selecao: null, promocao: null, erro: '', ...mudanca })
 
-  const vez = visao.fim ? null : visao.vez
+  const vez = visao.fim || encerrada === true ? null : visao.vez
   const minhaVez = vez !== null && vez === lugar && lances.length > 0
   const invertido = lugar === 1
   const casaSelecionada = selecao

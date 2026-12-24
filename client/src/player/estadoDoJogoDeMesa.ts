@@ -47,6 +47,8 @@ export function receberJogoDeMesa(atual: JogoDeMesaDoJogador | undefined, msg: J
       return { ...j, convites: j.convites.filter((c) => c.convite !== msg.convite), aviso: msg.motivo }
     case 'jogoDeMesa.estado': {
       const nova = j.partida?.partida !== msg.partida
+      // A mesa que ela só olha nunca toma a janela da partida em que ela tem lugar.
+      if (nova && msg.lugar === null && temLugarNoJogo(j.partida)) return j
       return {
         ...j,
         partida: msg,
@@ -65,6 +67,11 @@ export function receberJogoDeMesa(atual: JogoDeMesaDoJogador | undefined, msg: J
     case 'jogoDeMesa.recusado':
       return j
   }
+}
+
+/** A partida da tela ainda corre e é dela. */
+function temLugarNoJogo(partida: JogoDeMesaEstadoMessage | undefined): boolean {
+  return partida !== undefined && partida.lugar !== null && partida.vez !== null && partida.resultado === undefined
 }
 
 /** Fecha a janela da partida (Fechar, ou depois de desistir/sair). */

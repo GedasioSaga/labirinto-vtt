@@ -43,7 +43,7 @@ function contarPecas(casas: readonly (PecaDamas | null)[], lugar: number): strin
   return plural(pecas, 'peça', 'peças') + (damas ? `, ${plural(damas, 'dama', 'damas')}` : '')
 }
 
-export function TabuleiroDamas({ visao, lances, nomes, lugar, onLance, onFechar }: PropsDasDamas) {
+export function TabuleiroDamas({ visao, lances, nomes, lugar, encerrada, onLance, onFechar }: PropsDasDamas) {
   const [guardada, setEscolha] = useState<Escolha | null>(null)
   const [previa, setPrevia] = useState<number | null>(null)
   const escolha = guardada !== null && guardada.visao === visao ? guardada : null
@@ -52,7 +52,7 @@ export function TabuleiroDamas({ visao, lances, nomes, lugar, onLance, onFechar 
   const escolher = (mudanca: Partial<Omit<Escolha, 'visao'>>): void =>
     setEscolha({ visao, selecao: null, preso: null, caminho: 0, erro: '', ...mudanca })
 
-  const vez = visao.fim ? null : visao.vez
+  const vez = visao.fim || encerrada === true ? null : visao.vez
   const minhaVez = vez !== null && vez === lugar && lances.length > 0
   const invertido = lugar === 1
 

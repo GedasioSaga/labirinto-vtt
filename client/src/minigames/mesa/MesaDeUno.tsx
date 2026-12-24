@@ -31,7 +31,7 @@ const AVISO_NAO_SERVE = 'Essa carta não serve agora.'
 
 type Escolha = { tipo: 'cor' | 'pessoa'; carta: string }
 
-export function MesaDeUno({ visao, lances, nomes, lugar, onLance, onFechar, conectados, maosAbertas }: PropsDaMesaDeUno) {
+export function MesaDeUno({ visao, lances, nomes, lugar, encerrada, onLance, onFechar, conectados, maosAbertas }: PropsDaMesaDeUno) {
   const [escolha, setEscolha] = useState<Escolha | null>(null)
   const [recusa, setRecusa] = useState(false)
   const mesa = useRef<HTMLDivElement>(null)
@@ -45,13 +45,12 @@ export function MesaDeUno({ visao, lances, nomes, lugar, onLance, onFechar, cone
   const pecas = useMemo<PecasDaMesa>(() => ({ mesa, monte, topo, mao, lugares, cartas, voos, saiuDe }), [])
   useMovimentoDoUno(visao, pecas)
 
-  // A mesa mudou: a escolha aberta e o aviso eram do estado de antes.
-  useEffect(() => {
-    setEscolha(null)
-    setRecusa(false)
-  }, [visao.lancesFeitos])
+  // A mesa mudou: o aviso era do estado de antes.
+  useEffect(() => setRecusa(false), [visao.lancesFeitos])
 
   const servem = useMemo(() => new Set(lances.flatMap((l) => (l.tipo === 'jogar' ? [l.carta] : []))), [lances])
+  // A pergunta (cor, pessoa) dura enquanto a carta servir: o grito e a acusação dos outros mudam a mesa e não a fecham.
+  useEffect(() => setEscolha((aberta) => (aberta !== null && servem.has(aberta.carta) ? aberta : null)), [servem])
   const indiceDe = (tipo: LanceUno['tipo']): number => lances.findIndex((l) => l.tipo === tipo)
   const enviar = (indice: number): void => {
     if (indice >= 0) onLance(indice)
@@ -71,19 +70,21 @@ export function MesaDeUno({ visao, lances, nomes, lugar, onLance, onFechar, cone
   const escolherPessoa = (com: number): void => enviar(lances.findIndex((l) => l.tipo === 'jogar' && l.com === com && l.carta === escolha?.carta))
 
   const fimDaRodada = visao.fimDaRodada
-  const minhaVez = lugar !== null && visao.vez === lugar && fimDaRodada === null
+  const vez = encerrada === true || fimDaRodada !== null ? null : visao.vez
+  const minhaVez = lugar !== null && vez === lugar
   // O próximo a jogar fica à esquerda: com o sentido normal, a vez anda da esquerda para a direita.
   const ordem = Array.from({ length: visao.lugares }, (_, i) => (lugar === null ? i : (lugar + 1 + i) % visao.lugares)).filter((l) => l !== lugar)
   const comprar = indiceDe('comprar')
   const passar = indiceDe('passar')
   const gritar = indiceDe('gritar')
   const continuar = indiceDe('continuar')
+  const acusar = (quem: number): number => lances.findIndex((l) => l.tipo === 'acusar' && l.lugar === quem)
   const abreComCor = indiceDe('cor') >= 0
   const carta = visao.pilha[visao.pilha.length - 1]
   const cor = visao.cor === null ? null : COR_NA_TELA[visao.cor]
   const madeira = madeiraDaMoldura()
   const feltro = feltroDoDomino()
-  const dica = recusa ? AVISO_NAO_SERVE : dicaDaVez(visao, lances)
+  const dica = encerrada === true ? '' : recusa ? AVISO_NAO_SERVE : dicaDaVez(visao, lances)
 
   return (
     <div className={classes('un-mesa', maosAbertas !== undefined && 'un-mesa--abertas')} ref={mesa} style={madeira === null ? undefined : { backgroundImage: madeira }}>
@@ -95,11 +96,11 @@ export function MesaDeUno({ visao, lances, nomes, lugar, onLance, onFechar, cone
               nome={nomeDoLugar(nomes, l)}
               cartas={visao.quantidadeNaMao[l] ?? 0}
               pontos={visao.placar[l] ?? 0}
-              daVez={visao.vez === l && fimDaRodada === null}
+              daVez={vez === l}
               gritou={visao.gritou[l] === true}
               saiu={visao.sairam[l] === true}
               caiu={conectados?.[l] === false}
-              onAcusar={visao.devendo === l && indiceDe('acusar') >= 0 ? () => enviar(indiceDe('acusar')) : undefined}
+              onAcusar={acusar(l) >= 0 ? () => enviar(acusar(l)) : undefined}
               guardar={(el) => {
                 if (el === null) lugares.current.delete(l)
                 else lugares.current.set(l, el)
@@ -140,7 +141,7 @@ export function MesaDeUno({ visao, lances, nomes, lugar, onLance, onFechar, cone
           </p>
         </div>
 
-        {fimDaRodada !== null && visao.fim === null && <FimDaRodada visao={visao} nomes={nomes} onContinuar={continuar < 0 ? undefined : () => enviar(continuar)} />}
+        {fimDaRodada !== null && visao.fim === null && encerrada !== true && <FimDaRodada visao={visao} nomes={nomes} onContinuar={continuar < 0 ? undefined : () => enviar(continuar)} />}
         {(escolha !== null || abreComCor) && fimDaRodada === null && (
           <EscolhaNaMesa
             titulo={escolha?.tipo === 'pessoa' ? 'Trocar de mão com quem?' : 'Qual cor vale agora?'}
@@ -171,7 +172,7 @@ export function MesaDeUno({ visao, lances, nomes, lugar, onLance, onFechar, cone
       {lugar !== null && visao.minhaMao !== null && (
         <>
           <div className={classes('un-eu', minhaVez && 'un-eu--vez')}>
-            <span className="un-eu-vez">{minhaVez ? 'Sua vez' : `Você: ${plural(visao.minhaMao.length, 'carta', 'cartas')}`}</span>
+            <span className="un-eu-vez">{minhaVez ? 'Sua vez' : encerrada === true ? 'Partida encerrada' : `Você: ${plural(visao.minhaMao.length, 'carta', 'cartas')}`}</span>
             <span className="un-eu-dica">{dica}</span>
             <span className="un-eu-pontos">{plural(visao.placar[lugar] ?? 0, 'ponto', 'pontos')}</span>
             {passar >= 0 && (
@@ -180,7 +181,7 @@ export function MesaDeUno({ visao, lances, nomes, lugar, onLance, onFechar, cone
               </button>
             )}
             {gritar >= 0 && (
-              <button type="button" className={classes('jm-btn', 'un-btn-grito', visao.devendo === lugar && 'un-btn-grito--ja')} onClick={() => enviar(gritar)}>
+              <button type="button" className={classes('jm-btn', 'un-btn-grito', visao.devendo.includes(lugar) && 'un-btn-grito--ja')} onClick={() => enviar(gritar)}>
                 Uno!
               </button>
             )}

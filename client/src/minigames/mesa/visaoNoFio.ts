@@ -245,7 +245,7 @@ function ehVisaoDoUno(valor: unknown): valor is VisaoUno {
     ouNulo(ehLugar)(valor.vez) &&
     ehContaDeCartas(valor.aPagar) &&
     ouNulo(ehCartaDoUno)(valor.comprada) &&
-    ouNulo(ehLugar)(valor.devendo) &&
+    ehLista(valor.devendo, ehLugar, 0, lugares) &&
     umPorLugar(valor.gritou, ehBooleano) &&
     umPorLugar(valor.sairam, ehBooleano) &&
     ehQuantia(valor.rodada) &&

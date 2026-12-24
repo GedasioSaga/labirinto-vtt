@@ -39,7 +39,7 @@ describe('jogoDeMesa: do jogador para o host', () => {
       { ...lance, indice: JOGO_DE_MESA_LANCES_MAX },
       { ...lance, versao: -1 },
       { ...lance, versao: '7' },
-      { ...desafio, convidados: ['c1', 'c2', 'c3', 'c4'].slice(0, JOGO_DE_MESA_CONVIDADOS_MAX + 1) },
+      { ...desafio, convidados: Array.from({ length: JOGO_DE_MESA_CONVIDADOS_MAX + 1 }, (_, i) => `c${i}`) },
       { ...desafio, convidados: [] },
       { ...desafio, convidados: ['c1', 'c1'] },
       { ...desafio, convidados: 'c1' },

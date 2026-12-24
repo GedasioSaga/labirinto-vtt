@@ -35,6 +35,13 @@ export function montar(elemento: ReactElement): HTMLDivElement {
   return nova
 }
 
+/** O estado seguinte na MESMA tela montada: o que é da tela (escolha aberta, minimizada) continua. */
+export function trocar(elemento: ReactElement): void {
+  const montada = raiz
+  if (montada === null) throw new Error('nada montado')
+  act(() => montada.render(elemento))
+}
+
 export function clicar(el: Element | null | undefined): void {
   if (!(el instanceof HTMLElement)) throw new Error('nada para clicar')
   act(() => el.click())
