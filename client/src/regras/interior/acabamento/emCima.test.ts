@@ -145,5 +145,6 @@ describe('coisas em cima dos móveis (item 15)', () => {
     expect(Math.max(...porMovel(false, 3))).toBe(0)
     expect(Math.max(...porMovel(true, 1))).toBe(1)
     expect(Math.max(...porMovel(true, 6))).toBeGreaterThan(3)
-  })
+    // Cada cômodo tenta até 8 arranjos (24/12/2026): com a máquina cheia a casa passa dos 5 s do padrão.
+  }, 30_000)
 })

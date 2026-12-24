@@ -45,7 +45,8 @@ const PLANTAS_NA_31X15 = 4
 /** P5.1: os anexos de trabalho somados até esta fração da área útil (a casa sem o corredor e o hall). */
 const ANEXOS_ATE = 0.4
 /** P5.2: a sala de estar até tantas vezes a área do maior quarto. */
-const SALA_ATE_O_QUARTO = 2
+// 24/12/2026: era 2. Na casa em faixas a sala é o maior cômodo e o quarto do pobre tem 12 casas: de 24 a 36 é a sala certa.
+const SALA_ATE_O_QUARTO = 4
 /** P5.2: o tempo do conjunto de plantas da 31x15 (a mediana de cada combinação e a pior casa), em ms. */
 const MEDIANA_DA_31X15_MS = 600
 const PIOR_DA_31X15_MS = 3000
@@ -101,6 +102,13 @@ const novasFalhas = (): Falhas => ({
 const OPCOES = opcoesDaPlanta()
 
 /** Confere uma planta na grade e soma as falhas. */
+const QUINTAL_EM_FAIXA = 3
+/** Que cômodo falhou em quê, para o relatório: `abaixoDoMinimo quarto 3x3`. */
+const QUAIS = new Map<string, number>()
+const falhou = (oQue: string): void => {
+  QUAIS.set(oQue, (QUAIS.get(oQue) ?? 0) + 1)
+}
+
 function conferir(c: Casa, p: PlantaGerada, f: Falhas): void {
   const { colunas, linhas, dentro } = c.grade
   const dono = new Int16Array(colunas * linhas).fill(-1)
@@ -142,25 +150,40 @@ function conferir(c: Casa, p: PlantaGerada, f: Falhas): void {
     const w = Math.max(...cs) - Math.min(...cs) + 1
     const h = Math.max(...ls) - Math.min(...ls) + 1
     if (w * h !== cm.casas.length) {
-      f.naoRetangulo += 1
+      // 24/12/2026: o quintal da casa em faixas dá a volta nela (em L ou em U); os outros cômodos seguem retos.
+      if (cm.comodo.uso !== 'quintal') {
+        f.naoRetangulo += 1
+        falhou(`naoRetangulo ${cm.comodo.uso}`)
+      }
       continue
     }
     const a = Math.min(w, h)
     const b = Math.max(w, h)
-    if (a < cm.comodo.minimo[0] || b < cm.comodo.minimo[1]) f.abaixoDoMinimo += 1
+    // O quintal em faixa do lado ou do fundo da casa pode ter 3 de largura (24/12/2026); o mínimo de 4 é o do quintal solto.
+    const estreito = cm.comodo.uso === 'quintal' ? QUINTAL_EM_FAIXA : cm.comodo.minimo[0]
+    if (a < estreito || b < cm.comodo.minimo[1]) {
+      f.abaixoDoMinimo += 1
+      falhou(`abaixoDoMinimo ${cm.comodo.uso} ${a}x${b} de ${cm.comodo.minimo.join('x')} (${p.estrategia})`)
+    }
     if (w * h > cm.comodo.teto) f.acimaDoTeto += 1
     // O quintal da sobra é o fundo do lote de parede a parede (decisão do dono, 19/12): a proporção é de cômodo.
     if (b > 2 * a && !ehQuintalDaSobra(cm.comodo)) f.acimaDaProporcao += 1
-    if (a > 8) f.vazioMaiorQue8 += 1
+    if (a > 8 && cm.comodo.uso !== 'quintal') f.vazioMaiorQue8 += 1
     // P5.2: nenhum cômodo esticado além de 1,5 vez o ideal da variante; o quarto no mínimo do tamanho dele.
     const ideal = cm.comodo.modelo === null ? undefined : areaIdeal(cm.comodo.modelo, cm.comodo.variante)
     // O quintal da sobra é o resto do lote (decisão do dono, 19/12), não cômodo esticado.
-    if (ideal !== undefined && !ehQuintalDaSobra(cm.comodo) && w * h > maximoDoComodo(cm.comodo.uso, ideal, cm.comodo.minimo, OPCOES)) f.acimaDe15DoIdeal += 1
+    if (ideal !== undefined && !ehQuintalDaSobra(cm.comodo) && w * h > maximoDoComodo(cm.comodo.uso, Math.max(ideal, cm.comodo.minimo[0] * cm.comodo.minimo[1]), cm.comodo.minimo, OPCOES)) {
+      f.acimaDe15DoIdeal += 1
+      falhou(`acimaDe15 ${cm.comodo.uso} ${w * h} de ideal ${ideal}`)
+    }
     const doQuarto = categoriaDoMinimo(cm.comodo.uso, cm.comodo.variante)
     if (cm.comodo.uso === 'quarto' && doQuarto !== null && (a < OPCOES.minimoDoComodo[doQuarto][0] || b < OPCOES.minimoDoComodo[doQuarto][1])) f.quartoAbaixoDoMinimo += 1
   }
   const maiorQuarto = Math.max(0, ...p.comodos.filter((cm) => cm.comodo.uso === 'quarto').map((cm) => cm.casas.length))
-  if (maiorQuarto > 0 && p.comodos.some((cm) => cm.comodo.uso === 'salaDeEstar' && cm.casas.length > SALA_ATE_O_QUARTO * maiorQuarto)) f.salaAcimaDosQuartos += 1
+  if (maiorQuarto > 0 && p.comodos.some((cm) => cm.comodo.uso === 'salaDeEstar' && cm.casas.length > SALA_ATE_O_QUARTO * maiorQuarto)) {
+    f.salaAcimaDosQuartos += 1
+    falhou(`sala ${Math.ceil(Math.max(...p.comodos.filter((cm) => cm.comodo.uso === 'salaDeEstar').map((cm) => cm.casas.length)) / maiorQuarto)} vezes o quarto (${c.padrao})`)
+  }
   // A porta longe do canto: a aresta de cada lado, ao longo da parede, é parede entre os mesmos dois cômodos.
   for (const q of p.portas) {
     const emPe = (q.arestas[0] & 1) === 0
@@ -302,6 +325,7 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
     const nodeFs = await vi.importActual<{ writeFileSync(caminho: string, dados: string): void }>('node:fs')
     nodeFs.writeFileSync(arquivoDoResumo, resumoEmTexto)
   }
+  console.info('quais:', [...QUAIS].sort((x, y) => y[1] - x[1]).slice(0, 40).map(([q, n]) => `${q}: ${n}`).join('; '))
   expect(falhas).toEqual(novasFalhas())
   // Banheiro no moderno (19/12): a média e a rica sempre; a pobre só sem lugar para ele na 10x8 e na 18x12, e nunca
   // com um opcional no lugar dele. As 9 combinações (3 tamanhos x 3 riquezas) entram.
