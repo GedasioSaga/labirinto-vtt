@@ -46,10 +46,15 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   (`components/sol/LinhaDoSol.tsx`, chamada por `PeriodoDaSessaoSection.tsx`) e abre a janela solta (`sol/JanelaDoSol.tsx`,
   montada em `doApp/pilhaDeAvisosDoApp.tsx`; o miolo é `sol/AjustesDoSol.tsx`). Na página Cena, `SombrasDaCena.tsx` ficou
   com a chave, a sombra no pé e a linha "Abrir o sol". Ajuste novo do sol entra no miolo da janela, nunca nos dois lugares.
-  - Cena sem sombra, interior ou com período fixo: a janela diz por que nada muda e traz a chave ao lado da frase.
+  - Cena sem sombra, interior ou presa num período: a janela diz por que nada muda e traz a chave ao lado da frase.
   - `components/janela/JanelaArrastavel.tsx` é a janela que anda (a mesma dos jogos de mesa): arrasto só no `transform`, alça
     com `data-alca` que anda com as setas. Com `aoAbrir` ela fica sempre inteira na tela. Janela nova usa esta.
   - Esc com o foco fora dela só a fecha se o mapa não o espera (seleção, ferramenta, campo de texto, outra janela).
+- CENA PRESA NUM PERÍODO (`periodoFixo`): prender é no botão Luz da barra (`LuzDaCenaRapida.tsx`), e o "Período fixo" saiu do
+  Ambiente da cena. Soltar é "Seguir o Período", no botão Luz, em Grupo › Período e na janela do sol
+  (`controleParado/CenaPresaNoPeriodo.tsx`).
+- CONTROLE PARADO (regra do dono, 24/12/2026): o que não vale agora diz ali o motivo e traz o botão que resolve, com
+  `components/controleParado/ControleParado.tsx`; valendo, não diz nada. À vista, nunca só no `title`.
 - O CORPO NA TELA: `CorpoNaTelaDaCena.tsx` (ficha recolhida, `lazy`, com o que está ligado no resumo) sobre a
   `CorpoNaTelaSection.tsx`. Vale para a aventura toda. "Ligar por padrão" guarda as escolhas neste computador
   (`stores/corpoNaTelaPadraoStore.ts`); a página Grupo ficou só com a frase que leva até aqui (`OndeFicouOCorpoNaTela`).
