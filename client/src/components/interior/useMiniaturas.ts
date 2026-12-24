@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { chaveDeQuemEsta } from '../../regras/interior/emPeNaSala'
 import type { PedidoDoInterior } from '../../regras/interior/aplicar'
 import type { OpcoesDaFaixa } from '../../regras/interior/faixaLivre'
 import { useMapStore } from '../../stores/mapStore'
@@ -45,14 +46,15 @@ export interface Miniaturas {
 /**
  * Os desenhos dos `itens` (um por cartão, na ordem da fila: quem vem primeiro sai primeiro), calculados fora do
  * caminho do clique. `chave` diz quando a fila recomeça: tudo o que muda um pedido (modo, vez, ajustes, modelos,
- * versões) tem de estar nela. O mapa entra pelas referências da sala (objetos, salas, paredes, grade): a ficha que
- * anda não recomeça nada.
+ * versões) tem de estar nela. O mapa entra pelas referências da sala (objetos, salas, paredes, grade) e por quem está
+ * de pé nela: a ficha que anda fora da sala não recomeça nada.
  */
 export function useMiniaturas(salaId: string, itens: readonly ItemDaMiniatura[], faixa: OpcoesDaFaixa, chave: string): Miniaturas {
   const props = useMapStore((s) => s.map.props)
   const regions = useMapStore((s) => s.map.regions)
   const walls = useMapStore((s) => s.map.walls)
   const grid = useMapStore((s) => s.map.grid)
+  const emPe = useMapStore((s) => chaveDeQuemEsta(s.map, salaId))
   const [desenhos, setDesenhos] = useState<ReadonlyMap<string, DesenhoDaMiniatura>>(() => new Map())
   const [faixaDesenhada, setFaixaDesenhada] = useState<FaixaDaSala | null>(null)
   // A fila lê os itens e a faixa da hora em que roda; quem diz quando recomeçar é a `chave`.
@@ -89,7 +91,7 @@ export function useMiniaturas(salaId: string, itens: readonly ItemDaMiniatura[],
       viva = false
       if (alca !== null) cancelar(alca)
     }
-  }, [salaId, chave, props, regions, walls, grid])
+  }, [salaId, chave, props, regions, walls, grid, emPe])
 
   return { desenhos, faixa: faixaDesenhada }
 }

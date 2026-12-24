@@ -30,7 +30,7 @@ import './interior.css'
 /*
  * A ESCOLHA DO INTERIOR (Cidade viva, parte 4, I3): os modelos em cartões, cada um com a miniatura do arranjo nesta
  * sala; a época, a riqueza e os ajustes. Clicar num modelo enche a sala e abre as versões dele (`VersoesDoModelo`):
- * clicar numa versão a põe, "Outra versão" passa à próxima; outro modelo troca. Tudo é um passo só do Ctrl+Z: a
+ * clicar numa versão a põe; "Outra versão", ou o mesmo cartão de novo, passa à próxima; outro modelo troca. Tudo é um passo só do Ctrl+Z: a
  * escolha aberta tem uma chave (`interior:<sala>:<n>`) e lembra os móveis do último clique, que o seguinte tira antes
  * de pôr.
  */
@@ -70,6 +70,8 @@ interface Props {
 interface Mudanca {
   readonly variante?: string
   readonly outro?: boolean
+  /** A vez em que a procura do `outro` começa; ausente = a da escolha. */
+  readonly vez?: number
   readonly epoca?: Epoca
   readonly padrao?: PadraoDaZona
   readonly ajustes?: Ajustes
@@ -154,7 +156,7 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
     () => (aplicado === null ? [] : versoesDaSala(useMapStore.getState().map, { salaId, modeloId: aplicado.modeloId, modo: aplicado.modo, vez: aplicado.vez, tirarAntes: aplicado.postos, opcoes, fora: listasDeFora() })),
     [aplicado, opcoes, salaId, props, regions, walls, grade],
   )
-  // A versão posta continua forçada enquanto servir: o cartão do modelo aberto mostra ela, e clicar nele não a troca.
+  // A versão posta continua forçada enquanto servir: o cartão do modelo aberto mostra a sala que está posta.
   const varianteAberta = aplicado !== null && versaoServe(versoes, aplicado.variante) ? aplicado.variante : undefined
 
   // A fila das miniaturas: as versões primeiro (é para onde o mestre olha depois do clique), depois os modelos.
@@ -207,7 +209,7 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
     const o = opcoesDaSaida(usadas.epoca, usadas.padrao, usadas.ajustes)
     const semVersao = pedidoDe(modeloId, o)
     const variante = mudanca.variante ?? versaoQueFica(modeloId, semVersao)
-    const pedido: PedidoDoInterior = { ...semVersao, opcoes: variante === undefined ? o : { ...o, variante }, outro: mudanca.outro === true }
+    const pedido: PedidoDoInterior = { ...semVersao, vez: mudanca.vez ?? semVersao.vez, opcoes: variante === undefined ? o : { ...o, variante }, outro: mudanca.outro === true }
     mostrar(modelo, useMapStore.getState().mobiliarSala(pedido, chave), modoUsado, usadas)
   }
 
@@ -239,11 +241,16 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
     return versaoServe(versoesDaSala(useMapStore.getState().map, pedido), aplicado.variante) ? aplicado.variante : undefined
   }
 
-  /** "Outra versão": a próxima da grade; com uma versão só, outro arranjo dela. */
+  /**
+   * "Outra versão", e o clique de novo no cartão do modelo aberto: a próxima versão da grade, na mesma vez (a sala da
+   * miniatura dela). Dada a volta na lista, ou com uma versão só, a vez seguinte. A sala nunca se repete enquanto houver
+   * outra: se a versão daria a que já está posta, a regra procura adiante (`regras/interior/outraSala.ts`).
+   */
   const outraVersao = () => {
     if (aplicado === null) return
     const proxima = proximaVersao(versoes, aplicado.variante)
-    aplicar(aplicado.modeloId, proxima === null ? { outro: true } : { variante: proxima })
+    const deuAVolta = proxima === null || proxima === versoes[0].id
+    aplicar(aplicado.modeloId, { ...(proxima === null ? {} : { variante: proxima }), outro: true, vez: aplicado.vez + (deuAVolta ? 1 : 0) })
   }
 
   const trocarEpoca = (nova: Epoca) => {
@@ -354,7 +361,7 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
               planta={planta}
               desenho={miniaturas.desenhos.get(m.id) ?? null}
               faixa={miniaturas.faixa}
-              onEscolher={() => aplicar(m.id)}
+              onEscolher={() => (aplicado?.modeloId === m.id ? outraVersao() : aplicar(m.id))}
             />
           ))}
         </div>
