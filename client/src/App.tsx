@@ -106,6 +106,7 @@ import { useMesaDaBatalhaNoEditor } from './doApp/useMesaDaBatalhaNoEditor'
 import { telaDoEditor } from './doApp/telaDoEditor'
 import { acoesDoGrupoNoPino } from './doApp/grupoNoPino'
 import { pilhaDeAvisosDoApp } from './doApp/pilhaDeAvisosDoApp'
+import { useAvisoDeQuemEspera } from './doApp/useAvisoDeQuemEspera'
 import { gruposDoPainel, pecasSelecionadas } from './doApp/selecaoNoPainel'
 import { useVisaoDeTesteNoEditor } from './doApp/useVisaoDeTesteNoEditor'
 import { acoesDaMochila } from './doApp/mochilaNoEditor'
@@ -386,6 +387,7 @@ function App() {
   // Cenas mostra 'há N min' e o Ctrl+J abre a que espera há mais tempo.
   const tableMembers = roomPlayers.length === 0 ? [] : partyMembers(roomPlayers, roomPanelWorld())
   const waitingSince = useCenaQueEspera(tableMembers, activeSceneId, screen === 'editor')
+  useAvisoDeQuemEspera(roomPlayers, screen === 'editor', () => setRightOpen(true))
   /**
    * Caminho de origem do mapa em edição. `null` enquanto o mapa é novo
    * (ainda não salvo); a partir daí toda escrita vai de volta para esse
@@ -654,6 +656,8 @@ function App() {
     abrirNaMesaPeloRoteiro,
     handleOpen,
     handleOpenSavedPath,
+    aoApagarDoDisco,
+    aoRenomearNoDisco,
     handleVoltarNoTempo,
     unsavedDialog,
     handleCreate,
@@ -746,7 +750,7 @@ function App() {
   // dispara da lista "Carregar Mapa", fora do editor.
   const toastStack = pilhaDeAvisosDoApp({ pilhaDeAvisos, pausarAvisos, retomarAvisos, unsavedDialog, screen, ofertaDaBatalha, batalhaSalvaRef })
 
-  const telaDeFora = telaForaDoEditor({ screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath, handleVoltarNoTempo })
+  const telaDeFora = telaForaDoEditor({ screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath, aoApagarDoDisco, aoRenomearNoDisco, handleVoltarNoTempo })
   if (telaDeFora !== null) return telaDeFora
 
   // Alarme para várias cenas, só com a sala aberta: a seção Cenas soa pelo

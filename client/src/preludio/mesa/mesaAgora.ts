@@ -1,7 +1,7 @@
 import type { LigaCena } from '../../lib/preparo/tipos'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMesaNaJanela } from '../janela/mesaNaJanela'
-import { useMapaNaMemoria } from './catalogo'
+import { cenaDoLink, pedirLeitura, useCatalogoDaMesa, useMapaNaMemoria, type MapaNoCatalogo } from './catalogo'
 import { temEndereco, useMapaNaTela, type MapaNaTela } from './mapaNaTela'
 
 /** Uma cena de um mapa, no formato do link, com o nome de mostrar. */
@@ -29,6 +29,17 @@ export function mesaDaTela(tela: MapaNaTela, cena: CenaDaMesa | null): MesaAgora
   return endereco ? { t: 'ultimo', cena } : SEM_MAPA
 }
 
+/**
+ * O último mapa como o arquivo dele está AGORA: no menu o mestre pode ter
+ * renomeado ou apagado, e a cena em que parou pode nunca ter sido salva.
+ */
+export function ultimoNoDisco({ alvo }: CenaDaMesa, mapas: ReadonlyMap<string, MapaNoCatalogo>): MesaAgora {
+  const mapa = mapas.get(alvo.chave)
+  if (mapa === undefined || !mapa.abriu) return SEM_MAPA
+  const cena = cenaDoLink(mapa.cenas, alvo.sceneId) ?? mapa.cenas?.find((uma) => uma.raiz) ?? mapa.cenas?.[0]
+  return { t: 'ultimo', cena: { alvo: { chave: alvo.chave, sceneId: cena?.id ?? '' }, nome: cena === undefined ? mapa.nome : `${mapa.nome} › ${cena.nome}` } }
+}
+
 /** Na janela do Prelúdio, pelo que a mesa contou; na tela cheia, pelas lojas do editor e pela tela de agora. */
 export function useMesaAgora(): MesaAgora {
   const ligada = useMesaNaJanela((estado) => estado.ligada)
@@ -37,6 +48,7 @@ export function useMesaAgora(): MesaAgora {
   const naMemoria = useMapaNaMemoria()
   const activeSceneId = useAdventureStore((aventura) => aventura.activeSceneId)
   const adventure = useAdventureStore((aventura) => aventura.adventure)
+  const mapas = useCatalogoDaMesa((catalogo) => catalogo.mapas)
   if (ligada) {
     const mapa = estado?.mapa ?? null
     if (mapa === null) return SEM_MAPA
@@ -47,7 +59,10 @@ export function useMesaAgora(): MesaAgora {
   if (naMemoria === null) return SEM_MAPA
   const cena = adventure === null ? undefined : adventure.scenes.find((uma) => uma.id === activeSceneId)
   if (adventure !== null && cena === undefined) return SEM_MAPA
-  return mesaDaTela(tela, { alvo: { chave: naMemoria.chave, sceneId: cena?.id ?? '' }, nome: cena === undefined ? naMemoria.nome : `${naMemoria.nome} › ${cena.name}` })
+  const mesa = mesaDaTela(tela, { alvo: { chave: naMemoria.chave, sceneId: cena?.id ?? '' }, nome: cena === undefined ? naMemoria.nome : `${naMemoria.nome} › ${cena.name}` })
+  if (mesa.t !== 'ultimo') return mesa
+  if (mapas === null) pedirLeitura({ tipo: 'cena', ...mesa.cena.alvo })
+  return mapas?.t === 'lido' ? ultimoNoDisco(mesa.cena, mapas.valor) : mesa
 }
 
 /** O mesmo lugar: mesmo mapa e mesma cena (o pino não conta). */

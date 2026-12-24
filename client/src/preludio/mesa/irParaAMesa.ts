@@ -19,6 +19,8 @@ import type { Abertura, NaoSalvo } from './ponte'
 export interface PonteDaMesa {
   /** O map.json aberto no editor agora (`null` = nenhum). */
   readonly caminhoAberto: () => string | null
+  /** O editor é a tela de agora. No menu, o mapa das lojas é só o último: o arquivo dele pode ter mudado de nome ou sumido. */
+  readonly noEditor: () => boolean
   /** Abre o arquivo no editor, com a pasta dele (o mesmo do Carregar mapa). */
   readonly abrirArquivo: (caminho: string) => Promise<void>
   /**
@@ -119,8 +121,9 @@ export async function irNaCena(alvo: LigaCena): Promise<string | null> {
 
 /**
  * Do Prelúdio (ou do Roteiro, para outro mapa): abre o mapa pela chave e vai à
- * cena e ao pino. O mapa que já está aberto nem passa pelo disco. Se OUTRO mapa
- * tem trabalho não salvo, `naoSalvo` diz quem pergunta, ou traz a resposta.
+ * cena e ao pino. O mapa que já está na tela nem passa pelo disco; vindo do menu,
+ * vale sempre o disco. Se o mapa da memória tem trabalho não salvo, `naoSalvo`
+ * diz quem pergunta, ou traz a resposta.
  */
 export async function abrirNaMesa(alvo: LigaCena, ponte: PonteDaMesa, naoSalvo: NaoSalvo = 'perguntar-aqui'): Promise<Abertura> {
   const falhou = (motivo: string): Abertura => {
@@ -131,14 +134,16 @@ export async function abrirNaMesa(alvo: LigaCena, ponte: PonteDaMesa, naoSalvo: 
     try {
       if (caminho !== null) await ponte.abrirArquivo(caminho)
       await esperarOMapa(ponte)
+      // O mapa está na tela: a cena ou o pino que sumiu é um aviso, não uma abertura que falhou.
       const aviso = await irNaCena(alvo)
-      return aviso === null ? { t: 'abriu' } : falhou(aviso)
+      if (aviso !== null) ponte.avisar(aviso, 'error')
+      return { t: 'abriu' }
     } catch (erro) {
       return falhou(`Não deu para abrir o mapa: ${erro instanceof Error ? erro.message : String(erro)}`)
     }
   }
   try {
-    if ((await chaveDoMapaAberto(ponte.caminhoAberto())) === alvo.chave) return await abrir(null)
+    if (ponte.noEditor() && (await chaveDoMapaAberto(ponte.caminhoAberto())) === alvo.chave) return await abrir(null)
     const mapa = (await listSavedMaps()).find((entrada) => entrada.id === alvo.chave)
     if (mapa === undefined) return falhou('O mapa deste link não existe mais.')
     if (mapa.damaged === true) return falhou('O mapa deste link não abriu: o arquivo dele está danificado.')

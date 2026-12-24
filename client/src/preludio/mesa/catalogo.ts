@@ -11,6 +11,7 @@ import type { LigaCena } from '../../lib/preparo/tipos'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
+import { useMapaNaTela } from './mapaNaTela'
 
 /**
  * O QUE EXISTE NA MESA, para os links do roteiro (F4): os mapas de
@@ -110,7 +111,8 @@ async function cenasDoMapa(pasta: string): Promise<CenaNoCatalogo[] | null> {
   return Promise.all(cenasDaAventura(aventura.scenes).map(async ({ file, ...cena }) => ({ ...cena, arquivo: await join(pasta, file) })))
 }
 
-async function lerTodosOsMapas(): Promise<ReadonlyMap<string, MapaNoCatalogo>> {
+/** Os mapas do disco, agora (quem desenha usa `useCatalogoDaMesa`, que guarda a leitura). */
+export async function lerTodosOsMapas(): Promise<ReadonlyMap<string, MapaNoCatalogo>> {
   const raiz = await defaultMapsDir()
   const lista = await listSavedMaps()
   const mapas = await Promise.all(
@@ -146,7 +148,7 @@ function pinosDoMapa(pinos: MapData['pins']): ItemDoCatalogo[] {
  * do mapa solto dá a ela um id novo). `null` = o mapa sem cenas; `undefined` =
  * a cena não existe mais.
  */
-function cenaDoLink<C extends { readonly id: string; readonly raiz: boolean }>(cenas: readonly C[] | null, sceneId: string): C | null | undefined {
+export function cenaDoLink<C extends { readonly id: string; readonly raiz: boolean }>(cenas: readonly C[] | null, sceneId: string): C | null | undefined {
   if (cenas === null) return sceneId === '' ? null : undefined
   return sceneId === '' ? cenas.find((cena) => cena.raiz) : cenas.find((cena) => cena.id === sceneId)
 }
@@ -291,6 +293,11 @@ export function mapaNaMemoriaAgora(): MapaNaMemoria | null {
   return mapaNaMemoria({ aventura: useAdventureStore.getState(), aberto: useMapStore.getState().map })
 }
 
+/** O mapa que está na tela do editor. No menu, o da memória é só o último: os links valem pelo disco, que é o que vai abrir. */
+export function mapaDaTelaAgora(): MapaNaMemoria | null {
+  return useMapaNaTela.getState().editor ? mapaNaMemoriaAgora() : null
+}
+
 /** Só a chave do mapa aberto: não refaz a tela a cada pino mexido. */
 export function useChaveDoMapaNaMemoria(): string | null {
   const pastaDoMapa = useAdventureStore((estado) => estado.pasta?.chave)
@@ -385,7 +392,8 @@ export function useEstadoDoLink(alvo: AlvoNaMesa): EstadoDoLink {
   const pinos = useCatalogoDaMesa((estado) => estado.pinos)
   const fichas = useCatalogoDaMesa((estado) => estado.fichas)
   const naMemoria = useMapaNaMemoria()
-  const estado = estadoDoLink(alvo, { mapas, pastas, pinos, fichas }, naMemoria)
+  const editor = useMapaNaTela((tela) => tela.editor)
+  const estado = estadoDoLink(alvo, { mapas, pastas, pinos, fichas }, editor ? naMemoria : null)
   if (estado.t === 'lendo') pedirLeitura(alvo)
   return estado
 }

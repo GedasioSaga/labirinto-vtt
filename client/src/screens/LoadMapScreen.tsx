@@ -35,6 +35,9 @@ interface LoadMapScreenProps {
   onBack: () => void
   /** Abre as datas guardadas da campanha (`VoltarNoTempo`). */
   onVoltarNoTempo: () => void
+  /** O arquivo já saiu do disco, ou já tem o nome novo: quem guarda o mapa na memória acompanha. `id` = a pasta do mapa. */
+  aoApagar?: (id: string) => void
+  aoRenomear?: (id: string, nome: string) => void
 }
 
 type LoadState = 'loading' | 'empty' | 'ready'
@@ -169,7 +172,7 @@ function plural(n: number, um: string, varios: string): string {
  * arrastando o card até a pasta ou por "Mover…", recolhe e abre a pasta, e
  * configura nela o sistema universal e os jogadores principais.
  */
-export function LoadMapScreen({ onOpenPath, onBack, onVoltarNoTempo }: LoadMapScreenProps) {
+export function LoadMapScreen({ onOpenPath, onBack, onVoltarNoTempo, aoApagar, aoRenomear }: LoadMapScreenProps) {
   const [maps, setMaps] = useState<SavedMapEntry[]>([])
   const [state, setState] = useState<LoadState>('loading')
   const [rowMode, setRowMode] = useState<RowMode | null>(null)
@@ -312,7 +315,7 @@ export function LoadMapScreen({ onOpenPath, onBack, onVoltarNoTempo }: LoadMapSc
     const draft = rowMode.draft
     setBusyId(id)
     try {
-      await renameMap(id, draft)
+      aoRenomear?.(id, await renameMap(id, draft))
       setRowMode(null)
       await refreshMaps()
     } catch (err) {
@@ -326,6 +329,7 @@ export function LoadMapScreen({ onOpenPath, onBack, onVoltarNoTempo }: LoadMapSc
     setBusyId(map.id)
     try {
       await deleteMap(map.id)
+      aoApagar?.(map.id)
       // A linha some da lista: sem o aviso, nada diz que o arquivo saiu do disco.
       useToastStore.getState().push('info', `"${map.name}" apagado.`)
       setRowMode(null)

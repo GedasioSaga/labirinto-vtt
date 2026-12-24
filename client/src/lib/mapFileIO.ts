@@ -393,7 +393,7 @@ export async function renameMap(id: string, newName: string): Promise<string> {
 }
 
 /** O arquivo da cena que mora na raiz da pasta do mapa: é o nome DELE que o card do "Carregar Mapa" mostra. */
-const ROOT_SCENE_FILE = 'map.json'
+export const ROOT_SCENE_FILE = 'map.json'
 
 /**
  * O `adventure.json` ao lado do `map.json` da raiz, lido. `null` = mapa solto,
@@ -415,7 +415,7 @@ async function adventureBeside(mapDir: string): Promise<{ path: string; dados: A
  * (o mapa É a cena) ou quando ainda tinha o nome de antes; cena que o mestre
  * renomeou por conta própria numa aventura de várias cenas fica como está.
  */
-function comNomeDoCard(adventure: Adventure, nomeDeAntes: string, nome: string): Adventure {
+export function comNomeDoCard(adventure: Adventure, nomeDeAntes: string, nome: string): Adventure {
   const sozinha = adventure.scenes.length === 1
   const scenes = adventure.scenes.map((entry) => (entry.file === ROOT_SCENE_FILE && (sozinha || entry.name === nomeDeAntes) ? { ...entry, name: nome } : entry))
   return { ...adventure, name: nome, scenes }

@@ -47,6 +47,8 @@ const TEXTOS_DA_PERGUNTA = {
  */
 export function UnsavedChangesDialog({ onSaveAndContinue, onDiscardAndContinue, onCancel, destino = 'abrir', mapa }: UnsavedChangesDialogProps) {
   const textos = TEXTOS_DA_PERGUNTA[destino]
+  // Longe do mapa (no Prelúdio), o que abre pode ser ele mesmo, relido do disco.
+  const acao = mapa === undefined ? textos.acao : 'Abrir sem salvar'
   const titleId = useId()
   const textId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -106,7 +108,7 @@ export function UnsavedChangesDialog({ onSaveAndContinue, onDiscardAndContinue, 
         </header>
         <div className="lb-dialog__body" style={{ padding: 'var(--lb-space-4)' }}>
           <p id={textId} style={{ margin: 0, lineHeight: 'var(--lb-font-leading-normal)' }}>
-            Você tem alterações não salvas {mapa === undefined ? 'neste mapa' : `no mapa ${mapa}`}. {textos.acao} joga fora o que você desenhou desde o último
+            Você tem alterações não salvas {mapa === undefined ? 'neste mapa' : `no mapa ${mapa}`}. {acao} joga fora o que você desenhou desde o último
             Salvar.
           </p>
         </div>

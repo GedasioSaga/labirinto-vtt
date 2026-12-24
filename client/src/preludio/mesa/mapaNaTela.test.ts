@@ -16,7 +16,7 @@ import { mesaDaTela } from './mesaAgora'
 const CAIS = 'C:/appdata/maps/map_cais/map.json'
 const comPinoLigado = () => {
   const mapa = createEmptyMap('map_cais', 'Cais', 30, 20, 64)
-  return { ...mapa, pins: [{ id: 'pin-1', x: 1, y: 1, kind: 'exclamacao' as const, description: '', fonte: { verbeteId: 'vb1', formaId: 'f1', secaoId: 's1', verbete: 'Doca', secao: 'Texto' } }] }
+  return { ...mapa, pins: [{ id: 'pin-1', x: 1, y: 1, kind: 'exclamacao' as const, description: '', image: null, fonte: { verbeteId: 'vb1', formaId: 'f1', secaoId: 's1', verbete: 'Doca', secao: 'Texto' } }] }
 }
 
 beforeEach(() => {

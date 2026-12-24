@@ -14,6 +14,7 @@ import { levarMidiaDoMapaSolto } from '../lib/midiaDaPasta'
 import { pastaAbertaDoArquivo, type PastaAberta } from '../lib/pastasDeMapas'
 import { pedirPonto } from '../lib/pontos/pedirPonto'
 import type { Ponto } from '../lib/pontos/ponteDosPontos'
+import { temEndereco, useMapaNaTela } from '../preludio/mesa/mapaNaTela'
 import type { AbrirNaMesa } from '../preludio/mesa/ponte'
 import type { PendingRecoveryCopy } from '../lib/recoveryCopy'
 import { withStoredTokens } from '../lib/storedTokens'
@@ -21,7 +22,9 @@ import { hasUnsavedWork, useAdventureStore } from '../stores/adventureStore'
 import { guardarCopiaDasCondicoesAoAbrir } from '../stores/conversaoDasCondicoes'
 import { guardarCopiaDasHabilidadesAoAbrir } from '../stores/conversaoDasHabilidades'
 import { converterItensAoAbrir } from '../stores/conversaoDosItens'
+import { esquecerOMapa, renomearNaMemoria } from '../stores/mapaNaMemoria'
 import { useMapStore } from '../stores/mapStore'
+import { terminarColocacao } from '../stores/colocacaoDoPreludio'
 import { useCronometroStore } from '../stores/cronometroStore'
 import { usePatrulhaAndandoStore } from '../stores/patrulhaAndandoStore'
 import { restoreRecoveryCopy, type RecoveryAutosave } from '../stores/recoveryAutosave'
@@ -92,6 +95,9 @@ export interface AcoesDoArquivo {
   abrirNaMesaPeloRoteiro: AbrirNaMesa
   handleOpen: () => void
   handleOpenSavedPath: (path: string) => void
+  /** O mestre apagou ou renomeou um mapa na lista: o que ficou na memória acompanha o arquivo. */
+  aoApagarDoDisco: (chave: string) => void
+  aoRenomearNoDisco: (chave: string, nome: string) => void
   /** Volta a campanha para um ponto. Só responde se ela não voltou: quando volta, o app reinicia. */
   handleVoltarNoTempo: (ponto: Ponto, andar: (passo: PassoDaVolta) => void) => Promise<ResultadoDaVolta>
   unsavedDialog: ReactNode
@@ -210,6 +216,8 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     askBeforeReplacingMap(
       async () => {
         pararAndancasDaSessao()
+        // O "Pôr no mapa" que ainda esperava o clique era deste mapa: sem isto, o clique no próximo poria o verbete lá.
+        terminarColocacao('cancelado')
         setScreen('menu')
         // Fechar a aventura: a tentativa que a espera de 1 s segurava vai ao disco já.
         await gravarTentativasAgora()
@@ -226,6 +234,8 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
    * porque a conversão ainda não foi gravada.
    */
   const openInEditor = (opened: OpenedMapFile, pasta: PastaAberta | null) => {
+    // Vale para toda porta (lista, seletor, link do Prelúdio, importar): o clique que faltava era no mapa que sai.
+    terminarColocacao('cancelado')
     // Não espera as cenas de fundo: a promessa nunca rejeita (a cena que não
     // abre vira "indisponível" dentro do store).
     void useAdventureStore.getState().open(opened, pasta)
@@ -304,6 +314,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
         alvo,
         {
           caminhoAberto: () => currentMapPathRef.current,
+          noEditor: () => useMapaNaTela.getState().editor,
           abrirArquivo: openMapFileWithFolder,
           // O canvas descarta o pedido de câmera que chega antes de montar: o link espera o mapa ficar pronto.
           irAoEditor: () => {
@@ -328,6 +339,16 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
 
   const handleOpenSavedPath = (path: string) => askBeforeReplacingMap(() => openMapFromPath(path))
 
+  const aoApagarDoDisco = (chave: string) => {
+    if (!temEndereco(currentMapPathRef.current, chave)) return
+    esquecerOMapa()
+    setCurrentMapPath(null)
+  }
+
+  const aoRenomearNoDisco = (chave: string, nome: string) => {
+    if (temEndereco(currentMapPathRef.current, chave)) renomearNaMemoria(nome)
+  }
+
   const handleVoltarNoTempo: AcoesDoArquivo['handleVoltarNoTempo'] = (ponto, andar) =>
     voltarNoTempo(ponto, portasDaVolta((seguir, aoFicar) => askBeforeReplacingMap(seguir, undefined, { aoFicar })), andar)
 
@@ -337,11 +358,33 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     unsavedOpenerRef.current = null
   }
 
+  /**
+   * "Descartar e sair" joga fora mesmo: o mapa da memória não volta por nenhum
+   * caminho, e a pergunta não se repete no menu. Com a mesa aberta os jogadores
+   * seguem nele, então ele volta ao que está salvo; sem mesa, fecha.
+   */
+  const descartarESair = async (sair: () => Promise<void>) => {
+    const path = currentMapPathRef.current
+    if (path === null || (hostBridgeRef.current?.room() ?? null) === null) {
+      const saindo = sair()
+      esquecerOMapa()
+      setCurrentMapPath(null)
+      return saindo
+    }
+    try {
+      await openMapFileWithFolder(path)
+    } catch (err) {
+      // Não releu: nada se perde calado. O desenho continua marcado como não salvo, e a pergunta volta.
+      reportFileError('voltar ao mapa salvo', err)
+    }
+    return sair()
+  }
+
   const discardAndOpen = () => {
     const pending = pendingOpen
     setPendingOpen(null)
     unsavedOpenerRef.current = null
-    if (pending) void pending.run()
+    if (pending) void (pending.saida === undefined ? pending.run() : descartarESair(pending.run))
   }
 
   const saveAndOpen = async () => {
@@ -528,6 +571,8 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     abrirNaMesaPeloRoteiro,
     handleOpen,
     handleOpenSavedPath,
+    aoApagarDoDisco,
+    aoRenomearNoDisco,
     handleVoltarNoTempo,
     unsavedDialog,
     handleCreate,
