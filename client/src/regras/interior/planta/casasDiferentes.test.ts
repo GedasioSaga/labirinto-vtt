@@ -16,6 +16,8 @@ import { arestasDasPortas } from './vaoDaPorta'
 /** Quanto do chão pode ter o mesmo uso nas duas, já com a mais virada das voltas (espelho de lado ou de fundo). */
 const IGUAL_ATE = 0.7
 const MINIMO_NA_TELA = 4
+/** Com a porta da rua no meio da frente, nenhuma parede fica na beirada dela, e a casa mostra menos cartões. */
+const MINIMO_COM_A_PORTA_NO_MEIO = 2
 
 interface Pedida {
   readonly W: number
@@ -57,7 +59,7 @@ it('as plantas oferecidas para a mesma casa são casas diferentes, e o espelho n
     for (const epoca of ['medieval', 'moderno'] as const) {
       for (const padrao of ['pobre', 'medio', 'rico'] as const) {
         const { plantas, colunas } = plantasDa({ W, H, porta, epoca, padrao })
-        expect(plantas.length, `${W}x${H} ${epoca} ${padrao}`).toBeGreaterThanOrEqual(MINIMO_NA_TELA)
+        expect(plantas.length, `${W}x${H} ${epoca} ${padrao}`).toBeGreaterThanOrEqual(MINIMO_COM_A_PORTA_NO_MEIO)
         const chaos = plantas.map((p) => chaoDa(p, colunas))
         chaos.forEach((a, i) =>
           chaos.slice(0, i).forEach((b, j) => {

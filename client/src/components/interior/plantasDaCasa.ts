@@ -184,5 +184,5 @@ export function novaChaveDaPlanta(salaId: string): string {
  */
 export function assinaturaDaCasa(casa: CasaDaPlanta): string {
   const { grade, entrada } = casa
-  return `${grade.colunas}x${grade.linhas}:${grade.dentro.join('')}:${entrada === null ? '-' : `${entrada.casa}${entrada.lado}:${[...(entrada.noVao ?? []), '|', ...(entrada.naBeirada ?? [])].join(',')}`}`
+  return `${grade.colunas}x${grade.linhas}:${grade.dentro.join('')}:${entrada === null ? '-' : `${entrada.casa}${entrada.lado}:${(entrada.noVao ?? []).join(',')}`}`
 }

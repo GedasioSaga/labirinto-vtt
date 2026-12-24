@@ -6,8 +6,9 @@ import { pontaNaParedeDeFora } from './encontroDasParedes'
  * A PAREDE QUE CAIRIA NA PORTA DA RUA (24/12/2026). O mestre põe a porta onde quer, e a planta divide a casa em casas
  * inteiras: com a porta no meio de duas casas, a divisória entre elas terminava dentro do vão, partindo a entrada ao
  * meio. E a divisória alinhada ao batente comia a beirada do vão com o corpo dela (o conselho, casas 7, 8, 13, 16, 18 e
- * 19). Aqui saem as arestas da grade cuja parede, levada até a de fora, chega num vão de porta (nenhuma planta as usa) ou
- * só na beirada dele (a parede vai para a casa seguinte, salvo na casa que ficaria com poucas plantas). A conta precisa das paredes no mundo, e o gerador (que roda no worker) só recebe a lista.
+ * 19). Aqui saem as arestas da grade cuja parede, levada até a de fora, chega num vão de porta ou na beirada dele:
+ * nenhuma planta as usa, e a casa que ficar com menos plantas mostra menos cartões. A conta precisa das paredes no mundo,
+ * e o gerador (que roda no worker) só recebe a lista.
  */
 
 /** Rente ao batente até esta distância, em casas: é a divisória alinhada à porta, com a folha aberta encostada nela. */
@@ -35,24 +36,19 @@ export function caiNaPorta(p: RegionPoint, porta: ParedeDaGrade, casa: number, n
 
 /** As arestas (chaves de `arestaDaGrade`) em que uma parede de dentro terminaria numa porta ou passagem de fora. */
 export interface ArestasDaPorta {
-  /** No vão, ou perto a ponto de a folha não abrir. */
   readonly noVao: number[]
-  /** Rente ao batente: a porta abre, e o corpo da parede come a beirada do vão. */
-  readonly naBeirada: number[]
 }
 
 export function arestasDasPortas(g: GradeDaSala): ArestasDaPorta {
   const portas = (g.paredes ?? []).filter((w) => w.porta)
   const vaos = g.portas.map((p) => new Set(p.frente[0] ?? []))
   const naSala = (c: number, l: number): boolean => c >= 0 && l >= 0 && c < g.colunas && l < g.linhas && g.dentro[l * g.colunas + c] === 1
-  const saida: ArestasDaPorta = { noVao: [], naBeirada: [] }
+  const saida: ArestasDaPorta = { noVao: [] }
   /** A linha de parede entre as casas `i` e `j`, com as pontas que chegam à beira da casa e o rumo de cada uma. */
   const conferir = (chave: number, i: number, j: number, pontas: readonly (readonly [RegionPoint, RegionPoint])[]): void => {
     if (pontas.length === 0) return
     const noVao = vaos.some((v) => v.has(i) && v.has(j))
-    const cai = (naBeirada: boolean): boolean => pontas.some(([p, rumo]) => portas.some((w) => caiNaPorta(pontaNaParedeDeFora(g, p, rumo), w, g.lado, naBeirada)))
-    if (noVao || cai(false)) saida.noVao.push(chave)
-    else if (cai(true)) saida.naBeirada.push(chave)
+    if (noVao || pontas.some(([p, rumo]) => portas.some((w) => caiNaPorta(pontaNaParedeDeFora(g, p, rumo), w, g.lado, true)))) saida.noVao.push(chave)
   }
   for (let l = 0; l < g.linhas; l += 1) {
     for (let c = 0; c < g.colunas; c += 1) {

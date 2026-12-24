@@ -30,12 +30,10 @@ export interface EntradaDaPlanta {
   readonly casa: number
   readonly lado: Lado
   /**
-   * As arestas da grade (chaves de `arestaDaGrade`) em que uma parede terminaria no vão de uma porta de fora
-   * (`vaoDaPorta.ts`): nenhuma planta as usa. Ausente = ninguém conferiu a porta.
+   * As arestas da grade (chaves de `arestaDaGrade`) em que uma parede terminaria no vão de uma porta de fora ou na
+   * beirada dele (`vaoDaPorta.ts`): nenhuma planta as usa. Ausente = ninguém conferiu a porta.
    */
   readonly noVao?: readonly number[]
-  /** As que terminariam rente ao batente: só a planta da casa que não enche o mínimo da tela as usa (`naBeirada`). */
-  readonly naBeirada?: readonly number[]
 }
 
 export interface PedidoDaPlanta {
@@ -83,8 +81,6 @@ export interface PlantaGerada {
   /** As arestas entre dois cômodos sem parede (a boca do corredor). */
   readonly passagens: readonly number[]
   readonly nota: number
-  /** Uma parede dela termina rente ao batente da porta da rua: vai à tela depois das outras, e só até o mínimo dela. */
-  readonly naBeirada?: true
   /** Quantas faltas ela tem na régua da casa (`reguaDaCasa.ts`); 0 = casa bem dividida. */
   readonly faltas: number
   readonly marca: PlantaDaCasa
@@ -362,8 +358,6 @@ interface Contexto {
   readonly pedido: PedidoDaPlanta
   readonly opcoes: OpcoesResolvidas
   readonly vez: number
-  /** A rodada deixa a divisória rente ao batente (`EntradaDaPlanta.naBeirada`). */
-  readonly naBeirada: boolean
 }
 
 /** Uma planta com as faltas dela na régua da casa. */
@@ -561,7 +555,7 @@ function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boole
     for (let y = 0; y < q.H; y += 1) for (let x = 0; x < q.W; x += 1) local[y * q.W + x] = pedido.reservas[daPlantaAGrade(q, x, y)] === 1 ? 1 : 0
     reservas = local
   }
-  const noVao = new Set([...(pedido.entrada.noVao ?? []), ...(ctx.naBeirada ? [] : pedido.entrada.naBeirada ?? [])])
+  const noVao = new Set(pedido.entrada.noVao)
   const sorte = mulberry32(semente)
   const colunasNoVao = new Set<number>()
   if (noVao.size > 0) for (let x = 1; x < q.W; x += 1) if (noVao.has(arestaDaGrade(grade.colunas, daPlantaAGrade(q, x - 1, 0), daPlantaAGrade(q, x, 0)))) colunasNoVao.add(x)
@@ -688,16 +682,7 @@ export function escolherDiferentes(candidatas: readonly PlantaGerada[], o: Opcoe
   for (const faltas of [...new Set(candidatas.map((c) => c.faltas))].sort((a, b) => a - b)) {
     const iguais = candidatas.filter((c) => c.faltas === faltas)
     const ate = faltas === 0 ? o.plantasNaTela : Math.min(o.plantasNaTela, COM_FALTA_ATE)
-    const limpas = iguais.filter((c) => c.naBeirada !== true)
-    const soLimpas = [...escolhidas]
-    completarCom(soLimpas, limpas, ate, o.diferencaMinima, grade)
-    if (soLimpas.length < FAIXAS_DA_PLANTA.plantasNaTela.minimo && limpas.length < iguais.length) {
-      // As rentes ao batente entram para completar o mínimo; a primeira da tela segue sendo uma limpa, se há.
-      completarCom(escolhidas, limpas, Math.min(1, ate), o.diferencaMinima, grade)
-      completarCom(escolhidas, iguais, Math.min(ate, FAIXAS_DA_PLANTA.plantasNaTela.minimo), o.diferencaMinima, grade)
-      if (escolhidas.length >= soLimpas.length) continue
-    }
-    escolhidas.splice(0, escolhidas.length, ...soLimpas)
+    completarCom(escolhidas, iguais, ate, o.diferencaMinima, grade)
   }
   return escolhidas
 }
@@ -760,7 +745,7 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
   const recusa = recusaDaCasa(grade, caixa, pedido.entrada, opcoes)
   if (recusa !== null || caixa === null) return { candidatas: [], recusa: recusa ?? 'naoRetangular' }
   const vez = pedido.vez ?? 1
-  let ctx: Contexto = { grade, caixa, pedido, opcoes, vez, naBeirada: false }
+  const ctx: Contexto = { grade, caixa, pedido, opcoes, vez }
   const candidatas: PlantaGerada[] = []
   const grande = caixa.largura * caixa.altura >= CASAS_SEM_CORREDOR_RETO
   const { minimo } = FAIXAS_DA_PLANTA.plantasNaTela
@@ -773,7 +758,7 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
       for (const espelho of [false, true]) {
         for (let s = 0; s < SEMENTES_POR_ESTRATEGIA; s += 1) {
           const c = candidata(ctx, estrategia, espelho, rodada * SEMENTES_POR_ESTRATEGIA + s, como)
-          if (c !== null) candidatas.push(ctx.naBeirada ? { ...c, naBeirada: true } : c)
+          if (c !== null) candidatas.push(c)
         }
       }
     }
@@ -787,12 +772,6 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
   // planta deles quase nunca ia à tela. Nas rodadas a mais, só se nada fechou ainda.
   if (boas() < minimo) umaRodada(0, 'moldes')
   for (let rodada = 1; rodada < RODADAS_DE_CANDIDATAS && candidatas.length === 0; rodada += 1) umaRodada(rodada, 'moldes')
-  // Com a porta no meio da frente, a casa pequena só fecha com a divisória rente ao batente: escolher vale mais.
-  if ((pedido.entrada.naBeirada ?? []).length > 0) {
-    ctx = { ...ctx, naBeirada: true }
-    for (let rodada = 0; rodada < RODADAS_DE_CANDIDATAS && boas() < minimo; rodada += 1) umaRodada(rodada, 'faixas')
-    if (boas() < minimo) umaRodada(0, 'moldes')
-  }
   return { candidatas, recusa: candidatas.length === 0 ? 'semArrumacao' : null }
 }
 

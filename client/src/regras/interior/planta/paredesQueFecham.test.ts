@@ -69,7 +69,7 @@ function casaQuebrada(k: number): CasaQuebrada | null {
   let n = 0
   const { paredes } = paredesDaPlanta(grade, planta, sala.salaId, () => `planta-${(n += 1)}`)
   const daRua = sala.mapa.walls.filter((w) => w.door !== null)
-  const noVao = candidatas.filter((c) => c.naBeirada !== true).reduce((soma, c) => soma + paredesDaPlanta(grade, c, sala.salaId, () => 'candidata').paredes.flatMap((w) => [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]).filter((p) => daRua.some((d) => noVaoDe(p, d))).length, 0)
+  const noVao = candidatas.reduce((soma, c) => soma + paredesDaPlanta(grade, c, sala.salaId, () => 'candidata').paredes.flatMap((w) => [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]).filter((p) => daRua.some((d) => noVaoDe(p, d))).length, 0)
   return { nome: sala.nome, mapa: sala.mapa, grade, planta, noVao, walls: [...sala.mapa.walls, ...paredes] }
 }
 
