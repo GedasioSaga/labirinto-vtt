@@ -19,7 +19,7 @@ import { objetosDoComodo, tirarOsSoltos, type CitadoQueFicou, type ListasDeFora 
 import { gradeDaSala } from '../../regras/interior/gradeDaSala'
 import { aplicarPlanta, type PedidoDeAplicar, type PlantaAplicada } from '../../regras/interior/planta/aplicarPlanta'
 import type { PlantaGerada } from '../../regras/interior/planta/gerador'
-import { contarMudancas, moveisMexidos, paredesMudadas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
+import { comAsMarcasNoLugar, contarMudancas, moveisMexidos, paredesMudadas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
 import { comPortasDeFora, deForaQueSaem, ehParedeDaPlanta, ehPedacoDeFora, portasDeFora, semPortasDeFora } from '../../regras/interior/planta/portasDeFora'
 import { chaoDoQuintal } from '../../regras/interior/planta/chaoDoQuintal'
 import { chaoDosComodos, ehChaoDeComodo } from '../../regras/interior/planta/chaoDosComodos'
@@ -148,7 +148,7 @@ function semOQuintalPintado<M extends MapData>(map: M, salaId: string): M {
 export function semAPlanta<M extends MapData>(map: M, salaId: string, opcoes: OpcoesDoTirar = {}): PlantaTirada<M> {
   const paredesTiradas: string[] = []
   const paredesQueFicaram: string[] = []
-  const mudadas = new Set(opcoes.todas === true ? [] : paredesMudadas(map.walls, salaId).map((w) => w.id))
+  const mudadas = new Set(opcoes.todas === true ? [] : paredesMudadas(map, salaId).map((w) => w.id))
   for (const w of map.walls) if (w.planta?.casa === salaId) (mudadas.has(w.id) ? paredesQueFicaram : paredesTiradas).push(w.id)
   const sai = new Set(paredesTiradas)
   const deFora = deForaQueSaem(map.walls, salaId, mudadas)
@@ -156,7 +156,8 @@ export function semAPlanta<M extends MapData>(map: M, salaId: string, opcoes: Op
   // A peça de fora que ficou, e a que virou parede lisa por falta de vizinha, não saem com as de dentro.
   const semParedes: M = sai.size === 0 ? map : { ...map, walls: walls.filter((w) => !(sai.has(w.id) && ehParedeDaPlanta(w, salaId))) }
   const sala = salaDaCasa(semParedes, salaId)
-  const mexidos = new Set(sala === undefined || opcoes.todas === true ? [] : moveisMexidos(semParedes, sala).map((p) => p.id))
+  // No mapa de antes: são as paredes que dizem se a casa andou.
+  const mexidos = new Set(sala === undefined || opcoes.todas === true ? [] : moveisMexidos(map, sala).map((p) => p.id))
   const moveis = tirarOsSoltos(semParedes, sala === undefined ? [] : moveisMarcados(semParedes, sala).filter((id) => !mexidos.has(id)), opcoes.fora)
   const marcaTirada = sala?.planta !== undefined
   const semAMarca: M = marcaTirada ? { ...moveis.map, regions: moveis.map.regions.map((r) => (r.id === salaId ? semMarca(r) : r)) } : moveis.map
@@ -171,7 +172,7 @@ export function oQueATrocaDesfaz(map: MapData, salaId: string, fora?: ListasDeFo
   const sala = salaDaCasa(map, salaId)
   const saem = new Set(semAPlanta(map, salaId, { todas: true, fora }).moveisTirados)
   const moveis = sala === undefined ? 0 : moveisMexidos(map, sala).filter((p) => saem.has(p.id)).length
-  return contarMudancas(paredesMudadas(map.walls, salaId), moveis)
+  return contarMudancas(paredesMudadas(map, salaId), moveis)
 }
 
 /**
@@ -275,9 +276,11 @@ export function comAPlanta<M extends MapData>(map: M, pedido: PedidoDaPlantaNaCa
  * filtro do Trocar e a planta é mobiliada de novo na vez pedida. A grade é a da casa sem as paredes da planta (a da
  * geração), só para a conta.
  */
-export function comOutrosMoveis<M extends MapData>(map: M, pedido: PedidoDosOutrosMoveis, novoId: () => string): MoveisDaPlanta<M> {
+export function comOutrosMoveis<M extends MapData>(mapa: M, pedido: PedidoDosOutrosMoveis, novoId: () => string): MoveisDaPlanta<M> {
+  // Os móveis de antes dizem se a casa andou; os novos não sabem.
+  const map = comAsMarcasNoLugar(mapa, pedido.salaId)
   const sala = salaDaCasa(map, pedido.salaId)
-  const vazio = { map, salaId: pedido.salaId, piso: sala === undefined ? 0 : pisoDe(sala), moveis: [], comodos: [], ficaram: [] }
+  const vazio = { map: mapa, salaId: pedido.salaId, piso: sala === undefined ? 0 : pisoDe(sala), moveis: [], comodos: [], ficaram: [] }
   if (sala === undefined) return { ...vazio, recusa: 'sem-sala' }
   const semMoveis = tirarOsSoltos(map, moveisMarcados(map, sala), pedido.fora)
   const daGeracao: M = { ...semMoveis.map, walls: semParedesDaPlanta(semMoveis.map.walls, sala.id) }

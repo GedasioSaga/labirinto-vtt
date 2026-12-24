@@ -187,7 +187,7 @@ describe('planta da casa na store', () => {
     s().porPlanta(pedido(0), 'planta:sala:1')
     const nada = oQueATrocaDesfaz(s().map, SALA)
     expect(quantasMudancas(nada), 'a planta recém-posta não tem mudança').toBe(0)
-    const lisas = paredesDaPlanta(s().map).filter((w) => w.door === null && Math.hypot(w.x2 - w.x1, w.y2 - w.y1) > 3 * GRADE_DE_PROVA)
+    const lisas = deDentro(s().map).filter((w) => w.door === null && Math.hypot(w.x2 - w.x1, w.y2 - w.y1) > 3 * GRADE_DE_PROVA)
     const porta = deDentro(s().map).find((w) => w.door !== null)
     const [movida, partida] = lisas
     const cama = s().map.props.find((p) => p.planta?.casa === SALA && p.emCima !== true)
@@ -202,8 +202,18 @@ describe('planta da casa na store', () => {
     const perde = oQueATrocaDesfaz(s().map, SALA)
     expect(perde).toEqual({ paredes: 1, portasSecretas: 1, portasTrancadas: 0, portas: 1, moveis: 1 })
     expect(textoDoQueSePerde(perde)).toMatch(/^Você mudou 4 coisas: 1 parede, 1 porta secreta, 1 porta e 1 móvel\./)
-    // A casa arrastada inteira não vira uma mudança por peça.
-    expect(oQueATrocaDesfaz(mapFactory.moveRegion(s().map, SALA, 64, 128), SALA).moveis).toBe(1)
+    // Na casa arrastada ou girada inteira a conta é a mesma: nem uma mudança por peça, nem a parede mexida some dela.
+    const arrastada = mapFactory.moveRegion(s().map, SALA, 64, 128)
+    expect(oQueATrocaDesfaz(arrastada, SALA)).toEqual(perde)
+    expect(oQueATrocaDesfaz(mapFactory.rotateRegion(s().map, SALA, 90), SALA)).toEqual(perde)
+    // E segue a mesma depois de o canto dela andar, e com outros móveis.
+    const daqui = s().map
+    s().loadMap({ ...arrastada, regions: arrastada.regions.map((r) => (r.id === SALA && r.room !== undefined ? { ...r, room: { ...r.room, shape: 'rect' as const } } : r)) })
+    s().resizeRoomDimensions(SALA, (W + 2) * GRADE_DE_PROVA, (H + 1) * GRADE_DE_PROVA)
+    expect(oQueATrocaDesfaz(s().map, SALA)).toEqual(perde)
+    s().outrosMoveis({ ...pedido(0), vez: 2 }, 'planta:sala:1')
+    expect(oQueATrocaDesfaz(s().map, SALA)).toEqual({ ...perde, moveis: 0 })
+    s().loadMap(daqui)
 
     const mexidoInteiro = s().map
     expect(s().tirarAPlanta(SALA)?.moveisQueFicaram).toEqual([cama.id])

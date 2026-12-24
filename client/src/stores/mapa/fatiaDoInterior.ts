@@ -15,6 +15,7 @@ import type { PadraoDaZona } from '../../types/mapa/epoca'
 import type { ListasDeFora } from '../../regras/interior/citados'
 import { aplicarEstado, voltarAoArrumado, type PedidoDoEstado } from '../../regras/interior/estado/indice'
 import { fecharAsParedes } from '../../regras/interior/planta/fecharAsParedes'
+import { comAsMarcasNoLugar } from '../../regras/interior/planta/oQueOMestreMudou'
 import type { LayerId, MapData } from '../../types/map'
 import { camadaRecusa as recusaDasCamadas } from './ajudantes'
 import { avisarDoSegredo } from './apagar'
@@ -187,9 +188,9 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
     },
     fecharAsParedesDaCasa: (salaId: string): boolean => {
       if (camadaRecusa(['paredes', 'portas'])) return false
-      const { map } = ctx.get()
-      const depois = fecharAsParedes(map, salaId)
-      if (depois === map) return false
+      const emDia = comAsMarcasNoLugar(ctx.get().map, salaId)
+      const depois = fecharAsParedes(emDia, salaId)
+      if (depois === emDia) return false
       ctx.withHistory(() => depois)
       return true
     },

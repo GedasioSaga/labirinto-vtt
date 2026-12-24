@@ -3,6 +3,7 @@ import type { MapData, RegionPoint, Wall } from '../../../types/map'
 import { distanciaAoSegmento } from '../gradeDaSala'
 import { ateAParedeDeFora, ladosDoContorno, type Reta } from './encontroDasParedes'
 import { fecharAsParedes, pontasNaParedeDeFora } from './fecharAsParedes'
+import { comAsMarcasNoLugar } from './oQueOMestreMudou'
 import { assinaturaDaParede } from './paredes'
 import { comMarcasDeForaEmDia, ehParedeDaPlanta } from './portasDeFora'
 
@@ -74,14 +75,26 @@ function comOQuintalNoMuro(antes: MapData, map: MapData, salaId: string): MapDat
   return texturas === map.texturas ? map : { ...map, texturas }
 }
 
+/** `map` com as marcas da planta de `dono`, peça a peça: o gesto mudou o tamanho, não o que a planta pôs. */
+function comAsMarcasDe(dono: MapData, map: MapData): MapData {
+  const paredes = new Map(dono.walls.map((w) => [w.id, w.planta]))
+  const moveis = new Map(dono.props.map((p) => [p.id, p.planta]))
+  const comMarca = <P extends { readonly id: string; planta?: unknown }>(peca: P, marcas: ReadonlyMap<string, P['planta']>): P =>
+    peca.planta === undefined || marcas.get(peca.id) === undefined ? peca : { ...peca, planta: marcas.get(peca.id) }
+  return { ...map, walls: map.walls.map((w) => comMarca(w, paredes)), props: map.props.map((p) => comMarca(p, moveis)) }
+}
+
 /**
  * A casa `salaId` de `map`, que em `antes` tinha outro tamanho, com as paredes da planta e o chão do quintal levados ao
  * contorno novo. Casa sem planta, ou de mesmo contorno: o mesmo mapa.
  */
-export function comAPlantaNoTamanhoNovo(antes: MapData, map: MapData, salaId: string, novoId: () => string): MapData {
+export function comAPlantaNoTamanhoNovo(deAntes: MapData, deAgora: MapData, salaId: string, novoId: () => string): MapData {
+  // A casa arrastada antes de mudar de tamanho: sem as marcas em dia, a parede esticada viraria "mudada pelo mestre".
+  const antes = comAsMarcasNoLugar(deAntes, salaId)
+  const map = antes === deAntes ? deAgora : comAsMarcasDe(antes, deAgora)
   const velha = antes.regions.find((r) => r.id === salaId)
   const nova = map.regions.find((r) => r.id === salaId)
-  if (velha === undefined || nova === undefined || velha.points === nova.points || !map.walls.some((w) => w.planta?.casa === salaId)) return map
+  if (velha === undefined || nova === undefined || velha.points === nova.points || !map.walls.some((w) => w.planta?.casa === salaId)) return deAgora
   const walls = [...comMarcasDeForaEmDia(antes.walls, map.walls, salaId)]
   const fechada = fecharAsParedes({ ...map, walls }, salaId, pontasNaParedeDeFora(antes, salaId))
   const pedacos = pedacosAoLadoDasPortas(antes, fechada, salaId, novoId)
