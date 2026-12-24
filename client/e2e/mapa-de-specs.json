@@ -433,7 +433,10 @@
         "client/src/pixi/sombra/**",
         "client/src/lib/sombra.ts",
         "client/src/player/vista/sombrasNaCena.ts",
-        "client/src/components/livro/SombrasDaCena.tsx"
+        "client/src/components/livro/SombrasDaCena.tsx",
+        "client/src/components/sol/**",
+        "client/src/components/janela/**",
+        "client/src/stores/janelaDoSolStore.ts"
       ],
       "specs": [
         "task-jornada-sombras.spec.ts",

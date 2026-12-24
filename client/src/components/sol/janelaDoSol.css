@@ -1,0 +1,194 @@
+/*
+ * A JANELA "SOL E SOMBRA" (24/12/2026): solta por cima do mapa, sem véu. A caixa de fora anda (`JanelaArrastavel`); a de
+ * dentro entra e sai com a `.gr-anima` do Grimório, crescendo do botão que a chamou.
+ * z-index 28, como a janela dos jogos de mesa: acima das barras flutuantes (20), abaixo dos avisos (30) e do que tem véu.
+ */
+.lb-janela-do-sol {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 28;
+  width: min(300px, calc(100vw - 16px));
+}
+
+.lb-janela {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
+  border: 1px solid var(--lb-gr-filete-forte);
+  border-radius: var(--lb-radius-lg);
+  background: linear-gradient(180deg, var(--lb-gr-papel-alto), var(--lb-gr-papel-baixo));
+  box-shadow: var(--lb-shadow-float);
+  color: var(--lb-color-parchment);
+}
+
+/* O foco cai na caixa ao abrir (o Esc e o Tab partem dela): o anel é só para quem anda pelo teclado. */
+.lb-janela:focus {
+  outline: none;
+}
+
+.lb-janela:focus-visible {
+  box-shadow: var(--lb-shadow-focus), var(--lb-shadow-float);
+}
+
+.lb-janela__topo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 8px 6px;
+  border-bottom: 1px solid var(--lb-gr-filete);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.lb-janela__topo:active {
+  cursor: grabbing;
+}
+
+.lb-janela__topo > .gr-bt {
+  flex: none;
+  cursor: pointer;
+}
+
+.lb-janela__alca {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lb-radius-sm);
+  background: none;
+  color: var(--lb-color-parchment-faint);
+  cursor: inherit;
+  touch-action: none;
+}
+
+.lb-janela__alca:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+  color: var(--lb-color-brass-bright);
+}
+
+.lb-janela__nomes {
+  flex: 1;
+  min-width: 0;
+}
+
+.lb-janela__nomes h2 {
+  margin: 0;
+  font: 400 17px/1.2 var(--lb-font-display);
+}
+
+.lb-janela__nomes p {
+  margin: 1px 0 0;
+  overflow: hidden;
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-janela__corpo {
+  min-height: 0;
+  padding: 12px 14px 14px;
+}
+
+/* Aberta ou fechada pelo teclado: na hora, sem a transição da `.gr-anima`. */
+.lb-janela[data-na-hora] {
+  transition: none;
+}
+
+@starting-style {
+  .lb-janela[data-na-hora] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------ os ajustes */
+.lb-sol {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lb-sol__ajustes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Sem a sombra ligada nada daqui aparece no mapa: os controles ficam à vista, apagados, com a chave no aviso de cima. */
+.lb-sol__ajustes:disabled {
+  opacity: 0.45;
+}
+
+.lb-sol__ajustes:disabled .lb-range {
+  cursor: not-allowed;
+}
+
+.lb-sol__aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--lb-gr-filete-latao);
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-brass-soft);
+}
+
+.lb-sol__aviso p {
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: var(--lb-font-leading-normal);
+}
+
+/* A bússola à esquerda e o ajuste fino ao lado, na mesma altura. */
+.lb-sol__direcao {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.lb-sol__fina {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gr-bussola {
+  display: grid;
+  grid-template-columns: repeat(3, 28px);
+  grid-auto-rows: 28px;
+  gap: 2px;
+}
+
+.gr-bussola__rumo {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+/* A coisa que faz a sombra. */
+.gr-bussola__meio {
+  place-self: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.45;
+}

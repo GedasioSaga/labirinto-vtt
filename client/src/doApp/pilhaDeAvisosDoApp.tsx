@@ -5,6 +5,7 @@ import { FaixaDaColocacao } from '../components/FaixaDaColocacao'
 import { FechaduraDoMestre } from '../components/fechaduras/FechaduraDoMestre'
 import { JogoDeMesaDoMestre } from '../components/jogosDeMesa/JogoDeMesaDoMestre'
 import { LerJuntoDoMestre } from '../components/LerJuntoDoMestre'
+import { JanelaDoSol } from '../components/sol/JanelaDoSol'
 import { Toast } from '../components/Toast'
 import type { BatalhaSalvaNaMesa, OfertaDaBatalhaSalva } from '../stores/batalhaSalvaNaMesa'
 import { useToastStore } from '../stores/toastStore'
@@ -37,6 +38,8 @@ export function pilhaDeAvisosDoApp({ pilhaDeAvisos, pausarAvisos, retomarAvisos,
       {screen === 'editor' && <FechaduraDoMestre />}
       {/* JOGOS DE MESA (09/12/2026): o convite, a escolha do jogo e a janela da partida do mestre. */}
       {screen === 'editor' && <JogoDeMesaDoMestre />}
+      {/* SOL E SOMBRA (24/12/2026): a janela dos ajustes do sol da cena aberta, chamada de Período. */}
+      {screen === 'editor' && <JanelaDoSol />}
       <LerJuntoDoMestre />
       {screen === 'editor' && ofertaDaBatalha !== null && (
         <RetomarBatalhaDialog

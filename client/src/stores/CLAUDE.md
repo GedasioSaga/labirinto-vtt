@@ -19,6 +19,7 @@ O estado vivo do app do mestre, em stores zustand.
   - O RECORTE é a mesma coisa em outro lugar: quem apontava para ela de fora (alavanca, guarda, fogo) passa a apontar para a colada (`comIdsNovos`, `lib/idsDaCopia.ts`), e a alavanca puxada continua puxada. A cópia nasce nunca puxada (`comoNuncaPuxado`), na lista e no "Muda o mundo" antigo.
   - O ESC NO ARRASTO: `cancelDragLive(before)` devolve o mapa de antes com o que os jogadores mexeram no meio, sem gastar passo. `encerrarEdicaoContinua()` faz a próxima mudança abrir outro passo do Ctrl+Z.
   - Ação nova entra na fatia do assunto (ou numa fatia nova), com a assinatura na parte certa do `MapStoreState`. Não ponha ação nova direto no `mapStore.ts`.
+- `janelaDoSolStore.ts` (24/12/2026): a janela "Sol e sombra" aberta ou fechada, e onde o mestre a deixou (`lb-janela-do-sol`, deste computador). Quem desenha é `components/sol/JanelaDoSol.tsx`.
 - `imagensDoChatStore.ts` (23/12/2026): se quem joga pode mandar imagem no chat (nasce ligado, vale neste computador) e quanto a mesa já guarda.
 - `adventureStore.ts` (885 linhas): a aventura (várias cenas). Cria `useAdventureStore` e guarda o miolo: `reset`, `abrirMapaNovo`, `open`, a troca de cena (`switchScene`, `goTo*`), a trava `sceneLoading`, o `showInEditor`, as aberturas (`subscribeToOpenings`), o guardião da mão dupla (`subscribeToTravelLinks`) e o espelho da mochila nos bonecos (MOCHILA NA FICHA). A gravação fica em `persistenciaDaAventura.ts`.
   - Reexporta tudo o que mora em `aventura/`: quem importa de `stores/adventureStore` não muda.
