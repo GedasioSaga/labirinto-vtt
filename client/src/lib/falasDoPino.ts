@@ -60,7 +60,10 @@ export function comFalas(pin: Pin, falas: readonly FalaDoPino[]): Pin {
   const novo: Pin = { ...pin, falas: [...falas], description: '' }
   delete novo.fonte
   // O nome do pino ligado era do verbete, e continua sendo.
-  if (pin.fonte !== undefined && pin.nome !== undefined) novo.nomeDoVerbete = pin.fonte.verbeteId
+  if (pin.fonte !== undefined && pin.nome !== undefined) {
+    novo.nomeDoVerbete = pin.fonte.verbeteId
+    novo.tituloCopiado = pin.fonte.verbete
+  }
   return novo
 }
 

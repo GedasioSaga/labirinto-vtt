@@ -41,7 +41,7 @@ function mesa(leitorDaAna: LeitorDoPreludio) {
     // O que é desenhado: o nome de verdade guardado no item não é pintado em lugar nenhum.
     imagem: () => JSON.stringify(mapForImageExport(map, { grid: false, masterOnly: false }), (chave, valor: unknown) => (chave === 'doVerbete' ? undefined : valor)),
     map: () => map,
-    revelar: () => (map = mapaComNomesEmDia(map, () => 'mostra')),
+    revelar: () => (map = mapaComNomesEmDia(map, { rumoDe: () => 'mostra', tituloDe: () => null })),
   }
 }
 

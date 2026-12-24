@@ -363,9 +363,9 @@ function linhasDoPacote(nos: readonly NoDoPacote[], prefixo = ''): string[] {
  * desconhecidos somem. Sai texto puro, um bloco por linha: o cartão do pino lê
  * texto. Quem confere se a seção é de segredo é quem chama (`pinoLigado.ts`).
  */
-export function textoDaSecaoParaOMapa(texto: TextoRico, todos: ReadonlyMap<string, Verbete>): string {
-  // A cópia é do mestre: todo nome à vista. O texto DELA sai do pacote dela (`leNoPacote`), com o "alguém" no lugar.
-  const contexto: ContextoDoTexto = { todos, noPacote: new Set(), midias: new Set(), mencionados: new Set(), nomesSemLink: [], verbeteId: '', formaId: '', secaoId: '', nomesMostrados: new Set(todos.keys()) }
+export function textoDaSecaoParaOMapa(texto: TextoRico, todos: ReadonlyMap<string, Verbete>, conhecidos?: ReadonlySet<string>): string {
+  // Sem `conhecidos`, a cópia é do mestre: todo nome à vista. O texto DELA sai do pacote dela (`leNoPacote`), com o "alguém" no lugar.
+  const contexto: ContextoDoTexto = { todos, noPacote: new Set(), midias: new Set(), mencionados: new Set(), nomesSemLink: [], verbeteId: '', formaId: '', secaoId: '', nomesMostrados: conhecidos ?? new Set(todos.keys()) }
   return linhasDoPacote(textoDoPacote(texto, contexto).content).join('\n')
 }
 

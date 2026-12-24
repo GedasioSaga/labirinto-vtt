@@ -1,4 +1,4 @@
-import { LUGAR_INTEIRO, soONome, verbeteDoNome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
+import { donoDoNome, LUGAR_INTEIRO, soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
 import { decodeExploration, isPointExplored } from '../../lib/exploration'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { semOsNomesOcultos } from '../../lib/preparo/nomesNoTexto'
@@ -208,8 +208,11 @@ function mantido(bruto: Pin): Pin {
   if (pin === bruto) return bruto
   const novo: Pin = { ...pin }
   // O nome do pino era do verbete: sem a ligação, passaria por nome dado pelo mestre, e iria aos jogadores.
-  const dono = verbeteDoNome(bruto)
-  if (dono !== null && pin.nome !== undefined) novo.nomeDoVerbete = dono
+  const dono = donoDoNome(bruto)
+  if (dono !== null && pin.nome !== undefined) {
+    novo.nomeDoVerbete = dono.verbeteId
+    novo.tituloCopiado = dono.copia
+  }
   if (deAntes(bruto.fonte, bruto.description) === 'guardado') {
     novo.description = comoSeLia(bruto.fonte, bruto.description)
     delete novo.fonte
@@ -406,7 +409,10 @@ export function ligarReveladoNaMesa(): void {
   })
   useAdventureStore.subscribe((estado, antes) => {
     if (estado.pasta !== antes.pasta) publicarJa()
-    else if (estado.cache !== antes.cache && usePreludioNaMesa.getState().mesa !== null) avisarPinosDeAntes()
+    else if (estado.cache !== antes.cache && usePreludioNaMesa.getState().mesa !== null) {
+      nomesJa()
+      avisarPinosDeAntes()
+    }
   })
   aoGravarExplorado(pinosNuncaLidos)
   subscribeToOpenings(() => {

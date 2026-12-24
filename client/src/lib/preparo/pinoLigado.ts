@@ -2,7 +2,9 @@ import type { FonteNoPreludio, MapData, Pin } from '../../types/map'
 import type { FalaDoPino } from '../../types/cenarioEFalas'
 import { QUEM_DIZ_MAX } from '../falasDoPino'
 import { nomeDaFonte, TEXTO_INDISPONIVEL } from '../fonteNoPreludio'
-import { LUGAR_INTEIRO, verbeteDoNome } from '../../regras/reveladoNoPino'
+import { donoDoNome, LUGAR_INTEIRO } from '../../regras/reveladoNoPino'
+import { comOTituloDeAgora } from '../../regras/tituloCopiado'
+import { PIN_NOME_MAX_LENGTH } from '../pins'
 import { textoDoLugar } from './doVerbeteParaOMapa'
 import { podeIrAoJogador, textoDaSecaoParaOMapa } from './pacoteDoJogador'
 import type { Verbete } from './tipos'
@@ -22,6 +24,8 @@ import type { Verbete } from './tipos'
  *   do pino avisa o mestre ("a fonte sumiu").
  * - Entrada do "?" ligada (P5): as mesmas regras, no `texto` da entrada; e o
  *   "quem diz" segue o nome do Personagem escolhido (`quemVerbeteId`).
+ * - O nome do pino, enquanto for o do verbete, segue o título de agora: quem
+ *   trocou "O Traidor" antes de revelar não o entrega (`regras/tituloCopiado.ts`).
  */
 
 export type SituacaoDaFonte =
@@ -64,10 +68,23 @@ function fonteEmDia(fonte: FonteNoPreludio, nomes: { readonly verbete: string; r
 /** O pino com o texto e as cópias de nome em dia; o MESMO pino quando nada muda (ou quando não é ligado). */
 export function pinoEmDia(pin: Pin, verbetes: ReadonlyMap<string, Verbete>): Pin {
   const novo = falasDoPinoEmDia(pinoComFonteEmDia(pin, verbetes), verbetes)
-  if (novo === pin || novo.fonte !== undefined || novo.nomeDoVerbete !== undefined) return novo
-  // "?" de antes de 24/12/2026: o nome era reconhecido pela cópia que acabou de mudar (o verbete ganhou outro nome). Grava a ligação.
-  const dono = verbeteDoNome(pin)
-  return dono === null ? novo : { ...novo, nomeDoVerbete: dono }
+  // De quem é o nome, pelas cópias de ANTES: as do pino novo já dizem o título de agora.
+  const dono = donoDoNome(pin)
+  const verbete = dono === null ? undefined : verbetes.get(dono.verbeteId)
+  if (dono === null || verbete === undefined) return novo
+  const posto = comOTituloDeAgora({ nome: pin.nome ?? '', copia: dono.copia }, nomeDaFonte(verbete.titulo), nomeNoPino)
+  const nome = posto.nome === (pin.nome ?? '') ? pin.nome : posto.nome || undefined
+  if (novo.fonte !== undefined) {
+    // A cópia anda com o nome, também quando a seção sumiu e o texto fica: senão a próxima troca de título não acharia mais o nome.
+    return nome === pin.nome && novo.fonte.verbete === posto.copia ? novo : { ...novo, nome, fonte: { ...novo.fonte, verbete: posto.copia } }
+  }
+  // O "?" não tem `fonte`: a ligação do nome mora nele. O de antes de 24/12/2026 a ganha quando a cópia muda.
+  if (nome === pin.nome && (pin.nomeDoVerbete === undefined ? novo === pin : pin.tituloCopiado === posto.copia)) return novo
+  return { ...novo, nome, nomeDoVerbete: dono.verbeteId, tituloCopiado: posto.copia }
+}
+
+function nomeNoPino(titulo: string): string {
+  return titulo.slice(0, PIN_NOME_MAX_LENGTH).trim()
 }
 
 function pinoComFonteEmDia(pin: Pin, verbetes: ReadonlyMap<string, Verbete>): Pin {

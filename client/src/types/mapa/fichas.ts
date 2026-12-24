@@ -294,6 +294,8 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    * solta a ligação. NÃO viaja para jogador nenhum, como o `publicName`.
    */
   nomeDoVerbete?: string
+  /** O título de onde o `name` saiu: enquanto o nome for ele, segue o título de agora (`regras/tituloCopiado.ts`). Só do mestre. */
+  tituloCopiado?: string
   /**
    * Condições marcadas pelo mestre (envenenado, caído...), desenhadas como
    * pastilhas em cima da ficha no editor e na tela de quem joga.

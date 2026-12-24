@@ -4,7 +4,7 @@ import { parseCenario } from '../../cenario/catalogo'
 import { regraDePinoDoArquivo } from '../estadoDoMundo'
 import { gatilhoDoArquivo } from '../../regras/mundoQueMuda'
 import { readDoorKey } from '../doorKey'
-import { readFonteNoPreludio, readIdDoVerbete } from '../fonteNoPreludio'
+import { nomeDaFonte, readFonteNoPreludio, readIdDoVerbete } from '../fonteNoPreludio'
 import { ehCasasAoChegar, ehQuandoDoCenario } from '../cenarioDoPino'
 import { lerFalasDoArquivo } from '../falasDoPino'
 import {
@@ -60,6 +60,7 @@ export function lerPinoDoArquivo(p: Pin): Pin {
     // pino comum. Mapa de antes não tem o campo e abre e grava igual.
     fonte: readFonteNoPreludio(p.fonte),
     nomeDoVerbete: readIdDoVerbete(p.nomeDoVerbete),
+    tituloCopiado: readIdDoVerbete(p.nomeDoVerbete) !== undefined && typeof p.tituloCopiado === 'string' ? nomeDaFonte(p.tituloCopiado) : undefined,
     // "!" CENÁRIO (P4): campos NOVOS e OPCIONAIS, só do "!". Valor torto (ou
     // em outro tipo) volta AUSENTE: o "!" de sempre, ao tocar. `abreAoChegar`
     // é só do recorte e nunca vem do disco.

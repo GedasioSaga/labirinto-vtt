@@ -1,4 +1,5 @@
 import type { CarriedItem, FormaDaLuz, Light, Periodo, RitmoDaLuz, Token } from '../../types/map'
+import { nomeDaFonte, readIdDoVerbete } from '../fonteNoPreludio'
 import { readCarriedItems } from '../items'
 import { comFormaOuNada } from '../luzViva'
 import { lerAcesaEm } from '../periodo'
@@ -62,6 +63,17 @@ export interface ExtrasDaPeca {
   mochila?: CarriedItem[]
   moedas?: number
   luzes?: LuzDaPeca[]
+  /**
+   * O verbete do Prelúdio dono do nome da peça, e o título de onde ele saiu (24/12/2026). Sem isto, a peça guardada
+   * voltava ao mapa com o nome aberto, ainda que o verbete estivesse oculto.
+   */
+  doVerbete?: { verbeteId: string; titulo: string }
+}
+
+/** A ligação da peça com o Prelúdio, do `acervo.json`: torta sai sozinha, e o nome da peça passa a ser do mestre. */
+function doVerbeteLido(valor: unknown): ExtrasDaPeca['doVerbete'] {
+  const verbeteId = ehRegistro(valor) ? readIdDoVerbete(valor.verbeteId) : undefined
+  return verbeteId === undefined || !ehRegistro(valor) ? undefined : { verbeteId, titulo: nomeDaFonte(valor.titulo) }
 }
 
 function ehRegistro(valor: unknown): valor is Record<string, unknown> {
@@ -123,21 +135,24 @@ export function extrasLidos(valor: Partial<Record<keyof ExtrasDaPeca, unknown>>)
   const mochila = readCarriedItems(valor.mochila)
   const moedas = readMoedas(valor.moedas)
   const luzes = Array.isArray(valor.luzes) ? valor.luzes.flatMap((bruta) => luzDaPecaLida(bruta) ?? []) : []
+  const doVerbete = doVerbeteLido(valor.doVerbete)
   return {
     ...(ficha !== undefined ? { ficha } : {}),
     ...(mochila !== undefined ? { mochila } : {}),
     ...(moedas !== undefined ? { moedas } : {}),
     ...(luzes.length > 0 ? { luzes } : {}),
+    ...(doVerbete !== undefined ? { doVerbete } : {}),
   }
 }
 
 /** Os extras de um item, sem os campos de tela — para regravar o item inteiro. */
-export function extrasDoItem({ ficha, mochila, moedas, luzes }: ExtrasDaPeca): ExtrasDaPeca {
+export function extrasDoItem({ ficha, mochila, moedas, luzes, doVerbete }: ExtrasDaPeca): ExtrasDaPeca {
   return {
     ...(ficha !== undefined ? { ficha } : {}),
     ...(mochila !== undefined ? { mochila } : {}),
     ...(moedas !== undefined ? { moedas } : {}),
     ...(luzes !== undefined ? { luzes } : {}),
+    ...(doVerbete !== undefined ? { doVerbete } : {}),
   }
 }
 
@@ -167,7 +182,7 @@ export interface MesaDaPeca {
  * migração fica a regra de sempre: a ficha que tem mochila ou bolsa, senão o
  * boneco.
  */
-export function extrasDaPeca(token: Pick<Token, 'id' | 'characterId' | 'mochila' | 'moedas'>, mesa: MesaDaPeca): ExtrasDaPeca {
+export function extrasDaPeca(token: Pick<Token, 'id' | 'characterId' | 'mochila' | 'moedas' | 'nomeDoVerbete' | 'tituloCopiado'>, mesa: MesaDaPeca): ExtrasDaPeca {
   const personagem = token.characterId === null ? undefined : mesa.personagens.find((candidato) => candidato.id === token.characterId)
   const ficha = personagem !== undefined && mesa.sistemaId !== undefined ? { sistemaId: mesa.sistemaId, personagem: fichaSemAMesa(personagem) } : undefined
   const fichaEDona = personagem !== undefined && (mesa.mochilaNaFicha || personagem.mochila !== undefined || personagem.moedas !== undefined)
@@ -176,7 +191,8 @@ export function extrasDaPeca(token: Pick<Token, 'id' | 'characterId' | 'mochila'
   const moedas = readMoedas(dono.moedas)
   const grade = Number.isFinite(mesa.grade) && mesa.grade > 0 ? mesa.grade : 1
   const luzes = mesa.luzes.filter((luz) => luz.attachedTokenId === token.id).map((luz) => luzGuardada(luz, grade))
-  return extrasDoItem({ ficha, mochila, moedas, luzes: luzes.length > 0 ? luzes : undefined })
+  const doVerbete = token.nomeDoVerbete === undefined ? undefined : { verbeteId: token.nomeDoVerbete, titulo: token.tituloCopiado ?? '' }
+  return extrasDoItem({ ficha, mochila, moedas, luzes: luzes.length > 0 ? luzes : undefined, doVerbete })
 }
 
 function luzGuardada(luz: Light, grade: number): LuzDaPeca {

@@ -47,12 +47,15 @@ export function descricaoDoNpc(verbete: Verbete, forma: Forma, todos: ReadonlyMa
 /**
  * O TEXTO DO "!" DE UM LUGAR: o Resumo; sem ele, a primeira seção que pode
  * sair. Segredo nunca. Vazio = o cartão só com a imagem e o nome.
+ * `conhecidos`: só estes são citados pelo nome (o texto do item, que vai inteiro
+ * a quem o pega); sem ele, todos.
  */
-export function textoDoLugar(verbete: Verbete, forma: Forma, todos: ReadonlyMap<string, Verbete>): string {
+export function textoDoLugar(verbete: Verbete, forma: Forma, todos: ReadonlyMap<string, Verbete>, conhecidos?: ReadonlySet<string>): string {
   const resumo = forma.resumo.trim()
   if (resumo !== '' || !podeIrAoJogador(verbete)) return resumo
   const primeira = forma.secoes.find(secaoAberta)
-  return primeira === undefined ? '' : textoDaSecaoParaOMapa(primeira.texto, todos).trim()
+  if (primeira === undefined) return ''
+  return textoDaSecaoParaOMapa(primeira.texto, todos, conhecidos === undefined ? undefined : new Set([...conhecidos, ...(primeira.nomesMostrados ?? [])])).trim()
 }
 
 /** A chave do nome de um item: sem acento, sem caixa, espaços juntos ("Lâmina  de sal" = "lamina de sal"). */

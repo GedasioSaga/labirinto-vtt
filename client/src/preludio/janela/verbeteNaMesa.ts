@@ -16,7 +16,9 @@ import { editarRpgDaPasta } from '../../stores/rpgDaPasta'
 import { usePreludio } from '../estado/preludio'
 import { prepararMidia, urlDaMidia } from '../midia'
 import { nomeDaFonte } from '../../lib/fonteNoPreludio'
-import { LUGAR_INTEIRO } from '../../regras/reveladoNoPino'
+import { cleanItemName } from '../../lib/leituraDoItem'
+import { LUGAR_INTEIRO, soONome } from '../../regras/reveladoNoPino'
+import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
 import { comAFicha } from './mesaNaJanela'
 import type { ComoVaiAoMapa, VerbeteParaOMapa } from './protocolo'
 
@@ -32,6 +34,9 @@ import type { ComoVaiAoMapa, VerbeteParaOMapa } from './protocolo'
  *   (`novoItemDoCatalogo` + `salvarItem`), como pino de item pegável.
  * - Personagem: a ficha ligada tem de estar na pasta do mapa aberto (é dela
  *   que o token lê HP e técnicas); sem ficha, o token só com o retrato.
+ *
+ * O nome é sempre o título do verbete, também quando a coisa do Acervo ou a
+ * ficha tem outro: é ele que o mestre revela, e o que ele acompanha.
  */
 
 const TIPO_POR_EXTENSAO: Readonly<Record<string, string>> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }
@@ -76,6 +81,12 @@ async function talvez<T>(fazer: () => Promise<T>): Promise<T | null> {
 function idDoItemDoVerbete(verbeteId: string): string | null {
   const id = `item_verbete_${verbeteId}`
   return itemDoCatalogoLido({ ...novoItemDoCatalogo(), id }) === null ? null : id
+}
+
+/** Quem os jogadores já conhecem pelo nome. O texto do item vai inteiro a quem o pega, sem passar pelo leitor de cada um. */
+function conhecidosDeTodos(verbetes: ReadonlyMap<string, Verbete>): ReadonlySet<string> {
+  const { mesa } = usePreludioNaMesa.getState()
+  return new Set([...verbetes.keys()].filter((id) => mesa?.quemLe(soONome(id)) === 'todos'))
 }
 
 export type VerbetePreparado = { readonly ok: true; readonly nome: string; readonly coisa: CoisaDoVerbete } | { readonly ok: false; readonly motivo: string }
@@ -127,7 +138,7 @@ export async function prepararVerbeteNaMesa(fonte: VerbeteParaOMapa, como: ComoV
       const blob = await blobDaMidia(imagem)
       const midiaDoItem = blob === null ? null : await talvez(() => imagemDoItemDoBlob(blob))
       const novo = novoItemDoCatalogo()
-      item = { ...novo, id: idLigado ?? novo.id, nome: nome || 'Item sem nome', descricao: textoDoLugar(verbete, forma, verbetes), imagem: midiaDoItem }
+      item = { ...novo, id: idLigado ?? novo.id, nome: nome || 'Item sem nome', descricao: textoDoLugar(verbete, forma, verbetes, conhecidosDeTodos(verbetes)), imagem: midiaDoItem }
       try {
         await salvarItem(item)
       } catch (erro) {
@@ -136,7 +147,7 @@ export async function prepararVerbeteNaMesa(fonte: VerbeteParaOMapa, como: ComoV
     }
     const noMapa = itemDoAcervoNoMapa(itemParaDar(item, useAcervoDeItensStore.getState().itens))
     if (noMapa === null) return { ok: false, motivo: 'O item precisa de um nome para ir ao mapa.' }
-    return { ok: true, nome, coisa: { o: 'item', item: { ...noMapa, doVerbete: { verbeteId: verbete.id } }, novoNoAcervo: existente === null } }
+    return { ok: true, nome, coisa: { o: 'item', item: { ...noMapa, nome: cleanItemName(verbete.titulo) || noMapa.nome, doVerbete: { verbeteId: verbete.id } }, novoNoAcervo: existente === null } }
   }
 
   // Token.
@@ -156,7 +167,8 @@ export async function prepararVerbeteNaMesa(fonte: VerbeteParaOMapa, como: ComoV
   }
   const personagem = pasta.personagens.find((um) => um.id === ficha.personagemId)
   if (personagem === undefined) return { ok: false, motivo: 'A ficha ligada a este verbete não está mais na pasta.' }
-  return { ok: true, nome: personagem.nome || nome, coisa: { o: 'token', characterId: personagem.id, npc: personagem.tipo === 'npc', foto: await fotoDoRetrato(personagem.retrato), ...(personagem.tipo === 'npc' ? { verbeteId: verbete.id } : {}) } }
+  // O token de jogador não segue verbete nenhum: o nome é o da ficha dele.
+  return { ok: true, nome: (personagem.tipo === 'npc' && nome) || personagem.nome || nome, coisa: { o: 'token', characterId: personagem.id, npc: personagem.tipo === 'npc', foto: await fotoDoRetrato(personagem.retrato), ...(personagem.tipo === 'npc' ? { verbeteId: verbete.id } : {}) } }
 }
 
 /** "Virar NPC" pela mesa: a ficha entra na pasta (ou troca a de mesmo id) por `editarRpgDaPasta`, que também põe na cópia aberta. */

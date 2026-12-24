@@ -254,6 +254,8 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
    * nome só vai com o verbete revelado a ela (`regras/reveladoNoPino.ts`). Ausente = o nome é do mestre. Só do mestre.
    */
   nomeDoVerbete?: string
+  /** O título de onde o `nome` saiu, no "?" (o pino com `fonte` tem a cópia nela): enquanto o nome for ele, segue o título de agora. Só do mestre. */
+  tituloCopiado?: string
   /**
    * "!" CENÁRIO (P4): quando o texto abre para o jogador (`lib/cenarioDoPino.ts`).
    * Ausente = "Ao tocar", o "!" de sempre — sem migração. Só do mestre: NUNCA

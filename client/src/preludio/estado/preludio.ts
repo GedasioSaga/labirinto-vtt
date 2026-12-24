@@ -461,9 +461,28 @@ async function juntarEGravarRevelado(campanhaId: string, mudancas: readonly Muda
   return junto
 }
 
+/**
+ * O verbete editado agora vai ao disco ANTES da revelação dele: a janela do mapa relê os dois, e com a revelação na
+ * frente ela mostraria aos jogadores o título de antes. Não gravou: a revelação não sai.
+ */
+async function gravarQuemSeRevela(mudancas: readonly MudancaDeRevelacao[]): Promise<void> {
+  const ids = new Set(mudancas.flatMap(({ alvo, para }) => (para === null ? [] : [alvo.verbeteId ?? alvo.id])))
+  await Promise.all(
+    [...ids].filter(gravacaoPendente).map(async (id) => {
+      clearTimeout(agendados.get(id))
+      agendados.delete(id)
+      if (sujos.has(id)) await gravar(id)
+      // O que já estava a caminho do disco quando o botão foi clicado.
+      while (gravandoPorId.has(id)) await Promise.race(emVoo)
+      if (sujos.has(id)) throw new Error(ultimaFalha ?? AINDA_FALTA)
+    }),
+  )
+}
+
 async function gravarRevelacoes(campanhaId: string, mudancas: readonly MudancaDeRevelacao[], quando: string, minha: number): Promise<void> {
   revelacoesEmVoo.set(campanhaId, (revelacoesEmVoo.get(campanhaId) ?? 0) + 1)
   try {
+    await gravarQuemSeRevela(mudancas)
     ultimoRevelado.set(campanhaId, await naVezDoRevelado(campanhaId, () => juntarEGravarRevelado(campanhaId, mudancas, quando)))
     avisarMudanca({ o: 'revelado', campanhaId })
   } catch (erro) {
@@ -640,6 +659,51 @@ function verbeteDoLugar(lugar: Lugar): string | null {
     case 'campanhas':
     case 'tempo':
       return null
+  }
+}
+
+/** Os avisos de outra janela, um de cada vez. */
+let filaDaReleitura: Promise<void> = Promise.resolve()
+
+async function reler(mudanca: MudancaNoPreparo): Promise<void> {
+  const minha = geracao
+  if (usePreludio.getState().carga.t !== 'pronta') return
+  const aindaValendo = () => minha === geracao && usePreludio.getState().carga.t === 'pronta'
+  switch (mudanca.o) {
+    case 'verbete': {
+      const { id } = mudanca
+      // O que esta janela ainda não gravou vale mais que o disco.
+      if (gravacaoPendente(id)) return
+      const lido = await lerVerbete(id)
+      if (!aindaValendo() || gravacaoPendente(id) || lido.estado !== 'ok' || lido.valor.id !== id) return
+      const verbetes = new Map(usePreludio.getState().verbetes)
+      verbetes.set(id, lido.valor)
+      citacoes.atualizar(lido.valor)
+      usePreludio.setState({ verbetes, versao: usePreludio.getState().versao + 1 })
+      return
+    }
+    case 'revelado': {
+      const { campanhaId } = mudanca
+      // Campanha que esta janela não leu (veio de importação): entra na próxima abertura.
+      if (revelacoesEmVoo.has(campanhaId) || !usePreludio.getState().revelados.has(campanhaId)) return
+      const lido = await lerRevelado(campanhaId)
+      if (!aindaValendo() || revelacoesEmVoo.has(campanhaId)) return
+      const revelados = new Map(usePreludio.getState().revelados)
+      revelados.set(campanhaId, revelacoesDe(lido))
+      usePreludio.setState({ revelados })
+      return
+    }
+    case 'tempo': {
+      const lido = await lerTempo()
+      if (aindaValendo()) usePreludio.setState({ tempo: tempoNaTela(lido) })
+      return
+    }
+    case 'indice': {
+      const lido = await lerIndiceDoPreparo()
+      if (!aindaValendo() || (lido.estado !== 'ok' && lido.estado !== 'somenteLeitura') || lido.valor === null) return
+      usePreludio.setState({ ...doIndice(lido.valor), pastas: pastasDoIndice(lido, usePreludio.getState().pastas) })
+      return
+    }
   }
 }
 
@@ -840,46 +904,11 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
     return sujos.size === 0
   },
 
-  async relerDoDisco(mudanca) {
-    const minha = geracao
-    if (get().carga.t !== 'pronta') return
-    const aindaValendo = () => minha === geracao && get().carga.t === 'pronta'
-    switch (mudanca.o) {
-      case 'verbete': {
-        const { id } = mudanca
-        // O que esta janela ainda não gravou vale mais que o disco.
-        if (gravacaoPendente(id)) return
-        const lido = await lerVerbete(id)
-        if (!aindaValendo() || gravacaoPendente(id) || lido.estado !== 'ok' || lido.valor.id !== id) return
-        const verbetes = new Map(get().verbetes)
-        verbetes.set(id, lido.valor)
-        citacoes.atualizar(lido.valor)
-        set({ verbetes, versao: get().versao + 1 })
-        return
-      }
-      case 'revelado': {
-        const { campanhaId } = mudanca
-        // Campanha que esta janela não leu (veio de importação): entra na próxima abertura.
-        if (revelacoesEmVoo.has(campanhaId) || !get().revelados.has(campanhaId)) return
-        const lido = await lerRevelado(campanhaId)
-        if (!aindaValendo() || revelacoesEmVoo.has(campanhaId)) return
-        const revelados = new Map(get().revelados)
-        revelados.set(campanhaId, revelacoesDe(lido))
-        set({ revelados })
-        return
-      }
-      case 'tempo': {
-        const lido = await lerTempo()
-        if (aindaValendo()) set({ tempo: tempoNaTela(lido) })
-        return
-      }
-      case 'indice': {
-        const lido = await lerIndiceDoPreparo()
-        if (!aindaValendo() || (lido.estado !== 'ok' && lido.estado !== 'somenteLeitura') || lido.valor === null) return
-        set({ ...doIndice(lido.valor), pastas: pastasDoIndice(lido, get().pastas) })
-        return
-      }
-    }
+  relerDoDisco(mudanca) {
+    // Na ordem dos avisos: o título novo entra antes da revelação que veio depois dele.
+    const minhaVez = filaDaReleitura.then(() => reler(mudanca))
+    filaDaReleitura = minhaVez.catch(() => undefined)
+    return minhaVez
   },
 
   jogarSessao(sessaoId) {

@@ -82,21 +82,27 @@ export function leONomeDe(leitor: LeitorDoPreludio | undefined, verbeteId: strin
 }
 
 /**
- * O verbete dono do nome deste pino; `null` = o nome é do mestre. O "?" posto
+ * O verbete dono do nome deste pino, e o título de onde o nome saiu; `null` = o nome é do mestre. O "?" posto
  * antes de 24/12/2026 não guardava de onde veio o nome: é do verbete quando é
  * igual ao nome dele, na cópia que a entrada ligada (ou quem a diz) carrega.
  */
-export function verbeteDoNome(pin: Pick<Pin, 'nome' | 'fonte' | 'nomeDoVerbete' | 'falas'>): string | null {
-  if (pin.fonte !== undefined) return pin.fonte.verbeteId
-  if (pin.nomeDoVerbete !== undefined) return pin.nomeDoVerbete
+export function donoDoNome(pin: PinoComNome): { readonly verbeteId: string; readonly copia: string } | null {
+  if (pin.fonte !== undefined) return { verbeteId: pin.fonte.verbeteId, copia: pin.fonte.verbete }
+  if (pin.nomeDoVerbete !== undefined) return { verbeteId: pin.nomeDoVerbete, copia: pin.tituloCopiado ?? pin.nome ?? '' }
   const nome = pin.nome?.trim().toLocaleLowerCase('pt-BR') ?? ''
   if (nome === '' || !Array.isArray(pin.falas)) return null
   const ehEste = (copia: string | undefined): boolean => copia !== undefined && copia.slice(0, PIN_NOME_MAX_LENGTH).trim().toLocaleLowerCase('pt-BR') === nome
   for (const fala of pin.falas) {
-    if (fala.fonte !== undefined && ehEste(fala.fonte.verbete)) return fala.fonte.verbeteId
-    if (fala.quemVerbeteId !== undefined && ehEste(fala.quem)) return fala.quemVerbeteId
+    if (fala.fonte !== undefined && ehEste(fala.fonte.verbete)) return { verbeteId: fala.fonte.verbeteId, copia: fala.fonte.verbete }
+    if (fala.quemVerbeteId !== undefined && ehEste(fala.quem)) return { verbeteId: fala.quemVerbeteId, copia: fala.quem ?? '' }
   }
   return null
+}
+
+type PinoComNome = Pick<Pin, 'nome' | 'fonte' | 'nomeDoVerbete' | 'tituloCopiado' | 'falas'>
+
+export function verbeteDoNome(pin: PinoComNome): string | null {
+  return donoDoNome(pin)?.verbeteId ?? null
 }
 
 /**
@@ -104,12 +110,12 @@ export function verbeteDoNome(pin: Pick<Pin, 'nome' | 'fonte' | 'nomeDoVerbete' 
  * vai às jogadoras. O que ainda é um pedaço do nome do verbete (apagar letra por
  * letra) continua do verbete, senão cada letra apagada iria no fio.
  */
-export function nomeEscritoPeloMestre(pin: Pin, nome: string): Pick<Pin, 'nome' | 'nomeDoVerbete'> {
-  const dono = pin.fonte === undefined ? verbeteDoNome(pin) : null
+export function nomeEscritoPeloMestre(pin: Pin, nome: string): Pick<Pin, 'nome' | 'nomeDoVerbete' | 'tituloCopiado'> {
+  const dono = pin.fonte === undefined ? donoDoNome(pin) : null
   if (dono === null) return { nome: nome === '' ? undefined : nome }
   const [antes, agora] = [(pin.nome ?? '').toLocaleLowerCase('pt-BR'), nome.toLocaleLowerCase('pt-BR')]
   const aindaDele = nome !== '' && (antes.includes(agora) || agora.includes(antes))
-  return { nome: nome === '' ? undefined : nome, nomeDoVerbete: aindaDele ? dono : undefined }
+  return { nome: nome === '' ? undefined : nome, nomeDoVerbete: aindaDele ? dono.verbeteId : undefined, tituloCopiado: aindaDele ? dono.copia : undefined }
 }
 
 /** A entrada do "?" como ela a lê: a mesma, sem quem disse (Personagem oculto), ou `null` (texto oculto). */

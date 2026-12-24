@@ -20,9 +20,9 @@ export function tokenPublicNameMode(publicName: Token['publicName']): TokenPubli
  * Ficha sem o campo volta pela mesma referência.
  */
 export function tokenAsSeenByPlayer(token: Token, isOwner: boolean): Token {
-  if (!('publicName' in token) && !('nomeDoVerbete' in token)) return token
-  // `publicName` e `nomeDoVerbete` descartados de propósito: é só o rest que viaja.
-  const { publicName, nomeDoVerbete: doPreludio, ...rest } = token
+  if (!('publicName' in token) && !('nomeDoVerbete' in token) && !('tituloCopiado' in token)) return token
+  // `publicName`, `nomeDoVerbete` e `tituloCopiado` descartados de propósito: é só o rest que viaja.
+  const { publicName, nomeDoVerbete: doPreludio, tituloCopiado: _doMestre, ...rest } = token
   // Verbete oculto do Prelúdio: nem quem joga com o token lê o nome (a ficha emprestada, o NPC atribuído), até o mestre revelar.
   if (isOwner && !(typeof doPreludio === 'string' && publicName === null)) return rest
   if (publicName === null) return { ...rest, name: '' }
@@ -45,7 +45,9 @@ export function tokenPublicNameFromFile(lido: Token): Token {
 /** A ligação com o Prelúdio que não é texto (arquivo editado à mão) sai sozinha; o nome continua como o `publicName` manda. */
 function semLigacaoTorta(token: Token): Token {
   const ligacao: unknown = token.nomeDoVerbete
-  if (ligacao === undefined || (typeof ligacao === 'string' && ligacao !== '')) return token
-  const { nomeDoVerbete: _torta, ...rest } = token
-  return rest
+  const copia: unknown = token.tituloCopiado
+  const ligado = typeof ligacao === 'string' && ligacao !== ''
+  if ((ligacao === undefined || ligado) && (copia === undefined || (ligado && typeof copia === 'string'))) return token
+  const { nomeDoVerbete: _torta, tituloCopiado: _torto, ...rest } = token
+  return ligado ? { ...rest, nomeDoVerbete: ligacao } : rest
 }

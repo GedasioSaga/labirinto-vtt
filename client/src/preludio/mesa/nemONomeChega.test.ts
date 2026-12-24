@@ -9,6 +9,7 @@
  * ou escrever por que ele não carrega nada do Prelúdio. Dados inventados (repositório público).
  */
 import { beforeAll, expect, it, vi } from 'vitest'
+import { trocaDeNomes } from '../../lib/batalha/nomesParaOJogador'
 import { applyItemChange, type ItemChange } from '../../lib/items'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { mapForImageExport } from '../../lib/mapImageExport'
@@ -36,15 +37,18 @@ vi.mock('../../lib/mapFileIO', async (original) => ({
 
 const { usePreludio } = await import('../estado/preludio')
 const { verbeteNovo } = await import('../../lib/preparo/enciclopedia')
+const { useAdventureStore } = await import('../../stores/adventureStore')
 const { useMapStore } = await import('../../stores/mapStore')
 const { useAcervoDeItensStore } = await import('../../stores/acervoDeItensStore')
 const { usePreludioNaMesa } = await import('../../stores/preludioNaMesaStore')
 const { pinoDaColocacao, terminarColocacao } = await import('../../stores/colocacaoDoPreludio')
 const { cravarPinoPeloGesto } = await import('../../stores/pinoPeloGesto')
+const { colocarPecaDoAcervo, extrasDoTokenParaOAcervo } = await import('../../stores/criarToken')
 const { porSecaoNaMesa, porVerbeteNaMesa } = await import('../janela/porNaMesa')
 const { fazerMapa } = await import('../janela/mapaQueNasce')
 const { lerPedidoDeMapa } = await import('../janela/protocolo')
 const { contarMapaNaTela } = await import('./mapaNaTela')
+const { ligarPinosLigados } = await import('./pinosLigados')
 
 /** Uma sala por caminho, umas 260: folgado para a máquina cheia. */
 const PRAZO_MS = 60_000
@@ -260,6 +264,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   pronta: () => () => true,
   origem: () => ({ sceneId: 's', x: 225, y: 225 }),
   textos: () => ({ perto: 'Tremeu', medio: 'Tremeu', longe: 'Tremeu' }),
+  robos: () => 0,
   ...Object.fromEntries(['como', 'modo', 'dificuldade', 'ferramenta', 'jogo', 'alvo', 'escopo'].map((nome) => [nome, () => ({ como: 'vazia', modo: 'coop', dificuldade: 'normal', ferramenta: 'pederneira', jogo: 'damas', alvo: { tipo: 'todos' }, escopo: { tipo: 'cena', sceneId: 's' } })[nome]])),
 }
 
@@ -273,7 +278,8 @@ function parametrosDe(metodo: { toString(): string }): string[] {
   return dentro.replace(/\{[^}]*\}/g, 'corpo').split(',').map((um) => um.split('=')[0]?.trim() ?? '').filter((um) => um !== '')
 }
 
-it('nada do que o mestre faz na sala leva a isca, para quem tem conta e para quem não tem', () => {
+/** Todo método da sessão, sobre cada coisa posta: o que levou a `isca` a algum jogador, e o que não deu para rodar. */
+function varrerOMestre(isca: RegExp) {
   const vazou: string[] = []
   const naoRodou: string[] = []
   const semValor = new Set<string>()
@@ -295,10 +301,20 @@ it('nada do que o mestre faz na sala leva a isca, para quem tem conta e para que
         break
       }
     }
-    const tudo = sala.acabar()
-    if (tudo.includes('ISCA')) vazou.push(`${nome}: ${/.{0,80}ISCA[^"]*/.exec(tudo)?.[0] ?? ''}`)
+    const achado = onde(isca, sala.acabar())
+    if (achado !== null) vazou.push(`${nome}: ${achado}`)
   }
-  expect({ vazou, naoRodou, semValor: [...semValor] }).toEqual({ vazou: [], naoRodou: [], semValor: [] })
+  return { vazou, naoRodou, semValor: [...semValor] }
+}
+
+/** O primeiro lugar em que a isca apareceu, com um pouco do que vem antes; `null` = não apareceu. */
+function onde(isca: RegExp, tudo: string): string | null {
+  const achado = isca.exec(tudo)
+  return achado === null ? null : tudo.slice(Math.max(0, achado.index - 80), achado.index + achado[0].length)
+}
+
+it('nada do que o mestre faz na sala leva a isca, para quem tem conta e para quem não tem', () => {
+  expect(varrerOMestre(/ISCA/)).toEqual({ vazou: [], naoRodou: [], semValor: [] })
 }, PRAZO_MS)
 
 /** O corpo de uma mensagem de jogador que aponta para a coisa posta: todos os campos que os leitores conhecem, e cada leitor pega os dele. */
@@ -345,7 +361,8 @@ const SEM_PRELUDIO: Readonly<Record<string, readonly string[]>> = {
 }
 const semPreludio = new Set(Object.values(SEM_PRELUDIO).flat())
 
-it('nada do que um jogador pede leva a isca, nem quando o mestre aprova', () => {
+/** Tudo o que um jogador pede, sobre cada coisa posta, com o mestre aprovando o que espera por ele. */
+function varrerOsJogadores(isca: RegExp) {
   const tipos = [...new Set([...fonteDoLeitorDoJogador.matchAll(/case '([^']+)'/g)].map((um) => um[1] ?? ''))]
   const vazou: string[] = []
   const semCorpo: string[] = []
@@ -369,10 +386,14 @@ it('nada do que um jogador pede leva a isca, nem quando o mestre aprova', () => 
       if (!/^(approve|aprovar|accept|answer|deliver|travel)/.test(nome) || !/Id$/.test(parametros[0] ?? '')) continue
       for (const id of [...sala.ids]) sala.guardar(metodo(...parametros.map((parametro, indice) => (indice === 0 ? id : VALORES[parametro]?.(sala, postas()[0] ?? { id: '', falaId: '' })))))
     }
-    const tudo = sala.acabar()
-    if (tudo.includes('ISCA')) vazou.push(`${type}: ${/.{0,80}ISCA[^"]*/.exec(tudo)?.[0] ?? ''}`)
+    const achado = onde(isca, sala.acabar())
+    if (achado !== null) vazou.push(`${type}: ${achado}`)
   }
-  expect({ vazou, semCorpo }).toEqual({ vazou: [], semCorpo: [] })
+  return { vazou, semCorpo }
+}
+
+it('nada do que um jogador pede leva a isca, nem quando o mestre aprova', () => {
+  expect(varrerOsJogadores(/ISCA/)).toEqual({ vazou: [], semCorpo: [] })
 }, PRAZO_MS)
 
 it('a varredura enxerga o que chega: o revelado vai, a menção vai sem nome, e o item pego vai como "Item desconhecido"', () => {
@@ -385,9 +406,95 @@ it('a varredura enxerga o que chega: o revelado vai, a menção vai sem nome, e 
 
 it('a imagem exportada para os jogadores e os nomes sugeridos para falar também não têm a isca', () => {
   for (const preludio of [undefined, usePreludioNaMesa.getState().mesa?.leitorDe(null)]) {
-    // Tudo menos as ligações com o Prelúdio (`doVerbete`, `fonte`), que não são pintadas em lugar nenhum.
+    // Tudo menos as ligações com o Prelúdio (`doVerbete`, `fonte`, `tituloCopiado`), que não são pintadas em lugar nenhum.
     const imagem = mapForImageExport(mapaPosto, { grid: true, masterOnly: false, preludio })
-    expect(JSON.stringify([imagem.pins, imagem.props, imagem.tokens], (chave, valor: unknown) => (chave === 'doVerbete' || chave === 'fonte' ? undefined : valor))).not.toContain('ISCA')
+    expect(JSON.stringify([imagem.pins, imagem.props, imagem.tokens], (chave, valor: unknown) => (['doVerbete', 'fonte', 'tituloCopiado'].includes(chave) ? undefined : valor))).not.toContain('ISCA')
   }
   expect(nomesParaFalar(mapaPosto, new Set(['ana', 'caio'])).join()).not.toContain('ISCA')
+})
+
+// ─── Renomeado antes de revelar ──────────────────────────────────────────────
+
+/** O título de antes, e o rótulo guardado nas menções. O resumo, a forma e a seção (`ISCA-PESSOA-RESUMO`) são texto, não cópia do título. */
+const TITULO_ANTIGO = /ISCA-(?:PESSOA|LUGAR|ITEM|GRUPO|PAGINA|SESSAO)(?![-\w])|ISCA-ROTULO/
+const novoTitulo = (titulo: string) => titulo.replace('ISCA', 'NOVO')
+const renomeados = ocultos.map((um) => ({ ...um, titulo: novoTitulo(um.titulo) }))
+
+/** A peça da estante, a cena de fundo e o mapa fechado: o que guarda o título de quando cada verbete se chamava ISCA. */
+let guardadoComOTituloAntigo: MapData
+let pecaDaEstante: Parameters<typeof colocarPecaDoAcervo>[0]
+
+/** O Prelúdio com os títulos novos e, se pedido, tudo revelado a todos. */
+async function noPreludio(verbetes: readonly Verbete[], revelar: boolean): Promise<void> {
+  const alvos = revelar ? verbetes.flatMap((um) => [alvoDoVerbete(um.id), alvoDaForma(um.id, 'f'), alvoDaSecao(um.id, 'f', 's')]) : []
+  const revelado = comRevelacoes(usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), alvos.map((alvo) => ({ alvo, para: 'todos' as const })), '2026-12-24T11:00:00.000Z')
+  const antes = usePreludioNaMesa.getState().mesa
+  usePreludio.setState({ verbetes: new Map([...verbetes, REVELADO].map((um) => [um.id, um])), revelados: new Map([['camp', { revelado, soLeitura: null }]]) } as never) // idem
+  await vi.waitUntil(() => usePreludioNaMesa.getState().mesa !== antes)
+  await assentar()
+}
+/** As trocas de nome saem em microtarefas: uma volta do relógio passa por todas. */
+const assentar = () => new Promise((pronto) => setTimeout(pronto, 0))
+
+/** Os nomes que a mesa mostra: o do pino, o do item (também o guardado), o do token e o de quem fala. */
+const nomesPostos = (map: MapData) => ({
+  pinos: map.pins.flatMap((pin) => [pin.nome, pin.item?.nome, pin.item?.doVerbete?.guardado?.nome, ...(pin.falas ?? []).map((fala) => fala.quem)]).filter((nome) => nome !== undefined),
+  objetos: map.props.map((prop) => prop.item?.doVerbete?.guardado?.nome ?? prop.item?.nome),
+  tokens: map.tokens.filter((token) => token.id !== 'ana' && token.id !== 'caio').map((token) => token.name),
+  mochilas: map.tokens.flatMap((token) => (token.mochila ?? []).map((vaga) => vaga.doVerbete?.guardado?.nome ?? vaga.nome)),
+})
+
+it('o título trocado com tudo oculto vale na mesa: revelado, ninguém recebe o antigo', async () => {
+  ligarPinosLigados()
+  const posto = mapaPosto.tokens.find((um) => um.nomeDoVerbete !== undefined)
+  const item = mapaPosto.props.find((um) => um.item !== undefined)?.item
+  if (posto === undefined || item === undefined) throw new Error('faltou o token ou o item')
+  pecaDaEstante = { nome: posto.name, tamanho: 1, ...extrasDoTokenParaOAcervo(posto) }
+  // O segundo boneco do mesmo verbete, o que o mestre chamou de outro jeito, e o item já na mochila de alguém.
+  const escritoAMao = { ...mapaPosto.pins.find((pin) => pin.kind === 'exclamacao' && pin.nome === 'ISCA-LUGAR'), id: 'a-mao', nome: 'Porta do cais' }
+  guardadoComOTituloAntigo = {
+    ...mapaPosto,
+    pins: [...mapaPosto.pins, escritoAMao as Pin], // o pino achado acima, com outro nome
+    tokens: [...mapaPosto.tokens.map((um) => (um.id === 'ana' ? { ...um, mochila: [{ ...item, id: 'vaga' }] } : um)), { ...posto, id: 'copia', name: 'ISCA-PESSOA 2', x: 475 }, { ...posto, id: 'vigia', name: 'Vigia do portão', x: 525 }],
+  }
+  useMapStore.getState().loadMap(guardadoComOTituloAntigo)
+  await noPreludio(renomeados, false)
+  await noPreludio(renomeados, true)
+  mapaPosto = useMapStore.getState().map
+  const { vazou, naoRodou } = varrerOMestre(TITULO_ANTIGO)
+  expect({ vazou, naoRodou, pedidos: varrerOsJogadores(TITULO_ANTIGO).vazou }).toEqual({ vazou: [], naoRodou: [], pedidos: [] })
+  // E o de agora chega, em cada coisa posta: o "!" do lugar, a pessoa e o item. O nome que o mestre escreveu fica.
+  const tudo = abrirSala().acabar()
+  for (const nome of ['NOVO-LUGAR', 'NOVO-PESSOA', 'NOVO-PESSOA 2', 'NOVO-ITEM', 'Porta do cais', 'Vigia do portão']) expect(tudo).toContain(`"${nome}"`)
+  // A luta que começou antes da troca guarda o nome de então nas linhas dela: a tela da jogadora o troca pelo do boneco.
+  expect(trocaDeNomes([{ tokenId: posto.id, nome: 'ISCA-PESSOA' }], new Map(mapaPosto.tokens.map((um) => [um.id, um.name])))('ISCA-PESSOA caiu', [posto.id])).toBe('NOVO-PESSOA caiu')
+}, PRAZO_MS)
+
+it('o que estava guardado com o título antigo entra em dia: o mapa fechado, a cena de fundo e a peça da estante', async () => {
+  useAdventureStore.setState({ cache: { fundo: { status: 'ok', map: guardadoComOTituloAntigo, past: [], future: [], camera: null } } })
+  useMapStore.getState().loadMap(guardadoComOTituloAntigo)
+  expect(colocarPecaDoAcervo(pecaDaEstante, 'da-estante', { image: null, imageData: null }, { x: 575, y: 575 }, null)).not.toBeNull()
+  await assentar()
+  const fundo = useAdventureStore.getState().cache.fundo
+  for (const map of [useMapStore.getState().map, fundo?.status === 'ok' ? fundo.map : guardadoComOTituloAntigo]) {
+    const nomes = nomesPostos(map)
+    expect(onde(TITULO_ANTIGO, JSON.stringify(nomes))).toBeNull()
+    expect(nomes.mochilas).toEqual(['NOVO-ITEM'])
+  }
+})
+
+it('o que se põe depois da troca nasce com o título de agora, e o texto do item não diz quem está oculto', async () => {
+  const oculto = verbete('personagem', 'vb-dono', 'ISCA-DONO', texto())
+  const base = verbete('item', 'vb-item', 'NOVO-ITEM', texto(palavra('Pertence a '), mencao(oculto.id)))
+  const item = { ...base, formas: base.formas.map((forma) => ({ ...forma, resumo: '' })) }
+  await noPreludio([...renomeados.filter((um) => um.id !== item.id), item, oculto], false)
+  // A coisa do Acervo que nasceu do verbete ainda tem o nome de então.
+  const acervo = useAcervoDeItensStore.getState().itens
+  useAcervoDeItensStore.setState({ itens: [{ id: 'item_verbete_vb-item', nome: 'ISCA-ITEM', imagem: null, descricao: '', categoria: '', preco: null, empilhavel: false }] })
+  await COMO_POR.item()
+  useAcervoDeItensStore.setState({ itens: acervo })
+  await COMO_POR.item()
+  await assentar()
+  const [doAcervo, novo] = useMapStore.getState().map.props.slice(-2)
+  expect([doAcervo?.item?.nome, novo?.item?.nome, novo?.item?.descricao]).toEqual(['NOVO-ITEM', 'NOVO-ITEM', 'Pertence a alguém'])
 })
