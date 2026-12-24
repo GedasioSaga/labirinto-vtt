@@ -1,0 +1,367 @@
+/**
+ * A VARREDURA DO SEGREDO (24/12/2026): de um verbete oculto, NEM O NOME chega aos jogadores. Um teste só, e os caminhos
+ * saem do código, não de uma lista à mão: tudo o que o Prelúdio põe na mesa (os tipos de `janela/protocolo.ts`), tudo o
+ * que um jogador pode mandar (os `case` de `leitorDoJogador.ts`) e tudo o que o mestre pode fazer na sala (os métodos de
+ * `createHostSession`). A isca está no nome, no resumo e no texto de cada verbete oculto, e é procurada em toda mensagem
+ * que sai para um jogador, com conta e sem.
+ *
+ * Nasceu um caminho novo? O teste cai até alguém ensinar a ele como exercitá-lo (`COMO_POR`, `VALORES`, `CORPO_PROPRIO`),
+ * ou escrever por que ele não carrega nada do Prelúdio. Dados inventados (repositório público).
+ */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { beforeAll, expect, it, vi } from 'vitest'
+import { applyItemChange, type ItemChange } from '../../lib/items'
+import { createEmptyMap } from '../../lib/mapFactory'
+import { mapForImageExport } from '../../lib/mapImageExport'
+import { nomesParaFalar } from '../../lib/nomesParaFalar'
+import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, reveladoVazio } from '../../lib/preparo/revelado'
+import type { TipoDeVerbete, Verbete } from '../../lib/preparo/tipos'
+import { createHostSession } from '../../net/hostSession'
+import { parsePlayerMessage } from '../../net/protocol'
+import type { MapData, Pin, Token } from '../../types/map'
+import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
+
+vi.mock('../midia', () => ({ prepararMidia: vi.fn(async () => null), urlDaMidia: () => null }))
+
+const { usePreludio } = await import('../estado/preludio')
+const { verbeteNovo } = await import('../../lib/preparo/enciclopedia')
+const { useMapStore } = await import('../../stores/mapStore')
+const { useAcervoDeItensStore } = await import('../../stores/acervoDeItensStore')
+const { usePreludioNaMesa } = await import('../../stores/preludioNaMesaStore')
+const { pinoDaColocacao, terminarColocacao } = await import('../../stores/colocacaoDoPreludio')
+const { cravarPinoPeloGesto } = await import('../../stores/pinoPeloGesto')
+const { porSecaoNaMesa, porVerbeteNaMesa } = await import('../janela/porNaMesa')
+const { contarMapaNaTela } = await import('./mapaNaTela')
+
+/** Uma sala por caminho, umas 260: folgado para a máquina cheia. */
+const PRAZO_MS = 60_000
+
+const fonteDoCodigo = (caminho: string) => readFileSync(resolve(process.cwd(), 'src', caminho), 'utf8')
+/** Os textos entre aspas simples de `trecho`. */
+const entreAspas = (trecho: string | undefined) => [...(trecho ?? '').matchAll(/'([^']+)'/g)].map((um) => um[1] ?? '')
+
+// ─── Os verbetes ─────────────────────────────────────────────────────────────
+
+const texto = (...content: unknown[]) => ({ type: 'doc', content: [{ type: 'paragraph', content }] }) as const
+const palavra = (text: string) => ({ type: 'text', text })
+const mencao = (id: string) => ({ type: 'mencao', attrs: { verbeteId: id, rotulo: `ISCA-ROTULO-${id}` } })
+
+function verbete(tipo: TipoDeVerbete, id: string, titulo: string, conteudo: unknown): Verbete {
+  const base = verbeteNovo(tipo, id, { campanhas: ['camp'], ordem: 1 })
+  return { ...base, id, titulo, formas: [{ id: 'f', nome: `${titulo}-FORMA`, resumo: `${titulo}-RESUMO`, imagens: [], secoes: [{ id: 's', titulo: `${titulo}-SECAO`, segredo: false, texto: conteudo as never }] }], formaAtivaId: 'f' } // o texto é o JSON do editor, inventado aqui
+}
+
+/** Um oculto de cada tipo de verbete. Tipo novo: o TypeScript pede o dele. */
+const OCULTOS: Readonly<Record<TipoDeVerbete, Verbete>> = {
+  personagem: verbete('personagem', 'vb-pessoa', 'ISCA-PESSOA', texto(palavra('ISCA-TEXTO'))),
+  lugar: verbete('lugar', 'vb-lugar', 'ISCA-LUGAR', texto(palavra('ISCA-TEXTO'))),
+  item: verbete('item', 'vb-item', 'ISCA-ITEM', texto(palavra('ISCA-TEXTO'))),
+  faccao: verbete('faccao', 'vb-grupo', 'ISCA-GRUPO', texto(palavra('ISCA-TEXTO'))),
+  pagina: verbete('pagina', 'vb-pagina', 'ISCA-PAGINA', texto(palavra('ISCA-TEXTO'))),
+  sessao: verbete('sessao', 'vb-sessao', 'ISCA-SESSAO', texto(palavra('ISCA-TEXTO'))),
+}
+const ocultos = Object.values(OCULTOS)
+/** Revelado a todos, e cita todos os ocultos e um apagado: é ele que prova que a varredura enxerga o que chega. */
+const REVELADO = verbete('lugar', 'vb-praca', 'Praça', texto(palavra('Na praça mora '), ...[...ocultos.map((um) => um.id), 'vb-apagado'].map(mencao)))
+
+// ─── O que o Prelúdio põe na mesa ────────────────────────────────────────────
+
+/** Cada jeito de pôr, pelo caminho de verdade. Tipo novo no protocolo: o TypeScript e a conferência abaixo pedem o dele. */
+const COMO_POR: Readonly<Record<ComoVaiAoMapa | TipoParaOMapa, () => Promise<void>>> = {
+  token: () => porUm(() => porVerbeteNaMesa(1, { verbeteId: OCULTOS.personagem.id, formaId: 'f' }, 'token', null)),
+  item: () => porUm(() => porVerbeteNaMesa(1, { verbeteId: OCULTOS.item.id, formaId: 'f' }, 'item', null)),
+  lugar: () => porUm(() => porVerbeteNaMesa(1, { verbeteId: OCULTOS.lugar.id, formaId: 'f' }, 'lugar', null)),
+  exclamacao: () => porSecoes('exclamacao'),
+  interrogacao: () => porSecoes('interrogacao'),
+}
+/** O que o Prelúdio pede à mesa: `põe` está em `COMO_POR`; `mostra` é o "Ler agora" (`showPin`); o resto não leva nada aos jogadores. */
+const PEDIDOS_DO_PRELUDIO: Readonly<Record<string, 'põe' | 'mostra' | 'nada'>> = {
+  'por-no-mapa': 'põe', 'por-verbete': 'põe', 'ler-agora': 'mostra',
+  ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada',
+}
+
+let proximo = 0
+async function porUm(pedir: () => Promise<string | null>): Promise<void> {
+  expect(await pedir()).toBeNull()
+  // O clique no mapa, como `pixi/canvas/ponteiro/apertar.ts`: um em cada casa em volta das fichas.
+  proximo += 1
+  const cru: Pin = { id: `posto-${proximo}`, x: 175 + (proximo % 4) * 50, y: 175 + Math.floor(proximo / 4) * 50, kind: 'exclamacao', description: '', image: null }
+  expect(cravarPinoPeloGesto(pinoDaColocacao(cru))).toBe(true)
+  terminarColocacao('posto')
+}
+async function porSecoes(kind: TipoParaOMapa): Promise<void> {
+  for (const um of [...ocultos, REVELADO]) {
+    const pedir = () => porSecaoNaMesa(1, { verbeteId: um.id, formaId: 'f', secaoId: 's' }, kind)
+    // A página de sessão (o roteiro do mestre) não vai ao mapa de jeito nenhum.
+    if (podeIrAoJogador(um)) await porUm(pedir)
+    else expect(await pedir()).toBe('Seção de segredo não vai ao mapa.')
+  }
+}
+
+const ficha = (id: string, x: number): Token => ({ id, characterId: null, name: id, x, y: 225, size: 1, image: null })
+let mapaPosto: MapData
+
+beforeAll(async () => {
+  Reflect.set(globalThis, '__TAURI_INTERNALS__', {})
+  useMapStore.getState().loadMap({ ...createEmptyMap('m', 'M', 20, 20, 50), tokens: [ficha('ana', 225), ficha('caio', 275)] })
+  contarMapaNaTela(true, 'C:/appdata/maps/m/map.json')
+  useAcervoDeItensStore.setState({ podeGravar: true, itens: [], salvarItem: async () => undefined } as never) // só o que `prepararVerbeteNaMesa` usa
+  const revelado = comRevelacoes(reveladoVazio(), [alvoDoVerbete('vb-praca'), alvoDaForma('vb-praca', 'f'), alvoDaSecao('vb-praca', 'f', 's')].map((alvo) => ({ alvo, para: 'todos' as const })), '2026-12-24T10:00:00.000Z')
+  usePreludio.setState({
+    carga: { t: 'pronta' },
+    campanhas: [{ id: 'camp', nome: 'Campanha', cor: null }],
+    verbetes: new Map([...ocultos, REVELADO].map((um) => [um.id, um])),
+    revelados: new Map([['camp', { revelado, soLeitura: null }]]),
+    relerDoDisco: async () => undefined,
+  } as never) // idem: o Prelúdio já lido
+  for (const por of Object.values(COMO_POR)) await por()
+  await vi.waitUntil(() => usePreludioNaMesa.getState().mesa !== null)
+  mapaPosto = useMapStore.getState().map
+})
+
+it('os jeitos de pôr na mesa são os do código', () => {
+  const protocolo = fonteDoCodigo('preludio/janela/protocolo.ts')
+  const uniao = (nome: string) => entreAspas(new RegExp(`export type ${nome} = ([^\\n]+)`).exec(protocolo)?.[1])
+  expect(Object.keys(COMO_POR).sort()).toEqual([...uniao('ComoVaiAoMapa'), ...uniao('TipoParaOMapa')].sort())
+  const pedidos = [...protocolo.matchAll(/readonly de: 'preludio';.*?readonly tipo: '([^']+)'/g)].map((um) => um[1])
+  expect([...new Set(pedidos)].sort()).toEqual(Object.keys(PEDIDOS_DO_PRELUDIO).sort())
+  // Todos foram para o mapa: 3 inteiros (o token, o item e o lugar) e 6 seções de cada tipo.
+  expect([mapaPosto.tokens.length - 2, mapaPosto.pins.length + mapaPosto.props.length]).toEqual([1, 14])
+})
+
+// ─── A sala ──────────────────────────────────────────────────────────────────
+
+type Sessao = ReturnType<typeof createHostSession>
+
+function abrirSala() {
+  let n = 0
+  let agora = 0
+  const ids: string[] = []
+  let map = mapaPosto
+  const saidas: string[] = []
+  const mundo = () => ({ open: { sceneId: 's', name: 'Cena', map }, background: [] })
+  const s = createHostSession({
+    code: 'PR12AB',
+    visionRadius: 900,
+    now: () => agora,
+    randomId: () => {
+      ids.push(`id-${(n += 1)}`)
+      return `id-${n}`
+    },
+    getPreludio: () => usePreludioNaMesa.getState().mesa,
+  })
+  /** Guarda tudo o que sai para jogador, em qualquer lugar da resposta, e aplica o item que mudou de mão. */
+  const guardar = (resposta: unknown): void => {
+    if (typeof resposta !== 'object' || resposta === null) return
+    for (const [chave, valor] of Object.entries(resposta)) {
+      if (chave === 'outbound') saidas.push(JSON.stringify(valor))
+      else if (chave === 'applyItems') map = applyItemChange(map, valor as ItemChange) // é o que o campo é, em toda resposta da sessão
+      else if (chave === 'result') guardar(valor)
+    }
+  }
+  const entrar = () => s.joinWithAccount('c-ana', { code: 'PR12AB', conta: { id: 'conta-ana', nome: 'ana' } }, mundo())
+  const daAna = entrar()
+  const doCaio = s.handleMessage('c-caio', { type: 'join', code: 'PR12AB', name: 'caio' }, mundo())
+  const idDe = (resposta: typeof daAna) => {
+    const msg = resposta.outbound[0]?.msg
+    if (msg?.type !== 'welcome') throw new Error('esperava welcome')
+    return msg.playerId
+  }
+  const [ana, caio] = [idDe(daAna), idDe(doCaio)]
+  s.assignToken(ana, 'ana')
+  s.assignToken(caio, 'caio')
+  guardar(s.broadcast(mundo()))
+  return { s, ana, caio, mundo, guardar, saidas, ids, passar: () => (agora += 5000), acabar: () => {
+    agora += 5000
+    guardar(s.broadcast(mundo()))
+    // Cai e volta: o caderno, a mochila e os cartões que a entrada devolve.
+    guardar(s.disconnect('c-ana'))
+    guardar(entrar())
+    guardar(s.broadcast(mundo()))
+    return saidas.join('\n')
+  } }
+}
+type Sala = ReturnType<typeof abrirSala>
+
+/** As coisas postas, com a entrada do "?" que elas têm. */
+const postas = () => [
+  ...mapaPosto.pins.map((pin) => ({ id: pin.id, falaId: pin.falas?.[0]?.id ?? 'sem-fala' })),
+  ...mapaPosto.props.map((prop) => ({ id: prop.id, falaId: 'sem-fala' })),
+  ...mapaPosto.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ id: um.id, falaId: 'sem-fala' })),
+]
+
+/** O valor de cada parâmetro dos métodos da sessão, pelo NOME dele. Nome que não está aqui derruba o teste. */
+const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId: string }) => unknown>> = {
+  source: (sala) => sala.mundo(),
+  world: (sala) => sala.mundo(),
+  map: () => mapaPosto,
+  clientId: () => 'c-ana',
+  entrada: () => ({ code: 'PR12AB', conta: { id: 'conta-ana', nome: 'ana' } }),
+  ...Object.fromEntries(['playerId', 'fromPlayerId', 'ownerId'].map((nome) => [nome, (sala: Sala) => sala.ana])),
+  ...Object.fromEntries(['toPlayerId', 'heirId', 'borrowerId', 'previousId'].map((nome) => [nome, (sala: Sala) => sala.caio])),
+  ...Object.fromEntries(['playerIds', 'recipients', 'escolhidos', 'convidados'].map((nome) => [nome, (sala: Sala) => [sala.ana, sala.caio]])),
+  ...Object.fromEntries(['pinId', 'propId', 'itemId', 'tokenId', 'npcTokenId'].map((nome) => [nome, (_: Sala, coisa: { id: string }) => coisa.id])),
+  ...Object.fromEntries(['requestId', 'offerId', 'callId', 'letterId', 'checkId', 'partida', 'convite', 'id'].map((nome) => [nome, (sala: Sala) => sala.ids.at(-1) ?? ''])),
+  falaId: (_, coisa) => coisa.falaId,
+  ...Object.fromEntries(['sceneId', 'toSceneId', 'key'].map((nome) => [nome, () => 's'])),
+  sceneIds: () => ['s'],
+  roomIds: () => ['sala'],
+  vizinhas: () => [],
+  ...Object.fromEntries(['raw', 'text', 'motivo', 'label'].map((nome) => [nome, () => 'Recado'])),
+  ...Object.fromEntries(['accepted', 'hidden', 'force', 'aceito', 'ligado', 'podem', 'paused'].map((nome) => [nome, () => true])),
+  ...Object.fromEntries(['x', 'y'].map((nome) => [nome, () => 225])),
+  ...Object.fromEntries(['rangeCells', 'factor', 'versao', 'indice', 'lugar'].map((nome) => [nome, () => 1])),
+  radius: () => 900,
+  // Ausentes: o caminho mais aberto de cada método (sem hora marcada, sem ponto de encontro, sem opção).
+  ...Object.fromEntries(['opcoes', 'gatherAt', 'at', 'held', 'partes', 'cause', 'mira'].map((nome) => [nome, () => (nome === 'mira' ? null : undefined)])),
+  answer: () => ({ accepted: true }),
+  terms: () => ({ tarefa: 'Guiar', minutos: null, visao: true }),
+  back: () => ({ sceneId: 's', x: 225, y: 225 }),
+  proposal: (_, coisa) => ({ de: coisa.id, dou: { itens: ['Corda'], moedas: 0 }, peco: { itemIds: [], moedas: 0 } }),
+  entrega: (_, coisa) => ({ npcTokenId: coisa.id, paraTokenId: 'ana', origem: { de: 'mochila', vagaId: coisa.id, quantidade: 1 } }),
+  aviso: (_, coisa) => ({ npcTokenId: coisa.id, paraTokenId: 'ana', nome: 'Corda', quantidade: 1 }),
+  request: () => ({ count: 1, sides: 6, modifier: 0 }),
+  message: () => ({ type: 'laser', points: [{ x: 225, y: 225 }] }),
+  destino: () => ({ canal: 'mesa' }),
+  corpo: () => ({ destino: { canal: 'mesa' }, sceneKey: 's', legenda: '', imagem: { ref: 'midia:x', largura: 10, altura: 10 } }),
+  tiro: () => ({ id: 't', peca: 'canhao', mapId: 'm', modelo: 'canhao', forma: 'bala', voo: 1, area: 1, tremor: 0, origem: { x: 225, y: 225 }, quedas: [{ x: 275, y: 225 }] }),
+  ponto: () => ({ x: 225, y: 225, casas: 20 }),
+  antes: () => ({ open: { sceneId: 's', name: 'Cena', map: { ...mapaPosto, tokens: [], pins: [], props: [] } }, background: [] }),
+  depois: (sala) => sala.mundo(),
+  ...Object.fromEntries(['percebem', 'foto', 'videoFalhou'].map((nome) => [nome, () => undefined])),
+  pronta: () => () => true,
+  origem: () => ({ sceneId: 's', x: 225, y: 225 }),
+  textos: () => ({ perto: 'Tremeu', medio: 'Tremeu', longe: 'Tremeu' }),
+  ...Object.fromEntries(['como', 'modo', 'dificuldade', 'ferramenta', 'jogo', 'alvo', 'escopo'].map((nome) => [nome, () => ({ como: 'vazia', modo: 'coop', dificuldade: 'normal', ferramenta: 'pederneira', jogo: 'damas', alvo: { tipo: 'todos' }, escopo: { tipo: 'cena', sceneId: 's' } })[nome]])),
+}
+
+const metodosDe = (s: Sessao) => Object.entries(s).flatMap(([nome, metodo]) => (typeof metodo === 'function' ? [{ nome, metodo: metodo as (...args: unknown[]) => unknown }] : [])) // chamado com os valores de `VALORES`, um por parâmetro
+
+/** Os nomes dos parâmetros, do próprio código da função. */
+function parametrosDe(metodo: { toString(): string }): string[] {
+  const fonte = metodo.toString()
+  const dentro = /^(?:async\s+)?(?:function\s*)?\w*\s*\(([^]*?)\)\s*(?:=>|\{)/.exec(fonte)?.[1] ?? /^(\w+)\s*=>/.exec(fonte)?.[1] ?? ''
+  // O corpo desmontado na assinatura (`{ destino, legenda }`) conta como um parâmetro só, com o nome dele.
+  return dentro.replace(/\{[^}]*\}/g, 'corpo').split(',').map((um) => um.split('=')[0]?.trim() ?? '').filter((um) => um !== '')
+}
+
+it('nada do que o mestre faz na sala leva a isca, para quem tem conta e para quem não tem', () => {
+  const vazou: string[] = []
+  const naoRodou: string[] = []
+  const semValor = new Set<string>()
+  for (const { nome } of metodosDe(abrirSala().s)) {
+    if (nome === 'handleMessage') continue
+    const sala = abrirSala()
+    const metodo = metodosDe(sala.s).find((um) => um.nome === nome)?.metodo
+    for (const coisa of postas()) {
+      const args = parametrosDe(metodo ?? (() => undefined)).map((parametro) => {
+        const valor = VALORES[parametro]
+        if (valor === undefined) semValor.add(`${nome}(${parametro})`)
+        return valor?.(sala, coisa)
+      })
+      sala.passar()
+      try {
+        sala.guardar(metodo?.(...args))
+      } catch (erro) {
+        naoRodou.push(`${nome}: ${String(erro).slice(0, 120)}`)
+        break
+      }
+    }
+    const tudo = sala.acabar()
+    if (tudo.includes('ISCA')) vazou.push(`${nome}: ${/.{0,80}ISCA[^"]*/.exec(tudo)?.[0] ?? ''}`)
+  }
+  expect({ vazou, naoRodou, semValor: [...semValor] }).toEqual({ vazou: [], naoRodou: [], semValor: [] })
+}, PRAZO_MS)
+
+/** O corpo de uma mensagem de jogador que aponta para a coisa posta: todos os campos que os leitores conhecem, e cada leitor pega os dele. */
+const corpoSobre = (coisa: { id: string }, sala: Sala) => ({
+  ...Object.fromEntries(['pinId', 'itemId', 'propId', 'vagaId', 'toTokenId', 'alvoTokenId', 'vehicleId', 'clueId', 'offerId', 'id'].map((campo) => [campo, coisa.id])),
+  tokenId: 'ana', wallId: 'porta', stairId: 'escada', reqId: 'r1', x: 225, y: 225, to: sala.caio, text: 'Oi', on: true, moedas: 1, acesa: true, ligada: true,
+})
+/** O que cada mensagem pede além do corpo de cima. */
+const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala) => Record<string, unknown>>> = {
+  'token.edit': () => ({ name: 'Ana Nova' }),
+  'token.jeito': () => ({ jeito: 'voar' }),
+  'door.request': () => ({ how: 'knock' }),
+  'trade.answer': () => ({ answer: 'accept' }),
+  'trade.counter': () => ({ itemIds: [], moedas: 1 }),
+  'call.raise': () => ({ reason: 'pergunta' }),
+  'mynotes.set': () => ({ notes: [] }),
+  'point.action': () => ({ action: 'chamar' }),
+  'letter.send': () => ({ to: 'caio', via: 'pombo' }),
+  'chat.send': () => ({ channel: 'cena', mentions: [] }),
+  'dice.roll': () => ({ count: 1, sides: 6, modifier: 0 }),
+  'dice.rolar': () => ({ count: 1, sides: 6, modifier: 0 }),
+  'sussurro.enviar': () => ({ para: 'caio' }),
+  'secret.check.answer': () => ({ result: 12 }),
+  'pin.answer': () => ({ tentativa: '1234' }),
+  'mark.place': () => ({ tipo: 'bilhete', texto: 'Aqui' }),
+  'token.action': () => ({ action: 'falar' }),
+  'wait.set': () => ({ minutes: 5 }),
+  away: () => ({ away: true }),
+  'route.show': () => ({ to: 'caio', points: [{ x: 225, y: 225 }, { x: 275, y: 225 }] }),
+  'documento.ler': (coisa) => ({ noMapaId: coisa.id, tokenId: undefined }),
+  'documento.lido': (coisa) => ({ docId: coisa.id }),
+  'livro.pedir': () => ({ sistemaId: 'one-piece' }),
+  'medida.compartilhar': () => ({ medida: null }),
+  laser: () => ({ points: [{ x: 225, y: 225 }] }),
+  'view.rejected': () => ({ campo: 'map' }),
+  'puzzle.entrar': (coisa) => ({ desafioId: coisa.id }),
+}
+/** Mensagens que nada do Prelúdio alcança, uma a uma, com o porquê. Mensagem nova não está aqui nem acima: o teste cai. */
+const SEM_PRELUDIO: Readonly<Record<string, readonly string[]>> = {
+  'entrada: já feita ao abrir a sala': ['join'],
+  'ficha da própria jogadora: não lê o mapa': ['personagem.editar', 'personagem.imagem', 'personagem.ajustar'],
+  'partida andando: o nome de quem luta sai do recorte do mapa, conferido aqui, e do registro (batalhaNoHost.semSegredo.test.ts)': ['batalha.passar', 'batalha.recarregar', 'batalha.desfazer', 'batalha.agir', 'batalha.reagir', 'batalha.dano', 'batalha.armas', 'batalha.zerarCarga', 'batalha.passiva', 'batalha.evoluir', 'batalha.invocar', 'batalha.marcar', 'batalha.ajustar', 'batalha.contador', 'batalha.ajuda', 'batalha.companions', 'batalha.mira', 'batalhaDBT.declarar', 'batalhaDBT.agir', 'batalhaDBT.responder', 'batalhaDBT.passar', 'batalhaDBT.desfazer'],
+  'partida andando: só o andamento do jogo, sem nome de pino, item nem token': ['danca.pronto', 'danca.toques', 'danca.fim', 'danca.desistir', 'fogo.pronto', 'fogo.entradas', 'fogo.hash', 'fogo.fim', 'fogo.desistir', 'bolha.pronto', 'bolha.fim', 'bolha.desistir', 'alavanca.pronto', 'alavanca.giro', 'alavanca.pausa', 'alavanca.continuar', 'alavanca.desistir', 'alquimia.preparar', 'alquimia.fim', 'alquimia.sair', 'pesca.pronto', 'pesca.vivo', 'pesca.lance', 'pesca.fim', 'objeto.venceu', 'puzzle.acao', 'puzzle.sair', 'tiro.pronto', 'tiro.vivo', 'tiro.fim', 'tiro.desistir', 'jogoDeMesa.desafiar', 'jogoDeMesa.cancelar', 'jogoDeMesa.responder', 'jogoDeMesa.lance', 'jogoDeMesa.desistir', 'jogoDeMesa.sair'],
+}
+const semPreludio = new Set(Object.values(SEM_PRELUDIO).flat())
+
+it('nada do que um jogador pede leva a isca, nem quando o mestre aprova', () => {
+  const tipos = [...new Set([...fonteDoCodigo('net/protocolo/leitorDoJogador.ts').matchAll(/case '([^']+)'/g)].map((um) => um[1] ?? ''))]
+  const vazou: string[] = []
+  const semCorpo: string[] = []
+  for (const type of tipos) {
+    if (semPreludio.has(type)) continue
+    const sala = abrirSala()
+    let lidas = 0
+    for (const coisa of postas()) {
+      const raw = { type, ...corpoSobre(coisa, sala), ...CORPO_PROPRIO[type]?.(coisa, sala) }
+      if (parsePlayerMessage(raw) === null) continue
+      lidas += 1
+      for (const quem of ['c-ana', 'c-caio']) {
+        sala.passar()
+        sala.guardar(sala.s.handleMessage(quem, raw, sala.mundo()))
+      }
+    }
+    if (lidas === 0) semCorpo.push(type)
+    // O pedido que espera o mestre: ele aprova (cada método que responde a um pedido, com cada id que a sala sorteou).
+    for (const { nome, metodo } of metodosDe(sala.s)) {
+      const parametros = parametrosDe(metodo)
+      if (!/^(approve|aprovar|accept|answer|deliver|travel)/.test(nome) || !/Id$/.test(parametros[0] ?? '')) continue
+      for (const id of [...sala.ids]) sala.guardar(metodo(...parametros.map((parametro, indice) => (indice === 0 ? id : VALORES[parametro]?.(sala, postas()[0] ?? { id: '', falaId: '' })))))
+    }
+    const tudo = sala.acabar()
+    if (tudo.includes('ISCA')) vazou.push(`${type}: ${/.{0,80}ISCA[^"]*/.exec(tudo)?.[0] ?? ''}`)
+  }
+  expect({ vazou, semCorpo }).toEqual({ vazou: [], semCorpo: [] })
+}, PRAZO_MS)
+
+it('a varredura enxerga o que chega: o revelado vai, a menção vai sem nome, e o item pego vai como "Item desconhecido"', () => {
+  const sala = abrirSala()
+  const item = [...mapaPosto.pins, ...mapaPosto.props].find((um) => um.item !== undefined)
+  sala.guardar(sala.s.handleMessage('c-ana', { type: 'pin.take', pinId: item?.id }, sala.mundo()))
+  const tudo = sala.acabar()
+  for (const chega of ['Praça', 'alguém', 'um lugar', 'um grupo', 'algo', 'Item desconhecido', 'pin.take.answer']) expect(tudo).toContain(chega)
+})
+
+it('a imagem exportada para os jogadores e os nomes sugeridos para falar também não têm a isca', () => {
+  for (const preludio of [undefined, usePreludioNaMesa.getState().mesa?.leitorDe(null)]) {
+    // Tudo menos as ligações com o Prelúdio (`doVerbete`, `fonte`), que não são pintadas em lugar nenhum.
+    const imagem = mapForImageExport(mapaPosto, { grid: true, masterOnly: false, preludio })
+    expect(JSON.stringify([imagem.pins, imagem.props, imagem.tokens], (chave, valor: unknown) => (chave === 'doVerbete' || chave === 'fonte' ? undefined : valor))).not.toContain('ISCA')
+  }
+  expect(nomesParaFalar(mapaPosto, new Set(['ana', 'caio'])).join()).not.toContain('ISCA')
+})
