@@ -12,7 +12,8 @@ import type { Vista } from '../../pixi/mapaDeLuz'
 import { novasMedidas, publicarMedidas, type MedidasDasSombras } from '../../pixi/sombra/medidas'
 import { criarLugarDeBaixo, lugaresDaCena, NO_JOGADOR, type LugaresDaCena } from '../../pixi/sombra/lugarDaPeca'
 import { criarMoveisComTapete, type PintarMoveis } from '../../pixi/sombra/moveisComTapete'
-import { camadaDeSombra, ORCAMENTO_DO_QUADRO_MS } from '../../pixi/sombra/noEditor'
+import { camadaDeSombra } from '../../pixi/sombra/noEditor'
+import { criarGastoDaSombra } from '../../pixi/sombra/orcamento'
 import { criarSombraDoChao, type CenaDoChao } from '../../pixi/sombra/sombraDoChao'
 import { telhadosDaCena, type TelhadoNaCena } from '../../pixi/sombra/telhadosDaCena'
 import { solDaCena, type QuandoDoSol } from '../../regras/sombra/sol'
@@ -57,6 +58,7 @@ export function montarSombrasNaCena(
   sombrasDoChao.mask = sombrasDoChaoMask
   const sombrasDasFichas = camadaDeSombra('sombrasDasFichas')
   const medidas = novasMedidas()
+  const gastar = criarGastoDaSombra()
   const doChao = criarSombraDoChao({ pedir: ctx.pedir, medidas, aoMedir: () => publicarMedidas(el, medidas) })
   sombrasDoChao.addChild(doChao.no)
   const comTapete = criarMoveisComTapete(doChao)
@@ -99,7 +101,7 @@ export function montarSombrasNaCena(
         doChao.definir(cena)
         sombrasDoChao.visible = cena !== null
         lugarDeBaixo.por(deBaixo, sombrasDoChao.parent, cena === null ? null : cena.lugares)
-        if (cena !== null && doChao.pintar(vista, ORCAMENTO_DO_QUADRO_MS)) ctx.pedir()
+        if (cena !== null && gastar((ms) => doChao.pintar(vista, ms))) ctx.pedir()
       },
       moveis: comTapete.moveis,
       medidas,
