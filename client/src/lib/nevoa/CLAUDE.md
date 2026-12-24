@@ -47,6 +47,10 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `salaNaZonaOculta.ts` (22/12/2026): a sala que mora na zona oculta ativa (a régua `mora` do `zonaComoChao.ts`). Quem chama: `regras/somPelaPorta.ts` e `components/SomDaSalaControls.tsx`.
 - `pincelNoChao.ts`: chão, parede e desenho cortados nas células do pincel de revelar; o chão sem o nome do mestre.
 - `fichasParaJogador.ts`: a ficha como o jogador a recebe, as que ele pode pegar e as ondas dos olhos cegos.
+- `passagemPorAchar.ts` (24/12/2026): a passagem que a alavanca abriu (`regras/passagemQueAbre.ts`) e que ela, longe dali, ainda
+  não viu. A memória da planta tem aquela porta como secreta: enquanto a porta não aparece na visão dela, `recorteDoGrupo` se
+  refaz uma vez com a porta secreta e a sala ligada oculta de novo, e a tela dela não muda em nada. Viu a porta uma vez, ou
+  pisou na sala, vale o mapa de agora. Prova: `net/hostSession.alavancaDaPassagem.test.ts`.
 - `memoriaDaPlanta.ts`: a memória da planta (`emptyPlanMemory`) e como o lembrado volta no recorte.
 - `pecasParaJogador.ts`: porta, luz, desenho, região, parede, escada e objeto como o jogador os recebe (lista do que vai). A região perde `data`, `tag`, `locked` e o `som` da sala (o som pela porta chega pronto por `net/somPelaPortaNoHost.ts`). A PLANTA DA CASA (Cidade viva, parte 5, P0, 18/12/2026): a região perde o `planta` (tipo, estratégia, cômodos) e a parede também (`wallForPlayer`: o id da sala e a assinatura; a parede de dentro e a porta chegam como qualquer parede); o objeto é lista branca e já não leva o `planta`. Prova: `net/hostSession.marcasDaPlanta.test.ts`.
 - `pinosParaJogador.ts`: o pino como o jogador o recebe, quem pode ler, pista, carta, cabine e trancas da cena.

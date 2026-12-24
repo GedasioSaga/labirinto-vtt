@@ -1,7 +1,7 @@
 /**
  * EFEITO 5, PORTA (fatia b): a parede-porta `alvo` abre, fecha, tranca ou destranca, no `door` de sempre (como o
  * `pullLever` de `lib/lever.ts`). Os verbos:
- * - abrir: aberta e destrancada (o mestre ligou "abrir", então a trancada também abre; o pino Alavanca de hoje não
+ * - abrir: aberta, destrancada e, se era secreta, revelada (`regras/passagemQueAbre.ts`; a volta que a reabre, igual) (o mestre ligou "abrir", então a trancada também abre; o pino Alavanca de hoje não
  *   abre a trancada, mas lá não há escolha do mestre);
  * - fechar: fechada; a trancada fica trancada (já está fechada);
  * - trancar: fechada e trancada (aberta e trancada não existe, `lib/collision.ts`);
@@ -12,6 +12,7 @@
  */
 import { efeitoDaPorta, isEfeitoNaPorta } from '../../../lib/estadoDoMundo'
 import type { DoorState, EfeitoNaPorta, MapData } from '../../../types/map'
+import { comPassagensReveladas } from '../../passagemQueAbre'
 import type { AplicadorDeEfeitos } from '../aplicador'
 import { comMapa, type MundoDaAutomacao } from '../mundo'
 
@@ -41,7 +42,7 @@ function portaDe(mapa: MapData, id: string): DoorState | null {
 /** O mapa com a porta trocada; o MESMO mapa quando ela já estava assim. */
 function comPorta(mapa: MapData, id: string, antes: DoorState, door: DoorState): MapData {
   if (door.open === antes.open && door.locked === antes.locked) return mapa
-  return { ...mapa, walls: mapa.walls.map((w) => (w.id === id ? { ...w, door } : w)) }
+  return comPassagensReveladas(mapa, { ...mapa, walls: mapa.walls.map((w) => (w.id === id ? { ...w, door } : w)) })
 }
 
 export const efeitoDePorta: AplicadorDeEfeitos<MundoDaAutomacao> = {

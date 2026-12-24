@@ -6,6 +6,7 @@ import type { MapData, MarcaNoLugar } from '../types/map'
 import { openPinLock } from '../lib/pinLock'
 import { comNivelDaAgua } from '../lib/lever'
 import { comUsoDoAviso } from '../regras/avisoDeUso'
+import { comPassagensReveladas } from '../regras/passagemQueAbre'
 import { adicionarMarca, apagarMarca } from '../lib/marcas'
 import { mapaComAuraLigada } from '../lib/auras'
 import { mapaComJeito } from '../regras/movimento/jeito'
@@ -44,13 +45,15 @@ function moveToken(tokenId: string, x: number, y: number): MapTransform {
   }
 }
 
-function setDoorOpen(wallId: string, open: boolean): MapTransform {
-  return (map) => {
-    const wall = map.walls.find((w) => w.id === wallId)
-    // Trancada só o mestre abre: recusa defensiva se o mapa mudou entre a validação e aqui.
-    if (!wall?.door || wall.door.open === open || (open && wall.door.locked)) return map
-    return mapFactory.setWallDoor(map, wallId, { ...wall.door, open })
-  }
+/**
+ * A porta que a jogadora mexeu: com a mão, pela alavanca ou pelo minigame. A secreta ela não abre com a mão (a sessão
+ * recusa): se abriu, foi um mecanismo, e a passagem é revelada.
+ */
+export function comPortaDoJogador(map: MapData, wallId: string, open: boolean): MapData {
+  const wall = map.walls.find((w) => w.id === wallId)
+  // Trancada só o mestre abre: recusa defensiva se o mapa mudou entre a validação e aqui.
+  if (!wall?.door || wall.door.open === open || (open && wall.door.locked)) return map
+  return comPassagensReveladas(map, mapFactory.setWallDoor(map, wallId, { ...wall.door, open }))
 }
 
 /**
@@ -214,7 +217,7 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
     // passagem, não passo —, e cada um assenta numa casa livre (`hopVehicleSeated`).
     applyVehicleHop: (vehicleId: string, x: number, y: number, sceneId?: string, hold?: SeatHold): void =>
       destino.aplicar(sceneId, (map) => hopVehicleSeated(map, vehicleId, x, y, hold)),
-    applyDoor: (wallId: string, open: boolean, sceneId?: string): void => destino.aplicar(sceneId, setDoorOpen(wallId, open)),
+    applyDoor: (wallId: string, open: boolean, sceneId?: string): void => destino.aplicar(sceneId, (map) => comPortaDoJogador(map, wallId, open)),
     // ALAVANCA LIGADA A UMA ÁGUA (08/12/2026): o nível que a sessão validou, fora do Ctrl+Z do mestre, como a porta.
     applyNivelDaAgua: (aguaId: string, nivel: 'alta' | 'baixa', sceneId?: string): void => destino.aplicar(sceneId, (map) => comNivelDaAgua(map, aguaId, nivel)),
     applyUsoDoAviso: (pinId: string, sceneId?: string): void => destino.aplicar(sceneId, (map) => comUsoDoAviso(map, { tipo: 'pino', id: pinId }, true)),

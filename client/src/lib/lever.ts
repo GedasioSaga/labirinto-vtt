@@ -1,5 +1,6 @@
 import type { Agua, DoorState, MapData, Pin, Wall } from '../types/map'
 import { nomeDaAgua } from './agua/dados'
+import { comPassagensReveladas } from '../regras/passagemQueAbre'
 import { pisoDe } from './pisoDaEntidade'
 
 /**
@@ -72,7 +73,7 @@ export function pullLever(map: MapData, pinId: string): MapData {
   // e `mapFactory` importa `mapFile` — o ciclo. A normalização de lá
   // (aberta + trancada) não se aplica: porta trancada já saiu acima.
   const door: DoorState = { ...wall.door, open: !wall.door.open }
-  return { ...map, walls: map.walls.map((w) => (w.id === wall.id ? { ...w, door } : w)) }
+  return comPassagensReveladas(map, { ...map, walls: map.walls.map((w) => (w.id === wall.id ? { ...w, door } : w)) })
 }
 
 /**

@@ -16,6 +16,7 @@ import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
 import { agirNoPuzzle, progressoInicial } from '../puzzles/motor'
 import { TEXTO_DO_CASTIGO_PADRAO, TEXTO_DO_DESFECHO_PADRAO } from '../puzzles/padroes'
 import { vistaDoPuzzle } from '../puzzles/recorte'
+import { comPassagensReveladas } from '../regras/passagemQueAbre'
 import { galeriaDaEstatua, galeriasNoMapa } from '../puzzles/estatuas/estatuasQueAndam'
 import { empurrarNoMapa, mapaComEmpurrao, marcasCobertas, type EmpurraoNoMapa } from '../puzzles/estatuas/noMapa'
 import type { Prop } from '../types/map'
@@ -183,10 +184,11 @@ function comMochila(token: Token, mochila: readonly CarriedItem[]): Token {
   return mochila.length > 0 ? { ...semMochila, mochila: [...mochila] } : semMochila
 }
 
-function mapaComPortaAberta(map: MapData, wallId: string): MapData {
+/** A porta que o puzzle abre, com a passagem revelada se era secreta. */
+export function mapaComPortaAberta(map: MapData, wallId: string): MapData {
   const door = map.walls.find((w) => w.id === wallId)?.door
   if (door === undefined || door === null || (door.open && !door.locked)) return map
-  return { ...map, walls: map.walls.map((w) => (w.id === wallId ? { ...w, door: { ...door, open: true, locked: false } } : w)) }
+  return comPassagensReveladas(map, { ...map, walls: map.walls.map((w) => (w.id === wallId ? { ...w, door: { ...door, open: true, locked: false } } : w)) })
 }
 
 /**

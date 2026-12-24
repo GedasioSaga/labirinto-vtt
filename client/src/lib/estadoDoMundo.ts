@@ -11,6 +11,7 @@ import type {
   RegraDeEstado,
   Wall,
 } from '../types/map'
+import { comPassagensReveladas } from '../regras/passagemQueAbre'
 import { isPinPassage, passageOf } from './pins'
 
 /**
@@ -143,7 +144,7 @@ export function aplicarEstadoNoMapa(map: MapData, estadoId: string, valor: strin
   const concealZones = mesmaOuNova(map.concealZones, (z) => zonaNoEstado(z, estadoId, valor))
   const lights = mesmaOuNova(map.lights, (l) => luzNoEstado(l, estadoId, valor))
   if (walls === map.walls && pins === map.pins && concealZones === map.concealZones && lights === map.lights) return map
-  return { ...map, walls, pins, concealZones, lights }
+  return comPassagensReveladas(map, { ...map, walls, pins, concealZones, lights })
 }
 
 /** Quantos elementos do mapa `aplicarEstadoNoMapa` mudaria. */

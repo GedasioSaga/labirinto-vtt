@@ -58,6 +58,7 @@ import { companionsByToken } from './nevoa/fichasParaJogador'
 export { type ClaimableToken, claimableTokensForPlayer } from './nevoa/fichasParaJogador'
 import { byId, keepSent } from './nevoa/memoriaDaPlanta'
 import { comOVaoQueSaiu, paredesQueSairam } from './nevoa/paredesDaPortaSecreta'
+import { comPassagensPorAchar, passagensPorAchar } from './nevoa/passagemPorAchar'
 export { emptyPlanMemory } from './nevoa/memoriaDaPlanta'
 export { comOVaoQueSaiu, paredesQueSairam } from './nevoa/paredesDaPortaSecreta'
 export { comCabineParaJogador, marcarTrancasParaJogador, pinCardForPlayer, pinClueForPlayer, type PlayerClueContent, roomClueForPlayer, type TrancasDaCena } from './nevoa/pinosParaJogador'
@@ -229,7 +230,7 @@ function recorteDoGrupo(
   explored: Exploration | undefined,
   seenDoors: ReadonlyMap<string, DoorState> | undefined,
   watchTargets: ReadonlySet<string> | undefined,
-  { pinAudiences, enteredRooms, playerId, loans, seenRooms, secretReveals, discoveredSecretRooms, peekDoorIds, remembered: lembrancaDaPlanta, seenMarks, oneWayExits, companionOf, pinoOf, barras, formas, leituras, papeis, pastilhas, fichasDoPersonagem, preludio }: PlayerOnlyView,
+  only: PlayerOnlyView,
   ceuDoMundi: boolean,
   /**
    * TERRENO ALTO (`vistaDeCimaDoPiso`): as fichas do recorte são OLHOS DE
@@ -245,6 +246,7 @@ function recorteDoGrupo(
   /** VULTO NO ESCURO: as fichas de jogador da mesa. À parte de `watchTargets`, que no recorte de outro piso é ninguém (o guarda não reage de lá). */
   fichasDeJogador: ReadonlySet<string> | undefined = watchTargets,
 ): PlayerMapView {
+  const { pinAudiences, enteredRooms, playerId, loans, seenRooms, secretReveals, discoveredSecretRooms, peekDoorIds, remembered: lembrancaDaPlanta, seenMarks, oneWayExits, companionOf, pinoOf, barras, formas, leituras, papeis, pastilhas, fichasDoPersonagem, preludio } = only
   const olhoDeCima = deCima !== null
   /**
    * PISOS NA MESMA CENA — ANTES de qualquer outra regra: tudo daqui para baixo
@@ -562,6 +564,12 @@ function recorteDoGrupo(
   // Só a visão de AGORA: pino que saiu por explorado, lembrado ou por cômodo
   // lembrado leva a barra lembrada, nunca a viva (`marcarTrancasParaJogador`).
   const visiblePinIds = recorte.pins.filter((p) => isVisible(pinPoint(p))).map((p) => p.id)
+  // A PASSAGEM QUE A ALAVANCA ABRIU (24/12/2026): de longe, ela segue com a parede que lembra, até ver a porta. Só quem
+  // já explorou aquele trecho e não voltou lá paga o segundo recorte; nele a porta é secreta, então não há terceiro.
+  const porAchar = passagensPorAchar(mapaDaCena, lembrancaDaPlanta, seenDoors, visibleDoorIds)
+  if (porAchar.length > 0) {
+    return recorteDoGrupo(comPassagensPorAchar(mapaDaCena, porAchar, lembrancaDaPlanta, viewers), viewers, explored, seenDoors, watchTargets, only, ceuDoMundi, deCima, fichasDeJogador)
+  }
   return {
     // LISTA BRANCA (análise 18/11, 2.2): só as chaves que `CHAVES_DO_RECORTE` deixa sair.
     map: soChavesDoRecorte(recorte),
