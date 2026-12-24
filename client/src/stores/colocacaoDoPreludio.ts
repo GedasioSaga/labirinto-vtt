@@ -148,7 +148,7 @@ export function pinoDaColocacao(pin: Pin): Pin {
   }
   const ligado: Pin =
     pendente.kind === 'interrogacao'
-      ? { ...pin, kind: pendente.kind, description: '', falas: [falaDaColocacao(pendente)] }
+      ? { ...pin, kind: pendente.kind, description: '', falas: [falaDaColocacao(pendente)], nomeDoVerbete: pendente.fonte.verbeteId }
       : { ...pin, kind: pendente.kind, description: pendente.texto, fonte: pendente.fonte }
   return pendente.nome === '' ? ligado : { ...ligado, nome: pendente.nome }
 }

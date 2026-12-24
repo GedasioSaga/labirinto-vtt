@@ -4,7 +4,7 @@ import { parseCenario } from '../../cenario/catalogo'
 import { regraDePinoDoArquivo } from '../estadoDoMundo'
 import { gatilhoDoArquivo } from '../../regras/mundoQueMuda'
 import { readDoorKey } from '../doorKey'
-import { readFonteNoPreludio } from '../fonteNoPreludio'
+import { readFonteNoPreludio, readIdDoVerbete } from '../fonteNoPreludio'
 import { ehCasasAoChegar, ehQuandoDoCenario } from '../cenarioDoPino'
 import { lerFalasDoArquivo } from '../falasDoPino'
 import {
@@ -59,6 +59,7 @@ export function lerPinoDoArquivo(p: Pin): Pin {
     // AUSENTE: o pino fica com a cópia de reserva (`description`), como um
     // pino comum. Mapa de antes não tem o campo e abre e grava igual.
     fonte: readFonteNoPreludio(p.fonte),
+    nomeDoVerbete: readIdDoVerbete(p.nomeDoVerbete),
     // "!" CENÁRIO (P4): campos NOVOS e OPCIONAIS, só do "!". Valor torto (ou
     // em outro tipo) volta AUSENTE: o "!" de sempre, ao tocar. `abreAoChegar`
     // é só do recorte e nunca vem do disco.

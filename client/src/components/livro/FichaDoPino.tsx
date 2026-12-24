@@ -41,11 +41,13 @@ import { ICONE_DO_PINO, TITULO_DO_PINO } from './CabecaDaSelecao'
 import { CorDoPino, TamanhoDoPino } from './CorETamanhoDoPino'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { IconeDoLivro, type NomeDoIcone } from './icones'
+import { NomeDoPreludio } from './NomeDoPreludio'
 import { PinoLigadoAoPreludio } from './PinoLigadoAoPreludio'
 import { CenarioDoPinoNaFicha } from './CenarioDoPinoNaFicha'
 import { FalasDoPinoNaFicha } from './FalasDoPinoNaFicha'
 import { AoAcionarFicha } from './AoAcionarFicha'
 import { temLigacaoAoPreludio } from '../../lib/falasDoPino'
+import { verbeteDoNome } from '../../regras/reveladoNoPino'
 import './fichaDoPino.css'
 
 /*
@@ -286,6 +288,11 @@ const TIPO_SO_DE_ICONE: ReadonlySet<PinKind> = new Set<PinKind>(['exclamacao', '
 const TIPOS_DE_TEXTO: ReadonlySet<PinKind> = new Set<PinKind>(['exclamacao', 'interrogacao'])
 
 /** O pino tem texto vindo do Prelúdio (P3), ou é um "?" com entrada ligada (P5). */
+/** O verbete dono do "Nome do local" deste pino; `null` = o nome é do mestre. */
+function verbeteDoPino(pin: Pin | undefined): string | null {
+  return pin?.nome === undefined ? null : verbeteDoNome(pin)
+}
+
 function pinoLigadoAoPreludio(pin: Pin | undefined): boolean {
   return pin !== undefined && temLigacaoAoPreludio(pin)
 }
@@ -335,6 +342,7 @@ function EssencialDoPino({
   showNow = null,
 }: FichaDoPinoProps) {
   const ligado = useMapStore((estado) => estado.map.pins.find((pino) => pino.id === pinId)?.fonte !== undefined)
+  const donoDoNome = useMapStore((estado) => verbeteDoPino(estado.map.pins.find((pino) => pino.id === pinId)))
   const ligadoAoPreludio = useMapStore((estado) => pinoLigadoAoPreludio(estado.map.pins.find((pino) => pino.id === pinId)))
   // As cenas onde mora um par que perde a volta se este pino sumir: o Apagar agora mora na cabeça.
   const cenasDosPares = (travel?.exits ?? []).flatMap((exit) => (exit.travel.status === 'ligado' ? [exit.travel.sceneName] : []))
@@ -356,6 +364,7 @@ function EssencialDoPino({
       {onNomeChange !== undefined && (
         <CampoTexto id="lb-pin-nome" rotulo="Nome do local" valor={nome} maxLength={PIN_NOME_MAX_LENGTH} onChange={onNomeChange} />
       )}
+      {!ligado && <NomeDoPreludio verbeteId={donoDoNome} />}
       {/* Também na viagem e na alavanca, ao contrário do protótipo: o cartão
           do jogador mostra a descrição nos dois (PlayerPinCard, `pp-pincard__text`).
           Pino ligado ao Prelúdio (P3): o texto vem da seção e só se edita lá. */}

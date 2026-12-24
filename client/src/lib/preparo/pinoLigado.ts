@@ -2,7 +2,7 @@ import type { FonteNoPreludio, MapData, Pin } from '../../types/map'
 import type { FalaDoPino } from '../../types/cenarioEFalas'
 import { QUEM_DIZ_MAX } from '../falasDoPino'
 import { nomeDaFonte, TEXTO_INDISPONIVEL } from '../fonteNoPreludio'
-import { LUGAR_INTEIRO } from '../../regras/reveladoNoPino'
+import { LUGAR_INTEIRO, verbeteDoNome } from '../../regras/reveladoNoPino'
 import { textoDoLugar } from './doVerbeteParaOMapa'
 import { podeIrAoJogador, textoDaSecaoParaOMapa } from './pacoteDoJogador'
 import type { Verbete } from './tipos'
@@ -53,7 +53,11 @@ export function textoParaOJogador(situacao: SituacaoDaFonte): string | null {
 
 /** O pino com o texto e as cópias de nome em dia; o MESMO pino quando nada muda (ou quando não é ligado). */
 export function pinoEmDia(pin: Pin, verbetes: ReadonlyMap<string, Verbete>): Pin {
-  return falasDoPinoEmDia(pinoComFonteEmDia(pin, verbetes), verbetes)
+  const novo = falasDoPinoEmDia(pinoComFonteEmDia(pin, verbetes), verbetes)
+  if (novo === pin || novo.fonte !== undefined || novo.nomeDoVerbete !== undefined) return novo
+  // "?" de antes de 24/12/2026: o nome era reconhecido pela cópia que acabou de mudar (o verbete ganhou outro nome). Grava a ligação.
+  const dono = verbeteDoNome(pin)
+  return dono === null ? novo : { ...novo, nomeDoVerbete: dono }
 }
 
 function pinoComFonteEmDia(pin: Pin, verbetes: ReadonlyMap<string, Verbete>): Pin {

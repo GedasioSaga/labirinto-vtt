@@ -1,5 +1,6 @@
 import type { FalaDoPino } from '../types/cenarioEFalas'
 import type { FonteNoPreludio, Pin } from '../types/map'
+import { PIN_NOME_MAX_LENGTH } from '../lib/pins'
 
 /**
  * UMA REGRA SÓ PARA MOSTRAR AO JOGADOR (24/12/2026): o que é do Prelúdio (o
@@ -50,7 +51,7 @@ export interface PreludioDaMesa {
   leitorDe(contaId: string | null): LeitorDoPreludio
   /** Os cartões dela, do revelado há mais tempo ao mais novo. */
   reveladosPara(contaId: string | null): readonly VerbeteRevelado[]
-  /** Para o mestre: quem lê o texto desta fonte. `sem-campanha` = não há onde revelar (ou o verbete foi apagado). */
+  /** Para o mestre: quem lê o texto desta fonte (o nome, em `soONome`). `sem-campanha` = não há onde revelar (ou o verbete foi apagado). */
   quemLe(fonte: LigacaoComVerbete): QuemLe
 }
 
@@ -69,9 +70,45 @@ export function leituraDaFonte(leitor: LeitorDoPreludio | undefined, fonte: Liga
   return leitor === undefined ? NADA : leitor(fonte)
 }
 
+/** Só o nome do verbete, sem forma nem seção: o que se pergunta, e se revela, de quem só tem o nome no mapa. */
+export function soONome(verbeteId: string): LigacaoComVerbete {
+  return { verbeteId, formaId: '', secaoId: '' }
+}
+
 /** O nome deste verbete já foi revelado a ela? (quem diz uma entrada do "?") */
 export function leONomeDe(leitor: LeitorDoPreludio | undefined, verbeteId: string): boolean {
-  return leituraDaFonte(leitor, { verbeteId, formaId: '', secaoId: '' }).nome
+  return leituraDaFonte(leitor, soONome(verbeteId)).nome
+}
+
+/**
+ * O verbete dono do nome deste pino; `null` = o nome é do mestre. O "?" posto
+ * antes de 24/12/2026 não guardava de onde veio o nome: é do verbete quando é
+ * igual ao nome dele, na cópia que a entrada ligada (ou quem a diz) carrega.
+ */
+export function verbeteDoNome(pin: Pick<Pin, 'nome' | 'fonte' | 'nomeDoVerbete' | 'falas'>): string | null {
+  if (pin.fonte !== undefined) return pin.fonte.verbeteId
+  if (pin.nomeDoVerbete !== undefined) return pin.nomeDoVerbete
+  const nome = pin.nome?.trim().toLocaleLowerCase('pt-BR') ?? ''
+  if (nome === '' || !Array.isArray(pin.falas)) return null
+  const ehEste = (copia: string | undefined): boolean => copia !== undefined && copia.slice(0, PIN_NOME_MAX_LENGTH).trim().toLocaleLowerCase('pt-BR') === nome
+  for (const fala of pin.falas) {
+    if (fala.fonte !== undefined && ehEste(fala.fonte.verbete)) return fala.fonte.verbeteId
+    if (fala.quemVerbeteId !== undefined && ehEste(fala.quem)) return fala.quemVerbeteId
+  }
+  return null
+}
+
+/**
+ * O que muda no pino quando o mestre escreve o nome à mão: o nome novo é dele, e
+ * vai às jogadoras. O que ainda é um pedaço do nome do verbete (apagar letra por
+ * letra) continua do verbete, senão cada letra apagada iria no fio.
+ */
+export function nomeEscritoPeloMestre(pin: Pin, nome: string): Pick<Pin, 'nome' | 'nomeDoVerbete'> {
+  const dono = pin.fonte === undefined ? verbeteDoNome(pin) : null
+  if (dono === null) return { nome: nome === '' ? undefined : nome }
+  const [antes, agora] = [(pin.nome ?? '').toLocaleLowerCase('pt-BR'), nome.toLocaleLowerCase('pt-BR')]
+  const aindaDele = nome !== '' && (antes.includes(agora) || agora.includes(antes))
+  return { nome: nome === '' ? undefined : nome, nomeDoVerbete: aindaDele ? dono : undefined }
 }
 
 /** A entrada do "?" como ela a lê: a mesma, sem quem disse (Personagem oculto), ou `null` (texto oculto). */
@@ -95,16 +132,24 @@ export function falaComoElaLe(fala: FalaDoPino, leitor: LeitorDoPreludio | undef
  * chegar", falas): elas só TIRAM do que passou por aqui.
  */
 export function pinoComoElaLe(pin: Pin, leitor: LeitorDoPreludio | undefined): Pin {
-  const comFalas = comAsFalasDela(pin, leitor)
+  const comFalas = comONomeDela(comAsFalasDela(pin, leitor), pin, leitor)
   if (pin.fonte === undefined) return comFalas
   const le = leituraDaFonte(leitor, pin.fonte)
   const novo: Pin = { ...comFalas, description: le.texto ? (le.textoDela ?? pin.description) : '' }
-  if (!le.nome) delete novo.nome
   if (!le.imagem) {
     novo.image = null
     delete novo.cenario
   }
   return novo
+}
+
+/** O nome do verbete que ela não conhece sai, venha ele do pino ligado ou do "?". `doMestre`: o pino inteiro, com as cópias de nome. */
+function comONomeDela(pin: Pin, doMestre: Pin, leitor: LeitorDoPreludio | undefined): Pin {
+  if (pin.nome === undefined) return pin
+  const dono = verbeteDoNome(doMestre)
+  if (dono === null || leONomeDe(leitor, dono)) return pin
+  const { nome: _oculto, ...semNome } = pin
+  return semNome
 }
 
 function comAsFalasDela(pin: Pin, leitor: LeitorDoPreludio | undefined): Pin {

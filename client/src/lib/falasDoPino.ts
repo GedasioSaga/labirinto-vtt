@@ -31,8 +31,8 @@ export function chaveDaFala(pinoId: string, falaId: string): string {
 }
 
 /** O pino tem algo ligado ao Prelúdio: ele mesmo (P3) ou uma entrada do "?" (o texto ou quem diz, P5). */
-export function temLigacaoAoPreludio(pin: Pick<Pin, 'fonte' | 'falas'>): boolean {
-  return pin.fonte !== undefined || (pin.falas ?? []).some((fala) => fala.fonte !== undefined || fala.quemVerbeteId !== undefined)
+export function temLigacaoAoPreludio(pin: Pick<Pin, 'fonte' | 'falas' | 'nomeDoVerbete'>): boolean {
+  return pin.fonte !== undefined || pin.nomeDoVerbete !== undefined || (pin.falas ?? []).some((fala) => fala.fonte !== undefined || fala.quemVerbeteId !== undefined)
 }
 
 /** O "?" já tem a lista própria (não é o "?" de sempre). */
@@ -59,6 +59,8 @@ export function falasDoPino(pin: Pick<Pin, 'kind' | 'falas' | 'description' | 'f
 export function comFalas(pin: Pin, falas: readonly FalaDoPino[]): Pin {
   const novo: Pin = { ...pin, falas: [...falas], description: '' }
   delete novo.fonte
+  // O nome do pino ligado era do verbete, e continua sendo.
+  if (pin.fonte !== undefined && pin.nome !== undefined) novo.nomeDoVerbete = pin.fonte.verbeteId
   return novo
 }
 

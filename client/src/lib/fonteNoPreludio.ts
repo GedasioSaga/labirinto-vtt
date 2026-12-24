@@ -21,6 +21,11 @@ function semControle(texto: string): boolean {
   return true
 }
 
+/** O id de um verbete, gravado sozinho numa coisa do mapa (`Pin.nomeDoVerbete`). Torto = ausente. */
+export function readIdDoVerbete(bruto: unknown): string | undefined {
+  return typeof bruto === 'string' && ID_DO_VERBETE.test(bruto) ? bruto : undefined
+}
+
 function idDentroDoVerbete(valor: unknown): valor is string {
   return typeof valor === 'string' && valor !== '' && valor.length <= TEXTO_MAX && semControle(valor)
 }
@@ -44,7 +49,7 @@ export function nomeDaFonte(valor: unknown): string {
 export function readFonteNoPreludio(bruto: unknown): FonteNoPreludio | undefined {
   if (!ehRegistro(bruto)) return undefined
   const { verbeteId, formaId, secaoId, verbete, secao, soRevelado } = bruto
-  if (typeof verbeteId !== 'string' || !ID_DO_VERBETE.test(verbeteId) || !idDentroDoVerbete(formaId) || !idDentroDoVerbete(secaoId)) return undefined
+  if (readIdDoVerbete(verbeteId) === undefined || typeof verbeteId !== 'string' || !idDentroDoVerbete(formaId) || !idDentroDoVerbete(secaoId)) return undefined
   return { verbeteId, formaId, secaoId, verbete: nomeDaFonte(verbete), secao: nomeDaFonte(secao), ...(soRevelado === true ? { soRevelado: true } : {}) }
 }
 

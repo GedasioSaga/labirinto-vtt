@@ -243,6 +243,11 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
   /** PINO LIGADO AO PRELÚDIO (P3): o verbete e a seção de onde vem o texto. Ver `FonteNoPreludio`. */
   fonte?: FonteNoPreludio
   /**
+   * De que verbete do Prelúdio veio o `nome` (24/12/2026): o "?" posto pelo Prelúdio, que não tem `fonte`. À jogadora o
+   * nome só vai com o verbete revelado a ela (`regras/reveladoNoPino.ts`). Ausente = o nome é do mestre. Só do mestre.
+   */
+  nomeDoVerbete?: string
+  /**
    * "!" CENÁRIO (P4): quando o texto abre para o jogador (`lib/cenarioDoPino.ts`).
    * Ausente = "Ao tocar", o "!" de sempre — sem migração. Só do mestre: NUNCA
    * sai no recorte (a névoa aplica a regra e manda só o resultado).

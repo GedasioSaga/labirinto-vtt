@@ -41,6 +41,7 @@ import type { MapStoreState } from '../stores/mapa/estado'
 import { useMapStore } from '../stores/mapStore'
 import { apagarPinoPeloGesto } from '../stores/pinoPeloGesto'
 import { useToastStore } from '../stores/toastStore'
+import { nomeEscritoPeloMestre } from '../regras/reveladoNoPino'
 import type { TransicaoEscolhida } from '../transicoes/catalogo'
 import type { ExitPassage, MapData, Pin, PinBlockReason, PinPassage } from '../types/map'
 
@@ -328,7 +329,7 @@ export function propsDoPino(ctx: ContextoDoPainelDoPino): PropsDoPainel['pin'] {
     onDescriptionChange: (description) => selectedPin && useMapStore.getState().updatePin(selectedPin.id, { description }),
     // Nome do local (o jogador lê no painel da revelação): apagar grava AUSENTE, nunca `''`.
     nome: selectedPin?.nome ?? '',
-    onNomeChange: (nome) => selectedPin && useMapStore.getState().updatePin(selectedPin.id, { nome: nome === '' ? undefined : nome }),
+    onNomeChange: (nome) => selectedPin && useMapStore.getState().updatePin(selectedPin.id, nomeEscritoPeloMestre(selectedPin, nome)),
     // Veracidade, nunca `=== true`: `locked` é opcional no schema e
     // pino de mapa salvo antes desta fase chega sem o campo.
     locked: !!selectedPin?.locked,

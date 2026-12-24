@@ -78,8 +78,9 @@ function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: Li
   const forma = verbete.formas.find((uma) => uma.id === formaId)
   if (forma === undefined) return { nome: true, texto: false, imagem: false }
   if (secaoId !== LUGAR_INTEIRO) {
-    const ve = forma.secoes.some((secao) => secao.id === secaoId)
-    return { nome: true, texto: ve, imagem: ve }
+    const secao = forma.secoes.find((uma) => uma.id === secaoId)
+    // O texto sai do pacote dela, e não da cópia do pino: a cópia é do mestre e traz o nome de quem ela não conhece.
+    return secao === undefined ? { nome: true, texto: false, imagem: false } : { nome: true, texto: true, textoDela: textoDoPacoteEmLinhas(secao.texto), imagem: true }
   }
   // O lugar inteiro: o resumo da forma; sem ele, a primeira seção QUE ELA VÊ (a do mestre pode ser outra).
   const primeira = forma.secoes[0]
@@ -129,12 +130,14 @@ export function montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe
     quemLe(fonte) {
       const campanha = campanhaDoVerbeteNaMesa(verbetes.get(fonte.verbeteId), campanhaId)
       if (campanha === null) return 'sem-campanha'
-      if (leitorDe(null)(fonte).texto) return 'todos'
+      // Fonte só do nome (`soONome`): basta o verbete revelado.
+      const le = (contaId: string | null): boolean => (fonte.formaId === '' ? leitorDe(contaId)(fonte).nome : leitorDe(contaId)(fonte).texto)
+      if (le(null)) return 'todos'
       const contas = new Set<string>()
       for (const { alvo, para } of revelacoesPorAlvo(revelados.get(campanha)?.revelado ?? null).values()) {
         if (para !== 'todos' && (alvo.id === fonte.verbeteId || alvo.verbeteId === fonte.verbeteId)) for (const conta of para) contas.add(conta)
       }
-      return [...contas].some((conta) => leitorDe(conta)(fonte).texto) ? 'alguns' : 'ninguem'
+      return [...contas].some(le) ? 'alguns' : 'ninguem'
     },
     reveladosPara(contaId) {
       if (campanhaId === null) return []
