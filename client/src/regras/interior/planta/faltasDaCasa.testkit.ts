@@ -67,14 +67,14 @@ export function faltasDoSalao({ nome, programa, plantas }: CasaNaTela): FaltaDaC
 
 /** Item 9: o corredor da casa grande com 2 casas de largura; o da pequena com 1, sem virar túnel. */
 export function faltasDoCorredor({ nome, plantas, colunas }: CasaNaTela): FaltaDaCasa[] {
-  return plantas.flatMap((p) => {
+  return plantas.flatMap((p): FaltaDaCasa[] => {
     const de = (...usos: string[]): number[] => p.comodos.filter((c) => usos.includes(c.comodo.uso)).flatMap((c) => c.casas)
     const doCorredor = de('corredor')
     const casas = p.comodos.filter((c) => c.comodo.uso !== 'quintal').reduce((s, c) => s + c.casas.length, 0)
     const estreitas = casasEstreitas(doCorredor, new Set(de('corredor', 'hall')), colunas)
     const reta = maiorReta(doCorredor, colunas)
-    if (casas >= CASA_GRANDE) return estreitas > 0 ? [{ regra: 'corredorEstreitoNaCasaGrande' as const, quem: `${nome}: ${casas} casas por dentro` }] : []
-    return estreitas > 0 && reta > RETA_DO_CORREDOR ? [{ regra: 'corredorTunel' as const, quem: `${nome}: ${reta} em reta` }] : []
+    if (casas >= CASA_GRANDE) return estreitas > 0 ? [{ regra: 'corredorEstreitoNaCasaGrande', quem: `${nome}: ${casas} casas por dentro` }] : []
+    return estreitas > 0 && reta > RETA_DO_CORREDOR ? [{ regra: 'corredorTunel', quem: `${nome}: ${reta} em reta` }] : []
   })
 }
 

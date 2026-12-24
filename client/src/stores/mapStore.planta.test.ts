@@ -287,13 +287,13 @@ describe('planta da casa na store', () => {
     s().loadMap({ ...s().map, texturas: [doMestre] })
     const passos = s().past.length
     s().porPlanta(pedido(k), 'planta:sala:1')
-    const chaos = (): string[] => (s().map.texturas ?? []).map((t) => t.textura).sort()
+    const chaos = (): string[] => (s().map.texturas ?? []).flatMap((t) => ('textura' in t ? [t.textura] : [])).sort()
     const comTudo = chaos()
     expect(comTudo.filter((t) => t === 'lajotas').length, 'a do mestre e a da cozinha').toBeGreaterThanOrEqual(2)
     expect(s().past.length, 'o chão vai no mesmo passo do Ctrl+Z').toBe(passos + 1)
 
     expect(s().porChaoDosComodos(SALA, planta, padrao, false)).toBe(true)
-    expect(s().map.texturas?.filter((t) => t.textura === 'lajotas')).toEqual([doMestre])
+    expect(s().map.texturas?.filter((t) => 'textura' in t && t.textura === 'lajotas')).toEqual([doMestre])
     expect(chaos().length, 'o chão do quintal fica').toBeGreaterThan(1)
     expect(s().porChaoDosComodos(SALA, planta, padrao, true)).toBe(true)
     expect(chaos()).toEqual(comTudo)
