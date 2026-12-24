@@ -5,7 +5,7 @@
 import { ROTULO_MOBILIA } from '../../lib/mobilia'
 import type { NadaEmCima } from '../../regras/interior/acabamento/nadaEmCima'
 import type { FaltaDoArranjo, QuantidadeDoInterior } from '../../regras/interior/arranjo'
-import type { Citacao, CitadoQueFicou } from '../../regras/interior/citados'
+import { MOTIVO_DO_GRUPO, type Citacao, type CitadoQueFicou } from '../../regras/interior/citados'
 import type { ModeloDeInterior } from '../../regras/interior/modelos'
 import { varianteDoModelo } from '../../regras/interior/variantes'
 import type { ModoDoInterior } from '../../regras/interior/aplicar'
@@ -36,9 +36,9 @@ export const LEGENDA_DA_SECRETA = 'porta secreta'
 export const LEGENDA_DA_FAIXA = 'passagem livre'
 export const CAMADA_RECUSOU = 'A camada Objetos está travada ou escondida. Destrave e mostre a camada para mobiliar.'
 export const ROTULO_DO_MODO = 'A sala já tem móveis'
-export const DICA_DO_MODO = 'Trocar tira só os móveis soltos. O que está ligado a outra coisa (a rotina de um NPC, um desafio, uma partida) fica no lugar.'
+export const DICA_DO_MODO = 'Trocar tira só os móveis soltos. Fica no lugar o que você mudou (o nome, o segredo, o que tem dentro, o som) e o que está ligado a outra coisa (a rotina de um NPC, um desafio, uma partida).'
 export const DICA_FECHADA = 'Escolha um modelo pronto (Quarto, Taverna, Templo...) e a sala se enche de móveis. Dá para ir trocando até gostar.'
-export const DICA_ABERTA = 'Clique num modelo para encher a sala; depois escolha entre as versões dele. A miniatura mostra como fica.'
+export const DICA_ABERTA = 'Clique num modelo para encher a sala; clique de novo no mesmo para ver outra versão. A miniatura mostra como fica.'
 export const DICA_DEPOIS = 'Os móveis são objetos normais: mova, gire ou apague um a um.'
 export const DICA_DAS_ACOES = 'Desfazer: a sala volta a como estava antes de mobiliar. Fechar: os móveis ficam.'
 export const SUGERIDO = 'Sugerido para esta sala'
@@ -203,18 +203,42 @@ function emLista(partes: readonly string[]): string {
   return `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`
 }
 
-/** A cabeça do aviso: "2 móveis antigos foram mantidos porque estão ligados a:". */
+/** A cabeça do aviso: "2 móveis antigos ficaram, por causa de:". */
 export function cabecaDoAviso(quantos: number): string {
-  return quantos === 1 ? '1 móvel antigo foi mantido porque está ligado a:' : `${quantos} móveis antigos foram mantidos porque estão ligados a:`
+  return quantos === 1 ? '1 móvel antigo ficou, por causa de:' : `${quantos} móveis antigos ficaram, por causa de:`
 }
 
-/** O móvel que ficou sem ninguém que o cite: ganhou um uso que não é de móvel solto (conteúdo, alarme, gatilho...). */
-export const USO_SEM_CITACAO = 'algo que você pôs nele'
+/** O que o mestre deu ao móvel, pelo campo do mapa (`oQueOMestreDeu`). O campo sem nome aqui cai no `ALGO_QUE_VOCE_MUDOU`. */
+const NOME_DO_MOTIVO: Readonly<Record<string, string>> = {
+  [MOTIVO_DO_GRUPO]: 'o grupo salvo',
+  secret: 'estar oculto para os jogadores',
+  hidden: 'estar escondido no mapa',
+  locked: 'a trava',
+  playerLabel: 'o nome que você deu',
+  playerImage: 'a imagem que você deu',
+  conteudo: 'o que tem dentro',
+  item: 'o item',
+  automacao: 'a automação',
+  mudaOMundo: 'o que ele muda no mapa',
+  linkedMapPath: 'a passagem para outro mapa',
+  alarme: 'o alarme',
+  canhao: 'o canhão',
+  ralo: 'o ralo',
+  cortaAgua: 'a água que ele corta',
+  som: 'o som',
+  brilho: 'o brilho',
+  video: 'o vídeo',
+  avisoDeUso: 'o aviso de uso',
+  avisoNaTela: 'o aviso na tela',
+  camada: 'a camada em que você o pôs',
+  mobiliaCor: 'a cor que você deu',
+}
+const ALGO_QUE_VOCE_MUDOU = 'algo que você mudou nele'
 
-/** Uma linha do aviso: "a rotina de Bruna e o desafio Cofre (Cadeira)". Quem cita primeiro; o móvel, entre parênteses. */
+/** Uma linha do aviso: "a rotina de Bruna e o que tem dentro (Baú)". Quem cita primeiro, depois o que o mestre deu. */
 export function linhaDoCitado(citado: CitadoQueFicou): string {
-  const quem = [...new Set(citado.citacoes.map(textoDaCitacao))]
-  return `${quem.length === 0 ? USO_SEM_CITACAO : emLista(quem)} (${nomeDoMovel(citado.tipo)})`
+  const porque = new Set([...citado.citacoes.map(textoDaCitacao), ...citado.motivos.map((campo) => NOME_DO_MOTIVO[campo] ?? ALGO_QUE_VOCE_MUDOU)])
+  return `${emLista([...porque])} (${nomeDoMovel(citado.tipo)})`
 }
 
 /**
