@@ -15,6 +15,7 @@ import { DOOR_VISION_PROBE, doorSamples, interiorSamples, propSamplePoints, wall
 import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
 import { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { penduradoNaSecreta } from './penduradoNaSecreta'
 import { isUsablePolygon, strictlyInside } from './salaSecreta'
 
 export interface OQueAbriuParaEla {
@@ -61,7 +62,8 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
   const reveladoAEla = abriu.reveladoAEla ?? NADA_REVELADO
   const map = comCamadaApagadaOcultaDoJogador(mapaDoPiso(mapaInteiro, piso))
   const { inConcealZone } = faseDasZonasOcultas({ map, revealedToPlayer: reveladoAEla })
-  const { inSecretRoom, portaNaSecreta } = salasFechadasPara(map, abriu.salasDescobertas)
+  const { inSecretRoom, portaNaSecreta, secretRoomRings } = salasFechadasPara(map, abriu.salasDescobertas)
+  const naParedeDaSecreta = penduradoNaSecreta(map.walls, map.grid, secretRoomRings)
   const camadas = contextoDeCamadas(map)
   const lugarEscondido = (p: { x: number; y: number }): boolean => inConcealZone(p) || inSecretRoom(p)
   const fichaEscondida = (t: Token): boolean =>
@@ -72,7 +74,8 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
       (prop.secret === true && !reveladoAEla(prop.id)) ||
       pisoDe(prop) !== piso ||
       !camadas.jogadorVeItem('objeto', prop) ||
-      propSamplePoints(prop).some(lugarEscondido),
+      propSamplePoints(prop).some(lugarEscondido) ||
+      naParedeDaSecreta(prop),
     // A porta com o meio na zona, a secreta e a da sala fechada vão como parede lisa, ou não vão.
     porta: (wall) =>
       wall.hidden === true ||

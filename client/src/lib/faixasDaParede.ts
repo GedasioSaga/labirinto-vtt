@@ -340,3 +340,22 @@ export function ladosDoObjetoNaParede(prop: Pick<Prop, 'x' | 'y' | 'mobilia'>, p
   }
   return lados
 }
+
+/** Abaixo disto a frente do objeto corre ao longo da parede: ele não está de costas para ela. */
+const DE_FRENTE_PARA_FORA = 0.5
+
+/**
+ * O lado da parede para onde a FRENTE do objeto preso olha (sem giro, a frente é o sul), um ponto por parede que o segura
+ * de costas. Quem usa: o recorte, para saber de que cômodo é o que pende da parede (`lib/nevoa/penduradoNaSecreta.ts`).
+ */
+export function ladoDaFrenteNaParede(prop: Pick<Prop, 'x' | 'y' | 'mobilia' | 'rotation'>, paredes: readonly ParedeQueSegura[]): RegionPoint[] {
+  const lados = ladosDoObjetoNaParede(prop, paredes)
+  if (lados.length === 0) return []
+  const giro = ((prop.rotation ?? 0) * Math.PI) / 180
+  const frente = { x: -Math.sin(giro), y: Math.cos(giro) }
+  return lados.filter((lado, i) => {
+    const outro = lados[i % 2 === 0 ? i + 1 : i - 1]
+    const [dx, dy] = [lado.x - outro.x, lado.y - outro.y]
+    return dx * frente.x + dy * frente.y > DE_FRENTE_PARA_FORA * Math.hypot(dx, dy)
+  })
+}

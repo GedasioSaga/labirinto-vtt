@@ -14,9 +14,10 @@
 import { drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, stairSamples, wallMidpoint } from '../lib/nevoa/amostras'
 import { boxRings, inAnyRing } from '../lib/nevoa/caixas'
 import { aguaEscondidaDosJogadores } from '../lib/nevoa/escondidoDosJogadores'
+import { penduradoNaSecreta } from '../lib/nevoa/penduradoNaSecreta'
 import { isUsablePolygon, secretRoomsOf, strictlyInside } from '../lib/nevoa/salaSecreta'
 import { pisoDe } from '../lib/pisoDaEntidade'
-import type { MapData, NoPiso, PlayerSecret, RegionPoint, Stair } from '../types/map'
+import type { MapData, NoPiso, PlayerSecret, Prop, RegionPoint, Stair } from '../types/map'
 import type { GasDaCena, GasPintado } from '../types/mapa/gas'
 import type { Plataforma } from '../types/mapa/plataformas'
 import { gasOndePassa, quantasCasas } from './gas'
@@ -50,6 +51,8 @@ interface LugarAberto {
   readonly abriu: Lugar
   /** Uma ponta que seja estava lá, e nenhuma está noutra sala secreta. */
   readonly abriuUmaPonta: (pontos: readonly RegionPoint[]) => boolean
+  /** O que pende da parede dela, virado para dentro, com o meio no corpo da parede. */
+  readonly pendurado: (p: Prop) => boolean
   /** O mesmo, sem a borda: a parede da sala vizinha corre nela. */
   readonly dentro: Lugar
 }
@@ -74,6 +77,7 @@ function lugaresAbertos(antes: MapData, depois: MapData, viu: OQueAMesaViu): rea
       piso,
       abriu,
       abriuUmaPonta: (pontos) => pontos.some(nasApagadas) && !pontos.some(nasOutras),
+      pendurado: penduradoNaSecreta(antes.walls.filter((w) => pisoDe(w) === piso), antes.grid, aneis),
       dentro: (p) => abriu(p) && apagadas.some((r) => pisoDe(r) === piso && strictlyInside(r.points, p)),
     }
   })
@@ -121,12 +125,12 @@ function noutroAndar({ andares, pontos }: DeVariosAndares, lugar: LugarAberto, a
 /** `depois` com o que as salas secretas apagadas escondiam já secreto. Nada a esconder = o mesmo `depois`. */
 export function comOSegredoDaSala(antes: MapData, depois: MapData, viu: OQueAMesaViu = NINGUEM_VIU): MapData {
   return lugaresAbertos(antes, depois, viu).reduce((map, lugar): MapData => {
-    const { piso, abriu, abriuUmaPonta } = lugar
+    const { piso, abriu, abriuUmaPonta, pendurado } = lugar
     const [aguaEscondida, aguaSegueEscondida] = [aguaEscondidaDosJogadores(antes), aguaEscondidaDosJogadores(map)]
     return {
       ...map,
       tokens: comSegredo(map.tokens, (t) => noPiso(t, piso) && !viu.deJogador.has(t.id) && abriu(t)),
-      props: comSegredo(map.props, (p) => noPiso(p, piso) && abriuUmaPonta(propSamplePoints(p))),
+      props: comSegredo(map.props, (p) => noPiso(p, piso) && (abriuUmaPonta(propSamplePoints(p)) || pendurado(p))),
       pins: comSegredo(map.pins, (p) => noPiso(p, piso) && abriu(p)),
       stairs: comSegredo(map.stairs, (s) => noutroAndar(daEscada(s), lugar, antes, viu) === 'some'),
       drawings: comSegredo(map.drawings, (d) => noPiso(d, piso) && mostly(drawingSamplePoints(d), abriu)),

@@ -4,6 +4,7 @@ import { andada, type Chao, firme, FRENTE, livreEm, MOVEL, percorre, pinta, type
 import { DIRECAO_DO_LADO, giroPara, type PecaPosta } from './colocacao'
 import { BIT_DO_LADO, doQuadroAoMundo, girar, LADOS, noQuadro, type GradeDaSala, type Lado } from './gradeDaSala'
 import type { GrupoDoMeio, PecaDoGrupo } from './gruposDoMeio'
+import { PENDURADAS } from './regua/moveis'
 import { ehRenteAoPiso } from './rentesAoPiso'
 
 /*
@@ -176,8 +177,10 @@ export function dePe(g: GradeDaSala, cx: ContextoDaPosicao, atuais: readonly Pec
       const daParede = l.parede !== undefined && p.costas === l.parede && !ehMovelDoChao(p.tipo)
       return daParede ? { ...posta, costas: girar(DIRECAO_DO_LADO[p.costas], { x: 0, y: 0 }, g.quadro.giro) } : posta
     })
-  // O canteiro e a horta são de chão, e a conta de pé não os vê: encostados na parede, têm de caber dentro da sala.
-  const naSala = (p: PecaPosta): boolean => l.parede === undefined || !ehMovelDoChao(p.tipo) || posicaoValida(p, { ...cx, outras: [] }).ok
+  // A conta de pé não vê o que não barra: o canteiro e a horta (de chão) e o que pende da parede. Sem esta, o espelho e o
+  // cabide andavam até 0,3 casa parede adentro, e o centro saía da sala: o Trocar não os achava e, na secreta, o recorte
+  // da jogadora não os via como da sala (24/12/2026).
+  const naSala = (p: PecaPosta): boolean => l.parede === undefined || !(ehMovelDoChao(p.tipo) || PENDURADAS.has(p.tipo)) || posicaoValida(p, { ...cx, outras: [] }).ok
   const vale = (novas: readonly PecaPosta[]): boolean => deEmPe(cx, novas, outras) && novas.every(naSala)
   const primeira = noLugar(0, 0, l.parede === undefined)
   if (l.parede === undefined) {

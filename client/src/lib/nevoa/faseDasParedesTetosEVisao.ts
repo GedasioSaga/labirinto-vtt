@@ -33,6 +33,7 @@ import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import type { GroupViewer, OlharDeCima, PlayerOnlyView } from './tiposDaVista'
+import { semOsPenduradosDaSecreta } from './penduradoNaSecreta'
 import { contornoAntesDaZona } from './zonaComoChao'
 
 /**
@@ -560,9 +561,11 @@ export function faseDasParedesTetosEVisao(ctx: {
    * some junto, com o claro, como na imagem exportada (`lib/mapImageExport.ts`). A parede não tapa nem aparece, e a
    * tocha presa nela boiaria na linha dela (dos dois lados, agora que nada tapa) e a entregaria. Preso também numa
    * parede que o jogador vê, fica. Só no mapa v2, como a parede.
+   *
+   * O que pende da parede da sala secreta fechada, virado para dentro dela, é dela (`penduradoNaSecreta.ts`).
    */
   const objetosDoJogador = ((): MapData['props'] => {
-    const naCamada = naCamadaDoJogador('objeto', map.props)
+    const naCamada = semOsPenduradosDaSecreta(naCamadaDoJogador('objeto', map.props), map.walls, map.grid, secretRoomRings)
     if (!cortaVisaoPorCamada) return naCamada
     const seguramEscondidas = paredesQueSeguram(map.walls.filter(foraDaCamadaDoJogador), map.grid)
     if (seguramEscondidas.length === 0) return naCamada
