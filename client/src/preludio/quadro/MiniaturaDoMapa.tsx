@@ -11,6 +11,7 @@ import { urlDaMidia, useRaizDaMidia } from '../midia'
  */
 
 const LADO = 100
+const LINHAS_DA_GRADE = 4
 
 type Tracos = Pick<MapData, 'width' | 'height' | 'grid' | 'floor' | 'regions' | 'walls'>
 
@@ -47,15 +48,25 @@ function Chao({ peca }: { peca: FloorPiece }) {
   return null
 }
 
+/** O mapa ainda sem desenho mostra a grade: um quadrado escuro pareceria imagem que não carregou. */
+function grade(largura: number, altura: number): string {
+  const passo = altura / LINHAS_DA_GRADE
+  const deitadas = Array.from({ length: LINHAS_DA_GRADE - 1 }, (_, i) => `M0 ${(i + 1) * passo}H${largura}`)
+  const emPe = Array.from({ length: Math.ceil(largura / passo) - 1 }, (_, i) => `M${(i + 1) * passo} 0V${altura}`)
+  return [...deitadas, ...emPe].join('')
+}
+
 export function MiniaturaDoMapa({ chave, fundo }: { chave: string; fundo: string | undefined }) {
   const tracos = useTracos(chave)
   const raiz = useRaizDaMidia()
   const imagem = raiz === null ? null : urlDaMidia(raiz, fundo)
   const largura = tracos === null ? LADO * 1.5 : tracos.width * tracos.grid
   const altura = tracos === null ? LADO : tracos.height * tracos.grid
+  const emBranco = imagem === null && tracos !== null && tracos.floor.length + tracos.regions.length + tracos.walls.length === 0
   return (
     <svg className="pr-mapa-mini" viewBox={`0 0 ${largura} ${altura}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       {imagem !== null && <image href={imagem} width={largura} height={altura} preserveAspectRatio="none" />}
+      {emBranco && <path className="pr-mapa-mini__grade" d={grade(largura, altura)} />}
       <g className="pr-mapa-mini__chao">
         {tracos?.floor.map((peca) => (peca.op === 'add' ? <Chao key={peca.id} peca={peca} /> : null))}
         {tracos?.regions.map((sala) => <polygon key={sala.id} points={sala.points.map(({ x, y }) => `${x},${y}`).join(' ')} />)}

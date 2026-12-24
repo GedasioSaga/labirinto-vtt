@@ -28,6 +28,7 @@ button.pr-moldura__selo:active { scale: 0.97; }
 .pr-mapa-mini__chao { fill: var(--lb-color-brass-soft); }
 .pr-mapa-mini__paredes { fill: none; stroke: var(--lb-color-parchment-dim); stroke-width: 1.5; }
 .pr-mapa-mini__paredes line { vector-effect: non-scaling-stroke; }
+.pr-mapa-mini__grade { fill: none; stroke: var(--lb-gr-filete-latao); stroke-width: 1; vector-effect: non-scaling-stroke; }
 
 /* a pergunta do mapa: o mesmo cartão da pergunta da seta */
 .pr-pergunta-do-mapa form { display: flex; flex-direction: column; gap: var(--lb-space-3); }

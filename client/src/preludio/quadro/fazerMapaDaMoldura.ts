@@ -1,10 +1,11 @@
 import type { Editor, TLAssetId, TLFrameShape, TLShape } from 'tldraw'
+import { listSavedMaps } from '../../lib/mapFileIO'
 import { lerIndiceDasPastas, lerRpgDaPasta, lugarDoMapa } from '../../lib/pastasDeMapas'
 import { campanhaComPasta } from '../../lib/preparo/campanhaESistema'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { imagemParaOFundo, mapaDaMoldura, type ImagemDaMoldura } from '../../lib/preparo/mapaDaMoldura'
 import { midiaDoAsset } from '../../lib/preparo/quadros'
-import type { Verbete } from '../../lib/preparo/tipos'
+import type { Campanha, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { fazerMapaNaMesa } from '../janela/mesaNaJanela'
 import { COMO_DO_TIPO, type PedidoDeMapa } from '../janela/protocolo'
@@ -81,13 +82,23 @@ export interface PedidoDaMoldura {
   readonly nome: string
   readonly itens: readonly string[]
   readonly sessaoId: string | null
-  /** A campanha do quadro que ainda não tem pasta: a escolhida agora passa a ser a dela. `null` = nada a ligar. */
+  /** A campanha do quadro que não tem pasta, ou a dela foi apagada: a escolhida agora passa a ser a dela. `null` = nada a ligar. */
   readonly campanhaSemPasta: string | null
   readonly pasta: PedidoDeMapa['pasta']
   readonly fundo: string | null
 }
 
-export type FimDoPedido = { readonly ok: true; readonly aviso: string | null } | { readonly ok: false; readonly motivo: string }
+/** `nomeDoMapa`: o que ele ganhou; com outro do mesmo nome em Carregar mapa, vira "Praia (2)". */
+export type FimDoPedido = { readonly ok: true; readonly nomeDoMapa: string; readonly aviso: string | null } | { readonly ok: false; readonly motivo: string }
+
+/** A pasta da campanha, se ela ainda está na lista de mapas: a apagada não recebe nada, e a pergunta volta. */
+export async function pastaDaCampanha(campanha: Campanha | null): Promise<string | null> {
+  const pastaId = campanha?.pastaId
+  if (pastaId === undefined) return null
+  const { indice, recusa } = await lerIndiceDasPastas()
+  // O índice que não abriu não diz que a pasta sumiu: criar nela falha com o motivo.
+  return recusa !== null || indice.pastas.some((pasta) => pasta.id === pastaId) ? pastaId : null
+}
 
 /** A chave pedida por moldura até o mapa ficar ligado a ela: o clique repetido (a mesa demorou, o índice não gravou) pede o MESMO mapa. */
 const chavesPedidas = new Map<string, string>()
@@ -124,5 +135,6 @@ export async function fazerMapaDaMoldura({ quadroId, molduraId, nome, itens, ses
   }
   const aviso = campanhaSemPasta === null || pasta === null ? null : await ligarCampanhaAPastaDoMapa(campanhaSemPasta, chave)
   useCatalogoDaMesa.getState().esquecer()
-  return { ok: true, aviso }
+  const salvos = await listSavedMaps().catch(() => [])
+  return { ok: true, nomeDoMapa: salvos.find((mapa) => mapa.id === chave)?.name ?? nome, aviso }
 }

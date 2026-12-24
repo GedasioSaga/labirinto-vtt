@@ -6,7 +6,7 @@ import type { Quadro } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { useEstadoDoLink } from '../mesa/catalogo'
 import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
-import { conteudoDaMoldura, fazerMapaDaMoldura, verbetesDaMoldura, type ConteudoDaMoldura } from './fazerMapaDaMoldura'
+import { conteudoDaMoldura, fazerMapaDaMoldura, pastaDaCampanha, verbetesDaMoldura, type ConteudoDaMoldura } from './fazerMapaDaMoldura'
 import { MiniaturaDoMapa } from './MiniaturaDoMapa'
 import { PerguntaDoMapa, type RespostaDoMapa } from './PerguntaDoMapa'
 import './moldurasComMapa.css'
@@ -35,9 +35,9 @@ const FOLGA_DO_PE = 10
 const ALTURA_DO_SELO = 48
 const PE_DA_TELA = 64
 const BORDA = 12
-/** Moldura menor que isto na tela: só a miniatura; menor ainda, nada (o quadro visto de longe). */
+/** Moldura menor que isto na tela: só a miniatura; menor ainda, nada (o quadro visto de longe, onde a miniatura tamparia a moldura). */
 const LARGURA_DO_TEXTO = 230
-const LARGURA_MINIMA = 70
+const LARGURA_MINIMA = 140
 
 interface LugarDoSelo {
   readonly x: number
@@ -128,6 +128,13 @@ function MoldurasComMapa() {
 /** O que o `<Tldraw>` recebe: fixo, para ele não montar tudo de novo. */
 export const COMPONENTES_DO_QUADRO: TLComponents = { InFrontOfTheCanvas: MoldurasComMapa }
 
+interface Pedido {
+  readonly nome: string
+  readonly conteudo: ConteudoDaMoldura
+  /** A pasta de mapas da campanha; `null` = ela não tem, ou a dela foi apagada. */
+  readonly pastaId: string | null
+}
+
 interface SeloProps {
   molduraId: TLShapeId
   registro: MapaDaMoldura | null
@@ -138,7 +145,7 @@ interface SeloProps {
 function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
   const editor = useEditor()
   const lugar = useValue('lugar do selo', () => lugarDoSelo(editor, molduraId, escolhida), [editor, molduraId, escolhida])
-  const [pergunta, setPergunta] = useState<{ readonly nome: string; readonly conteudo: ConteudoDaMoldura } | null>(null)
+  const [pergunta, setPergunta] = useState<Pedido | null>(null)
   const [fazendo, setFazendo] = useState(false)
   const campanhas = usePreludio((estado) => estado.campanhas)
   const campanhaDoFiltro = usePreludio((estado) => estado.campanhaId)
@@ -146,7 +153,7 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
   const campanhaId = contexto.quadro.campanhaId ?? sessao?.campanhas[0] ?? campanhaDoFiltro
   const campanha = campanhas.find((uma) => uma.id === campanhaId) ?? null
 
-  const fazer = async (nome: string, conteudo: ConteudoDaMoldura, { pasta, fundo }: RespostaDoMapa) => {
+  const fazer = async ({ nome, conteudo, pastaId }: Pedido, { pasta, fundo }: RespostaDoMapa) => {
     setFazendo(true)
     const fim = await fazerMapaDaMoldura({
       quadroId: contexto.quadroId,
@@ -154,7 +161,7 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
       nome,
       itens: conteudo.itens,
       sessaoId: sessao?.id ?? null,
-      campanhaSemPasta: campanha !== null && campanha.pastaId === undefined ? campanha.id : null,
+      campanhaSemPasta: campanha !== null && pastaId === null ? campanha.id : null,
       pasta,
       fundo,
     })
@@ -164,7 +171,7 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
     const { itens, ficamNoQuadro } = conteudo
     const ficou = ficamNoQuadro === 0 ? '' : ` ${conta(ficamNoQuadro, 'grupo fica', 'grupos ficam')} só no quadro.`
     const espera = itens.length === 0 ? '' : `, com ${conta(itens.length, 'cartão', 'cartões')} para posicionar`
-    contexto.avisar(`O mapa ${nome} está pronto${sessao === undefined ? '' : ' e ligado a esta sessão'}${espera}.${ficou}${fim.aviso === null ? '' : ` ${fim.aviso}`}`, false)
+    contexto.avisar(`O mapa ${fim.nomeDoMapa} está pronto${sessao === undefined ? '' : ' e ligado a esta sessão'}${espera}.${ficou}${fim.aviso === null ? '' : ` ${fim.aviso}`}`, false)
     return null
   }
 
@@ -173,12 +180,17 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
     if (!ehMoldura(moldura) || fazendo) return
     const nome = moldura.props.name.trim() || registro?.moldura || contexto.quadro.nome.trim() || 'Mapa da moldura'
     const conteudo = conteudoDaMoldura(editor, moldura, usePreludio.getState().verbetes)
+    // O botão já para aqui: ler as pastas leva um instante, e o clique repetido pediria outra vez.
+    setFazendo(true)
+    const pastaId = await pastaDaCampanha(campanha)
+    const pedido: Pedido = { nome, conteudo, pastaId }
     // Só pergunta o que o app não tem como saber: a pasta, e se a imagem grande é a planta.
-    if (campanha?.pastaId === undefined || conteudo.fundo !== null) {
-      setPergunta({ nome, conteudo })
+    if (pastaId === null || conteudo.fundo !== null) {
+      setFazendo(false)
+      setPergunta(pedido)
       return
     }
-    const motivo = await fazer(nome, conteudo, { pasta: { id: campanha.pastaId }, fundo: null })
+    const motivo = await fazer(pedido, { pasta: { id: pastaId }, fundo: null })
     if (motivo !== null) contexto.avisar(motivo, true)
   }
 
@@ -213,7 +225,7 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
             nome={pergunta.nome}
             conteudo={pergunta.conteudo}
             campanha={campanha}
-            aoFazer={(resposta) => fazer(pergunta.nome, pergunta.conteudo, resposta)}
+            aoFazer={(resposta) => fazer(pergunta, resposta)}
             aoDispensar={() => {
               setPergunta(null)
               editor.focus()
