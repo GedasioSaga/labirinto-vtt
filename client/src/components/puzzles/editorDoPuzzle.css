@@ -235,6 +235,7 @@
   outline-offset: 2px;
 }
 .pze-modelo__arte,
+.pze-modelo__arte > img,
 .pze-modelo__arte > svg {
   position: absolute;
   inset: 0;

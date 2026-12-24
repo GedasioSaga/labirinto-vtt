@@ -6,13 +6,14 @@ import { classes } from '../../grimorio/comum'
 import { ArteSvg } from '../../../puzzles/arte/ArteSvg'
 import { desenhoDoModelo, type NoDaArte } from '../../../puzzles/arte/modelos'
 import { aceitaMolduraPorta, NOME_DO_MODELO, PADROES_DOS_MODELOS } from '../../../puzzles/padroes'
-import { INSCRICAO_MAX, MODELOS_DO_PUZZLE, NOME_DO_PUZZLE_MAX, type CenaDoRelevo, type CoresDoModelo, type ModeloDoPuzzle, type MolduraDoPuzzle } from '../../../puzzles/tipos'
+import { urlDaMiniatura } from '../../../puzzles/maquinas/imagens'
+import { ehDeMaquina, INSCRICAO_MAX, MODELOS_DO_PUZZLE, NOME_DO_PUZZLE_MAX, type ModeloDesenhado, type CenaDoRelevo, type CoresDoModelo, type ModeloDoPuzzle, type MolduraDoPuzzle } from '../../../puzzles/tipos'
 import { EscolhaDoRelevo } from './SecaoRelevo'
 import { comCoresDoModelo, comVisual } from '../edicao'
 import { Secao, type PropsDaSecao } from './comum'
 
 /** O nome de cada cor, pelo modelo (`rotuloObjeto` do v2). */
-const NOME_DO_OBJETO: Readonly<Record<ModeloDoPuzzle, string>> = {
+const NOME_DO_OBJETO: Readonly<Record<ModeloDesenhado, string>> = {
   fonte: 'Pedra da fonte',
   porta: 'Madeira da porta',
   cofre: 'Metal do cofre',
@@ -25,6 +26,14 @@ const ONDE_DA_INSCRICAO: Readonly<Record<ModeloDoPuzzle, string>> = {
   porta: 'na placa',
   cofre: 'no bilhete da parede',
   altar: 'na pedra do altar',
+  engrenagens: 'na plaqueta da máquina',
+  oficina: 'na plaqueta da prensa',
+  caldeiras: 'na plaqueta do painel',
+  disjuntores: 'na plaqueta do quadro',
+  portaDeAco: 'na plaqueta da porta',
+  comporta: 'na plaqueta do mecanismo',
+  relojoeiro: 'na plaqueta do relógio',
+  portaDePedra: 'na verga',
 }
 
 const CHAVES_DE_COR: readonly (keyof CoresDoModelo)[] = ['parede', 'chao', 'objeto']
@@ -51,10 +60,10 @@ export function SecaoBasico({ puzzle, mudar }: PropsDaSecao) {
   )
 }
 
-/** As miniaturas dos 4 modelos, desenhadas uma vez por abertura do editor. */
-function useMiniaturas(): Readonly<Record<ModeloDoPuzzle, NoDaArte>> {
+/** As miniaturas dos modelos em SVG, desenhadas uma vez por abertura do editor. As das máquinas já vêm prontas. */
+function useMiniaturas(): Readonly<Record<ModeloDesenhado, NoDaArte>> {
   return useMemo(() => {
-    const desenho = (modelo: ModeloDoPuzzle) => desenhoDoModelo({ modelo, moldura: 'original', cores: PADROES_DOS_MODELOS[modelo].cores, inscricao: '' }, `pze-mini-${modelo}`)
+    const desenho = (modelo: ModeloDesenhado) => desenhoDoModelo({ modelo, moldura: 'original', cores: PADROES_DOS_MODELOS[modelo].cores, inscricao: '' }, `pze-mini-${modelo}`)
     return { fonte: desenho('fonte'), porta: desenho('porta'), cofre: desenho('cofre'), altar: desenho('altar') }
   }, [])
 }
@@ -71,6 +80,8 @@ interface PropsDoVisual extends PropsDaSecao {
 export function SecaoVisual({ puzzle, mudar, onModelo, onImagem, onCenaDoRelevo, onImagemDoRelevo }: PropsDoVisual) {
   const miniaturas = useMiniaturas()
   const { visual } = puzzle
+  /** As cores são dos modelos em SVG: na máquina a cor já vem pintada, e o campo não teria efeito. */
+  const desenhado = visual.tipo === 'modelo' && !ehDeMaquina(visual.modelo) ? visual.modelo : null
   const mudarCor = (chave: keyof CoresDoModelo, cor: string) => {
     if (visual.tipo !== 'modelo') return
     mudar(comVisual(puzzle, { ...visual, cores: { ...visual.cores, [chave]: cor } }), `cor:${chave}`)
@@ -90,7 +101,7 @@ export function SecaoVisual({ puzzle, mudar, onModelo, onImagem, onCenaDoRelevo,
               onClick={() => onModelo(modelo)}
             >
               <span className="pze-modelo__arte">
-                <ArteSvg arte={miniaturas[modelo]} />
+                {ehDeMaquina(modelo) ? <img src={urlDaMiniatura(modelo) ?? undefined} alt="" draggable={false} /> : <ArteSvg arte={miniaturas[modelo]} />}
               </span>
               <span className="pze-modelo__nome">{NOME_DO_MODELO[modelo]}</span>
             </button>
@@ -111,23 +122,27 @@ export function SecaoVisual({ puzzle, mudar, onModelo, onImagem, onCenaDoRelevo,
       </Botao>
       {visual.tipo === 'modelo' ? (
         <>
-          <div className="pze-cores">
-            {CHAVES_DE_COR.map((chave) => (
-              <label key={chave} className="pze-cor">
-                {chave === 'objeto' ? NOME_DO_OBJETO[visual.modelo] : NOME_DA_COR[chave]}
-                <input type="color" value={visual.cores[chave]} onChange={(evento) => mudarCor(chave, evento.currentTarget.value)} />
-              </label>
-            ))}
-          </div>
+          {desenhado !== null && (
+            <div className="pze-cores">
+              {CHAVES_DE_COR.map((chave) => (
+                <label key={chave} className="pze-cor">
+                  {chave === 'objeto' ? NOME_DO_OBJETO[desenhado] : NOME_DA_COR[chave]}
+                  <input type="color" value={visual.cores[chave]} onChange={(evento) => mudarCor(chave, evento.currentTarget.value)} />
+                </label>
+              ))}
+            </div>
+          )}
           <CampoTexto
             rotulo={`Texto gravado na arte, ${visual.moldura === 'porta' && visual.modelo !== 'cofre' ? 'na verga' : ONDE_DA_INSCRICAO[visual.modelo]}`}
             valor={visual.inscricao}
             maxLength={INSCRICAO_MAX}
             onChange={(inscricao) => mudar(comVisual(puzzle, { ...visual, inscricao }), 'inscricao')}
           />
-          <Botao variante="fantasma" tamanho="p" className={classes('pze-alinha-inicio')} onClick={() => mudar(comCoresDoModelo(puzzle))}>
-            Voltar às cores do modelo
-          </Botao>
+          {desenhado !== null && (
+            <Botao variante="fantasma" tamanho="p" className={classes('pze-alinha-inicio')} onClick={() => mudar(comCoresDoModelo(puzzle))}>
+              Voltar às cores do modelo
+            </Botao>
+          )}
         </>
       ) : visual.tipo === 'imagem' ? (
         <p className="pze-nota">{visual.imagem !== null ? 'A imagem fica na mídia desta mesa. Arraste os encaixes sobre ela.' : 'Escolha uma imagem ou solte um arquivo sobre o quadro ao lado.'}</p>

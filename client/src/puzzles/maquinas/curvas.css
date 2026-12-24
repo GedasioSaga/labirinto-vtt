@@ -1,0 +1,33 @@
+/*
+ * AS CURVAS DAS MÁQUINAS, simuladas no Godot (força, atrito e batente; `~/jogos/puzzles/godot/curvas.gd`). Gerado: mude a
+ * conta lá e refaça com `blender/curvas_css.py`. O navegador sem linear() fica com a curva de reserva.
+ */
+
+.qpz[data-maquina] {
+  --qmq-curva-agulha: cubic-bezier(0.23, 1, 0.32, 1);
+  --qmq-curva-balanco: linear;
+  --qmq-curva-chave: cubic-bezier(0.77, 0, 0.175, 1);
+  --qmq-curva-cremalheira: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  --qmq-curva-ferrolho: cubic-bezier(0.77, 0, 0.175, 1);
+  --qmq-curva-pedra: cubic-bezier(0.77, 0, 0.175, 1);
+  --qmq-curva-trem: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  .qpz[data-maquina] {
+    /* O ponteiro do manômetro: passa do ponto e volta duas vezes. */
+    --qmq-curva-agulha: linear(0, 0.001, 0.01, 0.043, 0.117, 0.234, 0.396, 0.6, 0.805, 1.001, 1.143, 1.226, 1.252, 1.228, 1.167, 1.094, 1.022, 0.961, 0.922, 0.904, 0.907, 0.924, 0.951, 0.978, 1.002, 1.019, 1.029, 1.03, 1.026, 1.017, 1.007, 0.998, 0.99, 0.986, 0.984, 0.985, 0.988, 0.991, 0.995, 0.998, 1);
+    /* O balanço do relógio: vai e vem em volta do meio. */
+    --qmq-curva-balanco: linear(0, 0.029, 0.147, 0.21, 0.003, -0.458, -0.81, -0.652, -0.011, 0.703, 1, 0.703, -0.011, -0.699, -1, -0.707, 0.005, 0.715, 1, 0.711, 0, -0.711, -1, -0.715, -0.005, 0.707, 1, 0.699, 0.011, -0.703, -1, -0.703, 0.011, 0.652, 0.81, 0.458, -0.003, -0.21, -0.147, -0.029, 0);
+    /* A chave do disjuntor: a mola passa do meio e estala. */
+    --qmq-curva-chave: linear(0.001, 0.004, 0.013, 0.025, 0.041, 0.053, 0.076, 0.104, 0.136, 0.173, 0.216, 0.265, 0.32, 0.361, 0.428, 0.504, 0.59, 0.686, 0.793, 0.914, 0.994, 0.99, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+    /* A comporta: cada dente dá um puxão. */
+    --qmq-curva-cremalheira: linear(0, 0.001, 0.006, 0.016, 0.022, 0.042, 0.083, 0.107, 0.121, 0.158, 0.202, 0.22, 0.239, 0.285, 0.319, 0.333, 0.363, 0.408, 0.434, 0.448, 0.487, 0.53, 0.546, 0.567, 0.612, 0.646, 0.659, 0.69, 0.737, 0.76, 0.775, 0.816, 0.856, 0.872, 0.894, 0.94, 0.97, 0.978, 0.991, 0.999, 1);
+    /* O ferrolho: corre e bate no batente. */
+    --qmq-curva-ferrolho: linear(0, 0.004, 0.013, 0.027, 0.048, 0.071, 0.103, 0.136, 0.175, 0.226, 0.277, 0.344, 0.41, 0.496, 0.581, 0.677, 0.8, 0.922, 0.989, 0.983, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+    /* O disco de pedra: gruda e solta, e assenta pesado. */
+    --qmq-curva-pedra: linear(0, 0.003, 0.013, 0.026, 0.045, 0.065, 0.088, 0.115, 0.142, 0.171, 0.201, 0.232, 0.264, 0.296, 0.332, 0.367, 0.405, 0.444, 0.483, 0.525, 0.565, 0.607, 0.65, 0.693, 0.737, 0.78, 0.824, 0.867, 0.902, 0.93, 0.952, 0.969, 0.982, 0.991, 0.997, 1, 1, 1, 1, 1, 1);
+    /* O trem de engrenagens: vence o atrito, embala, tranca de leve em cada dente e freia. */
+    --qmq-curva-trem: linear(0, 0, 0, 0.004, 0.013, 0.029, 0.051, 0.078, 0.109, 0.145, 0.184, 0.226, 0.271, 0.318, 0.369, 0.423, 0.478, 0.536, 0.594, 0.655, 0.718, 0.782, 0.839, 0.885, 0.923, 0.953, 0.975, 0.989, 0.998, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+  }
+}

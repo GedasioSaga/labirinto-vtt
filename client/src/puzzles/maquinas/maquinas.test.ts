@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { novoDesafio } from '../../lib/desafios'
+import { createEmptyMap } from '../../lib/mapFactory'
+import type { TipoMobilia } from '../../lib/mobilia/tipos'
+import type { MapData, Prop } from '../../types/map'
+import { puzzleDoModelo } from '../padroes'
+import { MODELOS_DE_MAQUINA } from '../tipos'
+import { urlDaMaquina, urlDaMiniatura } from './imagens'
+import { fimDoMovimentoMs, medidaDaParte, VISUAL_DA_MAQUINA } from './maquinas'
+import { minigameDoLugar } from './sugestao'
+
+/** O teto do pedido de 24/12/2026: a máquina responde e o cartão chega em até 2,5 s. */
+const TETO_DO_MOVIMENTO_MS = 2500
+
+const objeto = (id: string, mobilia: TipoMobilia, x: number): Prop => ({ id, src: '', x, y: 200, width: 50, height: 50, linkedMapPath: null, mobilia })
+const sala = (id: string, name: string, x: number): MapData['regions'][number] => ({
+  id, points: [{ x, y: 0 }, { x: x + 400, y: 0 }, { x: x + 400, y: 400 }, { x, y: 400 }], tag: '', visible: true, fillColor: '#222', fillPattern: 'none', opacity: 1, room: { name, wallColor: '#000', wallThickness: 4 },
+}) as unknown as MapData['regions'][number]
+
+describe('os visuais de máquina', () => {
+  it.each(MODELOS_DE_MAQUINA)('%s: toda parte tem a imagem e a medida do estúdio, e tudo para antes do cartão', (modelo) => {
+    const visual = VISUAL_DA_MAQUINA[modelo]
+    for (const id of [...visual.partes.map((parte) => parte.id), 'bocal-redondo', 'bocal-quadrado']) {
+      expect(urlDaMaquina(modelo, id), `imagem de ${id}`).not.toBeNull()
+      expect(medidaDaParte(modelo, id), `medida de ${id}`).not.toBeNull()
+    }
+    expect(urlDaMaquina(modelo, 'base')).not.toBeNull()
+    expect(urlDaMiniatura(modelo)).not.toBeNull()
+    expect(fimDoMovimentoMs(modelo)).toBeLessThanOrEqual(visual.esperaMs)
+    expect(visual.esperaMs).toBeLessThanOrEqual(TETO_DO_MOVIMENTO_MS)
+  })
+})
+
+describe('o visual que combina com o lugar', () => {
+  const mapa: MapData = { ...createEmptyMap('m', 'Teste', 40, 20, 50), props: [objeto('g', 'gerador', 100), objeto('b', 'barril', 700)], regions: [sala('s1', 'Cripta do Norte', 1000)] }
+  const visualEm = (lugar: Parameters<typeof minigameDoLugar>[2], desafio = novoDesafio('d1', 'puzzle')) => {
+    const jogo = minigameDoLugar(desafio, mapa, lugar, 0, { 'mec-fusivel': 'item_x' })
+    return jogo?.jogo === 'puzzle' && jogo.puzzle.visual.tipo === 'modelo' ? jogo.puzzle.visual.modelo : null
+  }
+
+  it('o objeto, o que está ao lado do ponto e o nome da sala dizem o visual; o barril não diz nada', () => {
+    expect(visualEm({ tipo: 'objeto', propId: 'g' })).toBe('disjuntores')
+    expect(visualEm({ tipo: 'ponto', x: 190, y: 200 })).toBe('disjuntores')
+    expect(visualEm({ tipo: 'ponto', x: 1200, y: 200 })).toBe('portaDePedra')
+    expect(visualEm({ tipo: 'objeto', propId: 'b' })).toBeNull()
+  })
+
+  it('o puzzle que o mestre já mexeu, ou que já tinha lugar, não é trocado', () => {
+    const novo = novoDesafio('d1', 'puzzle')
+    if (novo.minigame.jogo !== 'puzzle') throw new Error('esperava puzzle')
+    const mexido = { ...novo, minigame: { ...novo.minigame, puzzle: { ...puzzleDoModelo('altar'), nome: 'O altar do dono' } } }
+    expect(visualEm({ tipo: 'objeto', propId: 'g' }, mexido)).toBeNull()
+    expect(visualEm({ tipo: 'objeto', propId: 'g' }, { ...novo, lugar: { tipo: 'ponto', x: 700, y: 200 } })).toBeNull()
+  })
+})

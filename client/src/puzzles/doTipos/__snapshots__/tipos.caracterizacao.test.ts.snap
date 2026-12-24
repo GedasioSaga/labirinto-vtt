@@ -251,11 +251,29 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "prata",
   ],
   "MINUTOS_NO_MOSTRADOR": 720,
+  "MODELOS_DE_MAQUINA": [
+    "engrenagens",
+    "oficina",
+    "caldeiras",
+    "disjuntores",
+    "portaDeAco",
+    "comporta",
+    "relojoeiro",
+    "portaDePedra",
+  ],
   "MODELOS_DO_PUZZLE": [
     "fonte",
     "porta",
     "cofre",
     "altar",
+    "engrenagens",
+    "oficina",
+    "caldeiras",
+    "disjuntores",
+    "portaDeAco",
+    "comporta",
+    "relojoeiro",
+    "portaDePedra",
   ],
   "MODOS_DAS_DESLIZANTES": [
     "figura",
@@ -400,5 +418,6 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
   ],
   "ULTIMAS_DESLIZADAS_MAX": 6,
   "VERSAO_DO_PUZZLE": 1,
+  "ehDeMaquina": [Function],
 }
 `;

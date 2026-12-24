@@ -1,0 +1,176 @@
+/*
+ * OS VISUAIS DE MÁQUINA (ArteDaMaquina.tsx): as partes pintadas por cima da base, o bocal de cada máquina nos encaixes e
+ * o que se mexe ao resolver. As curvas moram em curvas.css, simuladas no Godot. Só transform e opacity se mexem.
+ */
+
+.qmq {
+  user-select: none;
+}
+
+.qmq > .qmq-base {
+  object-fit: fill;
+}
+
+.qpz__arte > .qmq-parte,
+.qmq-vao > .qmq-parte {
+  position: absolute;
+  inset: auto;
+  max-width: none;
+  object-fit: fill;
+}
+
+.qmq-vao {
+  position: absolute;
+  overflow: hidden;
+}
+
+.qmq-inscricao {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: var(--lb-font-display);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.qmq-luz {
+  position: absolute;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Até a base chegar só o aviso aparece, e só se ela demorar: na rede de casa ninguém o vê. */
+.qmq.is-carregando > :not(.qmq-base) {
+  visibility: hidden;
+}
+
+.qmq-aviso {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  margin: 0;
+  transform: translateX(-50%);
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-sm);
+  text-align: center;
+  animation: qmq-acende 200ms 400ms ease both;
+}
+
+/* ---------------------------------------------------------------- os encaixes: o bocal da máquina no lugar do anel de pedra */
+
+.qpz[data-maquina] .qpz-encaixe {
+  background: var(--qmq-redondo) center / var(--qmq-redondo-lado) no-repeat rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0.35cqw 1cqw rgba(0, 0, 0, 0.42);
+}
+
+.qpz[data-maquina] .qpz-encaixe--quadrado,
+.qpz[data-maquina] .qpz-encaixe--joia,
+.qpz[data-maquina] .qpz-encaixe--brasao {
+  background: var(--qmq-quadrado) center / var(--qmq-quadrado-lado) auto no-repeat rgba(0, 0, 0, 0.4);
+  border-radius: 0.8cqw;
+}
+
+/* ---------------------------------------------------------------- ao resolver (uma vez por puzzle) */
+
+@keyframes qmq-vai {
+  from {
+    transform: none;
+  }
+  to {
+    transform: var(--qmq-vai);
+  }
+}
+
+@keyframes qmq-acende {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.qpz.is-resolvido .qmq-parte {
+  transform: var(--qmq-fim);
+}
+
+.qpz.is-abrindo .qmq-parte {
+  animation: qmq-vai var(--qmq-dura) var(--qmq-curva) var(--qmq-atraso) both;
+}
+
+.qmq-parte--acende {
+  opacity: 0;
+}
+
+.qpz.is-resolvido .qmq-parte--acende,
+.qpz.is-resolvido .qmq-luz {
+  opacity: 1;
+}
+
+.qpz.is-abrindo .qmq-parte--acende {
+  animation: qmq-acende var(--qmq-dura) cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.qpz.is-abrindo .qmq-luz {
+  animation: qmq-acende 300ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+/* As rodas que os jogadores puseram giram com o trem, cada uma ao contrário da vizinha. */
+.qpz.is-abrindo[data-maquina] .qpz-encaixe:nth-of-type(odd) .qpz-encaixe__peca {
+  --qmq-vai: var(--qmq-peca, none);
+  animation: qmq-vai var(--qmq-peca-dura, 0ms) var(--qmq-peca-curva, linear) both;
+}
+
+.qpz.is-abrindo[data-maquina] .qpz-encaixe:nth-of-type(even) .qpz-encaixe__peca {
+  --qmq-vai: var(--qmq-peca-volta, none);
+  animation: qmq-vai var(--qmq-peca-dura, 0ms) var(--qmq-peca-curva, linear) both;
+}
+
+/* A água atrás da comporta: a folha de riscos tem duas alturas do vão e cai uma delas, sem emenda. */
+.qmq-agua {
+  opacity: 0;
+}
+
+.qpz.is-resolvido .qmq-agua {
+  opacity: 1;
+}
+
+.qmq-agua__queda {
+  position: absolute;
+  left: 0;
+  top: -100%;
+  width: 100%;
+  height: 200%;
+  background-size: 100% 50%;
+}
+
+.qpz.is-abrindo .qmq-agua {
+  animation: qmq-acende 700ms 500ms ease-out both;
+}
+
+.qpz.is-abrindo .qmq-agua__queda {
+  animation: qmq-cai 640ms linear 5;
+}
+
+@keyframes qmq-cai {
+  to {
+    transform: translateY(50%);
+  }
+}
+
+/* Movimento reduzido: tudo já aparece no lugar, e só a luz acende. */
+@media (prefers-reduced-motion: reduce) {
+  .qpz.is-abrindo .qmq-parte,
+  .qpz.is-abrindo .qmq-agua__queda,
+  .qpz.is-abrindo[data-maquina] .qpz-encaixe .qpz-encaixe__peca {
+    animation: none;
+  }
+
+  .qpz.is-abrindo .qmq-parte--acende,
+  .qpz.is-abrindo .qmq-luz,
+  .qpz.is-abrindo .qmq-agua {
+    animation: qmq-acende 240ms ease both;
+  }
+}

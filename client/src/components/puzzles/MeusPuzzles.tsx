@@ -4,6 +4,7 @@ import { useImagemDaMesa } from '../ImagemDaMesa'
 import { desafiosDo } from '../../lib/desafios'
 import { ArteSvg } from '../../puzzles/arte/ArteSvg'
 import { desenhoDoModelo } from '../../puzzles/arte/modelos'
+import { urlDaMiniatura } from '../../puzzles/maquinas/imagens'
 import { situacaoDaCopia, type SituacaoDaCopia } from '../../puzzles/meusPuzzles'
 import { puzzleDoModelo } from '../../puzzles/padroes'
 import { urlDaBase, urlDoDisco } from '../../puzzles/giratorias/arte'
@@ -33,7 +34,7 @@ import { TabuleiroDoXadrez, urlDoFundoDoXadrez } from '../../puzzles/xadrez/Tabu
 import { xadrezDoPuzzle, xadrezNaVista } from '../../puzzles/xadrez/xadrez'
 import { NOTAS_DA_ESCALA } from '../../puzzles/caixaDeMusica/musica'
 import { sombraDoPuzzle } from '../../puzzles/sombra/sombra'
-import type { IdDaPecaDesenhada, MinigamePuzzle, ModeloDePuzzle, Puzzle } from '../../puzzles/tipos'
+import { ehDeMaquina, type IdDaPecaDesenhada, type MinigamePuzzle, type ModeloDePuzzle, type Puzzle } from '../../puzzles/tipos'
 import { lerOAcervoSeFaltar } from '../../stores/acervoDeItensStore'
 import { useDesafiosStore } from '../../stores/desafiosStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -174,9 +175,9 @@ export function MeusPuzzles() {
 export function MiniaturaDoPuzzle({ puzzle, prefixo }: { puzzle: Puzzle; prefixo: string }) {
   const resolver = useImagemDaMesa()
   const { visual } = puzzle
-  const arte = useMemo(() => (visual.tipo === 'modelo' ? desenhoDoModelo(visual, prefixo) : null), [visual, prefixo])
+  const arte = useMemo(() => (visual.tipo === 'modelo' && !ehDeMaquina(visual.modelo) ? desenhoDoModelo({ ...visual, modelo: visual.modelo }, prefixo) : null), [visual, prefixo])
   // O painel em relevo: a cena em SVG (o navegador desenha no tamanho da miniatura), ou a imagem do mestre.
-  const src = visual.tipo === 'imagem' ? resolver(visual.imagem) : visual.tipo === 'relevo' ? (visual.cena !== null ? urlDoSvgDoPainel(visual.cena, visual.metal) : resolver(visual.imagem)) : null
+  const src = visual.tipo === 'modelo' ? (ehDeMaquina(visual.modelo) ? urlDaMiniatura(visual.modelo) : null) : visual.tipo === 'imagem' ? resolver(visual.imagem) : visual.tipo === 'relevo' ? (visual.cena !== null ? urlDoSvgDoPainel(visual.cena, visual.metal) : resolver(visual.imagem)) : null
   // Os interruptores: o painel com os lampiões como o objetivo pede, no lugar do visual (que o painel não usa).
   const interruptores = interruptoresDoPuzzle(puzzle)
   if (interruptores !== null) {

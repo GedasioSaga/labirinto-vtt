@@ -129,8 +129,14 @@ export interface Puzzle {
 export type RegraDoPuzzle = 'qualquerLugar' | 'lugarCerto' | 'ordem'
 export const REGRAS_DO_PUZZLE: readonly RegraDoPuzzle[] = ['qualquerLugar', 'lugarCerto', 'ordem']
 
-export type ModeloDoPuzzle = 'fonte' | 'porta' | 'cofre' | 'altar'
-export const MODELOS_DO_PUZZLE: readonly ModeloDoPuzzle[] = ['fonte', 'porta', 'cofre', 'altar']
+/** Os modelos desenhados em SVG (`puzzles/arte/modelos.ts`): as cores e a moldura Porta são deles. */
+export type ModeloDesenhado = 'fonte' | 'porta' | 'cofre' | 'altar'
+/** Os visuais de máquina (24/12/2026, `puzzles/maquinas/`): a arte é uma imagem do estúdio, com partes que se mexem. */
+export type ModeloDeMaquina = 'engrenagens' | 'oficina' | 'caldeiras' | 'disjuntores' | 'portaDeAco' | 'comporta' | 'relojoeiro' | 'portaDePedra'
+export type ModeloDoPuzzle = ModeloDesenhado | ModeloDeMaquina
+export const MODELOS_DE_MAQUINA: readonly ModeloDeMaquina[] = ['engrenagens', 'oficina', 'caldeiras', 'disjuntores', 'portaDeAco', 'comporta', 'relojoeiro', 'portaDePedra']
+export const MODELOS_DO_PUZZLE: readonly ModeloDoPuzzle[] = ['fonte', 'porta', 'cofre', 'altar', ...MODELOS_DE_MAQUINA]
+export const ehDeMaquina = (modelo: ModeloDoPuzzle): modelo is ModeloDeMaquina => MODELOS_DE_MAQUINA.some((m) => m === modelo)
 
 /** A moldura do modelo: o desenho dele, ou a porta de pedra com os encaixes no mesmo lugar (19/11 21h30). */
 export type MolduraDoPuzzle = 'original' | 'porta'
@@ -380,6 +386,10 @@ export type IdDaPecaDeMecanismo =
   | 'mec-mola'
   | 'mec-eixo-dentado'
   | 'mec-polia-cobre'
+  | 'mec-fusivel'
+  | 'mec-fusivel-vidro'
+  | 'mec-chave-faca'
+  | 'mec-ponte-cobre'
 
 /** As peças novas para pôr num encaixe (medalhões, joias, engrenagens, olhos, brasões, estatuetas, orbes, máscaras) e as peças inteiras das metades. */
 export type IdDaPecaDeEncaixe =

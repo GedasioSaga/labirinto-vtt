@@ -29,7 +29,8 @@ import { COMO_ACIONAR } from '../../puzzles/interruptores/interruptores'
 import { tocarSomDosInterruptores } from '../../puzzles/interruptores/somDosInterruptores'
 import { tocarSomDaCooperacao } from '../../puzzles/cooperacao/somDaCooperacao'
 import { tocarSomDoRelevo } from '../../puzzles/relevo/somDoRelevo'
-import { TEXTO_DA_RECUSA } from '../../puzzles/tipos'
+import { tocarEncaixeDaMaquina, tocarSomDaMaquina } from '../../puzzles/maquinas/somDasMaquinas'
+import { ehDeMaquina, TEXTO_DA_RECUSA } from '../../puzzles/tipos'
 import type { AcaoNoPuzzle, EncaixeNaVista, MotivoDaRecusa, TipoDaPeca, VistaDoPuzzle } from '../../puzzles/tipos'
 import { IconeDoJogador } from '../IconeDoJogador'
 import { useArrastoDaPeca, type AlvoNoQuadro } from './arrastoDaPeca'
@@ -454,6 +455,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
         assentar(elDoQuadro(seletorDoEncaixe(encaixe.id)))
         // O painel em relevo: a placa de metal assenta com o som dela.
         if (encaixe.placa !== undefined) tocarSomDoRelevo('encaixe')
+        else if (vista.visual.tipo === 'modelo' && ehDeMaquina(vista.visual.modelo)) tocarEncaixeDaMaquina()
       }
     }
     // A peça entrou (29/11, 4ª leva): a recusa de antes ("Não encaixa aqui.") some na hora, em vez de ficar até o tempo dela acabar.
@@ -579,6 +581,8 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
             window.setTimeout(() => tocarSomDosFios('acerto', material), ATRASO_DO_SOM_COMPLETO_MS)
           }
           else if (vista.visual.tipo === 'relevo') window.setTimeout(() => tocarSomDoRelevo('completo'), ATRASO_DO_SOM_COMPLETO_MS)
+          // Sem atraso: o som da máquina anda no compasso do que se move no quadro.
+          else if (vista.visual.tipo === 'modelo' && ehDeMaquina(vista.visual.modelo)) tocarSomDaMaquina(vista.visual.modelo)
           break
       }
     }

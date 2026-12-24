@@ -160,6 +160,49 @@ function polia(): string {
   )
 }
 
+/** A tampa de latão de um fusível deitado: o cilindro, o friso e o risco de luz. */
+function tampa(x: number): string {
+  const latao = METAIS.latao
+  return (
+    `<rect x="${x}" y="15.6" width="9.6" height="16.8" rx="2.4" fill="${latao.cor}" stroke="${latao.escuro}" stroke-width="1.8"/>` +
+    `<path d="M${n(x + 4.8)} 16.8V31.2" stroke="${tom(latao.cor, 0.7)}" stroke-width="1.2"/><path d="M${n(x + 2)} 19H${n(x + 7.6)}" stroke="${latao.luz}" stroke-width="1.4" stroke-linecap="round"/>`
+  )
+}
+
+/** O fusível de porcelana, na diagonal: o corpo branco com a faixa vermelha e as tampas de latão. */
+function fusivel(): string {
+  return (
+    `<g transform="rotate(-38 24 24)"><rect x="10" y="14.4" width="28" height="19.2" rx="4" fill="#ddd6c6" stroke="#6f6a5e" stroke-width="1.8"/>` +
+    `<rect x="21" y="14.8" width="6" height="18.4" fill="#a8483a"/><path d="M14.6 18.2H33" stroke="#f7f2e6" stroke-width="2" stroke-linecap="round"/>${tampa(3.4)}${tampa(35)}</g>`
+  )
+}
+
+/** O fusível de vidro: o tubo claro com o fio inteiro à vista. */
+function fusivelDeVidro(): string {
+  return (
+    `<g transform="rotate(-38 24 24)"><rect x="10" y="16.4" width="28" height="15.2" rx="3" fill="#9db8b4" fill-opacity=".62" stroke="#48605d" stroke-width="1.8"/>` +
+    `<path d="M12 24Q17 20.6 20.4 24T28 24T36 24" stroke="#c9843c" stroke-width="1.8" fill="none"/><path d="M14.6 19.4H33" stroke="#eef6f3" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>${tampa(3.4)}${tampa(35)}</g>`
+  )
+}
+
+/** A chave de faca: as duas lâminas de cobre, a travessa e o punho escuro. */
+function chaveDeFaca(): string {
+  const lamina = (x: number): string => `<rect x="${x}" y="5" width="6.2" height="25" rx="1.6" fill="${COBRE.cor}" stroke="${COBRE.escuro}" stroke-width="1.8"/><path d="M${n(x + 2)} 8V27" stroke="${COBRE.luz}" stroke-width="1.3" stroke-linecap="round"/>`
+  return (
+    `${lamina(12.4)}${lamina(29.4)}<rect x="8.6" y="26.4" width="30.8" height="8" rx="2.4" fill="#4a403a" stroke="#241d1a" stroke-width="1.8"/>` +
+    `<rect x="19.6" y="33" width="8.8" height="12" rx="3.6" fill="#7c3a2e" stroke="#391812" stroke-width="1.8"/><path d="M11.6 28.8H36" stroke="#85776d" stroke-width="1.3" stroke-linecap="round"/><path d="M22.4 35.6V41" stroke="#c07463" stroke-width="1.4" stroke-linecap="round"/>`
+  )
+}
+
+/** A ponte de cobre: a barra curta dobrada, com um parafuso em cada pé. */
+function ponteDeCobre(): string {
+  const pe = (x: number): string => `<circle cx="${x}" cy="30" r="4.4" fill="${ACO.cor}" stroke="${ACO.escuro}" stroke-width="1.6"/><path d="M${n(x - 2.6)} 31.6l5.2-3.2" stroke="${ACO.escuro}" stroke-width="1.6"/>`
+  return (
+    `<path d="M4.6 23.4H14.4L18 13.6H30L33.6 23.4H43.4V36.6H28.8L25.6 24H22.4L19.2 36.6H4.6Z" fill="${COBRE.cor}" stroke="${COBRE.escuro}" stroke-width="2" stroke-linejoin="round"/>` +
+    `<path d="M6.8 25.6H15.8L19.4 15.8H28.4" stroke="${COBRE.luz}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${pe(12)}${pe(36)}`
+  )
+}
+
 export const ARTE_DAS_PECAS_DE_MECANISMO: Readonly<Record<IdDaPecaDeMecanismo, string>> = {
   'mec-engrenagem-aco': engrenagemGrande(),
   'mec-pinhao-latao': pinhao(),
@@ -169,4 +212,8 @@ export const ARTE_DAS_PECAS_DE_MECANISMO: Readonly<Record<IdDaPecaDeMecanismo, s
   'mec-mola': mola(),
   'mec-eixo-dentado': eixoDentado(),
   'mec-polia-cobre': polia(),
+  'mec-fusivel': fusivel(),
+  'mec-fusivel-vidro': fusivelDeVidro(),
+  'mec-chave-faca': chaveDeFaca(),
+  'mec-ponte-cobre': ponteDeCobre(),
 }

@@ -1,5 +1,6 @@
 /**
- * OS 4 MODELOS PRONTOS (Fonte, Porta de brasões, Cofre, Altar): o ponto de
+ * OS MODELOS PRONTOS (Fonte, Porta de brasões, Cofre, Altar e, desde
+ * 24/12/2026, os 8 visuais de máquina de `puzzles/maquinas/`): o ponto de
  * partida do mestre, com os números do `BASE` do protótipo aprovado
  * (`docs/design/puzzles/prototipo-v2.html`). Posição e tamanho dos encaixes
  * estão em % do quadro, casados com a arte de cada modelo
@@ -24,6 +25,7 @@ import { fiosDoPuzzle } from './fios/fios'
 import { caixaDeMusicaDoPuzzle } from './caixaDeMusica/caixaDeMusica'
 import { estatuasDoPuzzle } from './estatuas/estatuas'
 import { xadrezDoPuzzle } from './xadrez/xadrez'
+import { ehDeMaquina } from './tipos'
 import type {
   CastigoDoPuzzle,
   CombinacaoDoPuzzle,
@@ -43,7 +45,18 @@ export const NOME_DO_MODELO: Readonly<Record<ModeloDoPuzzle, string>> = {
   porta: 'Porta de brasões',
   cofre: 'Cofre',
   altar: 'Altar',
+  engrenagens: 'Máquina de engrenagens',
+  oficina: 'Bancada de oficina',
+  caldeiras: 'Casa de máquinas',
+  disjuntores: 'Quadro de disjuntores',
+  portaDeAco: 'Porta de aço',
+  comporta: 'Comporta',
+  relojoeiro: 'Mesa de relojoeiro',
+  portaDePedra: 'Porta de pedra',
 }
+
+/** O campo existe em todo visual de modelo; nas máquinas a cor já vem na imagem e a ficha não a oferece. */
+const CORES_DA_MAQUINA: CoresDoModelo = { parede: '#5e5749', chao: '#493f35', objeto: '#6a6f73' }
 
 interface EncaixeDoModelo {
   x: number
@@ -112,6 +125,105 @@ export const PADROES_DOS_MODELOS: Readonly<Record<ModeloDoPuzzle, Readonly<Padra
       { x: 57, y: 41, t: 8, forma: 'redondo', peca: 'engr-bronze' },
     ],
     controle: { x: 44, y: 40, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  // Os encaixes caem no bocal pintado de cada máquina: o número é o do estúdio (`~/jogos/puzzles/blender/<modelo>.py`).
+  engrenagens: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Oficinas do Norte, n. 7',
+    encaixes: [
+      { x: 42.1, y: 50.9, t: 9.4, forma: 'redondo', peca: 'engr-bronze' },
+      { x: 51.1, y: 53.5, t: 9.4, forma: 'redondo', peca: 'mec-engrenagem-aco' },
+      { x: 60.3, y: 54.0, t: 9.4, forma: 'redondo', peca: 'engr-latao' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  oficina: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Prensa em conserto',
+    encaixes: [
+      { x: 39.1, y: 63.0, t: 9.4, forma: 'redondo', peca: 'mec-polia-cobre' },
+      { x: 52.2, y: 57.5, t: 9.4, forma: 'quadrado', peca: 'mec-eixo-dentado' },
+      { x: 65.3, y: 63.0, t: 9.4, forma: 'redondo', peca: 'mec-roda-catraca' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  caldeiras: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Pressão da galeria',
+    encaixes: [
+      { x: 29.4, y: 59.5, t: 9.4, forma: 'redondo', peca: 'mec-polia-cobre' },
+      { x: 50.0, y: 59.5, t: 9.4, forma: 'redondo', peca: 'mec-roda-catraca' },
+      { x: 70.6, y: 59.5, t: 9.4, forma: 'redondo', peca: 'engr-cobre' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  disjuntores: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Força geral',
+    encaixes: [
+      { x: 36.2, y: 65.0, t: 9.4, forma: 'redondo', peca: 'mec-fusivel' },
+      { x: 47.5, y: 65.0, t: 9.4, forma: 'quadrado', peca: 'mec-chave-faca' },
+      { x: 58.8, y: 65.0, t: 9.4, forma: 'redondo', peca: 'mec-fusivel-vidro' },
+      { x: 70.0, y: 65.0, t: 9.4, forma: 'quadrado', peca: 'mec-ponte-cobre' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  portaDeAco: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Depósito 3',
+    encaixes: [
+      { x: 30.6, y: 32.5, t: 9.4, forma: 'quadrado', peca: 'chave-mestra' },
+      { x: 30.6, y: 52.0, t: 9.4, forma: 'redondo', peca: 'engr-ferro' },
+      { x: 30.6, y: 71.5, t: 9.4, forma: 'quadrado', peca: 'chave-roda' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  comporta: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Comporta leste',
+    encaixes: [
+      { x: 68.4, y: 51.5, t: 9.4, forma: 'redondo', peca: 'mec-engrenagem-aco' },
+      { x: 82.2, y: 51.5, t: 9.4, forma: 'redondo', peca: 'engr-ferro' },
+      { x: 75.3, y: 64.5, t: 9.4, forma: 'quadrado', peca: 'mec-eixo-dentado' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  relojoeiro: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Oito dias',
+    encaixes: [
+      { x: 36.9, y: 60.0, t: 9.4, forma: 'redondo', peca: 'mec-pinhao-latao' },
+      { x: 48.4, y: 53.5, t: 9.4, forma: 'redondo', peca: 'engr-latao' },
+      { x: 68.8, y: 57.5, t: 9.4, forma: 'redondo', peca: 'engr-cobre' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  portaDePedra: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Quatro sinais, uma passagem',
+    encaixes: [
+      { x: 50.0, y: 24.0, t: 9.4, forma: 'redondo', peca: 'med-cervo' },
+      { x: 68.4, y: 53.5, t: 9.4, forma: 'quadrado', peca: 'tabua-runas' },
+      { x: 50.0, y: 83.0, t: 9.4, forma: 'redondo', peca: 'med-serpente' },
+      { x: 31.6, y: 53.5, t: 9.4, forma: 'quadrado', peca: 'placa-runas' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
     modoDoDesfecho: 'cena',
   },
 }
@@ -206,6 +318,10 @@ export const PECAS_DESENHADAS: Readonly<Record<IdDaPecaDesenhada, { nome: string
   'mec-mola': { nome: 'Mola de aço', descricao: 'Espiral apertada, com um gancho em cada ponta.' },
   'mec-eixo-dentado': { nome: 'Eixo dentado', descricao: 'Barra de ferro com dentes de um lado.' },
   'mec-polia-cobre': { nome: 'Polia de cobre', descricao: 'Roda com sulco fundo para a corda.' },
+  'mec-fusivel': { nome: 'Fusível de porcelana', descricao: 'Corpo branco e tampas de latão. Ainda inteiro.' },
+  'mec-fusivel-vidro': { nome: 'Fusível de vidro', descricao: 'O fio aparece esticado lá dentro.' },
+  'mec-chave-faca': { nome: 'Chave de faca', descricao: 'Duas lâminas de cobre e punho isolado.' },
+  'mec-ponte-cobre': { nome: 'Ponte de cobre', descricao: 'Barra curta com dois parafusos. Fecha o circuito.' },
 }
 
 /** O nome de cada tipo de peça na biblioteca do editor, no seletor e na vitrine do acervo. */
@@ -282,19 +398,22 @@ export function puzzleDoModelo(modelo: ModeloDoPuzzle, pecas: Partial<Record<IdD
   return puzzle
 }
 
-/** A moldura Porta só existe nos modelos que não são porta; a Porta de brasões já é porta. */
+/** A moldura Porta só existe nos modelos desenhados que não são porta: a Porta de brasões já é, e a máquina é uma imagem pronta. */
 export function aceitaMolduraPorta(modelo: ModeloDoPuzzle): boolean {
-  return modelo !== 'porta'
+  return modelo !== 'porta' && !ehDeMaquina(modelo)
 }
 
+/** Os modelos que já são uma passagem. */
+const MODELOS_QUE_SAO_PORTA: ReadonlySet<ModeloDoPuzzle> = new Set<ModeloDoPuzzle>(['porta', 'portaDeAco', 'portaDePedra', 'comporta'])
+
 /**
- * O visual abre uma porta ao resolver: o modelo Porta de brasões, a moldura
+ * O visual abre uma porta ao resolver: um modelo que já é porta, a moldura
  * Porta ou o painel em relevo (o painel não é a porta: completo, destrava a
  * porta ligada do mapa, a passagem que ele guarda). Só aqui vale `abrePorta`.
  */
 export function visualEhPorta(visual: Puzzle['visual']): boolean {
   if (visual.tipo === 'relevo') return true
-  return visual.tipo === 'modelo' && (visual.modelo === 'porta' || visual.moldura === 'porta')
+  return visual.tipo === 'modelo' && (MODELOS_QUE_SAO_PORTA.has(visual.modelo) || visual.moldura === 'porta')
 }
 
 /**

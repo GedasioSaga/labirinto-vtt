@@ -23,14 +23,14 @@
  * Puro: sem React, sem disco.
  */
 import { PADROES_DOS_MODELOS } from '../padroes'
-import type { CoresDoModelo, ModeloDoPuzzle, MolduraDoPuzzle, VisualDoPuzzle } from '../tipos'
+import type { CoresDoModelo, ModeloDesenhado, MolduraDoPuzzle, VisualDoPuzzle } from '../tipos'
 
 /** O quadro inteiro, em unidades do `viewBox`: 16:10, como o `.qpz`. */
 export const LARGURA_DA_ARTE = 1600
 export const ALTURA_DA_ARTE = 1000
 
 export interface ArteDoModelo {
-  modelo: ModeloDoPuzzle
+  modelo: ModeloDesenhado
   moldura: MolduraDoPuzzle
   cores: CoresDoModelo
   inscricao: string
@@ -608,10 +608,10 @@ function altarPorta(p: string, k: CoresDoModelo, insc: string): NoDaArte {
 
 type Desenho = (prefixo: string, cores: CoresDoModelo, inscricao: string) => NoDaArte
 
-const ARTE_ORIGINAL: Readonly<Record<ModeloDoPuzzle, Desenho>> = { fonte: arteFonte, porta: artePorta, cofre: arteCofre, altar: arteAltar }
+const ARTE_ORIGINAL: Readonly<Record<ModeloDesenhado, Desenho>> = { fonte: arteFonte, porta: artePorta, cofre: arteCofre, altar: arteAltar }
 
 /** A Porta de brasões já é porta: não tem versão Porta, e a moldura Porta nela desenha a original (como o `htmlArte` do v2). */
-const ARTE_PORTA: Readonly<Partial<Record<ModeloDoPuzzle, Desenho>>> = { fonte: fontePorta, cofre: cofrePorta, altar: altarPorta }
+const ARTE_PORTA: Readonly<Partial<Record<ModeloDesenhado, Desenho>>> = { fonte: fontePorta, cofre: cofrePorta, altar: altarPorta }
 
 /** O visual desenha a moldura Porta de verdade (um modelo que não é a Porta de brasões, com moldura Porta). */
 export function temMolduraPorta(visual: VisualDoPuzzle): boolean {

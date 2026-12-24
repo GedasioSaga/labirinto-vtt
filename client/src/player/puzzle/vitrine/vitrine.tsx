@@ -13,11 +13,11 @@ import { interruptoresDoPuzzle, interruptoresPadrao } from '../../../puzzles/int
 import { comFusivelDoPainel, descricaoDoFusivelDoPainel, idDoItemDoFusivelDoPainel, nomeDoFusivelDoPainel } from '../../../puzzles/interruptores/fusivel'
 import { misturaPadrao } from '../../../puzzles/mistura/mistura'
 import { cooperacaoPadrao } from '../../../puzzles/cooperacao/cooperacao'
-import { PECAS_DESENHADAS, puzzleDoModelo } from '../../../puzzles/padroes'
+import { NOME_DO_MODELO, PADROES_DOS_MODELOS, PECAS_DESENHADAS, puzzleDoModelo } from '../../../puzzles/padroes'
 import { canvasDoPainel, pngDaPlaca } from '../../../puzzles/relevo/raster'
 import { poligonoDaPlaca } from '../../../puzzles/relevo/placas'
 import { descricaoDaPlaca, idDoItemDaPlaca, nomeDaPlaca, placasDoPuzzle, puzzleDoRelevo, visualDoRelevo } from '../../../puzzles/relevo/relevo'
-import { CATEGORIA_DA_PECA_DE_PUZZLE, CENAS_DO_RELEVO, METAIS_DO_RELEVO } from '../../../puzzles/tipos'
+import { CATEGORIA_DA_PECA_DE_PUZZLE, CENAS_DO_RELEVO, METAIS_DO_RELEVO, MODELOS_DE_MAQUINA, type ModeloDeMaquina } from '../../../puzzles/tipos'
 import type { CamadasDoPuzzle, CooperacaoDoPuzzle, DeslizantesDoPuzzle, IdDaPecaDesenhada, PecaDoAcervo, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../../../puzzles/tipos'
 import { comPecaQueFalta, descricaoDaPecaQueFalta, deslizantesDoPuzzle, deslizantesPadrao, idDoItemDaPecaQueFalta, nomeDaPecaQueFalta, pecasQueDeslizam, tabuleiroNoProgresso } from '../../../puzzles/deslizantes/deslizantes'
 import { pngDaPecaQueFalta } from '../../../puzzles/deslizantes/raster'
@@ -52,6 +52,7 @@ import { TelaDoPuzzle } from '../TelaDoPuzzle'
  *   ?puzzle=liquidos (jarras de 3 e 5, medir 4 L) | liquidosCores (o laranja 2:1) | liquidosReceita (erva e enxofre, ferro)
  *   ?puzzle=coop (dois pontos, a Lara na Cripta) | coopTres (três pontos, ferro); &ponto=2 põe a Lara no ponto 2
  *   ?puzzle=camadas (o farol em vidro, 3 lâminas que giram) | camadasPapel (a rosa, 4, giro e ordem) | camadasFerro (o código K7X2, só a ordem)
+ *   ?puzzle=engrenagens | oficina | caldeiras | disjuntores | portaDeAco | comporta | relojoeiro | portaDePedra (os visuais de máquina)
  *   ?desfecho=texto | cena   (troca o modo do desfecho do puzzle escolhido)
  *   window.__vitrinePuzzle.estado()  o progresso, a mochila e os PV de agora
  */
@@ -716,6 +717,16 @@ const EXEMPLOS = {
 } as const
 type NomeDoExemplo = keyof typeof EXEMPLOS
 
+/** Os visuais de máquina (24/12/2026), cada um com as peças de fábrica na mochila e uma que não serve. */
+function maquina(modelo: ModeloDeMaquina): Exemplo {
+  const puzzle = puzzleDoModelo(modelo)
+  const pecas = PADROES_DOS_MODELOS[modelo].encaixes.map((encaixe) => encaixe.peca)
+  puzzle.encaixes = puzzle.encaixes.map((encaixe, i) => ({ ...encaixe, itemId: idDoItemDaPeca(pecas[i]) }))
+  puzzle.nomePublico = NOME_DO_MODELO[modelo]
+  puzzle.desfecho = { ...puzzle.desfecho, texto: 'O mecanismo destravou.' }
+  return { puzzle, mochila: [...pecas.map((id) => vaga(pecaDesenhada(id))), vaga(CORDA)] }
+}
+
 function ehNomeDoExemplo(valor: string): valor is NomeDoExemplo {
   return Object.hasOwn(EXEMPLOS, valor)
 }
@@ -732,7 +743,8 @@ const MESAS_DE_LUZ: Readonly<Record<string, () => Promise<Exemplo>>> = {
 /** O exemplo pedido; o relevo espera o painel virar bitmap para recortar as placas (e as camadas, as lâminas). */
 async function exemploPedido(): Promise<Exemplo> {
   const mesaDeLuz = MESAS_DE_LUZ[pedido]
-  const escolhido = pedido === 'relevo' ? await relevo() : pedido === 'deslizantesPecaFora' ? await deslizantesComAPecaFora() : pedido === 'espelhosEspelhoFora' ? await espelhosComOEspelhoFora() : pedido === 'fiosFusivelFora' ? await fiosComOFusivelFora() : pedido === 'luzesFusivelFora' ? await luzesComOFusivelFora() : mesaDeLuz !== undefined ? await mesaDeLuz() : EXEMPLOS[ehNomeDoExemplo(pedido) ? pedido : 'fonte']()
+  const maquinaPedida = MODELOS_DE_MAQUINA.find((modelo) => modelo === pedido)
+  const escolhido = pedido === 'relevo' ? await relevo() : pedido === 'deslizantesPecaFora' ? await deslizantesComAPecaFora() : pedido === 'espelhosEspelhoFora' ? await espelhosComOEspelhoFora() : pedido === 'fiosFusivelFora' ? await fiosComOFusivelFora() : pedido === 'luzesFusivelFora' ? await luzesComOFusivelFora() : mesaDeLuz !== undefined ? await mesaDeLuz() : maquinaPedida !== undefined ? maquina(maquinaPedida) : EXEMPLOS[ehNomeDoExemplo(pedido) ? pedido : 'fonte']()
   const modo = parametros.get('desfecho')
   if (modo === 'texto' || modo === 'cena') escolhido.puzzle.desfecho.modo = modo
   return escolhido

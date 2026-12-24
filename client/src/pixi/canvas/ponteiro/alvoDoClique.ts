@@ -17,6 +17,8 @@ import { findPinAt, pinSizeFloor, pinSizeScale, pinTapTolerance } from '../../..
 import { findConcealZoneForSelect } from '../../../lib/selectionHitTest'
 import { selectionFromAreaSelection, selectionHas, type SelectionItem, selectionOfItem, type SelectionSet } from '../../../lib/selectionModel'
 import { terrenoNoPonto } from '../../../lib/terrenoNaSelecao'
+import { minigameDoLugar } from '../../../puzzles/maquinas/sugestao'
+import { pecasDesenhadasNoAcervo } from '../../../puzzles/maquinas/pecasNoAcervo'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
 import { useDocumentosStore } from '../../../stores/documentosStore'
 import { useMapStore } from '../../../stores/mapStore'
@@ -129,7 +131,12 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
     const outro = marcando.ponto
     const desafio = outro === undefined ? undefined : desafiosDo(map).find((d) => d.id === marcando.id)
     const marcarLugar = (lugar: LugarDoDesafio, piso: number | undefined) => {
-      if (outro === undefined) updateDesafio(marcando.id, { lugar, piso })
+      if (outro === undefined) {
+        // O puzzle novo já nasce com a cara do que está ali (`puzzles/maquinas/sugestao.ts`); o que já tinha lugar fica como está.
+        const marcado = desafiosDo(map).find((d) => d.id === marcando.id)
+        const minigame = marcado === undefined ? null : minigameDoLugar(marcado, map, lugar, piso, pecasDesenhadasNoAcervo())
+        updateDesafio(marcando.id, minigame === null ? { lugar, piso } : { lugar, piso, minigame })
+      }
       else if (desafio !== undefined) updateDesafio(marcando.id, patchDoOutroLugar(desafio, outro, piso === undefined ? { lugar } : { lugar, piso }))
     }
     if (marcando.modo === 'ponto') {

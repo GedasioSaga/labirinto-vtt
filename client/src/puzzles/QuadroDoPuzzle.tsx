@@ -15,7 +15,7 @@
  * A arte é memoizada pelo visual: mexer nos encaixes (a cada peça posta) não
  * redesenha o SVG grande (PLANO §5.4, desempenho).
  */
-import { memo, useEffect, useId, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
+import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
 import { classes, movimentoReduzido } from '../lib/primitivosDaTela'
 import { useImagemDaMesa } from '../components/ImagemDaMesa'
 import { ArteSvg } from './arte/ArteSvg'
@@ -36,7 +36,10 @@ import { ATRASO_DA_VOLTA_FINAL_MS, BaseDaCaixaDeMusica, duracaoDaVoltaMs, Painel
 import { BaseDasEstatuas, SalaDasEstatuas } from './estatuas/SalaDasEstatuas'
 import { BaseDoXadrez, TabuleiroDoXadrez } from './xadrez/TabuleiroDoXadrez'
 import { ArteDoRelevo, PlacaNoQuadro, useFonteDoPainel } from './relevo/PainelNoQuadro'
-import { PESO_MAX } from './tipos'
+import { ArteDaMaquina } from './maquinas/ArteDaMaquina'
+import { estiloDosBocais } from './maquinas/imagens'
+import { VISUAL_DA_MAQUINA } from './maquinas/maquinas'
+import { ehDeMaquina, PESO_MAX } from './tipos'
 import type { BolinhaNaVista, CaixaDeMusicaNaVista, EstatuasNaVista, TipoDaPeca, XadrezNaVista, DirecaoDaBolinha, EspelhosNaVista, FiosNaVista, SombraNaVista } from './tipos'
 import type { CamadasNaVista, DeslizantesNaVista, CombinacaoNaVista, CooperacaoNaVista, EncaixeNaVista, GiratoriasNaVista, InterruptoresNaVista, MisturaNaVista, PostaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
 import './QuadroDoPuzzle.css'
@@ -146,7 +149,11 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
   const { visual, encaixes, troca, resolvido, onAbriu, giratorias, interruptores, cooperacao, mistura, camadas, deslizantes, sombra, bolinha, espelhos, fios, caixaDeMusica, estatuas, xadrez } = props
   const id = useId()
   // O medalhão e os painéis contam como arte: o cartão do desfecho espera as juntas (ou os lampiões) acenderem e o acorde soar.
-  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined || bolinha !== undefined || espelhos !== undefined || fios !== undefined || caixaDeMusica !== undefined || estatuas !== undefined || xadrez !== undefined, onAbriu, caixaDeMusica === undefined ? undefined : ATRASO_DA_VOLTA_FINAL_MS + duracaoDaVoltaMs(caixaDeMusica) + ESPERA_DA_GAVETA_MS)
+  const outraArte = giratorias ?? interruptores ?? cooperacao ?? mistura ?? camadas ?? deslizantes ?? sombra ?? bolinha ?? espelhos ?? fios ?? caixaDeMusica ?? estatuas ?? xadrez
+  // O visual de máquina: a imagem do estúdio, os bocais dela nos encaixes e a espera do movimento inteiro.
+  const maquina = visual.tipo === 'modelo' && ehDeMaquina(visual.modelo) && outraArte === undefined ? visual.modelo : null
+  const bocais = useMemo(() => (maquina === null ? undefined : estiloDosBocais(maquina)), [maquina])
+  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined || bolinha !== undefined || espelhos !== undefined || fios !== undefined || caixaDeMusica !== undefined || estatuas !== undefined || xadrez !== undefined, onAbriu, caixaDeMusica !== undefined ? ATRASO_DA_VOLTA_FINAL_MS + duracaoDaVoltaMs(caixaDeMusica) + ESPERA_DA_GAVETA_MS : maquina !== null && !movimentoReduzido() ? VISUAL_DA_MAQUINA[maquina].esperaMs : undefined)
   const grao = graoDoQuadro()
   // A Porta de brasões: a placa e os encaixes somem quando a porta se abre.
   const encaixesSomem = visual.tipo === 'modelo' && visual.modelo === 'porta'
@@ -180,6 +187,8 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
       )}
       role="group"
       aria-label={props.rotulo}
+      data-maquina={maquina ?? undefined}
+      style={bocais}
     >
       {giratorias !== undefined ? (
         <BaseDoMedalhao material={giratorias.material} />
@@ -368,9 +377,11 @@ const ArteDoQuadro = memo(
     const resolver = useImagemDaMesa()
     // Só roda quando a chave da arte muda (o `memo` abaixo compara por ela), e não a cada vista nova da rede.
     if (visual.tipo === 'modelo') {
+      const { modelo } = visual
+      if (ehDeMaquina(modelo)) return <ArteDaMaquina modelo={modelo} inscricao={visual.inscricao} />
       return (
         <div className="qpz__arte">
-          <ArteSvg arte={desenhoDoModelo(visual, prefixo)} />
+          <ArteSvg arte={desenhoDoModelo({ ...visual, modelo }, prefixo)} />
         </div>
       )
     }
