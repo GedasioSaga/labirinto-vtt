@@ -24,8 +24,12 @@ const LADO = 8
 /** A nitidez de perto e a de longe, em px por casa: a sombra é macia, e a placa de vídeo completa o resto. */
 const NITIDEZ_DE_PERTO = 24
 const NITIDEZ_DE_LONGE = 12
+/** O mapa grande inteiro na tela são centenas de blocos: cada um com um quarto dos px, a sombra chega bem antes. */
+const NITIDEZ_DO_MAPA_INTEIRO = 6
 /** Abaixo disto na tela (px por casa), a de longe basta. */
 const CASA_PEQUENA_NA_TELA = 16
+/** E abaixo disto, a do mapa inteiro. */
+const CASA_MINUSCULA_NA_TELA = 8
 /** Arrastando um móvel, o bloco dele se refaz no máximo a cada tanto. */
 const DESCANSO_DO_BLOCO_MS = 60
 /** O bloco inteiro sai em 2 x 2 pedaços, para caber no quadro; o que muda perto de um móvel sai num só, do tamanho dele. */
@@ -93,6 +97,12 @@ interface DaVista {
 interface PeDaPeca {
   readonly peca: PecaComPe
   readonly pe: PeNoChao
+}
+
+/** A nitidez que o zoom pede, em px por casa. */
+function nitidezNaTela(casaNaTela: number): number {
+  if (casaNaTela < CASA_MINUSCULA_NA_TELA) return NITIDEZ_DO_MAPA_INTEIRO
+  return casaNaTela < CASA_PEQUENA_NA_TELA ? NITIDEZ_DE_LONGE : NITIDEZ_DE_PERTO
 }
 
 const cruza = (a: CaixaDoPe, x0: number, y0: number, x1: number, y1: number): boolean => a.x1 > x0 && a.x0 < x1 && a.y1 > y0 && a.y0 < y1
@@ -318,7 +328,9 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
       const aqui = (lista: ReadonlySet<PecaComPe>): PecaComPe[] => [...lista].filter((p) => cruza(p.caixa, x0, y0, x1, y1))
       const corpos = aqui(pecas.corpos)
       const osQueDeixamVer = corpos.filter((p) => p.translucida).flatMap((p) => p.corpo())
-      pintar(bloco.chao, { ...pedido, pes: pes.filter((p) => !p.peca.deBaixo).map((p) => p.pe), telhados, fora: corpos.flatMap((p) => p.corpo()) }, pedaco, n)
+      // Pedaço sem sombra nenhuma (quase o mapa todo): só apaga a que havia, sem criar a imagem do bloco.
+      if (pes.length === 0 && telhados.length === 0) limpar(bloco.chao, pedido, pedaco, n)
+      else pintar(bloco.chao, { ...pedido, pes: pes.filter((p) => !p.peca.deBaixo).map((p) => p.pe), telhados, fora: corpos.flatMap((p) => p.corpo()) }, pedaco, n)
       if (corpos.some((p) => p.deBaixo) || pes.some((p) => p.peca.deBaixo)) {
         // Todos os pés, e só o que passa do que a do chão já pintou: no canto das duas, a tela junta as duas saídas.
         pintar(bloco.deBaixo, { ...pedido, pes: pes.map((p) => p.pe), fora: osQueDeixamVer, menos: pixelsDe(bloco.chao, n) }, pedaco, n)
@@ -382,7 +394,7 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
     pintar(vista, orcamentoMs) {
       if (cena === null) return false
       const daVista = blocosDaVista(vista, cena)
-      const nitidez = vista.escala * cena.grid < CASA_PEQUENA_NA_TELA ? NITIDEZ_DE_LONGE : NITIDEZ_DE_PERTO
+      const nitidez = nitidezNaTela(vista.escala * cena.grid)
       const inicio = performance.now()
       const fila: Bloco[] = []
       for (let l = daVista.l0; l <= daVista.l1; l += 1) {
@@ -405,11 +417,21 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
       fila.sort((a, b) => a.pintadoEm - b.pintadoEm)
       let faltou = false
       let pintou = false
+      let comecou = false
       for (const bloco of fila) {
         const agora = performance.now()
-        const descansando = Number.isFinite(orcamentoMs) && agora - bloco.pintadoEm < DESCANSO_DO_BLOCO_MS
-        if (descansando || (pintou && agora - inicio > orcamentoMs) || !pintarUm(bloco, cena, inicio + orcamentoMs)) faltou = true
-        else pintou = true
+        // Acabou a hora: para aqui. Um passo em cada um dos blocos que faltam custava 100 ms no mapa grande inteiro na tela.
+        if (comecou && agora - inicio > orcamentoMs) {
+          faltou = true
+          break
+        }
+        if (Number.isFinite(orcamentoMs) && agora - bloco.pintadoEm < DESCANSO_DO_BLOCO_MS) {
+          faltou = true
+          continue
+        }
+        comecou = true
+        if (pintarUm(bloco, cena, inicio + orcamentoMs)) pintou = true
+        else faltou = true
       }
       podar(daVista)
       if (pintou) contar()

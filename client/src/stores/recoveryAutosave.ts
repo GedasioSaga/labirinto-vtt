@@ -1,6 +1,7 @@
 import { useMapStore } from './mapStore'
 import { useSessionStore } from './sessionStore'
 import { useToastStore } from './toastStore'
+import { copiaComVisual } from './visualNovoSempreStore'
 import { useBatalhaStore } from './batalhaStore'
 import { useBatalhaDBTStore } from './batalhaDBTStore'
 import { aventuraComMesa } from './mesaDaSala'
@@ -318,10 +319,12 @@ function warnScenesLeftBehind(count: number): void {
  * memória (as stores recusam): nada da batalha recuperada se perde.
  */
 export async function restoreRecoveryCopy(
-  copy: RecoveryCopy,
+  lida: RecoveryCopy,
   openFile: (path: string) => Promise<OpenedMapFile>,
   pastaDoArquivo: (path: string) => Promise<PastaAberta | null> = async () => null,
 ): Promise<string | null> {
+  // A cópia entra na memória por fora do `open`: passa pela mesma porta (VISUAL NOVO EM TODOS OS MAPAS, 23/12/2026).
+  const copy = copiaComVisual(lida)
   const origem =
     copy.aventura === undefined ? await reopenFromFile(copy, openFile, pastaDoArquivo) : await reopenWithAdventure(copy, copy.aventura, openFile, pastaDoArquivo)
   if (copy.batalha !== undefined) retomarBatalhaDaCopia(copy.batalha)

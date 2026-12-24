@@ -1,5 +1,5 @@
 // O SOL DA CENA (goal de 22/12/2026, item 2): só com cliques e teclado. O mestre abre um mapa com as sombras ligadas,
-// estica o sol na página Cena e troca o período na aba Grupo. Nas DUAS telas a sombra do pilar cai para a direita de Dia
+// estica o sol na janela "Sol e sombra" (Grupo › Período, desde 24/12/2026) e troca o período na aba Grupo. Nas DUAS telas a sombra do pilar cai para a direita de Dia
 // e para a esquerda à Tarde; "Sem sol" a tira. O armário secreto não faz sombra na tela da Bia.
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts): o mestre é o app inteiro em modo Tauri com o disco de mentira,
@@ -17,7 +17,7 @@ import { SOMBRAS_PADRAO } from '../src/regras/sombra/leitura'
 import type { MapData, Region, Token, Wall } from '../src/types/map'
 import { coresNoChao, fotoEm } from './helpers/corNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
-import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
+import { abrirOsMapasComoForamSalvos } from './helpers/visualNovo'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -116,6 +116,8 @@ test('O sol da cena: de Dia a sombra do pilar cai para a direita, à Tarde para 
   mestre.setDefaultTimeout(ESPERA)
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  // Só o sol é medido: as bordas e os telhados do visual novo, que o mapa de antes ganha ao abrir desde 23/12/2026, ficam de fora.
+  await abrirOsMapasComoForamSalvos(mestre)
   const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: 'SOL001', guardaAsGravacoes: false })
   const jogadora = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: ESPERA })
   jogadora.setDefaultTimeout(ESPERA)
@@ -132,12 +134,15 @@ test('O sol da cena: de Dia a sombra do pilar cai para a direita, à Tarde para 
   }
 
   // 1) A sombra comprida, pelo teclado no controle.
-  await abrirPaginaDoLivro(mestre, 'Cena')
+  const abrirOSol = () => mestre.locator('[data-linha-do-sol]').getByRole('button', { name: 'Expandir' }).click()
+  await abrirOSol()
   const sol = mestre.locator('[data-sombra-do-sol]')
   await expect(sol.getByRole('radio', { name: 'Pela hora' })).toHaveAttribute('aria-checked', 'true')
   const comprimento = sol.getByRole('slider', { name: 'Comprimento' })
   for (let k = 0; k < 11; k += 1) await comprimento.press('ArrowRight')
   await expect(comprimento).toHaveAttribute('aria-valuetext', '100% da altura')
+  // Fecha a janela: ela fica por cima do mapa que se mede.
+  await mestre.keyboard.press('Escape')
 
   // 2) De Dia, à direita; à Tarde, à esquerda.
   const dia = await lados('1-dia')
@@ -157,8 +162,10 @@ test('O sol da cena: de Dia a sombra do pilar cai para a direita, à Tarde para 
   expect(dia.bia.direitaDoSecreto / dia.bia.meio, `a sombra do armário secreto aparece para a Bia. ${laudo}`).toBeGreaterThan(SEM_SOMBRA)
 
   // 3) Sem sol: o chão volta liso nas duas telas.
+  await abrirOSol()
   await sol.getByRole('radio', { name: 'Sem sol' }).click()
   await expect(sol.getByRole('slider')).toHaveCount(0)
+  await mestre.keyboard.press('Escape')
   const semSol = await lados('3-sem-sol')
   for (const quem of ['mestre', 'bia'] as const) expect(semSol[quem].esquerdaDoPilar / semSol[quem].meio, `${quem}: sem sol, sem sombra. ${JSON.stringify(semSol)}`).toBeGreaterThan(SEM_SOMBRA)
 })

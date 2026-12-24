@@ -205,9 +205,9 @@ describe('as quatro janelas na casca do Grimório', () => {
     const aberta = abrir(JANELAS[0].abrir)
     const secoes = Array.from(aberta.querySelectorAll('nav.gr-nav-vertical button'))
     // Móveis (a vista do Meio-Termo) só com a chave de obra ligada; Armadilhas (15/11/2026), o susto da cobra por mapa;
-    // Andar novo (07/12/2026), o padrão de "Trazer as paredes do prédio" da escada.
+    // Andar novo (07/12/2026), o padrão de "Trazer as paredes do prédio" da escada; Visual novo (23/12/2026), em todos os mapas.
     const moveis = meioTermoLigado() ? ['Móveis'] : []
-    expect(secoes.map((secao) => secao.textContent)).toEqual(['Grade', 'Alinhar à imagem', 'Medição', 'Tamanho do mapa', 'Andar novo', ...moveis, 'Armadilhas', 'Sistema de RPG'])
+    expect(secoes.map((secao) => secao.textContent)).toEqual(['Grade', 'Alinhar à imagem', 'Medição', 'Tamanho do mapa', 'Andar novo', 'Visual novo', ...moveis, 'Armadilhas', 'Sistema de RPG'])
     for (const secao of secoes) expect(document.getElementById(secao.getAttribute('aria-controls') ?? '')).not.toBeNull()
   })
 

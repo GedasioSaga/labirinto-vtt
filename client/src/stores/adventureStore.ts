@@ -18,6 +18,7 @@ import { loadPendingScenes, type ArrivedScene } from '../lib/mapFileIO'
 import { pushPast, useMapStore, type MapClipboard } from './mapStore'
 import { useSessionStore } from './sessionStore'
 import { useToastStore } from './toastStore'
+import { aberturaComVisual, cenaComVisual } from './visualNovoSempreStore'
 import { donoDosPersonagens, espelhoDasFichas, fichasDonasDaMochila, personagensAtivos, todoBonecoMostraAFicha } from './donoDasFichas'
 import { ligarPersonagensDaMesa } from './mapa/oQueAMesaViu'
 import { gravarAventura, temTrabalhoPorSalvar } from './persistenciaDaAventura'
@@ -308,8 +309,10 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
     abrirComoAventuraDeUmaCena(set, map, { loosePath: null, dir, pasta: null })
   },
 
-  open: (opened, pasta = null) => {
+  open: (lido, pasta = null) => {
     const generation = beginOpening()
+    // VISUAL NOVO EM TODOS OS MAPAS (23/12/2026): antes de tudo, para a sala e a jogadora nunca verem o visual de antes.
+    const opened = aberturaComVisual(lido)
     if (opened.adventure === null || opened.activeSceneId === null) {
       // MAPA JÁ É AVENTURA: o mapa solto antigo entra como aventura de uma cena, no mesmo arquivo.
       abrirComoAventuraDeUmaCena(set, opened.map, { loosePath: opened.path === '' ? null : opened.path, dir: opened.pastaDoMapaSolto ?? null, pasta })
@@ -348,13 +351,13 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
       if (generation === openGeneration && batch.length > 0) set(earlyScenes(get(), batch))
     }
     const onArrive = (load: ArrivedScene): void => {
-      early.push(load)
+      early.push(cenaComVisual(load))
       if (batchTimer === null) batchTimer = setTimeout(applyEarly, SCENE_ARRIVAL_BATCH_MS)
     }
     return loadPendingScenes(opened, onArrive).then(
       (full) => {
         applyEarly()
-        if (generation === openGeneration) set(arrivedScenes(get(), full))
+        if (generation === openGeneration) set(arrivedScenes(get(), aberturaComVisual(full)))
       },
       (error: unknown) => {
         applyEarly()

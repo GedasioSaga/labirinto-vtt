@@ -33,6 +33,8 @@ import { ADVENTURE_VERSION, parseAdventure, sceneFileFor, serializeAdventure, ty
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../regras/interior/meusArranjos'
 import { deleteMap, saveAdventureToDisk, openMapFileFirst } from './mapFileIO'
 import { createEmptyMap } from './mapFactory'
+import { comVisualNovo } from './mapaNovo'
+import { deserializeMap, serializeMap } from './mapFile'
 import { novoPersonagem, type Personagem } from './personagem'
 import { SISTEMA_ONE_PIECE } from './sistemaOnePiece'
 import { criarPasta, gravarRpgDaPasta, moverMapa, mudarIndiceDasPastas, pastaAbertaDoArquivo, rpgDe } from './pastasDeMapas'
@@ -54,6 +56,7 @@ import { ARQUIVO_DA_BATALHA_SALVA } from './batalha/batalhaSalva'
 import { apagarBatalhaSalva, gravarBatalhaSalva, lerBatalhaSalva } from './batalha/batalhaSalvaNoDisco'
 import { hasUnsavedWork, personagensAtivos, useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
+import { useVisualNovoSempre } from '../stores/visualNovoSempreStore'
 import { useCronometroStore } from '../stores/cronometroStore'
 import { subscribeToDirtyFlag, useSessionStore } from '../stores/sessionStore'
 import { gravarPastaDoMapa } from '../stores/rpgDaPasta'
@@ -1113,7 +1116,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(esgoto.props.find((p) => p.id === VALVULA_DO_ESGOTO.id)?.automacao, 'a lista volta com os 3 efeitos, na ordem, com as marcas').toEqual(lista)
     expect(esgoto.gas, 'o gás desligado volta desligado, ao lado do ligado').toEqual(GAS_DO_ESGOTO)
     expect(useCronometroStore.getState().lista.find((c) => c.id === idDoRelogio)?.rotulo, 'o relógio da lista volta pelo nome').toBe('Relógio do esgoto')
-    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'regravado no formato 6').toMatchObject({ versaoDoFormato: 6 })
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'regravado no formato 8: ao abrir, o mapa ganha o visual novo (pedido de 23/12/2026); o 6, só da lista e do gás, está na 1ª gravação').toMatchObject({ versaoDoFormato: 8 })
     // O recorte do jogador: a válvula vai (ele pode tocá-la), a lista e o gás desligado nunca.
     const recorte = filterMapForPlayer(esgoto, 'p1', { p1: [HEROI_DO_ESGOTO.id] }, 700)
     expect(recorte.map.props.map((p) => p.id), 'a válvula chega à jogadora').toContain(VALVULA_DO_ESGOTO.id)
@@ -1137,7 +1140,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(cena.props.find((p) => p.id === RALO_DO_ESGOTO.id)?.ralo, 'o ralo volta sugando, com o alcance e o gás escolhido').toEqual({ ...RALO_DO_ESGOTO.ralo, sugando: true })
     expect(cena.props.find((p) => p.id === VALVULA_DO_RALO.id)?.automacao, 'o evento do ralo na válvula volta igual').toEqual(LISTA_DA_VALVULA_DO_RALO)
     expect(cena.gas, 'o gás pintado fica guardado inteiro: o ralo só esconde').toEqual(GAS_DO_ESGOTO)
-    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'regravado no formato 7').toMatchObject({ versaoDoFormato: 7 })
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'regravado no formato 8: ao abrir, o mapa ganha o visual novo (pedido de 23/12/2026); o 7, só do ralo, está na 1ª gravação').toMatchObject({ versaoDoFormato: 8 })
     // A jogadora: com o ralo parado ela vê o gás na casa dele (a prova de que enxerga ali); sugando, não.
     const donos = { p1: [HEROI_DO_ESGOTO.id] }
     const parado = filterMapForPlayer({ ...cena, props: [RALO_DO_ESGOTO, VALVULA_DO_RALO] }, 'p1', donos, 700)
@@ -1171,12 +1174,13 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const farol = cenaDoFarol()
     const sombras = torre.sombras
     if (sombras === undefined) throw new Error('a Torre perdeu as sombras')
-    compararCampoACampo('Torre', { ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }, useMapStore.getState().map)
-    compararCampoACampo('Vila nova', { ...vila, bordas: { ...vila.bordas, semente: 77 } }, mapaDaCenaDeFundo(VILA_NOVA))
-    compararCampoACampo('Farol', { ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }, mapaDaCenaDeFundo(FAROL))
+    // Desde 23/12/2026 todo mapa ganha, ao abrir, o que lhe falta do visual novo: o que estava no arquivo volta igual, e só o que faltava entra.
+    compararCampoACampo('Torre', comVisualNovo({ ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }), useMapStore.getState().map)
+    compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
+    compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
     for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 8], [FAROL, 9]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
-    expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga regrava o mesmo texto, byte a byte').toBe(antigaNoDisco)
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
+    expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 
     compararCampoACampo('adventure.json', aventuraDoVisualNovo(), useAdventureStore.getState().adventure ?? {})
     expect((await lerCondicoesDaPasta(PASTA_DO_VISUAL)).condicoes, 'a condição que mexe na ficha').toEqual([CONDICAO_NA_FICHA])
@@ -1186,6 +1190,17 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const semClasse = [...disco.gravados].filter((gravado) => classificar(gravado.slice(PASTA_DO_APP.length)) === null)
     expect(semClasse, 'todo arquivo gravado aqui está no escopo.json dos pontos').toEqual([])
     expect(hasUnsavedWork()).toBe(false)
+
+    // Com "Visual novo em todos os mapas" desligado, a promessa de antes: a cena antiga abre e regrava o mesmo texto, byte a byte.
+    disco.textos.set(arquivoDoVisual(ANTIGA), antigaNoDisco)
+    useVisualNovoSempre.setState({ ligado: false })
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    useAdventureStore.getState().updateBackgroundScene(ANTIGA, (mapa) => ({ ...mapa }))
+    disco.textos.delete(arquivoDoVisual(ANTIGA))
+    await salvarComoOApp()
+    useVisualNovoSempre.setState({ ligado: true })
+    expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga regrava o mesmo texto, byte a byte').toBe(antigaNoDisco)
   })
 
   it('o torto do visual novo (um valor por campo, no mapa, na aventura e nas bibliotecas) some ou vai ao limite, os campos de fio são jogados fora e o resto abre (goal de 22/12)', async () => {
@@ -1212,7 +1227,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
 
     await abrirComoOApp(`${pasta}/map.json`)
     const { sombras: _s, visualDasFichas: _v, golpes: _g, efeitosNasFichas: _e, ...inteira } = cenaDaTorre()
-    compararCampoACampo('cena torta', { ...inteira, ...cenaTortaAberta() }, useMapStore.getState().map)
+    compararCampoACampo('cena torta', comVisualNovo({ ...inteira, ...cenaTortaAberta() }), useMapStore.getState().map)
     compararCampoACampo('aventura torta', { ...aventuraDoVisualNovo(), id: 'adv_visual_torta', scenes: aventuraDoVisualNovo().scenes.slice(0, 1), ...aventuraTortaAberta() }, useAdventureStore.getState().adventure ?? {})
     const { naFicha, ...condicao } = CONDICAO_NA_FICHA
     expect((await lerCondicoesDaPasta(PASTA_DO_VISUAL)).condicoes, 'o tamanho torto sai, a visão e a luz ficam').toEqual([{ ...condicao, naFicha: { visao: naFicha?.visao, luz: naFicha?.luz } }])

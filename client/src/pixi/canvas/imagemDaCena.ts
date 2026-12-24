@@ -282,7 +282,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // (sem isto o nome sairia na resolução do zoom do editor, esticado).
       ctx.syncTextResolution()
       // As sombras da imagem saem na hora, do mapa dela: a do palco é desenhada pelo relógio, e aqui não há relógio.
-      ctx.sombrasNoEditor.desenharJa(mapaDaImagem, quadro)
+      ctx.sombrasNoEditor.desenharJa(mapaDaImagem, quadro, scale)
       return pedido.extrair(new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale))))
     } finally {
       ctx.exportScene = null

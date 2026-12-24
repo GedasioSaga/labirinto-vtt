@@ -5,8 +5,8 @@ Junta os 11 contratos das frentes (A1, A2, B, D, E1, E2, F1, F2, G, H1, H2) num 
 - Base: commit `6d7b45cfc`. Todo número de linha é desse commit; se a linha andou, procure pela vizinha citada. Caminhos a partir de `client/src/`, salvo quando dito.
 - Critério de cada item: `docs/planos/goal-2026-12-22.md`.
 - **Regras que valem para tudo:**
-  1. Campo ausente = como hoje. O mapa antigo abre igual e, sem campo novo, grava igual byte a byte.
-  2. Um botão só liga o visual novo num mapa antigo (seção 2). Ele não muda regra de jogo.
+  1. Campo ausente = como hoje. O mapa antigo abre igual e, sem campo novo, grava igual byte a byte. **Mudou na aparência em 23/12/2026** (pedido do dono: "deixa o ligar visual novo como padrão sempre ativado"): o mapa antigo ganha o visual novo ao entrar na memória (seção 2). A regra de jogo segue igual, e o arquivo só muda quando ele salva.
+  2. Um botão só liga o visual novo num mapa antigo (seção 2). Ele não muda regra de jogo. Desde 23/12/2026 ele só aparece com "Visual novo em todos os mapas" desligado.
   3. Mapa com campo novo grava `versaoDoFormato: 8`. Mapa sem campo novo fica no número que já tinha.
   4. Nada secreto no recorte do jogador. Campo de fio nunca vai ao arquivo, campo de arquivo nunca vai ao fio sem estar na seção 4.
   5. A frente 0 deixa módulos vazios que compilam e não mudam nada na tela. Depois, cada frente só enche os módulos dela.
@@ -555,6 +555,7 @@ export function comMapaNovo(map: MapData): MapData { return comOMovimentoNovo(co
 export function faltaVisualNovo(map: MapData): boolean { return comVisualNovo(map) !== map }
 ```
 
+- **Todo mapa abre com o visual novo (23/12/2026).** A porta única é `stores/visualNovoSempreStore.ts`: `adventureStore.open` (o mapa aberto e as cenas de fundo que chegam) e `restoreRecoveryCopy` passam o mapa por `comVisualNovo` antes de o editor, a sala e a jogadora o verem. Não acende "não salvo" nem cria passo no Ctrl+Z. A chave "Visual novo em todos os mapas" (Configurações do mapa, `lb-visual-novo-sempre`, ligada de fábrica) é do computador do mestre. Não liga o calendário, o custo do terreno nem os efeitos das condições. **Consequência para todo campo do visual:** "desligado" tem de ficar gravado no arquivo; campo que some volta ligado na próxima abertura.
 - **Regra de cada `com...`:** só acrescenta o campo **ausente** e devolve a mesma referência quando não há nada a fazer. Nunca religa o que o mestre desligou (muda o contrato da A2, que religava as quatro partes).
 - Quem chama `comMapaNovo`: `screens/NewDungeonMap.tsx:84` e `stores/aventura/cenaQueNasce.ts:78`, em volta de `comForaDoChaoDeCenaNova(...)`, e o importador de mapa (E2). **Nunca** `createEmptyMap` (`lib/mapFactory.ts:76`) nem `initialMap` (`stores/mapStore.ts:96`): os dois alimentam testes e o mapa vazio de hoje.
 - **Na frente 0 cada `com...` devolve o mapa igual.** Assim o mapa novo ainda grava como hoje e o botão não aparece. Cada frente liga a sua, no arquivo dela, no último commit dela, depois da foto aprovada.

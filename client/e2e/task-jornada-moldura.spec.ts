@@ -15,6 +15,7 @@ import type { Token } from '../src/types/map'
 import { naTela } from './helpers/corNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui, type RedeDeMentira } from './helpers/lanDeMentira'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
+import { abrirOsMapasComoForamSalvos } from './helpers/visualNovo'
 
 const PRINTS = process.env.LAB_PRINTS ?? ''
 const BIA = 'Bia'
@@ -87,6 +88,8 @@ test('a moldura liga na página Cena, sai do anel, troca numa ficha só e deslig
     'C:/appdata/maps/map_moldura/adventure.json': JSON.stringify({ version: 1, id: 'adv_moldura', name: 'TESTE Moldura', startSceneId: 's1', scenes: [{ id: 's1', name: 'Pátio', file: 'map.json' }] }),
     'C:/appdata/itens/itens.json': JSON.stringify({ version: 1, categorias: [], itens: [] }),
   }
+  // Parte do aro liso, para medir o que a chave muda (23/12/2026: o mapa de antes já abre com a moldura).
+  await abrirOsMapasComoForamSalvos(mestre)
   const rede: RedeDeMentira = await mestreAbreAMesa(mestre, { arquivos, aventura: 'TESTE Moldura', codigo: 'MOLD33', guardaAsGravacoes: false })
   const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: { width: 1280, height: 800 }, espera: ESPERA })
   const noFio: string[] = []

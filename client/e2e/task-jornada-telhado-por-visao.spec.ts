@@ -14,6 +14,7 @@ import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Region, Token, Wall } from '../src/types/map'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 import { abrirPaginaDoLivro, livroDoMestre } from './helpers/livroDoMestre'
+import { abrirOsMapasComoForamSalvos } from './helpers/visualNovo'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -146,6 +147,8 @@ test('o telhado e a copa abrem só para quem está embaixo, e só onde ela olha'
   test.setTimeout(240_000)
   if (baseURL === undefined) throw new Error('a configuração do Playwright não disse o endereço')
   await mestre.setViewportSize({ width: 1440, height: 900 })
+  // Parte das duas chaves desligadas, que a jornada liga no clique (23/12/2026: o mapa de antes já abre com elas ligadas).
+  await abrirOsMapasComoForamSalvos(mestre)
   const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: AVENTURA, codigo: 'TELVIS', guardaAsGravacoes: false })
   const entra = async (nome: string): Promise<Page> => {
     const page = await jogadoraEntra(browser, baseURL, rede, { clientId: `cliente-${nome}`, nome, viewport: TELA, espera: 60_000 })

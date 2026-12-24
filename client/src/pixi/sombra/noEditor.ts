@@ -45,14 +45,19 @@ export interface SombrasNoEditor {
   /** De onde vem o invólucro da ficha; ligado depois que o desenhista das fichas nasce. */
   ligarFichas(buscar: (tokenId: string) => Container | null): void
   quadro(entrada: QuadroNoEditor): void
-  /** Na hora, para a imagem exportada: ela não passa pelo relógio. `null` volta à cena do mestre. */
-  desenharJa(mapa: MapData | null, quadro?: { x: number; y: number; width: number; height: number }): void
+  /** Na hora, para a imagem exportada: ela não passa pelo relógio. `null` volta à cena do mestre. `escala` = px da imagem por px do mundo. */
+  desenharJa(mapa: MapData | null, quadro?: { x: number; y: number; width: number; height: number }, escala?: number): void
   readonly medidas: MedidasDasSombras
   destruir(): void
 }
 
 /** Quanto do quadro a pintura dos blocos pode gastar. */
 export const ORCAMENTO_DO_QUADRO_MS = 5
+/**
+ * Imagem com a casa menor que isto, em px (a miniatura de um mapa de mais de 64 casas): sai sem a sombra, que ali teria
+ * 1 ou 2 px. Pintada na hora e no mapa inteiro, ela parava o app do mestre de 2 a 4 s por miniatura (24/12/2026).
+ */
+const CASA_SEM_SOMBRA_NA_IMAGEM = 8
 
 /** Uma camada das sombras: sem clique, e escondida enquanto não tem nada (máscara à vista paga o stencil a cada quadro). */
 export function camadaDeSombra(nome: string): Container {
@@ -142,7 +147,7 @@ export function criarSombrasNoEditor(ctx: ContextoDasSombrasNoEditor): SombrasNo
       if (doPalco.pintar(vista, ORCAMENTO_DO_QUADRO_MS)) ctx.pedir()
       porNoTapete(chao.parent, doPalco, doPalco.temTapete())
     },
-    desenharJa(mapa, quadro) {
+    desenharJa(mapa, quadro, escala = 1) {
       largarImagem()
       if (mapa === null) return
       // O mapa da imagem já vem filtrado para quem ela é (`mapForImageExport`).
@@ -150,11 +155,12 @@ export function criarSombrasNoEditor(ctx: ContextoDasSombrasNoEditor): SombrasNo
       doPalco.no.visible = false
       doPalco.noTapete.visible = false
       doPalco.deBaixo.visible = false
-      if (cena === null || quadro === undefined) return
+      if (cena === null || quadro === undefined || escala * cena.grid < CASA_SEM_SOMBRA_NA_IMAGEM) return
       const daVez = criarSombraDoChao({ pedir: () => undefined, medidas: novasMedidas() })
       daImagem = daVez
       daVez.definir(cena)
-      daVez.pintar({ x: -quadro.x, y: -quadro.y, escala: 1, largura: quadro.width, altura: quadro.height }, Infinity)
+      // Na escala da imagem: a miniatura não precisa da nitidez de perto.
+      daVez.pintar({ x: -quadro.x * escala, y: -quadro.y * escala, escala, largura: quadro.width * escala, altura: quadro.height * escala }, Infinity)
       chao.addChild(daVez.no)
       chao.visible = true
       porNoTapete(chao.parent, daVez, daVez.temTapete())

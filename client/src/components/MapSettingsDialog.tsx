@@ -17,6 +17,7 @@ import { IconeDoLivro } from './livro/icones'
 import { SistemaDeRpgDoMapa } from './SistemaDeRpgControls'
 import { ArmadilhasDoMapa } from './ArmadilhasDoMapa'
 import { AndarNovoControls } from './AndarNovoControls'
+import { VisualNovoSempreControls } from './VisualNovoSempreControls'
 import { VistaDosMoveisDoMapa } from './VistaDosMoveisControls'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { FEATURES } from '../lib/features'
@@ -103,6 +104,8 @@ export function MapSettingsDialog({
   if (showSceneFloor && sceneFloor) secoes.push({ id: 'andar', rotulo: 'Andar do prédio', conteudo: <SceneFloorControls {...sceneFloor} /> })
   // ANDAR NOVO (07/12/2026): o padrão de "Trazer as paredes do prédio" do botão "Criar andar" da escada.
   secoes.push({ id: 'andar-novo', rotulo: 'Andar novo', conteudo: <AndarNovoControls /> })
+  // VISUAL NOVO EM TODOS OS MAPAS (23/12/2026): também deste computador, como o Andar novo.
+  secoes.push({ id: 'visual-novo', rotulo: 'Visual novo', conteudo: <VisualNovoSempreControls /> })
   if (faceRange !== undefined) secoes.push({ id: 'rostos', rotulo: 'Rostos', conteudo: <FaceRangeControls {...faceRange} /> })
   if (showScenarioLink) secoes.push({ id: 'cenario', rotulo: 'Link de cenário', conteudo: <ScenarioLinkControls {...scenarioLink} /> })
   // VISTA DOS MÓVEIS (Meio-Termo): o padrão do mapa inteiro; a de cada objeto fica na ficha dele.
