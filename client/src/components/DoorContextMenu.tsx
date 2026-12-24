@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useFechaduraDoMestreStore } from '../stores/fechaduraDoMestreStore'
 import { useMapStore } from '../stores/mapStore'
 import type { ComSaidaFilho } from './grimorio/ComSaida'
+import './MenuDaSelecao.css'
 
 export interface DoorContextMenuProps {
   /** A parede-porta clicada com o botão direito. */
@@ -15,13 +16,23 @@ export interface DoorContextMenuProps {
 /** Folga entre o menu e a borda do canvas quando o clique foi rente a ela. */
 const EDGE_GAP_PX = 8
 
+/** Por que "Não deixar espiar" fica parado na porta aberta (na ficha dela, o mesmo motivo e o botão de fechar). */
+const SEM_ESPIAR_ABERTA = 'Só com a porta fechada: aberta, o jogador já vê o outro lado.'
+
+interface ItemDaPorta {
+  label: string
+  onSelect: () => void
+  /** Parado, o item fica apagado e diz por quê; ausente = vale. */
+  motivo?: string
+}
+
 /**
  * Clique direito na porta (gestos rápidos do editor, 22/09/2026): Abrir/Fechar
  * e Trancar/Destrancar ali mesmo, com qualquer ferramenta na mão. Destrancar
  * custava 4-5 gestos — Selecionar, clicar na porta, achar o interruptor no
  * painel, voltar à ferramenta. "Não deixar espiar" / "Deixar espiar" é o
  * interruptor "Jogador pode espiar" do painel (`DoorState.semEspiar`); some na
- * porta secreta, como lá.
+ * porta secreta e fica parado, com o motivo, na aberta, como lá.
  *
  * Mesmo molde do menu "…" da cena (`ScenesSection`): o foco entra no primeiro
  * item, setas andam com volta, Home/End vão às pontas, Esc fecha sem mudar nada
@@ -40,6 +51,7 @@ export function DoorContextMenu({ wallId, x, y, onClose, saindo = false }: DoorC
   if (!saindo && doorDaSaida !== doorAgora) setDoorDaSaida(doorAgora)
   const door = saindo ? doorDaSaida : doorAgora
   const menuRef = useRef<HTMLDivElement | null>(null)
+  const motivoId = useId()
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   // Quem tinha o foco antes de o menu abrir: o Esc devolve a ele.
   const focusBefore = useRef<Element | null>(document.activeElement)
@@ -98,12 +110,12 @@ export function DoorContextMenu({ wallId, x, y, onClose, saindo = false }: DoorC
     onClose()
   }
   const comFechadura = door.locked && !door.open && door.secret !== true && door.fechadura !== undefined
-  const items = [
+  const items: ItemDaPorta[] = [
     ...(comFechadura ? [{ label: 'Tentar abrir com a ficha', onSelect: tentarComAFicha }] : []),
     { label: door.open ? 'Fechar' : 'Abrir', onSelect: toggleOpen },
     { label: door.locked ? 'Destrancar' : 'Trancar', onSelect: toggleLocked },
     // Porta secreta: para o jogador é parede, não há o que espiar (o painel também esconde).
-    ...(door.secret === true ? [] : [{ label: door.semEspiar === true ? 'Deixar espiar' : 'Não deixar espiar', onSelect: toggleSemEspiar }]),
+    ...(door.secret === true ? [] : [{ label: door.semEspiar === true ? 'Deixar espiar' : 'Não deixar espiar', onSelect: toggleSemEspiar, ...(door.open ? { motivo: SEM_ESPIAR_ABERTA } : {}) }]),
   ]
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -154,21 +166,30 @@ export function DoorContextMenu({ wallId, x, y, onClose, saindo = false }: DoorC
       onContextMenu={(event) => event.preventDefault()}
     >
       {items.map((item, index) => (
-        <button
-          key={index}
-          ref={(node) => {
-            itemRefs.current[index] = node
-          }}
-          type="button"
-          role="menuitem"
-          tabIndex={-1}
-          className="lb-portamenu__item"
-          // O destaque segue o ponteiro, como segue as setas.
-          onPointerEnter={(event) => event.currentTarget.focus()}
-          onClick={item.onSelect}
-        >
-          {item.label}
-        </button>
+        <Fragment key={index}>
+          <button
+            ref={(node) => {
+              itemRefs.current[index] = node
+            }}
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            className={item.motivo === undefined ? 'lb-portamenu__item' : 'lb-portamenu__item lb-menusel__pai'}
+            // `aria-disabled`, e não `disabled`: as setas passam por ele, e o leitor de tela diz o motivo.
+            aria-disabled={item.motivo !== undefined}
+            aria-describedby={item.motivo === undefined ? undefined : motivoId}
+            // O destaque segue o ponteiro, como segue as setas.
+            onPointerEnter={(event) => event.currentTarget.focus()}
+            onClick={item.motivo === undefined ? item.onSelect : undefined}
+          >
+            {item.label}
+          </button>
+          {item.motivo !== undefined && (
+            <p className="lb-menusel__motivo" id={motivoId}>
+              {item.motivo}
+            </p>
+          )}
+        </Fragment>
       ))}
     </div>
   )

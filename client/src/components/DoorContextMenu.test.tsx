@@ -70,10 +70,15 @@ describe('DoorContextMenu', () => {
     expect(useMapStore.getState().past).toHaveLength(0)
   })
 
-  it('porta aberta: Fechar fecha; Trancar numa aberta tranca e fecha junto', () => {
+  it('porta aberta: Fechar fecha; o espiar fica parado e diz por quê; Trancar numa aberta tranca e fecha junto', () => {
     useMapStore.setState({ map: { ...useMapStore.getState().map, walls: [porta({ ...TRANCADA, open: true, locked: false })] } })
     abrir(() => {})
     expect(itens().map((el) => el.textContent)).toEqual(['Fechar', 'Trancar', 'Não deixar espiar'])
+    const espiar = item('Não deixar espiar')
+    expect(espiar?.getAttribute('aria-disabled')).toBe('true')
+    expect(document.getElementById(espiar?.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Só com a porta fechada: aberta, o jogador já vê o outro lado.')
+    act(() => espiar?.click())
+    expect(portaNoMapa()).toEqual({ ...TRANCADA, open: true, locked: false })
     act(() => item('Trancar')?.click())
     expect(portaNoMapa()).toEqual({ ...TRANCADA, open: false, locked: true })
   })
