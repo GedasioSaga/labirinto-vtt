@@ -32,12 +32,14 @@ const { useMapStore } = await import('../stores/mapStore')
 const { hasUnsavedWork } = await import('../stores/adventureStore')
 const { subscribeToDirtyFlag } = await import('../stores/sessionStore')
 type AberturaPendente = import('./arquivoDoEditor').AberturaPendente
+type HostBridge = import('../net/hostBridge').HostBridge
 
 const PINO = { id: 'pino', x: 1, y: 1, kind: 'exclamacao' as const, description: 'uma hora de trabalho', image: null }
 const COLOCACAO = { pedido: 1, kind: 'exclamacao' as const, nome: 'Doca', coisa: { o: 'lugar' as const, texto: 'Texto da Doca', imagem: null } }
 
 /** O App em miniatura: a tela, o caminho e a pergunta, com as ações de verdade. */
-const app = { caminho: { current: null as string | null }, editor: false, pergunta: null as AberturaPendente | null }
+const SALA: Pick<HostBridge, 'room'> = { room: () => ({ code: 'PR12AB', url: '', port: 0 }) }
+const app = { sala: false, caminho: { current: null as string | null }, editor: false, pergunta: null as AberturaPendente | null }
 function acoes() {
   return acoesDoArquivo({
     map: useMapStore.getState().map,
@@ -46,7 +48,8 @@ function acoes() {
       app.editor = tela === 'editor'
       contarMapaNaTela(app.editor, app.caminho.current)
     },
-    hostBridgeRef: { current: null },
+    // Só o `room` é perguntado por estas ações.
+    hostBridgeRef: { current: app.sala ? (SALA as HostBridge) : null },
     currentMapPath: app.caminho.current,
     setCurrentMapPath: (caminho) => {
       app.caminho.current = typeof caminho === 'function' ? caminho(app.caminho.current) : caminho
@@ -83,7 +86,7 @@ const pinos = () => useMapStore.getState().map.pins.map((pino) => pino.descripti
 let pararDeVigiar = (): void => undefined
 beforeEach(async () => {
   disco.limpar()
-  Object.assign(app, { caminho: { current: null }, editor: false, pergunta: null })
+  Object.assign(app, { sala: false, caminho: { current: null }, editor: false, pergunta: null })
   Reflect.set(globalThis, '__TAURI_INTERNALS__', {})
   pararDeVigiar = subscribeToDirtyFlag()
   esquecerOMapa()
@@ -156,4 +159,17 @@ it('"Descartar e sair" descarta: o desenho não volta, a pergunta não se repete
   acoes().handleOpenSavedPath(`${pasta('map_torre')}/map.json`)
   await andar()
   expect([useAdventureStore.getState().adventure?.name, useColocacaoDoPreludio.getState().pendente]).toEqual(['Torre', null])
+})
+
+it('com a mesa aberta, voltar do Prelúdio ao mesmo mapa volta pela memória, sem perguntar e sem perder o que os jogadores andaram', async () => {
+  app.sala = true
+  acoes().handleGoHome()
+  await andar()
+  // O que as jogadoras exploram também conta como "por salvar" (`mesaDaSalaNoApp.ts`), e o mestre não mexeu em nada.
+  useMapStore.getState().addPin({ ...PINO, description: 'andaram até aqui' })
+  expect(await acoes().abrirNaMesaPeloRoteiro(CAIS, 'devolver')).toEqual({ t: 'abriu' })
+  expect([app.editor, pinos()]).toEqual([true, ['andaram até aqui']])
+  // Outro mapa continua perguntando.
+  acoes().handleGoHome()
+  expect(await acoes().abrirNaMesaPeloRoteiro({ chave: 'map_torre', sceneId: '' }, 'devolver')).toMatchObject({ t: 'decidir' })
 })

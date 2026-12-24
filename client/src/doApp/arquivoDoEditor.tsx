@@ -302,6 +302,8 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     setPendingOpen({ run, saida, volta })
   }
 
+  const salaAberta = () => (hostBridgeRef.current?.room() ?? null) !== null
+
   /**
    * PRELÚDIO (F4): o link de cena ou pino do roteiro abre o mapa dele, na cena
    * e no pino. Trocar de mapa passa pela mesma pergunta de trabalho não salvo;
@@ -316,6 +318,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
         {
           caminhoAberto: () => currentMapPathRef.current,
           noEditor: () => useMapaNaTela.getState().editor,
+          salaAberta,
           abrirArquivo: openMapFileWithFolder,
           // O canvas descarta o pedido de câmera que chega antes de montar: o link espera o mapa ficar pronto.
           irAoEditor: () => {
@@ -366,7 +369,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
    */
   const descartarESair = async (sair: () => Promise<void>) => {
     const path = currentMapPathRef.current
-    if (path === null || (hostBridgeRef.current?.room() ?? null) === null) {
+    if (path === null || !salaAberta()) {
       const saindo = sair()
       esquecerOMapa()
       setCurrentMapPath(null)

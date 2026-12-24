@@ -21,6 +21,8 @@ export interface PonteDaMesa {
   readonly caminhoAberto: () => string | null
   /** O editor é a tela de agora. No menu, o mapa das lojas é só o último: o arquivo dele pode ter mudado de nome ou sumido. */
   readonly noEditor: () => boolean
+  /** A sala está aberta: as jogadoras seguem no mapa da memória, que anda na frente do arquivo. */
+  readonly salaAberta: () => boolean
   /** Abre o arquivo no editor, com a pasta dele (o mesmo do Carregar mapa). */
   readonly abrirArquivo: (caminho: string) => Promise<void>
   /**
@@ -122,7 +124,8 @@ export async function irNaCena(alvo: LigaCena): Promise<string | null> {
 /**
  * Do Prelúdio (ou do Roteiro, para outro mapa): abre o mapa pela chave e vai à
  * cena e ao pino. O mapa que já está na tela nem passa pelo disco; vindo do menu,
- * vale sempre o disco. Se o mapa da memória tem trabalho não salvo, `naoSalvo`
+ * vale o disco, menos com a mesa aberta: ali o mapa em jogo é o da memória, e
+ * relê-lo perderia os passos das jogadoras. Se o mapa da memória tem trabalho não salvo, `naoSalvo`
  * diz quem pergunta, ou traz a resposta.
  */
 export async function abrirNaMesa(alvo: LigaCena, ponte: PonteDaMesa, naoSalvo: NaoSalvo = 'perguntar-aqui'): Promise<Abertura> {
@@ -143,7 +146,7 @@ export async function abrirNaMesa(alvo: LigaCena, ponte: PonteDaMesa, naoSalvo: 
     }
   }
   try {
-    if (ponte.noEditor() && (await chaveDoMapaAberto(ponte.caminhoAberto())) === alvo.chave) return await abrir(null)
+    if ((ponte.noEditor() || ponte.salaAberta()) && (await chaveDoMapaAberto(ponte.caminhoAberto())) === alvo.chave) return await abrir(null)
     const mapa = (await listSavedMaps()).find((entrada) => entrada.id === alvo.chave)
     if (mapa === undefined) return falhou('O mapa deste link não existe mais.')
     if (mapa.damaged === true) return falhou('O mapa deste link não abriu: o arquivo dele está danificado.')
