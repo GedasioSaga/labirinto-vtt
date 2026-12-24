@@ -48,9 +48,10 @@ export function nomeDaFonte(valor: unknown): string {
  */
 export function readFonteNoPreludio(bruto: unknown): FonteNoPreludio | undefined {
   if (!ehRegistro(bruto)) return undefined
-  const { verbeteId, formaId, secaoId, verbete, secao, soRevelado } = bruto
+  const { verbeteId, formaId, secaoId, verbete, secao, soRevelado, textoDeAntes } = bruto
   if (readIdDoVerbete(verbeteId) === undefined || typeof verbeteId !== 'string' || !idDentroDoVerbete(formaId) || !idDentroDoVerbete(secaoId)) return undefined
-  return { verbeteId, formaId, secaoId, verbete: nomeDaFonte(verbete), secao: nomeDaFonte(secao), ...(soRevelado === true ? { soRevelado: true } : {}) }
+  const daRegra: Pick<FonteNoPreludio, 'soRevelado' | 'textoDeAntes'> = soRevelado === true ? { soRevelado: true } : typeof textoDeAntes === 'string' ? { textoDeAntes } : {}
+  return { verbeteId, formaId, secaoId, verbete: nomeDaFonte(verbete), secao: nomeDaFonte(secao), ...daRegra }
 }
 
 /** "Vila Tasmaturi › Ao chegar": a ligação como o mestre a lê. */

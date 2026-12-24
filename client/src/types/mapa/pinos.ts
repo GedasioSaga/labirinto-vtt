@@ -210,6 +210,13 @@ export interface FonteNoPreludio {
    * oculto: ao abrir o mapa o mestre é avisado e escolhe.
    */
   soRevelado?: true
+  /**
+   * Só no pino de antes: o texto que ele tinha no arquivo quando a cópia foi
+   * trocada pela do verbete de agora. É o que as jogadoras liam, e é o que
+   * "Manter o que já se lia" devolve (`preludio/mesa/reveladoNaMesa.ts`).
+   * Ausente = o texto do pino ainda é o de antes.
+   */
+  textoDeAntes?: string
 }
 
 /**

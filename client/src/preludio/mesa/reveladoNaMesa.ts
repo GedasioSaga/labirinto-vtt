@@ -1,10 +1,12 @@
-import { LUGAR_INTEIRO, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
+import { LUGAR_INTEIRO, soONome, verbeteDoNome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
 import { decodeExploration, isPointExplored } from '../../lib/exploration'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
+import { semOsNomesOcultos } from '../../lib/preparo/nomesNoTexto'
 import { nomesSemLinkNasCampanhas } from '../../lib/preparo/pacoteDoJogador'
+import { situacaoDaFonte } from '../../lib/preparo/pinoLigado'
 import { pinosQueLiam } from '../../lib/preparo/pinosQueLiam'
 import { sceneMemoryId } from '../../net/memoriaNoHost'
-import { aoGravarExplorado, lerExploradoDaMesa } from '../../stores/mesaDaSalaNoApp'
+import { aoGravarExplorado, gravarExploradoDaMesa, lerExploradoDaMesa } from '../../stores/mesaDaSalaNoApp'
 import { frasesDosCitados, mostrarOsNomes } from '../revelar/citados'
 import { campanhaDaMesa, campanhaDoVerbeteNaMesa, montarPreludioDaMesa, mudancasParaRevelar, retratosDaMesa } from '../../lib/preparo/preludioDaMesa'
 import { revelacoesPorAlvo } from '../../lib/preparo/revelado'
@@ -119,11 +121,25 @@ function avisarCitados(fontes: readonly LigacaoComVerbete[]): void {
 
 // ─── Os pinos de antes ───────────────────────────────────────────────────────
 
-/** Um texto que os jogadores liam antes da regra e que agora ninguém lê. Posto depois dela, a fonte tem `soRevelado`. */
-function escondido(fonte: FonteNoPreludio | undefined, texto: string): fonte is FonteNoPreludio {
-  if (fonte === undefined || fonte.soRevelado === true || texto.trim() === '' || texto === TEXTO_INDISPONIVEL) return false
+/**
+ * Um texto do Prelúdio que os jogadores liam antes da regra e que agora ninguém lê. `guardado`: o pino tem o texto que eles
+ * liam (`textoDeAntes`; sem ele, o do pino ainda é o de antes). `sem-texto`: só há o que o verbete diz agora, que eles
+ * nunca leram. `segredo`: a seção virou segredo, e segredo não volta à vista por aqui.
+ */
+type DeAntes = 'guardado' | 'sem-texto' | 'segredo'
+
+const temTexto = (texto: string): boolean => texto.trim() !== '' && texto !== TEXTO_INDISPONIVEL
+
+/** `null` = não é um texto de antes escondido: posto depois da regra (`soRevelado`), revelado a alguém, ou de verbete apagado. */
+function deAntes(fonte: FonteNoPreludio | undefined, texto: string): DeAntes | null {
+  if (fonte === undefined || fonte.soRevelado === true || !existe(fonte)) return null
   const quem = usePreludioNaMesa.getState().mesa?.quemLe(fonte)
-  return quem === 'ninguem' || quem === 'sem-campanha'
+  if (quem !== 'ninguem' && quem !== 'sem-campanha') return null
+  const lia = temTexto(fonte.textoDeAntes ?? texto)
+  const agora = situacaoDaFonte(fonte, usePreludio.getState().verbetes)
+  if (agora.t === 'segredo') return lia ? 'segredo' : null
+  if (lia) return 'guardado'
+  return agora.t === 'ok' && temTexto(agora.texto) ? 'sem-texto' : null
 }
 
 /** O verbete ainda existe: do apagado (de vez ou na Lixeira) nada volta à vista por aqui. */
@@ -132,15 +148,12 @@ function existe({ verbeteId }: LigacaoComVerbete): boolean {
   return verbete !== undefined && !estaNaLixeira(verbete)
 }
 
-/** As fontes deste pino que sumiram da vista dos jogadores. Entrada do "?" que não é livre nunca esteve à vista sozinha. */
-function fontesEscondidas(pin: Pin): LigacaoComVerbete[] {
-  return fontesOcultas(pin).filter(existe)
-}
-
-function fontesOcultas(pin: Pin): LigacaoComVerbete[] {
+/** O que sumiu da vista dos jogadores neste pino. Entrada do "?" que não é livre nunca esteve à vista sozinha. */
+function sumiuNoPino(pin: Pin): DeAntes[] {
   if (pin.hidden === true || pin.secret === true) return []
-  const doPino = escondido(pin.fonte, pin.description) ? [pin.fonte] : []
-  return [...doPino, ...(pin.falas ?? []).flatMap((fala) => (fala.livre === true && escondido(fala.fonte, fala.texto) ? [fala.fonte] : []))]
+  const doPino = deAntes(pin.fonte, pin.description)
+  const dasFalas = (pin.falas ?? []).map((fala) => (fala.livre === true ? deAntes(fala.fonte, fala.texto) : null))
+  return [doPino, ...dasFalas].filter((um): um is DeAntes => um !== null)
 }
 
 /** A chave da mesa que está aberta: a da aventura, ou a do mapa solto. */
@@ -150,8 +163,23 @@ function mesaAberta(): string {
 
 /** Os pinos do mapa que os jogadores já liam e que a regra escondeu. */
 function pinosQueSumiram(map: MapData): Pin[] {
+  const candidatos = map.pins.filter((pin) => sumiuNoPino(pin).length > 0)
+  if (candidatos.length === 0) return []
   const nuncaLidos = new Set(lerExploradoDaMesa(mesaAberta())?.nuncaLidos)
-  return osQueLiam(map, map.pins.filter((pin) => !nuncaLidos.has(pin.id) && fontesEscondidas(pin).length > 0))
+  const lidos = lidosAoAbrir(map)
+  return candidatos.filter((pin) => lidos.has(pin.id) && !nuncaLidos.has(pin.id))
+}
+
+/** Por mapa, os pinos de antes que alguém já tinha alcançado quando ele apareceu nesta abertura. */
+const lidosPorMapa = new Map<string, ReadonlySet<string>>()
+
+/** Quem leu, leu até ali: arrastar ou colar um pino onde elas já andaram não faz ninguém ter lido. */
+function lidosAoAbrir(map: MapData): ReadonlySet<string> {
+  const prontos = lidosPorMapa.get(map.id)
+  if (prontos !== undefined) return prontos
+  const lidos = new Set(osQueLiam(map, map.pins.filter(ligadoAntesDaRegra)).map((pin) => pin.id))
+  lidosPorMapa.set(map.id, lidos)
+  return lidos
 }
 
 /** Dos `candidatos`, os que alguém já alcançou, pelo explorado guardado. É a conta cara: sem candidato, nem começa. */
@@ -171,21 +199,37 @@ function osQueLiam(map: MapData, candidatos: Pin[]): Pin[] {
  * O pino com o que os jogadores já liam como texto DELE: chega a quem já o via, e
  * a mais ninguém. Revelar o verbete daria o título, o retrato e o cartão, e a
  * todos da campanha, também a quem ainda espera personagem.
+ *
+ * Vai o texto de ANTES, nunca o que o verbete diz agora, e sem o nome de quem
+ * continua oculto. O que não tem o que devolver segue a regra, como em `marcado`.
  */
-function desligado(pin: Pin): Pin {
-  const soltas = fontesEscondidas(pin)
-  if (soltas.length === 0) return pin
+function mantido(bruto: Pin): Pin {
+  const pin = marcado(bruto)
+  if (pin === bruto) return bruto
   const novo: Pin = { ...pin }
-  if (pin.fonte !== undefined && soltas.includes(pin.fonte)) delete novo.fonte
-  if (pin.falas !== undefined) {
-    novo.falas = pin.falas.map((fala) => {
-      if (fala.fonte === undefined || !soltas.includes(fala.fonte)) return fala
-      const solta = { ...fala }
-      delete solta.fonte
-      return solta
-    })
+  // O nome do pino era do verbete: sem a ligação, passaria por nome dado pelo mestre, e iria aos jogadores.
+  const dono = verbeteDoNome(bruto)
+  if (dono !== null && pin.nome !== undefined) novo.nomeDoVerbete = dono
+  if (deAntes(bruto.fonte, bruto.description) === 'guardado') {
+    novo.description = comoSeLia(bruto.fonte, bruto.description)
+    delete novo.fonte
   }
+  if (bruto.falas === undefined) return novo
+  novo.falas = bruto.falas.map((fala, indice) => {
+    if (fala.livre !== true || deAntes(fala.fonte, fala.texto) !== 'guardado') return pin.falas?.[indice] ?? fala
+    const solta = { ...fala, texto: comoSeLia(fala.fonte, fala.texto) }
+    delete solta.fonte
+    return solta
+  })
   return novo
+}
+
+/** O texto que o pino guardava, com o nome de cada oculto trocado; o que o mestre mandou mostrar naquela seção fica. */
+function comoSeLia(fonte: FonteNoPreludio | undefined, texto: string): string {
+  const { verbetes } = usePreludio.getState()
+  const { mesa } = usePreludioNaMesa.getState()
+  const secao = verbetes.get(fonte?.verbeteId ?? '')?.formas.find((uma) => uma.id === fonte?.formaId)?.secoes.find((uma) => uma.id === fonte?.secaoId)
+  return semOsNomesOcultos(fonte?.textoDeAntes ?? texto, verbetes, (id) => secao?.nomesMostrados?.includes(id) === true || mesa?.quemLe(soONome(id)) === 'todos')
 }
 
 function mapasAbertos(): [string, MapData][] {
@@ -205,12 +249,13 @@ function trocarPinos(trocar: (pin: Pin) => Pin): void {
   }
 }
 
-/** O pino passa a seguir a regra sem perguntar de novo: o mestre já respondeu. */
+/** O pino passa a seguir a regra sem perguntar de novo: o mestre já respondeu, e o texto de antes não serve mais. */
 function marcado(pin: Pin): Pin {
-  if (fontesEscondidas(pin).length === 0) return pin
+  if (sumiuNoPino(pin).length === 0) return pin
+  const comRegra = ({ textoDeAntes: _antes, ...fonte }: FonteNoPreludio): FonteNoPreludio => ({ ...fonte, soRevelado: true })
   const novo: Pin = { ...pin }
-  if (pin.fonte !== undefined) novo.fonte = { ...pin.fonte, soRevelado: true }
-  if (pin.falas !== undefined) novo.falas = pin.falas.map((fala) => (fala.fonte === undefined ? fala : { ...fala, fonte: { ...fala.fonte, soRevelado: true } }))
+  if (pin.fonte !== undefined) novo.fonte = comRegra(pin.fonte)
+  if (pin.falas !== undefined) novo.falas = pin.falas.map((fala) => (fala.fonte === undefined ? fala : { ...fala, fonte: comRegra(fala.fonte) }))
   return novo
 }
 
@@ -218,9 +263,6 @@ function marcado(pin: Pin): Pin {
 function ligadoAntesDaRegra(pin: Pin): boolean {
   return [pin.fonte, ...(pin.falas ?? []).map((fala) => fala.fonte)].some((fonte) => fonte !== undefined && fonte.soRevelado !== true)
 }
-
-/** Os que a conta de baixo já achou lidos nesta abertura: quem leu, leu, e a gravação do explorado é a cada passo. */
-const jaLidos = new Set<string>()
 
 /**
  * O que os jogadores exploram DAQUI EM DIANTE eles já veem sem o texto. Antes de o explorado novo entrar, separa os pinos
@@ -233,45 +275,95 @@ function pinosNuncaLidos(tableId: string): readonly string[] {
   if (tableId !== mesaAberta()) return guardados
   const nunca = new Set(guardados)
   for (const [, map] of mapasAbertos()) {
-    const candidatos = map.pins.filter((pin) => !nunca.has(pin.id) && !jaLidos.has(pin.id) && ligadoAntesDaRegra(pin))
-    for (const pin of osQueLiam(map, candidatos)) jaLidos.add(pin.id)
-    for (const pin of candidatos) if (!jaLidos.has(pin.id)) nunca.add(pin.id)
+    const lidos = lidosAoAbrir(map)
+    for (const pin of map.pins) if (!lidos.has(pin.id) && ligadoAntesDaRegra(pin)) nunca.add(pin.id)
   }
   return [...nunca]
+}
+
+/** Os que a mesa já guardou como nunca lidos nesta abertura: arrastar de novo não relê a mesa. */
+const nuncaGuardados = new Set<string>()
+/** Outro mapa vem aí (ou o mesmo, do disco): a troca que ele faz nos pinos não é o mestre mexendo. O aviso de abertura sai antes de ele entrar. */
+let mapaChegando = false
+
+/**
+ * O pino de antes que ninguém leu foi arrastado, ou colado, talvez para onde elas já andaram. O mapa salvo só guarda o
+ * lugar novo, e a próxima abertura o contaria como lido: a mesa guarda agora que ninguém o leu.
+ */
+function guardarMexidos(map: MapData, antes: MapData): void {
+  if (map.id !== antes.id) return
+  const onde = new Map(antes.pins.map((pin) => [pin.id, pin]))
+  const mexidos = map.pins.filter((pin) => {
+    const era = onde.get(pin.id)
+    return (era === undefined || era.x !== pin.x || era.y !== pin.y) && !nuncaGuardados.has(pin.id) && ligadoAntesDaRegra(pin)
+  })
+  if (mexidos.length === 0) return
+  const lidos = lidosAoAbrir(antes)
+  const nunca = mexidos.filter((pin) => !lidos.has(pin.id))
+  const explorado = nunca.length === 0 ? null : lerExploradoDaMesa(mesaAberta())
+  // Sem explorado guardado ninguém andou: a primeira gravação dele conta estes pinos (`pinosNuncaLidos`).
+  if (explorado === null) return
+  for (const pin of nunca) nuncaGuardados.add(pin.id)
+  gravarExploradoDaMesa(mesaAberta(), explorado)
 }
 
 let respondido = false
 let avisoId: string | null = null
 
+const DE_FORA: Readonly<Record<Exclude<DeAntes, 'guardado'>, readonly [um: string, varios: string]>> = {
+  'sem-texto': ['1 não guardava texto nenhum que eles tivessem lido', ' não guardavam texto nenhum que eles tivessem lido'],
+  segredo: ['1 é de uma seção que virou segredo', ' são de seções que viraram segredo'],
+}
+
+/** Por que cada pino sem o que devolver fica de fora: "1 não guardava texto nenhum que eles tivessem lido". */
+function porQueFicamDeFora(deFora: readonly Pin[]): string {
+  const frases = (['sem-texto', 'segredo'] as const).flatMap((motivo) => {
+    const quantos = deFora.filter((pin) => sumiuNoPino(pin)[0] === motivo).length
+    const [um, varios] = DE_FORA[motivo]
+    return quantos === 0 ? [] : [quantos === 1 ? um : `${quantos}${varios}`]
+  })
+  return frases.join('; ')
+}
+
 function avisarPinosDeAntes(): void {
-  const escondidas = respondido || !useMapaNaTela.getState().editor ? [] : mapasAbertos().flatMap(([, map]) => pinosQueSumiram(map))
+  const escondidos = respondido || !useMapaNaTela.getState().editor ? [] : mapasAbertos().flatMap(([, map]) => pinosQueSumiram(map))
   const { push, dismiss } = useToastStore.getState()
-  if (escondidas.length === 0) {
+  if (escondidos.length === 0) {
     if (avisoId !== null) dismiss(avisoId)
     avisoId = null
     return
   }
-  const liam = new Set(escondidas.map((pin) => pin.id))
-  const quantos = escondidas.length === 1 ? '1 pino deste mapa mostrava aos jogadores um texto do Prelúdio que está oculto' : `${escondidas.length} pinos deste mapa mostravam aos jogadores textos do Prelúdio que estão ocultos`
-  avisoId = push('info', `${quantos}. Agora só vai o que foi revelado. Manter deixa em cada pino só o que já se lia nele, para quem já o via: ele passa a ter texto próprio e deixa de seguir o verbete.`, null, {
+  const ids = new Set(escondidos.map((pin) => pin.id))
+  const temOQueManter = (pin: Pin): boolean => sumiuNoPino(pin).includes('guardado')
+  const manter = escondidos.filter(temOQueManter)
+  const deFora = escondidos.filter((pin) => !temOQueManter(pin))
+  const responder = (trocar: (pin: Pin) => Pin): void => {
+    respondido = true
+    avisoId = null
+    trocarPinos(trocar)
+  }
+  const deixarOcultos = { label: 'Deixar ocultos', run: () => responder(marcado) }
+  if (manter.length === 0) {
+    const quais = deFora.length === 1 ? '1 pino deste mapa está ligado a um texto do Prelúdio que está oculto' : `${deFora.length} pinos deste mapa estão ligados a textos do Prelúdio que estão ocultos`
+    avisoId = push('info', `${quais}, e não há texto de antes para manter: ${porQueFicamDeFora(deFora)}.`, null, { chave: CHAVE_DO_AVISO, actions: [deixarOcultos] })
+    return
+  }
+  const quantos = manter.length === 1 ? '1 pino deste mapa mostrava aos jogadores um texto do Prelúdio que está oculto' : `${manter.length} pinos deste mapa mostravam aos jogadores textos do Prelúdio que estão ocultos`
+  const fora = deFora.length === 0 ? '' : ` ${deFora.length === 1 ? '1 fica' : `${deFora.length} ficam`} de fora: ${porQueFicamDeFora(deFora)}.`
+  avisoId = push('info', `${quantos}. Agora só vai o que foi revelado. Manter devolve a cada pino o texto que se lia nele, sem o nome de quem está oculto, para quem já o via: ele passa a ter texto próprio e deixa de seguir o verbete.${fora}`, null, {
     chave: CHAVE_DO_AVISO,
     actions: [
       {
         label: 'Manter o que já se lia',
         run: () => {
-          respondido = true
-          avisoId = null
-          trocarPinos((pin) => (liam.has(pin.id) ? desligado(pin) : pin))
+          // A frase antes da troca: depois dela os pinos já não dizem por que ficaram de fora.
+          const mantidos = manter.length === 1 ? '1 pino' : `${manter.length} pinos`
+          const sobrou = deFora.length === 0 ? '' : ` ${deFora.length === 1 ? '1 ficou oculto' : `${deFora.length} ficaram ocultos`}: ${porQueFicamDeFora(deFora)}.`
+          responder((pin) => (ids.has(pin.id) ? mantido(pin) : pin))
+          useToastStore.getState().push('info', `Mantido em ${mantidos} o texto que já se lia.${sobrou}`)
         },
       },
-      {
-        label: 'Deixar ocultos',
-        run: () => {
-          trocarPinos(marcado)
-          respondido = true
-          avisoId = null
-        },
-      },
+      deixarOcultos,
     ],
   })
 }
@@ -319,10 +411,14 @@ export function ligarReveladoNaMesa(): void {
   aoGravarExplorado(pinosNuncaLidos)
   subscribeToOpenings(() => {
     respondido = false
-    jaLidos.clear()
+    lidosPorMapa.clear()
+    nuncaGuardados.clear()
+    mapaChegando = true
     publicarJa()
   })
   useMapStore.subscribe((estado, antes) => {
+    if (estado.map !== antes.map && mapaChegando) mapaChegando = false
+    else if (estado.map.pins !== antes.map.pins) guardarMexidos(estado.map, antes.map)
     if (estado.map.pins !== antes.map.pins || estado.map.props !== antes.map.props || estado.map.tokens !== antes.map.tokens) nomesJa()
   })
   useMapaNaTela.subscribe((estado, antes) => {

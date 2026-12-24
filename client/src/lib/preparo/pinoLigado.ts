@@ -51,6 +51,16 @@ export function textoParaOJogador(situacao: SituacaoDaFonte): string | null {
   return situacao.t === 'segredo' ? TEXTO_INDISPONIVEL : null
 }
 
+/**
+ * A fonte com as cópias de nome em dia. No pino de antes de 24/12/2026, o texto
+ * que sai (`antes`) fica guardado: é o que as jogadoras liam, e a cópia de agora
+ * pode dizer o que elas nunca leram.
+ */
+function fonteEmDia(fonte: FonteNoPreludio, nomes: { readonly verbete: string; readonly secao: string }, antes: string, agora: string): FonteNoPreludio {
+  const guarda = fonte.soRevelado !== true && fonte.textoDeAntes === undefined && antes !== agora
+  return { ...fonte, verbete: nomes.verbete, secao: nomes.secao, ...(guarda ? { textoDeAntes: antes } : {}) }
+}
+
 /** O pino com o texto e as cópias de nome em dia; o MESMO pino quando nada muda (ou quando não é ligado). */
 export function pinoEmDia(pin: Pin, verbetes: ReadonlyMap<string, Verbete>): Pin {
   const novo = falasDoPinoEmDia(pinoComFonteEmDia(pin, verbetes), verbetes)
@@ -67,7 +77,7 @@ function pinoComFonteEmDia(pin: Pin, verbetes: ReadonlyMap<string, Verbete>): Pi
   if (situacao.t === 'sumiu') return pin
   const description = textoParaOJogador(situacao) ?? pin.description
   if (pin.description === description && fonte.verbete === situacao.verbete && fonte.secao === situacao.secao) return pin
-  return { ...pin, description, fonte: { ...fonte, verbete: situacao.verbete, secao: situacao.secao } }
+  return { ...pin, description, fonte: fonteEmDia(fonte, situacao, pin.description, description) }
 }
 
 /**
@@ -95,7 +105,7 @@ export function falaEmDia(fala: FalaDoPino, verbetes: ReadonlyMap<string, Verbet
   if (fonte !== undefined && situacao !== null && situacao.t !== 'sumiu') {
     const texto = textoParaOJogador(situacao) ?? fala.texto
     if (fala.texto !== texto || fonte.verbete !== situacao.verbete || fonte.secao !== situacao.secao) {
-      nova = { ...nova, texto, fonte: { ...fonte, verbete: situacao.verbete, secao: situacao.secao } }
+      nova = { ...nova, texto, fonte: fonteEmDia(fonte, situacao, fala.texto, texto) }
     }
   }
   const quem = fala.quemVerbeteId === undefined ? null : quemDizEmDia(fala.quemVerbeteId, verbetes)
