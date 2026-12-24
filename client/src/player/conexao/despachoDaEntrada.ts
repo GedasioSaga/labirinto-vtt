@@ -189,6 +189,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           // Idem o texto de chegada: é da cena que ele deixou.
           arrival: undefined,
           status: 'waiting',
+          semMapa: data.motivo === 'sem-mapa' ? true : undefined,
           map: undefined,
           objetosLembrados: undefined,
           vision: undefined,

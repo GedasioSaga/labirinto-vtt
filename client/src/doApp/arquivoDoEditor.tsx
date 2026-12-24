@@ -98,6 +98,7 @@ export interface AcoesDoArquivo {
   handleOpenSavedPath: (path: string) => void
   /** O mestre apagou ou renomeou um mapa na lista: o que ficou na memória acompanha o arquivo. */
   aoApagarDoDisco: (chave: string) => void
+  mapaEmJogo: (chave: string) => boolean
   aoRenomearNoDisco: (chave: string, nome: string) => void
   /** Volta a campanha para um ponto. Só responde se ela não voltou: quando volta, o app reinicia. */
   handleVoltarNoTempo: (ponto: Ponto, andar: (passo: PassoDaVolta) => void) => Promise<ResultadoDaVolta>
@@ -303,6 +304,9 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
   }
 
   const salaAberta = () => (hostBridgeRef.current?.room() ?? null) !== null
+
+  /** Há jogadores neste mapa agora: apagá-lo pela lista tira a tela deles. */
+  const mapaEmJogo = (chave: string) => salaAberta() && temEndereco(currentMapPathRef.current, chave)
 
   /**
    * PRELÚDIO (F4): o link de cena ou pino do roteiro abre o mapa dele, na cena
@@ -576,6 +580,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     handleOpen,
     handleOpenSavedPath,
     aoApagarDoDisco,
+    mapaEmJogo,
     aoRenomearNoDisco,
     handleVoltarNoTempo,
     unsavedDialog,

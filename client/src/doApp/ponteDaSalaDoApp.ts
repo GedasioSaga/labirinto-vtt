@@ -34,6 +34,7 @@ import { portaDasContasDoApp } from '../stores/contasStore'
 import { useDiceStore } from '../stores/diceStore'
 import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
 import { useJogoDeMesaDoMestreStore } from '../stores/jogoDeMesaDoMestreStore'
+import { semMapaAberto } from '../stores/mapaNaMemoria'
 import { useMapStore } from '../stores/mapStore'
 import { horaDoSolDaAventura } from '../regras/calendario/horaDaSessao'
 import { pedirCartasNoApp } from '../stores/cartas/pedidoDaJogadora'
@@ -119,7 +120,11 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     // Cada jogador vê a cena do token dele: a sessão precisa da aventura inteira, não só da cena aberta.
     // Com a biblioteca de sistemas, a FICHA DE PERSONAGEM de cada um vai junto (`HostWorld.rpg`).
     // GENTE DE FUNDO (R0.2a): os figurantes de cada cena vão no mundo; a sessão recorta para cada um.
-    getWorld: () => mundoComOsRastros(mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca)))),
+    getWorld: () => {
+      const mundo = mundoComOsRastros(mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca))))
+      // O mestre apagou o mapa em jogo: os jogadores esperam, avisados, em vez de ver o vazio.
+      return semMapaAberto() ? { ...mundo, semMapa: true } : mundo
+    },
     // Movimento, porta e nome/foto da ficha que o JOGADOR mudou, já validados
     // pela sessão: entram no mapa sem virar passo do Ctrl+Z do mestre (ver
     // `net/playerChanges.ts`), na cena aberta ou numa de fundo.

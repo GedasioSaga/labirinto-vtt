@@ -37,6 +37,8 @@ interface LoadMapScreenProps {
   onVoltarNoTempo: () => void
   /** O arquivo já saiu do disco, ou já tem o nome novo: quem guarda o mapa na memória acompanha. `id` = a pasta do mapa. */
   aoApagar?: (id: string) => void
+  /** A mesa está aberta e os jogadores estão neste mapa: a pergunta do Apagar avisa. */
+  emJogo?: (id: string) => boolean
   aoRenomear?: (id: string, nome: string) => void
 }
 
@@ -172,7 +174,7 @@ function plural(n: number, um: string, varios: string): string {
  * arrastando o card até a pasta ou por "Mover…", recolhe e abre a pasta, e
  * configura nela o sistema universal e os jogadores principais.
  */
-export function LoadMapScreen({ onOpenPath, onBack, onVoltarNoTempo, aoApagar, aoRenomear }: LoadMapScreenProps) {
+export function LoadMapScreen({ onOpenPath, onBack, onVoltarNoTempo, aoApagar, emJogo, aoRenomear }: LoadMapScreenProps) {
   const [maps, setMaps] = useState<SavedMapEntry[]>([])
   const [state, setState] = useState<LoadState>('loading')
   const [rowMode, setRowMode] = useState<RowMode | null>(null)
@@ -557,7 +559,10 @@ export function LoadMapScreen({ onOpenPath, onBack, onVoltarNoTempo, aoApagar, a
           >
             <p style={{ flex: 1, minWidth: 0, margin: 0, color: 'var(--lb-color-ember)' }}>
               <span id={`lb-del-titulo-${map.id}`}>Apagar &quot;{map.name}&quot;?</span>{' '}
-              <span id={`lb-del-texto-${map.id}`}>Ele sai da lista e vai para a lixeira. Dá para trazer de volta em Voltar no tempo.</span>
+              <span id={`lb-del-texto-${map.id}`}>
+                {emJogo?.(map.id) === true && 'Os jogadores estão neste mapa agora: ele sai da tela deles, e eles esperam você abrir outro. '}
+                Ele sai da lista e vai para a lixeira. Dá para trazer de volta em Voltar no tempo.
+              </span>
             </p>
             <div style={rowActionsStyle}>
               <button type="button" className="lb-btn lb-btn--danger" style={compactBtnStyle} disabled={isBusy} onClick={() => void confirmDelete(map)}>

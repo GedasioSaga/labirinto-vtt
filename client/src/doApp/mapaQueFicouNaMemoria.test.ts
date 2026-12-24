@@ -27,7 +27,7 @@ const { listSavedMaps, renameMap } = await import('../lib/mapFileIO')
 const { contarMapaNaTela } = await import('../preludio/mesa/mapaNaTela')
 const { useAdventureStore } = await import('../stores/adventureStore')
 const { comecarColocacao, useColocacaoDoPreludio } = await import('../stores/colocacaoDoPreludio')
-const { esquecerOMapa } = await import('../stores/mapaNaMemoria')
+const { esquecerOMapa, semMapaAberto } = await import('../stores/mapaNaMemoria')
 const { useMapStore } = await import('../stores/mapStore')
 const { hasUnsavedWork } = await import('../stores/adventureStore')
 const { subscribeToDirtyFlag } = await import('../stores/sessionStore')
@@ -172,4 +172,16 @@ it('com a mesa aberta, voltar do Prelúdio ao mesmo mapa volta pela memória, se
   // Outro mapa continua perguntando.
   acoes().handleGoHome()
   expect(await acoes().abrirNaMesaPeloRoteiro({ chave: 'map_torre', sceneId: '' }, 'devolver')).toMatchObject({ t: 'decidir' })
+})
+
+it('apagar pela lista o mapa em jogo: o mestre é avisado antes, e a sala fica sem mapa até ele abrir outro', async () => {
+  expect(acoes().mapaEmJogo('map_cais'), 'sem a mesa aberta não há jogadores').toBe(false)
+  app.sala = true
+  expect([acoes().mapaEmJogo('map_cais'), acoes().mapaEmJogo('map_torre')]).toEqual([true, false])
+  disco.apagar(pasta('map_cais'))
+  acoes().aoApagarDoDisco('map_cais')
+  expect(semMapaAberto()).toBe(true)
+  acoes().handleOpenSavedPath(`${pasta('map_torre')}/map.json`)
+  await andar()
+  expect(semMapaAberto()).toBe(false)
 })

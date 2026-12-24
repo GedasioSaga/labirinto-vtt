@@ -299,6 +299,8 @@ interface WaitingScreenProps {
   code: string
   typedName: string
   hostName: string | null
+  /** O mestre fechou o mapa em que ela estava: ela já tem personagem, e espera o próximo mapa. */
+  semMapa?: boolean
   /** Fichas livres que o mestre oferece (vazio = nenhuma) e o pedido de uma delas. */
   seatOptions: readonly SeatOption[]
   seatClaim: SeatClaimNotice | undefined
@@ -314,7 +316,7 @@ export const NO_SEAT_OPTIONS: readonly SeatOption[] = []
  * diante de uma frase solta: nada dizia quem ele era, em que sala estava, se a
  * conexão vivia, nem dava o que fazer. Agora diz as três coisas e tem saída.
  */
-export function WaitingScreen({ code, typedName, hostName, seatOptions, seatClaim, onClaimSeat, onRename, onLeave }: WaitingScreenProps) {
+export function WaitingScreen({ code, typedName, hostName, semMapa = false, seatOptions, seatClaim, onClaimSeat, onRename, onLeave }: WaitingScreenProps) {
   const shownName = hostName ?? typedName
   const renamed = hostName !== null && hostName !== typedName
   const seconds = useElapsedSeconds()
@@ -339,10 +341,12 @@ export function WaitingScreen({ code, typedName, hostName, seatOptions, seatClai
         <span>Conectado à mesa online do mestre.</span>
       </p>
       <p role="status" aria-live="polite" className="pe-waiting">
-        Aguardando o mestre atribuir um personagem.
+        {semMapa ? 'O mestre fechou o mapa em que você estava.' : 'Aguardando o mestre atribuir um personagem.'}
       </p>
-      <p className="pe-hint">O mapa abre sozinho aqui assim que ele atribuir. {elapsedLabel(seconds)}</p>
-      {seconds >= NUDGE_AFTER_SECONDS && (
+      <p className="pe-hint">
+        {semMapa ? 'O próximo abre sozinho aqui, com o seu personagem.' : 'O mapa abre sozinho aqui assim que ele atribuir.'} {elapsedLabel(seconds)}
+      </p>
+      {!semMapa && seconds >= NUDGE_AFTER_SECONDS && (
         // Frase pronta para mandar no grupo: diz ONDE o mestre clica, porque
         // "avisa lá" sem endereço devolve o jogador para a mesma espera.
         <p className="pe-hint">Demorou? Peça ao mestre para abrir o Grupo e escolher um personagem para {shownName}.</p>

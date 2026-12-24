@@ -31,6 +31,7 @@ export interface ContextoDasTelasForaDoEditor {
   handleCreate: ComponentProps<typeof NewDungeonMap>['onCreate']
   handleOpenSavedPath: ComponentProps<typeof LoadMapScreen>['onOpenPath']
   aoApagarDoDisco: ComponentProps<typeof LoadMapScreen>['aoApagar']
+  mapaEmJogo: ComponentProps<typeof LoadMapScreen>['emJogo']
   aoRenomearNoDisco: ComponentProps<typeof LoadMapScreen>['aoRenomear']
   handleVoltarNoTempo: ComponentProps<typeof VoltarNoTempo>['voltar']
 }
@@ -40,7 +41,7 @@ export interface ContextoDasTelasForaDoEditor {
  * editor logo depois). Mesmas telas e na mesma ordem de antes de sair do App.
  */
 export function telaForaDoEditor(ctx: ContextoDasTelasForaDoEditor): ReactNode | null {
-  const { screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath, aoApagarDoDisco, aoRenomearNoDisco, handleVoltarNoTempo } = ctx
+  const { screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath, aoApagarDoDisco, mapaEmJogo, aoRenomearNoDisco, handleVoltarNoTempo } = ctx
   if (screen === 'menu') {
     return (
       <>
@@ -93,7 +94,7 @@ export function telaForaDoEditor(ctx: ContextoDasTelasForaDoEditor): ReactNode |
   if (screen === 'load-map') {
     return (
       <>
-        <LoadMapScreen onOpenPath={handleOpenSavedPath} aoApagar={aoApagarDoDisco} aoRenomear={aoRenomearNoDisco} onBack={() => setScreen(parentScreen(screen))} onVoltarNoTempo={() => setScreen('voltar-no-tempo')} />
+        <LoadMapScreen onOpenPath={handleOpenSavedPath} aoApagar={aoApagarDoDisco} emJogo={mapaEmJogo} aoRenomear={aoRenomearNoDisco} onBack={() => setScreen(parentScreen(screen))} onVoltarNoTempo={() => setScreen('voltar-no-tempo')} />
         {toastStack}
       </>
     )

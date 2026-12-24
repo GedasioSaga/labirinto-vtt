@@ -13,7 +13,7 @@ import { aliadosDe } from '../../lib/batalha/equipes'
 import { type FloorsWire, type HostMessage } from '../protocol'
 import { personagensCegos } from '../../lib/cegueira/fichasCegas'
 import { markAll, markRings, forgetInside, type Exploration } from '../../lib/exploration'
-import { explorationGrewSince, comParedesReveladas, planOfSent, encodeExplorationKept, type SnapshotMessage, type TelaSemRev, contentOf, extrasOf, sameViewInputs, doorsKey, samePlan, type SentView, type ViewInputs } from '../telaEnviadaNoHost'
+import { explorationGrewSince, comParedesReveladas, planOfSent, encodeExplorationKept, esperaDoMundo, type EsperaDaTela, type SnapshotMessage, type TelaSemRev, contentOf, extrasOf, sameViewInputs, doorsKey, samePlan, type SentView, type ViewInputs } from '../telaEnviadaNoHost'
 import { type RevPorConexao } from './revPorConexao'
 import { oneWayExitsOf } from '../../lib/pinTravel'
 import { rememberDoor, type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
@@ -593,7 +593,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const fresh = snapshot === null ? null : contentOf(snapshot)
     const view = fresh === null || last === undefined || last.view === null ? fresh : reuseUnchanged(last.view, fresh)
     const extras = snapshot === null ? null : extrasOf(snapshot)
-    const out = messageFor(clientId, last, snapshot, view, extras, force)
+    const out = messageFor(clientId, last, snapshot, view, extras, force, esperaDoMundo(world))
     const memorySettled =
       after === before && (after === undefined || (planBefore !== null && samePlan(planBefore, after.plan) && doorsKey(after.doors) === doorsBefore))
     // Nada saiu: a conexão continua com a tela (e o `rev`) de antes. Saiu: o `rev` é o que o `messageFor` carimbou.
@@ -645,9 +645,10 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     view: PlayerViewContent | null,
     extras: string | null,
     force: boolean,
+    espera: EsperaDaTela,
   ): HostMessage | null => {
     const had = last === undefined ? undefined : last.view
-    if (snapshot === null || view === null) return had === null ? null : { type: 'lobby.waiting' }
+    if (snapshot === null || view === null) return had === null ? null : espera
     const inteira = (): SnapshotMessage => revPorConexao.carimbarTela(clientId, snapshot)
     // Sem tela anterior (primeira vez, ou saindo da espera): só o snapshot serve.
     if (last === undefined || had === undefined || had === null) return inteira()

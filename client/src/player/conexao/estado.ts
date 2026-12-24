@@ -95,6 +95,8 @@ import type { MoveNoticeReason, SecretCheckNoticeKind } from './prazos'
 
 export interface PlayerState {
   status: PlayerStatus
+  /** Na espera: o mestre está sem mapa aberto. Ausente = falta o personagem. */
+  semMapa?: true
   map?: MapData
   /**
    * OBJETOS LEMBRADOS (J5): a pegada dos objetos que barram e que o recorte

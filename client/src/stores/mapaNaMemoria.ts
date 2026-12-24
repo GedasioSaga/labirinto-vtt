@@ -14,9 +14,18 @@ import { useSessionStore } from './sessionStore'
 
 /** Fecha o mapa de vez: as lojas ficam como o programa nasce, sem nada por salvar. */
 export function esquecerOMapa(): void {
+  nenhum = createEmptyMap('map_local', 'Mapa sem título', 30, 20, 64)
   useAdventureStore.getState().reset()
-  useMapStore.getState().loadMap(createEmptyMap('map_local', 'Mapa sem título', 30, 20, 64))
+  useMapStore.getState().loadMap(nenhum)
   useSessionStore.getState().markSaved()
+}
+
+/** O mapa vazio que `esquecerOMapa` pôs no lugar; outro mapa na loja, ou este já desenhado, é um mapa de verdade. */
+let nenhum: MapData | null = null
+
+/** Não há mapa aberto: com a sala aberta, os jogadores esperam em vez de ver o vazio no escuro. */
+export function semMapaAberto(): boolean {
+  return nenhum !== null && useMapStore.getState().map === nenhum && useAdventureStore.getState().adventure === null
 }
 
 /** O nome novo do card, já no disco, entra no mapa da memória do mesmo jeito que entrou no arquivo (`renameMap`). Não cria nem apaga trabalho por salvar. */

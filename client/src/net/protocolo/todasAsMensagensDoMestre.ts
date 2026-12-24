@@ -70,7 +70,8 @@ export interface FloorsWire {
 export type HostMessage =
   // `name`: nome EFETIVO na sala, que pode não ser o que o jogador digitou.
   | { type: 'welcome'; playerId: string; resumeToken: string; name: string }
-  | { type: 'lobby.waiting' }
+  // `motivo`: o mestre está sem mapa aberto (apagou o que estava em jogo). Ausente = falta o personagem (ou mestre antigo).
+  | { type: 'lobby.waiting'; motivo?: 'sem-mapa' }
   // `batalha` (MODO BATALHA, B4): a cena DELE está em batalha. Fora do `patch`. Ausente = fora da batalha.
   // `caminhos` (MODO BATALHA, B6): o caminho andado que ele pode ver (`lib/batalha/caminhoAndado.ts`). Só em batalha; fora do `patch`.
   // `partyTokens` (ITEM PEGÁVEL): das fichas que ele recebeu, as de OUTROS jogadores — o "Dar a…" não oferece NPC.

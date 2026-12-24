@@ -65,6 +65,8 @@ export interface HostScene {
 export interface HostWorld {
   open: HostScene
   background: HostScene[]
+  /** O mestre não tem mapa aberto (apagou o que estava em jogo): `open` é só o vazio, e ninguém o vê. */
+  semMapa?: true
   /**
    * CABINE DE TRANSPORTE: as cabines da aventura (`Adventure.cabines`).
    * Ausente = mapa solto ou aventura sem cabine — todo pino de viagem é o de

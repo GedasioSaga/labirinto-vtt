@@ -1,7 +1,7 @@
 import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import { type HostScene, type HostWorld, allScenes, sceneKey } from './mundoDaSessao'
 import { type OwnTokenElsewhere, filterMapForPlayer, ownTokensInView, fichasNaCamadaDoJogador, sceneNameForPlayer, type PlayerMapView, roomClueForPlayer, type PlayerClueContent, type FloorMemoryView } from '../../lib/fogFilter'
-import { type ViewInputs, type TelaMontada, type TelaSemRev, sameViewInputs } from '../telaEnviadaNoHost'
+import { esperaDoMundo, type ViewInputs, type TelaMontada, type TelaSemRev, sameViewInputs } from '../telaEnviadaNoHost'
 import { type HostMessage, type ClueEntry, type NoteEntry, NOTEBOOK_MAX_NOTES, type FloorsWire, type FloorMemoryWire } from '../protocol'
 import { type PecaDeColecao, progressoDasColecoes, guardarPeca, type ColecoesDoJogador } from '../../lib/colecao'
 import { CLUEBOOK_MAX_CLUES } from '../../lib/clues'
@@ -89,6 +89,7 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
    * espera — o mesmo "Aguardando o mestre" do lobby.
    */
   const sceneFor = (playerId: string, world: HostWorld): HostScene | null => {
+    if (world.semMapa === true) return null
     const scenes = allScenes(world)
     const last = currentScene.get(playerId)
     const stay = last === undefined ? undefined : scenes.find((scene) => sceneKey(scene) === last && ownsTokenIn(playerId, scene))
@@ -182,7 +183,7 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
       // Sem cena, sem mapa na tela: nenhum pino dele vale como "visto agora".
       seenPins.delete(playerId)
       telaDoJogador.delete(playerId)
-      return [{ type: 'lobby.waiting' }]
+      return [esperaDoMundo(world)]
     }
     const { messages: view, settled } = snapshotFor(
       playerId,

@@ -27,6 +27,7 @@ export function telaForaDaMesa(ctx: EntradaDeTelaForaDaMesa) {
           code={code}
           typedName={typedName}
           hostName={hostName}
+          semMapa={state.semMapa === true}
           seatOptions={state.seatOptions ?? NO_SEAT_OPTIONS}
           seatClaim={state.seatClaim}
           onClaimSeat={(tokenId) => connection.claimSeat(tokenId)}

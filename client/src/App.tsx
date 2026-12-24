@@ -657,6 +657,7 @@ function App() {
     handleOpen,
     handleOpenSavedPath,
     aoApagarDoDisco,
+    mapaEmJogo,
     aoRenomearNoDisco,
     handleVoltarNoTempo,
     unsavedDialog,
@@ -750,7 +751,7 @@ function App() {
   // dispara da lista "Carregar Mapa", fora do editor.
   const toastStack = pilhaDeAvisosDoApp({ pilhaDeAvisos, pausarAvisos, retomarAvisos, unsavedDialog, screen, ofertaDaBatalha, batalhaSalvaRef })
 
-  const telaDeFora = telaForaDoEditor({ screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath, aoApagarDoDisco, aoRenomearNoDisco, handleVoltarNoTempo })
+  const telaDeFora = telaForaDoEditor({ screen, setScreen, toastStack, abrirNaMesaPeloRoteiro, recoveryCopy, setRecoveryCopy, handleRecover, handleDiscardRecovery, handleCreate, handleOpenSavedPath, aoApagarDoDisco, mapaEmJogo, aoRenomearNoDisco, handleVoltarNoTempo })
   if (telaDeFora !== null) return telaDeFora
 
   // Alarme para várias cenas, só com a sala aberta: a seção Cenas soa pelo

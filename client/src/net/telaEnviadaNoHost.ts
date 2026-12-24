@@ -169,7 +169,13 @@ export type SnapshotMessage = Extract<HostMessage, { type: 'snapshot' }>
  */
 export type TelaSemRev = Omit<SnapshotMessage, 'rev'>
 /** A tela montada para quem não está em cena: a espera, que não leva `rev`. */
-export type TelaMontada = TelaSemRev | Extract<HostMessage, { type: 'lobby.waiting' }>
+export type EsperaDaTela = Extract<HostMessage, { type: 'lobby.waiting' }>
+export type TelaMontada = TelaSemRev | EsperaDaTela
+
+/** A espera de quem não tem cena; com o motivo, quando é o mestre que está sem mapa. */
+export function esperaDoMundo(world: { semMapa?: true }): EsperaDaTela {
+  return world.semMapa === true ? { type: 'lobby.waiting', motivo: 'sem-mapa' } : { type: 'lobby.waiting' }
+}
 
 /** O que sai na tela do jogador, sem o `rev` (que é de cada conexão e sobe a cada envio a ela). */
 export function contentOf(msg: TelaSemRev): PlayerViewContent {
