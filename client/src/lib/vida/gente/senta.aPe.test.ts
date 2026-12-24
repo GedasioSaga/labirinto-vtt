@@ -1,7 +1,8 @@
 /**
  * O ASSENTO PERTO É PERTO A PÉ (20/12/2026; o vermelho do `plantaComGente.robo.test.ts`, "preso (cadeira cercada)").
- * Na casa planejada 31x15 (semente 10, Medieval, Médio), quem está na sala em (7,58; 7,51) casas tem, a 4,7 casas em
- * linha reta, a cadeira da cozinha do outro lado da parede: a pé, pelo corredor, são 35 casas, mais de 30 s de caminho.
+ * Na casa planejada 31x15 (semente 28, Medieval, Médio), quem está em (4,5; 7,5) casas tem, a 3,2 casas em
+ * linha reta, uma cadeira do outro lado da parede: a pé, pelo corredor, são 34 casas, mais de 30 s de caminho. (Até
+ * 24/12/2026 era a semente 10: com as paredes de dentro longe da porta da rua, ela passou a dar outra casa.)
  * A escolha sorteava entre os 3 assentos de chegada mais perto EM LINHA RETA; tem de ser entre os 3 mais perto A PÉ
  * (`AlcanceDaSala.aPe`, a mesma busca do alcance).
  */
@@ -17,8 +18,8 @@ import { escolherSentar } from './senta'
 
 const W = 31
 const H = 15
-const SEMENTE = 10
-const ONDE_CASAS = { x: 7.58, y: 7.51 }
+const SEMENTE = 28
+const ONDE_CASAS = { x: 4.5, y: 7.5 }
 const SORTEIOS = 40
 const VIZINHOS = 3
 
