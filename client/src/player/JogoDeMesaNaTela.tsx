@@ -111,6 +111,7 @@ export function JogoDeMesaNaTela({ jogo: j, eu, acoes, conversa }: { jogo: JogoD
               opcoes={c.opcoes}
               robos={c.robos}
               respostas={c.respostas}
+              cairam={c.cairam}
               onComecar={c.podeComecar === true ? () => acoes.responderConviteDeMesa(c.convite, true) : undefined}
               soCom={c.soCom}
               onJogarCom={(lugar) => acoes.responderConviteDeMesa(c.convite, true, [lugar])}

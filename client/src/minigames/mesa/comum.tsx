@@ -111,14 +111,15 @@ export function textoDoConfronto(jogo: IdDoJogo, nomes: readonly string[]): stri
   return juntarNomes(nomes)
 }
 
-/** O que cada convidado respondeu, em frases curtas: "Bia aceitou. Caio recusou. Falta Davi responder." */
-export function textoDasRespostas(nomes: readonly string[], respostas: readonly RespostaAoConvite[]): string {
-  const quem = (r: RespostaAoConvite): string[] => nomes.filter((_, l) => l !== 0 && respostas[l] === r)
+/** O que cada convidado respondeu, em frases curtas: "Bia aceitou. Caio recusou. Davi caiu. Falta Eva responder." */
+export function textoDasRespostas(nomes: readonly string[], respostas: readonly RespostaAoConvite[], cairam: readonly number[] = []): string {
+  const quem = (r: RespostaAoConvite): string[] => nomes.filter((_, l) => l !== 0 && respostas[l] === r && !cairam.includes(l))
   const frase = (lista: readonly string[], um: string, varios: string): string[] => (lista.length === 0 ? [] : [`${juntarNomes(lista)} ${lista.length === 1 ? um : varios}.`])
   const faltam = quem('espera')
   return [
     ...frase(quem('aceitou'), 'aceitou', 'aceitaram'),
     ...frase(quem('recusou'), 'recusou', 'recusaram'),
+    ...frase(nomes.filter((_, l) => cairam.includes(l)), 'caiu', 'caíram'),
     ...frase(quem('recarregar'), 'precisa recarregar a página para jogar', 'precisam recarregar a página para jogar'),
     ...(faltam.length === 0 ? [] : [`${faltam.length === 1 ? 'Falta' : 'Faltam'} ${juntarNomes(faltam)} responder.`]),
   ].join(' ')

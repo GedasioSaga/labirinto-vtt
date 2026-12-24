@@ -5,16 +5,19 @@
  */
 import { describe, expect, it } from 'vitest'
 import { motorDeMentira } from './jogoDeMesa.fixture'
+import { textoDasRespostas } from '../minigames/mesa/comum'
 import { criarJogoDeMesaNoHost, type PessoaNaMesa, type SaidaDoJogoDeMesa } from './jogoDeMesaNoHost'
+import { parseJogoDeMesaHostMessage } from './protocoloDoJogoDeMesa'
 
 const BIA: PessoaNaMesa = { tipo: 'jogador', playerId: 'bia', nome: 'Bia' }
 const CAIO: PessoaNaMesa = { tipo: 'jogador', playerId: 'caio', nome: 'Caio' }
+const DAVI: PessoaNaMesa = { tipo: 'jogador', playerId: 'davi', nome: 'Davi' }
 const MESTRE: PessoaNaMesa = { tipo: 'mestre' }
 
 function montar() {
   let n = 0
   const conexoes = new Map([['bia', 'c-bia'], ['caio', 'c-caio'], ['davi', 'c-davi']])
-  const host = criarJogoDeMesaNoHost({ conexaoDe: (id) => conexoes.get(id) ?? null, randomId: () => `id${++n}`, catalogo: { damas: motorDeMentira } })
+  const host = criarJogoDeMesaNoHost({ conexaoDe: (id) => conexoes.get(id) ?? null, randomId: () => `id${++n}`, catalogo: { damas: motorDeMentira, uno: { ...motorDeMentira, id: 'uno', lugares: { min: 2, max: 8 } } } })
   return { host, conexoes }
 }
 
@@ -64,6 +67,26 @@ describe('jogoDeMesaNoHost', () => {
     expect(para(recusa, 'c-caio')).toEqual([fechado])
     expect(host.doMestre().convites).toEqual([])
     expect(host.desafiar({ propId: 'm1', jogo: 'damas', quem: CAIO, convidados: [MESTRE] }).resultado.ok).toBe(true)
+  })
+
+  it('convite a três: quem caiu aparece como quem caiu, e não como quem recusou; a página de antes ainda lê o cartão', () => {
+    const { host, conexoes } = montar()
+    host.desafiar({ propId: 'm1', jogo: 'uno', quem: BIA, convidados: [CAIO, DAVI, MESTRE] })
+    conexoes.delete('caio')
+    const [cartao] = para(host.caiu('caio'), 'c-bia')
+    if (cartao?.type !== 'jogoDeMesa.convite') throw new Error('a Bia devia receber o convite de novo')
+    expect(cartao).toMatchObject({ respostas: ['aceitou', 'recusou', 'espera', 'espera'], cairam: [1] })
+    host.responder(DAVI, 'id1', false)
+    expect(host.doMestre().convites).toMatchObject([{ respostas: ['aceitou', 'recusou', 'recusou', 'espera'], cairam: [1] }])
+    const lido = parseJogoDeMesaHostMessage(JSON.parse(JSON.stringify(cartao)))
+    expect(lido).toEqual(cartao)
+    expect(textoDasRespostas(cartao.nomes, cartao.respostas ?? [], cartao.cairam)).toBe('Caio caiu. Faltam Davi e Mestre responder.')
+    // Voltou e foi chamado de novo: o lugar dele volta a esperar.
+    conexoes.set('caio', 'c-caio-2')
+    const colegas = [{ playerId: 'caio', nome: 'Caio' }]
+    const [deNovo] = para(host.chamar(BIA, 'id1', CAIO, colegas, false), 'c-bia')
+    expect(deNovo).toMatchObject({ respostas: ['aceitou', 'espera', 'recusou', 'espera'] })
+    expect(deNovo).not.toHaveProperty('cairam')
   })
 
   it('lance fora da vez, de versão velha ou de índice que não existe morre calado', () => {

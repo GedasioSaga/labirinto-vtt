@@ -141,6 +141,7 @@ export function JogoDeMesaDoMestre() {
               opcoes={c.opcoes}
               robos={c.robos}
               respostas={c.decide ? c.respostas : undefined}
+              cairam={c.cairam}
               onComecar={c.decide && c.podeComecar ? () => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, true)) : undefined}
               soCom={c.soCom}
               onJogarCom={(lugar) => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, true, [lugar]))}

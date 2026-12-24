@@ -31,6 +31,8 @@ export interface PropsDoConvite {
   robos?: number
   /** Só para quem desafiou e tem o que decidir: o que cada lugar respondeu. */
   respostas?: readonly RespostaAoConvite[]
+  /** Os lugares de quem saiu porque caiu. */
+  cairam?: readonly number[]
   /** Ausente = ainda não dá para começar com quem aceitou. */
   onComecar?: () => void
   /** Parado num número que o jogo não aceita: os lugares com quem dá para jogar a dois. */
@@ -44,7 +46,7 @@ export interface PropsDoConvite {
   onCancelar: () => void
 }
 
-export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, robos = 0, respostas, onComecar, soCom = [], onJogarCom, onChamar, livres, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
+export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, robos = 0, respostas, cairam, onComecar, soCom = [], onJogarCom, onChamar, livres, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
   // Id próprio de cada cartão: o mestre pode ter vários empilhados, e cada diálogo se chama pelo título dele.
   const idDoTitulo = useId()
   // O cartão de quem desafiou nasce onde estava o "Desafiar", e o que alguém responde muda os botões de lugar.
@@ -79,7 +81,7 @@ export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, robos = 0, res
       {desafiante ? (
         <>
           <p className="jm-cartao-detalhe" aria-live="polite">
-            {respostas === undefined ? `Esperando ${juntarNomes(outros)} responder.` : textoDasRespostas(nomes, respostas)}
+            {respostas === undefined ? `Esperando ${juntarNomes(outros)} responder.` : textoDasRespostas(nomes, respostas, cairam)}
           </p>
           {soCom.length > 0 && (
             <p className="jm-cartao-detalhe">

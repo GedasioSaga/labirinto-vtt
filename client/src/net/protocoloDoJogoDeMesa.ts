@@ -206,6 +206,8 @@ export interface JogoDeMesaConviteMessage {
   robos?: number
   /** Só para quem convidou, com três ou mais: o que cada lugar respondeu, na ordem de `nomes`. */
   respostas?: RespostaAoConvite[]
+  /** Os lugares de quem saiu porque caiu. Em `respostas` eles seguem como `recusou`, que é o que a página de antes entende. */
+  cairam?: number[]
   /** Já dá para começar com quem aceitou. */
   podeComecar?: true
   /** Com todos os que aceitaram não dá o número do jogo, mas a dois dá: os lugares com quem ele pode jogar. */
@@ -493,6 +495,8 @@ export function parseJogoDeMesaHostMessage(value: unknown): JogoDeMesaHostMessag
         return lidas !== null && lidas.length === nomes.length ? lidas : null
       })
       if (respostas !== undefined) convite.respostas = respostas
+      const cairam = opcional('cairam', value.cairam, (item) => listaDe(item, JOGO_DE_MESA_LUGARES_MAX, lerLugarDaMesa, 1))
+      if (cairam !== undefined) convite.cairam = cairam
       if (value.podeComecar === true) convite.podeComecar = true
       const soCom = opcional('soCom', value.soCom, (item) => listaDe(item, JOGO_DE_MESA_LUGARES_MAX, lerLugarDaMesa, 1))
       if (soCom !== undefined) convite.soCom = soCom

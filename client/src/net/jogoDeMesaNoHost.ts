@@ -89,6 +89,8 @@ export interface ConviteNoMestre {
   nomes: string[]
   aceitos: boolean[]
   respostas: RespostaAoConvite[]
+  /** Os lugares de quem saiu porque caiu (em `respostas`, `recusou`). */
+  cairam?: number[]
   /** Já dá para começar com quem aceitou: quem convidou (lugar 0) decide. */
   podeComecar: boolean
   /** Quem convidou lê as respostas e decide; no convite a dois do Truco e do Uno não há o que decidir. */
@@ -221,6 +223,8 @@ interface Convite {
   motor: MotorDeJogoDeMesa
   lugares: PessoaNaMesa[]
   respostas: RespostaAoConvite[]
+  /** playerIds de quem saiu do convite porque caiu, e não porque recusou. */
+  cairam: Set<string>
   opcoes?: OpcoesDaPartida
   /** Os robôs que quem convidou pôs na mesa. */
   robos: number
@@ -350,6 +354,12 @@ function saidasDoConvite(c: Convite): Pick<JogoDeMesaConviteMessage, 'soCom' | '
   }
 }
 
+/** Os lugares de quem caiu e não voltou ao convite. */
+function quemCaiu(c: Convite): { cairam?: number[] } {
+  const cairam = c.lugares.flatMap((l, i) => (l.tipo === 'jogador' && c.cairam.has(l.playerId) && !segueNoConvite(c.respostas[i]) ? [i] : []))
+  return cairam.length === 0 ? {} : { cairam }
+}
+
 /** Quantos robôs sentam se a partida começar agora: os pedidos e os do lugar de quem não vem. */
 function robosDoConvite(c: Convite): { robos?: number } {
   const vem = c.lugares.filter((_, i) => segueNoConvite(c.respostas[i]))
@@ -421,7 +431,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     ...(c.opcoes === undefined ? {} : { opcoes: c.opcoes }),
     ...robosDoConvite(c),
     // Só quem convidou decide com quem começa; a dois não há o que decidir.
-    ...(lugar === 0 && temOQueDecidir(c) ? { respostas: [...c.respostas], ...(podeComecar(c) ? { podeComecar: true as const } : {}), ...saidasDoConvite(c) } : {}),
+    ...(lugar === 0 && temOQueDecidir(c) ? { respostas: [...c.respostas], ...quemCaiu(c), ...(podeComecar(c) ? { podeComecar: true as const } : {}), ...saidasDoConvite(c) } : {}),
   })
 
   /** O que um lugar (ou quem assiste, `null`) vê da partida agora. */
@@ -549,12 +559,14 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     return proximoRobo(p.relogio)
   }
 
-  /** Tira dos convites quem caiu ou foi expulso. */
-  const tirarDosConvites = (playerId: string): SaidaDoJogoDeMesa[] => {
+  /** Tira dos convites quem caiu ou foi expulso; quem convidou lê qual dos dois. */
+  const tirarDosConvites = (playerId: string, caiu: boolean): SaidaDoJogoDeMesa[] => {
     const chave = chaveDoJogador(playerId)
     return [...convites.values()].flatMap((c) => {
       const lugar = lugarPorChave(c.lugares, chave)
-      return segueNoConvite(c.respostas[lugar]) ? sairDoConvite(c, lugar, `${nomeDe(c.lugares[lugar])} saiu.`, 'Você saiu do desafio.', false) : []
+      if (!segueNoConvite(c.respostas[lugar])) return []
+      if (caiu) c.cairam.add(playerId)
+      return sairDoConvite(c, lugar, `${nomeDe(c.lugares[lugar])} ${caiu ? 'caiu' : 'saiu'}.`, 'Você saiu do desafio.', false)
     })
   }
 
@@ -636,7 +648,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       if (mesaOcupada(propId) || lugares.some((l) => l.tipo === 'jogador' && jogadorOcupado(l.playerId))) return recusa('ocupado')
       const semOJogo = (l: PessoaNaMesa): boolean => l.tipo === 'jogador' && ctx.conhece?.(l.playerId, jogo) === false
       const respostas = lugares.map((l, i): RespostaAoConvite => (i === 0 ? 'aceitou' : semOJogo(l) ? 'recarregar' : 'espera'))
-      const c: Convite = { id: ctx.randomId(), propId, jogo, motor, lugares, respostas, robos }
+      const c: Convite = { id: ctx.randomId(), propId, jogo, motor, lugares, respostas, cairam: new Set(), robos }
       if (regras !== undefined) c.opcoes = regras
       lugares.forEach((l, i) => {
         if (respostas[i] === 'recarregar') avisarOMestre(c, { tipo: 'convite', motivo: `${nomeDe(l)} precisa recarregar a página.` })
@@ -690,6 +702,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       const vaga = dele !== -1 ? dele : c.respostas.findIndex((r) => !segueNoConvite(r))
       c.lugares[vaga] = pessoa
       c.respostas[vaga] = 'espera'
+      if (pessoa.tipo === 'jogador') c.cairam.delete(pessoa.playerId)
       delete c.livres
       return c.lugares.flatMap((l, i) => (segueNoConvite(c.respostas[i]) ? aPessoa(l, conviteMsg(c, i)) : []))
     },
@@ -764,7 +777,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       // A partida espera a volta: os outros lugares e quem assiste veem o lugar dele desligado.
       const chave = chaveDoJogador(playerId)
       const dasPartidas = emAndamento().flatMap((p) => (lugarPorChave(p.lugares, chave) === -1 ? [] : estadoATodos(p)))
-      return [...tirarDosConvites(playerId), ...dasPartidas]
+      return [...tirarDosConvites(playerId, true), ...dasPartidas]
     },
 
     esquecer(playerId) {
@@ -774,7 +787,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
         const lugar = lugarPorChave(p.lugares, chave)
         return lugar === -1 ? [] : desistirDoLugar(p, lugar)
       })
-      return [...tirarDosConvites(playerId), ...dasPartidas]
+      return [...tirarDosConvites(playerId, false), ...dasPartidas]
     },
 
     juntar(de, para) {
@@ -835,6 +848,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
           nomes: nomesDe(c.lugares),
           aceitos: c.respostas.map((r) => r === 'aceitou'),
           respostas: [...c.respostas],
+          ...quemCaiu(c),
           podeComecar: podeComecar(c),
           decide: temOQueDecidir(c),
           ...robosDoConvite(c),

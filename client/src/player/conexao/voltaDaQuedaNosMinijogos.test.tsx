@@ -422,7 +422,7 @@ describe('a volta da queda: jogo de mesa', () => {
     const { ana } = desafio()
     ana.cai()
     ana.volta()
-    expect(ana.estado().jogoDeMesa).toMatchObject({ convites: [], aviso: 'Ana saiu.' })
+    expect(ana.estado().jogoDeMesa).toMatchObject({ convites: [], aviso: 'Ana caiu.' })
     // Outra queda depois: o mesmo fim chega de novo, e a página já não tem o que fechar.
     const antes = ana.estado().jogoDeMesa
     ana.cai()
