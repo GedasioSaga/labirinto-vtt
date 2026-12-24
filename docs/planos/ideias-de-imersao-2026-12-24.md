@@ -1,6 +1,6 @@
 # Ideias de imersão e de utilidade dos objetos (24/12/2026)
 
-Um mestre e duas jogadoras jogaram uma aventura curta de cinco salas, só por cliques: taverna, depósito, laboratório secreto, pátio com guarda e casa da comporta. Estas são as ideias que apareceram durante o jogo, na ordem em que mais fizeram falta. **Nada daqui está decidido nem construído: é para você escolher.** Os erros achados foram para outra lista, a do conserto.
+Um mestre e duas jogadoras jogaram uma aventura curta de cinco salas, só por cliques: taverna, depósito, laboratório secreto, pátio com guarda e casa da comporta. Estas são as ideias que saíram do jogo, na ordem em que mais fizeram falta. Onde está "No jogo", aconteceu na mesa; onde está "Pelo mapa", ninguém chegou a tentar: a ideia veio de olhar os objetos que estavam ali ou o catálogo. **Nada daqui está decidido nem construído: é para você escolher.** Os erros achados foram para outra lista, a do conserto.
 
 Cada ideia tem duas linhas: o momento do jogo e o que você veria.
 
@@ -13,7 +13,7 @@ Cada ideia tem duas linhas: o momento do jogo e o que você veria.
    - No jogo: o guarda gritou "Quem está aí?" e virou só uma linha no chat, que ninguém abriu.
    - Você veria: um balão em cima da ficha do guarda. Quem está na mesma sala lê a frase; quem está do outro lado da porta vê só "uma voz vem do pátio".
 3. **Armário, cômoda e mala guardam coisas.**
-   - No jogo: a jogadora entrou na taverna e quis abrir o armário. Era só desenho; só baú, cofre, caixa e barril abrem.
+   - Pelo mapa: a taverna tinha um armário e o laboratório um gaveteiro, os dois só desenho. Só baú, cofre, caixa e barril abrem.
    - Você veria: a mesma ficha "Conteúdo" do baú (itens, moedas, documento, senha, armadilha) nos móveis que têm porta ou gaveta.
 4. **Quadro, livro e placa se leem sozinhos.**
    - No jogo: para o quadro de avisos ter texto, foi preciso cravar um pino em cima dele, e o nome do pino cobria as fichas ao lado.
@@ -22,34 +22,34 @@ Cada ideia tem duas linhas: o momento do jogo e o que você veria.
    - No jogo: ao lado da mesa de alquimia havia uma estante de poções cheia, e ela não dava nada. As plantas tiveram de ir para um baú.
    - Você veria: estante, horta, canteiro e fungos com "O que se colhe aqui" e quantas vezes por dia; poço, pia e chafariz enchem o frasco de água.
 6. **A armadilha dispara quando alguém pisa.**
-   - No jogo: o mestre quis um chão falso na frente da porta secreta. Placa de pressão, alçapão, espinhos e lâmina são só desenho.
+   - Pelo mapa: a porta secreta pedia um chão falso na frente, e não há como fazer. Placa de pressão, alçapão, espinhos e lâmina são só desenho.
    - Você veria: a mesma ficha "Ao acionar" da alavanca, com "quem pisa aciona": fecha a porta, solta o gás, derruba para o andar de baixo ou tira vida.
 7. **O bote e o carrinho levam gente.**
    - No jogo: a jogadora chegou ao bote na beira do rio, subiu nele e nada aconteceu. O veículo existe, mas só para ficha.
    - Você veria: um botão "Virar veículo" no bote, na carroça e no carrinho de mina. Quem entra anda junto, e o bote anda na água.
 8. **Grade, jaula e portão abrem e fecham.**
-   - No jogo: a alavanca abre porta, luz e água, mas não levanta a grade do castelo nem solta quem está na jaula.
+   - Pelo mapa: a alavanca abre porta, luz e água, mas não levanta a grade do castelo nem solta quem está na jaula.
    - Você veria: esses objetos com dois estados desenhados (aberto e fechado). Fechado barra a passagem; a alavanca, a chave ou o mestre trocam.
 9. **O mecanismo faz eco no lugar certo.**
-   - No jogo: uma jogadora puxou a alavanca e a porta abriu longe, na sala da outra. As duas só viram "Você puxou a alavanca".
+   - No jogo: uma jogadora puxou a alavanca e a porta abriu longe, na sala da outra. Quem puxou só leu "Você puxou a alavanca"; a outra não recebeu sinal nenhum.
    - Você veria: na sala da porta cai poeira e ela raspa a pedra; nas salas vizinhas, "algo pesado se moveu à direita". Tudo ligado e desligado na ficha da alavanca.
 10. **Dá para se esconder.**
-    - No jogo: o guarda viu a jogadora no pátio e não havia onde sumir, mesmo com móveis por perto.
+    - No jogo: o guarda viu a jogadora no pátio (apareceu o "!" nele) e nenhum objeto do mapa servia de esconderijo.
     - Você veria: biombo, cortina, tonel e armário com "cabe alguém escondido". A ficha entra, os outros param de vê-la e o guarda só acha se encostar.
 11. **Cama, rede e fogueira servem para descansar.**
-    - No jogo: a jogadora envenenada procurou um jeito de se recuperar e a taverna, com lareira acesa, não oferecia nada.
+    - Pelo mapa: uma jogadora ficou envenenada, e a taverna com lareira acesa não tinha nada a oferecer a ela.
     - Você veria: "Descansar aqui" no objeto. O mestre diz quanto tempo passa, quanta vida volta e que condição sai; a hora do mapa anda junto.
 12. **O jogo entrega prêmio de verdade.**
     - No jogo: o convite da pesca prometia "a chave da comporta", mas a pesca não dá item nenhum: é só texto.
     - Você veria: em "O que vale", escolher um item do acervo. Ele cai na mochila de quem ganhou, e o peixe também, para usar na poção ou vender.
 13. **Os objetos de diversão viram jogo.**
-    - No jogo: a mesa da taverna abriu uma partida de Uno na hora e foi o momento mais alegre. O alvo de dardos do lado não faria nada.
+    - No jogo: a mesa da taverna abriu uma partida de Uno na hora e foi um dos melhores momentos. No catálogo, o alvo de dardos e a barraca de jogos não abrem nada.
     - Você veria: alvo de dardos, alvo de arco e barraca da feira abrindo o jogo de Tiro que já existe; o xadrez gigante abrindo o xadrez.
 14. **Instrumento e sino tocam, e o mundo ouve.**
-    - No jogo: faltou um jeito de uma jogadora distrair o guarda enquanto a outra passava.
+    - Pelo mapa: com as duas separadas e um guarda em ronda, nenhum objeto servia para uma distrair o guarda enquanto a outra passava.
     - Você veria: tocar no sino, piano ou tambor soa para quem está perto. O NPC com jeito de curioso vai ver o que foi, pelo ruído que já existe.
 15. **Luneta e bola de cristal mostram outro lugar.**
-    - No jogo: separadas, uma não sabia o que a outra estava vendo, e o mapa da colega só chega se ela mandar.
+    - Pelo mapa: as duas passaram quase o jogo todo separadas, e nenhum objeto deixa espiar a sala da outra.
     - Você veria: o objeto abre por alguns segundos a vista de uma sala que o mestre escolheu, sem som e com a borda da lente.
 
 ## O que já funciona muito bem
