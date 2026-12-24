@@ -64,6 +64,6 @@ export interface TesteSozinho {
   aberta: boolean
   /** O nome da ficha com que a Visão de jogador está aberta. */
   ficha: string | null
-  /** Abre com a ficha selecionada, ou a primeira do mapa. `false` = não há ficha para testar. */
+  /** Abre com a primeira ficha do mapa e o jogo já começa nela; aberta, chama de novo a que está lá. `false` = não há ficha para testar. */
   abrir: () => boolean
 }

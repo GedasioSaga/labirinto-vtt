@@ -23,13 +23,13 @@ export function VerETestar({ jogo, teste }: VerETestarProps) {
     <div className="lb-minigame__grupo">
       <div className="lb-minigame__acoes">
         {demonstra && <BotaoVerComoE jogo={jogo} className="lb-btn lb-btn--sm" />}
-        {testa && !teste.aberta && (
+        {testa && (
           <button type="button" className="lb-btn lb-btn--sm" onClick={() => setSemFicha(!teste.abrir())}>
             Testar sozinho
           </button>
         )}
       </div>
-      {testa && teste.aberta && <span className="lb-label">Visão de jogador aberta com {teste.ficha ?? 'a ficha'}: chame essa ficha aqui embaixo e jogue na outra janela.</span>}
+      {testa && teste.aberta && <span className="lb-label">{teste.ficha ?? 'A ficha'} joga na janela da Visão de jogador. Você não precisa chamar ninguém.</span>}
       {testa && !teste.aberta && semFicha && (
         <span className="lb-label" role="status">
           Ponha uma ficha no mapa para testar com ela.

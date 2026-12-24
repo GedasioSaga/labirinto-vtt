@@ -10,6 +10,7 @@ import { PILHA_DO_EDITOR } from '../avisosDaPonte'
 import type { PeixeNoCesto } from '../protocoloDaPesca'
 import { criarParDeCanais, type Canal } from './canal'
 import type { JanelaDeTeste } from './janela'
+import { testarSozinho } from './testarSozinho'
 import type { ModoDoTeste } from './tipos'
 import { criarControladorDaVisao, fichasParaTeste, type ControladorDaVisao } from './visaoDeTeste'
 import { editorSerializado, janelaSemTela, semAventura } from './visaoDeTeste.fixture'
@@ -120,5 +121,16 @@ describe('Visão de jogador — a pesca testada sozinho', () => {
     expect(conexao.pedirPesca('pino-pesca')).toBe(true)
     await vi.waitFor(() => expect(conexao.getState().pesca?.convite.lago).toBe('Poço Afogado'))
     await vi.waitFor(() => expect(controlador.estado().pesca).toMatchObject([{ entrada: 'pino', participantes: [{ status: 'convidado' }] }]))
+  })
+
+  it('"Testar sozinho": um clique abre a janela e o jogo começa nela, sem o mestre chamar ninguém', async () => {
+    testarSozinho(controlador, { pinId: 'pino-pesca', jogo: 'pesca' }, ANA.id)
+    const { janela } = await abrirJanela('jogar')
+    await vi.waitFor(() => expect(janela.conexao().getState().pesca?.convite.lago).toBe('Poço Afogado'))
+    expect(janela.conexao().prontoPesca('normal')).toBe(true)
+    await vi.waitFor(() => expect(controlador.estado().pesca[0]?.participantes[0]?.status).toBe('pescando'))
+    // De novo, com a ficha já no jogo: nem outro convite nem janela nova.
+    testarSozinho(controlador, { pinId: 'pino-pesca', jogo: 'pesca' }, ANA.id)
+    await vi.waitFor(() => expect(controlador.estado().pesca[0]?.participantes).toHaveLength(1))
   })
 })

@@ -71,7 +71,7 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   fechaduras em `fechaduras/demonstracao/`; os jogos em `minigames/demonstracao/` (registro, janela e um `Palco` por jogo;
   a mão que joga é o `mao.ts` do jogo). Sempre com exemplo inventado, nunca a senha nem as regras do mestre. Jogo novo com
   a dele: `mao.ts` + `Palco` + uma linha no registro + 100 sementes no teste. "Testar sozinho" fica ao lado
-  (`components/controlesDoMinigame/VerETestar.tsx`) e abre a Visão de jogador.
+  (`components/controlesDoMinigame/VerETestar.tsx`) e abre a Visão de jogador já no jogo (`net/visaoDeTeste/testarSozinho.ts`).
 - O CORPO NA TELA: `CorpoNaTelaDaCena.tsx` (ficha recolhida, `lazy`, com o que está ligado no resumo) sobre a
   `CorpoNaTelaSection.tsx`. Vale para a aventura toda. "Ligar por padrão" guarda as escolhas neste computador
   (`stores/corpoNaTelaPadraoStore.ts`); a página Grupo ficou só com a frase que leva até aqui (`OndeFicouOCorpoNaTela`).

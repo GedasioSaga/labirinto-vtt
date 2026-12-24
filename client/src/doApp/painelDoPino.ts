@@ -33,6 +33,7 @@ import type { HostBridge, RoomInfo } from '../net/hostBridge'
 import type { PlayerInfo } from '../net/hostSession'
 import type { PescaAoVivo } from '../net/pescaNoHost'
 import type { TiroAoVivo } from '../net/tiroNoHost'
+import { testarSozinho } from '../net/visaoDeTeste/testarSozinho'
 import type { ControladorDaVisao } from '../net/visaoDeTeste/visaoDeTeste'
 import { pinExitsTravelOf, pinTravelOptions, travelDestinationOptions, useAdventureStore, type hostWorldOf } from '../stores/adventureStore'
 import type { AdventureState } from '../stores/aventura/estado'
@@ -114,11 +115,11 @@ function painelDaAlavanca(map: MapData, pin: Pin) {
   }
 }
 
-/** "Testar sozinho": a janela abre com a primeira ficha do mapa (lá dentro dá para trocar). `false` = o mapa não tem ficha. */
-function testarComAPrimeiraFicha(map: MapData, visaoDeTeste: Pick<ControladorDaVisao, 'abrir'>): boolean {
+/** "Testar sozinho": a janela abre com a primeira ficha do mapa (lá dentro dá para trocar), já no jogo. `false` = o mapa não tem ficha. */
+function testarComAPrimeiraFicha(map: MapData, visaoDeTeste: ControladorDaVisao, pinId: string, { jogo }: MinigameDoPino): boolean {
   const ficha = map.tokens[0]
-  if (ficha === undefined) return false
-  visaoDeTeste.abrir(ficha.id)
+  if (ficha === undefined || (jogo !== 'danca' && jogo !== 'pesca' && jogo !== 'tiro')) return false
+  testarSozinho(visaoDeTeste, { pinId, jogo }, ficha.id)
   return true
 }
 
@@ -149,7 +150,7 @@ export function painelDoMinigame(
       options: leverDoorOptions(map),
       onChange: (wallId: string | null) => gravar({ portaLigada: wallId ?? undefined }),
     },
-    testeSozinho: { aberta: estadoDaVisao.aberta, ficha: estadoDaVisao.ficha?.nome ?? null, abrir: () => testarComAPrimeiraFicha(map, visaoDeTeste) },
+    testeSozinho: { aberta: estadoDaVisao.aberta, ficha: estadoDaVisao.ficha?.nome ?? null, abrir: () => testarComAPrimeiraFicha(map, visaoDeTeste, alvo.id, alvo.minigame ?? MINIGAME_PADRAO) },
     aoVivo: dancaNoPainel(
       alvo.id,
       // A ponte de teste é recriada a cada geração: lida na hora de cada comando.

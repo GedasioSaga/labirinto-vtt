@@ -9,6 +9,7 @@ import { PILHA_DO_EDITOR } from '../avisosDaPonte'
 import type { DancaPlacarFinal } from '../protocoloDaDanca'
 import { criarParDeCanais, type Canal } from './canal'
 import type { JanelaDeTeste } from './janela'
+import { testarSozinho } from './testarSozinho'
 import type { ModoDoTeste } from './tipos'
 import { criarControladorDaVisao, fichasParaTeste, type ControladorDaVisao } from './visaoDeTeste'
 import { editorSerializado, janelaSemTela, semAventura } from './visaoDeTeste.fixture'
@@ -112,6 +113,12 @@ describe('Visão de jogador — a dança testada sozinho', () => {
     // …e o editor continua com ela trancada: nada da dança chegou às stores.
     expect(useMapStore.getState().map.walls.find((w) => w.id === PORTA.id)?.door).toEqual(PORTA.door)
     expect(editorSerializado()).toBe(antes)
+
+    // "Testar sozinho": chama de novo e a dança começa quando a ficha fica pronta, sem o "Começar" do mestre.
+    testarSozinho(controlador, { pinId: PINO.id, jogo: 'danca' }, ANA.id)
+    await vi.waitFor(() => expect(controlador.estado().danca?.fase).toBe('convite'))
+    await vi.waitFor(() => expect(conexao.dancaPronto('diversao')).toBe(true))
+    await vi.waitFor(() => expect(controlador.estado().danca?.fase).toBe('musica'))
 
     // Recarregar a janela é uma geração nova: a dança da ponte de antes sai do painel.
     canal.enviar({ de: 'janela', tipo: 'ola', sessao })
