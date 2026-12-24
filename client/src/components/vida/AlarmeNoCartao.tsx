@@ -48,8 +48,19 @@ function LutaNoCartao({ luta }: { luta: LutaDaCena }) {
   )
 }
 
-/** O NÍVEL DA CENA (R4.3): Calmo, Atento e Caçada; o mestre vê e muda. Vale só para quem tem jeito. */
+/**
+ * O controle do nível da cena está ESCONDIDO a pedido do dono (24/12/2026), na página Cena e no cartão dos guardas; para
+ * voltar, troque para `true`. O nível continua funcionando por trás: o flagra, o alarme e a descida sozinha não mudam.
+ */
+const NIVEL_DA_CENA_NA_TELA: boolean = false
+
+/** O NÍVEL DA CENA (R4.3), quando está na tela. */
 export function NivelDaCenaEscolha() {
+  return NIVEL_DA_CENA_NA_TELA ? <EscolhaDoNivel /> : null
+}
+
+/** Calmo, Atento e Caçada; o mestre vê e muda. Vale só para quem tem jeito. */
+function EscolhaDoNivel() {
   const ids = useId()
   const nivel = useAlarmeDaCenaAberta().nivel
   const mudar = (n: NivelDaCena) => useVidaStore.getState().mudarNivel(n)

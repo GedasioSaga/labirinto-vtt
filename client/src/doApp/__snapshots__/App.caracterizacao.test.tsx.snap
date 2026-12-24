@@ -924,14 +924,6 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
 </div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -3270,14 +3262,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
 </div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -5276,14 +5260,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -7406,14 +7382,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
 </div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -9378,14 +9346,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -11474,14 +11434,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
 </div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -13553,14 +13505,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -15641,14 +15585,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -17732,14 +17668,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
 </div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -19705,14 +19633,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -21705,14 +21625,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -23727,14 +23639,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -26179,14 +26083,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
 </div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -28261,14 +28157,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -30431,14 +30319,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -32775,14 +32655,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
 </div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -34959,14 +34831,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
 </div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -37019,14 +36883,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -39283,14 +39139,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
 </div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -41519,14 +41367,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
 </div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -43730,14 +43570,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
@@ -46011,14 +45843,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
 </div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -48227,14 +48051,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
 </div>
 <p id="<id>-dica" class="lb-field__hint">O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.</p>
-</div>
-<div class="lb-alarme__nivel">
-<span class="lb-alarme__rotulo" id="<id>-nivel">Nível da cena</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>-nivel">
-<button type="button" role="radio" aria-checked="true" data-nivel="calmo" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="atento" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" data-nivel="cacada" class="lb-seg__option">Caçada</button>
-</div>
 </div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">

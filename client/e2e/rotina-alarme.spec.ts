@@ -1,8 +1,9 @@
 // O ALARME E O NÍVEL DA CENA (rotina de NPC, R4.3; docs/design/imersao/rotina/DESENHO.md §6): só com cliques. O mestre
 // clica no sino do mapa, abre "Alarme" na ficha do objeto e liga "Este é um alarme". Depois dá a Lara à Bia: o Guarda
 // Rui, com "Ao flagrar: Vai ao alarme", flagra a Lara colada nele, corre ao sino e leva 3 s para tocar. Tocado, a cena
-// entra em Caçada (o cartão dos guardas diz "Guarda Rui tocou o alarme." e o nível marca Caçada). O mestre clica
-// "Calar o alarme": o toque para e a Caçada fica até descer sozinha (ou o mestre acalmar).
+// entra em Caçada e o cartão dos guardas diz "Guarda Rui tocou o alarme.". O mestre clica "Calar o alarme": o toque para
+// e a cena segue fora do Calmo até descer sozinha, ou até o mestre clicar "Acalmar também". O nível em si não aparece na
+// tela desde 24/12/2026 (pedido do dono); por isso a jornada o lê pelo "Acalmar também", que só existe fora do Calmo.
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts), como em rotina-guarda-alcanca.spec.ts. Nenhum setState,
 // evaluate de store nem store direto. O único clique no mapa (o sino) confere antes que o ponto cai no canvas e não sob
@@ -123,11 +124,13 @@ test('Alarme: o mestre marca o sino, o guarda flagra, corre, toca; a cena entra 
   await mestreAtribui(mestre, BIA, FICHA)
   const cartao = mestre.getByRole('region', { name: 'Guardas' })
   await expect(cartao.getByText(`${GUARDA} tocou o alarme.`), 'o cartão deveria dizer que ele tocou o alarme').toBeVisible({ timeout: ESPERA_DO_TOQUE })
-  await expect(cartao.getByRole('radio', { name: 'Caçada' }), 'a cena deveria estar em Caçada').toHaveAttribute('aria-checked', 'true')
+  await expect(mestre.getByText('Nível da cena'), 'o controle do nível está escondido').toHaveCount(0)
   await expect(jogadora.getByText(/Caçada|alarme/i), 'a Bia não lê o nível nem o alarme').toHaveCount(0)
 
-  // 3) "Calar o alarme": o toque para; o nível continua o do mestre.
+  // 3) "Calar o alarme": o toque para; a cena segue fora do Calmo, e "Acalmar também" a devolve ao Calmo.
   await cartao.getByRole('button', { name: 'Calar o alarme', exact: true }).click()
   await expect(cartao.getByText(`${GUARDA} tocou o alarme.`), 'calado, o cartão não diz mais que toca').toHaveCount(0, { timeout: ESPERA })
+  const acalmar = cartao.getByRole('button', { name: 'Acalmar também', exact: true })
+  await expect(acalmar, 'o alarme tirou a cena do Calmo, e calar o som não a devolve').toBeVisible({ timeout: ESPERA })
   expect(errosDoMestre, 'o app do mestre não deveria dar erro').toEqual([])
 })
