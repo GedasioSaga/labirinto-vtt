@@ -18,8 +18,8 @@ const CARTOES_DA_COTA = 6
 
 type CasaDaCota = Pick<ProgramaDaCasa, 'tipo' | 'epoca' | 'padrao'>
 
-/** Só a casa de família tem a cota: a de um cômodo já não tem corredor, e a do mercador recebe o freguês na loja. */
-export const temCota = (p: CasaDaCota): boolean => p.tipo === 'familia'
+/** A casa de família e a do mercador (24/12/2026: com a ala da loja do lado do salão); a de um cômodo já não tem corredor. */
+export const temCota = (p: CasaDaCota): boolean => p.tipo === 'familia' || p.tipo === 'mercador'
 
 /** Das `n` plantas da tela, quantas são sem corredor: a mesma parte de seis, para cima. */
 export const semCorredorEm = (p: CasaDaCota, n: number): number => (temCota(p) ? Math.ceil((COTA_DO_SALAO[p.epoca][p.padrao] * n) / CARTOES_DA_COTA) : 0)

@@ -2,6 +2,7 @@ import { casasEstreitas, maiorReta } from './larguraDoCorredor'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { arestaDaGrade, casasDaArestaNaGrade } from './arestaDaGrade'
 import { faixaDaArea, riquezaDoTamanho } from './areaDoComodo'
+import { aprovadaPeloDono, medidaDasCasas } from './casasAprovadas'
 import type { EntradaDaPlanta, GradeDaPlanta, PlantaGerada } from './gerador'
 import { quartoDeCasal, type UsoDoComodo } from './programa'
 
@@ -32,6 +33,10 @@ export type RegraDaCasa =
   | 'depositoLongeDaLoja'
   | 'oficinaSemRua'
   | 'semOBasico'
+  | 'salaDoRico'
+  | 'guardadaGrande'
+  | 'quartoPorQuarto'
+  | 'quintalDemais'
 
 export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
   tamanho: 'cômodo grande ou pequeno demais para o uso',
@@ -53,6 +58,10 @@ export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
   depositoLongeDaLoja: 'a mercadoria atravessa a casa do depósito até a loja',
   oficinaSemRua: 'a oficina sem parede para abrir a porta da rua',
   semOBasico: 'casa sem a sala, a cozinha ou nenhum quarto',
+  salaDoRico: 'na casa rica, a sala do tamanho de um quarto',
+  guardadaGrande: 'a biblioteca ou a adega maior que a sala ou que a cozinha',
+  quartoPorQuarto: 'quarto a que só se chega por dentro de outro quarto',
+  quintalDemais: 'casa pequena com o quintal maior que ela',
 }
 
 export interface FaltaDaCasa {
@@ -70,6 +79,10 @@ export const NUMEROS_DA_CASA = {
   proporcao: 2,
   /** Regra 2: a sala nunca menor que o maior quarto. */
   salaDoQuarto: 1,
+  /** Item 12 do conselho: na casa rica a sala é maior que o maior quarto este tanto. */
+  salaDoRico: 1.5,
+  /** Item 13: só a casa pobre com até tantos quartos tem um por dentro do outro. */
+  quartoPorQuartoAte: 2,
   /** Regra 8, circulação mínima: o corredor e a entrada até esta parte da casa (PALPITE). */
   corredorAte: 0.15,
   /** Item 9 do conselho: desta área por dentro em diante o corredor tem 2 casas; abaixo, 1, até `corredorEmLinha` em reta. */
@@ -148,6 +161,7 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
   const inicio = dono.get(entrada.casa)
   const chega = new Set<number>(inicio === undefined ? [] : [inicio])
   for (const k of chega) if (DE_PASSAR.has(usos[k]) || k === inicio) for (const v of vizinhos[k]) chega.add(v)
+  const semPassarPorQuarto = new Set(chega)
   // Na casa de salão medieval a câmara de dentro abre para a do lado, e a tina para o quarto: um quarto no caminho, só um.
   if (planta.estrategia === 'salao' && epoca === 'medieval') for (const k of [...chega]) if (usos[k] === 'quarto') for (const v of vizinhos[k]) if (usos[v] === 'quarto' || usos[v] === 'banheiro') chega.add(v)
   usos.forEach((uso, k) => {
@@ -161,7 +175,7 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
   const loja = usos.indexOf('loja')
   const naRua = inicio !== undefined && (inicio === loja || (usos[inicio] === 'hall' && vizinhos[inicio].has(loja)))
   if (loja >= 0 && !naRua) saida.push({ regra: 'lojaLongeDaRua', uso: 'loja', numero: 0 })
-  if (planta.estrategia === 'salao' && inicio !== sala) saida.push({ regra: 'ruaForaDoSalao', numero: 0 })
+  if (planta.estrategia === 'salao' && loja < 0 && inicio !== sala) saida.push({ regra: 'ruaForaDoSalao', numero: 0 })
   // Item 10 do conselho dos cômodos. A oficina abre na parede de fora, fora do quintal (`portasDeFora.ts`), e pede 3 casas dela.
   const abre = (a: UsoDoComodo, b: UsoDoComodo): boolean => usos.some((u, k) => u === a && [...vizinhos[k]].some((v) => usos[v] === b))
   // Na casa do mercador o corredor sai da loja, e a sala abre para ela: ali não há volta.
@@ -199,6 +213,15 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
     if (n > (ATE_QUANTOS[uso] ?? 1)) saida.push({ regra: 'repetido', uso, numero: n })
   }
   if (epoca === 'moderno' && !usos.includes('banheiro') && (padrao !== 'pobre' || total >= N.banheiroDoPobreAPartirDe)) saida.push({ regra: 'semBanheiro', numero: total })
+  if (aprovadaPeloDono({ tipo: planta.marca.tipo, epoca, padrao }, medidaDasCasas(planta.comodos.flatMap((c) => c.casas), colunas))) return saida
+  // Os itens 12 e 13 do conselho dos cômodos: valem em toda casa que o dono ainda não aprovou.
+  if (padrao === 'rico' && sala >= 0 && areas[sala] < N.salaDoRico * maior) saida.push({ regra: 'salaDoRico', uso: 'salaDeEstar', numero: areas[sala] / maior })
+  const daGuardada = Math.min(...fechados.filter((k) => usos[k] === 'salaDeEstar' || usos[k] === 'cozinha').map((k) => areas[k]))
+  for (const k of fechados) if ((usos[k] === 'biblioteca' || usos[k] === 'adega') && areas[k] > daGuardada) saida.push({ regra: 'guardadaGrande', uso: usos[k], numero: areas[k] / daGuardada })
+  const quartos = fechados.filter((k) => usos[k] === 'quarto')
+  if (padrao !== 'pobre' || quartos.length > N.quartoPorQuartoAte) for (const k of quartos) if (!semPassarPorQuarto.has(k)) saida.push({ regra: 'quartoPorQuarto', uso: 'quarto', numero: 0 })
+  const doQuintal = areas.reduce((s, a, k) => s + (usos[k] === 'quintal' ? a : 0), 0)
+  if (planta.programa.tipo === 'umComodo' && doQuintal > total) saida.push({ regra: 'quintalDemais', uso: 'quintal', numero: doQuintal / total })
   return saida
 }
 
@@ -231,4 +254,11 @@ function andarDe(planta: PlantaGerada, grade: GradeDaPlanta, de: readonly number
     }
   }
   return visto
+}
+
+/** O banheiro divide uma parede com a sala: não é falta (a casa estreita não tem outro jeito), mas a tela o mostra por último. */
+export function banheiroEncostaNaSala(comodos: PlantaGerada['comodos'], colunas: number): boolean {
+  const daSala = new Set(comodos.find((c) => c.comodo.uso === 'salaDeEstar')?.casas ?? [])
+  const encosta = (i: number): boolean => [i % colunas > 0 ? i - 1 : -1, i % colunas < colunas - 1 ? i + 1 : -1, i - colunas, i + colunas].some((j) => daSala.has(j))
+  return comodos.some((c) => c.comodo.uso === 'banheiro' && c.casas.some(encosta))
 }

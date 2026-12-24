@@ -4,14 +4,15 @@ import type { GradeDaSala, Lado } from '../gradeDaSala'
 import { ACESSO_SEM_CORREDOR } from './acesso'
 import { arestaDaGrade, casasDaArestaNaGrade } from './arestaDaGrade'
 import { arestasDeParede } from './corredor'
-import { circulacaoEstimada, tentarEmFaixas, tentarEstrategia } from './estrategias'
+import { circulacaoEstimada, tentarEmFaixas, tentarEstrategia, type ContextoDaTentativa } from './estrategias'
 import type { JeitoDaCasa } from './faixas'
 import { FAIXAS_DA_PLANTA, opcoesDaPlanta, type OpcoesDaPlanta, type OpcoesResolvidas } from './limitesDaPlanta'
 import { distanciasDaEntrada, porAsPortas, vistaDaRua, type PortaDoRascunho } from './portas'
 import { ANEXOS_DE_TRABALHO, crescerOPrograma, ehQuintalDaSobra, encolherOPrograma, programaDaCasa, quintalDaSobra, temQuintalNaSobra, type ComodoDoPrograma, type ProgramaDaCasa, type UsoDoComodo } from './programa'
 import { daGradeAPlanta, daPlantaAGrade, quadroDaPlanta, type CaixaNaGrade, type QuadroDaPlanta } from './quadroDaPlanta'
 import { arestaFundo, arestaLeste, casasDaAresta, ESTRATEGIAS_DA_PLANTA, ESTRATEGIAS_DO_P3A, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
-import { conferirCasa, type FaltaDaCasa } from './reguaDaCasa'
+import { aprovadaPeloDono } from './casasAprovadas'
+import { banheiroEncostaNaSala, conferirCasa, NUMEROS_DA_CASA, type FaltaDaCasa } from './reguaDaCasa'
 import { cabeOUsoMisto, opcoesDoSalao, semCorredorEm, temCota } from './salaoNaTela'
 import { cabeNoRet, type Ret } from './treemap'
 
@@ -84,6 +85,8 @@ export interface PlantaGerada {
   readonly nota: number
   /** Quantas faltas ela tem na régua da casa (`reguaDaCasa.ts`); 0 = casa bem dividida. */
   readonly faltas: number
+  /** Só entra na tela que as outras não enchem: o banheiro dela encosta na sala. */
+  readonly porUltimo?: boolean
   readonly marca: PlantaDaCasa
 }
 
@@ -409,7 +412,7 @@ function naGrade(ctx: Contexto, q: QuadroDaPlanta, r: Rascunho, portas: readonly
     marca: { tipo: ctx.pedido.programa.tipo, estrategia, vez: ctx.vez, comodos: comodos.map((c) => ({ ancora: c.ancora, uso: c.comodo.uso })) },
   }
   const faltas = conferirCasa({ planta: semFaltas, grade: ctx.grade, entrada: ctx.pedido.entrada, epoca: programa.epoca, padrao: programa.padrao })
-  return { planta: { ...semFaltas, faltas: faltas.length }, faltas }
+  return { planta: { ...semFaltas, faltas: faltas.length, porUltimo: !aprovadaPeloDono(ctx.pedido.programa, [ctx.caixa.largura, ctx.caixa.altura]) && banheiroEncostaNaSala(comodos, ctx.grade.colunas) }, faltas }
 }
 
 /** O lado da cabana de um cômodo só: a cama de um lado, a mesa do outro e o fogo no meio. */
@@ -589,7 +592,8 @@ function candidata(daCasa: Contexto, estrategia: EstrategiaDaPlanta, espelho: bo
       const portas = porAsPortas(r, o, sorte, p.padrao)
       if (portas === null || lojaNosFundos(r, portas, onde.x) || !valida(r, portas, o, reservas)) return null
       const feita = naGrade(ctx, q, r, portas, p, estrategia, semente)
-      return feita.planta.paredes.some((a) => noVao.has(a)) ? null : feita
+      // O depósito do mercador encosta na loja, sempre (item 16): a planta em que ele ficou longe nem conta.
+      return feita.planta.paredes.some((a) => noVao.has(a)) || feita.faltas.some((f) => f.regra === 'depositoLongeDaLoja') ? null : feita
     },
   }
   const programa = misto ?? (estrategia === 'salao' ? semMesaAParte(pedido.programa) : crescerAteAFolga(vez, pedido.programa))
@@ -621,18 +625,33 @@ function crescerAteAFolga({ ctx, estrategia, q }: CandidataEmObra, p: ProgramaDa
   return atual
 }
 
+/** O que os itens 12 e 13 do conselho pedem de quem desenha a casa; a casa que o dono já aprovou segue como era. */
+function doConselho({ caixa, pedido }: Contexto, p: ProgramaDaCasa): Pick<ContextoDaTentativa, 'comodos' | 'salaDoQuarto' | 'quartoPorQuarto'> {
+  if (aprovadaPeloDono(pedido.programa, [caixa.largura, caixa.altura])) return { comodos: p.comodos }
+  const { salaDoRico, quartoPorQuartoAte } = NUMEROS_DA_CASA
+  const daCozinha = p.comodos.find((c) => c.uso === 'cozinha')?.teto ?? Number.POSITIVE_INFINITY
+  return {
+    comodos: p.comodos.map((c) => ((c.uso === 'biblioteca' || c.uso === 'adega') && c.teto > daCozinha ? { ...c, ideal: Math.min(c.ideal, daCozinha), teto: daCozinha } : c)),
+    ...(p.padrao === 'rico' ? { salaDoQuarto: salaDoRico } : {}),
+    quartoPorQuarto: p.padrao === 'pobre' && p.comodos.filter((c) => c.uso === 'quarto').length <= quartoPorQuartoAte,
+  }
+}
+
 /** A casa em faixas com o programa inteiro, com um cômodo a mais e com cada vez menos; a primeira sem falta ganha. */
 function emFaixas(vez: CandidataEmObra, programa: ProgramaDaCasa, forma?: number): PlantaGerada | null {
   const { ctx, estrategia, q, ex, sorte } = vez
   const { opcoes: o, pedido } = ctx
   let melhor: PlantaGerada | null = null
   const tentar = (p: ProgramaDaCasa): boolean => {
-    const lote = { W: q.W, H: q.H, ex, comodos: p.comodos, opcoes: o, sorte, padrao: p.padrao, jeito: vez.jeito, forma, noVao: vez.colunasNoVao }
+    const lote = { W: q.W, H: q.H, ex, ...doConselho(ctx, p), opcoes: o, sorte, padrao: p.padrao, jeito: vez.jeito, forma, noVao: vez.colunasNoVao }
     const quintal = temQuintalNaSobra(p) ? (casas: number): ComodoDoPrograma | null => quintalDaSobra(p, casas, pedido.opcoes) : undefined
     for (let t = 0; t < TENTATIVAS_EM_FAIXAS && melhor?.faltas !== 0; t += 1) {
       const r = tentarEmFaixas(estrategia, lote, quintal)
       if (r === null) break
-      melhor = aMelhor(melhor, vez.montar(r, p)?.planta ?? null)
+      const feita = vez.montar(r, p)
+      // A cozinha do mercador caía longe da mesa (a loja toma a rua), e a adega da casa moderna, longe da cozinha.
+      const acertada = feita === null || !(p.tipo === 'mercador' || p.epoca === 'moderno') ? feita : acertarPelaRegua(ctx, r, feita, (outro) => vez.montar(outro, p))
+      melhor = aMelhor(melhor, acertada?.planta ?? null)
     }
     return melhor?.faltas === 0
   }
@@ -654,7 +673,7 @@ function nosMoldes(vez: CandidataEmObra, programa: ProgramaDaCasa): PlantaGerada
   const { ctx, estrategia, q, ex, sorte } = vez
   const { opcoes: o, pedido } = ctx
   const tentar = (p: ProgramaDaCasa, vezes: number): PlantaGerada | null => {
-    const doLote = { W: q.W, H: q.H, ex, comodos: p.comodos, opcoes: o, sorte, padrao: p.padrao }
+    const doLote = { W: q.W, H: q.H, ex, comodos: doConselho(ctx, p).comodos, opcoes: o, sorte, padrao: p.padrao }
     // Sem quintal, o lote inteiro; com ele, a fundura da conta e, só se ela não fechar, a seguinte com metade das
     // tentativas (`quintaisDoLote`).
     const quintais = quintaisDoLote(p, q.W, q.H, ex, estrategia, o, pedido.opcoes)
@@ -719,6 +738,7 @@ export function escolherDiferentes(candidatas: readonly PlantaGerada[], o: Opcoe
   for (const faltas of [...new Set(candidatas.map((c) => c.faltas))].sort((a, b) => a - b)) {
     const iguais = candidatas.filter((c) => c.faltas === faltas)
     const ate = faltas === 0 ? o.plantasNaTela : Math.min(o.plantasNaTela, COM_FALTA_ATE)
+    completarCom(escolhidas, iguais.filter((c) => c.porUltimo !== true), ate, o.diferencaMinima, grade)
     completarCom(escolhidas, iguais, ate, o.diferencaMinima, grade)
   }
   completarCom(escolhidas, candidatas.filter((c) => c.faltas === 0), COM_FALTA_ATE, DIFERENCA_DA_SEGUNDA * 100, grade)
@@ -759,7 +779,11 @@ function asDeMaisComodos(escolhidas: PlantaGerada[], boas: readonly PlantaGerada
   // O cômodo de uso misto vale pela sala e pela cozinha.
   const quantos = (c: PlantaGerada): number => c.comodos.length + (c.programa.tipo === 'umComodo' ? 1 : 0)
   const maior = Math.max(0, ...boas.map(quantos))
-  for (let menos = COMODOS_A_MENOS; menos < maior && escolhidas.length < ate; menos += 1) completarCom(escolhidas, boas.filter((c) => quantos(c) >= maior - menos), ate, o.diferencaMinima, grade)
+  for (let menos = COMODOS_A_MENOS; menos < maior && escolhidas.length < ate; menos += 1) {
+    const iguais = boas.filter((c) => quantos(c) >= maior - menos)
+    completarCom(escolhidas, iguais.filter((c) => c.porUltimo !== true), ate, o.diferencaMinima, grade)
+    completarCom(escolhidas, iguais, ate, o.diferencaMinima, grade)
+  }
 }
 
 /** Soma às escolhidas as mais diferentes de `candidatas`, até `ate` plantas; na mesma diferença, a estratégia que falta. */

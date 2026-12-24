@@ -269,7 +269,7 @@ function distanciaDaComida(postos: readonly ComodoPosto[]): number {
 }
 
 /** A sala na medida dos quartos e a soma dos desvios do ideal; `null` = a sala não serve. */
-export function notaDosPostos(postos: readonly ComodoPosto[], corredor: readonly Ret[], casas: number, o: OpcoesResolvidas): number | null {
+export function notaDosPostos(postos: readonly ComodoPosto[], corredor: readonly Ret[], casas: number, o: OpcoesResolvidas, salaDoQuarto = 1): number | null {
   const passagem = [...corredor, ...postos.filter((p) => p.comodo.uso === 'hall').flatMap((p) => p.partes)].reduce((s, q) => s + q.w * q.h, 0) / casas
   let nota = Math.max(0, passagem - PASSAGEM_BOA) * PESO_DA_PASSAGEM + distanciaDaComida(postos) * PESO_DA_COMIDA_LONGE
   let desvios = 0
@@ -287,7 +287,7 @@ export function notaDosPostos(postos: readonly ComodoPosto[], corredor: readonly
     }
   }
   nota += desvios / Math.max(1, postos.length)
-  return quarto > 0 && (sala < quarto || sala > Math.max(idealDaSala, o.salaAteOQuarto * quarto)) ? null : nota
+  return quarto > 0 && (sala < quarto * salaDoQuarto || sala > Math.max(idealDaSala, o.salaAteOQuarto * quarto)) ? null : nota
 }
 
 /** O quintal do lote encosta 3 casas em quem lhe dá porta. */
@@ -400,7 +400,7 @@ function casaSemCorredor(ctx: ContextoDaTentativa, comQuintal: boolean, comp: Co
               p += ls[i]
             })
             const casa: Ret = { x, y: 0, w, h }
-            const nota = notaDosPostos(postos, [], w * h, o)
+            const nota = notaDosPostos(postos, [], w * h, o, ctx.salaDoQuarto)
             if (nota === null || !temPortaParaOQuintal(casa, ctx, postos, porta, (c) => c === sala || c.uso === 'despensa')) continue
             const total = nota + (1 - (w * h) / (W * H)) * PESO_DO_QUINTAL + sorte() * SORTE_DA_MEDIDA
             if (melhor === null || total < melhor.nota) melhor = { nota: total, casa: { casa, postos, passagens: [] } }
@@ -462,7 +462,7 @@ export function casaEmFaixas(estrategia: EstrategiaDaPlanta, ctx: ContextoDaTent
         if (a.ala.comodos[0].uso === 'salaDeEstar') for (let k = 0; k < wc; k += 1) passagens.push(arestaLeste(m.w, dx > 0 ? dx - 1 : wd - 1, m.frente + k))
       }
       if (!temPortaParaOQuintal(casa, ctx, postos, porta, () => false)) continue
-      const nota = notaDosPostos(postos, corredor, m.w * m.h, o)
+      const nota = notaDosPostos(postos, corredor, m.w * m.h, o, ctx.salaDoQuarto)
       const passagem = [...corredor, ...postos.filter((p) => p.comodo.uso === 'hall').flatMap((p) => p.partes)].reduce((s, q) => s + q.w * q.h, 0)
       if (nota === null || passagem > (m.w * m.h * o.corredorMaximo) / 100) continue
       const total = nota + m.nota

@@ -15,6 +15,9 @@ import type { Ret } from './treemap'
  * O desenho: o salão na frente, uma coluna de cômodos de cada lado (ou de um só) e uma fila atrás. A coluna vai até o
  * fundo da casa ou para na fila, que então passa por trás dela. No moderno, onde ninguém passa por um quarto e o banheiro
  * não abre para a sala, um hall de 3x3 no meio da fila de trás leva aos quartos dos lados e ao banheiro atrás dele.
+ *
+ * A casa do mercador (24/12/2026, item 16) é a mesma casa com a ala da loja na coluna da direita, da rua ao fundo: a loja,
+ * onde a porta da rua dá, o depósito colado atrás dela, e a porta da loja para o salão.
  */
 
 /** Onde ficam os cômodos em volta do salão. */
@@ -35,6 +38,9 @@ const FORMAS: readonly FormaDoSalao[] = [
   { esquerda: true, direita: false, fundo: true, servicoDeLado: false },
   { esquerda: true, direita: true, fundo: true, servicoDeLado: false },
 ]
+/** Com loja, a coluna da direita é dela. */
+const FORMAS_COM_LOJA = FORMAS.filter((f) => !f.direita)
+const DA_ALA_DA_LOJA: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['loja', 'deposito', 'armazem'])
 /** A largura das colunas e a fundura da fila de trás. */
 const LADOS = [3, 4, 5, 6, 7] as const
 const SALAO_DE = 4
@@ -115,6 +121,12 @@ function sortearFilas(outros: readonly ComodoDoPrograma[], hall: ComodoDoProgram
   return forma.servicoDeLado
     ? { esquerda: servico, direita: [...daMesa, ...aoLado], fundo: comHall(atras), esquerdaAteOFundo, direitaAteOFundo }
     : { esquerda: [...daMesa, ...aoLado], direita: anexos.length > 0 ? anexos : atras.splice(0, 1), fundo: comHall([...servico.filter((c) => !anexos.includes(c)), ...atras]), esquerdaAteOFundo, direitaAteOFundo }
+}
+
+/** A coluna da direita é a da loja, com o depósito atrás dela: na mesma coluna ou na ponta da fila do fundo. */
+function comAAlaDaLoja(filas: Filas, daLoja: readonly ComodoDoPrograma[], sorte: () => number): Filas {
+  if (sorte() < 0.5) return { ...filas, direita: daLoja, direitaAteOFundo: true }
+  return { ...filas, direita: daLoja.slice(0, 1), fundo: [...filas.fundo, ...daLoja.slice(1)], direitaAteOFundo: false }
 }
 
 interface Medida {
@@ -233,36 +245,40 @@ function quartosNaEntrada(postos: readonly ComodoPosto[], salao: Ret, daRua: num
 export function casaDeSalao(ctx: ContextoDaTentativa, comQuintal: boolean, porta: number): CasaEmFaixas | null {
   const { opcoes: o, sorte } = ctx
   const sala = ctx.comodos.find((c) => c.uso === 'salaDeEstar')
-  // A casa com loja recebe o freguês na loja, e não no salão.
-  if (sala === undefined || ctx.comodos.some((c) => c.uso === 'loja')) return null
+  if (sala === undefined) return null
+  // A casa com loja recebe o freguês na loja, e não no salão; a mercadoria fica atrás dela.
+  const loja = ctx.comodos.find((c) => c.uso === 'loja')
+  const daLoja = loja === undefined ? [] : [loja, ...ctx.comodos.filter((c) => c !== loja && DA_ALA_DA_LOJA.has(c.uso))]
   const comp = comprimentosDe(ctx.comodos, o, porta)
   const { tabela } = o.hierarquiaDeAcesso
   const banho = ctx.comodos.find((c) => c.uso === 'banheiro') ?? null
   // Onde ninguém passa por um quarto (o moderno), o banheiro precisa do hall de dentro.
   const hallDeDentro = tabela?.quarto?.includes('quarto') === true || banho === null ? null : { ...comodoDeCirculacao('hall', o, 0), teto: HALL_DE_DENTRO * HALL_DE_DENTRO }
-  const formas = hallDeDentro === null ? FORMAS : FORMAS.filter((f) => f.fundo)
-  const outros = ctx.comodos.filter((c) => c !== sala && c.uso !== 'hall')
-  const recebe = (de: UsoDoComodo, para: UsoDoComodo): boolean => tabela?.[para]?.includes(de) === true
+  const formas = (loja === undefined ? FORMAS : FORMAS_COM_LOJA).filter((f) => hallDeDentro === null || f.fundo)
+  const outros = ctx.comodos.filter((c) => c !== sala && c.uso !== 'hall' && !daLoja.includes(c))
+  const recebe = (de: UsoDoComodo, para: UsoDoComodo): boolean => tabela?.[para]?.includes(de) === true && !(ctx.quartoPorQuarto === false && de === 'quarto' && para === 'quarto')
   let melhor: { casa: CasaEmFaixas; nota: number } | null = null
   for (let n = 0; n < SORTEIOS; n += 1) {
     const forma = formas[ctx.forma === undefined ? Math.floor(sorte() * formas.length) : ctx.forma % formas.length]
-    const filas = sortearFilas(outros, hallDeDentro, forma, sorte)
+    const doSalao = sortearFilas(outros, hallDeDentro, forma, sorte)
+    const filas = loja === undefined ? doSalao : comAAlaDaLoja(doSalao, daLoja, sorte)
     for (const m of medidas(ctx, sala, filas, hallDeDentro, comQuintal, comp).slice(0, MEDIDAS_POR_SORTEIO)) {
       const w = m.a + m.ws + m.b
       const h = m.hs + m.f
       const lugares = lugaresNoLote(ctx, w, h, comQuintal).filter((x0) => {
         const naPorta = (coluna: number): boolean => ctx.noVao?.has(x0 + coluna) === true
         const daRua = ctx.ex - x0
-        return daRua >= m.a && daRua < m.a + m.ws && ![0, m.a, m.a + m.ws, w].some(naPorta)
+        const [de, ate] = loja === undefined ? [m.a, m.a + m.ws] : [m.a + m.ws, w]
+        return daRua >= de && daRua < ate && ![0, m.a, m.a + m.ws, w].some(naPorta)
       })
       const postos = lugares.length === 0 ? null : porEmVolta(sala, banho, hallDeDentro, filas, m, comp)
       // O salão é o maior cômodo da casa.
-      if (postos === null || (ctx.padrao !== 'pobre' && quartoPequeno(postos)) || postos.some((p) => areaDo(p) > m.ws * m.hs) || semQuemOsReceba(postos, porta, recebe) > 0) continue
-      const pertoDaRua = (x0: number): number => quartosNaEntrada(postos, { x: m.a, y: 0, w: m.ws, h: m.hs }, ctx.ex - x0)
+      if (postos === null || (ctx.padrao !== 'pobre' && quartoPequeno(postos)) || postos.some((p) => p.comodo !== loja && areaDo(p) > m.ws * m.hs) || semQuemOsReceba(postos, porta, recebe) > 0) continue
+      const pertoDaRua = (x0: number): number => loja !== undefined ? 0 : quartosNaEntrada(postos, { x: m.a, y: 0, w: m.ws, h: m.hs }, ctx.ex - x0)
       const [{ x, perto }] = embaralhar(lugares, sorte).map((x0) => ({ x: x0, perto: pertoDaRua(x0) })).sort((p, q) => p.perto - q.perto)
       const casa: Ret = { x, y: 0, w, h }
       if (!temPortaParaOQuintal(casa, ctx, postos, porta, (c) => c === sala)) continue
-      const nota = notaDosPostos(postos, [], w * h, o)
+      const nota = notaDosPostos(postos, [], w * h, o, ctx.salaDoQuarto)
       if (nota === null) continue
       const total = nota + m.nota + quartosNaRua(postos) * PESO_DO_QUARTO_NA_RUA + perto
       if (melhor === null || total < melhor.nota) melhor = { nota: total, casa: { casa, postos, passagens: [] } }

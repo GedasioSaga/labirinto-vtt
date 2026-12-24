@@ -49,6 +49,10 @@ export interface ContextoDaTentativa {
   readonly noVao?: ReadonlySet<number>
   /** Qual das formas da casa de salão (`casaDeSalao.ts`); ausente = a sorte escolhe. */
   readonly forma?: number
+  /** Quantas vezes o maior quarto a sala tem, no mínimo; ausente = 1. */
+  readonly salaDoQuarto?: number
+  /** `false` = nenhum quarto só por dentro de outro (item 13 do conselho); ausente = como a tabela de acesso deixa. */
+  readonly quartoPorQuarto?: boolean
 }
 
 interface Regiao {
