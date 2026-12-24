@@ -413,8 +413,11 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
         }
       }
       if (fila.length === 0) return false
-      // Primeiro o que ainda não tem nada; depois o que está velho há mais tempo.
-      fila.sort((a, b) => a.pintadoEm - b.pintadoEm)
+      // Primeiro o que ainda não tem nada, do meio da tela para fora; depois o que está velho há mais tempo.
+      const meioC = (daVista.c0 + daVista.c1) / 2
+      const meioL = (daVista.l0 + daVista.l1) / 2
+      const doMeio = (b: Bloco): number => Math.hypot(b.coluna - meioC, b.linha - meioL)
+      fila.sort((a, b) => (a.pintadoEm === b.pintadoEm ? doMeio(a) - doMeio(b) : a.pintadoEm - b.pintadoEm))
       let faltou = false
       let pintou = false
       let comecou = false

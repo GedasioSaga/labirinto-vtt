@@ -16,6 +16,7 @@ import { criarParesDoEditor } from '../paresDoEditor'
 import { criarLugarDeBaixo, lugaresDaCena, NO_EDITOR, type LugaresDaCena } from './lugarDaPeca'
 import { novasMedidas, publicarMedidas, type MedidasDasSombras } from './medidas'
 import { porNoTapete } from './noTapete'
+import { criarGastoDaSombra } from './orcamento'
 import { criarSombraDoChao, type CenaDoChao, type SombraDoChao } from './sombraDoChao'
 import { telhadosDaCena, type TelhadoNaCena } from './telhadosDaCena'
 
@@ -51,8 +52,6 @@ export interface SombrasNoEditor {
   destruir(): void
 }
 
-/** Quanto do quadro a pintura dos blocos pode gastar. */
-export const ORCAMENTO_DO_QUADRO_MS = 5
 /**
  * Imagem com a casa menor que isto, em px (a miniatura de um mapa de mais de 64 casas): sai sem a sombra, que ali teria
  * 1 ou 2 px. Pintada na hora e no mapa inteiro, ela parava o app do mestre de 2 a 4 s por miniatura (24/12/2026).
@@ -106,6 +105,7 @@ export function criarSombrasNoEditor(ctx: ContextoDasSombrasNoEditor): SombrasNo
   const chao = camadaDeSombra('sombrasDoChao')
   const fichas = camadaDeSombra('sombrasDasFichas')
   const medidas = novasMedidas()
+  const gastar = criarGastoDaSombra()
   const filtrar = criarFiltro()
   const doPalco = criarSombraDoChao({ pedir: ctx.pedir, medidas, aoMedir: () => publicarMedidas(ctx.el, medidas) })
   chao.addChild(doPalco.no)
@@ -144,7 +144,7 @@ export function criarSombrasNoEditor(ctx: ContextoDasSombrasNoEditor): SombrasNo
         porNoTapete(chao.parent, doPalco, false)
         return
       }
-      if (doPalco.pintar(vista, ORCAMENTO_DO_QUADRO_MS)) ctx.pedir()
+      if (gastar((ms) => doPalco.pintar(vista, ms))) ctx.pedir()
       porNoTapete(chao.parent, doPalco, doPalco.temTapete())
     },
     desenharJa(mapa, quadro, escala = 1) {
