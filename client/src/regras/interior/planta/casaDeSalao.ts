@@ -82,8 +82,10 @@ function sortearFilas(outros: readonly ComodoDoPrograma[], hall: ComodoDoProgram
   const anexos = outros.filter((c) => ANEXOS_DE_TRABALHO.has(c.uso))
   // A cozinha no meio da comida guardada: as duas encostam nela.
   const guardada = embaralhar(de('despensa', 'adega', 'porao'), sorte)
-  const [antes, depois] = partir(guardada, sorte() < 0.5 ? 0 : 1)
-  const servico = [...antes, ...de('cozinha'), ...depois, ...anexos]
+  // A oficina vem na frente, na parede da rua, colada na cozinha (24/12/2026): atrás dela, ela só dava no quintal.
+  const oficina = de('oficina')
+  const [antes, depois] = partir(guardada, sorte() < 0.5 || oficina.length > 0 ? 0 : 1)
+  const servico = [...oficina, ...antes, ...de('cozinha'), ...depois, ...anexos.filter((c) => c.uso !== 'oficina')]
   const mesa = de('jantar')
   // O banho do lado do quarto do casal, que é quem abre para ele.
   const quartos = embaralhar(de('quarto'), sorte).sort((a, b) => Number(b.variante.startsWith('casal')) - Number(a.variante.startsWith('casal')))

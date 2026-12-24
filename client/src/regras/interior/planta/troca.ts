@@ -47,7 +47,7 @@ export function trocarParaOAcesso(r: Rascunho, o: OpcoesResolvidas, padrao: Padr
   const usos = r.comodos.map((p) => p.comodo)
   const violacoes = (): number => violacoesDeAcesso(usos, ligacoes, entrada, padrao, o.hierarquiaDeAcesso).length
   let atual = violacoes()
-  if (atual === 0) return r
+  if (atual === 0) return comODepositoNaLoja(r, o, ligacoes, usos, violacoes)
   const trocaveis = r.comodos.map((_, k) => k).filter((k) => !fixo(usos[k]) && r.comodos[k].partes.length === 1)
   let deLado = 0
   const feitas = new Set<number>()
@@ -72,5 +72,24 @@ export function trocarParaOAcesso(r: Rascunho, o: OpcoesResolvidas, padrao: Padr
     atual = melhor.v
   }
   if (atual > 0) return null
-  return { ...r, comodos: r.comodos.map((p, k) => (p.comodo === usos[k] ? p : { comodo: usos[k], partes: p.partes })) }
+  return comODepositoNaLoja(r, o, ligacoes, usos, violacoes)
+}
+
+/**
+ * O rascunho com os usos trocados, e o depósito no retângulo colado à loja quando há um que serve aos dois e a hierarquia
+ * segue fechada (24/12/2026): a mercadoria atravessava a casa. Sem troca que sirva, o depósito fica onde estava.
+ */
+function comODepositoNaLoja(r: Rascunho, o: OpcoesResolvidas, ligacoes: readonly LigacaoDaPlanta[], usos: ComodoDoPrograma[], violacoes: () => number): Rascunho {
+  const loja = usos.findIndex((u) => u.uso === 'loja')
+  const i = usos.findIndex((u) => u.uso === 'deposito')
+  const naLoja = (k: number): boolean => ligacoes.some((l) => (l.a === loja && l.b === k) || (l.b === loja && l.a === k))
+  if (loja >= 0 && i >= 0 && r.comodos[i].partes.length === 1 && !naLoja(i)) {
+    for (let j = 0; j < usos.length; j += 1) {
+      if (j === i || j === loja || fixo(usos[j]) || !naLoja(j) || !cabe(usos[i], r.comodos[j], o) || !cabe(usos[j], r.comodos[i], o)) continue
+      ;[usos[i], usos[j]] = [usos[j], usos[i]]
+      if (violacoes() === 0) break
+      ;[usos[i], usos[j]] = [usos[j], usos[i]]
+    }
+  }
+  return usos.every((u, k) => u === r.comodos[k].comodo) ? r : { ...r, comodos: r.comodos.map((p, k) => (p.comodo === usos[k] ? p : { comodo: usos[k], partes: p.partes })) }
 }

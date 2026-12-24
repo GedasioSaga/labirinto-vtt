@@ -28,6 +28,9 @@ export type RegraDaCasa =
   | 'semBanheiro'
   | 'lojaLongeDaRua'
   | 'ruaForaDoSalao'
+  | 'salaSemCorredor'
+  | 'depositoLongeDaLoja'
+  | 'oficinaSemRua'
   | 'semOBasico'
 
 export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
@@ -46,6 +49,9 @@ export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
   semBanheiro: 'casa moderna sem banheiro',
   lojaLongeDaRua: 'a loja nos fundos: o freguês atravessa a casa para chegar nela',
   ruaForaDoSalao: 'na casa de salão, a porta da rua dá em outro cômodo',
+  salaSemCorredor: 'da sala não se vai ao corredor sem passar por outro cômodo',
+  depositoLongeDaLoja: 'a mercadoria atravessa a casa do depósito até a loja',
+  oficinaSemRua: 'a oficina sem parede para abrir a porta da rua',
   semOBasico: 'casa sem a sala, a cozinha ou nenhum quarto',
 }
 
@@ -71,6 +77,8 @@ export const NUMEROS_DA_CASA = {
   corredorEmLinha: 8,
   /** Regra 6: a cozinha até tantas casas andadas de onde se come, e a despensa até tantas da cozinha (9 m; PALPITE). */
   pertoAte: 6,
+  /** A porta da oficina para a rua e uma casa de parede de cada lado. */
+  beiraDaOficina: 3,
   /** Regra 7: a porta do quarto a pelo menos tantas casas andadas da porta da rua (PALPITE). */
   quartoLongeDaRua: 4,
   /** A casa moderna pobre a partir de tantas casas tem banheiro; a média e a rica, sempre. */
@@ -154,6 +162,15 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
   const naRua = inicio !== undefined && (inicio === loja || (usos[inicio] === 'hall' && vizinhos[inicio].has(loja)))
   if (loja >= 0 && !naRua) saida.push({ regra: 'lojaLongeDaRua', uso: 'loja', numero: 0 })
   if (planta.estrategia === 'salao' && inicio !== sala) saida.push({ regra: 'ruaForaDoSalao', numero: 0 })
+  // Item 10 do conselho dos cômodos. A oficina abre na parede de fora, fora do quintal (`portasDeFora.ts`), e pede 3 casas dela.
+  const abre = (a: UsoDoComodo, b: UsoDoComodo): boolean => usos.some((u, k) => u === a && [...vizinhos[k]].some((v) => usos[v] === b))
+  // Na casa do mercador o corredor sai da loja, e a sala abre para ela: ali não há volta.
+  if (sala >= 0 && loja < 0 && usos.includes('corredor') && !abre('salaDeEstar', 'corredor')) saida.push({ regra: 'salaSemCorredor', numero: 0 })
+  if (loja >= 0 && usos.includes('deposito') && !abre('deposito', 'loja')) saida.push({ regra: 'depositoLongeDaLoja', uso: 'deposito', numero: 0 })
+  usos.forEach((uso, k) => {
+    const deFora = uso === 'oficina' ? maiorBeira(planta.comodos[k].casas, grade) : N.beiraDaOficina
+    if (deFora < N.beiraDaOficina) saida.push({ regra: 'oficinaSemRua', uso, numero: deFora })
+  })
   const andado = andarDe(planta, grade, [entrada.casa])
   usos.forEach((uso, k) => {
     if (uso !== 'quarto') return
@@ -183,6 +200,17 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
   }
   if (epoca === 'moderno' && !usos.includes('banheiro') && (padrao !== 'pobre' || total >= N.banheiroDoPobreAPartirDe)) saida.push({ regra: 'semBanheiro', numero: total })
   return saida
+}
+
+/** Quantas casas seguidas do cômodo encostam na parede de fora, no melhor lado dele. */
+function maiorBeira(casas: readonly number[], { colunas, linhas, dentro }: GradeDaPlanta): number {
+  const naRua = (c: number, l: number): boolean => c < 0 || l < 0 || c >= colunas || l >= linhas || dentro[l * colunas + c] !== 1
+  let maior = 0
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    const n = casas.filter((i) => naRua((i % colunas) + dx, Math.floor(i / colunas) + dy)).length
+    maior = Math.max(maior, n)
+  }
+  return maior
 }
 
 function paresDaAresta(dono: ReadonlyMap<number, number>, colunas: number, chave: number): [number | undefined, number | undefined] {

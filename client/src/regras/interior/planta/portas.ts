@@ -132,7 +132,7 @@ interface Estado {
 }
 
 /** Tenta pôr a porta entre `a` e `b` num dos trechos; `true` = posta. */
-function porNoPar(r: Rascunho, trechos: readonly Trecho[], a: number, b: number, paredes: readonly number[], e: Estado, o: OpcoesResolvidas, sorte: () => number): boolean {
+function porNoPar(r: Rascunho, trechos: readonly Trecho[], a: number, b: number, paredes: readonly number[], e: Estado, o: OpcoesResolvidas, sorte: () => number, serve: (abertas: ReadonlySet<number>) => boolean = () => true): boolean {
   const quarto = r.comodos[a].comodo.uso === 'quarto' || r.comodos[b].comodo.uso === 'quarto'
   // Na casa de salão, a porta do quintal fica em frente à da rua: a passagem de porta a porta (24/12/2026).
   const passagem = r.estrategia === 'salao' && [a, b].some((k) => r.comodos[k].comodo.uso === 'quintal') && [a, b].includes(r.dono[r.ex])
@@ -144,6 +144,7 @@ function porNoPar(r: Rascunho, trechos: readonly Trecho[], a: number, b: number,
       const vs = arestas.flatMap((x) => pontas(r.W, x))
       if (vs.some((v) => e.vertices.has(v))) continue
       if (quarto && o.quartoNaoVistoDaRua && vistaDaRua(r, paredes, e.abertas, arestas)) continue
+      if (!serve(new Set([...e.abertas, ...arestas]))) continue
       e.portas.push({ arestas, a, b, aberta: false })
       for (const v of vs) e.vertices.add(v)
       for (const x of arestas) e.abertas.add(x)
@@ -226,6 +227,7 @@ export function porAsPortas(r: Rascunho, o: OpcoesResolvidas, sorte: () => numbe
     espalhar(melhor.para)
   }
   if (ligado.some((l) => l === 0)) return null
+  portasQueFaltam(r, viz, paredes, e, o, sorte)
   segundasPortas(r, viz, paredes, e, o, sorte, padrao)
   return e.portas.map((p) => ({ ...p, aberta: nasceAberta(r.comodos[p.a].comodo, r.comodos[p.b].comodo, o) }))
 }
@@ -243,6 +245,21 @@ const nasceAberta = (a: ComodoDoPrograma, b: ComodoDoPrograma, o: OpcoesResolvid
 
 /** A mesma planta com todas as portas de dentro fechadas (a chave da tela desligada): as paredes não mudam. */
 export const comAsPortasFechadas = (planta: PlantaGerada): PlantaGerada => ({ ...planta, portas: planta.portas.map((p) => (p.aberta ? { ...p, aberta: false } : p)) })
+
+/** Os pares que abrem um para o outro sempre que se encostam: da sala se vai aos quartos, e a mercadoria vai do depósito à loja. */
+const PARES_COM_PORTA: readonly (readonly [UsoDoComodo, UsoDoComodo])[] = [['salaDeEstar', 'corredor'], ['deposito', 'loja']]
+
+/** A porta de um par que se encosta e que a árvore ligou por outro caminho (24/12/2026, o conselho dos cômodos). */
+function portasQueFaltam(r: Rascunho, viz: Map<number, Trecho[]>, paredes: readonly number[], e: Estado, o: OpcoesResolvidas, sorte: () => number): void {
+  const uso = (k: number): UsoDoComodo => r.comodos[k].comodo.uso
+  const juntos = new Set([...e.portas.map((p) => chaveDoPar(p.a, p.b)), ...[...r.passagens].map((p) => casasDaAresta(r.W, p)).map(([i, j]) => chaveDoPar(r.dono[i], r.dono[j]))])
+  for (const [k, trechos] of viz) {
+    const { a, b } = trechos[0]
+    if (juntos.has(k) || !PARES_COM_PORTA.some(([u, v]) => (uso(a) === u && uso(b) === v) || (uso(a) === v && uso(b) === u))) continue
+    const quartos = e.portas.filter((q) => uso(q.a) === 'quarto' || uso(q.b) === 'quarto')
+    porNoPar(r, trechos, a, b, paredes, e, o, sorte, (abertas) => !o.quartoNaoVistoDaRua || !quartos.some((q) => vistaDaRua(r, paredes, abertas, q.arestas)))
+  }
+}
 
 /** A segunda porta: só entre cômodos de fora do privado, e só se encurta o caminho de alguém em `ATALHO_MINIMO`. */
 function segundasPortas(r: Rascunho, viz: Map<number, Trecho[]>, paredes: readonly number[], e: Estado, o: OpcoesResolvidas, sorte: () => number, padrao: PadraoDaZona): void {
