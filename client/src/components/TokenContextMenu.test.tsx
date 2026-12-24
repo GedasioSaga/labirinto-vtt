@@ -1,6 +1,8 @@
 import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createEmptyMap } from '../lib/mapFactory'
+import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import { ComSaida } from './grimorio/ComSaida'
 import { SAIDA_DO_POP_MS } from './grimorio/comum'
@@ -60,12 +62,14 @@ describe('TokenContextMenu', () => {
   // Mudou de propósito: o token com ficha ganhou "Vida›" e "Abrir ficha" no 9949ec1ed (25/11), "Condições›" no
   // 30578cf39 (E4b) e "Enviar para perto de›" no a2dcb5ff7 (26/11), entre a mensagem e o "Enviar para cena›".
   const DA_FICHA = ['Vida›', 'Condições›', 'Abrir ficha', 'Enviar para perto de›', 'Rastro›']
+  // Desde 24/12/2026 o "Ligar ficha›" também está aqui: era só no menu dos outros tokens.
+  const DEPOIS = ['Enviar para cena›', 'Ligar ficha›']
 
   it('diz em qual token o mestre clicou e oferece Congelar e Enviar mensagem, com o foco no primeiro', () => {
     abrir()
     expect(container.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('Token: Aira')
     expect(container.querySelector('.lb-tokenmenu__titulo')?.textContent).toBe('Aira')
-    expect(itens()).toEqual(['Congelar', 'Enviar mensagem…', ...DA_FICHA, 'Enviar para cena›'])
+    expect(itens()).toEqual(['Congelar', 'Enviar mensagem…', ...DA_FICHA, ...DEPOIS])
     expect(document.activeElement).toBe(item('Congelar'))
   })
 
@@ -109,12 +113,32 @@ describe('TokenContextMenu', () => {
     act(() => Array.from(container.querySelectorAll('button')).find((b) => b.textContent === 'Enviar')?.click())
     expect(useToastStore.getState().toasts.at(-1)?.text).toBe('Aira recebe a mensagem ao voltar')
     abrir({ onMensagem: undefined })
-    expect(itens()).toEqual(['Congelar', ...DA_FICHA, 'Enviar para cena›'])
+    expect(itens()).toEqual(['Congelar', ...DA_FICHA, ...DEPOIS])
   })
 
   it('dois jogadores no mesmo token: uma mensagem para cada, pelo nome', () => {
     abrir({ jogadores: [AIRA, { playerId: 'p-bia', name: 'Bia' }] })
-    expect(itens()).toEqual(['Congelar', 'Mensagem para Aira…', 'Mensagem para Bia…', ...DA_FICHA, 'Enviar para cena›'])
+    expect(itens()).toEqual(['Congelar', 'Mensagem para Aira…', 'Mensagem para Bia…', ...DA_FICHA, ...DEPOIS])
+  })
+
+  it('sem ficha ligada, o motivo fica escrito uma vez embaixo dos apagados, e "Ligar ficha" abre ali, pelo ponteiro e pelas setas', () => {
+    const token = { id: 'aira-1', characterId: null, name: 'Aira', x: 32, y: 32, size: 1, image: null }
+    act(() => useMapStore.getState().loadMap({ ...createEmptyMap('map_vale', 'Vale', 10, 10, 64), tokens: [token, { ...token, id: 'lobo', name: 'Lobo', x: 96 }] }))
+    abrir()
+    const motivos = () => Array.from(container.querySelectorAll('.lb-menusel__motivo')).map((p) => p.textContent)
+    expect(motivos().filter((texto) => texto === 'Ligue uma ficha primeiro, em Ligar ficha.')).toHaveLength(1)
+    for (const rotulo of ['Vida›', 'Condições›', 'Abrir ficha']) {
+      expect(item(rotulo).getAttribute('aria-disabled')).toBe('true')
+      expect(document.getElementById(item(rotulo).getAttribute('aria-describedby') ?? '')?.textContent).toBe('Ligue uma ficha primeiro, em Ligar ficha.')
+    }
+
+    const submenu = () => container.querySelector('[role="menu"][aria-label="Ligar ficha ao token"]')
+    act(() => item('Ligar ficha›').click())
+    expect(submenu()).not.toBeNull()
+    abrir()
+    act(() => item('Ligar ficha›').focus())
+    act(() => void document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
+    expect(submenu()).not.toBeNull()
   })
 
   it('Esc fecha sem mudar nada', () => {

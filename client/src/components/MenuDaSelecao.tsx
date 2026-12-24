@@ -9,16 +9,16 @@ import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { comportaFechada, ehComporta } from '../lib/agua/comporta'
 import { ehMovelDoChao } from '../lib/mobilia'
 import { aceitaTresQuartos, movelEmTresQuartos, tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
-import { personagensAtivos, useAdventureStore } from '../stores/adventureStore'
+import { useAdventureStore } from '../stores/adventureStore'
 import { enviarParaCena } from '../stores/enviarParaCena'
 import { comFichaPropriaNasCopias } from '../stores/fichaPropriaDoToken'
-import { desligarFichaDosTokens, ligarFichaAosTokens } from '../stores/ligarFichaNoToken'
+import { desligarFichaDosTokens } from '../stores/ligarFichaNoToken'
 import { useMapStore } from '../stores/mapStore'
+import { ItemLigarFicha } from './ItemLigarFicha'
 import { ItensDaAparenciaDaFicha, type AparenciaAberta } from './ItensDaAparenciaDaFicha'
 import { ItensRapidosDaFicha, type RapidoAberto } from './ItensRapidosDaFicha'
 import { ItemDoRastro } from './rastro/ItemDoRastro'
 import { SubmenuDeCenas } from './SubmenuDeCenas'
-import { SubmenuLigarFicha } from './SubmenuLigarFicha'
 import type { ComSaidaFilho } from './grimorio/ComSaida'
 import './MenuDaSelecao.css'
 
@@ -138,7 +138,6 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
   const [cenasAbertas, setCenasAbertas] = useState<{ focar: boolean } | null>(null)
   // "Ligar ficha ›" aberto; `focar` = abriu pelo teclado.
   const [fichasAbertas, setFichasAbertas] = useState<{ focar: boolean } | null>(null)
-  const personagens = useAdventureStore(personagensAtivos)
   const fichaRef = useRef<HTMLButtonElement | null>(null)
   const desligarRef = useRef<HTMLButtonElement | null>(null)
   // "Mudar ficha ›", "Aura ›" ou "Moldura ›" aberto (um token só na seleção).
@@ -308,16 +307,6 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
     setRapidoAberto(null)
     setRastroAberto(null)
     setFichasAbertas({ focar })
-  }
-
-  const fecharFichas = () => {
-    setFichasAbertas(null)
-    fichaRef.current?.focus()
-  }
-
-  const ligar = (personagemId: string) => {
-    void ligarFichaAosTokens(personagemId, fichas)
-    onClose()
   }
 
   const desligar = () => {
@@ -612,36 +601,13 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
               onSair={onClose}
             />
           )}
-          <button
-            ref={fichaRef}
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            className="lb-portamenu__item lb-menusel__pai"
-            aria-haspopup="menu"
-            aria-expanded={fichasAbertas !== null}
-            onPointerEnter={(event) => {
-              event.currentTarget.focus()
-              if (fichasAbertas === null) abrirFichas(false)
-            }}
-            onClick={() => abrirFichas(true)}
-          >
-            <span>{fichas.length > 1 ? `Ligar ficha aos ${fichas.length}` : 'Ligar ficha'}</span>
-            <span className="lb-menusel__seta" aria-hidden="true">
-              ›
-            </span>
-          </button>
-          {fichasAbertas !== null && (
-            <SubmenuLigarFicha
-              personagens={personagens}
-              quantos={fichas.length}
-              ancora={fichaRef.current}
-              focar
-              onEscolher={ligar}
-              onFechar={fecharFichas}
-              onSair={onClose}
-            />
-          )}
+          <ItemLigarFicha
+            tokenIds={fichas}
+            aberto={fichasAbertas}
+            onAbrir={(aberto) => (aberto === null ? setFichasAbertas(null) : abrirFichas(aberto.focar))}
+            itemRef={fichaRef}
+            onClose={onClose}
+          />
           <button
             ref={desligarRef}
             type="button"

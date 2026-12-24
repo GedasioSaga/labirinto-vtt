@@ -4,6 +4,7 @@ import { opcoesDoEnvio } from '../lib/enviarParaCena'
 import { useAdventureStore } from '../stores/adventureStore'
 import { enviarParaCena } from '../stores/enviarParaCena'
 import { useToastStore } from '../stores/toastStore'
+import { ItemLigarFicha } from './ItemLigarFicha'
 import { ItensDaAparenciaDaFicha, type AparenciaAberta } from './ItensDaAparenciaDaFicha'
 import { ItensRapidosDaFicha, type RapidoAberto } from './ItensRapidosDaFicha'
 import { ItemDoRastro } from './rastro/ItemDoRastro'
@@ -59,6 +60,8 @@ export function mensagemDoTokenFeedback(name: string, delivery: PlayerNoteDelive
  * "Enviar para cena ›" abre ao lado as outras cenas do mapa (`SubmenuDeCenas`):
  * o token vai ao pino de chegada de lá e a tela do jogador vai junto
  * (`stores/enviarParaCena.ts`), num passo do Ctrl+Z.
+ * "Ligar ficha ›" (24/12/2026), o mesmo do menu da seleção: sem ficha, a vida,
+ * as condições e a ficha ficam apagadas, e o motivo aponta este item.
  * "Mudar ficha ›" e "Aura ›" (pedido de 14/11/2026), embaixo: os mesmos do
  * menu da seleção (`ItensDaAparenciaDaFicha`), porque no token de jogador o
  * botão direito abre ESTE menu.
@@ -75,6 +78,8 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
   // "Enviar para cena ›" aberto; `focar` = abriu pelo teclado.
   const [cenasAbertas, setCenasAbertas] = useState<{ focar: boolean } | null>(null)
   const cenaRef = useRef<HTMLButtonElement | null>(null)
+  const [ligarAberto, setLigarAberto] = useState<{ focar: boolean } | null>(null)
+  const ligarRef = useRef<HTMLButtonElement | null>(null)
   // "Mudar ficha ›", "Aura ›" ou "Moldura ›" aberto.
   const [aparenciaAberta, setAparenciaAberta] = useState<AparenciaAberta | null>(null)
   const formaRef = useRef<HTMLButtonElement | null>(null)
@@ -127,42 +132,32 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
     onClose()
   }
 
-  const abrirCenas = (focar: boolean) => {
-    setAparenciaAberta(null)
-    setRapidoAberto(null)
-    setRastroAberto(null)
-    if (envio.motivo === null) setCenasAbertas({ focar })
-  }
-
-  /** "Mudar ficha ›" e "Aura ›": abrir um fecha os outros submenus. */
-  const abrirAparencia = (aberta: AparenciaAberta | null) => {
-    if (aberta !== null) {
-      setCenasAbertas(null)
-      setRapidoAberto(null)
-      setRastroAberto(null)
-    }
-    setAparenciaAberta(aberta)
-  }
-
-  /** "Vida ›": abrir fecha os outros submenus. */
-  const abrirRapido = (aberto: RapidoAberto | null) => {
-    if (aberto !== null) {
-      setCenasAbertas(null)
-      setAparenciaAberta(null)
-      setRastroAberto(null)
-    }
-    setRapidoAberto(aberto)
-  }
-
   /** O ponteiro chegou num item sem submenu: todos os submenus fecham. */
   const fecharSubmenus = () => {
     setCenasAbertas(null)
+    setLigarAberto(null)
     setAparenciaAberta(null)
     setRapidoAberto(null)
     setRastroAberto(null)
   }
 
-  /** "Rastro ›": abrir fecha os outros submenus. */
+  /** Um submenu por vez: abrir um fecha os outros. */
+  const abrirCenas = (focar: boolean) => {
+    fecharSubmenus()
+    if (envio.motivo === null) setCenasAbertas({ focar })
+  }
+  const abrirLigar = (aberto: { focar: boolean } | null) => {
+    if (aberto !== null) fecharSubmenus()
+    setLigarAberto(aberto)
+  }
+  const abrirAparencia = (aberta: AparenciaAberta | null) => {
+    if (aberta !== null) fecharSubmenus()
+    setAparenciaAberta(aberta)
+  }
+  const abrirRapido = (aberto: RapidoAberto | null) => {
+    if (aberto !== null) fecharSubmenus()
+    setRapidoAberto(aberto)
+  }
   const abrirRastro = (aberto: { focar: boolean } | null) => {
     if (aberto !== null) fecharSubmenus()
     setRastroAberto(aberto)
@@ -202,7 +197,7 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
     // Nenhuma tecla do menu vale como atalho do editor (Esc largaria a seleção, setas moveriam o token).
     event.stopPropagation()
     if (escrevendoPara !== null) return
-    const list = [...itemRefs.current.slice(0, items.length), vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, rastroRef.current, cenaRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((el): el is HTMLButtonElement => el !== null)
+    const list = [...itemRefs.current.slice(0, items.length), vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, rastroRef.current, cenaRef.current, ligarRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((el): el is HTMLButtonElement => el !== null)
     const current = list.findIndex((el) => el === document.activeElement)
     const focusAt = (index: number) => {
       event.preventDefault()
@@ -226,6 +221,9 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
         } else if (document.activeElement === rastroRef.current) {
           event.preventDefault()
           abrirRastro({ focar: true })
+        } else if (document.activeElement === ligarRef.current) {
+          event.preventDefault()
+          abrirLigar({ focar: true })
         }
         return
       case 'ArrowDown':
@@ -322,6 +320,7 @@ export function TokenContextMenu({ tokenId, tokenName, x, y, congelado, onCongel
               onSair={onClose}
             />
           )}
+          <ItemLigarFicha tokenIds={[tokenId]} aberto={ligarAberto} onAbrir={abrirLigar} itemRef={ligarRef} onClose={onClose} />
           <ItensDaAparenciaDaFicha tokenId={tokenId} aberta={aparenciaAberta} onAbrir={abrirAparencia} formaRef={formaRef} auraRef={auraRef} molduraRef={molduraRef} onClose={onClose} />
         </>
       )}

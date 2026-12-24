@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type RefObject } from 'react'
+import { useId, useRef, type KeyboardEvent, type RefObject } from 'react'
 import { alvosParaPerto } from '../lib/enviarParaPerto'
 import { pisoDe } from '../lib/pisos'
 import { fichasComVidaDosTokens } from '../lib/vidaPeloMenu'
@@ -41,7 +41,7 @@ export interface ItensRapidosDaFichaProps {
   onClose: () => void
 }
 
-export const MOTIVO_SEM_FICHA_LIGADA = 'Ligue uma ficha primeiro.'
+const MOTIVO_SEM_FICHA_LIGADA = 'Ligue uma ficha primeiro, em Ligar ficha.'
 const MOTIVO_FICHA_FORA_DA_LISTA = 'A ficha ligada não está mais na lista de Personagens.'
 const MOTIVO_SEM_OUTRO_TOKEN = 'Não há outro token neste mapa.'
 const MOTIVO_SEM_VIDA_NO_SISTEMA = 'O sistema de RPG desta aventura não tem vida com máximo.'
@@ -59,6 +59,9 @@ const MOTIVO_FICHA_SEM_VIDA = 'A ficha não tem vida com máximo.'
  * (`stores/enviarParaPerto.ts`), num passo do Ctrl+Z. Serve ao menu
  * da seleção (`MenuDaSelecao`) e ao do token de jogador (`TokenContextMenu`):
  * vale para NPC e para ficha de jogador.
+ *
+ * O item apagado tem o motivo escrito embaixo (24/12/2026; no `title` ninguém o lia), uma vez só para os seguidos que
+ * param pelo mesmo motivo.
  */
 export function ItensRapidosDaFicha({ tokenIds, aberto, onAbrir, vidaRef, abrirRef, pertoRef, condicoesRef, onPassar, onClose }: ItensRapidosDaFichaProps) {
   const refPropria = useRef<HTMLButtonElement | null>(null)
@@ -153,6 +156,19 @@ export function ItensRapidosDaFicha({ tokenIds, aberto, onAbrir, vidaRef, abrirR
     onClose()
   }
 
+  const idDosMotivos = useId()
+  const motivos = [motivoDaVida, motivoDasCondicoes, motivoDeAbrir, motivoDoPerto]
+  const idDoMotivo = (motivo: string | null) => (motivo === null ? undefined : `${idDosMotivos}-${motivos.lastIndexOf(motivo)}`)
+  /** O motivo do item, se ele é o último dos que param por isso. */
+  const motivoEmbaixo = (indice: number) => {
+    const motivo = motivos[indice]
+    return motivo !== null && motivos.lastIndexOf(motivo) === indice ? (
+      <p id={idDoMotivo(motivo)} className="lb-menusel__motivo">
+        {motivo}
+      </p>
+    ) : null
+  }
+
   return (
     <>
       <button
@@ -164,7 +180,7 @@ export function ItensRapidosDaFicha({ tokenIds, aberto, onAbrir, vidaRef, abrirR
         aria-haspopup="dialog"
         aria-expanded={aberto?.qual === 'vida'}
         aria-disabled={motivoDaVida !== null}
-        title={motivoDaVida ?? undefined}
+        aria-describedby={idDoMotivo(motivoDaVida)}
         onPointerEnter={(event) => {
           event.currentTarget.focus()
           if (aberto?.qual !== 'vida') abrirVida(false)
@@ -185,6 +201,7 @@ export function ItensRapidosDaFicha({ tokenIds, aberto, onAbrir, vidaRef, abrirR
           ›
         </span>
       </button>
+      {motivoEmbaixo(0)}
       {aberto?.qual === 'vida' && motivoDaVida === null && recurso !== null && (
         <SubmenuDaVida fichas={fichas} nomeDoRecurso={recurso.nome} naBatalha={naBatalha} ancora={vidaRef.current} onAplicar={aplicar} onFechar={fecharVida} />
       )}
@@ -197,7 +214,7 @@ export function ItensRapidosDaFicha({ tokenIds, aberto, onAbrir, vidaRef, abrirR
         aria-haspopup="dialog"
         aria-expanded={aberto?.qual === 'condicoes'}
         aria-disabled={motivoDasCondicoes !== null}
-        title={motivoDasCondicoes ?? undefined}
+        aria-describedby={idDoMotivo(motivoDasCondicoes)}
         onPointerEnter={(event) => {
           event.currentTarget.focus()
           if (aberto?.qual !== 'condicoes') abrirCondicoes(false)
@@ -213,6 +230,7 @@ export function ItensRapidosDaFicha({ tokenIds, aberto, onAbrir, vidaRef, abrirR
           ›
         </span>
       </button>
+      {motivoEmbaixo(1)}
       {aberto?.qual === 'condicoes' && motivoDasCondicoes === null && <SubmenuDeCondicoes fichas={daLista} ancora={condRef.current} onFechar={fecharCondicoes} onPos={onClose} />}
       <button
         ref={abrirRef}
@@ -221,7 +239,7 @@ export function ItensRapidosDaFicha({ tokenIds, aberto, onAbrir, vidaRef, abrirR
         tabIndex={-1}
         className="lb-portamenu__item lb-menusel__pai"
         aria-disabled={motivoDeAbrir !== null}
-        title={motivoDeAbrir ?? undefined}
+        aria-describedby={idDoMotivo(motivoDeAbrir)}
         onPointerEnter={(event) => {
           event.currentTarget.focus()
           onPassar()
@@ -231,6 +249,7 @@ export function ItensRapidosDaFicha({ tokenIds, aberto, onAbrir, vidaRef, abrirR
       >
         <span className="lb-menusel__nome">{daLista.length > 1 && paraAbrir !== undefined ? `Abrir ficha de ${paraAbrir.nome.trim() || 'Personagem sem nome'}` : 'Abrir ficha'}</span>
       </button>
+      {motivoEmbaixo(2)}
       <button
         ref={pertoRef}
         type="button"
@@ -240,7 +259,7 @@ export function ItensRapidosDaFicha({ tokenIds, aberto, onAbrir, vidaRef, abrirR
         aria-haspopup="menu"
         aria-expanded={aberto?.qual === 'perto'}
         aria-disabled={motivoDoPerto !== null}
-        title={motivoDoPerto ?? undefined}
+        aria-describedby={idDoMotivo(motivoDoPerto)}
         onPointerEnter={(event) => {
           event.currentTarget.focus()
           if (aberto?.qual !== 'perto') abrirPerto(false)
@@ -253,6 +272,7 @@ export function ItensRapidosDaFicha({ tokenIds, aberto, onAbrir, vidaRef, abrirR
           ›
         </span>
       </button>
+      {motivoEmbaixo(3)}
       {aberto?.qual === 'perto' && motivoDoPerto === null && (
         <SubmenuPertoDe alvos={alvos} pisoAtivo={pisoAtivo} comPisos={comPisos} ancora={pertoRef.current} onEscolher={mandarParaPerto} onFechar={fecharPerto} onSair={onClose} />
       )}

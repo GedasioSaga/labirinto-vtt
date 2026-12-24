@@ -2,6 +2,7 @@
 // Um teste por controle, só de cliques, com o app inteiro do mestre a 1280x720 e uma jogadora na mesa:
 // 1) SONS: a sala fechada, a tela em que o som não tocou (com quem, até ela clicar) e o Repetir trocado no meio do som.
 // 2) SOL: escolher um período no botão Luz prende a cena; ele e o Período do Grupo dizem isso e a soltam ali.
+// 3) TOKEN DE JOGADOR sem ficha: o botão direito diz o que falta embaixo dos itens apagados e liga a ficha ali.
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts); o áudio sai do disco de mentira do mestre e do `/sons/<id>` da
 // sala. Nenhum setState nem store direto.
@@ -13,6 +14,7 @@ import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { bibliotecaDeSonsVazia, comEfeitoNovo, serializarBiblioteca } from '../src/lib/sons/biblioteca'
 import type { MapData, Token } from '../src/types/map'
+import { naTela } from './helpers/corNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui, type RedeDeMentira } from './helpers/lanDeMentira'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 
@@ -223,4 +225,38 @@ test('Sol: escolher um período prende a cena, e o botão Luz e o Grupo dizem is
   await expect(mestre.getByRole('radiogroup', { name: 'Ajustar' })).toBeVisible()
   await expect(mestre.getByRole('radiogroup', { name: 'Período fixo' })).toHaveCount(0)
   await foto(mestre, '2-ambiente-da-cena')
+})
+
+test('Token de jogador sem ficha: o botão direito diz o que falta e liga a ficha ali', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(240_000)
+  const rede = await abrirAMesa(mestre)
+  const ana = await aAnaEntra(mestre, rede, browser, baseURL)
+  const menu = mestre.getByRole('menu', { name: `Token: ${LARA.name}` })
+  const botaoDireito = async (): Promise<void> => {
+    const { x, y } = await naTela(mestre, LARA.x, LARA.y)
+    await mestre.mouse.click(x, y, { button: 'right' })
+    await expect(menu).toBeVisible()
+  }
+
+  await botaoDireito()
+  const motivo = menu.getByText('Ligue uma ficha primeiro, em Ligar ficha.')
+  await expect(motivo, 'o motivo aparece uma vez para os três').toHaveCount(1)
+  for (const item of ['Vida', 'Condições', 'Abrir ficha']) await expect(menu.getByRole('menuitem', { name: item })).toHaveAttribute('aria-disabled', 'true')
+  await cabeNaPagina(motivo)
+  const caixa = await menu.boundingBox()
+  expect((caixa?.y ?? -1) >= 0 && (caixa?.y ?? 0) + (caixa?.height ?? 0) <= TELA.height, 'o menu cabe na altura da tela').toBe(true)
+  await foto(mestre, '3-menu-sem-ficha')
+
+  await menu.getByRole('menuitem', { name: 'Ligar ficha' }).click()
+  await foto(mestre, '3-menu-ligar-ficha')
+  await mestre.getByRole('menu', { name: 'Ligar ficha ao token' }).getByRole('menuitem', { name: /Lara Vento/ }).click()
+  await expect(menu).toHaveCount(0)
+
+  await botaoDireito()
+  await expect(motivo, 'com ficha, o aviso sai').toHaveCount(0)
+  await expect(menu.getByRole('menuitem', { name: 'Vida' })).toContainText('80/100')
+  await expect(menu.getByRole('menuitem', { name: 'Abrir ficha' })).toHaveAttribute('aria-disabled', 'false')
+  await expect(menu).toHaveCSS('opacity', '1')
+  await foto(mestre, '3-menu-com-ficha')
+  await foto(ana, '3-tela-da-ana')
 })
