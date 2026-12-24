@@ -51,7 +51,17 @@ const PASSAGEM = 0.75
 /** Sem lugar com o corredor inteiro, o grupo tenta com esta parte dele (0,6 casa = 0,9 m). */
 const APERTO = 0.8
 /** A medida de cada modelo, um pouco melhor que a da régua (`regua/tabela.ts`: 0,35 e 0,2; a taverna 0,25 e 0,15). */
-const MEDIDA: Readonly<Record<string, { readonly vazio: number; readonly ocupado: number }>> = {
+interface MedidaDoMeio {
+  readonly vazio: number
+  readonly ocupado: number
+  /** O corredor em volta do grupo solto, quando não é a `PASSAGEM`. */
+  readonly passagem?: number
+  /** Só a partir de tantas casas; e sem os consertos, que são de sala de gente. */
+  readonly desde?: number
+}
+const MEDIDA: Readonly<Record<string, MedidaDoMeio>> = {
+  // Fileiras no meio só no depósito grande, com o corredor da mercadoria (`deposito.md`, DE-4); o de até 56 casas tem o meio livre.
+  deposito: { vazio: 0.3, ocupado: 0.17, passagem: 1.1, desde: 56 },
   loja: { vazio: 0.33, ocupado: 0.17 }, cozinha: { vazio: 0.33, ocupado: 0.22 }, taverna: { vazio: 0.235, ocupado: 0.165 }, salaDeEstar: { vazio: 0.33, ocupado: 0.215 },
 }
 /** Quanto a quantidade aperta o vazio e enche o chão. */
@@ -84,13 +94,13 @@ export function comOMeioDaSala(g: GradeDaSala, pecas: readonly PecaPosta[], o: P
   const receitas = RECEITAS_DO_MEIO[o.modeloId]
   const medida = MEDIDA[o.modeloId]
   const cx = contextoDaGrade(g)
-  if (receitas === undefined || medida === undefined || cx === null || g.divisa !== undefined || o.ajuste?.ligado === false || pecas.length === 0) return [...pecas]
+  if (receitas === undefined || medida === undefined || g.dentro.reduce((n, d) => n + d, 0) < (medida.desde ?? 0) || cx === null || g.divisa !== undefined || o.ajuste?.ligado === false || pecas.length === 0) return [...pecas]
   const quanto = DA_QUANTIDADE[o.quantidade ?? 'media']
   const alvo = { vazio: (o.ajuste?.vazio ?? medida.vazio) * quanto.vazio, ocupado: (o.ajuste?.ocupado ?? medida.ocupado) * quanto.ocupado, giro: GIRO_DO_COMODO * quanto.vazio }
   const k = chaoDa(g)
   const sorte = sorteioDaSemente(o.semente * 7919 + SEMENTE_DO_MEIO)
   const epoca = o.epoca ?? EPOCA_PADRAO
-  let atuais = o.ajuste?.consertos === false ? [...pecas] : comOsConsertos(g, cx, k, pecas, { modeloId: o.modeloId, epoca, fixos: o.fixos, sorte })
+  let atuais = o.ajuste?.consertos === false || medida.desde !== undefined ? [...pecas] : comOsConsertos(g, cx, k, pecas, { modeloId: o.modeloId, epoca, fixos: o.fixos, sorte })
   const cena: CenaDoMeio = {
     epoca, padrao: o.padrao ?? PADRAO_PADRAO, variante: o.variante ?? 'base', enfeites: o.enfeites !== false, sorte,
     quantas: (tipo) => atuais.filter((p) => p.tipo === tipo).length,
@@ -99,7 +109,7 @@ export function comOMeioDaSala(g: GradeDaSala, pecas: readonly PecaPosta[], o: P
   /** O vazio em que nada coube: não volta a ser tentado, e o seguinte entra no lugar dele. */
   const semLugar: Ret[] = []
   let semParede = false
-  const passagem = o.ajuste?.passagem ?? PASSAGEM
+  const passagem = o.ajuste?.passagem ?? medida.passagem ?? PASSAGEM
   for (let n = 0; n < Math.max(TENTATIVAS, (g.colunas * g.linhas) / CASAS_POR_TENTATIVA); n += 1) {
     const em = cobertoPor(g, k, atuais, o.fixos)
     const m = medir(k, em)

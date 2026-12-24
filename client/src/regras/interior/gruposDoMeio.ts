@@ -124,6 +124,35 @@ function conversa(c: CenaDoMeio): GrupoDoMeio {
   return { id: base.id, pecas: c.enfeites && c.quantas('tapete') === 0 ? [{ tipo: 'tapete', x: 0, y: 0, costas: 'norte' }, ...base.pecas] : base.pecas }
 }
 
+/** O monte de uma mercadoria só (`deposito.md`, DE-5), solto no meio: `colunas` x `linhas` peças juntas. */
+function monte(tipo: TipoMobilia, colunas: number, linhas: number): GrupoDoMeio {
+  const p = medida(tipo, 'norte')
+  const pecas = Array.from({ length: colunas * linhas }, (_, n): PecaDoGrupo => ({
+    tipo, x: ((n % colunas) - (colunas - 1) / 2) * (p.w + COLADA), y: (Math.floor(n / colunas) - (linhas - 1) / 2) * (p.h + COLADA), costas: 'norte',
+  }))
+  return { id: `monte:${tipo}`, pecas }
+}
+
+/** A pilha grande com duas coisas miúdas iguais coladas em cada lado: é ela que segura o monte no meio da sala. */
+function pilhaCom(pilha: TipoMobilia, dosLados: readonly [TipoMobilia, TipoMobilia]): GrupoDoMeio {
+  const m = medida(pilha, 'norte')
+  const pecas = dosLados.flatMap((tipo, k): PecaDoGrupo[] => {
+    const a = medida(tipo, 'norte')
+    const x = (k === 0 ? -1 : 1) * (m.w / 2 + COLADA + a.w / 2)
+    return [-1, 1].map((lado) => ({ tipo, x, y: (lado * (a.h + COLADA)) / 2, costas: 'norte' }))
+  })
+  return { id: `pilha:${dosLados.join()}`, pecas: [{ tipo: pilha, x: 0, y: 0, costas: 'norte' }, ...pecas] }
+}
+
+/** O corredor entre duas fileiras do mesmo depósito, em casas: passa quem carrega um saco (`deposito.md`, DE-2). */
+const ENTRE_FILEIRAS = 1.1
+/** Duas fileiras paralelas com o corredor entre elas. */
+function duasFileiras(a: GrupoDoMeio, b: GrupoDoMeio): GrupoDoMeio {
+  const fundo = (g: GrupoDoMeio, lado: -1 | 1): number => Math.max(...g.pecas.map((p) => lado * p.y + medida(p.tipo, p.costas).h / 2))
+  const [sobe, desce] = [fundo(a, 1) + ENTRE_FILEIRAS / 2, fundo(b, -1) + ENTRE_FILEIRAS / 2]
+  return { id: `${a.id}+${b.id}`, pecas: [...a.pecas.map((p) => ({ ...p, y: p.y - sobe })), ...b.pecas.map((p) => ({ ...p, y: p.y + desce }))] }
+}
+
 /** Uma peça só, de costas na parede. */
 const daParede = (tipo: TipoMobilia): GrupoDoMeio => ({ id: `parede:${tipo}`, pecas: [{ tipo, x: 0, y: 0, costas: 'norte' }], naParede: true })
 
@@ -212,11 +241,36 @@ const SALA_NA_PAREDE: readonly TipoMobilia[] = ['estanteDeLivros', 'aparador', '
 /** A casa pobre guarda o mantimento na sala (`sala-de-estar.md` §2, A). */
 const SALA_POBRE_NA_PAREDE: readonly TipoMobilia[] = ['sacosDeGrao', 'barril', 'bancoCorrido', 'caixa']
 
+const DESPENSAS = ['despensa', 'poraoDeRaizes']
+const ARMAZENS = ['base', 'armazemDoMercador']
+/** O que cada depósito grande amontoa no meio, em blocos do mesmo tipo com o corredor em volta (`deposito.md`, DE-4, DE-5 e DE-12). */
+const DEPOSITO: readonly ReceitaDoMeio[] = [
+  { variantes: ARMAZENS, vezes: 1, monta: () => ilha('estantes', ['prateleiraDeDeposito'], 2) },
+  { variantes: ARMAZENS, vezes: 1, monta: () => ilha('estantes', ['prateleiraDeDeposito'], 1) },
+  { ...MODERNO, variantes: ARMAZENS, vezes: 2, monta: () => monte('paletesDeMadeira', 3, 2) },
+  { ...MODERNO, variantes: ARMAZENS, vezes: 2, monta: () => monte('paletesDeMadeira', 2, 2) },
+  { variantes: ARMAZENS, vezes: 1, monta: () => pilhaCom('pilhaDeCaixas', ['barril', 'caixa']) },
+  { variantes: ARMAZENS, vezes: 1, monta: () => monte('pilhaDeCaixas', 2, 1) },
+  // A despensa e o porão grandes: a estante de duas faces no meio e o mantimento em montes.
+  { variantes: DESPENSAS, vezes: 1, monta: () => duasFileiras(ilha('potes', ['prateleiraDePotes'], 2), pilhaCom('pilhaDeCaixas', ['barril', 'sacosDeGrao'])) },
+  { variantes: DESPENSAS, vezes: 1, monta: () => duasFileiras(ilha('estantes', ['prateleiraDeDeposito'], 1), pilhaCom('pilhaDeCaixas', ['barril', 'caixa'])) },
+  { variantes: DESPENSAS, vezes: 1, monta: () => ilha('potes', ['prateleiraDePotes'], 2) },
+  { variantes: DESPENSAS, vezes: 1, monta: () => ilha('estantes', ['prateleiraDeDeposito'], 1) },
+  { variantes: DESPENSAS, vezes: 1, monta: () => pilhaCom('pilhaDeCaixas', ['barril', 'sacosDeGrao']) },
+  { variantes: DESPENSAS, vezes: 1, monta: () => monte('sacosEmPilha', 2, 1) },
+  // A adega: a fileira dupla de barris deitados, com as cabeças para os dois corredores, e a mesa de provar (`adega.md` §2, B e C).
+  { variantes: ['adega'], vezes: 1, monta: () => ilha('barris', ['barrisDeitados'], 2) },
+  { variantes: ['adega'], vezes: 1, monta: () => ilha('barris', ['barrisDeitados'], 1) },
+  { variantes: ['adega'], vezes: 1, monta: (c) => (c.quantas('mesaRedonda') > 0 ? null : mesaCom('prova', 'mesaRedonda', 'banqueta', { norte: 1, sul: 1 })) },
+  { variantes: ['adega'], vezes: 1, monta: () => pilhaCom('pilhaDeCaixas', ['barril', 'barril']) },
+]
+
 /** As receitas de cada modelo: os grupos soltos e, depois, o que fecha a parede. Modelo fora daqui fica como o arranjo o deixou. */
 export const RECEITAS_DO_MEIO: Readonly<Partial<Record<string, readonly ReceitaDoMeio[]>>> = {
   loja: [...LOJA, ...LOJA_NA_PAREDE.map((t) => ({ vezes: t === 'prateleiraDeDeposito' ? 2 : 1, monta: () => daParede(t) }))],
   cozinha: [...COZINHA, ...COZINHA_NA_PAREDE.map((t) => ({ vezes: t === 'armario' ? 2 : 1, monta: () => daParede(t) }))],
   taverna: [...TAVERNA, ...TAVERNA_NA_PAREDE.map((t) => ({ vezes: t === 'barril' ? 2 : 1, monta: () => daParede(t) }))],
+  deposito: DEPOSITO,
   salaDeEstar: [...SALA_DE_ESTAR, ...SALA_NA_PAREDE.map((t) => ({ vezes: 1, monta: () => daParede(t) })), ...SALA_POBRE_NA_PAREDE.map((t): ReceitaDoMeio => ({ ...MEDIEVAL, padroes: ['pobre'], vezes: 1, monta: () => daParede(t) }))],
 }
 
