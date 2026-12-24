@@ -8,7 +8,7 @@ import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from '../regras/interior/salasDeProva.fixture'
 import { casaPlanejada, type PortaDaRua } from '../regras/interior/planta/casaPlanejada.fixture'
 import type { PlantaGerada } from '../regras/interior/planta/gerador'
-import type { PedidoDaPlantaNaCasa } from './mapa/plantaNaCasa'
+import { comAsPortasDaPlanta, type PedidoDaPlantaNaCasa } from './mapa/plantaNaCasa'
 import type { MapData, Wall } from '../types/map'
 
 /**
@@ -142,6 +142,9 @@ describe('planta da casa na store', () => {
     const portasAbertas = (): number => paredesDaPlanta(s().map).filter((w) => w.door?.open === true).length
     expect(abertas.length).toBeGreaterThan(0)
     expect(portasAbertas()).toBe(abertas.length)
+    // A trancada e a secreta que estão abertas ficam abertas: são escolha do mestre.
+    const comSegredo = { ...fechada, walls: fechada.walls.map((w, i) => (w.planta === undefined || w.door === null ? w : { ...w, door: { ...w.door, open: true, locked: i % 2 === 0, secret: i % 2 === 1 } })) }
+    expect(comAsPortasDaPlanta(comSegredo, SALA, 'todas', false)).toBe(comSegredo)
     expect(s().abrirPortasDaPlanta(SALA, 'todas', false)).toBe(true)
     expect(portasAbertas()).toBe(0)
     // Fechar as paredes e as portas não vira "parede que você mudou": o Tirar leva a planta inteira.

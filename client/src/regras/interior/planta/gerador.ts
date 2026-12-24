@@ -25,6 +25,11 @@ export type GradeDaPlanta = Pick<GradeDaSala, 'colunas' | 'linhas' | 'dentro'>
 export interface EntradaDaPlanta {
   readonly casa: number
   readonly lado: Lado
+  /**
+   * As arestas da grade (chaves de `arestaDaGrade`) em que uma parede terminaria no vão de uma porta de fora
+   * (`vaoDaPorta.ts`): nenhuma planta as usa. Ausente = a porta está alinhada com as casas.
+   */
+  readonly noVao?: readonly number[]
 }
 
 export interface PedidoDaPlanta {
@@ -381,6 +386,7 @@ function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boole
     for (let y = 0; y < q.H; y += 1) for (let x = 0; x < q.W; x += 1) local[y * q.W + x] = pedido.reservas[daPlantaAGrade(q, x, y)] === 1 ? 1 : 0
     reservas = local
   }
+  const noVao = new Set(pedido.entrada.noVao)
   const sorte = mulberry32(semente)
   const precisa = q.W * q.H - circulacaoEstimada(estrategia, q.W, q.H, o)
   // Cresce até a folga dos tetos, na ordem da fila (P5.1: os quartos a mais, a lista, os anexos até 40%; nunca repete).
@@ -408,7 +414,8 @@ function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boole
         if (r === null) continue
         const portas = porAsPortas(r, o, sorte, p.padrao)
         if (portas === null || !valida(r, portas, o, reservas)) continue
-        return naGrade(ctx, q, r, portas, p, estrategia, semente)
+        const planta = naGrade(ctx, q, r, portas, p, estrategia, semente)
+        if (!planta.paredes.some((a) => noVao.has(a))) return planta
       }
     }
     return null

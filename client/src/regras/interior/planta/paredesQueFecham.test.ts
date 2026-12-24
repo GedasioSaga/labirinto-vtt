@@ -6,16 +6,18 @@ import { sorteioDaSemente } from '../arranjo'
 import { doMundoAoQuadro, doQuadroAoMundo, gradeDaSala, noQuadro, type GradeDaSala, type MapaDaGrade } from '../gradeDaSala'
 import { retangulo, salaDeProva, type EstiloDaParedeDeProva } from '../salasDeProva.fixture'
 import { ladoDaPorta, portaPrincipal } from '../zonas'
-import { fecharAsParedes, temFresta } from './fecharAsParedes'
+import { estadoDasParedes, fecharAsParedes, temFresta } from './fecharAsParedes'
 import { candidatasDaCasa, type PlantaGerada } from './gerador'
 import { paredesDaPlanta } from './paredes'
 import { programaDaCasa } from './programa'
+import { arestasNoVaoDasPortas } from './vaoDaPorta'
 
 /*
  * AS PAREDES FECHAM (24/12/2026; o dono: "as paredes elas não fecham, fica sempre aberto"). A casa do mapa quase nunca
  * tem um número inteiro de casas: a planta parava na última casa inteira e o resto virava uma fresta à direita e
  * embaixo. A régua daqui não usa a conta do conserto: ponta solta é a que não encosta em nenhuma outra parede, e fresta
- * é o olho (o `computeVisibility` da jogadora) no meio de um cômodo de portas fechadas chegar a outro.
+ * é o olho (o `computeVisibility` da jogadora) no meio de um cômodo de portas fechadas chegar a outro. O conferente
+ * achou no mesmo dia: na casa que ENCOLHE o conserto sumia com a parede, e a divisória terminava no vão da porta da rua.
  */
 
 const CASAS = 300
@@ -26,12 +28,18 @@ const PAREDES: readonly (EstiloDaParedeDeProva | undefined)[] = [undefined, { ma
 const ENCOSTA = 0.5
 /** O olho vê o corpo da própria parede: o ponto alcançado volta isto, em px, antes de perguntar de que cômodo é. */
 const VOLTA_DO_RAIO = 4
+/** Quanto a casa encolhe depois de dividida, em casas. */
+const ENCOLHE = [0.3, 0.5, 0.6, 1, 1.7]
+/** Menos que isto dentro da casa, em casas, a parede conta como da rua. */
+const QUASE_TODA_NA_RUA = 0.05
 
 interface CasaQuebrada {
   readonly nome: string
   readonly mapa: MapaDaGrade
   readonly grade: GradeDaSala
   readonly planta: PlantaGerada
+  /** Em todas as candidatas: as pontas de parede da planta que caem no vão da porta da rua. */
+  readonly noVao: number
   /** As paredes de fora, as mais as da planta. */
   readonly walls: readonly Wall[]
 }
@@ -55,12 +63,14 @@ function casaQuebrada(k: number): CasaQuebrada | null {
   const lado = ladoDaPorta(grade, principal.ancora)
   const programa = programaDaCasa('familia', EPOCAS[k % 2], PADROES[k % 3], grade.dentro.reduce((n, v) => n + v, 0))
   if (lado === undefined || programa === null) return null
-  const { candidatas } = candidatasDaCasa(grade, { entrada: { casa: principal.ancora, lado }, programa, vez: 1 + (k % 5), estrategias: ['corredorReto'] })
+  const { candidatas } = candidatasDaCasa(grade, { entrada: { casa: principal.ancora, lado, noVao: arestasNoVaoDasPortas(grade) }, programa, vez: 1 + (k % 5), estrategias: ['corredorReto'] })
   const planta = candidatas[0]
   if (planta === undefined) return null
   let n = 0
   const { paredes } = paredesDaPlanta(grade, planta, sala.salaId, () => `planta-${(n += 1)}`)
-  return { nome: sala.nome, mapa: sala.mapa, grade, planta, walls: [...sala.mapa.walls, ...paredes] }
+  const daRua = sala.mapa.walls.filter((w) => w.door !== null)
+  const noVao = candidatas.reduce((soma, c) => soma + paredesDaPlanta(grade, c, sala.salaId, () => 'candidata').paredes.flatMap((w) => [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]).filter((p) => daRua.some((d) => noVaoDe(p, d))).length, 0)
+  return { nome: sala.nome, mapa: sala.mapa, grade, planta, noVao, walls: [...sala.mapa.walls, ...paredes] }
 }
 
 function distancia(p: RegionPoint, w: Wall): number {
@@ -68,6 +78,43 @@ function distancia(p: RegionPoint, w: Wall): number {
   const dy = w.y2 - w.y1
   const t = Math.max(0, Math.min(1, ((p.x - w.x1) * dx + (p.y - w.y1) * dy) / (dx * dx + dy * dy)))
   return Math.hypot(p.x - (w.x1 + t * dx), p.y - (w.y1 + t * dy))
+}
+
+/** O ponto está na porta, a mais de 2 px dos dois batentes. */
+const noVaoDe = (p: RegionPoint, porta: Wall): boolean =>
+  distancia(p, porta) <= ENCOSTA && Math.hypot(p.x - porta.x1, p.y - porta.y1) > 2 && Math.hypot(p.x - porta.x2, p.y - porta.y2) > 2
+
+/**
+ * A casa que ENCOLHEU pela direita depois de dividida: só a parede que atravessa a de fora muda, e só na ponta da rua. A
+ * que ficou inteira na rua, e a porta, ficam como estavam. Devolve quantas saíram diferentes disso.
+ */
+function erradasAoEncolher(casa: CasaQuebrada, quanto: number): number {
+  const { lado } = casa.grade
+  const direita = Math.max(...casa.mapa.regions[0].points.map((p) => p.x))
+  const beira = direita - quanto * lado
+  const aperta = (w: Wall): Wall => ({ ...w, x1: Math.min(w.x1, beira), x2: Math.min(w.x2, beira) })
+  const menor: MapaDaGrade = {
+    ...casa.mapa,
+    regions: casa.mapa.regions.map((r) => ({ ...r, points: r.points.map((p) => ({ ...p, x: Math.min(p.x, beira) })) })),
+    walls: casa.walls.map((w) => (w.planta === undefined ? aperta(w) : w)).filter((w) => Math.hypot(w.x2 - w.x1, w.y2 - w.y1) > 1),
+  }
+  const depois = fecharAsParedes(menor, 'sala')
+  let erradas = temFresta(depois, 'sala') ? 1 : 0
+  const conta = { compridas: 0, naRua: 0 }
+  for (const w of menor.walls) {
+    if (w.planta === undefined) continue
+    const agora = depois.walls.find((x) => x.id === w.id)
+    const esquerda = Math.min(w.x1, w.x2)
+    const passa = Math.max(w.x1, w.x2) > beira + 0.01 * lado
+    const entra = esquerda < beira - QUASE_TODA_NA_RUA * lado
+    const corta = passa && entra && w.door === null
+    if (corta) conta.compridas += 1
+    else if (passa) conta.naRua += 1
+    const x = (v: number): number => (corta && v > beira ? beira : v)
+    if (agora === undefined || Math.abs(agora.x1 - x(w.x1)) > ENCOSTA || Math.abs(agora.x2 - x(w.x2)) > ENCOSTA || agora.y1 !== w.y1 || agora.y2 !== w.y2) erradas += 1
+  }
+  const aviso = estadoDasParedes(menor, 'sala')
+  return erradas + (aviso.compridas === conta.compridas && aviso.naRua === conta.naRua && aviso.curtas === 0 ? 0 : 1)
 }
 
 /** As pontas das paredes da planta que não encostam em nenhuma outra parede. */
@@ -141,8 +188,8 @@ describe('as paredes da planta fecham', () => {
   it(`${CASAS} casas de tamanho quebrado: nenhuma ponta solta, nenhuma fresta para o olho, e o conserto fecha a casa de antes`, { timeout: 240_000 }, () => {
     let casas = 0
     let quebradas = 0
-    const nasce = { soltas: 0, frestas: 0, casas: [] as string[] }
-    const conserto = { semBotao: 0, soltas: 0, frestas: 0, mudouAInteira: 0, aumentada: 0 }
+    const nasce = { soltas: 0, frestas: 0, noVao: 0, casas: [] as string[] }
+    const conserto = { semBotao: 0, soltas: 0, frestas: 0, mudouAInteira: 0, travada: 0, aumentada: 0, encolhida: 0, puxada: 0 }
     for (let k = 0; casas < CASAS && k < CASAS * 2; k += 1) {
       const casa = casaQuebrada(k)
       if (casa === null) continue
@@ -151,6 +198,7 @@ describe('as paredes da planta fecham', () => {
       const f = frestas(casa, casa.walls)
       nasce.soltas += s
       nasce.frestas += f
+      nasce.noVao += casa.noVao
       if (s + f > 0) nasce.casas.push(casa.nome)
 
       // A CASA DE ANTES: a mesma, com as pontas da sobra de volta à última casa inteira, como a planta punha até hoje.
@@ -175,6 +223,10 @@ describe('as paredes da planta fecham', () => {
       conserto.soltas += pontasSoltas(fechada.walls)
       conserto.frestas += frestas(casa, fechada.walls)
 
+      // A parede travada ou invisível é escolha do mestre: o botão não a estica.
+      const presa = { ...mapa, walls: antes.map((w, n) => (w.planta === undefined ? w : { ...w, ...(n % 2 === 0 ? { locked: true } : { hidden: true }) })) }
+      if (fecharAsParedes(presa, 'sala') !== presa) conserto.travada += 1
+
       // A casa que cresceu 2,3 casas para baixo depois de dividida: as paredes de dentro vão atrás.
       const baixo = Math.max(...casa.mapa.regions[0].points.map((p) => p.y))
       if (casa.grade.quadro.giro !== 0) continue
@@ -185,10 +237,19 @@ describe('as paredes da planta fecham', () => {
         walls: casa.walls.map((w) => (w.planta !== undefined ? w : { ...w, y1: desce({ y: w.y1 }).y, y2: desce({ y: w.y2 }).y })),
       }
       conserto.aumentada += pontasSoltas(fecharAsParedes(maior, 'sala').walls)
+
+      conserto.encolhida += erradasAoEncolher(casa, ENCOLHE[k % ENCOLHE.length])
+      // A parede que o mestre puxou 1 casa para a rua volta à de fora, inteira.
+      const direita = Math.max(...casa.mapa.regions[0].points.map((p) => p.x))
+      const alvo = casa.walls.find((w) => w.planta !== undefined && w.door === null && Math.abs(w.x2 - direita) < 1 && w.x1 < w.x2 - casa.grade.lado / 2)
+      if (alvo === undefined) continue
+      const puxado = { ...casa.mapa, walls: casa.walls.map((w) => (w === alvo ? { ...w, x2: w.x2 + casa.grade.lado } : w)) }
+      const voltou = fecharAsParedes(puxado, 'sala').walls.find((w) => w.id === alvo.id)
+      if (voltou === undefined || Math.abs(voltou.x2 - alvo.x2) > ENCOSTA || voltou.x1 !== alvo.x1) conserto.puxada += 1
     }
     expect(casas).toBe(CASAS)
     expect(quebradas).toBeGreaterThan(CASAS * 0.8)
-    expect(nasce).toEqual({ soltas: 0, frestas: 0, casas: [] })
-    expect(conserto).toEqual({ semBotao: 0, soltas: 0, frestas: 0, mudouAInteira: 0, aumentada: 0 })
+    expect(nasce).toEqual({ soltas: 0, frestas: 0, noVao: 0, casas: [] })
+    expect(conserto).toEqual({ semBotao: 0, soltas: 0, frestas: 0, mudouAInteira: 0, travada: 0, aumentada: 0, encolhida: 0, puxada: 0 })
   })
 })

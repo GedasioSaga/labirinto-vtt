@@ -59,9 +59,13 @@ export const PORTAS_ABERTAS = 'Sala, cozinha e corredor de porta aberta'
 export const DICA_DAS_PORTAS = 'Quarto, banheiro, despensa e o resto nascem de porta fechada. Desligada, todas nascem.'
 export const FECHAR_AS_PORTAS = 'Fechar as portas de dentro'
 
-/** A casa já dividida com parede que não chega na de fora (`ParedesQueNaoFecham.tsx`). */
+/** A casa já dividida com parede que não chega na de fora, ou que passa dela (`ParedesQueNaoFecham.tsx`). */
 export const FECHAR_AS_PAREDES = 'Fechar as paredes'
 export const PAREDES_ABERTAS = 'Alguma parede de dentro não chega na parede de fora: dá para ver e passar pela fresta.'
+export const PAREDES_COMPRIDAS = 'Alguma parede de dentro passa da parede de fora.'
+export const PAREDES_CURTAS_E_COMPRIDAS = 'Umas paredes de dentro não chegam na parede de fora, e outras passam dela.'
+export const paredesNaRua = (n: number): string =>
+  n === 1 ? 'Uma parede da planta está do lado de fora da casa: arraste para dentro ou apague.' : `${n} paredes da planta estão do lado de fora da casa: arraste para dentro ou apague.`
 export const PAREDES_FECHADAS = 'Paredes fechadas. Os cômodos e os móveis ficaram como estavam.'
 
 export const DESENHANDO = 'Desenhando as plantas desta casa…'

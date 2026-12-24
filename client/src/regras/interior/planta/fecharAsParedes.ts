@@ -1,23 +1,28 @@
 import type { Region, RegionPoint, Wall } from '../../../types/map'
-import type { MapaDaGrade } from '../gradeDaSala'
-import { ateAParedeDeFora, cruzaEm, ladosDoContorno, PASSOU_DA_PAREDE, type Reta } from './encontroDasParedes'
+import { noPoligono, type MapaDaGrade } from '../gradeDaSala'
+import { ateAParedeDeFora, cruzaEm, ladosDoContorno, PAREDE_DO_CONTORNO, PASSOU_DA_PAREDE, type Reta } from './encontroDasParedes'
 import { assinaturaDaParede } from './paredes'
 
 /*
  * "FECHAR AS PAREDES" (24/12/2026): o conserto da casa que foi dividida antes de as paredes nascerem fechadas, ou que
  * mudou de tamanho depois de dividida. Só anda a PONTA da parede que sobrou solta, na reta dela, até a parede de fora; a
- * que passou da casa encolhida volta até ela. Nada mais muda: nem a planta, nem os móveis, nem a parede que o mestre
- * mexeu e já encosta noutra. Nunca roda sozinho: quem chama é o botão da ficha, que só aparece quando há o que fechar.
+ * que passou da casa encolhida volta até ela, e só pela ponta que está na rua. Nada mais muda: nem a planta, nem os
+ * móveis, nem a parede que o mestre mexeu e já encosta noutra. Nunca roda sozinho: quem chama é o botão da ficha.
+ *
+ * O que fica como está, e o aviso conta (`naRua`): a parede inteira na rua, a de que sobraria um toco, a porta e a parede
+ * travada ou invisível que passam da casa. Encurtar qualquer uma delas sumiria com o que o mestre pôs.
  *
  * Ponta solta é a que não encosta em NENHUMA outra parede. A boca do corredor (a passagem sem parede) não é ponta solta:
  * ali sempre chega a parede do lado. E a porta nunca é esticada: a ponta solta dela é um pedaço de parede que o mestre
- * apagou para abrir o cômodo.
+ * apagou para abrir o cômodo. A travada e a invisível também não: são escolha dele.
  */
 
 /** A ponta encosta noutra parede até esta distância, em casas. */
 const ENCOSTA = 0.01
 /** Menos que isto, em casas, é sempre a sobra da casa quebrada; daí em diante, só a casa que aumentou de tamanho. */
 const UMA_CASA = 0.999
+/** Com menos que isto dentro da casa, em casas, a parede é da rua: encurtada, sobraria um toco. */
+const TOCO = 0.05
 
 type Ponta = 'a' | 'b'
 type Acerto = Partial<Record<Ponta, RegionPoint>>
@@ -51,11 +56,26 @@ function ladoDe(p: RegionPoint, contorno: readonly Reta[]): number {
   return melhor
 }
 
-/** O que falta acertar em cada parede da planta desta casa, por id. Vazio = a casa está fechada. */
-function acertosDaCasa(map: MapaDaGrade, salaId: string): Map<string, Acerto> {
+/** As paredes da planta fora do lugar, por casa. */
+export interface EstadoDasParedes {
+  /** Param antes da parede de fora: o botão as estica. */
+  readonly curtas: number
+  /** Passam da parede de fora: o botão as encurta. */
+  readonly compridas: number
+  /** Estão na rua e o botão não mexe nelas. */
+  readonly naRua: number
+}
+
+interface ParedesDaCasa extends EstadoDasParedes {
+  /** Onde cada ponta vai parar, por id da parede. Vazio = nada a fechar. */
+  readonly acertos: ReadonlyMap<string, Acerto>
+}
+
+function paredesDaCasa(map: MapaDaGrade, salaId: string): ParedesDaCasa {
   const acertos = new Map<string, Acerto>()
+  const conta = { curtas: 0, compridas: 0, naRua: 0 }
   const sala: Region | undefined = map.regions.find((r) => r.id === salaId)
-  if (sala === undefined || !map.walls.some((w) => w.planta?.casa === salaId)) return acertos
+  if (sala === undefined || !map.walls.some((w) => w.planta?.casa === salaId)) return { ...conta, acertos }
   const casa = map.grid
   const doPiso = map.walls.filter((w) => pisoDe(w) === pisoDe(sala))
   const daPlanta = doPiso.filter((w) => w.planta?.casa === salaId)
@@ -65,16 +85,35 @@ function acertosDaCasa(map: MapaDaGrade, salaId: string): Map<string, Acerto> {
   /** Os lados da casa em que alguma parede da planta já encosta: ali a casa não aumentou. */
   const ladosTocados = new Set<number>()
 
+  /** Quanto a ponta `p` passou da parede de fora, em px, voltando por `volta`; 0 = está dentro, ou em cima dela. */
+  const passouDaCasa = (p: RegionPoint, volta: RegionPoint): number => {
+    if (noPoligono(p, sala.points, 0) || deFora.some((o) => distancia(p, o) <= ENCOSTA * casa)) return 0
+    const passou = ateAParedeDeFora(p, volta, contorno, deFora, casa, -PAREDE_DO_CONTORNO)
+    // A reta que não corta a casa corre do lado de fora dela.
+    if (passou === null) return Number.POSITIVE_INFINITY
+    return passou > ENCOSTA * casa ? passou : 0
+  }
+
   for (const w of daPlanta) {
+    const presa = w.locked === true || w.hidden === true
+    const tamanho = Math.hypot(w.x2 - w.x1, w.y2 - w.y1)
+    if (tamanho === 0) continue
+    const sentido = { x: (w.x2 - w.x1) / tamanho, y: (w.y2 - w.y1) / tamanho }
+    const passou: Record<Ponta, number> = { a: passouDaCasa(pontaDe(w, 'a'), sentido), b: passouDaCasa(pontaDe(w, 'b'), { x: -sentido.x, y: -sentido.y }) }
+    if (passou.a > 0 || passou.b > 0) {
+      const sobra = tamanho - passou.a - passou.b
+      if ((passou.a > 0 && passou.b > 0) || sobra <= TOCO * casa || presa || w.door !== null) {
+        conta.naRua += 1
+        continue
+      }
+      conta.compridas += 1
+    }
     for (const qual of ['a', 'b'] as const) {
       const ponto = pontaDe(w, qual)
       const outra = pontaDe(w, qual === 'a' ? 'b' : 'a')
-      const comprimento = Math.hypot(ponto.x - outra.x, ponto.y - outra.y)
-      if (comprimento === 0) continue
-      const rumo = { x: (ponto.x - outra.x) / comprimento, y: (ponto.y - outra.y) / comprimento }
-      const saida = ateAParedeDeFora(outra, rumo, contorno, deFora, casa, PASSOU_DA_PAREDE)
-      if (saida !== null && comprimento - saida > PASSOU_DA_PAREDE * casa) {
-        soltas.push({ parede: w, qual, ponto, rumo, falta: saida - comprimento })
+      const rumo = { x: (ponto.x - outra.x) / tamanho, y: (ponto.y - outra.y) / tamanho }
+      if (passou[qual] > 0) {
+        soltas.push({ parede: w, qual, ponto, rumo, falta: -passou[qual] })
         continue
       }
       const encosta = doPiso.some((o) => {
@@ -89,7 +128,7 @@ function acertosDaCasa(map: MapaDaGrade, salaId: string): Map<string, Acerto> {
         if (Math.abs(falta) <= ENCOSTA * casa) ladosTocados.add(ladoDe(ponto, contorno))
         continue
       }
-      if (w.door !== null || falta <= 0) continue
+      if (w.door !== null || presa || falta <= 0) continue
       // Outra parede de dentro vem antes da de fora: este vão é do mestre, não da sobra da casa.
       if (daPlanta.some((o) => o !== w && entre(cruzaEm(ponto, rumo, o), 0, falta - PASSOU_DA_PAREDE * casa))) continue
       soltas.push({ parede: w, qual, ponto, rumo, falta })
@@ -98,22 +137,29 @@ function acertosDaCasa(map: MapaDaGrade, salaId: string): Map<string, Acerto> {
   for (const p of soltas) {
     const destino = andar(p)
     if (p.falta >= UMA_CASA * casa && ladosTocados.has(ladoDe(destino, contorno))) continue
+    if (p.falta > 0 && acertos.get(p.parede.id) === undefined) conta.curtas += 1
     acertos.set(p.parede.id, { ...acertos.get(p.parede.id), [p.qual]: destino })
   }
-  return acertos
+  return { ...conta, acertos }
 }
 
 const entre = (t: number | null, de: number, ate: number): boolean => t !== null && t > de && t < ate
 
-/** Alguma parede da planta desta casa para antes da parede de fora (ou passa dela). */
-export const temFresta = (map: MapaDaGrade, salaId: string): boolean => acertosDaCasa(map, salaId).size > 0
+/** O que o aviso da ficha conta: quantas param antes da parede de fora, quantas passam dela e quantas estão na rua. */
+export function estadoDasParedes(map: MapaDaGrade, salaId: string): EstadoDasParedes {
+  const { curtas, compridas, naRua } = paredesDaCasa(map, salaId)
+  return { curtas, compridas, naRua }
+}
+
+/** Há o que o "Fechar as paredes" acerte nesta casa. */
+export const temFresta = (map: MapaDaGrade, salaId: string): boolean => paredesDaCasa(map, salaId).acertos.size > 0
 
 /**
  * A casa com as paredes da planta levadas até a parede de fora. Nada a fechar = o mesmo mapa. A parede que ainda era como
  * a planta a pôs continua sendo ("Tirar a planta" a leva); a que o mestre mudou continua dele.
  */
 export function fecharAsParedes<M extends MapaDaGrade>(map: M, salaId: string): M {
-  const acertos = acertosDaCasa(map, salaId)
+  const { acertos } = paredesDaCasa(map, salaId)
   if (acertos.size === 0) return map
   const walls = map.walls.map((w) => {
     const acerto = acertos.get(w.id)
