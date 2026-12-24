@@ -6,6 +6,7 @@ import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/
 import { useMapStore } from '../../stores/mapStore'
 import { listasDeFora } from './apoioDaEscolha'
 import { comAsPortasFechadasNoTracado, desenhoDaPlanta, plantaDaSala, tracadoDaPlanta, type DesenhoDaMiniatura, type PlantaDaSala, type TracadoDaPlanta } from './desenhoDaMiniatura'
+import { fraseDaPlanta } from './fraseDaPlanta'
 import { gerarNaCasa, respostaDoFio, type PedidoDasPlantas, type RespostaDasPlantas } from './geracaoDasPlantas'
 import { assinaturaDaCasa, casaDaPlanta, type CasaDaPlanta, type EscolhaDaPlanta } from './plantasDaCasa'
 import { cancelar, quandoOcioso, type Alca } from './useMiniaturas'
@@ -28,6 +29,8 @@ export interface ConjuntoDePlantas {
   readonly plantas: readonly PlantaGerada[]
   /** O chão, as paredes e as portas de cada planta, na ordem de `plantas`. */
   readonly tracados: readonly TracadoDaPlanta[]
+  /** O que cada planta é, em palavras (`fraseDaPlanta.ts`), na ordem de `plantas`. */
+  readonly frases: readonly string[]
   readonly recusa: RecusaDaPlanta | null
 }
 
@@ -182,6 +185,7 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
         escolha,
         plantas,
         tracados: plantas.map((p) => tracadoDaPlanta(grade, p)),
+        frases: plantas.map((p) => fraseDaPlanta(p, grade.colunas, entrada)),
         // Resposta torta (pacote velho): para a tela, nenhuma planta saiu.
         recusa: resposta === null ? 'semArrumacao' : resposta.recusa,
       })

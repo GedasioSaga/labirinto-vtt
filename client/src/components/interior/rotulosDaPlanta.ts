@@ -6,7 +6,6 @@
 import type { RecusaDaPlanta } from '../../regras/interior/planta/gerador'
 import { quantasMudancas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
 import type { TipoDeCasa, UsoDoComodo } from '../../regras/interior/planta/programa'
-import type { EstrategiaDaPlanta } from '../../regras/interior/planta/rascunho'
 import type { PlantaTirada, RecusaDaPlantaNaCasa } from '../../stores/mapa/plantaNaCasa'
 import type { MotivoDoBotao } from './plantasDaCasa'
 
@@ -51,12 +50,6 @@ export const NOME_DO_TIPO: Readonly<Record<TipoDeCasa, string>> = {
   mercador: 'Casa do mercador',
   senhor: 'Casa do senhor',
   apartamento: 'Apartamento',
-}
-
-/** A frase embaixo de cada planta (§6): o jeito da planta, sem nome técnico. */
-export const FRASE_DA_PLANTA: Readonly<Record<EstrategiaDaPlanta, string>> = {
-  corredorReto: 'Um corredor entre os cômodos, da frente ao fundo',
-  hallCentral: 'A sala e a cozinha na frente, os quartos atrás do corredor',
 }
 
 /** As portas de dentro (24/12/2026): a chave da próxima planta e da posta, e o botão da casa que já tem portas abertas. */
@@ -145,12 +138,12 @@ const NOME_DO_USO: Readonly<Record<UsoDoComodo, readonly [string, string]>> = {
 /** A circulação não entra na lista do status: "sala, cozinha, 3 quartos", sem o corredor. */
 const DA_CIRCULACAO: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['corredor', 'hall'])
 
-/** "sala, cozinha, 3 quartos, banheiro": cada uso uma vez, na ordem da planta, com a conta. */
-export function listaDosComodos(usos: readonly UsoDoComodo[]): string {
+/** "sala, cozinha, 3 quartos, banheiro": cada uso uma vez, na ordem da planta, com a conta. `comAEntrada` = o hall também conta. */
+export function listaDosComodos(usos: readonly UsoDoComodo[], comAEntrada = false): string {
   const ordem: UsoDoComodo[] = []
   const quantos = new Map<UsoDoComodo, number>()
   for (const uso of usos) {
-    if (DA_CIRCULACAO.has(uso)) continue
+    if (DA_CIRCULACAO.has(uso) && !(comAEntrada && uso === 'hall')) continue
     if (!quantos.has(uso)) ordem.push(uso)
     quantos.set(uso, (quantos.get(uso) ?? 0) + 1)
   }
@@ -182,7 +175,7 @@ const paredes = (n: number): string => (n === 1 ? '1 parede' : `${n} paredes`)
 const moveis = (n: number): string => (n === 1 ? '1 móvel' : `${n} móveis`)
 
 /** "2 paredes, 1 porta secreta e 3 móveis". */
-function emLista(partes: readonly string[]): string {
+export function listaEmFrase(partes: readonly string[]): string {
   return partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`
 }
 
@@ -200,14 +193,14 @@ export function textoDoQueSePerde(m: MudancasNaPlanta): string {
     ...portas(m.portas, '', ''),
     ...(m.moveis === 0 ? [] : [moveis(m.moveis)]),
   ]
-  return `Você mudou ${n === 1 ? '1 coisa' : `${n} coisas`}: ${emLista(partes)}. Trocar de planta desfaz isso. O que você pôs por conta própria fica.`
+  return `Você mudou ${n === 1 ? '1 coisa' : `${n} coisas`}: ${listaEmFrase(partes)}. Trocar de planta desfaz isso. O que você pôs por conta própria fica.`
 }
 
 /** O aviso do "Tirar a planta": o que saiu e o que ficou. Nada a tirar = a casa não tinha planta. */
 export function textoDoTirar({ paredesTiradas, paredesQueFicaram, moveisTirados, moveisQueFicaram }: Pick<PlantaTirada, 'paredesTiradas' | 'paredesQueFicaram' | 'moveisTirados' | 'moveisQueFicaram'>): string {
   const n = { paredes: paredesQueFicaram.length, moveis: moveisQueFicaram.length }
   if (paredesTiradas.length + n.paredes + moveisTirados.length + n.moveis === 0) return 'Esta casa não tem planta para tirar.'
-  const quais = emLista([...(n.paredes === 0 ? [] : [paredes(n.paredes)]), ...(n.moveis === 0 ? [] : [moveis(n.moveis)])])
+  const quais = listaEmFrase([...(n.paredes === 0 ? [] : [paredes(n.paredes)]), ...(n.moveis === 0 ? [] : [moveis(n.moveis)])])
   const ficaram = quais === '' ? '' : ` ${n.paredes + n.moveis === 1 ? 'Ficou' : 'Ficaram'} ${quais} que você mudou.`
   return `Planta tirada: ${paredes(paredesTiradas.length)} e ${moveis(moveisTirados.length)}.${ficaram}`
 }

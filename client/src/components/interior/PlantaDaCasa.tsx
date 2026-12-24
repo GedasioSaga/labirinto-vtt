@@ -337,6 +337,7 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
             sala={tela.sala}
             plantas={conjunto?.plantas ?? []}
             tracados={conjunto?.tracados ?? []}
+            frases={conjunto?.frases ?? []}
             moveis={tela.moveis}
             marcada={marcada}
             pondo={pondo !== null && pondo.chave === conjunto?.chave ? pondo.indice : null}
@@ -404,6 +405,7 @@ interface PropsDaGrade {
   sala: PlantaDaSala | null
   plantas: readonly PlantaGerada[]
   tracados: readonly TracadoDaPlanta[]
+  frases: readonly string[]
   moveis: ReadonlyMap<number, DesenhoDaMiniatura>
   marcada: number | null
   /** A planta clicada que ainda vai ao mapa. */
@@ -418,7 +420,7 @@ interface PropsDaGrade {
 
 
 /** A grade "Plantas": a miniatura de cada planta nesta casa e a frase dela; antes da 1ª, a linha de espera. */
-function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, moveis, marcada, pondo, desenhando, vazia, recusa, onEscolher, onTentarDeNovo }: PropsDaGrade) {
+function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, frases, moveis, marcada, pondo, desenhando, vazia, recusa, onEscolher, onTentarDeNovo }: PropsDaGrade) {
   if (vazia) {
     const texto = recusa === null || recusa === 'semArrumacao' ? P.SEM_PLANTA : P.RECUSA_DO_GERADOR[recusa]
     return (
@@ -454,7 +456,7 @@ function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, moveis, marcada,
           <CartaoDaPlanta
             key={`${indice}:${planta.estrategia}:${planta.espelho ? 'e' : ''}:${planta.semente}`}
             numero={indice + 1}
-            frase={P.FRASE_DA_PLANTA[planta.estrategia]}
+            frase={frases[indice] ?? ''}
             comodos={P.listaDosComodos(planta.comodos.map((c) => c.comodo.uso))}
             marcada={indice === marcada}
             pondo={indice === pondo}
