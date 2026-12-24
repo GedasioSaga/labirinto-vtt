@@ -308,3 +308,12 @@ O mestre clica numa sala e escolhe um modelo (Quarto, Taverna, Templo...); a reg
 ## Como testar
 - Um assunto: `cd client; npx vitest run src/regras/alcance.test.ts`.
 - Tudo daqui: `npx vitest run src/regras/`.
+
+- `interior/planta/` DEPOIS DO CONSELHO (24/12/2026, itens 12 a 16):
+  - `casasAprovadas.ts`: as duas casas que o dono aprovou (medieval, 24x14 média e 28x16 rica). Regra nova da régua ou dos móveis passa por `aprovadaPeloDono` antes, para elas não mudarem.
+  - `camasDoQuarto.ts` (camas paralelas com passagem, cama de casal no quarto do casal) e `mesaDaCasa.ts` (um lugar à mesa para cada um que dorme, até 8): `salaDoComodo.ts` e `aplicarPlanta.ts` chamam.
+  - `chaoDosComodos.ts`: a lajota da cozinha e do banheiro e o mármore do banheiro rico, no passo da planta (`stores/mapa/plantaNaCasa.ts`) e na chave "Chão por cômodo".
+  - `tipoDaCasa.ts` (`porQueNaoServe`): por que um tipo de casa está parado; quem mostra é `components/interior/TiposDeCasa.tsx`. Teste: `conselhoDosComodos.test.ts`.
+  - `anexoNoQuintal.ts` e `casaQueOLotePede` (`programa.ts`): o quintal não passa da casa. A casa que não enche metade do lote ganha a oficina, o paiol, o depósito ou o armazém num canto do terreno, e no lote grande demais para a riqueza ela enche os próprios tetos. A régua acusa o resto (`quintalDemais`); as aprovadas são a exceção.
+  - `gerador.ts`: cada candidata procura uma casa que a tela ainda não tem (`vistas` e `repetida`); antes, quase todas caíam na mesma casa e a tela ficava com 2 cartões.
+  - `oQueOMestreMudou.ts`: o que o mestre mexeu depois da planta. A casa arrastada ou girada inteira leva as marcas junto (`movimentoDaCasa`), e a parede mexida continua contando para a pergunta "Trocar de planta?".
