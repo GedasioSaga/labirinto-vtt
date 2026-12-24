@@ -66,10 +66,10 @@ export const PAREDES_COMPRIDAS = 'Alguma parede de dentro passa da parede de for
 export const PAREDES_CURTAS_E_COMPRIDAS = 'Umas paredes de dentro não chegam na parede de fora, e outras passam dela.'
 export const paredesNaRua = (n: number): string =>
   n === 1 ? 'Uma parede da planta está do lado de fora da casa: arraste para dentro ou apague.' : `${n} paredes da planta estão do lado de fora da casa: arraste para dentro ou apague.`
-export const PAREDES_FECHADAS = 'Paredes fechadas. Os cômodos e os móveis ficaram como estavam.'
+export const PAREDES_FECHADAS = 'As paredes chegam na parede de fora. Os cômodos e os móveis ficaram como estavam.'
 
 export const DESENHANDO = 'Desenhando as plantas desta casa…'
-export const SEM_PLANTA = 'Nenhuma planta coube nesta casa desta vez. Tente de novo: cada vez sai outro jeito.'
+export const SEM_PLANTA = 'Nenhuma planta coube nesta casa. Se a porta da rua fica perto do canto, leve-a para mais longe dele; senão, tente de novo: cada vez sai outro jeito.'
 /** Ao lado de "Tirar a planta" (volta 3 do conselho). */
 export const DICA_DO_TIRAR = 'Tira só o que a planta pôs, guarda o que você mexeu.'
 /** "Voltar" desligado: o passo da planta deixou de ser o último do Ctrl+Z (volta 3 do conselho). */
