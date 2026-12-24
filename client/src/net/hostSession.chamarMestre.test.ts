@@ -6,6 +6,7 @@
  * nome nem id de cena.
  */
 import { describe, expect, it } from 'vitest'
+import { estaPendente } from '../lib/grupoPorCena'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { MapData, Token } from '../types/map'
 import { CALL_TEXT_MAX_LENGTH, parsePlayerMessage } from './protocol'
@@ -67,6 +68,17 @@ function paraSemMarcaDeCompanheiro(r: HostResult, clientId: string): string {
 function levanta(s: ReturnType<typeof createHostSession>, clientId: string, reason: string, text?: string): HostResult {
   return s.handleMessage(clientId, text === undefined ? { type: 'call.raise', reason } : { type: 'call.raise', reason, text }, mundo)
 }
+
+it('o chamado conta como "Pedindo" até o mestre o ver; quem não pediu nada, não', () => {
+  const { s, duda } = mesa()
+  const pedindo = () => s.listPlayers().filter((player) => estaPendente(player, undefined)).map((player) => player.playerId)
+  expect(pedindo()).toEqual([])
+  const chamado = levanta(s, 'c-duda', 'agir').call
+  if (chamado === undefined) throw new Error('o chamado não abriu')
+  expect(pedindo()).toEqual([duda])
+  s.seeCall(chamado.callId)
+  expect(pedindo()).toEqual([])
+})
 
 describe('call.raise no protocolo', () => {
   it('aceita os cinco motivos, com ou sem texto; texto em branco vira sem texto', () => {

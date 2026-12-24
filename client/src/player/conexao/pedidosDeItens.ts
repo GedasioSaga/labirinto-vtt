@@ -15,6 +15,7 @@ import type { PlayerConnection } from './contrato'
 /** O que criarPedidosDeItens usa da conexão do jogador (a closure de `createPlayerConnection`). */
 export interface ContextoDosPedidosDeItens {
   readonly state: PlayerState
+  readonly lembrarAcionado: (propId: string | null) => void
   nextReqId: number
   nextNoticeId: number
   readonly usosPendentes: Map<string, (motivo: string | null) => void>
@@ -159,6 +160,7 @@ export function criarPedidosDeItens(ctx: ContextoDosPedidosDeItens): PedidosDeIt
       if (ctx.state.status !== 'playing' || pinId.length === 0) return false
       const pin = ctx.state.map?.pins.find((p) => p.id === pinId)
       if (pin?.kind !== 'alavanca') return false
+      ctx.lembrarAcionado(null)
       return ctx.send({ type: 'pin.lever', pinId })
     }
   }

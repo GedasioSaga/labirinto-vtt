@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildPin, createEmptyMap } from '../lib/mapFactory'
+import { criarMovel } from '../lib/mobilia'
 import type { MapData } from '../types/map'
 import { createPlayerConnection, LEVER_NOTICE_TTL_MS, type SocketLike } from './playerConnection'
 import { leverNoticeText } from './leverNotice'
@@ -34,6 +35,7 @@ function mapa(): MapData {
   return {
     ...createEmptyMap('m1', '', 10, 10, 50),
     pins: [buildPin('alav', { x: 100, y: 100 }, 'alavanca'), buildPin('marco', { x: 150, y: 100 }, 'exclamacao')],
+    props: [criarMovel('painelDeValvulas', { x: 100, y: 150 }, 50, 'painel')],
     tokens: [{ id: 'diego', characterId: null, name: 'Diego', x: 90, y: 100, size: 1, image: null }],
   }
 }
@@ -87,6 +89,22 @@ describe('Puxar a alavanca no cliente do jogador', () => {
     expect(notice && leverNoticeText(notice.phase)).toBe('Você puxou a alavanca')
     vi.advanceTimersByTime(LEVER_NOTICE_TTL_MS + 1)
     expect(connection.getState().lever).toBeUndefined()
+  })
+
+  it('o aviso fala do objeto acionado: a válvula se gira; depois dela, a alavanca volta a ser puxada', () => {
+    const { connection, socket } = jogando()
+    const aviso = () => {
+      const notice = connection.getState().lever
+      return notice === undefined ? '' : leverNoticeText(notice.phase, notice.objeto)
+    }
+    expect(connection.acionarObjeto('painel')).toBe(true)
+    socket.receive({ type: 'pin.lever.answer', answer: 'pulled' })
+    expect(aviso()).toBe('Você girou uma válvula do painel')
+    socket.receive({ type: 'pin.lever.rejected', reason: 'far' })
+    expect(aviso()).toBe('Chegue mais perto do painel')
+    connection.pullLever('alav')
+    socket.receive({ type: 'pin.lever.answer', answer: 'pulled' })
+    expect(aviso()).toBe('Você puxou a alavanca')
   })
 
   it('longe, emperrada e indisponível viram avisos claros', () => {

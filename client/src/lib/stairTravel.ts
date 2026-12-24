@@ -1,4 +1,4 @@
-import type { MapData, Pin, PinPassage, Region, Stair, StairDirection, Wall } from '../types/map'
+import type { MapData, Pin, PinPassage, Region, Stair, StairDirection, Wall, RoomMeta } from '../types/map'
 import type { TravelSceneOption } from './pinTravel'
 import { pisoDe } from './pisoDaEntidade'
 import { ancestorsOf, findContainingRoom, pointOnPolygonBorder } from './roomNesting'
@@ -216,18 +216,24 @@ function outerWallsOf(map: MapData, building: Region): Wall[] {
   )
 }
 
+function semOsRecados(room: RoomMeta): RoomMeta {
+  const { textoAoEntrar: _texto, notaDoMestre: _nota, ...sala } = room
+  return sala
+}
+
 /**
  * `target` (o andar novo, vazio) com o contorno do prédio de `source`: a Sala,
  * sem as de dentro, e a parede externa no mesmo lugar. A porta vira parede — a
  * porta da rua é do térreo; o mestre abre a do andar novo onde quiser. Tudo com
  * id novo (`newId`) e sem trava nem "oculto no editor": é desenho novo. O
  * "Oculto para jogadores" da Sala segue junto: prédio escondido embaixo não
- * aparece em cima por descuido.
+ * aparece em cima por descuido. O que o mestre escreveu na sala de baixo ("Ao entrar, o jogador lê" e a Nota do mestre)
+ * é daquele andar e não sobe: a jogadora leria a entrada da taverna ao chegar no sótão.
  */
 export function withBuildingContour(target: MapData, source: MapData, building: Region, newId: () => string): MapData {
   const regionId = newId()
-  const { parentId: _parentId, locked: _locked, hidden: _hidden, ...kept } = building
-  const region: Region = { ...kept, id: regionId, points: building.points.map((p) => ({ ...p })) }
+  const { parentId: _parentId, locked: _locked, hidden: _hidden, room, ...kept } = building
+  const region: Region = { ...kept, ...(room === undefined ? {} : { room: semOsRecados(room) }), id: regionId, points: building.points.map((p) => ({ ...p })) }
   const walls = outerWallsOf(source, building).map((wall): Wall => {
     const { locked: _wallLocked, hidden: _wallHidden, ...rest } = wall
     return { ...rest, id: newId(), door: null, ...(wall.regionId === undefined ? {} : { regionId }) }

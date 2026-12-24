@@ -282,6 +282,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     notifyScreens,
     gzipClients,
     notifyPinCluesIfChanged,
+    notifyPlayersIfChanged: () => notifyPlayersIfChanged(),
     reportError,
   })
 

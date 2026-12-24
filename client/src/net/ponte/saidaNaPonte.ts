@@ -27,11 +27,14 @@ export interface ContextoDaSaida {
   notifyScreens: () => void
   gzipClients: Set<string>
   notifyPinCluesIfChanged: () => void
+  notifyPlayersIfChanged: () => void
   reportError: (context: string, error: unknown) => void
 }
 
 export function criarSaidaNaPonte(ctx: ContextoDaSaida) {
-  const { deps, isTauri, lerSessao, screens, notifyScreens, gzipClients, notifyPinCluesIfChanged, reportError } = ctx
+  const { deps, isTauri, lerSessao, screens, notifyScreens, gzipClients, notifyPinCluesIfChanged, notifyPlayersIfChanged, reportError } = ctx
+  /** Quem pede algo ao mestre, na última saída. */
+  let pedindoAntes = ''
 
   /**
    * Um `net_send` por mensagem, na ordem. Para quem aceita gzip, a mensagem
@@ -89,6 +92,12 @@ export function criarSaidaNaPonte(ctx: ContextoDaSaida) {
     // Todo recorte e toda leitura passam por aqui: o painel Pistas acompanha
     // o que SAI (recebeu) e o que o jogador abriu (leu), sem esperar nada.
     notifyPinCluesIfChanged()
+    // O "Pedindo" do Grupo: a resposta do mestre a um pedido sai por aqui e pode não mudar mais nada na mesa.
+    const pedindo = (session?.listPlayers() ?? []).filter((player) => player.pedindo === true).map((player) => player.playerId).join()
+    if (pedindo !== pedindoAntes) {
+      pedindoAntes = pedindo
+      notifyPlayersIfChanged()
+    }
     // A visão sai em pixel inteiro (`lib/nevoa/visaoNoFio.ts`): o espelho acima e a sessão ficam com a exata.
     const envios = result.outbound.map(({ clientId, msg }) => sendToClient(clientId, comAVisaoNoFio(msg), gzipClients.has(clientId)))
     // E5b dos itens: a resposta da mochila (fora do `HostMessage`) vai na mesma fila da conexão, depois do resto.

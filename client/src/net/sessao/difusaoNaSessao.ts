@@ -72,6 +72,8 @@ export interface ContextoDaDifusao {
   baseRadiusFor: (playerId: string) => number
   factorFor: (playerId: string) => number
   pendingTravels: Map<string, PendingTravel>
+  /** Algo dele, fora a passagem, espera a resposta do mestre? */
+  pedeAlgo: (playerId: string) => boolean
   loansFor: (playerId: string) => Map<string, TokenContract>
   namesOf: (playerIds: readonly string[]) => string[]
   waits: Map<string, PlayerWait>
@@ -97,7 +99,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
     viewIfChanged, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
-    triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, loansFor, namesOf, waits,
+    triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, pedeAlgo, loansFor, namesOf, waits,
     awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, avancarBroadcastsFeitos, revPorConexao,
     lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa, tirarVidaPorAcertar, syncPreludio,
   } = ctx
@@ -286,6 +288,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
               tipo: pending.trancada === true ? 'trancada' : pending.barradaPorId !== undefined ? 'barrada' : 'comum',
             }
           }
+          if (pedeAlgo(p.playerId)) info.pedindo = true
           // CABINE DE TRANSPORTE: o ocupante é quem embarcou E ainda tem a cabine
           // na parada do embarque (o mestre pode tê-la levado; sem o mundo, vale o embarque).
           const embarque = pending?.embarque

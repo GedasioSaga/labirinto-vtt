@@ -656,7 +656,8 @@ export function MobiliaControls({
         {versoes !== undefined && tipo !== 'pintura' && tipo !== 'comporta' && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
           <div className="lb-field">
             <span className="lb-label">{versoes.rotulo}</span>
-            <div className="lb-seg" role="radiogroup" aria-label={versoes.rotulo}>
+            {/* Quatro nomes não cabem numa fila na largura do livro (o "De viagem" da mesa de alquimia saía do painel). */}
+            <div className={`lb-seg${versoes.opcoes.length === 4 ? ' lb-seg--pairs' : versoes.opcoes.length > 4 ? ' lb-seg--grid' : ''}`} role="radiogroup" aria-label={versoes.rotulo}>
               {versoes.opcoes.map((opcao) => (
                 <button
                   key={opcao.id}

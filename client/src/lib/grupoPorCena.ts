@@ -69,12 +69,13 @@ export function esperandoFicha(player: PlayerInfo): boolean {
 }
 
 /**
- * "Pendente" = algo dele espera o mestre: um pedido de passagem, a ficha que
- * ainda não ganhou, ou uma ficha dele que ficou noutra cena.
+ * "Pendente" = algo dele espera o mestre: um pedido (de passagem, de porta, de
+ * item, um chamado...), a ficha que ainda não ganhou, ou uma ficha dele que
+ * ficou noutra cena.
  */
 export function estaPendente(player: PlayerInfo, member: PartyMember | undefined): boolean {
   if (esperandoFicha(player)) return true
-  if (member?.travelPending === true || player.travelPending === true) return true
+  if (member?.travelPending === true || player.travelPending === true || player.pedindo === true) return true
   return (member?.awayTokens?.length ?? 0) > 0
 }
 

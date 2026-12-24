@@ -305,6 +305,7 @@ function selosDa(linha: LinhaDoGrupo, now: number, seguindo: boolean): Selo[] {
   const { player, member } = linha
   const selos: Selo[] = []
   if (member?.travelPending === true || player.travelPending === true) selos.push({ chave: 'passagem', figura: '✋', texto: 'passagem', tom: 'pede' })
+  if (player.pedindo === true) selos.push({ chave: 'pedido', figura: '✋', texto: 'pedido', tom: 'pede' })
   if ((member?.awayTokens?.length ?? 0) > 0) selos.push({ chave: 'longe', figura: '↩', texto: 'ficha longe', tom: 'pede' })
   if (player.away === true) selos.push({ chave: 'volto', texto: 'volto já', tom: 'fora' })
   else if (!player.connected) selos.push({ chave: 'fora', texto: seloFora(player, now), tom: 'fora' })

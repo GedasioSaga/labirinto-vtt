@@ -1,5 +1,5 @@
 import type { MapData, PostoDaRotina, RotinaDoNpc, Token } from '../types/map'
-import { comEfeitos, type EfeitosDosPassos, temEfeito } from './etapasDoNpc'
+import { comEfeitos, olhandoParaOnde, type EfeitosDosPassos, temEfeito } from './etapasDoNpc'
 import { readPassos } from './npcPatrol'
 import { lerPeriodo } from './periodo'
 
@@ -86,7 +86,7 @@ export function moverNaCena(map: MapData, movimentos: readonly MovimentoDaRotina
   const tokens = map.tokens.map((token) => {
     const m = porFicha.get(token.id)
     if (m === undefined) return token
-    let t = comEfeitos(token, m)
+    let t = comEfeitos(m.de === m.para ? olhandoParaOnde(token, m) : token, m)
     if (m.de === m.para && (t.x !== m.x || t.y !== m.y)) t = { ...t, x: m.x, y: m.y }
     if (t !== token) mudou = true
     return t

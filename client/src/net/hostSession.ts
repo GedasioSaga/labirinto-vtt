@@ -44,6 +44,7 @@ import { criarPassagensDoMestreNaSessao } from './sessao/passagensDoMestreNaSess
 import { criarJogadoresDoMestreNaSessao } from './sessao/jogadoresDoMestreNaSessao'
 import { criarRevelacoesDoMestreNaSessao } from './sessao/revelacoesDoMestreNaSessao'
 import { criarDifusaoNaSessao } from './sessao/difusaoNaSessao'
+import { temPedidoAberto } from './sessao/pedidosAbertos'
 import { criarAvisosDoMestreNaSessao } from './sessao/avisosDoMestreNaSessao'
 import { criarCanhaoNaSessao } from './sessao/canhaoNaSessao'
 import { criarRecadosDoMundoNaSessao } from './sessao/recadosDoMundoNaSessao'
@@ -765,6 +766,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, loansFor, namesOf, waits,
+    pedeAlgo: (playerId) =>
+      temPedidoAberto(playerId, {
+        umPorJogador: [pendingDoors, pendingHides, pendingItems, pendingPurchases, pendingTokenActions, pendingBarDisputes, pendingSeatClaims, openCalls],
+        variosPorJogador: [pedidosAoNpc, pendingPointActions],
+        bilhetes: pendingLetters,
+      }),
     awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, verAVoltaDaMesa, tirarVidaPorAcertar,
     avancarBroadcastsFeitos: () => {
       broadcastsFeitos += 1

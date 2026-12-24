@@ -121,6 +121,16 @@ function direcaoDaVigia(graus: number): number {
   return (graus + 270) % 360
 }
 
+/**
+ * Quem anda de vigia olha para onde vai: o cone acompanha o passo até `para`. Sem isto o guarda fazia a ronda inteira
+ * olhando para o lado em que foi posto. A etapa "Olhar" do ponto manda mais, e a ficha sem vigia não muda.
+ */
+export function olhandoParaOnde(token: Token, para: { x: number; y: number }): Token {
+  if (token.vigia === undefined || token.vigia === null || (token.x === para.x && token.y === para.y)) return token
+  const direcao = Math.round((Math.atan2(para.y - token.y, para.x - token.x) * 180) / Math.PI + 360) % 360
+  return token.vigia.direcao === direcao ? token : { ...token, vigia: { ...token.vigia, direcao } }
+}
+
 /** A ficha com os efeitos das etapas; a MESMA instância quando nada muda. */
 export function comEfeitos(token: Token, m: EfeitosDosPassos): Token {
   let t = token

@@ -25,6 +25,7 @@ import { movimentoReduzido } from '../../lib/primitivosDaTela'
 import { puzzleTranca, trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
+import { esperaODesenho, itemComODesenho } from '../../stores/desenhosDaAlquimia'
 import { tituloOuSemTitulo } from '../../documentos/naFicha'
 import { DOCUMENTO_APAGADO_DA_BIBLIOTECA, useBibliotecaDeDocumentos } from '../documentos/EscolhaDeDocumento'
 import { IconeDoPapel } from '../documentos/IconeDoPapel'
@@ -429,15 +430,23 @@ export function ConteudoDoObjetoFicha({ prop }: { prop: Prop }) {
   }
 
   const porItem = (escolhido: ItemDoCatalogo) => {
-    const ja = conteudo.itens.findIndex((dentro) => dentro.item.itemId === escolhido.id)
-    if (ja < 0 && conteudo.itens.length >= ITENS_NO_CONTEUDO_MAX) return
-    const total = ja < 0 ? 1 : Math.min(ITEM_QUANTIDADE_MAX, (conteudo.itens[ja]?.quantidade ?? 0) + 1)
+    // O objeto guarda uma cópia do item: o de fábrica cujo desenho ainda sai (a primeira abertura do Acervo) entra com ele, e não com as iniciais para sempre.
+    if (esperaODesenho(escolhido)) void itemComODesenho(escolhido).then(porOPronto)
+    else porOPronto(escolhido)
+  }
+
+  const porOPronto = (escolhido: ItemDoCatalogo) => {
+    const agora = conteudoAgora()
+    if (agora === null) return
+    const ja = agora.itens.findIndex((dentro) => dentro.item.itemId === escolhido.id)
+    if (ja < 0 && agora.itens.length >= ITENS_NO_CONTEUDO_MAX) return
+    const total = ja < 0 ? 1 : Math.min(ITEM_QUANTIDADE_MAX, (agora.itens[ja]?.quantidade ?? 0) + 1)
     guardarTopoDaEscolha()
     if (ja >= 0) {
-      mudar({ ...conteudo, itens: conteudo.itens.map((dentro, i) => (i === ja ? { ...dentro, quantidade: total } : dentro)) })
+      mudar({ ...agora, itens: agora.itens.map((dentro, i) => (i === ja ? { ...dentro, quantidade: total } : dentro)) })
     } else {
       // Sem munições: o conteúdo do objeto não guarda a lista; a arma tirada dele cai no Acervo de agora.
-      mudar({ ...conteudo, itens: [...conteudo.itens, { item: itemParaDar(escolhido, []), quantidade: 1 }] })
+      mudar({ ...agora, itens: [...agora.itens, { item: itemParaDar(escolhido, []), quantidade: 1 }] })
     }
     const vez = proximaVez()
     setRealce({ chave: `i:${escolhido.id}`, vez })

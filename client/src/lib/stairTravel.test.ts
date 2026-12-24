@@ -5,7 +5,7 @@ import { countEntitiesByLayer, visiblePins } from './layers'
 import { mapObjectsOf } from './mapObjects'
 import { deserializeMap, serializeMap } from './mapFile'
 import { pinSummary } from './pins'
-import { buildingOfStair, buildPartnerStair, stairTravelLabel } from './stairTravel'
+import { buildingOfStair, buildPartnerStair, stairTravelLabel, withBuildingContour } from './stairTravel'
 import { findStairPinAt } from './selectionHitTest'
 
 /**
@@ -54,6 +54,18 @@ describe('o prédio da escada', () => {
     expect(buildingOfStair(mapa, ESCADA)?.id).toBe('casa')
     expect(buildingOfStair(mapa, { ...ESCADA, piso: 1 })?.id).toBe('quarto')
   })
+})
+
+it('o andar novo leva o contorno do prédio, e não o texto de entrada nem a nota do mestre da sala de baixo', () => {
+  const taverna: Region = {
+    id: 'taverna', tag: 'sala', fillColor: '#334455', fillPattern: 'solid', data: {},
+    room: { shape: 'rect', name: 'Taverna', textoAoEntrar: 'Cheiro de cerveja.', notaDoMestre: 'O dono mente.' },
+    points: [{ x: 0, y: 0 }, { x: 800, y: 0 }, { x: 800, y: 600 }, { x: 0, y: 600 }],
+  }
+  const andar = withBuildingContour(createEmptyMap('m2', '1º andar', 30, 20, 40), { ...terreo(), regions: [taverna] }, taverna, () => 'nova')
+  expect(andar.regions[0]?.room).toEqual({ shape: 'rect', name: 'Taverna' })
+  const { room: _room, ...semSala } = taverna
+  expect(withBuildingContour(createEmptyMap('m2', '1º andar', 30, 20, 40), terreo(), semSala, () => 'nova').regions[0]).not.toHaveProperty('room')
 })
 
 describe('escada leva a outro andar: o pino anda com a escada', () => {

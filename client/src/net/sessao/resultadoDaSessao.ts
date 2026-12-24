@@ -481,6 +481,11 @@ export interface PlayerInfo {
    * comum — cada um com os botões do próprio aviso). Dado do painel do mestre.
    */
   travelRequest?: PassagemNoPainel
+  /**
+   * `true` enquanto outro pedido dele espera a resposta do mestre: porta, esconder-se, item, compra, troca com NPC,
+   * ação, chamado, bilhete, ficha (`temPedidoAberto`). Com `travelPending`, é o que o "Pedindo" do Grupo conta.
+   */
+  pedindo?: true
   /** ENCONTRO MARCADO: a espera dele. Ausente = não espera ninguém. */
   waiting?: PlayerWaitInfo
   /**

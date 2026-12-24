@@ -497,6 +497,17 @@ function ondeAcerta(alcance: AlcanceNoItem | undefined): string {
   return forma === null ? 'sem alcance definido' : descreverAlcance(forma).replace(/^./, (letra) => letra.toLowerCase())
 }
 
+/**
+ * Em quem o consumível se usa. Quem manda é o alvo do "Ao usar": a cura e o tirar condições vão em quem usa ou num aliado
+ * (`usoComOAlvoDaAjuda`), e é isso que o botão da jogadora oferece. O alcance "Só em quem usa" sozinho dizia o contrário.
+ */
+function emQuemSeUsa(item: ItemDaFrase): string {
+  const onde = ondeAcerta(item.uso?.alcance)
+  if (item.aoUsar === undefined || alcanceLido(item.uso?.alcance)?.tipo !== 'si') return onde
+  const lida = lerMecanica(semEmpurroes(usoComOAlvoDaAjuda(item.aoUsar)))
+  return lida.tipo === 'pecas' && lida.mecanica.alvo.quem === 'aliados' ? 'em quem usa ou num aliado' : onde
+}
+
 function textoDaRecarga(recarga: RecargaDoItem | undefined): string {
   if (recarga === undefined) return 'na hora'
   const tempo = recarga.rodadas === 0 ? 'na hora' : recarga.rodadas === 1 ? 'em 1 rodada' : `em ${recarga.rodadas} rodadas`
@@ -619,7 +630,7 @@ export function frasesDoItem(item: ItemDaFrase, ctx: ContextoDaFrase): string[] 
         f.push('Sem efeito: usar não gasta, e o mestre narra o que acontece.')
         break
       }
-      if (item.uso !== undefined) f.push(`Usa-se: ${ondeAcerta(item.uso.alcance)} (${item.uso.acao}).`)
+      if (item.uso !== undefined) f.push(`Usa-se: ${emQuemSeUsa(item)} (${item.uso.acao}).`)
       f.push(...efeitos, `Gasta 1 ${nome}.`)
       const onde = item.uso?.onde
       if (onde !== undefined) f.push(onde.batalha && onde.fora ? 'Dá para usar dentro e fora da batalha.' : onde.batalha ? 'Só dá para usar na batalha.' : onde.fora ? 'Só dá para usar fora da batalha.' : 'Marque onde dá para usar.')

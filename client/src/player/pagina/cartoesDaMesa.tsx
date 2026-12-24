@@ -288,7 +288,7 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
       )}
       {state.lever && (
         <p key={state.lever.id} className="pp-notice" role="status" aria-live="polite">
-          {state.lever.frase ?? leverNoticeText(state.lever.phase)}
+          {state.lever.frase ?? leverNoticeText(state.lever.phase, state.lever.objeto)}
         </p>
       )}
       {/* `key` no id: aviso novo remonta a linha (anima e anuncia de novo). */}

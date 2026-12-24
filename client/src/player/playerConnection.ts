@@ -249,6 +249,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     get answerCompra() { return answerCompra },
     get receiveTrade() { return receiveTrade },
     get showLeverNotice() { return showLeverNotice },
+    get lembrarAcionado() { return lembrarAcionado },
     get responderPedidoDeBatalha() { return responderPedidoDeBatalha },
     get esquecerBatalha() { return esquecerBatalha },
     get esquecerBatalhaDBT() { return esquecerBatalhaDBT },
@@ -413,6 +414,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     settlePointAction,
     clearLeverTimer,
     showLeverNotice,
+    lembrarAcionado,
     clearNoiseTimer,
     showNoise,
   } = criarAvisosDosPedidos(ctx)

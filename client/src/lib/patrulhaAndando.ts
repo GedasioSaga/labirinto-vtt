@@ -3,7 +3,7 @@ import { TENTAR_DE_NOVO_MS } from './andarPeloCaminho'
 import type { Andarilho } from './caminhamento/andarilho'
 import { type AvisoDoNpc, avisoDepoisDeChegar, avisoDoFim, type MotorDosNpcs, motorImediato, type MudancaDePorta, TiqueDosNpcs } from './caminhamento/tiqueDosNpcs'
 import { estaCongelada } from './congelar'
-import { comEfeitos, type EfeitosDosPassos, type Execucao, executarPassos, falaAteDepois, falaVencida, segurada, temEfeito } from './etapasDoNpc'
+import { comEfeitos, olhandoParaOnde, type EfeitosDosPassos, type Execucao, executarPassos, falaAteDepois, falaVencida, segurada, temEfeito } from './etapasDoNpc'
 import { passosDoPonto, tokenPatrolOf, VELOCIDADE_PADRAO } from './npcPatrol'
 import { PASSO_DA_ROTINA_MS, passoEmPx } from './rotinaAndando'
 
@@ -276,7 +276,7 @@ export function moverPatrulhas(map: MapData, movimentos: readonly MovimentoDaPat
     if (m === undefined) return token
     const rota = token.patrulha
     const novoAtual = m.atual !== undefined && rota !== undefined && m.atual < rota.pontos.length && m.atual !== rota.atual ? m.atual : undefined
-    let t = comEfeitos(token, m)
+    let t = comEfeitos(olhandoParaOnde(token, m), m)
     if (t.x !== m.x || t.y !== m.y) t = { ...t, x: m.x, y: m.y }
     if (novoAtual !== undefined && rota !== undefined) t = { ...t, patrulha: { ...rota, atual: novoAtual } }
     if (t !== token) mudou = true

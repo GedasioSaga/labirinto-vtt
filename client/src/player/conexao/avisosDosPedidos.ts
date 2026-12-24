@@ -251,10 +251,19 @@ export function criarAvisosDosPedidos(ctx: ContextoDosAvisosDosPedidos) {
     leverTimer = null
   }
 
+  // A resposta do host é a mesma para o pino e para os objetos: quem sabe o que ela acionou por último é a página.
+  let acionado: string | null = null
+
+  /** O objeto que ela acaba de acionar; `null` = o pino Alavanca. */
+  function lembrarAcionado(propId: string | null): void {
+    acionado = propId
+  }
+
   /** Aviso da alavanca: aparece e some sozinho. */
   function showLeverNotice(phase: LeverPhase, frase?: string): void {
     clearLeverTimer()
-    ctx.setState({ lever: { id: ctx.nextNoticeId++, phase, ...(frase === undefined ? {} : { frase }) } })
+    const objeto = acionado === null ? undefined : ctx.state.map?.props.find((prop) => prop.id === acionado)?.mobilia
+    ctx.setState({ lever: { id: ctx.nextNoticeId++, phase, ...(frase === undefined ? {} : { frase }), ...(objeto === undefined ? {} : { objeto }) } })
     leverTimer = setTimeout(() => {
       leverTimer = null
       ctx.setState({ lever: undefined })
@@ -298,6 +307,7 @@ export function criarAvisosDosPedidos(ctx: ContextoDosAvisosDosPedidos) {
     settlePointAction,
     clearLeverTimer,
     showLeverNotice,
+    lembrarAcionado,
     clearNoiseTimer,
     showNoise,
   }

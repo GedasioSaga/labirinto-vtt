@@ -257,6 +257,18 @@ describe('moverPatrulhas — o passo aplicado ao mapa', () => {
     expect(t?.patrulha).toEqual({ ...RONDA, velocidade: 3, modo: 'vai-e-volta', atual: 1 })
   })
 
+  it('o guarda de vigia olha para onde anda, e parado fica olhando para lá; a etapa "Olhar" manda mais', () => {
+    const vigia = { direcao: 0, abertura: 90, alcance: 5 }
+    const deVigia = mesa([{ ...guarda(100, 100), vigia }])
+    const andou = (x: number, y: number, extra: { olhar?: number } = {}) => moverPatrulhas(deVigia, [{ tokenId: 'guarda', x, y, ...extra }])
+    expect(andou(50, 100).tokens[0]?.vigia).toEqual({ ...vigia, direcao: 180 })
+    expect(andou(100, 50).tokens[0]?.vigia?.direcao).toBe(270)
+    expect(andou(50, 100, { olhar: 180 }).tokens[0]?.vigia?.direcao).toBe(90)
+    const parado = andou(50, 100)
+    expect(moverPatrulhas(parado, [{ tokenId: 'guarda', x: 50, y: 100 }])).toBe(parado)
+    expect(moverPatrulhas(mesa([guarda(100, 100)]), [{ tokenId: 'guarda', x: 50, y: 100 }]).tokens[0]).not.toHaveProperty('vigia')
+  })
+
   it('nada a mudar: o MESMO mapa (contrato de applyPlayerChange)', () => {
     const map = mesa([guarda(100, 100)])
     expect(moverPatrulhas(map, [])).toBe(map)

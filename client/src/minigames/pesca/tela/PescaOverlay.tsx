@@ -117,6 +117,11 @@ function meuEstado(tela: Tela, inst: InstantaneoDaPesca): string {
 
 const PALAVRA_DO_STATUS = { convidado: 'no convite', pescando: 'pescando', terminou: 'terminou', saiu: 'saiu' } as const
 
+/** Um colega na mesa. Encerrada a pesca, quem ainda pescava ou decidia não pesca mais. */
+function estadoDoColega(status: keyof typeof PALAVRA_DO_STATUS, encerrada: boolean): string {
+  return encerrada && (status === 'pescando' || status === 'convidado') ? 'encerrado' : PALAVRA_DO_STATUS[status]
+}
+
 function TelaDaPesca({ pesca, playerId, acoes, criarAudio = criarAudioDoNavegador, armazem, ambiente = AMBIENTE_DO_NAVEGADOR, motor: motorDeFora, raiz }: PescaOverlayProps) {
   const acoesRef = useRef(acoes)
   acoesRef.current = acoes
@@ -355,7 +360,7 @@ function TelaDaPesca({ pesca, playerId, acoes, criarAudio = criarAudioDoNavegado
   // ---------------------------------------------------------------- mesa no canto do lago
 
   const status = pesca.estado?.participantes ?? convite.participantes.map((p) => ({ ...p, status: 'convidado' as const }))
-  const mesa = [{ id: 'eu', nome: 'Você', estado: meuEstado(tela, inst) }, ...status.filter((p) => p.playerId !== playerId).map((p) => ({ id: p.playerId, nome: p.nome, estado: PALAVRA_DO_STATUS[p.status] }))]
+  const mesa = [{ id: 'eu', nome: 'Você', estado: meuEstado(tela, inst) }, ...status.filter((p) => p.playerId !== playerId).map((p) => ({ id: p.playerId, nome: p.nome, estado: estadoDoColega(p.status, pesca.encerrada !== undefined) }))]
 
   return (
     <div

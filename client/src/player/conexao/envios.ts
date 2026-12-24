@@ -29,6 +29,8 @@ import type { VariaveisDaConexao } from './variaveis'
 export interface ContextoDosEnvios extends Pick<VariaveisDaConexao, 'nextNoticeId' | 'state' | 'puzzleQueSaiu' | 'socket'> {
   readonly setState: (patch: Partial<PlayerState>) => void
   readonly isTable: boolean
+  /** O objeto que ela acaba de acionar: o aviso da resposta fala dele. */
+  readonly lembrarAcionado: (propId: string | null) => void
 }
 
 export function criarEnvios(ctx: ContextoDosEnvios) {
@@ -45,6 +47,7 @@ export function criarEnvios(ctx: ContextoDosEnvios) {
   /** BAÚ, CAIXA E BARRIL: a mesma conferência do host antes de sair. */
   function enviarObjeto(message: ObjetoPlayerMessage): boolean {
     const conferida = parseObjetoPlayerMessage(message)
+    if (conferida?.type === 'objeto.acionar') ctx.lembrarAcionado(conferida.propId)
     return conferida !== null && send(conferida)
   }
 

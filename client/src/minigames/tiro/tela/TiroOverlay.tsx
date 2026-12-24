@@ -130,7 +130,9 @@ function meuEstado(inst: InstantaneoDoTiro, pausadaPeloMestre: boolean): string 
 const PALAVRA_DO_STATUS: Readonly<Record<TiroStatus, string>> = { convidado: 'no convite', atirando: 'atirando', terminou: 'terminou', saiu: 'saiu' }
 
 /** Um colega na mesa: quem já fechou rodada mostra como ela acabou, igual ao placar do mestre ("terminou: Ouro"). */
-function estadoDoColega(p: { status: TiroStatus; ultima?: TiroUltimaRodada }): string {
+function estadoDoColega(p: { status: TiroStatus; ultima?: TiroUltimaRodada }, encerrada: boolean): string {
+  // O mestre encerrou: quem ainda atirava ou decidia não atira mais.
+  if (encerrada && (p.status === 'atirando' || (p.status === 'convidado' && p.ultima === undefined))) return 'encerrado'
   if (p.status === 'saiu' || p.status === 'atirando' || p.ultima === undefined) return PALAVRA_DO_STATUS[p.status]
   if (p.ultima === 'encerrado' || p.ultima === 'desistiu') return p.ultima
   return `terminou: ${p.ultima === 'nenhuma' ? 'sem medalha' : NOMES_MED[p.ultima]}`
@@ -356,7 +358,7 @@ function TelaDoTiro({ tiro, playerId, acoes, criarAudio = criarAudioDoNavegador,
   // ---------------------------------------------------------------- mesa no canto do palco
 
   const status = tiro.estado?.participantes ?? convite.participantes.map<TiroParticipante & { status: TiroStatus }>((p) => ({ ...p, status: 'convidado' }))
-  const mesa = [{ id: 'eu', nome: 'Você', estado: meuEstado(inst, tiro.pausada) }, ...status.filter((p) => p.playerId !== playerId).map((p) => ({ id: p.playerId, nome: p.nome, estado: estadoDoColega(p) }))]
+  const mesa = [{ id: 'eu', nome: 'Você', estado: meuEstado(inst, tiro.pausada) }, ...status.filter((p) => p.playerId !== playerId).map((p) => ({ id: p.playerId, nome: p.nome, estado: estadoDoColega(p, tiro.encerrada !== undefined) }))]
 
   return (
     <div

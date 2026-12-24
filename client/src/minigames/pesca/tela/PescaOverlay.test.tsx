@@ -219,8 +219,12 @@ describe('PescaOverlay', () => {
       motor.rodar(0.6)
       motor.soltar('robo')
     })
+    chegar({ type: 'pesca.estado', sessao: 's1', fase: 'aberta', participantes: [{ playerId: EU, nome: 'Gedasio', status: 'pescando' }, { playerId: 'p-bia', nome: 'Bia', status: 'pescando' }] })
+    expect(tela().textContent).toMatch(/Bia\s*pescando/)
     chegar({ type: 'pesca.encerra', sessao: 's1', motivo: 'mestre' })
     expect(tela().textContent).toContain('O mestre encerrou a pesca')
+    // O placar não diz que a Bia ainda pesca.
+    expect(tela().textContent).toMatch(/Bia\s*encerrado/)
     act(() => motor.rodar(10))
     expect(conexao.lancePesca).not.toHaveBeenCalled()
     act(() => botao('Fechar').click())
