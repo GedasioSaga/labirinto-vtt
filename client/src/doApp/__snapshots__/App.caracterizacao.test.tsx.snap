@@ -1113,7 +1113,7 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -1121,7 +1121,6 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -1142,15 +1141,6 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -3450,7 +3440,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -3458,7 +3448,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -3479,15 +3468,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -5448,7 +5428,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -5456,7 +5436,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -5477,15 +5456,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -7568,7 +7538,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -7576,7 +7546,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -7597,15 +7566,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -9532,7 +9492,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -9540,7 +9500,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -9561,15 +9520,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -11618,7 +11568,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -11626,7 +11576,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -11647,15 +11596,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -13689,7 +13629,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -13697,7 +13637,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -13718,15 +13657,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -15768,7 +15698,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -15776,7 +15706,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -15797,15 +15726,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -17849,7 +17769,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -17857,7 +17777,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -17878,15 +17797,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -19814,7 +19724,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -19822,7 +19732,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -19843,15 +19752,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -21805,7 +21705,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -21813,7 +21713,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -21834,15 +21733,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -23818,7 +23708,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -23826,7 +23716,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -23847,15 +23736,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -26260,7 +26140,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -26268,7 +26148,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -26289,15 +26168,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -28334,7 +28204,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -28342,7 +28212,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -28363,15 +28232,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -30495,7 +30355,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -30503,7 +30363,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -30524,15 +30383,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -32829,7 +32679,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -32837,7 +32687,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -32858,15 +32707,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -35004,7 +34844,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -35012,7 +34852,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -35033,15 +34872,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -37056,7 +36886,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -37064,7 +36894,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -37085,15 +36914,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -39310,7 +39130,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -39318,7 +39138,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -39339,15 +39158,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -41537,7 +41347,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -41545,7 +41355,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -41566,15 +41375,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -43740,7 +43540,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -43748,7 +43548,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -43769,15 +43568,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -46011,7 +45801,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -46019,7 +45809,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -46040,15 +45829,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>
@@ -48219,7 +47999,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </section>
 <section class="gr-ficha" data-secao="territorio">
 <h3 class="gr-ficha__h">
-<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>">
 <span class="gr-ficha__med">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 20.5V4 M6 4.5h11l-2 4 2 4H6">
@@ -48227,7 +48007,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 </span>
 <span class="gr-ficha__tit">Território</span>
-<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Alerta calmo</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -48248,15 +48027,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 <p class="lb-field__hint" id="<id>-filtro-hint">Pinta cada sala e distrito com a cor da facção. Só no seu editor.</p>
 <p class="lb-field__hint" id="<id>-sem-faccao">Nenhuma sala tem facção. Escolha uma no campo Facção do painel da Sala.</p>
-<div class="lb-field">
-<span class="lb-label">Alerta da cena</span>
-<div class="lb-seg" role="radiogroup" aria-label="Alerta da cena" aria-describedby="<id>-alerta-hint">
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Calmo</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Atento</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Caçada</button>
-</div>
-</div>
-<p class="lb-field__hint" id="<id>-alerta-hint">Suba conforme o grupo faz barulho. Os jogadores não recebem o nível.</p>
 </div>
 </div>
 </div>

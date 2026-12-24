@@ -192,7 +192,6 @@ export const BLOCOS: readonly Bloco[] = [
       l('Objetos do mapa: item da lista (Ir até lá)', b('Goblin'), marcador('Cena'), b('Objetos do mapa')),
       l('Locais: sala da árvore (enquadra)', b('Salão'), marcador('Cena'), b('Locais')),
       l('Território: Quem manda aqui', cx('Quem manda aqui'), marcador('Cena'), b('Território')),
-      l('Território: Alerta da cena', rg('Alerta da cena'), marcador('Cena'), b('Território')),
       l('Chão do mapa: Cor do chão', ['textbox', 'Cor do chão'], marcador('Cena'), b('Chão do mapa')),
       l('Chão do mapa: conta-gotas da cor', b('Pegar do mapa a cor do chão'), marcador('Cena'), b('Chão do mapa')),
       l('Chão do mapa: Contorno', cx('Contorno'), marcador('Cena'), b('Chão do mapa')),

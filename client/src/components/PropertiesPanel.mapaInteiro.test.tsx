@@ -88,12 +88,12 @@ describe('painel de propriedades — mapa inteiro sem seleção', () => {
     expect(cabecalho('Camadas').getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('Território continua antes de Chão do mapa, com o alerta lá dentro para quando o mestre abrir', () => {
+  it('Território continua antes de Chão do mapa, com "Quem manda aqui" lá dentro para quando o mestre abrir', () => {
     renderPainel(semSelecao())
     const territorio = cabecalho('Território')
     const chao = cabecalho('Chão do mapa')
     expect(territorio.compareDocumentPosition(chao) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(corpoDa('Território')?.querySelector('[role="radiogroup"]')).not.toBeNull()
+    expect(corpoDa('Território')?.textContent).toContain('Quem manda aqui')
   })
 
   it('a escolha do mestre continua lembrada: abriu Território uma vez, ele volta aberto', () => {

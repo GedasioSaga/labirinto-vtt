@@ -1,7 +1,7 @@
 import { act, createElement, Fragment, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TerritorioControls } from '../components/TerritorioControls'
+import { AlertaDaCena, TerritorioControls } from '../components/TerritorioControls'
 import { TOKEN_NPC_HINT, TokenNpcControls } from '../components/TokenNpcControls'
 import { ESPERA_DO_PRIMEIRO_MS, JANELA_DO_VIZINHO_MS, classificarDicas, instalarDicasDoPainel, posicionarBalao } from './dicaDoPainel'
 
@@ -98,6 +98,8 @@ const territorio = () =>
     alerta: 'calmo',
     onAlertaChange: () => {},
   })
+/** Fora da tela desde 24/12/2026 (`ALERTA_DA_CENA_NA_TELA`): montado à parte, para voltar inteiro. */
+const alertaDaCena = () => createElement(AlertaDaCena, { key: 'alerta', alerta: 'calmo', onAlertaChange: () => {} })
 
 const AVISO_SEM_FACCAO = 'Nenhuma sala tem facção'
 const FRASE_DO_FILTRO = 'Pinta cada sala e distrito'
@@ -132,7 +134,7 @@ describe('classificarDicas — quais frases viram balão', () => {
   })
 
   it('Território: a frase do filtro e a de sem facção são do interruptor; a do alerta é do campo (rótulo e segmentado)', () => {
-    montar(territorio())
+    montar(territorio(), alertaDaCena())
     const { sobDemanda, linhas } = classificarDicas(corpo)
     expect(sobDemanda).toContain(dicaComTexto(FRASE_DO_FILTRO))
     expect(sobDemanda).toContain(dicaComTexto(FRASE_DO_ALERTA))

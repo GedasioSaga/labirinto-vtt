@@ -192,12 +192,12 @@ describe('PaginaCena: o resumo de cada ficha fechada', () => {
     expect(chaoAninhado()).not.toBeNull()
   })
 
-  it('Território diz o alerta da cena, em minúscula, e vem antes do Chão do mapa', () => {
+  it('Território vem antes do Chão do mapa, sem o alerta da cena no resumo nem na ficha (escondido em 24/12/2026)', () => {
     pagina(props({ territorio: territorio('cacada') }))
     expect(titulos()).toEqual(['Território', 'Chão do mapa', 'Alavancas do mapa', 'Camadas'])
-    expect(resumo('Território')).toBe('Alerta caçada')
-    pagina(props({ territorio: territorio('calmo') }))
-    expect(resumo('Território')).toBe('Alerta calmo')
+    expect(resumo('Território')).toBeNull()
+    expect(container.textContent).toContain('Quem manda aqui')
+    expect(container.textContent).not.toMatch(/Alerta|Caçada/)
   })
 
   it('aberta, a ficha tira o resumo da descrição', () => {

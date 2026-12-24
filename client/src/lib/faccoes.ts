@@ -25,6 +25,12 @@ export const ROTULO_ALERTA: Readonly<Record<NivelAlerta, string>> = {
 }
 
 /**
+ * O "Alerta da cena" está ESCONDIDO na página Cena a pedido do dono (24/12/2026); para voltar, troque para `true`. O campo
+ * do mapa (`MapData.alerta`) continua sendo lido e salvo.
+ */
+export const ALERTA_DA_CENA_NA_TELA: boolean = false
+
+/**
  * Cores do filtro, chapadas e translúcidas por cima do chão (estilo minimapa:
  * sem textura, sem contorno próprio). Distintas entre si e da cor do perigo.
  */
