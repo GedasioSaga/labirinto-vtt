@@ -8,7 +8,7 @@ Ordem do dono, em 24/12/2026, depois da 0.6.60. O texto literal está no `PEDIDO
 - Teto de 5 agentes: 4 construtores e 1 vaga para conferir. O conselho usa mais lugares por alguns minutos, porque ele pediu.
 - Quem constrói não confere. Toda tela nova tem foto lida, e todo jogo segue as camadas de teste de jogos (robô que joga como gente, gráfico do movimento, folha de contato, som medido).
 - Cada frente fica na sua pasta. Arquivo comum passa pela trava "costura".
-- Nenhuma frente publica. Cada lote pronto vira candidata, e a publicação é perguntada a ele.
+- Nenhuma frente publica. O condutor publica de vez em quando, sem perguntar (autorizado pelo dono em 24/12/2026): só lote pronto e conferido por outro agente, com a rodada final inteira verde. O que não passar fica de fora e é dito a ele.
 - Conselho sem dar volta: se uma passagem não achar nada útil, a frente acaba.
 
 ## Frente 1: Cômodos, depois População
