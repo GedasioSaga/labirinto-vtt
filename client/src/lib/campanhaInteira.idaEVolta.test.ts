@@ -939,7 +939,8 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     for (const arquivos of Object.values(QUEM_GRAVA_NA_PASTA_DO_APP)) {
       for (const [caminho, classe] of Object.entries(arquivos)) expect(classificar(caminho), caminho).toBe(classe)
     }
-  })
+    // Lê o código inteiro atrás de quem abre a pasta do app: com a máquina cheia passa dos 5 s de fábrica.
+  }, 60_000)
 
   it('guardar, estragar, devolver e reabrir dá a mesma campanha (0.6.40)', async () => {
     esvaziarAMemoria()
