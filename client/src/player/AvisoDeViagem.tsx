@@ -19,8 +19,10 @@ function jogoPorCima(state: EstadoNaMesa): boolean {
  */
 export function AvisoDeViagem({ state, travel, onDesistir }: { state: EstadoNaMesa; travel: TravelNotice; onDesistir: () => void }) {
   const porCima = LEVARAM.has(travel.phase) && jogoPorCima(state)
+  // Só a Bolha tem placar no meio do alto (o "Tempo").
+  const abaixoDoPlacar = state.bolha !== undefined ? ' pp-notice--abaixo-do-placar' : ''
   return (
-    <p className={porCima ? 'pp-notice pp-notice--travel pp-notice--por-cima' : 'pp-notice pp-notice--travel'} role="status" aria-live="polite">
+    <p className={porCima ? `pp-notice pp-notice--travel pp-notice--por-cima${abaixoDoPlacar}` : 'pp-notice pp-notice--travel'} role="status" aria-live="polite">
       {travelNoticeText(travel)}
       {/* DESISTIR: só quem espera o MESTRE (o pino livre não espera ninguém). */}
       {travel.phase === 'waiting' && !travel.direct && (
