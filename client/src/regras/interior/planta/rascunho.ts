@@ -8,9 +8,11 @@ import type { Ret } from './treemap'
  * sem parede nem porta (a boca do corredor na sala ou no hall). Toda outra aresta entre dois cômodos é parede.
  */
 
-export type EstrategiaDaPlanta = 'corredorReto' | 'hallCentral'
+export type EstrategiaDaPlanta = 'corredorReto' | 'hallCentral' | 'salao'
 
 export const ESTRATEGIAS_DO_P3A: readonly EstrategiaDaPlanta[] = ['corredorReto', 'hallCentral']
+/** Todas; a posição na lista entra na semente, e a nova vai para o fim. */
+export const ESTRATEGIAS_DA_PLANTA: readonly EstrategiaDaPlanta[] = [...ESTRATEGIAS_DO_P3A, 'salao']
 
 export interface ComodoPosto {
   readonly comodo: ComodoDoPrograma

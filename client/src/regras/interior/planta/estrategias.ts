@@ -4,6 +4,7 @@ import { areaMinima, type ComodoDoPrograma } from './programa'
 import { arestaFundo, comodoDeCirculacao, montarRascunho, type ComodoPosto, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
 import { trocarParaOAcesso } from './troca'
 import { NUMEROS_DA_CASA } from './reguaDaCasa'
+import { casaDeSalao } from './casaDeSalao'
 import { casaEmFaixas, type JeitoDaCasa } from './faixas'
 import { alvosNaArea, area, cabeNoRet, faixaDoComprimento, treemap, type Ancora, type ItemDaArea, type ItemDoTreemap, type Ret } from './treemap'
 
@@ -45,6 +46,8 @@ export interface ContextoDaTentativa {
    * casas x-1 e x da fileira da rua.
    */
   readonly noVao?: ReadonlySet<number>
+  /** Qual das formas da casa de salão (`casaDeSalao.ts`); ausente = a sorte escolhe. */
+  readonly forma?: number
 }
 
 interface Regiao {
@@ -482,6 +485,7 @@ function repartirNasRegioes(regioes: readonly Regiao[], cs: readonly ComodoDoPro
 
 /** A estimativa da circulação de cada estratégia, para os alvos de antes do molde (e o crescimento do gerador). */
 export function circulacaoEstimada(estrategia: EstrategiaDaPlanta, W: number, H: number, o: OpcoesResolvidas): number {
+  if (estrategia === 'salao') return 0
   const haste = LARGURA_DO_HALL * FUNDURA_DO_HALL
   return estrategia === 'corredorReto' ? Math.round(o.larguraDoCorredor * H * 0.6) : haste + LARGURA_DO_HALL * 2 + W * o.larguraDoCorredor
 }
@@ -530,7 +534,8 @@ function encherOMolde(molde: Molde, ctx: ContextoDaTentativa): ComodoPosto[] | n
 export function tentarEmFaixas(estrategia: EstrategiaDaPlanta, lote: ContextoDaTentativa, quintal?: (casas: number) => ComodoDoPrograma | null): Rascunho | null {
   const { W, H, opcoes: o } = lote
   const porta = trechoDaPorta(o)
-  const feita = casaEmFaixas(estrategia, { ...lote, comodos: lote.comodos.filter((c) => c.uso !== 'lavabo') }, quintal !== undefined, porta)
+  const semLavabo = { ...lote, comodos: lote.comodos.filter((c) => c.uso !== 'lavabo') }
+  const feita = estrategia === 'salao' ? casaDeSalao(semLavabo, quintal !== undefined, porta) : casaEmFaixas(estrategia, semLavabo, quintal !== undefined, porta)
   if (feita === null) return null
   const sobra = W * H - area(feita.casa)
   const comodo = sobra === 0 ? null : (quintal?.(sobra) ?? null)

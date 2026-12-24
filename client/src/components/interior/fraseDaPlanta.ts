@@ -14,6 +14,9 @@ const NOMES_NA_FRENTE = 3
 /** Os da frente por ordem de importância: a sala antes da despensa. */
 const PRIMEIROS: readonly UsoDoComodo[] = ['loja', 'salaDeEstar', 'jantar', 'cozinha', 'quarto', 'banheiro']
 
+/** Com menos cômodos que isto ninguém espera um corredor, e a frase não fala dele. */
+const COMODOS_DE_UMA_CASA = 3
+
 /** A porta da rua na grade: a casa colada a ela e o lado em que ela está. */
 interface PortaDaRua {
   readonly casa: number
@@ -37,7 +40,7 @@ function caixaDaRua(casas: readonly number[], colunas: number, { casa, lado }: P
   return { de: Math.min(...fundos), ate: Math.max(...fundos), esq: Math.min(...lados), dir: Math.max(...lados) }
 }
 
-/** "Sala e cozinha na frente, quartos atrás, corredor até o fundo, quintal ao lado". */
+/** "Sala e cozinha na frente, quartos atrás, corredor até o fundo, quintal ao lado"; a casa de salão diz "sem corredor". */
 export function fraseDaPlanta({ comodos }: Pick<PlantaGerada, 'comodos'>, colunas: number, porta: PortaDaRua): string {
   const caixaDe = (casas: readonly number[]): Caixa => caixaDaRua(casas, colunas, porta)
   const de = (...usos: UsoDoComodo[]): number[] => comodos.filter((c) => usos.includes(c.comodo.uso)).flatMap((c) => c.casas)
@@ -57,7 +60,7 @@ export function fraseDaPlanta({ comodos }: Pick<PlantaGerada, 'comodos'>, coluna
   if (corredor.length > 0) {
     const c = caixaDe(corredor)
     partes.push(c.ate === casa.ate ? 'corredor até o fundo' : c.esq === casa.esq && c.dir === casa.dir ? 'corredor de lado a lado' : 'corredor no meio')
-  }
+  } else if (comodos.filter((c) => c.comodo.uso !== 'quintal').length >= COMODOS_DE_UMA_CASA) partes.push('sem corredor')
 
   const quintal = de('quintal')
   if (quintal.length > 0) {

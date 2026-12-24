@@ -114,13 +114,14 @@ export function vistaDaRua(r: Rascunho, paredes: readonly number[], abertas: Rea
 }
 
 /** Os lugares de porta de um trecho, do meio para as pontas, com a sorte. */
-function lugaresNoTrecho(t: Trecho, o: OpcoesResolvidas, sorte: () => number): number[] {
+function lugaresNoTrecho(t: Trecho, o: OpcoesResolvidas, sorte: () => number, emFrente: (aresta: number) => boolean): number[] {
   const n = t.arestas.length
   const lw = o.larguraDaPorta
   const k = o.portaLongeDoCanto
-  const meio = (n - lw) / 2
+  const naFrente = t.arestas.findIndex(emFrente)
+  const meio = naFrente >= 0 ? naFrente : (n - lw) / 2
   const lugares: { p: number; nota: number }[] = []
-  for (let p = k; p <= n - k - lw; p += 1) lugares.push({ p, nota: Math.abs(p - meio) + sorte() * 1.5 })
+  for (let p = k; p <= n - k - lw; p += 1) lugares.push({ p, nota: Math.abs(p - meio) + sorte() * (naFrente >= 0 ? 0 : 1.5) })
   return lugares.sort((a, b) => a.nota - b.nota).map((l) => l.p)
 }
 
@@ -133,9 +134,12 @@ interface Estado {
 /** Tenta pôr a porta entre `a` e `b` num dos trechos; `true` = posta. */
 function porNoPar(r: Rascunho, trechos: readonly Trecho[], a: number, b: number, paredes: readonly number[], e: Estado, o: OpcoesResolvidas, sorte: () => number): boolean {
   const quarto = r.comodos[a].comodo.uso === 'quarto' || r.comodos[b].comodo.uso === 'quarto'
-  const ordem = [...trechos].sort((p, q) => q.arestas.length - p.arestas.length)
+  // Na casa de salão, a porta do quintal fica em frente à da rua: a passagem de porta a porta (24/12/2026).
+  const passagem = r.estrategia === 'salao' && [a, b].some((k) => r.comodos[k].comodo.uso === 'quintal') && [a, b].includes(r.dono[r.ex])
+  const emFrente = (aresta: number): boolean => passagem && (aresta & 1) === 1 && (aresta >> 1) % r.W === r.ex
+  const ordem = [...trechos].sort((p, q) => Number(q.arestas.some(emFrente)) - Number(p.arestas.some(emFrente)) || q.arestas.length - p.arestas.length)
   for (const t of ordem) {
-    for (const p of lugaresNoTrecho(t, o, sorte)) {
+    for (const p of lugaresNoTrecho(t, o, sorte, emFrente)) {
       const arestas = t.arestas.slice(p, p + o.larguraDaPorta)
       const vs = arestas.flatMap((x) => pontas(r.W, x))
       if (vs.some((v) => e.vertices.has(v))) continue

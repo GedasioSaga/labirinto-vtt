@@ -35,7 +35,7 @@ const ROTULO: Readonly<Record<UsoDoComodo, string>> = {
   biblioteca: 'BIBLIO', capela: 'CAPELA', oficina: 'OFICINA', estabulo: 'ESTABULO', paiol: 'PAIOL', quintal: 'QUINTAL',
   hall: 'HALL', loja: 'LOJA', corredor: '',
 }
-const NOME_DA_ESTRATEGIA: Readonly<Record<EstrategiaDaPlanta, string>> = { corredorReto: 'CORREDOR RETO', hallCentral: 'HALL CENTRAL' }
+const NOME_DA_ESTRATEGIA: Readonly<Record<EstrategiaDaPlanta, string>> = { corredorReto: 'CORREDOR RETO', hallCentral: 'HALL CENTRAL', salao: 'SALAO' }
 
 interface CasaDaFolha {
   readonly W: number

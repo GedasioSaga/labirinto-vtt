@@ -24,6 +24,7 @@ export type RegraDaCasa =
   | 'repetido'
   | 'semBanheiro'
   | 'lojaLongeDaRua'
+  | 'ruaForaDoSalao'
   | 'semOBasico'
 
 export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
@@ -39,6 +40,7 @@ export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
   repetido: 'o mesmo cômodo de serviço duas vezes',
   semBanheiro: 'casa moderna sem banheiro',
   lojaLongeDaRua: 'a loja nos fundos: o freguês atravessa a casa para chegar nela',
+  ruaForaDoSalao: 'na casa de salão, a porta da rua dá em outro cômodo',
   semOBasico: 'casa sem a sala, a cozinha ou nenhum quarto',
 }
 
@@ -125,6 +127,8 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
   const inicio = dono.get(entrada.casa)
   const chega = new Set<number>(inicio === undefined ? [] : [inicio])
   for (const k of chega) if (DE_PASSAR.has(usos[k]) || k === inicio) for (const v of vizinhos[k]) chega.add(v)
+  // Na casa de salão medieval a câmara de dentro abre para a do lado, e a tina para o quarto: um quarto no caminho, só um.
+  if (planta.estrategia === 'salao' && epoca === 'medieval') for (const k of [...chega]) if (usos[k] === 'quarto') for (const v of vizinhos[k]) if (usos[v] === 'quarto' || usos[v] === 'banheiro') chega.add(v)
   usos.forEach((uso, k) => {
     if (!chega.has(k)) saida.push({ regra: 'semPorta', uso, numero: 0 })
   })
@@ -136,6 +140,7 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
   const loja = usos.indexOf('loja')
   const naRua = inicio !== undefined && (inicio === loja || (usos[inicio] === 'hall' && vizinhos[inicio].has(loja)))
   if (loja >= 0 && !naRua) saida.push({ regra: 'lojaLongeDaRua', uso: 'loja', numero: 0 })
+  if (planta.estrategia === 'salao' && inicio !== sala) saida.push({ regra: 'ruaForaDoSalao', numero: 0 })
   const andado = andarDe(planta, grade, [entrada.casa])
   usos.forEach((uso, k) => {
     if (uso !== 'quarto') return

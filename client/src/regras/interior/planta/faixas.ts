@@ -43,7 +43,7 @@ const FUNDOS = [3, 4, 5, 6, 7] as const
 /** Quantos arranjos se sorteiam por chamada e quantas medidas boas de um arranjo disputam. */
 const SORTEIOS = 60
 /** O quintal, do lado ou atrás da casa: menos que isto é beco. */
-const QUINTAL_DO_LADO = 3
+export const QUINTAL_DO_LADO = 3
 /** O hall de entrada: 2 de largura e 3 de fundo (a porta para a sala do lado precisa de 3 de parede). */
 const HALL_W = 2
 const HALL_H = 3
@@ -68,9 +68,9 @@ const abreParaOQuintal = (c: ComodoDoPrograma): boolean => c.uso === 'cozinha' |
 
 type Faixa = readonly [number, number]
 /** O comprimento que cada cômodo aceita em cada fundura de faixa; `null` = não cabe nela. */
-type Comprimentos = (c: ComodoDoPrograma, fundura: number) => Faixa | null
+export type Comprimentos = (c: ComodoDoPrograma, fundura: number) => Faixa | null
 
-function comprimentosDe(cs: readonly ComodoDoPrograma[], o: OpcoesResolvidas, porta: number): Comprimentos {
+export function comprimentosDe(cs: readonly ComodoDoPrograma[], o: OpcoesResolvidas, porta: number): Comprimentos {
   const tabela = new Map<ComodoDoPrograma, (Faixa | null)[]>()
   for (const c of cs) {
     const it = { alvo: c.ideal, curto: c.minimo[0], longo: c.minimo[1], teto: c.teto, proporcao: o.proporcaoMaxima, ladoMaximo: o.vazioMaximo }
@@ -83,7 +83,7 @@ function comprimentosDe(cs: readonly ComodoDoPrograma[], o: OpcoesResolvidas, po
 }
 
 /** A faixa da soma dos comprimentos de uma fila; `null` = alguém não cabe na fundura. */
-function somaDaFila(fila: readonly ComodoDoPrograma[], t: number, comp: Comprimentos): Faixa | null {
+export function somaDaFila(fila: readonly ComodoDoPrograma[], t: number, comp: Comprimentos): Faixa | null {
   let lo = 0
   let hi = 0
   for (const c of fila) {
@@ -96,7 +96,7 @@ function somaDaFila(fila: readonly ComodoDoPrograma[], t: number, comp: Comprime
 }
 
 /** Os comprimentos da fila somando `L`, perto do ideal de cada um. */
-function medidasDaFila(fila: readonly ComodoDoPrograma[], t: number, L: number, comp: Comprimentos): number[] | null {
+export function medidasDaFila(fila: readonly ComodoDoPrograma[], t: number, L: number, comp: Comprimentos): number[] | null {
   if (fila.length === 0) return L === 0 ? [] : null
   const faixas = fila.map((c) => comp(c, t) ?? ([0, 0] as const))
   return repartir(L, fila.map((c) => c.ideal), faixas)
@@ -121,7 +121,7 @@ interface Arranjo {
   readonly filas: readonly (readonly ComodoDoPrograma[])[]
 }
 
-function embaralhar<T>(xs: readonly T[], sorte: () => number): T[] {
+export function embaralhar<T>(xs: readonly T[], sorte: () => number): T[] {
   return xs.map((x) => ({ x, n: sorte() })).sort((a, b) => a.n - b.n).map((e) => e.x)
 }
 
@@ -241,7 +241,7 @@ function medirAFrente(f: Frente, t: number, w: number, dentro: readonly number[]
 }
 
 /** Os lugares da casa `w` x `h` no lote: colada a uma parede do lado ou no meio, com a porta da rua nela. */
-function lugaresNoLote(ctx: ContextoDaTentativa, w: number, h: number, comQuintal: boolean): number[] {
+export function lugaresNoLote(ctx: ContextoDaTentativa, w: number, h: number, comQuintal: boolean): number[] {
   const { W, H, ex } = ctx
   if (w === W) return [0]
   if (!comQuintal) return []
@@ -267,7 +267,7 @@ function distanciaDaComida(postos: readonly ComodoPosto[]): number {
 }
 
 /** A sala na medida dos quartos e a soma dos desvios do ideal; `null` = a sala não serve. */
-function notaDosPostos(postos: readonly ComodoPosto[], corredor: readonly Ret[], casas: number, o: OpcoesResolvidas): number | null {
+export function notaDosPostos(postos: readonly ComodoPosto[], corredor: readonly Ret[], casas: number, o: OpcoesResolvidas): number | null {
   const passagem = [...corredor, ...postos.filter((p) => p.comodo.uso === 'hall').flatMap((p) => p.partes)].reduce((s, q) => s + q.w * q.h, 0) / casas
   let nota = Math.max(0, passagem - PASSAGEM_BOA) * PESO_DA_PASSAGEM + distanciaDaComida(postos) * PESO_DA_COMIDA_LONGE
   let desvios = 0
@@ -289,7 +289,7 @@ function notaDosPostos(postos: readonly ComodoPosto[], corredor: readonly Ret[],
 }
 
 /** O quintal do lote encosta 3 casas em quem lhe dá porta. */
-function temPortaParaOQuintal(casa: Ret, lote: { readonly W: number; readonly H: number }, postos: readonly ComodoPosto[], porta: number, tambem: (c: ComodoDoPrograma) => boolean): boolean {
+export function temPortaParaOQuintal(casa: Ret, lote: { readonly W: number; readonly H: number }, postos: readonly ComodoPosto[], porta: number, tambem: (c: ComodoDoPrograma) => boolean): boolean {
   if (casa.w === lote.W && casa.h === lote.H) return true
   return postos.some((p) => {
     if (!abreParaOQuintal(p.comodo) && !tambem(p.comodo)) return false

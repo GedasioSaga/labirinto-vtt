@@ -138,7 +138,7 @@ function fraseFalsa(casa: CasaDesenhada, frase: string): boolean {
     [/cozinha/.test(frente), naRua.includes('cozinha')],
     [/quarto/.test(frente), naRua.includes('quarto')],
     [/quartos? atrás/.test(frase), tem('quarto') && !naRua.includes('quarto')],
-    [/corredor/.test(frase), tem('corredor')],
+    [/(?<!sem )corredor/.test(frase), tem('corredor')],
     [/quintal/.test(frase), tem('quintal')],
     [/quintal no fundo/.test(frase), tem('quintal') && !naRua.includes('quintal')],
   ]

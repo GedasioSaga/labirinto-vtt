@@ -8,10 +8,11 @@ import { circulacaoEstimada, tentarEmFaixas, tentarEstrategia } from './estrateg
 import type { JeitoDaCasa } from './faixas'
 import { FAIXAS_DA_PLANTA, opcoesDaPlanta, type OpcoesDaPlanta, type OpcoesResolvidas } from './limitesDaPlanta'
 import { distanciasDaEntrada, porAsPortas, vistaDaRua, type PortaDoRascunho } from './portas'
-import { ANEXOS_DE_TRABALHO, crescerOPrograma, ehQuintalDaSobra, encolherOPrograma, quintalDaSobra, temQuintalNaSobra, type ComodoDoPrograma, type ProgramaDaCasa, type UsoDoComodo } from './programa'
+import { ANEXOS_DE_TRABALHO, crescerOPrograma, ehQuintalDaSobra, encolherOPrograma, programaDaCasa, quintalDaSobra, temQuintalNaSobra, type ComodoDoPrograma, type ProgramaDaCasa, type UsoDoComodo } from './programa'
 import { daGradeAPlanta, daPlantaAGrade, quadroDaPlanta, type CaixaNaGrade, type QuadroDaPlanta } from './quadroDaPlanta'
-import { arestaFundo, arestaLeste, casasDaAresta, ESTRATEGIAS_DO_P3A, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
+import { arestaFundo, arestaLeste, casasDaAresta, ESTRATEGIAS_DA_PLANTA, ESTRATEGIAS_DO_P3A, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
 import { conferirCasa, type FaltaDaCasa } from './reguaDaCasa'
+import { cabeOUsoMisto, opcoesDoSalao, semCorredorEm, temCota } from './salaoNaTela'
 import { cabeNoRet, type Ret } from './treemap'
 
 /*
@@ -99,6 +100,8 @@ const TENTATIVAS = 8
 const TENTATIVAS_EM_FAIXAS = 4
 /** Quantos cômodos a casa em faixas perde até caber no lote. */
 const ENCOLHIMENTOS_EM_FAIXAS = 6
+/** A casa de salão tem menos parede para dar porta: ela perde mais cômodos até caber no lote grande. */
+const ENCOLHIMENTOS_DO_SALAO = 9
 /** Quantas tentativas a mais a candidata que já fechou ganha para sair sem falta na régua da casa. */
 const TENTATIVAS_PELA_REGUA = 8
 /** Quantos cômodos o gerador tira, um por vez, antes de desistir (P5.1: eram 3). */
@@ -393,9 +396,10 @@ function naGrade(ctx: Contexto, q: QuadroDaPlanta, r: Rascunho, portas: readonly
       return { arestas: p.arestas.map(aresta), comodos: par, aberta: p.aberta }
     }),
     passagens: [...r.passagens].map(aresta).sort((a, b) => a - b),
-    nota: nota(r, portas) - Math.max(0, ctx.pedido.programa.comodos.length - programa.comodos.length) * PESO_DO_QUE_SAIU,
+    nota: nota(r, portas) - (programa.tipo === ctx.pedido.programa.tipo ? Math.max(0, ctx.pedido.programa.comodos.length - programa.comodos.length) * PESO_DO_QUE_SAIU : 0),
     faltas: 0,
-    marca: { tipo: programa.tipo, estrategia, vez: ctx.vez, comodos: comodos.map((c) => ({ ancora: c.ancora, uso: c.comodo.uso })) },
+    // O tipo da marca é o que o mestre pediu: a casa de uso misto segue sendo a casa de família dele.
+    marca: { tipo: ctx.pedido.programa.tipo, estrategia, vez: ctx.vez, comodos: comodos.map((c) => ({ ancora: c.ancora, uso: c.comodo.uso })) },
   }
   const faltas = conferirCasa({ planta: semFaltas, grade: ctx.grade, entrada: ctx.pedido.entrada, epoca: programa.epoca, padrao: programa.padrao })
   return { planta: { ...semFaltas, faltas: faltas.length }, faltas }
@@ -523,6 +527,8 @@ interface CandidataEmObra {
   readonly ex: number
   readonly sorte: () => number
   readonly jeito: JeitoDaCasa
+  /** A forma da casa de salão. */
+  readonly forma: number
   /** As colunas da fileira da rua em que nenhuma parede nasce (`ContextoDaTentativa.noVao`). */
   readonly colunasNoVao: ReadonlySet<number>
   readonly montar: (r: Rascunho, p: ProgramaDaCasa) => PlantaConferida | null
@@ -543,8 +549,12 @@ function lojaNosFundos(r: Rascunho, portas: readonly PortaDoRascunho[], entrada:
 type ComoSeDesenha = 'faixas' | 'moldes'
 
 /** Uma candidata: a estratégia no espelho e na semente dados, com o programa ajustado; `null` = sem arrumação. */
-function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boolean, s: number, como: ComoSeDesenha): PlantaGerada | null {
-  const semente = sementeDe(ctx.vez, ESTRATEGIAS_DO_P3A.indexOf(estrategia), espelho, s)
+function candidata(daCasa: Contexto, estrategia: EstrategiaDaPlanta, espelho: boolean, s: number, como: ComoSeDesenha): PlantaGerada | null {
+  const semente = sementeDe(daCasa.vez, ESTRATEGIAS_DA_PLANTA.indexOf(estrategia), espelho, s)
+  const forma = Math.floor(s / SEMENTES_POR_ESTRATEGIA) * JEITOS_DA_CASA.length + (espelho ? SEMENTES_POR_ESTRATEGIA : 0) + (s % SEMENTES_POR_ESTRATEGIA)
+  const misto = estrategia === 'salao' && forma % 2 === 1 ? programaMisto(daCasa) : null
+  const opcoes = estrategia === 'salao' ? opcoesDoSalao(daCasa.pedido.programa.epoca, opcoesDoTipo(misto?.tipo ?? daCasa.pedido.programa.tipo, daCasa.opcoes)) : daCasa.opcoes
+  const ctx: Contexto = { ...daCasa, opcoes }
   const { grade, caixa, pedido, opcoes: o } = ctx
   const q = quadroDaPlanta(grade.colunas, caixa, pedido.entrada.lado, espelho)
   const onde = daGradeAPlanta(q, pedido.entrada.casa)
@@ -566,6 +576,7 @@ function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boole
     ex: onde.x,
     sorte,
     jeito: JEITOS_DA_CASA[((espelho ? SEMENTES_POR_ESTRATEGIA : 0) + s) % JEITOS_DA_CASA.length],
+    forma,
     colunasNoVao,
     montar: (r, p) => {
       const portas = porAsPortas(r, o, sorte, p.padrao)
@@ -574,8 +585,21 @@ function candidata(ctx: Contexto, estrategia: EstrategiaDaPlanta, espelho: boole
       return feita.planta.paredes.some((a) => noVao.has(a)) ? null : feita
     },
   }
-  const programa = crescerAteAFolga(vez, pedido.programa)
+  const programa = misto ?? (estrategia === 'salao' ? semMesaAParte(pedido.programa) : crescerAteAFolga(vez, pedido.programa))
+  if (estrategia === 'salao') return noSalao(vez, programa)
   return como === 'faixas' ? emFaixas(vez, programa) : nosMoldes(vez, programa)
+}
+
+/** O programa da casa de uso misto (o cômodo da casa, a alcova e a despensa); `null` = a casa não é pobre nem pequena. */
+function programaMisto({ pedido, opcoes }: Contexto): ProgramaDaCasa | null {
+  const p = pedido.programa
+  return p.tipo === 'familia' && cabeOUsoMisto(p, opcoes) ? programaDaCasa('umComodo', p.epoca, p.padrao, p.casas, pedido.opcoes) : null
+}
+
+/** No medieval come-se no salão: a casa de salão não tem sala de jantar. */
+function semMesaAParte(p: ProgramaDaCasa): ProgramaDaCasa {
+  const fica = (c: ComodoDoPrograma): boolean => p.epoca !== 'medieval' || c.uso !== 'jantar'
+  return { ...p, comodos: p.comodos.filter(fica), proximos: p.proximos.filter(fica) }
 }
 
 /** Cresce até a folga dos tetos, na ordem da fila (P5.1: os quartos a mais, a lista, os anexos até 40%; nunca repete). */
@@ -591,12 +615,12 @@ function crescerAteAFolga({ ctx, estrategia, q }: CandidataEmObra, p: ProgramaDa
 }
 
 /** A casa em faixas com o programa inteiro, com um cômodo a mais e com cada vez menos; a primeira sem falta ganha. */
-function emFaixas(vez: CandidataEmObra, programa: ProgramaDaCasa): PlantaGerada | null {
+function emFaixas(vez: CandidataEmObra, programa: ProgramaDaCasa, forma?: number): PlantaGerada | null {
   const { ctx, estrategia, q, ex, sorte } = vez
   const { opcoes: o, pedido } = ctx
   let melhor: PlantaGerada | null = null
   const tentar = (p: ProgramaDaCasa): boolean => {
-    const lote = { W: q.W, H: q.H, ex, comodos: p.comodos, opcoes: o, sorte, padrao: p.padrao, jeito: vez.jeito, noVao: vez.colunasNoVao }
+    const lote = { W: q.W, H: q.H, ex, comodos: p.comodos, opcoes: o, sorte, padrao: p.padrao, jeito: vez.jeito, forma, noVao: vez.colunasNoVao }
     const quintal = temQuintalNaSobra(p) ? (casas: number): ComodoDoPrograma | null => quintalDaSobra(p, casas, pedido.opcoes) : undefined
     for (let t = 0; t < TENTATIVAS_EM_FAIXAS && melhor?.faltas !== 0; t += 1) {
       const r = tentarEmFaixas(estrategia, lote, quintal)
@@ -608,8 +632,15 @@ function emFaixas(vez: CandidataEmObra, programa: ProgramaDaCasa): PlantaGerada 
   const maior = crescerOPrograma(programa, pedido.opcoes)
   if (tentar(programa) || (maior !== null && tentar(maior))) return melhor
   let menor = encolherOPrograma(programa, pedido.opcoes)
-  for (let k = 0; k < ENCOLHIMENTOS_EM_FAIXAS && menor !== null && !tentar(menor); k += 1) menor = encolherOPrograma(menor, pedido.opcoes)
+  const vezes = estrategia === 'salao' ? ENCOLHIMENTOS_DO_SALAO : ENCOLHIMENTOS_EM_FAIXAS
+  for (let k = 0; k < vezes && menor !== null && !tentar(menor); k += 1) menor = encolherOPrograma(menor, pedido.opcoes)
   return melhor
+}
+
+/** A casa de salão na forma desta candidata, para a tela não ter seis vezes a mesma; sem ela, em qualquer uma. */
+function noSalao(vez: CandidataEmObra, programa: ProgramaDaCasa): PlantaGerada | null {
+  const naForma = emFaixas(vez, programa, vez.forma)
+  return naForma?.faltas === 0 ? naForma : aMelhor(naForma, emFaixas(vez, programa))
 }
 
 /** A planta dos moldes, que enchem o lote por área (o gerador de antes de 24/12/2026, com as trocas pela régua). */
@@ -687,6 +718,41 @@ export function escolherDiferentes(candidatas: readonly PlantaGerada[], o: Opcoe
   return escolhidas
 }
 
+/**
+ * As plantas da tela com a cota da casa de salão (24/12/2026, `salaoNaTela.ts`): de `n` cartões, a parte da cota não tem
+ * corredor, e no medieval o primeiro é o do salão. Sem planta que chegue para a cota, a tela mostra menos cartões. Só as
+ * sem falta contam; a casa que não tem uma de salão assim fica com a escolha de sempre.
+ */
+export function escolherParaATela(candidatas: readonly PlantaGerada[], o: OpcoesResolvidas, grade: GradeDaComparacao, programa: Pick<ProgramaDaCasa, 'tipo' | 'epoca' | 'padrao'>): PlantaGerada[] {
+  const doSalao = asDeSalao(candidatas, o, grade)
+  if (!temCota(programa) || doSalao.length === 0) return escolherDiferentes(candidatas, o, grade)
+  const outras = candidatas.filter((c) => c.estrategia !== 'salao' && c.faltas === 0)
+  for (let n = o.plantasNaTela; n > 0; n -= 1) {
+    const sem = semCorredorEm(programa, n)
+    if (sem > doSalao.length) continue
+    const escolhidas = doSalao.slice(0, sem)
+    completarCom(escolhidas, outras, n, o.diferencaMinima, grade)
+    const comCorredor = escolhidas.slice(sem)
+    if (escolhidas.length < n) continue
+    return programa.epoca === 'medieval' ? escolhidas : [...comCorredor, ...escolhidas.slice(0, sem)]
+  }
+  return doSalao
+}
+
+/** A casa de salão com até tantos cômodos a menos que a maior disputa com ela: a tela quer formas diferentes. */
+const COMODOS_A_MENOS = 2
+
+/** As casas de salão sem falta, diferentes, as de mais cômodos antes: a casa rica de três cômodos só entra se falta outra. */
+function asDeSalao(candidatas: readonly PlantaGerada[], o: OpcoesResolvidas, grade: GradeDaComparacao): PlantaGerada[] {
+  // O cômodo de uso misto vale pela sala e pela cozinha.
+  const quantos = (c: PlantaGerada): number => c.comodos.length + (c.programa.tipo === 'umComodo' ? 1 : 0)
+  const boas = candidatas.filter((c) => c.estrategia === 'salao' && c.faltas === 0)
+  const maior = Math.max(0, ...boas.map(quantos))
+  const escolhidas: PlantaGerada[] = []
+  for (let menos = COMODOS_A_MENOS; menos < maior && escolhidas.length < o.plantasNaTela; menos += 1) completarCom(escolhidas, boas.filter((c) => quantos(c) >= maior - menos), o.plantasNaTela, o.diferencaMinima, grade)
+  return escolhidas
+}
+
 /** Soma às escolhidas as mais diferentes de `candidatas`, até `ate` plantas; na mesma diferença, a estratégia que falta. */
 function completarCom(escolhidas: PlantaGerada[], candidatas: readonly PlantaGerada[], ate: number, diferenca: number, grade: GradeDaComparacao): void {
   const ordem = [...candidatas].sort((a, b) => b.nota - a.nota)
@@ -750,10 +816,11 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
   const grande = caixa.largura * caixa.altura >= CASAS_SEM_CORREDOR_RETO
   const { minimo } = FAIXAS_DA_PLANTA.plantasNaTela
   /** As casas diferentes e sem falta que já há para a tela. */
-  const boas = (): number => escolherDiferentes(candidatas.filter((c) => c.faltas === 0), opcoes, grade).length
+  const boas = (): number => escolherParaATela(candidatas.filter((c) => c.faltas === 0), opcoes, grade, pedido.programa).length
   const umaRodada = (rodada: number, como: ComoSeDesenha): void => {
     // A casa grande de lote fundo só fecha com o corredor em pé: ele volta nas rodadas a mais.
-    const estrategias = pedido.estrategias ?? (grande && rodada === 0 ? ESTRATEGIAS_DA_CASA_GRANDE : ESTRATEGIAS_DO_P3A)
+    const deCorredor = grande && rodada === 0 ? ESTRATEGIAS_DA_CASA_GRANDE : ESTRATEGIAS_DO_P3A
+    const estrategias = pedido.estrategias ?? (como === 'faixas' && temCota(pedido.programa) ? [...deCorredor, 'salao' as const] : deCorredor)
     for (const estrategia of estrategias) {
       for (const espelho of [false, true]) {
         for (let s = 0; s < SEMENTES_POR_ESTRATEGIA; s += 1) {
@@ -779,5 +846,5 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
 export function gerarPlantas(grade: GradeDaPlanta, pedido: PedidoDaPlanta): PlantasDaCasa {
   const { candidatas, recusa } = candidatasDaCasa(grade, pedido)
   if (recusa !== null) return { plantas: [], recusa }
-  return { plantas: escolherDiferentes(candidatas, opcoesDaPlanta(pedido.opcoes), grade), recusa: null }
+  return { plantas: escolherParaATela(candidatas, opcoesDaPlanta(pedido.opcoes), grade, pedido.programa), recusa: null }
 }

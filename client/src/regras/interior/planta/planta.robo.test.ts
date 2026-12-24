@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { mulberry32 } from '../../../lib/dados3d/acaso'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import type { Lado } from '../gradeDaSala'
-import { arestaDaGrade, candidatasDaCasa, casasDaArestaNaGrade, diferencaEntreCasas, escolherDiferentes, type EntradaDaPlanta, type GradeDaPlanta, type PlantaGerada } from './gerador'
+import { arestaDaGrade, candidatasDaCasa, casasDaArestaNaGrade, diferencaEntreCasas, escolherParaATela, type EntradaDaPlanta, type GradeDaPlanta, type PlantaGerada } from './gerador'
 import { ANEXOS_DE_TRABALHO, violacoesDeAcesso } from './acesso'
 import { opcoesDaPlanta } from './limitesDaPlanta'
 import { categoriaDoMinimo, ehOpcional, ehQuintalDaSobra, maximoDoComodo, programaDaCasa } from './programa'
@@ -277,7 +277,7 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
         if (programa === null) throw new Error(`sem programa: ${c.nome}`)
         const t0 = performance.now()
         const { candidatas } = candidatasDaCasa(c.grade, { entrada: c.entrada, programa, vez: s })
-        const escolhidas = escolherDiferentes(candidatas, opcoes, c.grade)
+        const escolhidas = escolherParaATela(candidatas, opcoes, c.grade, programa)
         const ms = performance.now() - t0
         // A 31x15 sai por riqueza (a pobre é a mais apertada: 5 anexos de trabalho com acesso).
         const chave = c.nome === '31x15' ? `${c.nome} ${c.padrao} ${c.epoca}` : c.nome
@@ -381,5 +381,5 @@ it('a semente 180 da 31x15 rica moderna dá pelo menos 4 plantas na 1ª chamada'
   for (const p of candidatas) conferir(c, p, falhas)
   expect(falhas).toEqual(novasFalhas())
   expect(candidatas.length).toBeGreaterThanOrEqual(PLANTAS_NA_31X15)
-  expect(escolherDiferentes(candidatas, OPCOES, c.grade).length).toBeGreaterThanOrEqual(PLANTAS_NA_31X15)
+  expect(escolherParaATela(candidatas, OPCOES, c.grade, programa).length).toBeGreaterThanOrEqual(PLANTAS_NA_31X15)
 }, 60_000)

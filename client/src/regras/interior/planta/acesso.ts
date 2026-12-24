@@ -65,6 +65,27 @@ export const ACESSO_SEM_CORREDOR: Readonly<Partial<Record<UsoDoComodo, readonly 
   quintal: ['salaDeEstar', 'despensa', ...DO_ANEXO],
 }
 
+/**
+ * A casa de salão medieval (24/12/2026, `casaDeSalao.ts`): os cômodos abrem para o salão e uns para os outros, sem
+ * corredor. A câmara de dentro se alcança pela do lado, e a tina fica no quarto do casal.
+ */
+export const ACESSO_PELO_SALAO: Readonly<Record<UsoDoComodo, readonly UsoDoComodo[]>> = {
+  ...ACESSO_DO_USO,
+  quarto: ['salaDeEstar', 'quarto', 'corredor', 'hall'],
+  banheiro: ['quarto', 'hall', 'corredor'],
+  despensa: ['cozinha', 'salaDeEstar', 'corredor'],
+  adega: ['cozinha', 'salaDeEstar', 'corredor'],
+  porao: ['cozinha', 'salaDeEstar', 'corredor'],
+  deposito: ['salaDeEstar', ...DO_ANEXO],
+  armazem: ['salaDeEstar', ...DO_ANEXO],
+  oficina: ['salaDeEstar', ...DO_ANEXO],
+  estabulo: ['salaDeEstar', ...DO_ANEXO],
+  paiol: ['salaDeEstar', ...DO_ANEXO],
+  quintal: ['salaDeEstar', ...DO_ANEXO],
+}
+/** A moderna: os quartos abrem para a sala ou para o hall de dentro; ninguém passa por um quarto. */
+export const ACESSO_PELA_SALA_MODERNA: Readonly<Record<UsoDoComodo, readonly UsoDoComodo[]>> = { ...ACESSO_PELO_SALAO, quarto: ['salaDeEstar', 'corredor', 'hall'], banheiro: ['corredor', 'hall'] }
+
 /** As portas que só entram como segunda porta (o cômodo já tem o acesso da tabela): o jantar com a cozinha. */
 export const ACESSO_A_MAIS: Readonly<Partial<Record<UsoDoComodo, readonly UsoDoComodo[]>>> = { jantar: ['cozinha'], cozinha: ['jantar'] }
 

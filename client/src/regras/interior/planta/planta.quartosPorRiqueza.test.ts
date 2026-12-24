@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import type { Lado } from '../gradeDaSala'
-import { candidatasDaCasa, escolherDiferentes, type EntradaDaPlanta, type GradeDaPlanta } from './gerador'
+import { candidatasDaCasa, escolherParaATela, type EntradaDaPlanta, type GradeDaPlanta } from './gerador'
 import { opcoesDaPlanta } from './limitesDaPlanta'
 import { programaDaCasa } from './programa'
 
@@ -10,7 +10,7 @@ import { programaDaCasa } from './programa'
  * medieval os quartos da pobre mediam 8x5 e 9x5 e os da rica 5x3 e 6x4, a hierarquia invertida). A régua vem do pacote de
  * referências (`docs/design/referencias-casas/cotejo-com-o-gerador.md` §1 e §2 (a); `como-se-divide-uma-casa.md`,
  * regra 4: "o quarto cresce com a riqueza, nunca ao contrário"). Só paredes (o gerador, sem mobiliar), na planta da tela
- * (`escolherDiferentes`), 10 sementes por combinação. Metas:
+ * (`escolherParaATela`), 10 sementes por combinação. Metas:
  * - a 31x15 nas 6 combinações (3 riquezas x 2 épocas): o quarto da média é maior que o da pobre, o da rica nunca é menor
  *   que o da média, e a área média cresce nas duas passagens. A MEDIANA cai na faixa de cada uma: pobre 6 a 12, média 16
  *   a 22, rica 20 a 30 (régua do catálogo, cotejo §1: o quarto pobre de 1 catre 6, de 2 catres 9 a 12; o médio de casal
@@ -88,7 +88,7 @@ function medir(c: Casa): Map<string, QuartosDaCombinacao> {
         const programa = programaDaCasa('familia', epoca, padrao, c.W * c.H)
         if (programa === null) throw new Error(`sem programa: ${c.nome} ${padrao} ${epoca}`)
         const { candidatas } = candidatasDaCasa(c.grade, { entrada: c.entrada, programa, vez: s })
-        const naTela = escolherDiferentes(candidatas, opcoes, c.grade)
+        const naTela = escolherParaATela(candidatas, opcoes, c.grade, programa)
         if (naTela.length === 0) r.semPlanta += 1
         for (const p of naTela) {
           for (const cm of p.comodos) {
