@@ -116,7 +116,10 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   const semGente = gradeDaSala(troca.map, sala.id)
   if (semGente === null) return { ...vazio, recusa: 'sem-casa' }
   // Nada cai em cima do pino do mestre nem da ficha que está na sala.
-  const emPe = emPeNaSala(map, sala)
+  // Nem do objeto de chão que o Trocar deixou (o ralo com automação, o tapete citado): ele tem uso, e embaixo da mesa some.
+  const queFicaram = new Set(ficaram.map((f) => f.propId))
+  const noChao = troca.map.props.filter((p) => ehMovelDoChao(p.mobilia) && queFicaram.has(p.id))
+  const emPe = [...emPeNaSala(map, sala), ...noChao.map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }))]
   const grade = comQuemEstaDePe(troca.map, semGente, emPe)
   // A Casa inteira não corta zonas por cima de parede de dentro (20/12/2026): recusa com o motivo, o mapa fica igual.
   if (modelo.casaInteira === true && temParedeDeDentro(grade)) return { ...vazio, recusa: 'parede-de-dentro' }

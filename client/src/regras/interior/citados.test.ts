@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { conteudoVazio } from '../../lib/conteudoDoObjeto'
 import { novoDesafio } from '../../lib/desafios'
-import { criarMovel } from '../../lib/doMobilia/catalogo'
+import { criarMovel, ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { padraoDoJogo } from '../../minigames/registro'
 import { estatuasPadrao } from '../../puzzles/estatuas/estatuas'
@@ -205,5 +205,27 @@ describe('Outro seguro: o móvel do clique anterior que ganhou uso fica', () => 
       { tipo: 'dia', ficha: 'Bruna', periodo: 'noite' },
     ])
     expect(porId[comConteudo], 'o que guarda algo também fica e entra no aviso').toEqual([])
+  })
+})
+
+describe('Trocar com um objeto de chão que fica', () => {
+  it('o ralo que o mestre escondeu continua descoberto: nenhum móvel novo cai em cima dele', () => {
+    const ralo: Prop = { ...criarMovel('raloDeMasmorra', { x: 4 * GRADE, y: 3 * GRADE }, GRADE, 'ralo'), secret: true }
+    const comRalo: MapData = { ...mapaDaCasa(), props: [ralo], tokens: [], desafios: [] }
+    const meio = (p: Prop, eixo: 'x' | 'y'): number => ((Math.round((p.rotation ?? 0) / 90) % 2 === 0) === (eixo === 'x') ? p.width : p.height) / 2
+    const emCima: string[] = []
+    for (const modeloId of ['jantar', 'cozinha', 'quarto']) {
+      for (let vez = 1; vez <= 8; vez += 1) {
+        let n = 0
+        const { map } = mobiliarSala(comRalo, { salaId: 'r-casa', modeloId, modo: 'trocar', vez }, () => `posto-${(n += 1)}`)
+        expect(map.props.some((p) => p.id === 'ralo'), `${modeloId} ${vez}`).toBe(true)
+        for (const p of map.props) {
+          if (p.id === 'ralo' || ehMovelDoChao(p.mobilia)) continue
+          const cobre = (['x', 'y'] as const).every((e) => Math.abs(p[e] - ralo[e]) < meio(p, e) + meio(ralo, e) - 1)
+          if (cobre) emCima.push(`${modeloId} ${vez}: ${p.mobilia}`)
+        }
+      }
+    }
+    expect(emCima).toEqual([])
   })
 })
