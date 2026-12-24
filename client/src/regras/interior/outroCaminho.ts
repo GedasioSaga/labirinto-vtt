@@ -54,8 +54,8 @@ export function saidaCheia(grade: GradeDaSala, modelo: ModeloDeInterior, opcoes:
   const tentativas: readonly (readonly [OpcoesDaSaida, number])[] = [
     [peloMeio, vez],
     ...seguintes.flatMap((n) => [[opcoes, n], [peloMeio, n]] as const),
-    // Sem caminho reservado, por último: a casa de cada porta segue livre e alcançável, só a largura do caminho cede.
-    [{ ...opcoes, faixa: { ...opcoes.faixa, ligada: false } }, vez],
+    // Sem caminho reservado, por último: a frente de cada porta segue livre e alcançável, só a largura do caminho cede.
+    [{ ...opcoes, faixa: { ...opcoes.faixa, soAsPortas: true } }, vez],
   ]
   let melhor = daVez
   for (const [o, n] of tentativas) {

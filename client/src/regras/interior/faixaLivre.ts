@@ -22,6 +22,8 @@ export interface OpcoesDaFaixa {
    * corre rente às paredes e não sobra onde encostar móvel (`outroCaminho.ts`). Ausente = o mais curto.
    */
   readonly peloMeio?: boolean
+  /** Só a frente de cada porta, sem reservar o caminho de uma à outra: o último recurso de `outroCaminho.ts`. */
+  readonly soAsPortas?: boolean
 }
 
 export interface FaixaLivre {
@@ -137,7 +139,7 @@ export function faixaLivre(g: GradeDaSala, opcoes: OpcoesDaFaixa = {}): FaixaLiv
     const profundidade = porta.secreta ? 1 : porta === daRua ? Math.max(casas, fundoDaRua) : casas
     for (let p = 0; p < profundidade && p < porta.frente.length; p += 1) for (const i of porta.frente[p]) reservada[i] = 1
   }
-  const abertas = g.portas.filter((p) => !p.secreta)
+  const abertas = opcoes.soAsPortas === true ? [] : g.portas.filter((p) => !p.secreta)
   for (let a = 0; a < abertas.length - 1; a += 1) {
     const { alcancada, pai } = opcoes.peloMeio === true ? buscaPeloMeio(g, abertas[a].ancora) : buscaEmLargura(g, g.ocupada, [abertas[a].ancora])
     for (let b = a + 1; b < abertas.length; b += 1) for (const i of caminhoAte(pai, alcancada, abertas[b].ancora)) reservada[i] = 1
