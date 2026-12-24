@@ -19,7 +19,7 @@ const porRiqueza = <T>(pobre: T, medio: T, rico: T): PorRiqueza<T> => ({ pobre, 
  * 30). A sala do rico vai a 2 vezes o quarto dele (regra 2). O jantar e a despensa são PALPITE.
  */
 const AREA_DO_USO: Readonly<Partial<Record<UsoDoComodo, PorRiqueza<FaixaDaArea>>>> = {
-  quarto: porRiqueza<FaixaDaArea>([6, 15], [12, 31], [16, 38]),
+  quarto: porRiqueza<FaixaDaArea>([6, 15], [12, 25], [16, 38]),
   salaDeEstar: porRiqueza<FaixaDaArea>([16, 38], [20, 60], [24, 75]),
   jantar: porRiqueza<FaixaDaArea>([15, 38], [15, 48], [15, 48]),
   cozinha: porRiqueza<FaixaDaArea>([12, 30], [15, 38], [15, 56]),
@@ -40,6 +40,16 @@ const LADOS_DO_USO: Readonly<Partial<Record<UsoDoComodo, PorRiqueza<MinimoEmCasa
 const LADOS_DO_CASAL_RICO: MinimoEmCasas = [4, 5]
 /** O ideal da variante para aqui da faixa: sobra folga para a casa fechar em casas inteiras. */
 const IDEAL_NA_FAIXA = 0.8
+
+/** Abaixo de tantas casas de lote a casa rica tem cômodos do tamanho dos da média. */
+const CASA_RICA_A_PARTIR_DE = 120
+
+/**
+ * A riqueza que manda no tamanho dos cômodos (24/12/2026): a sala de 4x6, a cozinha de 4x4 e o quarto de 4x5 da casa rica
+ * não deixam lugar para o corredor num lote de 10x8, e 57 de 200 casas ricas desse tamanho saíam sem planta nenhuma. Na
+ * casa rica pequena os cômodos têm o tamanho dos da média; os móveis continuam os da rica.
+ */
+export const riquezaDoTamanho = (padrao: PadraoDaZona, casas: number): PadraoDaZona => (padrao === 'rico' && casas < CASA_RICA_A_PARTIR_DE ? 'medio' : padrao)
 
 /** A faixa da área do uso; `undefined` = o uso não tem (vale só o ideal da variante). */
 export function faixaDaArea(uso: UsoDoComodo, deCasal: boolean, padrao: PadraoDaZona): FaixaDaArea | undefined {

@@ -1,6 +1,6 @@
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { arestaDaGrade, casasDaArestaNaGrade } from './arestaDaGrade'
-import { faixaDaArea } from './areaDoComodo'
+import { faixaDaArea, riquezaDoTamanho } from './areaDoComodo'
 import type { EntradaDaPlanta, GradeDaPlanta, PlantaGerada } from './gerador'
 import { quartoDeCasal, type UsoDoComodo } from './programa'
 
@@ -95,7 +95,7 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
 
   for (const k of fechados) {
     const c = planta.comodos[k]
-    const faixa = faixaDaArea(usos[k], quartoDeCasal(c.comodo.variante), padrao)
+    const faixa = faixaDaArea(usos[k], quartoDeCasal(c.comodo.variante), riquezaDoTamanho(padrao, planta.programa.casas))
     if (faixa !== undefined && (areas[k] < faixa[0] || areas[k] > faixa[1])) saida.push({ regra: 'tamanho', uso: usos[k], numero: areas[k] })
   }
   const sala = usos.indexOf('salaDeEstar')

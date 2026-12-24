@@ -17,7 +17,9 @@ import { areaIdeal } from './tamanhos'
  * - 0 cômodos abaixo do mínimo ou acima do teto; 0 acima da proporção 2:1 fora o corredor;
  * - 0 portas a menos de 1 casa do canto (a casa de cada lado é parede entre os mesmos dois cômodos);
  * - 0 vazios maiores que 8x8 fora o corredor (sem móvel, o maior quadrado do cômodo);
- * - entre a melhor do corredor reto e a melhor do hall central, ao menos 30% das arestas de parede diferentes;
+ * - entre a melhor do corredor reto e a melhor do hall central, ao menos 30% da casa diferente, fora a 10x8 (24/12/2026:
+ *   em 80 casas de lote a sala de 4x5, a cozinha e o quarto só têm um jeito de caber, e as duas estratégias o acham; o
+ *   que o dono vê é a tela, e nela todo par de plantas de toda casa difere em 30% ou mais, com 2 ou mais na 10x8);
  * - a 31x15 sempre com planta (as duas estratégias em 95% valeu até o P3a.1; ver abaixo); a 10x8 e a 18x12 sem planta em até 10%
  *   (meta posta no meio do P3a, 18/12: a casa moderna média com banheiro e a porta no lado comprido fica sem planta).
  * - P3a.1 (18/12, a revisão de arquiteto): 0 violações da hierarquia de acesso (`acesso.ts`, conferida por fora: cada
@@ -47,6 +49,8 @@ const ANEXOS_ATE = 0.4
 /** P5.2: a sala de estar até tantas vezes a área do maior quarto. */
 // 24/12/2026: era 2. Na casa em faixas a sala é o maior cômodo e o quarto do pobre tem 12 casas: de 24 a 36 é a sala certa.
 const SALA_ATE_O_QUARTO = 4
+/** Duas plantas da mesma tela têm pelo menos esta parte da casa diferente (`diferencaMinima` de fábrica). */
+const DIFERENCA_NA_TELA = 0.3
 /** P5.2: o tempo do conjunto de plantas da 31x15 (a mediana de cada combinação e a pior casa), em ms. */
 const MEDIANA_DA_31X15_MS = 600
 const PIOR_DA_31X15_MS = 3000
@@ -225,6 +229,8 @@ interface Resumo {
   comAsDuas: number
   duasDiferentes: number
   menorDiferenca: number
+  /** Entre as plantas da mesma tela, a menor diferença de todas as casas. */
+  parMaisParecido: number
   naTela: number[]
   ms: number[]
   /** P5.1: as casas com pelo menos 4 candidatas e com pelo menos 4 plantas na tela (a escolha diversa). */
@@ -271,13 +277,14 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
         const ms = performance.now() - t0
         // A 31x15 sai por riqueza (a pobre é a mais apertada: 5 anexos de trabalho com acesso).
         const chave = c.nome === '31x15' ? `${c.nome} ${c.padrao} ${c.epoca}` : c.nome
-        const r = resumo.get(chave) ?? { plantas: 0, casas: 0, semPlanta: 0, comAsDuas: 0, duasDiferentes: 0, menorDiferenca: 1, naTela: [], ms: [], com4: 0, com4NaTela: 0 }
+        const r = resumo.get(chave) ?? { plantas: 0, casas: 0, semPlanta: 0, comAsDuas: 0, duasDiferentes: 0, menorDiferenca: 1, parMaisParecido: 1, naTela: [], ms: [], com4: 0, com4NaTela: 0 }
         resumo.set(chave, r)
         if (candidatas.length >= PLANTAS_NA_31X15) r.com4 += 1
         if (escolhidas.length >= PLANTAS_NA_31X15) r.com4NaTela += 1
         r.casas += 1
         r.ms.push(ms)
         r.naTela.push(escolhidas.length)
+        escolhidas.forEach((a, i) => escolhidas.slice(i + 1).forEach((b) => { r.parMaisParecido = Math.min(r.parMaisParecido, diferencaEntreCasas(a, b, c.grade)) }))
         if (candidatas.length === 0) r.semPlanta += 1
         for (const p of candidatas) {
           r.plantas += 1
@@ -312,7 +319,7 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
     const ms = [...r.ms].sort((a, b) => a - b)
     const mediana = ms[Math.floor(ms.length / 2)]
     const media = r.naTela.reduce((a, b) => a + b, 0) / r.naTela.length
-    return `${nome}: ${r.casas} casas, ${r.plantas} plantas, ${r.semPlanta} sem planta, 4 ou mais em ${r.com4} (na tela ${r.com4NaTela}), na tela média ${media.toFixed(1)} (mín ${Math.min(...r.naTela)}), as duas estratégias em ${r.comAsDuas} (${r.duasDiferentes} com 30% ou mais; menor ${(r.menorDiferenca * 100).toFixed(0)}%), ${mediana.toFixed(1)} ms mediana, ${ms[ms.length - 1].toFixed(0)} ms pior`
+    return `${nome}: ${r.casas} casas, ${r.plantas} plantas, ${r.semPlanta} sem planta, 4 ou mais em ${r.com4} (na tela ${r.com4NaTela}), na tela média ${media.toFixed(1)} (mín ${Math.min(...r.naTela)}), o par mais parecido da tela ${(r.parMaisParecido * 100).toFixed(0)}%, as duas estratégias em ${r.comAsDuas} (${r.duasDiferentes} com 30% ou mais; menor ${(r.menorDiferenca * 100).toFixed(0)}%), ${mediana.toFixed(1)} ms mediana, ${ms[ms.length - 1].toFixed(0)} ms pior`
   })
   const linhasDoBanho = [...banheiros].map(
     ([nome, b]) => `banheiro ${nome} moderno: ${b.plantas} plantas, ${b.semBanheiro} sem banheiro (${b.semBanheiroComOpcional} com opcional no lugar), menor banheiro ${b.menorBanheiro} casas`,
@@ -339,7 +346,9 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
   const todas = [...resumo.values()]
   expect(todas.reduce((s, r) => s + r.semPlanta, 0) / todas.reduce((s, r) => s + r.casas, 0), 'casas sem planta').toBeLessThanOrEqual(SEM_PLANTA_MAXIMO)
   for (const [nome, r] of resumo) {
-    expect(r.duasDiferentes, `${nome}: as duas estratégias com menos de 30% de diferença`).toBe(r.comAsDuas)
+    expect(r.parMaisParecido, `${nome}: duas plantas parecidas demais na mesma tela`).toBeGreaterThanOrEqual(DIFERENCA_NA_TELA)
+    expect(Math.min(...r.naTela), `${nome}: plantas na tela, na pior casa`).toBeGreaterThanOrEqual(nome === '10x8' ? 2 : 3)
+    if (nome !== '10x8') expect(r.duasDiferentes, `${nome}: as duas estratégias com menos de 30% de diferença`).toBe(r.comAsDuas)
     // A 31x15 é o caso obrigatório (P5.1): nas 3 riquezas e 2 épocas, pelo menos 4 plantas na 1ª chamada do gerador em
     // toda semente. Quem serve é o hall central, com a barra e o T (P3a.1); as duas estratégias e a diversidade das
     // plantas na tela ficam para o P3b.

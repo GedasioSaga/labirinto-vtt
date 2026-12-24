@@ -31,7 +31,8 @@ describe('a conta da 31x15 (465 casas, Casa de família, medieval)', () => {
     // despensa do pobre não se repete.
     // O quarto do pobre tem 3x4 (era 3x3): com a porta no meio de uma parede de 3 casas, a cama ficava na frente dela.
     pobre: { comodos: 9, ideal: [82, 78], teto: [110, 106] },
-    medio: { comodos: 12, ideal: [193, 145], teto: [255, 223] },
+    // O quarto da casa média vai até 25 casas (era 31, 24/12/2026): entre 12 e 31 ele passava do quarto da casa rica.
+    medio: { comodos: 12, ideal: [188, 145], teto: [239, 218] },
     rico: { comodos: 10, ideal: [298, 48], teto: [410, 72] },
   }
   it.each(RIQUEZAS)('%s: bate com o plano e fecha (ideais abaixo de 430, tetos acima)', (padrao) => {
