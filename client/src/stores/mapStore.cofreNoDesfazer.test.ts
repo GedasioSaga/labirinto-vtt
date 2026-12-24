@@ -38,7 +38,7 @@ function errar(onde: Pick<AppliedPuzzle, 'fechadura' | 'fechaduraDoObjeto'>): vo
 
 it('o Ctrl+Z devolve a senha de antes mesmo com um erro no meio, no cofre e na porta; a cópia nasce fechada e limpa', () => {
   const guardado = { itens: [{ item: { nome: 'Rubi', itemId: 'item_rubi' }, quantidade: 1 }], moedas: 35, armadilha: null }
-  const porta: Wall = { id: 'p1', x1: 0, y1: 0, x2: 50, y2: 0, door: PORTA }
+  const porta: Wall = { id: 'p1', x1: 0, y1: 0, x2: 50, y2: 0, blocksLight: true, blocksMove: true, door: PORTA }
   loja().loadMap({
     ...createEmptyMap('m', 'M', 20, 10, 50),
     walls: [porta],
