@@ -9,6 +9,7 @@ import { ladoDaPorta, portaPrincipal } from '../zonas'
 import { estadoDasParedes, fecharAsParedes, temFresta } from './fecharAsParedes'
 import { candidatasDaCasa, type PlantaGerada } from './gerador'
 import { paredesDaPlanta } from './paredes'
+import { partesDasSementes } from './partesDoRobo.testkit'
 import { programaDaCasa } from './programa'
 import { arestasDasPortas } from './vaoDaPorta'
 
@@ -21,6 +22,8 @@ import { arestasDasPortas } from './vaoDaPorta'
  */
 
 const CASAS = 300
+/** Quantas casas cada parte confere: a parte termina em menos de 5 minutos. */
+const CASAS_POR_PARTE = 75
 const EPOCAS: readonly Epoca[] = ['medieval', 'moderno']
 const PADROES: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const PAREDES: readonly (EstiloDaParedeDeProva | undefined)[] = [undefined, { material: 'tijolo', thickness: 'thin' }, { material: 'castelo', thickness: 'medium' }, { material: 'madeira', thickness: 'thick' }]
@@ -191,14 +194,16 @@ const naReta = (a: Wall, b: Wall): boolean => {
 const centroDaCasa = (g: GradeDaSala, i: number): RegionPoint => doQuadroAoMundo(g.quadro, noQuadro(g, (i % g.colunas) + 0.5, Math.floor(i / g.colunas) + 0.5))
 
 describe('as paredes da planta fecham', () => {
-  it(`${CASAS} casas de tamanho quebrado: nenhuma ponta solta, nenhuma fresta para o olho, e o conserto fecha a casa de antes`, { timeout: 240_000 }, () => {
+  it.each(partesDasSementes(CASAS, CASAS_POR_PARTE))('casas de tamanho quebrado, $nome: nenhuma ponta solta, nenhuma fresta para o olho, e o conserto fecha a casa de antes', { timeout: 300_000 }, ({ de, ate }) => {
+    const pedidas = ate - de + 1
     let casas = 0
     let quebradas = 0
     const nasce = { soltas: 0, frestas: 0, noVao: 0, casas: [] as string[] }
     const conserto = { semBotao: 0, soltas: 0, frestas: 0, mudouAInteira: 0, travada: 0, aumentada: 0, encolhida: 0, puxada: 0 }
     /** A porta de fora que anda para cima do fim de uma parede de dentro: o aviso diz, e na casa boa fica calado. */
     const naPorta = { postas: 0, caladas: 0, falsas: 0 }
-    for (let k = 0; casas < CASAS && k < CASAS * 2; k += 1) {
+    // Duas sementes por casa pedida: a casa pequena demais para dividir não conta.
+    for (let k = (de - 1) * 2; casas < pedidas && k < ate * 2; k += 1) {
       const casa = casaQuebrada(k)
       if (casa === null) continue
       casas += 1
@@ -265,10 +270,10 @@ describe('as paredes da planta fecham', () => {
       const voltou = fecharAsParedes(puxado, 'sala').walls.find((w) => w.id === alvo.id)
       if (voltou === undefined || Math.abs(voltou.x2 - alvo.x2) > ENCOSTA || voltou.x1 !== alvo.x1) conserto.puxada += 1
     }
-    expect(casas).toBe(CASAS)
-    expect(quebradas).toBeGreaterThan(CASAS * 0.8)
+    expect(casas).toBe(pedidas)
+    expect(quebradas).toBeGreaterThan(pedidas * 0.8)
     expect(nasce).toEqual({ soltas: 0, frestas: 0, noVao: 0, casas: [] })
-    expect(naPorta.postas).toBeGreaterThan(CASAS / 4)
+    expect(naPorta.postas).toBeGreaterThan(pedidas / 4)
     expect(naPorta).toEqual({ postas: naPorta.postas, caladas: 0, falsas: 0 })
     expect(conserto).toEqual({ semBotao: 0, soltas: 0, frestas: 0, mudouAInteira: 0, travada: 0, aumentada: 0, encolhida: 0, puxada: 0 })
   })

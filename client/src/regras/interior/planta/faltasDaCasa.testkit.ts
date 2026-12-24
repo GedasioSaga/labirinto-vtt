@@ -54,7 +54,8 @@ export function faltasDoSalao({ nome, programa, plantas }: CasaNaTela): FaltaDaC
   const saida: FaltaDaCasa[] = []
   const sem = plantas.filter((p) => !tem(p, 'corredor'))
   const pede = semCorredorEm(programa, plantas.length)
-  if (sem.length < pede) saida.push({ regra: 'corredorDemaisNaTela', quem: `${nome}: ${sem.length} de ${plantas.length} sem corredor, pedia ${pede}` })
+  // Com dois cartões, o segundo é o que houver: uma planta só não é escolha.
+  if (plantas.length > 2 && sem.length < pede) saida.push({ regra: 'corredorDemaisNaTela', quem: `${nome}: ${sem.length} de ${plantas.length} sem corredor, pedia ${pede}` })
   if (programa.epoca === 'medieval' && tem(plantas[0], 'corredor')) saida.push({ regra: 'primeiroCartaoSemSalao', quem: nome })
   for (const p of sem) {
     const outros = p.comodos.filter((c) => c.comodo.uso !== 'quintal' && c.comodo.uso !== 'salaDeEstar').map((c) => c.casas.length)

@@ -18,11 +18,12 @@ import { retangulo, salaDeProva } from '../salasDeProva.fixture'
 import { varianteDoModelo } from '../variantes'
 import { assentosDaSala, lugaresDoPiso } from '../../vida/assentos'
 import { ANEXOS_DE_TRABALHO } from './acesso'
-import { opcoesDaPlanta } from './limitesDaPlanta'
+import { FAIXAS_DA_PLANTA, opcoesDaPlanta } from './limitesDaPlanta'
 import { categoriaDoMinimo, ehQuintalDaSobra, maximoDoComodo } from './programa'
 import { areaIdeal } from './tamanhos'
 import { casaPlanejada, type CasaPlanejada, type PortaDaRua } from './casaPlanejada.fixture'
 import { faltasDaPlanta, type RegraDoDesenho } from './faltasDaPlanta.testkit'
+import { partesDasSementes } from './partesDoRobo.testkit'
 import { salaDoComodo } from './salaDoComodo'
 
 /*
@@ -54,6 +55,8 @@ import { salaDoComodo } from './salaDoComodo'
 
 const pedidas: unknown = import.meta.env.PLANTA_SEMENTES
 const SEMENTES = typeof pedidas === 'string' && Number(pedidas) > 0 ? Math.floor(Number(pedidas)) : 200
+/** Cada parte leva uns 3 minutos; as 200 sementes num teste só passavam do tempo e não diziam nada (24/12/2026). */
+const SEMENTES_POR_PARTE = 25
 const RIQUEZAS: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const DENSIDADE_MINIMA = 0.25
 const VAZIO_MAXIMO = 8
@@ -215,7 +218,10 @@ const DENTRO_DA_REGUA = 0.95
 const SEM_PLANTA_ATE = 0.01
 /** P5.2: a sala de estar até tantas vezes a área do maior quarto. */
 const SALA_ATE_O_QUARTO = 2
+/** O salão da casa sem corredor é a casa quase toda (24/12/2026, o conselho dos cômodos, item 8), e o de uso misto também. */
+const SALAO_ATE_O_QUARTO = FAIXAS_DA_PLANTA.salaAteOQuarto.maximo
 const OPCOES = opcoesDaPlanta()
+const OPCOES_DO_MISTO = opcoesDaPlanta({ tetoPeloIdeal: FAIXAS_DA_PLANTA.tetoPeloIdeal.maximo })
 
 /** P5.2: o tamanho de cada cômodo (até 1,5 vez o ideal; o quarto no mínimo dele) e a sala até 2 vezes o maior quarto. */
 function medirOsTamanhos(casa: CasaPlanejada, m: Medida, exemplo: (t: string, tipo?: string) => void): void {
@@ -228,7 +234,7 @@ function medirOsTamanhos(casa: CasaPlanejada, m: Medida, exemplo: (t: string, ti
     const w = Math.max(...cs) - Math.min(...cs) + 1
     const h = Math.max(...ls) - Math.min(...ls) + 1
     const ideal = areaIdeal(c.comodo.modelo, c.comodo.variante)
-    if (ideal !== undefined && c.casas.length > maximoDoComodo(c.comodo.uso, Math.max(ideal, c.comodo.minimo[0] * c.comodo.minimo[1]), c.comodo.minimo, OPCOES)) {
+    if (ideal !== undefined && c.casas.length > maximoDoComodo(c.comodo.uso, Math.max(ideal, c.comodo.minimo[0] * c.comodo.minimo[1]), c.comodo.minimo, casa.planta.programa.tipo === 'umComodo' ? OPCOES_DO_MISTO : OPCOES)) {
       m.acimaDe15 += 1
       exemplo(`${c.comodo.uso} de ${w}x${h} acima de 1,5 vez o ideal ${ideal}`, 'acimaDe15')
     }
@@ -237,7 +243,7 @@ function medirOsTamanhos(casa: CasaPlanejada, m: Medida, exemplo: (t: string, ti
   }
   const maiorQuarto = Math.max(0, ...casa.planta.comodos.filter((c) => c.comodo.uso === 'quarto').map((c) => c.casas.length))
   const sala = casa.planta.comodos.find((c) => c.comodo.uso === 'salaDeEstar')
-  if (sala !== undefined && maiorQuarto > 0 && sala.casas.length > Math.max(sala.comodo.ideal, SALA_ATE_O_QUARTO * maiorQuarto)) {
+  if (sala !== undefined && maiorQuarto > 0 && sala.casas.length > Math.max(sala.comodo.ideal, (casa.planta.estrategia === 'salao' ? SALAO_ATE_O_QUARTO : SALA_ATE_O_QUARTO) * maiorQuarto)) {
     m.salaAcimaDosQuartos += 1
     exemplo(`sala de ${sala.casas.length} casas com o maior quarto de ${maiorQuarto}`, 'salaGrande')
   }
@@ -382,8 +388,8 @@ function medir(casa: CasaPlanejada, m: Medida): void {
         if (renteAParede(r, caixas[k], lado) || renteAParede(r, pintada, lado, POSTE_NA_PAREDE)) m.camasNaParede += 1
         else exemplo(`cama sem cabeceira na parede no ${c.comodo.uso}`)
       }
-      // A esteira que é a cama do catre não é tapete.
-      if (TAPETES.has(posta.tipo) && doModelo?.papel !== 'cama') {
+      // A esteira que é a cama do catre não é tapete, nem a de dormir da casa de um cômodo, encostada na parede.
+      if (TAPETES.has(posta.tipo) && doModelo?.papel !== 'cama' && !(cm.arranjo.variante === 'casaDeUmComodo' && posta.peca.split(':')[0] === 'esteira')) {
         m.tapetes += 1
         const emCima = moveis.some((q, j) => j !== k && !ehMovelDoChao(q.mobilia) && sobreposicao(caixas[k], caixas[j]) >= SOBRE_O_TAPETE * areaDa(caixas[j]) - 1e-6)
         if (!emCima) {
@@ -418,7 +424,7 @@ function densidadeNaIdeal(modeloId: string, variante: string, ideal: number, epo
   return valores[Math.floor(valores.length / 2)]
 }
 
-it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 riquezas e a 31x15 pobre moderna`, async () => {
+it.each(partesDasSementes(SEMENTES, SEMENTES_POR_PARTE))('robô dos móveis da planta, $nome: Casa de família, 3 tamanhos x 3 riquezas e a 31x15 pobre moderna', { timeout: 600_000 }, async ({ nome: daParte, de, ate }) => {
   const medidas = new Map<string, Medida>()
   const variantes = new Map<string, { modelo: string; variante: string; ideal: number; epoca: Epoca; padrao: PadraoDaZona }>()
   const doDesenho: Record<RegraDoDesenho, string[]> = {
@@ -426,7 +432,7 @@ it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tama
   }
   let semPlanta = 0
   let casasPedidas = 0
-  for (let s = 1; s <= SEMENTES; s += 1) {
+  for (let s = de; s <= ate; s += 1) {
     const sorte = mulberry32(s * 3571)
     const epoca: Epoca = s % 2 === 0 ? 'medieval' : 'moderno'
     const porta = (W: number, H: number): PortaDaRua => {
@@ -471,7 +477,7 @@ it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tama
     return `${nome}: ${m.comodos} salas, quartos, cozinhas e jantares, densidade abaixo de 25% em ${m.abaixo}, com falta na régua do Mobiliar ${m.comFalta}/${m.naRegua}, vazio maior que 8 em ${m.vazios}, casa ${((m.casasVazias / m.casas) * 100).toFixed(0)}% sem móvel, cruzando ${m.cruzando}, tapando ${m.tapando}, camas na parede ${m.camasNaParede}/${m.camas}, tapetes soltos ${m.tapetesSoltos}/${m.tapetes}, anexos acima de 40% em ${m.anexosAcima}, anexo repetido em ${m.anexoRepetido}, sala menor que anexo em ${m.salaMenor}, anexos ralos ${m.anexosRalos}/${m.anexos}, assentos sem acesso ${m.assentosSemAcesso}/${m.assentos}, acima de 1,5 vez o ideal ${m.acimaDe15}, sala acima de 2 vezes o maior quarto em ${m.salaAcimaDosQuartos}, quartos abaixo do mínimo ${m.quartoAbaixo}, mobiliar ${ms[Math.floor(ms.length / 2)].toFixed(1)} ms mediana e ${ms[ms.length - 1].toFixed(0)} ms pior`
   })
   const texto = [
-    'ROBÔ DOS MÓVEIS DA PLANTA',
+    `ROBÔ DOS MÓVEIS DA PLANTA, ${daParte}`,
     ...linhas,
     `sem planta: ${semPlanta} de ${casasPedidas}`,
     `total: abaixo de 25% ${total.abaixo} de ${total.comodos}, com falta na régua do Mobiliar ${total.comFalta} de ${total.naRegua}, anexos ralos ${total.anexosRalos} de ${total.anexos}, anexos acima de 40% ${total.anexosAcima}, anexo repetido ${total.anexoRepetido}, sala menor ${total.salaMenor}, assentos sem acesso ${total.assentosSemAcesso} de ${total.assentos}, acima de 1,5 vez o ideal ${total.acimaDe15}, sala acima de 2 vezes o maior quarto ${total.salaAcimaDosQuartos}, quartos abaixo do mínimo ${total.quartoAbaixo}`,
@@ -485,7 +491,7 @@ it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tama
   const arquivo: unknown = import.meta.env.PLANTA_RESUMO
   if (typeof arquivo === 'string' && arquivo !== '') {
     const nodeFs = await vi.importActual<{ writeFileSync(caminho: string, dados: string): void }>('node:fs')
-    nodeFs.writeFileSync(arquivo, texto)
+    nodeFs.writeFileSync(`${arquivo}.${de}.txt`, texto)
   }
   for (const [regra, quais] of Object.entries(doDesenho)) expect(quais, regra).toEqual([])
   expect(total.cruzando, 'móveis cruzando parede').toBe(0)
@@ -507,4 +513,4 @@ it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tama
   expect(total.acimaDe15, 'cômodos acima de 1,5 vez o ideal').toBe(0)
   expect(total.salaAcimaDosQuartos, 'casas com a sala acima de 2 vezes o maior quarto').toBe(0)
   expect(total.quartoAbaixo, 'quartos abaixo do mínimo').toBe(0)
-}, 3_600_000)
+})

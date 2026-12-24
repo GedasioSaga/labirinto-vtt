@@ -151,6 +151,11 @@ const RODADAS_PARA_A_TELA_CHEIA = 2
 const RODADAS_DE_CANDIDATAS = 4
 /** A planta com falta só entra na tela que tem menos plantas que isto: duas boas valem mais que quatro com a cozinha longe. */
 const COM_FALTA_ATE = 2
+/**
+ * Quando nenhuma outra chega à `diferencaMinima`, a segunda planta pode ser mais parecida, até este tanto: na 10x8 moderna
+ * só a cozinha e o banheiro trocam de lugar (24/12/2026).
+ */
+const DIFERENCA_DA_SEGUNDA = 0.15
 /** Quanto cada cômodo do programa que ficou de fora (o gerador encolheu) tira da nota: a planta com tudo vem antes. */
 const PESO_DO_QUE_SAIU = 3
 
@@ -716,20 +721,21 @@ export function escolherDiferentes(candidatas: readonly PlantaGerada[], o: Opcoe
     const ate = faltas === 0 ? o.plantasNaTela : Math.min(o.plantasNaTela, COM_FALTA_ATE)
     completarCom(escolhidas, iguais, ate, o.diferencaMinima, grade)
   }
+  completarCom(escolhidas, candidatas.filter((c) => c.faltas === 0), COM_FALTA_ATE, DIFERENCA_DA_SEGUNDA * 100, grade)
   return escolhidas
 }
 
 /**
  * As plantas da tela com a cota da casa de salão (24/12/2026, `salaoNaTela.ts`): de `n` cartões, a parte da cota não tem
- * corredor, e no medieval o primeiro é o do salão. Sem planta que chegue para a cota, a tela mostra menos cartões. Só as
- * sem falta contam; a casa que não tem uma de salão assim fica com a escolha de sempre.
+ * corredor, e no medieval o primeiro é o do salão. Sem planta que chegue para a cota, a tela mostra menos cartões, até
+ * dois. Só as sem falta contam; a casa que não tem uma de salão assim fica com a escolha de sempre.
  */
 export function escolherParaATela(candidatas: readonly PlantaGerada[], o: OpcoesResolvidas, grade: GradeDaComparacao, programa: Pick<ProgramaDaCasa, 'tipo' | 'epoca' | 'padrao'>): PlantaGerada[] {
   const doSalao: PlantaGerada[] = []
   asDeMaisComodos(doSalao, candidatas.filter((c) => c.estrategia === 'salao' && c.faltas === 0), o.plantasNaTela, o, grade)
   if (!temCota(programa) || doSalao.length === 0) return escolherDiferentes(candidatas, o, grade)
   const outras = candidatas.filter((c) => c.estrategia !== 'salao' && c.faltas === 0)
-  for (let n = o.plantasNaTela; n > 0; n -= 1) {
+  for (let n = o.plantasNaTela; n >= COM_FALTA_ATE; n -= 1) {
     const sem = semCorredorEm(programa, n)
     if (sem > doSalao.length) continue
     const escolhidas = doSalao.slice(0, sem)
@@ -738,7 +744,11 @@ export function escolherParaATela(candidatas: readonly PlantaGerada[], o: Opcoes
     if (escolhidas.length < n) continue
     return programa.epoca === 'medieval' ? escolhidas : [...comCorredor, ...escolhidas.slice(0, sem)]
   }
-  return doSalao
+  // Nem para dois cartões a cota fecha: uma planta só não é escolha, então a segunda é a que houver.
+  const duas = [...doSalao]
+  asDeMaisComodos(duas, outras, COM_FALTA_ATE, o, grade)
+  completarCom(duas, candidatas.filter((c) => c.faltas === 0), COM_FALTA_ATE, DIFERENCA_DA_SEGUNDA * 100, grade)
+  return duas
 }
 
 /** A casa com até tantos cômodos a menos que a maior disputa com ela: a tela quer formas diferentes. */
@@ -795,7 +805,7 @@ function recusaDaCasa(grade: GradeDaPlanta, caixa: CaixaNaGrade | null, entrada:
  * para o próprio cômodo, a sala é quase a casa toda e a cama à vista da porta é o que essa casa é. Ela é a menor das
  * casas, e vale na cabana de 6x4 em que nenhuma outra cabe.
  */
-function opcoesDoTipo(tipo: ProgramaDaCasa['tipo'], o: OpcoesResolvidas): OpcoesResolvidas {
+export function opcoesDoTipo(tipo: ProgramaDaCasa['tipo'], o: OpcoesResolvidas): OpcoesResolvidas {
   if (tipo !== 'umComodo') return o
   const hierarquiaDeAcesso = { ...o.hierarquiaDeAcesso, tabela: { ...ACESSO_SEM_CORREDOR, ...o.hierarquiaDeAcesso.tabela } }
   const casasParaAPlanta = Math.min(o.casasParaAPlanta, FAIXAS_DA_PLANTA.casasParaAPlanta.minimo)

@@ -2,10 +2,12 @@ import { expect, it, vi } from 'vitest'
 import { mulberry32 } from '../../../lib/dados3d/acaso'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import type { Lado } from '../gradeDaSala'
-import { arestaDaGrade, candidatasDaCasa, casasDaArestaNaGrade, diferencaEntreCasas, escolherParaATela, type EntradaDaPlanta, type GradeDaPlanta, type PlantaGerada } from './gerador'
+import { arestaDaGrade, candidatasDaCasa, casasDaArestaNaGrade, diferencaEntreCasas, escolherParaATela, opcoesDoTipo, type EntradaDaPlanta, type GradeDaPlanta, type PlantaGerada } from './gerador'
 import { ANEXOS_DE_TRABALHO, violacoesDeAcesso } from './acesso'
-import { opcoesDaPlanta } from './limitesDaPlanta'
+import { FAIXAS_DA_PLANTA, opcoesDaPlanta, type OpcoesResolvidas } from './limitesDaPlanta'
 import { categoriaDoMinimo, ehOpcional, ehQuintalDaSobra, maximoDoComodo, programaDaCasa } from './programa'
+import { partesDasSementes } from './partesDoRobo.testkit'
+import { opcoesDoSalao } from './salaoNaTela'
 import { areaIdeal } from './tamanhos'
 
 /*
@@ -37,6 +39,8 @@ import { areaIdeal } from './tamanhos'
 
 const pedidas: unknown = import.meta.env.PLANTA_SEMENTES
 const SEMENTES = typeof pedidas === 'string' && Number(pedidas) > 0 ? Math.floor(Number(pedidas)) : 200
+/** Cada parte leva uns 3 minutos; as 200 sementes num teste só passavam do tempo e não diziam nada (24/12/2026). */
+const SEMENTES_POR_PARTE = 40
 const RIQUEZAS: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const LADOS: readonly Lado[] = ['norte', 'leste', 'sul', 'oeste']
 const MARGEM = 1
@@ -51,6 +55,13 @@ const ANEXOS_ATE = 0.4
 const SALA_ATE_O_QUARTO = 4
 /** Duas plantas da mesma tela têm pelo menos esta parte da casa diferente (`diferencaMinima` de fábrica). */
 const DIFERENCA_NA_TELA = 0.3
+/** Na casa pequena a segunda planta pode ser mais parecida: a cozinha e o banheiro trocados de lugar já são outra. */
+const DIFERENCA_NA_CASA_PEQUENA = 0.15
+/**
+ * A parte das casas de 10x8 em que só uma divisão cabe (a moderna, com o banheiro): menos cartões em vez de repetidos (o
+ * conselho dos cômodos, item 8).
+ */
+const UM_CARTAO_SO = 0.15
 /** P5.2: o tempo do conjunto de plantas da 31x15 (a mediana de cada combinação e a pior casa), em ms. */
 const MEDIANA_DA_31X15_MS = 600
 const PIOR_DA_31X15_MS = 3000
@@ -108,16 +119,26 @@ const novasFalhas = (): Falhas => ({
   acimaDe15DoIdeal: 0, salaAcimaDosQuartos: 0, quartoAbaixoDoMinimo: 0,
 })
 const OPCOES = opcoesDaPlanta()
-
-/** Confere uma planta na grade e soma as falhas. */
-const QUINTAL_EM_FAIXA = 3
-/** Que cômodo falhou em quê, para o relatório: `abaixoDoMinimo quarto 3x3`. */
-const QUAIS = new Map<string, number>()
-const falhou = (oQue: string): void => {
-  QUAIS.set(oQue, (QUAIS.get(oQue) ?? 0) + 1)
+/**
+ * As opções com que esta planta foi feita: a casa de salão tem a tabela de acesso dela (24/12/2026, o conselho dos cômodos,
+ * item 8: no salão a câmara abre para ele), e o cômodo de uso misto é a casa quase toda, com o teto dele.
+ */
+function opcoesDesta(p: PlantaGerada, epoca: Epoca): OpcoesResolvidas {
+  if (p.estrategia !== 'salao') return OPCOES
+  const doSalao = opcoesDoSalao(epoca, opcoesDoTipo(p.programa.tipo, OPCOES))
+  return p.programa.tipo === 'umComodo' ? { ...doSalao, tetoPeloIdeal: FAIXAS_DA_PLANTA.tetoPeloIdeal.maximo } : doSalao
 }
 
-function conferir(c: Casa, p: PlantaGerada, f: Falhas): void {
+const QUINTAL_EM_FAIXA = 3
+/** Que cômodo falhou em quê, para o relatório: `abaixoDoMinimo quarto 3x3`. */
+type Quais = Map<string, number>
+
+/** Confere uma planta na grade e soma as falhas. */
+function conferir(c: Casa, p: PlantaGerada, f: Falhas, quais: Quais): void {
+  const falhou = (oQue: string): void => {
+    quais.set(oQue, (quais.get(oQue) ?? 0) + 1)
+  }
+  const opcoes = opcoesDesta(p, c.epoca)
   const { colunas, linhas, dentro } = c.grade
   const dono = new Int16Array(colunas * linhas).fill(-1)
   p.comodos.forEach((cm, k) => cm.casas.forEach((i) => (dono[i] = k)))
@@ -180,7 +201,7 @@ function conferir(c: Casa, p: PlantaGerada, f: Falhas): void {
     // P5.2: nenhum cômodo esticado além de 1,5 vez o ideal da variante; o quarto no mínimo do tamanho dele.
     const ideal = cm.comodo.modelo === null ? undefined : areaIdeal(cm.comodo.modelo, cm.comodo.variante)
     // O quintal da sobra é o resto do lote (decisão do dono, 19/12), não cômodo esticado.
-    if (ideal !== undefined && !ehQuintalDaSobra(cm.comodo) && w * h > maximoDoComodo(cm.comodo.uso, Math.max(ideal, cm.comodo.minimo[0] * cm.comodo.minimo[1]), cm.comodo.minimo, OPCOES)) {
+    if (ideal !== undefined && !ehQuintalDaSobra(cm.comodo) && w * h > maximoDoComodo(cm.comodo.uso, Math.max(ideal, cm.comodo.minimo[0] * cm.comodo.minimo[1]), cm.comodo.minimo, opcoes)) {
       f.acimaDe15DoIdeal += 1
       falhou(`acimaDe15 ${cm.comodo.uso} ${w * h} de ideal ${ideal}`)
     }
@@ -220,9 +241,10 @@ function conferir(c: Casa, p: PlantaGerada, f: Falhas): void {
       return { a: dono[x], b: dono[y], passagem: true }
     }),
   ]
-  for (const v of violacoesDeAcesso(p.comodos.map((cm) => cm.comodo), ligacoes, dono[c.entrada.casa], c.padrao, OPCOES.hierarquiaDeAcesso)) {
+  for (const v of violacoesDeAcesso(p.comodos.map((cm) => cm.comodo), ligacoes, dono[c.entrada.casa], c.padrao, opcoes.hierarquiaDeAcesso)) {
     if (v.tipo === 'semAcesso') f.acessoSemCaminho += 1
     else f.acessoPeloServico += 1
+    falhou(`${v.tipo} ${p.comodos[v.comodo].comodo.uso} (${p.estrategia})`)
   }
 }
 
@@ -252,12 +274,13 @@ interface BanheiroDoModerno {
   menorBanheiro: number
 }
 
-it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 riquezas, toda candidata conferida na grade`, async () => {
+it.each(partesDasSementes(SEMENTES, SEMENTES_POR_PARTE))('robô das plantas, $nome: Casa de família, 3 tamanhos x 3 riquezas, toda candidata conferida na grade', { timeout: 600_000 }, async ({ nome: daParte, de, ate }) => {
   const opcoes = opcoesDaPlanta()
   const falhas = novasFalhas()
+  const quais: Quais = new Map()
   const resumo = new Map<string, Resumo>()
   const banheiros = new Map<string, BanheiroDoModerno>()
-  for (let s = 1; s <= SEMENTES; s += 1) {
+  for (let s = de; s <= ate; s += 1) {
     const sorte = mulberry32(s * 7717)
     const epoca: Epoca = s % 2 === 0 ? 'medieval' : 'moderno'
     const sorteada = (W: number, H: number): { lado: Lado; pos: number } => {
@@ -292,7 +315,7 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
         if (candidatas.length === 0) r.semPlanta += 1
         for (const p of candidatas) {
           r.plantas += 1
-          conferir(c, p, falhas)
+          conferir(c, p, falhas, quais)
         }
         if (c.epoca === 'moderno') {
           const chaveDoBanho = `${c.nome} ${c.padrao}`
@@ -328,15 +351,15 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
   const linhasDoBanho = [...banheiros].map(
     ([nome, b]) => `banheiro ${nome} moderno: ${b.plantas} plantas, ${b.semBanheiro} sem banheiro (${b.semBanheiroComOpcional} com opcional no lugar), menor banheiro ${b.menorBanheiro} casas`,
   )
-  const resumoEmTexto = ['ROBÔ DAS PLANTAS', ...linhas, ...linhasDoBanho, `falhas: ${JSON.stringify(falhas)}`].join('\n')
+  const resumoEmTexto = [`ROBÔ DAS PLANTAS, ${daParte}`, ...linhas, ...linhasDoBanho, `falhas: ${JSON.stringify(falhas)}`].join('\n')
   console.info(resumoEmTexto)
   // O vitest cala o console do teste que passa: `PLANTA_RESUMO=<arquivo>` grava o resumo para a prova.
   const arquivoDoResumo: unknown = import.meta.env.PLANTA_RESUMO
   if (typeof arquivoDoResumo === 'string' && arquivoDoResumo !== '') {
     const nodeFs = await vi.importActual<{ writeFileSync(caminho: string, dados: string): void }>('node:fs')
-    nodeFs.writeFileSync(arquivoDoResumo, resumoEmTexto)
+    nodeFs.writeFileSync(`${arquivoDoResumo}.${de}.txt`, resumoEmTexto)
   }
-  console.info('quais:', [...QUAIS].sort((x, y) => y[1] - x[1]).slice(0, 40).map(([q, n]) => `${q}: ${n}`).join('; '))
+  console.info('quais:', [...quais].sort((x, y) => y[1] - x[1]).slice(0, 40).map(([q, n]) => `${q}: ${n}`).join('; '))
   expect(falhas).toEqual(novasFalhas())
   // Banheiro no moderno (19/12): a média e a rica sempre; a pobre só sem lugar para ele na 10x8 e na 18x12, e nunca
   // com um opcional no lugar dele. As 9 combinações (3 tamanhos x 3 riquezas) entram.
@@ -350,8 +373,9 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
   const todas = [...resumo.values()]
   expect(todas.reduce((s, r) => s + r.semPlanta, 0) / todas.reduce((s, r) => s + r.casas, 0), 'casas sem planta').toBeLessThanOrEqual(SEM_PLANTA_MAXIMO)
   for (const [nome, r] of resumo) {
-    expect(r.parMaisParecido, `${nome}: duas plantas parecidas demais na mesma tela`).toBeGreaterThanOrEqual(DIFERENCA_NA_TELA)
-    expect(Math.min(...r.naTela), `${nome}: plantas na tela, na pior casa`).toBeGreaterThanOrEqual(nome === '10x8' ? 2 : 3)
+    expect(r.parMaisParecido, `${nome}: duas plantas parecidas demais na mesma tela`).toBeGreaterThanOrEqual(nome === '10x8' ? DIFERENCA_NA_CASA_PEQUENA : DIFERENCA_NA_TELA)
+    expect(Math.min(...r.naTela), `${nome}: plantas na tela, na pior casa`).toBeGreaterThanOrEqual(nome === '10x8' ? 1 : 3)
+    if (nome === '10x8') expect(r.naTela.filter((n) => n < 2).length / r.casas, `${nome}: casas com um cartão só`).toBeLessThanOrEqual(UM_CARTAO_SO)
     if (nome !== '10x8') expect(r.duasDiferentes, `${nome}: as duas estratégias com menos de 30% de diferença`).toBe(r.comAsDuas)
     // A 31x15 é o caso obrigatório (P5.1): nas 3 riquezas e 2 épocas, pelo menos 4 plantas na 1ª chamada do gerador em
     // toda semente. Quem serve é o hall central, com a barra e o T (P3a.1); as duas estratégias e a diversidade das
@@ -363,8 +387,7 @@ it(`robô das plantas: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 r
     expect(ms[Math.floor(ms.length / 2)], `${nome}: mediana do conjunto`).toBeLessThanOrEqual(MEDIANA_DA_31X15_MS)
     expect(ms[ms.length - 1], `${nome}: a pior casa`).toBeLessThanOrEqual(PIOR_DA_31X15_MS)
   }
-  // P5.1: 200 sementes levam cerca de 920 s (8 tentativas e o encolher que cresce de novo); era 600 s.
-}, 1_200_000)
+})
 
 /**
  * A SEMENTE 180 (20/12/2026): o robô acima, com 200 sementes, achou 1 casa da 31x15 rica moderna com 3 plantas na 1ª
@@ -378,7 +401,7 @@ it('a semente 180 da 31x15 rica moderna dá pelo menos 4 plantas na 1ª chamada'
   if (programa === null) throw new Error('sem programa: 31x15 rica moderna')
   const { candidatas } = candidatasDaCasa(c.grade, { entrada: c.entrada, programa, vez: 180 })
   const falhas = novasFalhas()
-  for (const p of candidatas) conferir(c, p, falhas)
+  for (const p of candidatas) conferir(c, p, falhas, new Map())
   expect(falhas).toEqual(novasFalhas())
   expect(candidatas.length).toBeGreaterThanOrEqual(PLANTAS_NA_31X15)
   expect(escolherParaATela(candidatas, OPCOES, c.grade, programa).length).toBeGreaterThanOrEqual(PLANTAS_NA_31X15)

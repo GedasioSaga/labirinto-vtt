@@ -7,7 +7,7 @@ import { acabarNoMundo } from '../acabamento/indice'
 import { movelDaPeca } from '../aplicar'
 import type { Arranjo } from '../arranjo'
 import type { PecaPosta } from '../colocacao'
-import { doMundoAoQuadro, doQuadroAoMundo, gradeDaSala, objetosDaSala, type GradeDaSala, type MapaDaGrade } from '../gradeDaSala'
+import { cantosDoObjeto, doMundoAoQuadro, doQuadroAoMundo, gradeDaSala, objetosDaSala, type GradeDaSala, type MapaDaGrade } from '../gradeDaSala'
 import { comOMeioDaSala } from '../meioDaSala'
 import type { AjustesDoAcabamento } from '../meusArranjos'
 import type { ModeloDeInterior } from '../modelos'
@@ -171,6 +171,25 @@ function comOQueEstavaEmCima(pecas: readonly PecaPosta[], fica: (p: PecaPosta, n
   return pecas.filter((p, n) => (p.emCima === true ? !saem.some((s) => embaixoDe(p, s)) : true) && fica(p, n))
 }
 
+/** O tapete de sala e de quarto fica debaixo de um móvel, que pisa nele com pelo menos esta parte da pegada. */
+const PISA_NO_TAPETE = 0.25
+const TAPETES_DE_BAIXO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['tapete', 'tapeteLongo'])
+
+/** Sem o tapete que ficou sozinho no chão (24/12/2026: no quarto das crianças ele sobrava longe das camas). */
+function semTapeteSolto(g: GradeDaSala, pecas: readonly PecaPosta[]): PecaPosta[] {
+  const caixa = (p: PecaPosta): readonly [number, number, number, number] => {
+    const cantos = cantosDoObjeto(movelDaPeca(p, g.lado, 'conta', g.piso), 0).map((c) => doMundoAoQuadro(g.quadro, c))
+    const [xs, ys] = [cantos.map((c) => c.x), cantos.map((c) => c.y)]
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+  }
+  const pisam = pecas.filter((p) => p.emCima !== true && !ehMovelDoChao(p.tipo)).map(caixa)
+  return pecas.filter((p) => {
+    if (!TAPETES_DE_BAIXO.has(p.tipo)) return true
+    const [x1, y1, x2, y2] = caixa(p)
+    return pisam.some(([a1, b1, a2, b2]) => Math.max(0, Math.min(x2, a2) - Math.max(x1, a1)) * Math.max(0, Math.min(y2, b2) - Math.max(y1, b1)) >= PISA_NO_TAPETE * (a2 - a1) * (b2 - b1))
+  })
+}
+
 /** A mesa de escrever não é do jantar, que usa o modelo da sala de estar (24/12/2026). */
 const FORA_DO_JANTAR: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['escrivaninha'])
 
@@ -286,6 +305,6 @@ export function* mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: Model
   }
   if (melhor === null) return null
   const { feita, semChegada } = melhor
-  const pecas = comOQueEstavaEmCima(feita.arranjo.pecas, (_, n) => !semChegada.has(n))
-  return semChegada.size === 0 ? feita : { ...feita, arranjo: { ...feita.arranjo, pecas } }
+  const pecas = semTapeteSolto(recorte, comOQueEstavaEmCima(feita.arranjo.pecas, (_, n) => !semChegada.has(n)))
+  return pecas.length === feita.arranjo.pecas.length ? feita : { ...feita, arranjo: { ...feita.arranjo, pecas } }
 }
