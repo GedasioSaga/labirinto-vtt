@@ -18,7 +18,10 @@ import { cancelar, quandoOcioso, type Alca } from './useMiniaturas'
  *
  * A casa é a da store sem a planta (`casaDaPlanta`): pôr, trocar ou tirar a planta não muda a assinatura dela, então
  * nada é gerado de novo a cada clique. Mudou a forma da casa, a porta da rua, o tipo, a época, a riqueza ou a vez: o
- * pedido é outro, e o de antes (worker inclusive) é cancelado.
+ * pedido é outro, e o de antes, se ainda corre, é cancelado com o worker dele.
+ *
+ * O worker fica aberto enquanto a tela das plantas está aberta (24/12/2026). Um worker novo a cada "Mais plantas" lia o
+ * gerador inteiro de novo e começava frio: numa máquina ocupada o botão passava de 5 s em "Fazendo plantas…".
  */
 
 export interface ConjuntoDePlantas {
@@ -61,8 +64,21 @@ function abrirWorker(): Worker | null {
   }
 }
 
-/** Gera no worker ou, sem ele, num quadro ocioso da tela. Devolve o cancelar (fecha o worker). */
-function gerar(pedido: PedidoDasPlantas, entregar: (resposta: RespostaDasPlantas | null) => void): () => void {
+/** O worker aberto desta tela; `null` = nenhum (o próximo pedido abre). */
+interface FioDasPlantas {
+  worker: Worker | null
+}
+
+function fecharOFio(fio: FioDasPlantas): void {
+  if (fio.worker === null) return
+  fio.worker.onmessage = null
+  fio.worker.onerror = null
+  fio.worker.terminate()
+  fio.worker = null
+}
+
+/** Gera no worker da tela ou, sem ele, num quadro ocioso. Devolve o cancelar: só o pedido ainda em curso fecha o worker. */
+function gerar(fio: FioDasPlantas, pedido: PedidoDasPlantas, entregar: (resposta: RespostaDasPlantas | null) => void): () => void {
   let alca: Alca | null = null
   const naTela = (): void => {
     alca = quandoOcioso(() => {
@@ -70,35 +86,32 @@ function gerar(pedido: PedidoDasPlantas, entregar: (resposta: RespostaDasPlantas
       entregar(gerarNaCasa(pedido, () => performance.now()))
     })
   }
-  const worker = abrirWorker()
+  fio.worker ??= abrirWorker()
+  const { worker } = fio
   if (worker === null) {
     naTela()
     return () => {
       if (alca !== null) cancelar(alca)
     }
   }
-  let aberto = true
-  const fechar = (): void => {
-    aberto = false
-    worker.onmessage = null
-    worker.onerror = null
-    worker.terminate()
-  }
+  let emCurso = true
   worker.onmessage = (evento) => {
-    if (!aberto) return
-    fechar()
+    if (!emCurso) return
+    emCurso = false
     entregar(respostaDoFio(evento.data))
   }
   worker.onerror = (evento) => {
     // O worker que não carrega não cala a tela: a mesma geração roda aqui (mais lenta, mas sai).
     evento.preventDefault()
-    if (!aberto) return
-    fechar()
+    if (!emCurso) return
+    emCurso = false
+    fecharOFio(fio)
     naTela()
   }
   worker.postMessage(pedido)
   return () => {
-    if (aberto) fechar()
+    if (emCurso) fecharOFio(fio)
+    emCurso = false
     if (alca !== null) cancelar(alca)
   }
 }
@@ -171,13 +184,19 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
     naFrente.current = indice
   }, [])
 
+  const fio = useRef<FioDasPlantas>({ worker: null })
+  useEffect(() => {
+    const daTela = fio.current
+    return () => fecharOFio(daTela)
+  }, [])
+
   // O pedido: só quando a casa ou a escolha mudam (pôr a planta não muda `chave`).
   useEffect(() => {
     const agora = casaDaPlanta(useMapStore.getState().map, salaId, listasDeFora())
     if (agora === null || agora.entrada === null || !agora.retangular) return undefined
     const { grade, entrada } = agora
     const pedido: PedidoDasPlantas = { colunas: grade.colunas, linhas: grade.linhas, dentro: grade.dentro, entrada, tipo: escolha.tipo, epoca: escolha.epoca, padrao: escolha.padrao, casas: agora.casas, vez }
-    return gerar(pedido, (resposta) => {
+    return gerar(fio.current, pedido, (resposta) => {
       const plantas = resposta?.plantas ?? []
       setConjunto({
         chave,
