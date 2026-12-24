@@ -22,6 +22,8 @@ interface LadosProps {
   readonly sessaoId: string
   readonly aba: AbaDaSessao
   readonly alvo?: string
+  /** Sem roteiro escrito, a sessão abre com o quadro na largura toda, até o mestre mexer na divisão. */
+  readonly comecaNoQuadro: boolean
   /** O roteiro (a folha da sessão ou uma página dela), que rola por conta própria. */
   readonly roteiro: ReactNode
   /** As abas das notas (a folha da sessão e as páginas), na cabeça do lado; `undefined` = a sessão não tem páginas. */
@@ -39,8 +41,8 @@ function Faixa({ rotulo, aoAbrir }: { rotulo: string; aoAbrir: () => void }) {
   )
 }
 
-export function LadosDaSessao({ sessaoId, aba, alvo, roteiro, abasDoRoteiro, quadro }: LadosProps) {
-  const [divisao, setDivisao] = useState<Divisao>(() => divisaoGuardada(sessaoId))
+export function LadosDaSessao({ sessaoId, aba, alvo, comecaNoQuadro, roteiro, abasDoRoteiro, quadro }: LadosProps) {
+  const [divisao, setDivisao] = useState<Divisao>(() => divisaoGuardada(sessaoId, comecaNoQuadro))
   const [arrastando, setArrastando] = useState(false)
   const casca = useRef<HTMLDivElement>(null)
   const ladoDoRoteiro = useRef<HTMLElement>(null)
@@ -49,7 +51,11 @@ export function LadosDaSessao({ sessaoId, aba, alvo, roteiro, abasDoRoteiro, qua
   const arrasto = useRef<{ proporcao: number; quadro: number } | null>(null)
   const { proporcao, recolhido } = divisao
 
+  // Só o que o mestre mexeu é guardado: o padrão de uma sessão muda quando ela ganha roteiro.
+  const guardada = useRef(divisao)
   useEffect(() => {
+    if (guardada.current === divisao) return
+    guardada.current = divisao
     guardarDivisao(sessaoId, divisao)
   }, [sessaoId, divisao])
 

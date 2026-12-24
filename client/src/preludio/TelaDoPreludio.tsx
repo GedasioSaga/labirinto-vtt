@@ -397,7 +397,7 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
               <PaginaDoVerbete key={lugar.verbeteId} id={lugar.verbeteId} />
             )
           ) : lugar.secao === 'sessoes' ? (
-            <Sessoes sessaoId={lugar.sessaoId} aba={lugar.aba ?? 'roteiro'} alvo={lugar.alvo} />
+            <Sessoes sessaoId={lugar.sessaoId} aba={lugar.aba} alvo={lugar.alvo} />
           ) : lugar.secao === 'quadros' ? (
             <Quadros quadroId={lugar.quadroId} alvo={lugar.alvo} />
           ) : lugar.secao === 'campanhas' ? (

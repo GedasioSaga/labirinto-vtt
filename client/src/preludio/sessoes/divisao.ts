@@ -39,18 +39,25 @@ export function alternarLado(atual: LadoRecolhido, lado: Exclude<LadoRecolhido, 
   return atual === lado ? 'nenhum' : lado
 }
 
-export function divisaoGuardada(sessaoId: string): Divisao {
+/** A divisão que o mestre deixou; sem nenhuma, a de começo: só o quadro (`comecaNoQuadro`) ou os dois lados. */
+export function divisaoGuardada(sessaoId: string, comecaNoQuadro = false): Divisao {
+  const deComeco: Divisao = comecaNoQuadro ? { ...DIVISAO_PADRAO, recolhido: 'roteiro' } : DIVISAO_PADRAO
   try {
     const texto = window.localStorage.getItem(PREFIXO + sessaoId)
-    return texto === null ? DIVISAO_PADRAO : lerDivisao(JSON.parse(texto))
+    if (texto === null) return deComeco
+    const bruto: unknown = JSON.parse(texto)
+    const lida = lerDivisao(bruto)
+    // Até 24/12/2026 só abrir a sessão já guardava o padrão: sem a marca de mexida, o padrão guardado não é escolha de ninguém.
+    const mexida = typeof bruto === 'object' && bruto !== null && 'mexida' in bruto
+    return mexida || lida.recolhido !== 'nenhum' || lida.proporcao !== DIVISAO_PADRAO.proporcao ? lida : deComeco
   } catch {
-    return DIVISAO_PADRAO
+    return deComeco
   }
 }
 
 export function guardarDivisao(sessaoId: string, divisao: Divisao): void {
   try {
-    window.localStorage.setItem(PREFIXO + sessaoId, JSON.stringify(divisao))
+    window.localStorage.setItem(PREFIXO + sessaoId, JSON.stringify({ ...divisao, mexida: true }))
   } catch {
     // Sem armazenamento, a divisão só não é lembrada na próxima vez.
   }

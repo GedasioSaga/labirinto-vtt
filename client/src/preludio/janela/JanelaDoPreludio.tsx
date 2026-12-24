@@ -80,7 +80,9 @@ function irAoVerbete(verbeteId: string, aba: AbaDoVerbete | null, avisar: (aviso
     const verbete = verbetes.get(verbeteId)
     if (verbete === undefined) return () => avisar('Este verbete não existe mais no Prelúdio.')
     return () => {
-      if (verbete.tipo === 'sessao') ir(aba === null ? { secao: 'sessoes', sessaoId: verbeteId } : { secao: 'sessoes', sessaoId: verbeteId, aba })
+      // A sessão abre no quadro dela; quem pediu uma seção quer o texto.
+      const naAba = aba ?? (secaoId === null ? null : 'roteiro')
+      if (verbete.tipo === 'sessao') ir(naAba === null ? { secao: 'sessoes', sessaoId: verbeteId } : { secao: 'sessoes', sessaoId: verbeteId, aba: naAba })
       else ir(lugarDoVerbete(verbete, verbetes))
       avisar(null)
       if (secaoId !== null) marcarSecao(secaoId)

@@ -3,13 +3,15 @@ import { compararTitulos, formaDe, idNovo, mencoesNoTexto, ordemDe, verbeteNovo 
 import { paginasDaSessao } from '../../lib/preparo/sessoes'
 import type { Forma, Secao, Verbete } from '../../lib/preparo/tipos'
 import { BarraDoTexto } from '../editor/sobDemanda'
+import { quadroDaSessao, useQuadros } from '../quadro/estadoDosQuadros'
+import { temTexto } from '../roteiro/TextoDoRoteiro'
 import { SecaoDoVerbete } from '../enciclopedia/PaginaDoVerbete'
 import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import { usePreludio, type AbaDaSessao } from '../estado/preludio'
 import { AbasDaSessao, ID_DO_PAINEL_DA_SESSAO, idDaAba } from './AbasDaSessao'
-import { CenasDaSessao, JogarEstaSessao } from './EmJogo'
 import { NaMesa } from '../janela/NaMesaNoPreludio'
 import { LadosDaSessao } from './LadosDaSessao'
+import { MesaDaSessao } from './MesaDaSessao'
 import { OQueAconteceu } from './OQueAconteceu'
 import { AbasDasNotas, abrirPaginaComOTituloSelecionado, guardarNotaDaSessao, ID_DO_PAINEL_DAS_NOTAS, idDaNota, NOTA_DA_SESSAO, notaDaSessao, PaginaAoLado } from './PaginaAoLado'
 import { QuadroDaSessao } from './QuadroDaSessao'
@@ -45,7 +47,10 @@ export function abrirComONomeSelecionado(sessaoId: string): void {
   recemCriada = sessaoId
 }
 
-export function PaginaDaSessao({ id, aba = 'roteiro', alvo }: { id: string; aba?: AbaDaSessao; alvo?: string }) {
+export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?: AbaDaSessao; alvo?: string }) {
+  // A sessão abre no quadro dela, se tem um (enquanto a lista de quadros não chega, conta que tem); sem quadro, no roteiro.
+  const temQuadro = useQuadros((estado) => estado.lista.t !== 'pronta' || quadroDaSessao(estado.lista, id) !== undefined)
+  const aba = abaPedida ?? (temQuadro && recemCriada !== id ? 'quadro' : 'roteiro')
   const verbetes = usePreludio((estado) => estado.verbetes)
   const campanhas = usePreludio((estado) => estado.campanhas)
   const avisoDeLeitura = usePreludio((estado) => estado.soLeitura.get(id))
@@ -110,6 +115,7 @@ export function PaginaDaSessao({ id, aba = 'roteiro', alvo }: { id: string; aba?
   }
 
   const editavel = avisoDeLeitura === undefined && !travado
+  const roteiroVazio = paginas.length === 0 && !forma.secoes.some((secao) => temTexto(secao.texto))
   const mudar = (fazer: (atual: Verbete) => Verbete) => mudarVerbete(sessao.id, fazer)
   const mudarForma = (fazer: (atual: Forma) => Forma) => mudar((atual) => ({ ...atual, formas: atual.formas.map((outra) => (outra.id === forma.id ? fazer(outra) : outra)) }))
   const mudarSecao = (secaoId: string, fazer: (atual: Secao) => Secao) => mudarForma((atual) => ({ ...atual, secoes: atual.secoes.map((secao) => (secao.id === secaoId ? fazer(secao) : secao)) }))
@@ -183,7 +189,6 @@ export function PaginaDaSessao({ id, aba = 'roteiro', alvo }: { id: string; aba?
                 </div>
               )}
             </div>
-            <JogarEstaSessao sessao={sessao} editavel={editavel} />
           </div>
         </header>
 
@@ -231,7 +236,6 @@ export function PaginaDaSessao({ id, aba = 'roteiro', alvo }: { id: string; aba?
       </article>
 
       <aside className="pr-trilho" aria-label={`Ao redor de ${sessao.titulo || 'sessão sem nome'}`}>
-        <CenasDaSessao sessao={sessao} editavel={editavel} />
         <NaMesa />
         <div className="pr-trilho__bloco">
           <RevelarHoje sessao={sessao} editavel={editavel} mencionados={mencionados} aoAbrir={(verbete) => ir(lugarDoVerbete(verbete, verbetes))} tituloId="pr-hoje-titulo" />
@@ -259,7 +263,7 @@ export function PaginaDaSessao({ id, aba = 'roteiro', alvo }: { id: string; aba?
             </button>
           )}
         </section>
-        <p className="pr-quieto pr-trilho__origem">No mapa, o marcador Roteiro do Livro do mestre mostra esta sessão, só para leitura, com os links e o Revelar.</p>
+        <p className="pr-quieto pr-trilho__origem">No mapa, o marcador Roteiro do Livro do mestre mostra a sessão guardada com aquele mapa, só para leitura, com os links e o Revelar.</p>
       </aside>
     </div>
   )
@@ -278,11 +282,13 @@ export function PaginaDaSessao({ id, aba = 'roteiro', alvo }: { id: string; aba?
 
   return (
     <div ref={casca} className="pr-sessao-casca">
+      <MesaDaSessao sessao={sessao} editavel={editavel} />
       {ladoALado === null ? null : ladoALado ? (
         <LadosDaSessao
           sessaoId={sessao.id}
-          aba={aba}
+          aba={abaPedida ?? 'roteiro'}
           alvo={alvo}
+          comecaNoQuadro={roteiroVazio && temQuadro}
           roteiro={notas}
           abasDoRoteiro={paginas.length === 0 ? undefined : <AbasDasNotas paginas={paginas} escolhida={nota} podeCriar={editavel} aoEscolher={escolherNota} aoCriar={() => void novaPagina()} />}
           quadro={(cabeca) => <QuadroDaSessao sessao={sessao} alvo={alvo} cabeca={cabeca} />}

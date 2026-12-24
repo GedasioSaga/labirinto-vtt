@@ -184,7 +184,7 @@ function ListaDeSessoes() {
         <div>
           <h2 className="pr-sessoes__titulo">Sessões</h2>
           <p className="pr-sessoes__explica">
-            Roteiro, o que revelar hoje e o que aconteceu. No mapa, o marcador Roteiro do Livro do mestre mostra a sessão mais recente da campanha.
+            Roteiro, o que revelar hoje e o que aconteceu. Jogar esta sessão, dentro dela, abre o mapa. Cada mapa guarda a sua sessão: ela aparece no marcador Roteiro do Livro do mestre.
             {ordem.podeMover && ' Arraste uma sessão para mudar a ordem (ou Alt+↑ e Alt+↓ com ela escolhida): a última é a mais recente.'}
           </p>
         </div>
@@ -231,6 +231,6 @@ function ListaDeSessoes() {
   )
 }
 
-export function Sessoes({ sessaoId, aba, alvo }: { sessaoId: string | null; aba: AbaDaSessao; alvo?: string }) {
+export function Sessoes({ sessaoId, aba, alvo }: { sessaoId: string | null; aba?: AbaDaSessao; alvo?: string }) {
   return sessaoId === null ? <ListaDeSessoes /> : <PaginaDaSessao key={sessaoId} id={sessaoId} aba={aba} alvo={alvo} />
 }

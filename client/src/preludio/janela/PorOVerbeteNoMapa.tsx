@@ -25,6 +25,11 @@ import type { ComoVaiAoMapa } from './protocolo'
 
 const COMO_DO_TIPO: Partial<Record<Verbete['tipo'], ComoVaiAoMapa>> = { personagem: 'token', item: 'item', lugar: 'lugar' }
 
+/** Este tipo de verbete vai inteiro ao mapa (os outros, só pelas seções). */
+export function oVerbeteVaiAoMapa(verbete: Verbete): boolean {
+  return COMO_DO_TIPO[verbete.tipo] !== undefined
+}
+
 /** O que o verbete vira no mapa, dito como o protótipo. */
 function oQueVai(como: ComoVaiAoMapa, ficha: TipoDePersonagem | null, temImagem: boolean): string {
   if (como === 'token') return ficha === null ? 'Ainda sem ficha. O token precisa de uma.' : ficha === 'jogador' ? 'Põe o token com a ficha do jogador.' : 'Põe o token com a ficha de NPC.'

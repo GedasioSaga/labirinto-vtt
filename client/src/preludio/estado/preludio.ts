@@ -45,7 +45,7 @@ export type Lugar =
   | { readonly secao: 'inicio' }
   | { readonly secao: 'enciclopedia'; readonly tipo: TipoDeVerbete | 'todos'; readonly verbeteId: string | null }
   | { readonly secao: 'escrita'; readonly paginaId: string | null }
-  /** `aba` = a sessão aberta no Roteiro (o padrão) ou no Quadro; `alvo` = a forma do quadro a mostrar (`shape:…`). */
+  /** `aba` = a sessão aberta no Roteiro ou no Quadro (sem ela, no quadro, se a sessão tem um); `alvo` = a forma do quadro a mostrar (`shape:…`). */
   | { readonly secao: 'sessoes'; readonly sessaoId: string | null; readonly aba?: AbaDaSessao; readonly alvo?: string }
   /** Os quadros (mapa mental); `quadroId` = o quadro aberto no editor; `alvo` = a forma a mostrar ao abrir. */
   | { readonly secao: 'quadros'; readonly quadroId: string | null; readonly alvo?: string }
@@ -579,7 +579,7 @@ const INICIO: Lugar = { secao: 'inicio' }
 /** Quantos passos o "‹" do topo lembra; o mais antigo sai. */
 const PASSOS_LEMBRADOS = 50
 
-/** O mesmo lugar: ir a ele não é um passo novo. A sessão sem aba está no Roteiro. */
+/** O mesmo lugar: ir a ele não é um passo novo. */
 export function mesmoLugar(a: Lugar, b: Lugar): boolean {
   switch (a.secao) {
     case 'inicio':
@@ -591,7 +591,7 @@ export function mesmoLugar(a: Lugar, b: Lugar): boolean {
     case 'escrita':
       return b.secao === 'escrita' && b.paginaId === a.paginaId
     case 'sessoes':
-      return b.secao === 'sessoes' && b.sessaoId === a.sessaoId && (b.aba ?? 'roteiro') === (a.aba ?? 'roteiro') && b.alvo === a.alvo
+      return b.secao === 'sessoes' && b.sessaoId === a.sessaoId && b.aba === a.aba && b.alvo === a.alvo
     case 'quadros':
       return b.secao === 'quadros' && b.quadroId === a.quadroId && b.alvo === a.alvo
   }
@@ -611,7 +611,7 @@ export function lugarDeCima(lugar: Lugar): Lugar | null {
       return lugar.paginaId === null ? INICIO : { secao: 'escrita', paginaId: null }
     case 'sessoes':
       if (lugar.sessaoId === null) return INICIO
-      return lugar.aba === 'quadro' ? { secao: 'sessoes', sessaoId: lugar.sessaoId } : { secao: 'sessoes', sessaoId: null }
+      return lugar.aba === 'quadro' ? { secao: 'sessoes', sessaoId: lugar.sessaoId, aba: 'roteiro' } : { secao: 'sessoes', sessaoId: null }
     case 'quadros':
       return lugar.quadroId === null ? INICIO : { secao: 'quadros', quadroId: null }
     case 'campanhas':

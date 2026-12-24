@@ -31,7 +31,7 @@ function digitando(alvo: EventTarget | null): boolean {
   return alvo instanceof HTMLElement && alvo.closest('input, textarea, select, [contenteditable="true"]') !== null
 }
 
-function cartaoEscolhido(editor: Editor): { cartao: CartaoDeVerbete; verbete: Verbete | undefined } | null {
+export function cartaoEscolhido(editor: Editor): { cartao: CartaoDeVerbete; verbete: Verbete | undefined } | null {
   const forma = editor.getOnlySelectedShape()
   if (forma === null || !TIPOS_DE_CARTAO.has(forma.type)) return null
   const cartao = forma as CartaoDeVerbete

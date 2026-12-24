@@ -1,3 +1,5 @@
+import { create } from 'zustand'
+
 /**
  * O QUADRO ABERTO, visto de fora do editor e sem puxar o tldraw (fatia F3b):
  * a busca (Ctrl+K) acha os cartões dele e põe um verbete nele. O editor do
@@ -31,6 +33,13 @@ export function definirQuadroAberto(quadro: QuadroAberto | null): void {
 export function quadroAberto(): QuadroAberto | null {
   return aberto
 }
+
+/** O que está escolhido no quadro aberto (um só): a faixa da sessão põe no mapa o cartão escolhido. */
+export type EscolhaNoQuadro = { readonly t: 'nada' } | { readonly t: 'imagem' } | { readonly t: 'cartao'; readonly verbeteId: string }
+
+export const NADA_ESCOLHIDO: EscolhaNoQuadro = { t: 'nada' }
+
+export const useEscolhaNoQuadro = create<{ escolha: EscolhaNoQuadro }>()(() => ({ escolha: NADA_ESCOLHIDO }))
 
 /** O verbete vira cartão? Página e sessão não (o Grimório também só tinha personagem, cenário e item). */
 export function viraCartao(tipo: string): boolean {

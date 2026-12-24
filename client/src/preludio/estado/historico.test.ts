@@ -104,7 +104,7 @@ it('voltar pula o verbete que não existe mais e, sem passo para trás, sobe pel
     voltarUmPasso()
     caminho.push(ondeEsta())
   }
-  expect(caminho).toEqual([{ secao: 'sessoes', sessaoId: 'sessao-inventada' }, { secao: 'sessoes', sessaoId: null }, INICIO, INICIO])
+  expect(caminho).toEqual([{ secao: 'sessoes', sessaoId: 'sessao-inventada', aba: 'roteiro' }, { secao: 'sessoes', sessaoId: null }, INICIO, INICIO])
 })
 
 it('voltar pula a página do verbete que foi para a Lixeira, que continua na loja', async () => {

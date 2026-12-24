@@ -35,6 +35,7 @@ import { cartoesPorVerbete, desenharSetasDasLigacoes, mostrarForma, pontasDaSeta
 import { PerguntaDaLigacao, type PerguntaDeLigacao } from './PerguntaDaLigacao'
 import { estaNaLixeira, mudancaDaImagem, PerguntaDaImagem, type DestinoDaImagem, type JaRetrato } from './PerguntaDaImagem'
 import { registrarAtalhosDoQuadro } from './atalhosDoQuadro'
+import { ContarAEscolha } from './ContarAEscolha'
 import { UTILS_DA_PLANTA, definirResolvedoresDaPlanta } from './planta'
 import { QuadroEsperando } from './esperando'
 import { definirQuadroAberto, focoFicaFora, MIME_DO_VERBETE, viraCartao } from './quadroAtivo'
@@ -781,6 +782,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
 
   return (
     <div ref={casca} className="pr-quadro">
+      {editor !== null && <ContarAEscolha editor={editor} />}
       <div className="pr-quadro__barra">
         <ComecoDaBarra aoVoltar={aoVoltar} cabeca={cabeca} />
         <input

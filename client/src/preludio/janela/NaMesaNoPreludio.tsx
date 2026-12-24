@@ -80,10 +80,9 @@ export function PorNoMapaDaSecao({ verbete, forma, secao, compacto = false }: Po
   const fonte = { verbeteId: verbete.id, formaId: forma.id, secaoId: secao.id }
   return (
     <div className={`pr-por${compacto ? ' pr-por--compacto' : ''}`} onPointerDown={(evento) => evento.stopPropagation()}>
+      {/* O botão que não pode ser usado dá lugar ao motivo. */}
       {secao.segredo ? (
-        <button type="button" className="gr-bt gr-bt--latao gr-bt--p" disabled title="Seção de segredo não vai ao mapa.">
-          Pôr no mapa
-        </button>
+        <span className="pr-por__motivo">Segredo não vai ao mapa.</span>
       ) : (
         <button
           type="button"
@@ -97,7 +96,6 @@ export function PorNoMapaDaSecao({ verbete, forma, secao, compacto = false }: Po
           Pôr no mapa
         </button>
       )}
-      {secao.segredo && !compacto && <span className="pr-por__motivo">Segredo não vai ao mapa.</span>}
       {semResposta && !secao.segredo && !compacto && <span className="pr-por__motivo">{SEM_RESPOSTA}</span>}
       {escolhendo && !secao.segredo && (
         <div id={idDasEscolhas} className="pr-por__escolhas" role="group" aria-label="Como pôr no mapa">

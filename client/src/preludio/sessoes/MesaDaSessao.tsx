@@ -1,0 +1,144 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { formaDe } from '../../lib/preparo/enciclopedia'
+import type { Verbete } from '../../lib/preparo/tipos'
+import { usePreludio } from '../estado/preludio'
+import { PorNoMapaDaSecao } from '../janela/NaMesaNoPreludio'
+import { oVerbeteVaiAoMapa, PorOVerbeteNoMapa } from '../janela/PorOVerbeteNoMapa'
+import { jogarNaMesa } from '../mesa/jogarNaMesa'
+import { useMesaAgora } from '../mesa/mesaAgora'
+import { quadroDaSessao, useQuadros } from '../quadro/estadoDosQuadros'
+import { useEscolhaNoQuadro } from '../quadro/quadroAtivo'
+import { CenasDaSessao } from './CenasDaSessao'
+import './mesaDaSessao.css'
+
+/**
+ * A SESSÃO E O MAPA, À MÃO (24/12/2026): a faixa no alto da sessão, sempre à
+ * vista (com o roteiro recolhido, na aba Quadro, em qualquer largura). Joga a
+ * sessão (abre o mapa), guarda os mapas e as cenas dela e põe no mapa o cartão
+ * escolhido no quadro. Só aqui: antes, tudo isto morava na folha do texto e
+ * sumia com ela.
+ */
+
+type Painel = 'mapas' | 'por'
+
+export function MesaDaSessao({ sessao, editavel }: { sessao: Verbete; editavel: boolean }) {
+  const emJogo = usePreludio((estado) => estado.emJogo)
+  const travado = usePreludio((estado) => estado.travado)
+  const outra = usePreludio((estado) => (estado.emJogo === null || estado.emJogo === sessao.id ? undefined : estado.verbetes.get(estado.emJogo)?.titulo))
+  const mesa = useMesaAgora()
+  const [indo, setIndo] = useState(false)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [painel, setPainel] = useState<Painel | null>(null)
+  const faixa = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const ativa = emJogo === sessao.id
+  const cenas = sessao.liga?.cenas.length ?? 0
+
+  const fazer = async (acao: () => Promise<string | null>) => {
+    setIndo(true)
+    setAviso(null)
+    setAviso(await acao())
+    setIndo(false)
+  }
+  const alternar = (qual: Painel) => setPainel((antes) => (antes === qual ? null : qual))
+
+  // Esc fecha o painel e devolve o foco ao botão dele. O clique fora não fecha: escolher outro cartão no quadro troca o que o painel mostra.
+  useEffect(() => {
+    if (painel === null) return
+    const elemento = faixa.current
+    const aoTeclar = (evento: KeyboardEvent) => {
+      if (evento.key !== 'Escape' || evento.defaultPrevented) return
+      evento.stopPropagation()
+      setPainel(null)
+      elemento?.querySelector<HTMLElement>(`[data-painel="${painel}"]`)?.focus()
+    }
+    elemento?.addEventListener('keydown', aoTeclar)
+    return () => elemento?.removeEventListener('keydown', aoTeclar)
+  }, [painel])
+
+  return (
+    <div ref={faixa} className="pr-mesa-da-sessao" role="group" aria-label="Esta sessão no mapa">
+      <div className="pr-mesa-da-sessao__linha">
+        {ativa && (
+          <span className="pr-em-jogo__selo">
+            <i aria-hidden="true" />
+            Em jogo
+          </span>
+        )}
+        <button type="button" className="gr-bt gr-bt--primario gr-bt--p" disabled={indo || travado} aria-busy={indo} onClick={() => void fazer(() => jogarNaMesa(sessao, mesa))}>
+          {indo ? 'Abrindo…' : ativa ? 'Ir ao mapa' : 'Jogar esta sessão'}
+        </button>
+        {ativa && (
+          <button type="button" className="gr-bt gr-bt--fantasma gr-bt--p" disabled={indo || travado} onClick={() => void fazer(() => usePreludio.getState().jogarSessao(null))}>
+            Parar de jogar
+          </button>
+        )}
+        <span className="pr-quieto pr-mesa-da-sessao__nota">
+          {travado
+            ? 'O Prelúdio está gravando uma importação ou uma cópia. Jogar volta quando terminar.'
+            : outra !== undefined
+              ? `Em jogo agora: ${outra || 'Sessão sem nome'}.`
+              : !ativa && cenas === 0
+                ? 'Pergunta qual mapa e abre.'
+                : ''}
+        </span>
+        <button type="button" data-painel="mapas" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'mapas'} aria-controls={id} onClick={() => alternar('mapas')}>
+          Mapas desta sessão{cenas === 0 ? '' : ` (${cenas})`}
+        </button>
+        <button type="button" data-painel="por" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'por'} aria-controls={id} onClick={() => alternar('por')}>
+          Pôr no mapa
+        </button>
+      </div>
+      {aviso !== null && (
+        <p className="pr-aviso" role="alert">
+          {aviso}
+        </p>
+      )}
+      {painel !== null && (
+        <div id={id} className="pr-mesa-da-sessao__painel">
+          {painel === 'mapas' ? <CenasDaSessao sessao={sessao} editavel={editavel} /> : <PorOEscolhido sessaoId={sessao.id} />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** O cartão escolhido no quadro, com o jeito dele de ir ao mapa. Sem nada escolhido, diz o que fazer. */
+function PorOEscolhido({ sessaoId }: { sessaoId: string }) {
+  const escolha = useEscolhaNoQuadro((estado) => estado.escolha)
+  const verbete = usePreludio((estado) => (escolha.t === 'cartao' ? estado.verbetes.get(escolha.verbeteId) : undefined))
+  const lista = useQuadros((estado) => estado.lista)
+  const forma = verbete === undefined ? undefined : formaDe(verbete, null)
+  if (verbete === undefined || forma === undefined) {
+    return (
+      <p className="pr-quieto">
+        {lista.t === 'pronta' && quadroDaSessao(lista, sessaoId) === undefined
+          ? 'Daqui vão ao mapa os cartões do quadro, e esta sessão ainda não tem quadro. Crie um, ou abra um verbete e use o Pôr no mapa dele.'
+          : escolha.t === 'imagem'
+            ? 'Imagem solta não vai ao mapa. Com ela escolhida, aperte Espaço: ela vira um verbete, e o cartão dele vai.'
+            : 'Clique num cartão do quadro. Personagem vira token, item vira um pino que o jogador pega, e lugar vira um ! com a imagem.'}
+      </p>
+    )
+  }
+  const secoes = forma.secoes.filter((secao) => !secao.segredo)
+  return (
+    <>
+      <p className="pr-mesa-da-sessao__escolhido">{verbete.titulo || 'Sem nome'}</p>
+      <PorOVerbeteNoMapa key={verbete.id} verbete={verbete} forma={forma} />
+      {secoes.length > 0 && (
+        <section className="pr-trilho__bloco" aria-label="Só uma parte do texto">
+          <h3 className="pr-trilho__titulo">Só uma parte do texto</h3>
+          <ul className="pr-mesa-da-sessao__secoes">
+            {secoes.map((secao) => (
+              <li key={secao.id}>
+                <span>{secao.titulo || 'Texto sem título'}</span>
+                <PorNoMapaDaSecao verbete={verbete} forma={forma} secao={secao} compacto />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {secoes.length === 0 && !oVerbeteVaiAoMapa(verbete) && <p className="pr-quieto">Este cartão ainda não tem texto para pôr no mapa.</p>}
+    </>
+  )
+}
