@@ -80,17 +80,19 @@ export function floorInCells(piece: FloorPiece, cells: readonly string[]): Floor
 
 /**
  * A peça de chão como o jogador a recebe: sem o NOME que o mestre deu à camada
- * ("Covil do dragão" contaria o que a sala é). Cacheado pela peça — a store é
+ * ("Covil do dragão" contaria o que a sala é) e sem a escolha do mato da beira
+ * dela (as peças de mato vão prontas). Cacheado pela peça — a store é
  * imutável, então a peça sem mudança volta o MESMO objeto e o "só o que mudou"
- * do pacote não reenvia o chão inteiro a cada recorte. Sem nome: a própria peça.
+ * do pacote não reenvia o chão inteiro a cada recorte. Sem nenhum dos dois: a própria peça.
  */
 const floorWithoutName = new WeakMap<FloorPiece, FloorPiece>()
 export function floorPieceForPlayer(piece: FloorPiece): FloorPiece {
-  if (piece.nome === undefined) return piece
+  if (piece.nome === undefined && piece.mato === undefined) return piece
   let out = floorWithoutName.get(piece)
   if (out === undefined) {
     out = { ...piece }
     delete out.nome
+    delete out.mato
     floorWithoutName.set(piece, out)
   }
   return out

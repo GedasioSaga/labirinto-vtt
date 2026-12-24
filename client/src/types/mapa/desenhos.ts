@@ -1,5 +1,6 @@
 /** O desenho livre e as paredes e a trava que ele pode ter (saíram do `types/map.ts`, Fase 3). */
 
+import type { MatoDaBeira } from './bordas'
 import type { NaCamada, PlayerSecret } from './camadas'
 import type { NoPiso } from './pisos'
 
@@ -112,6 +113,8 @@ export type Drawing = PlayerSecret & NoPiso & NaCamada & ComParedesAoRedor & Com
    * Kind NOVO, nunca escrito por versão anterior: mapa salvo antes desta
    * feature abre igual e não precisa de linha de migração em `lib/mapFile.ts`
    * — mesma regra dos campos opcionais `cap`/`dash`/`texture` acima.
+   *
+   * `mato`: o da beira só deste caminho (24/12/2026). Só do mestre. Ausente = o da cena.
    */
-  | { id: string; kind: 'path'; points: DrawingPoint[]; color: string; width: number }
+  | { id: string; kind: 'path'; points: DrawingPoint[]; color: string; width: number; mato?: MatoDaBeira }
 )

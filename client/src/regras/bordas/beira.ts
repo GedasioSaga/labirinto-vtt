@@ -7,17 +7,20 @@
  * alarga os trechos e os enche. Quem fica perto demais de outra com a vez na frente sai. Nada depende da ordem do mapa:
  * mexer numa ponta não troca o mato da outra.
  *
+ * Cada água e cada trilha pode ter a sua receita (24/12/2026): as candidatas de cada receita só ficam na beira que a pede, e
+ * todas disputam o espaço juntas, para a de uma não nascer em cima da de outra.
+ *
  * A peça só fica se o disco dela inteiro está fora da trilha e da água. Pura.
  */
 import { valueNoise } from '../../lib/floorSdf'
 import { hashDaCelula, RAIO_DA_MENOR_PEDRA } from '../../lib/terrenoDoChao'
 import type { RegionPoint } from '../../types/map'
-import type { BeiraViva } from '../../types/mapa/bordas'
+import type { BeiraViva, MatoDaBeira } from '../../types/mapa/bordas'
 import { CASAS_DO_BLOCO, escalaGuardada, ESCALA_DA_PECA, PASSO_DO_GIRO, PASSOS_DO_GIRO, PECAS_POR_BLOCO, posicaoGuardada } from './bloco'
 import { PESO_NA_AGUA, PLANTIO, raioDaPeca, type FamiliaDaBeira, type OpcaoDePeca } from './tabelas'
 import type { Medida } from './formas'
 import type { PecaDaBorda } from './tipos'
-import type { Vizinhanca } from './vizinhanca'
+import type { QualBeira, Vizinhanca } from './vizinhanca'
 
 /** Em casas. */
 export const NUMEROS_DA_BEIRA = {
@@ -99,6 +102,8 @@ interface Candidata extends PecaDaBorda {
   readonly raio: number
   readonly vez: number
   readonly pedra: boolean
+  /** A força da receita dela. */
+  readonly forca: number
 }
 
 /** A folga em volta do bloco que a conta olha, em casas: o alcance da peça mais longe da beira, com o disco dela. */
@@ -128,8 +133,11 @@ export interface LugarDoBloco {
   readonly altura: number
 }
 
+/** A receita da escolha de uma beira (`undefined` = a da cena); `null` = ali nada nasce. Escolhas iguais dão a MESMA receita. */
+export type ReceitaDaEscolha = (escolha: MatoDaBeira | undefined) => ReceitaDaBeira | null
+
 /** As peças da beira que moram no bloco. */
-export function plantarBeira(lugar: LugarDoBloco, receita: ReceitaDaBeira, perto: Vizinhanca): PecaPlantada[] {
+export function plantarBeira(lugar: LugarDoBloco, receitaDe: ReceitaDaEscolha, perto: Vizinhanca): PecaPlantada[] {
   const { coluna, linha } = lugar
   const n = NUMEROS_DA_BEIRA
   const porBloco = Math.round(CASAS_DO_BLOCO / n.celula)
@@ -139,15 +147,21 @@ export function plantarBeira(lugar: LugarDoBloco, receita: ReceitaDaBeira, perto
   const volta = Math.ceil(1.2 / n.celula)
   const candidatas: Candidata[] = []
   const daqui: boolean[] = []
-  for (let iy = deY - volta; iy < deY + porBloco + volta; iy += 1) {
-    for (let ix = deX - volta; ix < deX + porBloco + volta; ix += 1) {
-      const nova = candidata(ix, iy, lugar, receita, perto)
-      if (nova === null) continue
-      candidatas.push(nova)
-      daqui.push(nova.coluna === coluna && nova.linha === linha)
+  const receitas = new Set([...perto.escolhas].map(receitaDe))
+  for (const receita of receitas) {
+    if (receita === null) continue
+    // Uma receita só no bloco: ninguém precisa perguntar de quem é a beira.
+    const daReceita = receitas.size === 1 ? null : (qual: QualBeira, x: number, y: number): boolean => receitaDe(perto.escolhaDaBeira(qual, x, y)) === receita
+    for (let iy = deY - volta; iy < deY + porBloco + volta; iy += 1) {
+      for (let ix = deX - volta; ix < deX + porBloco + volta; ix += 1) {
+        const nova = candidata(ix, iy, lugar, receita, perto, daReceita)
+        if (nova === null) continue
+        candidatas.push(nova)
+        daqui.push(nova.coluna === coluna && nova.linha === linha)
+      }
     }
   }
-  const ficam = candidatas.filter((a, i) => daqui[i] && !candidatas.some((b) => b !== a && b.vez > a.vez && juntas(a, b, receita.forca)))
+  const ficam = candidatas.filter((a, i) => daqui[i] && !candidatas.some((b) => b !== a && b.vez > a.vez && juntas(a, b)))
   return ficam
     .sort((a, b) => b.vez - a.vez)
     .slice(0, PECAS_POR_BLOCO)
@@ -155,14 +169,16 @@ export function plantarBeira(lugar: LugarDoBloco, receita: ReceitaDaBeira, perto
     .map(({ tipo, x, y, giro, escala, variante, beira }) => ({ peca: { tipo, x, y, giro, escala, variante }, beira }))
 }
 
-function juntas(a: Candidata, b: Candidata, forca: number): boolean {
+function juntas(a: Candidata, b: Candidata): boolean {
+  // De receitas diferentes, a mais fraca manda: ela pede mais espaço entre uma e outra.
+  const forca = Math.min(a.forca, b.forca)
   const aperto = a.pedra || b.pedra ? APERTO.pedra : APERTO.mato.semForca + (APERTO.mato.comForca - APERTO.mato.semForca) * forca
   return Math.hypot(a.x - b.x, a.y - b.y) < (a.raio + b.raio) * aperto
 }
 
 const noMapa = (x: number, y: number, { largura, altura }: LugarDoBloco): boolean => x >= 0 && y >= 0 && x <= largura && y <= altura
 
-function candidata(ix: number, iy: number, lugar: LugarDoBloco, { semente, forca, familias }: ReceitaDaBeira, perto: Vizinhanca): Candidata | null {
+function candidata(ix: number, iy: number, lugar: LugarDoBloco, { semente, forca, familias }: ReceitaDaBeira, perto: Vizinhanca, daReceita: ((qual: QualBeira, x: number, y: number) => boolean) | null): Candidata | null {
   const { grid } = lugar
   const n = NUMEROS_DA_BEIRA
   const sorte = (qual: number): number => hashDaCelula(ix, iy, semente + qual * 7919)
@@ -189,6 +205,8 @@ function candidata(ix: number, iy: number, lugar: LugarDoBloco, { semente, forca
   const mar = contornoDoMar - n.folgaDoMar * grid
   const beira = Math.min(trilha, agua, mar)
   if (!(beira > 0) || beira > CENTRO_MAIS_LONGE * grid) return null
+  const qual: QualBeira = trilha === beira ? 'trilha' : mar === beira ? 'mar' : 'agua'
+  if (daReceita !== null && !daReceita(qual, x, y)) return null
 
   const naPraia = contornoDoMar < n.praia * grid
   const chao = naPraia ? 'areia' : perto.chao(x, y)
@@ -217,12 +235,12 @@ function candidata(ix: number, iy: number, lugar: LugarDoBloco, { semente, forca
   if (raio <= 0 || sobra < 0 || longe >= 1) return null
   if (vezDeNascer > Math.min(1, daVez.peso) * (1 - longe)) return null
 
-  const medida = trilha === beira ? perto.trilha : mar === beira ? perto.mar : perto.agua
+  const medida = perto[qual]
   const rumo = rumoDaBeira(medida, x, y, grid)
   if (rumo === null) return null
   const anda = daPraia ? 0 : Math.max(0, sobra - n.colada * grid * sorte(SEMENTES.x)) * (n.puxao[0] + (n.puxao[1] - n.puxao[0]) * sorte(SEMENTES.puxao))
   // A faixa inteira, do centro da peça até o contorno: a folga, o raio dela e até onde a chance chega.
-  const folgaDela = trilha === beira ? n.folgaDaTrilha : mar === beira ? n.folgaDoMar : n.folgaDaAgua
+  const folgaDela = qual === 'trilha' ? n.folgaDaTrilha : qual === 'mar' ? n.folgaDoMar : n.folgaDaAgua
   const faixa = raio + (folgaDela + n.colada + n.alcance + (daPraia ? n.praia - n.folgaDoMar : 0)) * grid
   const daPeca = { raio, naPraia, medida, rumo, faixa, grid }
   // A onda da trilha avança entre um ponto e outro, e a beira pode estar fora do mapa: se ali não cabe, a peça para antes.
@@ -238,7 +256,9 @@ function candidata(ix: number, iy: number, lugar: LugarDoBloco, { semente, forca
   const giro = Math.floor(sorte(SEMENTES.giro) * PASSOS_DO_GIRO) * PASSO_DO_GIRO
   // A grande tem a vez: a miúda é que sai de perto dela.
   const daBeira = { x: onde.x + rumo.x * ate, y: onde.y + rumo.y * ate }
-  return { tipo: opcao.tipo, variante: opcao.variante, ...onde, beira: daBeira, giro, escala, raio, vez: raio / grid + sorte(SEMENTES.desenho) * 0.35, pedra: daVez.familia === 'pedras' }
+  // No meio de duas beiras, o puxão pode levá-la à outra: quem vale é a dona da beira em que ela parou.
+  if (daReceita !== null && !daReceita(qual, daBeira.x, daBeira.y)) return null
+  return { tipo: opcao.tipo, variante: opcao.variante, ...onde, beira: daBeira, giro, escala, raio, vez: raio / grid + sorte(SEMENTES.desenho) * 0.35, pedra: daVez.familia === 'pedras', forca }
 }
 
 interface LugarGuardado {

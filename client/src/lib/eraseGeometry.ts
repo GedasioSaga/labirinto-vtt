@@ -279,6 +279,7 @@ function eraseFromPathDrawing(drawing: Drawing & { kind: 'path' }, center: Point
     points: toDrawingPoints(chain),
     color: drawing.color,
     width: drawing.width,
+    ...(drawing.mato === undefined ? {} : { mato: drawing.mato }),
   }))
 }
 

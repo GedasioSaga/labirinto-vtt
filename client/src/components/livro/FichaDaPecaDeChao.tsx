@@ -4,6 +4,7 @@ import { Fichas } from '../grimorio/Ficha'
 import { FloorPieceControls, SHAPE_TITLES, type FloorPieceControlsProps } from '../FloorPieceControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { VirarAgua } from '../VirarAgua'
+import { MatoDaPecaDeChao } from '../bordas/MatoDaTrilha'
 import './fichaDoItem.css'
 
 /*
@@ -13,7 +14,7 @@ import './fichaDoItem.css'
  * o "Voltar à cor do chão" — e as fichas: "Medidas" (os campos da forma e a
  * Rotação; aberta, é o que se acerta depois de desenhar), "Borda" (Arredondar
  * e Borda irregular) e "Ordem" (Descer, Subir e o Apagar de antes; a cabeça
- * tem o seu). "Camadas do chão" segue no pé da ficha. Os controles e os
+ * tem o seu). A trilha ganha "Mato na beira" embaixo do essencial (24/12/2026). "Camadas do chão" segue no pé da ficha. Os controles e os
  * handlers são os de `FloorPieceControls`, que segue inteiro fora da ficha.
  */
 
@@ -46,6 +47,7 @@ export function FichaDaPecaDeChao({ controles }: FichaDaPecaDeChaoProps) {
       </Essencial>
       {/* ÁGUA: a peça antiga pintada com a tinta Mar vira lago ou mar (`VirarAgua`). */}
       <VirarAgua piece={piece} />
+      <MatoDaPecaDeChao piece={piece} />
       <Fichas>
         <FichaDaPecaLembrada id="medidas" titulo="Medidas" icone="regua" padrao resumo={forma}>
           <FloorPieceControls {...controles} parte="medidas" />

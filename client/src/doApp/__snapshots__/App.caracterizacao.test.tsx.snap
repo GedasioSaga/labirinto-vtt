@@ -1014,15 +1014,14 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -3352,15 +3351,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -5351,15 +5349,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -7472,15 +7469,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -9437,15 +9433,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -11524,15 +11519,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -13596,15 +13590,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -15676,15 +15669,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -17758,15 +17750,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -19724,15 +19715,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -21716,15 +21706,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -23730,15 +23719,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -26173,15 +26161,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -28248,15 +28235,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -30410,15 +30396,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -32745,15 +32730,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -34921,15 +34905,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -36974,15 +36957,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -39229,15 +39211,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -41457,15 +41438,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -43661,15 +43641,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -45933,15 +45912,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>
@@ -48142,15 +48120,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 <div class="lb-field bv-ficha" data-bordas-do-mapa="">
 <h2 class="lb-eyebrow">Bordas vivas</h2>
-<div class="bv-bloco" data-borda-da-beira="">
 <label class="lb-switch">
 <span>Mato na beira de trilha e água</span>
 <span class="lb-switch__track">
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Desligado, a beira fica limpa, como antes.</p>
-</div>
+<p id="<id>" class="lb-field__hint">Desligado, a beira de toda trilha e de toda água fica limpa. O que você escolheu em cada uma fica guardado.</p>
+<p class="lb-field__hint">A força e o que nasce ficam na ficha de cada água e de cada trilha. Os da trilha pintada, na ferramenta Texturas.</p>
 </div>
 <div class="lb-field lb-coberturas" data-coberturas-da-cena="">
 <h2 class="lb-eyebrow">Telhado e copa</h2>

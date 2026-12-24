@@ -1,8 +1,8 @@
 /** Fatia da store do mapa: as BORDAS VIVAS (`types/mapa/bordas.ts`), com desfazer. */
 import { lerBordas } from '../../lib/doMapFile/bordasDoArquivo'
-import { FORCA_DAS_BORDAS, SEMENTE_MAXIMA } from '../../regras/bordas/limites'
+import { FORCA_DAS_BORDAS } from '../../regras/bordas/limites'
 import type { MapData } from '../../types/map'
-import type { BordasDoMapa, EncontroDeChaos, EscolhaDaBorda } from '../../types/mapa/bordas'
+import type { BordasDoMapa, EncontroDeChaos, EscolhaDaBorda, MatoDaBeira } from '../../types/mapa/bordas'
 import { comCampoDoMapa } from './ajudantes'
 import type { ContextoDaStore } from './contexto'
 
@@ -11,8 +11,11 @@ export interface AcoesDasBordas {
   definirBordas: (mudanca: Partial<BordasDoMapa>, juntar?: string) => void
   /** `null` = volta à automática. Liga o encontro se ele não existia. */
   definirBordaDaTextura: (textura: string, escolha: EscolhaDaBorda | null) => void
-  /** "Sortear de novo": outra semente, um passo do desfazer. */
-  sortearBordas: () => void
+  /**
+   * O mato na beira só desta trilha: a peça de Chão ou o desenho do Caminho. `undefined` = volta a seguir a cena. A da água é
+   * de `mudarAgua`, e a das pintadas, de `definirBordas`.
+   */
+  definirMatoDaTrilha: (item: 'chao' | 'desenho', id: string, mato: MatoDaBeira | undefined, juntar?: string) => void
 }
 
 /** Pelos limites da leitura: a store não guarda o que o arquivo não aceitaria. */
@@ -27,6 +30,13 @@ function comTextura(antes: EncontroDeChaos | undefined, textura: string, escolha
   return Object.keys(texturas).length === 0 ? resto : { ...resto, texturas }
 }
 
+function comMato<T extends { mato?: MatoDaBeira }>(item: T, mato: MatoDaBeira | undefined): T {
+  if (mato !== undefined) return { ...item, mato }
+  const limpo = { ...item }
+  delete limpo.mato
+  return limpo
+}
+
 export function criarFatiaDasBordas({ passoSeMudou }: ContextoDaStore): AcoesDasBordas {
   return {
     definirBordas: (mudanca, juntar) => passoSeMudou((m) => comBordas(m, mudanca), juntar),
@@ -36,9 +46,10 @@ export function criarFatiaDasBordas({ passoSeMudou }: ContextoDaStore): AcoesDas
         if (escolha === null && m.bordas?.encontro?.texturas?.[textura] === undefined) return m
         return comBordas(m, { encontro: comTextura(m.bordas?.encontro, textura, escolha) })
       }),
-    sortearBordas: () => {
-      const semente = Math.floor(Math.random() * (SEMENTE_MAXIMA + 1))
-      passoSeMudou((m) => comBordas(m, { semente }))
-    },
+    definirMatoDaTrilha: (item, id, mato, juntar) =>
+      passoSeMudou((m) => {
+        if (item === 'chao') return m.floor.some((p) => p.id === id) ? { ...m, floor: m.floor.map((p) => (p.id === id ? comMato(p, mato) : p)) } : m
+        return m.drawings.some((d) => d.id === id && d.kind === 'path') ? { ...m, drawings: m.drawings.map((d) => (d.id === id && d.kind === 'path' ? comMato(d, mato) : d)) } : m
+      }, juntar),
   }
 }

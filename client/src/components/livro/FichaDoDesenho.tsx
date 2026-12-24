@@ -7,6 +7,7 @@ import { LineShapeControls, type LineShapeControlsProps } from '../LineShapeCont
 import { ParedesAoRedorControls, type ParedesAoRedorControlsProps } from '../ParedesAoRedorControls'
 import { PlayerSecretControls, type PlayerSecretControlsProps } from '../PlayerSecretControls'
 import { ItemTransformControls } from '../ItemTransformControls'
+import { MatoDoCaminho } from '../bordas/MatoDaTrilha'
 import { useMapStore } from '../../stores/mapStore'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import './fichaDoItem.css'
@@ -89,6 +90,8 @@ export function FichaDoDesenho({ estilo, preenchimento, formato, traco, paredes,
         {jogadores !== undefined && <PlayerSecretControls {...jogadores} embutido />}
         <TravaDoDesenho />
       </Essencial>
+      {/* Só no Caminho: é ele que tem beira (24/12/2026). */}
+      <MatoDoCaminho />
       {(traco !== undefined || paredes !== undefined) && (
         <Fichas>
           {traco !== undefined && (

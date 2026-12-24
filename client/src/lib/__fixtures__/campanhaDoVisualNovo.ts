@@ -218,6 +218,11 @@ export function cenaDoFarol(): MapData {
     avisosDeUso: { jeito: 'contorno', cor: '#8fd694', perto: 2, someDepois: true },
     props: [MANIVELA_COM_AVISO, COFRE_COM_SENHA, COFRE_DE_DISCO],
     pins: [ALAVANCA_SEM_AVISO],
+    // O mato na beira só desta água, desta trilha, deste caminho e das pintadas (24/12/2026).
+    bordas: { beira: { ligado: true, valor: 50 }, pintada: { ligado: false, valor: 50 } },
+    aguas: [{ id: 'agua_do_farol', tipo: 'lago', cor: '#3b4c3c', corPronta: 'esgoto', pontos: [{ x: 960, y: 960 }, { x: 1152, y: 960 }, { x: 1152, y: 1152 }], mato: { ligado: false, valor: 50 } }],
+    floor: [{ id: 'f_trilha', op: 'add', material: 'terra', borda: 0.4, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: [{ x: 0, y: 1216, width: 64 }, { x: 640, y: 1216, width: 64 }] }, mato: { ligado: true, valor: 85, pedras: false, semente: 909 } }],
+    drawings: [{ id: 'd_caminho', kind: 'path', points: [{ x: 0, y: 1088 }, { x: 640, y: 1088 }], color: '#8a6a45', width: 48, mato: { ligado: true, valor: 20, capim: false, folhas: false } }],
   }
 }
 

@@ -11,6 +11,7 @@ import { aguaNoPonto, curvaDaAgua, curvaGuardada, curvaPelosPontos, decimarTraco
 import { aguaComPincel, cantosDoPontoAPonto, naBordaDoMapa, retanguloDaAgua, type RetanguloDoMapa } from '../lib/agua/pincel'
 import { apertoNaLinha, arrastarBolinha, bolinhaNaLinha, bolinhasDaForma, meiosDasBolinhas, moverForma, pontoDoMeio, pontoNoMeio, tirarBolinha } from '../lib/agua/bolinhas'
 import { aguaRedonda, anelDoRio, raioMinimoDoAnel, tracoComReta } from '../lib/agua/formasRapidas'
+import { escolhaParaGravar, matoDaAguaNova } from '../regras/bordas/escolhaDoMato'
 import { findNearestVertexHandleAt, VERTEX_HANDLE_TOLERANCE } from '../lib/handleHitArea'
 import { mapBoundsRect } from './drawMapBounds'
 import { CORNER_HANDLE_KEYLINE_COLOR, CORNER_HANDLE_KEYLINE_WIDTH, HANDLE_MIDPOINT_RADIUS, HANDLE_VISUAL_RADIUS, SELECTION_COLOR, STROKE_WEIGHT } from './constants'
@@ -544,6 +545,14 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     useFerramentaDaAgua.getState().escolher(agua === null ? null : agua.id)
   }
 
+  /** O mato que o painel mostra para a próxima água; igual ao da cena, ou desligado nela, não vai no dado. */
+  function matoDaNova(escolha: Agua['mato'], corPronta: string | null): Pick<Agua, 'mato'> {
+    const { bordas } = useMapStore.getState().map
+    const vale = matoDaAguaNova(bordas, escolha, corPronta)
+    const mato = vale === null ? undefined : escolhaParaGravar(bordas, vale)
+    return mato === undefined ? {} : { mato }
+  }
+
   /**
    * A água nova, com o que o painel diz, no mapa e escolhida. A LAVA nasce
    * barrando a passagem (decisão do mestre de 15/11/2026; ele desliga no painel)
@@ -562,6 +571,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       velocidade: f.velocidade,
       ondas: f.ondas,
       espuma: f.espuma,
+      ...(f.liquido === 'lava' ? {} : matoDaNova(f.mato, f.corPronta)),
       ...extra,
     }
     useMapStore.getState().porAgua(agua)

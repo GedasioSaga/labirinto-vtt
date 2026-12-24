@@ -6,6 +6,8 @@
  * textura de caminho, na ordem em que foram pintados; e o desenho da ferramenta Caminho. ÁGUA: rio, lago e mar. A lava e o
  * canal de pedra não têm beira viva, e a sala que inunda não é margem: neles nada nasce, e eles não chamam nada.
  *
+ * A ESCOLHA DO MATO (24/12/2026) é de cada água e de cada trilha: `escolhaDaBeira` diz a de quem está mais perto do ponto.
+ *
  * `ItensDoMapa` guarda a caixa de cada coisa uma vez por mapa; `vizinhancaDoBloco` filtra e mede. Pura.
  */
 import { consultaDoChaoPintado } from '../../lib/chaoPintado'
@@ -13,13 +15,14 @@ import { curvaGuardada } from '../../lib/agua/forma'
 import { larguraDoRio, liquidoDa } from '../../lib/agua/dados'
 import { formaDoBalde, type RecorteDoBalde } from '../../lib/baldeDeTextura'
 import { espessuraDoMaterial } from '../../lib/faixasDaParede'
-import { compileFloor, pieceBounds } from '../../lib/floorSdf'
+import { compileFloor, pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import { campoDoTerreno } from '../../lib/terrenoDoChao'
 import type { Agua, Drawing, FloorPiece, MapData, PinceladaDeTextura, Region, RegionPoint, Wall } from '../../types/map'
+import type { MatoDaBeira } from '../../types/mapa/bordas'
 import { caixasSeTocam, comSalto, distanciaAoTrecho2, emLinha, formaDoContorno, formaDoTraco, medirPerto, type CaixaDaForma, type Forma, type Medida } from './formas'
 import { classeDoChao, ehCaminhoPintado, ehTintaDeLuz, papelDoMaterial, type ClasseDoChao } from './tabelas'
 
-export type ChaoDasBordas = Pick<MapData, 'grid' | 'floor' | 'texturas' | 'regions' | 'drawings' | 'walls' | 'aguas' | 'stairs' | 'penhascos'>
+export type ChaoDasBordas = Pick<MapData, 'grid' | 'bordas' | 'floor' | 'texturas' | 'regions' | 'drawings' | 'walls' | 'aguas' | 'stairs' | 'penhascos'>
 
 /** Uma coisa do mapa com a caixa dela. `ref` é o objeto da store: a mesma referência = nada mudou. */
 interface Item<T> {
@@ -34,6 +37,18 @@ interface PassoPintado {
   readonly furos: readonly Forma[]
 }
 
+/** O mato que o mestre escolheu para uma beira; `undefined` = o da cena. */
+type Escolha = MatoDaBeira | undefined
+
+/** De que beira se fala: as três têm folgas diferentes. */
+export type QualBeira = 'trilha' | 'agua' | 'mar'
+
+/** Uma coisa que tem beira, com a escolha dela naquele ponto. */
+interface Dona {
+  readonly medida: Medida
+  readonly escolha: (x: number, y: number) => Escolha
+}
+
 interface AguaMedida {
   readonly forma: Forma
   readonly tipo: 'natural' | 'mar' | 'semBeira'
@@ -41,6 +56,8 @@ interface AguaMedida {
 
 export interface ItensDoMapa {
   readonly grid: number
+  /** O mato das trilhas pintadas da cena. */
+  readonly matoDaPintada: Escolha
   readonly regioes: readonly Region[]
   readonly desenhos: readonly Drawing[]
   readonly chaos: ReadonlyArray<Item<FloorPiece>>
@@ -102,6 +119,7 @@ export function itensDoMapa(map: ChaoDasBordas): ItensDoMapa {
   const temCaminhoPintado = (map.texturas ?? []).some((p) => (p.tipo === 'pincel' || p.tipo === 'balde') && ehCaminhoPintado(p.textura))
   return {
     grid,
+    matoDaPintada: map.bordas?.pintada,
     regioes,
     desenhos,
     chaos: map.floor.flatMap((ref) => (ref.hidden === true ? [] : [{ ref, caixa: pieceBounds(ref) }])),
@@ -157,6 +175,10 @@ export interface Vizinhanca {
   readonly emSala: (x: number, y: number) => boolean
   /** Que chão é este; `null` = feito por gente. */
   readonly chao: (x: number, y: number) => ClasseDoChao | null
+  /** As escolhas de mato que há por perto, sem repetir. */
+  readonly escolhas: ReadonlySet<Escolha>
+  /** A escolha da trilha, da água ou do mar mais perto do ponto: a vizinha não empresta a dela. */
+  readonly escolhaDaBeira: (qual: QualBeira, x: number, y: number) => Escolha
 }
 
 /** O que está perto do bloco. `sinais` são as referências da store: iguais às de antes = a conta de antes vale. */
@@ -215,8 +237,32 @@ function medidaDoPintado(passos: ItensDoMapa['passos'], caixa: CaixaDaForma, alc
   }
 }
 
+const daMesma = (escolha: Escolha) => (): Escolha => escolha
+
+/** A escolha da dona mais perto do ponto. */
+function escolhaDaMaisPerto(donas: readonly Dona[]): (x: number, y: number) => Escolha {
+  return (x, y) => {
+    let perto: Dona | undefined
+    let menorDistancia = Infinity
+    for (const dona of donas) {
+      const d = dona.medida(x, y)
+      if (perto !== undefined && d >= menorDistancia) continue
+      perto = dona
+      menorDistancia = d
+    }
+    return perto?.escolha(x, y)
+  }
+}
+
+/** As peças do mesmo material se fundem no desenho, mas cada uma guarda a sua escolha: vale a da peça mais perto. */
+function escolhaDasPecas(pecas: readonly FloorPiece[]): Dona['escolha'] {
+  const escolhas = new Set(pecas.map((p) => p.mato))
+  if (escolhas.size <= 1) return daMesma(pecas[0]?.mato)
+  return escolhaDaMaisPerto(pecas.map((peca) => ({ medida: (x, y) => pieceDistance(peca, x, y), escolha: daMesma(peca.mato) })))
+}
+
 export function medirVizinhanca({ itens }: PertoDoBloco, caixa: CaixaDaForma, alcance: number): Vizinhanca {
-  const { grid, chaos, passos, caminhos, aguas, paredes, barreiras, salas, regioes, desenhos } = itens
+  const { grid, matoDaPintada, chaos, passos, caminhos, aguas, paredes, barreiras, salas, regioes, desenhos } = itens
   const pecas = chaos.map((c) => c.ref)
   const materiais = [...new Set(pecas.flatMap((p) => (p.op === 'add' && p.material !== undefined ? [p.material] : [])))]
   const campos = materiais.flatMap((material) => {
@@ -232,17 +278,29 @@ export function medirVizinhanca({ itens }: PertoDoBloco, caixa: CaixaDaForma, al
   const lisas = pecas.filter((p) => p.op === 'subtract' || p.material === undefined)
   const liso = lisas.some((p) => p.op === 'add') ? compileFloor([...lisas]).sample : null
   const tinta = consultaDoChaoPintado(passos.map((p) => p.ref), regioes, desenhos)
-  const doTipo = (tipo: AguaMedida['tipo']): Medida => menor(aguas.flatMap((a) => (a.tipo === tipo ? [medirPerto(a.forma, caixa, alcance)] : [])))
+  const doTipo = (tipo: AguaMedida['tipo']): Dona[] => aguas.flatMap((a) => (a.tipo === tipo ? [{ medida: medirPerto(a.forma, caixa, alcance), escolha: daMesma(a.ref.mato) }] : []))
+  const medidaDas = (donas: readonly Dona[]): Medida => menor(donas.map((d) => d.medida))
+  const doChao = pecas.filter((p) => p.op === 'add' && p.material !== undefined && papelDoMaterial(p.material) === 'caminho')
+  const donas: Record<QualBeira, readonly Dona[]> = {
+    trilha: [
+      ...trilhas.map((c) => ({ medida: c.medida, escolha: escolhaDasPecas(doChao.filter((p) => p.material === c.material)) })),
+      ...(pintado === null ? [] : [{ medida: pintado, escolha: daMesma(matoDaPintada) }]),
+      ...caminhos.map((c) => ({ medida: medirPerto(c.forma, caixa, alcance), escolha: daMesma(c.ref.kind === 'path' ? c.ref.mato : undefined) })),
+    ],
+    agua: doTipo('natural'),
+    mar: doTipo('mar'),
+  }
+  const quemEscolhe: Record<QualBeira, Dona['escolha']> = { trilha: escolhaDaMaisPerto(donas.trilha), agua: escolhaDaMaisPerto(donas.agua), mar: escolhaDaMaisPerto(donas.mar) }
   const corpos = paredes.map(({ ref }) => ({ ...ref, meia: espessuraDoMaterial(ref, grid) / 2, folga: ref.door === null ? 0 : grid * FOLGA_DA_PORTA_EM_CASAS }))
   const dasSalas = salas.map((s) => ({ comodo: s.ref.room !== undefined, cheia: s.ref.filled !== false, medida: medirPerto(s.forma, caixa, alcance) }))
   const obras = campos.filter((c) => c.papel === 'obra').map((c) => c.medida)
 
   return {
-    trilha: menor([...trilhas.map((c) => c.medida), ...(pintado === null ? [] : [pintado]), ...caminhos.map((c) => medirPerto(c.forma, caixa, alcance))]),
+    trilha: medidaDas(donas.trilha),
     naPedraSolta: (x, y, raio) => trilhas.some((c) => c.campo.encostaNaPedra(x, y, raio)),
-    agua: doTipo('natural'),
-    mar: doTipo('mar'),
-    semBeira: doTipo('semBeira'),
+    agua: medidaDas(donas.agua),
+    mar: medidaDas(donas.mar),
+    semBeira: medidaDas(doTipo('semBeira')),
     barreira: menor(barreiras.map((b) => medirPerto(b.forma, caixa, alcance))),
     parede: (x, y) => {
       let d = Infinity
@@ -260,6 +318,13 @@ export function medirVizinhanca({ itens }: PertoDoBloco, caixa: CaixaDaForma, al
       if (liso !== null && liso(x, y) < 0) return null
       return dasSalas.some((s) => s.cheia && s.medida(x, y) < 0) ? null : 'nu'
     },
+    escolhas: new Set([
+      ...aguas.flatMap((a) => (a.tipo === 'semBeira' ? [] : [a.ref.mato])),
+      ...doChao.map((p) => p.mato),
+      ...(pintado === null ? [] : [matoDaPintada]),
+      ...caminhos.map((c) => (c.ref.kind === 'path' ? c.ref.mato : undefined)),
+    ]),
+    escolhaDaBeira: (qual, x, y) => quemEscolhe[qual](x, y),
   }
 }
 

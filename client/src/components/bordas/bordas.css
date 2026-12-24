@@ -4,22 +4,15 @@
   margin: 16px 0 0;
 }
 
-/* Um assunto (a beira, o pé da parede...): a chave, a força e o que nasce, colados. */
+/* "Mato na beira" na ficha da água e da trilha: a chave, a frase e os ajustes, colados. */
 .bv-bloco,
-.bv-lista {
+.bv-ajustes {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.bv-lista {
-  margin-top: 6px;
-}
-
-.bv-sorteio {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  margin-top: 10px;
+.bv-ajustes > .lb-btn {
+  align-self: flex-start;
+  margin-top: 4px;
 }

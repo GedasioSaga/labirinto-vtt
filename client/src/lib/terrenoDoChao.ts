@@ -1,4 +1,5 @@
 import type { Drawing, FloorPiece, FloorShape, MapData, PinceladaDeTextura, RegionPoint } from '../types/map'
+import { comMatoLido } from './doMapFile/matoDoArquivo'
 import { aneisDoCampo, floorSampleStep, type FloorClip } from './floorContour'
 import { pieceBounds, pieceDistance, pontosDoCorredor, valueNoise, type Bounds, type CompiledFloor } from './floorSdf'
 
@@ -70,9 +71,11 @@ export function lerBorda(valor: unknown): number | undefined {
  * Os campos do terreno de uma peça lida do arquivo: só o que serve fica.
  * Material torto, borda fora de número, `soPintura` que não é `true` e
  * `suave` que não é `true` saem (a peça volta Lisa, com limite e em retas,
- * como antes destes campos). Peça sem nenhum deles volta a mesma.
+ * como antes destes campos). O mato só desta trilha (`mato`) torto sai também.
+ * Peça sem nenhum deles volta a mesma.
  */
-export function terrenoDoArquivo<T extends FloorPiece>(peca: T): T {
+export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
+  const peca = comMatoLido(bruta)
   const material = lerMaterial(peca.material)
   const borda = lerBorda(peca.borda)
   const shape = peca.shape
@@ -750,6 +753,7 @@ export function caminhosComMaterial(map: MapData, ids: readonly string[], novoId
       soPintura: true,
     }
     if (d.piso !== undefined) peca.piso = d.piso
+    if (d.kind === 'path' && d.mato !== undefined) peca.mato = d.mato
     pecas.push(peca)
     trocados.add(d.id)
   }
