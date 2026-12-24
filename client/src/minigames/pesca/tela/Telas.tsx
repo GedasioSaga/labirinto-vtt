@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, type PointerEvent as PointerDoReact, type ReactNode, type RefObject } from 'react'
 import type { PescaDoJogador } from '../../../player/estadoDaPesca'
+import { AGORA_NAO } from '../../agoraNao'
 import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import { desenharNpc, desenharPlaca, IH, IW, spriteDoPeixe, type ResultadoNaCena } from '../arte'
 import { DIF, type Peixe } from '../sim'
@@ -115,9 +116,10 @@ export interface ConviteProps {
   somAtivo: boolean
   aoAlternarSom(): void
   aoPescar(): void
+  aoRecusar(): void
 }
 
-export function Convite({ convite, dif, aoMudarDif, pausadaPeloMestre, erro, somAtivo, aoAlternarSom, aoPescar }: ConviteProps) {
+export function Convite({ convite, dif, aoMudarDif, pausadaPeloMestre, erro, somAtivo, aoAlternarSom, aoPescar, aoRecusar }: ConviteProps) {
   const baseId = useId()
   const pescarRef = usarFocoAoMontar<HTMLButtonElement>()
   // Lugar vazio sai do convite (decisão 9 do editor de 21/11/2026), em vez de "Lago sem nome".
@@ -166,6 +168,10 @@ export function Convite({ convite, dif, aoMudarDif, pausadaPeloMestre, erro, som
       )}
       <button ref={pescarRef} type="button" className="pz-btn pz-btn--primario pz-btn--bloco" disabled={pausadaPeloMestre} onClick={aoPescar}>
         Ir pescar
+      </button>
+      {/* Vale até com a pesca pausada: recusar é dela, não do mestre. */}
+      <button type="button" className="pz-btn pz-btn--bloco" onClick={aoRecusar}>
+        {AGORA_NAO}
       </button>
       <div className="pz-linha">
         <button type="button" className="pz-btn pz-btn--sm" aria-pressed={somAtivo} onClick={aoAlternarSom}>

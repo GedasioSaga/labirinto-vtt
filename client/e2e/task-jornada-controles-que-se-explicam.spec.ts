@@ -835,6 +835,6 @@ test('Ver como é, nos jogos: a Ana vê antes de pescar; o mestre vê na ficha d
     if (jogo === 'pesca') {
       await visao.getByRole('button', { name: 'Ir pescar' }).click()
       await sairDaPesca(visao)
-    } else if (jogo === 'tiro') await visao.getByRole('button', { name: 'Sair da barraca' }).click()
+    } else if (jogo === 'tiro') await visao.getByRole('button', { name: 'Agora não' }).click()
   }
 })

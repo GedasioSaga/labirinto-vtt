@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AGORA_NAO, usarAgoraNaoNoEsc } from '../../agoraNao'
 import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import type { AlavancaFimMessage, AlavancaMotivoDoFim, AlavancaVivoMessage } from '../../../net/protocoloDaAlavanca'
 import type { AlavancaDoJogador } from '../../../player/estadoDaAlavanca'
@@ -463,6 +464,8 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
     else acoes.pausarAlavanca()
   }, [acoes])
 
+  usarAgoraNaoNoEsc(tela === 'convite' && encerrada === undefined, acoes.fecharAlavanca)
+
   useEffect(() => {
     const desceu = (e: KeyboardEvent) => {
       const jogo = J.current
@@ -807,7 +810,7 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
               </button>
               <BotaoVerComoE jogo="alavanca" className="al-btn al-btn--block" />
               <button type="button" className="al-btn al-btn--block" onClick={fecharTudo}>
-                Agora não
+                {AGORA_NAO}
               </button>
               <p className="al-nota">
                 {sozinho || seguem <= 1 ? 'O mestre escolheu a dificuldade e o tempo.' : `Prontos: ${prontos} de ${seguem}. A rodada começa quando todos estiverem prontos.`}

@@ -1,3 +1,4 @@
+import { AGORA_NAO } from '../../agoraNao'
 import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import { useEffect, useId, useRef } from 'react'
 import type { DancaStatus } from '../../../net/protocoloDaDanca'
@@ -29,6 +30,7 @@ interface ConviteProps {
   erro: string | null
   controle: string | null
   aoPronto: () => void
+  aoRecusar: () => void
   aoAjustarAtraso: () => void
 }
 
@@ -37,7 +39,7 @@ interface ConviteProps {
  * "Estou pronto". Depois do Pronto, o botão vira a espera pelo mestre, com
  * quem já está pronto; trocar o ritmo ainda vale (o Pronto sai de novo).
  */
-export function Convite({ danca, euId, dif, aoMudarDif, prefs, aoMudarPrefs, musica, aoBaixarDeNovo, somCalado, aoLigarSom, erro, controle, aoPronto, aoAjustarAtraso }: ConviteProps) {
+export function Convite({ danca, euId, dif, aoMudarDif, prefs, aoMudarPrefs, musica, aoBaixarDeNovo, somCalado, aoLigarSom, erro, controle, aoPronto, aoRecusar, aoAjustarAtraso }: ConviteProps) {
   const { convite } = danca
   const so = convite.permitida === 'escolha' ? null : convite.permitida
   const idTeclas = useId()
@@ -164,6 +166,9 @@ export function Convite({ danca, euId, dif, aoMudarDif, prefs, aoMudarPrefs, mus
           {musicaPronta ? 'Estou pronto' : 'Esperando a música baixar'}
         </button>
       )}
+      <button type="button" className="dz-btn dz-btn--bloco" onClick={aoRecusar}>
+        {AGORA_NAO}
+      </button>
 
       <div className="dz-ajustes">
         <BotaoVerComoE jogo="danca" className="dz-btn dz-btn--fantasma dz-btn--pequeno" />

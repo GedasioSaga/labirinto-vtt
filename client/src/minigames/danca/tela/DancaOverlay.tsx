@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { DancaEvento, DancaPlacarAoVivo, DancaPlacarFinal, DancaStatus } from '../../../net/protocoloDaDanca'
 import type { DancaDoJogador } from '../../../player/estadoDaDanca'
 import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
+import { usarAgoraNaoNoEsc } from '../../agoraNao'
 import { laneDaTecla } from '../entrada'
 import type { DificuldadeDanca } from '../tipos'
 import { criarAudioDoNavegador, ganhoDaMesa, type AudioDaDanca, type CriarAudioDaDanca } from './audioDaDanca'
@@ -311,6 +312,7 @@ function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegado
     setSaindo(true)
     window.setTimeout(() => acoesRef.current.fecharDanca(), SAIDA_MS)
   }
+  usarAgoraNaoNoEsc(tela === 'convite', fechar)
 
   // ---------------------------------------------------------------- anúncio para leitor de tela
 
@@ -344,6 +346,7 @@ function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegado
             erro={erro}
             controle={controle}
             aoPronto={ficarPronto}
+            aoRecusar={fechar}
             aoAjustarAtraso={() => setCalibrando(true)}
           />
         )}

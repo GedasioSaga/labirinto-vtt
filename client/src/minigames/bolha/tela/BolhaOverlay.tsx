@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AGORA_NAO, usarAgoraNaoNoEsc } from '../../agoraNao'
 import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import type { BolhaDoJogador } from '../../../player/estadoDaBolha'
 import type { BolhaPlacar, BolhaStatus } from '../../../net/protocoloDaBolha'
@@ -208,6 +209,7 @@ function TelaDaBolha({ bolha, playerId, acoes, urlDoJogo = urlDoJogoBolhaPara(wi
   // `parou`: a partida começou, mas o jogo quebrou neste aparelho (o mestre já foi avisado).
   const tela =
     bolha.desfecho !== undefined ? 'resultado' : encerrada !== undefined ? 'encerrada' : emJogo ? (estadoDoJogo === 'erro' ? 'parou' : 'jogo') : 'convite'
+  usarAgoraNaoNoEsc(tela === 'convite', acoes.fecharBolha)
 
   return (
     <div className={`lb-bolha lb-bolha--${tela}`} role="dialog" aria-modal="true" aria-label={NOME_DO_JOGO_BOLHA}>
@@ -355,7 +357,7 @@ function Convite({ bolha, playerId, estadoDoJogo, erroDoJogo, carga, aoTentarDeN
         )}
         <BotaoVerComoE jogo="bolha" className="lb-btn lb-btn--ghost" />
         <button type="button" className="lb-btn lb-btn--ghost" onClick={acoes.fecharBolha}>
-          Agora não
+          {AGORA_NAO}
         </button>
       </div>
       {estadoDoJogo === 'carregando' ? (

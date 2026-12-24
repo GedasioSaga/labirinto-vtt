@@ -4,10 +4,18 @@
  * (`regras/convite/vidaDoConvite.ts`); minijogo novo com convite entra em `JOGOS`, e ganha a tabela inteira.
  * Mestre e página de verdade dos dois lados (`mesaComQueda.fixture.ts`).
  */
+import { act, type ReactElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildPin, createEmptyMap } from '../../lib/mapFactory'
 import { minigamePadrao } from '../../lib/pins'
 import { MINIGAME_ALQUIMIA_PADRAO } from '../../minigames/alquimia/tipos'
+import { AlavancaOverlay } from '../../minigames/alavanca/tela/AlavancaOverlay'
+import { BolhaOverlay } from '../../minigames/bolha/tela/BolhaOverlay'
+import { DancaOverlay } from '../../minigames/danca/tela/DancaOverlay'
+import { FogoOverlay } from '../../minigames/fogo/tela/FogoOverlay'
+import { PescaOverlay } from '../../minigames/pesca/tela/PescaOverlay'
+import { TiroOverlay } from '../../minigames/tiro/tela/TiroOverlay'
 import { MINIGAME_ALAVANCA_PADRAO } from '../../minigames/alavanca/tipos'
 import { MINIGAME_BOLHA_PADRAO } from '../../minigames/bolha/tipos'
 import { MINIGAME_FOGO_PADRAO } from '../../minigames/fogo/tipos'
@@ -32,6 +40,8 @@ type NaTela = 'fechada' | 'convite' | 'pronta' | 'jogo' | 'fim' | 'parada'
 
 interface Jogo {
   nome: string
+  /** A tela de verdade, com o que a página dela tem agora. A mesa de alquimia não é convite: ela mesma abriu, e fecha no Fechar. */
+  mostra?(quem: PaginaDaMesa): ReactElement | null
   /** O Pronto espera o mestre começar. Na pesca e no tiro não: cada uma joga no seu tempo, e o Pronto já é o jogo. */
   esperaComecar: boolean
   /** Um por vez na mesa: para chamar de novo, o mestre encerra o de agora. */
@@ -97,6 +107,10 @@ const naTela = (t: { fim: boolean; jogo: boolean; pronta: boolean } | null): NaT
 const JOGOS: Jogo[] = [
   {
     nome: 'dança',
+    mostra: ({ conexao, estado }) => {
+      const danca = estado().danca
+      return danca === undefined ? null : <DancaOverlay danca={danca} playerId={estado().playerId} acoes={conexao} />
+    },
     esperaComecar: true,
     umPorVez: true,
     voltaDoMeio: ['fora da mesa', 'fim'],
@@ -116,6 +130,10 @@ const JOGOS: Jogo[] = [
   },
   {
     nome: 'tiro',
+    mostra: ({ conexao, estado }) => {
+      const tiro = estado().tiro
+      return tiro === undefined ? null : <TiroOverlay tiro={tiro} playerId={estado().playerId} acoes={conexao} />
+    },
     esperaComecar: false,
     umPorVez: false,
     voltaDoMeio: ['convidada', 'convite'],
@@ -146,6 +164,10 @@ const JOGOS: Jogo[] = [
   },
   {
     nome: 'pesca',
+    mostra: ({ conexao, estado }) => {
+      const pesca = estado().pesca
+      return pesca === undefined ? null : <PescaOverlay pesca={pesca} playerId={estado().playerId} acoes={conexao} />
+    },
     esperaComecar: false,
     umPorVez: false,
     voltaDoMeio: ['fora da mesa', 'fim'],
@@ -167,6 +189,10 @@ const JOGOS: Jogo[] = [
   },
   {
     nome: 'fogo',
+    mostra: ({ conexao, estado }) => {
+      const fogo = estado().fogo
+      return fogo === undefined ? null : <FogoOverlay fogo={fogo} playerId={estado().playerId} acoes={conexao} />
+    },
     esperaComecar: true,
     umPorVez: true,
     voltaDoMeio: ['fora da mesa', 'fim'],
@@ -187,6 +213,10 @@ const JOGOS: Jogo[] = [
   },
   {
     nome: 'bolha',
+    mostra: ({ conexao, estado }) => {
+      const bolha = estado().bolha
+      return bolha === undefined ? null : <BolhaOverlay bolha={bolha} playerId={estado().playerId} acoes={conexao} />
+    },
     esperaComecar: true,
     umPorVez: true,
     voltaDoMeio: ['fora da mesa', 'fim'],
@@ -213,6 +243,10 @@ const JOGOS: Jogo[] = [
   },
   {
     nome: 'alavanca',
+    mostra: ({ conexao, estado }) => {
+      const alavanca = estado().alavanca
+      return alavanca === undefined ? null : <AlavancaOverlay alavanca={alavanca} playerId={estado().playerId} acoes={conexao} />
+    },
     esperaComecar: true,
     umPorVez: true,
     // Quem cai continua na rodada: a ponte segue de onde está, e ela volta a girar.
@@ -715,5 +749,45 @@ describe.each(JOGOS)('a vida do convite: $nome', (jogo) => {
       cena.joga('Bia')
       expect(jogo.lista(cena.m)?.fase).toBe('fim')
     }
+  })
+})
+
+/**
+ * NENHUM CONVITE PRENDE: na tela de verdade de cada um, o "Agora não" e o Esc fecham, e o mestre vê que ela não vem.
+ * O da pesca não tinha nem um nem outro, e a jogadora ficava com a tela por cima do mapa até o mestre encerrar.
+ */
+describe.each(JOGOS.filter((jogo) => jogo.mostra !== undefined))('a tela do convite recusa: $nome', (jogo) => {
+  it.each(['Agora não', 'Esc'])('%s', (gesto) => {
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const cena = cenaDoJogo(jogo, 'mestre')
+    cena.chama('Ana', 'Bia')
+    const caixa = document.body.appendChild(document.createElement('div'))
+    const raiz = createRoot(caixa)
+    act(() => raiz.render(jogo.mostra?.(cena.ana) ?? null))
+    const esc = (): void => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', cancelable: true })))
+    // A tela sai com um fade curto antes de avisar a conexão.
+    const espera = (): void => {
+      act(() => void vi.advanceTimersByTime(1000))
+      cena.m.escoa()
+    }
+    if (gesto === 'Esc') {
+      // Com o "Ver como é" aberto por cima, o Esc é dele: o convite fica.
+      const janela = document.body.appendChild(document.createElement('div'))
+      janela.className = 'vce-janela'
+      esc()
+      espera()
+      expect(jogo.tela(cena.ana)).toBe('convite')
+      janela.remove()
+      esc()
+    } else {
+      const botao = [...document.querySelectorAll('button')].find((b) => b.textContent === gesto)
+      act(() => botao?.click())
+    }
+    espera()
+    expect({ ana: cena.vida('Ana'), telaDaAna: jogo.tela(cena.ana), bia: cena.vida('Bia') }).toEqual({ ana: 'fora da mesa', telaDaAna: 'fechada', bia: 'convidada' })
+    act(() => raiz.unmount())
+    caixa.remove()
+    vi.restoreAllMocks()
   })
 })

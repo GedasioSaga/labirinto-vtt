@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { TiroDesfecho, TiroNumeros, TiroParticipante, TiroStatus, TiroUltimaRodada, TiroVivo } from '../../../net/protocoloDoTiro'
 import { tiroAceitaPronto, tiroAtirando, type TiroDoJogador } from '../../../player/estadoDoTiro'
 import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
+import { usarAgoraNaoNoEsc } from '../../agoraNao'
 import { ganhoDaMesa } from '../../danca/tela/audioDaDanca'
 import { usarEncaixe } from '../../pesca/tela/Telas'
 import { H, W, type DificuldadeSim } from '../sim'
@@ -343,6 +344,7 @@ function TelaDoTiro({ tiro, playerId, acoes, criarAudio = criarAudioDoNavegador,
     setSaindo(true)
     window.setTimeout(() => acoesRef.current.fecharTiro(), SAIDA_MS)
   }
+  usarAgoraNaoNoEsc(tela === 'convite', fechar)
 
   confirmarRef.current = () => {
     if (tela === 'convite' || tela === 'resultado') comecar()

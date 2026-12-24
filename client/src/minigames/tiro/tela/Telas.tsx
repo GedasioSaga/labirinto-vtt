@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode, type Ref } from 'react'
 import type { TiroDoJogador } from '../../../player/estadoDoTiro'
+import { AGORA_NAO } from '../../agoraNao'
 import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import { desenharMedalha, desenharProibidos, desenharRetrato } from '../arte'
 import { BALAS, DIF, MEDALHAS, passou, pontosDaMedalha, type DificuldadeSim } from '../sim'
@@ -192,7 +193,7 @@ export function Convite(p: ConviteProps) {
         </button>
         <BotaoVerComoE jogo="tiro" className="tz-btn tz-btn--sm" />
         <button type="button" className="tz-btn tz-btn--sm tz-linha__sair" onClick={p.aoSair}>
-          Sair da barraca
+          {AGORA_NAO}
         </button>
       </div>
       <p className="tz-teclas">

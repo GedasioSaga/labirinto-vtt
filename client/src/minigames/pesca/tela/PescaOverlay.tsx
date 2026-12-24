@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { PescaDesfechoDoLance, PescaVivo } from '../../../net/protocoloDaPesca'
 import type { PescaDoJogador } from '../../../player/estadoDaPesca'
 import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
+import { usarAgoraNaoNoEsc } from '../../agoraNao'
 import { ganhoDaMesa } from '../../danca/tela/audioDaDanca'
 import { H, W } from '../arte'
 import { GANHO, SONS } from '../som'
@@ -328,6 +329,8 @@ function TelaDaPesca({ pesca, playerId, acoes, criarAudio = criarAudioDoNavegado
     window.setTimeout(() => acoesRef.current.fecharPesca(), SAIDA_MS)
   }
 
+  usarAgoraNaoNoEsc(tela === 'convite', fechar)
+
   confirmarRef.current = () => {
     if (tela === 'convite' && !pesca.pausada) ficarPronto()
     else if (tela === 'resultado') seguir()
@@ -367,7 +370,7 @@ function TelaDaPesca({ pesca, playerId, acoes, criarAudio = criarAudioDoNavegado
       <Palco motor={motor} lago={convite.lago || 'Lago sem nome'} mesa={mesa} segurar={segurar} />
       <aside className="pz-coluna" data-tela={tela}>
         {tela === 'convite' && (
-          <Convite convite={convite} dif={dif} aoMudarDif={mudarDif} pausadaPeloMestre={pesca.pausada} erro={erro} somAtivo={somAtivo} aoAlternarSom={alternarSom} aoPescar={ficarPronto} />
+          <Convite convite={convite} dif={dif} aoMudarDif={mudarDif} pausadaPeloMestre={pesca.pausada} erro={erro} somAtivo={somAtivo} aoAlternarSom={alternarSom} aoPescar={ficarPronto} aoRecusar={fechar} />
         )}
         {tela === 'jogo' && <Jogo motor={motor} inst={inst} segurar={segurar} aoPausar={() => motor.alternarPausa()} />}
         {tela === 'resultado' && ultimo !== null && <ResultadoDoLanceTela r={ultimo} lances={inst.lances} pausadaPeloMestre={pesca.pausada} aoSeguir={seguir} />}

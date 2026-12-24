@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AGORA_NAO, usarAgoraNaoNoEsc } from '../../agoraNao'
 import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import type { FogoDoJogador, FogoParaOJogo } from '../../../player/estadoDoFogo'
 import { FOGO_REPASSE_MS, type FogoEntrada, type FogoPlacar, type FogoResumoDoPlacar, type FogoStatus } from '../../../net/protocoloDoFogo'
@@ -229,6 +230,7 @@ function TelaDoFogo({ fogo, playerId, acoes, urlDoJogo = urlDoJogoFogoPara(windo
   // `parou`: a partida começou, mas o jogo quebrou neste aparelho (o mestre já foi avisado).
   const tela =
     fogo.desfecho !== undefined ? 'resultado' : encerrada !== undefined ? 'encerrada' : emJogo ? (estadoDoJogo === 'erro' ? 'parou' : 'jogo') : 'convite'
+  usarAgoraNaoNoEsc(tela === 'convite', acoes.fecharFogo)
 
   return (
     <div className={`lb-fogo lb-fogo--${tela}`} role="dialog" aria-modal="true" aria-label={NOME_DO_JOGO_FOGO}>
@@ -402,7 +404,7 @@ function Convite({ fogo, playerId, ferramenta, setFerramenta, estadoDoJogo, erro
         )}
         <BotaoVerComoE jogo="fogo" className="lb-btn lb-btn--ghost" />
         <button type="button" className="lb-btn lb-btn--ghost" onClick={acoes.fecharFogo}>
-          Agora não
+          {AGORA_NAO}
         </button>
       </div>
       {estadoDoJogo === 'carregando' ? (
