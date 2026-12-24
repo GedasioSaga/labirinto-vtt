@@ -53,8 +53,8 @@ export function embaralharCartas(cartas: readonly Carta[], sorteio: EstadoDoSort
   const lista = [...cartas]
   for (let i = lista.length - 1; i > 0; i--) {
     const j = Math.floor(sortear(s) * (i + 1))
-    const guardada = lista[i] as Carta
-    lista[i] = lista[j] as Carta
+    const guardada = lista[i] as Carta // i vai do último índice a 1
+    lista[i] = lista[j] as Carta // j <= i
     lista[j] = guardada
   }
   return { cartas: lista, sorteio: s }
@@ -104,7 +104,7 @@ export function comprar<M extends MesaDeCartas>(mesa: M, lugar: number, quantas:
       sorteio = volta.sorteio
       descarte = descarte.slice(-1)
     }
-    compradas.push(monte.pop() as Carta)
+    compradas.push(monte.pop() as Carta) // o monte vazio parou acima
   }
   const maos = mesa.maos.map((mao, i) => (i === lugar ? [...mao, ...compradas] : mao))
   return { mesa: { ...mesa, maos, monte, descarte, sorteio }, compradas }
@@ -123,8 +123,8 @@ export function descartar<M extends MesaDeCartas>(mesa: M, lugar: number, carta:
 
 /** Os dois lugares trocam de mão. */
 export function trocarMaos<M extends MesaDeCartas>(mesa: M, a: number, b: number): M {
-  const daA = mesa.maos[a] as Carta[]
-  const daB = mesa.maos[b] as Carta[]
+  const daA = mesa.maos[a] as Carta[] // a e b são lugares da mesa
+  const daB = mesa.maos[b] as Carta[] // idem
   return { ...mesa, maos: mesa.maos.map((mao, i) => (i === a ? daB : i === b ? daA : mao)) }
 }
 

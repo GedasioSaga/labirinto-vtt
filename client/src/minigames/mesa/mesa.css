@@ -1245,6 +1245,8 @@
 /* ---------------------------------------------------------------- convite e escolha (F5b) */
 
 .jm-cartao {
+  /* Na página da jogadora o cartão passava 22 px da faixa que o segura, e ela cortava os cantos. */
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 10px;

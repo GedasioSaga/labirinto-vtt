@@ -187,7 +187,7 @@ export function pontosDaCarta(carta: Carta): number {
 }
 
 const cartasDaFace = (face: FaceDoUno): number => (face === 'mais2' ? 2 : face === 'mais4' ? 4 : 0)
-const topoDe = (e: EstadoUno): Carta => e.descarte[e.descarte.length - 1] as Carta
+const topoDe = (e: EstadoUno): Carta => e.descarte[e.descarte.length - 1] as Carta // a rodada abre com uma carta no descarte, e a última nunca sai
 const maoDe = (e: EstadoUno, lugar: number): Carta[] => e.maos[lugar] ?? []
 const naMesa = (e: EstadoUno): number[] => e.sairam.flatMap((saiu, lugar) => (saiu ? [] : [lugar]))
 const proximo = (e: EstadoUno, lugar: number): number => proximoLugar(lugar, e.sentido, e.sairam)
@@ -343,8 +343,8 @@ function passar(e: EstadoUno, lugar: number): EstadoUno {
 function abrirRodada(e: EstadoUno): EstadoUno {
   const dadas = darAsCartas(BARALHO_DO_UNO, e.sairam, CARTAS_POR_MAO, e.sorteio)
   let onde = dadas.monte.length - 1
-  while (onde > 0 && lerCartaDoUno(dadas.monte[onde] as Carta).face === 'mais4') onde -= 1
-  const primeira = dadas.monte[onde] as Carta
+  while (onde > 0 && lerCartaDoUno(dadas.monte[onde] as Carta).face === 'mais4') onde -= 1 // 0 < onde < tamanho do monte
+  const primeira = dadas.monte[onde] as Carta // sobram ao menos 52 cartas depois de dar 7 a 8 pessoas
   const { cor, face } = lerCartaDoUno(primeira)
   let aberta: EstadoUno = {
     ...e,
@@ -372,9 +372,9 @@ function abrirRodada(e: EstadoUno): EstadoUno {
 /** O lance pedido é um dos da lista? Compara campo a campo: o pedido pode ser lixo vindo da rede. */
 function naLista(lista: readonly LanceUno[], pedido: unknown): LanceUno | undefined {
   if (typeof pedido !== 'object' || pedido === null) return undefined
-  const campos = pedido as Record<string, unknown>
+  const campos = pedido as Record<string, unknown> // objeto não nulo: a linha de cima conferiu
   return lista.find((lance) => {
-    const valido = lance as Record<string, unknown>
+    const valido = lance as Record<string, unknown> // só leitura, para comparar campo a campo
     return ['tipo', 'carta', 'cor', 'com', 'lugar'].every((campo) => (campos[campo] ?? undefined) === valido[campo])
   })
 }

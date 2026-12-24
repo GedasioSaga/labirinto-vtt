@@ -22,8 +22,8 @@ export const RECEITAS_DAS_CARTAS: Readonly<Record<SomDasCartas, readonly Voz[]>>
     { fonte: 'ruido', inicio: 0, ataque: 0.002, duracao: 0.045, pico: 0.1, filtro: { tipo: 'bandpass', hz: 1700, q: 0.9 } },
     { fonte: 'osc', forma: 'sine', hzIni: 190, hzFim: 120, inicio: 0.004, ataque: 0.003, duracao: 0.08, pico: 0.09 },
   ],
-  comprar: deslize(0, 0.075),
-  dar: [...deslize(0, 0.06), ...deslize(0.07, 0.06), ...deslize(0.14, 0.06), ...deslize(0.21, 0.05)],
+  comprar: deslize(0, 0.14),
+  dar: [...deslize(0, 0.085), ...deslize(0.07, 0.085), ...deslize(0.14, 0.085), ...deslize(0.21, 0.07)],
   suaVez: [
     { fonte: 'osc', forma: 'triangle', hzIni: 392, inicio: 0.05, ataque: 0.012, duracao: 0.2, pico: 0.045, filtro: { tipo: 'lowpass', hz: 1900 } },
     { fonte: 'osc', forma: 'triangle', hzIni: 587.33, inicio: 0.13, ataque: 0.012, duracao: 0.26, pico: 0.04, filtro: { tipo: 'lowpass', hz: 1900 } },

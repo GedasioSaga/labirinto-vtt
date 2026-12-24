@@ -225,3 +225,13 @@ Só cliques (nenhum `setState`/atalho de store); antes de valer, a jornada tem d
 | P6 | Dominó a 4: quem escolhe as duplas? | Quem desafia, na ordem dos convidados, com as duplas mostradas no cartão antes de mandar |
 | P7 | Xadrez: oferecer empate e relógio? | Não na primeira entrega (o contrato do motor não tem empate combinado); só "Desistir" |
 | P8 | Vitória vale alguma coisa (aposta de moedas, registro)? | Não por enquanto: só o aviso de quem venceu |
+
+## 10. Jogos de cartas (24/12/2026)
+
+Pedido: Uno, Truco, Blackjack (21) e Buraco, só entre jogadores ou com o mestre na mesa. O Uno está pronto; os outros três usam a mesma base.
+
+- **Base** (`client/src/lib/jogosDeMesa/cartas.ts` e `contrato.ts`): carta com identidade única, embaralhar com semente, dar, comprar, conferir que nenhuma carta sumiu ou dobrou, regras da casa (`opcoes`), quem sai no meio (`segueSemQuemSaiu`) e as mãos abertas do mestre que assiste (`maosAbertas`).
+- **Segredo:** a mão e o monte só saem do host por `visaoDoLugar`. A tela dos outros recebe quantidades. O mestre que joga vê só a própria mão; o que assiste tem a chave "Ver as mãos", desligada, e a mesa lê o aviso quando ele liga.
+- **Uno:** 2 a 8 pessoas, até 500 pontos ou uma rodada só. Quatro regras com chave: jogar na hora a carta comprada e gritar na última carta com penalidade nascem ligadas (são da regra oficial); empilhar +2 e +4 e o 7 que troca com o 0 que gira nascem desligadas (são da casa). O +4 só sai quando não há carta da cor da vez, então não existe blefe. Baralho próprio, com um símbolo por cor (chama, gota, folha e sol), sem nada da arte da marca.
+- **O que cada um dos próximos precisa:** só um motor em `lib/jogosDeMesa/`, uma linha no catálogo, uma mesa em `minigames/mesa/` e a prova do segredo com as cartas dele. Truco: duplas por `duplas`, baralho sem 8, 9 e 10, aposta como lance. Buraco: dois baralhos (a segunda cópia muda o número no id), jogos baixados na visão de todos. Blackjack: a banca é um lugar que joga por regra, com a carta virada contada como quantidade.
+- **Provas:** `cartas/uno-jornada.jpg` (a jornada só de cliques, com queda e volta) e `cartas/uno-movimento.jpg` (a folha de contato das animações). Robô: 2.000 partidas de 2 a 8 lugares, sempre 108 cartas, fim em todas.

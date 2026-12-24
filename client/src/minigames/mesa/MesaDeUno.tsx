@@ -133,7 +133,7 @@ export function MesaDeUno({ visao, lances, nomes, lugar, onLance, onFechar, cone
               </div>
             ))}
           </div>
-          <p className="un-cor" style={cor === null ? undefined : { color: cor.tinta, backgroundColor: cor.campo, borderColor: cor.fundo }}>
+          <p className={cor === null ? 'un-cor un-cor--falta' : 'un-cor'} style={cor === null ? undefined : { color: cor.tinta, backgroundColor: cor.campo, borderColor: cor.fundo }}>
             {visao.cor !== null && <SimboloDaCor cor={visao.cor} className="un-cor-simbolo" />}
             {cor === null ? 'Falta a cor' : cor.nome}
             {visao.aPagar > 0 && <strong className="un-ataque">+{visao.aPagar}</strong>}

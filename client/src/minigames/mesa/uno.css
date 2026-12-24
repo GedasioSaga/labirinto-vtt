@@ -20,6 +20,7 @@
 }
 
 .jm-janela--cartas > .jm-janela-corpo {
+  container: mesa-de-cartas / size;
   flex: 1;
   padding: 10px;
   overflow: hidden;
@@ -309,6 +310,10 @@
   transition: background-color 180ms ease;
 }
 
+.un-cor--falta {
+  text-transform: none;
+}
+
 .un-cor-simbolo {
   flex: none;
   width: 22px;
@@ -323,6 +328,13 @@
   color: #ffd9a0;
   font-family: var(--lb-font-utility);
   font-size: 17px;
+}
+
+/* Com o aviso de quem caiu em cima da mesa sobra menos feltro: o monte e o descarte encolhem, a mão não. */
+@container mesa-de-cartas (max-height: 515px) {
+  .un-meio {
+    --un-carta: 70px;
+  }
 }
 
 /* ---------------------------------------------------------------- eu */

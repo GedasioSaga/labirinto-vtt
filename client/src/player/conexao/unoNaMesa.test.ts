@@ -39,7 +39,7 @@ function abrirMesa() {
   const m = mesaComQueda(mundo, QUEM)
   const paginas = { Ana: m.pagina('Ana'), Bia: m.pagina('Bia'), Eva: m.pagina('Eva') }
   const refs = (nomes: readonly string[]): string[] => (m.s.ofertaDaMesa('mesa-1', mundo)?.convidaveis ?? []).filter((c) => nomes.includes(c.nome)).map((c) => c.ref)
-  const visao = (nome: keyof typeof paginas): VisaoUno | undefined => paginas[nome].estado().jogoDeMesa?.partida?.visao as VisaoUno | undefined
+  const visao = (nome: keyof typeof paginas): VisaoUno | undefined => paginas[nome].estado().jogoDeMesa?.partida?.visao as VisaoUno | undefined // a única partida aberta aqui é de Uno
   return { mundo, m, paginas, refs, visao }
 }
 
@@ -47,7 +47,7 @@ function abrirMesa() {
 function jogarUmLance(mesa: ReturnType<typeof abrirMesa>, sentados: readonly ('Ana' | 'Bia')[]): void {
   for (const nome of sentados) {
     const partida = mesa.paginas[nome].estado().jogoDeMesa?.partida
-    const lances = (partida?.lances ?? []) as LanceUno[]
+    const lances = (partida?.lances ?? []) as LanceUno[] // idem
     if (partida === undefined || (partida.vez !== partida.lugar && !lances.some((l) => l.tipo === 'continuar'))) continue
     // A primeira que joga uma carta, se houver: a partida anda e as mãos mudam.
     const joga = lances.findIndex((l) => l.tipo === 'jogar')

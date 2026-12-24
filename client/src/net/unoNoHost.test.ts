@@ -66,7 +66,7 @@ describe('uno no host', () => {
       const { visao, vez } = m.vista('bia')
       if (visao.devendo === null || vez === null || vez === visao.devendo) return undefined
       const daVez = NOMES[vez] ?? 'bia'
-      const acusador = NOMES.find((n, l) => l !== vez && l !== visao.devendo) ?? 'bia'
+      const acusador = NOMES.find((_, l) => l !== vez && l !== visao.devendo) ?? 'bia'
       return m.vista(daVez).lances.some((l) => l.tipo === 'jogar') ? { daVez, acusador } : undefined
     })
     const [dela, dele] = [m.vista(daVez), m.vista(acusador)]

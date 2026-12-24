@@ -15,6 +15,8 @@ import { tocarSomDasCartas } from './somDasCartas'
 const POUSO_MS = 220
 const VOO_MS = 200
 const ESCADA_MS = 45
+/** No +2, quem compra só recebe as cartas quando a jogada já está pousando: a causa antes do efeito. */
+const DEPOIS_DA_JOGADA_MS = 120
 /** Cartas de costas que voam ao mesmo tempo; comprar 8 mostra 4. */
 export const VOOS = 4
 /** A carta no lugar dos outros é pequena: o voo começa e termina nesse tamanho. */
@@ -92,6 +94,7 @@ export function useMovimentoDoUno(visao: VisaoUno, pecas: PecasDaMesa): void {
     const monte = pecas.monte.current?.getBoundingClientRect()
     const topo = pecas.topo.current
 
+    let atraso = 0
     for (const evento of novos) {
       const som = somDo(evento)
       if (som !== null) tocarSomDasCartas(som)
@@ -100,12 +103,13 @@ export function useMovimentoDoUno(visao: VisaoUno, pecas: PecasDaMesa): void {
         const de = minha ?? lugarNaTela(evento.lugar)
         if (de !== undefined) pousar(topo, de, minha === null ? ESCALA_NO_LUGAR : 1)
         pecas.saiuDe.current = null
+        atraso = DEPOIS_DA_JOGADA_MS
       }
       const comprou = evento.tipo === 'comprou' ? evento.lugar : evento.tipo === 'acusou' ? evento.com : undefined
       const para = comprou === undefined || comprou === visao.lugar ? undefined : lugarNaTela(comprou)
-      if (monte !== undefined && para !== undefined) voar(pecas, monte, para, evento.quantas ?? 1, 0)
+      if (monte !== undefined && para !== undefined) voar(pecas, monte, para, evento.quantas ?? 1, atraso)
       const [um, outro] = evento.tipo === 'trocou' && evento.com !== undefined ? [lugarNaTela(evento.lugar), lugarNaTela(evento.com)] : []
-      if (um !== undefined && outro !== undefined) voar(pecas, um, outro, VOOS, 0)
+      if (um !== undefined && outro !== undefined) voar(pecas, um, outro, VOOS, atraso)
     }
 
     // A carta que entrou na minha mão vem do monte até o lugar dela no leque.
@@ -114,7 +118,7 @@ export function useMovimentoDoUno(visao: VisaoUno, pecas: PecasDaMesa): void {
     if (monte !== undefined && novos.length > 0 && chegaram.length <= VOOS) {
       chegaram.forEach((carta, i) => {
         const el = pecas.cartas.current.get(carta)
-        if (el !== undefined) pousar(el, monte, 1, i * ESCADA_MS)
+        if (el !== undefined) pousar(el, monte, 1, atraso + i * ESCADA_MS)
       })
     }
 
