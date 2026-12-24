@@ -3,10 +3,11 @@ import { tracosDoGlifo } from '../../lib/mobilia'
 import { mobiliarSala, type PedidoDoInterior, type RecusaDoInterior } from '../../regras/interior/aplicar'
 import { objetosDoComodo, tirarOsSoltos, type ListasDeFora } from '../../regras/interior/citados'
 import { faixaLivre, type OpcoesDaFaixa } from '../../regras/interior/faixaLivre'
-import { doQuadroAoMundo, gradeDaSala, noQuadro, type GradeDaSala } from '../../regras/interior/gradeDaSala'
+import { doQuadroAoMundo, gradeDaSala, noQuadro, type GradeDaSala, type MapaDaGrade } from '../../regras/interior/gradeDaSala'
 import { MODELOS_DE_INTERIOR, modeloDeInterior, type ModeloDeInterior, type PapelDaPeca } from '../../regras/interior/modelos'
 import { aplicarPlanta, type PedidoDeAplicar } from '../../regras/interior/planta/aplicarPlanta'
 import { casasDaArestaNaGrade, type PlantaGerada } from '../../regras/interior/planta/gerador'
+import { portasDeFora, type PortaDeFora } from '../../regras/interior/planta/portasDeFora'
 import { NIVEL_DO_USO, type UsoDoComodo } from '../../regras/interior/planta/programa'
 import { todasAsVariantes, VARIANTE_DE_BASE, varianteDoModelo } from '../../regras/interior/variantes'
 import type { MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
@@ -263,6 +264,8 @@ export interface TracadoDaPlanta {
   readonly paredes: string
   readonly portasAbertas: string
   readonly portasFechadas: string
+  /** O portão do quintal, na parede de fora (a chave da tela o esconde). */
+  readonly portao: string
 }
 
 /** O canto (coluna, linha) da grade, no mundo. O da beira vai até a parede de fora: a sobra da casa quebrada é do cômodo. */
@@ -286,7 +289,9 @@ function segmentoDaAresta(g: GradeDaSala, chave: number): string {
 }
 
 /** O traçado da planta na grade em que ela nasceu: os chãos por tom (uma fita por linha de casas), as paredes e as portas. */
-export function tracadoDaPlanta(g: GradeDaSala, planta: PlantaGerada): TracadoDaPlanta {
+export function tracadoDaPlanta(g: GradeDaSala, planta: PlantaGerada, mapa: Pick<MapaDaGrade, 'regions'>): TracadoDaPlanta {
+  const naParedeDeFora = portasDeFora(g, planta, mapa)
+  const deFora = (tipo: PortaDeFora['tipo']): string => naParedeDeFora.flatMap((p) => (p.tipo === tipo ? [`M${ponto(p.a)}L${ponto(p.b)}`] : [])).join('')
   const tomDaCasa = new Int8Array(g.colunas * g.linhas).fill(-1)
   for (const cm of planta.comodos) {
     const tom = CHAOS_DA_PLANTA.indexOf(chaoDoUso(cm.comodo.uso))
@@ -312,7 +317,8 @@ export function tracadoDaPlanta(g: GradeDaSala, planta: PlantaGerada): TracadoDa
     chaos: CHAOS_DA_PLANTA.map((tom, k) => ({ tom, caminho: caminhos[k] })).filter((ch) => ch.caminho.length > 0),
     paredes: juntar(planta.paredes.filter((a) => !daPorta.has(a))),
     portasAbertas: juntar(planta.portas.filter((p) => p.aberta).flatMap((p) => p.arestas)),
-    portasFechadas: juntar(planta.portas.filter((p) => !p.aberta).flatMap((p) => p.arestas)),
+    portasFechadas: juntar(planta.portas.filter((p) => !p.aberta).flatMap((p) => p.arestas)) + deFora('rua'),
+    portao: deFora('portao'),
   }
 }
 

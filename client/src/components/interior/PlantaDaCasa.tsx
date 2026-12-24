@@ -79,7 +79,8 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
   const escolha = useMemo<EscolhaDaPlanta>(() => ({ tipo, epoca, padrao }), [tipo, epoca, padrao])
   const [acabamento, setAcabamento] = useState<AjustesDoAcabamento>(() => escolhaLembrada().ajustes.acabamento)
   const [portasAbertas, setPortasAbertas] = useState(() => escolhaLembrada().portasAbertas)
-  const tela = usePlantasDaCasa(salaId, escolha, vez, acabamento, portasAbertas)
+  const [portao, setPortao] = useState(() => escolhaLembrada().portao)
+  const tela = usePlantasDaCasa(salaId, escolha, vez, acabamento, portasAbertas, portao)
   const [postas, setPostas] = useState<readonly PlantaPosta[]>([])
   const [nota, setNota] = useState<string | null>(null)
   /**
@@ -117,6 +118,7 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
   const idDosOutros = useId()
   const idDoTirar = useId()
   const idDasPortas = useId()
+  const idDoPortao = useId()
 
   const sala = regions.find((r) => r.id === salaId)
   const motivo = useMemo(
@@ -132,7 +134,7 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
     if (conjunto === null || planta === undefined || indice === marcada) return
     const chave = novaChaveDaPlanta(salaId)
     const antesTinhaPlanta = casaTemPlanta(useMapStore.getState().map, salaId)
-    const resultado = useMapStore.getState().porPlanta({ salaId, planta, epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, fora: listasDeFora(), ajustes: acabamento, portasAbertas }, chave)
+    const resultado = useMapStore.getState().porPlanta({ salaId, planta, epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, fora: listasDeFora(), ajustes: acabamento, portasAbertas, portao }, chave)
     // `null`: a camada Paredes, Portas ou Objetos recusou (a store já mostrou o aviso com o botão que libera).
     if (resultado === null) return setNota(P.CAMADA_RECUSOU)
     if (resultado.recusa !== undefined) return setNota(P.RECUSA_DA_STORE[resultado.recusa])
@@ -230,6 +232,13 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
     useMapStore.getState().abrirPortasDaPlanta(salaId, quais, abertas, podeVoltar ? topo.chave : undefined)
   }
 
+  const mudarPortao = (ligado: boolean) => {
+    setPortao(ligado)
+    lembrarEscolha({ portao: ligado })
+    if (topo === undefined || !topoNoMapa) return
+    useMapStore.getState().porPortaoDaPlanta(salaId, topo.planta, ligado, podeVoltar ? topo.chave : undefined)
+  }
+
   const voltar = () => {
     if (!podeVoltar) return
     useMapStore.getState().undo()
@@ -317,6 +326,13 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
             {P.FECHAR_AS_PORTAS}
           </button>
         )}
+      </div>
+
+      <div className="lb-field">
+        <Toggle label={P.PORTAO_DO_QUINTAL} checked={portao} describedBy={idDoPortao} onChange={mudarPortao} />
+        <p id={idDoPortao} className="lb-field__hint">
+          {P.DICA_DO_PORTAO}
+        </p>
       </div>
 
       {motivo !== null ? (

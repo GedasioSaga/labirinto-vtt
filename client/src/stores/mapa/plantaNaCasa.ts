@@ -19,6 +19,7 @@ import { gradeDaSala } from '../../regras/interior/gradeDaSala'
 import { aplicarPlanta, type PedidoDeAplicar, type PlantaAplicada } from '../../regras/interior/planta/aplicarPlanta'
 import type { PlantaGerada } from '../../regras/interior/planta/gerador'
 import { contarMudancas, moveisMexidos, paredesMudadas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
+import { comPortasDeFora, deForaQueSaem, ehParedeDaPlanta, ehPedacoDeFora, portasDeFora, semPortasDeFora } from '../../regras/interior/planta/portasDeFora'
 import { chaoDoQuintal } from '../../regras/interior/planta/chaoDoQuintal'
 import { semOChaoDaPlanta } from '../../lib/chaoDaPlanta'
 
@@ -148,7 +149,10 @@ export function semAPlanta<M extends MapData>(map: M, salaId: string, opcoes: Op
   const mudadas = new Set(opcoes.todas === true ? [] : paredesMudadas(map.walls, salaId).map((w) => w.id))
   for (const w of map.walls) if (w.planta?.casa === salaId) (mudadas.has(w.id) ? paredesQueFicaram : paredesTiradas).push(w.id)
   const sai = new Set(paredesTiradas)
-  const semParedes: M = sai.size === 0 ? map : { ...map, walls: map.walls.filter((w) => !sai.has(w.id)) }
+  const deFora = deForaQueSaem(map.walls, salaId, mudadas)
+  const walls = semPortasDeFora(map.walls, salaId, (w) => deFora.has(w.id))
+  // A peça de fora que ficou, e a que virou parede lisa por falta de vizinha, não saem com as de dentro.
+  const semParedes: M = sai.size === 0 ? map : { ...map, walls: walls.filter((w) => !(sai.has(w.id) && ehParedeDaPlanta(w, salaId))) }
   const sala = salaDaCasa(semParedes, salaId)
   const mexidos = new Set(sala === undefined || opcoes.todas === true ? [] : moveisMexidos(semParedes, sala).map((p) => p.id))
   const moveis = tirarOsSoltos(semParedes, sala === undefined ? [] : moveisMarcados(semParedes, sala).filter((id) => !mexidos.has(id)), opcoes.fora)
@@ -178,6 +182,28 @@ export function comAsPortasDaPlanta<M extends MapData>(map: M, salaId: string, q
     w.planta?.casa === salaId && w.door !== null && w.door.open !== aberta && (quais === 'todas' || quais.includes(w.id)) && !(w.door.locked || w.door.secret === true)
   if (!map.walls.some(muda)) return map
   return { ...map, walls: map.walls.map((w) => (w.door !== null && muda(w) ? { ...w, door: { ...w.door, open: aberta } } : w)) }
+}
+
+const semParedesDaPlanta = (walls: readonly Wall[], salaId: string): Wall[] => semPortasDeFora(walls, salaId).filter((w) => w.planta?.casa !== salaId)
+
+/**
+ * O portão do quintal da planta posta, ligado ou desligado: só a parede de fora muda (os móveis já deixam a frente dele
+ * livre). Desligar tira também o portão que o mestre trancou: ele pediu, e o Ctrl+Z o devolve. Nada a mudar = o mesmo mapa.
+ */
+export function comOPortao<M extends MapData>(map: M, salaId: string, planta: PlantaGerada, ligado: boolean, novoId: () => string): M {
+  const ehPortao = (w: Wall): boolean => ehPedacoDeFora(w, salaId) && w.door?.kind === 'gate'
+  if (!ligado) {
+    // A porta da oficina para a rua fica, com o pedaço de parede emendado nela; o muro do portão volta inteiro.
+    const outras = map.walls.filter((w) => ehPedacoDeFora(w, salaId) && w.door !== null && !ehPortao(w)).map((w) => w.id)
+    const saem = deForaQueSaem(map.walls, salaId, new Set(outras))
+    const walls = semPortasDeFora(map.walls, salaId, (w) => saem.has(w.id))
+    return walls === map.walls ? map : { ...map, walls: [...walls] }
+  }
+  if (map.walls.some(ehPortao)) return map
+  const grade = gradeDaSala({ ...map, walls: semParedesDaPlanta(map.walls, salaId) }, salaId)
+  if (grade === null) return map
+  const { walls, postas } = comPortasDeFora(map.walls, grade, portasDeFora(grade, planta, map).filter((p) => p.tipo === 'portao'), novoId)
+  return postas.length === 0 ? map : { ...map, walls: [...walls] }
 }
 
 /** A casa como a planta a recebe: sem nenhuma parede da planta e sem os móveis dela. A tela gera as plantas nesta. */
@@ -210,7 +236,7 @@ export function comAPlanta<M extends MapData>(map: M, pedido: PedidoDaPlantaNaCa
   const posto: M = {
     ...limpo.map,
     ...(chao.length === 0 ? {} : { texturas: [...(limpo.map.texturas ?? []), ...chao] }),
-    walls: [...limpo.map.walls, ...aplicada.paredes],
+    walls: [...aplicada.contorno.walls, ...aplicada.paredes],
     props: [...limpo.map.props, ...aplicada.moveis],
     regions: limpo.map.regions.map((r) => (r.id === aplicada.sala.id ? aplicada.sala : r)),
   }
@@ -218,7 +244,7 @@ export function comAPlanta<M extends MapData>(map: M, pedido: PedidoDaPlantaNaCa
     map: posto,
     salaId: sala.id,
     piso: grade.piso,
-    paredes: aplicada.paredes.map((w) => w.id),
+    paredes: [...aplicada.contorno.postas, ...aplicada.paredes].map((w) => w.id),
     portas: aplicada.portas,
     moveis: aplicada.moveis.map((p) => p.id),
     comodos: comodosComMoveis(aplicada),
@@ -236,7 +262,7 @@ export function comOutrosMoveis<M extends MapData>(map: M, pedido: PedidoDosOutr
   const vazio = { map, salaId: pedido.salaId, piso: sala === undefined ? 0 : pisoDe(sala), moveis: [], comodos: [], ficaram: [] }
   if (sala === undefined) return { ...vazio, recusa: 'sem-sala' }
   const semMoveis = tirarOsSoltos(map, moveisMarcados(map, sala), pedido.fora)
-  const daGeracao: M = { ...semMoveis.map, walls: semMoveis.map.walls.filter((w) => w.planta?.casa !== sala.id) }
+  const daGeracao: M = { ...semMoveis.map, walls: semParedesDaPlanta(semMoveis.map.walls, sala.id) }
   const grade = gradeDaSala(daGeracao, sala.id)
   if (grade === null) return { ...vazio, recusa: 'sem-casa' }
   const aplicada = aplicarPlanta(daGeracao, grade, plantaNaVez(pedido.planta, pedido.vez), pedido, novoId)

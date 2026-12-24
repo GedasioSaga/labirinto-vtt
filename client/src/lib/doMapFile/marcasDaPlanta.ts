@@ -25,7 +25,7 @@ function ehTextoDaMarca(valor: unknown): valor is string {
 
 export function lerMarcaDaParede(valor: unknown): MarcaDaPlantaNaParede | undefined {
   if (!isRecord(valor) || !ehTextoDaMarca(valor.casa) || !ehTextoDaMarca(valor.assinatura)) return undefined
-  return { casa: valor.casa, assinatura: valor.assinatura }
+  return { casa: valor.casa, assinatura: valor.assinatura, ...(valor.deFora === true ? { deFora: true } : {}) }
 }
 
 export function lerMarcaDoMovel(valor: unknown): MarcaDaPlantaNoMovel | undefined {

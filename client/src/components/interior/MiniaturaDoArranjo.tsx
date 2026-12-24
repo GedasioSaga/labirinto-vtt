@@ -50,6 +50,7 @@ export const MiniaturaDoArranjo = memo(function MiniaturaDoArranjo({ planta, des
           <path className="lb-miniatura__paredes" d={tracado.paredes} />
           {tracado.portasAbertas.length > 0 && <path className="lb-miniatura__porta-de-dentro" data-aberta="" d={tracado.portasAbertas} />}
           {tracado.portasFechadas.length > 0 && <path className="lb-miniatura__porta-de-dentro" d={tracado.portasFechadas} />}
+          {tracado.portao.length > 0 && <path className="lb-miniatura__porta-de-dentro" d={tracado.portao} />}
         </g>
       )}
       {/* As zonas da Casa inteira: o contorno tracejado de cada cômodo, por baixo da faixa e dos móveis. */}

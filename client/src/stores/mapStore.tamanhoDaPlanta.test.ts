@@ -17,7 +17,8 @@ import type { MapData, RegionPoint, Wall } from '../types/map'
 
 const s = () => useMapStore.getState()
 const SALA = 'sala'
-const daPlanta = (map: MapData): Wall[] => map.walls.filter((w) => w.planta?.casa === SALA)
+/** As de dentro: o portão e o resto do muro dele andam com a sala, como a parede do mestre. */
+const daPlanta = (map: MapData): Wall[] => map.walls.filter((w) => w.planta?.casa === SALA && w.planta.deFora !== true)
 const cantos = (map: MapData): RegionPoint[] => map.regions.find((r) => r.id === SALA)?.points ?? []
 const noContorno = (p: RegionPoint, pontos: RegionPoint[]): boolean => ladosDoContorno(pontos).some((l) => distanciaAoSegmento(p, { x: l.x1, y: l.y1 }, { x: l.x2, y: l.y2 }) < 0.02 * G)
 

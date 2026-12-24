@@ -161,7 +161,7 @@ function useMesmoDesenho(sala: PlantaDaSala | null): PlantaDaSala | null {
   return guardada.current
 }
 
-export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: number, acabamento: AjustesDoAcabamento, portasAbertas: boolean): PlantasNaTela {
+export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: number, acabamento: AjustesDoAcabamento, portasAbertas: boolean, portao: boolean): PlantasNaTela {
   const props = useMapStore((s) => s.map.props)
   const regions = useMapStore((s) => s.map.regions)
   const walls = useMapStore((s) => s.map.walls)
@@ -203,7 +203,7 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
         chaveDaCasa: assinaturaDaCasa(agora),
         escolha,
         plantas,
-        tracados: plantas.map((p) => tracadoDaPlanta(grade, p)),
+        tracados: plantas.map((p) => tracadoDaPlanta(grade, p, agora.base)),
         frases: plantas.map((p) => fraseDaPlanta(p, grade.colunas, entrada)),
         // Resposta torta (pacote velho): para a tela, nenhuma planta saiu.
         recusa: resposta === null ? 'semArrumacao' : resposta.recusa,
@@ -247,8 +247,9 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
   // O conjunto de outra casa não aparece (os índices das casas não valem nela). A chave das portas só troca a cor delas.
   const aVista = useMemo(() => {
     if (conjunto === null || conjunto.chaveDaCasa !== chaveDaCasa) return null
-    return portasAbertas ? conjunto : { ...conjunto, tracados: conjunto.tracados.map(comAsPortasFechadasNoTracado) }
-  }, [conjunto, chaveDaCasa, portasAbertas])
+    const comPortao = conjunto.tracados.map((t) => (portao ? t : { ...t, portao: '' }))
+    return { ...conjunto, tracados: portasAbertas ? comPortao : comPortao.map(comAsPortasFechadasNoTracado) }
+  }, [conjunto, chaveDaCasa, portasAbertas, portao])
   return {
     casa,
     chaveDaCasa,

@@ -22,6 +22,7 @@ import { oQueAMesaViu } from './oQueAMesaViu'
 import {
   comAPlanta,
   comAsPortasDaPlanta,
+  comOPortao,
   comOutrosMoveis,
   semAPlanta,
   type MoveisDaPlanta,
@@ -76,6 +77,8 @@ export interface AcoesDoInterior {
    * dela. `false` = nada mudou, ou a camada Portas recusou.
    */
   abrirPortasDaPlanta: (salaId: string, quais: readonly string[] | 'todas', aberta: boolean, chave?: string) => boolean
+  /** Põe ou tira o portão do muro do quintal da planta posta, como `abrirPortasDaPlanta`. */
+  porPortaoDaPlanta: (salaId: string, planta: PlantaGerada, ligado: boolean, chave?: string) => boolean
   /**
    * ESTADO DA SALA (22/12/2026, item 19): abandonada, saqueada ou queimada. `chave` = `estado:<sala>:<n>`: a força e "Outro
    * jeito" emendam no passo da escolha. `recusado` = a camada Objetos está travada ou oculta, com o aviso.
@@ -189,6 +192,14 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
       if (camadaRecusa(['portas'])) return false
       const { map } = ctx.get()
       const depois = comAsPortasDaPlanta(map, salaId, quais, aberta)
+      if (depois === map) return false
+      ctx.withHistory(() => depois, chave)
+      return true
+    },
+    porPortaoDaPlanta: (salaId: string, planta: PlantaGerada, ligado: boolean, chave?: string): boolean => {
+      if (camadaRecusa(['paredes', 'portas'])) return false
+      const { map } = ctx.get()
+      const depois = comOPortao(map, salaId, planta, ligado, novoId)
       if (depois === map) return false
       ctx.withHistory(() => depois, chave)
       return true

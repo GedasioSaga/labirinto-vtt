@@ -55,6 +55,8 @@ export const NOME_DO_TIPO: Readonly<Record<TipoDeCasa, string>> = {
 /** As portas de dentro (24/12/2026): a chave da próxima planta e da posta, e o botão da casa que já tem portas abertas. */
 export const PORTAS_ABERTAS = 'Sala, cozinha e corredor de porta aberta'
 export const DICA_DAS_PORTAS = 'Quarto, banheiro, despensa e o resto nascem de porta fechada. Desligada, todas as portas começam fechadas.'
+export const PORTAO_DO_QUINTAL = 'Portão no muro do quintal'
+export const DICA_DO_PORTAO = 'Só nas plantas com quintal: a carroça e a lenha entram por fora da casa.'
 export const FECHAR_AS_PORTAS = 'Fechar as portas de dentro'
 
 /** A casa já dividida com parede que não chega na de fora, ou que passa dela (`ParedesQueNaoFecham.tsx`). */

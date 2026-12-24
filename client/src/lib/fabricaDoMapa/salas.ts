@@ -93,7 +93,8 @@ export function pecasDaPlantaDaCasa(map: Pick<MapData, 'regions' | 'walls' | 'pr
   }
   const paredes = new Set<string>()
   for (const w of map.walls) {
-    if (w.planta !== undefined && dentro(w.planta.casa, w, [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }])) paredes.add(w.id)
+    // A peça da parede de fora (`deFora`) vai pelo vínculo da sala, como a parede do mestre.
+    if (w.planta !== undefined && w.planta.deFora !== true && dentro(w.planta.casa, w, [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }])) paredes.add(w.id)
   }
   const moveis = new Set<string>()
   for (const p of map.props) {

@@ -14,6 +14,7 @@ import type { PlantaGerada } from './gerador'
 import { mobiliarOComodo } from './mobiliaDoComodo'
 import { estiloDaCasa, paredesDaPlanta, type EstiloDaParede } from './paredes'
 import { comAsPortasFechadas } from './portas'
+import { comPortasDeFora, portasDeFora, type ContornoComPortas } from './portasDeFora'
 import type { ComodoDoPrograma } from './programa'
 import { recorteDoComodo } from './recorteDoComodo'
 import { mapaEmVolta, deUmaVez, mobiliarComoSala, mobiliarOQuintalEmL, salaDoComodo, type EmFatias, type PedidoDaSalaDoComodo, type SalaMobiliada } from './salaDoComodo'
@@ -34,6 +35,8 @@ export interface PedidoDeAplicar {
   readonly ajustes?: AjustesDoAcabamento
   /** `false` = todas as portas de dentro nascem fechadas (a chave da tela). Ausente = como a planta mandou. */
   readonly portasAbertas?: boolean
+  /** `false` = o muro do quintal fica sem portão (a chave da tela). Ausente = com ele. */
+  readonly portao?: boolean
 }
 
 export interface ComodoMobiliado {
@@ -47,6 +50,8 @@ export interface ComodoMobiliado {
 }
 
 export interface PlantaAplicada {
+  /** As paredes do mapa com a porta da oficina e o portão do quintal abertos na parede de fora; `postas` = as peças novas. */
+  readonly contorno: ContornoComPortas
   readonly paredes: readonly Wall[]
   /** O id da parede de cada porta da planta, na ordem de `PlantaGerada.portas`. */
   readonly portas: readonly string[]
@@ -98,6 +103,7 @@ function salasJaMobiliadas(planta: PlantaGerada, chave: string): Map<number, Sal
 
 interface CasaComParedes {
   readonly sala: Region
+  readonly contorno: ContornoComPortas
   readonly paredes: readonly Wall[]
   readonly portas: readonly string[]
   /** O cômodo `k` ainda não foi mobiliado nesta casa e escolha. */
@@ -113,7 +119,12 @@ function casaComParedes(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGer
   const estilo = pedido.estilo === 'padrao' ? {} : estiloDaCasa(mapa.walls, sala, grade.lado)
   const { paredes, portas } = paredesDaPlanta(grade, pedido.portasAbertas === false ? comAsPortasFechadas(planta) : planta, grade.salaId, novoId, estilo)
   const emVolta = mapaEmVolta(mapa, sala)
-  const comParedes: MapaDaGrade = { ...emVolta, walls: [...emVolta.walls, ...paredes] }
+  const abertas = portasDeFora(grade, planta, mapa)
+  const contorno = comPortasDeFora(mapa.walls, grade, pedido.portao === false ? abertas.filter((p) => p.tipo !== 'portao') : abertas, novoId)
+  // Para os móveis, o portão está sempre lá: ligar a chave depois não acha uma caixa na frente dele.
+  let n = 0
+  const deFora = comPortasDeFora(emVolta.walls, grade, abertas, () => `para-os-moveis-${(n += 1)}`)
+  const comParedes: MapaDaGrade = { ...emVolta, walls: [...deFora.walls, ...paredes] }
   const mobiliadas = salasJaMobiliadas(planta, chaveDosMoveis(emVolta, sala, pedido))
   const modeloDe = (k: number): ModeloDeInterior | undefined => {
     const { modelo } = planta.comodos[k].comodo
@@ -132,7 +143,7 @@ function casaComParedes(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGer
     mobiliadas.set(k, feita)
     return feita
   }
-  return { sala, paredes, portas, falta: (k) => modeloDe(k) !== undefined && !mobiliadas.has(k), mobiliar }
+  return { sala, contorno, paredes, portas, falta: (k) => modeloDe(k) !== undefined && !mobiliadas.has(k), mobiliar }
 }
 
 /**
@@ -158,7 +169,7 @@ export function* mobiliarAosPoucos(mapa: MapaDaGrade, grade: GradeDaSala, planta
 export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGerada, pedido: PedidoDeAplicar, novoId: () => string): PlantaAplicada | null {
   const casa = casaComParedes(mapa, grade, planta, pedido, novoId)
   if (casa === null) return null
-  const { paredes, portas, sala } = casa
+  const { contorno, paredes, portas, sala } = casa
   const moveis: Prop[] = []
   const comodos: ComodoMobiliado[] = []
   planta.comodos.forEach((_, k) => {
@@ -172,5 +183,5 @@ export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: Pla
     }
     comodos.push({ indice: k, ...feita, moveis: ids })
   })
-  return { paredes, portas, moveis, sala: { ...sala, planta: { ...planta.marca, epoca: pedido.epoca, padrao: pedido.padrao, semente: planta.semente } }, comodos }
+  return { contorno, paredes, portas, moveis, sala: { ...sala, planta: { ...planta.marca, epoca: pedido.epoca, padrao: pedido.padrao, semente: planta.semente } }, comodos }
 }

@@ -4,6 +4,7 @@ import { distanciaAoSegmento } from '../gradeDaSala'
 import { ateAParedeDeFora, ladosDoContorno, type Reta } from './encontroDasParedes'
 import { fecharAsParedes, pontasNaParedeDeFora } from './fecharAsParedes'
 import { assinaturaDaParede } from './paredes'
+import { comMarcasDeForaEmDia, ehParedeDaPlanta } from './portasDeFora'
 
 /*
  * A CASA DIVIDIDA MUDOU DE TAMANHO (24/12/2026; o dono: "as paredes elas não fecham, fica sempre aberto"): ao soltar a
@@ -27,10 +28,10 @@ function pedacosAoLadoDasPortas(antes: MapData, map: MapData, salaId: string, no
   const encostava = pontasNaParedeDeFora(antes, salaId)
   const contorno = ladosDoContorno(sala.points)
   const casa = map.grid
-  const deFora = map.walls.filter((w) => (w.piso ?? 0) === (sala.piso ?? 0) && w.planta?.casa !== salaId)
+  const deFora = map.walls.filter((w) => (w.piso ?? 0) === (sala.piso ?? 0) && !ehParedeDaPlanta(w, salaId))
   const pedacos: Wall[] = []
   for (const w of map.walls) {
-    if (w.planta?.casa !== salaId || w.door === null || w.hidden === true) continue
+    if (!ehParedeDaPlanta(w, salaId) || w.door === null || w.hidden === true) continue
     const tamanho = Math.hypot(w.x2 - w.x1, w.y2 - w.y1)
     if (tamanho === 0) continue
     for (const qual of ['a', 'b'] as const) {
@@ -81,7 +82,8 @@ export function comAPlantaNoTamanhoNovo(antes: MapData, map: MapData, salaId: st
   const velha = antes.regions.find((r) => r.id === salaId)
   const nova = map.regions.find((r) => r.id === salaId)
   if (velha === undefined || nova === undefined || velha.points === nova.points || !map.walls.some((w) => w.planta?.casa === salaId)) return map
-  const fechada = fecharAsParedes(map, salaId, pontasNaParedeDeFora(antes, salaId))
+  const walls = [...comMarcasDeForaEmDia(antes.walls, map.walls, salaId)]
+  const fechada = fecharAsParedes({ ...map, walls }, salaId, pontasNaParedeDeFora(antes, salaId))
   const pedacos = pedacosAoLadoDasPortas(antes, fechada, salaId, novoId)
   return comOQuintalNoMuro(antes, pedacos.length === 0 ? fechada : { ...fechada, walls: [...fechada.walls, ...pedacos] }, salaId)
 }

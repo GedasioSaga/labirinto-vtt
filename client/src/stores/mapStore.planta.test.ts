@@ -38,6 +38,7 @@ const pedido = (k: number): PedidoDaPlantaNaCasa => {
   return { salaId: SALA, planta, epoca: 'medieval', padrao: 'medio' }
 }
 const paredesDaPlanta = (map: MapData): Wall[] => map.walls.filter((w) => w.planta?.casa === SALA)
+const deDentro = (map: MapData): Wall[] => paredesDaPlanta(map).filter((w) => w.planta?.deFora !== true)
 const idsDosMoveisDaPlanta = (map: MapData): string[] => map.props.filter((p) => p.planta?.casa === SALA).map((p) => p.id)
 const pontas = (w: Wall): string => [w.x1, w.y1, w.x2, w.y2].map((v) => v.toFixed(1)).join(',')
 
@@ -103,7 +104,7 @@ describe('planta da casa na store', () => {
     s().porPlanta(pedido(0), 'planta:sala:1')
     // Outro dia: o mapa vai ao arquivo e volta (a escolha fechou; só as marcas sabem o que é da planta).
     s().loadMap(deserializeMap(serializeMap(s().map)))
-    const portas = paredesDaPlanta(s().map).filter((w) => w.door !== null)
+    const portas = deDentro(s().map).filter((w) => w.door !== null)
     const trancada = portas[0]
     const aberta = portas[1]
     if (trancada === undefined || aberta === undefined || aberta.door === null) throw new Error('a planta precisa de 2 portas')
@@ -170,7 +171,7 @@ describe('planta da casa na store', () => {
 
     // A casa que andou inteira: nenhuma assinatura confere, e o Tirar leva a planta mesmo assim, menos a porta com chave.
     const andou = aberta.walls.map((w) => ({ ...w, x1: w.x1 + 40, x2: w.x2 + 40 }))
-    const chave = andou.find((w) => w.planta !== undefined && w.door !== null)
+    const chave = andou.find((w) => w.planta !== undefined && w.planta.deFora !== true && w.door !== null)
     if (chave === undefined || chave.door === null) throw new Error('a planta precisa de uma porta')
     chave.door = { ...chave.door, locked: true }
     s().loadMap({ ...aberta, regions: aberta.regions.map((r) => ({ ...r, points: r.points.map((p) => ({ ...p, x: p.x + 40 })) })), walls: andou })
@@ -183,7 +184,7 @@ describe('planta da casa na store', () => {
     const nada = oQueATrocaDesfaz(s().map, SALA)
     expect(quantasMudancas(nada), 'a planta recém-posta não tem mudança').toBe(0)
     const lisas = paredesDaPlanta(s().map).filter((w) => w.door === null && Math.hypot(w.x2 - w.x1, w.y2 - w.y1) > 3 * GRADE_DE_PROVA)
-    const porta = paredesDaPlanta(s().map).find((w) => w.door !== null)
+    const porta = deDentro(s().map).find((w) => w.door !== null)
     const [movida, partida] = lisas
     const cama = s().map.props.find((p) => p.planta?.casa === SALA && p.emCima !== true)
     if (movida === undefined || partida === undefined || porta === undefined || cama === undefined) throw new Error('a planta precisa de 2 paredes compridas, 1 porta e 1 móvel')
@@ -220,12 +221,12 @@ describe('planta da casa na store', () => {
     }
     s().porPlanta(pedido(1), 'planta:sala:1')
     s().outrosMoveis({ ...pedido(1), vez: 3 }, 'planta:sala:1')
-    const porta = paredesDaPlanta(s().map).find((w) => w.door !== null)
-    const lisa = paredesDaPlanta(s().map).find((w) => w.door === null)
+    const porta = deDentro(s().map).find((w) => w.door !== null)
+    const lisa = deDentro(s().map).find((w) => w.door === null)
     const dele: Wall = { id: 'dele', x1: 5 * GRADE_DE_PROVA, y1: 5 * GRADE_DE_PROVA, x2: 8 * GRADE_DE_PROVA, y2: 5 * GRADE_DE_PROVA, blocksLight: true, blocksMove: true, door: null }
     s().loadMap(deserializeMap(serializeMap({
       ...s().map,
-      walls: [...s().map.walls.map((w) => (w.id === lisa?.id ? { ...w, x1: w.x1 + 9, x2: w.x2 + 9 } : w.id === porta?.id && w.door !== null ? { ...w, door: { ...w.door, locked: true } } : w)), dele],
+      walls: [...s().map.walls.map((w) => (w.id === lisa?.id ? { ...w, x1: w.x1 + 9, x2: w.x2 + 9 } : (w.id === porta?.id || w.planta?.deFora === true) && w.door !== null ? { ...w, door: { ...w.door, locked: true } } : w)), dele],
     })))
     const { casa, plantas, achada } = abrirAFicha()
     expect(achada).toMatchObject({ indice: 1, vezDosMoveis: 3 })
@@ -243,6 +244,26 @@ describe('planta da casa na store', () => {
     expect(abrirAFicha().achada).toBeNull()
     s().loadMap({ ...s().map, regions: s().map.regions.map(({ planta: _planta, ...r }) => r) })
     expect(reconhecerAPlanta(s().map, SALA, casa.grade, { plantas, escolha })).toBeNull()
+  })
+
+  it('o portão do quintal nasce com a planta, sai e volta num passo só, e o Tirar devolve o muro do mestre como era', () => {
+    const muro = s().map.walls
+    const k = conjunto.findIndex((p) => p.comodos.some((c) => c.comodo.uso === 'quintal'))
+    const { planta } = pedido(k)
+    const portoes = (): Wall[] => s().map.walls.filter((w) => w.door?.kind === 'gate')
+    s().porPlanta(pedido(k), 'planta:sala:1')
+    expect(portoes()).toHaveLength(1)
+    const passos = s().past.length
+    expect(s().porPortaoDaPlanta(SALA, planta, false)).toBe(true)
+    expect(portoes()).toHaveLength(0)
+    expect(s().map.walls.filter((w) => w.planta === undefined)).toEqual(muro)
+    expect(s().porPortaoDaPlanta(SALA, planta, true)).toBe(true)
+    expect(portoes()).toHaveLength(1)
+    expect(s().past.length).toBe(passos + 2)
+    // O arquivo guarda a marca do portão: noutro dia, o Tirar ainda junta o muro.
+    s().loadMap(deserializeMap(serializeMap(s().map)))
+    s().tirarAPlanta(SALA)
+    expect(s().map.walls.map(pontas)).toEqual(muro.map(pontas))
   })
 
   it('camada Paredes travada recusa a planta e o Tirar, com o aviso', () => {

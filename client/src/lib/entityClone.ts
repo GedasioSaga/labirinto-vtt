@@ -174,7 +174,13 @@ export function cloneRegion(region: Region, offset: Offset): Region {
 export function cloneLinkedWalls(walls: readonly Wall[], sourceRegionId: string, targetRegionId: string, offset: Offset): Wall[] {
   return walls
     .filter((wall) => wall.regionId === sourceRegionId)
-    .map((wall) => ({ ...cloneWall(wall, offset), regionId: targetRegionId, regionEdgeIndex: wall.regionEdgeIndex }))
+    .map((wall) => ({
+      ...cloneWall(wall, offset),
+      regionId: targetRegionId,
+      regionEdgeIndex: wall.regionEdgeIndex,
+      // A porta que a planta abriu na parede de fora continua sendo da planta, na casa copiada.
+      ...(wall.planta?.deFora === true ? { planta: { ...wall.planta, casa: targetRegionId } } : {}),
+    }))
 }
 
 /**

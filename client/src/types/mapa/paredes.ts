@@ -87,6 +87,12 @@ export type AcabamentoDaParede = 'linhas' | 'textura'
 export interface MarcaDaPlantaNaParede {
   casa: string
   assinatura: string
+  /**
+   * A peça é da parede de FORA, que a planta partiu para abrir a porta da oficina ou o portão do quintal
+   * (`regras/interior/planta/portasDeFora.ts`, 24/12/2026): segue a casa pelo vínculo da sala, não pelo da planta, e
+   * "Tirar a planta" a junta de novo com a parede do mestre. Ausente = parede de dentro.
+   */
+  deFora?: true
 }
 
 export interface Wall extends NoPiso, NaCamada {

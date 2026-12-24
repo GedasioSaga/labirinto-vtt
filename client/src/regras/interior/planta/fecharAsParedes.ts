@@ -2,6 +2,7 @@ import type { Region, RegionPoint, Wall } from '../../../types/map'
 import { noPoligono, type MapaDaGrade } from '../gradeDaSala'
 import { ateAParedeDeFora, cruzaEm, ladosDoContorno, PAREDE_DO_CONTORNO, PASSOU_DA_PAREDE, type Reta } from './encontroDasParedes'
 import { assinaturaDaParede } from './paredes'
+import { ehParedeDaPlanta } from './portasDeFora'
 import { caiNaPorta } from './vaoDaPorta'
 import { meiaDoCorpo } from '../../posicaoValida'
 
@@ -85,9 +86,9 @@ export function pontasNaParedeDeFora(map: MapaDaGrade, salaId: string): Encostav
   const pontas = new Set<string>()
   if (sala === undefined) return () => false
   const contorno = ladosDoContorno(sala.points)
-  const deFora = map.walls.filter((w) => pisoDe(w) === pisoDe(sala) && w.planta?.casa !== salaId && contorno.some((l) => distancia({ x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 }, l) <= PAREDE_DO_CONTORNO * map.grid))
+  const deFora = map.walls.filter((w) => pisoDe(w) === pisoDe(sala) && !ehParedeDaPlanta(w, salaId) && contorno.some((l) => distancia({ x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 }, l) <= PAREDE_DO_CONTORNO * map.grid))
   for (const w of map.walls) {
-    if (w.planta?.casa !== salaId) continue
+    if (!ehParedeDaPlanta(w, salaId)) continue
     for (const qual of ['a', 'b'] as const) {
       const p = pontaDe(w, qual)
       if ([...contorno, ...deFora].some((r) => distancia(p, r) <= ENCOSTA * map.grid)) pontas.add(`${w.id}:${qual}`)
@@ -100,11 +101,11 @@ function paredesDaCasa(map: MapaDaGrade, salaId: string, encostava?: EncostavaAn
   const acertos = new Map<string, Acerto>()
   const conta = { curtas: 0, compridas: 0, naRua: 0, naPorta: 0 }
   const sala: Region | undefined = map.regions.find((r) => r.id === salaId)
-  if (sala === undefined || !map.walls.some((w) => w.planta?.casa === salaId)) return { ...conta, acertos }
+  if (sala === undefined || !map.walls.some((w) => ehParedeDaPlanta(w, salaId))) return { ...conta, acertos }
   const casa = map.grid
   const doPiso = map.walls.filter((w) => pisoDe(w) === pisoDe(sala))
-  const daPlanta = doPiso.filter((w) => w.planta?.casa === salaId)
-  const deFora = doPiso.filter((w) => w.planta?.casa !== salaId)
+  const daPlanta = doPiso.filter((w) => ehParedeDaPlanta(w, salaId))
+  const deFora = doPiso.filter((w) => !ehParedeDaPlanta(w, salaId))
   const portasDeFora = deFora.filter((w) => w.door !== null).map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, meia: meiaDoCorpo(w, casa), porta: true }))
   const contorno = ladosDoContorno(sala.points)
   const soltas: PontaSolta[] = []

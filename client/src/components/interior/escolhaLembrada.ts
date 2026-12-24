@@ -19,9 +19,11 @@ export interface EscolhaLembrada {
   readonly ajustes: AjustesDoArranjo
   /** A planta da casa: as portas entre a entrada, o corredor, a sala e a cozinha nascem abertas. */
   readonly portasAbertas: boolean
+  /** O muro do quintal da planta tem portão. */
+  readonly portao: boolean
 }
 
-let lembrada: EscolhaLembrada = { epoca: EPOCA_PADRAO, padrao: PADRAO_PADRAO, ajustes: AJUSTES_PADRAO, portasAbertas: true }
+let lembrada: EscolhaLembrada = { epoca: EPOCA_PADRAO, padrao: PADRAO_PADRAO, ajustes: AJUSTES_PADRAO, portasAbertas: true, portao: true }
 
 /** A escolha da última vez (nesta sessão do app). */
 export function escolhaLembrada(): EscolhaLembrada {

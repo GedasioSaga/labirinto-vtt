@@ -3,7 +3,7 @@ import { EPOCAS, PADROES_DA_ZONA } from '../../../types/mapa/epoca'
 import { gradeDaSala } from '../gradeDaSala'
 import { retangulo, salaDeProva } from '../salasDeProva.fixture'
 import { ladoDaPorta, portaPrincipal } from '../zonas'
-import { faltasDoCorredor, faltasDoSalao, type CasaNaTela, type FaltaDaCasa } from './faltasDaCasa.testkit'
+import { faltasDasPortas, faltasDoCorredor, faltasDoSalao, type CasaNaTela, type FaltaDaCasa } from './faltasDaCasa.testkit'
 import { gerarPlantas } from './gerador'
 import { programaDaCasa } from './programa'
 import { arestasDasPortas } from './vaoDaPorta'
@@ -30,7 +30,7 @@ function casasDeProva(): CasaNaTela[] {
         const programa = programaDaCasa('familia', epoca, padrao, W * H)
         if (programa === null) throw new Error(`sem programa: ${epoca} ${padrao}`)
         const { plantas } = gerarPlantas(grade, { entrada: { casa: principal.ancora, lado, ...arestasDasPortas(grade) }, programa, vez: 1 })
-        return { nome: `${epoca} ${padrao} ${W}x${H}`, programa, plantas, colunas: grade.colunas }
+        return { nome: `${epoca} ${padrao} ${W}x${H}`, programa, plantas, colunas: grade.colunas, grade, mapa: sala.mapa }
       }),
     )
   })
@@ -47,4 +47,9 @@ it('a casa medieval sem corredor é a regra: a cota de cartões, o salão no pri
 it('o corredor tem 2 casas de largura na casa de 200 casas por dentro em diante; abaixo, 1, até 8 em reta', () => {
   expect(CASAS.some((c) => c.plantas.some((p) => p.estrategia !== 'salao'))).toBe(true)
   expect(faltas(faltasDoCorredor)).toEqual([])
+})
+
+it('a sala abre para o corredor, a oficina para a rua, e o muro do quintal tem portão', () => {
+  expect(CASAS.some((c) => c.plantas.some((p) => p.comodos.some((k) => k.comodo.uso === 'quintal')))).toBe(true)
+  expect(faltas(faltasDasPortas)).toEqual([])
 })
