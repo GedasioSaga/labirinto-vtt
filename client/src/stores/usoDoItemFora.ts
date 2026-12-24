@@ -1,6 +1,6 @@
 import { aplicarAjustes, type Ajuste } from '../lib/ajusteDaFicha'
 import { fichaComAMochilaDoBoneco } from '../lib/batalha/municaoDaFicha'
-import { fichasQueRecebem, resolverUsoFora, textoDoUsoFora, type FichaQueRecebe } from '../lib/mochila/usarItemFora'
+import { fichaSolta, fichasQueRecebem, resolverUsoFora, textoDoUsoFora, type FichaQueRecebe } from '../lib/mochila/usarItemFora'
 import { fichaComMochila } from '../lib/mochila/juncao'
 import { mochilaSemAMudanca } from '../lib/mochila/editarVaga'
 import { numeroDaFicha, type Personagem } from '../lib/personagem'
@@ -17,15 +17,21 @@ import { useBatalhaStore } from './batalhaStore'
  * ou a do boneco na aventura que não migrou), a cura pelo funil da ficha, as
  * condições pelo token. O mesmo para o "Usar" do mestre e para o pedido do
  * jogador, que o host confere antes (a ficha é dele) e manda para cá.
+ *
+ * A FICHA SEM PERSONAGEM (24/12/2026) usa também: a mochila e as condições são
+ * do token (`fichaSolta`), e não há recurso de personagem a gravar.
  */
 
 export interface PedidoDeUsoFora {
   sceneKey: string
   /** O token de quem usa (o dono da mochila na aventura que não migrou). */
   tokenId: string
-  personagemId: string
+  /** O personagem de quem usa; `null` = a ficha do mapa não tem um, e a mochila é a do token. */
+  personagemId: string | null
   vagaId: string
-  alvoPersonagemId: string
+  /** O personagem de quem recebe; `null` = ficha sem personagem, achada pelo `alvoTokenId`. */
+  alvoPersonagemId: string | null
+  alvoTokenId?: string
   /** Quem aparece no histórico da ficha ("Mestre", o nome do jogador). */
   quem: string
 }
@@ -59,29 +65,63 @@ export function candidatosAoUsoFora(sceneKey: string, personagemId: string): Fic
   return quemUsa === undefined ? [] : fichasQueRecebem(quemUsa, mesaDaAventura.fichasDaCena?.(sceneKey) ?? [], personagens)
 }
 
+/** Quem usa, e onde a mochila dele mora: na ficha de personagem ou no token. */
+interface QuemUsaNaMesa {
+  quemUsa: Personagem
+  solta: boolean
+  mochilaDeAgora: () => readonly CarriedItem[]
+  gravarMochila: (mochila: CarriedItem[]) => boolean
+}
+
+function quemUsaNaMesa({ sceneKey, tokenId, personagemId }: PedidoDeUsoFora): QuemUsaNaMesa | null {
+  const mesa = mesaDaAventura
+  const fichaDe = () => mesa.personagens().find((candidato) => candidato.id === personagemId)
+  const tokenDe = () => (mesa.fichasDaCena?.(sceneKey) ?? []).find((candidato) => candidato.id === tokenId)
+  const noToken = (mochila: CarriedItem[]): boolean => mesa.gravarMochilaDoBoneco?.(sceneKey, tokenId, mochila) === true
+  const ficha = fichaDe()
+  if (ficha === undefined) {
+    const token = tokenDe()
+    return token === undefined ? null : { quemUsa: fichaSolta(token).personagem, solta: true, mochilaDeAgora: () => tokenDe()?.mochila ?? [], gravarMochila: noToken }
+  }
+  // A aventura que não migrou a mochila: a dona é a do boneco (como no tiro com munição).
+  const doBoneco = mesa.mochilaDoBoneco?.(sceneKey, tokenId) ?? null
+  if (doBoneco !== null) return { quemUsa: fichaComAMochilaDoBoneco(ficha, doBoneco), solta: false, mochilaDeAgora: () => mesa.mochilaDoBoneco?.(sceneKey, tokenId) ?? [], gravarMochila: noToken }
+  return {
+    quemUsa: ficha,
+    solta: false,
+    mochilaDeAgora: () => fichaDe()?.mochila ?? [],
+    gravarMochila: (mochila) => mesa.ajustarPersonagem(ficha.id, (atual) => fichaComMochila(atual, mochila, moedasDe(atual))),
+  }
+}
+
+/** Quem recebe: o personagem na cena ou, sem personagem, a ficha do mapa pelo id. */
+function quemRecebeNaMesa(pedido: PedidoDeUsoFora, quemUsa: Personagem): FichaQueRecebe | undefined {
+  const tokens = mesaDaAventura.fichasDaCena?.(pedido.sceneKey) ?? []
+  if (pedido.alvoPersonagemId !== null) return fichasQueRecebem(quemUsa, tokens, mesaDaAventura.personagens()).find((candidata) => candidata.personagem.id === pedido.alvoPersonagemId)
+  const token = tokens.find((candidato) => candidato.id === pedido.alvoTokenId && candidato.characterId === null)
+  return token === undefined ? undefined : fichaSolta(token)
+}
+
 export function usarItemForaNaMesa(pedido: PedidoDeUsoFora): FeitoDoUsoFora {
   const mesa = mesaDaAventura
   const sistema = mesa.sistema()
-  const ficha = mesa.personagens().find((candidato) => candidato.id === pedido.personagemId)
-  if (sistema === null || ficha === undefined) return { ok: false, motivo: 'Ficha sem personagem não tem mochila' }
-  // A aventura que não migrou a mochila: a dona é a do boneco (como no tiro com munição).
-  const doBoneco = mesa.mochilaDoBoneco?.(pedido.sceneKey, pedido.tokenId) ?? null
-  const quemUsa = doBoneco === null ? ficha : fichaComAMochilaDoBoneco(ficha, doBoneco)
-  const tokens = mesa.fichasDaCena?.(pedido.sceneKey) ?? []
-  const alvo = fichasQueRecebem(quemUsa, tokens, mesa.personagens()).find((candidata) => candidata.personagem.id === pedido.alvoPersonagemId)
+  const dono = quemUsaNaMesa(pedido)
+  if (dono === null) return { ok: false, motivo: 'A ficha de quem usa não está mais nesta cena' }
+  const { quemUsa, gravarMochila, mochilaDeAgora } = dono
+  const alvo = quemRecebeNaMesa(pedido, quemUsa)
   if (alvo === undefined) return { ok: false, motivo: 'Quem recebe precisa ser você ou uma ficha de jogador nesta cena' }
-  const uso = resolverUsoFora(quemUsa, pedido.vagaId, alvo, sistema, pedido.quem, Date.now())
+  const uso = resolverUsoFora(quemUsa, pedido.vagaId, alvo, sistema, pedido.quem, Date.now(), dono.solta)
   if (typeof uso === 'string') return { ok: false, motivo: uso }
   const vagaAntes: CarriedItem = uso.vaga
-  const mochilaDepois = uso.quemUsa.mochila ?? []
-  const gravarMochila = (mochila: CarriedItem[]): boolean =>
-    doBoneco === null ? mesa.ajustarPersonagem(ficha.id, (atual) => fichaComMochila(atual, mochila, moedasDe(atual))) : mesa.gravarMochilaDoBoneco?.(pedido.sceneKey, pedido.tokenId, mochila) === true
-  const mochilaDeAgora = (): readonly CarriedItem[] => (doBoneco === null ? (mesa.personagens().find((candidato) => candidato.id === ficha.id)?.mochila ?? []) : (mesa.mochilaDoBoneco?.(pedido.sceneKey, pedido.tokenId) ?? []))
-  if (!gravarMochila(mochilaDepois)) return { ok: false, motivo: 'A mesa não gravou a mochila' }
-  // A cura pelo funil da ficha, com o número de partida (`de`): o que mudou no meio não é pisado.
-  const curas: { personagemId: string; ajustes: Ajuste[] }[] = [{ personagemId: ficha.id, ajustes: ajustesEntre(quemUsa, uso.quemUsa) }]
-  if (uso.alvo !== null) curas.push({ personagemId: uso.alvo.id, ajustes: ajustesEntre(alvo.personagem, uso.alvo) })
-  for (const cura of curas) if (cura.ajustes.length > 0) mesa.ajustarPersonagem(cura.personagemId, (atual) => aplicarAjustes(atual, sistema, cura.ajustes, pedido.quem, Date.now()))
+  if (!gravarMochila(uso.quemUsa.mochila ?? [])) return { ok: false, motivo: 'A mesa não gravou a mochila' }
+  // A cura pelo funil da ficha, com o número de partida (`de`): o que mudou no meio não é pisado. A ficha solta não tem onde.
+  const curas: { personagemId: string; ajustes: Ajuste[] }[] = dono.solta ? [] : [{ personagemId: quemUsa.id, ajustes: ajustesEntre(quemUsa, uso.quemUsa) }]
+  if (uso.alvo !== null && alvo.solta !== true) curas.push({ personagemId: uso.alvo.id, ajustes: ajustesEntre(alvo.personagem, uso.alvo) })
+  const curar = (ajustesDe: (ajustes: Ajuste[]) => Ajuste[]): void => {
+    if (sistema === null) return
+    for (const cura of curas) if (cura.ajustes.length > 0) mesa.ajustarPersonagem(cura.personagemId, (atual) => aplicarAjustes(atual, sistema, ajustesDe(cura.ajustes), pedido.quem, Date.now()))
+  }
+  curar((ajustes) => ajustes)
   const tokenAntes = alvo.token
   const tokenDepois = uso.tokenDoAlvo
   if (tokenAntes !== null && tokenDepois !== null) mesa.mudarFichaDaCena?.(pedido.sceneKey, tokenAntes.id, (atual) => ({ ...atual, ...condicoesDo(tokenDepois) }))
@@ -90,7 +130,7 @@ export function usarItemForaNaMesa(pedido: PedidoDeUsoFora): FeitoDoUsoFora {
   const texto = textoDoUsoFora(quemUsa.nome, uso.vaga.nome, uso.alvo === null ? null : uso.alvo.nome, uso)
   const desfazer = (): boolean => {
     if (!gravarMochila(mochilaSemAMudanca(mochilaDeAgora(), vagaAntes.id, vagaAntes))) return false
-    for (const cura of curas) if (cura.ajustes.length > 0) mesa.ajustarPersonagem(cura.personagemId, (atual) => aplicarAjustes(atual, sistema, inversos(cura.ajustes), pedido.quem, Date.now()))
+    curar(inversos)
     if (tokenAntes !== null && tokenDepois !== null) mesa.mudarFichaDaCena?.(pedido.sceneKey, tokenAntes.id, (atual) => ({ ...atual, ...condicoesDo(tokenAntes) }))
     if (linhaDosSelos !== null) useBatalhaStore.getState().desfazer(pedido.sceneKey, linhaDosSelos, MESTRE)
     return true

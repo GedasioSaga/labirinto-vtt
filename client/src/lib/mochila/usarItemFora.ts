@@ -41,6 +41,34 @@ import { tirarDaMochilaDaFicha } from './darNaFicha'
 export interface FichaQueRecebe {
   personagem: Personagem
   token: Token | null
+  /** Ficha do mapa sem personagem ligado: só o nome e a mochila dela são de verdade (`fichaSolta`). */
+  solta?: true
+}
+
+/**
+ * A FICHA DO MAPA SEM PERSONAGEM ("+ Token" atribuído a uma jogadora, 24/12/2026), na forma que a conta lê: o nome e a
+ * mochila do token, e nenhum recurso. A cura não tem onde cair nela (`resolverUsoFora` recusa ou diz), a condição sim.
+ */
+export function fichaSolta(token: Token): FichaQueRecebe & { solta: true } {
+  const personagem: Personagem = {
+    id: token.id,
+    tipo: 'jogador',
+    nome: token.name.trim() || 'Ficha',
+    descricao: '',
+    retrato: null,
+    escolhas: {},
+    etiquetas: [],
+    recursos: {},
+    maximos: {},
+    modificadoresDosRecursos: {},
+    atributos: {},
+    modificadoresDosAtributos: {},
+    cartoesAtivos: [],
+    historico: [],
+    abas: {},
+    mochila: token.mochila ?? [],
+  }
+  return { personagem, token, solta: true }
 }
 
 /** O uso resolvido: as fichas novas e a frase do que aconteceu. Nada daqui grava. */
@@ -61,6 +89,8 @@ export interface UsoForaResolvido {
 }
 
 const CONDICAO_QUE_NAO_E_RUIM = 'invisivel'
+/** A nota da cura que não tinha ficha onde cair, no item que fez outra coisa. */
+const A_CURA_E_DO_MESTRE = 'sem ficha de personagem, a cura fica com o mestre'
 
 /** Em quem o "Usar" pode cair: quem usa primeiro, depois cada ficha de jogador com token na cena (uma vez cada). */
 export function fichasQueRecebem(quemUsa: Personagem, tokensDaCena: readonly Token[], personagens: readonly Personagem[]): FichaQueRecebe[] {
@@ -114,6 +144,11 @@ function motivoDasPecas(nome: string, mecanica: MecanicaV2): string | null {
   return null
 }
 
+/** A peça mexe na vida (ou no SP) da ficha de personagem? */
+function mexeNaVida(efeito: Efeito): boolean {
+  return (efeito.tipo === 'cura' && efeito.recurso !== 'escudo') || efeito.tipo === 'reviver'
+}
+
 /** O número da peça, lido da ficha de quem usa (a fórmula "50 + Espírito"); torto ou sem número = 0. */
 function valorDe(numero: NumeroSimples, quemUsa: Personagem, sistema: SistemaDeRpg): number {
   if ('fixo' in numero) return Math.max(0, Math.floor(numero.fixo))
@@ -152,9 +187,12 @@ function condicoesQueSaem(token: Token, quais: Extract<Efeito, { tipo: 'tirarSel
  * Resolve o "Usar" da vaga `vagaId` da mochila de `quemUsa` em `alvo` (a
  * própria ficha, se o id for o mesmo). Recusa com o motivo: vaga que não é
  * de quem usa, item que não se usa fora, reviver em quem não caiu, nada a
- * fazer no alvo. `quando` é a hora do histórico da ficha.
+ * fazer no alvo. `quando` é a hora do histórico da ficha. `quemUsaESolta`:
+ * quem usa é ficha do mapa sem personagem (`fichaSolta`). O item que só mexe na
+ * vida é recusado em quem não tem vida, antes de gastar; o que também tira
+ * condição tira, e a nota diz que a cura fica com o mestre.
  */
-export function resolverUsoFora(quemUsa: Personagem, vagaId: string, alvo: FichaQueRecebe, sistema: SistemaDeRpg, quem: string, quando: number): UsoForaResolvido | string {
+export function resolverUsoFora(quemUsa: Personagem, vagaId: string, alvo: FichaQueRecebe, sistema: SistemaDeRpg | null, quem: string, quando: number, quemUsaESolta = false): UsoForaResolvido | string {
   // Segurança (aceite 3 da Fase 8): a vaga só vale na mochila da ficha de quem usa.
   const achada = vagaParaUsar(quemUsa.mochila, vagaId, false)
   if (typeof achada === 'string') return achada
@@ -166,6 +204,8 @@ export function resolverUsoFora(quemUsa: Personagem, vagaId: string, alvo: Ficha
   if (motivo !== null) return motivo
   const emSi = alvo.personagem.id === quemUsa.id
   if (mecanica.alvo.quem === 'si' && !emSi) return `${nome} vale só em quem usa`
+  const alvoSemVida = emSi ? quemUsaESolta : alvo.solta === true
+  if (alvoSemVida && mecanica.efeitos.every(mexeNaVida)) return `${nome} mexe na vida, e ${alvo.personagem.nome} não tem ficha de personagem: fale com o mestre`
   const vida = recursoDeVida(sistema)
   const vidaDoAlvo = vida === null ? null : vidaDoPersonagem(emSi ? quemUsa : alvo.personagem, vida)
   const caido = vidaDoAlvo !== null && vidaDoAlvo.atual <= 0
@@ -182,7 +222,13 @@ export function resolverUsoFora(quemUsa: Personagem, vagaId: string, alvo: Ficha
     if (efeito.tipo === 'cura' && efeito.recurso !== 'escudo') {
       const emQuemUsa = efeito.em === 'quemUsa'
       const ficha = emQuemUsa ? usou : recebe
+      if (sistema === null || (emQuemUsa ? quemUsaESolta : alvoSemVida)) {
+        notas.push(A_CURA_E_DO_MESTRE)
+        continue
+      }
       const cura = quantoDaCura(efeito.quanto, efeito.recurso, ficha, quemUsa, sistema)
+      // A fórmula que lê a ficha de quem usa, e ele não tem uma: não gasta o item por nada.
+      if (cura <= 0 && quemUsaESolta) return `A cura de ${nome} sai da ficha de quem usa, e ${quemUsa.nome} não tem ficha de personagem: fale com o mestre`
       if (cura <= 0) continue
       const feita = curar(ficha, sistema, efeito.recurso, cura)
       const curada = aplicarAjustes(ficha, sistema, feita.ajustes, quem, quando)
@@ -194,7 +240,7 @@ export function resolverUsoFora(quemUsa: Personagem, vagaId: string, alvo: Ficha
       for (const condicao of saem) if (token !== null) token = tirarCondicaoDaFicha(token, condicao)
       tirou.push(...saem)
       notas.push(saem.length === 0 ? 'não tinha condição a tirar' : `tirou ${saem.join(', ')}`)
-    } else if (efeito.tipo === 'reviver' && vidaDoAlvo !== null) {
+    } else if (efeito.tipo === 'reviver' && vidaDoAlvo !== null && sistema !== null) {
       const volta = Math.max(1, 'porcento' in efeito.volta ? Math.floor((vidaDoAlvo.maximo * efeito.volta.porcento) / 100) : valorDe(efeito.volta, quemUsa, sistema))
       const levantado = aplicarAjustes(recebe, sistema, ajustesDaCura(recebe, sistema, volta), quem, quando)
       recebe = levantado

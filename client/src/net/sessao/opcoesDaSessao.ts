@@ -85,7 +85,7 @@ export interface HostSessionOptions {
    * de o host conferir que a ficha é do jogador (`stores/usoDoItemFora.ts`).
    * Devolve a linha do chat, ou o motivo da recusa. Ausente = o host recusa.
    */
-  usarItemFora?: (pedido: { sceneKey: string; tokenId: string; personagemId: string; vagaId: string; alvoPersonagemId: string; quem: string }) => { ok: true; texto: string } | { ok: false; motivo: string }
+  usarItemFora?: (pedido: { sceneKey: string; tokenId: string; personagemId: string | null; vagaId: string; alvoPersonagemId: string | null; alvoTokenId: string; quem: string }) => { ok: true; texto: string } | { ok: false; motivo: string }
   /**
    * Itens refeitos (E5b): o Acervo de itens do mestre como a mochila o lê
    * (`lib/mochila/acervoDaMochila.ts`), para os pedidos da mochila do jogador

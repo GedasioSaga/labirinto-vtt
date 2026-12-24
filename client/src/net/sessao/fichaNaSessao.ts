@@ -368,7 +368,8 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
   /**
    * "USAR" FORA DA BATALHA (Fase 8, SISTEMA.md §5.2): a ficha `tokenId` tem de
    * ser DELE de verdade (`fichasDoPersonagem`: sem empréstimo, sem NPC do
-   * mestre) e ligada a um personagem; o alvo, a dele ou uma da MESMA cena que a
+   * mestre), com ou sem personagem ligado (24/12/2026: a ficha solta usa o que
+   * está na mochila do token); o alvo, a dele ou uma da MESMA cena que a
    * tela dele mostra com o rosto (vulto e ficha com outro nome respondem como NPC:
    * aceitar diria que são de jogador, e a linha do chat, de quem), menos o vulto
    * do aliado na luta (`vultoDeAliadoNaLuta`). A vaga,
@@ -386,10 +387,12 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
     if (usar === undefined) return recusa('O mestre não usa item pela rede nesta versão')
     const ficha = fichasDoPersonagem(playerId, world).find(({ token: candidato }) => candidato.id === msg.tokenId)
     // Segurança (aceite 3 da Fase 8): a ficha de outro (ou emprestada) cai aqui, antes de qualquer leitura da mochila.
-    if (ficha === undefined || ficha.token.characterId === null) return recusa('Esta ficha não é sua')
+    if (ficha === undefined) return recusa('Esta ficha não é sua')
     const alvo = ficha.scene.map.tokens.find((candidato) => candidato.id === msg.alvoTokenId)
     const naoRecebe = 'Quem recebe precisa ser você ou uma ficha de jogador nesta cena'
-    if (alvo === undefined || alvo.characterId === null) return recusa(naoRecebe)
+    // Sem personagem, quem diz que a ficha é de jogador é a posse: a peça solta do mestre não recebe.
+    const deJogador = (token: Token): boolean => token.characterId !== null || Object.keys(ownership).some((dono) => fichasDoPersonagem(dono, world).some(({ token: dele }) => dele.id === token.id))
+    if (alvo === undefined || !deJogador(alvo)) return recusa(naoRecebe)
     if (!(ownership[playerId] ?? []).includes(alvo.id)) {
       const map = ficha.scene.map
       const memory = memoryFor(playerId, map, world)
@@ -404,6 +407,7 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
       personagemId: ficha.token.characterId,
       vagaId: msg.vagaId,
       alvoPersonagemId: alvo.characterId,
+      alvoTokenId: alvo.id,
       quem: nomeDoJogadorNoHistorico(jogador.name),
     })
     if (!feito.ok) return recusa(feito.motivo)
