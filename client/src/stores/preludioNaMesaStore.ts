@@ -30,6 +30,17 @@ const NAO_VEEM = 'Os jogadores ainda não veem o texto. Revelar?'
 const SO_ALGUNS = 'Só quem você escolheu vê o texto. Revelar a todos?'
 const SEM_CAMPANHA = 'Os jogadores não veem este texto: o verbete não está em nenhuma campanha. Marque uma no Prelúdio para poder revelar.'
 
+/** O que dizer do texto que nem todos leem; `null` = todos leem. */
+function fraseDoOculto(mesa: PreludioDaMesa, fontes: readonly LigacaoComVerbete[]): string | null {
+  const quem = fontes.map((fonte) => mesa.quemLe(fonte))
+  if (quem.every((um) => um === 'todos')) return null
+  if (quem.includes('sem-campanha')) return SEM_CAMPANHA
+  return quem.includes('ninguem') ? NAO_VEEM : SO_ALGUNS
+}
+
+/** Uma pergunta por vez: a seguinte toma o lugar da anterior. */
+let pararDeOlhar = (): void => undefined
+
 /** Revela e diz como foi. */
 export async function revelarPeloMapa(fontes: readonly LigacaoComVerbete[]): Promise<boolean> {
   const { revelar } = usePreludioNaMesa.getState()
@@ -45,6 +56,7 @@ export async function revelarPeloMapa(fontes: readonly LigacaoComVerbete[]): Pro
  * já leem, ou não dá para saber.
  */
 export function perguntarSeRevela(fontes: readonly LigacaoComVerbete[], depois?: () => void): string | null {
+  pararDeOlhar()
   if (fontes.length === 0) return null
   const { mesa } = usePreludioNaMesa.getState()
   if (mesa === null) {
@@ -61,15 +73,14 @@ export function perguntarSeRevela(fontes: readonly LigacaoComVerbete[], depois?:
     }
     return null
   }
-  const quem = fontes.map((fonte) => mesa.quemLe(fonte))
-  if (quem.every((um) => um === 'todos')) return null
-  const { push } = useToastStore.getState()
-  if (quem.includes('sem-campanha')) {
+  const frase = fraseDoOculto(mesa, fontes)
+  if (frase === null) return null
+  const { push, dismiss } = useToastStore.getState()
+  if (frase === SEM_CAMPANHA) {
     push('error', SEM_CAMPANHA)
     return SEM_CAMPANHA
   }
-  const frase = quem.includes('ninguem') ? NAO_VEEM : SO_ALGUNS
-  push('info', frase, null, {
+  const aviso = push('info', frase, null, {
     chave: 'texto-oculto-do-preludio',
     actions: [
       {
@@ -80,6 +91,12 @@ export function perguntarSeRevela(fontes: readonly LigacaoComVerbete[], depois?:
           }),
       },
     ],
+  })
+  // O mestre revelou por outra porta (a todos, ou só à Ana): a pergunta já foi respondida, e a frase não vale mais.
+  pararDeOlhar = usePreludioNaMesa.subscribe((estado) => {
+    if (estado.mesa === null || fraseDoOculto(estado.mesa, fontes) === frase) return
+    pararDeOlhar()
+    dismiss(aviso)
   })
   return frase
 }
