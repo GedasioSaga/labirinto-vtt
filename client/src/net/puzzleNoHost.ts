@@ -4,6 +4,7 @@ import type { Documento } from '../documentos/tipos'
 import { aplicarAjuste } from '../lib/ajusteDaFicha'
 import { comFechaduraNoConteudo, itemParaAMochila } from '../lib/conteudoDoObjeto'
 import { mapaComProgressoDoPuzzle, seloDoPonto } from '../lib/desafios'
+import { comOErroDe } from '../lib/fechaduras/fechadura'
 import { mochilaComItemDoAcervo, type ItemParaDar } from '../lib/items'
 import { fichaComMochila } from '../lib/mochila/juncao'
 import type { Fechadura } from '../lib/fechaduras/tipos'
@@ -168,9 +169,9 @@ export interface AppliedPuzzle {
   mochilasDosBonecos: { tokenId: string; mochila: CarriedItem[] }[]
   /** A parede-porta ligada (`Desafio.portaLigada`) que destranca e abre: resolvido com "Abre a porta". */
   abrirPorta?: string
-  /** FECHADURAS: a fechadura nova desta parede-porta (os erros da senha), gravada no mapa do mestre. */
+  /** FECHADURAS: a fechadura desta parede-porta depois do erro. Só os erros e a trava vão ao mapa do mestre (`comOErroDe`). */
   fechadura?: { wallId: string; fechadura: Fechadura }
-  /** O COFRE COM SENHA (23/12/2026): a fechadura nova deste objeto (os erros da senha), gravada no mapa do mestre. */
+  /** O COFRE COM SENHA (23/12/2026): a fechadura deste objeto depois do erro, gravada como a da porta. */
   fechaduraDoObjeto?: { propId: string; fechadura: Fechadura }
   /** ESTÁTUAS NO MAPA (01/12): onde a estátua empurrada e a ficha que empurrou ficam (posições absolutas). */
   empurrao?: Pick<EmpurraoNoMapa, 'estatua' | 'ficha'>
@@ -201,18 +202,20 @@ export function mapaComPuzzle(map: MapData, aplicado: Pick<AppliedPuzzle, 'desaf
   return aplicado.abrirPorta === undefined ? comFechadura : mapaComPortaAberta(comFechadura, aplicado.abrirPorta)
 }
 
-/** FECHADURAS: a porta com a fechadura nova (pura e reaplicável; a parede que não é mais porta fica como está). */
+/** FECHADURAS: o erro da senha na porta (pura e reaplicável). No passo em que ela não é porta, ou não tinha fechadura, fica como está. */
 function mapaComFechadura(map: MapData, wallId: string, fechadura: Fechadura): MapData {
   const door = map.walls.find((w) => w.id === wallId)?.door
-  if (door === undefined || door === null) return map
-  return { ...map, walls: map.walls.map((w) => (w.id === wallId ? { ...w, door: { ...door, fechadura } } : w)) }
+  if (door === undefined || door === null || door.fechadura === undefined) return map
+  const comOErro = comOErroDe(door.fechadura, fechadura)
+  return { ...map, walls: map.walls.map((w) => (w.id === wallId ? { ...w, door: { ...door, fechadura: comOErro } } : w)) }
 }
 
-/** O objeto com a fechadura nova (pura e reaplicável). No passo em que o mestre já tirou a senha, ela não volta. */
+/** O erro da senha no objeto (pura e reaplicável). No passo em que o mestre já tirou a senha, ela não volta. */
 function mapaComFechaduraNoObjeto(map: MapData, { propId, fechadura }: NonNullable<AppliedPuzzle['fechaduraDoObjeto']>): MapData {
   const conteudo = map.props.find((p) => p.id === propId)?.conteudo
   if (conteudo?.fechadura === undefined) return map
-  return { ...map, props: map.props.map((p) => (p.id === propId ? { ...p, conteudo: comFechaduraNoConteudo(conteudo, fechadura) } : p)) }
+  const comOErro = comFechaduraNoConteudo(conteudo, comOErroDe(conteudo.fechadura, fechadura))
+  return { ...map, props: map.props.map((p) => (p.id === propId ? { ...p, conteudo: comOErro } : p)) }
 }
 
 /** A mochila nova de cada boneco sem ficha (pura e reaplicável: o boneco que não existe no passo fica como está). */

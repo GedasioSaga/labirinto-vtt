@@ -22,6 +22,7 @@ import {
 import { itemParaDar, type ItemDoCatalogo } from '../../lib/acervoDeItens'
 import { ITEM_QUANTIDADE_MAX } from '../../lib/items'
 import { movimentoReduzido } from '../../lib/primitivosDaTela'
+import { puzzleTranca, trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
 import { tituloOuSemTitulo } from '../../documentos/naFicha'
@@ -274,7 +275,7 @@ function CamposDaArmadilha({ armadilha, aoMudar, jumpscare }: { armadilha: Armad
 }
 
 /** "Ao abrir" ("Ao quebrar"): o minigame e a armadilha, embaixo do conteúdo (decisão 7). */
-function SecaoAoAbrir({ conteudo, tipo, textos, mudar, jumpscare }: { conteudo: ConteudoDoObjeto; tipo: MobiliaComConteudo; textos: TextosDoObjeto; mudar: (novo: ConteudoDoObjeto) => void; jumpscare: boolean }) {
+function SecaoAoAbrir({ conteudo, tipo, textos, mudar, jumpscare, trancado }: { conteudo: ConteudoDoObjeto; tipo: MobiliaComConteudo; textos: TextosDoObjeto; mudar: (novo: ConteudoDoObjeto) => void; jumpscare: boolean; trancado: boolean }) {
   const explicacaoId = useId()
   const tituloId = useId()
   const ligado = minigameLigado(conteudo)
@@ -305,9 +306,10 @@ function SecaoAoAbrir({ conteudo, tipo, textos, mudar, jumpscare }: { conteudo: 
           <Desenho nome={textos.ferramenta} />
         </span>
         <Toggle label={semJogo ? 'O jogador pode abrir' : 'Minigame para o jogador'} checked={ligado} onChange={(liga) => mudar({ ...conteudo, minigame: liga })} describedBy={explicacaoId} />
-        <span className="lb-conteudo__linha-sub">{!ligado ? 'Desligado' : comSenha ? 'Com a senha' : semJogo ? 'Com um toque' : MINIGAME_DO_OBJETO[tipo]}</span>
+        <span className="lb-conteudo__linha-sub">{!ligado ? 'Desligado' : trancado ? 'Depois do puzzle' : comSenha ? 'Com a senha' : semJogo ? 'Com um toque' : MINIGAME_DO_OBJETO[tipo]}</span>
       </div>
       <p id={explicacaoId} className="lb-conteudo__nota">
+        {ligado && trancado && 'Só depois de resolver o puzzle. '}
         {ligado && semJogo ? (
           `O jogador vê o selo, encosta e toca: ${comSenha ? 'a tela pede a senha, e a certa abre' : 'abre na hora, na tela dele'}.`
         ) : ligado ? (
@@ -353,6 +355,7 @@ type Escolha = 'itens' | 'docs' | null
 export function ConteudoDoObjetoFicha({ prop }: { prop: Prop }) {
   const updateProp = useMapStore((state) => state.updateProp)
   const jumpscare = useMapStore((state) => state.map.semJumpscare !== true)
+  const desafios = useMapStore((state) => state.map.desafios)
   const documentos = useBibliotecaDeDocumentos()
   const [escolha, setEscolha] = useState<Escolha>(null)
   const [realce, setRealce] = useState<{ chave: string; vez: number } | null>(null)
@@ -568,6 +571,7 @@ export function ConteudoDoObjetoFicha({ prop }: { prop: Prop }) {
   const apagarRealce = () => setRealce(null)
   const realceDe = (chave: string) => (realce !== null && realce.chave === chave ? realce.vez : null)
   const aberto = conteudo.aberto
+  const trancado = puzzleTranca(prop, trancadosPeloPuzzle({ desafios }))
 
   return (
     <div ref={raizRef} className="lb-conteudo">
@@ -756,7 +760,7 @@ export function ConteudoDoObjetoFicha({ prop }: { prop: Prop }) {
       </section>
 
       {ehMobiliaQueAbre(tipo) && <SenhaDoObjetoFicha propId={prop.id} tipo={tipo} conteudo={conteudo} mudar={mudar} />}
-      <SecaoAoAbrir conteudo={conteudo} tipo={tipo} textos={textos} mudar={mudar} jumpscare={jumpscare} />
+      <SecaoAoAbrir conteudo={conteudo} tipo={tipo} textos={textos} mudar={mudar} jumpscare={jumpscare} trancado={trancado} />
       <p className="lb-conteudo__nota" data-flip="pe">
         O jogador só descobre o que tem ao {textos.verbo}.
       </p>

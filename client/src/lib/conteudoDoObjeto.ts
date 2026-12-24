@@ -367,6 +367,16 @@ export function objetoReposto(prop: Prop): Prop {
   return { ...prop, mobilia: aberto.quebradoDe, ...pegada, conteudo: fechado }
 }
 
+/**
+ * A CÓPIA do cofre ou do baú leva o que há dentro e a senha, e nasce fechada e limpa: sem o "aberto por Bia", sem os
+ * erros e sem a trava do original. A caixa e o barril quebrados copiam como estão: o destroço é a aparência dele.
+ */
+export function objetoDeCopia<T extends Prop>(prop: T): T {
+  if (!ehMobiliaQueAbre(prop.mobilia) || prop.conteudo === undefined) return prop
+  const { aberto: _aberto, ...conteudo } = prop.conteudo
+  return { ...prop, conteudo: conteudo.fechadura === undefined ? conteudo : { ...conteudo, fechadura: destravada(conteudo.fechadura) } }
+}
+
 /** O item do conteúdo pronto para a mochila (`darNaFicha`). */
 export function itemParaAMochila(item: ItemNoConteudo['item']): ItemParaDar {
   return { ...item }

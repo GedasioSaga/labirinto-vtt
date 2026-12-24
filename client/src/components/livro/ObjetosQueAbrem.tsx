@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { ConteudoDoObjeto, Prop } from '../../types/map'
 import { abreSemJogo, conteudoDe, ehMobiliaQueAbre, minigameLigado, mobiliaDoConteudo, NOME_DO_OBJETO, resumoDoConteudo, type MobiliaComConteudo } from '../../lib/conteudoDoObjeto'
 import { selectionOfItem } from '../../lib/selectionModel'
+import { puzzleTranca, trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useDesafiosStore } from '../../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
@@ -30,8 +31,9 @@ function abrirFichaDoObjeto(prop: Prop): void {
   useLivroDoMestreStore.getState().abrirPagina('ficha')
 }
 
-/** Como o jogador abre: com a senha, com um toque (o cofre sem senha) ou pelo minigame. */
-function etiquetaDeQuemAbre(tipo: MobiliaComConteudo, conteudo: ConteudoDoObjeto): string {
+/** Como o jogador abre: depois do puzzle, com a senha, com um toque (o cofre sem senha) ou pelo minigame. */
+function etiquetaDeQuemAbre(tipo: MobiliaComConteudo, conteudo: ConteudoDoObjeto, trancado: boolean): string {
+  if (trancado) return 'Puzzle'
   if (conteudo.fechadura !== undefined) return 'Senha'
   return abreSemJogo(tipo, conteudo) ? 'Com um toque' : 'Minigame'
 }
@@ -39,6 +41,8 @@ function etiquetaDeQuemAbre(tipo: MobiliaComConteudo, conteudo: ConteudoDoObjeto
 export function ObjetosQueAbrem({ props }: { props: readonly Prop[] }) {
   const aoVivo = useDesafiosStore((estado) => estado.aoVivo)
   const destacado = useDesafiosStore((estado) => estado.destacado)
+  const desafios = useMapStore((estado) => estado.map.desafios)
+  const comPuzzlePorResolver = trancadosPeloPuzzle({ desafios })
   const linhaDestacada = useRef<HTMLLIElement>(null)
   const objetos = props.filter((prop) => mobiliaDoConteudo(prop) !== null)
 
@@ -105,7 +109,7 @@ export function ObjetosQueAbrem({ props }: { props: readonly Prop[] }) {
                   ) : (
                     // MINIGAME PARA O JOGADOR (16/11/2026): o mestre vê de relance quais o jogador pode abrir.
                     <span className="mg-linha__tags">
-                      {minigameLigado(prop.conteudo) ? <span className="mg-tag mg-tag--latao">{etiquetaDeQuemAbre(tipo, conteudo)}</span> : <span className="mg-tag">{abreSemJogo(tipo, conteudo) ? 'Só você abre' : 'Sem minigame'}</span>}
+                      {minigameLigado(prop.conteudo) ? <span className="mg-tag mg-tag--latao">{etiquetaDeQuemAbre(tipo, conteudo, puzzleTranca(prop, comPuzzlePorResolver))}</span> : <span className="mg-tag">{abreSemJogo(tipo, conteudo) ? 'Só você abre' : 'Sem minigame'}</span>}
                     </span>
                   )}
                 </button>

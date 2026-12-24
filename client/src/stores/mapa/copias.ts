@@ -14,6 +14,7 @@ import { contextoDeCamadas, type ContextoDeCamadas } from '../../lib/camadas/con
 import type { CamadaId } from '../../types/map'
 import { CAMADA_DO_ABISMO, comAbismos } from '../../lib/abismo'
 import { barrancoOuVazio, comBarranco } from '../../lib/barranco'
+import { objetoDeCopia } from '../../lib/conteudoDoObjeto'
 import { comAguas } from '../../lib/agua/dados'
 import { CAMADA_DA_AGUA, CAMADA_DO_BARRANCO } from '../../lib/terrenoNaSelecao'
 import { isStairPin, stairMouth, stairPinOf } from '../../lib/stairTravel'
@@ -268,7 +269,7 @@ function comAPlantaDaCasa(
     const casa = prop.planta === undefined ? undefined : novaDe.get(prop.planta.casa)
     if (casa === undefined || !pecas.moveis.has(prop.id) || copiaDe.has(chave)) continue
     const mesma: Prop = { ...cloneProp(prop, offset), planta: { casa } }
-    const copia = recorte ? mesma : semTerSidoPuxada(mesma)
+    const copia = recorte ? mesma : objetoDeCopia(semTerSidoPuxada(mesma))
     copiaDe.set(chave, { kind: 'prop', id: copia.id })
     props.push(copia)
   }
@@ -535,10 +536,11 @@ export function cloneSelectionInto(
 /**
  * A CÓPIA DO ACIONÁVEL (a alavanca, a válvula, o pino Alavanca) nasce sem ter sido puxada (`semMarcas`, a mesma regra do
  * "Colar ligação"): com as marcas do original, o "uma vez só" já nascia gasto e o toque do jogador não fazia nada, e o
- * aviso de que dá para usar já nascia sumido. A peça recortada não passa por aqui: é a mesma, e continua como estava.
+ * aviso de que dá para usar já nascia sumido. O cofre e o baú nascem fechados, sem os erros da senha (`objetoDeCopia`).
+ * A peça recortada não passa por aqui: é a mesma, e continua como estava.
  */
 export function comoNuncaPuxado(cloned: CloneableEntity): CloneableEntity {
-  if (cloned.kind === 'prop') return { kind: 'prop', entity: semTerSidoPuxada(cloned.entity) }
+  if (cloned.kind === 'prop') return { kind: 'prop', entity: objetoDeCopia(semTerSidoPuxada(cloned.entity)) }
   if (cloned.kind === 'pin') return { kind: 'pin', entity: semTerSidoPuxada(cloned.entity) }
   return cloned
 }

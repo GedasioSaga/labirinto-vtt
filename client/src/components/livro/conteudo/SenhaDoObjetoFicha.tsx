@@ -3,6 +3,7 @@ import type { ConteudoDoObjeto } from '../../../types/map'
 import { comFechaduraNoConteudo, type MobiliaQueAbre } from '../../../lib/conteudoDoObjeto'
 import { combinacaoLida, fechaduraPadrao } from '../../../lib/fechaduras/fechadura'
 import { COMBINACAO_MAX, COMBINACAO_MIN, DIFICULDADES_DA_FECHADURA, NOME_DA_DIFICULDADE, NUMEROS_NO_DISCO_DO_COFRE, type DificuldadeDaFechadura, type Fechadura } from '../../../lib/fechaduras/tipos'
+import { puzzlePresoAo } from '../../../regras/puzzleNaTampa'
 import { useMapStore } from '../../../stores/mapStore'
 import { combinacaoNova } from '../../fechaduras/combinacaoNova'
 import { DicaETrava, OpcoesDaSenha } from '../../fechaduras/OpcoesDaSenha'
@@ -41,10 +42,7 @@ const DIFICULDADE_DO_DISCO: Readonly<Record<DificuldadeDaFechadura, string>> = {
 /** Quantos números tem a combinação que o app sorteia ao escolher o disco. */
 const NUMEROS_AO_ESCOLHER = 3
 
-const LUGAR: Readonly<Record<MobiliaQueAbre, { este: string; no: string }>> = {
-  cofre: { este: 'este cofre', no: 'neste cofre' },
-  bau: { este: 'este baú', no: 'neste baú' },
-}
+const LUGAR: Readonly<Record<MobiliaQueAbre, { este: string }>> = { cofre: { este: 'este cofre' }, bau: { este: 'este baú' } }
 
 function resumo(fechadura: Fechadura | undefined): string {
   if (fechadura === undefined) return 'Sem senha'
@@ -62,7 +60,8 @@ export interface SenhaDoObjetoFichaProps {
 
 export function SenhaDoObjetoFicha({ propId, tipo, conteudo, mudar }: SenhaDoObjetoFichaProps) {
   const tituloId = useId()
-  const puzzle = useMapStore((state) => state.map.desafios?.find((d) => d.lugar.tipo === 'objeto' && d.lugar.propId === propId && d.minigame.jogo === 'puzzle'))
+  const desafios = useMapStore((state) => state.map.desafios)
+  const puzzle = puzzlePresoAo({ desafios }, propId)
   const { fechadura } = conteudo
   const lugar = LUGAR[tipo]
   const escolha: ComoSeAbre = fechadura?.tipo === 'cofre' ? 'cofre' : fechadura === undefined ? 'nenhuma' : 'senha'
@@ -85,16 +84,18 @@ export function SenhaDoObjetoFicha({ propId, tipo, conteudo, mudar }: SenhaDoObj
           <Desenho nome={fechadura === undefined ? 'nada' : fechadura.tipo === 'cofre' ? 'disco' : 'teclado'} />
         </span>
         <span className="lb-conteudo__linha-nome">{fechadura === undefined ? 'Como se abre' : fechadura.tipo === 'cofre' ? 'Combinação do disco' : 'Senha do teclado'}</span>
-        <span className="lb-conteudo__linha-sub">{resumo(fechadura)}</span>
+        <span className="lb-conteudo__linha-sub">{fechadura === undefined && puzzle !== null ? 'Com o puzzle' : resumo(fechadura)}</span>
       </div>
-      {puzzle !== undefined && (
+      {puzzle !== null && (
         <p className="lb-senha-do-objeto__aviso" role="note">
-          Já existe um puzzle {lugar.no}: <b>{puzzle.nome.trim() || 'sem nome'}</b>, na página Jogos. Com uma senha aqui também, o jogador teria de resolver os dois. O prêmio do puzzle se escolhe lá.
+          {puzzle.resolvido ? 'O puzzle já foi resolvido' : 'Abre quando o puzzle for resolvido'}: <b>{puzzle.desafio.nome.trim() || 'sem nome'}</b>, na página Jogos.{' '}
+          {puzzle.resolvido ? `Para trancar ${lugar.este} de novo, use “Zerar progresso” na ficha dele.` : 'O jogador leva o prêmio do puzzle e também o que está aqui dentro.'}
+          {fechadura !== undefined && ' Depois do puzzle, ainda falta a senha.'}
         </p>
       )}
-      {(puzzle === undefined || fechadura !== undefined) && <CampoSeg nomeAcessivel={`Como ${lugar.este} se abre`} opcoes={OPCOES} valor={escolha} onChange={escolher} />}
+      {(puzzle === null || fechadura !== undefined) && <CampoSeg nomeAcessivel={`Como ${lugar.este} se abre`} opcoes={OPCOES} valor={escolha} onChange={escolher} />}
       {fechadura === undefined ? (
-        puzzle === undefined && <p className="lb-conteudo__nota">Teclado: o jogador digita um texto ou números que você escolhe. Disco: ele gira até os números da combinação.</p>
+        puzzle === null && <p className="lb-conteudo__nota">Teclado: o jogador digita um texto ou números que você escolhe. Disco: ele gira até os números da combinação.</p>
       ) : (
         <>
           {fechadura.tipo === 'cofre' ? (

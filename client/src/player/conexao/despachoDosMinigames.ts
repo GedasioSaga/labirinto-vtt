@@ -258,8 +258,9 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
           const objetoAberto = ctx.state.objeto
           // Recusa da vitória (alguém abriu antes): a tela do jogo mostra; a do pedido vira aviso.
           if (objetoAberto !== undefined && objetoAberto.propId === msg.propId && objetoAberto.venceuEnviado) {
-            // A senha errada (ou travada) não fecha nada: a tela dela diz e deixa tentar de novo.
-            if (objetoAberto.trancado !== undefined && (msg.motivo === 'senha_errada' || msg.motivo === 'trancado')) {
+            // A senha errada (ou travada), e a ficha que saiu de perto ou está parada, não fecham nada: a tela dela diz e deixa tentar de novo.
+            const daParaTentarDeNovo = msg.motivo === 'senha_errada' || msg.motivo === 'trancado' || msg.motivo === 'longe' || msg.motivo === 'congelado'
+            if (objetoAberto.trancado !== undefined && daParaTentarDeNovo) {
               ctx.setState({ objeto: { ...objetoAberto, venceuEnviado: false, senhaRecusada: { id: ctx.nextNoticeId++, texto: msg.texto ?? textoDaRecusaDoObjeto(msg.motivo) } } })
               return
             }

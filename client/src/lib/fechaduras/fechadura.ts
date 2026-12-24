@@ -236,6 +236,23 @@ export function destravada(fechadura: Fechadura): Fechadura {
   return semErros
 }
 
+/**
+ * O erro do jogador gravado em `atual`: só a conta dele (os erros e a trava) vem de `tentada`; o tipo, a senha, a
+ * combinação, a dica e a dificuldade são do mestre e ficam. É assim que ele entra em todo passo do desfazer: a senha que o
+ * mestre trocou volta no Ctrl+Z. A fechadura que não conta erros (as de jogo) fica como está.
+ */
+export function comOErroDe(atual: Fechadura, tentada: Fechadura): Fechadura {
+  if (atual.tipo !== 'senha' && atual.tipo !== 'cofre') return atual
+  const { erros, travadaAte, travadaNaRodada, travadaNaBatalha } = tentada
+  return {
+    ...destravada(atual),
+    ...(erros === undefined ? {} : { erros }),
+    ...(travadaAte === undefined ? {} : { travadaAte }),
+    ...(travadaNaRodada === undefined ? {} : { travadaNaRodada }),
+    ...(travadaNaBatalha === undefined ? {} : { travadaNaBatalha }),
+  }
+}
+
 /** Quantas tentativas sobram antes de travar; `null` = nunca trava. */
 export function tentativasQueSobram(fechadura: Fechadura): number | null {
   return fechadura.travaApos === undefined ? null : Math.max(0, fechadura.travaApos - (fechadura.erros ?? 0))

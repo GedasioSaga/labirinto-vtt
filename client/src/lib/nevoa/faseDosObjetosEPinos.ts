@@ -15,6 +15,7 @@ import { papeisNoChao } from '../../documentos/recorte'
 import { pisoDoGrupo } from './olhos'
 import { isArrivalOnly } from '../pinTravel'
 import { avisoNaTela } from '../../regras/avisoDeUso'
+import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { faseDasFichasELuzes } from './faseDasFichasELuzes'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
@@ -180,6 +181,7 @@ export function faseDosObjetosEPinos(ctx: {
   // preso na parede sai também pelos lados dela (`presoNaParedeAVista`).
   // A construção sai pela regra dela, acima.
   const estatuasQueAndamNoMapa = estatuasQueAndam(map)
+  const comPuzzlePorResolver = trancadosPeloPuzzle(map)
   /**
    * SOM DO YOUTUBE (23/12/2026): o id do vídeo só vai a quem o ouve agora, pela conta que a tela dele faz
    * (`ouveOObjeto`, com as fichas dele). Fora do alcance, o objeto sai como se não fizesse som.
@@ -201,7 +203,7 @@ export function faseDosObjetosEPinos(ctx: {
     ),
     ...construcoesDoRecorte,
   ].map((p) => {
-    const paraEle = propForPlayer(semVideoForaDoAlcance(p), estatuasQueAndamNoMapa)
+    const paraEle = propForPlayer(semVideoForaDoAlcance(p), estatuasQueAndamNoMapa, comPuzzlePorResolver)
     // AVISO DE QUE DÁ PARA USAR (23/12/2026): só aqui, na peça que ele vê AGORA, e a distância contada com as fichas dele.
     // O objeto chega por uma ponta que encosta na luz, e o aviso se desenha por cima do escuro: sem o MEIO à vista, o
     // contorno inteiro brilharia no preto. O preso na parede tem o meio dentro dela, e conta pelos lados.

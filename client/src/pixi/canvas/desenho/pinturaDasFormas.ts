@@ -2,7 +2,7 @@ import { useDocumentosDoMestreStore } from '../../../components/documentos/docum
 import { papeisDoMestre } from '../../../documentos/noMapa'
 import { papeisDaBiblioteca } from '../../../documentos/recorte'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
-import { abrivelParaJogador } from '../../../lib/conteudoDoObjeto'
+import { abrivelNoMapa, trancadosPeloPuzzle } from '../../../regras/puzzleNaTampa'
 import { ehCofreAberto } from '../../cofresAbertos'
 import { pinosDosDesafios } from '../../../lib/desafios'
 import { desenhoFicaSobAsSalas } from '../../../lib/desenhoSobAsSalas'
@@ -372,12 +372,13 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
     )
     // BAÚ, CAIXA E BARRIL (21/11/2026, "não aparece o ícone do diamante... para mim
     // e para o jogador"): o mesmo selo que o jogador vê sobre o objeto com o minigame
-    // ligado e ainda fechado (`abrivelParaJogador`, a regra do recorte). Aqui sem a
+    // ligado e ainda fechado (`abrivelNoMapa`, a regra do recorte). Aqui sem a
     // regra da visão: o mestre vê o piso em edição inteiro.
     if (ctx.selosDosObjetosDoMestre.camada.parent !== ctx.pinsContainer) ctx.pinsContainer.addChild(ctx.selosDosObjetosDoMestre.camada)
     const kDoSelo = pinSizeScale(ctx.camera.scale)
     const objetosVisiveis = visibleProps(map.props, map)
-    const objetosComSelo = objetosVisiveis.filter((prop) => abrivelParaJogador(prop) === 'fechado')
+    const comPuzzlePorResolver = trancadosPeloPuzzle(map)
+    const objetosComSelo = objetosVisiveis.filter((prop) => abrivelNoMapa(prop, comPuzzlePorResolver) === 'fechado')
     ctx.selosDosObjetosDoMestre.desenhar(selosAcimaDosObjetos(objetosComSelo, kDoSelo), kDoSelo, objetosVisiveis.filter(ehCofreAberto))
   }
 

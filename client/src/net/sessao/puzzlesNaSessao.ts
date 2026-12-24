@@ -8,13 +8,14 @@ import { tentarSenhaNoObjeto, textoDaTrava, trancaParaOJogador } from '../senhaD
 import { LOCK_ANSWER_MIN_INTERVAL_MS } from './limitesDaSessao'
 import { filterMapForPlayer } from '../../lib/fogFilter'
 import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
-import { congeladaPresaA } from '../../lib/congelar'
+import { congeladaPresaA, estaCongelada } from '../../lib/congelar'
 import type { Token, Prop, TokenContract, MapData, Wall, DoorState } from '../../types/map'
 import { type Personagem } from '../../lib/personagem'
 import type { PuzzleHostMessage, PuzzleMotivoDaRecusa, PuzzleFechadoMotivo, PuzzlePlayerMessage } from '../protocoloDoPuzzle'
 import { criarDespedidas } from '../despedidasDosMinijogos'
 import { pinoDeMinigameDoMapa, seloDoPonto, pontoDoDesafio } from '../../lib/desafios'
 import { alcancaPino } from '../../regras/alcance'
+import { objetoSobOPuzzle, puzzleTranca, trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { VistaDoPuzzle } from '../../puzzles/tipos'
 import { type Outbound, type PlayerStatus } from './tiposDosPedidos'
 import { desafioDePuzzleDoMapa, assinaturaDoPuzzle, vistaParaABoneco, progressoDoDesafio, agirNoHost, empurrarNoMapaNoHost, type AppliedPuzzle, type PuzzleAoVivo, type PuzzleAberto } from '../puzzleNoHost'
@@ -93,6 +94,9 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
    *
    * COM SENHA (23/12/2026): o `objeto.jogo` diz só que está trancado, e o
    * `objeto.venceu` é uma tentativa que se confere aqui (`senhaDoObjetoNoHost`).
+   *
+   * COM PUZZLE PRESO (23/12/2026): o puzzle por resolver é a tranca do cofre e do
+   * baú (`regras/puzzleNaTampa.ts`), e nenhum dos dois pedidos passa.
    */
   function handleObjeto(clientId: string, msg: ObjetoPlayerMessage, world: HostWorld): HostResult {
     const playerId = byClient.get(clientId)
@@ -110,7 +114,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     if (scene === null || inPausedScene(scene)) return recusa('indisponivel')
     const map = scene.map
     const prop = map.props.find((p) => p.id === msg.propId)
-    if (prop === undefined) return recusa('indisponivel')
+    if (prop === undefined || puzzleTranca(prop, trancadosPeloPuzzle(map))) return recusa('indisponivel')
     const jogo = jogoDoObjetoFechado(prop)
     if (jogo === null) return recusa(abrivelParaJogador(prop) === 'aberto' ? 'aberto' : 'indisponivel')
     // O jogo do móvel tem de estar no app (`minigames/registro.ts`): sem ele, o objeto não abre.
@@ -125,6 +129,9 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
       const registrada = (parte: Pick<TentativaNaFechadura, 'resultado' | 'texto'>): Partial<HostResult> =>
         fechadura === null ? {} : { tentativaNaFechadura: { quando: quando.agora, jogador: record.name, ficha: token?.name ?? record.name, cena: scene.name, wallId: prop.id, tipo: fechadura.tipo, dificuldade: fechadura.dificuldade, ...parte } }
       if (fechadura !== null) {
+        // A tela ficou aberta e a mesa andou: a ficha que abriu tem de alcançar o objeto AGORA, e solta. Antes disso nada se confere nem se conta.
+        const alcanca = token === undefined ? 'indisponivel' : fichaNoObjeto(playerId, scene, world, prop, token.id)
+        if (typeof alcanca === 'string') return recusa(alcanca)
         const ultima = ultimaSenhaEm.get(playerId)
         const cedoDemais = ultima !== undefined && quando.agora - ultima < LOCK_ANSWER_MIN_INTERVAL_MS
         const resposta = tentarSenhaNoObjeto({ ...quando, prop, jogo, fechadura, senha: msg.senha, cedoDemais, nomeDoJogador: record.name })
@@ -155,17 +162,8 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
         ...registrada({ resultado: 'abriu', texto: `${aplicado.registro.titulo}.` }),
       }
     }
-    const memory = memoryFor(playerId, map, world)
-    const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
-    if (!view.map.props.some((p) => p.id === prop.id)) return recusa('indisponivel')
-    const owned = new Set(ownership[playerId] ?? [])
-    const pelosObjetos = alcancePeloObjeto(view.map)
-    const encostadas = view.map.tokens.filter((t) => owned.has(t.id) && fichaAlcancaObjeto(t, prop, map.grid, pelosObjetos))
-    if (encostadas.length === 0) return recusa('longe')
-    // A ficha que recebe é a do MAPA DO MESTRE, a primeira encostada que não está parada.
-    const soltas = encostadas.filter((t) => congeladaPresaA(map, [t.id]) === null)
-    const token = soltas.map((t) => map.tokens.find((m) => m.id === t.id)).find((t): t is Token => t !== undefined)
-    if (token === undefined) return recusa('congelado')
+    const token = fichaNoObjeto(playerId, scene, world, prop)
+    if (typeof token === 'string') return recusa(token)
     // Travado pelos erros: diz logo, em vez de deixar digitar à toa.
     const travada = fechadura === null ? null : textoDaTrava(fechadura, quando)
     if (travada !== null) return recusa('trancado', travada)
@@ -173,6 +171,28 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     const sessao = randomId()
     objetosEmJogo.set(playerId, { sessao, propId: prop.id, cena: sceneKey(scene), tokenId: token.id })
     return reply(clientId, { type: 'objeto.jogo', sessao, propId: prop.id, jogo, nome: nomeDoJogoDoObjeto(prop, jogo), semente: sementeDoObjeto(), dificuldade: 'normal', ...(trancado === null ? {} : { trancado }) })
+  }
+
+  /**
+   * A ficha DELE que alcança o objeto agora, no mapa do mestre: o objeto no
+   * recorte dele, a ficha encostada e solta. `tokenId` presente: só essa ficha
+   * vale. Senão, por que não. É a `fichaNoPuzzle` do objeto.
+   */
+  function fichaNoObjeto(playerId: string, scene: HostScene, world: HostWorld, prop: Prop, tokenId?: string): Token | 'indisponivel' | 'longe' | 'congelado' {
+    const map = scene.map
+    const memory = memoryFor(playerId, map, world)
+    const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
+    if (!view.map.props.some((p) => p.id === prop.id)) return 'indisponivel'
+    const owned = new Set(ownership[playerId] ?? [])
+    const pelosObjetos = alcancePeloObjeto(view.map)
+    const encostadas = view.map.tokens.filter((t) => owned.has(t.id) && (tokenId === undefined || t.id === tokenId) && fichaAlcancaObjeto(t, prop, map.grid, pelosObjetos))
+    if (encostadas.length === 0) return 'longe'
+    // A ficha que recebe é a do MAPA DO MESTRE, a primeira encostada que não está parada. `congeladaPresaA` só olha quem
+    // vai presa a ela; na fechadura de senha a PRÓPRIA congelada também não mexe (sem senha, segue como sempre foi).
+    const comSenha = fechaduraDoObjeto(prop) !== null
+    const soltas = encostadas.filter((t) => congeladaPresaA(map, [t.id]) === null)
+    const token = soltas.map((t) => map.tokens.find((m) => m.id === t.id)).find((t): t is Token => t !== undefined && !(comSenha && estaCongelada(t)))
+    return token ?? 'congelado'
   }
 
   /** PUZZLES: as fichas de personagem da aventura; mapa solto não tem (a mochila é a do boneco). */
@@ -288,6 +308,9 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     const personagens = personagensDoMundo(world)
     if (msg.type === 'puzzle.entrar') {
       if (desafio === null) return recusa('indisponivel')
+      // Resolvido, o selo do puzzle continua em cima do cofre ou do baú: o toque nele passa a abrir o objeto.
+      const porBaixo = seloDoPonto(msg.desafioId).ponto === 0 ? objetoSobOPuzzle(scene.map, desafio) : null
+      if (porBaixo !== null) return handleObjeto(clientId, { type: 'objeto.abrir', propId: porBaixo.id }, world)
       // A galeria no mapa não tem tela: o selo dela (se o mestre deixou um) só ensina a empurrar.
       if (estatuasDoPuzzle(desafio.minigame.puzzle)?.noMapa !== undefined) return recusa('estatuas_no_mapa')
       // O selo pedido: o do desafio, ou (na cooperação) o de um dos outros pontos. É ele que a ficha precisa alcançar.

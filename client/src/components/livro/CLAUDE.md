@@ -99,7 +99,8 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 - O cofre guarda coisas como o baú (`ehMobiliaComConteudo`, `lib/conteudoDoObjeto.ts`): a mesma ficha Conteúdo. No cofre e no baú, a seção Senha (`conteudo/SenhaDoObjetoFicha.tsx`) fica entre o que tem dentro e o "Ao abrir": Sem senha, Teclado ou Disco. A caixa e o barril não a têm: eles se quebram.
 - As opções (senha, dica, trava, erros e "Destravar") são as da porta, em `components/fechaduras/OpcoesDaSenha.tsx`; opção nova entra lá e vale para os dois.
 - Sem minigame (`abreSemJogo`: o cofre, e o baú com senha), o interruptor de "Ao abrir" vira "O jogador pode abrir".
-- Com um puzzle preso ao objeto, a seção só avisa e não oferece a senha. "Fechar e repor" tranca de novo com a mesma senha.
+- Com um puzzle preso ao cofre ou ao baú, o puzzle é a tranca (`regras/puzzleNaTampa.ts`): a seção diz "Abre quando o puzzle for resolvido" e não oferece a senha. Resolvido, o objeto se abre como sempre; "Zerar progresso", na ficha do puzzle, tranca de novo.
+- "Fechar e repor" tranca de novo com a mesma senha. A cópia nasce fechada, sem os erros nem a trava (`objetoDeCopia`), e não leva o puzzle.
 - A digitação é um Ctrl+Z só: `updateProp(id, patch, chave)`. Teste: `conteudo/SenhaDoObjetoFicha.test.tsx`.
 
 ## A seção Alquimia (`AlquimiaDoObjetoFicha.tsx`, 23/12/2026)

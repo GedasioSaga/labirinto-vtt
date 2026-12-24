@@ -9,7 +9,7 @@ import { fechaduraParaOJogador } from '../fechaduras/fechadura'
 import { mobiliaParaJogador } from '../mobilia'
 import { propPlayerImage, propPlayerLabel } from '../propPlayerLook'
 import { itemDoBrilho, itemDoObjeto, itemParaJogador } from '../itemNoMapa'
-import { abrivelParaJogador } from '../conteudoDoObjeto'
+import { abrivelNoMapa } from '../../regras/puzzleNaTampa'
 import { somParaJogador } from '../brilhoESomDoObjeto'
 import { withoutAttachment } from '../lightAttachment'
 import { lerRitmoDaLuz } from '../ritmoDaLuz'
@@ -244,8 +244,9 @@ export function wallWithPlayerDoor(wall: Wall): Wall {
  *   oculto nem chega aqui: o filtro acima já tirou);
  * - `planta`: a marca do móvel que a planta da casa pôs (o id da sala).
  * `layer` vai porque a tela do jogador também filtra por camada (`visibleProps`).
+ * `trancados`: os objetos com puzzle por resolver (`trancadosPeloPuzzle`).
  */
-export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap<string, 'empurrar' | 'puxar'>): MapData['props'][number] {
+export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap<string, 'empurrar' | 'puxar'>, trancados: ReadonlySet<string>): MapData['props'][number] {
   const forPlayer: MapData['props'][number] = {
     id: prop.id,
     x: prop.x,
@@ -294,7 +295,8 @@ export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap
   if (typeof prop.tapaVisao === 'boolean') forPlayer.tapaVisao = prop.tapaVisao
   // BAÚ, CAIXA E BARRIL (15/11/2026): só se abre com minigame ("fechado") ou já foi aberto. O conteúdo
   // (itens, moedas, armadilha) nunca vai: o jogador só descobre ao vencer, pelo desfecho do host.
-  const abrivel = abrivelParaJogador(prop)
+  // Com um puzzle por resolver em cima, o cofre e o baú ainda não se abrem (`regras/puzzleNaTampa.ts`).
+  const abrivel = abrivelNoMapa(prop, trancados)
   if (abrivel !== undefined) forPlayer.abrivel = abrivel
   // ESTÁTUAS NO MAPA (01/12): só "esta anda" (e se puxa), da estátua que ele já vê; nada das marcas nem da porta.
   const anda = andam.get(prop.id)

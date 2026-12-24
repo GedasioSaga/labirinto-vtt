@@ -8,7 +8,7 @@ import { useMapStore } from '../../../stores/mapStore'
 import { ConteudoDoObjetoFicha } from '../ConteudoDoObjetoFicha'
 
 /*
- * A SENHA NA FICHA DO COFRE (23/12/2026), do cofre novo (sem campo nenhum): o cofre que já tem um puzzle só avisa, sem
+ * A SENHA NA FICHA DO COFRE (23/12/2026), do cofre novo (sem campo nenhum): o cofre com puzzle diz que é ele a tranca, sem
  * pedir outra senha; sem ele, a senha se escolhe ali e a digitação inteira é um Ctrl+Z.
  */
 
@@ -44,12 +44,12 @@ function escrever(campo: HTMLInputElement, texto: string): void {
   })
 }
 
-it('o cofre com puzzle preso avisa e não oferece a senha; sem puzzle, a senha digitada é um Ctrl+Z só', () => {
+it('o cofre com puzzle preso diz que é ele a tranca e não oferece a senha; sem puzzle, a senha digitada é um Ctrl+Z só', () => {
   const cofre = criarMovel('cofre', { x: 100, y: 100 }, 50, 'cofre-1')
   const puzzle = { ...novoDesafio('d1', 'puzzle', { tipo: 'objeto', propId: 'cofre-1' }), nome: 'Fusíveis da sala' }
   act(() => useMapStore.setState({ map: { ...createEmptyMap('m1', 'Sala', 10, 10, 50), props: [cofre], desafios: [puzzle] } }))
   act(() => root.render(<FichaDoCofre />))
-  expect(secao()?.textContent).toContain('Já existe um puzzle neste cofre: Fusíveis da sala')
+  expect(secao()?.textContent).toContain('Abre quando o puzzle for resolvido: Fusíveis da sala')
   expect(opcao('Teclado')).toBeUndefined()
 
   act(() => useMapStore.setState({ map: { ...createEmptyMap('m1', 'Sala', 10, 10, 50), props: [cofre] } }))
