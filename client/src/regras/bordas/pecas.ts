@@ -7,8 +7,9 @@
  */
 import type { MapData, RegionPoint } from '../../types/map'
 import type { BlocoDeBordas } from '../../types/mapa/bordas'
-import { ALCANCE_DO_BLOCO, plantarBeira, receitaDaBeira } from './beira'
+import { ALCANCE_DO_BLOCO, plantarBeira, receitaDaBeira, type ReceitaDaBeira, type ReceitaDaEscolha } from './beira'
 import { CASAS_DO_BLOCO, gravarBloco, lerBloco, BYTES_DA_PECA, PECAS_POR_PISO } from './bloco'
+import { temMatoProprio } from './escolhaDoMato'
 import { forcaDaParte, SEMENTE_MAXIMA } from './limites'
 import { itensDoMapa, medirVizinhanca, pertoDoBloco } from './vizinhanca'
 
@@ -57,6 +58,25 @@ export function sementeDasBordas(map: Pick<MapaDasBordas, 'id' | 'bordas'>): num
   return (h >>> 0) % SEMENTE_MAXIMA
 }
 
+const textoDaReceita = (r: ReceitaDaBeira | null): string => (r === null ? 'nada' : `${r.semente}|${r.forca}|${r.familias.join()}`)
+
+/** A receita de cada escolha, a da cena inclusive. As que dizem o mesmo viram uma só. */
+function receitasDaCena({ beira }: NonNullable<MapaDasBordas['bordas']>, semente: number): ReceitaDaEscolha {
+  const prontas = new Map<Parameters<ReceitaDaEscolha>[0], ReceitaDaBeira | null>()
+  const porTexto = new Map<string, ReceitaDaBeira | null>()
+  return (escolha) => {
+    const pronta = prontas.get(escolha)
+    if (pronta !== undefined) return pronta
+    const mato = escolha ?? beira
+    const nova = receitaDaBeira(mato, forcaDaParte(mato), escolha?.semente ?? semente)
+    const texto = textoDaReceita(nova)
+    const receita = porTexto.get(texto) ?? nova
+    porTexto.set(texto, receita)
+    prontas.set(escolha, receita)
+    return receita
+  }
+}
+
 /** As peças do piso, em blocos. Mesmas referências = o mesmo resultado, sem conta. */
 export function pecasDasBordas(map: MapaDasBordas): readonly BlocoDeBordas[] {
   const conta = contaDasBordas(map)
@@ -72,10 +92,12 @@ export function pecasDasBordas(map: MapaDasBordas): readonly BlocoDeBordas[] {
  */
 export function* contaDasBordas(map: MapaDasBordas): Generator<void, readonly BlocoDeBordas[], void> {
   const { width, height, grid, bordas } = map
+  // A chave da cena liga e desliga tudo: a escolha de cada beira fica guardada, esperando.
+  if (bordas?.beira?.ligado !== true || !(grid > 0)) return NENHUMA
   const semente = sementeDasBordas(map)
-  const receita = receitaDaBeira(bordas?.beira, forcaDaParte(bordas?.beira), semente)
-  if (receita === null || !(grid > 0)) return NENHUMA
-  const receitaEmTexto = `${semente}|${receita.forca}|${receita.familias.join()}|${width}|${height}|${grid}`
+  const receitaDe = receitasDaCena(bordas, semente)
+  if (receitaDe(undefined) === null && !temMatoProprio(map)) return NENHUMA
+  const receitaEmTexto = `${semente}|${textoDaReceita(receitaDe(undefined))}|${textoDaReceita(receitaDe(bordas.pintada))}|${width}|${height}|${grid}`
   const chaves = [receitaEmTexto, map.floor, map.texturas, map.regions, map.drawings, map.walls, map.aguas, map.stairs, map.penhascos]
   const guardada = listas.findIndex((l) => iguais(l.chaves, chaves))
   if (guardada >= 0) {
@@ -99,7 +121,7 @@ export function* contaDasBordas(map: MapaDasBordas): Generator<void, readonly Bl
       const versoes = porBloco.get(chave) ?? []
       let versao = versoes.find((v) => iguais(v.sinais, perto.sinais))
       if (versao === undefined) {
-        const plantadas = plantarBeira({ coluna, linha, ...lugar }, receita, medirVizinhanca(perto, caixa, alcance))
+        const plantadas = plantarBeira({ coluna, linha, ...lugar }, receitaDe, medirVizinhanca(perto, caixa, alcance))
         const bloco = plantadas.length === 0 ? null : gravarBloco(coluna, linha, plantadas.map((p) => p.peca), grid)
         if (bloco !== null) beiras.set(bloco, plantadas.map((p) => p.beira))
         versao = { sinais: perto.sinais, bloco }

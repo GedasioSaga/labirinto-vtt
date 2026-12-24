@@ -77,6 +77,7 @@ import { ehCamadaDeAntes, ehCamadaId } from './camadas/padrao'
 import { readConveyors } from './conveyors'
 import { limparMaterialDaEscada } from './materialDaEscada'
 import { desafiosDoArquivo, documentosDoArquivo } from './doMapFile/desafiosDoArquivo'
+import { comMatoLido } from './doMapFile/matoDoArquivo'
 import { lerPinoDoArquivo, semNotaDoMestre } from './doMapFile/pinoDoArquivo'
 import { movelComPlantaDoArquivo, paredeComPlantaDoArquivo, salaComPlantaDoArquivo } from './doMapFile/marcasDaPlanta'
 import { camposNovosDoMapa, fichaDoFormato8, objetoDoFormato8, paredeDoFormato8, salaDoFormato8 } from './doMapFile/camposDoFormato8'
@@ -629,8 +630,9 @@ function deserializeMapFields(json: string): MapData {
     // novo e opcional; o que não é lista de inteiros sai na leitura.
     // PAREDES AO REDOR (`Drawing.paredes`, `lib/paredesPresas.ts`): campo novo
     // e opcional; torto sai, e texto e caminho o perdem.
+    // MATO DA BEIRA (24/12/2026): só o do caminho; torto sai, e ele segue a cena.
     drawings: entityList(parsed.drawings).map((d) =>
-      semCamadaTorta(paredesDoDesenhoDoArquivo(pontosChaveDoArquivo(d.kind === 'circle' && d.fillAlpha === undefined ? { ...d, fillAlpha: d.filled ? 0.5 : 0 } : d))),
+      semCamadaTorta(paredesDoDesenhoDoArquivo(pontosChaveDoArquivo(d.kind === 'circle' && d.fillAlpha === undefined ? { ...d, fillAlpha: d.filled ? 0.5 : 0 } : d.kind === 'path' ? comMatoLido(d) : d))),
     ),
     // MUDA de cru para .map(): `FloorPiece.fillColor` (cor própria do caminho)
     // é campo NOVO. O default dele é a AUSÊNCIA — peça sem cor própria usa

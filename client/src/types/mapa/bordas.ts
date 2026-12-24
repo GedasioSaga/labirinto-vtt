@@ -13,6 +13,15 @@ export interface BeiraViva extends EfeitoComValor {
   folhas?: false
 }
 
+/**
+ * O MATO DE UMA BEIRA SÓ (pedido de 24/12/2026: os ajustes moram na ficha da água e da trilha). No lugar do da cena, e só
+ * com a chave da cena ligada. Ausente = o da cena. Só do mestre: a jogadora recebe as peças prontas.
+ */
+export interface MatoDaBeira extends BeiraViva {
+  /** O sorteio só desta. Ausente = o do mapa. */
+  semente?: number
+}
+
 /** ITEM 7: o pé da parede. `fora` = mato; `dentro` = sujeira e entulho; `teias` = os cantos de dentro. */
 export interface PeDaParede extends EfeitoComValor {
   fora?: false
@@ -40,6 +49,8 @@ export interface BordasDoMapa {
   parede?: PeDaParede
   encontro?: EncontroDeChaos
   margem?: MargemDaAgua
+  /** O mato das trilhas PINTADAS, todas juntas: as pinceladas se fundem numa mancha só, sem ficha própria. */
+  pintada?: MatoDaBeira
 }
 
 /** SÓ NO RECORTE: as peças de um bloco de 8 x 8 casas, prontas. */

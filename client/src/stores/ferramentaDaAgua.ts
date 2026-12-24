@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { CorProntaDaAgua, TipoDeAgua } from '../types/map'
+import type { MatoDaBeira } from '../types/mapa/bordas'
 import { AJUSTE_PADRAO, COR_PRONTA_DA_LAVA, COR_PRONTA_DO_TIPO, LARGURA_DO_RIO, corProntaDaAgua, corProntaDaLava, type CorProntaDaLava, type Liquido } from '../lib/agua/dados'
 
 /**
@@ -39,6 +40,8 @@ interface FerramentaDaAgua {
   velocidade: number
   ondas: number
   espuma: number
+  /** O mato na beira da próxima água. Ausente = o mestre não escolheu (`matoDaAguaNova`). */
+  mato?: MatoDaBeira
   /** À mão, retângulo (lago e mar), ponto a ponto ou círculo. */
   forma: FormaDaAgua
   /** A água escolhida (clique numa água com a ferramenta), ou `null`. */
@@ -54,6 +57,7 @@ interface FerramentaDaAgua {
   setCor: (cor: string, corPronta: CorPronta | null) => void
   setLargura: (largura: number) => void
   setAjuste: (qual: 'velocidade' | 'ondas' | 'espuma', valor: number) => void
+  setMato: (mato: MatoDaBeira) => void
   setForma: (forma: FormaDaAgua) => void
   escolher: (id: string | null) => void
   setPincel: (pincel: PincelDaAgua | null) => void
@@ -103,6 +107,7 @@ export const useFerramentaDaAgua = create<FerramentaDaAgua>((set, get) => ({
     else if (qual === 'ondas') set({ ondas: v })
     else set({ espuma: v })
   },
+  setMato: (mato) => set({ mato }),
   setForma: (forma) => set({ forma }),
   // Escolher outra água volta às bolinhas: o pincel de antes não pinta a água nova sem o mestre pedir.
   escolher: (id) => set(id === get().escolhida ? { escolhida: id } : { escolhida: id, pincel: null }),

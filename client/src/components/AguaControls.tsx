@@ -18,8 +18,10 @@ import {
   type Liquido,
 } from '../lib/agua/dados'
 import { mapaDoPiso } from '../lib/pisos'
+import { escolhaParaGravar, matoDaAguaNova, matoQueVale, motivoSemMato } from '../regras/bordas/escolhaDoMato'
 import { Toggle } from './Toggle'
 import { MovidaPor } from './aoAcionar/MovidaPor'
+import { MatoDaBeiraControls } from './bordas/MatoDaBeiraControls'
 
 /**
  * Painel da ferramenta ÁGUA (pedido de 12/11/2026, protótipo
@@ -34,6 +36,9 @@ import { MovidaPor } from './aoAcionar/MovidaPor'
  * A lava não tem espuma nem areia (some o deslizador e o pincel de areia), as
  * cores são as da lava e as "Ondas" viram "Borbulhas" (as bolhas que estouram,
  * também no rio). Ela nasce barrando a passagem.
+ *
+ * MATO NA BEIRA (24/12/2026): o último bloco, da próxima água ou da escolhida.
+ * A lava não o mostra: nada nasce na beira dela.
  */
 
 const TIPOS: readonly TipoDeAgua[] = ['rio', 'lago', 'mar']
@@ -225,6 +230,7 @@ function Medidas(props: {
 }
 
 const AREIA_SOZINHA = 'O mar ganha areia sozinho na beira, menos junto de sala, de chão liso e na borda do mapa.'
+const ESGOTO_SEM_MATO = 'A água de esgoto nasce sem mato. Ligue aqui se quiser.'
 const LAVA_BARRA = 'A lava nasce com "Barra a passagem" ligada.'
 
 const DICA_DAS_BOLINHAS = 'Arraste uma bolinha para mudar a forma. Arraste a linha para criar outra. Alt+clique tira. Arraste por dentro para mover tudo.'
@@ -408,6 +414,7 @@ function AguaEscolhida({ agua, todas }: { agua: Agua; todas: readonly Agua[] }) 
   const escolher = useFerramentaDaAgua((s) => s.escolher)
   const pincel = useFerramentaDaAgua((s) => s.pincel)
   const setPincel = useFerramentaDaAgua((s) => s.setPincel)
+  const bordas = useMapStore((s) => s.map.bordas)
   const nome = nomeDaAgua(agua, todas)
   const liquido = liquidoDa(agua)
   const lava = liquido === 'lava'
@@ -472,6 +479,14 @@ function AguaEscolhida({ agua, todas }: { agua: Agua; todas: readonly Agua[] }) 
         onLargura={(v) => mudarAgua(agua.id, { largura: v }, 'largura')}
         onAjuste={(qual, v) => mudarAgua(agua.id, qual === 'velocidade' ? { velocidade: v } : qual === 'ondas' ? { ondas: v } : { espuma: v }, qual)}
       />
+      {!lava && (
+        <MatoDaBeiraControls
+          mato={matoQueVale(bordas, agua.mato)}
+          deQuem="agua"
+          motivo={motivoSemMato(agua)}
+          aoMudar={(mato, arrastando) => mudarAgua(agua.id, { mato: escolhaParaGravar(bordas, mato) }, arrastando ? 'mato' : undefined)}
+        />
+      )}
       <div className="lb-section__row">
         <button type="button" className="lb-btn" onClick={() => escolher(null)}>
           Soltar
@@ -495,6 +510,7 @@ function AguaEscolhida({ agua, todas }: { agua: Agua; todas: readonly Agua[] }) 
 export function AguaControls() {
   const f = useFerramentaDaAgua()
   const todas = useMapStore((s) => mapaDoPiso(s.map, s.pisoAtivo).aguas ?? NENHUMA)
+  const bordas = useMapStore((s) => s.map.bordas)
   const escolhida = f.escolhida === null ? undefined : todas.find((a) => a.id === f.escolhida)
   // Com uma água escolhida, só ela (dono, 09/12/2026: "quando eu selecionar deveria aparecer só o selecionado");
   // a lista "Águas desta cena" fica para quando nenhuma está escolhida.
@@ -549,6 +565,14 @@ export function AguaControls() {
           onLargura={f.setLargura}
           onAjuste={f.setAjuste}
         />
+        {!lava && (
+          <MatoDaBeiraControls
+            mato={matoDaAguaNova(bordas, f.mato, f.corPronta)}
+            deQuem="proxima"
+            nota={f.mato === undefined && f.corPronta === 'esgoto' && matoQueVale(bordas, undefined) !== null ? ESGOTO_SEM_MATO : undefined}
+            aoMudar={f.setMato}
+          />
+        )}
         <p className="lb-field__hint">Clique numa água para escolher e mexer nela: forma, cor e "Barra a passagem".</p>
       </section>
       <AguasDaCena todas={todas} />

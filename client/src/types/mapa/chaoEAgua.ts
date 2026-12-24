@@ -1,5 +1,6 @@
 /** O chão (peças, ruído, estilo) e a água com o recorte e a areia (saíram do `types/map.ts`, Fase 3). */
 
+import type { MatoDaBeira } from './bordas'
 import type { NaCamada, PlayerSecret } from './camadas'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
@@ -97,6 +98,8 @@ export interface FloorPiece extends NoPiso, NaCamada {
    * como toda peça de antes.
    */
   soPintura?: true
+  /** O mato na beira só desta trilha. Só do mestre. Ausente = o da cena. */
+  mato?: MatoDaBeira
 }
 
 /** ÁGUA (`lib/agua/`): o rio é um traço; o lago e o mar, áreas fechadas. */
@@ -245,6 +248,8 @@ export interface Agua extends PlayerSecret, NoPiso {
   anel?: true
   /** Só lago: a SALA QUE INUNDA (6a, 15/12/2026). Ausente = a água de sempre. O app de antes do formato 3 perde o campo ao gravar. */
   enchente?: EnchenteDaAgua
+  /** O mato na beira só desta água. Só do mestre. Ausente = o da cena. */
+  mato?: MatoDaBeira
   /** SÓ NO RECORTE DO JOGADOR: a água cortada ao que ele conhece. */
   recorte?: RecorteDaAgua
 }
