@@ -78,8 +78,8 @@ function casa(nome: string, W: number, H: number, entrada: { lado: Lado; pos: nu
   const daPorta = (l + MARGEM) * colunas + c + MARGEM
   // As duas linhas de parede alinhadas aos batentes, como a tela as manda (`vaoDaPorta.ts`).
   const passo = lado === 'norte' || lado === 'sul' ? 1 : colunas
-  const noVao = [arestaDaGrade(colunas, daPorta - passo, daPorta), arestaDaGrade(colunas, daPorta, daPorta + passo)]
-  return { nome, grade: { colunas, linhas, dentro }, entrada: { casa: daPorta, lado, noVao }, epoca, padrao, W, H }
+  const naBeirada = [arestaDaGrade(colunas, daPorta - passo, daPorta), arestaDaGrade(colunas, daPorta, daPorta + passo)]
+  return { nome, grade: { colunas, linhas, dentro }, entrada: { casa: daPorta, lado, naBeirada }, epoca, padrao, W, H }
 }
 
 interface Falhas {

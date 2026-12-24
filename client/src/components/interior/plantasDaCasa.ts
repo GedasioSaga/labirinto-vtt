@@ -1,7 +1,7 @@
 import { comodosDaCasa } from '../../regras/interior/aplicar'
 import type { ListasDeFora } from '../../regras/interior/citados'
 import { gradeDaSala, noPoligono, type GradeDaSala } from '../../regras/interior/gradeDaSala'
-import { arestasNoVaoDasPortas } from '../../regras/interior/planta/vaoDaPorta'
+import { arestasDasPortas } from '../../regras/interior/planta/vaoDaPorta'
 import type { EntradaDaPlanta } from '../../regras/interior/planta/gerador'
 import { opcoesDaPlanta } from '../../regras/interior/planta/limitesDaPlanta'
 import { programaDaCasa, type TipoDeCasa } from '../../regras/interior/planta/programa'
@@ -96,7 +96,7 @@ export function casaDaPlanta(map: MapData, salaId: string, fora?: ListasDeFora):
     base,
     grade,
     casas,
-    entrada: principal === undefined || lado === undefined ? null : { casa: principal.ancora, lado, noVao: arestasNoVaoDasPortas(grade) },
+    entrada: principal === undefined || lado === undefined ? null : { casa: principal.ancora, lado, ...arestasDasPortas(grade) },
     retangular: casas > 0 && largura * altura === casas,
     grande: casas >= o.casasParaAPlanta && Math.min(largura, altura) >= o.menorLadoDaPlanta,
   }
@@ -184,5 +184,5 @@ export function novaChaveDaPlanta(salaId: string): string {
  */
 export function assinaturaDaCasa(casa: CasaDaPlanta): string {
   const { grade, entrada } = casa
-  return `${grade.colunas}x${grade.linhas}:${grade.dentro.join('')}:${entrada === null ? '-' : `${entrada.casa}${entrada.lado}:${(entrada.noVao ?? []).join(',')}`}`
+  return `${grade.colunas}x${grade.linhas}:${grade.dentro.join('')}:${entrada === null ? '-' : `${entrada.casa}${entrada.lado}:${[...(entrada.noVao ?? []), '|', ...(entrada.naBeirada ?? [])].join(',')}`}`
 }

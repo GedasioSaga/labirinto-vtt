@@ -67,9 +67,10 @@ export function pedidoDoFio(dado: unknown): PedidoDasPlantas | null {
   if (lado === undefined || tipo === undefined || epoca === undefined || padrao === undefined) return null
   if (!ehNumeroFinito(colunas) || !ehNumeroFinito(linhas) || !ehNumeroFinito(casas) || !ehNumeroFinito(vez) || !ehNumeroFinito(casa)) return null
   if (dado.dentro.length !== colunas * linhas) return null
-  const { noVao } = dado.entrada
+  const { noVao, naBeirada } = dado.entrada
   if (noVao !== undefined && !ehListaDeNumeros(noVao)) return null
-  return { colunas, linhas, dentro: dado.dentro, entrada: { casa, lado, noVao }, tipo, epoca, padrao, casas, vez }
+  if (naBeirada !== undefined && !ehListaDeNumeros(naBeirada)) return null
+  return { colunas, linhas, dentro: dado.dentro, entrada: { casa, lado, noVao, naBeirada }, tipo, epoca, padrao, casas, vez }
 }
 
 function ehComodoGerado(valor: unknown): boolean {

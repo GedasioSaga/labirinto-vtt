@@ -5,7 +5,7 @@ import { retangulo, salaDeProva } from '../salasDeProva.fixture'
 import { ladoDaPorta, portaPrincipal } from '../zonas'
 import { gerarPlantas, type PlantaGerada } from './gerador'
 import { programaDaCasa } from './programa'
-import { arestasNoVaoDasPortas } from './vaoDaPorta'
+import { arestasDasPortas } from './vaoDaPorta'
 
 /*
  * SEIS CASAS, E NUNCA NENHUMA (24/12/2026). As plantas oferecidas para a mesma casa eram quase todas a mesma: 14 de 345
@@ -32,7 +32,7 @@ function plantasDa({ W, H, porta, epoca, padrao }: Pedida): { plantas: readonly 
   const lado = grade === null || principal === undefined ? undefined : ladoDaPorta(grade, principal.ancora)
   const programa = programaDaCasa('familia', epoca, padrao, Math.floor(W) * Math.floor(H))
   if (grade === null || principal === undefined || lado === undefined || programa === null) throw new Error(`casa sem grade: ${W}x${H}`)
-  const { plantas } = gerarPlantas(grade, { entrada: { casa: principal.ancora, lado, noVao: arestasNoVaoDasPortas(grade) }, programa, vez: 1 })
+  const { plantas } = gerarPlantas(grade, { entrada: { casa: principal.ancora, lado, ...arestasDasPortas(grade) }, programa, vez: 1 })
   return { plantas, colunas: grade.colunas, linhas: grade.linhas }
 }
 

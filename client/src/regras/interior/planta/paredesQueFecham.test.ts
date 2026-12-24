@@ -10,7 +10,7 @@ import { estadoDasParedes, fecharAsParedes, temFresta } from './fecharAsParedes'
 import { candidatasDaCasa, type PlantaGerada } from './gerador'
 import { paredesDaPlanta } from './paredes'
 import { programaDaCasa } from './programa'
-import { arestasNoVaoDasPortas } from './vaoDaPorta'
+import { arestasDasPortas } from './vaoDaPorta'
 
 /*
  * AS PAREDES FECHAM (24/12/2026; o dono: "as paredes elas não fecham, fica sempre aberto"). A casa do mapa quase nunca
@@ -63,13 +63,13 @@ function casaQuebrada(k: number): CasaQuebrada | null {
   const lado = ladoDaPorta(grade, principal.ancora)
   const programa = programaDaCasa('familia', EPOCAS[k % 2], PADROES[k % 3], grade.dentro.reduce((n, v) => n + v, 0))
   if (lado === undefined || programa === null) return null
-  const { candidatas } = candidatasDaCasa(grade, { entrada: { casa: principal.ancora, lado, noVao: arestasNoVaoDasPortas(grade) }, programa, vez: 1 + (k % 5), estrategias: ['corredorReto'] })
+  const { candidatas } = candidatasDaCasa(grade, { entrada: { casa: principal.ancora, lado, ...arestasDasPortas(grade) }, programa, vez: 1 + (k % 5), estrategias: ['corredorReto'] })
   const planta = candidatas[0]
   if (planta === undefined) return null
   let n = 0
   const { paredes } = paredesDaPlanta(grade, planta, sala.salaId, () => `planta-${(n += 1)}`)
   const daRua = sala.mapa.walls.filter((w) => w.door !== null)
-  const noVao = candidatas.reduce((soma, c) => soma + paredesDaPlanta(grade, c, sala.salaId, () => 'candidata').paredes.flatMap((w) => [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]).filter((p) => daRua.some((d) => noVaoDe(p, d))).length, 0)
+  const noVao = candidatas.filter((c) => c.naBeirada !== true).reduce((soma, c) => soma + paredesDaPlanta(grade, c, sala.salaId, () => 'candidata').paredes.flatMap((w) => [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]).filter((p) => daRua.some((d) => noVaoDe(p, d))).length, 0)
   return { nome: sala.nome, mapa: sala.mapa, grade, planta, noVao, walls: [...sala.mapa.walls, ...paredes] }
 }
 
