@@ -5,7 +5,8 @@ import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { padraoDoJogo } from '../../minigames/registro'
 import { estatuasPadrao } from '../../puzzles/estatuas/estatuas'
-import type { MapData, Prop, Region, Token, TipoMobilia } from '../../types/map'
+import { linhaDoCitado } from '../../components/interior/rotulosDoInterior'
+import type { AutomacaoDoAcionavel, EfeitoDaAutomacao, MapData, Pin, Prop, Region, TipoDeEfeito, Token, TipoMobilia } from '../../types/map'
 import type { Desafio } from '../../types/mapa/desafios'
 import type { LinhaDoDia } from '../../types/mapa/diaDaFicha'
 import { mobiliarSala, type PedidoDoInterior } from './aplicar'
@@ -120,6 +121,49 @@ describe('Trocar seguro: o que o mestre deu ao objeto o segura', () => {
     expect(troca.tirados).toEqual(['liso', 'desligado'])
     expect(troca.ficaram.map((f) => [f.propId, f.motivos])).toEqual(casos.map((c) => [c.bau.id, [c.campo]]))
     for (const c of casos) expect(troca.map.props.find((p) => p.id === c.bau.id), c.campo).toEqual(c.bau)
+  })
+})
+
+// O ALVO DA AUTOMAÇÃO (24/12/2026, segunda conferência): a manivela, o baú e o ralo que outra alavanca move não têm campo
+// nenhum do mestre, e o Trocar os apagava sem aviso. A tabela tem os 13 tipos: efeito novo não compila sem entrar aqui.
+describe('Trocar seguro: o que outro acionável move fica', () => {
+  it('o alvo de cada tipo de efeito, de objeto e de pino, ligado ou não, fica e o aviso diz quem usa', () => {
+    const base = { ligado: false, alvo: 'alvo' }
+    const efeitos: Readonly<Record<TipoDeEfeito, EfeitoDaAutomacao>> = {
+      estado: { ...base, tipo: 'estado', valor: 'Aberta' },
+      nivel: { ...base, tipo: 'nivel', valor: 'alta' },
+      enchente: { ...base, tipo: 'enchente', valor: 'comecar' },
+      comporta: { ...base, tipo: 'comporta', valor: 'abrir' },
+      porta: { ...base, tipo: 'porta', valor: 'abrir' },
+      luz: { ...base, tipo: 'luz', valor: 'acender' },
+      perigo: { ...base, tipo: 'perigo', valor: 'por', perigo: 'vapor' },
+      gas: { ...base, tipo: 'gas', valor: 'ligar' },
+      esteira: { ...base, tipo: 'esteira', valor: 'avancar', rodadas: 1, cadaS: 1 },
+      relogio: { ...base, tipo: 'relogio', valor: 'comecar' },
+      avisar: { ...base, tipo: 'avisar', valor: 'sala', frase: 'Um estalo.' },
+      versao: { ...base, tipo: 'versao', valor: 'aberto' },
+      ralo: { ...base, tipo: 'ralo', valor: 'sugar' },
+    }
+    const doFuturo = Object.assign({ ...base, tipo: 'versao' as const, valor: 'aberto' }, { alvo: 'outro', tipoQueAindaVaiNascer: { alvos: ['alvo'] } })
+    const lista = (efeito: EfeitoDaAutomacao): AutomacaoDoAcionavel => ({ quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 0, efeitos: [efeito] })
+    const casa = (props: readonly Prop[], pins: readonly Pin[] = []): MapData => ({ ...mapaDaCasa(), tokens: [], desafios: [], props: [...props], pins: [...pins] })
+    const alvo = movel('alvo', 'bau', 1, 1)
+    const solto = movel('solto', 'bau', 3, 3)
+    // A alavanca mora no corredor, fora da sala trocada.
+    const alavanca = (efeito: EfeitoDaAutomacao): Prop => ({ ...movel('fora', 'manivelaDeValvula', 9, 1), playerLabel: 'Válvula do porão', automacao: lista(efeito) })
+
+    for (const [tipo, efeito] of [...Object.entries(efeitos), ['do futuro', doFuturo] as const]) {
+      const troca = trocarOsMoveis(casa([alvo, solto, alavanca(efeito)]), 'r-casa')
+      expect(troca.tirados, tipo).toEqual(['solto'])
+      expect(troca.ficaram.map(linhaDoCitado), tipo).toEqual(['a Válvula do porão usa ele (Baú)'])
+    }
+
+    const pino = { id: 'pino', kind: 'alavanca', x: 9 * GRADE, y: GRADE, description: '', nome: 'Grade do pátio', automacao: lista(efeitos.versao) } as Pin // o resto do pino não entra na conta
+    expect(trocarOsMoveis(casa([alvo, solto], [pino]), 'r-casa').ficaram.map(linhaDoCitado)).toEqual(['a alavanca Grade do pátio usa ele (Baú)'])
+    // O que o mestre deu ao móvel vem antes, e a alavanca que muda a si mesma não se cita.
+    const dela = { ...alavanca({ ...efeitos.versao, alvo: 'fora' }), x: 2 * GRADE, playerLabel: undefined }
+    const secreto = { ...alvo, secret: true }
+    expect(trocarOsMoveis(casa([secreto, dela], [{ ...pino, nome: undefined }]), 'r-casa').ficaram.map(linhaDoCitado)).toEqual(['estar oculto para os jogadores e a alavanca usa ele (Baú)', 'a automação (Manivela de válvula)'])
   })
 })
 

@@ -190,6 +190,8 @@ export function textoDaCitacao(c: Citacao): string {
       return `o desafio ${c.desafio}`
     case 'estatua':
       return `o puzzle ${c.desafio}`
+    case 'automacao':
+      return `${c.quem.artigo} ${c.quem.nome} usa ele`
     case 'jogoDeMesa':
       return `uma partida de ${c.jogo} aberta`
     case 'assento':
@@ -235,9 +237,15 @@ const NOME_DO_MOTIVO: Readonly<Record<string, string>> = {
 }
 const ALGO_QUE_VOCE_MUDOU = 'algo que você mudou nele'
 
-/** Uma linha do aviso: "a rotina de Bruna e o que tem dentro (Baú)". Quem cita primeiro, depois o que o mestre deu. */
+/**
+ * Uma linha do aviso: "a rotina de Bruna e o que tem dentro (Baú)". Quem cita primeiro, depois o que o mestre deu; o
+ * acionável que o move fecha a linha, porque "a alavanca usa ele" é frase inteira e no meio da lista se lia errado.
+ */
 export function linhaDoCitado(citado: CitadoQueFicou): string {
-  const porque = new Set([...citado.citacoes.map(textoDaCitacao), ...citado.motivos.map((campo) => NOME_DO_MOTIVO[campo] ?? ALGO_QUE_VOCE_MUDOU)])
+  const doAcionavel = citado.citacoes.filter((c) => c.tipo === 'automacao')
+  const deMais = citado.citacoes.filter((c) => c.tipo !== 'automacao')
+  const doMestre = citado.motivos.map((campo) => NOME_DO_MOTIVO[campo] ?? ALGO_QUE_VOCE_MUDOU)
+  const porque = new Set([...deMais.map(textoDaCitacao), ...doMestre, ...doAcionavel.map(textoDaCitacao)])
   return `${emLista([...porque])} (${nomeDoMovel(citado.tipo)})`
 }
 
