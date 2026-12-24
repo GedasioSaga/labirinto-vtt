@@ -51,11 +51,11 @@ export interface ContextoDasPistasEMapas {
   corParaColegas: (playerId: string, map: MapData) => string
   chatSceneUpdate: (clientId: string, playerId: string, world: HostWorld) => Outbound[]
   /** PRELÚDIO: a pista de um texto do Prelúdio pode ir a esta jogadora? (`preludioNaSessao.ts`) */
-  podeLerAPista: (playerId: string, source: string, world: HostWorld) => boolean
+  pistaComoElaLe: (playerId: string, source: string, entry: ClueEntry, world: HostWorld) => ClueEntry | null
 }
 
 export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
-  const { now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, revPorConexao, seedSentView, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate, podeLerAPista } = ctx
+  const { now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, revPorConexao, seedSentView, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate, pistaComoElaLe } = ctx
 
   /**
    * MINHAS PISTAS — o jogador abriu o cartão do pino. Só vale pino do ÚLTIMO
@@ -138,7 +138,8 @@ export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
     const target = peersOf(playerId, world).find((other) => other.name === msg.to)
     if (target === undefined || target.clientId === null) return refused
     // PRELÚDIO: a pista de um texto que o mestre só revelou a uma não passa a outra por aqui.
-    if (!podeLerAPista(target.playerId, shown.source, world)) return refused
+    const paraEla = pistaComoElaLe(target.playerId, shown.source, shown.entry, world)
+    if (paraEla === null) return refused
     const at = now()
     const last = lastClueShowAt.get(playerId)
     // Só chega aqui quem está na cena: o "espere" não conta nada que a lista de colegas já não conte.
@@ -146,7 +147,7 @@ export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
       return reply(clientId, { type: 'clue.show.result', to: msg.to, ok: false, reason: 'too_soon' })
     }
     lastClueShowAt.set(playerId, at)
-    const { title, text, image } = shown.entry
+    const { title, text, image } = paraEla
     const clue = rememberClue(target.playerId, shown.source, { title, text, image }, sender.name, shown.peca)
     // COLEÇÃO DE PISTAS: peça mostrada é peça juntada — soma na coleção do colega.
     const colecoes = rememberPiece(target.playerId, shown.peca, clue.id)

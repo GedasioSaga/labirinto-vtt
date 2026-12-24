@@ -1,5 +1,6 @@
+import type { FalaDoPino } from '../../types/cenarioEFalas'
 import type { Pin } from '../../types/map'
-import { falaComoElaLe, pinoComoElaLe, preludioEsconde, type LeitorDoPreludio, type VerbeteRevelado } from '../../regras/reveladoNoPino'
+import { falaComoElaLe, leONomeDe, pinoComoElaLe, preludioEsconde, type LeitorDoPreludio, type VerbeteRevelado } from '../../regras/reveladoNoPino'
 import { CLUE_TEXT_MAX_LENGTH, CLUE_TITLE_MAX_LENGTH } from '../../lib/clues'
 import type { PecaDeColecao } from '../../lib/colecao'
 import { VERBETE_NOME_MAX_LENGTH, VERBETE_TEXTO_MAX_LENGTH } from '../protocolo/limitesDoProtocolo'
@@ -23,7 +24,8 @@ import type { Outbound, PlayerStatus } from './tiposDosPedidos'
  *   empilhar cartões. A primeira lista da conexão também não abre nada: quem
  *   entra depois acha tudo no Caderno, em "O que vocês já sabem".
  * - Ocultar tira o cartão da lista, fecha o que estiver aberto e tira do
- *   caderno a pista do pino ligado que ela não pode mais ler.
+ *   caderno a pista do pino ligado que ela não pode mais ler (e só o nome de
+ *   quem disse, quando o texto continua à vista).
  */
 
 interface PistaGuardada {
@@ -55,7 +57,7 @@ function pinosLigados(pins: readonly Pin[]): ReadonlyMap<string, Pin> {
   if (prontos !== undefined) return prontos
   const ligados = new Map<string, Pin>()
   for (const pin of pins) {
-    if (pin.fonte !== undefined || pin.falas?.some((fala) => fala.fonte !== undefined) === true) ligados.set(pin.id, pin)
+    if (pin.fonte !== undefined || pin.falas?.some((fala) => fala.fonte !== undefined || fala.quemVerbeteId !== undefined) === true) ligados.set(pin.id, pin)
   }
   ligadosPorLista.set(pins, ligados)
   return ligados
@@ -69,31 +71,47 @@ export function criarPreludioNaSessao({ options, players, byClient, statusOf, cl
   const leitorPara = (playerId: string): LeitorDoPreludio | undefined => options.getPreludio?.()?.leitorDe(players.get(playerId)?.conta?.id ?? null)
   const leitorDaMesa = (): LeitorDoPreludio | undefined => options.getPreludio?.()?.leitorDe(null)
 
-  /** O pino da pista `source` (`pino|mapa|pino` ou `fala|mapa|pino|entrada`), se ela não pode mais lê-lo. */
-  const pinoEscondido = (source: string, world: HostWorld, leitor: LeitorDoPreludio | undefined): string | null => {
+  /** O pino da pista `source` (`pino|mapa|pino` ou `fala|mapa|pino|entrada`), se ele tem algo do Prelúdio, e a entrada dele. */
+  const donoDaPista = (source: string, world: HostWorld): { pin: Pin; fala?: FalaDoPino } | null => {
     const [de, mapId, pinId, falaId] = source.split('|')
     if ((de !== 'pino' && de !== 'fala') || mapId === undefined || pinId === undefined) return null
     const cena = allScenes(world).find((uma) => uma.map.id === mapId)
     const pin = cena === undefined ? undefined : pinosLigados(cena.map.pins).get(pinId)
     if (pin === undefined) return null
-    if (de === 'pino') return preludioEsconde(pin, leitor) ? pinId : null
-    const fala = pin.falas?.find((uma) => uma.id === falaId)
-    return fala !== undefined && falaComoElaLe(fala, leitor) === null ? pinId : null
+    return de === 'pino' ? { pin } : { pin, fala: pin.falas?.find((uma) => uma.id === falaId) }
   }
 
-  /** Tira do caderno dela o que o Prelúdio esconde agora. Devolve os pinos que saíram. */
-  const limparCaderno = (playerId: string, world: HostWorld): string[] => {
-    const caderno = cluebooks.get(playerId)
-    if (caderno === undefined || caderno.length === 0) return []
+  /**
+   * A pista guardada (o texto como foi dito) como ela pode lê-la AGORA: a mesma;
+   * sem quem disse, se o mestre ocultou o Personagem depois; `null` = o texto está oculto.
+   */
+  const pistaComoElaLe = (playerId: string, source: string, entry: ClueEntry, world: HostWorld): ClueEntry | null => {
+    const dono = donoDaPista(source, world)
+    if (dono === null) return entry
     const leitor = leitorPara(playerId)
+    const { pin, fala } = dono
+    if (fala === undefined) return source.startsWith('pino|') && preludioEsconde(pin, leitor) ? null : entry
+    if (falaComoElaLe(fala, leitor) === null) return null
+    if (fala.quemVerbeteId === undefined || leONomeDe(leitor, fala.quemVerbeteId)) return entry
+    // O título da fala é "Fala · Bento" (`pistaDaFala`): fica só a etiqueta, também na que uma colega mostrou, que não tem `quem`.
+    const [title = entry.title] = entry.title.split(' · ')
+    if (entry.quem === undefined && title === entry.title) return entry
+    const { quem: _oculto, ...semQuem } = entry
+    return { ...semQuem, title }
+  }
+
+  /** Põe o caderno dela em dia com o que o Prelúdio esconde agora: os pinos das pistas que saíram, e se algo mudou. */
+  const limparCaderno = (playerId: string, world: HostWorld): { sairam: string[]; mudou: boolean } => {
     const sairam: string[] = []
-    const ficam = caderno.filter(({ source }) => {
-      const pinId = pinoEscondido(source, world, leitor)
-      if (pinId !== null) sairam.push(pinId)
-      return pinId === null
+    const caderno = cluebooks.get(playerId) ?? []
+    const ficam = caderno.flatMap((pista) => {
+      const entry = pistaComoElaLe(playerId, pista.source, pista.entry, world)
+      if (entry === null) sairam.push(pista.source.split('|')[2] ?? '')
+      return entry === null ? [] : [entry === pista.entry ? pista : { ...pista, entry }]
     })
-    if (sairam.length > 0) cluebooks.set(playerId, ficam)
-    return sairam
+    const mudou = ficam.length !== caderno.length || ficam.some((pista, indice) => pista !== caderno[indice])
+    if (mudou) cluebooks.set(playerId, ficam)
+    return { sairam, mudou }
   }
 
   /**
@@ -147,8 +165,7 @@ export function criarPreludioNaSessao({ options, players, byClient, statusOf, cl
     pinoPara: (playerId: string, pin: Pin): Pin => pinoComoElaLe(pin, leitorPara(playerId)),
     /** O texto deste pino do mestre está oculto a ela? */
     preludioEscondeDe: (playerId: string, pin: Pin): boolean => preludioEsconde(pin, leitorPara(playerId)),
-    /** A pista guardada com esta `source` pode ir a esta jogadora? */
-    podeLerAPista: (playerId: string, source: string, world: HostWorld): boolean => pinoEscondido(source, world, leitorPara(playerId)) === null,
+    pistaComoElaLe,
     limparCaderno,
     /** Logo depois do `welcome`: a lista inteira, sem abrir cartão. */
     preludioNaEntrada: (clientId: string, playerId: string): Outbound[] => cartoesPara(clientId, playerId, [], true),
@@ -157,8 +174,8 @@ export function criarPreludioNaSessao({ options, players, byClient, statusOf, cl
       const outbound: Outbound[] = []
       for (const [clientId, playerId] of byClient) {
         if (statusOf(playerId) !== 'playing') continue
-        const fechar = limparCaderno(playerId, world)
-        if (fechar.length > 0) outbound.push({ clientId, msg: { type: 'clues.book', clues: (cluebooks.get(playerId) ?? []).map((item) => ({ ...item.entry })) } })
+        const { sairam: fechar, mudou } = limparCaderno(playerId, world)
+        if (mudou) outbound.push({ clientId, msg: { type: 'clues.book', clues: (cluebooks.get(playerId) ?? []).map((item) => ({ ...item.entry })) } })
         outbound.push(...cartoesPara(clientId, playerId, fechar, false))
       }
       return outbound

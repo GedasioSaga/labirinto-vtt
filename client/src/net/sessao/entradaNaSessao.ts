@@ -48,7 +48,7 @@ const NO_SEAT_OPTIONS_KEY = '[]'
 
 export interface ContextoDaEntrada {
   /** PRELÚDIO: tira do caderno dela o que foi ocultado; os cartões que ela já pode ler (`preludioNaSessao.ts`). */
-  limparCaderno: (playerId: string, world: HostWorld) => string[]
+  limparCaderno: (playerId: string, world: HostWorld) => { sairam: string[]; mudou: boolean }
   preludioNaEntrada: (clientId: string, playerId: string) => Outbound[]
   options: HostSessionOptions
   now: () => number

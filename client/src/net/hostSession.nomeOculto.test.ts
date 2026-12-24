@@ -75,3 +75,20 @@ it('"?" de antes, sem a ligação: o nome igual ao do verbete da fala ligada é 
   expect(fora).not.toContain('ISCA')
   expect(fora).toContain('Beco do Gato')
 })
+
+it('quem diz, ocultado depois de a fala ser dita, sai do caderno na hora e não volta ao reconectar; o que foi dito fica', () => {
+  const dela: Pin = { ...CRU, kind: 'interrogacao', falas: [{ id: 'f1', etiqueta: 'Fala', texto: 'O poço secou.', quem: 'ISCA-NOME', quemVerbeteId: VERBETE.id }] }
+  const { fio, dizer, voltar, revelarONome } = mesa([dela])
+  revelarONome('todos')
+  fio()
+  expect(dizer('p1', 'f1')).toContain('ISCA-NOME')
+
+  revelarONome(null)
+  const ocultado = fio()
+  expect(ocultado).not.toContain('ISCA')
+  expect(ocultado).toContain('"clues.book"')
+  const volta = voltar()
+  expect(volta).not.toContain('ISCA')
+  expect(volta).toContain('"title":"Fala"')
+  expect(volta).toContain('O poço secou.')
+})

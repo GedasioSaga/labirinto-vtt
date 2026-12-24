@@ -230,7 +230,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const { vistaDoPredioPara } = criarVistaDoPredioNoHost({ enviadas: vistasEnviadas, existingMemory, ownership, secretReveals, comporRetrato: options.comporRetrato })
 
   // PRELÚDIO NA SESSÃO (sessao/preludioNaSessao.ts): uma regra só para o que é de um verbete. Antes de todo recorte.
-  const { leitorPara, leitorDaMesa, pinoPara, preludioEscondeDe, podeLerAPista, limparCaderno, preludioNaEntrada, syncPreludio } = criarPreludioNaSessao({
+  const { leitorPara, leitorDaMesa, pinoPara, preludioEscondeDe, pistaComoElaLe, limparCaderno, preludioNaEntrada, syncPreludio } = criarPreludioNaSessao({
     options, players, byClient, statusOf, cluebooks, enviados: porJogador.registrar('conexao', new Map()),
   })
 
@@ -524,7 +524,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleMapShare,
     handleRouteShow,
   } = criarPistasEMapasNaSessao({
-    podeLerAPista,
+    pistaComoElaLe,
     now,
     players,
     byClient,
