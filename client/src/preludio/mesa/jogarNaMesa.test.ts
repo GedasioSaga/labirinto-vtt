@@ -5,6 +5,12 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { IndiceDoPreparo, Verbete } from '../../lib/preparo/tipos'
 
+vi.mock('@tauri-apps/plugin-fs', () => ({ exists: async () => false, readTextFile: async () => '' }))
+vi.mock('@tauri-apps/api/path', () => ({ appDataDir: async () => 'C:/appdata', join: async (...partes: string[]) => partes.join('/') }))
+
+/** `map_ruim` está no disco, mas o arquivo dele não abre. */
+const MAPAS = ['map_cais', 'map_torre', 'map_ruim'].map((id) => ({ id, name: id, path: `C:/appdata/maps/${id}/map.json`, ...(id === 'map_ruim' ? { damaged: true } : {}) }))
+
 let noDisco: IndiceDoPreparo = { formato: 1, campanhas: [], extras: {} }
 
 vi.mock('../../lib/preparo/disco', () => ({
@@ -19,11 +25,13 @@ vi.mock('../../lib/preparo/disco', () => ({
 vi.mock('../midia', () => ({ prepararMidia: vi.fn(async () => null) }))
 vi.mock('../../lib/mapFileIO', () => ({
   defaultMapsDir: async () => 'C:/appdata/maps',
-  listSavedMaps: vi.fn(async () => ['map_cais', 'map_torre'].map((id) => ({ id, name: id, path: `C:/appdata/maps/${id}/map.json` }))),
+  loadMapFromDisk: vi.fn(),
+  listSavedMaps: vi.fn(async () => MAPAS),
 }))
 
 const { usePreludio } = await import('../estado/preludio')
 const { verbeteNovo } = await import('../../lib/preparo/enciclopedia')
+const { useMesaNaJanela, porNoMapa } = await import('../janela/mesaNaJanela')
 const { usePerguntaDaMesa } = await import('./perguntas')
 const { definirAberturaNaMesa } = await import('./ponte')
 const { jogarNaMesa } = await import('./jogarNaMesa')
@@ -62,7 +70,7 @@ it('com cena ligada abre a primeira que existe; sem, pergunta qual, liga e abre;
   expect(await jogando).toBeNull()
   expect([loja().emJogo, loja().verbetes.get('s1')?.liga?.cenas, abertas.length]).toEqual([null, [], 1])
 
-  // Escolheu a Torre, mas outro mapa tem trabalho não salvo e o mestre prefere não abrir: a sessão não fica em jogo.
+  // Escolheu a Torre, mas outro mapa tem trabalho não salvo e o mestre prefere não abrir: nem em jogo, nem ligada.
   jogando = jogarNaMesa(vazia, { t: 'sem-mapa' })
   const qual = await pergunta()
   if (qual?.t === 'qual-mapa') qual.responder({ chave: 'map_torre', sceneId: 'cn-1' })
@@ -70,7 +78,27 @@ it('com cena ligada abre a primeira que existe; sem, pergunta qual, liga e abre;
   naoSalvo?.responder(null)
   expect(await jogando).toBeNull()
   expect(loja().emJogo).toBeNull()
-  expect(loja().verbetes.get('s1')?.liga?.cenas).toEqual([{ chave: 'map_torre', sceneId: 'cn-1' }])
+  expect([loja().verbetes.get('s1')?.liga?.cenas, loja().sessoesDosMapas.get('map_torre')]).toEqual([[], undefined])
+  definirAberturaNaMesa(null)
+})
+
+it('mapa ligado danificado ou apagado: Jogar e Pôr no mapa perguntam e dizem por quê; o mapa que não abriu não deixa a sessão em jogo', async () => {
+  definirAberturaNaMesa(async () => ({ t: 'falhou', motivo: 'O disco recusou.' }))
+  let indo: Promise<unknown> = jogarNaMesa(sessaoCom([{ chave: 'map_ruim', sceneId: '' }]), { t: 'sem-mapa' })
+  let qual = await pergunta()
+  expect(qual).toMatchObject({ t: 'qual-mapa', descricao: expect.stringContaining('está danificado e não abre') })
+  if (qual?.t === 'qual-mapa') qual.responder(CENA)
+  expect(await indo).toBeNull()
+  expect([loja().emJogo, loja().verbetes.get('s1')?.liga?.cenas]).toEqual([null, [{ chave: 'map_ruim', sceneId: '' }]])
+
+  sessaoCom([{ chave: 'map_sumiu', sceneId: '' }])
+  usePreludio.setState({ lugar: { secao: 'sessoes', sessaoId: 's1' } })
+  useMesaNaJanela.setState({ estado: null })
+  indo = porNoMapa({ verbeteId: 'vb1', formaId: 'f1', secaoId: 'c1' }, 'exclamacao')
+  qual = await pergunta()
+  expect(qual).toMatchObject({ t: 'qual-mapa', descricao: expect.stringMatching(/não existe mais.*espera o seu clique/) })
+  qual?.responder(null)
+  await indo
   definirAberturaNaMesa(null)
 })
 
@@ -78,6 +106,7 @@ it('outro mapa com trabalho não salvo: nada muda sem a resposta, "salvar" grava
   const passos: string[] = []
   let grava = true
   const ponte = {
+    noEditor: () => true,
     caminhoAberto: () => 'C:/appdata/maps/map_torre/map.json',
     comTrabalhoNaoSalvo: () => 'Torre',
     salvar: async () => {
