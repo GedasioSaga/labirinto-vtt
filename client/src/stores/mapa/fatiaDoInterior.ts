@@ -32,6 +32,7 @@ import {
   type PlantaNaCasa,
   type PlantaTirada,
 } from './plantaNaCasa'
+import type { PlantaGerada } from '../../regras/interior/planta/gerador'
 
 /** O que a tela recebe de cada sala mobiliada (o mapa fica na store). */
 export type ResultadoDaEscolha = Omit<ResultadoDoInterior, 'map'>
