@@ -63,8 +63,8 @@ function cartoesDoMestre(convites: readonly ConviteNoMestre[]): Array<ConviteNoM
   })
 }
 
-function desafiar(propId: string, jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida): void {
-  const resultado = ponteDoJogoDeMesa()?.desafiarNaMesa(propId, jogo, convidados, opcoes) ?? null
+function desafiar(propId: string, jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida, robos?: number): void {
+  const resultado = ponteDoJogoDeMesa()?.desafiarNaMesa(propId, jogo, convidados, opcoes, robos) ?? null
   // Recusa ou sala fechada: o cartão fecha, e o "Jogar nesta mesa" de novo traz quem está na cena agora.
   useJogoDeMesaDoMestreStore.getState().escolher(null)
   if (resultado === null) avisar(TEXTO_SEM_SALA)
@@ -126,7 +126,8 @@ export function JogoDeMesaDoMestre() {
               convidaveis={escolha.convidaveis}
               mestre={escolha.mestre}
               eu={NOME_DO_MESTRE_NA_MESA}
-              onDesafiar={(jogo, convidados, opcoes) => desafiar(escolha.propId, jogo, convidados, opcoes)}
+              souMestre
+              onDesafiar={(jogo, convidados, opcoes, robos) => desafiar(escolha.propId, jogo, convidados, opcoes, robos)}
               onCancelar={() => useJogoDeMesaDoMestreStore.getState().escolher(null)}
             />
           )}
@@ -138,8 +139,9 @@ export function JogoDeMesaDoMestre() {
               nomes={c.nomes}
               lugar={c.lugar}
               opcoes={c.opcoes}
-              respostas={c.nomes.length > 2 ? c.respostas : undefined}
-              onComecar={c.nomes.length > 2 && c.podeComecar ? () => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, true)) : undefined}
+              robos={c.robos}
+              respostas={c.decide ? c.respostas : undefined}
+              onComecar={c.decide && c.podeComecar ? () => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, true)) : undefined}
               soCom={c.soCom}
               onJogarCom={(lugar) => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, true, [lugar]))}
               onChamar={c.podeChamar === true ? (ref) => comPonte((ponte) => ponte.chamarParaConviteDeMesa(c.convite, ref)) : undefined}

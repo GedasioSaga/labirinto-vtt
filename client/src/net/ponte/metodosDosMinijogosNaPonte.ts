@@ -178,8 +178,8 @@ export function criarMetodosDosMinijogosNaPonte(ctx: ContextoDosMinijogosDoMestr
       return session === null ? null : session.ofertaDaMesa(propId, world())
     },
 
-    desafiarNaMesa(propId, jogo, convidados, opcoes) {
-      return comandoDaMesaDeJogo((room) => room.desafiarNaMesa(propId, jogo, convidados, world(), opcoes))?.desafio ?? null
+    desafiarNaMesa(propId, jogo, convidados, opcoes, robos) {
+      return comandoDaMesaDeJogo((room) => room.desafiarNaMesa(propId, jogo, convidados, world(), opcoes, robos))?.desafio ?? null
     },
 
     responderConviteDeMesa(convite, aceito, com) {

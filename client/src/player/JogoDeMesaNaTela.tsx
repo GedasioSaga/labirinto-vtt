@@ -19,7 +19,7 @@ export type { ConversaNaPartida } from './seloDoChat'
 
 export interface AcoesDoJogoDeMesa {
   assistirMesaDeJogo(propId: string): boolean
-  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida): boolean
+  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida, robos?: number): boolean
   cancelarConviteDeMesa(convite: string): boolean
   responderConviteDeMesa(convite: string, aceito: boolean, com?: number[]): boolean
   chamarParaConviteDeMesa(convite: string, ref?: string): boolean
@@ -109,6 +109,7 @@ export function JogoDeMesaNaTela({ jogo: j, eu, acoes, conversa }: { jogo: JogoD
               nomes={c.nomes}
               lugar={c.lugar}
               opcoes={c.opcoes}
+              robos={c.robos}
               respostas={c.respostas}
               onComecar={c.podeComecar === true ? () => acoes.responderConviteDeMesa(c.convite, true) : undefined}
               soCom={c.soCom}
@@ -140,7 +141,7 @@ export function JogoDeMesaNaTela({ jogo: j, eu, acoes, conversa }: { jogo: JogoD
               convidaveis={mesa.convidaveis}
               mestre={mesa.mestre}
               eu={eu}
-              onDesafiar={(jogo, convidados, opcoes) => acoes.desafiarNaMesa(mesa.propId, jogo, convidados, opcoes)}
+              onDesafiar={(jogo, convidados, opcoes, robos) => acoes.desafiarNaMesa(mesa.propId, jogo, convidados, opcoes, robos)}
               onCancelar={() => acoes.fecharEscolhaDeMesa()}
             />
           )}

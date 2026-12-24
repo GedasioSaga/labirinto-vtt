@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { blackjack, OPCOES_DO_BLACKJACK } from '../../lib/jogosDeMesa/blackjack'
 import { domino } from '../../lib/jogosDeMesa/domino'
 import type { IdDoJogo, OpcaoDoJogo, OpcoesDaPartida, Resultado } from '../../lib/jogosDeMesa/index'
 import { OPCOES_DO_TRUCO, truco } from '../../lib/jogosDeMesa/truco'
@@ -53,10 +54,21 @@ export function juntarNomes(lista: readonly string[]): string {
   return `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`
 }
 
-export const NOME_DO_JOGO: Record<IdDoJogo, string> = { xadrez: 'Xadrez', damas: 'Damas', domino: 'Dominó', uno: 'Uno', truco: 'Truco' }
+export const NOME_DO_JOGO: Record<IdDoJogo, string> = { xadrez: 'Xadrez', damas: 'Damas', domino: 'Dominó', uno: 'Uno', truco: 'Truco', blackjack: 'Blackjack' }
 
 /** As regras da casa que quem desafia liga e desliga; jogo fora daqui não tem nenhuma. */
-export const OPCOES_DO_JOGO: Partial<Record<IdDoJogo, readonly OpcaoDoJogo[]>> = { uno: OPCOES_DO_UNO, truco: OPCOES_DO_TRUCO }
+export const OPCOES_DO_JOGO: Partial<Record<IdDoJogo, readonly OpcaoDoJogo[]>> = { uno: OPCOES_DO_UNO, truco: OPCOES_DO_TRUCO, blackjack: OPCOES_DO_BLACKJACK }
+
+/** O jogo com muitas regras mostra as primeiras, e o resto fica em "Mais regras da casa"; no convite, só as principais e as que fogem do comum. */
+export const REGRAS_PRINCIPAIS: Partial<Record<IdDoJogo, number>> = { blackjack: 2 }
+
+/** Os jogos em que um robô completa a mesa. */
+export const TEM_ROBO: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(blackjack.robo === undefined ? [] : ['blackjack'])
+
+const CABEM: Partial<Record<IdDoJogo, (lugares: number, opcoes: OpcoesDaPartida) => boolean>> = { blackjack: blackjack.cabem }
+
+/** O número cabe com estas regras? O mestre na banca não conta entre os jogadores. */
+export const cabemNoJogo = (jogo: IdDoJogo, lugares: number, opcoes: OpcoesDaPartida): boolean => CABEM[jogo]?.(lugares, opcoes) ?? true
 
 const DUPLAS_COM: Partial<Record<IdDoJogo, readonly number[]>> = { domino: domino.duplasCom, truco: truco.duplasCom }
 
@@ -72,6 +84,16 @@ export function jogaEmDupla(jogo: IdDoJogo, pessoas: number): boolean {
 export function textoDasRegras(jogo: IdDoJogo, opcoes: OpcoesDaPartida | undefined): string {
   const lista = OPCOES_DO_JOGO[jogo]
   if (lista === undefined || opcoes === undefined) return ''
+  const principais = REGRAS_PRINCIPAIS[jogo]
+  if (principais !== undefined) {
+    return lista
+      .flatMap((o, i) => {
+        const valor = opcoes[o.id] ?? o.padrao
+        if (i >= principais && valor === o.padrao) return []
+        return [`${o.nome}: ${o.escolhas === undefined ? (valor === 1 ? 'sim' : 'não') : (o.escolhas[valor] ?? '')}`]
+      })
+      .join('; ')
+  }
   const partida = lista.flatMap((o) => o.escolhas?.[opcoes[o.id] ?? o.padrao] ?? [])
   const ligadas = lista.filter((o) => o.escolhas === undefined && (opcoes[o.id] ?? o.padrao) === 1).map((o) => o.nome)
   return [...partida, ...ligadas].join('; ')
@@ -104,6 +126,7 @@ export function textoDasRespostas(nomes: readonly string[], respostas: readonly 
 export function tituloDoResultado(r: Resultado, nomes: readonly string[], lugar: number | null): string {
   if (r.empate) return 'Empate'
   if (lugar !== null && r.vencedores.includes(lugar)) return r.vencedores.length > 1 ? 'Sua dupla venceu' : 'Você venceu'
+  if (r.vencedores.length === 0) return 'A banca venceu'
   const quem = r.vencedores.map((l) => nomeDoLugar(nomes, l))
   return juntarNomes(quem) + (quem.length > 1 ? ' venceram' : ' venceu')
 }
@@ -154,8 +177,8 @@ export function BlocoDaVez({ vez, nomes, lugar }: { vez: number | null; nomes: r
  * Cartão de fim sobre o tabuleiro: quem venceu, o motivo do motor e os pontos
  * de cada um (`dosPontos` diz do que são: no dominó, os que ficaram na mão). "Ver a mesa" some com o cartão só nesta tela.
  */
-export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly string[]; lugar: number | null; onFechar?: () => void; dosPontos?: string; unidade?: readonly [string, string] }) {
-  const { resultado, nomes, lugar, onFechar, dosPontos = ' na mão', unidade: [um, varios] = ['ponto', 'pontos'] } = props
+export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly string[]; lugar: number | null; onFechar?: () => void; dosPontos?: string; unidade?: readonly [string, string]; textoDosPontos?: (pontos: number) => string }) {
+  const { resultado, nomes, lugar, onFechar, dosPontos = ' na mão', unidade: [um, varios] = ['ponto', 'pontos'], textoDosPontos = (pontos) => plural(pontos, um, varios) + dosPontos } = props
   const [dispensado, setDispensado] = useState(false)
   const camada = useRef<HTMLDivElement>(null)
   const cartao = useRef<HTMLDivElement>(null)
@@ -181,7 +204,7 @@ export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly strin
               {resultado.pontos.map((pontos, l) => (
                 <tr key={l} className={classes(resultado.vencedores.includes(l) && 'jm-venceu')}>
                   <td>{nomeDoLugar(nomes, l)}</td>
-                  <td>{plural(pontos, um, varios)}{dosPontos}</td>
+                  <td>{textoDosPontos(pontos)}</td>
                 </tr>
               ))}
             </tbody>

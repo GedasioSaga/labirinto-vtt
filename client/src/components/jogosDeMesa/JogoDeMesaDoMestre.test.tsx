@@ -50,6 +50,7 @@ function ligarPonte() {
     ofertaDaMesa: vi.fn<PonteDoJogoDeMesa['ofertaDaMesa']>(() => OFERTA),
     desafiarNaMesa: vi.fn<PonteDoJogoDeMesa['desafiarNaMesa']>(() => ({ ok: true, convite: 'c1' })),
     responderConviteDeMesa: vi.fn<PonteDoJogoDeMesa['responderConviteDeMesa']>(),
+    chamarParaConviteDeMesa: vi.fn<PonteDoJogoDeMesa['chamarParaConviteDeMesa']>(),
     jogarNaMesa: vi.fn<PonteDoJogoDeMesa['jogarNaMesa']>(),
     desistirNaMesa: vi.fn<PonteDoJogoDeMesa['desistirNaMesa']>(),
     encerrarPartidaDeMesa: vi.fn<PonteDoJogoDeMesa['encerrarPartidaDeMesa']>(() => true),
@@ -97,7 +98,7 @@ describe('jogos de mesa na tela do mestre', () => {
     marcar('Damas')
     marcar('Bia')
     clicar(botaoComTexto(container, 'Desafiar'))
-    expect(ponte.desafiarNaMesa).toHaveBeenCalledWith('mesa-1', 'damas', ['ref-bia'], undefined)
+    expect(ponte.desafiarNaMesa).toHaveBeenCalledWith('mesa-1', 'damas', ['ref-bia'], undefined, undefined)
     expect(container.textContent).not.toContain('Adversários')
   })
 
@@ -106,7 +107,7 @@ describe('jogos de mesa na tela do mestre', () => {
     act(() => root.render(<JogoDeMesaDoMestre />))
     act(() =>
       useJogoDeMesaDoMestreStore.getState().trocar({
-        convites: [{ convite: 'c1', propId: 'mesa-1', jogo: 'xadrez', nomes: ['Bia', 'Mestre'], aceitos: [true, false], respostas: ['aceitou', 'espera'], podeComecar: false, lugarDoMestre: 1 }],
+        convites: [{ convite: 'c1', propId: 'mesa-1', jogo: 'xadrez', nomes: ['Bia', 'Mestre'], aceitos: [true, false], respostas: ['aceitou', 'espera'], podeComecar: false, decide: false, lugarDoMestre: 1 }],
         partidas: [],
         avisos: [],
       }),
@@ -178,7 +179,7 @@ describe('jogos de mesa na tela do mestre', () => {
   it('o convite dele a três: lê quem respondeu e começa com quem aceitou', () => {
     const ponte = ligarPonte()
     act(() => root.render(<JogoDeMesaDoMestre />))
-    const convite: ConviteNoMestre = { convite: 'c9', propId: 'mesa-1', jogo: 'uno', nomes: ['Mestre', 'Bia', 'Caio', 'Davi'], aceitos: [true, true, false, false], respostas: ['aceitou', 'aceitou', 'recusou', 'espera'], podeComecar: true, lugarDoMestre: 0 }
+    const convite: ConviteNoMestre = { convite: 'c9', propId: 'mesa-1', jogo: 'uno', nomes: ['Mestre', 'Bia', 'Caio', 'Davi'], aceitos: [true, true, false, false], respostas: ['aceitou', 'aceitou', 'recusou', 'espera'], podeComecar: true, decide: true, lugarDoMestre: 0 }
     act(() => useJogoDeMesaDoMestreStore.getState().trocar({ convites: [convite], partidas: [], avisos: [] }))
     expect(container.textContent).toContain('Bia aceitou. Caio recusou. Falta Davi responder.')
     clicar(botaoComTexto(container, 'Começar com quem aceitou'))
@@ -188,7 +189,7 @@ describe('jogos de mesa na tela do mestre', () => {
   it('com a Visão de jogador aberta, a tela mostra o convite do TESTE e não o da sala; fechar o teste volta aos da sala', () => {
     ligarPonte()
     act(() => root.render(<JogoDeMesaDoMestre />))
-    const convite = (id: string, de: string): ConviteNoMestre => ({ convite: id, propId: 'mesa-1', jogo: 'damas', nomes: [de, 'Mestre'], aceitos: [true, false], respostas: ['aceitou', 'espera'], podeComecar: false, lugarDoMestre: 1 })
+    const convite = (id: string, de: string): ConviteNoMestre => ({ convite: id, propId: 'mesa-1', jogo: 'damas', nomes: [de, 'Mestre'], aceitos: [true, false], respostas: ['aceitou', 'espera'], podeComecar: false, decide: false, lugarDoMestre: 1 })
     act(() => useJogoDeMesaDoMestreStore.getState().trocar({ convites: [convite('c-sala', 'Caio')], partidas: [], avisos: [] }))
     expect(container.textContent).toContain('Caio te desafia para Damas')
 

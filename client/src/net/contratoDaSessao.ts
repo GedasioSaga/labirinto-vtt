@@ -413,7 +413,7 @@ export interface HostSession {
    * desistir, e encerrar partida ou convite. `null` = não há mesa com esse id.
    */
   ofertaDaMesa(propId: string, source: HostMapSource): JogoDeMesaMesaMessage | null
-  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: readonly string[], source: HostMapSource, opcoes?: OpcoesDaPartida): HostResult & { desafio: ResultadoDoDesafio }
+  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: readonly string[], source: HostMapSource, opcoes?: OpcoesDaPartida, robos?: number): HostResult & { desafio: ResultadoDoDesafio }
   /** `com` = quem convidou começa só com estes lugares. */
   responderConviteDeMesa(convite: string, aceito: boolean, com?: readonly number[]): HostResult
   /** O mestre que convidou chama outra pessoa para o lugar de quem recusou; sem `ref`, só pede a lista de quem está livre. */
@@ -428,6 +428,9 @@ export interface HostSession {
   encerrarPartidaDeMesa(id: string): HostResult & { ok: boolean }
   /** Convites e partidas como a janela do MESTRE lê: a visão é a do lugar dele, ou a de quem assiste. */
   jogosDeMesa(): JogosDeMesaNoMestre
+  /** Em quantos ms o próximo robô da mesa joga; `null` = nenhum tem o que fazer. A ponte acorda a sessão na hora. */
+  esperaDosRobosDaMesa(): number | null
+  passoDosRobosDaMesa(): HostResult
   /** PUZZLES: quem está dentro de cada puzzle agora (só quem está na sala), como a página Jogos do MESTRE lê. */
   puzzlesAoVivo(): PuzzleAoVivo[]
   /**

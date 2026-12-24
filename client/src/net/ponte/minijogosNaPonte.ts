@@ -47,6 +47,8 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
   let lastPuzzlesKey = '[]'
   let lastTiroKey = '[]'
   let lastJogosDeMesaKey = JSON.stringify(SEM_JOGOS_DE_MESA)
+  /** JOGOS DE MESA: acorda a sessão na hora em que um robô joga. Sem robô com o que fazer, não há relógio. */
+  let relogioDosRobos: ReturnType<typeof setTimeout> | null = null
 
   /** DANÇA: o painel do mestre só ouve quando algo mudou (o placar ao vivo muda a cada lote). */
   const notifyDancaIfChanged = () => {
@@ -173,11 +175,28 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
   /** JOGOS DE MESA: a janela do mestre só ouve quando algo mudou (convite, aceite, lance, fim, queda). */
   const notifyJogosDeMesaIfChanged = () => {
     const session = lerSessao()
+    acordarOsRobos(session)
     const jogos = session === null ? SEM_JOGOS_DE_MESA : session.jogosDeMesa()
     const key = JSON.stringify(jogos)
     if (key === lastJogosDeMesaKey) return
     lastJogosDeMesaKey = key
     deps.onJogosDeMesaChange?.(jogos)
+  }
+
+  const pararOsRobos = () => {
+    if (relogioDosRobos !== null) clearTimeout(relogioDosRobos)
+    relogioDosRobos = null
+  }
+
+  /** Depois de cada mudança na mesa, o relógio vale para o robô que age primeiro agora. */
+  const acordarOsRobos = (session: HostSession | null) => {
+    pararOsRobos()
+    const espera = session === null ? null : session.esperaDosRobosDaMesa()
+    if (espera === null) return
+    relogioDosRobos = setTimeout(() => {
+      relogioDosRobos = null
+      comandoDaMesaDeJogo((room) => room.passoDosRobosDaMesa())
+    }, espera)
   }
 
   /** JOGOS DE MESA: um comando do mestre — despacha, e a janela relê. `null` = sala fechada. */
@@ -322,8 +341,9 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
     return result
   }
 
-  /** Fechar a sala: o relógio da alavanca para junto. */
+  /** Fechar a sala: o relógio da alavanca e o dos robôs da mesa param junto. */
   const pararRepasseDaAlavanca = () => {
+    pararOsRobos()
     if (repasseDaAlavanca !== null) clearInterval(repasseDaAlavanca)
     repasseDaAlavanca = null
   }

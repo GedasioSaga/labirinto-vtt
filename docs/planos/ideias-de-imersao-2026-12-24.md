@@ -4,7 +4,7 @@ Um mestre e duas jogadoras jogaram uma aventura curta de cinco salas, só por cl
 
 Cada ideia tem duas linhas: o momento do jogo e o que você veria.
 
-## As 15 ideias
+## As 16 ideias
 
 1. **A narração aparece na tela.**
    - No jogo: o mestre escreveu "a água do rio parou de correr" e nenhuma das duas viu, porque o painel do chat estava fechado e nada acendeu.
@@ -51,6 +51,10 @@ Cada ideia tem duas linhas: o momento do jogo e o que você veria.
 15. **Luneta e bola de cristal mostram outro lugar.**
     - Pelo mapa: as duas passaram quase o jogo todo separadas, e nenhum objeto deixa espiar a sala da outra.
     - Você veria: o objeto abre por alguns segundos a vista de uma sala que o mestre escolheu, sem som e com a borda da lente.
+
+16. **Na mesa de cartas, a aposta vale moeda.**
+    - Pelo mapa: o Blackjack da mesa de jogo usa fichas de brincadeira, que nascem e somem com a partida. A bolsa do personagem não entra no jogo.
+    - Você veria: uma chave "Valendo moedas" no desafio, desligada. Ligada, cada um troca moedas da bolsa por fichas ao sentar, com o limite que você escolher, e troca de volta ao sair. Quem cai no meio não perde nada: as fichas voltam a ser moedas quando a partida acaba.
 
 ## O que já funciona muito bem
 

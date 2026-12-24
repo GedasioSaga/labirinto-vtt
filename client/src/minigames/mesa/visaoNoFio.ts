@@ -1,3 +1,4 @@
+import { APOSTA_MAX, BANCA, JOGADORES_MAX, MAOS_MAX, type EventoBlackjack, type JogadorBlackjack, type LanceBlackjack, type MaoBlackjack, type VisaoBlackjack } from '../../lib/jogosDeMesa/blackjack'
 import { casaParaIndice } from '../../lib/jogosDeMesa/coordenadas'
 import { ehCartaFrancesa } from '../../lib/jogosDeMesa/frances'
 import type { IdDoJogo, LanceDamas, LanceDomino, LanceXadrez, PecaDamas, PecaDomino, PecaXadrez, Resultado } from '../../lib/jogosDeMesa/index'
@@ -22,6 +23,7 @@ export type TabuleiroNoFio =
   | { jogo: 'domino'; visao: VisaoDoDomino; lances: readonly LanceDomino[] }
   | { jogo: 'uno'; visao: VisaoUno; lances: readonly LanceUno[] }
   | { jogo: 'truco'; visao: VisaoTruco; lances: readonly LanceTruco[] }
+  | { jogo: 'blackjack'; visao: VisaoBlackjack; lances: readonly LanceBlackjack[] }
 
 const CASAS = 64
 const MAIOR_PONTO = 6
@@ -67,7 +69,8 @@ function ehResultado(valor: unknown): valor is Resultado {
     ehLista(valor.vencedores, ehLugar, 0, LUGARES_MAX) &&
     ehBooleano(valor.empate) &&
     ehTexto(valor.motivo) &&
-    (valor.pontos === undefined || ehLista(valor.pontos, (p): p is number => ehInteiro(p, 0, Number.MAX_SAFE_INTEGER), 0, LUGARES_MAX))
+    // No Blackjack o ponto é o saldo, e quem perde termina abaixo de zero.
+    (valor.pontos === undefined || ehLista(valor.pontos, (p): p is number => ehInteiro(p, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER), 0, LUGARES_MAX))
   )
 }
 
@@ -335,12 +338,96 @@ export function maosDoTruco(maos: unknown, lugares: number): string[][] | undefi
   return ehLista(maos, ehMaoDeTruco, lugares, lugares) ? maos : undefined
 }
 
+// ------------------------------------------------------------------ blackjack
+
+/** Cabe toda mão possível: a mais longa sem estourar tem 21 ases, e ninguém tem tantos. */
+const CARTAS_NA_MAO_DE_21 = 22
+const FICHAS_DEMAIS = 1_000_000
+
+const ehFichas = (valor: unknown): valor is number => ehInteiro(valor, 0, FICHAS_DEMAIS)
+const ehSaldo = (valor: unknown): valor is number => ehInteiro(valor, -FICHAS_DEMAIS, FICHAS_DEMAIS)
+const ehCartas = (valor: unknown): valor is string[] => ehLista(valor, ehCartaFrancesa, 0, CARTAS_NA_MAO_DE_21)
+
+function ehLanceBlackjack(valor: unknown): valor is LanceBlackjack {
+  if (!ehRegistro(valor)) return false
+  switch (valor.tipo) {
+    case 'apostar':
+      return ehInteiro(valor.valor, 1, APOSTA_MAX) && ehQuantia(valor.rodada)
+    case 'seguro':
+      return ehBooleano(valor.faz)
+    case 'virar':
+      return true
+    case 'comprar':
+    case 'pagar':
+      return ehQuantia(valor.cartas)
+    default:
+      return umDe(['pedir', 'parar', 'dobrar', 'dividir', 'render'] as const)(valor.tipo) && ehInteiro(valor.mao, 0, MAOS_MAX - 1) && ehQuantia(valor.cartas)
+  }
+}
+
+const ehResultadoDaMao = (valor: unknown): valor is NonNullable<MaoBlackjack['resultado']> =>
+  ehRegistro(valor) && umDe(['blackjack', 'venceu', 'empatou', 'perdeu'] as const)(valor.tipo) && ehSaldo(valor.ganhou)
+
+const ehMaoBlackjack = (valor: unknown): valor is MaoBlackjack =>
+  ehRegistro(valor) &&
+  ehCartas(valor.cartas) &&
+  ehFichas(valor.aposta) &&
+  ouNulo(umDe(['parou', 'estourou', 'vinteUm', 'rendeu'] as const))(valor.fim) &&
+  ehBooleano(valor.dobrou) &&
+  ehBooleano(valor.dividida) &&
+  ouNulo(ehResultadoDaMao)(valor.resultado)
+
+const ehJogadorBlackjack = (valor: unknown): valor is JogadorBlackjack =>
+  ehRegistro(valor) &&
+  ehFichas(valor.fichas) &&
+  ehQuantia(valor.pilhas) &&
+  ouNulo(ehFichas)(valor.aposta) &&
+  ehFichas(valor.ultimaAposta) &&
+  ehLista(valor.maos, ehMaoBlackjack, 0, MAOS_MAX) &&
+  ouNulo(ehFichas)(valor.seguro) &&
+  ehBooleano(valor.saiu)
+
+const ehTipoNoBlackjack = umDe<EventoBlackjack['tipo']>(['embaralhou', 'apostou', 'deu', 'segurou', 'pediu', 'parou', 'dobrou', 'dividiu', 'rendeu', 'estourou', 'vinteUm', 'virou', 'bancaPediu', 'pagou', 'pilha', 'saiu'])
+
+const ehEventoBlackjack = (valor: unknown): valor is EventoBlackjack =>
+  ehRegistro(valor) &&
+  ehQuantia(valor.n) &&
+  ehTipoNoBlackjack(valor.tipo) &&
+  (valor.lugar === BANCA || ehLugar(valor.lugar)) &&
+  (valor.mao === undefined || ehInteiro(valor.mao, 0, MAOS_MAX - 1)) &&
+  (valor.carta === undefined || ehCartaFrancesa(valor.carta)) &&
+  (valor.valor === undefined || ehFichas(valor.valor))
+
+const ehVezNoBlackjack = (valor: unknown): valor is NonNullable<VisaoBlackjack['vez']> => ehRegistro(valor) && ehLugar(valor.lugar) && ehInteiro(valor.mao, 0, MAOS_MAX - 1)
+
+function ehVisaoDoBlackjack(valor: unknown): valor is VisaoBlackjack {
+  if (!ehRegistro(valor) || !ehInteiro(valor.lugares, 1, JOGADORES_MAX + 1)) return false
+  return (
+    ouNulo(ehLugar)(valor.lugar) &&
+    ehRegistro(valor.opcoes) &&
+    Object.values(valor.opcoes).every(ehQuantia) &&
+    ouNulo(ehLugar)(valor.lugarDaBanca) &&
+    ehLista(valor.jogadores, ehJogadorBlackjack, valor.lugares, valor.lugares) &&
+    ehLista(valor.banca, ouNulo(ehCartaFrancesa), 0, CARTAS_NA_MAO_DE_21) &&
+    umDe(['apostas', 'seguro', 'jogando', 'banca'] as const)(valor.fase) &&
+    ouNulo(ehVezNoBlackjack)(valor.vez) &&
+    ehQuantia(valor.rodada) &&
+    ehQuantia(valor.rodadas) &&
+    ehSaldo(valor.saldoDaBanca) &&
+    ehQuantia(valor.noMonte) &&
+    ehLista(valor.eventos, ehEventoBlackjack) &&
+    ehQuantia(valor.lancesFeitos) &&
+    ehFim(valor.fim)
+  )
+}
+
 /** Visão e lances do fio → props tipadas do tabuleiro do `jogo`; `null` se algo não confere. */
 export function propsDoTabuleiro(jogo: IdDoJogo, visao: unknown, lances: readonly unknown[] | undefined): TabuleiroNoFio | null {
   const lista = lances ?? []
   if (jogo === 'xadrez') return ehVisaoDoXadrez(visao) && ehLista(lista, ehLanceXadrez) ? { jogo, visao, lances: lista } : null
   if (jogo === 'damas') return ehVisaoDasDamas(visao) && ehLista(lista, ehLanceDamas) ? { jogo, visao, lances: lista } : null
   if (jogo === 'truco') return ehVisaoDoTruco(visao) && ehLista(lista, ehLanceTruco) ? { jogo, visao, lances: lista } : null
+  if (jogo === 'blackjack') return ehVisaoDoBlackjack(visao) && ehLista(lista, ehLanceBlackjack) ? { jogo, visao, lances: lista } : null
   if (jogo === 'uno') return ehVisaoDoUno(visao) && ehLista(lista, ehLanceUno) ? { jogo, visao, lances: lista } : null
   return ehVisaoDoDomino(visao) && ehLista(lista, ehLanceDomino) ? { jogo, visao, lances: lista } : null
 }

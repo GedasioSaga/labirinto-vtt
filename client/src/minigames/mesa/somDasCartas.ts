@@ -9,7 +9,7 @@ import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
  * de vezes por partida. Seguem o volume e o mudo do canal "Efeitos".
  */
 
-export type SomDasCartas = 'jogar' | 'comprar' | 'dar' | 'suaVez' | 'grito' | 'bateu' | 'truco' | 'aceito'
+export type SomDasCartas = 'jogar' | 'comprar' | 'dar' | 'suaVez' | 'grito' | 'bateu' | 'truco' | 'aceito' | 'ficha' | 'virar'
 
 /** O papel deslizando: ruído num passa-banda que sobe devagar e some. */
 function deslize(inicio: number, pico: number): Voz[] {
@@ -45,6 +45,18 @@ export const RECEITAS_DAS_CARTAS: Readonly<Record<SomDasCartas, readonly Voz[]>>
     { fonte: 'ruido', inicio: 0, ataque: 0.002, duracao: 0.025, pico: 0.045, filtro: { tipo: 'lowpass', hz: 1400 } },
     { fonte: 'osc', forma: 'sine', hzIni: 230, hzFim: 150, inicio: 0.13, ataque: 0.002, duracao: 0.08, pico: 0.12 },
     { fonte: 'ruido', inicio: 0.13, ataque: 0.002, duracao: 0.025, pico: 0.05, filtro: { tipo: 'lowpass', hz: 1400 } },
+  ],
+  // Barro contra barro: dois estalos secos e agudos, o segundo assentando.
+  ficha: [
+    { fonte: 'osc', forma: 'triangle', hzIni: 1960, hzFim: 1500, inicio: 0, ataque: 0.001, duracao: 0.03, pico: 0.05 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.018, pico: 0.05, filtro: { tipo: 'bandpass', hz: 3400, q: 1.4 } },
+    { fonte: 'osc', forma: 'triangle', hzIni: 1720, hzFim: 1380, inicio: 0.048, ataque: 0.001, duracao: 0.035, pico: 0.035 },
+  ],
+  // A carta da banca que gira: o papel levanta e bate de cara para cima.
+  virar: [
+    ...deslize(0, 0.07),
+    { fonte: 'ruido', inicio: 0.09, ataque: 0.002, duracao: 0.05, pico: 0.12, filtro: { tipo: 'bandpass', hz: 1500, q: 0.9 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 170, hzFim: 105, inicio: 0.094, ataque: 0.003, duracao: 0.1, pico: 0.1 },
   ],
   bateu: [
     { fonte: 'osc', forma: 'triangle', hzIni: 293.66, inicio: 0, ataque: 0.01, duracao: 0.3, pico: 0.05, filtro: { tipo: 'lowpass', hz: 2000 } },

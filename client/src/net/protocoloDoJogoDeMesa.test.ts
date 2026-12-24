@@ -29,7 +29,7 @@ describe('jogoDeMesa: do jogador para o host', () => {
     for (const valida of validas) expect(parsePlayerMessage({ ...valida, extra: { lixo: 1 } })).toEqual(valida)
   })
 
-  it('índice negativo, quebrado ou texto, versão torta e convidados demais, repetidos ou nenhum voltam null', () => {
+  it('índice negativo, quebrado ou texto, versão torta e convidados demais ou repetidos e robôs fora da conta voltam null', () => {
     const lance = { type: 'jogoDeMesa.lance', partida: 'pt1', versao: 7, indice: 0 }
     const desafio = { type: 'jogoDeMesa.desafiar', propId: 'p1', jogo: 'xadrez', convidados: ['c1'], reqId: 'r1' }
     const tortas = [
@@ -40,7 +40,8 @@ describe('jogoDeMesa: do jogador para o host', () => {
       { ...lance, versao: -1 },
       { ...lance, versao: '7' },
       { ...desafio, convidados: Array.from({ length: JOGO_DE_MESA_CONVIDADOS_MAX + 1 }, (_, i) => `c${i}`) },
-      { ...desafio, convidados: [] },
+      { ...desafio, robos: -1 },
+      { ...desafio, robos: 9 },
       { ...desafio, convidados: ['c1', 'c1'] },
       { ...desafio, convidados: 'c1' },
       { ...desafio, jogo: 'poquer' },

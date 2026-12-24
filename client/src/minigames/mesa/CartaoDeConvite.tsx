@@ -1,7 +1,8 @@
 import { useId } from 'react'
 import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
 import type { ConvidavelNaMesa, RespostaAoConvite } from '../../net/protocoloDoJogoDeMesa'
-import { jogaEmDupla, juntarNomes, NOME_DO_JOGO, nomeDoLugar, PESSOAS_POSSIVEIS, textoDasRegras, textoDasRespostas, textoDoConfronto } from './comum'
+import { jogaEmDupla, juntarNomes, plural, NOME_DO_JOGO, nomeDoLugar, PESSOAS_POSSIVEIS, textoDasRegras, textoDasRespostas, textoDoConfronto } from './comum'
+import { classes } from '../../lib/primitivosDaTela'
 import './mesa.css'
 
 /**
@@ -25,7 +26,9 @@ export interface PropsDoConvite {
   lugar: number
   /** As regras da partida, nos jogos que têm opções: quem aceita sabe o que aceita. */
   opcoes?: OpcoesDaPartida
-  /** Só para quem desafiou, com três ou mais: o que cada lugar respondeu. */
+  /** Quantos robôs sentam se a partida começar agora. */
+  robos?: number
+  /** Só para quem desafiou e tem o que decidir: o que cada lugar respondeu. */
   respostas?: readonly RespostaAoConvite[]
   /** Ausente = ainda não dá para começar com quem aceitou. */
   onComecar?: () => void
@@ -40,7 +43,7 @@ export interface PropsDoConvite {
   onCancelar: () => void
 }
 
-export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, respostas, onComecar, soCom = [], onJogarCom, onChamar, livres, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
+export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, robos = 0, respostas, onComecar, soCom = [], onJogarCom, onChamar, livres, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
   // Id próprio de cada cartão: o mestre pode ter vários empilhados, e cada diálogo se chama pelo título dele.
   const idDoTitulo = useId()
   const nomeDoJogo = NOME_DO_JOGO[jogo]
@@ -49,6 +52,9 @@ export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, respostas, onC
   const dupla = jogaEmDupla(jogo, nomes.length) ? nomeDoLugar(nomes, (lugar + 2) % nomes.length) : null
   const regras = textoDasRegras(jogo, opcoes)
   const possiveis = PESSOAS_POSSIVEIS[jogo]?.join(' ou ')
+  const esperando = respostas?.includes('espera') === true
+  // Só no jogo que começa até sem convidado (o Blackjack) dá para começar com ninguém tendo aceitado.
+  const alguemAceitou = respostas?.some((r, l) => l !== 0 && r === 'aceitou') === true
 
   return (
     <div className="jm-raiz jm-cartao" role="dialog" aria-labelledby={idDoTitulo}>
@@ -58,6 +64,7 @@ export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, respostas, onC
       </h2>
       <p className="jm-cartao-texto">{textoDoConfronto(jogo, nomes)}</p>
       {dupla !== null && <p className="jm-cartao-detalhe">Sua dupla: {dupla}</p>}
+      {robos > 0 && <p className="jm-cartao-detalhe">Com {plural(robos, 'robô', 'robôs')} na mesa.</p>}
       {regras !== '' && <p className="jm-cartao-detalhe">Regras: {regras}.</p>}
       {desafiante ? (
         <>
@@ -87,8 +94,8 @@ export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, respostas, onC
               </button>
             ))}
             {onComecar !== undefined && (
-              <button type="button" className="jm-btn jm-btn--primario" onClick={onComecar}>
-                Começar com quem aceitou
+              <button type="button" className={classes('jm-btn', (alguemAceitou || !esperando) && 'jm-btn--primario')} onClick={onComecar}>
+                {alguemAceitou ? 'Começar com quem aceitou' : 'Começar sem convidados'}
               </button>
             )}
             {onChamar !== undefined && livres === undefined && (

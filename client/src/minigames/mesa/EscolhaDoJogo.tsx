@@ -1,7 +1,7 @@
-import { useId, useState } from 'react'
-import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
+import { useId, useState, type ReactNode } from 'react'
+import type { IdDoJogo, OpcaoDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
 import { JOGO_DE_MESA_REF_DO_MESTRE, type ConvidavelNaMesa, type JogoNaMesa } from '../../net/protocoloDoJogoDeMesa'
-import { jogaEmDupla, OPCOES_DO_JOGO, PESSOAS_POSSIVEIS, plural, textoDoConfronto } from './comum'
+import { cabemNoJogo, jogaEmDupla, OPCOES_DO_JOGO, PESSOAS_POSSIVEIS, plural, REGRAS_PRINCIPAIS, TEM_ROBO, textoDoConfronto } from './comum'
 import './mesa.css'
 
 /**
@@ -10,7 +10,9 @@ import './mesa.css'
  * chamado) e, no dominó a 4, quem é a sua dupla. Devolve o jogo e os
  * convidados na ordem dos lugares depois de quem desafia (no dominó a 4, a
  * dupla fica no lugar 2: 0 e 2 contra 1 e 3). Jogo com regras da casa mostra
- * cada uma, ligada ou desligada como o motor sugere. Só apresentação.
+ * cada uma, ligada ou desligada como o motor sugere; o de muitas regras guarda
+ * as menores em "Mais regras da casa". Jogo com robô ganha o número deles, e o
+ * que aceita um só dá para jogar sem chamar ninguém. Só apresentação.
  */
 
 export interface PropsDaEscolha {
@@ -20,37 +22,103 @@ export interface PropsDaEscolha {
   mestre: boolean
   /** Nome de quem desafia, para mostrar os lados e as duplas. */
   eu: string
-  onDesafiar: (jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida) => void
+  /** A escolha está na tela do mestre: ele já está na partida. */
+  souMestre?: boolean
+  onDesafiar: (jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida, robos?: number) => void
   onCancelar: () => void
 }
 
-export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, onDesafiar, onCancelar }: PropsDaEscolha) {
+/** A regra que só vale com o mestre na partida, a que só vale com ele na banca, e o que dizer quando não dá. */
+function porQueNao(opcao: OpcaoDoJogo, escolha: number, comMestre: boolean, mestreNaBanca: boolean): string | null {
+  if (opcao.id === 'banca' && escolha === 1 && !comMestre) return 'Chame o mestre para ele fazer a banca.'
+  if (opcao.id === 'no17' && escolha === 2 && !mestreNaBanca) return 'Só com o mestre na banca.'
+  return null
+}
+
+export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, souMestre = false, onDesafiar, onCancelar }: PropsDaEscolha) {
   const id = useId()
   const [idDoJogo, setIdDoJogo] = useState<IdDoJogo | null>(null)
   const [escolhidos, setEscolhidos] = useState<string[]>([])
   const [dupla, setDupla] = useState<string | null>(null)
-  const [opcoes, setOpcoes] = useState<OpcoesDaPartida>({})
+  const [escolhidas, setEscolhidas] = useState<OpcoesDaPartida>({})
+  const [pedidos, setPedidos] = useState(0)
 
   const pessoas: readonly ConvidavelNaMesa[] = mestre ? [{ ref: JOGO_DE_MESA_REF_DO_MESTRE, nome: 'Mestre' }, ...convidaveis] : convidaveis
   const nomeDe = (ref: string): string => pessoas.find((p) => p.ref === ref)?.nome ?? ref
   const jogo = jogos.find((j) => j.id === idDoJogo) ?? null
   const maximo = Math.max(0, ...(jogo === null ? jogos : [jogo]).map((j) => j.max - 1))
-  const total = 1 + escolhidos.length
+  const pessoasNaMesa = 1 + escolhidos.length
+  const regras = jogo === null ? undefined : OPCOES_DO_JOGO[jogo.id]
+  const comMestre = souMestre || escolhidos.includes(JOGO_DE_MESA_REF_DO_MESTRE)
+  const mestreNaBanca = comMestre && escolhidas.banca === 1
+  // Tirou o mestre da mesa: a regra que dependia dele volta ao padrão, sem perder as outras.
+  const opcoes = Object.fromEntries(
+    Object.entries(escolhidas).filter(([qual, valor]) => regras?.some((o) => o.id === qual && porQueNao(o, valor, comMestre, mestreNaBanca) === null) === true),
+  )
+  const temRobo = jogo !== null && TEM_ROBO.has(jogo.id)
+  const cabeMais = (robos: number): boolean => jogo !== null && pessoasNaMesa + robos <= jogo.max && cabemNoJogo(jogo.id, pessoasNaMesa + robos, opcoes)
+  const maisRobos = temRobo ? Array.from({ length: jogo.max }, (_, i) => i).filter(cabeMais).pop() ?? 0 : 0
+  const robos = Math.min(pedidos, maisRobos)
+  const total = pessoasNaMesa + robos
   const emDupla = jogo !== null && jogaEmDupla(jogo.id, total)
   const parceiro = emDupla ? (escolhidos.find((r) => r === dupla) ?? escolhidos[1] ?? null) : null
   const sozinhos = escolhidos.filter((r) => r !== parceiro)
   const ordem = emDupla && parceiro !== null ? [sozinhos[0] ?? '', parceiro, sozinhos[1] ?? ''] : escolhidos
-  const regras = jogo === null ? undefined : OPCOES_DO_JOGO[jogo.id]
   const possiveis = jogo === null ? undefined : PESSOAS_POSSIVEIS[jogo.id]
-  const cabe = jogo !== null && total >= jogo.min && total <= jogo.max && (possiveis?.includes(total) ?? true)
+  const cabe = jogo !== null && total >= jogo.min && total <= jogo.max && (possiveis?.includes(total) ?? true) && cabemNoJogo(jogo.id, total, opcoes)
 
   let dica = ''
   if (jogo === null) dica = 'Escolha o jogo.'
   else if (total < jogo.min) dica = `${jogo.nome}: escolha mais ${plural(jogo.min - total, 'adversário', 'adversários')}.`
   else if (total > jogo.max) dica = `${jogo.nome} é para até ${jogo.max} pessoas: tire ${plural(total - jogo.max, 'adversário', 'adversários')}.`
+  else if (!cabe && possiveis === undefined) dica = mestreNaBanca && total === 1 ? 'A banca precisa de alguém para jogar contra ela: chame um jogador ou ponha um robô.' : `${jogo.nome} é para até ${jogo.max - 1} jogadores contra a banca: tire alguém.`
   else if (!cabe) dica = `${jogo.nome} é para ${possiveis?.join(' ou ')} pessoas: ponha ou tire alguém.`
 
+  const mudar = (qual: string, novo: number): void => setEscolhidas((atuais) => ({ ...atuais, [qual]: novo }))
+  const principais = jogo === null ? undefined : REGRAS_PRINCIPAIS[jogo.id]
+  const regra = (o: OpcaoDoJogo): ReactNode => {
+    const valor = opcoes[o.id] ?? o.padrao
+    if (o.escolhas === undefined) {
+      return (
+        <label key={o.id} className="jm-regra">
+          <input type="checkbox" checked={valor === 1} onChange={(ev) => mudar(o.id, ev.target.checked ? 1 : 0)} />
+          <span>
+            {o.nome}
+            <small>{o.dica}</small>
+          </span>
+        </label>
+      )
+    }
+    const motivos = [...new Set(o.escolhas.flatMap((_, i) => porQueNao(o, i, comMestre, mestreNaBanca) ?? []))]
+    const botoes = (
+      <div key={o.id} className="jm-opcoes" role="radiogroup" aria-label={o.nome}>
+        {o.escolhas.map((texto, i) => (
+          <label key={texto} className="jm-opcao">
+            <input type="radio" name={`${id}-${o.id}`} checked={valor === i} disabled={porQueNao(o, i, comMestre, mestreNaBanca) !== null} onChange={() => mudar(o.id, i)} />
+            {texto}
+          </label>
+        ))}
+      </div>
+    )
+    if (principais === undefined) return botoes
+    return (
+      <div key={o.id} className="jm-regra-de-escolha">
+        <span>
+          {o.nome}
+          <small>{[o.dica, ...motivos].join(' ')}</small>
+        </span>
+        {botoes}
+      </div>
+    )
+  }
+
   const alternar = (ref: string): void => setEscolhidos((lista) => (lista.includes(ref) ? lista.filter((r) => r !== ref) : [...lista, ref]))
+
+  const desafiar = (qual: IdDoJogo): void => {
+    if (temRobo) onDesafiar(qual, ordem, opcoes, robos)
+    else if (regras === undefined) onDesafiar(qual, ordem)
+    else onDesafiar(qual, ordem, opcoes)
+  }
 
   return (
     <div className="jm-raiz jm-cartao jm-escolha" role="dialog" aria-labelledby={`${id}-titulo`}>
@@ -99,38 +167,38 @@ export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, onDesafiar, onCa
           </div>
         </fieldset>
       )}
+      {temRobo && (
+        <div className="jm-robos" role="group" aria-label="Robôs na mesa">
+          <span>
+            Robôs na mesa
+            <small>Completam os lugares vagos e jogam sozinhos.</small>
+          </span>
+          <button type="button" className="jm-btn" aria-label="Tirar um robô" disabled={robos === 0} onClick={() => setPedidos(robos - 1)}>
+            −
+          </button>
+          <output aria-live="polite">{robos}</output>
+          <button type="button" className="jm-btn" aria-label="Pôr um robô" disabled={robos >= maisRobos} onClick={() => setPedidos(robos + 1)}>
+            +
+          </button>
+        </div>
+      )}
       {regras !== undefined && (
         <fieldset className="jm-grupo jm-regras">
           <legend>Regras da casa</legend>
-          {regras.map((o) => {
-            const valor = opcoes[o.id] ?? o.padrao
-            const mudar = (novo: number): void => setOpcoes((atuais) => ({ ...atuais, [o.id]: novo }))
-            return o.escolhas === undefined ? (
-              <label key={o.id} className="jm-regra">
-                <input type="checkbox" checked={valor === 1} onChange={(ev) => mudar(ev.target.checked ? 1 : 0)} />
-                <span>
-                  {o.nome}
-                  <small>{o.dica}</small>
-                </span>
-              </label>
-            ) : (
-              <div key={o.id} className="jm-opcoes" role="radiogroup" aria-label={o.nome}>
-                {o.escolhas.map((texto, i) => (
-                  <label key={texto} className="jm-opcao">
-                    <input type="radio" name={`${id}-${o.id}`} checked={valor === i} onChange={() => mudar(i)} />
-                    {texto}
-                  </label>
-                ))}
-              </div>
-            )
-          })}
+          {regras.slice(0, principais).map(regra)}
+          {principais !== undefined && (
+            <details className="jm-mais-regras">
+              <summary>Mais regras da casa</summary>
+              {regras.slice(principais).map(regra)}
+            </details>
+          )}
         </fieldset>
       )}
       {jogo !== null && escolhidos.length > 0 && cabe && <p className="jm-cartao-texto">{textoDoConfronto(jogo.id, [eu, ...ordem.map(nomeDe)])}</p>}
       {dica !== '' && <p className="jm-cartao-detalhe">{dica}</p>}
       <div className="jm-acoes">
-        <button type="button" className="jm-btn jm-btn--primario" disabled={!cabe} onClick={() => jogo !== null && (regras === undefined ? onDesafiar(jogo.id, ordem) : onDesafiar(jogo.id, ordem, opcoes))}>
-          Desafiar
+        <button type="button" className="jm-btn jm-btn--primario" disabled={!cabe} onClick={() => jogo !== null && desafiar(jogo.id)}>
+          {escolhidos.length === 0 && cabe ? 'Jogar' : 'Desafiar'}
         </button>
         <button type="button" className="jm-btn" onClick={onCancelar}>
           Cancelar

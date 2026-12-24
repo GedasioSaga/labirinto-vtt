@@ -444,6 +444,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     randomId: () => randomId(),
     catalogo: options.jogosDeMesa ?? catalogoDosJogosDeMesa,
     conhece: (playerId, jogo) => paginaConhece(patchClients.get(players.get(playerId)?.clientId ?? '')?.jogosDeMesa, jogo),
+    agora: () => now(),
   })
   /** O fim da partida de quem foi dispensado: o `dismissPlayer` só devolve sim/não, e a ponte envia logo depois. */
   const saidasDeMesaAEnviar: Outbound[] = []

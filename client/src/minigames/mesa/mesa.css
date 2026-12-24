@@ -1376,6 +1376,74 @@
   accent-color: var(--lb-color-brass);
 }
 
+/* Regra com várias escolhas num jogo de muitas regras: o nome e a explicação em cima dos botões. */
+.jm-regra-de-escolha {
+  display: grid;
+  gap: 6px;
+  padding: 8px 4px;
+}
+
+.jm-regra-de-escolha small,
+.jm-robos small {
+  display: block;
+  color: var(--lb-color-parchment-dim);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.jm-mais-regras summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--jm-alvo);
+  padding: 0 4px;
+  color: var(--lb-color-brass-bright);
+  font-weight: var(--lb-font-weight-semibold);
+  cursor: pointer;
+}
+
+.jm-mais-regras summary::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: 0 10px 0 3px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+
+.jm-mais-regras[open] summary::before {
+  transform: rotate(135deg);
+}
+
+.jm-mais-regras summary:focus-visible {
+  outline: none;
+  border-radius: var(--lb-radius-md);
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.jm-robos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jm-robos > span {
+  flex: 1;
+}
+
+.jm-robos .jm-btn {
+  width: var(--jm-alvo);
+  padding: 0;
+  font-size: 20px;
+}
+
+.jm-robos output {
+  min-width: 24px;
+  font-family: var(--lb-font-utility);
+  font-size: 18px;
+  text-align: center;
+}
+
 .jm-tirar {
   min-height: 32px;
   margin-left: 12px;

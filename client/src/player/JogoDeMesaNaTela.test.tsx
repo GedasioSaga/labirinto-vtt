@@ -15,6 +15,7 @@ const ACOES: AcoesDoJogoDeMesa = {
   desafiarNaMesa: () => true,
   cancelarConviteDeMesa: () => true,
   responderConviteDeMesa: () => true,
+  chamarParaConviteDeMesa: () => true,
   jogarNaMesa: () => true,
   desistirNaMesa: () => true,
   fecharPartidaDeMesa: () => {},

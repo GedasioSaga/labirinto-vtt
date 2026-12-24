@@ -6,7 +6,7 @@
  * rede. O sorteio, quando existe (dominó, cartas), vem só da semente de `comecar`.
  */
 
-export type IdDoJogo = 'xadrez' | 'damas' | 'domino' | 'uno' | 'truco'
+export type IdDoJogo = 'xadrez' | 'damas' | 'domino' | 'uno' | 'truco' | 'blackjack'
 
 export interface Resultado {
   /** Lugares que ganharam. Vazio em empate. Em duplas, os dois da dupla. */
@@ -34,6 +34,14 @@ export interface OpcaoDoJogo {
 /** Valor de cada opção, por id. */
 export type OpcoesDaPartida = Readonly<Record<string, number>>
 
+/** O robô que completa a mesa. Ele só lê a visão do lugar dele, como uma pessoa; `acaso` dá um número de 0 a 1. */
+export interface RoboDoJogo<Lance, Visao> {
+  /** Quanto pensar antes do próximo lance, em ms, com a reação (~250 ms) já dentro. */
+  espera(visao: Visao, acaso: () => number): number
+  /** A posição do lance escolhido em `lances`. */
+  escolher(visao: Visao, lances: readonly Lance[], acaso: () => number): number
+}
+
 export interface JogoDeMesa<Estado, Lance, Visao> {
   id: IdDoJogo
   nome: string
@@ -50,6 +58,12 @@ export interface JogoDeMesa<Estado, Lance, Visao> {
   naoGastaAVez?(lance: Lance): boolean
   /** Quem desiste sai da mesa e os outros seguem; a partida só acaba quando sobra um. */
   segueSemQuemSaiu?: true
+  /** O id da opção que, ligada, dá ao mestre o ÚLTIMO lugar (a banca do Blackjack). Sem ele na partida, o host a desliga. */
+  opcaoDoMestre?: string
+  /** Estas pessoas cabem com estas regras? Ausente = basta estar na faixa de `lugares`. */
+  cabem?(lugares: number, opcoes: OpcoesDaPartida): boolean
+  /** Quem completa lugar vago. Ausente = o jogo é só de gente. */
+  robo?: RoboDoJogo<Lance, Visao>
   /** Lança `RangeError` se `lugares` estiver fora de `{min, max}`: o host valida antes. */
   comecar(lugares: number, semente: number, opcoes?: OpcoesDaPartida): Estado
   /** Lugar da vez; `null` = a partida acabou. */

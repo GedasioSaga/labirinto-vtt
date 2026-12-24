@@ -436,9 +436,9 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       return ctx.enviarJogoDeMesa({ type: 'jogoDeMesa.assistir', propId })
     },
 
-    desafiarNaMesa(propId, jogo, convidados, opcoes) {
+    desafiarNaMesa(propId, jogo, convidados, opcoes, robos) {
       if (ctx.state.status !== 'playing') return false
-      return ctx.enviarJogoDeMesa({ type: 'jogoDeMesa.desafiar', propId, jogo, convidados, ...(opcoes === undefined ? {} : { opcoes }), reqId: `r${ctx.nextNoticeId++}` })
+      return ctx.enviarJogoDeMesa({ type: 'jogoDeMesa.desafiar', propId, jogo, convidados, ...(opcoes === undefined ? {} : { opcoes }), ...(robos === undefined ? {} : { robos }), reqId: `r${ctx.nextNoticeId++}` })
     },
 
     cancelarConviteDeMesa(convite) {

@@ -56,7 +56,7 @@ const OPCAO_ID_MAX = 32
 const OPCAO_VALOR_MAX = 15
 
 /** Record e não lista: id novo no contrato que não entre aqui não compila. */
-const JOGOS_NO_FIO: Record<IdDoJogo, IdDoJogo> = { xadrez: 'xadrez', damas: 'damas', domino: 'domino', uno: 'uno', truco: 'truco' }
+const JOGOS_NO_FIO: Record<IdDoJogo, IdDoJogo> = { xadrez: 'xadrez', damas: 'damas', domino: 'domino', uno: 'uno', truco: 'truco', blackjack: 'blackjack' }
 /** O que esta página abre: ela conta ao mestre ao entrar (`view.patches`), e ele não a chama para jogo de fora daqui. */
 export const IDS_DOS_JOGOS: readonly IdDoJogo[] = Object.values(JOGOS_NO_FIO)
 /**
@@ -99,6 +99,8 @@ export interface JogoDeMesaDesafiarMessage {
   convidados: string[]
   /** As regras escolhidas; ausente = as do padrão do jogo. */
   opcoes?: OpcoesDaPartida
+  /** Quantos robôs sentam junto, nos jogos que têm um. */
+  robos?: number
   reqId: string
 }
 
@@ -200,6 +202,8 @@ export interface JogoDeMesaConviteMessage {
   lugar: number
   /** As regras da partida, já completas pelo host. */
   opcoes?: OpcoesDaPartida
+  /** Quantos robôs sentam se a partida começar agora. */
+  robos?: number
   /** Só para quem convidou, com três ou mais: o que cada lugar respondeu, na ordem de `nomes`. */
   respostas?: RespostaAoConvite[]
   /** Já dá para começar com quem aceitou. */
@@ -311,13 +315,16 @@ function lerOpcoesNoFio(value: unknown): OpcoesDaPartida | null {
 function lerDesafio(value: Record<string, unknown>): JogoDeMesaDesafiarMessage | null {
   const { propId, reqId } = value
   const jogo = umDaLista(IDS_DOS_JOGOS, value.jogo)
-  const convidados = listaDe(value.convidados, JOGO_DE_MESA_CONVIDADOS_MAX, lerId, 1)
+  // Vazia = sozinho contra a banca, ou só com robôs; se o jogo não aceita, quem recusa é o host.
+  const convidados = listaDe(value.convidados, JOGO_DE_MESA_CONVIDADOS_MAX, lerId)
+  if (value.robos !== undefined && !inteiroEntre(value.robos, 0, JOGO_DE_MESA_CONVIDADOS_MAX)) return null
   if (!idValido(propId) || !idValido(reqId) || jogo === undefined || convidados === null) return null
   // A mesma pessoa em dois lugares não é partida.
   if (new Set(convidados).size !== convidados.length) return null
-  if (value.opcoes === undefined) return { type: 'jogoDeMesa.desafiar', propId, jogo, convidados, reqId }
+  const desafio: JogoDeMesaDesafiarMessage = { type: 'jogoDeMesa.desafiar', propId, jogo, convidados, reqId, ...(value.robos === undefined ? {} : { robos: value.robos }) }
+  if (value.opcoes === undefined) return desafio
   const opcoes = lerOpcoesNoFio(value.opcoes)
-  return opcoes === null ? null : { type: 'jogoDeMesa.desafiar', propId, jogo, convidados, opcoes, reqId }
+  return opcoes === null ? null : { ...desafio, opcoes }
 }
 
 function lerLance(value: Record<string, unknown>): JogoDeMesaLanceMessage | null {
@@ -479,6 +486,8 @@ export function parseJogoDeMesaHostMessage(value: unknown): JogoDeMesaHostMessag
       const opcional = leitorTolerante('jogador:jogoDeMesa.convite')
       const opcoes = opcional('opcoes', value.opcoes, lerOpcoesNoFio)
       if (opcoes !== undefined) convite.opcoes = opcoes
+      const robos = opcional('robos', value.robos, (item) => (inteiroEntre(item, 1, JOGO_DE_MESA_CONVIDADOS_MAX) ? item : null))
+      if (robos !== undefined) convite.robos = robos
       const respostas = opcional('respostas', value.respostas, (item) => {
         const lidas = listaDe(item, JOGO_DE_MESA_LUGARES_MAX, (cada) => umDaLista(RESPOSTAS, cada) ?? null)
         return lidas !== null && lidas.length === nomes.length ? lidas : null

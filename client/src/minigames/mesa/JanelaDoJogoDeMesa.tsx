@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { IdDoJogo } from '../../lib/jogosDeMesa/index'
 import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
 import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, plural, textoDoConfronto } from './comum'
+import { MesaDeBlackjack } from './MesaDeBlackjack'
 import { MesaDeDomino } from './MesaDeDomino'
 import { MesaDeTruco } from './MesaDeTruco'
 import { MesaDeUno } from './MesaDeUno'
@@ -47,18 +48,22 @@ export interface PropsDaJanela {
 }
 
 /** Os jogos de cartas usam a janela larga: a mão precisa de espaço. */
-const DE_CARTAS: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['uno', 'truco'])
+const DE_CARTAS: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['uno', 'truco', 'blackjack'])
 
-/** Espera-se algo desta tela? No Truco a dupla inteira responde ao pedido, e a vez aponta só um. */
+/** Nestes, mais de um pode ter o que fazer ao mesmo tempo, e a vez aponta só um. */
+const VARIOS_AO_MESMO_TEMPO: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['truco', 'blackjack'])
+
+/** Espera-se algo desta tela? No Truco a dupla inteira responde ao pedido; no Blackjack todos apostam juntos. */
 function ehComigo(estado: JogoDeMesaEstadoMessage): boolean {
   if (estado.vez === null || estado.lugar === null) return false
-  return estado.vez === estado.lugar || (estado.jogo === 'truco' && (estado.lances?.length ?? 0) > 0)
+  return estado.vez === estado.lugar || (VARIOS_AO_MESMO_TEMPO.has(estado.jogo) && (estado.lances?.length ?? 0) > 0)
 }
 
 function textoDaVez(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio | null): string {
   if (estado.vez === null) return 'Partida encerrada'
   if (tabuleiro?.jogo === 'uno' && tabuleiro.visao.fimDaRodada !== null) return 'Fim da rodada'
   if (tabuleiro?.jogo === 'truco' && tabuleiro.visao.fimDaMao !== null) return 'Fim da mão'
+  if (tabuleiro?.jogo === 'blackjack' && tabuleiro.visao.fase === 'apostas') return ehComigo(estado) ? 'Faça a sua aposta' : 'Hora das apostas'
   if (ehComigo(estado)) return tabuleiro?.jogo === 'truco' && tabuleiro.visao.pedido !== null ? 'Responda ao pedido' : 'Sua vez'
   return `Vez de ${nomeDoLugar(estado.nomes, estado.vez)}`
 }
@@ -101,6 +106,7 @@ function Tabuleiro(props: { tabuleiro: TabuleiroNoFio; estado: JogoDeMesaEstadoM
   if (tabuleiro.jogo === 'truco') {
     return <MesaDeTruco visao={tabuleiro.visao} lances={tabuleiro.lances} conectados={estado.conectados} maosAbertas={maosDoTruco(maos, tabuleiro.visao.lugares)} {...comuns} />
   }
+  if (tabuleiro.jogo === 'blackjack') return <MesaDeBlackjack visao={tabuleiro.visao} lances={tabuleiro.lances} conectados={estado.conectados} {...comuns} />
   return <MesaDeDomino visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
 }
 
@@ -120,6 +126,15 @@ function IconeFechar() {
   )
 }
 
+/** Quem sai agora: a partida segue sem esta tela, e o que se perde. */
+function saida(tabuleiro: TabuleiroNoFio | null): { segue: boolean; aviso: string } {
+  if (tabuleiro?.jogo === 'uno') return { segue: tabuleiro.visao.sairam.filter((saiu) => !saiu).length > 2, aviso: 'Sair da partida? Você perde o lugar e os pontos, e os outros continuam.' }
+  if (tabuleiro?.jogo !== 'blackjack') return { segue: false, aviso: '' }
+  const { lugar, lugarDaBanca, jogadores } = tabuleiro.visao
+  if (lugar !== null && lugar === lugarDaBanca) return { segue: true, aviso: 'Sair da banca? O programa passa a dar as cartas, e os outros continuam.' }
+  return { segue: jogadores.filter((j, l) => l !== lugarDaBanca && !j.saiu).length > 1, aviso: 'Sair da partida? Você perde o lugar e o que apostou, e os outros continuam.' }
+}
+
 export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verAsMaos, onTirar, chat, onMinimizar }: PropsDaJanela) {
   const [minimizada, setMinimizada] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
@@ -130,8 +145,8 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   const podeDesistir = tabuleiro !== null && sentado && !acabou
   const podeFechar = tabuleiro === null || !sentado || acabou
   // Com três ou mais nas cartas, quem sai deixa o lugar vazio e os outros continuam.
-  const seguemSemMim = tabuleiro?.jogo === 'uno' && tabuleiro.visao.sairam.filter((saiu) => !saiu).length > 2
-  const derrota = estado.jogo === 'truco' && estado.nomes.length > 2 ? 'conta como derrota da sua dupla' : 'conta como derrota'
+  const { segue: seguemSemMim, aviso: avisoDeSair } = saida(tabuleiro)
+  const derrota = tabuleiro?.jogo === 'blackjack' ? 'a banca vence' : estado.jogo === 'truco' && estado.nomes.length > 2 ? 'conta como derrota da sua dupla' : 'conta como derrota'
   const sair = seguemSemMim ? 'Sair da partida' : 'Desistir'
   // F8: quem caiu no meio da partida. O host segura o lugar; aqui só avisa.
   const lugaresCaidos = acabou ? [] : estado.nomes.flatMap((_, i) => (estado.conectados?.[i] === false ? [i] : []))
@@ -190,7 +205,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
           {juntarNomes(caidos)} {caidos.length === 1 ? 'caiu' : 'caíram'}, esperando
           {onTirar !== undefined &&
             lugaresCaidos.map((l) => (
-              <button key={l} type="button" className="jm-btn jm-tirar" title="A mão volta ao monte e os outros continuam" onClick={() => onTirar(l)}>
+              <button key={l} type="button" className="jm-btn jm-tirar" title={estado.jogo === 'blackjack' ? 'O que apostou fica com a banca, e os outros continuam' : 'A mão volta ao monte e os outros continuam'} onClick={() => onTirar(l)}>
                 Tirar {nomeDoLugar(estado.nomes, l)} da partida
               </button>
             ))}
@@ -203,7 +218,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
       )}
       {confirmando && podeDesistir && (
         <div className="jm-confirmar" role="alertdialog" aria-label={seguemSemMim ? 'Sair da partida' : 'Desistir da partida'}>
-          <p>{seguemSemMim ? 'Sair da partida? Você perde o lugar e os pontos, e os outros continuam.' : `Desistir da partida? Ela acaba agora e ${derrota}.`}</p>
+          <p>{seguemSemMim ? avisoDeSair : `Desistir da partida? Ela acaba agora e ${derrota}.`}</p>
           <div className="jm-acoes">
             <button
               type="button"

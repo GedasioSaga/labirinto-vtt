@@ -740,7 +740,7 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   /** JOGOS DE MESA: assistir a partida que já está na mesa. */
   assistirMesaDeJogo(propId: string): boolean
   /** JOGOS DE MESA: manda o desafio escolhido (convidados na ordem dos lugares depois deste jogador). */
-  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida): boolean
+  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida, robos?: number): boolean
   cancelarConviteDeMesa(convite: string): boolean
   /** JOGOS DE MESA: `com` = quem convidou começa só com estes lugares. */
   responderConviteDeMesa(convite: string, aceito: boolean, com?: number[]): boolean

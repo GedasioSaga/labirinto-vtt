@@ -4,7 +4,8 @@ import { jogosDeMesa } from './jogosDeMesa/index'
 /** Desligar tira o jogo da lista de toda mesa, sem mexer em mais nada. */
 const UNO_NA_MESA = true
 const TRUCO_NA_MESA = true
-const { uno, truco, ...deSempre } = jogosDeMesa
+const BLACKJACK_NA_MESA = true
+const { uno, truco, blackjack, ...deSempre } = jogosDeMesa
 
 /**
  * JOGOS DE MESA: id do jogo → motor (docs/design/jogos-de-mesa/PLANO.md §6).
@@ -18,4 +19,5 @@ export const catalogoDosJogosDeMesa: Readonly<Partial<Record<IdDoJogo, JogoDeMes
   ...deSempre,
   ...(UNO_NA_MESA ? { uno } : {}),
   ...(TRUCO_NA_MESA ? { truco } : {}),
+  ...(BLACKJACK_NA_MESA ? { blackjack } : {}),
 }
