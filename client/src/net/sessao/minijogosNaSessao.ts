@@ -384,7 +384,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     if ('motivo' in vista) return recusaDaMesa(clientId, msg.propId, vista.motivo)
     const convidados = convidadosDaMesa(msg.convidados, colegasNaCena(sceneKey(vista.scene), world))
     if (convidados === null) return recusaDaMesa(clientId, msg.propId, 'indisponivel')
-    const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId: msg.propId, jogo: msg.jogo, quem, convidados })
+    const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId: msg.propId, jogo: msg.jogo, quem, convidados, opcoes: msg.opcoes })
     return resultado.ok ? { outbound } : recusaDaMesa(clientId, msg.propId, resultado.motivo)
   }
 
@@ -449,7 +449,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
   }
 
   /** Os métodos do mestre: convidar, começar, pausar, retomar e encerrar cada minijogo (o tiro vem depois dos puzzles, na ordem de sempre). */
-  const metodosDosConvites: Pick<HostSession, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'repassarFogo' | 'fogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'repassarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'alquimia' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa'> = {
+  const metodosDosConvites: Pick<HostSession, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'repassarFogo' | 'fogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'repassarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'alquimia' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'verAsMaosNaMesa' | 'tirarDaPartidaDeMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa'> = {
     convidarParaDanca(pinId, playerIds, source) {
       const world = toWorld(source)
       // DESAFIOS: o minigame mora no desafio de mesmo id (`lib/desafios.ts`), com ou sem lugar no mapa.
@@ -683,12 +683,12 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
       return scene === undefined ? null : jogoDeMesaNoHost.mesa(propId, MESTRE_NA_MESA, colegasNaCena(sceneKey(scene), world), false)
     },
 
-    desafiarNaMesa(propId, jogo, convidados, source) {
+    desafiarNaMesa(propId, jogo, convidados, source, opcoes) {
       const world = toWorld(source)
       const scene = cenaDaMesa(propId, world)
       const pessoas = scene === undefined || inPausedScene(scene) ? null : convidadosDaMesa(convidados, colegasNaCena(sceneKey(scene), world))
       if (pessoas === null) return { outbound: [], desafio: { ok: false, motivo: 'indisponivel' } }
-      const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId, jogo, quem: MESTRE_NA_MESA, convidados: pessoas })
+      const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId, jogo, quem: MESTRE_NA_MESA, convidados: pessoas, opcoes })
       return { outbound, desafio: resultado }
     },
 
@@ -702,6 +702,14 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
 
     desistirNaMesa(partida) {
       return { outbound: jogoDeMesaNoHost.desistir(MESTRE_NA_MESA, partida) }
+    },
+
+    verAsMaosNaMesa(partida, ligado) {
+      return { outbound: jogoDeMesaNoHost.verAsMaos(partida, ligado) }
+    },
+
+    tirarDaPartidaDeMesa(partida, lugar) {
+      return { outbound: jogoDeMesaNoHost.tirarDaPartida(partida, lugar) }
     },
 
     encerrarPartidaDeMesa(id) {

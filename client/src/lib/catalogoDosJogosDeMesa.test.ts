@@ -11,9 +11,9 @@ import { damas, domino, xadrez } from './jogosDeMesa/index'
  */
 
 describe('catálogo dos jogos de mesa', () => {
-  it('tem xadrez, damas e dominó com os lugares certos', () => {
+  it('tem xadrez, damas, dominó e uno com os lugares certos', () => {
     const lugares = Object.fromEntries(Object.values(catalogoDosJogosDeMesa).map((m) => [m.id, m.lugares]))
-    expect(lugares).toEqual({ xadrez: { min: 2, max: 2 }, damas: { min: 2, max: 2 }, domino: { min: 2, max: 4 } })
+    expect(lugares).toEqual({ xadrez: { min: 2, max: 2 }, damas: { min: 2, max: 2 }, domino: { min: 2, max: 4 }, uno: { min: 2, max: 8 } })
   })
 })
 

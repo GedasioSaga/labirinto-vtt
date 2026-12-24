@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { IdDoJogo } from '../lib/jogosDeMesa/contrato'
+import type { IdDoJogo, OpcoesDaPartida } from '../lib/jogosDeMesa/contrato'
 import { CartaoDeConvite } from '../minigames/mesa/CartaoDeConvite'
 import { NOME_DO_JOGO, textoDoConfronto } from '../minigames/mesa/comum'
 import { EscolhaDoJogo } from '../minigames/mesa/EscolhaDoJogo'
 import { JanelaDoJogoDeMesa, type LanceDaJanela } from '../minigames/mesa/JanelaDoJogoDeMesa'
-import type { MotivoDaRecusaDeMesa } from '../net/protocoloDoJogoDeMesa'
+import { jogosDaOferta, type MotivoDaRecusaDeMesa } from '../net/protocoloDoJogoDeMesa'
 import type { JogoDeMesaDoJogador } from './estadoDoJogoDeMesa'
 
 /**
@@ -16,7 +16,7 @@ import type { JogoDeMesaDoJogador } from './estadoDoJogoDeMesa'
 
 export interface AcoesDoJogoDeMesa {
   assistirMesaDeJogo(propId: string): boolean
-  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: string[]): boolean
+  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida): boolean
   cancelarConviteDeMesa(convite: string): boolean
   responderConviteDeMesa(convite: string, aceito: boolean): boolean
   jogarNaMesa(lance: LanceDaJanela): boolean
@@ -83,6 +83,7 @@ export function JogoDeMesaNaTela({ jogo: j, eu, acoes }: { jogo: JogoDeMesaDoJog
               de={c.de}
               nomes={c.nomes}
               lugar={c.lugar}
+              opcoes={c.opcoes}
               onAceitar={() => responder(c.convite, true)}
               onRecusar={() => responder(c.convite, false)}
               onCancelar={() => acoes.cancelarConviteDeMesa(c.convite)}
@@ -104,11 +105,11 @@ export function JogoDeMesaNaTela({ jogo: j, eu, acoes }: { jogo: JogoDeMesaDoJog
           )}
           {mesa !== undefined && mesa.emAndamento === undefined && (
             <EscolhaDoJogo
-              jogos={mesa.jogos}
+              jogos={jogosDaOferta(mesa)}
               convidaveis={mesa.convidaveis}
               mestre={mesa.mestre}
               eu={eu}
-              onDesafiar={(jogo, convidados) => acoes.desafiarNaMesa(mesa.propId, jogo, convidados)}
+              onDesafiar={(jogo, convidados, opcoes) => acoes.desafiarNaMesa(mesa.propId, jogo, convidados, opcoes)}
               onCancelar={() => acoes.fecharEscolhaDeMesa()}
             />
           )}

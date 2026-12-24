@@ -8,16 +8,20 @@
 import type { IdDoJogo, JogoDeMesa } from './contrato.ts'
 import { damas } from './damas.ts'
 import { domino } from './domino.ts'
+import { uno } from './uno.ts'
 import { xadrez } from './xadrez.ts'
 
-export type { IdDoJogo, JogoDeMesa, Resultado, RespostaDoLance } from './contrato.ts'
+export type { IdDoJogo, JogoDeMesa, OpcaoDoJogo, OpcoesDaPartida, Resultado, RespostaDoLance } from './contrato.ts'
+export type { Carta } from './cartas.ts'
 export type { EstadoXadrez, LanceXadrez, VisaoXadrez, PecaXadrez, PecaPromocao, LanceFeitoXadrez } from './xadrez.ts'
 export type { EstadoDamas, LanceDamas, VisaoDamas, PecaDamas, LanceFeitoDamas } from './damas.ts'
 export type { EstadoDomino, LanceDomino, VisaoDomino, PecaDomino, LadoDaMesa, LanceFeitoDomino } from './domino.ts'
-export { xadrez, damas, domino }
+export type { CorDoUno, EstadoUno, EventoUno, FaceDoUno, FimDaRodada, LanceUno, VisaoUno } from './uno.ts'
+export { xadrez, damas, domino, uno }
 
 export const jogosDeMesa: Record<IdDoJogo, JogoDeMesa<unknown, unknown, unknown>> = {
   xadrez,
   damas,
   domino,
+  uno,
 }

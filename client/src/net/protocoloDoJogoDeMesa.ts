@@ -1,4 +1,4 @@
-import type { IdDoJogo, Resultado } from '../lib/jogosDeMesa/contrato'
+import type { IdDoJogo, OpcoesDaPartida, Resultado } from '../lib/jogosDeMesa/contrato'
 import { isRecord } from '../lib/fio/validar'
 import { leitorTolerante } from '../lib/fio/leitorTolerante'
 
@@ -19,15 +19,20 @@ import { leitorTolerante } from '../lib/fio/leitorTolerante'
  * do jogador. A `visao` e os lances são JSON do motor de cada jogo: aqui só
  * passam pelo teto de tamanho; quem lê a forma é a janela do jogo.
  *
+ * CARTAS (24/12/2026): a mão de um lugar só viaja na `visao` dele; os outros
+ * recebem a quantidade. Jogo com lance fora da vez (gritar no Uno) manda
+ * `lances` a mais de um lugar. As regras da casa viajam em `opcoes`, inteiros
+ * por id; o host completa e corrige pelo que o motor descreve.
+ *
  * Este módulo não importa `protocol.ts`, que importa daqui.
  */
 
 /** Teto de todo id que viaja (mesa, convite, partida, referência, reqId): o host gera UUID, 36. */
 export const JOGO_DE_MESA_ID_MAX = 64
-/** Quem desafia chama até 3: o maior jogo, o dominó, é para 4. */
-export const JOGO_DE_MESA_CONVIDADOS_MAX = 3
-/** Lugares numa partida: o dominó a 4 é o máximo do contrato. */
-export const JOGO_DE_MESA_LUGARES_MAX = 4
+/** Quem desafia chama até 7: o maior jogo, o Uno, é para 8. */
+export const JOGO_DE_MESA_CONVIDADOS_MAX = 7
+/** Lugares numa partida: o Uno a 8 é o máximo do contrato. */
+export const JOGO_DE_MESA_LUGARES_MAX = 8
 /** Lances que o host manda de uma vez (o xadrez tem uns 40); o índice do jogador fica abaixo disso. */
 export const JOGO_DE_MESA_LANCES_MAX = 512
 /** Colegas que a mesa oferece: mais que isso nem cabe na sala (`MAX_PLAYERS` do Rust é 16). */
@@ -43,10 +48,21 @@ const LANCE_NOS_MAX = 64
 const JSON_PROFUNDIDADE_MAX = 8
 const JSON_TEXTO_MAX = 256
 const MOTIVO_MAX = 160
+/** Regras da casa de um jogo: poucas, e cada uma é um inteiro pequeno. */
+const OPCOES_MAX = 16
+/** Teto da lista de jogos novos na oferta da mesa. */
+const JOGOS_NOVOS_MAX = 16
+const OPCAO_ID_MAX = 32
+const OPCAO_VALOR_MAX = 15
 
 /** Record e não lista: id novo no contrato que não entre aqui não compila. */
-const JOGOS_NO_FIO: Record<IdDoJogo, IdDoJogo> = { xadrez: 'xadrez', damas: 'damas', domino: 'domino' }
+const JOGOS_NO_FIO: Record<IdDoJogo, IdDoJogo> = { xadrez: 'xadrez', damas: 'damas', domino: 'domino', uno: 'uno' }
 const IDS_DOS_JOGOS: readonly IdDoJogo[] = Object.values(JOGOS_NO_FIO)
+/**
+ * Os jogos que a página de antes de 24/12/2026 conhece. Ela recusa a oferta inteira se a lista trouxer outro id, então
+ * os novos vão num campo que ela ignora (`novos`) e a mesa dela segue com estes.
+ */
+const JOGOS_DE_SEMPRE: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['xadrez', 'damas', 'domino'])
 
 export type MotivoDaRecusaDeMesa = 'longe' | 'indisponivel' | 'ocupado'
 const MOTIVOS_DA_RECUSA: readonly MotivoDaRecusaDeMesa[] = ['longe', 'indisponivel', 'ocupado']
@@ -62,6 +78,8 @@ export interface JogoDeMesaDesafiarMessage {
   jogo: IdDoJogo
   /** Referências do `jogoDeMesa.mesa` e/ou `JOGO_DE_MESA_REF_DO_MESTRE`, na ordem dos lugares depois de quem desafia. */
   convidados: string[]
+  /** As regras escolhidas; ausente = as do padrão do jogo. */
+  opcoes?: OpcoesDaPartida
   reqId: string
 }
 
@@ -121,6 +139,8 @@ export interface JogoDeMesaMesaMessage {
   type: 'jogoDeMesa.mesa'
   propId: string
   jogos: JogoNaMesa[]
+  /** Os jogos que a página antiga não conhece; quem lê a oferta usa `jogosDaOferta`. */
+  novos?: JogoNaMesa[]
   convidaveis: ConvidavelNaMesa[]
   /** O mestre pode ser chamado. */
   mestre: boolean
@@ -148,6 +168,8 @@ export interface JogoDeMesaConviteMessage {
    * mesmo id: o `jogoDeMesa.estado` com `partida` igual fecha o cartão.
    */
   lugar: number
+  /** As regras da partida, já completas pelo host. */
+  opcoes?: OpcoesDaPartida
 }
 
 export interface JogoDeMesaConviteFechadoMessage {
@@ -171,8 +193,10 @@ export interface JogoDeMesaEstadoMessage {
   vez: number | null
   /** `visaoDoLugar(estado, lugar)` do motor do `jogo`, nunca o estado inteiro. */
   visao: unknown
-  /** `lancesValidos` do motor, só para o lugar da vez. */
+  /** `lancesValidos` do motor, só para quem pode jogar agora (o lugar da vez e, no Uno, quem pode gritar ou acusar). */
   lances?: unknown[]
+  /** O mestre assiste e ligou "Ver as mãos": a mesa inteira fica sabendo. */
+  mestreVe?: true
   resultado?: Resultado
 }
 
@@ -231,6 +255,19 @@ function ehJsonLimitado(value: unknown, orcamento: number): boolean {
   return visitar(value, 0)
 }
 
+/** As regras da partida: ids curtos com inteiros pequenos. O que cada uma quer dizer é do motor. */
+function lerOpcoesNoFio(value: unknown): OpcoesDaPartida | null {
+  if (!isRecord(value)) return null
+  const pares = Object.entries(value)
+  if (pares.length > OPCOES_MAX) return null
+  const lidas: Record<string, number> = {}
+  for (const [id, valor] of pares) {
+    if (!textoEntre(id, 1, OPCAO_ID_MAX) || !inteiroEntre(valor, 0, OPCAO_VALOR_MAX)) return null
+    lidas[id] = valor
+  }
+  return lidas
+}
+
 function lerDesafio(value: Record<string, unknown>): JogoDeMesaDesafiarMessage | null {
   const { propId, reqId } = value
   const jogo = umDaLista(IDS_DOS_JOGOS, value.jogo)
@@ -238,7 +275,9 @@ function lerDesafio(value: Record<string, unknown>): JogoDeMesaDesafiarMessage |
   if (!idValido(propId) || !idValido(reqId) || jogo === undefined || convidados === null) return null
   // A mesma pessoa em dois lugares não é partida.
   if (new Set(convidados).size !== convidados.length) return null
-  return { type: 'jogoDeMesa.desafiar', propId, jogo, convidados, reqId }
+  if (value.opcoes === undefined) return { type: 'jogoDeMesa.desafiar', propId, jogo, convidados, reqId }
+  const opcoes = lerOpcoesNoFio(value.opcoes)
+  return opcoes === null ? null : { type: 'jogoDeMesa.desafiar', propId, jogo, convidados, opcoes, reqId }
 }
 
 function lerLance(value: Record<string, unknown>): JogoDeMesaLanceMessage | null {
@@ -300,6 +339,9 @@ function lerMesa(value: Record<string, unknown>): JogoDeMesaMesaMessage | null {
   const { propId, mestre } = value
   if (!idValido(propId) || jogos === null || convidaveis === null || typeof mestre !== 'boolean') return null
   const mesa: JogoDeMesaMesaMessage = { type: 'jogoDeMesa.mesa', propId, jogos, convidaveis, mestre }
+  // Um a um: jogo que só um host mais novo conhece sai da lista, e os outros ficam.
+  const novos = Array.isArray(value.novos) ? value.novos.slice(0, JOGOS_NOVOS_MAX).map(lerJogoNaMesa).filter((j) => j !== null) : []
+  if (novos.length > 0) mesa.novos = novos
   // Fase 2 da arrumação: a partida em andamento torta sai sozinha com aviso e a mesa chega sem ela.
   const emAndamento = leitorTolerante('jogador:jogoDeMesa.mesa')('emAndamento', value.emAndamento, lerPartidaNaMesa)
   return emAndamento === undefined ? mesa : { ...mesa, emAndamento }
@@ -315,6 +357,17 @@ function lerResultado(value: unknown): Resultado | null {
   const lerPonto = (item: unknown): number | null => (typeof item === 'number' && Number.isFinite(item) ? item : null)
   const pontos = leitorTolerante('jogador:jogoDeMesa.resultado')('pontos', value.pontos, (item) => listaDe(item, JOGO_DE_MESA_LUGARES_MAX, lerPonto))
   return pontos === undefined ? resultado : { ...resultado, pontos }
+}
+
+/** Separa os jogos da oferta: os de sempre em `jogos`, os outros em `novos`. */
+export function listasDaOferta(todos: readonly JogoNaMesa[]): Pick<JogoDeMesaMesaMessage, 'jogos' | 'novos'> {
+  const novos = todos.filter((j) => !JOGOS_DE_SEMPRE.has(j.id))
+  return { jogos: todos.filter((j) => JOGOS_DE_SEMPRE.has(j.id)), ...(novos.length > 0 ? { novos } : {}) }
+}
+
+/** Todos os jogos que a mesa oferece. */
+export function jogosDaOferta(oferta: Pick<JogoDeMesaMesaMessage, 'jogos' | 'novos'>): JogoNaMesa[] {
+  return [...oferta.jogos, ...(oferta.novos ?? [])]
 }
 
 /** Lugar desta conexão ou da vez: `null`, ou um dos lugares da partida. */
@@ -341,6 +394,7 @@ function lerEstado(value: Record<string, unknown>): JogoDeMesaEstadoMessage | nu
   if (lances !== undefined) estado.lances = lances
   const resultado = opcional('resultado', value.resultado, lerResultado)
   if (resultado !== undefined) estado.resultado = resultado
+  if (value.mestreVe === true) estado.mestreVe = true
   return estado
 }
 
@@ -369,7 +423,9 @@ export function parseJogoDeMesaHostMessage(value: unknown): JogoDeMesaHostMessag
       const nomes = lerNomes(value.nomes)
       if (!idValido(value.convite) || jogo === undefined || !textoEntre(value.de, 1, JOGO_DE_MESA_NOME_MAX) || nomes === null) return null
       if (!inteiroEntre(value.lugar, 0, nomes.length - 1)) return null
-      return { type: 'jogoDeMesa.convite', convite: value.convite, jogo, de: value.de, nomes, lugar: value.lugar }
+      const convite: JogoDeMesaConviteMessage = { type: 'jogoDeMesa.convite', convite: value.convite, jogo, de: value.de, nomes, lugar: value.lugar }
+      const opcoes = leitorTolerante('jogador:jogoDeMesa.convite')('opcoes', value.opcoes, lerOpcoesNoFio)
+      return opcoes === undefined ? convite : { ...convite, opcoes }
     }
     case 'jogoDeMesa.conviteFechado':
       if (!idValido(value.convite) || !textoEntre(value.motivo, 1, MOTIVO_MAX)) return null

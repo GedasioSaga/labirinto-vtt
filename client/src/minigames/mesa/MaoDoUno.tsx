@@ -1,0 +1,142 @@
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
+import { classes } from '../../lib/primitivosDaTela'
+import { CartaDoUno, nomeDaCarta } from './cartaDoUno'
+import { maoArrumada, postosDoLeque } from './leque'
+
+/**
+ * A mão desta tela, em leque na borda de baixo. As cartas que servem ficam
+ * levantadas. Joga-se com um clique ou arrastando para a mesa; a carta segue o
+ * ponteiro direto no elemento, sem redesenhar o resto. Com o teclado, as setas
+ * andam pela mão e Enter joga.
+ */
+
+/** Até aqui é clique; daqui em diante, arrasto. */
+const LIMIAR_DO_ARRASTO_PX = 6
+/** A largura de antes da primeira medida (e do jsdom). */
+const LARGURA_PADRAO = 760
+/** A mesma largura de `.un-carta`, no CSS. */
+export const LARGURA_DA_CARTA = 88
+
+interface Arrasto {
+  ponteiro: number
+  carta: string
+  x: number
+  y: number
+  andou: boolean
+}
+
+export interface PropsDaMao {
+  mao: readonly string[]
+  /** As que dá para jogar agora. */
+  servem: ReadonlySet<string>
+  /** É a vez desta tela: as que não servem escurecem. */
+  minhaVez: boolean
+  comprada: string | null
+  caixa: RefObject<HTMLDivElement | null>
+  cartas: RefObject<Map<string, HTMLElement>>
+  /** `de` = onde a carta estava na tela, para o movimento sair dali. */
+  onJogar: (carta: string, de: DOMRect) => void
+}
+
+export function MaoDoUno({ mao, servem, minhaVez, comprada, caixa, cartas, onJogar }: PropsDaMao) {
+  const [largura, setLargura] = useState(LARGURA_PADRAO)
+  const [focada, setFocada] = useState<string | null>(null)
+  const arrasto = useRef<Arrasto | null>(null)
+  const acabouDeArrastar = useRef(false)
+
+  useLayoutEffect(() => {
+    const el = caixa.current
+    if (el === null || typeof ResizeObserver === 'undefined') return
+    const medir = () => setLargura(el.clientWidth || LARGURA_PADRAO)
+    medir()
+    const olho = new ResizeObserver(medir)
+    olho.observe(el)
+    return () => olho.disconnect()
+  }, [caixa])
+
+  const ordem = useMemo(() => maoArrumada(mao), [mao])
+  const postos = postosDoLeque(ordem.length, largura, LARGURA_DA_CARTA)
+  const noPosto = (i: number): string => {
+    const p = postos[i]
+    return p === undefined ? '' : `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${p.giro.toFixed(2)}deg)`
+  }
+  const comTab = focada !== null && ordem.includes(focada) ? focada : ordem[0]
+
+  const pegar = (ev: PointerEvent<HTMLButtonElement>, carta: string) => {
+    if (ev.button !== 0 || arrasto.current !== null) return
+    acabouDeArrastar.current = false
+    arrasto.current = { ponteiro: ev.pointerId, carta, x: ev.clientX, y: ev.clientY, andou: false }
+  }
+  const mover = (ev: PointerEvent<HTMLButtonElement>, i: number) => {
+    const a = arrasto.current
+    if (a === null || a.ponteiro !== ev.pointerId) return
+    const [dx, dy] = [ev.clientX - a.x, ev.clientY - a.y]
+    if (!a.andou) {
+      if (Math.hypot(dx, dy) < LIMIAR_DO_ARRASTO_PX) return
+      a.andou = true
+      ev.currentTarget.setPointerCapture(ev.pointerId)
+      ev.currentTarget.classList.add('un-carta--na-mao')
+    }
+    ev.currentTarget.style.transform = `translate(${dx}px, ${dy}px) ${noPosto(i)}`
+  }
+  const largar = (ev: PointerEvent<HTMLButtonElement>, i: number, valendo: boolean) => {
+    const a = arrasto.current
+    if (a === null || a.ponteiro !== ev.pointerId) return
+    arrasto.current = null
+    if (!a.andou) return
+    acabouDeArrastar.current = true
+    const el = ev.currentTarget
+    const de = el.getBoundingClientRect()
+    // Volta ao posto: se a jogada valer, a carta sai da mão; se não, ela desliza de volta.
+    el.classList.remove('un-carta--na-mao')
+    el.style.transform = noPosto(i)
+    const borda = caixa.current?.getBoundingClientRect().top ?? 0
+    if (valendo && ev.clientY < borda) onJogar(a.carta, de)
+  }
+  const andar = (ev: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const alvo = ev.key === 'ArrowRight' ? i + 1 : ev.key === 'ArrowLeft' ? i - 1 : ev.key === 'Home' ? 0 : ev.key === 'End' ? ordem.length - 1 : null
+    const carta = alvo === null ? undefined : ordem[alvo]
+    if (carta === undefined) return
+    ev.preventDefault()
+    setFocada(carta)
+    cartas.current.get(carta)?.focus()
+  }
+
+  return (
+    <div className={classes('un-mao', minhaVez && 'un-mao--vez')} ref={caixa} role="group" aria-label={`Sua mão: ${ordem.length === 1 ? '1 carta' : `${ordem.length} cartas`}`}>
+      {ordem.map((carta, i) => {
+        const serve = servem.has(carta)
+        return (
+          <button
+            key={carta}
+            type="button"
+            ref={(el) => {
+              if (el === null) cartas.current.delete(carta)
+              else cartas.current.set(carta, el)
+            }}
+            className={classes('un-carta', serve && 'un-carta--serve', minhaVez && !serve && 'un-carta--fora', comprada === carta && 'un-carta--comprada')}
+            style={{ transform: noPosto(i) }}
+            data-carta={carta}
+            aria-label={nomeDaCarta(carta)}
+            aria-disabled={!serve}
+            tabIndex={carta === comTab ? 0 : -1}
+            onFocus={() => setFocada(carta)}
+            onKeyDown={(ev) => andar(ev, i)}
+            onPointerDown={(ev) => pegar(ev, carta)}
+            onPointerMove={(ev) => mover(ev, i)}
+            onPointerUp={(ev) => largar(ev, i, true)}
+            onPointerCancel={(ev) => largar(ev, i, false)}
+            onClick={(ev) => {
+              if (acabouDeArrastar.current) acabouDeArrastar.current = false
+              else onJogar(carta, ev.currentTarget.getBoundingClientRect())
+            }}
+          >
+            <span className="un-carta-corpo">
+              <CartaDoUno carta={carta} />
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}

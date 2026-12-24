@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react'
 import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
 import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, textoDoConfronto } from './comum'
 import { MesaDeDomino } from './MesaDeDomino'
+import { MesaDeUno } from './MesaDeUno'
 import { TabuleiroDamas } from './TabuleiroDamas'
 import { TabuleiroXadrez } from './TabuleiroXadrez'
-import { propsDoTabuleiro, type TabuleiroNoFio } from './visaoNoFio'
+import { classes } from '../../lib/primitivosDaTela'
+import { maosDoUno, propsDoTabuleiro, type TabuleiroNoFio } from './visaoNoFio'
 import './mesa.css'
 
 /**
@@ -14,6 +16,9 @@ import './mesa.css'
  * mostra "Partida indisponível" em vez de quebrar. Título com o jogo e quem
  * joga; Desistir com confirmação dentro da janela; Minimizar vira uma pílula
  * com a vez, que reabre; Fechar para quem assiste ou com a partida acabada.
+ *
+ * O mestre que assiste a um jogo de cartas ganha a chave "Ver as mãos"; com
+ * ela ligada, a mesa inteira lê o aviso aqui em cima.
  */
 
 /** O lance escolhido, com a `versao` do estado que estava na tela (a rede manda os três). */
@@ -29,19 +34,27 @@ export interface PropsDaJanela {
   onDesistir: () => void
   /** Fechar a janela: quem assiste, partida acabada ou indisponível. */
   onFechar: () => void
+  /** Só o mestre que assiste a um jogo de mão escondida. */
+  verAsMaos?: { ligado: boolean; maos: string[][] | undefined; onMudar: (ligado: boolean) => void }
+  /** Só o mestre, e só nos jogos que seguem sem quem saiu: tira da partida quem caiu e não volta. */
+  onTirar?: (lugar: number) => void
 }
 
-function textoDaVez(estado: JogoDeMesaEstadoMessage): string {
+function textoDaVez(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio | null): string {
   if (estado.vez === null) return 'Partida encerrada'
+  if (tabuleiro?.jogo === 'uno' && tabuleiro.visao.fimDaRodada !== null) return 'Fim da rodada'
   if (estado.vez === estado.lugar) return 'Sua vez'
   return `Vez de ${nomeDoLugar(estado.nomes, estado.vez)}`
 }
 
-function Tabuleiro(props: { tabuleiro: TabuleiroNoFio; estado: JogoDeMesaEstadoMessage; onLance: (indice: number) => void; onFechar: () => void }) {
-  const { tabuleiro, estado, onLance, onFechar } = props
+function Tabuleiro(props: { tabuleiro: TabuleiroNoFio; estado: JogoDeMesaEstadoMessage; maos: string[][] | undefined; onLance: (indice: number) => void; onFechar: () => void }) {
+  const { tabuleiro, estado, maos, onLance, onFechar } = props
   const comuns = { nomes: estado.nomes, lugar: estado.lugar, onLance, onFechar }
   if (tabuleiro.jogo === 'xadrez') return <TabuleiroXadrez visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
   if (tabuleiro.jogo === 'damas') return <TabuleiroDamas visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
+  if (tabuleiro.jogo === 'uno') {
+    return <MesaDeUno visao={tabuleiro.visao} lances={tabuleiro.lances} conectados={estado.conectados} maosAbertas={maosDoUno(maos, tabuleiro.visao.lugares)} {...comuns} />
+  }
   return <MesaDeDomino visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
 }
 
@@ -61,7 +74,7 @@ function IconeFechar() {
   )
 }
 
-export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar }: PropsDaJanela) {
+export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verAsMaos, onTirar }: PropsDaJanela) {
   const [minimizada, setMinimizada] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const tabuleiro = useMemo(() => propsDoTabuleiro(estado.jogo, estado.visao, estado.lances), [estado])
@@ -70,10 +83,14 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar }: Pr
   const sentado = estado.lugar !== null
   const podeDesistir = tabuleiro !== null && sentado && !acabou
   const podeFechar = tabuleiro === null || !sentado || acabou
+  // Com três ou mais nas cartas, quem sai deixa o lugar vazio e os outros continuam.
+  const seguemSemMim = tabuleiro?.jogo === 'uno' && tabuleiro.visao.sairam.filter((saiu) => !saiu).length > 2
+  const sair = seguemSemMim ? 'Sair da partida' : 'Desistir'
   // F8: quem caiu no meio da partida. O host segura o lugar; aqui só avisa.
-  const caidos = acabou ? [] : estado.nomes.filter((_, i) => estado.conectados?.[i] === false)
+  const lugaresCaidos = acabou ? [] : estado.nomes.flatMap((_, i) => (estado.conectados?.[i] === false ? [i] : []))
+  const caidos = lugaresCaidos.map((i) => nomeDoLugar(estado.nomes, i))
   const nomeDoJogo = NOME_DO_JOGO[estado.jogo]
-  const vez = textoDaVez(estado)
+  const vez = textoDaVez(estado, tabuleiro)
 
   if (minimizada) {
     return (
@@ -88,16 +105,22 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar }: Pr
   }
 
   return (
-    <section className="jm-raiz jm-janela" aria-label={`${nomeDoJogo}: ${textoDoConfronto(estado.jogo, estado.nomes)}`}>
+    <section className={classes('jm-raiz jm-janela', estado.jogo === 'uno' && 'jm-janela--cartas')} aria-label={`${nomeDoJogo}: ${textoDoConfronto(estado.jogo, estado.nomes)}`}>
       <header className="jm-janela-topo">
         <div className="jm-janela-titulos">
           <h2 className="jm-janela-titulo">{nomeDoJogo}</h2>
           <p className="jm-confronto">{textoDoConfronto(estado.jogo, estado.nomes)}</p>
         </div>
         <div className="jm-janela-acoes">
+          {verAsMaos !== undefined && !acabou && (
+            <label className="jm-opcao">
+              <input type="checkbox" checked={verAsMaos.ligado} onChange={(ev) => verAsMaos.onMudar(ev.target.checked)} />
+              Ver as mãos
+            </label>
+          )}
           {podeDesistir && !confirmando && (
             <button type="button" className="jm-btn jm-btn--perigo" onClick={() => setConfirmando(true)}>
-              Desistir
+              {sair}
             </button>
           )}
           <button type="button" className="jm-btn-icone" aria-label="Minimizar" title="Minimizar (a partida continua)" onClick={() => setMinimizada(true)}>
@@ -113,11 +136,22 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar }: Pr
       {caidos.length > 0 && (
         <p className="jm-aviso jm-caiu" role="status" aria-live="polite">
           {juntarNomes(caidos)} {caidos.length === 1 ? 'caiu' : 'caíram'}, esperando
+          {onTirar !== undefined &&
+            lugaresCaidos.map((l) => (
+              <button key={l} type="button" className="jm-btn jm-tirar" title="A mão volta ao monte e os outros continuam" onClick={() => onTirar(l)}>
+                Tirar {nomeDoLugar(estado.nomes, l)} da partida
+              </button>
+            ))}
+        </p>
+      )}
+      {estado.mestreVe === true && (
+        <p className="jm-aviso jm-mestre-ve" role="status">
+          {verAsMaos === undefined ? 'O mestre está vendo as mãos.' : 'Você está vendo as mãos, e a mesa sabe disso.'}
         </p>
       )}
       {confirmando && podeDesistir && (
-        <div className="jm-confirmar" role="alertdialog" aria-label="Desistir da partida">
-          <p>Desistir da partida? Ela acaba agora e conta como derrota.</p>
+        <div className="jm-confirmar" role="alertdialog" aria-label={seguemSemMim ? 'Sair da partida' : 'Desistir da partida'}>
+          <p>{seguemSemMim ? 'Sair da partida? Você perde o lugar e os pontos, e os outros continuam.' : 'Desistir da partida? Ela acaba agora e conta como derrota.'}</p>
           <div className="jm-acoes">
             <button
               type="button"
@@ -125,9 +159,11 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar }: Pr
               onClick={() => {
                 setConfirmando(false)
                 onDesistir()
+                // A partida segue sem esta tela: não há fim para esperar aqui.
+                if (seguemSemMim) onFechar()
               }}
             >
-              Sim, desistir
+              {seguemSemMim ? 'Sim, sair' : 'Sim, desistir'}
             </button>
             <button type="button" className="jm-btn" autoFocus onClick={() => setConfirmando(false)}>
               Continuar jogando
@@ -144,6 +180,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar }: Pr
           <Tabuleiro
             tabuleiro={tabuleiro}
             estado={estado}
+            maos={verAsMaos?.ligado === true ? verAsMaos.maos : undefined}
             onLance={(indice) => onLance({ partida: estado.partida, versao: estado.versao, indice })}
             onFechar={onFechar}
           />

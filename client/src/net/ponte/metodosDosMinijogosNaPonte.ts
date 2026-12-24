@@ -24,7 +24,7 @@ export interface ContextoDosMinijogosDoMestre {
   dispatch: (result: HostResult) => Promise<void>
 }
 
-export function criarMetodosDosMinijogosNaPonte(ctx: ContextoDosMinijogosDoMestre): Pick<HostBridge, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'fogo' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa' | 'convidarParaTiro' | 'pausarTiro' | 'retomarTiro' | 'encerrarTiro' | 'reabrirTiro' | 'tiro' | 'abalo' | 'tiroDeCanhao'> {
+export function criarMetodosDosMinijogosNaPonte(ctx: ContextoDosMinijogosDoMestre): Pick<HostBridge, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'fogo' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'verAsMaosNaMesa' | 'tirarDaPartidaDeMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa' | 'convidarParaTiro' | 'pausarTiro' | 'retomarTiro' | 'encerrarTiro' | 'reabrirTiro' | 'tiro' | 'abalo' | 'tiroDeCanhao'> {
   const {
     lerSessao,
     world,
@@ -178,8 +178,8 @@ export function criarMetodosDosMinijogosNaPonte(ctx: ContextoDosMinijogosDoMestr
       return session === null ? null : session.ofertaDaMesa(propId, world())
     },
 
-    desafiarNaMesa(propId, jogo, convidados) {
-      return comandoDaMesaDeJogo((room) => room.desafiarNaMesa(propId, jogo, convidados, world()))?.desafio ?? null
+    desafiarNaMesa(propId, jogo, convidados, opcoes) {
+      return comandoDaMesaDeJogo((room) => room.desafiarNaMesa(propId, jogo, convidados, world(), opcoes))?.desafio ?? null
     },
 
     responderConviteDeMesa(convite, aceito) {
@@ -192,6 +192,14 @@ export function criarMetodosDosMinijogosNaPonte(ctx: ContextoDosMinijogosDoMestr
 
     desistirNaMesa(partida) {
       comandoDaMesaDeJogo((room) => room.desistirNaMesa(partida))
+    },
+
+    verAsMaosNaMesa(partida, ligado) {
+      comandoDaMesaDeJogo((room) => room.verAsMaosNaMesa(partida, ligado))
+    },
+
+    tirarDaPartidaDeMesa(partida, lugar) {
+      comandoDaMesaDeJogo((room) => room.tirarDaPartidaDeMesa(partida, lugar))
     },
 
     encerrarPartidaDeMesa(id) {

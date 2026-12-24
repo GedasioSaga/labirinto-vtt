@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { IdDoJogo, Resultado } from '../../lib/jogosDeMesa/index'
+import { domino } from '../../lib/jogosDeMesa/domino'
+import type { IdDoJogo, OpcaoDoJogo, OpcoesDaPartida, Resultado } from '../../lib/jogosDeMesa/index'
+import { OPCOES_DO_UNO } from '../../lib/jogosDeMesa/uno'
 import { classes, movimentoReduzido } from '../../lib/primitivosDaTela'
 
 /**
@@ -47,16 +49,35 @@ export function juntarNomes(lista: readonly string[]): string {
   return `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`
 }
 
-export const NOME_DO_JOGO: Record<IdDoJogo, string> = { xadrez: 'Xadrez', damas: 'Damas', domino: 'Dominó' }
+export const NOME_DO_JOGO: Record<IdDoJogo, string> = { xadrez: 'Xadrez', damas: 'Damas', domino: 'Dominó', uno: 'Uno' }
+
+/** As regras da casa que quem desafia liga e desliga; jogo fora daqui não tem nenhuma. */
+export const OPCOES_DO_JOGO: Partial<Record<IdDoJogo, readonly OpcaoDoJogo[]>> = { uno: OPCOES_DO_UNO }
+
+const DUPLAS_COM: Partial<Record<IdDoJogo, readonly number[]>> = { domino: domino.duplasCom }
+
+/** Com esse número de pessoas o jogo é de duplas (0 e 2 contra 1 e 3)? */
+export function jogaEmDupla(jogo: IdDoJogo, pessoas: number): boolean {
+  return DUPLAS_COM[jogo]?.includes(pessoas) === true
+}
+
+/** As regras da partida em uma linha, para o convite; vazio quando o jogo não tem opção. */
+export function textoDasRegras(jogo: IdDoJogo, opcoes: OpcoesDaPartida | undefined): string {
+  const lista = OPCOES_DO_JOGO[jogo]
+  if (lista === undefined || opcoes === undefined) return ''
+  const partida = lista.flatMap((o) => o.escolhas?.[opcoes[o.id] ?? o.padrao] ?? [])
+  const ligadas = lista.filter((o) => o.escolhas === undefined && (opcoes[o.id] ?? o.padrao) === 1).map((o) => o.nome)
+  return [...partida, ...ligadas].join('; ')
+}
 
 const LADOS_DO_JOGO: Partial<Record<IdDoJogo, readonly [string, string]>> = { xadrez: ['brancas', 'pretas'], damas: ['claras', 'escuras'] }
 
-/** Quem joga, na ordem dos lugares: lados no xadrez e nas damas, duplas no dominó a 4. */
+/** Quem joga, na ordem dos lugares: lados no xadrez e nas damas, duplas quando o jogo é de duplas. */
 export function textoDoConfronto(jogo: IdDoJogo, nomes: readonly string[]): string {
   const nome = (l: number): string => nomeDoLugar(nomes, l)
   const lados = LADOS_DO_JOGO[jogo]
   if (lados !== undefined && nomes.length === 2) return `${nome(0)} de ${lados[0]} contra ${nome(1)} de ${lados[1]}`
-  if (jogo === 'domino' && nomes.length === 4) return `${nome(0)} e ${nome(2)} contra ${nome(1)} e ${nome(3)}`
+  if (jogaEmDupla(jogo, nomes.length)) return `${nome(0)} e ${nome(2)} contra ${nome(1)} e ${nome(3)}`
   return juntarNomes(nomes)
 }
 
@@ -110,11 +131,11 @@ export function BlocoDaVez({ vez, nomes, lugar }: { vez: number | null; nomes: r
 }
 
 /**
- * Cartão de fim sobre o tabuleiro: quem venceu, o motivo do motor e, no
- * dominó, os pontos de cada mão. "Ver a mesa" some com o cartão só nesta tela.
+ * Cartão de fim sobre o tabuleiro: quem venceu, o motivo do motor e os pontos
+ * de cada um (`dosPontos` diz do que são: no dominó, os que ficaram na mão). "Ver a mesa" some com o cartão só nesta tela.
  */
-export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly string[]; lugar: number | null; onFechar?: () => void }) {
-  const { resultado, nomes, lugar, onFechar } = props
+export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly string[]; lugar: number | null; onFechar?: () => void; dosPontos?: string }) {
+  const { resultado, nomes, lugar, onFechar, dosPontos = ' na mão' } = props
   const [dispensado, setDispensado] = useState(false)
   const camada = useRef<HTMLDivElement>(null)
   const cartao = useRef<HTMLDivElement>(null)
@@ -140,7 +161,7 @@ export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly strin
               {resultado.pontos.map((pontos, l) => (
                 <tr key={l} className={classes(resultado.vencedores.includes(l) && 'jm-venceu')}>
                   <td>{nomeDoLugar(nomes, l)}</td>
-                  <td>{plural(pontos, 'ponto', 'pontos')} na mão</td>
+                  <td>{plural(pontos, 'ponto', 'pontos')}{dosPontos}</td>
                 </tr>
               ))}
             </tbody>

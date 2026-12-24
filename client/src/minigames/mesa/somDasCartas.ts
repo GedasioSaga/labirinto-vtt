@@ -1,0 +1,54 @@
+import { obterSaidaDeSom } from '../../lib/sons/contexto'
+import type { Voz } from '../../lib/sons/receitas'
+import { tocarReceita } from '../../lib/sons/sintetizador'
+import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
+
+/**
+ * Os sons da mesa de cartas, sintetizados na mesma saída dos sons de clima:
+ * papel no feltro e um toque de latão. Curtos e baixos, porque tocam dezenas
+ * de vezes por partida. Seguem o volume e o mudo do canal "Efeitos".
+ */
+
+export type SomDasCartas = 'jogar' | 'comprar' | 'dar' | 'suaVez' | 'grito' | 'bateu'
+
+/** O papel deslizando: ruído num passa-banda que sobe devagar e some. */
+function deslize(inicio: number, pico: number): Voz[] {
+  return [{ fonte: 'ruido', inicio, ataque: 0.018, duracao: 0.09, pico, filtro: { tipo: 'bandpass', hz: 2100, q: 1.1 } }]
+}
+
+export const RECEITAS_DAS_CARTAS: Readonly<Record<SomDasCartas, readonly Voz[]>> = {
+  // A carta que bate no feltro: um estalo de papel e o toque surdo da mesa.
+  jogar: [
+    { fonte: 'ruido', inicio: 0, ataque: 0.002, duracao: 0.045, pico: 0.1, filtro: { tipo: 'bandpass', hz: 1700, q: 0.9 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 190, hzFim: 120, inicio: 0.004, ataque: 0.003, duracao: 0.08, pico: 0.09 },
+  ],
+  comprar: deslize(0, 0.075),
+  dar: [...deslize(0, 0.06), ...deslize(0.07, 0.06), ...deslize(0.14, 0.06), ...deslize(0.21, 0.05)],
+  suaVez: [
+    { fonte: 'osc', forma: 'triangle', hzIni: 392, inicio: 0.05, ataque: 0.012, duracao: 0.2, pico: 0.045, filtro: { tipo: 'lowpass', hz: 1900 } },
+    { fonte: 'osc', forma: 'triangle', hzIni: 587.33, inicio: 0.13, ataque: 0.012, duracao: 0.26, pico: 0.04, filtro: { tipo: 'lowpass', hz: 1900 } },
+  ],
+  grito: [
+    { fonte: 'osc', forma: 'sine', hzIni: 880, inicio: 0, ataque: 0.004, duracao: 0.34, pico: 0.06 },
+    { fonte: 'osc', forma: 'sine', hzIni: 2428, inicio: 0, ataque: 0.003, duracao: 0.16, pico: 0.018 },
+  ],
+  bateu: [
+    { fonte: 'osc', forma: 'triangle', hzIni: 293.66, inicio: 0, ataque: 0.01, duracao: 0.3, pico: 0.05, filtro: { tipo: 'lowpass', hz: 2000 } },
+    { fonte: 'osc', forma: 'triangle', hzIni: 440, inicio: 0.09, ataque: 0.01, duracao: 0.32, pico: 0.05, filtro: { tipo: 'lowpass', hz: 2000 } },
+    { fonte: 'osc', forma: 'triangle', hzIni: 587.33, inicio: 0.18, ataque: 0.01, duracao: 0.4, pico: 0.05, filtro: { tipo: 'lowpass', hz: 2000 } },
+  ],
+}
+
+/** O mesmo som não repete antes disto: duas jogadas coladas não viram matraca. */
+const INTERVALO_MS = 60
+const ultimoToque = new Map<SomDasCartas, number>()
+
+export function tocarSomDasCartas(id: SomDasCartas): void {
+  const preferencia = preferenciaDoCanal('efeitos')
+  if (estaCalado(preferencia)) return
+  const agora = performance.now()
+  if (agora - (ultimoToque.get(id) ?? Number.NEGATIVE_INFINITY) < INTERVALO_MS) return
+  const saida = obterSaidaDeSom()
+  if (saida === null || saida.ctx.state !== 'running') return
+  if (tocarReceita(saida, RECEITAS_DAS_CARTAS[id], preferencia.volume)) ultimoToque.set(id, agora)
+}

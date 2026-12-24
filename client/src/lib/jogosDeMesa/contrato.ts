@@ -3,10 +3,10 @@
  *
  * Todo motor é puro: sem DOM, sem relógio, sem `Math.random()`. Estado, lance e
  * visão são JSON puro, porque o host (o mestre) guarda o estado e manda pela
- * rede. O sorteio, quando existe (dominó), vem só da semente de `comecar`.
+ * rede. O sorteio, quando existe (dominó, cartas), vem só da semente de `comecar`.
  */
 
-export type IdDoJogo = 'xadrez' | 'damas' | 'domino'
+export type IdDoJogo = 'xadrez' | 'damas' | 'domino' | 'uno'
 
 export interface Resultado {
   /** Lugares que ganharam. Vazio em empate. Em duplas, os dois da dupla. */
@@ -14,28 +14,52 @@ export interface Resultado {
   empate: boolean
   /** Motivo em português simples, pronto para mostrar ("xeque-mate", "jogo trancado"...). */
   motivo: string
-  /** Pontos por lugar, quando o jogo conta pontos (dominó: soma da mão de cada um). */
+  /** Pontos por lugar, quando o jogo conta pontos (dominó: soma da mão de cada um; uno: o placar). */
   pontos?: number[]
 }
 
 export type RespostaDoLance<Estado> = { ok: true; estado: Estado } | { ok: false; motivo: string }
 
+/** Uma regra que quem desafia escolhe antes de começar. O valor é sempre um inteiro. */
+export interface OpcaoDoJogo {
+  id: string
+  nome: string
+  /** O que muda no jogo, em uma frase. */
+  dica: string
+  /** Sem escolhas: 0 = desligada, 1 = ligada. Com escolhas: a posição na lista. */
+  escolhas?: readonly string[]
+  padrao: number
+}
+
+/** Valor de cada opção, por id. */
+export type OpcoesDaPartida = Readonly<Record<string, number>>
+
 export interface JogoDeMesa<Estado, Lance, Visao> {
   id: IdDoJogo
   nome: string
   lugares: { min: number; max: number }
+  /** Com quantos lugares se joga em duplas (0 e 2 contra 1 e 3). Ausente = nunca. */
+  duplasCom?: readonly number[]
+  /** As regras que quem desafia escolhe. Ausente = nenhuma. */
+  opcoes?: readonly OpcaoDoJogo[]
+  /** Há lances fora da vez (gritar, acusar): `lancesValidos` vale para todo lugar, não só o da vez. */
+  foraDaVez?: true
+  /** Quem desiste sai da mesa e os outros seguem; a partida só acaba quando sobra um. */
+  segueSemQuemSaiu?: true
   /** Lança `RangeError` se `lugares` estiver fora de `{min, max}`: o host valida antes. */
-  comecar(lugares: number, semente: number): Estado
+  comecar(lugares: number, semente: number, opcoes?: OpcoesDaPartida): Estado
   /** Lugar da vez; `null` = a partida acabou. */
   vez(estado: Estado): number | null
-  /** Lances que o lugar pode fazer agora. Vazio se não é a vez dele ou se acabou. */
+  /** Lances que o lugar pode fazer agora. Vazio se não é a vez dele ou se acabou (salvo `foraDaVez`). */
   lancesValidos(estado: Estado, lugar: number): Lance[]
   /** Nunca lança exceção: lance inválido ou fora da vez volta `ok: false` com o motivo. */
   jogar(estado: Estado, lugar: number, lance: Lance): RespostaDoLance<Estado>
   /** O que o lugar pode ver. `null` = quem assiste. */
   visaoDoLugar(estado: Estado, lugar: number | null): Visao
+  /** A mão de cada lugar, só para o mestre que assiste e ligou "Ver as mãos". Nunca vai pela rede. */
+  maosAbertas?(estado: Estado): string[][]
   resultado(estado: Estado): Resultado | null
-  /** Encerra a partida com a desistência do lugar. Sem efeito se já acabou ou se o lugar não existe. */
+  /** A desistência do lugar: encerra a partida ou, com `segueSemQuemSaiu`, tira só ele. Sem efeito se já acabou ou se o lugar não existe. */
   desistir(estado: Estado, lugar: number): Estado
 }
 
@@ -50,4 +74,15 @@ export function conferirLugares(nome: string, lugares: number, min: number, max:
     const faixa = min === max ? `${min}` : `${min} a ${max}`
     throw new RangeError(`${nome} é para ${faixa} pessoas (pedido: ${lugares}).`)
   }
+}
+
+/** O valor de cada opção do jogo: o pedido, quando existe e cabe; senão, o padrão. Id desconhecido some. */
+export function lerOpcoes(opcoes: readonly OpcaoDoJogo[], pedido: OpcoesDaPartida | undefined): Record<string, number> {
+  const lidas: Record<string, number> = {}
+  for (const o of opcoes) {
+    const valor = pedido?.[o.id]
+    const maior = (o.escolhas?.length ?? 2) - 1
+    lidas[o.id] = valor !== undefined && Number.isInteger(valor) && valor >= 0 && valor <= maior ? valor : o.padrao
+  }
+  return lidas
 }

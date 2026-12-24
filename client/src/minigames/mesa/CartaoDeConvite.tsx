@@ -1,6 +1,6 @@
 import { useId } from 'react'
-import type { IdDoJogo } from '../../lib/jogosDeMesa/index'
-import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, textoDoConfronto } from './comum'
+import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
+import { jogaEmDupla, juntarNomes, NOME_DO_JOGO, nomeDoLugar, textoDasRegras, textoDoConfronto } from './comum'
 import './mesa.css'
 
 /**
@@ -19,18 +19,21 @@ export interface PropsDoConvite {
   nomes: readonly string[]
   /** O lugar desta tela em `nomes`. */
   lugar: number
+  /** As regras da partida, nos jogos que têm opções: quem aceita sabe o que aceita. */
+  opcoes?: OpcoesDaPartida
   onAceitar: () => void
   onRecusar: () => void
   onCancelar: () => void
 }
 
-export function CartaoDeConvite({ jogo, de, nomes, lugar, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
+export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
   // Id próprio de cada cartão: o mestre pode ter vários empilhados, e cada diálogo se chama pelo título dele.
   const idDoTitulo = useId()
   const nomeDoJogo = NOME_DO_JOGO[jogo]
   const desafiante = lugar === 0
   const outros = nomes.filter((_, l) => l !== 0)
-  const dupla = jogo === 'domino' && nomes.length === 4 ? nomeDoLugar(nomes, (lugar + 2) % 4) : null
+  const dupla = jogaEmDupla(jogo, nomes.length) ? nomeDoLugar(nomes, (lugar + 2) % nomes.length) : null
+  const regras = textoDasRegras(jogo, opcoes)
 
   return (
     <div className="jm-raiz jm-cartao" role="dialog" aria-labelledby={idDoTitulo}>
@@ -40,6 +43,7 @@ export function CartaoDeConvite({ jogo, de, nomes, lugar, onAceitar, onRecusar, 
       </h2>
       <p className="jm-cartao-texto">{textoDoConfronto(jogo, nomes)}</p>
       {dupla !== null && <p className="jm-cartao-detalhe">Sua dupla: {dupla}</p>}
+      {regras !== '' && <p className="jm-cartao-detalhe">Regras: {regras}.</p>}
       {desafiante ? (
         <>
           <p className="jm-cartao-detalhe" aria-live="polite">

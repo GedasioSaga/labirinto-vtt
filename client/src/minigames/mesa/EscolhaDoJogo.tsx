@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
-import type { IdDoJogo } from '../../lib/jogosDeMesa/index'
+import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
 import { JOGO_DE_MESA_REF_DO_MESTRE, type ConvidavelNaMesa, type JogoNaMesa } from '../../net/protocoloDoJogoDeMesa'
-import { plural, textoDoConfronto } from './comum'
+import { jogaEmDupla, OPCOES_DO_JOGO, plural, textoDoConfronto } from './comum'
 import './mesa.css'
 
 /**
@@ -9,7 +9,8 @@ import './mesa.css'
  * os adversários (referências opacas, mais o mestre quando ele pode ser
  * chamado) e, no dominó a 4, quem é a sua dupla. Devolve o jogo e os
  * convidados na ordem dos lugares depois de quem desafia (no dominó a 4, a
- * dupla fica no lugar 2: 0 e 2 contra 1 e 3). Só apresentação.
+ * dupla fica no lugar 2: 0 e 2 contra 1 e 3). Jogo com regras da casa mostra
+ * cada uma, ligada ou desligada como o motor sugere. Só apresentação.
  */
 
 export interface PropsDaEscolha {
@@ -19,27 +20,27 @@ export interface PropsDaEscolha {
   mestre: boolean
   /** Nome de quem desafia, para mostrar os lados e as duplas. */
   eu: string
-  onDesafiar: (jogo: IdDoJogo, convidados: string[]) => void
+  onDesafiar: (jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida) => void
   onCancelar: () => void
 }
-
-const LUGARES_DA_DUPLA = 4
 
 export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, onDesafiar, onCancelar }: PropsDaEscolha) {
   const id = useId()
   const [idDoJogo, setIdDoJogo] = useState<IdDoJogo | null>(null)
   const [escolhidos, setEscolhidos] = useState<string[]>([])
   const [dupla, setDupla] = useState<string | null>(null)
+  const [opcoes, setOpcoes] = useState<OpcoesDaPartida>({})
 
   const pessoas: readonly ConvidavelNaMesa[] = mestre ? [{ ref: JOGO_DE_MESA_REF_DO_MESTRE, nome: 'Mestre' }, ...convidaveis] : convidaveis
   const nomeDe = (ref: string): string => pessoas.find((p) => p.ref === ref)?.nome ?? ref
   const jogo = jogos.find((j) => j.id === idDoJogo) ?? null
-  const maximo = jogo === null ? LUGARES_DA_DUPLA - 1 : jogo.max - 1
+  const maximo = Math.max(0, ...(jogo === null ? jogos : [jogo]).map((j) => j.max - 1))
   const total = 1 + escolhidos.length
-  const emDupla = jogo?.id === 'domino' && total === LUGARES_DA_DUPLA
+  const emDupla = jogo !== null && jogaEmDupla(jogo.id, total)
   const parceiro = emDupla ? (escolhidos.find((r) => r === dupla) ?? escolhidos[1] ?? null) : null
   const sozinhos = escolhidos.filter((r) => r !== parceiro)
   const ordem = emDupla && parceiro !== null ? [sozinhos[0] ?? '', parceiro, sozinhos[1] ?? ''] : escolhidos
+  const regras = jogo === null ? undefined : OPCOES_DO_JOGO[jogo.id]
   const cabe = jogo !== null && total >= jogo.min && total <= jogo.max
 
   let dica = ''
@@ -96,10 +97,37 @@ export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, onDesafiar, onCa
           </div>
         </fieldset>
       )}
+      {regras !== undefined && (
+        <fieldset className="jm-grupo jm-regras">
+          <legend>Regras da casa</legend>
+          {regras.map((o) => {
+            const valor = opcoes[o.id] ?? o.padrao
+            const mudar = (novo: number): void => setOpcoes((atuais) => ({ ...atuais, [o.id]: novo }))
+            return o.escolhas === undefined ? (
+              <label key={o.id} className="jm-regra">
+                <input type="checkbox" checked={valor === 1} onChange={(ev) => mudar(ev.target.checked ? 1 : 0)} />
+                <span>
+                  {o.nome}
+                  <small>{o.dica}</small>
+                </span>
+              </label>
+            ) : (
+              <div key={o.id} className="jm-opcoes" role="radiogroup" aria-label={o.nome}>
+                {o.escolhas.map((texto, i) => (
+                  <label key={texto} className="jm-opcao">
+                    <input type="radio" name={`${id}-${o.id}`} checked={valor === i} onChange={() => mudar(i)} />
+                    {texto}
+                  </label>
+                ))}
+              </div>
+            )
+          })}
+        </fieldset>
+      )}
       {jogo !== null && escolhidos.length > 0 && cabe && <p className="jm-cartao-texto">{textoDoConfronto(jogo.id, [eu, ...ordem.map(nomeDe)])}</p>}
       {dica !== '' && <p className="jm-cartao-detalhe">{dica}</p>}
       <div className="jm-acoes">
-        <button type="button" className="jm-btn jm-btn--primario" disabled={!cabe} onClick={() => jogo !== null && onDesafiar(jogo.id, ordem)}>
+        <button type="button" className="jm-btn jm-btn--primario" disabled={!cabe} onClick={() => jogo !== null && (regras === undefined ? onDesafiar(jogo.id, ordem) : onDesafiar(jogo.id, ordem, opcoes))}>
           Desafiar
         </button>
         <button type="button" className="jm-btn" onClick={onCancelar}>

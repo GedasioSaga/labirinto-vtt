@@ -1,5 +1,6 @@
 import { casaParaIndice } from '../../lib/jogosDeMesa/coordenadas'
 import type { IdDoJogo, LanceDamas, LanceDomino, LanceXadrez, PecaDamas, PecaDomino, PecaXadrez, Resultado } from '../../lib/jogosDeMesa/index'
+import { CORES_DO_UNO, ehCartaDoUno, type EventoUno, type FimDaRodada, type LanceUno, type VisaoUno } from '../../lib/jogosDeMesa/uno'
 import type { VisaoDoDomino } from './MesaDeDomino'
 import type { VisaoDasDamas } from './TabuleiroDamas'
 import type { VisaoDoXadrez } from './TabuleiroXadrez'
@@ -17,11 +18,14 @@ export type TabuleiroNoFio =
   | { jogo: 'xadrez'; visao: VisaoDoXadrez; lances: readonly LanceXadrez[] }
   | { jogo: 'damas'; visao: VisaoDasDamas; lances: readonly LanceDamas[] }
   | { jogo: 'domino'; visao: VisaoDoDomino; lances: readonly LanceDomino[] }
+  | { jogo: 'uno'; visao: VisaoUno; lances: readonly LanceUno[] }
 
 const CASAS = 64
 const MAIOR_PONTO = 6
 const PECAS_NO_DOMINO = 28
-const LUGARES_MAX = 4
+const LUGARES_DO_DOMINO = 4
+const LUGARES_MAX = 8
+const CARTAS_DO_UNO = 108
 const CAMINHO_MAX = 16
 
 type Registro = Record<string, unknown>
@@ -161,7 +165,7 @@ function ehPontas(valor: unknown): valor is VisaoDoDomino['pontas'] {
 }
 
 function ehVisaoDoDomino(valor: unknown): valor is VisaoDoDomino {
-  if (!ehRegistro(valor) || !ehInteiro(valor.lugares, 2, LUGARES_MAX)) return false
+  if (!ehRegistro(valor) || !ehInteiro(valor.lugares, 2, LUGARES_DO_DOMINO)) return false
   const lugares = valor.lugares
   const mesa = valor.mesa
   if (!ehLista(mesa, ehPecaDomino, 0, PECAS_NO_DOMINO)) return false
@@ -182,10 +186,89 @@ function ehVisaoDoDomino(valor: unknown): valor is VisaoDoDomino {
   )
 }
 
+// ------------------------------------------------------------------ uno
+
+const ehCorDoUno = umDe(CORES_DO_UNO)
+const ehQuantia = (valor: unknown): valor is number => ehInteiro(valor, 0, Number.MAX_SAFE_INTEGER)
+const ehContaDeCartas = (valor: unknown): valor is number => ehInteiro(valor, 0, CARTAS_DO_UNO)
+const ehMao = (valor: unknown): valor is string[] => ehLista(valor, ehCartaDoUno, 0, CARTAS_DO_UNO)
+
+function ehLanceUno(valor: unknown): valor is LanceUno {
+  if (!ehRegistro(valor)) return false
+  switch (valor.tipo) {
+    case 'comprar':
+    case 'passar':
+    case 'gritar':
+    case 'continuar':
+      return true
+    case 'cor':
+      return ehCorDoUno(valor.cor)
+    case 'acusar':
+      return ehLugar(valor.lugar)
+    case 'jogar':
+      return ehCartaDoUno(valor.carta) && (valor.cor === undefined || ehCorDoUno(valor.cor)) && (valor.com === undefined || ehLugar(valor.com))
+    default:
+      return false
+  }
+}
+
+const ehTipoDeEvento = umDe<EventoUno['tipo']>(['rodada', 'abriu', 'jogou', 'cor', 'comprou', 'passou', 'perdeu', 'inverteu', 'gritou', 'acusou', 'trocou', 'girou', 'saiu'])
+
+function ehEventoUno(valor: unknown): valor is EventoUno {
+  return (
+    ehRegistro(valor) &&
+    ehQuantia(valor.n) &&
+    ehTipoDeEvento(valor.tipo) &&
+    ehLugar(valor.lugar) &&
+    (valor.carta === undefined || ehCartaDoUno(valor.carta)) &&
+    (valor.cor === undefined || ehCorDoUno(valor.cor)) &&
+    (valor.quantas === undefined || ehContaDeCartas(valor.quantas)) &&
+    (valor.com === undefined || ehLugar(valor.com))
+  )
+}
+
+function ehVisaoDoUno(valor: unknown): valor is VisaoUno {
+  if (!ehRegistro(valor) || !ehInteiro(valor.lugares, 2, LUGARES_MAX)) return false
+  const lugares = valor.lugares
+  const umPorLugar = <T>(lista: unknown, item: Guarda<T>): lista is T[] => ehLista(lista, item, lugares, lugares)
+  const ehFimDaRodada = (r: unknown): r is FimDaRodada =>
+    ehRegistro(r) && ouNulo(ehLugar)(r.vencedor) && ehBooleano(r.trancou) && ehQuantia(r.ganhou) && umPorLugar(r.naMao, ehQuantia)
+  return (
+    ouNulo(ehLugar)(valor.lugar) &&
+    ouNulo(ehMao)(valor.minhaMao) &&
+    umPorLugar(valor.quantidadeNaMao, ehContaDeCartas) &&
+    ehContaDeCartas(valor.monte) &&
+    ehContaDeCartas(valor.descarte) &&
+    ehMao(valor.pilha) &&
+    ouNulo(ehCorDoUno)(valor.cor) &&
+    umDe([1, -1] as const)(valor.sentido) &&
+    ouNulo(ehLugar)(valor.vez) &&
+    ehContaDeCartas(valor.aPagar) &&
+    ouNulo(ehCartaDoUno)(valor.comprada) &&
+    ouNulo(ehLugar)(valor.devendo) &&
+    umPorLugar(valor.gritou, ehBooleano) &&
+    umPorLugar(valor.sairam, ehBooleano) &&
+    ehQuantia(valor.rodada) &&
+    umPorLugar(valor.placar, ehQuantia) &&
+    ehRegistro(valor.opcoes) &&
+    Object.values(valor.opcoes).every(ehQuantia) &&
+    ouNulo(ehFimDaRodada)(valor.fimDaRodada) &&
+    ehLista(valor.eventos, ehEventoUno) &&
+    ehQuantia(valor.lancesFeitos) &&
+    ehFim(valor.fim)
+  )
+}
+
+/** As mãos que a ponte dá ao mestre que assiste; fora do formato, nenhuma. */
+export function maosDoUno(maos: unknown, lugares: number): string[][] | undefined {
+  return ehLista(maos, ehMao, lugares, lugares) ? maos : undefined
+}
+
 /** Visão e lances do fio → props tipadas do tabuleiro do `jogo`; `null` se algo não confere. */
 export function propsDoTabuleiro(jogo: IdDoJogo, visao: unknown, lances: readonly unknown[] | undefined): TabuleiroNoFio | null {
   const lista = lances ?? []
   if (jogo === 'xadrez') return ehVisaoDoXadrez(visao) && ehLista(lista, ehLanceXadrez) ? { jogo, visao, lances: lista } : null
   if (jogo === 'damas') return ehVisaoDasDamas(visao) && ehLista(lista, ehLanceDamas) ? { jogo, visao, lances: lista } : null
+  if (jogo === 'uno') return ehVisaoDoUno(visao) && ehLista(lista, ehLanceUno) ? { jogo, visao, lances: lista } : null
   return ehVisaoDoDomino(visao) && ehLista(lista, ehLanceDomino) ? { jogo, visao, lances: lista } : null
 }

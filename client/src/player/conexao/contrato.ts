@@ -23,7 +23,7 @@ import type { DificuldadePesca } from '../../minigames/pesca/tipos'
 import type { AcaoNoPuzzle, DirecaoDaBolinha } from '../../puzzles/tipos'
 import type { JogadaNaFechadura } from '../../lib/fechaduras/tipos'
 import type { PescaDesfechoDoLance, PescaVivo } from '../../net/protocoloDaPesca'
-import type { IdDoJogo } from '../../lib/jogosDeMesa/contrato'
+import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/contrato'
 import type { DificuldadeTiro } from '../../minigames/tiro/tipos'
 import type { TiroDesfecho, TiroNumeros, TiroVivo } from '../../net/protocoloDoTiro'
 import type { BatalhaMiraMessage } from '../../net/protocoloDaBatalha'
@@ -740,7 +740,7 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   /** JOGOS DE MESA: assistir a partida que já está na mesa. */
   assistirMesaDeJogo(propId: string): boolean
   /** JOGOS DE MESA: manda o desafio escolhido (convidados na ordem dos lugares depois deste jogador). */
-  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: string[]): boolean
+  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida): boolean
   cancelarConviteDeMesa(convite: string): boolean
   responderConviteDeMesa(convite: string, aceito: boolean): boolean
   /** JOGOS DE MESA: o lance pelo índice, com a versão do estado que estava na tela. */

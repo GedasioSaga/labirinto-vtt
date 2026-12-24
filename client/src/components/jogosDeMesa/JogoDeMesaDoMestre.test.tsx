@@ -53,6 +53,8 @@ function ligarPonte() {
     jogarNaMesa: vi.fn<PonteDoJogoDeMesa['jogarNaMesa']>(),
     desistirNaMesa: vi.fn<PonteDoJogoDeMesa['desistirNaMesa']>(),
     encerrarPartidaDeMesa: vi.fn<PonteDoJogoDeMesa['encerrarPartidaDeMesa']>(() => true),
+    verAsMaosNaMesa: vi.fn<PonteDoJogoDeMesa['verAsMaosNaMesa']>(),
+    tirarDaPartidaDeMesa: vi.fn<PonteDoJogoDeMesa['tirarDaPartidaDeMesa']>(),
   }
   ligarSalaAoJogoDeMesa(() => ponte)
   return ponte
@@ -95,7 +97,7 @@ describe('jogos de mesa na tela do mestre', () => {
     marcar('Damas')
     marcar('Bia')
     clicar(botaoComTexto(container, 'Desafiar'))
-    expect(ponte.desafiarNaMesa).toHaveBeenCalledWith('mesa-1', 'damas', ['ref-bia'])
+    expect(ponte.desafiarNaMesa).toHaveBeenCalledWith('mesa-1', 'damas', ['ref-bia'], undefined)
     expect(container.textContent).not.toContain('Adversários')
   })
 

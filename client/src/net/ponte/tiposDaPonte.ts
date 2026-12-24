@@ -49,7 +49,7 @@ import type { PescaAoVivo, PescaConviteResultado } from '../pescaNoHost'
 import type { TiroAoVivo, TiroConviteResultado } from '../tiroNoHost'
 import type { CatalogoDeJogosDeMesa, JogosDeMesaNoMestre, ResultadoDoDesafio } from '../jogoDeMesaNoHost'
 import type { JogoDeMesaMesaMessage } from '../protocoloDoJogoDeMesa'
-import type { IdDoJogo } from '../../lib/jogosDeMesa/contrato'
+import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/contrato'
 import type { FogoAoVivo, FogoConviteResultado } from '../fogoNoHost'
 import type { AlavancaAoVivo, AlavancaConviteResultado, AlavancaVivoNoMestre } from '../alavancaNoHost'
 import type { BolhaAoVivo, BolhaConviteResultado } from '../bolhaNoHost'
@@ -780,10 +780,14 @@ export interface HostBridge extends RedeDosSons {
    * `onJogosDeMesaChange`; `jogosDeMesa()` lê na hora (`null` = sala fechada).
    */
   ofertaDaMesa(propId: string): JogoDeMesaMesaMessage | null
-  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: readonly string[]): ResultadoDoDesafio | null
+  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: readonly string[], opcoes?: OpcoesDaPartida): ResultadoDoDesafio | null
   responderConviteDeMesa(convite: string, aceito: boolean): void
   jogarNaMesa(partida: string, versao: number, indice: number): void
   desistirNaMesa(partida: string): void
+  /** "Ver as mãos" do mestre que assiste a um jogo de cartas; a mesa inteira recebe o aviso. */
+  verAsMaosNaMesa(partida: string, ligado: boolean): void
+  /** Tira da partida quem caiu e não volta, nos jogos que seguem sem quem saiu. */
+  tirarDaPartidaDeMesa(partida: string, lugar: number): void
   encerrarPartidaDeMesa(id: string): boolean
   jogosDeMesa(): JogosDeMesaNoMestre | null
   /** MINIGAME DE TIRO ("Mestre chama"): chama estes jogadores para a barraca do pino. `null` com a sala fechada. */

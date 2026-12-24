@@ -287,6 +287,7 @@ export const domino: JogoDeMesa<EstadoDomino, LanceDomino, VisaoDomino> = {
   id: 'domino',
   nome: 'Dominó',
   lugares: { min: 2, max: 4 },
+  duplasCom: [4],
 
   comecar(lugares, semente) {
     conferirLugares('Dominó', lugares, 2, 4)

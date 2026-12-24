@@ -28,7 +28,7 @@ import type { AlquimiaAoVivo } from './alquimiaNoHost'
 import type { PescaAoVivo, PescaConviteResultado } from './pescaNoHost'
 import type { JogosDeMesaNoMestre, ResultadoDoDesafio } from './jogoDeMesaNoHost'
 import type { JogoDeMesaMesaMessage } from './protocoloDoJogoDeMesa'
-import type { IdDoJogo } from '../lib/jogosDeMesa/contrato'
+import type { IdDoJogo, OpcoesDaPartida } from '../lib/jogosDeMesa/contrato'
 import type { PuzzleAoVivo } from './puzzleNoHost'
 import type { PointActionAnswer } from '../lib/pointActions'
 import type { MiraNaMesaNoFio } from './protocoloDaBatalha'
@@ -413,10 +413,14 @@ export interface HostSession {
    * desistir, e encerrar partida ou convite. `null` = não há mesa com esse id.
    */
   ofertaDaMesa(propId: string, source: HostMapSource): JogoDeMesaMesaMessage | null
-  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: readonly string[], source: HostMapSource): HostResult & { desafio: ResultadoDoDesafio }
+  desafiarNaMesa(propId: string, jogo: IdDoJogo, convidados: readonly string[], source: HostMapSource, opcoes?: OpcoesDaPartida): HostResult & { desafio: ResultadoDoDesafio }
   responderConviteDeMesa(convite: string, aceito: boolean): HostResult
   jogarNaMesa(partida: string, versao: number, indice: number): HostResult
   desistirNaMesa(partida: string): HostResult
+  /** "Ver as mãos" do mestre que assiste a um jogo de cartas; a mesa inteira recebe o aviso. */
+  verAsMaosNaMesa(partida: string, ligado: boolean): HostResult
+  /** Tira da partida quem caiu e não volta, nos jogos que seguem sem quem saiu. */
+  tirarDaPartidaDeMesa(partida: string, lugar: number): HostResult
   /** "Encerrar" do mestre: a partida acaba sem vencedor, ou o convite fecha. `ok: false` = nada a encerrar. */
   encerrarPartidaDeMesa(id: string): HostResult & { ok: boolean }
   /** Convites e partidas como a janela do MESTRE lê: a visão é a do lugar dele, ou a de quem assiste. */

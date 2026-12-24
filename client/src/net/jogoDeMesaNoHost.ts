@@ -1,4 +1,4 @@
-import type { IdDoJogo, JogoDeMesa, RespostaDoLance, Resultado } from '../lib/jogosDeMesa/contrato'
+import { lerOpcoes, type IdDoJogo, type JogoDeMesa, type OpcoesDaPartida, type RespostaDoLance, type Resultado } from '../lib/jogosDeMesa/contrato'
 import type {
   JogoDeMesaConviteMessage,
   JogoDeMesaEstadoMessage,
@@ -7,6 +7,7 @@ import type {
   JogoDeMesaMesaMessage,
   MotivoDaRecusaDeMesa,
 } from './protocoloDoJogoDeMesa'
+import { listasDaOferta } from './protocoloDoJogoDeMesa'
 import { criarDespedidas } from './despedidasDosMinijogos'
 
 /**
@@ -27,6 +28,11 @@ import { criarDespedidas } from './despedidasDosMinijogos'
  * convite volta também para quem desafiou (lugar 0), para ele poder cancelar,
  * e a partida que nasce dele tem o mesmo id. Mensagem de partida alheia, fora
  * da vez ou velha morre calada, como na pesca.
+ *
+ * CARTAS (24/12/2026). O motor pode marcar `foraDaVez` (gritar e acusar no Uno): os lances vão a todo lugar que tem o
+ * que fazer, e o lance de uma `versao` velha ainda vale se quem o mandou não jogou depois dela e ele segue na lista
+ * (sem isso, o grito de um matava a jogada do outro no mesmo instante). `segueSemQuemSaiu`: quem desiste sai do lugar
+ * e a partida continua. O mestre que ASSISTE pode ligar "Ver as mãos", e a mesa toda recebe o aviso (`mestreVe`).
  */
 
 export type MotorDeJogoDeMesa = JogoDeMesa<unknown, unknown, unknown>
@@ -55,6 +61,8 @@ export interface PedidoDeDesafio {
   quem: PessoaNaMesa
   /** Na ordem dos lugares depois de quem desafia (no dominó a 4, as duplas saem daí). */
   convidados: readonly PessoaNaMesa[]
+  /** As regras escolhidas; o que faltar ou não couber fica no padrão do motor. */
+  opcoes?: OpcoesDaPartida
 }
 
 export type ResultadoDoDesafio = { ok: true; convite: string } | { ok: false; motivo: MotivoDaRecusaDeMesa }
@@ -68,6 +76,8 @@ export interface ConviteNoMestre {
   aceitos: boolean[]
   /** O lugar do mestre neste convite; `null` = ele não joga (só vê). */
   lugarDoMestre: number | null
+  /** As regras da partida, quando o jogo tem opções. */
+  opcoes?: OpcoesDaPartida
 }
 
 /** Uma partida como a janela do mestre lê: a visão do lugar DELE, ou a de quem assiste. Nunca vai pela rede. */
@@ -81,9 +91,15 @@ export interface PartidaNoMestre {
   vez: number | null
   lugarDoMestre: number | null
   visao: unknown
-  /** Só na vez do mestre: ele joga pelo índice nesta lista. */
+  /** Só quando o mestre pode jogar: ele joga pelo índice nesta lista. */
   lances?: unknown[]
   resultado?: Resultado
+  /** A chave "Ver as mãos"; ausente = não há o que ver (ele joga, ou o jogo não tem mão escondida). */
+  verAsMaos?: boolean
+  /** Com a chave ligada, a mão de cada lugar. Só existe aqui: nunca vai pela rede. */
+  maosAbertas?: string[][]
+  /** O jogo segue sem quem saiu: dá para tirar quem caiu. */
+  podeTirar?: true
   /** Venceu, empatou, alguém desistiu ou o mestre encerrou. Fica até a próxima partida na mesma mesa. */
   acabou: boolean
 }
@@ -132,6 +148,10 @@ export interface JogoDeMesaNoHost {
   /** O host já conferiu cena e recorte. Quem tem lugar na partida recebe a visão do lugar (reabrir a janela). */
   assistir(playerId: string, propId: string): SaidaDoJogoDeMesa[]
   sair(playerId: string, partida: string): SaidaDoJogoDeMesa[]
+  /** "Ver as mãos" do mestre que assiste. A mesa inteira recebe o aviso, ao ligar e ao desligar. */
+  verAsMaos(partida: string, ligado: boolean): SaidaDoJogoDeMesa[]
+  /** O mestre tira quem caiu e não volta, nos jogos que seguem sem quem saiu; quem está na mesa ninguém tira. */
+  tirarDaPartida(partida: string, lugar: number): SaidaDoJogoDeMesa[]
   /** "Encerrar" do mestre, de partida ou de convite. `null` = nada a encerrar. */
   encerrar(id: string): SaidaDoJogoDeMesa[] | null
   /** A conexão do jogador é nova (entrou, voltou): o convite e o estado de novo. */
@@ -150,6 +170,9 @@ export interface JogoDeMesaNoHost {
   doMestre(): JogosDeMesaNoMestre
 }
 
+/** Quem ocupa um lugar da partida. `saiu` = desistiu num jogo que segue sem ele: o lugar fica vazio, com o nome. */
+type LugarNaPartida = PessoaNaMesa | { tipo: 'saiu'; nome: string }
+
 interface Convite {
   id: string
   propId: string
@@ -157,6 +180,7 @@ interface Convite {
   motor: MotorDeJogoDeMesa
   lugares: PessoaNaMesa[]
   aceitos: boolean[]
+  opcoes?: OpcoesDaPartida
 }
 
 interface Partida {
@@ -166,10 +190,13 @@ interface Partida {
   motor: MotorDeJogoDeMesa
   estado: unknown
   versao: number
-  lugares: PessoaNaMesa[]
+  /** Só com `foraDaVez`: os últimos estados e quem jogou em cada um, para o lance que saiu junto com o de outro. */
+  antes: { versao: number; estado: unknown; quem: number }[]
+  lugares: LugarNaPartida[]
   /** playerIds de quem assiste (sem lugar). */
   assistindo: Set<string>
   encerradaPeloMestre: boolean
+  mestreVe: boolean
 }
 
 /** O Encerrar do mestre mora na ficha da mesa: sem a mesa, o host encerra sozinho. */
@@ -178,20 +205,52 @@ const MOTIVO_DA_MESA_QUE_SAIU = 'A mesa saiu do mapa.'
 const FNV_INICIO = 0x811c9dc5
 const FNV_PRIMO = 0x01000193
 
-/** A semente do sorteio (dominó) sai do id aleatório do host, nunca do jogador: FNV-1a de 32 bits. */
-function sementeDe(id: string): number {
+/** Os 21 bits altos da semente: com os 32 de baixo, o maior inteiro que um número guarda inteiro. */
+const BITS_ALTOS = 21
+const DOIS_A_32 = 4294967296
+
+/** FNV-1a de 32 bits. */
+function hashDe(texto: string): number {
   let hash = FNV_INICIO
-  for (let i = 0; i < id.length; i += 1) hash = Math.imul(hash ^ id.charCodeAt(i), FNV_PRIMO) >>> 0
+  for (let i = 0; i < texto.length; i += 1) hash = Math.imul(hash ^ texto.charCodeAt(i), FNV_PRIMO) >>> 0
   return hash
 }
 
-const chaveDe = (p: PessoaNaMesa): string => (p.tipo === 'mestre' ? 'mestre' : `jogador:${p.playerId}`)
+/**
+ * A semente do sorteio, em 53 bits. Sai de um id sorteado só para ela, que nunca viaja: o da partida vai a todos, e
+ * quem o tivesse refaria o embaralhar e saberia as mãos dos outros.
+ */
+function sementeDe(segredo: string): number {
+  return (hashDe(`alta:${segredo}`) >>> (32 - BITS_ALTOS)) * DOIS_A_32 + hashDe(segredo)
+}
+
+/** Quantos estados a partida lembra para o lance que saiu junto com o de outro. */
+const ANTES_MAX = 8
+
+const chaveDe = (p: LugarNaPartida): string => (p.tipo === 'jogador' ? `jogador:${p.playerId}` : p.tipo)
 const chaveDoJogador = (playerId: string): string => `jogador:${playerId}`
-const nomeDe = (p: PessoaNaMesa): string => (p.tipo === 'mestre' ? NOME_DO_MESTRE_NA_MESA : p.nome)
-const nomesDe = (lugares: readonly PessoaNaMesa[]): string[] => lugares.map(nomeDe)
-const lugarPorChave = (lugares: readonly PessoaNaMesa[], chave: string): number => lugares.findIndex((l) => chaveDe(l) === chave)
+const nomeDe = (p: LugarNaPartida): string => (p.tipo === 'mestre' ? NOME_DO_MESTRE_NA_MESA : p.nome)
+const nomesDe = (lugares: readonly LugarNaPartida[]): string[] => lugares.map(nomeDe)
+const lugarPorChave = (lugares: readonly LugarNaPartida[], chave: string): number => lugares.findIndex((l) => chaveDe(l) === chave)
 const lugarOuNulo = (lugar: number): number | null => (lugar === -1 ? null : lugar)
 const acabou = (p: Partida): boolean => p.encerradaPeloMestre || p.motor.resultado(p.estado) !== null
+/** O que o lugar pode fazer neste estado: fora da vez, só nos jogos que têm lance fora da vez. */
+const lancesDe = (motor: MotorDeJogoDeMesa, estado: unknown, lugar: number): unknown[] =>
+  motor.foraDaVez === true || motor.vez(estado) === lugar ? motor.lancesValidos(estado, lugar) : []
+
+/**
+ * O lance que o índice aponta na lista que o jogador viu. Versão velha só vale nos jogos com lance fora da vez, se ele
+ * não jogou depois dela (o clique duplo morre) e se o mesmo lance segue na lista de agora.
+ */
+function lanceEscolhido(p: Partida, lugar: number, versao: number, indice: number): unknown {
+  const agora = lancesDe(p.motor, p.estado, lugar)
+  if (versao === p.versao) return agora[indice]
+  const visto = p.antes.find((a) => a.versao === versao)
+  if (visto === undefined || p.antes.some((a) => a.versao >= versao && a.quem === lugar)) return undefined
+  const lance = lancesDe(p.motor, visto.estado, lugar)[indice]
+  const texto = JSON.stringify(lance)
+  return lance === undefined ? undefined : agora.find((l) => JSON.stringify(l) === texto)
+}
 
 export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHost {
   const convites = new Map<string, Convite>()
@@ -217,7 +276,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     const clientId = ctx.conexaoDe(playerId)
     return clientId === null ? [] : [{ clientId, msg }]
   }
-  const aPessoa = (p: PessoaNaMesa, msg: JogoDeMesaHostMessage): SaidaDoJogoDeMesa[] => (p.tipo === 'mestre' ? [] : aoJogador(p.playerId, msg))
+  const aPessoa = (p: LugarNaPartida, msg: JogoDeMesaHostMessage): SaidaDoJogoDeMesa[] => (p.tipo === 'jogador' ? aoJogador(p.playerId, msg) : [])
 
   /** O convite ou a partida que acabou com alguém fora do ar: a página dele volta com a janela ainda aberta. */
   const despedidas = criarDespedidas<JogoDeMesaHostMessage>((playerId) => ctx.conexaoDe(playerId))
@@ -226,7 +285,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     despedidas.guardar(playerId, msg)
     return aoJogador(playerId, msg)
   }
-  const despedirPessoa = (p: PessoaNaMesa, msg: JogoDeMesaHostMessage): SaidaDoJogoDeMesa[] => (p.tipo === 'mestre' ? [] : despedir(p.playerId, msg))
+  const despedirPessoa = (p: LugarNaPartida, msg: JogoDeMesaHostMessage): SaidaDoJogoDeMesa[] => (p.tipo === 'jogador' ? despedir(p.playerId, msg) : [])
 
   const emAndamento = (): Partida[] => [...partidas.values()].filter((p) => !acabou(p))
   const partidaNaMesa = (propId: string): Partida | undefined => emAndamento().find((p) => p.propId === propId)
@@ -243,22 +302,24 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     de: nomeDe(c.lugares[0]),
     nomes: nomesDe(c.lugares),
     lugar,
+    ...(c.opcoes === undefined ? {} : { opcoes: c.opcoes }),
   })
 
   /** O que um lugar (ou quem assiste, `null`) vê da partida agora. */
   const vistaDe = (p: Partida, lugar: number | null) => {
     const vez = acabou(p) ? null : p.motor.vez(p.estado)
     const resultado = p.motor.resultado(p.estado)
+    const lances = lugar === null || vez === null ? [] : lancesDe(p.motor, p.estado, lugar)
     return {
       vez,
       visao: p.motor.visaoDoLugar(p.estado, lugar),
-      ...(lugar !== null && vez === lugar ? { lances: p.motor.lancesValidos(p.estado, lugar) } : {}),
+      ...(lugar !== null && (vez === lugar || lances.length > 0) ? { lances } : {}),
       ...(resultado === null ? {} : { resultado }),
     }
   }
 
   /** Quem de cada lugar está conectado agora: quem caiu aparece desligado, e a partida espera. */
-  const conectadosDe = (p: Partida): boolean[] => p.lugares.map((l) => l.tipo === 'mestre' || ctx.conexaoDe(l.playerId) !== null)
+  const conectadosDe = (p: Partida): boolean[] => p.lugares.map((l) => l.tipo !== 'jogador' || ctx.conexaoDe(l.playerId) !== null)
 
   const estadoPara = (p: Partida, lugar: number | null): JogoDeMesaEstadoMessage => ({
     type: 'jogoDeMesa.estado',
@@ -269,6 +330,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     nomes: nomesDe(p.lugares),
     conectados: conectadosDe(p),
     ...vistaDe(p, lugar),
+    ...(p.mestreVe ? { mestreVe: true as const } : {}),
   })
 
   const estadoATodos = (p: Partida): SaidaDoJogoDeMesa[] => [
@@ -302,14 +364,14 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
   const comecar = (c: Convite): SaidaDoJogoDeMesa[] => {
     let estado: unknown
     try {
-      estado = c.motor.comecar(c.lugares.length, sementeDe(c.id))
+      estado = c.motor.comecar(c.lugares.length, sementeDe(ctx.randomId()), c.opcoes)
     } catch {
       return fecharConvite(c, 'O jogo não pôde começar.', false)
     }
     convites.delete(c.id)
     // A partida que acabou nesta mesa sai da lista do mestre: fica só a nova.
     for (const [id, velha] of partidas) if (velha.propId === c.propId) partidas.delete(id)
-    const p: Partida = { id: c.id, propId: c.propId, jogo: c.jogo, motor: c.motor, estado, versao: 0, lugares: c.lugares, assistindo: new Set(), encerradaPeloMestre: false }
+    const p: Partida = { id: c.id, propId: c.propId, jogo: c.jogo, motor: c.motor, estado, versao: 0, antes: [], lugares: c.lugares, assistindo: new Set(), encerradaPeloMestre: false, mestreVe: false }
     partidas.set(p.id, p)
     return estadoATodos(p)
   }
@@ -328,6 +390,11 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     // O aviso diz quem desistiu: o resultado do motor só diz "desistência".
     if (quem.tipo !== 'mestre') avisarOMestre(p, { tipo: 'partida', motivo: `${nomeDe(quem)} desistiu.` })
     if (p.motor.resultado(p.estado) !== null) return depoisDaMudanca(p, false)
+    if (p.motor.segueSemQuemSaiu === true) {
+      p.lugares[lugar] = { tipo: 'saiu', nome: nomeDe(quem) }
+      p.antes = []
+      return [...despedirPessoa(quem, { type: 'jogoDeMesa.fim', partida: p.id, motivo: 'Você saiu da partida' }), ...estadoATodos(p)]
+    }
     // Motor que não fecha a partida na desistência: o host fecha, sem vencedor.
     return encerrarPartida(p, `${nomeDe(quem)} desistiu.`, false)
   }
@@ -341,16 +408,15 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     })
   }
 
-  const jogar = (p: Partida, lugar: number, indice: number): SaidaDoJogoDeMesa[] => {
-    const lances = p.motor.lancesValidos(p.estado, lugar)
-    if (indice < 0 || indice >= lances.length) return []
+  const jogar = (p: Partida, lugar: number, lance: unknown): SaidaDoJogoDeMesa[] => {
     let resposta: RespostaDoLance<unknown>
     try {
-      resposta = p.motor.jogar(p.estado, lugar, lances[indice])
+      resposta = p.motor.jogar(p.estado, lugar, lance)
     } catch {
       return []
     }
     if (!resposta.ok) return []
+    if (p.motor.foraDaVez === true) p.antes = [...p.antes, { versao: p.versao, estado: p.estado, quem: lugar }].slice(-ANTES_MAX)
     p.estado = resposta.estado
     p.versao += 1
     return depoisDaMudanca(p, p.lugares[lugar].tipo !== 'mestre')
@@ -369,6 +435,10 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       acabou: acabou(p),
       // Cópia: o motor pode devolver pedaços do próprio estado, e a tela do mestre não mexe nele.
       ...structuredClone(vistaDe(p, lugar)),
+      // Quem joga nunca tem a chave: a tela dele mostra só a própria mão.
+      ...(lugar === null && p.motor.maosAbertas !== undefined ? { verAsMaos: p.mestreVe } : {}),
+      ...(p.motor.segueSemQuemSaiu === true ? { podeTirar: true as const } : {}),
+      ...(lugar === null && p.mestreVe ? { maosAbertas: p.motor.maosAbertas?.(p.estado) } : {}),
     }
   }
 
@@ -394,7 +464,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       const msg: JogoDeMesaMesaMessage = {
         type: 'jogoDeMesa.mesa',
         propId,
-        jogos,
+        ...listasDaOferta(jogos),
         convidaveis: livres.map((c) => ({ ref: refDe(c.playerId), nome: c.nome })),
         mestre: quem.tipo === 'jogador' && mestreConvidavel,
       }
@@ -402,7 +472,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       return partida === undefined ? msg : { ...msg, emAndamento: { partida: partida.id, jogo: partida.jogo, nomes: nomesDe(partida.lugares) } }
     },
 
-    desafiar({ propId, jogo, quem, convidados }) {
+    desafiar({ propId, jogo, quem, convidados, opcoes }) {
       const recusa = (motivo: MotivoDaRecusaDeMesa) => ({ outbound: [], resultado: { ok: false as const, motivo } })
       const motor = ctx.catalogo[jogo]
       const lugares = [quem, ...convidados]
@@ -410,6 +480,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       if (new Set(lugares.map(chaveDe)).size !== lugares.length) return recusa('indisponivel')
       if (mesaOcupada(propId) || lugares.some((l) => l.tipo === 'jogador' && jogadorOcupado(l.playerId))) return recusa('ocupado')
       const c: Convite = { id: ctx.randomId(), propId, jogo, motor, lugares, aceitos: lugares.map((_, i) => i === 0) }
+      if (motor.opcoes !== undefined) c.opcoes = lerOpcoes(motor.opcoes, opcoes)
       convites.set(c.id, c)
       return { outbound: lugares.flatMap((l, i) => aPessoa(l, conviteMsg(c, i))), resultado: { ok: true, convite: c.id } }
     },
@@ -431,9 +502,10 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
 
     lance(quem, id, versao, indice) {
       const p = partidas.get(id)
-      if (p === undefined || acabou(p) || versao !== p.versao) return []
+      if (p === undefined || acabou(p)) return []
       const lugar = lugarPorChave(p.lugares, chaveDe(quem))
-      return lugar === -1 || p.motor.vez(p.estado) !== lugar ? [] : jogar(p, lugar, indice)
+      const lance = lugar === -1 ? undefined : lanceEscolhido(p, lugar, versao, indice)
+      return lance === undefined ? [] : jogar(p, lugar, lance)
     },
 
     desistir(quem, id) {
@@ -453,6 +525,21 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     sair(playerId, id) {
       partidas.get(id)?.assistindo.delete(playerId)
       return []
+    },
+
+    verAsMaos(id, ligado) {
+      const p = partidas.get(id)
+      if (p === undefined || acabou(p) || p.motor.maosAbertas === undefined || p.mestreVe === ligado) return []
+      if (ligado && lugarPorChave(p.lugares, 'mestre') !== -1) return []
+      p.mestreVe = ligado
+      return estadoATodos(p)
+    },
+
+    tirarDaPartida(id, lugar) {
+      const p = partidas.get(id)
+      if (p === undefined || acabou(p) || p.motor.segueSemQuemSaiu !== true) return []
+      const quem = p.lugares[lugar]
+      return quem?.tipo === 'jogador' && ctx.conexaoDe(quem.playerId) === null ? desistirDoLugar(p, lugar) : []
     },
 
     encerrar(id) {
@@ -533,6 +620,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
           nomes: nomesDe(c.lugares),
           aceitos: [...c.aceitos],
           lugarDoMestre: lugarOuNulo(lugarPorChave(c.lugares, 'mestre')),
+          ...(c.opcoes === undefined ? {} : { opcoes: c.opcoes }),
         })),
         partidas: [...partidas.values()].map(partidaNoMestre),
         avisos: structuredClone(avisos),

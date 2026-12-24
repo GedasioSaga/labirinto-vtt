@@ -20,7 +20,7 @@ import { useToastStore } from './toastStore'
 /** Os comandos dos jogos de mesa que a tela do mestre manda pela ponte (a da sala, ou a de teste). */
 export type PonteDoJogoDeMesa = Pick<
   HostBridge,
-  'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'encerrarPartidaDeMesa'
+  'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'encerrarPartidaDeMesa' | 'verAsMaosNaMesa' | 'tirarDaPartidaDeMesa'
 >
 
 let ponteDaSala: () => PonteDoJogoDeMesa | null = () => null

@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
-import type { IdDoJogo } from '../../lib/jogosDeMesa/index'
+import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
 import { CartaoDeConvite } from '../../minigames/mesa/CartaoDeConvite'
 import { EscolhaDoJogo } from '../../minigames/mesa/EscolhaDoJogo'
 import { JanelaDoJogoDeMesa, type LanceDaJanela } from '../../minigames/mesa/JanelaDoJogoDeMesa'
-import { NOME_DO_MESTRE_NA_MESA } from '../../servicos/minijogos'
+import { jogosDaOferta, NOME_DO_MESTRE_NA_MESA } from '../../servicos/minijogos'
 import type { ConviteNoMestre, PartidaNoMestre, JogoDeMesaEstadoMessage, MotivoDaRecusaDeMesa } from '../../tipos/rede'
 import { ponteDoJogoDeMesa, useJogoDeMesaDoMestreStore, type PonteDoJogoDeMesa } from '../../stores/jogoDeMesaDoMestreStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -16,7 +16,8 @@ import './jogoDeMesaDoMestre.css'
  *  - a escolha do jogo, quando a ficha da mesa pediu "Jogar nesta mesa";
  *  - o cartão de cada convite em que o mestre tem lugar e ainda não respondeu (ou o desafio dele, que espera);
  *  - a janela da partida aberta (uma de cada vez), arrastável pelo topo, com a MESMA visão que a ponte dá ao lugar
- *    dele: no dominó ele não vê a mão dos outros.
+ *    dele: no dominó e nas cartas ele não vê a mão dos outros. Assistindo a um jogo de cartas ele tem a chave "Ver as
+ *    mãos", desligada por padrão, que avisa a mesa inteira quando liga.
  * O mestre joga pela ponte da sala (`stores/jogoDeMesaDoMestreStore.ts`), nunca pela rede.
  */
 
@@ -46,6 +47,7 @@ function estadoDaPartida(p: PartidaNoMestre): JogoDeMesaEstadoMessage {
     visao: p.visao,
     ...(p.lances === undefined ? {} : { lances: p.lances }),
     ...(p.resultado === undefined ? {} : { resultado: p.resultado }),
+    ...(p.verAsMaos === true ? { mestreVe: true as const } : {}),
   }
 }
 
@@ -57,8 +59,8 @@ function cartoesDoMestre(convites: readonly ConviteNoMestre[]): Array<ConviteNoM
   })
 }
 
-function desafiar(propId: string, jogo: IdDoJogo, convidados: string[]): void {
-  const resultado = ponteDoJogoDeMesa()?.desafiarNaMesa(propId, jogo, convidados) ?? null
+function desafiar(propId: string, jogo: IdDoJogo, convidados: string[], opcoes?: OpcoesDaPartida): void {
+  const resultado = ponteDoJogoDeMesa()?.desafiarNaMesa(propId, jogo, convidados, opcoes) ?? null
   // Recusa ou sala fechada: o cartão fecha, e o "Jogar nesta mesa" de novo traz quem está na cena agora.
   useJogoDeMesaDoMestreStore.getState().escolher(null)
   if (resultado === null) avisar(TEXTO_SEM_SALA)
@@ -82,6 +84,10 @@ export function JogoDeMesaDoMestre() {
   const partida = aberta === null ? null : (jogos.partidas.find((p) => p.partida === aberta) ?? null)
   const estado = useMemo(() => (partida === null ? null : estadoDaPartida(partida)), [partida])
   const cartoes = cartoesDoMestre(jogos.convites)
+  const verAsMaos =
+    partida?.verAsMaos === undefined
+      ? undefined
+      : { ligado: partida.verAsMaos, maos: partida.maosAbertas, onMudar: (ligado: boolean) => comPonte((ponte) => ponte.verAsMaosNaMesa(partida.partida, ligado)) }
 
   if (escolha === null && cartoes.length === 0 && estado === null) return null
   return (
@@ -93,6 +99,8 @@ export function JogoDeMesaDoMestre() {
             onLance={({ partida: id, versao, indice }: LanceDaJanela) => comPonte((ponte) => ponte.jogarNaMesa(id, versao, indice))}
             onDesistir={() => comPonte((ponte) => ponte.desistirNaMesa(estado.partida))}
             onFechar={() => useJogoDeMesaDoMestreStore.getState().fechar()}
+            verAsMaos={verAsMaos}
+            onTirar={partida?.podeTirar === true ? (lugar) => comPonte((ponte) => ponte.tirarDaPartidaDeMesa(estado.partida, lugar)) : undefined}
           />
         </JanelaArrastavel>
       )}
@@ -101,11 +109,11 @@ export function JogoDeMesaDoMestre() {
           {escolha !== null && (
             <EscolhaDoJogo
               key={escolha.propId}
-              jogos={escolha.jogos}
+              jogos={jogosDaOferta(escolha)}
               convidaveis={escolha.convidaveis}
               mestre={escolha.mestre}
               eu={NOME_DO_MESTRE_NA_MESA}
-              onDesafiar={(jogo, convidados) => desafiar(escolha.propId, jogo, convidados)}
+              onDesafiar={(jogo, convidados, opcoes) => desafiar(escolha.propId, jogo, convidados, opcoes)}
               onCancelar={() => useJogoDeMesaDoMestreStore.getState().escolher(null)}
             />
           )}
@@ -116,6 +124,7 @@ export function JogoDeMesaDoMestre() {
               de={c.nomes[0]}
               nomes={c.nomes}
               lugar={c.lugar}
+              opcoes={c.opcoes}
               onAceitar={() => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, true))}
               onRecusar={() => comPonte((ponte) => ponte.responderConviteDeMesa(c.convite, false))}
               onCancelar={() => encerrar(c.convite)}
