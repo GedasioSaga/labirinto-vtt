@@ -20,7 +20,7 @@ it('a menção e a largura da imagem voltam iguais depois de ir ao HTML e voltar
     extensions: extensoesDoTexto({
       convite: 'Escreva aqui',
       imagem: { urlDe: (midia) => (midia === null ? null : `teste://${midia}`) },
-      mencao: { tituloDe: (id) => (id === 'vb-capitao-inventado' ? 'Capitã Inventada' : undefined), aoAbrir: () => undefined, soNome: () => false, sugestao: { items: () => [] } },
+      mencao: { tituloDe: (id) => (id === 'vb-capitao-inventado' ? 'Capitã Inventada' : undefined), aoAbrir: () => undefined, soNome: () => undefined, sugestao: { items: () => [] } },
     }),
     content: {
       type: 'doc',
@@ -51,14 +51,14 @@ it('a menção e a largura da imagem voltam iguais depois de ir ao HTML e voltar
 
 it('F2c: a menção que o jogador lê só pelo nome ganha marca própria (fora do bloco de segredo), e a marca sai sem mexer no texto', () => {
   const titulos: Readonly<Record<string, string>> = { 'vb-sombra-inventada': 'Sombra Inventada', 'vb-porto-inventado': 'Porto Inventado' }
-  let soNome: ReadonlySet<string> = new Set(['vb-sombra-inventada'])
+  let soNome: ReadonlyMap<string, string> = new Map([['vb-sombra-inventada', '“alguém”']])
   const mencao = (verbeteId: string) => ({ type: PECAS_DO_TEXTO.mencao, attrs: { verbeteId, rotulo: titulos[verbeteId] } })
   editor = new Editor({
     element: document.createElement('div'),
     extensions: extensoesDoTexto({
       convite: 'Escreva aqui',
       imagem: { urlDe: () => null },
-      mencao: { tituloDe: (id) => titulos[id], aoAbrir: () => undefined, soNome: (id) => soNome.has(id), sugestao: { items: () => [] } },
+      mencao: { tituloDe: (id) => titulos[id], aoAbrir: () => undefined, soNome: (id) => soNome.get(id), sugestao: { items: () => [] } },
     }),
     content: {
       type: 'doc',
@@ -77,14 +77,14 @@ it('F2c: a menção que o jogador lê só pelo nome ganha marca própria (fora d
   const texto = JSON.stringify(atual.getJSON())
 
   expect(mencoesNaTela()).toEqual([
-    { marcada: true, dica: 'Abrir Sombra Inventada. O jogador lê só o nome, sem link.' },
+    { marcada: true, dica: 'Abrir Sombra Inventada. O jogador lê “alguém”, sem link.' },
     { marcada: false, dica: 'Abrir Porto Inventado' },
     // Dentro do segredo o jogador não lê nada: nem o nome.
     { marcada: false, dica: 'Abrir Sombra Inventada' },
   ])
 
   // Revelado o mencionado: a marca sai, a dica de abrir fica, e não houve edição.
-  soNome = new Set()
+  soNome = new Map()
   reavaliarSoNome(atual)
   expect(mencoesNaTela()).toEqual([
     { marcada: false, dica: 'Abrir Sombra Inventada' },

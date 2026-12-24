@@ -141,6 +141,12 @@ export const SECAO = objeto({
   texto: TEXTO_RICO,
   /** Seção de segredo: nunca sai do PC. */
   segredo: booleano(),
+  /**
+   * "MOSTRAR OS NOMES" (24/12/2026): os verbetes ocultos que o mestre deixou
+   * citar pelo nome NESTE texto. Por id, e não um "sim": a menção escrita
+   * depois a outro oculto não vai junto. Campo opcional novo: o formato fica.
+   */
+  nomesMostrados: opcional(lista(texto())),
 })
 
 export const IMAGEM_DA_FORMA = objeto({

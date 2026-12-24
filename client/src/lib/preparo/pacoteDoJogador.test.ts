@@ -235,7 +235,7 @@ describe('pacote do jogador: nenhum segredo sai', () => {
 
   it('o revelado chega: o teste de cima não passa por pacote vazio', () => {
     const daAna = JSON.stringify(montarPacoteDoJogador({ campanhaId: MAR, contaId: ANA, verbetes, revelado: doMar, ligacoes }))
-    for (const visivel of ['Texto VISIVEL', 'Figura VISIVEL', 'Legenda VISIVEL', 'Resumo VISIVEL', 'Brisa VISIVEL', 'Ligação VISIVEL', 'Porto VISIVEL', 'Sombra', 'Fantasma']) {
+    for (const visivel of ['Texto VISIVEL', 'Figura VISIVEL', 'Legenda VISIVEL', 'Resumo VISIVEL', 'Brisa VISIVEL', 'Ligação VISIVEL', 'Porto VISIVEL']) {
       expect(daAna).toContain(visivel)
     }
   })
@@ -309,7 +309,7 @@ describe('pacote do jogador: quem vê o quê', () => {
     expect(pacoteDe(ANA).verbetes.map((v) => v.id)).toContain('vb-porto')
   })
 
-  it('a menção a quem está na Lixeira vira só o nome, sem o id', () => {
+  it('a menção a quem está na Lixeira sai sem o nome e sem o id', () => {
     const cidade = verbete({ id: 'vb-cidade', titulo: 'Cidade Alta', formas: [forma('fc', 'Cidade Alta', [secao('sc', 'Descrição', doc(p(t('Perto de '), mencao('vb-farol', 'Farol'))))])] })
     const farol = verbete({ id: 'vb-farol', titulo: 'Farol Velho', resto: { lixeira: QUANDO } })
     const tudoRevelado = revelado(
@@ -322,8 +322,8 @@ describe('pacote do jogador: quem vê o quê', () => {
     expect(pacote.verbetes.map((v) => v.id)).toEqual(['vb-cidade'])
     const nos = nosDe(verbeteNoPacote(pacote, 'vb-cidade')?.formas[0]?.secoes[0]?.texto.content ?? [])
     expect(nos.some((no) => no.type === 'mencao')).toBe(false)
-    expect(nos.filter((no) => no.type === 'text').map((no) => (no.type === 'text' ? no.text : ''))).toEqual(['Perto de ', 'Farol Velho'])
-    expect(JSON.stringify(pacote)).not.toContain('vb-farol')
+    expect(nos.filter((no) => no.type === 'text').map((no) => (no.type === 'text' ? no.text : ''))).toEqual(['Perto de ', 'alguém'])
+    expect(JSON.stringify(pacote)).not.toMatch(/vb-farol|Farol/)
   })
 })
 
@@ -338,12 +338,12 @@ describe('pacote do jogador: o texto', () => {
     expect(textoDoCapitao(ANA)).toContainEqual({ type: 'mencao', attrs: { verbeteId: 'vb-imediato', rotulo: 'Imediato Brisa' } })
   })
 
-  it('menção a quem o jogador não vê vira texto puro com o nome, sem o id; a apagada fica com o nome guardado', () => {
+  it('menção a quem o jogador não vê vira "alguém", sem o nome nem o id; a apagada, "algo"', () => {
     const daBia = textoDoCapitao(BIA)
     expect(daBia.filter((no) => no.type === 'mencao')).toEqual([])
-    expect(daBia).toContainEqual({ type: 'text', text: 'Imediato Brisa' })
-    expect(daBia).toContainEqual({ type: 'text', text: 'Sombra' })
-    expect(daBia).toContainEqual({ type: 'text', text: 'Fantasma' })
+    expect(daBia.filter((no) => no.type === 'text' && no.text === 'alguém')).toHaveLength(2)
+    expect(daBia).toContainEqual({ type: 'text', text: 'algo' })
+    expect(JSON.stringify(daBia)).not.toMatch(/Brisa|Sombra|Fantasma/)
   })
 
   it('bloco de segredo, ligação com a mesa, citação do quadro, nó e marca desconhecidos somem; o link perigoso perde o link e fica o texto', () => {
@@ -387,9 +387,9 @@ describe('pacote do jogador: o texto', () => {
     expect(verbeteNoPacote(montarPacoteDoJogador({ campanhaId: MAR, contaId: ANA, verbetes, revelado: doMar }), 'vb-imediato')?.citadoEm).toEqual(['vb-capitao'])
   })
 
-  it('nome sem link: onde a menção virou só o nome, por jogador; menção que fica, apagada, sessão, formato novo e bloco de segredo não contam', () => {
-    const onde = { verbeteId: 'vb-capitao', formaId: 'forma-1', secaoId: 'secao-a' }
-    // Bia (e o jogador qualquer) não veem o Imediato nem a Sombra: os dois viram só o nome na Descrição do Capitão.
+  it('sem link: onde a menção virou "alguém", por jogador; menção que fica, apagada, sessão, formato novo e bloco de segredo não contam', () => {
+    const onde = { verbeteId: 'vb-capitao', formaId: 'forma-1', secaoId: 'secao-a', mostrado: false }
+    // Bia (e o jogador qualquer) não veem o Imediato nem a Sombra: os dois viram "alguém" na Descrição do Capitão.
     for (const contaId of [BIA, null]) {
       expect(nomesSemLink({ campanhaId: MAR, contaId, verbetes, revelado: doMar })).toEqual([
         { mencionadoId: 'vb-imediato', ...onde },
@@ -402,7 +402,7 @@ describe('pacote do jogador: o texto', () => {
   })
 
   it('nome sem link em todas as campanhas: conta a conta com revelação própria, não repete, e textosDe limita a busca', () => {
-    const onde = { verbeteId: 'vb-capitao', formaId: 'forma-1', secaoId: 'secao-a' }
+    const onde = { verbeteId: 'vb-capitao', formaId: 'forma-1', secaoId: 'secao-a', mostrado: false }
     const emOrdem = [
       { mencionadoId: `vb-${SEGREDO}`, ...onde },
       { mencionadoId: 'vb-imediato', ...onde },

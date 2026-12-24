@@ -35,6 +35,9 @@
   .pr-revelar__estado[data-estado='revelado']:not([data-espera]):hover { color: var(--lb-color-brass-bright); background: var(--lb-color-brass-soft); border-color: var(--lb-color-brass); }
 }
 
+/* O texto revelado cita quem os jogadores não conhecem: uma linha quieta, com a ação do lado. */
+.pr-citados { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lb-space-1) var(--lb-space-2); margin: 0 0 var(--lb-space-2); font-size: var(--lb-font-size-sm); line-height: 1.35; color: var(--lb-color-parchment-dim); }
+
 /* Na seção, o estado fica junto do cadeado do segredo. */
 .pr-secao__cabeca .pr-revelar__estado { margin-left: var(--lb-space-1); }
 .pr-formas__linha .pr-revelar__estado { margin-left: auto; }

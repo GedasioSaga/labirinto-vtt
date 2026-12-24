@@ -16,18 +16,19 @@ import { ARQUIVO_DO_VERBETE, PECAS_DO_TEXTO, type AlvoDaRevelacao, type Forma, t
  * - Verbete: só o desta campanha e revelado a este jogador (ou a todos). Sessão
  *   nunca sai (é o roteiro do mestre), nem verbete de formato mais novo que esta
  *   versão não sabe filtrar, nem o que está na Lixeira (mesmo revelado antes: a
- *   menção a ele vira só o nome, como a de quem o jogador não vê). Sai o nome, o tipo e o pai, se o pai também saiu.
+ *   menção a ele vira "algo", sem o nome). Sai o nome, o tipo e o pai, se o pai também saiu.
  *   Apelidos, campanhas, ligação com ficha e cena, acervo, cartaz e extras não saem.
  * - Forma: só a revelada (revelar Bruce não revela Hulk), com nome, retrato,
  *   resumo e galeria. Seção: só a revelada e que não é de segredo; seção com
  *   chave desconhecida fica de fora.
  * - Texto: refeito nó a nó, só com o que o editor conhece. Bloco de segredo e
  *   ligação com a mesa (cena, pino, ficha: ferramenta do mestre) somem inteiros;
- *   menção a verbete que o jogador não vê vira texto puro (o nome de agora, sem
- *   o id), e a menção a sessão ou a verbete de formato mais novo some inteira
+ *   menção a verbete que o jogador não vê vira texto puro, sem o nome nem o id:
+ *   "alguém", "um lugar", "um grupo" ou "algo" (24/12/2026; antes ia o nome de
+ *   agora). O mestre pode mandar o nome naquele texto (`nomesMostrados`); e a menção a sessão ou a verbete de formato mais novo some inteira
  *   (eles nunca vão ao jogador, nem o nome); nó ou marca desconhecidos somem
  *   (podem ser um segredo de uma versão mais nova); link só http, https e mailto.
- * - Nome sem link (`nomesSemLink`): onde a menção virou só o nome. Renomear o
+ * - Nome sem link (`nomesSemLink`): onde a menção virou texto. Com o nome mostrado, renomear o
  *   mencionado muda o texto que o jogador lê sem ninguém tocar na seção, então
  *   a página avisa ao renomear e o editor marca essa menção.
  * - Imagem: só `midia/<sha256>.<ext>` (nunca o nome do arquivo), só a legenda
@@ -131,13 +132,22 @@ export interface EntradaDoPacote {
   readonly ligacoes?: readonly Ligacao[]
 }
 
-/** Onde uma menção virou só o nome no pacote (o jogador lê o nome de agora, sem link): o mencionado e a seção que o menciona. */
+/** Onde uma menção perdeu o link no pacote: o mencionado, a seção que o menciona e se o nome dele sai mesmo assim. */
 export interface NomeSemLink {
   /** O verbete mencionado, que este jogador não vê. */
   readonly mencionadoId: string
   readonly verbeteId: string
   readonly formaId: string
   readonly secaoId: string
+  /** O mestre mandou mostrar o nome neste texto (`nomesMostrados`); senão sai só "alguém" (`semONome`). */
+  readonly mostrado: boolean
+}
+
+/** O que o jogador lê no lugar do nome de quem ele não conhece. Verbete apagado não diz mais o que era: "algo". */
+export function semONome(tipo: Verbete['tipo'] | undefined): string {
+  if (tipo === 'personagem') return 'alguém'
+  if (tipo === 'lugar') return 'um lugar'
+  return tipo === 'faccao' ? 'um grupo' : 'algo'
 }
 
 /** Verbete que pode chegar a um jogador, se for revelado: a sessão é do mestre, e o formato mais novo esta versão não sabe filtrar. */
@@ -208,6 +218,8 @@ interface Contexto {
 
 /** O contexto do texto de uma seção: onde ele mora. */
 interface ContextoDoTexto extends Contexto {
+  /** Os ocultos que este texto cita pelo nome, porque o mestre mandou. */
+  readonly nomesMostrados: ReadonlySet<string>
   readonly verbeteId: string
   readonly formaId: string
   readonly secaoId: string
@@ -247,11 +259,12 @@ function mencaoDoPacote(atributos: Readonly<Record<string, unknown>>, contexto: 
     // O nome de agora: o `rotulo` guardado é o nome de quando a menção foi feita, e pode ser um que o jogador não conhece.
     return [{ type: 'mencao', attrs: { verbeteId: alvo.id, rotulo: alvo.titulo } }]
   }
+  const mostrado = alvo !== undefined && contexto.nomesMostrados.has(alvo.id)
   // Mesmo com o nome vazio agora: o nome que ele ganhar aparece aqui.
-  if (alvo !== undefined) contexto.nomesSemLink.push({ mencionadoId: alvo.id, verbeteId: contexto.verbeteId, formaId: contexto.formaId, secaoId: contexto.secaoId })
-  // Fora do pacote: o nome que o mestre lê no texto, sem o id. Verbete apagado: o nome guardado.
-  const nome = alvo !== undefined ? alvo.titulo : textoOuNulo(atributos.rotulo)
-  return nome === null || nome === '' ? [] : [{ type: 'text', text: nome }]
+  if (alvo !== undefined) contexto.nomesSemLink.push({ mencionadoId: alvo.id, verbeteId: contexto.verbeteId, formaId: contexto.formaId, secaoId: contexto.secaoId, mostrado })
+  // Fora do pacote (24/12/2026): nem o id nem o nome, salvo o que o mestre mandou mostrar neste texto.
+  const nome = mostrado ? alvo.titulo : semONome(alvo?.tipo)
+  return nome === '' ? [] : [{ type: 'text', text: nome }]
 }
 
 function noDoPacote(bruto: unknown, contexto: ContextoDoTexto): NoDoPacote[] {
@@ -351,7 +364,8 @@ function linhasDoPacote(nos: readonly NoDoPacote[], prefixo = ''): string[] {
  * texto. Quem confere se a seção é de segredo é quem chama (`pinoLigado.ts`).
  */
 export function textoDaSecaoParaOMapa(texto: TextoRico, todos: ReadonlyMap<string, Verbete>): string {
-  const contexto: ContextoDoTexto = { todos, noPacote: new Set(), midias: new Set(), mencionados: new Set(), nomesSemLink: [], verbeteId: '', formaId: '', secaoId: '' }
+  // A cópia é do mestre: todo nome à vista. O texto DELA sai do pacote dela (`leNoPacote`), com o "alguém" no lugar.
+  const contexto: ContextoDoTexto = { todos, noPacote: new Set(), midias: new Set(), mencionados: new Set(), nomesSemLink: [], verbeteId: '', formaId: '', secaoId: '', nomesMostrados: new Set(todos.keys()) }
   return linhasDoPacote(textoDoPacote(texto, contexto).content).join('\n')
 }
 
@@ -377,7 +391,7 @@ function formaDoPacote(verbeteId: string, forma: Forma, ve: (alvo: AlvoDaRevelac
   })
   const secoes = forma.secoes
     .filter((secao) => !secao.segredo && secao.extras === undefined && ve(alvoDaSecao(verbeteId, forma.id, secao.id)))
-    .map((secao): SecaoDoPacote => ({ id: secao.id, titulo: secao.titulo, texto: textoDoPacote(secao.texto, { ...contexto, verbeteId, formaId: forma.id, secaoId: secao.id }) }))
+    .map((secao): SecaoDoPacote => ({ id: secao.id, titulo: secao.titulo, texto: textoDoPacote(secao.texto, { ...contexto, verbeteId, formaId: forma.id, secaoId: secao.id, nomesMostrados: new Set(secao.nomesMostrados) }) }))
   const base = { id: forma.id, nome: forma.nome, resumo: forma.resumo, secoes, imagens }
   return retrato === null ? base : { ...base, retrato }
 }
@@ -438,8 +452,8 @@ export function montarPacoteDoJogador(entrada: EntradaDoPacote): PacoteDoJogador
 // ─── Nome sem link ───────────────────────────────────────────────────────────
 
 /**
- * Onde, no pacote deste jogador, a menção virou só o nome (o de agora, sem
- * link). `textosDe` limita a busca ao texto destes verbetes; sem ele, todos.
+ * Onde, no pacote deste jogador, a menção perdeu o link: virou "alguém", ou
+ * só o nome de agora, se o mestre mandou mostrar. `textosDe` limita a busca ao texto destes verbetes; sem ele, todos.
  */
 export function nomesSemLink(entrada: EntradaDoPacote, textosDe?: ReadonlySet<string>): readonly NomeSemLink[] {
   return montar(entrada, textosDe).nomesSemLink

@@ -7,6 +7,7 @@ import type { AlvoDaRevelacao, DadosDaSessao, ParaRevelar, Verbete } from '../..
 import { usePreludio } from '../estado/preludio'
 import { useContasDoJogo, type ContaDoJogo } from '../revelar/contas'
 import { bloqueioDoVerbete, estadoEmTexto, useCampanhaDaRevelacao, QuandoChega, useRevelacoesDaCampanha, type CampanhaDaRevelacao } from '../revelar/Revelar'
+import { CitadosSemNome, useNomesSemLink } from '../revelar/CitadosSemNome'
 import './sessoes.css'
 
 /**
@@ -100,6 +101,7 @@ interface ItemProps {
 function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, editavel, aoMudar, aoTirar, aoAbrir }: ItemProps) {
   const revelar = usePreludio((estado) => estado.revelar)
   const campanhas = usePreludio((estado) => estado.campanhas)
+  const citados = useNomesSemLink(verbete)
   if (verbete === undefined) {
     return (
       <li className="pr-hoje__item" data-estado="sumiu">
@@ -190,6 +192,7 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
         {doItem === null && situacao.t === 'revelado' && CHECK}
         {doItem ?? textoDaSituacao(situacao, publico, contas)}
       </p>
+      <CitadosSemNome nomes={citados} />
       {editavel && (verbete.formas.length > 1 || contas.length > 0) && (
         <div className="pr-hoje__opcoes">
           {verbete.formas.length > 1 && (

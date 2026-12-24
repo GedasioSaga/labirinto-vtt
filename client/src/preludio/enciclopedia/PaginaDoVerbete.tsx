@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ancestraisDe, compararTitulos, formaDe, formaNova, idNovo, ordemDe, ROTULO_DO_TIPO, textoPlano, verbeteNovo } from '../../lib/preparo/enciclopedia'
 import { estaNaLixeira, paiDeVerdade, TIPOS_QUE_VAO_PARA_A_LIXEIRA } from '../../lib/preparo/lixeira'
-import { nomesSemLinkNasCampanhas, type NomeSemLink, type RevelacoesParaOPacote } from '../../lib/preparo/pacoteDoJogador'
+import { nomesSemLinkNasCampanhas, semONome, type NomeSemLink, type RevelacoesParaOPacote } from '../../lib/preparo/pacoteDoJogador'
 import { alvoDaForma, alvoDaSecao, alvoDoVerbete, paraDe } from '../../lib/preparo/revelado'
 import type { AlvoDaRevelacao, Forma, Secao, TextoRico, Verbete } from '../../lib/preparo/tipos'
 import { citadoEm, usePreludio, type Lugar } from '../estado/preludio'
 import { BarraDoTexto, TextoDoPreludio } from '../editor/sobDemanda'
 import { bloqueioDoVerbete, ControleDeRevelacao, RevelarVerbete, useCampanhaDaRevelacao, useRevelacoesDaCampanha } from '../revelar/Revelar'
+import { CitadosSemNome, useNomesSemLink } from '../revelar/CitadosSemNome'
 import { NaMesa, PorNoMapaDaSecao } from '../janela/NaMesaNoPreludio'
 import { PorOVerbeteNoMapa } from '../janela/PorOVerbeteNoMapa'
 import { quandoFoiParaALixeira } from '../quadro/Quadros'
@@ -72,14 +73,12 @@ function chaveDaSecao(formaId: string, secaoId: string): string {
   return JSON.stringify([formaId, secaoId])
 }
 
-/** Em cada seção deste verbete (`chaveDaSecao`), os mencionados que o jogador lê só pelo nome. */
-function soNomePorSecao(nomes: readonly NomeSemLink[]): Map<string, Set<string>> {
-  const porSecao = new Map<string, Set<string>>()
+/** Em cada seção deste verbete (`chaveDaSecao`), os mencionados que o jogador lê sem link: só o nome, ou "alguém". */
+function semLinkPorSecao(nomes: readonly NomeSemLink[]): Map<string, NomeSemLink[]> {
+  const porSecao = new Map<string, NomeSemLink[]>()
   for (const nome of nomes) {
     const chave = chaveDaSecao(nome.formaId, nome.secaoId)
-    const mencionados = porSecao.get(chave) ?? new Set<string>()
-    mencionados.add(nome.mencionadoId)
-    porSecao.set(chave, mencionados)
+    porSecao.set(chave, [...(porSecao.get(chave) ?? []), nome])
   }
   return porSecao
 }
@@ -94,6 +93,7 @@ function lugarDoNome(nome: NomeSemLink, verbetes: ReadonlyMap<string, Verbete>):
   return partes.join(' › ')
 }
 
+const NENHUM_SEM_LINK: readonly NomeSemLink[] = []
 const LUGARES_NO_AVISO = 3
 const LISTA = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
 
@@ -126,13 +126,16 @@ interface SecaoProps {
   revelacao?: ReactNode
   /** Virou segredo: a revelação dela sai, para não voltar sozinha se deixar de ser. */
   aoTornarSegredo?: () => void
-  /** Os mencionados que o jogador lê só pelo nome no texto desta seção (F2c). */
-  soNome?: ReadonlySet<string>
+  /** Os mencionados que o jogador lê sem link no texto desta seção (F2c): só o nome, ou "alguém". */
+  semLink?: readonly NomeSemLink[]
   /** "Pôr no mapa" e as fichas "No mapa" desta seção (P3, só na janela do Prelúdio). */
   naMesa?: ReactNode
 }
 
-export function SecaoDoVerbete({ secao, dono, documento, primeira, editavel, montada, aoMudar, revelacao, aoTornarSegredo, soNome, naMesa }: SecaoProps) {
+export function SecaoDoVerbete({ secao, dono, documento, primeira, editavel, montada, aoMudar, revelacao, aoTornarSegredo, semLink = NENHUM_SEM_LINK, naMesa }: SecaoProps) {
+  const verbetes = usePreludio((estado) => estado.verbetes)
+  // O que a dica da menção diz ao mestre: o que o jogador lê ali.
+  const comoLe = useMemo(() => new Map(semLink.map((nome) => [nome.mencionadoId, nome.mostrado ? 'só o nome' : `“${semONome(verbetes.get(nome.mencionadoId)?.tipo)}”`])), [semLink, verbetes])
   const temTitulo = secao.titulo !== ''
   const rotulo = temTitulo ? `${secao.titulo} de ${dono}` : `Texto de ${dono}`
   // A cabeça (nome e segredo) não muda a cada tecla: apagar o nome para escrever outro não pode tirar o campo do lugar.
@@ -168,6 +171,7 @@ export function SecaoDoVerbete({ secao, dono, documento, primeira, editavel, mon
         </header>
       )}
       {comCabeca && naMesa}
+      {editavel && <CitadosSemNome nomes={semLink} />}
       {montada ? (
         <TextoDoPreludio
           texto={secao.texto}
@@ -175,7 +179,7 @@ export function SecaoDoVerbete({ secao, dono, documento, primeira, editavel, mon
           convite={temTitulo ? `Escreva ${secao.titulo.toLowerCase()}… (@ menciona um verbete)` : 'Escreva aqui… (@ menciona um verbete)'}
           editavel={editavel}
           aoMudar={(texto: TextoRico) => aoMudar((atual) => ({ ...atual, texto }))}
-          soNome={soNome}
+          soNome={comoLe}
         />
       ) : (
         <div className="pr-texto pr-texto--esperando">
@@ -326,20 +330,18 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
     [verbete, verbetes],
   )
 
-  // Nome sem link (F2c): a menção a quem o jogador não vê, num texto que ele lê, chega a ele só como o nome de agora.
+  // Nome sem link (F2c): a menção a quem o jogador não vê, num texto que ele lê, chega a ele como "alguém", ou só como o nome, se o mestre mandar.
   const revelacoesDoPacote = useMemo(
     // Campanha sem revelado lido (o arquivo não abriu) não revela nada.
     (): RevelacoesParaOPacote[] => campanhas.map((uma) => ({ campanhaId: uma.id, revelado: revelados.get(uma.id)?.revelado ?? null })),
     [campanhas, revelados],
   )
-  const soNomeNasSecoes = useMemo(
-    () => (verbete === undefined ? new Map<string, Set<string>>() : soNomePorSecao(nomesSemLinkNasCampanhas(revelacoesDoPacote, verbetes.values(), new Set([verbete.id])))),
-    [verbete, verbetes, revelacoesDoPacote],
-  )
+  const nomesDaqui = useNomesSemLink(verbete)
+  const semLinkNasSecoes = useMemo(() => semLinkPorSecao(nomesDaqui), [nomesDaqui])
   // Onde o nome DESTE verbete chega ao jogador como texto: renomear troca o que ele lê lá.
   const nomeComoTexto = useMemo(() => {
     if (verbete === undefined) return []
-    const nomes = nomesSemLinkNasCampanhas(revelacoesDoPacote, verbetes.values(), new Set(citadoEm(verbete.id))).filter((nome) => nome.mencionadoId === verbete.id)
+    const nomes = nomesSemLinkNasCampanhas(revelacoesDoPacote, verbetes.values(), new Set(citadoEm(verbete.id))).filter((nome) => nome.mostrado && nome.mencionadoId === verbete.id)
     return nomes.map((nome) => lugarDoNome(nome, verbetes)).filter((lugar): lugar is string => lugar !== null)
   }, [verbete, verbetes, revelacoesDoPacote])
 
@@ -621,7 +623,7 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
                 ) : undefined
               }
               aoTornarSegredo={revelavel ? () => ocultarEmTodas(alvoDaSecao(verbete.id, forma.id, secao.id)) : undefined}
-              soNome={soNomeNasSecoes.get(chaveDaSecao(forma.id, secao.id))}
+              semLink={semLinkNasSecoes.get(chaveDaSecao(forma.id, secao.id))}
               naMesa={documento || naLixeira ? undefined : <PorNoMapaDaSecao verbete={verbete} forma={forma} secao={secao} />}
             />
           ))}

@@ -227,11 +227,11 @@ export interface EditorDeTextoProps {
   editavel: boolean
   aoMudar: (texto: TextoRico) => void
   classe?: string
-  /** Os verbetes que o jogador lê só pelo nome, sem link, neste texto (F2c): a menção a eles ganha marca própria. */
-  soNome?: ReadonlySet<string>
+  /** Os verbetes que o jogador lê sem link neste texto (F2c), e o que ele lê ("só o nome", “alguém”): a menção a eles ganha marca própria. */
+  soNome?: ReadonlyMap<string, string>
 }
 
-const NENHUM_SO_NOME: ReadonlySet<string> = new Set()
+const NENHUM_SO_NOME: ReadonlyMap<string, string> = new Map()
 
 export function EditorDeTexto(props: EditorDeTextoProps) {
   // Conferido uma vez, ao abrir: o que o próprio editor emite cabe no esquema por construção.
@@ -285,7 +285,7 @@ function EditorQueCabe({ texto, rotulo, convite, editavel, aoMudar, classe, soNo
             if (alvo === undefined) return
             ir(alvo.tipo === 'pagina' ? { secao: 'escrita', paginaId: id } : alvo.tipo === 'sessao' ? { secao: 'sessoes', sessaoId: id } : { secao: 'enciclopedia', tipo: alvo.tipo, verbeteId: id })
           },
-          soNome: (id) => soNomeAtual.current.has(id),
+          soNome: (id) => soNomeAtual.current.get(id),
           sugestao: { items: ({ query }) => sugerir(query), render: desenhoDaSugestao },
         },
         mesa: { estadoDe: estadoDaMesa, aoAbrir: abrirDaMesa },
@@ -317,7 +317,7 @@ function EditorQueCabe({ texto, rotulo, convite, editavel, aoMudar, classe, soNo
   }, [editor, editavel])
 
   // A lista chega nova a cada gravação do texto: o editor refaz a marca só quando ela muda de verdade.
-  const chaveDoSoNome = [...soNome].sort().join('\n')
+  const chaveDoSoNome = [...soNome].map(([id, le]) => `${id} ${le}`).sort().join('\n')
   useEffect(() => {
     reavaliarSoNome(editor)
   }, [editor, chaveDoSoNome])

@@ -1,4 +1,6 @@
-import type { LigacaoComVerbete } from '../../regras/reveladoNoPino'
+import { LUGAR_INTEIRO, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
+import { nomesSemLinkNasCampanhas } from '../../lib/preparo/pacoteDoJogador'
+import { frasesDosCitados, mostrarOsNomes } from '../revelar/citados'
 import { campanhaDaMesa, campanhaDoVerbeteNaMesa, montarPreludioDaMesa, mudancasParaRevelar, retratosDaMesa } from '../../lib/preparo/preludioDaMesa'
 import { revelacoesPorAlvo } from '../../lib/preparo/revelado'
 import { TEXTO_INDISPONIVEL } from '../../lib/fonteNoPreludio'
@@ -94,7 +96,20 @@ async function revelarFontes(fontes: readonly LigacaoComVerbete[]): Promise<stri
     }
     await revelar(campanha, mudancasParaRevelar(dela, revelacoesPorAlvo(atual.revelado)))
   }
+  avisarCitados(fontes)
   return motivo
+}
+
+/** O que acabou de ser revelado pelo mapa cita quem os jogadores não conhecem: o mesmo aviso da página do verbete. */
+function avisarCitados(fontes: readonly LigacaoComVerbete[]): void {
+  const { campanhas, revelados, verbetes } = usePreludio.getState()
+  const doPacote = campanhas.map((uma) => ({ campanhaId: uma.id, revelado: revelados.get(uma.id)?.revelado ?? null }))
+  const nomes = nomesSemLinkNasCampanhas(doPacote, verbetes.values(), new Set(fontes.map((fonte) => fonte.verbeteId))).filter((nome) =>
+    fontes.some((fonte) => fonte.verbeteId === nome.verbeteId && fonte.formaId === nome.formaId && (fonte.secaoId === LUGAR_INTEIRO || fonte.secaoId === nome.secaoId)),
+  )
+  const { semNome } = frasesDosCitados(nomes)
+  if (semNome === null) return
+  useToastStore.getState().push('info', semNome, null, { chave: 'citados-sem-nome', actions: [{ label: 'Mostrar os nomes', run: () => mostrarOsNomes(nomes) }] })
 }
 
 // ─── Os pinos de antes ───────────────────────────────────────────────────────

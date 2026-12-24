@@ -333,11 +333,12 @@ export interface OpcoesDaMencao {
   tituloDe: (id: string) => string | undefined
   aoAbrir: (id: string) => void
   /**
-   * O jogador lê este verbete só pelo nome, sem link, no texto revelado deste
-   * campo (F2c: ele vê a seção e não vê o verbete mencionado). A lista mudou
+   * O que o jogador lê deste verbete no texto revelado deste campo, sem link:
+   * "só o nome" ou “alguém” (F2c: ele vê a seção e não vê o verbete
+   * mencionado). Ausente = a menção comum. A lista mudou
    * fora do texto (revelar, ocultar): `reavaliarSoNome`.
    */
-  soNome: (id: string) => boolean
+  soNome: (id: string) => string | undefined
   /** Lista e desenho da sugestão (`SugestaoDeMencao.tsx`). */
   sugestao: Pick<SuggestionOptions<ItemDaMencao, ItemDaMencao>, 'items' | 'render'>
 }
@@ -347,9 +348,9 @@ const CHAVE_DO_CLIQUE = new PluginKey('pr-mencao-clique')
 const CHAVE_DO_SO_NOME = new PluginKey<DecorationSet>('pr-mencao-so-nome')
 
 /** A dica da menção: o desenho do nó e a decoração usam a mesma. */
-function dicaDaMencao(titulo: string | undefined, soNome: boolean): string {
+function dicaDaMencao(titulo: string | undefined, soNome?: string): string {
   if (titulo === undefined) return 'Este verbete não existe mais'
-  return soNome ? `Abrir ${titulo}. O jogador lê só o nome, sem link.` : `Abrir ${titulo}`
+  return soNome === undefined ? `Abrir ${titulo}` : `Abrir ${titulo}. O jogador lê ${soNome}, sem link.`
 }
 
 /** O bloco de segredo nunca vai ao jogador: a menção dentro dele não chega nem como nome. */
@@ -370,9 +371,9 @@ function decoracoesDasMencoes(documento: NoDoDocumento, tituloDe: OpcoesDaMencao
     if (no.type.name !== PECAS_DO_TEXTO.mencao) return true
     const id = typeof no.attrs.verbeteId === 'string' ? no.attrs.verbeteId : ''
     const titulo = tituloDe(id)
-    const marcada = titulo !== undefined && soNome(id) && !dentroDeSegredo(documento, posicao)
-    const dica = dicaDaMencao(titulo, marcada)
-    decoracoes.push(Decoration.node(posicao, posicao + no.nodeSize, marcada ? { class: 'pr-mencao--so-nome', title: dica } : { title: dica }))
+    const marca = titulo === undefined || dentroDeSegredo(documento, posicao) ? undefined : soNome(id)
+    const dica = dicaDaMencao(titulo, marca)
+    decoracoes.push(Decoration.node(posicao, posicao + no.nodeSize, marca !== undefined ? { class: 'pr-mencao--so-nome', title: dica } : { title: dica }))
     return false
   })
   return DecorationSet.create(documento, decoracoes)
@@ -391,7 +392,7 @@ export const Mencao = Node.create<OpcoesDaMencao>({
   atom: true,
   selectable: false,
   addOptions() {
-    return { tituloDe: () => undefined, aoAbrir: () => undefined, soNome: () => false, sugestao: { items: () => [] } }
+    return { tituloDe: () => undefined, aoAbrir: () => undefined, soNome: () => undefined, sugestao: { items: () => [] } }
   },
   addAttributes() {
     return {
@@ -408,9 +409,9 @@ export const Mencao = Node.create<OpcoesDaMencao>({
     const titulo = this.options.tituloDe(id)
     const rotulo = typeof node.attrs.rotulo === 'string' ? node.attrs.rotulo : ''
     if (titulo === undefined) {
-      return ['span', mergeAttributes(HTMLAttributes, { 'data-mencao': '', class: 'pr-mencao pr-mencao--quebrada', title: dicaDaMencao(undefined, false) }), `@${rotulo || 'verbete'}`]
+      return ['span', mergeAttributes(HTMLAttributes, { 'data-mencao': '', class: 'pr-mencao pr-mencao--quebrada', title: dicaDaMencao(undefined) }), `@${rotulo || 'verbete'}`]
     }
-    return ['span', mergeAttributes(HTMLAttributes, { 'data-mencao': '', class: 'pr-mencao', title: dicaDaMencao(titulo, false) }), `@${titulo}`]
+    return ['span', mergeAttributes(HTMLAttributes, { 'data-mencao': '', class: 'pr-mencao', title: dicaDaMencao(titulo) }), `@${titulo}`]
   },
   renderText({ node }) {
     const id = typeof node.attrs.verbeteId === 'string' ? node.attrs.verbeteId : ''
