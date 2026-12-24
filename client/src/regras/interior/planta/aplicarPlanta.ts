@@ -14,7 +14,7 @@ import { mobiliarOComodo } from './mobiliaDoComodo'
 import { estiloDaCasa, paredesDaPlanta, type EstiloDaParede } from './paredes'
 import { comAsPortasFechadas } from './portas'
 import { recorteDoComodo } from './recorteDoComodo'
-import { mapaEmVolta, mobiliarComoSala, mobiliarOQuintalEmL, salaDoComodo, type PedidoDaSalaDoComodo, type SalaMobiliada } from './salaDoComodo'
+import { mapaEmVolta, deUmaVez, mobiliarComoSala, mobiliarOQuintalEmL, salaDoComodo, type EmFatias, type PedidoDaSalaDoComodo, type SalaMobiliada } from './salaDoComodo'
 
 /*
  * A PLANTA APLICADA (P5, §3 e §5 do plano): o resultado puro que a store do P6 põe no mapa num passo só. As paredes
@@ -97,7 +97,7 @@ interface CasaComParedes {
   /** O cômodo `k` ainda não foi mobiliado nesta casa e escolha. */
   readonly falta: (k: number) => boolean
   /** Os móveis do cômodo `k`, feitos agora ou já guardados; `null` = o cômodo não leva móvel (corredor, hall). */
-  readonly mobiliar: (k: number) => SalaMobiliada | null
+  readonly mobiliar: (k: number) => EmFatias<SalaMobiliada | null>
 }
 
 /** A casa com as paredes da planta postas e o Mobiliar de cada cômodo à mão; `null` = a sala não existe no mapa. */
@@ -113,7 +113,7 @@ function casaComParedes(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGer
     const { modelo } = planta.comodos[k].comodo
     return modelo === null ? undefined : modeloDeInterior(modelo)
   }
-  const mobiliar = (k: number): SalaMobiliada | null => {
+  const mobiliar = function* (k: number): EmFatias<SalaMobiliada | null> {
     const modelo = modeloDe(k)
     if (modelo === undefined) return null
     const guardada = mobiliadas.get(k)
@@ -121,8 +121,8 @@ function casaComParedes(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGer
     const doComodo = { epoca: pedido.epoca, padrao: pedido.padrao, semente: sementeDoComodo(planta.semente, k), ajustes: pedido.ajustes }
     const comoSala = salaDoComodo(sala, grade, planta, k)
     const { comodo } = planta.comodos[k]
-    const emL = comoSala === null && comodo.uso === 'quintal' ? mobiliarOQuintalEmL(comParedes, sala, grade, planta, k, modelo, doComodo) : null
-    const feita = emL ?? (comoSala === null ? null : mobiliarComoSala(comParedes, comoSala, modelo, comodo, doComodo)) ?? noRecorte(grade, comParedes.walls, planta, k, modelo, doComodo)
+    const emL = comoSala === null && comodo.uso === 'quintal' ? yield* mobiliarOQuintalEmL(comParedes, sala, grade, planta, k, modelo, doComodo) : null
+    const feita = emL ?? (comoSala === null ? null : yield* mobiliarComoSala(comParedes, comoSala, modelo, comodo, doComodo)) ?? noRecorte(grade, comParedes.walls, planta, k, modelo, doComodo)
     mobiliadas.set(k, feita)
     return feita
   }
@@ -130,17 +130,17 @@ function casaComParedes(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGer
 }
 
 /**
- * Mobilia a planta um cômodo por vez e guarda: cada passo do gerador é um cômodo, e quem chama respira entre eles. Depois
+ * Mobilia a planta um cômodo por vez e guarda: cada passo do gerador é um pedaço de um cômodo, e quem chama respira entre eles. Depois
  * do último, `aplicarPlanta` com o mesmo pedido só monta as peças. A casa inteira de uma vez travava a tela de 164 a
  * 303 ms (24/12/2026).
  */
-export function* mobiliarAosPoucos(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGerada, pedido: PedidoDeAplicar): Generator<undefined, void> {
+export function* mobiliarAosPoucos(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGerada, pedido: PedidoDeAplicar): EmFatias<void> {
   let n = 0
   const casa = casaComParedes(mapa, grade, planta, pedido, () => `aos-poucos-${(n += 1)}`)
   if (casa === null) return
   for (let k = 0; k < planta.comodos.length; k += 1) {
     if (!casa.falta(k)) continue
-    casa.mobiliar(k)
+    yield* casa.mobiliar(k)
     yield
   }
 }
@@ -156,7 +156,7 @@ export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: Pla
   const moveis: Prop[] = []
   const comodos: ComodoMobiliado[] = []
   planta.comodos.forEach((_, k) => {
-    const feita = casa.mobiliar(k)
+    const feita = deUmaVez(casa.mobiliar(k))
     if (feita === null) return
     const ids: string[] = []
     for (const peca of feita.arranjo.pecas) {

@@ -31,7 +31,7 @@ Plano: `docs/planos/cidade-viva/PARTE-5-PLANTA.md` (§6 e a volta 3 do conselho 
   31x15; o alvo do plano era 15 ms). O pedido e a resposta são conferidos de `unknown` (`pedidoDoFio`, `respostaDoFio`).
   Sem `Worker` (teste) ou com o worker caído, a mesma geração roda num quadro ocioso da tela.
 - `usePlantasDaCasa.ts`: o conjunto pela assinatura da casa sem a planta, a escolha e a vez (pôr ou tirar a planta não
-  - NADA NO CLIQUE (24/12/2026): os móveis das plantas saem um cômodo por quadro ocioso. `adiantar(i)` passa a planta clicada à frente (o cartão diz "Pondo a planta N no mapa…") e `mobiliarEmFatias` faz o mesmo para "Outros móveis" ("Arrumando…"). "Mais plantas" fica desligado com "Fazendo plantas…" enquanto o worker gera. Mudou o que o clique faz: meça a tarefa longa de novo, na casa de 40x25.
+  - NADA NO CLIQUE (24/12/2026): os móveis das plantas saem em fatias de 12 ms por quadro ocioso (`FATIA_MS`; a regra respira a cada passo de cada tentativa, `EmFatias`). `adiantar(i)` passa a planta clicada à frente (o cartão diz "Pondo a planta N no mapa…") e `mobiliarEmFatias` faz o mesmo para "Outros móveis" ("Arrumando…"). "Mais plantas" fica desligado com "Fazendo plantas…" enquanto o worker gera. Mudou o que o clique faz: meça a tarefa longa de novo, na casa de 40x25.
   gera de novo); o chão, as paredes e as portas na hora (`tracadoDaPlanta`) e os móveis um por quadro ocioso
   (`desenhoDaPlanta`: `aplicarPlanta` sobre a casa sem a planta, na mesma grade).
 - `PlantaDaCasa.tsx`: Época, Riqueza, Tipo (só a Casa de família), a grade "Planta 1".."Planta N" (uma por linha, na

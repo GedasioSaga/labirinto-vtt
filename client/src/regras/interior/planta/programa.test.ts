@@ -52,8 +52,9 @@ describe('a conta da 31x15 (465 casas, Casa de família, medieval)', () => {
     expect(p.ficouDeFora).toEqual([])
     // PENDENTE (P5.2): no pobre a sobra que avisa é o quintal do fundo; o aviso continua (a tela do P7a decide o texto).
     expect(p.sobra.avisa).toBe(padrao === 'pobre')
-    // O teto bloqueia: até 1,5 vez o ideal da variante, para baixo (o hall, 9); P5.2: nada estica.
-    for (const c of p.comodos) expect(c.teto, c.id).toBeLessThanOrEqual(c.uso === 'hall' ? 9 : maximoDoComodo(c.uso, areaIdeal(c.modelo ?? '', c.variante) ?? 0, c.minimo, opcoesDaPlanta()))
+    // O teto bloqueia: até 1,5 vez o ideal da variante (ou o mínimo do cômodo, se for maior: o quarto pobre de 3x4), para
+    // baixo (o hall, 9); P5.2: nada estica.
+    for (const c of p.comodos) expect(c.teto, c.id).toBeLessThanOrEqual(c.uso === 'hall' ? 9 : maximoDoComodo(c.uso, Math.max(areaIdeal(c.modelo ?? '', c.variante) ?? 0, c.minimo[0] * c.minimo[1]), c.minimo, opcoesDaPlanta()))
   })
   it('o crescimento entra na ordem do P5.2: os quartos a mais, o resto da lista, um anexo só e a sobra em quartos', () => {
     const usos = (padrao: PadraoDaZona): string[] => (programaDaCasa('familia', 'medieval', padrao, casas)?.comodos ?? []).filter((c) => c.doCrescimento).map((c) => c.uso)

@@ -112,12 +112,12 @@ const REPETEM_NO_QUINTAL: ReadonlySet<string> = new Set(['horta', 'canteiroDeFlo
  * O quintal em volta da casa (em L ou em U): cada pedaço reto dele é mobiliado como uma sala. Inteiro, ele ia pelo
  * recorte e as peças se juntavam num canto, com o lado comprido vazio (24/12/2026). `null` = nenhum pedaço serviu.
  */
-export function mobiliarOQuintalEmL(mapa: MapaDaGrade, casa: Region, g: GradeDaSala, planta: PlantaGerada, k: number, modelo: ModeloDeInterior, pedido: PedidoDaSalaDoComodo): SalaMobiliada | null {
+export function* mobiliarOQuintalEmL(mapa: MapaDaGrade, casa: Region, g: GradeDaSala, planta: PlantaGerada, k: number, modelo: ModeloDeInterior, pedido: PedidoDaSalaDoComodo): EmFatias<SalaMobiliada | null> {
   const { comodo, casas } = planta.comodos[k]
   let tudo: SalaMobiliada | null = null
   for (const [n, pedaco] of retangulosDo(casas, g.colunas).entries()) {
     const sala = salaDoComodo(casa, g, planta, k, pedaco)
-    const feita = sala === null ? null : mobiliarComoSala(mapa, sala, modelo, comodo, { ...pedido, semente: pedido.semente + n * TENTATIVAS_POR_COMODO })
+    const feita = sala === null ? null : yield* mobiliarComoSala(mapa, sala, modelo, comodo, { ...pedido, semente: pedido.semente + n * TENTATIVAS_POR_COMODO })
     if (feita === null) continue
     if (tudo === null) {
       tudo = feita
@@ -128,6 +128,20 @@ export function mobiliarOQuintalEmL(mapa: MapaDaGrade, casa: Region, g: GradeDaS
     tudo = { ...tudo, arranjo: { ...tudo.arranjo, pecas: [...tudo.arranjo.pecas, ...novas] } }
   }
   return tudo
+}
+
+/**
+ * Uma conta que respira: cada `yield` é um ponto em que quem chama pode devolver a vez à tela. Um cômodo grande leva até
+ * 8 tentativas, e inteiro ele segurava a tela por meio segundo na casa de 31x15 (24/12/2026).
+ */
+export type EmFatias<T> = Generator<undefined, T>
+
+/** A mesma conta de uma vez só, para quem não tem tela esperando. */
+export function deUmaVez<T>(conta: EmFatias<T>): T {
+  for (;;) {
+    const passo = conta.next()
+    if (passo.done === true) return passo.value
+  }
 }
 
 export interface PedidoDaSalaDoComodo extends PedidoDoComodo {
@@ -146,7 +160,7 @@ export interface SalaMobiliada {
  * jantar usa o modelo da sala de estar, e quem o arruma é a planta: a mesa no meio, sem o grupo da sala. No jantar rico
  * pequeno a mesa de banquete não cabe, e da 2ª tentativa em diante a mesa é a da casa média.
  */
-export function mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: ModeloDeInterior, comodo: ComodoDoPrograma, pedido: PedidoDaSalaDoComodo): SalaMobiliada | null {
+export function* mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: ModeloDeInterior, comodo: ComodoDoPrograma, pedido: PedidoDaSalaDoComodo): EmFatias<SalaMobiliada | null> {
   const comSala: MapaDaGrade = { ...mapa, regions: [...mapa.regions, sala] }
   const recorte = gradeDaSala(comSala, sala.id)
   if (recorte === null) return null
@@ -159,14 +173,18 @@ export function mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: Modelo
     const semente = pedido.semente + t
     const variante = t === 0 ? comodo.variante : undefined
     const arranjo = jantar ? mobiliarOComodo(recorte, modelo, comodo, { epoca, padrao: t > 0 && padrao === 'rico' ? 'medio' : padrao, semente }) : saidaDaVez(recorte, modelo, { epoca, padrao, variante }, semente)
+    yield
     const conferidas = conferirNoMundo(recorte, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos).pecas
     const comMeio = comOMeioDaSala(recorte, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca, padrao, semente, fixos })
+    yield
     const pecas = acabarNoMundo(recorte, comMeio, { modeloId: modelo.id, epoca, padrao, semente, fixos, ajustes: pedido.ajustes })
+    yield
     const props = [...comSala.props, ...pecas.map((p, n) => movelDaPeca(p, mapa.grid, `conta-${n}`, recorte.piso))]
     const semMesa = jantar && !pecas.some((p) => usoDoObjeto(p.tipo)?.papel === 'mesa')
     const faltas = (daRegua === null ? 0 : (conferirSala({ mapa: { ...comSala, props }, salaId: sala.id, modelo: daRegua, epoca })?.length ?? 0)) + (semMesa ? JANTAR_SEM_MESA : 0)
     if (melhor === null || faltas < melhor.faltas) melhor = { feita: { recorte, arranjo: { ...arranjo, pecas } }, faltas }
     if (faltas === 0) break
+    yield
   }
   return melhor?.feita ?? null
 }

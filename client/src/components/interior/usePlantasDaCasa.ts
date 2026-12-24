@@ -98,8 +98,20 @@ function gerar(pedido: PedidoDasPlantas, entregar: (resposta: RespostaDasPlantas
   }
 }
 
+/** Quanto uma fatia dos móveis segura a tela antes de devolver a vez. */
+const FATIA_MS = 12
+
+/** Anda a conta até a fatia acabar; `true` = terminou. */
+function andarUmaFatia(conta: Generator<undefined, void>): boolean {
+  const ate = performance.now() + FATIA_MS
+  do {
+    if (conta.next().done === true) return true
+  } while (performance.now() < ate)
+  return false
+}
+
 /**
- * Mobilia a planta um cômodo por quadro ocioso e chama `pronto`: dali em diante a store põe os móveis sem refazer a
+ * Mobilia a planta uma fatia por quadro ocioso e chama `pronto`: dali em diante a store põe os móveis sem refazer a
  * conta (com ela no clique, "Outros móveis" travava a casa grande por mais de um segundo). Devolve o cancelar.
  */
 export function mobiliarEmFatias(salaId: string, planta: PlantaGerada, pedido: PedidoDeAplicar, pronto: () => void): () => void {
@@ -108,8 +120,8 @@ export function mobiliarEmFatias(salaId: string, planta: PlantaGerada, pedido: P
   let alca: Alca | null = null
   const passo = (): void => {
     alca = null
-    if (comodos === null || comodos.next().done === true) return pronto()
-    alca = quandoOcioso(passo)
+    // Pôr no mapa redesenha a tela: vai num quadro só dele.
+    alca = quandoOcioso(comodos === null || andarUmaFatia(comodos) ? pronto : passo)
   }
   alca = quandoOcioso(passo)
   return () => {
@@ -168,7 +180,7 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
     // `chave` resume a casa e a escolha; o resto é lido na hora em que o pedido sai.
   }, [chave])
 
-  // Os móveis: um cômodo por quadro ocioso, na casa sem a planta de agora.
+  // Os móveis: uma fatia por quadro ocioso, na casa sem a planta de agora.
   useEffect(() => {
     if (conjunto === null || casa === null || conjunto.chaveDaCasa !== chaveDaCasa || conjunto.plantas.length === 0) return undefined
     const { base, grade } = casa
@@ -181,7 +193,7 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
       alca = null
       const item = fila.find((i) => i.indice === naFrente.current) ?? fila[0]
       if (!viva || item === undefined) return
-      if (item.comodos.next().done !== true) {
+      if (!andarUmaFatia(item.comodos)) {
         alca = quandoOcioso(passo)
         return
       }
