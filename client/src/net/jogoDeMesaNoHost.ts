@@ -114,6 +114,8 @@ export interface PartidaNoMestre {
   jogo: IdDoJogo
   nomes: string[]
   conectados: boolean[]
+  /** Os lugares dos robôs; ausente = nenhum. */
+  robos?: number[]
   versao: number
   vez: number | null
   lugarDoMestre: number | null
@@ -447,6 +449,11 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     }
   }
 
+  const robosDe = (p: Partida): { robos?: number[] } => {
+    const robos = p.lugares.flatMap((l, i) => (l.tipo === 'robo' ? [i] : []))
+    return robos.length === 0 ? {} : { robos }
+  }
+
   /** Quem de cada lugar está conectado agora: quem caiu aparece desligado, e a partida espera. */
   const conectadosDe = (p: Partida): boolean[] => p.lugares.map((l) => l.tipo !== 'jogador' || ctx.conexaoDe(l.playerId) !== null)
 
@@ -458,6 +465,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     lugar,
     nomes: nomesDe(p.lugares),
     conectados: conectadosDe(p),
+    ...robosDe(p),
     ...vistaDe(p, lugar),
     ...(p.mestreVe ? { mestreVe: true as const } : {}),
   })
@@ -595,6 +603,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       jogo: p.jogo,
       nomes: nomesDe(p.lugares),
       conectados: conectadosDe(p),
+      ...robosDe(p),
       versao: p.versao,
       lugarDoMestre: lugar,
       acabou: acabou(p),

@@ -94,6 +94,19 @@ describe('MesaDeBlackjack', () => {
     expect(tela()).toMatchObject({ fichas: '550', saldo: 'Saldo +50', nota: 'Venceu +50' })
   })
 
+  it('quem sai deixando só robôs lê que a partida acaba; com gente na mesa, que os outros continuam', () => {
+    const e = blackjack.comecar(3, 7, {})
+    const tela = (robos: number[]) => {
+      const estado: JogoDeMesaEstadoMessage = { type: 'jogoDeMesa.estado', partida: 'p', jogo: 'blackjack', versao: 1, lugar: 0, nomes: ['Ana', 'Robô 1', 'Caio'], robos, vez: 0, visao: JSON.parse(JSON.stringify(blackjack.visaoDoLugar(e, 0))), lances: [] }
+      const caixa = montar(<JanelaDoJogoDeMesa estado={estado} onLance={vi.fn()} onDesistir={vi.fn()} onFechar={vi.fn()} />)
+      clique(botaoComTexto(caixa, 'Sair da partida'), 1)
+      return caixa.querySelector('.jm-confirmar')?.textContent ?? ''
+    }
+    expect(tela([1])).toContain('os outros continuam')
+    expect(tela([1, 2])).toContain('acaba agora')
+    expect(tela([1, 2])).not.toContain('continuam')
+  })
+
   it('quem termina abaixo do que começou lê o placar com o saldo negativo', () => {
     const e = { ...mesa('p10.1 c6.1', 'o10.1 e9.1', 'c5.1'), rodada: 10 }
     const caixa = montar(janela(faz(e, { tipo: 'parar', mao: 0, cartas: 2 }), 2))

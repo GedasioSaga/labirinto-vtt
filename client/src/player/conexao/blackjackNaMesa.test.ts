@@ -105,6 +105,8 @@ describe('blackjack: a carta virada e o monte não saem do mestre', () => {
     paginas.Eva.conexao.assistirMesaDeJogo('mesa-1')
     m.escoa()
     expect(paginas.Eva.estado().jogoDeMesa?.partida?.nomes).toEqual(['Ana', 'Bia', 'Robô 1', 'Robô 2'])
+    // Quem sai precisa saber se sobra gente: o nome não diz quem é robô, o host diz.
+    expect(paginas.Ana.estado().jogoDeMesa?.partida?.robos).toEqual([2, 3])
     const jeitos: ((l: LanceBlackjack) => boolean)[] = [(l) => l.tipo === 'apostar' && l.valor === 50, (l) => l.tipo === 'seguro' && l.faz, (l) => l.tipo === 'dividir', (l) => l.tipo === 'pedir' && l.cartas < 3, (l) => l.tipo === 'parar']
     const esperas: number[] = []
     let conferidas = 0

@@ -47,6 +47,7 @@ function estadoDaPartida(p: PartidaNoMestre): JogoDeMesaEstadoMessage {
     lugar: p.lugarDoMestre,
     nomes: p.nomes,
     conectados: p.conectados,
+    ...(p.robos === undefined ? {} : { robos: p.robos }),
     vez: p.vez,
     visao: p.visao,
     ...(p.lances === undefined ? {} : { lances: p.lances }),

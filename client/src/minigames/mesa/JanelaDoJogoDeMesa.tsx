@@ -127,12 +127,17 @@ function IconeFechar() {
 }
 
 /** Quem sai agora: a partida segue sem esta tela, e o que se perde. */
-function saida(tabuleiro: TabuleiroNoFio | null): { segue: boolean; aviso: string } {
+function saida(tabuleiro: TabuleiroNoFio | null, robos: readonly number[]): { segue: boolean; aviso: string } {
   if (tabuleiro?.jogo === 'uno') return { segue: tabuleiro.visao.sairam.filter((saiu) => !saiu).length > 2, aviso: 'Sair da partida? Você perde o lugar e os pontos, e os outros continuam.' }
   if (tabuleiro?.jogo !== 'blackjack') return { segue: false, aviso: '' }
   const { lugar, lugarDaBanca, jogadores } = tabuleiro.visao
-  if (lugar !== null && lugar === lugarDaBanca) return { segue: true, aviso: 'Sair da banca? O programa passa a dar as cartas, e os outros continuam.' }
-  return { segue: jogadores.filter((j, l) => l !== lugarDaBanca && !j.saiu).length > 1, aviso: 'Sair da partida? Você perde o lugar e o que apostou, e os outros continuam.' }
+  // Mesa só com robôs o host encerra: não há "outros" para continuar.
+  const sobraGente = jogadores.some((j, l) => l !== lugar && !j.saiu && !robos.includes(l))
+  if (lugar !== null && lugar === lugarDaBanca) return { segue: true, aviso: sobraGente ? 'Sair da banca? O programa passa a dar as cartas, e os outros continuam.' : 'Sair da banca? A partida acaba agora: só sobram robôs na mesa.' }
+  return {
+    segue: jogadores.filter((j, l) => l !== lugarDaBanca && !j.saiu).length > 1,
+    aviso: sobraGente ? 'Sair da partida? Você perde o lugar e o que apostou, e os outros continuam.' : 'Sair da partida? Ela acaba agora: só sobram robôs na mesa.',
+  }
 }
 
 export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verAsMaos, onTirar, chat, onMinimizar }: PropsDaJanela) {
@@ -145,7 +150,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   const podeDesistir = tabuleiro !== null && sentado && !acabou
   const podeFechar = tabuleiro === null || !sentado || acabou
   // Com três ou mais nas cartas, quem sai deixa o lugar vazio e os outros continuam.
-  const { segue: seguemSemMim, aviso: avisoDeSair } = saida(tabuleiro)
+  const { segue: seguemSemMim, aviso: avisoDeSair } = saida(tabuleiro, estado.robos ?? [])
   const derrota = tabuleiro?.jogo === 'blackjack' ? 'a banca vence' : estado.jogo === 'truco' && estado.nomes.length > 2 ? 'conta como derrota da sua dupla' : 'conta como derrota'
   const sair = seguemSemMim ? 'Sair da partida' : 'Desistir'
   // F8: quem caiu no meio da partida. O host segura o lugar; aqui só avisa.
