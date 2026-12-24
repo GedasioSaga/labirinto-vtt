@@ -211,7 +211,7 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
         // P5.1: o estábulo e o quintal saíram (sem porta para fora); o jantar entra antes dos anexos.
         crescimento: [
           linha('jantar', 'sala de jantar', 'jantar', 'salaDeEstar', 'base', 'base'),
-          linha('oficina', 'oficina do ferrador', 'oficina', 'ferraria', 'ferrador', 'oficinaMecanica'),
+          linha('oficina', 'oficina do ferrador', 'oficina', 'ferraria', 'ferrador', 'oficinaDeBanca'),
           linha('paiol', 'paiol', 'paiol', 'paiol', 'base'),
           linha('deposito', 'depósito de caixas e barris', 'deposito', 'deposito', 'base', 'garagem'),
         ],
@@ -236,7 +236,7 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
           HALL,
           linha('escritorio', 'escritório', 'escritorio', 'escritorio', 'casaDeContas', 'detetive'),
           linha('adega', 'adega', 'adega', 'deposito', 'adega', 'adega'),
-          linha('oficina', 'oficina', 'oficina', 'ferraria', 'ferrariaDeVila', 'oficinaMecanica'),
+          linha('oficina', 'oficina', 'oficina', 'ferraria', 'ferrariaDeVila', 'oficinaDeBanca'),
           // P5.1: o quintal virou o depósito.
           linha('deposito', 'depósito', 'deposito', 'deposito', 'base', 'garagem'),
         ],

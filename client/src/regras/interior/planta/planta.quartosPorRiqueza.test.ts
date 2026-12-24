@@ -88,7 +88,7 @@ function medir(c: Casa): Map<string, QuartosDaCombinacao> {
         const programa = programaDaCasa('familia', epoca, padrao, c.W * c.H)
         if (programa === null) throw new Error(`sem programa: ${c.nome} ${padrao} ${epoca}`)
         const { candidatas } = candidatasDaCasa(c.grade, { entrada: c.entrada, programa, vez: s })
-        const naTela = escolherDiferentes(candidatas, opcoes)
+        const naTela = escolherDiferentes(candidatas, opcoes, c.grade)
         if (naTela.length === 0) r.semPlanta += 1
         for (const p of naTela) {
           for (const cm of p.comodos) {

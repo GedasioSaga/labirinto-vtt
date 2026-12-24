@@ -6,12 +6,15 @@ import type { Arranjo } from '../arranjo'
 import type { GradeDaSala, MapaDaGrade } from '../gradeDaSala'
 import type { AjustesDoAcabamento } from '../meusArranjos'
 import { modeloDeInterior, type ModeloDeInterior } from '../modelos'
+import { conferirNoMundo } from '../naFace'
+import { ehMovelDoChao } from '../../../lib/doMobilia/catalogo'
+import { meiaDoCorpo } from '../../posicaoValida'
 import type { PlantaGerada } from './gerador'
 import { mobiliarOComodo } from './mobiliaDoComodo'
 import { estiloDaCasa, paredesDaPlanta, type EstiloDaParede } from './paredes'
 import { comAsPortasFechadas } from './portas'
 import { recorteDoComodo } from './recorteDoComodo'
-import { mapaEmVolta, mobiliarComoSala, salaDoComodo, type PedidoDaSalaDoComodo, type SalaMobiliada } from './salaDoComodo'
+import { mapaEmVolta, mobiliarComoSala, mobiliarOQuintalEmL, salaDoComodo, type PedidoDaSalaDoComodo, type SalaMobiliada } from './salaDoComodo'
 
 /*
  * A PLANTA APLICADA (P5, §3 e §5 do plano): o resultado puro que a store do P6 põe no mapa num passo só. As paredes
@@ -56,12 +59,14 @@ const sementeDoComodo = (semente: number, k: number): number => semente * 97 + k
 
 /**
  * O cômodo que não é um retângulo (só nos moldes de reserva): o recorte da grade da casa, pela régua de densidade do P5.1
- * (`mobiliaDoComodo.ts`).
+ * (`mobiliaDoComodo.ts`). O recorte não leva as paredes, e uma peça grande saía por cima da parede da casa: cada peça passa pela conferência no mundo com as `paredes` antes do acabamento, como no cômodo retangular (24/12/2026).
  */
-function noRecorte(grade: GradeDaSala, planta: PlantaGerada, k: number, modelo: ModeloDeInterior, pedido: PedidoDaSalaDoComodo): SalaMobiliada {
+function noRecorte(grade: GradeDaSala, paredes: readonly Wall[], planta: PlantaGerada, k: number, modelo: ModeloDeInterior, pedido: PedidoDaSalaDoComodo): SalaMobiliada {
   const recorte = recorteDoComodo(grade, planta, k)
   const arranjo = mobiliarOComodo(recorte, modelo, planta.comodos[k].comodo, pedido)
-  return { recorte, arranjo: { ...arranjo, pecas: acabarNoMundo(recorte, arranjo.pecas, { ...pedido, modeloId: modelo.id, fixos: [] }) } }
+  const comParedes: GradeDaSala = { ...recorte, paredes: paredes.map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, meia: meiaDoCorpo(w, grade.lado), porta: w.door !== null })) }
+  const { pecas } = conferirNoMundo(comParedes, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)))
+  return { recorte, arranjo: { ...arranjo, pecas: acabarNoMundo(recorte, pecas, { ...pedido, modeloId: modelo.id, fixos: [] }) } }
 }
 
 /**
@@ -85,27 +90,74 @@ function salasJaMobiliadas(planta: PlantaGerada, chave: string): Map<number, Sal
   return salas
 }
 
+interface CasaComParedes {
+  readonly sala: Region
+  readonly paredes: readonly Wall[]
+  readonly portas: readonly string[]
+  /** O cômodo `k` ainda não foi mobiliado nesta casa e escolha. */
+  readonly falta: (k: number) => boolean
+  /** Os móveis do cômodo `k`, feitos agora ou já guardados; `null` = o cômodo não leva móvel (corredor, hall). */
+  readonly mobiliar: (k: number) => SalaMobiliada | null
+}
+
+/** A casa com as paredes da planta postas e o Mobiliar de cada cômodo à mão; `null` = a sala não existe no mapa. */
+function casaComParedes(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGerada, pedido: PedidoDeAplicar, novoId: () => string): CasaComParedes | null {
+  const sala = mapa.regions.find((r) => r.id === grade.salaId)
+  if (sala === undefined) return null
+  const estilo = pedido.estilo === 'padrao' ? {} : estiloDaCasa(mapa.walls, sala, grade.lado)
+  const { paredes, portas } = paredesDaPlanta(grade, pedido.portasAbertas === false ? comAsPortasFechadas(planta) : planta, grade.salaId, novoId, estilo)
+  const emVolta = mapaEmVolta(mapa, sala)
+  const comParedes: MapaDaGrade = { ...emVolta, walls: [...emVolta.walls, ...paredes] }
+  const mobiliadas = salasJaMobiliadas(planta, chaveDosMoveis(emVolta, sala, pedido))
+  const modeloDe = (k: number): ModeloDeInterior | undefined => {
+    const { modelo } = planta.comodos[k].comodo
+    return modelo === null ? undefined : modeloDeInterior(modelo)
+  }
+  const mobiliar = (k: number): SalaMobiliada | null => {
+    const modelo = modeloDe(k)
+    if (modelo === undefined) return null
+    const guardada = mobiliadas.get(k)
+    if (guardada !== undefined) return guardada
+    const doComodo = { epoca: pedido.epoca, padrao: pedido.padrao, semente: sementeDoComodo(planta.semente, k), ajustes: pedido.ajustes }
+    const comoSala = salaDoComodo(sala, grade, planta, k)
+    const { comodo } = planta.comodos[k]
+    const emL = comoSala === null && comodo.uso === 'quintal' ? mobiliarOQuintalEmL(comParedes, sala, grade, planta, k, modelo, doComodo) : null
+    const feita = emL ?? (comoSala === null ? null : mobiliarComoSala(comParedes, comoSala, modelo, comodo, doComodo)) ?? noRecorte(grade, comParedes.walls, planta, k, modelo, doComodo)
+    mobiliadas.set(k, feita)
+    return feita
+  }
+  return { sala, paredes, portas, falta: (k) => modeloDe(k) !== undefined && !mobiliadas.has(k), mobiliar }
+}
+
+/**
+ * Mobilia a planta um cômodo por vez e guarda: cada passo do gerador é um cômodo, e quem chama respira entre eles. Depois
+ * do último, `aplicarPlanta` com o mesmo pedido só monta as peças. A casa inteira de uma vez travava a tela de 164 a
+ * 303 ms (24/12/2026).
+ */
+export function* mobiliarAosPoucos(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGerada, pedido: PedidoDeAplicar): Generator<undefined, void> {
+  let n = 0
+  const casa = casaComParedes(mapa, grade, planta, pedido, () => `aos-poucos-${(n += 1)}`)
+  if (casa === null) return
+  for (let k = 0; k < planta.comodos.length; k += 1) {
+    if (!casa.falta(k)) continue
+    casa.mobiliar(k)
+    yield
+  }
+}
+
 /**
  * Aplica a planta na casa: `grade` é a da casa sem as paredes da planta (a mesma em que a planta foi gerada). Devolve
  * `null` se a sala não existe no mapa.
  */
 export function aplicarPlanta(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGerada, pedido: PedidoDeAplicar, novoId: () => string): PlantaAplicada | null {
-  const sala = mapa.regions.find((r) => r.id === grade.salaId)
-  if (sala === undefined) return null
-  const estilo = pedido.estilo === 'padrao' ? {} : estiloDaCasa(mapa.walls, grade.salaId)
-  const { paredes, portas } = paredesDaPlanta(grade, pedido.portasAbertas === false ? comAsPortasFechadas(planta) : planta, grade.salaId, novoId, estilo)
-  const emVolta = mapaEmVolta(mapa, sala)
-  const comParedes: MapaDaGrade = { ...emVolta, walls: [...emVolta.walls, ...paredes] }
-  const mobiliadas = salasJaMobiliadas(planta, chaveDosMoveis(emVolta, sala, pedido))
+  const casa = casaComParedes(mapa, grade, planta, pedido, novoId)
+  if (casa === null) return null
+  const { paredes, portas, sala } = casa
   const moveis: Prop[] = []
   const comodos: ComodoMobiliado[] = []
-  planta.comodos.forEach((c, k) => {
-    const modelo = c.comodo.modelo === null ? undefined : modeloDeInterior(c.comodo.modelo)
-    if (modelo === undefined) return
-    const doComodo = { epoca: pedido.epoca, padrao: pedido.padrao, semente: sementeDoComodo(planta.semente, k), ajustes: pedido.ajustes }
-    const comoSala = mobiliadas.has(k) ? null : salaDoComodo(sala, grade, planta, k)
-    const feita = mobiliadas.get(k) ?? (comoSala === null ? null : mobiliarComoSala(comParedes, comoSala, modelo, c.comodo, doComodo)) ?? noRecorte(grade, planta, k, modelo, doComodo)
-    mobiliadas.set(k, feita)
+  planta.comodos.forEach((_, k) => {
+    const feita = casa.mobiliar(k)
+    if (feita === null) return
     const ids: string[] = []
     for (const peca of feita.arranjo.pecas) {
       const movel: Prop = { ...movelDaPeca(peca, mapa.grid, novoId(), grade.piso), planta: { casa: grade.salaId } }

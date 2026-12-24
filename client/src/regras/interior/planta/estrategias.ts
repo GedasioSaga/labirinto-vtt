@@ -4,7 +4,7 @@ import { areaMinima, type ComodoDoPrograma } from './programa'
 import { arestaFundo, comodoDeCirculacao, montarRascunho, type ComodoPosto, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
 import { trocarParaOAcesso } from './troca'
 import { NUMEROS_DA_CASA } from './reguaDaCasa'
-import { casaEmFaixas } from './faixas'
+import { casaEmFaixas, type JeitoDaCasa } from './faixas'
 import { alvosNaArea, area, cabeNoRet, faixaDoComprimento, treemap, type Ancora, type ItemDaArea, type ItemDoTreemap, type Ret } from './treemap'
 
 /*
@@ -38,6 +38,13 @@ export interface ContextoDaTentativa {
    * rua (y 0), e o quintal no resto do lote; preferem-se os moldes com a circulação numa parede que dá para ele.
    */
   readonly quintal?: { readonly comodo: ComodoDoPrograma; readonly casa: Ret }
+  /** O jeito da casa em faixas (`faixas.ts`); ausente = a sorte escolhe. */
+  readonly jeito?: JeitoDaCasa
+  /**
+   * As colunas em que uma parede sairia da rua por dentro do vão da porta (`vaoDaPorta.ts`): `x` = a linha entre as
+   * casas x-1 e x da fileira da rua.
+   */
+  readonly noVao?: ReadonlySet<number>
 }
 
 interface Regiao {

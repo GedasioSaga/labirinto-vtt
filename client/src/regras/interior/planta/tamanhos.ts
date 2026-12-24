@@ -44,6 +44,7 @@ export const IDEAL_DA_VARIANTE: Readonly<Record<string, TamanhoDaSala>> = {
   'ferraria/ferrariaDeVila': [8, 7],
   'ferraria/ferrador': [9, 7],
   'ferraria/oficinaMecanica': [10, 8],
+  'ferraria/oficinaDeBanca': [4, 4],
   'templo/capelaSemBancos': [6, 10],
   'loja/base': [6, 5],
   'loja/boticario': [7, 5],

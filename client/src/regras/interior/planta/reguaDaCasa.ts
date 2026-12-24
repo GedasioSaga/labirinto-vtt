@@ -23,6 +23,7 @@ export type RegraDaCasa =
   | 'despensaLonge'
   | 'repetido'
   | 'semBanheiro'
+  | 'lojaLongeDaRua'
   | 'semOBasico'
 
 export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
@@ -37,6 +38,7 @@ export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
   despensaLonge: 'despensa ou adega longe da cozinha',
   repetido: 'o mesmo cômodo de serviço duas vezes',
   semBanheiro: 'casa moderna sem banheiro',
+  lojaLongeDaRua: 'a loja nos fundos: o freguês atravessa a casa para chegar nela',
   semOBasico: 'casa sem a sala, a cozinha ou nenhum quarto',
 }
 
@@ -130,6 +132,10 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
     if (uso !== 'banheiro') return
     if (![...vizinhos[k]].every((v) => CIRCULACAO.has(usos[v]) || usos[v] === 'quarto')) saida.push({ regra: 'banheiroNoLugarErrado', uso, numero: 0 })
   })
+  // 24/12/2026: a porta da rua é da loja (ou do hall colado nela); até aqui o mercador recebia o freguês na sala.
+  const loja = usos.indexOf('loja')
+  const naRua = inicio !== undefined && (inicio === loja || (usos[inicio] === 'hall' && vizinhos[inicio].has(loja)))
+  if (loja >= 0 && !naRua) saida.push({ regra: 'lojaLongeDaRua', uso: 'loja', numero: 0 })
   const andado = andarDe(planta, grade, [entrada.casa])
   usos.forEach((uso, k) => {
     if (uso !== 'quarto') return

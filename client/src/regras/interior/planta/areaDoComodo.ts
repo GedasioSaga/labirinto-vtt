@@ -32,9 +32,9 @@ const AREA_DO_CASAL_RICO: FaixaDaArea = [20, 52]
 
 /** Os lados que dão a área mínima da faixa (o móvel do uso cabe neles). */
 const LADOS_DO_USO: Readonly<Partial<Record<UsoDoComodo, PorRiqueza<MinimoEmCasas>>>> = {
-  quarto: porRiqueza<MinimoEmCasas>([3, 3], [3, 4], [4, 4]),
+  quarto: porRiqueza<MinimoEmCasas>([3, 4], [3, 4], [4, 4]),
   salaDeEstar: porRiqueza<MinimoEmCasas>([4, 4], [4, 5], [4, 6]),
-  cozinha: porRiqueza<MinimoEmCasas>([3, 4], [3, 5], [3, 5]),
+  cozinha: porRiqueza<MinimoEmCasas>([3, 4], [4, 4], [4, 4]),
   banheiro: porRiqueza<MinimoEmCasas>([2, 3], [2, 3], [2, 3]),
 }
 const LADOS_DO_CASAL_RICO: MinimoEmCasas = [4, 5]

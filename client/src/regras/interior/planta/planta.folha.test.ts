@@ -137,7 +137,7 @@ it.skipIf(PEDIDO === undefined)('folha das plantas do P3a: 6 plantas, só parede
     const programa = programaDaCasa('familia', casa.epoca, casa.padrao, casa.W * casa.H)
     if (programa === null) throw new Error('sem programa')
     const { candidatas } = candidatasDaCasa({ colunas, linhas: casa.H + 2 * MARGEM, dentro }, { entrada: { casa: entrada, lado: casa.lado }, programa, vez: 1, estrategias: casa.estrategia === undefined ? undefined : [casa.estrategia] })
-    const p = escolherDiferentes(candidatas, opcoes)[0]
+    const p = escolherDiferentes(candidatas, opcoes, { colunas, linhas: casa.H + 2 * MARGEM })[0]
     expect(p, `planta ${k + 1}`).toBeDefined()
     if (p === undefined) continue
     const ox = (k % 2) * PAINEL_L + 30

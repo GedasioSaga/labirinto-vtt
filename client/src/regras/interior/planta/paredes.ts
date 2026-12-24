@@ -1,6 +1,6 @@
-import type { RegionPoint, Wall } from '../../../types/map'
-import { doQuadroAoMundo, noQuadro, type GradeDaSala } from '../gradeDaSala'
-import { pontaNaParedeDeFora } from './encontroDasParedes'
+import type { Region, RegionPoint, Wall } from '../../../types/map'
+import { distanciaAoSegmento, doQuadroAoMundo, noQuadro, type GradeDaSala } from '../gradeDaSala'
+import { ladosDoContorno, PAREDE_DO_CONTORNO, pontaNaParedeDeFora } from './encontroDasParedes'
 import type { PlantaGerada } from './gerador'
 
 /*
@@ -47,9 +47,22 @@ export function assinaturaDaParede(w: Wall): string {
   return fnv1a(partes.join('|'))
 }
 
-/** O estilo mais comum das paredes da casa (as vinculadas à sala), campo a campo; sem parede, nada. */
-export function estiloDaCasa(walls: readonly Wall[], salaId: string): Partial<Pick<Wall, CampoDoEstilo>> {
-  const daCasa = walls.filter((w) => w.regionId === salaId && w.door === null)
+/**
+ * As paredes de fora da casa: as vinculadas à sala; sem nenhuma, as soltas que correm no contorno dela, no mesmo piso
+ * (24/12/2026: na casa feita só de paredes a parede de dentro saía um fio no meio das de tora).
+ */
+function paredesDeFora(walls: readonly Wall[], sala: Region, casa: number): Wall[] {
+  const lisas = walls.filter((w) => w.door === null)
+  const vinculadas = lisas.filter((w) => w.regionId === sala.id)
+  if (vinculadas.length > 0) return vinculadas
+  const lados = ladosDoContorno(sala.points)
+  const noContorno = (x: number, y: number): boolean => lados.some((l) => distanciaAoSegmento({ x, y }, { x: l.x1, y: l.y1 }, { x: l.x2, y: l.y2 }) <= PAREDE_DO_CONTORNO * casa)
+  return lisas.filter((w) => (w.piso ?? 0) === (sala.piso ?? 0) && noContorno(w.x1, w.y1) && noContorno(w.x2, w.y2) && noContorno((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2))
+}
+
+/** O estilo mais comum das paredes de fora da casa, campo a campo; sem parede, nada. */
+export function estiloDaCasa(walls: readonly Wall[], sala: Region, casa: number): Partial<Pick<Wall, CampoDoEstilo>> {
+  const daCasa = paredesDeFora(walls, sala, casa)
   const contagem = new Map<string, { n: number; w: Wall }>()
   for (const w of daCasa) {
     const chave = JSON.stringify(CAMPOS_DO_ESTILO.map((c) => w[c] ?? null))

@@ -29,7 +29,8 @@ describe('a conta da 31x15 (465 casas, Casa de família, medieval)', () => {
     // O médio medieval enche a 31x15 antes da sobra (a tabela dele também tem o quintal desde a tentativa 3).
     // 24/12/2026: o teto de cada cômodo é a faixa de área do uso dele (`areaDoComodo.ts`), não mais 1,5 vez o ideal; a
     // despensa do pobre não se repete.
-    pobre: { comodos: 9, ideal: [79, 78], teto: [108, 106] },
+    // O quarto do pobre tem 3x4 (era 3x3): com a porta no meio de uma parede de 3 casas, a cama ficava na frente dela.
+    pobre: { comodos: 9, ideal: [82, 78], teto: [110, 106] },
     medio: { comodos: 12, ideal: [193, 145], teto: [255, 223] },
     rico: { comodos: 10, ideal: [298, 48], teto: [410, 72] },
   }
@@ -127,7 +128,7 @@ describe('os 5 tipos nos 3 tamanhos', () => {
     // lote vira o quintal no gerador), e nenhum teto passou do máximo do uso.
     expect(pobre?.comodos.filter((c) => c.uso === 'quarto').length).toBe(4)
     expect(pobre?.comodos.filter((c) => c.uso === 'despensa').length).toBe(1)
-    for (const c of pobre?.comodos ?? []) if (c.modelo !== null) expect(c.teto, c.id).toBeLessThanOrEqual(maximoDoComodo(c.uso, areaIdeal(c.modelo, c.variante) ?? 0, c.minimo, opcoesDaPlanta()))
+    for (const c of pobre?.comodos ?? []) if (c.modelo !== null) expect(c.teto, c.id).toBeLessThanOrEqual(maximoDoComodo(c.uso, Math.max(areaIdeal(c.modelo, c.variante) ?? 0, c.minimo[0] * c.minimo[1]), c.minimo, opcoesDaPlanta()))
     expect(programaDaCasa('familia', 'medieval', 'medio', enorme)?.sobra.sugestao).toBe('mercador')
     expect(programaDaCasa('familia', 'medieval', 'rico', enorme)?.sobra.sugestao).toBe('senhor')
     // O tipo sugerido.

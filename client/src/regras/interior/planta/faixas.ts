@@ -17,6 +17,18 @@ import { faixaDoComprimento, repartir, type Ret } from './treemap'
  * cômodo de trabalho (quem dá porta para ele). A sorte escolhe a ordem e as medidas; quem chama confere o resto.
  */
 
+/**
+ * O JEITO DA CASA (24/12/2026): o que faz duas casas do mesmo programa serem casas diferentes, e não a mesma com outras
+ * medidas. Sorteado, as seis plantas da mesma casa caíam no mesmo jeito (o de melhor nota): em 51 casas com 6 plantas,
+ * nenhuma tinha 6 diferentes. O gerador dá um a cada candidata.
+ */
+export interface JeitoDaCasa {
+  /** O que fica na ponta da casa deitada, da rua ao fundo. */
+  readonly ponta: 'nenhuma' | 'cozinha' | 'sala'
+  /** A cozinha (e a despensa) na fila dos quartos, não na da rua. */
+  readonly cozinhaAtras: boolean
+}
+
 export interface CasaEmFaixas {
   /** O retângulo da casa no lote, colado à rua; o que sobra é o quintal. */
   readonly casa: Ret
@@ -118,7 +130,7 @@ function embaralhar<T>(xs: readonly T[], sorte: () => number): T[] {
  * vai para trás, em frente à mesa (é ela que abre para o quintal do fundo). Os quartos e o banheiro ficam atrás, longe da
  * rua; o cômodo de trabalho, numa ponta.
  */
-function sortearArranjo(cs: readonly ComodoDoPrograma[], estrategia: EstrategiaDaPlanta, sorte: () => number): Arranjo | null {
+function sortearArranjo(cs: readonly ComodoDoPrograma[], estrategia: EstrategiaDaPlanta, sorte: () => number, jeito: JeitoDaCasa | undefined): Arranjo | null {
   const de = (...usos: UsoDoComodo[]): ComodoDoPrograma[] => cs.filter((c) => usos.includes(c.uso))
   const sala = de('salaDeEstar')[0]
   const hall = sorte() < CHANCE_SEM_HALL ? undefined : de('hall')[0]
@@ -134,12 +146,15 @@ function sortearArranjo(cs: readonly ComodoDoPrograma[], estrategia: EstrategiaD
   // Do lado da mesa, da sala para fora: a mesa, a cozinha e a despensa (ou a despensa entre as duas).
   const deita = estrategia === 'hallCentral'
   const qualAla = deita ? sorte() : 1
-  const alaDaCozinha = qualAla < CHANCE_DA_ALA && cozinha.length > 0
-  const alaDaSala = !alaDaCozinha && qualAla < 2 * CHANCE_DA_ALA
-  const cozinhaAtras = sorte() < 0.5
+  const daSorte = qualAla < CHANCE_DA_ALA ? 'cozinha' : qualAla < 2 * CHANCE_DA_ALA ? 'sala' : 'nenhuma'
+  const ponta = deita ? (jeito?.ponta ?? daSorte) : 'nenhuma'
+  const alaDaCozinha = ponta === 'cozinha' && cozinha.length > 0
+  // Com loja, a sala não vai para a ponta: a porta da rua pode cair nessa ponta, e o freguês entrava pela sala.
+  const alaDaSala = ponta === 'sala' && de('loja').length === 0
+  const cozinhaAtras = jeito?.cozinhaAtras ?? sorte() < 0.5
   const naFrente: ComodoDoPrograma[] = entrada === sala || alaDaSala ? [] : [sala]
   const fundo: ComodoDoPrograma[] = []
-  const jantarAtras = !alaDaCozinha && jantar.length > 0 && sorte() < 0.35
+  const jantarAtras = !alaDaCozinha && jeito?.cozinhaAtras !== false && jantar.length > 0 && sorte() < 0.35
   ;(jantarAtras ? fundo : naFrente).push(...jantar)
   const deComer = [...cozinha, ...comida]
   const comidaSolta = sorte() < 0.3
@@ -199,7 +214,7 @@ interface MedidaDaFrente {
 }
 
 /** Os comprimentos da frente com a porta da rua (e a boca do corredor em pé) no cômodo da entrada. */
-function medirAFrente(f: Frente, t: number, w: number, dentro: readonly number[], comp: Comprimentos): MedidaDaFrente | null {
+function medirAFrente(f: Frente, t: number, w: number, dentro: readonly number[], comp: Comprimentos, naPorta: (x: number) => boolean): MedidaDaFrente | null {
   if (f.entrada === null) {
     const ls = medidasDaFila([...f.esquerda, ...f.direita], t, w, comp)
     return ls === null ? null : { esquerda: ls.slice(0, f.esquerda.length), entrada: 0, direita: ls.slice(f.esquerda.length) }
@@ -214,7 +229,7 @@ function medirAFrente(f: Frente, t: number, w: number, dentro: readonly number[]
   for (let x = e[0]; x <= Math.min(e[1], w); x += 1) {
     for (let m = meio[0]; m <= meio[1]; m += 1) {
       const resto = w - x - m
-      if (resto < d[0] || resto > d[1] || dentro.some((p) => p < x || p >= x + m)) continue
+      if (resto < d[0] || resto > d[1] || dentro.some((p) => p < x || p >= x + m) || naPorta(x) || naPorta(x + m)) continue
       const nota = Math.abs(m - alvo)
       if (melhor === null || nota < melhor.nota) melhor = { x, m, nota }
     }
@@ -371,6 +386,7 @@ function casaSemCorredor(ctx: ContextoDaTentativa, comQuintal: boolean, comp: Co
             const f = daSala.h < 3 ? null : comp(sala, daSala.h)
             const ls = medidasDaFila(outros, t, lado === 'atras' ? w : h, comp)
             if (f === null || daSala.w < f[0] || daSala.w > f[1] || ls === null || ctx.ex - x < daSala.x || ctx.ex - x >= daSala.x + daSala.w) continue
+            if (ctx.noVao?.has(x + daSala.x) === true || ctx.noVao?.has(x + daSala.x + daSala.w) === true) continue
             let p = 0
             const postos: ComodoPosto[] = [{ comodo: sala, partes: [daSala] }]
             outros.forEach((c, i) => {
@@ -402,7 +418,7 @@ export function casaEmFaixas(estrategia: EstrategiaDaPlanta, ctx: ContextoDaTent
   const wc = o.larguraDoCorredor
   let melhor: { casa: CasaEmFaixas; nota: number } | null = null
   for (let n = 0; n < SORTEIOS; n += 1) {
-    const a = sortearArranjo(ctx.comodos, estrategia, sorte)
+    const a = sortearArranjo(ctx.comodos, estrategia, sorte, ctx.jeito)
     if (a === null) return null
     for (const m of medidasDaCasa(a, estrategia, ctx, comQuintal, comp).slice(0, MEDIDAS_POR_ARRANJO)) {
       const emPe = estrategia === 'corredorReto'
@@ -414,7 +430,10 @@ export function casaEmFaixas(estrategia: EstrategiaDaPlanta, ctx: ContextoDaTent
       for (const x of embaralhar(lugaresNoLote(ctx, m.w, m.h, comQuintal), sorte)) {
         const porta0 = ctx.ex - x
         if (a.frente.entrada === null && (porta0 < xAla || porta0 >= xAla + m.ala)) continue
-        frente = medirAFrente(a.frente, m.frente, wd, emPe ? [porta0, m.outra] : [porta0 - dx], comp)
+        // As paredes que saem da rua: as beiras da casa e a da ala; as do cômodo da entrada, a conta da frente confere.
+        const naPorta = (coluna: number): boolean => ctx.noVao?.has(x + coluna) === true
+        if (naPorta(0) || naPorta(m.w) || (m.ala > 0 && naPorta(dx > 0 ? dx : wd))) continue
+        frente = medirAFrente(a.frente, m.frente, wd, emPe ? [porta0, m.outra] : [porta0 - dx], comp, (coluna) => naPorta(dx + coluna))
         x0 = x
         if (frente !== null) break
       }

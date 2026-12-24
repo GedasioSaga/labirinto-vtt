@@ -17,7 +17,7 @@ const FOLHA_DA_PORTA = 0.05
 const NA_MESMA_PAREDE = 0.3
 
 /** A ponta cai no vão da porta, ou perto dele a ponto de a folha não abrir. */
-function caiNaPorta(p: RegionPoint, porta: ParedeDaGrade, casa: number): boolean {
+export function caiNaPorta(p: RegionPoint, porta: ParedeDaGrade, casa: number): boolean {
   const largura = Math.hypot(porta.x2 - porta.x1, porta.y2 - porta.y1)
   if (largura === 0) return false
   const rumo = { x: (porta.x2 - porta.x1) / largura, y: (porta.y2 - porta.y1) / largura }

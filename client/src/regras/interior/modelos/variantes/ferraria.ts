@@ -2,7 +2,7 @@ import type { VarianteDoInterior } from '../../modelos'
 import { c, CANTO, CANTO_LONGE, CANTO_PERTO, cadaLado, junto, MEIO, OBRIG, PAREDE, PAREDE_LONGE, PAREDE_PERTO, peca } from './pecas'
 
 /*
- * AS VARIANTES DA FERRARIA (pesquisa de 17-18/12, VARIACOES-COMERCIO.md, F1 a F6). A F6, a oficina mecânica, é a
+ * AS VARIANTES DA FERRARIA (pesquisa de 17-18/12, VARIACOES-COMERCIO.md, F1 a F6; a F8, a oficina de banca, é o cômodo da planta, fora do sorteio). A F6, a oficina mecânica, é a
  * única do moderno: a Ferraria vira Oficina nessa época. Fora, por FALTA: as tenazes, o martelo de pedal, o tronco de
  * ferrar, o painel de ferraduras, o elevador do carro e o carrinho de ferramentas. Os ≈ entram: a tina de madeira
  * como tina de têmpera e os troncos como o monte de carvão da F1. A F7, a carpintaria, entrou em 20/12/2026 com a
@@ -113,6 +113,21 @@ export const VARIANTES_DA_FERRARIA: readonly VarianteDoInterior[] = [
       peca('amolar', 'bancada', CANTO, [0, 1], [c('pedraDeAmolar')]),
       peca('obra', 'guarda', PAREDE, [0, 1], [c('rodaDeCarroca')]),
       peca('estante', 'estante', PAREDE, [0, 1], [c('prateleiraDeDeposito')]),
+    ],
+  },
+  {
+    // A OFICINA DE CASA (24/12/2026): o cômodo de 4x4 da casa moderna não comporta o carro da F6 (sala de 6x6), e saía com
+    // dois móveis e nenhum lugar de trabalho. Aqui é a banca do dono: as bancadas, a prateleira e o armário. Fora do
+    // sorteio: o Mobiliar continua a oferecer a oficina mecânica primeiro, e esta fica na lista de versões.
+    id: 'oficinaDeBanca', codigo: 'F8', nome: 'Oficina de casa', epoca: 'moderno', padroes: ['pobre', 'medio'], minimo: [3, 3], ideal: [4, 4], principal: 'bancas', foraDoSorteio: true,
+    arrumacaoDaOficina: ['banca'],
+    pecas: [
+      peca('bancas', 'bancada', PAREDE, [1, 3, 12], [c('bancadaDeFerramentas')], OBRIG),
+      peca('assentos', 'assento', junto('bancas', 'sul'), [0, 1], [c('banqueta')]),
+      peca('pecas', 'estante', PAREDE, [1, 2, 12], [c('prateleiraDeDeposito')]),
+      peca('armario', 'guarda', PAREDE, [0, 1], [c('armarioDeFerro')]),
+      peca('tambores', 'guarda', CANTO, [0, 1], [c('tamborQuimico')]),
+      peca('caixas', 'guarda', CANTO, [0, 1], [c('engradados')]),
     ],
   },
 ]

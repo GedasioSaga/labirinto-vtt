@@ -47,7 +47,7 @@ export function casaPlanejada(nome: string, W: number, H: number, porta: PortaDa
   if (programa === null) return null
   const t0 = performance.now()
   const { candidatas } = candidatasDaCasa(grade, { entrada: { casa: principal.ancora, lado }, programa, vez })
-  const conjunto = escolherDiferentes(candidatas, opcoesDaPlanta())
+  const conjunto = escolherDiferentes(candidatas, opcoesDaPlanta(), grade)
   const planta = conjunto[Math.min(escolha, conjunto.length - 1)]
   if (planta === undefined) return null
   const t1 = performance.now()

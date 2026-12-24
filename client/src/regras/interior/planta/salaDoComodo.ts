@@ -24,8 +24,11 @@ import type { ComodoDoPrograma } from './programa'
  * de `mobiliarSala` (`../aplicar.ts`), na mesma ordem: passo novo lá entra aqui também.
  */
 
-/** Quantos arranjos se tentam por cômodo atrás de um sem falta na régua do Mobiliar. */
-const TENTATIVAS_POR_COMODO = 3
+/**
+ * Quantos arranjos se tentam por cômodo atrás de um sem falta na régua do Mobiliar. Com a parede grossa do mapa (20 px),
+ * 3 deixavam 7,6% dos cômodos com falta e 8 deixam 3,5% (24/12/2026); quase todo cômodo para na 1ª.
+ */
+const TENTATIVAS_POR_COMODO = 8
 /** O jantar sem a mesa vale menos que qualquer outro arranjo dele. */
 const JANTAR_SEM_MESA = 100
 /** O que fica até tantas casas da casa entra na conta das paredes e dos objetos. */
@@ -62,10 +65,10 @@ function caixaDas(casas: readonly number[], colunas: number): Caixa {
 
 /**
  * O cômodo `k` como sala: o retângulo das casas dele no mundo. O que encosta na beira da casa vai até o contorno dela,
- * porque a casa quase nunca tem um número inteiro de casas. `null` = o cômodo não é um retângulo.
+ * porque a casa quase nunca tem um número inteiro de casas. `null` = o cômodo não é um retângulo. Com `casas`, só esse
+ * pedaço dele.
  */
-export function salaDoComodo(casa: Region, g: GradeDaSala, planta: PlantaGerada, k: number): Region | null {
-  const { casas } = planta.comodos[k]
+export function salaDoComodo(casa: Region, g: GradeDaSala, planta: PlantaGerada, k: number, casas: readonly number[] = planta.comodos[k].casas): Region | null {
   const q = caixaDas(casas, g.colunas)
   if ((q.c2 - q.c1 + 1) * (q.l2 - q.l1 + 1) !== casas.length) return null
   const todas = caixaDas(planta.comodos.flatMap((c) => c.casas), g.colunas)
@@ -79,6 +82,52 @@ export function salaDoComodo(casa: Region, g: GradeDaSala, planta: PlantaGerada,
   const y2 = q.l2 === todas.l2 ? ate(oy + (q.l2 + 1) * g.lado, Math.max(...noQuadro.map((p) => p.y))) : oy + (q.l2 + 1) * g.lado
   const points: RegionPoint[] = [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }, { x: x1, y: y2 }].map((p) => doQuadroAoMundo(g.quadro, p))
   return { ...casa, id: `${casa.id}:comodo:${k}`, parentId: undefined, planta: undefined, points }
+}
+
+/** Os retângulos de um cômodo que não é um: cada trecho de fileira que se repete na de baixo. O maior primeiro. */
+function retangulosDo(casas: readonly number[], colunas: number): number[][] {
+  const dele = new Set(casas)
+  const feitos: { c1: number; c2: number; ate: number; casas: number[] }[] = []
+  for (const i of [...casas].sort((a, b) => a - b)) {
+    // Só começa um trecho na casa sem vizinha à esquerda.
+    if (i % colunas > 0 && dele.has(i - 1)) continue
+    const l = Math.floor(i / colunas)
+    const trecho = [i]
+    while ((i % colunas) + trecho.length < colunas && dele.has(i + trecho.length)) trecho.push(i + trecho.length)
+    const [c1, c2] = [i % colunas, (i % colunas) + trecho.length - 1]
+    const deCima = feitos.find((r) => r.c1 === c1 && r.c2 === c2 && r.ate === l - 1)
+    if (deCima === undefined) feitos.push({ c1, c2, ate: l, casas: trecho })
+    else {
+      deCima.ate = l
+      deCima.casas.push(...trecho)
+    }
+  }
+  return feitos.map((r) => r.casas).sort((a, b) => b.length - a.length)
+}
+
+/** O que o quintal em L repete nos dois pedaços; o resto (o poço, o forno, o varal, o galinheiro) é um só. */
+const REPETEM_NO_QUINTAL: ReadonlySet<string> = new Set(['horta', 'canteiroDeFlores', 'bancoDePraca'])
+
+/**
+ * O quintal em volta da casa (em L ou em U): cada pedaço reto dele é mobiliado como uma sala. Inteiro, ele ia pelo
+ * recorte e as peças se juntavam num canto, com o lado comprido vazio (24/12/2026). `null` = nenhum pedaço serviu.
+ */
+export function mobiliarOQuintalEmL(mapa: MapaDaGrade, casa: Region, g: GradeDaSala, planta: PlantaGerada, k: number, modelo: ModeloDeInterior, pedido: PedidoDaSalaDoComodo): SalaMobiliada | null {
+  const { comodo, casas } = planta.comodos[k]
+  let tudo: SalaMobiliada | null = null
+  for (const [n, pedaco] of retangulosDo(casas, g.colunas).entries()) {
+    const sala = salaDoComodo(casa, g, planta, k, pedaco)
+    const feita = sala === null ? null : mobiliarComoSala(mapa, sala, modelo, comodo, { ...pedido, semente: pedido.semente + n * TENTATIVAS_POR_COMODO })
+    if (feita === null) continue
+    if (tudo === null) {
+      tudo = feita
+      continue
+    }
+    const jaTem: ReadonlySet<string> = new Set(tudo.arranjo.pecas.map((p) => p.tipo))
+    const novas: Arranjo['pecas'] = feita.arranjo.pecas.filter((p) => !jaTem.has(p.tipo) || REPETEM_NO_QUINTAL.has(p.tipo))
+    tudo = { ...tudo, arranjo: { ...tudo.arranjo, pecas: [...tudo.arranjo.pecas, ...novas] } }
+  }
+  return tudo
 }
 
 export interface PedidoDaSalaDoComodo extends PedidoDoComodo {
