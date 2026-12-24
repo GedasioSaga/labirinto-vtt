@@ -161,6 +161,17 @@ function sobAMesa(donos: readonly DonoDaPeca[], arranjo: Arranjo, chao: number, 
   return mesas.some((m) => m === dele || (ehAssento(dele) && distancia(cantosEmCasas(m), cantosEmCasas(dele)) <= SENTA_A_MESA))
 }
 
+/**
+ * A cela guarda só a casa da frente de cada porta (24/12/2026): na 3x3 de 3 portas (semente 7) e na 3x6 de 4 (semente 151)
+ * o caminho entre as portas toma todo encosto, e a cama ou o vaso só cabem nele. Quem prova que se passa é o
+ * `portaSemCaminho` e o `semChegada`, que seguem valendo para ela.
+ */
+function frenteDasPortas(g: GradeDaSala): Uint8Array {
+  const casas = new Uint8Array(g.dentro.length)
+  for (const porta of g.portas) if (!porta.secreta) for (const i of porta.frente[0] ?? []) casas[i] = 1
+  return casas
+}
+
 /** Confere um arranjo pelos móveis que saem dele. */
 function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo): Defeitos {
   const g = gradeDaSala(sala.mapa, sala.salaId)
@@ -172,7 +183,7 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
     const l = Math.floor(i / g.colunas)
     return [{ x: c + 0.05, y: l + 0.05 }, { x: c + 0.95, y: l + 0.05 }, { x: c + 0.95, y: l + 0.95 }, { x: c + 0.05, y: l + 0.95 }].every((q) => noPoligono(q, contorno, 0))
   }
-  const faixa = faixaLivre(g)
+  const reservada = modelo.id === 'cela' ? frenteDasPortas(g) : faixaLivre(g).reservada
   const d: Defeitos = { fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 }
   const bloqueada = new Uint8Array(g.dentro.length)
   const casasDe: number[][] = []
@@ -198,7 +209,7 @@ function conferir(sala: SalaDeProva, modelo: ModeloDeInterior, arranjo: Arranjo)
     for (const i of casas) {
       if (i < 0 || g.dentro[i] === 0) continue
       bloqueada[i] = 1
-      if (faixa.reservada[i] === 1) d.naFaixa += 1
+      if (reservada[i] === 1) d.naFaixa += 1
     }
   })
   for (let i = 0; i < bloqueada.length; i += 1) if (g.ocupada[i] === 1) bloqueada[i] = 1
