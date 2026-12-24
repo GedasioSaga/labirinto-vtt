@@ -130,15 +130,18 @@ describe('coisas em cima dos móveis (item 15)', () => {
   }, 60_000)
 
   it('a casa dividida em cômodos segue a chave e a régua da tela', () => {
-    const casa = casaPlanejada('18x12', 18, 12, { aresta: 2, casa: 9 }, 'medieval', 'medio', 1)
-    if (casa === null) throw new Error('a casa de prova ficou sem planta')
-    const porMovel = (emCima: boolean, emCimaQuantos: number): number[] => {
+    const casas = (['medio', 'rico'] as const).flatMap((padrao) => [1, 2].flatMap((vez) => {
+      const casa = casaPlanejada('18x12', 18, 12, { aresta: 2, casa: 9 }, 'medieval', padrao, vez)
+      return casa === null ? [] : [{ ...casa, padrao }]
+    }))
+    expect(casas).toHaveLength(4)
+    const porMovel = (emCima: boolean, emCimaQuantos: number): number[] => casas.flatMap((casa) => {
       let n = 0
-      const pedido = { epoca: 'medieval', padrao: 'medio', ajustes: { ...ACABAMENTO_PADRAO, emCima, emCimaQuantos } } as const
+      const pedido = { epoca: 'medieval', padrao: casa.padrao, ajustes: { ...ACABAMENTO_PADRAO, emCima, emCimaQuantos } } as const
       const moveis = aplicarPlanta(casa.mapa, casa.grade, casa.planta, pedido, () => `p${(n += 1)}`)?.moveis ?? []
       const deCima = moveis.filter((p) => ficaEmCima(p) && !PENDEM.has(p.mobilia))
       return moveis.flatMap((m) => (m.mobilia !== undefined && !ficaEmCima(m) && ehMovelDeApoio(m.mobilia) ? [deCima.filter((c) => naPegada(pegada(m), c)).length] : []))
-    }
+    })
     expect(Math.max(...porMovel(false, 3))).toBe(0)
     expect(Math.max(...porMovel(true, 1))).toBe(1)
     expect(Math.max(...porMovel(true, 6))).toBeGreaterThan(3)

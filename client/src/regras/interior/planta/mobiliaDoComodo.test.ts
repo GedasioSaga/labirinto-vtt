@@ -2,10 +2,17 @@ import { expect, it } from 'vitest'
 import { mulberry32 } from '../../../lib/dados3d/acaso'
 import { usoDoObjeto } from '../../../lib/mobilia/usoDoObjeto'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
+import { ehModeloDaRegua } from '../regua/comodos'
+import { conferirSala } from '../regua/faltas'
 import { casaPlanejada, type CasaPlanejada, type PortaDaRua } from './casaPlanejada.fixture'
 import { casasComMovel, REGUA_DA_DENSIDADE } from './mobiliaDoComodo'
+import { salaDoComodo } from './salaDoComodo'
 
 /*
+ * 24/12/2026: o cômodo passou a sair do Mobiliar (`salaDoComodo.ts`), e a régua daqui é a que o dono aprovou lá
+ * (`regua/faltas.ts`), em todos os usos. A de densidade de antes (25% a 45%) media o recorte, que hoje só arruma o cômodo
+ * que não é um retângulo. Medido em 70 casas: de 55% para 98% dos cômodos sem falta. O texto seguinte é da régua antiga.
+ *
  * A RÉGUA DO CÔMODO COM AS ARRUMAÇÕES (20/12/2026). As arrumações das referências (`arrumacoes.ts`: a sala, o quarto,
  * a cozinha...) não leem as peças de apoio nem a quantidade Pouca que `mobiliarOComodo` usa para trazer o cômodo à
  * régua de densidade, e o robô dos móveis da planta (`planta.moveis.robo.test.ts`, 200 sementes) caiu de 96,6% para
@@ -14,7 +21,6 @@ import { casasComMovel, REGUA_DA_DENSIDADE } from './mobiliaDoComodo'
  * sementes do robô (a mesma porta, as 10 casas de cada): sala, quarto, cozinha e jantar na régua em 95% ou mais.
  */
 
-const USOS = new Set<string>(['quarto', 'salaDeEstar', 'jantar', 'cozinha'])
 const RIQUEZAS: readonly PadraoDaZona[] = ['pobre', 'medio', 'rico']
 const SEMENTES = 8
 /** A meta do robô (P5.1). */
@@ -39,24 +45,30 @@ function casasDoRobo(s: number): (CasaPlanejada | null)[] {
   return casas
 }
 
-/** Os cômodos medidos e os fora da régua (a conta do robô: as casas com móvel que barra ÷ as casas do cômodo). */
-function medir(casa: CasaPlanejada, fora: string[]): number {
-  const R = REGUA_DA_DENSIDADE
+/** A época da casa `i` de `casasDoRobo`: a 31x15 é sempre medieval, e a última, moderna. */
+const epocaDaCasa = (s: number, i: number): Epoca => (i === 9 ? 'moderno' : i % 3 === 2 || s % 2 === 0 ? 'medieval' : 'moderno')
+
+/** Os cômodos medidos e os com alguma falta na régua do Mobiliar. */
+function medir(casa: CasaPlanejada, epoca: Epoca, fora: string[]): number {
   let n = 0
   for (const cm of casa.aplicada.comodos) {
     const c = casa.planta.comodos[cm.indice]
-    if (!USOS.has(c.comodo.uso)) continue
+    const sala = salaDoComodo(casa.aplicada.sala, casa.grade, casa.planta, cm.indice)
+    if (sala === null || c.comodo.modelo === null || !ehModeloDaRegua(c.comodo.modelo)) continue
+    const dele = new Set(cm.moveis)
+    const mapa = { ...casa.mapa, regions: [sala], props: casa.aplicada.moveis.filter((p) => dele.has(p.id)) }
+    const faltas = conferirSala({ mapa, salaId: sala.id, modelo: c.comodo.modelo, epoca })
+    if (faltas === null) continue
     n += 1
-    const d = casasComMovel(cm.recorte, cm.arranjo.pecas).size / c.casas.length
-    if (d < R.minima || (d > R.maxima && c.casas.length > R.pequenoAte)) fora.push(`${casa.nome} ${c.comodo.uso}/${cm.arranjo.variante ?? ''}/${cm.arranjo.arrumacao ?? 'peca a peca'} ${c.casas.length} casas ${(d * 100).toFixed(0)}%`)
+    if (faltas.length > 0) fora.push(`${casa.nome} ${c.comodo.uso}/${cm.arranjo.variante ?? ''} ${c.casas.length} casas: ${faltas.map((f) => f.regra).join('+')}`)
   }
   return n
 }
 
-it(`as casas das ${SEMENTES} primeiras sementes do robô dos móveis: sala, quarto, cozinha e jantar na régua em 95% ou mais`, () => {
+it(`as casas das ${SEMENTES} primeiras sementes do robô dos móveis: os cômodos sem falta na régua do Mobiliar em 95% ou mais`, () => {
   const fora: string[] = []
   let n = 0
-  for (let s = 1; s <= SEMENTES; s += 1) for (const casa of casasDoRobo(s)) if (casa !== null) n += medir(casa, fora)
+  for (let s = 1; s <= SEMENTES; s += 1) for (const [i, casa] of casasDoRobo(s).entries()) if (casa !== null) n += medir(casa, epocaDaCasa(s, i), fora)
   expect(1 - fora.length / Math.max(1, n), `${fora.length} de ${n} fora: ${fora.slice(0, 12).join(' | ')}`).toBeGreaterThanOrEqual(DENTRO_DA_REGUA)
 }, 120_000)
 
