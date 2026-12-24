@@ -1,3 +1,4 @@
+import type { TipoMobilia } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
 import type { RetanguloGirado } from '../posicaoValida'
@@ -43,6 +44,8 @@ export interface PedidoDoMeio {
   readonly semente: number
   /** Os objetos que já estavam na sala e ficam. */
   readonly fixos: readonly RetanguloGirado[]
+  /** O que este cômodo não leva no meio nem na parede (a escrivaninha no jantar, que usa o modelo da sala). */
+  readonly semTipos?: ReadonlySet<TipoMobilia>
   readonly ajuste?: AjusteDoMeio
 }
 
@@ -107,7 +110,7 @@ export function comOMeioDaSala(g: GradeDaSala, pecas: readonly PecaPosta[], o: P
     const antes = semChegada(g, k, atuais, o.fixos)
     const daVez = receitas.flatMap((r) => {
       const grupo = (vezes.get(r) ?? 0) < r.vezes ? grupoNaCena(r, cena) : null
-      return grupo === null || atuais.length + grupo.pecas.length > (o.teto ?? Number.POSITIVE_INFINITY) || (querTampo && !grupo.pecas.some((p) => ehTampo(p.tipo))) ? [] : [{ r, grupo }]
+      return grupo === null || grupo.pecas.some((p) => o.semTipos?.has(p.tipo) === true) || atuais.length + grupo.pecas.length > (o.teto ?? Number.POSITIVE_INFINITY) || (querTampo && !grupo.pecas.some((p) => ehTampo(p.tipo))) ? [] : [{ r, grupo }]
     })
     /** Põe o melhor lugar que fica de pé, sem tirar a chegada de ninguém nem formar tabuleiro de mesas. */
     const poe = (lugaresDe: (grupo: GrupoDoMeio) => readonly Lugar[], quais: typeof daVez): boolean => {

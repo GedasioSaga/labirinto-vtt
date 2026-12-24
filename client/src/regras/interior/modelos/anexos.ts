@@ -55,6 +55,9 @@ export const PAIOL: ModeloDeInterior = {
   ],
 }
 
+/** O quintal da casa da cidade, sem poço (24/12/2026): a casa moderna tem água encanada, e o poço de pedra não era dela. */
+export const QUINTAL_SEM_POCO = 'semPoco'
+
 /**
  * O quintal: o poço no meio, a horta, o varal, o banco e, no medieval, o forno de pão; o médio ganha um canteiro. No rico
  * é o JARDIM do programa (§2.2: "o quintal, com canteiro e banco"): os canteiros nos cantos e os bancos, sem horta, varal
@@ -76,5 +79,20 @@ export const QUINTAL: ModeloDeInterior = {
     peca('bancos', 'assento', PAREDE, [2, 3, 30], [c('bancoDePraca')], { padroes: RICO, repetivel: true }),
     peca('flores', 'enfeite', CANTO, [0, 1, 24], [c('canteiroDeFlores')], { padroes: MEDIO }),
     peca('forno', 'fogo', PAREDE_LONGE, [0, 1], [c('fornoDePao', MEDIEVAL)], { padroes: MEDIO_E_POBRE }),
+  ],
+  variantes: [
+    {
+      // Fora do sorteio: o Mobiliar da sala solta segue como o dono aprovou, com o poço; quem pede esta é a planta da casa.
+      id: QUINTAL_SEM_POCO, codigo: 'QU2', nome: 'Quintal da cidade', epoca: 'moderno', minimo: [1, 1], ideal: [8, 6], principal: 'mesa', foraDoSorteio: true,
+      pecas: [
+        peca('mesa', 'guarda', MEIO, [1, 1], [c('mesaDePatio')], OBRIG),
+        peca('canteiros', 'enfeite', CANTO, [2, 3, 24], [c('canteiroDeFlores')], { padroes: RICO }),
+        peca('horta', 'bancada', CANTO_LONGE, [1, 2, 24], [c('horta')], { padroes: MEDIO_E_POBRE, repetivel: true }),
+        peca('varal', 'bancada', PAREDE, [1, 1], [c('varalDeRoupa')], { padroes: MEDIO_E_POBRE }),
+        peca('bancos', 'assento', PAREDE, [1, 2, 40], [c('bancoDePraca')], { repetivel: true }),
+        peca('flores', 'enfeite', CANTO, [0, 1, 24], [c('canteiroDeFlores')], { padroes: MEDIO }),
+        peca('churrasqueira', 'fogo', PAREDE_LONGE, [0, 1], [c('churrasqueira')]),
+      ],
+    },
   ],
 }

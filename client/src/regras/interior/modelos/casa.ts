@@ -167,7 +167,8 @@ export const COZINHA: ModeloDeInterior = {
       onde: { em: 'parede' },
       quantas: { min: 1, max: 1 },
       obrigatoria: true,
-      candidatos: [{ tipo: 'fogao' }, { tipo: 'fornoDePao', epoca: 'medieval', padroes: ['rico'] }, { tipo: 'salamandra', padroes: ['pobre'] }],
+      // O fogão e a salamandra são de ferro: na cozinha medieval o fogo é a lareira (24/12/2026).
+      candidatos: [{ tipo: 'fogao', epoca: 'moderno' }, { tipo: 'lareira', epoca: 'medieval' }, { tipo: 'fornoDePao', epoca: 'medieval', padroes: ['rico'] }, { tipo: 'salamandra', epoca: 'moderno', padroes: ['pobre'] }],
     },
     // As bancadas e a pia numa linha só, a partir do fogão, dobrando o canto em L (P4 da parte 5, 18/12/2026; antes,
     // cada uma numa parede).

@@ -1,13 +1,16 @@
 import { expect, it, vi } from 'vitest'
 import { mulberry32 } from '../../../lib/dados3d/acaso'
+import { fraseDaPlanta } from '../../../components/interior/fraseDaPlanta'
 import { ehMovelDoChao } from '../../../lib/doMobilia/catalogo'
 import { createEmptyMap } from '../../../lib/mapFactory'
 import type { MapData, Prop, RegionPoint, Wall } from '../../../types/map'
+import { chaveDoMovel } from '../../../pixi/moveis/chaveDoMovel'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { movelDaPeca } from '../aplicar'
 import { ehModeloDaRegua } from '../regua/comodos'
 import { conferirSala } from '../regua/faltas'
 import { arranjar, type Arranjo } from '../arranjo'
+import { desenhoDaPeca } from '../desenhoDasPecas'
 import { BIT_DO_LADO, cantosDoObjeto, doMundoAoQuadro, gradeDaSala, LADOS, type GradeDaSala, type Lado } from '../gradeDaSala'
 import { modeloDeInterior } from '../modelos'
 import { tocaACaixa } from '../paredeTorta'
@@ -19,6 +22,7 @@ import { opcoesDaPlanta } from './limitesDaPlanta'
 import { categoriaDoMinimo, ehQuintalDaSobra, maximoDoComodo } from './programa'
 import { areaIdeal } from './tamanhos'
 import { casaPlanejada, type CasaPlanejada, type PortaDaRua } from './casaPlanejada.fixture'
+import { faltasDaPlanta, type RegraDoDesenho } from './faltasDaPlanta.testkit'
 import { salaDoComodo } from './salaDoComodo'
 
 /*
@@ -42,6 +46,8 @@ import { salaDoComodo } from './salaDoComodo'
  * - P5.2: 0 cômodos acima de 1,5 vez o ideal da variante, 0 casas com a sala acima de 2 vezes o maior quarto ou do ideal
  *   dela (24/12/2026: ao lado do quarto pobre de 12 casas, a sala de 30 é a sala de sempre), 0 quartos abaixo do mínimo
  *   do tamanho deles. O ideal nunca é menor que o mínimo do cômodo: o do quarto de catre é 9, e ele já nasce com 12.
+ * - 24/12/2026, o conselho dos cômodos: 0 em cada regra de `faltasDaPlanta.testkit.ts`, contadas uma a uma pelo desenho
+ *   da peça (na parede, na beirada da porta da rua, fora de contexto) e a frase do cartão conferida nos contornos.
  * Antes de calibrar (§2.4), lista as variantes que ficam abaixo de 25% de densidade já na área ideal.
  * `PLANTA_SEMENTES` (padrão 200) e `PLANTA_RESUMO=<arquivo>` como no robô das plantas.
  */
@@ -53,6 +59,8 @@ const DENSIDADE_MINIMA = 0.25
 const VAZIO_MAXIMO = 8
 const CASA_VAZIA_MAXIMA = 0.78
 const CAMAS_NA_PAREDE = 0.9
+/** Até onde a cabeceira pintada entra na parede, em casas. */
+const POSTE_NA_PAREDE = 0.2
 /** A pegada encolhida para a prova de parede, em casas. */
 const RECUO_DA_PROVA = 0.05
 /** O tapete conta como "com móvel em cima" com pelo menos esta fração de um móvel sobre ele (a régua do P4). */
@@ -112,10 +120,10 @@ const areaDa = (c: Caixa): number => Math.max(0, c.x2 - c.x1) * Math.max(0, c.y2
 const sobreposicao = (a: Caixa, b: Caixa): number => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1))
 
 /** O lado da caixa rente à parede do recorte em todas as casas dele (a régua de `arranjo.test.ts`). */
-function renteAParede(g: GradeDaSala, cx: Caixa, lado: Lado): boolean {
+function renteAParede(g: GradeDaSala, cx: Caixa, lado: Lado, folga = 0.1): boolean {
   const borda = lado === 'norte' ? cx.y1 : lado === 'sul' ? cx.y2 : lado === 'oeste' ? cx.x1 : cx.x2
   const linha = Math.round(borda)
-  if (Math.abs(borda - linha) > 0.1) return false
+  if (Math.abs(borda - linha) > folga) return false
   const horizontal = lado === 'norte' || lado === 'sul'
   const [de, ate] = horizontal ? [cx.x1, cx.x2] : [cx.y1, cx.y2]
   const casa = lado === 'norte' || lado === 'oeste' ? linha : linha - 1
@@ -367,7 +375,11 @@ function medir(casa: CasaPlanejada, m: Medida): void {
       }
       if (doModelo?.papel === 'cama' && posta.tipo !== 'berco' && doModelo.emFila !== true) {
         m.camas += 1
-        if (renteAParede(r, caixas[k], costasNoQuadro(r, posta.giro))) m.camasNaParede += 1
+        // A cabeceira pintada na parede também é rente: os postes da cama de dossel passam 0,2 casa da pegada.
+        const lado = costasNoQuadro(r, posta.giro)
+        const d = desenhoDaPeca({ tipo: posta.tipo, x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }, r.lado)
+        const pintada = caixaDe(cantosEmCasas(r, { x: d.x, y: d.y, width: d.largura, height: d.altura, rotation: d.giro }, 0))
+        if (renteAParede(r, caixas[k], lado) || renteAParede(r, pintada, lado, POSTE_NA_PAREDE)) m.camasNaParede += 1
         else exemplo(`cama sem cabeceira na parede no ${c.comodo.uso}`)
       }
       // A esteira que é a cama do catre não é tapete.
@@ -409,6 +421,9 @@ function densidadeNaIdeal(modeloId: string, variante: string, ideal: number, epo
 it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tamanhos x 3 riquezas e a 31x15 pobre moderna`, async () => {
   const medidas = new Map<string, Medida>()
   const variantes = new Map<string, { modelo: string; variante: string; ideal: number; epoca: Epoca; padrao: PadraoDaZona }>()
+  const doDesenho: Record<RegraDoDesenho, string[]> = {
+    desenhoNaParede: [], paredeNaPortaDaRua: [], coisaDeMesaSemMesa: [], pocoNaCidade: [], ferroNoMedieval: [], escrivaninhaNoJantar: [], geladeiraNaDespensa: [], fraseFalsa: [],
+  }
   let semPlanta = 0
   let casasPedidas = 0
   for (let s = 1; s <= SEMENTES; s += 1) {
@@ -437,6 +452,8 @@ it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tama
       medidas.set(p.chave, m)
       m.ms.push(casa.msMobiliar)
       medir(casa, m)
+      const frase = fraseDaPlanta(casa.planta, casa.grade.colunas, casa.entrada)
+      for (const f of faltasDaPlanta({ ...casa, epoca: p.epoca }, frase, chaveDoMovel)) doDesenho[f.regra].push(`${p.chave} ${p.epoca} ${p.padrao} vez ${s}: ${f.quem}`)
       for (const c of casa.planta.comodos) {
         if (c.comodo.modelo === null) continue
         const chave = `${c.comodo.modelo}/${c.comodo.variante}`
@@ -460,6 +477,7 @@ it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tama
     `total: abaixo de 25% ${total.abaixo} de ${total.comodos}, com falta na régua do Mobiliar ${total.comFalta} de ${total.naRegua}, anexos ralos ${total.anexosRalos} de ${total.anexos}, anexos acima de 40% ${total.anexosAcima}, anexo repetido ${total.anexoRepetido}, sala menor ${total.salaMenor}, assentos sem acesso ${total.assentosSemAcesso} de ${total.assentos}, acima de 1,5 vez o ideal ${total.acimaDe15}, sala acima de 2 vezes o maior quarto ${total.salaAcimaDosQuartos}, quartos abaixo do mínimo ${total.quartoAbaixo}`,
     `variantes abaixo de 25% já na área ideal (${abaixoNaIdeal.length} de ${variantes.size}): ${abaixoNaIdeal.map((v) => `${v.chave} (ideal ${v.ideal}, ${(v.d * 100).toFixed(0)}%)`).join('; ')}`,
     `densidade mediana por variante: ${[...total.porVariante].map(([v, l]) => [v, [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)]] as const).sort((a, b) => a[1] - b[1]).map(([v, d]) => `${v} ${(d * 100).toFixed(0)}%`).join(', ')}`,
+    `pelo desenho: ${Object.entries(doDesenho).map(([regra, quais]) => `${regra} ${quais.length}${quais.length === 0 ? '' : ` (${quais.slice(0, 3).join('; ')})`}`).join(', ')}`,
     'exemplos:',
     ...[...total.exemplos.values()].flat(),
   ].join('\n')
@@ -469,6 +487,7 @@ it(`robô dos móveis da planta: Casa de família, ${SEMENTES} sementes x 3 tama
     const nodeFs = await vi.importActual<{ writeFileSync(caminho: string, dados: string): void }>('node:fs')
     nodeFs.writeFileSync(arquivo, texto)
   }
+  for (const [regra, quais] of Object.entries(doDesenho)) expect(quais, regra).toEqual([])
   expect(total.cruzando, 'móveis cruzando parede').toBe(0)
   expect(total.tapando, 'móveis tapando porta').toBe(0)
   expect(total.tapetesSoltos, 'tapetes sem móvel em cima').toBe(0)

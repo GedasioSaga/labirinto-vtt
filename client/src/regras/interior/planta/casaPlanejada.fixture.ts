@@ -1,5 +1,5 @@
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
-import { gradeDaSala, type GradeDaSala, type MapaDaGrade } from '../gradeDaSala'
+import { gradeDaSala, type GradeDaSala, type Lado, type MapaDaGrade } from '../gradeDaSala'
 import { retangulo, salaDeProva } from '../salasDeProva.fixture'
 import { ladoDaPorta, portaPrincipal } from '../zonas'
 import { aplicarPlanta, type PlantaAplicada } from './aplicarPlanta'
@@ -20,6 +20,8 @@ export interface CasaPlanejada {
   readonly mapa: MapaDaGrade
   /** A grade da casa sem as paredes da planta (a da geração). */
   readonly grade: GradeDaSala
+  /** A porta da rua na grade: a casa colada a ela e o lado. */
+  readonly entrada: { readonly casa: number; readonly lado: Lado }
   readonly planta: PlantaGerada
   readonly aplicada: PlantaAplicada
   /** As plantas do conjunto (a 1ª é a aplicada). */
@@ -63,5 +65,5 @@ export function casaPlanejada(nome: string, W: number, H: number, porta: PortaDa
     props: [...sala.mapa.props, ...aplicada.moveis],
     regions: sala.mapa.regions.map((r) => (r.id === aplicada.sala.id ? aplicada.sala : r)),
   }
-  return { nome, mapa, grade, planta, aplicada, conjunto, ms, msMobiliar }
+  return { nome, mapa, grade, entrada: { casa: principal.ancora, lado }, planta, aplicada, conjunto, ms, msMobiliar }
 }

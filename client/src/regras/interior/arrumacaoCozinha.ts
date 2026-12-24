@@ -302,7 +302,8 @@ type BaseDaTentativa = BaseDaCozinha & { readonly comMesa: boolean; readonly soO
 function montar(k: Cozinha, b: BaseDaTentativa, mesas: Colocada[]): boolean {
   if (b.arrumacao === 'bancadaEmLinha') return b.padrao === 'pobre' ? montarModernaPobre(k, b, mesas) : b.soOPar ? montarOPar(k, b) : montarComFila(k, b, mesas)
   // A lareira de coifa (3 x 1,2) só na cozinha de castelo de verdade; na pequena, a lareira comum.
-  const tipos: readonly TipoMobilia[] = b.arrumacao === 'fogoLargo' && b.casas >= CASAS_DA_COIFA ? ['lareiraDeCoifa', 'lareira', 'fogao'] : ['lareira', 'fogao']
+  // Aqui a cozinha é medieval: sem lugar para a lareira, a arrumação é outra, nunca o fogão de ferro (24/12/2026).
+  const tipos: readonly TipoMobilia[] = b.arrumacao === 'fogoLargo' && b.casas >= CASAS_DA_COIFA ? ['lareiraDeCoifa', 'lareira'] : ['lareira']
   const idFogo = idDo(b, 'lareira', idDo(b, 'fogao', 'fogo'))
   const meio = (k.limite.x1 + k.limite.x2) / 2
   // A: o fogo no canto (C6, C7); C: a lareira larga no meio da parede do fundo (C1, C4); B: em qualquer parede.

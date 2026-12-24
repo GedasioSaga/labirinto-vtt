@@ -44,7 +44,7 @@ export const VARIANTES_DA_COZINHA: readonly VarianteDoInterior[] = [
   {
     id: 'cozinhaCorredor', codigo: 'C3', nome: 'Cozinha corredor', epoca: 'ambas', padroes: ['medio'], minimo: [3, 4], ideal: [3, 6], principal: 'fogao', arrumacaoDaCozinha: ['lareiraEMesa', 'bancadaEmLinha'],
     pecas: [
-      peca('fogao', 'fogo', PAREDE, [1, 1], [c('fogao')], OBRIG),
+      peca('fogao', 'fogo', PAREDE, [1, 1], [c('fogao', MODERNO), c('lareira', MEDIEVAL)], OBRIG),
       // A pia na parede de frente para o fogão: as duas filas do corredor.
       peca('pia', 'bancada', oposta('fogao'), [0, 1, 4], [c('pia', MODERNO)]),
       peca('bancadas', 'bancada', emLinha('fogao'), [2, 4, 5], [c('armario'), c('aparador')], OBRIG),
@@ -56,7 +56,7 @@ export const VARIANTES_DA_COZINHA: readonly VarianteDoInterior[] = [
   {
     id: 'cozinhaEmU', codigo: 'C4', nome: 'Cozinha em U com mesa', epoca: 'ambas', padroes: ['medio'], minimo: [4, 4], ideal: [5, 5], principal: 'fogao', arrumacaoDaCozinha: ['lareiraEMesa', 'bancadaEmLinha'],
     pecas: [
-      peca('fogao', 'fogo', PAREDE_LONGE, [1, 1], [c('fogao')], OBRIG),
+      peca('fogao', 'fogo', PAREDE_LONGE, [1, 1], [c('fogao', MODERNO), c('lareira', MEDIEVAL)], OBRIG),
       peca('bancadas', 'bancada', emLinha('fogao'), [1, 4, 6], [c('armario'), c('aparador')], OBRIG),
       peca('mesa', 'mesaComCadeiras', MEIO, [1, 1], [c('mesaRedonda'), c('mesa')], { obrigatoria: true, cadeiras: cadeiras([c('cadeira')], 2, 4) }),
       peca('cantos', 'bancada', emLinha('fogao'), [0, 2, 8], [c('aparador')]),
@@ -79,7 +79,7 @@ export const VARIANTES_DA_COZINHA: readonly VarianteDoInterior[] = [
   {
     id: 'cozinhaDeFazenda', codigo: 'C6', nome: 'Cozinha de fazenda', epoca: 'ambas', padroes: ['medio'], minimo: [4, 4], ideal: [6, 5], principal: 'fogo', arrumacaoDaCozinha: ['lareiraEMesa', 'bancadaEmLinha'],
     pecas: [
-      peca('fogo', 'fogo', PAREDE_LONGE, [1, 1], [c('fogao')], OBRIG),
+      peca('fogo', 'fogo', PAREDE_LONGE, [1, 1], [c('fogao', MODERNO), c('lareira', MEDIEVAL)], OBRIG),
       peca('lenha', 'guarda', junto('fogo', 'leste'), [0, 1], [c('troncos')]),
       peca('mesa', 'mesaComCadeiras', MEIO, [1, 1], [c('mesa')], { obrigatoria: true, cadeiras: cadeiras([c('bancoCorrido')], 2, 4) }),
       peca('louceiro', 'estante', PAREDE, [0, 1, 14], [c('aparador')]),

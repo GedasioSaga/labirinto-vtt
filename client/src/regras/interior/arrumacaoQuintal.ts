@@ -6,6 +6,7 @@ import type { Ret } from './baseDaSala'
 import type { Colocada } from './colocacao'
 import { type GradeDaSala, type Lado, OPOSTO } from './gradeDaSala'
 import type { VarianteDoInterior } from './modelos'
+import { QUINTAL_SEM_POCO } from './modelos/anexos'
 import { fileira } from './pecasDaAdega'
 import { type ArLivre, ateAEntrada, atePegada, cabeNaConta, casasTocadas, cenaDoArLivre, type CenaDoArLivre, coladaEm, type ContaDePecas, embaralhada, ladosPelaNota, type Montar, naParede, nosFundos, quantasDe, quantasPostas, quebrarOVazio, soltoEm } from './pecasDoArLivre'
 import type { Posta } from './pecasDoBanheiro'
@@ -175,17 +176,20 @@ const patio: Montar = (a) => {
   return { foco: [poco.col], inteiro: bloco === null ? 0.6 : 1 }
 }
 
-/** B: a horta cercada, com o poço perto. */
+/** B: a horta cercada, com o poço perto (ou a mesa do pátio, no quintal da cidade). */
 const hortaCercada: Montar = (a) => {
   const { cena } = a
   const lugar = cantos(a)
   const bloco = horta(a, PARTE_DA_HORTA.horta, cena.sorte() < 0.5 ? lugar.daHorta : lugar.doBicho)
   if (bloco === null) return null
-  const poco = pocoNoMuro(a)
+  const comPoco = cena.variante.id !== QUINTAL_SEM_POCO
+  const poco = comPoco ? pocoNoMuro(a) : mesaDoPatio(a, null, cena.variante.principal)
   if (poco === null) return null
   const cercas = cercar(a, bloco)
-  mesaDeFora(a)
-  aguaDoPoco(a, poco.ret)
+  if (comPoco) {
+    mesaDeFora(a)
+    aguaDoPoco(a, poco.ret)
+  }
   if (cena.casas >= QUINTAL_MEDIO) pertoDe(a, 'espantalho', 'espantalho', bloco.caixa, 0.5)
   naParede(a, 'carrinhoDeMao', { frente: 0.4, nota: (l, ao) => -atePegada(a, l, ao, [bloco.caixa]) })
   if (cena.casas >= QUINTAL_MEDIO) bicho(a, outroCanto(bloco.canto))

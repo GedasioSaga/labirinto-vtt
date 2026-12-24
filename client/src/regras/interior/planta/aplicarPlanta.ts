@@ -6,6 +6,7 @@ import type { Arranjo } from '../arranjo'
 import type { GradeDaSala, MapaDaGrade } from '../gradeDaSala'
 import type { AjustesDoAcabamento } from '../meusArranjos'
 import { modeloDeInterior, type ModeloDeInterior } from '../modelos'
+import { QUINTAL_SEM_POCO } from '../modelos/anexos'
 import { conferirNoMundo } from '../naFace'
 import { ehMovelDoChao } from '../../../lib/doMobilia/catalogo'
 import { meiaDoCorpo } from '../../posicaoValida'
@@ -13,6 +14,7 @@ import type { PlantaGerada } from './gerador'
 import { mobiliarOComodo } from './mobiliaDoComodo'
 import { estiloDaCasa, paredesDaPlanta, type EstiloDaParede } from './paredes'
 import { comAsPortasFechadas } from './portas'
+import type { ComodoDoPrograma } from './programa'
 import { recorteDoComodo } from './recorteDoComodo'
 import { mapaEmVolta, deUmaVez, mobiliarComoSala, mobiliarOQuintalEmL, salaDoComodo, type EmFatias, type PedidoDaSalaDoComodo, type SalaMobiliada } from './salaDoComodo'
 
@@ -54,6 +56,10 @@ export interface PlantaAplicada {
   readonly comodos: readonly ComodoMobiliado[]
 }
 
+/** A casa moderna tem água encanada: o quintal dela é o da cidade, sem o poço de pedra (24/12/2026). */
+const quintalDaEpoca = (comodo: ComodoDoPrograma, epoca: Epoca): ComodoDoPrograma =>
+  comodo.uso === 'quintal' && epoca === 'moderno' ? { ...comodo, variante: QUINTAL_SEM_POCO } : comodo
+
 /** A semente de cada cômodo: a mesma planta dá os mesmos móveis; o molde de `casaInteira.ts`. */
 const sementeDoComodo = (semente: number, k: number): number => semente * 97 + k * 13 + 1
 
@@ -61,9 +67,9 @@ const sementeDoComodo = (semente: number, k: number): number => semente * 97 + k
  * O cômodo que não é um retângulo (só nos moldes de reserva): o recorte da grade da casa, pela régua de densidade do P5.1
  * (`mobiliaDoComodo.ts`). O recorte não leva as paredes, e uma peça grande saía por cima da parede da casa: cada peça passa pela conferência no mundo com as `paredes` antes do acabamento, como no cômodo retangular (24/12/2026).
  */
-function noRecorte(grade: GradeDaSala, paredes: readonly Wall[], planta: PlantaGerada, k: number, modelo: ModeloDeInterior, pedido: PedidoDaSalaDoComodo): SalaMobiliada {
+function noRecorte(grade: GradeDaSala, paredes: readonly Wall[], planta: PlantaGerada, k: number, modelo: ModeloDeInterior, comodo: ComodoDoPrograma, pedido: PedidoDaSalaDoComodo): SalaMobiliada {
   const recorte = recorteDoComodo(grade, planta, k)
-  const arranjo = mobiliarOComodo(recorte, modelo, planta.comodos[k].comodo, pedido)
+  const arranjo = mobiliarOComodo(recorte, modelo, comodo, pedido)
   const comParedes: GradeDaSala = { ...recorte, paredes: paredes.map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, meia: meiaDoCorpo(w, grade.lado), porta: w.door !== null })) }
   const { pecas } = conferirNoMundo(comParedes, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), [], true)
   return { recorte, arranjo: { ...arranjo, pecas: acabarNoMundo(recorte, pecas, { ...pedido, modeloId: modelo.id, fixos: [] }) } }
@@ -120,9 +126,9 @@ function casaComParedes(mapa: MapaDaGrade, grade: GradeDaSala, planta: PlantaGer
     if (guardada !== undefined) return guardada
     const doComodo = { epoca: pedido.epoca, padrao: pedido.padrao, semente: sementeDoComodo(planta.semente, k), ajustes: pedido.ajustes }
     const comoSala = salaDoComodo(sala, grade, planta, k)
-    const { comodo } = planta.comodos[k]
-    const emL = comoSala === null && comodo.uso === 'quintal' ? yield* mobiliarOQuintalEmL(comParedes, sala, grade, planta, k, modelo, doComodo) : null
-    const feita = emL ?? (comoSala === null ? null : yield* mobiliarComoSala(comParedes, comoSala, modelo, comodo, doComodo)) ?? noRecorte(grade, comParedes.walls, planta, k, modelo, doComodo)
+    const comodo = quintalDaEpoca(planta.comodos[k].comodo, pedido.epoca)
+    const emL = comoSala === null && comodo.uso === 'quintal' ? yield* mobiliarOQuintalEmL(comParedes, sala, grade, planta, k, modelo, comodo, doComodo) : null
+    const feita = emL ?? (comoSala === null ? null : yield* mobiliarComoSala(comParedes, comoSala, modelo, comodo, doComodo)) ?? noRecorte(grade, comParedes.walls, planta, k, modelo, comodo, doComodo)
     mobiliadas.set(k, feita)
     return feita
   }

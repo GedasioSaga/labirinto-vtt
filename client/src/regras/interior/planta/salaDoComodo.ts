@@ -1,7 +1,7 @@
 import { ehMovelDoChao } from '../../../lib/doMobilia/catalogo'
 import { createEmptyMap } from '../../../lib/mapFactory'
 import { usoDoObjeto } from '../../../lib/mobilia/usoDoObjeto'
-import type { Prop, Region, RegionPoint } from '../../../types/map'
+import type { Prop, Region, RegionPoint, TipoMobilia } from '../../../types/map'
 import { assentosDaSala, lugaresDoPiso } from '../../vida/assentos'
 import { acabarNoMundo } from '../acabamento/indice'
 import { movelDaPeca } from '../aplicar'
@@ -11,6 +11,7 @@ import { doMundoAoQuadro, doQuadroAoMundo, gradeDaSala, objetosDaSala, type Grad
 import { comOMeioDaSala } from '../meioDaSala'
 import type { AjustesDoAcabamento } from '../meusArranjos'
 import type { ModeloDeInterior } from '../modelos'
+import { QUINTAL_SEM_POCO } from '../modelos/anexos'
 import { conferirNoMundo } from '../naFace'
 import { ehModeloDaRegua } from '../regua/comodos'
 import { conferirSala } from '../regua/faltas'
@@ -157,6 +158,22 @@ export function contornosDoComodo(casa: Region, g: GradeDaSala, planta: PlantaGe
   return pedacos.map((cantos) => cantos.map(cantoNoMundo(casa, g, planta)))
 }
 
+/** Quem estava embaixo de uma peça de cima: a pegada dele tem o centro dela. */
+const embaixoDe = (q: PecaPosta, p: PecaPosta): boolean => {
+  const a = (-p.giro * Math.PI) / 180
+  const [dx, dy] = [q.x - p.x, q.y - p.y]
+  return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= p.largura / 2 && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= p.altura / 2
+}
+
+/** As peças que ficam; a que sai leva junto o que ia em cima dela (24/12/2026: as tigelas soltas na grama, sem a mesa). */
+function comOQueEstavaEmCima(pecas: readonly PecaPosta[], fica: (p: PecaPosta, n: number) => boolean): PecaPosta[] {
+  const saem = pecas.filter((p, n) => p.emCima !== true && !fica(p, n))
+  return pecas.filter((p, n) => (p.emCima === true ? !saem.some((s) => embaixoDe(p, s)) : true) && fica(p, n))
+}
+
+/** A mesa de escrever não é do jantar, que usa o modelo da sala de estar (24/12/2026). */
+const FORA_DO_JANTAR: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['escrivaninha'])
+
 /** O que o quintal em L repete nos dois pedaços; o resto (o poço, o forno, o varal, o galinheiro) é um só. */
 const REPETEM_NO_QUINTAL: ReadonlySet<string> = new Set(['horta', 'canteiroDeFlores', 'bancoDePraca'])
 
@@ -164,8 +181,8 @@ const REPETEM_NO_QUINTAL: ReadonlySet<string> = new Set(['horta', 'canteiroDeFlo
  * O quintal em volta da casa (em L ou em U): cada pedaço reto dele é mobiliado como uma sala. Inteiro, ele ia pelo
  * recorte e as peças se juntavam num canto, com o lado comprido vazio (24/12/2026). `null` = nenhum pedaço serviu.
  */
-export function* mobiliarOQuintalEmL(mapa: MapaDaGrade, casa: Region, g: GradeDaSala, planta: PlantaGerada, k: number, modelo: ModeloDeInterior, pedido: PedidoDaSalaDoComodo): EmFatias<SalaMobiliada | null> {
-  const { comodo, casas } = planta.comodos[k]
+export function* mobiliarOQuintalEmL(mapa: MapaDaGrade, casa: Region, g: GradeDaSala, planta: PlantaGerada, k: number, modelo: ModeloDeInterior, comodo: ComodoDoPrograma, pedido: PedidoDaSalaDoComodo): EmFatias<SalaMobiliada | null> {
+  const { casas } = planta.comodos[k]
   let tudo: SalaMobiliada | null = null
   for (const [n, pedaco] of retangulosDo(casas, g.colunas).entries()) {
     const sala = salaDoComodo(casa, g, planta, k, pedaco)
@@ -176,7 +193,7 @@ export function* mobiliarOQuintalEmL(mapa: MapaDaGrade, casa: Region, g: GradeDa
       continue
     }
     const jaTem: ReadonlySet<string> = new Set(tudo.arranjo.pecas.map((p) => p.tipo))
-    const novas: Arranjo['pecas'] = feita.arranjo.pecas.filter((p) => !jaTem.has(p.tipo) || REPETEM_NO_QUINTAL.has(p.tipo))
+    const novas = comOQueEstavaEmCima(feita.arranjo.pecas, (p) => !jaTem.has(p.tipo) || REPETEM_NO_QUINTAL.has(p.tipo))
     tudo = { ...tudo, arranjo: { ...tudo.arranjo, pecas: [...tudo.arranjo.pecas, ...novas] } }
   }
   return tudo
@@ -212,6 +229,8 @@ export interface SalaMobiliada {
  * da casa de família), a não ser que o programa as peça.
  */
 function variantesDasTentativas(recorte: GradeDaSala, modelo: ModeloDeInterior, comodo: ComodoDoPrograma, { epoca, padrao }: PedidoDoComodo): string[] {
+  // O quintal da cidade não cai no da base, que tem o poço.
+  if (comodo.variante === QUINTAL_SEM_POCO) return [comodo.variante]
   const outras = variantesQueServem(recorte, modelo, epoca, padrao).filter((v) => v.foraDoSorteio !== true && !FORA_DA_PLANTA.has(v.id))
   return [comodo.variante, ...outras.map((v) => v.id)]
 }
@@ -251,7 +270,7 @@ export function* mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: Model
     const arranjo = daPlanta ? mobiliarOComodo(recorte, modelo, comodo, { epoca, padrao: t > 0 && padrao === 'rico' ? 'medio' : padrao, semente, comApoio: deTrabalho }) : saidaDaVez(recorte, modelo, { epoca, padrao, variante: variantes[t % variantes.length] }, semente)
     yield
     const conferidas = conferirNoMundo(recorte, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos, true).pecas
-    const comMeio = comOMeioDaSala(recorte, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca, padrao, semente, fixos })
+    const comMeio = comOMeioDaSala(recorte, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca, padrao, semente, fixos, ...(jantar ? { semTipos: FORA_DO_JANTAR } : {}) })
     yield
     const pecas = acabarNoMundo(recorte, comMeio, { modeloId: modelo.id, epoca, padrao, semente, fixos, ajustes: pedido.ajustes })
     yield
@@ -267,6 +286,6 @@ export function* mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: Model
   }
   if (melhor === null) return null
   const { feita, semChegada } = melhor
-  const pecas: PecaPosta[] = feita.arranjo.pecas.filter((_, n) => !semChegada.has(n))
+  const pecas = comOQueEstavaEmCima(feita.arranjo.pecas, (_, n) => !semChegada.has(n))
   return semChegada.size === 0 ? feita : { ...feita, arranjo: { ...feita.arranjo, pecas } }
 }

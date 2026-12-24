@@ -27,8 +27,8 @@ export const VARIANTES_DO_DEPOSITO: readonly VarianteDoInterior[] = [
       peca('graos', 'guarda', CANTO, [0, 2, 8], [c('sacosDeGrao')]),
       peca('cestos', 'guarda', CANTO, [0, 2, 8], [c('cestoDeVime')]),
       peca('anforas', 'guarda', PAREDE, [0, 1, 10], [c('anforasDeBarro', MEDIEVAL)]),
+      // A geladeira fica na cozinha, perto da pia e do fogão, não aqui (24/12/2026).
       peca('salga', 'guarda', CANTO, [0, 1, 12], [c('barrilDePeixe')]),
-      peca('fria', 'guarda', PAREDE, [0, 1], [c('geladeira', MODERNO)]),
     ],
   },
   {
