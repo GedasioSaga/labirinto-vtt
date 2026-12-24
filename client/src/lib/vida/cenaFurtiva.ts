@@ -48,3 +48,9 @@ export function telasQueMudaram(antes: ReadonlyMap<string, TelasDaCena>, agora: 
   }
   return mudou ? juntas : antes
 }
+
+/** Os NPCs pausaram: nenhum tique vem medir o passo, e o anel de cada uma volta a "Parada" em vez de ficar no último tamanho. */
+export function comOsAneisParados(telas: ReadonlyMap<string, TelasDaCena>): ReadonlyMap<string, TelasDaCena> {
+  const parada = (tela: TelaDaFicha): TelaDaFicha => (tela.a === undefined ? tela : { ...tela, a: 0 })
+  return telasQueMudaram(telas, new Map([...telas].map(([sceneId, daCena]) => [sceneId, new Map([...daCena].map(([id, tela]) => [id, parada(tela)]))])))
+}

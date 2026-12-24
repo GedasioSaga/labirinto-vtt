@@ -54,8 +54,9 @@ export function usarPedra(furtividade: FurtividadeNoFio | undefined, pedra: Resp
   }, [pedra])
 
   useEffect(() => {
-    if (outraFerramenta) setMira(false)
-  }, [outraFerramenta])
+    // A Furtividade (ou a pedra) desligada no meio da mira: religar não a reabre sozinha.
+    if (outraFerramenta || !liberada) setMira(false)
+  }, [outraFerramenta, liberada])
   useEffect(() => {
     if (!mirando) return undefined
     const aoTeclar = (event: KeyboardEvent) => {

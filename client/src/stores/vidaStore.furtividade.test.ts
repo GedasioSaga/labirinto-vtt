@@ -30,6 +30,7 @@ vi.mock('@tauri-apps/api/path', () => ({
 const { useAdventureStore, hostWorldOf } = await import('./adventureStore')
 const { useMapStore } = await import('./mapStore')
 const { mundoComAGenteDaVida, useVidaStore } = await import('./vidaStore')
+const { usePausaDosNpcsStore } = await import('./pausaDosNpcsStore')
 const { createEmptyMap } = await import('../lib/mapFactory')
 
 const GRID = 50
@@ -73,6 +74,15 @@ it('sem nenhum NPC na cena, a jogadora vê o anel, a pedra e a lanterna; parada 
   useVidaStore.getState().acenderLanterna('cris', true)
   expect(naTelaDaCris()?.la).toBe(1)
 
+  // Os NPCs pausaram com o anel aberto: ninguém mais mede o passo, e ele volta a "Parada".
+  usePausaDosNpcsStore.getState().pausar()
+  expect(naTelaDaCris()?.a).toBe(0)
+  usePausaDosNpcsStore.getState().retomar()
+
   useMapStore.getState().setFurtividadeDaCena({ ligada: false })
   expect(naTelaDaCris()).toBeUndefined()
+  // Religar começa do zero: a lanterna que ficou acesa não volta acesa.
+  useMapStore.getState().setFurtividadeDaCena({ ligada: true })
+  vi.advanceTimersByTime(UM_TIQUE_MS)
+  expect(naTelaDaCris()?.la).toBe(0)
 })

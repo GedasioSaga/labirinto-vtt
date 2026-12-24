@@ -14,7 +14,7 @@ import { type OcupacaoDosAssentos, SEM_OCUPACAO } from '../regras/vida/assentos'
 import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
 import { type AvisosDaCena, avisosQueValem, SEM_AVISOS, tiroNaCena } from '../lib/vida/tiro'
 import { algumaCenaComVida, fichasComVidaDe, temGente } from '../lib/vida/naCena'
-import { algumaCenaFurtivaComJogador, furtividadeLigada, telasQueMudaram } from '../lib/vida/cenaFurtiva'
+import { algumaCenaFurtivaComJogador, comOsAneisParados, furtividadeLigada, telasQueMudaram } from '../lib/vida/cenaFurtiva'
 import { barulhoNaCena } from '../lib/vida/barulho'
 import { vidaDaCenaCompleta } from '../types/mapa/vida'
 import { olhosNaCena } from '../lib/vida/olhosNaCena'
@@ -729,6 +729,20 @@ function acertarAsPresas(juizes: ReadonlyMap<string, JuizDaFicha>): void {
   }
 }
 
+/**
+ * A Furtividade foi desligada nesta cena: a lanterna acesa, a pedra e os avisos das fichas dela acabam junto. Sem isto,
+ * religar devolvia a lanterna acesa que ela não acendeu.
+ */
+function esquecerAFurtividade(map: MapData): void {
+  if (furtividadeLigada(map)) return
+  const { furtividade, telasDaFurtividade } = useVidaStore.getState()
+  const daqui = new Set(map.tokens.map((t) => t.id))
+  if (!telasDaFurtividade.has(cenaAbertaDaVida()) && ![...furtividade.keys()].some((id) => daqui.has(id))) return
+  const telas = new Map(telasDaFurtividade)
+  telas.delete(cenaAbertaDaVida())
+  useVidaStore.setState({ furtividade: new Map([...furtividade].filter(([id]) => !daqui.has(id))), telasDaFurtividade: telas })
+}
+
 /** A tela da dona com a lanterna no estado novo, já: o botão dela responde no próximo envio, sem esperar o tique. */
 function comALanterna(telas: VidaState['telasDaFurtividade'], tokenId: string, acesa: boolean): VidaState['telasDaFurtividade'] {
   const novas = new Map(telas)
@@ -790,6 +804,7 @@ const pararAoAbrir = subscribeToOpenings(() => useVidaStore.getState().reset())
 
 // Vida que aparece ou some (ficha, área de gente, a Furtividade da cena, cena que carrega): o relógio liga ou desliga.
 const seguirOMapa = useMapStore.subscribe((estado, antes) => {
+  if (estado.map.vidaDaCena !== antes.map.vidaDaCena) esquecerAFurtividade(estado.map)
   if (estado.map.tokens !== antes.map.tokens || estado.map.gente !== antes.map.gente || estado.map.vidaDaCena !== antes.map.vidaDaCena) {
     acertarRelogio()
     largarOQueSaiuDoMapa()
@@ -805,7 +820,10 @@ const seguirAsCenas = useAdventureStore.subscribe((estado, antes) => {
 
 // PAUSA GERAL: o mesmo acordo da rotina e da patrulha.
 const seguirAPausa = assinarPausa(
-  () => acertarRelogio(),
+  () => {
+    acertarRelogio()
+    useVidaStore.setState((s) => ({ telasDaFurtividade: comOsAneisParados(s.telasDaFurtividade) }))
+  },
   (pausadoMs) => {
     const s = useVidaStore.getState()
     if (s.gente.size > 0 || s.fichas.size > 0 || s.alarmes.size > 0 || s.lutas.size > 0) useVidaStore.setState(adiarAVida(s, pausadoMs))
