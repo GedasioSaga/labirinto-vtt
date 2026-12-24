@@ -575,7 +575,6 @@ function CartaoNoQuadro({ shape, colunas }: { shape: CartaoDeVerbete; colunas: n
       podeEscrever={!somenteVer && !verbeteTravado}
       editando={editando}
       aoEditar={setEditando}
-      aoAbrirVerbete={abrirVerbeteDoQuadro}
       secoes={secoes}
       {...(semSecao === undefined ? {} : { semSecao })}
       ladoDaSecao={ladoDaSecao}

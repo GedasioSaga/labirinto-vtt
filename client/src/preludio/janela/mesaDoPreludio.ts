@@ -12,6 +12,7 @@ import { marcarJanelaDoPreludio, type DepsDaMesa, type FocoNoPreludio } from './
 import { definirFimDaColocacao, terminarColocacao, useColocacaoDoPreludio } from '../../stores/colocacaoDoPreludio'
 import { sceneMaps } from '../../stores/adventureStore'
 import { mapaNaMemoriaAgora } from '../mesa/catalogo'
+import { abrirFichaNaCena } from '../mesa/irParaAMesa'
 import { temEndereco, useMapaNaTela } from '../mesa/mapaNaTela'
 import { porSecaoNaMesa, porVerbeteNaMesa } from './porNaMesa'
 import { lerCenarioAgora, type FimDoLerAgora } from '../../stores/mesaDoPino'
@@ -306,6 +307,12 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
           if (abertura.t === 'abriu') trazerParaAFrente()
           enviar({ tipo: 'resposta', pedido: numero, ok: abertura.t === 'abriu', motivo: abertura.t === 'falhou' ? motivoParaOFio(abertura.motivo) : null })
         })
+        return
+      }
+      case 'ir-a-ficha': {
+        const motivo = useMapaNaTela.getState().editor ? abrirFichaNaCena({ tipo: 'ficha', ...pedido.ficha }, pedido.nome) : 'Nenhum mapa aberto na janela principal.'
+        if (motivo === null) trazerParaAFrente()
+        enviar({ tipo: 'resposta', pedido: pedido.pedido, ok: motivo === null, motivo })
         return
       }
       case 'mudou':

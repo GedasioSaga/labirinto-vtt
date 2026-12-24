@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, type FocusEvent } from 'react'
 import { useSvgExportContext } from 'tldraw'
+import { irAFicha } from '../janela/mesaNaJanela'
 import { PorNoMapaDaSecao } from '../janela/NaMesaNoPreludio'
-import { estaNaLixeira } from '../../lib/preparo/lixeira'
-import type { AlvoNaMesa } from '../../lib/preparo/sessoes'
 import type { Forma, Secao, TextoRico, Verbete } from '../../lib/preparo/tipos'
 import { precarregarEditor, TextoDoPreludio } from '../editor/sobDemanda'
 import { usePreludio } from '../estado/preludio'
@@ -24,17 +23,6 @@ const PROCURAR_O_CAMPO_POR = 120
 
 /** A marca que a sugestão da @menção aberta põe no texto digitado (`decorationClass` padrão da `@tiptap/suggestion`). */
 const MARCA_DA_MENCAO_ABERTA = '.suggestion'
-
-/** O verbete ligado à ficha do link. O que está na Lixeira só quando nenhum outro tem a ficha: o link continua abrindo a página dele. */
-function verbeteDaFicha(alvo: Extract<AlvoNaMesa, { tipo: 'ficha' }>): Verbete | undefined {
-  let naLixeira: Verbete | undefined
-  for (const verbete of usePreludio.getState().verbetes.values()) {
-    if (verbete.liga?.fichas.some((ficha) => ficha.pastaId === alvo.pastaId && ficha.personagemId === alvo.personagemId) !== true) continue
-    if (!estaNaLixeira(verbete)) return verbete
-    naLixeira ??= verbete
-  }
-  return naLixeira
-}
 
 /** O texto da seção mudou no cartão: grava no verbete, pela fila de sempre (só o texto; o segredo fica como está). */
 function gravarTextoDaSecao(verbeteId: string, formaId: string, secaoId: string, texto: TextoRico): void {
@@ -149,7 +137,6 @@ interface PainelProps {
   /** A seção aberta no editor (`null` = nenhuma). Fica no cartão: trocar de forma fecha. */
   readonly editando: string | null
   readonly aoEditar: (secaoId: string | null) => void
-  readonly aoAbrirVerbete: (verbete: Verbete) => void
   /** As seções desta coluna do cartão: a principal, ou uma das que o Grimório punha "ao lado". */
   readonly secoes: readonly Secao[]
   /** A coluna "ao lado" de uma seção que esta forma não tem: o título dela e a volta para baixo. */
@@ -185,7 +172,7 @@ function SetaDaColuna({ titulo, aoLado, alternar }: { titulo: string; aoLado: bo
   )
 }
 
-export function TextoDoCartao({ verbete, forma, raiz, podeEscrever, editando, aoEditar, aoAbrirVerbete, secoes, semSecao, ladoDaSecao }: PainelProps) {
+export function TextoDoCartao({ verbete, forma, raiz, podeEscrever, editando, aoEditar, secoes, semSecao, ladoDaSecao }: PainelProps) {
   const lapis = useRef(new Map<string, HTMLButtonElement>())
   const nome = verbete.titulo || 'Sem nome'
   // Na exportação (PNG/SVG) o texto sai na hora; no quadro, espera a vez dele.
@@ -196,16 +183,15 @@ export function TextoDoCartao({ verbete, forma, raiz, podeEscrever, editando, ao
     () => ({
       raiz,
       tituloDe: (id) => usePreludio.getState().verbetes.get(id)?.titulo,
-      aoAbrirLink: (alvo) => {
+      aoAbrirLink: (alvo, nome) => {
         if (alvo.tipo === 'cena') {
-          if (podeAbrirNaMesa()) abrirNaMesaPeloPreludio(alvo.pinoId === undefined ? { chave: alvo.chave, sceneId: alvo.sceneId } : { chave: alvo.chave, sceneId: alvo.sceneId, pinoId: alvo.pinoId })
+          if (podeAbrirNaMesa()) void abrirNaMesaPeloPreludio(alvo.pinoId === undefined ? { chave: alvo.chave, sceneId: alvo.sceneId } : { chave: alvo.chave, sceneId: alvo.sceneId, pinoId: alvo.pinoId })
           return
         }
-        const ligado = verbeteDaFicha(alvo)
-        if (ligado !== undefined) aoAbrirVerbete(ligado)
+        void irAFicha({ pastaId: alvo.pastaId, personagemId: alvo.personagemId }, nome)
       },
     }),
-    [raiz, aoAbrirVerbete],
+    [raiz],
   )
 
   const parar = (secaoId: string, devolverFoco: boolean) => {

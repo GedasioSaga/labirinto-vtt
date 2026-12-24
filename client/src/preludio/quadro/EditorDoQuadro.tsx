@@ -7,6 +7,7 @@ import {
   createTLStore,
   defaultShapeUtils,
   getSnapshot,
+  getUserPreferences,
   loadSnapshot,
   useValue,
   type Editor,
@@ -36,6 +37,7 @@ import { PerguntaDaLigacao, type PerguntaDeLigacao } from './PerguntaDaLigacao'
 import { estaNaLixeira, mudancaDaImagem, PerguntaDaImagem, type DestinoDaImagem, type JaRetrato } from './PerguntaDaImagem'
 import { registrarAtalhosDoQuadro } from './atalhosDoQuadro'
 import { ContarAEscolha } from './ContarAEscolha'
+import { preferenciasAoAbrir } from './temaDoQuadro'
 import { UTILS_DA_PLANTA, definirResolvedoresDaPlanta } from './planta'
 import { QuadroEsperando } from './esperando'
 import { definirQuadroAberto, focoFicaFora, MIME_DO_VERBETE, viraCartao } from './quadroAtivo'
@@ -466,8 +468,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   }, [editor, somenteVer])
 
   const aoMontar = (montado: Editor) => {
-    // O idioma fica em português, qualquer que seja o do Windows (o tldraw seguia o do sistema).
-    montado.user.updateUserPreferences({ colorScheme: 'dark', locale: 'pt-br' })
+    montado.user.updateUserPreferences(preferenciasAoAbrir(getUserPreferences()))
     // O quadro nascido no Prelúdio: a primeira página ganha nome em português, fora do desfazer e antes de marcar a abertura (o importado fica como veio).
     if (quadro.origem === undefined && !somenteVer) {
       const paginas = montado.getPages()

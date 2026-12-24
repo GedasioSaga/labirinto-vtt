@@ -180,7 +180,8 @@
 .pp-linha-v__nome { font: 400 var(--lb-font-size-lg)/1.3 var(--lb-font-display); color: var(--lb-color-parchment); overflow-wrap: anywhere; }
 .pp-linha-v__resumo { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pp-linha-v__meta { display: flex; align-items: center; gap: 8px; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); white-space: nowrap; }
-.pp-linha-v .pp-carta__marca, .pp-linha-v .pp-carta__mais { position: static; opacity: 0.55; background: transparent; }
+/* `relative`, nunca `static`: a caixinha é um input estendido até o primeiro pai posicionado. Sem isto ele cobria a linha inteira, e clicar no nome marcava em vez de abrir. */
+.pp-linha-v .pp-carta__marca, .pp-linha-v .pp-carta__mais { position: relative; inset: auto; opacity: 0.55; background: transparent; }
 .pp-linha-v:hover .pp-carta__marca, .pp-linha-v:hover .pp-carta__mais, .pp-linha-v:focus-within .pp-carta__marca, .pp-linha-v:focus-within .pp-carta__mais { opacity: 1; }
 .pp-linha-v.e-sel { background: var(--lb-color-brass-soft); }
 @media (hover: hover) and (pointer: fine) { .pp-linha-v:hover { background: var(--lb-gr-hover); } .pp-linha-v.e-sel:hover { background: rgba(224, 164, 74, 0.18); } }

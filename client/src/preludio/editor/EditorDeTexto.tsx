@@ -193,7 +193,7 @@ function estadoDaMesa(alvo: AlvoNaMesa): EstadoDaMesaNoTexto {
 
 function abrirDaMesa(alvo: AlvoNaMesa): void {
   if (alvo.tipo === 'cena') {
-    abrirNaMesaPeloPreludio(alvo.pinoId === undefined ? { chave: alvo.chave, sceneId: alvo.sceneId } : { chave: alvo.chave, sceneId: alvo.sceneId, pinoId: alvo.pinoId })
+    void abrirNaMesaPeloPreludio(alvo.pinoId === undefined ? { chave: alvo.chave, sceneId: alvo.sceneId } : { chave: alvo.chave, sceneId: alvo.sceneId, pinoId: alvo.pinoId })
     return
   }
   const verbete = verbeteDaFicha(alvo)

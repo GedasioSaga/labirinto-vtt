@@ -22,7 +22,8 @@ import type { RespostaDoNaoSalvo } from '../mesa/ponte'
  * (cena e pino, como os links do roteiro), `mudou` (gravei algo em preparo/),
  * `gravou` (resposta ao `salvar-agora`), `por-no-mapa` (P3: a seção que o
  * mestre vai cravar no mapa com um clique), `cancelar-por` e `ler-agora` (P4: o
- * "Ler agora" de um "!" da lista "Na mesa").
+ * "Ler agora" de um "!" da lista "Na mesa"), e `ir-a-ficha` (o link de ficha de
+ * um cartão do quadro: escolher o boneco dela no mapa aberto).
  * Da mesa para o Prelúdio: `estado` (mapa, cena e pino selecionado), `pong`,
  * `abrir-verbete` (o "Abrir no Prelúdio" do mapa, com a seção do pino ligado),
  * `resposta` (ao `ir-a-mesa`), `mudou` (o Livro do mestre revelou),
@@ -118,6 +119,8 @@ export type PedidoDoPreludio =
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'cancelar-por'; readonly pedido: number }
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'ping'; readonly n: number }
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'ir-a-mesa'; readonly pedido: number; readonly alvo: LigaCena; /** A resposta do mestre ao `precisa-decidir`; ausente = ainda não perguntou. */ readonly naoSalvo?: RespostaDoNaoSalvo }
+  /** Escolhe no mapa aberto o boneco desta ficha e abre a ficha; a mesa responde com `resposta`. */
+  | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'ir-a-ficha'; readonly pedido: number; readonly ficha: LigaFicha; readonly nome: string }
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'mudou'; readonly mudanca: MudancaNoPreparo }
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'gravou'; readonly pedido: number; readonly motivo: string | null }
   /** P4: "Ler agora" de um "!" da lista "Na mesa", para todos da cena do pino. A mesa confere o pino e responde com `resposta`. */
@@ -291,6 +294,10 @@ export function lerPedidoDoPreludio(dado: unknown, sessao: string): PedidoDoPrel
       const { naoSalvo } = dado
       if (alvo === null || !numeroValido(dado.pedido) || (naoSalvo !== undefined && naoSalvo !== 'salvar' && naoSalvo !== 'descartar')) return null
       return { ...envelope, tipo: 'ir-a-mesa', pedido: dado.pedido, alvo, ...(naoSalvo === undefined ? {} : { naoSalvo }) }
+    }
+    case 'ir-a-ficha': {
+      const ficha = lerLigaFicha(dado.ficha)
+      return ficha == null || !numeroValido(dado.pedido) || !nomeValido(dado.nome, NOME_MAX) ? null : { ...envelope, tipo: 'ir-a-ficha', pedido: dado.pedido, ficha, nome: dado.nome }
     }
     case 'mudou': {
       const mudanca = lerMudanca(dado.mudanca)

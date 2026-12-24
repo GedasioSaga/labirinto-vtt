@@ -5,6 +5,7 @@ import type { Abertura, RespostaDoNaoSalvo } from '../mesa/ponte'
 import {
   lerRecadoDaMesa,
   motivoParaOFio,
+  nomeParaOFio,
   pedidoDoPreludio,
   type AbaDoVerbete,
   type AndamentoDoPor,
@@ -63,6 +64,8 @@ export interface DepsDoFio {
 export interface FioDoPreludio {
   /** O link do roteiro: a mesa leva o mapa até a cena e o pino, e responde como foi. */
   irAMesa(alvo: LigaCena, naoSalvo?: RespostaDoNaoSalvo): Promise<Abertura>
+  /** O link de ficha de um cartão: a mesa escolhe o boneco dela no mapa aberto; o que não deu aparece na faixa da mesa. */
+  irAFicha(ficha: LigaFicha, nome: string): void
   /** Esta janela gravou algo em preparo/: a mesa relê. */
   avisarMudanca(mudanca: MudancaNoPreparo): void
   /** "Pôr no mapa" (P3): a mesa espera o clique do mestre. Devolve o número do pedido. */
@@ -175,6 +178,10 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
         if (!viva && ultimoPong !== Number.NEGATIVE_INFINITY) fim({ t: 'falhou', motivo: MESA_SUMIU })
         else enviar({ tipo: 'ir-a-mesa', pedido, alvo, ...(naoSalvo === undefined ? {} : { naoSalvo }) })
       })
+    },
+    irAFicha(ficha, nome) {
+      pedidos += 1
+      enviar({ tipo: 'ir-a-ficha', pedido: pedidos, ficha, nome: nomeParaOFio(nome) })
     },
     avisarMudanca(mudanca) {
       enviar({ tipo: 'mudou', mudanca })

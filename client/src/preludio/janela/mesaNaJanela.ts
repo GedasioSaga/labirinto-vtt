@@ -90,7 +90,7 @@ function largarOAnterior(): void {
  * cena só; senão, pergunta qual. `false` = o mestre desistiu, ou o mapa não
  * abriu (o motivo já está na tela).
  */
-async function comMapaAberto(): Promise<boolean> {
+async function comMapaAberto(titulo = 'Pôr em qual mapa?', descricao = 'O mapa abre e espera o seu clique no lugar certo.'): Promise<boolean> {
   if ((useMesaNaJanela.getState().estado?.mapa ?? null) !== null) return true
   const { lugar, verbetes } = usePreludio.getState()
   const sessaoId = lugar.secao === 'sessoes' ? lugar.sessaoId : null
@@ -98,7 +98,7 @@ async function comMapaAberto(): Promise<boolean> {
   const alvo =
     cenas.length === 1
       ? { chave: cenas[0].chave, sceneId: cenas[0].sceneId }
-      : await perguntarQualMapa({ titulo: 'Pôr em qual mapa?', descricao: 'O mapa abre e espera o seu clique no lugar certo.', sessaoId })
+      : await perguntarQualMapa({ titulo, descricao, sessaoId })
   return alvo !== null && (await abrirNaMesaPeloPreludio(alvo)) === 'abriu'
 }
 
@@ -112,6 +112,15 @@ let pedidosDaTela = 0
 async function porDaTela(por: (mesa: typeof import('./porNaMesa'), pedido: number) => Promise<string | null>): Promise<void> {
   pedidosDaTela += 1
   const motivo = await por(await import('./porNaMesa'), pedidosDaTela)
+  if (motivo !== null) useToastStore.getState().push('error', motivo)
+}
+
+/** O link de ficha num cartão do quadro faz o que a dica diz: escolhe o boneco dela no mapa e abre a ficha. */
+export async function irAFicha(ficha: LigaFicha, nome: string): Promise<void> {
+  if (!(await comMapaAberto(`${nome} está em qual mapa?`, 'O mapa abre com o boneco escolhido e a ficha dele aberta.'))) return
+  if (fio !== null) return fio.irAFicha(ficha, nome)
+  const { abrirFichaNaCena } = await import('../mesa/irParaAMesa')
+  const motivo = abrirFichaNaCena({ tipo: 'ficha', ...ficha }, nome)
   if (motivo !== null) useToastStore.getState().push('error', motivo)
 }
 
