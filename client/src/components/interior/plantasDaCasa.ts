@@ -1,6 +1,7 @@
 import { comodosDaCasa } from '../../regras/interior/aplicar'
 import type { ListasDeFora } from '../../regras/interior/citados'
 import { gradeDaSala, noPoligono, type GradeDaSala } from '../../regras/interior/gradeDaSala'
+import { arestasNoVaoDasPortas } from '../../regras/interior/planta/vaoDaPorta'
 import type { EntradaDaPlanta } from '../../regras/interior/planta/gerador'
 import { opcoesDaPlanta } from '../../regras/interior/planta/limitesDaPlanta'
 import { programaDaCasa, type TipoDeCasa } from '../../regras/interior/planta/programa'
@@ -95,7 +96,7 @@ export function casaDaPlanta(map: MapData, salaId: string, fora?: ListasDeFora):
     base,
     grade,
     casas,
-    entrada: principal === undefined || lado === undefined ? null : { casa: principal.ancora, lado },
+    entrada: principal === undefined || lado === undefined ? null : { casa: principal.ancora, lado, noVao: arestasNoVaoDasPortas(grade) },
     retangular: casas > 0 && largura * altura === casas,
     grande: casas >= o.casasParaAPlanta && Math.min(largura, altura) >= o.menorLadoDaPlanta,
   }
@@ -175,10 +176,10 @@ export function novaChaveDaPlanta(salaId: string): string {
 }
 
 /**
- * A assinatura da casa como o gerador a vê (a forma, a porta da rua e o tamanho): a mesma assinatura dá as mesmas
+ * A assinatura da casa como o gerador a vê (a forma, a porta da rua, onde ela cai entre as casas e o tamanho): a mesma assinatura dá as mesmas
  * plantas. Pôr ou tirar a planta não a muda (a grade é a da casa sem a planta), então a escolha não gera de novo.
  */
 export function assinaturaDaCasa(casa: CasaDaPlanta): string {
   const { grade, entrada } = casa
-  return `${grade.colunas}x${grade.linhas}:${grade.dentro.join('')}:${entrada === null ? '-' : `${entrada.casa}${entrada.lado}`}`
+  return `${grade.colunas}x${grade.linhas}:${grade.dentro.join('')}:${entrada === null ? '-' : `${entrada.casa}${entrada.lado}:${(entrada.noVao ?? []).join(',')}`}`
 }

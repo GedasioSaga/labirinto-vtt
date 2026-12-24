@@ -13,7 +13,7 @@ import { doQuadroAoMundo, type GradeDaSala } from '../gradeDaSala'
 export type Reta = Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>
 
 /** A parede de fora pode estar a até tantas casas do contorno da sala. */
-const PAREDE_DO_CONTORNO = 0.75
+export const PAREDE_DO_CONTORNO = 0.75
 /** A ponta já passou um pouco da parede de fora: procura também isto para trás, em casas. */
 export const PASSOU_DA_PAREDE = 0.5
 /** Duas paredes coladas pela ponta não deixam um buraco na conta, em px. */
