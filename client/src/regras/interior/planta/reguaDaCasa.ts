@@ -4,7 +4,7 @@ import { arestaDaGrade, casasDaArestaNaGrade } from './arestaDaGrade'
 import { faixaDaArea, riquezaDoTamanho } from './areaDoComodo'
 import { aprovadaPeloDono, medidaDasCasas } from './casasAprovadas'
 import type { EntradaDaPlanta, GradeDaPlanta, PlantaGerada } from './gerador'
-import { quartoDeCasal, type UsoDoComodo } from './programa'
+import { casaQueOLotePede, quartoDeCasal, type UsoDoComodo } from './programa'
 
 /*
  * A RÉGUA DA CASA (24/12/2026): o que uma casa bem dividida tem, tirado de
@@ -61,7 +61,7 @@ export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
   salaDoRico: 'na casa rica, a sala do tamanho de um quarto',
   guardadaGrande: 'a biblioteca ou a adega maior que a sala ou que a cozinha',
   quartoPorQuarto: 'quarto a que só se chega por dentro de outro quarto',
-  quintalDemais: 'casa pequena com o quintal maior que ela',
+  quintalDemais: 'o quintal maior que a casa',
 }
 
 export interface FaltaDaCasa {
@@ -221,7 +221,7 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
   const quartos = fechados.filter((k) => usos[k] === 'quarto')
   if (padrao !== 'pobre' || quartos.length > N.quartoPorQuartoAte) for (const k of quartos) if (!semPassarPorQuarto.has(k)) saida.push({ regra: 'quartoPorQuarto', uso: 'quarto', numero: 0 })
   const doQuintal = areas.reduce((s, a, k) => s + (usos[k] === 'quintal' ? a : 0), 0)
-  if (planta.programa.tipo === 'umComodo' && doQuintal > total) saida.push({ regra: 'quintalDemais', uso: 'quintal', numero: doQuintal / total })
+  if (doQuintal > total && total < casaQueOLotePede(planta.programa)) saida.push({ regra: 'quintalDemais', uso: 'quintal', numero: doQuintal / total })
   return saida
 }
 

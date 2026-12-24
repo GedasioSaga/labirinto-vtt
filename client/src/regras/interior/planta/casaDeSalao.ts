@@ -1,5 +1,5 @@
 import type { ContextoDaTentativa } from './estrategias'
-import { comprimentosDe, embaralhar, lugaresNoLote, medidasDaFila, notaDosPostos, QUINTAL_DO_LADO, somaDaFila, temPortaParaOQuintal, type CasaEmFaixas, type Comprimentos } from './faixas'
+import { comprimentosDe, embaralhar, encosta, lugaresNoLote, medidasDaFila, notaDosPostos, QUINTAL_DO_LADO, somaDaFila, temPortaParaOQuintal, type CasaEmFaixas, type Comprimentos } from './faixas'
 import { ANEXOS_DE_TRABALHO, type ComodoDoPrograma, type UsoDoComodo } from './programa'
 import { comodoDeCirculacao, type ComodoPosto } from './rascunho'
 import { NUMEROS_DA_CASA } from './reguaDaCasa'
@@ -164,7 +164,7 @@ function medidas(ctx: ContextoDaTentativa, sala: ComodoDoPrograma, filas: Filas,
           if (b > 0 && !dentro(deD(b), filas.direitaAteOFundo ? h : hs)) continue
           for (let ws = Math.max(SALAO_DE, daSala[0]); ws <= Math.min(SALAO_ATE, daSala[1]); ws += 1) {
             const w = a + ws + b
-            if (w > W || !cabeNoLote(w, W)) continue
+            if (w > W || !cabeNoLote(w, W) || w * h < (ctx.casaMinima ?? 0)) continue
             const daFila = ws + (filas.esquerdaAteOFundo ? 0 : a) + (filas.direitaAteOFundo ? 0 : b) - larguraDoHall
             if (f > 0 && !dentro(deF(f), daFila)) continue
             const comprido = Math.max(ws, hs) / Math.min(ws, hs)
@@ -214,12 +214,6 @@ function porEmVolta(sala: ComodoDoPrograma, banho: ComodoDoPrograma | null, hall
     n += 1
   }
   return postos
-}
-
-const encosta = (a: Ret, b: Ret): number => {
-  const emX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)
-  const emY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
-  return emX === 0 ? emY : emY === 0 ? emX : 0
 }
 
 /** Quantos cômodos não têm a parede de uma porta com quem os pode receber: a planta com um só já não fecha. */
@@ -281,7 +275,7 @@ export function casaDeSalao(ctx: ContextoDaTentativa, comQuintal: boolean, porta
       const nota = notaDosPostos(postos, [], w * h, o, ctx.salaDoQuarto)
       if (nota === null) continue
       const total = nota + m.nota + quartosNaRua(postos) * PESO_DO_QUARTO_NA_RUA + perto
-      if (melhor === null || total < melhor.nota) melhor = { nota: total, casa: { casa, postos, passagens: [] } }
+      if ((melhor === null || total < melhor.nota) && ctx.repetida?.(casa, postos) !== true) melhor = { nota: total, casa: { casa, postos, passagens: [] } }
     }
   }
   return melhor?.casa ?? null

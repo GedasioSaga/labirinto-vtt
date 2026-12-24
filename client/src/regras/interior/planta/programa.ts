@@ -768,6 +768,34 @@ export function programaDaCasa(
     : { tipo, epoca, padrao, casas, comodos, proximos: fila, ficouDeFora, sobra }
 }
 
+/**
+ * Os anexos de trabalho que a casa ainda não tem e o terreno dela aceita, na ordem da tabela: quem vai ao fundo do quintal
+ * quando a casa não enche metade do lote (`anexoNoQuintal.ts`, 24/12/2026).
+ */
+export function anexosParaOQuintal(p: ProgramaDaCasa, opcoesParciais: OpcoesDaPlanta = {}): ComodoDoPrograma[] {
+  const opcoes = opcoesDaPlanta(opcoesParciais)
+  const riqueza = riquezaDoTamanho(p.padrao, p.casas)
+  const saida: ComodoDoPrograma[] = []
+  for (const l of PROGRAMAS[p.tipo].riquezas[p.padrao]?.crescimento ?? []) {
+    const c = ANEXOS_DE_TRABALHO.has(l.uso) ? resolver(l, p.epoca, riqueza, opcoes, true) : null
+    if (c === null || !anexoCabe([...p.comodos, ...saida], c, p.casas, opcoes)) continue
+    saida.push(...naMedidaDaSala([...p.comodos, c]).slice(-1))
+  }
+  return saida
+}
+
+/** A parte dos tetos do programa que a casa enche num terreno grande demais para ela. */
+const PARTE_DOS_TETOS = 0.67
+
+/**
+ * Quantas casas construídas o lote pede (24/12/2026, o conselho dos cômodos, item 13): metade dele, para o quintal não passar
+ * da casa. A casa pobre num terreno enorme (31x15) não tem cômodo para tanto: dela se pede que quase encha os tetos.
+ */
+export function casaQueOLotePede(p: Pick<ProgramaDaCasa, 'casas' | 'comodos'>): number {
+  const tetos = p.comodos.reduce((s, c) => s + (c.uso === 'quintal' ? 0 : c.teto), 0)
+  return Math.min(Math.ceil(p.casas / 2), Math.floor(PARTE_DOS_TETOS * tetos))
+}
+
 /** O programa com mais um cômodo, o próximo da fila (o gerador cresce quando a faixa passa dos tetos); `null` = acabou. */
 export function crescerOPrograma(p: ProgramaDaCasa, opcoesParciais: OpcoesDaPlanta = {}): ProgramaDaCasa | null {
   const opcoes = opcoesDaPlanta(opcoesParciais)
@@ -776,6 +804,14 @@ export function crescerOPrograma(p: ProgramaDaCasa, opcoesParciais: OpcoesDaPlan
   const passo = proximoPasso(p.comodos, p.proximos, p.casas, tabela, p.epoca, riquezaDoTamanho(p.padrao, p.casas), opcoes, p.semOpcionais === true)
   if (passo === null) return null
   return { ...p, comodos: passo.comodos, proximos: passo.fila, sobra: sobraDe(passo.comodos, p.tipo, p.epoca, p.padrao, p.casas, opcoes) }
+}
+
+/** O programa sem nenhum cômodo opcional (`ehOpcional`): os da base ficam de fora, e os da fila somem. */
+export function semOsOpcionais(p: ProgramaDaCasa, opcoesParciais: OpcoesDaPlanta = {}): ProgramaDaCasa {
+  const comodos = p.comodos.filter((c) => !ehOpcional(c))
+  const daBase = p.comodos.filter((c) => ehOpcional(c) && !c.doCrescimento)
+  const proximos = p.proximos.filter((c) => !ehOpcional(c))
+  return { ...p, comodos, proximos, ficouDeFora: [...p.ficouDeFora, ...daBase], semOpcionais: true, sobra: sobraDe(comodos, p.tipo, p.epoca, p.padrao, p.casas, opcoesDaPlanta(opcoesParciais)) }
 }
 
 /**
@@ -787,12 +823,7 @@ export function encolherOPrograma(p: ProgramaDaCasa, opcoesParciais: OpcoesDaPla
   const opcoes = opcoesDaPlanta(opcoesParciais)
   const sai = quemSai(p.comodos, p.proximos.some(ehOpcional), p.epoca, p.padrao, p.casas)
   if (sai === null) return null
-  if (sai === 'opcionais') {
-    const comodos = p.comodos.filter((c) => !ehOpcional(c))
-    const daBase = p.comodos.filter((c) => ehOpcional(c) && !c.doCrescimento)
-    const proximos = p.proximos.filter((c) => !ehOpcional(c))
-    return { ...p, comodos, proximos, ficouDeFora: [...p.ficouDeFora, ...daBase], semOpcionais: true, sobra: sobraDe(comodos, p.tipo, p.epoca, p.padrao, p.casas, opcoes) }
-  }
+  if (sai === 'opcionais') return semOsOpcionais(p, opcoesParciais)
   const fora = p.comodos[sai.k]
   const comodos = p.comodos.filter((_, i) => i !== sai.k)
   const proximos = fora.doCrescimento ? [fora, ...p.proximos] : p.proximos

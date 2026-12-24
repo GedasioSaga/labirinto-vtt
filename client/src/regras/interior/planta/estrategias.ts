@@ -1,12 +1,13 @@
 import { larguraDoCorredorEm } from './larguraDoCorredor'
 import type { PadraoDaZona } from '../../../types/mapa/epoca'
 import type { OpcoesResolvidas } from './limitesDaPlanta'
-import { areaMinima, type ComodoDoPrograma } from './programa'
+import { ANEXOS_NO_QUINTAL, anexosNoQuintal } from './anexoNoQuintal'
+import { ANEXOS_DE_TRABALHO, areaMinima, type ComodoDoPrograma } from './programa'
 import { arestaFundo, comodoDeCirculacao, montarRascunho, type ComodoPosto, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
 import { trocarParaOAcesso } from './troca'
 import { NUMEROS_DA_CASA } from './reguaDaCasa'
 import { casaDeSalao } from './casaDeSalao'
-import { casaEmFaixas, type JeitoDaCasa } from './faixas'
+import { casaEmFaixas, type CasaEmFaixas, type JeitoDaCasa } from './faixas'
 import { alvosNaArea, area, cabeNoRet, faixaDoComprimento, treemap, type Ancora, type ItemDaArea, type ItemDoTreemap, type Ret } from './treemap'
 
 /*
@@ -53,6 +54,12 @@ export interface ContextoDaTentativa {
   readonly salaDoQuarto?: number
   /** `false` = nenhum quarto só por dentro de outro (item 13 do conselho); ausente = como a tabela de acesso deixa. */
   readonly quartoPorQuarto?: boolean
+  /** A casa ocupa pelo menos tantas casas do lote, para o quintal não ser maior que ela; ausente = qualquer tamanho. */
+  readonly casaMinima?: number
+  /** Os anexos de trabalho que podem ir a um canto do fundo do quintal (`anexoNoQuintal.ts`) para a casa chegar a `casaMinima`. */
+  readonly anexos?: readonly ComodoDoPrograma[]
+  /** A tela já tem esta casa (`casa` no lote e os cômodos no quadro dela): o sorteio procura outra. */
+  readonly repetida?: (casa: Ret, postos: readonly ComodoPosto[]) => boolean
 }
 
 interface Regiao {
@@ -540,14 +547,28 @@ function encherOMolde(molde: Molde, ctx: ContextoDaTentativa): ComodoPosto[] | n
 export function tentarEmFaixas(estrategia: EstrategiaDaPlanta, lote: ContextoDaTentativa, quintal?: (casas: number) => ComodoDoPrograma | null): Rascunho | null {
   const { W, H, opcoes: o } = lote
   const porta = trechoDaPorta(o)
-  const semLavabo = { ...lote, comodos: lote.comodos.filter((c) => c.uso !== 'lavabo') }
+  const anexos = lote.anexos ?? []
+  // O que os anexos do quintal podem somar sai do mínimo da casa.
+  const noQuintal = anexos.slice(0, ANEXOS_NO_QUINTAL).reduce((s, c) => s + c.teto, 0)
+  const casaMinima = lote.casaMinima === undefined ? undefined : lote.casaMinima - noQuintal
+  const semLavabo = { ...lote, casaMinima, comodos: lote.comodos.filter((c) => c.uso !== 'lavabo') }
   const feita = estrategia === 'salao' ? casaDeSalao(semLavabo, quintal !== undefined, porta) : casaEmFaixas(estrategia, semLavabo, quintal !== undefined, porta)
   if (feita === null) return null
-  const sobra = W * H - area(feita.casa)
+  const postos = lote.casaMinima === undefined ? [] : anexosDaCasa(lote, feita, estrategia, anexos, lote.casaMinima, porta)
+  if (postos === null) return null
+  const sobra = W * H - area(feita.casa) - postos.reduce((s, p) => s + area(p.partes[0]), 0)
   const comodo = sobra === 0 ? null : (quintal?.(sobra) ?? null)
   if (sobra > 0 && comodo === null) return null
-  const r = comodo === null ? montarRascunho(W, H, estrategia, lote.ex, feita.postos, feita.passagens) : noLote(lote, { comodo, casa: feita.casa }, estrategia, feita.postos, feita.passagens)
+  const r = comodo === null ? montarRascunho(W, H, estrategia, lote.ex, feita.postos, feita.passagens) : noLote(lote, { comodo, casa: feita.casa }, estrategia, feita.postos, feita.passagens, postos)
   return r === null ? null : trocarParaOAcesso(r, o, lote.padrao, porta)
+}
+
+/** Os anexos do quintal desta casa em faixas, no quadro do lote; `null` = a casa ficou pequena para o lote e eles não cabem. */
+function anexosDaCasa(lote: ContextoDaTentativa, { casa, postos }: CasaEmFaixas, estrategia: EstrategiaDaPlanta, anexos: readonly ComodoDoPrograma[], casaMinima: number, porta: number): ComodoPosto[] | null {
+  const abre = (c: ComodoDoPrograma): boolean => c.uso === 'cozinha' || c.uso === 'loja' || ANEXOS_DE_TRABALHO.has(c.uso) || (c.uso === 'salaDeEstar' && estrategia === 'salao')
+  const daPorta = postos.filter((p) => abre(p.comodo)).map((p) => ({ ...p.partes[0], x: p.partes[0].x + casa.x }))
+  const sala = postos.find((p) => p.comodo.uso === 'salaDeEstar')
+  return anexosNoQuintal({ W: lote.W, H: lote.H, casa }, anexos, casaMinima, sala === undefined ? 0 : area(sala.partes[0]), daPorta, porta, lote.opcoes.proporcaoMaxima, lote.sorte)
 }
 
 /** Uma tentativa da estratégia: o rascunho inteiro, ou `null` (quem chama tenta outra sorte). */
@@ -591,20 +612,34 @@ function circulacaoNoQuintal(m: Molde, casa: Ret, lote: { readonly W: number; re
 }
 
 /** A casa gerada no retângulo dela, posta no lote com o quintal no resto (o fundo de parede a parede e os lados). */
-function noLote(lote: ContextoDaTentativa, quintal: NonNullable<ContextoDaTentativa['quintal']>, estrategia: EstrategiaDaPlanta, postos: readonly ComodoPosto[], passagens: readonly number[]): Rascunho | null {
+function noLote(lote: ContextoDaTentativa, quintal: NonNullable<ContextoDaTentativa['quintal']>, estrategia: EstrategiaDaPlanta, postos: readonly ComodoPosto[], passagens: readonly number[], anexos: readonly ComodoPosto[] = []): Rascunho | null {
   const { W, H } = lote
   const { casa, comodo } = quintal
-  const partes = [
+  const inteiras = [
     { x: 0, y: casa.h, w: W, h: H - casa.h },
     { x: 0, y: 0, w: casa.x, h: casa.h },
     { x: casa.x + casa.w, y: 0, w: W - casa.x - casa.w, h: casa.h },
   ].filter((q) => area(q) > 0)
+  const partes = anexos.reduce((ps, a) => ps.flatMap((q) => semORet(q, a.partes[0])), inteiras)
   const doLote = postos.map((p) => ({ comodo: p.comodo, partes: p.partes.map((q) => ({ ...q, x: q.x + casa.x })) }))
   const chaves = passagens.map((chave) => {
     const i = chave >> 1
     return 2 * (Math.floor(i / casa.w) * W + (i % casa.w) + casa.x) + (chave & 1)
   })
-  return montarRascunho(W, H, estrategia, lote.ex, [...doLote, { comodo, partes }], chaves)
+  return montarRascunho(W, H, estrategia, lote.ex, [...doLote, ...anexos, { comodo, partes }], chaves)
+}
+
+/** O que sobra do retângulo `q` sem `a`, em retângulos: as faixas de cima e de baixo de fora a fora, e os lados. */
+function semORet(q: Ret, a: Ret): Ret[] {
+  const [x1, x2] = [Math.max(q.x, a.x), Math.min(q.x + q.w, a.x + a.w)]
+  const [y1, y2] = [Math.max(q.y, a.y), Math.min(q.y + q.h, a.y + a.h)]
+  if (x1 >= x2 || y1 >= y2) return [q]
+  return [
+    { x: q.x, y: q.y, w: q.w, h: y1 - q.y },
+    { x: q.x, y: y2, w: q.w, h: q.y + q.h - y2 },
+    { x: q.x, y: y1, w: x1 - q.x, h: y2 - y1 },
+    { x: x2, y: y1, w: q.x + q.w - x2, h: y2 - y1 },
+  ].filter((r) => area(r) > 0)
 }
 
 /** Os moldes de uma tentativa: os de melhor nota e alguns sorteados entre os outros. */
