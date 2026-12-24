@@ -108,6 +108,7 @@ it('outro mapa com trabalho não salvo: nada muda sem a resposta, "salvar" grava
   let grava = true
   const ponte = {
     noEditor: () => true,
+    salaAberta: () => false,
     caminhoAberto: () => 'C:/appdata/maps/map_torre/map.json',
     comTrabalhoNaoSalvo: () => 'Torre',
     salvar: async () => {

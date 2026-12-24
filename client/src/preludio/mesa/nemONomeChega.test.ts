@@ -8,8 +8,6 @@
  * Nasceu um caminho novo? O teste cai até alguém ensinar a ele como exercitá-lo (`COMO_POR`, `VALORES`, `CORPO_PROPRIO`),
  * ou escrever por que ele não carrega nada do Prelúdio. Dados inventados (repositório público).
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { beforeAll, expect, it, vi } from 'vitest'
 import { applyItemChange, type ItemChange } from '../../lib/items'
 import { createEmptyMap } from '../../lib/mapFactory'
@@ -20,8 +18,10 @@ import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, reveladoVazio }
 import type { TipoDeVerbete, Verbete } from '../../lib/preparo/tipos'
 import { createHostSession } from '../../net/hostSession'
 import { parsePlayerMessage } from '../../net/protocol'
+import fonteDoLeitorDoJogador from '../../net/protocolo/leitorDoJogador.ts?raw'
 import type { MapData, Pin, Token } from '../../types/map'
 import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
+import fonteDoProtocolo from '../janela/protocolo.ts?raw'
 
 vi.mock('../midia', () => ({ prepararMidia: vi.fn(async () => null), urlDaMidia: () => null }))
 const mapasFeitos = vi.hoisted(() => [] as unknown[])
@@ -49,7 +49,6 @@ const { contarMapaNaTela } = await import('./mapaNaTela')
 /** Uma sala por caminho, umas 260: folgado para a máquina cheia. */
 const PRAZO_MS = 60_000
 
-const fonteDoCodigo = (caminho: string) => readFileSync(resolve(process.cwd(), 'src', caminho), 'utf8')
 /** Os textos entre aspas simples de `trecho`. */
 const entreAspas = (trecho: string | undefined) => [...(trecho ?? '').matchAll(/'([^']+)'/g)].map((um) => um[1] ?? '')
 
@@ -134,7 +133,7 @@ beforeAll(async () => {
 })
 
 it('os jeitos de pôr na mesa são os do código', () => {
-  const protocolo = fonteDoCodigo('preludio/janela/protocolo.ts')
+  const protocolo = fonteDoProtocolo
   const uniao = (nome: string) => entreAspas(new RegExp(`export type ${nome} = ([^\\n]+)`).exec(protocolo)?.[1])
   expect(Object.keys(COMO_POR).sort()).toEqual([...uniao('ComoVaiAoMapa'), ...uniao('TipoParaOMapa')].sort())
   const pedidos = [...protocolo.matchAll(/readonly de: 'preludio';.*?readonly tipo: '([^']+)'/g)].map((um) => um[1])
@@ -347,7 +346,7 @@ const SEM_PRELUDIO: Readonly<Record<string, readonly string[]>> = {
 const semPreludio = new Set(Object.values(SEM_PRELUDIO).flat())
 
 it('nada do que um jogador pede leva a isca, nem quando o mestre aprova', () => {
-  const tipos = [...new Set([...fonteDoCodigo('net/protocolo/leitorDoJogador.ts').matchAll(/case '([^']+)'/g)].map((um) => um[1] ?? ''))]
+  const tipos = [...new Set([...fonteDoLeitorDoJogador.matchAll(/case '([^']+)'/g)].map((um) => um[1] ?? ''))]
   const vazou: string[] = []
   const semCorpo: string[] = []
   for (const type of tipos) {

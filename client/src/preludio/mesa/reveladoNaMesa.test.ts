@@ -39,7 +39,7 @@ const PINOS: Pin[] = [
 const mapaDeAntes = (): MapData => ({
   ...createEmptyMap('m', 'M', 10, 10, 50),
   pins: PINOS,
-  regions: [{ id: 'r', secret: true, points: [{ x: 200, y: 0 }, { x: 250, y: 0 }, { x: 250, y: 50 }, { x: 200, y: 50 }] }],
+  regions: [{ id: 'r', tag: '', fillColor: '#3a3a3a', fillPattern: 'solid', data: {}, secret: true, points: [{ x: 200, y: 0 }, { x: 250, y: 0 }, { x: 250, y: 50 }, { x: 200, y: 50 }] }],
 })
 const pinos = () => new Map(useMapStore.getState().map.pins.map((um) => [um.id, um]))
 const aviso = () => useToastStore.getState().toasts.find((um) => um.text.includes('oculto'))
