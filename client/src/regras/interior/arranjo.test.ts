@@ -489,6 +489,9 @@ function medirAnexo(semente: number, modelo: ModeloDeInterior, m: MedidaDoAnexo)
   }
 }
 
+/** Os prazos, em ms: com a máquina cheia (24/12/2026) o teste 1 levou 160 s e o teste 2, de 5 a 8 s. */
+const PRAZO = { teste1: 300_000, teste2: 60_000 } as const
+
 describe('arranjo dos interiores (I1 e I2, os 15 modelos com os anexos do P4b)', () => {
   it('teste 1, nunca bloqueia porta: 200 sementes, 15 modelos nas 2 épocas e 3 padrões, salas de 3x3 a 20x20 e em L, de 1 a 4 portas; a Casa inteira em salas de 96 casas para cima; e os 3 anexos na sala que a planta dá a eles', () => {
     const total: Defeitos = { fora: 0, sobreposta: 0, chaoSobMovel: 0, naFaixa: 0, portaSemCaminho: 0, semChegada: 0 }
@@ -569,7 +572,7 @@ describe('arranjo dos interiores (I1 e I2, os 15 modelos com os anexos do P4b)',
     expect(enc.camasNaParede / enc.camas, 'todas as camas, com a fila da sala grande').toBeGreaterThanOrEqual(0.82)
     expect(enc.banhosNoCanto / enc.banhos, foraDoLugar.join(' | ')).toBeGreaterThanOrEqual(0.9)
     expect(enc.cozinhasEmLinha / enc.cozinhas, foraDoLugar.join(' | ')).toBeGreaterThanOrEqual(0.99)
-  }, 60_000)
+  }, PRAZO.teste1)
 
   it('teste 2, cabe de 3x3 a 20x20: a principal sai ou é nomeada em faltou; mesma semente, mesmo arranjo; 20x20 em até 50 ms', () => {
     const salas = [
@@ -606,7 +609,7 @@ describe('arranjo dos interiores (I1 e I2, os 15 modelos com os anexos do P4b)',
     const mediana = tempos[Math.floor(tempos.length / 2)]
     console.info(`20x20: mediana ${mediana.toFixed(1)} ms, pior ${tempos[tempos.length - 1].toFixed(1)} ms`)
     expect(mediana).toBeLessThanOrEqual(50)
-  })
+  }, PRAZO.teste2)
 
   it('cada variante tem a sua peça principal na sala ideal, sem defeito', () => {
     const erros: string[] = []
