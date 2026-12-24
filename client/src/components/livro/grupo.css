@@ -46,8 +46,8 @@
 .gr-grupo-cena__corpo { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 200ms var(--lb-gr-ease-drawer); }
 .gr-grupo-cena[data-recolhida] .gr-grupo-cena__corpo { grid-template-rows: 0fr; transition-duration: 150ms; }
 .gr-grupo-cena__corpo[data-instant] { transition: none; }
-/* `clip` com margem: o anel de foco da linha não é cortado na borda do grupo */
-.gr-grupo-cena__dentro { min-height: 0; overflow: clip; overflow-clip-margin: 4px; }
+/* `clip` com margem: o anel de foco da linha não é cortado na borda do grupo. Largura mínima zero, que o `clip` não dá: sem ela, um nome comprido alargava a lista e o fim da linha ia para baixo da lombada. */
+.gr-grupo-cena__dentro { min-width: 0; min-height: 0; overflow: clip; overflow-clip-margin: 4px; }
 
 .gr-lista { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 
@@ -91,8 +91,12 @@
 .gr-jogador__rapidas { display: flex; flex: none; gap: 0; opacity: 0.85; }
 .gr-jogador__rapidas .gr-bt[aria-expanded='true'] { opacity: 1; background: var(--lb-color-brass-soft); color: var(--lb-color-brass-bright); }
 
-/* os selos não encolhem: o nome corta antes deles, que são o que pede atenção */
-.gr-selos { display: flex; flex: none; gap: 4px; }
+/* Os selos têm a linha deles, embaixo do nome: ao lado, na página estreita, "congelado" e "seguindo" não deixavam lugar para o nome. O recuo é a bola (28) e o vão (9). */
+.gr-jogador__abrir:has(> .gr-selos) { flex-wrap: wrap; row-gap: 3px; }
+/* Os dois botões do lado ficam na altura do nome, como nas linhas sem selo. */
+.gr-jogador__linha:has(.gr-selos) { align-items: flex-start; }
+.gr-selos { display: flex; flex-wrap: wrap; flex: none; gap: 4px; }
+.gr-jogador__abrir > .gr-selos { order: 1; flex-basis: 100%; padding-left: 37px; }
 .gr-selo { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: var(--lb-radius-full); font-size: var(--lb-font-size-xs); line-height: 1.4; white-space: nowrap; }
 .gr-selo--pede { background: var(--lb-color-brass-soft); color: var(--lb-color-brass-bright); }
 .gr-selo--fora { color: var(--lb-color-parchment-faint); box-shadow: inset 0 0 0 1px var(--lb-gr-filete); }

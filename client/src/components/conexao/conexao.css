@@ -1,0 +1,42 @@
+/*
+ * A CONEXÃO DO JOGADOR na linha do Grupo (22/12/2026, item 38): as barras de sinal em cima dos ms, nas duas alturas do nome
+ * e do personagem. Lado a lado, sobravam 67 px para o nome na página estreita. A cor é a da faixa. O número troca a cada
+ * dois segundos e nada anda com ele: algarismos da mesma largura e um tamanho mínimo.
+ */
+.lb-conexao {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 5px;
+  color: var(--lb-color-online);
+  transition: opacity 160ms ease, color 160ms ease;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+.lb-conexao[data-faixa='media'] { color: var(--lb-color-brass); }
+.lb-conexao[data-faixa='ruim'] { color: var(--lb-color-ember); }
+
+.lb-conexao__barras { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+.lb-conexao__barras > i { width: 2.5px; border-radius: 1px; background: currentColor; }
+.lb-conexao__barras > i:nth-child(1) { height: 4px; }
+.lb-conexao__barras > i:nth-child(2) { height: 7px; }
+.lb-conexao__barras > i:nth-child(3) { height: 10px; }
+.lb-conexao[data-faixa='media'] .lb-conexao__barras > i:nth-child(3),
+.lb-conexao[data-faixa='ruim'] .lb-conexao__barras > i:nth-child(n + 2) { opacity: 0.28; }
+
+.lb-conexao__tempo {
+  min-width: 36px;
+  font: 500 var(--lb-font-size-xs)/1 var(--lb-font-utility);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* As barras já dizem que ele está na mesa: o ponto de presença ao lado seria a mesma coisa duas vezes. */
+.lb-conexao + .gr-ponto { display: none; }
+
+/* A chave no fim do Grupo, com o mesmo fio da névoa da mesa. */
+.lb-conexao-chave { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--lb-gr-filete-forte); }

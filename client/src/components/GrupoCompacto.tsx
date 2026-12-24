@@ -59,7 +59,7 @@ import { Botao } from './grimorio/Botao'
 import { CampoSeg } from './grimorio/CampoSeg'
 import { IconeDoLivro, type NomeDoIcone } from './livro/icones'
 import { VidaNaLinhaDoGrupo } from './VidaNaLinhaDoGrupo'
-import { SeloDaConexao } from './conexao/SeloDaConexao'
+import { ConexaoNaFicha, MostrarAConexao, SeloDaConexao } from './conexao/SeloDaConexao'
 import { NevoaDaMesa, type NevoaDaMesaProps } from './nevoa/NevoaDaMesa'
 import { ReiniciarNevoa } from './nevoa/ReiniciarNevoa'
 import './livro/grupo.css'
@@ -278,6 +278,7 @@ function CartaoChegando({ player, admin }: { player: PlayerInfo; admin: PlayerAd
             aguardando
           </span>
         </span>
+        <SeloDaConexao playerId={player.playerId} />
       </div>
       <div className="gr-chegando__corpo">
         <TokenChips player={player} tokens={admin.tokens} onUnassign={admin.onUnassign} />
@@ -538,6 +539,7 @@ function FichaDoJogador(props: FichaDoJogadorProps) {
   const ativa = abas.includes(aba) ? aba : abas[0]
   return (
     <>
+      <ConexaoNaFicha playerId={player.playerId} />
       {member !== undefined && <PartyAwayTokens member={member} onBring={party?.onBring} />}
       {member !== undefined && <PartyDestinationMark member={member} onViewDestination={party?.onViewDestination} />}
       {player.borrowedFrom !== undefined && <p className="gr-nota">Jogando também a ficha de {player.borrowedFrom.join(', ')}.</p>}
@@ -971,6 +973,7 @@ export function GrupoCompacto({
       )}
       {nevoa !== undefined && <NevoaDaMesa {...nevoa} />}
       {players.length > 0 && party?.congelar !== undefined && <CongelarAMesa {...party.congelar} />}
+      {players.length > 0 && <MostrarAConexao />}
     </section>
   )
 }
