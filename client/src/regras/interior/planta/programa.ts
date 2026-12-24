@@ -352,6 +352,7 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
       },
     },
   },
+  // O apartamento é um andar de prédio: nunca tem quintal. Até que tamanho ele serve: `CASAS_DO_APARTAMENTO` (`tipoDaCasa.ts`).
   apartamento: {
     epocas: ['moderno'],
     riquezas: {
@@ -367,7 +368,6 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
           linha('lavabo', 'lavabo', 'lavabo', 'banheiro', undefined, 'banheiroEmLinha'),
           linha('deposito', 'garagem', 'deposito', 'deposito', undefined, 'garagem'),
         ],
-        quintalNaSobra: true,
       },
       medio: {
         base: [
@@ -382,7 +382,6 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
           linha('lavabo', 'lavabo', 'lavabo', 'banheiro', undefined, 'banheiroEmLinha'),
           linha('deposito', 'garagem', 'deposito', 'deposito', undefined, 'garagem'),
         ],
-        quintalNaSobra: true,
       },
       rico: {
         base: [
@@ -397,7 +396,9 @@ export const PROGRAMAS: Readonly<Record<TipoDeCasa, TabelaDoTipo>> = {
           linha('lavabo', 'lavabo', 'lavabo', 'banheiro', undefined, 'banheiroEmLinha'),
           linha('deposito', 'garagem', 'deposito', 'deposito', undefined, 'garagem'),
         ],
-        quintalNaSobra: true,
+        quartoAMais: QUARTO_A_MAIS,
+        quartosAte: QUARTOS_DA_FAMILIA,
+        privadosNaSobra: PRIVADOS_NA_SOBRA,
       },
     },
   },

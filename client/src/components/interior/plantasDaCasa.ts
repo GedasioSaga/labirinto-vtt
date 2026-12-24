@@ -2,9 +2,9 @@ import { comodosDaCasa } from '../../regras/interior/aplicar'
 import type { ListasDeFora } from '../../regras/interior/citados'
 import { gradeDaSala, noPoligono, type GradeDaSala } from '../../regras/interior/gradeDaSala'
 import { arestasDasPortas } from '../../regras/interior/planta/vaoDaPorta'
-import type { EntradaDaPlanta } from '../../regras/interior/planta/gerador'
+import type { EntradaDaPlanta, PlantaGerada } from '../../regras/interior/planta/gerador'
 import { opcoesDaPlanta } from '../../regras/interior/planta/limitesDaPlanta'
-import { programaDaCasa, type TipoDeCasa } from '../../regras/interior/planta/programa'
+import { programaDaCasa, type TipoDeCasa, type UsoDoComodo } from '../../regras/interior/planta/programa'
 import { ladoDaPorta, portaPrincipal } from '../../regras/interior/zonas'
 import { casaSemAPlanta } from '../../stores/mapa/plantaNaCasa'
 import type { MapData, Region, Wall } from '../../types/map'
@@ -148,7 +148,8 @@ export function motivoDaCasa(map: Pick<MapData, 'regions' | 'walls' | 'grid'>, s
   if (!casa.retangular) return 'naoRetangular'
   if (casa.entrada === null) return 'semEntrada'
   const programa = programaDaEscolha(casa, escolha)
-  if (programa !== null && programa.comodos.length <= 1) return 'pequena'
+  // A casa pequena é um cômodo só de propósito.
+  if (programa !== null && programa.comodos.length <= 1 && escolha.tipo !== 'umComodo') return 'pequena'
   // Na casa já dividida, a parede que o mestre pôs a mais não some com as opções: a tela diz que ela fica (o conselho, 24/12/2026).
   if (sala.planta === undefined && temParedeDoMestre(map, sala)) return 'paredesDeDentro'
   return null
@@ -186,3 +187,15 @@ export function assinaturaDaCasa(casa: CasaDaPlanta): string {
   const { grade, entrada } = casa
   return `${grade.colunas}x${grade.linhas}:${grade.dentro.join('')}:${entrada === null ? '-' : `${entrada.casa}${entrada.lado}:${(entrada.noVao ?? []).join(',')}`}`
 }
+
+/** Os cômodos do tipo de casa que não couberam nesta planta: os da base dele que ela não tem nenhum. */
+export function naoCoube(planta: PlantaGerada, casa: Pick<CasaDaPlanta, 'casas'>, escolha: EscolhaDaPlanta): UsoDoComodo[] {
+  const programa = programaDaEscolha(casa, escolha)
+  // A sala e a cozinha num cômodo só são o jeito da casa pequena, e não falta.
+  if (programa === null || planta.programa.tipo === 'umComodo') return []
+  const tem = new Set<UsoDoComodo>(planta.comodos.map((c) => c.comodo.uso))
+  const pedidos = [...programa.comodos, ...programa.ficouDeFora].map((c) => c.uso)
+  return [...new Set(pedidos)].filter((uso) => !tem.has(uso) && !ehPassagemOuQuintal(uso))
+}
+
+const ehPassagemOuQuintal = (uso: UsoDoComodo): boolean => uso === 'hall' || uso === 'corredor' || uso === 'quintal'

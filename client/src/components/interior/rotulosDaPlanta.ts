@@ -7,7 +7,9 @@ import type { RecusaDaPlanta } from '../../regras/interior/planta/gerador'
 import { quantasMudancas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
 import type { TipoDeCasa, UsoDoComodo } from '../../regras/interior/planta/programa'
 import type { PlantaTirada, RecusaDaPlantaNaCasa } from '../../stores/mapa/plantaNaCasa'
+import type { TipoParado } from '../../regras/interior/planta/tipoDaCasa'
 import type { MotivoDoBotao } from './plantasDaCasa'
+import { NOME_DA_EPOCA, NOME_DO_PADRAO } from './rotulosDoInterior'
 
 // Os nomes exatos que a jornada (`e2e/planta-jornada.spec.ts`) clica: não mude sem ela.
 export const DIVIDIR = 'Dividir em cômodos'
@@ -43,20 +45,39 @@ export const VALE_PARA_A_CASA = 'Som, segredo e gente valem para a casa inteira.
 export const MOBILIAR_PARADO = 'Esta casa está dividida: Mobiliar tiraria os móveis de todos os cômodos. Troque os móveis de cada cômodo ou tire a planta.'
 export const DICA_ABERTA = 'Clique numa planta: a casa ganha paredes, portas e móveis. Clicar noutra troca as paredes.'
 export const ROTULO_DO_TIPO = 'Tipo de casa'
-export const DICA_DO_TIPO = 'Os outros tipos de casa chegam depois.'
 export const NOME_DO_TIPO: Readonly<Record<TipoDeCasa, string>> = {
   familia: 'Casa de família',
-  umComodo: 'Casa de um cômodo só',
+  umComodo: 'Casa pequena',
   mercador: 'Casa do mercador',
   senhor: 'Casa do senhor',
   apartamento: 'Apartamento',
 }
+
+/** O que cada tipo põe na casa, embaixo dos botões. */
+export const O_QUE_TEM: Readonly<Record<TipoDeCasa, string>> = {
+  familia: 'Sala, cozinha e quartos, do tamanho da casa.',
+  umComodo: 'Um cômodo só: a cama, a mesa e o fogo juntos.',
+  mercador: 'A loja na rua, o depósito atrás dela e a família ao lado.',
+  senhor: 'Salão, muitos quartos e os cômodos dos criados.',
+  apartamento: 'Um andar de prédio, sem quintal.',
+}
+/** Por que o botão do tipo está parado: "Casa do senhor: só na casa rica." */
+export function textoDoTipoParado(tipo: TipoDeCasa, parado: TipoParado): string {
+  const nome = NOME_DO_TIPO[tipo]
+  if (parado.motivo === 'epoca') return `${nome}: só no ${NOME_DA_EPOCA[parado.so]}.`
+  if (parado.motivo === 'riqueza') return `${nome}: só no padrão ${listaEmFrase(parado.so.map((p) => NOME_DO_PADRAO[p]))}.`
+  return `${nome}: só em casa de até ${parado.ate} quadrados.`
+}
+/** "Não coube: sala de jantar." no cartão da planta. */
+export const textoDoQueNaoCoube = (usos: readonly UsoDoComodo[]): string => `Não coube: ${listaDosComodos(usos)}`
 
 /** As portas de dentro (24/12/2026): a chave da próxima planta e da posta, e o botão da casa que já tem portas abertas. */
 export const PORTAS_ABERTAS = 'Sala, cozinha e corredor de porta aberta'
 export const DICA_DAS_PORTAS = 'Quarto, banheiro, despensa e o resto nascem de porta fechada. Desligada, todas as portas começam fechadas.'
 export const PORTAO_DO_QUINTAL = 'Portão no muro do quintal'
 export const DICA_DO_PORTAO = 'Só nas plantas com quintal: a carroça e a lenha entram por fora da casa.'
+export const CHAO_POR_COMODO = 'Chão por cômodo'
+export const DICA_DO_CHAO = 'Lajota na cozinha e no banheiro; mármore no banheiro da casa rica. O resto fica com o chão da casa.'
 export const FECHAR_AS_PORTAS = 'Fechar as portas de dentro'
 
 /** A casa já dividida com parede que não chega na de fora, ou que passa dela (`ParedesQueNaoFecham.tsx`). */

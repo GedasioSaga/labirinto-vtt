@@ -1,6 +1,6 @@
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { opcoesDaPlanta, type OpcoesDaPlanta } from './limitesDaPlanta'
-import { serveOTipo, TIPOS_DE_CASA, type TipoDeCasa } from './programa'
+import { PROGRAMAS, serveOTipo, TIPOS_DE_CASA, type TipoDeCasa } from './programa'
 
 /*
  * O TIPO DA CASA (§2.2, fim): o sugerido da tela hoje e o da zona na V4. `uso` é texto opcional até o tipo de uso da
@@ -11,6 +11,25 @@ import { serveOTipo, TIPOS_DE_CASA, type TipoDeCasa } from './programa'
 export function tiposQueServem(epoca: Epoca, padrao: PadraoDaZona, casas: number, opcoes: OpcoesDaPlanta = {}): TipoDeCasa[] {
   const limite = opcoesDaPlanta(opcoes).casasDoUmComodo
   return TIPOS_DE_CASA.filter((t) => serveOTipo(t, epoca, padrao) && (t !== 'umComodo' || casas <= limite))
+}
+
+/**
+ * A maior casa que vira apartamento, em casas da grade: sem quintal, o que passa dos cômodos dele não tem para onde ir.
+ * Medido nas casas de 8x8 a 18x14 (24/12/2026): até aqui quase toda planta sai sem falta; acima, o corredor vira túnel ou
+ * nenhuma fecha.
+ */
+const CASAS_DO_APARTAMENTO: Readonly<Record<PadraoDaZona, number>> = { pobre: 100, medio: 110, rico: 156 }
+
+/** Por que o tipo não serve aqui; `ate` = a maior casa, em casas da grade, em que ele cabe. */
+export type TipoParado = { readonly motivo: 'epoca'; readonly so: Epoca } | { readonly motivo: 'riqueza'; readonly so: readonly PadraoDaZona[] } | { readonly motivo: 'grande'; readonly ate: number }
+
+/** `null` = o tipo serve a esta época, riqueza e tamanho. A época responde antes da riqueza, e a riqueza antes do tamanho. */
+export function porQueNaoServe(tipo: TipoDeCasa, epoca: Epoca, padrao: PadraoDaZona, casas: number, opcoes: OpcoesDaPlanta = {}): TipoParado | null {
+  const { epocas, riquezas } = PROGRAMAS[tipo]
+  if (!epocas.includes(epoca)) return { motivo: 'epoca', so: epocas[0] }
+  if (riquezas[padrao] === undefined) return { motivo: 'riqueza', so: (['pobre', 'medio', 'rico'] as const).filter((p) => riquezas[p] !== undefined) }
+  const ate = tipo === 'umComodo' ? opcoesDaPlanta(opcoes).casasDoUmComodo : tipo === 'apartamento' ? CASAS_DO_APARTAMENTO[padrao] : Number.POSITIVE_INFINITY
+  return casas > ate ? { motivo: 'grande', ate } : null
 }
 
 /** O uso que pede a Casa do mercador: `comercio`, ou um texto (o nome da sala) que diz loja. */

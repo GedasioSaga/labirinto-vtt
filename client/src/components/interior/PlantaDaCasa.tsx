@@ -5,7 +5,8 @@ import { oQueATrocaDesfaz, plantaNaVez } from '../../stores/mapa/plantaNaCasa'
 import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
 import { casaDividida } from '../../regras/interior/planta/casaDividida'
 import { quantasMudancas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
-import type { TipoDeCasa } from '../../regras/interior/planta/programa'
+import { TIPOS_DE_CASA, type TipoDeCasa, type UsoDoComodo } from '../../regras/interior/planta/programa'
+import { porQueNaoServe } from '../../regras/interior/planta/tipoDaCasa'
 import { useMapStore } from '../../stores/mapStore'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { MotivoDeEstarParado } from '../controleParado/ControleParado'
@@ -18,9 +19,10 @@ import { escolhaLembrada, lembrarEscolha } from './escolhaLembrada'
 import { LegendaDaMiniatura, MiniaturaDoArranjo } from './MiniaturaDoArranjo'
 import { ParedesQueNaoFecham } from './ParedesQueNaoFecham'
 import { reconhecerAPlanta } from './plantaReconhecida'
-import { casaTemPlanta, motivoDaCasa, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, temParedeDoMestre, type EscolhaDaPlanta } from './plantasDaCasa'
+import { casaDaPlanta, casaTemPlanta, motivoDaCasa, naoCoube, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, temParedeDoMestre, type EscolhaDaPlanta } from './plantasDaCasa'
 import * as P from './rotulosDaPlanta'
 import * as R from './rotulosDoInterior'
+import { TiposDeCasa } from './TiposDeCasa'
 import { TrocarDePlanta } from './TrocarDePlanta'
 import { cancelar, quandoOcioso } from './useMiniaturas'
 import { mobiliarEmFatias, usePlantasDaCasa } from './usePlantasDaCasa'
@@ -65,8 +67,8 @@ interface Props {
   onFechar: () => void
 }
 
-/** O tipo da tela no P7a: só a Casa de família (os outros 4 entram no P7b). */
-const TIPOS_DA_TELA: readonly TipoDeCasa[] = ['familia']
+/** O tipo que abre, sempre. */
+const TIPO_QUE_ABRE: TipoDeCasa = 'familia'
 const PRIMEIRA_VEZ = 1
 
 export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props) {
@@ -74,12 +76,17 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
   const [gravada] = useState(() => useMapStore.getState().map.regions.find((r) => r.id === salaId)?.planta)
   const [epoca, setEpoca] = useState<Epoca>(() => gravada?.epoca ?? escolhaLembrada().epoca)
   const [padrao, setPadrao] = useState<PadraoDaZona>(() => gravada?.padrao ?? escolhaLembrada().padrao)
-  const [tipo] = useState<TipoDeCasa>(TIPOS_DA_TELA[0])
+  const [pedido, setPedido] = useState<TipoDeCasa>(() => TIPOS_DE_CASA.find((t) => t === gravada?.tipo) ?? TIPO_QUE_ABRE)
+  const contorno = useMapStore((s) => s.map.regions.find((r) => r.id === salaId)?.points)
+  const casas = useMemo(() => (contorno === undefined ? null : (casaDaPlanta(useMapStore.getState().map, salaId)?.casas ?? null)), [salaId, contorno])
+  // O tipo que a época, a riqueza ou o tamanho deixou de aceitar volta à Casa de família.
+  const tipo = casas === null || porQueNaoServe(pedido, epoca, padrao, casas) === null ? pedido : TIPO_QUE_ABRE
   const [vez, setVez] = useState(gravada?.vez ?? PRIMEIRA_VEZ)
   const escolha = useMemo<EscolhaDaPlanta>(() => ({ tipo, epoca, padrao }), [tipo, epoca, padrao])
   const [acabamento, setAcabamento] = useState<AjustesDoAcabamento>(() => escolhaLembrada().ajustes.acabamento)
   const [portasAbertas, setPortasAbertas] = useState(() => escolhaLembrada().portasAbertas)
   const [portao, setPortao] = useState(() => escolhaLembrada().portao)
+  const [chaoPorComodo, setChaoPorComodo] = useState(() => escolhaLembrada().chaoPorComodo)
   const tela = usePlantasDaCasa(salaId, escolha, vez, acabamento, portasAbertas, portao)
   const [postas, setPostas] = useState<readonly PlantaPosta[]>([])
   const [nota, setNota] = useState<string | null>(null)
@@ -111,14 +118,13 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
 
   const idDaEpoca = useId()
   const idDoPadrao = useId()
-  const idDoTipo = useId()
-  const idDaDicaDoTipo = useId()
   const idDasPlantas = useId()
   const idDoVoltar = useId()
   const idDosOutros = useId()
   const idDoTirar = useId()
   const idDasPortas = useId()
   const idDoPortao = useId()
+  const idDoChao = useId()
 
   const sala = regions.find((r) => r.id === salaId)
   const motivo = useMemo(
@@ -127,6 +133,10 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
   )
 
   const { conjunto } = tela
+  const naoCouberam = useMemo(
+    () => (conjunto === null || tela.casa === null ? [] : conjunto.plantas.map((p) => naoCoube(p, tela.casa ?? { casas: 0 }, conjunto.escolha))),
+    [conjunto, tela.casa],
+  )
   const marcada = topo !== undefined && conjunto !== null && topo.chaveDoConjunto === conjunto.chave ? topo.indice : null
 
   const porPlanta = (indice: number) => {
@@ -134,7 +144,7 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
     if (conjunto === null || planta === undefined || indice === marcada) return
     const chave = novaChaveDaPlanta(salaId)
     const antesTinhaPlanta = casaTemPlanta(useMapStore.getState().map, salaId)
-    const resultado = useMapStore.getState().porPlanta({ salaId, planta, epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, fora: listasDeFora(), ajustes: acabamento, portasAbertas, portao }, chave)
+    const resultado = useMapStore.getState().porPlanta({ salaId, planta, epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, fora: listasDeFora(), ajustes: acabamento, portasAbertas, portao, chaoPorComodo }, chave)
     // `null`: a camada Paredes, Portas ou Objetos recusou (a store já mostrou o aviso com o botão que libera).
     if (resultado === null) return setNota(P.CAMADA_RECUSOU)
     if (resultado.recusa !== undefined) return setNota(P.RECUSA_DA_STORE[resultado.recusa])
@@ -239,6 +249,13 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
     useMapStore.getState().porPortaoDaPlanta(salaId, topo.planta, ligado, podeVoltar ? topo.chave : undefined)
   }
 
+  const mudarChao = (ligado: boolean) => {
+    setChaoPorComodo(ligado)
+    lembrarEscolha({ chaoPorComodo: ligado })
+    if (topo === undefined || !topoNoMapa) return
+    useMapStore.getState().porChaoDosComodos(salaId, topo.planta, topo.escolha.padrao, ligado, podeVoltar ? topo.chave : undefined)
+  }
+
   const voltar = () => {
     if (!podeVoltar) return
     useMapStore.getState().undo()
@@ -300,21 +317,7 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
           ))}
         </div>
       </div>
-      <div className="lb-field">
-        <span id={idDoTipo} className="lb-label">
-          {P.ROTULO_DO_TIPO}
-        </span>
-        <div className="lb-seg" role="radiogroup" aria-labelledby={idDoTipo} aria-describedby={idDaDicaDoTipo}>
-          {TIPOS_DA_TELA.map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={tipo === t} className="lb-seg__option">
-              {P.NOME_DO_TIPO[t]}
-            </button>
-          ))}
-        </div>
-        <p id={idDaDicaDoTipo} className="lb-field__hint">
-          {P.DICA_DO_TIPO}
-        </p>
-      </div>
+      <TiposDeCasa tipo={tipo} epoca={epoca} padrao={padrao} casas={casas} onEscolher={setPedido} />
       <CoisasEmCimaDosMoveis acabamento={acabamento} onMudar={mudarAcabamento} />
       <div className="lb-field">
         <Toggle label={P.PORTAS_ABERTAS} checked={portasAbertas} describedBy={idDasPortas} onChange={mudarPortas} />
@@ -332,6 +335,12 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
         <Toggle label={P.PORTAO_DO_QUINTAL} checked={portao} describedBy={idDoPortao} onChange={mudarPortao} />
         <p id={idDoPortao} className="lb-field__hint">
           {P.DICA_DO_PORTAO}
+        </p>
+      </div>
+      <div className="lb-field">
+        <Toggle label={P.CHAO_POR_COMODO} checked={chaoPorComodo} describedBy={idDoChao} onChange={mudarChao} />
+        <p id={idDoChao} className="lb-field__hint">
+          {P.DICA_DO_CHAO}
         </p>
       </div>
 
@@ -354,6 +363,7 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
             plantas={conjunto?.plantas ?? []}
             tracados={conjunto?.tracados ?? []}
             frases={conjunto?.frases ?? []}
+            naoCouberam={naoCouberam}
             moveis={tela.moveis}
             marcada={marcada}
             pondo={pondo !== null && pondo.chave === conjunto?.chave ? pondo.indice : null}
@@ -422,6 +432,8 @@ interface PropsDaGrade {
   plantas: readonly PlantaGerada[]
   tracados: readonly TracadoDaPlanta[]
   frases: readonly string[]
+  /** O que não coube em cada uma, na ordem das plantas. */
+  naoCouberam: readonly (readonly UsoDoComodo[])[]
   moveis: ReadonlyMap<number, DesenhoDaMiniatura>
   marcada: number | null
   /** A planta clicada que ainda vai ao mapa. */
@@ -436,7 +448,7 @@ interface PropsDaGrade {
 
 
 /** A grade "Plantas": a miniatura de cada planta nesta casa e a frase dela; antes da 1ª, a linha de espera. */
-function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, frases, moveis, marcada, pondo, desenhando, vazia, recusa, onEscolher, onTentarDeNovo }: PropsDaGrade) {
+function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, frases, naoCouberam, moveis, marcada, pondo, desenhando, vazia, recusa, onEscolher, onTentarDeNovo }: PropsDaGrade) {
   if (vazia) {
     const texto = recusa === null || recusa === 'semArrumacao' ? P.SEM_PLANTA : P.RECUSA_DO_GERADOR[recusa]
     return (
@@ -474,6 +486,7 @@ function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, frases, moveis, 
             numero={indice + 1}
             frase={frases[indice] ?? ''}
             comodos={P.listaDosComodos(planta.comodos.map((c) => c.comodo.uso))}
+            naoCoube={naoCouberam[indice] ?? []}
             marcada={indice === marcada}
             pondo={indice === pondo}
             sala={sala}
@@ -494,6 +507,7 @@ interface PropsDoCartao {
   frase: string
   /** "sala, cozinha, 3 quartos, banheiro": o que separa duas plantas da mesma frase. */
   comodos: string
+  naoCoube: readonly UsoDoComodo[]
   marcada: boolean
   pondo: boolean
   sala: PlantaDaSala | null
@@ -504,7 +518,7 @@ interface PropsDoCartao {
 }
 
 /** Uma planta: a miniatura (chão, paredes, portas e, quando a fila chegar, os móveis), o nome e a frase. */
-function CartaoDaPlanta({ numero, frase, comodos, marcada, pondo, sala, tracado, desenho, proporcao, onEscolher }: PropsDoCartao) {
+function CartaoDaPlanta({ numero, frase, comodos, naoCoube: semLugar, marcada, pondo, sala, tracado, desenho, proporcao, onEscolher }: PropsDoCartao) {
   const idDaFrase = useId()
   return (
     <button
@@ -527,6 +541,7 @@ function CartaoDaPlanta({ numero, frase, comodos, marcada, pondo, sala, tracado,
         <span id={idDaFrase} className="lb-planta__descricao">
           <span className="lb-interior__variante lb-planta__frase">{pondo ? P.PONDO_NO_CARTAO : frase}</span>
           {comodos.length > 0 && <span className="lb-planta__comodos">{comodos}</span>}
+          {semLugar.length > 0 && <span className="lb-planta__comodos">{P.textoDoQueNaoCoube(semLugar)}</span>}
         </span>
       </span>
     </button>

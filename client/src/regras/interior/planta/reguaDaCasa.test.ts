@@ -6,6 +6,7 @@ import { retangulo, salaDeProva } from '../salasDeProva.fixture'
 import { ladoDaPorta, portaPrincipal } from '../zonas'
 import { gerarPlantas } from './gerador'
 import { programaDaCasa, type TipoDeCasa } from './programa'
+import { porQueNaoServe } from './tipoDaCasa'
 import { conferirCasa } from './reguaDaCasa'
 
 /*
@@ -37,6 +38,8 @@ it('as plantas de cada tipo de casa passam na régua da casa, e a régua acusa a
       if (programa === null) continue
       const aresta = Math.floor(sorte() * 4)
       const casa = 1 + Math.floor(sorte() * ((aresta % 2 === 0 ? w : h) - 2))
+      // O tipo com o botão parado nesta casa não chega ao gerador.
+      if (porQueNaoServe(tipo, epoca, padrao, w * h) !== null) continue
       const sala = salaDeProva({ nome: `${tipo} ${w}x${h}`, pontos: retangulo(w, h), portas: [{ aresta, casa }] })
       const grade = gradeDaSala(sala.mapa, sala.salaId)
       const principal = grade === null ? undefined : portaPrincipal(grade)
