@@ -2,6 +2,8 @@ import type { Region, RegionPoint, Wall } from '../../../types/map'
 import { noPoligono, type MapaDaGrade } from '../gradeDaSala'
 import { ateAParedeDeFora, cruzaEm, ladosDoContorno, PAREDE_DO_CONTORNO, PASSOU_DA_PAREDE, type Reta } from './encontroDasParedes'
 import { assinaturaDaParede } from './paredes'
+import { caiNaPorta } from './vaoDaPorta'
+import { meiaDoCorpo } from '../../posicaoValida'
 
 /*
  * "FECHAR AS PAREDES" (24/12/2026): o conserto da casa que foi dividida antes de as paredes nascerem fechadas, ou que
@@ -64,6 +66,8 @@ export interface EstadoDasParedes {
   readonly compridas: number
   /** Estão na rua e o botão não mexe nelas. */
   readonly naRua: number
+  /** Terminam no vão de uma porta de fora: a porta anda com a parede quando a casa muda de tamanho. O botão não mexe. */
+  readonly naPorta: number
 }
 
 interface ParedesDaCasa extends EstadoDasParedes {
@@ -73,13 +77,14 @@ interface ParedesDaCasa extends EstadoDasParedes {
 
 function paredesDaCasa(map: MapaDaGrade, salaId: string): ParedesDaCasa {
   const acertos = new Map<string, Acerto>()
-  const conta = { curtas: 0, compridas: 0, naRua: 0 }
+  const conta = { curtas: 0, compridas: 0, naRua: 0, naPorta: 0 }
   const sala: Region | undefined = map.regions.find((r) => r.id === salaId)
   if (sala === undefined || !map.walls.some((w) => w.planta?.casa === salaId)) return { ...conta, acertos }
   const casa = map.grid
   const doPiso = map.walls.filter((w) => pisoDe(w) === pisoDe(sala))
   const daPlanta = doPiso.filter((w) => w.planta?.casa === salaId)
   const deFora = doPiso.filter((w) => w.planta?.casa !== salaId)
+  const portasDeFora = deFora.filter((w) => w.door !== null).map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, meia: meiaDoCorpo(w, casa), porta: true }))
   const contorno = ladosDoContorno(sala.points)
   const soltas: PontaSolta[] = []
   /** Os lados da casa em que alguma parede da planta já encosta: ali a casa não aumentou. */
@@ -134,6 +139,7 @@ function paredesDaCasa(map: MapaDaGrade, salaId: string): ParedesDaCasa {
       soltas.push({ parede: w, qual, ponto, rumo, falta })
     }
   }
+  for (const w of daPlanta) if (portasDeFora.some((d) => caiNaPorta(pontaDe(w, 'a'), d, casa) || caiNaPorta(pontaDe(w, 'b'), d, casa))) conta.naPorta += 1
   for (const p of soltas) {
     const destino = andar(p)
     if (p.falta >= UMA_CASA * casa && ladosTocados.has(ladoDe(destino, contorno))) continue
@@ -145,10 +151,10 @@ function paredesDaCasa(map: MapaDaGrade, salaId: string): ParedesDaCasa {
 
 const entre = (t: number | null, de: number, ate: number): boolean => t !== null && t > de && t < ate
 
-/** O que o aviso da ficha conta: quantas param antes da parede de fora, quantas passam dela e quantas estão na rua. */
+/** O que o aviso da ficha conta: quantas param antes da parede de fora, passam dela, estão na rua ou caem numa porta. */
 export function estadoDasParedes(map: MapaDaGrade, salaId: string): EstadoDasParedes {
-  const { curtas, compridas, naRua } = paredesDaCasa(map, salaId)
-  return { curtas, compridas, naRua }
+  const { curtas, compridas, naRua, naPorta } = paredesDaCasa(map, salaId)
+  return { curtas, compridas, naRua, naPorta }
 }
 
 /** Há o que o "Fechar as paredes" acerte nesta casa. */

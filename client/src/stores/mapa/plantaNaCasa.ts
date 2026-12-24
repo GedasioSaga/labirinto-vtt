@@ -99,6 +99,21 @@ export function sementeDosMoveis(semente: number, vez: number): number {
   return vez <= 1 ? semente : semente + (vez - 1) * SALTO_DA_VEZ_DOS_MOVEIS
 }
 
+const NAS_VEZES = new WeakMap<PlantaGerada, Map<number, PlantaGerada>>()
+
+/**
+ * A planta com a semente dos móveis da vez. A mesma planta e a mesma vez dão a MESMA referência: a tela mobilia em fatias
+ * antes do clique valer, e a regra acha os móveis prontos pela referência da planta (24/12/2026).
+ */
+export function plantaNaVez(planta: PlantaGerada, vez: number): PlantaGerada {
+  if (vez <= 1) return planta
+  const vezes = NAS_VEZES.get(planta) ?? new Map<number, PlantaGerada>()
+  NAS_VEZES.set(planta, vezes)
+  const guardada = vezes.get(vez) ?? { ...planta, semente: sementeDosMoveis(planta.semente, vez) }
+  vezes.set(vez, guardada)
+  return guardada
+}
+
 const pisoDe = (coisa: { readonly piso?: number }): number => coisa.piso ?? 0
 
 const salaDaCasa = (map: Pick<MapData, 'regions'>, salaId: string): Region | undefined =>
@@ -213,8 +228,7 @@ export function comOutrosMoveis<M extends MapData>(map: M, pedido: PedidoDosOutr
   const daGeracao: M = { ...semMoveis.map, walls: semMoveis.map.walls.filter((w) => w.planta?.casa !== sala.id) }
   const grade = gradeDaSala(daGeracao, sala.id)
   if (grade === null) return { ...vazio, recusa: 'sem-casa' }
-  const planta: PlantaGerada = { ...pedido.planta, semente: sementeDosMoveis(pedido.planta.semente, pedido.vez) }
-  const aplicada = aplicarPlanta(daGeracao, grade, planta, pedido, novoId)
+  const aplicada = aplicarPlanta(daGeracao, grade, plantaNaVez(pedido.planta, pedido.vez), pedido, novoId)
   if (aplicada === null) return { ...vazio, recusa: 'sem-sala' }
   // Só os móveis: as paredes que a regra refez ficam de fora (as do mapa seguem, com os mesmos ids).
   return {

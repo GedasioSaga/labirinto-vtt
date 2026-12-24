@@ -66,10 +66,18 @@ export const PAREDES_COMPRIDAS = 'Alguma parede de dentro passa da parede de for
 export const PAREDES_CURTAS_E_COMPRIDAS = 'Umas paredes de dentro não chegam na parede de fora, e outras passam dela.'
 export const paredesNaRua = (n: number): string =>
   n === 1 ? 'Uma parede da planta está do lado de fora da casa: arraste para dentro ou apague.' : `${n} paredes da planta estão do lado de fora da casa: arraste para dentro ou apague.`
+/** A porta de fora anda com a parede dela quando a casa muda de tamanho; escolher uma planta de novo desvia da porta. */
+export const PAREDE_NA_PORTA = 'Uma parede de dentro termina no meio de uma porta de fora. Arraste a porta para o lado ou escolha uma planta de novo: ela desvia da porta.'
 export const PAREDES_FECHADAS = 'As paredes chegam na parede de fora. Os cômodos e os móveis ficaram como estavam.'
 
+/** "Outros móveis" enquanto os cômodos são arrumados. */
+export const ARRUMANDO = 'Arrumando…'
+/** "Mais plantas" enquanto o conjunto novo não chega. */
+export const FAZENDO_PLANTAS = 'Fazendo plantas…'
+/** O clique na planta que ainda não tem os móveis prontos: eles saem em fatias, sem travar o mapa. */
+export const pondoAPlanta = (n: number): string => `Pondo a planta ${n} no mapa…`
 export const DESENHANDO = 'Desenhando as plantas desta casa…'
-export const SEM_PLANTA = 'Nenhuma planta coube nesta casa. Se a porta da rua fica perto do canto, leve-a para mais longe dele; senão, tente de novo: cada vez sai outro jeito.'
+export const SEM_PLANTA = 'Nenhuma planta coube nesta casa. Se ela é pequena, aumente a casa ou escolha outro tipo; se a porta da rua fica perto do canto, leve a porta para mais longe dele.'
 /** Ao lado de "Tirar a planta" (volta 3 do conselho). */
 export const DICA_DO_TIRAR = 'Tira só o que a planta pôs, guarda o que você mexeu.'
 /** "Voltar" desligado: o passo da planta deixou de ser o último do Ctrl+Z (volta 3 do conselho). */

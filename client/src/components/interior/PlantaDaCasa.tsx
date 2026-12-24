@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { CitadoQueFicou } from '../../regras/interior/citados'
 import type { AjustesDoAcabamento } from '../../regras/interior/meusArranjos'
+import { plantaNaVez } from '../../stores/mapa/plantaNaCasa'
 import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
 import type { TipoDeCasa } from '../../regras/interior/planta/programa'
 import { useMapStore } from '../../stores/mapStore'
@@ -16,7 +17,7 @@ import { ParedesQueNaoFecham } from './ParedesQueNaoFecham'
 import { casaTemPlanta, motivoDaCasa, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, type EscolhaDaPlanta } from './plantasDaCasa'
 import * as P from './rotulosDaPlanta'
 import * as R from './rotulosDoInterior'
-import { usePlantasDaCasa } from './usePlantasDaCasa'
+import { mobiliarEmFatias, usePlantasDaCasa } from './usePlantasDaCasa'
 import './interior.css'
 
 /*
@@ -69,7 +70,13 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   const tela = usePlantasDaCasa(salaId, escolha, vez, acabamento, portasAbertas)
   const [postas, setPostas] = useState<readonly PlantaPosta[]>([])
   const [nota, setNota] = useState<string | null>(null)
+  /** A planta clicada que ainda espera os móveis: eles saem em fatias, e ela vai ao mapa quando ficam prontos. */
+  const [pondo, setPondo] = useState<{ readonly chave: string; readonly indice: number } | null>(null)
   const [ficaram, setFicaram] = useState<readonly CitadoQueFicou[]>([])
+  /** Os móveis de "Outros móveis" saem em fatias; a escolha seguinte (ou fechar a ficha) para a de antes. */
+  const [arrumando, setArrumando] = useState(false)
+  const pararDeArrumar = useRef<(() => void) | null>(null)
+  useEffect(() => () => pararDeArrumar.current?.(), [])
   const topo = postas.length === 0 ? undefined : postas[postas.length - 1]
 
   const regions = useMapStore((s) => s.map.regions)
@@ -98,7 +105,6 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
     () => (sala === undefined || tela.casa === null ? null : motivoDaCasa({ regions, walls, grid }, sala, tela.casa, escolha)),
     [sala, tela.casa, regions, walls, grid, escolha],
   )
-  if (sala === undefined) return null
 
   const { conjunto } = tela
   const marcada = topo !== undefined && conjunto !== null && topo.chaveDoConjunto === conjunto.chave ? topo.indice : null
@@ -117,8 +123,39 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
     setNota(null)
   }
 
+  const escolherPlanta = (indice: number) => {
+    if (conjunto === null || indice === marcada) return
+    if (tela.moveis.has(indice)) {
+      setPondo(null)
+      return porPlanta(indice)
+    }
+    tela.adiantar(indice)
+    setNota(null)
+    setPondo({ chave: conjunto.chave, indice })
+  }
+  useEffect(() => {
+    if (pondo === null) return
+    // O conjunto mudou enquanto ela esperava: o clique era na planta de antes.
+    if (conjunto?.chave !== pondo.chave) return setPondo(null)
+    if (!tela.moveis.has(pondo.indice)) return
+    setPondo(null)
+    porPlanta(pondo.indice)
+  }, [pondo, conjunto, tela.moveis])
+  if (sala === undefined) return null
+
   /** Os móveis da planta posta, na vez e com as coisas em cima pedidas; as paredes ficam. Emenda no passo dela do Ctrl+Z. */
   const refazerMoveis = (posta: PlantaPosta, vezDosMoveis: number, ajustes: AjustesDoAcabamento, aviso: string | null) => {
+    pararDeArrumar.current?.()
+    setArrumando(true)
+    const { epoca: daPosta, padrao: riqueza } = posta.escolha
+    pararDeArrumar.current = mobiliarEmFatias(salaId, plantaNaVez(posta.planta, vezDosMoveis), { epoca: daPosta, padrao: riqueza, ajustes }, () => {
+      pararDeArrumar.current = null
+      setArrumando(false)
+      // O Ctrl+Z levou a planta enquanto os móveis saíam.
+      if (paredesNoMapa(useMapStore.getState().map, posta.paredes)) porOsMoveis(posta, vezDosMoveis, ajustes, aviso)
+    })
+  }
+  const porOsMoveis = (posta: PlantaPosta, vezDosMoveis: number, ajustes: AjustesDoAcabamento, aviso: string | null) => {
     const pedido = { salaId, planta: posta.planta, epoca: posta.escolha.epoca, padrao: posta.escolha.padrao, fora: listasDeFora(), vez: vezDosMoveis, ajustes }
     const resultado = useMapStore.getState().outrosMoveis(pedido, posta.chave)
     if (resultado === null) return setNota(P.CAMADA_DOS_MOVEIS_RECUSOU)
@@ -246,8 +283,8 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
             <span id={idDasPlantas} className="lb-label">
               {P.ROTULO_DAS_PLANTAS}
             </span>
-            <button type="button" className="lb-btn lb-btn--compact" disabled={conjunto === null} onClick={() => setVez((v) => v + 1)}>
-              {P.MAIS_PLANTAS}
+            <button type="button" className="lb-btn lb-btn--compact" disabled={conjunto === null || tela.desenhando} aria-busy={tela.desenhando} onClick={() => setVez((v) => v + 1)}>
+              {tela.desenhando ? P.FAZENDO_PLANTAS : P.MAIS_PLANTAS}
             </button>
           </div>
           <GradeDasPlantas
@@ -260,14 +297,15 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
             desenhando={tela.desenhando}
             vazia={conjunto !== null && conjunto.plantas.length === 0 && !tela.desenhando}
             recusa={conjunto?.recusa ?? null}
-            onEscolher={porPlanta}
+            onEscolher={escolherPlanta}
             onTentarDeNovo={() => setVez((v) => v + 1)}
           />
         </div>
       )}
 
       <div className="lb-interior__status" role="status">
-        {status !== null && <p className="lb-interior__posto">{status}</p>}
+        {pondo !== null && <p className="lb-interior__posto">{P.pondoAPlanta(pondo.indice + 1)}</p>}
+        {pondo === null && status !== null && <p className="lb-interior__posto">{status}</p>}
         {nota !== null && <p className="lb-field__hint">{nota}</p>}
       </div>
       <AvisoDosCitados ficaram={ficaram} />
@@ -275,8 +313,8 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
       {topo !== undefined && (
         <div className="lb-planta__acoes">
           <div className="lb-interior__acoes">
-            <button type="button" className="lb-btn" disabled={!topoNoMapa} onClick={outrosMoveis}>
-              {P.OUTROS_MOVEIS}
+            <button type="button" className="lb-btn" disabled={!topoNoMapa || arrumando} aria-busy={arrumando} onClick={outrosMoveis}>
+              {arrumando ? P.ARRUMANDO : P.OUTROS_MOVEIS}
             </button>
             <button type="button" className="lb-btn" disabled={!podeVoltar} aria-describedby={podeVoltar ? undefined : idDoVoltar} onClick={voltar}>
               {naPrimeira ? P.VOLTAR_A_VAZIA : P.VOLTAR_A_ANTERIOR}

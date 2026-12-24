@@ -164,7 +164,7 @@ export function vizinha(g: GradeDaSala, i: number, lado: Lado): number {
   return l * g.colunas + c
 }
 
-function distanciaAoSegmento(p: RegionPoint, a: RegionPoint, b: RegionPoint): number {
+export function distanciaAoSegmento(p: RegionPoint, a: RegionPoint, b: RegionPoint): number {
   const dx = b.x - a.x
   const dy = b.y - a.y
   const c2 = dx * dx + dy * dy

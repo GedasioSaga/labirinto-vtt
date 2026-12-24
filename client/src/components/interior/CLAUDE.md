@@ -31,6 +31,7 @@ Plano: `docs/planos/cidade-viva/PARTE-5-PLANTA.md` (§6 e a volta 3 do conselho 
   31x15; o alvo do plano era 15 ms). O pedido e a resposta são conferidos de `unknown` (`pedidoDoFio`, `respostaDoFio`).
   Sem `Worker` (teste) ou com o worker caído, a mesma geração roda num quadro ocioso da tela.
 - `usePlantasDaCasa.ts`: o conjunto pela assinatura da casa sem a planta, a escolha e a vez (pôr ou tirar a planta não
+  - NADA NO CLIQUE (24/12/2026): os móveis das plantas saem um cômodo por quadro ocioso. `adiantar(i)` passa a planta clicada à frente (o cartão diz "Pondo a planta N no mapa…") e `mobiliarEmFatias` faz o mesmo para "Outros móveis" ("Arrumando…"). "Mais plantas" fica desligado com "Fazendo plantas…" enquanto o worker gera. Mudou o que o clique faz: meça a tarefa longa de novo, na casa de 40x25.
   gera de novo); o chão, as paredes e as portas na hora (`tracadoDaPlanta`) e os móveis um por quadro ocioso
   (`desenhoDaPlanta`: `aplicarPlanta` sobre a casa sem a planta, na mesma grade).
 - `PlantaDaCasa.tsx`: Época, Riqueza, Tipo (só a Casa de família), a grade "Planta 1".."Planta N" (uma por linha, na
@@ -40,7 +41,7 @@ Plano: `docs/planos/cidade-viva/PARTE-5-PLANTA.md` (§6 e a volta 3 do conselho 
   planta" (vale em qualquer dia; tira só o que a planta pôs; a dica dele é `lb-field__hint--fixa`, senão
   `lib/dicaDoPainel.ts` a vira balão escondido). O Ctrl+Z do teclado também conta: a planta cujas
   paredes saíram do mapa sai da pilha da tela. Gerador sem planta: a frase e "Tentar de novo" (a vez seguinte).
-- `ParedesQueNaoFecham.tsx` (24/12/2026): o aviso e o botão "Fechar as paredes", só quando a casa já dividida tem parede de dentro que não chega na de fora (`temFresta`). Aparece na ficha fechada e na planta aberta. Abrir o mapa nunca conserta sozinho.
+- `ParedesQueNaoFecham.tsx` (24/12/2026): o aviso e o botão "Fechar as paredes", só quando a casa já dividida tem parede de dentro que não chega na de fora (`temFresta`). Também avisa, sem botão, da parede na rua (`estadoDasParedes`) e da porta da rua em cima do fim de uma parede de dentro (`naPorta`). Aparece na ficha fechada e na planta aberta. Abrir o mapa nunca conserta sozinho.
 - "Sala, cozinha e corredor de porta aberta" (24/12/2026, `portasAbertas` em `escolhaLembrada.ts`, ligada de fábrica): desligada, todas as portas de dentro nascem fechadas, na miniatura também. Mudar a chave refaz as portas da planta posta no mesmo passo do Ctrl+Z; "Fechar as portas de dentro" serve à casa de outro dia.
 - A miniatura da planta (`MiniaturaDoArranjo` com `tracado`, `data-modo="planta"`): o chão pelo uso (cinza o corredor
   e a entrada, azul quarto e banho, amarelo a sala, bege o resto; a régua da folha do P5), as paredes de dentro como

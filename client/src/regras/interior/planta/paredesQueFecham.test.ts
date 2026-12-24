@@ -182,6 +182,13 @@ function frestas(casa: CasaQuebrada, walls: readonly Wall[]): number {
   return n
 }
 
+/** As duas paredes correm na mesma reta. */
+const naReta = (a: Wall, b: Wall): boolean => {
+  const n = Math.hypot(a.x2 - a.x1, a.y2 - a.y1)
+  const fora = (x: number, y: number): number => Math.abs((x - a.x1) * (a.y2 - a.y1) - (y - a.y1) * (a.x2 - a.x1)) / n
+  return Math.max(fora(b.x1, b.y1), fora(b.x2, b.y2)) <= ENCOSTA
+}
+
 const centroDaCasa = (g: GradeDaSala, i: number): RegionPoint => doQuadroAoMundo(g.quadro, noQuadro(g, (i % g.colunas) + 0.5, Math.floor(i / g.colunas) + 0.5))
 
 describe('as paredes da planta fecham', () => {
@@ -190,6 +197,8 @@ describe('as paredes da planta fecham', () => {
     let quebradas = 0
     const nasce = { soltas: 0, frestas: 0, noVao: 0, casas: [] as string[] }
     const conserto = { semBotao: 0, soltas: 0, frestas: 0, mudouAInteira: 0, travada: 0, aumentada: 0, encolhida: 0, puxada: 0 }
+    /** A porta de fora que anda para cima do fim de uma parede de dentro: o aviso diz, e na casa boa fica calado. */
+    const naPorta = { postas: 0, caladas: 0, falsas: 0 }
     for (let k = 0; casas < CASAS && k < CASAS * 2; k += 1) {
       const casa = casaQuebrada(k)
       if (casa === null) continue
@@ -200,6 +209,16 @@ describe('as paredes da planta fecham', () => {
       nasce.frestas += f
       nasce.noVao += casa.noVao
       if (s + f > 0) nasce.casas.push(casa.nome)
+
+      if (estadoDasParedes({ ...casa.mapa, walls: [...casa.walls] }, 'sala').naPorta > 0) naPorta.falsas += 1
+      const rua = casa.mapa.walls.find((w) => w.door !== null)
+      const batida = rua === undefined ? undefined : casa.walls.flatMap((w) => (w.planta === undefined || w.door !== null ? [] : [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }])).find((p) => casa.mapa.walls.some((w) => w.door === null && naReta(rua, w) && distancia(p, w) <= ENCOSTA && Math.min(Math.hypot(p.x - w.x1, p.y - w.y1), Math.hypot(p.x - w.x2, p.y - w.y2)) > casa.grade.lado))
+      if (rua !== undefined && batida !== undefined) {
+        naPorta.postas += 1
+        const [dx, dy] = [batida.x - (rua.x1 + rua.x2) / 2, batida.y - (rua.y1 + rua.y2) / 2]
+        const andou = casa.walls.map((w) => (w === rua ? { ...w, x1: w.x1 + dx, x2: w.x2 + dx, y1: w.y1 + dy, y2: w.y2 + dy } : w))
+        if (estadoDasParedes({ ...casa.mapa, walls: andou }, 'sala').naPorta === 0) naPorta.caladas += 1
+      }
 
       // A CASA DE ANTES: a mesma, com as pontas da sobra de volta à última casa inteira, como a planta punha até hoje.
       const { quadro } = casa.grade
@@ -250,6 +269,8 @@ describe('as paredes da planta fecham', () => {
     expect(casas).toBe(CASAS)
     expect(quebradas).toBeGreaterThan(CASAS * 0.8)
     expect(nasce).toEqual({ soltas: 0, frestas: 0, noVao: 0, casas: [] })
+    expect(naPorta.postas).toBeGreaterThan(CASAS / 4)
+    expect(naPorta).toEqual({ postas: naPorta.postas, caladas: 0, falsas: 0 })
     expect(conserto).toEqual({ semBotao: 0, soltas: 0, frestas: 0, mudouAInteira: 0, travada: 0, aumentada: 0, encolhida: 0, puxada: 0 })
   })
 })

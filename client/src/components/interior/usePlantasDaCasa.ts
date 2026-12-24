@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { objetosDoComodo } from '../../regras/interior/citados'
 import type { AjustesDoAcabamento } from '../../regras/interior/meusArranjos'
+import { mobiliarAosPoucos, type PedidoDeAplicar } from '../../regras/interior/planta/aplicarPlanta'
 import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
 import { useMapStore } from '../../stores/mapStore'
 import { listasDeFora } from './apoioDaEscolha'
@@ -11,8 +12,8 @@ import { cancelar, quandoOcioso, type Alca } from './useMiniaturas'
 
 /*
  * AS PLANTAS NA TELA (P7a): o conjunto sai do worker (`plantas.worker.ts`; meio a um segundo e meio na casa grande) e
- * os móveis de cada miniatura saem um por quadro ocioso, como em `useMiniaturas.ts`. O chão, as paredes e as portas
- * aparecem assim que o conjunto chega (são só a grade); os móveis entram depois.
+ * os móveis de cada miniatura saem um CÔMODO por quadro ocioso (a casa inteira de uma vez travava a tela). O chão, as
+ * paredes e as portas aparecem assim que o conjunto chega (são só a grade); os móveis entram depois.
  *
  * A casa é a da store sem a planta (`casaDaPlanta`): pôr, trocar ou tirar a planta não muda a assinatura dela, então
  * nada é gerado de novo a cada clique. Mudou a forma da casa, a porta da rua, o tipo, a época, a riqueza ou a vez: o
@@ -40,6 +41,8 @@ export interface PlantasNaTela {
   readonly desenhando: boolean
   /** Os móveis de cada planta do conjunto à vista, pelo índice; o que a fila ociosa ainda não fez falta. */
   readonly moveis: ReadonlyMap<number, DesenhoDaMiniatura>
+  /** Esta planta passa na frente da fila dos móveis: o mestre clicou nela antes de ela ficar pronta. */
+  readonly adiantar: (indice: number) => void
 }
 
 /** O worker de verdade; `null` sem `Worker` (teste) ou com o navegador recusando. */
@@ -95,6 +98,25 @@ function gerar(pedido: PedidoDasPlantas, entregar: (resposta: RespostaDasPlantas
   }
 }
 
+/**
+ * Mobilia a planta um cômodo por quadro ocioso e chama `pronto`: dali em diante a store põe os móveis sem refazer a
+ * conta (com ela no clique, "Outros móveis" travava a casa grande por mais de um segundo). Devolve o cancelar.
+ */
+export function mobiliarEmFatias(salaId: string, planta: PlantaGerada, pedido: PedidoDeAplicar, pronto: () => void): () => void {
+  const casa = casaDaPlanta(useMapStore.getState().map, salaId, listasDeFora())
+  const comodos = casa === null ? null : mobiliarAosPoucos(casa.base, casa.grade, planta, pedido)
+  let alca: Alca | null = null
+  const passo = (): void => {
+    alca = null
+    if (comodos === null || comodos.next().done === true) return pronto()
+    alca = quandoOcioso(passo)
+  }
+  alca = quandoOcioso(passo)
+  return () => {
+    if (alca !== null) cancelar(alca)
+  }
+}
+
 interface MoveisDoConjunto {
   readonly chave: string
   readonly porIndice: ReadonlyMap<number, DesenhoDaMiniatura>
@@ -120,6 +142,10 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
 
   const [conjunto, setConjunto] = useState<ConjuntoDePlantas | null>(null)
   const [moveis, setMoveis] = useState<MoveisDoConjunto>({ chave: '', porIndice: SEM_MOVEIS })
+  const naFrente = useRef<number | null>(null)
+  const adiantar = useCallback((indice: number): void => {
+    naFrente.current = indice
+  }, [])
 
   // O pedido: só quando a casa ou a escolha mudam (pôr a planta não muda `chave`).
   useEffect(() => {
@@ -142,18 +168,25 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
     // `chave` resume a casa e a escolha; o resto é lido na hora em que o pedido sai.
   }, [chave])
 
-  // Os móveis: uma planta por quadro ocioso, na casa sem a planta de agora.
+  // Os móveis: um cômodo por quadro ocioso, na casa sem a planta de agora.
   useEffect(() => {
     if (conjunto === null || casa === null || conjunto.chaveDaCasa !== chaveDaCasa || conjunto.plantas.length === 0) return undefined
     const { base, grade } = casa
-    const fila = conjunto.plantas.map((planta, indice) => ({ planta, indice }))
+    naFrente.current = null
+    const pedido = { epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, ajustes: acabamento }
+    const fila = conjunto.plantas.map((planta, indice) => ({ planta, indice, comodos: mobiliarAosPoucos(base, grade, planta, pedido) }))
     let viva = true
     let alca: Alca | null = null
     const passo = (): void => {
       alca = null
-      const item = fila.shift()
+      const item = fila.find((i) => i.indice === naFrente.current) ?? fila[0]
       if (!viva || item === undefined) return
-      const desenho = desenhoDaPlanta(base, grade, item.planta, { epoca: conjunto.escolha.epoca, padrao: conjunto.escolha.padrao, ajustes: acabamento })
+      if (item.comodos.next().done !== true) {
+        alca = quandoOcioso(passo)
+        return
+      }
+      fila.splice(fila.indexOf(item), 1)
+      const desenho = desenhoDaPlanta(base, grade, item.planta, pedido)
       setMoveis((antes) => ({ chave: conjunto.chave, porIndice: new Map(antes.chave === conjunto.chave ? antes.porIndice : SEM_MOVEIS).set(item.indice, desenho) }))
       if (fila.length > 0) alca = quandoOcioso(passo)
     }
@@ -177,5 +210,6 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
     conjunto: aVista,
     desenhando: casa !== null && casa.entrada !== null && casa.retangular && (aVista === null || aVista.chave !== chave),
     moveis: aVista !== null && moveis.chave === aVista.chave ? moveis.porIndice : SEM_MOVEIS,
+    adiantar,
   }
 }
