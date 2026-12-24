@@ -75,8 +75,8 @@ export const RECEITAS_DAS_MAQUINAS: Readonly<Record<ModeloDeMaquina, readonly Vo
   ],
   relojoeiro: [
     // O tique do balanço cai em cada passada dele: 0,24 s.
-    ...Array.from({ length: 9 }, (_, i) => 0.28 + i * 0.24).flatMap((t, i) => [ruido(t, 0.008, 0.032, 'bandpass', i % 2 === 0 ? 4200 : 3500, 4), tom(t, i % 2 === 0 ? 2100 : 1760, 1700, 0.03, 0.006, 'triangle')]),
-    tom(2.1, 1318.5, 1318.5, 0.55, 0.012),
+    ...Array.from({ length: 9 }, (_, i) => 0.28 + i * 0.24).flatMap((t, i) => [ruido(t, 0.008, 0.062, 'bandpass', i % 2 === 0 ? 4200 : 3500, 4), tom(t, i % 2 === 0 ? 2100 : 1760, 1700, 0.03, 0.012, 'triangle')]),
+    tom(2.1, 1318.5, 1318.5, 0.55, 0.022),
   ],
   portaDePedra: [
     tom(0.02, 220, 220, 1.3, 0.022, 'sine', 0.35),
