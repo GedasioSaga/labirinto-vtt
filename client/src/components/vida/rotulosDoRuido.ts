@@ -15,6 +15,9 @@ export const DICA_DO_MODO: Readonly<Record<ModoDoBarulho, string>> = {
   avisa: 'Os NPCs não reagem, e o aviso diz onde foi e quem ouviu.',
   ouvem: 'O guarda que ouviu claro vai ver; os outros olham. Barulho sozinho nunca flagra.',
 }
+/** Sem NPC com Jeito e sem gente de fundo ninguém reage em nenhum dos três: diz isso no lugar da explicação do modo. */
+export const NINGUEM_REAGE_AO_RUIDO =
+  'Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.'
 export const DEIXAR_OUVIREM = 'Deixar ouvirem'
 
 /** O que um NPC fez com o barulho, como o texto precisa. */
