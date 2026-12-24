@@ -14,6 +14,7 @@ import { enviarParaCena } from '../stores/enviarParaCena'
 import { comFichaPropriaNasCopias } from '../stores/fichaPropriaDoToken'
 import { desligarFichaDosTokens } from '../stores/ligarFichaNoToken'
 import { useMapStore } from '../stores/mapStore'
+import { BarraNoMenu } from './barraAPassagem/BarraAPassagem'
 import { ItemLigarFicha } from './ItemLigarFicha'
 import { ItensDaAparenciaDaFicha, type AparenciaAberta } from './ItensDaAparenciaDaFicha'
 import { ItensRapidosDaFicha, type RapidoAberto } from './ItensRapidosDaFicha'
@@ -96,6 +97,9 @@ function focarItem(itens: readonly HTMLButtonElement[], indice: number, passo: 1
  * `stores/ligarFichaNoToken.ts`) e "Desligar ficha". Vale para todos os
  * tokens selecionados, num passo do Ctrl+Z.
  *
+ * BARRA A PASSAGEM (pedido de 24/12/2026): com objeto na seleção, a mesma
+ * chave da ficha, para todos eles (`barraAPassagem/`).
+ *
  * PÔR POR CIMA / POR BAIXO (pedido de 12/11/2026): com objeto na seleção, os
  * objetos vão ao topo ou ao fundo da pilha da faixa deles (o chão entre o
  * chão, `mapFactory.reordenarObjetos`), num passo do Ctrl+Z. O móvel comum em
@@ -129,6 +133,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
   // "Rastro ›" aberto (23/12/2026): segue a cena, sempre deixa, nunca deixa, "Só esta".
   const [rastroAberto, setRastroAberto] = useState<{ focar: boolean } | null>(null)
   const rastroRef = useRef<HTMLButtonElement | null>(null)
+  const barraRef = useRef<HTMLButtonElement | null>(null)
   const porCimaRef = useRef<HTMLButtonElement | null>(null)
   const porBaixoRef = useRef<HTMLButtonElement | null>(null)
   const tresQuartosRef = useRef<HTMLButtonElement | null>(null)
@@ -357,7 +362,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
       return
     }
     if (!noSubmenu) {
-      const pais = [vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, comportaRef.current, itemRef.current, duplicarRef.current, rastroRef.current, porCimaRef.current, porBaixoRef.current, tresQuartosRef.current, cenaRef.current, fichaRef.current, desligarRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((item): item is HTMLButtonElement => item !== null)
+      const pais = [vidaRef.current, condicoesRef.current, abrirFichaRef.current, pertoRef.current, comportaRef.current, itemRef.current, duplicarRef.current, rastroRef.current, barraRef.current, porCimaRef.current, porBaixoRef.current, tresQuartosRef.current, cenaRef.current, fichaRef.current, desligarRef.current, formaRef.current, auraRef.current, molduraRef.current].filter((item): item is HTMLButtonElement => item !== null)
       const noPai = pais.findIndex((item) => item === document.activeElement)
       if (event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
@@ -368,6 +373,8 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
           if (event.key !== 'ArrowRight') duplicar()
         } else if (document.activeElement === porCimaRef.current || document.activeElement === porBaixoRef.current) {
           if (event.key !== 'ArrowRight') porNaPilha(document.activeElement === porCimaRef.current ? 'cima' : 'baixo')
+        } else if (document.activeElement === barraRef.current) {
+          if (event.key !== 'ArrowRight') barraRef.current?.click()
         } else if (document.activeElement === tresQuartosRef.current) {
           if (event.key !== 'ArrowRight') alternarTresQuartos()
         } else if (document.activeElement === desligarRef.current) {
@@ -512,6 +519,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
       {fichas.length > 0 && <ItemDoRastro tokenIds={fichas} aberto={rastroAberto} onAbrir={abrirRastro} itemRef={rastroRef} onClose={onClose} />}
       {objetos.length > 0 && (
         <>
+          <BarraNoMenu ids={objetos} itemRef={barraRef} onPassar={fecharSubmenus} onClose={onClose} />
           <button
             ref={porCimaRef}
             type="button"

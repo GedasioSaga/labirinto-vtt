@@ -47,6 +47,10 @@ import {
   ehCama,
   normalizarCurvaDaCerca,
   comCurvaGravada,
+  ehMovelDoChao,
+  ehMovelQueBarra,
+  nasceBarrando,
+  nasceSoltoPorEscolha,
 } from './catalogo'
 
 
@@ -61,6 +65,17 @@ import {
 function comVistaGravada(prop: Prop, vista: 'lado' | undefined): Prop {
   const { mobiliaVista: _vista, ...semVista } = prop
   return vista === undefined ? semVista : { ...semVista, mobiliaVista: vista }
+}
+
+/**
+ * "Barra a passagem" no tipo novo: a escolha do mestre vai junto; sem ela, o móvel fica como o tipo nasce. O `false` da
+ * carroça nova é de nascença, não escolha: virando torre, ela barra.
+ */
+function comAPassagemDoTipoNovo(movel: Prop, tipoDeAntes: TipoMobilia | undefined, tipo: TipoMobilia): Prop {
+  const { barraPassagem: antes, ...resto } = movel
+  const deNascenca = antes === false && nasceSoltoPorEscolha(tipoDeAntes)
+  const barra = antes === undefined || deNascenca ? nasceBarrando(tipo) : antes
+  return ehMovelDoChao(tipo) || barra === ehMovelQueBarra(tipo) ? resto : { ...resto, barraPassagem: barra }
 }
 
 /**
@@ -94,7 +109,7 @@ export function movelComOutroTipo(prop: Prop, tipo: TipoMobilia, grade: number):
   // A versão em linhas só existe nos 11 de antes (MT12): a peça nova sai sempre com textura.
   // A IMAGEM DO MESTRE é só da pintura: outro tipo não tem janela.
   const comImagem = comImagemGravada(curvado, normalizarImagemDaPintura(tipo, prop.mobiliaImagem))
-  const movel = ofereceDesenhoEmLinhas(tipo) ? comImagem : comDesenhoGravado(comImagem, undefined)
+  const movel = comAPassagemDoTipoNovo(ofereceDesenhoEmLinhas(tipo) ? comImagem : comDesenhoGravado(comImagem, undefined), prop.mobilia, tipo)
   if (!ehPecaNova(tipo) || !('mobiliaPreenchido' in movel)) return movel
   const { mobiliaPreenchido: _preenchido, ...semPreenchido } = movel
   return semPreenchido

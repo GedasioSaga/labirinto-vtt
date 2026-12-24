@@ -8,6 +8,7 @@ import { useDonosDasFichasStore } from '../../stores/donosDasFichasStore'
 import { useMapStore } from '../../stores/mapStore'
 import { MATERIAIS } from '../../texturas/meioTermo/materiais'
 import type { SelectionKind } from '../../types/tools'
+import { BarraDeVarios } from '../barraAPassagem/BarraAPassagem'
 import { CampoDeCorComPipeta } from '../CampoDeCorComPipeta'
 import { AmostrasDeMaterial } from './AmostrasDeMaterial'
 import { CadeadoDoItem, DestravarTudo, useTravadosDoPiso } from './CadeadoDoItem'
@@ -245,7 +246,7 @@ function useFichasDeJogador(): ReadonlySet<string> {
 }
 
 /**
- * MUDAR VÁRIOS DE UMA VEZ (22/12/2026, item 26): a cor, o tamanho e o cadeado de todos os escolhidos, um passo do Ctrl+Z por
+ * MUDAR VÁRIOS DE UMA VEZ (22/12/2026, item 26): a cor, o tamanho, o "Barra a passagem" e o cadeado de todos os escolhidos, um passo do Ctrl+Z por
  * mudança. A linha que nenhum aceita não aparece; a que não pega em todos diz em quantos pega. O travado
  * só aceita o cadeado (`lib/edicaoEmMassa/mudarVarios.ts`). Sem animação: é controle de toda hora.
  */
@@ -266,6 +267,7 @@ function MudarVarios() {
     () => resumoDosVarios(map, soDoTipo === undefined ? selection : selection.filter((item) => item.kind === soDoTipo), fichasDeJogador),
     [map, selection, soDoTipo, fichasDeJogador],
   )
+  const objetos = useMemo(() => (soDoTipo === undefined || soDoTipo === 'prop' ? selection.filter((item) => item.kind === 'prop').map((item) => item.id) : []), [selection, soDoTipo])
   const { todos, fora } = useTravadosDoPiso(true)
   const comInterruptor = resumo.comCadeado + resumo.jogadoresFora > 0
   if (resumo.comCor + resumo.comTamanho === 0 && !comInterruptor) return null
@@ -296,6 +298,7 @@ function MudarVarios() {
       )}
       {resumo.comCor > 0 && <CampoDaCor resumo={resumo} onCor={(cor) => mudarCor(cor, soDoTipo)} onMaterial={(cor) => mudarMaterial(cor, soDoTipo)} />}
       {resumo.comTamanho > 0 && <CampoDoTamanho soltos={resumo.soltosComTamanho} quantos={resumo.quantos} onMudar={(fator) => mudarTamanho(fator, soDoTipo)} />}
+      <BarraDeVarios ids={objetos} />
       {comInterruptor && (
         <CadeadoDeTodos
           estado={resumo.cadeado}

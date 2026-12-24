@@ -86,10 +86,17 @@ export interface ObstaculoDeObjeto {
 
 /**
  * O objeto PODE barrar? O objeto de chão (tapete, ponte) e o item no chão
- * nunca: a ficha pisa neles. Para eles o botão "Barra a passagem" nem aparece.
+ * nunca: a ficha pisa neles. Para eles o botão "Barra a passagem" fica parado,
+ * com o motivo (`porQueNaoBarra`).
  */
 export function objetoPodeBarrar(prop: Pick<Prop, 'mobilia' | 'item'>): boolean {
   return prop.item === undefined && !ehMovelDoChao(prop.mobilia)
+}
+
+/** Por que este objeto nunca barra; `null` = ele pode barrar. */
+export function porQueNaoBarra(prop: Pick<Prop, 'mobilia' | 'item'>): string | null {
+  if (objetoPodeBarrar(prop)) return null
+  return prop.item === undefined ? 'Fica no chão: a ficha pisa em cima dele.' : 'É um item no chão: a ficha pisa nele para pegar.'
 }
 
 /**
@@ -126,12 +133,36 @@ export function comBarraPassagem(prop: Prop, barra: boolean): Prop {
   return gravado === undefined ? resto : { ...resto, barraPassagem: gravado }
 }
 
-/** O mapa com o botão do objeto `id` em `barra`; sem o objeto, ou sem nada a mudar, o MESMO mapa. */
-export function comBarraPassagemNoMapa(map: MapData, id: string, barra: boolean): MapData {
-  const antes = map.props.find((p) => p.id === id)
-  if (antes === undefined) return map
-  const depois = comBarraPassagem(antes, barra)
-  return depois === antes ? map : { ...map, props: map.props.map((p) => (p === antes ? depois : p)) }
+/** O mapa com o botão do objeto (ou dos vários) em `barra`; sem eles, ou sem nada a mudar, o MESMO mapa. */
+export function comBarraPassagemNoMapa(map: MapData, ids: string | readonly string[], barra: boolean): MapData {
+  const quais = new Set(typeof ids === 'string' ? [ids] : ids)
+  let mudou = false
+  const props = map.props.map((prop) => {
+    if (!quais.has(prop.id)) return prop
+    const depois = comBarraPassagem(prop, barra)
+    if (depois !== prop) mudou = true
+    return depois
+  })
+  return mudou ? { ...map, props } : map
+}
+
+/** O que a escolha de vários (o menu do botão direito e o "Mudar vários") mostra dos objetos selecionados. */
+export interface PassagemDosVarios {
+  /** Os que podem barrar, na ordem do mapa. */
+  readonly podem: readonly string[]
+  readonly barram: number
+  /** Nenhum pode: o motivo do primeiro. `null` = algum pode, ou não há objeto. */
+  readonly motivo: string | null
+}
+
+export function passagemDosVarios(props: readonly Prop[], ids: ReadonlySet<string>): PassagemDosVarios {
+  const escolhidos = props.filter((prop) => ids.has(prop.id))
+  const podem = escolhidos.filter(objetoPodeBarrar)
+  return {
+    podem: podem.map((prop) => prop.id),
+    barram: podem.filter(barraPassagemEscolhida).length,
+    motivo: podem.length > 0 || escolhidos.length === 0 ? null : porQueNaoBarra(escolhidos[0]),
+  }
 }
 
 /**

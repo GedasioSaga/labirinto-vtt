@@ -98,7 +98,7 @@ export function criarFatiaDaCena(ctx: ContextoDaStore) {
       return quantas
     },
     setScenarioLink: (value) => withHistory((map) => mapFactory.setScenarioLink(map, value)),
-    setPropBarraPassagem: (id, barra) => passoSeMudou((map) => comBarraPassagemNoMapa(map, id, barra)),
+    setPropBarraPassagem: (ids, barra) => passoSeMudou((map) => comBarraPassagemNoMapa(map, ids, barra)),
     setPropTapaVisao: (id, tapa) => passoSeMudou((map) => comTapaVisaoNoMapa(map, id, tapa)),
     setPropMetalico: (id, metalico) => passoSeMudou((map) => comMetalicoNoMapa(map, id, metalico)),
     setPropBrilho: (id, brilho, arrasto) => passoSeMudou((map) => comBrilhoNoMapa(map, id, brilho), arrasto === undefined ? undefined : `brilho-${arrasto}-${id}`),

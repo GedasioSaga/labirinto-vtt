@@ -449,8 +449,8 @@ export interface AcoesDaCena {
   aplicarTamanhoDaCenaAsFichas: () => number
   setScenarioLink: (value: string | null) => void
   setPropLinkedPath: (id: string, path: string | null) => void
-  /** "Barra a passagem" do objeto (`Prop.barraPassagem`, `lib/obstaculosDeObjeto.ts`). Com histórico; escolher o que já vale não cria passo. */
-  setPropBarraPassagem: (id: string, barra: boolean) => void
+  /** "Barra a passagem" do objeto, ou de vários num passo só (`Prop.barraPassagem`, `lib/obstaculosDeObjeto.ts`). Com histórico; escolher o que já vale não cria passo. */
+  setPropBarraPassagem: (ids: string | readonly string[], barra: boolean) => void
   /** "Tapa a visão" da construção (`Prop.tapaVisao`, `lib/obstaculosDeObjeto.ts`). Com histórico; escolher o que já vale não cria passo. */
   setPropTapaVisao: (id: string, tapa: boolean) => void
   /** "Metálico" do objeto (`Prop.metalico`, `lib/metalDoMapa.ts`, L7g). Com histórico; escolher o que já vale não cria passo. */

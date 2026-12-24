@@ -4,10 +4,11 @@ import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { nomeDaCamada } from '../../lib/camadas/mover'
 import { meioTermoLigado } from '../../lib/estiloDoMapa'
 import { saiComTextura } from '../../lib/mobilia/desenhoDoMovel'
-import { barraPassagemEscolhida, objetoPodeBarrar, objetoPodeTapar, tapaVisaoEscolhida } from '../../lib/obstaculosDeObjeto'
+import { objetoPodeTapar, tapaVisaoEscolhida } from '../../lib/obstaculosDeObjeto'
 import { formaNoChao } from '../../lib/itemNoMapa'
 import { objetoMetalico } from '../../lib/metalDoMapa'
 import { useMapStore } from '../../stores/mapStore'
+import { BarraNaFicha } from '../barraAPassagem/BarraAPassagem'
 import { Toggle } from '../Toggle'
 import { Essencial } from '../grimorio/Cartoes'
 import { Fichas } from '../grimorio/Ficha'
@@ -119,10 +120,7 @@ function resumoParaOsJogadores(prop: Prop): string {
 
 export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: FichaDoObjetoProps) {
   const camada = useMapStore((state) => nomeDaCamada(state.map, contextoDeCamadas(state.map).camadaDe('objeto', prop)))
-  // "Barra a passagem" vai direto à cena aberta (a mesma de onde a camada acima é lida), com um Ctrl+Z.
-  const setPropBarraPassagem = useMapStore((state) => state.setPropBarraPassagem)
-  const explicacaoDaPassagemId = useId()
-  // "Tapa a visão" (construções, 12/11/2026): também direto à cena aberta, com um Ctrl+Z.
+  // "Tapa a visão" (construções, 12/11/2026): direto à cena aberta (a mesma de onde a camada acima é lida), com um Ctrl+Z.
   const setPropTapaVisao = useMapStore((state) => state.setPropTapaVisao)
   // L7g: "Metálico" (o "Há metal ali?" do Passo de Tração), também direto à cena aberta, com um Ctrl+Z.
   const setPropMetalico = useMapStore((state) => state.setPropMetalico)
@@ -142,6 +140,15 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
       {/* O título do bloco de antes, só para o leitor de tela: a cabeça já diz o tipo. */}
       {/* "Objeto" também no móvel desenhado (caça 12/11, E20: um nome só para a mesma coisa). */}
       <h2 className="gr-sr">{titulo}</h2>
+      <Essencial>
+        <BarraNaFicha
+          prop={prop}
+          onMostrar={() => {
+            if (prop.hidden === true) transform.onHiddenChange?.(false)
+            if (prop.secret === true) transform.onSecretChange?.(false)
+          }}
+        />
+      </Essencial>
       {item !== undefined && itemNoChao !== undefined && (
         <Essencial>
           <ItemNoChaoControls item={item} forma={forma} {...itemNoChao} />
@@ -186,15 +193,6 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
             secret={prop.secret === true}
             {...transform}
           />
-          {/* BARRA A PASSAGEM: o objeto de chão e o item não mostram (a ficha pisa neles). */}
-          {objetoPodeBarrar(prop) && (
-            <div className="lb-field">
-              <Toggle label="Barra a passagem" checked={barraPassagemEscolhida(prop)} onChange={(barra) => setPropBarraPassagem(prop.id, barra)} describedBy={explicacaoDaPassagemId} />
-              <p id={explicacaoDaPassagemId} className="lb-field__hint">
-                A ficha do jogador não atravessa este objeto. Você, mestre, atravessa sempre.
-              </p>
-            </div>
-          )}
           {/* TAPA A VISÃO: só a construção tem a chave (decisão do mestre de 12/11/2026). */}
           {objetoPodeTapar(prop) && (
             <div className="lb-field">

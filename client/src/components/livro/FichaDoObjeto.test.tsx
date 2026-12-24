@@ -109,9 +109,11 @@ describe('FichaDoObjeto: "Barra a passagem"', () => {
     expect(useMapStore.getState().past).toHaveLength(0)
   })
 
-  it('objeto de chão e item no chão não mostram o controle (a ficha pisa neles)', () => {
-    expect(chave(criarMovel('tapete', CENTRO, 64, 't1'))).toBeNull()
-    expect(chave({ id: 'i1', src: '', x: 300, y: 200, width: 64, height: 64, linkedMapPath: null, item: { nome: 'Espada' } })).toBeNull()
+  it('objeto de chão e item no chão mostram o controle parado, com o motivo (a ficha pisa neles)', () => {
+    expect(chave(criarMovel('tapete', CENTRO, 64, 't1'))?.disabled).toBe(true)
+    expect(container.textContent).toContain('Fica no chão: a ficha pisa em cima dele.')
+    expect(chave({ id: 'i1', src: '', x: 300, y: 200, width: 64, height: 64, linkedMapPath: null, item: { nome: 'Espada' } })?.disabled).toBe(true)
+    expect(container.textContent).toContain('É um item no chão: a ficha pisa nele para pegar.')
     expect(container.textContent).not.toContain(EXPLICACAO)
   })
 })

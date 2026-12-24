@@ -490,6 +490,30 @@ export function ehMovelQueBarra(tipo: TipoMobilia | undefined): boolean {
 }
 
 /**
+ * As peças de móvel que são parede, grade, coluna ou prédio. Só elas (e a
+ * construção de `construcoes.ts`) já NASCEM barrando a passagem.
+ */
+const PAREDES_ENTRE_OS_MOVEIS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
+  'muroDeFogo', 'gradeDeCorredor', 'cercaDeAlambrado', 'balaustradaDeCamarote', 'parapeitoComAmeias', 'colunaLisa', 'pilastraQuadrada',
+  'pilarComBraseiro', 'pilarComTampa', 'palicadaDeToras', 'pedraDesabada', 'frontaoDeTemplo', 'predioDeJanelas', 'sobradoDeArdosia',
+  'estufaDeVidro', 'chamineIndustrial', 'mastroDeSinais',
+])
+
+/**
+ * O objeto NOVO deste tipo já nasce barrando? (pedido do dono, 24/12/2026: "coloque essa opção por padrão desligada").
+ * `ehMovelQueBarra` continua sendo o padrão de quem não tem a escolha gravada: é ele que mantém barrando a carroça já
+ * posta nos mapas de antes. A nova grava `barraPassagem: false` ao nascer (`criarMovel`).
+ */
+export function nasceBarrando(tipo: TipoMobilia | undefined): boolean {
+  return ehMovelQueBarra(tipo) && (ehConstrucao(tipo) || (tipo !== undefined && PAREDES_ENTRE_OS_MOVEIS.has(tipo)))
+}
+
+/** O tipo que barrava sozinho e agora nasce solto: a carroça, a máquina, o canhão. */
+export function nasceSoltoPorEscolha(tipo: TipoMobilia | undefined): boolean {
+  return ehMovelQueBarra(tipo) && !nasceBarrando(tipo)
+}
+
+/**
  * Móveis que moram EM CIMA da mesa, por cima de todo objeto: os Pratos (a mesa
  * posta, 28/10/2026) e o prato de carne no osso (14/11/2026: mesa posta como
  * os pratos, com o mesmo perfil da 3/4, que sobe a altura do tampo), e a
@@ -560,6 +584,7 @@ export function criarMovel(tipo: TipoMobilia, centro: { x: number; y: number }, 
     ...tamanhoPadrao(tipo, 'frente', grade),
     linkedMapPath: null,
     mobilia: tipo,
+    ...(nasceSoltoPorEscolha(tipo) ? { barraPassagem: false } : {}),
     // A COMPORTA nova já corta a água (14/12/2026, `lib/agua/comporta.ts`), mas nasce ABERTA: posta num rio, não seca
     // nada até o mestre fechar. A de antes, sem o campo, não corta até ser aberta ou fechada pelo menu ou pela ficha.
     ...(tipo === 'comporta' ? { cortaAgua: { ...CORTE_PADRAO }, mobiliaVersao: 'aberta' } : {}),
