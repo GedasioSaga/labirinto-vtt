@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { motivoDaFalhaDeDisco } from '../../lib/foraDoApp'
 import { formaDe } from '../../lib/preparo/enciclopedia'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
@@ -37,8 +38,14 @@ export function MesaDaSessao({ sessao, editavel }: { sessao: Verbete; editavel: 
   const fazer = async (acao: () => Promise<string | null>) => {
     setIndo(true)
     setAviso(null)
-    setAviso(await acao())
-    setIndo(false)
+    try {
+      setAviso(await acao())
+    } catch (erro) {
+      // O disco pode recusar no meio (antivírus, nuvem): o botão volta, com o motivo.
+      setAviso(`Não deu: ${motivoDaFalhaDeDisco(erro)}.`)
+    } finally {
+      setIndo(false)
+    }
   }
   const alternar = (qual: Painel) => setPainel((antes) => (antes === qual ? null : qual))
 

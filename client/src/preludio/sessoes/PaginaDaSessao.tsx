@@ -115,7 +115,8 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
   }
 
   const editavel = avisoDeLeitura === undefined && !travado
-  const roteiroVazio = paginas.length === 0 && !forma.secoes.some((secao) => temTexto(secao.texto))
+  // A página criada e nunca escrita não conta: a sessão continua sendo a do quadro.
+  const roteiroVazio = ![forma, ...paginas.flatMap((pagina) => pagina.formas)].some((uma) => uma.secoes.some((secao) => temTexto(secao.texto)))
   const mudar = (fazer: (atual: Verbete) => Verbete) => mudarVerbete(sessao.id, fazer)
   const mudarForma = (fazer: (atual: Forma) => Forma) => mudar((atual) => ({ ...atual, formas: atual.formas.map((outra) => (outra.id === forma.id ? fazer(outra) : outra)) }))
   const mudarSecao = (secaoId: string, fazer: (atual: Secao) => Secao) => mudarForma((atual) => ({ ...atual, secoes: atual.secoes.map((secao) => (secao.id === secaoId ? fazer(secao) : secao)) }))
