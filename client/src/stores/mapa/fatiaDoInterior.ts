@@ -11,6 +11,7 @@
  */
 import { pisoDe } from '../../lib/pisos'
 import { mobiliarSala, type PedidoDoInterior, type ResultadoDoInterior } from '../../regras/interior/aplicar'
+import type { PadraoDaZona } from '../../types/mapa/epoca'
 import type { ListasDeFora } from '../../regras/interior/citados'
 import { aplicarEstado, voltarAoArrumado, type PedidoDoEstado } from '../../regras/interior/estado/indice'
 import { fecharAsParedes } from '../../regras/interior/planta/fecharAsParedes'
@@ -22,6 +23,7 @@ import { oQueAMesaViu } from './oQueAMesaViu'
 import {
   comAPlanta,
   comAsPortasDaPlanta,
+  comOChaoPorComodo,
   comOPortao,
   comOutrosMoveis,
   semAPlanta,
@@ -80,6 +82,8 @@ export interface AcoesDoInterior {
   abrirPortasDaPlanta: (salaId: string, quais: readonly string[] | 'todas', aberta: boolean, chave?: string) => boolean
   /** Põe ou tira o portão do muro do quintal da planta posta, como `abrirPortasDaPlanta`. */
   porPortaoDaPlanta: (salaId: string, planta: PlantaGerada, ligado: boolean, chave?: string) => boolean
+  /** Põe ou tira o chão da cozinha e do banheiro da planta posta, como `porPortaoDaPlanta`. */
+  porChaoDosComodos: (salaId: string, planta: PlantaGerada, padrao: PadraoDaZona, ligado: boolean, chave?: string) => boolean
   /**
    * ESTADO DA SALA (22/12/2026, item 19): abandonada, saqueada ou queimada. `chave` = `estado:<sala>:<n>`: a força e "Outro
    * jeito" emendam no passo da escolha. `recusado` = a camada Objetos está travada ou oculta, com o aviso.
@@ -201,6 +205,13 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
       if (camadaRecusa(['paredes', 'portas'])) return false
       const { map } = ctx.get()
       const depois = comOPortao(map, salaId, planta, ligado, novoId)
+      if (depois === map) return false
+      ctx.withHistory(() => depois, chave)
+      return true
+    },
+    porChaoDosComodos: (salaId: string, planta: PlantaGerada, padrao: PadraoDaZona, ligado: boolean, chave?: string): boolean => {
+      const { map } = ctx.get()
+      const depois = comOChaoPorComodo(map, salaId, planta, padrao, ligado, novoId)
       if (depois === map) return false
       ctx.withHistory(() => depois, chave)
       return true

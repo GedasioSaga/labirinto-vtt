@@ -13,6 +13,7 @@
  * posto à mão (sem marca) ficam.
  */
 import type { MapData, Region, Wall } from '../../types/map'
+import type { PadraoDaZona } from '../../types/mapa/epoca'
 import type { FaltaDoArranjo } from '../../regras/interior/arranjo'
 import { objetosDoComodo, tirarOsSoltos, type CitadoQueFicou, type ListasDeFora } from '../../regras/interior/citados'
 import { gradeDaSala } from '../../regras/interior/gradeDaSala'
@@ -21,6 +22,7 @@ import type { PlantaGerada } from '../../regras/interior/planta/gerador'
 import { contarMudancas, moveisMexidos, paredesMudadas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
 import { comPortasDeFora, deForaQueSaem, ehParedeDaPlanta, ehPedacoDeFora, portasDeFora, semPortasDeFora } from '../../regras/interior/planta/portasDeFora'
 import { chaoDoQuintal } from '../../regras/interior/planta/chaoDoQuintal'
+import { chaoDosComodos, ehChaoDeComodo } from '../../regras/interior/planta/chaoDosComodos'
 import { semOChaoDaPlanta } from '../../lib/chaoDaPlanta'
 
 /** "Dividir em cômodos" com uma planta: a escolhida na tela, gerada na grade da casa sem a planta (`casaSemAPlanta`). */
@@ -206,6 +208,22 @@ export function comOPortao<M extends MapData>(map: M, salaId: string, planta: Pl
   return postas.length === 0 ? map : { ...map, walls: [...walls] }
 }
 
+/** O chão da cozinha e do banheiro da planta posta, ligado ou desligado; o do quintal e o do mestre ficam. Nada a mudar = o mesmo mapa. */
+export function comOChaoPorComodo<M extends MapData>(map: M, salaId: string, planta: PlantaGerada, padrao: PadraoDaZona, ligado: boolean, novoId: () => string): M {
+  const texturas = map.texturas ?? []
+  const temChao = texturas.some((passo) => ehChaoDeComodo(passo, salaId))
+  if (temChao === ligado) return map
+  if (!ligado) {
+    const ficam = texturas.filter((passo) => !ehChaoDeComodo(passo, salaId))
+    return { ...map, texturas: ficam.length === 0 ? undefined : ficam }
+  }
+  const sala = salaDaCasa(map, salaId)
+  const grade = sala === undefined ? null : gradeDaSala({ ...map, walls: semParedesDaPlanta(map.walls, salaId) }, salaId)
+  if (sala === undefined || grade === null) return map
+  const chao = chaoDosComodos(sala, grade, planta, padrao, novoId)
+  return chao.length === 0 ? map : { ...map, texturas: [...texturas, ...chao] }
+}
+
 /** A casa como a planta a recebe: sem nenhuma parede da planta e sem os móveis dela. A tela gera as plantas nesta. */
 export function casaSemAPlanta<M extends MapData>(map: M, salaId: string, fora?: ListasDeFora): M {
   return semAPlanta(map, salaId, { todas: true, fora }).map
@@ -232,7 +250,7 @@ export function comAPlanta<M extends MapData>(map: M, pedido: PedidoDaPlantaNaCa
   if (grade === null) return { ...vazio, recusa: 'sem-casa' }
   const aplicada = aplicarPlanta(limpo.map, grade, pedido.planta, pedido, novoId)
   if (aplicada === null) return { ...vazio, recusa: 'sem-sala' }
-  const chao = chaoDoQuintal(aplicada.sala, grade, pedido.planta, pedido.padrao, novoId)
+  const chao = [...chaoDoQuintal(aplicada.sala, grade, pedido.planta, pedido.padrao, novoId), ...(pedido.chaoPorComodo === false ? [] : chaoDosComodos(aplicada.sala, grade, pedido.planta, pedido.padrao, novoId))]
   const posto: M = {
     ...limpo.map,
     ...(chao.length === 0 ? {} : { texturas: [...(limpo.map.texturas ?? []), ...chao] }),

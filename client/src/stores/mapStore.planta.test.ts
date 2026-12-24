@@ -14,7 +14,7 @@ import { reconhecerAPlanta } from '../components/interior/plantaReconhecida'
 import { casaDaPlanta, motivoDaCasa, type EscolhaDaPlanta } from '../components/interior/plantasDaCasa'
 import { textoDoQueSePerde } from '../components/interior/rotulosDaPlanta'
 import { comAsPortasDaPlanta, oQueATrocaDesfaz, type PedidoDaPlantaNaCasa } from './mapa/plantaNaCasa'
-import type { MapData, Wall } from '../types/map'
+import type { PinceladaDeTextura, MapData, Wall } from '../types/map'
 
 /**
  * A PLANTA DA CASA NA STORE (PARTE-5, P6, §7 "A store"): cada planta aplicada é um passo próprio do Ctrl+Z, "Outros
@@ -128,9 +128,13 @@ describe('planta da casa na store', () => {
 
   it('Fechar as paredes num passo só, sem mexer na planta; só a passagem e o convívio nascem de porta aberta', () => {
     // A casa cresceu 0,66 casa depois de dividida: as paredes de dentro ficam para trás, como na casa quebrada de antes.
-    s().porPlanta(pedido(0), 'planta:sala:1')
-    const planta = conjunto[0]
     const direita = Math.max(...s().map.regions[0].points.map((p) => p.x))
+    // A planta em que uma parede de dentro encosta na da direita; a do quintal desse lado não tem nenhuma para fechar.
+    const planta = conjunto.find((_, k) => {
+      s().porPlanta(pedido(k), 'planta:sala:1')
+      return deDentro(s().map).some((w) => Math.max(w.x1, w.x2) > direita - 1)
+    })
+    if (planta === undefined) throw new Error('nenhuma planta encosta na parede da direita')
     const vai = (x: number): number => (Math.abs(x - direita) < 0.01 ? x + 0.66 * GRADE_DE_PROVA : x)
     const mapa = s().map
     s().loadMap({
@@ -264,6 +268,30 @@ describe('planta da casa na store', () => {
     s().loadMap(deserializeMap(serializeMap(s().map)))
     s().tirarAPlanta(SALA)
     expect(s().map.walls.map(pontas)).toEqual(muro.map(pontas))
+  })
+
+  it('a cozinha e o banheiro ganham o chão deles no passo da planta; a chave tira e devolve, e o Tirar leva', () => {
+    const k = conjunto.findIndex((p) => ['cozinha', 'quintal'].every((uso) => p.comodos.some((c) => c.comodo.uso === uso)))
+    const { planta, padrao } = pedido(k)
+    const doMestre: PinceladaDeTextura = { id: 'do-mestre', tipo: 'balde', textura: 'lajotas', forca: 1, alvo: { tipo: 'area', pontos: [{ x: 0, y: 0 }, { x: 64, y: 0 }, { x: 64, y: 64 }] } }
+    s().loadMap({ ...s().map, texturas: [doMestre] })
+    const passos = s().past.length
+    s().porPlanta(pedido(k), 'planta:sala:1')
+    const chaos = (): string[] => (s().map.texturas ?? []).map((t) => t.textura).sort()
+    const comTudo = chaos()
+    expect(comTudo.filter((t) => t === 'lajotas').length, 'a do mestre e a da cozinha').toBeGreaterThanOrEqual(2)
+    expect(s().past.length, 'o chão vai no mesmo passo do Ctrl+Z').toBe(passos + 1)
+
+    expect(s().porChaoDosComodos(SALA, planta, padrao, false)).toBe(true)
+    expect(s().map.texturas?.filter((t) => t.textura === 'lajotas')).toEqual([doMestre])
+    expect(chaos().length, 'o chão do quintal fica').toBeGreaterThan(1)
+    expect(s().porChaoDosComodos(SALA, planta, padrao, true)).toBe(true)
+    expect(chaos()).toEqual(comTudo)
+
+    s().loadMap(deserializeMap(serializeMap(s().map)))
+    expect(chaos(), 'o arquivo guarda').toEqual(comTudo)
+    s().tirarAPlanta(SALA)
+    expect(s().map.texturas).toEqual([doMestre])
   })
 
   it('camada Paredes travada recusa a planta e o Tirar, com o aviso', () => {
