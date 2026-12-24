@@ -117,6 +117,9 @@ function semMarca(r: Region): Region {
 /** A parede ainda é como a planta a pôs: a assinatura confere (abrir a porta e repintar não contam). */
 const comoAPlantaPos = (w: Wall): boolean => w.planta !== undefined && assinaturaDaParede(w) === w.planta.assinatura
 
+/** A parede leva uma escolha do mestre que se vê sem a assinatura: a trava, a invisível, a porta com chave ou secreta. */
+const comEscolhaDoMestre = (w: Wall): boolean => w.locked === true || w.hidden === true || w.door?.locked === true || w.door?.secret === true
+
 /**
  * Tira a planta da casa: as paredes marcadas (só as de assinatura que confere, sem `todas`), os móveis marcados pelo
  * filtro do Trocar seguro e a marca da sala. Nada a tirar = o mesmo mapa (não vira passo do Ctrl+Z).
@@ -124,9 +127,12 @@ const comoAPlantaPos = (w: Wall): boolean => w.planta !== undefined && assinatur
 export function semAPlanta<M extends MapData>(map: M, salaId: string, opcoes: OpcoesDoTirar = {}): PlantaTirada<M> {
   const paredesTiradas: string[] = []
   const paredesQueFicaram: string[] = []
-  for (const w of map.walls) {
-    if (w.planta?.casa !== salaId) continue
-    if (opcoes.todas === true || comoAPlantaPos(w)) paredesTiradas.push(w.id)
+  const daCasa = map.walls.filter((w) => w.planta?.casa === salaId)
+  // 24/12/2026: a assinatura guarda o lugar da parede. Na casa movida ou copiada inteira nenhuma confere, e o Tirar não
+  // tirava nada: ali só fica a parede com uma escolha do mestre.
+  const andouInteira = daCasa.length > 1 && !daCasa.some(comoAPlantaPos)
+  for (const w of daCasa) {
+    if (opcoes.todas === true || comoAPlantaPos(w) || (andouInteira && !comEscolhaDoMestre(w))) paredesTiradas.push(w.id)
     else paredesQueFicaram.push(w.id)
   }
   const sai = new Set(paredesTiradas)

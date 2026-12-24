@@ -153,6 +153,15 @@ describe('planta da casa na store', () => {
     s().undo()
     s().undo()
     expect(s().map).toEqual(aberta)
+
+    // A casa que andou inteira: nenhuma assinatura confere, e o Tirar leva a planta mesmo assim, menos a porta com chave.
+    const andou = aberta.walls.map((w) => ({ ...w, x1: w.x1 + 40, x2: w.x2 + 40 }))
+    const chave = andou.find((w) => w.planta !== undefined && w.door !== null)
+    if (chave === undefined || chave.door === null) throw new Error('a planta precisa de uma porta')
+    chave.door = { ...chave.door, locked: true }
+    s().loadMap({ ...aberta, regions: aberta.regions.map((r) => ({ ...r, points: r.points.map((p) => ({ ...p, x: p.x + 40 })) })), walls: andou })
+    expect(s().tirarAPlanta(SALA)?.paredesQueFicaram).toEqual([chave.id])
+    expect(paredesDaPlanta(s().map).map((w) => w.id)).toEqual([chave.id])
   })
 
   it('camada Paredes travada recusa a planta e o Tirar, com o aviso', () => {
