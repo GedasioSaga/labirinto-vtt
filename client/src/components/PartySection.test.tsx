@@ -159,12 +159,12 @@ describe('Grupo na aba Jogo', () => {
     expect(linhaDoJogador(container, 'Ana').textContent).not.toMatch(/\bfora\b/)
   })
 
-  it('"Ir lá" e "Mandar para…" só para quem tem ficha no mapa', () => {
+  it('"Ir lá" e "Enviar para cena" só para quem tem ficha no mapa', () => {
     grupo()
     // Dora: a linha diz que ela está sem ficha no mapa, e a ficha não tem para onde ir nem o que mandar.
     // (Lida antes de abrir as outras: a ficha aberta de quem caiu lista os colegas, Dora inclusive.)
     expect(linhaDoJogador(container, 'Dora').textContent).toContain('sem ficha no mapa')
-    // "Ir lá" mora na linha (ação rápida, fatia 5); "Mandar para…", na parte Ações da ficha.
+    // "Ir lá" mora na linha (ação rápida, fatia 5); "Enviar para cena", na parte Ações da ficha.
     for (const nome of ['Ana', 'Bruno']) {
       expect(nomes(linhaDoJogador(container, nome))).toContain(`Ir lá: ${nome}`)
       expect(nomes(abrirFicha(container, nome, 'acoes'))).toContain(SEND_TO_LABEL)

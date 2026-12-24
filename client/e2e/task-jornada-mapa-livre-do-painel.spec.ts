@@ -275,7 +275,7 @@ async function mestreAtribui(mestre: Page): Promise<void> {
   await expect(card.getByRole('button', { name: `Remover ${TOKEN}` }), `${JOGADOR} deveria ficar com ${TOKEN}`).toBeVisible()
 }
 
-/** Grupo > ficha aberta de Fábio > Ações > "Mandar para…" > Cena Porão, Chegada Alçapão > Mandar. */
+/** Grupo > ficha aberta de Fábio > Ações > "Enviar para cena" > Cena Porão, Chegada Alçapão > Enviar. */
 async function mestreMandaAoPorao(mestre: Page): Promise<void> {
   await mestre.getByRole('tab', { name: 'Grupo' }).click()
   const grupo = mestre.locator('#lb-rail-panel-room').getByRole('region', { name: 'Grupo', exact: true })
@@ -283,12 +283,12 @@ async function mestreMandaAoPorao(mestre: Page): Promise<void> {
   const abrir = linha.locator('button[aria-expanded]').first()
   if ((await abrir.getAttribute('aria-expanded')) === 'false') await abrir.click()
   await linha.getByRole('radio', { name: 'Ações', exact: true }).click()
-  await linha.getByRole('button', { name: /^Mandar para(…|\.\.\.)$/ }).click()
-  const envio = mestre.getByRole('form', { name: `Mandar ${JOGADOR} para outra cena` })
-  await expect(envio, 'o "Mandar para…" deveria abrir o envio').toBeVisible({ timeout: ESPERA })
+  await linha.getByRole('button', { name: 'Enviar para cena', exact: true }).click()
+  const envio = mestre.getByRole('form', { name: `Enviar ${JOGADOR} para outra cena` })
+  await expect(envio, 'o "Enviar para cena" deveria abrir o envio').toBeVisible({ timeout: ESPERA })
   await envio.getByLabel('Cena').selectOption({ label: CENA_PORAO })
   await envio.getByLabel('Chegada').selectOption({ label: ALCAPAO })
-  await envio.getByRole('button', { name: 'Mandar', exact: true }).click()
+  await envio.getByRole('button', { name: 'Enviar', exact: true }).click()
 }
 
 // ─────────────────────────────────────────────── o jogador

@@ -21,7 +21,7 @@ export interface SceneSendFormProps {
   onSend(sceneId: string, pinId: string | null): boolean
   onClose(): void
   /**
-   * Já aberto dentro de uma ficha que tem o próprio título ("Levar para outra
+   * Já aberto dentro de uma ficha que tem o próprio título ("Enviar para
    * cena", fatia 9): sem o título, sem "Cancelar", sem tomar o foco ao montar,
    * a primeira lista chamada "Destino", e o Esc fica com o app (não há o que
    * cancelar). Enviar continua igual.
@@ -32,8 +32,8 @@ export interface SceneSendFormProps {
 /**
  * Cena e chegada em duas listas nativas (teclado e leitor de tela de graça),
  * "Centro da cena" já escolhido — é o destino que sempre existe. Enter envia
- * (é um `<form>`); Esc cancela. Serve ao "Mandar para…" do Grupo (jogador) e
- * ao "Levar para…" do painel da ficha (NPC): o mesmo gesto, as mesmas teclas.
+ * (é um `<form>`); Esc cancela. Serve ao "Enviar para cena" do Grupo (jogador) e
+ * ao "Enviar para cena" do painel da ficha (NPC): o mesmo gesto, as mesmas teclas.
  *
  * BUSCA: com muitas cenas (`SCENE_FILTER_MIN`), o foco nasce num campo de
  * busca acima das listas. Digitar mostra as cenas achadas com o caminho em

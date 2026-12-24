@@ -1,10 +1,11 @@
 import { partyDestinations, type TokenCarryWiring } from '../lib/party'
-import type { HostWorld, PlayerInfo } from '../net/hostSession'
+import type { HostWorld } from '../net/hostSession'
 import { useAdventureStore, type CarriedToken } from './adventureStore'
+import { enviarParaCena } from './enviarParaCena'
 import { useToastStore } from './toastStore'
 
 /**
- * "LEVAR PARA…" DA FICHA SEM DONO: o gesto inteiro do painel da ficha — a
+ * A FICHA SEM DONO QUE A CABINE LEVA (`avancarMovimentoImposto.ts`): a
  * travessia (`adventureStore.carryToken`) e o aviso "Zumbi foi para Térreo",
  * com "Ir lá". O jogador não recebe nada daqui: quem está na cena de destino
  * vê a ficha chegar pelo snapshot de sempre (com a névoa dele), e quem ficou
@@ -32,15 +33,14 @@ export function levarFichaPara(tokenId: string, toSceneId: string, pinId: string
 
 /**
  * O que o App passa ao painel da ficha (`tokenSceneCarry`): as mesmas cenas e
- * chegadas do "Mandar para…" do Grupo, menos a aberta (onde a ficha já está);
- * as fichas com dono na sala, que trocam de cena pelo "Mandar para…" (só ele
- * avisa o jogador e a sessão); e o gesto de levar.
+ * chegadas do Grupo, menos a aberta (onde a ficha já está), e o gesto de
+ * enviar. É o do botão direito (`enviarParaCena`), então vale também para a
+ * ficha de jogador: vai pela ponte da sala, e a tela dele troca de cena junto.
  */
-export function ligacaoLevarFicha(world: HostWorld, players: readonly PlayerInfo[]): TokenCarryWiring {
+export function ligacaoLevarFicha(world: HostWorld): TokenCarryWiring {
   const aberta = world.open.sceneId
   return {
     destinations: partyDestinations(world, useAdventureStore.getState().adventure?.scenes).filter((destination) => destination.sceneId !== aberta),
-    ownedTokenIds: new Set(players.flatMap((player) => player.tokenIds)),
-    onCarry: levarFichaPara,
+    onCarry: (tokenId, sceneId, pinId) => enviarParaCena([tokenId], sceneId, pinId),
   }
 }

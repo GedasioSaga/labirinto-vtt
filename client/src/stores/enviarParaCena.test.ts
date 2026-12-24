@@ -135,6 +135,23 @@ describe('"Enviar para cena ›" no clique direito do token', () => {
     expect(tokensDaCena(terreo)).toEqual([])
   })
 
+  it('com a chegada escolhida na Ficha: o centro, e não o pino; o Ctrl+Y repete a escolha; o pino que sumiu não leva ninguém', async () => {
+    const { porao, terreo } = montarAventura()
+    expect(enviarParaCena(['zumbi'], terreo, 'pino-que-sumiu')).toBe(false)
+    expect(useToastStore.getState().toasts.map((a) => a.text)).toEqual(['O ponto de chegada não está mais lá. Escolha outro.'])
+    expect(casaDe(porao, 'zumbi')).toEqual([320, 320])
+
+    expect(enviarParaCena(['zumbi'], terreo, null)).toBe(true)
+    const centro = casaDe(terreo, 'zumbi')
+    const noPino = arrivalSpot(mapaDoTerreo(terreo), ALCAPAO, 1, 'zumbi')
+    expect(centro).not.toEqual([noPino.x, noPino.y])
+    useMapStore.getState().undo()
+    await depoisDoPasso()
+    useMapStore.getState().redo()
+    await depoisDoPasso()
+    expect(casaDe(terreo, 'zumbi')).toEqual(centro)
+  })
+
   it('a ficha de jogador leva a tela dele junto, na ida e no Ctrl+Z', async () => {
     const { porao, terreo } = montarAventura()
     const ouvintes = new Map<string, (event: { payload: unknown }) => void>()

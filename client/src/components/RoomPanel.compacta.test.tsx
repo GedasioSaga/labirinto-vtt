@@ -329,24 +329,24 @@ describe('aba Jogo compacta: 7 jogadores, 1 aguardando', () => {
     expect(botoes(fichaFabio)).not.toContain('Expulsar')
   })
 
-  it('"Mandar para…" abre o envio dentro da ficha, um jogador por vez, e Cancelar fecha', () => {
+  it('"Enviar para cena" abre o envio dentro da ficha, um jogador por vez, e Cancelar fecha', () => {
     render()
     const fichaAna = abrirFicha(container, 'Ana')
-    const mandarAna = botao(fichaAna, 'Mandar para…')
+    const mandarAna = botao(fichaAna, 'Enviar para cena')
     clicar(mandarAna)
     expect(mandarAna.getAttribute('aria-expanded')).toBe('true')
     const envio = document.getElementById(mandarAna.getAttribute('aria-controls') ?? '')
-    expect(envio?.querySelector('form')?.getAttribute('aria-label')).toBe('Mandar Ana para outra cena')
+    expect(envio?.querySelector('form')?.getAttribute('aria-label')).toBe('Enviar Ana para outra cena')
     expect(fichaAna.contains(envio)).toBe(true)
 
     // Abrir a ficha do Bruno fecha a da Ana, e o envio dela junto.
     const fichaBruno = abrirFicha(container, 'Bruno')
     expect(fichaAna.isConnected).toBe(false)
-    const mandarBruno = botao(fichaBruno, 'Mandar para…')
+    const mandarBruno = botao(fichaBruno, 'Enviar para cena')
     clicar(mandarBruno)
     expect(mandarBruno.getAttribute('aria-expanded')).toBe('true')
     expect(grupo().querySelectorAll('form').length).toBe(1)
-    expect(grupo().querySelector('form')?.getAttribute('aria-label')).toBe('Mandar Bruno para outra cena')
+    expect(grupo().querySelector('form')?.getAttribute('aria-label')).toBe('Enviar Bruno para outra cena')
 
     clicar(botao(grupo(), 'Cancelar'))
     expect(grupo().querySelector('form')).toBeNull()

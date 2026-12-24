@@ -11,9 +11,11 @@ import { useToastStore } from './toastStore'
 /**
  * "ENVIAR PARA CENA ›" do clique direito no token: a ficha SAI da cena aberta
  * e chega no pino de chegada da outra (`lib/enviarParaCena.ts`). A ficha de
- * jogador vai pela ponte da sala (`sendPlayer`, o mesmo "Mandar para…" do
+ * jogador vai pela ponte da sala (`sendPlayer`, o mesmo "Enviar para cena" do
  * Grupo): a tela dele troca de cena junto, com a névoa e a memória da cena
  * nova. A ficha sem dono vai pela travessia de sempre (`transferToken`).
+ * A página Ficha manda pelo mesmo caminho, com a chegada escolhida pelo
+ * mestre (24/12/2026: um ato só, três lugares, o mesmo nome).
  *
  * UM PASSO DO CTRL+Z. A travessia não entra no desfazer: ela tira a ficha de
  * TODO passo do histórico da origem, para um Ctrl+Z nunca a duplicar
@@ -46,10 +48,15 @@ interface FichaEnviada {
   antes: { x: number; y: number; piso?: number; size: number }
 }
 
+/** Onde se chega: ausente = o pino de chegada da cena; `null` = o centro dela; um id = aquele pino. */
+type Chegada = string | null | undefined
+
 /** Um envio feito: as duas cenas e as fichas que de fato mudaram de cena. */
 interface Envio {
   origemId: string
   destinoId: string
+  /** A escolha do mestre: o Ctrl+Y chega no mesmo lugar. */
+  chegada: Chegada
   fichas: FichaEnviada[]
 }
 
@@ -103,12 +110,14 @@ function donosNaSala(ponte: PonteDoEnvio | null): { jogando: Map<string, string>
  * aberta vai para `destinoId`, uma depois da outra — a que chega depois senta
  * na casa livre ao lado da anterior. `null` = nenhuma foi (o motivo vai em `porque`).
  */
-function ida(tokenIds: readonly string[], destinoId: string): { envio: Envio | null; porque: string } {
+function ida(tokenIds: readonly string[], destinoId: string, chegada: Chegada): { envio: Envio | null; porque: string } {
   const { adventure, activeSceneId, cache } = useAdventureStore.getState()
   if (adventure === null || activeSceneId === null || activeSceneId === destinoId) return { envio: null, porque: 'Não há outra cena para onde mandar.' }
   const slot = cache[destinoId]
   if (slot === undefined || slot.status !== 'ok') return { envio: null, porque: 'A cena de destino ainda não abriu.' }
-  const pino = pinoDeChegada(slot.map)
+  const escolhido = typeof chegada === 'string' ? (slot.map.pins ?? []).find((p) => p.id === chegada) : null
+  if (escolhido === undefined) return { envio: null, porque: 'O ponto de chegada não está mais lá. Escolha outro.' }
+  const pino = chegada === undefined ? pinoDeChegada(slot.map) : escolhido
   const piso = pino === null || pisoDe(pino) === 0 ? undefined : pisoDe(pino)
   const ponte = ponteDaSala()
   const donos = donosNaSala(ponte)
@@ -148,7 +157,7 @@ function ida(tokenIds: readonly string[], destinoId: string): { envio: Envio | n
     return selectionHas(sel, item) ? removeSelectionItem(sel, item) : sel
   }, selection)
   if (restante !== selection) setSelection(restante)
-  return { envio: { origemId: activeSceneId, destinoId, fichas }, porque: '' }
+  return { envio: { origemId: activeSceneId, destinoId, chegada, fichas }, porque: '' }
 }
 
 /**
@@ -211,10 +220,11 @@ function marcarTopo(lista: 'past' | 'future', marca: Marca): void {
  * Manda as fichas `tokenIds` da cena aberta para `destinoId` e avisa o
  * mestre. Um passo do Ctrl+Z: o passo marcado entra no histórico da cena
  * aberta, e o refazer que havia acaba, como em toda ação nova do mestre.
- * `false` = nenhuma foi (o aviso diz por quê), e nada mudou.
+ * `chegada`: sem ela, o pino de chegada da cena (o botão direito, que não
+ * pergunta). `false` = nenhuma foi (o aviso diz por quê), e nada mudou.
  */
-export function enviarParaCena(tokenIds: readonly string[], destinoId: string): boolean {
-  const { envio, porque } = ida(tokenIds, destinoId)
+export function enviarParaCena(tokenIds: readonly string[], destinoId: string, chegada?: string | null): boolean {
+  const { envio, porque } = ida(tokenIds, destinoId, chegada)
   if (envio === null) {
     useToastStore.getState().push('error', porque)
     return false
@@ -252,6 +262,7 @@ function tratarMarca(map: MapData): void {
   const { envio: denovo, porque } = ida(
     envio.fichas.map((ficha) => ficha.tokenId),
     envio.destinoId,
+    envio.chegada,
   )
   if (denovo === null) {
     toasts.push('error', `Não deu para refazer o envio. ${porque}`)

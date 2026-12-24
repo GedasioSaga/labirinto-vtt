@@ -6,17 +6,17 @@
 //     da ficha dele, nome, online ou fora, e o nome da cena em que ele está;
 //   - "Ir lá" na linha: o editor do mestre abre a cena daquele jogador e centra
 //     a câmera na ficha dele; a lista Cenas passa a marcar essa cena;
-//   - "Mandar para…" na linha: o mestre escolhe a cena de destino e o ponto de
+//   - "Enviar para cena" na linha: o mestre escolhe a cena de destino e o ponto de
 //     chegada (um pino de viagem daquela cena ou "Centro da cena") e confirma;
 //     a ficha vai para lá SEM pedido do jogador. O jogador passa a ver a cena
 //     nova e lê "O mestre levou você para outro lugar"; o nome da cena de
 //     destino nunca vai a ele; quem ficou na cena de origem vê a ficha sumir;
-//   - a linha atualiza a cena na hora, depois do "Mandar para…" e depois de uma
+//   - a linha atualiza a cena na hora, depois do "Enviar para cena" e depois de uma
 //     viagem aprovada ("Deixar ir").
 //
 // ONDE ISSO MORRE HOJE: a aba Jogo (`components/RoomPanel.tsx`) só tem os cards
 // de "Jogadores" com o texto " · em <cena>" e os botões de atribuir e remover
-// ficha. Não há seção "Grupo", nem "Ir lá" nem "Mandar para…" por jogador; a
+// ficha. Não há seção "Grupo", nem "Ir lá" nem "Enviar para cena" por jogador; a
 // troca de cena de uma ficha (`adventureStore.transferToken`) só roda quando o
 // jogador pede e o mestre aprova.
 //
@@ -48,9 +48,9 @@
 //     "Cenas"), ou uma região/lista/grupo com nome acessível "Grupo";
 //   - cada linha é um item de lista (`listitem`) ou uma linha de tabela (`row`)
 //     e diz "online" para quem está conectado;
-//   - os botões da linha chamam "Ir lá" e "Mandar para…" (reticência de um
+//   - os botões da linha chamam "Ir lá" e "Enviar para cena" (reticência de um
 //     caractere ou três pontos);
-//   - no "Mandar para…", a cena e a chegada são escolhidas por botão, rádio,
+//   - no "Enviar para cena", a cena e a chegada são escolhidas por botão, rádio,
 //     item de menu, opção de lista ou `<select>` com o nome delas (o pino pelo
 //     texto dele), dentro de um diálogo ou do próprio painel Jogo; o botão que
 //     confirma chama "Mandar", "Confirmar", "Levar", "Enviar", "Mover" ou "OK"
@@ -153,7 +153,7 @@ const PERTO_DO_CENTRO = 0.15
 
 const GRUPO = 'Grupo'
 const IR_LA = 'Ir lá'
-const MANDAR_PARA = /^Mandar para(…|\.\.\.)$/
+const MANDAR_PARA = 'Enviar para cena'
 const CENTRO_DA_CENA = 'Centro da cena'
 const CONFIRMAR_ENVIO = /^(mandar|confirmar|levar|enviar|mover|ok|mandar para lá|levar para lá)$/i
 /** A linha diz "jogando · conectado" (quem caiu vira "fora"). */
@@ -450,7 +450,7 @@ async function linhasNaCena(mestre: Page, jogador: string, cena: string): Promis
   return linhasDoGrupo(secao.getByRole('region', { name: cena, exact: true })).filter({ hasText: jogador })
 }
 
-/** Abre a ficha do jogador no Grupo, na parte "Ações", onde mora o "Mandar para…". */
+/** Abre a ficha do jogador no Grupo, na parte "Ações", onde mora o "Enviar para cena". */
 async function abrirAcoes(mestre: Page, jogador: string): Promise<void> {
   const linha = await linhaDoGrupo(mestre, jogador)
   const abrir = linha.getByRole('button', { name: new RegExp(`^${escapar(jogador)} —|^.?${escapar(jogador)} —`) })
@@ -469,7 +469,7 @@ async function botaoDaLinha(mestre: Page, jogador: string, nome: string | RegExp
 }
 
 /**
- * Escolhe uma opção do "Mandar para…": botão, rádio, item de menu ou opção de
+ * Escolhe uma opção do "Enviar para cena": botão, rádio, item de menu ou opção de
  * lista com esse nome; ou, se for `<select>`, a opção com esse texto.
  */
 function opcaoDoEnvio(mestre: Page, escopo: Locator, nome: string): { clicavel: Locator; lista: Locator } {
@@ -484,11 +484,11 @@ function opcaoDoEnvio(mestre: Page, escopo: Locator, nome: string): { clicavel: 
   return { clicavel, lista }
 }
 
-/** O "Mandar para…" oferece esta opção (sem escolher). */
+/** O "Enviar para cena" oferece esta opção (sem escolher). */
 async function ofereceNoEnvio(mestre: Page, escopo: Locator, nome: string, oQue: string): Promise<void> {
   const { clicavel, lista } = opcaoDoEnvio(mestre, escopo, nome)
   await expect
-    .poll(async () => (await clicavel.count()) + (await lista.count()), { timeout: ESPERA, message: `${oQue}: o "Mandar para…" deveria oferecer "${nome}"` })
+    .poll(async () => (await clicavel.count()) + (await lista.count()), { timeout: ESPERA, message: `${oQue}: o "Enviar para cena" deveria oferecer "${nome}"` })
     .toBeGreaterThan(0)
 }
 
@@ -503,10 +503,10 @@ async function escolher(mestre: Page, escopo: Locator, nome: string, oQue: strin
   await clicavel.first().click()
 }
 
-/** "Mandar para…" na ficha aberta do jogador: escolhe a cena, a chegada e confirma. */
+/** "Enviar para cena" na ficha aberta do jogador: escolhe a cena, a chegada e confirma. */
 async function mandarPara(mestre: Page, jogador: string, destino: string, chegada: string): Promise<void> {
   await abrirAcoes(mestre, jogador)
-  const botao = await botaoDaLinha(mestre, jogador, MANDAR_PARA, 'Mandar para…')
+  const botao = await botaoDaLinha(mestre, jogador, MANDAR_PARA, 'Enviar para cena')
   await botao.click()
   const escopo = mestre.locator('#lb-rail-panel-room, [role="dialog"]')
   await escolher(mestre, escopo, destino, `mandar ${jogador}: cena de destino`)
@@ -850,7 +850,7 @@ test('2. a seção "Grupo" tem uma linha por jogador, com bolinha da cor da fich
   }
 })
 
-test('3. "Mandar para…" leva Bruno à Cripta sem pedido: a linha muda, Bruno vê a Cripta e o aviso, Ana perde a ficha dele, nada nomeia a Cripta', async ({ browser, page, baseURL }) => {
+test('3. "Enviar para cena" leva Bruno à Cripta sem pedido: a linha muda, Bruno vê a Cripta e o aviso, Ana perde a ficha dele, nada nomeia a Cripta', async ({ browser, page, baseURL }) => {
   test.setTimeout(180_000)
   const { ana, bruno } = await mesaMontada(browser, page, baseURL ?? '')
 
@@ -863,8 +863,8 @@ test('3. "Mandar para…" leva Bruno à Cripta sem pedido: a linha muda, Bruno v
 
   await mandarPara(page, J2, CENA_B, ESCADA_B)
 
-  await expect(await linhasNaCena(page, J2, CENA_B), `depois do "Mandar para…", a linha de ${J2} deveria estar no grupo "${CENA_B}"`).toHaveCount(1, { timeout: ESPERA })
-  await expect(await linhasNaCena(page, J2, CENA_A), `depois do "Mandar para…", a linha de ${J2} não deveria continuar no grupo "${CENA_A}"`).toHaveCount(0)
+  await expect(await linhasNaCena(page, J2, CENA_B), `depois do "Enviar para cena", a linha de ${J2} deveria estar no grupo "${CENA_B}"`).toHaveCount(1, { timeout: ESPERA })
+  await expect(await linhasNaCena(page, J2, CENA_A), `depois do "Enviar para cena", a linha de ${J2} não deveria continuar no grupo "${CENA_A}"`).toHaveCount(0)
 
   await expect(bruno.page.getByText(LEVADO).first(), `${J2} deveria ler "${LEVADO}"`).toBeVisible({ timeout: ESPERA })
   await expect

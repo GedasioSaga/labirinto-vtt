@@ -54,7 +54,24 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   Ambiente da cena. Soltar é "Seguir o Período", no botão Luz, em Grupo › Período e na janela do sol
   (`controleParado/CenaPresaNoPeriodo.tsx`).
 - CONTROLE PARADO (regra do dono, 24/12/2026): o que não vale agora diz ali o motivo e traz o botão que resolve, com
-  `components/controleParado/ControleParado.tsx`; valendo, não diz nada. À vista, nunca só no `title`.
+  `components/controleParado/ControleParado.tsx`; valendo, não diz nada. À vista, nunca só no `title`. Quem segue isto:
+  - Porta (`FichaDaPorta.tsx`): trancada, "Abre por" diz quem abre de verdade (`quemAbreAPorta.ts`) com "Destrancar"; aberta,
+    "Jogador pode espiar" fica parado com "Fechar a porta".
+  - Grade (`components/GridControls.tsx`): "Mostrar grade" mora só no alto de Configurações do mapa; escondida, cor,
+    opacidade, espessura e estilo ficam parados. O formato não: ele vale mesmo sem desenho. Na tela da jogadora, a caixa
+    Grade para com "O mestre desligou a grade neste mapa." (`player/painel/CaixaDaGrade.tsx`).
+- ENVIAR PARA CENA (24/12/2026): um nome só para o ato, no botão direito, na Ficha e no Grupo (`ENVIAR_PARA_CENA` de
+  `components/TokenSceneCarryControls.tsx`), e um caminho só (`stores/enviarParaCena.ts`), que leva o token de jogador e o
+  avisa. `levarFichaPara` ficou só para a viagem imposta. "Levar junto" é outra coisa.
+- BARRA A PASSAGEM (24/12/2026): a primeira linha da ficha de todo objeto, no botão direito e em vários de uma vez
+  (`components/barraAPassagem/`, um componente por lugar; o que barra é `lib/obstaculosDeObjeto.ts`). Móvel novo nasce sem
+  barrar; construção, e as peças de `PAREDES_ENTRE_OS_MOVEIS` (`lib/doMobilia/catalogo.ts`), nascem barrando. O objeto já
+  posto, sem a escolha gravada, segue `ehMovelQueBarra` como antes: não mude essa lista.
+- VER COMO É (24/12/2026): a demonstração jogada pela tela e pelo motor de verdade, até 15 s, sem gastar tentativa. As
+  fechaduras em `fechaduras/demonstracao/`; os jogos em `minigames/demonstracao/` (registro, janela e um `Palco` por jogo;
+  a mão que joga é o `mao.ts` do jogo). Sempre com exemplo inventado, nunca a senha nem as regras do mestre. Jogo novo com
+  a dele: `mao.ts` + `Palco` + uma linha no registro + 100 sementes no teste. "Testar sozinho" fica ao lado
+  (`components/controlesDoMinigame/VerETestar.tsx`) e abre a Visão de jogador.
 - O CORPO NA TELA: `CorpoNaTelaDaCena.tsx` (ficha recolhida, `lazy`, com o que está ligado no resumo) sobre a
   `CorpoNaTelaSection.tsx`. Vale para a aventura toda. "Ligar por padrão" guarda as escolhas neste computador
   (`stores/corpoNaTelaPadraoStore.ts`); a página Grupo ficou só com a frase que leva até aqui (`OndeFicouOCorpoNaTela`).

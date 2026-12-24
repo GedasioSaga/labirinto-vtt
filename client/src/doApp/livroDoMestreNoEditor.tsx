@@ -419,7 +419,6 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
               handleSaveTokenToLibrary,
               roomPanelWorld,
               room,
-              roomPlayers,
               hostBridgeRef,
               mochilaQueAcende,
               acenderItemDaFicha,

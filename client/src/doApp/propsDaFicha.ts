@@ -7,7 +7,6 @@ import { lightsOnToken } from '../lib/selectionHitTest'
 import { selectionOfItem } from '../lib/selectionModel'
 import { vehicleSeatOptions } from '../lib/vehicle'
 import type { HostBridge, RoomInfo } from '../net/hostBridge'
-import type { PlayerInfo } from '../net/hostSession'
 import type { hostWorldOf } from '../stores/adventureStore'
 import { marcarFichaNpc } from '../stores/criarToken'
 import { ligacaoLevarFicha } from '../stores/levarFicha'
@@ -52,7 +51,6 @@ export interface ContextoDaFichaNoPainel extends Pick<MapStoreState, 'updateToke
   handleSaveTokenToLibrary: (token: Token) => Promise<void>
   roomPanelWorld: () => ReturnType<typeof hostWorldOf>
   room: RoomInfo | null
-  roomPlayers: PlayerInfo[]
   hostBridgeRef: RefObject<HostBridge | null>
   mochilaQueAcende: (token: Token) => NonNullable<PropsDoPainel['tokenLights']['itensQueIluminam']>
   acenderItemDaFicha: (tokenId: string, itemId: string, acesa: boolean) => void
@@ -66,7 +64,7 @@ export interface ContextoDaFichaNoPainel extends Pick<MapStoreState, 'updateToke
 /** Os controles da ficha selecionada: cada mudança do mestre passa pelo histórico (Ctrl+Z), como antes de sair do App. */
 export function propsDaFichaNoPainel(ctx: ContextoDaFichaNoPainel): PropsDaFichaNoPainel {
   const { map, selectedToken, selectedTokenCarry, updateToken, setTokenImage, setLightAttachment, setSelection } = ctx
-  const { handleChangeTokenImage, handleTokenImageBlob, handleSaveTokenToLibrary, roomPanelWorld, room, roomPlayers, hostBridgeRef } = ctx
+  const { handleChangeTokenImage, handleTokenImageBlob, handleSaveTokenToLibrary, roomPanelWorld, room, hostBridgeRef } = ctx
   const { mochilaQueAcende, acenderItemDaFicha, patrulhasAndando, pontoDaPatrulhaAberto, secretRevealFor, temRpg, personagensEmUso } = ctx
   return {
     selectedToken: selectedToken,
@@ -98,7 +96,7 @@ export function propsDaFichaNoPainel(ctx: ContextoDaFichaNoPainel): PropsDaFicha
       // `updateToken` passa por `withHistory`: marcar errado se desfaz com Ctrl+Z.
       onNpcChange: (npc) => selectedToken && marcarFichaNpc(selectedToken.id, npc),
     },
-    tokenSceneCarry: ligacaoLevarFicha(roomPanelWorld(), roomPlayers),
+    tokenSceneCarry: ligacaoLevarFicha(roomPanelWorld()),
     tokenLights: {
       lights: selectedToken ? lightsOnToken(map, selectedToken.id) : [],
       onSelectLight: (lightId) => setSelection(selectionOfItem({ kind: 'light', id: lightId })),

@@ -4,7 +4,7 @@
 //
 // O QUE ESTA RÉGUA COBRA:
 //   - o dado rolado na sala toca no app do mestre;
-//   - a ficha que troca de cena na sessão ("Mandar para…" do Grupo, a viagem
+//   - a ficha que troca de cena na sessão ("Enviar para cena" do Grupo, a viagem
 //     que entra no diário) toca a passagem, uma vez;
 //   - passar pelo pino de viagem DO EDITOR ("Ir para…", `handleTravelPin` em
 //     App.tsx) não toca nada: é a vista do mestre, nenhuma ficha andou;
@@ -383,12 +383,12 @@ test('o mestre ouve o dado e a passagem de verdade; o pino de viagem do editor f
   // SESSÃO: o mestre manda Ana à Cripta. A ficha troca de cena de verdade: passagem, uma vez.
   await abrirAbaJogo(mestre)
   const grupo = mestre.locator('#lb-rail-panel-room').getByRole('region', { name: 'Grupo', exact: true })
-  // Depois do Atribuir o app abre a ficha da jogadora na aba Ficha; "Mandar para…" mora na aba Ações.
+  // Depois do Atribuir o app abre a ficha da jogadora na aba Ficha; "Enviar para cena" mora na aba Ações.
   await grupo.getByRole('radio', { name: 'Ações', exact: true }).click()
-  await grupo.getByRole('listitem').filter({ hasText: JOGADORA }).getByRole('button', { name: /^Mandar para(…|\.\.\.)$/ }).click()
-  const envio = mestre.getByRole('form', { name: `Mandar ${JOGADORA} para outra cena` })
+  await grupo.getByRole('listitem').filter({ hasText: JOGADORA }).getByRole('button', { name: 'Enviar para cena', exact: true }).click()
+  const envio = mestre.getByRole('form', { name: `Enviar ${JOGADORA} para outra cena` })
   await envio.getByLabel('Cena').selectOption({ label: CENA_B })
-  await envio.getByRole('button', { name: 'Mandar', exact: true }).click()
+  await envio.getByRole('button', { name: 'Enviar', exact: true }).click()
   await expect.poll(() => fontes(mestre), { message: 'a ficha que troca de cena na sessão toca a passagem' }).toEqual([...DADO, ...PASSAGEM])
   await mestre.waitForTimeout(FOLGA_MS)
   expect(await fontes(mestre), 'uma viagem, uma passagem').toEqual([...DADO, ...PASSAGEM])

@@ -10,7 +10,7 @@ export interface ArrivalTextControlsProps {
 
 /**
  * "Texto de chegada" da janela Configurações do mapa: o que quem CHEGA à cena
- * aberta (viagem, escada, "Mandar para…") lê uma vez, num cartão só dele. O
+ * aberta (viagem, escada, "Enviar para cena") lê uma vez, num cartão só dele. O
  * texto só vale ao sair do campo — cada letra não vira um passo do desfazer —
  * e Escape desiste do rascunho.
  */
@@ -51,7 +51,7 @@ export function ArrivalTextControls({ text, onChange }: ArrivalTextControlsProps
           }}
         />
         <p id={hintId} className="lb-field__hint">
-          Quem chegar a esta cena (viagem, escada, Mandar para…) lê uma vez, num cartão só dele. Vazio é sem texto.
+          Quem chegar a esta cena (viagem, escada, Enviar para cena) lê uma vez, num cartão só dele. Vazio é sem texto.
         </p>
       </div>
     </section>

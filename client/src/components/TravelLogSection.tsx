@@ -12,7 +12,7 @@ export interface TravelLogSectionProps {
 
 export const TRAVEL_LOG_TITLE = 'Diário de viagens'
 export const TRAVEL_LOG_EMPTY = 'Nenhuma viagem ainda.'
-export const TRAVEL_UNDO_FAILED = 'Não deu para desfazer: a ficha ou a cena mudou desde a viagem. Use "Mandar para…" no Grupo.'
+export const TRAVEL_UNDO_FAILED = 'Não deu para desfazer: a ficha ou a cena mudou desde a viagem. Use "Enviar para cena" no Grupo.'
 
 /**
  * DIÁRIO DE VIAGENS (G15), na aba Jogo, logo abaixo do Grupo: quem foi para

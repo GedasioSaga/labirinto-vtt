@@ -13,12 +13,12 @@ import { LEVAR_JUNTO_SEM_FICHA } from './TokenCarryControls'
 import { TOKEN_NPC_HINT } from './TokenNpcControls'
 import { PLAYER_CHARACTER_HINT } from './TokenPlayerCharacterControls'
 import { CONDICOES_NOTA } from './TokenConditionControls'
-import { CARRY_NOW_LABEL, CARRY_TO_LABEL } from './TokenSceneCarryControls'
+import { ENVIAR } from './TokenSceneCarryControls'
 
 /*
  * A FICHA DO TOKEN (fatia 9 do design consolidado), na costura com o
  * `PropertiesPanel` de verdade: o tipo de ficha logo abaixo da cabeça; as
- * fichas recolhíveis Nome e Condições (abertas), No mapa e Levar para outra
+ * fichas recolhíveis Nome e Condições (abertas), No mapa e Enviar para
  * cena (fechadas, com o resumo); e os cartões de Comportamento, cada um com a
  * sua sub-ficha e o "voltar". Nenhum controle sumiu: cada um mudou de lugar. A
  * Vida saiu (D: vem da ficha do sistema na fatia 10).
@@ -43,7 +43,7 @@ function daAventura(ficha: Token): Partial<PainelProps> {
   return {
     rotinaDaFicha: <RotinaDaFichaControls token={ficha} estados={[]} cenas={[]} cenaAberta="capela" onChange={nada} />,
     tokenLights: { lights: [{ id: 'tocha', attached: true }], onSelectLight: nada, onDetach: nada },
-    tokenSceneCarry: { destinations: [{ sceneId: 'porao', name: 'Porão', arrivals: [] }], ownedTokenIds: new Set(), onCarry: () => true },
+    tokenSceneCarry: { destinations: [{ sceneId: 'porao', name: 'Porão', arrivals: [] }], onCarry: () => true },
   }
 }
 
@@ -109,13 +109,13 @@ describe('painel de propriedades — a ficha do token (fatia 9)', () => {
   const antes = (a: Node | null, b: Node | null) => a !== null && b !== null && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
   const abrirCartao = (rotulo: string) => act(() => cartao(rotulo)?.click())
 
-  it('na ordem do protótipo: tipo de ficha, Nome, Condições, No mapa, Levar para outra cena e, por último, os cartões de Comportamento', () => {
+  it('na ordem do protótipo: tipo de ficha, Nome, Condições, No mapa, Enviar para cena e, por último, os cartões de Comportamento', () => {
     renderFicha(GUARDA, daAventura(GUARDA))
-    expect(cabecalhos().map((b) => texto(b.querySelector('.gr-ficha__tit')))).toEqual(['Nome', 'Condições', 'No mapa', 'Levar para outra cena'])
+    expect(cabecalhos().map((b) => texto(b.querySelector('.gr-ficha__tit')))).toEqual(['Nome', 'Condições', 'No mapa', 'Enviar para cena'])
     expect(antes(grupo('Tipo de ficha'), cabecalho('Nome'))).toBe(true)
     const titulo = Array.from(container.querySelectorAll('h3')).find((h) => h.classList.contains('gr-titulo-secao'))
     expect(texto(titulo)).toContain('Comportamento')
-    expect(antes(cabecalho('Levar para outra cena'), titulo ?? null)).toBe(true)
+    expect(antes(cabecalho('Enviar para cena'), titulo ?? null)).toBe(true)
     // "Mochila": o cartão do NPC desde a N2 da troca com NPC (03/12, 39aaa0aff), com o "Entregar item" dentro.
     // "O dia dele": o cartão do jeito e do dia do NPC desde a R2.1 da rotina (15/12, 0cabd04c0), depois da Mochila.
     // "Movimento": o cartão do voar, nadar e escalar da ficha desde o item 22 (22/12, 635c7c666).
@@ -299,13 +299,12 @@ describe('painel de propriedades — a ficha do token (fatia 9)', () => {
     expect(grupoDeCondicoes?.getAttribute('aria-describedby')).toBe(nota?.id)
   })
 
-  it('Levar para outra cena: o destino e o "Levar agora" já à vista quando a ficha abre, sem o botão de abrir', () => {
+  it('Enviar para cena: o destino e o "Enviar" já à vista quando a ficha abre, sem o botão de abrir', () => {
     renderFicha(GUARDA, daAventura(GUARDA))
-    const levar = corpoDa('Levar para outra cena')
+    const levar = corpoDa('Enviar para cena')
     expect(levar?.querySelector('form select')).not.toBeNull()
     expect(Array.from(levar?.querySelectorAll('label') ?? []).map(texto)).toContain('Destino')
-    expect(levar?.contains(botao(CARRY_NOW_LABEL))).toBe(true)
-    expect(botao(CARRY_TO_LABEL)).toBeNull()
+    expect(levar?.contains(botao(ENVIAR))).toBe(true)
     expect(botao('Cancelar')).toBeNull()
   })
 
@@ -315,7 +314,7 @@ describe('painel de propriedades — a ficha do token (fatia 9)', () => {
     const nomePublico = container.querySelector('[role="radiogroup"][aria-label="Nome para os jogadores"]')
     expect(Array.from(nomePublico?.querySelectorAll('[role="radio"]') ?? []).map(texto)).toEqual(['O mesmo', 'Outro', 'Nenhum'])
     expect(container.querySelectorAll('[role="radiogroup"][aria-label="Cor da ficha"] [role="radio"][aria-label="Roxo"]')).toHaveLength(1)
-    for (const nome of ['Escolher imagem...', 'Salvar no acervo', 'Apagar token selecionado', CARRY_NOW_LABEL, 'Travado', 'Congelado', 'Oculto para jogadores']) {
+    for (const nome of ['Escolher imagem...', 'Salvar no acervo', 'Apagar token selecionado', ENVIAR, 'Travado', 'Congelado', 'Oculto para jogadores']) {
       expect(botoes(nome), nome).toHaveLength(1)
     }
     // As condições à vista com a ficha aberta (a jornada condicao-na-ficha só abre "Condições" se não as vê).

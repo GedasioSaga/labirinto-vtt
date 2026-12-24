@@ -187,7 +187,7 @@ describe('cartão do jogador no Grupo: ações agrupadas por intenção', () => 
     expect(partes).toEqual(['Ações', 'Mochila', 'Visão', 'Ficha'])
     // As ações de toda cena, na parte Ações, na ordem do protótipo: mover, ver.
     const nomes = botoes(painelDaAba(ficha))
-    expect(nomes.slice(0, 3)).toEqual(['Seguir', 'Mandar para…', 'Ver tela de Bruno'])
+    expect(nomes.slice(0, 3)).toEqual(['Seguir', 'Enviar para cena', 'Ver tela de Bruno'])
   })
 
   it('"Remover" é o × discreto no chip da ficha, longe da linha e das ações', () => {
@@ -232,13 +232,13 @@ describe('cartão do jogador no Grupo: ações agrupadas por intenção', () => 
     expect(vazios(doBruno)).toEqual([])
   })
 
-  it('Seguir e Mandar para… ficam juntos em "Mover"; Ver tela e o que se dá de mapa, em "Ver"', () => {
+  it('Seguir e Enviar para cena ficam juntos em "Mover"; Ver tela e o que se dá de mapa, em "Ver"', () => {
     render()
     const ficha = abrirFicha(container, 'Bruno', 'acoes')
     const bloco = (titulo: string) => Array.from(ficha.querySelectorAll('.gr-jogador__bloco')).find((b) => b.querySelector('.gr-jogador__h')?.textContent === titulo)
     const mover = bloco('Mover')
     if (mover === undefined) throw new Error('sem o bloco "Mover"')
-    expect(botoes(mover)).toEqual(['Seguir', 'Mandar para…'])
+    expect(botoes(mover)).toEqual(['Seguir', 'Enviar para cena'])
     const ver = bloco('Ver')
     if (ver === undefined) throw new Error('sem o bloco "Ver"')
     expect(botoes(ver)).toContain('Ver tela de Bruno')

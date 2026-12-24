@@ -760,7 +760,7 @@ export function PropertiesPanel({
         {/* O CARIMBO SELECIONADO sozinho (Fase 2): Tipo, Tamanho, Giro, cadeado e as chaves de jogo. */}
         {carimboSelecionado !== null && <FichaDoCarimbo key={carimboSelecionado.id} carimbo={carimboSelecionado} />}
         {/* A FICHA DO TOKEN (fatia 9): tipo de ficha, as fichas Nome,
-            Condições, No mapa e Levar para outra cena, e os cartões de
+            Condições, No mapa e Enviar para cena, e os cartões de
             Comportamento com a sub-ficha de cada um. Os controles e os
             handlers são os de antes; a Vida saiu (fatia 10, D). `key`: outra
             ficha selecionada nasce do zero (a sub-ficha e o foco de volta). */}

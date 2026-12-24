@@ -40,7 +40,7 @@ import { TOKEN_NPC_HINT, type TokenNpcControlsProps } from '../TokenNpcControls'
 import { patrolSummary, TokenPatrolControls, type TokenPatrolControlsProps } from '../TokenPatrolControls'
 import { TokenPersonagemControls, type TokenPersonagemControlsProps } from '../TokenPersonagemControls'
 import { PLAYER_CHARACTER_HINT, type TokenPlayerCharacterControlsProps } from '../TokenPlayerCharacterControls'
-import { TokenSceneCarryControls } from '../TokenSceneCarryControls'
+import { ENVIAR_PARA_CENA, TokenSceneCarryControls } from '../TokenSceneCarryControls'
 import { TokenSeenBy, type TokenSeenByProps } from '../TokenSeenBy'
 import { TokenSizeControls, type TokenSizeControlsProps } from '../TokenSizeControls'
 import { TokenVehicleControls, type TokenVehicleControlsProps } from '../TokenVehicleControls'
@@ -56,7 +56,7 @@ import './fichaDoToken.css'
 /*
  * FICHA DO TOKEN (fatia 9 do design consolidado, docs/design/consolidado/PLANO.md):
  * abaixo da cabeça, o tipo de ficha; depois as fichas recolhíveis Nome,
- * Condições, No mapa e Levar para outra cena; por último os cartões de
+ * Condições, No mapa e Enviar para cena; por último os cartões de
  * Comportamento, cada um abrindo a sua sub-ficha com "voltar". Os controles e
  * os handlers são os de antes: muda o lugar e o visual. A seção Vida saiu
  * (D: a vida passa a vir da ficha do sistema na fatia 10).
@@ -455,15 +455,13 @@ export function FichaDoToken(props: FichaDoTokenProps) {
           {props.comTrava && <ItemTransformControls key={`avancado-${token.id}`} {...transformacao} parte="avancado" />}
         </FichaDoTokenLembrada>
         {levar !== undefined && levar.destinations.length > 0 && (
-          <FichaDoTokenLembrada id="levar" titulo="Levar para outra cena" icone="seta" padrao={false}>
+          <FichaDoTokenLembrada id="levar" titulo={ENVIAR_PARA_CENA} icone="seta" padrao={false}>
             {/* `key`: outra ficha selecionada recomeça do primeiro destino, sem a escolha da anterior. */}
             <TokenSceneCarryControls
               key={`levar-${token.id}`}
               tokenName={token.name}
               destinations={levar.destinations}
-              owned={levar.ownedTokenIds.has(token.id)}
               onCarry={(sceneId, pinId) => levar.onCarry(token.id, sceneId, pinId)}
-              direto
             />
           </FichaDoTokenLembrada>
         )}

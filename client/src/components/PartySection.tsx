@@ -2,6 +2,7 @@ import { Fragment, useEffect, useId, useRef, useState, type FormEvent, type Keyb
 import { ITEM_NAME_MAX_LENGTH, quantidadeDe } from '../lib/items'
 import { awayTokenLabel, awayTokenName, type PartyDestination, type PartyItemAction, type PartyMember } from '../lib/party'
 import { SceneSendForm } from './SceneSendForm'
+import { ENVIAR, ENVIAR_PARA_CENA } from './TokenSceneCarryControls'
 import type { PlayerNoteDelivery, TradeProposeRefusal, TradeProposeResult } from '../tipos/rede'
 import { MOEDAS_MAX, moedasLabel, TRADE_FROM_MAX_LENGTH, TRADE_ITEMS_MAX, type TradeProposal } from '../lib/troca'
 import { itemParaDar } from '../lib/acervoDeItens'
@@ -14,7 +15,7 @@ export interface PartySectionProps {
   destinations: PartyDestination[]
   /** "Ir lá": o editor abre a cena do jogador com a ficha dele no centro. */
   onGoTo(member: PartyMember): void
-  /** "Mandar para…" confirmado. `false` = não deu, e o formulário fica aberto com o aviso. */
+  /** "Enviar para cena" confirmado. `false` = não deu, e o formulário fica aberto com o aviso. */
   onSend(playerId: string, sceneId: string, pinId: string | null): boolean
   /** Quem a câmera do editor está seguindo agora (G7); `null` = ninguém. */
   followingId?: string | null
@@ -94,10 +95,10 @@ export function mirrorLabel(name: string): string {
   return `${MIRROR_LABEL} de ${name}`
 }
 
-export const PARTY_SEND_FAILED = 'Não deu para mandar: a cena ou a ficha mudou. Escolha de novo.'
+export const PARTY_SEND_FAILED = 'Não deu para enviar: a cena ou a ficha mudou. Escolha de novo.'
 
 /** O rótulo do botão que abre o envio: o teste e o leitor de tela acham a linha por ele. */
-export const SEND_TO_LABEL = 'Mandar para…'
+export const SEND_TO_LABEL = ENVIAR_PARA_CENA
 
 /** O botão do recado para UM jogador; o nome acessível leva o nome dele ("Recado para Gabi"). */
 export const NOTE_LABEL = 'Recado'
@@ -142,14 +143,14 @@ export function sendDestinationsFor(member: PartyMember, destinations: PartyDest
 }
 
 /**
- * Os formulários da ficha aberta de um jogador no Grupo: "Mandar para…" e
+ * Os formulários da ficha aberta de um jogador no Grupo: "Enviar para cena" e
  * "Recado", os dois dentro dela. O "Dar item…" mora na aba Mochila
  * (`PartyBag`), com a mochila e a bolsa.
  */
 export type PartyFormKind = 'send' | 'note'
 
 /**
- * O "Mandar para…" e o "Recado" do Grupo: um formulário por vez (abrir um
+ * O "Enviar para cena" e o "Recado" do Grupo: um formulário por vez (abrir um
  * fecha o outro), e o foco volta ao botão que o abriu ao terminar ou cancelar
  * (quem abriu pode ter saído da lista). `reset` fecha sem mexer no foco: é o
  * que a ficha usa ao fechar ou trocar de jogador, quando o foco tem outro dono.
@@ -250,16 +251,16 @@ interface PartySendFormProps {
   onClose(): void
 }
 
-/** O formulário do "Mandar para…" de um jogador, dentro da ficha aberta dele no Grupo. */
+/** O formulário do "Enviar para cena" de um jogador, dentro da ficha aberta dele no Grupo. */
 export function PartySendForm({ member, party, formId, onClose }: PartySendFormProps) {
   return (
     <div id={formId}>
       {/* `key`: trocar de jogador reabre o formulário do zero, sem a escolha do anterior. */}
       <SceneSendForm
         key={member.playerId}
-        title={`Mandar ${member.name} para…`}
-        ariaLabel={`Mandar ${member.name} para outra cena`}
-        submitLabel="Mandar"
+        title={`${ENVIAR} ${member.name} para…`}
+        ariaLabel={`${ENVIAR} ${member.name} para outra cena`}
+        submitLabel={ENVIAR}
         failedText={PARTY_SEND_FAILED}
         destinations={sendDestinationsFor(member, party.destinations, party.members)}
         onSend={(sceneId, pinId) => party.onSend(member.playerId, sceneId, pinId)}
