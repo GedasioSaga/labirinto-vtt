@@ -44,7 +44,7 @@ interface Passo {
 const NADA: ConsultaDoChao = () => null
 
 function naMancha({ pontos, raio }: Mancha, p: RegionPoint): boolean {
-  return raio === null ? dentroDoPoligono(p, pontos) : distanciaAoCaminho(p, pontos, false) <= raio
+  return raio === null ? dentroDoPoligono(p, pontos) : pertoDoCaminho(p, pontos, false, raio)
 }
 
 /** Os passos que ainda têm forma, na ordem em que foram dados. */
@@ -360,7 +360,7 @@ function passoDe(item: PinceladaDeTextura, regioes: readonly Region[], desenhos:
 }
 
 function recorteCobre(r: RecorteDoBalde, p: RegionPoint): boolean {
-  return r.tipo === 'area' ? dentroDoPoligono(p, r.pontos) : distanciaAoCaminho(p, r.pontos, r.fechada) <= r.largura / 2
+  return r.tipo === 'area' ? dentroDoPoligono(p, r.pontos) : pertoDoCaminho(p, r.pontos, r.fechada, r.largura / 2)
 }
 
 function juntaCaixas(a: Caixa, b: Caixa): Caixa {
@@ -389,13 +389,21 @@ function caixaDe(pontos: readonly RegionPoint[], folga: number): Caixa {
   return { minX: minX - folga, minY: minY - folga, maxX: maxX + folga, maxY: maxY + folga }
 }
 
-/** A menor distância do ponto ao caminho (um ponto só = a distância a ele). */
-function distanciaAoCaminho(p: RegionPoint, pontos: readonly RegionPoint[], fechado: boolean): number {
-  if (pontos.length === 1) return Math.hypot(p.x - pontos[0].x, p.y - pontos[0].y)
-  let menor = Infinity
+/**
+ * O ponto está a até `limite` do caminho? Um ponto só vale pela distância a ele. O pedaço cuja caixa nem chega perto sai
+ * sem conta: a borda viva pergunta isto milhões de vezes ao abrir um mapa grande todo pintado (24/12/2026).
+ */
+function pertoDoCaminho(p: RegionPoint, pontos: readonly RegionPoint[], fechado: boolean, limite: number): boolean {
+  if (pontos.length === 1) return Math.hypot(p.x - pontos[0].x, p.y - pontos[0].y) <= limite
   const lados = fechado ? pontos.length : pontos.length - 1
-  for (let i = 0; i < lados; i += 1) menor = Math.min(menor, distanciaAoSegmento(p, pontos[i], pontos[(i + 1) % pontos.length]))
-  return menor
+  for (let i = 0; i < lados; i += 1) {
+    const a = pontos[i]
+    const b = pontos[(i + 1) % pontos.length]
+    if ((p.x < a.x - limite && p.x < b.x - limite) || (p.x > a.x + limite && p.x > b.x + limite)) continue
+    if ((p.y < a.y - limite && p.y < b.y - limite) || (p.y > a.y + limite && p.y > b.y + limite)) continue
+    if (distanciaAoSegmento(p, a, b) <= limite) return true
+  }
+  return false
 }
 
 function distanciaAoSegmento(p: RegionPoint, a: RegionPoint, b: RegionPoint): number {
