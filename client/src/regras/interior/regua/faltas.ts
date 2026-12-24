@@ -7,7 +7,7 @@ import { andarDaPorta, maiorRetanguloVazio } from './espaco'
 import {
   ateAPeca, ateAParede, daPeca, entrePecas, medirSala, PASSO, pontoEm, sobrepoe, type PecaMedida, type Ponto, type PortaMedida, type SalaMedida,
 } from './medida'
-import { ALVOS_DO_OLHAR, ESTOFADOS, FAMILIA_DO_MOVEL, FRENTE_DO_MOVEL, MESAS_DE_ESCREVER, PEQUENAS, UMA_POR_SALA } from './moveis'
+import { ALVOS_DO_OLHAR, ESTOFADOS, FAMILIA_DO_MOVEL, FRENTE_DO_MOVEL, MESAS_BAIXAS, MESAS_DE_ESCREVER, PEQUENAS, UMA_POR_SALA } from './moveis'
 import { ORDEM_DAS_REGRAS, REGRAS_DA_REGUA, valorDaRegra, type IdDaRegra, type ModeloDaRegua, type RegraDaRegua, type TabelaDaRegua } from './tabela'
 
 /*
@@ -154,8 +154,6 @@ function espelhados(c: Cena, lado: 'x' | 'y'): number {
 
 /** Em qual cômodo a mesa sem assento é falta: nos outros ela é de apoio, de preparo ou de mostrar. */
 const MESA_PEDE_ASSENTO: ReadonlySet<ModeloDaRegua> = new Set<ModeloDaRegua>(['taverna', 'salaDeEstar'])
-/** A mesa baixa, que não tem cadeira. */
-const MESAS_BAIXAS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['mesaDeCentro', 'barrilMesa', 'mesinhaComAbajur'])
 
 /** A peça que alguém usa de perto: guardar, trabalhar, dormir, lavar. O enfeite, a luz e o monte não pedem chegada. */
 const deUso = (tipo: TipoMobilia): boolean => FRENTE_DO_MOVEL[tipo] !== undefined || FAMILIA_DO_MOVEL.has(tipo) || ehTampo(tipo)

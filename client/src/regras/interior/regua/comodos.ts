@@ -48,7 +48,7 @@ export const ehTampo = (tipo: TipoMobilia): boolean => {
   return papel === 'mesa' || papel === 'balcao' || TAMPOS_SEM_USO.has(tipo)
 }
 
-const FOGOS = um('lareira', 'lareiraDeCoifa', 'lareiraCentral', 'fogueira', 'fogao', 'fogaoAGas', 'fogaoALenhaDeFerro', 'fogaoVitoriano', 'salamandra', 'caldeirao', 'fornoDePao')
+export const FOGOS = um('lareira', 'lareiraDeCoifa', 'lareiraCentral', 'fogueira', 'fogao', 'fogaoAGas', 'fogaoALenhaDeFerro', 'fogaoVitoriano', 'salamandra', 'caldeirao', 'fornoDePao')
 const AGUAS = um('pia', 'piaDeColuna', 'piaDupla', 'gabineteDeBanheiro', 'lavatorioComJarro', 'banheira', 'banheiraDePes', 'banheiraModerna', 'boxDeChuveiro', 'tinaDeMadeira', 'tinaComDossel', 'chuveiroColetivo')
 const VASOS = um('privada', 'vasoSanitarioModerno', 'caixaSanitaria', 'caixaSanitariaAberta', 'latrinaDeBanco', 'baiaDePrivada', 'latrinaDeCela', 'vasoComPiaDeAco')
 const GUARDAR = um(

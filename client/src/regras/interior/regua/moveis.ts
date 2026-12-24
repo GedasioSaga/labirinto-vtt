@@ -82,6 +82,8 @@ export const ESTOFADOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['sofa',
 
 /** A mesa de escrever: uma escrivaninha sem cadeira não se usa. */
 export const MESAS_DE_ESCREVER: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['escrivaninha', 'mesaComComputador'])
+/** A mesa baixa, que não tem cadeira. */
+export const MESAS_BAIXAS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['mesaDeCentro', 'barrilMesa', 'mesinhaComAbajur'])
 
 /** O tampo em que se senta ou se trabalha e que `usoDoObjeto` não lista como mesa nem balcão. */
 export const TAMPOS_SEM_USO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([

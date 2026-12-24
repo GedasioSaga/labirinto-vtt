@@ -7,6 +7,7 @@ import { temParedeDeDentro } from './casaInteira'
 import { tirarOsSoltos, trocarOsMoveis, type CitadoQueFicou, type ListasDeFora } from './citados'
 import type { PecaPosta } from './colocacao'
 import { gradeDaSala, noPoligono, objetosDaSala } from './gradeDaSala'
+import { comOMeioDaSala } from './meioDaSala'
 import { conferirNoMundo } from './naFace'
 import { modeloDeInterior } from './modelos'
 import { outraSaida, saidaDaVez, type OpcoesDaSaida } from './saidaDaVez'
@@ -106,8 +107,10 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   // A conferência final no mundo (19/12/2026): com os objetos que ficam na sala e, na Casa inteira, entre as zonas.
   const fixos = objetosDaSala(troca.map, sala).map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }))
   const conferidas = conferirNoMundo(grade, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos).pecas
+  // O MEIO DA SALA (24/12/2026, `meioDaSala.ts`): o pedaço vazio grande demais ganha um grupo que faz sentido ali.
+  const comMeio = comOMeioDaSala(grade, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, enfeites: opcoes.enfeites, teto: opcoes.teto, semente: vez, fixos })
   // O ACABAMENTO (22/12/2026, `acabamento/indice.ts`): o que fica em cima dos móveis, já postos e conferidos.
-  const acabadas = acabarNoMundo(grade, conferidas, { modeloId: modelo.id, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, ajustes: opcoes.acabamento, semente: vez, fixos })
+  const acabadas = acabarNoMundo(grade, comMeio, { modeloId: modelo.id, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, ajustes: opcoes.acabamento, semente: vez, fixos })
   const moveis = acabadas.map((peca) => movelDaPeca(peca, map.grid, novoId(), piso))
   return {
     map: { ...troca.map, props: [...troca.map.props, ...moveis] },
