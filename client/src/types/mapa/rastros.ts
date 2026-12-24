@@ -10,8 +10,8 @@
  */
 import type { LiquidoDaPoca } from './pocas'
 
-/** Quem deixa rastro: só as fichas dos jogadores, ou toda ficha que anda no mapa. */
-export type QuemDeixaRastro = 'jogadores' | 'todos'
+/** Quem deixa rastro: só as fichas dos jogadores, toda ficha que anda no mapa, ou só as que o mestre marcou com "Sempre deixa" (23/12/2026, formato 9). */
+export type QuemDeixaRastro = 'jogadores' | 'todos' | 'escolhidas'
 
 /** O sangue liga e desliga e guarda o limiar desligado: religar volta com o mesmo número. */
 export interface SangueDoRastro {

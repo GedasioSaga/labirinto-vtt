@@ -31,7 +31,7 @@ function focarOpcao(itens: readonly HTMLButtonElement[], indice: number): void {
 /**
  * "Rastro ›" do botão direito da ficha (23/12/2026), o mesmo no menu da ficha do jogador e no da seleção: as três
  * escolhas da ficha e "Só esta deixa rastro". Aparece com os rastros da cena desligados também: "Sempre deixa" os liga
- * (`mudarRastroDasFichas`), senão quem quer o rastro de um NPC só não acharia por onde começar.
+ * só para ela (`mudarRastroDasFichas`), senão quem quer o rastro de um NPC só não acharia por onde começar.
  */
 export function ItemDoRastro({ tokenIds, aberto, onAbrir, itemRef, onClose }: ItemDoRastroProps) {
   const tokens = useMapStore((s) => s.map.tokens)

@@ -9,7 +9,7 @@ export interface AcoesDosRastros {
   mudarRastros: (mudanca: Partial<RastrosDoMapa>, juntar?: string) => void
   /**
    * O rastro destas fichas ("Segue a cena", "Sempre deixa", "Nunca deixa"), num passo só do Ctrl+Z. "Sempre deixa" com
-   * os rastros da cena desligados liga a cena junto: senão a escolha não faria nada.
+   * os rastros da cena desligados liga a cena só para as escolhidas: ninguém mais passa a deixar rastro por causa delas.
    */
   mudarRastroDasFichas: (tokenIds: readonly string[], rastro: RastroDaFicha) => void
   /** Só estas fichas deixam rastro nesta cena, de jogador ou não: elas "Sempre deixam", as outras "Nunca", num passo só do Ctrl+Z. */
@@ -36,7 +36,7 @@ export function criarFatiaDosRastros(ctx: ContextoDaStore): AcoesDosRastros {
       if (mudam.size === 0 && !ligaACena) return
       withHistory((m) => ({
         ...m,
-        ...(ligaACena ? { rastros: { ...(m.rastros ?? rastrosNovos()), ligado: true } } : {}),
+        ...(ligaACena ? { rastros: { ...(m.rastros ?? rastrosNovos()), ligado: true, quem: 'escolhidas' as const } } : {}),
         tokens: m.tokens.map((t) => (mudam.has(t.id) ? comRastro(t, rastro) : t)),
       }))
     },

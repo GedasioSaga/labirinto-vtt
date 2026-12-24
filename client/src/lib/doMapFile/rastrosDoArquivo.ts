@@ -7,7 +7,7 @@
 import type { MapData } from '../../types/map'
 import type { RastrosDoMapa } from '../../types/mapa/rastros'
 import { limitarNaFaixa } from '../../regras/faixa'
-import { CASAS_MOLHADAS, limitarDuracao, limitarLimiar, LIMIAR_PADRAO_DA_VIDA, DURACAO_PADRAO_MIN } from '../../regras/rastros'
+import { CASAS_MOLHADAS, lerQuemDeixa, limitarDuracao, limitarLimiar, LIMIAR_PADRAO_DA_VIDA, DURACAO_PADRAO_MIN } from '../../regras/rastros'
 import { isRecord } from '../fio/validar'
 
 function numeroOu(valor: unknown, padrao: number): number {
@@ -27,7 +27,7 @@ export function lerRastros(valor: unknown): RastrosDoMapa | undefined {
     ...(valor.arrasto === true ? { arrasto: true } : {}),
     ...(valor.molhada === true ? { molhada: true } : {}),
     ...(typeof valor.casasMolhadas === 'number' && Number.isFinite(valor.casasMolhadas) ? { casasMolhadas: limitarNaFaixa(valor.casasMolhadas, CASAS_MOLHADAS) } : {}),
-    quem: valor.quem === 'todos' ? 'todos' : 'jogadores',
+    quem: lerQuemDeixa(valor.quem),
   }
 }
 

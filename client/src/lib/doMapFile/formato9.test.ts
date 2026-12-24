@@ -38,6 +38,10 @@ it('o rastro "Sempre deixa" da ficha grava o 9 e volta igual; "Segue a cena" e "
   expect(deserializeMap(sempre).tokens.map(rastroDaFicha)).toEqual(['sempre'])
   expect(JSON.parse(serializeMap(deserializeMap(sempre))), 'ler e gravar de novo dá o mesmo mapa').toEqual(JSON.parse(sempre))
   expect(formatoGravado(mapa({ tokens: [comRastro(nina, 'nunca')] }))).toBeUndefined()
+  // "Só quem eu escolher": a 0.6.59 leria "Só jogadores" e todos eles passariam a deixar.
+  const escolhidas = mapa({ rastros: { ligado: true, duracaoMin: 20, pegadas: true, quem: 'escolhidas' } })
+  expect(formatoGravado(escolhidas)).toBe(9)
+  expect(deserializeMap(escolhidas).rastros?.quem).toBe('escolhidas')
   // Voltou para "Segue a cena": o mesmo arquivo da ficha em que ninguém mexeu.
   expect(mapa({ tokens: [comRastro(comRastro(nina, 'sempre'), 'cena')] })).toBe(mapa({ tokens: [nina] }))
 })

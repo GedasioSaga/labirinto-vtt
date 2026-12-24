@@ -14,6 +14,7 @@ const TEXTOS = {
   desligado: 'Ligue a chave acima para ajustar.',
   duracao: 'Duram',
   quem: 'Quem deixa',
+  escolhidas: 'Só deixa a ficha marcada com "Sempre deixa": clique nela com o botão direito, em Rastro.',
   pegadas: 'Pegadas',
   sangue: 'Sangue de quem está ferido',
   limiar: 'Abaixo de',
@@ -28,6 +29,7 @@ const casasNoTexto = (n: number): string => `${n} ${n === 1 ? 'casa' : 'casas'}`
 const QUEM: readonly { valor: QuemDeixaRastro; nome: string }[] = [
   { valor: 'jogadores', nome: 'Só jogadores' },
   { valor: 'todos', nome: 'Todos' },
+  { valor: 'escolhidas', nome: 'Só quem eu escolher' },
 ]
 
 const PASSO_DO_LIMIAR = 5
@@ -86,6 +88,7 @@ export function RastrosDaCena() {
               </button>
             ))}
           </div>
+          {config.quem === 'escolhidas' && <p className="lb-field__hint">{TEXTOS.escolhidas}</p>}
           <Toggle label={TEXTOS.pegadas} checked={config.pegadas} onChange={(pegadas) => mudarRastros({ pegadas })} />
           <Toggle label={TEXTOS.sangue} checked={config.sangue} onChange={(sangue) => mudarRastros({ sangue: { ligado: sangue, limiarDaVida: salvos?.sangue?.limiarDaVida ?? LIMIAR_PADRAO_DA_VIDA } })} />
           <div className="lb-regua-da-chave" data-apagada={config.sangue ? undefined : ''}>

@@ -54,6 +54,11 @@ export function limitarLimiar(porcento: number): number {
   return Math.min(100, Math.max(0, Math.round(porcento)))
 }
 
+/** Quem deixa, lido do arquivo ou da cena: valor torto ou ausente é "Só jogadores". */
+export function lerQuemDeixa(valor: unknown): QuemDeixaRastro {
+  return valor === 'todos' || valor === 'escolhidas' ? valor : 'jogadores'
+}
+
 /** A configuração da cena com os padrões. Ausente = desligado. */
 export function rastrosDe(rastros: RastrosDoMapa | undefined): RastrosResolvidos {
   return {
@@ -65,7 +70,7 @@ export function rastrosDe(rastros: RastrosDoMapa | undefined): RastrosResolvidos
     arrasto: rastros?.arrasto === true,
     molhada: rastros?.molhada === true,
     casasMolhadas: limitarNaFaixa(rastros?.casasMolhadas ?? CASAS_MOLHADAS.padrao, CASAS_MOLHADAS),
-    quem: rastros?.quem === 'todos' ? 'todos' : 'jogadores',
+    quem: lerQuemDeixa(rastros?.quem),
   }
 }
 
@@ -145,7 +150,8 @@ export interface ResultadoDoPasso {
 /** Esta ficha deixa rastro com esta configuração? */
 export function deixaRastro(config: RastrosResolvidos, ficha: FichaQueAnda): boolean {
   if (!config.ligado || ficha.rastro === 'nunca') return false
-  return ficha.rastro === 'sempre' || config.quem === 'todos' || ficha.deJogador
+  if (ficha.rastro === 'sempre' || config.quem === 'todos') return true
+  return config.quem === 'jogadores' && ficha.deJogador
 }
 
 function tipoDaMarca(config: RastrosResolvidos, ficha: FichaQueAnda, molhada: Molhada | null): TipoDeMarca | null {

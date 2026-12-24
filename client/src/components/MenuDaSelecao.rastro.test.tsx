@@ -60,11 +60,14 @@ it('"Só esta deixa rastro" no NPC: ele deixa, os outros não, mesmo com a cena 
   expect(semRastro()).toEqual([])
 })
 
-it('com os rastros da cena desligados, "Sempre deixa" num NPC liga a cena junto, e um Ctrl+Z desfaz os dois', () => {
+it('com os rastros da cena desligados, "Sempre deixa" num NPC liga a cena só para ele, e um Ctrl+Z desfaz os dois', () => {
   abrir(['guarda'], false)
   abrirORastro()
   act(() => item('Sempre deixa')?.click())
-  expect(useMapStore.getState().map.rastros?.ligado).toBe(true)
+  const { map } = useMapStore.getState()
+  expect(map.rastros).toMatchObject({ ligado: true, quem: 'escolhidas' })
+  // Nem a ficha da jogadora passa a deixar: só a escolhida.
+  expect(map.tokens.filter((t) => deixaRastro(rastrosDe(map.rastros), { id: t.id, deJogador: t.id === 'nav', rastro: rastroDaFicha(t), vida: null, caida: false })).map((t) => t.id)).toEqual(['guarda'])
   expect(useMapStore.getState().map.tokens.map(rastroDaFicha)).toEqual(['cena', 'cena', 'sempre'])
 
   act(() => useMapStore.getState().undo())
