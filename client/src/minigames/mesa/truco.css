@@ -420,6 +420,11 @@
   --tr-carta: 50px;
 }
 
+/* A mão do Truco tem três cartas: duas colunas cabem até na janela estreita, e as quatro mãos ficam à vista. */
+.tr-mesa .un-abertas {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
 .un-mesa--abertas .tr-placar {
   gap: 6px;
 }
