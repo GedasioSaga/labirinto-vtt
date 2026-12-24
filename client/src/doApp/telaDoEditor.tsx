@@ -26,6 +26,7 @@ import { AvisoDosNpcs, LivroDaMesa } from '../components/livro/LivroDaMesa'
 import { PaginaDaBatalha } from '../components/livro/PaginaDaBatalha'
 import { PaginaMesa } from '../components/livro/PaginaMesa'
 import { TopoDaSala } from '../components/livro/TopoDaSala'
+import { OpenRoom } from '../components/painelDaSala/AbrirSala'
 import { AtalhoDoCronometro, VigiaDoCronometro } from './cronometroDoMestre'
 import { VigiaDasPocas } from './vigiaDasPocas'
 import { VigiaDosRastros } from './vigiaDosRastros'
@@ -372,6 +373,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
           )
         }
         chat={sala === undefined ? undefined : chatDaMesa()}
+        abrirSala={sala === undefined || sala.room !== null ? undefined : <OpenRoom convite savedTableNames={sala.savedTableNames} onStart={sala.onStart} />}
         mesa={
           sala === undefined ? undefined : (
             <PaginaMesa

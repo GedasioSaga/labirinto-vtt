@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MotorAoVivo } from '../../lib/sons/aoVivo/motor'
+import type { FalhaNaMesa } from '../../lib/sons/aoVivo/naoTocouNaMesa'
 import type { RedeDosSons } from '../../net/ponteDosSons'
 
 /*
@@ -22,7 +23,7 @@ const { APPDATA, fsFalso, limparDisco } = await import('../../lib/sons/discoFals
 const { useAdventureStore } = await import('../../stores/adventureStore')
 const { useBibliotecaDeSonsStore } = await import('../../stores/bibliotecaDeSonsStore')
 const { useToastStore } = await import('../../stores/toastStore')
-const { registrarRedeDosSons } = await import('../../net/ponteDosSons')
+const { avisarFalhaDeSom, registrarRedeDosSons } = await import('../../net/ponteDosSons')
 const { midiasParaPreCarregar, PaginaSons, PRE_CARGA_MAX_BYTES } = await import('./PaginaSons')
 const { PRE_CARGA_MAX_ARQUIVOS } = await import('../../lib/sons/aoVivo/motor')
 const { SOM_PRECARGA_MAX } = await import('../../net/protocol')
@@ -78,7 +79,7 @@ function redeFalsa(tocar: RedeDosSons['tocarSomAoVivo'] = () => ({ ok: true, env
     pararTodosOsSons: vi.fn<RedeDosSons['pararTodosOsSons']>(() => 2),
     volumeDoSom: vi.fn<RedeDosSons['volumeDoSom']>(() => 2),
     precarregarSonsAoVivo: vi.fn<RedeDosSons['precarregarSonsAoVivo']>(() => 2),
-    falhasDoSom: vi.fn<RedeDosSons['falhasDoSom']>(() => 0),
+    falhasDoSom: vi.fn<RedeDosSons['falhasDoSom']>(() => []),
     midiasDeSomLiberadas: vi.fn<RedeDosSons['midiasDeSomLiberadas']>(() => []),
     mudarPastaDosSons: vi.fn<RedeDosSons['mudarPastaDosSons']>(),
   } satisfies RedeDosSons
@@ -149,6 +150,45 @@ afterEach(async () => {
   useBibliotecaDeSonsStore.setState(useBibliotecaDeSonsStore.getInitialState())
   await assentar()
   useToastStore.setState({ toasts: [] })
+})
+
+/** O texto da linha do som `nome`, com os avisos dela. */
+const linhaDo = (nome: string): string => botaoDo(nome).closest('li')?.textContent ?? ''
+
+describe('Página Sons: o que não vale agora se diz ali', () => {
+  it('sala fechada; a tela que não tocou, com quem e por quê, até tocar de novo; o Repetir no meio do som', async () => {
+    const motor = motorFalso()
+    const ouvinte = ouvirOMotor(motor)
+    await montar(motor)
+    await abrirComSons([CHUVA, GRITO])
+    expect(container.textContent).toContain('Sala fechada: só você ouve.')
+
+    const falhas = new Map<string, readonly FalhaNaMesa[]>()
+    const rede = { ...redeFalsa(), falhasDoSom: vi.fn<RedeDosSons['falhasDoSom']>((instancia) => falhas.get(instancia) ?? []) }
+    await act(async () => desfazer.push(registrarRedeDosSons(rede)))
+    expect(container.textContent).not.toContain('Sala fechada')
+
+    await clicar(botaoDo(CHUVA.nome))
+    expect(container.textContent).not.toContain('Não tocou')
+    const [pedido] = rede.tocarSomAoVivo.mock.calls[0] ?? []
+    if (pedido === undefined) throw new Error('a chuva não foi à mesa')
+    falhas.set(pedido.instancia, [
+      { quem: 'Ana', motivo: 'sem-gesto' },
+      { quem: 'Bia', motivo: 'nao-carregou' },
+    ])
+    await act(async () => avisarFalhaDeSom())
+    expect(linhaDo(CHUVA.nome)).toContain('Não tocou para 2. Ana: falta um clique na tela do jogo. Bia: o som não abriu lá.')
+    expect(linhaDo(GRITO.nome)).not.toContain('Não tocou')
+    falhas.clear()
+    await act(async () => avisarFalhaDeSom())
+    expect(container.textContent).not.toContain('Não tocou')
+
+    // Repetir: parado não diz nada; com o som soando de outro jeito, diz quando vale.
+    await act(async () => ouvinte.atual?.({ tipo: 'tocando', instancia: 'chuva', loop: true, duracaoS: 10, deslocamentoS: 0, inicioEmMs: performance.now() }))
+    expect(container.textContent).not.toContain('próximo toque')
+    await clicar(container.querySelector<HTMLElement>(`[aria-label="Repetir ${CHUVA.nome} até parar"]`) ?? document.body)
+    expect(linhaDo(CHUVA.nome)).toContain('Repetir desligado: vale no próximo toque.')
+  })
 })
 
 describe('Página Sons na sala: a ponte leva o som à mesa', () => {

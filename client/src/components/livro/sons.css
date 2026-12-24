@@ -107,6 +107,11 @@
 .lb-sons__nota p + p { margin-top: 4px; }
 .lb-sons__nota--latao { color: var(--lb-color-brass-bright); }
 .lb-sons__nota--erro { color: var(--lb-color-ember); }
+/* A sala fechada: o motivo e, embaixo, o botão que a abre (o "Retomar a mesa?" usa a largura toda). */
+.lb-sons__sala-fechada { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.lb-sons__sala-fechada > .lb-room__retomar { align-self: stretch; }
+/* O que não vale agora, embaixo da linha do som, no prumo do nome dele. */
+.lb-efeito__avisos { display: flex; flex-direction: column; gap: 2px; padding: 4px 6px 6px 47px; }
 
 /* ---------------------------------------------------------------- as duas partes (abas) */
 /* O segmentado da casa (`.gr-seg`) no papel de abas: aria-selected em vez de aria-checked, o mesmo desenho. */

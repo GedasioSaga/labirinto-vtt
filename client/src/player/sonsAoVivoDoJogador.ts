@@ -19,7 +19,8 @@ import type { PlayerConnection, PlayerState } from './playerConnection'
  *  - O que o motor recusa volta ao mestre como `som.falhou` (motivo da lista
  *    fechada): é o "não tocou para N" do botão dele. O loop que espera o gesto
  *    conta `sem-gesto` uma vez (a TV que ninguém tocou ainda); o efeito curto
- *    só conta se o motor o descartar depois dos 2 s.
+ *    só conta se o motor o descartar depois dos 2 s. O loop que soa depois do
+ *    clique desfaz a conta (`som.tocou`).
  *  - Fim de sessão (sala fechada, expulso, aba trocada, erro, socket caído)
  *    para tudo: o mestre não manda nada nesses casos, e a conexão só limpa os
  *    loops guardados, sem avisar quem ouve. Por isso a regra assina o ESTADO.
@@ -121,7 +122,7 @@ export function criarReservaDoGesto(criarElemento: () => ElementoDeAudio = () =>
 }
 
 /** O pedaço da conexão que os sons usam. */
-export type ConexaoDosSons = Pick<PlayerConnection, 'getState' | 'subscribe' | 'ouvirSons' | 'informarSomFalhou' | 'chaveDaMidia'>
+export type ConexaoDosSons = Pick<PlayerConnection, 'getState' | 'subscribe' | 'ouvirSons' | 'informarSomFalhou' | 'informarSomTocou' | 'chaveDaMidia'>
 
 /** De onde vêm o volume e o Mudo que valem para os sons ao vivo. */
 export type PreferenciaDosSons = Pick<DependenciasDoMotor<unknown>, 'lerPreferencia' | 'assinarPreferencia'>
@@ -216,8 +217,12 @@ export function instalarSonsAoVivo(conexao: ConexaoDosSons, deps: DependenciasDo
         }
         return
       case 'carregando':
+        mudarEspera(evento.instancia, false)
+        return
       case 'tocando':
         mudarEspera(evento.instancia, false)
+        // O loop que esperava o clique soou: o "não tocou" do mestre deixa de valer para esta tela.
+        if (contouSemGesto.delete(evento.instancia)) conexao.informarSomTocou(evento.instancia)
         return
       case 'terminou':
         mudarEspera(evento.instancia, false)

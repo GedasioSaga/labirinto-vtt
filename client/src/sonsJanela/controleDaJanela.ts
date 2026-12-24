@@ -10,6 +10,7 @@ import { abrirCanalDoNavegador, type Canal } from '../net/visaoDeTeste/canal'
 import type { PonteDosSons } from '../net/ponteDosSons'
 import { useBibliotecaDeSonsStore } from '../stores/bibliotecaDeSonsStore'
 import { useSomStore } from '../stores/somStore'
+import { useSonsNaMesaStore } from '../stores/sonsNaMesaStore'
 import { lerMensagemDaJanela, nomeDoCanal, SESSAO_VALIDA, type EstadoNoFio, type MensagemDoApp, type MudancaNaBiblioteca, type PedidoDosSons, type RespostaDosSons } from './protocolo'
 
 /**
@@ -159,7 +160,8 @@ function criarControle(fios: FiosDosSons, avisar: Avisar, abrirCanal: (nome: str
   const estadoAgora = (): EstadoNoFio => {
     const { biblioteca, pasta, carregando, pendente, aviso, podeGravar } = useBibliotecaDeSonsStore.getState()
     const { volume, mudo } = useSomStore.getState()
-    return { app, vez, biblioteca: serializarBiblioteca(biblioteca), pasta, carregando, pendente, aviso, podeGravar, volume, mudo }
+    const { salaAberta, naoTocou } = useSonsNaMesaStore.getState()
+    return { app, vez, biblioteca: serializarBiblioteca(biblioteca), pasta, carregando, pendente, aviso, podeGravar, volume, mudo, salaAberta, naoTocou }
   }
 
   /** Um estado por volta do laço: dez mudanças seguidas na loja são um envio só. */
@@ -188,9 +190,11 @@ function criarControle(fios: FiosDosSons, avisar: Avisar, abrirCanal: (nome: str
     if (ligar && pararDeEspelhar === null) {
       const desligarBiblioteca = useBibliotecaDeSonsStore.subscribe(agendarEstado)
       const desligarSom = useSomStore.subscribe(agendarEstado)
+      const desligarMesa = useSonsNaMesaStore.subscribe(agendarEstado)
       pararDeEspelhar = () => {
         desligarBiblioteca()
         desligarSom()
+        desligarMesa()
       }
       mandarTudo()
     }

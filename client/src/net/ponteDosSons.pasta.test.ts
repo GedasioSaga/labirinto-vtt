@@ -14,7 +14,7 @@ function rede() {
     pararTodosOsSons: vi.fn<RedeDosSons['pararTodosOsSons']>(() => 1),
     volumeDoSom: vi.fn<RedeDosSons['volumeDoSom']>(() => 1),
     precarregarSonsAoVivo: vi.fn<RedeDosSons['precarregarSonsAoVivo']>(() => 1),
-    falhasDoSom: vi.fn<RedeDosSons['falhasDoSom']>(() => 0),
+    falhasDoSom: vi.fn<RedeDosSons['falhasDoSom']>(() => []),
     midiasDeSomLiberadas: vi.fn<RedeDosSons['midiasDeSomLiberadas']>(() => []),
     mudarPastaDosSons: vi.fn<RedeDosSons['mudarPastaDosSons']>(),
   } satisfies RedeDosSons

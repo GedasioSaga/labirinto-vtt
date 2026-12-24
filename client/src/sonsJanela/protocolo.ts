@@ -1,6 +1,7 @@
 import { SESSAO_VALIDA } from '../batalhaJanela/protocolo'
 import { ehIdDeAudio, MIDIA_AUDIO_MAX_BYTES } from '../lib/midia'
 import type { EventoDoMotor, MotivoDaRecusa, MotivoDoFim } from '../lib/sons/aoVivo/motor'
+import type { FalhaNaMesa, NaoTocouNaMesa } from '../lib/sons/aoVivo/naoTocouNaMesa'
 import {
   bibliotecaDoTexto,
   ehAtalhoDeSom,
@@ -89,6 +90,10 @@ export interface EstadoDosSons {
   podeGravar: boolean
   volume: number
   mudo: boolean
+  /** A sala está aberta: sem ela, só o mestre ouve. */
+  salaAberta: boolean
+  /** Em que telas da mesa o último toque de cada som não soou. */
+  naoTocou: NaoTocouNaMesa
 }
 
 /** Como o estado anda no fio: a biblioteca como o texto do `sons.json`. */
@@ -407,6 +412,20 @@ function lerResposta(dado: unknown): RespostaDosSons | null {
   }
 }
 
+function lerFalhaNaMesa(dado: unknown): FalhaNaMesa | null {
+  const o = objeto(dado)
+  const quem = o === null ? null : texto(o.quem)
+  const motivo = o === null ? undefined : Object.values(MOTIVOS_DA_RECUSA).find((candidato) => candidato === o.motivo)
+  return quem === null || motivo === undefined ? null : { quem, motivo }
+}
+
+/** O que vier torto sai sozinho: é só aviso, o resto do estado vale. */
+function lerNaoTocou(dado: unknown): NaoTocouNaMesa {
+  const lido: Record<string, readonly FalhaNaMesa[]> = {}
+  for (const [somId, falhas] of Object.entries(objeto(dado) ?? {})) if (Array.isArray(falhas)) lido[somId] = falhas.map(lerFalhaNaMesa).filter((falha) => falha !== null)
+  return lido
+}
+
 function lerEstado(dado: unknown): EstadoDosSons | null {
   const o = objeto(dado)
   if (o === null || typeof o.biblioteca !== 'string') return null
@@ -417,7 +436,7 @@ function lerEstado(dado: unknown): EstadoDosSons | null {
   if (typeof o.carregando !== 'boolean' || typeof o.pendente !== 'boolean' || typeof o.podeGravar !== 'boolean' || typeof o.mudo !== 'boolean') return null
   const pasta = typeof o.pasta === 'string' ? o.pasta : null
   const aviso = typeof o.aviso === 'string' ? o.aviso : null
-  return { app, vez: o.vez, biblioteca: lida.biblioteca, pasta, carregando: o.carregando, pendente: o.pendente, aviso, podeGravar: o.podeGravar, volume, mudo: o.mudo }
+  return { app, vez: o.vez, biblioteca: lida.biblioteca, pasta, carregando: o.carregando, pendente: o.pendente, aviso, podeGravar: o.podeGravar, volume, mudo: o.mudo, salaAberta: o.salaAberta === true, naoTocou: lerNaoTocou(o.naoTocou) }
 }
 
 /** A mensagem do app desta sessão. A janela confia no app (a mesma origem e o mesmo app), mas relê cada forma antes de usar. */

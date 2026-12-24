@@ -119,6 +119,8 @@ export interface LivroDaMesaProps {
   esperandoNaBatalha?: number
   /** Quem pede algo no Grupo (passagem, ficha longe, personagem): o contador do marcador Grupo. */
   pedidos: number
+  /** O "Abrir mesa online" que a página Sons mostra com a sala fechada (24/12/2026). */
+  abrirSala?: ReactNode
   /** O que o chat ainda não leu: o contador do marcador Chat. */
   naoLidas: ChatUnread
   /** Recebe o que o livro tapa do mapa: o livro aberto, ou só a lombada quando a página está recolhida. */
@@ -158,7 +160,7 @@ function FolhaDaMesa({ pagina, aberta, id, cheia = false, children }: { pagina: 
  * Sala fixo acima das páginas. Substitui a coluna da direita (abas Jogo e Chat
  * e o divisor "Altura das Cenas"). As páginas trazem os componentes de sempre.
  */
-export function LivroDaMesa({ aberto, onAbertoChange, topo, grupo, chat, mesa, cenas, batalha, esperandoNaBatalha = 0, pedidos, naoLidas, obstaculoRef }: LivroDaMesaProps) {
+export function LivroDaMesa({ aberto, onAbertoChange, topo, grupo, chat, mesa, cenas, batalha, abrirSala, esperandoNaBatalha = 0, pedidos, naoLidas, obstaculoRef }: LivroDaMesaProps) {
   const paginaGuardada = useLivroDaMesaStore((state) => state.pagina)
   const trocaAnimada = useLivroDaMesaStore((state) => state.trocaAnimada)
   const comSala = topo !== undefined
@@ -323,7 +325,7 @@ export function LivroDaMesa({ aberto, onAbertoChange, topo, grupo, chat, mesa, c
               )}
               {/* Sempre montada, com e sem sala: liga a biblioteca à aventura e ouve as teclas 1 a 9 com qualquer página à vista. */}
               <FolhaDaMesa pagina="sons" aberta={pagina === 'sons'}>
-                <PaginaSons />
+                <PaginaSons abrirSala={abrirSala} />
               </FolhaDaMesa>
               {/* CUTSCENE EM VÍDEO: com e sem sala (sem sala, a lista e a Galeria; tocar pede a sala). */}
               <FolhaDaMesa pagina="cutscenes" aberta={pagina === 'cutscenes'}>

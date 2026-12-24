@@ -1,5 +1,6 @@
 import { ehVideoDoYoutube, parteDe, type AlvoDosSons, type EfeitoDeSom, type FonteDoSom, type ParteDosSons } from '../lib/sons/biblioteca'
 import type { MotorAoVivo, ResultadoDoToque } from '../lib/sons/aoVivo/motor'
+import type { FalhaNaMesa, NaoTocouNaMesa } from '../lib/sons/aoVivo/naoTocouNaMesa'
 import { idDaRefDeAudio } from '../lib/midia'
 import type { FonteDeSomNaRede } from './protocol'
 
@@ -41,8 +42,8 @@ export interface RedeDosSons {
    * Troca a pré-carga anterior; quem passar a ser da audiência recebe depois.
    */
   precarregarSonsAoVivo(midias: readonly string[], alvo?: AlvoDosSons): number
-  /** Quantos aparelhos contaram (`som.falhou`) que aquele toque não soou: o "não tocou para N". */
-  falhasDoSom(instancia: string): number
+  /** As telas que contaram (`som.falhou`) que aquele toque não soou, com o nome e o motivo: o "Não tocou para N" do mestre. */
+  falhasDoSom(instancia: string): readonly FalhaNaMesa[]
   /**
    * Os ids de áudio que esta sala mandou à conexão `clientId` (tocar ou
    * pré-carregar): o que a F5 pode servir por `/sons/<id>` a ELA. Sem
@@ -93,7 +94,7 @@ export function redeDosSons(): RedeDosSons | null {
   return redeRegistrada
 }
 
-/** Avisa quando a sala abre ou fecha e quando chega um `som.falhou` contado. */
+/** Avisa quando a sala abre ou fecha e quando muda quem não ouviu algum som. */
 export function assinarRedeDosSons(ouvinte: () => void): () => void {
   ouvintesDaRede.add(ouvinte)
   return () => {
@@ -101,7 +102,7 @@ export function assinarRedeDosSons(ouvinte: () => void): () => void {
   }
 }
 
-/** A ponte do mestre chama quando uma falha nova foi contada. */
+/** A ponte do mestre chama quando uma falha entra na conta ou sai dela. */
 export function avisarFalhaDeSom(): void {
   avisarOuvintes()
 }
@@ -137,6 +138,8 @@ export interface PonteDosSons {
   parar(efeitoId: string): void
   pararTudo(): void
   mudarVolume(efeitoId: string, volume: number): void
+  /** Por id da biblioteca, em que telas o último toque de cada som não soou. */
+  naoTocou(): NaoTocouNaMesa
 }
 
 export interface DependenciasDaPonte {
@@ -212,6 +215,11 @@ export function criarPonteDosSons(deps: DependenciasDaPonte): PonteDosSons {
       const rede = deps.rede()
       const apelido = rede === null ? undefined : apelidosDa(rede).get(efeitoId)
       if (rede !== null && apelido !== undefined) rede.volumeDoSom(apelido, volume)
+    },
+    naoTocou() {
+      const rede = deps.rede()
+      if (rede === null) return {}
+      return Object.fromEntries([...apelidosDa(rede)].map(([efeitoId, apelido]) => [efeitoId, rede.falhasDoSom(apelido)] as const).filter(([, falhas]) => falhas.length > 0))
     },
   }
 }

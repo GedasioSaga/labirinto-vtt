@@ -12,6 +12,7 @@ import type { AlvoDosSons, ParteDosSons, VideoDoYoutube } from '../../lib/sons/b
 import { anotarFalhaDoVideo, esquecerFalhaDoVideo, esquecerFalhasDosJogadores, esquecerFalhasDoVideo, fraseDaFalhaDoVideo, haFalhaDeVideo } from '../../lib/sons/youtube/falhasDoYoutube'
 import { refDoYoutube, videoDaFonte, videoDaInstanciaDoLugar } from '../../lib/sons/youtube/refDoYoutube'
 import { MAX_LOOPS } from '../../lib/sons/aoVivo/motor'
+import { APARELHO_DA_MESA, type FalhaNaMesa } from '../../lib/sons/aoVivo/naoTocouNaMesa'
 import { useMapStore } from '../../stores/mapStore'
 import { usePausaDosSonsDaMesa } from '../../stores/pausaDosSonsDaMesa'
 import type { MapData } from '../../types/map'
@@ -72,8 +73,8 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
   const loopsAoVivo = new Map<string, LoopAoVivo>()
   /** SONS AO VIVO: efeitos curtos recentes, por instância, e a quem foram (no máximo `EFEITOS_AO_VIVO_LEMBRADOS`). */
   const efeitosAoVivo = new Map<string, Set<string>>()
-  /** SONS AO VIVO: por instância, as conexões que contaram (`som.falhou`) que o toque não soou. */
-  const falhasDosSons = new Map<string, Set<string>>()
+  /** SONS AO VIVO: por instância, as conexões que contaram (`som.falhou`) que o toque não soou, com o nome e o motivo (só do mestre). */
+  const falhasDosSons = new Map<string, Map<string, FalhaNaMesa>>()
   /** SONS AO VIVO: a janela do teto de `som.falhou` de cada conexão. Sai ao cair. */
   const janelasDeFalhaDeSom = new Map<string, { inicio: number; contagem: number }>()
 
@@ -129,7 +130,8 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     loopsAoVivo.delete(instancia)
     efeitosAoVivo.delete(instancia)
     volumesDosEfeitos.delete(instancia)
-    falhasDosSons.delete(instancia)
+    // Toque novo ou parado: o que se sabia do anterior sai também da linha do som.
+    if (falhasDosSons.delete(instancia)) avisarFalhaDeSom()
   }
 
   const lembrarEfeitoCurto = (instancia: string, ouvintes: Set<string>, volume: number) => {
@@ -251,7 +253,10 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     loopsAoVivo.clear()
     efeitosAoVivo.clear()
     volumesDosEfeitos.clear()
-    falhasDosSons.clear()
+    if (falhasDosSons.size > 0) {
+      falhasDosSons.clear()
+      avisarFalhaDeSom()
+    }
     // A todos os conectados, mesmo quem nunca recebeu: é o botão de pânico, e Parar tudo no jogador sem som não faz nada.
     return enviarSom(ouvintesDoAlvo({ tipo: 'todos' }), { type: 'som.pararTudo' })
   }
@@ -325,14 +330,18 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     const lugar = [mundo.open, ...mundo.background].flatMap(({ map }) => [...map.regions, ...map.props]).find((l) => l.som?.fonte === fonte)
     if (lugar === undefined || !dentroDoTetoDeFalhas(clientId)) return
     const jogador = session.listPlayers(mundo).find((p) => p.clientId === clientId)
-    const falha = { motivo, quem: jogador?.name ?? 'um aparelho da mesa' }
+    const falha = { motivo, quem: jogador?.name ?? APARELHO_DA_MESA }
     if (anotarFalhaDoVideo(video, falha, jogador?.playerId ?? clientId)) (deps.toasts ?? PILHA_DO_EDITOR).push('info', `${lugar.som?.nome ?? 'Som do YouTube'}. ${fraseDaFalhaDoVideo(falha)}`)
   }
 
-  /** `som.tocou`: o vídeo que tinha falhado naquela tela tocou. Se falhar de novo, é novidade outra vez. */
-  const receberVideoQueTocou = (clientId: string, { instancia }: SomTocouMessage) => {
+  /** `som.tocou`: o que tinha falhado naquela tela tocou. Se falhar de novo, é novidade outra vez. */
+  const receberSomQueTocou = (clientId: string, { instancia }: SomTocouMessage) => {
     const video = videoDaInstanciaDoLugar(instancia)
-    if (video === null) return
+    if (video === null) {
+      // O loop da aba Sons que esperava um clique na tela dela e começou.
+      if (falhasDosSons.get(instancia)?.delete(clientId) === true) avisarFalhaDeSom()
+      return
+    }
     const jogador = lerSessao()?.listPlayers(world()).find((p) => p.clientId === clientId)
     esquecerFalhaDoVideo(video, jogador?.playerId ?? clientId)
   }
@@ -347,12 +356,12 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
   /**
    * `som.falhou`: só conta para um toque que foi mesmo para esta conexão (quem
    * inventa instância ou não recebeu não conta), uma vez por conexão e dentro
-   * do teto da janela. Não vira mensagem para ninguém: só o número do mestre.
-   * O `som.tocou`, que desfaz a falha do vídeo de um lugar, entra pela mesma porta.
+   * do teto da janela. Não vira mensagem para ninguém: só a linha do som do mestre.
+   * O `som.tocou`, que desfaz a falha, entra pela mesma porta.
    */
   const receberFalhaDeSom = (clientId: string, falha: SomFalhouMessage | SomTocouMessage) => {
     if (falha.type === 'som.tocou') {
-      receberVideoQueTocou(clientId, falha)
+      receberSomQueTocou(clientId, falha)
       return
     }
     const video = videoDaInstanciaDoLugar(falha.instancia)
@@ -362,9 +371,10 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     }
     const ouvintes = loopsAoVivo.get(falha.instancia)?.ouvintes ?? efeitosAoVivo.get(falha.instancia)
     if (ouvintes === undefined || !ouvintes.has(clientId) || !dentroDoTetoDeFalhas(clientId)) return
-    const contaram = falhasDosSons.get(falha.instancia) ?? new Set<string>()
+    const contaram = falhasDosSons.get(falha.instancia) ?? new Map<string, FalhaNaMesa>()
     if (contaram.has(clientId)) return
-    contaram.add(clientId)
+    const jogador = lerSessao()?.listPlayers(world()).find((p) => p.clientId === clientId)
+    contaram.set(clientId, { quem: jogador?.name ?? APARELHO_DA_MESA, motivo: falha.motivo })
     falhasDosSons.set(falha.instancia, contaram)
     avisarFalhaDeSom()
   }
@@ -375,7 +385,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     pararTodosOsSons,
     volumeDoSom,
     precarregarSonsAoVivo,
-    falhasDoSom: (instancia) => falhasDosSons.get(instancia)?.size ?? 0,
+    falhasDoSom: (instancia) => [...(falhasDosSons.get(instancia)?.values() ?? [])],
     midiasDeSomLiberadas,
     // F5: o servidor da sala só serve áudio de dentro desta pasta. Sem sala não há a quem contar (a próxima recebe ao registrar).
     mudarPastaDosSons: (pasta) => {

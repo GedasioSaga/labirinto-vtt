@@ -3,6 +3,7 @@ import { comEfeitoMudado, comEfeitoNovo, comPastaNova, comPastaRenomeada, novoId
 import { abrirCanalDoNavegador, type Canal } from '../net/visaoDeTeste/canal'
 import { useBibliotecaDeSonsStore } from '../stores/bibliotecaDeSonsStore'
 import { limitarVolume, useSomStore } from '../stores/somStore'
+import { useSonsNaMesaStore } from '../stores/sonsNaMesaStore'
 import { avisarRecusaDoSom, type MotorDaPagina, type PonteDaPagina, type SonsNaJanela } from '../components/livro/PaginaSons'
 import { lerMensagemDoApp, nomeDoCanal, type EstadoDosSons, type MensagemDaJanela, type MudancaNaBiblioteca, type PedidoDosSons, type RespostaDosSons } from './protocolo'
 
@@ -113,6 +114,7 @@ export function criarFioDosSons(sessao: string, abrirCanal: (nome: string) => Ca
       ...(emDia ? { biblioteca: estado.biblioteca } : {}),
     })
     if (emDia) useSomStore.setState({ volume: estado.volume, mudo: estado.mudo })
+    useSonsNaMesaStore.setState({ salaAberta: estado.salaAberta, naoTocou: estado.naoTocou })
     chegouEstado = true
     mudarSituacao('viva')
   }

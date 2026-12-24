@@ -97,7 +97,7 @@ export interface SomFalhouMessage {
   motivo: MotivoDaFalhaDoSom
 }
 
-function ehInstanciaDeSom(value: unknown): value is string {
+export function ehInstanciaDeSom(value: unknown): value is string {
   return typeof value === 'string' && FORMA_DA_INSTANCIA_DE_SOM.test(value)
 }
 

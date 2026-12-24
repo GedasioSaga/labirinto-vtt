@@ -202,6 +202,8 @@ describe('sons ao vivo do jogador: toca o que o mestre manda', () => {
     expect(s.sons.esperando()).toBe(0)
     expect(s.pedidos).toEqual([{ url: `/sons/${chuva}`, chave: CHAVE }])
     expect(s.falhas()).toHaveLength(1)
+    // Soou depois da falha: o mestre fica sabendo, e a linha do som dele deixa de dizer que não tocou.
+    expect(s.socket.sent.filter((m) => m.type === 'som.tocou')).toEqual([{ type: 'som.tocou', instancia: 'som-chuva' }])
   })
 
   it('o loop que a conexão guardou antes de instalar entra no ponto de agora', async () => {

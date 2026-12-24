@@ -94,6 +94,9 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 - Arrastam até o pé do mapa: o som (`paginaDosSons/LinhaDoSom.tsx`) e a linha de "Alavancas do mapa"
   (`AlavancasDoMapa.tsx`), por `levarNoArrasto`; a cena e o personagem, por `useSoltarNaBarra`
   (`components/barraDoMestre/levar.ts`). O clique de cada um segue o de sempre.
+- O QUE NÃO VALE AGORA SE DIZ ALI (24/12/2026, `paginaDosSons/AvisosDosSons.tsx`): sala fechada, "Sala fechada: só você
+  ouve." com "Abrir mesa online"; na linha do som, "Não tocou para 1." com quem e por quê, e "Repetir ligado: vale no
+  próximo toque." com o som já tocando. Valendo, nenhum aparece. Jornada: `e2e/task-jornada-controles-que-se-explicam.spec.ts`.
 - `PaginaSons.tsx` registra o `tocador` e o que está soando em `stores/barraDoMestreStore.ts`: a página fica sempre
   montada, e sem ela a casa de som não toca. A janela de sons separada não registra (`doApp` nulo).
 - A ficha "Barra de atalhos" da página Mesa é `components/barraDoMestre/PreferenciaDaBarra.tsx` (mostrar e travar).

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from 'react'
 import { resolverAtalhoDeSom } from '../../lib/keymap'
 import { idDaRefDeAudio, MIDIA_AUDIO_MAX_BYTES } from '../../lib/midia'
 import { AUDIO_GRANDE_DEMAIS } from '../../lib/midiaNoDisco'
@@ -12,6 +12,7 @@ import { abrirSonsEmJanela, ligarSonsEmJanela, podeAbrirSonsEmJanela, trazerSons
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useBarraDoMestreStore } from '../../stores/barraDoMestreStore'
 import { ligarBibliotecaGlobal, useBibliotecaDeSonsStore } from '../../stores/bibliotecaDeSonsStore'
+import { SONS_SEM_MESA, useSonsNaMesaStore } from '../../stores/sonsNaMesaStore'
 import { useToastStore, type ToastKind } from '../../stores/toastStore'
 import { SOM_DE_AMOSTRA } from '../ControleDeSom'
 import { Botao } from '../grimorio/Botao'
@@ -20,6 +21,7 @@ import { classes, movimentoReduzido } from '../grimorio/comum'
 import { ColarLinkDoYoutube } from './ColarLinkDoYoutube'
 import { TituloDaPagina } from './FolhaDoLivro'
 import { IconeDoLivro } from './icones'
+import { SalaFechadaNosSons } from './paginaDosSons/AvisosDosSons'
 import { contagemDasPartes, gruposDaParte, impedimentoDaLoja, NOME_DA_PARTE } from './paginaDosSons/bibliotecaNaPagina'
 import { AbasDasPartes, CategoriaDeSons, FerramentasDaParte, NovaCategoria } from './paginaDosSons/CategoriasDosSons'
 import { EditorDoSom } from './paginaDosSons/EditorDoSom'
@@ -252,6 +254,8 @@ export interface PaginaSonsProps {
   carregarAudio?: CarregadorDeBytes
   /** Só na janela dos sons: tudo o que toca ou lê o disco vai ao app. */
   naJanela?: SonsNaJanela
+  /** O "Abrir mesa online" ao lado de "Sala fechada"; ausente (navegador puro, janela dos sons), só a frase. */
+  abrirSala?: ReactNode
 }
 
 /** Os fios da página, fixos na montagem: no app, o motor e a ponte de verdade; na janela, os do fio. */
@@ -310,7 +314,7 @@ function SonsNaOutraJanela() {
   )
 }
 
-export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquivosDaMidiaDaPasta, carregarAudio: carregarDoDisco = carregarBytesDoMestre, naJanela }: PaginaSonsProps) {
+export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquivosDaMidiaDaPasta, carregarAudio: carregarDoDisco = carregarBytesDoMestre, naJanela, abrirSala }: PaginaSonsProps) {
   const [{ doApp, motor, ponte }] = useState(() => fiosDaPagina(motorDado, naJanela))
   const medirMidia = naJanela === undefined ? medirNoDisco : naJanela.medirMidia
   const carregarAudio = naJanela === undefined ? carregarDoDisco : naJanela.carregarAudio
@@ -354,6 +358,18 @@ export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquiv
   )
   // A janela dos sons (só no app): o fio liga aqui, com o motor e a ponte desta página, que segue montada.
   useEffect(() => (doApp === null || !podeAbrirSonsEmJanela() ? undefined : ligarSonsEmJanela(doApp, avisarDaJanela)), [doApp])
+
+  // Sala aberta e quem não ouviu: a página e a janela dos sons leem da mesma loja.
+  useEffect(() => {
+    if (doApp === null) return
+    const ler = () => useSonsNaMesaStore.setState({ salaAberta: redeDosSons() !== null, naoTocou: doApp.ponte.naoTocou() })
+    ler()
+    const parar = assinarRedeDosSons(ler)
+    return () => {
+      parar()
+      useSonsNaMesaStore.setState(SONS_SEM_MESA)
+    }
+  }, [doApp])
 
   // Os favoritos leves descem para a mesa antes do clique: ao abrir a sala e quando a lista deles muda.
   const preCarga = useMemo(() => midiasParaPreCarregar(biblioteca).join(' '), [biblioteca])
@@ -561,6 +577,7 @@ export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquiv
           </Botao>
         </div>
         {motivoNoTopo !== null && <p className="lb-sons__nota lb-sons__nota--latao">{motivoNoTopo}</p>}
+        <SalaFechadaNosSons abrirSala={abrirSala} />
         {/* Linha própria: em 262 px os dois botões e o texto não cabem lado a lado sem cortar. */}
         <p className="lb-sons__soando" aria-live="polite">
           {toques.size === 0 ? 'Nada tocando' : toques.size === 1 ? '1 tocando' : `${toques.size} tocando`}

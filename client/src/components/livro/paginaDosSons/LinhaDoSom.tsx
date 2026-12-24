@@ -3,6 +3,7 @@ import { parteDe, type EfeitoDeSom } from '../../../lib/sons/biblioteca'
 import { levarNoArrasto } from '../../barraDoMestre/levar'
 import { classes } from '../../grimorio/comum'
 import { IconeDoLivro } from '../icones'
+import { AvisosDaLinha } from './AvisosDosSons'
 import { IconeLapis, IconeNota, IconeOnda, IconeParar, IconeRepetir } from './iconesDosSons'
 
 /*
@@ -145,6 +146,7 @@ export function BotaoDeSom({
           <IconeLapis />
         </button>
       </span>
+      <AvisosDaLinha somId={efeito.id} loop={efeito.loop} loopDoToque={toque?.loop} />
     </li>
   )
 }

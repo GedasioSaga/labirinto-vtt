@@ -359,8 +359,12 @@ describe('hostBridge: segurança do canal dos sons', () => {
     m.doJogador('c-bia', { type: 'som.falhou', instancia: 'inventado', motivo: 'sem-gesto' })
     m.doJogador('c-bia', { type: 'som.falhou', instancia: 'grito', motivo: 'me-deixa-tocar' })
     m.doJogador('c-estranho', { type: 'som.falhou', instancia: 'grito', motivo: 'nao-carregou' })
-    expect(m.bridge.falhasDoSom('grito')).toBe(2)
-    expect(m.bridge.falhasDoSom('inventado')).toBe(0)
+    // O mestre lê quem foi e por quê; a TV não tem nome de jogador.
+    expect(m.bridge.falhasDoSom('grito')).toEqual([
+      { quem: 'Ana', motivo: 'sem-gesto' },
+      { quem: 'um aparelho da mesa', motivo: 'sem-gesto' },
+    ])
+    expect(m.bridge.falhasDoSom('inventado')).toEqual([])
     // Só os 3 `som.tocar` do começo: falha relatada não vira mensagem para ninguém.
     expect(m.sons().map((e) => e.msg.type)).toEqual(['som.tocar', 'som.tocar', 'som.tocar'])
   })
@@ -370,11 +374,11 @@ describe('hostBridge: segurança do canal dos sons', () => {
     const instancias = Array.from({ length: 14 }, (_, i) => `g${i}`)
     for (const instancia of instancias) m.bridge.tocarSomAoVivo(curto(instancia), { tipo: 'escolhidos', playerIds: [m.ids.ana] })
     for (const instancia of instancias) m.doJogador('c-ana', { type: 'som.falhou', instancia, motivo: 'nao-carregou' })
-    const contadas = instancias.filter((instancia) => m.bridge.falhasDoSom(instancia) === 1)
+    const contadas = instancias.filter((instancia) => m.bridge.falhasDoSom(instancia).length === 1)
     expect(contadas).toHaveLength(10)
     m.avanca(10_001)
     m.doJogador('c-ana', { type: 'som.falhou', instancia: 'g13', motivo: 'nao-carregou' })
-    expect(m.bridge.falhasDoSom('g13')).toBe(1)
+    expect(m.bridge.falhasDoSom('g13')).toHaveLength(1)
   })
 
   it('contrato com a F5: o que sai é só id opaco — nem nome, nem ref do disco, nem caminho', async () => {
@@ -503,20 +507,23 @@ describe('hostBridge: o "não tocou para N" conta quem ouve o loop agora', () =>
     const m = await mesa()
     m.bridge.tocarSomAoVivo(loop('chuva'), { tipo: 'todos' })
     m.doJogador('c-ana', { type: 'som.falhou', instancia: 'chuva', motivo: 'sem-gesto' })
-    expect(m.bridge.falhasDoSom('chuva')).toBe(1)
+    expect(m.bridge.falhasDoSom('chuva')).toHaveLength(1)
     m.cai('c-ana')
     m.volta('c-ana-2', 'Ana')
     m.doJogador('c-ana-2', { type: 'som.falhou', instancia: 'chuva', motivo: 'sem-gesto' })
-    expect(m.bridge.falhasDoSom('chuva')).toBe(1)
+    expect(m.bridge.falhasDoSom('chuva')).toHaveLength(1)
+    // Ela clicou na tela e o loop começou lá: a linha do som não segue dizendo que não tocou.
+    m.doJogador('c-ana-2', { type: 'som.tocou', instancia: 'chuva' })
+    expect(m.bridge.falhasDoSom('chuva')).toEqual([])
   })
 
   it('quem sai da cena do loop sai da conta', async () => {
     const m = await mesa()
     m.bridge.tocarSomAoVivo(loop('chuva'), { tipo: 'cena', sceneId: TAVERNA })
     m.doJogador('c-bia', { type: 'som.falhou', instancia: 'chuva', motivo: 'nao-carregou' })
-    expect(m.bridge.falhasDoSom('chuva')).toBe(1)
+    expect(m.bridge.falhasDoSom('chuva')).toHaveLength(1)
     m.mudaMundo(['t-ana'], ['t-caio', 't-bia'])
-    expect(m.bridge.falhasDoSom('chuva')).toBe(0)
+    expect(m.bridge.falhasDoSom('chuva')).toEqual([])
   })
 })
 

@@ -31,6 +31,7 @@ function montar() {
       }
     },
     informarSomFalhou: () => true,
+    informarSomTocou: () => true,
     chaveDaMidia: () => null,
   }
   const ouvintesDoMotor = new Set<(evento: EventoDoMotor) => void>()
