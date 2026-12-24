@@ -5,7 +5,7 @@
  * quadro como editado no Prelúdio. Quadro inventado no formato do Grimório (o
  * repositório é público).
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createShapeId, createTLStore, defaultShapeUtils, getSnapshot, loadSnapshot, type TLAnyShapeUtilConstructor, type TLEditorSnapshot } from 'tldraw'
 import { hashDoQuadro, quadroComHash } from '../../lib/preparo/importar/reimportar'
 import { fotoComMidia, midiaNaTabela } from '../../lib/preparo/quadros'
@@ -102,5 +102,36 @@ describe('gravar o quadro importado do Grimório', () => {
     // Daí em diante, sem mudança, o arquivo fica quieto.
     expect(await gravador.gravar()).toBeNull()
     expect(noDisco).toHaveLength(2)
+  })
+
+  // Contar o quadro grande junto com a montagem do tldraw alongava a tarefa de abrir.
+  it('abrir não conta o quadro; a base é a de quando abriu, mesmo que a primeira gravação venha depois de uma mudança', async () => {
+    const quadro = await quadroDoGrimorio()
+    const store = createTLStore({ shapeUtils: COM_TUDO })
+    loadSnapshot(store, quadro.tldraw as Partial<TLEditorSnapshot>)
+    const noDisco: Quadro[] = []
+    const gravador = criarGravadorDoQuadro({
+      id: 'quadro-inventado-2',
+      quadro,
+      noDisco: true,
+      foto: () => getSnapshot(store),
+      nome: () => quadro.nome,
+      gravarNoDisco: async (novo) => {
+        noDisco.push(novo)
+      },
+    })
+    const contar = vi.spyOn(globalThis.crypto.subtle, 'digest')
+    gravador.marcarAbertura()
+    await Promise.resolve()
+    expect(contar).not.toHaveBeenCalled()
+
+    const cartao = store.get(createShapeId('heroi'))
+    if (cartao === undefined) throw new Error('o cartão devia ter aberto')
+    store.put([{ ...cartao, x: 120 }])
+    expect(await gravador.gravar()).not.toBeNull()
+    store.put([cartao])
+    expect(await gravador.gravar()).toBe(quadro)
+    expect(noDisco).toHaveLength(2)
+    contar.mockRestore()
   })
 })

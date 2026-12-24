@@ -49,13 +49,24 @@ function naFila<T>(id: string, tarefa: () => Promise<T>): Promise<T> {
   return vez
 }
 
+async function hashOuNada(quadro: Quadro): Promise<string | null> {
+  try {
+    return await hashDoQuadro(quadro)
+  } catch {
+    return null
+  }
+}
+
 export function criarGravadorDoQuadro({ id, quadro, noDisco, foto, nome, gravarNoDisco }: OpcoesDoGravador): GravadorDoQuadro {
-  /** O hash do quadro ao abrir; `null` (sem abertura marcada, ou sem hash) faz toda gravação ir ao disco. */
-  let base: Promise<string | null> = Promise.resolve(null)
+  /**
+   * O hash do quadro ao abrir; `null` (sem abertura marcada, ou sem hash) faz toda gravação ir ao disco. Só é contado na
+   * primeira gravação: contar um quadro grande ao abrir alongava a tarefa que já monta o tldraw.
+   */
+  let base = async (): Promise<string | null> => null
   let discoComOQueAbriu = noDisco
 
   const igualAoQueAbriu = async (agora: Quadro): Promise<boolean> => {
-    const daAbertura = await base
+    const daAbertura = await base()
     if (daAbertura === null) return false
     try {
       return (await hashDoQuadro(agora)) === daAbertura
@@ -79,11 +90,10 @@ export function criarGravadorDoQuadro({ id, quadro, noDisco, foto, nome, gravarN
 
   return {
     marcarAbertura() {
-      try {
-        base = hashDoQuadro({ ...quadro, tldraw: foto() }).catch(() => null)
-      } catch {
-        base = Promise.resolve(null)
-      }
+      // A foto é tirada agora: os registros do tldraw não mudam no lugar, e ela continua a de hoje.
+      const daAbertura: Quadro = { ...quadro, tldraw: foto() }
+      let hash: Promise<string | null> | null = null
+      base = () => (hash ??= hashOuNada(daAbertura))
     },
     gravar: () => naFila(id, gravarUmaVez),
   }
