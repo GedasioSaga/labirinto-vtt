@@ -6,6 +6,7 @@
  * trechos que passam ali. Pura.
  */
 import { dentroDoContorno } from '../../lib/agua/forma'
+import { perguntarDentroDoContorno } from '../../lib/contornoEmFaixas'
 
 export interface CaixaDaForma {
   readonly minX: number
@@ -26,7 +27,9 @@ export interface Forma {
 /** Px até a beira de alguma coisa; negativo = dentro dela. */
 export type Medida = (x: number, y: number) => number
 
-const LONGE: Medida = () => Infinity
+/** A forma não chega perto da caixa. */
+export const SEM_NADA_PERTO: Medida = () => Infinity
+const BEM_DENTRO: Medida = () => -Infinity
 
 function caixaDe(xy: readonly number[], folga: number): CaixaDaForma | null {
   let minX = Infinity
@@ -91,19 +94,113 @@ export function comSalto(medida: Medida, limite: number, inclinacao = 1): Medida
   }
 }
 
+/** A medida é a mesma em todo lugar: a forma não tem beira nenhuma perto da caixa. */
+export function semBeiraPerto(medida: Medida): boolean {
+  return medida === SEM_NADA_PERTO || medida === BEM_DENTRO
+}
+
+/** O que se prepara uma vez por forma, e serve a todos os blocos do mapa. */
+interface Preparo {
+  /** A caixa de cada `TRECHOS_NO_PEDACO` trechos seguidos: minX, minY, maxX, maxY. */
+  readonly pedacos: readonly number[]
+  dentro: ((x: number, y: number) => boolean) | null
+}
+
+const TRECHOS_NO_PEDACO = 32
+const preparos = new WeakMap<Forma, Preparo>()
+
+function caixasDosTrechos(xy: readonly number[], quantos: number): number[] {
+  const n = xy.length / 2
+  const caixas: number[] = []
+  for (let de = 0; de < quantos; de += TRECHOS_NO_PEDACO) {
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+    // O último trecho do pedaço acaba no primeiro ponto do seguinte.
+    for (let i = de; i <= Math.min(de + TRECHOS_NO_PEDACO, quantos); i += 1) {
+      const k = (i % n) * 2
+      x0 = Math.min(x0, xy[k])
+      y0 = Math.min(y0, xy[k + 1])
+      x1 = Math.max(x1, xy[k])
+      y1 = Math.max(y1, xy[k + 1])
+    }
+    caixas.push(x0, y0, x1, y1)
+  }
+  return caixas
+}
+
+function preparoDe(forma: Forma, quantos: number): Preparo {
+  const pronto = preparos.get(forma)
+  if (pronto !== undefined) return pronto
+  const novo: Preparo = { pedacos: caixasDosTrechos(forma.xy, quantos), dentro: null }
+  preparos.set(forma, novo)
+  return novo
+}
+
+/** Trechos seguidos que dividem uma caixa. */
+const TRECHOS_NO_GRUPO = 8
+/** O arredondamento da conta da caixa não pode descartar o trecho que ganharia por um fio. */
+const SOBRA_DO_ARREDONDAMENTO = 1 + 1e-9
+
+/** O quadrado da distância ao trecho mais perto. O grupo cuja caixa já está mais longe que o melhor achado sai inteiro. */
+function distancia2AosTrechos(trechos: readonly number[]): Medida {
+  const passo = TRECHOS_NO_GRUPO * 4
+  const caixas: number[] = []
+  for (let g = 0; g < trechos.length; g += passo) {
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+    for (let i = g; i < Math.min(g + passo, trechos.length); i += 2) {
+      x0 = Math.min(x0, trechos[i])
+      y0 = Math.min(y0, trechos[i + 1])
+      x1 = Math.max(x1, trechos[i])
+      y1 = Math.max(y1, trechos[i + 1])
+    }
+    caixas.push(x0, y0, x1, y1)
+  }
+  /** O melhor do grupo, ou `ate2` se nenhum trecho dele está mais perto que isso. */
+  const noGrupo = (grupo: number, x: number, y: number, ate2: number): number => {
+    let d2 = ate2
+    for (let i = grupo * passo; i < Math.min((grupo + 1) * passo, trechos.length); i += 4) d2 = Math.min(d2, distanciaAoTrecho2(x, y, trechos[i], trechos[i + 1], trechos[i + 2], trechos[i + 3]))
+    return d2
+  }
+  // O grupo que ganhou da última vez vai na frente: o ponto seguinte costuma ser vizinho, e quase todo o resto sai pela caixa.
+  let doUltimo = 0
+  return (x, y) => {
+    const primeiro = doUltimo
+    let d2 = noGrupo(primeiro, x, y, Infinity)
+    for (let grupo = 0; grupo * 4 < caixas.length; grupo += 1) {
+      if (grupo === primeiro) continue
+      const c = grupo * 4
+      const dx = Math.max(0, caixas[c] - x, x - caixas[c + 2])
+      const dy = Math.max(0, caixas[c + 1] - y, y - caixas[c + 3])
+      if (dx * dx + dy * dy > d2 * SOBRA_DO_ARREDONDAMENTO) continue
+      const novo = noGrupo(grupo, x, y, d2)
+      if (novo < d2) doUltimo = grupo
+      d2 = novo
+    }
+    return d2
+  }
+}
+
 /**
  * A medida da forma para quem pergunta de dentro de `caixa`. Exata até `alcance` px da beira; mais longe, só o lado é certo
  * (Infinity de fora, -Infinity de dentro).
  */
 export function medirPerto(forma: Forma, caixa: CaixaDaForma, alcance: number): Medida {
-  if (!caixasSeTocam(forma.caixa, caixa, alcance)) return LONGE
+  if (!caixasSeTocam(forma.caixa, caixa, alcance)) return SEM_NADA_PERTO
   const { xy, meia, fechada } = forma
   const folga = alcance + meia
   const trechos: number[] = []
   const n = xy.length / 2
   // No traço de um ponto só, o trecho dele com ele mesmo é o disco.
   const quantos = fechada ? n : Math.max(1, n - 1)
+  const preparo = preparoDe(forma, quantos)
   for (let i = 0; i < quantos; i += 1) {
+    if (i % TRECHOS_NO_PEDACO === 0) {
+      const p = (i / TRECHOS_NO_PEDACO) * 4
+      const [x0, y0, x1, y1] = [preparo.pedacos[p], preparo.pedacos[p + 1], preparo.pedacos[p + 2], preparo.pedacos[p + 3]]
+      if (x1 < caixa.minX - folga || x0 > caixa.maxX + folga || y1 < caixa.minY - folga || y0 > caixa.maxY + folga) {
+        i += TRECHOS_NO_PEDACO - 1
+        continue
+      }
+    }
     const j = fechada ? (i + 1) % n : Math.min(i + 1, n - 1)
     const [x1, y1, x2, y2] = [xy[i * 2], xy[i * 2 + 1], xy[j * 2], xy[j * 2 + 1]]
     if (Math.max(x1, x2) < caixa.minX - folga || Math.min(x1, x2) > caixa.maxX + folga) continue
@@ -111,15 +208,15 @@ export function medirPerto(forma: Forma, caixa: CaixaDaForma, alcance: number): 
     trechos.push(x1, y1, x2, y2)
   }
   if (trechos.length === 0) {
-    if (!fechada) return LONGE
+    if (!fechada) return SEM_NADA_PERTO
     // Nenhuma beira por perto: a caixa inteira está do mesmo lado.
-    return dentroDoContorno(xy, (caixa.minX + caixa.maxX) / 2, (caixa.minY + caixa.maxY) / 2) ? () => -Infinity : LONGE
+    return dentroDoContorno(xy, (caixa.minX + caixa.maxX) / 2, (caixa.minY + caixa.maxY) / 2) ? BEM_DENTRO : SEM_NADA_PERTO
   }
+  const distancia2 = distancia2AosTrechos(trechos)
+  if (!fechada) return comSalto((x, y) => Math.sqrt(distancia2(x, y)) - meia, alcance)
+  const dentro = (preparo.dentro ??= perguntarDentroDoContorno(xy))
   return comSalto((x, y) => {
-    let d2 = Infinity
-    for (let i = 0; i < trechos.length; i += 4) d2 = Math.min(d2, distanciaAoTrecho2(x, y, trechos[i], trechos[i + 1], trechos[i + 2], trechos[i + 3]))
-    const d = Math.sqrt(d2)
-    if (!fechada) return d - meia
-    return dentroDoContorno(xy, x, y) ? -d : d
+    const d = Math.sqrt(distancia2(x, y))
+    return dentro(x, y) ? -d : d
   }, alcance)
 }

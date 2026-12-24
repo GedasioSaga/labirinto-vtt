@@ -138,6 +138,7 @@ export type ReceitaDaEscolha = (escolha: MatoDaBeira | undefined) => ReceitaDaBe
 
 /** As peças da beira que moram no bloco. */
 export function plantarBeira(lugar: LugarDoBloco, receitaDe: ReceitaDaEscolha, perto: Vizinhanca): PecaPlantada[] {
+  if (!perto.temBeira) return []
   const { coluna, linha } = lugar
   const n = NUMEROS_DA_BEIRA
   const porBloco = Math.round(CASAS_DO_BLOCO / n.celula)
