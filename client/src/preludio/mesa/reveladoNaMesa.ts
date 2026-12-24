@@ -1,5 +1,10 @@
 import { LUGAR_INTEIRO, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
+import { decodeExploration, isPointExplored } from '../../lib/exploration'
+import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { nomesSemLinkNasCampanhas } from '../../lib/preparo/pacoteDoJogador'
+import { pinosQueLiam } from '../../lib/preparo/pinosQueLiam'
+import { sceneMemoryId } from '../../net/memoriaNoHost'
+import { lerExploradoDaMesa } from '../../stores/mesaDaSalaNoApp'
 import { frasesDosCitados, mostrarOsNomes } from '../revelar/citados'
 import { campanhaDaMesa, campanhaDoVerbeteNaMesa, montarPreludioDaMesa, mudancasParaRevelar, retratosDaMesa } from '../../lib/preparo/preludioDaMesa'
 import { revelacoesPorAlvo } from '../../lib/preparo/revelado'
@@ -121,20 +126,44 @@ function escondido(fonte: FonteNoPreludio | undefined, texto: string): fonte is 
   return quem === 'ninguem' || quem === 'sem-campanha'
 }
 
+/** O verbete ainda existe: do apagado (de vez ou na Lixeira) nada volta à vista por aqui. */
+function existe({ verbeteId }: LigacaoComVerbete): boolean {
+  const verbete = usePreludio.getState().verbetes.get(verbeteId)
+  return verbete !== undefined && !estaNaLixeira(verbete)
+}
+
 /** As fontes deste pino que sumiram da vista dos jogadores. Entrada do "?" que não é livre nunca esteve à vista sozinha. */
 function fontesEscondidas(pin: Pin): LigacaoComVerbete[] {
+  return fontesOcultas(pin).filter(existe)
+}
+
+function fontesOcultas(pin: Pin): LigacaoComVerbete[] {
   if (pin.hidden === true || pin.secret === true) return []
   const doPino = escondido(pin.fonte, pin.description) ? [pin.fonte] : []
   return [...doPino, ...(pin.falas ?? []).flatMap((fala) => (fala.livre === true && escondido(fala.fonte, fala.texto) ? [fala.fonte] : []))]
 }
 
-/** Não há onde revelar (o verbete foi apagado, ou não está em campanha nenhuma): o texto só continua à vista como texto próprio do pino. */
-function semOndeRevelar(fonte: LigacaoComVerbete): boolean {
-  return (usePreludio.getState().verbetes.get(fonte.verbeteId)?.campanhas.length ?? 0) === 0
+/** Os pinos do mapa que os jogadores já liam e que a regra escondeu. A conta cara (`pinosQueLiam`) só roda no mapa que tem algum. */
+function pinosQueSumiram(map: MapData): Pin[] {
+  const candidatos = map.pins.filter((pin) => fontesEscondidas(pin).length > 0)
+  if (candidatos.length === 0) return []
+  const explorados = (lerExploradoDaMesa(useAdventureStore.getState().adventure?.id ?? map.id)?.seats ?? []).flatMap((lugar) =>
+    lugar.scenes.flatMap((cena) => {
+      const exp = decodeExploration(cena.explored)
+      return exp === null ? [] : [{ mapId: cena.mapId, exp }]
+    }),
+  )
+  const liam = pinosQueLiam({ ...map, pins: candidatos }, (piso, ponto) => explorados.some(({ mapId, exp }) => mapId === sceneMemoryId(map, piso) && isPointExplored(exp, ponto)))
+  return candidatos.filter((pin) => liam.has(pin.id))
 }
 
+/**
+ * O pino com o que os jogadores já liam como texto DELE: chega a quem já o via, e
+ * a mais ninguém. Revelar o verbete daria o título, o retrato e o cartão, e a
+ * todos da campanha, também a quem ainda espera personagem.
+ */
 function desligado(pin: Pin): Pin {
-  const soltas = fontesEscondidas(pin).filter(semOndeRevelar)
+  const soltas = fontesEscondidas(pin)
   if (soltas.length === 0) return pin
   const novo: Pin = { ...pin }
   if (pin.fonte !== undefined && soltas.includes(pin.fonte)) delete novo.fonte
@@ -179,28 +208,24 @@ let respondido = false
 let avisoId: string | null = null
 
 function avisarPinosDeAntes(): void {
-  const escondidas = respondido || !useMapaNaTela.getState().editor ? [] : mapasAbertos().flatMap(([, map]) => map.pins.map(fontesEscondidas).filter((fontes) => fontes.length > 0))
+  const escondidas = respondido || !useMapaNaTela.getState().editor ? [] : mapasAbertos().flatMap(([, map]) => pinosQueSumiram(map))
   const { push, dismiss } = useToastStore.getState()
   if (escondidas.length === 0) {
     if (avisoId !== null) dismiss(avisoId)
     avisoId = null
     return
   }
-  const fontes = escondidas.flat()
-  const verbetes = new Set(fontes.map((fonte) => fonte.verbeteId)).size
+  const liam = new Set(escondidas.map((pin) => pin.id))
   const quantos = escondidas.length === 1 ? '1 pino deste mapa mostrava aos jogadores um texto do Prelúdio que está oculto' : `${escondidas.length} pinos deste mapa mostravam aos jogadores textos do Prelúdio que estão ocultos`
-  avisoId = push('info', `${quantos}. Agora só vai o que foi revelado. Revelar mostra a todos o nome, o resumo e a imagem ${verbetes === 1 ? 'do verbete' : `dos ${verbetes} verbetes`}, além do texto dos pinos.`, null, {
+  avisoId = push('info', `${quantos}. Agora só vai o que foi revelado. Manter deixa em cada pino só o que já se lia nele, para quem já o via: ele passa a ter texto próprio e deixa de seguir o verbete.`, null, {
     chave: CHAVE_DO_AVISO,
     actions: [
       {
-        label: 'Revelar os que já estavam à vista',
+        label: 'Manter o que já se lia',
         run: () => {
           respondido = true
           avisoId = null
-          trocarPinos(desligado)
-          void revelarFontes(fontes.filter((fonte) => !semOndeRevelar(fonte))).then((motivo) => {
-            if (motivo !== null) push('error', `Nem todos foram revelados. ${motivo}`)
-          })
+          trocarPinos((pin) => (liam.has(pin.id) ? desligado(pin) : pin))
         },
       },
       {

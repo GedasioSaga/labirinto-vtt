@@ -5,7 +5,8 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
 import type { Forma, Verbete } from '../../lib/preparo/tipos'
-import type { FonteNoPreludio, Pin } from '../../types/map'
+import { createExploration, encodeExploration, markRings } from '../../lib/exploration'
+import type { FonteNoPreludio, MapData, Pin } from '../../types/map'
 
 vi.mock('../midia', () => ({ prepararMidia: vi.fn(async () => null), urlDaMidia: () => null }))
 
@@ -15,6 +16,7 @@ const { useMapStore } = await import('../../stores/mapStore')
 const { useToastStore } = await import('../../stores/toastStore')
 const { usePreludioNaMesa } = await import('../../stores/preludioNaMesaStore')
 const { contarMapaNaTela } = await import('./mapaNaTela')
+const { gravarExploradoDaMesa } = await import('../../stores/mesaDaSalaNoApp')
 const { ligarReveladoNaMesa } = await import('./reveladoNaMesa')
 
 const FORMA: Forma = { id: 'f', nome: '', resumo: '', imagens: [], secoes: [{ id: 's', titulo: '', segredo: false, texto: { type: 'doc' } }] }
@@ -23,8 +25,11 @@ const fonte = (verbeteId: string, resto: Partial<FonteNoPreludio> = {}): FonteNo
 const pino = (id: string, resto: Partial<Pin>): Pin => ({ id, x: 0, y: 0, kind: 'exclamacao', description: 'Texto que já se lia', image: null, ...resto })
 const PINOS: Pin[] = [
   pino('antigo', { fonte: fonte('vb-cais') }),
+  pino('livre', { kind: 'interrogacao', description: '', falas: [{ id: 'f1', etiqueta: 'Pista', texto: 'Uma pista livre', livre: true, fonte: fonte('vb-cais') }] }),
+  // Estes não contam: o verbete foi apagado, na névoa, na sala secreta, posto depois da regra, escondido do jogador, sem ligação.
   pino('apagado', { fonte: fonte('vb-sumiu') }),
-  // Estes não contam: posto depois da regra, escondido do jogador, sem ligação.
+  pino('nevoa', { x: 450, y: 450, fonte: fonte('vb-cais') }),
+  pino('cofre', { x: 225, y: 25, fonte: fonte('vb-cais') }),
   pino('novo', { fonte: fonte('vb-cais', { soRevelado: true }) }),
   pino('oculto', { fonte: fonte('vb-cais'), hidden: true }),
   pino('comum', {}),
@@ -44,8 +49,13 @@ beforeEach(async () => {
   contarMapaNaTela(true, 'C:/appdata/maps/m/map.json')
   usePreludio.setState({ carga: { t: 'fechada' } })
   const { useAdventureStore } = await import('../../stores/adventureStore')
-  const map = { ...createEmptyMap('m', 'M', 10, 10, 50), pins: PINOS }
+  const cofre = { id: 'r', name: 'Cofre', secret: true, points: [{ x: 200, y: 0 }, { x: 250, y: 0 }, { x: 250, y: 50 }, { x: 200, y: 50 }] }
+  const map: MapData = { ...createEmptyMap('m', 'M', 10, 10, 50), pins: PINOS, regions: [cofre] }
+  // A Ana já andou na metade de cima do mapa.
+  const explorado = createExploration({ width: 500, height: 500, grid: 50 })
+  markRings(explorado, [[{ x: -5, y: -5 }, { x: 500, y: -5 }, { x: 500, y: 200 }, { x: -5, y: 200 }]])
   await useAdventureStore.getState().open({ path: '', map, adventure: null, adventureDir: null, activeSceneId: null, scenes: [], changedSceneIds: [], adventureChanged: false, legacySources: [] })
+  gravarExploradoDaMesa(useAdventureStore.getState().adventure?.id ?? 'm', { version: 1, seats: [{ name: 'Ana', scenes: [{ mapId: 'm', width: 10, height: 10, grid: 50, explored: encodeExploration(explorado), doors: [] }] }] })
   usePreludio.setState({
     carga: { t: 'pronta' },
     campanhas: [{ id: 'camp', nome: 'Campanha', cor: null }] as never, // só o id importa aqui
@@ -57,21 +67,22 @@ beforeEach(async () => {
   await vi.waitUntil(() => aviso() !== undefined)
 })
 
-it('ao abrir, conta e pergunta sem tocar no mapa; "Revelar" revela o verbete, a forma e a seção, e o apagado vira texto do pino', async () => {
+it('ao abrir, conta só o que já se lia e pergunta sem tocar no mapa; "Manter" deixa nesses pinos o texto deles e não revela nada do Prelúdio', async () => {
   expect(useMapStore.getState().map.pins).toBe(PINOS)
   expect(aviso()?.text).toContain('2 pinos deste mapa')
-  clicar('Revelar os que já estavam à vista')
-  expect(revelar).toHaveBeenCalledWith('camp', [{ tipo: 'verbete', id: 'vb-cais' }, { tipo: 'forma', id: 'f', verbeteId: 'vb-cais' }, { tipo: 'secao', id: 's', verbeteId: 'vb-cais', formaId: 'f' }].map((alvo) => ({ alvo, para: 'todos' })))
-  expect(pinos().get('apagado')).toMatchObject({ description: 'Texto que já se lia' })
-  expect(pinos().get('apagado')?.fonte).toBeUndefined()
-  expect(pinos().get('antigo')).toBe(PINOS[0])
+  clicar('Manter o que já se lia')
+  expect(revelar).not.toHaveBeenCalled()
+  expect(pinos().get('antigo')).toMatchObject({ description: 'Texto que já se lia' })
+  expect(pinos().get('antigo')?.fonte).toBeUndefined()
+  expect(pinos().get('livre')?.falas?.[0]).toEqual({ id: 'f1', etiqueta: 'Pista', texto: 'Uma pista livre', livre: true })
+  for (const id of ['apagado', 'nevoa', 'cofre', 'novo', 'oculto']) expect(pinos().get(id)).toBe(PINOS.find((um) => um.id === id))
 })
 
 it('"Deixar ocultos" só marca os pinos, e a pergunta não volta', async () => {
   clicar('Deixar ocultos')
   expect(revelar).not.toHaveBeenCalled()
   expect(pinos().get('antigo')?.fonte?.soRevelado).toBe(true)
-  expect(pinos().get('comum')).toBe(PINOS[4])
+  expect(pinos().get('comum')).toBe(PINOS.find((um) => um.id === 'comum'))
   useToastStore.setState({ toasts: [] })
   usePreludio.setState({ revelados: new Map(usePreludio.getState().revelados) })
   await vi.waitUntil(() => usePreludioNaMesa.getState().mesa !== null)
