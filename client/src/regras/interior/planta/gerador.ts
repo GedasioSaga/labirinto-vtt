@@ -30,8 +30,8 @@ export interface EntradaDaPlanta {
   readonly casa: number
   readonly lado: Lado
   /**
-   * As arestas da grade (chaves de `arestaDaGrade`) em que uma parede terminaria no vão de uma porta de fora
-   * (`vaoDaPorta.ts`): nenhuma planta as usa. Ausente = a porta está alinhada com as casas.
+   * As arestas da grade (chaves de `arestaDaGrade`) em que uma parede terminaria no vão de uma porta de fora ou na
+   * beirada dele (`vaoDaPorta.ts`): nenhuma planta as usa. Ausente = ninguém conferiu a porta.
    */
   readonly noVao?: readonly number[]
 }
@@ -144,6 +144,8 @@ const ESTRATEGIAS_DA_CASA_GRANDE: readonly EstrategiaDaPlanta[] = ['hallCentral'
  */
 const RODADAS_PARA_A_TELA_CHEIA = 2
 const RODADAS_DE_CANDIDATAS = 4
+/** A casa pequena que ainda daria uma planta só (a 10x8 moderna média) sorteia até tantas rodadas: o dono quer escolher. */
+const RODADAS_POR_UMA_SEGUNDA = 12
 /** A planta com falta só entra na tela que tem menos plantas que isto: duas boas valem mais que quatro com a cozinha longe. */
 const COM_FALTA_ATE = 2
 /** Quanto cada cômodo do programa que ficou de fora (o gerador encolheu) tira da nota: a planta com tudo vem antes. */
@@ -771,6 +773,7 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
   // planta deles quase nunca ia à tela. Nas rodadas a mais, só se nada fechou ainda.
   if (boas() < minimo) umaRodada(0, 'moldes')
   for (let rodada = 1; rodada < RODADAS_DE_CANDIDATAS && candidatas.length === 0; rodada += 1) umaRodada(rodada, 'moldes')
+  for (let rodada = RODADAS_DE_CANDIDATAS; rodada < RODADAS_POR_UMA_SEGUNDA && candidatas.length > 0 && boas() < COM_FALTA_ATE; rodada += 1) umaRodada(rodada, 'faixas')
   return { candidatas, recusa: candidatas.length === 0 ? 'semArrumacao' : null }
 }
 

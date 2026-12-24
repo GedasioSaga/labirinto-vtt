@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { mulberry32 } from '../../../lib/dados3d/acaso'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import type { Lado } from '../gradeDaSala'
-import { candidatasDaCasa, casasDaArestaNaGrade, diferencaEntreCasas, escolherDiferentes, type EntradaDaPlanta, type GradeDaPlanta, type PlantaGerada } from './gerador'
+import { arestaDaGrade, candidatasDaCasa, casasDaArestaNaGrade, diferencaEntreCasas, escolherDiferentes, type EntradaDaPlanta, type GradeDaPlanta, type PlantaGerada } from './gerador'
 import { ANEXOS_DE_TRABALHO, violacoesDeAcesso } from './acesso'
 import { opcoesDaPlanta } from './limitesDaPlanta'
 import { categoriaDoMinimo, ehOpcional, ehQuintalDaSobra, maximoDoComodo, programaDaCasa } from './programa'
@@ -75,7 +75,11 @@ function casa(nome: string, W: number, H: number, entrada: { lado: Lado; pos: nu
   const { lado, pos } = entrada
   const c = lado === 'leste' ? W - 1 : lado === 'oeste' ? 0 : pos
   const l = lado === 'sul' ? H - 1 : lado === 'norte' ? 0 : pos
-  return { nome, grade: { colunas, linhas, dentro }, entrada: { casa: (l + MARGEM) * colunas + c + MARGEM, lado }, epoca, padrao, W, H }
+  const daPorta = (l + MARGEM) * colunas + c + MARGEM
+  // As duas linhas de parede alinhadas aos batentes, como a tela as manda (`vaoDaPorta.ts`).
+  const passo = lado === 'norte' || lado === 'sul' ? 1 : colunas
+  const noVao = [arestaDaGrade(colunas, daPorta - passo, daPorta), arestaDaGrade(colunas, daPorta, daPorta + passo)]
+  return { nome, grade: { colunas, linhas, dentro }, entrada: { casa: daPorta, lado, noVao }, epoca, padrao, W, H }
 }
 
 interface Falhas {

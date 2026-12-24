@@ -6,6 +6,7 @@ import { aplicarPlanta, type PlantaAplicada } from './aplicarPlanta'
 import { candidatasDaCasa, escolherDiferentes, type PlantaGerada } from './gerador'
 import { opcoesDaPlanta } from './limitesDaPlanta'
 import { programaDaCasa } from './programa'
+import { arestasNoVaoDasPortas } from './vaoDaPorta'
 
 /*
  * A CASA PLANEJADA DE PROVA (P5): a sala retangular de `salasDeProva.fixture.ts` com a porta da rua numa aresta, as
@@ -46,7 +47,7 @@ export function casaPlanejada(nome: string, W: number, H: number, porta: PortaDa
   const programa = programaDaCasa('familia', epoca, padrao, W * H)
   if (programa === null) return null
   const t0 = performance.now()
-  const { candidatas } = candidatasDaCasa(grade, { entrada: { casa: principal.ancora, lado }, programa, vez })
+  const { candidatas } = candidatasDaCasa(grade, { entrada: { casa: principal.ancora, lado, noVao: arestasNoVaoDasPortas(grade) }, programa, vez })
   const conjunto = escolherDiferentes(candidatas, opcoesDaPlanta(), grade)
   const planta = conjunto[Math.min(escolha, conjunto.length - 1)]
   if (planta === undefined) return null

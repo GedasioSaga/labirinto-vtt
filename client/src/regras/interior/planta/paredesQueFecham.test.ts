@@ -80,9 +80,8 @@ function distancia(p: RegionPoint, w: Wall): number {
   return Math.hypot(p.x - (w.x1 + t * dx), p.y - (w.y1 + t * dy))
 }
 
-/** O ponto está na porta, a mais de 2 px dos dois batentes. */
-const noVaoDe = (p: RegionPoint, porta: Wall): boolean =>
-  distancia(p, porta) <= ENCOSTA && Math.hypot(p.x - porta.x1, p.y - porta.y1) > 2 && Math.hypot(p.x - porta.x2, p.y - porta.y2) > 2
+/** O ponto está na porta, os dois batentes inclusive: a parede ali come a beirada do vão. */
+const noVaoDe = (p: RegionPoint, porta: Wall): boolean => distancia(p, porta) <= ENCOSTA
 
 /**
  * A casa que ENCOLHEU pela direita depois de dividida: só a parede que atravessa a de fora muda, e só na ponta da rua. A
