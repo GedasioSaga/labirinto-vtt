@@ -14,7 +14,8 @@ import { casaDividida } from './planta/casaDividida'
 import { comAQuantidade } from './quantidadeNaSala'
 import { ehModeloDaRegua } from './regua/comodos'
 import { conferirSala } from './regua/faltas'
-import { outraSaida, saidaDaVez, type OpcoesDaSaida } from './saidaDaVez'
+import { saidaCheia } from './outroCaminho'
+import { outraSaida, type OpcoesDaSaida } from './saidaDaVez'
 
 /*
  * MOBILIAR UMA SALA (interiores prontos, I3): o mapa com o modelo posto na sala. Puro: a fatia
@@ -119,7 +120,7 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   // Casa inteira fica com o arranjo dela por quantidade.
   const daRegua = ehModeloDaRegua(modelo.id) ? modelo.id : undefined
   const doArranjo = daRegua === undefined ? opcoes : { ...opcoes, quantidade: undefined }
-  const { vez, arranjo } = pedido.outro === true ? outraSaida(grade, modelo, doArranjo, pedido.vez) : { vez: pedido.vez, arranjo: saidaDaVez(grade, modelo, doArranjo, pedido.vez) }
+  const { vez, arranjo } = pedido.outro === true ? outraSaida(grade, modelo, doArranjo, pedido.vez) : { vez: pedido.vez, arranjo: saidaCheia(grade, modelo, doArranjo, pedido.vez) }
   // A conferência final no mundo (19/12/2026): com os objetos que ficam na sala e, na Casa inteira, entre as zonas.
   const fixos = objetosDaSala(troca.map, sala).map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }))
   const conferidas = conferirNoMundo(grade, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos).pecas

@@ -17,6 +17,11 @@ export interface OpcoesDaFaixa {
   readonly ligada?: boolean
   /** Profundidade da frente, em casas (`FAIXA_DA_PORTA`). */
   readonly casas?: number
+  /**
+   * O caminho entre as portas larga a parede assim que pode, em vez do mais curto: na sala de 3 ou 4 portas o mais curto
+   * corre rente às paredes e não sobra onde encostar móvel (`outroCaminho.ts`). Ausente = o mais curto.
+   */
+  readonly peloMeio?: boolean
 }
 
 export interface FaixaLivre {
@@ -66,6 +71,36 @@ export function buscaEmLargura(g: GradeDaSala, bloqueada: Uint8Array, origens: r
   return { alcancada, pai }
 }
 
+/** Quanto custa ao caminho pelo meio passar numa casa que encosta na parede; a do meio custa 1. */
+const CUSTO_DA_BEIRA = 6
+
+/** Como a `buscaEmLargura` a partir de uma casa, com a beira da parede mais cara: `pai` dá o caminho pelo meio. */
+function buscaPeloMeio(g: GradeDaSala, origem: number): { alcancada: Uint8Array; pai: Int32Array } {
+  const n = g.dentro.length
+  const alcancada = new Uint8Array(n)
+  const pai = new Int32Array(n).fill(-1)
+  if (origem < 0 || origem >= n || !dePasso(g, g.ocupada, origem)) return { alcancada, pai }
+  const custo = new Float64Array(n).fill(Number.POSITIVE_INFINITY)
+  custo[origem] = 0
+  alcancada[origem] = 1
+  const fila = [origem]
+  for (let k = 0; k < fila.length; k += 1) {
+    const i = fila[k]
+    for (const lado of LADOS) {
+      if ((g.barra[i] & BIT_DO_LADO[lado]) !== 0) continue
+      const j = vizinha(g, i, lado)
+      if (j < 0 || !dePasso(g, g.ocupada, j)) continue
+      const ate = custo[i] + (g.encosto[j] === 0 ? 1 : CUSTO_DA_BEIRA)
+      if (ate >= custo[j]) continue
+      custo[j] = ate
+      pai[j] = i
+      alcancada[j] = 1
+      fila.push(j)
+    }
+  }
+  return { alcancada, pai }
+}
+
 /** O caminho de `pai` até `ate`, de trás para a frente; vazio se `ate` não foi alcançada. */
 function caminhoAte(pai: Int32Array, alcancada: Uint8Array, ate: number): number[] {
   if (alcancada[ate] === 0) return []
@@ -104,7 +139,7 @@ export function faixaLivre(g: GradeDaSala, opcoes: OpcoesDaFaixa = {}): FaixaLiv
   }
   const abertas = g.portas.filter((p) => !p.secreta)
   for (let a = 0; a < abertas.length - 1; a += 1) {
-    const { alcancada, pai } = buscaEmLargura(g, g.ocupada, [abertas[a].ancora])
+    const { alcancada, pai } = opcoes.peloMeio === true ? buscaPeloMeio(g, abertas[a].ancora) : buscaEmLargura(g, g.ocupada, [abertas[a].ancora])
     for (let b = a + 1; b < abertas.length; b += 1) for (const i of caminhoAte(pai, alcancada, abertas[b].ancora)) reservada[i] = 1
   }
   let total = 0
