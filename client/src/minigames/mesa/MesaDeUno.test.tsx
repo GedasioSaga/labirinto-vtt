@@ -88,6 +88,34 @@ describe('mesa de uno', () => {
     expect(onLance).not.toHaveBeenCalled()
   })
 
+  it('o par do clique na cor, no Voltar e no Uno! não compra nem passa: a mesa volta a ser da Bia debaixo do ponteiro', () => {
+    const onLance = vi.fn<(l: { indice: number }) => void>()
+    const janela = (e: EstadoUno) => <JanelaDoJogoDeMesa estado={{ ...estadoDe(e, 0), nomes: ['Bia', 'Caio'] }} onLance={onLance} onDesistir={() => undefined} onFechar={() => undefined} />
+    const monte = (tela: HTMLElement) => tela.querySelector('.un-monte')
+    // A dois, o +4 pula o Caio: a vez volta para ela em milésimos, com o monte onde estava a cor.
+    const base = uno.comecar(2, 7)
+    const mao = ['cq.1', 'vm3.1', 'az5.1', 'am6.1']
+    const sobras = [...base.maos.flat(), ...base.monte, ...base.descarte].filter((c) => !mao.includes(c) && c !== 'vd8.1')
+    const e: EstadoUno = { ...base, maos: [mao, sobras.slice(0, 7)], monte: sobras.slice(7), descarte: ['vd8.1'], cor: 'verde', vez: 0, aPagar: 0, comprada: null, devendo: [], eventos: [] }
+    const tela = montar(janela(e))
+    clicar(naMao(tela, 'cq.1'))
+    clicar(botaoComTexto(tela, 'Voltar'))
+    clicarEmSeguida(monte(tela))
+    expect(onLance).not.toHaveBeenCalled()
+    clicar(naMao(tela, 'cq.1'))
+    clicar(botaoComTexto(tela, 'azul'))
+    expect(onLance).toHaveBeenCalledTimes(1)
+    const r = uno.jogar(e, 0, { tipo: 'jogar', carta: 'cq.1', cor: 'azul' })
+    if (!r.ok) throw new Error(r.motivo)
+    expect(uno.lancesValidos(r.estado, 0)).toContainEqual({ tipo: 'comprar' })
+    trocar(janela(r.estado))
+    clicarEmSeguida(monte(tela))
+    expect(onLance).toHaveBeenCalledTimes(1)
+    // Um clique de verdade, depois, compra.
+    clicar(monte(tela))
+    expect(onLance).toHaveBeenCalledTimes(2)
+  })
+
   it('com três na mesa, sair avisa que os outros continuam e fecha a janela; "Ver as mãos" só mostra as cartas com a chave ligada', () => {
     const e = mesaCom(['vd5.1', 'vm3.1'], 'vd8.1')
     const sentada = telaDe(e, 0)

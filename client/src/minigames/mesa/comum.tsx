@@ -6,6 +6,7 @@ import { OPCOES_DO_TRUCO, truco } from '../../lib/jogosDeMesa/truco'
 import { OPCOES_DO_UNO } from '../../lib/jogosDeMesa/uno'
 import { classes, movimentoReduzido } from '../../lib/primitivosDaTela'
 import type { RespostaAoConvite } from '../../net/protocoloDoJogoDeMesa'
+import { soUmClique } from './travaDoClique'
 
 /**
  * Peças comuns dos tabuleiros de jogo de mesa: textos, cartão de jogador,
@@ -212,11 +213,11 @@ export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly strin
         )}
         <div className="jm-fim-acoes">
           {onFechar !== undefined && (
-            <button type="button" className="jm-btn jm-btn--primario" onClick={onFechar}>
+            <button type="button" className="jm-btn jm-btn--primario" onClick={soUmClique(onFechar)}>
               Fechar
             </button>
           )}
-          <button type="button" className="jm-btn jm-btn--quieto" onClick={() => setDispensado(true)}>
+          <button type="button" className="jm-btn jm-btn--quieto" onClick={soUmClique(() => setDispensado(true))}>
             Ver a mesa
           </button>
         </div>

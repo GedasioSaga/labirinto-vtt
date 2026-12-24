@@ -1159,6 +1159,11 @@
   }
 }
 
+/* Com a pergunta de sair aberta, o "Desistir" só guarda o lugar dele no topo. */
+.jm-desistir:disabled {
+  visibility: hidden;
+}
+
 .jm-btn:disabled {
   cursor: default;
   opacity: 0.45;

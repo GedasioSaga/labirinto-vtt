@@ -69,11 +69,12 @@ export function MesaDeTruco({ visao, lances, nomes, lugar, encerrada, onLance, o
     const vale = 'vale' in lance ? lance.vale : 0
     const jogar = (cliques: number): void => {
       if (!trava.livre(cliques)) return
+      // Antes da pergunta também: "Sim, correr" nasce onde estava o "Correr".
+      trava.jogou()
       if (tipo === 'correr' && correrPesa(vale)) {
         setCorrendo(true)
         return
       }
-      trava.jogou()
       onLance(indice)
     }
     return (
@@ -212,7 +213,17 @@ export function MesaDeTruco({ visao, lances, nomes, lugar, encerrada, onLance, o
                 >
                   Sim, correr
                 </button>
-                <button type="button" className="jm-btn" autoFocus onClick={() => setCorrendo(false)}>
+                <button
+                  type="button"
+                  className="jm-btn"
+                  autoFocus
+                  onClick={(ev) => {
+                    if (!trava.livre(ev.detail)) return
+                    // Os botões da vez voltam para este lugar: o segundo clique do par pediria truco.
+                    trava.jogou()
+                    setCorrendo(false)
+                  }}
+                >
                   Voltar
                 </button>
               </span>

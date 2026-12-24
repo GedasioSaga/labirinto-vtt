@@ -3,6 +3,7 @@ import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
 import type { ConvidavelNaMesa, RespostaAoConvite } from '../../net/protocoloDoJogoDeMesa'
 import { jogaEmDupla, juntarNomes, plural, NOME_DO_JOGO, nomeDoLugar, PESSOAS_POSSIVEIS, textoDasRegras, textoDasRespostas, textoDoConfronto } from './comum'
 import { classes } from '../../lib/primitivosDaTela'
+import { useTravaDoClique } from './travaDoClique'
 import './mesa.css'
 
 /**
@@ -46,6 +47,15 @@ export interface PropsDoConvite {
 export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, robos = 0, respostas, onComecar, soCom = [], onJogarCom, onChamar, livres, onAceitar, onRecusar, onCancelar }: PropsDoConvite) {
   // Id próprio de cada cartão: o mestre pode ter vários empilhados, e cada diálogo se chama pelo título dele.
   const idDoTitulo = useId()
+  // O cartão de quem desafiou nasce onde estava o "Desafiar", e o que alguém responde muda os botões de lugar.
+  const trava = useTravaDoClique(lugar === 0)
+  const umaVez =
+    (fazer: (() => void) | undefined) =>
+    (ev: { detail: number }): void => {
+      if (!trava.livre(ev.detail)) return
+      trava.jogou()
+      fazer?.()
+    }
   const nomeDoJogo = NOME_DO_JOGO[jogo]
   const desafiante = lugar === 0
   const outros = nomes.filter((_, l) => l !== 0)
@@ -81,7 +91,7 @@ export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, robos = 0, res
             <div className="jm-chamar" role="group" aria-label="Quem está livre">
               {livres.length === 0 && <p className="jm-cartao-detalhe">Ninguém livre para chamar agora.</p>}
               {livres.map((p) => (
-                <button key={p.ref} type="button" className="jm-btn" onClick={() => onChamar(p.ref)}>
+                <button key={p.ref} type="button" className="jm-btn" onClick={umaVez(() => onChamar(p.ref))}>
                   Chamar {p.nome}
                 </button>
               ))}
@@ -89,31 +99,31 @@ export function CartaoDeConvite({ jogo, de, nomes, lugar, opcoes, robos = 0, res
           )}
           <div className="jm-acoes">
             {soCom.map((l) => (
-              <button key={l} type="button" className="jm-btn jm-btn--primario" onClick={() => onJogarCom?.(l)}>
+              <button key={l} type="button" className="jm-btn jm-btn--primario" onClick={umaVez(() => onJogarCom?.(l))}>
                 Jogar com {nomeDoLugar(nomes, l)}
               </button>
             ))}
             {onComecar !== undefined && (
-              <button type="button" className={classes('jm-btn', (alguemAceitou || !esperando) && 'jm-btn--primario')} onClick={onComecar}>
+              <button type="button" className={classes('jm-btn', (alguemAceitou || !esperando) && 'jm-btn--primario')} onClick={umaVez(onComecar)}>
                 {alguemAceitou ? 'Começar com quem aceitou' : 'Começar sem convidados'}
               </button>
             )}
             {onChamar !== undefined && livres === undefined && (
-              <button type="button" className="jm-btn" onClick={() => onChamar()}>
+              <button type="button" className="jm-btn" onClick={umaVez(() => onChamar())}>
                 Chamar outra pessoa
               </button>
             )}
-            <button type="button" className="jm-btn" onClick={onCancelar}>
+            <button type="button" className="jm-btn" onClick={umaVez(onCancelar)}>
               Cancelar
             </button>
           </div>
         </>
       ) : (
         <div className="jm-acoes">
-          <button type="button" className="jm-btn jm-btn--primario" onClick={onAceitar}>
+          <button type="button" className="jm-btn jm-btn--primario" onClick={umaVez(onAceitar)}>
             Aceitar
           </button>
-          <button type="button" className="jm-btn" onClick={onRecusar}>
+          <button type="button" className="jm-btn" onClick={umaVez(onRecusar)}>
             Recusar
           </button>
         </div>

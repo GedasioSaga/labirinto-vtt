@@ -185,8 +185,9 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
               Ver as mãos
             </label>
           )}
-          {podeDesistir && !confirmando && (
-            <button type="button" className="jm-btn jm-btn--perigo" onClick={() => setConfirmando(true)}>
+          {/* Com a pergunta aberta ele fica no lugar, apagado: se saísse, o Chat andaria para baixo do segundo clique. */}
+          {podeDesistir && (
+            <button type="button" className="jm-btn jm-btn--perigo jm-desistir" disabled={confirmando} onClick={() => setConfirmando(true)}>
               {sair}
             </button>
           )}

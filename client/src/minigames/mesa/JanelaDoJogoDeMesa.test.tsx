@@ -49,6 +49,17 @@ describe('janela do jogo de mesa', () => {
     expect(a.onDesistir).toHaveBeenCalledTimes(1)
   })
 
+  it('Desistir não larga o lugar dele no topo: o segundo clique do par não cai no Chat, que guardaria a janela', () => {
+    const tela = montar(<JanelaDoJogoDeMesa estado={estadoDeXadrez()} {...acoes()} chat={{ novas: 0, onAbrir: () => undefined }} />)
+    const noTopo = () => [...tela.querySelectorAll('.jm-janela-acoes button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)
+    const antes = noTopo()
+    clicar(botaoComTexto(tela, 'Desistir'))
+    expect(noTopo()).toEqual(antes)
+    expect(botaoComTexto(tela, 'Desistir')?.disabled).toBe(true)
+    clicar(botaoComTexto(tela, 'Continuar jogando'))
+    expect(botaoComTexto(tela, 'Desistir')?.disabled).toBe(false)
+  })
+
   it('minimizar vira uma pílula com a vez, e tocar nela reabre', () => {
     const tela = montar(<JanelaDoJogoDeMesa estado={estadoDeXadrez()} {...acoes()} />)
     clicar(botaoComTexto(tela, 'Minimizar'))

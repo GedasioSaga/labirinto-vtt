@@ -172,7 +172,15 @@ export function MesaDeBlackjack({ visao, lances, nomes, lugar, encerrada, onLanc
                 </button>
               ))}
               {montada > 0 && (
-                <button type="button" className="jm-btn jm-btn--quieto" onClick={() => setMontada(0)}>
+                <button
+                  type="button"
+                  className="jm-btn jm-btn--quieto"
+                  onClick={() => {
+                    // Limpar some, e "Repetir" fica ao lado: o segundo clique do par não aposta.
+                    trava.jogou()
+                    setMontada(0)
+                  }}
+                >
                   Limpar
                 </button>
               )}

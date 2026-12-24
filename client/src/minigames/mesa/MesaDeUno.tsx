@@ -55,8 +55,12 @@ export function MesaDeUno({ visao, lances, nomes, lugar, encerrada, onLance, onF
   useEffect(() => setEscolha((aberta) => (aberta !== null && servem.has(aberta.carta) ? aberta : null)), [servem])
   const trava = useTravaDoClique()
   const indiceDe = (tipo: LanceUno['tipo']): number => lances.findIndex((l) => l.tipo === tipo)
-  const enviar = (indice: number): void => {
-    if (indice >= 0) onLance(indice)
+  /** Todo botão da mesa passa por aqui: o segundo clique do par morre, e o que apareceu no lugar dele não é apertado. */
+  const enviar = (indice: number, cliques: number): void => {
+    if (indice < 0 || !trava.livre(cliques)) return
+    // Gritar não gasta a vez: a carta que ela joga logo em seguida vale.
+    if (lances[indice]?.tipo !== 'gritar') trava.jogou()
+    onLance(indice)
   }
 
   const jogar = (carta: string, de: DOMRect): void => {
@@ -65,12 +69,19 @@ export function MesaDeUno({ visao, lances, nomes, lugar, encerrada, onLance, onF
     setRecusa(unico === undefined)
     if (unico === undefined) return
     saiuDe.current = de
-    if (jeitos.length === 1) enviar(unico.i)
+    // A mão já passou pela trava.
+    if (jeitos.length === 1) onLance(unico.i)
     else setEscolha({ tipo: unico.lance.cor === undefined ? 'pessoa' : 'cor', carta })
   }
-  const escolherCor = (cor: CorDoUno): void =>
-    enviar(lances.findIndex((l) => (l.tipo === 'cor' && l.cor === cor) || (l.tipo === 'jogar' && l.cor === cor && l.carta === escolha?.carta)))
-  const escolherPessoa = (com: number): void => enviar(lances.findIndex((l) => l.tipo === 'jogar' && l.com === com && l.carta === escolha?.carta))
+  const escolherCor = (cor: CorDoUno, cliques: number): void =>
+    enviar(lances.findIndex((l) => (l.tipo === 'cor' && l.cor === cor) || (l.tipo === 'jogar' && l.cor === cor && l.carta === escolha?.carta)), cliques)
+  const escolherPessoa = (com: number, cliques: number): void => enviar(lances.findIndex((l) => l.tipo === 'jogar' && l.com === com && l.carta === escolha?.carta), cliques)
+  const voltarDaEscolha = (cliques: number): void => {
+    if (!trava.livre(cliques)) return
+    // A pergunta sai de cima do monte: o segundo clique do par compraria.
+    trava.jogou()
+    setEscolha(null)
+  }
 
   const fimDaRodada = visao.fimDaRodada
   const vez = encerrada === true || fimDaRodada !== null ? null : visao.vez
@@ -103,7 +114,7 @@ export function MesaDeUno({ visao, lances, nomes, lugar, encerrada, onLance, onF
               gritou={visao.gritou[l] === true}
               saiu={visao.sairam[l] === true}
               caiu={conectados?.[l] === false}
-              onAcusar={acusar(l) >= 0 ? () => enviar(acusar(l)) : undefined}
+              onAcusar={acusar(l) >= 0 ? (cliques) => enviar(acusar(l), cliques) : undefined}
               guardar={(el) => {
                 if (el === null) lugares.current.delete(l)
                 else lugares.current.set(l, el)
@@ -123,7 +134,7 @@ export function MesaDeUno({ visao, lances, nomes, lugar, encerrada, onLance, onF
             className={classes('un-monte', comprar >= 0 && 'un-monte--pode')}
             disabled={comprar < 0}
             aria-label={`${visao.aPagar > 0 && comprar >= 0 ? `Comprar ${visao.aPagar}` : 'Comprar'}. ${plural(visao.monte, 'carta', 'cartas')} no monte`}
-            onClick={() => enviar(comprar)}
+            onClick={(ev) => enviar(comprar, ev.detail)}
           >
             <span className="un-monte-cartas">
               <CostasDaCarta />
@@ -144,22 +155,22 @@ export function MesaDeUno({ visao, lances, nomes, lugar, encerrada, onLance, onF
           </p>
         </div>
 
-        {fimDaRodada !== null && visao.fim === null && encerrada !== true && <FimDaRodada visao={visao} nomes={nomes} onContinuar={continuar < 0 ? undefined : () => enviar(continuar)} />}
+        {fimDaRodada !== null && visao.fim === null && encerrada !== true && <FimDaRodada visao={visao} nomes={nomes} onContinuar={continuar < 0 ? undefined : (cliques) => enviar(continuar, cliques)} />}
         {(escolha !== null || abreComCor) && fimDaRodada === null && (
           <EscolhaNaMesa
             titulo={escolha?.tipo === 'pessoa' ? 'Trocar de mão com quem?' : 'Qual cor vale agora?'}
-            onVoltar={abreComCor ? undefined : () => setEscolha(null)}
+            onVoltar={abreComCor ? undefined : voltarDaEscolha}
           >
             {escolha?.tipo === 'pessoa'
               ? ordem
                   .filter((l) => visao.sairam[l] !== true)
                   .map((l) => (
-                    <button key={l} type="button" className="jm-btn" onClick={() => escolherPessoa(l)}>
+                    <button key={l} type="button" className="jm-btn" onClick={(ev) => escolherPessoa(l, ev.detail)}>
                       {nomeDoLugar(nomes, l)} <span className="un-fraco">{plural(visao.quantidadeNaMao[l] ?? 0, 'carta', 'cartas')}</span>
                     </button>
                   ))
               : CORES_DO_UNO.map((c) => (
-                  <button key={c} type="button" className="jm-btn un-btn-cor" style={{ backgroundColor: COR_NA_TELA[c].campo, color: COR_NA_TELA[c].tinta }} onClick={() => escolherCor(c)}>
+                  <button key={c} type="button" className="jm-btn un-btn-cor" style={{ backgroundColor: COR_NA_TELA[c].campo, color: COR_NA_TELA[c].tinta }} onClick={(ev) => escolherCor(c, ev.detail)}>
                     <SimboloDaCor cor={c} className="un-cor-simbolo" />
                     {COR_NA_TELA[c].nome}
                   </button>
@@ -179,12 +190,12 @@ export function MesaDeUno({ visao, lances, nomes, lugar, encerrada, onLance, onF
             <span className="un-eu-dica">{dica}</span>
             <span className="un-eu-pontos">{plural(visao.placar[lugar] ?? 0, 'ponto', 'pontos')}</span>
             {passar >= 0 && (
-              <button type="button" className="jm-btn" onClick={() => enviar(passar)}>
+              <button type="button" className="jm-btn" onClick={(ev) => enviar(passar, ev.detail)}>
                 Passar
               </button>
             )}
             {gritar >= 0 && (
-              <button type="button" className={classes('jm-btn', 'un-btn-grito', visao.devendo.includes(lugar) && 'un-btn-grito--ja')} onClick={() => enviar(gritar)}>
+              <button type="button" className={classes('jm-btn', 'un-btn-grito', visao.devendo.includes(lugar) && 'un-btn-grito--ja')} onClick={(ev) => enviar(gritar, ev.detail)}>
                 Uno!
               </button>
             )}
@@ -227,7 +238,7 @@ interface PropsDaPlaca {
   gritou: boolean
   saiu: boolean
   caiu: boolean
-  onAcusar?: () => void
+  onAcusar?: (cliques: number) => void
   guardar: (el: HTMLElement | null) => void
 }
 
@@ -247,7 +258,7 @@ function Placa({ nome, cartas, pontos, daVez, gritou, saiu, caiu, onAcusar, guar
       {onAcusar === undefined ? (
         <span className="un-placa-situacao">{situacao}</span>
       ) : (
-        <button type="button" className="jm-btn un-btn-acusar" onClick={onAcusar}>
+        <button type="button" className="jm-btn un-btn-acusar" onClick={(ev) => onAcusar(ev.detail)}>
           Acusar
         </button>
       )}
@@ -255,7 +266,7 @@ function Placa({ nome, cartas, pontos, daVez, gritou, saiu, caiu, onAcusar, guar
   )
 }
 
-function EscolhaNaMesa({ titulo, onVoltar, children }: { titulo: string; onVoltar?: () => void; children: ReactNode }) {
+function EscolhaNaMesa({ titulo, onVoltar, children }: { titulo: string; onVoltar?: (cliques: number) => void; children: ReactNode }) {
   const id = useId()
   const caixa = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -270,13 +281,13 @@ function EscolhaNaMesa({ titulo, onVoltar, children }: { titulo: string; onVolta
       onKeyDown={(ev) => {
         if (ev.key !== 'Escape' || onVoltar === undefined) return
         ev.stopPropagation()
-        onVoltar()
+        onVoltar(0)
       }}
     >
       <h3 id={id}>{titulo}</h3>
       <div className="un-escolha-opcoes">{children}</div>
       {onVoltar !== undefined && (
-        <button type="button" className="jm-btn jm-btn--quieto" onClick={onVoltar}>
+        <button type="button" className="jm-btn jm-btn--quieto" onClick={(ev) => onVoltar(ev.detail)}>
           Voltar
         </button>
       )}
@@ -284,7 +295,7 @@ function EscolhaNaMesa({ titulo, onVoltar, children }: { titulo: string; onVolta
   )
 }
 
-function FimDaRodada({ visao, nomes, onContinuar }: { visao: VisaoUno; nomes: readonly string[]; onContinuar?: () => void }) {
+function FimDaRodada({ visao, nomes, onContinuar }: { visao: VisaoUno; nomes: readonly string[]; onContinuar?: (cliques: number) => void }) {
   const fim = visao.fimDaRodada
   if (fim === null) return null
   const venceu = fim.vencedor === null ? null : fim.vencedor === visao.lugar ? 'Você' : nomeDoLugar(nomes, fim.vencedor)
@@ -314,7 +325,7 @@ function FimDaRodada({ visao, nomes, onContinuar }: { visao: VisaoUno; nomes: re
       {onContinuar === undefined ? (
         <p>Esperando alguém da mesa dar as cartas.</p>
       ) : (
-        <button type="button" className="jm-btn jm-btn--primario" autoFocus onClick={onContinuar}>
+        <button type="button" className="jm-btn jm-btn--primario" autoFocus onClick={(ev) => onContinuar(ev.detail)}>
           Dar as cartas
         </button>
       )}

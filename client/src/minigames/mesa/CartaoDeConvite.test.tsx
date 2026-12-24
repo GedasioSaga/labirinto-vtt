@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CartaoDeConvite } from './CartaoDeConvite'
-import { botaoComTexto, clicar, montar } from './testeDaMesa'
+import { botaoComTexto, clicar, clicarEmSeguida, montar } from './testeDaMesa'
 
 const acoes = () => ({ onAceitar: vi.fn(), onRecusar: vi.fn(), onCancelar: vi.fn() })
 
@@ -33,6 +33,9 @@ describe('cartão de convite', () => {
     const tela = montar(<CartaoDeConvite jogo="damas" de="Bia" nomes={['Bia', 'Mestre']} lugar={0} {...a} />)
     expect(tela.textContent).toContain('Esperando Mestre')
     expect(botaoComTexto(tela, 'Aceitar')).toBeUndefined()
+    // O cartão nasce onde estava o "Desafiar": o segundo clique do par não desfaz o desafio.
+    clicarEmSeguida(botaoComTexto(tela, 'Cancelar'))
+    expect(a.onCancelar).not.toHaveBeenCalled()
     clicar(botaoComTexto(tela, 'Cancelar'))
     expect(a.onCancelar).toHaveBeenCalledTimes(1)
   })
