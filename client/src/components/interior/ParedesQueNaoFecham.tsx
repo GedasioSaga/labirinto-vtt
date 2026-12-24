@@ -12,7 +12,7 @@ function avisoDasParedes({ curtas, compridas }: EstadoDasParedes): string {
 
 /**
  * "FECHAR AS PAREDES" (24/12/2026): o aviso e o botão da casa já dividida em que alguma parede de dentro para antes da de
- * fora (a planta posta até a 0.6.60 numa casa de tamanho quebrado, ou a casa que cresceu depois) ou passa dela (a que
+ * fora (a planta posta até a 0.6.59 numa casa de tamanho quebrado, ou a casa que cresceu depois) ou passa dela (a que
  * encolheu). O mapa só muda no clique: um passo do Ctrl+Z, sem refazer planta nem móvel. A parede que ficou inteira na
  * rua o botão não toca: o aviso conta quantas são.
  */

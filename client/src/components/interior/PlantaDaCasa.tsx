@@ -76,7 +76,7 @@ export function PlantaDaCasa({ salaId, onFechar }: Props) {
   const walls = useMapStore((s) => s.map.walls)
   const grid = useMapStore((s) => s.map.grid)
   const temPlanta = useMapStore((s) => casaTemPlanta(s.map, salaId))
-  const temPortaAberta = useMapStore((s) => s.map.walls.some((w) => w.planta?.casa === salaId && w.door?.open === true))
+  const temPortaAberta = useMapStore((s) => s.map.walls.some((w) => w.planta?.casa === salaId && w.door?.open === true && w.door.locked !== true && w.door.secret !== true))
   // O Ctrl+Z (o do teclado também) levou as paredes da planta do topo: ela sai da pilha e a anterior volta a valer.
   const topoNoMapa = useMapStore((s) => topo === undefined || paredesNoMapa(s.map, topo.paredes))
   const podeVoltar = useMapStore((s) => topo !== undefined && paredesNoTopo(s.past, s.map, topo.paredes))
