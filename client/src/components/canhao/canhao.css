@@ -120,6 +120,11 @@
   box-shadow: var(--lb-shadow-focus);
 }
 
+/* Na tela dela, sempre da largura toda: com a guia curta da recarga, ela encolhia e o "Largar" caía para a linha de baixo. */
+.lb-canhao-dela > .lb-canhao-barra {
+  width: 100%;
+}
+
 /* O nome em cima da guia; no lugar estreito, os números e os botões descem para a linha de baixo. */
 .lb-canhao-barra__texto {
   display: grid;
