@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Graphics } from 'pixi.js'
 import type { Prop, TipoMobilia } from '../types/map'
 import {
@@ -11,6 +11,11 @@ import {
   RUG_FILL_ALPHA,
 } from './drawPropSilhouettes'
 import { contornoDeLado, LADOS_DA_ELIPSE, tracosDoGlifo, type TipoComVista } from '../lib/mobilia'
+import { trocarObraNoTeste } from '../lib/estiloDoMapa'
+
+// O desenho de linhas é o do mapa Simples: com o Meio-Termo, quem espera a imagem é a mancha.
+beforeEach(() => trocarObraNoTeste(false))
+afterEach(() => trocarObraNoTeste())
 
 /**
  * MOBÍLIA DESENHADA na tela do jogador: o móvel com tipo ganha, por cima da

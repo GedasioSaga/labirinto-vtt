@@ -401,6 +401,25 @@ function drawSilhouette(graphics: Graphics, prop: PropSilhouette, grid: PixelGri
   strokeFurnitureGlyph(graphics, prop, edgeWidth, style.edge)
 }
 
+/** O móvel que ainda não chegou: cheio e um pouco transparente, para a troca pela imagem não dar um tranco. */
+const ALFA_DA_MANCHA = 0.8
+
+/**
+ * O PROVISÓRIO DO MÓVEL COM IMAGEM (25/12/2026): enquanto ela é pintada (2 a 10 s para quem acabou de entrar), uma mancha
+ * cheia na cor média da peça, sem contorno e sem o glifo de linhas, que parecia outro estilo de mapa. Antes de o motor dos
+ * móveis chegar, a caixa ou a elipse na cor do objeto; a cerca, que não tem corpo, espera.
+ */
+function drawSoftSilhouette(graphics: Graphics, prop: PropSilhouette, modulo: ModuloDoRaster | null, grid: PixelGrid): void {
+  const mancha = modulo?.manchaDoMovel(prop) ?? null
+  if (mancha !== null) {
+    for (const anel of mancha.contornos) graphics.poly(flatten(anel), true)
+    graphics.fill({ color: mancha.cor, alpha: ALFA_DA_MANCHA })
+    return
+  }
+  if (ehMovelVazado(prop.mobilia)) return
+  graphics.poly(hasRoundSilhouette(prop) ? roundSilhouettePoints(prop) : silhouettePolygon(prop, grid), true).fill(silhouetteStyle(prop).fill ?? DEFAULT_FILL)
+}
+
 /** A imagem sai com a cor dela: sem tinta por cima e opaca (o alfa do último `fill` não vaza para a imagem). */
 const IMAGE_TINT = 0xffffff
 const IMAGE_ALPHA = 1
@@ -509,7 +528,7 @@ const subidaDeCima = (prop: PropSilhouette, vista: 'tres-quartos' | undefined, a
  * imagem pronta de `rasterDosMoveis.ts` colada com `graphics.texture` e girada
  * por `setTransform` só pelo que a imagem não traz pintado (`giroPintado`).
  * Enquanto a imagem não fica pronta, cola a pronta de outro nível do mesmo
- * desenho ou, sem nenhuma, o desenho de linhas de sempre (provisório). Pronta
+ * desenho ou, sem nenhuma, a mancha na cor média dele (`drawSoftSilhouette`, provisório). Pronta
  * a imagem, o raster chama este `Graphics` para se repintar: o provisório SAI
  * (nos cantos chanfrados e no vazio do L da cadeira a imagem é transparente).
  * Devolve `false` se o tipo ainda não tem desenho com textura (fica o de linhas).
@@ -522,7 +541,6 @@ function drawTexturedFurniture(
   cameraScale: number,
   rendererResolution: number,
   grid: PixelGrid,
-  edgeWidth: number,
   vista: 'tres-quartos' | undefined,
   gradeDoMapa: number | undefined,
   sombra: Graphics | undefined,
@@ -541,7 +559,7 @@ function drawTexturedFurniture(
   }
   const mostrar = imagem.mostrar
   if (mostrar === null) {
-    drawSilhouette(graphics, prop, grid, edgeWidth)
+    drawSoftSilhouette(graphics, prop, modulo, grid)
     return true
   }
   raster.marcarColada(mostrar)
@@ -622,6 +640,8 @@ export function drawPropSilhouettes(
   const comTextura = (prop: PropSilhouette): boolean => saiComTextura(prop, obraLigada)
   const raster = obraLigada || props.some(comTextura) ? rasterParaPassada(graphics, repintar) : null
   const modulo = moduloDoRaster
+  // O motor ainda carrega. Se ele falha, fica o desenho de linhas, que é o que há.
+  const esperaOMotor = modulo === null && falhasDoRaster === 0
   // A 3/4 só com a chave de obra: desligada, a vista do arquivo não muda nada na tela.
   // A vista é de cada móvel: a escolha dele ou, sem escolha, a da cena.
   const vistaDe = (prop: PropSilhouette): 'tres-quartos' | undefined => (obraLigada && movelEmTresQuartos(prop, vistaDosMoveis) ? 'tres-quartos' : undefined)
@@ -631,7 +651,8 @@ export function drawPropSilhouettes(
     // O tapete fica no chão: pintado antes, por baixo de todo objeto. Os que estão em 3/4, pela base entre si.
     for (const prop of obraLigada ? emOrdemDasVistas(props, vistaDosMoveis) : emOrdemDeDesenho(props)) {
       if (!hasDrawableGeometry(prop)) continue
-      if (raster === null || modulo === null || !comTextura(prop) || !drawTexturedFurniture(graphics, prop, raster, modulo, cameraScale, rendererResolution, grid, edgeWidth, vistaDe(prop), gradeDoMapa, sombra, alturas)) {
+      if (esperaOMotor && prop.mobilia !== undefined && comTextura(prop)) drawSoftSilhouette(graphics, prop, null, grid)
+      else if (raster === null || modulo === null || !comTextura(prop) || !drawTexturedFurniture(graphics, prop, raster, modulo, cameraScale, rendererResolution, grid, vistaDe(prop), gradeDoMapa, sombra, alturas)) {
         drawSilhouette(graphics, prop, grid, edgeWidth)
       }
       drawn += 1

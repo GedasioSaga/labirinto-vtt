@@ -20,6 +20,8 @@ export { chaveDaPlanta, chaveDesenhada, type ChaveDaPlanta, type ChaveDesenhada 
 // módulo, que já carrega sob demanda; nada do desenho dos móveis entra no pacote de partida.
 export { movelQueMexe, vaporDoMovel, TIPOS_COM_PECA_QUE_MEXE, TIPOS_COM_VAPOR, type MovelQueMexe, type PecaQueMexe, type VaporDoMovel } from '../texturas/meioTermo/moveis/pecasQueMexem'
 export type { ParteDoMovel } from '../texturas/meioTermo/moveis'
+// A mancha de cor no lugar do móvel enquanto a imagem não vem (o motor dos móveis já mora neste chunk).
+export { manchaDoMovel } from './sombra/silhuetaDoMovel'
 
 /**
  * IMAGEM PRONTA DOS MÓVEIS do Meio-Termo (plano

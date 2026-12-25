@@ -11,7 +11,7 @@ import { GRADE_DE_REFERENCIA, montarCena } from '../texturas/meioTermo/moveis'
 import { perfilDoTresQuartos, subidaDoPontoNaTresQuartos } from '../texturas/meioTermo/moveis/tresQuartos'
 import { chaveDoMovel } from './moveis/chaveDoMovel'
 import { G } from '../texturas/meioTermo/moveis/contexto'
-import { carregarMoveisDoMeioTermo, drawPropSilhouettes } from './drawPropSilhouettes'
+import { carregarMoveisDoMeioTermo, drawPropSilhouettes, PROP_SILHOUETTE_FILL_COLOR } from './drawPropSilhouettes'
 import { RasterDosMoveis, trocarRasterNoTeste, type ImagemDoMovel } from './rasterDosMoveis'
 
 /**
@@ -102,18 +102,18 @@ afterEach(() => {
 })
 
 describe('drawPropSilhouettes com o Meio-Termo ligado', () => {
-  it('antes do módulo do Meio-Termo chegar, sai o desenho de linhas; ele chegando, o Graphics se repinta e pede a imagem', async () => {
+  it('antes do módulo do Meio-Termo chegar, sai a mancha sem linhas; ele chegando, o Graphics se repinta e pede a imagem', async () => {
     trocarObraNoTeste(true)
     const { raster } = rasterComFila()
     const g = new Graphics()
     drawPropSilhouettes(g, [barril()], 1, 1)
-    expect(acoes(g)).toContain('fill')
+    expect(acoes(g)).toEqual(['fill'])
     expect(raster.geradas).toBe(0)
     await carregarMoveisDoMeioTermo()
     expect(raster.geradas).toBe(1)
   })
 
-  it('o provisório de linhas SAI quando a imagem fica pronta: o Graphics se repinta sozinho, sem mudar a chave do jogador', async () => {
+  it('o provisório SAI quando a imagem fica pronta: o Graphics se repinta sozinho, sem mudar a chave do jogador', async () => {
     await carregarMoveisDoMeioTermo()
     trocarObraNoTeste(true)
     const { raster, rodar } = rasterComFila()
@@ -122,9 +122,13 @@ describe('drawPropSilhouettes com o Meio-Termo ligado', () => {
     const chaveAntes = chaveDeRepinturaDoJogador(props, 1, 1, 50)
 
     expect(drawPropSilhouettes(g, props, 1, 1)).toBe(1)
-    // Enquanto não fica pronta: só o desenho de linhas, nenhuma imagem transparente colada por cima.
-    expect(acoes(g)).toContain('fill')
-    expect(acoes(g)).not.toContain('texture')
+    // Enquanto não fica pronta: só a mancha cheia na cor do barril (madeira: vermelho > verde > azul), sem contorno nem glifo.
+    expect(acoes(g)).toEqual(['fill'])
+    const mancha = g.context.instructions[0]
+    const cor = mancha.action === 'fill' ? mancha.data.style.color : 0
+    expect((cor >> 16) & 255).toBeGreaterThan((cor >> 8) & 255)
+    expect((cor >> 8) & 255).toBeGreaterThan(cor & 255)
+    expect(cor).not.toBe(PROP_SILHOUETTE_FILL_COLOR)
 
     rodar()
     // Pronta: só a imagem, nada do provisório (caixa, contorno, glifo).

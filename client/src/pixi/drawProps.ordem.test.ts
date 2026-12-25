@@ -1,7 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, Graphics } from 'pixi.js'
 import { createPropsRenderer } from './drawProps'
 import type { Prop } from '../types/map'
+import { trocarObraNoTeste } from '../lib/estiloDoMapa'
+
+// O desenho de linhas é o do mapa Simples: com o Meio-Termo, quem espera a imagem é a mancha.
+beforeEach(() => trocarObraNoTeste(false))
+afterEach(() => trocarObraNoTeste())
 
 vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: (path: string) => `mocked://${path}`,

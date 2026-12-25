@@ -44,7 +44,7 @@ afterEach(() => {
 })
 
 describe('drawPropSilhouettes quando o chunk do raster falha', () => {
-  it('falhou uma vez: fica o desenho de linhas; a próxima pintura tenta de novo e, chegando, a peça nova vira imagem', async () => {
+  it('falhou uma vez: fica a mancha; a próxima pintura tenta de novo e, chegando, a peça nova vira imagem', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const rodar = rasterComFila()
     const carregar = vi.fn<() => Promise<ModuloDoRaster>>().mockImplementationOnce(falhaDoChunk).mockImplementation(() => import('./rasterDosMoveis'))
@@ -54,8 +54,8 @@ describe('drawPropSilhouettes quando o chunk do raster falha', () => {
     expect(drawPropSilhouettes(g, [vaso()], 1, 1)).toBe(1)
     await assentar()
     expect(carregar).toHaveBeenCalledTimes(1)
-    // A reserva: o desenho de linhas da peça nova, nenhuma imagem.
-    expect(acoes(g)).toContain('stroke')
+    // A mancha de quem espera o motor, nenhuma imagem.
+    expect(acoes(g)).toEqual(['fill'])
     expect(acoes(g)).not.toContain('texture')
 
     // A próxima pintura (a câmera andou, o mestre mexeu num objeto) pede o chunk de novo.
@@ -75,7 +75,8 @@ describe('drawPropSilhouettes quando o chunk do raster falha', () => {
     for (let pintura = 0; pintura < 6; pintura += 1) {
       expect(drawPropSilhouettes(g, [vaso(), vaso({ id: 'w', x: 200 })], 1, 1)).toBe(2)
       await assentar()
-      expect(acoes(g)).toContain('stroke')
+      // Só a primeira pintura espera na mancha; depois da falha, a reserva é o desenho de linhas.
+      expect(acoes(g).includes('stroke')).toBe(pintura > 0)
       expect(acoes(g)).not.toContain('texture')
     }
     expect(carregar).toHaveBeenCalledTimes(3)

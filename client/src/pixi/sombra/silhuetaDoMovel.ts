@@ -6,13 +6,16 @@
  *
  * Este módulo puxa o motor dos móveis: entra SÓ por `import()` (`pecasDaSombra.ts`), como o raster deles. Quem chama
  * antes de ele chegar usa a caixa ou a elipse do móvel.
+ *
+ * A MANCHA (`manchaDoMovel`, 25/12/2026): os mesmos contornos com a cor média do desenho. É o que se vê no lugar do móvel
+ * enquanto a imagem dele é pintada (`drawPropSilhouettes.ts`).
  */
 import type { Prop, RegionPoint } from '../../types/map'
 import { contornoSimplificado } from '../../lib/abismo'
 import { marchingSquares } from '../../lib/floorContour'
 import { ehMovelDeImagem, type TipoDeImagem } from '../../lib/mobilia/moveisDeImagem'
 import { FICHAS_DAS_PECAS_NOVAS } from '../../lib/mobilia/pecasNovas'
-import { chaveDoMovel, giroDaImagem, textoDaChave } from '../moveis/chaveDoMovel'
+import { chaveDoMovel, giroDaImagem, textoDaChave, type MovelParaImagem } from '../moveis/chaveDoMovel'
 import { assinarMoveisDesenhados } from '../../texturas/desenhado/moveis'
 import { montarCena, preparoDaCena } from '../../texturas/meioTermo/moveis'
 import { G } from '../../texturas/meioTermo/moveis/contexto'
@@ -35,17 +38,37 @@ const FOLGA_DA_PEGADA = 1.1
 /** O tanto de silhuetas guardadas; passou, solta a que ninguém pede há mais tempo. */
 const TETO_DE_SILHUETAS = 600
 
-/** Os contornos em frações da pegada do objeto, do meio dele (-0,5 a 0,5), já com o quarto de volta pintado. */
-const guardadas = new Map<string, Contornos | null>()
+/** Um móvel no mapa: o que a chave do desenho lê e onde ele está. */
+type MovelNoMapa = MovelParaImagem & Pick<Prop, 'x' | 'y'>
 
-function area(anel: readonly RegionPoint[]): number {
+interface Silhueta {
+  /** Em frações da pegada do objeto, do meio dele (-0,5 a 0,5), já com o quarto de volta pintado. */
+  readonly contornos: Contornos
+  /** A cor média do desenho, 0xRRGGBB. */
+  readonly cor: number
+}
+
+const guardadas = new Map<string, Silhueta | null>()
+
+/** A cor média é lida nesta grade de pontos sobre a pegada: chega para o tom, e custa pouco perto dos contornos. */
+const PONTOS_DA_COR = 9
+
+const corDe = (r: number, g: number, b: number): number => {
+  const canal = (v: number): number => Math.max(0, Math.min(255, Math.round(v)))
+  return (canal(r) << 16) | (canal(g) << 8) | canal(b)
+}
+
+const area = (anel: readonly RegionPoint[]): number => Math.abs(areaComSinal(anel))
+
+/** O sinal é o sentido do anel: o de fora gira para um lado, o vão de dentro para o outro. */
+function areaComSinal(anel: readonly RegionPoint[]): number {
   let soma = 0
   let a = anel[anel.length - 1]
   for (const b of anel) {
     soma += a.x * b.y - b.x * a.y
     a = b
   }
-  return Math.abs(soma) / 2
+  return soma / 2
 }
 
 /** O que a textura da peça escreve: [r, g, b, luz, emissão, alfa, pontilhado] (`motor.ts`). */
@@ -59,6 +82,12 @@ const VOLTA_INTEIRA = Math.PI * 2
  * `pintarParte`, em `motor.ts`. `null` = a peça é lisa, e tapa por igual.
  */
 function opacidadeDa(p: Peca): ((x: number, y: number) => number) | null {
+  const ler = leitorDa(p)
+  return ler === null ? null : (x, y) => p.alfa * ler(x, y)[ALFA]
+}
+
+/** O que a textura da peça escreve em cada ponto dela (`SAIDA`). `null` = a peça é lisa. */
+function leitorDa(p: Peca): ((x: number, y: number) => Float32Array) | null {
   const { tex, polar, arco } = p
   if (tex === null) return null
   const cos = Math.cos(p.eixo)
@@ -80,8 +109,48 @@ function opacidadeDa(p: Peca): ((x: number, y: number) => number) | null {
     SAIDA[ALFA] = 1
     SAIDA[6] = 0
     tex(u + p.su, v + p.sv, x, y, p, SAIDA, 1)
-    return p.alfa * SAIDA[ALFA]
+    return SAIDA
   }
+}
+
+/** A cor média do que se vê do desenho: em cada ponto, as peças uma por cima da outra, sem a luz do chanfro. */
+function corMediaDasPecas(partes: readonly Peca[], w: number, h: number): number {
+  const pecas = partes.map((peca) => ({ peca, ler: leitorDa(peca) }))
+  let r = 0
+  let g = 0
+  let b = 0
+  let peso = 0
+  for (let j = 0; j < PONTOS_DA_COR; j += 1) {
+    for (let i = 0; i < PONTOS_DA_COR; i += 1) {
+      const x = ((i + 0.5) / PONTOS_DA_COR - 0.5) * w
+      const y = ((j + 0.5) / PONTOS_DA_COR - 0.5) * h
+      let pr = 0
+      let pg = 0
+      let pb = 0
+      let tapa = 0
+      for (const { peca, ler } of pecas) {
+        const dx = x - peca.dx
+        const dy = y - peca.dy
+        if (peca.forma.d(dx, dy) > 0) continue
+        const lido = ler === null ? null : ler(dx, dy)
+        const alfa = Math.min(1, peca.alfa * (lido === null ? 1 : lido[ALFA]))
+        const luz = 1 + (lido === null ? peca.luz : lido[3])
+        pr += ((lido === null ? peca.base[0] : lido[0]) * luz - pr) * alfa
+        pg += ((lido === null ? peca.base[1] : lido[1]) * luz - pg) * alfa
+        pb += ((lido === null ? peca.base[2] : lido[2]) * luz - pb) * alfa
+        tapa += (1 - tapa) * alfa
+      }
+      // O ponto ralo (só a sombra ou o brilho em volta) não é a cor do móvel.
+      if (tapa < ALFA_QUE_TAPA) continue
+      r += pr
+      g += pg
+      b += pb
+      peso += 1
+    }
+  }
+  if (peso > 0) return corDe(r / peso, g / peso, b / peso)
+  const maior = partes.find((p) => p.alfa >= ALFA_QUE_TAPA) ?? partes[0]
+  return corDe(maior.base[0], maior.base[1], maior.base[2])
 }
 
 /**
@@ -150,8 +219,8 @@ function contornosDasPecas(partes: readonly Peca[]): Contornos {
 /** O PNG de um móvel chegou: quem tinha usado a caixa no lugar dele refaz. */
 export const assinarImagens = assinarMoveisDesenhados
 
-/** Os contornos do PNG do estúdio, em frações da pegada. */
-function contornosDaImagem(tipo: TipoDeImagem): Contornos | 'esperando' | null {
+/** A silhueta do PNG do estúdio. */
+function silhuetaDaImagem(tipo: TipoDeImagem): Silhueta | 'esperando' | null {
   const img = pedirImagemDoMovel(tipo)
   if (img === null || img === 'esperando') return img
   const { largura, altura } = FICHAS_DAS_PECAS_NOVAS[tipo].tamanho
@@ -161,60 +230,89 @@ function contornosDaImagem(tipo: TipoDeImagem): Contornos | 'esperando' | null {
   const colunas = Math.ceil(img.w / passo) + 4
   const linhas = Math.ceil(img.h / passo) + 4
   const valores = new Float32Array(colunas * linhas).fill(255)
+  let r = 0
+  let g = 0
+  let b = 0
+  let peso = 0
   for (let j = 2; j < linhas - 2; j += 1) {
     for (let i = 2; i < colunas - 2; i += 1) {
       const x = Math.min(img.w - 1, (i - 2) * passo)
       const y = Math.min(img.h - 1, (j - 2) * passo)
       if (Math.abs(x - img.w / 2) > (w / 2) * FOLGA_DA_PEGADA || Math.abs(y - img.h / 2) > (h / 2) * FOLGA_DA_PEGADA) continue
-      valores[j * colunas + i] = ALFA_QUE_TAPA * 255 - img.px[(y * img.w + x) * 4 + 3]
+      const onde = (y * img.w + x) * 4
+      valores[j * colunas + i] = ALFA_QUE_TAPA * 255 - img.px[onde + 3]
+      if (img.px[onde + 3] < ALFA_QUE_TAPA * 255) continue
+      r += img.px[onde]
+      g += img.px[onde + 1]
+      b += img.px[onde + 2]
+      peso += 1
     }
   }
   const contornos = marchingSquares(valores, colunas, linhas, -2 * passo - img.w / 2, -2 * passo - img.h / 2, passo)
     .filter((anel) => anel.length >= 3 && area(anel) >= AREA_MINIMA * passo)
     .map((anel) => contornoSimplificado(anel, TOLERANCIA * 2))
     .filter((anel) => anel.length >= 3)
-  return contornos.length === 0 ? null : contornos.map((anel) => anel.map((p) => ({ x: p.x / w, y: p.y / h })))
+  if (contornos.length === 0 || peso === 0) return null
+  return { contornos: contornos.map((anel) => anel.map((p) => ({ x: p.x / w, y: p.y / h }))), cor: corDe(r / peso, g / peso, b / peso) }
+}
+
+/** A silhueta do desenho dele (guardada por desenho, não por objeto) e o giro que ela já traz. */
+function silhuetaGuardada(prop: MovelParaImagem): { silhueta: Silhueta; giro: number } | 'esperando' | null {
+  if (ehMovelDeImagem(prop.mobilia)) {
+    const texto = `I|${prop.mobilia}`
+    const pronta = guardadas.get(texto) ?? silhuetaDaImagem(prop.mobilia)
+    if (pronta === null || pronta === 'esperando') return pronta
+    guardadas.set(texto, pronta)
+    return { silhueta: pronta, giro: 0 }
+  }
+  const chave = chaveDoMovel(prop, 1, 1)
+  if (chave === null) return null
+  const texto = textoDaChave(chave)
+  let silhueta = guardadas.get(texto)
+  if (silhueta === undefined) {
+    const { casasW, casasH, giro } = chave.desenho
+    if (preparoDaCena(chave.desenho) !== null) silhueta = null
+    else {
+      const { partes } = montarCena(chave.desenho)
+      const contornos = contornosDasPecas(partes)
+      // Quarto ímpar pintado: o x do desenho corre na altura do objeto.
+      const deitado = ((giro ?? 0) / 90) % 2 === 1
+      const w = (deitado ? casasH : casasW) * G
+      const h = (deitado ? casasW : casasH) * G
+      silhueta = contornos.length === 0 ? null : { contornos: contornos.map((anel) => anel.map((p) => ({ x: p.x / w, y: p.y / h }))), cor: corMediaDasPecas(partes, w, h) }
+    }
+  }
+  guardadas.delete(texto)
+  guardadas.set(texto, silhueta)
+  if (guardadas.size > TETO_DE_SILHUETAS) {
+    const maisVelha = guardadas.keys().next()
+    if (maisVelha.done !== true) guardadas.delete(maisVelha.value)
+  }
+  return silhueta === null ? null : { silhueta, giro: giroDaImagem(prop) }
 }
 
 /**
  * Os contornos do móvel no mundo, em px, com o giro e o esticar do mestre. `'esperando'` = a imagem dele ainda chega;
  * `null` = o desenho não sai das peças (a montanha, o que ainda não tem textura): quem chama usa a caixa ou a elipse.
  */
-export function silhuetaDoMovel(prop: Prop): Contornos | 'esperando' | null {
-  if (ehMovelDeImagem(prop.mobilia)) {
-    const texto = `I|${prop.mobilia}`
-    const pronta = guardadas.get(texto) ?? contornosDaImagem(prop.mobilia)
-    if (pronta === null || pronta === 'esperando') return pronta
-    guardadas.set(texto, pronta)
-    return noMundo(prop, pronta, 0)
-  }
-  const chave = chaveDoMovel(prop, 1, 1)
-  if (chave === null) return null
-  const texto = textoDaChave(chave)
-  let fracoes = guardadas.get(texto)
-  if (fracoes === undefined) {
-    const { casasW, casasH, giro } = chave.desenho
-    if (preparoDaCena(chave.desenho) !== null) fracoes = null
-    else {
-      const contornos = contornosDasPecas(montarCena(chave.desenho).partes)
-      // Quarto ímpar pintado: o x do desenho corre na altura do objeto.
-      const deitado = ((giro ?? 0) / 90) % 2 === 1
-      const w = (deitado ? casasH : casasW) * G
-      const h = (deitado ? casasW : casasH) * G
-      fracoes = contornos.length === 0 ? null : contornos.map((anel) => anel.map((p) => ({ x: p.x / w, y: p.y / h })))
-    }
-  }
-  guardadas.delete(texto)
-  guardadas.set(texto, fracoes)
-  if (guardadas.size > TETO_DE_SILHUETAS) {
-    const maisVelha = guardadas.keys().next()
-    if (maisVelha.done !== true) guardadas.delete(maisVelha.value)
-  }
-  return fracoes === null ? null : noMundo(prop, fracoes, giroDaImagem(prop))
+export function silhuetaDoMovel(prop: MovelNoMapa): Contornos | 'esperando' | null {
+  const achada = silhuetaGuardada(prop)
+  return achada === null || achada === 'esperando' ? achada : noMundo(prop, achada.silhueta.contornos, achada.giro)
+}
+
+/** A silhueta no mundo com a cor média do desenho; `null` = ainda não dá para saber (a imagem do estúdio não chegou). */
+export function manchaDoMovel(prop: MovelNoMapa): { contornos: Contornos; cor: number } | null {
+  const achada = silhuetaGuardada(prop)
+  if (achada === null || achada === 'esperando') return null
+  const { contornos, cor } = achada.silhueta
+  // Cheia: o anel que gira ao contrário do maior é o vão de dentro, e pintado por cima ficaria mais escuro.
+  const maior = contornos.reduce((a, b) => (area(b) > area(a) ? b : a))
+  const sentido = Math.sign(areaComSinal(maior))
+  return { contornos: noMundo(prop, contornos.filter((anel) => Math.sign(areaComSinal(anel)) === sentido), achada.giro), cor }
 }
 
 /** Das frações da pegada para o mundo; `giroPintado` já está no desenho, então aqui só gira o resto. */
-function noMundo(prop: Prop, fracoes: Contornos, giroPintado: number): Contornos {
+function noMundo(prop: MovelNoMapa, fracoes: Contornos, giroPintado: number): Contornos {
   const deitado = (giroPintado / 90) % 2 === 1
   const w = deitado ? prop.height : prop.width
   const h = deitado ? prop.width : prop.height

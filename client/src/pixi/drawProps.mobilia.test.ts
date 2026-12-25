@@ -1,10 +1,15 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, Graphics, Sprite } from 'pixi.js'
 import { createPropsRenderer, FLOOR_LABEL } from './drawProps'
 import { SECRET_ITEM_ALPHA } from './constants'
 import { PROP_SILHOUETTE_EDGE_SCREEN_PX } from './drawPropSilhouettes'
 import { MAX_SCALE, MIN_SCALE } from './world'
 import type { Prop } from '../types/map'
+import { trocarObraNoTeste } from '../lib/estiloDoMapa'
+
+// O desenho de linhas é o do mapa Simples: com o Meio-Termo, quem espera a imagem é a mancha.
+beforeEach(() => trocarObraNoTeste(false))
+afterEach(() => trocarObraNoTeste())
 
 /** Zoom 1, sem alta densidade: o quadro de todo teste que não é sobre zoom. */
 const ZOOM_1 = { cameraScale: 1, rendererResolution: 1 }

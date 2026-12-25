@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Graphics } from 'pixi.js'
 import type { Prop } from '../types/map'
 import {
@@ -10,6 +10,11 @@ import {
 } from './drawPropSilhouettes'
 import { WALL_COLOR, WALL_INTERIOR_ALPHA } from './drawWalls'
 import { DEFAULT_PLAYER_SETTINGS } from '../player/PlayerPanel'
+import { trocarObraNoTeste } from '../lib/estiloDoMapa'
+
+// O desenho de linhas é o do mapa Simples: com o Meio-Termo, quem espera a imagem é a mancha.
+beforeEach(() => trocarObraNoTeste(false))
+afterEach(() => trocarObraNoTeste())
 
 /** A cama como o jogador a recebe do recorte: só a geometria, sem imagem. */
 function objeto(extra: Partial<Prop> = {}): Prop {
