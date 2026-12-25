@@ -6,6 +6,7 @@ import type { Forma, Secao, TextoRico, Verbete } from '../../lib/preparo/tipos'
 import { precarregarEditor, TextoDoPreludio } from '../editor/sobDemanda'
 import { usePreludio } from '../estado/preludio'
 import { abrirNaMesaPeloPreludio, podeAbrirNaMesa } from '../mesa/ponte'
+import { abrirCitacao, abrirVerbeteDoQuadro } from './irAoQuadro'
 import { temTexto, TextoDoRoteiro, type ContextoDoRoteiro } from '../roteiro/TextoDoRoteiro'
 import { FONTE_MAX, FONTE_MIN, FONTE_PASSO, proximaEscala } from './escalaFonte'
 import { useVezDoTexto } from './vezDoTexto'
@@ -190,6 +191,11 @@ export function TextoDoCartao({ verbete, forma, raiz, podeEscrever, editando, ao
         }
         void irAFicha({ pastaId: alvo.pastaId, personagemId: alvo.personagemId }, nome)
       },
+      aoAbrirVerbete: (id) => {
+        const citado = usePreludio.getState().verbetes.get(id)
+        if (citado !== undefined) abrirVerbeteDoQuadro(citado)
+      },
+      aoAbrirQuadro: abrirCitacao,
     }),
     [raiz],
   )

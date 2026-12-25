@@ -21,12 +21,21 @@ export function preparoLigadoNestePc(): boolean {
   }
 }
 
+/** Já esteve ligado aqui e alguém desligou: só neste PC a tela inicial conta como ligar de novo (nos outros, o Prelúdio segue escondido). */
+export function preparoDesligadoNestePc(): boolean {
+  try {
+    return window.localStorage.getItem(LIGADO_NESTE_PC) === '0'
+  } catch {
+    return false
+  }
+}
+
 /** Liga ou desliga só neste PC e devolve como ficou (sem armazenamento, continua como estava). */
 export function alternarPreparoNestePc(): boolean {
   const ligar = !preparoLigadoNestePc()
   try {
     if (ligar) window.localStorage.setItem(LIGADO_NESTE_PC, '1')
-    else window.localStorage.removeItem(LIGADO_NESTE_PC)
+    else window.localStorage.setItem(LIGADO_NESTE_PC, '0')
   } catch {
     // Sem armazenamento a chave não muda; quem chamou mostra o estado devolvido.
   }

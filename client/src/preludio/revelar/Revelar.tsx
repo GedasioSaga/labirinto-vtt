@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { create } from 'zustand'
 import { Pop } from '../../components/grimorio/Pop'
 import { classes } from '../../components/grimorio/comum'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
@@ -43,14 +44,19 @@ export interface CampanhaDaRevelacao {
  * (no mapa, a da pasta aberta), senão a do filtro da barra lateral, senão a
  * primeira do verbete.
  */
+/** "na campanha", por verbete: vale enquanto a janela está aberta. Não vai ao disco: outro dia começa pela campanha da mesa. */
+const useCampanhasEscolhidas = create<{ porChave: ReadonlyMap<string, string> }>()(() => ({ porChave: new Map() }))
+
 export function useCampanhaDaRevelacao(verbete: Verbete | undefined, preferida: string | null = null): CampanhaDaRevelacao {
   const filtro = usePreludio((estado) => estado.campanhaId)
   const todas = usePreludio((estado) => estado.campanhas)
-  const [escolhida, setEscolhida] = useState<string | null>(null)
+  // A mesma escolha volta ao sair e entrar na tela. A preferida entra na chave: o que se escolheu com um mapa não vale para o de outra campanha.
+  const chave = `${verbete?.id ?? ''}\n${preferida ?? ''}`
+  const escolhida = useCampanhasEscolhidas((estado) => estado.porChave.get(chave) ?? null)
   const campanhas = verbete === undefined ? [] : todas.filter((campanha) => verbete.campanhas.includes(campanha.id))
   const existe = (id: string | null) => id !== null && campanhas.some((campanha) => campanha.id === id)
   const campanhaId = existe(escolhida) ? escolhida : existe(preferida) ? preferida : existe(filtro) ? filtro : (campanhas[0]?.id ?? null)
-  return { campanhaId, campanhas, escolher: setEscolhida }
+  return { campanhaId, campanhas, escolher: (id) => useCampanhasEscolhidas.setState(({ porChave }) => ({ porChave: new Map(porChave).set(chave, id) })) }
 }
 
 export interface RevelacoesNaTela {

@@ -5,6 +5,8 @@ import type { AbrirNaMesa } from '../mesa/ponte'
 import { abrirCanalDoNavegador } from '../../net/visaoDeTeste/canal'
 import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import { usePreludio } from '../estado/preludio'
+import { useQuadros } from '../quadro/estadoDosQuadros'
+import { abrirCitacao } from '../quadro/irAoQuadro'
 import { TelaDoPreludio } from '../TelaDoPreludio'
 import { ligarFioDoPreludio, type FioDoPreludio } from './fioDaJanela'
 import { aoPondo, definirFioDaMesa, useMesaNaJanela } from './mesaNaJanela'
@@ -101,6 +103,21 @@ function irAoVerbete(verbeteId: string, aba: AbaDoVerbete | null, avisar: (aviso
   })
 }
 
+/** A citação só sabe se o quadro é de uma sessão com o Prelúdio e a lista de quadros lidos. */
+function quandoOsQuadrosAbrirem(fazer: () => void): void {
+  const prontos = () => usePreludio.getState().carga.t === 'pronta' && useQuadros.getState().lista.t === 'pronta'
+  if (prontos()) {
+    fazer()
+    return
+  }
+  const conferir = () => {
+    if (!prontos()) return
+    parar.forEach((um) => um())
+    fazer()
+  }
+  const parar = [usePreludio.subscribe(conferir), useQuadros.subscribe(conferir)]
+}
+
 function textoDaMesa(estado: EstadoDaMesa | null): string {
   if (estado === null || estado.mapa === null) return 'Nenhum mapa aberto na janela principal.'
   const onde = estado.cena === null ? estado.mapa.nome : `${estado.mapa.nome}, cena ${estado.cena.nome}`
@@ -141,6 +158,10 @@ export function JanelaDoPreludio({ sessao }: { sessao: string }) {
       },
       aoAviso: setAviso,
       aoAbrirVerbete: (verbeteId, aba, secaoId) => irAoVerbete(verbeteId, aba, setAviso, secaoId),
+      aoAbrirQuadro: (alvo) => quandoOsQuadrosAbrirem(() => {
+        setAviso(null)
+        abrirCitacao(alvo)
+      }),
       aoPondo,
       aoNaMesa: (itens) => useMesaNaJanela.setState({ naMesa: itens }),
       aoMudar: (mudanca) => void usePreludio.getState().relerDoDisco(mudanca),

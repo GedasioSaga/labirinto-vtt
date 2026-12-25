@@ -9,13 +9,11 @@ import { SecaoDoVerbete } from '../enciclopedia/PaginaDoVerbete'
 import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import { usePreludio, type AbaDaSessao } from '../estado/preludio'
 import { AbasDaSessao, ID_DO_PAINEL_DA_SESSAO, idDaAba } from './AbasDaSessao'
-import { NaMesa } from '../janela/NaMesaNoPreludio'
 import { LadosDaSessao } from './LadosDaSessao'
 import { MesaDaSessao } from './MesaDaSessao'
 import { OQueAconteceu } from './OQueAconteceu'
 import { AbasDasNotas, abrirPaginaComOTituloSelecionado, guardarNotaDaSessao, ID_DO_PAINEL_DAS_NOTAS, idDaNota, NOTA_DA_SESSAO, notaDaSessao, PaginaAoLado } from './PaginaAoLado'
 import { QuadroDaSessao } from './QuadroDaSessao'
-import { RevelarHoje } from './RevelarHoje'
 import './sessoes.css'
 
 /**
@@ -42,6 +40,18 @@ const LARGURA_PARA_LADO_A_LADO = 1000
 
 /** A sessão que acabou de ser criada: ao abrir, o nome vem selecionado para digitar por cima (uma vez). */
 let recemCriada: string | null = null
+
+/** Quantos quadros esperar o editor da seção nova (ele baixa na primeira vez). */
+const ESPERA_DO_EDITOR_QUADROS = 90
+
+/** Põe o cursor no texto da seção que acabou de nascer: sem ele, a barra de formatação continuava apagada. */
+function porOCursorNaSecao(secaoId: string, faltam = ESPERA_DO_EDITOR_QUADROS): void {
+  requestAnimationFrame(() => {
+    const campo = document.querySelector<HTMLElement>(`[data-secao-id="${CSS.escape(secaoId)}"] .pr-texto__campo`)
+    if (campo !== null) campo.focus()
+    else if (faltam > 0) porOCursorNaSecao(secaoId, faltam - 1)
+  })
+}
 
 export function abrirComONomeSelecionado(sessaoId: string): void {
   recemCriada = sessaoId
@@ -197,9 +207,12 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
           <h3 id="pr-roteiro-titulo" className="pr-sessao__subtitulo">
             Roteiro
           </h3>
-          <div className="pr-barra-casca">
-            <BarraDoTexto />
-          </div>
+          {/* Sem texto nenhum, os botões da barra não teriam onde agir. */}
+          {forma.secoes.length > 0 && (
+            <div className="pr-barra-casca">
+              <BarraDoTexto />
+            </div>
+          )}
           <div className="pr-secoes" key={forma.id}>
             {forma.secoes.map((secao, indice) => (
               <SecaoDoVerbete
@@ -220,12 +233,14 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
               <button
                 type="button"
                 className="gr-bt gr-bt--p gr-bt--fantasma pr-secoes__nova"
-                onClick={() =>
+                onClick={() => {
+                  const nova = idNovo('sc')
                   mudarForma((atual) => ({
                     ...atual,
-                    secoes: [...atual.secoes, { id: idNovo('sc'), titulo: atual.secoes.length === 0 ? '' : 'Nova seção', texto: TEXTO_VAZIO, segredo: false }],
+                    secoes: [...atual.secoes, { id: nova, titulo: atual.secoes.length === 0 ? '' : 'Nova seção', texto: TEXTO_VAZIO, segredo: false }],
                   }))
-                }
+                  porOCursorNaSecao(nova)
+                }}
               >
                 {forma.secoes.length === 0 ? 'Começar o roteiro' : '+ Nova seção'}
               </button>
@@ -237,10 +252,6 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
       </article>
 
       <aside className="pr-trilho" aria-label={`Ao redor de ${sessao.titulo || 'sessão sem nome'}`}>
-        <NaMesa />
-        <div className="pr-trilho__bloco">
-          <RevelarHoje sessao={sessao} editavel={editavel} mencionados={mencionados} aoAbrir={(verbete) => ir(lugarDoVerbete(verbete, verbetes))} tituloId="pr-hoje-titulo" />
-        </div>
         <section className="pr-trilho__bloco" aria-labelledby="pr-paginas-da-sessao">
           <h3 id="pr-paginas-da-sessao" className="pr-trilho__titulo">
             Páginas desta sessão
@@ -283,7 +294,7 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
 
   return (
     <div ref={casca} className="pr-sessao-casca">
-      <MesaDaSessao sessao={sessao} editavel={editavel} />
+      <MesaDaSessao sessao={sessao} editavel={editavel} mencionados={mencionados} aoAbrirVerbete={(verbete) => ir(lugarDoVerbete(verbete, verbetes))} />
       {ladoALado === null ? null : ladoALado ? (
         <LadosDaSessao
           sessaoId={sessao.id}

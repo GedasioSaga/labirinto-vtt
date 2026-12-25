@@ -23,7 +23,7 @@ it('o link de ficha vira um pedido que a mesa entende, e a recusa dela aparece; 
     },
     fechar: nada,
   }
-  const fio = ligarFioDoPreludio({ sessao: 'sessao-de-prova', canal, aoEstado: nada, aoViva: nada, aoAviso: (aviso) => avisos.push(aviso), aoAbrirVerbete: nada, aoPondo: nada, aoNaMesa: nada, aoMudar: nada, salvarTudo: async () => null })
+  const fio = ligarFioDoPreludio({ sessao: 'sessao-de-prova', canal, aoAbrirQuadro: nada, aoEstado: nada, aoViva: nada, aoAviso: (aviso) => avisos.push(aviso), aoAbrirVerbete: nada, aoPondo: nada, aoNaMesa: nada, aoMudar: nada, salvarTudo: async () => null })
   const ficha = { pastaId: 'pasta_prova', personagemId: 'ficha-ana' }
   fio.irAFicha(ficha, 'Ana Ficha')
   const pedido = pedidos.at(-1)

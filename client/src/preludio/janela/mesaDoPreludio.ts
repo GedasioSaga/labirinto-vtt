@@ -245,7 +245,11 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
   }
   const mandarFoco = () => {
     if (focoPendente === null) return
-    enviar({ tipo: 'abrir-verbete', verbeteId: focoPendente.verbeteId, aba: focoPendente.aba, secaoId: focoPendente.secaoId ?? null })
+    enviar(
+      'quadroId' in focoPendente
+        ? { tipo: 'abrir-quadro', quadroId: focoPendente.quadroId, formaId: focoPendente.formaId }
+        : { tipo: 'abrir-verbete', verbeteId: focoPendente.verbeteId, aba: focoPendente.aba, secaoId: focoPendente.secaoId ?? null },
+    )
     focoPendente = null
   }
 

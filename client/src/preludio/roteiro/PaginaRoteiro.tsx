@@ -3,7 +3,7 @@ import { TituloDaPagina } from '../../components/livro/FolhaDoLivro'
 import { formaDe } from '../../lib/preparo/enciclopedia'
 import { comAsMarcadas, sessaoDoMapa } from '../../lib/preparo/sessaoDoMapa'
 import { paginasDaSessao, sessoesEmOrdem, type AlvoNaMesa } from '../../lib/preparo/sessoes'
-import type { Campanha, Verbete } from '../../lib/preparo/tipos'
+import type { Campanha, LigaCena, Verbete } from '../../lib/preparo/tipos'
 import type { AbrirNaMesa } from '../mesa/ponte'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
@@ -11,7 +11,7 @@ import { useToastStore } from '../../stores/toastStore'
 import { usePreludio } from '../estado/preludio'
 import { abrirOPreludioEmJanela, type FocoNoPreludio } from '../janela/portaDaJanela'
 import { abrirFichaNaCena } from '../mesa/irParaAMesa'
-import { useCatalogoDaMesa, useChaveDoMapaNaMemoria } from '../mesa/catalogo'
+import { useCatalogoDaMesa, useChaveDoMapaNaMemoria, useEstadoDoLink } from '../mesa/catalogo'
 import { useRaizDaMidia } from '../midia'
 import { useCampanhaDaRevelacao } from '../revelar/Revelar'
 import { RevelarDaMencao, RevelarHoje } from '../sessoes/RevelarHoje'
@@ -56,6 +56,40 @@ function AbrirOPreludio({ foco, aoAbrirNaMesa }: { foco: FocoNoPreludio | null; 
     >
       Abrir o Prelúdio
     </button>
+  )
+}
+
+/** As cenas que a sessão usa: o clique troca de cena. Só leitura; ligar e tirar é no Prelúdio. */
+function CenasNoLivro({ cenas, aoAbrirNaMesa }: { cenas: readonly LigaCena[]; aoAbrirNaMesa: AbrirNaMesa }) {
+  const titulo = useId()
+  return (
+    <section className="pr-roteiro__bloco" aria-labelledby={titulo}>
+      <h3 id={titulo} className="pr-trilho__titulo">
+        Cenas desta sessão
+      </h3>
+      <ol className="pr-cenas-da-sessao__lista">
+        {cenas.map((cena, indice) => (
+          <CenaNoLivro key={`${cena.chave}\n${cena.sceneId}\n${cena.pinoId ?? ''}\n${indice}`} cena={cena} aoAbrirNaMesa={aoAbrirNaMesa} />
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function CenaNoLivro({ cena, aoAbrirNaMesa }: { cena: LigaCena; aoAbrirNaMesa: AbrirNaMesa }) {
+  const link = useEstadoDoLink({ tipo: 'cena', ...cena })
+  const nome = link.t === 'ok' ? link.nome : link.t === 'lendo' ? 'Lendo a cena…' : 'Cena que não existe mais'
+  const onde = link.t === 'ok' ? link.onde : link.t === 'quebrado' ? link.aviso : ''
+  return (
+    <li className="pr-cenas-da-sessao__item">
+      <span className="pr-cenas-da-sessao__nome">
+        {nome}
+        {onde !== '' && onde !== nome && <small>{onde}</small>}
+      </span>
+      <button type="button" className="gr-bt gr-bt--latao gr-bt--p" aria-label={`Ir a ${nome}`} disabled={link.t !== 'ok'} title={link.t === 'quebrado' ? link.aviso : undefined} onClick={() => void aoAbrirNaMesa(cena)}>
+        Ir
+      </button>
+    </li>
   )
 }
 
@@ -119,9 +153,11 @@ function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo
         }
         void aoAbrirNaMesa(alvo.pinoId === undefined ? { chave: alvo.chave, sceneId: alvo.sceneId } : { chave: alvo.chave, sceneId: alvo.sceneId, pinoId: alvo.pinoId })
       },
+      aoAbrirVerbete: (verbeteId) => abrirOPreludioEmJanela({ verbeteId, aba: null }, { abrirNaMesa: aoAbrirNaMesa, avisar }),
+      aoAbrirQuadro: (alvo) => abrirOPreludioEmJanela(alvo, { abrirNaMesa: aoAbrirNaMesa, avisar }),
       revelarMencao: (verbeteId) => {
         const citado = verbetes.get(verbeteId)
-        // Sessão nunca vai ao jogador: a menção a ela fica só o nome.
+        // Sessão nunca vai ao jogador: a menção a ela abre a sessão no Prelúdio.
         return sessao === undefined || citado === undefined || citado.tipo === 'sessao' ? null : <RevelarDaMencao sessao={sessao} verbeteId={verbeteId} campanhaId={campanhaId} />
       },
     }),
@@ -145,12 +181,14 @@ function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo
         <RevelarHoje key={sessao.id} sessao={sessao} editavel={false} tituloId={tituloDoRevelar} campanha={campanha} />
       </div>
 
+      {(sessao.liga?.cenas.length ?? 0) > 0 && <CenasNoLivro cenas={sessao.liga?.cenas ?? []} aoAbrirNaMesa={aoAbrirNaMesa} />}
+
       <section className="pr-roteiro__bloco" aria-labelledby={tituloDoRoteiro}>
         <h3 id={tituloDoRoteiro} className="pr-trilho__titulo">
           Roteiro
         </h3>
         {vazio ? (
-          <p className="pr-quieto">Esta sessão ainda não tem roteiro. Escreva no Prelúdio, em Sessões.</p>
+          <p className="pr-quieto">Nada escrito nesta sessão. O quadro dela abre no botão Abrir o Prelúdio, aqui em cima.</p>
         ) : (
           <div className="pr-roteiro__corpo">
             <SecoesDe dono={sessao} contexto={contexto} />

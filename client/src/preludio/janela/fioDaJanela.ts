@@ -1,6 +1,7 @@
 import type { Canal } from '../../net/visaoDeTeste/canal'
 import type { Personagem } from '../../lib/personagem'
 import type { LigaCena, LigaFicha } from '../../lib/preparo/tipos'
+import type { AlvoDaCitacao } from '../editor/citacao'
 import type { Abertura, RespostaDoNaoSalvo } from '../mesa/ponte'
 import {
   lerRecadoDaMesa,
@@ -55,6 +56,8 @@ export interface DepsDoFio {
   /** O que a mesa recusou ou não conseguiu; `null` limpa. */
   aoAviso: (aviso: string | null) => void
   aoAbrirVerbete: (verbeteId: string, aba: AbaDoVerbete | null, secaoId: string | null) => void
+  /** Uma citação de quadro clicada no Livro do mestre. */
+  aoAbrirQuadro: (alvo: AlvoDaCitacao) => void
   /** O andamento de um "Pôr no mapa" (P3). */
   aoPondo: (pedido: number, andamento: AndamentoDoPor, motivo: string | null) => void
   /** Os pinos ligados do mapa aberto (P3). */
@@ -137,6 +140,9 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
         return
       case 'abrir-verbete':
         deps.aoAbrirVerbete(recado.verbeteId, recado.aba, recado.secaoId)
+        return
+      case 'abrir-quadro':
+        deps.aoAbrirQuadro({ quadroId: recado.quadroId, formaId: recado.formaId })
         return
       case 'pondo':
         deps.aoPondo(recado.pedido, recado.andamento, recado.motivo)

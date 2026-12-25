@@ -1,3 +1,4 @@
+import type { AlvoDaCitacao } from '../editor/citacao'
 import type { AbrirNaMesa } from '../mesa/ponte'
 import type { AbaDoVerbete } from './protocolo'
 
@@ -6,13 +7,16 @@ import type { AbaDoVerbete } from './protocolo'
  * o fio inteiro (`mesaDoPreludio.ts`) só baixa no primeiro "Abrir o Prelúdio".
  */
 
-/** Onde a janela do Prelúdio abre: um verbete (a sessão, com o quadro dela). */
-export interface FocoNoPreludio {
+/** Um verbete (a sessão, com o quadro dela). */
+interface FocoNoVerbete {
   readonly verbeteId: string
   readonly aba: AbaDoVerbete | null
   /** A seção do pino ligado (P3): a janela rola até ela e a marca. */
   readonly secaoId?: string
 }
+
+/** Onde a janela do Prelúdio abre: num verbete, ou no ponto de um quadro que o roteiro cita. */
+export type FocoNoPreludio = FocoNoVerbete | AlvoDaCitacao
 
 /** O que só o App sabe fazer pela janela do Prelúdio. */
 export interface DepsDaMesa {

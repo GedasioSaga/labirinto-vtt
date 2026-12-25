@@ -1,17 +1,20 @@
-import { Fragment, useCallback, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pop } from '../../components/grimorio/Pop'
 import { ehRegistro } from '../../lib/preparo/molde'
 import { alvoDaMesa, type AlvoNaMesa } from '../../lib/preparo/sessoes'
 import { PECAS_DO_TEXTO, type TextoRico } from '../../lib/preparo/tipos'
+import { alvoDaCitacao, type AlvoDaCitacao } from '../editor/citacao'
+import { copiarEndereco, enderecoDeFora } from '../enderecoDeFora'
 import { useEstadoDoLink } from '../mesa/catalogo'
 import { urlDaMidia } from '../midia'
 
 /**
  * O ROTEIRO NO LIVRO DO MESTRE: o texto da sessão desenhado do JSON, sem o
  * editor (o TipTap não entra no mapa). Só leitura: a menção abre o Revelar
- * daquele verbete, o segredo aparece (quem lê é o mestre), o link da mesa abre
- * a cena, o pino ou a ficha, e o link que perdeu o alvo mostra "não existe
- * mais". O React escapa todo texto; o nó que esta versão não conhece mostra só
+ * daquele verbete (no cartão do quadro, a página dele), o segredo aparece (quem
+ * lê é o mestre), o link da mesa abre a cena, o pino ou a ficha, a citação abre
+ * o quadro, o endereço da internet é copiado, e o link que perdeu o alvo mostra
+ * "não existe mais". O React escapa todo texto; o nó que esta versão não conhece mostra só
  * o que tem dentro.
  */
 
@@ -21,7 +24,11 @@ export interface ContextoDoRoteiro {
   readonly tituloDe: (verbeteId: string) => string | undefined
   /** Clique num link da mesa que existe: `nome` é o do alvo agora (o rótulo, se ainda lendo). */
   readonly aoAbrirLink: (alvo: AlvoNaMesa, nome: string) => void
-  /** O que o pop da menção mostra (o Revelar do verbete); `null` = a menção é só o nome (sessão nunca vai ao jogador). */
+  /** Clique numa menção sem Revelar: a página do verbete. */
+  readonly aoAbrirVerbete: (verbeteId: string) => void
+  /** Clique na citação de um quadro. */
+  readonly aoAbrirQuadro: (alvo: AlvoDaCitacao) => void
+  /** O que o pop da menção mostra (o Revelar do verbete); `null` = o clique abre o verbete (sessão nunca vai ao jogador). */
   readonly revelarMencao?: (verbeteId: string) => ReactNode | null
 }
 
@@ -55,15 +62,47 @@ function comMarca(dentro: ReactNode, marca: unknown): ReactNode {
     case 'underline':
       return <u>{dentro}</u>
     case 'link':
-      // Endereço de fora não abre aqui: trocaria a janela do Labirinto pela página.
-      return (
-        <span className="pr-roteiro__fora" title={textoDe(atributosDe(marca).href)}>
-          {dentro}
-        </span>
-      )
+      return <LinkDeFora href={atributosDe(marca).href}>{dentro}</LinkDeFora>
     default:
       return dentro
   }
+}
+
+/** Quanto tempo o "endereço copiado" fica ao lado do link. */
+const AVISO_DO_LINK_MS = 2500
+
+/** Link da internet: o clique copia o endereço. Não é `<button>`: o nome comprido precisa quebrar a linha no meio do parágrafo. */
+function LinkDeFora({ href, children }: { href: unknown; children: ReactNode }) {
+  const endereco = enderecoDeFora(href)
+  const [aviso, setAviso] = useState<string | null>(null)
+  useEffect(() => {
+    if (aviso === null) return
+    const relogio = setTimeout(() => setAviso(null), AVISO_DO_LINK_MS)
+    return () => clearTimeout(relogio)
+  }, [aviso])
+  if (endereco === null) return <span>{children}</span>
+  const copiar = () => void copiarEndereco(endereco).then((copiou) => setAviso(copiou ? 'endereço copiado' : `não deu para copiar: ${endereco}`))
+  return (
+    <>
+      <span
+        role="button"
+        tabIndex={0}
+        className="pr-roteiro__fora"
+        title={`Copiar o endereço: ${endereco}`}
+        onClick={copiar}
+        onKeyDown={(evento) => {
+          if (evento.key !== 'Enter' && evento.key !== ' ') return
+          evento.preventDefault()
+          copiar()
+        }}
+      >
+        {children}
+      </span>
+      <span role="status" className="pr-roteiro__copiado">
+        {aviso}
+      </span>
+    </>
+  )
 }
 
 function tipoDoLink(alvo: AlvoNaMesa): 'ficha' | 'cena' | 'pino' {
@@ -96,14 +135,20 @@ function LinkDaMesa({ alvo, rotulo, contexto }: { alvo: AlvoNaMesa; rotulo: stri
   )
 }
 
-/** A menção a um verbete que existe: o nome, e o clique abre o Revelar dele ali mesmo, sem sair do mapa. */
+/** A menção a um verbete que existe. No Livro, o clique abre o Revelar dele ali mesmo, sem sair do mapa; no cartão, a página dele. */
 function MencaoDoRoteiro({ verbeteId, titulo, contexto }: { verbeteId: string; titulo: string; contexto: ContextoDoRoteiro }) {
   const gatilho = useRef<HTMLButtonElement>(null)
   const [aberto, setAberto] = useState(false)
   const fechar = useCallback(() => setAberto(false), [])
   const nome = titulo || 'Sem nome'
   const conteudo = contexto.revelarMencao?.(verbeteId) ?? null
-  if (conteudo === null) return <span className="pr-mencao pr-roteiro__mencao">@{nome}</span>
+  if (conteudo === null) {
+    return (
+      <button type="button" className="pr-mencao pr-roteiro__mencao pr-roteiro__mencao--abre" title={`Abrir ${nome}`} onClick={() => contexto.aoAbrirVerbete(verbeteId)}>
+        @{nome}
+      </button>
+    )
+  }
   return (
     <>
       <button
@@ -203,13 +248,17 @@ function desenhar(no: No, chave: number, contexto: ContextoDoRoteiro): ReactNode
         <LinkDaMesa key={chave} alvo={alvo} rotulo={rotulo} contexto={contexto} />
       )
     }
-    case PECAS_DO_TEXTO.citacaoQuadro:
-      // No mapa, a citação do quadro é só o nome: o quadro abre no Prelúdio.
-      return (
-        <span key={chave} className="pr-citacao pr-citacao--so-nome" title="Quadro do Prelúdio">
-          {textoDe(atributos.rotulo) || 'quadro'}
-        </span>
+    case PECAS_DO_TEXTO.citacaoQuadro: {
+      const alvo = alvoDaCitacao(atributos)
+      const rotulo = textoDe(atributos.rotulo) || 'quadro'
+      return alvo === null ? (
+        <span key={chave}>{rotulo}</span>
+      ) : (
+        <button key={chave} type="button" className="pr-citacao pr-roteiro__mesa" title={`Abrir o quadro em ${rotulo}`} onClick={() => contexto.aoAbrirQuadro(alvo)}>
+          {rotulo}
+        </button>
       )
+    }
     default:
       return Array.isArray(no.content) ? <Fragment key={chave}>{filhos(no, contexto)}</Fragment> : null
   }

@@ -4,7 +4,7 @@ import { useProcuraDeAnimacoes, useProcuraDeAnimacoesNaAbertura } from '../compo
 import { memoriaDaAbertura, portaDoTauri, type MemoriaDaAbertura, type PortaDoAtualizador } from '../lib/atualizacao'
 import { memoriaDaProcuraDeAnimacoes, portaDoPacoteNoApp, type MemoriaDaProcuraDeAnimacoes, type PortaDoPacote } from '../lib/pacoteDeAnimacoes'
 import { FEATURES, type FeatureFlags } from '../lib/features'
-import { alternarPreparoNestePc, ehAtalhoDoPreparo, preparoLigadoNestePc } from '../lib/preparo/chave'
+import { alternarPreparoNestePc, ehAtalhoDoPreparo, preparoDesligadoNestePc, preparoLigadoNestePc } from '../lib/preparo/chave'
 import { useToastStore } from '../stores/toastStore'
 import { HomeMaze } from './HomeMaze'
 import { useLampGlow } from './useLampGlow'
@@ -140,14 +140,17 @@ export function MainMenu({
   // na janela, e não no `.lb-home`, para valer com o foco em qualquer lugar.
   const [preludioNestePc, setPreludioNestePc] = useState(preparoLigadoNestePc)
   const temPreludio = onPreludio !== undefined
+  const trocarOPreludio = () => {
+    const ligado = alternarPreparoNestePc()
+    setPreludioNestePc(ligado)
+    useToastStore.getState().push('info', ligado ? 'Prelúdio ligado neste PC. Ctrl+Alt+P desliga.' : 'Prelúdio desligado neste PC. Ctrl+Alt+P liga de novo.')
+  }
   useEffect(() => {
     if (!temPreludio) return
     const aoTeclar = (evento: WindowEventMap['keydown']) => {
       if (!ehAtalhoDoPreparo(evento)) return
       evento.preventDefault()
-      const ligado = alternarPreparoNestePc()
-      setPreludioNestePc(ligado)
-      useToastStore.getState().push('info', ligado ? 'Prelúdio ligado neste PC.' : 'Prelúdio desligado neste PC.')
+      trocarOPreludio()
     }
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
@@ -217,6 +220,14 @@ export function MainMenu({
             {flags.optionsScreen && <HomeDoor title="Opções" description="Conexão, personagens, cenário" onClick={onOptions} />}
           </nav>
 
+          {temPreludio && !flags.preparo && !preludioNestePc && preparoDesligadoNestePc() && (
+            <p className="lb-home__preludio-desligado">
+              Prelúdio desligado neste PC.
+              <button type="button" className="lb-btn lb-btn--ghost" title="Ctrl+Alt+P" onClick={trocarOPreludio}>
+                Ligar
+              </button>
+            </p>
+          )}
           <BotaoProcurarAtualizacao atualizacao={atualizacao} animacoes={animacoes} />
         </section>
 

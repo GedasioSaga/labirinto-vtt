@@ -20,6 +20,7 @@ import { semEvento, sessoesEmOrdem } from '../../lib/preparo/sessoes'
 import type { Evento, Tempo, Verbete } from '../../lib/preparo/tipos'
 import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import { usePreludio } from '../estado/preludio'
+import { lerSimOuNao, useVistaGuardada } from '../vistaGuardada'
 import { useArrastoNaLinha } from './arrastarNaLinha'
 import { CartaoDoEvento } from './CartaoDoEvento'
 import { FormularioDoEvento, type RascunhoDoEvento } from './FormularioDoEvento'
@@ -143,7 +144,7 @@ export function LinhaDoTempo() {
   const campanha = campanhaDoFiltro ?? (verSemCampanha && mostraSemCampanha ? SEM_CAMPANHA : (campanhas[0]?.id ?? SEM_CAMPANHA))
   const nomeDaCampanha = campanha === SEM_CAMPANHA ? 'sem campanha' : (campanhas.find((uma) => uma.id === campanha)?.nome ?? 'uma campanha que não existe mais')
 
-  const [comSegredos, setComSegredos] = useState(true)
+  const [comSegredos, setComSegredos] = useVistaGuardada('tempo:segredos', true, lerSimOuNao)
   const linha: LinhaDaCampanha | null = useMemo(() => (tempo === null ? null : linhaDaCampanha(tempo, campanha, campanhaDaSessao, comSegredos)), [tempo, campanha, campanhaDaSessao, comSegredos])
   const sessoes = useMemo(() => sessoesEmOrdem(verbetes.values(), campanha === SEM_CAMPANHA ? null : campanha), [verbetes, campanha])
 
@@ -441,7 +442,7 @@ export function LinhaDoTempo() {
               <h3 className="lt-bandeja__tit" id="lt-bandeja-titulo">
                 Chegaram das sessões, sem data
               </h3>
-              {linha.bandeja.length > 0 && editavel && <span className="pr-quieto lt-bandeja__dica">{semEra ?? 'Arraste até o ano certo, ou use Dar data.'}</span>}
+              {linha.bandeja.length > 0 && editavel && <span className="pr-quieto lt-bandeja__dica">{semEra ?? 'Arraste até um ano que já está na linha, ou use Dar data.'}</span>}
             </div>
             {linha.bandeja.length > 0 ? (
               <ul className="lt-bandeja__lista" aria-label="Eventos sem data">
@@ -489,7 +490,7 @@ export function LinhaDoTempo() {
                   </h3>
                   {faixa !== '' && <span className="lt-era__faixa">{faixa}</span>}
                 </div>
-                {anos.length === 0 && <p className="lt-era__vazia">Nenhum evento nesta era ainda. Use + Novo evento e escolha esta era, ou arraste um da bandeja até aqui depois de dar o ano.</p>}
+                {anos.length === 0 && <p className="lt-era__vazia">Nenhum evento nesta era ainda. Use + Novo evento e escolha esta era, ou Dar data num evento da bandeja.</p>}
                 {anos.map(({ ano, eventos }) => (
                   <div key={ano} className="lt-ano" data-solta-ano={editavel ? '' : undefined} data-era={era.id} data-ano={ano}>
                     <div className="lt-ano__num" aria-hidden="true">

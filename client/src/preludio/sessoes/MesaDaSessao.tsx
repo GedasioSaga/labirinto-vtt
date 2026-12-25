@@ -1,28 +1,38 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { motivoDaFalhaDeDisco } from '../../lib/foraDoApp'
 import { formaDe } from '../../lib/preparo/enciclopedia'
+import { dadosDaSessao } from '../../lib/preparo/sessoes'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
-import { PorNoMapaDaSecao } from '../janela/NaMesaNoPreludio'
+import { NaMesa, PorNoMapaDaSecao } from '../janela/NaMesaNoPreludio'
 import { oVerbeteVaiAoMapa, PorOVerbeteNoMapa } from '../janela/PorOVerbeteNoMapa'
 import { jogarNaMesa } from '../mesa/jogarNaMesa'
 import { useMesaAgora } from '../mesa/mesaAgora'
 import { quadroDaSessao, useQuadros } from '../quadro/estadoDosQuadros'
 import { useEscolhaNoQuadro } from '../quadro/quadroAtivo'
 import { CenasDaSessao } from './CenasDaSessao'
+import { RevelarHoje } from './RevelarHoje'
 import './mesaDaSessao.css'
 
 /**
  * A SESSÃO E O MAPA, À MÃO (24/12/2026): a faixa no alto da sessão, sempre à
  * vista (com o roteiro recolhido, na aba Quadro, em qualquer largura). Joga a
  * sessão (abre o mapa), guarda os mapas e as cenas dela e põe no mapa o cartão
- * escolhido no quadro. Só aqui: antes, tudo isto morava na folha do texto e
- * sumia com ela.
+ * escolhido no quadro, mostra o que já está nele e revela o de hoje. Só aqui:
+ * antes, tudo isto morava na folha do texto e sumia com ela.
  */
 
-type Painel = 'mapas' | 'por'
+type Painel = 'mapas' | 'por' | 'revelar'
 
-export function MesaDaSessao({ sessao, editavel }: { sessao: Verbete; editavel: boolean }) {
+interface MesaDaSessaoProps {
+  sessao: Verbete
+  editavel: boolean
+  /** Os verbetes que o roteiro cita: entram no Revelar hoje com um clique. */
+  mencionados: readonly Verbete[]
+  aoAbrirVerbete: (verbete: Verbete) => void
+}
+
+export function MesaDaSessao({ sessao, editavel, mencionados, aoAbrirVerbete }: MesaDaSessaoProps) {
   const emJogo = usePreludio((estado) => estado.emJogo)
   const travado = usePreludio((estado) => estado.travado)
   const outra = usePreludio((estado) => (estado.emJogo === null || estado.emJogo === sessao.id ? undefined : estado.verbetes.get(estado.emJogo)?.titulo))
@@ -34,6 +44,7 @@ export function MesaDaSessao({ sessao, editavel }: { sessao: Verbete; editavel: 
   const id = useId()
   const ativa = emJogo === sessao.id
   const cenas = sessao.liga?.cenas.length ?? 0
+  const paraRevelar = dadosDaSessao(sessao).revelarHoje.length
 
   const fazer = async (acao: () => Promise<string | null>) => {
     setIndo(true)
@@ -95,6 +106,9 @@ export function MesaDaSessao({ sessao, editavel }: { sessao: Verbete; editavel: 
         <button type="button" data-painel="por" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'por'} aria-controls={id} onClick={() => alternar('por')}>
           Pôr no mapa
         </button>
+        <button type="button" data-painel="revelar" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'revelar'} aria-controls={id} onClick={() => alternar('revelar')}>
+          Revelar hoje{paraRevelar === 0 ? '' : ` (${paraRevelar})`}
+        </button>
       </div>
       {aviso !== null && (
         <p className="pr-aviso" role="alert">
@@ -103,7 +117,14 @@ export function MesaDaSessao({ sessao, editavel }: { sessao: Verbete; editavel: 
       )}
       {painel !== null && (
         <div id={id} className="pr-mesa-da-sessao__painel">
-          {painel === 'mapas' ? <CenasDaSessao sessao={sessao} editavel={editavel} /> : <PorOEscolhido sessaoId={sessao.id} />}
+          {painel === 'mapas' && <CenasDaSessao sessao={sessao} editavel={editavel} />}
+          {painel === 'por' && (
+            <>
+              <PorOEscolhido sessaoId={sessao.id} />
+              <NaMesa />
+            </>
+          )}
+          {painel === 'revelar' && <RevelarHoje sessao={sessao} editavel={editavel} mencionados={mencionados} aoAbrir={aoAbrirVerbete} tituloId={`${id}-revelar`} />}
         </div>
       )}
     </div>

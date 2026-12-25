@@ -40,7 +40,9 @@
 .pr-roteiro .pr-mesa, .pr-roteiro .pr-mencao { white-space: normal; }
 .pr-roteiro__mencao { cursor: default; }
 .pr-roteiro__mesa { display: inline; margin: 0; border: 0; font: inherit; line-height: inherit; text-align: inherit; }
-.pr-roteiro__fora { text-decoration: underline dotted var(--lb-gr-filete-latao); text-underline-offset: 3px; }
+.pr-roteiro__fora { cursor: copy; border-radius: 3px; text-decoration: underline dotted var(--lb-gr-filete-latao); text-underline-offset: 3px; }
+.pr-roteiro__fora:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+.pr-roteiro__copiado:not(:empty) { margin-left: 4px; font: italic 400 0.85em var(--lb-font-sans); color: var(--lb-color-brass-bright); overflow-wrap: anywhere; }
 
 /* A menção abre o Revelar do verbete ali mesmo: a mesma pílula de latão, agora botão. */
 .pr-roteiro__mencao--abre {

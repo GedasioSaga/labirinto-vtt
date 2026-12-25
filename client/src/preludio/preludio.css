@@ -594,6 +594,9 @@
 .pr-quadro__resultado { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-dim); }
 .pr-quadro__resultado--falhou { color: var(--lb-color-ember); }
 .pr-quadro__avisos { padding: var(--lb-space-1) var(--lb-space-3); border-bottom: 1px solid var(--lb-gr-filete); background: var(--lb-gr-cartao); }
+.pr-quadro__avisos--letreiro { display: flex; align-items: center; justify-content: space-between; gap: var(--lb-space-3); }
+.pr-barra__link { display: flex; align-items: center; gap: var(--lb-space-2); min-width: 0; }
+.pr-barra__endereco { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pr-quadro__nota { margin: 0; font-size: var(--lb-font-size-xs); line-height: var(--lb-font-leading-normal); color: var(--lb-color-parchment-dim); }
 .pr-quadro__tela { position: relative; flex: 1; min-height: 0; }
 .pr-quadro__tela > .tl-container { position: absolute; inset: 0; }

@@ -11,20 +11,22 @@ import {
   createShapePropsMigrationSequence,
   useEditor,
   useValue,
+  type Editor,
   type RecordProps,
   type TLShape,
+  type TLShapeId,
   type TLShapePartial,
 } from 'tldraw'
 import { ROTULO_DO_TIPO } from '../../lib/preparo/enciclopedia'
 import { estaNaLixeira, soOsVivos } from '../../lib/preparo/lixeira'
 import type { Secao, Verbete } from '../../lib/preparo/tipos'
-import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
-import { usePreludio, type Lugar } from '../estado/preludio'
+import { usePreludio } from '../estado/preludio'
 import { urlDaMidia, useRaizDaMidia } from '../midia'
 import { ajustarLargura, alturaMoldadaAImagem, colunasPaineisVisiveis, colunasTotais, escalaDoCartao } from './cartaoCanvas'
 import { verbeteDoCartao } from './cartaoSemTldraw'
 import { escalaDosControles } from './escalaFonte'
 import { FaixaDeItens, itensVivos } from './FaixaDeItens'
+import { abrirVerbeteDoQuadro } from './irAoQuadro'
 import { ControlesDaFonte, TextoDoCartao } from './PainelDoCartao'
 import { colunaDaSecao, descreverGiro, espessuraDaFaixa, larguraDoConteudo, posicaoDoRetrato, proximoLado, tamanhoAoTrocarLado, TITULO_DA_COLUNA, type ChaveDaColuna, type LadoDaFaixa } from './partesDoCartao'
 
@@ -176,6 +178,7 @@ export class CartaoDePersonagemUtil extends BaseBoxShapeUtil<CartaoDePersonagem>
   // Duplo clique abre e fecha o painel do texto, como no Grimório.
   override onDoubleClick = (shape: CartaoDePersonagem) => {
     const expandir = !shape.props.expandido
+    if (expandir) trazerParaAVista(this.editor, shape.id)
     const paineis = shape.props.infoAoLado ? 2 : 1
     return { id: shape.id, type: shape.type, props: { expandido: expandir, w: ajustarLargura(shape.props.w, expandir ? paineis : -paineis) } }
   }
@@ -275,6 +278,7 @@ export class CartaoDeLugarUtil extends BaseBoxShapeUtil<CartaoDeLugar> {
 
   override onDoubleClick = (shape: CartaoDeLugar) => {
     const expandir = !shape.props.expandido
+    if (expandir) trazerParaAVista(this.editor, shape.id)
     const delta = colunasPaineisVisiveis(true, aoLadoNoCenario(shape.props))
     return { id: shape.id, type: shape.type, props: { expandido: expandir, w: ajustarLargura(shape.props.w, expandir ? delta : -delta) } }
   }
@@ -321,6 +325,7 @@ export class CartaoDeItemUtil extends BaseBoxShapeUtil<CartaoDeItem> {
 
   override onDoubleClick = (shape: CartaoDeItem) => {
     const expandir = !shape.props.expandido
+    if (expandir) trazerParaAVista(this.editor, shape.id)
     const delta = colunasPaineisVisiveis(true, aoLadoNoItem(shape.props))
     return { id: shape.id, type: shape.type, props: { expandido: expandir, w: ajustarLargura(shape.props.w, expandir ? delta : -delta) } }
   }
@@ -416,17 +421,31 @@ function pararNoCartao(evento: { stopPropagation: () => void }) {
   evento.stopPropagation()
 }
 
-/** De onde se volta à página do verbete: o quadro como está (sem alvo, a câmera volta onde estava). */
-function voltaDoQuadro(lugar: Lugar): Lugar {
-  if (lugar.secao === 'quadros') return { secao: 'quadros', quadroId: lugar.quadroId }
-  if (lugar.secao === 'sessoes') return { secao: 'sessoes', sessaoId: lugar.sessaoId, aba: 'quadro' }
-  return lugar
+/** A dica do ‹ › no cartão: a troca vale para o verbete, não só para este desenho. */
+const TROCA_A_FORMA = 'Muda a forma atual do verbete em todo lugar, também no que o Revelar mostra'
+/** Quanto a vista leva para trazer o cartão que acabou de abrir. */
+const TRAZER_A_VISTA_MS = 200
+
+/** Quanto a vista anda para o trecho caber nela; o que não cabe mostra o começo. */
+function passaDaBeira(de: number, ate: number, inicio: number, fim: number): number {
+  if (de < inicio) return de - inicio
+  return ate > fim ? Math.min(ate - fim, de - inicio) : 0
 }
 
-/** Abre a página do verbete, com "‹ Voltar ao quadro" no topo. */
-export function abrirVerbeteDoQuadro(verbete: Verbete): void {
-  const { lugar, verbetes, ir } = usePreludio.getState()
-  ir(lugarDoVerbete(verbete, verbetes), { lugar: voltaDoQuadro(lugar), rotulo: 'Voltar ao quadro' })
+/** O cartão que o duplo clique abriu vem para a frente e inteiro para a vista: a coluna nova nascia atrás do vizinho ou da gaveta. */
+function trazerParaAVista(editor: Editor, id: TLShapeId): void {
+  editor.bringToFront([id])
+  // O tamanho novo só vale depois que o tldraw aplica o que o duplo clique devolveu.
+  requestAnimationFrame(() => {
+    const cartao = editor.getShapePageBounds(id)
+    if (cartao === undefined) return
+    const vista = editor.getViewportPageBounds()
+    const dx = passaDaBeira(cartao.minX, cartao.maxX, vista.minX, vista.maxX)
+    const dy = passaDaBeira(cartao.minY, cartao.maxY, vista.minY, vista.maxY)
+    if (dx === 0 && dy === 0) return
+    const { x, y, z } = editor.getCamera()
+    editor.setCamera({ x: x - dx, y: y - dy, z }, { animation: { duration: TRAZER_A_VISTA_MS } })
+  })
 }
 
 /** Cartões que acabaram de ser postos pelo mestre: entram com um assentar curto, uma vez (os que abrem com o quadro, não). */
@@ -610,11 +629,11 @@ function CartaoNoQuadro({ shape, colunas }: { shape: CartaoDeVerbete; colunas: n
               {forma.resumo !== '' && <span className="pr-cartao__resumo">{forma.resumo}</span>}
               {verbete.formas.length >= 2 && (
                 <span className="pr-cartao__formas" onPointerDown={pararNoCartao}>
-                  <button type="button" aria-label="Forma anterior" onClick={() => trocarForma(-1)}>
+                  <button type="button" aria-label="Forma anterior" title={TROCA_A_FORMA} onClick={() => trocarForma(-1)}>
                     ‹
                   </button>
                   <span>{forma.nome || 'Forma sem nome'}</span>
-                  <button type="button" aria-label="Próxima forma" onClick={() => trocarForma(1)}>
+                  <button type="button" aria-label="Próxima forma" title={TROCA_A_FORMA} onClick={() => trocarForma(1)}>
                     ›
                   </button>
                 </span>

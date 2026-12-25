@@ -6,6 +6,7 @@ import { lugarEDeDentro, organizarLugares } from '../../../lib/preparo/lugaresEm
 import { momentoDoVerbete } from '../../../lib/preparo/pastasDeVerbetes'
 import type { Verbete } from '../../../lib/preparo/tipos'
 import { usePreludio } from '../../estado/preludio'
+import { lerConjunto, lerTexto, umDe, useVistaGuardada } from '../../vistaGuardada'
 import { EscolherLugar } from '../EscolherLugar'
 import { BotaoDaLixeira, IconeLixeira } from '../Lixeira'
 import { mandarParaALixeira, restaurarDaLixeira } from '../lixeiraDoPreludio'
@@ -56,6 +57,9 @@ interface Grupo {
 
 /** No cartão, só os dois últimos nomes do caminho: o pai direto é o que mais diz, e o grupo já diz a região. */
 const NOMES_NO_CARTAO = 2
+/** A chave desta lista no que fica guardado neste computador. */
+const lista = 'lista-cenario'
+const NADA_FECHADO: ReadonlySet<string> = new Set()
 
 /** Nenhum lugar à espera (sempre a mesma lista: a janela fechada não redesenha). */
 const SEM_IDS: readonly string[] = []
@@ -73,12 +77,12 @@ export function LugaresEmRegioes() {
   const criarVerbete = usePreludio((estado) => estado.criarVerbete)
   const escolherCampanha = usePreludio((estado) => estado.escolherCampanha)
 
-  const [escolhida, setEscolhida] = useState(TODAS)
-  const [fechadas, setFechadas] = useState<ReadonlySet<string>>(new Set())
-  const [gruposFechados, setGruposFechados] = useState<ReadonlySet<string>>(new Set())
-  const [busca, setBusca] = useState('')
-  const [ordem, setOrdem] = useState<Ordem>('az')
-  const [vista, setVista] = useState<Vista>('grade')
+  const [escolhida, setEscolhida] = useVistaGuardada(`${lista}:pasta`, TODAS, lerTexto)
+  const [fechadas, setFechadas] = useVistaGuardada<ReadonlySet<string>>(`${lista}:fechadas`, NADA_FECHADO, lerConjunto)
+  const [gruposFechados, setGruposFechados] = useVistaGuardada<ReadonlySet<string>>(`${lista}:grupos`, NADA_FECHADO, lerConjunto)
+  const [busca, setBusca] = useVistaGuardada(`${lista}:busca`, '', lerTexto, 'janela')
+  const [ordem, setOrdem] = useVistaGuardada<Ordem>(`${lista}:ordem`, 'az', umDe('az', 'rec'))
+  const [vista, setVista] = useVistaGuardada<Vista>(`${lista}:vista`, 'grade', umDe('grade', 'lista'))
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set())
   const [menu, setMenu] = useState<Menu | null>(null)
   /** Os lugares à espera de um lugar de cima, na janela "Pôr dentro de…". */

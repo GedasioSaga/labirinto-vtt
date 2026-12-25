@@ -209,6 +209,16 @@
   color: var(--lb-color-parchment-dim);
 }
 
+.lb-home__preludio-desligado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lb-space-2);
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-dim);
+}
+
 .lb-home__badge {
   padding: 3px 8px;
   border-radius: var(--lb-radius-full);

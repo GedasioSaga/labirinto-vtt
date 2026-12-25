@@ -24,6 +24,7 @@ import { tipoDaFichaLigada } from '../../../lib/preparo/fichaDoVerbete'
 import { estaNaLixeira } from '../../../lib/preparo/lixeira'
 import type { PastaDeVerbetes, TipoDeVerbete, Verbete } from '../../../lib/preparo/tipos'
 import { usePreludio } from '../../estado/preludio'
+import { lerConjunto, lerTexto, umDe, useVistaGuardada } from '../../vistaGuardada'
 import { useTiposDasFichasLigadas } from '../tiposDasFichas'
 import { BotaoDaLixeira, IconeLixeira } from '../Lixeira'
 import { mandarParaALixeira, restaurarDaLixeira } from '../lixeiraDoPreludio'
@@ -62,6 +63,8 @@ export const TIPOS_COM_PASTAS: readonly TipoDeVerbete[] = ['personagem', 'item',
 
 type FiltroDaFicha = 'todos' | 'npc' | 'sem'
 
+const NADA_FECHADO: ReadonlySet<string> = new Set()
+
 type Menu = { readonly t: 'verbete'; readonly id: string } | { readonly t: 'pasta'; readonly id: string } | { readonly t: 'mover'; readonly ids: readonly string[] }
 
 interface Grupo {
@@ -70,6 +73,7 @@ interface Grupo {
 }
 
 export function VerbetesEmPastas({ tipo }: { tipo: TipoDeVerbete }) {
+  const lista = `lista-${tipo}`
   const verbetes = usePreludio((estado) => estado.verbetes)
   const guardadas = usePreludio((estado) => estado.pastas)
   const campanhas = usePreludio((estado) => estado.campanhas)
@@ -81,13 +85,13 @@ export function VerbetesEmPastas({ tipo }: { tipo: TipoDeVerbete }) {
   const mudarPastas = usePreludio((estado) => estado.mudarPastas)
   const escolherCampanha = usePreludio((estado) => estado.escolherCampanha)
 
-  const [escolhida, setEscolhida] = useState(TODAS)
-  const [fechadas, setFechadas] = useState<ReadonlySet<string>>(new Set())
-  const [gruposFechados, setGruposFechados] = useState<ReadonlySet<string>>(new Set())
-  const [busca, setBusca] = useState('')
-  const [filtro, setFiltro] = useState<FiltroDaFicha>('todos')
-  const [ordem, setOrdem] = useState<Ordem>('az')
-  const [vista, setVista] = useState<Vista>('grade')
+  const [escolhida, setEscolhida] = useVistaGuardada(`${lista}:pasta`, TODAS, lerTexto)
+  const [fechadas, setFechadas] = useVistaGuardada<ReadonlySet<string>>(`${lista}:fechadas`, NADA_FECHADO, lerConjunto)
+  const [gruposFechados, setGruposFechados] = useVistaGuardada<ReadonlySet<string>>(`${lista}:grupos`, NADA_FECHADO, lerConjunto)
+  const [busca, setBusca] = useVistaGuardada(`${lista}:busca`, '', lerTexto, 'janela')
+  const [filtro, setFiltro] = useVistaGuardada<FiltroDaFicha>(`${lista}:ficha`, 'todos', umDe('todos', 'npc', 'sem'))
+  const [ordem, setOrdem] = useVistaGuardada<Ordem>(`${lista}:ordem`, 'az', umDe('az', 'rec'))
+  const [vista, setVista] = useVistaGuardada<Vista>(`${lista}:vista`, 'grade', umDe('grade', 'lista'))
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set())
   const [renomeando, setRenomeando] = useState<string | null>(null)
   const [nova, setNova] = useState<{ readonly pasta: PastaDeVerbetes; readonly levar: readonly string[] } | null>(null)

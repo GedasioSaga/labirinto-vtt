@@ -242,7 +242,7 @@ function ListaDeQuadros() {
     if (quadro !== undefined) restaurar(quadro)
   }
 
-  const conta = lista.t !== 'pronta' ? ' ' : naLixeira ? (jogados.length === 1 ? '1 quadro na lixeira' : `${jogados.length} quadros na lixeira`) : quadros.length === 1 ? '1 quadro' : `${quadros.length} quadros`
+  const conta = lista.t !== 'pronta' ? ' ' : naLixeira ? (jogados.length === 1 ? '1 quadro na lixeira' : `${jogados.length} quadros na lixeira`) : `${quadros.length === 1 ? '1 quadro solto' : `${quadros.length} quadros soltos`}. O de cada sessão abre dentro dela.`
 
   return (
     <section className="pr-lista" aria-labelledby="pr-quadros-titulo" aria-busy={lista.t === 'lendo'}>

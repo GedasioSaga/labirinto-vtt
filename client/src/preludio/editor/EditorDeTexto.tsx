@@ -12,8 +12,9 @@ import { EscolherNaMesa } from '../mesa/EscolherNaMesa'
 import { abrirNaMesaPeloPreludio, podeAbrirNaMesa } from '../mesa/ponte'
 import { urlDaMidia, useRaizDaMidia } from '../midia'
 import { EscolherNoQuadro } from '../quadro/EscolherNoQuadro'
-import { quadroDaSessao, useQuadros } from '../quadro/estadoDosQuadros'
-import { extensoesDoTexto, reavaliarMesa, reavaliarSoNome, textoCabeNoEditor, type AlvoDaCitacao, type EstadoDaMesaNoTexto, type ItemDaMencao } from './extensoes'
+import { copiarEndereco, enderecoDeFora } from '../enderecoDeFora'
+import { abrirCitacao } from '../quadro/irAoQuadro'
+import { extensoesDoTexto, reavaliarMesa, reavaliarSoNome, textoCabeNoEditor, type EstadoDaMesaNoTexto, type ItemDaMencao } from './extensoes'
 
 /**
  * O EDITOR DE TEXTO DO PRELÚDIO (TipTap, licença MIT). Este arquivo e o
@@ -200,22 +201,6 @@ function abrirDaMesa(alvo: AlvoNaMesa): void {
   if (verbete !== undefined) usePreludio.getState().ir({ secao: 'enciclopedia', tipo: verbete.tipo, verbeteId: verbete.id })
 }
 
-// ─── Citação do quadro (F3b) ─────────────────────────────────────────────────
-
-/** Abre o quadro citado naquele ponto: o da sessão, na aba Quadro dela; os outros, em Quadros. */
-function abrirCitacao(alvo: AlvoDaCitacao): void {
-  const { verbetes, ir } = usePreludio.getState()
-  const lista = useQuadros.getState().lista
-  const resumo = lista.t === 'pronta' ? lista.quadros.find((quadro) => quadro.id === alvo.quadroId) : undefined
-  const ponto = alvo.formaId === null ? {} : { alvo: alvo.formaId }
-  const sessao = resumo?.sessaoId == null ? undefined : verbetes.get(resumo.sessaoId)
-  if (sessao?.tipo === 'sessao' && quadroDaSessao(lista, sessao.id)?.id === alvo.quadroId) {
-    ir({ secao: 'sessoes', sessaoId: sessao.id, aba: 'quadro', ...ponto })
-    return
-  }
-  ir({ secao: 'quadros', quadroId: alvo.quadroId, ...ponto })
-}
-
 // ─── O editor ────────────────────────────────────────────────────────────────
 
 export interface EditorDeTextoProps {
@@ -358,6 +343,8 @@ interface EstadoDaBarra {
   numerada: boolean
   citacao: boolean
   segredo: boolean
+  /** O endereço do link onde o cursor está. */
+  link: string | null
   desfazer: boolean
   refazer: boolean
 }
@@ -376,6 +363,7 @@ function estadoDaBarra(editor: Editor | null): EstadoDaBarra | null {
     numerada: editor.isActive('orderedList'),
     citacao: editor.isActive('blockquote'),
     segredo: editor.isActive('segredo'),
+    link: enderecoDeFora(editor.getAttributes('link').href),
     desfazer: editor.can().undo(),
     refazer: editor.can().redo(),
   }
@@ -459,6 +447,22 @@ function BotaoDaBarra({ rotulo, atalho, ativo, desligado, aoAcionar, children }:
   )
 }
 
+/** O link onde o cursor está: o clique no texto só põe o cursor, então o endereço e o que dá para fazer com ele moram aqui. */
+function LinkDoTexto({ endereco }: { endereco: string }) {
+  const [copiou, setCopiou] = useState<boolean | null>(null)
+  return (
+    <span className="pr-barra__dica pr-barra__link">
+      <span className="pr-barra__endereco" title={endereco}>
+        {endereco}
+      </span>
+      <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" onMouseDown={(evento) => evento.preventDefault()} onClick={() => void copiarEndereco(endereco).then(setCopiou)}>
+        Copiar o endereço
+      </button>
+      <span role="status">{copiou === null ? '' : copiou ? 'Copiado. Cole no navegador.' : 'Não deu para copiar.'}</span>
+    </span>
+  )
+}
+
 /** A barra de formatação, no topo da coluna do texto: age no último editor que teve o foco. */
 export function BarraDoEditor() {
   const editor = useEditorAtivo((estado) => estado.editor)
@@ -517,9 +521,13 @@ export function BarraDoEditor() {
       <BotaoDaBarra rotulo="Refazer" atalho="Ctrl+Y" desligado={desligado || !estado.refazer} aoAcionar={comando((e) => e.chain().focus().redo().run())}>
         {ICONES.refazer}
       </BotaoDaBarra>
-      <span className="pr-barra__dica">
-        <kbd className="gr-kbd">@</kbd> menciona um verbete
-      </span>
+      {estado !== null && estado.link !== null ? (
+        <LinkDoTexto key={estado.link} endereco={estado.link} />
+      ) : (
+        <span className="pr-barra__dica">
+          <kbd className="gr-kbd">@</kbd> menciona um verbete
+        </span>
+      )}
       {citandoEm !== null && (
         <EscolherNoQuadro
           aoFechar={() => {

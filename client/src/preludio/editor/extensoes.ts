@@ -7,6 +7,7 @@ import { Placeholder } from '@tiptap/extensions'
 import Suggestion, { type SuggestionOptions } from '@tiptap/suggestion'
 import { alvoDaMesa, alvoParaGravar, type AlvoNaMesa } from '../../lib/preparo/sessoes'
 import { PECAS_DO_TEXTO, type TextoRico } from '../../lib/preparo/tipos'
+import { alvoDaCitacao, type AlvoDaCitacao } from './citacao'
 
 /**
  * O ESQUEMA DO TEXTO DO PRELÚDIO (plano §2): o StarterKit (o mesmo do Grimório),
@@ -244,25 +245,11 @@ export const LigacaoMesa = Node.create<OpcoesDaMesa>({
 
 // ─── Citação do quadro (F3b) ─────────────────────────────────────────────────
 
-export interface AlvoDaCitacao {
-  readonly quadroId: string
-  /** A forma citada (`shape:…`); `null` = o quadro inteiro. */
-  readonly formaId: string | null
-}
-
 export interface OpcoesDaCitacao {
   aoAbrir: (alvo: AlvoDaCitacao) => void
 }
 
 const CHAVE_DO_CLIQUE_NA_CITACAO = new PluginKey('pr-citacao-clique')
-
-/** Lê os `attrs` de uma citação; sem quadro, `null`. */
-export function alvoDaCitacao(atributos: unknown): AlvoDaCitacao | null {
-  if (typeof atributos !== 'object' || atributos === null) return null
-  const { quadroId, formaId } = atributos as { quadroId?: unknown; formaId?: unknown }
-  if (typeof quadroId !== 'string' || quadroId === '') return null
-  return { quadroId, formaId: typeof formaId === 'string' && formaId !== '' ? formaId : null }
-}
 
 /**
  * O texto cita um quadro: o quadro inteiro, uma moldura ou um cartão (pelo id da

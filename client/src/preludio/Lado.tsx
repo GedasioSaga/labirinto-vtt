@@ -266,7 +266,7 @@ export function Lado({ aoVoltar, aoBuscar, saida }: LadoProps) {
               disabled={!pronta}
               onClick={() => ir({ secao: 'quadros', quadroId: null })}
             >
-              <span>Todos</span>
+              <span title="Os que não são de uma sessão. O quadro de cada sessão abre dentro dela.">Soltos</span>
               <span className="pr-nav__conta">{listaDosQuadros.t === 'pronta' ? quadros.length : ''}</span>
             </button>
           </li>

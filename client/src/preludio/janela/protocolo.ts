@@ -156,6 +156,8 @@ export type RecadoDaMesa =
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'estado'; readonly estado: EstadoDaMesa }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'pong'; readonly n: number }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'abrir-verbete'; readonly verbeteId: string; readonly aba: AbaDoVerbete | null; readonly secaoId: string | null }
+  /** A citação de um quadro, clicada no Roteiro do Livro (`formaId` = o ponto; `null` = o quadro inteiro). */
+  | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'abrir-quadro'; readonly quadroId: string; readonly formaId: string | null }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'pondo'; readonly pedido: number; readonly andamento: AndamentoDoPor; readonly motivo: string | null }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'na-mesa'; readonly itens: readonly ItemNaMesa[] }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'resposta'; readonly pedido: number; readonly ok: boolean; readonly motivo: string | null }
@@ -411,6 +413,10 @@ export function lerRecadoDaMesa(dado: unknown, sessao: string): RecadoDaMesa | n
       const aba = dado.aba === 'roteiro' || dado.aba === 'quadro' ? dado.aba : dado.aba === null ? null : undefined
       const secaoId = dado.secaoId === null ? null : idDentroDoVerbete(dado.secaoId) ? dado.secaoId : undefined
       return aba === undefined || secaoId === undefined ? null : { ...envelope, tipo: 'abrir-verbete', verbeteId: dado.verbeteId, aba, secaoId }
+    }
+    case 'abrir-quadro': {
+      const formaId = dado.formaId === null ? null : idDentroDoVerbete(dado.formaId) ? dado.formaId : undefined
+      return formaId === undefined || !idDoPreparoValido(dado.quadroId) ? null : { ...envelope, tipo: 'abrir-quadro', quadroId: dado.quadroId, formaId }
     }
     case 'pondo': {
       const andamento = lerAndamento(dado.andamento)

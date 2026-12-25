@@ -27,7 +27,7 @@ import { caminhosSemMidia, ehPlanta, extensaoDaImagem, fotoComMidia, gravarMidia
 import type { Ligacao, Quadro, Verbete } from '../../lib/preparo/tipos'
 import { agendarGravacaoDeFora, usePreludio } from '../estado/preludio'
 import { prepararMidia, urlDaMidia } from '../midia'
-import { CARD_ALTURA_PADRAO, CARD_LARGURA_PADRAO, UTILS_DOS_CARTOES, abrirVerbeteDoQuadro, marcarChegada, tipoDeCartaoDo, verbeteDoCartao } from './cartoes'
+import { CARD_ALTURA_PADRAO, CARD_LARGURA_PADRAO, UTILS_DOS_CARTOES, marcarChegada, tipoDeCartaoDo, verbeteDoCartao } from './cartoes'
 import { chaveDaGravacaoDoQuadro, gravarQuadroAtual, lerQuadroAtual, useQuadros } from './estadoDosQuadros'
 import { exportarQuadro, type FormatoDeExportacao } from './exportarQuadro'
 import { GavetaDeVerbetes } from './GavetaDeVerbetes'
@@ -38,10 +38,13 @@ import { estaNaLixeira, mudancaDaImagem, PerguntaDaImagem, type DestinoDaImagem,
 import { registrarAtalhosDoQuadro } from './atalhosDoQuadro'
 import { COMPONENTES_DO_QUADRO, QuadroDasMoldurasProvider, type QuadroDasMolduras } from './MoldurasComMapa'
 import { criarMontagemEmPartes } from './montagemEmPartes'
+import { abrirVerbeteDoQuadro } from './irAoQuadro'
+import { lerSimOuNao, useVistaGuardada } from '../vistaGuardada'
 import { ContarAEscolha } from './ContarAEscolha'
 import { preferenciasAoAbrir } from './temaDoQuadro'
 import { UTILS_DA_PLANTA, definirResolvedoresDaPlanta } from './planta'
 import { QuadroEsperando } from './esperando'
+import { TransformarAImagem } from './TransformarAImagem'
 import { definirQuadroAberto, focoFicaFora, MIME_DO_VERBETE, viraCartao } from './quadroAtivo'
 
 /**
@@ -486,12 +489,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
       abrirVerbete: abrirVerbeteDoQuadro,
       imagemEmVerbete: somenteVer
         ? null
-        : (imagem: TLImageShape) => {
-            const asset = imagem.props.assetId === null ? undefined : montado.getAsset(imagem.props.assetId)
-            const nomeDoArquivo = asset?.type === 'image' ? asset.props.name : ''
-            setPergunta(null)
-            setImagemEmVerbete({ id: imagem.id, sugestao: nomeDoArquivo.replace(/\.[A-Za-z0-9]{1,8}$/, '').replace(/[-_]+/g, ' ').trim(), midia: midiaDoAsset(asset?.meta) })
-          },
+        : (imagem: TLImageShape) => perguntarDaImagem(montado, imagem),
       avisar: (texto, falhou) => setResultado({ texto, falhou }),
     })
     // As salas da planta mostram o nome do lugar ligado, e o duplo clique abre o verbete.
@@ -686,6 +684,14 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
 
   const bloqueioDaLigacao = travado ? TRAVADO : ligacoes.bloqueio
 
+  /** A imagem solta vira verbete (Espaço, ou o botão da barra): pergunta em quê. */
+  function perguntarDaImagem(deQual: Editor, imagem: TLImageShape) {
+    const asset = imagem.props.assetId === null ? undefined : deQual.getAsset(imagem.props.assetId)
+    const nomeDoArquivo = asset?.type === 'image' ? asset.props.name : ''
+    setPergunta(null)
+    setImagemEmVerbete({ id: imagem.id, sugestao: nomeDoArquivo.replace(/\.[A-Za-z0-9]{1,8}$/, '').replace(/[-_]+/g, ' ').trim(), midia: midiaDoAsset(asset?.meta) })
+  }
+
   const dispensarImagem = () => {
     setImagemEmVerbete(null)
     editor?.focus()
@@ -820,6 +826,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
             {resultado.texto}
           </span>
         )}
+        {editor !== null && !somenteVer && <TransformarAImagem editor={editor} aoPedir={perguntarDaImagem} />}
         {caderno !== undefined && (
           <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" title="As notas que vieram do Grimório com este quadro" onClick={() => abrirVerbeteDoQuadro(caderno)}>
             Caderno
@@ -847,6 +854,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
           Exportar SVG
         </button>
       </div>
+      <SobreOLetreiro />
       {(soLeitura !== null || semArquivo > 0) && (
         <div className="pr-quadro__avisos">
           {soLeitura !== null && <p className="pr-quadro__nota">{soLeitura}</p>}
@@ -917,6 +925,20 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
           />
         )}
       </div>
+    </div>
+  )
+}
+
+/** Sem a chave de licença, o tldraw põe um letreiro em inglês no canto do quadro: a tela diz o que ele é. O letreiro fica como está. */
+function SobreOLetreiro() {
+  const [visto, setVisto] = useVistaGuardada('quadro:letreiro-visto', false, lerSimOuNao)
+  if (CHAVE_DO_TLDRAW !== undefined || visto) return null
+  return (
+    <div className="pr-quadro__avisos pr-quadro__avisos--letreiro">
+      <p className="pr-quadro__nota">O letreiro em inglês no canto é da tldraw, que faz a mesa de desenho deste quadro. O quadro funciona inteiro com ele.</p>
+      <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" onClick={() => setVisto(true)}>
+        Entendi
+      </button>
     </div>
   )
 }
