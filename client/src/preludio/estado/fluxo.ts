@@ -57,6 +57,12 @@ export function mudarFluxo(sessaoId: string, fazer: (fluxo: Fluxo) => Fluxo, jun
   guardar(sessaoId, { antes: emenda ? historico.antes : [...historico.antes, antes].slice(-PASSOS_PARA_VOLTAR), depois: [], agora, junto })
 }
 
+/** A próxima mudança é um passo novo no desfazer, mesmo com o nome igual ao da última: abrir de novo o nome de uma caixa não emenda com a vez passada. */
+export function fecharEmenda(sessaoId: string): void {
+  const historico = useHistoricoDoFluxo.getState().sessoes.get(sessaoId)
+  if (historico !== undefined && historico.junto !== null) guardar(sessaoId, { ...historico, junto: null })
+}
+
 /** `false` = não havia o que desfazer (ou refazer). */
 export function andarNoHistorico(sessaoId: string, para: 'antes' | 'depois'): boolean {
   const atual = fluxoAgora(sessaoId)

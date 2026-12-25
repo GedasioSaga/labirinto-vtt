@@ -21,7 +21,7 @@ import { Quadros } from './quadro/Quadros'
 import { precarregarQuadro } from './quadro/sobDemanda'
 import { PerguntasDaMesa } from './mesa/PerguntasDaMesa'
 import { definirAberturaNaMesa, type Abertura, type AbrirNaMesa } from './mesa/ponte'
-import { Sessoes } from './sessoes/Sessoes'
+import { Sessoes, useSessoes } from './sessoes/Sessoes'
 import { Teia } from './teia/Teia'
 import { LinhaDoTempo } from './tempo/LinhaDoTempo'
 import { TITULO_DO_PRELUDIO } from './textos'
@@ -44,7 +44,7 @@ interface TelaDoPreludioProps {
 const SO_NA_PRINCIPAL = 'Importar do Grimório e a cópia no Google Drive ficam no Prelúdio da janela principal do Labirinto.'
 
 const NADA_AINDA =
-  'Nada preparado ainda. Aqui moram a Enciclopédia (personagens, lugares, itens, facções) e a Escrita das campanhas; dá para começar importando as campanhas do Grimório, logo abaixo.'
+  'Nada preparado ainda. Aqui moram a Enciclopédia (personagens, lugares, itens, facções), a Escrita das campanhas e as Sessões, cada uma com o Fluxo do que pode acontecer nela; dá para começar importando as campanhas do Grimório, logo abaixo.'
 
 /** "One Piece, Dragon Ball e Geonova": os nomes vêm do disco e entram como texto. */
 function frasesDasCampanhas(campanhas: readonly Campanha[], verbetes: number): string {
@@ -127,6 +127,7 @@ function Inicio({ importando, aoImportar, aoRestaurar, pedidoDeCopia, aoPedirCop
   const antesDeRestaurar = usePreludio((estado) => estado.antesDeRestaurar)
   const depoisDeRestaurar = usePreludio((estado) => estado.depoisDeRestaurar)
   const ir = usePreludio((estado) => estado.ir)
+  const ultima = useSessoes().at(-1)
   return (
     <div className="pr-inicio">
       {carga.t === 'lendo' || carga.t === 'fechada' ? (
@@ -149,14 +150,25 @@ function Inicio({ importando, aoImportar, aoRestaurar, pedidoDeCopia, aoPedirCop
             </p>
           )}
           {carga.t === 'pronta' && total > 0 && (
-            <div className="pr-inicio__atalhos">
-              <button type="button" className="gr-bt gr-bt--latao" onClick={() => ir({ secao: 'enciclopedia', tipo: 'todos', verbeteId: null })}>
-                Abrir a Enciclopédia
-              </button>
-              <button type="button" className="gr-bt gr-bt--fantasma" onClick={() => ir({ secao: 'escrita', paginaId: null })}>
-                Abrir a Escrita
-              </button>
-            </div>
+            <>
+              <p className="lb-wip__text">Cada sessão tem um Fluxo: o que pode acontecer nela, em caixas ligadas por setas.</p>
+              <div className="pr-inicio__atalhos">
+                <button type="button" className="gr-bt gr-bt--latao" onClick={() => ir({ secao: 'enciclopedia', tipo: 'todos', verbeteId: null })}>
+                  Abrir a Enciclopédia
+                </button>
+                <button type="button" className="gr-bt gr-bt--fantasma" onClick={() => ir({ secao: 'escrita', paginaId: null })}>
+                  Abrir a Escrita
+                </button>
+                <button
+                  type="button"
+                  className="gr-bt gr-bt--fantasma"
+                  title={ultima === undefined ? 'Crie uma sessão: o Fluxo é uma aba dela' : `O Fluxo de ${ultima.titulo || 'Sessão sem nome'}, a mais recente`}
+                  onClick={() => ir(ultima === undefined ? { secao: 'sessoes', sessaoId: null } : { secao: 'sessoes', sessaoId: ultima.id, aba: 'fluxo' })}
+                >
+                  Abrir o Fluxo
+                </button>
+              </div>
+            </>
           )}
         </section>
       )}

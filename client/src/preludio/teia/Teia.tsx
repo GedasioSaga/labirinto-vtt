@@ -236,6 +236,8 @@ export function Teia() {
 
   const quantasLigacoes = teia.fios.filter((fio) => !fio.dentro).length
   const vazia = lida && teia.rostos.length === 0
+  /** Por que o Arrumar está parado; `null` = pode. */
+  const semArrumar = vazia ? 'Ainda não há rosto na parede para arrumar.' : comoQuem !== null ? 'Volte à sua visão para arrumar a parede.' : (bloqueio ?? (travado ? 'O Prelúdio está gravando uma importação ou uma cópia. Espere terminar.' : null))
   const conta = `${teia.rostos.length} na parede, ${quantasLigacoes === 1 ? '1 ligação' : `${quantasLigacoes} ligações`}`
   const semNinguem = vazia && naVista.size === 0
   const nomeDaConta = comoQuem === null || comoQuem === '' ? 'Uma jogadora' : (contas.find((conta) => conta.id === comoQuem)?.nome ?? 'Esta jogadora')
@@ -265,7 +267,7 @@ export function Teia() {
           <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" onClick={() => setParede(parede === 'clara' ? 'escura' : 'clara')}>
             {parede === 'clara' ? 'Parede escura' : 'Parede clara'}
           </button>
-          <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" disabled={!editavel || vazia} title="Refaz o lugar de todos os rostos (dá para desfazer)" onClick={arrumarDeNovo}>
+          <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" disabled={semArrumar !== null} title={semArrumar ?? 'Refaz o lugar de todos os rostos (dá para desfazer)'} onClick={arrumarDeNovo}>
             Arrumar
           </button>
         </div>

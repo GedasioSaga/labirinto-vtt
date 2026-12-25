@@ -4,7 +4,7 @@ import { alternarPasso, caixaNova, comCaixa, comCaixaMudada, comLugares, comRotu
 import type { Ponto } from '../../lib/preparo/posicoesDaTeia'
 import type { CaixaDoFluxo, Fluxo, Verbete } from '../../lib/preparo/tipos'
 import { AvisoDaLista, type Aviso } from '../enciclopedia/pastas/partesDaLista'
-import { andarNoHistorico, fluxoAgora, mudarFluxo, useDesfazerDoFluxo } from '../estado/fluxo'
+import { andarNoHistorico, fecharEmenda, fluxoAgora, mudarFluxo, useDesfazerDoFluxo } from '../estado/fluxo'
 import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
 import type { Vista } from '../parede/controleDaVista'
 import { useCampanhaDaRevelacao } from '../revelar/Revelar'
@@ -67,6 +67,8 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
   const mudar = useCallback((fazer: Parameters<typeof mudarFluxo>[1], junto: string | null = null) => mudarFluxo(sessaoId, fazer, junto), [sessaoId])
   const andar = (para: 'antes' | 'depois') => {
     setEditando(null)
+    // O aviso fala da folha de antes: "caixa apagada" não vale mais com a caixa de volta.
+    setAviso(null)
     andarNoHistorico(sessaoId, para)
   }
   /** L, P ou um número apertados eram as primeiras letras de um nome: a folha volta a como estava antes deles. */
@@ -84,10 +86,14 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
     setParaFocar(null)
   }, [paraFocar])
 
+  /** A folha como estava quando o nome abriu: é a ela que o Esc volta. */
+  const antesDoNome = useRef<Fluxo | null>(null)
   const escolherCaixa = (id: string | null) => setEscolha(id === null ? NADA : { t: 'caixa', id })
   /** `comeco`: a pessoa já começou a digitar, e isso entra no lugar do nome de antes. */
   const abrirNome = (id: string, comeco?: string) => {
     escolherCaixa(id)
+    fecharEmenda(sessaoId)
+    antesDoNome.current = fluxoAgora(sessaoId)
     if (comeco !== undefined) escrever(id, comeco)
     setEditando({ id, como: comeco === undefined ? 'marcado' : 'digitado' })
   }
@@ -140,10 +146,23 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
     })
   }
   const escrever = useCallback((id: string, texto: string) => mudar((atual) => comCaixaMudada(atual, id, { texto }), `nome:${id}`), [mudar])
+  /** Esc não muda nada: o nome volta ao que era ao abrir. */
+  const desistirDoNome = useCallback(
+    (id: string) => {
+      const antes = antesDoNome.current
+      if (antes === null || fluxoAgora(sessaoId) === antes) return
+      andarNoHistorico(sessaoId, 'antes')
+      // A outra janela mexeu na folha no meio da escrita: volta só o nome, e o resto fica.
+      const texto = antes.caixas.find((caixa) => caixa.id === id)?.texto
+      if (texto !== undefined && fluxoAgora(sessaoId)?.caixas.find((caixa) => caixa.id === id)?.texto !== texto) mudar((atual) => comCaixaMudada(atual, id, { texto }))
+    },
+    [sessaoId, mudar],
+  )
   const fecharNome = useCallback(
     (id: string, como: ComoFechou) => {
       setEditando(null)
       if (como === 'fora') return
+      if (como === 'esc') desistirDoNome(id)
       // Nasceu de uma escolha: falta dizer o que o grupo decidiu para chegar aqui.
       const agora = fluxoAgora(sessaoId)
       const chegada = agora?.setas.filter((seta) => seta.para === id) ?? []
@@ -152,8 +171,13 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
       if (como === 'enter' && daEscolha) setEscolha({ t: 'seta', id: unica.id, voltarA: id })
       else setParaFocar(id)
     },
-    [sessaoId],
+    [sessaoId, desistirDoNome],
   )
+  const trocarTipo = (id: string, tipo: TipoDeCaixa) => {
+    const saem = tipo === 'fim' ? fluxo.setas.filter((seta) => seta.de === id).length : 0
+    mudar((atual) => comCaixaMudada(atual, id, { tipo }))
+    if (saem > 0) avisar(`O fim não leva a outra caixa: ${saem === 1 ? 'a seta que saía daqui foi tirada' : `as ${saem} setas que saíam daqui foram tiradas`}.`, () => andar('antes'))
+  }
   const arrumar = () => {
     porta.current?.enquadrar()
     mudar((atual) => comLugares(atual, arrumarFluxo(atual)))
@@ -245,7 +269,7 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
             aoCriarDepois={criarDepois}
             aoPedirLigacao={setLigando}
             aoMarcar={(id) => mudar((atual) => alternarPasso(atual, id))}
-            aoTrocarTipo={(id, tipo) => mudar((atual) => comCaixaMudada(atual, id, { tipo }))}
+            aoTrocarTipo={trocarTipo}
             aoApagar={apagar}
             aoAndarNoHistorico={andar}
           >
@@ -288,6 +312,7 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
                 mudar={mudar}
                 aoFechar={() => setEscolha(NADA)}
                 aoRenomear={() => abrirNome(escolhida.id)}
+                aoTrocarTipo={(tipo) => trocarTipo(escolhida.id, tipo)}
                 aoEscolherSeta={(id) => setEscolha({ t: 'seta', id, voltarA: escolhida.id })}
                 aoCriarDepois={() => criarDepois(escolhida.id, null)}
                 aoLigar={() => setLigando(escolhida.id)}

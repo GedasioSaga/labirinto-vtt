@@ -1,4 +1,4 @@
-import { alternarPasso, comCaixaMudada, ROTULO_DA_CAIXA, TIPOS_DE_CAIXA, type NoJogo } from '../../lib/preparo/fluxo'
+import { alternarPasso, ROTULO_DA_CAIXA, TIPOS_DE_CAIXA, type NoJogo, type TipoDeCaixa } from '../../lib/preparo/fluxo'
 import type { CaixaDoFluxo, Fluxo, Verbete } from '../../lib/preparo/tipos'
 import { CabecaDoPainel } from './CabecaDoPainel'
 import { IconeDaCaixa } from './icones'
@@ -16,6 +16,7 @@ export interface PainelDaCaixaProps {
   mudar: (fazer: (fluxo: Fluxo) => Fluxo, junto?: string | null) => void
   aoFechar: () => void
   aoRenomear: () => void
+  aoTrocarTipo: (tipo: TipoDeCaixa) => void
   aoEscolherSeta: (id: string) => void
   aoCriarDepois: () => void
   aoLigar: () => void
@@ -23,7 +24,7 @@ export interface PainelDaCaixaProps {
 }
 
 /** UMA CAIXA ESCOLHIDA: o tipo, para onde ela leva e o que se faz com ela. O nome se escreve na própria caixa. */
-export function PainelDaCaixa({ sessao, caixa, fluxo, nomes, jogo, editavel, mudar, aoFechar, aoRenomear, aoEscolherSeta, aoCriarDepois, aoLigar, aoApagar }: PainelDaCaixaProps) {
+export function PainelDaCaixa({ sessao, caixa, fluxo, nomes, jogo, editavel, mudar, aoFechar, aoRenomear, aoTrocarTipo, aoEscolherSeta, aoCriarDepois, aoLigar, aoApagar }: PainelDaCaixaProps) {
   const nomeDe = (id: string) => nomes.get(id)?.nome || SEM_NOME
   const passou = jogo.passos.has(caixa.id)
   const saidas = fluxo.setas.filter((seta) => seta.de === caixa.id)
@@ -40,7 +41,7 @@ export function PainelDaCaixa({ sessao, caixa, fluxo, nomes, jogo, editavel, mud
         {editavel && (
           <div className="fx-tipos" role="radiogroup" aria-label="Tipo da caixa">
             {TIPOS_DE_CAIXA.map((tipo, indice) => (
-              <button key={tipo} type="button" role="radio" aria-checked={tipo === caixa.tipo} aria-label={ROTULO_DA_CAIXA[tipo]} title={`${ROTULO_DA_CAIXA[tipo]} (${indice + 1})`} className={`fx-tipos__um fx-tipo--${tipo}`} onClick={() => mudar((atual) => comCaixaMudada(atual, caixa.id, { tipo }))}>
+              <button key={tipo} type="button" role="radio" aria-checked={tipo === caixa.tipo} aria-label={ROTULO_DA_CAIXA[tipo]} title={`${ROTULO_DA_CAIXA[tipo]} (${indice + 1})`} className={`fx-tipos__um fx-tipo--${tipo}`} onClick={() => aoTrocarTipo(tipo)}>
                 <IconeDaCaixa tipo={tipo} />
               </button>
             ))}

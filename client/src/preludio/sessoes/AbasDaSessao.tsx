@@ -31,12 +31,12 @@ export function AbasDaSessao({ sessaoId, aba: abaDeAgora, largo = false }: { ses
   const ir = usePreludio((estado) => estado.ir)
   const ativa = useRef<HTMLButtonElement>(null)
 
-  // Trocou pelo teclado: a aba nova fica com o foco (o quadro que abre não o toma).
+  // Trocou pelo teclado: a aba nova fica com o foco (o quadro que abre não o toma). No palco largo a fileira é a mesma antes e depois da troca.
   useEffect(() => {
     if (!focoFicaFora()) return
     const relogio = setTimeout(() => ativa.current?.focus(), 0)
     return () => clearTimeout(relogio)
-  }, [])
+  }, [aba])
 
   const trocar = (nova: AbaDaSessao) => {
     if (nova !== aba) ir({ secao: 'sessoes', sessaoId, aba: nova })

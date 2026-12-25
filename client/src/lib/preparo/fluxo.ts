@@ -39,10 +39,12 @@ export function comCaixa(fluxo: Fluxo, caixa: CaixaDoFluxo): Fluxo {
   return { ...fluxo, caixas: [...fluxo.caixas, caixa] }
 }
 
-/** Muda uma caixa. Trocar o tipo leva o que ainda cabe nele: o mapa da cena segue no encontro, e não numa pista. */
+/** Muda uma caixa. Trocar o tipo leva o que ainda cabe nele: o mapa da cena segue no encontro, e não numa pista; do fim não sai seta. */
 export function comCaixaMudada(fluxo: Fluxo, id: string, mudanca: Partial<Omit<CaixaDoFluxo, 'id'>>): Fluxo {
+  const saemDele = mudanca.tipo === 'fim' && fluxo.setas.some((seta) => seta.de === id)
   return {
     ...fluxo,
+    ...(saemDele ? { setas: fluxo.setas.filter((seta) => seta.de !== id) } : {}),
     caixas: fluxo.caixas.map((caixa) => {
       if (caixa.id !== id) return caixa
       const { cena, verbetes, ...resto } = { ...caixa, ...mudanca }
@@ -85,7 +87,8 @@ export function semSeta(fluxo: Fluxo, setaId: string): Fluxo {
 /** Sem seta nem passo para caixa que não existe mais, e uma seta só de uma caixa a outra. Já inteiro, volta o mesmo objeto. */
 export function semPontaSolta(fluxo: Fluxo): Fluxo {
   const existe = new Set(fluxo.caixas.map(({ id }) => id))
-  const setas = fluxo.setas.filter(({ id, de, para }) => existe.has(de) && existe.has(para) && fluxo.setas.find((outra) => outra.de === de && outra.para === para)?.id === id)
+  const fins = new Set(fluxo.caixas.flatMap(({ id, tipo }) => (tipo === 'fim' ? [id] : [])))
+  const setas = fluxo.setas.filter(({ id, de, para }) => existe.has(de) && !fins.has(de) && existe.has(para) && fluxo.setas.find((outra) => outra.de === de && outra.para === para)?.id === id)
   const caminho = fluxo.caminho.filter((id) => existe.has(id))
   return setas.length === fluxo.setas.length && caminho.length === fluxo.caminho.length ? fluxo : { ...fluxo, setas, caminho }
 }

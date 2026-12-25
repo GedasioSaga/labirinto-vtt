@@ -39,6 +39,8 @@ export interface PerguntaDaLigacaoProps {
   aoApagar?: () => void
 }
 
+const SEM_TIPO = 'Falta dizer como: conhece, aliado de, mora em…'
+
 export function PerguntaDaLigacao({ pergunta, tipos, bloqueio, aoCriar, aoDispensar, daSeta = false, focar = false, encaixada = false, aoInverter, aoApagar }: PerguntaDaLigacaoProps) {
   const [tipo, setTipo] = useState(pergunta.tipo)
   const [segredo, setSegredo] = useState(pergunta.segredo ?? false)
@@ -51,7 +53,12 @@ export function PerguntaDaLigacao({ pergunta, tipos, bloqueio, aoCriar, aoDispen
   const mudando = aoApagar !== undefined
 
   const criar = async () => {
-    if (limpo === '' || criando) return
+    if (criando) return
+    if (limpo === '') {
+      setErro(SEM_TIPO)
+      campo.current?.focus()
+      return
+    }
     setCriando(true)
     setErro(null)
     const motivo = await aoCriar(limpo, segredo)
@@ -105,7 +112,11 @@ export function PerguntaDaLigacao({ pergunta, tipos, bloqueio, aoCriar, aoDispen
               autoFocus={focar}
               value={tipo}
               maxLength={60}
-              onChange={(evento) => setTipo(evento.target.value)}
+              aria-invalid={erro === SEM_TIPO}
+              onChange={(evento) => {
+                setTipo(evento.target.value)
+                if (erro === SEM_TIPO) setErro(null)
+              }}
             />
             <datalist id={idDaLista}>
               {tipos.map((cada) => (
@@ -139,7 +150,7 @@ export function PerguntaDaLigacao({ pergunta, tipos, bloqueio, aoCriar, aoDispen
             <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" onClick={aoDispensar}>
               {mudando ? 'Cancelar' : 'Agora não'}
             </button>
-            <button type="submit" className="gr-bt gr-bt--p gr-bt--primario" disabled={limpo === '' || criando} aria-busy={criando}>
+            <button type="submit" className="gr-bt gr-bt--p gr-bt--primario" disabled={criando} aria-busy={criando}>
               {mudando ? 'Salvar' : criando ? 'Criando…' : 'Criar ligação'}
             </button>
           </div>

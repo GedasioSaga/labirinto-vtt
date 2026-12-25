@@ -103,3 +103,32 @@ it('com calma, as letras continuam atalhos; clicar de novo na caixa escolhida qu
   digitar('noite no cais', 120, relogio)
   expect(fluxo().caixas.map(({ texto }) => texto)).toEqual(['noite no cais'])
 })
+
+it('Esc devolve o nome que a caixa tinha ao abrir, e o Desfazer continua no passo certo', () => {
+  apertar(corpo())
+  act(() => corpo().focus())
+  const relogio = { agora: 10_000 }
+  const fechar = (key: string) => act(() => void campo()?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })))
+  digitar('lua no cais', 90, relogio)
+  fechar('Enter')
+  digitar('ponte velha', 90, { agora: relogio.agora + 9_000 })
+  expect(fluxo().caixas[0]?.texto).toBe('ponte velha')
+  fechar('Escape')
+  expect(campo()).toBeNull()
+  expect(fluxo().caixas[0]?.texto).toBe('lua no cais')
+  act(() => document.querySelector<HTMLButtonElement>('button[aria-label="Desfazer"]')?.click())
+  expect(fluxo().caixas[0]?.texto).toBe('O cais')
+})
+
+it('virar Fim tira as setas que saíam da caixa e diz quantas; desfazer devolve, e o aviso some', () => {
+  const setas = ['cx-farol', 'cx-molhe'].map((para) => ({ id: `st-${para}`, de: 'cx-cais', para, rotulo: '' }))
+  const tres: Fluxo = { caixas: [...FLUXO.caixas, { id: 'cx-farol', tipo: 'cena', texto: 'O farol', x: 0, y: 184 }, { id: 'cx-molhe', tipo: 'cena', texto: 'O molhe', x: 260, y: 184 }], setas, caminho: [] }
+  act(() => usePreludio.getState().mudarVerbete(ID, (sessao) => comFluxo(sessao, tres)))
+  apertar(corpo())
+  act(() => document.querySelector<HTMLButtonElement>('.fx-tipos__um.fx-tipo--fim')?.click())
+  expect(fluxo().setas).toEqual([])
+  expect(document.body.textContent).toContain('as 2 setas que saíam daqui foram tiradas')
+  act(() => void corpo().dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })))
+  expect(fluxo().setas).toEqual(setas)
+  expect(document.body.textContent).not.toContain('foram tiradas')
+})
