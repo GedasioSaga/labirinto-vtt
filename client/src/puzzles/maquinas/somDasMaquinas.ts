@@ -43,6 +43,17 @@ const batida = (t: number, forca: number, hz = 92): Voz[] => [
   tom(t + 0.004, hz * 6.1, hz * 5.9, 0.16, 0.009 * forca, 'triangle'),
 ]
 
+/** O sino de bronze ou de aço: a nota, os parciais que não casam com ela e a cauda. */
+const sino = (t: number, hz: number, forca: number, cauda = 0.9): Voz[] => [
+  tom(t, hz, hz, cauda, 0.03 * forca), tom(t, hz * 2.76, hz * 2.75, cauda * 0.55, 0.011 * forca), tom(t, hz * 5.4, hz * 5.38, cauda * 0.25, 0.005 * forca), ruido(t, 0.01, 0.03 * forca, 'highpass', 3000),
+]
+
+/** O tubo de órgão: o sopro que abre a nota e o corpo com os harmônicos de um registro aberto, preso até o fim. */
+const tubo = (t: number, hz: number, duracao: number, pico: number): Voz[] => [
+  ruido(t, 0.09, pico * 0.5, 'bandpass', hz * 4, 2, 0.02),
+  ...[1, 2, 3, 4].map((h, i): Voz => ({ ...tom(t + i * 0.012, hz * h, hz * h, duracao, pico / (1 + i * 1.5), i === 0 ? 'triangle' : 'sine', 0.07), sustentar: duracao * 0.6 })),
+]
+
 const dente = (t: number, i: number): Voz[] => [ruido(t, 0.018, 0.026, 'bandpass', i % 2 === 0 ? 1500 : 1180, 3), tom(t, i % 2 === 0 ? 420 : 360, 330, 0.045, 0.008, 'triangle')]
 
 /** O mesmo som, tantos dB mais alto. */
@@ -88,13 +99,63 @@ const PARTITURAS: Readonly<Record<ModeloDeMaquina, readonly Voz[]>> = {
     ...toques(0.5, 1.2, 5, (t) => [ruido(t, 0.09, 0.03, 'bandpass', 380, 1.4, 0.01)]),
     ...batida(2.3, 0.9, 62),
   ],
+  // A lâmpada pega com um sopro, o relógio de peso roda a lente, e a buzina de nevoeiro responde lá fora.
+  farol: [
+    ruido(0.12, 0.35, 0.05, 'bandpass', 900, 0.8, 0.06), ...batida(0.05, 0.4, 130),
+    ...toques(0.3, 2.2, 16, dente),
+    { fonte: 'osc', forma: 'sawtooth', hzIni: 87, hzFim: 82, inicio: 1.1, ataque: 0.25, duracao: 1.35, pico: 0.05, filtro: { tipo: 'lowpass', hz: 330 }, sustentar: 0.7 },
+    { fonte: 'osc', forma: 'sine', hzIni: 174, hzFim: 165, inicio: 1.1, ataque: 0.3, duracao: 1.35, pico: 0.02, sustentar: 0.7 },
+  ],
+  // Relojoaria miúda, e uma nota de caixa de música quando cada planeta chega à seta.
+  planetario: [
+    ...toques(0.1, 1.9, 26, (t, i) => [ruido(t, 0.01, 0.024, 'bandpass', i % 2 === 0 ? 3600 : 2900, 4)]),
+    ...sino(1.62, 1046.5, 0.5, 0.7), ...sino(1.78, 1318.5, 0.5, 0.7), ...sino(1.94, 1568, 0.55, 0.9), tom(1.7, 261.6, 261.6, 0.95, 0.018, 'sine', 0.3),
+  ],
+  // O couro do fole em três bombadas e o acorde que entra torre por torre: dó, sol, mi.
+  orgao: [
+    ...[0, 1, 2].flatMap((i) => [ruido(i * 0.46, 0.38, 0.045, 'lowpass', 420, undefined, 0.12), ruido(0.34 + i * 0.46, 0.05, 0.014, 'bandpass', 1500, 2)]),
+    ...tubo(0.72, 130.8, 1.85, 0.034), ...tubo(1.17, 196, 1.4, 0.026), ...tubo(1.6, 329.6, 0.97, 0.024), ...tubo(1.6, 65.4, 0.97, 0.03),
+  ],
+  // O relé, o motor que sobe de tom, o baque no andar, o sino do piso e a grade que corre.
+  elevador: [
+    ruido(0.02, 0.02, 0.06, 'bandpass', 2100, 2), ...batida(0.04, 0.5, 140),
+    { fonte: 'osc', forma: 'triangle', hzIni: 62, hzFim: 104, inicio: 0.08, ataque: 0.35, duracao: 1.3, pico: 0.045, filtro: { tipo: 'lowpass', hz: 500 }, sustentar: 0.7 },
+    ...sopro(0.1, 1.4, 0.02, 'lowpass', 300), ...toques(0.25, 1.2, 6, (t) => [ruido(t, 0.03, 0.014, 'bandpass', 700, 3)]),
+    ...batida(1.38, 0.8, 78), ...sino(1.42, 1174.7, 0.8, 0.9),
+    ...toques(1.55, 2.2, 14, (t, i) => [ruido(t, 0.02, 0.03, 'bandpass', i % 2 === 0 ? 2400 : 1900, 3)]), ...batida(2.24, 0.45, 160),
+  ],
+  // As duas badaladas do telégrafo, a madeira do leme, o casco que range e o vento que passa.
+  navio: [
+    ...sino(0.05, 988, 0.6, 0.5), ...sino(0.22, 988, 0.6, 0.6),
+    ...toques(0.25, 1.7, 9, (t) => [ruido(t, 0.03, 0.028, 'bandpass', 620, 2.4), tom(t, 170, 120, 0.06, 0.02)]),
+    { fonte: 'osc', forma: 'sawtooth', hzIni: 74, hzFim: 98, inicio: 0.5, ataque: 0.35, duracao: 0.9, pico: 0.02, filtro: { tipo: 'bandpass', hz: 420, q: 6 }, vibrato: { hz: 7, profundidade: 4 } },
+    ...sopro(0.1, 2.3, 0.035, 'lowpass', 520), ...sino(1.95, 659.3, 0.7, 1),
+  ],
+  // A água, as pás que batem e a mó que rala embaixo de tudo.
+  moinho: [
+    ...sopro(0, 2.4, 0.045, 'bandpass', 1100, 0.6), ...sopro(0.6, 1.9, 0.06, 'lowpass', 190),
+    ...toques(0.35, 2.3, 10, (t) => [ruido(t, 0.06, 0.04, 'bandpass', 420, 1.8), tom(t, 118, 84, 0.1, 0.04)]),
+    ...toques(1, 2.3, 12, (t) => [ruido(t, 0.06, 0.012, 'highpass', 3200, undefined, 0.02)]),
+  ],
+  // Um relé para cada coluna do painel e, com o circuito fechado, a campainha de dois sinos.
+  centralTelefonica: [
+    ...[0, 1, 2, 3, 4, 5].flatMap((i) => [ruido(0.15 + i * 0.19, 0.012, 0.05, 'bandpass', 2600, 2), tom(0.155 + i * 0.19, 240, 180, 0.04, 0.022, 'triangle')]),
+    { fonte: 'osc', forma: 'triangle', hzIni: 50, hzFim: 50, inicio: 0.2, ataque: 0.4, duracao: 2.1, pico: 0.012, filtro: { tipo: 'lowpass', hz: 300 } },
+    ...Array.from({ length: 19 }, (_, i) => 1.27 + i * 0.0556).flatMap((t, i): Voz[] => [tom(t, i % 2 === 0 ? 1480 : 1760, i % 2 === 0 ? 1478 : 1758, 0.17, 0.017), tom(t, i % 2 === 0 ? 4080 : 4860, 4000, 0.07, 0.006)]),
+  ],
+  // O sol canta uma quinta, a laje arrasta para baixo e assenta, e a câmara responde uma oitava acima.
+  temploDoSol: [
+    tom(0.08, 293.7, 293.7, 1.4, 0.022, 'sine', 0.4), tom(0.3, 440, 440, 1.3, 0.016, 'sine', 0.4),
+    ...sopro(0.75, 1.75, 0.08, 'lowpass', 170), ...toques(0.85, 2.1, 9, (t) => [ruido(t, 0.08, 0.026, 'bandpass', 340, 1.3, 0.01)]),
+    ...batida(2.28, 1, 55), { ...tom(1.7, 587.3, 587.3, 0.85, 0.016, 'triangle', 0.3), sustentar: 0.3 },
+  ],
 }
 
 /**
  * Quantos dB cada um sobe para ficar no nível do acerto dos outros puzzles: por volta de -32 dB nos 400 ms mais fortes,
  * medido no render offline (24/12/2026). Som novo entra aqui com a medida dele.
  */
-const NIVEL_DB: Readonly<Record<ModeloDeMaquina, number>> = { engrenagens: 11, oficina: 7, caldeiras: 9, disjuntores: 10, portaDeAco: 4.5, comporta: 10, relojoeiro: 12.5, portaDePedra: 8 }
+const NIVEL_DB: Readonly<Record<ModeloDeMaquina, number>> = { engrenagens: 11, oficina: 7, caldeiras: 9, disjuntores: 10, portaDeAco: 4.5, comporta: 10, relojoeiro: 12.5, portaDePedra: 8, farol: 0, planetario: 8, orgao: -3.5, elevador: -1, navio: 9, moinho: 6.5, centralTelefonica: 10, temploDoSol: 5 }
 
 /** O som do visual ao resolver, já no nível. */
 export const receitaDaMaquina = (modelo: ModeloDeMaquina): readonly Voz[] => subir(PARTITURAS[modelo], NIVEL_DB[modelo])

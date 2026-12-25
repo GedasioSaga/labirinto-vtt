@@ -34,6 +34,14 @@ const ONDE_DA_INSCRICAO: Readonly<Record<ModeloDoPuzzle, string>> = {
   comporta: 'na plaqueta do mecanismo',
   relojoeiro: 'na plaqueta do relógio',
   portaDePedra: 'na verga',
+  farol: 'na plaqueta do pedestal',
+  planetario: 'na plaqueta da manivela',
+  orgao: 'na plaqueta do órgão',
+  elevador: 'na plaqueta do comando',
+  navio: 'na plaqueta do telégrafo',
+  moinho: 'na plaqueta da viga',
+  centralTelefonica: 'na plaqueta da campainha',
+  temploDoSol: 'na verga',
 }
 
 const CHAVES_DE_COR: readonly (keyof CoresDoModelo)[] = ['parede', 'chao', 'objeto']

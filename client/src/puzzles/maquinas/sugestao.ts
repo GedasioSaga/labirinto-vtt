@@ -14,7 +14,7 @@ import { puzzleDoModelo } from '../padroes'
 import type { IdDaPecaDesenhada, ModeloDoPuzzle, Puzzle } from '../tipos'
 
 const MODELO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, ModeloDoPuzzle>>> = {
-  engrenagem: 'engrenagens', sucataEngrenagens: 'engrenagens', mostradorDeRelogio: 'engrenagens', elevadorAntigo: 'engrenagens',
+  engrenagem: 'engrenagens', sucataEngrenagens: 'engrenagens', mostradorDeRelogio: 'engrenagens',
   bancadaDeFerramentas: 'oficina', bigorna: 'oficina', fornalha: 'oficina', pedraDeAmolar: 'oficina', mesaDeFerro: 'oficina', mesaDeCalibragem: 'oficina',
   caldeiraAVapor: 'caldeiras', caldeiraColossal: 'caldeiras', bombaDePistao: 'caldeiras', painelDeValvulas: 'caldeiras', feixeDeCanos: 'caldeiras',
   manivelaDeValvula: 'caldeiras', cano: 'caldeiras', prateleiraDeCanos: 'caldeiras', tanqueDeCombustivel: 'caldeiras',
@@ -23,17 +23,32 @@ const MODELO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, ModeloDoPuzzle>>> =
   comporta: 'comporta', ponteLevadica: 'comporta', portaoComGradeLevadica: 'comporta',
   relogioDePe: 'relojoeiro', relogioEmblema: 'relojoeiro', posteComRelogio: 'relojoeiro', mesaDeInstrumentos: 'relojoeiro', escrivaninha: 'relojoeiro',
   tumuloDePedra: 'portaDePedra', portalMagico: 'portaDePedra', arcoDoPortao: 'portaDePedra', estatuaEncapuzada: 'portaDePedra',
+  farol: 'farol',
+  esferaArmilar: 'planetario', telescopio: 'planetario', globoTerrestre: 'planetario',
+  elevadorAntigo: 'elevador',
+  timao: 'navio', bussolaDePedestal: 'navio', bussolaDeEsfera: 'navio', ancora: 'navio',
+  rodaDagua: 'moinho', moDePedra: 'moinho', sacosDeGrao: 'moinho',
+  radioDeCampanha: 'centralTelefonica',
+  relogioDeSol: 'temploDoSol', obelisco: 'temploDoSol',
   altar: 'altar', altarRedondo: 'altar', cofre: 'cofre', fonteDeParede: 'fonte',
 }
 
 /** O nome que o mestre deu à sala, sem acento e em minúsculas. A primeira linha que casar vale. */
 const MODELO_DA_SALA: readonly (readonly [RegExp, ModeloDoPuzzle])[] = [
   [/relojo/, 'relojoeiro'],
+  [/\bfarol\b/, 'farol'],
+  [/observatorio|planetario|astronom|astrolog/, 'planetario'],
+  [/capela|catedral|igreja|coro\b|orgao/, 'orgao'],
+  [/elevador/, 'elevador'],
+  [/navio|barco|timao|conves|ponte de comando|passadico/, 'navio'],
+  [/moinho|moenda/, 'moinho'],
+  [/telefon|telegraf|central de radio|comunicacoes/, 'centralTelefonica'],
+  [/templo do sol|solar\b|piramide/, 'temploDoSol'],
   [/oficina|ferraria|forja|marcenaria/, 'oficina'],
   [/disjuntor|gerador|eletric|energia/, 'disjuntores'],
   [/comporta|represa|eclusa|canal/, 'comporta'],
   [/caldeira|casa de maquinas|bombas?\b|esgoto|encanamento/, 'caldeiras'],
-  [/engrenage|moinho|fabrica|torre do relogio/, 'engrenagens'],
+  [/engrenage|fabrica|torre do relogio/, 'engrenagens'],
   [/bunker|prisao|carceragem|blindad|laboratorio/, 'portaDeAco'],
   [/cripta|tumba|tumulo|catacumba|ruina|templo|mausoleu/, 'portaDePedra'],
 ]

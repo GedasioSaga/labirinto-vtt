@@ -132,9 +132,14 @@ export const REGRAS_DO_PUZZLE: readonly RegraDoPuzzle[] = ['qualquerLugar', 'lug
 /** Os modelos desenhados em SVG (`puzzles/arte/modelos.ts`): as cores e a moldura Porta são deles. */
 export type ModeloDesenhado = 'fonte' | 'porta' | 'cofre' | 'altar'
 /** Os visuais de máquina (24/12/2026, `puzzles/maquinas/`): a arte é uma imagem do estúdio, com partes que se mexem. */
-export type ModeloDeMaquina = 'engrenagens' | 'oficina' | 'caldeiras' | 'disjuntores' | 'portaDeAco' | 'comporta' | 'relojoeiro' | 'portaDePedra'
+export type ModeloDeMaquina =
+  | 'engrenagens' | 'oficina' | 'caldeiras' | 'disjuntores' | 'portaDeAco' | 'comporta' | 'relojoeiro' | 'portaDePedra'
+  | 'farol' | 'planetario' | 'orgao' | 'elevador' | 'navio' | 'moinho' | 'centralTelefonica' | 'temploDoSol'
 export type ModeloDoPuzzle = ModeloDesenhado | ModeloDeMaquina
-export const MODELOS_DE_MAQUINA: readonly ModeloDeMaquina[] = ['engrenagens', 'oficina', 'caldeiras', 'disjuntores', 'portaDeAco', 'comporta', 'relojoeiro', 'portaDePedra']
+export const MODELOS_DE_MAQUINA: readonly ModeloDeMaquina[] = [
+  'engrenagens', 'oficina', 'caldeiras', 'disjuntores', 'portaDeAco', 'comporta', 'relojoeiro', 'portaDePedra',
+  'farol', 'planetario', 'orgao', 'elevador', 'navio', 'moinho', 'centralTelefonica', 'temploDoSol',
+]
 export const MODELOS_DO_PUZZLE: readonly ModeloDoPuzzle[] = ['fonte', 'porta', 'cofre', 'altar', ...MODELOS_DE_MAQUINA]
 export const ehDeMaquina = (modelo: ModeloDoPuzzle): modelo is ModeloDeMaquina => MODELOS_DE_MAQUINA.some((m) => m === modelo)
 
@@ -367,7 +372,7 @@ export const CATEGORIA_DA_PECA_DE_PUZZLE = 'Peça de puzzle'
  * é para sempre: o item do acervo é `item_peca_<id>` e os puzzles gravados
  * apontam para ele.
  */
-export type IdDaPecaDesenhada = IdDaPecaDoV2 | IdDaPecaDeEncaixe | IdDaPecaDeMecanismo | IdDaMetade | IdDaChave
+export type IdDaPecaDesenhada = IdDaPecaDoV2 | IdDaPecaDeEncaixe | IdDaPecaDeMecanismo | IdDaPecaDeMaquina | IdDaMetade | IdDaChave
 
 /** Para que serve a peça: pôr num encaixe, montar um mecanismo, juntar com a outra metade, ou abrir (as chaves). Agrupa a biblioteca. */
 export type TipoDaPecaDesenhada = 'encaixe' | 'mecanismo' | 'metade' | 'chave'
@@ -390,6 +395,33 @@ export type IdDaPecaDeMecanismo =
   | 'mec-fusivel-vidro'
   | 'mec-chave-faca'
   | 'mec-ponte-cobre'
+
+/** As peças do segundo lote dos visuais de máquina (24/12/2026, `puzzles/arte/pecasDeMaquina.ts`): servem em qualquer encaixe. */
+export type IdDaPecaDeMaquina =
+  | 'maq-lente-clara'
+  | 'maq-lente-rubra'
+  | 'maq-lente-ambar'
+  | 'maq-planeta-vermelho'
+  | 'maq-planeta-azul'
+  | 'maq-planeta-anel'
+  | 'maq-boca-estanho'
+  | 'maq-boca-cobre'
+  | 'maq-boca-latao'
+  | 'maq-manipulo'
+  | 'maq-botao-subir'
+  | 'maq-barometro'
+  | 'maq-cronometro'
+  | 'maq-nivel-bolha'
+  | 'maq-roda-madeira'
+  | 'maq-carrete'
+  | 'maq-segurelha'
+  | 'maq-plugue-vermelho'
+  | 'maq-plugue-verde'
+  | 'maq-plugue-azul'
+  | 'maq-plugue-marfim'
+  | 'maq-disco-sol'
+  | 'maq-disco-aguia'
+  | 'maq-disco-chuva'
 
 /** As peças novas para pôr num encaixe (medalhões, joias, engrenagens, olhos, brasões, estatuetas, orbes, máscaras) e as peças inteiras das metades. */
 export type IdDaPecaDeEncaixe =

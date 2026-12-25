@@ -1,11 +1,12 @@
 // OS VISUAIS DE MÁQUINA DOS PUZZLES (24/12/2026), só por cliques, no mestre e na jogadora.
 //
 // 1. O mestre cria um puzzle na página Jogos e marca o gerador no mapa: ele já nasce como Quadro de disjuntores.
-//    No editor, começa de cada um dos 8 modelos e resolve em "Testar como jogador".
+//    No editor, começa de cada modelo e resolve em "Testar como jogador".
 // 2. A Bia, pela LAN de mentira, toca os 8 selos em volta dela, põe as peças da mochila nos encaixes e resolve; o mestre
 //    lê cada um. Os 8 saem do disco sem mudar nada do que já estava salvo.
+// Cada lote de 8 visuais tem o seu par de testes: em volta de uma ficha só cabem 8 selos.
 //
-// COMO RODAR: LAB_FOTOS=<pasta> grava as fotos; LAB_MEDIR=1 cobra o quadro liso (p95) e nenhuma tarefa longa na animação.
+// COMO RODAR: -g "lote 2" roda só um lote; LAB_FOTOS=<pasta> grava as fotos; LAB_MEDIR=1 cobra o quadro liso (p95) e nenhuma tarefa longa na animação.
 import { expect, test, type Page } from '@playwright/test'
 import { idDoItemDaPeca, itemDaPecaDesenhada } from '../src/lib/acervoDeItens'
 import { novoDesafio } from '../src/lib/desafios'
@@ -38,6 +39,9 @@ const CABECA_DO_SELO = 20
 const casa = (coluna: number, linha: number) => ({ x: coluna * GRADE + GRADE / 2, y: linha * GRADE + GRADE / 2 })
 const LARA = casa(8, 5)
 const GERADOR = casa(3, 2)
+/** Os visuais, de 8 em 8, na ordem em que chegaram. */
+const POR_LOTE = 8
+const LOTES = Array.from({ length: Math.ceil(MODELOS_DE_MAQUINA.length / POR_LOTE) }, (_, i) => MODELOS_DE_MAQUINA.slice(i * POR_LOTE, (i + 1) * POR_LOTE))
 /** Os 8 selos, um em cada casa vizinha da ficha. */
 const VIZINHAS = [casa(7, 4), casa(8, 4), casa(9, 4), casa(7, 5), casa(9, 5), casa(7, 6), casa(8, 6), casa(9, 6)]
 
@@ -61,10 +65,10 @@ function mapa(desafios: Desafio[]): MapData {
   }
 }
 
-function disco(desafios: Desafio[]): Record<string, string> {
-  const itens = MODELOS_DE_MAQUINA.flatMap(pecasDe).map((peca, i) => ({ id: `vaga-${i}`, itemId: idDoItemDaPeca(peca), nome: PECAS_DESENHADAS[peca].nome, categoria: CATEGORIA_DA_PECA_DE_PUZZLE }))
+function disco(desafios: Desafio[], modelos: readonly ModeloDeMaquina[]): Record<string, string> {
+  const itens = modelos.flatMap(pecasDe).map((peca, i) => ({ id: `vaga-${i}`, itemId: idDoItemDaPeca(peca), nome: PECAS_DESENHADAS[peca].nome, categoria: CATEGORIA_DA_PECA_DE_PUZZLE }))
   // As peças já estão no Acervo, como ficam depois da primeira vez que o mestre usa cada uma.
-  const noAcervo = [...new Set(MODELOS_DE_MAQUINA.flatMap(pecasDe))].map((peca) => itemDaPecaDesenhada(peca, '', []).item)
+  const noAcervo = [...new Set(modelos.flatMap(pecasDe))].map((peca) => itemDaPecaDesenhada(peca, '', []).item)
   const personagem = { id: PERSONAGEM, tipo: 'jogador', nome: 'Lara', recursos: { hp: 100 }, maximos: { hp: 100 }, mochila: itens }
   const aventura = { version: 1, id: 'adv_maquinas', name: AVENTURA, startSceneId: 's1', scenes: [{ id: 's1', name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens: [personagem] }
   return {
@@ -119,12 +123,12 @@ test.afterEach(async () => {
   await fecharAsJogadoras()
 })
 
-test('o puzzle posto no gerador já nasce como quadro de disjuntores, e o mestre resolve os 8 visuais no teste do editor', async ({ page: mestre }) => {
+for (const [n, modelos] of LOTES.entries()) test(`lote ${n + 1}: o puzzle posto no gerador já nasce como quadro de disjuntores, e o mestre resolve os 8 visuais no teste do editor`, async ({ page: mestre }) => {
   test.setTimeout(480_000)
   mestre.setDefaultTimeout(ESPERA)
   mestre.setDefaultNavigationTimeout(180_000)
   await mestre.setViewportSize({ width: 1440, height: 900 })
-  await mestreAbreAMesa(mestre, { arquivos: disco([]), aventura: AVENTURA, codigo: 'MAQ001', guardaAsGravacoes: true })
+  await mestreAbreAMesa(mestre, { arquivos: disco([], modelos), aventura: AVENTURA, codigo: 'MAQ001', guardaAsGravacoes: true })
   const livro = mestre.getByRole('complementary', { name: 'Livro do mestre' })
   await livro.getByRole('tab', { name: 'Jogos' }).click()
   await livro.getByRole('tab', { name: /^Puzzles/ }).click()
@@ -135,10 +139,10 @@ test('o puzzle posto no gerador já nasce como quadro de disjuntores, e o mestre
   await expect(livro.getByText(NOME_DO_MODELO.disjuntores, { exact: true }).first(), 'posto no gerador, o puzzle deveria nascer como o quadro').toBeVisible({ timeout: ESPERA })
   await mestre.getByRole('button', { name: 'Abrir editor' }).click()
   const reacao = relogioDeGente(2412)
-  for (const modelo of MODELOS_DE_MAQUINA) {
+  for (const [i, modelo] of modelos.entries()) {
     await mestre.getByRole('button', { name: `Começar do modelo ${NOME_DO_MODELO[modelo]}`, exact: true }).click()
     await expect(mestre.locator(`.pze .qpz[data-maquina="${modelo}"]`).first()).toBeVisible({ timeout: ESPERA })
-    if (FOTOS !== '' && modelo === 'engrenagens') await mestre.screenshot({ path: `${FOTOS}/mestre-editor.png` })
+    if (FOTOS !== '' && i === 0) await mestre.screenshot({ path: `${FOTOS}/mestre-editor-lote-${n + 1}.png` })
     await mestre.getByRole('button', { name: 'Testar como jogador' }).click()
     await resolver(mestre, modelo, reacao, 'mestre')
     await mestre.locator('.tpz-cartao').getByRole('button', { name: 'Voltar ao editor' }).click()
@@ -146,12 +150,12 @@ test('o puzzle posto no gerador já nasce como quadro de disjuntores, e o mestre
   }
 })
 
-test('a Bia resolve os 8 visuais pela LAN, e o mestre lê cada um', async ({ page: mestre, browser, baseURL }) => {
+for (const [n, modelos] of LOTES.entries()) test(`lote ${n + 1}: a Bia resolve os 8 visuais pela LAN, e o mestre lê cada um`, async ({ page: mestre, browser, baseURL }) => {
   test.setTimeout(480_000)
   mestre.setDefaultTimeout(ESPERA)
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
-  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(MODELOS_DE_MAQUINA.map(desafioDe)), aventura: AVENTURA, codigo: 'MAQ002', guardaAsGravacoes: false })
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(modelos.map(desafioDe), modelos), aventura: AVENTURA, codigo: 'MAQ002', guardaAsGravacoes: false })
   const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: 'Bia', viewport: { width: 1280, height: 800 }, espera: 60_000 })
   bia.setDefaultTimeout(ESPERA)
   await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain('Bia')
@@ -161,7 +165,7 @@ test('a Bia resolve os 8 visuais pela LAN, e o mestre lê cada um', async ({ pag
   if (await fecharPainel.isVisible().catch(() => false)) await fecharPainel.click()
   await bia.waitForTimeout(1200)
   const reacao = relogioDeGente(1224)
-  for (const [i, modelo] of MODELOS_DE_MAQUINA.entries()) {
+  for (const [i, modelo] of modelos.entries()) {
     const selo = await naTela(bia, VIZINHAS[i].x, VIZINHAS[i].y - CABECA_DO_SELO)
     await bia.mouse.click(selo.x, selo.y)
     await bia.getByRole('button', { name: /^Examinar/ }).click()

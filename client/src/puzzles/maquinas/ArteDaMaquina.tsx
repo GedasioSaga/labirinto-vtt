@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react'
+import { classes } from '../../lib/primitivosDaTela'
 import type { ModeloDeMaquina } from '../tipos'
 import { urlDaMaquina } from './imagens'
-import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, medidaDaParte, VISUAL_DA_MAQUINA, type ParteDaMaquina } from './maquinas'
+import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, medidaDaParte, VISUAL_DA_MAQUINA, type ParteDaMaquina, type QuedaDaMaquina } from './maquinas'
 import { useImagensDaMaquina } from './useImagensDaMaquina'
 import './curvas.css'
 import './maquinas.css'
@@ -25,6 +26,7 @@ const LARGURA_DA_LETRA = 0.56
 
 function movimentoDaParte(parte: ParteDaMaquina): EstiloComVariaveis {
   return {
+    ...(parte.de === undefined ? undefined : { '--qmq-de': parte.de }),
     '--qmq-vai': parte.vai ?? 'none',
     '--qmq-fim': parte.para ?? parte.vai ?? 'none',
     '--qmq-curva': `var(--qmq-curva-${parte.curva ?? 'trem'})`,
@@ -44,7 +46,7 @@ function Parte({ modelo, parte }: { modelo: ModeloDeMaquina; parte: ParteDaMaqui
       src={src}
       alt=""
       draggable={false}
-      className={parte.acende === true ? 'qmq-parte qmq-parte--acende' : 'qmq-parte'}
+      className={classes('qmq-parte', parte.acende === true && 'qmq-parte--acende', parte.soma === true && 'qmq-parte--soma')}
       data-parte={parte.id}
       style={{
         left: emX(x - vx, vl),
@@ -74,8 +76,9 @@ export function ArteDaMaquina({ modelo, inscricao }: { modelo: ModeloDeMaquina; 
   const arte = (
     <div className={chegada === null || semBase ? 'qpz__arte qmq is-carregando' : 'qpz__arte qmq'} data-maquina={modelo} aria-hidden="true">
       <img className="qmq-base" src={urlDaMaquina(modelo, 'base') ?? undefined} alt="" draggable={false} fetchPriority="high" />
-      {modelo === 'comporta' && <Agua src={urlDaMaquina('comporta', 'agua')} vao={visual.partes[0]?.vao} />}
+      {visual.quedas?.map((queda) => queda.naFrente !== true && <Queda key={queda.id} modelo={modelo} queda={queda} />)}
       {visual.partes.map((parte) => chegada?.falharam.has(parte.id) !== true && <Parte key={parte.id} modelo={modelo} parte={parte} />)}
+      {visual.quedas?.map((queda) => queda.naFrente === true && <Queda key={queda.id} modelo={modelo} queda={queda} />)}
       {visual.luzes.map((luz, i) => (
         <span
           key={i}
@@ -101,6 +104,24 @@ export function ArteDaMaquina({ modelo, inscricao }: { modelo: ModeloDeMaquina; 
   )
 }
 
+/** O que a máquina solta (a água, a farinha): uma folha de riscos que cai sem emenda dentro do vão. */
+function Queda({ modelo, queda }: { modelo: ModeloDeMaquina; queda: QuedaDaMaquina }) {
+  const src = urlDaMaquina(modelo, queda.id)
+  if (src === null) return null
+  const [x, y, largura, altura] = queda.vao
+  const { atrasoMs, passoMs, voltas } = queda
+  const ritmo: EstiloComVariaveis = {
+    ...(atrasoMs === undefined ? undefined : { '--qmq-queda-atraso': `${atrasoMs}ms` }),
+    ...(passoMs === undefined ? undefined : { '--qmq-queda-passo': `${passoMs}ms` }),
+    ...(voltas === undefined ? undefined : { '--qmq-queda-voltas': `${voltas}` }),
+  }
+  return (
+    <span className="qmq-vao qmq-agua" style={{ left: emX(x), top: emY(y), width: emX(largura), height: emY(altura), ...ritmo }}>
+      <span className="qmq-agua__queda" style={{ backgroundImage: `url(${src})` }} />
+    </span>
+  )
+}
+
 /**
  * A luz do fim, por cima dos encaixes: as peças que os jogadores puseram se acendem junto com a sala. Em faixas, cada
  * pedaço mostra só a sua parte da mesma imagem.
@@ -117,16 +138,5 @@ export function LuzDoFimDaMaquina({ modelo }: { modelo: ModeloDeMaquina }) {
         return <span key={faixa.ate} className="qmq-fim__faixa" style={{ backgroundImage: `url(${src})`, clipPath: faixas.length === 1 ? undefined : `inset(0 ${emX(LARGURA_DO_QUADRO - faixa.ate)} 0 ${emX(de)})`, animationDelay: `${faixa.atrasoMs}ms`, animationDuration: `${fim.duraMs}ms` }} />
       })}
     </div>
-  )
-}
-
-/** A água que a comporta solta: uma folha de riscos que cai sem emenda atrás da grade, dentro do vão. */
-function Agua({ src, vao }: { src: string | null; vao: ParteDaMaquina['vao'] }) {
-  if (src === null || vao === undefined) return null
-  const [x, y, largura, altura] = vao
-  return (
-    <span className="qmq-vao qmq-agua" style={{ left: emX(x), top: emY(y), width: emX(largura), height: emY(altura) }}>
-      <span className="qmq-agua__queda" style={{ backgroundImage: `url(${src})` }} />
-    </span>
   )
 }

@@ -25,18 +25,24 @@ Não tem fim: sai um lote, começa outro, até ele mandar parar.
 
 Máquina de engrenagens, bancada de oficina, casa de máquinas, quadro de disjuntores, porta de aço, comporta, mesa de relojoeiro e porta de pedra.
 
-## Lote 2: lugares que ainda não têm nenhum
+## Lote 2: pronto, espera o sim ou não do dono
 
-| # | Visual | O que falta encaixar | Ao resolver |
-|---|---|---|---|
-| 9 | Farol | As lentes de vidro em volta da lâmpada | A lâmpada acende e o facho dá a volta na sala |
-| 10 | Planetário de mesa | Os planetas nos braços de latão | As órbitas giram, cada uma no seu passo |
-| 11 | Órgão de tubos | Os tubos que faltam na fachada | O fole enche e os tubos soam um a um |
-| 12 | Elevador de grade | As peças da caixa de comando | O contrapeso desce, o ponteiro anda e a grade abre |
-| 13 | Cabine do navio | Os instrumentos do painel | A bússola acha o norte e o timão gira |
-| 14 | Moinho | As peças do eixo da mó | A roda de água gira, a mó roda e a farinha cai |
-| 15 | Central telefônica | Os plugues nos fios certos | As lâmpadas acendem em fila e a campainha toca |
-| 16 | Parede do templo do sol | Os discos de pedra e ouro | O raio de sol bate nos discos e a parede desce |
+| # | Visual | O que se encaixa | Ao resolver | Referência |
+|---|---|---|---|---|
+| 9 | Farol | Três lentes de vidro nos olhos da lente grande | O relógio de peso roda, a lâmpada acende por dentro do vidro e o facho varre a noite | [lente de Fresnel, NPS](https://www.nps.gov/caha/learn/historyculture/fresnellens.htm), [Wikipedia](https://en.wikipedia.org/wiki/Fresnel_lens) |
+| 10 | Planetário de mesa | Os planetas nos braços de latão | A manivela roda os braços, cada um no seu passo, até os três pararem na seta; o sol acende | [orrery](https://en.wikipedia.org/wiki/Orrery), [um de madeira, peça por peça](https://www.instructables.com/Wooden-Orrery) |
+| 11 | Órgão de tubos | As bocas dos três tubos grandes | O fole enche em três bombadas, as torres acendem uma a uma e a rosácea se ilumina | [tubos](https://en.wikipedia.org/wiki/Organ_pipe), [mecanismo](https://www.yamaha.com/en/musical_instrument_guide/pipeorgan/mechanism/mechanism003.html), [glossário](https://www.ibiblio.org/pipeorgan/Pages/Glossary.html) |
+| 12 | Elevador de grade | O manípulo, o botão de subir e a engrenagem na caixa de comando | O contrapeso desce, a cabina chega acesa, o ponteiro vai ao 5 e a grade corre | [portas de elevador](https://elevatorworld.com/blog/the-lost-art-of-elevator-doors/), [grade pantográfica, patente](https://patents.google.com/patent/US826821A/en), [mostrador de andares](https://www.chairish.com/product/7834795/1910s-large-cast-iron-elevator-floor-indicator-dial) |
+| 13 | Cabine do navio | Barômetro, cronômetro e nível de bolha | O telégrafo pede força, o timão corre, a bússola acha o norte, o mar nivela e amanhece | [timão](https://en.wikipedia.org/wiki/Ship%27s_wheel), [telégrafo de máquinas](https://www.marineinsight.com/marine-navigation/the-basics-of-engine-order-telegraph/), [uma ponte de comando](https://en.wikipedia.org/wiki/Titanic_navigation_bridge) |
+| 14 | Moinho | A roda, a segurelha e o carrete no eixo da mó | A água gira a roda, a roda move o pinhão, o eixo leva o giro à mó e a farinha enche o saco | [maquinaria de um moinho](https://www.cobhammill.org.uk/mill-machinery/), [glossário](https://en.wikipedia.org/wiki/Glossary_of_mill_machinery), [moinho de água](https://norfolkmills.co.uk/watermill-machinery.html) |
+| 15 | Central telefônica | Quatro plugues nas ligações | As lâmpadas acendem coluna por coluna e fecham o circuito da campainha | [mesa telefônica](https://en.wikipedia.org/wiki/Telephone_switchboard), [uma mesa manual](https://artsandculture.google.com/asset/l-m-ericsson-ob-2600-manual-switchboard-l-m-ericsson/NgGQRaseAplynQ) |
+| 16 | Parede do templo do sol | Os discos de pedra e ouro | O raio de sol entra pela fresta e bate no disco; a laje desce e mostra a câmara de ouro | [o sol dentro de um templo](https://english.ahram.org.eg/News/580544.aspx), [o alinhamento](https://greekreporter.com/2026/10/23/rare-solar-event-ramses-ii-temple-egypt/), [Coricancha](https://www.worldhistory.org/Coricancha/) |
+
+As referências servem para a ideia e a medida; a arte é própria. O que o lote 2 acrescentou ao programa e vale para os próximos:
+
+- **Luz do fim** (`fim` em `maquinas.ts`): o estúdio faz o quadro apagado e o aceso, e `pos.py` tira a diferença numa imagem só de luz, somada por cima. É o que faz o final ser visto de longe. Onde há placa ou peça, `poupar` segura a luz para o texto não sumir.
+- **Sombra da parte que gira**: ponteiro, agulha e alavanca saem com `sombra=False`. Com a sombra pintada na base, fica um segundo ponteiro no lugar antigo.
+- **Nível do som** (`NIVEL_DB` em `somDasMaquinas.ts`): todo som novo é medido e entra no nível do acerto dos outros puzzles.
 
 ## Lote 3: ideias guardadas
 

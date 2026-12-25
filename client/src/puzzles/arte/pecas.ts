@@ -13,10 +13,11 @@
  * Puro: sem React, sem disco. Arte do app, nunca texto de usuário: pode ir
  * para `src` de `<img>` como dado SVG.
  */
-import type { IdDaChave, IdDaMetade, IdDaPecaDeEncaixe, IdDaPecaDeMecanismo, IdDaPecaDesenhada, TipoDaPecaDesenhada } from '../tipos'
+import type { IdDaChave, IdDaMetade, IdDaPecaDeEncaixe, IdDaPecaDeMaquina, IdDaPecaDeMecanismo, IdDaPecaDesenhada, TipoDaPecaDesenhada } from '../tipos'
 import { ARTE_DAS_CHAVES } from './chaves'
 import { ARTE_DAS_METADES, PARES_DE_METADES } from './metades'
 import { ARTE_DAS_PECAS_DE_ENCAIXE } from './pecasDeEncaixe'
+import { ARTE_DAS_PECAS_DE_MAQUINA } from './pecasDeMaquina'
 import { ARTE_DAS_PECAS_DE_MECANISMO } from './pecasDeMecanismo'
 import { BASE_DO_MEDALHAO, COR_DO_VAO, engrenagem, escudo, joia } from './tracos'
 
@@ -46,6 +47,7 @@ export const IDS_DAS_PECAS_DO_TIPO: Readonly<Record<TipoDaPecaDesenhada, readonl
     'med-sapo',
     'med-junco',
     ...idsDe<IdDaPecaDeEncaixe>(ARTE_DAS_PECAS_DE_ENCAIXE),
+    ...idsDe<IdDaPecaDeMaquina>(ARTE_DAS_PECAS_DE_MAQUINA),
   ],
   mecanismo: idsDe<IdDaPecaDeMecanismo>(ARTE_DAS_PECAS_DE_MECANISMO),
   metade: PARES_DE_METADES.flatMap((par): IdDaMetade[] => [...par.metades]),
@@ -117,6 +119,7 @@ export const ARTE_DAS_PECAS: Readonly<Record<IdDaPecaDesenhada, string>> = {
     '<ellipse cx="20.9" cy="14.6" rx="1.8" ry="4" fill="#5e4a26" transform="rotate(12 20.9 14.6)"/><ellipse cx="24" cy="11.4" rx="1.8" ry="4" fill="#5e4a26"/><ellipse cx="27.1" cy="14.6" rx="1.8" ry="4" fill="#5e4a26" transform="rotate(-12 27.1 14.6)"/>',
   ...ARTE_DAS_PECAS_DE_ENCAIXE,
   ...ARTE_DAS_PECAS_DE_MECANISMO,
+  ...ARTE_DAS_PECAS_DE_MAQUINA,
   ...ARTE_DAS_METADES,
   ...ARTE_DAS_CHAVES,
 }

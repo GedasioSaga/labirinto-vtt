@@ -10,17 +10,23 @@
  */
 import type { ModeloDeMaquina } from '../tipos'
 import medidas from './medidas.json'
+import { SEGUNDO_LOTE } from './segundoLote'
 
 /** O quadro das medidas: 1600 x 1000 px. */
 export const LARGURA_DO_QUADRO = 1600
 export const ALTURA_DO_QUADRO = 1000
 
 /** As curvas simuladas no Godot (`curvas.css`): o movimento de cada tipo de peça. */
-export type CurvaDaMaquina = 'trem' | 'agulha' | 'ferrolho' | 'chave' | 'cremalheira' | 'balanco' | 'pedra'
+export type CurvaDaMaquina = 'trem' | 'agulha' | 'ferrolho' | 'chave' | 'cremalheira' | 'balanco' | 'pedra' | 'leme' | 'prumo' | 'cabina' | 'fole' | 'facho' | 'sino' | 'roda'
+
+/** Um vão do quadro: x, y, largura e altura em px. */
+export type VaoDaMaquina = readonly [x: number, y: number, largura: number, altura: number]
 
 export interface ParteDaMaquina {
   /** O nome da imagem na pasta do modelo. */
   id: string
+  /** Onde ela espera, em CSS. Ausente = no lugar em que foi pintada; o fole, por exemplo, foi pintado cheio e espera murcho. */
+  de?: string
   /** Para onde a parte vai ao resolver, em CSS (`rotate(...)`, `translate(...)`). Ausente = parada, por cima das outras. */
   vai?: string
   /** Onde ela fica depois. Ausente = no fim do caminho; o balanço volta para o meio. */
@@ -29,18 +35,24 @@ export interface ParteDaMaquina {
   duraMs?: number
   atrasoMs?: number
   /** Só se vê dentro deste vão (x, y, largura, altura em px do quadro): a folha da comporta some atrás da verga. */
-  vao?: readonly [number, number, number, number]
+  vao?: VaoDaMaquina
   /** Aparece aos poucos em vez de se mover (a luz nos sulcos). */
   acende?: true
+  /** É luz: soma-se ao que está atrás em vez de cobrir (o facho, o raio de sol), e só existe depois de resolver. */
+  soma?: true
 }
 
-/** Um clarão que acende ao resolver: o centro e o raio em px do quadro. */
-export interface LuzDaMaquina {
-  x: number
-  y: number
-  raio: number
-  cor: string
-  atrasoMs: number
+/** O que cai sem parar depois de resolver, atrás do vão: a água da comporta, a farinha do moinho. */
+export interface QuedaDaMaquina {
+  /** O nome da imagem na pasta do modelo: riscos que emendam em cima e embaixo. */
+  id: string
+  vao: VaoDaMaquina
+  /** Por cima das partes, e não atrás delas. */
+  naFrente?: true
+  /** Quando começa e o tempo de uma altura do vão. Ausentes = os da comporta. */
+  atrasoMs?: number
+  passoMs?: number
+  voltas?: number
 }
 
 /**
@@ -53,9 +65,28 @@ export interface LuzDoFim {
   faixas?: readonly { ate: number; atrasoMs: number }[]
 }
 
+/** As peças que os jogadores puseram andam em volta de um centro, uma por encaixe (os planetas da mesa). */
+export interface VoltaDasPecas {
+  cx: number
+  cy: number
+  graus: readonly number[]
+  curva: CurvaDaMaquina
+  duraMs: number
+}
+
+/** Um clarão que acende ao resolver: o centro e o raio em px do quadro. */
+export interface LuzDaMaquina {
+  x: number
+  y: number
+  raio: number
+  cor: string
+  atrasoMs: number
+}
+
 export interface VisualDaMaquina {
   partes: readonly ParteDaMaquina[]
   luzes: readonly LuzDaMaquina[]
+  quedas?: readonly QuedaDaMaquina[]
   fim?: LuzDoFim
   /** O centro da placa em que o texto do mestre é gravado, a largura útil e a letra maior que cabe nela. */
   inscricao: { x: number; y: number; largura: number; letra: number; cor: string; brilho: string }
@@ -63,9 +94,10 @@ export interface VisualDaMaquina {
   esperaMs: number
   /** As peças postas giram junto (as rodas do trem), em graus, uma por encaixe e alternando o sentido. */
   giraAsPecas?: { graus: number; curva: CurvaDaMaquina; duraMs: number }
+  voltaDasPecas?: VoltaDasPecas
 }
 
-const NO_LATAO = { cor: '#fff1c9', brilho: 'rgba(24, 14, 2, 0.9)' }
+export const NO_LATAO = { cor: '#fff1c9', brilho: 'rgba(24, 14, 2, 0.9)' }
 
 export const VISUAL_DA_MAQUINA: Readonly<Record<ModeloDeMaquina, VisualDaMaquina>> = {
   // A volta de cada roda sai do número de dentes: 24, 20, 14 e 12 casando com as peças postas.
@@ -131,6 +163,7 @@ export const VISUAL_DA_MAQUINA: Readonly<Record<ModeloDeMaquina, VisualDaMaquina
       { id: 'roda', vai: 'rotate(270deg)', curva: 'cremalheira', duraMs: 2200 },
     ],
     luzes: [],
+    quedas: [{ id: 'agua', vao: [230, 196, 562, 760] }],
     inscricao: { x: 1205, y: 755, largura: 270, letra: 31, ...NO_LATAO },
     esperaMs: 2450,
   },
@@ -155,6 +188,7 @@ export const VISUAL_DA_MAQUINA: Readonly<Record<ModeloDeMaquina, VisualDaMaquina
     inscricao: { x: 800, y: 40, largura: 560, letra: 38, cor: '#f6ecd2', brilho: 'rgba(20, 16, 8, 0.85)' },
     esperaMs: 2450,
   },
+  ...SEGUNDO_LOTE,
 }
 
 /** O lugar de cada imagem no quadro: x, y, largura e altura do recorte e o centro de giro, em px. */
@@ -169,7 +203,7 @@ export function medidaDaParte(modelo: ModeloDeMaquina, id: string): MedidaDaPart
 
 /** O último instante em que algo ainda se mexe: a espera do cartão cobre todos. */
 export function fimDoMovimentoMs(modelo: ModeloDeMaquina): number {
-  const { partes, luzes, giraAsPecas, fim } = VISUAL_DA_MAQUINA[modelo]
+  const { partes, luzes, giraAsPecas, voltaDasPecas, fim } = VISUAL_DA_MAQUINA[modelo]
   const luzDoFim = fim === undefined ? 0 : Math.max(fim.atrasoMs, ...(fim.faixas ?? []).map((f) => f.atrasoMs)) + fim.duraMs
-  return Math.max(...partes.map((p) => (p.atrasoMs ?? 0) + (p.duraMs ?? 0)), ...luzes.map((l) => l.atrasoMs + 300), giraAsPecas?.duraMs ?? 0, luzDoFim)
+  return Math.max(...partes.map((p) => (p.atrasoMs ?? 0) + (p.duraMs ?? 0)), ...luzes.map((l) => l.atrasoMs + 300), giraAsPecas?.duraMs ?? 0, voltaDasPecas?.duraMs ?? 0, luzDoFim)
 }

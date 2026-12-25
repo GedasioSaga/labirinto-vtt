@@ -52,7 +52,8 @@ import { TelaDoPuzzle } from '../TelaDoPuzzle'
  *   ?puzzle=liquidos (jarras de 3 e 5, medir 4 L) | liquidosCores (o laranja 2:1) | liquidosReceita (erva e enxofre, ferro)
  *   ?puzzle=coop (dois pontos, a Lara na Cripta) | coopTres (três pontos, ferro); &ponto=2 põe a Lara no ponto 2
  *   ?puzzle=camadas (o farol em vidro, 3 lâminas que giram) | camadasPapel (a rosa, 4, giro e ordem) | camadasFerro (o código K7X2, só a ordem)
- *   ?puzzle=engrenagens | oficina | caldeiras | disjuntores | portaDeAco | comporta | relojoeiro | portaDePedra (os visuais de máquina)
+ *   ?puzzle=engrenagens | oficina | caldeiras | disjuntores | portaDeAco | comporta | relojoeiro | portaDePedra
+ *           | farol | planetario | orgao | elevador | navio | moinho | centralTelefonica | temploDoSol (os visuais de máquina)
  *   ?desfecho=texto | cena   (troca o modo do desfecho do puzzle escolhido)
  *   window.__vitrinePuzzle.estado()  o progresso, a mochila e os PV de agora
  */

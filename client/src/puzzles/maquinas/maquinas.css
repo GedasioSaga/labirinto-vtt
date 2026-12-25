@@ -98,7 +98,7 @@
 
 @keyframes qmq-vai {
   from {
-    transform: none;
+    transform: var(--qmq-de, none);
   }
   to {
     transform: var(--qmq-vai);
@@ -112,6 +112,20 @@
   to {
     opacity: 1;
   }
+}
+
+/* Antes de resolver, cada parte no lugar em que espera. */
+.qmq-parte {
+  transform: var(--qmq-de, none);
+}
+
+.qmq-parte--soma {
+  mix-blend-mode: screen;
+  visibility: hidden;
+}
+
+.qpz.is-resolvido .qmq-parte--soma {
+  visibility: visible;
 }
 
 .qpz.is-resolvido .qmq-parte {
@@ -133,7 +147,7 @@
 }
 
 .qpz.is-abrindo .qmq-parte--acende {
-  animation: qmq-acende var(--qmq-dura) cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: qmq-acende var(--qmq-dura) cubic-bezier(0.23, 1, 0.32, 1) var(--qmq-atraso) both;
 }
 
 .qpz.is-abrindo .qmq-fim__faixa {
@@ -157,6 +171,41 @@
   animation: qmq-vai var(--qmq-peca-dura, 0ms) var(--qmq-peca-curva, linear) both;
 }
 
+/* Os planetas da mesa: cada peça anda em volta do centro com o seu braço, sem tombar. */
+.qpz.is-resolvido[data-maquina] .qpz-encaixe.is-em-volta {
+  rotate: var(--qmq-volta);
+}
+
+.qpz.is-resolvido[data-maquina] .qpz-encaixe.is-em-volta .qpz-encaixe__peca {
+  rotate: calc(var(--qmq-volta) * -1);
+}
+
+.qpz.is-abrindo[data-maquina] .qpz-encaixe.is-em-volta {
+  animation: qmq-volta var(--qmq-volta-dura) var(--qmq-volta-curva) both;
+}
+
+.qpz.is-abrindo[data-maquina] .qpz-encaixe.is-em-volta .qpz-encaixe__peca {
+  animation: qmq-em-pe var(--qmq-volta-dura) var(--qmq-volta-curva) both;
+}
+
+@keyframes qmq-volta {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: var(--qmq-volta);
+  }
+}
+
+@keyframes qmq-em-pe {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: calc(var(--qmq-volta) * -1);
+  }
+}
+
 /* A água atrás da comporta: a folha de riscos tem duas alturas do vão e cai uma delas, sem emenda. */
 .qmq-agua {
   opacity: 0;
@@ -176,11 +225,11 @@
 }
 
 .qpz.is-abrindo .qmq-agua {
-  animation: qmq-acende 700ms 500ms ease-out both;
+  animation: qmq-acende 700ms var(--qmq-queda-atraso, 500ms) ease-out both;
 }
 
 .qpz.is-abrindo .qmq-agua__queda {
-  animation: qmq-cai 640ms linear 5;
+  animation: qmq-cai var(--qmq-queda-passo, 640ms) linear var(--qmq-queda-voltas, 5);
 }
 
 @keyframes qmq-cai {
@@ -193,11 +242,18 @@
 @media (prefers-reduced-motion: reduce) {
   .qpz.is-abrindo .qmq-parte,
   .qpz.is-abrindo .qmq-agua__queda,
-  .qpz.is-abrindo[data-maquina] .qpz-encaixe:nth-of-type(n) .qpz-encaixe__peca {
+  .qpz.is-abrindo[data-maquina] .qpz-encaixe:nth-of-type(n) .qpz-encaixe__peca,
+  .qpz.is-abrindo[data-maquina] .qpz-encaixe.is-em-volta,
+  .qpz.is-abrindo[data-maquina] .qpz-encaixe.is-em-volta .qpz-encaixe__peca {
     animation: none;
   }
 
+  .qpz.is-abrindo .qmq-fim__faixa {
+    animation: qmq-acende 240ms ease both !important;
+  }
+
   .qpz.is-abrindo .qmq-parte--acende,
+  .qpz.is-abrindo .qmq-parte--soma,
   .qpz.is-abrindo .qmq-luz,
   .qpz.is-abrindo .qmq-agua {
     animation: qmq-acende 240ms ease both;

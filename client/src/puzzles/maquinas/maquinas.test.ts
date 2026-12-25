@@ -7,7 +7,7 @@ import type { TipoMobilia } from '../../lib/mobilia/tipos'
 import type { MapData, Prop } from '../../types/map'
 import { puzzleDoModelo } from '../padroes'
 import { MODELOS_DE_MAQUINA } from '../tipos'
-import { urlDaMaquina, urlDaMiniatura } from './imagens'
+import { imagensDoVisual, urlDaMaquina, urlDaMiniatura } from './imagens'
 import { fimDoMovimentoMs, medidaDaParte, VISUAL_DA_MAQUINA } from './maquinas'
 import { minigameDoLugar } from './sugestao'
 
@@ -22,11 +22,8 @@ const sala = (id: string, name: string, x: number): MapData['regions'][number] =
 describe('os visuais de máquina', () => {
   it.each(MODELOS_DE_MAQUINA)('%s: toda parte tem a imagem e a medida do estúdio, e tudo para antes do cartão', (modelo) => {
     const visual = VISUAL_DA_MAQUINA[modelo]
-    for (const id of [...visual.partes.map((parte) => parte.id), 'bocal-redondo', 'bocal-quadrado']) {
-      expect(urlDaMaquina(modelo, id), `imagem de ${id}`).not.toBeNull()
-      expect(medidaDaParte(modelo, id), `medida de ${id}`).not.toBeNull()
-    }
-    expect(urlDaMaquina(modelo, 'base')).not.toBeNull()
+    for (const id of imagensDoVisual(modelo)) expect(urlDaMaquina(modelo, id), `imagem de ${id}`).not.toBeNull()
+    for (const id of [...visual.partes.map((parte) => parte.id), 'bocal-redondo', 'bocal-quadrado']) expect(medidaDaParte(modelo, id), `medida de ${id}`).not.toBeNull()
     expect(urlDaMiniatura(modelo)).not.toBeNull()
     expect(fimDoMovimentoMs(modelo)).toBeLessThanOrEqual(visual.esperaMs)
     expect(visual.esperaMs).toBeLessThanOrEqual(TETO_DO_MOVIMENTO_MS)
@@ -41,7 +38,7 @@ describe('com o movimento reduzido', () => {
 
   it('nada anda: a regra que para cada peça pesa tanto quanto a que a move', () => {
     const paradas = regras(reduzido, 'none')
-    const moventes = regras(comum, 'qmq-(?:vai|cai)')
+    const moventes = regras(comum, 'qmq-(?:vai|cai|volta|em-pe)')
     expect(moventes.length).toBeGreaterThan(3)
     for (const seletor of moventes) {
       const alvo = seletor.split(' ').at(-1)
@@ -51,7 +48,7 @@ describe('com o movimento reduzido', () => {
 })
 
 describe('o visual que combina com o lugar', () => {
-  const mapa: MapData = { ...createEmptyMap('m', 'Teste', 40, 20, 50), props: [objeto('g', 'gerador', 100), objeto('b', 'barril', 700)], regions: [sala('s1', 'Cripta do Norte', 1000)] }
+  const mapa: MapData = { ...createEmptyMap('m', 'Teste', 60, 20, 50), props: [objeto('g', 'gerador', 100), objeto('b', 'barril', 700), objeto('e', 'elevadorAntigo', 1700)], regions: [sala('s1', 'Cripta do Norte', 1000), sala('s2', 'Moinho do vale', 2200)] }
   const visualEm = (lugar: Parameters<typeof minigameDoLugar>[2], desafio = novoDesafio('d1', 'puzzle')) => {
     const jogo = minigameDoLugar(desafio, mapa, lugar, 0, { 'mec-fusivel': 'item_x' })
     return jogo?.jogo === 'puzzle' && jogo.puzzle.visual.tipo === 'modelo' ? jogo.puzzle.visual.modelo : null
@@ -61,6 +58,8 @@ describe('o visual que combina com o lugar', () => {
     expect(visualEm({ tipo: 'objeto', propId: 'g' })).toBe('disjuntores')
     expect(visualEm({ tipo: 'ponto', x: 190, y: 200 })).toBe('disjuntores')
     expect(visualEm({ tipo: 'ponto', x: 1200, y: 200 })).toBe('portaDePedra')
+    expect(visualEm({ tipo: 'objeto', propId: 'e' })).toBe('elevador')
+    expect(visualEm({ tipo: 'ponto', x: 2400, y: 200 })).toBe('moinho')
     expect(visualEm({ tipo: 'objeto', propId: 'b' })).toBeNull()
   })
 

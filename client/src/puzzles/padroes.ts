@@ -53,6 +53,14 @@ export const NOME_DO_MODELO: Readonly<Record<ModeloDoPuzzle, string>> = {
   comporta: 'Comporta',
   relojoeiro: 'Mesa de relojoeiro',
   portaDePedra: 'Porta de pedra',
+  farol: 'Farol',
+  planetario: 'Planetário de mesa',
+  orgao: 'Órgão de tubos',
+  elevador: 'Elevador de grade',
+  navio: 'Cabine do navio',
+  moinho: 'Moinho',
+  centralTelefonica: 'Central telefônica',
+  temploDoSol: 'Templo do sol',
 }
 
 /** O campo existe em todo visual de modelo; nas máquinas a cor já vem na imagem e a ficha não a oferece. */
@@ -226,6 +234,104 @@ export const PADROES_DOS_MODELOS: Readonly<Record<ModeloDoPuzzle, Readonly<Padra
     controle: { x: 50, y: 50, s: 1 },
     modoDoDesfecho: 'cena',
   },
+  farol: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Farol da ponta norte',
+    encaixes: [
+      { x: 34.8, y: 43.8, t: 9.4, forma: 'redondo', peca: 'maq-lente-rubra' },
+      { x: 50.0, y: 43.8, t: 9.4, forma: 'redondo', peca: 'maq-lente-clara' },
+      { x: 65.2, y: 43.8, t: 9.4, forma: 'redondo', peca: 'maq-lente-ambar' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  planetario: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Quando os três se alinham',
+    encaixes: [
+      { x: 48.7, y: 56.8, t: 7.4, forma: 'redondo', peca: 'maq-planeta-vermelho' },
+      { x: 30.9, y: 72.4, t: 7.4, forma: 'redondo', peca: 'maq-planeta-azul' },
+      { x: 29.0, y: 16.0, t: 7.4, forma: 'redondo', peca: 'maq-planeta-anel' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  orgao: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'O último acorde abre a noite',
+    encaixes: [
+      { x: 22.8, y: 56.2, t: 9.4, forma: 'quadrado', peca: 'maq-boca-cobre' },
+      { x: 50.0, y: 51.8, t: 9.4, forma: 'quadrado', peca: 'maq-boca-estanho' },
+      { x: 77.2, y: 56.2, t: 9.4, forma: 'quadrado', peca: 'maq-boca-latao' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  elevador: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Quinto andar',
+    encaixes: [
+      { x: 74.7, y: 42.5, t: 9.4, forma: 'redondo', peca: 'maq-manipulo' },
+      { x: 84.7, y: 57.5, t: 9.4, forma: 'quadrado', peca: 'maq-botao-subir' },
+      { x: 74.7, y: 72.0, t: 9.4, forma: 'redondo', peca: 'mec-engrenagem-dupla' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  navio: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Rumo ao norte, sempre',
+    encaixes: [
+      { x: 15.0, y: 57.5, t: 9.4, forma: 'redondo', peca: 'maq-barometro' },
+      { x: 26.2, y: 74.0, t: 9.4, forma: 'redondo', peca: 'maq-cronometro' },
+      { x: 72.5, y: 61.0, t: 9.4, forma: 'redondo', peca: 'maq-nivel-bolha' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  moinho: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Moinho do vale',
+    encaixes: [
+      { x: 75.6, y: 14.5, t: 9.4, forma: 'redondo', peca: 'maq-roda-madeira' },
+      { x: 75.6, y: 29.1, t: 9.4, forma: 'quadrado', peca: 'maq-carrete' },
+      { x: 75.6, y: 43.8, t: 9.4, forma: 'redondo', peca: 'maq-segurelha' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  centralTelefonica: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Central de ramais',
+    encaixes: [
+      { x: 24.4, y: 35.5, t: 9.4, forma: 'redondo', peca: 'maq-plugue-vermelho' },
+      { x: 40.9, y: 53.5, t: 9.4, forma: 'redondo', peca: 'maq-plugue-marfim' },
+      { x: 59.1, y: 35.5, t: 9.4, forma: 'redondo', peca: 'maq-plugue-verde' },
+      { x: 75.6, y: 53.5, t: 9.4, forma: 'redondo', peca: 'maq-plugue-azul' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
+  temploDoSol: {
+    regra: 'lugarCerto',
+    cores: CORES_DA_MAQUINA,
+    inscricao: 'Onde o sol dorme',
+    encaixes: [
+      { x: 14.1, y: 35.5, t: 9.4, forma: 'redondo', peca: 'maq-disco-sol' },
+      { x: 85.9, y: 35.5, t: 9.4, forma: 'redondo', peca: 'disco-eclipse' },
+      { x: 12.8, y: 69.7, t: 9.4, forma: 'redondo', peca: 'maq-disco-chuva' },
+      { x: 87.2, y: 69.7, t: 9.4, forma: 'redondo', peca: 'maq-disco-aguia' },
+    ],
+    controle: { x: 50, y: 50, s: 1 },
+    modoDoDesfecho: 'cena',
+  },
 }
 
 /** Nome e descrição de cada peça desenhada (as 13 do `PECAS_BASE` do v2 e o catálogo de 21/11): o que o "Pôr no acervo" grava no item. */
@@ -322,6 +428,30 @@ export const PECAS_DESENHADAS: Readonly<Record<IdDaPecaDesenhada, { nome: string
   'mec-fusivel-vidro': { nome: 'Fusível de vidro', descricao: 'O fio aparece esticado lá dentro.' },
   'mec-chave-faca': { nome: 'Chave de faca', descricao: 'Duas lâminas de cobre e punho isolado.' },
   'mec-ponte-cobre': { nome: 'Ponte de cobre', descricao: 'Barra curta com dois parafusos. Fecha o circuito.' },
+  'maq-lente-clara': { nome: 'Lente clara', descricao: 'Vidro grosso em degraus, com aro de latão.' },
+  'maq-lente-rubra': { nome: 'Lente rubra', descricao: 'Vidro vermelho em degraus. Tinge o que passa por ela.' },
+  'maq-lente-ambar': { nome: 'Lente âmbar', descricao: 'Vidro cor de mel em degraus, sem um risco.' },
+  'maq-planeta-vermelho': { nome: 'Planeta vermelho', descricao: 'Esfera pintada, com um pino de latão embaixo.' },
+  'maq-planeta-azul': { nome: 'Planeta azul', descricao: 'Mares e terras pintados à mão numa esfera pequena.' },
+  'maq-planeta-anel': { nome: 'Planeta com anel', descricao: 'Esfera cor de areia com um anel fino em volta.' },
+  'maq-boca-estanho': { nome: 'Boca de estanho', descricao: 'Pedaço de tubo de órgão, com o lábio em arco.' },
+  'maq-boca-cobre': { nome: 'Boca de cobre', descricao: 'Pedaço de tubo de órgão, com o lábio em ponta.' },
+  'maq-boca-latao': { nome: 'Boca de latão', descricao: 'Pedaço de tubo de órgão, com o lábio reto.' },
+  'maq-manipulo': { nome: 'Manípulo do ascensorista', descricao: 'Alavanca curta com bola de osso, sobre um disco graduado.' },
+  'maq-botao-subir': { nome: 'Botão de subir', descricao: 'Tecla de marfim com uma seta, no espelho de latão.' },
+  'maq-barometro': { nome: 'Barômetro de bordo', descricao: 'O ponteiro descansa perto do tempo bom.' },
+  'maq-cronometro': { nome: 'Cronômetro de bordo', descricao: 'Relógio de latão que não atrasa no mar.' },
+  'maq-nivel-bolha': { nome: 'Nível de bolha', descricao: 'Uma bolha presa no líquido verde mostra a inclinação.' },
+  'maq-roda-madeira': { nome: 'Roda dentada de madeira', descricao: 'Dentes largos de carvalho e cubo de ferro.' },
+  'maq-carrete': { nome: 'Carrete', descricao: 'Dois discos de madeira com fusos de ferro entre eles.' },
+  'maq-segurelha': { nome: 'Segurelha', descricao: 'Cruz de ferro forjado que prende a mó ao eixo.' },
+  'maq-plugue-vermelho': { nome: 'Plugue vermelho', descricao: 'Ponta de latão, luva vermelha e um pedaço de cordão.' },
+  'maq-plugue-verde': { nome: 'Plugue verde', descricao: 'Ponta de latão, luva verde e um pedaço de cordão.' },
+  'maq-plugue-azul': { nome: 'Plugue azul', descricao: 'Ponta de latão, luva azul e um pedaço de cordão.' },
+  'maq-plugue-marfim': { nome: 'Plugue marfim', descricao: 'Ponta de latão, luva clara e um pedaço de cordão.' },
+  'maq-disco-sol': { nome: 'Disco do sol', descricao: 'Pedra redonda com um sol de ouro incrustado.' },
+  'maq-disco-aguia': { nome: 'Disco da águia', descricao: 'Pedra redonda com uma águia de asas abertas.' },
+  'maq-disco-chuva': { nome: 'Disco da chuva', descricao: 'Pedra redonda com ondas e três gotas.' },
 }
 
 /** O nome de cada tipo de peça na biblioteca do editor, no seletor e na vitrine do acervo. */
@@ -404,7 +534,7 @@ export function aceitaMolduraPorta(modelo: ModeloDoPuzzle): boolean {
 }
 
 /** Os modelos que já são uma passagem. */
-const MODELOS_QUE_SAO_PORTA: ReadonlySet<ModeloDoPuzzle> = new Set<ModeloDoPuzzle>(['porta', 'portaDeAco', 'portaDePedra', 'comporta'])
+const MODELOS_QUE_SAO_PORTA: ReadonlySet<ModeloDoPuzzle> = new Set<ModeloDoPuzzle>(['porta', 'portaDeAco', 'portaDePedra', 'comporta', 'elevador', 'temploDoSol'])
 
 /**
  * O visual abre uma porta ao resolver: um modelo que já é porta, a moldura

@@ -15,7 +15,7 @@
  * A arte é memoizada pelo visual: mexer nos encaixes (a cada peça posta) não
  * redesenha o SVG grande (PLANO §5.4, desempenho).
  */
-import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
+import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref, type RefObject } from 'react'
 import { classes, movimentoReduzido } from '../lib/primitivosDaTela'
 import { useImagemDaMesa } from '../components/ImagemDaMesa'
 import { ArteSvg } from './arte/ArteSvg'
@@ -37,7 +37,7 @@ import { BaseDasEstatuas, SalaDasEstatuas } from './estatuas/SalaDasEstatuas'
 import { BaseDoXadrez, TabuleiroDoXadrez } from './xadrez/TabuleiroDoXadrez'
 import { ArteDoRelevo, PlacaNoQuadro, useFonteDoPainel } from './relevo/PainelNoQuadro'
 import { ArteDaMaquina, LuzDoFimDaMaquina } from './maquinas/ArteDaMaquina'
-import { estiloDosBocais } from './maquinas/imagens'
+import { estiloDaVolta, estiloDosBocais } from './maquinas/imagens'
 import { VISUAL_DA_MAQUINA } from './maquinas/maquinas'
 import { ehDeMaquina, PESO_MAX } from './tipos'
 import type { BolinhaNaVista, CaixaDeMusicaNaVista, EstatuasNaVista, TipoDaPeca, XadrezNaVista, DirecaoDaBolinha, EspelhosNaVista, FiosNaVista, SombraNaVista } from './tipos'
@@ -247,6 +247,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
               alvo={props.alvos?.has(encaixe.id) ?? false}
               some={encaixesSomem}
               onTocar={props.onTocarEncaixe}
+              volta={maquina === null ? undefined : estiloDaVolta(maquina, i, encaixe.x, encaixe.y)}
             />
           ),
         )}
@@ -452,13 +453,15 @@ interface PropsDoEncaixe {
   alvo: boolean
   some: boolean
   onTocar: PropsDoQuadroDoPuzzle['onTocarEncaixe']
+  /** O giro em volta do centro do visual, quando a máquina leva a peça com ela. */
+  volta?: CSSProperties
 }
 
-function EncaixeDoQuadro({ encaixe, numero, resolvido, eu, alvo, some, onTocar }: PropsDoEncaixe) {
+function EncaixeDoQuadro({ encaixe, numero, resolvido, eu, alvo, some, onTocar, volta }: PropsDoEncaixe) {
   const { posta } = encaixe
   const mostraQuem = posta !== null && posta.por !== '' && posta.por !== eu && !resolvido
-  const className = classes('qpz-encaixe', encaixe.forma !== 'redondo' && `qpz-encaixe--${encaixe.forma}`, alvo && !resolvido && 'is-pode', some && 'qpz-some')
-  const style = { left: `${encaixe.x}%`, top: `${encaixe.y}%`, width: `${encaixe.t}cqw` }
+  const className = classes('qpz-encaixe', encaixe.forma !== 'redondo' && `qpz-encaixe--${encaixe.forma}`, alvo && !resolvido && 'is-pode', some && 'qpz-some', volta !== undefined && 'is-em-volta')
+  const style = { left: `${encaixe.x}%`, top: `${encaixe.y}%`, width: `${encaixe.t}cqw`, ...volta }
   const miolo = (
     <>
       {posta !== null && <PecaNoEncaixe posta={posta} />}
