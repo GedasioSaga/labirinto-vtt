@@ -538,6 +538,7 @@ export function atualizarDesafio(map: MapData, id: string, patch: PatchDoDesafio
   if (trocouDeJogo) {
     if (!('portaLigada' in patch)) delete novo.portaLigada
     delete novo.progressoDoPuzzle
+    delete novo.barcoLigado
   }
   // Quem chama de ficha só vale com o mesmo nome no convite: o jogo novo que não o levou (puzzle) o perde.
   if (novo.quem !== undefined && (novo.minigame.jogo === 'puzzle' || novo.minigame.npc !== novo.quem.nome)) delete novo.quem

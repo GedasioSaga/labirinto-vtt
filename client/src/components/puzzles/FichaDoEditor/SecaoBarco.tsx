@@ -1,11 +1,12 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Botao } from '../../grimorio/Botao'
 import { CampoLiga } from '../../grimorio/CampoLiga'
+import { CampoSeg } from '../../grimorio/CampoSeg'
 import { PinturaDaPeca } from '../../PinturaDaPeca'
 import { useAcervoDeItensStore } from '../../../stores/acervoDeItensStore'
-import { avariaPadrao, avisosDoBarco, barcoDoPuzzle, gerarBarco, lerBarco, materiaisDoPuzzle, materialDoItem, materialPronto, NOME_DA_OBRA, NOME_DO_DESENHO, obrasDoBarco, PRONTOS_DO_BARCO, textoDosMateriais } from '../../../puzzles/barco/barco'
+import { avariaPadrao, avisosDoBarco, barcoDoPuzzle, EFEITO_DA_MELHORIA, gerarBarco, lerBarco, materiaisDoPuzzle, materialDoItem, materialPronto, melhoriaPadrao, MELHORIAS_NO_EDITOR, NOME_DA_OBRA, NOME_DO_MODO_DO_BARCO, NOME_DO_DESENHO, obrasDoBarco, PRONTOS_DO_BARCO, quantasPedidas, textoDoEfeito, textoDosMateriais, VALOR_MAX_DO_EFEITO } from '../../../puzzles/barco/barco'
 import { urlDoBarco, urlDoMaterial } from '../../../puzzles/barco/imagens'
-import { AVARIAS_DO_BARCO, DESENHOS_DO_BARCO, MATERIAIS_DO_BARCO, MATERIAIS_POR_OBRA_MAX, QUANTIDADE_DO_MATERIAL_MAX, type BarcoDoPuzzle, type MaterialDaObra, type ObraDoBarco } from '../../../puzzles/tipos'
+import { AVARIAS_DO_BARCO, DESENHOS_DO_BARCO, MODOS_DO_BARCO, MATERIAIS_DO_BARCO, MATERIAIS_POR_OBRA_MAX, QUANTIDADE_DO_MATERIAL_MAX, type BarcoDoPuzzle, type MaterialDaObra, type MelhoriaDoPuzzle, type ObraDoBarco } from '../../../puzzles/tipos'
 import { comBarco } from '../edicao'
 import { EscolhaDeItem, NumeroDoCampo, Secao, type PropsDaSecao } from './comum'
 import './secaoBalanca.css'
@@ -18,6 +19,7 @@ import './secaoBarco.css'
 
 const SEMENTES = 1_000_000
 const DO_ACERVO = 'acervo'
+const OPCOES_DO_MODO = MODOS_DO_BARCO.map((valor) => ({ valor, rotulo: NOME_DO_MODO_DO_BARCO[valor] }))
 
 /** O que uma parte pede: até quatro materiais, os do estaleiro ou qualquer item do acervo. */
 function Materiais({ obra, materiais, onMudar }: { obra: ObraDoBarco; materiais: readonly MaterialDaObra[]; onMudar: (materiais: MaterialDaObra[], chave?: string) => void }) {
@@ -94,15 +96,17 @@ export function SecaoBarco({ puzzle, mudar }: PropsDaSecao) {
   const [quantas, setQuantas] = useState(3)
   const id = useId()
   if (barco === null) return null
-  const { avarias, modo } = barco
+  const { avarias, melhorias, modo } = barco
+  const mudarMelhoria = (qual: string, novo: Partial<MelhoriaDoPuzzle>, chave?: string) => trocar((antes) => ({ melhorias: antes.melhorias.map((outra) => (outra.id === qual ? { ...outra, ...novo } : outra)) }), chave)
   const trocar = (mudanca: (antes: BarcoDoPuzzle) => Partial<BarcoDoPuzzle>, chave?: string) => mudar((atual) => comBarco(atual, (antes) => lerBarco({ ...antes, ...mudanca(antes) })), chave)
   const avisos = avisosDoBarco(barco)
   const materiais = materiaisDoPuzzle(barco)
 
   return (
     <>
-      <Secao titulo="Barco no estaleiro" conta={`${obrasDoBarco(barco).length} ${obrasDoBarco(barco).length === 1 ? 'conserto' : 'consertos'}`}>
-        <p className="pze-nota">O barco está fora da água, com partes quebradas. O grupo leva o material e conserta parte por parte. O que já foi posto fica: dá para voltar outro dia.</p>
+      <Secao titulo="Barco no estaleiro" conta={modo === 'reparar' ? `${obrasDoBarco(barco).length} ${obrasDoBarco(barco).length === 1 ? 'conserto' : 'consertos'}` : `${quantasPedidas(barco)} ${quantasPedidas(barco) === 1 ? 'melhoria' : 'melhorias'}`}>
+        <CampoSeg rotulo="Jogo" opcoes={OPCOES_DO_MODO} valor={modo} onChange={(novo) => novo !== modo && trocar(() => ({ modo: novo }))} />
+        <p className="pze-nota">{modo === 'reparar' ? 'O barco está fora da água, com partes quebradas. O grupo leva o material e conserta parte por parte. O que já foi posto fica: dá para voltar outro dia.' : 'O barco está inteiro, e o grupo escolhe o que melhorar nele. Cada melhoria pede materiais e aparece no desenho. Ligue o barco do mapa na ficha do puzzle para ela valer nele.'}</p>
         <div className="gr-campo" role="radiogroup" aria-labelledby={`${id}-desenho`}>
           <span className="gr-campo__rot" id={`${id}-desenho`}>
             Qual barco
@@ -129,8 +133,8 @@ export function SecaoBarco({ puzzle, mudar }: PropsDaSecao) {
           </div>
         </div>
         <div className="gr-campo">
-          <span className="gr-campo__rot">Quantas partes quebradas no sorteio</span>
-          <NumeroDoCampo valor={quantas} min={1} max={AVARIAS_DO_BARCO.length} rotulo="Quantas partes quebradas no sorteio" onChange={setQuantas} />
+          <span className="gr-campo__rot">{modo === 'reparar' ? 'Quantas partes quebradas no sorteio' : 'Quantas melhorias no sorteio'}</span>
+          <NumeroDoCampo valor={quantas} min={1} max={modo === 'reparar' ? AVARIAS_DO_BARCO.length : MELHORIAS_NO_EDITOR.length} rotulo={modo === 'reparar' ? 'Quantas partes quebradas no sorteio' : 'Quantas melhorias no sorteio'} onChange={setQuantas} />
         </div>
         <div className="pze-ba__linha">
           <Botao tamanho="p" onClick={() => mudar((atual) => comBarco(atual, (antes) => gerarBarco(antes, quantas, Math.floor(Math.random() * SEMENTES))))}>
@@ -139,8 +143,34 @@ export function SecaoBarco({ puzzle, mudar }: PropsDaSecao) {
         </div>
       </Secao>
 
-      <Secao titulo="O que está quebrado" conta={`${avarias.length} de ${AVARIAS_DO_BARCO.length}`}>
-        {AVARIAS_DO_BARCO.map((id) => {
+      <Secao titulo={modo === 'reparar' ? 'O que está quebrado' : 'O que dá para melhorar'} conta={modo === 'reparar' ? `${avarias.length} de ${AVARIAS_DO_BARCO.length}` : `${melhorias.length} de ${MELHORIAS_NO_EDITOR.length}`}>
+        {modo === 'melhorar' && MELHORIAS_NO_EDITOR.map((id) => {
+          const melhoria = melhorias.find((outra) => outra.id === id)
+          const efeito = EFEITO_DA_MELHORIA[id]
+          return (
+            <Obra key={id} id={id} ligada={melhoria !== undefined} unica={melhoria !== undefined && melhorias.length === 1} onLigar={(ligada) => trocar((antes) => ({ melhorias: ligada ? [...antes.melhorias, melhoriaPadrao(id)] : antes.melhorias.filter((outra) => outra.id !== id) }))}>
+              {melhoria !== undefined && (
+                <>
+                  <Materiais obra={id} materiais={melhoria.materiais} onMudar={(novos, chave) => mudarMelhoria(id, { materiais: novos }, chave)} />
+                  {efeito === null ? (
+                    <p className="pze-nota">Fica só no desenho: não muda nada no barco do mapa.</p>
+                  ) : (
+                    <>
+                      <CampoLiga rotulo="Vale no barco do mapa" ajuda={melhoria.efeito ? `Pronta, ${textoDoEfeito(melhoria) ?? ''}.` : 'Desligado: aparece só no desenho.'} ligado={melhoria.efeito} onChange={(ligado) => mudarMelhoria(id, { efeito: ligado })} />
+                      {melhoria.efeito && (
+                        <div className="gr-campo">
+                          <span className="gr-campo__rot">{efeito === 'lugares' ? 'Lugares a mais' : efeito === 'luz' ? 'Alcance da luz, em casas' : 'Casas a mais no passo'}</span>
+                          <NumeroDoCampo valor={melhoria.valor} min={1} max={VALOR_MAX_DO_EFEITO[efeito]} rotulo={`Quanto vale ${NOME_DA_OBRA[id]}`} onChange={(valor) => valor !== melhoria.valor && mudarMelhoria(id, { valor }, `barco:valor:${id}`)} />
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </Obra>
+          )
+        })}
+        {modo === 'reparar' && AVARIAS_DO_BARCO.map((id) => {
           const avaria = avarias.find((outra) => outra.id === id)
           return (
             <Obra key={id} id={id} ligada={avaria !== undefined} unica={avaria !== undefined && avarias.length === 1} onLigar={(ligada) => trocar((antes) => ({ avarias: ligada ? [...antes.avarias, avariaPadrao(id)] : antes.avarias.filter((outra) => outra.id !== id) }))}>
@@ -164,6 +194,12 @@ export function SecaoBarco({ puzzle, mudar }: PropsDaSecao) {
       </Secao>
 
       <Secao titulo="Regras do barco">
+        {modo === 'melhorar' && melhorias.length > 1 && (
+          <div className="gr-campo">
+            <span className="gr-campo__rot">Quantas o grupo faz</span>
+            <NumeroDoCampo valor={quantasPedidas(barco)} min={1} max={melhorias.length} rotulo="Quantas melhorias o grupo faz" onChange={(novas) => novas !== quantasPedidas(barco) && trocar((antes) => ({ quantas: novas >= antes.melhorias.length ? 0 : novas }), 'barco:quantas')} />
+          </div>
+        )}
         <CampoLiga rotulo="Dizer o que cada parte pede" ajuda="Desligado, a lista mostra um ponto de interrogação. O grupo descobre levando o material, e o errado castiga." ligado={barco.mostraMateriais} onChange={(mostraMateriais) => trocar(() => ({ mostraMateriais }))} />
       </Secao>
     </>

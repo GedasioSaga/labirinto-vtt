@@ -77,8 +77,10 @@ export function maxStepOf(map: Pick<MapData, 'movement'>): number | null {
  * armadilha (com prazo, `lib/prazoDaCondicao.ts`) ou de um selo/condição
  * "Lento" da batalha (`lib/ponteDasCondicoes.ts`).
  */
-export function passoMaximoDaFicha(map: Pick<MapData, 'movement'>, token: { conditions?: unknown; condicoesProprias?: unknown }): number | null {
-  const passo = maxStepOf(map)
+export function passoMaximoDaFicha(map: Pick<MapData, 'movement'>, token: { conditions?: unknown; condicoesProprias?: unknown; passoDoBarco?: number }): number | null {
+  const daCena = maxStepOf(map)
+  // PUZZLE DO BARCO: a vela maior e os remos somam casas a quem dirige; a cena livre continua livre.
+  const passo = daCena === null ? null : daCena + (token.passoDoBarco ?? 0)
   // Rework das condições (D10): a pastilha de uma condição com "Não pode se mover" (o Enraizado) dá passo 0, como o Lento corta;
   // a cena sem passo máximo continua livre. O mestre ainda move a ficha (ele não passa por aqui).
   if (passo !== null && fichaPresa(token)) return 0

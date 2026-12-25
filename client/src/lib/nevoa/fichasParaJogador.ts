@@ -106,6 +106,8 @@ interface TokenCut {
   aBordo?: TokenAboard
   /** VEÍCULO: a ficha é um veículo em que o jogador deste recorte pode subir. */
   embarcavel?: boolean
+  /** PUZZLE DO BARCO: as casas que o barco dirigido por esta ficha soma (`passoDoVeiculo`); só a do DONO. */
+  passoDoBarco?: number
   /** MAPA DE CONTINENTE: a cor do pino que ESTE recorte decidiu (`pinoOf`); `undefined` = ficha de sempre. */
   pino?: string
   /** BARRA DE VIDA: a proporção que ESTE recorte decidiu (`barraVistaPeloJogador`); `undefined` = sem barra. */
@@ -232,6 +234,7 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   if (typeof token.fala === 'string' && token.fala !== '') forPlayer.fala = token.fala.slice(0, FALA_MAX_LETRAS)
   if (cut.aBordo !== undefined) forPlayer.aBordo = { motorista: cut.aBordo.motorista }
   if (cut.embarcavel === true) forPlayer.embarcavel = true
+  if (cut.passoDoBarco !== undefined && cut.passoDoBarco > 0) forPlayer.passoDoBarco = cut.passoDoBarco
   if (cut.pino !== undefined) forPlayer.pino = cut.pino
   // AURA DA FICHA: aparência, vai com a ficha que ele vê; só o tipo da lista e o interruptor.
   const aura = lerAura(token.aura)

@@ -16,7 +16,7 @@ import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
 import { agirNoPuzzle, progressoInicial } from '../puzzles/motor'
 import { TEXTO_DO_CASTIGO_PADRAO, TEXTO_DO_DESFECHO_PADRAO } from '../puzzles/padroes'
 import { vistaDoPuzzle } from '../puzzles/recorte'
-import type { OlharDeQuemVe } from '../puzzles/tipos'
+import { MELHORIAS_DO_BARCO, type MelhoriaDoBarco, type OlharDeQuemVe } from '../puzzles/tipos'
 import { comPassagensReveladas } from '../regras/passagemQueAbre'
 import { galeriaDaEstatua, galeriasNoMapa } from '../puzzles/estatuas/estatuasQueAndam'
 import { empurrarNoMapa, mapaComEmpurrao, marcasCobertas, type EmpurraoNoMapa } from '../puzzles/estatuas/noMapa'
@@ -178,6 +178,8 @@ export interface AppliedPuzzle {
   fechaduraDoObjeto?: { propId: string; fechadura: Fechadura }
   /** ESTÁTUAS NO MAPA (01/12): onde a estátua empurrada e a ficha que empurrou ficam (posições absolutas). */
   empurrao?: Pick<EmpurraoNoMapa, 'estatua' | 'ficha'>
+  /** PUZZLE DO BARCO: a melhoria que acabou de ficar pronta, com um barco do mapa ligado (`porNoBarco`). */
+  melhorou?: MelhoriaDoBarco
   aviso?: AvisoDoPuzzle
 }
 
@@ -546,12 +548,15 @@ export function agirNoHost(pedido: PedidoNoPuzzle): ResultadoNoHost {
           premio,
         }
   const aviso = avisoDaAcao(pedido.nomeDoJogador, desafio.id, titulo, { erro, castigo, resolvido, trocou, avisos: livro.avisos })
+  const ultima = resultado.progresso.barco?.ultima
+  const feita = pedido.acao.tipo === 'trabalhar' && ultima?.fez === 'pronta' ? MELHORIAS_DO_BARCO.find((id) => id === ultima.obra) : undefined
   const aplicado: Omit<AppliedPuzzle, 'sceneId'> = {
     desafioId: desafio.id,
     progresso: resultado.progresso,
     personagens: [...livro.fichas.values()],
     mochilasDosBonecos: bonecosQueMudaram(livro),
     ...(abrirPorta === undefined ? {} : { abrirPorta }),
+    ...(feita === undefined || desafio.barcoLigado === undefined ? {} : { melhorou: feita }),
     ...(aviso === null ? {} : { aviso }),
   }
   return { ok: true, aplicado, castigo: erro === null || castigo === null ? null : { erro, castigo }, resolvido }

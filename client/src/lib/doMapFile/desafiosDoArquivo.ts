@@ -34,6 +34,7 @@ function lerDesafioDoArquivo(cru: Desafio): Desafio | null {
   const minigame = lerMinigameDoArquivo(cru.minigame)
   if (minigame === undefined) return null
   const portaLigada = readPinLeverDoor(cru.portaLigada)
+  const barcoLigado = readPinLeverDoor(cru.barcoLigado)
   const eraPino = lerPinoDeAntes(cru.eraPino, cru.id)
   // PUZZLE: o progresso é lido só no desafio que é puzzle; o de um desafio que mudou de jogo não volta.
   const progressoDoPuzzle = minigame.jogo === 'puzzle' ? lerProgressoDoPuzzle(cru.progressoDoPuzzle) : undefined
@@ -50,6 +51,7 @@ function lerDesafioDoArquivo(cru: Desafio): Desafio | null {
     lugar: lerLugarDoDesafio(cru.lugar),
     minigame,
     ...(portaLigada === undefined ? {} : { portaLigada }),
+    ...(barcoLigado === undefined ? {} : { barcoLigado }),
     ...lerOutrosLugares(cru.outrosLugares),
     ...(Number.isInteger(cru.piso) ? { piso: cru.piso } : {}),
     ...lerTamanhoDoSelo(cru.tamanho),

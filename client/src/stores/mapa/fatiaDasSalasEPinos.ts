@@ -208,6 +208,7 @@ export function criarFatiaDasSalasEPinos(ctx: ContextoDaStore) {
       if (removerDesafio(get().map, id) === get().map) return
       withHistory((map) => removerDesafio(map, id))
     },
+    mudarBarcoDoPuzzle: (mudar) => passoSeMudou(mudar),
     addPapelNoMapa: (papel) => passoSeMudou((map) => mapaComPapel(map, papel)),
     mudarPapelNoMapa: (id, mudar, chave) => passoSeMudou((map) => mapaComPapelMudado(map, id, mudar), chave),
     mudarPapelNoMapaLive: (id, mudar) => {

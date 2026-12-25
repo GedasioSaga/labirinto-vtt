@@ -1,0 +1,105 @@
+import type { Light, MapData, Token } from '../../types/map'
+import type { MelhoriaDoVeiculo } from '../../types/mapa/fichas'
+import { comMelhorias, VEHICLE_SEATS_MAX, vehicleOf } from '../../lib/vehicle'
+import { barcoDoPuzzle, barcoNoProgresso, EFEITO_DA_MELHORIA, obraNoProgresso } from './barco'
+import { MELHORIAS_DO_BARCO, type MelhoriaDoBarco, type MelhoriaDoPuzzle } from '../tipos'
+
+/**
+ * A MELHORIA VALENDO NO BARCO DO MAPA (25/12/2026). O barco é uma ficha que leva gente (`Token.veiculo`), ligada ao puzzle
+ * em `Desafio.barcoLigado`. Vela e remos somam casas ao passo de quem dirige; porão e cabine, lugares; a lanterna é uma
+ * luz presa à ficha. A ficha guarda o que cada melhoria somou (`TokenVehicle.melhorias`): tirar devolve a conta de antes,
+ * e a mesma melhoria nunca soma duas vezes. Puro; quem grava é uma mudança comum do mapa, que o Ctrl+Z desfaz.
+ */
+
+const RAIO_MINIMO_DA_LUZ = 1
+const COR_DA_LANTERNA = '#ffd59a'
+
+const idDaLuz = (desafioId: string): string => `barco-luz-${desafioId}`
+
+/** As fichas deste mapa que levam gente: são elas que podem ser o barco. */
+export function barcosDoMapa(map: MapData): Token[] {
+  return map.tokens.filter((token) => vehicleOf(token) !== null)
+}
+
+function doPuzzle(map: MapData, desafioId: string) {
+  const desafio = map.desafios?.find((outro) => outro.id === desafioId)
+  if (desafio === undefined || desafio.minigame.jogo !== 'puzzle') return null
+  const barco = barcoDoPuzzle(desafio.minigame.puzzle)
+  if (barco === null || barco.modo !== 'melhorar') return null
+  const token = map.tokens.find((outro) => outro.id === desafio.barcoLigado)
+  return { desafio, barco, token: token !== undefined && vehicleOf(token) !== null ? token : null }
+}
+
+const daMelhoria = (desafioId: string, id: MelhoriaDoBarco) => (outra: MelhoriaDoVeiculo) => outra.de === desafioId && outra.id === id
+
+/** Esta melhoria está somada no barco ligado agora? */
+export function valendoNoBarco(map: MapData, desafioId: string, id: MelhoriaDoBarco): boolean {
+  const token = doPuzzle(map, desafioId)?.token ?? null
+  if (token === null) return false
+  if (EFEITO_DA_MELHORIA[id] === 'luz') return map.lights.some((luz) => luz.id === idDaLuz(desafioId) && luz.attachedTokenId === token.id)
+  return (vehicleOf(token)?.melhorias ?? []).some(daMelhoria(desafioId, id))
+}
+
+function comLuz(map: MapData, desafioId: string, token: Token, melhoria: MelhoriaDoPuzzle): MapData {
+  const luz: Light = {
+    id: idDaLuz(desafioId),
+    x: token.x,
+    y: token.y,
+    radius: Math.max(RAIO_MINIMO_DA_LUZ, melhoria.valor) * map.grid,
+    color: COR_DA_LANTERNA,
+    intensity: 0.8,
+    attachedTokenId: token.id,
+    ...(token.piso === undefined ? {} : { piso: token.piso }),
+  }
+  return { ...map, lights: [...map.lights.filter((outra) => outra.id !== luz.id), luz] }
+}
+
+/** Soma a melhoria no barco ligado. Sem barco, com o efeito desligado ou já somada: o MESMO mapa. */
+export function porNoBarco(map: MapData, desafioId: string, id: MelhoriaDoBarco): MapData {
+  const alvo = doPuzzle(map, desafioId)
+  const melhoria = alvo?.barco.melhorias.find((outra) => outra.id === id)
+  if (alvo === null || alvo.token === null || melhoria === undefined || !melhoria.efeito || melhoria.valor === 0 || valendoNoBarco(map, desafioId, id)) return map
+  const efeito = EFEITO_DA_MELHORIA[id]
+  if (efeito === 'luz') return comLuz(map, desafioId, alvo.token, melhoria)
+  const veiculo = vehicleOf(alvo.token)
+  if (veiculo === null) return map
+  const antes = veiculo.melhorias ?? []
+  if (efeito === 'casas') return comMelhorias(map, alvo.token.id, veiculo.lugares, [...antes, { id, de: desafioId, casas: melhoria.valor }])
+  if (efeito !== 'lugares') return map
+  // O teto é o do veículo: guarda-se o que coube, para tirar a conta certa.
+  const coube = Math.min(melhoria.valor, VEHICLE_SEATS_MAX - veiculo.lugares)
+  return comMelhorias(map, alvo.token.id, veiculo.lugares + coube, [...antes, { id, de: desafioId, lugares: coube }])
+}
+
+/** Tira do barco o que a melhoria somou. Não estava: o MESMO mapa. */
+export function tirarDoBarco(map: MapData, desafioId: string, id: MelhoriaDoBarco): MapData {
+  const token = doPuzzle(map, desafioId)?.token ?? null
+  if (token === null || !valendoNoBarco(map, desafioId, id)) return map
+  if (EFEITO_DA_MELHORIA[id] === 'luz') return { ...map, lights: map.lights.filter((luz) => luz.id !== idDaLuz(desafioId)) }
+  const veiculo = vehicleOf(token)
+  if (veiculo === null) return map
+  const somada = (veiculo.melhorias ?? []).find(daMelhoria(desafioId, id))
+  return comMelhorias(map, token.id, veiculo.lugares - (somada?.lugares ?? 0), (veiculo.melhorias ?? []).filter((outra) => outra !== somada))
+}
+
+const prontas = (map: MapData, desafioId: string): MelhoriaDoBarco[] => {
+  const alvo = doPuzzle(map, desafioId)
+  const estado = barcoNoProgresso(alvo?.desafio.progressoDoPuzzle ?? {})
+  return (alvo?.barco.melhorias ?? []).filter(({ id }) => obraNoProgresso(estado, id).pronta !== null).map(({ id }) => id)
+}
+
+/** Troca o barco do mapa ligado ao puzzle: o de antes devolve o que ganhou, e o novo recebe as que já estão prontas. */
+export function ligarOBarco(map: MapData, desafioId: string, tokenId: string | null): MapData {
+  const semAntes = MELHORIAS_DO_BARCO.reduce((atual, id) => tirarDoBarco(atual, desafioId, id), map)
+  const ligado: MapData = {
+    ...semAntes,
+    desafios: (semAntes.desafios ?? []).map((desafio) => {
+      if (desafio.id !== desafioId) return desafio
+      const { barcoLigado: _antes, ...resto } = desafio
+      return tokenId === null ? resto : { ...resto, barcoLigado: tokenId }
+    }),
+  }
+  return prontas(ligado, desafioId).reduce((atual, id) => porNoBarco(atual, desafioId, id), ligado)
+}
+
+export const melhoriaPronta = (map: MapData, desafioId: string, id: MelhoriaDoBarco): boolean => prontas(map, desafioId).includes(id)

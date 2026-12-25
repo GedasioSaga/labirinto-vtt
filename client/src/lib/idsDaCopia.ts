@@ -142,6 +142,7 @@ function noDesafio(desafio: Desafio, id: Troca): Desafio {
     lugar: noLugar(desafio.lugar, id),
     minigame: naGaleria(desafio.minigame, id),
     ...(desafio.portaLigada === undefined ? {} : { portaLigada: id('wall', desafio.portaLigada) }),
+    ...(desafio.barcoLigado === undefined ? {} : { barcoLigado: id('token', desafio.barcoLigado) }),
     ...(quem?.tokenId === undefined ? {} : { quem: { ...quem, tokenId: id('token', quem.tokenId) } }),
     ...(desafio.outrosLugares === undefined ? {} : { outrosLugares: desafio.outrosLugares.map((outro) => ({ ...outro, lugar: noLugar(outro.lugar, id) })) }),
   }

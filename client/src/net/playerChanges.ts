@@ -20,6 +20,7 @@ import type { AppliedLock, AppliedMark, AppliedPersonagem, AppliedPiso, AppliedT
 import { comAutor, problemaNaMesa } from './nuvem/emissor'
 import { mapaComObjetoAberto, type AppliedObjetoAberto } from './objetoNoHost'
 import { mapaComPuzzle, type AppliedPuzzle } from './puzzleNoHost'
+import { porNoBarco } from '../puzzles/barco/noMapa'
 import { mapaComDocumento, type AppliedDocumento } from './documentoNoHost'
 
 /**
@@ -194,6 +195,8 @@ export interface DestinoDasMudancas {
    * mudanças em lista pode trocar o passo anterior dela por este.
    */
   aplicar(sceneId: string | undefined, transform: MapTransform, passoDe?: string): void
+  /** PUZZLE DO BARCO: a melhoria no barco do mapa, como um passo do Ctrl+Z do mestre. Ausente = `aplicar`. */
+  melhorarOBarco?: (sceneId: string | undefined, transform: MapTransform) => void
   /** Onde a marca `markId` está AGORA, no formato de `aplicar`; `null` = em cena nenhuma. */
   cenaComMarca(markId: string): string | undefined | null
   /** Em volta do passo do jogador (o editor marca a ficha para deslizar). Ausente = só aplica. */
@@ -256,6 +259,8 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
       const { empurrao } = aplicado
       if (empurrao === undefined) destino.aplicar(aplicado.sceneId, (map) => mapaComPuzzle(map, aplicado))
       else emVoltaDoEmpurrao(empurrao.estatua.propId, empurrao.ficha.tokenId, () => destino.aplicar(aplicado.sceneId, (map) => mapaComPuzzle(map, aplicado)))
+      const { melhorou } = aplicado
+      if (melhorou !== undefined) (destino.melhorarOBarco ?? destino.aplicar)(aplicado.sceneId, (map) => porNoBarco(map, aplicado.desafioId, melhorou))
     },
     // DOCUMENTOS: as fichas cuja lista mudou (a linha nova, o "novo" que saiu) antes; o papel pego no mapa,
     // só quando há (a releitura e o "lido" não tocam no mapa nem no desfazer da cena).
@@ -275,6 +280,8 @@ export const hostPlayerChanges = createPlayerChanges({
     useAdventureStore.getState().salvarPersonagem(personagem)
   },
   salvarRetratoDaFoto,
+  // A cena de fundo não tem desfazer: lá a melhoria entra como a mudança do jogador, e o "Tirar do barco" da ficha a devolve.
+  melhorarOBarco: (sceneId, transform) => (sceneId === undefined ? useMapStore.getState().mudarBarcoDoPuzzle(transform) : applyToScene(sceneId, transform)),
   // A marca vem ANTES de aplicar: o redraw das fichas roda dentro do `set` da
   // store, e é nele que o editor decide que esta ficha desliza (lib/movimentoRemoto.ts).
   emVoltaDoPasso: comMovimentoRemoto,

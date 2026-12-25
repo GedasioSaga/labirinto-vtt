@@ -1,4 +1,5 @@
 import type { MapData, Token, TokenVehicle } from '../types/map'
+import type { MelhoriaDoVeiculo } from '../types/mapa/fichas'
 import { followStep } from './carry'
 import { carryAttachedLights, moveTokenCarryingLights } from './lightAttachment'
 import { mapaDoPiso, pisoDe } from './pisos'
@@ -33,9 +34,24 @@ function isSeatCount(value: unknown): value is number {
 }
 
 /** Monta o veículo já limpo: lista sem vazio nem repetição, cortada nos lugares; lista vazia não é gravada. */
-function buildVehicle(lugares: number, passageiros: readonly string[]): TokenVehicle {
+function buildVehicle(lugares: number, passageiros: readonly string[], melhorias: readonly MelhoriaDoVeiculo[] = []): TokenVehicle {
   const ids = [...new Set(passageiros.filter((id) => id !== ''))].slice(0, lugares)
-  return ids.length > 0 ? { lugares, passageiros: ids } : { lugares }
+  return { lugares, ...(ids.length > 0 ? { passageiros: ids } : {}), ...(melhorias.length > 0 ? { melhorias: [...melhorias] } : {}) }
+}
+
+/** Teto do que uma melhoria soma e de quantas um veículo guarda: arquivo editado à mão não vira um barco que atravessa o mapa. */
+const SOMA_DA_MELHORIA_MAX = 20
+const MELHORIAS_DO_VEICULO_MAX = 16
+
+function lerMelhorias(value: unknown): MelhoriaDoVeiculo[] {
+  if (!Array.isArray(value)) return []
+  const soma = (campo: unknown): number | undefined => (typeof campo === 'number' && Number.isInteger(campo) && campo >= 0 && campo <= SOMA_DA_MELHORIA_MAX ? campo : undefined)
+  return value.slice(0, MELHORIAS_DO_VEICULO_MAX).flatMap((bruta: unknown): MelhoriaDoVeiculo[] => {
+    if (!isRecord(bruta) || typeof bruta.id !== 'string' || typeof bruta.de !== 'string' || bruta.id.length > PASSENGER_ID_MAX_LENGTH || bruta.de.length > PASSENGER_ID_MAX_LENGTH) return []
+    const casas = soma(bruta.casas)
+    const lugares = soma(bruta.lugares)
+    return [{ id: bruta.id, de: bruta.de, ...(casas === undefined ? {} : { casas }), ...(lugares === undefined ? {} : { lugares }) }]
+  })
 }
 
 /**
@@ -47,14 +63,14 @@ export function readTokenVehicle(value: unknown): TokenVehicle | undefined {
   if (!isRecord(value) || !isSeatCount(value.lugares)) return undefined
   const lista = Array.isArray(value.passageiros) ? value.passageiros : []
   const ids = lista.filter((id): id is string => typeof id === 'string' && id.length <= PASSENGER_ID_MAX_LENGTH)
-  return buildVehicle(value.lugares, ids)
+  return buildVehicle(value.lugares, ids, lerMelhorias(value.melhorias))
 }
 
 /** O veículo da ficha, lido e sem a própria ficha na lista; `null` = ficha comum. */
 export function vehicleOf(token: Token): TokenVehicle | null {
   const vehicle = readTokenVehicle(token.veiculo)
   if (vehicle === undefined) return null
-  return buildVehicle(vehicle.lugares, (vehicle.passageiros ?? []).filter((id) => id !== token.id))
+  return buildVehicle(vehicle.lugares, (vehicle.passageiros ?? []).filter((id) => id !== token.id), vehicle.melhorias)
 }
 
 /**
@@ -132,6 +148,19 @@ function withVehicle(map: MapData, tokenId: string, vehicle: TokenVehicle): MapD
   return { ...map, tokens: map.tokens.map((t) => (t.id === tokenId ? { ...t, veiculo: vehicle } : t)) }
 }
 
+/** PUZZLE DO BARCO: os lugares e as melhorias novas do veículo; quem passou do número de lugares desce, como em `setVehicleSeats`. */
+export function comMelhorias(map: MapData, vehicleId: string, lugares: number, melhorias: readonly MelhoriaDoVeiculo[]): MapData {
+  const seats = Math.min(VEHICLE_SEATS_MAX, Math.max(VEHICLE_SEATS_MIN, lugares))
+  return withVehicle(map, vehicleId, buildVehicle(seats, passengerIdsOf(map, vehicleId), melhorias))
+}
+
+/** As casas que o veículo dirigido pela ficha soma ao passo dela (vela maior, remos); 0 = a pé, passageira ou barco comum. */
+export function passoDoVeiculo(map: MapData, tokenId: string): number {
+  const veiculo = vehicleDrivenBy(map, tokenId)
+  if (veiculo === null) return 0
+  return (vehicleOf(veiculo)?.melhorias ?? []).reduce((soma, { casas = 0 }) => soma + casas, 0)
+}
+
 /** Tira a ficha da lista de todo veículo da cena. Ninguém a levava: o MESMO mapa. */
 export function leaveVehicle(map: MapData, tokenId: string): MapData {
   let changed = false
@@ -139,7 +168,7 @@ export function leaveVehicle(map: MapData, tokenId: string): MapData {
     const vehicle = t.veiculo === undefined ? null : vehicleOf(t)
     if (vehicle === null || !(vehicle.passageiros ?? []).includes(tokenId)) return t
     changed = true
-    return { ...t, veiculo: buildVehicle(vehicle.lugares, (vehicle.passageiros ?? []).filter((id) => id !== tokenId)) }
+    return { ...t, veiculo: buildVehicle(vehicle.lugares, (vehicle.passageiros ?? []).filter((id) => id !== tokenId), vehicle.melhorias) }
   })
   return changed ? { ...map, tokens } : map
 }
@@ -190,7 +219,7 @@ export function boardVehicle(map: MapData, vehicleId: string, tokenId: string): 
   if (aboard.includes(tokenId)) return { ok: true, map }
   if (!isNearVehicle(map, vehicleToken, passenger)) return { ok: false, motivo: 'longe' }
   if (aboard.length >= vehicle.lugares) return { ok: false, motivo: 'cheio' }
-  return { ok: true, map: withVehicle(leaveVehicle(map, tokenId), vehicleId, buildVehicle(vehicle.lugares, [...aboard, tokenId])) }
+  return { ok: true, map: withVehicle(leaveVehicle(map, tokenId), vehicleId, buildVehicle(vehicle.lugares, [...aboard, tokenId], vehicle.melhorias)) }
 }
 
 /**
@@ -208,7 +237,7 @@ export function setVehicleSeats(map: MapData, tokenId: string, lugares: number |
   }
   const seats = Math.min(VEHICLE_SEATS_MAX, Math.max(VEHICLE_SEATS_MIN, Math.round(lugares)))
   const current = vehicleOf(token) === null ? [] : passengerIdsOf(map, tokenId)
-  return withVehicle(leaveVehicle(map, tokenId), tokenId, buildVehicle(seats, current))
+  return withVehicle(leaveVehicle(map, tokenId), tokenId, buildVehicle(seats, current, vehicleOf(token)?.melhorias))
 }
 
 /** A ficha sem o campo `veiculo` (sem deixar a chave com `undefined` no JSON). */

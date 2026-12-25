@@ -49,29 +49,31 @@ const JOGADORAS = [
 
 const doMaterial = (material: MaterialDoBarco) => ({ itemId: itemDoMaterial(material), nome: materialPronto(material, 1).nome, descricao: DESCRICAO_DO_MATERIAL[material], categoria: CATEGORIA_DA_PECA_DE_PUZZLE, preco: null })
 
-function mapa(): MapData {
+/** `melhorar`: um barco no mapa para ligar ao puzzle, e a Ana com o material da vela maior. */
+function mapa(melhorar: boolean): MapData {
   const tokens: Token[] = JOGADORAS.map(({ ficha, id, lugar, cor }) => ({ id: `tok-${id}`, characterId: id, name: ficha, ...lugar, size: 1, image: null, color: cor }))
   const tabua = itemDoAcervoNoMapa(doMaterial('tabua'))
   if (tabua === null) throw new Error('a tábua deveria virar item do mapa')
   return {
     ...createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 16, 10, GRADE),
     floor: [{ id: 'chao', shape: { kind: 'rect', cx: 8 * GRADE, cy: 5 * GRADE, w: 16 * GRADE - 20, h: 10 * GRADE - 20 }, op: 'add', modifiers: {} }],
-    tokens,
+    tokens: melhorar ? [...tokens, { id: 'tok-escuna', characterId: null, name: 'Escuna', ...casa(12, 6), size: 2, image: null, color: '#8a6a3c', veiculo: { lugares: 4 } }] : tokens,
+    movement: { maxStepCells: 6 },
     props: [objetoDeItem('tabua-no-chao', TABUA_NO_CHAO, GRADE * 0.7, tabua)],
   }
 }
 
-function disco(): Record<string, string> {
+function disco(melhorar = false): Record<string, string> {
   const personagens = JOGADORAS.map(({ ficha, id, mochila }) => ({
     id,
     tipo: 'jogador',
     nome: ficha,
     recursos: { hp: 100 },
     maximos: { hp: 100 },
-    mochila: mochila.map(([material, quantidade]) => ({ ...doMaterial(material), id: `${id}-${material}`, quantidade })),
+    mochila: [...mochila, ...(melhorar ? ([['lona', 4], ['corda', 2]] as const) : [])].map(([material, quantidade]) => ({ ...doMaterial(material), id: `${id}-${material}`, quantidade })),
   }))
   const aventura = { version: 1, id: 'adv_barco', name: AVENTURA, startSceneId: 's1', scenes: [{ id: 's1', name: AVENTURA, file: 'map.json' }], sistemaDeRpg: 'one-piece', personagens }
-  return { [`${PASTA}/map.json`]: serializeMap(mapa()), [`${PASTA}/adventure.json`]: JSON.stringify(aventura) }
+  return { [`${PASTA}/map.json`]: serializeMap(mapa(melhorar)), [`${PASTA}/adventure.json`]: JSON.stringify(aventura) }
 }
 
 /** O tempo de reação de gente: 250 ms e um erro de até 90 ms para cada lado, de semente fixa. */
@@ -265,4 +267,70 @@ test('o mestre põe o barco no estaleiro; a Ana e a Bia acham o material, conser
     expect(medida.longtaskMaxMs, `${nome}: tarefa longa`).toBeLessThan(TAREFA_LONGA_MS)
     expect(medida.frameP95Ms ?? 0, `${nome}: p95 do quadro`).toBeLessThanOrEqual(QUADRO_LISO_MS)
   }
+})
+
+test('no Melhorar, o mestre liga o barco do mapa, a Ana iça a vela maior, e ela vale no barco até o mestre tirar', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(480_000)
+  mestre.setDefaultTimeout(ESPERA)
+  mestre.setDefaultNavigationTimeout(180_000)
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  await mestre.setViewportSize({ width: 1440, height: 900 })
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(true), aventura: AVENTURA, codigo: 'BAR002', guardaAsGravacoes: true })
+  const livro = mestre.getByRole('complementary', { name: 'Livro do mestre' })
+  await livro.getByRole('tab', { name: 'Jogos' }).click()
+  await livro.getByRole('tab', { name: /^Puzzles/ }).click()
+  await livro.getByRole('button', { name: 'Novo puzzle neste mapa' }).click()
+  await livro.getByRole('radiogroup', { name: 'Onde fica' }).getByRole('radio', { name: 'Ponto' }).click()
+  const noMapa = await naTela(mestre, ESTALEIRO.x, ESTALEIRO.y)
+  await mestre.mouse.click(noMapa.x, noMapa.y)
+  await mestre.getByRole('button', { name: 'Abrir editor' }).click()
+  const editor = mestre.locator('.pze')
+  await editor.getByRole('radiogroup', { name: 'Mecânica do puzzle' }).getByRole('radio', { name: 'Barco no estaleiro' }).click()
+  await editor.getByRole('radiogroup', { name: 'Jogo' }).getByRole('radio', { name: 'Melhorar' }).click()
+  await expect(editor.getByRole('switch', { name: 'Vela maior' })).toBeChecked()
+  await editor.getByRole('switch', { name: 'Porão' }).click()
+  await expect(editor.getByText('Pronta, 2 casas a mais no passo do barco.')).toBeVisible()
+  await foto(mestre, 'mestre-editor-melhorar')
+  await editor.getByRole('button', { name: 'Salvar a cópia deste lugar' }).click()
+  await expect(editor.getByText('Tudo salvo')).toBeVisible({ timeout: ESPERA })
+  await editor.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await livro.getByLabel('Barco do mapa').selectOption({ label: 'Escuna' })
+  await expect(livro.getByText('Vale quando ficar pronta').first(), 'nada vale antes de ficar pronto').toBeVisible()
+
+  const ana = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-ana', nome: 'Ana', viewport: { width: 1920, height: 1080 }, espera: 60_000 })
+  ana.setDefaultTimeout(ESPERA)
+  await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain('Ana')
+  await mestreAtribui(mestre, 'Ana', 'Lara')
+  await expect(ana.locator('canvas[data-camera]').first()).toBeVisible({ timeout: ESPERA })
+  const fecharPainel = ana.getByRole('button', { name: 'Fechar painel', exact: true })
+  if (await fecharPainel.isVisible().catch(() => false)) await fecharPainel.click()
+  await ana.waitForTimeout(1200)
+  const selo = await naTela(ana, ESTALEIRO.x, ESTALEIRO.y - CABECA_DO_SELO)
+  await ana.mouse.click(selo.x, selo.y)
+  await ana.getByRole('button', { name: /^Examinar/ }).click()
+  await expect(daLista(ana, 'velaMaior')).toContainText('0 de 4', { timeout: ESPERA })
+  await expect(daLista(ana, 'porao'), 'a melhoria que o mestre desligou não aparece').toHaveCount(0)
+  for (const material of ['lona', 'corda'] as const) {
+    await naMochila(ana, material).first().click()
+    await alvo(ana, 'velaMaior').click()
+    await expect(naMochila(ana, material)).toHaveCount(0, { timeout: ESPERA })
+  }
+  await expect(gesto(ana, 'velaMaior')).toBeVisible({ timeout: ESPERA })
+  // Iça num traço só, com a mão passando por todos os pontos.
+  const adrica = await pontosNaTela(ana, 'velaMaior')
+  await ana.mouse.move(adrica[0].x, adrica[0].y)
+  await ana.mouse.down()
+  for (const ponto of adrica) await ana.mouse.move(ponto.x, ponto.y, { steps: 8 })
+  await ana.mouse.up()
+  await expect(daLista(ana, 'velaMaior')).toHaveClass(/is-pronta/, { timeout: ESPERA })
+  await foto(ana, 'ana-melhorou')
+
+  // A vela entrou sozinha no barco do mapa; o mestre tira e o Ctrl+Z devolve.
+  const tirar = livro.getByRole('button', { name: 'Tirar do barco: Vela maior' })
+  await expect(tirar, 'a vela pronta deveria valer no barco').toBeVisible({ timeout: ESPERA })
+  await foto(mestre, 'mestre-barco-do-mapa')
+  await tirar.click()
+  await expect(livro.getByRole('button', { name: 'Pôr no barco: Vela maior' })).toBeVisible()
+  await mestre.keyboard.press('Control+z')
+  await expect(tirar, 'o Ctrl+Z devolve a vela ao barco').toBeVisible()
 })

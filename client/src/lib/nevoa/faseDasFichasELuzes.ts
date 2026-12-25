@@ -14,7 +14,7 @@ import { recalledList } from './memoriaDaPlanta'
 import { stairMidpoint } from '../stairCurve'
 import { farLightPoint, lightForPlayer, luzSemDono } from './pecasParaJogador'
 import { computeVisibility, hasLineOfSight, type Segment, visionSegments } from '../visibility'
-import { vehicleOf } from '../vehicle'
+import { passoDoVeiculo, vehicleOf } from '../vehicle'
 import { marcaABordo } from '../../regras/veiculo'
 import { tokenPublicNameMode } from '../tokenPublicName'
 import { barraVistaPeloJogador } from '../vidaDaFicha'
@@ -404,6 +404,7 @@ export function faseDasFichasELuzes(ctx: {
       lentNpc: playerId !== undefined && contrato === undefined && own && t.npc === true && fichasDoPersonagem?.has(t.id) !== true,
       companion: shadow || tokenPublicNameMode(t.publicName) !== 'same' ? undefined : companionOf?.get(t.id),
       aBordo: playerId !== undefined && own ? aboardOf(t.id) : undefined,
+      passoDoBarco: playerId !== undefined && own && boardable.size > 0 ? passoDoVeiculo(mapaInteiro, t.id) : undefined,
       embarcavel: playerId !== undefined && !shadow && boardable.has(t.id),
       pino: own || !disfarcada ? pinoOf?.get(t.id) : undefined,
       // BARRA DE VIDA: a ficha de jogador (para todos) e a que ele controla. Vulto e

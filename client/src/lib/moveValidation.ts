@@ -26,6 +26,7 @@ import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { terrenoDaCena, type TerrenoDaCena } from '../regras/movimento/terreno'
 import { vaoQueBarra } from '../regras/plataforma'
 import type { PlataformaVista } from '../types/mapa/plataformas'
+import { passoDoVeiculo } from './vehicle'
 
 /**
  * Validação autoritativa de movimento de token (modo jogador). O servidor/host
@@ -399,7 +400,7 @@ export function validateTokenMove(
   // direção que pediu. Parede e chão são checados no trecho que ele anda DE
   // FATO — obstáculo além do alcance não recusa um passo que nem chega lá.
   // LENTO (Fase 3): a ficha com a pastilha anda metade do passo (`passoMaximoDaFicha`), aqui e na batalha abaixo.
-  const passoDaFicha = passoMaximoDaFicha(map, token)
+  const passoDaFicha = passoMaximoDaFicha(map, { ...token, passoDoBarco: Math.max(token.passoDoBarco ?? 0, passoDoVeiculo(map, token.id)) })
   const terreno = options.terreno ?? terrenoDaCena(map, token)
   const to = options.isHost ? { x: request.x, y: request.y } : ateOndeOCustoDeixa(map, terreno, from, { x: request.x, y: request.y }, passoDaFicha)
   // FORA DO CHÃO: na cena livre nenhuma peça limita (`chaoQueLimita`), e as três travas do chão abaixo não seguram.

@@ -23,6 +23,7 @@ import { desafiosDo, mapaComProgressoDoPuzzle } from '../../lib/desafios'
 import { useMapStore } from '../../stores/mapStore'
 import { devolverAsPecas, useEditorDoPuzzleStore } from '../puzzles/editorDoPuzzleStore'
 import { TEXTO_DA_RECUSA, VERSAO_DO_PUZZLE, type CastigoDoPuzzle, type DesfechoDoPuzzle, type EncaixeDoPuzzle, type MinigamePuzzle, type ProgressoDoPuzzle, type RegraDoPuzzle, type TipoDeCastigo, type VisualDoPuzzle } from '../../puzzles/tipos'
+import { BarcoDoMapa } from './BarcoDoMapa'
 import type { MinigameControlsProps } from './props'
 
 const TEXTO_DA_REGRA: Readonly<Record<RegraDoPuzzle, string>> = {
@@ -111,7 +112,9 @@ function textoDoProgresso(puzzle: MinigamePuzzle['puzzle'], progresso: Progresso
   if (combinacaoDoPuzzle(puzzle) !== null) return progresso.erros === 0 ? 'Ainda não abriu' : progresso.erros === 1 ? 'Ainda não abriu · 1 erro' : `Ainda não abriu · ${progresso.erros} erros`
   const { postos, total } = contagemDoPuzzle(puzzle, progresso)
   const erros = progresso.erros === 0 ? '' : progresso.erros === 1 ? ' · 1 erro' : ` · ${progresso.erros} erros`
-  return `${postos} de ${total} encaixes${erros}`
+  const doBarco = barcoDoPuzzle(puzzle)
+  const nome = doBarco === null ? 'encaixes' : doBarco.modo === 'reparar' ? 'consertos' : 'melhorias'
+  return `${postos} de ${total} ${nome}${erros}`
 }
 
 /**
@@ -306,6 +309,7 @@ export function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControls
           <span className="lb-label">{porta.options.length === 0 ? 'Ponha uma porta no mapa para o puzzle abrir.' : 'Abre para todos quando o puzzle cede.'}</span>
         </>
       )}
+      {desafio !== undefined && <BarcoDoMapa desafioId={pinId} puzzle={puzzle} />}
       {desafio !== undefined && !zerado && (
         <button type="button" className="lb-btn" onClick={zerar} onBlur={() => setConfirmarZerar(false)}>
           {confirmarZerar ? 'Zerar mesmo? As peças voltam a quem pôs' : 'Zerar progresso'}

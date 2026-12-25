@@ -177,6 +177,19 @@ export interface TokenVehicle {
   /** Ids das fichas a bordo, na ordem em que embarcaram. Ausente = vazio,
    *  sem linha de migração: quem lê do disco é `readTokenVehicle`. */
   passageiros?: string[]
+  /** PUZZLE DO BARCO (25/12/2026): o que cada melhoria somou neste veículo. Ausente = nenhuma. Nunca vai ao jogador. */
+  melhorias?: MelhoriaDoVeiculo[]
+}
+
+/** Uma melhoria do puzzle do barco valendo no veículo (`puzzles/barco/noMapa.ts`): o que ela somou, para dar para tirar. */
+export interface MelhoriaDoVeiculo {
+  /** A melhoria ("velaMaior") e o desafio que a fez. */
+  id: string
+  de: string
+  /** Casas a mais no passo de quem dirige. */
+  casas?: number
+  /** Lugares que entraram na conta de `lugares`. */
+  lugares?: number
 }
 
 /**
@@ -457,6 +470,11 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    * como `aBordo`: nem lugares nem passageiros vão junto. Ausente = ficha comum.
    */
   embarcavel?: boolean
+  /**
+   * PUZZLE DO BARCO, na tela do jogador: as casas que o barco que ELE dirige soma ao passo da cena. Campo de FIO, como
+   * `aBordo`: só o recorte o escreve, só na ficha do dono. Ausente = nada a somar.
+   */
+  passoDoBarco?: number
   /**
    * MAPA DE CONTINENTE, na tela do jogador: esta ficha que ele vê é de jogador
    * e vira o pino, nesta cor (`#rrggbb`: a "Cor" da ficha ou, sem ela, a cor do

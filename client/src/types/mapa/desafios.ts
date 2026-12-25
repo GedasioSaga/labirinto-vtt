@@ -63,6 +63,11 @@ export interface Desafio extends NoPiso {
    */
   portaLigada?: string
   /**
+   * Só no PUZZLE DO BARCO em Melhorar (25/12/2026): a ficha deste mapa que é o barco. A melhoria pronta vale nela
+   * (`puzzles/barco/noMapa.ts`). Ausente = só o desenho e o desfecho. Nunca vai ao jogador.
+   */
+  barcoLigado?: string
+  /**
    * Só no puzzle de COOPERAÇÃO EM DOIS LUGARES (28/11/2026): os outros pontos
    * do mapa ligados a este mesmo puzzle, em ordem (o ponto 2 e o ponto 3); o
    * ponto 1 é o `lugar`. Cada um ganha um selo próprio (`pinosDosDesafios`, id

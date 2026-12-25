@@ -133,10 +133,29 @@ const SUGESTAO: Readonly<Record<ObraDoBarco, readonly (readonly [MaterialDoBarco
 
 export const materiaisSugeridos = (obra: ObraDoBarco): MaterialDaObra[] => SUGESTAO[obra].map(([material, quantidade]) => materialPronto(material, quantidade))
 
-export type EfeitoDaMelhoria = 'casas' | 'vida' | 'lugares' | 'luz' | 'canhao'
+export type EfeitoDaMelhoria = 'casas' | 'lugares' | 'luz'
 /** Em que a melhoria mexe no barco do mapa; `null` = só enfeita. */
-export const EFEITO_DA_MELHORIA: Readonly<Record<MelhoriaDoBarco, EfeitoDaMelhoria | null>> = { reforco: 'vida', velaMaior: 'casas', remos: 'casas', porao: 'lugares', cabine: 'lugares', canhao: 'canhao', lanterna: 'luz', figura: null }
-const VALOR_DE_FABRICA: Readonly<Record<MelhoriaDoBarco, number>> = { reforco: 20, velaMaior: 2, remos: 1, porao: 2, cabine: 2, canhao: 1, lanterna: 4, figura: 0 }
+export const EFEITO_DA_MELHORIA: Readonly<Record<MelhoriaDoBarco, EfeitoDaMelhoria | null>> = { reforco: null, velaMaior: 'casas', remos: 'casas', porao: 'lugares', cabine: 'lugares', canhao: null, lanterna: 'luz', figura: null }
+const VALOR_DE_FABRICA: Readonly<Record<MelhoriaDoBarco, number>> = { reforco: 0, velaMaior: 2, remos: 1, porao: 2, cabine: 2, canhao: 0, lanterna: 4, figura: 0 }
+
+/**
+ * As que o mestre pode ligar. O canhão fica fora: o que atira no mapa é um objeto parado, que ainda não anda com a ficha
+ * do barco, e um canhão só de enfeite prometeria o que não faz. O puzzle já guardado com ele abre igual.
+ */
+export const MELHORIAS_NO_EDITOR: readonly MelhoriaDoBarco[] = MELHORIAS_DO_BARCO.filter((id) => id !== 'canhao')
+
+const casas = (quantas: number): string => (quantas === 1 ? '1 casa' : `${quantas} casas`)
+
+/** "2 casas a mais no passo"; `null` = a melhoria fica só no desenho. */
+export function textoDoEfeito({ id, valor }: Pick<MelhoriaDoPuzzle, 'id' | 'valor'>): string | null {
+  const efeito = EFEITO_DA_MELHORIA[id]
+  if (efeito === 'casas') return `${casas(valor)} a mais no passo do barco`
+  if (efeito === 'lugares') return valor === 1 ? '1 lugar a mais' : `${valor} lugares a mais`
+  return efeito === 'luz' ? `acende uma luz de ${casas(valor)} em volta do barco` : null
+}
+
+/** Até quanto cada efeito vai: os lugares, o teto de um veículo; o passo e a luz, o que ainda faz sentido num mapa. */
+export const VALOR_MAX_DO_EFEITO: Readonly<Record<EfeitoDaMelhoria, number>> = { casas: 20, lugares: 11, luz: 20 }
 
 export const avariaPadrao = (id: AvariaDoBarco, escondida = false): AvariaDoPuzzle => ({ id, materiais: materiaisSugeridos(id), escondida })
 export const melhoriaPadrao = (id: MelhoriaDoBarco): MelhoriaDoPuzzle => ({ id, materiais: materiaisSugeridos(id), efeito: EFEITO_DA_MELHORIA[id] !== null, valor: VALOR_DE_FABRICA[id] })
@@ -182,7 +201,7 @@ export function gerarBarco(barco: BarcoDoPuzzle, quantas: number, semente: numbe
     const ids = embaralhar(AVARIAS_DO_BARCO, sorteio).slice(0, quantas)
     return { ...barco, avarias: ids.map((id) => ({ ...avariaPadrao(id), materiais: materiaisSugeridos(id).map(mexida) })) }
   }
-  const ids = embaralhar(MELHORIAS_DO_BARCO, sorteio).slice(0, quantas)
+  const ids = embaralhar(MELHORIAS_NO_EDITOR, sorteio).slice(0, quantas)
   return { ...barco, quantas: 0, melhorias: ids.map((id) => ({ ...melhoriaPadrao(id), materiais: materiaisSugeridos(id).map(mexida) })) }
 }
 

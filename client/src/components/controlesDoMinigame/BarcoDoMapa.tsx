@@ -1,0 +1,68 @@
+import { useId } from 'react'
+import { maxStepOf } from '../../lib/movementRules'
+import { barcoDoPuzzle, NOME_DA_OBRA, textoDoEfeito } from '../../puzzles/barco/barco'
+import { barcosDoMapa, ligarOBarco, melhoriaPronta, porNoBarco, tirarDoBarco, valendoNoBarco } from '../../puzzles/barco/noMapa'
+import type { Puzzle } from '../../puzzles/tipos'
+import { useMapStore } from '../../stores/mapStore'
+import './barcoDoMapa.css'
+
+/**
+ * O BARCO DO MAPA LIGADO AO PUZZLE (25/12/2026, só em Melhorar): qual ficha é o barco, e o que cada melhoria vale nela
+ * agora. A melhoria pronta entra sozinha; aqui o mestre a tira, ou põe de volta depois de um Ctrl+Z.
+ */
+export function BarcoDoMapa({ desafioId, puzzle }: { desafioId: string; puzzle: Puzzle }) {
+  const id = useId()
+  const map = useMapStore((estado) => estado.map)
+  const mudar = useMapStore((estado) => estado.mudarBarcoDoPuzzle)
+  const barco = barcoDoPuzzle(puzzle)
+  if (barco === null || barco.modo !== 'melhorar') return null
+  const barcos = barcosDoMapa(map)
+  const ligado = map.desafios?.find((desafio) => desafio.id === desafioId)?.barcoLigado
+  const atual = barcos.some((token) => token.id === ligado) ? ligado : ''
+  const comEfeito = barco.melhorias.filter((melhoria) => melhoria.efeito && textoDoEfeito(melhoria) !== null)
+  const semPasso = maxStepOf(map) === null && comEfeito.some(({ id: qual }) => qual === 'velaMaior' || qual === 'remos')
+  return (
+    <>
+      <label className="lb-label" htmlFor={id}>
+        Barco do mapa
+      </label>
+      <select id={id} className="lb-input" value={atual} disabled={barcos.length === 0} onChange={(evento) => { const novo = evento.currentTarget.value; mudar((antes) => ligarOBarco(antes, desafioId, novo === '' ? null : novo)) }}>
+        <option value="">Nenhum: só o desenho e o desfecho</option>
+        {barcos.map((token) => (
+          <option key={token.id} value={token.id}>
+            {token.name.trim() === '' ? 'Ficha sem nome' : token.name}
+          </option>
+        ))}
+      </select>
+      {barcos.length === 0 && <span className="lb-label">Nenhuma ficha deste mapa leva gente. Escolha a ficha do barco e ligue “Esta ficha é um veículo”.</span>}
+      {atual !== '' && comEfeito.length > 0 && (
+        <ul className="pdp-barco">
+          {comEfeito.map((melhoria) => {
+            const nome = NOME_DA_OBRA[melhoria.id]
+            const valendo = valendoNoBarco(map, desafioId, melhoria.id)
+            const pronta = melhoriaPronta(map, desafioId, melhoria.id)
+            return (
+              <li key={melhoria.id}>
+                <span>
+                  <b>{nome}</b> {textoDoEfeito(melhoria)}
+                </span>
+                {valendo ? (
+                  <button type="button" className="lb-btn" aria-label={`Tirar do barco: ${nome}`} onClick={() => mudar((antes) => tirarDoBarco(antes, desafioId, melhoria.id))}>
+                    Tirar do barco
+                  </button>
+                ) : pronta ? (
+                  <button type="button" className="lb-btn" aria-label={`Pôr no barco: ${nome}`} onClick={() => mudar((antes) => porNoBarco(antes, desafioId, melhoria.id))}>
+                    Pôr no barco
+                  </button>
+                ) : (
+                  <span className="pdp-barco__espera">Vale quando ficar pronta</span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {atual !== '' && semPasso && <span className="lb-label">Neste mapa todos andam livres: a velocidade só se nota com um “Passo máximo (casas)” nas configurações do mapa.</span>}
+    </>
+  )
+}
