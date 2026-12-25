@@ -59,7 +59,8 @@ A folha numerada com os 18 nas cores de fábrica, uma folha da torre e do painel
 - A casa de rádio tem duas versões, com e sem telhado, trocadas na ficha ou por um acionador. O telhado que some sozinho quando alguém entra ficou de fora: exige que o desenho conheça as fichas nas duas telas.
 - A caixa de junção tem as versões fechada e aberta.
 - A torre joga a sombra mais longe, pela altura dela. A altura vale só para as peças novas.
-- O mastro com bandeira e a antena parabólica já existiam no catálogo e não foram desenhados de novo.
+- O prato de sinal e o mastro com bandeira da Marinha são peças novas do lote, com a cor à escolha. A antena parabólica e o mastro com bandeira que já existiam ficam como eram, no grupo deles, para o mapa antigo abrir igual.
+- O pano da bandeira leva a cor do corpo; as duas listras e o emblema (uma torre com ondas, desenho próprio), a da faixa.
 
 ### Referências vistas
 

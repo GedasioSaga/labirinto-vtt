@@ -1,9 +1,12 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { criarMovel } from '../lib/mobilia'
+import { criarMovel, ROTULO_MOBILIA } from '../lib/mobilia'
+import { acharObjetos } from '../lib/mobilia/doGrupoDoObjeto/busca'
+import { partesDaEscolha } from '../lib/mobilia/doGrupoDoObjeto/grupoPorTipo'
+import { TIPOS_MOBILIA } from '../lib/mobilia/tipos'
 import { useMapStore } from '../stores/mapStore'
-import type { Prop } from '../types/map'
+import type { Prop, TipoMobilia } from '../types/map'
 import { MobiliaControls } from './MobiliaControls'
 
 /**
@@ -64,5 +67,22 @@ describe('"Sua cor" na ficha', () => {
     expect(tintas()).toEqual([['#304050', undefined]])
     act(() => useMapStore.getState().undo())
     expect(useMapStore.getState().map.props).toEqual([poste])
+  })
+})
+
+describe('o prato de sinal e o mastro com bandeira da Marinha', () => {
+  const NOVOS: readonly TipoMobilia[] = ['pratoDeSinal', 'mastroComBandeiraDaMarinha']
+
+  it('aparecem no grupo Marinha e na busca, e a ficha deles abre com a Cor em Branco e azul', () => {
+    const itens = partesDaEscolha(TIPOS_MOBILIA).flatMap(({ titulo, tipos }) => tipos.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: titulo })))
+    expect(itens.filter(({ grupo, tipo }) => grupo === 'Marinha' && NOVOS.includes(tipo)).map(({ rotulo }) => rotulo)).toEqual(['Prato de sinal', 'Mastro com bandeira da Marinha'])
+    expect(acharObjetos(itens, 'antena parabólica').map(({ tipo }) => tipo)).toContain('pratoDeSinal')
+    expect(acharObjetos(itens, 'bandeira').map(({ tipo }) => tipo)).toContain('mastroComBandeiraDaMarinha')
+    for (const tipo of NOVOS) {
+      act(() => useMapStore.setState({ map: { ...useMapStore.getState().map, props: [criarMovel(tipo, { x: 100, y: 100 }, 50, tipo)] } }))
+      act(() => root.render(<Ficha />))
+      const cores = [...container.querySelectorAll('[role="radiogroup"] [role="radio"]')]
+      expect(cores.filter((cor) => cor.getAttribute('aria-checked') === 'true').map((cor) => cor.getAttribute('aria-label')), tipo).toEqual(['Branco e azul'])
+    }
   })
 })

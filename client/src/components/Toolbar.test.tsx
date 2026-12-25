@@ -459,8 +459,9 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // E os 20 da leva de 14/12/2026: 419. E os 26 da de 15/12/2026: 445. E os 6 móveis de imagem da taverna (20/12/2026): 451.
     // Os 133 das 8 salas (20/12/2026) emprestam o ícone de um parente: o número de desenhos diferentes não muda. Os 48 da
     // arte nova (22/12/2026) têm cada um o seu: 499. E a mesa de alquimia (23/12/2026, 079b55619), com o dela: 500.
-    // Os 16 da Marinha (25/12/2026) emprestam também, 3 deles de Construções (a torre de rádio, o farol e a guarita): 503.
-    expect(new Set(desenhos).size).toBe(503)
+    // Os 18 da Marinha (25/12/2026) emprestam também, 4 deles de Construções (a torre de rádio, o farol, a guarita e a
+    // antena parabólica): 504.
+    expect(new Set(desenhos).size).toBe(504)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

@@ -144,6 +144,22 @@ export const MOVEIS_DA_MARINHA: Readonly<Record<IdDaMarinha, DadosDoMovelDeImage
     alturaDaSombra: 1,
     luz: { cor: '#ffbe55', alcance: 3, forca: 0.8, ritmo: { tipo: 'pulsa', minimo: 5 } },
   },
+  pratoDeSinal: {
+    rotulo: 'Prato de sinal', artigo: 'um prato de sinal', tamanho: { largura: 2, altura: 2 }, redonda: false,
+    arquivo: 'pratoDeSinal.png', casasDaImagem: { largura: 2, altura: 2 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'antenaParabolica', lote: 'marinha-lote1', estudio: 'pratoDeSinal',
+    palavras: ['prato', 'antena', 'antena parabólica', 'satélite', 'radar', 'sinal', 'rádio', 'comunicação'],
+    pinta: true,
+    alturaDaSombra: 1.6,
+  },
+  mastroComBandeiraDaMarinha: {
+    rotulo: 'Mastro com bandeira da Marinha', artigo: 'um mastro com bandeira da Marinha', tamanho: { largura: 1, altura: 1 }, redonda: false,
+    arquivo: 'mastroComBandeiraDaMarinha.png', casasDaImagem: { largura: 1, altura: 1 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'mastroComBandeira', lote: 'marinha-lote1', estudio: 'mastroComBandeiraDaMarinha',
+    palavras: ['bandeira', 'mastro', 'marinha', 'pavilhão', 'quartel', 'base naval'],
+    pinta: true,
+    alturaDaSombra: 2.4,
+  },
 }
 
 /** Um valor por móvel da marinha, com a chave exata de cada um (sem cast). */
@@ -166,5 +182,7 @@ export function porMovelDaMarinha<T>(valor: (m: DadosDoMovelDeImagem) => T): Rea
     fioEsticado: valor(m.fioEsticado),
     fioNoChao: valor(m.fioNoChao),
     boiaDeSinal: valor(m.boiaDeSinal),
+    pratoDeSinal: valor(m.pratoDeSinal),
+    mastroComBandeiraDaMarinha: valor(m.mastroComBandeiraDaMarinha),
   }
 }

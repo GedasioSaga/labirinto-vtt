@@ -25,7 +25,7 @@ describe('a cor à escolha do objeto (25/12/2026)', () => {
     // Sem cor gravada, vale Branco e azul, e ela não entra no mapa.
     expect(corProntaDe(pinturaEmVigor({ mobilia: 'torreDeComunicacoes' }) ?? VERMELHO)?.nome).toBe('Branco e azul')
     expect(camposDaPintura(CORES_PRONTAS[0])).toEqual({ cor: null, corDaLinha: null })
-    expect(TIPOS_MOBILIA.filter(aceitaPintura)).toHaveLength(14)
+    expect(TIPOS_MOBILIA.filter(aceitaPintura)).toHaveLength(16)
   })
 
   it('vários selecionados: só os que pintam e estão soltos mudam, de uma vez, e o resto do mapa é o mesmo', () => {

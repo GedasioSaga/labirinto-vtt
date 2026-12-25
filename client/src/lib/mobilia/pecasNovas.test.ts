@@ -1330,8 +1330,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // A arte nova (22/12/2026, item 16) soma 48, também com os parentes; `catalogo` é a lista sem ela.
     expect(catalogo).toHaveLength(532)
     // E a mesa de alquimia (23/12/2026), 1, no mesmo lugar.
-    // As 16 da Marinha (25/12/2026) chegam pelo mesmo caminho dos móveis de imagem.
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 133 + 16)
+    // As 18 da Marinha (25/12/2026) chegam pelo mesmo caminho dos móveis de imagem.
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 133 + 18)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)

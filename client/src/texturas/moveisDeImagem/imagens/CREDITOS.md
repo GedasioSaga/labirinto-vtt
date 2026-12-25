@@ -862,6 +862,8 @@ Nenhuma página nem imagem trouxe instrução para o agente. O desenho não tem 
 | `fioEsticado.png` | `fioEsticado.png` | Fio esticado |
 | `fioNoChao.png` | `fioNoChao.png` | Fio no chão |
 | `boiaDeSinal.png` | `boiaDeSinal.png` | Boia de sinal |
+| `pratoDeSinal.png` | `pratoDeSinal.png` | Prato de sinal |
+| `mastroComBandeiraDaMarinha.png` | `mastroComBandeiraDaMarinha.png` | Mastro com bandeira da Marinha |
 
 Referências vistas pelo lote (do README de `marinha-lote1`):
 

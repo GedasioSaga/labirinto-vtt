@@ -252,6 +252,8 @@ const SALAS = {
       { e: 'fioEsticado', rotulo: 'Fio esticado', grupo: 'marinha', epoca: 'moderno', glifo: 'cordaEsticada', palavras: ['fio', 'cabo', 'linha', 'telégrafo', 'telefone', 'poste', 'rede elétrica'] },
       { e: 'fioNoChao', rotulo: 'Fio no chão', grupo: 'marinha', epoca: 'moderno', glifo: 'cordasEnroladas', palavras: ['cabo', 'mangueira', 'extensão', 'chão', 'eletricidade'] },
       { e: 'boiaDeSinal', rotulo: 'Boia de sinal', f: true, grupo: 'marinha', epoca: 'moderno', glifo: 'farol', redonda: true, palavras: ['boia', 'água', 'mar', 'luz', 'sinal', 'canal', 'porto'] },
+      { e: 'pratoDeSinal', rotulo: 'Prato de sinal', grupo: 'marinha', epoca: 'moderno', glifo: 'antenaParabolica', palavras: ['prato', 'antena', 'antena parabólica', 'satélite', 'radar', 'sinal', 'rádio', 'comunicação'] },
+      { e: 'mastroComBandeiraDaMarinha', rotulo: 'Mastro com bandeira da Marinha', grupo: 'marinha', epoca: 'moderno', glifo: 'mastroComBandeira', palavras: ['bandeira', 'mastro', 'marinha', 'pavilhão', 'quartel', 'base naval'] },
     ],
   },
 }

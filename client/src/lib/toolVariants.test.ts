@@ -493,6 +493,7 @@ describe('TOOL_VARIANTS', () => {
       ['Cerco e defesa', 21],
       ['Base militar', 16],
       ['Mar e piratas', 14],
+      ['Marinha', 18],
       ['Tesouro', 9],
       ['Destroços e sucata', 17],
       ['Templo e ruína', 19],
@@ -610,6 +611,8 @@ describe('TOOL_VARIANTS', () => {
       'caracolTelefone', 'caracolTelefoneCamera', 'caracolTelefoneDourado', 'cartazDeProcurado', 'frutaDeEspirais', 'bandeiraPirata', 'mesaDeNavegacao', 'laranjeiraEmCanteiro',
       'pratoDeCarne', 'pranchaDoNavio', 'esqueletoDePeixe', 'navioNaGarrafa', 'conchaMagica', 'lanternaDePedra',
       ],
+      // A Marinha (25/12/2026) é toda de imagem.
+      Marinha: [],
       'Tesouro': [
       'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
       ],

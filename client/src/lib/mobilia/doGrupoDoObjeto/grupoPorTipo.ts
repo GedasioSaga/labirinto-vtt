@@ -592,8 +592,8 @@ export interface ParteDoObjeto {
 const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoMobilia[]>>> = {
   marinha: [
     'ancora', 'timao', 'bussolaDePedestal', 'bussolaDeEsfera', 'bussolaDeAmpulheta', 'estanteDeBussolas', 'mesaDeNavegacao', 'mesaDeCalibragem',
-    'mastroComBandeira', 'mastroDeSinais', 'holofote', 'radioDeCampanha', 'canhao', 'canhaoLongo', 'canhaoAntiaereo', 'bote', 'pier', 'cordasEnroladas',
-    'antenaParabolica', 'torreDeRadio', 'farol', 'guindasteDePorto',
+    'mastroDeSinais', 'holofote', 'radioDeCampanha', 'canhao', 'canhaoLongo', 'canhaoAntiaereo', 'bote', 'pier', 'cordasEnroladas',
+    'torreDeRadio', 'farol', 'guindasteDePorto',
   ],
 }
 
