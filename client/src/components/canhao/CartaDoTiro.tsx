@@ -1,4 +1,4 @@
-import type { CartaDoTiro as Carta } from '../../stores/canhaoStore'
+import { esperaDecisao, type CartaDoTiro as Carta } from '../../stores/canhaoStore'
 import * as R from './rotulosDoCanhao'
 
 /**
@@ -15,7 +15,7 @@ export interface CartaDoTiroProps {
 }
 
 export function CartaDoTiro({ carta, onAplicar, onNaoVale, onDesfazer, onFechar }: CartaDoTiroProps) {
-  const aDecidir = carta.estado === 'pendente' && carta.atingidos.some((a) => a.personagemId !== undefined && a.dano > 0)
+  const aDecidir = esperaDecisao(carta)
   return (
     <section className="lb-canhao-carta" aria-label={carta.titulo} data-estado={carta.estado}>
       <header className="lb-canhao-carta__cab">

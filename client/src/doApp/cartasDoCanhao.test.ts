@@ -8,7 +8,7 @@ import { novoPersonagem, numeroDaFicha, type Personagem } from '../lib/personage
 import { SISTEMA_ONE_PIECE } from '../lib/sistemaOnePiece'
 import { resolverCanhao } from '../regras/canhao'
 import { personagensAtivos, useAdventureStore } from '../stores/adventureStore'
-import { useCanhaoStore } from '../stores/canhaoStore'
+import { useCanhaoStore, type CartaDoTiro } from '../stores/canhaoStore'
 import { useMapStore } from '../stores/mapStore'
 import type { Token } from '../types/map'
 import { abrirCartaNaQueda, decisoesDaCarta } from './cartasDoCanhao'
@@ -67,5 +67,15 @@ describe('a carta do tiro do canhão', () => {
     expect(useMapStore.getState().map?.tokens.find((t) => t.id === 'tok-correu')?.mochila, 'a bala gasta volta, uma só').toEqual([{ id: 'v-bala', nome: 'Bala de canhão', quantidade: 1 }])
     expect(decidiu).toEqual(['t1 valeu', 't1 desfeito'])
     expect(carta()).toBeUndefined()
+  })
+
+  it('a carta sem nada a decidir (ninguém, ou só ficha sem vida) sai quando o mestre pega o canhão ou no tiro seguinte; a que espera o "Aplicar" fica', () => {
+    const { abrirCarta, pegar } = useCanhaoStore.getState()
+    const carta = (id: string, atingidos: CartaDoTiro['atingidos']): CartaDoTiro => ({ id, titulo: 'Tiro de Bia', atingidos, estado: 'pendente', tirada: [], daJogadora: true })
+    abrirCarta(carta('espera', [{ id: 'a', nome: 'Orc', dano: 160, personagemId: 'p-orc' }]))
+    abrirCarta(carta('sem-vida', [{ id: 'b', nome: 'Barril', dano: 160 }]))
+    abrirCarta(carta('ninguem', []))
+    pegar('p-canhao')
+    expect(useCanhaoStore.getState().cartas.map((c) => c.id)).toEqual(['espera'])
   })
 })
