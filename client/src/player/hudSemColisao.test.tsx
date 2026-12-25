@@ -459,6 +459,20 @@ describe('aviso da porta trancada no celular', () => {
 })
 
 describe('avisos do pé da tela com o botão REAÇÃO', () => {
+  it('no PC, as ações do lugar ("Espiar", "Trancar") descem para a linha do botão REAÇÃO: embaixo do menu da vez, sem chegar ao botão', async () => {
+    const css = await lerPlayerCss()
+    const lugar = regraNaMidia(css, '(min-width: 700px) and (min-height: 481px)', 'body:has(.pp-batalha-reacao-botao) .pp-lugar')
+    for (const [tela, painel] of [[768, 0], [1280, 0], [1280, 340], [1920, 0], [1920, 340]] as const) {
+      const v = new Map([...variaveis(css), ['--pp-painel-ocupa', `${painel}px`]])
+      const caso = `${tela} px, painel ${painel}`
+      expect(px(lugar.get('bottom'), v) + TOQUE, caso).toBeLessThan(px(regraBase(css, '.pp-batalha-menu').get('bottom'), v))
+      const direita = px(lugar.get('left'), v) + px((lugar.get('max-width') ?? '').replace('50vw', `${tela / 2}px`), v)
+      expect(direita, caso).toBeLessThan(tela / 2 + painel / 2 - 80)
+      // Cabem três pílulas curtas numa linha só.
+      expect(direita - px(lugar.get('left'), v), caso).toBeGreaterThan(3 * 80)
+    }
+  })
+
   it('na batalha a pilha inteira sobe acima do botão, que senão ficava debaixo do "Trancada" até ela fechar o aviso', async () => {
     const css = await lerPlayerCss()
     const v = variaveis(css)

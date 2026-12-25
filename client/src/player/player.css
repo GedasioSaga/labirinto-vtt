@@ -8241,6 +8241,31 @@ button.pp-colecao__casa:focus-visible {
 }
 
 /*
+ * NA BATALHA (25/12/2026) a coluna caía em cima do menu da vez: o "Espiar" cobria ITENS e o "Trancar deste lado",
+ * ENCERRAR VEZ. Ela vira uma linha no pé do mapa, na altura do botão REAÇÃO e à esquerda dele: o menu, a lista, a mira e a
+ * caixa REAÇÃO já acabam acima dessa linha. Fica assim a batalha toda, para o botão não andar a cada vez. Só o começo de
+ * cada rótulo, como na tela estreita (o nome inteiro mora no `aria-label`): a linha cabe com o painel aberto. O que
+ * ainda passar da metade abre outra linha para cima.
+ */
+@media (min-width: 700px) and (min-height: 481px) {
+  body:has(.pp-batalha-reacao-botao) .pp-lugar {
+    bottom: calc(var(--pp-chao) + 8px);
+    left: calc(24px + var(--pp-painel-ocupa, 0px));
+    flex-flow: row wrap-reverse;
+    /* O botão REAÇÃO, com o número, tem até 160 px no meio do mapa à vista. */
+    max-width: calc(50vw - var(--pp-painel-ocupa, 0px) / 2 - 24px - 80px - var(--lb-control-gap, 8px));
+  }
+
+  body:has(.pp-batalha-reacao-botao) .pp-lugar .pp-rotulo-resto {
+    display: none;
+  }
+
+  body:has(.pp-batalha-reacao-botao) .pp-lugar .pp-ferrolho::after {
+    content: attr(data-reserva-curta);
+  }
+}
+
+/*
  * Tela estreita (menos de 380 px) e baixa: a barra de pílulas (Painel, Minha
  * ficha, Inventário) passava da borda — 338 px numa tela de 320. O Inventário
  * fica só com a bolsa, num alvo quadrado de toque; o nome continua para o
