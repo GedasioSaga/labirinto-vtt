@@ -63,3 +63,10 @@ O dono, em 25/12: "Essa ideias voc~e coloca nas suas respectivas flechas" (frent
 | **4. Jogos, puzzles, arte e alquimia** | Buraco; Cada um vê uma parte e Balança | Objetos da Marinha; alquimia com todas as flores; puzzle do barco; lote 3 de visuais; mais dois tipos novos, e assim por diante |
 
 Planos: `ideias-escolhidas-2026-12-25.md` (canhão, 1, 8, 9, 5), `objetos-da-marinha-2026-12-25.md`, `puzzle-do-barco-2026-12-25.md`, `preludio-tempo-fluxo-teia-2026-12-25.md`, `visuais-de-puzzle.md`, `../design/puzzles/FILA.md`.
+
+## Consertos pequenos na fila da 0.6.62 (25/12 08:40)
+
+- **O primeiro clique da jogadora no mapa prende a tela por um décimo de segundo** (117 ms em produção): é a saída de som abrindo na hora (`client/src/lib/sons/contexto.ts`). Abrir antes, com a página parada, e só destravar no clique. Prova: a mesma medida, antes e depois, em produção.
+- **Tapete visto de perto (3x) leva 51 a 58 ms para ser desenhado**, com a meta em 50, desde a 0.6.60. Baratear o desenho sem mudar a cara dele.
+- **Puzzle das Estátuas e do Xadrez:** o editor promete "Se errar" e a seção não aparece (`castigaAoMexer`).
+- **Jogos de carta:** no Uno e no Truco, o clique na carta vizinha é roubado pela carta erguida.
