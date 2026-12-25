@@ -20,7 +20,8 @@ function destino(tecla: string, i: number, ultimo: number): number | null {
 interface PinturaDaPecaProps {
   /** As tintas de agora; `null` = os escolhidos têm cores diferentes. */
   pintura: PinturaDoObjeto | null
-  onEscolher: (pintura: PinturaDoObjeto) => void
+  /** `tinta`: a que mudou em "Sua cor", que chega a cada passo do arrasto no seletor; sem ela, uma cor pronta. */
+  onEscolher: (pintura: PinturaDoObjeto, tinta?: keyof PinturaDoObjeto) => void
   desabilitada?: boolean
   /** "3 de 5", quando a mudança não pega em todos os escolhidos. */
   quantos?: string | null
@@ -87,11 +88,11 @@ export function PinturaDaPeca({ pintura, onEscolher, desabilitada = false, quant
         <label className="lb-label" htmlFor={`${id}-corpo`}>
           Corpo
         </label>
-        <CampoDeCorComPipeta id={`${id}-corpo`} value={tintas.corpo} disabled={desabilitada} rotuloDaPipeta="Pegar do mapa a cor do corpo" onChange={(corpo) => onEscolher({ corpo: corpo.toLowerCase(), faixa: tintas.faixa })} />
+        <CampoDeCorComPipeta id={`${id}-corpo`} value={tintas.corpo} disabled={desabilitada} rotuloDaPipeta="Pegar do mapa a cor do corpo" onChange={(corpo) => onEscolher({ corpo: corpo.toLowerCase(), faixa: tintas.faixa }, 'corpo')} />
         <label className="lb-label" htmlFor={`${id}-faixa`}>
           Faixa
         </label>
-        <CampoDeCorComPipeta id={`${id}-faixa`} value={tintas.faixa} disabled={desabilitada} rotuloDaPipeta="Pegar do mapa a cor da faixa" onChange={(faixa) => onEscolher({ corpo: tintas.corpo, faixa: faixa.toLowerCase() })} />
+        <CampoDeCorComPipeta id={`${id}-faixa`} value={tintas.faixa} disabled={desabilitada} rotuloDaPipeta="Pegar do mapa a cor da faixa" onChange={(faixa) => onEscolher({ corpo: tintas.corpo, faixa: faixa.toLowerCase() }, 'faixa')} />
       </div>
     </div>
   )

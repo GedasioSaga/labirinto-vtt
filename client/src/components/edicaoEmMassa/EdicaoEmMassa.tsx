@@ -306,9 +306,9 @@ function MudarVarios() {
           pintura={pintura.agora === 'misturada' ? null : pintura.agora}
           desabilitada={pintura.soltos === 0}
           quantos={quantosMudam(pintura.soltos, resumo.quantos)}
-          onEscolher={(nova) => {
+          onEscolher={(nova, tinta) => {
             lembrarCorDoObjeto(nova)
-            mudarPintura(nova, soDoTipo)
+            mudarPintura(nova, soDoTipo, tinta)
           }}
         />
       )}

@@ -366,14 +366,14 @@ export function isEditableTarget(tagName: string, inputType?: string, contentEdi
 const INPUT_QUE_USA_SETAS: ReadonlySet<string> = new Set(['range', 'radio'])
 
 /** INPUT sem texto onde o Ctrl+Z do mapa vale: não há o que o campo desfazer. */
-const INPUT_QUE_DEIXA_DESFAZER: ReadonlySet<string> = new Set(['range', 'checkbox', 'radio'])
+const INPUT_QUE_DEIXA_DESFAZER: ReadonlySet<string> = new Set(['range', 'checkbox', 'radio', 'color'])
 
 /**
  * O Ctrl+Z/Ctrl+Y global (desfazer do mapa, `App.tsx`) vale com o foco aqui?
  * Revisão da fatia 6: arrastar a opacidade de uma camada deixa o foco no
  * controle deslizante, e o Ctrl+Z logo depois não fazia nada. Controle
- * deslizante, interruptor e rádio não têm texto para desfazer: o Ctrl+Z é do
- * mapa. Campo de texto, número, busca, TEXTAREA, SELECT e `contenteditable`
+ * deslizante, interruptor, rádio e amostra de cor (25/12/2026) não têm texto
+ * para desfazer: o Ctrl+Z é do mapa. Campo de texto, número, busca, TEXTAREA, SELECT e `contenteditable`
  * NUNCA: lá o Ctrl+Z é do campo. Lista do que deixa, não do que barra: tipo
  * novo ou desconhecido continua barrando.
  */

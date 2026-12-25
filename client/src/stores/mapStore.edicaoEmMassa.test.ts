@@ -47,6 +47,19 @@ beforeEach(() => {
 })
 
 describe('editar vários de uma vez', () => {
+  it('"Sua cor" arrastada em vários é um passo por tinta, e a cor pronta é sempre um passo', () => {
+    const postes = ['a', 'b'].map((id, i) => criarMovel('posteDeFio', { x: 100 + 100 * i, y: 100 }, GRADE, id))
+    loja().loadMap({ ...VAZIO, props: postes })
+    loja().setSelection(postes.map(({ id }) => ({ kind: 'prop', id })))
+    for (const corpo of ['#101010', '#202020', '#303030']) loja().mudarPinturaDosVarios({ corpo, faixa: '#35618f' }, undefined, 'corpo')
+    for (const faixa of ['#404040', '#505050']) loja().mudarPinturaDosVarios({ corpo: '#303030', faixa }, undefined, 'faixa')
+    expect(loja().past).toHaveLength(2)
+    for (const corpo of ['#8f999f', '#34496b']) loja().mudarPinturaDosVarios({ corpo, faixa: '#59646c' })
+    expect(loja().past).toHaveLength(4)
+    for (let i = 0; i < 4; i += 1) loja().undo()
+    expect(mapa().props).toEqual(postes)
+  })
+
   it('cor, tamanho e cadeado mudam em todos, um passo cada, e o travado só aceita o cadeado', () => {
     const aberto = mapa()
 

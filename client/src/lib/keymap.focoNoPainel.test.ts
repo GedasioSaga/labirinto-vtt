@@ -118,7 +118,7 @@ describe('resolveShortcut — a regra do ?', () => {
 })
 
 describe('focoDeixaDesfazerGlobal — Ctrl+Z com o foco num controle sem texto (revisão da fatia 6)', () => {
-  it.each(['range', 'checkbox', 'radio', 'RANGE'])('INPUT %s: o Ctrl+Z desfaz o mapa', (tipo) => {
+  it.each(['range', 'checkbox', 'radio', 'color', 'RANGE'])('INPUT %s: o Ctrl+Z desfaz o mapa', (tipo) => {
     expect(focoDeixaDesfazerGlobal('INPUT', tipo)).toBe(true)
   })
 

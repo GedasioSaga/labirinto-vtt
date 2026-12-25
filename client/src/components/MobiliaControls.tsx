@@ -733,9 +733,13 @@ export function MobiliaControls({
       <section className="lb-section">
         <PinturaDaPeca
           pintura={pintura}
-          onEscolher={(nova) => {
+          onEscolher={(nova, tinta) => {
             lembrarCorDoObjeto(nova)
-            onAparenciaChange(prop.id, camposDaPintura(nova))
+            const campos = camposDaPintura(nova)
+            // O arrasto manda só a tinta dele: a loja junta num Ctrl+Z os passos seguidos de uma cor só.
+            if (tinta === 'corpo') onAparenciaChange(prop.id, { cor: campos.cor })
+            else if (tinta === 'faixa') onAparenciaChange(prop.id, { corDaLinha: campos.corDaLinha })
+            else onAparenciaChange(prop.id, campos)
           }}
         />
       </section>

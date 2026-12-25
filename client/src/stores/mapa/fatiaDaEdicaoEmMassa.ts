@@ -17,8 +17,8 @@ export interface AcoesDaEdicaoEmMassa {
   mudarCorDosVarios: (cor: string | null, soDoTipo?: SelectionKind) => void
   /** A amostra de material: cada escolha é um passo, como na ficha do móvel. */
   mudarMaterialDosVarios: (cor: string, soDoTipo?: SelectionKind) => void
-  /** As duas tintas dos objetos que pintam. */
-  mudarPinturaDosVarios: (pintura: PinturaDoObjeto, soDoTipo?: SelectionKind) => void
+  /** As duas tintas dos objetos que pintam. `tinta`: a que está sendo arrastada no seletor, um passo só até trocar de tinta. */
+  mudarPinturaDosVarios: (pintura: PinturaDoObjeto, soDoTipo?: SelectionKind, tinta?: keyof PinturaDoObjeto) => void
   /** Em volta do centro de cada item. */
   mudarTamanhoDosVarios: (fator: number, soDoTipo?: SelectionKind) => void
   /** `fichasDeJogador` (ids): travar as deixa de fora; soltar solta todas. Quem tem a aventura e a sala é a tela. */
@@ -49,8 +49,8 @@ export function criarFatiaDaEdicaoEmMassa({ get, passoSeMudou, barradoPelaCamada
     mudarMaterialDosVarios: (cor, soDoTipo) => {
       mudar({ tipo: 'cor', cor }, escolhidos(soDoTipo))
     },
-    mudarPinturaDosVarios: (pintura, soDoTipo) => {
-      mudar({ tipo: 'pintura', pintura }, escolhidos(soDoTipo))
+    mudarPinturaDosVarios: (pintura, soDoTipo, tinta) => {
+      mudar({ tipo: 'pintura', pintura }, escolhidos(soDoTipo), tinta === undefined ? undefined : `varios-pintura:${tinta}:${soDoTipo ?? 'todos'}`)
     },
     mudarTamanhoDosVarios: (fator, soDoTipo) => {
       const mudou = mudar({ tipo: 'tamanho', fator }, escolhidos(soDoTipo))
