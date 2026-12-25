@@ -70,3 +70,5 @@ Planos: `ideias-escolhidas-2026-12-25.md` (canhão, 1, 8, 9, 5), `objetos-da-mar
 - **Tapete visto de perto (3x) leva 51 a 58 ms para ser desenhado**, com a meta em 50, desde a 0.6.60. Baratear o desenho sem mudar a cara dele.
 - **Puzzle das Estátuas e do Xadrez:** o editor promete "Se errar" e a seção não aparece (`castigaAoMexer`).
 - **Jogos de carta:** no Uno e no Truco, o clique na carta vizinha é roubado pela carta erguida.
+- **Ideia para o dono decidir (25/12):** objeto do mapa com vida (barril, porta, caixote), para o canhão e os golpes poderem quebrar. Hoje nenhum objeto tem vida.
+- **Tipos dos testes de navegador:** `tsconfig.e2e.json` tem 8 erros (5 em `task-jornada-barco.spec.ts`; 1 em `estatuas-no-mapa-deslize`, `task-jornada-controles-que-se-explicam` e `task-sons-do-jogador`).
