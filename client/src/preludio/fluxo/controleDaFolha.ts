@@ -1,6 +1,6 @@
 import { TAMANHO_DA_CAIXA } from '../../lib/preparo/arrumarFluxo'
 import type { Ponto } from '../../lib/preparo/posicoesDaTeia'
-import { desenharSeta, pontoDaCurva, type SetaDesenhada as Desenho } from '../../lib/preparo/setaDoFluxo'
+import { desenharSeta, type LugarDoRotulo, type SetaDesenhada as Desenho } from '../../lib/preparo/setaDoFluxo'
 import type { SetaDoFluxo } from '../../lib/preparo/tipos'
 import { ControleDaVista, type Vista } from '../parede/controleDaVista'
 
@@ -10,8 +10,6 @@ import { ControleDaVista, type Vista } from '../parede/controleDaVista'
 const DEGRAUS_DA_LETRA = [0.72, 0.46]
 /** A que distância (em px da tela) a caixa gruda na linha de outra. */
 const IMA = 7
-/** Na seta que desvia de uma caixa, o que está escrito começa nela e vai para fora: no meio, ficaria atrás da caixa. */
-const ONDE_O_ROTULO_ABRE = { [-1]: 'calc(-100% + 6px)', 0: '-50%', 1: '-6px' } as const
 const MARGEM: Ponto = { x: TAMANHO_DA_CAIXA.w / 2 + 40, y: TAMANHO_DA_CAIXA.h / 2 + 52 }
 
 interface SetaDesenhada {
@@ -22,12 +20,22 @@ interface SetaDesenhada {
   readonly entradas: number
 }
 
+/** Do ponto ao trecho reto entre `a` e `b`. */
+function distanciaDoTrecho(ponto: Ponto, a: Ponto | undefined, b: Ponto | undefined): number {
+  if (a === undefined || b === undefined) return Number.POSITIVE_INFINITY
+  const [dx, dy] = [b.x - a.x, b.y - a.y]
+  const quanto = Math.max(0, Math.min(1, ((ponto.x - a.x) * dx + (ponto.y - a.y) * dy) / (dx * dx + dy * dy || 1)))
+  return Math.hypot(a.x + dx * quanto - ponto.x, a.y + dy * quanto - ponto.y)
+}
+
 export class ControleDaFolha extends ControleDaVista {
   private caixas = new Map<string, HTMLElement>()
   private setas = new Map<string, SetaDesenhada>()
   private setasDe = new Map<string, string[]>()
-  /** A curva de cada seta como está na tela: é nela que o ponteiro acerta. */
-  private readonly curvas = new Map<string, Desenho['curva']>()
+  /** Cada seta como está na tela: é no caminho dela que o ponteiro acerta, e o que se escreve numa foge do que está escrito nas outras. */
+  private readonly desenhos = new Map<string, Desenho>()
+  /** Setas de caixas que mudaram de lugar neste quadro: cada uma se redesenha uma vez, mesmo com as duas pontas andando. */
+  private readonly porRedesenhar = new Set<string>()
 
   constructor(parede: HTMLElement, mundo: HTMLElement, aoMudarVista: (vista: Vista) => void) {
     super(parede, mundo, aoMudarVista, MARGEM)
@@ -43,13 +51,13 @@ export class ControleDaFolha extends ControleDaVista {
     const entradas = conta('para')
     this.setas = new Map(setas.map((seta) => [seta.id, { seta, caminho: caminhos.get(seta.id), rotulo: rotulos.get(seta.id), saidas: saidas.get(seta.de) ?? 1, entradas: entradas.get(seta.para) ?? 1 }]))
     this.setasDe = new Map()
-    this.curvas.clear()
+    this.desenhos.clear()
     for (const { id, de, para } of setas) for (const ponta of [de, para]) this.setasDe.set(ponta, [...(this.setasDe.get(ponta) ?? []), id])
     for (const id of [...this.pontos.keys()]) if (!this.caixas.has(id)) this.pontos.delete(id)
     // Quem já está na folha fica onde está: quem a leva ao lugar novo é o `levar`.
     for (const [id, ponto] of lugares) if (this.caixas.has(id) && !this.pontos.has(id)) this.pontos.set(id, ponto)
     for (const id of this.caixas.keys()) this.porCaixa(id)
-    for (const id of this.setas.keys()) this.porSeta(id)
+    this.porSetas(this.setas.keys())
   }
 
   private porCaixa(id: string): void {
@@ -58,26 +66,43 @@ export class ControleDaFolha extends ControleDaVista {
     if (ponto !== undefined && caixa !== undefined) caixa.style.transform = `translate(${ponto.x}px, ${ponto.y}px)`
   }
 
-  private porSeta(id: string): void {
+  private porSetas(ids: Iterable<string>): void {
+    const caixas = [...this.pontos.values()]
+    for (const id of ids) this.porSeta(id, caixas)
+  }
+
+  private porSeta(id: string, caixas: readonly Ponto[]): void {
     const desenhada = this.setas.get(id)
     const a = desenhada === undefined ? undefined : this.pontos.get(desenhada.seta.de)
     const b = desenhada === undefined ? undefined : this.pontos.get(desenhada.seta.para)
     if (desenhada === undefined || a === undefined || b === undefined) return
-    const { d, rotulo, abre, curva } = desenharSeta(a, b, desenhada.saidas, desenhada.entradas, this.pontos.values())
-    this.curvas.set(id, curva)
-    desenhada.caminho?.setAttribute('d', d)
-    if (desenhada.rotulo !== undefined) desenhada.rotulo.style.transform = `translate(${rotulo.x}px, ${rotulo.y}px) translate(${ONDE_O_ROTULO_ABRE[abre]}, -50%)`
+    this.desenhos.delete(id)
+    const desenho = desenharSeta(a, b, { rotulo: desenhada.seta.rotulo, saidas: desenhada.saidas, entradas: desenhada.entradas, outras: caixas, rotulos: this.rotulosNaTela() })
+    this.desenhos.set(id, desenho)
+    desenhada.caminho?.setAttribute('d', desenho.d)
+    if (desenhada.rotulo === undefined || desenho.rotulo === null) return
+    desenhada.rotulo.style.transform = `translate(${desenho.rotulo.x}px, ${desenho.rotulo.y}px) translate(-50%, -50%)`
+    desenhada.rotulo.toggleAttribute('data-por-cima-das-caixas', desenho.porCima)
+  }
+
+  private *rotulosNaTela(): Generator<LugarDoRotulo> {
+    for (const { rotulo } of this.desenhos.values()) if (rotulo !== null) yield rotulo
   }
 
   protected mover(id: string, ponto: Ponto): void {
     this.pontos.set(id, ponto)
     this.porCaixa(id)
-    for (const seta of this.setasDe.get(id) ?? []) this.porSeta(seta)
+    for (const seta of this.setasDe.get(id) ?? []) this.porRedesenhar.add(seta)
+  }
+
+  protected depoisDeMover(): void {
+    this.porSetas(this.porRedesenhar)
+    this.porRedesenhar.clear()
   }
 
   /** Todas no lugar novo: a seta comprida desvia de quem está no meio, mesmo de quem não se liga a ela. */
   protected aoChegar(): void {
-    for (const id of this.setas.keys()) this.porSeta(id)
+    this.porSetas(this.setas.keys())
   }
 
   protected aoAproximar(z: number): void {
@@ -115,13 +140,9 @@ export class ControleDaFolha extends ControleDaVista {
   setaEm(ponto: Ponto, alcance = 9): string | null {
     let melhor: string | null = null
     let perto = alcance / this.vista.z
-    for (const [id, curva] of this.curvas) {
-      const xs = curva.map(({ x }) => x)
-      const ys = curva.map(({ y }) => y)
-      if (ponto.x < Math.min(...xs) - perto || ponto.x > Math.max(...xs) + perto || ponto.y < Math.min(...ys) - perto || ponto.y > Math.max(...ys) + perto) continue
-      for (let passo = 0; passo <= 24; passo += 1) {
-        const { x, y } = pontoDaCurva(curva, passo / 24)
-        const distancia = Math.hypot(x - ponto.x, y - ponto.y)
+    for (const [id, { pontos }] of this.desenhos) {
+      for (let indice = 1; indice < pontos.length; indice += 1) {
+        const distancia = distanciaDoTrecho(ponto, pontos[indice - 1], pontos[indice])
         if (distancia >= perto) continue
         perto = distancia
         melhor = id

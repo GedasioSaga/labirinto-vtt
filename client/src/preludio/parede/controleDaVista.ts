@@ -81,7 +81,10 @@ export abstract class ControleDaVista {
 
   /** Uma peça acompanha o ponteiro. */
   arrastar(id: string, ponto: Ponto): void {
-    this.noProximoQuadro(() => this.mover(id, ponto))
+    this.noProximoQuadro(() => {
+      this.mover(id, ponto)
+      this.depoisDeMover()
+    })
   }
 
   arrastarParede(vista: Vista): void {
@@ -144,6 +147,7 @@ export abstract class ControleDaVista {
     const deOnde = this.vista
     const passo = (t: number) => {
       for (const { id, de, para } of saem) this.mover(id, { x: entre(de.x, para.x, t), y: entre(de.y, para.y, t) })
+      if (t < 1) this.depoisDeMover()
       if (vista !== null) this.porVista({ x: entre(deOnde.x, vista.x, t), y: entre(deOnde.y, vista.y, t), z: entre(deOnde.z, vista.z, t) }, t === 1)
       if (t === 1) this.aoChegar()
     }
@@ -163,6 +167,11 @@ export abstract class ControleDaVista {
       this.animacao = t < 1 ? requestAnimationFrame(andar) : 0
     }
     this.animacao = requestAnimationFrame(andar)
+  }
+
+  /** Todas as peças deste quadro já estão no lugar. */
+  protected depoisDeMover(): void {
+    // Só quem desenha o que liga uma peça à outra tem o que fazer aqui.
   }
 
   /** Todos chegaram ao lugar novo. */

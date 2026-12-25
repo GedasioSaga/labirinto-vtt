@@ -55,6 +55,8 @@
   background: var(--fx-folha-luz); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fx-traco) 70%, transparent);
   color: var(--lb-color-parchment); font: 500 var(--fx-letra-da-seta, 13px)/1.25 var(--lb-font-sans); text-align: center; overflow-wrap: anywhere;
 }
+/* sem lugar livre em volta da seta: por cima da caixa, nunca atrás dela */
+.fx-rotulo[data-por-cima-das-caixas] { z-index: 3; }
 .fx-rotulo.e-acesa > span { background: #3b2f18; box-shadow: inset 0 0 0 1px var(--lb-color-brass); color: var(--lb-color-brass-bright); }
 .fx-rotulo.e-apagada > span { color: var(--lb-color-parchment-faint); }
 .fx-rotulo.e-aberta > span { box-shadow: inset 0 0 0 1.5px var(--lb-color-parchment); }
@@ -163,6 +165,8 @@
 .fx-ligado small { display: block; font-size: var(--lb-font-size-sm); font-weight: 400; color: var(--lb-color-parchment-dim); }
 .fx-pessoas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--lb-space-2); }
 .fx-pessoas__uma { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--lb-space-2); font: 500 var(--lb-font-size-md)/1.3 var(--lb-font-sans); color: var(--lb-color-parchment); overflow-wrap: anywhere; }
+/* alinhado ao nome, na coluna depois do retrato */
+.fx-pessoas__na-lixeira { margin: 2px 0 var(--lb-space-1) calc(40px + var(--lb-space-2)); }
 .fx-por-no-mapa > summary { width: fit-content; min-height: 28px; padding: 4px 0; font-size: var(--lb-font-size-sm); color: var(--lb-color-brass-bright); cursor: pointer; }
 /* o título e a linha do bloco já estão no botão que o abriu */
 .fx-por-no-mapa .pr-trilho__titulo { display: none; }
