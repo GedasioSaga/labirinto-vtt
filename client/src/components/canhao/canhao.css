@@ -160,6 +160,56 @@
   pointer-events: auto;
 }
 
+/* A página da jogadora não tem a folha de botões do app do mestre (`main.css`): os três do canhão trazem o visual com eles. */
+.lb-canhao-dela .lb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lb-space-2);
+  min-height: 42px;
+  padding: 0 var(--lb-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--lb-radius-md);
+  background: transparent;
+  color: var(--lb-color-parchment);
+  font: inherit;
+  font-size: var(--lb-font-size-md);
+  font-weight: var(--lb-font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lb-canhao-dela .lb-btn--compact {
+  min-height: 34px;
+  padding: 0 var(--lb-space-3);
+  font-size: var(--lb-font-size-sm);
+}
+
+.lb-canhao-dela .lb-btn--primary {
+  background: var(--lb-color-brass);
+  border-color: var(--lb-color-brass);
+  color: var(--lb-color-brass-contrast);
+}
+
+.lb-canhao-dela .lb-btn:active {
+  transform: scale(0.97);
+}
+
+.lb-canhao-dela .lb-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-canhao-dela .lb-btn--primary:hover {
+    background: var(--lb-color-brass-bright);
+  }
+
+  .lb-canhao-dela .lb-btn--ghost:hover {
+    background: var(--lb-color-stone-raised);
+  }
+}
+
 .lb-canhao-dela__pegar {
   box-shadow: var(--lb-shadow-float);
   transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease;
