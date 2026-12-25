@@ -33,9 +33,11 @@ interface MochilaProps {
   vista: VistaDaBancada
   aoEscolher(id: string): void
   aoPegar(e: PointerDoReact<HTMLElement>, id: string): void
+  /** Na mesa Livre: a planta embaixo do cursor (ou do foco) diz para que serve em cima da mesa. */
+  aoOlhar(id: string | null): void
 }
 
-export function Mochila({ plantas, tem, vista, aoEscolher, aoPegar }: MochilaProps): JSX.Element {
+export function Mochila({ plantas, tem, vista, aoEscolher, aoPegar, aoOlhar }: MochilaProps): JSX.Element {
   return (
     <section className="alq-mochila" aria-label="Mochila">
       <h2>Mochila</h2>
@@ -54,6 +56,10 @@ export function Mochila({ plantas, tem, vista, aoEscolher, aoPegar }: MochilaPro
               aria-label={`${nome}, ${tema}, ${quantos} na mochila${posta ? ', na bancada' : ''}`}
               onClick={() => aoEscolher(id)}
               onPointerDown={(e) => aoPegar(e, id)}
+              onPointerEnter={() => aoOlhar(id)}
+              onPointerLeave={() => aoOlhar(null)}
+              onFocus={() => aoOlhar(id)}
+              onBlur={() => aoOlhar(null)}
             >
               <IconeDaPlanta id={id} />
               <span className="nome">{nome}</span>
@@ -80,7 +86,9 @@ function leituraDos(pratos: readonly string[], receita: ReceitaDaAlquimia | null
 }
 
 /** Na mesa Livre: o que falta escolher, ou o que o grupo já sabe desta mistura. Nunca o que ela faria. */
-function leituraLivre({ pratos, gestos, plano }: VistaDaBancada, conhecida: CadernoNaTela['paginas'][number] | null): [titulo: string, texto: string] {
+function leituraLivre({ pratos, gestos, plano }: VistaDaBancada, conhecida: CadernoNaTela['paginas'][number] | null, olhada: string | null): [titulo: string, texto: string] {
+  const planta = olhada === null || pratos.includes(olhada) ? null : ingredienteDe(olhada)
+  if (planta !== null) return [planta.nome, `${planta.tema}. ${planta.textura}`]
   if (conhecida !== null) return [conhecida.nome, conhecida.faz]
   const postos = pratos.filter((id) => id !== null)
   if (postos.length === 0) return ['Ponha até três coisas na mesa', 'Qualquer mistura dá em alguma coisa, e o que sair vai para o caderno do grupo.']
@@ -95,7 +103,7 @@ interface BancadaProps {
   lugares: LugaresDaBancada
   receitas: readonly ReceitaDaAlquimia[]
   /** Presente = mesa Livre: a página que o grupo já tem desta mistura, ou `null`. */
-  livre?: { conhecida: CadernoNaTela['paginas'][number] | null; aoGesto(id: string, gesto: GestoDaPlanta): void }
+  livre?: { conhecida: CadernoNaTela['paginas'][number] | null; olhada: string | null; aoGesto(id: string, gesto: GestoDaPlanta): void }
   /** O prato embaixo do que está sendo arrastado. */
   alvo: number | null
   /** O prato que acabou de receber o que ela soltou: a planta já está ali, sem cair de novo. */
@@ -107,7 +115,7 @@ interface BancadaProps {
 export function Bancada({ vista, lugares, receitas, livre, alvo, solto, aoTirar, aoPegar }: BancadaProps): JSX.Element {
   const { pratos, plano, gestos } = vista
   const receita = plano?.receita ?? null
-  const [titulo, texto] = livre === undefined ? leituraDos(pratos.filter((id) => id !== null), receita, receitas) : leituraLivre(vista, livre.conhecida)
+  const [titulo, texto] = livre === undefined ? leituraDos(pratos.filter((id) => id !== null), receita, receitas) : leituraLivre(vista, livre.conhecida, livre.olhada)
   return (
     <div className={livre === undefined ? 'alq-bancada' : 'alq-bancada livre'}>
       <div className="alq-leitura">
@@ -227,17 +235,18 @@ export function Resultado({ resultado, tem, aoVoltar, aoRepetir }: ResultadoProp
   const deu = Math.max(1, frascos)
   const soCoubeUm = livre?.tipo !== 'ruim' && frascos < rendimentoDe(qualidade)
   return (
-    <section ref={ref} className="alq-resultado" aria-labelledby="alq-r-nome">
-      <div className="alq-frascos">
-        {Array.from({ length: deu }, (_, i) =>
-          livre !== null ? <Icone key={i} nome={livre.forma} cor={livre.cor} /> : receita !== null && <IconeDoFrasco key={i} receita={receita} pureza={frascos === 0 ? 0 : Math.max(0.3, pureza)} />,
-        )}
-      </div>
-      <div className="texto">
+    <section ref={ref} className={livre === null ? 'alq-resultado' : 'alq-resultado livre'} aria-labelledby="alq-r-nome">
+      {/* Na mesa Livre o frasco está no desenho da mesa, onde acabou de encher (`arte/nascimento.ts`). */}
+      {receita !== null && livre === null && (
+        <div className="alq-frascos">
+          {Array.from({ length: deu }, (_, i) => <IconeDoFrasco key={i} receita={receita} pureza={frascos === 0 ? 0 : Math.max(0.3, pureza)} />)}
+        </div>
+      )}
+      <div className={livre?.nova === true ? 'texto nova' : 'texto'}>
         <p className="quali" data-tom={tom}>{soCoubeUm ? 'Obra-prima: só coube um frasco' : titulo}</p>
         <h3 id="alq-r-nome">{nome}</h3>
         <p className="efeito">{efeito}</p>
-        {livre?.nova === true && <p className="nova">Página nova no caderno do grupo</p>}
+        {livre?.nova === true && <p className="pagina-nova">Página nova no caderno do grupo</p>}
         <p className="gasto">
           {frascos === 0 ? 'Nada foi gasto.' : `Gasto: ${listaEscrita(ingredientes.map(nomeDoIngrediente))}. ${frascos === 1 ? 'O frasco está' : 'Os frascos estão'} na mochila.`}
         </p>

@@ -1,7 +1,7 @@
 import { AGUA, etapasDaMistura, INGREDIENTES_MAX, misturaPronta, type FrascoNaTela, type GestoDaPlanta, type IngredienteNaMesa, type OQuePreparar } from '../../../regras/alquimia/bancadaLivre'
 import { descreverEfeito, enfraquecer, ingredientesDaEtapa, listaEscrita, PUREZA_DA_BOA, qualidadeDe, receitaDe, type QualidadeDoFrasco } from '../../../regras/alquimia/preparo'
 import { ingredienteDe, INGREDIENTES, receitaPeloId, type EtapaDoPreparo, type GestoDoPreparo, type ReceitaDaAlquimia } from '../../../regras/alquimia/tabela'
-import { comeca, desenhar, H, limpar, LUGARES, mostra, reage, W } from '../arte'
+import { comeca, desenhar, desenharNascimento, H, limpar, LUGARES, mostra, nascer, reage, temposDe, W, type FrascoNascendo } from '../arte'
 import { agir, criarGuia, ensaiar, type FalaDoGuia, type Guia } from '../guia'
 import { criarEtapa, limitar, PASSO, passo, sementeDoTexto, TIGELA, type Entrada, type Etapa } from '../sim'
 import type { SomDaBancada } from '../som'
@@ -17,8 +17,8 @@ import type { DificuldadeAlquimia } from '../tipos'
  * posto e espera o frasco, como na outra.
  */
 
-/** `pedindo` e `esperando`: a pergunta foi ao mestre, e a resposta ainda não voltou. */
-export type FaseDaBancada = 'bancada' | 'pedindo' | 'jogo' | 'fim' | 'esperando' | 'demo' | 'resultado'
+/** `pedindo` e `esperando`: a pergunta foi ao mestre, e a resposta ainda não voltou. `nascendo`: o frasco enche, na mesa Livre. */
+export type FaseDaBancada = 'bancada' | 'pedindo' | 'jogo' | 'fim' | 'esperando' | 'demo' | 'nascendo' | 'resultado'
 
 export interface PainelDaBancada {
   /** A etapa falhou, ou a demonstração acabou. */
@@ -137,6 +137,8 @@ export class MotorDaBancada {
   private readonly ouvintes = new Set<() => void>()
   private preparo: Preparo | null = null
   private demo: Demonstracao | null = null
+  /** O frasco que está enchendo ou que acabou de encher; some ao voltar à bancada. */
+  private nascendo: FrascoNascendo | null = null
   private readonly mao: Entrada = { x: 480, y: 300, aperta: false }
   /** Onde o ponteiro foi visto por último: a etapa abre com a mão ali. */
   private ponteiro: { x: number; y: number } | null = null
@@ -207,13 +209,34 @@ export class MotorDaBancada {
     if (receita === null && livre === null) return
     const { pratos } = this.vista
     const ingredientes = receita?.ingredientes ?? pratos.filter((id) => id !== null)
-    this.fecha({ fase: 'resultado', pratos: receita === null ? pratos : this.cheios(ingredientes), resultado: { receita, livre, ingredientes, qualidade, pureza, frascos } })
-    this.liga.som(livre?.tipo === 'ruim' ? 'borra' : qualidade)
+    const resultado: ResultadoDaBancada = { receita, livre, ingredientes, qualidade, pureza, frascos }
+    if (livre === null) {
+      this.fecha({ fase: 'resultado', pratos: this.cheios(ingredientes), resultado })
+      return this.liga.som(qualidade)
+    }
+    this.fecha({ fase: 'nascendo', pratos, resultado })
+    this.nascendo = nascer(livre, ingredientes, frascos)
+    // O nome tem hora marcada no relógio da página, e não no do desenho: a aba escondida não pinta, e a tela não pode ficar presa.
+    const { enche, pronto } = temposDe(livre.nova === true, this.calmo)
+    if (!this.calmo) this.liga.som(livre.nova === true ? 'encheNovo' : 'enche', pronto - enche)
+    this.relogio = window.setTimeout(() => this.mostraONome(), pronto * 1000)
+  }
+
+  /** O frasco encheu (ou ela não quis esperar): o nome e o efeito aparecem. */
+  mostraONome(): void {
+    const { fase, resultado } = this.vista
+    if (fase !== 'nascendo' || this.nascendo === null || resultado?.livre == null) return
+    if (this.relogio !== null) window.clearTimeout(this.relogio)
+    const { livre, qualidade } = resultado
+    this.nascendo.t = Math.max(this.nascendo.t, temposDe(livre.nova === true, this.calmo).pronto)
+    this.muda({ fase: 'resultado' })
+    this.liga.som(livre.tipo === 'ruim' ? 'borra' : livre.tipo === 'estranho' ? 'estranho' : qualidade)
+    if (livre.nova === true && livre.tipo !== 'ruim') this.liga.som('achou')
   }
 
   /** O mestre recusou, ou a conexão caiu no meio: volta à bancada, e nada foi gasto. */
   volteiSemNada(motivo: string): void {
-    if (this.vista.fase === 'resultado' || (this.vista.fase === 'demo' && this.demo?.daEtapa !== true)) return
+    if (this.vista.resultado !== null || (this.vista.fase === 'demo' && this.demo?.daEtapa !== true)) return
     this.fecha({ aviso: { texto: motivo, forte: true } })
   }
 
@@ -291,7 +314,7 @@ export class MotorDaBancada {
 
   /** Do livro ou do caderno para os pratos, com os gestos da página. */
   poeNaMesa(ingredientes: readonly string[], receita: readonly IngredienteNaMesa[] = []): void {
-    if (this.vista.fase === 'resultado') this.volta()
+    if (this.vista.resultado !== null) this.volta()
     if (this.vista.fase !== 'bancada') return this.muda({ aviso: { texto: 'Termine ou largue o preparo antes.', forte: false } })
     const falta = this.faltaDe(ingredientes)
     if (falta.length > 0) return this.avisaQueFalta(falta)
@@ -373,6 +396,8 @@ export class MotorDaBancada {
     this.liga.cala()
     this.preparo = null
     this.demo = null
+    this.nascendo = null
+    if (this.relogio !== null) window.clearTimeout(this.relogio)
     this.mao.aperta = false
     limpar()
     this.muda({
@@ -470,6 +495,7 @@ export class MotorDaBancada {
     const { fase } = this.vista
     if (fase === 'bancada') return false
     if (fase === 'demo') this.saiDaDemo()
+    else if (fase === 'nascendo') this.mostraONome()
     else if (fase === 'resultado') this.volta()
     // Com as notas no mestre não há o que largar: a resposta já vem.
     else if (fase !== 'esperando') this.larga()
@@ -507,6 +533,10 @@ export class MotorDaBancada {
 
   /** `true` = a tecla é da mão, e a página não deve usá-la. */
   teclaDesceu(tecla: string): boolean {
+    if (this.vista.fase === 'nascendo' && (tecla === 'Enter' || tecla === ' ')) {
+      this.mostraONome()
+      return true
+    }
     if (this.vista.fase !== 'jogo' || !TECLAS_DA_MAO.includes(tecla)) return false
     this.teclas.add(tecla)
     if (tecla === ' ') this.aperta()
@@ -552,6 +582,7 @@ export class MotorDaBancada {
   quadro(agora: number, c: CanvasRenderingContext2D): void {
     const dt = Math.min(0.1, Math.max(0, (agora - this.antes) / 1000))
     this.antes = agora
+    if (this.nascendo !== null) return this.andaNascimento(this.nascendo, dt, c)
     if (this.vista.fase === 'jogo' && this.preparo !== null) this.andaJogo(this.preparo, dt)
     else if (this.demo !== null && !this.demo.parou) this.andaDemo(this.demo, dt)
     else if (!this.pede && this.vista.fase !== 'fim') return
@@ -560,6 +591,21 @@ export class MotorDaBancada {
     const cena = this.demo ?? this.preparo
     desenhar(c, cena, { bancada: this.modo, calmo: this.calmo, dt, escala: this.escala })
     if (this.demo !== null) mostra(c, this.demo.guia.mao, this.demo.rastro, this.demo.guia.alvo, this.demo.guia.t, this.calmo)
+  }
+
+  /** O frasco enche e solta a última fumaça; daí em diante a tela para de pintar. */
+  private andaNascimento(nascendo: FrascoNascendo, dt: number, c: CanvasRenderingContext2D): void {
+    const { pronto, fim } = temposDe(nascendo.frasco.nova === true, this.calmo)
+    const parado = nascendo.t >= fim
+    if (parado && !this.pede) return
+    if (nascendo.formas !== null && !parado) {
+      // Espera o nome no fim do enchimento: o desenho não passa na frente do relógio que o mostra.
+      const teto = this.vista.fase === 'nascendo' ? pronto : fim
+      nascendo.t = Math.min(teto, nascendo.t + dt)
+      this.pede = false
+    }
+    c.setTransform(this.k, 0, 0, this.k, 0, 0)
+    desenharNascimento(c, nascendo, { calmo: this.calmo, escala: this.escala })
   }
 
   /** Um passo da simulação, com o que ele faz na tela e no som. */

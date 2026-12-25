@@ -7,8 +7,8 @@ import { mix, alfa, claro, escuro, roda, elipse, radial, linear, type Pincel, W,
 
 const guardados = new Map<string, HTMLCanvasElement>()
 
-/** A bancada de cada modo da mesa, ou a mesa de um gesto. */
-export type NomeDoFundo = 'receitas' | 'livre' | GestoDoPreparo
+/** A bancada de cada modo da mesa, a mesa em que o frasco nasce, ou a de um gesto. */
+export type NomeDoFundo = 'receitas' | 'livre' | 'nascimento' | GestoDoPreparo
 
 /** O fundo da bancada ou de um gesto, já na escala da tela. */
 export function fundo(nome: NomeDoFundo, escala: number): HTMLCanvasElement {
@@ -114,20 +114,24 @@ export const LUGARES: Readonly<Record<'receitas' | 'livre', LugaresDaBancada>> =
   livre: lugaresPara(INGREDIENTES_MAX, 258),
 }
 
-function descanso(c: Pincel, x: number, y: number): void {
+/** `r` = o tamanho dele; o da bancada tem 76. */
+function descanso(c: Pincel, x: number, y: number, r = 76): void {
   c.fillStyle = 'rgba(8,4,2,.42)'
-  elipse(c, x + 6, y + 9, 80, 77)
+  elipse(c, x + 6, y + 9, r + 4, r + 1)
   c.fill()
-  c.fillStyle = radial(c, x - 26, y - 30, 8, 120, '#5b3a26', '#432a1c', '#2c1b12')
-  roda(c, x, y, 76)
+  c.fillStyle = radial(c, x - r * 0.34, y - r * 0.4, 8, r * 1.58, '#5b3a26', '#432a1c', '#2c1b12')
+  roda(c, x, y, r)
   c.fill()
   c.strokeStyle = 'rgba(224,176,110,.5)'
   c.lineWidth = 2
   c.setLineDash([7, 6])
-  roda(c, x, y, 66)
+  roda(c, x, y, r - 10)
   c.stroke()
   c.setLineDash([])
 }
+
+/** Onde o frasco da mesa Livre nasce (`nascimento.ts`). */
+export const DESCANSO_DO_FRASCO = { x: 214, y: 306 }
 
 /** Riscos de giz na tábua: o mais entre os pratos e o igual antes do frasco. */
 function giz(c: Pincel, x: number, y: number, igual: boolean): void {
@@ -204,6 +208,15 @@ function bancada(c: Pincel, { pires: pratos, saida, y }: LugaresDaBancada): void
 const FUNDOS: Readonly<Record<NomeDoFundo, (c: Pincel) => void>> = {
   receitas: (c) => bancada(c, LUGARES.receitas),
   livre: (c) => bancada(c, LUGARES.livre),
+  nascimento(c) {
+    const { x, y } = DESCANSO_DO_FRASCO
+    tabuas(c, 0, H, 4, 11, '#4c3423')
+    luzDeVela(c, x, 120)
+    descanso(c, x, y, 158)
+    // A sombra em que se lê o nome, à direita.
+    c.fillStyle = linear(c, 330, 0, 620, 0, 'rgba(17,12,8,0)', 'rgba(17,12,8,.72)', 'rgba(17,12,8,.86)')
+    c.fillRect(330, 0, W - 330, H)
+  },
   moer(c: Pincel) {
     const { x, y, raio } = PILAO, rng = sorteador(5)
     tabuas(c, 0, H, 4, 23, '#483121')

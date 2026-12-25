@@ -1,6 +1,7 @@
 import { ampulheta } from './arte/mao'
 import { cenaExtrair, cenaFerver, cenaMisturar, cenaMoer } from './arte/cenas'
 import { fundo } from './arte/fundos'
+import { cenaDoNascimento, type FrascoNascendo } from './arte/nascimento'
 import { anda, pintaParticulas } from './arte/particulas'
 import { H, W, type Pincel } from './arte/pincel'
 import { limitar, type Etapa } from './sim'
@@ -15,6 +16,7 @@ import { limitar, type Etapa } from './sim'
 export { mostra } from './arte/mao'
 export { fundo, LUGARES, type LugaresDaBancada } from './arte/fundos'
 export { comeca, limpar, reage } from './arte/particulas'
+export { nascer, temposDe, type FrascoNascendo } from './arte/nascimento'
 export { corDaMistura, corPura, H, W } from './arte/pincel'
 
 /** O fim de cada etapa em segundos, para a ampulheta: a do alambique acaba no último pingo. */
@@ -34,6 +36,12 @@ function cenaDa(c: Pincel, etapa: Etapa, ids: readonly string[], calmo: boolean)
     case 'misturar':
       return cenaMisturar(c, etapa, ids, calmo)
   }
+}
+
+/** Um quadro do frasco nascendo, na mesa Livre. */
+export function desenharNascimento(c: Pincel, nascendo: FrascoNascendo, { calmo, escala }: { calmo: boolean; escala: number }): void {
+  c.drawImage(fundo('nascimento', escala), 0, 0, W, H)
+  cenaDoNascimento(c, nascendo, calmo)
 }
 
 /** Um quadro da bancada vazia (`cena` nula) ou da etapa de agora. */

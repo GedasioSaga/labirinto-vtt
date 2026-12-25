@@ -56,10 +56,24 @@ A mão conta como sempre: Obra-prima rende dois frascos, Fraca vale metade, e a 
 - **Todo número o mestre muda, e cada efeito, mania e regra liga e desliga** (Livro, na página da alquimia).
 - Os nomes nascem da regra: a primeira planta dá o nome, a segunda o jeito. "Seiva Lunar", "Luar Atento", "Gás Cegante".
 
+## O frasco nasce
+
+Pronto o preparo, a cor de cada planta escorre para uma silhueta escura, ela enche com as cores ainda separadas, as bolhas sobem e as cores viram uma só.
+
+| Quando | Quanto dura até o nome | O que se vê a mais |
+| --- | --- | --- |
+| Ninguém do grupo tinha feito | 1,9 s | O nome se escreve, um anel e fagulhas na cor do frasco, "Página nova no caderno do grupo" |
+| O grupo já conhecia | 0,75 s | Só enche |
+| Deu errado | 1,9 s na primeira vez | O frasco treme e solta uma fumaça grossa e suja, sem anel |
+| Movimento reduzido | 0,25 s | O frasco aparece, sem fio, bolha, tremor nem fumaça |
+
+Um clique na mesa pula para o nome. O som acompanha: o fio afina enquanto enche, e a descoberta tem quatro notas só dela.
+
 ## O caderno e o segredo
 
 - O caderno é do grupo e fica na campanha: 93 páginas (13 de uma planta, 63 de duas, 14 dos que derrubam, 3 do que dá errado) mais as misturas de três, que não têm conta. Descoberta traz nome, cor, efeito, receita e quem achou. O que falta é uma silhueta igual para todas: quantas faltam, nunca quais.
 - O mestre vê todas, revela e apaga uma página, e faz dela um **pergaminho**, item do Acervo que se entrega como qualquer outro.
+- A receita se escreve com as palavras dos botões da mesa: "Flor Vitalis (extrair) e Água".
 - Longe da mesa, a jogadora lê o caderno em Lugares › Minhas pistas, com procura por planta, nome ou efeito. Sem nenhuma página achada, ele não aparece.
 - Quem calcula é o mestre. A página do jogador recebe as plantas, a textura delas e o que o grupo já achou. As regras de combinar não vão no programa dela, e o resultado só chega depois da mistura.
 

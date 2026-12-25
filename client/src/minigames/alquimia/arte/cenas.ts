@@ -313,6 +313,8 @@ export function cenaMisturar(c: Pincel, e: EtapaDeMisturar, ids: readonly string
   const mex = ids.map(corDe)
   const a = mex[0]
   const b = mex[1] ?? a
+  /** A terceira planta, na mesa Livre: sem ela as linhas ficam com a cor da mistura. */
+  const outra = mex[2]
   const forca = Math.abs(e.giro)
   const cor = corPura(mix(a, corDaMistura(ids), 0.15 + e.cheio * 0.85), limitar(1 - (e.grumos + e.talho + e.perda), 0, 1))
   const R = raio * (0.66 + 0.29 * Math.sqrt(e.cheio))
@@ -328,7 +330,7 @@ export function cenaMisturar(c: Pincel, e: EtapaDeMisturar, ids: readonly string
   c.lineCap = 'round'
   const sinal = e.giro < 0 ? -1 : 1
   for (let i = 0; i < 9; i += 1) {
-    c.strokeStyle = alfa(i % 3 === 0 ? claro(b, 0.45) : i % 3 === 1 ? claro(cor, 0.4) : escuro(cor, 0.35), 0.16 + Math.min(0.34, funil * 0.3))
+    c.strokeStyle = alfa(i % 3 === 0 ? claro(b, 0.45) : i % 3 === 1 ? claro(outra ?? cor, 0.4) : escuro(cor, 0.35), 0.16 + Math.min(0.34, funil * 0.3))
     c.lineWidth = i % 3 === 0 ? 5 : 2.6
     c.beginPath()
     for (let s = 0; s <= 1.001; s += 0.05) {

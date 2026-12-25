@@ -31,7 +31,7 @@ export interface AlquimiaOverlayProps {
 
 /** A demonstração e as etapas precisam destes fundos prontos, um de cada vez, para nenhuma engasgar ao abrir. */
 const FUNDOS = ['moer', 'extrair', 'misturar'] as const
-const FUNDOS_DA_LIVRE = [...FUNDOS, 'ferver'] as const
+const FUNDOS_DA_LIVRE = [...FUNDOS, 'ferver', 'nascimento'] as const
 const PRIMEIRO_FUNDO_MS = 250
 const ENTRE_FUNDOS_MS = 160
 /** Quanto a mão anda antes de o clique virar arrasto. */
@@ -229,6 +229,8 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
 
   const apertar = (e: PointerDoReact<HTMLDivElement>): void => {
     const ponto = noPalco(e)
+    // Quem não quer esperar o frasco encher clica na mesa.
+    if (fase === 'nascendo') return motor.mostraONome()
     if (fase !== 'jogo' || e.button !== 0 || ponto === null || focoEmControle(e.target)) return
     e.preventDefault()
     motor.aperta({ x: ponto.x, y: ponto.y })
@@ -239,6 +241,8 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
   const [arrastada, setArrastada] = useState<{ id: string; transform: string } | null>(null)
   const [alvo, setAlvo] = useState<number | null>(null)
   const [solto, setSolto] = useState<number | null>(null)
+  /** A planta da mochila embaixo do cursor ou do foco: na mesa Livre, a mesa diz para que ela serve. */
+  const [olhada, setOlhada] = useState<string | null>(null)
   const fantasmaRef = useRef<HTMLDivElement>(null)
   /** O clique que o navegador manda ao soltar um arrasto não conta. */
   const veioDoArrasto = useRef(false)
@@ -315,12 +319,12 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
         <button type="button" className="alq-botao" onClick={aoFechar}>Fechar</button>
       </header>
       <main className="alq-mesa">
-        <Mochila plantas={plantas} tem={mesa.tem} vista={vista} aoEscolher={escolher} aoPegar={(e, id) => pegar(e, id, null)} />
+        <Mochila plantas={plantas} tem={mesa.tem} vista={vista} aoEscolher={escolher} aoPegar={(e, id) => pegar(e, id, null)} aoOlhar={setOlhada} />
         <section className="alq-centro" aria-label="Bancada">
-          <div ref={palcoRef} className={jogando ? 'alq-palco jogando' : 'alq-palco'} tabIndex={-1} onPointerDown={apertar}>
+          <div ref={palcoRef} className={jogando ? 'alq-palco jogando' : fase === 'nascendo' ? 'alq-palco nascendo' : 'alq-palco'} tabIndex={-1} onPointerDown={apertar}>
             <canvas ref={telaRef} aria-hidden="true" />
             {(fase === 'bancada' || fase === 'pedindo') && (
-              <Bancada vista={vista} lugares={lugares} receitas={receitas} livre={livre ? { conhecida, aoGesto: (id, gesto) => motor.escolheGesto(id, gesto) } : undefined} alvo={alvo} solto={solto} aoTirar={escolher} aoPegar={pegar} />
+              <Bancada vista={vista} lugares={lugares} receitas={receitas} livre={livre ? { conhecida, olhada, aoGesto: (id, gesto) => motor.escolheGesto(id, gesto) } : undefined} alvo={alvo} solto={solto} aoTirar={escolher} aoPegar={pegar} />
             )}
             {vista.comeco !== null && <Comeco {...vista.comeco} />}
             {vista.dica !== null && <p className="alq-dica" data-tom={vista.dica.perigo ? 'perigo' : ''}>{vista.dica.texto}</p>}
@@ -346,7 +350,7 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
                 )}
               </Painel>
             )}
-            {vista.resultado !== null && <Resultado resultado={vista.resultado} tem={mesa.tem} aoVoltar={() => motor.volta()} aoRepetir={() => motor.repete()} />}
+            {fase === 'resultado' && vista.resultado !== null && <Resultado resultado={vista.resultado} tem={mesa.tem} aoVoltar={() => motor.volta()} aoRepetir={() => motor.repete()} />}
           </div>
           <div className="alq-barra">
             <Etapas vista={vista} />

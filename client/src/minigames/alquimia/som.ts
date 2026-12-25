@@ -6,10 +6,10 @@ import { limitar, sorteador, type Etapa, type TipoDoEvento } from './sim'
  */
 
 /** O que faz barulho de uma vez: os eventos da etapa, pegar e pôr na bancada, e o frasco que saiu. */
-export type SomDaBancada = Exclude<TipoDoEvento, 'soltou'> | 'pega' | 'poe' | 'nada' | 'obra' | 'boa' | 'fraca' | 'borra'
+export type SomDaBancada = Exclude<TipoDoEvento, 'soltou'> | 'pega' | 'poe' | 'nada' | 'obra' | 'boa' | 'fraca' | 'borra' | 'enche' | 'encheNovo' | 'estranho' | 'achou'
 
 export interface SomDaAlquimia {
-  /** `seguidos` = quantos pingos limpos seguidos: a nota sobe. */
+  /** `seguidos` = quantos pingos limpos seguidos: a nota sobe. Nos dois `enche`, quantos segundos o frasco leva para encher. */
   evento(tipo: SomDaBancada, seguidos?: number): void
   /** Os sons contínuos acompanham a etapa: só o volume e o tom mudam. */
   estado(etapa: Etapa): void
@@ -81,6 +81,28 @@ export function criarSom(ctx: BaseAudioContext, saida: AudioNode): SomDaAlquimia
     s.start(t, (t * 0.37) % 1)
     s.stop(t + dura + 0.03)
   }
+  /** O frasco enchendo: o fio afina enquanto o vidro se completa, e os goles sobem junto. */
+  function enchendo(t: number, dura: number, goles: number): void {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain()
+    s.buffer = chiado
+    f.type = 'bandpass'
+    f.Q.value = 2.4
+    f.frequency.setValueAtTime(480, t)
+    f.frequency.exponentialRampToValueAtTime(1750, t + dura)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.2, t + dura * 0.18)
+    g.gain.setValueAtTime(0.2, t + dura * 0.8)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dura + 0.06)
+    s.connect(f)
+    f.connect(g)
+    g.connect(mestre)
+    s.start(t)
+    s.stop(t + dura + 0.1)
+    for (let i = 0; i < goles; i += 1) {
+      const quando = t + dura * ((i + 0.6) / goles), f0 = 190 * 2 ** ((i / goles) * 1.1)
+      nota(quando, f0, f0 * 1.7, 0.085, 0.16)
+    }
+  }
   const ESCALA = [523, 587, 659, 784, 880, 1047]
   const EVENTOS: Readonly<Record<SomDaBancada, (t: number, n?: number) => void>> = {
     po: (t) => sopro(t, 900, 0.13, 0.2), racha: (t) => { nota(t, 1500, 700, 0.05, 0.2, 'triangle'); sopro(t, 2600, 0.05, 0.22); }, quebrou: (t) => { nota(t, 240, 70, 0.2, 0.42, 'triangle'); sopro(t, 1900, 0.12, 0.4); },
@@ -89,6 +111,8 @@ export function criarSom(ctx: BaseAudioContext, saida: AudioNode): SomDaAlquimia
     avisaChiado: (t) => { nota(t, 620, 930, 0.24, 0.14, 'triangle'); }, chiado: (t) => sopro(t, 4200, 0.35, 0.2, 'highpass', 0.05), assentou: (t) => nota(t, 700, 470, 0.2, 0.1), talha: (t) => nota(t, 150, 96, 0.16, 0.26, 'triangle'), grumo: (t) => nota(t, 210, 120, 0.09, 0.17), respingo: (t) => sopro(t, 1500, 0.09, 0.15),
     pega: (t) => nota(t, 330, 300, 0.05, 0.07, 'triangle'), poe: (t) => { nota(t, 250, 150, 0.09, 0.18, 'triangle'); sopro(t, 1200, 0.04, 0.09); }, nada: (t) => { nota(t, 260, 170, 0.3, 0.15); sopro(t, 700, 0.35, 0.09, 'lowpass', 0.06); },
     obra: (t) => [523, 659, 784, 1047].forEach((f, i) => nota(t + i * 0.09, f, f, 0.62, 0.15, 'triangle')), boa: (t) => [523, 659, 784].forEach((f, i) => nota(t + i * 0.09, f, f, 0.45, 0.14, 'triangle')), fraca: (t) => [440, 415].forEach((f, i) => nota(t + i * 0.13, f, f, 0.36, 0.14, 'triangle')), borra: (t) => { nota(t, 200, 92, 0.6, 0.26, 'triangle'); sopro(t, 500, 0.5, 0.15, 'lowpass', 0.05); },
+    enche: (t, dura = 0.75) => enchendo(t, dura, 3), encheNovo: (t, dura = 1.5) => enchendo(t + 0.4, dura, 7),
+    estranho: (t) => [440, 523, 622].forEach((f, i) => nota(t + i * 0.11, f, f * 1.015, 0.5, 0.13, 'triangle')), achou: (t) => [1047, 1319, 1568, 2093].forEach((f, i) => nota(t + 0.36 + i * 0.07, f, f, 0.5 - i * 0.05, 0.075)),
   }
   const leva = (r: Continuo, v: number, t: number, k = 0.06) => r.g.gain.setTargetAtTime(v, t, k)
   function estado(e: Etapa, t: number): void {
