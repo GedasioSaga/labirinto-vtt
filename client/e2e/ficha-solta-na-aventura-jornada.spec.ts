@@ -43,12 +43,19 @@ interface Ponto {
 /** Um ponto do mapa, em casas. */
 const em = (coluna: number, linha: number): Ponto => ({ x: coluna * G, y: linha * G })
 
-const LIA = em(9.5, 10.5)
+// As duas salas ficam à esquerda do livro do mestre, que cobre o mapa da coluna 13 em diante: o arrasto que acabava
+// embaixo dele não desenhava a segunda sala, e a jornada passava com uma só.
+const DIVISA = 6
+const SALAS = [
+  [em(1, 7), em(DIVISA, 13)],
+  [em(DIVISA, 7), em(11, 13)],
+] as const
+const LIA = em(4.5, 10.5)
 const NARA = em(4.5, 9.5)
 const BAU = em(3.5, 8.5)
-const PORTA = em(12, 10.5)
-const ALAVANCA = em(20.5, 9.5)
-const PESCA = em(7.5, 12)
+const PORTA = em(DIVISA, 10.5)
+const ALAVANCA = em(9.5, 9.5)
+const PESCA = em(2.5, 12)
 const PASSAGEM = 'parede-da-passagem'
 
 function parede(id: string, a: Ponto, b: Ponto, door: Wall['door'] = null): Wall {
@@ -61,7 +68,7 @@ function mapa(): MapData {
   const antidoto = { id: 'v-antidoto', nome: 'Antídoto', tipo: 'consumivel', empilhavel: true, itemId: 'antidoto-da-lia', quantidade: 2, ...efeitoParaDar({ efeito: efeitoDoModeloDeItem('antidoto', SISTEMA_ONE_PIECE) }) } as const
   const bau = criarMovel('bau', BAU, G, 'bau-1')
   const pesca = novoDesafio('pesca-1', 'pesca', { tipo: 'ponto', ...PESCA })
-  const cripta = [em(17, 1), em(23, 1), em(23, 7), em(17, 7)]
+  const cripta = [em(6, 1), em(11, 1), em(11, 7), em(6, 7)]
   return {
     ...createEmptyMap('map_soltas', AVENTURA, 24, 14, G),
     regions: [{ id: 'r-cripta', tag: 'sala', fillColor: '#3b3340', fillPattern: 'solid', data: {}, secret: true, room: { shape: 'rect', name: 'Cripta' }, points: cripta }],
@@ -70,12 +77,12 @@ function mapa(): MapData {
       parede('borda-l', em(24, 0), em(24, 14)),
       parede('borda-s', em(24, 14), em(0, 14)),
       parede('borda-o', em(0, 14), em(0, 0)),
-      parede('c-n', em(17, 1), em(23, 1)),
-      parede('c-l', em(23, 1), em(23, 7)),
-      parede('c-o', em(17, 7), em(17, 1)),
-      parede('c-s1', em(17, 7), em(19, 7)),
-      parede(PASSAGEM, em(19, 7), em(20, 7), { open: false, locked: false, kind: 'normal', secret: true }),
-      parede('c-s2', em(20, 7), em(23, 7)),
+      parede('c-n', em(6, 1), em(11, 1)),
+      parede('c-l', em(11, 1), em(11, 7)),
+      parede('c-o', em(6, 7), em(6, 1)),
+      parede('c-s1', em(6, 7), em(8, 7)),
+      parede(PASSAGEM, em(8, 7), em(9, 7), { open: false, locked: false, kind: 'normal', secret: true }),
+      parede('c-s2', em(9, 7), em(11, 7)),
     ],
     props: [{ ...bau, conteudo: { itens: [], moedas: 20, armadilha: null, fechadura: { tipo: 'senha', dificuldade: 'normal', senha: '7' } } }],
     pins: [{ ...buildPin('alavanca-1', ALAVANCA, 'alavanca'), portaLigada: PASSAGEM }],
@@ -140,6 +147,23 @@ async function noMestre(mestre: Page, id: string): Promise<{ x: number; y: numbe
   }, id)
 }
 
+/** As salas que o mestre desenhou (a cripta, que já estava no mapa, fica fora) e quantas paredes inteiras correm pela divisa, em casas (só leitura). */
+async function salasDesenhadas(mestre: Page): Promise<{ caixas: string[]; naDivisa: number }> {
+  return mestre.evaluate(async (divisa) => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((nome) => new URL(nome).pathname === '/src/stores/mapStore.ts') ?? '/src/stores/mapStore.ts'
+    const mapas: typeof import('/src/stores/mapStore.ts') = await import(/* @vite-ignore */ url)
+    const { regions, walls } = mapas.useMapStore.getState().map
+    const caixas = regions
+      .filter((r) => r.room !== undefined && r.id !== 'r-cripta')
+      .map((r) => {
+        const [xs, ys] = [r.points.map((p) => p.x / 50), r.points.map((p) => p.y / 50)]
+        return `${Math.min(...xs)},${Math.min(...ys)} a ${Math.max(...xs)},${Math.max(...ys)}`
+      })
+    const donas = new Set(walls.filter((w) => w.x1 === divisa * 50 && w.x2 === divisa * 50 && Math.min(w.y1, w.y2) >= 7 * 50).map((w) => w.regionId))
+    return { caixas: caixas.sort(), naDivisa: donas.size }
+  }, DIVISA)
+}
+
 /** A jogadora arrasta a ficha dela de onde está no mestre até `para` (o esbarrão pode ter deixado a ficha no meio do caminho). */
 async function levar(mestre: Page, jogadora: Page, id: string, para: Ponto): Promise<void> {
   await jogadora.waitForTimeout(600)
@@ -167,23 +191,26 @@ test('duas salas coladas, a mochila, o baú, a passagem da alavanca e o convite 
   await expect.poll(() => mestre.locator('#lb-rail-panel-room').innerText(), { timeout: ESPERA }).toContain('Bia')
 
   // 1) O mestre desenha as duas salas coladas e põe a porta na parede do meio. Fechada, a Lia não passa; aberta, passa.
-  for (const [de, ate] of [[em(1, 7), em(12, 13)], [em(12, 7), em(23, 13)]] as const) {
+  for (const [de, ate] of SALAS) {
     await pickTool(mestre, 'Sala')
     await arrastar(mestre, de, ate)
   }
+  // As duas salas existem mesmo, coladas, e cada uma tem a parede dela na divisa: sem isso a porta não prova nada.
+  await expect.poll(() => salasDesenhadas(mestre), { timeout: ESPERA, message: 'o mestre desenhou duas salas coladas' }).toEqual({ caixas: ['1,7 a 6,13', '6,7 a 11,13'], naDivisa: 2 })
   await pickTool(mestre, 'Porta')
   await tocar(mestre, PORTA)
   await pickTool(mestre, 'Selecionar')
   await foto(mestre, '1-mestre-salas-e-porta')
   await mestreAtribui(mestre, 'Ana', 'Lia')
   await mestreAtribui(mestre, 'Bia', 'Nara')
-  await levar(mestre, ana, 'tok-lia', em(14.5, 10.5))
-  expect((await noMestre(mestre, 'tok-lia')).x, 'com a porta fechada a Lia fica na primeira sala').toBeLessThan(12)
+  await levar(mestre, ana, 'tok-lia', em(8.5, 10.5))
+  expect((await noMestre(mestre, 'tok-lia')).x, 'com a porta fechada a Lia fica na primeira sala').toBeLessThan(DIVISA)
   const naPorta = await naTelaParada(mestre, PORTA)
   await mestre.mouse.click(naPorta.x, naPorta.y, { button: 'right' })
   await mestre.getByRole('menu', { name: 'Porta' }).getByRole('menuitem', { name: 'Abrir', exact: true }).click()
-  await levar(mestre, ana, 'tok-lia', em(14.5, 10.5))
-  await expect.poll(async () => (await noMestre(mestre, 'tok-lia')).x, { timeout: ESPERA, message: 'a porta aberta entre as salas coladas deveria deixar passar' }).toBeGreaterThan(12)
+  await levar(mestre, ana, 'tok-lia', em(8.5, 10.5))
+  // A segunda sala é fechada em volta (a passagem da cripta ainda é parede): estar no meio dela é ter passado pela porta.
+  await expect.poll(async () => (await noMestre(mestre, 'tok-lia')).x, { timeout: ESPERA, message: 'a porta aberta entre as salas coladas deveria deixar passar' }).toBeCloseTo(8.5, 1)
   await foto(ana, '1-ana-passou')
 
   // 2) A Lia, sem personagem e envenenada, usa em si o Antídoto da própria mochila.
@@ -209,17 +236,17 @@ test('duas salas coladas, a mochila, o baú, a passagem da alavanca e o convite 
   await bia.getByRole('button', { name: /^Fechar/ }).last().click()
 
   // 4) A passagem secreta: antes da alavanca é parede; depois dela, a Lia entra na cripta.
-  await levar(mestre, ana, 'tok-lia', em(19.5, 8.5))
-  await expect.poll(async () => (await noMestre(mestre, 'tok-lia')).x, { timeout: ESPERA }).toBeCloseTo(19.5, 1)
-  await levar(mestre, ana, 'tok-lia', em(19.5, 5.5))
+  await levar(mestre, ana, 'tok-lia', em(8.5, 8.5))
+  await expect.poll(async () => (await noMestre(mestre, 'tok-lia')).x, { timeout: ESPERA }).toBeCloseTo(8.5, 1)
+  await levar(mestre, ana, 'tok-lia', em(8.5, 5.5))
   expect((await noMestre(mestre, 'tok-lia')).y, 'antes da alavanca, a passagem é parede').toBeGreaterThan(7)
-  await levar(mestre, ana, 'tok-lia', em(19.5, 8.5))
+  await levar(mestre, ana, 'tok-lia', em(8.5, 8.5))
   await tocar(ana, ALAVANCA)
   await ana.getByRole('button', { name: 'Puxar a alavanca' }).click()
   await expect(ana.getByText('Você puxou a alavanca')).toBeVisible({ timeout: ESPERA })
   await ana.keyboard.press('Escape')
   await foto(ana, '4-ana-passagem-aberta')
-  await levar(mestre, ana, 'tok-lia', em(19.5, 5.5))
+  await levar(mestre, ana, 'tok-lia', em(8.5, 5.5))
   await expect.poll(async () => (await noMestre(mestre, 'tok-lia')).y, { timeout: ESPERA, message: 'a passagem que a alavanca abriu deveria deixar passar' }).toBeLessThan(7)
   await expect(ana.getByText('Você não conhece o caminho')).toHaveCount(0)
   await foto(ana, '4-ana-na-cripta')
@@ -237,7 +264,7 @@ test('duas salas coladas, a mochila, o baú, a passagem da alavanca e o convite 
   await convites[0]?.getByRole('button', { name: 'Agora não' }).click()
   await bia.keyboard.press('Escape')
   for (const convite of convites) await expect(convite).toHaveCount(0)
-  await levar(mestre, bia, 'tok-nara', em(6.5, 9.5))
-  await expect.poll(async () => (await noMestre(mestre, 'tok-nara')).x, { timeout: ESPERA, message: 'recusado o convite, o mapa volta a ser da Bia' }).toBeGreaterThan(5)
+  await levar(mestre, bia, 'tok-nara', em(2.5, 10.5))
+  await expect.poll(async () => (await noMestre(mestre, 'tok-nara')).x, { timeout: ESPERA, message: 'recusado o convite, o mapa volta a ser da Bia' }).toBeLessThan(4)
   await foto(mestre, '5-mestre-placar')
 })
