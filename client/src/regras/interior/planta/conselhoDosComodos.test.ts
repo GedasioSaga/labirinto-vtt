@@ -90,6 +90,25 @@ describe('o conselho dos cômodos', () => {
     }
   }, ESPERA_MS)
 
+  it('o quintal novo não ganha as caixas, os barris e os sacos do apoio (`apoio.ts`); o barril de água e o resto do modelo dele seguem', () => {
+    const DO_APOIO = /^apoio(Barril|Caixas|Sacos)/
+    let quintais = 0
+    const deApoio: string[] = []
+    for (const [tipo, padrao, largura, altura] of [['familia', 'medio', 20, 13], ['familia', 'pobre', 15, 11], ['mercador', 'medio', 18, 12]] as const) {
+      const casa = plantas(tipo, 'medieval', padrao, largura, altura)
+      for (const p of casa.plantas) {
+        const aplicada = aplicarPlanta(casa.mapa, casa.grade, p, { epoca: 'medieval', padrao }, novoId())
+        for (const c of aplicada?.comodos ?? []) {
+          if (usosDe(p)[c.indice] !== 'quintal') continue
+          quintais += 1
+          deApoio.push(...c.arranjo.pecas.filter((q) => DO_APOIO.test(q.peca)).map((q) => `${tipo} ${largura}x${altura}: ${q.tipo}`))
+        }
+      }
+    }
+    expect(quintais).toBeGreaterThanOrEqual(6)
+    expect(deApoio).toEqual([])
+  }, ESPERA_MS)
+
   it('as banquetas em fila passam para os dois lados da mesa, e sem lugar do outro lado ficam onde estão', () => {
     const lado = GRADE_DE_PROVA
     const mesa = { peca: 'mesa', tipo: 'mesa' as const, x: 5 * lado, y: 5 * lado, largura: 2 * lado, altura: lado, giro: 0 }

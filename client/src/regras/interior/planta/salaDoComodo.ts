@@ -359,7 +359,7 @@ function assentosSemChegada(mapa: MapaDaGrade, sala: Region, moveis: readonly Pr
  * que não se chega. `mapa` já tem as paredes da planta. O jantar usa o modelo da sala de estar, e quem o arruma é a
  * planta: a mesa no meio, sem o grupo da sala. No jantar rico pequeno a mesa de banquete não cabe, e da 2ª tentativa em
  * diante a mesa é a da casa média. O cômodo de trabalho alterna com o arranjo da planta (`mobiliaDoComodo.ts`), que
- * encosta caixas e barris na parede vazia: a oficina de uma bancada só ficava com o meio nu.
+ * encosta caixas e barris na parede vazia: a oficina de uma bancada só ficava com o meio nu. O quintal, não.
  */
 export function* mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: ModeloDeInterior, comodo: ComodoDoPrograma, pedido: PedidoDaSalaDoComodo): EmFatias<SalaMobiliada | null> {
   const comSala: MapaDaGrade = { ...mapa, regions: [...mapa.regions, sala] }
@@ -368,7 +368,8 @@ export function* mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: Model
   const { epoca, padrao } = pedido
   const fixos = objetosDaSala(comSala, sala).map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }))
   const jantar = comodo.uso === 'jantar'
-  const deTrabalho = ANEXOS_DE_TRABALHO.has(comodo.uso)
+  // O quintal já tem a horta, o poço e a lenha dele: caixas e barris de apoio encostados no muro eram tralha.
+  const deTrabalho = ANEXOS_DE_TRABALHO.has(comodo.uso) && (comodo.uso !== 'quintal' || pedido.aprovada === true)
   const variantes = variantesDasTentativas(recorte, modelo, comodo, pedido)
   const daRegua = ehModeloDaRegua(modelo.id) ? modelo.id : null
   let melhor: { feita: SalaMobiliada; faltas: number; semChegada: ReadonlySet<number> } | null = null
