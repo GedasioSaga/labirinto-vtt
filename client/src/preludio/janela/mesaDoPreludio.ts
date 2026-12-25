@@ -429,17 +429,21 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
   return {
     async abrir(foco) {
       if (foco !== null) focoPendente = foco
+      let nasceu = false
       try {
-        if (isTauri()) await invoke<boolean>('abrir_janela_preludio', { sessao })
-        else if (popup === null || popup.closed) abrirNoNavegador()
-        else popup.focus()
+        if (isTauri()) nasceu = await invoke<boolean>('abrir_janela_preludio', { sessao })
+        else if (popup === null || popup.closed) {
+          abrirNoNavegador()
+          nasceu = true
+        } else popup.focus()
       } catch (erro) {
         depsAtuais?.avisar(`O Prelúdio não abriu em janela: ${erro instanceof Error ? erro.message : String(erro)}`)
         return
       }
       marcarAberta(true)
-      // Janela já conversando: o foco vai já. Janela nascendo: vai no `ola` dela.
-      if (viva()) mandarFoco()
+      // Janela já conversando: o foco vai já. Janela nascendo: vai no `ola` dela, e o último sinal ainda é o da que fechou.
+      if (nasceu) ultimoSinal = Number.NEGATIVE_INFINITY
+      else if (viva()) mandarFoco()
     },
   }
 }
