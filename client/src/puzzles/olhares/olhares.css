@@ -1,0 +1,537 @@
+/*
+ * CADA UM VÊ UMA PARTE NO QUADRO (24/12/2026, PainelDosOlhares.tsx): a moldura
+ * mora na base do estúdio; por cima, os visores, a placa, as teclas e a porta
+ * redonda. Só transform, rotate, translate e opacity se mexem.
+ *
+ * A luz das teclas acesas soma à base (`screen`): nem o painel nem o corpo da
+ * tecla podem abrir contexto de empilhamento (sem z-index, opacity ou filter
+ * neles).
+ */
+
+.qpz-ol {
+  /* As curvas do Emil: a resposta na hora e o movimento de quem anda na tela. */
+  --ol-sai: cubic-bezier(0.23, 1, 0.32, 1);
+  --ol-anda: cubic-bezier(0.77, 0, 0.175, 1);
+  --ol-luz: #ffce7d;
+  --ol-letra: #efe2c6;
+  --ol-letra-fraca: #c9b994;
+  --ol-gravado: #1d1509;
+  position: absolute;
+  inset: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--ol-letra);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qpz-ol[data-material='pedra'] {
+  --ol-luz: #a5efcf;
+  --ol-letra: #efe9da;
+  --ol-letra-fraca: #c4bba6;
+  --ol-gravado: #1f1b14;
+}
+
+.qpz-ol img {
+  display: block;
+  pointer-events: none;
+}
+
+.qpz-ol__carregando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: max(14px, 1.7cqw);
+}
+
+/* ------------------------------------------------------------------ quem vê cada parte */
+
+.qpz-ol__visor {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.qpz-ol__visor > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* A lente: a luz do outro lado, acesa só na parte que esta pessoa vê. */
+.qpz-ol__lente {
+  position: absolute;
+  left: 8.3%;
+  top: 24%;
+  width: 16.8%;
+  height: 52%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, #fff8e4 0%, var(--ol-luz) 34%, transparent 72%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.qpz-ol__visor.is-aberto .qpz-ol__lente {
+  opacity: 0.95;
+}
+
+.qpz-ol__nome {
+  position: absolute;
+  left: 34%;
+  right: 6%;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25cqw;
+  line-height: 1.12;
+}
+
+.qpz-ol__nome > b {
+  font-size: max(12px, 1.42cqw);
+  color: var(--ol-letra-fraca);
+}
+
+.qpz-ol__visor.is-aberto .qpz-ol__nome > b {
+  color: var(--ol-letra);
+}
+
+.qpz-ol__nome > span {
+  overflow: hidden;
+  font-size: max(11px, 1.18cqw);
+  color: var(--ol-letra-fraca);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qpz-ol__visor.is-aberto .qpz-ol__nome > span {
+  color: var(--ol-luz);
+}
+
+button.qpz-ol__visor {
+  cursor: pointer;
+  transition: transform 140ms var(--ol-sai);
+}
+
+button.qpz-ol__visor .qpz-ol__nome > span {
+  color: var(--ol-letra);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+button.qpz-ol__visor:active {
+  transform: scale(0.975);
+}
+
+/* ------------------------------------------------------------------ a placa da sequência */
+
+.qpz-ol__placa {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qpz-ol__etapa {
+  position: absolute;
+}
+
+.qpz-ol__etapa > img {
+  width: 100%;
+  height: 100%;
+}
+
+.qpz-ol__marcas {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+
+.qpz-ol__etapa .qpz-ol__marcas {
+  inset: 0;
+  gap: 1%;
+}
+
+.qpz-ol__etapa .qpz-ol__marcas > img {
+  width: 18%;
+}
+
+.qpz-ol__luz {
+  position: absolute;
+  inset: 4%;
+  border-radius: 14%;
+  background: radial-gradient(circle at 50% 44%, #fff3d6 0%, var(--ol-luz) 30%, transparent 78%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+.qpz-ol__etapa.is-feita .qpz-ol__luz {
+  opacity: 0.62;
+}
+
+/* A etapa da vez: um risco de luz embaixo dela, para quem lê a placa saber onde o grupo está. */
+.qpz-ol__etapa.is-proxima::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: -7%;
+  height: max(3px, 0.32cqw);
+  border-radius: 99px;
+  background: var(--ol-luz);
+}
+
+/* ------------------------------------------------------------------ as teclas */
+
+.qpz-ol__tecla {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.qpz-ol__tecla[aria-disabled='true'],
+.qpz-ol.is-parado .qpz-ol__tecla {
+  cursor: default;
+}
+
+.qpz-ol__corpo {
+  position: relative;
+  flex: none;
+  width: var(--ol-lado);
+  aspect-ratio: 1;
+}
+
+.qpz-ol__soquete {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* O clarão no soquete, atrás da tecla: ela afunda e a luz vaza em volta. */
+.qpz-ol__clarao {
+  position: absolute;
+  inset: 3%;
+  border-radius: 12%;
+  background: var(--ol-luz);
+  box-shadow: 0 0 1.4cqw 0.35cqw var(--ol-luz);
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.qpz-ol__tampa {
+  position: absolute;
+  inset: 5%;
+  transition: transform 180ms var(--ol-sai);
+}
+
+.qpz-ol__tampa > img,
+.qpz-ol__antes > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.qpz-ol__tampa .qpz-ol__marcas {
+  left: 12%;
+  right: 12%;
+  top: 72.5%;
+  height: 16%;
+  gap: 2.5%;
+}
+
+.qpz-ol__tampa .qpz-ol__marcas > img {
+  width: 19%;
+}
+
+.qpz-ol__simbolo {
+  position: absolute;
+  left: 21.5%;
+  top: 14%;
+  width: 57%;
+  height: 57%;
+  background-repeat: no-repeat;
+  background-size: 400% 400%;
+}
+
+.qpz-ol__tecla:not([aria-disabled='true']):active .qpz-ol__tampa {
+  transform: translateY(2.5%) scale(0.955);
+  transition-duration: 70ms;
+}
+
+.qpz-ol__tecla.is-acesa .qpz-ol__tampa {
+  transform: translateY(1.5%) scale(0.955);
+}
+
+.qpz-ol__tecla.is-acesa .qpz-ol__clarao {
+  opacity: 0.9;
+}
+
+.qpz-ol__tecla.is-acesa .qpz-ol__luz {
+  opacity: 0.4;
+}
+
+.qpz-ol__legenda {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: max(11px, 1.28cqw);
+  line-height: 1;
+  color: var(--ol-letra);
+  text-shadow: 0 0.1cqw 0.3cqw rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
+
+.qpz-ol__do-simbolo {
+  white-space: pre;
+}
+
+/* No quadro estreito, "Estrela, Vermelha" encosta na legenda do lado: fica só a cor, que o símbolo já está desenhado na tecla. */
+@container (max-width: 780px) {
+  .qpz-ol__do-simbolo {
+    display: none;
+  }
+}
+
+/* Quem apertou por último, quando não fui eu: o nome pousa na tecla. */
+.qpz-ol__quem {
+  position: absolute;
+  left: 50%;
+  top: -0.5cqw;
+  padding: 0.35cqw 0.8cqw;
+  border-radius: 99px;
+  background: var(--ol-luz);
+  color: var(--ol-gravado);
+  font-size: max(11px, 1.15cqw);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.qpz-ol__tecla:focus-visible,
+button.qpz-ol__visor:focus-visible {
+  outline: max(2px, 0.22cqw) solid var(--ol-luz);
+  outline-offset: max(2px, 0.2cqw);
+  border-radius: 1cqw;
+}
+
+/* A virada: a tecla roda no eixo dela e volta com a outra cara. Uma leva depois da outra (25 ms por tecla), e nada
+   trava: dá para apertar no meio. Os dois nomes iguais recomeçam a animação sem remontar as imagens. */
+.qpz-ol__antes {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.qpz-ol__tampa[data-virada='a'] {
+  animation: ol-vira-a 400ms linear calc(var(--ol-vez) * 25ms) both;
+}
+
+.qpz-ol__tampa[data-virada='b'] {
+  animation: ol-vira-b 400ms linear calc(var(--ol-vez) * 25ms) both;
+}
+
+.qpz-ol__tampa[data-virada='a'] .qpz-ol__antes {
+  animation: ol-antes-a 400ms step-end calc(var(--ol-vez) * 25ms) both;
+}
+
+.qpz-ol__tampa[data-virada='b'] .qpz-ol__antes {
+  animation: ol-antes-b 400ms step-end calc(var(--ol-vez) * 25ms) both;
+}
+
+/* A legenda sai na hora e volta com a cara nova: a cor escrita nunca chega antes da cor pintada. */
+.qpz-ol__legenda[data-virada='a'] {
+  animation: ol-legenda-a 400ms ease calc(var(--ol-vez) * 25ms) both;
+}
+
+.qpz-ol__legenda[data-virada='b'] {
+  animation: ol-legenda-b 400ms ease calc(var(--ol-vez) * 25ms) both;
+}
+
+@keyframes ol-legenda-a {
+  0%, 50% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes ol-legenda-b {
+  0%, 50% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes ol-vira-a {
+  0% { transform: perspective(40cqw) rotateX(0deg); animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.4); }
+  50% { transform: perspective(40cqw) rotateX(-90deg); animation-timing-function: step-end; }
+  50.01% { transform: perspective(40cqw) rotateX(90deg); animation-timing-function: var(--ol-sai); }
+  100% { transform: perspective(40cqw) rotateX(0deg); }
+}
+
+@keyframes ol-vira-b {
+  0% { transform: perspective(40cqw) rotateX(0deg); animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.4); }
+  50% { transform: perspective(40cqw) rotateX(-90deg); animation-timing-function: step-end; }
+  50.01% { transform: perspective(40cqw) rotateX(90deg); animation-timing-function: var(--ol-sai); }
+  100% { transform: perspective(40cqw) rotateX(0deg); }
+}
+
+@keyframes ol-antes-a {
+  0% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes ol-antes-b {
+  0% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+/* ------------------------------------------------------------------ a porta redonda */
+
+.qpz-ol__vao {
+  position: absolute;
+  clip-path: circle(50%);
+  pointer-events: none;
+}
+
+.qpz-ol__parte {
+  position: absolute;
+}
+
+/* O cofre: a chave do meio gira, e as metades correm para os lados (a chave vai com a da esquerda). */
+.qpz-ol__parte[data-parte='esquerda'],
+.qpz-ol__parte[data-parte='direita'] {
+  transition: translate 620ms var(--ol-anda) 360ms;
+}
+
+.qpz-ol__parte[data-parte='miolo'] {
+  transition:
+    rotate 360ms var(--ol-anda),
+    translate 620ms var(--ol-anda) 360ms;
+}
+
+.is-resolvido > .qpz-ol__vao .qpz-ol__parte[data-parte='esquerda'] {
+  translate: -21cqw 0;
+}
+
+.is-resolvido > .qpz-ol__vao .qpz-ol__parte[data-parte='miolo'] {
+  rotate: 135deg;
+  translate: -21cqw 0;
+}
+
+.is-resolvido > .qpz-ol__vao .qpz-ol__parte[data-parte='direita'] {
+  translate: 21cqw 0;
+}
+
+/* A pedra: a mó rola para o lado. O giro é o caminho dividido pelo raio (30,5 / 14,75 = 2,07 rad), senão ela patina. */
+.qpz-ol__parte[data-parte='mo'] {
+  transition:
+    rotate 900ms var(--ol-anda) 140ms,
+    translate 900ms var(--ol-anda) 140ms;
+}
+
+.is-resolvido > .qpz-ol__vao .qpz-ol__parte[data-parte='mo'] {
+  rotate: 118deg;
+  translate: 30.5cqw 0;
+}
+
+.qpz-ol__luz-do-fim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.is-resolvido > .qpz-ol__luz-do-fim {
+  opacity: 1;
+  transition: opacity 700ms ease 620ms;
+}
+
+.qpz-ol__conta {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: max(14px, 2.1cqw);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.qpz-ol__relato {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-ol__tecla:not([aria-disabled='true']):hover .qpz-ol__legenda {
+    color: var(--ol-luz);
+  }
+
+  button.qpz-ol__visor:hover .qpz-ol__nome > b {
+    color: var(--ol-letra);
+  }
+}
+
+/* Movimento reduzido: a cara nova aparece por cima da velha, a tecla não afunda e a porta some em vez de correr. */
+@media (prefers-reduced-motion: reduce) {
+  .qpz-ol__tampa[data-virada],
+  .qpz-ol__legenda[data-virada] {
+    animation: none;
+  }
+
+  .qpz-ol__tampa[data-virada='a'] .qpz-ol__antes,
+  .qpz-ol__tampa[data-virada='b'] .qpz-ol__antes {
+    animation-timing-function: ease;
+    animation-duration: 260ms;
+    animation-delay: 0ms;
+  }
+
+  .qpz-ol__tecla:not([aria-disabled='true']):active .qpz-ol__tampa,
+  .qpz-ol__tecla.is-acesa .qpz-ol__tampa,
+  button.qpz-ol__visor:active {
+    transform: none;
+  }
+
+  .qpz-ol__vao .qpz-ol__parte[data-parte] {
+    transition: opacity 260ms ease;
+  }
+
+  .is-resolvido > .qpz-ol__vao .qpz-ol__parte[data-parte] {
+    rotate: none;
+    translate: none;
+    opacity: 0;
+  }
+
+  .is-resolvido > .qpz-ol__luz-do-fim {
+    transition-delay: 0ms;
+  }
+}

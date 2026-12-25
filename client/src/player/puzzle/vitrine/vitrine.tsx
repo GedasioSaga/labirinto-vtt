@@ -31,6 +31,7 @@ import { DIRECOES_DA_BOLINHA } from '../../../puzzles/tipos'
 import type { BolinhaDoPuzzle, CaixaDeMusicaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../../puzzles/tipos'
 import { caixaDeMusicaPadrao, caixaDeMusicaResolvida } from '../../../puzzles/caixaDeMusica/caixaDeMusica'
 import { estatuasNaVista, estatuasPadrao, umEmpurraoDoFim } from '../../../puzzles/estatuas/estatuas'
+import { comecoDosOlhares, comOPronto, olharesPadrao, PRONTOS_DOS_OLHARES } from '../../../puzzles/olhares/olhares'
 import { POSICOES_PRONTAS } from '../../../puzzles/xadrez/prontas'
 import { umLanceDoFim, xadrezDaPronta } from '../../../puzzles/xadrez/xadrez'
 import { themeCss } from '../../../theme'
@@ -658,7 +659,31 @@ async function luzesComOFusivelFora(): Promise<Exemplo> {
   return { puzzle, mochila: [vaga(peca), vaga(CORDA)] }
 }
 
+/**
+ * Cada um vê uma parte (24/12/2026): `?puzzle=olhares` (o cofre, trio) e
+ * `olharesPedra`; `&pronto=quarteto` troca o painel e `&quase=1` deixa só a
+ * última tecla. Aqui se joga com todas as partes abertas, como no teste do editor.
+ */
+function olhares(nomePublico: string, material: 'cofre' | 'pedra'): () => Exemplo {
+  return () => {
+    const pronto = PRONTOS_DOS_OLHARES.find((p) => p.id === parametros.get('pronto'))
+    const painel = { ...(pronto === undefined ? olharesPadrao() : comOPronto(olharesPadrao(), pronto)), material }
+    const puzzle = puzzleDoModelo('fonte')
+    puzzle.nomePublico = nomePublico
+    puzzle.encaixes = []
+    puzzle.futuro = painel
+    puzzle.dica = { tipo: 'texto', texto: 'A placa diz a cor e as marcas de cada tecla, na ordem.' }
+    puzzle.desfecho = { modo: 'cena', texto: 'A última trava cede e a porta redonda se abre.', itens: [], moedas: 0, documentos: [], abrePorta: true }
+    const comeco = progressoInicial(puzzle)
+    const jogo = comecoDosOlhares(painel)
+    const quase = { ...jogo, feitos: painel.passos.map((passo, i) => (i === painel.passos.length - 1 ? -1 : passo)) }
+    return { puzzle, mochila: [], progresso: parametros.get('quase') === '1' ? { ...comeco, olhares: quase } : comeco }
+  }
+}
+
 const EXEMPLOS = {
+  olhares: olhares('Cofre da Tesouraria', 'cofre'),
+  olharesPedra: olhares('Câmara da Mó', 'pedra'),
   caixaDeMusica: caixaDeMusica('Caixa da Bailarina', {}),
   estatuas: estatuas('Galeria das Estátuas', {}),
   estatuasPuxar: estatuas('Jardim das Estátuas', { lado: 7, estatuas: 3, pilares: 'muitos', material: 'bronze', puxar: true }),

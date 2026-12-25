@@ -30,9 +30,10 @@ import { encaixeDoFusivelNoPuzzle, faltaNosFios, fiosDoPuzzle, fiosNaVista } fro
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista } from './caixaDeMusica/caixaDeMusica'
 import { estatuasDoPuzzle, estatuasNaVista } from './estatuas/estatuas'
 import { xadrezDoPuzzle, xadrezNaVista } from './xadrez/xadrez'
+import { olharesDoPuzzle, olharesNaVista } from './olhares/olhares'
 import { contagemDoPuzzle, pesoDe, postaEm } from './motor'
 import { CATEGORIA_DA_PECA_DE_PUZZLE } from './tipos'
-import type { EncaixeDoPuzzle, EncaixeNaVista, PecaPosta, PostaNaVista, ProgressoDoPuzzle, Puzzle, VagaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
+import type { EncaixeDoPuzzle, EncaixeNaVista, OlharDeQuemVe, PecaPosta, PostaNaVista, ProgressoDoPuzzle, Puzzle, VagaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
 
 /** O documento da dica, como quem vê o conhece: o título e se ele já o leu. `null` = o documento sumiu da biblioteca. */
 export type DocumentoDaDica = (docId: string) => { titulo: string; podeLer: boolean } | null
@@ -49,6 +50,8 @@ export interface EntradaDaVista {
   agora?: number
   /** Na cooperação: o ponto pelo qual quem vê entrou (o selo dele); `null` ou ausente = o teste do editor, todos. */
   ponto?: number | null
+  /** No Cada um vê uma parte: o que esta pessoa vê. Ausente = nenhum pedaço (quem esquece mostra um painel mudo, nunca o segredo). */
+  olhar?: OlharDeQuemVe
 }
 
 export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
@@ -77,10 +80,11 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
   const estatuas = estatuasDoPuzzle(puzzle)
   const xadrez = xadrezDoPuzzle(puzzle)
+  const olhares = olharesDoPuzzle(puzzle)
   // No tabuleiro deslizante com a peça que falta fora, a casa vazia é o encaixe dela (o item certo fica aqui, como em todo encaixe).
   // Nos espelhos e nos fios, o encaixe da peça que falta (o espelho, o fusível) vai do mesmo jeito.
   const daPecaQueFalta = deslizantes !== null ? encaixeDaPecaNoPuzzle(puzzle, deslizantes) : espelhos !== null ? encaixeDoEspelhoNoPuzzle(puzzle, espelhos) : placaDeFios !== null ? encaixeDoFusivelNoPuzzle(puzzle, placaDeFios) : interruptores !== null ? encaixeDoFusivelDoPainelNoPuzzle(puzzle, interruptores) : null
-  const encaixes = combinacao === null && giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null && caixaDeMusica === null && estatuas === null && xadrez === null ? puzzle.encaixes : daPecaQueFalta === null ? [] : [daPecaQueFalta]
+  const encaixes = combinacao === null && giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null && caixaDeMusica === null && estatuas === null && xadrez === null && olhares === null ? puzzle.encaixes : daPecaQueFalta === null ? [] : [daPecaQueFalta]
   const vista: VistaDoPuzzle = {
     desafioId: entrada.desafioId,
     rev: progresso.rev,
@@ -88,7 +92,7 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
     visual: visualNaVista(puzzle.visual),
     encaixes: encaixes.map((encaixe) => encaixeNaVista(encaixe, progresso)),
     // O medalhão não tem troca de peso (o motor a recusa).
-    troca: giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null && caixaDeMusica === null && estatuas === null && xadrez === null ? trocaNaVista(puzzle, progresso) : null,
+    troca: giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null && caixaDeMusica === null && estatuas === null && xadrez === null && olhares === null ? trocaNaVista(puzzle, progresso) : null,
     dica: dicaNaVista(puzzle, entrada.documentoDaDica),
     resolvido: progresso.resolvido !== null,
     contagem: contagemDoPuzzle(puzzle, progresso),
@@ -119,6 +123,8 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   // A galeria NO MAPA (01/12) não tem sala na tela: as estátuas andam no mapa.
   if (estatuas !== null && estatuas.noMapa === undefined) vista.estatuas = estatuasNaVista(estatuas, progresso.estatuas)
   if (xadrez !== null) vista.xadrez = xadrezNaVista(xadrez, progresso.xadrez)
+  // O Cada um vê uma parte: só os véus do pedaço de quem vê (o dos outros, a semente e a resposta ficam aqui).
+  if (olhares !== null) vista.olhares = olharesNaVista(olhares, progresso, entrada.olhar)
   if (mecanicaDesconhecida(puzzle)) vista.versaoNova = true
   return vista
 }

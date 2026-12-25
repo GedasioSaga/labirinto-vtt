@@ -31,6 +31,8 @@ import { lerEspelhos, MOVIMENTOS_DOS_ESPELHOS_MAX } from './espelhos/espelhos'
 import { lerFios, MOVIMENTOS_DOS_FIOS_MAX } from './fios/fios'
 import { lerCaixaDeMusica } from './caixaDeMusica/caixaDeMusica'
 import { lerEstatuas } from './estatuas/estatuas'
+import { lerOlhares } from './olhares/olhares'
+import { lerOlharesNoProgresso } from './olhares/leitura'
 import { LADO_DO_XADREZ_MAX, LANCES_MAX as LANCES_DO_XADREZ_MAX, lerPecas, lerXadrez, PROMOCOES as PROMOCOES_DO_XADREZ } from './xadrez/xadrez'
 import { EMPURROES_MAX, ESTATUAS_MAX, LADO_DAS_ESTATUAS_MAX } from './tipos'
 import { LAMINAS_DA_CAIXA_DE_MUSICA_MAX, MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX, PASSOS_DA_CAIXA_DE_MUSICA_MAX } from './tipos'
@@ -224,7 +226,7 @@ export function lerPuzzle(valor: unknown): Puzzle {
   const padrao = puzzleDoModelo(visual.tipo === 'modelo' ? visual.modelo : 'fonte')
   const futuro = lerFuturo(bruto.futuro)
   // A porta ligada abre com um visual de porta, com o medalhão das peças giratórias, com o painel dos interruptores ou com os pontos da cooperação.
-  const abrePorta = visualEhPorta(visual) || futuro?.tipo === 'giratorias' || futuro?.tipo === 'interruptores' || futuro?.tipo === 'cooperacao' || futuro?.tipo === 'mistura' || futuro?.tipo === 'camadas' || futuro?.tipo === 'deslizantes' || futuro?.tipo === 'sombra' || futuro?.tipo === 'bolinha' || futuro?.tipo === 'espelhos' || futuro?.tipo === 'fios' || futuro?.tipo === 'caixaDeMusica' || futuro?.tipo === 'estatuas' || futuro?.tipo === 'xadrez'
+  const abrePorta = visualEhPorta(visual) || futuro?.tipo === 'giratorias' || futuro?.tipo === 'interruptores' || futuro?.tipo === 'cooperacao' || futuro?.tipo === 'mistura' || futuro?.tipo === 'camadas' || futuro?.tipo === 'deslizantes' || futuro?.tipo === 'sombra' || futuro?.tipo === 'bolinha' || futuro?.tipo === 'espelhos' || futuro?.tipo === 'fios' || futuro?.tipo === 'caixaDeMusica' || futuro?.tipo === 'estatuas' || futuro?.tipo === 'xadrez' || futuro?.tipo === 'olhares'
   const puzzle: Puzzle = {
     nome: textoNaoVazio(bruto.nome, NOME_DO_PUZZLE_MAX, padrao.nome),
     nomePublico: textoLido(bruto.nomePublico, NOME_DO_PUZZLE_MAX, padrao.nomePublico),
@@ -233,7 +235,7 @@ export function lerPuzzle(valor: unknown): Puzzle {
     visual,
     // Sem encaixes legíveis, nenhum: inventar os do modelo criaria lugares que o progresso nunca teve.
     // As estátuas não usam encaixes (29/11, 4ª leva): os do modelo de partida não se gravam, e o dado antigo relê sem eles.
-    encaixes: futuro?.tipo === 'estatuas' || futuro?.tipo === 'xadrez' ? [] : lerEncaixes(bruto.encaixes),
+    encaixes: futuro?.tipo === 'estatuas' || futuro?.tipo === 'xadrez' || futuro?.tipo === 'olhares' ? [] : lerEncaixes(bruto.encaixes),
     troca: lerTroca(bruto.troca),
     dica: lerDica(bruto.dica, padrao.dica),
     desfecho: lerDesfecho(bruto.desfecho, padrao.desfecho, abrePorta),
@@ -427,6 +429,9 @@ function lerFuturo(valor: unknown): Puzzle['futuro'] {
   // O xadrez também.
   const xadrez = lerXadrez(valor)
   if (xadrez !== null) return xadrez
+  // O Cada um vê uma parte também.
+  const olhares = lerOlhares(valor)
+  if (olhares !== null) return olhares
   // Empurrar estátuas também.
   const estatuas = lerEstatuas(valor)
   if (estatuas !== null) return estatuas
@@ -611,6 +616,9 @@ export function lerProgressoDoPuzzle(valor: unknown): ProgressoDoPuzzle | undefi
       progresso.caixaDeMusica = { grade, pinos: [...new Set(pinos)].sort((a, b) => a - b), movimentos: inteiroEntre(brutos.movimentos, 0, MOVIMENTOS_DA_CAIXA_DE_MUSICA_MAX, 0), ultimas }
     }
   }
+  // O Cada um vê uma parte: o arranjo e as teclas acesas (a leitura mora com ele; o motor ainda confere com o painel de agora).
+  const olhares = lerOlharesNoProgresso(valor.olhares, lerQuem)
+  if (olhares !== null) progresso.olhares = olhares
   // O labirinto da bolinha: a casa, as contas, quando a tentativa começou e a última inclinação (o motor ainda confere com o labirinto).
   if (isRecord(valor.bolinha)) {
     const brutos = valor.bolinha
@@ -727,6 +735,14 @@ export function lerAcaoNoPuzzle(valor: unknown): AcaoNoPuzzle | null {
     }
     case 'tentar':
       return { tipo: 'tentar' }
+    case 'tecla': {
+      const tecla = indiceLido(valor.tecla)
+      return tecla === null ? null : { tipo: 'tecla', tecla }
+    }
+    case 'trocarDeLado': {
+      const pedaco = indiceLido(valor.pedaco)
+      return pedaco === null ? null : { tipo: 'trocarDeLado', pedaco }
+    }
     case 'despejar': {
       const de = valor.de === 'fonte' ? 'fonte' : indiceLido(valor.de)
       const para = valor.para === 'ralo' || valor.para === 'receptaculo' ? valor.para : indiceLido(valor.para)

@@ -18,11 +18,13 @@ import { alcancaPino } from '../../regras/alcance'
 import { objetoSobOPuzzle, puzzleTranca, trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { VistaDoPuzzle } from '../../puzzles/tipos'
 import { type Outbound, type PlayerStatus } from './tiposDosPedidos'
-import { desafioDePuzzleDoMapa, assinaturaDoPuzzle, vistaParaABoneco, progressoDoDesafio, agirNoHost, empurrarNoMapaNoHost, type AppliedPuzzle, type PuzzleAoVivo, type PuzzleAberto } from '../puzzleNoHost'
+import { desafioDePuzzleDoMapa, assinaturaDoPuzzle, vistaParaABoneco, progressoDoDesafio, agirNoHost, empurrarNoMapaNoHost, type AppliedPuzzle, type DesafioDePuzzle, type PuzzleAoVivo, type PuzzleAberto } from '../puzzleNoHost'
 import { paredeDoSelo } from '../../lib/fechaduras/fechadura'
 import type { TentativaNaFechadura } from '../../lib/fechaduras/tentativas'
 import { estatuaDoSelo } from '../../puzzles/estatuas/estatuasQueAndam'
 import { estatuasDoPuzzle } from '../../puzzles/estatuas/estatuas'
+import { olharesDoPuzzle } from '../../puzzles/olhares/olhares'
+import { criarOlharesNaSessao } from './olharesNaSessao'
 import { acaoDeControle } from '../../puzzles/combinacao'
 import { isWorldMap } from '../../lib/caravan'
 import { mapaDoPiso } from '../../lib/pisos'
@@ -84,6 +86,15 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
   const { options, now, randomId, players, byClient, ownership, awayPlayers, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, papeisDaSessao, documentoDaBiblioteca, ultimaLeituraEm, pinAudiences, secretReveals, loansFor, emBatalha, tokenRadiusIn, statusOf, tokenPisoOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, objetoNaTela, doorSeenBy, fichasDoPersonagem } = ctx
   /** O COFRE COM SENHA: a última tentativa de cada jogador (`LOCK_ANSWER_MIN_INTERVAL_MS`, o freio do cadeado do pino). */
   const ultimaSenhaEm = new Map<string, number>()
+  /** CADA UM VÊ UMA PARTE: de quem é cada pedaço da pista. */
+  const olharesNaSessao = criarOlharesNaSessao({ players, puzzlesAbertos })
+
+  /** A vista de `playerId` no puzzle que ele tem aberto: pelo selo dele, na hora do host e, no Cada um vê uma parte, só com o pedaço dele. */
+  function vistaDe(playerId: string, aberto: PuzzleAberto, desafio: DesafioDePuzzle, ficha: Token, scene: HostScene, world: HostWorld): VistaDoPuzzle {
+    const olhares = olharesDoPuzzle(desafio.minigame.puzzle)
+    const olhar = olhares === null ? undefined : olharesNaSessao.olharDe(playerId, aberto, olhares, scene.map)
+    return vistaParaABoneco(desafio, ficha, personagensDoMundo(world), documentoDaBiblioteca, { selo: aberto.desafioId, agora: now(), olhar })
+  }
 
   /**
    * BAÚ, CAIXA E BARRIL (15/11/2026): `objeto.abrir` passa pelas regras do
@@ -261,7 +272,20 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     const token = scene.map.tokens.find((t) => t.id === aberto.tokenId)
     if (token === undefined || !(ownership[playerId] ?? []).includes(token.id)) return fecharPuzzleDe(playerId, clientId, 'sumiu')
     // O selo pelo qual ele entrou (na cooperação, o ponto dele) e a hora: o que está aceso nos outros pontos.
-    return vistaDoPuzzlePara(clientId, vistaParaABoneco(desafio, token, personagensDoMundo(world), documentoDaBiblioteca, { selo: aberto.desafioId, agora: now() }), false)
+    return vistaDoPuzzlePara(clientId, vistaDe(playerId, aberto, desafio, token, scene, world), false)
+  }
+
+  /**
+   * CADA UM VÊ UMA PARTE: alguém entrou, saiu ou trocou de lado, e a tela dos outros diz quem vê o quê. Só estes
+   * puzzles: na cooperação a vista leva quanto falta para apagar, e mandá-la fora de hora recomeçaria a contagem.
+   */
+  function syncOlhares(world: HostWorld): Outbound[] {
+    return [...puzzlesAbertos].flatMap(([playerId, aberto]) => {
+      const clientId = players.get(playerId)?.clientId ?? null
+      const scene = clientId === null ? null : sceneFor(playerId, world)
+      const desafio = scene === null || sceneKey(scene) !== aberto.cena ? null : desafioDePuzzleDoMapa(scene.map, aberto.desafioId)
+      return clientId === null || desafio === null || olharesDoPuzzle(desafio.minigame.puzzle) === null ? [] : syncDoPuzzle(playerId, clientId, world)
+    })
   }
 
   /** PUZZLES: `syncDoPuzzle` de todos que estão dentro e na sala (no broadcast, depois das fichas). */
@@ -299,7 +323,8 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     if (msg.type === 'puzzle.sair') {
       if (puzzlesAbertos.get(playerId)?.desafioId === msg.desafioId) puzzlesAbertos.delete(playerId)
       vistasDoPuzzleEnviadas.delete(clientId)
-      return { outbound: [] }
+      // No Cada um vê uma parte, quem ficou lê na hora que este pedaço está sem ninguém.
+      return { outbound: syncOlhares(world) }
     }
     const recusa = (motivo: PuzzleMotivoDaRecusa): HostResult => reply(clientId, { type: 'puzzle.recusado', desafioId: msg.desafioId, motivo })
     const scene = sceneFor(playerId, world)
@@ -319,8 +344,9 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
       // O puzzle pode ser o mesmo de antes: o fim guardado não vale para a entrada nova.
       despedidas.esquecer(playerId)
       // Um puzzle por vez: entrar noutro troca. Guarda o selo: é o id que a tela dele conhece, e o ponto dele.
-      puzzlesAbertos.set(playerId, { desafioId: msg.desafioId, cena: sceneKey(scene), tokenId: ficha.id, assinatura: assinaturaDoPuzzle(desafio.minigame) })
-      return { outbound: vistaDoPuzzlePara(clientId, vistaParaABoneco(desafio, ficha, personagens, documentoDaBiblioteca, { selo: msg.desafioId, agora: now() }), true) }
+      const entrou: PuzzleAberto = { desafioId: msg.desafioId, cena: sceneKey(scene), tokenId: ficha.id, assinatura: assinaturaDoPuzzle(desafio.minigame) }
+      puzzlesAbertos.set(playerId, entrou)
+      return { outbound: [...vistaDoPuzzlePara(clientId, vistaDe(playerId, entrou, desafio, ficha, scene, world), true), ...syncOlhares(world)] }
     }
     const aberto = puzzlesAbertos.get(playerId)
     if (aberto === undefined || aberto.desafioId !== msg.desafioId || aberto.cena !== sceneKey(scene)) return recusa('indisponivel')
@@ -329,10 +355,15 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     // A ficha ainda alcança o selo pelo qual entrou (na cooperação, o ponto dela).
     const ficha = fichaNoPuzzle(playerId, scene, world, aberto.desafioId, aberto.tokenId)
     if (typeof ficha === 'string') return recusa(ficha)
+    if (msg.acao.tipo === 'trocarDeLado') {
+      const olhares = olharesDoPuzzle(desafio.minigame.puzzle)
+      if (olhares === null) return recusa('mudou')
+      return olharesNaSessao.trocarDeLado(playerId, aberto, olhares, scene.map, msg.acao.pedaco) ? { outbound: syncOlhares(world) } : recusa('lado_ocupado')
+    }
     // A tela velha: a recusa e a vista de agora, para ele tentar de novo sobre o que existe.
     // Girar, mexer o ponteiro e apertar valem sobre o progresso de agora (vários cliques seguidos não esperam a vista).
     if (msg.rev !== progressoDoDesafio(desafio).rev && !acaoDeControle(msg.acao)) {
-      return { outbound: [...recusa('velho').outbound, ...vistaDoPuzzlePara(clientId, vistaParaABoneco(desafio, ficha, personagens, documentoDaBiblioteca, { selo: aberto.desafioId, agora: now() }), true)] }
+      return { outbound: [...recusa('velho').outbound, ...vistaDoPuzzlePara(clientId, vistaDe(playerId, aberto, desafio, ficha, scene, world), true)] }
     }
     const resultado = agirNoHost({
       desafio,
@@ -625,7 +656,8 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
         if (record === undefined || record.clientId === null) continue
         const chave = `${aberto.cena}|${aberto.desafioId}`
         const linha = porPuzzle.get(chave) ?? { mapaId: aberto.cena, desafioId: aberto.desafioId, dentro: [] }
-        linha.dentro.push({ playerId, nome: record.name })
+        const pedaco = olharesNaSessao.pedacoDe(playerId, aberto)
+        linha.dentro.push({ playerId, nome: record.name, ...(pedaco === undefined ? {} : { pedaco }) })
         porPuzzle.set(chave, linha)
       }
       return [...porPuzzle.values()]

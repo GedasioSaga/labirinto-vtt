@@ -22,6 +22,12 @@
 .mg-aba:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) { .mg-aba:hover:not([aria-selected='true']) { color: var(--lb-color-parchment); } }
 
+/* Quem está com cada parte da pista ("Cada um vê uma parte"), só para o mestre: a parte à esquerda, o nome à direita. */
+.mg-olhares { display: grid; gap: 4px; margin: 6px 0 0; padding: 8px 0 0; border-top: 1px solid var(--lb-gr-filete); font-size: var(--lb-font-size-sm); line-height: 1.4; }
+.mg-olhares > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+.mg-olhares dt { color: var(--lb-color-parchment-dim); }
+.mg-olhares dd { margin: 0; color: var(--lb-color-parchment); }
+
 .mg-lista,
 .mg-vivo { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 

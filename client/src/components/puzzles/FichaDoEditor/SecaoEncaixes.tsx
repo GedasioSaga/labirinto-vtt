@@ -16,6 +16,7 @@ import { NOME_DOS_FIOS } from '../../../puzzles/fios/fios'
 import { NOME_DA_CAIXA_DE_MUSICA } from '../../../puzzles/caixaDeMusica/caixaDeMusica'
 import { NOME_DAS_ESTATUAS } from '../../../puzzles/estatuas/estatuas'
 import { NOME_DO_XADREZ } from '../../../puzzles/xadrez/xadrez'
+import { NOME_DOS_OLHARES, OLHARES_NO_EDITOR } from '../../../puzzles/olhares/olhares'
 import { comEncaixe, comMecanica, encaixeComPeca, encaixeComViraDoPar, encaixeDoJeito, encaixeDoTamanho, mecanicaDoEditor, type MecanicaDoEditor } from '../edicao'
 import { imagemDoItem, NOMES_DAS_PECAS_INTEIRAS, viraDoPar, type PecaDoEditor, type PecasDoEditor } from '../pecasDoEditor'
 import { Secao, SeletorDePeca, type PropsDaSecao, type UsarPeca } from './comum'
@@ -51,6 +52,7 @@ const MECANICAS: readonly { valor: MecanicaDoEditor; rotulo: string }[] = [
   { valor: 'caixaDeMusica', rotulo: NOME_DA_CAIXA_DE_MUSICA },
   { valor: 'estatuas', rotulo: NOME_DAS_ESTATUAS },
   { valor: 'xadrez', rotulo: NOME_DO_XADREZ },
+  { valor: 'olhares', rotulo: NOME_DOS_OLHARES },
 ]
 
 const JEITOS: readonly { valor: EncaixeDoPuzzle['jeito']; rotulo: string }[] = [
@@ -65,7 +67,7 @@ export function SecaoMecanica({ puzzle, mudar }: PropsDaSecao) {
     <Secao titulo="Mecânica">
       <CampoSeg
         nomeAcessivel="Mecânica do puzzle"
-        opcoes={MECANICAS}
+        opcoes={OLHARES_NO_EDITOR || mecanica === 'olhares' ? MECANICAS : MECANICAS.filter((cada) => cada.valor !== 'olhares')}
         valor={mecanica}
         forma="grade"
         onChange={(valor) => {
@@ -78,6 +80,8 @@ export function SecaoMecanica({ puzzle, mudar }: PropsDaSecao) {
         <p className="pze-nota">Interruptores com estado: um painel de lampiões a gás, cada um com a sua alavanca. Puxar uma alavanca acende ou apaga o lampião dela e os ligados a ela; o painel cede quando os lampiões ficam como o objetivo pede. A regra fica só com você, e puxar não castiga. Os encaixes ficam guardados para quando voltar ao Encaixe.</p>
       ) : mecanica === 'mistura' ? (
         <p className="pze-nota">Mistura de líquidos: jarras ou frascos numa bancada, com torneira e pia. O jogador despeja de um no outro até chegar à medida, à cor ou à receita certa e leva ao receptáculo. O alvo só se escolhe entre os que a bancada alcança, então sempre tem solução.</p>
+      ) : mecanica === 'olhares' ? (
+        <p className="pze-nota">Cada um vê uma parte: um painel de teclas com símbolos que todos veem, e a pista dividida entre 2, 3 ou 4 pessoas. Uma vê as cores das teclas, outra as marcas, outra a placa com a sequência; ninguém resolve sem falar com as outras. Cada tela recebe só a parte dela. A tecla errada castiga.</p>
       ) : mecanica === 'xadrez' ? (
         <p className="pze-nota">Xadrez com regras: um tabuleiro de 4 a 8 casas que você monta, peça por peça, ou parte de uma posição pronta. No mate, o jogador joga com as brancas e as pretas respondem sozinhas, na melhor defesa; nas marcas, ele leva as peças brancas às casas marcadas, sem parar onde uma sentinela preta ataca. A ficha diz o mínimo de lances e recusa a posição sem solução.</p>
       ) : mecanica === 'estatuas' ? (

@@ -54,6 +54,12 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "ambar",
   ],
   "CORES_DOS_FIOS": 6,
+  "CORES_DOS_OLHARES": [
+    "vermelho",
+    "azul",
+    "verde",
+    "amarelo",
+  ],
   "DESENHOS_DAS_GIRATORIAS": [
     "cena",
     "imagem",
@@ -80,6 +86,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "esquerda",
   ],
   "DOCUMENTOS_DO_DESFECHO_MAX": 10,
+  "EMBARALHOS_MAX": 100000,
   "EMPURROES_MAX": 99999,
   "ENCAIXES_MAX": 12,
   "ESCALAS_DA_CAIXA_DE_MUSICA": [
@@ -90,6 +97,9 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
   "ESCALA_DO_CONTROLE_MIN": 0.6,
   "ESTATUAS_MAX": 3,
   "ESTATUAS_NO_MAPA_MAX": 4,
+  "ETAPAS_MAX": 8,
+  "ETAPAS_MIN": 2,
+  "ETAPAS_PADRAO": 7,
   "FIGURAS_DAS_CAMADAS": [
     "farol",
     "rosa",
@@ -147,6 +157,11 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
   "JANELA_MAX": 30,
   "JANELA_MIN": 2,
   "JANELA_PADRAO": 5,
+  "JEITOS_DE_FALTAR_GENTE": [
+    "troca",
+    "tudo",
+    "nada",
+  ],
   "LABIRINTOS_DE_FABRICA": [
     "primeiro",
     "claustro",
@@ -196,6 +211,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "olho",
     "coroa",
   ],
+  "MARCAS_MAX": 4,
   "MATERIAIS_DAS_CAMADAS": [
     "vidro",
     "papel",
@@ -238,6 +254,10 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
   "MATERIAIS_DOS_INTERRUPTORES": [
     "latao",
     "ferro",
+  ],
+  "MATERIAIS_DOS_OLHARES": [
+    "cofre",
+    "pedra",
   ],
   "MECANICAS_PREVISTAS": [
     "combinacao",
@@ -322,6 +342,11 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
   "PECAS_DA_SOMBRA_MIN": 1,
   "PECAS_DA_SOMBRA_PADRAO": 2,
   "PECAS_DOS_ESPELHOS_MAX": 48,
+  "PEDACOS_DOS_OLHARES": [
+    2,
+    3,
+    4,
+  ],
   "PESOS_MAX": 24,
   "PESO_MAX": 8,
   "PESO_MIN": 1,
@@ -362,6 +387,24 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "chave",
     "olho",
   ],
+  "SIMBOLOS_DOS_OLHARES": [
+    "sol",
+    "lua",
+    "estrela",
+    "chave",
+    "coroa",
+    "olho",
+    "peixe",
+    "cobra",
+    "torre",
+    "ancora",
+    "folha",
+    "chama",
+    "gota",
+    "mao",
+    "espada",
+    "sino",
+  ],
   "SIMBOLOS_DO_ANEL": [
     "sol",
     "lua",
@@ -379,8 +422,15 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "vitral",
     "cripta",
   ],
+  "TAMANHOS_DOS_OLHARES": [
+    6,
+    9,
+    12,
+    16,
+  ],
   "TAMANHO_DO_ENCAIXE_MAX": 22,
   "TAMANHO_DO_ENCAIXE_MIN": 3,
+  "TECLAS_PADRAO": 12,
   "TEMPO_DA_BOLINHA_MAX": 600,
   "TEXTO_DA_RECUSA": {
     "atributo_nao_confere": "O atributo da sua ficha mudou durante a tentativa. Feche e tente de novo.",
@@ -395,6 +445,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "fechadura_travada": "A fechadura travou. Só o mestre destrava.",
     "fechadura_travada_por_rodadas": "A fechadura travou por algumas rodadas. Espere a batalha andar e tente de novo.",
     "fechadura_travada_por_tempo": "A fechadura travou por um tempo. Espere e tente de novo.",
+    "lado_ocupado": "Esse lado já está com alguém.",
     "lamina_repetida": "Essa lâmina já está na mesa.",
     "lance_ilegal": "Essa peça não anda assim (ou deixaria o seu rei em xeque).",
     "longe": "Você está longe demais.",
@@ -418,6 +469,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "sem_peso": "Na bandeja só vão pedras com peso marcado.",
     "sem_vaga": "Essa peça não está mais na mochila.",
     "tabuleiro_no_comeco": "O tabuleiro já está como começou: não há o que recomeçar.",
+    "tecla_acesa": "Essa tecla já está acesa.",
     "troca_feita": "A troca já foi feita.",
     "vazio": "Não há nada aqui para tirar.",
     "velho": "O puzzle mudou enquanto você mexia.",

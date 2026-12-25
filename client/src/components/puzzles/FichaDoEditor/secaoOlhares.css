@@ -1,0 +1,93 @@
+/* CADA UM VÊ UMA PARTE na ficha do editor (24/12/2026, SecaoOlhares.tsx): a grade de teclas para montar e a sequência. */
+
+.pze-ol__prontos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pze-ol__grade {
+  display: grid;
+  grid-template-columns: repeat(3, 56px);
+  gap: 6px;
+}
+
+.pze-ol__grade[data-teclas='12'],
+.pze-ol__grade[data-teclas='16'] {
+  grid-template-columns: repeat(4, 56px);
+}
+
+.pze-ol__tecla {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lb-radius-md);
+  background: none;
+  cursor: pointer;
+}
+
+.pze-ol__tecla > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pze-ol__tecla[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--lb-color-brass-bright);
+}
+
+.pze-ol__tecla:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: 3px;
+}
+
+.pze-ol__simbolo {
+  position: absolute;
+  left: 21.5%;
+  top: 14%;
+  width: 57%;
+  height: 57%;
+  background-repeat: no-repeat;
+  background-size: 400% 400%;
+}
+
+/* As marcas em número: em 56 px, quatro bolinhas não se contam. */
+.pze-ol__marcas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9%;
+  font: 700 var(--lb-font-size-xs)/1 var(--lb-font-utility);
+  color: var(--lb-color-parchment);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.pze-ol__passos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 6px;
+  padding-left: 22px;
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-dim);
+}
+
+.pze-ol__passos .gr-entrada {
+  width: 100%;
+}
+
+.pze-ol__avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 10px 8px 26px;
+  border: 1px solid var(--lb-gr-filete-latao);
+  border-radius: var(--lb-radius-md);
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.45;
+  color: var(--lb-color-parchment);
+}

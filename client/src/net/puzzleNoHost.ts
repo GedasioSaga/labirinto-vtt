@@ -16,6 +16,7 @@ import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
 import { agirNoPuzzle, progressoInicial } from '../puzzles/motor'
 import { TEXTO_DO_CASTIGO_PADRAO, TEXTO_DO_DESFECHO_PADRAO } from '../puzzles/padroes'
 import { vistaDoPuzzle } from '../puzzles/recorte'
+import type { OlharDeQuemVe } from '../puzzles/tipos'
 import { comPassagensReveladas } from '../regras/passagemQueAbre'
 import { galeriaDaEstatua, galeriasNoMapa } from '../puzzles/estatuas/estatuasQueAndam'
 import { empurrarNoMapa, mapaComEmpurrao, marcasCobertas, type EmpurraoNoMapa } from '../puzzles/estatuas/noMapa'
@@ -126,8 +127,9 @@ export type DocumentoDaBiblioteca = (docId: string) => Documento | null
  * `naTela`: o selo pelo qual ele entrou (na cooperação, o ponto onde a ficha
  * está; a vista volta com esse id, que é o que a tela dele conhece) e a hora do
  * host (o que está aceso e quanto falta). Ausente = o selo do desafio, sem hora.
+ * No Cada um vê uma parte, `olhar` diz os pedaços que ele vê (`sessao/olharesNaSessao.ts`).
  */
-export function vistaParaABoneco(desafio: DesafioDePuzzle, token: Token, personagens: readonly Personagem[], documentoDaBiblioteca: DocumentoDaBiblioteca, naTela?: { selo: string; agora: number }): VistaDoPuzzle {
+export function vistaParaABoneco(desafio: DesafioDePuzzle, token: Token, personagens: readonly Personagem[], documentoDaBiblioteca: DocumentoDaBiblioteca, naTela?: { selo: string; agora: number; olhar?: OlharDeQuemVe }): VistaDoPuzzle {
   const ficha = fichaDoBoneco(token, personagens)
   const mochila = mochilaQueConta(token, ficha)
   const documentoDaDica = (docId: string): { titulo: string; podeLer: boolean } | null => {
@@ -136,7 +138,7 @@ export function vistaParaABoneco(desafio: DesafioDePuzzle, token: Token, persona
     return { titulo: tituloOuSemTitulo(documento), podeLer: ficha !== null && linhaDoDocumento(ficha, docId) !== undefined }
   }
   const selo = naTela?.selo ?? desafio.id
-  return vistaDoPuzzle({ desafioId: selo, puzzle: desafio.minigame.puzzle, progresso: progressoDoDesafio(desafio), mochila, documentoDaDica, agora: naTela?.agora, ponto: seloDoPonto(selo).ponto })
+  return vistaDoPuzzle({ desafioId: selo, puzzle: desafio.minigame.puzzle, progresso: progressoDoDesafio(desafio), mochila, documentoDaDica, agora: naTela?.agora, ponto: seloDoPonto(selo).ponto, olhar: naTela?.olhar })
 }
 
 /** Quem mexe, como o progresso guarda: a ficha, o boneco e o nome que os colegas veem nele. */
@@ -616,6 +618,7 @@ const COMO_ERROU: Readonly<Record<Exclude<ErroDoPuzzleNoFio['em'], 'peso'>, stri
   puxadas: 'o painel (acionado vezes demais)',
   empurroes: 'a sala (empurrões demais)',
   lances: 'o tabuleiro (lances demais)',
+  tecla: 'a tecla',
   queda: 'a caixa (a bolinha caiu num buraco)',
   // FECHADURAS: o aviso da porta é montado em `net/fechaduraNoHost.ts`; aqui só fecha a tabela.
   fechadura: 'a fechadura',
@@ -660,5 +663,6 @@ export interface PuzzleAoVivo {
   /** A cena (`MapData.id`). */
   mapaId: string
   desafioId: string
-  dentro: { playerId: string; nome: string }[]
+  /** `pedaco`: só no Cada um vê uma parte, qual pedaço da pista está com ele. */
+  dentro: { playerId: string; nome: string; pedaco?: number }[]
 }

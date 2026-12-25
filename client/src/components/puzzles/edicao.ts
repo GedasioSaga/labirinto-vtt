@@ -2,7 +2,7 @@ import { aceitaMolduraPorta, NOME_DO_MODELO, PADROES_DOS_MODELOS, PESO_DA_TROCA_
 import { combinacaoDoPuzzle, combinacaoPadrao } from '../../puzzles/combinacao'
 import { giratoriasDoPuzzle, giratoriasPadrao } from '../../puzzles/giratorias/giratorias'
 import { comPecaQueFalta, deslizantesDoPuzzle, deslizantesPadrao, ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
-import type { BolinhaDoPuzzle, CaixaDeMusicaDoPuzzle, EstatuasDoPuzzle, DeslizantesDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, SombraDoPuzzle } from '../../puzzles/tipos'
+import type { BolinhaDoPuzzle, CaixaDeMusicaDoPuzzle, EstatuasDoPuzzle, DeslizantesDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, OlharesDoPuzzle, SombraDoPuzzle } from '../../puzzles/tipos'
 import { sombraDoPuzzle, sombraPadrao } from '../../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle, bolinhaPadrao } from '../../puzzles/bolinha/bolinha'
 import { comEspelhoQueFalta, espelhosDoPuzzle, espelhosPadrao } from '../../puzzles/espelhos/espelhos'
@@ -10,6 +10,7 @@ import { comFusivelQueFalta, fiosDoPuzzle, fiosPadrao } from '../../puzzles/fios
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaPadrao } from '../../puzzles/caixaDeMusica/caixaDeMusica'
 import { estatuasDoPuzzle, estatuasPadrao } from '../../puzzles/estatuas/estatuas'
 import { xadrezDoPuzzle, xadrezPadrao } from '../../puzzles/xadrez/xadrez'
+import { olharesDoPuzzle, olharesPadrao } from '../../puzzles/olhares/olhares'
 import { interruptoresDoPuzzle, interruptoresPadrao } from '../../puzzles/interruptores/interruptores'
 import { comFusivelDoPainel } from '../../puzzles/interruptores/fusivel'
 import { cooperacaoDoPuzzle, cooperacaoPadrao } from '../../puzzles/cooperacao/cooperacao'
@@ -76,9 +77,10 @@ export function comModelo(puzzle: Puzzle, modelo: ModeloDoPuzzle, pecas: Partial
 }
 
 /** A mecânica do seletor do editor (v2): Encaixe, Ordem certa, um dos 4 tipos de combinação, as Peças giratórias, os Interruptores ou a Cooperação (28/11). */
-export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez'
+export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez' | 'olhares'
 
 export function mecanicaDoEditor(puzzle: Puzzle): MecanicaDoEditor {
+  if (olharesDoPuzzle(puzzle) !== null) return 'olhares'
   if (xadrezDoPuzzle(puzzle) !== null) return 'xadrez'
   if (estatuasDoPuzzle(puzzle) !== null) return 'estatuas'
   if (caixaDeMusicaDoPuzzle(puzzle) !== null) return 'caixaDeMusica'
@@ -132,6 +134,7 @@ export function comMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle 
   // A sala não usa encaixes (29/11, 4ª leva): os do modelo de partida saem (o Desfazer os traz de volta).
   if (mecanica === 'estatuas') return { ...puzzle, encaixes: [], futuro: estatuasPadrao() }
   if (mecanica === 'xadrez') return { ...puzzle, encaixes: [], futuro: xadrezPadrao() }
+  if (mecanica === 'olhares') return { ...puzzle, encaixes: [], futuro: olharesPadrao() }
   if (mecanica === 'interruptores') return { ...puzzle, futuro: interruptoresPadrao() }
   if (mecanica === 'cooperacao') return { ...puzzle, futuro: cooperacaoPadrao() }
   if (mecanica === 'mistura') return { ...puzzle, futuro: misturaPadrao() }
@@ -180,6 +183,12 @@ export function comCaixaDeMusica(puzzle: Puzzle, mudar: (caixa: CaixaDeMusicaDoP
 export function comEstatuas(puzzle: Puzzle, mudar: (estatuas: EstatuasDoPuzzle) => EstatuasDoPuzzle): Puzzle {
   const estatuas = estatuasDoPuzzle(puzzle)
   return estatuas === null ? puzzle : { ...puzzle, futuro: mudar(estatuas) }
+}
+
+/** O painel de "Cada um vê uma parte" trocado pelo que `mudar` devolver (só quando o puzzle é desse tipo). */
+export function comOlhares(puzzle: Puzzle, mudar: (olhares: OlharesDoPuzzle) => OlharesDoPuzzle): Puzzle {
+  const olhares = olharesDoPuzzle(puzzle)
+  return olhares === null ? puzzle : { ...puzzle, futuro: mudar(olhares) }
 }
 
 /** A placa dos fios trocada pelo que `mudar` devolver (só quando o puzzle é de fios e conexões). */

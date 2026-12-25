@@ -30,6 +30,7 @@ import type { FiosDoPuzzle, FiosNaVista, FiosNoProgresso } from './doTipos/fios'
 import type { CaixaDeMusicaDoPuzzle, CaixaDeMusicaNaVista, CaixaDeMusicaNoProgresso } from './doTipos/caixaDeMusica'
 import type { EstatuasDoPuzzle, EstatuasNaVista, EstatuasNoProgresso } from './doTipos/estatuas'
 import type { TipoDaPeca, XadrezDoPuzzle, XadrezNaVista, XadrezNoProgresso } from './doTipos/xadrez'
+import type { OlharesDoPuzzle, OlharesNaVista, OlharesNoProgresso } from './doTipos/olhares'
 export * from './doTipos/combinacao'
 export * from './doTipos/giratorias'
 export * from './doTipos/interruptores'
@@ -44,6 +45,7 @@ export * from './doTipos/fios'
 export * from './doTipos/caixaDeMusica'
 export * from './doTipos/estatuas'
 export * from './doTipos/xadrez'
+export * from './doTipos/olhares'
 export type { EscalaDaCaixaDeMusica, MelodiaDeFabrica, PassosDaCaixaDeMusica } from './caixaDeMusica/musica'
 
 /** A versão do desafio gravado. O leitor (`puzzles/leitor.ts`) migra ao subir. */
@@ -116,7 +118,7 @@ export interface Puzzle {
    * futura, guardada como veio. Lida sempre por `combinacaoDoPuzzle`
    * (`puzzles/combinacao.ts`): o que ela não reconhece é "versão nova".
    */
-  futuro?: CombinacaoDoPuzzle | GiratoriasDoPuzzle | InterruptoresDoPuzzle | CooperacaoDoPuzzle | MisturaDoPuzzle | CamadasDoPuzzle | DeslizantesDoPuzzle | SombraDoPuzzle | BolinhaDoPuzzle | EspelhosDoPuzzle | FiosDoPuzzle | CaixaDeMusicaDoPuzzle | EstatuasDoPuzzle | XadrezDoPuzzle | MecanicaFutura
+  futuro?: CombinacaoDoPuzzle | GiratoriasDoPuzzle | InterruptoresDoPuzzle | CooperacaoDoPuzzle | MisturaDoPuzzle | CamadasDoPuzzle | DeslizantesDoPuzzle | SombraDoPuzzle | BolinhaDoPuzzle | EspelhosDoPuzzle | FiosDoPuzzle | CaixaDeMusicaDoPuzzle | EstatuasDoPuzzle | XadrezDoPuzzle | OlharesDoPuzzle | MecanicaFutura
 }
 
 /**
@@ -344,6 +346,8 @@ export interface ProgressoDoPuzzle {
   estatuas?: EstatuasNoProgresso
   /** No xadrez: as peças de agora e os lances. Ausente = o começo. */
   xadrez?: XadrezNoProgresso
+  /** No Cada um vê uma parte: onde estão as cores e as marcas agora, e as teclas acesas. Ausente = o começo. */
+  olhares?: OlharesNoProgresso
 }
 
 // ------------------------------------------------------------------ "Meus puzzles" (§1.3)
@@ -577,6 +581,13 @@ export type AcaoNoPuzzle =
   /** Xadrez: a peça branca da casa `de` vai à casa `para`. O host confere a regra e, no mate, responde pelas pretas. */
   | { tipo: 'lance'; de: number; para: number; promove?: TipoDaPeca }
   /**
+   * Cada um vê uma parte: aperta a tecla do lugar `tecla`. Confere o `rev`: com o painel embaralhado
+   * por outra pessoa no meio do caminho, a tecla já não é a que ele escolheu, e recusar não castiga.
+   */
+  | { tipo: 'tecla'; tecla: number }
+  /** Cada um vê uma parte: pega o pedaço que está sem ninguém. Quem trata é a sessão (`net/sessao/olharesNaSessao.ts`); o motor recusa. */
+  | { tipo: 'trocarDeLado'; pedaco: number }
+  /**
    * FECHADURAS (docs/design/fechaduras/PLANO.md): o fim do minigame da porta, ou
    * uma tentativa de senha. Só vale no selo `fechadura:<wallId>`; quem a confere
    * é `net/fechaduraNoHost.ts`, nunca o motor dos puzzles.
@@ -617,6 +628,9 @@ export type MotivoDaRecusa =
   | 'casa_guardada'
   | 'partida_parada'
   | 'tabuleiro_no_comeco'
+  // CADA UM VÊ UMA PARTE (24/12).
+  | 'tecla_acesa'
+  | 'lado_ocupado'
   // FECHADURAS: as recusas da porta trancada (`net/fechaduraNoHost.ts`).
   | 'sem_lock_pick'
   | 'fechadura_travada'
@@ -669,6 +683,8 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   atributo_nao_confere: 'O atributo da sua ficha mudou durante a tentativa. Feche e tente de novo.',
   partida_parada: 'A partida parou: o Recomeçar põe o tabuleiro como estava.',
   tabuleiro_no_comeco: 'O tabuleiro já está como começou: não há o que recomeçar.',
+  tecla_acesa: 'Essa tecla já está acesa.',
+  lado_ocupado: 'Esse lado já está com alguém.',
   estatuas_no_mapa: 'Estas estátuas estão no mapa: encoste numa delas e empurre.',
   estatua_longe: 'Encoste a ficha na estátua, de frente para o lado em que ela vai.',
 }
@@ -684,7 +700,7 @@ export type EfeitoDoPuzzle =
    * Tudo cheio na ordem errada, ou a bandeja com o peso errado; na combinação,
    * o "Tentar" com as rodas erradas, a hora errada, ou o botão fora da sequência.
    */
-  | { tipo: 'errou'; em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' | 'lances' }
+  | { tipo: 'errou'; em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' | 'lances' | 'tecla' }
   | { tipo: 'errou'; em: 'peso'; soma: number; pedido: number }
   | { tipo: 'resolveu' }
   /** A peça guardada saiu do pedestal e foi para a mochila de quem trocou. */
@@ -823,6 +839,8 @@ export interface VistaDoPuzzle {
   estatuas?: EstatuasNaVista
   /** O tabuleiro do xadrez; ausente = não é desse tipo (e então os encaixes não vão). */
   xadrez?: XadrezNaVista
+  /** O painel do Cada um vê uma parte, só com o pedaço de quem recebe; ausente = não é desse tipo. */
+  olhares?: OlharesNaVista
   /** O puzzle traz uma mecânica de uma leva que este app não joga. */
   versaoNova?: true
 }

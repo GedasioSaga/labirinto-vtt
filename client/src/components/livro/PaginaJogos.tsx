@@ -31,6 +31,7 @@ import { mobiliaDoConteudo } from '../../lib/conteudoDoObjeto'
 import { EditorDoPuzzleNaTela } from '../puzzles/EditorDoPuzzle'
 import { MeusPuzzles, textoDaCopia } from '../puzzles/MeusPuzzles'
 import { contagemDoPuzzle } from '../../puzzles/motor'
+import { NOME_DO_SIMBOLO, nomeDoPedaco, olharesDoPuzzle, olharesNoProgresso, solucaoDosOlhares } from '../../puzzles/olhares/olhares'
 import { useMeusPuzzlesStore } from '../../stores/meusPuzzlesStore'
 import { CartasNoLivro } from '../cartas/CartasNoLivro'
 import './paginas.css'
@@ -54,6 +55,8 @@ export interface SessaoAoVivo {
   jogadores: number
   /** Só no puzzle: quem está dentro agora, pelo nome (a sessão do host, `puzzlesAoVivo`). */
   dentro?: readonly string[]
+  /** Só no Cada um vê uma parte: o pedaço da pista de cada um dos de dentro, na mesma ordem. */
+  pedacos?: readonly (number | undefined)[]
 }
 
 interface SessaoDoHost {
@@ -70,7 +73,7 @@ function sessao(jogo: JogoDoMinigame, s: SessaoDoHost): SessaoAoVivo {
 function sessoesDosPuzzles(puzzles: readonly PuzzleAoVivo[], mapaId: string): SessaoAoVivo[] {
   return puzzles
     .filter((p) => p.mapaId === mapaId && p.dentro.length > 0)
-    .map((p): SessaoAoVivo => ({ pinId: p.desafioId, jogo: 'puzzle', fase: 'dentro', jogadores: p.dentro.length, dentro: p.dentro.map((quem) => quem.nome) }))
+    .map((p): SessaoAoVivo => ({ pinId: p.desafioId, jogo: 'puzzle', fase: 'dentro', jogadores: p.dentro.length, dentro: p.dentro.map((quem) => quem.nome), pedacos: p.dentro.map((quem) => quem.pedaco) }))
 }
 
 /** As sessões da sala que ainda não acabaram, de todos os jogos. `mapaId`: a cena aberta, a dos puzzles mostrados. */
@@ -228,6 +231,34 @@ function textoDeQuemEstaDentro(dentro: readonly string[], desafio: Desafio | und
   return conta.total === 0 ? quem : `${quem} · ${conta.postos} de ${conta.total}`
 }
 
+/** CADA UM VÊ UMA PARTE: quem está com qual pedaço, e a sequência que vale agora. Só o mestre lê isto. */
+function QuemVeOQue({ sessao, desafio }: { sessao: SessaoAoVivo; desafio: Desafio | undefined }) {
+  if (desafio === undefined || desafio.minigame.jogo !== 'puzzle') return null
+  const olhares = olharesDoPuzzle(desafio.minigame.puzzle)
+  if (olhares === null) return null
+  const progresso = desafio.progressoDoPuzzle
+  const partes = Array.from({ length: olhares.pedacos }, (_, pedaco) => {
+    const nomes = (sessao.dentro ?? []).filter((_nome, i) => sessao.pedacos?.[i] === pedaco)
+    return { nome: nomeDoPedaco(olhares.pedacos, pedaco), quem: nomes.length === 0 ? 'ninguém' : nomes.join(', ') }
+  })
+  return (
+    <dl className="mg-olhares">
+      {partes.map((parte) => (
+        <div key={parte.nome}>
+          <dt>{parte.nome}</dt>
+          <dd>{parte.quem}</dd>
+        </div>
+      ))}
+      {progresso?.resolvido == null && (
+        <div>
+          <dt>Sequência de agora</dt>
+          <dd>{solucaoDosOlhares(olhares, olharesNoProgresso(progresso ?? {}, olhares)).map((simbolo) => NOME_DO_SIMBOLO[simbolo]).join(', ')}</dd>
+        </div>
+      )}
+    </dl>
+  )
+}
+
 /** O resumo do puzzle na linha da lista: de onde a cópia veio e quantos encaixes estão cheios. */
 function ResumoDoPuzzle({ desafio }: { desafio: Desafio }) {
   const modelos = useMeusPuzzlesStore((estado) => estado.modelos)
@@ -318,6 +349,7 @@ function ListaDosJogos({ desafios: todos, props, aoVivo, mapaId, avisoDispensado
                       {s.dentro !== undefined ? textoDeQuemEstaDentro(s.dentro, todos.find((desafio) => desafio.id === s.pinId)) : `${TEXTO_DA_FASE[s.fase] ?? s.fase} · ${s.jogadores === 1 ? '1 jogador' : `${s.jogadores} jogadores`}`}
                     </span>
                   </button>
+                  {s.jogo === 'puzzle' && <QuemVeOQue sessao={s} desafio={todos.find((desafio) => desafio.id === s.pinId)} />}
                 </li>
               ))}
             </ul>

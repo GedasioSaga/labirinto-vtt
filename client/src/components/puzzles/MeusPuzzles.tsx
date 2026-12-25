@@ -30,6 +30,8 @@ import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista } from '../../puzzles/caixa
 import { PainelDaCaixaDeMusica } from '../../puzzles/caixaDeMusica/PainelDaCaixaDeMusica'
 import { SalaDasEstatuas, URL_DO_FUNDO_DAS_ESTATUAS } from '../../puzzles/estatuas/SalaDasEstatuas'
 import { estatuasDoPuzzle, estatuasNaVista } from '../../puzzles/estatuas/estatuas'
+import { urlDosOlhares } from '../../puzzles/olhares/imagens'
+import { olharesDoPuzzle } from '../../puzzles/olhares/olhares'
 import { TabuleiroDoXadrez, urlDoFundoDoXadrez } from '../../puzzles/xadrez/TabuleiroDoXadrez'
 import { xadrezDoPuzzle, xadrezNaVista } from '../../puzzles/xadrez/xadrez'
 import { NOTAS_DA_ESCALA } from '../../puzzles/caixaDeMusica/musica'
@@ -208,6 +210,15 @@ export function MiniaturaDoPuzzle({ puzzle, prefixo }: { puzzle: Puzzle; prefixo
       <span className="pzm-mini" aria-hidden="true">
         <img className="pzm-mini__arte" src={urlDoFundoDoXadrez(daMesa.acabamento)} alt="" draggable={false} />
         <TabuleiroDoXadrez xadrez={xadrezNaVista(daMesa, undefined)} resolvido={false} miniatura />
+      </span>
+    )
+  }
+  // Cada um vê uma parte: a foto do painel fechado (as teclas não se contam neste tamanho).
+  const daParte = olharesDoPuzzle(puzzle)
+  if (daParte !== null) {
+    return (
+      <span className="pzm-mini" aria-hidden="true">
+        <img className="pzm-mini__arte" src={urlDosOlhares(daParte.material, 'mini')} alt="" draggable={false} />
       </span>
     )
   }

@@ -13,6 +13,7 @@ import { MiniaturaDoPuzzle } from '../MeusPuzzles'
 import { MinigameControls } from '../../MinigameControls'
 import { caixaDeMusicaPadrao } from '../../../puzzles/caixaDeMusica/caixaDeMusica'
 import { estatuasPadrao } from '../../../puzzles/estatuas/estatuas'
+import { olharesPadrao } from '../../../puzzles/olhares/olhares'
 import { POSICOES_PRONTAS } from '../../../puzzles/xadrez/prontas'
 import { xadrezDaPronta, xadrezPadrao } from '../../../puzzles/xadrez/xadrez'
 import { combinacaoPadrao } from '../../../puzzles/combinacao'
@@ -70,6 +71,7 @@ function AmostrasDoMestre() {
     { ...base, nome: 'Caixa da Bailarina', nomePublico: 'Caixa da Bailarina', encaixes: [], futuro: caixaDeMusicaPadrao(2911) },
     { ...base, nome: 'Caixa do Faroleiro', nomePublico: 'Caixa do Faroleiro', encaixes: [], futuro: { ...caixaDeMusicaPadrao(2911), fabrica: 'farol', material: 'ebano', nomesDasNotas: false } },
     { ...base, nome: 'Caixa do Relojoeiro', nomePublico: 'Caixa do Relojoeiro', encaixes: [], futuro: { ...caixaDeMusicaPadrao(2911), fabrica: 'relojoeiro', partituraNaTampa: false } },
+    { ...base, nome: 'Cofre da Tesouraria', nomePublico: 'Cofre da Tesouraria', encaixes: [], futuro: olharesPadrao() },
     { ...base, nome: 'Galeria das Estátuas', nomePublico: 'Galeria das Estátuas', encaixes: [], futuro: estatuasPadrao(2911) },
     { ...base, nome: 'Mesa do Estrategista', nomePublico: 'Mesa do Estrategista', encaixes: [], futuro: xadrezPadrao() },
     { ...base, nome: 'Ronda das Sentinelas', nomePublico: 'Ronda das Sentinelas', encaixes: [], futuro: xadrezDaPronta(POSICOES_PRONTAS.find((p) => p.id === 'ronda') ?? (POSICOES_PRONTAS[0] as (typeof POSICOES_PRONTAS)[number]), 'pedra') },

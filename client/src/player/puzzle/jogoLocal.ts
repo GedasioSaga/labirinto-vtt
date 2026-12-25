@@ -14,6 +14,8 @@ import { mochilaComItemDoAcervo } from '../../lib/items'
 import { acaoDeControle } from '../../puzzles/combinacao'
 import { agirNoPuzzle, progressoInicial } from '../../puzzles/motor'
 import { vistaDoPuzzle } from '../../puzzles/recorte'
+import { olharesDoPuzzle } from '../../puzzles/olhares/olhares'
+import { comTrocaDeLado, olharDoJogador } from '../../puzzles/olhares/quemVeOQue'
 import { TEXTO_DA_RECUSA } from '../../puzzles/tipos'
 import type { AcaoNoPuzzle, CastigoDoPuzzle, CastigoQueAge, ContextoDoMotor, DesfechoDoPuzzle, EfeitoDoPuzzle, PecaDoAcervo, ProgressoDoPuzzle, Puzzle, QuemMexe, VistaDoPuzzle } from '../../puzzles/tipos'
 import type { CarriedItem } from '../../types/map'
@@ -67,6 +69,8 @@ interface EstadoLocal {
 
 /** A tela só precisa dos últimos: ela guarda o `id` do último que tratou. */
 const ACONTECIMENTOS_GUARDADOS = 12
+/** O id de quem joga na mesa de um só (os pedaços do Cada um vê uma parte são por jogador). */
+const SO_EU = 'eu'
 
 export function useJogoLocalDoPuzzle(opcoes: OpcoesDoJogoLocal): JogoLocalDoPuzzle {
   const { desafioId, puzzle, quem, pecaDoAcervo, ponto } = opcoes
@@ -79,16 +83,26 @@ export function useJogoLocalDoPuzzle(opcoes: OpcoesDoJogoLocal): JogoLocalDoPuzz
     proximo: 1,
   }))
 
+  // No Cada um vê uma parte, quem testa está sozinho: vale o "Se faltar gente" da ficha (trocar de lado, ver tudo ou nada).
+  const [meuPedaco, setMeuPedaco] = useState(0)
+  const olhares = useMemo(() => olharesDoPuzzle(puzzle), [puzzle])
+  const sozinho = useMemo(() => new Map([[SO_EU, quem.nome]]), [quem.nome])
+
   const agir = useCallback(
-    (acao: AcaoNoPuzzle, rev: number, como?: OutraPessoa) =>
-      setEstado((antes) => passo(antes, { puzzle, quem: como?.quem ?? quem, pecaDoAcervo, modo, ponto: como === undefined ? ponto : como.ponto }, acao, rev)),
-    [puzzle, quem, pecaDoAcervo, modo, ponto],
+    (acao: AcaoNoPuzzle, rev: number, como?: OutraPessoa) => {
+      if (acao.tipo === 'trocarDeLado' && olhares !== null) {
+        setMeuPedaco((antes) => comTrocaDeLado(olhares, new Map([[SO_EU, antes]]), sozinho, SO_EU, acao.pedaco)?.get(SO_EU) ?? antes)
+        return
+      }
+      setEstado((antes) => passo(antes, { puzzle, quem: como?.quem ?? quem, pecaDoAcervo, modo, ponto: como === undefined ? ponto : como.ponto }, acao, rev))
+    },
+    [puzzle, quem, pecaDoAcervo, modo, ponto, olhares, sozinho],
   )
 
   const vista = useMemo(
     // A hora de agora: a cooperação acende os lampiões por quanto falta da janela (no teste não há ponto: o mestre aciona todos).
-    () => vistaDoPuzzle({ desafioId, puzzle, progresso: estado.progresso, mochila: estado.mochila, agora: Date.now(), ponto: ponto ?? null }),
-    [desafioId, puzzle, estado.progresso, estado.mochila, ponto],
+    () => vistaDoPuzzle({ desafioId, puzzle, progresso: estado.progresso, mochila: estado.mochila, agora: Date.now(), ponto: ponto ?? null, olhar: olhares === null ? undefined : olharDoJogador(olhares, new Map([[SO_EU, meuPedaco]]), sozinho, SO_EU) }),
+    [desafioId, puzzle, estado.progresso, estado.mochila, ponto, olhares, meuPedaco, sozinho],
   )
   return { vista, acontecimentos: estado.acontecimentos, pv: estado.pv, progresso: estado.progresso, agir }
 }

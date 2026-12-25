@@ -17,6 +17,7 @@ import { espelhosDoPuzzle, espelhosNaVista, espelhosResolvidos } from '../../puz
 import { fiosDoPuzzle, fiosNaVista, fiosResolvidos } from '../../puzzles/fios/fios'
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista, caixaDeMusicaResolvida } from '../../puzzles/caixaDeMusica/caixaDeMusica'
 import { estatuasDoPuzzle, estatuasNaVista, estatuasResolvidas } from '../../puzzles/estatuas/estatuas'
+import { olharDoMestre, olharesDoPuzzle, olharesFeitos, olharesNaVista } from '../../puzzles/olhares/olhares'
 import { xadrezDoPuzzle, xadrezNaVista, xadrezResolvidoNoProgresso } from '../../puzzles/xadrez/xadrez'
 import { ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
 import { vistaDoPuzzle } from '../../puzzles/recorte'
@@ -130,10 +131,13 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
   const salaNaVista = daSala === null ? undefined : estatuasNaVista(daSala, verResolvido ? estatuasResolvidas(daSala) : undefined)
   const daMesa = xadrezDoPuzzle(puzzle)
   const mesaNaVista = daMesa === null ? undefined : xadrezNaVista(daMesa, verResolvido ? xadrezResolvidoNoProgresso(daMesa) : undefined)
+  // Cada um vê uma parte: o mestre monta com todas abertas; Ver resolvido acende a sequência inteira e abre a porta.
+  const daParte = olharesDoPuzzle(puzzle)
+  const painelDeTeclas = daParte === null ? undefined : olharesNaVista(daParte, { ...progressoInicial(puzzle), ...(verResolvido ? { olhares: olharesFeitos(daParte) } : {}) }, olharDoMestre(daParte.pedacos))
   // A peça que falta fora do quadro (deslizantes, espelhos e fios com "Está fora"): a casa tracejada aparece como o jogador a encontra (no Ver resolvido, a peça já está no lugar).
   const vistaDoJogador = (deslizantes !== null || daGrade !== null || daPlaca !== null) && !verResolvido ? vistaDoPuzzle({ desafioId: 'editor', puzzle, progresso: progressoInicial(puzzle), mochila: [] }) : null
   const pecaQueFalta = vistaDoJogador?.encaixes.find((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA)
-  const semEncaixes = cilindro !== undefined || medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined || parede !== undefined || caixa !== undefined || grade !== undefined || painelDosFios !== undefined
+  const semEncaixes = painelDeTeclas !== undefined || cilindro !== undefined || medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined || parede !== undefined || caixa !== undefined || grade !== undefined || painelDosFios !== undefined
 
   const comecar = (evento: PointerEvent<HTMLButtonElement>, encaixe: EncaixeDoPuzzle) => {
     if (evento.button !== 0 || arrasto.current !== null) return
@@ -258,6 +262,7 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
         caixaDeMusica={cilindro}
         estatuas={salaNaVista}
         xadrez={mesaNaVista}
+        olhares={painelDeTeclas}
         rotulo={`Quadro do puzzle ${puzzle.nome}`}
       >
         {semEncaixes ? null : relevo !== null ? (

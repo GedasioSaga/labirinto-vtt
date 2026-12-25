@@ -45,7 +45,8 @@ import { encaixeDoFusivelNoPuzzle, faltaNosFios, fiosCertos, fiosDoPuzzle, fiosN
 import { aplicarPino, caixaDeMusicaDoPuzzle, gradeDaCaixa, melodiaBate } from './caixaDeMusica/caixaDeMusica'
 import { aplicarEmpurrao, estatuasDoPuzzle, estatuasNasMarcas, recomecarAsEstatuas, salaDasEstatuas } from './estatuas/estatuas'
 import { aplicarLance, recomecarOTabuleiro, xadrezDoPuzzle, xadrezResolvido } from './xadrez/xadrez'
-import type { AcaoNoPuzzle, CamadasDoPuzzle, CamadasNoProgresso, DeslizantesDoPuzzle, SombraDoPuzzle, BolinhaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, CaixaDeMusicaDoPuzzle, EstatuasDoPuzzle, XadrezDoPuzzle, CombinacaoDoPuzzle, ContextoDoMotor, CooperacaoDoPuzzle, EncaixeDoPuzzle, GiratoriasDoPuzzle, InterruptoresDoPuzzle, MisturaDoPuzzle, MotivoDaRecusa, ProgressoDoPuzzle, Puzzle, RecipienteNoProgresso, ResultadoDoMotor } from './tipos'
+import { apertarTecla, olharesDoPuzzle, olharesNoProgresso, olharesResolvidos } from './olhares/olhares'
+import type { AcaoNoPuzzle, CamadasDoPuzzle, CamadasNoProgresso, DeslizantesDoPuzzle, SombraDoPuzzle, BolinhaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, CaixaDeMusicaDoPuzzle, EstatuasDoPuzzle, XadrezDoPuzzle, OlharesDoPuzzle, CombinacaoDoPuzzle, ContextoDoMotor, CooperacaoDoPuzzle, EncaixeDoPuzzle, GiratoriasDoPuzzle, InterruptoresDoPuzzle, MisturaDoPuzzle, MotivoDaRecusa, ProgressoDoPuzzle, Puzzle, RecipienteNoProgresso, ResultadoDoMotor } from './tipos'
 import { mesmaPessoa, postaEm } from './doMotor/leituras'
 import { andamento, type Andamento, contarMovimento, devolver, errar, fim, recusa, resolver, semUmaDaVaga, vagaPosta } from './doMotor/andamento'
 import { type EncaixeDePeca, por, porNaBandeja, tirar, tirarDaBandeja, trocar } from './doMotor/encaixes'
@@ -82,10 +83,16 @@ export function agirNoPuzzle(
   const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
   const estatuas = estatuasDoPuzzle(puzzle)
   const xadrez = xadrezDoPuzzle(puzzle)
-  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null
+  const olhares = olharesDoPuzzle(puzzle)
+  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null || olhares !== null
   // O medalhão, o painel, os pontos da cooperação, a bancada, a mesa de luz e o tabuleiro também não têm a troca de peso (o recorte não a manda).
-  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null
+  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null || olhares !== null
   switch (acao.tipo) {
+    case 'tecla':
+      return olhares === null ? recusa(progresso, mochila, 'mudou') : apertarNoPainel(puzzle, olhares, progresso, mochila, acao.tecla, contexto)
+    case 'trocarDeLado':
+      // De quem é cada pedaço é da sessão, e não do puzzle: ela trata a troca antes de chegar aqui.
+      return recusa(progresso, mochila, 'mudou')
     case 'lance':
       return xadrez === null ? recusa(progresso, mochila, 'mudou') : jogarLance(puzzle, xadrez, progresso, mochila, acao, contexto)
     case 'fechadura':
@@ -558,6 +565,24 @@ function mexerNoCilindro(puzzle: Puzzle, caixa: CaixaDeMusicaDoPuzzle, progresso
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.caixaDeMusica = nova
   if (melodiaBate(nova.pinos, grade)) resolver(a)
+  return fim(a)
+}
+
+// ------------------------------------------------------------------ cada um vê uma parte
+
+/**
+ * Alguém apertou uma tecla do painel. A que já está acesa só é recusada: dois
+ * jogadores apertando a mesma ao mesmo tempo não é erro de ninguém. A errada
+ * castiga e, pelas regras da ficha, embaralha e recomeça.
+ */
+function apertarNoPainel(puzzle: Puzzle, olhares: OlharesDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], tecla: number, contexto: ContextoDoMotor): ResultadoDoMotor {
+  if (!Number.isInteger(tecla) || tecla < 0 || tecla >= olhares.teclas.length) return recusa(progresso, mochila, 'mudou')
+  const feito = apertarTecla(olhares, olharesNoProgresso(progresso, olhares), tecla, contexto.quem)
+  if (feito === null) return recusa(progresso, mochila, 'tecla_acesa')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.olhares = feito.jogo
+  if (!feito.certa) errar(a, { tipo: 'errou', em: 'tecla' })
+  else if (olharesResolvidos(feito.jogo)) resolver(a)
   return fim(a)
 }
 
