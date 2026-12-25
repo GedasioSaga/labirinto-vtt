@@ -6,7 +6,7 @@
  * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede. O 6º, a bala que cai
  * fora da vista: quem atirou vê o disparo até onde a vista vai, e a queda não viaja. O 7º, o torreão com canhão, que tapa a
  * visão: não tapa a de quem está encostada nele. O 8º, de onde ela pega: da beira da peça, em qualquer lado e giro. O 9º, a
- * parede entre ela e a peça.
+ * peça que atravessa a muralha. O último, a parede entre ela e a peça.
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -324,6 +324,39 @@ describe('a jogadora no canhão', () => {
     expect(erros).toEqual([])
   })
 
+  it('nas 13 bocas atravessando a muralha, em 0, 45 e 90 graus: por dentro ela pega; por fora, colada no cano, lê por quê', () => {
+    const MEIO = 20
+    const erros: string[] = []
+    for (const [mobilia, w, h] of BOCAS) {
+      for (const giro of [0, 45, 90]) {
+        const arma = peca({ mobilia, x: MEIO * G, y: MEIO * G, width: w * G, height: h * G, rotation: giro, canhao: canhaoPadraoDaPeca(mobilia) })
+        const frente = frenteDaPeca(arma)
+        const a = (giro * Math.PI) / 180
+        // A janela de través, no meio da peça: a vista passa, a mão não.
+        const muralha: Wall = { ...parede, id: 'w-muralha', blocksLight: false, janela: true, x1: (MEIO - Math.sin(frente) * 25) * G, y1: (MEIO + Math.cos(frente) * 25) * G, x2: (MEIO + Math.sin(frente) * 25) * G, y2: (MEIO - Math.cos(frente) * 25) * G }
+        const comABia = (ao: number, de: number): MapData => patio({
+          floor: [{ id: 'chao', shape: { kind: 'rect', cx: MEIO * G, cy: MEIO * G, w: 40 * G - 20, h: 40 * G - 20 }, op: 'add', modifiers: {} }], walls: [muralha],
+          props: [arma], tokens: [ficha('tok-bia', 'Bia', MEIO + ao * Math.cos(a) - de * Math.sin(a), MEIO + ao * Math.sin(a) + de * Math.cos(a)), ficha('tok-ana', 'Ana', 1, 1)],
+        })
+        // O colossal pintado de frente tem a culatra na quina de baixo, à direita; os outros, na ponta de trás.
+        const deFrente = mobilia === 'canhaoColossalDeFrente'
+        const lugares = deFrente
+          ? { culatra: [w / 2 + 0.4, h / 2 + 0.4], 'lado de dentro': [w / 2 + 0.5, 0], 'boca por fora': [-w / 2 - 0.4, -h / 2 - 0.4], 'lado de fora': [-w / 2 - 0.5, 0] }
+          : { culatra: [-w / 2 - 0.5, 0], 'lado de dentro': [-0.6, h / 2 + 0.5], 'boca por fora': [w / 2 + 0.5, 0], 'lado de fora': [0.6, -h / 2 - 0.5] }
+        const t = mesa(comABia(1, 1), 40 * G)
+        for (const [onde, [ao = 0, de = 0]] of Object.entries(lugares)) {
+          const map = comABia(ao, de)
+          t.guarda(t.s.broadcast(t.mundo(map)))
+          const [msg] = t.pega('c-bia', map)
+          const disse = msg?.type === 'canhao.nao' ? msg.porque : msg?.type
+          if (disse !== (onde.includes('fora') ? 'longe' : 'canhao.naMao')) erros.push(`${mobilia} a ${giro} graus, ${onde}: ${disse}`)
+          t.pede('c-bia', { type: 'canhao.largar' }, map)
+        }
+      }
+    }
+    expect(erros).toEqual([])
+  })
+
   it('através da parede ela não pega, nem da culatra nem do lado; pela porta aberta, pega', () => {
     /** O canhão de casamata, de 5x2, no meio; a parede entre ele e a Bia, a 0,2 casa da peça. */
     const pega = (bia: readonly [number, number], walls: Wall[], rotation = 0) => {
@@ -342,6 +375,7 @@ describe('a jogadora no canhão', () => {
     const porta = (open: boolean): DoorState => ({ open, locked: false, kind: 'normal' })
     expect(pega([6.6, 5], [])).toBe('canhao.naMao')
     expect(pega([6.6, 5], [janela(naCulatra)])).toBe('longe')
+    expect(pega([6.6, 5], [{ ...janela(naCulatra), grade: true }])).toBe('longe')
     expect(pega([10, 3.2], [])).toBe('canhao.naMao')
     expect(pega([10, 3.2], [janela(deTraves)])).toBe('longe')
     expect(pega([6.6, 5], [{ ...naCulatra, door: porta(true) }])).toBe('canhao.naMao')

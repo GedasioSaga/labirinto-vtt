@@ -89,13 +89,16 @@ function pontoNoObjeto(prop: Pick<Prop, 'x' | 'y' | 'rotation'>, ponto: { x: num
   return { x: dx * Math.cos(angulo) - dy * Math.sin(angulo), y: dx * Math.sin(angulo) + dy * Math.cos(angulo) }
 }
 
+/** O contrário: do sistema do objeto para o mapa. */
+export function pontoDoObjetoNoMapa(prop: Pick<Prop, 'x' | 'y' | 'rotation'>, local: { x: number; y: number }): { x: number; y: number } {
+  const angulo = rotationToRadians(prop.rotation)
+  return { x: prop.x + local.x * Math.cos(angulo) - local.y * Math.sin(angulo), y: prop.y + local.x * Math.sin(angulo) + local.y * Math.cos(angulo) }
+}
+
 /** O ponto do retângulo do objeto (girado) mais perto de `ponto`; o próprio ponto, se ele está dentro. */
 export function pontoMaisPertoDoObjeto(prop: Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation'>, ponto: { x: number; y: number }): { x: number; y: number } {
   const local = pontoNoObjeto(prop, ponto)
-  const angulo = rotationToRadians(prop.rotation)
-  const x = Math.min(Math.max(local.x, -prop.width / 2), prop.width / 2)
-  const y = Math.min(Math.max(local.y, -prop.height / 2), prop.height / 2)
-  return { x: prop.x + x * Math.cos(angulo) - y * Math.sin(angulo), y: prop.y + x * Math.sin(angulo) + y * Math.cos(angulo) }
+  return pontoDoObjetoNoMapa(prop, { x: Math.min(Math.max(local.x, -prop.width / 2), prop.width / 2), y: Math.min(Math.max(local.y, -prop.height / 2), prop.height / 2) })
 }
 
 /** Distância do ponto ao retângulo do objeto (girado); 0 dentro dele. */

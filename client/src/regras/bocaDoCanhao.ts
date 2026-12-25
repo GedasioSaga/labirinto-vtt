@@ -70,6 +70,15 @@ export function bocaDoCanhao(p: Peca): Ponto {
   return { x: p.x + aqui.x, y: p.y + aqui.y }
 }
 
+/** A culatra, no chão: onde o eixo do cano sai pela beira de trás da peça, `paraDentro` px antes dela. */
+export function culatraDoCanhao(p: Peca, paraDentro: number): Ponto {
+  const cano = rad(doDesenho(p.mobilia)?.aponta ?? 0)
+  const ateABeira = Math.min(p.width / 2 / Math.abs(Math.cos(cano)), p.height / 2 / Math.abs(Math.sin(cano)))
+  const longe = Math.max(ateABeira - paraDentro, 0)
+  const aqui = girado({ x: -Math.cos(cano) * longe, y: -Math.sin(cano) * longe }, p.rotation ?? 0)
+  return { x: p.x + aqui.x, y: p.y + aqui.y }
+}
+
 /** A ponta do cano no desenho, em px do mundo. A imagem é pintada por quarto de volta e a tela gira só o resto. */
 export function bocaNoDesenho(p: Peca, tresQuartos: boolean): Ponto {
   const d = doDesenho(p.mobilia)
