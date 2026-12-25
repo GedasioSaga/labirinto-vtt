@@ -1,10 +1,15 @@
+import { noOcioso } from '../noOcioso'
 import type { SignalAudioContext } from '../signalSound'
 
 /**
  * CONTEXTO DE ÁUDIO DOS SONS DE CLIMA: um só por página, criado e destravado
  * no primeiro gesto do usuário. Celular e navegador deixam suspenso o contexto
  * criado fora de gesto, e o resume() pedido depois, por evento de rede, falha:
- * por isso só o gesto cria, e nada toca antes dele.
+ * por isso só o gesto destrava, e nada toca antes dele.
+ *
+ * Criar o contexto liga a placa de som e prende a página por uns 100 ms, e isso caía no primeiro clique da jogadora no
+ * mapa (25/12/2026). Agora a saída pode nascer antes, com a página parada (`preparar`): suspensa e escondida, porque
+ * quem consulta antes do gesto continua recebendo `null`. O gesto só a mostra e a retoma; sem ela pronta, cria na hora.
  *
  * Os tipos são o subconjunto do Web Audio que os sons usam, para o teste
  * injetar um contexto falso; `N` é o tipo de nó (`AudioNode` no navegador).
@@ -62,6 +67,8 @@ export interface ContextoDeSom<N> extends SignalAudioContext<N> {
   createBiquadFilter(): FiltroDeSom<N> & N
   createBuffer(canais: number, quadros: number, taxa: number): BufferDeSom
   createBufferSource(): FonteDeBufferDeSom<N>
+  /** A saída feita antes do gesto nasce parada, mesmo no navegador que deixaria tocar sem gesto (o app do mestre). */
+  suspend(): Promise<void>
   /** O contexto muda de estado também fora do gesto: o bipe do mestre o retoma por evento de rede. */
   addEventListener(tipo: 'statechange', ouvinte: () => void): void
 }
@@ -77,7 +84,9 @@ export interface SaidaDeSom<N> {
 }
 
 export interface MotorDeSom<N> {
-  /** O contexto já criado por um gesto (rodando ou não). Nunca cria: antes do 1º gesto é `null`. */
+  /** Cria a saída suspensa e a guarda para o 1º gesto; nada muda para quem consulta. Depois do gesto não faz nada. */
+  preparar(): void
+  /** O contexto já destravado por um gesto (rodando ou não). Nunca cria: antes do 1º gesto é `null`. */
   obterContexto(): ContextoDeSom<N> | null
   obterSaida(): SaidaDeSom<N> | null
   /**
@@ -145,6 +154,8 @@ function tocarSilencio<N>(ctx: ContextoDeSom<N>): void {
 
 export function criarMotorDeSom<N>(fabrica: () => ContextoDeSom<N> | null): MotorDeSom<N> {
   let saida: SaidaDeSom<N> | null = null
+  /** Feita com a página parada, à espera do 1º gesto: ninguém a vê antes dele. */
+  let guardada: SaidaDeSom<N> | null = null
   let aoVivo: (GanhoDeSom<N> & N) | null = null
   let semAudio = false
   /** Já avisou desde a última vez que o contexto foi visto fora de 'running': o gesto e o `statechange` não avisam duas vezes. */
@@ -175,23 +186,33 @@ export function criarMotorDeSom<N>(fabrica: () => ContextoDeSom<N> | null): Moto
     avisarQueRoda()
   }
 
-  /** Só roda dentro de gesto: é o único lugar que cria o contexto. */
-  function saidaDoGesto(): SaidaDeSom<N> | null {
-    if (saida !== null || semAudio) return saida
+  function criarSaida(): SaidaDeSom<N> | null {
     try {
       const ctx = fabrica()
-      if (ctx === null) {
-        semAudio = true
-        return null
-      }
-      ctx.addEventListener('statechange', () => avisarSeRodando(ctx))
-      saida = montarSaida(ctx)
-      return saida
+      if (ctx !== null) return montarSaida(ctx)
     } catch {
       // Construtor que lança (sem saída de áudio, limite de contextos): o app segue mudo.
-      semAudio = true
-      return null
     }
+    semAudio = true
+    return null
+  }
+
+  function preparar(): void {
+    if (saida !== null || guardada !== null || semAudio) return
+    guardada = criarSaida()
+    // Recusado, ela só fica rodando em silêncio: nada a liga antes do gesto.
+    guardada?.ctx.suspend().catch(() => undefined)
+  }
+
+  /** Só roda dentro de gesto: é daqui em diante que os outros veem a saída. */
+  function saidaDoGesto(): SaidaDeSom<N> | null {
+    if (saida !== null || semAudio) return saida
+    saida = guardada ?? criarSaida()
+    guardada = null
+    if (saida === null) return null
+    const { ctx } = saida
+    ctx.addEventListener('statechange', () => avisarSeRodando(ctx))
+    return saida
   }
 
   /** Dentro de um gesto: cria (no 1º) e retoma o contexto. `false` = este navegador não tem áudio. */
@@ -216,6 +237,7 @@ export function criarMotorDeSom<N>(fabrica: () => ContextoDeSom<N> | null): Moto
   }
 
   return {
+    preparar,
     obterContexto: () => (saida === null ? null : saida.ctx),
     obterSaida: () => saida,
     obterEntradaAoVivo: () => {
@@ -250,7 +272,7 @@ export function criarMotorDeSom<N>(fabrica: () => ContextoDeSom<N> | null): Moto
 }
 
 /**
- * O AudioContext de verdade, guardado quando o gesto o cria: o motor dos sons
+ * O AudioContext de verdade, guardado quando é criado: o motor dos sons
  * ao vivo usa mais do Web Audio (decodificar arquivo, ligar `<audio>`) do que
  * o `ContextoDeSom` descreve, e lê o contexto com o tipo completo.
  */
@@ -265,9 +287,25 @@ function criarContextoDoNavegador(): ContextoDeSom<AudioNode> | null {
 
 const motorDoApp = criarMotorDeSom(criarContextoDoNavegador)
 
+/** Até quando esperar a página folgar para preparar a saída. Não folgou: o gesto cria, como antes. */
+const ESPERA_DA_FOLGA_MS = 15_000
+
+/** O 1º gesto destrava. Antes dele, na primeira folga da página, a saída fica pronta para o clique não pagar por ela. */
+function destravarNoPrimeiroGestoDoApp(alvo: EventTarget): () => void {
+  const parar = motorDoApp.destravarNoPrimeiroGesto(alvo)
+  // `sobra` 0 = a página não folgou, ou o navegador não avisa quando folga (Safari): prender agora seria a mesma travada em outra hora.
+  const desistir = noOcioso((sobra) => {
+    if (sobra > 0) motorDoApp.preparar()
+  }, ESPERA_DA_FOLGA_MS)
+  return () => {
+    desistir()
+    parar()
+  }
+}
+
 export const obterContexto = (): ContextoDeSom<AudioNode> | null => motorDoApp.obterContexto()
 export const obterSaidaDeSom = (): SaidaDeSom<AudioNode> | null => motorDoApp.obterSaida()
-export const destravarAudioNoPrimeiroGesto = (alvo: EventTarget): (() => void) => motorDoApp.destravarNoPrimeiroGesto(alvo)
+export const destravarAudioNoPrimeiroGesto = destravarNoPrimeiroGestoDoApp
 export const quandoOAudioRodar = (ouvinte: () => void): (() => void) => motorDoApp.quandoRodar(ouvinte)
 /** Destrava o áudio agora; só funciona dentro de um gesto (a faixinha dos sons ao vivo). */
 export const destravarAudioAgora = (): void => motorDoApp.destravarAgora()

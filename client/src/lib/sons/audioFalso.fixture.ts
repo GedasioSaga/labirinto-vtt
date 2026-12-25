@@ -230,6 +230,9 @@ export function criarAudioFalso(opcoes: OpcoesDoAudioFalso = {}): AudioFalso {
     },
     destination,
     resume,
+    suspend: async () => {
+      if (mudarEstado('suspended')) queueMicrotask(avisarEstado)
+    },
     addEventListener: (_tipo, ouvinte) => {
       ouvintesDoEstado.push(ouvinte)
     },

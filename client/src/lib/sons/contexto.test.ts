@@ -41,6 +41,58 @@ describe('contexto de som', () => {
     expect(fabrica).not.toHaveBeenCalled()
   })
 
+  it('preparada com a página parada: nasce suspensa e ninguém a vê; o gesto mostra essa mesma, sem criar outra, e a retoma', async () => {
+    const { audio, fabrica, motor, alvo } = montar(criarAudioFalso({ estado: 'running' }))
+    const rodou = vi.fn()
+    motor.quandoRodar(rodou)
+    motor.preparar()
+    motor.preparar()
+    await assentar()
+    expect(fabrica).toHaveBeenCalledTimes(1)
+    expect(audio.ctx.state).toBe('suspended')
+    expect([motor.obterContexto(), motor.obterSaida(), motor.obterEntradaAoVivo()]).toEqual([null, null, null])
+    expect(rodou).not.toHaveBeenCalled()
+
+    gesto(alvo, 'pointerup')
+    expect(motor.obterContexto()).toBe(audio.ctx)
+    await assentar()
+    expect(audio.ctx.state).toBe('running')
+    expect(rodou).toHaveBeenCalledTimes(1)
+    motor.preparar()
+    expect(fabrica).toHaveBeenCalledTimes(1)
+  })
+
+  it('no app, só a página folgada prepara: no prazo estourado, ou com os sons desligados antes, o gesto cria como sempre', async () => {
+    vi.resetModules()
+    const construir = vi.fn(() => criarAudioFalso({ estado: 'suspended' }).ctx)
+    vi.stubGlobal('AudioContext', function AudioContextFalso() {
+      return construir()
+    })
+    const folgas: ((folga: { timeRemaining: () => number }) => void)[] = []
+    vi.stubGlobal('requestIdleCallback', (fazer: (folga: { timeRemaining: () => number }) => void) => folgas.push(fazer))
+    vi.stubGlobal('cancelIdleCallback', (id: number) => {
+      folgas[id - 1] = () => undefined
+    })
+    try {
+      const doApp = await import('./contexto')
+      const [semFolga, desligado, alvo] = [new EventTarget(), new EventTarget(), new EventTarget()]
+      doApp.destravarAudioNoPrimeiroGesto(semFolga)
+      doApp.destravarAudioNoPrimeiroGesto(desligado)()
+      doApp.destravarAudioNoPrimeiroGesto(alvo)
+      folgas[0]?.({ timeRemaining: () => 0 })
+      folgas[1]?.({ timeRemaining: () => 40 })
+      expect(construir).not.toHaveBeenCalled()
+      folgas[2]?.({ timeRemaining: () => 40 })
+      expect(construir).toHaveBeenCalledTimes(1)
+      expect(doApp.obterContexto()).toBeNull()
+      gesto(alvo, 'pointerup')
+      expect(doApp.obterContexto()).not.toBeNull()
+      expect(construir).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('pointerdown não destrava (no toque ele não ativa o usuário); pointerup cria, toca 1 amostra muda e retoma', () => {
     const { audio, fabrica, motor, alvo } = montar()
     gesto(alvo, 'pointerdown')
