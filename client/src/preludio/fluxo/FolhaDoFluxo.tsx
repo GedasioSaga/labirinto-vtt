@@ -476,6 +476,7 @@ export function FolhaDoFluxo({ porta, fluxo, nomes, jogo, escolhida, setaAberta,
               noCaminho={noCaminho(caixa.id)}
               ligada={caixa.cena !== undefined ? 'mapa' : (caixa.verbetes?.length ?? 0) > 0 ? 'verbete' : null}
               quebrada={nome?.quebrada ?? null}
+              naLixeira={nome?.naLixeira ?? false}
               escolhida={caixa.id === escolhida}
               noTab={caixa.id === daVez}
               editando={caixa.id === idDoNome ? (editando?.como ?? null) : null}

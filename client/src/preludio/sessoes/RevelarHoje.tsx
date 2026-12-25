@@ -1,9 +1,10 @@
-import { useId, useMemo, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { compararTitulos, ROTULO_DO_TIPO, semAcento } from '../../lib/preparo/enciclopedia'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { paraNormal, type ParaQuem } from '../../lib/preparo/revelado'
 import { alvosParaRevelar, comParaRevelar, dadosDaSessao, formaParaRevelar, situacaoDoItem, type SituacaoDoItem } from '../../lib/preparo/sessoes'
 import type { AlvoDaRevelacao, DadosDaSessao, ParaRevelar, Verbete } from '../../lib/preparo/tipos'
+import { TrazerDaLixeira } from '../enciclopedia/TrazerDaLixeira'
 import { usePreludio } from '../estado/preludio'
 import { useContasDoJogo, type ContaDoJogo } from '../revelar/contas'
 import { bloqueioDoVerbete, estadoEmTexto, useCampanhaDaRevelacao, QuandoChega, useRevelacoesDaCampanha, type CampanhaDaRevelacao } from '../revelar/Revelar'
@@ -19,6 +20,8 @@ import './sessoes.css'
  */
 
 const SEM_CAMPANHA = 'Marque a campanha desta sessão para revelar: cada campanha tem os jogadores dela.'
+/** O pacote do jogador não leva quem está na Lixeira: revelar diria "Revelado a todos" sem nada chegar. */
+const NA_LIXEIRA = 'Está na Lixeira e não chega aos jogadores. Para revelar, traga de volta.'
 const MAXIMO_DE_ACHADOS = 8
 const MAXIMO_DE_SUGESTOES = 6
 
@@ -102,6 +105,12 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
   const revelar = usePreludio((estado) => estado.revelar)
   const campanhas = usePreludio((estado) => estado.campanhas)
   const citados = useNomesSemLink(verbete)
+  const linha = useRef<HTMLLIElement>(null)
+  const [voltou, setVoltou] = useState(false)
+  // O botão de trazer de volta some com o clique: o foco segue para o Revelar, que acabou de liberar.
+  useEffect(() => {
+    if (voltou) linha.current?.querySelector<HTMLElement>('.pr-hoje__acoes button:not(:disabled)')?.focus()
+  }, [voltou])
   if (verbete === undefined) {
     return (
       <li className="pr-hoje__item" data-estado="sumiu">
@@ -122,7 +131,8 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
   const publico = paraNormal(item.para)
   // O pacote do jogador só leva o verbete etiquetado na campanha: revelar fora dela não chegaria a ninguém. Ocultar sempre pode.
   const fora = campanhaId !== null && !verbete.campanhas.includes(campanhaId)
-  const doItem = bloqueioDoVerbete(verbete) ?? (fora ? `Fora de ${campanhas.find((campanha) => campanha.id === campanhaId)?.nome ?? 'esta campanha'}. Para revelar, marque a campanha no verbete.` : null)
+  const naLixeira = estaNaLixeira(verbete)
+  const doItem = bloqueioDoVerbete(verbete) ?? (naLixeira ? NA_LIXEIRA : fora ? `Fora de ${campanhas.find((campanha) => campanha.id === campanhaId)?.nome ?? 'esta campanha'}. Para revelar, marque a campanha no verbete.` : null)
   const paradoParaRevelar = bloqueio ?? doItem ?? (publico === null ? SEM_PUBLICO : null)
   const paradoParaOcultar = bloqueio ?? bloqueioDoVerbete(verbete)
   const mudar = (alvos: readonly AlvoDaRevelacao[], para: ParaQuem | null) => {
@@ -134,7 +144,7 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
   }
   const tudo = () => alvosParaRevelar(verbete, item)
   return (
-    <li className="pr-hoje__item" data-estado={situacao.t}>
+    <li ref={linha} className="pr-hoje__item" data-estado={situacao.t}>
       <div className="pr-hoje__linha">
         {aoAbrir === undefined ? (
           <span className="pr-hoje__nome">{nome}</span>
@@ -192,6 +202,7 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
         {doItem === null && situacao.t === 'revelado' && CHECK}
         {doItem ?? textoDaSituacao(situacao, publico, contas)}
       </p>
+      {naLixeira && <TrazerDaLixeira id={verbete.id} nome={nome} aoVoltar={() => setVoltou(true)} />}
       <CitadosSemNome nomes={citados} />
       {editavel && (verbete.formas.length > 1 || contas.length > 0) && (
         <div className="pr-hoje__opcoes">

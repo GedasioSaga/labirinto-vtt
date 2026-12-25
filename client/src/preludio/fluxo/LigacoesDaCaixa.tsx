@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import { formaDe, ROTULO_DO_TIPO } from '../../lib/preparo/enciclopedia'
 import { comCaixaMudada } from '../../lib/preparo/fluxo'
+import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import type { AlvoNaMesa } from '../../lib/preparo/sessoes'
 import type { CaixaDoFluxo, Fluxo, LigaCena, Verbete } from '../../lib/preparo/tipos'
 import { Retrato } from '../enciclopedia/Imagens'
 import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import { retratoDe } from '../enciclopedia/pastas/CartaoDoVerbete'
+import { TrazerDaLixeira } from '../enciclopedia/TrazerDaLixeira'
 import { usePreludio } from '../estado/preludio'
 import { oVerbeteVaiAoMapa, PorOVerbeteNoMapa } from '../janela/PorOVerbeteNoMapa'
 import { EscolherVerbete } from '../ligacoes/EscolherVerbete'
@@ -166,7 +168,13 @@ function QuemEsta({ caixa, editavel, mudar }: LigacoesDaCaixaProps) {
                     </button>
                   )}
                 </div>
-                {verbete !== undefined && forma !== undefined && oVerbeteVaiAoMapa(verbete) && (
+                {verbete !== undefined && estaNaLixeira(verbete) && (
+                  <div className="fx-pessoas__na-lixeira">
+                    <p className="pr-quieto">Está na Lixeira.</p>
+                    <TrazerDaLixeira id={id} nome={nome} />
+                  </div>
+                )}
+                {verbete !== undefined && !estaNaLixeira(verbete) && forma !== undefined && oVerbeteVaiAoMapa(verbete) && (
                   <details className="fx-por-no-mapa">
                     <summary>Pôr no mapa</summary>
                     <PorOVerbeteNoMapa verbete={verbete} forma={forma} />

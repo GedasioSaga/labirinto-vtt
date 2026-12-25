@@ -22,6 +22,7 @@ interface CaixaNaFolhaProps {
   noCaminho: NoCaminho
   ligada: 'mapa' | 'verbete' | null
   quebrada: string | null
+  naLixeira: boolean
   escolhida: boolean
   noTab: boolean
   /** Como o nome se abriu para escrever; `null` = fechado. */
@@ -32,7 +33,7 @@ interface CaixaNaFolhaProps {
 }
 
 /** UMA CAIXA DO FLUXO. O lugar dela é do `ControleDaFolha`; aqui só o que se lê. Escrever o nome é nela mesma. */
-export const CaixaNaFolha = memo(function CaixaNaFolha({ id, tipo, nome, texto, passo, noCaminho, ligada, quebrada, escolhida, noTab, editando, editavel, aoEscrever, aoFecharNome }: CaixaNaFolhaProps) {
+export const CaixaNaFolha = memo(function CaixaNaFolha({ id, tipo, nome, texto, passo, noCaminho, ligada, quebrada, naLixeira, escolhida, noTab, editando, editavel, aoEscrever, aoFecharNome }: CaixaNaFolhaProps) {
   const campo = useRef<HTMLTextAreaElement>(null)
   const fechado = useRef(false)
   useLayoutEffect(() => {
@@ -64,7 +65,7 @@ export const CaixaNaFolha = memo(function CaixaNaFolha({ id, tipo, nome, texto, 
           <span className="fx-caixa__tipo">{ROTULO_DA_CAIXA[tipo]}</span>
           {ligada !== null && (
             <span className={`fx-caixa__ligada${quebrada === null ? '' : ' fx-caixa__ligada--quebrada'}`} title={quebrada ?? (ligada === 'mapa' ? 'Ligada a um mapa' : 'Ligada a um verbete')}>
-              {quebrada !== null ? 'link perdido' : ligada === 'mapa' ? 'no mapa' : 'no Prelúdio'}
+              {naLixeira ? 'na Lixeira' : quebrada !== null ? 'link perdido' : ligada === 'mapa' ? 'no mapa' : 'no Prelúdio'}
             </span>
           )}
         </span>
