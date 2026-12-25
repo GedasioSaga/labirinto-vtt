@@ -23,6 +23,7 @@ export interface ResultadoDaMistura {
   tipo: TipoDaMistura
   forma: FormaDoFrasco
   cor: string
+  /** O começo do id do frasco, com as plantas dele (`nuvem.ts` as lê). A digital do conteúdo entra em `frascoDaMistura`. */
   itemId: string
   faz: string
   /** `null` = o frasco não se usa: ilumina, ou é só o que se vê. */
@@ -211,7 +212,7 @@ export function misturar(mesa: readonly IngredienteNaMesa[], ajustes?: AjustesDa
     const jeito = { 'Bomba de gás': 'Gás', 'Pó em saquinho': 'Pó', Óleo: 'Óleo' }[forma]
     return {
       ...comum, pagina: `e:${ids.join('.')}`, nome: nomeComMarcas(`${jeito} ${escrito(agem.map(({ derruba }) => derruba))}`, forte, resto), forma, mecanica,
-      tipo: manias.length > 0 ? 'estranho' : 'util', faz: fraseDe(mecanica), itemId: `alq_m_e_${ids.join('_')}${sufixo}${sobra(manias, erradas)}`,
+      tipo: manias.length > 0 ? 'estranho' : 'util', faz: fraseDe(mecanica), itemId: `alq_m_e_${ids.join('_')}${sufixo}`,
     }
   }
 
@@ -233,27 +234,38 @@ export function misturar(mesa: readonly IngredienteNaMesa[], ajustes?: AjustesDa
   }
   return {
     ...comum, pagina: paginaClara(semReforco), nome: nomeComMarcas(nomeClaro(semReforco), forte, resto), tipo: manias.length > 0 ? 'estranho' : 'util', forma: FORMA_DA_FAMILIA[primeira.familia],
-    itemId: `alq_m_c_${semReforco.map(({ id }) => id).join('_')}${sufixo}${sobra(manias, erradas)}`, faz: fraseDe(mecanica), mecanica,
+    itemId: `alq_m_c_${semReforco.map(({ id }) => id).join('_')}${sufixo}`, faz: fraseDe(mecanica), mecanica,
   }
 }
 
 const paginaClara = (agem: readonly PlantaPorDentro[]): string => `c:${agem.map(({ id }) => id).join('.')}`
 const nomeComMarcas = (nome: string, forte: boolean, resto: boolean): string => `${nome}${forte ? ' (forte)' : ''}${resto ? ' com fumaça' : ''}`
-/** A mania de um gesto errado faz outro frasco: não empilha com o limpo. */
-const sobra = (manias: readonly Efeito[], erradas: readonly string[]): string => (manias.length > 0 && erradas.length > 0 ? `_${erradas.join('_')}` : '')
 
-/** O frasco como item do Acervo. `fraca` = a mão falhou: metade do número, e outra pilha na mochila. */
+/** FNV-1a de 32 bits, em hexadecimal: o mesmo frasco dá sempre a mesma digital, em qualquer máquina. */
+function digitalDe(frasco: Omit<ItemDoCatalogo, 'id'>): string {
+  const { imagem: _imagem, ...conteudo } = frasco
+  let digital = 0x811c9dc5
+  for (const letra of JSON.stringify(conteudo)) digital = Math.imul(digital ^ (letra.codePointAt(0) ?? 0), 0x01000193)
+  return (digital >>> 0).toString(16).padStart(8, '0')
+}
+
+/**
+ * O frasco como item do Acervo. `fraca` = a mão falhou: metade do número. O id leva a digital de tudo o que muda para quem usa (nome,
+ * efeito, números, alcance, qualidade): na mochila só empilha o que é igual de verdade, e o frasco já feito guarda os números dele
+ * quando o mestre muda a regra.
+ */
 export function frascoDaMistura(resultado: ResultadoDaMistura, qualidade: Exclude<QualidadeDoFrasco, 'borra'>, imagem: string | null): ItemDoCatalogo {
   const { mecanica, luz } = resultado
   const fraca = qualidade === 'fraca' && mecanica !== null && resultado.tipo !== 'ruim'
   const daMao = mecanica === null ? null : fraca ? enfraquecer(mecanica) : mecanica
   const pecas = daMao === null ? undefined : pecasGuardadas(daMao)
-  const base = { imagem, categoria: CATEGORIA_DA_ALQUIMIA, preco: null, empilhavel: true, id: `${resultado.itemId}${fraca ? '_fraca' : ''}`, nome: `${resultado.nome}${fraca ? ' fraca' : ''}`, descricao: fazDoFrasco(resultado, qualidade) } as const
-  if (daMao === null || pecas === undefined) return { ...base, tipo: 'outros', ...(luz === undefined ? {} : { luz }) }
-  return {
+  const comId = (frasco: Omit<ItemDoCatalogo, 'id'>): ItemDoCatalogo => ({ ...frasco, id: `${resultado.itemId}${fraca ? '_fraca' : ''}_${digitalDe(frasco)}` })
+  const base = { imagem, categoria: CATEGORIA_DA_ALQUIMIA, preco: null, empilhavel: true, nome: `${resultado.nome}${fraca ? ' fraca' : ''}`, descricao: fazDoFrasco(resultado, qualidade) } as const
+  if (daMao === null || pecas === undefined) return comId({ ...base, tipo: 'outros', ...(luz === undefined ? {} : { luz }) })
+  return comId({
     ...base, tipo: 'consumivel', uso: { acao: daMao.acao === 'completa' ? 'Ação Completa' : 'Ação Simples', alcance: { tipo: 'si' }, onde: { batalha: true, fora: !soNaBatalha(daMao) } },
     efeito: { mecanica: pecas, gasta: 'um', onde: soNaBatalha(daMao) ? 'soNaBatalha' : 'sempre' }, aoUsar: pecas,
-  }
+  })
 }
 
 /** O que está escrito no frasco: o número da mão que o fez. */
