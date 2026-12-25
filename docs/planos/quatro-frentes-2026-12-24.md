@@ -50,3 +50,16 @@ Pastas: `client/src/minigames/`, `client/src/components/jogosDeMesa/`, e os est�
 | 2 | O conselho não acha problema nem recurso útil |
 | 3 | Os 8 controles e o "Barra a passagem" prontos; a rodada de jogo sem bug grave novo; as ideias escritas |
 | 4 | Só quando ele mandar parar |
+
+## A fila de cada frente (25/12 02:10)
+
+O dono, em 25/12: "Essa ideias voc~e coloca nas suas respectivas flechas" (frentes). Uma tarefa por vez em cada uma, de cima para baixo.
+
+| Frente | Agora | Depois, nesta ordem |
+|---|---|---|
+| **1. Cômodos e População** | A partida dentro da casa | População (leitos, lojista, cada um na sua cama), com 2 a 3 conselhos |
+| **2. Prelúdio** | Acertos da última conferência | Achar o que está escondido; teia de personagens; fluxograma; faixa do tempo; quadro ao lado do mapa (P7); porta à vista (P8); conselho |
+| **3. Objetos com utilidade e imersão** | (vaga aberta para o canhão) | **Canhão completo, requisito da 0.6.62**; narração na tela (1); grade, jaula e portão (8); eco do mecanismo (9); ingredientes que ele escolhe (5); 2ª leva dos controles; outra sessão de jogo |
+| **4. Jogos, puzzles, arte e alquimia** | Buraco; Cada um vê uma parte e Balança | Objetos da Marinha; alquimia com todas as flores; puzzle do barco; lote 3 de visuais; mais dois tipos novos, e assim por diante |
+
+Planos: `ideias-escolhidas-2026-12-25.md` (canhão, 1, 8, 9, 5), `objetos-da-marinha-2026-12-25.md`, `puzzle-do-barco-2026-12-25.md`, `preludio-tempo-fluxo-teia-2026-12-25.md`, `visuais-de-puzzle.md`, `../design/puzzles/FILA.md`.
