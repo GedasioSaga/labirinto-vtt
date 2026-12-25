@@ -631,6 +631,14 @@
   .bu-mesa .un-mao {
     height: 94px;
   }
+  /* A frase da vez cabe em duas linhas: os botões cedem a folga deles. */
+  .bu-barra {
+    gap: 8px;
+  }
+  .bu-barra .jm-btn {
+    min-width: 0;
+    padding-inline: 11px;
+  }
   .bu-barra .un-eu-dica {
     display: -webkit-box;
     overflow: hidden;
