@@ -10,6 +10,7 @@ import { usePreludio } from './estado/preludio'
 import { useQuadros } from './quadro/estadoDosQuadros'
 import { useNovoQuadro, useQuadrosSoltos } from './quadro/Quadros'
 import { useNovaSessao, useOrdemNaLista, useSessoes } from './sessoes/Sessoes'
+import { useLigacoes } from './estado/ligacoes'
 import { linhaDoTempoJaVista } from './tempo/LinhaDoTempo'
 import { SUBTITULO_DO_PRELUDIO, TITULO_DO_PRELUDIO } from './textos'
 
@@ -150,6 +151,7 @@ export function Lado({ aoVoltar, aoBuscar, saida }: LadoProps) {
   const itensDaEscrita = useMemo(() => itensDosCadernos(cadernos), [cadernos])
   // A conta da linha do tempo da campanha do filtro (em "Todas", de todas); o selo "Nova" some depois da primeira visita.
   const eventosNaLinha = useMemo(() => (tempo === null ? '' : contarEventos(tempo, campanhaId, campanhaDaSessaoEm(verbetes))), [tempo, campanhaId, verbetes])
+  const ligacoes = useLigacoes((estado) => estado.lista.length)
   const selarNova = lugar.secao !== 'tempo' && !linhaDoTempoJaVista()
 
   const naEnciclopedia = (tipo: TipoDeVerbete | 'todos') => lugar.secao === 'enciclopedia' && lugar.tipo === tipo && lugar.verbeteId === null
@@ -221,6 +223,10 @@ export function Lado({ aoVoltar, aoBuscar, saida }: LadoProps) {
             {selarNova && <span className="pr-nav__selo">Nova</span>}
           </span>
           <span className="pr-nav__conta">{eventosNaLinha}</span>
+        </button>
+        <button type="button" className="pr-nav__item" aria-current={lugar.secao === 'teia' ? 'page' : undefined} disabled={!pronta} title="Quem conhece quem: os personagens, as facções e os lugares ligados" onClick={() => ir({ secao: 'teia' })}>
+          Teia
+          <span className="pr-nav__conta">{ligacoes === 0 ? '' : ligacoes}</span>
         </button>
 
         <h2 className="pr-nav__grupo">Sessões</h2>

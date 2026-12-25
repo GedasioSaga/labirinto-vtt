@@ -1,0 +1,219 @@
+/*
+ * A TEIA (plano de 25/12/2026, parte 3): uma parede com retratos emoldurados em
+ * latão e fios de lã entre eles. A parede tem duas pinturas (escura e clara); a
+ * barra e a coluna ao lado são as do Prelúdio.
+ *
+ * Camadas da parede, de baixo para cima: fios (0), rostos (1), véu (2), os fios
+ * e os rostos do escolhido (3, 4), os nomes dos fios (5), o rosto que se
+ * arrasta (6) e o que flutua (7 em diante).
+ */
+.tp {
+  --tp-parede: #171c22;
+  --tp-parede-luz: #212830;
+  --tp-tinta: #ece3cf;
+  --tp-tinta-fraca: #b9ae98;
+  --tp-moldura: #a88a4e;
+  --tp-moldura-funda: #57482b;
+  --tp-verde: #7fb58a; --tp-ouro: #dca64f; --tp-ceu: #86b3d9; --tp-vermelho: #d9604c;
+  --tp-agua: #55b5ad; --tp-rosa: #d493a8; --tp-oliva: #b5b05a; --tp-cru: #a89c84;
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+}
+.tp[data-parede='clara'] {
+  --tp-parede: #d9d3c4;
+  --tp-parede-luz: #e7e2d6;
+  --tp-tinta: #2a241b;
+  --tp-tinta-fraca: #5d5343;
+  --tp-moldura: #8a6a2c;
+  --tp-moldura-funda: #c4b48f;
+  --tp-verde: #3f7a4f; --tp-ouro: #a06a10; --tp-ceu: #2f6699; --tp-vermelho: #b13a27;
+  --tp-agua: #1c7a73; --tp-rosa: #a84c6b; --tp-oliva: #726c17; --tp-cru: #6b5f4a;
+}
+
+/* ------------------------------------------------------------------ o topo */
+.tp-cab { flex: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--lb-space-2) var(--lb-space-4); padding: var(--lb-space-3) var(--lb-space-4) var(--lb-space-3) var(--lb-space-6); border-bottom: 1px solid var(--lb-gr-filete-forte); }
+.tp-cab__nome { display: flex; align-items: baseline; gap: var(--lb-space-3); min-width: 0; }
+.tp-cab__titulo { margin: 0; font: 400 var(--lb-font-size-xxl)/1.1 var(--lb-font-display); color: var(--lb-color-parchment); }
+.tp-cab__conta { margin: 0; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); font-variant-numeric: tabular-nums; }
+.tp-cab__acoes { display: flex; align-items: center; flex-wrap: wrap; gap: var(--lb-space-2); }
+.tp-cab__acoes [aria-pressed='true'] { border-color: var(--lb-color-brass); color: var(--lb-color-brass-bright); }
+.tp-cab__conta-de { width: auto; max-width: 180px; }
+
+.tp-corpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 292px; }
+/* sem ninguém para pôr na parede a coluna não tem o que mostrar */
+.tp-corpo--so-a-parede { grid-template-columns: minmax(0, 1fr); }
+.tp-palco { position: relative; min-width: 0; min-height: 0; }
+
+/* ------------------------------------------------------------------ a parede */
+.tp-parede {
+  --pr-quadro-abaixo-dos-menus: var(--lb-space-4);
+  position: absolute; inset: 0; overflow: clip; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(120% 90% at 50% 38%, var(--tp-parede-luz), var(--tp-parede) 78%);
+}
+.tp-parede[data-gesto='parede'] { cursor: grabbing; }
+.tp-parede[data-gesto='puxar'] { cursor: crosshair; }
+.tp-parede[data-no-fio] { cursor: pointer; }
+.tp-parede [data-por-cima] { cursor: auto; user-select: text; -webkit-user-select: text; }
+.tp-mundo { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.tp-parede[data-gesto='parede'] .tp-mundo { will-change: transform; }
+
+/* ------------------------------------------------------------------ os fios */
+.tp-fios { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 0; }
+.tp-fios--perto { z-index: 3; }
+.tp-cor--verde { --tp-fio: var(--tp-verde); }
+.tp-cor--ouro { --tp-fio: var(--tp-ouro); }
+.tp-cor--ceu { --tp-fio: var(--tp-ceu); }
+.tp-cor--vermelho { --tp-fio: var(--tp-vermelho); }
+.tp-cor--agua { --tp-fio: var(--tp-agua); }
+.tp-cor--rosa { --tp-fio: var(--tp-rosa); }
+.tp-cor--oliva { --tp-fio: var(--tp-oliva); }
+.tp-cor--cru { --tp-fio: var(--tp-cru); }
+.tp-fio { fill: none; stroke: var(--tp-fio); stroke-width: 2.6; stroke-linecap: round; }
+.tp-fio--fino { stroke-width: 1.5; }
+.tp-fio--duplo { stroke-width: 6; }
+.tp-fio--miolo { stroke: var(--tp-parede-luz); stroke-width: 2.6; }
+.tp-fio--pontilhado { stroke-width: 2.4; stroke-dasharray: 0.1 7; }
+.tp-fio--secreto { stroke-dasharray: 9 8; }
+.tp-fio--quente:not(.tp-fio--miolo) { stroke-width: 4.6; }
+.tp-fio--duplo.tp-fio--quente, .tp-fio--duplo.tp-fio--aberto { stroke-width: 8; }
+.tp-fio--aberto:not(.tp-fio--duplo) { stroke-width: 5; }
+.tp-fio--apagado { opacity: 0.12; }
+.tp-parede:is([data-letra='2'], [data-letra='3']) .tp-fio--firme { stroke-width: 4; }
+.tp-parede:is([data-letra='2'], [data-letra='3']) .tp-fio--fino { stroke-width: 2.8; }
+.tp-puxado { fill: none; stroke: var(--lb-color-brass-bright); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 2 7; }
+.tp[data-parede='clara'] .tp-puxado { stroke: var(--tp-moldura); }
+
+/* ------------------------------------------------------------------ os rostos */
+.tp-rosto {
+  --tp-lado: 58px;
+  position: absolute; left: -70px; top: calc(var(--tp-lado) / -2); z-index: 1; width: 140px; margin: 0; padding: 0; border: 0; background: none;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--tp-tinta); cursor: pointer;
+  pointer-events: none; transition: opacity var(--lb-motion-base) ease;
+}
+.tp-rosto--m { --tp-lado: 70px; }
+.tp-rosto--g { --tp-lado: 86px; }
+/* só o retrato e o nome recebem o ponteiro: a caixa em volta deixa clicar no fio que passa por ela */
+.tp-rosto__foto, .tp-rosto__nome, .tp-puxar { pointer-events: auto; }
+.tp-rosto__foto {
+  --tp-raio: 50%;
+  position: relative; flex: none; width: var(--tp-lado); height: var(--tp-lado); padding: 3px; border-radius: var(--tp-raio);
+  background: linear-gradient(160deg, var(--tp-moldura), var(--tp-moldura-funda)); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.34);
+  transition: transform 140ms var(--lb-gr-ease-out);
+}
+.tp-rosto--lugar .tp-rosto__foto { --tp-raio: 12px; }
+.tp-rosto--item .tp-rosto__foto { --tp-raio: 50% 50% 10px 10px; }
+.tp-rosto--faccao .tp-rosto__foto { --tp-raio: 0; clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); box-shadow: none; }
+.tp-rosto__foto .pr-retrato { width: 100%; height: 100%; border-radius: var(--tp-raio); box-shadow: none; }
+.tp-rosto--lugar .pr-retrato { border-radius: 9px; }
+.tp-rosto--faccao .pr-retrato { clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); }
+.tp-rosto--g .pr-retrato__iniciais { font-size: var(--lb-font-size-xl); }
+.tp-rosto__nome {
+  max-width: 100%; padding: 2px 7px; border-radius: 6px; background: color-mix(in srgb, var(--tp-parede) 84%, transparent);
+  font: 500 var(--tp-letra, var(--lb-font-size-sm))/1.2 var(--lb-font-sans); text-align: center; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.tp-rosto--g .tp-rosto__nome { font: 400 var(--tp-letra, var(--lb-font-size-lg))/1.15 var(--lb-font-display); }
+.tp-rosto:active .tp-rosto__foto { transform: scale(0.97); }
+.tp-rosto:focus { outline: none; }
+.tp-rosto:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: 5px; border-radius: 14px; }
+.tp[data-parede='clara'] .tp-rosto:focus-visible { outline-color: var(--tp-tinta); }
+.tp-rosto--apagado { opacity: 0.16; }
+.tp-rosto--perto { z-index: 4; }
+.tp-rosto[aria-pressed='true'] .tp-rosto__foto { box-shadow: 0 0 0 3px var(--tp-parede), 0 0 0 5px var(--lb-color-brass-bright), 0 6px 14px rgba(0, 0, 0, 0.34); }
+.tp-rosto--levado { z-index: 6; cursor: grabbing; }
+.tp-rosto--alvo { z-index: 6; }
+.tp-rosto--alvo .tp-rosto__foto { transform: scale(1.1); box-shadow: 0 0 0 4px var(--lb-color-brass-bright), 0 8px 18px rgba(0, 0, 0, 0.4); }
+.tp-rosto--alvo .tp-rosto__nome { background: var(--lb-color-brass-bright); color: #1d1608; }
+@media (hover: hover) and (pointer: fine) {
+  .tp-rosto:hover { z-index: 5; }
+  .tp-rosto:hover .tp-rosto__foto { transform: scale(1.04); }
+  .tp-rosto:active .tp-rosto__foto { transform: scale(0.97); }
+}
+/* a parede encolhe e a letra cresce, em degraus: o nome fica do mesmo tamanho para quem lê */
+.tp-parede[data-letra='1'] .tp-rosto { --tp-letra: 18px; }
+.tp-parede[data-letra='2'] .tp-rosto { --tp-letra: 23px; }
+.tp-parede[data-letra='3'] .tp-rosto { --tp-letra: 30px; }
+.tp-parede[data-letra='1'] .tp-rosto--g { --tp-letra: 22px; }
+.tp-parede[data-letra='2'] .tp-rosto--g { --tp-letra: 27px; }
+.tp-parede[data-letra='3'] .tp-rosto--g { --tp-letra: 40px; }
+/* de longe só os nomes do centro da história: os outros virariam poeira */
+.tp-parede[data-letra='3'] .tp-rosto:not(.tp-rosto--g, .tp-rosto--perto) .tp-rosto__nome { visibility: hidden; }
+
+/* o nó de latão: daqui se puxa o fio */
+.tp-puxar {
+  position: absolute; left: calc(50% + var(--tp-lado) / 2 - 15px); top: calc(var(--tp-lado) - 25px); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--lb-color-brass-bright); color: #1d1608; box-shadow: 0 0 0 2px var(--tp-parede); cursor: crosshair; opacity: 0; transition: opacity var(--lb-motion-fast) ease;
+}
+.tp-puxar::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+.tp-puxar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.tp-rosto:hover .tp-puxar, .tp-rosto:focus-visible .tp-puxar, .tp-rosto--levado .tp-puxar { opacity: 1; }
+.tp-parede[data-gesto] .tp-rosto:not(.tp-rosto--levado) .tp-puxar { opacity: 0; }
+@media (hover: none) { .tp-puxar { opacity: 1; } }
+
+/* o véu entre quem está longe e quem veio para perto: uma camada só, em vez de 200 opacidades */
+.tp-veu { position: absolute; left: -20000px; top: -20000px; width: 40000px; height: 40000px; z-index: 2; background: var(--tp-parede); opacity: 0; pointer-events: none; transition: opacity var(--lb-motion-base) ease; }
+.tp-veu--fechado { opacity: 0.86; }
+/* pelo teclado tudo muda na hora: o movimento é resposta à mão */
+.tp-parede[data-teclado] :is(.tp-veu, .tp-rosto, .tp-rosto__foto, .tp-puxar) { transition: none; }
+.tp-rotulo {
+  position: absolute; left: 0; top: 0; z-index: 5; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 99px; pointer-events: none;
+  background: var(--tp-parede); box-shadow: inset 0 0 0 1px var(--tp-fio); color: var(--tp-tinta); font: 500 var(--lb-font-size-sm)/1.2 var(--lb-font-sans); white-space: nowrap;
+}
+.tp-rotulo svg { width: 9px; height: 9px; fill: var(--tp-fio); transform: rotate(var(--rumo, 0rad)); }
+
+/* ------------------------------------------------------------------ o que flutua sobre a parede */
+.tp-dica { position: absolute; left: 0; top: 0; z-index: 8; max-width: 300px; padding: 5px 9px; border-radius: var(--lb-radius-sm); background: var(--lb-gr-cartao-alto); box-shadow: var(--lb-shadow-float); color: var(--lb-color-parchment); font-size: var(--lb-font-size-sm); line-height: 1.35; pointer-events: none; }
+.tp :is(.tp-dica, .tp-vista, .tp-lado)[hidden] { display: none; }
+/* trocou de campanha com o ponteiro num fio: a parede esvaziou, a dica dele também some */
+.tp-palco:has(.tp-vazia) .tp-dica { display: none; }
+.tp-parede .pr-pergunta { z-index: 9; }
+.tp-recado { position: absolute; left: var(--lb-space-4); bottom: var(--lb-space-4); z-index: 7; margin: 0; max-width: min(440px, calc(100% - 240px)); padding: var(--lb-space-2) var(--lb-space-3); border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao-alto); color: var(--lb-color-parchment); font-size: var(--lb-font-size-sm); line-height: 1.4; }
+.tp-vista { position: absolute; right: var(--lb-space-4); bottom: var(--lb-space-4); z-index: 7; display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao-alto); }
+.tp-vista svg, .tp-painel__voltar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ------------------------------------------------------------------ a parede vazia */
+.tp-vazia { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--lb-space-3); padding: var(--lb-space-6); text-align: center; color: var(--tp-tinta); }
+.tp-vazia__desenho { flex: none; width: min(420px, 90%); height: auto; }
+.tp-vazia__rosto circle { fill: var(--tp-parede-luz); stroke: var(--tp-moldura); stroke-width: 3; }
+.tp-vazia__rosto path { fill: none; stroke: var(--tp-tinta-fraca); stroke-width: 1.8; stroke-linecap: round; }
+.tp-vazia__tipo text { fill: var(--tp-tinta-fraca); font: 500 12px var(--lb-font-sans); }
+.tp-vazia__titulo { margin: 0; font: 400 var(--lb-font-size-xxl)/1.15 var(--lb-font-display); }
+.tp-vazia__texto { margin: 0 0 var(--lb-space-2); max-width: 52ch; line-height: var(--lb-font-leading-normal); color: var(--tp-tinta-fraca); }
+.tp-vazia__pe { margin: 0; max-width: 52ch; font-size: var(--lb-font-size-sm); color: var(--tp-tinta-fraca); }
+
+/* ------------------------------------------------------------------ a coluna ao lado */
+.tp-lado { min-height: 0; overflow-y: auto; padding: var(--lb-space-4); display: flex; flex-direction: column; gap: var(--lb-space-5); border-left: 1px solid var(--lb-gr-filete-forte); background: var(--lb-gr-papel-alto); }
+.tp-lado__bloco { display: flex; flex-direction: column; gap: var(--lb-space-2); }
+.tp-lado__bloco .pr-filtro__campo { width: 100%; }
+.tp-lado__dica { margin: 0; }
+.tp-legenda, .tp-fora { list-style: none; margin: 0 calc(-1 * var(--lb-space-2)); padding: 0; display: flex; flex-direction: column; }
+.tp-legenda__item, .tp-fora__item {
+  width: 100%; min-height: 34px; display: flex; align-items: center; gap: var(--lb-space-3); padding: 3px var(--lb-space-2); border: 0; border-radius: var(--lb-radius-sm); background: none;
+  color: var(--lb-color-parchment); font: 400 var(--lb-font-size-md)/1.25 var(--lb-font-sans); text-align: left; cursor: pointer; transition: background-color var(--lb-motion-fast) ease, opacity var(--lb-motion-fast) ease;
+}
+.tp-legenda__nome, .tp-fora__nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-legenda__item[aria-pressed='false'] { color: var(--lb-color-parchment-faint); }
+.tp-legenda__item[aria-pressed='false'] .tp-legenda__nome { text-decoration: line-through; }
+.tp-legenda__item[aria-pressed='false'] .tp-fio { opacity: 0.25; }
+.tp-amostra { flex: none; width: 48px; height: 22px; padding: 5px 3px; border-radius: 5px; background: var(--tp-parede-luz); overflow: visible; }
+.tp-legenda__secreta { margin: 0; display: flex; align-items: center; gap: var(--lb-space-3); font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.tp-fora__item { min-height: 44px; cursor: grab; }
+.tp-fora__item:disabled { cursor: default; }
+.tp-fora__item .pr-retrato--p { width: 32px; height: 32px; }
+.tp-fora__item .pr-retrato__iniciais { font-size: var(--lb-font-size-sm); }
+.tp-legenda__item:focus-visible, .tp-fora__item:focus-visible { outline: 2px solid var(--lb-color-brass); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .tp-legenda__item:hover, .tp-fora__item:not(:disabled):hover { background: var(--lb-gr-cartao); } }
+.tp-fora .pr-quieto { padding: var(--lb-space-2); margin: 0; }
+
+.tp-painel { display: flex; flex-direction: column; align-items: stretch; gap: var(--lb-space-4); }
+.tp-painel__voltar { align-self: flex-start; margin-left: calc(-1 * var(--lb-space-2)); }
+.tp-quem { display: flex; flex-direction: column; align-items: center; gap: var(--lb-space-1); text-align: center; }
+.tp-quem__nome { margin: var(--lb-space-2) 0 0; font: 400 var(--lb-font-size-xl)/1.2 var(--lb-font-display); color: var(--lb-color-parchment); overflow-wrap: anywhere; }
+.tp-quem__tipo { margin-bottom: var(--lb-space-2); font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.tp-sabem { display: flex; align-items: flex-start; gap: var(--lb-space-2); font-size: var(--lb-font-size-sm); line-height: 1.4; color: var(--lb-color-parchment); cursor: pointer; }
+.tp-sabem input { flex: none; width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--lb-color-brass); }
+.tp-sabem:has(input:disabled) { color: var(--lb-color-parchment-faint); cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-rosto__foto { transition: none; }
+  .tp-rosto:hover .tp-rosto__foto, .tp-rosto--alvo .tp-rosto__foto, .tp-rosto:active .tp-rosto__foto { transform: none; }
+}

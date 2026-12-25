@@ -56,6 +56,8 @@ export type Lugar =
   | { readonly secao: 'campanhas' }
   /** A linha do tempo (E3c): uma por campanha, a do filtro "Campanha" da barra. */
   | { readonly secao: 'tempo' }
+  /** A Teia: a parede de quem conhece quem. */
+  | { readonly secao: 'teia' }
 
 export type AbaDaSessao = 'roteiro' | 'quadro'
 
@@ -606,6 +608,7 @@ export function mesmoLugar(a: Lugar, b: Lugar): boolean {
     case 'inicio':
     case 'campanhas':
     case 'tempo':
+    case 'teia':
       return b.secao === a.secao
     case 'enciclopedia':
       return b.secao === 'enciclopedia' && b.tipo === a.tipo && b.verbeteId === a.verbeteId
@@ -637,6 +640,7 @@ export function lugarDeCima(lugar: Lugar): Lugar | null {
       return lugar.quadroId === null ? INICIO : { secao: 'quadros', quadroId: null }
     case 'campanhas':
     case 'tempo':
+    case 'teia':
       return INICIO
   }
 }
@@ -654,6 +658,7 @@ function verbeteDoLugar(lugar: Lugar): string | null {
     case 'quadros':
     case 'campanhas':
     case 'tempo':
+    case 'teia':
       return null
   }
 }

@@ -6,7 +6,7 @@ import { exists, readDir, readTextFile, remove, writeTextFile } from '../fsDaJan
 import { ensureDir, writeTextFileSafely } from '../mapFileIO'
 import { preparoLigado } from './chave'
 import { ehRegistro } from './molde'
-import { ARQUIVO_DO_INDICE, ARQUIVO_DO_REVELADO, ARQUIVO_DO_TEMPO, ARQUIVO_DO_VERBETE, type ArquivoDoPreparo, type IndiceDoPreparo, type Revelado, type Tempo, type Verbete } from './tipos'
+import { ARQUIVO_DA_TEIA, ARQUIVO_DO_INDICE, ARQUIVO_DO_REVELADO, ARQUIVO_DO_TEMPO, ARQUIVO_DO_VERBETE, type ArquivoDoPreparo, type IndiceDoPreparo, type Revelado, type Teia, type Tempo, type Verbete } from './tipos'
 
 /**
  * O DISCO DO PRELÚDIO: ler e gravar os arquivos de `<appData>/preparo/`
@@ -367,6 +367,14 @@ export function gravarRevelado(campanhaId: string, revelado: Revelado, flags: Re
 /** A linha do tempo (eras, faixas e eventos): a F4 só põe e tira os eventos que vêm de "O que aconteceu". */
 export function lerTempo(flags: Readonly<FeatureFlags> = FEATURES): Promise<DocumentoLido<Tempo>> {
   return lerDoPreparo(ARQUIVO_DO_TEMPO, LUGARES.tempo(), flags)
+}
+
+export function lerTeia(flags: Readonly<FeatureFlags> = FEATURES): Promise<DocumentoLido<Teia>> {
+  return lerDoPreparo(ARQUIVO_DA_TEIA, LUGARES.teia(), flags)
+}
+
+export function gravarTeia(teia: Teia, flags: Readonly<FeatureFlags> = FEATURES): Promise<void> {
+  return gravarNoPreparo(ARQUIVO_DA_TEIA, LUGARES.teia(), teia, flags)
 }
 
 export function gravarTempo(tempo: Tempo, flags: Readonly<FeatureFlags> = FEATURES): Promise<void> {

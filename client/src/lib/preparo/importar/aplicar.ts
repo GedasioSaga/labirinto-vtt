@@ -1,6 +1,6 @@
 import { FEATURES, type FeatureFlags } from '../../features'
 import { preparoLigado } from '../chave'
-import { LUGARES, gravarNoPreparoSeMudou, idDoPreparoValido, lerDoPreparo, lerVerbete, pastaDoPreparo, type DocumentoLido } from '../disco'
+import { LUGARES, gravarNoPreparoSeMudou, idDoPreparoValido, lerDoPreparo, lerTeia, lerVerbete, pastaDoPreparo, type DocumentoLido } from '../disco'
 import {
   ARQUIVO_DAS_LIGACOES,
   ARQUIVO_DA_LIXEIRA,
@@ -190,7 +190,10 @@ async function gravarChats(plano: PlanoDaImportacao, flags: Readonly<FeatureFlag
 async function gravarTeiaELixeira(plano: PlanoDaImportacao, flags: Readonly<FeatureFlags>): Promise<number> {
   let mudaram = 0
   if (plano.teia !== null) {
-    const teia = { formato: ARQUIVO_DA_TEIA.formato, porEscopo: plano.teia.porEscopo, origem: { grimorio: { id: ID_DA_TEIA, caminho: plano.teia.caminho } } }
+    // Onde o mestre pôs cada rosto na parede do Prelúdio não é do Grimório: fica.
+    const aqui = await lerTeia(flags)
+    const posicoes = aqui.estado === 'ok' ? aqui.valor.posicoes : undefined
+    const teia = { formato: ARQUIVO_DA_TEIA.formato, ...(posicoes === undefined ? {} : { posicoes }), porEscopo: plano.teia.porEscopo, origem: { grimorio: { id: ID_DA_TEIA, caminho: plano.teia.caminho } } }
     if (await gravarNoPreparoSeMudou(ARQUIVO_DA_TEIA, LUGARES.teia(), teia, flags)) mudaram += 1
   }
   for (const entrada of plano.lixeira) {

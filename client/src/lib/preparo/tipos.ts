@@ -452,9 +452,9 @@ export const REVELADO = objeto({
 
 // ─── O que veio do Grimório e é só leitura no Prelúdio ───────────────────────
 //
-// O chat de IA, as posições da Teia e a lixeira do Grimório entram como vieram
-// (plano §4, passo 4) e a reimportação troca inteiros: o Prelúdio ainda não
-// edita nenhum dos três.
+// O chat de IA, as posições da Teia do Grimório e a lixeira dele entram como
+// vieram (plano §4, passo 4) e a reimportação troca inteiros. As posições da
+// Teia DAQUI (`TEIA.posicoes`) são do Prelúdio, e a reimportação as mantém.
 
 /** Um arquivo do cofre guardado como veio: o caminho dele no cofre e o JSON. */
 export const ARQUIVO_COMO_VEIO = objeto({
@@ -479,9 +479,16 @@ function ehPosicoesDaTeia(bruto: unknown): bruto is Readonly<Record<string, Read
   )
 }
 
-/** teia.json: as posições que o mestre arrumou na Teia do Grimório. */
+/** `{ x, y }` por id de verbete, em px da parede (o zero é o meio dela). */
+function ehPosicoesNaParede(bruto: unknown): bruto is Readonly<Record<string, { readonly x: number; readonly y: number }>> {
+  return ehRegistro(bruto) && ehPosicoesDaTeia({ parede: bruto })
+}
+
+/** teia.json: onde cada rosto fica na Teia do Prelúdio, e as posições que vieram da do Grimório. */
 export const TEIA = objeto({
   formato: numero(),
+  /** Ausente = a parede ainda não foi aberta. Campo opcional novo: o formato fica. */
+  posicoes: opcional(intacto(ehPosicoesNaParede, 'as posições na parede (id → {x, y})')),
   porEscopo: intacto(ehPosicoesDaTeia, 'as posições da Teia (escopo → id → {x, y})'),
   origem: opcional(ORIGEM),
 })

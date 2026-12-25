@@ -22,6 +22,7 @@ import { precarregarQuadro } from './quadro/sobDemanda'
 import { PerguntasDaMesa } from './mesa/PerguntasDaMesa'
 import { definirAberturaNaMesa, type Abertura, type AbrirNaMesa } from './mesa/ponte'
 import { Sessoes } from './sessoes/Sessoes'
+import { Teia } from './teia/Teia'
 import { LinhaDoTempo } from './tempo/LinhaDoTempo'
 import { TITULO_DO_PRELUDIO } from './textos'
 import '../screens/MainMenu.css'
@@ -84,6 +85,8 @@ function rotuloDe(lugar: Lugar, tituloDe: NomeDe, nomeDoQuadro: NomeDe): string 
       return 'Campanhas e sistemas'
     case 'tempo':
       return 'Linha do tempo'
+    case 'teia':
+      return 'Teia'
   }
 }
 
@@ -368,7 +371,7 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
           aoBuscar={() => setBuscando(true)}
           saida={pedindoSaida && naoSalvou && !gravando ? { aoSair: onBack, aoFicar: () => setPedindoSaida(false) } : undefined}
         />
-        <main className={`pr-palco${quadroAberto ? ' pr-palco--quadro' : ''}`} aria-busy={carga.t === 'lendo'}>
+        <main className={`pr-palco${quadroAberto || lugar.secao === 'teia' ? ' pr-palco--quadro' : ''}`} aria-busy={carga.t === 'lendo'}>
           {/* O Início fica montado: a importação e a cópia seguem (e terminam) enquanto a pessoa lê um verbete. */}
           <div hidden={lugar.secao !== 'inicio'}>
             <Inicio
@@ -404,6 +407,8 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
             <CampanhasESistemas naJanela={naJanela === true} />
           ) : lugar.secao === 'tempo' ? (
             <LinhaDoTempo />
+          ) : lugar.secao === 'teia' ? (
+            <Teia />
           ) : (
             <Escrita paginaId={lugar.paginaId} />
           )}
