@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { motivoDaFalhaDeDisco } from '../../lib/foraDoApp'
-import { gravarIndiceDoPreparo, gravarRevelado, gravarTempo, gravarVerbete, lerIndiceDoPreparo, lerRevelado, lerTempo, lerVerbete, listarNoPreparo, type DocumentoLido } from '../../lib/preparo/disco'
+import { gravarIndiceDoPreparo, gravarRevelado, lerIndiceDoPreparo, lerRevelado, lerTempo, lerVerbete, listarNoPreparo, type DocumentoLido } from '../../lib/preparo/disco'
 import { IndiceDeCitacoes, entradaDaBusca, type EntradaDaBusca } from '../../lib/preparo/enciclopedia'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { comRevelacoes, reveladoVazio, type MudancaDeRevelacao } from '../../lib/preparo/revelado'
@@ -11,6 +11,7 @@ import { comEvento, semEvento, tempoVazio } from '../../lib/preparo/sessoes'
 import { ARQUIVO_DO_INDICE, type Campanha, type Evento, type IndiceDoPreparo, type PastaDeVerbetes, type Revelado, type Tempo, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
 import { registrarSalvarAoFechar } from '../aoFechar'
 import { avisarMudanca } from '../janela/mudancas'
+import { esquecerODisco, gravarTempoJunto, gravarVerbeteJunto, lembrarDoDisco } from './gravarJunto'
 import { relerLigacoes } from './ligacoes'
 import { umaPorVezNoApp } from './umaPorVezNoApp'
 import type { MudancaNoPreparo } from '../janela/protocolo'
@@ -38,10 +39,10 @@ import { prepararMidia } from '../midia'
  *   clique. Se não gravar, a tela volta ao que está no disco: um "oculto" que
  *   não gravou não pode ficar parecendo oculto.
  * - DUAS JANELAS (P1): o Livro do mestre, na principal, e o Prelúdio em janela
- *   própria gravam o mesmo revelado. Cada gravação relê o disco e junta por item
- *   antes de gravar, uma de cada vez (Web Locks, que vale entre as janelas), e
- *   cada coisa gravada é avisada à outra janela (`janela/mudancas.ts`), que relê
- *   só aquilo (`relerDoDisco`).
+ *   própria gravam os mesmos arquivos. Cada gravação relê o disco e junta as
+ *   mudanças antes de gravar (`gravarJunto.ts`), uma de cada vez (Web Locks, que
+ *   vale entre as janelas), e é avisada à outra janela (`janela/mudancas.ts`),
+ *   que relê só aquilo (`relerDoDisco`).
  */
 
 export type Lugar =
@@ -285,15 +286,22 @@ function contarGravando(id: string, mais: 1 | -1): void {
   else gravandoPorId.delete(id)
 }
 
+/** O verbete que veio do disco (a outra janela o mudou), já valendo na tela e na busca. */
+function porNaMemoria(verbete: Verbete): void {
+  const { verbetes, versao } = usePreludio.getState()
+  citacoes.atualizar(verbete)
+  usePreludio.setState({ verbetes: new Map(verbetes).set(verbete.id, verbete), versao: versao + 1 })
+}
+
 function gravar(id: string): Promise<void> {
   const deFora = gravadoresDeFora.get(id)
-  const verbete = usePreludio.getState().verbetes.get(id)
+  const naMemoria = () => usePreludio.getState().verbetes.get(id)
   sujos.delete(id)
   let escrever: () => Promise<void>
   if (deFora !== undefined) escrever = deFora
-  else if (verbete !== undefined && !usePreludio.getState().soLeitura.has(id))
+  else if (naMemoria() !== undefined && !usePreludio.getState().soLeitura.has(id))
     escrever = async () => {
-      await gravarVerbete(verbete)
+      await gravarVerbeteJunto(id, naMemoria, porNaMemoria)
       avisarMudanca({ o: 'verbete', id })
     }
   else {
@@ -361,14 +369,7 @@ export function gravacaoPendente(chave: string): boolean {
 // ─── Índice ──────────────────────────────────────────────────────────────────
 
 /** Uma gravação do índice por vez: as pastas, a campanha e a sessão de cada mapa leem, mudam e gravam o mesmo arquivo, nas duas janelas. */
-let filaDoIndice: Promise<unknown> = Promise.resolve()
-
-function naVezDoIndice<T>(tarefa: () => Promise<T>): Promise<T> {
-  const rodar = (): Promise<T> => umaPorVezNoApp('indice', tarefa)
-  const minha = filaDoIndice.then(rodar, rodar)
-  filaDoIndice = minha.catch(() => undefined)
-  return minha
-}
+const naVezDoIndice = <T>(tarefa: () => Promise<T>): Promise<T> => umaPorVezNoApp('indice', tarefa)
 
 /** O índice do disco, para mudar e gravar por cima: o que a outra janela gravou nele fica. Lança quando não dá para gravar. */
 async function indiceParaMudar(): Promise<IndiceDoPreparo> {
@@ -431,24 +432,6 @@ const revelacoesEmVoo = new Map<string, number>()
 const falhasDoRevelado = new Map<string, string>()
 /** O que a última gravação da leva deixou no disco: a tela fica com ele quando a leva acaba. */
 const ultimoRevelado = new Map<string, Revelado>()
-/** Uma gravação do revelado por vez em cada campanha, nesta janela (sem Web Locks, é só isto). */
-const filaDoRevelado = new Map<string, Promise<unknown>>()
-
-/**
- * Uma de cada vez, por campanha: nesta janela pela fila, e entre as janelas do
- * app pelo Web Locks (mesma origem). Sem ele (teste, navegador antigo), vale a fila.
- */
-function naVezDoRevelado<T>(campanhaId: string, tarefa: () => Promise<T>): Promise<T> {
-  const rodar = (): Promise<T> => umaPorVezNoApp(`revelado:${campanhaId}`, tarefa)
-  const antes = filaDoRevelado.get(campanhaId) ?? Promise.resolve()
-  const minha = antes.then(rodar, rodar)
-  filaDoRevelado.set(campanhaId, minha)
-  const soltar = () => {
-    if (filaDoRevelado.get(campanhaId) === minha) filaDoRevelado.delete(campanhaId)
-  }
-  minha.then(soltar, soltar)
-  return minha
-}
 
 /** Relê o disco e junta as mudanças por item antes de gravar: o que a outra janela revelou no meio não some. */
 async function juntarEGravarRevelado(campanhaId: string, mudancas: readonly MudancaDeRevelacao[], quando: string): Promise<Revelado> {
@@ -481,7 +464,7 @@ async function gravarRevelacoes(campanhaId: string, mudancas: readonly MudancaDe
   revelacoesEmVoo.set(campanhaId, (revelacoesEmVoo.get(campanhaId) ?? 0) + 1)
   try {
     await gravarQuemSeRevela(mudancas)
-    ultimoRevelado.set(campanhaId, await naVezDoRevelado(campanhaId, () => juntarEGravarRevelado(campanhaId, mudancas, quando)))
+    ultimoRevelado.set(campanhaId, await umaPorVezNoApp(`revelado:${campanhaId}`, () => juntarEGravarRevelado(campanhaId, mudancas, quando)))
     avisarMudanca({ o: 'revelado', campanhaId })
   } catch (erro) {
     falhasDoRevelado.set(campanhaId, motivo(erro))
@@ -539,6 +522,9 @@ function tempoNaTela(lido: DocumentoLido<Tempo>): TempoNaTela {
   }
 }
 
+/** Mudanças da linha do tempo a caminho do disco. */
+let temposEmVoo = 0
+
 /** Muda a linha do tempo na memória e grava na hora; se o disco recusar, a tela volta ao que está gravado. */
 async function mudarTempo(mudar: (tempo: Tempo) => Tempo): Promise<void> {
   const estado = usePreludio.getState()
@@ -548,12 +534,17 @@ async function mudarTempo(mudar: (tempo: Tempo) => Tempo): Promise<void> {
   if (novo === atual.tempo) return
   usePreludio.setState({ tempo: { ...atual, tempo: novo }, avisoDoTempo: null })
   const minha = geracao
-  const tarefa = gravarTempo(novo)
-    .then(() => avisarMudanca({ o: 'tempo' }))
+  temposEmVoo += 1
+  // Só a última da leva mexe na tela: no meio dela, o disco ainda não tem o que já se vê aqui.
+  const ehAUltima = () => (temposEmVoo -= 1) === 0 && minha === geracao
+  const tarefa = gravarTempoJunto(atual.tempo, novo)
+    .then((gravado) => {
+      if (ehAUltima()) usePreludio.setState({ tempo: { ...atual, tempo: gravado } })
+      avisarMudanca({ o: 'tempo' })
+    })
     .catch(async (erro: unknown) => {
-      const lido = await lerTempo()
-      if (minha !== geracao) return
-      usePreludio.setState({ tempo: tempoNaTela(lido), avisoDoTempo: `A linha do tempo não foi gravada (${motivo(erro)}). A tela voltou ao que está no disco.` })
+      if (ehAUltima()) usePreludio.setState({ tempo: tempoNaTela(await lerTempo()) })
+      if (minha === geracao) usePreludio.setState({ avisoDoTempo: `A linha do tempo não foi gravada (${motivo(erro)}). A tela voltou ao que está no disco.` })
     })
     .finally(() => {
       emVoo.delete(tarefa)
@@ -673,14 +664,12 @@ async function reler(mudanca: MudancaNoPreparo): Promise<void> {
   switch (mudanca.o) {
     case 'verbete': {
       const { id } = mudanca
-      // O que esta janela ainda não gravou vale mais que o disco.
+      // Ainda há mudança daqui para gravar: é ela que relê o disco e junta as duas.
       if (gravacaoPendente(id)) return
       const lido = await lerVerbete(id)
       if (!aindaValendo() || gravacaoPendente(id) || lido.estado !== 'ok' || lido.valor.id !== id) return
-      const verbetes = new Map(usePreludio.getState().verbetes)
-      verbetes.set(id, lido.valor)
-      citacoes.atualizar(lido.valor)
-      usePreludio.setState({ verbetes, versao: usePreludio.getState().versao + 1 })
+      lembrarDoDisco(lido.valor)
+      porNaMemoria(lido.valor)
       return
     }
     case 'revelado': {
@@ -696,7 +685,7 @@ async function reler(mudanca: MudancaNoPreparo): Promise<void> {
     }
     case 'tempo': {
       const lido = await lerTempo()
-      if (aindaValendo()) usePreludio.setState({ tempo: tempoNaTela(lido) })
+      if (aindaValendo() && temposEmVoo === 0) usePreludio.setState({ tempo: tempoNaTela(lido) })
       return
     }
     case 'ligacoes':
@@ -767,6 +756,8 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
         const pendente = naMemoria.get(id)
         if (pendente !== undefined && !soLeitura.has(id)) verbetes.set(id, pendente)
       }
+      esquecerODisco(sujos)
+      for (const verbete of verbetes.values()) if (!sujos.has(verbete.id)) lembrarDoDisco(verbete)
       citacoes = new IndiceDeCitacoes(verbetes.values())
       const revelados = new Map(
         await Promise.all(campanhas.map(async (campanha): Promise<[string, RevelacoesDaCampanha]> => [campanha.id, revelacoesDe(await lerRevelado(campanha.id))])),

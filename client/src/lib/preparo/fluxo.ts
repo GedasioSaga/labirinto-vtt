@@ -82,6 +82,14 @@ export function semSeta(fluxo: Fluxo, setaId: string): Fluxo {
   return { ...fluxo, setas: fluxo.setas.filter((seta) => seta.id !== setaId) }
 }
 
+/** Sem seta nem passo para caixa que não existe mais, e uma seta só de uma caixa a outra. Já inteiro, volta o mesmo objeto. */
+export function semPontaSolta(fluxo: Fluxo): Fluxo {
+  const existe = new Set(fluxo.caixas.map(({ id }) => id))
+  const setas = fluxo.setas.filter(({ id, de, para }) => existe.has(de) && existe.has(para) && fluxo.setas.find((outra) => outra.de === de && outra.para === para)?.id === id)
+  const caminho = fluxo.caminho.filter((id) => existe.has(id))
+  return setas.length === fluxo.setas.length && caminho.length === fluxo.caminho.length ? fluxo : { ...fluxo, setas, caminho }
+}
+
 // ─── No jogo ─────────────────────────────────────────────────────────────────
 
 /** O grupo passou por aqui: entra no fim do caminho. Já estando nele, sai (o clique errado). */

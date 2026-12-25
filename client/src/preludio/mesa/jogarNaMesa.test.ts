@@ -18,6 +18,7 @@ vi.mock('../../lib/preparo/disco', () => ({
   gravarIndiceDoPreparo: vi.fn(async (indice: IndiceDoPreparo) => {
     noDisco = structuredClone(indice)
   }),
+  lerVerbete: vi.fn(async () => ({ estado: 'novo' })),
   gravarVerbete: vi.fn(async () => undefined),
   listarNoPreparo: vi.fn(async () => []),
   lerTempo: vi.fn(async () => ({ estado: 'novo' })),
