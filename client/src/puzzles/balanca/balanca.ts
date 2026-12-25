@@ -53,8 +53,8 @@ export const NOME_DA_PECA: Readonly<Record<MaterialDaBalanca, { uma: string; var
 }
 
 /** O que já se sabe antes da primeira pesagem: a primeira linha do quadro. */
-export function pedidoDaBalanca(balanca: Pick<BalancaNaVista, 'modo' | 'material' | 'diferenca'> & { lugares: readonly unknown[] }): string {
-  if (balanca.modo === 'equilibrar') return 'Ponha pesos até os pratos igualarem.'
+export function pedidoDaBalanca(balanca: Pick<BalancaNaVista, 'modo' | 'material' | 'diferenca' | 'doisPratos'> & { lugares: readonly unknown[] }): string {
+  if (balanca.modo === 'equilibrar') return `Ponha pesos até os pratos igualarem.${balanca.doisPratos === true ? ' Eles também vão no prato da carga.' : ''}`
   const { varias, umaDas, falsa, pesada } = NOME_DA_PECA[balanca.material]
   const como = balanca.diferenca === 'leve' ? 'mais leve' : balanca.diferenca === 'pesada' ? `mais ${pesada}` : `${falsa}: mais leve ou mais ${pesada}`
   return `${umaDas} ${balanca.lugares.length} ${varias} é ${como}.`
@@ -62,6 +62,12 @@ export function pedidoDaBalanca(balanca: Pick<BalancaNaVista, 'modo' | 'material
 
 export function textoDasPesagens(n: number): string {
   return n === 1 ? '1 pesagem' : `${n} pesagens`
+}
+
+/** Por que a conta voltou ao zero, para o grupo inteiro: quem não puxou a alavanca só via o quadro se apagar. `null` = não voltou. */
+export function porQueRecomecou(ultima: BalancaNaVista['ultima']): string | null {
+  if (ultima?.fez === 'acabaram') return 'Acabaram as pesagens.'
+  return ultima?.fez === 'apontouErrada' ? 'Não era essa.' : null
 }
 
 // ------------------------------------------------------------------ o que cabe no limite

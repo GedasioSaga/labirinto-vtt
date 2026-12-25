@@ -24,8 +24,7 @@ import { tocarSomDasDeslizantes } from '../../puzzles/deslizantes/somDasDeslizan
 import { tocarSomDaSombra } from '../../puzzles/sombra/somDaSombra'
 import { tocarSomDosEspelhos } from '../../puzzles/espelhos/somDosEspelhos'
 import { tocarSomDosFios } from '../../puzzles/fios/somDosFios'
-import type { ControleDosInterruptores, DirecaoDaBolinha } from '../../puzzles/tipos'
-import { COMO_ACIONAR } from '../../puzzles/interruptores/interruptores'
+import type { DirecaoDaBolinha } from '../../puzzles/tipos'
 import { tocarSomDosInterruptores } from '../../puzzles/interruptores/somDosInterruptores'
 import { tocarSomDaCooperacao } from '../../puzzles/cooperacao/somDaCooperacao'
 import { tocarSomDoRelevo } from '../../puzzles/relevo/somDoRelevo'
@@ -36,6 +35,7 @@ import { IconeDoJogador } from '../IconeDoJogador'
 import { useArrastoDaPeca, type AlvoNoQuadro } from './arrastoDaPeca'
 import { CartaoDoDesfecho } from './CartaoDoDesfecho'
 import { inicialDoNome, MochilaDoPuzzle, vagasEmOrdem } from './MochilaDoPuzzle'
+import { notaDaMochila } from './notaDaMochila'
 import { assentar, brilhar, movimentoReduzido, pedestalDeEstalo, piscar, sacudir, tremer, voarAte } from './movimento'
 import {
   avisoDoErro,
@@ -43,10 +43,6 @@ import {
   ENCAIXE_VAZIO,
   estadoDoPuzzle,
   FAIXA_DO_TESTE,
-  NOTA_DA_MISTURA,
-  NOTA_DA_RECEITA,
-  NOTA_DAS_CAMADAS,
-  NOTA_DAS_PECAS_DO_TESTE,
   textoDaDevolucao,
   textoDoErro,
   TITULO_DAS_PECAS_DO_TESTE,
@@ -95,40 +91,6 @@ const SUSPENSE_DA_TROCA_MS = 400
 const VOLTA_DA_AGULHA_MS = 380
 
 type AlvoTocado = { tipo: 'encaixe'; id: string } | { tipo: 'bandeja' } | { tipo: 'pedestal' } | { tipo: 'controle' } | { tipo: 'mistura'; destino: string } | { tipo: 'mesa' }
-
-/** O aviso da mochila num puzzle de combinação sem troca de peso (v2). */
-const NOTA_DA_COMBINACAO = 'Este puzzle não usa peças: é uma combinação.'
-/** O aviso da mochila nas peças giratórias (o medalhão não leva peça). */
-const NOTA_DAS_GIRATORIAS = 'Este puzzle não usa peças: gire os anéis do medalhão.'
-/** O aviso da mochila nos interruptores: o verbo segue o controle do painel (29/11). */
-function notaDosInterruptores(controle: ControleDosInterruptores): string {
-  return `Este puzzle não usa peças: ${COMO_ACIONAR[controle]} do painel.`
-}
-/** O aviso da mochila com o fusível do painel fora (29/11). */
-const NOTA_DO_FUSIVEL_DO_PAINEL = 'Achou o fusível de rosca? Toque nele e depois na caixa tracejada ao lado do painel, ou arraste-o até lá.'
-/** O aviso da mochila nas peças deslizantes (as peças são as do tabuleiro). */
-const NOTA_DAS_DESLIZANTES = 'Este puzzle não usa a mochila: deslize as peças do tabuleiro.'
-/** O aviso da mochila no tabuleiro com a peça que falta fora do quadro: ela vai da mochila para a casa vazia. */
-const NOTA_DA_PECA_QUE_FALTA = 'Achou a peça que falta? Toque nela e depois na casa vazia do tabuleiro, ou arraste-a até lá.'
-/** O aviso da mochila na sombra projetada (os recortes são os da bancada). */
-const NOTA_DA_SOMBRA = 'Este puzzle não usa a mochila: gire e corra os recortes da bancada.'
-/** O aviso da mochila no labirinto da bolinha (só a caixa se mexe). */
-const NOTA_DA_BOLINHA = 'Este puzzle não usa a mochila: incline a caixa para a bolinha rolar.'
-/** O aviso da mochila nos espelhos (as peças são as da grade). */
-const NOTA_DOS_ESPELHOS = 'Este puzzle não usa a mochila: gire os espelhos até a luz chegar aos olhos.'
-/** O aviso da mochila na grade com o espelho que falta fora (29/11): ele vai da mochila para a casa tracejada. */
-const NOTA_DO_ESPELHO_QUE_FALTA = 'Achou o espelho que falta? Toque nele e depois na casa tracejada da grade, ou arraste-o até lá.'
-/** O aviso da mochila na caixa de música (só os pinos do tambor). */
-const NOTA_DA_CAIXA_DE_MUSICA = 'Este puzzle não usa a mochila: ponha e tire os pinos do tambor.'
-const NOTA_DOS_OLHARES = 'Este puzzle não usa a mochila: cada pessoa vê uma parte da pista, e o grupo acha a tecla conversando.'
-const NOTA_DA_BALANCA = 'Este puzzle não usa a mochila: arraste ou toque nas peças para pôr nos pratos, e solte a alavanca para pesar.'
-const NOTA_DO_XADREZ = 'Este puzzle não usa a mochila: jogue com as peças brancas no tabuleiro.'
-const NOTA_DAS_ESTATUAS = 'Este puzzle não usa a mochila: empurre as estátuas até as marcas do chão.'
-/** O aviso da mochila nos fios (as peças são as do painel). */
-const NOTA_DOS_FIOS = 'Este puzzle não usa a mochila: ligue os fios do painel.'
-/** O aviso da mochila no painel com o fusível que falta fora (29/11): ele vai da mochila para o soquete vazio. */
-const NOTA_DO_FUSIVEL_QUE_FALTA = 'Achou o fusível que falta? Toque nele e depois no soquete tracejado do painel, ou arraste-o até lá.'
-const NOTA_DA_COOPERACAO = 'Este puzzle não usa peças: acione o seu ponto junto com quem está nos outros.'
 
 export function TelaDoPuzzle({ raiz, ...props }: PropsDaTelaDoPuzzle) {
   return createPortal(<Tela {...props} />, raiz ?? document.body)
@@ -688,6 +650,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
 
   const titulo = vista.titulo.trim() !== '' ? vista.titulo : TITULO_SEM_NOME
   const estado = estadoDoPuzzle(vista, ehTeste)
+  const nota = notaDaMochila(vista, ehTeste)
   return (
     <div ref={raiz} className={ehTeste ? 'tpz tpz--teste' : 'tpz'} data-saindo={saindo || undefined} role="dialog" aria-modal="true" aria-labelledby={idDoTitulo}>
       {teste !== undefined && (
@@ -799,7 +762,8 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
           novas={novas}
           pv={ehTeste ? null : pv}
           titulo={ehTeste ? TITULO_DAS_PECAS_DO_TESTE : undefined}
-          nota={vista.balanca !== undefined ? NOTA_DA_BALANCA : vista.olhares !== undefined ? NOTA_DOS_OLHARES : vista.xadrez !== undefined ? NOTA_DO_XADREZ : vista.estatuas !== undefined ? NOTA_DAS_ESTATUAS : vista.caixaDeMusica !== undefined ? NOTA_DA_CAIXA_DE_MUSICA : vista.fios !== undefined ? (vista.fios.pecaQueFalta !== undefined ? NOTA_DO_FUSIVEL_QUE_FALTA : NOTA_DOS_FIOS) : vista.espelhos !== undefined ? (vista.espelhos.pecaQueFalta !== undefined ? NOTA_DO_ESPELHO_QUE_FALTA : NOTA_DOS_ESPELHOS) : vista.bolinha !== undefined ? NOTA_DA_BOLINHA : vista.sombra !== undefined ? NOTA_DA_SOMBRA : vista.deslizantes !== undefined ? (vista.deslizantes.pecaFora === true ? NOTA_DA_PECA_QUE_FALTA : NOTA_DAS_DESLIZANTES) :vista.camadas !== undefined ? NOTA_DAS_CAMADAS :vista.mistura !== undefined ? (vista.mistura.modo === 'receita' ? NOTA_DA_RECEITA : NOTA_DA_MISTURA) : vista.giratorias !== undefined ? NOTA_DAS_GIRATORIAS : vista.interruptores !== undefined ? (vista.interruptores.pecaQueFalta !== undefined && !vista.interruptores.pecaQueFalta.posta ? NOTA_DO_FUSIVEL_DO_PAINEL : notaDosInterruptores(vista.interruptores.controle)) : vista.cooperacao !== undefined ? NOTA_DA_COOPERACAO : vista.combinacao !== undefined && vista.troca === null ? NOTA_DA_COMBINACAO : ehTeste ? NOTA_DAS_PECAS_DO_TESTE : undefined}
+          nota={nota.texto}
+          usaMochila={nota.usaMochila}
           onEscolher={escolher}
           onApertar={arrasto.aoApertar}
         />

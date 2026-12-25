@@ -6,17 +6,11 @@
 import { ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
 import { comoAcionarNoComeco } from '../../puzzles/interruptores/interruptores'
 import { comoFalar } from '../../puzzles/olhares/olhares'
-import { textoDasPesagens } from '../../puzzles/balanca/balanca'
+import { porQueRecomecou, textoDasPesagens } from '../../puzzles/balanca/balanca'
 import { TEXTO_DO_CASTIGO_PADRAO } from '../../puzzles/padroes'
 import { TEXTO_DA_RECUSA } from '../../puzzles/tipos'
 import type { AoErrarNaMistura, ControleDosInterruptores, VistaDoPuzzle } from '../../puzzles/tipos'
 import type { CastigoNaTela, ErroNaTela } from './tipos'
-
-/** O aviso da mochila na mistura: na receita, os itens vão aos frascos; nos outros modos, a bancada não leva nada. */
-export const NOTA_DA_RECEITA = 'Toque num item e depois no frasco onde ele vai. A pia devolve o que estiver dentro.'
-export const NOTA_DA_MISTURA = 'Este puzzle não usa peças: despeje de um recipiente no outro.'
-/** O aviso da mochila nas camadas: as lâminas vão para a mesa de luz. */
-export const NOTA_DAS_CAMADAS = 'Arraste a lâmina até a mesa de luz, ou toque nela e depois na mesa. Na mesa, tocar num pedaço da figura escolhe a lâmina dele.'
 
 /** O tom do aviso: o neutro, o perigo (recusa, dano) e o latão (barulho, ganho). */
 export type TomDoAviso = 'neutro' | 'perigo' | 'latao'
@@ -49,6 +43,8 @@ export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolv
     if (vista.resolvido) return { destaque: teste ? 'Resolvido no teste.' : 'Resolvido.', resto: balanca.modo === 'falsa' ? ' Era essa.' : ' Os pratos igualaram.' }
     if (balanca.limite === 0) return { destaque: textoDasPesagens(balanca.feitas), resto: balanca.feitas === 1 ? ' feita.' : ' feitas.' }
     const faltam = Math.max(0, balanca.limite - balanca.feitas)
+    const recomecou = porQueRecomecou(balanca.ultima)
+    if (recomecou !== null) return { destaque: recomecou, resto: ` A conta recomeçou: ${textoDasPesagens(faltam)}.` }
     if (faltam === 0) return { destaque: 'Sem pesagens.', resto: balanca.modo === 'falsa' ? ' Agora é dizer qual é.' : '' }
     return { destaque: textoDasPesagens(faltam), resto: ' ainda.' }
   }

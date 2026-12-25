@@ -10,6 +10,7 @@ import type { LeverDoorOption } from '../../../lib/lever'
 import { castigoPadrao, puzzleAbrePorta, TEXTO_DO_CASTIGO_PADRAO } from '../../../puzzles/padroes'
 import { DOCUMENTOS_DO_DESFECHO_MAX, PV_DO_CASTIGO_MAX, TEXTO_DO_CASTIGO_MAX, TEXTO_DO_PUZZLE_MAX, type CastigoDoPuzzle, type DesfechoDoPuzzle, type TipoDeCastigo } from '../../../puzzles/tipos'
 import { BIBLIOTECA_DE_DOCUMENTOS_VAZIA, DOCUMENTO_APAGADO_DA_BIBLIOTECA, EscolhaDeDocumento, tituloNaBiblioteca, useBibliotecaDeDocumentos } from '../../documentos/EscolhaDeDocumento'
+import { quandoCastiga } from '../quandoCastiga'
 import { EscolhaDeItem, NumeroDoCampo, Secao, type PropsDaSecao } from './comum'
 import '../../livro/conteudoDoObjeto.css'
 
@@ -251,7 +252,6 @@ function castigoCom(castigo: CastigoDoPuzzle, mudanca: { texto?: string; pv?: nu
 export function SecaoCastigo({ puzzle, mudar }: PropsDaSecao) {
   const { castigo } = puzzle
   const mudarCastigo = (mudanca: { texto?: string; pv?: number }, chave: string) => mudar((atual) => ({ ...atual, castigo: castigoCom(atual.castigo, mudanca) }), chave)
-  const soNaTroca = puzzle.regra !== 'ordem'
   return (
     <Secao titulo="Se errar">
       <CampoSeg nomeAcessivel="Castigo ao errar" forma="grade" opcoes={CASTIGOS} valor={castigo.tipo} onChange={(tipo) => tipo !== castigo.tipo && mudar({ ...puzzle, castigo: castigoPadrao(tipo) })} />
@@ -271,13 +271,7 @@ export function SecaoCastigo({ puzzle, mudar }: PropsDaSecao) {
           onChange={(texto) => mudarCastigo({ texto }, 'castigo:texto')}
         />
       )}
-      <p className="pze-nota">
-        {soNaTroca
-          ? puzzle.troca === null
-            ? 'No Encaixe a peça errada nem entra, então o castigo só vale na Ordem certa e na troca de peso.'
-            : 'No Encaixe a peça errada nem entra: o castigo vale quando o peso da bandeja erra.'
-          : 'Vale a cada tentativa errada.'}
-      </p>
+      <p className="pze-nota">{quandoCastiga(puzzle)}</p>
     </Secao>
   )
 }
