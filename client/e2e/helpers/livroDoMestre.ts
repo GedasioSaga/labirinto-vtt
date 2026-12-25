@@ -9,7 +9,7 @@ import type { Locator, Page } from '@playwright/test'
  * provam.
  */
 
-export type PaginaDoLivro = 'Ficha' | 'Cena' | 'Aventura' | 'Acervo'
+export type PaginaDoLivro = 'Ficha' | 'Cena' | 'Aventura' | 'Acervo' | 'Jogos'
 
 /** O livro inteiro: lombada, topo e a página aberta. */
 export function livroDoMestre(page: Page): Locator {

@@ -62,7 +62,7 @@ const NO_DISCO = {
 } as const
 const OLEO = { itemId: 'item-do-mestre-oleo', nome: 'Óleo de baleia', imagem: `midia:${NO_DISCO.oleo.id}` }
 
-const doMaterial = (material: 'tabua' | 'lona' | 'corda') => ({ itemId: itemDoMaterial(material), nome: materialPronto(material, 1).nome, imagem: `midia:${NO_DISCO[material].id}`, descricao: DESCRICAO_DO_MATERIAL[material], categoria: CATEGORIA_DA_PECA_DE_PUZZLE, preco: null, empilhavel: true as const })
+const doMaterial = (material: 'tabua' | 'lona' | 'corda') => ({ itemId: itemDoMaterial(material), nome: materialPronto(material, 1).nome, imagem: `midia:${NO_DISCO[material].id}`, descricao: DESCRICAO_DO_MATERIAL[material], categoria: CATEGORIA_DA_PECA_DE_PUZZLE, empilhavel: true as const })
 
 /** `melhorar`: um barco no mapa para ligar ao puzzle, e a Ana com o material da vela maior. */
 function mapa(melhorar: boolean): MapData {
@@ -141,7 +141,7 @@ async function comDesenho(lugar: Locator, porQue: string): Promise<string> {
 async function mesaComMidia(mestre: Page) {
   return midiaDeMentira(
     mestre,
-    Object.values(NO_DISCO).map(({ id, arquivo }) => ({ id, bytes: [...readFileSync(arquivo)] })),
+    Object.values(NO_DISCO).map(({ id, arquivo }) => ({ id, bytes: Array.from(atob(readFileSync(arquivo).toString('base64')), (letra) => letra.charCodeAt(0)) })),
   )
 }
 
