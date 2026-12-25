@@ -1,0 +1,19 @@
+/* ONDE O GRUPO ESTÁ E O QUE VEM AGORA (CaminhoDoGrupo.tsx): cabe na coluna do fluxo e na página estreita do Livro do mestre. */
+.fx-jogo { display: flex; flex-direction: column; gap: var(--lb-space-4); }
+.fx-no-livro__cabeca { display: flex; align-items: center; justify-content: space-between; gap: var(--lb-space-2); }
+.fx-jogo .pr-quieto { margin: 0; }
+.fx-jogo__agora { display: flex; flex-direction: column; align-items: flex-start; gap: var(--lb-space-2); padding: var(--lb-space-3); border: 1px solid var(--lb-color-brass); border-radius: var(--lb-radius-md); background: var(--lb-color-brass-soft); }
+.fx-jogo__agora > .pr-hoje { align-self: stretch; }
+.fx-jogo__titulo { margin: 0 0 var(--lb-space-2); font: 500 var(--lb-font-size-md)/1.3 var(--lb-font-sans); color: var(--lb-color-parchment-dim); }
+.fx-jogo__seguintes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--lb-space-3); }
+.fx-jogo__seguintes > li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--lb-space-2); padding: 0 0 var(--lb-space-3); border-bottom: 1px solid var(--lb-gr-filete); }
+.fx-jogo__seguintes > li:last-child { padding-bottom: 0; border-bottom: 0; }
+.fx-jogo__se { margin: 0; font-size: var(--lb-font-size-md); line-height: 1.35; color: var(--lb-color-brass-bright); overflow-wrap: anywhere; }
+.fx-jogo__caixa { display: flex; align-items: flex-start; gap: var(--lb-space-2); min-width: 0; }
+.fx-jogo__caixa > div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.fx-jogo__caixa small { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.fx-jogo__caixa .fx-icone { width: 18px; height: 18px; margin-top: 2px; color: var(--fx-cor, var(--lb-color-parchment-dim)); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.fx-jogo__nome { padding: 0; border: 0; background: none; color: var(--lb-color-parchment); font: 500 var(--lb-font-size-md)/1.35 var(--lb-font-sans); text-align: left; overflow-wrap: anywhere; }
+button.fx-jogo__nome { cursor: pointer; }
+button.fx-jogo__nome:focus-visible { outline: 2px solid var(--lb-color-brass); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { button.fx-jogo__nome:hover { color: var(--lb-color-brass-bright); } }

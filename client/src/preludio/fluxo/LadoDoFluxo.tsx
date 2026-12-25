@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { ROTULO_DA_CAIXA, TIPOS_DE_CAIXA, type TipoDeCaixa } from '../../lib/preparo/fluxo'
 import { IconeDaCaixa } from './icones'
 
-/** O LADO DA FOLHA, sem nada escolhido: as cinco caixas (clique ou arraste) e as teclas. */
+/** O LADO DA FOLHA, sem nada escolhido: as cinco caixas (clique ou arraste), o que o grupo joga e as teclas. */
 
 export const MIME_DA_CAIXA = 'application/x-labirinto-caixa-do-fluxo'
 
@@ -28,15 +28,17 @@ const TECLAS: readonly (readonly [string, string])[] = [
 
 interface LadoDoFluxoProps {
   editavel: boolean
+  /** O grupo já passou por alguma caixa: o jogo vem antes das caixas de pôr na folha. */
+  jogando: boolean
   aoCriar: (tipo: TipoDeCaixa) => void
   aoArrastar: (tipo: TipoDeCaixa | null) => void
   children?: ReactNode
 }
 
-export function LadoDoFluxo({ editavel, aoCriar, aoArrastar, children }: LadoDoFluxoProps) {
+export function LadoDoFluxo({ editavel, jogando, aoCriar, aoArrastar, children }: LadoDoFluxoProps) {
   return (
     <>
-      {children}
+      {jogando && children}
       {editavel && (
         <section className="fx-bloco" aria-labelledby="fx-por-na-folha">
           <h3 id="fx-por-na-folha" className="pr-trilho__titulo">
@@ -67,6 +69,7 @@ export function LadoDoFluxo({ editavel, aoCriar, aoArrastar, children }: LadoDoF
           </ul>
         </section>
       )}
+      {!jogando && children}
       <details className="fx-teclas">
         <summary>Teclas da folha</summary>
         <dl>

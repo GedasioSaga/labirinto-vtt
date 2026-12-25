@@ -1,6 +1,7 @@
 import { memo, useEffect, useId, useMemo, useState } from 'react'
 import { TituloDaPagina } from '../../components/livro/FolhaDoLivro'
 import { formaDe } from '../../lib/preparo/enciclopedia'
+import { fluxoDaSessao } from '../../lib/preparo/fluxo'
 import { comAsMarcadas, sessaoDoMapa } from '../../lib/preparo/sessaoDoMapa'
 import { paginasDaSessao, sessoesEmOrdem, type AlvoNaMesa } from '../../lib/preparo/sessoes'
 import type { Campanha, LigaCena, Verbete } from '../../lib/preparo/tipos'
@@ -9,6 +10,7 @@ import { useAdventureStore } from '../../stores/adventureStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useToastStore } from '../../stores/toastStore'
 import { usePreludio } from '../estado/preludio'
+import { CaminhoDoGrupo } from '../fluxo/CaminhoDoGrupo'
 import { abrirOPreludioEmJanela, type FocoNoPreludio } from '../janela/portaDaJanela'
 import { abrirFichaNaCena } from '../mesa/irParaAMesa'
 import { useCatalogoDaMesa, useChaveDoMapaNaMemoria, useEstadoDoLink } from '../mesa/catalogo'
@@ -90,6 +92,24 @@ function CenaNoLivro({ cena, aoAbrirNaMesa }: { cena: LigaCena; aoAbrirNaMesa: A
         Ir
       </button>
     </li>
+  )
+}
+
+/** O fluxo da sessão no jogo: a caixa em que o grupo está e a próxima. Marcar aqui acende o caminho na folha do Prelúdio. */
+function FluxoNoLivro({ sessao, campanhaId, aoAbrirNaMesa }: { sessao: Verbete; campanhaId: string | null; aoAbrirNaMesa: AbrirNaMesa }) {
+  const titulo = useId()
+  return (
+    <section className="pr-roteiro__bloco" aria-labelledby={titulo}>
+      <div className="fx-no-livro__cabeca">
+        <h3 id={titulo} className="pr-trilho__titulo">
+          Fluxo
+        </h3>
+        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" title="Abre o Prelúdio na folha do fluxo desta sessão" onClick={() => abrirOPreludioEmJanela({ verbeteId: sessao.id, aba: 'fluxo' }, { abrirNaMesa: aoAbrirNaMesa, avisar })}>
+          Ver a folha
+        </button>
+      </div>
+      <CaminhoDoGrupo sessao={sessao} campanhaId={campanhaId} aoAbrirCena={(cena) => void aoAbrirNaMesa(cena)} />
+    </section>
   )
 }
 
@@ -176,6 +196,8 @@ function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo
     <div className="pr-roteiro">
       <EscolhaDaSessaoDoMapa sessoes={sessoes} sessao={sessao} porque={porque} sumiu={sumiu} emJogo={emJogo} chaveDoMapa={chaveDoMapa} rotuloDe={rotuloDe} aoEscolher={setEscolhida} />
       <AbrirOPreludio foco={{ verbeteId: sessao.id, aba: 'quadro' }} aoAbrirNaMesa={aoAbrirNaMesa} />
+
+      {fluxoDaSessao(sessao).caixas.length > 0 && <FluxoNoLivro sessao={sessao} campanhaId={campanhaId} aoAbrirNaMesa={aoAbrirNaMesa} />}
 
       <div className="pr-roteiro__bloco">
         <RevelarHoje key={sessao.id} sessao={sessao} editavel={false} tituloId={tituloDoRevelar} campanha={campanha} />

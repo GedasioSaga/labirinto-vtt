@@ -1,4 +1,4 @@
-import { comCaixaMudada, ROTULO_DA_CAIXA, TIPOS_DE_CAIXA, type NoJogo } from '../../lib/preparo/fluxo'
+import { alternarPasso, comCaixaMudada, ROTULO_DA_CAIXA, TIPOS_DE_CAIXA, type NoJogo } from '../../lib/preparo/fluxo'
 import type { CaixaDoFluxo, Fluxo, Verbete } from '../../lib/preparo/tipos'
 import { CabecaDoPainel } from './CabecaDoPainel'
 import { IconeDaCaixa } from './icones'
@@ -22,8 +22,9 @@ export interface PainelDaCaixaProps {
 }
 
 /** UMA CAIXA ESCOLHIDA: o tipo, para onde ela leva e o que se faz com ela. O nome se escreve na própria caixa. */
-export function PainelDaCaixa({ sessao, caixa, fluxo, nomes, editavel, mudar, aoFechar, aoRenomear, aoEscolherSeta, aoCriarDepois, aoLigar, aoApagar }: PainelDaCaixaProps) {
+export function PainelDaCaixa({ sessao, caixa, fluxo, nomes, jogo, editavel, mudar, aoFechar, aoRenomear, aoEscolherSeta, aoCriarDepois, aoLigar, aoApagar }: PainelDaCaixaProps) {
   const nomeDe = (id: string) => nomes.get(id)?.nome || SEM_NOME
+  const passou = jogo.passos.has(caixa.id)
   const saidas = fluxo.setas.filter((seta) => seta.de === caixa.id)
   return (
     <>
@@ -43,6 +44,11 @@ export function PainelDaCaixa({ sessao, caixa, fluxo, nomes, editavel, mudar, ao
               </button>
             ))}
           </div>
+        )}
+        {(editavel || passou) && (
+          <label className="fx-passou" title="P">
+            <input type="checkbox" checked={passou} disabled={!editavel} onChange={() => mudar((atual) => alternarPasso(atual, caixa.id))} />O grupo passou por aqui
+          </label>
         )}
       </section>
       <LigacoesDaCaixa sessao={sessao} caixa={caixa} editavel={editavel} mudar={mudar} />

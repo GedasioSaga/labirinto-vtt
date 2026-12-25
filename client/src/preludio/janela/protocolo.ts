@@ -57,7 +57,7 @@ export type MudancaNoPreparo =
   /** O índice (preparo.json): campanhas e a sessão em jogo (P2). */
   | { readonly o: 'indice' }
 
-export type AbaDoVerbete = 'roteiro' | 'quadro'
+export type AbaDoVerbete = 'roteiro' | 'quadro' | 'fluxo'
 
 /** O que está em jogo na mesa agora (a faixa "Mesa" do Prelúdio). */
 export interface EstadoDaMesa {
@@ -412,7 +412,7 @@ export function lerRecadoDaMesa(dado: unknown, sessao: string): RecadoDaMesa | n
       return numeroValido(dado.n) ? { ...envelope, tipo: 'pong', n: dado.n } : null
     case 'abrir-verbete': {
       if (!idDoPreparoValido(dado.verbeteId)) return null
-      const aba = dado.aba === 'roteiro' || dado.aba === 'quadro' ? dado.aba : dado.aba === null ? null : undefined
+      const aba = dado.aba === 'roteiro' || dado.aba === 'quadro' || dado.aba === 'fluxo' ? dado.aba : dado.aba === null ? null : undefined
       const secaoId = dado.secaoId === null ? null : idDentroDoVerbete(dado.secaoId) ? dado.secaoId : undefined
       return aba === undefined || secaoId === undefined ? null : { ...envelope, tipo: 'abrir-verbete', verbeteId: dado.verbeteId, aba, secaoId }
     }

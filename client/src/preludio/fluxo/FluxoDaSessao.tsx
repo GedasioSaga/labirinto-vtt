@@ -5,9 +5,12 @@ import type { Ponto } from '../../lib/preparo/posicoesDaTeia'
 import type { CaixaDoFluxo, Verbete } from '../../lib/preparo/tipos'
 import { AvisoDaLista, type Aviso } from '../enciclopedia/pastas/partesDaLista'
 import { andarNoHistorico, fluxoAgora, mudarFluxo, useDesfazerDoFluxo } from '../estado/fluxo'
+import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
 import type { Vista } from '../parede/controleDaVista'
+import { useCampanhaDaRevelacao } from '../revelar/Revelar'
 import { ID_DO_PAINEL_DA_SESSAO, idDaAba } from '../sessoes/AbasDaSessao'
 import type { ComoFechou } from './CaixaNaFolha'
+import { CaminhoDoGrupo } from './CaminhoDoGrupo'
 import { exemploDeFluxo } from './exemplo'
 import { FluxoVazio } from './FluxoVazio'
 import { FolhaDoFluxo, type PortaDaFolha } from './FolhaDoFluxo'
@@ -47,6 +50,7 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
   const jogo = useMemo(() => noJogo(fluxo), [fluxo])
   const nomes = useNomesDasCaixas(fluxo.caixas)
   const pode = useDesfazerDoFluxo(sessaoId, fluxo)
+  const { campanhaId } = useCampanhaDaRevelacao(sessao)
   const porta = useRef<PortaDaFolha>(null)
   const [escolha, setEscolha] = useState<Escolha>(NADA)
   const [editando, setEditando] = useState<string | null>(null)
@@ -296,7 +300,22 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
                 }}
               />
             ) : (
-              <LadoDoFluxo editavel={editavel} aoCriar={(tipo) => criarSolta(tipo, null)} aoArrastar={setArrastado} />
+              <LadoDoFluxo editavel={editavel} jogando={jogo.passos.size > 0} aoCriar={(tipo) => criarSolta(tipo, null)} aoArrastar={setArrastado}>
+                <section className="fx-bloco" aria-labelledby="fx-no-jogo">
+                  <h3 id="fx-no-jogo" className="pr-trilho__titulo">
+                    Durante o jogo
+                  </h3>
+                  <CaminhoDoGrupo
+                    sessao={sessao}
+                    campanhaId={campanhaId}
+                    aoAbrirCena={(cena) => void abrirNaMesaPeloPreludio(cena)}
+                    aoIrACaixa={(id) => {
+                      escolherCaixa(id)
+                      setParaFocar(id)
+                    }}
+                  />
+                </section>
+              </LadoDoFluxo>
             )}
           </aside>
         )}
