@@ -1,8 +1,8 @@
-/** AS MELHORIAS DO BARCO NA MÃO DO MESTRE (25/12/2026): dá para tirar uma por uma, com o puzzle, sem ele e depois de virar Reparar. */
+/** AS MELHORIAS DO BARCO NA MÃO DO MESTRE (25/12/2026): dá para tirar sem o puzzle, apagar pergunta, e o número novo vale no barco. */
 import { act, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { barco, cais, EFEITOS } from '../../puzzles/barco/cais.fixture'
+import { barco, cais, EFEITOS, GRADE } from '../../puzzles/barco/cais.fixture'
 import { ligarOBarco, porNoBarco } from '../../puzzles/barco/noMapa'
 import type { PatchDoDesafio } from '../../lib/desafios'
 import { useMapStore } from '../../stores/mapStore'
@@ -16,6 +16,8 @@ const cheio = () => {
   return EFEITOS.reduce((map, { id }) => porNoBarco(map, 'd1', id), ligarOBarco(folgado, 'd1', 'barco'))
 }
 const mapa = () => useMapStore.getState().map
+const casas = () => barco(mapa())?.melhorias?.find(({ id }) => id === 'velaMaior')?.casas
+const luz = () => mapa().lights.map(({ radius }) => radius / GRADE)
 
 let caixa: HTMLElement
 let raiz: ReturnType<typeof createRoot>
@@ -59,5 +61,15 @@ describe('As melhorias do barco na mão do mestre', () => {
     clicar('Tirar do barco: Lanterna de proa')
     expect([barco(mapa()), mapa().lights]).toEqual([{ lugares: LIVRES, passageiros: ['ana', 'bia'] }, []])
     expect(caixa.textContent, 'sem melhoria, a ficha não fala nisso').toBe('')
+  })
+
+  it('o número mudado no puzzle vale no barco na hora, num Ctrl+Z só, sem derrubar ninguém; o desligado sai', () => {
+    const loja = useMapStore.getState()
+    loja.updateDesafio('d1', puzzleCom((lista) => lista.map((m) => (m.id === 'figura' ? m : { ...m, valor: m.valor + 1 }))))
+    expect([casas(), barco(mapa())?.lugares, barco(mapa())?.passageiros, luz()]).toEqual([3, LIVRES + 6, ['ana', 'bia'], [5]])
+    loja.undo()
+    expect([casas(), barco(mapa())?.lugares, luz()], 'um passo do desfazer').toEqual([2, LIVRES + 5, [4]])
+    loja.updateDesafio('d1', puzzleCom((lista) => lista.filter(({ id }) => id !== 'velaMaior').map((m) => (m.id === 'lanterna' ? { ...m, efeito: false } : m))))
+    expect([casas(), barco(mapa())?.lugares, luz()]).toEqual([undefined, LIVRES + 5, []])
   })
 })

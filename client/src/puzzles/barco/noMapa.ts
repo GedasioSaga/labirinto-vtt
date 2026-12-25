@@ -1,7 +1,7 @@
 import type { Light, MapData, Token } from '../../types/map'
 import type { MelhoriaDoVeiculo } from '../../types/mapa/fichas'
-import { comMelhorias, VEHICLE_SEATS_MAX, vehicleOf } from '../../lib/vehicle'
-import { barcoDoPuzzle, barcoNoProgresso, EFEITO_DA_MELHORIA, obraNoProgresso } from './barco'
+import { comMelhorias, VEHICLE_SEATS_MAX, VEHICLE_SEATS_MIN, vehicleOf } from '../../lib/vehicle'
+import { barcoDoPuzzle, barcoNoProgresso, EFEITO_DA_MELHORIA, obraNoProgresso, soNoDesenho } from './barco'
 import { MELHORIAS_DO_BARCO, type MelhoriaDoBarco, type MelhoriaDoPuzzle } from '../tipos'
 
 /**
@@ -68,8 +68,7 @@ export function porNoBarco(map: MapData, desafioId: string, id: MelhoriaDoBarco)
   const antes = veiculo.melhorias ?? []
   if (efeito === 'casas') return comMelhorias(map, alvo.token.id, veiculo.lugares, [...antes, { id, de: desafioId, casas: melhoria.valor }])
   if (efeito !== 'lugares') return map
-  // O teto é o do veículo: guarda-se o que coube, para tirar a conta certa.
-  const coube = Math.min(melhoria.valor, VEHICLE_SEATS_MAX - veiculo.lugares)
+  const coube = quantoCabe(melhoria.valor, veiculo.lugares)
   return comMelhorias(map, alvo.token.id, veiculo.lugares + coube, [...antes, { id, de: desafioId, lugares: coube }])
 }
 
@@ -117,6 +116,40 @@ export function tirarDaFicha(map: MapData, tokenId: string, { id, de: desafioId 
   if (veiculo === null) return map
   const somada = (veiculo.melhorias ?? []).find(daMelhoria(desafioId, id))
   return comMelhorias(map, token.id, veiculo.lugares - (somada?.lugares ?? 0), (veiculo.melhorias ?? []).filter((outra) => outra !== somada))
+}
+
+/** O que esta melhoria soma num barco com `semEla` lugares: o teto é o do veículo, e guarda-se o que coube, para tirar a conta certa. */
+const quantoCabe = (valor: number, semEla: number): number => Math.min(valor, VEHICLE_SEATS_MAX - semEla)
+
+/** A melhoria que já está no barco passa a valer o número novo, de uma vez: quem está a bordo só desce se o barco ficar menor. */
+function comOValorNovo(map: MapData, tokenId: string, desafioId: string, { id, valor }: MelhoriaDoPuzzle): MapData {
+  if (EFEITO_DA_MELHORIA[id] === 'luz') {
+    const radius = Math.max(RAIO_MINIMO_DA_LUZ, valor) * map.grid
+    const daqui = ehALanterna(tokenId, desafioId)
+    return map.lights.some((luz) => daqui(luz) && luz.radius !== radius) ? { ...map, lights: map.lights.map((luz) => (daqui(luz) ? { ...luz, radius } : luz)) } : map
+  }
+  const token = map.tokens.find((outro) => outro.id === tokenId)
+  const veiculo = token === undefined ? null : vehicleOf(token)
+  const somada = veiculo?.melhorias?.find(daMelhoria(desafioId, id))
+  if (veiculo === null || somada === undefined) return map
+  const semEla = Math.max(VEHICLE_SEATS_MIN, veiculo.lugares - (somada.lugares ?? 0))
+  const nova = EFEITO_DA_MELHORIA[id] === 'casas' ? { casas: valor } : { lugares: quantoCabe(valor, semEla) }
+  if (nova.casas === somada.casas && nova.lugares === somada.lugares) return map
+  return comMelhorias(map, tokenId, semEla + (nova.lugares ?? 0), (veiculo.melhorias ?? []).map((outra) => (outra === somada ? { id, de: desafioId, ...nova } : outra)))
+}
+
+/**
+ * O BARCO DIZ O MESMO QUE O PAINEL: salvo o puzzle, a melhoria que já está no barco passa a valer o número de agora, e a que
+ * o mestre desligou ou tirou da lista sai dele. O puzzle que deixou de ser o Melhorar não mexe em nada aqui: a tela pergunta.
+ */
+export function comBarcoEmDia(map: MapData, desafioId: string): MapData {
+  const alvo = doPuzzle(map, desafioId)
+  if (alvo === null || alvo.token === null) return map
+  const { id: tokenId } = alvo.token
+  return melhoriasDoPuzzleNoBarco(map, desafioId).reduce((atual, { id }) => {
+    const agora = alvo.barco.melhorias.find((outra) => outra.id === id)
+    return agora === undefined || soNoDesenho(agora) ? tirarDoBarco(atual, desafioId, id) : comOValorNovo(atual, tokenId, desafioId, agora)
+  }, map)
 }
 
 const prontas = (map: MapData, desafioId: string): MelhoriaDoBarco[] => {

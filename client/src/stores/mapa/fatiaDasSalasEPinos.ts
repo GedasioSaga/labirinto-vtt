@@ -1,6 +1,7 @@
 /** Fatia da store do mapa: o que a sala guarda (nome, teto, cômodo, perigos, gatilhos, escuro, esteira), os pinos, os desafios, os papéis e as zonas ocultas. */
 import * as perigo from '../../lib/perigo'
 import { adicionarDesafio, atualizarDesafio, removerDesafio } from '../../lib/desafios'
+import { comBarcoEmDia } from '../../puzzles/barco/noMapa'
 import { paintRevealBrush as paintRevealBrushOnMap } from '../../lib/concealBrush'
 import * as mapFactory from '../../lib/mapFactory'
 import { amarrarAoEstado as amarrarNoMapa } from '../../lib/estadoDoMundo'
@@ -198,7 +199,8 @@ export function criarFatiaDasSalasEPinos(ctx: ContextoDaStore) {
       if (atualizarDesafio(get().map, id, patch) === get().map) return
       // Digitar o nome é UM passo do desfazer, como o nome do pino.
       const soONome = Object.keys(patch).length === 1 && 'nome' in patch
-      withHistory((map) => atualizarDesafio(map, id, patch), chave ?? (soONome ? `desafio-nome:${id}` : undefined))
+      // O número mudado no puzzle do barco vale no barco no mesmo passo do desfazer.
+      withHistory((map) => comBarcoEmDia(atualizarDesafio(map, id, patch), id), chave ?? (soONome ? `desafio-nome:${id}` : undefined))
     },
     mudarDesafioLive: (id, patch) => {
       const proximo = atualizarDesafio(get().map, id, patch)
