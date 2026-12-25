@@ -10,7 +10,7 @@ import type { TipoDeCasa, UsoDoComodo } from '../../regras/interior/planta/progr
 import type { PlantaTirada, RecusaDaPlantaNaCasa } from '../../stores/mapa/plantaNaCasa'
 import type { TipoParado } from '../../regras/interior/planta/tipoDaCasa'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
-import type { MotivoDoBotao } from './plantasDaCasa'
+import type { FaltouNaPlanta, MotivoDoBotao } from './plantasDaCasa'
 import { NOME_DA_EPOCA, NOME_DO_PADRAO } from './rotulosDoInterior'
 
 // Os nomes exatos que a jornada (`e2e/planta-jornada.spec.ts`) clica: não mude sem ela.
@@ -72,10 +72,16 @@ export function textoDoTipoParado(tipo: TipoDeCasa, parado: TipoParado): string 
   if (parado.motivo === 'epocaERiqueza') return `${nome}: só no ${NOME_DA_EPOCA[parado.so]}, ${naRiqueza(parado.riquezas)}.`
   return `${nome}: só em casa de até ${parado.ate} quadrados.`
 }
+const SEGUNDO_QUARTO = 'segundo quarto'
+const listaDoQueFaltou = (faltaram: readonly FaltouNaPlanta[]): string => {
+  const comodos = listaDosComodos(faltaram.filter((f): f is UsoDoComodo => f !== 'segundoQuarto'))
+  if (!faltaram.includes('segundoQuarto')) return comodos
+  return comodos.length === 0 ? SEGUNDO_QUARTO : `${comodos}, ${SEGUNDO_QUARTO}`
+}
 /** "Ficou sem: sala de jantar" no cartão da planta. */
-export const textoDoQueNaoCoube = (usos: readonly UsoDoComodo[]): string => `Ficou sem: ${listaDosComodos(usos)}`
+export const textoDoQueNaoCoube = (faltaram: readonly FaltouNaPlanta[]): string => `Ficou sem: ${listaDoQueFaltou(faltaram)}`
 /** O que falta em todas as plantas, uma vez só, acima dos cartões. */
-export const textoDoQueNaoCoubeEmNenhuma = (usos: readonly UsoDoComodo[]): string => `Em todas estas plantas, a casa ficou sem: ${listaDosComodos(usos)}.`
+export const textoDoQueNaoCoubeEmNenhuma = (faltaram: readonly FaltouNaPlanta[]): string => `Em todas estas plantas, a casa ficou sem: ${listaDoQueFaltou(faltaram)}.`
 /** O clique numa planta que saiu da tela antes de ela ir ao mapa. */
 export const PLANTAS_TROCARAM = 'As plantas mudaram enquanto você clicava. Clique na que quer usar.'
 
