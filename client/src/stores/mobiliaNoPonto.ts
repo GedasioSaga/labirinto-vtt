@@ -94,7 +94,7 @@ export function porMuroDeFogoNoTraco(pontos: readonly { x: number; y: number }[]
 /** O mesmo para o que estiver escolhido: o fio esticado encaixa os cantos nos postes perto e os vira para ele (`lib/mobilia/fio.ts`). */
 export function porObjetoTracado(tipo: TipoMobilia, pontos: readonly { x: number; y: number }[], novoId: () => string = () => crypto.randomUUID()): ResultadoDoMuroDeFogo {
   const store = useMapStore.getState()
-  const { map } = store
+  const { map, pisoAtivo } = store
   if (isLayerLocked(map.lockedLayers, CAMADA_DO_MOVEL)) {
     avisarCamadaTravada(CAMADA_DO_MOVEL)
     return { kind: 'camada-travada' }
@@ -104,9 +104,11 @@ export function porObjetoTracado(tipo: TipoMobilia, pontos: readonly { x: number
     return { kind: 'camada-oculta' }
   }
   const esticado = jeitoDoFio(tipo) === 'esticado'
+  // Só o piso em edição: o poste do térreo não está na tela de quem traça no 2º.
+  const { props: doPiso } = mapaDoPiso(map, pisoAtivo)
   // Os postes viram antes: o encaixe segue a travessa já cruzada com o fio.
-  const giros = esticado ? girosDosPostes(pontos, map.props, map.grid) : new Map<string, number>()
-  const muro = muroDoTraco(esticado ? encaixarNosPostes(pontos, comGiros(map.props, giros), map.grid) : pontos, map.grid)
+  const giros = esticado ? girosDosPostes(pontos, doPiso, map.grid) : new Map<string, number>()
+  const muro = muroDoTraco(esticado ? encaixarNosPostes(pontos, comGiros(doPiso, giros), map.grid) : pontos, map.grid)
   if (muro === null) return { kind: 'curto' }
   const movel: Prop = { ...criarMovel(tipo, { x: muro.x, y: muro.y }, map.grid, novoId()), width: muro.width, height: muro.height, tracado: muro.tracado }
   if (giros.size > 0) store.addFio(movel, giros)

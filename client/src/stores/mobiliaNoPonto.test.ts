@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useMapStore } from './mapStore'
-import { encostarTochaNaParede, porMovelNoPonto } from './mobiliaNoPonto'
+import { encostarTochaNaParede, porMovelNoPonto, porObjetoTracado } from './mobiliaNoPonto'
+import { criarMovel } from '../lib/mobilia'
 import { TOCHA_DE_PAREDE } from '../lib/mobilia/fogoDeCasa'
 import { useToastStore } from './toastStore'
 import type { Prop, Region, Wall } from '../types/map'
@@ -212,5 +213,23 @@ describe('Tocha de parede: só prende onde a chapa cabe inteira (caça 12/11, P2
 
     const curta = [parede('toco', 0, 2 * MEIA_CHAPA - 1)]
     expect(encostarTochaNaParede(tocha(5, 112), { walls: curta, regions: [], floor: [], grid: GRADE })).toBeNull()
+  })
+})
+
+describe('Fio esticado e os postes', () => {
+  const perto = (x: number, y: number) => [expect.closeTo(x, 1), expect.closeTo(y, 1)]
+
+  it('traçado no 2º piso, o fio não gira nem encaixa no poste do térreo que está embaixo, e encaixa no do 2º', () => {
+    const [terreo, deCima] = [criarMovel('posteDeFio', { x: 400, y: 400 }, GRADE, 'terreo'), { ...criarMovel('posteDeFio', { x: 700, y: 400 }, GRADE, 'de-cima'), piso: 1 }]
+    useMapStore.setState({ map: { ...useMapStore.getState().map, props: [terreo, deCima] }, pisoAtivo: 1 })
+
+    porObjetoTracado('fioEsticado', [{ x: 400, y: 400 }, { x: 710, y: 410 }], ID_FIXO)
+
+    const { props } = useMapStore.getState().map
+    expect(props.map((p) => [p.id, p.rotation ?? 0, p.piso ?? 0])).toEqual([['terreo', 0, 0], ['de-cima', 90, 1], ['movel-1', 0, 1]])
+    // A ponta do térreo fica no clique (sem encaixe); a do 2º piso, na travessa do poste, a 0,13 casa do meio dele.
+    const [fio] = props.filter((p) => p.id === 'movel-1')
+    const pontas = (fio?.tracado ?? []).map((q) => [fio.x + (q.x - 0.5) * fio.width, fio.y + (q.y - 0.5) * fio.height])
+    expect(pontas).toEqual([perto(400, 400), perto(706.5, 400)])
   })
 })
