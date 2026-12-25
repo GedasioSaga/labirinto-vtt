@@ -257,6 +257,7 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
             {escolhida !== undefined ? (
               <PainelDaCaixa
                 key={escolhida.id}
+                sessao={sessao}
                 caixa={escolhida}
                 fluxo={fluxo}
                 nomes={nomes}

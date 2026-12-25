@@ -9,7 +9,7 @@ import type { Fluxo } from './tipos'
 
 export const TAMANHO_DA_CAIXA = { w: 216, h: 88 } as const
 /** De uma caixa à vizinha: de lado cabe o ar; para baixo cabe a seta com o que está escrito nela. */
-export const PASSO_DO_FLUXO = { x: TAMANHO_DA_CAIXA.w + 44, y: TAMANHO_DA_CAIXA.h + 78 } as const
+export const PASSO_DO_FLUXO = { x: TAMANHO_DA_CAIXA.w + 44, y: TAMANHO_DA_CAIXA.h + 96 } as const
 /** Ar entre duas histórias que não se ligam. */
 const ENTRE_GRUPOS = 90
 const VOLTAS = 6

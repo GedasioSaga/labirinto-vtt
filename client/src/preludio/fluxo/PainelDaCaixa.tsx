@@ -1,10 +1,12 @@
 import { comCaixaMudada, ROTULO_DA_CAIXA, TIPOS_DE_CAIXA, type NoJogo } from '../../lib/preparo/fluxo'
-import type { CaixaDoFluxo, Fluxo } from '../../lib/preparo/tipos'
+import type { CaixaDoFluxo, Fluxo, Verbete } from '../../lib/preparo/tipos'
 import { CabecaDoPainel } from './CabecaDoPainel'
 import { IconeDaCaixa } from './icones'
+import { LigacoesDaCaixa } from './LigacoesDaCaixa'
 import { SEM_NOME, type NomesDasCaixas } from './nomesDasCaixas'
 
 export interface PainelDaCaixaProps {
+  sessao: Verbete
   caixa: CaixaDoFluxo
   fluxo: Fluxo
   nomes: NomesDasCaixas
@@ -20,7 +22,7 @@ export interface PainelDaCaixaProps {
 }
 
 /** UMA CAIXA ESCOLHIDA: o tipo, para onde ela leva e o que se faz com ela. O nome se escreve na própria caixa. */
-export function PainelDaCaixa({ caixa, fluxo, nomes, editavel, mudar, aoFechar, aoRenomear, aoEscolherSeta, aoCriarDepois, aoLigar, aoApagar }: PainelDaCaixaProps) {
+export function PainelDaCaixa({ sessao, caixa, fluxo, nomes, editavel, mudar, aoFechar, aoRenomear, aoEscolherSeta, aoCriarDepois, aoLigar, aoApagar }: PainelDaCaixaProps) {
   const nomeDe = (id: string) => nomes.get(id)?.nome || SEM_NOME
   const saidas = fluxo.setas.filter((seta) => seta.de === caixa.id)
   return (
@@ -43,6 +45,7 @@ export function PainelDaCaixa({ caixa, fluxo, nomes, editavel, mudar, aoFechar, 
           </div>
         )}
       </section>
+      <LigacoesDaCaixa sessao={sessao} caixa={caixa} editavel={editavel} mudar={mudar} />
       {caixa.tipo !== 'fim' && (
         <section className="fx-bloco" aria-labelledby="fx-daqui">
           <h3 id="fx-daqui" className="pr-trilho__titulo">
