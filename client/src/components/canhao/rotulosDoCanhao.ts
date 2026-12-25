@@ -1,3 +1,6 @@
+import type { PorqueLargou, RecusaDoCanhao } from '../../tipos/rede'
+import type { RecusaDaMira } from '../../regras/canhao'
+
 /**
  * Os textos do CANHÃO QUE ATIRA (ideia 18), num lugar só, com as palavras do protótipo aprovado
  * (`docs/design/imersao/canhao/`). A ficha do objeto, a barra do canhão pego e a carta do tiro leem daqui.
@@ -25,6 +28,42 @@ export const VOLTAR_AO_PADRAO = 'Voltar ao padrão'
 
 export const GUIA_DA_MIRA = 'Pare o mouse, sem apertar. Quando a mira fechar, clique para atirar.'
 export const GUIA_DO_JATO = 'O jato segue a mira. Clique para soltar o fogo.'
+export const GUIA_DO_TECLADO = 'As setas movem a mira, com Shift andam mais. Espaço atira. Esc larga.'
+export const ATIRAR = 'Atirar'
+
+/** O que o leitor de tela diz da mira movida pelas setas. */
+export function leituraDaMira(distancia: number, recusa: RecusaDaMira | null): string {
+  return recusa === null ? `Mira a ${casas(distancia)}` : `${recusa}. A mira parou a ${casas(distancia)}`
+}
+
+/** Com quem está o canhão, na ficha do mestre. */
+export const comQuem = (nome: string) => `${nome} está neste canhão`
+export const TIRAR = 'Tirar'
+export const TIRAR_DO_CANHAO = (nome: string) => `Tirar ${nome} do canhão`
+
+/** O que a jogadora lê quando o mestre não deixa, ou quando o canhão se solta da mão dela. Nada fala do alvo. */
+const RECADOS: Readonly<Record<RecusaDoCanhao | PorqueLargou, string>> = {
+  indisponivel: 'Este canhão não pode ser usado agora.',
+  soMestre: 'Só o mestre usa este canhão.',
+  longe: 'Chegue mais perto do canhão.',
+  trancado: 'O canhão está trancado. Resolva o puzzle que está nele.',
+  emUso: 'Outra pessoa está usando este canhão.',
+  pausa: 'O jogo está em pausa.',
+  congelada: 'A sua ficha está presa no lugar.',
+  longeDemais: 'Longe demais para este canhão.',
+  pertoDemais: 'Perto demais para este canhão.',
+  naoVira: 'O canhão não vira tanto.',
+  recarga: 'O canhão ainda está recarregando.',
+  municao: 'Acabou a munição.',
+  naoESuaVez: 'Ainda não é a sua vez.',
+  andou: 'Você se afastou e largou o canhão.',
+  cena: 'Você saiu daqui e largou o canhão.',
+  mestre: 'O mestre tirou você do canhão.',
+  mudou: 'Este canhão parou de funcionar.',
+}
+export function recadoDoCanhao(porque: RecusaDoCanhao | PorqueLargou, faltaS?: number): string {
+  return faltaS === undefined ? RECADOS[porque] : `${RECADOS[porque]} Faltam ${Math.ceil(faltaS)} s.`
+}
 
 /** O que a jogadora lê junto da faixa do canhão inimigo, antes da queda (`regras.js:823` do protótipo). */
 export const VAI_CAIR_CORRA = 'Vai cair aqui. Corra!'

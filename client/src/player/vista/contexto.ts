@@ -78,6 +78,7 @@ type PropsSemPadrao =
   | 'onItemNoChaoOpen'
   | 'onObjetoAbrir'
   | 'onObjetoAcionar'
+  | 'onCanhaoTocar'
   | 'onMesaTocar'
   | 'onPinsChoose'
   | 'onRoomOpen'

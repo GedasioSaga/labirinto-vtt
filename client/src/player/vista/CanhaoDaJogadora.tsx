@@ -1,0 +1,88 @@
+import { useEffect, useMemo, useState } from 'react'
+import { BarraDoCanhao } from '../../components/canhao/BarraDoCanhao'
+import { PalcoDoCanhao } from '../../components/canhao/PalcoDoCanhao'
+import * as R from '../../components/canhao/rotulosDoCanhao'
+import { useMiraDoCanhao, type PecaNaMao, type TiroPedido } from '../../components/canhao/useMiraDoCanhao'
+import { bocaDoCanhao, encostadaNoCanhao, frenteDaPeca, resolverCanhao, type CanhaoResolvido } from '../../regras/canhao'
+import type { MapData, Prop } from '../../types/map'
+import type { AvisoDoCanhao, CanhaoDaPagina } from '../conexao/canhaoNaConexao'
+import type { PlayerConnection } from '../playerConnection'
+
+/**
+ * O CANHÃO NA MÃO DA JOGADORA (25/12/2026): encostada no canhão do grupo, o "Pegar o canhão"; com ele na mão, a MESMA mira
+ * do mestre (`useMiraDoCanhao`), a barra e o tiro. Aqui ninguém decide: o pedido vai ao mestre, e a recusa diz por quê.
+ * A mira é só o desenho do alcance do canhão, por cima do mapa que ela já tem: não mostra nada que ela não vê.
+ */
+const SELETOR_DO_MAPA = 'canvas[data-camera]'
+const RECADO_NA_TELA_MS = 4500
+const SEM_TIROS: CanhaoDaPagina['tiros'] = []
+
+interface Props {
+  /** O mapa do recorte dela; `null` = ela olha outro andar. */
+  readonly map: MapData | null
+  readonly grid: number
+  readonly minhasFichas: readonly string[]
+  readonly canhao: CanhaoDaPagina | undefined
+  readonly connection: Pick<PlayerConnection, 'pegarCanhao' | 'atirarDoCanhao' | 'largarCanhao'>
+}
+
+/** O canhão do grupo encostado numa ficha dela; com dois, o mais perto. */
+function canhaoEncostado(map: MapData, minhas: readonly string[]): Prop | null {
+  const fichas = map.tokens.filter((t) => minhas.includes(t.id))
+  const perto = map.props.flatMap((p) => {
+    if (p.canhaoNaTela !== 'todos') return []
+    const longe = Math.min(...fichas.filter((t) => encostadaNoCanhao(p, t, map.grid)).map((t) => Math.hypot(t.x - p.x, t.y - p.y)))
+    return Number.isFinite(longe) ? [{ p, longe }] : []
+  })
+  return perto.sort((a, b) => a.longe - b.longe)[0]?.p ?? null
+}
+
+/** O recado some sozinho; cada `n` novo aparece de novo, mesmo com o mesmo texto. */
+function useRecado(aviso: AvisoDoCanhao | undefined): AvisoDoCanhao | null {
+  const [visto, setVisto] = useState(0)
+  useEffect(() => {
+    if (aviso === undefined) return undefined
+    const relogio = window.setTimeout(() => setVisto(aviso.n), RECADO_NA_TELA_MS)
+    return () => window.clearTimeout(relogio)
+  }, [aviso])
+  return aviso === undefined || aviso.n <= visto ? null : aviso
+}
+
+export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }: Props) {
+  const naMao = map === null ? undefined : canhao?.naMao
+  const modelo = naMao?.modelo
+  const alcance = naMao?.alcance
+  const resolvido = useMemo<CanhaoResolvido | null>(() => (modelo === undefined ? null : resolverCanhao({ modelo, lado: 'grupo', quem: 'todos', alcance })), [modelo, alcance])
+  const recado = useRecado(canhao?.aviso)
+  const encostado = useMemo(() => (map === null ? null : canhaoEncostado(map, minhasFichas)), [map, minhasFichas])
+
+  const lerPeca = (id: string): PecaNaMao | null => {
+    const p = map?.props.find((x) => x.id === id)
+    return p === undefined || resolvido === null ? null : { canhao: resolvido, origem: bocaDoCanhao(p), frente: frenteDaPeca(p) }
+  }
+  const aoAtirar = ({ ponto, firmeza }: TiroPedido) => {
+    connection.atirarDoCanhao(ponto.x, ponto.y, firmeza)
+    return null
+  }
+  const largar = () => connection.largarCanhao()
+  const { miraRef, atirar, leitura } = useMiraDoCanhao({
+    peca: naMao?.peca ?? null, seletorDoMapa: SELETOR_DO_MAPA, grid, pegadoEm: naMao?.desde ?? 0, lerPeca, aoAtirar, aoLargar: largar, tempo: naMao,
+  })
+  const tiros = canhao?.tiros ?? SEM_TIROS
+  const noPalco = useMemo(() => tiros.map((t) => ({ ...t, inicio: t.recebidoEm })), [tiros])
+
+  return (
+    <>
+      <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={noPalco} grid={grid} miraRef={miraRef} />
+      <div className="lb-canhao-dela">
+        {naMao !== undefined && resolvido !== null && <BarraDoCanhao key={naMao.peca} nome={resolvido.nome} forma={resolvido.forma} leitura={leitura} onAtirar={atirar} onLargar={largar} />}
+        {naMao === undefined && encostado !== null && (
+          <button type="button" className="lb-btn lb-btn--primary lb-canhao-dela__pegar" onClick={() => connection.pegarCanhao(encostado.id)}>
+            {R.PEGAR}
+          </button>
+        )}
+        <div role="status">{recado !== null && <p key={recado.n} className="lb-canhao-dela__recado">{R.recadoDoCanhao(recado.porque, recado.faltaS)}</p>}</div>
+      </div>
+    </>
+  )
+}

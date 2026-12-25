@@ -15,6 +15,7 @@ import { withoutAttachment } from '../lightAttachment'
 import { lerRitmoDaLuz } from '../ritmoDaLuz'
 import { lerFormaDaLuz } from '../luzViva'
 import { videoParaJogador } from '../videoDoObjeto'
+import { marcaDoCanhao } from '../../regras/canhao'
 import { alturaLida } from '../../regras/sombra/leitura'
 import { idOpaco } from './idOpaco'
 
@@ -298,6 +299,9 @@ export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap
   // Com um puzzle por resolver em cima, o cofre e o baú ainda não se abrem (`regras/puzzleNaTampa.ts`).
   const abrivel = abrivelNoMapa(prop, trancados)
   if (abrivel !== undefined) forPlayer.abrivel = abrivel
+  // CANHÃO (25/12): só se ela o pega. A especialidade e o alcance vão a quem pegou; o lado, o dano e o inimigo, a ninguém.
+  const canhao = marcaDoCanhao(prop, trancados)
+  if (canhao !== undefined) forPlayer.canhaoNaTela = canhao
   // ESTÁTUAS NO MAPA (01/12): só "esta anda" (e se puxa), da estátua que ele já vê; nada das marcas nem da porta.
   const anda = andam.get(prop.id)
   if (anda !== undefined) forPlayer.empurravel = anda

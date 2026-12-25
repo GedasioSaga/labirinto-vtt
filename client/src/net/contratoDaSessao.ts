@@ -461,6 +461,8 @@ export interface HostSession {
   abalo(origem: AbaloOrigem, textos: AbaloTextos, vizinhas: readonly string[], source: HostMapSource): AbaloResult
   /** CANHÃO QUE ATIRA (ideia 18, `sessao/canhaoNaSessao.ts`): o tiro a cada jogadora da cena, cortado pela luz dela. */
   tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult
+  /** O mestre tira a jogadora do canhão `peca`; livre, nada acontece. */
+  tirarDoCanhao(peca: string): HostResult
   /**
    * SOM PELA PORTA (ideia 7, `sessao/somPelaPortaNaSessao.ts`): a lista do que cada jogadora ouve, só a quem mudou.
    * `videoFalhou`: o vídeo do YouTube não tocou na tela dela, e a vez vai a outro que ela ouça.

@@ -546,6 +546,8 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
         embrulhar: (aoRodar) => (rodada) => (daGeracaoAtual() ? aoRodar(rodada) : s.ponte?.notifyMapChanged()),
       }),
       furtividade: s.furtividade.acoes,
+      // O CANHÃO no teste: o tiro sai só nesta janela, sem carta e sem tomar o canhão da mesa.
+      canhao: { mestreEstaCom: () => false, mudouQuemUsa: () => undefined, tiroDaJogadora: () => undefined },
       // A ficha pode já estar em outro lugar no teste (geração nova depois de "Trocar ficha").
       loadTable: () => mesaSemente(codigo, nome, ficha.id, s.camada.aplicarNoMundo(deps.getWorld()), semente),
       loadExploration: () => exploradoSemente(nome, cenas),

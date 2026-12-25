@@ -187,6 +187,16 @@ export function criarToquesNaTela(
     return null
   }
 
+  /** CANHÃO DO GRUPO (25/12/2026): só o que veio marcado no recorte; o inimigo e o desligado são um objeto comum. */
+  function canhaoAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
+    const { map, onCanhaoTocar: tocar } = latestRef.current
+    if (tocar === undefined) return null
+    const point = scene.world.toLocal({ x: screenX, y: screenY })
+    if (naFolhagem(point)) return null
+    const sob = visibleProps(map.props, map.hiddenLayers).filter((p) => p.canhaoNaTela !== undefined && distanciaAoObjeto(p, point) <= DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
+    return sob[sob.length - 1]?.id ?? null
+  }
+
   /**
    * JOGOS DE MESA: a mesa de jogo sob o dedo (a de cima vence). Sem folga: só
    * DENTRO do tampo, para o toque perto da porta continuar sendo da porta.
@@ -263,6 +273,7 @@ export function criarToquesNaTela(
       itemNoChaoAtScreen(scene, screenX, screenY) !== null ||
       objetoAbrivelAtScreen(scene, screenX, screenY) !== null ||
       objetoAcionavelAtScreen(scene, screenX, screenY) !== null ||
+      canhaoAtScreen(scene, screenX, screenY) !== null ||
       mesaDeJogoAtScreen(scene, screenX, screenY) !== null ||
       tapTargetAtScreen(scene, screenX, screenY).kind !== 'map' ||
       roomTextAtScreen(scene, screenX, screenY) !== null
@@ -271,6 +282,6 @@ export function criarToquesNaTela(
 
   return {
     tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen, papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen,
-    fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
+    fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
   }
 }

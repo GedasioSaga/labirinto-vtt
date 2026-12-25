@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { TiroNaTela } from '../lib/canhao/desenhoDoTiro'
+import type { QuemNoCanhao } from '../net/canhaoNoHost'
 
 /**
  * O CANHÃO DA SESSÃO DO MESTRE (ideia 18): qual canhão está na mão dele, os tiros que o palco desenha e as cartas dos
@@ -32,6 +33,12 @@ interface EstadoDoCanhao {
   pegadoEm: number
   tiros: TiroNaTela[]
   cartas: CartaDoTiro[]
+  /** As jogadoras em cada canhão agora, ditas pela sessão. */
+  quemUsa: readonly QuemNoCanhao[]
+  mudouQuemUsa: (quem: readonly QuemNoCanhao[]) => void
+  /** Tira a jogadora do canhão. Quem liga à ponte é o `doApp/canhaoNoEditor.tsx`. */
+  tirar: (peca: string) => void
+  /** O canhão que está com uma jogadora não vem para a mão do mestre: ele a tira primeiro. */
   pegar: (id: string) => void
   largar: () => void
   lancar: (tiro: TiroNaTela) => void
@@ -45,7 +52,10 @@ export const useCanhaoStore = create<EstadoDoCanhao>((set) => ({
   pegadoEm: 0,
   tiros: [],
   cartas: [],
-  pegar: (id) => set({ pegado: id, pegadoEm: performance.now() }),
+  quemUsa: [],
+  mudouQuemUsa: (quem) => set({ quemUsa: quem }),
+  tirar: () => undefined,
+  pegar: (id) => set((s) => (s.quemUsa.some((q) => q.peca === id) ? s : { pegado: id, pegadoEm: performance.now() })),
   largar: () => set({ pegado: null }),
   lancar: (tiro) => set((s) => ({ tiros: [...s.tiros, tiro].slice(-TIROS_MAX) })),
   abrirCarta: (carta) => set((s) => ({ cartas: [carta, ...s.cartas.filter((c) => c.id !== carta.id)].slice(0, CARTAS_MAX) })),

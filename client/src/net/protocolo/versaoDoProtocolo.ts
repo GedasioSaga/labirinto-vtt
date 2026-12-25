@@ -405,5 +405,10 @@
  * da ficha dela: `pd` (até onde joga e a espera), `la` (a lanterna apagada ou acesa) e `t` (qual ficha); ausente = o botão
  * não aparece. Jogador -> mestre: `furtiva.pedra` e `furtiva.lanterna`. Mestre -> jogador, só a quem jogou:
  * `furtiva.pedraFoi` e `furtiva.pedraNao`. Página antiga ignora; o mestre antigo não manda os campos, e a nova não pede.
+ *
+ * 25/12/2026 (a jogadora no canhão, `protocoloDoCanhao.ts`), tudo aditivo. Campo novo na peça do recorte:
+ * `canhaoNaTela` (só o canhão do grupo ligado); ausente = um objeto comum. Jogador -> mestre: `canhao.pegar`,
+ * `canhao.atirar` e `canhao.largar`. Mestre -> jogador, só a quem usa: `canhao.naMao`, `canhao.nao`, `canhao.foi` e
+ * `canhao.largou`. Página antiga ignora; o mestre antigo não manda a marca, e a nova não oferece o canhão.
  */
 export const PROTOCOL_VERSION = 1

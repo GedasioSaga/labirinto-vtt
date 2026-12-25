@@ -32,14 +32,14 @@ export interface PalcoDosGestos {
 export function ligarGestosNoPalco(
   ctx: Pick<ContextoDaVista, 'latestRef' | 'direitoNaFichaRef'>,
   deps: Pick<ReturnType<typeof criarMedidaERotulos>, 'syncMeasure' | 'syncTokenDrag' | 'preverArrasto' | 'applyMeasureEvent'> &
-    Pick<ReturnType<typeof criarToquesNaTela>, 'tapTargetAtScreen' | 'pinAtScreen' | 'markAtScreen' | 'papelAtScreen' | 'papelNaTela' | 'otherTokenAtScreen' | 'fichaDaMiraAtScreen' | 'itemNoChaoAtScreen' | 'objetoAbrivelAtScreen' | 'objetoAcionavelAtScreen' | 'mesaDeJogoAtScreen' | 'pinsAtScreen' | 'roomTextAtScreen' | 'toqueAcionaria'> &
+    Pick<ReturnType<typeof criarToquesNaTela>, 'tapTargetAtScreen' | 'pinAtScreen' | 'markAtScreen' | 'papelAtScreen' | 'papelNaTela' | 'otherTokenAtScreen' | 'fichaDaMiraAtScreen' | 'itemNoChaoAtScreen' | 'objetoAbrivelAtScreen' | 'objetoAcionavelAtScreen' | 'canhaoAtScreen' | 'mesaDeJogoAtScreen' | 'pinsAtScreen' | 'roomTextAtScreen' | 'toqueAcionaria'> &
     Pick<ReturnType<typeof criarGestos>, 'endOwnLaser' | 'recenterOnDrop'>,
   palco: PalcoDosGestos,
 ) {
   const { latestRef, direitoNaFichaRef } = ctx
   const {
     syncMeasure, syncTokenDrag, preverArrasto, applyMeasureEvent, tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen,
-    papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, mesaDeJogoAtScreen,
+    papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, mesaDeJogoAtScreen,
     pinsAtScreen, roomTextAtScreen, toqueAcionaria, endOwnLaser, recenterOnDrop,
   } = deps
   const {
@@ -373,6 +373,11 @@ export function ligarGestosNoPalco(
       const objetoAcionavel = objetoAcionavelAtScreen(scene, drag.startX, drag.startY)
       if (objetoAcionavel !== null) {
         latestRef.current.onObjetoAcionar?.(objetoAcionavel)
+        return
+      }
+      const canhao = canhaoAtScreen(scene, drag.startX, drag.startY)
+      if (canhao !== null) {
+        latestRef.current.onCanhaoTocar?.(canhao)
         return
       }
       // JOGOS DE MESA (F6): a mesa de jogo, depois do baú e antes da porta.

@@ -478,6 +478,13 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, validTravel,
   })
 
+  // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro cortado pela luz de cada jogadora, e a jogadora que pega, atira e larga.
+  const { metodosDoCanhao, handleCanhao, comOsCanhoes, maosPorJogador, esvaziarCanhoes } = criarCanhaoNaSessao({
+    byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals, now, randomId, inPausedScene, objetoNaTela, reply,
+    acoes: () => options.canhao, nomeDe: (playerId) => players.get(playerId)?.name ?? '',
+  })
+  porJogador.registrar('conexao', maosPorJogador)
+
   // AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): a lista decide o toque do jogador, com a trava por acionável (sessao/automacaoNaSessao.ts).
   const { tocarNaLista } = criarAutomacaoNaSessao({ now, estadosDoMundo: () => options.getEstadosDoMundo?.() ?? [] })
 
@@ -704,7 +711,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
     handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
-    handleJogoDeMesa, handleTokenJeito, handleFurtividade, telaAoAvisar, handleSussurro,
+    handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro,
   })
 
   // RESPOSTAS DO MESTRE NA SESSÃO (sessao/respostasDoMestreNaSessao.ts).
@@ -785,8 +792,6 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     },
   })
 
-  // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro do mestre cortado pela luz de cada jogadora.
-  const { metodosDoCanhao } = criarCanhaoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals })
   // O MUNDO QUE MUDA (sessao/recadosDoMundoNaSessao.ts): o recado de quem viu ou ouviu a mudança, e o Desfazer que o recolhe.
   const { metodosDosRecadosDoMundo } = criarRecadosDoMundoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, randomId, now, secretReveals })
   // SOM PELA PORTA (sessao/somPelaPortaNaSessao.ts): o som das salas que cada jogadora ouve, abafado pela porta.
@@ -854,6 +859,11 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ...nevoaDoGrupo.metodosDaNevoaDoGrupo,
 
     ...metodosDaDifusao,
+    broadcast: (source, partes) => comOsCanhoes(metodosDaDifusao.broadcast(source, partes), source),
+    closeRoom() {
+      esvaziarCanhoes()
+      return metodosDosJogadores.closeRoom()
+    },
 
     ...metodosDosAvisos,
 

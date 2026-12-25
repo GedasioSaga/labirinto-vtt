@@ -104,6 +104,88 @@
   font-size: var(--lb-font-size-sm);
 }
 
+.lb-canhao-barra:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.lb-canhao-barra__texto {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+  min-width: 0;
+}
+
+.lb-canhao-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Na ficha do objeto: a jogadora que está no canhão, com o Tirar ao lado. */
+.lb-canhao-ficha__quem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lb-space-2);
+}
+
+/* A tela da jogadora: o "Pegar o canhão" e o recado, no alto do mapa. */
+.lb-canhao-dela {
+  position: absolute;
+  top: calc(var(--lb-space-3) + 56px);
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: var(--lb-space-2);
+  width: min(560px, calc(100% - 2 * var(--lb-space-3)));
+  pointer-events: none;
+}
+
+.lb-canhao-dela > * {
+  pointer-events: auto;
+}
+
+.lb-canhao-dela__pegar {
+  box-shadow: var(--lb-shadow-float);
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.lb-canhao-dela__pegar:active {
+  transform: scale(0.97);
+}
+
+.lb-canhao-dela__recado {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--lb-radius-md);
+  border: 1px solid var(--lb-gr-filete-latao);
+  background: rgb(19, 19, 23);
+  box-shadow: var(--lb-shadow-float);
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-canhao-dela__pegar {
+    transition: opacity 160ms ease;
+
+    @starting-style {
+      transform: none;
+    }
+  }
+}
+
 .lb-canhao-barra__nome {
   color: var(--lb-color-brass-bright);
   white-space: nowrap;

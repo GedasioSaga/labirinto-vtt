@@ -14,6 +14,7 @@ import type { PeriodoLido } from '../../lib/periodo'
 import type { CorpoNaTela } from '../../regras/corpoNaTela'
 import type { EstadoAgora } from '../../regras/automacao'
 import type { AcoesDaFurtividade } from '../protocoloDaFurtividade'
+import type { AcoesDoCanhao } from '../canhaoNoHost'
 import type { CatalogoDeJogosDeMesa } from '../jogoDeMesaNoHost'
 import type { PecaDoAcervo } from '../../puzzles/tipos'
 import type { Documento } from '../../documentos/tipos'
@@ -136,6 +137,8 @@ export interface HostSessionOptions {
   getEstadosDoMundo?: () => readonly EstadoAgora[]
   /** A PEDRA E A LANTERNA da jogadora (23/12/2026): quem guarda a furtividade viva. Ausente = os pedidos recusam. */
   furtividade?: AcoesDaFurtividade
+  /** A JOGADORA NO CANHÃO (25/12/2026): quem mostra e propõe o dano no app do mestre. Ausente = ela não pega canhão. */
+  canhao?: AcoesDoCanhao
   /**
    * A VISTA DO JOGADOR (`net/vistaDoPredioNoHost.ts`): monta a imagem do retrato de uma jogadora só com os andares
    * que ela conhece (a ponte passa `lib/vista/comporRetrato.ts`). Ausente = o retrato não sai.

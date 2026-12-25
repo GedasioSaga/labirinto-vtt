@@ -21,6 +21,7 @@ import { type LivroPedirMessage } from '../protocoloDoLivro'
 import type { DiceRolarMessage } from '../protocoloDosDados'
 import type { TokenJeitoMessage } from '../protocoloDoJeito'
 import type { FurtividadePlayerMessage } from '../protocoloDaFurtividade'
+import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
 import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
 
 // ROTA NA SESSÃO: cada mensagem do jogador, já validada, vai ao seu tratador.
@@ -110,6 +111,7 @@ export interface ContextoDaRota {
   handleJogoDeMesa: (clientId: string, msg: JogoDeMesaPlayerMessage, world: HostWorld) => HostResult
   handleTokenJeito: (clientId: string, msg: TokenJeitoMessage, world: HostWorld) => HostResult
   handleFurtividade: (clientId: string, msg: FurtividadePlayerMessage, world: HostWorld) => HostResult
+  handleCanhao: (clientId: string, msg: CanhaoPlayerMessage, world: HostWorld) => HostResult
   telaAoAvisar: (clientId: string, world: HostWorld) => HostResult
   handleSussurro: (clientId: string, msg: SussurroEnviarMessage) => HostResult
 }
@@ -127,7 +129,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
     handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
-    handleJogoDeMesa, handleTokenJeito, handleFurtividade, telaAoAvisar, handleSussurro,
+    handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro,
   } = ctx
 
   /** Cada mensagem já validada vai ao seu tratador. Quem chama roda protegido (`lib/fio/rotaProtegida.ts`): o erro vira aviso, sem rollback. */
@@ -179,6 +181,10 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'furtiva.pedra':
       case 'furtiva.lanterna':
         return handleFurtividade(clientId, msg, world)
+      case 'canhao.pegar':
+      case 'canhao.atirar':
+      case 'canhao.largar':
+        return handleCanhao(clientId, msg, world)
       case 'item.acender':
         return handleItemAcender(clientId, msg, world)
       case 'item.usar':

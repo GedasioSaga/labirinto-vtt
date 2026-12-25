@@ -11,10 +11,9 @@ import { FaixaTocarParaOuvir } from './FaixaTocarParaOuvir'
 import { pedeGzip } from '../net/pacoteComprimido'
 import type { PlayerConnection } from './playerConnection'
 import { PlayerView } from './PlayerView'
-import { PalcoDoCanhao } from '../components/canhao/PalcoDoCanhao'
+import { CanhaoDaJogadora } from './vista/CanhaoDaJogadora'
 import { fichasNoRetrato, VistaDoPredioNaTela } from './vista/VistaDoPredioNaTela'
 import { CampanhaDoJogador } from './pagina/CampanhaDoJogador'
-const SEM_TIROS: never[] = []
 import { PlayerMarkCard } from './PlayerMarkCard'
 import { isPointInsideMap } from '../lib/pointActions'
 import { PlayerErrorBoundary } from './ErrorBoundary'
@@ -91,15 +90,23 @@ export function Session(props: SessionProps) {
   const { settleMeasure, medidaMudou, mapObstacles } = medidaEConversa
   // A PEDRA (23/12/2026): a mira dela divide o toque do mapa com o Sinalizar; uma ferramenta por vez.
   const furtividade = state.avisosDaVida?.furtividade
-  const pedra = usarPedra(furtividade, state.pedra, connection, signalArmed || measureArmed || laserArmed || destinationArmed || noteArmed)
-  const alternarPedra = () => {
+  const comOCanhao = state.canhao?.naMao !== undefined
+  const pedra = usarPedra(furtividade, state.pedra, connection, comOCanhao || signalArmed || measureArmed || laserArmed || destinationArmed || noteArmed)
+  const desarmarFerramentas = useCallback(() => {
     setSignalArmed(false)
     setMeasureArmed(false)
     setLaserArmed(false)
     setDestinationArmed(false)
     setNoteArmed(false)
+  }, [setSignalArmed, setMeasureArmed, setLaserArmed, setDestinationArmed, setNoteArmed])
+  const alternarPedra = () => {
+    desarmarFerramentas()
     pedra.alternar()
   }
+  useEffect(() => {
+    // Pegou o canhão: o toque no mapa é da mira dele.
+    if (comOCanhao) desarmarFerramentas()
+  }, [comOCanhao, desarmarFerramentas])
 
   // VOLTO JÁ: fora da mesa, a tela é só o aviso e o "Voltar" — o mapa não fica
   // aberto no celular largado. Expulsão e sala encerrada passam na frente.
@@ -118,8 +125,8 @@ export function Session(props: SessionProps) {
       <PlayerErrorBoundary onReconnect={() => connection.reconnect()}>
         {/* BATALHA F2 (S8): o invólucro que treme. Absoluto e sem z-index: não muda a pilha nem o bloco das peças fixas do mapa. */}
         <div ref={mapaQueTreme} className="pp-mapa-tremor">
-        {/* CANHÃO QUE ATIRA (ideia 18): a bala, a queda e o tremor do que o mestre mandou, já cortado pela luz dela. */}
-        <PalcoDoCanhao seletorDoMapa="canvas[data-camera]" tiros={(state.canhao?.tiros ?? SEM_TIROS).map((t) => ({ ...t, inicio: t.recebidoEm }))} grid={state.map.grid} />
+        {/* CANHÃO QUE ATIRA (ideia 18): os tiros, já cortados pela luz dela, e o canhão que ela pega, mira e atira. */}
+        <CanhaoDaJogadora map={otherFloor === null ? state.map : null} grid={state.map.grid} minhasFichas={ownTokens} canhao={state.canhao} connection={connection} />
         {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e as aberturas, já cortados para ela. */}
         <VistaDoPredioNaTela vista={state.vistaDoPredio} fichas={fichasNoRetrato(state.map.tokens, ownTokens)} />
         {otherFloor !== null ? (
@@ -278,6 +285,7 @@ export function Session(props: SessionProps) {
             onItemNoChaoOpen={openItemNoChao}
             onObjetoAbrir={(propId) => connection.abrirObjeto(propId)}
             onObjetoAcionar={(propId) => connection.acionarObjeto(propId)}
+            onCanhaoTocar={(propId) => void connection.pegarCanhao(propId)}
             onMesaTocar={(propId) => connection.abrirMesaDeJogo(propId)}
             onPinsChoose={openPinChoice}
             onRoomOpen={(regionId) => connection.openRoomText(regionId)}

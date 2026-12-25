@@ -4,7 +4,7 @@
  * e para o aviso do canhão inimigo, creme para o anel que fecha. Puro sobre o contexto: quem chama é
  * `components/canhao/PalcoDoCanhao.tsx`, que dá a câmera (a mesma `data-camera` do canvas do mapa) e o relógio.
  */
-import { espalhamento, type CanhaoResolvido, type FormaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
+import { atrasoDaBala, espalhamento, type CanhaoResolvido, type FormaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
 import type { ModeloDoCanhao } from '../../types/mapa/objetos'
 
 const LATAO = '#f3ba66'
@@ -28,9 +28,6 @@ const CRATERA_FICA_S = 1.8
 /** O que fica no chão depois da queda: a fumaça (2,4 s) ou o fogo do jato (6 s). */
 const FUMACA_NO_CHAO_S = 2.4
 const FOGO_DO_JATO_S = 6
-/** A espera entre as balas do leque e da rajada, em s. */
-const ENTRE_BALAS_DO_LEQUE_S = 0.035
-const ENTRE_BALAS_DA_RAJADA_S = 0.1
 /** O clarão da queda e o anel que abre do tamanho da área, em s. */
 const CLARAO_DA_QUEDA_S = 0.25
 const ANEL_DA_QUEDA_S = 0.6
@@ -80,12 +77,6 @@ export interface MiraNaTela {
   readonly giro: number
 }
 
-/** Quanto cada bala espera depois da primeira (o leque solta em 0,035 s; a rajada, em 0,1 s). */
-export function atrasoDaBala(forma: FormaDoTiro, i: number): number {
-  if (forma === 'leque') return i * ENTRE_BALAS_DO_LEQUE_S
-  if (forma === 'rajada') return i * ENTRE_BALAS_DA_RAJADA_S
-  return 0
-}
 /** Quanto dura o que fica no chão depois da queda (fumaça; o jato queima 6 s), em s. */
 export function duracaoDaQueda(forma: FormaDoTiro): number {
   return forma === 'jato' ? FOGO_DO_JATO_S : FUMACA_NO_CHAO_S

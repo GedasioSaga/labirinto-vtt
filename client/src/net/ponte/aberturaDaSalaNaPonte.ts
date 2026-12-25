@@ -179,6 +179,7 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
         getNevoaDoGrupo: deps.getNevoaDoGrupo,
         getEstadosDoMundo: deps.getEstadosDoMundo,
         furtividade: deps.furtividade,
+        canhao: deps.canhao,
         // A VISTA DO JOGADOR: o retrato montado aqui; a imagem do mestre que acaba de carregar pede outra difusão.
         comporRetrato: criarCompositorDoRetrato(() => scheduleBroadcast()),
         jogosDeMesa: deps.jogosDeMesa,

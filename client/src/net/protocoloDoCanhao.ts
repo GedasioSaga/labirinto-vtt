@@ -2,6 +2,9 @@
  * CANHÃO QUE ATIRA (ideia 18): o fio do tiro, do mestre à página. Uma mensagem por tiro e por jogadora, já cortada pela
  * luz DELA (`net/canhaoNoHost.ts`): o canhão no escuro não manda a boca, a faixa sai só nos pedaços que ela vê e a queda
  * fora da luz nem viaja. O tremor vai como força e duração, sem ponto. Jogador antigo ignora o tipo.
+ *
+ * A JOGADORA USA (25/12/2026): ela pede para pegar, atirar e largar; o mestre confere tudo (`sessao/canhaoNaSessao.ts`)
+ * e responde só a ela. Nenhuma resposta fala do alvo: atirar no escuro, no vazio ou em cima de um segredo lê igual.
  */
 import { MODELOS_DO_CANHAO, type FormaDoTiro, type Ponto } from '../regras/canhao'
 import type { ModeloDoCanhao } from '../types/mapa/objetos'
@@ -35,26 +38,85 @@ export interface TiroDeCanhaoNoFio {
   readonly tremor?: { readonly px: number; readonly s: number }
 }
 
-export interface CanhaoHostMessage {
-  readonly type: 'canhao.tiro'
-  readonly tiro: TiroDeCanhaoNoFio
+/** Por que o mestre não deixou. O texto de cada um é `components/canhao/rotulosDoCanhao.ts` (`PORQUE_NAO`). */
+export const RECUSAS_DO_CANHAO = [
+  'indisponivel', 'soMestre', 'longe', 'trancado', 'emUso', 'pausa', 'congelada', 'longeDemais', 'pertoDemais', 'naoVira', 'recarga', 'municao', 'naoESuaVez',
+] as const
+export type RecusaDoCanhao = (typeof RECUSAS_DO_CANHAO)[number]
+/** Por que o canhão se soltou da mão dela. */
+export const PORQUES_DE_LARGAR = ['andou', 'cena', 'mestre', 'mudou'] as const
+export type PorqueLargou = (typeof PORQUES_DE_LARGAR)[number]
+
+/** Jogador -> mestre. A firmeza é a da mira dela agora, de 0 a 1; o mestre corta pelo relógio dele. */
+export type CanhaoPlayerMessage =
+  | { readonly type: 'canhao.pegar'; readonly propId: string }
+  | { readonly type: 'canhao.atirar'; readonly propId: string; readonly x: number; readonly y: number; readonly firmeza: number }
+  | { readonly type: 'canhao.largar' }
+
+/** O canhão está na mão dela: o que a página precisa para rodar a mesma mira (`regras/canhao.ts`). Sem o dano. */
+export interface CanhaoNaMaoNoFio {
+  readonly peca: string
+  readonly modelo: ModeloDoCanhao
+  readonly alcance: number
 }
+
+export type CanhaoHostMessage =
+  | { readonly type: 'canhao.tiro'; readonly tiro: TiroDeCanhaoNoFio }
+  | ({ readonly type: 'canhao.naMao' } & CanhaoNaMaoNoFio)
+  /** `faltaS`: quanto falta para atirar, só na recarga. */
+  | { readonly type: 'canhao.nao'; readonly peca: string; readonly porque: RecusaDoCanhao; readonly faltaS?: number }
+  /** O tiro dela saiu. Igual para qualquer alvo. */
+  | { readonly type: 'canhao.foi'; readonly peca: string; readonly esperaS: number; readonly ultimaQuedaS: number }
+  | { readonly type: 'canhao.largou'; readonly peca: string; readonly porque: PorqueLargou }
+
+const ehModelo = (v: unknown): v is ModeloDoCanhao => MODELOS_DO_CANHAO.some((m) => m === v)
+const ehForma = (v: unknown): v is FormaDoTiro => FORMAS.some((f) => f === v)
 
 function lerPonto(v: unknown): Ponto | null {
   return isRecord(v) && ehNumeroFinito(v.x) && ehNumeroFinito(v.y) ? { x: v.x, y: v.y } : null
 }
 
-/** Leitor tudo ou nada do tiro: forma torta, a página não mostra nada. */
+/** O pedido dela, tudo ou nada: ponto ou firmeza que não é número, nada feito. */
+export function parseCanhaoPlayerMessage(value: Record<string, unknown>): CanhaoPlayerMessage | null {
+  if (value.type === 'canhao.largar') return { type: 'canhao.largar' }
+  if (!ehTextoAte(value.propId, 1, ID_MAX)) return null
+  if (value.type === 'canhao.pegar') return { type: 'canhao.pegar', propId: value.propId }
+  if (value.type !== 'canhao.atirar' || !ehNumeroFinito(value.x) || !ehNumeroFinito(value.y) || !ehNumeroFinito(value.firmeza)) return null
+  return { type: 'canhao.atirar', propId: value.propId, x: value.x, y: value.y, firmeza: value.firmeza }
+}
+
+/** Leitor tudo ou nada: forma torta, a página não mostra nada. */
 export function parseCanhaoHostMessage(data: unknown): CanhaoHostMessage | null {
-  if (!isRecord(data) || data.type !== 'canhao.tiro' || !isRecord(data.tiro)) return null
-  const t = data.tiro
-  if (!ehTextoAte(t.id, 1, ID_MAX) || typeof t.modelo !== 'string' || !(MODELOS_DO_CANHAO as readonly string[]).includes(t.modelo)) return null
-  if (typeof t.forma !== 'string' || !(FORMAS as readonly string[]).includes(t.forma)) return null
+  if (!isRecord(data)) return null
+  if (data.type === 'canhao.tiro') return lerTiro(data.tiro)
+  if (!ehTextoAte(data.peca, 1, ID_MAX)) return null
+  const peca = data.peca
+  if (data.type === 'canhao.naMao') {
+    return ehModelo(data.modelo) && ehNumeroFinito(data.alcance) && data.alcance > 0 ? { type: 'canhao.naMao', peca, modelo: data.modelo, alcance: data.alcance } : null
+  }
+  if (data.type === 'canhao.foi') {
+    return ehNumeroFinito(data.esperaS) && data.esperaS >= 0 && ehNumeroFinito(data.ultimaQuedaS) && data.ultimaQuedaS >= 0
+      ? { type: 'canhao.foi', peca, esperaS: data.esperaS, ultimaQuedaS: data.ultimaQuedaS }
+      : null
+  }
+  if (data.type === 'canhao.nao') {
+    const porque = RECUSAS_DO_CANHAO.find((r) => r === data.porque)
+    return porque === undefined ? null : { type: 'canhao.nao', peca, porque, ...(ehNumeroFinito(data.faltaS) && data.faltaS > 0 ? { faltaS: data.faltaS } : {}) }
+  }
+  if (data.type === 'canhao.largou') {
+    const porque = PORQUES_DE_LARGAR.find((p) => p === data.porque)
+    return porque === undefined ? null : { type: 'canhao.largou', peca, porque }
+  }
+  return null
+}
+
+function lerTiro(t: unknown): CanhaoHostMessage | null {
+  if (!isRecord(t) || !ehTextoAte(t.id, 1, ID_MAX) || !ehModelo(t.modelo) || !ehForma(t.forma)) return null
   if (!ehNumeroFinito(t.voo) || t.voo < 0 || t.voo > VOO_MAX_S || !ehNumeroFinito(t.area) || t.area < 0) return null
   if (!Array.isArray(t.quedas) || t.quedas.length > QUEDAS_MAX) return null
-  const quedas = t.quedas.map(lerPonto)
-  if (quedas.some((q) => q === null)) return null
-  const tiro: { -readonly [K in keyof TiroDeCanhaoNoFio]: TiroDeCanhaoNoFio[K] } = { id: t.id, modelo: t.modelo as ModeloDoCanhao, forma: t.forma as FormaDoTiro, voo: t.voo, area: t.area, quedas: quedas as Ponto[] }
+  const quedas = t.quedas.map(lerPonto).filter((q) => q !== null)
+  if (quedas.length !== t.quedas.length) return null
+  const tiro: { -readonly [K in keyof TiroDeCanhaoNoFio]: TiroDeCanhaoNoFio[K] } = { id: t.id, modelo: t.modelo, forma: t.forma, voo: t.voo, area: t.area, quedas }
   if (t.origem !== undefined) {
     const origem = lerPonto(t.origem)
     if (origem === null) return null

@@ -29,6 +29,7 @@ import { parseMedidaCompartilhar } from '../protocoloDaMedida'
 import { parsePing } from '../protocoloDoPing'
 import { parseTokenJeito } from '../protocoloDoJeito'
 import { parseFurtividadePlayerMessage } from '../protocoloDaFurtividade'
+import { parseCanhaoPlayerMessage } from '../protocoloDoCanhao'
 import { parseDiceRolar } from '../protocoloDosDados'
 import { parseSussurroEnviar } from '../protocoloDoSussurro'
 import { parseBatalhaAgir, parseBatalhaAjuda, parseBatalhaAjustar, parseBatalhaArmas, parseBatalhaCompanions, parseBatalhaContador, parseBatalhaDano, parseBatalhaDesfazer, parseBatalhaEvoluir, parseBatalhaInvocar, parseBatalhaMarcar, parseBatalhaMira, parseBatalhaPassar, parseBatalhaPassiva, parseBatalhaReagir, parseBatalhaRecarregar, parseBatalhaZerarCarga } from '../protocoloDaBatalha'
@@ -370,6 +371,10 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'furtiva.pedra':
     case 'furtiva.lanterna':
       return parseFurtividadePlayerMessage(value)
+    case 'canhao.pegar':
+    case 'canhao.atirar':
+    case 'canhao.largar':
+      return parseCanhaoPlayerMessage(value)
     case 'personagem.criar':
       return parsePersonagemCriar(value)
     case 'personagem.editar':

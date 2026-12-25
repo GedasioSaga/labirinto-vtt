@@ -192,7 +192,7 @@ test('Canhão que atira: o mestre pega o morteiro, mira e atira, a carta pede o 
   // com a barra do canhão no recorte, e termina com o mouse além das 14 casas: "Longe demais".
   await mestre.getByRole('button', { name: 'Pegar o canhão' }).click()
   const largadaDaMira = Date.now()
-  const barra = mestre.getByRole('status').filter({ hasText: 'Largar' })
+  const barra = mestre.getByRole('group').filter({ hasText: 'Largar' })
   await expect(barra).toBeVisible({ timeout: ESPERA })
   const noAlvo = await naTelaDoMestre(mestre, ALVO)
   expect(await caiNoMapa(mestre, noAlvo), 'a mira deveria estar sobre o mapa, não sobre o livro').toBe(true)
@@ -310,7 +310,7 @@ test('Canhão inimigo no escuro: a Ana vê só o pedaço da faixa na luz dela, c
   expect(await caiNoMapa(mestre, noCanhao), 'o clique no canhão inimigo deveria cair no mapa').toBe(true)
   await mestre.mouse.click(noCanhao.x, noCanhao.y)
   await mestre.getByRole('button', { name: 'Pegar o canhão' }).click()
-  await expect(mestre.getByRole('status').filter({ hasText: 'Largar' })).toBeVisible({ timeout: ESPERA })
+  await expect(mestre.getByRole('group').filter({ hasText: 'Largar' })).toBeVisible({ timeout: ESPERA })
   const noAlvo = await naTelaDoMestre(mestre, ALVO_NO_ESCURO)
   expect(await caiNoMapa(mestre, noAlvo), 'a mira deveria estar sobre o mapa').toBe(true)
   await mestre.mouse.move(noAlvo.x, noAlvo.y, { steps: 12 })

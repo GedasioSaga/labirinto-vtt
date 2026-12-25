@@ -213,6 +213,15 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   jogarPedra(x: number, y: number): boolean
   /** FURTIVIDADE: acende ou apaga a lanterna da ficha dela; a tela nova diz se acendeu. `false` como na pedra. */
   acenderLanterna(acesa: boolean): boolean
+  /**
+   * CANHÃO DO GRUPO (25/12/2026): pede para pegar a peça `propId` com a ficha encostada. O mestre confere tudo; a resposta
+   * chega em `PlayerState.canhao` (`naMao` ou `aviso`). `false` = nada saiu (fora do jogo, socket fechado).
+   */
+  pegarCanhao(propId: string): boolean
+  /** Atira do canhão na mão dela, no ponto (px do mundo), com a firmeza da mira de 0 a 1. O sorteio e o corte são do mestre. */
+  atirarDoCanhao(x: number, y: number, firmeza: number): boolean
+  /** Larga na hora, sem esperar o mestre. */
+  largarCanhao(): void
   /** FURTIVIDADE: quantas casas a ficha dela ainda anda agora, na conta do mestre. `Infinity` = anda livre. A do mostrador passa a ser esta. */
   folegoDa(tokenId: string): number
   /**

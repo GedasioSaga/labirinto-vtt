@@ -1,0 +1,116 @@
+/**
+ * CANHÃO QUE ATIRA (ideia 18) na conexão da jogadora: os tiros que chegam (já cortados pela luz dela), e o canhão na mão
+ * dela (25/12/2026): os três pedidos e as respostas do mestre. A página não decide nada: guarda o que o mestre disse, e a
+ * mira dela roda a mesma regra (`regras/canhao.ts`).
+ */
+import type { PlayerMessage } from '../../net/protocol'
+import { parseCanhaoHostMessage, type CanhaoNaMaoNoFio, type PorqueLargou, type RecusaDoCanhao, type TiroDeCanhaoNoFio } from '../../net/protocoloDoCanhao'
+import type { PlayerConnection } from './contrato'
+import type { PlayerState } from './estado'
+
+/** Um tiro fica na lista até o voo, a queda e a fumaça acabarem (o mais longo é o gigante, ~2 s, mais a fumaça). */
+export const TIRO_NA_TELA_MS = 8000
+/** Teto de tiros guardados (o antiaéreo atira a cada 1,1 s). */
+const TIROS_MAX = 12
+/** Pedido sem resposta depois disto: o botão volta a valer. */
+const ESPERA_DA_RESPOSTA_MS = 4000
+
+/** O canhão na mão dela. Os instantes são de `performance.now()`. */
+export interface CanhaoNaMao extends CanhaoNaMaoNoFio {
+  readonly desde: number
+  /** Antes disto o mestre não aceita outro tiro. */
+  readonly proximo: number
+  /** Quando a última bala do tiro dela cai (0 = nenhum tiro). */
+  readonly quedaEm: number
+}
+
+/** O último recado do canhão. `n` cresce a cada um: a tela o mostra uma vez por número. */
+export interface AvisoDoCanhao {
+  readonly n: number
+  readonly em: number
+  readonly peca: string
+  readonly porque: RecusaDoCanhao | PorqueLargou
+  readonly faltaS?: number
+}
+
+export interface CanhaoDaPagina {
+  readonly tiros: ReadonlyArray<TiroDeCanhaoNoFio & { recebidoEm: number }>
+  readonly naMao?: CanhaoNaMao
+  readonly aviso?: AvisoDoCanhao
+}
+
+export interface ContextoDoCanhaoNaConexao {
+  readonly state: PlayerState
+  readonly setState: (patch: Partial<PlayerState>) => void
+  readonly send: (message: PlayerMessage) => boolean
+}
+
+export type PedidosDoCanhao = Pick<PlayerConnection, 'pegarCanhao' | 'atirarDoCanhao' | 'largarCanhao'>
+
+const SEM_CANHAO: CanhaoDaPagina = { tiros: [] }
+
+export function criarCanhaoNaConexao(ctx: ContextoDoCanhaoNaConexao): { despacharCanhao: (data: Record<string, unknown>) => void; pedidosDoCanhao: PedidosDoCanhao } {
+  /** O pegar que saiu e ainda não teve resposta: dois toques seguidos mandam um pedido só. */
+  let pedidoEm = Number.NEGATIVE_INFINITY
+
+  const agoraMesmo = () => ctx.state.canhao ?? SEM_CANHAO
+  const guardar = (canhao: CanhaoDaPagina) => ctx.setState({ canhao })
+  const avisar = (peca: string, porque: AvisoDoCanhao['porque'], naMao: CanhaoNaMao | undefined, faltaS?: number) => {
+    const antes = agoraMesmo()
+    guardar({ tiros: antes.tiros, ...(naMao === undefined ? {} : { naMao }), aviso: { n: (antes.aviso?.n ?? 0) + 1, em: performance.now(), peca, porque, ...(faltaS === undefined ? {} : { faltaS }) } })
+  }
+
+  function despacharCanhao(data: Record<string, unknown>): void {
+    if (ctx.state.status !== 'playing') return
+    const msg = parseCanhaoHostMessage(data)
+    if (msg === null) return
+    const agora = performance.now()
+    const antes = agoraMesmo()
+    if (msg.type === 'canhao.tiro') {
+      const tiros = antes.tiros.filter((t) => agora - t.recebidoEm < TIRO_NA_TELA_MS && t.id !== msg.tiro.id)
+      guardar({ ...antes, tiros: [...tiros, { ...msg.tiro, recebidoEm: agora }].slice(-TIROS_MAX) })
+      return
+    }
+    pedidoEm = Number.NEGATIVE_INFINITY
+    const naMao = antes.naMao?.peca === msg.peca ? antes.naMao : undefined
+    if (msg.type === 'canhao.naMao') {
+      const { peca, modelo, alcance } = msg
+      // O mestre mudou o alcance no meio: a mira continua, com o número novo.
+      guardar({ tiros: antes.tiros, naMao: { peca, modelo, alcance, desde: naMao?.desde ?? agora, proximo: naMao?.proximo ?? 0, quedaEm: naMao?.quedaEm ?? 0 } })
+      return
+    }
+    if (msg.type === 'canhao.foi') {
+      if (naMao !== undefined) guardar({ tiros: antes.tiros, naMao: { ...naMao, proximo: agora + msg.esperaS * 1000, quedaEm: agora + msg.ultimaQuedaS * 1000 } })
+      return
+    }
+    if (msg.type === 'canhao.largou') {
+      // O "largou" de um canhão que ela já não tem não tira o de agora nem diz nada.
+      if (naMao !== undefined) avisar(msg.peca, msg.porque, undefined)
+      return
+    }
+    avisar(msg.peca, msg.porque, antes.naMao, msg.faltaS)
+  }
+
+  return {
+    despacharCanhao,
+    pedidosDoCanhao: {
+      pegarCanhao(propId) {
+        const agora = performance.now()
+        if (ctx.state.status !== 'playing' || agoraMesmo().naMao !== undefined || agora - pedidoEm < ESPERA_DA_RESPOSTA_MS) return false
+        const saiu = ctx.send({ type: 'canhao.pegar', propId })
+        if (saiu) pedidoEm = agora
+        return saiu
+      },
+      atirarDoCanhao(x, y, firmeza) {
+        const naMao = agoraMesmo().naMao
+        return ctx.state.status === 'playing' && naMao !== undefined && ctx.send({ type: 'canhao.atirar', propId: naMao.peca, x, y, firmeza })
+      },
+      largarCanhao() {
+        const antes = agoraMesmo()
+        if (antes.naMao === undefined) return
+        ctx.send({ type: 'canhao.largar' })
+        guardar({ tiros: antes.tiros })
+      },
+    },
+  }
+}

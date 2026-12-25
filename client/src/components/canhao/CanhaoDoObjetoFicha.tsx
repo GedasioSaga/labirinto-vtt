@@ -17,6 +17,7 @@ export function CanhaoDoObjetoFicha({ prop }: { prop: Prop }) {
   const ids = useId()
   const darCanhaoAPeca = useMapStore((s) => s.darCanhaoAPeca)
   const pegado = useCanhaoStore((s) => s.pegado === prop.id)
+  const quem = useCanhaoStore((s) => s.quemUsa.find((q) => q.peca === prop.id)?.nome)
   const ligado = canhaoLigado(prop)
   const atual: CanhaoDoObjeto = prop.canhao ?? canhaoPadraoDaPeca(prop.mobilia)
   const resolvido = resolverCanhao(atual)
@@ -36,15 +37,24 @@ export function CanhaoDoObjetoFicha({ prop }: { prop: Prop }) {
       </p>
       {ligado && (
         <>
-          <button
-            type="button"
-            className="lb-btn lb-btn--primary lb-canhao-ficha__pegar"
-            aria-pressed={pegado}
-            onClick={() => (pegado ? useCanhaoStore.getState().largar() : useCanhaoStore.getState().pegar(prop.id))}
-          >
-            {pegado ? R.LARGAR : R.PEGAR}
-            {pegado && <kbd className="lb-canhao-ficha__tecla">{R.TECLA_LARGAR}</kbd>}
-          </button>
+          {quem === undefined ? (
+            <button
+              type="button"
+              className="lb-btn lb-btn--primary lb-canhao-ficha__pegar"
+              aria-pressed={pegado}
+              onClick={() => (pegado ? useCanhaoStore.getState().largar() : useCanhaoStore.getState().pegar(prop.id))}
+            >
+              {pegado ? R.LARGAR : R.PEGAR}
+              {pegado && <kbd className="lb-canhao-ficha__tecla">{R.TECLA_LARGAR}</kbd>}
+            </button>
+          ) : (
+            <div className="lb-canhao-ficha__quem">
+              <span role="status">{R.comQuem(quem)}</span>
+              <button type="button" className="lb-btn lb-btn--compact" aria-label={R.TIRAR_DO_CANHAO(quem)} onClick={() => useCanhaoStore.getState().tirar(prop.id)}>
+                {R.TIRAR}
+              </button>
+            </div>
+          )}
           <div className="lb-field">
             <span className="lb-label" id={`${ids}-modelo`}>
               {R.ESPECIALIDADE}

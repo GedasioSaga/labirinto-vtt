@@ -100,6 +100,18 @@ const RECUSAS_DA_MIRA =['Longe demais', 'Perto demais', 'Não vira tanto'] as co
 export type RecusaDaMira = (typeof RECUSAS_DA_MIRA)[number]
 export type RecusaDoPegar = 'Desligado' | 'Só o mestre usa este' | 'Chegue mais perto'
 
+/** A bala seguinte sai isto depois da anterior, em s: o leque quase junto, a rajada em toques. */
+const ENTRE_BALAS_DO_LEQUE_S = 0.035
+const ENTRE_BALAS_DA_RAJADA_S = 0.1
+/** Depois do tiro, a mira solta (`regras.js:232` do protótipo). */
+export const FIRMEZA_DEPOIS_DO_TIRO = 0.15
+/** O mesmo canhão não atira de novo antes disto, nem antes de a última bala cair, em s. */
+export const FOLEGO_DO_CANHAO_S = 0.4
+/** Quem está no canhão anda até isto em volta dele sem largar, em casas (o empurrão pequeno, a casa que se ajusta). */
+const LARGA_AO_ANDAR_CASAS = 0.25
+/** A boca do canhão fica a esta fração da meia largura da peça, a partir do meio (a ponta da arte). */
+const BOCA_NA_MEIA_LARGURA = 0.95
+
 export interface Ponto {
   readonly x: number
   readonly y: number
@@ -142,6 +154,13 @@ export function resolverCanhao(c: CanhaoDoObjeto): CanhaoResolvido {
 /** Para onde a boca olha, em radianos (tela: x para a direita, y para baixo). A arte tem a boca para a direita no giro 0. */
 export function frenteDaPeca(p: Pick<Prop, 'rotation'>): number {
   return ((p.rotation ?? 0) * Math.PI) / 180
+}
+
+/** De onde a bala sai: a ponta do comprimento da arte, no giro da peça. */
+export function bocaDoCanhao(p: Pick<Prop, 'x' | 'y' | 'width' | 'rotation'>): Ponto {
+  const frente = frenteDaPeca(p)
+  const meio = (p.width / 2) * BOCA_NA_MEIA_LARGURA
+  return { x: p.x + Math.cos(frente) * meio, y: p.y + Math.sin(frente) * meio }
 }
 
 const anguloEntre = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
@@ -225,6 +244,30 @@ export function quedasDoTiro(c: CanhaoResolvido, origem: Ponto, mira: MiraNoMapa
   })
 }
 
+/** Quanto cada bala espera depois da primeira, em s. */
+export function atrasoDaBala(forma: FormaDoTiro, i: number): number {
+  if (forma === 'leque') return i * ENTRE_BALAS_DO_LEQUE_S
+  if (forma === 'rajada') return i * ENTRE_BALAS_DA_RAJADA_S
+  return 0
+}
+
+export interface TiroSolto {
+  readonly quedas: Ponto[]
+  readonly voo: number
+  /** Do disparo à última bala no chão, em s. */
+  readonly ultimaQueda: number
+  /** Do disparo ao próximo tiro possível, em s. */
+  readonly espera: number
+}
+
+/** O gatilho, igual para o mestre e para a jogadora: onde as balas caem e quanto o canhão espera. */
+export function soltarTiro(c: CanhaoResolvido, origem: Ponto, mira: Pick<MiraNoMapa, 'ponto' | 'casas'>, firmeza: number, sorte: () => number, grid: number): TiroSolto {
+  const quedas = quedasDoTiro(c, origem, { ...mira, recusa: null }, firmeza, sorte, grid)
+  const voo = tempoDeVoo(c, mira.casas)
+  const ultimaQueda = voo + atrasoDaBala(c.forma, quedas.length - 1)
+  return { quedas, voo, ultimaQueda, espera: Math.max(FOLEGO_DO_CANHAO_S, ultimaQueda) }
+}
+
 export interface FichaNoChao {
   readonly id: string
   readonly x: number
@@ -274,8 +317,34 @@ export function podePegar(p: Pick<Prop, 'canhao' | 'x' | 'y' | 'width' | 'height
   if (!canhaoLigado(p)) return 'Desligado'
   if (quem === 'mestre') return null
   if (p.canhao.quem !== 'todos' || p.canhao.lado !== 'grupo') return 'Só o mestre usa este'
-  const corpo = Math.min(p.width, p.height) / 2
-  return Math.hypot(quem.x - p.x, quem.y - p.y) <= corpo + PEGA_DE_PERTO_CASAS * grid ? null : 'Chegue mais perto'
+  return encostadaNoCanhao(p, quem, grid) ? null : 'Chegue mais perto'
+}
+
+/** A ficha está encostada no canhão? A mesma conta no pedido (o mestre) e no botão (a página). */
+export function encostadaNoCanhao(p: Pick<Prop, 'x' | 'y' | 'width' | 'height'>, ficha: Ponto, grid: number): boolean {
+  return Math.hypot(ficha.x - p.x, ficha.y - p.y) <= Math.min(p.width, p.height) / 2 + PEGA_DE_PERTO_CASAS * grid
+}
+
+/**
+ * O que a tela da jogadora sabe da peça (campo de fio, `Prop.canhaoNaTela`): que este canhão do grupo se pega, que é só
+ * do mestre ou que um puzzle o tranca. O inimigo, o desligado e o de enfeite não dizem nada: seguem um objeto comum.
+ */
+export function marcaDoCanhao(p: Pick<Prop, 'id' | 'canhao'>, trancados: ReadonlySet<string>): Prop['canhaoNaTela'] {
+  if (!canhaoLigado(p) || p.canhao.lado !== 'grupo') return undefined
+  if (p.canhao.quem !== 'todos') return 'mestre'
+  return trancados.has(p.id) ? 'trancado' : 'todos'
+}
+
+/** Onde a ficha está vista do canhão (no giro dele, em casas): o canhão que anda ou gira com ela junto não a larga. */
+export function lugarNoCanhao(ficha: Ponto, p: Pick<Prop, 'x' | 'y' | 'rotation'>, grid: number): Ponto {
+  const frente = frenteDaPeca(p)
+  const dx = (ficha.x - p.x) / grid
+  const dy = (ficha.y - p.y) / grid
+  return { x: dx * Math.cos(frente) + dy * Math.sin(frente), y: dy * Math.cos(frente) - dx * Math.sin(frente) }
+}
+
+export function saiuDoCanhao(antes: Ponto, agora: Ponto): boolean {
+  return Math.hypot(agora.x - antes.x, agora.y - antes.y) > LARGA_AO_ANDAR_CASAS
 }
 
 /**

@@ -250,6 +250,8 @@ export interface PlayerViewProps {
   onObjetoAbrir?: (propId: string) => void
   /** O MUNDO QUE MUDA (ideia 8): tocou numa alavanca de parede, roda de válvula, painel ou disjuntor (`objetoMudaOMundo`). */
   onObjetoAcionar?: (propId: string) => void
+  /** CANHÃO DO GRUPO (25/12/2026): o toque no canhão que atira (`Prop.canhaoNaTela`). O mestre responde, também para dizer por que não. */
+  onCanhaoTocar?: (propId: string) => void
   /**
    * JOGOS DE MESA (F6): toque curto numa mesa de jogo (`ehMesaDeJogo`) pede ao
    * host a oferta dela ("Jogar nesta mesa"). Ausente = a mesa não é tocável.

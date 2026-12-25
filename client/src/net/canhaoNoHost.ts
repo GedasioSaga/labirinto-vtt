@@ -9,7 +9,7 @@
  * - A queda fora da luz não viaja. O tremor viaja sem ponto: força e duração pela distância da ficha DELA.
  * - Nada à vista e nada que treme: nenhuma mensagem.
  */
-import { pedacosNaLuz, tremorDaQueda, type FormaDoTiro, type Ponto } from '../regras/canhao'
+import { pedacosNaLuz, tremorDaQueda, type Atingido, type FormaDoTiro, type Ponto } from '../regras/canhao'
 import type { ModeloDoCanhao } from '../types/mapa/objetos'
 import { PEDACOS_MAX, type TiroDeCanhaoNoFio } from './protocoloDoCanhao'
 
@@ -27,6 +27,34 @@ export interface TiroDoMestre {
   readonly tremor: 0 | 1 | 2 | 3
   readonly origem: Ponto
   readonly quedas: readonly Ponto[]
+}
+
+/** Quem está em cada canhão agora. Só para o mestre. */
+export interface QuemNoCanhao {
+  readonly peca: string
+  readonly playerId: string
+  readonly nome: string
+}
+
+/** O tiro que uma jogadora deu, para a tela do mestre. Nada daqui vai ao fio além do `tiro` cortado. */
+export interface TiroDaJogadora {
+  readonly tiro: TiroDoMestre
+  readonly playerId: string
+  readonly nome: string
+  /** Do disparo à última bala no chão, em s. */
+  readonly ultimaQueda: number
+  /** Quem as balas pegam e o dano PROPOSTO: quem aplica é o mestre. */
+  readonly atingidos: readonly Atingido[]
+}
+
+/** O que a sessão pede ao app do mestre (`doApp/canhaoNoApp.ts`). */
+export interface AcoesDoCanhao {
+  /** O mestre está com este canhão na mão? Um canhão, uma pessoa. */
+  mestreEstaCom(peca: string): boolean
+  mudouQuemUsa(quem: readonly QuemNoCanhao[]): void
+  tiroDaJogadora(tiro: TiroDaJogadora): void
+  /** Devolve [0, 1). Ausente = `Math.random`; o teste passa uma fixa. */
+  sorte?: () => number
 }
 
 /** `temOCanhao`: a peça que atirou está no recorte desta jogadora (`escondidoDela`, `lib/nevoa/`). */

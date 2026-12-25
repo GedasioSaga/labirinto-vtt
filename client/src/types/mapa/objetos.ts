@@ -257,6 +257,12 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    * Nada da galeria além disso. A leitura do disco o descarta.
    */
   empurravel?: 'empurrar' | 'puxar'
+  /**
+   * Campo de FIO, só no recorte do jogador (25/12/2026): o canhão do grupo que atira. `'todos'` = ela pega com a ficha
+   * encostada; `'mestre'` = só o mestre usa; `'trancado'` = um puzzle por resolver em cima. O inimigo e o desligado
+   * chegam sem marca. A leitura do disco o descarta.
+   */
+  canhaoNaTela?: 'todos' | 'mestre' | 'trancado'
   /** AVISO DE QUE DÁ PARA USAR (23/12/2026, `./avisoDeUso.ts`), só do objeto que se aciona. Ausente = segue a cena. Só do mestre. */
   avisoDeUso?: import('./avisoDeUso').AvisoDeUso
   /** Um jogador já usou e o aviso é dos que somem. Gravada pelo mestre; ausente = ainda não. */

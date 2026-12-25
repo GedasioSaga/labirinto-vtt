@@ -39,7 +39,7 @@ import { criarDespachoDaEntrada } from './conexao/despachoDaEntrada'
 import { criarDespachoDosPinos } from './conexao/despachoDosPinos'
 import { criarDespachoDoCronometro } from './conexao/despachoDoCronometro'
 import { criarDespachoDoSomPelaPorta } from './conexao/despachoDoSomPelaPorta'
-import { criarDespachoDoCanhao } from './conexao/despachoDoCanhao'
+import { criarCanhaoNaConexao } from './conexao/canhaoNaConexao'
 import { criarDespachoDaVista } from './conexao/despachoDaVista'
 import { criarDespachoDaMesaAoVivo } from './conexao/despachoDaMesaAoVivo'
 import { criarDespachoDoFundo } from './conexao/despachoDoFundo'
@@ -478,7 +478,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharPinosEViagem } = criarDespachoDosPinos(ctx)
   const { despacharCronometro } = criarDespachoDoCronometro(ctx)
   const { despacharSomPelaPorta } = criarDespachoDoSomPelaPorta(ctx)
-  const { despacharCanhao } = criarDespachoDoCanhao(ctx)
+  const { despacharCanhao, pedidosDoCanhao } = criarCanhaoNaConexao(ctx)
   const { despacharVista } = criarDespachoDaVista(ctx)
   const { despacharMesaAoVivo } = criarDespachoDaMesaAoVivo(ctx)
   const { despacharFundo } = criarDespachoDoFundo(ctx)
@@ -532,6 +532,10 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         despacharSomPelaPorta(data)
         return
       case 'canhao.tiro':
+      case 'canhao.naMao':
+      case 'canhao.nao':
+      case 'canhao.foi':
+      case 'canhao.largou':
         despacharCanhao(data)
         return
       case 'vista.predio':
@@ -808,6 +812,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     ...criarPedidosDaCampanha(ctx),
     ...pedidosDeImagem,
     ...pedidosDaFurtividade,
+    ...pedidosDoCanhao,
     reconnect: restart,
     wake() {
       if (ctx.state.reconnecting !== undefined) {

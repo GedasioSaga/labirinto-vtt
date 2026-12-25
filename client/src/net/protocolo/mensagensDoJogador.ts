@@ -24,6 +24,7 @@ import type { JogoDeMesaPlayerMessage } from '../protocoloDoJogoDeMesa'
 import type { MedidaCompartilharMessage } from '../protocoloDaMedida'
 import type { TokenJeitoMessage } from '../protocoloDoJeito'
 import type { FurtividadePlayerMessage } from '../protocoloDaFurtividade'
+import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
 import type { DiceRolarMessage } from '../protocoloDosDados'
 import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
 import type { BatalhaAcaoPlayerMessage, BatalhaMiraMessage, BatalhaPlayerMessage } from '../protocoloDaBatalha'
@@ -784,6 +785,8 @@ export type PlayerMessage =
   | TokenJeitoMessage
   // FURTIVIDADE: a pedra e a lanterna da própria ficha (`protocoloDaFurtividade.ts`).
   | FurtividadePlayerMessage
+  // O CANHÃO DO GRUPO (25/12/2026): pegar, atirar e largar (`protocoloDoCanhao.ts`).
+  | CanhaoPlayerMessage
   | ItemAcenderMessage
   | ItemUsarMessage
   | PinTravelRequestMessage

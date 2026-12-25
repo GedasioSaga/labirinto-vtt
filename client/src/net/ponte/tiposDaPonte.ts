@@ -132,6 +132,8 @@ export interface HostBridgeDeps {
   getEstadosDoMundo?: HostSessionOptions['getEstadosDoMundo']
   /** A PEDRA E A LANTERNA da jogadora (23/12/2026): a vida da cena que age. Ausente = os pedidos recusam. */
   furtividade?: HostSessionOptions['furtividade']
+  /** A JOGADORA NO CANHÃO (25/12/2026): a tela do mestre que mostra quem usa e recebe o tiro. Ausente = ela não pega canhão. */
+  canhao?: HostSessionOptions['canhao']
   /** Os cronômetros que a ponte manda aos jogadores; ausente = os da mesa (a store). A Visão de jogador põe os do teste por cima. */
   getCronometros?: () => readonly Cronometro[]
   /** MESA DE CARTAS (22/12/2026): o gesto da jogadora, aplicado no app (`campanhaNaPonte.ts`). Ausente = esta mesa não joga cartas. */
@@ -813,6 +815,8 @@ export interface HostBridge extends RedeDosSons {
   abalo(origem: AbaloOrigem, textos: AbaloTextos, vizinhas: readonly string[]): AbaloContagem | null
   /** CANHÃO QUE ATIRA (ideia 18): manda o tiro a cada jogadora da cena, cortado pela luz dela (`hostSession.tiroDeCanhao`). */
   tiroDeCanhao(tiro: TiroDoMestre): void
+  /** Tira a jogadora do canhão `peca` (o "Tirar" da ficha do objeto). */
+  tirarDoCanhao(peca: string): void
   /**
    * A tela do jogador como o "Visto por" a lê: o último recorte que SAIU pelo
    * fio para ele (a cena dele, com a névoa e a zona oculta já aplicadas), a
