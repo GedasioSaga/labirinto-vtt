@@ -6,8 +6,8 @@
  * A JOGADORA USA (25/12/2026): ela pede para pegar, atirar e largar; o mestre confere tudo (`sessao/canhaoNaSessao.ts`)
  * e responde só a ela. Nenhuma resposta fala do alvo: atirar no escuro, no vazio ou em cima de um segredo lê igual.
  */
-import { MODELOS_DO_CANHAO, type FormaDoTiro, type Ponto } from '../regras/canhao'
-import type { ModeloDoCanhao } from '../types/mapa/objetos'
+import { lerEfeitos, MODELOS_DO_CANHAO, type FormaDoTiro, type Ponto } from '../regras/canhao'
+import type { CanhaoDoObjeto, ModeloDoCanhao } from '../types/mapa/objetos'
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
 
 const FORMAS: readonly FormaDoTiro[] = ['reta', 'arco', 'leque', 'rajada', 'jato']
@@ -40,6 +40,8 @@ export interface TiroDeCanhaoNoFio {
   readonly faixa?: ReadonlyArray<readonly [Ponto, Ponto]>
   /** O tremor que ela sente: força em px e duração em s. */
   readonly tremor?: { readonly px: number; readonly s: number }
+  /** A força que o mestre deu ao som, ao aviso e à fumaça; só a que não é 1. */
+  readonly efeitos?: CanhaoDoObjeto['efeitos']
 }
 
 /** Por que o mestre não deixou. O texto de cada um é `components/canhao/rotulosDoCanhao.ts` (`PORQUE_NAO`). */
@@ -81,6 +83,8 @@ export interface CanhaoNaMaoNoFio {
   readonly esperaS?: number
   /** A munição que cada tiro gasta e quantas a ficha DELA tem. Ausente = o canhão não gasta. */
   readonly municao?: MunicaoNaMao
+  /** A força do som do canhão na mão dela. Ausente = 1. */
+  readonly som?: number
 }
 
 export interface MunicaoNaMao {
@@ -127,8 +131,9 @@ export function parseCanhaoHostMessage(data: unknown): CanhaoHostMessage | null 
   const peca = data.peca
   if (data.type === 'canhao.naMao') {
     if (!ehModelo(data.modelo) || !ehNumeroFinito(data.alcance) || data.alcance <= 0) return null
+    const som = lerEfeitos({ som: data.som })?.som
     const esperaS = ehNumeroFinito(data.esperaS) && data.esperaS >= 0 ? { esperaS: data.esperaS } : {}
-    return { type: 'canhao.naMao', peca, modelo: data.modelo, alcance: data.alcance, ...esperaS, ...lerMunicao(data.municao) }
+    return { type: 'canhao.naMao', peca, modelo: data.modelo, alcance: data.alcance, ...esperaS, ...lerMunicao(data.municao), ...(som === undefined ? {} : { som }) }
   }
   if (data.type === 'canhao.foi') {
     return ehNumeroFinito(data.esperaS) && data.esperaS >= 0 && ehNumeroFinito(data.ultimaQuedaS) && data.ultimaQuedaS >= 0
@@ -181,5 +186,7 @@ function lerTiro(t: unknown): CanhaoHostMessage | null {
     if (!isRecord(t.tremor) || !ehNumeroFinito(t.tremor.px) || !ehNumeroFinito(t.tremor.s)) return null
     tiro.tremor = { px: Math.min(Math.max(t.tremor.px, 0), TREMOR_MAX_PX), s: Math.min(Math.max(t.tremor.s, 0), TREMOR_MAX_S) }
   }
+  const efeitos = lerEfeitos(t.efeitos)
+  if (efeitos !== undefined) tiro.efeitos = efeitos
   return { type: 'canhao.tiro', tiro }
 }

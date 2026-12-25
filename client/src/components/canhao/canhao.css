@@ -65,6 +65,12 @@
   text-align: right;
 }
 
+/* A força de um efeito: o controle e o valor, na mesma linha. */
+.lb-canhao-ficha__forca .lb-range {
+  flex: 1;
+  min-width: 0;
+}
+
 /* O palco: do tamanho do canvas do mapa, ao lado dele, sem toque (o clique continua caindo no mapa). */
 .lb-canhao-palco {
   position: absolute;
@@ -207,7 +213,7 @@
 }
 
 .lb-canhao-barra__municao[data-acabou] {
-  color: var(--lb-color-danger-text);
+  color: var(--lb-color-ember);
 }
 
 .lb-canhao-barra__recarga {

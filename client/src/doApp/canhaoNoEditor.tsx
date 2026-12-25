@@ -55,7 +55,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
     const id = novoId()
     const tremor = tremorDaQueda(canhao.tremor, 0)
     const mapId = useMapStore.getState().map.id
-    const comum = { id, modelo: canhao.modelo, forma: canhao.forma, voo, area: canhao.area, origem, boca, quedas }
+    const comum = { id, modelo: canhao.modelo, forma: canhao.forma, voo, area: canhao.area, origem, boca, quedas, efeitos: canhao.efeitos }
     useCanhaoStore.getState().disparou(pegado, solto.ultimaQueda)
     useCanhaoStore.getState().lancar({ ...comum, inicio: performance.now(), ...(tremor.px > 0 ? { tremor } : {}) })
     hostBridgeRef.current?.tiroDeCanhao({ ...comum, peca: pegado, mapId, tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo' })

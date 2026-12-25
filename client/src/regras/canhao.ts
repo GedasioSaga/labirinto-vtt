@@ -1,6 +1,6 @@
 import { pisoDe } from '../lib/pisoDaEntidade'
 import type { MapData, Prop } from '../types/map'
-import type { CanhaoDoObjeto, ModeloDoCanhao } from '../types/mapa/objetos'
+import type { CanhaoDoObjeto, EfeitoDoCanhao, ModeloDoCanhao } from '../types/mapa/objetos'
 import { frenteDaPeca } from './bocaDoCanhao'
 
 export { bocaDoCanhao, bocaNoDesenho, frenteDaPeca } from './bocaDoCanhao'
@@ -76,6 +76,10 @@ export const RECARGA_DO_CANHAO = { min: 1, max: 120, padrao: 6 } as const
 /** A MUNIÇÃO (25/12/2026): opção desligada de fábrica; ligada, começa com este nome de item. */
 export const MUNICAO_DO_CANHAO = { padrao: 'Bala de canhão', letras: 60 } as const
 
+/** Os efeitos do tiro com liga e desliga e força (25/12/2026), na ordem da ficha. O tremor já tem a escolha dele. */
+export const EFEITOS_DO_CANHAO: readonly EfeitoDoCanhao[] = ['som', 'aviso', 'fumaca']
+export type ForcaDosEfeitos = Readonly<Record<EfeitoDoCanhao, number>>
+
 /** O tremor por nível (`contas.js:151-153`): força em px, duração em s e até onde se sente, em casas. */
 export const TREMOR_DO_CANHAO = {
   forca: [0, 3, 7, 12],
@@ -133,6 +137,7 @@ export interface CanhaoResolvido extends FichaDoModelo {
   readonly recarga: number
   /** O nome do item que cada tiro da jogadora gasta; `null` = desligada. */
   readonly municao: string | null
+  readonly efeitos: ForcaDosEfeitos
 }
 
 export function ehPecaDeCanhao(mobilia: string | undefined): boolean {
@@ -155,13 +160,36 @@ export function alcanceMinimoDaFicha(modelo: ModeloDoCanhao): number {
   return Math.max(ALCANCE_DO_CANHAO.min, MODELO_DO_CANHAO[modelo].min + CASA)
 }
 
+/** A força de cada efeito, de 0 a 1; o que falta vale 1. A mesma leitura na ficha, no arquivo e no fio. */
+export function forcaDosEfeitos(efeitos: CanhaoDoObjeto['efeitos']): ForcaDosEfeitos {
+  const forca = (qual: EfeitoDoCanhao) => prender(efeitos?.[qual] ?? 1, 0, 1)
+  return { som: forca('som'), aviso: forca('aviso'), fumaca: forca('fumaca') }
+}
+
+/** Só o que não é 1, para o arquivo e o fio; tudo em 1 = `undefined`. */
+export function efeitosMudados(forca: ForcaDosEfeitos, quais = EFEITOS_DO_CANHAO): CanhaoDoObjeto['efeitos'] {
+  const mudados = quais.filter((qual) => forca[qual] !== 1)
+  return mudados.length === 0 ? undefined : Object.fromEntries(mudados.map((qual) => [qual, forca[qual]]))
+}
+
+/** `efeitos` como vem do disco ou do fio: só número, cada um no seu lugar. */
+export function lerEfeitos(bruto: unknown): CanhaoDoObjeto['efeitos'] {
+  if (typeof bruto !== 'object' || bruto === null) return undefined
+  const lido: Record<string, unknown> = { ...bruto }
+  const numeros = EFEITOS_DO_CANHAO.flatMap((qual) => {
+    const v = lido[qual]
+    return typeof v === 'number' && Number.isFinite(v) ? [[qual, v] as const] : []
+  })
+  return efeitosMudados(forcaDosEfeitos(Object.fromEntries(numeros)))
+}
+
 export function resolverCanhao(c: CanhaoDoObjeto): CanhaoResolvido {
   const m = MODELO_DO_CANHAO[c.modelo]
   const max = c.alcance !== undefined ? prender(c.alcance, alcanceMinimoDaFicha(c.modelo), ALCANCE_DO_CANHAO.max) : m.max
   const dano = c.dano !== undefined ? prender(Math.round(c.dano), DANO_DO_CANHAO.min, DANO_DO_CANHAO.max) : m.dano
   const recarga = c.recarga !== undefined ? prender(c.recarga, RECARGA_DO_CANHAO.min, RECARGA_DO_CANHAO.max) : 0
   const municao = c.municao?.trim() ?? ''
-  return { ...m, max, dano, tremor: c.tremor ?? m.tremor, modelo: c.modelo, lado: c.lado, quem: c.quem, recarga, municao: municao === '' ? null : municao }
+  return { ...m, max, dano, tremor: c.tremor ?? m.tremor, modelo: c.modelo, lado: c.lado, quem: c.quem, recarga, municao: municao === '' ? null : municao, efeitos: forcaDosEfeitos(c.efeitos) }
 }
 
 const anguloEntre = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
@@ -419,6 +447,8 @@ export function lerCanhaoDoArquivo(prop: Prop): Prop {
   if (lido.tremor === 0 || lido.tremor === 1 || lido.tremor === 2 || lido.tremor === 3) canhao.tremor = lido.tremor
   if (numero(lido.recarga)) canhao.recarga = prender(lido.recarga, RECARGA_DO_CANHAO.min, RECARGA_DO_CANHAO.max)
   if (typeof lido.municao === 'string' && lido.municao.trim() !== '') canhao.municao = lido.municao.trim().slice(0, MUNICAO_DO_CANHAO.letras)
+  const efeitos = lerEfeitos(lido.efeitos)
+  if (efeitos !== undefined) canhao.efeitos = efeitos
   if (lido.desligado === true) canhao.desligado = true
   return { ...sem, canhao }
 }

@@ -1,18 +1,23 @@
 import { useEffect, useId, useMemo } from 'react'
 import { ehCategoriaDeMunicao } from '../../lib/acervoDeItens'
-import { MUNICAO_DO_CANHAO, RECARGA_DO_CANHAO, resolverCanhao } from '../../regras/canhao'
+import { EFEITOS_DO_CANHAO, efeitosMudados, MUNICAO_DO_CANHAO, RECARGA_DO_CANHAO, resolverCanhao } from '../../regras/canhao'
 import { lerOAcervoSeFaltar, useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
-import type { CanhaoDoObjeto } from '../../types/mapa/objetos'
+import type { CanhaoDoObjeto, EfeitoDoCanhao } from '../../types/mapa/objetos'
 import { Toggle } from '../Toggle'
 import * as R from './rotulosDoCanhao'
 
+/** Ligado, o efeito nunca desce até sumir: quem apaga é o interruptor. */
+const FORCA_MINIMA = 0.1
+
 /**
  * AS OPÇÕES DO CANHÃO na ficha do objeto (25/12/2026), desligadas de fábrica: a RECARGA, que é do canhão e não de quem o
- * pega, e a MUNIÇÃO, que sai da mochila da jogadora. Desligar tira o campo da peça: o canhão volta a ser como antes.
+ * pega, e a MUNIÇÃO, que sai da mochila da jogadora. Desligar tira o campo da peça: o canhão volta a ser como antes. Os
+ * EFEITOS (som, aviso e fumaça) vêm ligados e em 100%.
  */
 export function OpcoesDoCanhao({ canhao, mudar }: { canhao: CanhaoDoObjeto; mudar: (troca: Partial<CanhaoDoObjeto>, arrasto?: string) => void }) {
   const ids = useId()
-  const { recarga } = resolverCanhao(canhao)
+  const { recarga, efeitos } = resolverCanhao(canhao)
+  const mudarEfeito = (qual: EfeitoDoCanhao, forca: number, arrasto?: string) => mudar({ efeitos: efeitosMudados({ ...efeitos, [qual]: forca }) }, arrasto)
   const daJogadora = canhao.lado === 'grupo' && canhao.quem === 'todos'
   return (
     <>
@@ -52,6 +57,37 @@ export function OpcoesDoCanhao({ canhao, mudar }: { canhao: CanhaoDoObjeto; muda
           {canhao.municao !== undefined && <CampoDaMunicao nome={canhao.municao} mudar={(municao) => mudar({ municao }, 'municao')} />}
         </div>
       )}
+      <div className="lb-field" role="group" aria-labelledby={`${ids}-efeitos`}>
+        <span className="lb-label" id={`${ids}-efeitos`}>
+          {R.EFEITOS}
+        </span>
+        {EFEITOS_DO_CANHAO.filter((qual) => qual !== 'aviso' || canhao.lado === 'inimigo').map((qual) => (
+          <div key={qual}>
+            <Toggle label={R.EFEITO[qual].nome} checked={efeitos[qual] > 0} describedBy={qual === 'aviso' ? `${ids}-aviso-dica` : undefined} onChange={(liga) => mudarEfeito(qual, liga ? 1 : 0)} />
+            {qual === 'aviso' && (
+              <p className="lb-field__hint" id={`${ids}-aviso-dica`}>
+                {R.DICA_DO_AVISO}
+              </p>
+            )}
+            {efeitos[qual] > 0 && (
+              <div className="lb-section__row lb-canhao-ficha__forca">
+                <input
+                  className="lb-range"
+                  type="range"
+                  min={FORCA_MINIMA}
+                  max={1}
+                  step={0.1}
+                  value={efeitos[qual]}
+                  aria-label={R.EFEITO[qual].forca}
+                  aria-valuetext={R.porcento(efeitos[qual])}
+                  onChange={(e) => mudarEfeito(qual, Number(e.target.value), qual)}
+                />
+                <span className="lb-num">{R.porcento(efeitos[qual])}</span>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
     </>
   )
 }

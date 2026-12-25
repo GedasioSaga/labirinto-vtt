@@ -5,7 +5,7 @@ import { pisoDe } from '../../lib/pisoDaEntidade'
 import { gastarBala, quantasBalas } from '../../lib/canhao/municaoNaMochila'
 import { carriedItemsOf } from '../../lib/items'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
-import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, podePegar, resolverCanhao, saiuDoCanhao, soltarTiro, ultimaQuedaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
+import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, efeitosMudados, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, podePegar, resolverCanhao, saiuDoCanhao, soltarTiro, ultimaQuedaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
 import { estaCongelada } from '../../regras/congelado'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { MapData, Prop, Token } from '../../types/map'
@@ -151,8 +151,8 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const municao = c.municao === null ? undefined : { nome: c.municao, tem: quantasBalas(carriedItemsOf(ficha), c.municao) }
     const esperaS = Math.max(0, prontoEm(peca) - ctx.now()) / 1000
     return {
-      msg: { type: 'canhao.naMao', peca: peca.id, modelo: c.modelo, alcance: c.max, esperaS, ...(municao === undefined ? {} : { municao }) },
-      sabe: JSON.stringify([c.modelo, c.max, c.recarga, municao]),
+      msg: { type: 'canhao.naMao', peca: peca.id, modelo: c.modelo, alcance: c.max, esperaS, ...(municao === undefined ? {} : { municao }), ...efeitosMudados(c.efeitos, ['som']) },
+      sabe: JSON.stringify([c.modelo, c.max, c.recarga, municao, c.efeitos.som]),
     }
   }
 
@@ -236,7 +236,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     mao.firmando = { desde: agora, de: FIRMEZA_DEPOIS_DO_TIRO }
     const tiro: TiroDoMestre = {
       id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
-      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas,
+      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', efeitos: canhao.efeitos, origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas,
     }
     acoes.tiroDaJogadora({
       tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos),

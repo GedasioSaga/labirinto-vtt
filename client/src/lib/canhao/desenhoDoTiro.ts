@@ -5,7 +5,7 @@
  * `components/canhao/PalcoDoCanhao.tsx`, que dá a câmera (a mesma `data-camera` do canvas do mapa) e o relógio.
  */
 import { atrasoDaBala, espalhamento, type CanhaoResolvido, type FichaNoChao, type FormaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
-import type { ModeloDoCanhao } from '../../types/mapa/objetos'
+import type { CanhaoDoObjeto, ModeloDoCanhao } from '../../types/mapa/objetos'
 
 const LATAO = '#f3ba66'
 const BRASA = '#f0796c'
@@ -60,6 +60,8 @@ export interface TiroNaTela {
   readonly aviso?: true
   readonly faixa?: ReadonlyArray<readonly [Ponto, Ponto]>
   readonly tremor?: { readonly px: number; readonly s: number }
+  /** A força do som, do aviso e da fumaça (0 = desligado). O que falta vale 1. */
+  readonly efeitos?: CanhaoDoObjeto['efeitos']
   /** `performance.now()` de quando a bala saiu (no mestre) ou chegou (na jogadora). */
   readonly inicio: number
 }
@@ -95,6 +97,10 @@ export function duracaoDaQueda(forma: FormaDoTiro): number {
 export function duracaoDoTiro(t: Pick<TiroNaTela, 'forma' | 'voo' | 'quedas'>): number {
   return t.voo + atrasoDaBala(t.forma, Math.max(t.quedas.length - 1, 0)) + duracaoDaQueda(t.forma)
 }
+
+/** Quanto do aviso e da fumaça o mestre deixou neste tiro. */
+const forcaDoAviso = (tiro: TiroNaTela): number => tiro.efeitos?.aviso ?? 1
+const forcaDaFumaca = (tiro: TiroNaTela): number => tiro.efeitos?.fumaca ?? 1
 
 const naTela = (cam: Camera, p: Ponto): Ponto => ({ x: cam.x + p.x * cam.escala, y: cam.y + p.y * cam.escala })
 const suave = (u: number) => 1 - Math.pow(1 - Math.min(Math.max(u, 0), 1), 3)
@@ -266,6 +272,7 @@ function desenharFaixa(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTel
   const largura = Math.max(tiro.area, 0.5) * 1.6 * grid * cam.escala
   const corre = Math.min(t / Math.max(tiro.voo, 0.1), 1)
   c.save()
+  c.globalAlpha = forcaDoAviso(tiro)
   c.lineCap = 'round'
   for (const [a, b] of tiro.faixa) {
     const pa = naTela(cam, a)
@@ -298,6 +305,7 @@ function desenharAreaDaQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: Tir
   if (tiro.aviso !== true) return
   const r = raioDoAviso(tiro, grid * cam.escala)
   c.save()
+  c.globalAlpha = forcaDoAviso(tiro)
   tiro.quedas.forEach((q, i) => {
     const voo = tiro.voo + atrasoDaBala(tiro.forma, i)
     if (t >= voo) return
@@ -352,20 +360,21 @@ function desenharAvisoDeCorrer(c: CanvasRenderingContext2D, cam: Camera, tiro: T
   if (q !== undefined) {
     const p = naTela(cam, q)
     const r = raioDoAviso(tiro, k)
-    placaDoAviso(c, aviso, p.x, p.y - r - 4, p.y + r + 4)
+    placaDoAviso(c, aviso, p.x, p.y - r - 4, p.y + r + 4, forcaDoAviso(tiro))
     return
   }
   if (tiro.faixa === undefined || tiro.faixa.length === 0) return
   const fim = naTela(cam, tiro.faixa[tiro.faixa.length - 1][1])
   const meia = Math.max(tiro.area, 0.5) * 0.8 * k
-  placaDoAviso(c, aviso, fim.x, fim.y - meia - 4, fim.y + meia + 4)
+  placaDoAviso(c, aviso, fim.x, fim.y - meia - 4, fim.y + meia + 4, forcaDoAviso(tiro))
 }
 
 /** A placa vermelha do aviso (`tela.js:257`), com o bico apontando para o círculo: em cima de `cima` ou embaixo de `baixo`. */
-function placaDoAviso(c: CanvasRenderingContext2D, texto: string, x: number, cima: number, baixo: number): void {
+function placaDoAviso(c: CanvasRenderingContext2D, texto: string, x: number, cima: number, baixo: number, forca: number): void {
   const altura = 28
   const bico = 7
   c.save()
+  c.globalAlpha = forca
   c.font = '600 13.5px system-ui, sans-serif'
   const largura = c.measureText(texto).width + 28
   const embaixo = cima - bico - altura < 4
@@ -419,7 +428,7 @@ function desenharBoca(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela
     const d = (0.25 + 1.3 * semente(j, 33)) * k * m * suave(u)
     const r = (0.28 + 0.75 * u) * k * m * (0.7 + 0.4 * semente(j, 35))
     // Densa de 0,15 a 0,45 s: com 0,6 a nuvem clara sumia no chão bege.
-    bafo(c, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, r, j % 3 === 2 ? FUMACA_ESCURA : FUMACA_CLARA, 0.86 * Math.pow(1 - u, 1.05))
+    bafo(c, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, r, j % 3 === 2 ? FUMACA_ESCURA : FUMACA_CLARA, 0.86 * Math.pow(1 - u, 1.05) * forcaDaFumaca(tiro))
   }
   if (t < CLARAO_DA_BOCA_S) {
     const f = 1 - t / CLARAO_DA_BOCA_S
@@ -631,7 +640,7 @@ function desenharQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTel
       const longe = area * (0.3 + 0.9 * semente(i, j + 11)) * suave(u)
       const r = (0.3 + 0.95 * u) * k * (miuda ? 0.5 : 1) * (0.8 + 0.4 * semente(i, j + 21))
       const cor = tiro.forma === 'jato' ? '60, 40, 30' : j % 3 === 0 ? FUMACA_ESCURA : POEIRA
-      bafo(c, p.x + Math.cos(a) * longe, p.y - noAr + Math.sin(a) * longe * 0.7 - u * 0.8 * k, r, cor, 0.7 * Math.pow(1 - u, 1.4))
+      bafo(c, p.x + Math.cos(a) * longe, p.y - noAr + Math.sin(a) * longe * 0.7 - u * 0.8 * k, r, cor, 0.7 * Math.pow(1 - u, 1.4) * forcaDaFumaca(tiro))
     }
   }
   c.restore()

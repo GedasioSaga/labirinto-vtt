@@ -1,5 +1,6 @@
 import type { PorqueLargou, RecusaDoCanhao, ResultadoDoTiro } from '../../tipos/rede'
 import type { RecusaDaMira } from '../../regras/canhao'
+import type { EfeitoDoCanhao } from '../../types/mapa/objetos'
 
 /**
  * Os textos do CANHÃO QUE ATIRA (ideia 18), num lugar só, com as palavras do protótipo aprovado
@@ -42,6 +43,15 @@ export const MUNICAO = 'Gasta munição'
 export const DICA_DA_MUNICAO = 'Cada tiro da jogadora tira um item com este nome da mochila dela. O seu tiro não gasta.'
 export const ITEM_DA_MUNICAO = 'Item que ele gasta'
 export const SEM_NOME_DA_MUNICAO = 'Escreva o nome do item. Sem nome, o tiro não gasta nada.'
+/** Os efeitos do tiro: o liga e desliga e a força de cada um. */
+export const EFEITOS = 'Efeitos do tiro'
+export const EFEITO: Readonly<Record<EfeitoDoCanhao, { readonly nome: string; readonly forca: string }>> = {
+  som: { nome: 'Som', forca: 'Volume do som' },
+  aviso: { nome: 'Aviso de onde vai cair', forca: 'Força do aviso' },
+  fumaca: { nome: 'Fumaça', forca: 'Força da fumaça' },
+}
+export const DICA_DO_AVISO = 'Só no canhão inimigo. Desligado, a jogadora não vê onde a bala vai cair.'
+export const porcento = (forca: number) => `${Math.round(forca * 100)}%`
 export const segundos = (s: number) => `${s} s`
 
 /** O que o leitor de tela diz da mira movida pelas setas. */

@@ -17,9 +17,9 @@ export const canhaoNoApp: Required<Pick<HostSessionOptions, 'canhao'>> = {
       abrirCartaNaQueda({ tiro, canhao, titulo: tiroDe(nome), ultimaQueda, caiu, acao, bala })
       useCanhaoStore.getState().disparou(tiro.peca, ultimaQueda)
       if (useMapStore.getState().map.id !== tiro.mapId) return
-      const { id, modelo, forma, voo, area, quedas, origem, boca } = tiro
+      const { id, modelo, forma, voo, area, quedas, origem, boca, efeitos } = tiro
       const tremor = tremorDaQueda(tiro.tremor, 0)
-      useCanhaoStore.getState().lancar({ id, modelo, forma, voo, area, quedas, origem, boca, inicio: performance.now(), ...(tremor.px > 0 ? { tremor } : {}) })
+      useCanhaoStore.getState().lancar({ id, modelo, forma, voo, area, quedas, origem, boca, efeitos, inicio: performance.now(), ...(tremor.px > 0 ? { tremor } : {}) })
     },
   },
 }

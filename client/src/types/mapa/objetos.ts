@@ -189,9 +189,14 @@ export interface CanhaoDoObjeto {
   recarga?: number
   /** A MUNIÇÃO (25/12/2026): cada tiro da jogadora gasta um item com este nome, da mochila dela. Ausente = desligada. */
   municao?: string
+  /** A FORÇA de cada efeito do tiro (25/12/2026), de 0 (desligado) a 1. Ausente = 1. */
+  efeitos?: Partial<Record<EfeitoDoCanhao, number>>
   /** Desligado pelo mestre sem perder os valores. Ausente = ligado. */
   desligado?: true
 }
+
+/** O som do canhão, o aviso do tiro inimigo na tela da jogadora e a fumaça da boca e da queda. */
+export type EfeitoDoCanhao = 'som' | 'aviso' | 'fumaca'
 
 /**
  * A MARCA DA PLANTA no móvel (Cidade viva, parte 5, `docs/planos/cidade-viva/PARTE-5-PLANTA.md` §5): o móvel que a

@@ -96,7 +96,9 @@ const SONS_DO_LEQUE = 5
 /**
  * O que UMA tela ouve de um tiro, na hora de cada coisa. `ouvidos` = as fichas dela, ou `perto` (o mestre).
  */
-export function partituraDoTiro(tiro: Pick<TiroNaTela, 'modelo' | 'forma' | 'voo' | 'area' | 'quedas' | 'origem' | 'tremor'>, ouvidos: Ouvidos, grid: number): Toque[] {
+export function partituraDoTiro(tiro: Pick<TiroNaTela, 'modelo' | 'forma' | 'voo' | 'area' | 'quedas' | 'origem' | 'tremor' | 'efeitos'>, ouvidos: Ouvidos, grid: number): Toque[] {
+  const forca = tiro.efeitos?.som ?? 1
+  if (forca === 0) return []
   const ate = (p: Ponto) => (ouvidos === 'perto' ? 0 : Math.min(SEM_FICHA_CASAS, ...ouvidos.map((o) => Math.hypot(o.x - p.x, o.y - p.y) / grid)))
   const toques: Toque[] = []
   const { modelo, forma, origem, quedas, voo } = tiro
@@ -116,7 +118,7 @@ export function partituraDoTiro(tiro: Pick<TiroNaTela, 'modelo' | 'forma' | 'voo
   }
   // Sentiu e não viu: só o baque, pela força que chegou, na hora em que o chão treme.
   if (quedas.length === 0 && origem === undefined && tiro.tremor !== undefined) toques.push({ som: 'longeNoEscuro', em: voo, casas: 0, vol: Math.min(1, tiro.tremor.px / TREMOR_CHEIO_PX) })
-  return toques
+  return forca === 1 ? toques : toques.map((toque) => ({ ...toque, vol: (toque.vol ?? 1) * forca }))
 }
 
 /** Longe: o volume cai à metade a 20 casas, e o agudo some (de 16 kHz a 700 Hz). */

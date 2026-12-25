@@ -55,7 +55,8 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
   const naMao = map === null ? undefined : canhao?.naMao
   const modelo = naMao?.modelo
   const alcance = naMao?.alcance
-  const resolvido = useMemo<CanhaoResolvido | null>(() => (modelo === undefined ? null : resolverCanhao({ modelo, lado: 'grupo', quem: 'todos', alcance })), [modelo, alcance])
+  const som = naMao?.som
+  const resolvido = useMemo<CanhaoResolvido | null>(() => (modelo === undefined ? null : resolverCanhao({ modelo, lado: 'grupo', quem: 'todos', alcance, efeitos: { som } })), [modelo, alcance, som])
   const recado = useRecado(canhao?.aviso)
   const encostado = useMemo(() => (map === null ? null : canhaoEncostado(map, minhasFichas)), [map, minhasFichas])
 

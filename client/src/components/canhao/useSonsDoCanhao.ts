@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { partituraDoTiro, tocarToques, type Ouvidos, type SomDoCanhao, type Toque } from '../../lib/canhao/somDoCanhao'
 import type { TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
 import { obterSaidaDeSom } from '../../lib/sons/contexto'
+import type { CanhaoResolvido } from '../../regras/canhao'
 import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 
 /**
@@ -19,8 +20,10 @@ export function tocarNoCanhao(toques: readonly Toque[]): void {
   tocarToques(saida, toques, preferencia.volume)
 }
 
-/** Um som da mira, na mão de quem está no canhão. `grosso` = o morteiro e o gigante, mais graves. */
-export const tocarNaMao = (som: SomDoCanhao, grosso: boolean, em = 0, vol = 1): void => tocarNoCanhao([{ som, em, casas: 0, vol, afina: grosso ? 0.7 : 1 }])
+/** Um som da mira, na mão de quem está no canhão, na força que o mestre deu ao som dele. O morteiro e o gigante, mais graves. */
+export function tocarNaMao(som: SomDoCanhao, { modelo, efeitos }: Pick<CanhaoResolvido, 'modelo' | 'efeitos'>): void {
+  if (efeitos.som > 0) tocarNoCanhao([{ som, em: 0, casas: 0, vol: efeitos.som, afina: modelo === 'morteiro' || modelo === 'gigante' ? 0.7 : 1 }])
+}
 
 export function useSonsDoCanhao(tiros: readonly TiroNaTela[], ouvidos: Ouvidos, grid: number): void {
   const tocados = useRef(new Set<string>())

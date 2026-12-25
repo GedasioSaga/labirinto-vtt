@@ -110,20 +110,20 @@ const ehGrosso = (c: CanhaoResolvido): boolean => c.modelo === 'morteiro' || c.m
 const menosMovimento = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 /** O canhão assenta ao pegar, a roda estala enquanto a mira anda, um clique diz que ela fechou e o "pronto", que já atira. */
-function ouvirAMira(som: SomDaMira, grosso: boolean, andou: number, firmeza: number, agora: number, proximo: number): void {
-  if (!som.assentou) tocarNaMao('assenta', grosso)
+function ouvirAMira(som: SomDaMira, canhao: CanhaoResolvido, andou: number, firmeza: number, agora: number, proximo: number): void {
+  if (!som.assentou) tocarNaMao('assenta', canhao)
   som.assentou = true
   som.andou += andou
   if (som.andou >= DENTE_CASAS && agora - som.ultimoDente >= DENTE_MINIMO_MS) {
     som.andou = 0
     som.ultimoDente = agora
-    if (!menosMovimento()) tocarNaMao(grosso ? 'denteGrosso' : 'dente', false)
+    if (!menosMovimento()) tocarNaMao(ehGrosso(canhao) ? 'denteGrosso' : 'dente', canhao)
   }
   const fechada = firmeza >= (som.fechada ? SOM_ABRIU : SOM_FECHOU)
-  if (fechada && !som.fechada) tocarNaMao('fechou', grosso)
+  if (fechada && !som.fechada) tocarNaMao('fechou', canhao)
   som.fechada = fechada
   const esperando = agora < proximo
-  if (som.esperando && !esperando) tocarNaMao('pronto', grosso)
+  if (som.esperando && !esperando) tocarNaMao('pronto', canhao)
   som.esperando = esperando
 }
 
@@ -185,7 +185,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       estado.ponto = falta === 0 ? atual : { x: atual.x + ((quer.ponto.x - atual.x) / falta) * anda, y: atual.y + ((quer.ponto.y - atual.y) / falta) * anda }
       estado.firmeza = firmezaDepois(estado.firmeza, dt, dt > 0 ? anda / grid / dt : 0, canhao)
       estado.giro += dt * GIRO_DA_SETA_RAD_S * (GIRO_FECHADA_VOLTAS + GIRO_A_MAIS_ABERTA_VOLTAS * (1 - estado.firmeza)) + (anda / grid) * ROLA_POR_CASA_RAD
-      ouvirAMira(som, ehGrosso(canhao), anda / grid, quer.recusa !== null || agora < estado.escondeMiraAte ? 0 : estado.firmeza, agora, pronto())
+      ouvirAMira(som, canhao, anda / grid, quer.recusa !== null || agora < estado.escondeMiraAte ? 0 : estado.firmeza, agora, pronto())
       const m = mirar(canhao, origem, frente, estado.ponto, grid)
       const entrada = Math.min(1, (agora - pegadoEm) / 1000 / canhao.entrada)
       const noAr = agora < estado.quedaEm ? estado.alvo : null
@@ -198,7 +198,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       const agora = performance.now()
       if (mira === null || mira.entrada < 1) return
       if (mira.recusa !== null || agora < pronto()) {
-        tocarNaMao('recusa', ehGrosso(mira.canhao))
+        tocarNaMao('recusa', mira.canhao)
         return
       }
       const { canhao, origem, boca, frente, ponto, casas, firmeza } = mira

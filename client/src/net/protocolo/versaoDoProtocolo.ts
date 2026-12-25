@@ -418,6 +418,7 @@
  * batalha (`foraDaBatalha`, `semAcao` e `semAgir`), que a página antiga ignora; no `canhao.tiro`, a `boca` (a ponta do cano no
  * desenho), só junto da `origem`; ausente = a `origem`. No `canhao.naMao`, `esperaS` (quanto falta da recarga, que é da peça;
  * ausente = 0) e `municao` (o item que cada tiro gasta e quantos a ficha DELA tem; ausente = não gasta). Recusa nova:
- * `municao`. A página antiga ignora os três, e o mestre continua conferindo.
+ * `municao`. A página antiga ignora os três, e o mestre continua conferindo. A força do som, do aviso e da fumaça vai em
+ * `efeitos` (no `canhao.tiro`) e em `som` (no `canhao.naMao`), só a que não é 1; ausente = 1.
  */
 export const PROTOCOL_VERSION = 1

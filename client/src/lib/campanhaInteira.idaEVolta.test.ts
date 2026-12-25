@@ -406,7 +406,7 @@ const RODA_QUE_MUDA_O_MUNDO: MapData['props'][number] = { id: 'p_roda', src: '',
 const CHAVE_QUE_MUDA_O_MUNDO: MapData['pins'][number] = { id: 'pin_chave', x: 448, y: 512, kind: 'alavanca', description: 'Chave geral', image: null, mudaOMundo: { estadoId: 'estado_mare', valor: 'baixa', perguntar: true, deNovo: 'nada', usado: true } }
 
 /** CANHÃO QUE ATIRA (ideia 18, `regras/canhao.ts`): a especialidade, o lado, quem pega e os números do mestre vão e voltam. */
-const CANHAO_DA_MURALHA: MapData['props'][number] = { id: 'p_canhao', src: '', x: 736, y: 288, width: 192, height: 96, rotation: 90, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'gigante', lado: 'inimigo', quem: 'mestre', alcance: 22, dano: 90, tremor: 1, recarga: 12, municao: 'Bala de ferro' } }
+const CANHAO_DA_MURALHA: MapData['props'][number] = { id: 'p_canhao', src: '', x: 736, y: 288, width: 192, height: 96, rotation: 90, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'gigante', lado: 'inimigo', quem: 'mestre', alcance: 22, dano: 90, tremor: 1, recarga: 12, municao: 'Bala de ferro', efeitos: { som: 0.4, aviso: 0 } } }
 
 /**
  * ROTINA DE NPC (R1.1 a R1.4): a área de gente vai ao arquivo com o que faz, a hora, o susto, a roupa, o balanço e o Senta; o
