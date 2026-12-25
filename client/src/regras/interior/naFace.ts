@@ -162,6 +162,15 @@ const daSala = (g: GradeDaSala, { c, l }: CasaTocada): boolean => c >= 0 && l >=
 /** As duas pegadas se sobrepõem, pela conta da conferência no mundo. */
 const sobrepoe = (p: RetanguloGirado, outras: readonly RetanguloGirado[], lado: number): boolean => !posicaoValida(p, { paredes: [], portas: [], lado, outras }).ok
 
+/** Quanto a pegada cresce de cada lado para a conferência, que deixa passar `FOLGAS_DA_POSICAO.sobre`, acusar 0,1 px. */
+const SEM_A_FOLGA_PX = FOLGAS_DA_POSICAO.sobre - 0.1
+
+/** A andada entrou, nem que seja um pouco, em outra que a peça não tocava (25/12/2026: a pérgola 1,8 px no banco). */
+function entraNoVizinho(antes: PecaPosta, andada: PecaPosta, outras: readonly RetanguloGirado[], lado: number): boolean {
+  const cheia = (p: PecaPosta): PecaPosta => ({ ...p, largura: p.largura + 2 * SEM_A_FOLGA_PX, altura: p.altura + 2 * SEM_A_FOLGA_PX })
+  return outras.some((o) => sobrepoe(cheia(andada), [o], lado) && !sobrepoe(cheia(antes), [o], lado))
+}
+
 /**
  * A peça de chão confere só o desenho com as paredes: anda, encolhe (primeiro num lado só) ou sai (`null`). O lugar em que
  * ela não entra embaixo de quem não é dela (`cobre`) vem antes; sem nenhum assim, o primeiro que as paredes aceitam.
@@ -182,11 +191,31 @@ function chaoPeloDesenho(p: PecaPosta, cx: ContextoDaPosicao, cobre: (andada: Pe
   return deReserva
 }
 
+/** A que perde no fundo em vez de andar: a única cama cujo desenho passa da cabeceira mais do que a parede tolera. */
+const ENCURTA_PELA_CABECEIRA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['camaDeDossel'])
+/** Até que parte do fundo ela perde. */
+const ENCURTA_ATE = 0.1
+
+/**
+ * A cama que o desenho empurraria para a frente, para longe da parede da cabeceira, perde o mesmo tanto no fundo, com o pé
+ * no lugar (25/12/2026): ela andava 4 px e tomava a passagem ao lado (com o penico na quina) e a frente da porta, contadas
+ * até o pé. `null` = o passo não é só para a frente, ou é maior que `ENCURTA_ATE`.
+ */
+function encurtada(p: PecaPosta, passo: { readonly x: number; readonly y: number }): PecaPosta | null {
+  if (!ENCURTA_PELA_CABECEIRA.has(p.tipo)) return null
+  const giro = (p.giro * Math.PI) / 180
+  const frente = -passo.x * Math.sin(giro) + passo.y * Math.cos(giro)
+  const deLado = passo.x * Math.cos(giro) + passo.y * Math.sin(giro)
+  if (Math.abs(deLado) > AJUSTE_NULO_PX || frente <= 0 || frente > ENCURTA_ATE * p.altura) return null
+  return { ...p, altura: p.altura - frente, x: p.x + passo.x / 2, y: p.y + passo.y / 2 }
+}
+
 /**
  * A peça firme cujo desenho entra demais na parede anda para fora dela; presa dos dois lados, estreita. Estreita também
- * quando andar inteira tomaria a casa por onde se chega a outra peça (24/12/2026: o balcão da taverna, 3 px além).
+ * quando andar inteira tomaria a casa por onde se chega a outra peça (24/12/2026: o balcão da taverna, 3 px além) ou
+ * entraria na vizinha.
  */
-function firmePeloDesenho(p: PecaPosta, cx: ContextoDaPosicao, daPegada: ContextoDaPosicao, medidas: readonly Guarda[], toma: (andada: PecaPosta) => boolean): PecaPosta {
+function firmePeloDesenho(p: PecaPosta, cx: ContextoDaPosicao, daPegada: ContextoDaPosicao, medidas: readonly Guarda[], toma: (andada: PecaPosta) => boolean, encurta: boolean): PecaPosta {
   let deReserva: PecaPosta | null = null
   for (const [w, h] of medidas) {
     const menor = w === 1 && h === 1 ? p : { ...p, largura: p.largura * w, altura: p.altura * h }
@@ -194,6 +223,8 @@ function firmePeloDesenho(p: PecaPosta, cx: ContextoDaPosicao, daPegada: Context
     const lugar = noLugarValido(desenho, cx)
     if (lugar === null) continue
     if (lugar === desenho) return menor
+    const curta = encurta ? encurtada(menor, { x: lugar.x - desenho.x, y: lugar.y - desenho.y }) : null
+    if (curta !== null) return curta
     const andada = { ...menor, x: menor.x + lugar.x - desenho.x, y: menor.y + lugar.y - desenho.y }
     if (!posicaoValida(andada, daPegada).ok) continue
     if (!toma(andada)) return andada
@@ -231,8 +262,8 @@ export function conferirNoMundo(grade: GradeDaSala, pecas: readonly PecaPosta[],
       return
     }
     const naPegada = lugar.x === p.x && lugar.y === p.y ? p : { ...p, x: lugar.x, y: lugar.y }
-    const toma = (andada: PecaPosta): boolean => !daCasa && casasNovas(grade, naPegada, andada).length > 0
-    const posta = paredes === null || pelaPegada(p) || ehMovelDeCimaDaMesa(p.tipo) ? naPegada : firmePeloDesenho(naPegada, paredes, contexto, medidas, toma)
+    const toma = (andada: PecaPosta): boolean => !daCasa && (casasNovas(grade, naPegada, andada).length > 0 || entraNoVizinho(naPegada, andada, outras, grade.lado))
+    const posta = paredes === null || pelaPegada(p) || ehMovelDeCimaDaMesa(p.tipo) ? naPegada : firmePeloDesenho(naPegada, paredes, contexto, medidas, toma, !daCasa)
     aceitas[k] = posta
     if (barra(posta, chao[k])) barram.push(posta)
   })

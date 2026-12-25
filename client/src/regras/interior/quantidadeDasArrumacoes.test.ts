@@ -179,12 +179,23 @@ const ASSINATURAS_DE_HOJE: Readonly<Record<string, string>> = {
   adega: '76ccb1c9',
   oficina: '18a66f21',
 }
+/*
+ * O CONSELHO DOS CÔMODOS (24 e 25/12/2026) mudou cinco das oito, medidas commit a commit; a sala, o banheiro e a loja
+ * seguem as de antes. Nenhuma passou a ter defeito a mais (os outros `it` deste arquivo e o aceite de cada cômodo).
+ *   `054bbe757`, o desenho da peça não entra mais na parede (o balcão, a cama de dossel, o timão): a taverna de '6b5fcdd1'
+ *     para 'c217401e', o quarto de '184e33b3' para 'd05e32e', a oficina de 'dbfc4591' para '86903ee'.
+ *   `c872f7358`, o medieval sem peça de ferro e a despensa sem geladeira: a cozinha de 'f034f1d0' para '2dda66a', a adega
+ *     de '8b2aa6b1' para 'e98b92f4'.
+ *   25/12/2026, `naFace.ts` e `arrumacaoCozinha.ts`: a cama de dossel perde 4 px na cabeceira em vez de andar 4 px (80
+ *     quartos de 4.800 ficavam sem a passagem ao lado dela) e a peça andada não entra na vizinha: o quarto para 'ab551d',
+ *     a taverna para 'b57c67c2'. As 4 cozinhas do castelo abaixo do piso se completam: a cozinha para 'cf101631'.
+ */
 /**
  * A taverna depois do lote 2 (3ª volta, 20/12/2026): de '3217cb27' para '9c6f0c21'; as outras 7 seguem as de antes.
  * Polimento A (21/12/2026, L2-8 de `taverna.md`: as canecas nas mesas de mais de 2 lugares, chance 0,5): de '9c6f0c21'
  * para '6b5fcdd1' (com `taverna: { canecas: 0 }`, '9c6f0c21' de novo, por descarte).
  */
-const TAVERNA_COM_O_LOTE_2 = '6b5fcdd1'
+const TAVERNA_COM_O_LOTE_2 = 'b57c67c2'
 /**
  * A sala de estar com os objetos de imagem (3ª volta, 20/12/2026, `lote2DaSala.ts`): de '6987cf4' para '28dce10e'.
  * Polimento A (21/12/2026, L-14 de `sala-de-estar.md`: o rádio na mesa encostada da C): de '28dce10e' para '717e0a8f'.
@@ -195,14 +206,14 @@ const SALA_COM_O_LOTE_2 = '717e0a8f'
  * Polimento B (21/12/2026, L-17 e L-18 de `quarto.md`: os estrados sob a cama da B rica, o tapete que os pisa sai): de
  * 'e3d6a89b' para '184e33b3' (sem os estrados no arranjo, 'e3d6a89b' de novo e as outras 7 iguais, por descarte).
  */
-const QUARTO_COM_O_LOTE_2 = '184e33b3'
+const QUARTO_COM_O_LOTE_2 = 'ab551d'
 /**
  * A cozinha com os objetos de imagem (3ª volta, 20/12/2026, `lote2DaCozinha.ts`): de '2808061c' para '2fcfc748'.
  * Polimento A (21/12/2026, L-17 de `cozinha.md`: a D rica sem o meio refeita sem a ilha, com a mesa): de '2fcfc748' para
  * '2e209080' (as outras 7 iguais). Depois, L-18 e L-19 (o espeto na lareira da B e da C, o aro na mesa de preparo da C):
  * de '2e209080' para 'f034f1d0' (a taverna e a sala mudaram junto, pelas peças delas; as outras 5 iguais).
  */
-const COZINHA_COM_O_LOTE_2 = 'f034f1d0'
+const COZINHA_COM_O_LOTE_2 = 'cf101631'
 /**
  * O banheiro com os objetos de imagem (3ª volta, 20/12/2026, `lote2DoBanheiro.ts`): de 'a966f675' para '1065268e' (o id
  * do banho de imagem é o do banho de antes da variante; com o id 'banho', '8c8e96ce').
@@ -222,12 +233,12 @@ const LOJA_COM_O_LOTE_2 = 'c479a006'
  * Polimento B (21/12/2026, L-13 de `adega.md`: o suporte de funis sobre a mesa de provar da C): de '4e2f86fb' para
  * '8b2aa6b1' (sem o suporte no arranjo, '4e2f86fb' de novo e as outras 7 iguais, por descarte).
  */
-const ADEGA_COM_O_LOTE_2 = '8b2aa6b1'
+const ADEGA_COM_O_LOTE_2 = 'e98b92f4'
 /**
  * A oficina com os objetos de imagem (3ª volta, 21/12/2026, `lote2DaOficina.ts`): de '18a66f21' para 'dbfc4591' (com
  * `objetosDeImagem: false`, '18a66f21' de novo e as outras 7 iguais, conferido por descarte e desfeito).
  */
-const OFICINA_COM_O_LOTE_2 = 'dbfc4591'
+const OFICINA_COM_O_LOTE_2 = '86903ee'
 
 /**
  * LIMITE CONHECIDO (catraca exata, medida em 20/12/2026): a maioria que não fecha, em casos com Pouca < Média ou Muita >
@@ -252,13 +263,14 @@ const OFICINA_COM_O_LOTE_2 = 'dbfc4591'
  * diferença só pode vir das D ricas de 6x5 e 8x6 com a imagem (o L-17 só roda nelas: a ilha que cai no mundo dá lugar à
  * mesa); qual quantidade ganhou peça em cada uma não foi medido (PALPITE: a Média sem o meio enchia a fila até o alvo, e
  * com a mesa e as cadeiras fica abaixo dele mais vezes).
+ * Sem o fogão de ferro no medieval (`c872f7358`, 24/12/2026): a Muita > Média foi de 466 a 469 de 960.
  * O banheiro com os objetos de imagem (3ª volta, 20/12/2026): os casos foram de 942 a 948 (6 banheiros a mais com
  * arrumação), a Pouca < Média de 290 a 277 e a Muita > Média de 172 a 175 de 948; média de peças Pouca 4,53, Média 4,79,
  * Muita 4,97 (antes 4,5, 4,8 e 5,0). PALPITE (não medido peça a peça): o aquecedor e a mesa do bebê, que a Pouca não põe,
  * e as peças de imagem maiores (a caixa-sanitária, a tina com dossel) que tomam o lugar de 1 peça de completar.
  */
 const POUCA_CONHECIDA: Readonly<Record<string, number>> = { sala: 249, banheiro: 277 }
-const MUITA_CONHECIDA: Readonly<Record<string, number>> = { sala: 243, cozinha: 466, banheiro: 175 }
+const MUITA_CONHECIDA: Readonly<Record<string, number>> = { sala: 243, cozinha: 469, banheiro: 175 }
 
 /**
  * LIMITE CONHECIDO (catraca exata): os casos da taverna com mais defeito comum que a Média, na Pouca e na Muita. A conta
