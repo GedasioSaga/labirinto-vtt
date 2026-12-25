@@ -1,6 +1,7 @@
+import { AGUA, etapasDaMistura, INGREDIENTES_MAX, misturaPronta, type FrascoNaTela, type GestoDaPlanta, type IngredienteNaMesa, type OQuePreparar } from '../../../regras/alquimia/bancadaLivre'
 import { descreverEfeito, enfraquecer, ingredientesDaEtapa, listaEscrita, PUREZA_DA_BOA, qualidadeDe, receitaDe, type QualidadeDoFrasco } from '../../../regras/alquimia/preparo'
-import { ingredienteDe, receitaPeloId, type GestoDoPreparo, type ReceitaDaAlquimia } from '../../../regras/alquimia/tabela'
-import { comeca, desenhar, H, limpar, mostra, PRATOS, reage, W } from '../arte'
+import { ingredienteDe, INGREDIENTES, receitaPeloId, type EtapaDoPreparo, type GestoDoPreparo, type ReceitaDaAlquimia } from '../../../regras/alquimia/tabela'
+import { comeca, desenhar, H, limpar, LUGARES, mostra, reage, W } from '../arte'
 import { agir, criarGuia, ensaiar, type FalaDoGuia, type Guia } from '../guia'
 import { criarEtapa, limitar, PASSO, passo, sementeDoTexto, TIGELA, type Entrada, type Etapa } from '../sim'
 import type { SomDaBancada } from '../som'
@@ -11,6 +12,9 @@ import type { DificuldadeAlquimia } from '../tipos'
  * O MOTOR DA BANCADA: a fase de agora, a mão, o relógio e o "Ver como é". A tela (`AlquimiaOverlay.tsx`) só mostra a `vista` e
  * repassa o que a pessoa faz. Porte do protótipo aprovado pelo dono (23/12/2026); o que mudou é de quem é a última palavra: o
  * preparo só abre com o número do mestre, e o frasco só aparece quando o mestre o entrega.
+ *
+ * NA MESA LIVRE (25/12/2026) quem está no prato escolhe o próprio gesto, e o motor não sabe o que vai sair: monta as etapas do que foi
+ * posto e espera o frasco, como na outra.
  */
 
 /** `pedindo` e `esperando`: a pergunta foi ao mestre, e a resposta ainda não voltou. */
@@ -24,8 +28,19 @@ export interface PainelDaBancada {
   texto: string
 }
 
+/** O que o "Preparar" faria com o que está nos pratos. `pede` nulo = só para mostrar os gestos ("Ver como é" na mesa vazia). */
+export interface PlanoDoPreparo {
+  pede: OQuePreparar | null
+  preparo: readonly EtapaDoPreparo[]
+  ingredientes: readonly string[]
+  receita: ReceitaDaAlquimia | null
+}
+
 export interface ResultadoDaBancada {
-  receita: ReceitaDaAlquimia
+  /** Na mesa de receitas; na Livre vem `livre`, o que o mestre contou. */
+  receita: ReceitaDaAlquimia | null
+  livre: FrascoNaTela | null
+  ingredientes: readonly string[]
   qualidade: QualidadeDoFrasco
   pureza: number
   frascos: number
@@ -35,8 +50,10 @@ export interface ResultadoDaBancada {
 export interface VistaDaBancada {
   fase: FaseDaBancada
   pratos: readonly (string | null)[]
-  /** A receita do preparo ou da demonstração; na bancada, a que os pratos formam. */
-  receita: ReceitaDaAlquimia | null
+  /** Mesa Livre: o gesto escolhido para cada planta. Fica lembrado quando ela sai do prato e volta. */
+  gestos: Readonly<Record<string, GestoDaPlanta>>
+  /** O preparo ou a demonstração de agora; na bancada, o que os pratos formam. */
+  plano: PlanoDoPreparo | null
   /** Qual etapa está na tela; `null` = nenhuma. */
   etapa: number | null
   notas: readonly number[]
@@ -53,7 +70,7 @@ export interface VistaDaBancada {
 
 export interface LigacoesDaBancada {
   /** Pede o preparo ao mestre. `false` = não saiu (sem conexão). */
-  preparar(receita: string): boolean
+  preparar(oQue: OQuePreparar): boolean
   /** Manda as notas ao mestre. */
   terminar(notas: readonly number[]): boolean
   som(tipo: SomDaBancada, seguidos?: number): void
@@ -63,6 +80,7 @@ export interface LigacoesDaBancada {
 
 /** O que muda do lado de fora: a mochila e o que o mestre configurou nesta mesa. */
 export interface MesaDaBancada {
+  livre: boolean
   receitas: readonly ReceitaDaAlquimia[]
   dificuldade: DificuldadeAlquimia
   /** Quantos de cada ingrediente há na mochila. */
@@ -71,7 +89,7 @@ export interface MesaDaBancada {
 
 interface Preparo {
   id: string
-  receita: ReceitaDaAlquimia
+  plano: PlanoDoPreparo
   i: number
   ids: readonly string[]
   notas: number[]
@@ -81,7 +99,7 @@ interface Preparo {
 }
 
 interface Demonstracao {
-  receita: ReceitaDaAlquimia
+  plano: PlanoDoPreparo
   /** As etapas a mostrar: todas, da bancada; só a de agora, de dentro dela. */
   lista: readonly number[]
   k: number
@@ -108,7 +126,8 @@ const VOLTA_DO_TECLADO = 8
 const RAIO_DA_VOLTA = 110
 const TECLAS_DA_MAO: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ']
 
-const cheios = (ids: readonly string[]): (string | null)[] => Array.from({ length: PRATOS }, (_, i) => ids[i] ?? null)
+const daReceita = (receita: ReceitaDaAlquimia): PlanoDoPreparo => ({ pede: { receita: receita.id }, preparo: receita.preparo, ingredientes: receita.ingredientes, receita })
+const daMistura = (mistura: IngredienteNaMesa[]): PlanoDoPreparo => ({ pede: { mistura }, preparo: etapasDaMistura(mistura), ingredientes: mistura.map(({ id }) => id), receita: null })
 export const nomeDoIngrediente = (id: string): string => ingredienteDe(id)?.nome ?? id
 const maiuscula = (texto: string): string => texto.charAt(0).toUpperCase() + texto.slice(1)
 export const efeitoDoFrasco = (receita: ReceitaDaAlquimia, fraca: boolean): string => descreverEfeito(fraca ? enfraquecer(receita.mecanica) : receita.mecanica)
@@ -139,9 +158,9 @@ export class MotorDaBancada {
     private readonly liga: LigacoesDaBancada,
   ) {
     // A primeira receita que dá para fazer já começa posta: abrir e preparar é um clique.
-    const primeira = mesa.receitas.find((receita) => this.faltaDe(receita).length === 0)
+    const primeira = mesa.livre ? undefined : mesa.receitas.find((receita) => this.faltaDe(receita.ingredientes).length === 0)
     this.vistaDeAgora = {
-      fase: 'bancada', pratos: cheios(primeira?.ingredientes ?? []), receita: primeira ?? null, etapa: null, notas: [], comeco: null, dica: null, legenda: null,
+      fase: 'bancada', pratos: this.cheios(primeira?.ingredientes ?? []), gestos: {}, plano: primeira === undefined ? null : daReceita(primeira), etapa: null, notas: [], comeco: null, dica: null, legenda: null,
       carimbo: null, painel: null, aviso: SEM_AVISO, demo: null, resultado: null,
     }
   }
@@ -175,18 +194,21 @@ export class MotorDaBancada {
   }
 
   /** O mestre deu o número: o preparo abre. A semente é o próprio número. */
-  comecar(id: string, receitaId: string): void {
-    const receita = receitaPeloId(receitaId)
-    if (this.vista.fase !== 'pedindo' || receita === null) return
-    this.abreEtapa({ id, receita, i: 0, notas: [], aberturas: 0 })
+  comecar(id: string, { receita: receitaId, mistura }: { receita?: string; mistura?: IngredienteNaMesa[] }): void {
+    const receita = receitaId === undefined ? null : receitaPeloId(receitaId)
+    const plano = mistura !== undefined ? daMistura(mistura) : receita === null ? null : daReceita(receita)
+    if (this.vista.fase !== 'pedindo' || plano === null) return
+    this.abreEtapa({ id, plano, i: 0, notas: [], aberturas: 0 })
   }
 
   /** O frasco (ou a borra) chegou, com a mochila já mudada. */
-  saiu(desfecho: { receita: string; qualidade: QualidadeDoFrasco; pureza: number; frascos: number }): void {
-    const receita = receitaPeloId(desfecho.receita)
-    if (receita === null) return
-    this.fecha({ fase: 'resultado', receita, pratos: cheios(receita.ingredientes), resultado: { ...desfecho, receita } })
-    this.liga.som(desfecho.qualidade)
+  saiu({ receita: receitaId, livre = null, qualidade, pureza, frascos }: { receita?: string; livre?: FrascoNaTela | null; qualidade: QualidadeDoFrasco; pureza: number; frascos: number }): void {
+    const receita = receitaId === undefined ? null : receitaPeloId(receitaId)
+    if (receita === null && livre === null) return
+    const { pratos } = this.vista
+    const ingredientes = receita?.ingredientes ?? pratos.filter((id) => id !== null)
+    this.fecha({ fase: 'resultado', pratos: receita === null ? pratos : this.cheios(ingredientes), resultado: { receita, livre, ingredientes, qualidade, pureza, frascos } })
+    this.liga.som(livre?.tipo === 'ruim' ? 'borra' : qualidade)
   }
 
   /** O mestre recusou, ou a conexão caiu no meio: volta à bancada, e nada foi gasto. */
@@ -200,15 +222,32 @@ export class MotorDaBancada {
   private tem(id: string): boolean {
     return (this.mesa.tem[id] ?? 0) > 0
   }
-  private faltaDe(receita: ReceitaDaAlquimia): string[] {
-    return receita.ingredientes.filter((id) => !this.tem(id))
+  private faltaDe(ingredientes: readonly string[]): string[] {
+    return ingredientes.filter((id) => !this.tem(id))
+  }
+  /** Os pratos desta mesa, com isto posto. */
+  private cheios(ids: readonly string[]): (string | null)[] {
+    return LUGARES[this.modo].pires.map((_, i) => ids[i] ?? null)
+  }
+  private get modo(): 'livre' | 'receitas' {
+    return this.mesa.livre ? 'livre' : 'receitas'
+  }
+  /** O que os pratos formam: a receita deles ou, na Livre, a mistura com todo gesto escolhido. */
+  private planoDe(pratos: readonly (string | null)[], gestos: VistaDaBancada['gestos'] = this.vistaDeAgora.gestos): PlanoDoPreparo | null {
+    const ids = pratos.filter((id) => id !== null)
+    if (!this.mesa.livre) {
+      const receita = receitaDe(ids)
+      return receita === null ? null : daReceita(receita)
+    }
+    const mistura = ids.map((id): IngredienteNaMesa => ({ id, gesto: id === AGUA ? null : (gestos[id] ?? null) }))
+    return misturaPronta(mistura) ? daMistura(mistura) : null
   }
   private avisaQueFalta(ids: readonly string[]): void {
     this.muda({ aviso: { texto: `Falta ${listaEscrita(ids.map(nomeDoIngrediente))} na mochila.`, forte: false } })
   }
 
   private poePratos(pratos: readonly (string | null)[], barulho: SomDaBancada): void {
-    this.muda({ pratos, receita: receitaDe(pratos.filter((id) => id !== null)), aviso: SEM_AVISO })
+    this.muda({ pratos, plano: this.planoDe(pratos), aviso: SEM_AVISO })
     this.liga.som(barulho)
   }
 
@@ -218,6 +257,7 @@ export class MotorDaBancada {
     if (fase !== 'bancada') return
     if (!this.tem(id)) return this.avisaQueFalta([id])
     let i = onde ?? pratos.indexOf(null)
+    if (i < 0 && this.mesa.livre) return this.muda({ aviso: { texto: `A mesa leva ${INGREDIENTES_MAX} coisas. Tire uma, ou arraste por cima dela.`, forte: false } })
     // Bancada cheia: o que se escolhe agora entra no lugar do que não combina com ele.
     if (i < 0) i = Math.max(0, pratos.findIndex((outro) => outro !== null && !this.mesa.receitas.some((r) => r.ingredientes.includes(outro) && r.ingredientes.includes(id))))
     const novos = [...pratos]
@@ -240,30 +280,41 @@ export class MotorDaBancada {
     this.liga.som('pega')
   }
 
-  poeReceita(receita: ReceitaDaAlquimia): void {
+  /** Mesa Livre: como esta planta vai ser trabalhada. */
+  escolheGesto(id: string, gesto: GestoDaPlanta): void {
+    const { fase, pratos, gestos: antes } = this.vista
+    if (fase !== 'bancada') return
+    const gestos = { ...antes, [id]: gesto }
+    this.muda({ gestos, plano: this.planoDe(pratos, gestos), aviso: SEM_AVISO })
+    this.liga.som('pega')
+  }
+
+  /** Do livro ou do caderno para os pratos, com os gestos da página. */
+  poeNaMesa(ingredientes: readonly string[], receita: readonly IngredienteNaMesa[] = []): void {
     if (this.vista.fase === 'resultado') this.volta()
     if (this.vista.fase !== 'bancada') return this.muda({ aviso: { texto: 'Termine ou largue o preparo antes.', forte: false } })
-    const falta = this.faltaDe(receita)
+    const falta = this.faltaDe(ingredientes)
     if (falta.length > 0) return this.avisaQueFalta(falta)
-    this.poePratos(cheios(receita.ingredientes), 'poe')
+    this.muda({ gestos: { ...this.vista.gestos, ...Object.fromEntries(receita.flatMap(({ id, gesto }) => (gesto === null ? [] : [[id, gesto]]))) } })
+    this.poePratos(this.cheios(ingredientes), 'poe')
   }
 
   // ─── O preparo ────────────────────────────────────────────────────────────
 
   prepara(): void {
-    const { fase, receita } = this.vista
-    if (fase !== 'bancada' || receita === null) return
-    const falta = this.faltaDe(receita)
+    const { fase, plano } = this.vista
+    if (fase !== 'bancada' || plano === null || plano.pede === null) return
+    const falta = this.faltaDe(plano.ingredientes)
     if (falta.length > 0) return this.avisaQueFalta(falta)
     this.muda({ fase: 'pedindo', aviso: SEM_AVISO })
-    if (!this.liga.preparar(receita.id)) this.volteiSemNada(SEM_CONEXAO)
+    if (!this.liga.preparar(plano.pede)) this.volteiSemNada(SEM_CONEXAO)
   }
 
   /** Toda etapa abre parada: a mão mexe à vontade, e nada corre até ela apertar. */
   private abreEtapa(de: Omit<Preparo, 'ids' | 'etapa'>): void {
-    const [gesto] = de.receita.preparo[de.i]
+    const [gesto] = de.plano.preparo[de.i]
     const aberturas = de.aberturas + 1
-    const ids = ingredientesDaEtapa(de.receita, de.i)
+    const ids = ingredientesDaEtapa(de.plano, de.i)
     const etapa = criarEtapa(gesto, this.mesa.dificuldade, sementeDoTexto(`${de.id}|${de.i}|${aberturas}`))
     etapa.parada = true
     this.preparo = { ...de, aberturas, ids, etapa, notas: de.notas.slice(0, de.i) }
@@ -276,7 +327,7 @@ export class MotorDaBancada {
     this.dura.clear()
     this.dicaAte = 0
     this.muda({
-      fase: 'jogo', receita: de.receita, etapa: de.i, notas: this.preparo.notas, comeco: { gesto, pede: GESTOS[gesto].comeca }, dica: null, legenda: null, carimbo: null,
+      fase: 'jogo', plano: de.plano, etapa: de.i, notas: this.preparo.notas, comeco: { gesto, pede: GESTOS[gesto].comeca }, dica: null, legenda: null, carimbo: null,
       painel: null, aviso: SEM_AVISO, demo: null, resultado: null,
     })
   }
@@ -289,7 +340,7 @@ export class MotorDaBancada {
   segue(): void {
     const p = this.preparo
     if (p === null || this.vista.fase !== 'fim') return
-    if (p.i + 1 < p.receita.preparo.length) return this.abreEtapa({ ...p, i: p.i + 1 })
+    if (p.i + 1 < p.plano.preparo.length) return this.abreEtapa({ ...p, i: p.i + 1 })
     this.muda({ fase: 'esperando', etapa: null, carimbo: null, painel: null, aviso: { texto: 'O frasco está enchendo…', forte: false } })
     if (!this.liga.terminar(p.notas)) this.volteiSemNada(SEM_CONEXAO)
   }
@@ -326,15 +377,14 @@ export class MotorDaBancada {
     limpar()
     this.muda({
       fase: 'bancada', etapa: null, notas: [], comeco: null, dica: null, legenda: null, carimbo: null, painel: null, aviso: SEM_AVISO, demo: null, resultado: null,
-      receita: receitaDe(this.vista.pratos.filter((id) => id !== null)),
-      ...parte,
+      plano: this.planoDe(this.vista.pratos), ...parte,
     })
   }
 
   /** Do resultado à bancada: o que acabou sai do prato. */
   volta(): void {
     const pratos = this.vista.pratos.map((id) => (id !== null && this.tem(id) ? id : null))
-    this.fecha({ pratos, receita: receitaDe(pratos.filter((id) => id !== null)) })
+    this.fecha({ pratos, plano: this.planoDe(pratos) })
   }
 
   repete(): void {
@@ -349,15 +399,25 @@ export class MotorDaBancada {
     const { fase } = this.vista
     if (fase !== 'bancada' && fase !== 'jogo' && fase !== 'fim') return
     const p = this.preparo
-    const receita = p?.receita ?? this.vista.receita ?? this.mesa.receitas.at(0)
-    if (receita === undefined) return
-    this.abreDemo({ receita, lista: p === null ? receita.preparo.map((_, i) => i) : [p.i], k: 0, daEtapa: p !== null })
+    const plano = p?.plano ?? this.vista.plano ?? this.planoDeExemplo()
+    if (plano !== null) this.abreDemo({ plano, lista: p === null ? plano.preparo.map((_, i) => i) : [p.i], k: 0, daEtapa: p !== null })
   }
 
-  private abreDemo(de: Pick<Demonstracao, 'receita' | 'lista' | 'k' | 'daEtapa'>): void {
+  /** Sem nada pronto nos pratos: a primeira receita ou, na Livre, os quatro gestos com o que está na mochila. */
+  private planoDeExemplo(): PlanoDoPreparo | null {
+    if (!this.mesa.livre) {
+      const receita = this.mesa.receitas.at(0)
+      return receita === undefined ? null : daReceita(receita)
+    }
+    const plantas = INGREDIENTES.filter(({ id }) => id !== AGUA).sort((a, b) => Number(this.tem(b.id)) - Number(this.tem(a.id))).slice(0, INGREDIENTES_MAX).map(({ id }) => id)
+    const [a, b, c] = plantas
+    return { pede: null, preparo: [['moer', a], ['extrair', b], ['ferver', c, AGUA], ['misturar']], ingredientes: plantas, receita: null }
+  }
+
+  private abreDemo(de: Pick<Demonstracao, 'plano' | 'lista' | 'k' | 'daEtapa'>): void {
     const i = de.lista[de.k]
-    const [gesto] = de.receita.preparo[i]
-    const ids = ingredientesDaEtapa(de.receita, i)
+    const [gesto] = de.plano.preparo[i]
+    const ids = ingredientesDaEtapa(de.plano, i)
     const { dificuldade } = this.mesa
     const etapa = criarEtapa(gesto, dificuldade, ensaiar(gesto, dificuldade))
     etapa.parada = true
@@ -367,7 +427,7 @@ export class MotorDaBancada {
     this.sobra = 0
     comeca(gesto, this.escala)
     this.muda({
-      fase: 'demo', receita: de.receita, etapa: i, comeco: null, carimbo: null, legenda: null, painel: null, aviso: SEM_AVISO, resultado: null,
+      fase: 'demo', plano: de.plano, etapa: i, comeco: null, carimbo: null, legenda: null, painel: null, aviso: SEM_AVISO, resultado: null,
       dica: { texto: `${GESTOS[gesto].nome}, demonstração. Ver não gasta nada.`, perigo: false },
       demo: { temMais: de.k + 1 < de.lista.length },
     })
@@ -395,7 +455,8 @@ export class MotorDaBancada {
     const d = this.demo
     if (d === null) return
     if (d.daEtapa && this.preparo !== null) return this.abreEtapa(this.preparo)
-    this.fecha({ pratos: cheios(d.receita.ingredientes), receita: d.receita })
+    if (d.plano.pede === null) return this.fecha()
+    this.fecha({ pratos: this.cheios(d.plano.ingredientes), plano: d.plano })
     this.prepara()
   }
 
@@ -480,6 +541,10 @@ export class MotorDaBancada {
     this.pede = true
   }
 
+  get livre(): boolean {
+    return this.mesa.livre
+  }
+
   get escalaDoFundo(): number {
     return this.escala
   }
@@ -493,7 +558,7 @@ export class MotorDaBancada {
     this.pede = false
     c.setTransform(this.k, 0, 0, this.k, 0, 0)
     const cena = this.demo ?? this.preparo
-    desenhar(c, cena, { calmo: this.calmo, dt, escala: this.escala })
+    desenhar(c, cena, { bancada: this.modo, calmo: this.calmo, dt, escala: this.escala })
     if (this.demo !== null) mostra(c, this.demo.guia.mao, this.demo.rastro, this.demo.guia.alvo, this.demo.guia.t, this.calmo)
   }
 

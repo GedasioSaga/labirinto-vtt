@@ -640,6 +640,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'alquimia.mesa':
       case 'alquimia.preparo':
       case 'alquimia.frasco':
+      case 'alquimia.caderno':
       case 'alquimia.recusado':
       case 'pesca.convite':
       case 'pesca.estado':

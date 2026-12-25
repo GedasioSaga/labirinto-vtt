@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type JSX, type PointerEvent as PointerDoReact } from 'react'
 import { createPortal } from 'react-dom'
+import { paginaDaMistura, PREFIXO_DO_PERGAMINHO, type OQuePreparar } from '../../../regras/alquimia/bancadaLivre'
 import { quantosNaMochila, receitasDaMesa } from '../../../regras/alquimia/preparo'
 import { INGREDIENTES } from '../../../regras/alquimia/tabela'
 import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
 import type { CarriedItem } from '../../../types/map'
 import { textoDaRecusaDaAlquimia, type AlquimiaDoJogador } from '../../../player/estadoDaAlquimia'
 import { ganhoDaMesa } from '../../danca/tela/audioDaDanca'
-import { fundo, H, PIRES, W } from '../arte'
+import { fundo, H, LUGARES, W } from '../arte'
 import { abrirAudio, type AudioDaBancada } from './audio'
+import { Caderno } from './Caderno'
 import { MotorDaBancada, type MesaDaBancada } from './motor'
 import { Bancada, Comeco, Etapas, frascosNaMochila, IconeDaPlanta, Livro, Mochila, Painel, Resultado } from './pecas'
 import { gravarSom, lerSom } from './preferencias'
@@ -22,13 +24,14 @@ export interface AlquimiaOverlayProps {
   alquimia: AlquimiaDoJogador
   /** A mochila da ficha que está na mesa (`convite.tokenId`), como o mestre a mandou. */
   mochila: readonly CarriedItem[]
-  aoPreparar(receita: string): boolean
+  aoPreparar(oQue: OQuePreparar): boolean
   aoTerminar(notas: readonly number[]): boolean
   aoFechar(): void
 }
 
 /** A demonstração e as etapas precisam destes fundos prontos, um de cada vez, para nenhuma engasgar ao abrir. */
 const FUNDOS = ['moer', 'extrair', 'misturar'] as const
+const FUNDOS_DA_LIVRE = [...FUNDOS, 'ferver'] as const
 const PRIMEIRO_FUNDO_MS = 250
 const ENTRE_FUNDOS_MS = 160
 /** Quanto a mão anda antes de o clique virar arrasto. */
@@ -47,10 +50,13 @@ const focoEmControle = (alvo: EventTarget | null): boolean => alvo instanceof El
 function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }: AlquimiaOverlayProps): JSX.Element {
   const { convite } = alquimia
   const receitas = useMemo(() => receitasDaMesa(convite.receitas), [convite.receitas])
-  const plantas = useMemo(() => INGREDIENTES.filter(({ id }) => receitas.some((receita) => receita.ingredientes.includes(id))), [receitas])
+  /** Presente = a mesa Livre. */
+  const { caderno } = convite
+  const livre = caderno !== undefined
+  const lugares = LUGARES[livre ? 'livre' : 'receitas']
   const mesa = useMemo<MesaDaBancada>(
-    () => ({ receitas, dificuldade: convite.dificuldade, tem: Object.fromEntries(INGREDIENTES.map(({ id }) => [id, quantosNaMochila(mochila, id)])) }),
-    [receitas, convite.dificuldade, mochila],
+    () => ({ livre, receitas, dificuldade: convite.dificuldade, tem: Object.fromEntries(INGREDIENTES.map(({ id }) => [id, quantosNaMochila(mochila, id)])) }),
+    [livre, receitas, convite.dificuldade, mochila],
   )
   const prontos = useMemo(() => frascosNaMochila(receitas, mochila), [receitas, mochila])
 
@@ -65,7 +71,7 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
   const [motor] = useState(
     () =>
       new MotorDaBancada(mesa, {
-        preparar: (receita) => pedidos.current.aoPreparar(receita),
+        preparar: (oQue) => pedidos.current.aoPreparar(oQue),
         terminar: (notas) => pedidos.current.aoTerminar(notas),
         som: (tipo, seguidos) => audioRef.current?.som.evento(tipo, seguidos),
         estado: (etapa) => audioRef.current?.som.estado(etapa),
@@ -73,7 +79,15 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
       }),
   )
   const vista = useSyncExternalStore(motor.assinar, motor.ler)
-  const { fase } = vista
+  const { fase, pratos, plano } = vista
+  // Na Livre, só o que ela tem: a mesa não conta que plantas existem. O que está no prato continua à vista mesmo depois de acabar.
+  const plantas = useMemo(
+    () => INGREDIENTES.filter(({ id }) => (livre ? (mesa.tem[id] ?? 0) > 0 || pratos.includes(id) : receitas.some((receita) => receita.ingredientes.includes(id)))),
+    [livre, receitas, mesa, pratos],
+  )
+  const pergaminhos = useMemo(() => mochila.filter(({ itemId }) => itemId?.startsWith(PREFIXO_DO_PERGAMINHO) === true), [mochila])
+  const mistura = plano?.pede !== null && plano?.pede !== undefined && 'mistura' in plano.pede ? plano.pede.mistura : null
+  const conhecida = caderno === undefined || mistura === null ? null : paginaDaMistura(caderno, mistura)
 
   const telaRef = useRef<HTMLCanvasElement>(null)
   const palcoRef = useRef<HTMLDivElement>(null)
@@ -84,7 +98,7 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
   useLayoutEffect(() => motor.mudarMesa(mesa), [motor, mesa])
   const { preparo, frasco, recusa, quedas } = alquimia
   useEffect(() => {
-    if (preparo !== undefined) motor.comecar(preparo.id, preparo.receita)
+    if (preparo !== undefined) motor.comecar(preparo.id, preparo)
   }, [motor, preparo])
   useEffect(() => {
     if (frasco !== undefined) motor.saiu(frasco)
@@ -152,7 +166,7 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
     }
     mudou()
     calma?.addEventListener('change', mudou)
-    const fundos = FUNDOS.map((gesto, i) => window.setTimeout(() => fundo(gesto, motor.escalaDoFundo), PRIMEIRO_FUNDO_MS + i * ENTRE_FUNDOS_MS))
+    const fundos = (motor.livre ? FUNDOS_DA_LIVRE : FUNDOS).map((gesto, i) => window.setTimeout(() => fundo(gesto, motor.escalaDoFundo), PRIMEIRO_FUNDO_MS + i * ENTRE_FUNDOS_MS))
     return () => {
       calma?.removeEventListener('change', mudou)
       fundos.forEach((relogio) => window.clearTimeout(relogio))
@@ -238,7 +252,7 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
     const pratoEm = (m: PointerEvent): number | null => {
       const ponto = noPalco(m)
       if (ponto === null || !ponto.dentro) return null
-      return PIRES.reduce((melhor, x, i) => (Math.abs(ponto.x - x) < Math.abs(ponto.x - PIRES[melhor]) ? i : melhor), 0)
+      return lugares.pires.reduce((melhor, x, i) => (Math.abs(ponto.x - x) < Math.abs(ponto.x - lugares.pires[melhor]) ? i : melhor), 0)
     }
     const anda = (m: PointerEvent): void => {
       if (m.pointerId !== pointerId) return
@@ -306,7 +320,7 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
           <div ref={palcoRef} className={jogando ? 'alq-palco jogando' : 'alq-palco'} tabIndex={-1} onPointerDown={apertar}>
             <canvas ref={telaRef} aria-hidden="true" />
             {(fase === 'bancada' || fase === 'pedindo') && (
-              <Bancada vista={vista} receitas={receitas} alvo={alvo} solto={solto} aoTirar={escolher} aoPegar={pegar} />
+              <Bancada vista={vista} lugares={lugares} receitas={receitas} livre={livre ? { conhecida, aoGesto: (id, gesto) => motor.escolheGesto(id, gesto) } : undefined} alvo={alvo} solto={solto} aoTirar={escolher} aoPegar={pegar} />
             )}
             {vista.comeco !== null && <Comeco {...vista.comeco} />}
             {vista.dica !== null && <p className="alq-dica" data-tom={vista.dica.perigo ? 'perigo' : ''}>{vista.dica.texto}</p>}
@@ -343,13 +357,15 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
               {(fase === 'bancada' || jogando) && <button type="button" className="alq-botao" onClick={() => motor.verComo()}>Ver como é</button>}
               {(jogando || fase === 'fim') && <button type="button" className="alq-botao" onClick={() => motor.larga()}>Largar o preparo (Esc)</button>}
               {(fase === 'bancada' || fase === 'pedindo') && (
-                <button ref={prepararRef} type="button" className="alq-botao forte" disabled={vista.receita === null || ocupada} onClick={() => motor.prepara()}>Preparar</button>
+                <button ref={prepararRef} type="button" className="alq-botao forte" disabled={plano === null || ocupada} onClick={() => motor.prepara()}>Preparar</button>
               )}
             </div>
           </div>
           <p className="alq-aviso" role="status" data-tom={vista.aviso.forte ? 'forte' : ''}>{vista.aviso.texto}</p>
         </section>
-        <Livro receitas={receitas} prontos={prontos} tem={mesa.tem} aoEscolher={(receita) => motor.poeReceita(receita)} />
+        {caderno === undefined
+          ? <Livro receitas={receitas} prontos={prontos} tem={mesa.tem} aoEscolher={({ ingredientes }) => motor.poeNaMesa(ingredientes)} />
+          : <Caderno caderno={caderno} tem={mesa.tem} pergaminhos={pergaminhos} aoEscolher={({ receita }) => motor.poeNaMesa(receita.map(({ id }) => id), receita)} />}
       </main>
       {arrastada !== null && <div ref={fantasmaRef} className="alq-fantasma" style={{ transform: arrastada.transform }}><IconeDaPlanta id={arrastada.id} direto /></div>}
     </div>

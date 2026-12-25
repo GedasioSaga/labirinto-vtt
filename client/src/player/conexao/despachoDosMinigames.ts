@@ -193,6 +193,7 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
       case 'alquimia.mesa':
       case 'alquimia.preparo':
       case 'alquimia.frasco':
+      case 'alquimia.caderno':
       case 'alquimia.recusado': {
         // A tela da mesa só olha: a bancada é de quem encostou.
         if (ctx.isTable) return

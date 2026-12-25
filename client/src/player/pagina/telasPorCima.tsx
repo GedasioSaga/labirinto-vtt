@@ -57,7 +57,7 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
         <AlquimiaOverlay
           alquimia={state.alquimia}
           mochila={naBancada === undefined ? [] : carriedItemsOf(naBancada)}
-          aoPreparar={(receita) => connection.prepararAlquimia(receita)}
+          aoPreparar={(oQue) => connection.prepararAlquimia(oQue)}
           aoTerminar={(notas) => connection.fimAlquimia(notas)}
           aoFechar={() => connection.fecharAlquimia()}
         />

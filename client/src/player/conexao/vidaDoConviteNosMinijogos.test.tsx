@@ -287,7 +287,7 @@ const JOGOS: Jogo[] = [
       m.escoa()
     },
     pede: ({ conexao }) => conexao.pedirAlquimia(PINO),
-    pronto: ({ conexao }) => conexao.prepararAlquimia(RECEITAS[0].id),
+    pronto: ({ conexao }) => conexao.prepararAlquimia({ receita: RECEITAS[0].id }),
     comeca: () => undefined,
     joga: (m, quem) => {
       // O mestre não aceita notas que chegam antes de dar tempo de jogar.

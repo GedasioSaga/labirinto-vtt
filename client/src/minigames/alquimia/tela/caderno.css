@@ -1,0 +1,59 @@
+/* A MESA LIVRE e o caderno do grupo (docs/design/alquimia/DESENHO.md). Usa os tokens de `.alquimia` (alquimia.css). */
+
+/* ─── Os três gestos embaixo de cada prato ─────────────────────────────── */
+.alq-gestos {
+  position: absolute;
+  display: grid;
+  gap: 3px;
+  width: 15%;
+  transform: translate(-50%, 0);
+  text-align: center;
+}
+.alquimia .alq-gestos button {
+  height: clamp(24px, 4.4cqw, 34px);
+  padding: 0;
+  border: 1px solid rgba(255, 236, 200, 0.22);
+  border-radius: 8px;
+  background: rgba(22, 16, 11, 0.78);
+  color: #f1e6cf;
+  font-size: clamp(11.5px, 1.7cqw, 14px);
+  cursor: pointer;
+  transition: transform 140ms var(--sai), background-color 140ms ease, border-color 140ms ease;
+}
+.alquimia .alq-gestos button[aria-pressed='true'] { border-color: transparent; background: var(--latao); color: var(--sobre-latao); font-weight: 600; }
+.alq-gestos button:active { transform: scale(0.97); }
+.alq-gestos span { padding-top: 4px; font-size: clamp(11px, 1.55cqw, 13px); line-height: 1.3; color: #dccfb4; text-shadow: 0 1px 3px #000; }
+@media (hover: hover) and (pointer: fine) {
+  .alquimia .alq-gestos button[aria-pressed='false']:hover { background: rgba(74, 52, 30, 0.9); }
+}
+
+/* O que ninguém fez ainda: a forma escura de um frasco, a mesma do caderno. */
+.alq-misterio .alq-icone, .alq-silhuetas .alq-icone { filter: brightness(0) opacity(0.5); }
+.alquimia .alq-resultado .nova {
+  width: fit-content;
+  margin-bottom: 12px;
+  padding: 5px 12px 6px;
+  border-radius: 8px;
+  background: var(--papel);
+  color: var(--tinta);
+  font: 600 14px/1.25 var(--impressa);
+}
+.alquimia .alq-nada { color: var(--apagado); }
+
+/* ─── O caderno ────────────────────────────────────────────────────────── */
+.alquimia .alq-folha > .alq-conta { padding: 0 6px 14px; border-top: 0; font-size: 13.5px; }
+.alquimia .alq-folha > section + section { margin-top: 24px; }
+.alquimia .alq-folha > .alq-linha + section { margin-top: 24px; }
+.alq-linha .quem { display: block; margin-top: 3px; color: var(--tinta-fraca); font-size: 12px; font-style: italic; }
+.alq-silhuetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(26px, 1fr));
+  gap: 6px 4px;
+  padding: 10px 6px 2px;
+  border-top: 1px solid var(--filete);
+}
+.alq-silhuetas .alq-icone { filter: brightness(0) opacity(0.2); }
+@media (prefers-reduced-motion: reduce) {
+  .alq-gestos button { transition-property: background-color, border-color; }
+  .alq-gestos button:active { transform: none; }
+}

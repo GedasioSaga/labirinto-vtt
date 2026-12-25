@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useMemo, useRef, type JSX, type PointerEvent as PointerDoReact, type ReactNode } from 'react'
 import { quantidadeDe } from '../../../lib/items'
+import { AGUA, GESTOS_DA_PLANTA, type CadernoNaTela, type GestoDaPlanta } from '../../../regras/alquimia/bancadaLivre'
 import { itemDaFraca, listaEscrita, qualidadeDe, rendimentoDe } from '../../../regras/alquimia/preparo'
-import type { GestoDoPreparo, IngredienteDaAlquimia, ReceitaDaAlquimia } from '../../../regras/alquimia/tabela'
+import { ingredienteDe, type GestoDoPreparo, type IngredienteDaAlquimia, type ReceitaDaAlquimia } from '../../../regras/alquimia/tabela'
 import type { CarriedItem } from '../../../types/map'
-import { corDaMistura, corPura, H, PIRES, PIRES_Y, SAIDA, W } from '../arte'
+import { corDaMistura, corPura, H, W, type LugaresDaBancada } from '../arte'
 import { ehIconeDaAlquimia, urlDoIcone } from '../icones'
 import { GESTOS, O_QUE_SAIU, PALAVRA } from '../textos'
 import { efeitoDoFrasco, nomeDoIngrediente, type PainelDaBancada, type ResultadoDaBancada, type VistaDaBancada } from './motor'
@@ -11,7 +12,7 @@ import { efeitoDoFrasco, nomeDoIngrediente, type PainelDaBancada, type Resultado
 /** AS PEÇAS da tela da alquimia: só mostram. Quem decide é o motor; quem ouve o gesto é o `AlquimiaOverlay.tsx`. */
 
 /** O desenho é uma constante do código (`icones.ts`), nunca texto de fora. */
-function Icone({ nome, cor, direto = false }: { nome: string; cor?: string; direto?: boolean }): JSX.Element | null {
+export function Icone({ nome, cor, direto = false }: { nome: string; cor?: string; direto?: boolean }): JSX.Element | null {
   const url = useMemo(() => (ehIconeDaAlquimia(nome) ? urlDoIcone(nome, cor) : null), [nome, cor])
   return url === null ? null : <span className={direto ? 'alq-icone direto' : 'alq-icone'} aria-hidden="true"><img src={url} alt="" decoding="sync" draggable={false} /></span>
 }
@@ -38,6 +39,7 @@ export function Mochila({ plantas, tem, vista, aoEscolher, aoPegar }: MochilaPro
   return (
     <section className="alq-mochila" aria-label="Mochila">
       <h2>Mochila</h2>
+      {plantas.length === 0 && <p className="alq-nada">Nada que se misture. As plantas e a água que você pegar no mapa aparecem aqui.</p>}
       <div className="alq-grade">
         {plantas.map(({ id, nome, tema }) => {
           const quantos = tem[id] ?? 0
@@ -77,9 +79,23 @@ function leituraDos(pratos: readonly string[], receita: ReceitaDaAlquimia | null
   return [nomeDoIngrediente(so), combina.map((r) => `Com ${listaEscrita(r.ingredientes.filter((id) => id !== so).map(nomeDoIngrediente))}: ${r.nome}.`).join(' ')]
 }
 
+/** Na mesa Livre: o que falta escolher, ou o que o grupo já sabe desta mistura. Nunca o que ela faria. */
+function leituraLivre({ pratos, gestos, plano }: VistaDaBancada, conhecida: CadernoNaTela['paginas'][number] | null): [titulo: string, texto: string] {
+  if (conhecida !== null) return [conhecida.nome, conhecida.faz]
+  const postos = pratos.filter((id) => id !== null)
+  if (postos.length === 0) return ['Ponha até três coisas na mesa', 'Qualquer mistura dá em alguma coisa, e o que sair vai para o caderno do grupo.']
+  if (plano !== null) return ['Ninguém do grupo fez isto ainda', 'Prepare para descobrir o que sai.']
+  const semGesto = [...postos].reverse().find((id) => id !== AGUA && gestos[id] === undefined)
+  if (semGesto === undefined) return ['Só água', 'Falta uma planta.']
+  return [nomeDoIngrediente(semGesto), `${ingredienteDe(semGesto)?.textura ?? ''} Como trabalhar isto?`]
+}
+
 interface BancadaProps {
   vista: VistaDaBancada
+  lugares: LugaresDaBancada
   receitas: readonly ReceitaDaAlquimia[]
+  /** Presente = mesa Livre: a página que o grupo já tem desta mistura, ou `null`. */
+  livre?: { conhecida: CadernoNaTela['paginas'][number] | null; aoGesto(id: string, gesto: GestoDaPlanta): void }
   /** O prato embaixo do que está sendo arrastado. */
   alvo: number | null
   /** O prato que acabou de receber o que ela soltou: a planta já está ali, sem cair de novo. */
@@ -88,32 +104,45 @@ interface BancadaProps {
   aoPegar(e: PointerDoReact<HTMLElement>, id: string, doPrato: number): void
 }
 
-export function Bancada({ vista, receitas, alvo, solto, aoTirar, aoPegar }: BancadaProps): JSX.Element {
-  const { pratos, receita } = vista
-  const [titulo, texto] = leituraDos(pratos.filter((id) => id !== null), receita, receitas)
+export function Bancada({ vista, lugares, receitas, livre, alvo, solto, aoTirar, aoPegar }: BancadaProps): JSX.Element {
+  const { pratos, plano, gestos } = vista
+  const receita = plano?.receita ?? null
+  const [titulo, texto] = livre === undefined ? leituraDos(pratos.filter((id) => id !== null), receita, receitas) : leituraLivre(vista, livre.conhecida)
   return (
-    <div className="alq-bancada">
+    <div className={livre === undefined ? 'alq-bancada' : 'alq-bancada livre'}>
       <div className="alq-leitura">
         <strong>{titulo}</strong>
         <span>{texto}</span>
       </div>
       {pratos.map((id, i) => (
-        <Fragment key={PIRES[i]}>
+        <Fragment key={lugares.pires[i]}>
           <button
             type="button"
             className={`alq-lugar${id === null ? ' vazio' : ''}${alvo === i ? ' alvo' : ''}`}
-            style={noPalco(PIRES[i], PIRES_Y)}
+            style={noPalco(lugares.pires[i], lugares.y)}
             aria-label={id === null ? `Prato ${i + 1}, vazio` : `Tirar ${nomeDoIngrediente(id)} da bancada`}
             onClick={() => id !== null && aoTirar(id)}
             onPointerDown={(e) => id !== null && aoPegar(e, id, i)}
           >
             {id !== null && <IconeDaPlanta key={id} id={id} direto={solto === i} />}
           </button>
-          <span className="alq-rotulo" style={noPalco(PIRES[i], PIRES_Y + 82)}>{id === null ? '' : nomeDoIngrediente(id)}</span>
+          <span className="alq-rotulo" style={noPalco(lugares.pires[i], lugares.y + 82)}>{id === null ? '' : nomeDoIngrediente(id)}</span>
+          {livre !== undefined && id !== null && (
+            <div className="alq-gestos" role="group" aria-label={`Como trabalhar ${nomeDoIngrediente(id)}`} style={noPalco(lugares.pires[i], lugares.y + 122)}>
+              {id === AGUA
+                ? <span>A água entra como está</span>
+                : GESTOS_DA_PLANTA.map((gesto) => (
+                    <button key={gesto} type="button" aria-pressed={gestos[id] === gesto} onClick={() => livre.aoGesto(id, gesto)}>{GESTOS[gesto].nome}</button>
+                  ))}
+            </div>
+          )}
         </Fragment>
       ))}
-      <div className="alq-lugar alq-saida" aria-hidden="true" style={noPalco(SAIDA, PIRES_Y)}>
+      <div className="alq-lugar alq-saida" aria-hidden="true" style={noPalco(lugares.saida, lugares.y)}>
         {receita !== null && <IconeDoFrasco key={receita.id} receita={receita} pureza={1} />}
+        {livre !== undefined && plano !== null && (livre.conhecida === null
+          ? <span key="novo" className="alq-misterio"><Icone nome="Frasco vazio" /></span>
+          : <Icone key={livre.conhecida.nome} nome={livre.conhecida.forma} cor={livre.conhecida.cor} />)}
       </div>
     </div>
   )
@@ -121,10 +150,10 @@ export function Bancada({ vista, receitas, alvo, solto, aoTirar, aoPegar }: Banc
 
 /** As etapas do preparo, com a palavra de cada uma que passou. */
 export function Etapas({ vista }: { vista: VistaDaBancada }): JSX.Element {
-  const { receita, etapa, notas, fase } = vista
+  const { plano, etapa, notas, fase } = vista
   return (
     <ol className="alq-etapas" aria-label="Etapas do preparo">
-      {receita?.preparo.map(([gesto], i) => {
+      {plano?.preparo.map(([gesto], i) => {
         const [palavra, tom] = fase !== 'demo' && i < notas.length ? PALAVRA[qualidadeDe(notas[i]).id] : [null, undefined]
         return (
           <li key={`${gesto}${i}`} className={palavra === null ? undefined : 'feita'} aria-current={i === etapa ? 'step' : undefined}>
@@ -179,22 +208,38 @@ interface ResultadoProps {
   aoRepetir(): void
 }
 
-export function Resultado({ resultado: { receita, qualidade, pureza, frascos }, tem, aoVoltar, aoRepetir }: ResultadoProps): JSX.Element {
+/** O que o quadro do resultado diz, na mesa de receitas e na Livre. */
+function lerResultado({ receita, livre, qualidade }: ResultadoDaBancada): { titulo: string; tom: string; nome: string; efeito: string } {
+  const [, tom] = PALAVRA[qualidade]
+  if (livre !== null) {
+    if (livre.tipo === 'ruim') return { titulo: 'Não deu poção', tom: 'ruim', nome: livre.nome, efeito: livre.faz }
+    return { titulo: livre.tipo === 'estranho' ? 'Saiu uma coisa estranha' : O_QUE_SAIU[qualidade], tom, nome: livre.nome, efeito: livre.faz }
+  }
+  if (receita === null || qualidade === 'borra') return { titulo: O_QUE_SAIU.borra, tom, nome: 'Nada que se beba', efeito: 'Tente de novo com calma.' }
+  return { titulo: O_QUE_SAIU[qualidade], tom, nome: qualidade === 'fraca' ? receita.nomeDaFraca : receita.nome, efeito: efeitoDoFrasco(receita, qualidade === 'fraca') }
+}
+
+export function Resultado({ resultado, tem, aoVoltar, aoRepetir }: ResultadoProps): JSX.Element {
   const ref = useFocoNoPrimeiro()
-  const estragou = qualidade === 'borra'
-  const falta = receita.ingredientes.find((id) => (tem[id] ?? 0) === 0)
+  const { receita, livre, ingredientes, qualidade, pureza, frascos } = resultado
+  const { titulo, tom, nome, efeito } = lerResultado(resultado)
+  const falta = ingredientes.find((id) => (tem[id] ?? 0) === 0)
   const deu = Math.max(1, frascos)
+  const soCoubeUm = livre?.tipo !== 'ruim' && frascos < rendimentoDe(qualidade)
   return (
     <section ref={ref} className="alq-resultado" aria-labelledby="alq-r-nome">
       <div className="alq-frascos">
-        {Array.from({ length: deu }, (_, i) => <IconeDoFrasco key={i} receita={receita} pureza={estragou ? 0 : Math.max(0.3, pureza)} />)}
+        {Array.from({ length: deu }, (_, i) =>
+          livre !== null ? <Icone key={i} nome={livre.forma} cor={livre.cor} /> : receita !== null && <IconeDoFrasco key={i} receita={receita} pureza={frascos === 0 ? 0 : Math.max(0.3, pureza)} />,
+        )}
       </div>
       <div className="texto">
-        <p className="quali" data-tom={PALAVRA[qualidade][1]}>{frascos < rendimentoDe(qualidade) ? 'Obra-prima: só coube um frasco' : O_QUE_SAIU[qualidade]}</p>
-        <h3 id="alq-r-nome">{estragou ? 'Nada que se beba' : qualidade === 'fraca' ? receita.nomeDaFraca : receita.nome}</h3>
-        <p className="efeito">{estragou ? 'Tente de novo com calma.' : efeitoDoFrasco(receita, qualidade === 'fraca')}</p>
+        <p className="quali" data-tom={tom}>{soCoubeUm ? 'Obra-prima: só coube um frasco' : titulo}</p>
+        <h3 id="alq-r-nome">{nome}</h3>
+        <p className="efeito">{efeito}</p>
+        {livre?.nova === true && <p className="nova">Página nova no caderno do grupo</p>}
         <p className="gasto">
-          {estragou ? 'Nada foi gasto.' : `Gasto: ${listaEscrita(receita.ingredientes.map(nomeDoIngrediente))}. ${frascos === 1 ? 'O frasco está' : 'Os frascos estão'} na mochila.`}
+          {frascos === 0 ? 'Nada foi gasto.' : `Gasto: ${listaEscrita(ingredientes.map(nomeDoIngrediente))}. ${frascos === 1 ? 'O frasco está' : 'Os frascos estão'} na mochila.`}
         </p>
         <div className="pe">
           <button type="button" className="alq-botao forte" onClick={aoVoltar}>Voltar à bancada</button>

@@ -1,7 +1,9 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { DIFICULDADES_ALQUIMIA, FALA_MAX_LENGTH, NOME_DA_DIFICULDADE, NPC_MAX_LENGTH, type DificuldadeAlquimia, type MinigameAlquimia } from '../../minigames/alquimia/tipos'
 import { receitasDaMesa } from '../../regras/alquimia/preparo'
 import { ingredienteDe, RECEITAS } from '../../regras/alquimia/tabela'
+import { CadernoDoMestre } from '../alquimia/CadernoDoMestre'
+import { Botao } from '../grimorio/Botao'
 import { Toggle } from '../Toggle'
 import { CampoDeTexto, Pastilhas } from './campos'
 
@@ -14,6 +16,16 @@ const O_QUE_MUDA: Readonly<Record<DificuldadeAlquimia, string>> = {
   dificil: 'Difícil: alvos pequenos, tempo curto e nenhuma dica.',
 }
 
+type Modo = 'livre' | 'receitas'
+const MODOS: readonly { valor: Modo; rotulo: string }[] = [
+  { valor: 'livre', rotulo: 'Livre' },
+  { valor: 'receitas', rotulo: 'Só receitas' },
+]
+const O_QUE_E: Readonly<Record<Modo, string>> = {
+  livre: 'Livre: de uma a três coisas da mochila, e o grupo descobre o que cada mistura faz.',
+  receitas: 'Só receitas: a mesa mostra as receitas ligadas abaixo, e só elas dão certo.',
+}
+
 interface PainelDaAlquimiaProps {
   minigame: MinigameAlquimia
   onChange: (minigame: MinigameAlquimia) => void
@@ -22,12 +34,18 @@ interface PainelDaAlquimiaProps {
 }
 
 /**
- * A MESA DE ALQUIMIA no painel do mestre: a dificuldade, se o preparo é jogado, e quais receitas esta mesa sabe fazer. O mesmo
+ * A MESA DE ALQUIMIA no painel do mestre: Livre ou Só receitas, a dificuldade, se o preparo é jogado, e quais receitas esta mesa sabe fazer. O mesmo
  * painel serve à página do desafio e à ficha do objeto da mesa.
  */
 export function PainelDaAlquimia({ minigame, onChange, naFicha = false }: PainelDaAlquimiaProps) {
   const baseId = useId()
   const id = (nome: string) => `${baseId}-${nome}`
+  const [caderno, setCaderno] = useState(false)
+  const modo: Modo = minigame.livre === true ? 'livre' : 'receitas'
+  const mudarModo = (novo: Modo) => {
+    const { livre: _antes, ...resto } = minigame
+    onChange(novo === 'livre' ? { ...resto, livre: true } : resto)
+  }
   const mudar = (patch: Partial<MinigameAlquimia>) => onChange({ ...minigame, ...patch })
   const daMesa = new Set(receitasDaMesa(minigame.receitas).map((receita) => receita.id))
   const mudarReceita = (receita: string, vale: boolean) => {
@@ -55,6 +73,13 @@ export function PainelDaAlquimia({ minigame, onChange, naFicha = false }: Painel
         </>
       )}
       <fieldset className="lb-minigame__grupo">
+        <legend className="lb-label">O que se faz aqui</legend>
+        <Pastilhas rotulo="O que se faz aqui" opcoes={MODOS} valor={modo} onChange={mudarModo} />
+        <span className="lb-label">{O_QUE_E[modo]}</span>
+        {modo === 'livre' && <Botao onClick={() => setCaderno(true)}>Abrir o caderno de alquimia</Botao>}
+        <CadernoDoMestre aberto={caderno} onFechar={() => setCaderno(false)} />
+      </fieldset>
+      <fieldset className="lb-minigame__grupo">
         <legend className="lb-label">Dificuldade</legend>
         <Pastilhas rotulo="Dificuldade" opcoes={DIFICULDADES} valor={minigame.dificuldade} onChange={(dificuldade) => mudar({ dificuldade })} />
         <span className="lb-label">{O_QUE_MUDA[minigame.dificuldade]}</span>
@@ -63,10 +88,10 @@ export function PainelDaAlquimia({ minigame, onChange, naFicha = false }: Painel
         <legend className="lb-label">Preparo</legend>
         <Toggle label="Jogar o preparo" checked={minigame.jogarOPreparo} onChange={(jogarOPreparo) => mudar({ jogarOPreparo })} describedBy={id('preparo')} />
         <span className="lb-label" id={id('preparo')}>
-          {minigame.jogarOPreparo ? 'Cada etapa é jogada, e a mão decide a qualidade.' : 'Sem jogar: quem tem os ingredientes leva uma poção Boa na hora.'}
+          {minigame.jogarOPreparo ? 'Cada etapa é jogada, e a mão decide a qualidade.' : 'Sem jogar: quem tem os ingredientes leva o frasco na hora, de qualidade Boa.'}
         </span>
       </fieldset>
-      <fieldset className="lb-minigame__grupo">
+      {modo === 'receitas' && <fieldset className="lb-minigame__grupo">
         <legend className="lb-label">Receitas desta mesa</legend>
         {RECEITAS.map((receita) => (
           <div key={receita.id}>
@@ -77,7 +102,7 @@ export function PainelDaAlquimia({ minigame, onChange, naFicha = false }: Painel
             </span>
           </div>
         ))}
-      </fieldset>
+      </fieldset>}
     </>
   )
 }

@@ -143,4 +143,4 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 - A digitação é um Ctrl+Z só: `updateProp(id, patch, chave)`. Teste: `conteudo/SenhaDoObjetoFicha.test.tsx`.
 
 ## A seção Alquimia (`AlquimiaDoObjetoFicha.tsx`, 23/12/2026)
-- Só na mesa de alquimia, antes dos Jogos de mesa: a chave "Preparar poções nesta mesa" cria ou tira o desafio `alquimia` preso ao objeto (o mesmo da página Jogos, com o mesmo Ctrl+Z), e ligada mostra o `PainelDaAlquimia` (dificuldade, jogar o preparo, receitas).
+- Só na mesa de alquimia, antes dos Jogos de mesa: a chave "Preparar poções nesta mesa" cria ou tira o desafio `alquimia` preso ao objeto (o mesmo da página Jogos, com o mesmo Ctrl+Z), e ligada mostra o `PainelDaAlquimia` (Livre ou Só receitas, dificuldade, jogar o preparo). Livre tem o botão do caderno do mestre (`components/alquimia/CadernoDoMestre.tsx`); as receitas só aparecem em Só receitas.

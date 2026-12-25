@@ -43,6 +43,7 @@ import type { MarkPlaceIntent } from './avisos'
 import type { SalvarPersonagem } from './partesDoEstado'
 import type { PedidosDeImagem } from './envioDeImagem'
 import type { PedidosDaCampanha } from './pedidosDaCampanha'
+import type { OQuePreparar } from '../../regras/alquimia/bancadaLivre'
 import type { JeitoDeAndar } from '../../types/mapa/movimento'
 import type { PlayerState } from './estado'
 
@@ -700,7 +701,7 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
    */
   pedirAlquimia(pinId: string): boolean
   /** ALQUIMIA: pede o número do preparo desta receita. Nada se gasta aqui. `false` com um preparo já correndo. */
-  prepararAlquimia(receita: string): boolean
+  prepararAlquimia(oQue: OQuePreparar): boolean
   /** ALQUIMIA: a nota de cada etapa. Quem gasta, calcula a qualidade e entrega é o mestre. Uma vez por preparo. */
   fimAlquimia(notas: readonly number[]): boolean
   /** ALQUIMIA: a tela fechou; o preparo do meio se perde sem gastar nada. */

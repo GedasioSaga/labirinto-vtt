@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A mistura livre da alquimia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-soft:    #7a8399;
+      --color-rule:    rgba(45,49,66,0.10);
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 0.5rem; }
+    .sub { font-size: 0.9rem; color: var(--color-muted); max-width: 64ch; line-height: 1.5; margin-bottom: 1.5rem; }
+    .sub code { font-family: var(--font-mono); font-size: 0.8rem; }
+    .diagram { overflow-x: auto; }
+    svg { width: 100%; min-width: 880px; display: block; }
+    footer { margin-top: 1.5rem; padding-top: 0.75rem; border-top: 1px solid var(--color-rule); font-family: var(--font-mono); font-size: 0.66rem; color: var(--color-soft); letter-spacing: 0.04em; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <h1>A roda das plantas e o caminho de uma mistura</h1>
+    <p class="sub">À esquerda, as regras de combinar: valem para qualquer par e qualquer trio, sem lista de receitas. À direita, quem sabe o quê: a jogadora escolhe plantas e gestos, e o mestre calcula.</p>
+    <div class="diagram">
+    <svg viewBox="-8 48 1090 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="alq-title alq-desc">
+      <title id="alq-title">A roda das plantas e o caminho de uma mistura</title>
+      <desc id="alq-desc">Roda com Vida, Vigor, Mente e Limpeza, o torpor no centro. A página da jogadora manda a mistura e as notas ao mestre; o mestre aplica as seis regras, anota a página no caderno do grupo e devolve o frasco só no fim; o caderno na tela tem as páginas achadas e só o número das que faltam.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+      </defs>
+      <rect x="-8" y="48" width="1090" height="500" fill="#f5f5f5"/>
+      <circle cx="250" cy="270" r="170" fill="none" stroke="#4f5d75" stroke-width="1.2"/>
+      <line x1="250" y1="100" x2="250" y2="440" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,4"/>
+      <line x1="420" y1="270" x2="80" y2="270" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,4"/>
+      <rect x="167" y="76" width="166" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="250" y="97" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Vida</text>
+      <text x="250" y="114" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">Vitalis, Rubra, Cinzas</text>
+      <rect x="337" y="246" width="166" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="420" y="267" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Vigor</text>
+      <text x="420" y="284" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">Solar, Pedra, Despertar</text>
+      <rect x="167" y="416" width="166" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="250" y="437" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Mente</text>
+      <text x="250" y="454" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">Lunar, Azul, Olho</text>
+      <rect x="-3" y="246" width="166" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="80" y="267" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Limpeza</text>
+      <text x="80" y="284" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">Purifica, Amarelo, Aquática</text>
+      <rect x="180" y="246" width="140" height="48" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="250" y="267" fill="#f5f5f5" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Torpor</text>
+      <text x="250" y="284" fill="#c6cbd8" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">Liana, Sono</text>
+      <text x="250" y="512" fill="#4f5d75" font-size="11" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">Vizinhas somam. As de frente (tracejado) somam e deixam a mania.</text>
+      <text x="250" y="530" fill="#4f5d75" font-size="11" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">O torpor vira a planta do avesso. A Flor Branca, por fora, reforça.</text>
+      <line x1="662" y1="92" x2="796" y2="92" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="729" y="82" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">mistura e notas</text>
+      <line x1="798" y1="112" x2="664" y2="112" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="729" y="130" fill="#b5481d" font-size="10" font-weight="500" font-family="'Geist', sans-serif" text-anchor="middle">o frasco, só no fim</text>
+      <line x1="900" y1="126" x2="900" y2="202" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="912" y="168" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="start">seis regras</text>
+      <line x1="900" y1="256" x2="900" y2="332" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="912" y="298" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="start">página nova, com quem achou</text>
+      <line x1="798" y1="360" x2="664" y2="360" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="729" y="350" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">alquimia.caderno</text>
+      <rect x="458" y="74" width="204" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="560" y="97" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Página da jogadora</text>
+      <text x="560" y="114" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">plantas, gestos, notas da mão</text>
+      <rect x="798" y="74" width="204" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="900" y="97" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">alquimiaNoHost</text>
+      <text x="900" y="114" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">confere a mochila e o tempo</text>
+      <rect x="798" y="204" width="204" height="52" rx="6" fill="#fdeee7" stroke="#eb6c36" stroke-width="1.2"/>
+      <text x="900" y="227" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">regras/alquimia/livre</text>
+      <text x="900" y="244" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">porDentro, misturar, ajustes</text>
+      <rect x="798" y="334" width="204" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="900" y="357" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Caderno do grupo</text>
+      <text x="900" y="374" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">Adventure.alquimia</text>
+      <rect x="458" y="334" width="204" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="560" y="357" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Caderno na tela</text>
+      <text x="560" y="374" fill="#4f5d75" font-size="10" font-weight="400" font-family="'Geist', sans-serif" text-anchor="middle">achadas, e só quantas faltam</text>
+      
+      <rect x="456" y="440" width="568" height="92" rx="6" fill="none" stroke="rgba(45,49,66,0.22)" stroke-dasharray="3,3"/>
+      <text x="472" y="464" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="start">O segredo</text>
+      <text x="472" y="484" fill="#4f5d75" font-size="11" font-weight="400" font-family="'Geist', sans-serif" text-anchor="start">A página nunca importa livre/ (segredo.test.ts anda pelos imports dela).</text>
+      <text x="472" y="502" fill="#4f5d75" font-size="11" font-weight="400" font-family="'Geist', sans-serif" text-anchor="start">Nenhuma das 93 páginas passa no fio antes da mistura (hostSession.alquimiaLivre.test.ts).</text>
+      <text x="472" y="520" fill="#4f5d75" font-size="11" font-weight="400" font-family="'Geist', sans-serif" text-anchor="start">O mestre mostra, apaga e faz pergaminho em components/alquimia/.</text>
+    </svg>
+    </div>
+    <footer>Fontes: client/src/regras/alquimia/, client/src/net/alquimiaNoHost.ts, client/src/components/alquimia/</footer>
+  </div>
+</body>
+</html>

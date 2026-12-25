@@ -151,7 +151,7 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 - O pino de minigame (`Pin.minigame`, uma união por `jogo`) fica em `types/mapa/pinos.ts` (importe por `types/map`). O registro único é `minigames/registro.ts`.
 - Cada jogo tem um par `net/<jogo>NoHost.ts` + `net/protocoloDo<jogo>.ts`: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, jogo de mesa, puzzle, fechadura...
 - A vida do convite (chamada, pronta, jogando, terminou, recusou, saiu) é uma regra só, `regras/convite/`: o mestre a segue por `net/conviteDoMinijogo.ts` e a página por `player/conexao/conviteNaTela.ts`. Minijogo novo com convite entra lá. O pedido, as jogadas e os `metodosDosConvites` do mestre ficam em `net/sessao/minijogosNaSessao.ts`, e os painéis dele, em `net/ponte/minijogosNaPonte.ts`.
-- `regras/alquimia/`: a mesa de alquimia (ingredientes, receitas, a qualidade do frasco e a conta que gasta e entrega). Receita nova é uma linha de `tabela.ts`. O jogo é `minigames/alquimia/`, e a conta que vale é a de `net/alquimiaNoHost.ts`.
+- `regras/alquimia/`: a mesa de alquimia (ingredientes, receitas, a qualidade do frasco e a conta que gasta e entrega). Receita nova é uma linha de `tabela.ts`. O jogo é `minigames/alquimia/`, e a conta que vale é a de `net/alquimiaNoHost.ts`. A mistura livre mora em `regras/alquimia/livre/`, que só o mestre importa; o caderno do grupo é `Adventure.alquimia` (`stores/alquimiaDoGrupoStore.ts`), e a tela do mestre é `components/alquimia/`.
 - Os jogos Godot vêm num pacote baixado do GitHub (Rust `net/minigames.rs`, `scripts/pacote-minigames.cjs`).
 
 ### Cronômetro

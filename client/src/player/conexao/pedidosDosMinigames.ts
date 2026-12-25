@@ -351,11 +351,11 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       return ctx.enviarAlquimia({ type: 'alquimia.pedir', pinId })
     },
 
-    prepararAlquimia(receita) {
+    prepararAlquimia(oQue) {
       const alquimia = ctx.state.alquimia
       if (alquimia === undefined || alquimia.preparo !== undefined) return false
       const vez = alquimia.vez + 1
-      if (!dizerSePronta('alquimia', alquimia, true, () => ctx.enviarAlquimia({ type: 'alquimia.preparar', sessao: alquimia.sessao, receita, vez }))) return false
+      if (!dizerSePronta('alquimia', alquimia, true, () => ctx.enviarAlquimia({ type: 'alquimia.preparar', sessao: alquimia.sessao, ...oQue, vez }))) return false
       ctx.setState({ alquimia: { ...alquimia, vez } })
       return true
     },

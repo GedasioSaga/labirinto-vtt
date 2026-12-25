@@ -1,0 +1,47 @@
+/* O caderno de alquimia do mestre: a lista à esquerda, a página aberta à direita. Tokens do livro (`grimorio.css`). */
+.lb-alq__filtro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-sm); }
+.lb-alq__duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; align-items: start; margin-top: 12px; }
+.lb-alq__lista { display: grid; gap: 14px; max-height: min(56vh, 520px); overflow: auto; padding-right: 4px; scrollbar-gutter: stable; }
+.lb-alq__lista h4 { margin: 0 0 4px; font: 400 16px/1.25 var(--lb-font-display); }
+.lb-alq__linha {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 3px 10px 3px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--lb-radius-md);
+  background: none;
+  color: var(--lb-color-parchment);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms var(--lb-gr-ease-out);
+}
+.lb-alq__linha[data-achada='false'] { color: var(--lb-color-parchment-dim); }
+.lb-alq__linha[data-achada='false'] .lb-alq__icone { opacity: 0.55; }
+.lb-alq__linha[aria-current] { border-color: var(--lb-gr-filete-latao); background: var(--lb-color-brass-soft); color: var(--lb-color-parchment); }
+.lb-alq__linha:active { transform: scale(0.985); }
+@media (hover: hover) and (pointer: fine) {
+  .lb-alq__linha:not([aria-current]):hover { background: var(--lb-gr-hover); }
+}
+.lb-alq__icone { display: block; width: 34px; height: 34px; }
+.lb-alq__tem { color: var(--lb-color-brass-bright); font-size: var(--lb-font-size-sm); }
+.lb-alq__pagina { display: grid; gap: 10px; justify-items: start; padding: 16px; border: 1px solid var(--lb-gr-filete); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao); }
+.lb-alq__pagina > .lb-alq__icone { width: 104px; height: 104px; justify-self: center; }
+.lb-alq__pagina h3 { margin: 0; font: 400 21px/1.2 var(--lb-font-display); }
+.lb-alq__pagina p { margin: 0; line-height: 1.5; text-wrap: pretty; }
+.lb-alq__pagina > .lb-switch { width: 100%; }
+.lb-alq__pagina .lb-alq__receita { width: 100%; padding: 8px 0; border-block: 1px solid var(--lb-gr-filete); color: var(--lb-color-parchment-dim); }
+.lb-alq__pagina .lb-alq__fraco { color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-sm); }
+.lb-alq__numeros { display: grid; gap: 8px; width: 100%; }
+@media (max-width: 720px) {
+  .lb-alq__duas { grid-template-columns: minmax(0, 1fr); }
+  .lb-alq__lista { max-height: 34vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-alq__linha { transition-property: background-color; }
+  .lb-alq__linha:active { transform: none; }
+}

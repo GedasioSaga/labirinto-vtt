@@ -1,3 +1,4 @@
+import type { IngredienteNaMesa } from '../regras/alquimia/bancadaLivre'
 import type { AlquimiaFrascoMessage, AlquimiaHostMessage, AlquimiaMesaMessage, AlquimiaMotivoDaRecusa } from '../net/protocoloDaAlquimia'
 
 /**
@@ -12,7 +13,7 @@ export interface AlquimiaDoJogador {
   /** Quantos "Preparar" este jogador já mandou nesta bancada: vai com o pedido, e o repetido não vale por dois. */
   vez: number
   /** O número que o mestre deu ao preparo de agora. Ausente = nenhum, ou o de antes já se resolveu. */
-  preparo?: { id: string; receita: string }
+  preparo?: { id: string; receita?: string; mistura?: IngredienteNaMesa[] }
   /** As notas deste preparo já saíram: não vão duas vezes. */
   fimEnviado: boolean
   /** O que saiu do último preparo. */
@@ -60,7 +61,11 @@ export function receberAlquimia(atual: AlquimiaDoJogador | undefined, msg: Alqui
     return { ...resto, fimEnviado: false, recusa: { id: (atual.recusa?.id ?? 0) + 1, motivo: msg.motivo } }
   }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
-  if (msg.type === 'alquimia.preparo') return { ...atual, preparo: { id: msg.preparo, receita: msg.receita }, fimEnviado: false }
+  if (msg.type === 'alquimia.caderno') return { ...atual, convite: { ...atual.convite, caderno: msg.caderno } }
+  if (msg.type === 'alquimia.preparo') {
+    const { preparo: id, receita, mistura } = msg
+    return { ...atual, preparo: { id, ...(receita === undefined ? {} : { receita }), ...(mistura === undefined ? {} : { mistura }) }, fimEnviado: false }
+  }
   // O mesmo desfecho outra vez (a volta de uma queda): já está na tela.
   if (atual.frasco?.preparo === msg.preparo) return atual
   const { type: _type, ...frasco } = msg
