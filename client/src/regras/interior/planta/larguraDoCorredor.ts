@@ -9,6 +9,13 @@ import type { OpcoesResolvidas } from './limitesDaPlanta'
 /** A largura do corredor numa casa de `casas` por dentro (sem o quintal). */
 export const larguraDoCorredorEm = (o: OpcoesResolvidas, casas: number): number => (casas >= o.corredorLargoDesde ? Math.max(2, o.larguraDoCorredor) : o.larguraDoCorredor)
 
+/** De quantas a quantas casas por dentro a casa tem o corredor desta largura; vazio (o fim antes do começo) = nunca. */
+export function casasDaLargura(o: OpcoesResolvidas, largura: number): readonly [de: number, ate: number] {
+  const [estreito, largo] = [larguraDoCorredorEm(o, 0), larguraDoCorredorEm(o, o.corredorLargoDesde)]
+  if (estreito === largo) return largura === largo ? [0, Number.POSITIVE_INFINITY] : [1, 0]
+  return largura === estreito ? [0, o.corredorLargoDesde - 1] : largura === largo ? [o.corredorLargoDesde, Number.POSITIVE_INFINITY] : [1, 0]
+}
+
 /** O corredor de 1 casa até tantas em linha reta; o largo, sem limite. */
 export const corredorAte = (o: OpcoesResolvidas, largura: number): number => (largura > 1 ? Number.POSITIVE_INFINITY : o.corredorEmLinha)
 

@@ -220,9 +220,18 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
   for (const k of fechados) if ((usos[k] === 'biblioteca' || usos[k] === 'adega') && areas[k] > daGuardada) saida.push({ regra: 'guardadaGrande', uso: usos[k], numero: areas[k] / daGuardada })
   const quartos = fechados.filter((k) => usos[k] === 'quarto')
   if (padrao !== 'pobre' || quartos.length > N.quartoPorQuartoAte) for (const k of quartos) if (!semPassarPorQuarto.has(k)) saida.push({ regra: 'quartoPorQuarto', uso: 'quarto', numero: 0 })
-  const doQuintal = areas.reduce((s, a, k) => s + (usos[k] === 'quintal' ? a : 0), 0)
-  if (doQuintal > total && total < casaQueOLotePede(planta.programa)) saida.push({ regra: 'quintalDemais', uso: 'quintal', numero: doQuintal / total })
+  // A de quintal maior já entrou na tela por último, no lugar de cartão nenhum (`escolhaDaTela.ts`).
+  if (planta.quintalMaior !== true && quintalPassaDaCasa(planta.comodos, planta.programa)) saida.push({ regra: 'quintalDemais', uso: 'quintal', numero: doQuintalDe(planta.comodos) / total })
   return saida
+}
+
+const casasDe = (comodos: PlantaGerada['comodos'], serve: (uso: UsoDoComodo) => boolean): number => comodos.reduce((s, c) => s + (serve(c.comodo.uso) ? c.casas.length : 0), 0)
+const doQuintalDe = (comodos: PlantaGerada['comodos']): number => casasDe(comodos, (uso) => uso === 'quintal')
+
+/** O quintal é maior que a casa, e o lote pede uma casa maior que esta. */
+export function quintalPassaDaCasa(comodos: PlantaGerada['comodos'], programa: PlantaGerada['programa']): boolean {
+  const casa = casasDe(comodos, (uso) => uso !== 'quintal')
+  return doQuintalDe(comodos) > casa && casa < casaQueOLotePede(programa)
 }
 
 /** Quantas casas seguidas do cômodo encostam na parede de fora, no melhor lado dele. */

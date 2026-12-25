@@ -4,6 +4,7 @@ import type { GradeDaSala, Lado } from '../gradeDaSala'
 import { ACESSO_SEM_CORREDOR } from './acesso'
 import { arestaDaGrade, casasDaArestaNaGrade } from './arestaDaGrade'
 import { arestasDeParede } from './corredor'
+import { casaRepetida, COM_FALTA_ATE, DIFERENCA_DA_SEGUNDA, diferencaEntreCasas, escolherParaATela } from './escolhaDaTela'
 import { circulacaoEstimada, tentarEmFaixas, tentarEstrategia, type ContextoDaTentativa } from './estrategias'
 import type { JeitoDaCasa } from './faixas'
 import { FAIXAS_DA_PLANTA, opcoesDaPlanta, type OpcoesDaPlanta, type OpcoesResolvidas } from './limitesDaPlanta'
@@ -12,8 +13,8 @@ import { ANEXOS_DE_TRABALHO, anexosParaOQuintal, casaQueOLotePede, crescerOProgr
 import { daGradeAPlanta, daPlantaAGrade, quadroDaPlanta, type CaixaNaGrade, type QuadroDaPlanta } from './quadroDaPlanta'
 import { arestaFundo, arestaLeste, casasDaAresta, ESTRATEGIAS_DA_PLANTA, ESTRATEGIAS_DO_P3A, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
 import { aprovadaPeloDono } from './casasAprovadas'
-import { banheiroEncostaNaSala, conferirCasa, NUMEROS_DA_CASA, type FaltaDaCasa } from './reguaDaCasa'
-import { cabeOUsoMisto, opcoesDoSalao, semCorredorEm, temCota } from './salaoNaTela'
+import { banheiroEncostaNaSala, conferirCasa, NUMEROS_DA_CASA, quintalPassaDaCasa, type FaltaDaCasa } from './reguaDaCasa'
+import { cabeOUsoMisto, opcoesDoSalao, temCota } from './salaoNaTela'
 import { cabeNoRet, type Ret } from './treemap'
 
 /*
@@ -87,6 +88,8 @@ export interface PlantaGerada {
   readonly faltas: number
   /** Só entra na tela que as outras não enchem: o banheiro dela encosta na sala. */
   readonly porUltimo?: boolean
+  /** O quintal passa da casa num lote que pede casa maior: ela só completa a tela a que faltam plantas, no fim dela. */
+  readonly quintalMaior?: boolean
   readonly marca: PlantaDaCasa
 }
 
@@ -152,76 +155,11 @@ const ESTRATEGIAS_DA_CASA_GRANDE: readonly EstrategiaDaPlanta[] = ['hallCentral'
  */
 const RODADAS_PARA_A_TELA_CHEIA = 2
 const RODADAS_DE_CANDIDATAS = 8
-/** A planta com falta só entra na tela que tem menos plantas que isto: duas boas valem mais que quatro com a cozinha longe. */
-const COM_FALTA_ATE = 2
-/**
- * Quando nenhuma outra chega à `diferencaMinima`, a segunda planta pode ser mais parecida, até este tanto: na 10x8 moderna
- * só a cozinha e o banheiro trocam de lugar (24/12/2026).
- */
-const DIFERENCA_DA_SEGUNDA = 0.15
 /** Quanto cada cômodo do programa que ficou de fora (o gerador encolheu) tira da nota: a planta com tudo vem antes. */
 const PESO_DO_QUE_SAIU = 3
 
 export { arestaDaGrade, casasDaArestaNaGrade }
-
-/** O que serve para comparar duas plantas da mesma casa: a grade em que as duas moram. */
-export type GradeDaComparacao = Pick<GradeDaPlanta, 'colunas' | 'linhas'>
-
-/** O uso de cada casa da grade nesta planta; '' = fora da casa. */
-function usosNaGrade(p: PlantaGerada, g: GradeDaComparacao): (UsoDoComodo | '')[] {
-  const usos = new Array<UsoDoComodo | ''>(g.colunas * g.linhas).fill('')
-  for (const c of p.comodos) for (const i of c.casas) usos[i] = c.comodo.uso
-  return usos
-}
-
-/**
- * Quanto duas plantas são CASAS diferentes (0 a 1), como quem mestra vê: a parte da casa em que o cômodo de uma não é o
- * do mesmo lugar na outra. A mesma casa espelhada (de lado ou de frente para trás) é a mesma casa, e o quintal que as duas
- * têm no mesmo lugar não conta. Até 24/12/2026 a conta era a das paredes, e o espelho passava por outra casa.
- */
-export function diferencaEntreCasas(a: PlantaGerada, b: PlantaGerada, g: GradeDaComparacao): number {
-  const doPar = DIFERENCAS.get(a) ?? new WeakMap<PlantaGerada, number>()
-  DIFERENCAS.set(a, doPar)
-  const feita = doPar.get(b)
-  if (feita !== undefined) return feita
-  const d = diferencaDosUsos(usosNaGrade(a, g), usosNaGrade(b, g), g)
-  doPar.set(b, d)
-  return d
-}
-/** As diferenças já contadas: a escolha da tela roda a cada rodada, com as mesmas plantas. */
-const DIFERENCAS = new WeakMap<PlantaGerada, WeakMap<PlantaGerada, number>>()
-
-/** Como está, espelhada de lado e espelhada de frente para trás. */
-const ESPELHOS_DA_COMPARACAO: readonly (readonly [deLado: boolean, deFundo: boolean])[] = [[false, false], [true, false], [false, true]]
-
-/** A mesma conta, dos usos casa a casa; '' = fora da casa. */
-function diferencaDosUsos(ua: readonly (UsoDoComodo | '')[], ub: readonly (UsoDoComodo | '')[], { colunas }: GradeDaComparacao): number {
-  const naCasa: number[] = []
-  let [x1, x2, y1, y2] = [colunas, 0, ua.length, 0]
-  for (let i = 0; i < ua.length; i += 1) {
-    if (ua[i] === '') continue
-    naCasa.push(i)
-    const [x, y] = [i % colunas, Math.floor(i / colunas)]
-    x1 = Math.min(x1, x)
-    x2 = Math.max(x2, x)
-    y1 = Math.min(y1, y)
-    y2 = Math.max(y2, y)
-  }
-  let maior = 0
-  for (const [deLado, deFundo] of ESPELHOS_DA_COMPARACAO) {
-    let casas = 0
-    let comum = 0
-    for (const i of naCasa) {
-      const [x, y] = [i % colunas, Math.floor(i / colunas)]
-      const u = ub[(deFundo ? y1 + y2 - y : y) * colunas + (deLado ? x1 + x2 - x : x)]
-      if (ua[i] === 'quintal' && u === 'quintal') continue
-      casas += 1
-      if (ua[i] === u) comum += 1
-    }
-    maior = Math.max(maior, casas === 0 ? 1 : comum / casas)
-  }
-  return 1 - maior
-}
+export { diferencaEntreCasas, escolherDiferentes, escolherParaATela, type GradeDaComparacao } from './escolhaDaTela'
 
 /** A caixa das casas de dentro, se elas formam um retângulo cheio. */
 function caixaRetangular(g: GradeDaPlanta): CaixaNaGrade | null {
@@ -392,12 +330,27 @@ interface Contexto {
   readonly pedido: PedidoDaPlanta
   readonly opcoes: OpcoesResolvidas
   readonly vez: number
-  /** O quintal pode passar da área da casa: só no lote em que nenhuma casa chega à metade dele. */
-  readonly quintalLivre?: boolean
+  /**
+   * O quintal pode passar da área da casa, só na tela a que faltam plantas: a parte do mínimo do lote que a casa ainda
+   * enche; 0 = qualquer tamanho de casa.
+   */
+  readonly quintalLivre?: number
   /** As casas boas que já há para a tela: a candidata nova é outra casa, com pelo menos `diferente` de diferença (0 a 1). */
   readonly vistas?: readonly PlantaGerada[]
   readonly diferente?: number
+  /** Quantas vezes seguidas cada programa não achou casa nova nesta estratégia, forma e regra; ausente = ninguém conta. */
+  readonly semSaida?: Map<string, number>
+  /** Nas rodadas a mais, o programa que tantas vezes seguidas não achou casa nova não se sorteia de novo. */
+  readonly desistirEm?: number
 }
+/**
+ * O programa que tantas vezes seguidas (de 24 a 30 sorteios cada) não achou casa nova: as rodadas a mais não o tentam, nem
+ * a segunda do lote grande. Na 31x15 com a porta no canto, dois terços do tempo iam em programas que nunca fecham (24/12/2026).
+ */
+const VEZES_SEM_SAIDA = 6
+/** Quanto do mínimo do lote a casa de quintal maior ainda enche, na ordem em que se tenta: a pequena some no terreno. */
+const PARTES_DO_MINIMO = [0.6, 0] as const
+const SO_O_SALAO = ['salao'] as const
 
 /** Uma planta com as faltas dela na régua da casa. */
 interface PlantaConferida {
@@ -434,6 +387,7 @@ function naGrade(ctx: Contexto, q: QuadroDaPlanta, r: Rascunho, portas: readonly
     passagens: [...r.passagens].map(aresta).sort((a, b) => a - b),
     nota: nota(r, portas) - (programa.tipo === ctx.pedido.programa.tipo ? Math.max(0, ctx.pedido.programa.comodos.length - programa.comodos.length) * PESO_DO_QUE_SAIU : 0),
     faltas: 0,
+    ...(ctx.quintalLivre !== undefined && quintalPassaDaCasa(comodos, ctx.pedido.programa) ? { quintalMaior: true } : {}),
     // O tipo da marca é o que o mestre pediu: a casa de uso misto segue sendo a casa de família dele.
     marca: { tipo: ctx.pedido.programa.tipo, estrategia, vez: ctx.vez, comodos: comodos.map((c) => ({ ancora: c.ancora, uso: c.comodo.uso })) },
   }
@@ -586,21 +540,6 @@ function lojaNosFundos(r: Rascunho, portas: readonly PortaDoRascunho[], entrada:
 /** Quem desenha a candidata: as faixas (`faixas.ts`), como se desenha uma casa, ou os moldes, que enchem o lote por área. */
 type ComoSeDesenha = 'faixas' | 'moldes'
 
-/** Quem diz se a casa em faixas é uma das que a tela já tem, espelhada ou não; `undefined` = não há nenhuma ainda. */
-function casaRepetida({ grade, vistas = [], opcoes, diferente = opcoes.diferencaMinima / 100 }: Contexto, q: QuadroDaPlanta): ContextoDaTentativa['repetida'] {
-  if (vistas.length === 0) return undefined
-  const quadro = { colunas: q.W, linhas: q.H }
-  const noQuadro = vistas.map((p) => {
-    const usos = usosNaGrade(p, grade)
-    return Array.from({ length: q.W * q.H }, (_, i) => usos[daPlantaAGrade(q, i % q.W, Math.floor(i / q.W))])
-  })
-  return (casa, postos) => {
-    const usos = new Array<UsoDoComodo | ''>(q.W * q.H).fill('quintal')
-    for (const p of postos) for (const r of p.partes) for (let y = r.y; y < r.y + r.h; y += 1) usos.fill(p.comodo.uso, y * q.W + casa.x + r.x, y * q.W + casa.x + r.x + r.w)
-    return noQuadro.some((v) => diferencaDosUsos(usos, v, quadro) < diferente)
-  }
-}
-
 /** Uma candidata: a estratégia no espelho e na semente dados, com o programa ajustado; `null` = sem arrumação. */
 function candidata(daCasa: Contexto, estrategia: EstrategiaDaPlanta, espelho: boolean, s: number, como: ComoSeDesenha): PlantaGerada | null {
   const semente = sementeDe(daCasa.vez, ESTRATEGIAS_DA_PLANTA.indexOf(estrategia), espelho, s)
@@ -631,7 +570,7 @@ function candidata(daCasa: Contexto, estrategia: EstrategiaDaPlanta, espelho: bo
     jeito: JEITOS_DA_CASA[((espelho ? SEMENTES_POR_ESTRATEGIA : 0) + s) % JEITOS_DA_CASA.length],
     forma,
     colunasNoVao,
-    repetida: casaRepetida(ctx, q),
+    repetida: casaRepetida(ctx.vistas ?? [], grade, ctx.diferente ?? o.diferencaMinima / 100, q),
     montar: (r, p) => {
       const portas = porAsPortas(r, o, sorte, p.padrao)
       if (portas === null || lojaNosFundos(r, portas, onde.x) || !valida(r, portas, o, reservas)) return null
@@ -676,7 +615,7 @@ function doConselho({ caixa, pedido, quintalLivre }: Contexto, p: ProgramaDaCasa
   const daCozinha = p.comodos.find((c) => c.uso === 'cozinha')?.teto ?? Number.POSITIVE_INFINITY
   return {
     comodos: p.comodos.map((c) => ((c.uso === 'biblioteca' || c.uso === 'adega') && c.teto > daCozinha ? { ...c, ideal: Math.min(c.ideal, daCozinha), teto: daCozinha } : c)),
-    ...(quintalLivre === true ? {} : { casaMinima: casaQueOLotePede(pedido.programa) }),
+    ...(quintalLivre === 0 ? {} : { casaMinima: Math.floor(casaQueOLotePede(pedido.programa) * (quintalLivre ?? 1)) }),
     ...(p.padrao === 'rico' ? { salaDoQuarto: salaDoRico } : {}),
     quartoPorQuarto: p.padrao === 'pobre' && p.comodos.filter((c) => c.uso === 'quarto').length <= quartoPorQuartoAte,
   }
@@ -690,8 +629,11 @@ function emFaixas(vez: CandidataEmObra, programa: ProgramaDaCasa, forma?: number
   const tentar = (p: ProgramaDaCasa): boolean => {
     const lote = { W: q.W, H: q.H, ex, ...doConselho(ctx, p), anexos: temQuintalNaSobra(p) ? anexosParaOQuintal(p, pedido.opcoes) : [], opcoes: o, sorte, padrao: p.padrao, jeito: vez.jeito, forma, noVao: vez.colunasNoVao, repetida: vez.repetida }
     const quintal = temQuintalNaSobra(p) ? (casas: number): ComodoDoPrograma | null => quintalDaSobra(p, casas, pedido.opcoes) : undefined
-    for (let t = 0; t < TENTATIVAS_EM_FAIXAS && melhor?.faltas !== 0; t += 1) {
+    const chave = [estrategia, forma === undefined, ctx.quintalLivre, idsDe(p)].join()
+    const semSaida = ctx.semSaida?.get(chave) ?? 0
+    for (let t = 0; t < TENTATIVAS_EM_FAIXAS && melhor?.faltas !== 0 && semSaida < (ctx.desistirEm ?? Number.POSITIVE_INFINITY); t += 1) {
       const r = tentarEmFaixas(estrategia, lote, quintal)
+      if (t === 0) ctx.semSaida?.set(chave, r === null ? semSaida + 1 : 0)
       if (r === null) break
       const usado = comOsDoQuintal(p, r)
       const feita = vez.montar(r, usado)
@@ -781,88 +723,6 @@ function nosMoldes(vez: CandidataEmObra, programa: ProgramaDaCasa): PlantaGerada
   return null
 }
 
-/**
- * A escolha diversa (§2.5): a de melhor nota; depois a mais diferente das já escolhidas, acima da `diferencaMinima`.
- * 24/12/2026: as sem falta na régua da casa vêm antes; as outras só entram na tela que ficaria com menos de
- * `COM_FALTA_ATE`, as de menos faltas primeiro. E a diferença é a das casas (`diferencaEntreCasas`): a mesma casa espelhada
- * não entra de novo, nem quando a outra opção é uma com falta (na 10x8 saíam duas quase iguais na mesma tela).
- */
-export function escolherDiferentes(candidatas: readonly PlantaGerada[], o: OpcoesResolvidas, grade: GradeDaComparacao): PlantaGerada[] {
-  const escolhidas: PlantaGerada[] = []
-  for (const faltas of [...new Set(candidatas.map((c) => c.faltas))].sort((a, b) => a - b)) {
-    const iguais = candidatas.filter((c) => c.faltas === faltas)
-    const ate = faltas === 0 ? o.plantasNaTela : Math.min(o.plantasNaTela, COM_FALTA_ATE)
-    completarCom(escolhidas, iguais.filter((c) => c.porUltimo !== true), ate, o.diferencaMinima, grade)
-    completarCom(escolhidas, iguais, ate, o.diferencaMinima, grade)
-  }
-  completarCom(escolhidas, candidatas.filter((c) => c.faltas === 0), COM_FALTA_ATE, DIFERENCA_DA_SEGUNDA * 100, grade)
-  return escolhidas
-}
-
-/**
- * As plantas da tela com a cota da casa de salão (24/12/2026, `salaoNaTela.ts`): de `n` cartões, a parte da cota não tem
- * corredor, e no medieval o primeiro é o do salão. Sem planta que chegue para a cota, a tela mostra menos cartões, até
- * dois. Só as sem falta contam; a casa que não tem uma de salão assim fica com a escolha de sempre.
- */
-export function escolherParaATela(candidatas: readonly PlantaGerada[], o: OpcoesResolvidas, grade: GradeDaComparacao, programa: Pick<ProgramaDaCasa, 'tipo' | 'epoca' | 'padrao'>): PlantaGerada[] {
-  const doSalao: PlantaGerada[] = []
-  asDeMaisComodos(doSalao, candidatas.filter((c) => c.estrategia === 'salao' && c.faltas === 0), o.plantasNaTela, o, grade)
-  if (!temCota(programa) || doSalao.length === 0) return escolherDiferentes(candidatas, o, grade)
-  const outras = candidatas.filter((c) => c.estrategia !== 'salao' && c.faltas === 0)
-  for (let n = o.plantasNaTela; n >= COM_FALTA_ATE; n -= 1) {
-    const sem = semCorredorEm(programa, n)
-    if (sem > doSalao.length) continue
-    const escolhidas = doSalao.slice(0, sem)
-    asDeMaisComodos(escolhidas, outras, n, o, grade)
-    const comCorredor = escolhidas.slice(sem)
-    if (escolhidas.length < n) continue
-    return programa.epoca === 'medieval' ? escolhidas : [...comCorredor, ...escolhidas.slice(0, sem)]
-  }
-  // Nem para dois cartões a cota fecha: uma planta só não é escolha, então a segunda é a que houver.
-  const duas = [...doSalao]
-  asDeMaisComodos(duas, outras, COM_FALTA_ATE, o, grade)
-  completarCom(duas, candidatas.filter((c) => c.faltas === 0), COM_FALTA_ATE, DIFERENCA_DA_SEGUNDA * 100, grade)
-  return duas
-}
-
-/** A casa com até tantos cômodos a menos que a maior disputa com ela: a tela quer formas diferentes. */
-const COMODOS_A_MENOS = 2
-
-/** Soma às escolhidas casas diferentes, as de mais cômodos antes: a casa pequena num lote grande só entra se falta outra. */
-function asDeMaisComodos(escolhidas: PlantaGerada[], boas: readonly PlantaGerada[], ate: number, o: OpcoesResolvidas, grade: GradeDaComparacao): void {
-  // O cômodo de uso misto vale pela sala e pela cozinha.
-  const quantos = (c: PlantaGerada): number => c.comodos.length + (c.programa.tipo === 'umComodo' ? 1 : 0)
-  const maior = Math.max(0, ...boas.map(quantos))
-  for (let menos = COMODOS_A_MENOS; menos < maior && escolhidas.length < ate; menos += 1) {
-    const iguais = boas.filter((c) => quantos(c) >= maior - menos)
-    completarCom(escolhidas, iguais.filter((c) => c.porUltimo !== true), ate, o.diferencaMinima, grade)
-    completarCom(escolhidas, iguais, ate, o.diferencaMinima, grade)
-  }
-}
-
-/** Soma às escolhidas as mais diferentes de `candidatas`, até `ate` plantas; na mesma diferença, a estratégia que falta. */
-function completarCom(escolhidas: PlantaGerada[], candidatas: readonly PlantaGerada[], ate: number, diferenca: number, grade: GradeDaComparacao): void {
-  const ordem = [...candidatas].sort((a, b) => b.nota - a.nota)
-  if (escolhidas.length === 0 && ordem.length > 0) escolhidas.push(ordem[0])
-  /** A diferença de cada candidata para a mais parecida das escolhidas, atualizada a cada escolha. */
-  const difDe = new Map(ordem.map((c) => [c, Math.min(1, ...escolhidas.map((e) => diferencaEntreCasas(c, e, grade)))]))
-  while (escolhidas.length < ate) {
-    const usadas = new Set(escolhidas.map((c) => c.estrategia))
-    let melhor: { c: PlantaGerada; dif: number } | null = null
-    for (const c of ordem) {
-      const dif = difDe.get(c) ?? 0
-      if (escolhidas.includes(c) || dif < diferenca / 100) continue
-      const chave = Math.round(dif * 100) + (usadas.has(c.estrategia) ? 0 : 0.5)
-      const chaveDoMelhor = melhor === null ? Number.NEGATIVE_INFINITY : Math.round(melhor.dif * 100) + (usadas.has(melhor.c.estrategia) ? 0 : 0.5)
-      if (chave > chaveDoMelhor) melhor = { c, dif }
-    }
-    if (melhor === null) return
-    const nova = melhor.c
-    escolhidas.push(nova)
-    for (const c of ordem) difDe.set(c, Math.min(difDe.get(c) ?? 0, diferencaEntreCasas(c, nova, grade)))
-  }
-}
-
 /** A recusa da casa antes de gerar: não é retângulo, é pequena ou a entrada não está na borda dela. */
 function recusaDaCasa(grade: GradeDaPlanta, caixa: CaixaNaGrade | null, entrada: EntradaDaPlanta, o: OpcoesResolvidas): RecusaDaPlanta | null {
   if (caixa === null) return 'naoRetangular'
@@ -898,39 +758,65 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
   const recusa = recusaDaCasa(grade, caixa, pedido.entrada, opcoes)
   if (recusa !== null || caixa === null) return { candidatas: [], recusa: recusa ?? 'naoRetangular' }
   const vez = pedido.vez ?? 1
-  const ctx: Contexto = { grade, caixa, pedido, opcoes, vez }
-  const candidatas: PlantaGerada[] = []
   const aprovada = aprovadaPeloDono(pedido.programa, [caixa.largura, caixa.altura])
+  const ctx: Contexto = { grade, caixa, pedido, opcoes, vez, ...(aprovada ? {} : { semSaida: new Map<string, number>() }) }
+  const candidatas: PlantaGerada[] = []
   const grande = caixa.largura * caixa.altura >= CASAS_SEM_CORREDOR_RETO
   const { minimo } = FAIXAS_DA_PLANTA.plantasNaTela
   /** As casas diferentes e sem falta que já há para a tela. */
   const boas = (): number => escolherParaATela(candidatas.filter((c) => c.faltas === 0), opcoes, grade, pedido.programa).length
-  const umaRodada = (rodada: number, como: ComoSeDesenha, daRodada = ctx): void => {
+  /** Se já há casa de salão sem falta; `naMedida` = com o quintal no máximo do tamanho dela. */
+  const temSalao = (naMedida: boolean): boolean => candidatas.some((c) => c.estrategia === 'salao' && c.faltas === 0 && !(naMedida && c.quintalMaior === true))
+  const umaRodada = (rodada: number, como: ComoSeDesenha, daRodada = ctx, chega = (): boolean => false, so?: readonly EstrategiaDaPlanta[]): void => {
     // A casa grande de lote fundo só fecha com o corredor em pé: ele volta nas rodadas a mais.
     const deCorredor = grande && rodada === 0 && como === 'moldes' ? ESTRATEGIAS_DA_CASA_GRANDE : ESTRATEGIAS_DO_P3A
-    const estrategias = pedido.estrategias ?? (como === 'faixas' && temCota(pedido.programa) ? [...deCorredor, 'salao' as const] : deCorredor)
+    const comSalao = como === 'faixas' && temCota(pedido.programa)
+    // A rodada do quintal maior para assim que a tela tem o mínimo: o salão, que a cota pede, vem antes.
+    const estrategias = pedido.estrategias ?? so ?? (!comSalao ? deCorredor : daRodada.quintalLivre === undefined ? [...deCorredor, 'salao' as const] : ['salao' as const, ...deCorredor])
     for (const estrategia of estrategias) {
+      // Os programas da casa de salão que não fecharam seguem na fila até haver uma, e na segunda rodada: a cota pede várias.
+      const semSalao = estrategia === 'salao' && (rodada < RODADAS_PARA_A_TELA_CHEIA || !temSalao(false))
+      const desistirEm = semSalao ? undefined : daRodada.desistirEm
       for (const espelho of [false, true]) {
         for (let s = 0; s < SEMENTES_POR_ESTRATEGIA; s += 1) {
-          const vistas = aprovada ? [] : candidatas.filter((c) => c.faltas === 0)
-          const c = candidata({ ...daRodada, vistas }, estrategia, espelho, rodada * SEMENTES_POR_ESTRATEGIA + s, como)
-          if (c !== null && !vistas.some((v) => diferencaEntreCasas(c, v, grade) < (daRodada.diferente ?? opcoes.diferencaMinima / 100))) candidatas.push(c)
+          // A de quintal maior não tira o lugar de uma parecida que respeita o lote.
+          const vistas = aprovada ? [] : candidatas.filter((c) => c.faltas === 0 && (daRodada.quintalLivre !== undefined || c.quintalMaior !== true))
+          const c = candidata({ ...daRodada, vistas, desistirEm }, estrategia, espelho, rodada * SEMENTES_POR_ESTRATEGIA + s, como)
+          if (c === null || vistas.some((v) => diferencaEntreCasas(c, v, grade) < (daRodada.diferente ?? opcoes.diferencaMinima / 100))) continue
+          candidatas.push(c)
+          if (chega()) return
         }
       }
     }
   }
+  const temQuintal = !aprovada && temQuintalNaSobra(pedido.programa)
   // Rodada a rodada, até a tela ter as casas diferentes que ela pede.
+  let naTela = 0
+  let comMaior = false
   for (let rodada = 0; rodada < RODADAS_DE_CANDIDATAS; rodada += 1) {
-    if (rodada > 0 && boas() >= (rodada >= RODADAS_PARA_A_TELA_CHEIA ? minimo : opcoes.plantasNaTela)) break
-    umaRodada(rodada, 'faixas')
+    const extra = rodada >= RODADAS_PARA_A_TELA_CHEIA
+    umaRodada(rodada, 'faixas', extra || (grande && rodada > 0) ? { ...ctx, desistirEm: VEZES_SEM_SAIDA } : ctx)
+    const antes = naTela
+    naTela = boas()
+    // A rodada a mais que não trouxe casa nova: o que falta para o mínimo da tela vem com o quintal maior que a casa.
+    if (temQuintal && !comMaior && naTela < minimo && rodada > 0 && (extra || naTela === antes)) {
+      comMaior = true
+      for (const quintalLivre of PARTES_DO_MINIMO) if (boas() < minimo) umaRodada(rodada, 'faixas', { ...ctx, quintalLivre }, () => boas() >= minimo)
+      naTela = boas()
+    }
+    if (naTela >= (rodada + 1 >= RODADAS_PARA_A_TELA_CHEIA ? minimo : opcoes.plantasNaTela)) break
+  }
+  // A moderna de lote grande só fecha a casa de salão com o quintal maior: uma, para o último cartão, que a cota pede.
+  if (temQuintal && temCota(pedido.programa) && candidatas.length > 0 && !temSalao(true)) {
+    for (const quintalLivre of PARTES_DO_MINIMO) if (!temSalao(false)) umaRodada(0, 'faixas', { ...ctx, quintalLivre }, () => temSalao(false), SO_O_SALAO)
   }
   // Uma planta só não é escolha: a segunda pode ser mais parecida com ela.
   if (candidatas.length > 0 && boas() < COM_FALTA_ATE) umaRodada(RODADAS_DE_CANDIDATAS, 'faixas', { ...ctx, diferente: DIFERENCA_DA_SEGUNDA })
+  // O sorteio sem o mínimo do lote é mais longo e aceita o banheiro só por dentro do quarto: melhor que tela com uma planta.
+  if (boas() < COM_FALTA_ATE) umaRodada(0, 'faixas', { ...ctx, quintalLivre: 0 })
   // Os moldes só entram quando as faixas não encheram o mínimo da tela: na casa grande eles eram metade do tempo, e a
   // planta deles quase nunca ia à tela. Nas rodadas a mais, só se nada fechou ainda.
-  if (boas() < minimo) umaRodada(0, 'moldes')
-  // O lote grande demais para a riqueza dele: a casa que há, com o quintal maior que ela.
-  if (boas() < COM_FALTA_ATE) umaRodada(0, 'faixas', { ...ctx, quintalLivre: true })
+  if (boas() < (grande ? COM_FALTA_ATE : minimo)) umaRodada(0, 'moldes')
   // A casa que só fecha com o corredor comprido sai com ele, com a falta na régua: melhor que casa sem planta.
   if (candidatas.length === 0) umaRodada(0, 'faixas', { ...ctx, opcoes: { ...opcoes, corredorEmLinha: FAIXAS_DA_PLANTA.corredorEmLinha.maximo } })
   for (let rodada = 1; rodada < RODADAS_DE_CANDIDATAS && candidatas.length === 0; rodada += 1) umaRodada(rodada, 'moldes')

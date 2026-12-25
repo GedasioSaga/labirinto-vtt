@@ -60,12 +60,15 @@ describe('o conselho dos cômodos', () => {
     expect(certas, 'uma planta pode não ter lugar para mais uma cadeira').toBeGreaterThanOrEqual(casa.plantas.length - 1)
   }, ESPERA_MS)
 
-  it('o quintal não passa da casa em nenhum tipo, e a planta pobre num terreno enorme enche os tetos dela', () => {
+  it('o quintal não passa da casa em nenhum tipo, salvo na que só completa o mínimo da tela, e a planta pobre num terreno enorme enche os tetos dela', () => {
     const casas = [['mercador', 'medio', 22, 13], ['senhor', 'rico', 22, 13], ['familia', 'medio', 18, 12], ['familia', 'pobre', 31, 15]] as const
     for (const [tipo, padrao, largura, altura] of casas) {
       const { plantas: daCasa } = plantas(tipo, 'medieval', padrao, largura, altura)
       expect(daCasa.length, `${tipo} ${largura}x${altura}`).toBeGreaterThanOrEqual(3)
-      for (const p of daCasa) {
+      const naMedida = daCasa.filter((p) => p.quintalMaior !== true)
+      expect(naMedida.length, `${tipo} ${largura}x${altura}: as na medida`).toBeGreaterThanOrEqual(2)
+      expect(daCasa.slice(0, naMedida.length), `${tipo} ${largura}x${altura}: as de quintal maior por último`).toEqual(naMedida)
+      for (const p of naMedida) {
         const quintal = p.comodos.filter((c) => c.comodo.uso === 'quintal').reduce((s, c) => s + c.casas.length, 0)
         const casa = largura * altura - quintal
         expect(casa >= quintal || casa >= casaQueOLotePede(p.programa), `${tipo} ${largura}x${altura}: quintal ${quintal}, casa ${casa}`).toBe(true)

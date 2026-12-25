@@ -74,8 +74,14 @@ it('as plantas oferecidas para a mesma casa são casas diferentes, e o espelho n
   expect(iguais).toEqual([])
 }, 60_000)
 
-it('a porta da rua perto do canto não deixa a casa sem planta', () => {
+it('a porta da rua perto do canto não deixa a casa sem planta, e a de quintal maior que a casa só completa a tela, no fim', () => {
   for (const [W, H] of [[20.4, 15.6], [31, 15], [40.5, 25.5]] as const) {
-    expect(plantasDa({ W, H, porta: 2.5, epoca: 'medieval', padrao: 'medio' }).plantas.length, `${W}x${H}`).toBeGreaterThanOrEqual(MINIMO_NA_TELA)
+    const { plantas } = plantasDa({ W, H, porta: 2.5, epoca: 'medieval', padrao: 'medio' })
+    expect(plantas.length, `${W}x${H}`).toBeGreaterThanOrEqual(MINIMO_NA_TELA)
+    const maiores = plantas.map((p) => p.quintalMaior === true)
+    expect(maiores, `${W}x${H}: as de quintal maior`).toEqual([...maiores].sort((a, b) => Number(a) - Number(b)))
+    // Fora do mínimo da tela, só a casa de salão que a cota pede, e uma.
+    const soADaCota = maiores.filter(Boolean).length === 1 && plantas.filter((p) => p.estrategia === 'salao').length === 1 && plantas.at(-1)?.estrategia === 'salao'
+    if (maiores.includes(true) && !soADaCota) expect(plantas.length, `${W}x${H}`).toBe(MINIMO_NA_TELA)
   }
 }, 60_000)
