@@ -1,6 +1,6 @@
 import { pisoDe } from '../lib/pisoDaEntidade'
 import type { AcaoDoTiro } from '../net/canhaoNoHost'
-import { encostadaNoCanhao } from '../regras/canhao'
+import { encostadaNoCanhao } from '../regras/pegaDoCanhao'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useBatalhaDBTStore, vezTokenIdDaCenaDBT } from '../stores/batalhaDBTStore'
 import { useBatalhaStore, vezTokenIdDaCena } from '../stores/batalhaStore'
@@ -16,7 +16,7 @@ export function gastarAAcaoDaVez(peca: string): AcaoDoTiro | undefined {
   const vez = vezTokenIdDaCena(useBatalhaStore.getState(), cena) ?? vezTokenIdDaCenaDBT(useBatalhaDBTStore.getState(), cena)
   const canhao = map.props.find((p) => p.id === peca)
   const ficha = map.tokens.find((t) => t.id === vez)
-  if (vez === null || canhao === undefined || ficha === undefined || pisoDe(ficha) !== pisoDe(canhao) || !encostadaNoCanhao(canhao, ficha, map.grid)) return undefined
+  if (vez === null || canhao === undefined || ficha === undefined || pisoDe(ficha) !== pisoDe(canhao) || !encostadaNoCanhao(canhao, ficha, map)) return undefined
   const loja = useBatalhaStore.getState().cenas[cena] === undefined ? useBatalhaDBTStore : useBatalhaStore
   const gasto = loja.getState().tiroDeCanhao(cena, vez, true)
   return 'recusa' in gasto || gasto.linha === null ? undefined : { cena, linha: gasto.linha }

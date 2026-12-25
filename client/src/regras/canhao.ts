@@ -92,8 +92,6 @@ export const TREMOR_DO_CANHAO = {
 
 /** A folga da recusa da mira (`contas.js:86-102`), em casas. */
 const FOLGA_DA_MIRA = 0.3
-/** A ficha está a até isto da beira do canhão para pegar (`regras.js:122`), em casas. */
-export const PEGA_DE_PERTO_CASAS = 1.7
 /** O espalho cresce com a distância: 55% no pé do canhão, 100% no alcance máximo (`contas.js:105-108`). */
 const ESPALHO_PERTO = 0.55
 /** O sorteio da queda puxa para o centro (`regras.js:250-259`). */
@@ -116,7 +114,6 @@ const MODELO_PELA_PECA: Readonly<Record<string, ModeloDoCanhao>> = {
 
 const RECUSAS_DA_MIRA =['Longe demais', 'Perto demais', 'Não vira tanto'] as const
 export type RecusaDaMira = (typeof RECUSAS_DA_MIRA)[number]
-export type RecusaDoPegar = 'Desligado' | 'Só o mestre usa este' | 'Chegue mais perto'
 
 /** A bala seguinte sai isto depois da anterior, em s: o leque quase junto, a rajada em toques. */
 const ENTRE_BALAS_DO_LEQUE_S = 0.035
@@ -408,19 +405,6 @@ export function tremorDaQueda(nivel: 0 | 1 | 2 | 3, casas: number): { readonly p
   if (nivel === 0 || casas > alcance) return { px: 0, s: 0 }
   const queda = Math.max(0, 1 - casas / alcance)
   return { px: TREMOR_DO_CANHAO.forca[nivel] * (0.35 + 0.65 * queda), s: TREMOR_DO_CANHAO.duracao[nivel] }
-}
-
-/** Quem pode pegar: o mestre sempre (ligado); a jogadora só no canhão do grupo, com "todos", e de perto. */
-export function podePegar(p: Pick<Prop, 'canhao' | 'x' | 'y' | 'width' | 'height'>, quem: 'mestre' | FichaNoChao, grid: number): RecusaDoPegar | null {
-  if (!canhaoLigado(p)) return 'Desligado'
-  if (quem === 'mestre') return null
-  if (p.canhao.quem !== 'todos' || p.canhao.lado !== 'grupo') return 'Só o mestre usa este'
-  return encostadaNoCanhao(p, quem, grid) ? null : 'Chegue mais perto'
-}
-
-/** A ficha está encostada no canhão? A mesma conta no pedido (o mestre) e no botão (a página). */
-export function encostadaNoCanhao(p: Pick<Prop, 'x' | 'y' | 'width' | 'height'>, ficha: Ponto, grid: number): boolean {
-  return Math.hypot(ficha.x - p.x, ficha.y - p.y) <= Math.min(p.width, p.height) / 2 + PEGA_DE_PERTO_CASAS * grid
 }
 
 /**

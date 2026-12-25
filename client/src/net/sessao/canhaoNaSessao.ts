@@ -3,11 +3,13 @@ import { pisoDoJogador } from '../../lib/fogFilter'
 import { escondidoDela } from '../../lib/nevoa/escondidoDela'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { gastarBala, quantasBalas } from '../../lib/canhao/municaoNaMochila'
+import { distanciaAoObjeto } from '../../lib/itemNoMapa'
 import { carriedItemsOf } from '../../lib/items'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
-import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, efeitosMudados, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, podePegar, resolverCanhao, saiuDoCanhao, soltarTiro, ultimaQuedaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
+import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, efeitosMudados, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, resolverCanhao, saiuDoCanhao, soltarTiro, ultimaQuedaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
 import { estaCongelada } from '../../regras/congelado'
 import { paredesDoTiro } from '../../regras/paradaDoTiro'
+import { podePegar } from '../../regras/pegaDoCanhao'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { MapData, Prop, Token } from '../../types/map'
 import { tiroParaJogadora, tremorParaJogadora, type AcoesDoCanhao, type DecisaoDoTiro, type TiroDoMestre } from '../canhaoNoHost'
@@ -199,8 +201,8 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     if (marca === 'mestre') return recusar('soMestre')
     const grid = scene.map.grid
     const perto = minhasFichas(playerId, scene.map)
-      .filter((t) => pisoDe(t) === pisoDe(peca) && podePegar(peca, t, grid) === null)
-      .sort((a, b) => Math.hypot(a.x - peca.x, a.y - peca.y) - Math.hypot(b.x - peca.x, b.y - peca.y))
+      .filter((t) => pisoDe(t) === pisoDe(peca) && podePegar(peca, t, scene.map) === null)
+      .sort((a, b) => distanciaAoObjeto(peca, a) - distanciaAoObjeto(peca, b))
     const ficha = perto.find((t) => !estaCongelada(t))
     if (perto.length === 0) return recusar('longe')
     if (ficha === undefined) return recusar('congelada')

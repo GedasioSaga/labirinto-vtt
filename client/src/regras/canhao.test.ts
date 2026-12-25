@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { atingidos, canhaoPadraoDaPeca, espalhamento, lerCanhaoDoArquivo, mirar, pedacosNaLuz, podePegar, quedasDoTiro, resolverCanhao, soltarTiro } from './canhao'
+import { atingidos, canhaoPadraoDaPeca, espalhamento, lerCanhaoDoArquivo, mirar, pedacosNaLuz, quedasDoTiro, resolverCanhao, soltarTiro } from './canhao'
 import type { Prop } from '../types/map'
+import { podePegar } from './pegaDoCanhao'
 
 const G = 50
 const ORIGEM = { x: 0, y: 0 }
@@ -62,10 +63,11 @@ describe('o tiro de canhão: alcance, especialidade e onde cai', () => {
 
   it('quem pega, a faixa só na luz e o arquivo torto', () => {
     const peca = { x: 0, y: 0, width: G * 3, height: G * 1.5, canhao: canhaoPadraoDaPeca('canhaoDeMuralha') }
-    expect(podePegar(peca, 'mestre', G)).toBeNull()
-    expect(podePegar(peca, { id: 'lara', x: 2 * G, y: 0 }, G)).toBeNull()
-    expect(podePegar(peca, { id: 'lara', x: 9 * G, y: 0 }, G)).toBe('Chegue mais perto')
-    expect(podePegar({ ...peca, canhao: { ...peca.canhao, lado: 'inimigo' } }, { id: 'lara', x: 2 * G, y: 0 }, G)).toBe('Só o mestre usa este')
+    const semParede = { grid: G, walls: [] }
+    expect(podePegar(peca, 'mestre', semParede)).toBeNull()
+    expect(podePegar(peca, { x: 2 * G, y: 0 }, semParede)).toBeNull()
+    expect(podePegar(peca, { x: 9 * G, y: 0 }, semParede)).toBe('Chegue mais perto')
+    expect(podePegar({ ...peca, canhao: { ...peca.canhao, lado: 'inimigo' } }, { x: 2 * G, y: 0 }, semParede)).toBe('Só o mestre usa este')
     // Só a metade direita está na luz: a faixa que sai do canhão no escuro chega à jogadora só a partir dali.
     const pedacos = pedacosNaLuz({ x: -10 * G, y: 0 }, { x: 10 * G, y: 0 }, (p) => p.x >= 0, 20)
     expect(pedacos).toHaveLength(1)

@@ -5,12 +5,13 @@
  * resultado: só depois da decisão do mestre, só a ela, e só com quem a tela dela mostrava na queda e ainda mostra. O 5º, a
  * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede. O 6º, a bala que cai
  * fora da vista: quem atirou vê o disparo até onde a vista vai, e a queda não viaja. O 7º, o torreão com canhão, que tapa a
- * visão: não tapa a de quem está encostada nele.
+ * visão: não tapa a de quem está encostada nele. O 8º, de onde ela pega: da beira da peça, em qualquer lado e giro. O 9º, a
+ * parede entre ela e a peça.
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
-import { pegosPelasBalas, type Atingido } from '../regras/canhao'
-import type { MapData, Prop, Token, Wall } from '../types/map'
+import { bocaDoCanhao, canhaoPadraoDaPeca, frenteDaPeca, pegosPelasBalas, resolverCanhao, type Atingido } from '../regras/canhao'
+import type { DoorState, MapData, Prop, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
 import type { AcoesDoCanhao, QuemNoCanhao, TiroDaJogadora } from './canhaoNoHost'
 import { parseCanhaoHostMessage } from './protocoloDoCanhao'
@@ -278,5 +279,74 @@ describe('a jogadora no canhão', () => {
     expect(veemOOrc({ modelo: 'muralha', lado: 'grupo', quem: 'todos' }, 9.4), 'longe dele, tapa').toEqual([false, false])
     // O que ela não pode pegar continua uma torre comum.
     for (const canhao of [undefined, { modelo: 'muralha', lado: 'inimigo', quem: 'todos' }, { modelo: 'muralha', lado: 'grupo', quem: 'todos', desligado: true }] as const) expect(veemOOrc(canhao)).toEqual([false, false])
+  })
+
+  /** O nome e o tamanho com que cada uma das 13 peças nasce, em casas. */
+  const BOCAS = [
+    ['canhaoDeMuralha', 3, 1.5], ['canhaoLongo', 8, 1], ['canhaoDeCasamata', 5, 2], ['canhao', 2, 1], ['torreaoComCanhao', 5, 5], ['torretaEmDomo', 3, 3], ['cupulaBlindada', 6, 6],
+    ['canhaoColossal', 12, 4], ['canhaoColossalDeFrente', 12, 12], ['morteiroDeCerco', 2, 2], ['canhaoOrgao', 2, 1.5], ['canhaoAntiaereo', 2, 2], ['canhaoDeJato', 3, 1.5],
+  ] as const satisfies ReadonlyArray<readonly [Prop['mobilia'], number, number]>
+
+  it('nas 13 bocas, em 0, 45 e 90 graus, ela pega da culatra, dos dois lados e da boca, e atira; longe demais, lê por quê', () => {
+    const MEIO = 20
+    const erros: string[] = []
+    for (const [mobilia, w, h] of BOCAS) {
+      for (const giro of [0, 45, 90]) {
+        const canhao = canhaoPadraoDaPeca(mobilia)
+        const arma = peca({ mobilia, x: MEIO * G, y: MEIO * G, width: w * G, height: h * G, rotation: giro, canhao })
+        const a = (giro * Math.PI) / 180
+        /** A Bia no ponto `ao` × `de` da peça, em casas, no giro dela. */
+        const comABia = (ao: number, de: number): MapData => patio({
+          floor: [{ id: 'chao', shape: { kind: 'rect', cx: MEIO * G, cy: MEIO * G, w: 40 * G - 20, h: 40 * G - 20 }, op: 'add', modifiers: {} }],
+          props: [arma], tokens: [ficha('tok-bia', 'Bia', MEIO + ao * Math.cos(a) - de * Math.sin(a), MEIO + ao * Math.sin(a) + de * Math.cos(a)), ficha('tok-ana', 'Ana', 1, 1)],
+        })
+        const colada = { culatra: [-w / 2 - 0.5, 0], 'um lado': [0, h / 2 + 0.5], 'outro lado': [0, -h / 2 - 0.5], boca: [w / 2 + 0.5, 0], quina: [-w / 2 - 0.4, h / 2 + 0.4] } as const
+        const resolvido = resolverCanhao(canhao)
+        const boca = bocaDoCanhao(arma)
+        const alvo = { x: boca.x + Math.cos(frenteDaPeca(arma)) * (resolvido.min + 1) * G, y: boca.y + Math.sin(frenteDaPeca(arma)) * (resolvido.min + 1) * G }
+        const t = mesa(comABia(-w / 2 - 0.5, 0), 40 * G)
+        for (const [onde, [ao, de]] of Object.entries(colada)) {
+          const map = comABia(ao, de)
+          t.guarda(t.s.broadcast(t.mundo(map)))
+          const pegou = t.pega('c-bia', map)[0]
+          t.relogio.agora += 60_000
+          const atirou = t.atira('c-bia', alvo, map)[0]
+          if (pegou?.type !== 'canhao.naMao' || atirou?.type !== 'canhao.foi') erros.push(`${mobilia} a ${giro} graus, ${onde}: ${JSON.stringify(pegou)} ${JSON.stringify(atirou)}`)
+          t.relogio.agora += 60_000
+          t.pede('c-bia', { type: 'canhao.largar' }, map)
+        }
+        const longe = comABia(-w / 2 - 2.2, 0)
+        t.guarda(t.s.broadcast(t.mundo(longe)))
+        const recusa = t.pega('c-bia', longe)[0]
+        if (recusa?.type !== 'canhao.nao' || recusa.porque !== 'longe') erros.push(`${mobilia} a ${giro} graus, longe: ${JSON.stringify(recusa)}`)
+      }
+    }
+    expect(erros).toEqual([])
+  })
+
+  it('através da parede ela não pega, nem da culatra nem do lado; pela porta aberta, pega', () => {
+    /** O canhão de casamata, de 5x2, no meio; a parede entre ele e a Bia, a 0,2 casa da peça. */
+    const pega = (bia: readonly [number, number], walls: Wall[], rotation = 0) => {
+      const map = patio({ props: [peca({ mobilia: 'canhaoDeCasamata', x: 10 * G, y: 5 * G, width: 5 * G, height: 2 * G, rotation })], tokens: [ficha('tok-bia', 'Bia', ...bia), ficha('tok-ana', 'Ana', 10, 6.5)], walls })
+      const t = mesa(map)
+      // A Ana, do lado de cá da parede, mostra que o canhão está livre; ela larga e a Bia pede.
+      expect(t.pega('c-ana')[0]).toMatchObject({ type: 'canhao.naMao' })
+      t.pede('c-ana', { type: 'canhao.largar' })
+      const [msg] = t.pega('c-bia')
+      return msg?.type === 'canhao.nao' ? msg.porque : msg?.type
+    }
+    const naCulatra: Wall = { ...parede, id: 'w-culatra', x1: 7.3 * G, x2: 7.3 * G }
+    const deTraves: Wall = { ...parede, id: 'w-lado', x1: 0, x2: 30 * G, y1: 3.8 * G, y2: 3.8 * G }
+    // A janela deixa ver o canhão inteiro: quem segura a mão é a parede, não a vista.
+    const janela = (w: Wall): Wall => ({ ...w, blocksLight: false, janela: true })
+    const porta = (open: boolean): DoorState => ({ open, locked: false, kind: 'normal' })
+    expect(pega([6.6, 5], [])).toBe('canhao.naMao')
+    expect(pega([6.6, 5], [janela(naCulatra)])).toBe('longe')
+    expect(pega([10, 3.2], [])).toBe('canhao.naMao')
+    expect(pega([10, 3.2], [janela(deTraves)])).toBe('longe')
+    expect(pega([6.6, 5], [{ ...naCulatra, door: porta(true) }])).toBe('canhao.naMao')
+    expect(pega([6.6, 5], [{ ...naCulatra, door: porta(false) }])).not.toBe('canhao.naMao')
+    // O canhão torto na seteira: a quina mais perto da Bia já passou da parede, o corpo dele está do lado dela.
+    expect(pega([10.5, 8], [janela({ ...naCulatra, id: 'w-seteira', x1: 11 * G, x2: 11 * G })], 45)).toBe('canhao.naMao')
   })
 })

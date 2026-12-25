@@ -28,7 +28,8 @@ import { isDoorPassable } from '../collision'
 import { tokenReachesDoor } from '../doorReach'
 import { lerCoberturas } from '../../regras/coberturas'
 import { copaFechadaPara } from '../../regras/copas'
-import { canhaoLigado, encostadaNoCanhao, marcaDoCanhao } from '../../regras/canhao'
+import { canhaoLigado, marcaDoCanhao } from '../../regras/canhao'
+import { encostadaNoCanhao } from '../../regras/pegaDoCanhao'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import { tetosVistosDeDentro } from './espiarDaSalaAoLado'
 import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
@@ -648,7 +649,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   const dentroDeConstrucao: readonly string[][] =
     propsQueTapam.length === 0
       ? []
-      : ownTokens.map((t) => [...construcoesQueContem(propsQueTapam, map.grid, { x: t.x, y: t.y }), ...canhoesQueTapam.filter((p) => encostadaNoCanhao(p, t, map.grid)).map((p) => p.id)])
+      : ownTokens.map((t) => [...construcoesQueContem(propsQueTapam, map.grid, { x: t.x, y: t.y }), ...canhoesQueTapam.filter((p) => encostadaNoCanhao(p, t, map)).map((p) => p.id)])
   /**
    * Os obstáculos de `walls` sem as paredes das Salas `ids` e sem as construções
    * que contêm a ficha. Cacheado pelo conjunto: fichas na mesma situação dividem

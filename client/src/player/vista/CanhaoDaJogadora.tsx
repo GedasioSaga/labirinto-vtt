@@ -3,9 +3,11 @@ import { BarraDoCanhao } from '../../components/canhao/BarraDoCanhao'
 import { PalcoDoCanhao } from '../../components/canhao/PalcoDoCanhao'
 import * as R from '../../components/canhao/rotulosDoCanhao'
 import { useMiraDoCanhao, type PecaNaMao, type TiroPedido } from '../../components/canhao/useMiraDoCanhao'
+import { distanciaAoObjeto } from '../../lib/itemNoMapa'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
-import { bocaDoCanhao, bocaNoDesenho, encostadaNoCanhao, frenteDaPeca, resolverCanhao, type CanhaoResolvido } from '../../regras/canhao'
+import { bocaDoCanhao, bocaNoDesenho, frenteDaPeca, resolverCanhao, type CanhaoResolvido } from '../../regras/canhao'
 import { paredesDoTiro } from '../../regras/paradaDoTiro'
+import { encostadaNoCanhao } from '../../regras/pegaDoCanhao'
 import type { MapData, Prop } from '../../types/map'
 import type { AvisoDoCanhao, CanhaoDaPagina, RecadoDoCanhao } from '../conexao/canhaoNaConexao'
 import type { PlayerConnection } from '../playerConnection'
@@ -34,7 +36,7 @@ function canhaoEncostado(map: MapData, minhas: readonly string[]): Prop | null {
   const fichas = map.tokens.filter((t) => minhas.includes(t.id))
   const perto = map.props.flatMap((p) => {
     if (p.canhaoNaTela !== 'todos') return []
-    const longe = Math.min(...fichas.filter((t) => encostadaNoCanhao(p, t, map.grid)).map((t) => Math.hypot(t.x - p.x, t.y - p.y)))
+    const longe = Math.min(...fichas.filter((t) => encostadaNoCanhao(p, t, map)).map((t) => distanciaAoObjeto(p, t)))
     return Number.isFinite(longe) ? [{ p, longe }] : []
   })
   return perto.sort((a, b) => a.longe - b.longe)[0]?.p ?? null
