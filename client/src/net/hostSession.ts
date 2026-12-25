@@ -633,6 +633,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleDocumento,
     metodosDosPuzzles,
   } = criarPuzzlesNaSessao({
+    recadoDoMestre: (playerId, texto) => metodosDaMesaAoVivo.masterSussurro(playerId, texto).outbound,
     options,
     now,
     randomId,

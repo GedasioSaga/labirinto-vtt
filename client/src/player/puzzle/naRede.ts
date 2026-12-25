@@ -93,5 +93,6 @@ function desfechoNaTela(desfecho: DesfechoDoPuzzleNoFio): DesfechoNaTela {
     moedas: desfecho.premio.moedas,
     documentos: desfecho.premio.documentos.map((titulo) => ({ titulo, novo: true })),
     abriuPorta: desfecho.abriuPorta,
+    ...(desfecho.voltou === undefined ? {} : { voltou: desfecho.voltou }),
   }
 }

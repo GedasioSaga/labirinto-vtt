@@ -247,6 +247,8 @@ export interface DesfechoDoPuzzleNoFio {
   texto: string
   premio: PremioDoPuzzleNoFio
   abriuPorta: boolean
+  /** PUZZLE DO BARCO: o material DELE que estava numa obra que ninguém terminou, e que já voltou à mochila. */
+  voltou?: PremioDoPuzzleNoFio['itens']
 }
 
 /** Por que a tela do puzzle fechou: o mestre mudou a cópia, ou o puzzle saiu do lugar (apagado, outra cena). */
@@ -919,11 +921,12 @@ function lerCastigo(value: unknown): CastigoDoPuzzleNoFio | null {
   return tipo === undefined ? null : { tipo, texto: value.texto, pv: value.pv }
 }
 
+const lerItensDoPremio = (value: unknown): PremioDoPuzzleNoFio['itens'] | null =>
+  lerLista(value, ITENS_DO_PREMIO_MAX, (item) => (isRecord(item) && textoAte(item.nome, NOME_NO_FIO_MAX) && inteiroAte(item.quantidade, QUANTIDADE_MAX) ? { nome: item.nome, quantidade: item.quantidade } : null))
+
 function lerPremio(value: unknown): PremioDoPuzzleNoFio | null {
   if (!isRecord(value) || !inteiroAte(value.moedas, NUMERO_MAX)) return null
-  const itens = lerLista(value.itens, ITENS_DO_PREMIO_MAX, (item) =>
-    isRecord(item) && textoAte(item.nome, NOME_NO_FIO_MAX) && inteiroAte(item.quantidade, QUANTIDADE_MAX) ? { nome: item.nome, quantidade: item.quantidade } : null,
-  )
+  const itens = lerItensDoPremio(value.itens)
   const documentos = lerLista(value.documentos, DOCUMENTOS_DO_PREMIO_MAX, (titulo) => (textoAte(titulo, NOME_NO_FIO_MAX) ? titulo : null))
   return itens === null || documentos === null ? null : { itens, moedas: value.moedas, documentos }
 }
@@ -948,8 +951,9 @@ export function parsePuzzleHostMessage(value: unknown): PuzzleHostMessage | null
     case 'puzzle.resolvido': {
       const premio = lerPremio(value.premio)
       const modo = value.modo === 'texto' || value.modo === 'cena' ? value.modo : undefined
-      if (premio === null || modo === undefined || !textoAte(value.por, NOME_NO_FIO_MAX) || !textoAte(value.texto, TEXTO_DO_PUZZLE_MAX) || typeof value.abriuPorta !== 'boolean') return null
-      return { type: 'puzzle.resolvido', desafioId, por: value.por, modo, texto: value.texto, premio, abriuPorta: value.abriuPorta }
+      const voltou = value.voltou === undefined ? [] : lerItensDoPremio(value.voltou)
+      if (premio === null || voltou === null || modo === undefined || !textoAte(value.por, NOME_NO_FIO_MAX) || !textoAte(value.texto, TEXTO_DO_PUZZLE_MAX) || typeof value.abriuPorta !== 'boolean') return null
+      return { type: 'puzzle.resolvido', desafioId, por: value.por, modo, texto: value.texto, premio, abriuPorta: value.abriuPorta, ...(voltou.length === 0 ? {} : { voltou }) }
     }
     case 'puzzle.fechado': {
       const motivo = umDaLista(MOTIVOS_DO_FECHADO, value.motivo)

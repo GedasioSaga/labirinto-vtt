@@ -7,6 +7,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { useImagemDaMesa } from '../../components/ImagemDaMesa'
 import { moedasLabel } from '../../lib/troca'
+import { listaDeMateriais } from '../../puzzles/barco/barco'
 import { IconeDoJogador } from '../IconeDoJogador'
 import type { DesfechoNaTela, GanhoNaTela, TesteNaTela } from './tipos'
 
@@ -53,6 +54,7 @@ export function CartaoDoDesfecho({ titulo, desfecho, eu, onContinuar, teste, onV
             </ul>
           </div>
         )}
+        {desfecho.voltou !== undefined && <p className="tpz-cartao__voltou">Voltou para a sua mochila o que não foi usado: {listaDeMateriais(desfecho.voltou)}.</p>}
         {desfecho.documentos.map((documento, i) => (
           <div key={`${documento.titulo}-${i}`} className="tpz-cartao__doc">
             <span className="tpz-mini-papel" aria-hidden="true" />

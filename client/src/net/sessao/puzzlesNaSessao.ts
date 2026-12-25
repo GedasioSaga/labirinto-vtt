@@ -23,6 +23,7 @@ import { paredeDoSelo } from '../../lib/fechaduras/fechadura'
 import type { TentativaNaFechadura } from '../../lib/fechaduras/tentativas'
 import { estatuaDoSelo } from '../../puzzles/estatuas/estatuasQueAndam'
 import { estatuasDoPuzzle } from '../../puzzles/estatuas/estatuas'
+import { listaDeMateriais } from '../../puzzles/barco/barco'
 import { olharesDoPuzzle } from '../../puzzles/olhares/olhares'
 import { criarOlharesNaSessao } from './olharesNaSessao'
 import { acaoDeControle } from '../../puzzles/combinacao'
@@ -80,10 +81,12 @@ export interface ContextoDosPuzzles {
   objetoNaTela: (playerId: string, mapId: string) => (prop: Prop) => boolean
   doorSeenBy: (playerId: string, map: MapData, wallId: string, world: HostWorld) => { wall: Wall; door: DoorState; near: boolean; nearTokens: Token[]; key: string | null; inDoorway: boolean } | null
   fichasDoPersonagem: (playerId: string, world: HostWorld) => { token: Token; scene: HostScene }[]
+  /** O recado do mestre, só para ela: quem está fora do ar lê quando voltar. */
+  recadoDoMestre: (playerId: string, texto: string) => Outbound[]
 }
 
 export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
-  const { options, now, randomId, players, byClient, ownership, awayPlayers, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, papeisDaSessao, documentoDaBiblioteca, ultimaLeituraEm, pinAudiences, secretReveals, loansFor, emBatalha, tokenRadiusIn, statusOf, tokenPisoOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, objetoNaTela, doorSeenBy, fichasDoPersonagem } = ctx
+  const { options, now, randomId, players, byClient, ownership, awayPlayers, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, papeisDaSessao, documentoDaBiblioteca, ultimaLeituraEm, pinAudiences, secretReveals, loansFor, emBatalha, tokenRadiusIn, statusOf, tokenPisoOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, objetoNaTela, doorSeenBy, fichasDoPersonagem, recadoDoMestre } = ctx
   /** O COFRE COM SENHA: a última tentativa de cada jogador (`LOCK_ANSWER_MIN_INTERVAL_MS`, o freio do cadeado do pino). */
   const ultimaSenhaEm = new Map<string, number>()
   /** CADA UM VÊ UMA PARTE: de quem é cada pedaço da pista. */
@@ -383,19 +386,35 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     const outbound: Outbound[] = []
     if (resultado.castigo !== null) outbound.push({ clientId, msg: { type: 'puzzle.castigo', desafioId: msg.desafioId, ...resultado.castigo } })
     const resolvido = resultado.resolvido
+    let deuRecado = false
     if (resolvido !== null) {
+      const voltouPara = (dono: string) => {
+        const dele = fichasDoPersonagem(dono, world)
+        return resolvido.voltou.filter(({ para }) => dele.some(({ token }) => token.id === para.tokenId || (para.personagemId !== null && token.characterId === para.personagemId))).flatMap(({ itens }) => itens)
+      }
+      const leramNoCartao = new Set<string>()
       // Todos os que estão dentro leem o desfecho (na cooperação, em qualquer ponto, cada um pelo selo dele); o que se ganha é só de quem resolveu.
       for (const [outroId, outro] of puzzlesAbertos) {
         if (seloDoPonto(outro.desafioId).desafioId !== desafio.id || outro.cena !== aberto.cena) continue
         const premio = outroId === playerId ? resolvido.premio : { itens: [], moedas: 0, documentos: [] }
         const { por, modo, texto, abriuPorta } = resolvido
-        const daqui: PuzzleHostMessage = { type: 'puzzle.resolvido', desafioId: outro.desafioId, por, modo, texto, premio, abriuPorta }
-        despedidas.guardar(outroId, daqui)
         const outroCliente = players.get(outroId)?.clientId ?? null
-        if (outroCliente !== null) outbound.push({ clientId: outroCliente, msg: daqui })
+        const voltou = outroCliente === null ? [] : voltouPara(outroId)
+        const daqui: PuzzleHostMessage = { type: 'puzzle.resolvido', desafioId: outro.desafioId, por, modo, texto, premio, abriuPorta, ...(voltou.length === 0 ? {} : { voltou }) }
+        despedidas.guardar(outroId, daqui)
+        if (outroCliente === null) continue
+        outbound.push({ clientId: outroCliente, msg: daqui })
+        leramNoCartao.add(outroId)
+      }
+      // O material também volta a quem não está nesta tela, ou nem está na sala: esses leem no recado do mestre, uma vez.
+      for (const outroId of players.keys()) {
+        const voltou = leramNoCartao.has(outroId) ? [] : voltouPara(outroId)
+        if (voltou.length === 0) continue
+        outbound.push(...recadoDoMestre(outroId, `Do barco, voltou para a sua mochila o que não foi usado: ${listaDeMateriais(voltou)}.`))
+        deuRecado = true
       }
     }
-    return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado } }
+    return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado }, ...(deuRecado ? { chatChanged: true as const } : {}) } // as const: o tipo do resultado só aceita `true`
   }
 
   /**

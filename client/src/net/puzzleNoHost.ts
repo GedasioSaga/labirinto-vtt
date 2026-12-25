@@ -13,6 +13,8 @@ import { mudarFichaNoMapa } from '../lib/prazoDaCondicao'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { moedasDe, moedasQueEntram } from '../lib/troca'
 import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
+import { barcoNoProgresso, listaDeMateriais } from '../puzzles/barco/barco'
+import { materialQueSobrou, type SobraDoBarco } from '../puzzles/barco/jogadas'
 import { agirNoPuzzle, progressoInicial } from '../puzzles/motor'
 import { TEXTO_DO_CASTIGO_PADRAO, TEXTO_DO_DESFECHO_PADRAO } from '../puzzles/padroes'
 import { vistaDoPuzzle } from '../puzzles/recorte'
@@ -264,6 +266,8 @@ export interface ResolvidoNoHost {
   abriuPorta: boolean
   /** O que QUEM AGIU ganhou; os outros que estão dentro não ganham nada. */
   premio: PremioDoPuzzleNoFio
+  /** PUZZLE DO BARCO: o material das obras que ninguém terminou, já de volta à mochila de cada um. */
+  voltou: SobraDoBarco[]
 }
 
 export type ResultadoNoHost =
@@ -546,6 +550,8 @@ export function agirNoHost(pedido: PedidoNoPuzzle): ResultadoNoHost {
           texto: desfecho.texto.trim() === '' ? TEXTO_DO_DESFECHO_PADRAO : desfecho.texto,
           abriuPorta: abrirPorta !== undefined,
           premio,
+          // Quem não tem mais ficha não recebeu: isso já está nos avisos do mestre.
+          voltou: materialQueSobrou(barcoNoProgresso(progressoDoDesafio(desafio)), barcoNoProgresso(resultado.progresso)).filter(({ para }) => destinoDe(livro, para) !== null),
         }
   const aviso = avisoDaAcao(pedido.nomeDoJogador, desafio.id, titulo, { erro, castigo, resolvido, trocou, avisos: livro.avisos })
   const ultima = resultado.progresso.barco?.ultima
@@ -653,7 +659,7 @@ function textoDoPremio(premio: PremioDoPuzzleNoFio): string {
 function avisoDaAcao(nomeDoJogador: string, desafioId: string, titulo: string, o: OQueAconteceu): AvisoDoPuzzle | null {
   if (o.resolvido !== null) {
     const levou = textoDoPremio(o.resolvido.premio)
-    const linhas = [levou === '' ? 'Não levou nada.' : `Levou ${levou}.`, ...(o.resolvido.abriuPorta ? ['A porta ligada abriu.'] : []), ...o.avisos]
+    const linhas = [levou === '' ? 'Não levou nada.' : `Levou ${levou}.`, ...(o.resolvido.abriuPorta ? ['A porta ligada abriu.'] : []), ...o.resolvido.voltou.map(({ para, itens }) => `Voltou para ${para.nome}: ${listaDeMateriais(itens)}.`), ...o.avisos]
     return { desafioId, tipo: 'resolveu', titulo: `${nomeDoJogador} resolveu ${titulo}`, linhas }
   }
   if (o.erro !== null && o.castigo !== null) {

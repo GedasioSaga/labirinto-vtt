@@ -595,6 +595,11 @@ body.tpz-arrastando * {
   white-space: pre-line;
 }
 
+.tpz-cartao__voltou {
+  font-size: var(--lb-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
 .tpz-cartao__porta {
   font-size: var(--lb-font-size-sm);
   color: var(--lb-color-brass-bright);

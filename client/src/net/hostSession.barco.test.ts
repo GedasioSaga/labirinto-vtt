@@ -6,7 +6,7 @@ import { lerProgressoDoPuzzle } from '../puzzles/leitor'
 import type { AcaoNoPuzzle, BarcoDoPuzzle, BarcoNaVista, VistaDoPuzzle } from '../puzzles/tipos'
 import type { CarriedItem, Desafio, MapData, Token } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
-import { lerVistaDoPuzzle } from './protocoloDoPuzzle'
+import { lerVistaDoPuzzle, parsePuzzleHostMessage } from './protocoloDoPuzzle'
 import { mapaComPuzzle } from './puzzleNoHost'
 
 /**
@@ -46,10 +46,17 @@ function mesa(muda: Partial<BarcoDoPuzzle>) {
   const mundo = (): HostWorld => ({ open: { sceneId: 'cena', name: 'Cais', map }, background: [] })
   const fio = new Map<Nome, string[]>()
   const vistas = new Map<Nome, VistaDoPuzzle>()
+  /** O que cada uma leu sobre material que voltou: no cartão do fim (como a página o lê) ou no sussurro do mestre. */
+  const voltou: string[] = []
   const anotar = (r: HostResult): HostResult => {
     for (const { clientId, msg } of r.outbound) {
       const nome = NOMES.find((qual) => clientId.startsWith(qual))
       if (nome === undefined) continue
+      if (msg.type === 'sussurro.msg') voltou.push(`${nome}, recado: ${msg.msg.text}`)
+      if (msg.type === 'puzzle.resolvido') {
+        const lida = parsePuzzleHostMessage(JSON.parse(JSON.stringify(msg)))
+        if (lida?.type === 'puzzle.resolvido') for (const { nome: qual, quantidade } of lida.voltou ?? []) voltou.push(`${nome}, cartão: ${qual} ${quantidade}`)
+      }
       // A mochila é dela: o que ela carrega não conta como vazamento.
       if (msg.type.startsWith('puzzle.')) fio.set(nome, [...(fio.get(nome) ?? []), JSON.stringify(msg.type === 'puzzle.vista' ? { ...msg.vista, mochila: [] } : msg)])
       if (msg.type !== 'puzzle.vista') continue
@@ -64,14 +71,17 @@ function mesa(muda: Partial<BarcoDoPuzzle>) {
     return r
   }
   const conexao = new Map<Nome, string>()
+  const assento = new Map<Nome, string>()
   const mandar = (nome: Nome, msg: Parameters<typeof s.handleMessage>[1]): HostResult => {
     agora += 2000
     return anotar(s.handleMessage(conexao.get(nome) ?? nome, msg, mundo()))
   }
   const entrar = (nome: Nome, id: string): void => {
     conexao.set(nome, id)
-    const entrou = mandar(nome, { type: 'join', code: 'AB12CD', name: nome }).outbound[0]?.msg
+    const resume = assento.get(nome)
+    const entrou = mandar(nome, { type: 'join', code: 'AB12CD', name: nome, ...(resume === undefined ? {} : { resume }) }).outbound[0]?.msg
     if (entrou?.type !== 'welcome') throw new Error('esperava welcome')
+    assento.set(nome, entrou.resumeToken)
     s.assignToken(entrou.playerId, `t-${nome}`)
     anotar(s.broadcast(mundo()))
     mandar(nome, { type: 'puzzle.entrar', desafioId: 'd1' })
@@ -87,10 +97,13 @@ function mesa(muda: Partial<BarcoDoPuzzle>) {
     vista,
     quantas,
     agir: (nome: Nome, acao: AcaoNoPuzzle) => mandar(nome, { type: 'puzzle.acao', desafioId: 'd1', rev: 0, acao }).outbound.map(({ msg }) => (msg.type === 'puzzle.recusado' ? msg.motivo : msg.type)),
-    cairEVoltar: (nome: Nome): void => {
+    cairEVoltar: (nome: Nome, noMeio?: () => void): void => {
       anotar(s.disconnect(conexao.get(nome) ?? nome))
+      noMeio?.()
       entrar(nome, `${nome}-2`)
     },
+    sair: (nome: Nome) => mandar(nome, { type: 'puzzle.sair', desafioId: 'd1' }),
+    voltou,
     contagem: (nome: Nome) => vistas.get(nome)?.contagem,
     progresso: () => map.desafios?.[0]?.progressoDoPuzzle,
     fio: (nome: Nome): string => (fio.get(nome) ?? []).join(' '),
@@ -124,6 +137,25 @@ describe('Barco no estaleiro, no fio', () => {
     m.agir('Ana', { tipo: 'trabalhar', obra: 'leme', ate: 3 })
     expect(m.progresso()?.resolvido).not.toBeNull()
     for (const nome of NOMES) expect(m.fio(nome)).toContain(FIM)
+  })
+
+  it('no "Escolham uma de duas", o material da obra que ninguém terminou volta a quem o pôs, com um recado só: dentro, fora e caída', () => {
+    for (const onde of ['dentro', 'saiu', 'caiu'] as const) { // as const: só lista os três casos
+      const m = mesa({ modo: 'melhorar', quantas: 1, melhorias: [{ id: 'velaMaior', materiais: [materialPronto('lona', 2)], efeito: false, valor: 0 }, { id: 'remos', materiais: [materialPronto('corda', 3)], efeito: false, valor: 0 }] })
+      for (const nome of NOMES) m.agir(nome, { tipo: 'material', obra: 'remos', vagaId: `corda-${nome}` })
+      m.agir('Bia', { tipo: 'material', obra: 'velaMaior', vagaId: 'lona-Bia' })
+      const terminar = (): void => {
+        m.agir('Bia', { tipo: 'trabalhar', obra: 'velaMaior', ate: 7 })
+      }
+      if (onde === 'saiu') m.sair('Ana')
+      if (onde === 'caiu') m.cairEVoltar('Ana', terminar)
+      else terminar()
+      expect(m.progresso()?.resolvido, onde).not.toBeNull()
+      expect([m.quantas('Ana', itemDoMaterial('corda')), m.quantas('Bia', itemDoMaterial('corda')), m.quantas('Bia', itemDoMaterial('lona'))], onde).toEqual([1, 1, 0])
+      expect(m.progresso()?.barco?.obras.find(({ id }) => id === 'remos')?.postos, 'zerar depois não devolve de novo').toEqual([])
+      const daAna = onde === 'dentro' ? 'Ana, cartão: corda 1' : 'Ana, recado: Do barco, voltou para a sua mochila o que não foi usado: corda.'
+      expect([...m.voltou].sort(), onde).toEqual([daAna, 'Bia, cartão: corda 1'])
+    }
   })
 
   it('com a lista escondida, o que falta vem como "?", e o material errado castiga sem dizer o certo', () => {

@@ -3,7 +3,7 @@ import { quantidadeDe } from '../../lib/items'
 import type { CarriedItem } from '../../types/map'
 import { andamento, devolver, errar, fim, recusa, resolver, semUmaDaVaga, vagaPosta, type Andamento } from '../doMotor/andamento'
 import { mesmaPessoa } from '../doMotor/leituras'
-import type { AcaoNoBarco, BarcoDoPuzzle, BarcoNoProgresso, ContextoDoMotor, FeitoNoBarco, ObraDoBarco, ObraNoProgresso, ProgressoDoPuzzle, Puzzle, ResultadoDoMotor } from '../tipos'
+import type { AcaoNoBarco, BarcoDoPuzzle, BarcoNoProgresso, ContextoDoMotor, FeitoNoBarco, ObraDoBarco, ObraNoProgresso, ProgressoDoPuzzle, Puzzle, QuemMexe, ResultadoDoMotor } from '../tipos'
 import { barcoNoProgresso, barcoPronto, conhecida, GESTO_DA_OBRA, materiaisCompletos, obraNoProgresso, obrasDoBarco, porOlhar, postoDe, type ObraDaLista } from './barco'
 
 function gravar(a: Andamento, estado: BarcoNoProgresso, obra: ObraNoProgresso, fez: FeitoNoBarco): void {
@@ -46,6 +46,11 @@ function porMaterial(puzzle: Puzzle, barco: BarcoDoPuzzle, progresso: ProgressoD
   return fim(a)
 }
 
+/** Cada unidade posta nesta obra volta a quem a pôs. */
+function devolverTudo(a: Andamento, { postos }: ObraNoProgresso): void {
+  for (const { vaga, por, quantos } of postos) for (let i = 0; i < quantos; i += 1) devolver(a, { vaga: { ...vaga }, por })
+}
+
 /** O material volta a quem o pôs, enquanto ninguém começou a trabalhar: depois do primeiro prego ele já virou barco. */
 function pegarDeVolta(puzzle: Puzzle, barco: BarcoDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], id: ObraDoBarco, contexto: ContextoDoMotor): ResultadoDoMotor {
   const estado = barcoNoProgresso(progresso)
@@ -54,9 +59,47 @@ function pegarDeVolta(puzzle: Puzzle, barco: BarcoDoPuzzle, progresso: Progresso
   if (antes.passos > 0) return recusa(progresso, mochila, 'obra_comecada')
   if (antes.postos.length === 0) return recusa(progresso, mochila, 'vazio')
   const a = andamento(puzzle, progresso, mochila, contexto)
-  for (const { vaga, por, quantos } of antes.postos) for (let i = 0; i < quantos; i += 1) devolver(a, { vaga: { ...vaga }, por })
+  devolverTudo(a, antes)
   gravar(a, estado, { ...antes, postos: [] }, 'tirou')
   return fim(a)
+}
+
+/**
+ * No "Escolham N de M" o puzzle acaba com obra pela metade: o que está nela não virou barco, e volta. A obra fica vazia aqui
+ * mesmo, para o "Zerar progresso" do mestre não devolver outra vez.
+ */
+function largarAsInacabadas(a: Andamento): void {
+  const estado = barcoNoProgresso(a.progresso)
+  a.progresso.barco = {
+    ...estado,
+    obras: estado.obras.map((obra) => {
+      if (obra.pronta !== null) return obra
+      devolverTudo(a, obra)
+      return { ...obra, postos: [], passos: 0 }
+    }),
+  }
+}
+
+/** O que voltou à mochila de uma pessoa quando o puzzle acabou. */
+export interface SobraDoBarco {
+  para: QuemMexe
+  itens: { nome: string; quantidade: number }[]
+}
+
+/** De quem é o que `largarAsInacabadas` devolveu, somado por pessoa: é o recado de cada uma. */
+export function materialQueSobrou(antes: BarcoNoProgresso, depois: BarcoNoProgresso): SobraDoBarco[] {
+  const sobras: SobraDoBarco[] = []
+  for (const { id, postos } of antes.obras) {
+    if (obraNoProgresso(depois, id).pronta !== null) continue
+    for (const { vaga, por, quantos } of postos) {
+      const dela = sobras.find(({ para }) => mesmaPessoa(para, por)) ?? { para: por, itens: [] }
+      if (!sobras.includes(dela)) sobras.push(dela)
+      const mesmo = dela.itens.find(({ nome }) => nome === vaga.nome)
+      if (mesmo === undefined) dela.itens.push({ nome: vaga.nome, quantidade: quantos })
+      else mesmo.quantidade += quantos
+    }
+  }
+  return sobras
 }
 
 /** O gesto: `ate` é quantos passos estão feitos agora. Valor absoluto: repetir não conta de novo, e duas pessoas batendo juntas somam. */
@@ -73,7 +116,10 @@ function trabalhar(puzzle: Puzzle, barco: BarcoDoPuzzle, progresso: ProgressoDoP
   const a = andamento(puzzle, progresso, mochila, contexto)
   const pronta = passos === total ? contexto.quem : null
   gravar(a, estado, { ...antes, passos, pronta }, pronta === null ? 'passo' : 'pronta')
-  if (pronta !== null && barcoPronto(barco, barcoNoProgresso(a.progresso))) resolver(a)
+  if (pronta !== null && barcoPronto(barco, barcoNoProgresso(a.progresso))) {
+    largarAsInacabadas(a)
+    resolver(a)
+  }
   return fim(a)
 }
 

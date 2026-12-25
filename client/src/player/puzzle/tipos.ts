@@ -38,6 +38,8 @@ export interface DesfechoNaTela {
   documentos: { titulo: string; novo: boolean }[]
   /** A porta ligada abriu no mapa. */
   abriuPorta: boolean
+  /** PUZZLE DO BARCO: o material dele que não foi usado e voltou à mochila. */
+  voltou?: { nome: string; quantidade: number }[]
 }
 
 /** O que errou: a ordem, o peso, e na combinação as rodas, a hora ou a sequência de botões. */

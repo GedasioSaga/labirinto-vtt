@@ -289,6 +289,11 @@ export function barcoDoPuzzle(puzzle: Pick<Puzzle, 'futuro'>): BarcoDoPuzzle | n
   return puzzle.futuro?.tipo === 'barco' ? lerBarco({ ...puzzle.futuro }) : null
 }
 
+const juntar = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
+
+/** "Tábua ×4 e Corda": o material que volta à mochila, no cartão do fim, no recado e no aviso do mestre. */
+export const listaDeMateriais = (itens: readonly { nome: string; quantidade: number }[]): string => juntar.format(itens.map(({ nome, quantidade }) => (quantidade > 1 ? `${nome} ×${quantidade}` : nome)))
+
 // ------------------------------------------------------------------ as obras e o progresso
 
 export type ObraDaLista = AvariaDoPuzzle | MelhoriaDoPuzzle
