@@ -144,7 +144,7 @@ function Numeros() {
           )
         })}
       </div>
-      <section className="lb-alq__pagina" aria-labelledby={tituloId}>
+      <section className="lb-alq__pagina lb-alq__pagina--rola" aria-labelledby={tituloId}>
         <h3 id={tituloId}>{planta?.nome ?? 'A mistura'}</h3>
         <p>{planta === undefined ? 'Vale para toda mistura, seja qual for a planta.' : `${planta.tema}. ${planta.textura}`}</p>
         <div className="lb-alq__numeros">

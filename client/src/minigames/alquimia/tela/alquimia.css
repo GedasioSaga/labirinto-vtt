@@ -103,7 +103,7 @@
   align-items: center;
   gap: 2px;
   min-height: 0;
-  padding: 24px 6px 10px;
+  padding: 20px 6px 9px;
   border: 1px solid var(--linha);
   border-radius: 12px;
   background: var(--pedra);
@@ -113,17 +113,20 @@
 }
 .alq-icone { display: block; pointer-events: none; }
 .alq-icone img { display: block; width: 100%; height: 100%; }
-.alq-vaga .alq-icone { flex: none; width: 82px; height: 82px; }
+.alq-vaga .alq-icone { flex: 0 1 82px; width: 82px; min-height: 40px; }
+.alq-vaga .alq-icone img { object-fit: contain; }
 .alq-vaga .nome { margin-top: 4px; font-weight: 600; font-size: 13.5px; line-height: 1.2; text-align: center; }
 .alq-vaga .tema { font-size: 11.5px; line-height: 1.3; text-align: center; color: var(--apagado); }
 .alq-vaga .conta { position: absolute; right: 10px; top: 8px; font: 600 13px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--apagado); }
 .alq-vaga[aria-pressed='true'] { border-color: var(--latao); background: var(--latao-leve); }
 .alq-vaga[aria-disabled='true'] { opacity: 0.42; cursor: default; }
 /* Mochila cheia de plantas, quando a tabela crescer: três colunas, sem o tema embaixo do nome. */
-.alq-grade:has(.alq-vaga:nth-child(9)) { flex: 0 1 480px; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 6px; }
+.alq-grade:has(.alq-vaga:nth-child(9)) { flex: 0 1 min(74vh, 620px); grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 6px; }
 .alq-grade:has(.alq-vaga:nth-child(9)) .alq-vaga { justify-content: center; padding: 3px 2px 5px; }
-.alq-grade:has(.alq-vaga:nth-child(9)) .alq-icone { width: 44px; height: 44px; }
-.alq-grade:has(.alq-vaga:nth-child(9)) .nome { font-size: 10.5px; font-weight: 400; }
+.alq-grade:has(.alq-vaga:nth-child(9)) .alq-icone { flex: 0 1 clamp(38px, 5.6vh, 60px); width: 88%; }
+.alq-grade:has(.alq-vaga:nth-child(9)) .nome { font-size: 11px; font-weight: 400; line-height: 1.15; }
+/* Ali o desenho enche a vaga: a conta ganha um fundo para não se perder nele. */
+.alq-grade:has(.alq-vaga:nth-child(9)) .conta { top: 3px; right: 3px; min-width: 18px; padding: 3px 4px; border-radius: 7px; background: rgba(14, 13, 12, 0.82); color: var(--pergaminho); font-size: 12px; text-align: center; }
 .alq-grade:has(.alq-vaga:nth-child(9)) .tema { display: none; }
 
 /* ─── O palco ──────────────────────────────────────────────────────────── */

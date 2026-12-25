@@ -111,9 +111,9 @@ export function etapasDaMistura(mesa: readonly IngredienteNaMesa[]): EtapaDoPrep
   return falta ? [...etapas, ['misturar']] : etapas
 }
 
-const FAZ_O_GESTO: Readonly<Record<GestoDaPlanta, string>> = { moer: 'na mó', extrair: 'no alambique', ferver: 'na fervura' }
+const FAZ_O_GESTO: Readonly<Record<GestoDaPlanta, string>> = { moer: 'moer', extrair: 'extrair', ferver: 'ferver' }
 
-/** "Flor Vitalis (no alambique), Raiz Purifica (na mó) e Água". */
+/** "Flor Vitalis (extrair), Raiz Purifica (moer) e Água": as palavras dos botões da mesa. */
 export const misturaEscrita = (mesa: readonly IngredienteNaMesa[]): string =>
   listaEscrita(mesa.map(({ id, gesto }) => `${ingredienteDe(id)?.nome ?? id}${gesto === null ? '' : ` (${FAZ_O_GESTO[gesto]})`}`))
 

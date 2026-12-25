@@ -1,7 +1,10 @@
 /* O caderno de alquimia do mestre: a lista à esquerda, a página aberta à direita. Tokens do livro (`grimorio.css`). */
+/* Noventa e três páginas: em tela alta a janela cresce, e só a lista rola. */
+.gr-dlg.lb-alq { max-height: min(820px, calc(100vh - 32px)); }
 .lb-alq__filtro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-sm); }
 .lb-alq__duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; align-items: start; margin-top: 12px; }
-.lb-alq__lista { display: grid; gap: 14px; max-height: min(56vh, 520px); overflow: auto; padding-right: 4px; scrollbar-gutter: stable; }
+.lb-alq__lista { display: grid; align-content: start; max-height: min(56vh, 560px); overflow: auto; margin-left: -3px; padding: 3px 4px 3px 3px; scrollbar-gutter: stable; }
+.lb-alq__lista > section + section { margin-top: 14px; }
 .lb-alq__lista h4 { margin: 0 0 4px; font: 400 16px/1.25 var(--lb-font-display); }
 .lb-alq__linha {
   display: grid;
@@ -36,7 +39,13 @@
 .lb-alq__pagina > .lb-switch { width: 100%; }
 .lb-alq__pagina .lb-alq__receita { width: 100%; padding: 8px 0; border-block: 1px solid var(--lb-gr-filete); color: var(--lb-color-parchment-dim); }
 .lb-alq__pagina .lb-alq__fraco { color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-sm); }
-.lb-alq__numeros { display: grid; gap: 8px; width: 100%; }
+/* Os números: um por linha, o rótulo de um lado e o campo do outro. A página rola por dentro, na altura da lista. */
+.lb-alq__pagina--rola { max-height: min(56vh, 560px); overflow: auto; scrollbar-gutter: stable; }
+.lb-alq__numeros { display: grid; gap: 6px; width: 100%; }
+.lb-alq__numeros .lb-mec__numero { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 10px; min-height: 34px; }
+.lb-alq__numeros .lb-mec__numero-rotulo { color: var(--lb-color-parchment); font-size: var(--lb-font-size-sm); letter-spacing: normal; line-height: 1.35; }
+.lb-alq__numeros .lb-mec__numero-depois { order: -1; grid-column: 2; grid-row: 1; font-size: var(--lb-font-size-xs); }
+.lb-alq__numeros .lb-mec__numero > :nth-child(2) { grid-column: 3; }
 @media (max-width: 720px) {
   .lb-alq__duas { grid-template-columns: minmax(0, 1fr); }
   .lb-alq__lista { max-height: 34vh; }
