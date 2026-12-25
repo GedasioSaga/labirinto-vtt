@@ -5,8 +5,9 @@ import { novoDesafio } from '../../lib/desafios'
 import { sorteioDaSemente } from '../olhares/olhares'
 import { AVARIAS_DO_BARCO, DESENHOS_DO_BARCO, OBRAS_DO_BARCO, type AcaoNoPuzzle, type BarcoDoPuzzle, type ProgressoDoPuzzle, type Puzzle, type QuemMexe } from '../tipos'
 import { barcoNoProgresso, barcoPadrao, GESTO_DA_OBRA, itemDoMaterial, materiaisDoPuzzle, MELHORIAS_NO_EDITOR, obraNoProgresso, obrasDoBarco, PRONTOS_DO_BARCO, quantasPedidas } from './barco'
+import { ehPegar } from './carga'
 import { LADO_DO_ALVO, lugarDaObra, pontosDaObra } from './geometria'
-import { passosDoRisco, passosDoToque, type Ponto } from './gesto'
+import { passosDoRisco, passosDoToque, RAIO_DE_PEGAR, type Ponto } from './gesto'
 
 /**
  * O PUZZLE DO BARCO (25/12/2026). As metas foram escritas antes do código:
@@ -102,7 +103,7 @@ function partida(barco: BarcoDoPuzzle, semente: number, gente: 1 | 2, deUmaVez =
     const longe = sorteio() < GESTO_TORTO ? 120 : 0
     const mao: Ponto = { x: alvo.x + torto() + longe, y: alvo.y + torto() }
     const de: Ponto = feitos === 0 ? mao : pontos[feitos - 1]
-    const agora = GESTO_DA_OBRA[pronta.id].jeito === 'toque' ? passosDoToque(pontos, feitos, mao) : passosDoRisco(pontos, feitos, de, mao)
+    const agora = GESTO_DA_OBRA[pronta.id].jeito === 'toque' ? passosDoToque(pontos, feitos, mao) : passosDoRisco(pontos, feitos, de, mao, GESTO_DA_OBRA[pronta.id].soOMaisPerto)
     relogio[i] += REACAO_MS + (sorteio() - 0.5) * 180 + 420 + sorteio() * 260
     if (agora > feitos) agir(mesa, i, { tipo: 'trabalhar', obra: pronta.id, ate: agora })
   }
@@ -136,12 +137,12 @@ describe('Barco no estaleiro: os robôs', () => {
     for (const barco of DESENHOS_DO_BARCO)
       for (const obra of OBRAS_DO_BARCO) {
         const pontos = pontosDaObra(barco, obra)
-        const { jeito, passos } = GESTO_DA_OBRA[obra]
+        const { jeito, passos, soOMaisPerto } = GESTO_DA_OBRA[obra]
         expect(pontos, `${barco} ${obra}`).toHaveLength(passos)
         let feitos = 0
         let mao = pontos[0]
         for (const ponto of pontos) {
-          feitos = jeito === 'toque' ? passosDoToque(pontos, feitos, ponto) : passosDoRisco(pontos, feitos, mao, ponto)
+          feitos = jeito === 'toque' ? passosDoToque(pontos, feitos, ponto) : passosDoRisco(pontos, feitos, mao, ponto, soOMaisPerto)
           mao = ponto
         }
         expect(feitos, `${barco} ${obra}`).toBe(passos)
@@ -161,7 +162,7 @@ describe('Barco no estaleiro: os robôs', () => {
   it('a costura só anda pela ordem: o rabisco que começa pelo fim não conta, nem no começo nem no meio', () => {
     for (const barco of DESENHOS_DO_BARCO) {
       const pontos = pontosDaObra(barco, 'vela')
-      const riscar = (feitos: number, caminho: readonly number[]): number => caminho.reduce((soma, i, n) => passosDoRisco(pontos, soma, pontos[caminho[Math.max(0, n - 1)]], pontos[i]), feitos)
+      const riscar = (feitos: number, caminho: readonly number[]): number => caminho.reduce((soma, i, n) => passosDoRisco(pontos, soma, pontos[caminho[Math.max(0, n - 1)]], pontos[i], GESTO_DA_OBRA.vela.soOMaisPerto), feitos)
       expect([riscar(0, [5, 4, 3, 2, 1]), riscar(3, [5, 4]), riscar(3, [3, 4, 5])], barco).toEqual([0, 3, 6])
     }
   })
@@ -177,6 +178,29 @@ describe('Barco no estaleiro: os robôs', () => {
     // Ela tem as tábuas do casco e não tem nada da vela: a resposta é a mesma, sem castigo e sem gastar.
     segredo.mochilas[0] = segredo.mochilas[0].filter(({ nome }) => nome !== 'Lona' && nome !== 'Corda')
     expect([agir(segredo, 0, { tipo: 'materiais', obra: 'casco' }), agir(segredo, 0, { tipo: 'materiais', obra: 'vela' }), segredo.progresso.erros]).toEqual([['sem_material'], ['sem_material'], 0])
+  })
+
+  it('a mão que desce em qualquer lugar do anel pega a peça da vez, e parada num lugar só não faz mais de dois pontos', () => {
+    const noAnel: Ponto[] = []
+    for (let x = -RAIO_DE_PEGAR; x <= RAIO_DE_PEGAR; x += 2) for (let y = -RAIO_DE_PEGAR; y <= RAIO_DE_PEGAR; y += 2) if (Math.hypot(x, y) <= RAIO_DE_PEGAR) noAnel.push({ x, y })
+    const falhas: string[] = []
+    for (const barco of DESENHOS_DO_BARCO)
+      for (const obra of OBRAS_DO_BARCO.filter((o) => GESTO_DA_OBRA[o].jeito === 'risco' && o !== 'vela')) {
+        const pontos = pontosDaObra(barco, obra)
+        const descer = (i: number, feitos: number): number[] =>
+          noAnel.map((d) => {
+            const mao = { x: pontos[i].x + d.x, y: pontos[i].y + d.y }
+            return passosDoRisco(pontos, feitos, mao, mao, GESTO_DA_OBRA[obra].soOMaisPerto)
+          })
+        pontos.forEach((_, i) => {
+          // Onde a mão desce para começar: o primeiro ponto e, na carga, cada peça no gancho.
+          const pegou = descer(i, i).filter((feitos) => feitos > i).length
+          if ((i === 0 || ehPegar(obra, i)) && pegou < noAnel.length) falhas.push(`${barco} ${obra} ${i + 1}: pega em ${Math.round((100 * pegou) / noAnel.length)}% do anel`)
+          const parada = Math.max(...descer(i, 0))
+          if (parada > 2) falhas.push(`${barco} ${obra} ${i + 1}: a mão parada faz ${parada} pontos`)
+        })
+      }
+    expect(falhas).toEqual([])
   })
 
   it('duas pessoas põem juntas sem passar do que a obra pede, e o que não começou volta a quem pôs', () => {

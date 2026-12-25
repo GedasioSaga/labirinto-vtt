@@ -9,14 +9,12 @@ import type { DesenhoDoBarco, ObraDoBarco } from '../tipos'
 import { GESTO_DA_OBRA, NOME_DA_OBRA } from './barco'
 import { ehPegar } from './carga'
 import { noLugar, pontosDaObra } from './geometria'
-import { passosDoRisco, passosDoToque, type Ponto } from './gesto'
+import { passosDoRisco, passosDoToque, RAIO_DE_PEGAR, type Ponto } from './gesto'
 import type { CantoETamanho } from './medidas'
 
 /** A folga em volta dos pontos: a mão começa antes do primeiro e acaba depois do último. */
 const FOLGA = 70
 const RAIO_DO_PONTO = 17
-/** O anel em volta da peça que espera no gancho. */
-const RAIO_DE_PEGAR = 46
 
 interface PropsDoGesto {
   barco: DesenhoDoBarco
@@ -37,7 +35,7 @@ function caixaDos(pontos: readonly Ponto[]): CantoETamanho {
 }
 
 export function GestoDaObra({ barco, obra, passos, aoAndar, aoLevar, soltar }: PropsDoGesto) {
-  const { jeito, passos: total, pedido, porVez = total } = GESTO_DA_OBRA[obra]
+  const { jeito, passos: total, pedido, porVez = total, soOMaisPerto } = GESTO_DA_OBRA[obra]
   /** Na ida e volta, só os pontos desta ida. */
   const daIda = Math.floor(passos / porVez) * porVez
   const fimDaIda = Math.min(total, daIda + porVez)
@@ -66,7 +64,7 @@ export function GestoDaObra({ barco, obra, passos, aoAndar, aoLevar, soltar }: P
   const andou = (de: Ponto, para: Ponto) => {
     const agora = mao.current
     if (agora === null) return
-    const feitos = passosDoRisco(pontos, agora.feitos, de, para)
+    const feitos = passosDoRisco(pontos, agora.feitos, de, para, soOMaisPerto)
     agora.onde = para
     if (feitos > agora.feitos) {
       agora.feitos = feitos

@@ -75,12 +75,14 @@ export interface GestoDaObra {
   pedido: string
   /** O gesto vai e volta: só os pontos desta ida aparecem, para o caminho não virar um novelo. */
   porVez?: number
+  /** Os pontos ficam mais juntos que o alcance da mão: só conta o que está mais perto dela, para a ordem valer. */
+  soOMaisPerto?: true
 }
 
 export const GESTO_DA_OBRA: Readonly<Record<ObraDoBarco, GestoDaObra>> = {
   casco: { jeito: 'toque', passos: 4, pedido: 'Bata os quatro pregos' },
   conves: { jeito: 'risco', passos: 5, pedido: 'Passe o piche na emenda' },
-  vela: { jeito: 'risco', passos: 6, pedido: 'Costure o rasgo' },
+  vela: { jeito: 'risco', passos: 6, pedido: 'Costure o rasgo', soOMaisPerto: true },
   mastro: { jeito: 'risco', passos: 4, pedido: 'Puxe o cabo e levante o mastro' },
   leme: { jeito: 'risco', passos: 3, pedido: 'Leve o leme até as dobradiças' },
   amarras: { jeito: 'risco', passos: 5, pedido: 'Dê a volta no cabeço e aperte o nó' },

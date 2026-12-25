@@ -11,9 +11,8 @@ export interface Ponto {
 /** O quanto a mão pode passar longe do ponto, em px do quadro de 1600. */
 export const RAIO_DO_TOQUE = 54
 export const RAIO_DO_RISCO = 50
-
-/** Dois pontos no mesmo lugar (a adriça sobe e desce) empatam: menos que isto não é estar mais perto. */
-const EMPATE = 1
+/** O anel desenhado em volta da peça que espera no gancho: dentro dele a mão sempre pega. */
+export const RAIO_DE_PEGAR = 46
 
 /** O pedaço do traço (0 a 1) em que a mão passou mais perto do ponto, onde foi e a que distância. */
 function maisPerto(ponto: Ponto, de: Ponto, para: Ponto): { em: number; onde: Ponto; longe: number } {
@@ -31,16 +30,22 @@ export function passosDoToque(pontos: readonly Ponto[], feitos: number, onde: Po
   return daVez !== undefined && Math.hypot(daVez.x - onde.x, daVez.y - onde.y) <= RAIO_DO_TOQUE ? feitos + 1 : feitos
 }
 
-/** A mão foi de `de` a `para`: quantos pontos estão feitos agora. Um traço rápido passa por vários, sempre na ordem. */
-export function passosDoRisco(pontos: readonly Ponto[], feitos: number, de: Ponto, para: Ponto): number {
+/**
+ * A mão foi de `de` a `para`: quantos pontos estão feitos agora. Um traço rápido passa por vários, sempre na ordem.
+ * `soOMaisPerto` é da costura: os pontos dela ficam tão juntos que a mão, no fim do rasgo, fazia de longe o ponto da vez. Nas
+ * outras obras a regra atrapalha: no gancho as peças esperam quase no mesmo lugar, e a mão pegaria a que ainda não é a da vez.
+ */
+export function passosDoRisco(pontos: readonly Ponto[], feitos: number, de: Ponto, para: Ponto, soOMaisPerto = false): number {
   let agora = feitos
   let desde = 0
   while (agora < pontos.length) {
     const { em, onde, longe } = maisPerto(pontos[agora], de, para)
     // O ponto seguinte não pode ficar para trás do que acabou de ser feito, no mesmo traço.
     if (longe > RAIO_DO_RISCO || em < desde) return agora
-    // Na costura os pontos ficam juntos: a mão que está no fim dela não faz, de longe, o ponto da vez.
-    if (pontos.slice(agora + 1).some(({ x, y }) => Math.hypot(x - onde.x, y - onde.y) < longe - EMPATE)) return agora
+    const maisPertoDe = ({ x, y }: Ponto): boolean => Math.hypot(x - onde.x, y - onde.y) < longe
+    // A mão ainda está no ponto que acabou de fazer: chega ao seguinte quando fica mais perto dele. Sem isto, um clique no meio põe o leme.
+    if (agora > 0 && maisPertoDe(pontos[agora - 1])) return agora
+    if (soOMaisPerto && pontos.slice(agora + 1).some(maisPertoDe)) return agora
     desde = em
     agora += 1
   }
