@@ -16,6 +16,11 @@ export const SEGUNDOS_DE_RUIDO = 1
  * agendada no instante exato pode perder o começo do envelope (e estalar).
  */
 const ANTECEDENCIA_S = 0.01
+/**
+ * O silêncio do envelope vale desde um pouco antes da voz. Marcado no instante exato, o arredondamento do relógio
+ * (0,2 + 0,01) deixava a primeira amostra passar com o ganho padrão, 1: um estalo no 3º tiro do canhão antiaéreo.
+ */
+const SILENCIO_ANTES_S = 0.005
 /** Pontos por segundo na curva de altura com vibrato; o navegador liga os pontos em reta. */
 const PONTOS_POR_SEGUNDO = 200
 /** Passo irracional pelo buffer de ruído: cliques seguidos não soam idênticos. */
@@ -68,6 +73,7 @@ function programarAltura(frequencia: ParametroDeSom, voz: VozOscilador, inicio: 
 /** Sai do silêncio, sobe ao pico, segura (se pedido) e volta ao silêncio no fim exato da voz: sem clique. */
 function programarEnvelope(ganho: ParametroDeSom, voz: Voz, inicio: number): void {
   const fimDoAtaque = inicio + voz.ataque
+  ganho.setValueAtTime(SILENCIO, Math.max(0, inicio - SILENCIO_ANTES_S))
   ganho.setValueAtTime(SILENCIO, inicio)
   ganho.exponentialRampToValueAtTime(voz.pico, fimDoAtaque)
   if (voz.sustentar !== undefined && voz.sustentar > 0) ganho.setValueAtTime(voz.pico, fimDoAtaque + voz.sustentar)

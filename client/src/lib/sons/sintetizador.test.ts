@@ -137,7 +137,9 @@ describe('tocarReceita', () => {
       const [paraEm] = primeiraChamada(fonte.stop.mock.calls)
       expect(valorInicial).toBe(SILENCIO)
       expect(valorFinal).toBe(SILENCIO)
-      expect(ligaEm).toBe(inicioDoEnvelope)
+      // Marcado no mesmo instante, o arredondamento deixava a 1ª amostra passar com o ganho padrão (1): o estalo do antiaéreo.
+      expect(inicioDoEnvelope).toBeLessThan(ligaEm)
+      expect(envelope.setValueAtTime.mock.calls).toContainEqual([SILENCIO, ligaEm])
       expect(paraEm).toBeGreaterThanOrEqual(fimDoEnvelope)
       for (const [valor] of envelope.exponentialRampToValueAtTime.mock.calls) expect(valor).toBeGreaterThan(0)
     }
