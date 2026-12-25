@@ -73,13 +73,18 @@ test('tempo no Chromium a 3x, semente do app: cada mesa como a PRIMEIRA imagem d
         const raster = (await import(/* @vite-ignore */ '/src/pixi/rasterDosMoveis.ts')) as typeof import('../src/pixi/rasterDosMoveis') // idem
         const chave = raster.chaveDoMovel(p, 3, 1)
         if (chave === null) throw new Error('mesa sem desenho com textura')
-        const medir = (): number => {
+        // Cada imagem na sua tarefa: as seis em seguida, sem soltar a página, somavam uma tarefa longa de até 332 ms, que
+        // era do próprio teste (no app a pintura anda em fatias de 8 ms).
+        const medir = async (): Promise<number> => {
+          await new Promise((solta) => setTimeout(solta))
           const t0 = performance.now()
           moveis.pintarMovel(chave.desenho, moveis.escalaDoNivel(3))
           return performance.now() - t0
         }
-        const fria = medir()
-        const mornas = Array.from({ length: mornasPedidas }, medir).sort((a, b) => a - b)
+        const fria = await medir()
+        const mornas: number[] = []
+        for (let i = 0; i < mornasPedidas; i += 1) mornas.push(await medir())
+        mornas.sort((a, b) => a - b)
         return { fria, morna: mornas[Math.floor(mornasPedidas / 2)] }
       },
       { tipo: c.tipo, largura: c.casasW * CASA, altura: c.casasH * CASA, cor: MATERIAIS[c.madeira].hex, mornasPedidas: MORNAS },
