@@ -385,6 +385,8 @@ export interface PlayerState {
   cenarioLido?: { id: number; pinId: string; nome: string; texto: string }
   /** O QUE VOCÊ JÁ SABE (24/12/2026): os cartões do Prelúdio revelados a ele, o mais novo por último. */
   verbetes?: VerbeteNaTela[]
+  /** Várias reveladas de uma vez: nenhuma abriu cartão, e a tela diz quantas são. `id` novo a cada vez. */
+  pistasNovas?: { id: number; quantas: number }
   /** O mestre ocultou agora: o cartão ou a revelação destes pinos fecha, se estiver aberta. `id` novo a cada vez. */
   ocultados?: { id: number; pinIds: readonly string[] }
   /**

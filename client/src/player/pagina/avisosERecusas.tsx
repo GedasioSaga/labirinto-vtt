@@ -19,6 +19,7 @@ import { textoDaRecusaDoTiro } from '../estadoDoTiro'
 import { textoDaRecusaDoFogo } from '../estadoDoFogo'
 import { textoDaRecusaDaBolha } from '../estadoDaBolha'
 import { textoDaRecusaDaAlavanca } from '../estadoDaAlavanca'
+import { AvisoDePistasNovas } from '../AvisoDePistasNovas'
 import { AvisoDeViagem } from '../AvisoDeViagem'
 import { PASSAGE_OPENED_TEXT } from './constantes'
 import { PointActionMenu } from '../PointActionMenu'
@@ -266,6 +267,8 @@ export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
           {hazardNoticeText(state.hazardNotice.kind)}
         </p>
       )}
+      {/* O PRELÚDIO: várias reveladas de uma vez não abrem cartão; o aviso diz onde estão e leva até lá. */}
+      <AvisoDePistasNovas />
       {/* ENCONTRO MARCADO: "Bia chegou" / "O prazo acabou". Quem espera costuma olhar a mesa: fica até fechar ou 1 min. */}
       {state.waitEnded && (
         <div key={state.waitEnded.id} className="pp-notice pp-notice--wait" role="status" aria-live="polite">

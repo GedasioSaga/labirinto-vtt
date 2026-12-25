@@ -1,0 +1,18 @@
+/* O aviso com botão: o botão encosta na ponta da pílula, com o respiro da borda dele. */
+.pp-notice.pp-notice--pistas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 5px 6px 5px 16px;
+}
+.pp-notice--pistas .pp-notice__action {
+  flex: none;
+}
+/* Fica mais tempo que os avisos do pé: um andar acima deles, para um "não dá para ir por aí" não o cobrir. */
+@media (min-height: 481px) {
+  .pp-notice.pp-notice--pistas {
+    bottom: calc(68px + var(--pp-avisos-sobem, 0px));
+  }
+}

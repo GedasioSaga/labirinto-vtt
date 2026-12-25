@@ -164,4 +164,23 @@ describe('main.tsx: Minhas pistas de ponta a ponta', () => {
     expect(cartao.querySelector('h2')?.textContent).toBe('Ana mostrou: Chave')
     expect(Array.from(cartao.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Fechar'])
   })
+
+  it('duas reveladas de uma vez: um aviso diz quantas e onde estão, e leva até elas', () => {
+    act(() => botao('Fechar', dialogo()).click())
+    act(() => botao('Jogo').click())
+    const revelar = (id: string, nome: string, novas?: number) => mestre().manda({ type: 'verbetes.revelados', verbetes: [{ id, nome, texto: '' }], sairam: [], fechar: [], ...(novas === undefined ? {} : { novas }) })
+    act(() => {
+      revelar('vb-farol', 'Farol inventado')
+      revelar('vb-moinho', 'Moinho inventado', 2)
+    })
+    const aviso = Array.from(document.querySelectorAll('[role="status"]')).find((um) => /pistas novas/.test(um.textContent ?? ''))
+    if (!aviso) throw new Error('sem o aviso das pistas novas')
+    expect(aviso.textContent).toContain('2 pistas novas em Lugares › Minhas pistas')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    act(() => botao('Ver', aviso).click())
+    const painel = document.querySelector('[role="tabpanel"]:not([hidden])')
+    expect(painel?.querySelector('section[aria-label="O que você já sabe"]')?.textContent).toBe('O que você já sabeMoinho inventadoFarol inventado')
+    expect(document.activeElement?.textContent).toBe('Lugares')
+    expect(document.body.textContent).not.toContain('pistas novas')
+  })
 })

@@ -6,6 +6,7 @@ import type { Pin } from '../types/map'
 import { loanLabel } from '../lib/tokenLoan'
 import { formatNoteTime } from './PlayerNotebook'
 import type { ColecaoProgresso } from '../lib/colecao'
+import { useVerbetesNaTela } from './verbetesNaTela'
 import { PlayerChat } from './PlayerChat'
 // `PlayerPlacesTab` e não `PlayerPlaces`: no Windows o nome colidiria com `playerPlaces.ts` (a parte pura).
 import { PlayerPlacesTab } from './PlayerPlacesTab'
@@ -180,6 +181,24 @@ export function PlayerPanel({
     if (drawerScreen) setDrawerOpen(true)
     else setColumnOpen(true)
   }
+  // "Ver", no aviso das pistas novas: a mesma regra, na aba Lugares, com as pistas à vista. O botão do aviso some: o foco vai à aba.
+  const pedidosDasPistas = useVerbetesNaTela((estado) => estado.pedidos)
+  const [pistasAtendidas, setPistasAtendidas] = useState(pedidosDasPistas)
+  if (pedidosDasPistas !== pistasAtendidas) {
+    setPistasAtendidas(pedidosDasPistas)
+    setTab('lugares')
+    if (drawerScreen) setDrawerOpen(true)
+    else setColumnOpen(true)
+  }
+  const tituloDasPistas = useRef<HTMLHeadingElement | null>(null)
+  const pistasMostradas = useRef(pedidosDasPistas)
+  useEffect(() => {
+    if (pistasMostradas.current === pedidosDasPistas) return
+    pistasMostradas.current = pedidosDasPistas
+    tabButtons.current.lugares?.focus({ preventScroll: true })
+    // O jsdom dos testes não tem `scrollIntoView`.
+    if (typeof tituloDasPistas.current?.scrollIntoView === 'function') tituloDasPistas.current.scrollIntoView({ block: 'start' })
+  }, [pedidosDasPistas])
   const chatAVista = open && tab === 'chat'
   const chatUnread = chat?.unread
   // O sussurro é sempre para ela: acende o mesmo ponto da menção.
@@ -870,7 +889,7 @@ export function PlayerPanel({
                 <PlayerPlacesTab pins={pins} places={places} currentPlace={currentPlace} names={placeNames} onFocusPin={focusPin} onRename={onRenamePlace} />
                 {/* MINHAS PISTAS, por lugar: o que ele leu em cada mapa, junto dos lugares. */}
                 <section className="pp-section" aria-labelledby={`${panelId}-clues`}>
-                  <h2 id={`${panelId}-clues`} className="pp-heading">
+                  <h2 id={`${panelId}-clues`} ref={tituloDasPistas} className="pp-heading">
                     Minhas pistas
                   </h2>
                   <PlayerCluesByPlace clues={clues} colecoes={colecoes} places={places} currentPlace={currentPlace} names={placeNames} onOpen={onOpenClue} />

@@ -22,7 +22,7 @@ import type { Outbound, PlayerStatus } from './tiposDosPedidos'
  * - `syncPreludio`: a cada difusão, os cartões dos verbetes revelados a ela, só
  *   o que mudou. Um verbete que apareceu ou cresceu ABRE na tela dela, pelo
  *   `cenario.ler` de sempre; vários de uma vez só entram na lista, para não
- *   empilhar cartões. A primeira lista da conexão também não abre nada: quem
+ *   empilhar cartões, e a tela avisa quantos são (`novas`). A primeira lista da conexão também não abre nada: quem
  *   entra depois acha tudo no Caderno, em "O que vocês já sabem".
  * - O cartão que perde uma parte (a seção que virou segredo) sai mudado na
  *   lista, e o que estiver aberto na tela dela segue a lista (`comOCartaoDeAgora`).
@@ -171,9 +171,11 @@ export function criarPreludioNaSessao({ options, players, byClient, statusOf, cl
       outbound.push({ clientId, msg: { type: 'verbetes.revelados', verbetes: [], sairam, fechar: [...sairam.map(pinoDoVerbete), ...fechar], ...(primeira ? { zera: true } : {}) } })
     }
     // Um por mensagem: cada retrato tem até 48 mil letras, e a mensagem inteira tem teto.
-    for (const cartao of mudaram) outbound.push({ clientId, msg: { type: 'verbetes.revelados', verbetes: [naTela(cartao)], sairam: [], fechar: [] } })
-    const [unico, ...outros] = cresceram
-    if (!primeira && unico !== undefined && outros.length === 0 && (unico.nome !== '' || unico.texto !== '' || typeof unico.imagem === 'string')) {
+    const comAlgo = primeira ? [] : cresceram.filter(({ nome, texto, imagem }) => nome !== '' || texto !== '' || typeof imagem === 'string')
+    const novas = comAlgo.length > 1 ? { novas: comAlgo.length } : {}
+    mudaram.forEach((cartao, indice) => outbound.push({ clientId, msg: { type: 'verbetes.revelados', verbetes: [naTela(cartao)], sairam: [], fechar: [], ...(indice === mudaram.length - 1 ? novas : {}) } }))
+    const [unico, ...outros] = comAlgo
+    if (unico !== undefined && outros.length === 0) {
       outbound.push({ clientId, msg: { type: 'cenario.ler', pinId: pinoDoVerbete(unico.id), nome: unico.nome.slice(0, CLUE_TITLE_MAX_LENGTH), texto: unico.texto.slice(0, CLUE_TEXT_MAX_LENGTH) } })
     }
     return outbound

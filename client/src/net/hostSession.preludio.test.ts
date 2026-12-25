@@ -44,11 +44,11 @@ const MAPA: MapData = {
   ],
 }
 
-function mesa(inicial: Verbete = TAVERNA) {
+function mesa(inicial: Verbete = TAVERNA, outros: readonly Verbete[] = []) {
   let n = 0
   let revelado: Revelado = reveladoVazio()
   let taverna = inicial
-  const montar = () => montarPreludioDaMesa({ campanhaId: 'camp-1', verbetes: new Map([[taverna.id, taverna]]), revelados: new Map([['camp-1', { revelado }]]), imagemDe: () => RETRATO })
+  const montar = () => montarPreludioDaMesa({ campanhaId: 'camp-1', verbetes: new Map([taverna, ...outros].map((um) => [um.id, um])), revelados: new Map([['camp-1', { revelado }]]), imagemDe: () => RETRATO })
   let preludio = montar()
   const s = createHostSession({ code: 'PR12AB', visionRadius: 600, now: () => (n += 5000), randomId: () => `id-${(n += 1)}`, getPreludio: () => preludio })
   const mundo = { open: { sceneId: 's', name: 'Cena', map: MAPA }, background: [] }
@@ -85,7 +85,7 @@ function mesa(inicial: Verbete = TAVERNA) {
     preludio = montar()
   }
   const editar = (nova: Verbete) => { taverna = nova; preludio = montar() }
-  return { s, mundo, tudo, mostrar, entrar, editar, revelar, soONome: () => { revelado = comRevelacoes(reveladoVazio(), [{ alvo: alvoDoVerbete('vb-taverna'), para: 'todos' }], '2026-12-24T07:00:00.000Z'); preludio = montar() } }
+  return { s, mundo, tudo, mostrar, entrar, editar, revelar, soONome: (...ids: readonly string[]) => { revelado = comRevelacoes(reveladoVazio(), ids.map((id) => ({ alvo: alvoDoVerbete(id), para: 'todos' as const })), '2026-12-24T07:00:00.000Z'); preludio = montar() } }
 }
 
 describe('o Prelúdio no fio: a jogadora só recebe o que foi revelado a ela', () => {
@@ -147,7 +147,20 @@ describe('o Prelúdio no fio: a jogadora só recebe o que foi revelado a ela', (
     expect(volta.filter((m) => m.type === 'cenario.ler')).toEqual([])
 
     const nova = mesa()
-    nova.soONome()
+    nova.soONome('vb-taverna')
     expect(nova.tudo().ana.iscas).toEqual(['ISCA-NOME', 'ISCA-PINO'])
+  })
+
+  it('duas reveladas de uma vez não abrem cartão, e a tela dela fica sabendo quantas são; uma sozinha abre, sem contar', () => {
+    const cais: Verbete = { ...TAVERNA, id: 'vb-cais', titulo: 'Cais inventado', apelidos: [] }
+    const recebeu = (...ids: readonly string[]) => {
+      const { tudo, soONome } = mesa(TAVERNA, [cais])
+      tudo()
+      soONome(...ids)
+      const { msgs, abriu } = tudo().ana
+      return { cartoes: abriu.filter((id) => id.startsWith('verbete:')), novas: msgs.flatMap((m) => (m.type === 'verbetes.revelados' && m.novas !== undefined ? [m.novas] : [])), lista: msgs.flatMap((m) => (m.type === 'verbetes.revelados' ? m.verbetes.map((um) => um.nome) : [])).sort() }
+    }
+    expect(recebeu('vb-taverna', 'vb-cais')).toEqual({ cartoes: [], novas: [2], lista: ['Cais inventado', 'ISCA-NOME'] })
+    expect(recebeu('vb-cais')).toEqual({ cartoes: ['verbete:vb-cais'], novas: [], lista: ['Cais inventado'] })
   })
 })

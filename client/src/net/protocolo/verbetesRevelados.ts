@@ -28,6 +28,8 @@ export interface VerbetesReveladosMessage {
   sairam: string[]
   /** O que fecha na tela, se estiver aberto: pinos do mapa, ou o cartão de um verbete (`pinoDoVerbete`). */
   fechar: string[]
+  /** Na última mensagem de uma revelação de várias: quantas eram. Nenhuma abriu cartão, e a tela avisa onde estão. */
+  novas?: number
 }
 
 const PREFIXO = 'verbete:'
@@ -57,7 +59,9 @@ export function parseVerbetesRevelados(valor: unknown): VerbetesReveladosMessage
   const verbetes = valor.verbetes.slice(0, VERBETES_NA_TELA_MAX).map(lerVerbete)
   if (sairam === null || fechar === null || verbetes.some((um) => um === null)) return null
   const limpos = verbetes.filter((um): um is VerbeteNaTela => um !== null)
-  return { type: 'verbetes.revelados', verbetes: limpos, sairam, fechar, ...(valor.zera === true ? { zera: true } : {}) }
+  // Torto não recusa os cartões: só não avisa.
+  const novas = Number.isInteger(valor.novas) ? Math.min(Number(valor.novas), VERBETES_NA_TELA_MAX) : 0
+  return { type: 'verbetes.revelados', verbetes: limpos, sairam, fechar, ...(valor.zera === true ? { zera: true } : {}), ...(novas > 1 ? { novas } : {}) }
 }
 
 /** A lista na tela depois da mensagem: os ocultados saem; o novo e o mudado vão para o fim (o mais recente). */

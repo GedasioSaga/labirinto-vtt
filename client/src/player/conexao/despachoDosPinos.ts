@@ -106,6 +106,9 @@ export function criarDespachoDosPinos(ctx: ContextoDoDespachoDosPinos) {
         if (revelados === null) return
         ctx.setState({
           verbetes: comVerbetesRevelados(ctx.state.verbetes ?? [], revelados),
+          ...(revelados.novas === undefined ? {} : { pistasNovas: { id: ctx.nextNoticeId++, quantas: revelados.novas } }),
+          // O mestre ocultou alguma: a conta do aviso já não é certa.
+          ...(revelados.sairam.length > 0 || revelados.zera === true ? { pistasNovas: undefined } : {}),
           ...(revelados.fechar.length > 0 ? { ocultados: { id: ctx.nextNoticeId++, pinIds: revelados.fechar } } : {}),
         })
         return
