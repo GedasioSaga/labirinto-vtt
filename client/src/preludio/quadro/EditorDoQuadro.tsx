@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { getAssetUrlsByImport } from '@tldraw/assets/imports.vite'
 import {
+  Box,
   Tldraw,
   createShapeId,
   createTLStore,
@@ -22,7 +23,7 @@ import {
 } from 'tldraw'
 import 'tldraw/tldraw.css'
 import { ROTULO_DO_TIPO } from '../../lib/preparo/enciclopedia'
-import { comLigacao, ehLugarDentroDeLugar, haLigacaoEntre, ligacaoNova, tiposParaSugerir } from '../../lib/preparo/ligacoes'
+import { comLigacao, ehLugarDentroDeLugar, haLigacaoEntre, ligacaoNova, setasDasLigacoes, tiposParaSugerir } from '../../lib/preparo/ligacoes'
 import { caminhosSemMidia, ehPlanta, extensaoDaImagem, fotoComMidia, gravarMidiaDoQuadro, midiaDoAsset, midiaNaTabela, tabelaDeMidiaDasImportacoes } from '../../lib/preparo/quadros'
 import type { Ligacao, Quadro, Verbete } from '../../lib/preparo/tipos'
 import { useLigacoes } from '../estado/ligacoes'
@@ -48,6 +49,7 @@ import { UTILS_DA_PLANTA, definirResolvedoresDaPlanta } from './planta'
 import { QuadroEsperando } from './esperando'
 import { TransformarAImagem } from './TransformarAImagem'
 import { definirQuadroAberto, focoFicaFora, MIME_DO_VERBETE, viraCartao } from './quadroAtivo'
+import { vagaDoCartao } from './vagaDoCartao'
 
 /**
  * O QUADRO ABERTO (fatias F3a e F3b): o tldraw 4.5.12, o mesmo do Grimório, com a
@@ -90,6 +92,9 @@ const UTILS_DO_STORE: TLAnyShapeUtilConstructor[] = [...defaultShapeUtils, ...UT
 const ENDERECOS_DO_TLDRAW = getAssetUrlsByImport()
 const CHAVE_DO_TLDRAW: string | undefined = import.meta.env.VITE_TLDRAW_LICENSE_KEY || undefined
 
+/** Para o cartão novo e o que se liga a ele caberem juntos, a vista se afasta até isto; mais longe, só o novo. */
+const AFASTA_ATE = 2
+const MARGEM_DOS_JUNTOS = 48
 const PLANTA_SO_PARA_VER = 'Planta do Grimório: abre só para ver. O mapa se faz no editor de mapas do Labirinto.'
 const NA_LIXEIRA = 'Este quadro está na lixeira: abre só para ver. Para mexer, restaure pela lista de Quadros (botão Lixeira).'
 const IMAGEM_SEM_ARQUIVO = 'Esta imagem não tem arquivo no Prelúdio (veio do Grimório sem ele). Importe de novo pelo Início para trazê-la.'
@@ -102,9 +107,6 @@ const TRAVADO = 'O Prelúdio está gravando uma importação ou uma cópia resta
 const AVISO_DA_BARRA_MS = 5000
 /** A câmera indo até um cartão achado: curta, porque é ação de teclado e de uso frequente. */
 const VIAGEM_DA_CAMERA_MS = 240
-/** Cartões postos no meio da vista em seguida não caem um em cima do outro: a folga entre eles e quantos anéis de vagas procurar. */
-const FOLGA_NO_MEIO = 32
-const ANEIS_NO_MEIO = 3
 
 const ID_DA_GAVETA = 'pr-quadro-gaveta'
 const CHAVE_DA_GAVETA = 'lb-preparo:gaveta-do-quadro'
@@ -156,26 +158,28 @@ function duracaoDaViagem(): number | undefined {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? undefined : VIAGEM_DA_CAMERA_MS
 }
 
-/**
- * Onde cai o cartão posto sem arrastar (clique na gaveta, Shift+Enter na busca):
- * o meio da vista, ou a vaga livre mais perto dele, numa grade do tamanho do
- * cartão. Moldura não ocupa (cartão dentro de cena é o normal); seta também não.
- */
-function pontoNoMeio(editor: Editor): { x: number; y: number } {
-  const centro = editor.getViewportPageBounds().center
-  const meiaLargura = CARD_LARGURA_PADRAO / 2 + FOLGA_NO_MEIO / 2
-  const meiaAltura = CARD_ALTURA_PADRAO / 2 + FOLGA_NO_MEIO / 2
+/** Onde entra o cartão posto sem arrastar (`vagaDoCartao.ts`). Moldura não ocupa (cartão dentro de cena é o normal); seta também não. */
+function vagaPara(editor: Editor, verbeteId: string, ligacoes: readonly Ligacao[]): { x: number; y: number } {
+  const verbetes = usePreludio.getState().verbetes
+  const cartoes = cartoesPorVerbete(editor, verbetes)
   const ocupadas = editor
     .getCurrentPageShapes()
     .filter((forma) => forma.type !== 'arrow' && forma.type !== 'frame')
     .flatMap((forma) => editor.getShapePageBounds(forma) ?? [])
-  const livre = (x: number, y: number) => ocupadas.every((caixa) => x + meiaLargura <= caixa.minX || x - meiaLargura >= caixa.maxX || y + meiaAltura <= caixa.minY || y - meiaAltura >= caixa.maxY)
-  const vagas: { x: number; y: number }[] = []
-  for (let i = -ANEIS_NO_MEIO; i <= ANEIS_NO_MEIO; i++) {
-    for (let j = -ANEIS_NO_MEIO; j <= ANEIS_NO_MEIO; j++) vagas.push({ x: centro.x + i * (CARD_LARGURA_PADRAO + FOLGA_NO_MEIO), y: centro.y + j * (CARD_ALTURA_PADRAO + FOLGA_NO_MEIO) })
-  }
-  const distancia = (ponto: { x: number; y: number }) => Math.hypot(ponto.x - centro.x, ponto.y - centro.y)
-  return vagas.sort((a, b) => distancia(a) - distancia(b)).find((vaga) => livre(vaga.x, vaga.y)) ?? { x: centro.x, y: centro.y }
+  const ligados = setasDasLigacoes(ligacoes, new Set([...cartoes.keys(), verbeteId]), verbetes, verbeteId).flatMap(({ de, para, rotulo }) =>
+    (cartoes.get(de === verbeteId ? para : de) ?? []).flatMap((forma) => {
+      const caixa = editor.getShapePageBounds(forma)
+      return caixa === undefined ? [] : [{ caixa, rotulo }]
+    }),
+  )
+  return vagaDoCartao(editor.getViewportPageBounds().center, ocupadas, ligados)
+}
+
+/** As caixas dos cartões na outra ponta das setas deste. */
+function ligadosA(editor: Editor, formaId: TLShapeId): Box[] {
+  return editor.getBindingsToShape(formaId, 'arrow').flatMap((presa) =>
+    editor.getBindingsFromShape(presa.fromId, 'arrow').flatMap((ponta) => (ponta.toId === formaId ? [] : (editor.getShapePageBounds(ponta.toId) ?? []))),
+  )
 }
 
 /** As imagens do quadro moram em `preparo/midia/`; a foto guarda o caminho em `meta.midia`. */
@@ -367,11 +371,16 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     if (somenteVer || usePreludio.getState().travado) return
     const { formaId, setas } = porCartao(alvoDoCartao, verbete, ponto, ligacoesAtuais.current, usePreludio.getState().verbetes)
     alvoDoCartao.select(formaId)
-    // A vaga livre pode ter ficado fora da vista: a câmera desliza até o cartão novo, sem mudar o zoom.
+    // A vaga livre pode ter ficado fora da vista: a câmera vai ao cartão novo e a quem se liga a ele, e se afasta só o que falta para os dois caberem.
     const caixa = alvoDoCartao.getShapePageBounds(formaId)
-    if (caixa !== undefined && !alvoDoCartao.getViewportPageBounds().contains(caixa)) {
+    const vista = alvoDoCartao.getViewportPageBounds()
+    if (caixa !== undefined && !vista.contains(caixa)) {
       const duracao = duracaoDaViagem()
-      alvoDoCartao.centerOnPoint(caixa.center, duracao === undefined ? { immediate: true } : { animation: { duration: duracao } })
+      const jeito = duracao === undefined ? { immediate: true } : { animation: { duration: duracao } }
+      const juntos = Box.Common([caixa, ...ligadosA(alvoDoCartao, formaId)])
+      const afasta = Math.max(juntos.w / vista.w, juntos.h / vista.h)
+      if (afasta > AFASTA_ATE) alvoDoCartao.centerOnPoint(caixa.center, jeito)
+      else alvoDoCartao.zoomToBounds(juntos, { ...jeito, targetZoom: alvoDoCartao.getZoomLevel(), inset: MARGEM_DOS_JUNTOS })
     }
     const nomeDoVerbete = verbete.titulo || 'Sem nome'
     setResultado({ texto: setas === 0 ? `${nomeDoVerbete} entrou no quadro.` : `${nomeDoVerbete} entrou no quadro, com ${setas === 1 ? '1 seta' : `${setas} setas`} das ligações.`, falhou: false })
@@ -405,7 +414,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
       porNoQuadro: (verbeteId) => {
         const verbete = usePreludio.getState().verbetes.get(verbeteId)
         if (verbete === undefined) return
-        porVerbete(editor, verbete, pontoNoMeio(editor))
+        porVerbete(editor, verbete, vagaPara(editor, verbete.id, ligacoesAtuais.current))
         editor.focus()
       },
     })
@@ -615,7 +624,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   const escolherNaGaveta = (verbete: Verbete) => {
     if (editor === null) return
     if (irAoVerbete(editor, verbete.id)) return
-    if (podePor) porVerbete(editor, verbete, pontoNoMeio(editor))
+    if (podePor) porVerbete(editor, verbete, vagaPara(editor, verbete.id, ligacoesAtuais.current))
   }
 
   const desenharSetas = () => {
@@ -709,7 +718,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     }
     const verbetesAgora = usePreludio.getState().verbetes
     const verbete = verbetesAgora.get(mudanca.verbete.id) ?? mudanca.verbete
-    const centro = editor.getShapePageBounds(imagem)?.center ?? pontoNoMeio(editor)
+    const centro = editor.getShapePageBounds(imagem)?.center ?? editor.getViewportPageBounds().center
     const pai = imagem.parentId
     const cartaoNovo = createShapeId()
     const tipoDoCartao = tipoDeCartaoDo(verbete)

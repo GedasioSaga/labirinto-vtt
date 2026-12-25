@@ -249,7 +249,7 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, fioAbe
       parede.current?.setAttribute('data-gesto', atual.t)
       if (atual.t !== 'parede') rostoNoDom(atual.id)?.classList.add('tp-rosto--levado')
     }
-    if (atual.t === 'rosto') agora.arrastarRosto(atual.id, { x: atual.ponto.x + dx / atual.z, y: atual.ponto.y + dy / atual.z })
+    if (atual.t === 'rosto') agora.arrastar(atual.id, { x: atual.ponto.x + dx / atual.z, y: atual.ponto.y + dy / atual.z })
     else if (atual.t === 'parede') agora.arrastarParede({ ...atual.vista, x: atual.vista.x + dx, y: atual.vista.y + dy })
     else {
       const ponta = agora.naParede(evento.clientX, evento.clientY)
@@ -274,9 +274,9 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, fioAbe
     if (atual.t !== 'parede') rostoNoDom(atual.id)?.classList.remove('tp-rosto--levado')
     if (atual.t === 'rosto' && atual.andou) {
       const ponto = { x: atual.ponto.x + (evento.clientX - atual.deX) / atual.z, y: atual.ponto.y + (evento.clientY - atual.deY) / atual.z }
-      if (desistiu) agora.arrastarRosto(atual.id, atual.ponto)
+      if (desistiu) agora.arrastar(atual.id, atual.ponto)
       else {
-        agora.arrastarRosto(atual.id, ponto)
+        agora.arrastar(atual.id, ponto)
         setNoTab(atual.id)
         aoMover(atual.id, ponto)
       }
