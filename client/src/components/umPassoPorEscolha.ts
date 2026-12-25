@@ -1,8 +1,16 @@
 import { useMapStore } from '../stores/mapStore'
 
+let escolhas = 0
+
 /** A próxima cor abre outro passo do Ctrl+Z, mesmo vindo do mesmo campo. */
 export function fecharAEscolhaDeCor(): void {
+  escolhas += 1
   useMapStore.getState().encerrarEdicaoContinua()
+}
+
+/** O número da escolha de agora: quem tem desfazer próprio (o editor de puzzle) o põe na chave que junta o arrasto. */
+export function escolhaDeCorDeAgora(): number {
+  return escolhas
 }
 
 /**

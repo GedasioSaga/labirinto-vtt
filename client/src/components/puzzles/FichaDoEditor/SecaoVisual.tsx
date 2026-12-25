@@ -8,6 +8,7 @@ import { desenhoDoModelo, type NoDaArte } from '../../../puzzles/arte/modelos'
 import { aceitaMolduraPorta, NOME_DO_MODELO, PADROES_DOS_MODELOS } from '../../../puzzles/padroes'
 import { urlDaMiniatura } from '../../../puzzles/maquinas/imagens'
 import { ehDeMaquina, INSCRICAO_MAX, MODELOS_DO_PUZZLE, NOME_DO_PUZZLE_MAX, type ModeloDesenhado, type CenaDoRelevo, type CoresDoModelo, type ModeloDoPuzzle, type MolduraDoPuzzle } from '../../../puzzles/tipos'
+import { escolhaDeCorDeAgora, umPassoPorEscolha } from '../../umPassoPorEscolha'
 import { EscolhaDoRelevo } from './SecaoRelevo'
 import { comCoresDoModelo, comVisual } from '../edicao'
 import { Secao, type PropsDaSecao } from './comum'
@@ -92,7 +93,7 @@ export function SecaoVisual({ puzzle, mudar, onModelo, onImagem, onCenaDoRelevo,
   const desenhado = visual.tipo === 'modelo' && !ehDeMaquina(visual.modelo) ? visual.modelo : null
   const mudarCor = (chave: keyof CoresDoModelo, cor: string) => {
     if (visual.tipo !== 'modelo') return
-    mudar(comVisual(puzzle, { ...visual, cores: { ...visual.cores, [chave]: cor } }), `cor:${chave}`)
+    mudar(comVisual(puzzle, { ...visual, cores: { ...visual.cores, [chave]: cor } }), `cor:${chave}:${escolhaDeCorDeAgora()}`)
   }
   return (
     <Secao titulo="Visual">
@@ -135,7 +136,7 @@ export function SecaoVisual({ puzzle, mudar, onModelo, onImagem, onCenaDoRelevo,
               {CHAVES_DE_COR.map((chave) => (
                 <label key={chave} className="pze-cor">
                   {chave === 'objeto' ? NOME_DO_OBJETO[desenhado] : NOME_DA_COR[chave]}
-                  <input type="color" value={visual.cores[chave]} onChange={(evento) => mudarCor(chave, evento.currentTarget.value)} />
+                  <input ref={umPassoPorEscolha} type="color" value={visual.cores[chave]} onChange={(evento) => mudarCor(chave, evento.currentTarget.value)} />
                 </label>
               ))}
             </div>

@@ -22,6 +22,7 @@ import { escolhaParaGravar, matoDaAguaNova, matoQueVale, motivoSemMato } from '.
 import { Toggle } from './Toggle'
 import { MovidaPor } from './aoAcionar/MovidaPor'
 import { MatoDaBeiraControls } from './bordas/MatoDaBeiraControls'
+import { umPassoPorEscolha } from './umPassoPorEscolha'
 
 /**
  * Painel da ferramenta ÁGUA (pedido de 12/11/2026, protótipo
@@ -121,7 +122,7 @@ export function SeletorDeCor({ id, liquido, cor, corPronta, onChange }: SeletorD
         <label className="lb-label" htmlFor={`${id}-livre`}>
           Cor livre
         </label>
-        <input id={`${id}-livre`} type="color" value={cor} onChange={(event) => onChange(event.target.value, null)} />
+        <input ref={umPassoPorEscolha} id={`${id}-livre`} type="color" value={cor} onChange={(event) => onChange(event.target.value, null)} />
       </div>
     </div>
   )

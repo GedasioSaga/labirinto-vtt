@@ -27,6 +27,7 @@ import {
   ROTULO_DOS_AJUSTES,
   veioDe,
 } from './rotulosDosJeitos'
+import { umPassoPorEscolha } from '../umPassoPorEscolha'
 import './jeitos.css'
 
 export interface JeitoNaFichaProps {
@@ -139,7 +140,7 @@ export function JeitoNaFicha({ token, vida }: JeitoNaFichaProps) {
           <label className="lb-label" htmlFor={`${atencaoId}-cor`}>
             {ROTULO_DA_COR}
           </label>
-          <input id={`${atencaoId}-cor`} type="color" value={cor} onChange={(e) => loja().darCorDaFicha(token.id, e.target.value)} />
+          <input ref={umPassoPorEscolha} id={`${atencaoId}-cor`} type="color" value={cor} onChange={(e) => loja().darCorDaFicha(token.id, e.target.value)} />
           {vida.cor !== undefined && (
             <button type="button" className="lb-btn lb-btn--ghost" onClick={() => loja().darCorDaFicha(token.id, null)}>
               {COR_DO_JEITO_VOLTA}

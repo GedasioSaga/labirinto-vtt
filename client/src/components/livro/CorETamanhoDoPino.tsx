@@ -2,6 +2,7 @@ import { PIN_COR_PADRAO, PIN_CORES, PIN_ESCALA_MAX, PIN_ESCALA_MIN, PIN_ESCALA_P
 import { Acoes, Botao } from '../grimorio/Botao'
 import { CampoCor } from '../grimorio/CampoCor'
 import { CampoFaixa } from '../grimorio/CampoFaixa'
+import { umPassoPorEscolha } from '../umPassoPorEscolha'
 
 /*
  * COR E TAMANHO DO PINO (fatia 14 do design consolidado): na ficha Aparência,
@@ -37,6 +38,7 @@ export function CorDoPino({ cor, onCorChange }: CorDoPinoProps) {
       onPadrao={() => onCorChange(null)}
       extra={
         <input
+          ref={umPassoPorEscolha}
           type="color"
           className={outra ? 'gr-cor lb-pin-outra-cor lb-pin-outra-cor--marcada' : 'gr-cor lb-pin-outra-cor'}
           aria-label="Outra cor…"
