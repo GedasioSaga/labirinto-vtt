@@ -32,7 +32,9 @@ export interface TiroDeCanhaoNoFio {
   readonly quedas: readonly Ponto[]
   /** A boca do canhão, só se ela vê o canhão. */
   readonly origem?: Ponto
-  /** Os pedaços do caminho da bala (e do aviso do canhão inimigo) que caem na luz dela. */
+  /** Corra: a tela mostra o círculo de onde cai. Ausente = o canhão é do grupo, ou nada do tiro está à vista. */
+  readonly aviso?: true
+  /** Os pedaços do caminho da bala do tiro que avisa que caem na luz dela. */
   readonly faixa?: ReadonlyArray<readonly [Ponto, Ponto]>
   /** O tremor que ela sente: força em px e duração em s. */
   readonly tremor?: { readonly px: number; readonly s: number }
@@ -142,6 +144,7 @@ function lerTiro(t: unknown): CanhaoHostMessage | null {
     if (origem === null) return null
     tiro.origem = origem
   }
+  if (t.aviso === true) tiro.aviso = true
   if (t.faixa !== undefined) {
     if (!Array.isArray(t.faixa) || t.faixa.length > PEDACOS_MAX) return null
     const faixa: Array<readonly [Ponto, Ponto]> = []

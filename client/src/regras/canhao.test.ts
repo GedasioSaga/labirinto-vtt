@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atingidos, canhaoPadraoDaPeca, espalhamento, lerCanhaoDoArquivo, mirar, pedacosNaLuz, podePegar, quedasDoTiro, resolverCanhao } from './canhao'
+import { atingidos, canhaoPadraoDaPeca, espalhamento, lerCanhaoDoArquivo, mirar, pedacosNaLuz, podePegar, quedasDoTiro, resolverCanhao, soltarTiro } from './canhao'
 import type { Prop } from '../types/map'
 
 const G = 50
@@ -75,5 +75,22 @@ describe('o tiro de canhão: alcance, especialidade e onde cai', () => {
     expect(lerCanhaoDoArquivo(torto).canhao).toBeUndefined()
     const certo = { ...torto, canhao: { modelo: 'gigante', lado: 'inimigo', quem: 'mestre', alcance: 99, tremor: 3 } } as unknown as Prop
     expect(lerCanhaoDoArquivo(certo).canhao).toEqual({ modelo: 'gigante', lado: 'inimigo', quem: 'mestre', alcance: 40, tremor: 3 })
+  })
+
+  it('do círculo do inimigo dá para fugir: 250 ms para reagir e 4 casas por segundo', () => {
+    const REACAO_S = 0.25
+    const CASAS_POR_SEGUNDO = 4
+    for (const modelo of ['morteiro', 'gigante'] as const) {
+      const c = resolverCanhao({ modelo, lado: 'inimigo', quem: 'mestre' })
+      for (const casas of [c.min, (c.min + c.max) / 2, c.max]) {
+        const { voo } = soltarTiro(c, { x: 0, y: 0 }, { ponto: { x: casas * 50, y: 0 }, casas }, 1, () => 0.5, 50)
+        // Do meio do círculo até a ficha inteira fora da área.
+        expect((c.area + 0.5) / (voo - REACAO_S), modelo + ' a ' + casas).toBeLessThanOrEqual(CASAS_POR_SEGUNDO)
+        expect(voo).toBeLessThan(5)
+      }
+      const doGrupo = resolverCanhao({ modelo, lado: 'grupo', quem: 'todos' })
+      const mira = { ponto: { x: c.min * 50, y: 0 }, casas: c.min }
+      expect(soltarTiro(c, { x: 0, y: 0 }, mira, 1, () => 0.5, 50).voo).toBeGreaterThan(soltarTiro(doGrupo, { x: 0, y: 0 }, mira, 1, () => 0.5, 50).voo)
+    }
   })
 })

@@ -76,7 +76,7 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
 
   return (
     <>
-      <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={noPalco} grid={grid} miraRef={miraRef} ouvidos={ouvidos} />
+      <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={noPalco} grid={grid} miraRef={miraRef} ouvidos={ouvidos} fichas={map?.tokens} />
       <div className="lb-canhao-dela">
         {naMao !== undefined && resolvido !== null && <BarraDoCanhao key={naMao.peca} nome={resolvido.nome} forma={resolvido.forma} leitura={leitura} onAtirar={atirar} onLargar={largar} />}
         {naMao === undefined && encostado !== null && (

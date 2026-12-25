@@ -5,7 +5,8 @@
  * - A boca só vai se ela vê o canhão: o canhão inimigo no escuro não aparece, nem de onde a bala saiu. O canhão que não
  *   está no mapa dela (zona oculta, sala secreta, peça secreta ou escondida, outro piso) também não, mesmo num lugar que
  *   ela enxerga: aí nem o pedaço da faixa que sai da boca vai, só o que volta à luz depois de um trecho escuro.
- * - O caminho da bala (e o aviso do canhão inimigo) vai só nos pedaços que caem na luz dela (`pedacosNaLuz`).
+ * - O AVISO é só do canhão inimigo: o círculo de cada queda na luz dela e, no tiro reto, os pedaços do caminho que caem
+ *   na luz (`pedacosNaLuz`). Nada disso à vista = nenhum aviso: a tela não diz que há um tiro vindo no escuro.
  * - A queda fora da luz não viaja. O tremor viaja sem ponto: força e duração pela distância da ficha DELA.
  * - Nada à vista e nada que treme: nenhuma mensagem.
  */
@@ -25,6 +26,8 @@ export interface TiroDoMestre {
   readonly voo: number
   readonly area: number
   readonly tremor: 0 | 1 | 2 | 3
+  /** O canhão é inimigo: as jogadoras são avisadas de onde cai. */
+  readonly inimigo: boolean
   readonly origem: Ponto
   readonly quedas: readonly Ponto[]
 }
@@ -68,7 +71,7 @@ export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolea
   const bocaNaLuz = naLuz(tiro.origem)
   // Com a boca na luz, o 1º pedaço de cada caminho começa nela: sem o canhão no mapa dela, ele o entregaria.
   const daBoca = bocaNaLuz && !temOCanhao ? 1 : 0
-  const faixa = tiro.forma === 'arco' ? [] : tiro.quedas.flatMap((q) => pedacosNaLuz(tiro.origem, q, naLuz).slice(daBoca))
+  const faixa = !tiro.inimigo || tiro.forma === 'arco' ? [] : tiro.quedas.flatMap((q) => pedacosNaLuz(tiro.origem, q, naLuz).slice(daBoca))
   const casas = Math.min(...fichasDela.flatMap((f) => tiro.quedas.map((q) => Math.hypot(f.x - q.x, f.y - q.y) / grid)))
   const tremor = Number.isFinite(casas) ? tremorDaQueda(tiro.tremor, casas) : { px: 0, s: 0 }
   const veOCanhao = bocaNaLuz && temOCanhao
@@ -81,6 +84,7 @@ export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolea
     area: tiro.area,
     quedas,
     ...(veOCanhao ? { origem: tiro.origem } : {}),
+    ...(tiro.inimigo && (quedas.length > 0 || faixa.length > 0) ? { aviso: true } : {}),
     ...(faixa.length > 0 ? { faixa: faixa.slice(0, PEDACOS_MAX) } : {}),
     ...(tremor.px > 0 ? { tremor } : {}),
   }

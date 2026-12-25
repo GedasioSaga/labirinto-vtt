@@ -74,6 +74,8 @@ export function recadoDoResultado({ decisao, pegos }: ResultadoDoTiro): string {
 }
 
 /** O que a jogadora lê junto da faixa do canhão inimigo, antes da queda (`regras.js:823` do protótipo). */
+/** Quem está num canhão larga antes de correr. */
+export const ESC_E_CORRA = 'Aperte Esc e corra!'
 export const VAI_CAIR_CORRA = 'Vai cair aqui. Corra!'
 
 export const TIRO_DO_MESTRE = 'Seu tiro'

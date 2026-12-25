@@ -191,7 +191,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     mao.proximo = agora + solto.espera * 1000
     const tiro: TiroDoMestre = {
       id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
-      tremor: canhao.tremor, origem, quedas: solto.quedas,
+      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', origem, quedas: solto.quedas,
     }
     acoes.tiroDaJogadora({ tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos) })
     const foi = ctx.reply(clientId, { type: 'canhao.foi', peca: peca.id, esperaS: solto.espera, ultimaQuedaS: solto.ultimaQueda })

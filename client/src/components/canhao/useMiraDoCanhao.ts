@@ -88,6 +88,9 @@ interface EstadoDaMira {
   ultimo: number
   proximo: number
   escondeMiraAte: number
+  /** O tiro no ar: a marca do alvo fica onde ela mirou até a última queda. */
+  quedaEm: number
+  alvo: MiraNaTela | null
   tempoLido: number
 }
 
@@ -134,8 +137,8 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       miraRef.current = null
       return undefined
     }
-    // `escondeMiraAte`: depois do tiro, a mira some até a explosão assentar (o anel não fica por cima da queda).
-    const estado: EstadoDaMira = { pedido: null, ponto: null, firmeza: 0, giro: 0, ultimo: performance.now(), proximo: 0, escondeMiraAte: 0, tempoLido: opcoesRef.current.tempo?.proximo ?? 0 }
+    // `escondeMiraAte`: depois da queda, a mira some até a explosão assentar (o anel não fica por cima dela).
+    const estado: EstadoDaMira = { pedido: null, ponto: null, firmeza: 0, giro: 0, ultimo: performance.now(), proximo: 0, escondeMiraAte: 0, quedaEm: 0, alvo: null, tempoLido: opcoesRef.current.tempo?.proximo ?? 0 }
     const som: SomDaMira = { assentou: false, andou: 0, ultimoDente: 0, fechada: false, esperando: false }
     let quadro = 0
     let relogioDaLeitura = 0
@@ -156,6 +159,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
         // O mestre aceitou o tiro: a mira solta, some e volta como no canhão dele.
         estado.tempoLido = tempo.proximo
         estado.proximo = tempo.proximo
+        estado.quedaEm = tempo.quedaEm
         estado.escondeMiraAte = tempo.quedaEm + MIRA_VOLTA_DEPOIS_DA_QUEDA_MS
         estado.firmeza = FIRMEZA_DEPOIS_DO_TIRO
       }
@@ -171,7 +175,8 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       ouvirAMira(som, ehGrosso(canhao), anda / grid, quer.recusa !== null || agora < estado.escondeMiraAte ? 0 : estado.firmeza, agora, estado.proximo)
       const m = mirar(canhao, origem, frente, estado.ponto, grid)
       const entrada = Math.min(1, (agora - pegadoEm) / 1000 / canhao.entrada)
-      miraRef.current = agora < estado.escondeMiraAte ? null : { canhao, origem, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada, giro: estado.giro }
+      const noAr = agora < estado.quedaEm ? estado.alvo : null
+      miraRef.current = agora < estado.escondeMiraAte ? noAr : { canhao, origem, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada, giro: estado.giro }
     }
     quadro = requestAnimationFrame(passo)
 
@@ -184,6 +189,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
         return
       }
       const { canhao, origem, frente, ponto, casas, firmeza } = mira
+      estado.alvo = mira
       const solto = opcoesRef.current.aoAtirar({ canhao, origem, frente, ponto, casas, firmeza })
       if (solto === null) {
         // O pedido foi ao mestre: dois cliques não viram dois pedidos.
@@ -192,7 +198,8 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       }
       estado.firmeza = FIRMEZA_DEPOIS_DO_TIRO
       estado.proximo = agora + solto.espera * 1000
-      estado.escondeMiraAte = agora + solto.ultimaQueda * 1000 + MIRA_VOLTA_DEPOIS_DA_QUEDA_MS
+      estado.quedaEm = agora + solto.ultimaQueda * 1000
+      estado.escondeMiraAte = estado.quedaEm + MIRA_VOLTA_DEPOIS_DA_QUEDA_MS
     }
     atirarRef.current = atirar
 

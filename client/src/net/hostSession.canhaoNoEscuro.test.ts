@@ -9,6 +9,7 @@ import { createEmptyMap } from '../lib/mapFactory'
 import type { MapData, Prop, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
 import type { TiroDoMestre } from './canhaoNoHost'
+import { parseCanhaoHostMessage } from './protocoloDoCanhao'
 
 const CODE = 'CN12AB'
 const G = 50
@@ -30,7 +31,7 @@ function mapa(comParede: boolean): MapData {
   } as MapData
 }
 
-const tiro: TiroDoMestre = { id: 'tiro-1', peca: 'p-canhao-inimigo', mapId: 'm-patio', modelo: 'muralha', forma: 'reta', voo: 0.8, area: 0.5, tremor: 2, origem: BOCA, quedas: [QUEDA] }
+const tiro: TiroDoMestre = { id: 'tiro-1', peca: 'p-canhao-inimigo', mapId: 'm-patio', modelo: 'muralha', forma: 'reta', voo: 0.8, area: 0.5, tremor: 2, inimigo: true, origem: BOCA, quedas: [QUEDA] }
 
 function mesa(comParede: boolean, extra: Partial<MapData> = {}) {
   let n = 0
@@ -62,6 +63,22 @@ describe('tiro de canhão: a jogadora só recebe o que a luz dela vê', () => {
     // Nada do canhão viaja: nem no tiro, nem na tela do mapa que ela recebeu.
     const tudo = JSON.stringify([...telas.map((t) => t.outbound), r.outbound])
     for (const segredo of ['p-canhao-inimigo', '"lado"', '"inimigo"', String(BOCA.x)]) expect(tudo).not.toContain(segredo)
+  })
+
+  it('o morteiro inimigo avisa onde cai, só na luz dela; o do grupo não avisa', () => {
+    const atira = (extra: Partial<TiroDoMestre>) => {
+      const { s, mundo } = mesa(true)
+      const msg = s.tiroDeCanhao({ ...tiro, modelo: 'morteiro', forma: 'arco', voo: 1.5, area: 2.1, ...extra }, mundo).outbound.find((o) => o.clientId === 'c1')?.msg
+      return msg?.type === 'canhao.tiro' ? parseCanhaoHostMessage(JSON.parse(JSON.stringify(msg))) : null
+    }
+    // Sem a boca, sem a faixa: só o círculo, do tamanho do tiro.
+    expect(atira({})).toMatchObject({ tiro: { aviso: true, area: 2.1, quedas: [QUEDA] } })
+    expect(JSON.stringify(atira({}))).not.toContain('"origem"')
+    const doGrupo = JSON.stringify([atira({ inimigo: false }), atira({ inimigo: false, forma: 'reta' })])
+    for (const campo of ['"aviso"', '"faixa"']) expect(doGrupo).not.toContain(campo)
+    // Atrás da parede ela só sente o chão: nada diz que vem um tiro, nem onde.
+    const noEscuro = JSON.stringify(atira({ quedas: [{ x: PAREDE_X + 2 * G, y: QUEDA.y }], tremor: 3 }))
+    for (const campo of ['"aviso"', '"faixa"', String(PAREDE_X + 2 * G)]) expect(noEscuro).not.toContain(campo)
   })
 
   it('controle: sem a parede, ela vê o canhão e recebe a boca', () => {

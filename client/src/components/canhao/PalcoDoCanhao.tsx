@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import { desenharAlcance, desenharMira, desenharTiro, duracaoDoTiro, type MiraNaTela, type TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
 import type { Ouvidos } from '../../lib/canhao/somDoCanhao'
+import type { FichaNoChao } from '../../regras/canhao'
 import * as R from './rotulosDoCanhao'
 import { useSonsDoCanhao } from './useSonsDoCanhao'
 import './canhao.css'
@@ -25,6 +26,8 @@ export interface PalcoDoCanhaoProps {
   readonly miraRef?: MutableRefObject<MiraNaTela | null>
   /** De onde esta tela ouve: as fichas dela. Ausente = o mestre, de perto. */
   readonly ouvidos?: Ouvidos
+  /** As fichas que esta tela mostra: a fumaça abre em volta de quem está embaixo dela. */
+  readonly fichas?: readonly FichaNoChao[]
 }
 
 const TREMOR_HZ = 13
@@ -50,12 +53,14 @@ function tremer(el: HTMLElement, px: number, s: number): void {
   el.animate(quadros, { duration: s * 1000, easing: 'linear' })
 }
 
-export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = 'perto' }: PalcoDoCanhaoProps) {
+export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = 'perto', fichas }: PalcoDoCanhaoProps) {
   useSonsDoCanhao(tiros, ouvidos, grid)
   const [alvo, setAlvo] = useState<HTMLCanvasElement | null>(null)
   const palcoRef = useRef<HTMLCanvasElement | null>(null)
   const tirosRef = useRef(tiros)
   tirosRef.current = tiros
+  const fichasRef = useRef(fichas)
+  fichasRef.current = fichas
   const tremidos = useRef(new Set<string>())
   const vistos = useRef(new Set<string>())
 
@@ -104,14 +109,17 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = '
       sujo = true
       if (mira !== null) desenharAlcance(c, cam, mira, grid)
       for (const tiro of vivos) {
-        const caidas = desenharTiro(c, cam, tiro, grid, (agora - tiro.inicio) / 1000, R.VAI_CAIR_CORRA)
+        const t = (agora - tiro.inicio) / 1000
+        const caidas = desenharTiro(c, cam, tiro, grid, t, mira === null ? R.VAI_CAIR_CORRA : R.ESC_E_CORRA, fichasRef.current)
         if (caidas > 0 && !vistos.current.has(tiro.id)) {
           vistos.current.add(tiro.id)
           palco.dataset.tirosVistos = String(vistos.current.size)
           const q = tiro.quedas[0]
           palco.dataset.ultimaQueda = `${Math.round(q.x)},${Math.round(q.y)}`
         }
-        if (caidas > 0 && tiro.tremor !== undefined && !tremidos.current.has(tiro.id)) {
+        // A queda fora da luz dela não chega: o chão treme na hora em que ela seria.
+        const tremeu = caidas > 0 || (tiro.quedas.length === 0 && t >= tiro.voo)
+        if (tremeu && tiro.tremor !== undefined && !tremidos.current.has(tiro.id)) {
           tremidos.current.add(tiro.id)
           if (alvo.parentElement !== null) tremer(alvo.parentElement, tiro.tremor.px, tiro.tremor.s)
         }

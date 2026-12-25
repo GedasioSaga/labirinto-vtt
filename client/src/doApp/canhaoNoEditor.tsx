@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useMemo, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { BarraDoCanhao } from '../components/canhao/BarraDoCanhao'
 import { CartaDoTiro } from '../components/canhao/CartaDoTiro'
@@ -6,6 +6,7 @@ import { PalcoDoCanhao } from '../components/canhao/PalcoDoCanhao'
 import * as R from '../components/canhao/rotulosDoCanhao'
 import { useMiraDoCanhao, type PecaNaMao, type TiroPedido } from '../components/canhao/useMiraDoCanhao'
 import { bocaDoCanhao, canhaoLigado, frenteDaPeca, resolverCanhao, soltarTiro, tremorDaQueda } from '../regras/canhao'
+import { pisoDe } from '../lib/pisoDaEntidade'
 import { useCanhaoStore } from '../stores/canhaoStore'
 import { useMapStore } from '../stores/mapStore'
 import type { HostBridge } from '../net/hostBridge'
@@ -32,6 +33,9 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
   const tiros = useCanhaoStore((s) => s.tiros)
   const cartas = useCanhaoStore((s) => s.cartas)
   const grid = useMapStore((s) => s.map.grid)
+  const tokens = useMapStore((s) => s.map.tokens)
+  const pisoAtivo = useMapStore((s) => s.pisoAtivo)
+  const fichas = useMemo(() => tokens.filter((t) => pisoDe(t) === pisoAtivo), [tokens, pisoAtivo])
   const canhaoPego = useMapStore((s) => (pegado === null ? undefined : s.map.props.find((x) => x.id === pegado)?.canhao))
 
   useEffect(() => {
@@ -48,7 +52,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
     const mapId = useMapStore.getState().map.id
     const comum = { id, modelo: canhao.modelo, forma: canhao.forma, voo, area: canhao.area, origem, quedas }
     useCanhaoStore.getState().lancar({ ...comum, inicio: performance.now(), ...(tremor.px > 0 ? { tremor } : {}) })
-    hostBridgeRef.current?.tiroDeCanhao({ ...comum, peca: pegado, mapId, tremor: canhao.tremor })
+    hostBridgeRef.current?.tiroDeCanhao({ ...comum, peca: pegado, mapId, tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo' })
     abrirCartaNaQueda({ tiro: { id, peca: pegado, mapId, origem, quedas }, canhao, titulo: canhao.lado === 'inimigo' ? R.TIRO_INIMIGO : R.TIRO_DO_MESTRE, ultimaQueda: solto.ultimaQueda })
     return solto
   }
@@ -59,7 +63,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
   const naMao = canhaoPego === undefined ? null : resolverCanhao(canhaoPego)
   return (
     <>
-      <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={tiros} grid={grid} miraRef={miraRef} />
+      <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={tiros} grid={grid} miraRef={miraRef} fichas={fichas} />
       {casca !== null &&
         (naMao !== null || cartas.length > 0) &&
         createPortal(

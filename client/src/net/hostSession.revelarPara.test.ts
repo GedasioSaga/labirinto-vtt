@@ -18,7 +18,7 @@ const ficha = (id: string, name: string, x: number, y: number): Token => ({ id, 
 const zona = (points: Region['points']): MapData['concealZones'] => [{ id: 'z', name: 'Emboscada', points, revealed: false }]
 const culto: Region = { id: 'r-culto', tag: 'sala', fillColor: '#333333', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Culto' }, points: quadro(700, 100, 900, 400), som: { fonte: 'pronto:maquina', volume: 1, alcance: 40, texto: 'Vozes do culto' } }
 const canhao = { id: 'p-canhao', src: '', ...BOCA, width: 100, height: 50, rotation: 180, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'muralha', lado: 'inimigo', quem: 'mestre' } } as Prop // só o que a sessão lê
-const tiro: TiroDoMestre = { id: 'tiro', peca: 'p-canhao', mapId: 'm-cima', modelo: 'muralha', forma: 'reta', voo: 0.8, area: 0.5, tremor: 2, origem: BOCA, quedas: [{ x: 250, y: 250 }] }
+const tiro: TiroDoMestre = { id: 'tiro', peca: 'p-canhao', mapId: 'm-cima', modelo: 'muralha', forma: 'reta', voo: 0.8, area: 0.5, tremor: 2, inimigo: true, origem: BOCA, quedas: [{ x: 250, y: 250 }] }
 
 /** A cena das duas, com a porta do Culto aberta ou fechada, e o andar de baixo com o Zeca noutra zona de mesmo id. */
 function mundo(portaAberta: boolean): HostWorld {

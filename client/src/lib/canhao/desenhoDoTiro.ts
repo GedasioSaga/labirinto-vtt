@@ -4,7 +4,7 @@
  * e para o aviso do canhão inimigo, creme para o anel que fecha. Puro sobre o contexto: quem chama é
  * `components/canhao/PalcoDoCanhao.tsx`, que dá a câmera (a mesma `data-camera` do canvas do mapa) e o relógio.
  */
-import { atrasoDaBala, espalhamento, type CanhaoResolvido, type FormaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
+import { atrasoDaBala, espalhamento, type CanhaoResolvido, type FichaNoChao, type FormaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
 import type { ModeloDoCanhao } from '../../types/mapa/objetos'
 
 const LATAO = '#f3ba66'
@@ -24,6 +24,10 @@ const NUVEM_DA_BOCA_S = 0.9
 const RASTRO = { passos: 5, s: 0.03 } as const
 /** A fumaça da queda some até aqui, em s; a cratera fica inteira até `CRATERA_FICA_S` e apaga no resto da queda. */
 const FUMACA_DA_QUEDA_S = 1.6
+/** A fumaça passa da área isto, e abre em cima da ficha neste tempo, até esta força. */
+const FUMACA_ABRE_CASAS = 1.5
+const CLAREIRA_ABRE_S = 0.25
+const CLAREIRA_FORCA = 0.9
 const CRATERA_FICA_S = 1.8
 /** O que fica no chão depois da queda: a fumaça (2,4 s) ou o fogo do jato (6 s). */
 const FUMACA_NO_CHAO_S = 2.4
@@ -50,6 +54,8 @@ export interface TiroNaTela {
   readonly area: number
   readonly quedas: readonly Ponto[]
   readonly origem?: Ponto
+  /** O tiro do canhão inimigo, na tela da jogadora: o círculo de onde cai e a frase. */
+  readonly aviso?: true
   readonly faixa?: ReadonlyArray<readonly [Ponto, Ponto]>
   readonly tremor?: { readonly px: number; readonly s: number }
   /** `performance.now()` de quando a bala saiu (no mestre) ou chegou (na jogadora). */
@@ -280,11 +286,11 @@ const raioDoAviso = (tiro: TiroNaTela, k: number) => Math.max(14, Math.max(tiro.
 
 /**
  * A área da queda na tela da jogadora (`efeitos.js:163-180`): o círculo vermelho no chão desde o primeiro quadro, com os
- * cantos de alvo, e o vermelho de dentro que enche do meio até a borda na hora da queda. Só com a faixa (o canhão que
- * ela não manda) e só nas quedas que vieram: a queda fora da luz dela não viaja (`net/canhaoNoHost.ts`).
+ * cantos de alvo, e o vermelho de dentro que enche do meio até a borda na hora da queda. Só com `aviso` (o canhão
+ * inimigo, reto ou em arco) e só nas quedas que vieram: a queda fora da luz dela não viaja (`net/canhaoNoHost.ts`).
  */
 function desenharAreaDaQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number): void {
-  if (tiro.faixa === undefined) return
+  if (tiro.aviso !== true) return
   const r = raioDoAviso(tiro, grid * cam.escala)
   c.save()
   tiro.quedas.forEach((q, i) => {
@@ -335,7 +341,7 @@ function desenharAreaDaQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: Tir
  * cair. Sem queda na luz dela, vai na ponta da faixa mais perto da queda.
  */
 function desenharAvisoDeCorrer(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number, aviso: string | undefined): void {
-  if (aviso === undefined || tiro.faixa === undefined || t >= tiro.voo) return
+  if (aviso === undefined || tiro.aviso !== true || t >= tiro.voo) return
   const k = grid * cam.escala
   const q = tiro.quedas[0]
   if (q !== undefined) {
@@ -344,7 +350,7 @@ function desenharAvisoDeCorrer(c: CanvasRenderingContext2D, cam: Camera, tiro: T
     placaDoAviso(c, aviso, p.x, p.y - r - 4, p.y + r + 4)
     return
   }
-  if (tiro.faixa.length === 0) return
+  if (tiro.faixa === undefined || tiro.faixa.length === 0) return
   const fim = naTela(cam, tiro.faixa[tiro.faixa.length - 1][1])
   const meia = Math.max(tiro.area, 0.5) * 0.8 * k
   placaDoAviso(c, aviso, fim.x, fim.y - meia - 4, fim.y + meia + 4)
@@ -625,22 +631,57 @@ function desenharQueda(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTel
 }
 
 /**
- * Um tiro inteiro no instante `t` (s desde o início). Devolve quantas quedas já aconteceram. `aviso` é a frase que a
- * jogadora lê presa no círculo da queda do canhão inimigo (só sai com `tiro.faixa`, até a queda).
+ * O palco fica por cima do mapa: passado o clarão, a cratera e a fumaça são apagadas em cima de cada ficha, com a beira
+ * macia. Quem levou o tiro continua à vista.
  */
-export function desenharTiro(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number, aviso?: string): number {
+function abrirEmVoltaDasFichas(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, fichas: readonly FichaNoChao[], grid: number, t: number): void {
+  const perto = (Math.max(tiro.area, 1) * 1.2 + FUMACA_ABRE_CASAS) * grid
+  const caidas = tiro.quedas.flatMap((q, i) => {
+    const s = t - atrasoDaBala(tiro.forma, i) - tiro.voo
+    return s > CLARAO_DA_QUEDA_S && s < duracaoDaQueda(tiro.forma) ? [{ q, forca: Math.min((s - CLARAO_DA_QUEDA_S) / CLAREIRA_ABRE_S, 1) * CLAREIRA_FORCA }] : []
+  })
+  if (caidas.length === 0) return
+  c.save()
+  c.globalCompositeOperation = 'destination-out'
+  for (const f of fichas) {
+    const meia = ((f.size ?? 1) * grid) / 2
+    const forca = Math.max(0, ...caidas.map(({ q, forca }) => (Math.hypot(f.x - q.x, f.y - q.y) <= perto + meia ? forca : 0)))
+    if (forca === 0) continue
+    const p = naTela(cam, f)
+    const r = meia * cam.escala * 1.25
+    const furo = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r)
+    furo.addColorStop(0, `rgba(0, 0, 0, ${forca})`)
+    furo.addColorStop(0.75, `rgba(0, 0, 0, ${forca})`)
+    furo.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    c.fillStyle = furo
+    c.beginPath()
+    c.arc(p.x, p.y, r, 0, Math.PI * 2)
+    c.fill()
+  }
+  c.restore()
+}
+
+/**
+ * Um tiro inteiro no instante `t` (s desde o início). Devolve quantas quedas já aconteceram. `aviso` é a frase que a
+ * jogadora lê presa no círculo da queda do canhão inimigo (só sai com `tiro.aviso`, até a queda). A fumaça
+ * abre em cima das `fichas`.
+ */
+export function desenharTiro(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number, aviso?: string, fichas: readonly FichaNoChao[] = []): number {
   desenharFaixa(c, cam, tiro, grid, t)
   desenharAreaDaQueda(c, cam, tiro, grid, t)
   desenharBoca(c, cam, tiro, grid, t)
   let caidas = 0
   tiro.quedas.forEach((q, i) => {
     const local = t - atrasoDaBala(tiro.forma, i)
-    if (local < 0) return
-    if (local < tiro.voo) desenharVoo(c, cam, tiro, q, local / tiro.voo, grid)
-    else {
-      caidas += 1
-      if (local - tiro.voo < duracaoDaQueda(tiro.forma)) desenharQueda(c, cam, tiro, q, i, local - tiro.voo, grid)
-    }
+    if (local < tiro.voo) return
+    caidas += 1
+    if (local - tiro.voo < duracaoDaQueda(tiro.forma)) desenharQueda(c, cam, tiro, q, i, local - tiro.voo, grid)
+  })
+  if (caidas > 0) abrirEmVoltaDasFichas(c, cam, tiro, fichas, grid, t)
+  // As balas no ar depois: a que passa por cima de uma ficha não some nela.
+  tiro.quedas.forEach((q, i) => {
+    const local = t - atrasoDaBala(tiro.forma, i)
+    if (local >= 0 && local < tiro.voo) desenharVoo(c, cam, tiro, q, local / tiro.voo, grid)
   })
   // A placa por último: a bala que passa não tapa a frase.
   desenharAvisoDeCorrer(c, cam, tiro, grid, t, aviso)

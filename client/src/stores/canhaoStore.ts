@@ -60,6 +60,9 @@ interface EstadoDoCanhao {
   fecharCarta: (id: string) => void
 }
 
+/** A carta que ainda espera o mestre. A decidida, e a do tiro que não pegou ninguém, fecham na mira ou no tiro seguinte. */
+const esperaOMestre = (c: CartaDoTiro): boolean => c.estado === 'pendente' && c.atingidos.length > 0
+
 export const useCanhaoStore = create<EstadoDoCanhao>((set) => ({
   pegado: null,
   pegadoEm: 0,
@@ -68,9 +71,9 @@ export const useCanhaoStore = create<EstadoDoCanhao>((set) => ({
   quemUsa: [],
   mudouQuemUsa: (quem) => set({ quemUsa: quem }),
   tirar: () => undefined,
-  pegar: (id) => set((s) => (s.quemUsa.some((q) => q.peca === id) ? s : { pegado: id, pegadoEm: performance.now() })),
+  pegar: (id) => set((s) => (s.quemUsa.some((q) => q.peca === id) ? s : { pegado: id, pegadoEm: performance.now(), cartas: s.cartas.filter(esperaOMestre) })),
   largar: () => set({ pegado: null }),
-  lancar: (tiro) => set((s) => ({ tiros: [...s.tiros, tiro].slice(-TIROS_MAX) })),
+  lancar: (tiro) => set((s) => ({ tiros: [...s.tiros, tiro].slice(-TIROS_MAX), cartas: s.cartas.filter(esperaOMestre) })),
   abrirCarta: (carta) => set((s) => ({ cartas: [carta, ...s.cartas.filter((c) => c.id !== carta.id)].filter((c, i) => i < CARTAS_MAX || c.estado === 'pendente') })),
   marcarCarta: (id, estado, tirada = []) => set((s) => ({ cartas: s.cartas.map((c) => (c.id === id ? { ...c, estado, tirada } : c)) })),
   fecharCarta: (id) => set((s) => ({ cartas: s.cartas.filter((c) => c.id !== id) })),

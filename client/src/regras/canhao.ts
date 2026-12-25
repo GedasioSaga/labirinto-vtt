@@ -252,6 +252,17 @@ export function atrasoDaBala(forma: FormaDoTiro, i: number): number {
   return 0
 }
 
+/** O pavio do canhão inimigo, em s: a bala demora isto a mais, e quem está embaixo do círculo vê, entende e corre. */
+const PAVIO_DO_TIRO_RETO_S = 0.8
+const PAVIO_MINIMO_S = 0.35
+const PAVIO_POR_CASA_S = 0.35
+const AREA_SEM_PAVIO_A_MAIS = 2.1
+
+export function pavioDoInimigo(c: Pick<CanhaoResolvido, 'lado' | 'forma' | 'area'>): number {
+  if (c.lado !== 'inimigo') return 0
+  return c.forma === 'arco' ? PAVIO_MINIMO_S + Math.max(0, c.area - AREA_SEM_PAVIO_A_MAIS) * PAVIO_POR_CASA_S : PAVIO_DO_TIRO_RETO_S
+}
+
 export interface TiroSolto {
   readonly quedas: Ponto[]
   readonly voo: number
@@ -264,7 +275,7 @@ export interface TiroSolto {
 /** O gatilho, igual para o mestre e para a jogadora: onde as balas caem e quanto o canhão espera. */
 export function soltarTiro(c: CanhaoResolvido, origem: Ponto, mira: Pick<MiraNoMapa, 'ponto' | 'casas'>, firmeza: number, sorte: () => number, grid: number): TiroSolto {
   const quedas = quedasDoTiro(c, origem, { ...mira, recusa: null }, firmeza, sorte, grid)
-  const voo = tempoDeVoo(c, mira.casas)
+  const voo = tempoDeVoo(c, mira.casas) + pavioDoInimigo(c)
   const ultimaQueda = voo + atrasoDaBala(c.forma, quedas.length - 1)
   return { quedas, voo, ultimaQueda, espera: Math.max(FOLEGO_DO_CANHAO_S, ultimaQueda) }
 }
