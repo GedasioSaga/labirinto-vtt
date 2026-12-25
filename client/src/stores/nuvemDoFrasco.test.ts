@@ -24,7 +24,7 @@ const ATRIBUTOS = { forca: 10, agilidade: 10, percepcao: 10, resistencia: 10, in
 /** Uma luta de dois, com um frasco de gás na mochila de quem joga, num mapa de verdade. */
 function mesaComOFrasco() {
   const item = frascoDaMistura(misturar([{ id: 'liana', gesto: porDentroDe('liana')?.gesto ?? 'moer' }, { id: 'agua', gesto: 'ferver' }]), 'boa', null)
-  const vaga = { id: 'frasco', itemId: item.id, nome: item.nome, descricao: item.descricao, imagem: null, quantidade: 2, efeito: item.efeito }
+  const vaga = { id: 'frasco', itemId: item.id, nome: item.nome, descricao: item.descricao, quantidade: 2, efeito: item.efeito }
   const quemJoga = { ...ficha('Quem joga', ATRIBUTOS, { hp: 500, sp: 50, escudo: 0 }, {}), mochila: [vaga] }
   const base = criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadoresDe([{ ficha: quemJoga, lado: 'a' }, { ficha: ficha('Alvo', ATRIBUTOS, { hp: 500, sp: 50, escudo: 0 }, {}), lado: 'b' }]))
   const tokens = base.tokens()
