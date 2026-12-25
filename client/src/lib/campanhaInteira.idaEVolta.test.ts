@@ -27,6 +27,12 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AutomacaoDoAcionavel, CarriedItem, EfeitoDaAutomacao, MapData, Token } from '../types/map'
 import { filterMapForPlayer } from './fogFilter'
 import { novoDesafio } from './desafios'
+import { alternarPreparoNestePc, preparoLigado } from './preparo/chave'
+import { verbeteNovo } from './preparo/enciclopedia'
+import { alternarPasso, comCaixa, comCaixaMudada, comSeta, fluxoDaSessao, noJogo } from './preparo/fluxo'
+import type { CaixaDoFluxo, Fluxo } from './preparo/tipos'
+import { andarNoHistorico, mudarFluxo } from '../preludio/estado/fluxo'
+import { usePreludio } from '../preludio/estado/preludio'
 import { frascoDoPreparo } from '../regras/alquimia/preparo'
 import type { AlquimiaDoGrupo } from '../regras/alquimia/grupo'
 import { receitaPeloId } from '../regras/alquimia/tabela'
@@ -1139,6 +1145,43 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const pacote = JSON.stringify(recorte)
     for (const segredo of ['automacao', idDoRelogio, 'agua_coletor', 'gas_vapor', 'desligado', 'puxada']) expect(pacote, `o recorte não leva ${segredo}`).not.toContain(segredo)
     expect(hasUnsavedWork()).toBe(false)
+  })
+
+  it('o fluxo da sessão (caixas ligadas a mapa e a verbete, setas escritas, o caminho do grupo) grava pelo Prelúdio, fecha, reabre igual e desfaz passo a passo (25/12/2026)', async () => {
+    esvaziarAMemoria()
+    // O Prelúdio nasce desligado no computador: aqui o mestre já o ligou.
+    if (!preparoLigado()) alternarPreparoNestePc()
+    const loja = usePreludio.getState
+    await loja().carregar()
+    const sessao = verbeteNovo('sessao', 'Sessão do cais', { campanhas: [] })
+    await loja().criarVerbete(sessao)
+    const fluxo = (): Fluxo => fluxoDaSessao(loja().verbetes.get(sessao.id) ?? sessao)
+    const caixas: CaixaDoFluxo[] = [
+      { id: 'cx_cais', tipo: 'cena', texto: 'O cais', x: 0, y: 0, cena: { chave: 'map_cais', sceneId: 's_cais', pinoId: 'pino_1' } },
+      { id: 'cx_confiam', tipo: 'escolha', texto: 'Confiam?', x: 0, y: 180 },
+      { id: 'cx_carta', tipo: 'pista', texto: '', x: 130, y: 360, verbetes: ['vb_carta'] },
+    ]
+    for (const caixa of caixas) mudarFluxo(sessao.id, (atual) => comCaixa(atual, caixa))
+    mudarFluxo(sessao.id, (atual) => comSeta(comSeta(atual, 'cx_cais', 'cx_confiam'), 'cx_confiam', 'cx_carta', 'se fugirem'))
+    for (const letra of ['O', 'O p', 'O porto']) mudarFluxo(sessao.id, (atual) => comCaixaMudada(atual, 'cx_cais', { texto: letra }), 'nome:cx_cais')
+    for (const id of ['cx_cais', 'cx_confiam']) mudarFluxo(sessao.id, (atual) => alternarPasso(atual, id))
+    const pronto = fluxo()
+    expect(await loja().salvarPendentes()).toBe(true)
+    await loja().fechar()
+    await loja().carregar()
+    expect(fluxo(), 'o fluxo volta do disco igual').toEqual(pronto)
+    expect(noJogo(fluxo()).seguintes.map(({ caixa, seta }) => [caixa.id, seta?.rotulo]), 'reaberto, ele ainda sabe o que vem agora').toEqual([['cx_carta', 'se fugirem']])
+    expect(andarNoHistorico(sessao.id, 'antes'), 'o que veio do disco não tem o que desfazer').toBe(false)
+    // As letras do nome voltam de uma vez; o refazer as traz de novo.
+    mudarFluxo(sessao.id, (atual) => comCaixaMudada(atual, 'cx_confiam', { texto: 'C' }), 'nome:cx_confiam')
+    mudarFluxo(sessao.id, (atual) => comCaixaMudada(atual, 'cx_confiam', { texto: 'Confiam nele?' }), 'nome:cx_confiam')
+    const mudado = fluxo()
+    expect(andarNoHistorico(sessao.id, 'antes')).toBe(true)
+    expect(fluxo()).toEqual(pronto)
+    expect(andarNoHistorico(sessao.id, 'depois')).toBe(true)
+    expect(fluxo()).toEqual(mudado)
+    await loja().fechar()
+    if (preparoLigado()) alternarPreparoNestePc()
   })
 
   it('o ralo que suga o gás (alcance, gás escolhido, ligado pela ficha, o evento na válvula) grava no formato 7, reabre igual e a jogadora não recebe o gás sugado (ralo, R6)', async () => {

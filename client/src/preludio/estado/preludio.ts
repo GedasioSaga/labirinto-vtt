@@ -59,7 +59,7 @@ export type Lugar =
   /** A Teia: a parede de quem conhece quem. */
   | { readonly secao: 'teia' }
 
-export type AbaDaSessao = 'roteiro' | 'quadro'
+export type AbaDaSessao = 'roteiro' | 'quadro' | 'fluxo'
 
 /** O caminho de volta de uma página aberta a partir do quadro. */
 export interface Volta {
@@ -623,7 +623,7 @@ export function mesmoLugar(a: Lugar, b: Lugar): boolean {
 
 /**
  * Um nível acima, como na trilha do topo: a página vai à lista dela, a lista
- * ao Início, e o Quadro da sessão ao Roteiro dela. `null` no Início.
+ * ao Início, e o Quadro ou o Fluxo da sessão ao Roteiro dela. `null` no Início.
  */
 export function lugarDeCima(lugar: Lugar): Lugar | null {
   switch (lugar.secao) {
@@ -635,7 +635,7 @@ export function lugarDeCima(lugar: Lugar): Lugar | null {
       return lugar.paginaId === null ? INICIO : { secao: 'escrita', paginaId: null }
     case 'sessoes':
       if (lugar.sessaoId === null) return INICIO
-      return lugar.aba === 'quadro' ? { secao: 'sessoes', sessaoId: lugar.sessaoId, aba: 'roteiro' } : { secao: 'sessoes', sessaoId: null }
+      return lugar.aba === 'quadro' || lugar.aba === 'fluxo' ? { secao: 'sessoes', sessaoId: lugar.sessaoId, aba: 'roteiro' } : { secao: 'sessoes', sessaoId: null }
     case 'quadros':
       return lugar.quadroId === null ? INICIO : { secao: 'quadros', quadroId: null }
     case 'campanhas':

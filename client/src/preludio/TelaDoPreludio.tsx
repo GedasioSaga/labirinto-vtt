@@ -74,7 +74,7 @@ function rotuloDe(lugar: Lugar, tituloDe: NomeDe, nomeDoQuadro: NomeDe): string 
       return lugar.paginaId === null ? 'Escrita' : (tituloDe(lugar.paginaId) || 'Sem nome')
     case 'sessoes':
       if (lugar.sessaoId === null) return 'Sessões'
-      return lugar.aba === 'quadro' ? 'Quadro' : (tituloDe(lugar.sessaoId) || 'Sessão sem nome')
+      return lugar.aba === 'quadro' ? 'Quadro' : lugar.aba === 'fluxo' ? 'Fluxo' : (tituloDe(lugar.sessaoId) || 'Sessão sem nome')
     case 'quadros': {
       if (lugar.quadroId === null) return 'Quadros'
       // A lista dos quadros ainda não lida diz só "Quadro"; o quadro sem nome se diz assim.

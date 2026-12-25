@@ -23,6 +23,12 @@ Se ele pede o que já existe, o defeito é estar escondido ou não parecer o que
 - Durante o jogo, marcar por onde o grupo passou: o caminho fica aceso, e o que não aconteceu, apagado. O roteiro da sessão mostra a próxima caixa.
 - O que foi jogado vira evento na linha do tempo com um clique.
 
+**Onde ele mora (DECISÃO DO CLAUDE, 25/12/2026): tela própria, na terceira aba da sessão, e não um modo do quadro.**
+
+1. Quem nunca viu encontra cinco caixas com nome, e não quinze ferramentas de desenho: a folha vazia é uma caixa para clicar.
+2. O programa precisa ler o fluxo (o caminho aceso, a próxima caixa no Livro do mestre) sem abrir o quadro nem carregar o tldraw na janela do mapa.
+3. A folha usa a mesma base de gestos da Teia (`preludio/parede/controleDaVista.ts`), que já segura 200 peças e 300 fios em 60 quadros por segundo.
+
 ## 3. Teia de personagens
 
 - Página **Teia**: todos os personagens, facções e lugares como retratos ligados por linhas, montada sozinha a partir das ligações que já existem. Cor e traço pelo tipo; a secreta, tracejada.

@@ -257,10 +257,45 @@ export const ACONTECIMENTO = objeto({
   texto: texto(),
 })
 
+// ─── O fluxo da sessão (25/12/2026) ─────────────────────────────────────────
+
+/** Uma caixa do fluxo: o que pode acontecer. O nome do mapa e do verbete ligados não se copia: vem deles na hora. */
+export const CAIXA_DO_FLUXO = objeto({
+  id: texto(),
+  tipo: umDe('cena', 'escolha', 'encontro', 'pista', 'fim'),
+  /** O que acontece ali; vazio = vale o nome do que está ligado. */
+  texto: texto(),
+  /** O meio da caixa na folha. */
+  x: numero(),
+  y: numero(),
+  /** Cena e encontro: onde se joga. */
+  cena: opcional(LIGA_CENA),
+  /** Pista: o verbete que ela revela. Encontro: quem está nele. */
+  verbetes: opcional(lista(texto())),
+})
+
+export const SETA_DO_FLUXO = objeto({
+  id: texto(),
+  de: texto(),
+  para: texto(),
+  /** "se confiarem no capitão"; vazio = segue direto. */
+  rotulo: texto(),
+})
+
+/** O FLUXOGRAMA DA SESSÃO: é do mestre, e nada dele vai à mesa nem ao jogador. */
+export const FLUXO = objeto({
+  caixas: lista(CAIXA_DO_FLUXO),
+  setas: lista(SETA_DO_FLUXO),
+  /** As caixas por onde o grupo passou, na ordem. */
+  caminho: lista(texto()),
+})
+
 /** O que só a sessão tem: o roteiro é o texto das seções dela, como na página. */
 export const DADOS_DA_SESSAO = objeto({
   revelarHoje: lista(PARA_REVELAR),
   aconteceu: lista(ACONTECIMENTO),
+  /** O fluxograma (25/12/2026). Ausente = sem fluxo. Campo opcional novo: o formato fica. */
+  fluxo: opcional(FLUXO),
 })
 
 export const VERBETE = objeto({
@@ -543,6 +578,9 @@ export type Evento = Valor<typeof EVENTO>
 export type Tempo = Valor<typeof TEMPO>
 export type Quadro = Valor<typeof QUADRO>
 export type Atlas = Valor<typeof ATLAS>
+export type CaixaDoFluxo = Valor<typeof CAIXA_DO_FLUXO>
+export type SetaDoFluxo = Valor<typeof SETA_DO_FLUXO>
+export type Fluxo = Valor<typeof FLUXO>
 export type AlvoDaRevelacao = Valor<typeof ALVO_DA_REVELACAO>
 export type Revelacao = Valor<typeof REVELACAO>
 export type Revelado = Valor<typeof REVELADO>

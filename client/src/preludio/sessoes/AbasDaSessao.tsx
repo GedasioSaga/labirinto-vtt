@@ -3,23 +3,31 @@ import { usePreludio, type AbaDaSessao } from '../estado/preludio'
 import { focoFicaFora, guardarFocoFora } from '../quadro/quadroAtivo'
 
 /**
- * AS ABAS DA SESSÃO (fatia F3b): Roteiro e Quadro. A fileira é uma parada só do
+ * AS ABAS DA SESSÃO (fatia F3b): Roteiro, Quadro e Fluxo. A fileira é uma parada só do
  * Tab; as setas, Home e End trocam de aba na hora (sem animação: é ação de
  * teclado), e o foco fica na aba nova mesmo com o quadro abrindo por baixo.
- * Ficam no mesmo lugar nas duas: no topo da página do roteiro e no começo da
- * barra do quadro.
+ * Ficam no mesmo lugar nas três: no topo da página do roteiro e no começo da
+ * barra do quadro e do fluxo. No palco largo (`largo`) o roteiro e o quadro já
+ * estão lado a lado: são duas abas, no começo da faixa da sessão.
  */
 
 const ABAS: readonly { readonly id: AbaDaSessao; readonly rotulo: string }[] = [
   { id: 'roteiro', rotulo: 'Roteiro' },
   { id: 'quadro', rotulo: 'Quadro' },
+  { id: 'fluxo', rotulo: 'Fluxo' },
+]
+const ABAS_NO_LARGO: typeof ABAS = [
+  { id: 'roteiro', rotulo: 'Roteiro e quadro' },
+  { id: 'fluxo', rotulo: 'Fluxo' },
 ]
 
 export const ID_DO_PAINEL_DA_SESSAO = 'pr-painel-da-sessao'
 
 export const idDaAba = (aba: AbaDaSessao) => `pr-aba-da-sessao-${aba}`
 
-export function AbasDaSessao({ sessaoId, aba }: { sessaoId: string; aba: AbaDaSessao }) {
+export function AbasDaSessao({ sessaoId, aba: abaDeAgora, largo = false }: { sessaoId: string; aba: AbaDaSessao; largo?: boolean }) {
+  const abas = largo ? ABAS_NO_LARGO : ABAS
+  const aba = largo && abaDeAgora === 'quadro' ? 'roteiro' : abaDeAgora
   const ir = usePreludio((estado) => estado.ir)
   const ativa = useRef<HTMLButtonElement>(null)
 
@@ -35,9 +43,9 @@ export function AbasDaSessao({ sessaoId, aba }: { sessaoId: string; aba: AbaDaSe
   }
 
   const aoTeclar = (evento: KeyboardEvent<HTMLButtonElement>) => {
-    const atual = ABAS.findIndex((cada) => cada.id === aba)
+    const atual = abas.findIndex((cada) => cada.id === aba)
     const destino =
-      evento.key === 'ArrowRight' ? ABAS[(atual + 1) % ABAS.length] : evento.key === 'ArrowLeft' ? ABAS[(atual - 1 + ABAS.length) % ABAS.length] : evento.key === 'Home' ? ABAS[0] : evento.key === 'End' ? ABAS[ABAS.length - 1] : undefined
+      evento.key === 'ArrowRight' ? abas[(atual + 1) % abas.length] : evento.key === 'ArrowLeft' ? abas[(atual - 1 + abas.length) % abas.length] : evento.key === 'Home' ? abas[0] : evento.key === 'End' ? abas[abas.length - 1] : undefined
     if (destino === undefined) return
     evento.preventDefault()
     if (destino.id === aba) return
@@ -47,7 +55,7 @@ export function AbasDaSessao({ sessaoId, aba }: { sessaoId: string; aba: AbaDaSe
 
   return (
     <div className="pr-abas" role="tablist" aria-label="Partes da sessão">
-      {ABAS.map((cada) => {
+      {abas.map((cada) => {
         const selecionada = cada.id === aba
         return (
           <button

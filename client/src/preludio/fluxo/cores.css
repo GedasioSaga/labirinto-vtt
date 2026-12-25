@@ -1,0 +1,6 @@
+/* A cor de cada tipo de caixa, uma só para a folha, o lado dela e o Livro do mestre. */
+.fx-tipo--cena { --fx-cor: #86b3d9; }
+.fx-tipo--escolha { --fx-cor: #d493a8; }
+.fx-tipo--encontro { --fx-cor: #e07a68; }
+.fx-tipo--pista { --fx-cor: #7fb58a; }
+.fx-tipo--fim { --fx-cor: #b8ab91; }

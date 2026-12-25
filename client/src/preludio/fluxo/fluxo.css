@@ -1,0 +1,189 @@
+/*
+ * O FLUXO DA SESSÃO (25/12/2026): uma folha com caixas ligadas por setas. A
+ * forma diz o tipo antes da cor: cena é retângulo, escolha tem pontas, encontro
+ * tem os cantos cortados, pista é papel dobrado e fim é redondo. O latão é só
+ * do caminho: por onde o grupo passou.
+ *
+ * Camadas: setas (0), nomes das setas (1), caixas (2), a que se arrasta (3) e o
+ * que flutua (5 em diante).
+ */
+.fx {
+  --fx-folha: #171c22;
+  --fx-folha-luz: #1f262e;
+  --fx-traco: #7f7a6c;
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+}
+.fx-tipo--cena { --fx-forma: none; --fx-raio: 9px; }
+.fx-tipo--escolha { --fx-forma: polygon(15px 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 15px 100%, 0 50%); --fx-raio: 0; }
+.fx-tipo--encontro { --fx-forma: polygon(11px 0, calc(100% - 11px) 0, 100% 11px, 100% calc(100% - 11px), calc(100% - 11px) 100%, 11px 100%, 0 calc(100% - 11px), 0 11px); --fx-raio: 0; }
+.fx-tipo--pista { --fx-forma: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); --fx-raio: 0; }
+.fx-tipo--fim { --fx-forma: none; --fx-raio: 44px; }
+.fx-icone { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ------------------------------------------------------------------ a barra */
+.fx-barra { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: var(--lb-space-2) var(--lb-space-3); min-height: 44px; padding: var(--lb-space-1) var(--lb-space-3); border-bottom: 1px solid var(--lb-gr-filete); background: var(--lb-gr-papel-alto); }
+.fx-barra__conta { flex: 1; min-width: 0; margin: 0; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); font-variant-numeric: tabular-nums; }
+.fx-barra__acoes { display: flex; align-items: center; gap: var(--lb-space-1); }
+.fx .gr-bt--ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.fx-aviso { margin: var(--lb-space-2) var(--lb-space-3) 0; }
+
+.fx-corpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+.fx-corpo--vazio { grid-template-columns: minmax(0, 1fr); }
+.fx-palco { position: relative; min-width: 0; min-height: 0; }
+
+/* ------------------------------------------------------------------ a folha */
+.fx-folha { position: absolute; inset: 0; overflow: clip; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: radial-gradient(120% 90% at 50% 34%, var(--fx-folha-luz), var(--fx-folha) 78%); }
+.fx-folha[data-gesto='folha'] { cursor: grabbing; }
+.fx-folha[data-gesto='puxar'], .fx-folha[data-ligando] { cursor: crosshair; }
+.fx-folha[data-na-seta] { cursor: pointer; }
+.fx-folha [data-por-cima] { cursor: auto; user-select: text; -webkit-user-select: text; }
+.fx-mundo { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.fx-folha[data-gesto='folha'] .fx-mundo { will-change: transform; }
+
+/* ------------------------------------------------------------------ as setas */
+.fx-setas { position: absolute; left: 0; top: 0; z-index: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.fx-seta { fill: none; stroke: var(--fx-traco); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fx-seta--quente { stroke: var(--lb-color-parchment); stroke-width: 2.6; }
+.fx-seta.e-seguinte { stroke: var(--lb-color-brass-bright); stroke-width: 2.2; stroke-dasharray: 7 7; }
+.fx-seta.e-acesa { stroke: var(--lb-color-brass-bright); stroke-width: 4; }
+.fx-seta.e-apagada { opacity: 0.34; }
+.fx-seta.e-aberta { stroke: var(--lb-color-parchment); stroke-width: 3.4; opacity: 1; }
+.fx-puxado { fill: none; stroke: var(--lb-color-brass-bright); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 2 7; }
+.fx-rotulo { position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: 190px; cursor: pointer; }
+.fx-rotulo > span {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; padding: 2px 9px; border-radius: 12px;
+  background: var(--fx-folha-luz); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fx-traco) 70%, transparent);
+  color: var(--lb-color-parchment); font: 500 var(--fx-letra-da-seta, 13px)/1.25 var(--lb-font-sans); text-align: center; overflow-wrap: anywhere;
+}
+.fx-rotulo.e-acesa > span { background: #3b2f18; box-shadow: inset 0 0 0 1px var(--lb-color-brass); color: var(--lb-color-brass-bright); }
+.fx-rotulo.e-apagada > span { color: var(--lb-color-parchment-faint); }
+.fx-rotulo.e-aberta > span { box-shadow: inset 0 0 0 1.5px var(--lb-color-parchment); }
+
+/* ------------------------------------------------------------------ as caixas */
+.fx-caixa { position: absolute; left: -108px; top: -44px; z-index: 2; width: 216px; height: 88px; contain: layout style; }
+.fx-caixa__corpo, .fx-vazio__caixa {
+  --fx-borda: color-mix(in srgb, var(--fx-cor) 52%, #2a2f36);
+  --fx-fundo: #242a31;
+  position: absolute; inset: 0; isolation: isolate; display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 9px 18px 8px; border: 0; background: none; color: var(--lb-color-parchment); text-align: left; cursor: pointer;
+  transition: transform 140ms var(--lb-gr-ease-out);
+}
+/* a forma em duas folhas, uma dentro da outra: a de baixo é a borda */
+:is(.fx-caixa__corpo, .fx-vazio__caixa)::before, :is(.fx-caixa__corpo, .fx-vazio__caixa)::after { content: ''; position: absolute; inset: 0; z-index: -2; border-radius: var(--fx-raio); clip-path: var(--fx-forma); background: var(--fx-borda); }
+:is(.fx-caixa__corpo, .fx-vazio__caixa)::after { inset: var(--fx-grossa, 1.5px); z-index: -1; background: var(--fx-fundo); }
+.fx-tipo--pista > .fx-caixa__corpo::after { background: linear-gradient(225deg, var(--fx-borda) 21px, var(--fx-fundo) 21.5px); }
+.fx-tipo--fim > .fx-caixa__corpo { padding-inline: 30px; }
+.fx-caixa__topo { display: flex; align-items: center; gap: 6px; min-height: 18px; color: var(--fx-cor); }
+.fx-caixa__tipo { font: 500 12px/1 var(--lb-font-sans); }
+.fx-caixa__ligada { margin-left: auto; margin-right: 6px; font: 400 11px/1 var(--lb-font-sans); color: var(--lb-color-parchment-dim); }
+.fx-caixa__ligada--quebrada { color: #f0897f; }
+.fx-caixa__nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font: 500 var(--fx-letra, 15px)/1.28 var(--lb-font-sans); overflow-wrap: anywhere; }
+.fx-caixa__nome--vazio { color: var(--lb-color-parchment-faint); }
+.fx-caixa__corpo:focus { outline: none; }
+.fx-caixa__corpo:focus-visible { outline: 2px solid var(--lb-color-parchment); outline-offset: 4px; border-radius: 12px; }
+.fx-caixa__corpo[aria-pressed='true'] { --fx-borda: var(--lb-color-parchment); --fx-grossa: 2.5px; }
+.fx-caixa:active .fx-caixa__corpo { transform: scale(0.98); }
+.fx-caixa--levada, .fx-caixa--alvo, .fx-caixa--editando { z-index: 3; }
+.fx-caixa--levada { cursor: grabbing; }
+.fx-caixa--levada .fx-caixa__corpo { cursor: grabbing; }
+.fx-caixa--alvo .fx-caixa__corpo { --fx-borda: var(--lb-color-brass-bright); --fx-grossa: 3px; --fx-fundo: #3b2f18; }
+@media (hover: hover) and (pointer: fine) { .fx-caixa:hover .fx-caixa__corpo:not([aria-pressed='true']) { --fx-borda: var(--fx-cor); } }
+
+/* no jogo: o caminho aceso, o que pode vir e o que não aconteceu */
+.fx-caixa:is(.fx-caixa--passou, .fx-caixa--agora) .fx-caixa__corpo { --fx-fundo: #3b2f18; --fx-borda: var(--lb-color-brass); --fx-grossa: 2.5px; }
+.fx-caixa--agora .fx-caixa__corpo { --fx-fundo: #57431c; --fx-borda: var(--lb-color-brass-bright); --fx-grossa: 3.5px; }
+.fx-caixa:is(.fx-caixa--passou, .fx-caixa--agora) .fx-caixa__corpo[aria-pressed='true'] { --fx-borda: var(--lb-color-parchment); }
+.fx-caixa--seguinte .fx-caixa__corpo { --fx-borda: color-mix(in srgb, var(--lb-color-brass-bright) 74%, #2a2f36); }
+.fx-caixa--apagada:not(.fx-caixa--editando) .fx-caixa__corpo { opacity: 0.42; }
+.fx-caixa__passo { position: absolute; left: -10px; top: -10px; min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 12px; background: var(--lb-color-brass-bright); color: #1d1608; box-shadow: 0 0 0 3px var(--fx-folha); font: 600 13px/1 var(--lb-font-sans); font-variant-numeric: tabular-nums; pointer-events: none; }
+
+/* escrever o nome na própria caixa */
+.fx-caixa__campo { position: absolute; left: 14px; right: 14px; top: 28px; height: 52px; padding: 2px 4px; border: 0; border-radius: 5px; outline: 2px solid var(--lb-color-brass); background: #11151a; color: var(--lb-color-parchment); font: 500 15px/1.28 var(--lb-font-sans); resize: none; }
+
+/* a bolinha: um clique cria a próxima, puxar leva a seta */
+.fx-puxar { position: absolute; left: calc(50% - 12px); bottom: -12px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #39414b; color: var(--lb-color-parchment); box-shadow: 0 0 0 3px var(--fx-folha); cursor: crosshair; transition: transform 140ms var(--lb-gr-ease-out), background-color var(--lb-motion-fast) ease; }
+.fx-puxar::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+.fx-puxar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fx-puxar:active { transform: scale(0.94); }
+.fx-caixa:has(.fx-caixa__corpo[aria-pressed='true']) .fx-puxar { background: var(--lb-color-brass-bright); color: #1d1608; }
+@media (hover: hover) and (pointer: fine) { .fx-caixa:hover .fx-puxar { background: var(--lb-color-brass-bright); color: #1d1608; } }
+.fx-folha:is([data-gesto], [data-ligando]) .fx-caixa:not(.fx-caixa--levada) .fx-puxar { visibility: hidden; }
+.fx-fantasma { position: absolute; left: -108px; top: -44px; z-index: 1; width: 216px; height: 88px; display: grid; place-items: center; border: 2px dashed var(--lb-color-brass-bright); border-radius: 9px; background: rgba(59, 47, 24, 0.7); color: var(--lb-color-brass-bright); font: 500 13px/1.2 var(--lb-font-sans); pointer-events: none; }
+.fx :is(.fx-fantasma)[hidden] { display: none; }
+
+/* de longe, só o nome, em letra maior: a caixa encolhe e continua se lendo */
+.fx-folha:is([data-letra='1'], [data-letra='2']) :is(.fx-caixa__tipo, .fx-caixa__ligada) { display: none; }
+.fx-folha[data-letra='1'] .fx-puxar { width: 32px; height: 32px; left: calc(50% - 16px); bottom: -16px; }
+.fx-folha[data-letra='2'] .fx-puxar { display: none; }
+.fx-folha[data-letra='1'] .fx-caixa { --fx-letra: 20px; }
+.fx-folha[data-letra='1'] .fx-rotulo { --fx-letra-da-seta: 18px; }
+.fx-folha[data-letra='2'] .fx-caixa { --fx-letra: 27px; }
+.fx-folha[data-letra='2'] .fx-caixa__topo { display: none; }
+.fx-folha[data-letra='2'] .fx-caixa__corpo { justify-content: center; }
+.fx-folha[data-letra='2'] .fx-rotulo:not(.e-acesa, .e-aberta) { visibility: hidden; }
+.fx-folha[data-letra='2'] .fx-rotulo { --fx-letra-da-seta: 24px; }
+.fx-folha[data-letra='2'] .fx-seta { stroke-width: 3; }
+.fx-folha[data-letra='2'] .fx-seta.e-acesa { stroke-width: 7; }
+/* pelo teclado tudo muda na hora: o movimento é resposta à mão */
+.fx-folha[data-teclado] :is(.fx-caixa__corpo, .fx-puxar) { transition: none; }
+
+/* ------------------------------------------------------------------ o que flutua sobre a folha */
+.fx-recado { position: absolute; left: var(--lb-space-4); top: var(--lb-space-4); z-index: 6; margin: 0; max-width: min(460px, calc(100% - 2 * var(--lb-space-4))); padding: var(--lb-space-2) var(--lb-space-3); border: 1px solid var(--lb-gr-filete-latao); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao-alto); color: var(--lb-color-parchment); font-size: var(--lb-font-size-sm); line-height: 1.4; pointer-events: none; }
+.fx-vista { position: absolute; right: var(--lb-space-4); bottom: var(--lb-space-4); z-index: 6; display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao-alto); }
+
+/* ------------------------------------------------------------------ a folha vazia */
+.fx-vazio { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: var(--lb-space-2); padding: var(--lb-space-6); color: var(--lb-color-parchment); }
+.fx-vazio__titulo { margin: 0; font: 400 var(--lb-font-size-xxl)/1.15 var(--lb-font-display); }
+.fx-vazio__texto { margin: 0 0 var(--lb-space-5); max-width: 56ch; text-align: center; line-height: var(--lb-font-leading-normal); color: var(--lb-color-parchment-dim); }
+.fx-vazio__passos { list-style: none; margin: 0 0 var(--lb-space-4); padding: 0; display: flex; flex-direction: column; gap: var(--lb-space-2); }
+.fx-vazio__passos > li { display: grid; grid-template-columns: 232px minmax(0, 290px); align-items: center; justify-items: center; gap: var(--lb-space-5); }
+.fx-vazio__nota { justify-self: start; font-size: var(--lb-font-size-md); line-height: 1.45; color: var(--lb-color-parchment-dim); }
+.fx-vazio__nota strong { font-weight: 600; color: var(--lb-color-parchment); }
+.fx-vazio__caixa { --fx-borda: var(--lb-color-brass-bright); --fx-grossa: 2px; position: relative; inset: auto; width: 232px; height: 92px; }
+.fx-vazio__caixa .fx-caixa__nome { color: var(--lb-color-parchment-dim); }
+.fx-vazio__caixa:active { transform: scale(0.97); }
+.fx-vazio__caixa:disabled { cursor: default; opacity: 0.6; }
+.fx-vazio__caixa:focus-visible { outline: 2px solid var(--lb-color-parchment); outline-offset: 4px; border-radius: 12px; }
+@media (hover: hover) and (pointer: fine) { .fx-vazio__caixa:hover:not(:disabled) { --fx-fundo: #3b2f18; } }
+.fx-vazio__fio { width: 60px; height: 76px; fill: none; stroke: var(--fx-traco); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fx-vazio__fio circle { fill: var(--fx-folha-luz); stroke: var(--lb-color-brass-bright); }
+.fx-vazio__depois { display: flex; gap: var(--lb-space-4); padding: var(--lb-space-3) var(--lb-space-5); border: 1.5px dashed var(--fx-traco); border-radius: 9px; color: var(--lb-color-parchment-dim); }
+.fx-vazio__depois .fx-icone { width: 22px; height: 22px; }
+
+/* ------------------------------------------------------------------ o lado */
+.fx-lado { min-height: 0; overflow-y: auto; padding: var(--lb-space-4); display: flex; flex-direction: column; gap: var(--lb-space-5); border-left: 1px solid var(--lb-gr-filete-forte); background: var(--lb-gr-papel-alto); }
+.fx-bloco { display: flex; flex-direction: column; align-items: stretch; gap: var(--lb-space-2); }
+.fx-bloco > .gr-bt { align-self: flex-start; }
+.fx-bloco .pr-quieto { margin: 0; }
+.fx-painel__cabeca { display: flex; align-items: center; justify-content: space-between; margin: calc(-1 * var(--lb-space-1)) calc(-1 * var(--lb-space-1)) calc(-1 * var(--lb-space-3)) 0; }
+.fx-painel__cabeca .pr-trilho__titulo { margin: 0; }
+.fx-painel__nome { margin: 0; font: 400 var(--lb-font-size-xl)/1.25 var(--lb-font-display); color: var(--lb-color-parchment); overflow-wrap: anywhere; }
+.fx-acoes { display: flex; flex-wrap: wrap; gap: var(--lb-space-2); }
+.fx-apagar { align-self: flex-start; }
+.fx-paleta, .fx-saidas { list-style: none; margin: 0 calc(-1 * var(--lb-space-2)); padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.fx-paleta__item, .fx-saidas__uma { width: 100%; min-height: 44px; padding: 6px var(--lb-space-2); border: 0; border-radius: var(--lb-radius-sm); background: none; color: var(--lb-color-parchment); font: 500 var(--lb-font-size-md)/1.25 var(--lb-font-sans); text-align: left; cursor: pointer; transition: transform 140ms var(--lb-gr-ease-out), background-color var(--lb-motion-fast) ease; }
+.fx-paleta__item { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; column-gap: var(--lb-space-2); cursor: grab; }
+.fx-paleta__item .fx-icone { grid-row: span 2; width: 20px; height: 20px; justify-self: center; color: var(--fx-cor); }
+.fx-paleta__item small, .fx-saidas__uma small { font-size: var(--lb-font-size-sm); font-weight: 400; color: var(--lb-color-parchment-dim); }
+.fx-paleta__item small { grid-column: 2; }
+.fx-saidas__uma small { display: block; }
+:is(.fx-paleta__item, .fx-saidas__uma):active { transform: scale(0.98); }
+:is(.fx-paleta__item, .fx-saidas__uma, .fx-link):focus-visible { outline: 2px solid var(--lb-color-brass); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { :is(.fx-paleta__item, .fx-saidas__uma):hover { background: var(--lb-gr-cartao); } }
+.fx-tipos { display: flex; gap: var(--lb-space-1); }
+.fx-tipos__um { flex: 1; min-height: 34px; display: grid; place-items: center; padding: 0; border: 1px solid var(--lb-gr-filete); border-radius: var(--lb-radius-sm); background: none; color: var(--lb-color-parchment-dim); cursor: pointer; transition: transform 140ms var(--lb-gr-ease-out), background-color var(--lb-motion-fast) ease; }
+.fx-tipos__um[aria-checked='true'] { border-color: var(--fx-cor); background: color-mix(in srgb, var(--fx-cor) 16%, transparent); color: var(--fx-cor); }
+.fx-tipos__um:active { transform: scale(0.97); }
+.fx-tipos__um:focus-visible { outline: 2px solid var(--lb-color-brass); outline-offset: 1px; }
+.fx-caminho-da-seta { margin: 0 0 var(--lb-space-2); line-height: 1.6; color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; }
+.fx-link { padding: 0; border: 0; background: none; color: var(--lb-color-parchment); font: 500 var(--lb-font-size-md)/1.4 var(--lb-font-sans); text-align: left; text-decoration: underline; text-decoration-color: var(--lb-gr-filete-latao); text-underline-offset: 3px; cursor: pointer; }
+.fx-teclas { margin-top: auto; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.fx-teclas summary { cursor: pointer; }
+.fx-teclas dl { margin: var(--lb-space-2) 0 0; display: flex; flex-direction: column; gap: 5px; }
+.fx-teclas dl > div { display: flex; gap: var(--lb-space-3); }
+.fx-teclas dt { flex: 0 0 84px; color: var(--lb-color-parchment); }
+.fx-teclas dd { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.fx-caixa__corpo, .fx-puxar, .fx-tipos__um, .fx-vazio__caixa, .fx-paleta__item, .fx-saidas__uma) { transition: none; }
+  :is(.fx-caixa:active .fx-caixa__corpo, .fx-puxar:active, .fx-tipos__um:active, .fx-vazio__caixa:active, .fx-paleta__item:active, .fx-saidas__uma:active) { transform: none; }
+}

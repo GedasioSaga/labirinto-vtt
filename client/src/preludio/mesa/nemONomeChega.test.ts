@@ -14,9 +14,10 @@ import { applyItemChange, type ItemChange } from '../../lib/items'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { mapForImageExport } from '../../lib/mapImageExport'
 import { nomesParaFalar } from '../../lib/nomesParaFalar'
+import { TIPOS_DE_CAIXA } from '../../lib/preparo/fluxo'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
 import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, reveladoVazio } from '../../lib/preparo/revelado'
-import type { TipoDeVerbete, Verbete } from '../../lib/preparo/tipos'
+import type { Fluxo, TipoDeVerbete, Verbete } from '../../lib/preparo/tipos'
 import { createHostSession } from '../../net/hostSession'
 import { parsePlayerMessage } from '../../net/protocol'
 import fonteDoLeitorDoJogador from '../../net/protocolo/leitorDoJogador.ts?raw'
@@ -68,6 +69,13 @@ function verbete(tipo: TipoDeVerbete, id: string, titulo: string, conteudo: unkn
   return { ...base, id, titulo, formas: [{ id: 'f', nome: `${titulo}-FORMA`, resumo: `${titulo}-RESUMO`, imagens: [], secoes: [{ id: 's', titulo: `${titulo}-SECAO`, segredo: false, texto: conteudo as never }] }], formaAtivaId: 'f' } // o texto é o JSON do editor, inventado aqui
 }
 
+/** O fluxo da sessão (25/12/2026): uma caixa de cada tipo, com o que cada uma liga, e o que está escrito nas setas. */
+const FLUXO_OCULTO: Fluxo = {
+  caixas: TIPOS_DE_CAIXA.map((tipo) => ({ id: `ISCA-CAIXA-${tipo}`, tipo, texto: `ISCA-FLUXO-${tipo}`, x: 0, y: 0, cena: { chave: 'ISCA-CHAVE', sceneId: 's' }, verbetes: ['vb-pessoa'] })),
+  setas: TIPOS_DE_CAIXA.slice(1).map((tipo) => ({ id: `ISCA-SETA-${tipo}`, de: 'ISCA-CAIXA-cena', para: `ISCA-CAIXA-${tipo}`, rotulo: `ISCA-ROTULO-DA-SETA-${tipo}` })),
+  caminho: ['ISCA-CAIXA-cena', 'ISCA-CAIXA-escolha'],
+}
+
 /** Um oculto de cada tipo de verbete. Tipo novo: o TypeScript pede o dele. */
 const OCULTOS: Readonly<Record<TipoDeVerbete, Verbete>> = {
   personagem: verbete('personagem', 'vb-pessoa', 'ISCA-PESSOA', texto(palavra('ISCA-TEXTO'))),
@@ -75,7 +83,7 @@ const OCULTOS: Readonly<Record<TipoDeVerbete, Verbete>> = {
   item: verbete('item', 'vb-item', 'ISCA-ITEM', texto(palavra('ISCA-TEXTO'))),
   faccao: verbete('faccao', 'vb-grupo', 'ISCA-GRUPO', texto(palavra('ISCA-TEXTO'))),
   pagina: verbete('pagina', 'vb-pagina', 'ISCA-PAGINA', texto(palavra('ISCA-TEXTO'))),
-  sessao: verbete('sessao', 'vb-sessao', 'ISCA-SESSAO', texto(palavra('ISCA-TEXTO'))),
+  sessao: { ...verbete('sessao', 'vb-sessao', 'ISCA-SESSAO', texto(palavra('ISCA-TEXTO'))), sessao: { revelarHoje: [], aconteceu: [{ id: 'ev', texto: 'ISCA-ACONTECEU' }], fluxo: FLUXO_OCULTO } },
 }
 const ocultos = Object.values(OCULTOS)
 /** Revelado a todos, e cita todos os ocultos e um apagado: é ele que prova que a varredura enxerga o que chega. */

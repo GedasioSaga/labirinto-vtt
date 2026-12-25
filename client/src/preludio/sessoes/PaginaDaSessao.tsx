@@ -8,6 +8,7 @@ import { temTexto } from '../roteiro/TextoDoRoteiro'
 import { SecaoDoVerbete } from '../enciclopedia/PaginaDoVerbete'
 import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import { usePreludio, type AbaDaSessao } from '../estado/preludio'
+import { FluxoDaSessao } from '../fluxo/FluxoDaSessao'
 import { AbasDaSessao, ID_DO_PAINEL_DA_SESSAO, idDaAba } from './AbasDaSessao'
 import { LadosDaSessao } from './LadosDaSessao'
 import { MesaDaSessao } from './MesaDaSessao'
@@ -98,7 +99,7 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
   // Sessão recém-criada: o nome já vem selecionado para digitar por cima; as outras abrem no começo.
   // Enquanto a largura não foi medida (`ladoALado === null`) a folha ainda não existe: o efeito espera por ela,
   // senão gastava o `recemCriada` sem achar o nome (a regressão da F4 que a F3c trouxe).
-  const roteiroNaTela = ladoALado === true || aba !== 'quadro'
+  const roteiroNaTela = aba === 'roteiro' || (ladoALado === true && aba === 'quadro')
   useEffect(() => {
     if (ladoALado === null || !roteiroNaTela) return
     const titulo = artigo.current?.querySelector<HTMLInputElement>('.pr-verbete__titulo')
@@ -107,7 +108,7 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
     if (titulo != null && nova && !titulo.readOnly) {
       titulo.focus({ preventScroll: true })
       titulo.select()
-    } else if (aba !== 'quadro') artigo.current?.focus({ preventScroll: true })
+    } else if (aba === 'roteiro') artigo.current?.focus({ preventScroll: true })
     artigo.current?.closest('.pr-sessao__rolagem, .pr-lados__rolagem')?.scrollTo({ top: 0 })
     // Só ao abrir a sessão (e quando o roteiro aparece): trocar de aba depois não rola o roteiro de volta.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,7 +147,7 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
   }
   const abrirPagina = (pagina: Verbete) => (ladoALado === true ? escolherNota(pagina.id) : ir(lugarDoVerbete(pagina, verbetes)))
 
-  // Em abas, a folha é o painel da aba Roteiro; lado a lado, não há abas.
+  // Em abas, a folha é o painel da aba Roteiro; lado a lado, o painel são os dois lados.
   const painel = ladoALado === true ? {} : { id: ID_DO_PAINEL_DA_SESSAO, role: 'tabpanel', 'aria-labelledby': idDaAba('roteiro') }
   const folha = (
     <div className="pr-folha pr-sessao" {...painel}>
@@ -294,11 +295,13 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
 
   return (
     <div ref={casca} className="pr-sessao-casca">
-      <MesaDaSessao sessao={sessao} editavel={editavel} mencionados={mencionados} aoAbrirVerbete={(verbete) => ir(lugarDoVerbete(verbete, verbetes))} />
-      {ladoALado === null ? null : ladoALado ? (
+      <MesaDaSessao sessao={sessao} editavel={editavel} mencionados={mencionados} aoAbrirVerbete={(verbete) => ir(lugarDoVerbete(verbete, verbetes))} abas={ladoALado === true ? <AbasDaSessao sessaoId={sessao.id} aba={aba} largo /> : undefined} />
+      {ladoALado === null ? null : aba === 'fluxo' ? (
+        <FluxoDaSessao key={sessao.id} sessao={sessao} editavel={editavel} abas={ladoALado ? undefined : <AbasDaSessao sessaoId={sessao.id} aba="fluxo" />} />
+      ) : ladoALado ? (
         <LadosDaSessao
           sessaoId={sessao.id}
-          aba={abaPedida ?? 'roteiro'}
+          aba={abaPedida === 'quadro' ? 'quadro' : 'roteiro'}
           alvo={alvo}
           comecaNoQuadro={roteiroVazio && temQuadro}
           roteiro={notas}

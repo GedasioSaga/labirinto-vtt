@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { motivoDaFalhaDeDisco } from '../../lib/foraDoApp'
 import { formaDe } from '../../lib/preparo/enciclopedia'
 import { dadosDaSessao } from '../../lib/preparo/sessoes'
@@ -30,9 +30,11 @@ interface MesaDaSessaoProps {
   /** Os verbetes que o roteiro cita: entram no Revelar hoje com um clique. */
   mencionados: readonly Verbete[]
   aoAbrirVerbete: (verbete: Verbete) => void
+  /** As abas da sessão, no palco largo. */
+  abas?: ReactNode
 }
 
-export function MesaDaSessao({ sessao, editavel, mencionados, aoAbrirVerbete }: MesaDaSessaoProps) {
+export function MesaDaSessao({ sessao, editavel, mencionados, aoAbrirVerbete, abas }: MesaDaSessaoProps) {
   const emJogo = usePreludio((estado) => estado.emJogo)
   const travado = usePreludio((estado) => estado.travado)
   const outra = usePreludio((estado) => (estado.emJogo === null || estado.emJogo === sessao.id ? undefined : estado.verbetes.get(estado.emJogo)?.titulo))
@@ -77,6 +79,7 @@ export function MesaDaSessao({ sessao, editavel, mencionados, aoAbrirVerbete }: 
   return (
     <div ref={faixa} className="pr-mesa-da-sessao" role="group" aria-label="Esta sessão no mapa">
       <div className="pr-mesa-da-sessao__linha">
+        {abas}
         {ativa && (
           <span className="pr-em-jogo__selo">
             <i aria-hidden="true" />

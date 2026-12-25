@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import type { AbaDaSessao } from '../estado/preludio'
+import { ID_DO_PAINEL_DA_SESSAO, idDaAba } from './AbasDaSessao'
 import { alternarLado, divisaoGuardada, guardarDivisao, PASSO_DO_TECLADO, prenderProporcao, PROPORCAO_MAXIMA, PROPORCAO_MINIMA, type Divisao } from './divisao'
 
 /**
@@ -130,7 +131,7 @@ export function LadosDaSessao({ sessaoId, aba, alvo, comecaNoQuadro, roteiro, ab
 
   const crescerRoteiro = recolhido === 'nenhum' ? proporcao : recolhido === 'quadro' ? 1 : 0
   return (
-    <div ref={casca} className={`pr-lados${arrastando ? ' pr-lados--arrastando' : ''}`}>
+    <div ref={casca} className={`pr-lados${arrastando ? ' pr-lados--arrastando' : ''}`} id={ID_DO_PAINEL_DA_SESSAO} role="tabpanel" aria-labelledby={idDaAba('roteiro')}>
       <section ref={ladoDoRoteiro} className={`pr-lados__lado pr-lados__roteiro${recolhido === 'roteiro' ? ' pr-lados__lado--recolhido' : ''}`} style={{ flexGrow: crescerRoteiro }} aria-label="Roteiro">
         {recolhido === 'roteiro' ? (
           <Faixa rotulo="Roteiro" aoAbrir={() => recolher('roteiro')} />
