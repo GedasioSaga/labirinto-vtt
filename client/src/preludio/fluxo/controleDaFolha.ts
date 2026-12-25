@@ -59,7 +59,7 @@ export class ControleDaFolha extends ControleDaVista {
     // Quem já está na folha fica onde está: quem a leva ao lugar novo é o `levar`.
     for (const [id, ponto] of lugares) if (this.caixas.has(id) && !this.pontos.has(id)) this.pontos.set(id, ponto)
     for (const id of this.caixas.keys()) this.porCaixa(id)
-    this.porSetas(this.setas.keys())
+    this.porSetas(this.setas)
   }
 
   private porCaixa(id: string): void {
@@ -68,9 +68,11 @@ export class ControleDaFolha extends ControleDaVista {
     if (ponto !== undefined && caixa !== undefined) caixa.style.transform = `translate(${ponto.x}px, ${ponto.y}px)`
   }
 
-  private porSetas(ids: Iterable<string>, depressa = false): void {
+  private porSetas(ids: ReadonlySet<string> | ReadonlyMap<string, unknown>, depressa = false): void {
     const caixas = [...this.pontos.values()]
-    for (const id of ids) this.porSeta(id, caixas, depressa)
+    // Quem se redesenha junto não foge de onde o escrito da outra estava: cada um volta ao lugar de sempre.
+    for (const id of ids.keys()) this.desenhos.delete(id)
+    for (const id of ids.keys()) this.porSeta(id, caixas, depressa)
   }
 
   private porSeta(id: string, caixas: readonly Ponto[], depressa: boolean): void {
@@ -78,7 +80,6 @@ export class ControleDaFolha extends ControleDaVista {
     const a = desenhada === undefined ? undefined : this.pontos.get(desenhada.seta.de)
     const b = desenhada === undefined ? undefined : this.pontos.get(desenhada.seta.para)
     if (desenhada === undefined || a === undefined || b === undefined) return
-    this.desenhos.delete(id)
     const desenho = desenharSeta(a, b, { rotulo: desenhada.seta.rotulo, saidas: desenhada.saidas, entradas: desenhada.entradas, outras: caixas, rotulos: this.rotulosNaTela(), depressa })
     this.desenhos.set(id, desenho)
     desenhada.caminho?.setAttribute('d', desenho.d)
@@ -104,7 +105,8 @@ export class ControleDaFolha extends ControleDaVista {
 
   /** Todas no lugar novo: a seta comprida desvia de quem está no meio, mesmo de quem não se liga a ela. */
   protected aoChegar(): void {
-    this.porSetas(this.setas.keys())
+    this.porRedesenhar.clear()
+    this.porSetas(this.setas)
   }
 
   protected aoAproximar(z: number): void {
