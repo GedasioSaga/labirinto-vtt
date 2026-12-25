@@ -8,7 +8,7 @@ import { bocaDoCanhao, bocaNoDesenho, frenteDaPeca } from './bocaDoCanhao'
 import { ehPecaDeCanhao, mirar, resolverCanhao } from './canhao'
 
 const G = 50
-const peca = (mobilia: string | undefined, casasW: number, casasH: number, rotation?: number): Prop => ({ id: 'p', src: '', x: 20 * G, y: 20 * G, width: casasW * G, height: casasH * G, rotation, linkedMapPath: null, mobilia })
+const peca = (mobilia: Prop['mobilia'], casasW: number, casasH: number, rotation?: number): Prop => ({ id: 'p', src: '', x: 20 * G, y: 20 * G, width: casasW * G, height: casasH * G, rotation, linkedMapPath: null, mobilia })
 const emCasas = (p: { x: number; y: number }) => ({ x: Number((p.x / G - 20).toFixed(2)), y: Number((p.y / G - 20).toFixed(2)) })
 
 describe('a boca do canhão', () => {
@@ -20,7 +20,9 @@ describe('a boca do canhão', () => {
     expect(emCasas(bocaNoDesenho(peca('morteiroDeCerco', 2, 2, 180), true))).toEqual({ x: -0.42, y: -1.5 })
     // O objeto qualquer que o mestre fez de canhão: a ponta, como sempre foi.
     expect(emCasas(bocaDoCanhao(peca(undefined, 2, 1)))).toEqual({ x: 0.95, y: 0 })
-    expect(emCasas(bocaNoDesenho(peca('constructor', 2, 1), true))).toEqual({ x: 0.95, y: 0 })
+    // Do arquivo pode vir qualquer nome.
+    const estranha: Prop = { ...peca(undefined, 2, 1), ...JSON.parse('{"mobilia":"constructor"}') }
+    expect(emCasas(bocaNoDesenho(estranha, true))).toEqual({ x: 0.95, y: 0 })
   })
 
   it('o colossal pintado de frente mira para o alto, à esquerda, e recusa o lado de trás', () => {

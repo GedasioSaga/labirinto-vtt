@@ -1,4 +1,5 @@
 import type { JudgeNaCena } from '../../batalha/judge'
+import type { TiroNaVez } from '../../batalha/ponte'
 import type { Personagem } from '../../personagem'
 import type { FichaLida } from './leitura'
 import type { AutorDBT, ComandoDBT, EstadoDBT } from './tipos'
@@ -17,6 +18,8 @@ export interface PonteDaBatalhaDBT {
   /** `ok` = aceito; recusado, `motivo` diz por quê (o host o passa ao jogador, cortado no teto do fio). */
   comando(sceneKey: string, autor: AutorDBT, comando: ComandoDBT): { ok: boolean; motivo?: string }
   desfazer(sceneKey: string, linhaId: string, autor: AutorDBT): boolean
+  /** O tiro de canhão de `tokenId`: a vez e o tiro do turno, como no One Piece (`PonteDaBatalha.tiroDeCanhao`). */
+  tiroDeCanhao?(sceneKey: string, tokenId: string, gastar: boolean): TiroNaVez
   registrarAjuste(personagemId: string, antes: Personagem, depois: Personagem, autor: AutorDBT): void
   /** As fichas lidas pela batalha (para o recorte do jogador). */
   fichasLidas(sceneKey: string): ReadonlyMap<string, FichaLida | null>

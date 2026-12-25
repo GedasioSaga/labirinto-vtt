@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { TiroNaTela } from '../lib/canhao/desenhoDoTiro'
-import type { QuemNoCanhao } from '../net/canhaoNoHost'
+import type { AcaoDoTiro, QuemNoCanhao } from '../net/canhaoNoHost'
 
 /**
  * O CANHÃO DA SESSÃO DO MESTRE (ideia 18): qual canhão está na mão dele, os tiros que o palco desenha e as cartas dos
@@ -31,6 +31,8 @@ export interface CartaDoTiro {
   readonly tirada: readonly VidaTirada[]
   /** O tiro é de uma jogadora: a decisão chega a ela. */
   readonly daJogadora: boolean
+  /** Na batalha, a ação que o tiro gastou: "Desfazer o tiro" a devolve. */
+  readonly acao?: AcaoDoTiro
   /** O nome da cena, quando o tiro não foi na que o mestre olha. */
   readonly onde?: string
 }

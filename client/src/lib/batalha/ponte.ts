@@ -70,6 +70,11 @@ export interface TelaDoPedido {
   mapaDoAlcance(tokenId: string): MapaDoAlcance | null
 }
 
+/** Por que a batalha não deixa atirar do canhão agora. */
+export type RecusaNaVez = 'naoESuaVez' | 'foraDaBatalha' | 'semAcao' | 'semAgir'
+/** O tiro de canhão na batalha: a recusa, ou a linha do registro com a ação gasta (`null` = nada gasto: fora de batalha, ou só a pergunta). */
+export type TiroNaVez = { readonly recusa: RecusaNaVez } | { readonly linha: string | null }
+
 export interface PonteDaBatalha {
   /** A cena em batalha, ou `null` (fora de batalha, ou cena desconhecida). */
   cena(sceneKey: string): BatalhaEmTurnos | null
@@ -166,6 +171,8 @@ export interface PonteDaBatalha {
   contador?(sceneKey: string, autor: AutorDaAcao, pedido: PedidoDoContador): boolean
   /** REQUISITOS E: responder ou cancelar o pedido de ajuda (quem pode, o host já conferiu). */
   ajuda?(sceneKey: string, autor: AutorDaAcao, pedido: RespostaDaAjuda | CancelamentoDaAjuda): boolean
+  /** O tiro de canhão de `tokenId`: a vez e a ação dela. `gastar` falso = só diz se pode. Ausente = a batalha não segura o canhão. */
+  tiroDeCanhao?(sceneKey: string, tokenId: string, gastar: boolean): TiroNaVez
   /** COMPANION: o dono diz quem vai (o host já conferiu que o dono é do jogador). `null` = feito; texto = o motivo da recusa. */
   escolherCompanions?(sceneKey: string, autor: AutorDaAcao, donoPersonagemId: string, escolhidos: readonly string[]): string | null
 }

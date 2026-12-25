@@ -6,6 +6,7 @@ import { ESTRATEGIAS_NO_MENU, OPCOES_DO_BALANCEADOR, OPCOES_NO_MENU, type ChaveD
 import { ehRegistro } from './protocoloDasLutas'
 import { ehLutaDoBalanco, listaDe, type RespostaDoBalanceador } from './protocoloDoBalanceador'
 import { lerCatalogoDeCondicoes } from '../condicoesProprias'
+import { canhoesDoFio } from './canhaoNaLuta'
 import { DANO_DO_CEU } from '../ambiente'
 import type { CondicaoPropria } from '../../types/map'
 
@@ -81,7 +82,7 @@ export function opcoesDoFio(valor: unknown): OpcoesDoRobo | null {
   // Mecânica 7: o dano da chuva de fogo da cena aberta (o valor da opção `chuvaDeFogo`); torto ou fora da faixa do painel = sem chuva.
   const doCeu = valor.danoDoCeu
   const danoDoCeu = typeof doCeu === 'number' && Number.isInteger(doCeu) && doCeu >= DANO_DO_CEU.minimo && doCeu <= DANO_DO_CEU.maximo ? doCeu : undefined
-  return { ...ligadas, estrategia, ...(danoDoCeu === undefined ? {} : { danoDoCeu }) }
+  return { ...ligadas, estrategia, ...(danoDoCeu === undefined ? {} : { danoDoCeu }), ...(valor.canhoes === undefined ? {} : { canhoes: canhoesDoFio(valor.canhoes) }) }
 }
 
 /** O catálogo do mestre relido (`lerCatalogoDeCondicoes`: a condição torta fica de fora); ausente = nenhum. */

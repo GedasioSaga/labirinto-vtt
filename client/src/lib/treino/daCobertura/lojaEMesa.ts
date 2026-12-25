@@ -218,6 +218,8 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   motivoDoDarNaLuta: MOTOR,
   recebeuNaLuta: MOTOR,
   /** Itens refeitos, E6a: o robô não troca de bala; o pente zerado recarrega sozinho com a mesma (`recargaDepoisDoTiro`). */
+  /** 25/12: o tiro do canhão da cena aberta gasta a Simples na vez de quem atira (`canhaoNaLuta.ts`). */
+  tiroDeCanhao: pelaOpcao('canhao'),
   recarregar: pula('recarregar ou trocar a bala à mão: o robô usa a recarga sozinha do pente zerado'),
   trocarPerfurante: pula('trocar o Perfurante do golpe: o robô manda o da ficha'),
   moverJudge: pula('o Judge da Arena: a luta de teste não tem Judge na grade'),

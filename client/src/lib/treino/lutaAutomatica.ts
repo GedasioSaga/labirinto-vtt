@@ -12,6 +12,7 @@ import { arrastadosPor } from '../batalha/agarrao'
 import { casaParaOInvocado, criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, pontoDaCasaDoTreino, soOsDoisLados, type CasaDoTreino, type FrentesDaLuta, type LadoDaLuta, type LadoDoTreino, type LutadoresDaLuta, type MesaDaLuta, type PosicoesDaLuta } from './mesaEmMemoria'
 import { caminhoDoAndar } from './movimentoDoRobo'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
+import { alvoDoCanhao } from './canhaoNaLuta'
 import { contraDoRobo, decisoesDasFormasDoMestre, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
 import { pegadaDaCasa, type Casa } from '../batalha/area'
 import { casasDaMuralha, casasDasArmadilhasQueEvita, mapaComAMuralha, paredesDaMuralha } from '../batalha/zona'
@@ -100,6 +101,8 @@ export interface LutaGravada<L extends LadoDaLuta = LadoDoTreino> {
   passos: number
   tetos: TetosDaLuta
   golpesDaVez: GolpesDaVez | null
+  /** A rodada do último tiro de canhão de cada lado. Ausente = nenhum atirou. */
+  canhaoNaRodada?: Partial<Record<LadoDaLuta, number>>
   /** B7: a casa de cada token (só com o mapa); ausente = a luta sem mapa, ou a fichas nas casas iniciais. */
   posicoes?: PosicoesDaLuta
   /** B7b: a frente de cada token (só com o mapa); ausente = a gravada de antes da B7b: cada ficha olha para o meio da grade. */
@@ -119,6 +122,8 @@ export type PassoDaLuta =
   /** R2: a passiva do robô (fora da vez, sem gastar ação): o lembrete respondido ou a passiva ativada. */
   | { tipo: 'passiva'; pedido: PedidoDePassiva }
   | { tipo: 'agir'; tokenId: string; pedido: PedidoDeAcao }
+  /** O tiro de canhão da vez (a opção `canhao`): gastou a Simples de `tokenId` e tirou `dano` do alvo. */
+  | { tipo: 'canhao'; tokenId: string; alvoTokenId: string; dano: number }
   /** L2: o dono invocou (a opção `invocacao`) e `postos` nasceram na grade, colados nele. */
   | { tipo: 'invocar'; tokenId: string; pedido: PedidoDeInvocacao; postos: number }
   /** L2: um membro do bando golpeou na carta do bando; o dano dele conta na linha do dono (`donoTokenId`). */
@@ -183,6 +188,7 @@ interface EstadoDoRelogio {
   passos: number
   tetos: TetosDaLuta
   golpesDaVez: GolpesDaVez | null
+  canhaoNaRodada?: Partial<Record<LadoDaLuta, number>>
 }
 
 function lojaDoTreino(mesa: MesaDaLuta, sorteio: Sorteio): LojaDaBatalha {
@@ -204,6 +210,7 @@ function lutadoresNoResumo<L extends LadoDaLuta>(mesa: MesaDaLuta<L>): LutadorNo
 function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, loja: LojaDaBatalha, inicial: EstadoDoRelogio, opcoes: OpcoesDoRobo): LutaEmAndamento<L> {
   let { passos, golpesDaVez } = inicial
   const { tetos } = inicial
+  const canhaoNaRodada: Partial<Record<LadoDaLuta, number>> = { ...inicial.canhaoNaRodada }
 
   const cenaDeAgora = (): BatalhaDaCena => {
     const cena = loja.getState().cenas[CENA_DO_TREINO]
@@ -264,6 +271,16 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     const personagem = personagemId === undefined ? undefined : mesa.personagens().find((candidato) => candidato.id === personagemId)
     const vida = personagem === undefined || vidaDaMesa === null ? null : vidaDoPersonagem(personagem, vidaDaMesa)
     return vida !== null && vida.atual <= 0
+  }
+
+  /** Quem o canhão de `lado` acerta quando ninguém tem golpe: o inimigo de pé com menos vida. */
+  const maisFeridoContra = (lado: L): string | null => {
+    const vidas = mesa.vagas().flatMap((vaga) => {
+      const copia = mesa.personagens().find((personagem) => personagem.id === vaga.personagemId)
+      const vida = vaga.lado === lado || copia === undefined || vidaDaMesa === null ? null : vidaDoPersonagem(copia, vidaDaMesa)
+      return vida === null || vida.atual <= 0 ? [] : [{ tokenId: vaga.tokenId, vida: vida.atual }]
+    })
+    return vidas.reduce<(typeof vidas)[number] | null>((menor, uma) => (menor === null || uma.vida < menor.vida ? uma : menor), null)?.tokenId ?? null
   }
 
   /** B7 (opção `mapa`): a casa de cada ficha pela mesa de agora, como o robô a lê. `null` = a luta sem mapa. */
@@ -372,6 +389,19 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     for (const { pendenteId, decisao } of decisoesDasFormasDoMestre(cenaDeAgora().turnos, mesa.personagens(), () => true)) loja.getState().decidirForma(CENA_DO_TREINO, pendenteId, decisao)
   }
 
+  /** 25/12 (opção `canhao`): o tiro no lugar do golpe que tira menos, um por rodada de cada lado. `null` = golpeia como sempre. */
+  const tiroNaVez = (jogada: Extract<JogadaDoRobo, { tipo: 'vez' }>): PassoDaLuta | null => {
+    const lado = mesa.vagas().find((vaga) => vaga.tokenId === jogada.tokenId)?.lado
+    const dano = !opcoes.canhao ? 0 : lado === 'a' ? (opcoes.canhoes?.a ?? 0) : lado === 'b' ? (opcoes.canhoes?.b ?? 0) : 0
+    if (lado === undefined || dano === 0 || canhaoNaRodada[lado] === jogada.esperado.rodada) return null
+    const alvoTokenId = alvoDoCanhao(jogada.golpes, dano, maisFeridoContra(lado))
+    if (alvoTokenId === null) return null
+    if ('recusa' in loja.getState().tiroDeCanhao(CENA_DO_TREINO, jogada.tokenId, true)) return null
+    canhaoNaRodada[lado] = jogada.esperado.rodada
+    loja.getState().darDano(CENA_DO_TREINO, AUTOR_DO_ROBO, alvoTokenId, dano)
+    return { tipo: 'canhao', tokenId: jogada.tokenId, alvoTokenId, dano }
+  }
+
   const executar = (jogada: JogadaDoRobo | null, vista: VistaDoRobo): PassoDaLuta => {
     if (jogada === null) return { tipo: 'parado' }
     if (jogada.tipo === 'reagir') return { tipo: 'reagir', pedido: jogada.pedido, aceito: loja.getState().reagir(CENA_DO_TREINO, AUTOR_DO_ROBO, jogada.pedido) }
@@ -383,6 +413,11 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     if (opcoes.formas) colocarPendentes((pendente) => pendente.dura === 'forma')
     const dosInvocados = opcoes.invocacao ? invocadosNaVez(vista, jogada, chave) : null
     if (dosInvocados !== null) return dosInvocados
+    const doCanhao = tiroNaVez(jogada)
+    if (doCanhao !== null) {
+      golpesDaVez = { chave, golpes: golpesNaVez(chave) + 1 }
+      return doCanhao
+    }
     for (const pedido of jogada.golpes) {
       if (!loja.getState().agir(CENA_DO_TREINO, AUTOR_DO_ROBO, jogada.esperado, pedido)) continue
       golpesDaVez = { chave, golpes: golpesNaVez(chave) + 1 }
@@ -504,6 +539,7 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
 
   const gravar = (): LutaGravada<L> => {
     const agora: LutaGravada<L> = { versao: VERSAO_DA_LUTA_GRAVADA, lutadores: mesa.lutadores(), cena: cenaDeAgora(), sorteio: sorteio.estado(), passos, tetos, golpesDaVez }
+    if (Object.keys(canhaoNaRodada).length > 0) agora.canhaoNaRodada = canhaoNaRodada
     // B7: com o mapa, a casa de cada token vai junto (a luta volta com as fichas onde estavam).
     if (mapaDaVista !== null) {
       agora.posicoes = Object.fromEntries(mesa.tokens().map((token) => [token.id, { col: token.col, row: token.row }]))
@@ -645,6 +681,8 @@ function contadorVazio(vaga: string): ContadorDaVaga {
 
 /** B6: a chave dos usos do contra-ataque (o golpe com `contraDe`): a tabela "mais usadas" o mostra como "Contra-ataque". */
 export const USO_DO_CONTRA = 'contra'
+/** A chave dos usos do tiro de canhão (25/12): a tabela "mais usadas" o mostra como "Canhão". */
+export const USO_DO_CANHAO = 'canhao'
 
 /** B9b: a técnica do contra-ataque do passo (o golpe com `contraDe`); `null` = o passo não é contra-ataque com técnica. */
 function tecnicaDoContra(passo: PassoDaLuta): string | null {
@@ -670,6 +708,7 @@ function usoDoPasso(passo: PassoDaLuta): string | null {
     if (pedido.tipo === 'item') return idDoCartaoDoItem(pedido.vagaId)
     return pedido.tipo === 'habilidade' ? pedido.cartaoId : pedido.tipo
   }
+  if (passo.tipo === 'canhao') return USO_DO_CANHAO
   if (passo.tipo === 'reagir' && passo.aceito && 'cartaoId' in passo.pedido) return passo.pedido.cartaoId
   // L2: a invocação é uso da técnica do dono; o golpe do bando não é uso de técnica da ficha (o Golpe é do invocado).
   if (passo.tipo === 'invocar') return passo.pedido.cartaoId
@@ -761,8 +800,8 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
     const selosDepois = luta.cena().turnos.selos
     const rodada = luta.relogio().rodada
     // L2: o golpe do bando é do dono (o dano das Armaduras soma na linha do Kael); a invocação também é a vez dele.
-    const autor = passo === null ? null : passo.tipo === 'bando' ? vagaDoToken(passo.donoTokenId) : passo.tipo === 'agir' || passo.tipo === 'passarVez' || passo.tipo === 'invocar' ? vagaDoToken(passo.tokenId) : null
-    if (passo !== null && (passo.tipo === 'agir' || passo.tipo === 'bando') && autor !== null) agressor = autor
+    const autor = passo === null ? null : passo.tipo === 'bando' ? vagaDoToken(passo.donoTokenId) : passo.tipo === 'agir' || passo.tipo === 'canhao' || passo.tipo === 'passarVez' || passo.tipo === 'invocar' ? vagaDoToken(passo.tokenId) : null
+    if (passo !== null && (passo.tipo === 'agir' || passo.tipo === 'canhao' || passo.tipo === 'bando') && autor !== null) agressor = autor
     const uso = passo === null ? null : usoDoPasso(passo)
     const quemReagiu = passo === null ? null : passo.tipo === 'reagir' || passo.tipo === 'passiva' ? vagaDoToken(passo.pedido.tokenId) : passo.tipo === 'marcar' ? vagaDoToken(passo.tokenId) : null
     const quemUsou = autor ?? quemReagiu
@@ -774,8 +813,8 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
       if (doContra !== null) contador(quemUsou).noContra = somarNo(contador(quemUsou).noContra, doContra, 1)
     }
     // O golpe do bando não é técnica da ficha; o dano do golpe cai no passo dele ou na reação que vem depois.
-    if (passo !== null && (passo.tipo === 'agir' || passo.tipo === 'bando') && autor !== null) golpeDoAgressor = passo.tipo === 'agir' ? (doContra ?? uso) : null
-    const chaveDoDano = passo !== null && (passo.tipo === 'agir' || passo.tipo === 'reagir') ? golpeDoAgressor : null
+    if (passo !== null && (passo.tipo === 'agir' || passo.tipo === 'canhao' || passo.tipo === 'bando') && autor !== null) golpeDoAgressor = passo.tipo === 'bando' ? null : (doContra ?? uso)
+    const chaveDoDano = passo !== null && (passo.tipo === 'agir' || passo.tipo === 'canhao' || passo.tipo === 'reagir') ? golpeDoAgressor : null
     if (passo !== null && passo.tipo === 'andar' && passo.semLimite) {
       const andarilho = vagaDoToken(passo.tokenId)
       if (andarilho !== null) contador(andarilho).andouSemLimite = true
@@ -863,5 +902,5 @@ export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGr
   const loja = lojaDoTreino(mesa, sorteio)
   // A cena volta inteira pela store (o `setState` do zustand): a ordem, os golpes esperando, o registro e o combate de cada um.
   loja.setState({ cenas: { [CENA_DO_TREINO]: copia.cena } })
-  return lutaSobre(mesa, sorteio, loja, { passos: copia.passos, tetos: copia.tetos, golpesDaVez: copia.golpesDaVez }, opcoes)
+  return lutaSobre(mesa, sorteio, loja, { passos: copia.passos, tetos: copia.tetos, golpesDaVez: copia.golpesDaVez, canhaoNaRodada: copia.canhaoNaRodada }, opcoes)
 }

@@ -1,5 +1,5 @@
 import type { Token } from '../../../types/map'
-import { agir } from './acoes'
+import { agir, atirarDoCanhao } from './acoes'
 import { resolverJanela } from './ataque'
 import { aplicarCondicao, pedirQueda, tirarCondicao } from './condicoes'
 import { casasDoDeslocamento, kiDaCorrida, modEfetivo, temCondicao } from './contas'
@@ -401,6 +401,8 @@ function despachar(t: Trabalho, comando: ComandoDBT): string | null {
       return passar(t, comando)
     case 'andou':
       return andou(t, comando.tokenId, comando.blocos)
+    case 'canhao':
+      return mestre ? atirarDoCanhao(t, comando.combatenteId) : 'Só o mestre'
     case 'mestre':
       return mestre ? acaoDoMestre(t, comando.acao) : 'Só o mestre'
   }

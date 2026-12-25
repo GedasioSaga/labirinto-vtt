@@ -1,3 +1,4 @@
+import type { RecusaNaVez } from '../../batalha/ponte'
 import { barreiraNaAcao, curarComTecnica, custoDaAcao, iniciarAtaque, type PedidoDeAtaque } from './ataque'
 import { tecnicaOfensiva } from './choque'
 import { tirarCondicao } from './condicoes'
@@ -17,6 +18,7 @@ import {
   type ComandoDBT,
   type IdDoCombatente,
   type NivelDeVoo,
+  type NucleoDBT,
   type OpcaoDeAcao,
 } from './tipos'
 
@@ -265,4 +267,24 @@ function usarItem(t: Trabalho, id: IdDoCombatente, itemId: string): string | nul
 function marcarTecnica(t: Trabalho, id: IdDoCombatente, tecnicaId: string): void {
   const turno = t.nucleo.turno
   if (turno !== null && turno.combatenteId === id) t.nucleo = { ...t.nucleo, turno: { ...turno, tecnicasUsadas: [...turno.tecnicasUsadas, tecnicaId] } }
+}
+
+/** Por que `id` não atira do canhão agora, ou `null`: só na vez dele, com a fila vazia, uma vez por turno. */
+export function recusaDoCanhao(nucleo: NucleoDBT, id: IdDoCombatente): RecusaNaVez | null {
+  const c = Object.hasOwn(nucleo.combatentes, id) ? nucleo.combatentes[id] : undefined
+  if (c === undefined) return 'foraDaBatalha'
+  if (nucleo.fase !== 'combate' || nucleo.ordem.vez !== id || nucleo.pendencias.length > 0) return 'naoESuaVez'
+  if (foraDeCombate(c) || temCondicao(c, 'paralisado')) return 'semAgir'
+  return nucleo.turno?.atirouDoCanhao === true ? 'semAcao' : null
+}
+
+/** O tiro de canhão de `id`: conta no turno e vai ao registro, sem dizer em quê. Não custa Ki. */
+export function atirarDoCanhao(t: Trabalho, id: IdDoCombatente): string | null {
+  const turno = t.nucleo.turno
+  if (turno === null || recusaDoCanhao(t.nucleo, id) !== null) return 'O canhão não atira agora'
+  tipoDaLinha(t, 'acao')
+  envolver(t, id)
+  t.nucleo = { ...t.nucleo, turno: { ...turno, atirouDoCanhao: true } }
+  escrever(t, `${nomeDe(t, id)} atirou do canhão`)
+  return null
 }

@@ -105,6 +105,7 @@ const NOME_DO_USO: Readonly<Record<string, string>> = {
   atacar: 'Atacar',
   item: 'Item',
   concentrar: 'Concentrar',
+  canhao: 'Canhão',
   transformar: 'Transformar',
   destransformar: 'Destransformar',
   [USO_DO_CONTRA]: 'Contra-ataque',

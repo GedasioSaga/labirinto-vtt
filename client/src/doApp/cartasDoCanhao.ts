@@ -1,9 +1,10 @@
-import type { DecisaoDoTiro, TiroDoMestre } from '../net/canhaoNoHost'
+import type { AcaoDoTiro, DecisaoDoTiro, TiroDoMestre } from '../net/canhaoNoHost'
 import { pegosPelasBalas, type CanhaoResolvido } from '../regras/canhao'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useCanhaoStore, type CartaDoTiro } from '../stores/canhaoStore'
 import { devolverVidaDoTiro, linhasDaCarta, tirarVidaDoTiro } from '../stores/danoDoCanhao'
 import { useMapStore } from '../stores/mapStore'
+import { devolverAAcao } from './canhaoNaBatalha'
 import type { MapData } from '../types/map'
 
 /**
@@ -18,6 +19,7 @@ export interface TiroComCarta {
   readonly ultimaQueda: number
   /** O tiro é de uma jogadora: a sessão anota quem ela vê ser pego, e a decisão chega a ela. */
   readonly caiu?: (pegos: readonly string[]) => void
+  readonly acao?: AcaoDoTiro
 }
 
 /** O mapa do tiro como está agora: o aberto, ou o de uma cena de fundo (o grupo dividido). */
@@ -28,7 +30,7 @@ function mapaDoTiro(mapId: string): MapData | null {
   return null
 }
 
-export function abrirCartaNaQueda({ tiro, canhao, titulo, ultimaQueda, caiu }: TiroComCarta): void {
+export function abrirCartaNaQueda({ tiro, canhao, titulo, ultimaQueda, caiu, acao }: TiroComCarta): void {
   window.setTimeout(() => {
     const map = mapaDoTiro(tiro.mapId)
     if (map === null) return
@@ -37,6 +39,7 @@ export function abrirCartaNaQueda({ tiro, canhao, titulo, ultimaQueda, caiu }: T
     useCanhaoStore.getState().abrirCarta({
       id: tiro.id, titulo, estado: 'pendente', atingidos: linhasDaCarta(pegos, map.tokens), tirada: [], daJogadora: caiu !== undefined,
       ...(map.id === useMapStore.getState().map.id ? {} : { onde: map.name }),
+      ...(acao === undefined ? {} : { acao }),
     })
   }, ultimaQueda * 1000)
 }
@@ -64,6 +67,7 @@ export function decisoesDaCarta(aoDecidir: (tiroId: string, decisao: DecisaoDoTi
     },
     desfazer: (carta) => {
       devolverVidaDoTiro(carta.tirada)
+      if (carta.acao !== undefined) devolverAAcao(carta.acao)
       useCanhaoStore.getState().fecharCarta(carta.id)
       contar(carta, 'desfeito')
     },

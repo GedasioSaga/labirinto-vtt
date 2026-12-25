@@ -1,3 +1,5 @@
+import type { CanhoesDaLuta } from './canhaoNaLuta'
+
 /**
  * AS OPÇÕES DO ROBÔ DO TREINO (balanceador completo, docs/design/balanceador-completo/PLANO.md §3, B3): o que o robô
  * considera numa luta. Cada chave liga ou desliga uma coisa que ele já sabe fazer; desligada, ele faz como o comentário
@@ -107,6 +109,13 @@ export interface OpcoesDoRobo {
   /** O valor da opção `chuvaDeFogo`: o "Dano a céu aberto" da cena aberta (`danoDaChuvaDeFogo`). Ausente ou 0 = sem chuva. */
   readonly danoDoCeu?: number
   /**
+   * O CANHÃO (25/12/2026): ligada, cada lado usa o canhão dele na cena aberta (`canhaoNaLuta.ts`), um tiro por rodada, na
+   * vez de quem ganha mais atirando do que golpeando; o tiro gasta a Simples, como na mesa. Sem canhão no pedido, nada muda.
+   */
+  readonly canhao: boolean
+  /** O valor da opção `canhao`: o dano de um tiro de cada lado (`canhoesDaCena`). Ausente = sem canhão na cena. */
+  readonly canhoes?: CanhoesDaLuta
+  /**
    * Bloco 18 ("Para o bloco 18: o robô parado no mapa", do balanceador): DÁ A VOLTA. Com o mapa, o robô anda para a casa
    * que fica mais perto do alvo na conta do xadrez; quando nenhuma fica (as do meio ocupadas, a ficha caída inclusive, que
    * segue na casa dela como na Arena), ele passava a vez parado, e a luta empatava no teto (o Bastião contra 6 Presas
@@ -153,10 +162,10 @@ export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRo
 ]
 
 /** As chaves liga/desliga do menu (todas as opções menos a estratégia, que é o seletor). */
-export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia' | 'danoDoCeu'>
+export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia' | 'danoDoCeu' | 'canhoes'>
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, chuvaDeFogo: false, contornar: false, escudoAcimaDoMaximo: true, estrategia: 'simples' }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, chuvaDeFogo: false, canhao: false, contornar: false, escudoAcimaDoMaximo: true, estrategia: 'simples' }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -190,6 +199,8 @@ export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = {
   pisaNaArmadilha: true,
   // Mecânica 7 (15/12): o dano da chuva de fogo da cena aberta conta na luta de teste, só aqui.
   chuvaDeFogo: true,
+  // 25/12: o canhão ligado na cena aberta, só aqui.
+  canhao: true,
   // Bloco 18: o robô que não acha casa mais perto dá a volta nas ocupadas (o robô parado no mapa), só aqui.
   contornar: true,
   // B9 (01/12): a Esperta é o padrão da tela (PLANO §3.1); o site, o duelo, a luta v4 e as 100 lutas da Arena seguem Simples.
@@ -234,6 +245,7 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   // Bloco 18: o robô parado no mapa ("Para o bloco 18" do balanceador).
   // Mecânica 7 (15/12): a chuva de fogo da cena aberta.
   { chave: 'chuvaDeFogo', rotulo: 'Chuva de fogo', frase: 'com o "Dano a céu aberto" ligado na cena aberta, todo mundo perde esse dano no começo da vez (a arena não tem teto)' },
+  { chave: 'canhao', rotulo: 'Canhão', frase: 'com um canhão ligado na cena aberta, cada lado atira com o dele uma vez por rodada, quando o tiro tira mais que o golpe (gasta a ação simples)' },
   { chave: 'contornar', rotulo: 'Dá a volta', frase: 'com o mapa, quando quem está no caminho (o caído também) tapa as casas mais perto do alvo, anda dando a volta em vez de passar a vez' },
   // R1 (bloco 15): a leitura do Escudo da B10f (a), atrás de opção para o guarda antigo voltar a passar desligado.
   { chave: 'escudoAcimaDoMaximo', rotulo: 'Escudo acima do máximo', frase: 'na Esperta, conta o Escudo que a Barreira pôs acima do máximo, como a luta o guarda, e não dá Barreira a quem ainda tem Escudo' },

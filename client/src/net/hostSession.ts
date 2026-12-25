@@ -46,7 +46,7 @@ import { criarRevelacoesDoMestreNaSessao } from './sessao/revelacoesDoMestreNaSe
 import { criarDifusaoNaSessao } from './sessao/difusaoNaSessao'
 import { temPedidoAberto } from './sessao/pedidosAbertos'
 import { criarAvisosDoMestreNaSessao } from './sessao/avisosDoMestreNaSessao'
-import { criarCanhaoNaSessao } from './sessao/canhaoNaSessao'
+import { criarCanhaoNaSessao, vezNoCanhao } from './sessao/canhaoNaSessao'
 import { criarRecadosDoMundoNaSessao } from './sessao/recadosDoMundoNaSessao'
 import { criarSomPelaPortaNaSessao } from './sessao/somPelaPortaNaSessao'
 import { criarFichasRaiosETrancasNaSessao } from './sessao/fichasRaiosETrancasNaSessao'
@@ -481,7 +481,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro cortado pela luz de cada jogadora, e a jogadora que pega, atira e larga.
   const { metodosDoCanhao, handleCanhao, comOsCanhoes, maosPorJogador, esvaziarCanhoes } = criarCanhaoNaSessao({
     byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals, now, randomId, inPausedScene, objetoNaTela, reply, telaDoJogador,
-    acoes: () => options.canhao, nomeDe: (playerId) => players.get(playerId)?.name ?? '',
+    acoes: () => options.canhao, nomeDe: (playerId) => players.get(playerId)?.name ?? '', tiroNaVez: vezNoCanhao(options),
   })
   porJogador.registrar('conexao', maosPorJogador)
 

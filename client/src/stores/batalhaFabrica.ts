@@ -45,6 +45,7 @@ import { criarPassivas } from './batalha/passivas'
 import { criarAjuda } from './batalha/ajuda'
 import { criarDarNaBatalha } from './batalha/darNaBatalha'
 import { criarRecargaNaVez } from './batalha/recargaNaVez'
+import { criarCanhaoNaVez } from './batalha/canhaoNaVez'
 import { tirarNoFimDaBatalhaNaMesa } from './batalha/condicoesNaFicha'
 
 /**
@@ -121,6 +122,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
   const fatiaDoDar = criarDarNaBatalha(nucleo)
   // Itens refeitos, E6a: Recarregar / Trocar bala na vez (trocar de bala conta como recarga).
   const fatiaDaRecarga = criarRecargaNaVez(nucleo)
+  const fatiaDoCanhao = criarCanhaoNaVez(nucleo)
 
   /**
    * Conserto das fichas F1 (resposta do Vincent, "o Escudo volta cheio a cada
@@ -403,6 +405,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
     ...fatiaDaAjuda.acoes,
     ...fatiaDoDar.acoes,
     ...fatiaDaRecarga.acoes,
+    ...fatiaDoCanhao.acoes,
   }
 }
 

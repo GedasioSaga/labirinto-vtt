@@ -19,7 +19,7 @@ import type {
 import type { JudgeNaCena } from '../../lib/batalha/judge'
 import type { CancelamentoDaAjuda, RespostaDaAjuda } from '../../lib/batalha/requisitos/modelo'
 import type { FichaForaDoMapa } from '../../lib/batalha/cartaDeVolta'
-import type { BatalhaEmTurnos, TelaDoPedido, VezEsperada } from '../../lib/batalha/ponte'
+import type { BatalhaEmTurnos, TelaDoPedido, TiroNaVez, VezEsperada } from '../../lib/batalha/ponte'
 import type { AcaoDaMira, AlcanceDaMira } from '../../lib/batalha/golpe'
 import type { RegrasDaBatalha } from '../../lib/batalha/regrasDoCampo'
 import type { AcoesExtras, AutorDaAcao, CartaDaOrdem, Desempate, DuracaoDaExtra } from '../../lib/batalha/turnos'
@@ -236,6 +236,8 @@ export interface BatalhaState {
    * cheio, recarregando, sem a ação), e nada mudou. Quem pede pela LAN, o host já conferiu a posse.
    */
   recarregar: (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada, armaId: string, balaId: string) => string | null
+  /** O TIRO DE CANHÃO de `tokenId` nesta cena (`batalha/canhaoNaVez.ts`): a vez e a ação Simples. `gastar` falso = só diz se pode. */
+  tiroDeCanhao: (sceneKey: string, tokenId: string, gastar: boolean) => TiroNaVez
   /**
    * Q4: o mestre liga ou desliga o Perfurante de um golpe que ainda tem alvo
    * esperando (o mestre decide no fim). `perfuracao` (1 a 100) troca também a

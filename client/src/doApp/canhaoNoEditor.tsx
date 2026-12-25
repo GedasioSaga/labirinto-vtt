@@ -11,6 +11,7 @@ import { pisoDe } from '../lib/pisoDaEntidade'
 import { useCanhaoStore } from '../stores/canhaoStore'
 import { useMapStore } from '../stores/mapStore'
 import type { HostBridge } from '../net/hostBridge'
+import { gastarAAcaoDaVez } from './canhaoNaBatalha'
 import { abrirCartaNaQueda, decisoesDaCarta } from './cartasDoCanhao'
 
 /**
@@ -56,7 +57,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
     const comum = { id, modelo: canhao.modelo, forma: canhao.forma, voo, area: canhao.area, origem, boca, quedas }
     useCanhaoStore.getState().lancar({ ...comum, inicio: performance.now(), ...(tremor.px > 0 ? { tremor } : {}) })
     hostBridgeRef.current?.tiroDeCanhao({ ...comum, peca: pegado, mapId, tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo' })
-    abrirCartaNaQueda({ tiro: { id, peca: pegado, mapId, origem, quedas }, canhao, titulo: canhao.lado === 'inimigo' ? R.TIRO_INIMIGO : R.TIRO_DO_MESTRE, ultimaQueda: solto.ultimaQueda })
+    abrirCartaNaQueda({ tiro: { id, peca: pegado, mapId, origem, quedas }, canhao, titulo: canhao.lado === 'inimigo' ? R.TIRO_INIMIGO : R.TIRO_DO_MESTRE, ultimaQueda: solto.ultimaQueda, acao: gastarAAcaoDaVez(pegado) })
     return solto
   }
   const { miraRef, atirar, leitura } = useMiraDoCanhao({ peca: pegado, seletorDoMapa: SELETOR_DO_MAPA, grid, pegadoEm, lerPeca, aoAtirar, aoLargar: largar })

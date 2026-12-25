@@ -44,7 +44,8 @@ export interface TiroDeCanhaoNoFio {
 
 /** Por que o mestre não deixou. O texto de cada um é `components/canhao/rotulosDoCanhao.ts` (`PORQUE_NAO`). */
 export const RECUSAS_DO_CANHAO = [
-  'indisponivel', 'soMestre', 'longe', 'trancado', 'emUso', 'pausa', 'congelada', 'longeDemais', 'pertoDemais', 'naoVira', 'recarga', 'municao', 'naoESuaVez',
+  'indisponivel', 'soMestre', 'longe', 'trancado', 'emUso', 'pausa', 'congelada', 'longeDemais', 'pertoDemais', 'naoVira', 'recarga', 'municao',
+  'naoESuaVez', 'foraDaBatalha', 'semAcao', 'semAgir',
 ] as const
 export type RecusaDoCanhao = (typeof RECUSAS_DO_CANHAO)[number]
 /** Por que o canhão se soltou da mão dela. */

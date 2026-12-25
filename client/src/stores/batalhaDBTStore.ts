@@ -4,6 +4,8 @@ import type { Casa } from '../lib/batalha/blocos'
 import { somarNaTrilha, type CaminhosNoMestre } from '../lib/batalha/caminhoAndado'
 import { lerJudgeNaCena, type JudgeNaCena } from '../lib/batalha/judge'
 import type { MesaDaBatalha } from '../lib/batalha/mesa'
+import type { TiroNaVez } from '../lib/batalha/ponte'
+import { recusaDoCanhao } from '../lib/dbt/batalha/acoes'
 import { metrosPorCasa } from '../lib/dbt/batalha/contas'
 import { mudancaDoFim, resumoDoFim, type LinhaDoFimDBT } from '../lib/dbt/batalha/fim'
 import { fichaDepoisDoFim, fichasDaCena, type FichaLida } from '../lib/dbt/batalha/leitura'
@@ -98,6 +100,8 @@ export interface BatalhaDBTState {
   somarCaminho: (sceneKey: string, tokenId: string, blocos: number, casas?: readonly Casa[], autor?: AutorDBT) => void
   moverJudge: (sceneKey: string, x: number, y: number) => boolean
   comando: (sceneKey: string, autor: AutorDBT, comando: ComandoDBT) => RespostaDoComandoDBT
+  /** O TIRO DE CANHÃO de `tokenId`: só na vez dele, um por turno. `gastar` falso = só diz se pode. */
+  tiroDeCanhao: (sceneKey: string, tokenId: string, gastar: boolean) => TiroNaVez
   /** LIFO: só a última linha de pé; o jogador só a dele, sem d20 (`podeDesfazerDBT`). */
   desfazer: (sceneKey: string, linhaId: string, autor: AutorDBT) => boolean
   /** Ajuste rápido de ficha durante a batalha: linha "ficha" em toda cena com o personagem. */
@@ -332,6 +336,17 @@ function estadoDaBatalhaDBT(
       return { ok: true }
     },
 
+    tiroDeCanhao: (sceneKey, tokenId, gastar) => {
+      const cena = cenaDe(sceneKey)
+      if (cena === undefined) return { linha: null }
+      const recusa = recusaDoCanhao(cena, tokenId)
+      if (recusa !== null) return { recusa }
+      if (!gastar) return { linha: null }
+      // Do mestre, e não de quem atirou: a bala já caiu, então a jogadora não desfaz a linha para atirar de novo.
+      const feito = get().comando(sceneKey, MESTRE, { tipo: 'canhao', combatenteId: tokenId })
+      return feito.ok ? { linha: cenaDe(sceneKey)?.registro.at(-1)?.id ?? null } : { recusa: 'naoESuaVez' }
+    },
+
     desfazer: (sceneKey, linhaId, autor) => {
       const cena = cenaDe(sceneKey)
       const linha = cena?.registro.find((candidata) => candidata.id === linhaId)
@@ -457,6 +472,7 @@ export const ponteDaBatalhaDBT: PonteDaBatalhaDBT = {
   cena: (sceneKey) => useBatalhaDBTStore.getState().cenas[sceneKey] ?? null,
   comando: (sceneKey, autor, comando) => useBatalhaDBTStore.getState().comando(sceneKey, autor, comando),
   desfazer: (sceneKey, linhaId, autor) => useBatalhaDBTStore.getState().desfazer(sceneKey, linhaId, autor),
+  tiroDeCanhao: (sceneKey, tokenId, gastar) => useBatalhaDBTStore.getState().tiroDeCanhao(sceneKey, tokenId, gastar),
   registrarAjuste: (personagemId, antes, depois, autor) => useBatalhaDBTStore.getState().registrarAjuste(personagemId, antes, depois, autor),
   fichasLidas: (sceneKey) => useBatalhaDBTStore.getState().fichasLidas(sceneKey),
 }

@@ -410,6 +410,8 @@
  * `canhaoNaTela` (só o canhão do grupo ligado); ausente = um objeto comum. Jogador -> mestre: `canhao.pegar`,
  * `canhao.atirar` e `canhao.largar`. Mestre -> jogador, só a quem usa: `canhao.naMao`, `canhao.nao`, `canhao.foi` e
  * `canhao.largou`; e, depois da decisão do mestre, `canhao.resultado` com os nomes que ela viu serem pegos. Página
- * antiga ignora; o mestre antigo não manda a marca, e a nova não oferece o canhão.
+ * antiga ignora; o mestre antigo não manda a marca, e a nova não oferece o canhão. No `canhao.nao`, três recusas da
+ * batalha (`foraDaBatalha`, `semAcao` e `semAgir`), que a página antiga ignora; no `canhao.tiro`, a `boca` (a ponta do cano no
+ * desenho), só junto da `origem`; ausente = a `origem`.
  */
 export const PROTOCOL_VERSION = 1

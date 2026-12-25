@@ -1,3 +1,4 @@
+import type { TiroNaVez } from '../../lib/batalha/ponte'
 import { pisoDoJogador } from '../../lib/fogFilter'
 import { escondidoDela } from '../../lib/nevoa/escondidoDela'
 import { pisoDe } from '../../lib/pisoDaEntidade'
@@ -11,7 +12,8 @@ import type { PlayerMemory } from '../memoriaNoHost'
 import type { HostMessage } from '../protocol'
 import type { CanhaoPlayerMessage, PorqueLargou, RecusaDoCanhao } from '../protocoloDoCanhao'
 import type { ApagavelPorChave } from '../registroDeEstado'
-import { type HostMapSource, type HostScene, type HostWorld, toWorld } from './mundoDaSessao'
+import { type HostMapSource, type HostScene, type HostWorld, tableSceneKey, toWorld } from './mundoDaSessao'
+import type { HostSessionOptions } from './opcoesDaSessao'
 import type { HostResult } from './resultadoDaSessao'
 import type { Outbound, PlayerStatus } from './tiposDosPedidos'
 import { inAnyRing } from './utilidadesDaSessao'
@@ -29,6 +31,8 @@ import { inAnyRing } from './utilidadesDaSessao'
  * SEGREDO: a resposta nunca depende do que há no alvo. Quem foi atingido é conta do app do mestre, e o resultado só vai a
  * ela depois da decisão dele, com os nomes que a tela dela mostrava na queda e ainda mostra; nenhum = nenhuma mensagem.
  * A peça que não está na tela dela responde `indisponivel`, como uma que não existe.
+ *
+ * NA BATALHA, só na vez dela, e o tiro gasta a ação (`TiroNaVez`): quem sabe a regra é a store da batalha.
  */
 export interface ContextoDoCanhao {
   byClient: Map<string, string>
@@ -47,6 +51,8 @@ export interface ContextoDoCanhao {
   randomId: () => string
   inPausedScene: (scene: HostScene) => boolean
   objetoNaTela: (playerId: string, mapId: string) => (prop: Prop) => boolean
+  /** A batalha da cena deixa esta ficha atirar agora? `gastar` = o tiro saiu. */
+  tiroNaVez: (scene: HostScene, tokenId: string, gastar: boolean) => TiroNaVez
   reply: (clientId: string, msg: HostMessage) => HostResult
 }
 
@@ -82,6 +88,15 @@ const PORQUE_DA_MIRA: Readonly<Record<RecusaDaMira, RecusaDoCanhao>> = {
   'Longe demais': 'longeDemais',
   'Perto demais': 'pertoDemais',
   'Não vira tanto': 'naoVira',
+}
+
+/** A batalha ligada na cena, a do One Piece ou a do Dragon Ball. Sem batalha, ninguém espera a vez. */
+export function vezNoCanhao(pontes: Pick<HostSessionOptions, 'ponteDaBatalha' | 'ponteDaBatalhaDBT'>): ContextoDoCanhao['tiroNaVez'] {
+  return (scene, tokenId, gastar) => {
+    const chave = tableSceneKey(scene)
+    const ponte = [pontes.ponteDaBatalha, pontes.ponteDaBatalhaDBT].find((p) => (p?.cena(chave) ?? null) !== null)
+    return ponte?.tiroDeCanhao?.(chave, tokenId, gastar) ?? { linha: null }
+  }
 }
 
 export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
@@ -179,6 +194,8 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     if (scene === null || peca === undefined || ficha === undefined || !canhaoLigado(peca)) return recusar('indisponivel')
     if (ctx.inPausedScene(scene)) return recusar('pausa')
     if (estaCongelada(ficha)) return recusar('congelada')
+    const podeNaVez = ctx.tiroNaVez(scene, ficha.id, false)
+    if ('recusa' in podeNaVez) return recusar(podeNaVez.recusa)
     const agora = ctx.now()
     if (agora + FOLGA_DO_RELOGIO_MS < mao.proximo) return recusar('recarga', mao.proximo - agora)
     const { map } = scene
@@ -186,6 +203,8 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const origem = bocaDoCanhao(peca)
     const mira = mirar(canhao, origem, frenteDaPeca(peca), { x: msg.x, y: msg.y }, map.grid)
     if (mira.recusa !== null) return recusar(PORQUE_DA_MIRA[mira.recusa])
+    const naVez = ctx.tiroNaVez(scene, ficha.id, true)
+    if ('recusa' in naVez) return recusar(naVez.recusa)
     const firme = Math.min(1, mao.firmando.de + (agora - mao.firmando.desde) / 1000 / canhao.fecha)
     const solto = soltarTiro(canhao, origem, mira, Math.min(Math.max(msg.firmeza, 0), firme), acoes.sorte ?? Math.random, map.grid)
     mao.firmando = { desde: agora, de: FIRMEZA_DEPOIS_DO_TIRO }
@@ -194,7 +213,10 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
       tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas,
     }
-    acoes.tiroDaJogadora({ tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos) })
+    acoes.tiroDaJogadora({
+      tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos),
+      ...(naVez.linha === null ? {} : { acao: { cena: tableSceneKey(scene), linha: naVez.linha } }),
+    })
     const foi = ctx.reply(clientId, { type: 'canhao.foi', peca: peca.id, esperaS: solto.espera, ultimaQuedaS: solto.ultimaQueda })
     return { outbound: [...foi.outbound, ...metodosDoCanhao.tiroDeCanhao(tiro, world).outbound] }
   }

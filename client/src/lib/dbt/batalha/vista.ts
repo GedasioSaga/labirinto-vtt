@@ -722,6 +722,7 @@ export function podeComandar(cena: NucleoDBT, fichas: Fichas, posse: PosseDoJoga
     case 'ordenar':
     case 'comecar':
     case 'andou':
+    case 'canhao':
     case 'mestre':
       return false
   }

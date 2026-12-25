@@ -52,6 +52,14 @@ export interface TiroDaJogadora {
   readonly canhao: CanhaoResolvido
   /** O app chama na queda, com os ids de quem a bala pegou: a sessão guarda só os que a tela dela mostra naquele instante. */
   readonly caiu: (pegos: readonly string[]) => void
+  /** Na batalha, a linha do registro com a ação que o tiro gastou: o "Desfazer o tiro" a desfaz. */
+  readonly acao?: AcaoDoTiro
+}
+
+/** A linha do registro da batalha (`cena` = a chave da cena) com a ação que o tiro gastou. */
+export interface AcaoDoTiro {
+  readonly cena: string
+  readonly linha: string
 }
 
 /** O que o mestre decidiu na carta do tiro. */

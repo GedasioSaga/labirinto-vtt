@@ -122,6 +122,8 @@ export interface TurnoAtual {
   barreiraUsada: boolean
   /** Esforço Supremo, Rajada mantida. */
   semTecnicas: boolean
+  /** O canhão atira uma vez por turno (não custa Ki). Ausente = ainda não atirou. */
+  atirouDoCanhao?: true
 }
 
 export interface RolagemDeIniciativa {
@@ -496,6 +498,8 @@ export type ComandoDBT =
   | { tipo: 'responder'; pendenciaId: string; combatenteId: string | null; opcao: string; aposta?: number; atributo?: 'des' | 'for'; edicoes?: EdicoesDoMestre }
   | { tipo: 'passar'; vez: { combatenteId: string; rodada: number; turno: number } }
   | { tipo: 'andou'; tokenId: string; blocos: number }
+  /** O tiro de canhão já conferido pela sessão (a mira, a espera): só o app o manda. */
+  | { tipo: 'canhao'; combatenteId: string }
   | { tipo: 'mestre'; acao: AcaoDoMestreDBT }
 
 /** Uma ação do turno como o cliente vê: a opção aparece com o motivo, nunca some (6.2). */
