@@ -886,6 +886,8 @@
 /* a citação do quadro no texto: latão contornado, com o ícone de quadro; no mapa é só o nome */
 .pr-citacao {
   padding: 0 4px 0 3px; border: 1px solid var(--lb-gr-filete-latao); border-radius: 4px;
+  /* no cartão e no Livro ela é um botão: sem isto fica o branco e a letra de fábrica do navegador */
+  background: none; font: inherit;
   color: var(--lb-color-brass-bright); white-space: nowrap; cursor: pointer;
   text-decoration: underline transparent; text-underline-offset: 3px; transition: text-decoration-color var(--lb-motion-fast) ease;
 }
