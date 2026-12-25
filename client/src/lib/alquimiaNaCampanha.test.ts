@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MINIGAME_ALQUIMIA_PADRAO } from '../minigames/alquimia/tipos'
+import { MINIGAME_ALQUIMIA_PADRAO, type MinigameAlquimia } from '../minigames/alquimia/tipos'
 import type { MapData } from '../types/map'
 import { novoDesafio } from './desafios'
 import { createEmptyMap } from './mapFactory'
@@ -13,7 +13,7 @@ import { comVersaoDoFormato } from './versaoDoFormato'
 
 const MESA: MapData['props'][number] = { id: 'o_mesa', src: '', x: 256, y: 256, width: 128, height: 64, linkedMapPath: null, mobilia: 'mesaDeAlquimia' }
 const mapaComMesa = (): MapData => ({ ...createEmptyMap('m1', 'Laboratório', 1024, 1024, 64), props: [MESA] })
-const comDesafio = (minigame: Partial<typeof MINIGAME_ALQUIMIA_PADRAO>): MapData => ({
+const comDesafio = (minigame: Partial<MinigameAlquimia>): MapData => ({
   ...mapaComMesa(),
   desafios: [{ ...novoDesafio('d_alquimia', 'alquimia', { tipo: 'objeto', propId: MESA.id }), nome: 'Bancada da Erva', nomeProprio: true, minigame: { ...MINIGAME_ALQUIMIA_PADRAO, ...minigame } }],
 })
@@ -37,5 +37,9 @@ describe('a mesa de alquimia no arquivo do mapa', () => {
     // A ordem dos campos é a do leitor; o que conta é nada sumir nem mudar.
     expect(JSON.parse(serializeMap(volta))).toEqual(JSON.parse(serializeMap(mapa)))
     expect(deserializeMap(serializeMap(comDesafio({}))).desafios).toEqual(comDesafio({}).desafios)
+    // A mesa que já estava no mapa segue em "Só receitas"; a que se liga hoje nasce Livre, e volta Livre.
+    expect(deserializeMap(serializeMap(comDesafio({}))).desafios?.[0]?.minigame).not.toHaveProperty('livre')
+    const nova: MapData = { ...mapaComMesa(), desafios: [novoDesafio('d_alquimia', 'alquimia', { tipo: 'objeto', propId: MESA.id })] }
+    expect(deserializeMap(serializeMap(nova)).desafios?.[0]?.minigame).toMatchObject({ jogo: 'alquimia', livre: true })
   })
 })

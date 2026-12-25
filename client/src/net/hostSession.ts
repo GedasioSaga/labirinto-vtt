@@ -769,7 +769,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const pedidosDaCaixa = new Map<string, { playerId: string }>()
   // DIFUSÃO NA SESSÃO (sessao/difusaoNaSessao.ts).
   const { metodosDaDifusao } = criarDifusaoNaSessao({
-    syncPreludio, podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, cenaDaMesa, byClient,
+    syncPreludio, podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cenaDaMesa, byClient,
     statusOf, sceneFor, lastViews, unseenLetters, carriedAway, forgetSentView, viajouNoVeiculo, tellScene, viewUnchanged,
     viewIfChanged, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,

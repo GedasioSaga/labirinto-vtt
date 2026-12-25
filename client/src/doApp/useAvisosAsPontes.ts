@@ -3,6 +3,7 @@ import type { HostBridge } from '../net/hostBridge'
 import { deveAvisarJogadoresDBT, useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { deveAvisarJogadores, useBatalhaStore } from '../stores/batalhaStore'
 import { periodoDaSessao, subscribeToServedScenes, useAdventureStore } from '../stores/adventureStore'
+import { assinarAlquimiaDoGrupo } from '../stores/alquimiaDoGrupoStore'
 import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { useCondicoesPropriasStore } from '../stores/condicoesPropriasStore'
 import { useCorpoPorPadrao } from '../stores/corpoNaTelaPadraoStore'
@@ -90,6 +91,8 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
   useEffect(() => usePreludioNaMesa.subscribe((state, previous) => {
     if (state.mesa !== previous.mesa) notificarPontes((ponte) => ponte.notifyMapChanged())
   }), [])
+  // MISTURA LIVRE: o mestre revelou, apagou ou mudou um número: o caderno chega a quem está com a mesa aberta.
+  useEffect(() => assinarAlquimiaDoGrupo(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
   // O CORPO NA TELA por padrão: guardar ou esquecer muda a tela das jogadoras da aventura que ainda não escolheu.
   useEffect(() => useCorpoPorPadrao.subscribe(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
   // O mestre trocou Dia/Tarde/Noite: o período e a visão da noite chegam na hora, numa mensagem só.

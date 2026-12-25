@@ -13,7 +13,7 @@
  * registro (`MinigamesPorJogo`): jogo novo sem painel ou sem leitor não compila.
  */
 import type { TipoDoLugarDoDesafio } from '../types/map'
-import { MINIGAME_ALQUIMIA_PADRAO, type MinigameAlquimia } from './alquimia/tipos'
+import { MINIGAME_ALQUIMIA_NOVO, type MinigameAlquimia } from './alquimia/tipos'
 import { FALA_DO_CENARIO_BOLHA, MINIGAME_BOLHA_PADRAO, type MinigameBolha } from './bolha/tipos'
 import { MINIGAME_PADRAO, type MinigameDanca } from './danca/tipos'
 import type { TipoDeDesfecho } from './desfecho'
@@ -249,7 +249,7 @@ export const REGISTRO_DE_MINIGAMES: { readonly [J in JogoDoMinigame]: DefinicaoD
     // Sem 'nenhum': a mesa é um lugar do mapa, e quem quer preparar encosta nela.
     lugares: ['ponto', 'objeto'],
     entradas: ['pino'],
-    padrao: () => structuredClone(MINIGAME_ALQUIMIA_PADRAO),
+    padrao: () => structuredClone(MINIGAME_ALQUIMIA_NOVO),
     entradaDe: () => 'pino',
     // As receitas e a dificuldade vão só a quem abre a mesa (`alquimia.mesa`).
     recorteDoJogador: (minigame, legivel) => comPedidoDeAjuda({ jogo: 'alquimia', entrada: 'pino' }, minigame, legivel),

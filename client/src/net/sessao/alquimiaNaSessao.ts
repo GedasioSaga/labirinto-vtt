@@ -67,8 +67,8 @@ export function criarAlquimiaNaSessao(ctx: ContextoDosMinijogos): (clientId: str
     if (typeof naMesa === 'string') return { outbound: alquimiaNoHost.recusar(playerId, naMesa) }
     const { scene, token, minigame } = naMesa
     const mesa: MesaNaHora = { minigame, mochila: carriedItemsOf(token), frascoDoMestre: pecaDoAcervo }
-    const { outbound, mochila } = msg.type === 'alquimia.preparar' ? alquimiaNoHost.preparar(playerId, msg, mesa) : alquimiaNoHost.fim(playerId, msg, mesa)
+    const { outbound, mochila, grupo } = msg.type === 'alquimia.preparar' ? alquimiaNoHost.preparar(playerId, msg, mesa) : alquimiaNoHost.fim(playerId, msg, mesa)
     if (mochila === undefined) return { outbound }
-    return { outbound, applyItems: { ...backgroundSceneId(scene, world), mochilas: [{ tokenId: token.id, mochila }], ...autoriaDosItens(playerId) } }
+    return { outbound, applyItems: { ...backgroundSceneId(scene, world), mochilas: [{ tokenId: token.id, mochila }], ...autoriaDosItens(playerId) }, ...(grupo === undefined ? {} : { alquimiaDoGrupo: grupo }) }
   }
 }

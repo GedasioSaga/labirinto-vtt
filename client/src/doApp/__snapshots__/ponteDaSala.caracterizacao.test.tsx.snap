@@ -83,6 +83,8 @@ exports[`App: a ponte da sala > entrega ao createHostBridge as mesmas ligações
   "pedirCartas",
   "getCorpoNaTela",
   "getPreludio",
+  "getAlquimiaDoGrupo",
+  "definirAlquimiaDoGrupo",
   "getNevoaDoGrupo",
   "onTableScreensChange",
   "onSignal",

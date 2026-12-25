@@ -28,6 +28,7 @@ import type { AutomacaoDoAcionavel, CarriedItem, EfeitoDaAutomacao, MapData, Tok
 import { filterMapForPlayer } from './fogFilter'
 import { novoDesafio } from './desafios'
 import { frascoDoPreparo } from '../regras/alquimia/preparo'
+import type { AlquimiaDoGrupo } from '../regras/alquimia/grupo'
 import { receitaPeloId } from '../regras/alquimia/tabela'
 import { ADVENTURE_VERSION, parseAdventure, sceneFileFor, serializeAdventure, type Adventure } from './adventure'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../regras/interior/meusArranjos'
@@ -287,6 +288,15 @@ const DA_ALQUIMIA: CarriedItem[] = (['antidoto', 'formulaDeRecuperacao'] as cons
   return receita === null ? [] : [{ ...frascoDoPreparo(receita, id === 'antidoto' ? 'boa' : 'fraca', null), id: `item_${id}`, ...(id === 'antidoto' ? { quantidade: 2 } : {}) }]
 })
 
+/** O CADERNO DE ALQUIMIA (25/12/2026): uma página achada, uma que o mestre mostrou, um número mudado e um efeito desligado. */
+const ALQUIMIA_DO_GRUPO: AlquimiaDoGrupo = {
+  paginas: [
+    { chave: 'c:olho', receita: [{ id: 'olho', gesto: 'extrair' }, { id: 'agua', gesto: null }], quem: 'Nami', forte: true },
+    { chave: 'e:liana', receita: [{ id: 'liana', gesto: 'ferver' }, { id: 'agua', gesto: null }], quem: '' },
+  ],
+  ajustes: { numeros: { 'vitalis.hp': 200 }, desligados: ['rubra.mania'] },
+}
+
 /** Das fichas da PASTA (o `rpg.json` que os mapas dela herdam). */
 const LUFFY = ficha('p_luffy', 'Luffy', 300, 300)
 const NAMI = { ...ficha('p_nami', 'Nami', 220, 240), mochila: [MAPA_DO_TESOURO, ...DA_ALQUIMIA], moedas: 1200 }
@@ -396,7 +406,7 @@ const RODA_QUE_MUDA_O_MUNDO: MapData['props'][number] = { id: 'p_roda', src: '',
 const CHAVE_QUE_MUDA_O_MUNDO: MapData['pins'][number] = { id: 'pin_chave', x: 448, y: 512, kind: 'alavanca', description: 'Chave geral', image: null, mudaOMundo: { estadoId: 'estado_mare', valor: 'baixa', perguntar: true, deNovo: 'nada', usado: true } }
 
 /** CANHÃO QUE ATIRA (ideia 18, `regras/canhao.ts`): a especialidade, o lado, quem pega e os números do mestre vão e voltam. */
-const CANHAO_DA_MURALHA: MapData['props'][number] = { id: 'p_canhao', src: '', x: 736, y: 288, width: 192, height: 96, rotation: 90, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'gigante', lado: 'inimigo', quem: 'mestre', alcance: 22, dano: 90, tremor: 1 } }
+const CANHAO_DA_MURALHA: MapData['props'][number] = { id: 'p_canhao', src: '', x: 736, y: 288, width: 192, height: 96, rotation: 90, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'gigante', lado: 'inimigo', quem: 'mestre', alcance: 22, dano: 90, tremor: 1, recarga: 12, municao: 'Bala de ferro' } }
 
 /**
  * ROTINA DE NPC (R1.1 a R1.4): a área de gente vai ao arquivo com o que faz, a hora, o susto, a roupa, o balanço e o Senta; o
@@ -475,6 +485,7 @@ const AVENTURA: Adventure = {
   jeitos: [JEITO_DO_GOBLIN],
   // O MUNDO QUE MUDA: o que os jogadores percebem, fora do padrão (a luz não avisa, ouvem portas até 3 casas).
   percebemDoMundo: { luz: false, ouvirCasas: 3 },
+  alquimia: ALQUIMIA_DO_GRUPO,
 }
 
 const VIDEO_A = `${'a'.repeat(64)}.mp4`
@@ -845,6 +856,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     // Contra o que foi escrito, não contra a foto (que já passou pelo leitor): a área de gente com o Senta (Cidade viva, C3).
     expect(mapaDaCenaDeFundo(MASMORRA).gente, 'a área de gente com o Senta').toEqual([GENTE_DO_PATIO])
     expect(reaberta.adventure?.arranjos, 'Meus arranjos (interiores prontos)').toEqual([ARRANJO_DA_TAVERNA, ARRANJO_DO_QUARTO])
+    expect(reaberta.adventure?.alquimia, 'o caderno de alquimia do grupo e os números que o mestre mudou').toEqual(ALQUIMIA_DO_GRUPO)
     expect(reaberta.adventure?.percebemDoMundo, 'o que os jogadores percebem (mundo que muda)').toEqual({ luz: false, ouvirCasas: 3 })
     expect(mapaDaCenaDeFundo(MASMORRA).gas, 'o gás pintado (Perigo › Gás) volta com a grade, o oculto e a resposta pronta').toEqual(GAS_DA_MASMORRA)
     expect(mapaDaCenaDeFundo(MASMORRA).rastros, 'os rastros da cena voltam com cada tipo, a duração, o limiar e as casas da pegada molhada').toEqual(RASTROS_DA_MASMORRA)

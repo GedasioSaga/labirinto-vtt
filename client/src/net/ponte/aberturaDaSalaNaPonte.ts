@@ -27,6 +27,7 @@ import { registrarRedeDaCutscene, type LugarDaCutscene, type RedeDaCutscene } fr
 import { parseRoomInfo } from './leitoresDaPonte'
 import { DEFAULT_VISION_RADIUS } from './limitesDaPonte'
 import type { HostBridgeDeps, ListenFn, RoomInfo, StartOptions } from './tiposDaPonte'
+import { desenhoProntoDoFrasco } from '../../stores/desenhosDaAlquimia'
 import { criarCompositorDoRetrato } from '../../lib/vista/comporRetrato'
 
 const SEM_FICHAS: readonly Token[] = []
@@ -176,6 +177,8 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
         getHoraDoSol: deps.getHoraDoSol,
         getCorpoNaTela: deps.getCorpoNaTela,
         getPreludio: deps.getPreludio,
+        getAlquimiaDoGrupo: deps.getAlquimiaDoGrupo,
+        desenhoDoFrasco: desenhoProntoDoFrasco,
         getNevoaDoGrupo: deps.getNevoaDoGrupo,
         getEstadosDoMundo: deps.getEstadosDoMundo,
         furtividade: deps.furtividade,

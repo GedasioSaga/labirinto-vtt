@@ -11,6 +11,7 @@ import type { OffFloor } from '../../lib/offFloor'
 import type { CenaDaRotina, MovimentoDaRotina } from '../../lib/rotinaDoNpc'
 import type { Adventure } from '../../lib/adventure'
 import type { CorpoNaTela } from '../../regras/corpoNaTela'
+import type { AlquimiaDoGrupo } from '../../regras/alquimia/grupo'
 import type { NevoaDoGrupo } from '../../regras/nevoaDoGrupo'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { JeitoSalvo } from '../../types/mapa/diaDaFicha'
@@ -532,6 +533,8 @@ export interface AdventureState extends EstadoDaPopulacao, AcoesDosBaralhos, Aco
    * sem valor. Muda só a aventura (pede Salvar).
    */
   criarEstadoDoMundo: (nome: string, valores: string) => string | null
+  /** MISTURA LIVRE: guarda o caderno do grupo, este mesmo objeto (a sessão o compara por referência), e pede Salvar. */
+  setAlquimiaDoGrupo: (alquimia: AlquimiaDoGrupo) => void
   /**
    * O MUNDO QUE MUDA: o que os jogadores percebem (a luz avisa? até quantas casas ouvem portas?). Grava em
    * `adventure.percebemDoMundo` e pede Salvar, fora do Ctrl+Z; o padrão tira a chave. Sem aventura, nada muda.

@@ -177,7 +177,7 @@ const LEITORES_DO_ARQUIVO: { readonly [J in JogoDoMinigame]: (valor: object) => 
 
 /**
  * A MESA DE ALQUIMIA do disco: a dificuldade fora da lista volta o padrão, o preparo só fica desligado com `false` escrito, e a
- * lista de receitas guarda só as que a tabela conhece (ausente = todas).
+ * lista de receitas guarda só as que a tabela conhece (ausente = todas). Sem `livre` escrito, a mesa é a de "Só receitas".
  */
 function lerAlquimiaDoArquivo(valor: object): MinigameAlquimia {
   const padrao = MINIGAME_ALQUIMIA_PADRAO
@@ -188,6 +188,7 @@ function lerAlquimiaDoArquivo(valor: object): MinigameAlquimia {
     fala: textoDoArquivo(campoDoArquivo(valor, 'fala'), FALA_MAX_LENGTH, padrao.fala),
     dificuldade: umDaLista(DIFICULDADES_ALQUIMIA, campoDoArquivo(valor, 'dificuldade')) ?? padrao.dificuldade,
     jogarOPreparo: campoDoArquivo(valor, 'jogarOPreparo') !== false,
+    ...(campoDoArquivo(valor, 'livre') === true ? { livre: true as const } : {}),
     ...(receitas === undefined ? {} : { receitas }),
   }
 }

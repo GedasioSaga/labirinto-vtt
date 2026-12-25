@@ -19,6 +19,7 @@ import { marcadorDaMochilaDoArquivo } from './mochila/marcador'
 import { fixadasDoArquivo } from './cenasFixadas'
 import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
 import { lerMesaDoArquivo, type MesaDaAventura } from './mesaNoArquivo'
+import { alquimiaDoArquivo, type AlquimiaDoGrupo } from '../regras/alquimia/grupo'
 import { lerNevoaDoGrupo, type NevoaDoGrupo } from '../regras/nevoaDoGrupo'
 import { lerBarra } from './barraDoMestre/leitor'
 import type { CasaDaBarra } from './barraDoMestre/tipos'
@@ -187,6 +188,8 @@ export interface Adventure {
   mesa?: MesaDaAventura
   /** NÉVOA DO GRUPO (22/12/2026, item 25): quem faltou recebe o que o grupo abriu na ausência. Ausente = não recebe. Aditivo. */
   nevoaDoGrupo?: NevoaDoGrupo
+  /** MISTURA LIVRE (25/12/2026): o caderno de alquimia do grupo e os números que o mestre mudou. Ausente = nada achado ainda. */
+  alquimia?: AlquimiaDoGrupo
   /** BARALHOS DO MESTRE (22/12/2026, item 43, `lib/cartas/`). Ausente = só os prontos do app. Aditivo. */
   baralhos?: Baralho[]
   /** BARRA DE ATALHOS (22/12/2026, item 45, `lib/barraDoMestre/`): só as casas ocupadas. Ausente = vazia. Aditivo. */
@@ -378,6 +381,7 @@ export function parseAdventure(json: string): Adventure {
   const mesa = lerMesaDoArquivo(parsed.mesa)
   // NÉVOA DO GRUPO, BARALHOS e BARRA: idem; torto sai sozinho, e a aventura sem eles grava igual.
   const nevoaDoGrupo = lerNevoaDoGrupo(parsed.nevoaDoGrupo)
+  const alquimia = alquimiaDoArquivo(parsed.alquimia)
   const baralhos = lerBaralhos(parsed.baralhos)
   const barra = lerBarra(parsed.barra)
   const adventure: Adventure = {
@@ -404,6 +408,7 @@ export function parseAdventure(json: string): Adventure {
     ...(fixadas === undefined ? {} : { fixadas }),
     ...(mesa === undefined ? {} : { mesa }),
     ...(nevoaDoGrupo === undefined ? {} : { nevoaDoGrupo }),
+    ...(alquimia === undefined ? {} : { alquimia }),
     ...(baralhos === undefined ? {} : { baralhos }),
     ...(barra === undefined ? {} : { barra }),
   }

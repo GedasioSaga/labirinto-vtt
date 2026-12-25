@@ -1,5 +1,5 @@
 import type { Light, MapData, Token } from '../types/map'
-import { travelPinsClearance } from '../net/hostSession'
+import { travelPinsClearance } from '../net/sessao/mundoDaSessao'
 import * as mapFactory from './mapFactory'
 import { carrierIdOf, withoutCarrier } from './carry'
 import { vehicleRiderSpots, type SeatHold } from './gatherParty'

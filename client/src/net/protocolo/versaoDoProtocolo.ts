@@ -406,6 +406,10 @@
  * não aparece. Jogador -> mestre: `furtiva.pedra` e `furtiva.lanterna`. Mestre -> jogador, só a quem jogou:
  * `furtiva.pedraFoi` e `furtiva.pedraNao`. Página antiga ignora; o mestre antigo não manda os campos, e a nova não pede.
  *
+ * 25/12/2026 (a mistura livre, `protocoloDaAlquimia.ts` e `protocoloDaMisturaLivre.ts`), tudo aditivo. A `alquimia.mesa` com
+ * `caderno` é a mesa Livre; `alquimia.preparar` e `alquimia.preparo` levam `mistura` no lugar de `receita`, e o `alquimia.frasco`,
+ * `livre`. Mensagem nova, mestre -> jogador: `alquimia.caderno`. Página antiga mostra as receitas prontas, que a mesa Livre aceita.
+ *
  * 25/12/2026 (a jogadora no canhão, `protocoloDoCanhao.ts`), tudo aditivo. Campo novo na peça do recorte:
  * `canhaoNaTela` (só o canhão do grupo ligado); ausente = um objeto comum. Jogador -> mestre: `canhao.pegar`,
  * `canhao.atirar` e `canhao.largar`. Mestre -> jogador, só a quem usa: `canhao.naMao`, `canhao.nao`, `canhao.foi` e

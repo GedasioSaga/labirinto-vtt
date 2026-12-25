@@ -11,6 +11,7 @@ import type { AutomacaoFeita, PreviaDaAutomacao, RodadaDaAutomacao } from './aut
 import type { ToqueDaAutomacao } from '../sessao/automacaoNaSessao'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { Cronometro } from '../../regras/cronometro'
+import type { HostResult } from '../sessao/resultadoDaSessao'
 import type { PedidoDoMundo } from '../sessao/tiposDosPedidos'
 import type { OpcoesDoRuido } from '../../lib/vida/ruidoDoMestre'
 import type { FalasDitas, LeiturasDosCenarios } from '../../types/cenarioEFalas'
@@ -346,6 +347,9 @@ export interface HostBridgeDeps {
   getCorpoNaTela?: HostSessionOptions['getCorpoNaTela']
   /** PRELÚDIO: o que cada jogadora pode ler (`HostSessionOptions.getPreludio`). */
   getPreludio?: HostSessionOptions['getPreludio']
+  /** MISTURA LIVRE: o caderno do grupo e os números da mesa (`HostSessionOptions.getAlquimiaDoGrupo`), e onde guardar a página nova. */
+  getAlquimiaDoGrupo?: HostSessionOptions['getAlquimiaDoGrupo']
+  definirAlquimiaDoGrupo?: (grupo: NonNullable<HostResult['alquimiaDoGrupo']>) => void
   /** NÉVOA DO GRUPO: o que a aventura deixa a quem faltou (`HostSessionOptions.getNevoaDoGrupo`). */
   getNevoaDoGrupo?: HostSessionOptions['getNevoaDoGrupo']
   /** TELA DA MESA: quantas telas estão conectadas mudou (entrou, caiu, sala fechou). */

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { MINIGAME_ALQUIMIA_PADRAO } from '../minigames/alquimia/tipos'
+import { MINIGAME_ALQUIMIA_NOVO, MINIGAME_ALQUIMIA_PADRAO } from '../minigames/alquimia/tipos'
+import type { IngredienteNaMesa } from '../regras/alquimia/bancadaLivre'
+import type { AlquimiaDoGrupo } from '../regras/alquimia/grupo'
 import type { CarriedItem } from '../types/map'
 import { criarAlquimiaNoHost, type FeitoDaAlquimia, type MesaNaHora } from './alquimiaNoHost'
 
@@ -18,7 +20,7 @@ function bancada() {
   let numero = 0
   let noAr = true
   let mochila: CarriedItem[] = MOCHILA.map((vaga) => ({ ...vaga }))
-  const host = criarAlquimiaNoHost({ conexaoDe: () => (noAr ? 'c1' : null), randomId: () => `n${(numero += 1)}`, agora: () => relogio })
+  const host = criarAlquimiaNoHost({ conexaoDe: () => (noAr ? 'c1' : null), randomId: () => `n${(numero += 1)}`, agora: () => relogio, nomeDe: () => 'Ana', grupo: () => undefined, desenhoDoFrasco: () => null })
   const mesa = (): MesaNaHora => ({ minigame: MINIGAME_ALQUIMIA_PADRAO, mochila, frascoDoMestre: () => null })
   const vale = (feito: FeitoDaAlquimia) => {
     if (feito.mochila !== undefined) mochila = feito.mochila
@@ -95,5 +97,74 @@ describe('alquimia no mestre: gasta uma vez, entrega uma vez', () => {
     expect(b.fim(preparo)).toMatchObject([{ type: 'alquimia.recusado', motivo: 'falta' }])
     expect(b.preparar(3)).toMatchObject({ type: 'alquimia.recusado', motivo: 'falta' })
     expect(b.tem()).toEqual({})
+  })
+})
+
+/** A mesa Livre com duas jogadoras e a mochila de cada uma; `caderno` é o que a campanha guarda. */
+function mesaLivre() {
+  let relogio = 0
+  let numero = 0
+  const foraDoAr = new Set<string>()
+  let grupo: AlquimiaDoGrupo | undefined
+  const mochilas = new Map(['ana', 'bia'].map((quem) => [quem, [planta('v1', 'alq_flor_do_olho', 2), planta('v2', 'alq_agua', 2), planta('v3', 'alq_flor_de_pedra', 1)]]))
+  const host = criarAlquimiaNoHost({
+    conexaoDe: (quem) => (foraDoAr.has(quem) ? null : quem), randomId: () => `n${(numero += 1)}`, agora: () => relogio, nomeDe: (quem) => (quem === 'ana' ? 'Ana' : 'Bia'), grupo: () => grupo, desenhoDoFrasco: () => null,
+  })
+  const vale = (quem: string, feito: FeitoDaAlquimia) => {
+    if (feito.mochila !== undefined) mochilas.set(quem, feito.mochila)
+    if (feito.grupo !== undefined) grupo = feito.grupo
+    return feito.outbound.map((saida) => saida.msg)
+  }
+  const sessoes = new Map(['ana', 'bia'].map((quem) => {
+    const [aberta] = host.pedir('mesa', MINIGAME_ALQUIMIA_NOVO, quem, `ficha-${quem}`)
+    if (aberta?.msg.type !== 'alquimia.mesa') throw new Error('a mesa não abriu')
+    expect(aberta.msg.caderno?.paginas).toEqual([])
+    return [quem, aberta.msg.sessao]
+  }))
+  const mesa = (quem: string): MesaNaHora => ({ minigame: MINIGAME_ALQUIMIA_NOVO, mochila: mochilas.get(quem) ?? [], frascoDoMestre: () => null })
+  return {
+    preparar: (quem: string, vez: number, mistura: IngredienteNaMesa[]) => vale(quem, host.preparar(quem, { type: 'alquimia.preparar', sessao: sessoes.get(quem) ?? '', mistura, vez }, mesa(quem))),
+    fim: (quem: string, preparo: string, notas: number[]) => vale(quem, host.fim(quem, { type: 'alquimia.fim', sessao: sessoes.get(quem) ?? '', preparo, notas }, mesa(quem))),
+    passa: (segundos: number) => (relogio += segundos * 1000),
+    volta: (quem: string) => {
+      foraDoAr.add(quem)
+      host.caiu(quem)
+      foraDoAr.delete(quem)
+      return host.entrou(quem).map((saida) => saida.msg)
+    },
+    difunde: () => host.cadernosQueMudaram().map(({ clientId, msg }) => [clientId, msg.type === 'alquimia.caderno' ? msg.caderno.paginas.map(({ nome, quem }) => `${nome}, ${quem}`) : msg.type]),
+    tem: (quem: string) => Object.fromEntries((mochilas.get(quem) ?? []).map((vaga) => [vaga.nome, vaga.quantidade ?? 1])),
+  }
+}
+
+describe('a mesa Livre no mestre', () => {
+  it('a mistura só conta o que faz no frasco, gasta uma vez, abre a página para as duas, e a mão que falhou também gasta', () => {
+    const m = mesaLivre()
+    const OLHO: IngredienteNaMesa[] = [{ id: 'olho', gesto: 'extrair' }, { id: 'agua', gesto: null }]
+    const [preparo] = m.preparar('ana', 1, OLHO)
+    // O começo devolve só o que ela mandou, com o número.
+    expect(preparo).toEqual({ type: 'alquimia.preparo', sessao: expect.any(String), preparo: expect.any(String), mistura: OLHO })
+    if (preparo?.type !== 'alquimia.preparo') throw new Error('sem preparo')
+    m.passa(60)
+    const [frasco] = m.fim('ana', preparo.preparo, [0.85, 0.85])
+    expect(frasco).toMatchObject({ type: 'alquimia.frasco', qualidade: 'boa', frascos: 1, livre: { tipo: 'util', nova: true } })
+    const nome = frasco?.type === 'alquimia.frasco' ? frasco.livre?.nome ?? '' : ''
+    const depois = { alq_flor_do_olho: 1, alq_agua: 1, alq_flor_de_pedra: 1, [nome]: 1 }
+    expect(m.tem('ana')).toEqual(depois)
+    // A mesma mensagem outra vez, e a queda na hora: o mesmo frasco, sem gastar.
+    expect(m.fim('ana', preparo.preparo, [0.85, 0.85])).toEqual([frasco])
+    expect(m.volta('ana')).toContainEqual(frasco)
+    expect(m.tem('ana')).toEqual(depois)
+    // A Bia ouve da página da Ana uma vez só.
+    expect(m.difunde()).toContainEqual(['bia', [`${nome}, Ana`]])
+    expect(m.difunde()).toEqual([])
+    // Sem mão: sai um cheiro, e a planta foi.
+    const [outro] = m.preparar('bia', 1, [{ id: 'pedra', gesto: 'moer' }])
+    if (outro?.type !== 'alquimia.preparo') throw new Error('sem preparo')
+    m.passa(60)
+    expect(m.fim('bia', outro.preparo, [0.1])).toMatchObject([{ type: 'alquimia.frasco', qualidade: 'borra', frascos: 1, livre: { tipo: 'ruim', forma: 'Cheiro', nova: true } }])
+    expect(m.tem('bia')).not.toHaveProperty('alq_flor_de_pedra')
+    // O que não está na mochila não se prepara, e nada se gasta.
+    expect(m.preparar('bia', 2, [{ id: 'liana', gesto: 'ferver' }])).toMatchObject([{ type: 'alquimia.recusado', motivo: 'falta' }])
   })
 })

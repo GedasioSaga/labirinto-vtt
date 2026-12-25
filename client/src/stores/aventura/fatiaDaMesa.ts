@@ -53,6 +53,11 @@ export function criarFatiaDaMesa(ctx: ContextoDaAventura) {
       return estado.id
     },
 
+    setAlquimiaDoGrupo: (alquimia) => {
+      const { adventure } = get()
+      if (adventure !== null) set({ adventure: { ...adventure, alquimia }, structureDirty: true })
+    },
+
     setPercebemDoMundo: (percebem) => {
       const { adventure } = get()
       if (adventure === null) return

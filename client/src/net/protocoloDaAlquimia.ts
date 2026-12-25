@@ -1,5 +1,7 @@
 import { isRecord } from '../lib/fio/validar'
 import { DIFICULDADES_ALQUIMIA, FALA_MAX_LENGTH, NPC_MAX_LENGTH, RECEITAS_MAX, type DificuldadeAlquimia } from '../minigames/alquimia/tipos'
+import { lerCadernoNaTela, lerFrascoNaTela } from './protocoloDaMisturaLivre'
+import { misturaLida, type CadernoNaTela, type FrascoNaTela, type IngredienteNaMesa } from '../regras/alquimia/bancadaLivre'
 import { QUALIDADES, type QualidadeDoFrasco } from '../regras/alquimia/preparo'
 
 /**
@@ -8,7 +10,11 @@ import { QUALIDADES, type QualidadeDoFrasco } from '../regras/alquimia/preparo'
  *
  *  - mestre → jogador: `alquimia.mesa` (a bancada abriu: as receitas e a dificuldade desta mesa), `alquimia.preparo` (o número que
  *    vale uma vez), `alquimia.frasco` (o que saiu, já com a mochila mudada) e `alquimia.recusado`;
+ *  - mestre → jogador, na mesa Livre: `alquimia.caderno`, quando o caderno do grupo muda com a bancada aberta;
  *  - jogador → mestre: `alquimia.pedir`, `alquimia.preparar`, `alquimia.fim` (a nota de cada etapa) e `alquimia.sair`.
+ *
+ * MISTURA LIVRE (25/12/2026): a mesa que chega com `caderno` é a Livre. O pedido leva a `mistura` no lugar da `receita`, o preparo só a
+ * devolve com o número, e o que ela faz só sai no `alquimia.frasco`, com a mistura já feita: a página não tem como saber antes.
  *
  * O preparo roda no aparelho dela e nada se gasta enquanto isso. Quem confere os ingredientes, calcula a qualidade, gasta e
  * entrega é o mestre (`alquimiaNoHost.ts`).
@@ -45,6 +51,8 @@ export interface AlquimiaMesaMessage {
   jogarOPreparo: boolean
   /** Ausente = todas as receitas da tabela. */
   receitas?: string[]
+  /** Presente = MESA LIVRE: o caderno do grupo, com o que já se sabe e só o número do que falta. */
+  caderno?: CadernoNaTela
   /** Repetida porque a conexão é nova: a página que fechou esta bancada não a reabre. Ausente = aberta agora. */
   volta?: true
 }
@@ -54,14 +62,18 @@ export interface AlquimiaPreparoMessage {
   sessao: string
   /** Vale uma vez só, e é também a semente do preparo: a mesma em qualquer aparelho. */
   preparo: string
-  receita: string
+  /** A receita pedida, ou a mistura como ela a mandou. */
+  receita?: string
+  mistura?: IngredienteNaMesa[]
 }
 
 export interface AlquimiaFrascoMessage {
   type: 'alquimia.frasco'
   sessao: string
   preparo: string
-  receita: string
+  receita?: string
+  /** O que a mistura livre deu, contado só depois de feita. */
+  livre?: FrascoNaTela
   qualidade: QualidadeDoFrasco
   pureza: number
   /** Quantos frascos entraram na mochila (0 = virou borra, e nada foi gasto). */
@@ -74,7 +86,13 @@ export interface AlquimiaRecusadoMessage {
   motivo: AlquimiaMotivoDaRecusa
 }
 
-export type AlquimiaHostMessage = AlquimiaMesaMessage | AlquimiaPreparoMessage | AlquimiaFrascoMessage | AlquimiaRecusadoMessage
+export interface AlquimiaCadernoMessage {
+  type: 'alquimia.caderno'
+  sessao: string
+  caderno: CadernoNaTela
+}
+
+export type AlquimiaHostMessage = AlquimiaCadernoMessage | AlquimiaMesaMessage | AlquimiaPreparoMessage | AlquimiaFrascoMessage | AlquimiaRecusadoMessage
 
 export interface AlquimiaPedirMessage {
   type: 'alquimia.pedir'
@@ -84,7 +102,9 @@ export interface AlquimiaPedirMessage {
 export interface AlquimiaPrepararMessage {
   type: 'alquimia.preparar'
   sessao: string
-  receita: string
+  /** Uma das duas: a receita da mesa, ou o que ela pôs na mesa Livre. */
+  receita?: string
+  mistura?: IngredienteNaMesa[]
   /** O número deste clique na bancada aberta (1, 2, 3…): a mensagem repetida leva o mesmo, e não prepara de novo. */
   vez: number
 }
@@ -119,8 +139,8 @@ export function parseAlquimiaPlayerMessage(valor: unknown): AlquimiaPlayerMessag
   if (!ehId(sessao)) return null
   if (type === 'alquimia.sair') return { type, sessao }
   if (type === 'alquimia.preparar') {
-    const { receita, vez } = valor
-    return ehId(receita) && ehInteiro(vez, 1, ALQUIMIA_VEZ_MAX) ? { type, sessao, receita, vez } : null
+    const oQue = lerOQue(valor)
+    return oQue !== null && ehInteiro(valor.vez, 1, ALQUIMIA_VEZ_MAX) ? { type, sessao, ...oQue, vez: valor.vez } : null
   }
   if (type === 'alquimia.fim') {
     const { preparo, notas } = valor
@@ -130,14 +150,24 @@ export function parseAlquimiaPlayerMessage(valor: unknown): AlquimiaPlayerMessag
   return null
 }
 
+/** A receita ou a mistura, nunca as duas. */
+function lerOQue({ receita, mistura }: Record<string, unknown>): { receita: string } | { mistura: IngredienteNaMesa[] } | null {
+  if (mistura === undefined) return ehId(receita) ? { receita } : null
+  const lida = receita === undefined ? misturaLida(mistura) : null
+  return lida === null ? null : { mistura: lida }
+}
+
 function lerMesa(valor: Record<string, unknown>, sessao: string): AlquimiaMesaMessage | null {
   const { pinId, tokenId, npc, fala, jogarOPreparo, receitas } = valor
   const dificuldade = DIFICULDADES_ALQUIMIA.find((nome) => nome === valor.dificuldade)
   if (!ehId(pinId) || !ehId(tokenId) || !ehTexto(npc, NPC_MAX_LENGTH) || !ehTexto(fala, FALA_MAX_LENGTH) || dificuldade === undefined || typeof jogarOPreparo !== 'boolean') return null
   if (receitas !== undefined && !(Array.isArray(receitas) && receitas.length <= RECEITAS_MAX && receitas.every(ehId))) return null
+  // O caderno torto não derruba a mesa: ela abre, e a parte ruim fica de fora.
+  const caderno = valor.caderno === undefined ? undefined : lerCadernoNaTela(valor.caderno)
   return {
     type: 'alquimia.mesa', sessao, pinId, tokenId, npc, fala, dificuldade, jogarOPreparo,
     ...(receitas === undefined ? {} : { receitas: [...receitas] }),
+    ...(caderno === undefined ? {} : { caderno }),
     ...(valor.volta === true ? { volta: true } : {}),
   }
 }
@@ -152,13 +182,19 @@ export function parseAlquimiaHostMessage(valor: unknown): AlquimiaHostMessage | 
   }
   if (!ehId(sessao)) return null
   if (type === 'alquimia.mesa') return lerMesa(valor, sessao)
+  if (type === 'alquimia.caderno') return { type, sessao, caderno: lerCadernoNaTela(valor.caderno) }
   const { preparo, receita } = valor
-  if (!ehId(preparo) || !ehId(receita)) return null
-  if (type === 'alquimia.preparo') return { type, sessao, preparo, receita }
+  if (!ehId(preparo)) return null
+  if (type === 'alquimia.preparo') {
+    const oQue = lerOQue(valor)
+    return oQue === null ? null : { type, sessao, preparo, ...oQue }
+  }
   if (type === 'alquimia.frasco') {
     const { pureza, frascos } = valor
+    const livre = valor.livre === undefined ? null : lerFrascoNaTela(valor.livre)
+    if (livre === null && !ehId(receita)) return null
     const qualidade = QUALIDADES.find(({ id }) => id === valor.qualidade)?.id
-    return qualidade !== undefined && ehFracao(pureza) && ehInteiro(frascos, 0, FRASCOS_MAX) ? { type, sessao, preparo, receita, qualidade, pureza, frascos } : null
+    return qualidade !== undefined && ehFracao(pureza) && ehInteiro(frascos, 0, FRASCOS_MAX) ? { type, sessao, preparo, ...(livre === null ? { receita: receita as string } : { livre }), qualidade, pureza, frascos } : null
   }
   return null
 }

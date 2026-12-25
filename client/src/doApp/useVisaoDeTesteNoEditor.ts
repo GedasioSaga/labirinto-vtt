@@ -8,6 +8,7 @@ import { criarControladorDaVisao } from '../net/visaoDeTeste/visaoDeTeste'
 import { horaDoSolDaAventura } from '../regras/calendario/horaDaSessao'
 import { passagemDaCena } from '../stores/passagemDaLuz'
 import { hostWorldOf, periodoDaSessao, useAdventureStore } from '../stores/adventureStore'
+import { alquimiaDoGrupo } from '../stores/alquimiaDoGrupoStore'
 import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { useBatalhaStore } from '../stores/batalhaStore'
@@ -47,6 +48,7 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
       getHoraDoSol: () => horaDoSolDaAventura(useAdventureStore.getState().adventure),
       getCorpoNaTela: () => corpoNaTelaQueVale(useAdventureStore.getState().adventure) ?? null,
       getPreludio: () => usePreludioNaMesa.getState().mesa,
+      getAlquimiaDoGrupo: alquimiaDoGrupo,
       // A LISTA "AO ACIONAR" no teste lê os estados, os relógios e os sons da mesa de verdade; grava só na camada.
       automacao: {
         estados: () => useAdventureStore.getState().adventure?.estados ?? [],

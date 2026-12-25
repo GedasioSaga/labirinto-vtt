@@ -11,6 +11,7 @@ import { type RevPorConexao } from './revPorConexao'
 import { type MapData, type TokenContract } from '../../types/map'
 import { type PlayerWait, type PendingTravel, type PlayerRecord } from './registrosDaSessao'
 import { type HostSession } from '../contratoDaSessao'
+import { type AlquimiaNoHost } from '../alquimiaNoHost'
 import { type JogoDeMesaNoHost } from '../jogoDeMesaNoHost'
 import { type BatalhaNoHost, type ConexaoNaBatalha } from '../batalhaNoHost'
 import { type BatalhaDBTNoHost, type ConexaoNaBatalhaDBT } from '../batalhaDBTNoHost'
@@ -29,6 +30,7 @@ export interface ContextoDaDifusao {
   dropFrozenTravels: (world: HostWorld) => { outbound: Outbound[]; frozen: FrozenTravel[] }
   saidasDeMesaAEnviar: Outbound[]
   jogoDeMesaNoHost: JogoDeMesaNoHost
+  alquimiaNoHost: AlquimiaNoHost
   cenaDaMesa: (propId: string, world: HostWorld) => HostScene | undefined
   byClient: Map<string, string>
   statusOf: (playerId: string) => PlayerStatus
@@ -94,7 +96,7 @@ export interface ContextoDaDifusao {
 
 export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
   const {
-    podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, cenaDaMesa, byClient,
+    podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cenaDaMesa, byClient,
     statusOf, sceneFor, lastViews, unseenLetters, carriedAway, forgetSentView, viajouNoVeiculo, tellScene, viewUnchanged,
     viewIfChanged, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
@@ -211,6 +213,8 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       outbound.push(...syncPreludio(world))
       // PUZZLES: depois das fichas — a vista nova de quem está dentro (o colega pôs, o mestre mudou ou zerou).
       outbound.push(...syncPuzzles(world))
+      // MISTURA LIVRE: a página que alguém abriu (ou que o mestre revelou) chega a quem está com a mesa aberta.
+      outbound.push(...alquimiaNoHost.cadernosQueMudaram())
       // BATALHA F1: depois dos mapas e das fichas — o recorte da ordem só mostra fichas que a
       // tela de cada um já tem; a vez que andou, a ordem que o mestre arrastou e o fim da batalha.
       outbound.push(...batalhaNoHost.sync(conexoesNaBatalha(world), world.rpg))

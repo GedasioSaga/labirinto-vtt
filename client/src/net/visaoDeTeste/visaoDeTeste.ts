@@ -149,6 +149,7 @@ export interface DepsDaVisao extends FontesDaSemente {
   getHoraDoSol?: HostBridgeDeps['getHoraDoSol']
   getCorpoNaTela?: HostBridgeDeps['getCorpoNaTela']
   getPreludio?: HostBridgeDeps['getPreludio']
+  getAlquimiaDoGrupo?: HostBridgeDeps['getAlquimiaDoGrupo']
   /** A LISTA "AO ACIONAR" no teste (`automacaoDeTeste.ts`): o que ela lê da mesa de verdade. Ausente = nada. */
   automacao?: FontesDaAutomacao
   /** A pilha de avisos do editor: os do teste entram nela marcados "Teste ·". */
@@ -524,6 +525,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
     const avisos = criarAvisosDeTeste(deps.avisos, (pedidos) => {
       if (daGeracaoAtual()) enviar(s, { de: 'host', tipo: 'pedidos', sessao: s.id, geracao, pedidos })
     })
+    let alquimiaDoTeste: ReturnType<NonNullable<HostBridgeDeps['getAlquimiaDoGrupo']>>
     const ponte = createHostBridge({
       invoke: transporte.invoke,
       listen: transporte.listen,
@@ -535,6 +537,11 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       getHoraDoSol: deps.getHoraDoSol,
       getCorpoNaTela: deps.getCorpoNaTela,
       getPreludio: deps.getPreludio,
+      // MISTURA LIVRE: a página que o teste abre fica só nesta janela; o caderno da campanha não muda.
+      getAlquimiaDoGrupo: () => alquimiaDoTeste ?? deps.getAlquimiaDoGrupo?.(),
+      definirAlquimiaDoGrupo: (grupo) => {
+        alquimiaDoTeste = grupo
+      },
       // Tudo o que o jogador de teste muda vai para a camada da sessão, nada para as stores.
       ...criarEscritoresDeTeste(s.camada, deps.getWorld),
       // A LISTA "AO ACIONAR" também (o motor do app, gravando na camada); a rodada atrasada vai à ponte de agora.

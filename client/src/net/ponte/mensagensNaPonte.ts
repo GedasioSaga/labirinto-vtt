@@ -386,6 +386,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       // Caça 12/11 (O1): a tela de quem andou sai já; a dos colegas da cena dele, uma por tarefa logo em seguida.
       broadcastNow({ primeiro: clientId })
     }
+    if (result.alquimiaDoGrupo !== undefined) deps.definirAlquimiaDoGrupo?.(result.alquimiaDoGrupo)
     // Antes da porta e da água: a tela que elas difundem já vai sem o aviso que some depois de usado.
     if (result.usoDaAlavanca !== undefined) deps.applyUsoDoAviso?.(result.usoDaAlavanca.pinId, result.usoDaAlavanca.sceneId)
     if (result.applyDoor !== undefined) {

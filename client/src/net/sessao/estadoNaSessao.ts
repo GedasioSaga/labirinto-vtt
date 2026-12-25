@@ -433,7 +433,14 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
   // MINIGAME ALAVANCA DA PONTE: a rodada ativa (uma por vez) e a última, para o painel. O relógio é o da sessão.
   const alavancaNoHost = criarAlavancaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId(), agora: () => now() })
   // MESA DE ALQUIMIA: a bancada aberta de cada jogador. O relógio é o da sessão.
-  const alquimiaNoHost = criarAlquimiaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId(), agora: () => now() })
+  const alquimiaNoHost = criarAlquimiaNoHost({
+    conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null,
+    randomId: () => randomId(),
+    agora: () => now(),
+    nomeDe: (playerId) => players.get(playerId)?.name ?? '',
+    grupo: () => options.getAlquimiaDoGrupo?.(),
+    desenhoDoFrasco: (forma, cor) => options.desenhoDoFrasco?.(forma, cor) ?? null,
+  })
   // MINIGAME DE PESCA: uma sessão por pino (a de agora ou a última), para o painel.
   const pescaNoHost = criarPescaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId() })
   // MINIGAME DE TIRO: uma barraca por pino (a de agora ou a última), com as tentativas de cada um.

@@ -1,3 +1,4 @@
+import type { AlquimiaDoGrupo } from '../../regras/alquimia/grupo'
 import type { AreaTriggerKind, HazardKind, TokenContract } from '../../types/map'
 import { type MovimentoDeCabine } from '../../lib/cabine'
 import { type AbaloContagem } from '../../lib/abalo'
@@ -43,6 +44,8 @@ export interface HostResult {
   applyNivelDaAgua?: AppliedNivelDaAgua
   /** AVISO DE QUE DÁ PARA USAR (23/12/2026): a alavanca que a jogadora puxou na porta ou na água; o integrador marca o uso. */
   usoDaAlavanca?: { pinId: string; sceneId?: string }
+  /** MISTURA LIVRE: o caderno do grupo com a página que a mistura abriu; o integrador o guarda na campanha, este mesmo objeto. */
+  alquimiaDoGrupo?: AlquimiaDoGrupo
   /** O MUNDO QUE MUDA (ideia 8): o gatilho acionado; o app decide a mudança. */
   mudarOMundo?: PedidoDoMundo
   /** A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o toque que a lista deixou seguir; o app roda a lista (ou pede o Deixar). */

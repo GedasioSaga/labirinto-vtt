@@ -7,7 +7,7 @@
 import type { ExitPassage, MapData, Periodo, Pin, PinPassage, Stair } from '../../types/map'
 import { PERIODO_PADRAO } from '../../lib/periodo'
 import { stairPinOf } from '../../lib/stairTravel'
-import { singleSceneWorld, type HostScene, type HostWorld } from '../../net/hostSession'
+import { singleSceneWorld, type HostScene, type HostWorld } from '../../net/sessao/mundoDaSessao'
 import { cenaTemChao } from '../../lib/offFloor'
 import type { CenaDaRotina } from '../../lib/rotinaDoNpc'
 import { sceneChildCount, sceneTrail, type SceneEntry } from '../../lib/adventure'

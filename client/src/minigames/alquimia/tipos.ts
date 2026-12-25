@@ -25,6 +25,11 @@ export interface MinigameAlquimia {
   dificuldade: DificuldadeAlquimia
   /** Desligado, a poção sai Boa na hora. */
   jogarOPreparo: boolean
+  /**
+   * MISTURA LIVRE (25/12/2026): a mesa aceita de uma a três coisas da mochila, e o grupo descobre o que cada mistura faz. Ausente =
+   * "Só receitas", a mesa de antes; a mesa já posta num mapa continua assim.
+   */
+  livre?: true
   /** Só estas receitas nesta mesa. Ausente = todas as da tabela. */
   receitas?: string[]
 }
@@ -36,6 +41,9 @@ export const MINIGAME_ALQUIMIA_PADRAO: MinigameAlquimia = {
   dificuldade: 'facil',
   jogarOPreparo: true,
 }
+
+/** A mesa que o mestre liga hoje nasce Livre; a do arquivo sem o campo segue em "Só receitas". */
+export const MINIGAME_ALQUIMIA_NOVO: MinigameAlquimia = { ...MINIGAME_ALQUIMIA_PADRAO, livre: true }
 
 export function ehDificuldadeAlquimia(valor: unknown): valor is DificuldadeAlquimia {
   return DIFICULDADES_ALQUIMIA.some((dificuldade) => dificuldade === valor)

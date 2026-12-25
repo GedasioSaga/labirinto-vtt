@@ -1,5 +1,5 @@
 import type { MapData } from '../types/map'
-import { travelPinsClearance } from '../net/hostSession'
+import { travelPinsClearance } from '../net/sessao/mundoDaSessao'
 import { vehicleRiderSpots, type SeatHold } from './gatherParty'
 import { moveTokenCarryingLights } from './lightAttachment'
 import { withPlayerVisibleTokens } from './pinTravel'

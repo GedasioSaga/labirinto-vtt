@@ -1,11 +1,17 @@
 import type { ItemParaDar } from '../lib/items'
+import { itemParaDar } from '../lib/itemParaDar'
 import type { MinigameAlquimia } from '../minigames/alquimia/tipos'
-import { faltaPara, mochilaDepoisDoPreparo, NOTA_SEM_JOGAR, purezaDe, qualidadeDe, receitasDaMesa, segundosNoMinimo } from '../regras/alquimia/preparo'
-import type { ReceitaDaAlquimia } from '../regras/alquimia/tabela'
+import { etapasDaMistura, FORMAS_DO_FRASCO, type FormaDoFrasco, type IngredienteNaMesa } from '../regras/alquimia/bancadaLivre'
+import type { AlquimiaDoGrupo } from '../regras/alquimia/grupo'
+import { anotarNoCaderno, cadernoNaTela } from '../regras/alquimia/livre/caderno'
+import { falhaDaMistura, fazDoFrasco, frascoDaMistura, misturar } from '../regras/alquimia/livre/misturar'
+import { faltaPara, frascoDoPreparo, mochilaDepoisDoPreparo, NOTA_SEM_JOGAR, purezaDe, qualidadeDe, quantosNaMochila, receitasDaMesa, rendimentoDe, segundosNoMinimo, trocarPorFrasco } from '../regras/alquimia/preparo'
+import { RECEITAS, type EtapaDoPreparo, type ReceitaDaAlquimia } from '../regras/alquimia/tabela'
 import { JOGOS_DE_CONVITE } from '../regras/convite/vidaDoConvite'
 import type { CarriedItem } from '../types/map'
 import { criarConviteDoMinijogo } from './conviteDoMinijogo'
 import type {
+  AlquimiaCadernoMessage,
   AlquimiaFimMessage,
   AlquimiaFrascoMessage,
   AlquimiaHostMessage,
@@ -24,6 +30,10 @@ import type {
  * O preparo roda no aparelho dela, e NADA se gasta enquanto isso. No fim, o mestre confere a posse outra vez, calcula a qualidade
  * pelas notas, tira os ingredientes e põe o frasco numa mudança só. O número vale uma vez: o `fim` repetido ouve o mesmo
  * desfecho, sem gastar nem entregar de novo. Largar, cair, recarregar a página e virar borra não gastam nada.
+ *
+ * NA MESA LIVRE (25/12/2026) o pedido traz a mistura. A página recebe só o número do preparo; o que a mistura faz é contado aqui, no
+ * fim, com os números do mestre daquela hora, e sai no frasco. Toda mistura feita vale: a mão que falhou também gasta e entrega (um
+ * cheiro), e a página do caderno se abre para o grupo.
  *
  * Cada um tem a sua bancada: duas pessoas na mesma mesa não disputam nada. O mestre não chama nem encerra; desligou a mesa, a
  * próxima ação é recusada.
@@ -49,6 +59,8 @@ export interface MesaNaHora {
 export interface FeitoDaAlquimia {
   outbound: SaidaDaAlquimia[]
   mochila?: CarriedItem[]
+  /** MISTURA LIVRE: o caderno do grupo com a página nova. Ausente = nada mudou nele. */
+  grupo?: AlquimiaDoGrupo
 }
 
 /** O que o MESTRE lê de cada bancada aberta. Nunca vai pela rede. */
@@ -65,7 +77,20 @@ export interface ContextoDaAlquimia {
   randomId(): string
   /** Em milissegundos. */
   agora(): number
+  /** O nome que vai assinado na página do caderno. */
+  nomeDe(playerId: string): string
+  /** O caderno do grupo e os números do mestre, da campanha aberta. */
+  grupo(): AlquimiaDoGrupo | undefined
+  /**
+   * A imagem do frasco nesta forma e cor (`null` = a cor natural da forma), se já ficou pronta. Pedir também manda desenhar: a
+   * sessão não espera desenho nenhum.
+   */
+  desenhoDoFrasco(forma: FormaDoFrasco, cor: string | null): string | null
 }
+
+/** O que está sendo preparado: a receita da mesa, ou o que ela pôs na mesa Livre. */
+type OQue = { receita: ReceitaDaAlquimia } | { mistura: IngredienteNaMesa[] }
+type Preparo = OQue & { id: string; etapas: readonly EtapaDoPreparo[]; desde: number }
 
 interface Bancada {
   playerId: string
@@ -76,9 +101,11 @@ interface Bancada {
   aberta: AlquimiaMesaMessage
   /** O último clique em "Preparar" que valeu. */
   vez: number
-  preparo: { id: string; receita: ReceitaDaAlquimia; desde: number } | null
+  preparo: Preparo | null
   /** O que saiu do último preparo, para repetir a quem não ouviu. */
   desfecho: AlquimiaFrascoMessage | null
+  /** Mesa Livre: o caderno que esta página já tem. */
+  caderno: AlquimiaDoGrupo | undefined
 }
 
 export interface AlquimiaNoHost {
@@ -96,6 +123,8 @@ export interface AlquimiaNoHost {
   caiu(playerId: string): void
   esquecer(playerId: string): void
   aoVivo(): AlquimiaAoVivo[]
+  /** O caderno a quem está com uma mesa Livre aberta e ainda tem o de antes: vai junto de cada difusão. */
+  cadernosQueMudaram(): SaidaDaAlquimia[]
 }
 
 /** A vida da bancada anda pela regra do convite: abrir é ser convidada, e o "Preparar" já é o jogo. */
@@ -106,6 +135,8 @@ const { acontece } = criarConviteDoMinijogo<AlquimiaStatus>(JOGOS_DE_CONVITE.alq
   recusou: 'saiu',
   saiu: 'saiu',
 })
+
+const falta = (mochila: readonly CarriedItem[], ingredientes: readonly string[]): boolean => ingredientes.some((id) => quantosNaMochila(mochila, id) === 0)
 
 const UM_SEGUNDO_MS = 1000
 const NADA: FeitoDaAlquimia = { outbound: [] }
@@ -132,8 +163,36 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
     b.preparo = null
   }
 
+  /** A mistura livre feita: gasta, entrega e abre a página. */
+  const terminarMistura = (b: Bancada, id: string, mistura: IngredienteNaMesa[], notas: readonly number[], mesa: MesaNaHora): FeitoDaAlquimia => {
+    const pureza = purezaDe(notas)
+    const qualidade = qualidadeDe(pureza).id
+    const antes = ctx.grupo()
+    const feito = qualidade === 'borra' ? falhaDaMistura('cheiro', mistura, antes?.ajustes) : misturar(mistura, antes?.ajustes)
+    const daMao = qualidade === 'borra' ? 'fraca' : qualidade
+    const doDono = RECEITAS.find(({ itemId }) => itemId === feito.itemId)
+    const frasco = doDono === undefined
+      ? itemParaDar(frascoDaMistura(feito, daMao, ctx.desenhoDoFrasco(feito.forma, feito.cor) ?? ctx.desenhoDoFrasco(feito.forma, null)), [])
+      : frascoDoPreparo(doDono, daMao, mesa.frascoDoMestre(doDono.itemId))
+    const ingredientes = mistura.map((posta) => posta.id)
+    const gasto = trocarPorFrasco(mesa.mochila, ingredientes, frasco, feito.tipo === 'ruim' ? 1 : rendimentoDe(daMao), ctx.randomId())
+    if (gasto === null) {
+      largar(b)
+      return { outbound: recusada(b, falta(mesa.mochila, ingredientes) ? 'falta' : 'cheia') }
+    }
+    const { grupo, nova } = anotarNoCaderno(antes, feito, ctx.nomeDe(b.playerId))
+    acontece(b, 'terminar')
+    b.preparo = null
+    b.desfecho = {
+      type: 'alquimia.frasco', sessao: b.sessao, preparo: id, qualidade, pureza, frascos: gasto.frascos,
+      livre: { nome: frasco.nome, faz: fazDoFrasco(feito, daMao), forma: feito.forma, cor: feito.cor, tipo: feito.tipo, ...(nova ? { nova } : {}) },
+    }
+    return { outbound: para(b.playerId, b.desfecho), mochila: gasto.mochila, ...(grupo === antes ? {} : { grupo }) }
+  }
+
   /** Deu o frasco (ou borra). O `null` do gasto é a pilha no teto ou o ingrediente que saiu da mochila no meio. */
-  const terminar = (b: Bancada, preparo: NonNullable<Bancada['preparo']>, notas: readonly number[], mesa: MesaNaHora): FeitoDaAlquimia => {
+  const terminar = (b: Bancada, preparo: Preparo, notas: readonly number[], mesa: MesaNaHora): FeitoDaAlquimia => {
+    if ('mistura' in preparo) return terminarMistura(b, preparo.id, preparo.mistura, notas, mesa)
     const { receita } = preparo
     const pureza = purezaDe(notas)
     const qualidade = qualidadeDe(pureza).id
@@ -148,9 +207,23 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
     return { outbound: para(b.playerId, b.desfecho), ...(gasto === null ? {} : { mochila: gasto.mochila }) }
   }
 
-  const mensagemDoPreparo = (b: Bancada, preparo: NonNullable<Bancada['preparo']>): AlquimiaPreparoMessage => ({
-    type: 'alquimia.preparo', sessao: b.sessao, preparo: preparo.id, receita: preparo.receita.id,
+  const mensagemDoPreparo = (b: Bancada, preparo: Preparo): AlquimiaPreparoMessage => ({
+    type: 'alquimia.preparo', sessao: b.sessao, preparo: preparo.id, ...('mistura' in preparo ? { mistura: preparo.mistura } : { receita: preparo.receita.id }),
   })
+
+  /** O que ela pediu, conferido na mesa e na mochila de agora; ou por que não. */
+  const oQuePediu = ({ receita: receitaId, mistura }: AlquimiaPrepararMessage, { minigame, mochila }: MesaNaHora): OQue | AlquimiaMotivoDaRecusa => {
+    if (mistura !== undefined) return minigame.livre !== true ? 'indisponivel' : falta(mochila, mistura.map(({ id }) => id)) ? 'falta' : { mistura }
+    const receita = receitasDaMesa(minigame.receitas).find((candidata) => candidata.id === receitaId)
+    return receita === undefined ? 'indisponivel' : faltaPara(mochila, receita).length > 0 ? 'falta' : { receita }
+  }
+
+  /** A mesa como a conexão nova a ouve: o caderno é o de agora. */
+  const comOCaderno = (b: Bancada): AlquimiaMesaMessage => {
+    if (b.aberta.caderno === undefined) return b.aberta
+    b.caderno = ctx.grupo()
+    return { ...b.aberta, caderno: cadernoNaTela(b.caderno) }
+  }
 
   return {
     pedir(pinId, minigame, playerId, tokenId) {
@@ -159,9 +232,13 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
         type: 'alquimia.mesa', sessao, pinId, tokenId,
         npc: minigame.npc, fala: minigame.fala, dificuldade: minigame.dificuldade, jogarOPreparo: minigame.jogarOPreparo,
         ...(minigame.receitas === undefined ? {} : { receitas: [...minigame.receitas] }),
+        ...(minigame.livre === true ? { caderno: { paginas: [], faltam: {} } } : {}),
       }
-      bancadas.set(playerId, { playerId, sessao, pinId, status: 'convidada', aberta, vez: 0, preparo: null, desfecho: null })
-      return para(playerId, aberta)
+      // A cor natural de cada forma fica pronta antes: é o que vale se a cor desta mistura não der tempo.
+      if (minigame.livre === true) for (const forma of FORMAS_DO_FRASCO) ctx.desenhoDoFrasco(forma, null)
+      const b: Bancada = { playerId, sessao, pinId, status: 'convidada', aberta, vez: 0, preparo: null, desfecho: null, caderno: undefined }
+      bancadas.set(playerId, b)
+      return para(playerId, comOCaderno(b))
     },
 
     abertaDe(playerId, sessao) {
@@ -177,16 +254,19 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
         if (b.preparo !== null) return { outbound: para(playerId, mensagemDoPreparo(b, b.preparo)) }
         if (b.status === 'terminou') return { outbound: b.desfecho === null ? [] : para(playerId, b.desfecho) }
       }
-      const receita = receitasDaMesa(mesa.minigame.receitas).find((candidata) => candidata.id === msg.receita)
-      if (receita === undefined) return { outbound: recusada(b, 'indisponivel') }
-      if (faltaPara(mesa.mochila, receita).length > 0) return { outbound: recusada(b, 'falta') }
+      const oQue = oQuePediu(msg, mesa)
+      if (typeof oQue === 'string') return { outbound: recusada(b, oQue) }
       // "Preparar de novo": do frasco pronto, ou no lugar do preparo que ela largou.
       acontece(b, b.status === 'terminou' ? 'chamar' : 'repetir')
       if (!acontece(b, 'aprontar')) return NADA
-      const preparo = { id: ctx.randomId(), receita, desde: ctx.agora() }
+      const preparo: Preparo = { ...oQue, id: ctx.randomId(), etapas: 'mistura' in oQue ? etapasDaMistura(oQue.mistura) : oQue.receita.preparo, desde: ctx.agora() }
       b.vez = msg.vez
       b.preparo = preparo
-      if (!mesa.minigame.jogarOPreparo) return terminar(b, preparo, receita.preparo.map(() => NOTA_SEM_JOGAR), mesa)
+      if (!mesa.minigame.jogarOPreparo) return terminar(b, preparo, preparo.etapas.map(() => NOTA_SEM_JOGAR), mesa)
+      if ('mistura' in preparo) {
+        const { forma, cor } = misturar(preparo.mistura, ctx.grupo()?.ajustes)
+        ctx.desenhoDoFrasco(forma, cor)
+      }
       return { outbound: para(playerId, mensagemDoPreparo(b, preparo)) }
     },
 
@@ -197,7 +277,7 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
       const { preparo } = b
       if (preparo === null || preparo.id !== msg.preparo || b.status !== 'preparando') return NADA
       const jogou = (ctx.agora() - preparo.desde) / UM_SEGUNDO_MS
-      if (msg.notas.length !== preparo.receita.preparo.length || jogou < segundosNoMinimo(preparo.receita)) {
+      if (msg.notas.length !== preparo.etapas.length || jogou < segundosNoMinimo({ preparo: preparo.etapas })) {
         largar(b)
         return { outbound: recusada(b, 'cedo') }
       }
@@ -223,7 +303,7 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
       // Outra aba entrou no lugar sem a antiga cair: o preparo era da outra.
       if (acontece(b, 'cair')) b.preparo = null
       if (b.status === 'terminou') return b.desfecho === null ? [] : para(playerId, b.desfecho)
-      return para(playerId, { ...b.aberta, volta: true })
+      return para(playerId, { ...comOCaderno(b), volta: true })
     },
 
     caiu(playerId) {
@@ -233,6 +313,18 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
 
     esquecer(playerId) {
       bancadas.delete(playerId)
+    },
+
+    cadernosQueMudaram() {
+      const grupo = ctx.grupo()
+      const atrasadas = [...bancadas.values()].filter((b) => b.aberta.caderno !== undefined && b.status !== 'saiu' && b.caderno !== grupo)
+      if (atrasadas.length === 0) return []
+      const caderno = cadernoNaTela(grupo)
+      return atrasadas.flatMap((b) => {
+        b.caderno = grupo
+        const msg: AlquimiaCadernoMessage = { type: 'alquimia.caderno', sessao: b.sessao, caderno }
+        return para(b.playerId, msg)
+      })
     },
 
     aoVivo: () => [...bancadas.values()].map(({ sessao, pinId, playerId, status }) => ({ sessao, pinId, playerId, status })),
