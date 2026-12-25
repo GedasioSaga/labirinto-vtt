@@ -2,12 +2,15 @@
 // (helpers/lanDeMentira.ts; nenhum setState, nenhuma store). A Bia, encostada no canhão do grupo, pega, mira e atira no
 // orc; a Ana tenta o mesmo canhão e lê que está em uso; o mestre aplica o dano e desfaz, e a Bia lê as duas coisas. A Bia
 // cai, o canhão fica livre para a Ana, e a Bia volta e pega de novo. No fim, o canhão inimigo atira, e as duas veem o aviso.
+// No 2º teste, com a batalha ligada e a munição e a recarga ligadas pela ficha do objeto: fora da vez a Bia lê por quê; na
+// vez, o tiro gasta a ação e uma bala da mochila dela, e o "Desfazer o tiro" devolve as duas.
 //
 // COMO RODAR: LAB_PORTA=1549 LAB_REUSA_SERVIDOR=1 LAB_NAVEGADOR=<chrome> npx playwright test e2e/canhao-da-jogadora.spec.ts --workers=1
 // Com LAB_PRINTS=<pasta>, guarda as fotos das três telas.
 import { test, expect, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
+import { VERSAO_DA_MIGRACAO_DA_MOCHILA } from '../src/lib/mochila/marcador'
 import type { MapData, Prop, Token } from '../src/types/map'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 import { pickTool } from './helpers/tools'
@@ -20,6 +23,9 @@ const PASTA = `C:/appdata/maps/${CHAVE_DO_MAPA}`
 const GRADE = 50
 const ESPERA = 10_000
 const TELA = { width: 1280, height: 800 }
+/** O mestre joga numa tela grande: com os dois painéis abertos, o pátio inteiro cabe no mapa dele. */
+const TELA_DO_MESTRE = { width: 1920, height: 1080 }
+const BALA = 'Bala de canhão'
 const PRINTS = process.env.LAB_PRINTS ?? ''
 const NO_MAPA = 'canvas[data-camera]'
 const NO_EDITOR = `.lb-editor__canvas ${NO_MAPA}`
@@ -80,15 +86,34 @@ async function foto(pagina: Page, nome: string): Promise<void> {
   if (PRINTS !== '') await pagina.screenshot({ path: `${PRINTS}/${nome}.png` })
 }
 
+/** Quantos px sobram entre o menu da vez e a barra do canhão, e entre ela e a borda da tela (o menor; negativo = coberta). */
+async function sobraEntreMenuEBarra(pagina: Page): Promise<number> {
+  const menu = await pagina.locator('.pp-batalha-menu > .bt-vez').boundingBox()
+  const barra = await pagina.locator('.lb-canhao-barra').boundingBox()
+  const largura = pagina.viewportSize()?.width ?? 0
+  if (menu === null || barra === null) return Number.NEGATIVE_INFINITY
+  return Math.min(barra.x - (menu.x + menu.width), largura - (barra.x + barra.width))
+}
+
 test.afterEach(async () => {
   await fecharAsJogadoras()
 })
+
+/** A vida do orc como o mestre a lê: o botão direito na ficha, a linha "Vida". */
+async function conferirVidaDoOrc(mestre: Page, vida: string): Promise<void> {
+  const noOrc = await naTela(mestre, NO_EDITOR, ORC)
+  await mestre.mouse.click(noOrc.x, noOrc.y, { button: 'right' })
+  await expect(mestre.getByRole('menu').getByRole('menuitem', { name: 'Vida' })).toContainText(vida, { timeout: ESPERA })
+  await mestre.keyboard.press('Escape')
+  await expect(mestre.getByRole('menu')).toHaveCount(0)
+}
 
 /** Quantos tiros com queda à vista o palco desta tela já desenhou. */
 const tirosVistos = async (pagina: Page): Promise<number> => Number(await pagina.locator('canvas.lb-canhao-palco').getAttribute('data-tiros-vistos'))
 
 test('A Bia atira no orc e a Ana espera; o mestre aplica e desfaz; a Bia cai e volta; o tiro inimigo avisa as duas', async ({ page: mestre, browser, baseURL }) => {
   test.setTimeout(360_000)
+  await mestre.setViewportSize(TELA_DO_MESTRE)
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
@@ -137,13 +162,16 @@ test('A Bia atira no orc e a Ana espera; o mestre aplica e desfaz; a Bia cai e v
   await expect(carta).toContainText('Orc')
   await expect(bia.getByText('O seu tiro pegou Orc.')).toHaveCount(0)
   await foto(mestre, 'mestre-carta')
+  await conferirVidaDoOrc(mestre, '500/500')
   await carta.getByRole('button', { name: 'Aplicar' }).click()
   await expect(carta.getByText('Aplicado.')).toBeVisible()
   await expect(bia.getByText('O seu tiro pegou Orc.')).toBeVisible({ timeout: ESPERA })
   await foto(bia, 'bia-resultado')
+  await conferirVidaDoOrc(mestre, '340/500')
   await carta.getByRole('button', { name: 'Desfazer o tiro' }).click()
   await expect(bia.getByText('O mestre desfez o seu tiro.')).toBeVisible({ timeout: ESPERA })
   await expect(ana.getByText(/O seu tiro|desfez o seu tiro/)).toHaveCount(0)
+  await conferirVidaDoOrc(mestre, '500/500')
 
   // 6) A Bia cai: o canhão fica livre, e a Ana o pega pelo teclado. A Bia volta sozinha e, com ele livre, pega de novo.
   rede.fila = rede.fila.then(() => mestre.evaluate(() => window.__apEmitirTauri?.('net:peer', { clientId: 'c-bia', event: 'disconnected' })))
@@ -170,6 +198,103 @@ test('A Bia atira no orc e a Ana espera; o mestre aplica e desfaz; a Bia cai e v
   await bia.waitForTimeout(500)
   await foto(bia, 'bia-tiro-inimigo')
   await foto(ana, 'ana-tiro-inimigo')
+  await foto(mestre, 'mestre-tiro-inimigo')
   await expect.poll(() => tirosVistos(bia), { timeout: ESPERA }).toBeGreaterThan(antes.bia)
   await expect.poll(() => tirosVistos(ana), { timeout: ESPERA }).toBeGreaterThan(antes.ana)
+})
+
+/** A mesma mesa, com a Corsária ligada a uma personagem de jogadora, mais lenta que o orc e com duas balas na mochila. */
+function discoDaBatalha(): Record<string, string> {
+  const arquivos = disco()
+  const aventura = JSON.parse(arquivos[`${PASTA}/adventure.json`] ?? '{}') as { personagens: { atributos: Record<string, number> }[] } // as: o JSON que a linha de cima acabou de escrever
+  const corsaria = { ...aventura.personagens[0], id: 'p-bia', tipo: 'jogador', nome: 'Corsária', atributos: { ...aventura.personagens[0]?.atributos, agilidade: 10 }, mochila: [{ id: 'balas', nome: BALA, quantidade: 2 }] }
+  const comPersonagem = mapa()
+  comPersonagem.tokens = comPersonagem.tokens.filter((t) => t.id !== 'tok-ana').map((t) => (t.id === 'tok-bia' ? { ...t, characterId: 'p-bia' } : t))
+  return {
+    ...arquivos,
+    [`${PASTA}/map.json`]: serializeMap(comPersonagem),
+    [`${PASTA}/adventure.json`]: JSON.stringify({ ...aventura, personagens: [...aventura.personagens, corsaria], mochilaMigrada: VERSAO_DA_MIGRACAO_DA_MOCHILA }, null, 2),
+  }
+}
+
+/** O mestre passa a vez (Mesa da batalha) até a de `nome`. */
+async function vezDe(mestre: Page, nome: string): Promise<void> {
+  const quem = mestre.locator('.bt-turno__quem')
+  for (let passe = 0; passe < 5; passe += 1) {
+    await expect(quem).toHaveText(/▸ \S/)
+    const agora = (await quem.textContent()) ?? ''
+    if (agora.includes(nome)) return
+    await mestre.getByRole('complementary', { name: 'Mesa da batalha' }).getByRole('button', { name: 'Passar a vez' }).click()
+    await expect(quem).not.toHaveText(agora)
+  }
+  throw new Error(`a vez de ${nome} não chegou`)
+}
+
+test('Na batalha, com munição e recarga: fora da vez a Bia lê por quê; na vez, o tiro gasta a ação e uma bala, e desfazer devolve', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(300_000)
+  await mestre.setViewportSize(TELA_DO_MESTRE)
+  mestre.setDefaultTimeout(15_000)
+  mestre.setDefaultNavigationTimeout(180_000)
+  if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
+  const rede = await mestreAbreAMesa(mestre, { arquivos: discoDaBatalha(), aventura: AVENTURA, codigo: 'CANH05', guardaAsGravacoes: true })
+  const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: 'Bia', viewport: TELA, espera: ESPERA })
+  bia.setDefaultTimeout(15_000)
+  await mestreAtribui(mestre, 'Bia', 'Corsária')
+
+  // 1) O mestre liga a recarga e a munição na ficha do canhão.
+  await pickTool(mestre, 'Selecionar')
+  const noCanhao = await naTela(mestre, NO_EDITOR, CANHAO)
+  await mestre.mouse.click(noCanhao.x, noCanhao.y)
+  await mestre.getByRole('checkbox', { name: 'Demora para recarregar' }).check()
+  await mestre.getByRole('checkbox', { name: 'Gasta munição' }).check()
+  await expect(mestre.getByRole('combobox', { name: 'Item que ele gasta' })).toHaveValue(BALA)
+  await foto(mestre, 'batalha-mestre-opcoes')
+
+  // 2) A batalha começa pelo orc, o mais rápido.
+  const livro = mestre.getByRole('complementary', { name: 'Livro da mesa' })
+  await livro.getByRole('tab', { name: 'Batalha' }).click()
+  await livro.getByRole('button', { name: 'Iniciar batalha' }).click()
+  await livro.getByRole('button', { name: /^Iniciar com 2/ }).click()
+  await vezDe(mestre, 'Orc')
+
+  // 3) Fora da vez ela pega e mira; o tiro não sai, e ela lê por quê. A bala continua com ela.
+  await bia.getByRole('button', { name: 'Pegar o canhão' }).click()
+  await expect(bia.getByText(`${BALA}: 2`)).toBeVisible({ timeout: ESPERA })
+  const noOrc = await afastaAteVer(bia, ORC)
+  await bia.mouse.move(noOrc.x, noOrc.y, { steps: 12 })
+  await bia.waitForTimeout(3500)
+  await bia.mouse.click(noOrc.x, noOrc.y)
+  await expect(bia.getByText('Ainda não é a sua vez.')).toBeVisible({ timeout: ESPERA })
+  await foto(bia, 'batalha-bia-fora-da-vez')
+  await expect(bia.getByText(`${BALA}: 2`)).toBeVisible()
+  await expect(mestre.locator('.lb-canhao-carta')).toHaveCount(0)
+
+  // 4) Na vez dela o tiro sai: uma bala a menos e a recarga contando. O segundo tiro do turno é recusado.
+  await vezDe(mestre, 'Corsária')
+  await bia.mouse.click(noOrc.x, noOrc.y)
+  await expect(bia.getByText(`${BALA}: 1`)).toBeVisible({ timeout: ESPERA })
+  await expect(bia.getByText(/Recarregando: \d+ s/)).toBeVisible({ timeout: ESPERA })
+  await foto(bia, 'batalha-bia-recarregando')
+  await expect(bia.getByText(/Recarregando: \d+ s/)).toBeHidden({ timeout: ESPERA })
+  await bia.mouse.click(noOrc.x, noOrc.y)
+  await expect(bia.getByText('A ação deste turno já foi usada.')).toBeVisible({ timeout: ESPERA })
+  await foto(bia, 'batalha-bia-sem-acao')
+  // Na vez dela o menu da batalha está aberto: a barra do canhão fica ao lado dele, inteira, nas duas telas.
+  for (const tela of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }]) {
+    await bia.setViewportSize(tela)
+    await expect.poll(() => sobraEntreMenuEBarra(bia)).toBeGreaterThanOrEqual(0)
+    await foto(bia, `batalha-bia-menu-${tela.width}`)
+  }
+  await bia.setViewportSize(TELA)
+  await expect(bia.getByText(`${BALA}: 1`)).toBeVisible()
+
+  // 5) O mestre aplica e desfaz: a bala e a ação voltam, e ela atira de novo na mesma vez.
+  const carta = mestre.locator('.lb-canhao-carta').first()
+  await foto(mestre, 'batalha-mestre-carta')
+  await carta.getByRole('button', { name: 'Aplicar' }).click()
+  await carta.getByRole('button', { name: 'Desfazer o tiro' }).click()
+  await expect(bia.getByText(`${BALA}: 2`)).toBeVisible({ timeout: ESPERA })
+  const deNovo = await naTela(bia, NO_MAPA, ORC)
+  await bia.mouse.click(deNovo.x, deNovo.y)
+  await expect(bia.getByText(`${BALA}: 1`)).toBeVisible({ timeout: ESPERA })
 })
