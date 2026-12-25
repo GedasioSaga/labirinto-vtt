@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Epoca, PadraoDaZona } from '../../../types/mapa/epoca'
 import { opcoesDaPlanta } from './limitesDaPlanta'
-import { ANEXOS_DE_TRABALHO, corredorEstimado, maximoDoComodo, PROGRAMAS, programaDaCasa, temQuintalNaSobra, TIPOS_DE_CASA, type ComodoDoPrograma } from './programa'
+import { ANEXOS_DE_TRABALHO, corredorEstimado, encolherOPrograma, maximoDoComodo, PROGRAMAS, programaDaCasa, temQuintalNaSobra, TIPOS_DE_CASA, type ComodoDoPrograma, type TipoDeCasa } from './programa'
 import { areaIdeal } from './tamanhos'
 import { tipoDaCasaPara, tiposQueServem } from './tipoDaCasa'
 
@@ -112,6 +112,20 @@ describe('os 5 tipos nos 3 tamanhos', () => {
     expect(programas).toBeGreaterThanOrEqual(30)
     // A 10x8 média encolhe: a sala de jantar e o 3º quarto ficam de fora.
     expect(programaDaCasa('familia', 'medieval', 'medio', 80)?.ficouDeFora.map((c) => c.id)).toEqual(['jantar', 'terceiroQuarto'])
+  })
+
+  it('ao encolher, o segundo quarto do lote de 200 casas ou mais é o último a sair; no lote menor, a ordem é a de antes', () => {
+    /** Os usos que ainda estão na casa quando sobra um quarto só, tirando um cômodo por vez. */
+    const comUmQuarto = (tipo: TipoDeCasa, epoca: Epoca, padrao: PadraoDaZona, casas: number): string[] | null => {
+      let p = programaDaCasa(tipo, epoca, padrao, casas)
+      while (p !== null && p.comodos.filter((c) => c.uso === 'quarto').length > 1) p = encolherOPrograma(p)
+      return p === null ? null : p.comodos.map((c) => c.uso)
+    }
+    expect(comUmQuarto('senhor', 'medieval', 'rico', 22 * 13)).toEqual(['hall', 'salaDeEstar', 'cozinha', 'quarto'])
+    expect(comUmQuarto('mercador', 'medieval', 'medio', 20 * 14)).toEqual(['loja', 'salaDeEstar', 'cozinha', 'quarto'])
+    // A moderna média e rica nunca perde o banheiro.
+    expect(comUmQuarto('senhor', 'moderno', 'rico', 22 * 13)).toEqual(['hall', 'salaDeEstar', 'cozinha', 'quarto', 'banheiro'])
+    expect(comUmQuarto('senhor', 'medieval', 'rico', 14 * 14)).toContain('jantar')
   })
 
   it('a troca do "ficou de fora", a sobra com o tipo da mesma riqueza e o tipo sugerido', () => {

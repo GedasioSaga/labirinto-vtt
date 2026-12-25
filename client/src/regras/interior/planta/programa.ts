@@ -674,8 +674,13 @@ function proximoPasso(comodos: readonly ComodoDoPrograma[], fila: readonly Comod
 /** Quem sai ao encolher: o índice de um cômodo, todos os opcionais de uma vez, ou ninguém (`null`). */
 type QuemSai = { readonly k: number } | 'opcionais' | null
 
+/** O lote médio ou rico deste tamanho para cima pede dois quartos (segundo conselho dos cômodos, 24/12/2026, item 2). */
+const DOIS_QUARTOS_DE = 200
+export const pedeDoisQuartos = (padrao: PadraoDaZona, casas: number): boolean => padrao !== 'pobre' && casas >= DOIS_QUARTOS_DE
+
 /**
- * Quem sai ao encolher (§2.2: do fim para o começo; o da entrada fica). No moderno o banheiro é obrigatório antes dos
+ * Quem sai ao encolher (§2.2: do fim para o começo; o da entrada fica). Onde o lote pede dois quartos, o segundo só sai
+ * depois de todos os outros: os quartos caíam antes da sala de jantar, e a casa do senhor ficava com um. No moderno o banheiro é obrigatório antes dos
  * opcionais (19/12): quando a vez é dele e há opcional na casa ou na fila (`maisOpcionais`), saem antes TODOS os
  * opcionais. Sem opcional, a casa pobre o perde (o plano, §7: "o banheiro da casa pobre moderna é o último da base:
  * sem lugar para ele, sai primeiro"); a média e a rica nunca: sai o último cômodo antes dele.
@@ -690,14 +695,17 @@ function ficaSempre(comodos: readonly ComodoDoPrograma[], k: number): boolean {
 }
 
 function quemSai(comodos: readonly ComodoDoPrograma[], maisOpcionais: boolean, epoca: Epoca, padrao: PadraoDaZona, casas: number): QuemSai {
-  let ultimo = comodos.length - 1
-  while (ultimo > 0 && ficaSempre(comodos, ultimo)) ultimo -= 1
-  if (ultimo < 1) return null
+  // Do fim para o começo; onde o lote pede dois quartos, o segundo só sai depois de todos os outros.
+  const podem = comodos.map((_, k) => k).filter((k) => k > 0 && !ficaSempre(comodos, k))
+  const segundo = pedeDoisQuartos(padrao, casas) && comodos.filter((c) => c.uso === 'quarto').length === 2
+  const fila = segundo ? [...podem.filter((k) => comodos[k].uso === 'quarto'), ...podem.filter((k) => comodos[k].uso !== 'quarto')] : podem
+  const ultimo = fila.at(-1)
+  if (ultimo === undefined) return null
   if (epoca !== 'moderno' || comodos[ultimo].uso !== 'banheiro') return { k: ultimo }
   if (maisOpcionais || comodos.some(ehOpcional)) return 'opcionais'
   if (padrao === 'pobre' && casas < POBRE_COM_BANHEIRO_DE) return { k: ultimo }
-  for (let k = ultimo - 1; k >= 1; k -= 1) if (comodos[k].uso !== 'banheiro' && !ficaSempre(comodos, k)) return { k }
-  return null
+  const k = fila.filter((i) => comodos[i].uso !== 'banheiro').at(-1)
+  return k === undefined ? null : { k }
 }
 
 /**
