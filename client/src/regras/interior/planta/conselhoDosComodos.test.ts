@@ -94,7 +94,7 @@ describe('o conselho dos cômodos', () => {
     const DO_APOIO = /^apoio(Barril|Caixas|Sacos)/
     let quintais = 0
     const deApoio: string[] = []
-    for (const [tipo, padrao, largura, altura] of [['familia', 'medio', 20, 13], ['familia', 'pobre', 15, 11], ['mercador', 'medio', 18, 12]] as const) {
+    for (const [tipo, padrao, largura, altura] of [['familia', 'pobre', 12, 9], ['familia', 'medio', 14, 14], ['familia', 'pobre', 15, 15]] as const) {
       const casa = plantas(tipo, 'medieval', padrao, largura, altura)
       for (const p of casa.plantas) {
         const aplicada = aplicarPlanta(casa.mapa, casa.grade, p, { epoca: 'medieval', padrao }, novoId())
