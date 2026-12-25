@@ -31,6 +31,24 @@ it('página achada fica como foi descoberta: mudar regra ou número não troca o
   expect(naBia(faz(mudou, BALSAMO, 'Bia')).paginas.find(({ nome }) => nome === 'Bálsamo de Orvalho')).toMatchObject({ faz: 'Cura 500 de vida e tira a condição Queimando.', quem: 'Caio' })
 })
 
+it('a mesa lembra toda mistura que o grupo já fez: a que deu em nada, a que passou do ponto e a que saiu outra coisa', () => {
+  const gosma = [planta('vitalis', 'moer'), agua]
+  const meiaErrada = [planta('purifica', 'moer'), planta('amarelo', 'moer'), agua]
+  let grupo = faz(faz(undefined, gosma, 'Ana'), meiaErrada, 'Ana')
+  grupo = anotarNoCaderno(grupo, falhaDaMistura('cheiro', FOCO), 'Ana', FOCO).grupo
+  const lembra = (mesa: IngredienteNaMesa[]) => feitaDaMistura(naBia(reaberto(grupo)), mesa)
+  expect(lembra([...gosma].reverse())).toEqual({ nome: 'Gosma Teimosa', falhou: 'nada' })
+  expect(lembra(FOCO)).toEqual({ nome: 'Cheiro Terrível', falhou: 'mao' })
+  expect(lembra(meiaErrada)?.nome).toBe('Purga da Raiz')
+  // Outro gesto é outra mistura, e desta ninguém sabe nada.
+  expect(lembra([planta('vitalis', 'ferver'), agua])).toBeNull()
+  // Deu certo: a falha sai da memória.
+  grupo = faz(grupo, FOCO, 'Bia')
+  expect(lembra(FOCO)).toEqual({ nome: 'Foco Azul' })
+  // Fazer a mesma coisa outra vez não muda o caderno: ninguém o recebe de novo.
+  expect(faz(grupo, gosma, 'Bia')).toBe(grupo)
+})
+
 it('devolver a página que o mestre tirou não mexe no que o grupo achou depois', () => {
   const { grupo: sem, tirada } = tirarPagina(faz(undefined, BALSAMO, 'Caio'), 'c:aquatica')
   expect(feitaDaMistura(naBia(sem), BALSAMO)).toBeNull()

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, type JSX, type PointerEvent as PointerDoReact, type ReactNode } from 'react'
 import { quantidadeDe } from '../../../lib/items'
-import { AGUA, GESTOS_DA_PLANTA, type CadernoNaTela, type GestoDaPlanta } from '../../../regras/alquimia/bancadaLivre'
+import { AGUA, GESTOS_DA_PLANTA, type CadernoNaTela, type GestoDaPlanta, type MisturaFeitaNaTela } from '../../../regras/alquimia/bancadaLivre'
 import { itemDaFraca, listaEscrita, qualidadeDe, rendimentoDe } from '../../../regras/alquimia/preparo'
 import { ingredienteDe, type GestoDoPreparo, type IngredienteDaAlquimia, type ReceitaDaAlquimia } from '../../../regras/alquimia/tabela'
 import type { CarriedItem } from '../../../types/map'
@@ -85,14 +85,22 @@ function leituraDos(pratos: readonly string[], receita: ReceitaDaAlquimia | null
   return [nomeDoIngrediente(so), combina.map((r) => `Com ${listaEscrita(r.ingredientes.filter((id) => id !== so).map(nomeDoIngrediente))}: ${r.nome}.`).join(' ')]
 }
 
+/** O caderno é do grupo: a mesa conta a qualquer um deles o que esta mistura já deu, e só o que ela já deu. */
+function oQueJaDeu(feita: MisturaFeitaNaTela | null): [titulo: string, texto: string] {
+  if (feita === null) return ['Ninguém do grupo fez isto ainda', 'Prepare para descobrir o que sai.']
+  if (feita.falhou === 'nada') return ['Já tentaram isto, e deu em nada', `Saiu ${feita.nome}. Mude um gesto ou troque uma planta.`]
+  if (feita.falhou === 'mao') return ['Já tentaram isto, e passou do ponto', `Saiu ${feita.nome}: foi a mão que pesou. Vale tentar de novo.`]
+  return ['O grupo já fez isto', `Saiu ${feita.nome}.`]
+}
+
 /** Na mesa Livre: o que falta escolher, ou o que o grupo já sabe desta mistura. Nunca o que ela faria. */
-function leituraLivre({ pratos, gestos, plano }: VistaDaBancada, conhecida: CadernoNaTela['paginas'][number] | null, olhada: string | null): [titulo: string, texto: string] {
+function leituraLivre({ pratos, gestos, plano }: VistaDaBancada, { conhecida, feita, olhada }: Pick<NonNullable<BancadaProps['livre']>, 'conhecida' | 'feita' | 'olhada'>): [titulo: string, texto: string] {
   const planta = olhada === null || pratos.includes(olhada) ? null : ingredienteDe(olhada)
   if (planta !== null) return [planta.nome, `${planta.tema}. ${planta.textura}`]
   if (conhecida !== null) return [conhecida.nome, conhecida.faz]
   const postos = pratos.filter((id) => id !== null)
   if (postos.length === 0) return ['Ponha até três coisas na mesa', 'Qualquer mistura dá em alguma coisa, e o que sair vai para o caderno do grupo.']
-  if (plano !== null) return ['Ninguém do grupo fez isto ainda', 'Prepare para descobrir o que sai.']
+  if (plano !== null) return oQueJaDeu(feita)
   const semGesto = [...postos].reverse().find((id) => id !== AGUA && gestos[id] === undefined)
   if (semGesto === undefined) return ['Só água', 'Falta uma planta.']
   return [nomeDoIngrediente(semGesto), `${ingredienteDe(semGesto)?.textura ?? ''} Como trabalhar isto?`]
@@ -102,8 +110,8 @@ interface BancadaProps {
   vista: VistaDaBancada
   lugares: LugaresDaBancada
   receitas: readonly ReceitaDaAlquimia[]
-  /** Presente = mesa Livre: a página que o grupo já tem desta mistura, ou `null`. */
-  livre?: { conhecida: CadernoNaTela['paginas'][number] | null; olhada: string | null; aoGesto(id: string, gesto: GestoDaPlanta): void }
+  /** Presente = mesa Livre: a página que o grupo já tem desta mistura e o que ela deu quando a fizeram, ou `null`. */
+  livre?: { conhecida: CadernoNaTela['paginas'][number] | null; feita: MisturaFeitaNaTela | null; olhada: string | null; aoGesto(id: string, gesto: GestoDaPlanta): void }
   /** O prato embaixo do que está sendo arrastado. */
   alvo: number | null
   /** O prato que acabou de receber o que ela soltou: a planta já está ali, sem cair de novo. */
@@ -115,7 +123,7 @@ interface BancadaProps {
 export function Bancada({ vista, lugares, receitas, livre, alvo, solto, aoTirar, aoPegar }: BancadaProps): JSX.Element {
   const { pratos, plano, gestos } = vista
   const receita = plano?.receita ?? null
-  const [titulo, texto] = livre === undefined ? leituraDos(pratos.filter((id) => id !== null), receita, receitas) : leituraLivre(vista, livre.conhecida, livre.olhada)
+  const [titulo, texto] = livre === undefined ? leituraDos(pratos.filter((id) => id !== null), receita, receitas) : leituraLivre(vista, livre)
   return (
     <div className={livre === undefined ? 'alq-bancada' : 'alq-bancada livre'}>
       <div className="alq-leitura">

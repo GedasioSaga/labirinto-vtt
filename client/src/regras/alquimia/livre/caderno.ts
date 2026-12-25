@@ -1,6 +1,6 @@
 import type { ItemDoCatalogo } from '../../../lib/itens/modelo'
-import { AGUA, INGREDIENTES_MAX, misturaEscrita, PREFIXO_DO_PERGAMINHO, SECOES_DO_CADERNO, type CadernoNaTela, type IngredienteNaMesa, type PaginaNaTela, type SecaoDoCaderno } from '../bancadaLivre'
-import { PAGINAS_MAX, QUEM_MAX, type AjustesDaMistura, type AlquimiaDoGrupo, type PaginaAchada, type RetratoDaPagina } from '../grupo'
+import { AGUA, contaDaMesa, FEITAS_MAX, INGREDIENTES_MAX, misturaEscrita, PREFIXO_DO_PERGAMINHO, SECOES_DO_CADERNO, type CadernoNaTela, type IngredienteNaMesa, type MisturaFeitaNaTela, type PaginaNaTela, type SecaoDoCaderno } from '../bancadaLivre'
+import { PAGINAS_MAX, QUEM_MAX, type AjustesDaMistura, type AlquimiaDoGrupo, type MisturaFeita, type PaginaAchada, type RetratoDaPagina } from '../grupo'
 import { CATEGORIA_DA_ALQUIMIA } from '../itens'
 import { falhaDaMistura, FALHAS_DA_MISTURA, misturar, type FalhaDaMistura, type ResultadoDaMistura } from './misturar'
 import { OPOSTAS, POR_DENTRO, porDentroDe, saoOpostas } from './porDentro'
@@ -69,9 +69,26 @@ function paginaDepois(ja: PaginaAchada | undefined, { pagina: chave, receita, fo
   return { ...pagina, ...(retrato === undefined ? {} : { retrato }) }
 }
 
-/** Anota o que saiu. Nada de novo = o mesmo objeto, e ninguém recebe o caderno outra vez. */
-export function anotarNoCaderno(grupo: AlquimiaDoGrupo | undefined, resultado: Pick<ResultadoDaMistura, 'pagina' | 'receita' | 'forte'>, quem: string): { grupo: AlquimiaDoGrupo; nova: boolean } {
-  const antes = grupo ?? { paginas: [] }
+const CHEIRO = 'f:cheiro'
+
+/** A mesa lembra o que esta mistura deu. A mão que passou do ponto não apaga o que já se sabia dela. */
+function feitasDepois(feitas: Readonly<Record<string, MisturaFeita>> = {}, mesa: readonly IngredienteNaMesa[], feita: MisturaFeita): Readonly<Record<string, MisturaFeita>> {
+  const conta = contaDaMesa(mesa)
+  const { [conta]: antes, ...outras } = feitas
+  if (antes !== undefined && (feita.chave === CHEIRO || (antes.chave === feita.chave && antes.nome === feita.nome))) return feitas
+  return Object.fromEntries([...Object.entries(outras), [conta, feita] as const].slice(-FEITAS_MAX))
+}
+
+/** Anota o que saiu. `mesa` = o que a pessoa pôs, com os gestos dela; ausente = o mestre mostrou a página. Nada de novo = o mesmo objeto, e ninguém recebe o caderno outra vez. */
+export function anotarNoCaderno(grupo: AlquimiaDoGrupo | undefined, resultado: Pick<ResultadoDaMistura, 'pagina' | 'receita' | 'forte' | 'nome'>, quem: string, mesa?: readonly IngredienteNaMesa[]): { grupo: AlquimiaDoGrupo; nova: boolean } {
+  const comPagina = anotarPagina(grupo ?? { paginas: [] }, resultado, quem)
+  if (mesa === undefined) return comPagina
+  const { feitas } = comPagina.grupo
+  const depois = feitasDepois(feitas, mesa, { chave: resultado.pagina, nome: resultado.nome })
+  return depois === feitas ? comPagina : { ...comPagina, grupo: { ...comPagina.grupo, feitas: depois } }
+}
+
+function anotarPagina(antes: AlquimiaDoGrupo, resultado: Pick<ResultadoDaMistura, 'pagina' | 'receita' | 'forte'>, quem: string): { grupo: AlquimiaDoGrupo; nova: boolean } {
   const ja = antes.paginas.find((pagina) => pagina.chave === resultado.pagina)
   const depois = paginaDepois(ja, resultado, quem, antes.ajustes)
   if (JSON.stringify(depois) === JSON.stringify(ja)) return { grupo: antes, nova: false }
@@ -81,25 +98,33 @@ export function anotarNoCaderno(grupo: AlquimiaDoGrupo | undefined, resultado: P
 /** O mestre abre uma página para o grupo. */
 export function revelarPagina(grupo: AlquimiaDoGrupo | undefined, chave: string): AlquimiaDoGrupo {
   const pagina = POSSIVEL.get(chave)
-  return pagina === undefined ? (grupo ?? { paginas: [] }) : anotarNoCaderno(grupo, { pagina: chave, receita: pagina.receita, forte: false }, '').grupo
+  return pagina === undefined ? (grupo ?? { paginas: [] }) : anotarPagina(grupo ?? { paginas: [] }, { pagina: chave, receita: pagina.receita, forte: false }, '').grupo
 }
 
 /** O que saiu do caderno com uma página: é só isto que o "Desfazer" devolve. */
 export interface PaginaTirada {
   paginas: PaginaAchada[]
+  feitas: Record<string, MisturaFeita>
 }
 
-/** O mestre tira uma página do caderno do grupo. */
-export function tirarPagina(grupo: AlquimiaDoGrupo, chave: string): { grupo: AlquimiaDoGrupo; tirada: PaginaTirada } {
-  const daqui = (pagina: PaginaAchada): boolean => pagina.chave === chave
-  return { grupo: { ...grupo, paginas: grupo.paginas.filter((pagina) => !daqui(pagina)) }, tirada: { paginas: grupo.paginas.filter(daqui) } }
+/** O mestre tira uma página do caderno do grupo, e a mesa esquece as misturas que deram nela. */
+export function tirarPagina({ paginas, feitas = {}, ...resto }: AlquimiaDoGrupo, chave: string): { grupo: AlquimiaDoGrupo; tirada: PaginaTirada } {
+  const daqui = (uma: { chave: string }): boolean => uma.chave === chave
+  const saem = Object.entries(feitas).filter(([, feita]) => daqui(feita))
+  const ficam = Object.entries(feitas).filter(([, feita]) => !daqui(feita))
+  return {
+    grupo: { ...resto, paginas: paginas.filter((pagina) => !daqui(pagina)), ...(ficam.length === 0 ? {} : { feitas: Object.fromEntries(ficam) }) },
+    tirada: { paginas: paginas.filter(daqui), feitas: Object.fromEntries(saem) },
+  }
 }
 
 /** A página de volta ao caderno como ele está AGORA: o que o grupo achou e o que o mestre mudou no meio ficam como estão. */
 export function devolverPagina(grupo: AlquimiaDoGrupo | undefined, tirada: PaginaTirada): AlquimiaDoGrupo {
   const agora = grupo ?? { paginas: [] }
   const faltam = tirada.paginas.filter(({ chave }) => !agora.paginas.some((pagina) => pagina.chave === chave))
-  return faltam.length === 0 ? agora : { ...agora, paginas: [...agora.paginas, ...faltam] }
+  if (faltam.length === 0) return agora
+  const feitas = { ...tirada.feitas, ...agora.feitas }
+  return { ...agora, paginas: [...agora.paginas, ...faltam], ...(Object.keys(feitas).length === 0 ? {} : { feitas }) }
 }
 
 const BRANCA: IngredienteNaMesa = comGesto('branca')
@@ -117,13 +142,16 @@ function naTela(pagina: PaginaAchada, ajustes: AjustesDaMistura | undefined): Pa
   return { secao: secaoDe(chave), ...retrato, receita: receita.map((posta) => ({ ...posta })), quem }
 }
 
-/** O que o jogador recebe: as páginas achadas, e só o número das que faltam. */
+const feitaNaTela = ({ chave, nome }: MisturaFeita): MisturaFeitaNaTela => ({ nome, ...(!chave.startsWith('f:') ? {} : { falhou: chave === CHEIRO ? 'mao' : 'nada' }) })
+
+/** O que o jogador recebe: as páginas achadas, o que cada mistura já feita deu, e só o número das que faltam. */
 export function cadernoNaTela(grupo: AlquimiaDoGrupo | undefined): CadernoNaTela {
   const paginas = [...(grupo?.paginas ?? [])].sort((a, b) => ordemDaPagina(a.chave) - ordemDaPagina(b.chave))
   const achadas = new Set(paginas.map(({ chave }) => chave))
   const faltam: CadernoNaTela['faltam'] = {}
   for (const { chave, secao } of PAGINAS_DO_CADERNO) if (!achadas.has(chave)) faltam[secao] = (faltam[secao] ?? 0) + 1
-  return { paginas: paginas.map((pagina) => naTela(pagina, grupo?.ajustes)), faltam }
+  const feitas = Object.entries(grupo?.feitas ?? {}).map(([conta, feita]) => [conta, feitaNaTela(feita)] as const)
+  return { paginas: paginas.map((pagina) => naTela(pagina, grupo?.ajustes)), faltam, ...(feitas.length === 0 ? {} : { feitas: Object.fromEntries(feitas) }) }
 }
 
 const ordemDaPagina = (chave: string): number => SECOES_DO_CADERNO.indexOf(secaoDe(chave)) * PAGINAS_MAX + Math.max(0, PAGINAS_DO_CADERNO.findIndex((pagina) => pagina.chave === chave))

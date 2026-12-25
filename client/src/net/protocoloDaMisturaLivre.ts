@@ -1,5 +1,5 @@
 import { isRecord } from '../lib/fio/validar'
-import { caraLida, FAZ_MAX, misturaLida, SECOES_DO_CADERNO, TIPOS_DA_MISTURA, type CadernoNaTela, type FrascoNaTela, type PaginaNaTela } from '../regras/alquimia/bancadaLivre'
+import { caraLida, ehContaDaMesa, FAZ_MAX, FEITAS_MAX, misturaLida, NOME_MAX, SECOES_DO_CADERNO, TIPOS_DA_MISTURA, type CadernoNaTela, type FrascoNaTela, type MisturaFeitaNaTela, type PaginaNaTela } from '../regras/alquimia/bancadaLivre'
 
 /**
  * O QUE A MESA LIVRE CONTA (docs/design/alquimia/DESENHO.md): o frasco que saiu e o caderno do grupo, lidos do fio. As duas vistas são
@@ -30,6 +30,15 @@ function lerPagina(valor: unknown): PaginaNaTela | null {
   return { secao, ...cara, receita, quem, ...(ehTexto(forte, FAZ_MAX) ? { forte } : {}) }
 }
 
+function lerFeitas(valor: unknown): Pick<CadernoNaTela, 'feitas'> {
+  const lidas = Object.entries(isRecord(valor) ? valor : {}).slice(0, FEITAS_MAX).flatMap(([conta, feita]): [string, MisturaFeitaNaTela][] => {
+    if (!ehContaDaMesa(conta) || !isRecord(feita) || !ehTexto(feita.nome, NOME_MAX)) return []
+    const { falhou } = feita
+    return [[conta, { nome: feita.nome, ...(falhou === 'nada' || falhou === 'mao' ? { falhou } : {}) }]]
+  })
+  return lidas.length === 0 ? {} : { feitas: Object.fromEntries(lidas) }
+}
+
 export function lerCadernoNaTela(valor: unknown): CadernoNaTela {
   const lido = isRecord(valor) ? valor : {}
   const paginas = Array.isArray(lido.paginas) ? lido.paginas.slice(0, PAGINAS_MAX).map(lerPagina).filter((pagina) => pagina !== null) : []
@@ -39,5 +48,5 @@ export function lerCadernoNaTela(valor: unknown): CadernoNaTela {
     const quantas = contas[secao]
     if (typeof quantas === 'number' && Number.isSafeInteger(quantas) && quantas > 0 && quantas <= PAGINAS_MAX) faltam[secao] = quantas
   }
-  return { paginas, faltam }
+  return { paginas, faltam, ...lerFeitas(lido.feitas) }
 }

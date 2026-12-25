@@ -1,4 +1,4 @@
-import { caraLida, FAZ_MAX, misturaLida, type CaraDoFrasco, type IngredienteNaMesa } from './bancadaLivre'
+import { caraLida, ehContaDaMesa, FAZ_MAX, FEITAS_MAX, misturaLida, NOME_MAX, type CaraDoFrasco, type IngredienteNaMesa } from './bancadaLivre'
 
 /**
  * O QUE A CAMPANHA GUARDA da alquimia do grupo (`Adventure.alquimia`, docs/design/alquimia/DESENHO.md): as páginas achadas e o que o
@@ -29,8 +29,16 @@ export interface AjustesDaMistura {
   desligados?: string[]
 }
 
+/** Uma mistura já feita: a página que ela deu (`f:gosma` = deu em nada) e o nome do que saiu. */
+export interface MisturaFeita {
+  chave: string
+  nome: string
+}
+
 export interface AlquimiaDoGrupo {
   paginas: PaginaAchada[]
+  /** Toda mistura que alguém fez na mesa, pela conta dela (`contaDaMesa`), da mais antiga à mais nova. */
+  feitas?: Record<string, MisturaFeita>
   ajustes?: AjustesDaMistura
 }
 
@@ -59,6 +67,14 @@ function retratoDoArquivo(valor: unknown): RetratoDaPagina | undefined {
   return { ...cara, ...(typeof valor.forte === 'string' && valor.forte.length <= FAZ_MAX ? { forte: valor.forte } : {}) }
 }
 
+function feitasDoArquivo(valor: unknown): Record<string, MisturaFeita> | undefined {
+  const lidas = Object.entries(ehObjeto(valor) ? valor : {}).flatMap(([conta, feita]): [string, MisturaFeita][] => {
+    if (!ehContaDaMesa(conta) || !ehObjeto(feita) || typeof feita.chave !== 'string' || !CHAVE_DA_PAGINA.test(feita.chave) || typeof feita.nome !== 'string') return []
+    return [[conta, { chave: feita.chave, nome: feita.nome.slice(0, NOME_MAX) }]]
+  })
+  return lidas.length === 0 ? undefined : Object.fromEntries(lidas.slice(-FEITAS_MAX))
+}
+
 /** A alquimia do grupo como estava no arquivo da campanha. O torto sai sozinho; nada sobrou = `undefined`. */
 export function alquimiaDoArquivo(valor: unknown): AlquimiaDoGrupo | undefined {
   if (!ehObjeto(valor)) return undefined
@@ -73,5 +89,7 @@ export function alquimiaDoArquivo(valor: unknown): AlquimiaDoGrupo | undefined {
     return [{ chave, receita, quem: quem.slice(0, QUEM_MAX), ...(forte === true ? { forte: true } : {}), ...(retrato === undefined ? {} : { retrato }) }]
   })
   const ajustes = ajustesDoArquivo(valor.ajustes)
-  return paginas.length === 0 && ajustes === undefined ? undefined : { paginas, ...(ajustes === undefined ? {} : { ajustes }) }
+  const feitas = feitasDoArquivo(valor.feitas)
+  if (paginas.length === 0 && ajustes === undefined && feitas === undefined) return undefined
+  return { paginas, ...(feitas === undefined ? {} : { feitas }), ...(ajustes === undefined ? {} : { ajustes }) }
 }

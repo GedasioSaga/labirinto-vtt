@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type JSX, type PointerEvent as PointerDoReact } from 'react'
 import { createPortal } from 'react-dom'
-import { paginaDaMistura, PREFIXO_DO_PERGAMINHO, type OQuePreparar } from '../../../regras/alquimia/bancadaLivre'
+import { feitaDaMistura, paginaDaMistura, PREFIXO_DO_PERGAMINHO, type OQuePreparar } from '../../../regras/alquimia/bancadaLivre'
 import { quantosNaMochila, receitasDaMesa } from '../../../regras/alquimia/preparo'
 import { INGREDIENTES } from '../../../regras/alquimia/tabela'
 import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
@@ -88,6 +88,7 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
   const pergaminhos = useMemo(() => mochila.filter(({ itemId }) => itemId?.startsWith(PREFIXO_DO_PERGAMINHO) === true), [mochila])
   const mistura = plano?.pede !== null && plano?.pede !== undefined && 'mistura' in plano.pede ? plano.pede.mistura : null
   const conhecida = caderno === undefined || mistura === null ? null : paginaDaMistura(caderno, mistura)
+  const feita = caderno === undefined || mistura === null ? null : feitaDaMistura(caderno, mistura)
 
   const telaRef = useRef<HTMLCanvasElement>(null)
   const palcoRef = useRef<HTMLDivElement>(null)
@@ -324,7 +325,7 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
           <div ref={palcoRef} className={jogando ? 'alq-palco jogando' : fase === 'nascendo' ? 'alq-palco nascendo' : 'alq-palco'} tabIndex={-1} onPointerDown={apertar}>
             <canvas ref={telaRef} aria-hidden="true" />
             {(fase === 'bancada' || fase === 'pedindo') && (
-              <Bancada vista={vista} lugares={lugares} receitas={receitas} livre={livre ? { conhecida, olhada, aoGesto: (id, gesto) => motor.escolheGesto(id, gesto) } : undefined} alvo={alvo} solto={solto} aoTirar={escolher} aoPegar={pegar} />
+              <Bancada vista={vista} lugares={lugares} receitas={receitas} livre={livre ? { conhecida, feita, olhada, aoGesto: (id, gesto) => motor.escolheGesto(id, gesto) } : undefined} alvo={alvo} solto={solto} aoTirar={escolher} aoPegar={pegar} />
             )}
             {vista.comeco !== null && <Comeco {...vista.comeco} />}
             {vista.dica !== null && <p className="alq-dica" data-tom={vista.dica.perigo ? 'perigo' : ''}>{vista.dica.texto}</p>}

@@ -36,7 +36,7 @@ export interface CaraDoFrasco {
   cor: string
 }
 
-const NOME_MAX = 120
+export const NOME_MAX = 120
 export const FAZ_MAX = 1200
 
 /** A cara que veio do fio ou do arquivo. `null` = torta. */
@@ -75,10 +75,18 @@ export interface PaginaNaTela extends CaraDoFrasco {
   forte?: string
 }
 
+/** Uma mistura que o grupo já fez, do jeito que foi posta: o que saiu. `falhou` = deu em nada, ou a mão passou do ponto. */
+export interface MisturaFeitaNaTela {
+  nome: string
+  falhou?: 'nada' | 'mao'
+}
+
 /** O caderno do grupo no fio: o que já se sabe e quantas faltam em cada parte, nunca quais. */
 export interface CadernoNaTela {
   paginas: PaginaNaTela[]
   faltam: Partial<Record<SecaoDoCaderno, number>>
+  /** O que já se fez na mesa, pela conta da mistura (`contaDaMesa`). Ausente = nada ainda. */
+  feitas?: Record<string, MisturaFeitaNaTela>
 }
 
 /** Quantas páginas o grupo tem, de quantas. As de três plantas são achado a mais: não têm conta certa. */
@@ -129,8 +137,17 @@ const FAZ_O_GESTO: Readonly<Record<GestoDaPlanta, string>> = { moer: 'moer', ext
 export const misturaEscrita = (mesa: readonly IngredienteNaMesa[]): string =>
   listaEscrita(mesa.map(({ id, gesto }) => `${ingredienteDe(id)?.nome ?? id}${gesto === null ? '' : ` (${FAZ_O_GESTO[gesto]})`}`))
 
-const contaDaMesa = (mesa: readonly IngredienteNaMesa[]): string => mesa.map(({ id, gesto }) => `${id}:${gesto ?? ''}`).sort().join('+')
+/** A mesma mistura em qualquer ordem dá a mesma conta: "agua:+vitalis:moer". */
+export const contaDaMesa = (mesa: readonly IngredienteNaMesa[]): string => mesa.map(({ id, gesto }) => `${id}:${gesto ?? ''}`).sort().join('+')
 
-/** A página que o grupo já tem desta mistura, com os mesmos gestos. `null` = ninguém fez isto ainda. */
+/** Quantas misturas feitas o caderno lembra: as mais antigas saem primeiro. */
+export const FEITAS_MAX = 400
+const CONTA_DA_MESA = /^[a-z]+:[a-z]*([+][a-z]+:[a-z]*){0,2}$/
+export const ehContaDaMesa = (valor: string): boolean => CONTA_DA_MESA.test(valor)
+
+/** O que esta mistura deu quando o grupo a fez, com os mesmos gestos. `null` = ninguém fez isto ainda. */
+export const feitaDaMistura = ({ feitas }: CadernoNaTela, mesa: readonly IngredienteNaMesa[]): MisturaFeitaNaTela | null => feitas?.[contaDaMesa(mesa)] ?? null
+
+/** A página que o grupo já tem desta mistura, com os mesmos gestos. `null` = nenhuma: o que ela deu, se já a fizeram, está em `feitaDaMistura`. */
 export const paginaDaMistura = ({ paginas }: CadernoNaTela, mesa: readonly IngredienteNaMesa[]): PaginaNaTela | null =>
   paginas.find((pagina) => pagina.secao !== 'falha' && contaDaMesa(pagina.receita) === contaDaMesa(mesa)) ?? null

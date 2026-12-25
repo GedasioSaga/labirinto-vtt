@@ -180,7 +180,7 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
       largar(b)
       return { outbound: recusada(b, falta(mesa.mochila, ingredientes) ? 'falta' : 'cheia') }
     }
-    const { grupo, nova } = anotarNoCaderno(antes, feito, ctx.nomeDe(b.playerId))
+    const { grupo, nova } = anotarNoCaderno(antes, feito, ctx.nomeDe(b.playerId), mistura)
     acontece(b, 'terminar')
     b.preparo = null
     b.desfecho = {
