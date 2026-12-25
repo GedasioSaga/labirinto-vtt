@@ -67,6 +67,8 @@ export interface ContextoDaAutomacaoNaPonte {
   toastSink: ToastSink
   lerSessao: () => HostSession | null
   broadcastNow: () => void
+  /** O painel Grupo relê a lista: o "Pedindo" mudou. */
+  notifyPlayersIfChanged: () => void
   world: () => HostMapSource
   dispatch: (result: HostResult) => Promise<void>
   /** O som do aviso pelos Sons ao vivo da ponte (o mesmo da aba Sons). */
@@ -85,7 +87,7 @@ const mudaram = (n: number) => (n === 1 ? '1 coisa mudou' : `${n} coisas mudaram
 const mudam = (n: number) => (n === 1 ? '1 coisa muda' : `${n} coisas mudam`)
 
 export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
-  const { deps, toastSink, lerSessao, broadcastNow, world, dispatch, tocarSom, avisarCronometros } = ctx
+  const { deps, toastSink, lerSessao, broadcastNow, notifyPlayersIfChanged, world, dispatch, tocarSom, avisarCronometros } = ctx
   /** Os pedidos à espera do mestre, um por acionável: chave → id da linha na caixa. */
   const abertos = new Map<string, string>()
 
@@ -123,9 +125,16 @@ export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
     toastSink.push('info', texto, AVISO_DA_AUTOMACAO_MS, { actions: [{ label: 'Desfazer', run: desfazer }] })
   }
 
+  /** O pedido entra e sai do "Pedindo" do Grupo junto com a linha da caixa. */
+  const contarNoGrupo = (chave: string, playerId: string | null) => {
+    lerSessao()?.pedidoNaCaixa(`automacao|${chave}`, playerId)
+    notifyPlayersIfChanged()
+  }
+
   const fechar = (chave: string) => {
     const toastId = abertos.get(chave)
     abertos.delete(chave)
+    contarNoGrupo(chave, null)
     if (toastId !== undefined) toastSink.dismiss(toastId)
   }
 
@@ -150,6 +159,7 @@ export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
       sempreEmCaixa: true,
       chave: `automacao|${chave}`,
     }))
+    contarNoGrupo(chave, toque.playerId)
   }
 
   return { pedirAutomacao }

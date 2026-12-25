@@ -178,6 +178,8 @@ const TEXTO_DA_FASE: Readonly<Record<PescaFase, string>> = {
   pausa: 'Pausado para todos.',
   encerrada: 'Pesca encerrada.',
 }
+/** A pesca segue aberta (quem tocar no pino entra), mas não há ninguém na água nem no convite. */
+const NINGUEM_PESCANDO = 'Ninguém pescando agora.'
 
 export function PescaAoVivoPainel({ pinId, entrada, players, pesca, onConvidar, onPausar, onRetomar, onEncerrar }: PescaAoVivoProps) {
   const headingId = useId()
@@ -188,6 +190,7 @@ export function PescaAoVivoPainel({ pinId, entrada, players, pesca, onConvidar, 
   const acontecendo = desta !== null && ativa(desta.fase)
   // Quem já está nesta pesca (no convite ou pescando) não aparece de novo na lista.
   const jaDentro = new Set(acontecendo ? desta.participantes.filter((p) => p.status === 'convidado' || p.status === 'pescando').map((p) => p.playerId) : [])
+  const vazia = desta?.fase === 'aberta' && jaDentro.size === 0
   const chamaveis = players.filter((p) => !jaDentro.has(p.playerId))
 
   const voltarAoChamar = () => {
@@ -212,7 +215,7 @@ export function PescaAoVivoPainel({ pinId, entrada, players, pesca, onConvidar, 
       {desta !== null && (
         <>
           <p className="lb-pesca-vivo__fase" role="status">
-            {TEXTO_DA_FASE[desta.fase]}
+            {vazia ? NINGUEM_PESCANDO : TEXTO_DA_FASE[desta.fase]}
           </p>
           {desta.participantes.length > 0 && (
             <ul className="lb-pesca-vivo__lista lb-pesca-vivo__placar" aria-label="Quem pesca">
@@ -245,9 +248,11 @@ export function PescaAoVivoPainel({ pinId, entrada, players, pesca, onConvidar, 
       )}
       {acontecendo && (
         <div className="lb-party__actions lb-pesca-vivo__acoes">
-          <button type="button" className="lb-btn" onClick={() => pedir(desta.fase === 'pausa' ? onRetomar() : onPausar())}>
-            {desta.fase === 'pausa' ? 'Continuar para todos' : 'Pausar para todos'}
-          </button>
+          {!vazia && (
+            <button type="button" className="lb-btn" onClick={() => pedir(desta.fase === 'pausa' ? onRetomar() : onPausar())}>
+              {desta.fase === 'pausa' ? 'Continuar para todos' : 'Pausar para todos'}
+            </button>
+          )}
           <button type="button" className="lb-btn" onClick={() => pedir(onEncerrar())}>
             Encerrar para todos
           </button>

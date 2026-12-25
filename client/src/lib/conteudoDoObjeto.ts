@@ -184,12 +184,15 @@ export function oQueLevou(conteudo: Pick<ConteudoDoObjeto, 'itens' | 'moedas'>, 
   return `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`
 }
 
-/** A linha da armadilha, igual para o mestre e para o jogador ("A cobra picou: -8 PV. Envenenado por 3 turnos."). */
-export function fraseDaArmadilha(armadilha: ArmadilhaDoObjeto): string {
+/**
+ * A linha da armadilha, igual para o mestre e para o jogador ("A cobra picou: -8 PV. Envenenado por 3 turnos."). `tirouPv`
+ * falso (a ficha não tem vida): os PV não entram na linha, que senão contava um dano que não saiu.
+ */
+export function fraseDaArmadilha(armadilha: ArmadilhaDoObjeto, tirouPv = true): string {
   const bicho = armadilha.tipo === 'cobra' ? 'A cobra' : 'A aranha'
   const turnos = armadilha.turnos === 1 ? '1 turno' : `${armadilha.turnos} turnos`
   const efeito = armadilha.turnos > 0 && armadilha.efeito !== '' ? ` ${armadilha.efeito} por ${turnos}.` : ''
-  return `${bicho} picou: -${armadilha.dano} PV.${efeito}`
+  return `${bicho} picou${tirouPv ? `: -${armadilha.dano} PV` : ''}.${efeito}`
 }
 
 // ------------------------------------------------------------------ leitura do disco

@@ -758,6 +758,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     },
   })
 
+  /** Os pedidos que moram na caixa do mestre, e não aqui (`pedidoNaCaixa`): chave → quem pediu. */
+  const pedidosDaCaixa = new Map<string, { playerId: string }>()
   // DIFUSÃO NA SESSÃO (sessao/difusaoNaSessao.ts).
   const { metodosDaDifusao } = criarDifusaoNaSessao({
     syncPreludio, podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, cenaDaMesa, byClient,
@@ -769,7 +771,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     pedeAlgo: (playerId) =>
       temPedidoAberto(playerId, {
         umPorJogador: [pendingDoors, pendingHides, pendingItems, pendingPurchases, pendingTokenActions, pendingBarDisputes, pendingSeatClaims, openCalls],
-        variosPorJogador: [pedidosAoNpc, pendingPointActions],
+        variosPorJogador: [pedidosAoNpc, pendingPointActions, pedidosDaCaixa],
         bilhetes: pendingLetters,
       }),
     awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, verAVoltaDaMesa, tirarVidaPorAcertar,
@@ -809,6 +811,10 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   const api: HostSession = {
     revDaConexao: (clientId) => revPorConexao.revDaConexao(clientId),
+    pedidoNaCaixa: (chave, playerId) => {
+      if (playerId === null) pedidosDaCaixa.delete(chave)
+      else pedidosDaCaixa.set(chave, { playerId })
+    },
 
     handleMessage(clientId, raw, source) {
       const msg = parsePlayerMessage(raw)

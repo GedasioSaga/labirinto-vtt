@@ -48,6 +48,8 @@ export interface ContextoDoMundoQueMuda {
   toastSink: ToastSink
   lerSessao: () => HostSession | null
   broadcastNow: () => void
+  /** O painel Grupo relê a lista: o "Pedindo" mudou. */
+  notifyPlayersIfChanged: () => void
   /** O mundo servido agora: o de antes da troca fica guardado para a sessão saber o que mudou. */
   world: () => HostMapSource
   dispatch: (result: HostResult) => Promise<void>
@@ -69,7 +71,7 @@ function textoDoPedido(pedido: PedidoDoMundo, previa: PreviaDoMundo, comLista: b
 }
 
 export function criarMundoQueMudaNaPonte(ctx: ContextoDoMundoQueMuda) {
-  const { deps, toastSink, lerSessao, broadcastNow, world, dispatch } = ctx
+  const { deps, toastSink, lerSessao, broadcastNow, notifyPlayersIfChanged, world, dispatch } = ctx
   /** Os pedidos à espera do mestre, um por gatilho: chave → id da linha na caixa. */
   const abertos = new Map<string, string>()
 
@@ -100,9 +102,16 @@ export function criarMundoQueMudaNaPonte(ctx: ContextoDoMundoQueMuda) {
     toastSink.push('info', texto, AVISO_DA_MUDANCA_MS, { actions: [{ label: 'Desfazer', run: () => desfazer(feita, idDosRecados) }] })
   }
 
+  /** O pedido entra e sai do "Pedindo" do Grupo junto com a linha da caixa. */
+  const contarNoGrupo = (chave: string, playerId: string | null) => {
+    lerSessao()?.pedidoNaCaixa(`mundo|${chave}`, playerId)
+    notifyPlayersIfChanged()
+  }
+
   const fechar = (chave: string) => {
     const toastId = abertos.get(chave)
     abertos.delete(chave)
+    contarNoGrupo(chave, null)
     if (toastId !== undefined) toastSink.dismiss(toastId)
   }
 
@@ -134,6 +143,7 @@ export function criarMundoQueMudaNaPonte(ctx: ContextoDoMundoQueMuda) {
       return
     }
     abertos.set(chave, mostrarPedido(pedido, previa, false))
+    contarNoGrupo(chave, pedido.playerId)
   }
 
   return { pedirMudancaDoMundo }

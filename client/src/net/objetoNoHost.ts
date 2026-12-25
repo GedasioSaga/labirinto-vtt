@@ -143,6 +143,7 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
   }
   const armadilha = conteudo.armadilha
   let danoTirado = 0
+  let semVida = false
   if (armadilha !== null && armadilha.dano > 0) {
     const recurso = recursoDeVida(sistema)
     const vida = ficha === null || recurso === null ? null : vidaDoPersonagem(ficha, recurso)
@@ -150,6 +151,7 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
       ficha = aplicarAjuste(ficha, sistema, { parte: 'recurso', chave: recurso.id, valor: vida.atual - armadilha.dano })
       danoTirado = Math.min(armadilha.dano, Math.max(0, vida.atual))
     } else {
+      semVida = true
       avisos.push(`${token.name} não tem vida numa ficha de personagem: os ${armadilha.dano} PV da picada não foram tirados.`)
     }
   }
@@ -164,7 +166,7 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
     titulo: `${nomeDoJogador} ${verbo} ${artigo} ${nomeDoObjeto}`,
     levou: levou === '' ? 'Não tinha nada.' : `Levou ${levou}.`,
     ...(itensLevados.length > 0 ? { itens: itensLevados } : {}),
-    armadilha: armadilha === null ? 'Sem armadilha.' : fraseDaArmadilha(armadilha),
+    armadilha: armadilha === null ? 'Sem armadilha.' : fraseDaArmadilha(armadilha, !semVida),
     avisos,
     em,
   }

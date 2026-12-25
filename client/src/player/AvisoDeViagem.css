@@ -16,9 +16,12 @@
     pp-notice-por-cima-sai 200ms cubic-bezier(0.23, 1, 0.32, 1) 12s forwards;
 }
 
-/* A Bolha: abaixo da barra do placar, que cresce com a janela (64 px em 720 de altura). */
+/*
+ * A Bolha: abaixo da barra do placar. O jogo é um quadro de 16:9 no meio da janela, e a barra tem 64 dos 720 px dele:
+ * na janela mais alta que 16:9 ela desce com a faixa vazia de cima (1280x800: a barra vai de 40 a 104).
+ */
 .pp-notice.pp-notice--abaixo-do-placar {
-  top: max(76px, calc(9vh + 12px));
+  top: calc(max(0px, (100vh - 56.25vw) / 2) + min(5vw, 8.89vh) + 12px);
 }
 
 @keyframes pp-notice-por-cima-entra {

@@ -479,6 +479,11 @@ export interface HostSession {
    * `percebem`: as opções do mestre (a luz avisa? até quantas casas ouvem portas?); ausente = o padrão.
    */
   recadosDoMundo(antes: HostMapSource, depois: HostMapSource, percebem?: PercebemDoMundo): RecadosDoMundo
+  /**
+   * O pedido que só a caixa do mestre conhece (a alavanca que pergunta "Deixar?"): conta no "Pedindo" do Grupo enquanto
+   * espera. `playerId` nulo = respondido.
+   */
+  pedidoNaCaixa(chave: string, playerId: string | null): void
   /** O Desfazer: tira da tela de quem recebeu os recados daquela mudança. */
   recolherRecadosDoMundo(id: string): HostResult
   /**

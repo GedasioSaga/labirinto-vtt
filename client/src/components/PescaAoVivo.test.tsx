@@ -119,6 +119,17 @@ describe('PescaAoVivoPainel', () => {
     expect(container.textContent).not.toContain('Encerrar para todos')
   })
 
+  it('todos fora: a linha deixa de dizer "Pescando" e não há o que pausar; encerrar continua', () => {
+    const [bia, caio] = pessoas()
+    render(props({ pesca: pesca({ participantes: [{ ...bia, status: 'saiu' }, { ...caio, status: 'terminou' }] }) }))
+    expect(container.querySelector('.lb-pesca-vivo__fase')?.textContent).toBe('Ninguém pescando agora.')
+    expect(container.textContent).not.toContain('Pausar para todos')
+    expect(container.textContent).toContain('Encerrar para todos')
+    // Um só na água, ou só no convite: a pesca segue.
+    render(props({ pesca: pesca({ participantes: [{ ...bia, status: 'saiu' }, caio] }) }))
+    expect(container.querySelector('.lb-pesca-vivo__fase')?.textContent).toContain('Pescando')
+  })
+
   it('"Chamar para pescar": lista quem não está na pesca, todos marcados, e envia', () => {
     const p = props()
     render(p)

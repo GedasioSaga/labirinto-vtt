@@ -159,6 +159,15 @@ describe('hostSession: baú, caixa e barril', () => {
     expect(antigo.semJumpscare).toBeUndefined()
   })
 
+  it('a cobra pica quem não tem ficha de personagem: nenhuma linha do mestre diz que os PV saíram', () => {
+    const m = mesa(mapa(token('diego', 180, 200)))
+    const jogo = msgPara(m.s.handleMessage('c1', { type: 'objeto.abrir', propId: 'bau-1' }, m.world))
+    if (jogo?.type !== 'objeto.jogo') throw new Error('esperava objeto.jogo')
+    const registro = m.s.handleMessage('c1', { type: 'objeto.venceu', sessao: jogo.sessao, propId: 'bau-1' }, m.world).applyObjetoAberto?.registro
+    expect(registro?.armadilha).toBe('A cobra picou. Envenenado por 3 turnos.')
+    expect(registro?.avisos).toEqual(['nome-diego não tem vida numa ficha de personagem: os 8 PV da picada não foram tirados.'])
+  })
+
   it('minigame desligado (16/11/2026): o recorte não leva abrivel nem o conteúdo e o host recusa; o barril novo, vazio, também; ligado, abre', () => {
     const comCobra = { itens: [{ item: POCAO, quantidade: 1 }], moedas: 35, armadilha: armadilhaPadrao('cobra') }
     const novo = bau({ id: 'barril-novo', mobilia: 'barril', x: 140, y: 180, conteudo: undefined })
