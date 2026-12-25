@@ -552,6 +552,15 @@
 }
 
 /* Tela de 600 px de altura: o nome da banca e os pontos da minha mão passam para o lado das cartas, que encolhem. */
+/* Mesa estreita e cheia (a do mestre com os dois painéis abertos): o resultado vai embaixo dos pontos. */
+@container mesa-de-cartas (max-width: 600px) {
+  .bj-lugar-maos--varias:not(.bj-lugar-maos--muitas) .bj-mao-pe {
+    flex-direction: column;
+    gap: 0;
+    line-height: 15px;
+  }
+}
+
 @container mesa-de-cartas (max-height: 460px) {
   .bj-mesa {
     --bj-carta: clamp(38px, calc((100cqh - 262px) / 4.6), 74px);
