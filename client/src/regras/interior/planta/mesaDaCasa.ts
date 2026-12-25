@@ -118,12 +118,30 @@ export function* comMaisUmNaParede(pecas: readonly PecaPosta[], tipos: readonly 
   }
 }
 
+/** Se o ponto está numa cabeceira da mesa, e não num lado comprido. */
+function naCabeceira(p: RegionPoint, mesa: PecaPosta): boolean {
+  const { u, v } = naMesa(p, mesa)
+  return Math.abs(v) / mesa.altura <= Math.abs(u) / mesa.largura
+}
+
 /** De que lado comprido da mesa a cadeira está: -1 em cima, 1 embaixo, 0 na cabeceira ou sem ser cadeira de um. */
 function ladoDaMesa(p: PecaPosta, mesa: PecaPosta): -1 | 0 | 1 {
-  if (sentam(p) !== 1) return 0
-  const { u, v } = naMesa(p, mesa)
-  if (Math.abs(v) / mesa.altura <= Math.abs(u) / mesa.largura) return 0
-  return v > 0 ? 1 : -1
+  if (sentam(p) !== 1 || naCabeceira(p, mesa)) return 0
+  return naMesa(p, mesa).v > 0 ? 1 : -1
+}
+
+/** As cadeiras dos dois lados compridos da mesa, o lado mais cheio antes. */
+function ladosDa(mesa: PecaPosta, pecas: readonly PecaPosta[], lado: number): { readonly cheio: readonly PecaPosta[]; readonly vazio: readonly PecaPosta[] } {
+  const { assentos } = lugaresDe(mesa, pecas, lado)
+  const [emCima, embaixo] = [assentos.filter((p) => ladoDaMesa(p, mesa) === -1), assentos.filter((p) => ladoDaMesa(p, mesa) === 1)]
+  return emCima.length > embaixo.length ? { cheio: emCima, vazio: embaixo } : { cheio: embaixo, vazio: emCima }
+}
+
+/** Com tantas cadeiras a mais que o outro, um lado da mesa é uma fila. */
+const CADEIRAS_EM_FILA = 2
+const emFila = (mesa: PecaPosta, pecas: readonly PecaPosta[], lado: number): boolean => {
+  const { cheio, vazio } = ladosDa(mesa, pecas, lado)
+  return cheio.length - vazio.length >= CADEIRAS_EM_FILA
 }
 
 /** O ponto no quadro da mesa: `u` ao longo dela, `v` de um lado ao outro. */
@@ -141,12 +159,8 @@ export function dosDoisLados(pecas: readonly PecaPosta[], { contexto, lado, naoB
   if (contexto === null) return null
   let atuais = [...pecas]
   for (const mesa of pecas.filter(ehDeComer)) {
-    for (;;) {
-      const assentos = lugaresDe(mesa, atuais, lado).assentos
-      const [emCima, embaixo] = [assentos.filter((p) => ladoDaMesa(p, mesa) === -1), assentos.filter((p) => ladoDaMesa(p, mesa) === 1)]
-      const [cheio, vazio] = emCima.length > embaixo.length ? [emCima, embaixo] : [embaixo, emCima]
-      if (cheio.length - vazio.length < 2) break
-      const nova = cheio.map((p) => ({ p, q: defronte(p, mesa) })).find(({ p, q }) => posicaoValida(q, { ...contexto, outras: [...contexto.outras, ...atuais.filter((o) => o !== p && !naoBarra(o))] }).ok)
+    while (emFila(mesa, atuais, lado)) {
+      const nova = ladosDa(mesa, atuais, lado).cheio.map((p) => ({ p, q: defronte(p, mesa) })).find(({ p, q }) => posicaoValida(q, { ...contexto, outras: [...contexto.outras, ...atuais.filter((o) => o !== p && !naoBarra(o))] }).ok)
       if (nova === undefined) break
       atuais = atuais.map((p) => (p === nova.p ? nova.q : p))
     }
@@ -159,6 +173,66 @@ function defronte(p: PecaPosta, mesa: PecaPosta): PecaPosta {
   const a = (mesa.giro * Math.PI) / 180
   const { v } = naMesa(p, mesa)
   return { ...p, x: p.x + 2 * v * Math.sin(a), y: p.y - 2 * v * Math.cos(a), giro: (p.giro + 180) % 360 }
+}
+
+/** A mesa encostada sai da parede até este tanto, de quarto em quarto de casa: uma cadeira cabe atrás dela. */
+const SAI_DA_PAREDE_ATE = 1.5
+const PASSO_DA_MESA = 0.25
+
+/**
+ * Os jeitos de a mesa ficar com gente em volta, e não com as cadeiras em fila de um lado só, do melhor para o pior
+ * (24/12/2026): a mesa encostada sai da parede com o que é dela, para as cadeiras irem aos dois lados; onde ela não sai,
+ * as que sobram vão para as cabeceiras; e, sem nada disso, as que cabem do outro lado.
+ */
+export function* jeitosDasCadeiras(pecas: readonly PecaPosta[], onde: OndeFicamAsCamas): Generator<PecaPosta[]> {
+  const lados = dosDoisLados(pecas, onde)
+  const atuais = lados ?? pecas
+  const mesa = atuais.find((p) => ehDeComer(p) && emFila(p, atuais, onde.lado))
+  if (mesa !== undefined) {
+    for (let anda = PASSO_DA_MESA; anda <= SAI_DA_PAREDE_ATE; anda += PASSO_DA_MESA) {
+      const fora = foraDaParede(mesa, atuais, anda * onde.lado, onde)
+      const feita = fora === null ? null : dosDoisLados(fora.pecas, onde)
+      if (fora !== null && feita !== null && !emFila(fora.mesa, feita, onde.lado)) yield feita
+    }
+    const comCabeceiras = nasCabeceiras(mesa, atuais, onde)
+    if (comCabeceiras !== null) yield comCabeceiras
+  }
+  if (lados !== null) yield lados
+}
+
+/** A mesa, as cadeiras dela, o que está em cima e o tapete embaixo, `anda` mais longe da parede; `null` = não cabem ali. */
+function foraDaParede(mesa: PecaPosta, pecas: readonly PecaPosta[], anda: number, { contexto, lado, naoBarra }: OndeFicamAsCamas): { readonly mesa: PecaPosta; readonly pecas: PecaPosta[] } | null {
+  if (contexto === null) return null
+  const a = (mesa.giro * Math.PI) / 180
+  const para = ladoDaMesa(ladosDa(mesa, pecas, lado).cheio[0], mesa) * anda
+  const andou = (p: PecaPosta): PecaPosta => ({ ...p, x: p.x - para * Math.sin(a), y: p.y + para * Math.cos(a) })
+  const junto = (p: PecaPosta): boolean => {
+    const { u, v } = naMesa(p, mesa)
+    return naoBarra(p) && Math.abs(u) <= mesa.largura / 2 && Math.abs(v) <= mesa.altura / 2
+  }
+  const daMesa = new Set([mesa, ...lugaresDe(mesa, pecas, lado).assentos, ...pecas.filter(junto)])
+  const outras = [...contexto.outras, ...pecas.filter((p) => !daMesa.has(p) && !naoBarra(p))]
+  // O tapete passa por baixo dos móveis, e não da parede.
+  const cabe = (p: PecaPosta): boolean => p.emCima === true || posicaoValida(p, { ...contexto, outras: naoBarra(p) ? [] : outras }).ok
+  if ([...daMesa].some((p) => !cabe(andou(p)))) return null
+  const nova = andou(mesa)
+  return { mesa: nova, pecas: pecas.map((p) => (p === mesa ? nova : daMesa.has(p) ? andou(p) : p)) }
+}
+
+/** As cadeiras que sobram na fila passam para as cabeceiras; `null` = nenhuma coube. */
+function nasCabeceiras(mesa: PecaPosta, pecas: readonly PecaPosta[], { contexto, lado, naoBarra }: OndeFicamAsCamas): PecaPosta[] | null {
+  if (contexto === null) return null
+  let atuais = [...pecas]
+  const fundo = ladosDa(mesa, pecas, lado).cheio[0].altura
+  for (const ponta of voltaDaMesa(mesa, fundo, lado).filter((v) => naCabeceira(v, mesa))) {
+    if (!emFila(mesa, atuais, lado)) break
+    // Vai a cadeira mais perto da ponta: as do meio ficam onde estão.
+    const [sai] = [...ladosDa(mesa, atuais, lado).cheio].sort((p, q) => Math.hypot(p.x - ponta.x, p.y - ponta.y) - Math.hypot(q.x - ponta.x, q.y - ponta.y))
+    const nova = { ...sai, x: ponta.x, y: ponta.y, giro: ponta.giro }
+    const cabe = posicaoValida(nova, { ...contexto, outras: [...contexto.outras, ...atuais.filter((o) => o !== sai && !naoBarra(o))] }).ok
+    if (cabe) atuais = atuais.map((p) => (p === sai ? nova : p))
+  }
+  return atuais.some((p, k) => p !== pecas[k]) ? atuais : null
 }
 
 /** Os pontos do cômodo, de meia em meia casa, a partir de onde a mesa estava (ou do meio do cômodo). */

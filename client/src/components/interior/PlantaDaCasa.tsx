@@ -4,6 +4,7 @@ import type { AjustesDoAcabamento } from '../../regras/interior/meusArranjos'
 import { oQueATrocaDesfaz, plantaNaVez } from '../../stores/mapa/plantaNaCasa'
 import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
 import { casaDividida } from '../../regras/interior/planta/casaDividida'
+import type { EscolhaQueServe, OQueCabe } from '../../regras/interior/planta/oQueCabe'
 import { quantasMudancas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
 import { TIPOS_DE_CASA, type TipoDeCasa, type UsoDoComodo } from '../../regras/interior/planta/programa'
 import { porQueNaoServe } from '../../regras/interior/planta/tipoDaCasa'
@@ -376,6 +377,18 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onFechar }: Props
             onEscolher={escolherPlanta}
             onTentarDeNovo={() => setVez((v) => v + 1)}
           />
+          {tela.cabe !== null && (
+            <OQueCabeNaCasa
+              tipo={tipo}
+              padrao={padrao}
+              plantas={conjunto?.plantas.length ?? 0}
+              cabe={tela.cabe}
+              onEscolher={(serve) => {
+                if (serve.padrao !== padrao) trocarPadrao(serve.padrao)
+                setPedido(serve.tipo)
+              }}
+            />
+          )}
         </div>
       )}
 
@@ -449,6 +462,29 @@ interface PropsDaGrade {
   onTentarDeNovo: () => void
 }
 
+interface PropsDoQueCabe {
+  tipo: TipoDeCasa
+  padrao: PadraoDaZona
+  /** Quantas plantas a casa deu: nenhuma ou uma. */
+  plantas: number
+  cabe: OQueCabe
+  onEscolher: (serve: EscolhaQueServe) => void
+}
+
+/** O tamanho em que o tipo cabe e o botão do que serve nesta casa. Chega depois dos cartões: fica embaixo deles, sem empurrar nada. */
+function OQueCabeNaCasa({ tipo, padrao, plantas, cabe, onEscolher }: PropsDoQueCabe) {
+  const { serve } = cabe
+  return (
+    <div className="lb-planta__cabe">
+      <p className="lb-field__hint lb-field__hint--fixa">{P.textoDoQueCabe(tipo, plantas, cabe)}</p>
+      {serve !== null && (
+        <button type="button" className="lb-btn" onClick={() => onEscolher(serve)}>
+          {P.verOQueServe(serve, padrao)}
+        </button>
+      )}
+    </div>
+  )
+}
 
 /** A grade "Plantas": a miniatura de cada planta nesta casa e a frase dela; antes da 1ª, a linha de espera. */
 function GradeDasPlantas({ idDoRotulo, sala, plantas, tracados, frases, naoCouberam, moveis, marcada, pondo, desenhando, vazia, recusa, onEscolher, onTentarDeNovo }: PropsDaGrade) {

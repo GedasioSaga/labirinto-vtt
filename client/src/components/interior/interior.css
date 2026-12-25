@@ -656,8 +656,16 @@
   border-radius: var(--lb-radius-md);
 }
 
-.lb-planta__vazia > .lb-field__hint {
+.lb-planta__vazia > .lb-field__hint,
+.lb-planta__cabe > .lb-field__hint {
   margin: 0;
+}
+
+/* O que cabe nesta casa quando o tipo deu nenhuma ou uma planta só: a frase e o botão do tipo que serve. */
+.lb-planta__cabe {
+  display: grid;
+  justify-items: start;
+  gap: var(--lb-space-2);
 }
 
 /* A casa que não divide (por enquanto): o porquê no lugar da grade, com a ferramenta que resolve. */

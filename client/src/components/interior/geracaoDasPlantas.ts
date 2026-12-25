@@ -1,6 +1,7 @@
 import { isRecord, ehNumeroFinito } from '../../lib/fio/validar'
 import { LADOS, type Lado } from '../../regras/interior/gradeDaSala'
 import { gerarPlantas, type EntradaDaPlanta, type PlantaGerada, type RecusaDaPlanta } from '../../regras/interior/planta/gerador'
+import { oQueCabe, type OQueCabe, type TamanhoDaCasa } from '../../regras/interior/planta/oQueCabe'
 import { programaDaCasa, TIPOS_DE_CASA, type TipoDeCasa } from '../../regras/interior/planta/programa'
 import { EPOCAS, PADROES_DA_ZONA, type Epoca, type PadraoDaZona } from '../../types/mapa/epoca'
 
@@ -25,6 +26,8 @@ export interface PedidoDasPlantas {
   readonly casas: number
   /** A vez da escolha: "Mais plantas" passa à seguinte. */
   readonly vez: number
+  /** A pergunta é o tamanho e o tipo que cabem (`oQueCabe.ts`), e não as plantas; ausente = as plantas. */
+  readonly oQueCabe?: true
 }
 
 export interface RespostaDasPlantas {
@@ -44,6 +47,9 @@ export function gerarNaCasa(pedido: PedidoDasPlantas, agora: () => number): Resp
   const { plantas, recusa } = gerarPlantas(grade, { entrada: pedido.entrada, programa, vez: pedido.vez })
   return { plantas, recusa, ms: agora() - t0 }
 }
+
+/** O tamanho e o tipo que cabem, para a tela que ficou sem planta para escolher. */
+export const oQueCabeNaCasa = ({ colunas, linhas, dentro, entrada, tipo, epoca, padrao, vez }: PedidoDasPlantas): OQueCabe => oQueCabe({ grade: { colunas, linhas, dentro }, entrada, tipo, epoca, padrao, vez })
 
 const umDe = <T extends string>(lista: readonly T[], valor: unknown): T | undefined => lista.find((item) => item === valor)
 
@@ -69,7 +75,8 @@ export function pedidoDoFio(dado: unknown): PedidoDasPlantas | null {
   if (dado.dentro.length !== colunas * linhas) return null
   const { noVao } = dado.entrada
   if (noVao !== undefined && !ehListaDeNumeros(noVao)) return null
-  return { colunas, linhas, dentro: dado.dentro, entrada: { casa, lado, noVao }, tipo, epoca, padrao, casas, vez }
+  const pedido = { colunas, linhas, dentro: dado.dentro, entrada: { casa, lado, noVao }, tipo, epoca, padrao, casas, vez }
+  return dado.oQueCabe === true ? { ...pedido, oQueCabe: true } : pedido
 }
 
 function ehComodoGerado(valor: unknown): boolean {
@@ -108,4 +115,14 @@ export function respostaDoFio(dado: unknown): RespostaDasPlantas | null {
   const recusa = dado.recusa === null ? null : umDe(RECUSAS, dado.recusa)
   if (recusa === undefined) return null
   return { plantas, recusa, ms: dado.ms }
+}
+
+const ehTamanho = (valor: unknown): valor is TamanhoDaCasa => isRecord(valor) && ehNumeroFinito(valor.largura) && ehNumeroFinito(valor.altura)
+
+/** O que cabe, na resposta do worker; `null` = forma errada (a tela fica com o texto de sempre). */
+export function oQueCabeDoFio(dado: unknown): OQueCabe | null {
+  if (!isRecord(dado) || !ehTamanho(dado.casa)) return null
+  const tipo = isRecord(dado.serve) ? umDe(TIPOS_DE_CASA, dado.serve.tipo) : undefined
+  const padrao = isRecord(dado.serve) ? umDe(PADROES_DA_ZONA, dado.serve.padrao) : undefined
+  return { casa: dado.casa, tamanho: ehTamanho(dado.tamanho) ? dado.tamanho : null, serve: tipo === undefined || padrao === undefined ? null : { tipo, padrao } }
 }

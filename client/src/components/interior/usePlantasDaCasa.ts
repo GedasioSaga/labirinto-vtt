@@ -3,11 +3,12 @@ import { objetosDoComodo } from '../../regras/interior/citados'
 import type { AjustesDoAcabamento } from '../../regras/interior/meusArranjos'
 import { mobiliarAosPoucos, type PedidoDeAplicar } from '../../regras/interior/planta/aplicarPlanta'
 import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/gerador'
+import { PLANTAS_PARA_ESCOLHER, type OQueCabe } from '../../regras/interior/planta/oQueCabe'
 import { useMapStore } from '../../stores/mapStore'
 import { listasDeFora } from './apoioDaEscolha'
 import { comAsPortasFechadasNoTracado, desenhoDaPlanta, plantaDaSala, tracadoDaPlanta, type DesenhoDaMiniatura, type PlantaDaSala, type TracadoDaPlanta } from './desenhoDaMiniatura'
 import { fraseDaPlanta } from './fraseDaPlanta'
-import { gerarNaCasa, respostaDoFio, type PedidoDasPlantas, type RespostaDasPlantas } from './geracaoDasPlantas'
+import { gerarNaCasa, oQueCabeDoFio, oQueCabeNaCasa, respostaDoFio, type PedidoDasPlantas } from './geracaoDasPlantas'
 import { assinaturaDaCasa, casaDaPlanta, type CasaDaPlanta, type EscolhaDaPlanta } from './plantasDaCasa'
 import { cancelar, quandoOcioso, type Alca } from './useMiniaturas'
 
@@ -51,6 +52,8 @@ export interface PlantasNaTela {
   readonly moveis: ReadonlyMap<number, DesenhoDaMiniatura>
   /** Esta planta passa na frente da fila dos móveis: o mestre clicou nela antes de ela ficar pronta. */
   readonly adiantar: (indice: number) => void
+  /** O tamanho e o tipo que cabem, quando a casa deu nenhuma ou uma planta só; `null` = há o que escolher, ou a conta corre. */
+  readonly cabe: OQueCabe | null
 }
 
 /** O worker de verdade; `null` sem `Worker` (teste) ou com o navegador recusando. */
@@ -77,13 +80,21 @@ function fecharOFio(fio: FioDasPlantas): void {
   fio.worker = null
 }
 
-/** Gera no worker da tela ou, sem ele, num quadro ocioso. Devolve o cancelar: só o pedido ainda em curso fecha o worker. */
-function gerar(fio: FioDasPlantas, pedido: PedidoDasPlantas, entregar: (resposta: RespostaDasPlantas | null) => void): () => void {
+/** O que se pede ao worker: a conta (a mesma nos dois lados) e a leitura da resposta que vem do fio. */
+interface ContaNoFio<T> {
+  readonly conta: (pedido: PedidoDasPlantas) => T
+  readonly ler: (dado: unknown) => T | null
+}
+const AS_PLANTAS = { conta: (pedido: PedidoDasPlantas) => gerarNaCasa(pedido, () => performance.now()), ler: respostaDoFio }
+const O_QUE_CABE = { conta: oQueCabeNaCasa, ler: oQueCabeDoFio }
+
+/** Faz a conta no worker da tela ou, sem ele, num quadro ocioso. Devolve o cancelar: só o pedido ainda em curso fecha o worker. */
+function pedirAoFio<T>(fio: FioDasPlantas, pedido: PedidoDasPlantas, { conta, ler }: ContaNoFio<T>, entregar: (resposta: T | null) => void): () => void {
   let alca: Alca | null = null
   const naTela = (): void => {
     alca = quandoOcioso(() => {
       alca = null
-      entregar(gerarNaCasa(pedido, () => performance.now()))
+      entregar(conta(pedido))
     })
   }
   fio.worker ??= abrirWorker()
@@ -98,7 +109,7 @@ function gerar(fio: FioDasPlantas, pedido: PedidoDasPlantas, entregar: (resposta
   worker.onmessage = (evento) => {
     if (!emCurso) return
     emCurso = false
-    entregar(respostaDoFio(evento.data))
+    entregar(ler(evento.data))
   }
   worker.onerror = (evento) => {
     // O worker que não carrega não cala a tela: a mesma geração roda aqui (mais lenta, mas sai).
@@ -179,6 +190,7 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
 
   const [conjunto, setConjunto] = useState<ConjuntoDePlantas | null>(null)
   const [moveis, setMoveis] = useState<MoveisDoConjunto>({ chave: '', porIndice: SEM_MOVEIS })
+  const [cabe, setCabe] = useState<{ readonly chave: string; readonly valor: OQueCabe } | null>(null)
   const naFrente = useRef<number | null>(null)
   const adiantar = useCallback((indice: number): void => {
     naFrente.current = indice
@@ -196,7 +208,7 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
     if (agora === null || agora.entrada === null || !agora.retangular) return undefined
     const { grade, entrada } = agora
     const pedido: PedidoDasPlantas = { colunas: grade.colunas, linhas: grade.linhas, dentro: grade.dentro, entrada, tipo: escolha.tipo, epoca: escolha.epoca, padrao: escolha.padrao, casas: agora.casas, vez }
-    return gerar(fio.current, pedido, (resposta) => {
+    let semResposta = pedirAoFio(fio.current, pedido, AS_PLANTAS, (resposta) => {
       const plantas = resposta?.plantas ?? []
       setConjunto({
         chave,
@@ -208,7 +220,13 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
         // Resposta torta (pacote velho): para a tela, nenhuma planta saiu.
         recusa: resposta === null ? 'semArrumacao' : resposta.recusa,
       })
+      // As plantas já estão na tela: a conta do que cabe corre depois delas, no mesmo worker.
+      if (plantas.length >= PLANTAS_PARA_ESCOLHER || (resposta?.recusa ?? 'semArrumacao') !== 'semArrumacao') return
+      semResposta = pedirAoFio(fio.current, { ...pedido, oQueCabe: true }, O_QUE_CABE, (valor) => {
+        if (valor !== null) setCabe({ chave, valor })
+      })
     })
+    return () => semResposta()
     // `chave` resume a casa e a escolha; o resto é lido na hora em que o pedido sai.
   }, [chave])
 
@@ -258,5 +276,6 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
     desenhando: casa !== null && casa.entrada !== null && casa.retangular && (aVista === null || aVista.chave !== chave),
     moveis: aVista !== null && moveis.chave === aVista.chave ? moveis.porIndice : SEM_MOVEIS,
     adiantar,
+    cabe: aVista !== null && cabe !== null && cabe.chave === chave && aVista.chave === chave ? cabe.valor : null,
   }
 }

@@ -1,4 +1,4 @@
-import { gerarNaCasa, pedidoDoFio } from './geracaoDasPlantas'
+import { gerarNaCasa, oQueCabeNaCasa, pedidoDoFio } from './geracaoDasPlantas'
 
 /**
  * O WEB WORKER DAS PLANTAS DA CASA (P7a): o gerador (`gerarPlantas`, de meio a um segundo e meio na casa grande) roda
@@ -10,6 +10,6 @@ import { gerarNaCasa, pedidoDoFio } from './geracaoDasPlantas'
  */
 self.addEventListener('message', (evento) => {
   const pedido = pedidoDoFio(evento.data)
-  const resposta = pedido === null ? { plantas: [], recusa: 'semArrumacao', ms: 0 } : gerarNaCasa(pedido, () => performance.now())
-  self.postMessage(resposta)
+  if (pedido === null) self.postMessage({ plantas: [], recusa: 'semArrumacao', ms: 0 })
+  else self.postMessage(pedido.oQueCabe === true ? oQueCabeNaCasa(pedido) : gerarNaCasa(pedido, () => performance.now()))
 })

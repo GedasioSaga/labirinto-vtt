@@ -5,9 +5,11 @@
  */
 import type { RecusaDaPlanta } from '../../regras/interior/planta/gerador'
 import { quantasMudancas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
+import type { EscolhaQueServe, OQueCabe, TamanhoDaCasa } from '../../regras/interior/planta/oQueCabe'
 import type { TipoDeCasa, UsoDoComodo } from '../../regras/interior/planta/programa'
 import type { PlantaTirada, RecusaDaPlantaNaCasa } from '../../stores/mapa/plantaNaCasa'
 import type { TipoParado } from '../../regras/interior/planta/tipoDaCasa'
+import type { PadraoDaZona } from '../../types/mapa/epoca'
 import type { MotivoDoBotao } from './plantasDaCasa'
 import { NOME_DA_EPOCA, NOME_DO_PADRAO } from './rotulosDoInterior'
 
@@ -105,6 +107,15 @@ export const pondoAPlanta = (n: number): string => `Pondo a planta ${n} no mapa�
 export const PONDO_NO_CARTAO = 'Pondo no mapa…'
 export const DESENHANDO = 'Desenhando as plantas desta casa…'
 export const SEM_PLANTA = 'Nenhuma planta coube nesta casa. Se ela é pequena, aumente a casa ou escolha outro tipo; se a porta da rua fica perto do canto, leve a porta para mais longe dele.'
+const emQuadrados = ({ largura, altura }: TamanhoDaCasa): string => `${largura} x ${altura}`
+/** A casa em que o tipo deu nenhuma ou uma planta só: o que cabe nela, com o tamanho mais perto em que ele cabe. */
+export function textoDoQueCabe(tipo: TipoDeCasa, plantas: number, { casa, tamanho, serve }: OQueCabe): string {
+  const nestaCasa = plantas === 0 ? `Esta casa tem ${emQuadrados(casa)} quadrados.` : `Só uma planta coube nesta casa de ${emQuadrados(casa)} quadrados.`
+  const noutra = tamanho === null ? '' : plantas === 0 ? ` ${NOME_DO_TIPO[tipo]} cabe em ${emQuadrados(tamanho)}.` : ` Em ${emQuadrados(tamanho)} cabem mais.`
+  return `${nestaCasa}${noutra}${serve === null ? '' : ' Nesta dá para escolher:'}`
+}
+/** O botão que troca para o que serve nesta casa; a riqueza só entra no nome quando é outra. */
+export const verOQueServe = ({ tipo, padrao }: EscolhaQueServe, agora: PadraoDaZona): string => `Ver ${NOME_DO_TIPO[tipo]}${padrao === agora ? '' : ` · ${NOME_DO_PADRAO[padrao]}`}`
 /** Ao lado de "Tirar a planta" (volta 3 do conselho). */
 export const DICA_DO_TIRAR = 'Tira só o que a planta pôs, guarda o que você mexeu.'
 /** "Voltar" desligado: o passo da planta deixou de ser o último do Ctrl+Z (volta 3 do conselho). */

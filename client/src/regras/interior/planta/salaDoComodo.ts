@@ -21,7 +21,7 @@ import { variantesQueServem } from '../variantes'
 import { comAsCamasCertas, faltasDeCama, type OndeFicamAsCamas } from './camasDoQuarto'
 import type { PlantaGerada } from './gerador'
 import { FORA_DA_PLANTA, mobiliarOComodo, type PedidoDoComodo } from './mobiliaDoComodo'
-import { comMaisUmNaParede, dosDoisLados, jeitosDaMesa, mesaPrincipal } from './mesaDaCasa'
+import { comMaisUmNaParede, jeitosDaMesa, jeitosDasCadeiras, mesaPrincipal } from './mesaDaCasa'
 import { ANEXOS_DE_TRABALHO, type ComodoDoPrograma } from './programa'
 
 /*
@@ -309,9 +309,13 @@ export function* comAMesaDaCasa(mapa: MapaDaGrade, sala: Region, modelo: ModeloD
   const antes = conferir(arranjo.pecas)
   /** Não piora o cômodo; e uma falta da régua a menos não paga um assento a que ninguém chega. */
   const serve = (conta: { readonly faltas: number; readonly longe: number }): boolean => conta.faltas <= antes.faltas && conta.longe <= antes.longe
-  const pronta = (pecas: readonly PecaPosta[]): SalaMobiliada => {
-    const lados = dosDoisLados(pecas, cabem)
-    return { ...feita, arranjo: { ...arranjo, pecas: lados !== null && serve(conferir(lados)) ? lados : pecas } }
+  function* pronta(pecas: readonly PecaPosta[]): EmFatias<SalaMobiliada> {
+    for (const emVolta of jeitosDasCadeiras(pecas, cabem)) {
+      const conta = conferir(emVolta)
+      yield
+      if (serve(conta)) return { ...feita, arranjo: { ...arranjo, pecas: emVolta } }
+    }
+    return { ...feita, arranjo: { ...arranjo, pecas } }
   }
   const distancia = (n: number): number => Math.abs(n - pede)
   const atual = mesaPrincipal(arranjo.pecas, recorte.lado)?.lugares ?? 0
@@ -321,16 +325,16 @@ export function* comAMesaDaCasa(mapa: MapaDaGrade, sala: Region, modelo: ModeloD
       const pecas = semTapeteSolto(recorte, comOQueSaiu(arranjo.pecas, jeito))
       const conta = conferir(pecas)
       yield
-      if (serve(conta)) return pronta(pecas)
+      if (serve(conta)) return yield* pronta(pecas)
       if (!conta.soVazio) continue
       for (const cheio of comMaisUmNaParede(pecas, apoio, cabem)) {
         const comApoio = conferir(cheio)
         yield
-        if (serve(comApoio)) return pronta(cheio)
+        if (serve(comApoio)) return yield* pronta(cheio)
       }
     }
   }
-  return pronta(arranjo.pecas)
+  return yield* pronta(arranjo.pecas)
 }
 
 /** As peças de depois, sem o que estava em cima de quem saiu. */
