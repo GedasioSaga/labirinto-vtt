@@ -44,6 +44,8 @@ export interface BufferDeSom {
 
 export interface FonteDeBufferDeSom<N> extends NoDeSom<N> {
   buffer: BufferDeSom | null
+  /** O ruído mais longo que o buffer dá a volta nele. */
+  loop?: boolean
   start(quando: number, deslocamento?: number): void
   stop(quando: number): void
 }

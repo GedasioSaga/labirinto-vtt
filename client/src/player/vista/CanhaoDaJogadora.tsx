@@ -71,11 +71,12 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
     peca: naMao?.peca ?? null, seletorDoMapa: SELETOR_DO_MAPA, grid, pegadoEm: naMao?.desde ?? 0, lerPeca, aoAtirar, aoLargar: largar, tempo: naMao,
   })
   const tiros = canhao?.tiros ?? SEM_TIROS
+  const ouvidos = useMemo(() => map?.tokens.filter((t) => minhasFichas.includes(t.id)) ?? [], [map, minhasFichas])
   const noPalco = useMemo(() => tiros.map((t) => ({ ...t, inicio: t.recebidoEm })), [tiros])
 
   return (
     <>
-      <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={noPalco} grid={grid} miraRef={miraRef} />
+      <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={noPalco} grid={grid} miraRef={miraRef} ouvidos={ouvidos} />
       <div className="lb-canhao-dela">
         {naMao !== undefined && resolvido !== null && <BarraDoCanhao key={naMao.peca} nome={resolvido.nome} forma={resolvido.forma} leitura={leitura} onAtirar={atirar} onLargar={largar} />}
         {naMao === undefined && encostado !== null && (

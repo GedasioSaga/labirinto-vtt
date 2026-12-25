@@ -23,6 +23,8 @@ export interface FiltroDaVoz {
    * padrão do navegador.
    */
   q?: number
+  /** Para onde o corte anda até o fim da voz. Ausente = parado. */
+  hzFim?: number
 }
 
 interface VozBase {

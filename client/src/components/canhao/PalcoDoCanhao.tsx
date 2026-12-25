@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import { desenharAlcance, desenharMira, desenharTiro, duracaoDoTiro, type MiraNaTela, type TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
+import type { Ouvidos } from '../../lib/canhao/somDoCanhao'
 import * as R from './rotulosDoCanhao'
+import { useSonsDoCanhao } from './useSonsDoCanhao'
 import './canhao.css'
 
 /**
@@ -19,8 +21,10 @@ export interface PalcoDoCanhaoProps {
   readonly seletorDoMapa: string
   readonly tiros: readonly TiroNaTela[]
   readonly grid: number
-  /** A mira do canhão pego (só no mestre), lida a cada quadro. */
+  /** A mira do canhão pego, lida a cada quadro. */
   readonly miraRef?: MutableRefObject<MiraNaTela | null>
+  /** De onde esta tela ouve: as fichas dela. Ausente = o mestre, de perto. */
+  readonly ouvidos?: Ouvidos
 }
 
 const TREMOR_HZ = 13
@@ -46,7 +50,8 @@ function tremer(el: HTMLElement, px: number, s: number): void {
   el.animate(quadros, { duration: s * 1000, easing: 'linear' })
 }
 
-export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef }: PalcoDoCanhaoProps) {
+export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = 'perto' }: PalcoDoCanhaoProps) {
+  useSonsDoCanhao(tiros, ouvidos, grid)
   const [alvo, setAlvo] = useState<HTMLCanvasElement | null>(null)
   const palcoRef = useRef<HTMLCanvasElement | null>(null)
   const tirosRef = useRef(tiros)

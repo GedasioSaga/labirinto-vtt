@@ -74,10 +74,11 @@ function programarEnvelope(ganho: ParametroDeSom, voz: Voz, inicio: number): voi
   ganho.exponentialRampToValueAtTime(SILENCIO, inicio + voz.duracao)
 }
 
-function criarFiltro<N>(ctx: ContextoDeSom<N>, filtro: FiltroDaVoz, inicio: number, destino: N): FiltroDeSom<N> & N {
+function criarFiltro<N>(ctx: ContextoDeSom<N>, filtro: FiltroDaVoz, inicio: number, duracao: number, destino: N): FiltroDeSom<N> & N {
   const no = ctx.createBiquadFilter()
   no.type = filtro.tipo
   no.frequency.setValueAtTime(filtro.hz, inicio)
+  if (filtro.hzFim !== undefined) no.frequency.exponentialRampToValueAtTime(filtro.hzFim, inicio + duracao)
   if (filtro.q !== undefined) no.Q.setValueAtTime(filtro.q, inicio)
   no.connect(destino)
   return no
@@ -89,11 +90,12 @@ function tocarVoz<N>(ctx: ContextoDeSom<N>, destino: N, voz: Voz, indice: number
   const envelope = ctx.createGain()
   programarEnvelope(envelope.gain, voz, inicio)
   envelope.connect(destino)
-  const entrada = voz.filtro === undefined ? envelope : criarFiltro(ctx, voz.filtro, inicio, envelope)
+  const entrada = voz.filtro === undefined ? envelope : criarFiltro(ctx, voz.filtro, inicio, voz.duracao, envelope)
 
   if (voz.fonte === 'ruido') {
     const ruido = ctx.createBufferSource()
     ruido.buffer = bufferDeRuido(ctx)
+    if (voz.duracao > SEGUNDOS_DE_RUIDO) ruido.loop = true
     ruido.connect(entrada)
     ruido.start(inicio, deslocamentoNoRuido(indice, voz.duracao))
     ruido.stop(fim)

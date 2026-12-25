@@ -3,6 +3,7 @@ import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import type { MiraNaTela } from '../../lib/canhao/desenhoDoTiro'
 import { FIRMEZA_DEPOIS_DO_TIRO, firmezaDepois, FOLEGO_DO_CANHAO_S, mirar, type CanhaoResolvido, type Ponto } from '../../regras/canhao'
 import { leituraDaMira } from './rotulosDoCanhao'
+import { tocarNaMao } from './useSonsDoCanhao'
 
 /**
  * A MIRA DO CANHÃO PEGO, uma só para o mestre (`doApp/canhaoNoEditor.tsx`) e a jogadora
@@ -28,6 +29,12 @@ const PASSO_DA_SETA_CASAS = 0.5
 const PASSO_DA_SETA_COM_SHIFT_CASAS = 2
 /** O leitor de tela ouve a distância depois que as setas param. */
 const LEITURA_DEPOIS_MS = 350
+/** O dente da roda soa a cada tanto que a mira anda, e nunca mais junto que isto. */
+const DENTE_CASAS = 0.5
+const DENTE_MINIMO_MS = 70
+/** A mira fecha (um clique) e só volta a fechar depois de abrir um pouco. */
+const SOM_FECHOU = 0.98
+const SOM_ABRIU = 0.9
 const SETAS: Readonly<Record<string, Ponto>> = { ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 } }
 
 export interface PecaNaMao {
@@ -84,6 +91,36 @@ interface EstadoDaMira {
   tempoLido: number
 }
 
+/** O que a mira já tocou na mão de quem pegou. */
+interface SomDaMira {
+  assentou: boolean
+  andou: number
+  ultimoDente: number
+  fechada: boolean
+  esperando: boolean
+}
+
+const ehGrosso = (c: CanhaoResolvido): boolean => c.modelo === 'morteiro' || c.modelo === 'gigante'
+const menosMovimento = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+
+/** O canhão assenta ao pegar, a roda estala enquanto a mira anda, um clique diz que ela fechou e o "pronto", que já atira. */
+function ouvirAMira(som: SomDaMira, grosso: boolean, andou: number, firmeza: number, agora: number, proximo: number): void {
+  if (!som.assentou) tocarNaMao('assenta', grosso)
+  som.assentou = true
+  som.andou += andou
+  if (som.andou >= DENTE_CASAS && agora - som.ultimoDente >= DENTE_MINIMO_MS) {
+    som.andou = 0
+    som.ultimoDente = agora
+    if (!menosMovimento()) tocarNaMao(grosso ? 'denteGrosso' : 'dente', false)
+  }
+  const fechada = firmeza >= (som.fechada ? SOM_ABRIU : SOM_FECHOU)
+  if (fechada && !som.fechada) tocarNaMao('fechou', grosso)
+  som.fechada = fechada
+  const esperando = agora < proximo
+  if (som.esperando && !esperando) tocarNaMao('pronto', grosso)
+  som.esperando = esperando
+}
+
 export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObject<MiraNaTela | null>; atirar: () => void; leitura: string } {
   const { peca, grid, seletorDoMapa } = opcoes
   const miraRef = useRef<MiraNaTela | null>(null)
@@ -99,6 +136,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
     }
     // `escondeMiraAte`: depois do tiro, a mira some até a explosão assentar (o anel não fica por cima da queda).
     const estado: EstadoDaMira = { pedido: null, ponto: null, firmeza: 0, giro: 0, ultimo: performance.now(), proximo: 0, escondeMiraAte: 0, tempoLido: opcoesRef.current.tempo?.proximo ?? 0 }
+    const som: SomDaMira = { assentou: false, andou: 0, ultimoDente: 0, fechada: false, esperando: false }
     let quadro = 0
     let relogioDaLeitura = 0
 
@@ -130,6 +168,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       estado.ponto = falta === 0 ? atual : { x: atual.x + ((quer.ponto.x - atual.x) / falta) * anda, y: atual.y + ((quer.ponto.y - atual.y) / falta) * anda }
       estado.firmeza = firmezaDepois(estado.firmeza, dt, dt > 0 ? anda / grid / dt : 0, canhao)
       estado.giro += dt * GIRO_DA_SETA_RAD_S * (GIRO_FECHADA_VOLTAS + GIRO_A_MAIS_ABERTA_VOLTAS * (1 - estado.firmeza)) + (anda / grid) * ROLA_POR_CASA_RAD
+      ouvirAMira(som, ehGrosso(canhao), anda / grid, quer.recusa !== null || agora < estado.escondeMiraAte ? 0 : estado.firmeza, agora, estado.proximo)
       const m = mirar(canhao, origem, frente, estado.ponto, grid)
       const entrada = Math.min(1, (agora - pegadoEm) / 1000 / canhao.entrada)
       miraRef.current = agora < estado.escondeMiraAte ? null : { canhao, origem, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada, giro: estado.giro }
@@ -139,7 +178,11 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
     const atirar = () => {
       const mira = miraRef.current
       const agora = performance.now()
-      if (mira === null || mira.recusa !== null || mira.entrada < 1 || agora < estado.proximo) return
+      if (mira === null || mira.entrada < 1) return
+      if (mira.recusa !== null || agora < estado.proximo) {
+        tocarNaMao('recusa', ehGrosso(mira.canhao))
+        return
+      }
       const { canhao, origem, frente, ponto, casas, firmeza } = mira
       const solto = opcoesRef.current.aoAtirar({ canhao, origem, frente, ponto, casas, firmeza })
       if (solto === null) {
