@@ -14,6 +14,7 @@ import { fiosDoPuzzle, NOME_DOS_FIOS, textoDaConferencia as textoDaConferenciaDo
 import { caixaDeMusicaDoPuzzle, melodiaEmNotas, gradeDaCaixa, NOME_DA_CAIXA_DE_MUSICA, textoDaCaixaDeMusica, textoDaMelodia } from '../../puzzles/caixaDeMusica/caixaDeMusica'
 import { estatuasDoPuzzle, NOME_DAS_ESTATUAS, textoDasEstatuas, textoDaSala } from '../../puzzles/estatuas/estatuas'
 import { NOME_DO_OBJETIVO as NOME_DO_OBJETIVO_DO_XADREZ, NOME_DO_XADREZ, textoDoTabuleiro as textoDoTabuleiroDoXadrez, textoDoXadrez, xadrezDoPuzzle } from '../../puzzles/xadrez/xadrez'
+import { barcoDoPuzzle, NOME_DO_BARCO, textoDoBarco, textoDosMateriais } from '../../puzzles/barco/barco'
 import { interruptoresDoPuzzle, lampioesCertos, NOME_DA_LIGACAO, NOME_DO_MATERIAL_DO_PAINEL, NOME_DO_OBJETIVO, NOME_DOS_INTERRUPTORES } from '../../puzzles/interruptores/interruptores'
 import { NOME_DA_CENA } from '../../puzzles/relevo/arte'
 import { nomeDoRelevo } from '../../puzzles/relevo/relevo'
@@ -158,7 +159,15 @@ export function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControls
   const caixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
   const daSala = estatuasDoPuzzle(puzzle)
   const daMesaDeXadrez = xadrezDoPuzzle(puzzle)
-  const linhas: readonly { rotulo: string; valor: string }[] = daMesaDeXadrez !== null ? [
+  const barco = barcoDoPuzzle(puzzle)
+  const linhas: readonly { rotulo: string; valor: string }[] = barco !== null ? [
+    // O barco: o que está por fazer e o que o grupo precisa achar (o jogador só vê as partes que conhece).
+    { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
+    { rotulo: 'Mecânica', valor: `${NOME_DO_BARCO}: ${textoDoBarco(barco)}` },
+    { rotulo: 'Materiais', valor: textoDosMateriais(barco) },
+    { rotulo: 'Ao resolver', valor: textoDoDesfecho(puzzle.desfecho, ehPorta) },
+    { rotulo: 'Progresso', valor: textoDoProgresso(puzzle, progresso) },
+  ] : daMesaDeXadrez !== null ? [
     // O xadrez: o tabuleiro e o objetivo (o jogador vê o tabuleiro inteiro; a solução fica com o mestre).
     { rotulo: 'Nome para o jogador', valor: puzzle.nomePublico.trim() === '' ? 'Sem título' : puzzle.nomePublico },
     { rotulo: 'Mecânica', valor: `${NOME_DO_XADREZ}: ${textoDoTabuleiroDoXadrez(daMesaDeXadrez)}` },

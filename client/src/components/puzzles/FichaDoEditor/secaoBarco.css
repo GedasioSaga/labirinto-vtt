@@ -1,0 +1,68 @@
+/* O PUZZLE DO BARCO na ficha do editor (25/12/2026, SecaoBarco.tsx). */
+
+.pze-bc__obra + .pze-bc__obra {
+  border-top: 1px solid var(--lb-gr-filete);
+}
+
+.pze-bc__dentro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 10px 10px;
+}
+
+.pze-bc__dentro .pze-lista-itens__nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pze-bc__dentro .pze-lista-itens__nome > img {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.pze-bc__desenhos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* O cartão inteiro é o rótulo do rádio: clica-se no desenho, e o foco do teclado aparece nele. */
+.pze-bc__desenho {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border: 1px solid var(--lb-gr-filete);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.pze-bc__desenho > input {
+  position: absolute;
+  opacity: 0;
+}
+
+.pze-bc__desenho > img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+}
+
+.pze-bc__desenho:has(input:checked) {
+  border-color: var(--lb-color-brass-bright);
+  color: var(--lb-color-brass-bright);
+}
+
+.pze-bc__desenho:has(input:focus-visible) {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: 2px;
+}

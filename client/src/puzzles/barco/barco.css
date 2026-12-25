@@ -1,0 +1,507 @@
+/*
+ * O ESTALEIRO (25/12/2026, PainelDoBarco.tsx): o fundo e a folha de papel moram na base do estúdio; por cima, as camadas do
+ * barco, a maré, os alvos e a lista. Só transform, opacity e clip-path.
+ */
+
+.qpz-bc {
+  --bc-sai: cubic-bezier(0.23, 1, 0.32, 1);
+  --bc-anda: cubic-bezier(0.77, 0, 0.175, 1);
+  --bc-tinta: #33261a;
+  --bc-tinta-fraca: #6a5640;
+  --bc-papel: #efe4ca;
+  --bc-luz: #ffd27a;
+  --bc-feito: #3f6b3a;
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  overflow: hidden;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--bc-tinta);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qpz-bc img,
+.qpz-bc canvas {
+  display: block;
+  pointer-events: none;
+}
+
+.qpz-bc__carregando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--bc-papel);
+  font-size: max(14px, 1.7cqw);
+}
+
+/* ------------------------------------------------------------------ o barco e a maré */
+
+.qpz-bc__barco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.qpz-bc__camada {
+  position: absolute;
+  transition:
+    transform 260ms var(--bc-sai),
+    clip-path 260ms var(--bc-sai);
+}
+
+.qpz-bc__camada.is-sombra {
+  opacity: 0.28;
+  filter: grayscale(1);
+}
+
+/* O que acabou de chegar assenta: o remendo, a tala, o nó. */
+.qpz-bc__camada[data-camada='remendo'],
+.qpz-bc__camada[data-camada='conves-novo'],
+.qpz-bc__camada[data-camada='pano'],
+.qpz-bc__camada[data-camada='tala'],
+.qpz-bc__camada[data-camada='amarra-nova'],
+.qpz-bc__camada[data-camada='ferragem'],
+.qpz-bc__prego {
+  animation: bc-assenta 200ms var(--bc-sai);
+}
+
+@keyframes bc-assenta {
+  from {
+    opacity: 0;
+    scale: 1.06;
+  }
+}
+
+.qpz-bc__prego {
+  position: absolute;
+}
+
+.qpz-bc__traco {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.qpz-bc__traco polyline,
+.qpz-bc__linha,
+.qpz-bc__caminho {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.qpz-bc__traco[data-obra='vela'] polyline {
+  stroke: #4c3a26;
+  stroke-width: 5;
+}
+
+.qpz-bc__traco[data-obra='conves'] polyline {
+  stroke: #1f1a18;
+  stroke-width: 20;
+}
+
+.qpz-bc__traco[data-obra='amarras'] polyline {
+  stroke: #cdb27c;
+  stroke-width: 10;
+}
+
+.qpz-bc__traco .qpz-bc__traco-fundo {
+  opacity: 0;
+}
+
+.qpz-bc__traco[data-obra='amarras'] .qpz-bc__traco-fundo {
+  opacity: 1;
+  stroke: #7d6236;
+  stroke-width: 16;
+}
+
+/* A maré espera embaixo do estaleiro e sobe quando o barco fica pronto: o barco solta dos toros e flutua. */
+.qpz-bc__agua {
+  position: absolute;
+  transform: translateY(32%);
+  transition: transform 1100ms var(--bc-anda);
+}
+
+.qpz-bc.is-resolvido .qpz-bc__agua {
+  transform: translateY(-24%);
+}
+
+.qpz-bc.is-resolvido .qpz-bc__barco {
+  animation: bc-flutua 3400ms ease-in-out 1000ms 1;
+}
+
+@keyframes bc-flutua {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-0.55cqw) rotate(-0.5deg);
+  }
+  65% {
+    transform: translateY(0.25cqw) rotate(0.35deg);
+  }
+}
+
+/* ------------------------------------------------------------------ os alvos no barco */
+
+.qpz-bc__alvo,
+.qpz-bc__lupa {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bc-tinta);
+  font: inherit;
+  cursor: pointer;
+}
+
+.qpz-bc__alvo > span,
+.qpz-bc__lupa > span {
+  display: grid;
+  place-items: center;
+  width: 74%;
+  height: 74%;
+  border-radius: 50%;
+  background: var(--bc-papel);
+  box-shadow:
+    0 0.18cqw 0.5cqw rgb(24 16 8 / 45%),
+    inset 0 0 0 max(1px, 0.14cqw) rgb(74 54 32 / 45%);
+  font-size: max(15px, 2cqw);
+  font-weight: 700;
+  transition: transform 150ms var(--bc-sai);
+}
+
+.qpz-bc__lupa > span {
+  width: 60%;
+  height: 60%;
+  background: color-mix(in srgb, var(--bc-papel) 86%, transparent);
+}
+
+.qpz-bc__alvo img,
+.qpz-bc__alvo svg,
+.qpz-bc__lupa svg {
+  width: 68%;
+  height: 68%;
+  object-fit: contain;
+}
+
+.qpz-bc__alvo:active > span,
+.qpz-bc__lupa:active > span {
+  transform: scale(0.95);
+}
+
+.qpz-bc__alvo.is-escolhida > span {
+  box-shadow:
+    0 0.18cqw 0.5cqw rgb(24 16 8 / 45%),
+    inset 0 0 0 max(2px, 0.22cqw) var(--bc-tinta);
+}
+
+/* Com o material na mão, o lugar dele acende. */
+.qpz-bc__alvo.is-alvo > span,
+.qpz-bc__alvo.is-pairando-ok > span {
+  box-shadow:
+    0 0 0 max(3px, 0.32cqw) var(--bc-luz),
+    0 0 2cqw 0.3cqw color-mix(in srgb, var(--bc-luz) 70%, transparent);
+}
+
+.qpz-bc__alvo.is-pairando-ok > span {
+  transform: scale(1.12);
+}
+
+.qpz-bc__obra.is-alvo,
+.qpz-bc__obra.is-pairando-ok {
+  background: color-mix(in srgb, var(--bc-luz) 46%, transparent);
+}
+
+.qpz-bc__alvo:focus-visible,
+.qpz-bc__lupa:focus-visible,
+.qpz-bc__gesto:focus-visible,
+.qpz-bc__nome:focus-visible,
+.qpz-bc__volta:focus-visible {
+  outline: max(2px, 0.24cqw) solid var(--bc-luz);
+  outline-offset: max(1px, 0.12cqw);
+  border-radius: 0.8cqw;
+}
+
+.qpz-bc__folha :focus-visible {
+  outline-color: #8a5a12;
+}
+
+/* ------------------------------------------------------------------ o gesto */
+
+.qpz-bc__gesto {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.qpz-bc__gesto[data-jeito='toque'] {
+  cursor: pointer;
+}
+
+.qpz-bc__gesto:active {
+  cursor: grabbing;
+}
+
+.qpz-bc__gesto > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.qpz-bc__caminho {
+  stroke: #fff6df;
+  stroke-width: 6;
+  stroke-dasharray: 2 18;
+  filter: drop-shadow(0 0 3px rgb(28 18 8 / 90%));
+}
+
+.qpz-bc__linha {
+  stroke: #cdb27c;
+  stroke-width: 7;
+}
+
+.qpz-bc__linha[data-obra='vela'] {
+  stroke: #4c3a26;
+  stroke-width: 4;
+}
+
+.qpz-bc__linha[data-obra='conves'] {
+  stroke: #1f1a18;
+  stroke-width: 18;
+}
+
+/* Quem leva a própria peça (o mastro, o leme, a vela, o canhão) não puxa linha nenhuma. */
+.qpz-bc__linha[data-obra='mastro'],
+.qpz-bc__linha[data-obra='leme'],
+.qpz-bc__linha[data-obra='velaMaior'],
+.qpz-bc__linha[data-obra='canhao'] {
+  stroke: none;
+}
+
+.qpz-bc__ponto circle {
+  fill: rgb(40 27 14 / 55%);
+  stroke: #fff6df;
+  stroke-width: 3;
+}
+
+.qpz-bc__ponto.is-da-vez > circle:first-child {
+  fill: rgb(255 210 122 / 38%);
+  stroke: var(--bc-luz);
+  stroke-width: 5;
+  filter: drop-shadow(0 0 4px rgb(28 18 8 / 85%));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bc-chama 1100ms ease-in-out 3;
+}
+
+.qpz-bc__ponto .qpz-bc__miolo {
+  fill: var(--bc-luz);
+  stroke: #4a3114;
+  stroke-width: 2.5;
+}
+
+@keyframes bc-chama {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+/* ------------------------------------------------------------------ a folha */
+
+.qpz-bc__folha {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7cqw;
+  font-size: max(13px, 1.42cqw);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.24;
+}
+
+.qpz-bc__folha h2 {
+  margin: 0;
+  font-size: max(16px, 2cqw);
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.qpz-bc__folha p {
+  margin: 0;
+}
+
+.qpz-bc__folha ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qpz-bc__obras {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0 -0.7cqw !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bc-tinta-fraca) transparent;
+}
+
+.qpz-bc__obra {
+  padding: 0.5cqw 0.7cqw 0.8cqw;
+  border-top: max(1px, 0.1cqw) solid rgb(74 54 32 / 32%);
+  border-radius: 0.3cqw;
+}
+
+.qpz-bc__nome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6cqw;
+  width: 100%;
+  min-height: 2.7cqw;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: max(14px, 1.56cqw);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.qpz-bc__nome[aria-disabled='true'] {
+  cursor: default;
+}
+
+.qpz-bc__nome > svg {
+  flex: none;
+  width: 1.7cqw;
+  height: 1.7cqw;
+  color: var(--bc-feito);
+}
+
+.qpz-bc__obra.is-pronta .qpz-bc__nome > span {
+  color: var(--bc-tinta-fraca);
+}
+
+.qpz-bc__por {
+  color: var(--bc-tinta-fraca);
+}
+
+.qpz-bc__material {
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+  min-height: 2.5cqw;
+}
+
+.qpz-bc__material.is-completo {
+  color: var(--bc-feito);
+}
+
+.qpz-bc__icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.3cqw;
+  height: 2.3cqw;
+  font-weight: 700;
+}
+
+.qpz-bc__icone > img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.qpz-bc__resumo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2cqw 1cqw;
+}
+
+.qpz-bc__resumo > li {
+  display: flex;
+  align-items: center;
+  gap: 0.3cqw;
+}
+
+.qpz-bc__pedido {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6cqw;
+  margin-top: 0.4cqw !important;
+  font-style: italic;
+}
+
+.qpz-bc__pedido > b {
+  flex: none;
+  font-style: normal;
+}
+
+.qpz-bc__volta {
+  min-height: 2.6cqw;
+  margin-top: 0.2cqw;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bc-tinta-fraca);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.qpz-bc__falta {
+  font-weight: 700;
+}
+
+.qpz-bc__relato {
+  min-height: 2.5em;
+  margin-top: auto !important;
+  padding-top: 0.5cqw;
+  color: var(--bc-tinta-fraca);
+  font-size: max(12px, 1.28cqw);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-bc__alvo:hover > span,
+  .qpz-bc__lupa:hover > span {
+    transform: scale(1.07);
+  }
+
+  .qpz-bc__volta:hover {
+    color: var(--bc-tinta);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qpz-bc__camada,
+  .qpz-bc__agua,
+  .qpz-bc__alvo > span,
+  .qpz-bc__lupa > span {
+    transition: none;
+  }
+
+  .qpz-bc__camada[data-camada],
+  .qpz-bc__prego,
+  .qpz-bc__ponto.is-da-vez > circle:first-child,
+  .qpz-bc.is-resolvido .qpz-bc__barco {
+    animation: none;
+  }
+}

@@ -23,6 +23,7 @@ import { caixaDeMusicaDoPuzzle, caixaDeMusicaResolvida } from '../../puzzles/cai
 import { estatuasDoPuzzle } from '../../puzzles/estatuas/estatuas'
 import { olharesDoPuzzle } from '../../puzzles/olhares/olhares'
 import { avisosDaBalanca, balancaDoPuzzle } from '../../puzzles/balanca/balanca'
+import { barcoDoPuzzle, materiaisDoPuzzle } from '../../puzzles/barco/barco'
 import { xadrezDoPuzzle } from '../../puzzles/xadrez/xadrez'
 import { puzzleAbrePorta } from '../../puzzles/padroes'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type PecaDoAcervo, type Puzzle, type QuemMexe, type TrocaDePeso } from '../../puzzles/tipos'
@@ -202,6 +203,9 @@ function mochilaDeTeste(puzzle: Puzzle, pecas: PecasDoEditor, itens: readonly It
   if (sombraDoPuzzle(puzzle) !== null) return []
   // A caixa da bolinha também não (só a caixa), nem a caixa de música (só os pinos do tambor).
   if (bolinhaDoPuzzle(puzzle) !== null || caixaDeMusicaDoPuzzle(puzzle) !== null || estatuasDoPuzzle(puzzle) !== null || xadrezDoPuzzle(puzzle) !== null || olharesDoPuzzle(puzzle) !== null || balancaDoPuzzle(puzzle) !== null) return []
+  // O barco: todo o material que as partes pedem, na conta certa.
+  const barco = barcoDoPuzzle(puzzle)
+  if (barco !== null) return materiaisDoPuzzle(barco).map(({ itemId, nome, quantidade }, i): CarriedItem => ({ ...itemDaPeca(itemId, pecas, itens), nome, quantidade, id: `vaga-de-teste-${i}` }))
   // A mistura só usa itens na receita: os ingredientes certos e dois do acervo que não servem.
   const mistura = misturaDoPuzzle(puzzle)
   if (mistura !== null) {
@@ -267,6 +271,8 @@ function avisoDosEncaixesSemPeca(puzzle: Puzzle): string | null {
   // A Balança montada à mão pode não caber no limite, ou não ter como igualar: a ficha e o teste dizem a mesma coisa.
   const balanca = balancaDoPuzzle(puzzle)
   if (balanca !== null) return avisosDaBalanca(balanca)[0] ?? null
+  // O barco sempre tem conserto: a parte sem material pede só o gesto.
+  if (barcoDoPuzzle(puzzle) !== null) return null
   const daCaixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
   if (daCaixaDeMusica !== null) return caixaDeMusicaResolvida(daCaixaDeMusica) === null ? 'A melodia da caixa só tem pausas: ponha pelo menos uma nota em Caixa de música, no editor.' : null
   // Os fios: sem fonte, sem lâmpada, sem par ou sem solução, não há o que testar.

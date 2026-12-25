@@ -12,10 +12,11 @@
  * fantasma à vaga.
  */
 import { useCallback, useEffect, useMemo, useRef, type PointerEvent as PointerDoReact, type RefObject } from 'react'
+import { AVARIAS_DO_BARCO, MELHORIAS_DO_BARCO, type ObraDoBarco } from '../../puzzles/tipos'
 import { EASE_OUT, movimentoReduzido } from './movimento'
 
 /** Um lugar do quadro que recebe peça: um encaixe ou a bandeja da troca. */
-export type AlvoNoQuadro = { tipo: 'encaixe'; id: string } | { tipo: 'bandeja' } | { tipo: 'mesa' }
+export type AlvoNoQuadro = { tipo: 'encaixe'; id: string } | { tipo: 'bandeja' } | { tipo: 'mesa' } | { tipo: 'obra'; id: ObraDoBarco }
 
 /** O desenho do fantasma: a imagem da peça, ou a inicial do nome (como no encaixe). */
 export interface DesenhoDaPeca {
@@ -71,6 +72,11 @@ function alvoDoElemento(el: HTMLElement): AlvoNoQuadro | null {
   if (el.dataset.alvo === 'bandeja') return { tipo: 'bandeja' }
   // A mesa de luz das camadas: a lâmina vai para o alto da pilha (o host acha o encaixe dela).
   if (el.dataset.alvo === 'mesa') return { tipo: 'mesa' }
+  // O barco: a obra no casco ou na folha recebe o material.
+  if (el.dataset.alvo === 'obra') {
+    const obra = [...AVARIAS_DO_BARCO, ...MELHORIAS_DO_BARCO].find((nome) => nome === el.dataset.obra)
+    return obra === undefined ? null : { tipo: 'obra', id: obra }
+  }
   const id = el.dataset.enc
   return el.dataset.alvo === 'encaixe' && id !== undefined ? { tipo: 'encaixe', id } : null
 }

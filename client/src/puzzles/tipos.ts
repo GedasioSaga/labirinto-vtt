@@ -32,6 +32,7 @@ import type { EstatuasDoPuzzle, EstatuasNaVista, EstatuasNoProgresso } from './d
 import type { TipoDaPeca, XadrezDoPuzzle, XadrezNaVista, XadrezNoProgresso } from './doTipos/xadrez'
 import type { OlharesDoPuzzle, OlharesNaVista, OlharesNoProgresso } from './doTipos/olhares'
 import type { BalancaDoPuzzle, BalancaNaVista, BalancaNoProgresso, LugarNaBalanca } from './doTipos/balanca'
+import type { AcaoNoBarco, BarcoDoPuzzle, BarcoNaVista, BarcoNoProgresso } from './doTipos/barco'
 export * from './doTipos/combinacao'
 export * from './doTipos/giratorias'
 export * from './doTipos/interruptores'
@@ -48,6 +49,7 @@ export * from './doTipos/estatuas'
 export * from './doTipos/xadrez'
 export * from './doTipos/olhares'
 export * from './doTipos/balanca'
+export * from './doTipos/barco'
 export type { EscalaDaCaixaDeMusica, MelodiaDeFabrica, PassosDaCaixaDeMusica } from './caixaDeMusica/musica'
 
 /** A versão do desafio gravado. O leitor (`puzzles/leitor.ts`) migra ao subir. */
@@ -120,7 +122,7 @@ export interface Puzzle {
    * futura, guardada como veio. Lida sempre por `combinacaoDoPuzzle`
    * (`puzzles/combinacao.ts`): o que ela não reconhece é "versão nova".
    */
-  futuro?: CombinacaoDoPuzzle | GiratoriasDoPuzzle | InterruptoresDoPuzzle | CooperacaoDoPuzzle | MisturaDoPuzzle | CamadasDoPuzzle | DeslizantesDoPuzzle | SombraDoPuzzle | BolinhaDoPuzzle | EspelhosDoPuzzle | FiosDoPuzzle | CaixaDeMusicaDoPuzzle | EstatuasDoPuzzle | XadrezDoPuzzle | OlharesDoPuzzle | BalancaDoPuzzle | MecanicaFutura
+  futuro?: CombinacaoDoPuzzle | GiratoriasDoPuzzle | InterruptoresDoPuzzle | CooperacaoDoPuzzle | MisturaDoPuzzle | CamadasDoPuzzle | DeslizantesDoPuzzle | SombraDoPuzzle | BolinhaDoPuzzle | EspelhosDoPuzzle | FiosDoPuzzle | CaixaDeMusicaDoPuzzle | EstatuasDoPuzzle | XadrezDoPuzzle | OlharesDoPuzzle | BalancaDoPuzzle | BarcoDoPuzzle | MecanicaFutura
 }
 
 /**
@@ -352,6 +354,8 @@ export interface ProgressoDoPuzzle {
   olhares?: OlharesNoProgresso
   /** Na Balança: onde está cada peça, as pesagens feitas e as escritas. Ausente = o começo. */
   balanca?: BalancaNoProgresso
+  /** Barco no estaleiro: o material posto em cada obra, os passos do gesto e os lugares examinados. */
+  barco?: BarcoNoProgresso
 }
 
 // ------------------------------------------------------------------ "Meus puzzles" (§1.3)
@@ -597,6 +601,8 @@ export type AcaoNoPuzzle =
   | { tipo: 'pesar' }
   /** Balança: "é esta", da peça que está na tampa do cofrinho. Também confere o `rev`. */
   | { tipo: 'acusar' }
+  /** Barco no estaleiro: o material, o gesto e o exame. Nenhuma olha o `rev` (`acaoDeControle`): cada uma vale sobre o que o host tem. */
+  | AcaoNoBarco
   /**
    * FECHADURAS (docs/design/fechaduras/PLANO.md): o fim do minigame da porta, ou
    * uma tentativa de senha. Só vale no selo `fechadura:<wallId>`; quem a confere
@@ -646,6 +652,12 @@ export type MotivoDaRecusa =
   | 'pratos_desiguais'
   | 'ja_pesou'
   | 'sem_pesagens'
+  // BARCO NO ESTALEIRO (25/12).
+  | 'nao_serve'
+  | 'material_completo'
+  | 'falta_material'
+  | 'obra_comecada'
+  | 'obra_pronta'
   // FECHADURAS: as recusas da porta trancada (`net/fechaduraNoHost.ts`).
   | 'sem_lock_pick'
   | 'fechadura_travada'
@@ -704,6 +716,11 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   pratos_desiguais: 'Ponha o mesmo número de peças nos dois pratos: senão, o mais cheio desce sempre.',
   ja_pesou: 'Isto já foi pesado. Mude uma peça de lugar para pesar de novo.',
   sem_pesagens: 'Acabaram as pesagens: agora é dizer qual é a falsa.',
+  nao_serve: 'Esta obra não usa isso.',
+  material_completo: 'Disso já tem o bastante aqui.',
+  falta_material: 'Ainda falta material para começar.',
+  obra_comecada: 'O trabalho já começou: o material virou barco e não volta.',
+  obra_pronta: 'Esta parte já está pronta.',
   estatuas_no_mapa: 'Estas estátuas estão no mapa: encoste numa delas e empurre.',
   estatua_longe: 'Encoste a ficha na estátua, de frente para o lado em que ela vai.',
 }
@@ -719,7 +736,7 @@ export type EfeitoDoPuzzle =
    * Tudo cheio na ordem errada, ou a bandeja com o peso errado; na combinação,
    * o "Tentar" com as rodas erradas, a hora errada, ou o botão fora da sequência.
    */
-  | { tipo: 'errou'; em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' | 'lances' | 'tecla' | 'pesagens' | 'falsa' }
+  | { tipo: 'errou'; em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' | 'lances' | 'tecla' | 'pesagens' | 'falsa' | 'material' }
   | { tipo: 'errou'; em: 'peso'; soma: number; pedido: number }
   | { tipo: 'resolveu' }
   /** A peça guardada saiu do pedestal e foi para a mochila de quem trocou. */
@@ -862,6 +879,8 @@ export interface VistaDoPuzzle {
   olhares?: OlharesNaVista
   /** Balança: os pratos, as peças e as pesagens escritas (nunca a falsa nem o peso escondido da carga). */
   balanca?: BalancaNaVista
+  /** Barco no estaleiro: as obras que o grupo conhece (nunca a avaria que ninguém achou nem o material escondido). */
+  barco?: BarcoNaVista
   /** O puzzle traz uma mecânica de uma leva que este app não joga. */
   versaoNova?: true
 }

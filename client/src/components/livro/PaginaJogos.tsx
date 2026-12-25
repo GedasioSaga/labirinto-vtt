@@ -33,6 +33,7 @@ import { MeusPuzzles, textoDaCopia } from '../puzzles/MeusPuzzles'
 import { contagemDoPuzzle } from '../../puzzles/motor'
 import { NOME_DO_SIMBOLO, nomeDoPedaco, olharesDoPuzzle, olharesNoProgresso, solucaoDosOlhares } from '../../puzzles/olhares/olhares'
 import { balancaDoPuzzle, balancaNoProgresso, solucaoDaBalanca, textoDasPesagens } from '../../puzzles/balanca/balanca'
+import { barcoDoPuzzle, barcoNoProgresso, NOME_DA_OBRA, obraNoProgresso, obrasDoBarco, postoDe } from '../../puzzles/barco/barco'
 import { useMeusPuzzlesStore } from '../../stores/meusPuzzlesStore'
 import { CartasNoLivro } from '../cartas/CartasNoLivro'
 import './paginas.css'
@@ -251,6 +252,26 @@ function QuemVeOQue({ sessao, desafio }: { sessao: SessaoAoVivo; desafio: Desafi
           <dt>Já pesaram</dt>
           <dd>{balanca.limite === 0 ? textoDasPesagens(feitas) : `${feitas} de ${textoDasPesagens(balanca.limite)}`}</dd>
         </div>
+      </dl>
+    )
+  }
+  const barco = barcoDoPuzzle(desafio.minigame.puzzle)
+  if (barco !== null && progresso?.resolvido == null) {
+    // O BARCO: o que cada parte pede e quanto já chegou, também as que ninguém achou.
+    const estado = barcoNoProgresso(progresso ?? {})
+    return (
+      <dl className="mg-olhares">
+        {obrasDoBarco(barco).map((obra) => {
+          const feita = obraNoProgresso(estado, obra.id)
+          const escondida = 'escondida' in obra && obra.escondida && !estado.olhadas.includes(obra.id)
+          const falta = obra.materiais.map((material) => `${material.nome} ${Math.min(postoDe(feita, material), material.quantidade)} de ${material.quantidade}`).join(', ')
+          return (
+            <div key={obra.id}>
+              <dt>{NOME_DA_OBRA[obra.id]}</dt>
+              <dd>{feita.pronta !== null ? `pronto, por ${feita.pronta.nome}` : `${falta === '' ? 'sem material' : falta}${escondida ? ' (ninguém achou ainda)' : ''}`}</dd>
+            </div>
+          )
+        })}
       </dl>
     )
   }

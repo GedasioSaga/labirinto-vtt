@@ -17,6 +17,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom'
 import type { AcoesDaCombinacao, TecladoDoControle } from '../../puzzles/ControlesDaCombinacao'
 import { QuadroDoPuzzle, type PropsDoQuadroDoPuzzle } from '../../puzzles/QuadroDoPuzzle'
+import { tocarSomDoBarco } from '../../puzzles/barco/somDoBarco'
 import { tocarSomDaMistura } from '../../puzzles/mistura/somDaMistura'
 import { tocarSomDasCamadas } from '../../puzzles/camadas/somDasCamadas'
 import { tocarSomDasGiratorias } from '../../puzzles/giratorias/somDasGiratorias'
@@ -30,7 +31,7 @@ import { tocarSomDaCooperacao } from '../../puzzles/cooperacao/somDaCooperacao'
 import { tocarSomDoRelevo } from '../../puzzles/relevo/somDoRelevo'
 import { tocarEncaixeDaMaquina, tocarSomDaMaquina } from '../../puzzles/maquinas/somDasMaquinas'
 import { ehDeMaquina, TEXTO_DA_RECUSA } from '../../puzzles/tipos'
-import type { AcaoNoPuzzle, EncaixeNaVista, LugarNaBalanca, MotivoDaRecusa, TipoDaPeca, VistaDoPuzzle } from '../../puzzles/tipos'
+import type { AcaoNoPuzzle, EncaixeNaVista, LugarNaBalanca, MotivoDaRecusa, ObraDoBarco, TipoDaPeca, VistaDoPuzzle } from '../../puzzles/tipos'
 import { IconeDoJogador } from '../IconeDoJogador'
 import { useArrastoDaPeca, type AlvoNoQuadro } from './arrastoDaPeca'
 import { CartaoDoDesfecho } from './CartaoDoDesfecho'
@@ -90,7 +91,7 @@ const ATRASO_DO_SOM_COMPLETO_MS = 180
 const SUSPENSE_DA_TROCA_MS = 400
 const VOLTA_DA_AGULHA_MS = 380
 
-type AlvoTocado = { tipo: 'encaixe'; id: string } | { tipo: 'bandeja' } | { tipo: 'pedestal' } | { tipo: 'controle' } | { tipo: 'mistura'; destino: string } | { tipo: 'mesa' }
+type AlvoTocado = { tipo: 'encaixe'; id: string } | { tipo: 'bandeja' } | { tipo: 'pedestal' } | { tipo: 'controle' } | { tipo: 'mistura'; destino: string } | { tipo: 'mesa' } | { tipo: 'obra'; id: ObraDoBarco | null }
 
 export function TelaDoPuzzle({ raiz, ...props }: PropsDaTelaDoPuzzle) {
   return createPortal(<Tela {...props} />, raiz ?? document.body)
@@ -114,6 +115,13 @@ function motivoNaTela(vista: VistaDoPuzzle, alvo: AlvoNoQuadro, eu: string): Mot
   }
   // A mesa de luz aceita qualquer coisa da mão: se é uma lâmina dela, só o host sabe.
   if (alvo.tipo === 'mesa') return vista.camadas === undefined ? 'mudou' : null
+  // A obra do barco: a tela sabe se ela já está pronta ou com tudo; se o material serve, só o host diz.
+  if (alvo.tipo === 'obra') {
+    const obra = vista.barco?.obras.find((o) => o.id === alvo.id)
+    if (obra === undefined) return 'mudou'
+    if (obra.por !== undefined) return 'obra_pronta'
+    return obra.materiais.every(({ quantidade, posto }) => quantidade !== null && posto >= quantidade) ? 'material_completo' : null
+  }
   const encaixe = vista.encaixes.find((e) => e.id === alvo.id)
   if (encaixe === undefined) return 'mudou'
   if (encaixe.jeito === 'metades') return (encaixe.metadesPostas ?? 0) >= 2 ? 'ocupado' : null
@@ -203,6 +211,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
       setEscolhida(null)
       if (alvo.tipo === 'bandeja') agir({ tipo: 'porNaBandeja', vagaId }, alvo)
       else if (alvo.tipo === 'mesa') agir({ tipo: 'empilhar', vagaId }, alvo)
+      else if (alvo.tipo === 'obra') agir({ tipo: 'material', obra: alvo.id, vagaId }, alvo)
       else agir({ tipo: 'por', encaixeId: alvo.id, vagaId }, alvo)
     },
     [agir],
@@ -223,6 +232,18 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
       ingrediente: naMao === null ? null : { vagaId: naMao, nome: nomeNaMao },
     }
   }, [vista.mistura, vista.versaoNova, agir, naMao, nomeNaMao])
+
+  // O barco: o material da mão vai para a obra; o gesto e o exame são pedidos dela.
+  const acoesDoBarco = useMemo((): PropsDoQuadroDoPuzzle['acoesDoBarco'] => {
+    if (vista.barco === undefined || vista.versaoNova === true) return undefined
+    return {
+      onMaterial: (vagaId, id) => porNoAlvo(vagaId, { tipo: 'obra', id }),
+      onPegarDeVolta: (obra) => agir({ tipo: 'pegarDeVolta', obra }, { tipo: 'obra', id: obra }),
+      onTrabalhar: (obra, ate) => agir({ tipo: 'trabalhar', obra, ate }, { tipo: 'obra', id: obra }),
+      onExaminar: (obra) => agir({ tipo: 'examinar', obra }, { tipo: 'obra', id: null }),
+      naMao: pecaNoAr === null ? null : { vagaId: pecaNoAr, nome: vista.mochila.find((vaga) => vaga.vagaId === pecaNoAr)?.nome ?? '' },
+    }
+  }, [vista.barco, vista.versaoNova, vista.mochila, agir, porNoAlvo, pecaNoAr])
 
   // As camadas: a lâmina da mão vai para a mesa; girar, mover e tirar pedem pela lâmina (o encaixe dela).
   const pedidoDeTirarLamina = useRef<{ encaixeId: string; nome: string; por: string } | null>(null)
@@ -285,6 +306,11 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
       // Nas camadas, para a mesa de luz.
       if (vai !== null && peloTeclado && vista.camadas !== undefined) {
         elDoQuadro('[data-alvo="mesa"]')?.focus()
+        return
+      }
+      // No barco, para a primeira obra que ainda espera material.
+      if (vai !== null && peloTeclado && vista.barco !== undefined) {
+        elDoQuadro('.qpz-bc__alvo')?.focus()
         return
       }
       // Pelo teclado, o foco segue para o primeiro encaixe que aceita (v2).
@@ -514,6 +540,11 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
             // A tampa do cofrinho recusa a errada; sem pesagens, quem recusa é o quadro das contas.
             if (em === 'falsa') tremer(elDoQuadro('.qpz-ba__cofre'))
             if (em === 'pesagens') tremer(elDoQuadro('.qpz-ba__contas'))
+            if (em === 'material') {
+              tocarSomDoBarco('errada')
+              const obra = ultimoAlvo.current
+              if (obra !== null) tremer(elDoAlvo(obra, elDoQuadro))
+            }
             if (castigo === null) return
             piscar(elDoQuadro('.qpz__flash'), castigo.tipo)
             if (castigo.tipo !== 'barulho') sacudir(quadro.current)
@@ -567,7 +598,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
   // ---------------------------------------------------------------- o cartão do desfecho: Texto logo, Cena depois da arte
 
   // O medalhão também espera: as juntas acendem e o acorde soa antes do cartão.
-  const comArte = vista.visual.tipo === 'modelo' || vista.olhares !== undefined || vista.balanca !== undefined || vista.giratorias !== undefined || vista.interruptores !== undefined || vista.cooperacao !== undefined || vista.mistura !== undefined || vista.camadas !== undefined || vista.deslizantes !== undefined || vista.sombra !== undefined || vista.bolinha !== undefined || vista.espelhos !== undefined || vista.fios !== undefined || vista.caixaDeMusica !== undefined || vista.estatuas !== undefined || vista.xadrez !== undefined
+  const comArte = vista.visual.tipo === 'modelo' || vista.olhares !== undefined || vista.balanca !== undefined || vista.barco !== undefined || vista.giratorias !== undefined || vista.interruptores !== undefined || vista.cooperacao !== undefined || vista.mistura !== undefined || vista.camadas !== undefined || vista.deslizantes !== undefined || vista.sombra !== undefined || vista.bolinha !== undefined || vista.espelhos !== undefined || vista.fios !== undefined || vista.caixaDeMusica !== undefined || vista.estatuas !== undefined || vista.xadrez !== undefined
   useEffect(() => {
     if (desfechoPendente === null || !vista.resolvido) return
     const mostrar = () => {
@@ -741,6 +772,8 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
               onPrato={vista.versaoNova === true ? undefined : porNoPrato}
               onPesar={vista.versaoNova === true ? undefined : pesar}
               onAcusar={vista.versaoNova === true ? undefined : acusar}
+              barco={vista.barco}
+              acoesDoBarco={acoesDoBarco}
               rotulo={titulo}
             >
               {cartao !== null && <CartaoDoDesfecho titulo={titulo} desfecho={cartao} eu={eu} onContinuar={fecharCartao} teste={teste} onVoltar={() => sair(false)} />}
@@ -790,6 +823,8 @@ function elDoAlvo(alvo: AlvoTocado, elDoQuadro: (seletor: string) => HTMLElement
       return elDoQuadro(`[data-destino="${alvo.destino}"]`)
     case 'mesa':
       return elDoQuadro('[data-alvo="mesa"]')
+    case 'obra':
+      return alvo.id === null ? null : elDoQuadro(`[data-obra="${alvo.id}"][data-alvo], [data-gesto="${alvo.id}"]`)
   }
 }
 

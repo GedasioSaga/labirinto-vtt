@@ -1,4 +1,5 @@
 import { NOME_DA_BALANCA } from '../../puzzles/balanca/balanca'
+import { NOME_DO_BARCO } from '../../puzzles/barco/barco'
 import { NOME_DA_BOLINHA } from '../../puzzles/bolinha/bolinha'
 import { NOME_DA_CAIXA_DE_MUSICA } from '../../puzzles/caixaDeMusica/caixaDeMusica'
 import { NOME_DAS_DESLIZANTES } from '../../puzzles/deslizantes/deslizantes'
@@ -31,6 +32,7 @@ const NOME_DO_TIPO: Readonly<Record<Exclude<MecanicaDoEditor, 'encaixe' | 'ordem
   xadrez: 'Tabuleiro de xadrez',
   olhares: 'Painel de teclas',
   balanca: NOME_DA_BALANCA,
+  barco: NOME_DO_BARCO,
 }
 
 /** A imagem do mestre não tem nome de fábrica: fica sem título, e a tela do jogador diz só "Mecanismo". */

@@ -47,6 +47,8 @@ import { aplicarEmpurrao, estatuasDoPuzzle, estatuasNasMarcas, recomecarAsEstatu
 import { aplicarLance, recomecarOTabuleiro, xadrezDoPuzzle, xadrezResolvido } from './xadrez/xadrez'
 import { apertarTecla, olharesDoPuzzle, olharesNoProgresso, olharesResolvidos } from './olhares/olhares'
 import { apontar, balancaDoPuzzle, balancaNoProgresso, pesar, porNoPrato } from './balanca/balanca'
+import { barcoDoPuzzle } from './barco/barco'
+import { agirNoBarco } from './barco/jogadas'
 import type { AcaoNoPuzzle, CamadasDoPuzzle, CamadasNoProgresso, DeslizantesDoPuzzle, SombraDoPuzzle, BolinhaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, CaixaDeMusicaDoPuzzle, EstatuasDoPuzzle, XadrezDoPuzzle, OlharesDoPuzzle, BalancaDoPuzzle, LugarNaBalanca, CombinacaoDoPuzzle, ContextoDoMotor, CooperacaoDoPuzzle, EncaixeDoPuzzle, GiratoriasDoPuzzle, InterruptoresDoPuzzle, MisturaDoPuzzle, MotivoDaRecusa, ProgressoDoPuzzle, Puzzle, RecipienteNoProgresso, ResultadoDoMotor } from './tipos'
 import { mesmaPessoa, postaEm } from './doMotor/leituras'
 import { andamento, type Andamento, contarMovimento, devolver, errar, fim, recusa, resolver, semUmaDaVaga, vagaPosta } from './doMotor/andamento'
@@ -86,9 +88,10 @@ export function agirNoPuzzle(
   const xadrez = xadrezDoPuzzle(puzzle)
   const olhares = olharesDoPuzzle(puzzle)
   const balanca = balancaDoPuzzle(puzzle)
-  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null || olhares !== null || balanca !== null
+  const barco = barcoDoPuzzle(puzzle)
+  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null || olhares !== null || balanca !== null || barco !== null
   // O medalhão, o painel, os pontos da cooperação, a bancada, a mesa de luz e o tabuleiro também não têm a troca de peso (o recorte não a manda).
-  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null || olhares !== null || balanca !== null
+  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null || olhares !== null || balanca !== null || barco !== null
   switch (acao.tipo) {
     case 'tecla':
       return olhares === null ? recusa(progresso, mochila, 'mudou') : apertarNoPainel(puzzle, olhares, progresso, mochila, acao.tecla, contexto)
@@ -98,6 +101,11 @@ export function agirNoPuzzle(
       return balanca === null ? recusa(progresso, mochila, 'mudou') : pesarNaBalanca(puzzle, balanca, progresso, mochila, contexto)
     case 'acusar':
       return balanca === null ? recusa(progresso, mochila, 'mudou') : acusarNaBalanca(puzzle, balanca, progresso, mochila, contexto)
+    case 'material':
+    case 'pegarDeVolta':
+    case 'trabalhar':
+    case 'examinar':
+      return barco === null ? recusa(progresso, mochila, 'mudou') : agirNoBarco(puzzle, barco, progresso, mochila, acao, contexto)
     case 'trocarDeLado':
       // De quem é cada pedaço é da sessão, e não do puzzle: ela trata a troca antes de chegar aqui.
       return recusa(progresso, mochila, 'mudou')

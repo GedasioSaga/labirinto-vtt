@@ -2,7 +2,7 @@ import { aceitaMolduraPorta, PADROES_DOS_MODELOS, PESO_DA_TROCA_PADRAO, POSICAO_
 import { combinacaoDoPuzzle, combinacaoPadrao } from '../../puzzles/combinacao'
 import { giratoriasDoPuzzle, giratoriasPadrao } from '../../puzzles/giratorias/giratorias'
 import { comPecaQueFalta, deslizantesDoPuzzle, deslizantesPadrao, ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
-import type { BalancaDoPuzzle, BolinhaDoPuzzle, CaixaDeMusicaDoPuzzle, EstatuasDoPuzzle, DeslizantesDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, OlharesDoPuzzle, SombraDoPuzzle } from '../../puzzles/tipos'
+import type { BalancaDoPuzzle, BarcoDoPuzzle, BolinhaDoPuzzle, CaixaDeMusicaDoPuzzle, EstatuasDoPuzzle, DeslizantesDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, OlharesDoPuzzle, SombraDoPuzzle } from '../../puzzles/tipos'
 import { sombraDoPuzzle, sombraPadrao } from '../../puzzles/sombra/sombra'
 import { bolinhaDoPuzzle, bolinhaPadrao } from '../../puzzles/bolinha/bolinha'
 import { comEspelhoQueFalta, espelhosDoPuzzle, espelhosPadrao } from '../../puzzles/espelhos/espelhos'
@@ -12,6 +12,7 @@ import { estatuasDoPuzzle, estatuasPadrao } from '../../puzzles/estatuas/estatua
 import { xadrezDoPuzzle, xadrezPadrao } from '../../puzzles/xadrez/xadrez'
 import { olharesDoPuzzle, olharesPadrao } from '../../puzzles/olhares/olhares'
 import { balancaDoPuzzle, balancaPadrao } from '../../puzzles/balanca/balanca'
+import { barcoDoPuzzle, barcoPadrao } from '../../puzzles/barco/barco'
 import { interruptoresDoPuzzle, interruptoresPadrao } from '../../puzzles/interruptores/interruptores'
 import { comFusivelDoPainel } from '../../puzzles/interruptores/fusivel'
 import { cooperacaoDoPuzzle, cooperacaoPadrao } from '../../puzzles/cooperacao/cooperacao'
@@ -88,11 +89,12 @@ export function comModelo(puzzle: Puzzle, modelo: ModeloDoPuzzle, pecas: Partial
 }
 
 /** A mecânica do seletor do editor (v2): Encaixe, Ordem certa, um dos 4 tipos de combinação, as Peças giratórias, os Interruptores ou a Cooperação (28/11). */
-export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez' | 'olhares' | 'balanca'
+export type MecanicaDoEditor = 'encaixe' | 'ordem' | FormaDaCombinacao | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez' | 'olhares' | 'balanca' | 'barco'
 
 export function mecanicaDoEditor(puzzle: Puzzle): MecanicaDoEditor {
   if (olharesDoPuzzle(puzzle) !== null) return 'olhares'
   if (balancaDoPuzzle(puzzle) !== null) return 'balanca'
+  if (barcoDoPuzzle(puzzle) !== null) return 'barco'
   if (xadrezDoPuzzle(puzzle) !== null) return 'xadrez'
   if (estatuasDoPuzzle(puzzle) !== null) return 'estatuas'
   if (caixaDeMusicaDoPuzzle(puzzle) !== null) return 'caixaDeMusica'
@@ -153,6 +155,7 @@ function trocarMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle {
   if (mecanica === 'xadrez') return { ...puzzle, encaixes: [], futuro: xadrezPadrao() }
   if (mecanica === 'olhares') return { ...puzzle, encaixes: [], futuro: olharesPadrao() }
   if (mecanica === 'balanca') return { ...puzzle, encaixes: [], futuro: balancaPadrao() }
+  if (mecanica === 'barco') return { ...puzzle, encaixes: [], futuro: barcoPadrao() }
   if (mecanica === 'interruptores') return { ...puzzle, futuro: interruptoresPadrao() }
   if (mecanica === 'cooperacao') return { ...puzzle, futuro: cooperacaoPadrao() }
   if (mecanica === 'mistura') return { ...puzzle, futuro: misturaPadrao() }
@@ -201,6 +204,12 @@ export function comCaixaDeMusica(puzzle: Puzzle, mudar: (caixa: CaixaDeMusicaDoP
 export function comEstatuas(puzzle: Puzzle, mudar: (estatuas: EstatuasDoPuzzle) => EstatuasDoPuzzle): Puzzle {
   const estatuas = estatuasDoPuzzle(puzzle)
   return estatuas === null ? puzzle : { ...puzzle, futuro: mudar(estatuas) }
+}
+
+/** O barco trocado pelo que `mudar` devolver (só quando o puzzle é desse tipo). */
+export function comBarco(puzzle: Puzzle, mudar: (barco: BarcoDoPuzzle) => BarcoDoPuzzle): Puzzle {
+  const barco = barcoDoPuzzle(puzzle)
+  return barco === null ? puzzle : { ...puzzle, futuro: mudar(barco) }
 }
 
 /** A Balança trocada pelo que `mudar` devolver (só quando o puzzle é desse tipo). */

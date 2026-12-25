@@ -17,7 +17,7 @@ import { NOME_DO_MODELO, PADROES_DOS_MODELOS, PECAS_DESENHADAS, puzzleDoModelo }
 import { canvasDoPainel, pngDaPlaca } from '../../../puzzles/relevo/raster'
 import { poligonoDaPlaca } from '../../../puzzles/relevo/placas'
 import { descricaoDaPlaca, idDoItemDaPlaca, nomeDaPlaca, placasDoPuzzle, puzzleDoRelevo, visualDoRelevo } from '../../../puzzles/relevo/relevo'
-import { CATEGORIA_DA_PECA_DE_PUZZLE, CENAS_DO_RELEVO, METAIS_DO_RELEVO, MODELOS_DE_MAQUINA, type ModeloDeMaquina } from '../../../puzzles/tipos'
+import { CATEGORIA_DA_PECA_DE_PUZZLE, CENAS_DO_RELEVO, DESENHOS_DO_BARCO, METAIS_DO_RELEVO, MODELOS_DE_MAQUINA, type ModeloDeMaquina } from '../../../puzzles/tipos'
 import type { CamadasDoPuzzle, CooperacaoDoPuzzle, DeslizantesDoPuzzle, IdDaPecaDesenhada, PecaDoAcervo, ProgressoDoPuzzle, Puzzle, QuemMexe } from '../../../puzzles/tipos'
 import { comPecaQueFalta, descricaoDaPecaQueFalta, deslizantesDoPuzzle, deslizantesPadrao, idDoItemDaPecaQueFalta, nomeDaPecaQueFalta, pecasQueDeslizam, tabuleiroNoProgresso } from '../../../puzzles/deslizantes/deslizantes'
 import { pngDaPecaQueFalta } from '../../../puzzles/deslizantes/raster'
@@ -33,6 +33,8 @@ import { caixaDeMusicaPadrao, caixaDeMusicaResolvida } from '../../../puzzles/ca
 import { estatuasNaVista, estatuasPadrao, umEmpurraoDoFim } from '../../../puzzles/estatuas/estatuas'
 import { comecoDosOlhares, comOPronto, olharesPadrao, PRONTOS_DOS_OLHARES } from '../../../puzzles/olhares/olhares'
 import { balancaPadrao, comAPronta, PRONTAS_DA_BALANCA } from '../../../puzzles/balanca/balanca'
+import { barcoFeito, barcoPadrao, DESCRICAO_DO_MATERIAL, materiaisDoPuzzle, materialDoItem, PRONTOS_DO_BARCO } from '../../../puzzles/barco/barco'
+import { urlDoMaterial } from '../../../puzzles/barco/imagens'
 import { POSICOES_PRONTAS } from '../../../puzzles/xadrez/prontas'
 import { umLanceDoFim, xadrezDaPronta } from '../../../puzzles/xadrez/xadrez'
 import { themeCss } from '../../../theme'
@@ -674,6 +676,25 @@ function balanca(nomePublico: string, material: 'mercador' | 'templo'): () => Ex
   }
 }
 
+/** O barco (25/12/2026): `?puzzle=barco`; `&pronto=tempestade` troca o jogo, `&desenho=navio` o barco e `&quase=1` deixa só a última parte por fazer. */
+function barcoNoEstaleiro(): Exemplo {
+  const puzzle = puzzleDoModelo('fonte')
+  const base = { ...barcoPadrao(), barco: DESENHOS_DO_BARCO.find((nome) => nome === parametros.get('desenho')) ?? barcoPadrao().barco }
+  const barco = PRONTOS_DO_BARCO.find(({ id }) => id === parametros.get('pronto'))?.mudar(base) ?? base
+  puzzle.nomePublico = 'O barco do pescador'
+  puzzle.encaixes = []
+  puzzle.futuro = barco
+  puzzle.dica = { tipo: 'texto', texto: 'O galpão da praia guarda madeira e corda.' }
+  puzzle.desfecho = { modo: 'cena', texto: 'O barco desce dos toros e flutua. Cabe todo mundo.', itens: [], moedas: 0, documentos: [], abrePorta: false }
+  const mochila = materiaisDoPuzzle(barco).map(({ itemId, nome, quantidade }) => {
+    const material = materialDoItem(itemId)
+    return { ...vaga({ nome, itemId, categoria: CATEGORIA_DA_PECA_DE_PUZZLE, ...(material === null ? {} : { imagem: urlDoMaterial(material), descricao: DESCRICAO_DO_MATERIAL[material] }) }), quantidade }
+  })
+  const feito = barcoFeito(barco)
+  const quase = { ...feito, obras: feito.obras.slice(0, -1) }
+  return { puzzle, mochila, progresso: { ...progressoInicial(puzzle), ...(parametros.get('quase') === '1' ? { barco: quase } : {}) } }
+}
+
 /**
  * Cada um vê uma parte (24/12/2026): `?puzzle=olhares` (o cofre, trio) e
  * `olharesPedra`; `&pronto=quarteto` troca o painel e `&quase=1` deixa só a
@@ -699,6 +720,7 @@ function olhares(nomePublico: string, material: 'cofre' | 'pedra'): () => Exempl
 const EXEMPLOS = {
   olhares: olhares('Cofre da Tesouraria', 'cofre'),
   olharesPedra: olhares('Câmara da Mó', 'pedra'),
+  barco: barcoNoEstaleiro,
   balanca: balanca('Balança do Mercador', 'mercador'),
   balancaTemplo: balanca('Balança do Templo', 'templo'),
   caixaDeMusica: caixaDeMusica('Caixa da Bailarina', {}),

@@ -13,7 +13,7 @@ export interface NotaDaMochila {
 
 type VistaDaNota = Pick<
   VistaDoPuzzle,
-  'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez' | 'olhares' | 'balanca'
+  'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez' | 'olhares' | 'balanca' | 'barco'
 >
 
 const semMochila = (texto: string): NotaDaMochila => ({ texto, usaMochila: false })
@@ -21,6 +21,7 @@ const comMochila = (texto: string): NotaDaMochila => ({ texto, usaMochila: true 
 
 export function notaDaMochila(vista: VistaDaNota, teste: boolean): NotaDaMochila {
   const { interruptores } = vista
+  if (vista.barco !== undefined) return comMochila('Toque num material e depois na parte do barco que pede por ele, ou arraste-o até lá. Vai a quantidade que falta.')
   if (vista.balanca !== undefined) return semMochila('Este puzzle não usa a mochila: arraste ou toque nas peças para pôr nos pratos, e solte a alavanca para pesar.')
   if (vista.olhares !== undefined) return semMochila('Este puzzle não usa a mochila: cada pessoa vê uma parte da pista, e o grupo acha a tecla conversando.')
   if (vista.xadrez !== undefined) return semMochila('Este puzzle não usa a mochila: jogue com as peças brancas no tabuleiro.')

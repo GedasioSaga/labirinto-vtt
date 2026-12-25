@@ -21,6 +21,7 @@ import type { EncaixeDoPuzzle, MetadesPostas, PecaPosta, ProgressoDoPuzzle, Puzz
 import { xadrezDoPuzzle } from '../xadrez/xadrez'
 import { olharesDoPuzzle } from '../olhares/olhares'
 import { balancaDoPuzzle } from '../balanca/balanca'
+import { barcoDoPuzzle, barcoNoProgresso, materiaisPostos, prontasDoBarco, quantasPedidas } from '../barco/barco'
 
 // ------------------------------------------------------------------ leituras do progresso
 
@@ -50,10 +51,13 @@ export function encaixeCheio(encaixe: EncaixeDoPuzzle, progresso: Pick<Progresso
 }
 
 /** "2 de 3 no lugar": a contagem que o jogador e a página Jogos mostram. */
-export function contagemDoPuzzle(puzzle: Pick<Puzzle, 'encaixes' | 'futuro'>, progresso: Pick<ProgressoDoPuzzle, 'encaixes'>): { postos: number; total: number } {
+export function contagemDoPuzzle(puzzle: Pick<Puzzle, 'encaixes' | 'futuro'>, progresso: Pick<ProgressoDoPuzzle, 'encaixes' | 'barco'>): { postos: number; total: number } {
+  // O barco conta as obras prontas (as escondidas também: esta conta é a do mestre, e o recorte da jogadora faz a dela).
+  const barco = barcoDoPuzzle(puzzle)
+  if (barco !== null) return { postos: prontasDoBarco(barco, barcoNoProgresso(progresso)), total: quantasPedidas(barco) }
   // Na combinação os encaixes ficam guardados (para quando o mestre voltar ao Encaixe), mas não contam: ninguém os vê.
   // Nas peças giratórias e nos interruptores também: o medalhão e o painel não têm encaixe.
-  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null && espelhosDoPuzzle(puzzle) === null && fiosDoPuzzle(puzzle) === null && caixaDeMusicaDoPuzzle(puzzle) === null && estatuasDoPuzzle(puzzle) === null && xadrezDoPuzzle(puzzle) === null && olharesDoPuzzle(puzzle) === null && balancaDoPuzzle(puzzle) === null ? puzzle.encaixes : []
+  const encaixes = combinacaoDoPuzzle(puzzle) === null && giratoriasDoPuzzle(puzzle) === null && interruptoresDoPuzzle(puzzle) === null && cooperacaoDoPuzzle(puzzle) === null && misturaDoPuzzle(puzzle) === null && deslizantesDoPuzzle(puzzle) === null && sombraDoPuzzle(puzzle) === null && bolinhaDoPuzzle(puzzle) === null && espelhosDoPuzzle(puzzle) === null && fiosDoPuzzle(puzzle) === null && caixaDeMusicaDoPuzzle(puzzle) === null && estatuasDoPuzzle(puzzle) === null && xadrezDoPuzzle(puzzle) === null && olharesDoPuzzle(puzzle) === null && balancaDoPuzzle(puzzle) === null && barcoDoPuzzle(puzzle) === null ? puzzle.encaixes : []
   return { postos: encaixes.filter((encaixe) => encaixeCheio(encaixe, progresso)).length, total: encaixes.length }
 }
 
@@ -80,7 +84,8 @@ export function pecasPostas(progresso: ProgressoDoPuzzle): PecaPosta[] {
   })
   // Os ingredientes da mistura de líquidos também (os de uma bancada resolvida ficam no recipiente, como a peça presa).
   const nosRecipientes = (progresso.mistura ?? []).flatMap((recipiente) => recipiente.itens)
-  return [...nosEncaixes, ...progresso.bandeja, ...nosRecipientes]
+  // O material do barco também, uma unidade por vez: é por isso que ele volta a quem o pôs.
+  return [...nosEncaixes, ...progresso.bandeja, ...nosRecipientes, ...materiaisPostos(progresso.barco)]
 }
 
 /** A mesma pessoa: a mesma ficha, ou o mesmo boneco quando não há ficha. */

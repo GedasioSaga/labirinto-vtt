@@ -1,4 +1,5 @@
 import { balancaDoPuzzle } from '../../puzzles/balanca/balanca'
+import { barcoDoPuzzle } from '../../puzzles/barco/barco'
 import type { Puzzle } from '../../puzzles/tipos'
 import { mecanicaDoEditor } from './edicao'
 
@@ -26,6 +27,8 @@ export function quandoCastiga(puzzle: Puzzle): string {
       if (balanca?.modo === 'falsa') return 'Vale a cada peça errada apontada como a falsa.'
       return balanca?.limite === 0 ? 'Sem limite de pesagens, este puzzle não castiga: ponha um limite para o castigo valer.' : 'Vale quando as pesagens acabam sem os pratos igualarem.'
     }
+    case 'barco':
+      return barcoDoPuzzle(puzzle)?.mostraMateriais === true ? 'Com a lista à vista, este puzzle não castiga: o material errado só volta para a mão. Desligue "Dizer o que cada parte pede" para o castigo valer.' : 'Vale a cada material errado levado a uma parte do barco.'
     case 'bolinha':
       return 'Vale a cada queda da bolinha num buraco.'
     case 'giratorias':

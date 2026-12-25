@@ -34,6 +34,8 @@ import { urlDosOlhares } from '../../puzzles/olhares/imagens'
 import { olharesDoPuzzle } from '../../puzzles/olhares/olhares'
 import { balancaDoPuzzle } from '../../puzzles/balanca/balanca'
 import { urlDaBalanca } from '../../puzzles/balanca/imagens'
+import { barcoDoPuzzle } from '../../puzzles/barco/barco'
+import { urlDoBarco } from '../../puzzles/barco/imagens'
 import { TabuleiroDoXadrez, urlDoFundoDoXadrez } from '../../puzzles/xadrez/TabuleiroDoXadrez'
 import { xadrezDoPuzzle, xadrezNaVista } from '../../puzzles/xadrez/xadrez'
 import { NOTAS_DA_ESCALA } from '../../puzzles/caixaDeMusica/musica'
@@ -221,6 +223,15 @@ export function MiniaturaDoPuzzle({ puzzle, prefixo }: { puzzle: Puzzle; prefixo
     return (
       <span className="pzm-mini" aria-hidden="true">
         <img className="pzm-mini__arte" src={urlDaBalanca(balanca.material, 'mini')} alt="" draggable={false} />
+      </span>
+    )
+  }
+  // O barco no estaleiro: a foto dele fora da água.
+  const barco = barcoDoPuzzle(puzzle)
+  if (barco !== null) {
+    return (
+      <span className="pzm-mini" aria-hidden="true">
+        <img className="pzm-mini__arte" src={urlDoBarco(barco.barco, 'mini')} alt="" draggable={false} />
       </span>
     )
   }

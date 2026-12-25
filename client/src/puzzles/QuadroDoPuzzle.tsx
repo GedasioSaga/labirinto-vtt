@@ -37,13 +37,14 @@ import { BaseDasEstatuas, SalaDasEstatuas } from './estatuas/SalaDasEstatuas'
 import { BaseDoXadrez, TabuleiroDoXadrez } from './xadrez/TabuleiroDoXadrez'
 import { BaseDosOlhares, DURACAO_DA_PORTA_DOS_OLHARES_MS, PainelDosOlhares } from './olhares/PainelDosOlhares'
 import { BaseDaBalanca, DURACAO_DO_COFRINHO_MS, PainelDaBalanca } from './balanca/PainelDaBalanca'
+import { BaseDoBarco, DURACAO_DO_BARCO_MS, PainelDoBarco, type AcoesDoBarco } from './barco/PainelDoBarco'
 import { ArteDoRelevo, PlacaNoQuadro, useFonteDoPainel } from './relevo/PainelNoQuadro'
 import { ArteDaMaquina, LuzDoFimDaMaquina } from './maquinas/ArteDaMaquina'
 import { estiloDaVolta, estiloDosBocais } from './maquinas/imagens'
 import { VISUAL_DA_MAQUINA } from './maquinas/maquinas'
 import { ehDeMaquina, PESO_MAX } from './tipos'
 import type { BolinhaNaVista, CaixaDeMusicaNaVista, EstatuasNaVista, TipoDaPeca, XadrezNaVista, DirecaoDaBolinha, EspelhosNaVista, FiosNaVista, SombraNaVista } from './tipos'
-import type { BalancaNaVista, CamadasNaVista, DeslizantesNaVista, CombinacaoNaVista, CooperacaoNaVista, EncaixeNaVista, GiratoriasNaVista, InterruptoresNaVista, LugarNaBalanca, MisturaNaVista, OlharesNaVista, PostaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
+import type { BalancaNaVista, BarcoNaVista, CamadasNaVista, DeslizantesNaVista, CombinacaoNaVista, CooperacaoNaVista, EncaixeNaVista, GiratoriasNaVista, InterruptoresNaVista, LugarNaBalanca, MisturaNaVista, OlharesNaVista, PostaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
 import './QuadroDoPuzzle.css'
 
 /** O tempo até o cartão do desfecho: a porta inteira (900 ms) e a folga do v2; sem arte, só a folga; reduzido, quase já. */
@@ -144,6 +145,9 @@ export interface PropsDoQuadroDoPuzzle {
   /** O que apertar uma tecla e olhar pela parte de ninguém fazem. Sem isto, o painel é só para ver. */
   onTecla?: (tecla: number) => void
   onTrocarDeLado?: (pedaco: number) => void
+  /** O puzzle do barco (a arte vira o estaleiro); ausente = outro puzzle. Sem as ações, é só para ver. */
+  barco?: BarcoNaVista
+  acoesDoBarco?: AcoesDoBarco
   /** A Balança (a arte vira a mesa do mercador ou o templo); ausente = outro puzzle. */
   balanca?: BalancaNaVista
   /** O que mudar uma peça de lugar, pesar e dizer "é esta" fazem. Sem isto, a balança é só para ver. */
@@ -159,14 +163,14 @@ export interface PropsDoQuadroDoPuzzle {
 }
 
 export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
-  const { visual, encaixes, troca, resolvido, onAbriu, giratorias, interruptores, cooperacao, mistura, camadas, deslizantes, sombra, bolinha, espelhos, fios, caixaDeMusica, estatuas, xadrez, olhares, balanca } = props
+  const { visual, encaixes, troca, resolvido, onAbriu, giratorias, interruptores, cooperacao, mistura, camadas, deslizantes, sombra, bolinha, espelhos, fios, caixaDeMusica, estatuas, xadrez, olhares, balanca, barco } = props
   const id = useId()
   // O medalhão e os painéis contam como arte: o cartão do desfecho espera as juntas (ou os lampiões) acenderem e o acorde soar.
-  const outraArte = giratorias ?? interruptores ?? cooperacao ?? mistura ?? camadas ?? deslizantes ?? sombra ?? bolinha ?? espelhos ?? fios ?? caixaDeMusica ?? estatuas ?? xadrez ?? olhares ?? balanca
+  const outraArte = giratorias ?? interruptores ?? cooperacao ?? mistura ?? camadas ?? deslizantes ?? sombra ?? bolinha ?? espelhos ?? fios ?? caixaDeMusica ?? estatuas ?? xadrez ?? olhares ?? balanca ?? barco
   // O visual de máquina: a imagem do estúdio, os bocais dela nos encaixes e a espera do movimento inteiro.
   const maquina = visual.tipo === 'modelo' && ehDeMaquina(visual.modelo) && outraArte === undefined ? visual.modelo : null
   const bocais = useMemo(() => (maquina === null ? undefined : estiloDosBocais(maquina)), [maquina])
-  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || olhares !== undefined || balanca !== undefined || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined || bolinha !== undefined || espelhos !== undefined || fios !== undefined || caixaDeMusica !== undefined || estatuas !== undefined || xadrez !== undefined, onAbriu, caixaDeMusica !== undefined ? ATRASO_DA_VOLTA_FINAL_MS + duracaoDaVoltaMs(caixaDeMusica) + ESPERA_DA_GAVETA_MS : maquina !== null && !movimentoReduzido() ? VISUAL_DA_MAQUINA[maquina].esperaMs : olhares !== undefined && !movimentoReduzido() ? DURACAO_DA_PORTA_DOS_OLHARES_MS : balanca !== undefined && !movimentoReduzido() ? DURACAO_DO_COFRINHO_MS : undefined)
+  const abrindo = useAbertura(resolvido, visual.tipo === 'modelo' || olhares !== undefined || balanca !== undefined || barco !== undefined || giratorias !== undefined || interruptores !== undefined || cooperacao !== undefined || mistura !== undefined || camadas !== undefined || deslizantes !== undefined || sombra !== undefined || bolinha !== undefined || espelhos !== undefined || fios !== undefined || caixaDeMusica !== undefined || estatuas !== undefined || xadrez !== undefined, onAbriu, caixaDeMusica !== undefined ? ATRASO_DA_VOLTA_FINAL_MS + duracaoDaVoltaMs(caixaDeMusica) + ESPERA_DA_GAVETA_MS : maquina !== null && !movimentoReduzido() ? VISUAL_DA_MAQUINA[maquina].esperaMs : olhares !== undefined && !movimentoReduzido() ? DURACAO_DA_PORTA_DOS_OLHARES_MS : balanca !== undefined && !movimentoReduzido() ? DURACAO_DO_COFRINHO_MS : barco !== undefined && !movimentoReduzido() ? DURACAO_DO_BARCO_MS : undefined)
   const grao = graoDoQuadro()
   // A Porta de brasões: a placa e os encaixes somem quando a porta se abre.
   const encaixesSomem = visual.tipo === 'modelo' && visual.modelo === 'porta'
@@ -181,7 +185,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         'qpz',
         resolvido && 'is-resolvido',
         resolvido && abrindo && 'is-abrindo',
-        temMolduraPorta(visual) && giratorias === undefined && interruptores === undefined && cooperacao === undefined && mistura === undefined && camadas === undefined && deslizantes === undefined && sombra === undefined && bolinha === undefined && espelhos === undefined && fios === undefined && caixaDeMusica === undefined && estatuas === undefined && xadrez === undefined && olhares === undefined && balanca === undefined && 'is-porta',
+        temMolduraPorta(visual) && giratorias === undefined && interruptores === undefined && cooperacao === undefined && mistura === undefined && camadas === undefined && deslizantes === undefined && sombra === undefined && bolinha === undefined && espelhos === undefined && fios === undefined && caixaDeMusica === undefined && estatuas === undefined && xadrez === undefined && olhares === undefined && balanca === undefined && barco === undefined && 'is-porta',
         relevo !== null && 'is-relevo',
         giratorias !== undefined && 'is-giratorias',
         interruptores !== undefined && 'is-interruptores',
@@ -198,6 +202,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         xadrez !== undefined && 'is-xadrez',
         olhares !== undefined && 'is-olhares',
         balanca !== undefined && 'is-balanca',
+        barco !== undefined && 'is-barco',
         props.className,
       )}
       role="group"
@@ -235,6 +240,8 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         <BaseDosOlhares olhares={olhares} />
       ) : balanca !== undefined ? (
         <BaseDaBalanca balanca={balanca} />
+      ) : barco !== undefined ? (
+        <BaseDoBarco />
       ) : relevo !== null ? (
         <ArteDoRelevo visual={relevo} fonte={fonte} />
       ) : (
@@ -344,6 +351,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         {/* A grade nova (o mestre trocou a melodia ou a escala) começa do zero: foco, previsões e a volta tocando. */}
         {caixaDeMusica !== undefined && <PainelDaCaixaDeMusica key={`${caixaDeMusica.passos}x${caixaDeMusica.escala}`} caixa={caixaDeMusica} resolvido={resolvido} onPino={props.onPino} teclado={props.tecladoDoControle} eu={props.eu} />}
         {estatuas !== undefined && <SalaDasEstatuas key={`${estatuas.lado}|${estatuas.marcas.join(',')}|${estatuas.pilares.join(',')}`} estatuas={estatuas} resolvido={resolvido} onEmpurrar={props.onEmpurrar} onRecomecar={props.onRecomecarSala} teclado={props.tecladoDoControle} eu={props.eu} />}
+        {barco !== undefined && <PainelDoBarco key={`${barco.barco}|${barco.modo}`} barco={barco} resolvido={resolvido} eu={props.eu} acoes={props.acoesDoBarco} teclado={props.tecladoDoControle} />}
         {balanca !== undefined && <PainelDaBalanca balanca={balanca} resolvido={resolvido} eu={props.eu} onPrato={props.onPrato} onPesar={props.onPesar} onAcusar={props.onAcusar} teclado={props.tecladoDoControle} />}
         {olhares !== undefined && <PainelDosOlhares olhares={olhares} resolvido={resolvido} eu={props.eu} onTecla={props.onTecla} onTrocarDeLado={props.onTrocarDeLado} teclado={props.tecladoDoControle} />}
         {xadrez !== undefined && <TabuleiroDoXadrez key={`${xadrez.lado}|${xadrez.objetivo}|${xadrez.marcas.map((m) => m.casa).join(',')}`} xadrez={xadrez} resolvido={resolvido} onLance={props.onLance} onRecomecar={props.onRecomecarXadrez} teclado={props.tecladoDoControle} eu={props.eu} />}

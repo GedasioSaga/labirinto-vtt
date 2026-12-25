@@ -19,6 +19,7 @@ import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista, caixaDeMusicaResolvida } f
 import { estatuasDoPuzzle, estatuasNaVista, estatuasResolvidas } from '../../puzzles/estatuas/estatuas'
 import { olharDoMestre, olharesDoPuzzle, olharesFeitos, olharesNaVista } from '../../puzzles/olhares/olhares'
 import { balancaDoPuzzle, balancaFeita, balancaNaVista } from '../../puzzles/balanca/balanca'
+import { barcoDoPuzzle, barcoFeito, barcoNaVista } from '../../puzzles/barco/barco'
 import { xadrezDoPuzzle, xadrezNaVista, xadrezResolvidoNoProgresso } from '../../puzzles/xadrez/xadrez'
 import { ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
 import { vistaDoPuzzle } from '../../puzzles/recorte'
@@ -138,10 +139,13 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
   // A Balança: Ver resolvido põe a falsa na tampa, ou os pesos que igualam a carga.
   const balanca = balancaDoPuzzle(puzzle)
   const pratos = balanca === null ? undefined : balancaNaVista(balanca, { ...progressoInicial(puzzle), ...(verResolvido ? { balanca: balancaFeita(balanca) } : {}) })
+  // O barco: o mestre monta vendo todas as avarias, também as escondidas; Ver resolvido termina as obras e põe na água.
+  const barco = barcoDoPuzzle(puzzle)
+  const estaleiro = barco === null ? undefined : barcoNaVista({ ...barco, mostraMateriais: true, avarias: barco.avarias.map((avaria) => ({ ...avaria, escondida: false })) }, { ...progressoInicial(puzzle), ...(verResolvido ? { barco: barcoFeito(barco) } : {}) })
   // A peça que falta fora do quadro (deslizantes, espelhos e fios com "Está fora"): a casa tracejada aparece como o jogador a encontra (no Ver resolvido, a peça já está no lugar).
   const vistaDoJogador = (deslizantes !== null || daGrade !== null || daPlaca !== null) && !verResolvido ? vistaDoPuzzle({ desafioId: 'editor', puzzle, progresso: progressoInicial(puzzle), mochila: [] }) : null
   const pecaQueFalta = vistaDoJogador?.encaixes.find((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA)
-  const semEncaixes = pratos !== undefined || painelDeTeclas !== undefined || cilindro !== undefined || medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined || parede !== undefined || caixa !== undefined || grade !== undefined || painelDosFios !== undefined
+  const semEncaixes = pratos !== undefined || estaleiro !== undefined || painelDeTeclas !== undefined || cilindro !== undefined || medalhao !== undefined || painel !== undefined || pontos !== undefined || bancada !== undefined || mesa !== undefined || tabuleiro !== undefined || parede !== undefined || caixa !== undefined || grade !== undefined || painelDosFios !== undefined
 
   const comecar = (evento: PointerEvent<HTMLButtonElement>, encaixe: EncaixeDoPuzzle) => {
     if (evento.button !== 0 || arrasto.current !== null) return
@@ -268,6 +272,7 @@ export function QuadroDoEditor({ puzzle, escolhido, pecas, onEscolher, onMudar, 
         xadrez={mesaNaVista}
         olhares={painelDeTeclas}
         balanca={pratos}
+        barco={estaleiro}
         rotulo={`Quadro do puzzle ${puzzle.nome}`}
       >
         {semEncaixes ? null : relevo !== null ? (

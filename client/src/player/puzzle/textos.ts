@@ -35,8 +35,18 @@ export const ENCAIXE_VAZIO = 'Encaixe vazio. Escolha uma peça primeiro.'
 export const BANDEJA_VAZIA = 'Bandeja vazia. Ponha pedras de peso marcado.'
 
 /** "2 de 3 no lugar"; o destaque vai em negrito, como no v2 (`rotuloEstado`, também o da combinação). */
-export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez' | 'olhares' | 'balanca'> & Partial<Pick<VistaDoPuzzle, 'encaixes'>>, teste = false): { destaque: string; resto: string } {
+export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez' | 'olhares' | 'balanca' | 'barco'> & Partial<Pick<VistaDoPuzzle, 'encaixes'>>, teste = false): { destaque: string; resto: string } {
   if (vista.versaoNova === true) return { destaque: '', resto: TEXTO_DA_RECUSA.versao_nova }
+  // O barco: quantas partes já ficaram prontas, do que se vê. O que ninguém achou não entra na conta.
+  const barco = vista.barco
+  if (barco !== undefined) {
+    if (vista.resolvido) return { destaque: teste ? 'Resolvido no teste.' : 'Resolvido.', resto: ' O barco está na água.' }
+    const prontas = barco.obras.filter(({ por }) => por !== undefined).length
+    if (barco.obras.length === 0) return { destaque: '', resto: 'À primeira vista, está inteiro. Examinem o barco.' }
+    const total = barco.modo === 'reparar' ? barco.obras.length : barco.quantas
+    const nome = barco.modo === 'reparar' ? 'conserto' : 'melhoria'
+    return { destaque: `${prontas} de ${total}`, resto: total === 1 ? ` ${nome} ${nome === 'conserto' ? 'feito' : 'feita'}.` : ` ${nome}s ${nome === 'conserto' ? 'feitos' : 'feitas'}.` }
+  }
   // A Balança: quantas pesagens ainda há.
   const balanca = vista.balanca
   if (balanca !== undefined) {
@@ -196,6 +206,7 @@ export function textoDoErro(em: ErroNaTela, soma: number, pedido: number, aoErra
   if (em === 'tecla') return 'A tecla volta para cima: não era essa.'
   if (em === 'falsa') return 'Não era essa: as peças voltam para a bandeja.'
   if (em === 'pesagens') return 'Acabaram as pesagens: a conta recomeça.'
+  if (em === 'material') return 'Isto não serve para esta parte do barco.'
   if (em === 'puxadas') return `O painel dá um estalo seco: foram ${controle === 'botao' ? 'apertos' : controle === 'disjuntor' ? 'viradas' : 'puxadas'} demais.`
   if (em === 'queda') return 'A bolinha cai no buraco, e algo dispara lá dentro.'
   if (soma === 0) return 'Você tira a joia sem nada no lugar: o pedestal sobe de estalo.'

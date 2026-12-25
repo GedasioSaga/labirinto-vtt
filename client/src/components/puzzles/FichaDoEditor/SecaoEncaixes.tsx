@@ -18,6 +18,7 @@ import { NOME_DAS_ESTATUAS } from '../../../puzzles/estatuas/estatuas'
 import { NOME_DO_XADREZ } from '../../../puzzles/xadrez/xadrez'
 import { NOME_DOS_OLHARES, OLHARES_NO_EDITOR } from '../../../puzzles/olhares/olhares'
 import { BALANCA_NO_EDITOR, NOME_DA_BALANCA } from '../../../puzzles/balanca/balanca'
+import { BARCO_NO_EDITOR, NOME_DO_BARCO } from '../../../puzzles/barco/barco'
 import { comEncaixe, comMecanica, encaixeComPeca, encaixeComViraDoPar, encaixeDoJeito, encaixeDoTamanho, mecanicaDoEditor, type MecanicaDoEditor } from '../edicao'
 import { imagemDoItem, NOMES_DAS_PECAS_INTEIRAS, viraDoPar, type PecaDoEditor, type PecasDoEditor } from '../pecasDoEditor'
 import { Secao, SeletorDePeca, type PropsDaSecao, type UsarPeca } from './comum'
@@ -55,6 +56,7 @@ const MECANICAS: readonly { valor: MecanicaDoEditor; rotulo: string }[] = [
   { valor: 'xadrez', rotulo: NOME_DO_XADREZ },
   { valor: 'olhares', rotulo: NOME_DOS_OLHARES },
   { valor: 'balanca', rotulo: NOME_DA_BALANCA },
+  { valor: 'barco', rotulo: NOME_DO_BARCO },
 ]
 
 const JEITOS: readonly { valor: EncaixeDoPuzzle['jeito']; rotulo: string }[] = [
@@ -69,7 +71,7 @@ export function SecaoMecanica({ puzzle, mudar }: PropsDaSecao) {
     <Secao titulo="Mecânica">
       <CampoSeg
         nomeAcessivel="Mecânica do puzzle"
-        opcoes={MECANICAS.filter(({ valor }) => valor === mecanica || (valor === 'olhares' ? OLHARES_NO_EDITOR : valor === 'balanca' ? BALANCA_NO_EDITOR : true))}
+        opcoes={MECANICAS.filter(({ valor }) => valor === mecanica || (valor === 'olhares' ? OLHARES_NO_EDITOR : valor === 'balanca' ? BALANCA_NO_EDITOR : valor === 'barco' ? BARCO_NO_EDITOR : true))}
         valor={mecanica}
         forma="grade"
         onChange={(valor) => {
@@ -82,6 +84,8 @@ export function SecaoMecanica({ puzzle, mudar }: PropsDaSecao) {
         <p className="pze-nota">Interruptores com estado: um painel de lampiões a gás, cada um com a sua alavanca. Puxar uma alavanca acende ou apaga o lampião dela e os ligados a ela; o painel cede quando os lampiões ficam como o objetivo pede. A regra fica só com você, e puxar não castiga. Os encaixes ficam guardados para quando voltar ao Encaixe.</p>
       ) : mecanica === 'mistura' ? (
         <p className="pze-nota">Mistura de líquidos: jarras ou frascos numa bancada, com torneira e pia. O jogador despeja de um no outro até chegar à medida, à cor ou à receita certa e leva ao receptáculo. O alvo só se escolhe entre os que a bancada alcança, então sempre tem solução.</p>
+      ) : mecanica === 'barco' ? (
+        <p className="pze-nota">Barco no estaleiro: um barco visto de lado, com partes quebradas. Cada parte pede materiais que o grupo acha pelo mapa e traz na mochila; com tudo ali, vem um gesto curto, sem pressa (bater o prego, costurar a vela, dar o nó). O conserto aparece no desenho e fica guardado de um dia para o outro.</p>
       ) : mecanica === 'balanca' ? (
         <p className="pze-nota">Balança: dois pratos e uma alavanca. Ou o grupo acha a peça falsa em poucas pesagens, ou acha os pesos que igualam a carga. Todo mundo mexe ao mesmo tempo, e as pesagens ficam escritas ao lado. Apontar a errada, ou gastar as pesagens sem igualar, castiga.</p>
       ) : mecanica === 'olhares' ? (
