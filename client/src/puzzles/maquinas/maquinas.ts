@@ -44,6 +44,8 @@ export interface ParteDaMaquina {
 
 /** O que cai sem parar depois de resolver, atrás do vão: a água da comporta, a farinha do moinho. */
 export interface QuedaDaMaquina {
+  /** Um fio solto no ar: as beiras e o pé se desfazem, em vez de acabar num corte reto. */
+  desfaz?: true
   /** O nome da imagem na pasta do modelo: riscos que emendam em cima e embaixo. */
   id: string
   vao: VaoDaMaquina

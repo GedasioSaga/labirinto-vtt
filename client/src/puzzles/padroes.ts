@@ -277,7 +277,7 @@ export const PADROES_DOS_MODELOS: Readonly<Record<ModeloDoPuzzle, Readonly<Padra
     encaixes: [
       { x: 74.7, y: 42.5, t: 9.4, forma: 'redondo', peca: 'maq-manipulo' },
       { x: 84.7, y: 57.5, t: 9.4, forma: 'quadrado', peca: 'maq-botao-subir' },
-      { x: 74.7, y: 72.0, t: 9.4, forma: 'redondo', peca: 'mec-engrenagem-dupla' },
+      { x: 74.7, y: 70.6, t: 9.4, forma: 'redondo', peca: 'mec-engrenagem-dupla' },
     ],
     controle: { x: 50, y: 50, s: 1 },
     modoDoDesfecho: 'cena',

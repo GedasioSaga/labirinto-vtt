@@ -116,7 +116,7 @@ function Queda({ modelo, queda }: { modelo: ModeloDeMaquina; queda: QuedaDaMaqui
     ...(voltas === undefined ? undefined : { '--qmq-queda-voltas': `${voltas}` }),
   }
   return (
-    <span className="qmq-vao qmq-agua" style={{ left: emX(x), top: emY(y), width: emX(largura), height: emY(altura), ...ritmo }}>
+    <span className={queda.desfaz === true ? 'qmq-vao qmq-agua qmq-agua--desfaz' : 'qmq-vao qmq-agua'} style={{ left: emX(x), top: emY(y), width: emX(largura), height: emY(altura), ...ritmo }}>
       <span className="qmq-agua__queda" style={{ backgroundImage: `url(${src})` }} />
     </span>
   )

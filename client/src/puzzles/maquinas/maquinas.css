@@ -211,6 +211,11 @@
   opacity: 0;
 }
 
+.qmq-agua--desfaz {
+  mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 56%, transparent), linear-gradient(to right, transparent, #000 20%, #000 80%, transparent);
+  mask-composite: intersect;
+}
+
 .qpz.is-resolvido .qmq-agua {
   opacity: 1;
 }

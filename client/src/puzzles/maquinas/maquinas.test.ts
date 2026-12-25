@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { novoDesafio } from '../../lib/desafios'
 import { createEmptyMap } from '../../lib/mapFactory'
@@ -10,6 +9,11 @@ import { MODELOS_DE_MAQUINA } from '../tipos'
 import { imagensDoVisual, urlDaMaquina, urlDaMiniatura } from './imagens'
 import { fimDoMovimentoMs, medidaDaParte, VISUAL_DA_MAQUINA } from './maquinas'
 import { minigameDoLugar } from './sugestao'
+
+// O projeto não tem `@types/node`: só o que este teste usa. O caminho parte de `client/`, de onde o vitest roda.
+declare module 'node:fs' {
+  export function readFileSync(caminho: string, codificacao: 'utf8'): string
+}
 
 /** O teto do pedido de 24/12/2026: a máquina responde e o cartão chega em até 2,5 s. */
 const TETO_DO_MOVIMENTO_MS = 2500
@@ -34,7 +38,7 @@ describe('com o movimento reduzido', () => {
   /** Quanto a regra pesa na disputa do CSS: classe, atributo e pseudoclasse valem um cada. */
   const peso = (seletor: string): number => (seletor.match(/[.[]|:/g) ?? []).length
   const regras = (texto: string, valor: string): string[] => Array.from(texto.matchAll(/([^{}]+){([^{}]*)}/g)).filter(([, , corpo]) => new RegExp(`animation: ${valor}`).test(corpo)).flatMap(([, seletores]) => seletores.replace(/\/\*[^]*?\*\//g, '').split(',').map((s) => s.trim()))
-  const [comum, reduzido] = readFileSync(resolve(__dirname, 'maquinas.css'), 'utf8').split('@media (prefers-reduced-motion: reduce) {')
+  const [comum, reduzido] = readFileSync('src/puzzles/maquinas/maquinas.css', 'utf8').split('@media (prefers-reduced-motion: reduce) {')
 
   it('nada anda: a regra que para cada peça pesa tanto quanto a que a move', () => {
     const paradas = regras(reduzido, 'none')
