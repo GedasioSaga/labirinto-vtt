@@ -1,15 +1,18 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
-import { classes, movimentoReduzido } from '../../lib/primitivosDaTela'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
+import { classes } from '../../lib/primitivosDaTela'
+import { ondeEntraNaMao, postosDaMao } from './arrumarAMaoDoBuraco'
 import { CartaFrancesa, nomeDaCartaFrancesa } from './cartaFrancesa'
-import { EASE_OUT } from './comum'
-import { postosDoLeque } from './leque'
 import type { TravaDoClique } from './travaDoClique'
 
 /**
- * A mão do Buraco: uma fileira só, que se aperta conforme as cartas chegam (o lixo cheio passa de 30) sem esconder o
- * canto com o número e o naipe. O clique marca e desmarca; o arrasto leva as marcadas (ou só a que se pegou) até um
+ * A mão do Buraco: uma fileira que se aperta conforme as cartas chegam (o lixo cheio passa de 30) e vira duas antes de
+ * esconder o canto com o número e o naipe. O clique marca e desmarca; o arrasto leva as marcadas (ou só a que se pegou) até um
  * jogo, o lixo ou outro ponto da própria mão. As cartas seguem o ponteiro direto no elemento, e quem redesenha é só o
  * alvo que acende. Setas andam, Enter ou espaço marcam, Esc desmarca.
+ *
+ * O clique vale para a carta que se vê: o alvo é o corpo dela, que sobe quando marcada, e não a caixa do botão, que
+ * fica embaixo, invisível, por cima da vizinha. A que acabou de ser clicada segura o ponteiro parado (`tocada`), para o
+ * segundo clique no mesmo lugar desmarcar a mesma carta.
  */
 
 const LIMIAR_DO_ARRASTO_PX = 6
@@ -19,7 +22,15 @@ const LARGURA_PADRAO = 1000
 export const LARGURA_DA_CARTA_DO_BURACO = 78
 /** Entre as cartas levadas juntas aparece o canto de cada uma. */
 const PASSO_DAS_LEVADAS = 24
-const VOLTA_MS = 180
+/** `onde` = o transform em que cada uma parou; `ate` = o tamanho da mão quando todas tiverem saído. */
+interface NoAr {
+  onde: ReadonlyMap<string, string>
+  ate: number
+}
+
+/** Quanto a carta largada num jogo espera, no ar, a resposta do host; sem ela, volta para a mão. */
+const ESPERA_NO_AR_MS = 1500
+const NINGUEM_NO_AR: NoAr = { onde: new Map(), ate: 0 }
 
 /** Onde se pode largar: o `data-alvo` do elemento debaixo do ponteiro. */
 export type Alvo = string
@@ -65,6 +76,9 @@ export function MaoDoBuraco({ mao, marcadas, novas, minhaVez, caixa, cartas, tra
   const [largura, setLargura] = useState(LARGURA_PADRAO)
   const [focada, setFocada] = useState<string | null>(null)
   const arrasto = useRef<Arrasto | null>(null)
+  const [tocada, setTocada] = useState<{ carta: string; x: number; y: number } | null>(null)
+  /** As que foram aceitas e ainda não saíram da mão: ficam onde o ponteiro as largou. */
+  const [noAr, setNoAr] = useState(NINGUEM_NO_AR)
   const alvoDeAgora = useRef<Alvo | null>(null)
   const acabouDeArrastar = useRef(false)
 
@@ -78,7 +92,15 @@ export function MaoDoBuraco({ mao, marcadas, novas, minhaVez, caixa, cartas, tra
     return () => olho.disconnect()
   }, [caixa])
 
-  const postos = postosDoLeque(mao.length, largura, LARGURA_DA_CARTA_DO_BURACO)
+  useEffect(() => {
+    if (noAr === NINGUEM_NO_AR) return
+    const volta = window.setTimeout(() => setNoAr(NINGUEM_NO_AR), ESPERA_NO_AR_MS)
+    return () => window.clearTimeout(volta)
+  }, [noAr])
+
+  // De duas cartas iguais, sai a que o motor escolher: a outra volta assim que a conta fecha.
+  const paradas = mao.length > noAr.ate ? noAr.onde : NINGUEM_NO_AR.onde
+  const postos = postosDaMao(mao.length, largura, LARGURA_DA_CARTA_DO_BURACO)
   const noPosto = (i: number): string => {
     const p = postos[i]
     return p === undefined ? '' : `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${p.giro.toFixed(2)}deg)`
@@ -86,7 +108,7 @@ export function MaoDoBuraco({ mao, marcadas, novas, minhaVez, caixa, cartas, tra
   const comTab = focada !== null && mao.includes(focada) ? focada : mao[0]
 
   const pegar = (ev: PointerEvent<HTMLButtonElement>, carta: string): void => {
-    if (ev.button !== 0 || arrasto.current !== null) return
+    if (ev.button !== 0 || arrasto.current !== null || paradas.has(carta)) return
     acabouDeArrastar.current = false
     // Já no apertar: num puxão rápido, o primeiro movimento cai fora da carta e ela ficaria para trás.
     ev.currentTarget.setPointerCapture(ev.pointerId)
@@ -101,6 +123,7 @@ export function MaoDoBuraco({ mao, marcadas, novas, minhaVez, caixa, cartas, tra
   }
 
   const mover = (ev: PointerEvent<HTMLButtonElement>): void => {
+    if (tocada !== null && Math.hypot(ev.clientX - tocada.x, ev.clientY - tocada.y) >= LIMIAR_DO_ARRASTO_PX) setTocada(null)
     const a = arrasto.current
     if (a === null || a.ponteiro !== ev.pointerId) return
     const [dx, dy] = [ev.clientX - a.x, ev.clientY - a.y]
@@ -108,30 +131,27 @@ export function MaoDoBuraco({ mao, marcadas, novas, minhaVez, caixa, cartas, tra
       if (Math.hypot(dx, dy) < LIMIAR_DO_ARRASTO_PX) return
       a.andou = true
     }
-    const eixo = postos[mao.indexOf(a.carta)]?.x ?? 0
+    // Do posto e no giro da que foi pega: ela não sai de debaixo do ponteiro quando o arrasto começa.
+    const posto = postos[mao.indexOf(a.carta)] ?? { x: 0, y: 0, giro: 0 }
     const daPega = a.levadas.indexOf(a.carta)
     a.levadas.forEach((carta, k) => {
       const el = cartas.current.get(carta)
       if (el === undefined) return
       el.classList.add('un-carta--na-mao')
       el.style.zIndex = `${50 + k}`
-      el.style.transform = `translate(${eixo + dx + (k - daPega) * PASSO_DAS_LEVADAS}px, ${dy}px)`
+      el.style.transform = `translate(${posto.x + dx + (k - daPega) * PASSO_DAS_LEVADAS}px, ${posto.y + dy}px) rotate(${posto.giro}deg)`
     })
     mudarOAlvo(alvoEm(ev.clientX, ev.clientY), a.levadas)
   }
 
-  /** As que não ficaram na mesa deslizam de volta ao posto. */
-  const devolver = (levadas: readonly string[], de: ReadonlyMap<string, DOMRect>): void => {
+  /** As que não ficaram na mesa deslizam de volta ao posto (a transição de `.un-carta`, que o arrasto desliga). */
+  const devolver = (levadas: readonly string[]): void => {
     for (const carta of levadas) {
       const el = cartas.current.get(carta)
       if (el === undefined) continue
       el.classList.remove('un-carta--na-mao')
       el.style.zIndex = ''
       el.style.transform = noPosto(mao.indexOf(carta))
-      const estava = de.get(carta)
-      if (estava === undefined || movimentoReduzido() || typeof el.animate !== 'function') continue
-      const fica = el.getBoundingClientRect()
-      el.animate([{ transform: `translate(${estava.x - fica.x}px, ${estava.y - fica.y}px) ${el.style.transform}` }, { transform: el.style.transform }], { duration: VOLTA_MS, easing: EASE_OUT })
     }
   }
 
@@ -147,15 +167,14 @@ export function MaoDoBuraco({ mao, marcadas, novas, minhaVez, caixa, cartas, tra
     }))
     const alvo = valendo ? alvoEm(ev.clientX, ev.clientY) : null
     mudarOAlvo(null, a.levadas)
-    devolver(a.levadas, de)
-    if (alvo === null) return
-    if (alvo !== 'mao') {
-      onLargar(alvo, a.levadas, de)
+    if (alvo !== null && alvo !== 'mao' && onLargar(alvo, a.levadas, de)) {
+      setNoAr({ onde: new Map(a.levadas.map((c) => [c, cartas.current.get(c)?.style.transform ?? ''])), ate: mao.length - a.levadas.length })
       return
     }
-    const x = ev.clientX - (caixa.current?.getBoundingClientRect().left ?? 0)
-    const onde = postos.findIndex((p) => x < p.x + LARGURA_DA_CARTA_DO_BURACO / 3)
-    onMover(a.levadas, onde === -1 ? mao.length : onde)
+    devolver(a.levadas)
+    if (alvo !== 'mao') return
+    const daMao = caixa.current?.getBoundingClientRect()
+    onMover(a.levadas, ondeEntraNaMao(postos, ev.clientX - (daMao?.left ?? 0), ev.clientY - (daMao?.top ?? 0), LARGURA_DA_CARTA_DO_BURACO))
   }
 
   const teclar = (ev: KeyboardEvent<HTMLButtonElement>, i: number): void => {
@@ -182,8 +201,8 @@ export function MaoDoBuraco({ mao, marcadas, novas, minhaVez, caixa, cartas, tra
             if (el === null) cartas.current.delete(carta)
             else cartas.current.set(carta, el)
           }}
-          className={classes('un-carta', marcadas.has(carta) && 'bu-carta--marcada', novas.has(carta) && 'bu-carta--nova')}
-          style={{ transform: noPosto(i) }}
+          className={classes('un-carta', paradas.has(carta) && 'un-carta--na-mao', marcadas.has(carta) && 'bu-carta--marcada', tocada?.carta === carta && 'bu-carta--tocada', novas.has(carta) && 'bu-carta--nova')}
+          style={{ transform: paradas.get(carta) ?? noPosto(i), zIndex: paradas.has(carta) ? 50 : undefined }}
           data-carta={carta}
           aria-label={nomeDaCartaFrancesa(carta)}
           aria-pressed={marcadas.has(carta)}
@@ -192,6 +211,7 @@ export function MaoDoBuraco({ mao, marcadas, novas, minhaVez, caixa, cartas, tra
           onKeyDown={(ev) => teclar(ev, i)}
           onPointerDown={(ev) => pegar(ev, carta)}
           onPointerMove={mover}
+          onPointerLeave={() => setTocada(null)}
           onPointerUp={(ev) => largar(ev, true)}
           onPointerCancel={(ev) => largar(ev, false)}
           onClick={(ev) => {
@@ -199,7 +219,10 @@ export function MaoDoBuraco({ mao, marcadas, novas, minhaVez, caixa, cartas, tra
               acabouDeArrastar.current = false
               return
             }
-            if (trava.livre(ev.detail)) onMarcar(carta)
+            if (!trava.livre(ev.detail)) return
+            // O teclado manda 0: sem ponteiro, nada a segurar.
+            setTocada(ev.detail === 0 ? null : { carta, x: ev.clientX, y: ev.clientY })
+            onMarcar(carta)
           }}
         >
           <span className="un-carta-corpo">

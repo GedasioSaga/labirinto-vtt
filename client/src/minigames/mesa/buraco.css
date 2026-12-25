@@ -507,8 +507,29 @@
   min-width: 116px;
 }
 
+/*
+ * O alvo é a carta que se vê. A caixa do botão não sobe com a carta marcada, e a parte de baixo dela, já invisível,
+ * roubava o clique da vizinha da esquerda; os cantos arredondados, também.
+ */
 .bu-mao .un-carta {
   cursor: grab;
+  pointer-events: none;
+}
+
+.bu-mao .un-carta-corpo {
+  pointer-events: auto;
+}
+
+.bu-mao .un-carta-corpo > * {
+  pointer-events: none;
+}
+
+/* O que a carta anda debaixo do ponteiro continua sendo dela: sem isto ela treme na beira, ou o segundo clique cai na vizinha. */
+.bu-mao .un-carta-corpo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 
 .bu-carta--marcada > .un-carta-corpo {
@@ -528,6 +549,9 @@
   .bu-mao .un-carta:hover > .un-carta-corpo {
     transform: translateY(-6px);
   }
+  .bu-mao .un-carta:hover > .un-carta-corpo::before {
+    bottom: -6px;
+  }
   .bu-mao .bu-carta--marcada:hover > .un-carta-corpo {
     transform: translateY(-20px);
   }
@@ -537,6 +561,11 @@
   .bu-jogo--aceso:hover::before {
     background: rgba(243, 186, 102, 0.16);
   }
+}
+
+/* A que acabou de ser clicada segura o ponteiro parado até onde ela subiu (vale mais que o `:hover` de cima). */
+.bu-mao .un-carta.bu-carta--tocada > .un-carta-corpo::before {
+  bottom: -20px;
 }
 
 /* ---------------------------------------------------------------- as contas da mão */
@@ -630,6 +659,11 @@
   }
   .bu-mesa .un-mao {
     height: 94px;
+  }
+  /* Seis cartas em pé cabem na coluna, mesmo com o aviso de quem caiu por cima da mesa. */
+  .bu-lado {
+    gap: 2px;
+    padding-block: 4px 2px;
   }
   /* A frase da vez cabe em duas linhas: os botões cedem a folga deles. */
   .bu-barra {

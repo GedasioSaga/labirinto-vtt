@@ -2,12 +2,43 @@ import { caraDe, type Carta } from '../../lib/jogosDeMesa/cartas'
 import { lerCartaFrancesa, NAIPES, VALORES } from '../../lib/jogosDeMesa/frances'
 import { fazPapelDeOutra, passosParaBaixar, type PassoDeBaixar } from '../../lib/jogosDeMesa/jogosDoBuraco'
 import type { LanceBuraco } from '../../lib/jogosDeMesa/buraco'
+import { postosDoLeque, type PostoNoLeque } from './leque'
 
 /**
  * A mão do Buraco, como conta pura: as ordens (por naipe, por sequência ou a de quem joga), o que as cartas marcadas
  * podem fazer e os lances que levam até lá. O host só aceita lance pequeno, então baixar cinco cartas vira três lances
  * em fila, cada um achado na lista que veio com o estado da hora.
  */
+
+export interface PostoNaMao extends PostoNoLeque {
+  fileira: 0 | 1
+}
+
+/** Menos que isto à vista e o número da carta se perde debaixo da vizinha. */
+const CANTO_MINIMO_PX = 22
+/** O que a fileira de trás mostra: o número e o naipe. */
+const DEGRAU_DA_FILEIRA_PX = 40
+/** Duas fileiras quase retas: com o arco inteiro, a da frente taparia o canto das pontas da de trás. */
+const ARCO_DAS_FILEIRAS = 0.3
+
+/** Uma fileira enquanto o canto de cada carta aparece; na mesa estreita com a mão cheia, duas. */
+export function postosDaMao(cartas: number, largura: number, larguraDaCarta: number): PostoNaMao[] {
+  const uma = postosDoLeque(cartas, largura, larguraDaCarta)
+  const [primeira, segunda] = uma
+  if (primeira === undefined || segunda === undefined || segunda.x - primeira.x >= CANTO_MINIMO_PX) return uma.map((p) => ({ ...p, fileira: 0 }))
+  const fileira = (quantas: number, qual: 0 | 1): PostoNaMao[] =>
+    postosDoLeque(quantas, largura, larguraDaCarta).map((p) => ({ x: p.x, y: p.y * ARCO_DAS_FILEIRAS + qual * DEGRAU_DA_FILEIRA_PX, giro: p.giro * ARCO_DAS_FILEIRAS, fileira: qual }))
+  const atras = Math.ceil(cartas / 2)
+  return [...fileira(atras, 0), ...fileira(cartas - atras, 1)]
+}
+
+/** Antes de qual carta da mão entra o que foi largado no ponto (`x`, `y`) dela. */
+export function ondeEntraNaMao(postos: readonly PostoNaMao[], x: number, y: number, larguraDaCarta: number): number {
+  const qual = postos.some((p) => p.fileira === 1) && y >= DEGRAU_DA_FILEIRA_PX ? 1 : 0
+  const onde = postos.findIndex((p) => p.fileira === qual && x < p.x + larguraDaCarta / 3)
+  if (onde >= 0) return onde
+  return postos.filter((p) => p.fileira <= qual).length
+}
 
 export type OrdemDaMao = 'naipe' | 'sequencia' | 'minha'
 
