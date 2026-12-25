@@ -7,6 +7,7 @@ import { corDosIngredientes, misturarCores } from '../cor'
 import type { AjustesDaMistura } from '../grupo'
 import { CATEGORIA_DA_ALQUIMIA } from '../itens'
 import { descreverEfeito, enfraquecer, receitaDe, type QualidadeDoFrasco } from '../preparo'
+import { RECEITAS, type ReceitaDaAlquimia } from '../tabela'
 import { estaLigado, numeroDe } from './ajustes'
 import { ordemDe, porDentroDe, saoOpostas, seEstranham, type FaceClara, type PlantaPorDentro } from './porDentro'
 
@@ -51,6 +52,9 @@ const CD_DO_REFORCO = 2
 const CD_DO_QUE_NAO_TINHA = 14
 
 const EM_QUEM_BEBE = { custos: [], limite: {}, alvo: { quem: 'aliados', forma: { tipo: 'um' }, alcance: 1 }, teste: { tipo: 'naoErra' } } as const satisfies Partial<MecanicaV2>
+
+/** O mestre desligou tudo o que ele fazia. */
+const NADA_A_VISTA: Efeito = { tipo: 'aMao', texto: 'Nada acontece à vista: o mestre decide.' }
 
 const redondo = (n: number): number => Math.max(5, Math.round(n / 5) * 5)
 const escrito = (partes: readonly string[]): string => (partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`)
@@ -123,6 +127,21 @@ function facesClaras(panela: NaPanela): Efeito[] {
   ]
 }
 
+/**
+ * O que a receita do dono faz, com os números e as chaves do mestre: das faces das plantas, fica só o que ela promete. O Lírio Amarelo
+ * também cura um pouco, e o Antídoto do dono não: essa cura só entra quando o mestre muda o número dela.
+ */
+function comoNaReceita({ mecanica }: ReceitaDaAlquimia, panela: NaPanela): Efeito[] {
+  const tirados = new Set(mecanica.efeitos.flatMap((efeito) => (efeito.tipo === 'tirarSelos' && typeof efeito.quais === 'object' ? efeito.quais.nomes : [])))
+  const cura = mecanica.efeitos.some(({ tipo }) => tipo === 'cura') || panela.agem.some(({ id }) => panela.ajustes?.numeros?.[`${id}.hp`] !== undefined)
+  return facesClaras(panela).flatMap((efeito): Efeito[] => {
+    if (efeito.tipo === 'cura') return cura ? [efeito] : []
+    if (efeito.tipo !== 'tirarSelos' || typeof efeito.quais !== 'object') return [efeito]
+    const nomes = efeito.quais.nomes.filter((nome) => tirados.has(nome))
+    return nomes.length === 0 ? [] : [{ ...efeito, quais: { nomes } }]
+  })
+}
+
 /** Cabem quatro condições num frasco: uma de cada planta por vez, na ordem delas. */
 function revezadas(listas: readonly (readonly string[])[]): string[] {
   const maior = Math.max(0, ...listas.map((lista) => lista.length))
@@ -142,7 +161,7 @@ function mecanicaQueDerruba(panela: NaPanela, manias: readonly Efeito[]): Mecani
       ? { quem: 'todos', forma: { tipo: 'raio', casas: numeroDe(ajustes, 'regra.gas'), centro: 'ponto' }, alcance: numeroDe(ajustes, 'regra.alcance') }
       : { quem: 'inimigos', forma: { tipo: 'um' }, alcance: numeroDe(ajustes, 'regra.alcance') },
     teste: cd === 0 ? { tipo: 'naoErra' } : { tipo: 'resistencia', alvo: { atributo: comTeste.atributo }, cd: { fixo: cd }, sePassar: 'nada' },
-    efeitos: condicoes.length > 0 ? [...condicoes, ...manias] : [{ tipo: 'aMao', texto: 'Nada acontece à vista: o mestre decide.' }, ...manias],
+    efeitos: [...(condicoes.length > 0 ? condicoes : [NADA_A_VISTA]), ...manias],
   }
 }
 
@@ -216,9 +235,15 @@ export function misturar(mesa: readonly IngredienteNaMesa[], ajustes?: AjustesDa
     }
   }
 
-  // As duas poções com nome e número do dono saem como sempre foram, na mesma pilha da mochila.
+  const itemId = `alq_m_c_${semReforco.map(({ id }) => id).join('_')}${sufixo}`
+  // As duas poções com nome do dono. Sem mudança do mestre no que é delas, saem como sempre foram, na mesma pilha da mochila.
   const doDono = resto || erradas.length > 0 || forte ? null : receitaDe([...semReforco.map(({ id }) => id), ...(agua ? [AGUA] : [])])
-  if (doDono !== null) return { ...comum, pagina: paginaClara(semReforco), nome: doDono.nome, tipo: 'util', forma: doDono.forma, itemId: doDono.itemId, faz: descreverEfeito(doDono.mecanica), mecanica: doDono.mecanica }
+  if (doDono !== null) {
+    const efeitos = comoNaReceita(doDono, { agem: semReforco, torpor, manias: [], agua, forte, resto, ajustes })
+    const igual = JSON.stringify(efeitos) === JSON.stringify(doDono.mecanica.efeitos)
+    const mecanica = igual ? doDono.mecanica : { ...doDono.mecanica, efeitos: efeitos.length > 0 ? efeitos : [NADA_A_VISTA] }
+    return { ...comum, pagina: paginaClara(semReforco), nome: doDono.nome, tipo: 'util', forma: doDono.forma, itemId: igual ? doDono.itemId : itemId, faz: fraseDe(mecanica), mecanica }
+  }
 
   const [primeira] = semReforco
   // Regra 5: a mania é da primeira que fica de frente para quem deu o nome (ou para outra do trio).
@@ -230,16 +255,18 @@ export function misturar(mesa: readonly IngredienteNaMesa[], ajustes?: AjustesDa
   const mecanica: MecanicaV2 = {
     // Sem água o número diminui; a limpeza, que não tem número, demora: a pasta custa a descer.
     versao: 2, acao: agua || soNumero ? 'simples' : 'completa', ...EM_QUEM_BEBE,
-    efeitos: efeitos.length > 0 ? [...efeitos, ...manias] : [{ tipo: 'aMao', texto: 'Nada acontece à vista: o mestre decide.' }, ...manias],
+    efeitos: [...(efeitos.length > 0 ? efeitos : [NADA_A_VISTA]), ...manias],
   }
   return {
     ...comum, pagina: paginaClara(semReforco), nome: nomeComMarcas(nomeClaro(semReforco), forte, resto), tipo: manias.length > 0 ? 'estranho' : 'util', forma: FORMA_DA_FAMILIA[primeira.familia],
-    itemId: `alq_m_c_${semReforco.map(({ id }) => id).join('_')}${sufixo}`, faz: fraseDe(mecanica), mecanica,
+    itemId, faz: fraseDe(mecanica), mecanica,
   }
 }
 
 const paginaClara = (agem: readonly PlantaPorDentro[]): string => `c:${agem.map(({ id }) => id).join('.')}`
 const nomeComMarcas = (nome: string, forte: boolean, resto: boolean): string => `${nome}${forte ? ' (forte)' : ''}${resto ? ' com fumaça' : ''}`
+
+const nomeDaFraca = (nome: string): string => RECEITAS.find((receita) => receita.nome === nome)?.nomeDaFraca ?? `${nome} fraca`
 
 /** FNV-1a de 32 bits, em hexadecimal: o mesmo frasco dá sempre a mesma digital, em qualquer máquina. */
 function digitalDe(frasco: Omit<ItemDoCatalogo, 'id'>): string {
@@ -260,7 +287,7 @@ export function frascoDaMistura(resultado: ResultadoDaMistura, qualidade: Exclud
   const daMao = mecanica === null ? null : fraca ? enfraquecer(mecanica) : mecanica
   const pecas = daMao === null ? undefined : pecasGuardadas(daMao)
   const comId = (frasco: Omit<ItemDoCatalogo, 'id'>): ItemDoCatalogo => ({ ...frasco, id: `${resultado.itemId}${fraca ? '_fraca' : ''}_${digitalDe(frasco)}` })
-  const base = { imagem, categoria: CATEGORIA_DA_ALQUIMIA, preco: null, empilhavel: true, nome: `${resultado.nome}${fraca ? ' fraca' : ''}`, descricao: fazDoFrasco(resultado, qualidade) } as const
+  const base = { imagem, categoria: CATEGORIA_DA_ALQUIMIA, preco: null, empilhavel: true, nome: fraca ? nomeDaFraca(resultado.nome) : resultado.nome, descricao: fazDoFrasco(resultado, qualidade) } as const
   if (daMao === null || pecas === undefined) return comId({ ...base, tipo: 'outros', ...(luz === undefined ? {} : { luz }) })
   return comId({
     ...base, tipo: 'consumivel', uso: { acao: daMao.acao === 'completa' ? 'Ação Completa' : 'Ação Simples', alcance: { tipo: 'si' }, onde: { batalha: true, fora: !soNaBatalha(daMao) } },

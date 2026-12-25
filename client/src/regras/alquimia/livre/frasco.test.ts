@@ -55,3 +55,18 @@ it('mudar o número vale para os próximos: o frasco já feito fica como estava,
   const frascos = depois.filter(({ itemId }) => itemId?.startsWith('alq_m_') === true)
   expect(frascos.map(({ quantidade, descricao }) => [quantidade ?? 1, descricao?.match(/Cura (\d+)/)?.[1]])).toEqual([[2, '90'], [1, '500']])
 })
+
+it('as duas poções do dono seguem os números e as chaves do mestre, e sem mudança continuam as mesmas', () => {
+  const formula = (ajustes?: AjustesDaMistura) => misturar(mesaDe('vitalis', AGUA), ajustes)
+  const antidoto = (ajustes?: AjustesDaMistura) => misturar(mesaDe('purifica', 'amarelo'), ajustes)
+  // O que não é dela não a muda: a mesma pilha de quem usa só o modo Só receitas.
+  const deOutras: AjustesDaMistura = { numeros: { 'aquatica.hp': 500 }, desligados: ['rubra.clara'] }
+  for (const ajustes of [undefined, deOutras]) expect([formula(ajustes).itemId, antidoto(ajustes).itemId]).toEqual(['alq_formula_de_recuperacao', 'alq_antidoto'])
+  const comTrezentos = formula({ numeros: { 'vitalis.hp': 300 } })
+  expect(comTrezentos).toMatchObject({ nome: 'Fórmula de Recuperação', forma: 'Poção', tipo: 'util', faz: 'Cura 300 de vida.' })
+  expect(frascoDaMistura(comTrezentos, 'fraca', null)).toMatchObject({ nome: 'Fórmula de Recuperação fraca', descricao: 'Cura 150 de vida.' })
+  expect(formula({ desligados: ['vitalis.clara'] })).toMatchObject({ nome: 'Fórmula de Recuperação', faz: 'Nada acontece à vista: o mestre decide.' })
+  expect(antidoto({ desligados: ['amarelo.clara'] })).toMatchObject({ nome: 'Antídoto', faz: 'Nada acontece à vista: o mestre decide.' })
+  // O lírio que o mestre fez curar mais cura também aqui; o número de fábrica dele nunca entrou no Antídoto do dono.
+  expect(antidoto({ numeros: { 'amarelo.hp': 100 } }).faz).toMatch(/^Cura \d+ de vida e tira a condição Envenenado/)
+})
