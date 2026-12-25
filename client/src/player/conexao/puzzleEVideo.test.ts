@@ -4,7 +4,9 @@
  * jogador. Prende o estado e o que sai para o mestre, antes de saírem da closure.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { novoDesafio } from '../../lib/desafios'
 import { addToken, createEmptyMap } from '../../lib/mapFactory'
+import { vistaParaABoneco } from '../../net/puzzleNoHost'
 import { createPlayerConnection, type SocketLike, type PlayerConnectionOptions } from '../playerConnection'
 import type { AvisosDaBaixa } from '../baixarVideoDaCutscene'
 
@@ -86,6 +88,17 @@ describe('receberPuzzle (caracterização)', () => {
     expect(connection.getState().puzzleRecusado).toBeDefined()
     vi.advanceTimersByTime(1)
     expect(connection.getState().puzzleRecusado).toBeUndefined()
+  })
+
+  it('o cartão do fim recebe também o material que voltou para a mochila', () => {
+    const { connection, socket } = jogando()
+    const desafio = novoDesafio('d1', 'puzzle', { tipo: 'ponto', x: 75, y: 75 })
+    const { minigame } = desafio
+    if (minigame.jogo !== 'puzzle') throw new Error('esperava o puzzle')
+    socket.receive({ type: 'puzzle.vista', desafioId: 'd1', vista: vistaParaABoneco({ ...desafio, minigame }, mapa.tokens[0], [], () => null) })
+    const fim = { por: 'Diego', modo: 'texto', texto: 'Pronto.', premio: { itens: [], moedas: 0, documentos: [] }, abriuPorta: false, voltou: [{ nome: 'Tábua', quantidade: 6 }] }
+    socket.receive({ type: 'puzzle.resolvido', desafioId: 'd1', ...fim })
+    expect(connection.getState().puzzle?.resolvido).toEqual(fim)
   })
 })
 

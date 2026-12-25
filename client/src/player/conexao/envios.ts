@@ -122,8 +122,8 @@ export function criarEnvios(ctx: ContextoDosEnvios) {
       case 'puzzle.resolvido': {
         // Já com o cartão deste desfecho: é o mestre repetindo na volta de uma queda.
         if (desteAberto === undefined || (desteAberto.resolvido !== null && desteAberto.vista.resolvido)) return
-        const { por, modo, texto, premio, abriuPorta } = msg
-        ctx.setState({ puzzle: { ...desteAberto, resolvido: { por, modo, texto, premio, abriuPorta } } })
+        const { type: _tipo, desafioId: _desafio, ...resolvido } = msg
+        ctx.setState({ puzzle: { ...desteAberto, resolvido } })
         return
       }
       case 'puzzle.fechado':
