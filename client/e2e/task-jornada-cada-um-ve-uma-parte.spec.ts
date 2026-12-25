@@ -152,8 +152,10 @@ test('o mestre monta a Dupla no editor, a Ana e a Bia veem partes diferentes e a
   expect(daAna.placa.every((p) => p.cor === null && p.marcas > 0), 'a Ana vê as marcas da placa e nunca a cor').toBe(true)
   expect(daBia.teclas.every((t) => t.cor === null && t.marcas > 0), 'a Bia vê as marcas das teclas e nunca a cor').toBe(true)
   expect(daBia.placa.every((p) => p.cor !== null && p.marcas === 0), 'a Bia vê a cor da placa e nunca as marcas').toBe(true)
-  await expect(ana.locator('.qpz-ol__visor').nth(1)).toContainText('Bia')
-  await expect(bia.locator('.qpz-ol__visor').nth(0)).toContainText('Ana')
+  await expect(ana.locator('.qpz-ol__visor').nth(1), 'o nome é o da ficha').toContainText('Nora')
+  await expect(bia.locator('.qpz-ol__visor').nth(0)).toContainText('Lara')
+  // O mestre sai da página deste puzzle para a lista, onde fica o "Ao vivo".
+  await livro.getByRole('button', { name: 'Voltar para Jogos' }).click()
   await expect(mestre.locator('.mg-olhares'), 'o mestre lê quem está com cada parte').toContainText('Ana')
   await foto(ana, 'ana-1-aberto')
   await foto(bia, 'bia-1-aberto')
@@ -169,7 +171,7 @@ test('o mestre monta a Dupla no editor, a Ana e a Bia veem partes diferentes e a
     await ana.waitForTimeout(1200)
   })
   expect((await ler(ana)).teclas.map((t) => t.cor).join(), 'o erro deveria trocar as cores de tecla').not.toBe(daAna.teclas.map((t) => t.cor).join())
-  await expect(bia.locator(`.qpz-ol__tecla[data-tecla="${chute}"] .qpz-ol__quem`), 'a Bia deveria ler quem apertou').toHaveText('Ana')
+  await expect(bia.locator(`.qpz-ol__tecla[data-tecla="${chute}"] .qpz-ol__quem`), 'a Bia deveria ler quem apertou').toHaveText('Lara')
   await foto(bia, 'bia-2-erro-da-ana')
 
   // ---------------------------------------------------------------- a conversa, uma tecla em cada tela
@@ -202,7 +204,7 @@ test('o mestre monta a Dupla no editor, a Ana e a Bia veem partes diferentes e a
     await expect(page.locator('.tpz .tpz-cartao'), 'o cartão deveria chegar depois da porta').toBeVisible({ timeout: ESPERA })
   }
   await foto(ana, 'ana-4-resolvido')
-  await expect(mestre.getByText(/(Ana|Bia) resolveu/).first(), 'o mestre deveria ler quem resolveu').toBeVisible({ timeout: ESPERA })
+  await expect(mestre.getByText(/(Ana|Bia|Lara|Nora) resolveu/).first(), 'o mestre deveria ler quem resolveu').toBeVisible({ timeout: ESPERA })
   if (!MEDIR || doFim === null) return
   for (const [nome, medida] of [['erro', doErro], ['fim', doFim]] as const) {
     expect(medida.longtaskMaxMs, `${nome}: tarefa longa`).toBeLessThan(TAREFA_LONGA_MS)

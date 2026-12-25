@@ -32,6 +32,7 @@ import { EditorDoPuzzleNaTela } from '../puzzles/EditorDoPuzzle'
 import { MeusPuzzles, textoDaCopia } from '../puzzles/MeusPuzzles'
 import { contagemDoPuzzle } from '../../puzzles/motor'
 import { NOME_DO_SIMBOLO, nomeDoPedaco, olharesDoPuzzle, olharesNoProgresso, solucaoDosOlhares } from '../../puzzles/olhares/olhares'
+import { balancaDoPuzzle, balancaNoProgresso, solucaoDaBalanca, textoDasPesagens } from '../../puzzles/balanca/balanca'
 import { useMeusPuzzlesStore } from '../../stores/meusPuzzlesStore'
 import { CartasNoLivro } from '../cartas/CartasNoLivro'
 import './paginas.css'
@@ -231,12 +232,29 @@ function textoDeQuemEstaDentro(dentro: readonly string[], desafio: Desafio | und
   return conta.total === 0 ? quem : `${quem} · ${conta.postos} de ${conta.total}`
 }
 
-/** CADA UM VÊ UMA PARTE: quem está com qual pedaço, e a sequência que vale agora. Só o mestre lê isto. */
+/** CADA UM VÊ UMA PARTE: quem está com qual pedaço, e a sequência que vale agora. Na Balança, a resposta. Só o mestre lê isto. */
 function QuemVeOQue({ sessao, desafio }: { sessao: SessaoAoVivo; desafio: Desafio | undefined }) {
   if (desafio === undefined || desafio.minigame.jogo !== 'puzzle') return null
   const olhares = olharesDoPuzzle(desafio.minigame.puzzle)
-  if (olhares === null) return null
   const progresso = desafio.progressoDoPuzzle
+  const balanca = balancaDoPuzzle(desafio.minigame.puzzle)
+  if (balanca !== null && progresso?.resolvido == null) {
+    // A BALANÇA: a resposta que vale agora (a falsa muda quando alguém erra) e quantas pesagens já foram.
+    const { trocas, feitas } = balancaNoProgresso(progresso ?? {}, balanca)
+    return (
+      <dl className="mg-olhares">
+        <div>
+          <dt>Resposta de agora</dt>
+          <dd>{solucaoDaBalanca(balanca, trocas)}</dd>
+        </div>
+        <div>
+          <dt>Já pesaram</dt>
+          <dd>{balanca.limite === 0 ? textoDasPesagens(feitas) : `${feitas} de ${textoDasPesagens(balanca.limite)}`}</dd>
+        </div>
+      </dl>
+    )
+  }
+  if (olhares === null) return null
   const partes = Array.from({ length: olhares.pedacos }, (_, pedaco) => {
     const nomes = (sessao.dentro ?? []).filter((_nome, i) => sessao.pedacos?.[i] === pedaco)
     return { nome: nomeDoPedaco(olhares.pedacos, pedaco), quem: nomes.length === 0 ? 'ninguém' : nomes.join(', ') }

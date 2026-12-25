@@ -6,6 +6,7 @@
 import { ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
 import { comoAcionarNoComeco } from '../../puzzles/interruptores/interruptores'
 import { comoFalar } from '../../puzzles/olhares/olhares'
+import { textoDasPesagens } from '../../puzzles/balanca/balanca'
 import { TEXTO_DO_CASTIGO_PADRAO } from '../../puzzles/padroes'
 import { TEXTO_DA_RECUSA } from '../../puzzles/tipos'
 import type { AoErrarNaMistura, ControleDosInterruptores, VistaDoPuzzle } from '../../puzzles/tipos'
@@ -40,8 +41,17 @@ export const ENCAIXE_VAZIO = 'Encaixe vazio. Escolha uma peça primeiro.'
 export const BANDEJA_VAZIA = 'Bandeja vazia. Ponha pedras de peso marcado.'
 
 /** "2 de 3 no lugar"; o destaque vai em negrito, como no v2 (`rotuloEstado`, também o da combinação). */
-export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez' | 'olhares'> & Partial<Pick<VistaDoPuzzle, 'encaixes'>>, teste = false): { destaque: string; resto: string } {
+export function estadoDoPuzzle(vista: Pick<VistaDoPuzzle, 'versaoNova' | 'resolvido' | 'contagem' | 'troca' | 'combinacao' | 'giratorias' | 'interruptores' | 'cooperacao' | 'mistura' | 'camadas' | 'deslizantes' | 'sombra' | 'bolinha' | 'espelhos' | 'fios' | 'caixaDeMusica' | 'estatuas' | 'xadrez' | 'olhares' | 'balanca'> & Partial<Pick<VistaDoPuzzle, 'encaixes'>>, teste = false): { destaque: string; resto: string } {
   if (vista.versaoNova === true) return { destaque: '', resto: TEXTO_DA_RECUSA.versao_nova }
+  // A Balança: quantas pesagens ainda há.
+  const balanca = vista.balanca
+  if (balanca !== undefined) {
+    if (vista.resolvido) return { destaque: teste ? 'Resolvido no teste.' : 'Resolvido.', resto: balanca.modo === 'falsa' ? ' Era essa.' : ' Os pratos igualaram.' }
+    if (balanca.limite === 0) return { destaque: textoDasPesagens(balanca.feitas), resto: balanca.feitas === 1 ? ' feita.' : ' feitas.' }
+    const faltam = Math.max(0, balanca.limite - balanca.feitas)
+    if (faltam === 0) return { destaque: 'Sem pesagens.', resto: balanca.modo === 'falsa' ? ' Agora é dizer qual é.' : '' }
+    return { destaque: textoDasPesagens(faltam), resto: ' ainda.' }
+  }
   // O Cada um vê uma parte: quantas etapas já acenderam, e o que esta pessoa vê.
   const painel = vista.olhares
   if (painel !== undefined) {
@@ -188,6 +198,8 @@ export function textoDoErro(em: ErroNaTela, soma: number, pedido: number, aoErra
   if (em === 'empurroes') return 'Um estrondo de pedra na sala: foram empurrões demais.'
   if (em === 'lances') return 'Um estalo seco embaixo da mesa: foram lances demais.'
   if (em === 'tecla') return 'A tecla volta para cima: não era essa.'
+  if (em === 'falsa') return 'Não era essa: as peças voltam para a bandeja.'
+  if (em === 'pesagens') return 'Acabaram as pesagens: a conta recomeça.'
   if (em === 'puxadas') return `O painel dá um estalo seco: foram ${controle === 'botao' ? 'apertos' : controle === 'disjuntor' ? 'viradas' : 'puxadas'} demais.`
   if (em === 'queda') return 'A bolinha cai no buraco, e algo dispara lá dentro.'
   if (soma === 0) return 'Você tira a joia sem nada no lugar: o pedestal sobe de estalo.'

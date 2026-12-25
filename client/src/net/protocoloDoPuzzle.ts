@@ -22,6 +22,7 @@ import { ACABAMENTOS_DO_XADREZ, ESTADOS_DO_XADREZ, LADO_DO_XADREZ_MAX, LADO_DO_X
 import { ehIdDeDocumento } from '../documentos/leitor'
 import { lerAcaoNoPuzzle } from '../puzzles/leitor'
 import { lerOlharesNaVista } from '../puzzles/olhares/leitura'
+import { lerBalancaNaVista } from '../puzzles/balanca/leitura'
 import { ESTATUAS_MAX, LADO_DAS_ESTATUAS_MAX, LADO_DAS_ESTATUAS_MIN, MATERIAIS_DAS_ESTATUAS } from '../puzzles/tipos'
 import { ALGARISMOS, NOTAS_TOCADAS_MAX } from '../puzzles/combinacao'
 import { NOTAS_DA_ESCALA, PASSOS_DA_CAIXA_DE_MUSICA, PAUSA } from '../puzzles/caixaDeMusica/musica'
@@ -215,7 +216,7 @@ export function textoDaRecusaDoPuzzle(motivo: PuzzleMotivoDaRecusa): string {
  * O erro que castigou: a Ordem certa cheia na ordem errada, o peso errado na
  * bandeja, ou, na combinação, as rodas, a hora ou o botão fora da sequência.
  */
-export type ErroDoPuzzleNoFio = { em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' | 'lances' | 'tecla' | 'fechadura' } | { em: 'peso'; soma: number; pedido: number }
+export type ErroDoPuzzleNoFio = { em: 'ordem' | 'combinacao' | 'hora' | 'sequencia' | 'mistura' | 'giros' | 'puxadas' | 'queda' | 'empurroes' | 'lances' | 'tecla' | 'pesagens' | 'falsa' | 'fechadura' } | { em: 'peso'; soma: number; pedido: number }
 
 /**
  * O castigo como ele chegou a quem errou. `texto` já é o do mestre ou o padrão
@@ -880,6 +881,7 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   const estatuas = semATorta('estatuas', lerEstatuasNaVista(value.estatuas))
   const xadrez = semATorta('xadrez', lerXadrezNaVista(value.xadrez))
   const olhares = value.olhares === undefined ? undefined : semATorta('olhares', lerOlharesNaVista(value.olhares))
+  const balanca = value.balanca === undefined ? undefined : semATorta('balanca', lerBalancaNaVista(value.balanca))
   const vista: VistaDoPuzzle = { desafioId: value.desafioId, rev: value.rev, titulo: value.titulo, visual, encaixes, troca, dica, resolvido: value.resolvido, contagem: { postos, total }, mochila }
   if (combinacao !== undefined) vista.combinacao = combinacao
   if (giratorias !== undefined) vista.giratorias = giratorias
@@ -896,13 +898,14 @@ export function lerVistaDoPuzzle(value: unknown): VistaDoPuzzle | null {
   if (estatuas !== undefined) vista.estatuas = estatuas
   if (xadrez !== undefined) vista.xadrez = xadrez
   if (olhares !== undefined) vista.olhares = olhares
+  if (balanca !== undefined) vista.balanca = balanca
   if (value.versaoNova === true) vista.versaoNova = true
   return vista
 }
 
 function lerErro(value: unknown): ErroDoPuzzleNoFio | null {
   if (!isRecord(value)) return null
-  if (value.em === 'ordem' || value.em === 'combinacao' || value.em === 'hora' || value.em === 'sequencia' || value.em === 'mistura' || value.em === 'giros' || value.em === 'puxadas' || value.em === 'empurroes' || value.em === 'lances' || value.em === 'tecla' || value.em === 'queda' || value.em === 'fechadura') return { em: value.em }
+  if (value.em === 'ordem' || value.em === 'combinacao' || value.em === 'hora' || value.em === 'sequencia' || value.em === 'mistura' || value.em === 'giros' || value.em === 'puxadas' || value.em === 'empurroes' || value.em === 'lances' || value.em === 'tecla' || value.em === 'pesagens' || value.em === 'falsa' || value.em === 'queda' || value.em === 'fechadura') return { em: value.em }
   if (value.em === 'peso' && inteiroAte(value.soma, NUMERO_MAX) && inteiroAte(value.pedido, PESO_MAX)) return { em: 'peso', soma: value.soma, pedido: value.pedido }
   return null
 }

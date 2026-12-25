@@ -1,0 +1,27 @@
+/* A BALANÇA na ficha do editor (25/12/2026, SecaoBalanca.tsx). */
+
+.pze-ba__linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pze-ba__pesos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.pze-ba__avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 10px 8px 26px;
+  border: 1px solid var(--lb-gr-filete-latao);
+  border-radius: var(--lb-radius-md);
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.45;
+  color: var(--lb-color-parchment);
+}

@@ -31,6 +31,7 @@ import { caixaDeMusicaDoPuzzle, caixaDeMusicaNaVista } from './caixaDeMusica/cai
 import { estatuasDoPuzzle, estatuasNaVista } from './estatuas/estatuas'
 import { xadrezDoPuzzle, xadrezNaVista } from './xadrez/xadrez'
 import { olharesDoPuzzle, olharesNaVista } from './olhares/olhares'
+import { balancaDoPuzzle, balancaNaVista } from './balanca/balanca'
 import { contagemDoPuzzle, pesoDe, postaEm } from './motor'
 import { CATEGORIA_DA_PECA_DE_PUZZLE } from './tipos'
 import type { EncaixeDoPuzzle, EncaixeNaVista, OlharDeQuemVe, PecaPosta, PostaNaVista, ProgressoDoPuzzle, Puzzle, VagaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
@@ -81,10 +82,11 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   const estatuas = estatuasDoPuzzle(puzzle)
   const xadrez = xadrezDoPuzzle(puzzle)
   const olhares = olharesDoPuzzle(puzzle)
+  const balanca = balancaDoPuzzle(puzzle)
   // No tabuleiro deslizante com a peça que falta fora, a casa vazia é o encaixe dela (o item certo fica aqui, como em todo encaixe).
   // Nos espelhos e nos fios, o encaixe da peça que falta (o espelho, o fusível) vai do mesmo jeito.
   const daPecaQueFalta = deslizantes !== null ? encaixeDaPecaNoPuzzle(puzzle, deslizantes) : espelhos !== null ? encaixeDoEspelhoNoPuzzle(puzzle, espelhos) : placaDeFios !== null ? encaixeDoFusivelNoPuzzle(puzzle, placaDeFios) : interruptores !== null ? encaixeDoFusivelDoPainelNoPuzzle(puzzle, interruptores) : null
-  const encaixes = combinacao === null && giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null && caixaDeMusica === null && estatuas === null && xadrez === null && olhares === null ? puzzle.encaixes : daPecaQueFalta === null ? [] : [daPecaQueFalta]
+  const encaixes = combinacao === null && giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null && caixaDeMusica === null && estatuas === null && xadrez === null && olhares === null && balanca === null ? puzzle.encaixes : daPecaQueFalta === null ? [] : [daPecaQueFalta]
   const vista: VistaDoPuzzle = {
     desafioId: entrada.desafioId,
     rev: progresso.rev,
@@ -92,7 +94,7 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
     visual: visualNaVista(puzzle.visual),
     encaixes: encaixes.map((encaixe) => encaixeNaVista(encaixe, progresso)),
     // O medalhão não tem troca de peso (o motor a recusa).
-    troca: giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null && caixaDeMusica === null && estatuas === null && xadrez === null && olhares === null ? trocaNaVista(puzzle, progresso) : null,
+    troca: giratorias === null && interruptores === null && cooperacao === null && mistura === null && camadas === null && deslizantes === null && sombra === null && bolinha === null && espelhos === null && placaDeFios === null && caixaDeMusica === null && estatuas === null && xadrez === null && olhares === null && balanca === null ? trocaNaVista(puzzle, progresso) : null,
     dica: dicaNaVista(puzzle, entrada.documentoDaDica),
     resolvido: progresso.resolvido !== null,
     contagem: contagemDoPuzzle(puzzle, progresso),
@@ -125,6 +127,7 @@ export function vistaDoPuzzle(entrada: EntradaDaVista): VistaDoPuzzle {
   if (xadrez !== null) vista.xadrez = xadrezNaVista(xadrez, progresso.xadrez)
   // O Cada um vê uma parte: só os véus do pedaço de quem vê (o dos outros, a semente e a resposta ficam aqui).
   if (olhares !== null) vista.olhares = olharesNaVista(olhares, progresso, entrada.olhar)
+  if (balanca !== null) vista.balanca = balancaNaVista(balanca, progresso)
   if (mecanicaDesconhecida(puzzle)) vista.versaoNova = true
   return vista
 }

@@ -32,6 +32,8 @@ import { SalaDasEstatuas, URL_DO_FUNDO_DAS_ESTATUAS } from '../../puzzles/estatu
 import { estatuasDoPuzzle, estatuasNaVista } from '../../puzzles/estatuas/estatuas'
 import { urlDosOlhares } from '../../puzzles/olhares/imagens'
 import { olharesDoPuzzle } from '../../puzzles/olhares/olhares'
+import { balancaDoPuzzle } from '../../puzzles/balanca/balanca'
+import { urlDaBalanca } from '../../puzzles/balanca/imagens'
 import { TabuleiroDoXadrez, urlDoFundoDoXadrez } from '../../puzzles/xadrez/TabuleiroDoXadrez'
 import { xadrezDoPuzzle, xadrezNaVista } from '../../puzzles/xadrez/xadrez'
 import { NOTAS_DA_ESCALA } from '../../puzzles/caixaDeMusica/musica'
@@ -210,6 +212,15 @@ export function MiniaturaDoPuzzle({ puzzle, prefixo }: { puzzle: Puzzle; prefixo
       <span className="pzm-mini" aria-hidden="true">
         <img className="pzm-mini__arte" src={urlDoFundoDoXadrez(daMesa.acabamento)} alt="" draggable={false} />
         <TabuleiroDoXadrez xadrez={xadrezNaVista(daMesa, undefined)} resolvido={false} miniatura />
+      </span>
+    )
+  }
+  // A Balança: a foto dela com os pratos presos.
+  const balanca = balancaDoPuzzle(puzzle)
+  if (balanca !== null) {
+    return (
+      <span className="pzm-mini" aria-hidden="true">
+        <img className="pzm-mini__arte" src={urlDaBalanca(balanca.material, 'mini')} alt="" draggable={false} />
       </span>
     )
   }

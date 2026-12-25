@@ -95,7 +95,10 @@ export function SecaoOlhares({ puzzle, mudar }: PropsDaSecao) {
           {pronto !== null && <p className="pze-nota">{pronto.quando}.</p>}
         </div>
         <CampoSeg rotulo="Teclas" opcoes={OPCOES_DE_TECLAS} valor={String(teclas.length)} onChange={(valor) => Number(valor) !== teclas.length && refazer(olhares.semente, Number(valor), passos.length)} />
-        <NumeroDoCampo rotulo="Etapas da sequência" valor={passos.length} min={ETAPAS_MIN} max={Math.min(ETAPAS_MAX, teclas.length)} onChange={(etapas) => etapas !== passos.length && refazer(olhares.semente, teclas.length, etapas)} />
+        <div className="gr-campo">
+          <span className="gr-campo__rot">Etapas da sequência</span>
+          <NumeroDoCampo rotulo="Etapas da sequência" valor={passos.length} min={ETAPAS_MIN} max={Math.min(ETAPAS_MAX, teclas.length)} onChange={(etapas) => etapas !== passos.length && refazer(olhares.semente, teclas.length, etapas)} />
+        </div>
         <div className="pze-ol__prontos">
           <Botao tamanho="p" onClick={() => refazer(Math.floor(Math.random() * SEMENTES), teclas.length, passos.length)}>
             Gerar outro painel

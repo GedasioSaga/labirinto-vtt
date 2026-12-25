@@ -1,0 +1,459 @@
+/*
+ * A BALANÇA NO QUADRO (25/12/2026, PainelDaBalanca.tsx): a coluna, a bandeja, o
+ * quadro e o cofrinho moram na base do estúdio; por cima, o que se mexe. Só
+ * transform, translate, rotate e opacity.
+ *
+ * O PESO: com a alavanca solta, o travessão, os pratos e o que está neles andam
+ * juntos na mesma mola (uma passada de uns 9% e assenta), e por isso ela mora
+ * numa variável só. Prender de volta é do mecanismo: rápido e sem passar.
+ */
+
+.qpz-ba {
+  --ba-sai: cubic-bezier(0.23, 1, 0.32, 1);
+  --ba-anda: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Mola de 1,4 Hz com amortecimento 0,6, já resolvida em pontos. */
+  --ba-mola: linear(0, 0.049, 0.17, 0.328, 0.495, 0.654, 0.792, 0.903, 0.986, 1.043, 1.077, 1.092, 1.094, 1.087, 1.074, 1.058, 1.042, 1.028, 1.016, 1.006, 0.999, 0.995, 0.992, 0.991, 1);
+  --ba-tempo: 920ms;
+  --ba-luz: #ffce7d;
+  --ba-letra: #efe2c6;
+  --ba-letra-fraca: #c0b390;
+  --ba-gravado: #2b1a06;
+  /* Quando o cofrinho abre: depois de a moeda entrar, ou de o travessão assentar. */
+  --ba-abre: 320ms;
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--ba-letra);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qpz-ba[data-modo='equilibrar'] {
+  --ba-abre: 940ms;
+}
+
+.qpz-ba[data-material='templo'] {
+  --ba-luz: #ffd98f;
+  --ba-letra: #f0e6d0;
+  --ba-letra-fraca: #c9b896;
+  --ba-gravado: #1c2a30;
+}
+
+.qpz-ba img {
+  display: block;
+  pointer-events: none;
+}
+
+.qpz-ba__carregando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: max(14px, 1.7cqw);
+}
+
+/* ------------------------------------------------------------------ os pratos e o travessão */
+
+.qpz-ba__prato,
+.qpz-ba__carga {
+  position: absolute;
+  pointer-events: none;
+  transition: translate 280ms var(--ba-sai);
+}
+
+.qpz-ba__prato > img,
+.qpz-ba__carga > img {
+  width: 100%;
+  height: 100%;
+}
+
+.qpz-ba__travessao,
+.qpz-ba__alavanca {
+  position: absolute;
+  transition: rotate 280ms var(--ba-sai);
+}
+
+/* A alavanca desce primeiro, e só então o travessão se solta. */
+.qpz-ba.is-solta .qpz-ba__alavanca {
+  rotate: 74deg;
+  transition: rotate 170ms var(--ba-sai);
+}
+
+.qpz-ba.is-solta .qpz-ba__prato,
+.qpz-ba.is-solta .qpz-ba__carga {
+  transition: translate var(--ba-tempo) var(--ba-mola) 90ms;
+}
+
+.qpz-ba.is-solta .qpz-ba__travessao {
+  transition: rotate var(--ba-tempo) var(--ba-mola) 90ms;
+}
+
+/* Iguais: ela balança uma vez e para no meio. Sem isto, "empatou" pareceria "não pesou". */
+.qpz-ba.is-igual .qpz-ba__travessao {
+  animation: ba-treme var(--ba-tempo) var(--ba-anda) 90ms;
+}
+
+.qpz-ba.is-igual [data-lado='esquerda'],
+.qpz-ba.is-igual [data-lugar='esquerda'] {
+  animation: ba-treme-esquerda var(--ba-tempo) var(--ba-anda) 90ms;
+}
+
+.qpz-ba.is-igual [data-lado='direita'],
+.qpz-ba.is-igual [data-lugar='direita'] {
+  animation: ba-treme-direita var(--ba-tempo) var(--ba-anda) 90ms;
+}
+
+@keyframes ba-treme {
+  26% { rotate: 2.4deg; }
+  62% { rotate: -1.1deg; }
+}
+
+@keyframes ba-treme-esquerda {
+  26% { translate: 0 -0.89cqw; }
+  62% { translate: 0 0.41cqw; }
+}
+
+@keyframes ba-treme-direita {
+  26% { translate: 0 0.89cqw; }
+  62% { translate: 0 -0.41cqw; }
+}
+
+.qpz-ba__carga > span {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  font-size: max(13px, 2.3cqw);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ba-gravado);
+  transform: translate(-50%, -50%);
+}
+
+/* O alvo do arrasto acende por baixo da peça que está na mão. */
+.qpz-ba__prato::after,
+.qpz-ba__cofre::after {
+  content: '';
+  position: absolute;
+  opacity: 0;
+  transition: opacity 140ms ease;
+  pointer-events: none;
+}
+
+.qpz-ba__prato::after {
+  left: 4%;
+  right: 4%;
+  bottom: 9%;
+  height: 30%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ba-luz), transparent);
+  mix-blend-mode: screen;
+}
+
+.qpz-ba__cofre::after {
+  inset: 0;
+  box-shadow: inset 0 0 0 max(2px, 0.25cqw) var(--ba-luz);
+}
+
+.is-alvo::after {
+  opacity: 0.75;
+}
+
+/* ------------------------------------------------------------------ as peças */
+
+.qpz-ba__peca {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6.25cqw;
+  height: 6.25cqw;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ba-gravado);
+  font: inherit;
+  cursor: grab;
+  touch-action: none;
+  transition:
+    transform 240ms var(--ba-sai),
+    translate 280ms var(--ba-sai);
+}
+
+.qpz-ba.is-solta .qpz-ba__peca.is-no-prato {
+  transition:
+    transform 240ms var(--ba-sai),
+    translate var(--ba-tempo) var(--ba-mola) 90ms;
+}
+
+.qpz-ba__peca.is-na-mao {
+  z-index: 3;
+  cursor: grabbing;
+  transition: none;
+}
+
+.qpz-ba.is-parada .qpz-ba__peca {
+  cursor: default;
+}
+
+.qpz-ba__peca > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  scale: var(--ba-porte);
+  transform-origin: 50% 100%;
+}
+
+/* O número fica do tamanho da tela, não do da peça: no prato ela encolhe e ele tem de continuar legível. */
+.qpz-ba__peca > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: max(17px, 2.35cqw);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+.qpz-ba[data-modo='equilibrar'] .qpz-ba__peca > span {
+  top: 66%;
+  font-size: max(15px, 1.9cqw);
+}
+
+/* A plaqueta do peso é escura na mesa do mercador e clara no templo. */
+.qpz-ba[data-material='mercador'][data-modo='equilibrar'] .qpz-ba__peca > span {
+  color: var(--ba-letra);
+}
+
+.qpz-ba__peca:focus-visible,
+.qpz-ba__botao:focus-visible {
+  outline: max(2px, 0.22cqw) solid var(--ba-luz);
+  outline-offset: max(2px, 0.2cqw);
+  border-radius: 1cqw;
+}
+
+/* ------------------------------------------------------------------ o quadro das pesagens */
+
+.qpz-ba__contas {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9cqw;
+  padding: 1.3cqw 1.4cqw;
+  box-sizing: border-box;
+  font-size: max(12px, 1.5cqw);
+  line-height: 1.25;
+}
+
+.qpz-ba__contas p {
+  margin: 0;
+}
+
+.qpz-ba__quantas {
+  padding-bottom: 0.8cqw;
+  border-bottom: max(1px, 0.12cqw) solid color-mix(in srgb, var(--ba-letra) 32%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.qpz-ba__quantas,
+.qpz-ba__vazio {
+  color: var(--ba-letra-fraca);
+}
+
+.qpz-ba__notas {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85cqw;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ba-letra-fraca) transparent;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.qpz-ba__notas > li {
+  display: grid;
+  grid-template-columns: 1fr 2.2cqw 1fr;
+  align-items: center;
+  column-gap: 0.7cqw;
+}
+
+.qpz-ba__notas[data-modo='equilibrar'] > li {
+  grid-template-columns: auto 2.2cqw 1fr;
+}
+
+.qpz-ba__lado {
+  color: var(--ba-letra-fraca);
+}
+
+.qpz-ba__lado:first-child {
+  text-align: right;
+}
+
+.qpz-ba__lado.is-embaixo {
+  color: var(--ba-letra);
+  font-weight: 700;
+}
+
+.qpz-ba__notas em {
+  grid-column: 1 / -1;
+  font-size: max(11px, 1.25cqw);
+  font-style: normal;
+  color: var(--ba-letra-fraca);
+}
+
+/* O travessão em giz: o lado mais baixo é o que pesou mais. */
+.qpz-ba__risco {
+  height: max(2px, 0.2cqw);
+  border-radius: 99px;
+  background: var(--ba-luz);
+}
+
+.qpz-ba__risco[data-desce='-1'] {
+  rotate: -24deg;
+}
+
+.qpz-ba__risco[data-desce='1'] {
+  rotate: 24deg;
+}
+
+/* ------------------------------------------------------------------ os botões e o cofrinho */
+
+.qpz-ba__botao,
+.qpz-ba__plaqueta {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ba-letra);
+  font: inherit;
+  font-size: max(12px, 1.5cqw);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.qpz-ba__botao {
+  cursor: pointer;
+  transition: transform 140ms var(--ba-sai);
+}
+
+.qpz-ba__botao[aria-disabled='true'] {
+  color: var(--ba-letra-fraca);
+  cursor: default;
+}
+
+.qpz-ba__botao:not([aria-disabled='true']):active {
+  transform: scale(0.965);
+}
+
+.qpz-ba__plaqueta {
+  color: var(--ba-letra-fraca);
+}
+
+.qpz-ba__cofre {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.qpz-ba__cofre > img {
+  position: absolute;
+  transition: translate 620ms var(--ba-anda) var(--ba-abre);
+}
+
+.is-resolvido > .qpz-ba__cofre > img {
+  translate: 0 -108%;
+}
+
+/* A peça entra no nicho antes de a tampa correr. Quem encolhe é a imagem: o lugar do botão está no
+   transform, e um scale nele puxaria a peça para o canto do quadro. */
+.is-resolvido .qpz-ba__peca[data-lugar='apontada'] {
+  opacity: 0;
+  transition: opacity 220ms ease 120ms;
+}
+
+.is-resolvido .qpz-ba__peca[data-lugar='apontada'] > img {
+  scale: 0.86;
+  transform-origin: 50% 50%;
+  transition: scale 260ms var(--ba-sai) 80ms;
+}
+
+.qpz-ba__luz-do-fim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.is-resolvido > .qpz-ba__luz-do-fim {
+  opacity: 1;
+  transition: opacity 620ms ease calc(var(--ba-abre) + 180ms);
+}
+
+.qpz-ba__relato {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qpz-ba:not(.is-parada) .qpz-ba__peca:hover {
+    filter: brightness(1.12);
+  }
+
+  .qpz-ba__botao:not([aria-disabled='true']):hover {
+    color: var(--ba-luz);
+  }
+}
+
+/* Movimento reduzido: a balança aparece já no lugar, a peça pousa sem voar e a tampa some em vez de correr. */
+@media (prefers-reduced-motion: reduce) {
+  .qpz-ba .qpz-ba__prato,
+  .qpz-ba .qpz-ba__carga,
+  .qpz-ba .qpz-ba__travessao,
+  .qpz-ba .qpz-ba__alavanca,
+  .qpz-ba .qpz-ba__peca,
+  .qpz-ba.is-solta .qpz-ba__peca.is-no-prato {
+    transition: none;
+    animation: none;
+  }
+
+  .qpz-ba__botao:not([aria-disabled='true']):active {
+    transform: none;
+  }
+
+  .qpz-ba__cofre > img {
+    transition: opacity 260ms ease;
+  }
+
+  .is-resolvido > .qpz-ba__cofre > img {
+    translate: none;
+    opacity: 0;
+  }
+
+  .is-resolvido .qpz-ba__peca[data-lugar='apontada'] > img {
+    scale: none;
+    transition: none;
+  }
+
+  .is-resolvido > .qpz-ba__luz-do-fim {
+    transition-delay: 0ms;
+  }
+}

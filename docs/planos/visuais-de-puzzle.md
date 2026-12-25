@@ -44,6 +44,15 @@ As referências servem para a ideia e a medida; a arte é própria. O que o lote
 - **Sombra da parte que gira**: ponteiro, agulha e alavanca saem com `sombra=False`. Com a sombra pintada na base, fica um segundo ponteiro no lugar antigo.
 - **Nível do som** (`NIVEL_DB` em `somDasMaquinas.ts`): todo som novo é medido e entra no nível do acerto dos outros puzzles.
 
+## Os visuais dos tipos novos: prontos, esperam o sim ou não do dono
+
+| Visual | Tipo | O que se mexe |
+|---|---|---|
+| Cofre de latão | Cada um vê uma parte | A tecla afunda e a etapa acende na placa; ao errar, as teclas viram; ao resolver, os pinos correm e a porta redonda gira e abre |
+| Porta de pedra | Cada um vê uma parte | A mesma mecânica em pedra talhada; as duas folhas correm para os lados e a câmara se ilumina |
+| Mesa do mercador | Balança | O travessão desce com inércia curta, o ponteiro anda no arco e o giz anota a pesagem; ao resolver, a tampa do cofrinho sobe |
+| Templo | Balança | A mesma mecânica em pedra e bronze; a tampa de laje sobe e mostra o tesouro |
+
 ## Lote 3: ideias guardadas
 
 - Prensa de impressão: as letras de metal na forma; o prelo desce e a folha sai impressa com o texto do mestre.

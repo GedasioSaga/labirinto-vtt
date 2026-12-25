@@ -32,6 +32,7 @@ import type { BolinhaDoPuzzle, CaixaDeMusicaDoPuzzle, EspelhosDoPuzzle, FiosDoPu
 import { caixaDeMusicaPadrao, caixaDeMusicaResolvida } from '../../../puzzles/caixaDeMusica/caixaDeMusica'
 import { estatuasNaVista, estatuasPadrao, umEmpurraoDoFim } from '../../../puzzles/estatuas/estatuas'
 import { comecoDosOlhares, comOPronto, olharesPadrao, PRONTOS_DOS_OLHARES } from '../../../puzzles/olhares/olhares'
+import { balancaPadrao, comAPronta, PRONTAS_DA_BALANCA } from '../../../puzzles/balanca/balanca'
 import { POSICOES_PRONTAS } from '../../../puzzles/xadrez/prontas'
 import { umLanceDoFim, xadrezDaPronta } from '../../../puzzles/xadrez/xadrez'
 import { themeCss } from '../../../theme'
@@ -659,6 +660,20 @@ async function luzesComOFusivelFora(): Promise<Exemplo> {
   return { puzzle, mochila: [vaga(peca), vaga(CORDA)] }
 }
 
+/** A Balança (25/12/2026): `?puzzle=balanca` (o mercador) e `balancaTemplo`; `&pronta=feira` troca o jogo e `&carga=1` escreve o peso nela. */
+function balanca(nomePublico: string, material: 'mercador' | 'templo'): () => Exemplo {
+  return () => {
+    const pronta = PRONTAS_DA_BALANCA.find((p) => p.id === parametros.get('pronta'))
+    const puzzle = puzzleDoModelo('fonte')
+    puzzle.nomePublico = nomePublico
+    puzzle.encaixes = []
+    puzzle.futuro = { ...(pronta === undefined ? balancaPadrao() : comAPronta(balancaPadrao(), pronta)), material, mostraCarga: parametros.get('carga') === '1' }
+    puzzle.dica = { tipo: 'texto', texto: 'Cada pesagem tem três respostas: desce de um lado, do outro, ou fica igual.' }
+    puzzle.desfecho = { modo: 'cena', texto: 'A tampa corre, e o cofrinho mostra o que guardava.', itens: [], moedas: 0, documentos: [], abrePorta: false }
+    return { puzzle, mochila: [], progresso: progressoInicial(puzzle) }
+  }
+}
+
 /**
  * Cada um vê uma parte (24/12/2026): `?puzzle=olhares` (o cofre, trio) e
  * `olharesPedra`; `&pronto=quarteto` troca o painel e `&quase=1` deixa só a
@@ -684,6 +699,8 @@ function olhares(nomePublico: string, material: 'cofre' | 'pedra'): () => Exempl
 const EXEMPLOS = {
   olhares: olhares('Cofre da Tesouraria', 'cofre'),
   olharesPedra: olhares('Câmara da Mó', 'pedra'),
+  balanca: balanca('Balança do Mercador', 'mercador'),
+  balancaTemplo: balanca('Balança do Templo', 'templo'),
   caixaDeMusica: caixaDeMusica('Caixa da Bailarina', {}),
   estatuas: estatuas('Galeria das Estátuas', {}),
   estatuasPuxar: estatuas('Jardim das Estátuas', { lado: 7, estatuas: 3, pilares: 'muitos', material: 'bronze', puxar: true }),

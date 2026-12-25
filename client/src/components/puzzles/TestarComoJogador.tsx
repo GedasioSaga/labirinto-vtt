@@ -22,6 +22,7 @@ import { fiosDoPuzzle, fiosResolvidos } from '../../puzzles/fios/fios'
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaResolvida } from '../../puzzles/caixaDeMusica/caixaDeMusica'
 import { estatuasDoPuzzle } from '../../puzzles/estatuas/estatuas'
 import { olharesDoPuzzle } from '../../puzzles/olhares/olhares'
+import { avisosDaBalanca, balancaDoPuzzle } from '../../puzzles/balanca/balanca'
 import { xadrezDoPuzzle } from '../../puzzles/xadrez/xadrez'
 import { puzzleAbrePorta } from '../../puzzles/padroes'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type PecaDoAcervo, type Puzzle, type QuemMexe, type TrocaDePeso } from '../../puzzles/tipos'
@@ -200,7 +201,7 @@ function mochilaDeTeste(puzzle: Puzzle, pecas: PecasDoEditor, itens: readonly It
   // A sombra projetada também não (só a bancada).
   if (sombraDoPuzzle(puzzle) !== null) return []
   // A caixa da bolinha também não (só a caixa), nem a caixa de música (só os pinos do tambor).
-  if (bolinhaDoPuzzle(puzzle) !== null || caixaDeMusicaDoPuzzle(puzzle) !== null || estatuasDoPuzzle(puzzle) !== null || xadrezDoPuzzle(puzzle) !== null || olharesDoPuzzle(puzzle) !== null) return []
+  if (bolinhaDoPuzzle(puzzle) !== null || caixaDeMusicaDoPuzzle(puzzle) !== null || estatuasDoPuzzle(puzzle) !== null || xadrezDoPuzzle(puzzle) !== null || olharesDoPuzzle(puzzle) !== null || balancaDoPuzzle(puzzle) !== null) return []
   // A mistura só usa itens na receita: os ingredientes certos e dois do acervo que não servem.
   const mistura = misturaDoPuzzle(puzzle)
   if (mistura !== null) {
@@ -263,6 +264,9 @@ function avisoDosEncaixesSemPeca(puzzle: Puzzle): string | null {
   if (xadrezDoPuzzle(puzzle) !== null) return null
   // Cada um vê uma parte: toda sequência se resolve (no teste, o mestre passa de uma parte para a outra, como quem joga sozinho).
   if (olharesDoPuzzle(puzzle) !== null) return null
+  // A Balança montada à mão pode não caber no limite, ou não ter como igualar: a ficha e o teste dizem a mesma coisa.
+  const balanca = balancaDoPuzzle(puzzle)
+  if (balanca !== null) return avisosDaBalanca(balanca)[0] ?? null
   const daCaixaDeMusica = caixaDeMusicaDoPuzzle(puzzle)
   if (daCaixaDeMusica !== null) return caixaDeMusicaResolvida(daCaixaDeMusica) === null ? 'A melodia da caixa só tem pausas: ponha pelo menos uma nota em Caixa de música, no editor.' : null
   // Os fios: sem fonte, sem lâmpada, sem par ou sem solução, não há o que testar.

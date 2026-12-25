@@ -25,6 +25,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
   "CACOS_MAX": 50,
   "CAPACIDADE_MAX": 10,
   "CAPACIDADE_MIN": 1,
+  "CARGA_DA_BALANCA_MAX": 200,
   "CASAS_DA_LUZ": 5,
   "CASAS_DO_TRILHO": 7,
   "CASTIGO_A_CADA_MAX": 99,
@@ -41,6 +42,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
   ],
   "CODIGO_DAS_CAMADAS_MAX": 6,
   "COLUNAS_DO_RELEVO": 4,
+  "CONTA_DA_BALANCA_MAX": 100000,
   "CONTROLES_DOS_INTERRUPTORES": [
     "alavanca",
     "botao",
@@ -79,6 +81,11 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "gerado",
     "montado",
   ],
+  "DIFERENCAS_DA_FALSA": [
+    "leve",
+    "pesada",
+    "naoSabe",
+  ],
   "DIRECOES_DA_BOLINHA": [
     "cima",
     "direita",
@@ -100,6 +107,13 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
   "ETAPAS_MAX": 8,
   "ETAPAS_MIN": 2,
   "ETAPAS_PADRAO": 7,
+  "FEITOS_NA_BALANCA": [
+    "pesou",
+    "igualou",
+    "apontouErrada",
+    "apontouCerta",
+    "acabaram",
+  ],
   "FIGURAS_DAS_CAMADAS": [
     "farol",
     "rosa",
@@ -196,6 +210,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "linha",
     "propria",
   ],
+  "LIMITE_DE_PESAGENS_MAX": 9,
   "LINHAS_DO_RELEVO": 3,
   "LIQUIDOS_DA_MISTURA": [
     "agua",
@@ -203,6 +218,12 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "amarelo",
     "azul",
     "branco",
+  ],
+  "LUGARES_NA_BALANCA": [
+    "mesa",
+    "esquerda",
+    "direita",
+    "apontada",
   ],
   "MARCAS_DAS_LAMINAS": [
     "sol",
@@ -230,6 +251,10 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "ferro",
     "prata",
     "pedra",
+  ],
+  "MATERIAIS_DA_BALANCA": [
+    "mercador",
+    "templo",
   ],
   "MATERIAIS_DA_BOLINHA": [
     "madeira",
@@ -315,6 +340,10 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "figura",
     "chave",
   ],
+  "MODOS_DA_BALANCA": [
+    "falsa",
+    "equilibrar",
+  ],
   "MODOS_DA_MISTURA": [
     "volumes",
     "cores",
@@ -329,6 +358,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
   "NOME_DA_PECA_MAX": 40,
   "NOME_DO_INGREDIENTE_MAX": 60,
   "NOME_DO_PUZZLE_MAX": 60,
+  "NOTAS_DA_BALANCA_MAX": 9,
   "OBJETIVOS_DOS_INTERRUPTORES": [
     "todas",
     "desenho",
@@ -338,6 +368,8 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
   "PASSOS_DA_CAIXA_DE_MUSICA_MAX": 16,
   "PASSOS_DO_GIRO": 8,
   "PASSO_DO_RELOGIO": 5,
+  "PECAS_DA_BALANCA_MAX": 13,
+  "PECAS_DA_BALANCA_MIN": 3,
   "PECAS_DA_SOMBRA_MAX": 4,
   "PECAS_DA_SOMBRA_MIN": 1,
   "PECAS_DA_SOMBRA_PADRAO": 2,
@@ -347,7 +379,10 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     3,
     4,
   ],
+  "PESOS_DA_BALANCA_MAX": 8,
+  "PESOS_DA_BALANCA_MIN": 2,
   "PESOS_MAX": 24,
+  "PESO_DA_BALANCA_MAX": 60,
   "PESO_MAX": 8,
   "PESO_MIN": 1,
   "PILARES_DAS_ESTATUAS": [
@@ -445,6 +480,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "fechadura_travada": "A fechadura travou. Só o mestre destrava.",
     "fechadura_travada_por_rodadas": "A fechadura travou por algumas rodadas. Espere a batalha andar e tente de novo.",
     "fechadura_travada_por_tempo": "A fechadura travou por um tempo. Espere e tente de novo.",
+    "ja_pesou": "Isto já foi pesado. Mude uma peça de lugar para pesar de novo.",
     "lado_ocupado": "Esse lado já está com alguém.",
     "lamina_repetida": "Essa lâmina já está na mesa.",
     "lance_ilegal": "Essa peça não anda assim (ou deixaria o seu rei em xeque).",
@@ -457,6 +493,8 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "peca_presa": "Essa peça não tem para onde deslizar.",
     "peca_que_falta": "Esta peça ainda falta: ache-a e encaixe na casa tracejada.",
     "porta_destrancada": "Esta porta já está destrancada.",
+    "pratos_desiguais": "Ponha o mesmo número de peças nos dois pratos: senão, o mais cheio desce sempre.",
+    "pratos_vazios": "Os pratos estão vazios: ponha alguma coisa antes de pesar.",
     "recipiente_cheio": "Não cabe mais nada nesse recipiente.",
     "recipiente_vazio": "Não há líquido nesse recipiente.",
     "resolvido": "Preso: o puzzle já foi resolvido.",
@@ -466,6 +504,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "sem_forca": "O painel está sem força: falta o fusível na caixa ao lado.",
     "sem_lock_pick": "Você precisa de um Lock pick na mochila.",
     "sem_peca_certa": "Este encaixe ainda não tem peça certa: o mestre não escolheu.",
+    "sem_pesagens": "Acabaram as pesagens: agora é dizer qual é a falsa.",
     "sem_peso": "Na bandeja só vão pedras com peso marcado.",
     "sem_vaga": "Essa peça não está mais na mochila.",
     "tabuleiro_no_comeco": "O tabuleiro já está como começou: não há o que recomeçar.",

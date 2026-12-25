@@ -26,6 +26,7 @@ import { caixaDeMusicaDoPuzzle } from './caixaDeMusica/caixaDeMusica'
 import { estatuasDoPuzzle } from './estatuas/estatuas'
 import { xadrezDoPuzzle } from './xadrez/xadrez'
 import { olharesDoPuzzle } from './olhares/olhares'
+import { balancaDoPuzzle } from './balanca/balanca'
 import { ehDeMaquina } from './tipos'
 import type {
   CastigoDoPuzzle,
@@ -552,5 +553,5 @@ export function visualEhPorta(visual: Puzzle['visual']): boolean {
  * giratórias (o medalhão, como o painel em relevo, guarda a passagem ao lado).
  */
 export function puzzleAbrePorta(puzzle: Pick<Puzzle, 'visual' | 'futuro'>): boolean {
-  return visualEhPorta(puzzle.visual) || giratoriasDoPuzzle(puzzle) !== null || interruptoresDoPuzzle(puzzle) !== null || cooperacaoDoPuzzle(puzzle) !== null || misturaDoPuzzle(puzzle) !== null || camadasDoPuzzle(puzzle) !== null || deslizantesDoPuzzle(puzzle) !== null || sombraDoPuzzle(puzzle) !== null || bolinhaDoPuzzle(puzzle) !== null || espelhosDoPuzzle(puzzle) !== null || fiosDoPuzzle(puzzle) !== null || caixaDeMusicaDoPuzzle(puzzle) !== null || estatuasDoPuzzle(puzzle) !== null || xadrezDoPuzzle(puzzle) !== null || olharesDoPuzzle(puzzle) !== null
+  return visualEhPorta(puzzle.visual) || giratoriasDoPuzzle(puzzle) !== null || interruptoresDoPuzzle(puzzle) !== null || cooperacaoDoPuzzle(puzzle) !== null || misturaDoPuzzle(puzzle) !== null || camadasDoPuzzle(puzzle) !== null || deslizantesDoPuzzle(puzzle) !== null || sombraDoPuzzle(puzzle) !== null || bolinhaDoPuzzle(puzzle) !== null || espelhosDoPuzzle(puzzle) !== null || fiosDoPuzzle(puzzle) !== null || caixaDeMusicaDoPuzzle(puzzle) !== null || estatuasDoPuzzle(puzzle) !== null || xadrezDoPuzzle(puzzle) !== null || olharesDoPuzzle(puzzle) !== null || balancaDoPuzzle(puzzle) !== null
 }

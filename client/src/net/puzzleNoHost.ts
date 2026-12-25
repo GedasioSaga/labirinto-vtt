@@ -619,6 +619,8 @@ const COMO_ERROU: Readonly<Record<Exclude<ErroDoPuzzleNoFio['em'], 'peso'>, stri
   empurroes: 'a sala (empurrões demais)',
   lances: 'o tabuleiro (lances demais)',
   tecla: 'a tecla',
+  pesagens: 'a balança (acabaram as pesagens)',
+  falsa: 'a peça falsa',
   queda: 'a caixa (a bolinha caiu num buraco)',
   // FECHADURAS: o aviso da porta é montado em `net/fechaduraNoHost.ts`; aqui só fecha a tabela.
   fechadura: 'a fechadura',

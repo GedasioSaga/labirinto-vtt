@@ -46,7 +46,8 @@ import { aplicarPino, caixaDeMusicaDoPuzzle, gradeDaCaixa, melodiaBate } from '.
 import { aplicarEmpurrao, estatuasDoPuzzle, estatuasNasMarcas, recomecarAsEstatuas, salaDasEstatuas } from './estatuas/estatuas'
 import { aplicarLance, recomecarOTabuleiro, xadrezDoPuzzle, xadrezResolvido } from './xadrez/xadrez'
 import { apertarTecla, olharesDoPuzzle, olharesNoProgresso, olharesResolvidos } from './olhares/olhares'
-import type { AcaoNoPuzzle, CamadasDoPuzzle, CamadasNoProgresso, DeslizantesDoPuzzle, SombraDoPuzzle, BolinhaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, CaixaDeMusicaDoPuzzle, EstatuasDoPuzzle, XadrezDoPuzzle, OlharesDoPuzzle, CombinacaoDoPuzzle, ContextoDoMotor, CooperacaoDoPuzzle, EncaixeDoPuzzle, GiratoriasDoPuzzle, InterruptoresDoPuzzle, MisturaDoPuzzle, MotivoDaRecusa, ProgressoDoPuzzle, Puzzle, RecipienteNoProgresso, ResultadoDoMotor } from './tipos'
+import { apontar, balancaDoPuzzle, balancaNoProgresso, pesar, porNoPrato } from './balanca/balanca'
+import type { AcaoNoPuzzle, CamadasDoPuzzle, CamadasNoProgresso, DeslizantesDoPuzzle, SombraDoPuzzle, BolinhaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, CaixaDeMusicaDoPuzzle, EstatuasDoPuzzle, XadrezDoPuzzle, OlharesDoPuzzle, BalancaDoPuzzle, LugarNaBalanca, CombinacaoDoPuzzle, ContextoDoMotor, CooperacaoDoPuzzle, EncaixeDoPuzzle, GiratoriasDoPuzzle, InterruptoresDoPuzzle, MisturaDoPuzzle, MotivoDaRecusa, ProgressoDoPuzzle, Puzzle, RecipienteNoProgresso, ResultadoDoMotor } from './tipos'
 import { mesmaPessoa, postaEm } from './doMotor/leituras'
 import { andamento, type Andamento, contarMovimento, devolver, errar, fim, recusa, resolver, semUmaDaVaga, vagaPosta } from './doMotor/andamento'
 import { type EncaixeDePeca, por, porNaBandeja, tirar, tirarDaBandeja, trocar } from './doMotor/encaixes'
@@ -84,12 +85,19 @@ export function agirNoPuzzle(
   const estatuas = estatuasDoPuzzle(puzzle)
   const xadrez = xadrezDoPuzzle(puzzle)
   const olhares = olharesDoPuzzle(puzzle)
-  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null || olhares !== null
+  const balanca = balancaDoPuzzle(puzzle)
+  const semEncaixes = combinacao !== null || giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null || olhares !== null || balanca !== null
   // O medalhão, o painel, os pontos da cooperação, a bancada, a mesa de luz e o tabuleiro também não têm a troca de peso (o recorte não a manda).
-  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null || olhares !== null
+  const semTroca = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || placaDeFios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null || olhares !== null || balanca !== null
   switch (acao.tipo) {
     case 'tecla':
       return olhares === null ? recusa(progresso, mochila, 'mudou') : apertarNoPainel(puzzle, olhares, progresso, mochila, acao.tecla, contexto)
+    case 'prato':
+      return balanca === null ? recusa(progresso, mochila, 'mudou') : porNaBalanca(puzzle, balanca, progresso, mochila, acao.peca, acao.lugar, contexto)
+    case 'pesar':
+      return balanca === null ? recusa(progresso, mochila, 'mudou') : pesarNaBalanca(puzzle, balanca, progresso, mochila, contexto)
+    case 'acusar':
+      return balanca === null ? recusa(progresso, mochila, 'mudou') : acusarNaBalanca(puzzle, balanca, progresso, mochila, contexto)
     case 'trocarDeLado':
       // De quem é cada pedaço é da sessão, e não do puzzle: ela trata a troca antes de chegar aqui.
       return recusa(progresso, mochila, 'mudou')
@@ -583,6 +591,39 @@ function apertarNoPainel(puzzle: Puzzle, olhares: OlharesDoPuzzle, progresso: Pr
   a.progresso.olhares = feito.jogo
   if (!feito.certa) errar(a, { tipo: 'errou', em: 'tecla' })
   else if (olharesResolvidos(feito.jogo)) resolver(a)
+  return fim(a)
+}
+
+// ------------------------------------------------------------------ a balança
+
+/** Uma peça muda de lugar na balança. O lugar vem inteiro (não "o próximo"): repetir o pedido não muda nada. */
+function porNaBalanca(puzzle: Puzzle, balanca: BalancaDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], peca: number, lugar: LugarNaBalanca, contexto: ContextoDoMotor): ResultadoDoMotor {
+  const jogo = porNoPrato(balanca, balancaNoProgresso(progresso, balanca), peca, lugar)
+  if (jogo === null) return recusa(progresso, mochila, 'mudou')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.balanca = jogo
+  return fim(a)
+}
+
+/** A alavanca solta o travessão. Igualar a carga resolve; gastar a última pesagem sem igualar castiga. */
+function pesarNaBalanca(puzzle: Puzzle, balanca: BalancaDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], contexto: ContextoDoMotor): ResultadoDoMotor {
+  const feito = pesar(balanca, balancaNoProgresso(progresso, balanca), contexto.quem)
+  if (typeof feito === 'string') return recusa(progresso, mochila, feito)
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.balanca = feito.jogo
+  if (feito.igualou) resolver(a)
+  else if (feito.acabaram) errar(a, { tipo: 'errou', em: 'pesagens' })
+  return fim(a)
+}
+
+/** Alguém disse "é esta" para a peça que está na tampa do cofrinho. */
+function acusarNaBalanca(puzzle: Puzzle, balanca: BalancaDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], contexto: ContextoDoMotor): ResultadoDoMotor {
+  const dito = apontar(balanca, balancaNoProgresso(progresso, balanca), contexto.quem)
+  if (dito === null) return recusa(progresso, mochila, 'mudou')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  a.progresso.balanca = dito.jogo
+  if (dito.certa) resolver(a)
+  else errar(a, { tipo: 'errou', em: 'falsa' })
   return fim(a)
 }
 
