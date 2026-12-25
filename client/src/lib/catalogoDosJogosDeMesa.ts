@@ -5,8 +5,7 @@ import { jogosDeMesa } from './jogosDeMesa/index'
 const UNO_NA_MESA = true
 const TRUCO_NA_MESA = true
 const BLACKJACK_NA_MESA = true
-/** Escondido até a jornada só de cliques passar, do convite ao placar. */
-const BURACO_NA_MESA = false
+const BURACO_NA_MESA = true
 const { uno, truco, blackjack, buraco, ...deSempre } = jogosDeMesa
 
 /**
