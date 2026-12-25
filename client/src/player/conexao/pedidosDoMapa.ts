@@ -96,17 +96,28 @@ export type PedidosDoMapa = Pick<
 >
 
 export function criarPedidosDoMapa(ctx: ContextoDosPedidosDoMapa): PedidosDoMapa {
+  /**
+   * Ela mandou a ficha andar: a porta trancada ficou para trás, e o aviso dela sai. Só o pedido dela conta, e não cada
+   * trecho da caminhada: o "Trancada" da porta tocada no meio do caminho fica o tempo de ler.
+   */
+  const andou = (foi: boolean): boolean => {
+    if (foi && ctx.state.doorNotice?.reason === 'locked') {
+      ctx.clearDoorNotice()
+      ctx.setState({ doorNotice: undefined })
+    }
+    return foi
+  }
   return {
     requestMove(tokenId, x, y) {
       // O dedo manda mais que o "Andar até aqui": arrastar a ficha para a caminhada.
       ctx.stopWalk()
-      return ctx.sendMove(tokenId, x, y) !== null
+      return andou(ctx.sendMove(tokenId, x, y) !== null)
     },
     requestWalk(tokenId, legs) {
-      return ctx.startWalk(tokenId, legs)
+      return andou(ctx.startWalk(tokenId, legs))
     },
     requestRota(tokenId, pontos) {
-      return ctx.startWalk(tokenId, pontos, true)
+      return andou(ctx.startWalk(tokenId, pontos, true))
     },
     walkTo(tokenId, x, y) {
       const map = ctx.state.map
@@ -122,7 +133,7 @@ export function criarPedidosDoMapa(ctx: ContextoDosPedidosDoMapa): PedidosDoMapa
         ctx.showMoveNotice(plano.motivo)
         return false
       }
-      return ctx.startWalk(tokenId, plano.trechos)
+      return andou(ctx.startWalk(tokenId, plano.trechos))
     },
     sendSignal(x, y, audience) {
       if (ctx.state.status !== 'playing' || !Number.isFinite(x) || !Number.isFinite(y)) return false

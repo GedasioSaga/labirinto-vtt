@@ -52,7 +52,7 @@ export function criarAvisosDoMapa(ctx: ContextoDosAvisosDoMapa) {
     const notice: DoorNotice = { id: ctx.nextNoticeId++, reason, wallId }
     if (key !== undefined) notice.key = key
     ctx.setState({ doorNotice: notice, doorRequest: undefined })
-    // "Trancada" não some sozinho: dele saem os botões do pedido, e o jogador precisa de tempo para escolher.
+    // O prazo do "Trancada" mora na tela (`PlayerDoorNotice.tsx`): dele saem os botões do pedido, e ele para enquanto ela escolhe.
     if (reason === 'locked') return
     ctx.doorNoticeTimer = setTimeout(() => {
       ctx.doorNoticeTimer = null

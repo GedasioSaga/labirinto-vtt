@@ -813,9 +813,9 @@
 
 /* Aviso curto da porta ("Trancada"): sobe do rodapé, no meio da tela, e some sozinho. */
 /*
- * NA BATALHA (25/12/2026) o botão REAÇÃO mora no meio do chão, onde os avisos passam: o "Trancada", que só sai no ×,
- * ficava por cima dele. A pilha inteira de avisos sobe acima do botão. Com a caixa REAÇÃO aberta (ela começa logo acima
- * do botão), os avisos voltam ao chão para não cobrir a escolha.
+ * NA BATALHA (25/12/2026) o botão REAÇÃO mora no meio do chão, onde os avisos passam: o "Trancada" ficava por cima dele.
+ * A pilha inteira de avisos sobe acima do botão. Com a caixa REAÇÃO aberta (ela começa logo acima do botão), os avisos
+ * voltam ao chão e, no PC, vão para a direita (`body:has(.pp-batalha-reacao)`, logo abaixo).
  */
 body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
   --pp-avisos-sobem: 64px;
@@ -862,6 +862,19 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
   to {
     opacity: 1;
     transform: translate(-50%, 0);
+  }
+}
+
+/*
+ * A CAIXA REAÇÃO ABERTA: o meio do pé é dela e do botão que a fecha. Os avisos param à direita, antes da coluna do zoom, e
+ * quebram linha no que sobra ao lado da caixa (metade dela, a sombra e um respiro: 292 px do meio do mapa à vista). O da
+ * viagem, que mora no alto por cima do minigame, fica onde está.
+ */
+@media (min-width: 1000px) and (min-height: 481px) {
+  body:has(.pp-batalha-reacao) .pp-notice:not(.pp-notice--por-cima) {
+    left: calc(100% - var(--pp-coluna-de-pedra));
+    translate: -50% calc(-1 * var(--pp-pe-subida, 0px));
+    max-width: max(150px, calc(50% - var(--pp-painel-ocupa, 0px) / 2 - 292px - var(--pp-coluna-de-pedra)));
   }
 }
 

@@ -40,6 +40,9 @@ export function doorRequestText(phase: DoorRequestPhase): string {
   return DOOR_REQUEST_TEXT[phase]
 }
 
+/** Quanto o "Trancada" espera a escolha antes de sair sozinho: dá para ler, achar o botão e clicar. */
+const TRANCADA_SAI_EM_MS = 8000
+
 export interface PlayerDoorNoticeProps {
   notice: DoorNotice
   /**
@@ -60,6 +63,11 @@ export interface PlayerDoorNoticeProps {
  * faz?" (opcional, até 120 letras, como o Falar e o Ação da ficha) com os
  * atalhos "Bater" e "Forçar". O × fecha sem pedir.
  *
+ * Sem resposta, o "Trancada" sai sozinho (25/12/2026: ficava na tela até o ×,
+ * por cima do botão REAÇÃO). O prazo para com o ponteiro em cima dele e com o
+ * campo aberto, e recomeça quando ela sai ou volta. Andar também o tira
+ * (`conexao/pedidosDoMapa.ts`).
+ *
  * `role="group"` com nome, e não `status`: tem botões dentro, e o leitor de
  * tela anuncia o grupo "Porta trancada" ao chegar nele. O texto e os botões
  * são texto do React (sem HTML).
@@ -67,11 +75,22 @@ export interface PlayerDoorNoticeProps {
 export function PlayerDoorNotice({ notice, onRequest, onUseKey, onClose }: PlayerDoorNoticeProps) {
   const [pedindo, setPedindo] = useState(false)
   const [texto, setTexto] = useState('')
+  const [ponteiroEmCima, setPonteiroEmCima] = useState(false)
   const campoRef = useRef<HTMLInputElement | null>(null)
   const pedirRef = useRef<HTMLButtonElement | null>(null)
   /** Só depois de "Voltar": ao montar, o foco fica onde o jogador estava (o mapa). */
   const voltou = useRef(false)
   const campoId = useId()
+  // O `onClose` DESTE render: a página refaz a função a cada estado, e o prazo não pode recomeçar por isso.
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  const esperando = notice.reason === 'locked' && !pedindo && !ponteiroEmCima
+  useEffect(() => {
+    if (!esperando) return
+    const prazo = setTimeout(() => onCloseRef.current(), TRANCADA_SAI_EM_MS)
+    return () => clearTimeout(prazo)
+  }, [esperando])
 
   useEffect(() => {
     // Abriu o campo: o foco vai para ele. Voltou: o foco volta ao "Pedir ao mestre".
@@ -94,6 +113,8 @@ export function PlayerDoorNotice({ notice, onRequest, onUseKey, onClose }: Playe
   }
   const voltar = () => {
     voltou.current = true
+    // O formulário não avisa a saída do ponteiro: sem isto o prazo ficava parado depois do "Voltar".
+    setPonteiroEmCima(false)
     setPedindo(false)
     setTexto('')
   }
@@ -148,7 +169,13 @@ export function PlayerDoorNotice({ notice, onRequest, onUseKey, onClose }: Playe
   }
 
   return (
-    <div className="pp-notice pp-notice--door" role="group" aria-label="Porta trancada">
+    <div
+      className="pp-notice pp-notice--door"
+      role="group"
+      aria-label="Porta trancada"
+      onPointerEnter={() => setPonteiroEmCima(true)}
+      onPointerLeave={() => setPonteiroEmCima(false)}
+    >
       <span className="pp-notice__text" role="status" aria-live="polite">
         {DOOR_NOTICE_TEXT.locked}
       </span>

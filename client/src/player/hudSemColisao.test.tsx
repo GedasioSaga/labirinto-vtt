@@ -473,6 +473,21 @@ describe('avisos do pé da tela com o botão REAÇÃO', () => {
       expect(px(pe, batalha) - px(pe, v), seletor).toBe(px('var(--pp-avisos-sobem)', batalha))
     }
   })
+
+  it('com a caixa REAÇÃO aberta, no PC, os avisos vão para a direita: nem a caixa nem o botão ficam embaixo deles', async () => {
+    const css = await lerPlayerCss()
+    const v = variaveis(css)
+    const aviso = regraNaMidia(css, '(min-width: 1000px) and (min-height: 481px)', 'body:has(.pp-batalha-reacao) .pp-notice:not(.pp-notice--por-cima)')
+    // O aviso acaba antes da coluna do zoom: `left` é a beira direita dele, e o `translate` o puxa inteiro para a esquerda dela.
+    expect(aviso.get('translate')).toBe('-50% calc(-1 * var(--pp-pe-subida, 0px))')
+    const daBorda = px((aviso.get('left') ?? '').replace('100%', '0px'), v) * -1
+    const beiraDoZoom = px(regraBase(css, '.pp-zoom').get('right')) + TOQUE
+    expect(daBorda).toBeGreaterThan(beiraDoZoom)
+    // A caixa tem 540 px no meio de 1366 px: o aviso mais largo que a regra deixa ainda começa depois dela.
+    const naTelaDe1366 = (conta: string): number => px(conta.replace('50%', `${1366 / 2}px`), v)
+    const largura = naTelaDe1366(aviso.get('max-width') ?? '')
+    expect(1366 - daBorda - largura).toBeGreaterThan(1366 / 2 + 540 / 2 + 10)
+  })
 })
 
 describe('canto da direita', () => {

@@ -28,6 +28,24 @@ describe('PlayerDoorNotice (aviso da porta na tela do jogador)', () => {
   }
   const campo = (): HTMLInputElement | null => container.querySelector('input[type="text"]')
 
+  it('"Trancada" some sozinho em alguns segundos, mas espera enquanto ela escreve o pedido', () => {
+    vi.useFakeTimers()
+    try {
+      const onClose = vi.fn()
+      act(() => root.render(<PlayerDoorNotice notice={{ id: 1, reason: 'locked', wallId: 'escritorio' }} onRequest={vi.fn()} onClose={onClose} />))
+      act(() => vi.advanceTimersByTime(4000))
+      expect(onClose).not.toHaveBeenCalled()
+      act(() => botao('Pedir ao mestre').click())
+      act(() => vi.advanceTimersByTime(60_000))
+      expect(onClose).not.toHaveBeenCalled()
+      act(() => botao('Voltar').click())
+      act(() => vi.advanceTimersByTime(10_000))
+      expect(onClose).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   /**
    * Decisão 1 do mestre (12/11/2026): UM "Pedir ao mestre", que abre o campo
    * "O que você faz?" (opcional) com os atalhos "Bater" e "Forçar" que só

@@ -67,6 +67,16 @@ describe('porta trancada no cliente do jogador', () => {
     expect(connection.getState().doorNotice).toBeUndefined()
   })
 
+  it('andar com a própria ficha tira o "Trancada": ela já saiu da porta', () => {
+    const { connection, socket } = jogando()
+    const ficha = { id: 'f1', characterId: null, name: 'Ana', x: 125, y: 125, size: 1, image: null }
+    socket.receive({ type: 'snapshot', rev: 2, map: { ...createEmptyMap('m1', '', 10, 10, 50), tokens: [ficha] }, vision: [], ownTokens: ['f1'], concealed: [] })
+    socket.receive({ type: 'door.toggle.rejected', wallId: 'escritorio', reason: 'locked' })
+    expect(connection.getState().doorNotice).toBeDefined()
+    expect(connection.requestMove('f1', 175, 125)).toBe(true)
+    expect(connection.getState().doorNotice).toBeUndefined()
+  })
+
   it('"Longe" continua sumindo sozinho', () => {
     const { connection, socket } = jogando()
     socket.receive({ type: 'door.toggle.rejected', wallId: 'escritorio', reason: 'far' })

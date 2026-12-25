@@ -49,7 +49,7 @@ export const PING_ATRASADO_MS = 2 * PING_INTERVAL_MS
 export const MOTOR_SILENCIO_MS = 18_000
 /** O jogo já abriu, mas a página ainda trava nos primeiros quadros: o motor só acaba depois de tantos tiques em dia seguidos. */
 export const TIQUES_ATE_O_MOTOR_SOSSEGAR = 5
-/** Quanto tempo o aviso da porta ("Chegue mais perto") fica na tela. O "Trancada" fica até o jogador escolher. */
+/** Quanto tempo o aviso da porta ("Chegue mais perto") fica na tela. O do "Trancada" é o de `PlayerDoorNotice.tsx`. */
 export const DOOR_NOTICE_TTL_MS = 2500
 /** Quanto tempo a recusa do movimento ("Parede no caminho") fica na tela: 2-3 s, como a da porta. */
 export const MOVE_NOTICE_TTL_MS = 2500
