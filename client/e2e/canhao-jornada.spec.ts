@@ -40,7 +40,10 @@ const CANHAO = { x: 2 * GRADE, y: 5 * GRADE }
 const LARA = { x: 11 * GRADE + GRADE / 2, y: 5 * GRADE }
 /** A mira vai em cima da Lara: a cruz tem de terminar sobre ela (volta 3 do conselho). */
 const ALVO = LARA
-/** No escuro: a parede em x = 15 casas, o canhão inimigo atrás dela (boca para a esquerda) e a Lara no claro. */
+/**
+ * No escuro: a parede em x = 15 casas, o canhão inimigo atrás dela (boca para a esquerda) e a Lara no claro. O canhão tem
+ * "Para na parede" desligada: aqui a parede só faz o escuro, e a bala tem de chegar ao lado da Lara.
+ */
 const PAREDE_X = 15 * GRADE
 const CANHAO_INIMIGO = { x: 25 * GRADE, y: 5 * GRADE }
 const LARA_NO_CLARO = { x: 3 * GRADE + GRADE / 2, y: 5 * GRADE + GRADE / 2 }
@@ -69,7 +72,7 @@ function mapa(): MapData {
 
 function mapaNoEscuro(): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 30, 10, GRADE)
-  const canhao = { id: 'p-canhao-inimigo', src: '', ...CANHAO_INIMIGO, width: 3 * GRADE, height: 1.5 * GRADE, rotation: 180, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'muralha', lado: 'inimigo', quem: 'mestre', alcance: 22 } } as Prop
+  const canhao = { id: 'p-canhao-inimigo', src: '', ...CANHAO_INIMIGO, width: 3 * GRADE, height: 1.5 * GRADE, rotation: 180, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'muralha', lado: 'inimigo', quem: 'mestre', alcance: 22, paraNaParede: false } } as Prop
   const parede: Wall = { id: 'w-meio', x1: PAREDE_X, y1: 0, x2: PAREDE_X, y2: 10 * GRADE, blocksLight: true, blocksMove: true, door: null }
   return { ...base, floor: chao(30), walls: [parede], props: [canhao], tokens: [lara(LARA_NO_CLARO)] } as MapData
 }
