@@ -208,7 +208,7 @@ export function CampoDoCastigoACada({ aCada, movimentos, onChange }: { aCada: nu
       />
       {aCada > 0 && (
         <label className="gr-campo">
-          <span className="gr-campo__rot">Castigar a cada {quantos} {movimentos}</span>
+          <span className="gr-campo__rot">{`Castigar a cada ${quantos} ${movimentos} (mínimo ${CASTIGO_A_CADA_MIN})`}</span>
           <NumeroDoCampo valor={aCada} min={CASTIGO_A_CADA_MIN} max={CASTIGO_A_CADA_MAX} rotulo={`Castigar a cada ${quantos} ${movimentos}`} onChange={onChange} />
         </label>
       )}

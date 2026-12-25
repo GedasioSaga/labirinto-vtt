@@ -5,10 +5,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { balancaPadrao, comAPronta, PRONTAS_DA_BALANCA } from '../../puzzles/balanca/balanca'
 import { puzzleDoModelo } from '../../puzzles/padroes'
-import type { Puzzle } from '../../puzzles/tipos'
+import { CASTIGO_A_CADA_MIN, type Puzzle } from '../../puzzles/tipos'
 import { comMecanica, comModelo, comVisual, type MecanicaDoEditor } from './edicao'
 import { EditorDoPuzzleNaTela } from './EditorDoPuzzle'
 import { useEditorDoPuzzleStore } from './editorDoPuzzleStore'
+import { CampoDoCastigoACada } from './FichaDoEditor/comum'
 import { SecaoCastigo } from './FichaDoEditor/SecaoDesfecho'
 
 const nota = (puzzle: Puzzle): string => {
@@ -57,6 +58,11 @@ describe('o editor do puzzle diz a verdade', () => {
       expect(naTela(puzzle), `${mecanica} sem castigo`).toEqual({ promete: false, temSecao: false })
       expect(naTela({ ...puzzle, futuro: { ...futuro, castigoACada: 3 } }), `${mecanica} com castigo`).toEqual({ promete: true, temSecao: true })
     }
+  })
+
+  it('"Castigar a cada" diz o mínimo ali mesmo: o número menor que ele volta ao de antes', () => {
+    const campo = renderToStaticMarkup(<CampoDoCastigoACada aCada={12} movimentos="giros" onChange={() => undefined} />)
+    expect(campo).toContain(`Castigar a cada quantos giros (mínimo ${CASTIGO_A_CADA_MIN})`)
   })
 
   it('o nome que ninguém mexeu acompanha o tipo e o visual; o que o mestre escreveu fica', () => {
