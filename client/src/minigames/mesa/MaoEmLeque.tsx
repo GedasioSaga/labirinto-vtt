@@ -48,6 +48,13 @@ export interface PropsDaMao {
   onJogar: (chave: string, de: DOMRect) => void
 }
 
+/** Vale acima da mão e dentro da janela do jogo. Solta fora dela, a carta volta. */
+function soltouNaMesa(mao: HTMLElement | null, x: number, y: number): boolean {
+  const janela = (mao?.closest('.jm-janela') ?? mao?.closest('.un-mesa'))?.getBoundingClientRect()
+  if (mao === null || janela === undefined) return false
+  return x >= janela.left && x <= janela.right && y >= Math.max(0, janela.top) && y < mao.getBoundingClientRect().top
+}
+
 export function MaoEmLeque({ mao, servem, minhaVez, caixa, cartas, trava, onJogar }: PropsDaMao) {
   const [largura, setLargura] = useState(LARGURA_PADRAO)
   const [focada, setFocada] = useState<string | null>(null)
@@ -107,8 +114,7 @@ export function MaoEmLeque({ mao, servem, minhaVez, caixa, cartas, trava, onJoga
     // Volta ao posto: se a jogada valer, a carta sai da mão; se não, ela desliza de volta.
     el.classList.remove('un-carta--na-mao')
     el.style.transform = noPosto(i)
-    const borda = caixa.current?.getBoundingClientRect().top ?? 0
-    if (valendo && ev.clientY < borda) jogar(a.carta, de, 1)
+    if (valendo && soltouNaMesa(caixa.current, ev.clientX, ev.clientY)) jogar(a.carta, de, 1)
   }
   const andar = (ev: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const alvo = ev.key === 'ArrowRight' ? i + 1 : ev.key === 'ArrowLeft' ? i - 1 : ev.key === 'Home' ? 0 : ev.key === 'End' ? ordem.length - 1 : null

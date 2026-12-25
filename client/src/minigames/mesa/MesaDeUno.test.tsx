@@ -135,16 +135,21 @@ describe('mesa de uno', () => {
     expect(aberta.tela.querySelectorAll('.un-mini')).toHaveLength(16)
   })
 
-  it('um puxão rápido joga a carta: ela segura o ponteiro já no apertar, e não quando ele já saiu de cima dela', () => {
+  it('um puxão rápido joga a carta, que segura o ponteiro já no apertar; solta fora da janela do jogo, ela volta para a mão', () => {
     const { tela, onLance, lanceDe } = telaDe(mesaCom(['vd5.1', 'vm3.1'], 'vd8.1'), 0)
     // O jsdom não tem captura: aqui ela é quem recebe o ponteiro depois do apertar. Sem captura, ele cai no fundo.
     let segura: EventTarget = document.body
+    // A janela vai de 0 a 800 por 0 a 600, e a mão começa na altura 400.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) { return this.classList.contains('un-mao') ? new DOMRect(0, 400, 800, 200) : new DOMRect(0, 0, 800, 600) })
     Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { configurable: true, value(this: HTMLElement) { segura = this } })
     try {
-      const ponteiro = (onde: EventTarget | null, tipo: string, clientY: number) => act(() => { onde?.dispatchEvent(new MouseEvent(tipo, { bubbles: true, button: 0, clientX: 40, clientY })) })
-      ponteiro(naMao(tela, 'vd5.1'), 'pointerdown', 40)
-      ponteiro(segura, 'pointermove', -120)
-      ponteiro(segura, 'pointerup', -120)
+      const ponteiro = (onde: EventTarget | null, tipo: string, clientX: number, clientY: number) => act(() => { onde?.dispatchEvent(new MouseEvent(tipo, { bubbles: true, button: 0, clientX, clientY })) })
+      for (const [x, y] of [[40, -120], [900, 200], [-30, 200], [40, 200]] as const) {
+        ponteiro(naMao(tela, 'vd5.1'), 'pointerdown', 40, 450)
+        ponteiro(segura, 'pointermove', x, y)
+        ponteiro(segura, 'pointerup', x, y)
+        expect(onLance, `solta em ${x}, ${y}`).toHaveBeenCalledTimes(y === 200 && x === 40 ? 1 : 0)
+      }
     } finally {
       Reflect.deleteProperty(HTMLElement.prototype, 'setPointerCapture')
     }

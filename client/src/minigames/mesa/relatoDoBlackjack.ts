@@ -23,6 +23,12 @@ export function textoDoResultado(m: MaoBlackjack): string {
   return `${nome} ${comSinal(ganhou)}`
 }
 
+/** Na placa com duas mãos só cabe o número; a frase inteira continua no nome lido em voz alta. */
+export function notaCurta(m: MaoBlackjack, pago: boolean): string {
+  if (pago && m.resultado !== null) return m.resultado.tipo === 'empatou' ? 'Igual' : comSinal(m.resultado.ganhou)
+  return comSinal(-m.aposta)
+}
+
 /** As fichas dele antes de a banca pagar: enquanto ela vira as cartas, o número não pode contar o fim. */
 export function fichasAntesDePagar(j: JogadorBlackjack, banca: VisaoBlackjack['banca'], pilhaNova: number): number {
   const seguro = j.seguro ?? 0

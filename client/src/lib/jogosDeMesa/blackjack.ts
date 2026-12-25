@@ -235,10 +235,11 @@ function darAsCartas(e: EstadoBlackjack): void {
   const apostaram = naMesa(e).filter((i) => (e.jogadores[i]?.aposta ?? 0) > 0)
   const baralho = 52 * (BARALHOS_DA_MESA[e.opcoes.baralhos ?? 3] ?? 6)
   if (e.monte.length < Math.max(baralho * CORTE_DO_BARALHO, (apostaram.length + 1) * CARTAS_POR_MAO_COM_FOLGA)) embaralhar(e)
+  // O seguro velho sai de todos, também de quem só assiste: ele não paga nem cobra de novo.
+  for (const j of e.jogadores) j.seguro = null
   for (const i of apostaram) {
     const j = e.jogadores[i]
     if (j === undefined) continue
-    j.seguro = null
     j.maos = [{ cartas: [], aposta: j.aposta ?? 0, fim: null, dobrou: false, dividida: false, resultado: null }]
   }
   // Uma para cada um e uma para a banca, duas vezes: a segunda dela fica virada.
@@ -587,6 +588,7 @@ function desistir(estado: EstadoBlackjack, lugar: number): EstadoBlackjack {
   e.descarte.push(...j.maos.flatMap((m) => m.cartas))
   j.maos = []
   if (naMesa(e).length === 0) e.fim = placarFinal(e, 'desistência')
+  else if (e.fase === 'apostas' && naMesa(e).every((i) => e.jogadores[i]?.aposta === 0)) e.fim = placarFinal(e, 'as fichas acabaram')
   else if (e.fase === 'apostas') darSeTodosApostaram(e)
   else if (e.fase === 'seguro') {
     if (faltaSeguro(e) === null) depoisDoSeguro(e)

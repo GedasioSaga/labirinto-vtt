@@ -1,12 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { APOSTA_MAX, FICHAS_DA_PILHA, type LanceBlackjack, type MaoBlackjack, type VisaoBlackjack } from '../../lib/jogosDeMesa/blackjack'
+import { APOSTA_MAX, APOSTA_PASSO, FICHAS_DA_PILHA, type LanceBlackjack, type MaoBlackjack, type VisaoBlackjack } from '../../lib/jogosDeMesa/blackjack'
 import { classes } from '../../lib/primitivosDaTela'
 import { useAteOnde, useMovimentoDoBlackjack, VIRADA, type PecasDoBlackjack } from './animacoesDoBlackjack'
 import { CartaFrancesa, nomeDaCartaFrancesa } from './cartaFrancesa'
 import { CostasDaCarta } from './cartaDoUno'
 import { CartaoDoFim, nomeDoLugar, plural, type PropsDoJogoDeMesa } from './comum'
 import { Ficha, PilhaDeFichas, VALORES_DAS_FICHAS } from './ficha'
-import { comSinal, dicaDoBlackjack, fichas, fichasAntesDePagar, relatoDaMesaDeBlackjack, textoDoResultado, textoDosPontos } from './relatoDoBlackjack'
+import { comSinal, dicaDoBlackjack, fichas, fichasAntesDePagar, notaCurta, relatoDaMesaDeBlackjack, textoDoResultado, textoDosPontos } from './relatoDoBlackjack'
 import { feltroDoDomino, madeiraDaMoldura } from './texturas'
 import { useTravaDoClique } from './travaDoClique'
 import './uno.css'
@@ -90,7 +90,8 @@ export function MesaDeBlackjack({ visao, lances, nomes, lugar, encerrada, onLanc
   }
   const minhasFichas = lugar === null ? 0 : fichasDe(lugar)
   const teto = Math.min(APOSTA_MAX, minhasFichas)
-  const repetir = eu === undefined ? 0 : Math.min(eu.ultimaAposta, teto)
+  // As apostas vão de 10 em 10, e um blackjack deixa a pilha em 5: arredonda para baixo.
+  const repetir = eu === undefined ? 0 : Math.floor(Math.min(eu.ultimaAposta, teto) / APOSTA_PASSO) * APOSTA_PASSO
   // A aposta na mesa ainda é minha: o saldo só muda quando a banca paga ou recolhe.
   const emJogo = eu === undefined ? 0 : apostando ? (eu.aposta ?? 0) : eu.maos.reduce((soma, m) => soma + m.aposta, eu.seguro ?? 0)
   const saldo = eu === undefined ? 0 : minhasFichas + (visao.fim !== null && !faltaPagar ? 0 : emJogo) - (eu.pilhas - (pilhas.has(base) ? 1 : 0)) * FICHAS_DA_PILHA
@@ -253,7 +254,7 @@ function Banca({ visao, cartas, nome, daVez, pago, guardar }: { visao: VisaoBlac
 const ACABOU_BEM = new Set(['blackjack', 'venceu'])
 
 /** As cartas de uma mão, os pontos, a aposta e, depois que a banca joga, o resultado. */
-function Mao({ mao, dono, daVez, pago, guardar }: { mao: MaoBlackjack; dono: string; daVez: boolean; pago: boolean; guardar: Guardar }) {
+function Mao({ mao, dono, daVez, pago, curta = false, guardar }: { mao: MaoBlackjack; dono: string; daVez: boolean; pago: boolean; curta?: boolean; guardar: Guardar }) {
   const pontos = textoDosPontos(mao.cartas, mao.fim === null)
   const resultado = pago ? textoDoResultado(mao) : ''
   const tipo = resultado === '' ? undefined : mao.resultado?.tipo
@@ -274,7 +275,7 @@ function Mao({ mao, dono, daVez, pago, guardar }: { mao: MaoBlackjack; dono: str
       <p className="bj-mao-pe">
         <strong className="bj-pontos">{pontos}</strong>
         {nota !== '' ? (
-          <span className="bj-nota">{nota}</span>
+          <span className="bj-nota">{curta ? notaCurta(mao, pago) : nota}</span>
         ) : (
           <span className="bj-aposta">
             <PilhaDeFichas valor={mao.aposta} />
@@ -329,7 +330,7 @@ function Lugar({ visao, lugar, nome, fichas: dele, caiu, apostando, pago, guarda
       </span>
       <div className={classes('bj-lugar-maos', j.maos.length > 1 && 'bj-lugar-maos--varias', j.maos.length > 2 && 'bj-lugar-maos--muitas')}>
         {j.maos.map((m, i) => (
-          <Mao key={i} mao={m} dono={nome} daVez={daVez && j.maos.length > 1 && visao.vez?.mao === i} pago={pago} guardar={guardar} />
+          <Mao key={i} mao={m} dono={nome} daVez={daVez && j.maos.length > 1 && visao.vez?.mao === i} pago={pago} curta={j.maos.length > 1} guardar={guardar} />
         ))}
       </div>
       <span className="un-placa-situacao">

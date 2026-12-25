@@ -107,6 +107,15 @@ describe('MesaDeBlackjack', () => {
     expect(tela([1, 2])).not.toContain('continuam')
   })
 
+  it('com 35 fichas e a última aposta de 50, o Repetir aposta 30, e não fica mudo', () => {
+    const base = blackjack.comecar(1, 7, {})
+    const onLance = vi.fn()
+    const caixa = montar(janela({ ...base, jogadores: base.jogadores.map((j) => ({ ...j, fichas: 35, ultimaAposta: 50 })) }, 1, onLance))
+    act(() => void vi.advanceTimersByTime(1000))
+    clique(botaoComTexto(caixa, 'Repetir 30'), 1)
+    expect(onLance).toHaveBeenCalledTimes(1)
+  })
+
   it('quem termina abaixo do que começou lê o placar com o saldo negativo', () => {
     const e = { ...mesa('p10.1 c6.1', 'o10.1 e9.1', 'c5.1'), rodada: 10 }
     const caixa = montar(janela(faz(e, { tipo: 'parar', mao: 0, cartas: 2 }), 2))
