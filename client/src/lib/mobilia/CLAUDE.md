@@ -142,13 +142,13 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   esticado encaixa nos postes (`encaixarNosPostes`) e vira os que ainda estão retos (`girosDosPostes`), num passo só do
   desfazer (`addFio`). O desenho é por conta (`texturas/moveisDeImagem/planejarFio.ts`); o PNG é só o retrato do estúdio.
   Só contam os postes do piso em edição, e com o fio na mão o clique no poste é a ponta dele, não a ficha
-  (`objetoPrendeOCliqueDePor`). Mover ou girar o poste leva a ponta (`fiosComOsPostes.ts`, chamado pelo `mapStore.ts` no
+  (`objetoPrendeOCliqueDePor`). Com o Selecionar, o clique no poste pega o poste, e o do vão, o fio (`pixi/propInteraction.ts`). Mover ou girar o poste leva a ponta (`fiosComOsPostes.ts`, chamado pelo `mapStore.ts` no
   `withHistory` e ao soltar o arrasto; durante o arrasto o fio espera). O fio travado fica, e o poste não gira de novo.
 - `luz` = a luz com que o objeto nasce (`luzDeNascenca`); `alturaDaSombra` = quanto a sombra vai mais longe.
 - `TAMBEM_NO_GRUPO` (`doGrupoDoObjeto/grupoPorTipo.ts`): a peça de outro grupo que também aparece na Marinha.
 - "Sua cor" arrastada é um Ctrl+Z por tinta: `PinturaDaPeca` diz qual tinta mudou, e a store junta os passos dela.
 - Testes: `pinturaDoObjeto.test.ts`, `luzDeNascenca.test.ts`, `fio.test.ts`, `components/MobiliaControls.pintura.test.tsx`,
-  `stores/mobiliaNoPonto.test.ts`.
+  `stores/mobiliaNoPonto.test.ts`. Jornada só por cliques, com a jogadora e o reabrir: `e2e/marinha-jornada.spec.ts`.
 
 ## `usoDoObjeto.ts` (Cidade viva, C1, 17/12/2026)
 - `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`.
