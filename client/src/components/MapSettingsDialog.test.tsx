@@ -90,10 +90,10 @@ describe('MapSettingsButton / MapSettingsDialog', () => {
     const titleId = opened?.getAttribute('aria-labelledby') ?? ''
     expect(document.getElementById(titleId)?.textContent).toBe('Configurações do mapa')
     expect(gear().getAttribute('aria-expanded')).toBe('true')
-    // Primeiro campo = primeira opção do formato da grade, não o botão Fechar.
+    // Primeiro campo = o "Mostrar grade", que subiu para o alto (24/12/2026), e não o botão Fechar.
     const active = document.activeElement
-    expect(active?.getAttribute('role')).toBe('radio')
-    expect(active?.closest('[aria-label="Formato da grade"]')).not.toBeNull()
+    expect(opened?.contains(active)).toBe(true)
+    expect(active?.closest('label')?.textContent ?? active?.getAttribute('aria-label') ?? '').toContain('Mostrar grade')
   })
 
   it('pedido de 07/10/2026: a janela não tem mais "Visão dos jogadores" nem "Andar do prédio"', () => {
