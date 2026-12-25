@@ -4,6 +4,7 @@ import { TEMAS_DO_AMBIENTE, corEForcaDoTema, temaPronto, type EscolhaDoTema } fr
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
 import { andarPelosRadios } from './grimorio/comum'
 import { Toggle } from './Toggle'
+import { umPassoPorEscolha } from './umPassoPorEscolha'
 
 /** O andar de que é o tema, no mapa com andares. */
 export interface AndarDoTema {
@@ -109,7 +110,7 @@ export function TemaDoAmbienteControls({ tema, onTemaChange, andar }: TemaDoAmbi
             <label className="lb-label" htmlFor={corId}>
               Cor
             </label>
-            <input id={corId} className="lb-swatch" type="color" value={cor} onChange={(event) => onTemaChange({ ...tema, cor: event.target.value }, JUNTAR_COR)} />
+            <input ref={umPassoPorEscolha} id={corId} className="lb-swatch" type="color" value={cor} onChange={(event) => onTemaChange({ ...tema, cor: event.target.value }, JUNTAR_COR)} />
           </div>
 
           <div className="lb-field">

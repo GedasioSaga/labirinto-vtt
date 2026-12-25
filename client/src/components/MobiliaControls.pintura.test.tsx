@@ -40,10 +40,22 @@ function Ficha() {
   return <MobiliaControls parte="aparencia" prop={prop} onTipoChange={nada} onVistaChange={nada} onFormaChange={nada} onAparenciaChange={mudar} />
 }
 
-function arrastarCor(rotulo: string, cores: readonly string[]): void {
+function seletorDe(rotulo: string): HTMLInputElement {
   const campo = [...container.querySelectorAll('label')].find((l) => l.textContent === rotulo)?.htmlFor ?? ''
   const seletor = document.getElementById(campo)
   if (!(seletor instanceof HTMLInputElement)) throw new Error(`sem o seletor ${rotulo}`)
+  return seletor
+}
+
+/** O que o navegador manda quando o seletor fecha: um `change` só, depois de todos os `input`. */
+function fecharSeletor(rotulo: string): void {
+  act(() => {
+    seletorDe(rotulo).dispatchEvent(new Event('change', { bubbles: true }))
+  })
+}
+
+function arrastarCor(rotulo: string, cores: readonly string[]): void {
+  const seletor = seletorDe(rotulo)
   const gravar = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
   for (const cor of cores) {
     act(() => {
@@ -65,6 +77,20 @@ describe('"Sua cor" na ficha', () => {
 
     act(() => useMapStore.getState().undo())
     expect(tintas()).toEqual([['#304050', undefined]])
+    act(() => useMapStore.getState().undo())
+    expect(useMapStore.getState().map.props).toEqual([poste])
+  })
+
+  it('escolher o Corpo duas vezes, fechando o seletor no meio, são dois passos: o 1º Ctrl+Z devolve a primeira cor', () => {
+    act(() => root.render(<Ficha />))
+    arrastarCor('Corpo', ['#102030', '#203040'])
+    fecharSeletor('Corpo')
+    arrastarCor('Corpo', ['#705060', '#807060'])
+    fecharSeletor('Corpo')
+    expect(tintas()).toEqual([['#807060', undefined]])
+
+    act(() => useMapStore.getState().undo())
+    expect(tintas()).toEqual([['#203040', undefined]])
     act(() => useMapStore.getState().undo())
     expect(useMapStore.getState().map.props).toEqual([poste])
   })

@@ -6,6 +6,7 @@ import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDaPoca } from '../stores/ferramentaDaPoca'
 import { TOOL_HINTS } from './labels'
 import { Toggle } from './Toggle'
+import { umPassoPorEscolha } from './umPassoPorEscolha'
 import './PocaControls.css'
 
 function textoDoRaio(raio: number): string {
@@ -80,7 +81,7 @@ function PainelDaEscolhida({ poca, aoSoltar }: { poca: Poca; aoSoltar: () => voi
         <label className="lb-label" htmlFor={corId}>
           Cor livre
         </label>
-        <input id={corId} type="color" value={corDaPoca(poca)} onChange={(event) => mudarPoca(poca.id, { cor: event.target.value }, `poca-cor:${poca.id}`)} />
+        <input ref={umPassoPorEscolha} id={corId} type="color" value={corDaPoca(poca)} onChange={(event) => mudarPoca(poca.id, { cor: event.target.value }, `poca-cor:${poca.id}`)} />
         {poca.cor !== undefined && (
           <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => mudarPoca(poca.id, { cor: null })}>
             Cor do líquido

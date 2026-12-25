@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { useContaGotasStore } from '../stores/contaGotasStore'
 import { PipetaIcon } from './icons'
+import { fecharAEscolhaDeCor, umPassoPorEscolha } from './umPassoPorEscolha'
 
 interface CampoDeCorComPipetaProps {
   id?: string
@@ -77,7 +78,12 @@ export function CampoDeCorComPipeta({
   const alternar = () => {
     const contaGotas = useContaGotasStore.getState()
     if (contaGotas.donoId === donoId) contaGotas.desligar()
-    else contaGotas.ligar(donoId, (cor) => onChangeRef.current(cor))
+    else {
+      contaGotas.ligar(donoId, (cor) => {
+        onChangeRef.current(cor)
+        fecharAEscolhaDeCor()
+      })
+    }
   }
 
   const dica = ativo ? 'Clique no mapa para pegar a cor (Esc cancela)' : rotuloDaPipeta
@@ -95,6 +101,7 @@ export function CampoDeCorComPipeta({
         <PipetaIcon size={compacto ? TAMANHO_DO_ICONE_COMPACTO : TAMANHO_DO_ICONE} />
       </button>
       <input
+        ref={umPassoPorEscolha}
         id={id}
         className={className}
         type="color"
