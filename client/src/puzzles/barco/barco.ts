@@ -38,10 +38,10 @@ import { embaralhar, sorteioDaSemente } from '../olhares/olhares'
 export const NOME_DO_BARCO = 'Barco no estaleiro'
 
 /**
- * O tipo aparece no editor? Fica escondido até a jornada do mestre com duas jogadoras passar inteira. O puzzle já
- * salvo abre, joga e se edita do mesmo jeito: a chave só tira o tipo da lista de quem está começando um novo.
+ * O tipo aparece no editor? Ligado em 25/12/2026, com a jornada do mestre e das duas jogadoras inteira. Desligar só tira
+ * o tipo da lista de quem está começando um novo: o puzzle já salvo abre, joga e se edita do mesmo jeito.
  */
-export const BARCO_NO_EDITOR = false
+export const BARCO_NO_EDITOR = true
 
 export const NOME_DO_DESENHO: Readonly<Record<DesenhoDoBarco, string>> = { bote: 'Bote', pesca: 'Barco de pesca', navio: 'Navio de três mastros' }
 
