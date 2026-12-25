@@ -10,6 +10,8 @@ import { ControleDaVista, type Vista } from '../parede/controleDaVista'
 const DEGRAUS_DA_LETRA = [0.72, 0.46]
 /** A que distância (em px da tela) a caixa gruda na linha de outra. */
 const IMA = 7
+/** Na seta que desvia de uma caixa, o que está escrito começa nela e vai para fora: no meio, ficaria atrás da caixa. */
+const ONDE_O_ROTULO_ABRE = { [-1]: 'calc(-100% + 6px)', 0: '-50%', 1: '-6px' } as const
 const MARGEM: Ponto = { x: TAMANHO_DA_CAIXA.w / 2 + 40, y: TAMANHO_DA_CAIXA.h / 2 + 52 }
 
 interface SetaDesenhada {
@@ -61,16 +63,21 @@ export class ControleDaFolha extends ControleDaVista {
     const a = desenhada === undefined ? undefined : this.pontos.get(desenhada.seta.de)
     const b = desenhada === undefined ? undefined : this.pontos.get(desenhada.seta.para)
     if (desenhada === undefined || a === undefined || b === undefined) return
-    const { d, rotulo, curva } = desenharSeta(a, b, desenhada.saidas, desenhada.entradas, this.pontos.values())
+    const { d, rotulo, abre, curva } = desenharSeta(a, b, desenhada.saidas, desenhada.entradas, this.pontos.values())
     this.curvas.set(id, curva)
     desenhada.caminho?.setAttribute('d', d)
-    if (desenhada.rotulo !== undefined) desenhada.rotulo.style.transform = `translate(${rotulo.x}px, ${rotulo.y}px) translate(-50%, -50%)`
+    if (desenhada.rotulo !== undefined) desenhada.rotulo.style.transform = `translate(${rotulo.x}px, ${rotulo.y}px) translate(${ONDE_O_ROTULO_ABRE[abre]}, -50%)`
   }
 
   protected mover(id: string, ponto: Ponto): void {
     this.pontos.set(id, ponto)
     this.porCaixa(id)
     for (const seta of this.setasDe.get(id) ?? []) this.porSeta(seta)
+  }
+
+  /** Todas no lugar novo: a seta comprida desvia de quem está no meio, mesmo de quem não se liga a ela. */
+  protected aoChegar(): void {
+    for (const id of this.setas.keys()) this.porSeta(id)
   }
 
   protected aoAproximar(z: number): void {

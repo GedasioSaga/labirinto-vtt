@@ -4,7 +4,7 @@ Tela cheia dentro do app (`TelaDoPreludio.tsx`) ou janela própria (`janela/`). 
 
 ## O que mora aqui
 - `estado/preludio.ts`: a loja (verbetes, campanhas, o `Lugar` aberto, o salvar automático). Está perto do teto de 1.000 linhas: assunto novo nasce em arquivo próprio (`estado/ligacoes.ts`, `estado/teia.ts`).
-- `enciclopedia/`, `escrita/`, `sessoes/`, `quadro/` (tldraw), `tempo/` (linha do tempo), `teia/`, `revelar/`, `mesa/`, `janela/`.
+- `enciclopedia/`, `escrita/`, `sessoes/`, `quadro/` (tldraw), `tempo/` (linha do tempo), `teia/`, `fluxo/`, `parede/` (vista e gestos que a Teia e o Fluxo dividem), `revelar/`, `mesa/`, `janela/`.
 - Página nova do Prelúdio: um `Lugar` em `estado/preludio.ts` (`mesmoLugar`, `lugarDeCima`, `verbeteDoLugar`), o nome dele em `rotuloDe` e a tela em `TelaDoPreludio.tsx`, o item em `Lado.tsx`. A lista de sessões cresce: o que é para ser achado fica acima dela.
 
 ## As ligações (25/12/2026)
@@ -21,3 +21,10 @@ Tela cheia dentro do app (`TelaDoPreludio.tsx`) ou janela própria (`janela/`). 
 - Com um rosto escolhido os lugares são emprestados (os ligados vêm para perto): arrastar anda a parede e não muda o lugar de ninguém.
 - Cor e traço de cada tipo: `estiloDoTipo`, só pelo nome do tipo. Tracejado é só da secreta.
 - "Como a jogadora vê" monta o pacote dela com `montarPacoteDoJogador`, para o mestre conferir. Não é uma página dela.
+
+## O Fluxo da sessão (`fluxo/`, 25/12/2026)
+- É a aba `fluxo` da sessão, tela própria (o porquê está no plano de 25/12). Mora no verbete dela, em `sessao.fluxo` (`caixas`, `setas`, `caminho`): vai à lixeira, à cópia e à outra janela com a sessão. É só do mestre: nada dele vai à mesa (iscas em `mesa/nemONomeChega.test.ts`).
+- A regra é pura: `lib/preparo/fluxo.ts` (mudar, e `noJogo`: agora, a seguir, apagadas), `arrumarFluxo.ts` (o Arrumar e o lugar da próxima) e `setaDoFluxo.ts` (a curva). Toda mudança passa por `mudarFluxo` (`estado/fluxo.ts`), que guarda o desfazer; `junto` emenda as letras de um nome.
+- A caixa guarda só endereço: `cena` (Cena e Encontro) e `verbetes` (Pista: um; Encontro: quem está nele). Abrir o mapa, revelar e pôr no mapa são os botões de sempre. O nome se escreve na própria caixa; vazio, ela mostra o nome vivo do que está ligado.
+- `controleDaFolha.ts` mexe no DOM a cada quadro, como na Teia; o React só desenha quando algo muda.
+- `CaminhoDoGrupo.tsx` (agora e a seguir) é um só, ao lado da folha e no Roteiro do Livro. O que foi jogado vai à linha do tempo por `estado/acontecidosDoFluxo.ts`, com o id `ev-<caixa>`: levar de novo não repete.

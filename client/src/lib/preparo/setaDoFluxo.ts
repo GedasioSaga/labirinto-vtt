@@ -17,6 +17,8 @@ export interface SetaDesenhada {
   readonly d: string
   /** Onde fica o que está escrito nela. */
   readonly rotulo: Ponto
+  /** Na seta que desvia, o que está escrito se abre para fora (1 = direita, -1 = esquerda); 0 = no meio dela. */
+  readonly abre: -1 | 0 | 1
   readonly curva: readonly [Ponto, Ponto, Ponto, Ponto]
 }
 
@@ -31,7 +33,9 @@ const DESVIOS = [0, 0.86, -0.86, 1.5, -1.5, 2.2, -2.2].map((quanto) => quanto * 
 const PASSOS_DO_DESVIO = [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85]
 const FOLGA_DO_DESVIO = 8
 
-function curvaEntre(a: Ponto, b: Ponto, outras: Iterable<Ponto>): SetaDesenhada['curva'] {
+type Tracado = Pick<SetaDesenhada, 'curva' | 'abre'>
+
+function tracoEntre(a: Ponto, b: Ponto, outras: Iterable<Ponto>): Tracado {
   const altura = b.y - a.y - A
   if (altura >= 20) {
     const puxa = Math.max(26, Math.min(altura * 0.5, 130))
@@ -43,7 +47,7 @@ function curvaEntre(a: Ponto, b: Ponto, outras: Iterable<Ponto>): SetaDesenhada[
     ]
     // Só a que pula fileiras tem quem passe no meio.
     const noMeio = altura > PASSO_DO_FLUXO.y ? [...outras].filter((outra) => outra.y > a.y + A && outra.y < b.y - A) : []
-    if (noMeio.length === 0) return desviada(0)
+    if (noMeio.length === 0) return { curva: desviada(0), abre: 0 }
     const livre = (curva: SetaDesenhada['curva']) =>
       PASSOS_DO_DESVIO.every((t) => {
         const { x, y } = pontoDaCurva(curva, t)
@@ -51,25 +55,28 @@ function curvaEntre(a: Ponto, b: Ponto, outras: Iterable<Ponto>): SetaDesenhada[
       })
     // Entre dois desvios iguais, o do lado de onde ela sai.
     const lado = a.x < b.x ? -1 : 1
-    return DESVIOS.map((fora) => desviada(fora * lado)).find(livre) ?? desviada(0)
+    const fora = DESVIOS.map((quanto) => quanto * lado).find((quanto) => livre(desviada(quanto))) ?? 0
+    return { curva: desviada(fora), abre: fora === 0 ? 0 : fora > 0 ? 1 : -1 }
   }
   if (Math.abs(b.y - a.y) < A && Math.abs(b.x - a.x) > L) {
     const lado = b.x > a.x ? 1 : -1
     const puxa = Math.max(20, (Math.abs(b.x - a.x) - L) * 0.45)
-    return [
+    const curva: SetaDesenhada['curva'] = [
       { x: a.x + (lado * L) / 2, y: a.y },
       { x: a.x + lado * (L / 2 + puxa), y: a.y },
       { x: b.x - lado * (L / 2 + puxa), y: b.y },
       { x: b.x - lado * (L / 2 + RESPIRO), y: b.y },
     ]
+    return { curva, abre: 0 }
   }
   const porFora = Math.max(a.x, b.x) + L / 2 + 84
-  return [
+  const curva: SetaDesenhada['curva'] = [
     { x: a.x + L / 2, y: a.y },
     { x: porFora, y: a.y },
     { x: porFora, y: b.y },
     { x: b.x + L / 2 + RESPIRO, y: b.y },
   ]
+  return { curva, abre: 1 }
 }
 
 const n = (valor: number) => valor.toFixed(1)
@@ -79,13 +86,14 @@ const n = (valor: number) => valor.toFixed(1)
  * da vizinha. `outras`: as caixas da folha, para a seta comprida não passar por trás delas.
  */
 export function desenharSeta(a: Ponto, b: Ponto, saidas = 1, entradas = 1, outras: Iterable<Ponto> = []): SetaDesenhada {
-  const curva = curvaEntre(a, b, outras)
+  const { curva, abre } = tracoEntre(a, b, outras)
   const [p0, p1, p2, p3] = curva
   const rumo = Math.atan2(p3.y - p2.y, p3.x - p2.x)
   const asa = (abre: number) => `${n(p3.x - Math.cos(rumo + abre) * TAMANHO_DA_PONTA)} ${n(p3.y - Math.sin(rumo + abre) * TAMANHO_DA_PONTA)}`
   return {
     d: `M${n(p0.x)} ${n(p0.y)}C${n(p1.x)} ${n(p1.y)} ${n(p2.x)} ${n(p2.y)} ${n(p3.x)} ${n(p3.y)}M${asa(ABERTURA_DA_PONTA)}L${n(p3.x)} ${n(p3.y)}L${asa(-ABERTURA_DA_PONTA)}`,
     rotulo: pontoDaCurva(curva, saidas > 1 ? 0.62 : entradas > 1 ? 0.38 : 0.5),
+    abre,
     curva,
   }
 }

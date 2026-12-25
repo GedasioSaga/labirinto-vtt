@@ -145,6 +145,7 @@ export abstract class ControleDaVista {
     const passo = (t: number) => {
       for (const { id, de, para } of saem) this.mover(id, { x: entre(de.x, para.x, t), y: entre(de.y, para.y, t) })
       if (vista !== null) this.porVista({ x: entre(deOnde.x, vista.x, t), y: entre(deOnde.y, vista.y, t), z: entre(deOnde.z, vista.z, t) }, t === 1)
+      if (t === 1) this.aoChegar()
     }
     if (!animado || movimentoReduzido()) {
       passo(1)
@@ -162,6 +163,11 @@ export abstract class ControleDaVista {
       this.animacao = t < 1 ? requestAnimationFrame(andar) : 0
     }
     this.animacao = requestAnimationFrame(andar)
+  }
+
+  /** Todos chegaram ao lugar novo. */
+  protected aoChegar(): void {
+    // Só quem desenha o que há entre os cartões precisa refazer.
   }
 
   /** O vizinho de tela para as setas do teclado: o mais perto naquele rumo. */

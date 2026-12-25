@@ -16,6 +16,7 @@ import { FluxoVazio } from './FluxoVazio'
 import { FolhaDoFluxo, type PortaDaFolha } from './FolhaDoFluxo'
 import { LadoDoFluxo, MIME_DA_CAIXA } from './LadoDoFluxo'
 import { SEM_NOME, useNomesDasCaixas } from './nomesDasCaixas'
+import { NoTempo } from './NoTempo'
 import { PainelDaCaixa } from './PainelDaCaixa'
 import { PainelDaSeta } from './PainelDaSeta'
 import './fluxo.css'
@@ -117,7 +118,13 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
     setEscolha(NADA)
     setEditando(null)
     if (vizinha !== null) setParaFocar(vizinha)
-    avisar(`${nome}: caixa apagada.`, () => andar('antes'))
+    const semEla = fluxoAgora(sessaoId)
+    avisar(`${nome}: caixa apagada.`, () => {
+      const agora = fluxoAgora(sessaoId)
+      if (agora === semEla) andar('antes')
+      // O aviso dura alguns segundos: desfazer às cegas levaria a mudança seguinte, não a caixa.
+      else if (!agora?.caixas.some((caixa) => caixa.id === id)) avisar('A folha mudou depois disso. Use o Desfazer, um passo de cada vez.')
+    })
   }
   const escrever = useCallback((id: string, texto: string) => mudar((atual) => comCaixaMudada(atual, id, { texto }), `nome:${id}`), [mudar])
   const fecharNome = useCallback(
@@ -314,6 +321,7 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
                       setParaFocar(id)
                     }}
                   />
+                  <NoTempo sessao={sessao} nomes={nomes} />
                 </section>
               </LadoDoFluxo>
             )}

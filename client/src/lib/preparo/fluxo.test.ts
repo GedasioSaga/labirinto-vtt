@@ -56,9 +56,11 @@ it('arrumar: quem vem depois fica embaixo, ninguém cobre ninguém e o mesmo flu
   expect(y('barco')).toBe(y('emboscada'))
   // A seta que pula fileiras (do barco ao fim) desvia da caixa que está no meio, a da carta.
   const [barco, carta, fim] = ['barco', 'carta', 'fim'].map((id) => pequena.get(id) ?? { x: 0, y: 0 }) as [Ponto, Ponto, Ponto]
-  const { curva } = desenharSeta(barco, fim, 1, 1, pequena.values())
+  const { curva, abre } = desenharSeta(barco, fim, 1, 1, pequena.values())
   const pontos = Array.from({ length: 21 }, (_, i) => pontoDaCurva(curva, i / 20))
   expect(pontos.filter((ponto) => Math.abs(ponto.x - carta.x) < TAMANHO_DA_CAIXA.w / 2 && Math.abs(ponto.y - carta.y) < TAMANHO_DA_CAIXA.h / 2)).toEqual([])
+  // O que está escrito nela se abre para o lado de fora da carta, não por trás.
+  expect(abre).toBe(Math.sign((pontos[10]?.x ?? carta.x) - carta.x))
   const caixas = Array.from({ length: 200 }, (_, i) => caixa(`c${i}`))
   const setas = Array.from({ length: 300 }, (_, i) => (i < 180 ? seta(`c${Math.floor(i / 2)}`, `c${i + 1}`) : seta(`c${(i * 7) % 190}`, `c${((i * 7) % 190) + 1 + (i % 9)}`)))
   const grande = arrumarFluxo({ caixas, setas })

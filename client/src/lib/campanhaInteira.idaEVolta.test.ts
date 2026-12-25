@@ -29,8 +29,10 @@ import { filterMapForPlayer } from './fogFilter'
 import { novoDesafio } from './desafios'
 import { alternarPreparoNestePc, preparoLigado } from './preparo/chave'
 import { verbeteNovo } from './preparo/enciclopedia'
-import { alternarPasso, comCaixa, comCaixaMudada, comSeta, fluxoDaSessao, noJogo } from './preparo/fluxo'
+import { acontecidosDoFluxo, alternarPasso, comCaixa, comCaixaMudada, comSeta, fluxoDaSessao, noJogo } from './preparo/fluxo'
+import { dadosDaSessao } from './preparo/sessoes'
 import type { CaixaDoFluxo, Fluxo } from './preparo/tipos'
+import { levarAoTempo, tirarDoTempo } from '../preludio/estado/acontecidosDoFluxo'
 import { andarNoHistorico, mudarFluxo } from '../preludio/estado/fluxo'
 import { usePreludio } from '../preludio/estado/preludio'
 import { frascoDoPreparo } from '../regras/alquimia/preparo'
@@ -1180,6 +1182,18 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(fluxo()).toEqual(pronto)
     expect(andarNoHistorico(sessao.id, 'depois')).toBe(true)
     expect(fluxo()).toEqual(mudado)
+    // O que foi jogado vai à linha do tempo com um clique; levar de novo não repete, e a volta do disco guarda os dois lados.
+    const aSessao = () => loja().verbetes.get(sessao.id) ?? sessao
+    const jogado = acontecidosDoFluxo(fluxo(), ({ texto }) => texto)
+    expect(await levarAoTempo(aSessao(), jogado)).toEqual(['ev-cx_cais', 'ev-cx_confiam'])
+    expect(await levarAoTempo(aSessao(), jogado)).toEqual([])
+    expect(await loja().salvarPendentes()).toBe(true)
+    await loja().fechar()
+    await loja().carregar()
+    const daNoite = () => [(loja().tempo.tempo?.eventos ?? []).filter(({ id }) => id.startsWith('ev-cx_')).map(({ titulo }) => titulo), dadosDaSessao(aSessao()).aconteceu.map(({ texto }) => texto)]
+    expect(daNoite()).toEqual([['O porto', 'Confiam nele?'], ['O porto', 'Confiam nele?']])
+    await tirarDoTempo(sessao.id, ['ev-cx_cais', 'ev-cx_confiam'])
+    expect(daNoite()).toEqual([[], []])
     await loja().fechar()
     if (preparoLigado()) alternarPreparoNestePc()
   })

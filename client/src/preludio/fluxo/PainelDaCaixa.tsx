@@ -3,6 +3,7 @@ import type { CaixaDoFluxo, Fluxo, Verbete } from '../../lib/preparo/tipos'
 import { CabecaDoPainel } from './CabecaDoPainel'
 import { IconeDaCaixa } from './icones'
 import { LigacoesDaCaixa } from './LigacoesDaCaixa'
+import { NoTempo } from './NoTempo'
 import { SEM_NOME, type NomesDasCaixas } from './nomesDasCaixas'
 
 export interface PainelDaCaixaProps {
@@ -50,6 +51,7 @@ export function PainelDaCaixa({ sessao, caixa, fluxo, nomes, jogo, editavel, mud
             <input type="checkbox" checked={passou} disabled={!editavel} onChange={() => mudar((atual) => alternarPasso(atual, caixa.id))} />O grupo passou por aqui
           </label>
         )}
+        {passou && <NoTempo sessao={sessao} nomes={nomes} soDaCaixa={caixa.id} />}
       </section>
       <LigacoesDaCaixa sessao={sessao} caixa={caixa} editavel={editavel} mudar={mudar} />
       {caixa.tipo !== 'fim' && (
