@@ -5,6 +5,7 @@ import type { Personagem } from '../../src/lib/personagem'
 import { createEmptyMap } from '../../src/lib/mapFactory'
 import { serializeMap } from '../../src/lib/mapFile'
 import { abrirAventuraDeMentira } from './mestreDeMentira'
+import { salvarSePerguntar } from './salvarSePerguntar'
 
 /*
  * A BANCADA DO LABORATÓRIO DE MECÂNICAS na jornada por cliques (docs/design/laboratorio-de-mecanicas/PLANO.md §2, L1):
@@ -42,7 +43,7 @@ export async function abrirArenaDoLaboratorio(page: Page, codigo: string, person
   await abrirAventuraDoLaboratorio(page, codigo, personagens)
   await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
+  await salvarSePerguntar(page)
   await page.getByRole('button', { name: /Livros/ }).first().click()
   await page.getByRole('button', { name: /One Piece/ }).first().click()
   await page.getByRole('tab', { name: 'Arena de testes' }).click()

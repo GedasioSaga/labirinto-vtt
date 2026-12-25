@@ -18,6 +18,7 @@ import type { MecanicaV1 } from '../src/lib/batalha/mecanica/modelo'
 import type { Personagem } from '../src/lib/personagem'
 import { comAs, comDano, FICHAS_DO_LABORATORIO, tecnica } from '../src/lib/laboratorio/personas.testkit'
 import { abrirAventuraDoLaboratorio } from './helpers/laboratorio'
+import { salvarSePerguntar } from './helpers/salvarSePerguntar'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -54,7 +55,7 @@ async function abrirAFicha(page: Page, codigo: string, nomeDaFicha: string, fich
   await abrirAventuraDoLaboratorio(page, codigo, fichas)
   await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
+  await salvarSePerguntar(page)
   await page.getByRole('button', { name: /Livros/ }).first().click()
   await page.getByRole('button', { name: /One Piece/ }).first().click()
   await page.getByRole('tab', { name: 'Jogadores' }).click()

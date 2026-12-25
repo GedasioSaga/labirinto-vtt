@@ -9,6 +9,7 @@ import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Token } from '../src/types/map'
 import { medir, servidorDeDev, TAREFA_LONGA_MS } from './helpers/medirNaJornada'
 import { abrirAventuraDeMentira } from './helpers/mestreDeMentira'
+import { salvarSePerguntar } from './helpers/salvarSePerguntar'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -80,7 +81,7 @@ test('Livros em 3 abas, o Envenenado ajustado só no Punho Tóxico chega à bata
 async function livrosEmTresAbas(page: Page): Promise<void> {
   await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
+  await salvarSePerguntar(page)
   await page.getByRole('button', { name: /Livros/ }).first().click()
   await page.getByRole('button', { name: /One Piece/ }).first().click()
   // A aba do livro diz quantas são ("Condições 37": o Bêbado entrou em 15/12, 7a3a96e2); as 3 abas de dentro também

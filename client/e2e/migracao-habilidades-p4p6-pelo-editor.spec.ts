@@ -14,6 +14,7 @@
 // COMO RODAR: LAB_PORTA=<porta> LAB_NAVEGADOR=msedge npx playwright test e2e/migracao-habilidades-p4p6-pelo-editor.spec.ts --workers=1
 import { test, expect, type Page } from '@playwright/test'
 import { abrirAventuraDoLaboratorio } from './helpers/laboratorio'
+import { salvarSePerguntar } from './helpers/salvarSePerguntar'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -34,7 +35,7 @@ test('o mestre põe o selo pelas respostas, o Imbuir sem ligar e o sobe a Parte 
   await abrirAventuraDoLaboratorio(page, 'MIGP46')
   await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
+  await salvarSePerguntar(page)
   await page.getByRole('button', { name: /Livros/ }).first().click()
   await page.getByRole('button', { name: /One Piece/ }).first().click()
   await page.getByRole('tab', { name: 'Jogadores' }).click()
