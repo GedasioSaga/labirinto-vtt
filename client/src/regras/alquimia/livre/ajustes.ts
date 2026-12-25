@@ -44,6 +44,8 @@ export const NUMEROS_DA_MISTURA: readonly NumeroDaMistura[] = [
   { chave: 'regra.luz', de: 'regra', rotulo: 'Casas que a Luz Engarrafada ilumina', padrao: 6, min: 1, max: 20 },
   { chave: 'regra.gas', de: 'regra', rotulo: 'Casas que o gás pega em volta', padrao: 1, min: 1, max: 6 },
   { chave: 'regra.alcance', de: 'regra', rotulo: 'Casas até onde se joga', padrao: 4, min: 1, max: 20 },
+  { chave: 'regra.nuvemForca', de: 'regra', rotulo: 'Força da nuvem do gás no mapa (%)', padrao: 100, min: 20, max: 100 },
+  { chave: 'regra.nuvemTempo', de: 'regra', rotulo: 'Segundos que a nuvem fica no mapa', padrao: 8, min: 2, max: 60 },
 ]
 
 export const INTERRUPTORES_DA_MISTURA: readonly InterruptorDaMistura[] = [
@@ -55,6 +57,7 @@ export const INTERRUPTORES_DA_MISTURA: readonly InterruptorDaMistura[] = [
   { chave: 'regra.gesto', de: 'regra', rotulo: 'Cada planta tem o gesto certo' },
   { chave: 'regra.opostas', de: 'regra', rotulo: 'Opostas se anulam' },
   { chave: 'regra.estranham', de: 'regra', rotulo: 'Famílias de frente deixam a mania' },
+  { chave: 'regra.nuvem', de: 'regra', rotulo: 'A nuvem do gás aparece no mapa' },
 ]
 
 const NUMERO: ReadonlyMap<string, NumeroDaMistura> = new Map(NUMEROS_DA_MISTURA.map((numero) => [numero.chave, numero]))

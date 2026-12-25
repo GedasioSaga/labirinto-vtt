@@ -74,7 +74,7 @@ export function montarGasPintadoNaCena(el: HTMLElement, dep: DependenciasDoGas, 
       const olhos = malhas.length === 0 ? [] : (modo.olhos ?? [])
       const ondeOlham = olhos.map((o) => `${Math.round(o.x)},${Math.round(o.y)}`).join(' ')
       const casas = malhas.map((m) => m.chave).join(';')
-      const nova = `${grid}|${modo.animar}|${modo.leve}|${ondeOlham}|${casas}`
+      const nova = `${grid}|${modo.animar}|${modo.leve}|${ondeOlham}|${casas}|${malhas.map((m) => m.nuvem ?? '').join(',')}`
       if (nova === chave) return
       chave = nova
       // Só os olhos andaram: o gás é o mesmo, nada a puxar.

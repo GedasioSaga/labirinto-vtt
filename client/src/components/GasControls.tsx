@@ -89,7 +89,7 @@ export function GasControls() {
   const piso = useMapStore((s) => s.pisoAtivo)
   const mudarGas = useMapStore((s) => s.mudarGas)
   const tirarTodoOGas = useMapStore((s) => s.tirarTodoOGas)
-  const gases = gas === undefined ? [] : gas.gases.filter((g) => quantasCasas(gas, g, piso) > 0)
+  const gases = gas === undefined ? [] : gas.gases.filter((g) => g.nuvem === undefined && quantasCasas(gas, g, piso) > 0)
   return (
     <div className="lb-section" data-testid="painel-do-gas">
       <p className="lb-field__hint">{TOOL_HINTS.gas}</p>

@@ -4,6 +4,8 @@ import { deveAvisarJogadoresDBT, useBatalhaDBTStore } from '../stores/batalhaDBT
 import { deveAvisarJogadores, useBatalhaStore } from '../stores/batalhaStore'
 import { periodoDaSessao, subscribeToServedScenes, useAdventureStore } from '../stores/adventureStore'
 import { assinarAlquimiaDoGrupo } from '../stores/alquimiaDoGrupoStore'
+import { ligarNuvemDoFrasco } from '../stores/mesaDaAventura'
+import { estourarNoMapa } from '../stores/nuvemDoFrasco'
 import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { useCondicoesPropriasStore } from '../stores/condicoesPropriasStore'
 import { useCorpoPorPadrao } from '../stores/corpoNaTelaPadraoStore'
@@ -93,6 +95,8 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
   }), [])
   // MISTURA LIVRE: o mestre revelou, apagou ou mudou um número: o caderno chega a quem está com a mesa aberta.
   useEffect(() => assinarAlquimiaDoGrupo(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
+  // O frasco de gás que estoura na batalha pinta a nuvem no mapa, e o mapa novo chega às jogadoras pelo aviso de cima.
+  useEffect(() => ligarNuvemDoFrasco(estourarNoMapa), [])
   // O CORPO NA TELA por padrão: guardar ou esquecer muda a tela das jogadoras da aventura que ainda não escolheu.
   useEffect(() => useCorpoPorPadrao.subscribe(() => notificarPontes((ponte) => ponte.notifyMapChanged())), [])
   // O mestre trocou Dia/Tarde/Noite: o período e a visão da noite chegam na hora, numa mensagem só.

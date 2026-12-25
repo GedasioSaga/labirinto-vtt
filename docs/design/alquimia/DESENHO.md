@@ -23,7 +23,7 @@ Valem para uma, duas ou três plantas, qualquer que seja o trio. São estas, na 
 
 1. **Cada planta tem o seu gesto.** No gesto errado ela solta só a mania (o capricho dela), e o efeito não vem. Todas erradas: **gosma**.
 2. **Opostas se anulam**: Sol e Água, Sol e Lua, Sangue e Pedra, Despertar com o torpor. As duas somem. Sobrou uma terceira, ela sai pela metade; não sobrou nada, **fumaça**.
-3. **O torpor vira do avesso**: Liana ou Sono junto de outra puxa a face escura dela. Sozinhos, paralisam e adormecem. Fervido com água, o que derruba sobe como **gás** e pega todos em volta.
+3. **O torpor vira do avesso**: Liana ou Sono junto de outra puxa a face escura dela. Sozinhos, paralisam e adormecem. Fervido com água, o que derruba sobe como **gás** e pega todos em volta. Na batalha, a nuvem aparece no mapa na cor do frasco e se desfaz em 8 segundos (liga e desliga, força e tempo nos Números e regras).
 4. **Vizinhas somam**, cada uma um pouco menor. **Mesma família reforça**: quase não diminui.
 5. **As que ficam de frente** (Vida e Mente, Vigor e Limpeza) somam e deixam a mania da segunda planta: útil, mas estranho.
 6. **A água abre a planta**: sem ela o efeito sai a 70%. A limpeza, que não tem número, sem água gasta a Ação Completa. **A Flor Branca reforça qualquer coisa**: metade a mais no número, um turno a mais e, em quem derruba, 2 a mais na CD. A limpeza de uma planta ganha 40 de vida; a de duas tira todas as condições ruins. Sozinha, é luz engarrafada.
@@ -60,6 +60,7 @@ A mão conta como sempre: Obra-prima rende dois frascos, Fraca vale metade, e a 
 
 - O caderno é do grupo e fica na campanha: 93 páginas (13 de uma planta, 63 de duas, 14 dos que derrubam, 3 do que dá errado) mais as misturas de três, que não têm conta. Descoberta traz nome, cor, efeito, receita e quem achou. O que falta é uma silhueta igual para todas: quantas faltam, nunca quais.
 - O mestre vê todas, revela e apaga uma página, e faz dela um **pergaminho**, item do Acervo que se entrega como qualquer outro.
+- Longe da mesa, a jogadora lê o caderno em Lugares › Minhas pistas, com procura por planta, nome ou efeito. Sem nenhuma página achada, ele não aparece.
 - Quem calcula é o mestre. A página do jogador recebe as plantas, a textura delas e o que o grupo já achou. As regras de combinar não vão no programa dela, e o resultado só chega depois da mistura.
 
 ## Metas em número (escritas antes do código)

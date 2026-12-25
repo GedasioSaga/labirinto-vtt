@@ -46,6 +46,11 @@ export interface GasPintado extends PlayerSecret {
    * mestre segue desenhando. Ausente = ligado: o mapa de antes abre igual.
    */
   desligado?: true
+  /**
+   * A NUVEM DO FRASCO (a alquimia, 25/12/2026): a força do desenho, de 0 a 1. Com o campo, é o gás que estourou num golpe: some
+   * sozinho em segundos, nunca pergunta nada a quem entra, o pincel não mexe nele e o arquivo não o guarda (`regras/nuvemDoGas.ts`).
+   */
+  nuvem?: number
   /** Um item por andar com casa pintada; andar sem casa não fica na lista. */
   casas: CasasDoGas[]
 }

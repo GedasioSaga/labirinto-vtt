@@ -3,6 +3,7 @@ import { pocasDoArquivo } from './doMapFile/pocasDoArquivo'
 import { plataformasDoArquivo } from './doMapFile/plataformasDoArquivo'
 import { vistaDoArquivo } from './doMapFile/vistaDoArquivo'
 import { gasDoArquivo } from './doMapFile/gasDoArquivo'
+import { gasSemNuvens } from '../regras/nuvemDoGas'
 import { rastrosDoArquivo } from './doMapFile/rastrosDoArquivo'
 import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
 import { comPinosDeMinigameComoDesafios } from './desafios'
@@ -102,7 +103,10 @@ export const LEGACY_FLOOR_STYLE: FloorStyle = { fillColor: '#006b00', strokeColo
 export function serializeMap(mapa: MapData, destino: DestinoDoMapa = 'arquivo'): string {
   // GUARDA DO FORMATO (08/12/2026): o número só vai com campo novo; o de app mais novo recusa o arquivo (`lib/versaoDoFormato.ts`).
   // A SALA QUE INUNDA (6a): a água que sobe vai parada no nível de agora (`enchenteParaGravar`).
-  const map = comVersaoDoFormato(comEnchentesParaGravar(mapa, Date.now()), destino)
+  const daEnchente = comEnchentesParaGravar(mapa, Date.now())
+  // A NUVEM DO FRASCO DE GÁS some em segundos: não vai ao arquivo (`regras/nuvemDoGas.ts`).
+  const gas = gasSemNuvens(daEnchente.gas)
+  const map = comVersaoDoFormato(gas === daEnchente.gas ? daEnchente : { ...daEnchente, gas }, destino)
   // CAMADAS: `modeloCamadas` é cópia em memória do modelo da aventura (para o Ctrl+Z); não vai ao arquivo.
   if (map.modeloCamadas === undefined) return JSON.stringify(map)
   const { modeloCamadas: _soEmMemoria, ...semModelo } = map

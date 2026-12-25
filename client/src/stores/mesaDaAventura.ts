@@ -6,7 +6,7 @@ import { fichaNaLuz } from '../lib/luzNaFicha'
 import { casasDeMetal as casasDosObjetosMetalicos } from '../lib/metalDoMapa'
 import { pisoDe } from '../lib/pisos'
 import { temporariosDaCena } from '../lib/batalha/invocacao'
-import type { MesaDaBatalha } from '../lib/batalha/mesa'
+import type { FrascoQueEstourou, MesaDaBatalha } from '../lib/batalha/mesa'
 import { casaDoToken, pegadaDaFichaEm } from '../lib/batalha/movimentoEmBatalha'
 import * as mapFactory from '../lib/mapFactory'
 import { mudarFichaNoMapa } from '../lib/prazoDaCondicao'
@@ -137,6 +137,12 @@ function mudarACena(sceneKey: string, naAberta: () => void, mudar: (map: MapData
   return true
 }
 
+/** Muda o mapa da cena (a aberta, ou a de fundo) pelo caminho do jogador: o Ctrl+Z do mestre não desfaz nem traz de volta. */
+function mudarForaDoDesfazer(sceneKey: string, transformar: (map: MapData) => MapData): void {
+  if (cenaAberta(sceneKey)) useMapStore.getState().applyPlayerChange(transformar)
+  else useAdventureStore.getState().applyPlayerChangeToBackgroundScene(sceneKey, transformar)
+}
+
 /**
  * O token do invocado sai FORA do desfazer do mapa, como a mudança de um
  * jogador (`applyPlayerChange`): sai também de cada passo guardado. Pelo
@@ -145,19 +151,23 @@ function mudarACena(sceneKey: string, naAberta: () => void, mudar: (map: MapData
  * salvo. Quem traz o invocado de volta é o Desfazer da batalha (`criarInvocado`).
  */
 function tirarToken(sceneKey: string, tokenId: string): void {
-  const semOToken = (map: MapData): MapData => (map.tokens.some((token) => token.id === tokenId) ? mapFactory.removeToken(map, tokenId) : map)
-  if (cenaAberta(sceneKey)) {
-    useMapStore.getState().applyPlayerChange(semOToken)
-    return
-  }
-  useAdventureStore.getState().applyPlayerChangeToBackgroundScene(sceneKey, semOToken)
+  mudarForaDoDesfazer(sceneKey, (map) => (map.tokens.some((token) => token.id === tokenId) ? mapFactory.removeToken(map, tokenId) : map))
 }
 
 /** Muda um token da cena (a aberta pelo caminho do jogador, a de fundo pela aventura), como o Ctrl+Z do mestre espera. */
 function mudarFichaNaCena(sceneKey: string, tokenId: string, mudar: (token: Token) => Token): void {
-  const naFicha = (map: MapData): MapData => mudarFichaNoMapa(map, tokenId, mudar)
-  if (cenaAberta(sceneKey)) useMapStore.getState().applyPlayerChange(naFicha)
-  else useAdventureStore.getState().applyPlayerChangeToBackgroundScene(sceneKey, naFicha)
+  mudarForaDoDesfazer(sceneKey, (map) => mudarFichaNoMapa(map, tokenId, mudar))
+}
+
+type PintorDaNuvem = (mapa: MapData, estouro: FrascoQueEstourou, mudar: (transformar: (map: MapData) => MapData) => void) => void
+
+/**
+ * Quem desenha a nuvem do frasco de gás (`stores/nuvemDoFrasco.ts`). O app do mestre o liga ao abrir: esta mesa também vai no pacote
+ * da página do jogador, que não pode levar a tabela das misturas (`regras/alquimia/livre/segredo.test.ts`).
+ */
+let pintarANuvem: PintorDaNuvem | null = null
+export function ligarNuvemDoFrasco(pintar: PintorDaNuvem): void {
+  pintarANuvem = pintar
 }
 
 export const mesaDaAventura: MesaDaBatalha = {
@@ -331,6 +341,11 @@ export const mesaDaAventura: MesaDaBatalha = {
     const mover = (mapa: MapData): MapData => mapFactory.setTokenPosition(mapa, tokenId, para.x, para.y)
     const andou = mudarACena(sceneKey, () => useMapStore.getState().applyPlayerChange(mover), mover)
     return andou ? { de, para, casas: caminho.casas.length, parou: caminho.parou } : null
+  },
+
+  nuvemDoFrasco: (sceneKey, estouro) => {
+    const mapa = mapaDaCena(sceneKey)
+    if (mapa !== null) pintarANuvem?.(mapa, estouro, (transformar) => mudarForaDoDesfazer(sceneKey, transformar))
   },
 
   voltarEmpurrao: (sceneKey, tokenId, empurrao) => {

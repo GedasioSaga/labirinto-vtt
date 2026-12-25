@@ -13,7 +13,7 @@ import { curaComOsSelos, notaDosSelosNaCura, seloComBloqueio, selosQueSaemNoGolp
 import { debuffsDobrados, selosQueALimpezaTira } from '../../../lib/batalha/debuffs'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../../../lib/batalha/curaDoRecurso'
 import { acoesDaCarta, ctxDoItem, lancarGolpe, PARTES_SEGUINTES_MAX, partesSeguintes, podeAgir, portaoDoPedido, textoDoGolpe, type ContextoDoGolpe } from '../../../lib/batalha/golpe'
-import { linhaComOGasto, linhaDoItemQueNarra, sobraDoUso, textoDoGasto, vagaQueNarra } from '../../../lib/batalha/itemNaBatalha'
+import { estouroDoItem, linhaComOGasto, linhaDoItemQueNarra, sobraDoUso, textoDoGasto, vagaQueNarra } from '../../../lib/batalha/itemNaBatalha'
 import { alvoDaFormula, lerCura } from '../../../lib/batalha/formula'
 import { disputaNoUso, formulaDaCura, itemQueATecnicaGasta, ladoVale, limpezaDe, mecanicaDoCartao, tecnicaSemRegraPropria, type ReviverAMao } from '../../../lib/batalha/mecanicasAMao'
 import { comADisputaNoUso } from '../../../lib/batalha/disputaNoUso'
@@ -759,6 +759,9 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
       const comALinha = cenaDe(sceneKey)
       if (comALinha !== undefined) gravarCena(sceneKey, comMudanca(comALinha, comALinha.turnos, { id: parte.golpe.linhaId, tipo, texto: textoDoGolpe(parte.golpe, nomeDoToken), autor, tokenIds, reversao: { tipo: 'composta', partes: parte.partes } }))
     }
+    // A alquimia (25/12/2026): o frasco de gás deixa a nuvem no mapa, onde estourou.
+    const estouro = doItem === null || golpe === null ? null : estouroDoItem(doItem.uso)
+    if (estouro !== null) mesa.nuvemDoFrasco?.(sceneKey, { ...estouro, quemTokenId: carta.tokenId })
     // Fatia C7: a técnica oculta que revela ao usar sai revelada depois do golpe (o Desfazer da linha não a esconde de novo).
     if (pedido.tipo === 'habilidade' && doItem === null && carta.personagemId !== null) {
       const { cartaoId } = pedido

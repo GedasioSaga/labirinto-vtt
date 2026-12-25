@@ -293,6 +293,7 @@ export const COBERTURA_DA_MESA = {
   empurrarToken: NO_MAPA,
   deslocarToken: NO_MAPA,
   voltarEmpurrao: NO_MAPA,
+  nuvemDoFrasco: pula('a nuvem do frasco de gás: é só desenho no mapa, e quem o golpe pegou já conta'),
 } satisfies Record<keyof MesaDaBatalha, Cobertura>
 
 /**

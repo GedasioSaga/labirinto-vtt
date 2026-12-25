@@ -55,7 +55,7 @@ const redondo = (n: number): number => Math.max(5, Math.round(n / 5) * 5)
 const escrito = (partes: readonly string[]): string => (partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`)
 const naOrdem = (ids: readonly string[]): string[] => [...ids].sort((a, b) => ordemDe(a) - ordemDe(b))
 
-function corDegrau(cor: string): string {
+export function corDegrau(cor: string): string {
   const canais = [0, 1, 2].map((i) => Math.min(255, Math.round(parseInt(cor.slice(1 + i * 2, 3 + i * 2), 16) / DEGRAU_DA_COR) * DEGRAU_DA_COR))
   return `#${canais.map((canal) => canal.toString(16).padStart(2, '0')).join('')}`
 }

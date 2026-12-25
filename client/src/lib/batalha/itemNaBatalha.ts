@@ -12,6 +12,7 @@ import { regraNoAcervo } from './municoesDoAcervo'
 import { pecasDoCartao, reacaoDasPecas } from './mecanica/leitura'
 import { lerMecanica, type QuemOAlvoPega, type SaltoDoGolpe } from './mecanica/modelo'
 import { resumoDoEfeitoDoItem } from './mecanica/resumoDoItem'
+import type { FrascoQueEstourou } from './mesa'
 import { limpezaDe, mecanicaDoCartao, perfuranteDaMecanica, respostasPadrao, type AreaAMao } from './mecanicasAMao'
 import { REGISTRO_TEXTO_MAX } from './registro'
 import { seloPedidoValido } from './selos'
@@ -171,6 +172,14 @@ export interface UsoDoItem {
   pedido: PedidoDaHabilidade
   vaga: VagaComEfeito
   indice: number
+}
+
+/** O item jogado em volta de um ponto ou de uma ficha: onde estourou. `null` = o item não tem área longe. */
+export function estouroDoItem({ cartao, pedido, vaga }: UsoDoItem): Omit<FrascoQueEstourou, 'quemTokenId'> | null {
+  const area = mecanicaDoCartao(cartao)?.area
+  const centro = pedido.ponto ?? pedido.centroId
+  if (area?.centro === undefined || area.forma.tipo !== 'raio' || centro === undefined || vaga.itemId === undefined) return null
+  return { itemId: vaga.itemId, centro, casas: area.forma.casas }
 }
 
 /**

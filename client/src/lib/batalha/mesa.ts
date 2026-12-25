@@ -164,6 +164,11 @@ export interface MesaDaBatalha {
    * treino, o duelo) não move ninguém, e o registro diz "sem mapa: o mestre move".
    */
   deslocarToken?(sceneKey: string, tokenId: string, pedido: PedidoDeDeslocamento): DeslocamentoNaMesa | null
+  /**
+   * A NUVEM DO FRASCO DE GÁS (a alquimia, 25/12/2026): o item jogado em volta de um ponto estourou ali. Só desenho: o golpe já pegou
+   * quem pegou. Opcional: a mesa sem mapa (a Arena, o treino, o duelo) não desenha nada.
+   */
+  nuvemDoFrasco?(sceneKey: string, estouro: FrascoQueEstourou): void
   /** E6c: o Desfazer do empurrão: o token volta a `de`, só se ainda está em `para` (o mestre o arrastou depois: fica). `false` = não voltou. */
   voltarEmpurrao?(sceneKey: string, tokenId: string, empurrao: EmpurraoNaMesa): boolean
 }
@@ -175,6 +180,14 @@ export interface MesaDaBatalha {
  */
 export function catalogoDaMesa(mesa: Pick<MesaDaBatalha, 'catalogoDeCondicoes' | 'condicoesCriadas'>): readonly CondicaoPropria[] {
   return mesa.catalogoDeCondicoes?.() ?? mesa.condicoesCriadas?.() ?? []
+}
+
+/** O item que estourou: em volta de que casa (ou de que ficha), quantas casas pegou e quem jogou. */
+export interface FrascoQueEstourou {
+  itemId: string
+  centro: Casa | string
+  casas: number
+  quemTokenId: string
 }
 
 /** Um ponto do mapa (px de mundo, o centro do token). */

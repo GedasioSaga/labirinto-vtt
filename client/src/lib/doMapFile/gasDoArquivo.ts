@@ -52,6 +52,7 @@ function lerGas(valor: unknown): GasPintado | null {
     ...(resposta === undefined ? {} : { resposta }),
     ...(valor.secret === true ? { secret: true } : {}),
     ...(valor.desligado === true ? { desligado: true } : {}),
+    ...(typeof valor.nuvem === 'number' && Number.isFinite(valor.nuvem) ? { nuvem: Math.min(1, Math.max(0, valor.nuvem)) } : {}),
     casas,
   }
 }

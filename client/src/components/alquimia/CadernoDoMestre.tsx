@@ -156,7 +156,7 @@ function Numeros() {
           <Toggle key={chave} label={rotulo} checked={estaLigado(ajustes, chave)} onChange={(ligado) => guardar(comInterruptor(ajustes, chave, ligado))} />
         ))}
         <Botao disabled={!mudouAlgoDe(ajustes, de)} onClick={() => guardar(semAjustesDe(ajustes, de))}>Voltar à fábrica</Botao>
-        <p className="lb-alq__fraco">O que está desligado vira texto no frasco, e você decide na hora. Frasco já feito não muda.</p>
+        <p className="lb-alq__fraco">A parte da mistura que você desliga vira texto no frasco, e você decide na hora. Frasco já feito não muda.</p>
       </section>
     </div>
   )

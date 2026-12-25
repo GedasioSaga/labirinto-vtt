@@ -51,7 +51,7 @@ const CACHE_MAXIMO = 64
 /** Os bits já lidos, pelo texto: o mesmo base64 não se decodifica de novo a cada passo da ficha. */
 const lidos = new Map<string, Uint8Array>()
 
-function bytesDe(total: number): number {
+export function bytesDe(total: number): number {
   return Math.ceil(total / 8)
 }
 
@@ -83,7 +83,7 @@ export function temBit(bits: Uint8Array, i: number): boolean {
   return ((bits[i >> 3] ?? 0) & (1 << (i & 7))) !== 0
 }
 
-function porBit(bits: Uint8Array, i: number, ligado: boolean): void {
+export function porBit(bits: Uint8Array, i: number, ligado: boolean): void {
   const byte = bits[i >> 3] ?? 0
   bits[i >> 3] = ligado ? byte | (1 << (i & 7)) : byte & ~(1 << (i & 7))
 }
@@ -122,7 +122,7 @@ export function casasDoPincel(ponto: { x: number; y: number }, tamanho: number, 
   return casas
 }
 
-/** O gás LIGADO que cobre o ponto, no andar dado (o último da lista vence), ou `null`. O desligado não cobre nada. */
+/** O gás LIGADO que cobre o ponto, no andar dado (o último da lista vence), ou `null`. O desligado e a nuvem do frasco não cobrem nada. */
 export function gasEm(gas: GasDaCena | undefined, ponto: { x: number; y: number }, piso: number): GasPintado | null {
   if (gas === undefined || gas.casa <= 0) return null
   const [cx, cy] = casaDoPonto(ponto, gas.casa)
@@ -130,7 +130,7 @@ export function gasEm(gas: GasDaCena | undefined, ponto: { x: number; y: number 
   const i = cy * gas.colunas + cx
   for (let k = gas.gases.length - 1; k >= 0; k -= 1) {
     const g = gas.gases[k]
-    const doPiso = g === undefined || g.desligado === true ? undefined : casasDoPiso(g, piso)
+    const doPiso = g === undefined || g.desligado === true || g.nuvem !== undefined ? undefined : casasDoPiso(g, piso)
     if (g !== undefined && doPiso !== undefined && temBit(lerBits(doPiso.bits, gas.colunas * gas.linhas), i)) return g
   }
   return null
@@ -179,7 +179,7 @@ function redimensionada(gas: GasDaCena, colunas: number, linhas: number): GasDaC
 }
 
 /** A grade que cabe o mapa e as casas da pincelada, dentro do teto. */
-function gradeQueCabe(gas: GasDaCena | undefined, casas: readonly Casa[], medida: MedidaDaGrade): GasDaCena {
+export function gradeQueCabe(gas: GasDaCena | undefined, casas: readonly Casa[], medida: MedidaDaGrade): GasDaCena {
   const casa = gas?.casa ?? medida.casa
   let colunas = Math.max(gas?.colunas ?? 0, Math.ceil(medida.largura / casa))
   let linhas = Math.max(gas?.linhas ?? 0, Math.ceil(medida.altura / casa))
@@ -204,18 +204,23 @@ function gradeQueCabe(gas: GasDaCena | undefined, casas: readonly Casa[], medida
 export function comPincelada(gas: GasDaCena | undefined, pincelada: PinceladaDeGas, medida: MedidaDaGrade, novoId: () => string): GasDaCena | undefined | null {
   const pinta = pincelada.modo === 'pincel'
   if (pincelada.casas.length === 0 || (!pinta && gas === undefined)) return null
-  if (pinta && gas !== undefined && gas.gases.length >= TETO_DE_GASES && !gas.gases.some((g) => g.cor === pincelada.cor)) return null
+  const daCor = (g: GasPintado): boolean => g.cor === pincelada.cor && g.nuvem === undefined
+  if (pinta && gas !== undefined && gas.gases.length >= TETO_DE_GASES && !gas.gases.some(daCor)) return null
   const grade = pinta ? gradeQueCabe(gas, pincelada.casas, medida) : (gas as GasDaCena) // `gas` existe: a borracha sem gás saiu acima
   const total = grade.colunas * grade.linhas
   const indices = pincelada.casas.flatMap(([x, y]) => (x < 0 || y < 0 || x >= grade.colunas || y >= grade.linhas ? [] : [y * grade.colunas + x]))
   if (indices.length === 0) return null
-  const lista = pinta && !grade.gases.some((g) => g.cor === pincelada.cor) ? [...grade.gases, { id: novoId(), cor: pincelada.cor, casas: [] }] : grade.gases
+  const lista = pinta && !grade.gases.some(daCor) ? [...grade.gases, { id: novoId(), cor: pincelada.cor, casas: [] }] : grade.gases
   let mudou = false
   const gases: GasPintado[] = []
   for (const g of lista) {
+    if (g.nuvem !== undefined) {
+      gases.push(g)
+      continue
+    }
     const atual = casasDoPiso(g, pincelada.piso)
     const bits = atual === undefined ? new Uint8Array(bytesDe(total)) : Uint8Array.from(lerBits(atual.bits, total))
-    const liga = pinta && g.cor === pincelada.cor
+    const liga = pinta && daCor(g)
     for (const i of indices) {
       if (temBit(bits, i) === liga) continue
       porBit(bits, i, liga)
