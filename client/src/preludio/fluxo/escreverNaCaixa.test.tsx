@@ -92,17 +92,19 @@ it.each(['Lobos famintos', 'loja do porto', 'planta da ponte', '3 lobos no cais'
 })
 
 it.each([
-  ['com calma, a letra seguinte é da caixa nova', 'farol', 500],
-  ['maiúscula logo depois do N é o nome da caixa nova', 'Farol', 90],
-])('N sozinho cria a próxima caixa: %s', (_quando, nome, espera) => {
+  ['com calma, a letra seguinte é da caixa nova', 'n', 'farol', 500, 'cena'],
+  ['maiúscula logo depois do N é o nome da caixa nova', 'n', 'Farol', 90, 'cena'],
+  ['o número do tipo e o N emendados são dois atalhos', '4n', 'Farol', 90, 'pista'],
+])('N sozinho cria a próxima caixa: %s', (_quando, teclas, nome, espera, tipo) => {
   apertar(corpo())
   act(() => corpo().focus())
   const relogio = { agora: 10_000 }
-  digitar('n', 90, relogio)
+  digitar(teclas, 90, relogio)
   relogio.agora += espera - 90
   digitar(nome, 90, relogio)
   expect(fluxo().caixas.map(({ texto }) => texto)).toEqual(['O cais', nome])
   expect(fluxo().setas.map(({ de }) => de)).toEqual(['cx-cais'])
+  expect(fluxo().caixas[0]?.tipo).toBe(tipo)
 })
 
 it('com calma, as letras continuam atalhos; clicar de novo na caixa escolhida quer dizer o nome', () => {

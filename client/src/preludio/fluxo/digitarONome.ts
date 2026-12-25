@@ -14,6 +14,8 @@ const NUMA_PALAVRA_MS = 400
 /** Por este tempo depois do segundo clique, letra é nome. */
 const QUIS_ABRIR_MS = 3000
 const LETRA = /^[\p{L}\p{N}]$/u
+/** Emendadas, e nenhum nome começa assim: a mesma letra (P e P marca e desmarca) e o número do tipo com a letra de um atalho (4 e N: vira pista, e vem a próxima). */
+const DOIS_ATALHOS = /^(?:nn|ll|pp|[1-5][nlp])$/
 
 export interface Tecla {
   readonly key: string
@@ -63,10 +65,9 @@ export class Digitacao {
     this.atalhos = { id, quando: timeStamp, texto: key, antes }
   }
 
-  /** A palavra que esta tecla continua. A mesma letra duas vezes não começa palavra: P e P marca e desmarca. */
+  /** A palavra que esta tecla continua. */
   private palavraEm(agora: number, key: string, id = this.atalhos?.id): Digitacao['atalhos'] {
     const { atalhos } = this
-    const dobrou = key === atalhos?.texto && key !== key.toUpperCase()
-    return atalhos !== null && atalhos.id === id && !dobrou && agora - atalhos.quando < NUMA_PALAVRA_MS ? atalhos : null
+    return atalhos !== null && atalhos.id === id && !DOIS_ATALHOS.test(atalhos.texto + key) && agora - atalhos.quando < NUMA_PALAVRA_MS ? atalhos : null
   }
 }
