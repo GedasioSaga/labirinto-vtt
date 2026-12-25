@@ -149,7 +149,7 @@ interface NaMao {
 
 export function PainelDaBalanca({ balanca, resolvido, eu, onPrato, onPesar, onAcusar, teclado }: PropsDoPainelDaBalanca) {
   const { material, modo, lugares: doHost, solta, desce, ultima, feitas } = balanca
-  const pronto = useImagensDaBalanca(material, modo)
+  const { pronto, demora } = useImagensDaBalanca(material, modo)
   const interativo = onPrato !== undefined && !resolvido
   const podem = podemReceber(balanca)
 
@@ -281,7 +281,7 @@ export function PainelDaBalanca({ balanca, resolvido, eu, onPrato, onPesar, onAc
     return (
       <div className="qpz-ba" data-material={material}>
         <p className="qpz-ba__carregando" role="status">
-          Montando a balança
+          {demora ? 'Montando a balança. As imagens estão demorando a chegar.' : 'Montando a balança'}
         </p>
       </div>
     )

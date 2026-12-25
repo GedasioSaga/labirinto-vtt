@@ -49,7 +49,7 @@ export const NOME_DOS_OLHARES = 'Cada um vê uma parte'
  * Se o tipo aparece na lista do editor. Fica desligado até a jornada de mestre
  * e duas jogadoras passar; o puzzle salvo abre e joga do mesmo jeito.
  */
-export const OLHARES_NO_EDITOR = true
+export const OLHARES_NO_EDITOR = false
 
 export const NOME_DO_SIMBOLO: Readonly<Record<SimboloDosOlhares, string>> = {
   sol: 'Sol',

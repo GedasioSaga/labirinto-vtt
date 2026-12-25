@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
 import type { CorDosOlhares, MaterialDosOlhares } from '../tipos'
 import { CORES_DOS_OLHARES } from '../tipos'
-import { esperarImagens } from '../esperarImagens'
+import type { EsperaDasImagens } from '../esperarImagens'
+import { useImagensProntas } from '../esperarImagens'
 import { PARTES_DA_PORTA } from './geometria'
 
 /** As peças de "Cada um vê uma parte", feitas no estúdio (Blender, por código) e levadas dentro do app pelo Vite. */
@@ -21,15 +21,10 @@ function pecasDoMaterial(material: MaterialDosOlhares): string[] {
 }
 
 /**
- * `true` quando todas as peças do material chegaram (ou a espera acabou). Antes disso o
+ * `pronto` quando todas as peças do material chegaram (ou falharam). Antes disso o
  * painel fica escondido: pelo túnel cada imagem chega na sua hora, e a cor de
  * uma tecla que demora entregaria um painel pela metade.
  */
-export function useImagensDosOlhares(material: MaterialDosOlhares): boolean {
-  const [pronto, setPronto] = useState<MaterialDosOlhares | null>(null)
-  useEffect(
-    () => esperarImagens(pecasDoMaterial(material).map((peca) => urlDosOlhares(material, peca)), () => setPronto(material)),
-    [material],
-  )
-  return pronto === material
+export function useImagensDosOlhares(material: MaterialDosOlhares): EsperaDasImagens {
+  return useImagensProntas(pecasDoMaterial(material).map((peca) => urlDosOlhares(material, peca)))
 }

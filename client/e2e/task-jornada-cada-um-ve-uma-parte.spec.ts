@@ -140,7 +140,11 @@ test('o mestre monta a Dupla no editor, a Ana e a Bia veem partes diferentes e a
     const selo = await naTela(page, COFRE.x, COFRE.y - CABECA_DO_SELO)
     await page.mouse.click(selo.x, selo.y)
     await page.getByRole('button', { name: /^Examinar/ }).click()
-    await expect(page.locator('.tpz .qpz-ol__tecla').first(), `${nome} deveria ver o painel`).toBeVisible({ timeout: ESPERA })
+    await expect(page.locator('.tpz .qpz-ol__tecla').first(), `${nome} deveria ver o painel`).toBeVisible({ timeout: 120_000 })
+    // Ler o texto não basta: em 25/12 o painel abriu sem as imagens e a jornada passou.
+    const semImagem = () => page.locator('.tpz .qpz-ol img').evaluateAll((todas) => todas.filter((img) => !(img instanceof HTMLImageElement) || img.naturalWidth === 0).length)
+    expect(await page.locator('.tpz .qpz-ol img').count(), 'o painel é feito de imagens').toBeGreaterThan(5)
+    expect(await semImagem(), `${nome} abriu o painel sem alguma imagem`).toBe(0)
     telas.push(page)
   }
   const [ana, bia] = telas

@@ -125,7 +125,7 @@ interface Virada {
 
 export function PainelDosOlhares({ olhares, resolvido, eu, onTecla, onTrocarDeLado, teclado }: PropsDoPainelDosOlhares) {
   const { material, teclas, placa, ultima, embaralhos } = olhares
-  const pronto = useImagensDosOlhares(material)
+  const { pronto, demora } = useImagensDosOlhares(material)
   const interativo = onTecla !== undefined && !resolvido
   const { lado, caixas } = useMemo(() => lugaresDasTeclas(teclas.length), [teclas.length])
   const lugaresDasEtapas = useMemo(() => lugaresDaPlaca(placa.length), [placa.length])
@@ -204,7 +204,7 @@ export function PainelDosOlhares({ olhares, resolvido, eu, onTecla, onTrocarDeLa
     return (
       <div className="qpz-ol" data-material={material}>
         <p className="qpz-ol__carregando" role="status">
-          Montando o painel
+          {demora ? 'Montando o painel. As imagens estão demorando a chegar.' : 'Montando o painel'}
         </p>
       </div>
     )
