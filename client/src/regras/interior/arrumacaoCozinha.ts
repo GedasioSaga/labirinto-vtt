@@ -179,11 +179,21 @@ export function arrumarCozinha(grade: GradeDaSala, variante: VarianteDoInterior,
       if (melhor === null || feito.nota > melhor.nota) melhor = feito
     }
   }
+  // A lareira toma mais parede que o fogão de ferro, que saiu do medieval. A C que fechou abaixo do piso refaz os fundos
+  // com a conferência a cada peça, como a A e a B (o que entrava sem ela saía no fim, sem chegada a pé). Só ela: tentada
+  // em cada fundo, a conferência trocava 98 cozinhas das 4.800 para salvar 4, e algumas perdiam a mesa do meio.
+  if (arrumacao === 'fogoLargo' && melhor !== null && abaixoDoPiso(melhor.arranjo, piso)) {
+    for (const b of rodadas) {
+      for (const fundo of fundos) {
+        const feito = noFundo({ ...b, conferida: true }, fundo)
+        if (feito !== null && feito.nota > melhor.nota) melhor = feito
+      }
+    }
+  }
   return melhor?.arranjo ?? null
 }
 
-/** As tentativas da C abaixo do piso com a conferência a cada peça: [sem o forno, com a mesa]; para na que chega ao piso. */
-const CONFERIDAS_DA_C: readonly (readonly [boolean, boolean])[] = [[false, true], [true, true], [true, false]]
+const abaixoDoPiso = (a: Arranjo, piso: number): boolean => a.pecas.filter((p) => !NAO_CONTAM.has(p.tipo)).length < piso
 
 /** A cozinha com o norte local na parede `fundo`; o fogo que não fica de pé no mundo troca de lugar (`VOLTAS_DO_FOGO`). */
 function noFundo(b: BaseDaCozinha, fundo: Lado): { nota: number; arranjo: Arranjo } | null {
@@ -196,17 +206,9 @@ function noFundo(b: BaseDaCozinha, fundo: Lado): { nota: number; arranjo: Arranj
     // A fila que não fica de pé (a cozinha pequena de 2 portas): o fogão e a pia emendados, a fila de 2 (C-4).
     if (feito.arranjo === null && b.arrumacao === 'bancadaEmLinha' && b.padrao !== 'pobre') feito = tentarNoFundo(b, fundo, fora, false, true)
     // L-13 (3ª volta): a C de imagem abaixo do piso tenta de novo sem o forno (ele tomava a parede de 1 peça e saía no mundo).
-    if (b.comImagem && b.arrumacao === 'fogoLargo' && feito.arranjo !== null && feito.arranjo.pecas.filter((p) => !NAO_CONTAM.has(p.tipo)).length < b.piso) {
+    if (b.comImagem && b.arrumacao === 'fogoLargo' && feito.arranjo !== null && abaixoDoPiso(feito.arranjo, b.piso)) {
       const semForno = tentarNoFundo({ ...b, semForno: true }, fundo, fora, true, false)
       if (semForno.arranjo !== null && semForno.nota > feito.nota) feito = semForno
-    }
-    // A lareira toma mais parede que o fogão de ferro, que saiu do medieval: a C ainda abaixo do piso completa com a
-    // conferência a cada peça, como a A e a B (o que entrava sem ela saía no fim, sem chegada a pé).
-    const abaixo = (a: Arranjo | null): boolean => a !== null && a.pecas.filter((p) => !NAO_CONTAM.has(p.tipo)).length < b.piso
-    for (const [semForno, comMesa] of CONFERIDAS_DA_C) {
-      if (b.arrumacao !== 'fogoLargo' || !abaixo(feito.arranjo)) break
-      const conferida = tentarNoFundo({ ...b, semForno, conferida: true }, fundo, fora, comMesa, false)
-      if (conferida.arranjo !== null && conferida.nota > feito.nota) feito = conferida
     }
     if (feito.arranjo !== null && (melhor === null || feito.nota > melhor.nota)) melhor = { nota: feito.nota, arranjo: feito.arranjo }
     if (feito.fogoFalhou === null || (melhor !== null && melhor.nota >= NOTA_DO_FOGO + NOTA_DA_AGUA + 3)) break
