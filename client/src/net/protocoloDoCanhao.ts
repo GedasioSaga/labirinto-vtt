@@ -58,7 +58,7 @@ export const RECUSAS_DO_CANHAO = [
 ] as const
 export type RecusaDoCanhao = (typeof RECUSAS_DO_CANHAO)[number]
 /** Por que o canhão se soltou da mão dela. */
-export const PORQUES_DE_LARGAR = ['andou', 'cena', 'mestre', 'mudou'] as const
+export const PORQUES_DE_LARGAR = ['andou', 'cena', 'mestre', 'mudou', 'moveu', 'soMestre'] as const
 export type PorqueLargou = (typeof PORQUES_DE_LARGAR)[number]
 /** O que o mestre decidiu do tiro dela, na carta. */
 export const DECISOES_DO_TIRO = ['valeu', 'naoVale', 'desfeito'] as const

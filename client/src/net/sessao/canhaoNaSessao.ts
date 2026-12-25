@@ -71,6 +71,8 @@ interface MaoNoCanhao {
   readonly tokenId: string
   /** Onde a ficha estava, vista do canhão, em casas. */
   readonly lugar: Ponto
+  /** Onde a ficha está no mapa, na última difusão: se ela não andou e saiu do lugar, quem se mexeu foi o canhão. */
+  ficha: Pick<Token, 'x' | 'y' | 'piso'>
   /** Desde quando a mira pode estar firmando, e com quanto ela começou: a página não firma mais depressa que o relógio daqui. */
   firmando: { desde: number; de: number }
   /** Antes disto a mira dela ainda está entrando. A espera do tiro é da peça (`disparos`). */
@@ -166,8 +168,12 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const peca = scene.map.props.find((p) => p.id === mao.peca)
     if (peca === undefined) return 'mudou'
     // Antes do "mudou": quem desce a escada também deixa de ver o canhão, e o que ela fez foi andar.
-    if (pisoDe(ficha) !== pisoDe(peca) || saiuDoCanhao(mao.lugar, lugarNoCanhao(ficha, peca, scene.map.grid))) return 'andou'
-    return marcaDoCanhao(peca, trancadosPeloPuzzle(scene.map)) === 'todos' && ctx.objetoNaTela(playerId, scene.map.id)(peca) ? null : 'mudou'
+    if (pisoDe(ficha) !== pisoDe(peca) || saiuDoCanhao(mao.lugar, lugarNoCanhao(ficha, peca, scene.map.grid))) {
+      return ficha.x === mao.ficha.x && ficha.y === mao.ficha.y && pisoDe(ficha) === pisoDe(mao.ficha) ? 'moveu' : 'andou'
+    }
+    if (!ctx.objetoNaTela(playerId, scene.map.id)(peca)) return 'mudou'
+    const marca = marcaDoCanhao(peca, trancadosPeloPuzzle(scene.map))
+    return marca === 'todos' ? null : marca === 'mestre' ? 'soMestre' : 'mudou'
   }
 
   function pegar(clientId: string, playerId: string, propId: string, world: HostWorld): HostResult {
@@ -193,7 +199,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     if (dela === null) return recusar('indisponivel')
     const agora = ctx.now()
     maos.set(playerId, {
-      peca: propId, mapId: scene.map.id, tokenId: ficha.id, lugar: lugarNoCanhao(ficha, peca, grid),
+      peca: propId, mapId: scene.map.id, tokenId: ficha.id, lugar: lugarNoCanhao(ficha, peca, grid), ficha,
       firmando: { desde: agora, de: 0 }, pronta: agora + resolverCanhao(peca.canhao).entrada * 1000, sabe: dela.sabe,
     })
     avisar()
@@ -278,6 +284,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       const map = ctx.sceneFor(playerId, world)?.map
       const peca = map?.props.find((p) => p.id === mao.peca)
       const ficha = map?.tokens.find((t) => t.id === mao.tokenId)
+      if (ficha !== undefined) mao.ficha = ficha
       const dela = peca === undefined || ficha === undefined ? null : naMao(peca, ficha)
       if (dela === null || clientId === undefined || dela.sabe === mao.sabe) continue
       mao.sabe = dela.sabe

@@ -119,11 +119,13 @@ describe('a jogadora no canhão', () => {
     expect(porque({}, map.tokens, CANHAO)).toBe('emUso')
   })
 
-  it('andar, sair do piso, cair, o mestre tirar ou desligar: o canhão se solta sozinho e o próximo pega', () => {
+  it('andar, sair do piso, cair, o mestre tirar, mover, fechar ou desligar: o canhão se solta sozinho, diz por quê e o próximo pega', () => {
     const map = patio()
     const longe = patio({ tokens: [ficha('tok-bia', 'Bia', 4, 8), ficha('tok-ana', 'Ana', 5, 3.5)] })
     const outroPiso = patio({ tokens: [ficha('tok-bia', 'Bia', 3.5, 5, { piso: 1 }), ficha('tok-ana', 'Ana', 5, 3.5)] })
     const desligado = patio({ props: [peca({ canhao: { modelo: 'muralha', lado: 'grupo', quem: 'todos', desligado: true } })] })
+    const movido = patio({ props: [peca({ y: 5.6 * G })] })
+    const soDoMestre = patio({ props: [peca({ canhao: { modelo: 'muralha', lado: 'grupo', quem: 'mestre' } })] })
     // O canhão que gira ou anda com ela junto (o convés do navio) não larga.
     const andouJunto = patio({ props: [peca({ x: 6 * G })], tokens: [ficha('tok-bia', 'Bia', 4.5, 5), ficha('tok-ana', 'Ana', 5, 3.5)] })
     const casos: ReadonlyArray<readonly [string, (t: ReturnType<typeof mesa>) => HostResult, string | null]> = [
@@ -131,6 +133,9 @@ describe('a jogadora no canhão', () => {
       ['trocou de piso', (t) => t.s.broadcast(t.mundo(outroPiso)), 'andou'],
       ['o mestre desligou', (t) => t.s.broadcast(t.mundo(desligado)), 'mudou'],
       ['o mestre tirou', (t) => t.s.tirarDoCanhao(CANHAO), 'mestre'],
+      ['o mestre moveu o canhão', (t) => t.s.broadcast(t.mundo(movido)), 'moveu'],
+      ['o canhão andou com ela e depois o mestre o moveu', (t) => (t.s.broadcast(t.mundo(andouJunto)), t.s.broadcast(t.mundo(patio({ tokens: andouJunto.tokens, props: [peca({ x: 4.5 * G })] })))), 'moveu'],
+      ['virou "Só o mestre"', (t) => t.s.broadcast(t.mundo(soDoMestre)), 'soMestre'],
       ['caiu', (t) => t.s.disconnect('c-bia'), null],
     ]
     for (const [caso, faz, porque] of casos) {
@@ -138,7 +143,7 @@ describe('a jogadora no canhão', () => {
       expect(t.pega('c-bia')[0]?.type, caso).toBe('canhao.naMao')
       expect(t.doCanhao(faz(t), 'c-bia'), caso).toEqual(porque === null ? [] : [{ type: 'canhao.largou', peca: CANHAO, porque }])
       expect(t.app.quem, caso).toEqual([])
-      if (caso !== 'o mestre desligou') expect(t.pega('c-ana')[0]?.type, caso).toBe('canhao.naMao')
+      if (['andou', 'mestre', null].includes(porque)) expect(t.pega('c-ana')[0]?.type, caso).toBe('canhao.naMao')
     }
     const junto = mesa(map)
     junto.pega('c-bia')

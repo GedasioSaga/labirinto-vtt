@@ -93,6 +93,7 @@ const RECADOS: Readonly<Record<RecusaDoCanhao | PorqueLargou, string>> = {
   cena: 'Você saiu daqui e largou o canhão.',
   mestre: 'O mestre tirou você do canhão.',
   mudou: 'Este canhão parou de funcionar.',
+  moveu: 'O mestre moveu o canhão.',
 }
 export function recadoDoCanhao(porque: RecusaDoCanhao | PorqueLargou, faltaS?: number): string {
   return faltaS === undefined ? RECADOS[porque] : `${RECADOS[porque]} Faltam ${Math.ceil(faltaS)} s.`
