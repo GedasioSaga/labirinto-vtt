@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useMapStore } from './mapStore'
 import { encostarTochaNaParede, porMovelNoPonto, porObjetoTracado } from './mobiliaNoPonto'
 import { criarMovel } from '../lib/mobilia'
+import { travessaDoPoste } from '../lib/mobilia/fio'
 import { TOCHA_DE_PAREDE } from '../lib/mobilia/fogoDeCasa'
 import { useToastStore } from './toastStore'
 import type { Prop, Region, Wall } from '../types/map'
@@ -265,13 +266,36 @@ describe('Fio esticado e os postes', () => {
     loja().movePropLive('a', 420, 500)
     loja().movePropLive('a', 450, 600)
     loja().commitDragHistory(antes)
-    expect([ponta('solto', 0), ponta('solto', 1), ponta('travado', 0)]).toEqual([perto(456.5, 600), perto(700, 400), perto(406.5, 400)])
+    // O poste vira com a direção nova do fio (51 graus; no passo seguinte, 56), e a ponta cai na travessa virada.
+    expect([ponta('solto', 0), ponta('solto', 1), ponta('travado', 0)]).toEqual([perto(455.1, 595.9), perto(700, 400), perto(406.5, 400)])
     loja().setSelection([{ kind: 'prop', id: 'a' }])
     loja().moveSelectionBy(-50, 0)
-    expect(ponta('solto', 0)).toEqual(perto(406.5, 600))
+    expect(ponta('solto', 0)).toEqual(perto(405.4, 596.4))
 
     loja().undo()
     loja().undo()
     expect(loja().map.props).toEqual(antes.props)
+  })
+
+  it('movido um poste, ele e os vizinhos viram de novo com o fio; o que o mestre girou à mão e o travado ficam, e as pontas seguem nas travessas', () => {
+    const loja = useMapStore.getState
+    const onde = { a: 400, b: 700, c: 1000, d: 1300, e: 1600 }
+    useMapStore.setState({ map: { ...loja().map, props: Object.entries(onde).map(([id, x]) => criarMovel('posteDeFio', { x, y: 400 }, GRADE, id)) }, pisoAtivo: 0 })
+    porObjetoTracado('fioEsticado', Object.values(onde).map((x) => ({ x, y: 400 })), () => 'fio')
+    loja().updateProp('d', { rotation: 30 })
+    loja().updateProp('e', { locked: true })
+    const giros = () => loja().map.props.filter((p) => p.mobilia === 'posteDeFio').map((p) => p.rotation ?? 0)
+    expect(giros()).toEqual([90, 90, 90, 30, 90])
+
+    loja().updateProp('b', { y: 700 })
+    // O fio desce até o B e volta à reta no C; o D foi girado à mão e o E está travado.
+    expect(giros()).toEqual([315, 90, 68, 30, 90])
+    const fio = loja().map.props.find((p) => p.id === 'fio')
+    const pontas = (fio?.tracado ?? []).map((q) => [(fio?.x ?? 0) + (q.x - 0.5) * (fio?.width ?? 0), (fio?.y ?? 0) + (q.y - 0.5) * (fio?.height ?? 0)])
+    const travessas = loja().map.props.filter((p) => p.mobilia === 'posteDeFio').map((p) => travessaDoPoste(p))
+    expect(pontas).toEqual(travessas.map(({ x, y }) => perto(x, y)))
+
+    loja().undo()
+    expect(giros()).toEqual([90, 90, 90, 30, 90])
   })
 })
