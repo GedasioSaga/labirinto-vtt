@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { maxStepOf } from '../../lib/movementRules'
 import { barcoDoPuzzle, NOME_DA_OBRA, soNoDesenho, textoDoEfeito } from '../../puzzles/barco/barco'
-import { barcosDoMapa, ligarOBarco, melhoriaPronta, porNoBarco, tirarDoBarco, valendoNoBarco } from '../../puzzles/barco/noMapa'
+import { barcosDoMapa, ligarOBarco, melhoriaPronta, melhoriasDoPuzzleNoBarco, porNoBarco, tirarDoBarco, valendoNoBarco } from '../../puzzles/barco/noMapa'
 import type { Puzzle } from '../../puzzles/tipos'
 import { useMapStore } from '../../stores/mapStore'
 import './barcoDoMapa.css'
@@ -19,6 +19,8 @@ export function BarcoDoMapa({ desafioId, puzzle }: { desafioId: string; puzzle: 
   const barcos = barcosDoMapa(map)
   const ligado = map.desafios?.find((desafio) => desafio.id === desafioId)?.barcoLigado
   const atual = barcos.some((token) => token.id === ligado) ? ligado : ''
+  // O que o barco tem de verdade: ele pode ter ficado noutra cena enquanto o número mudava aqui.
+  const noBarco = melhoriasDoPuzzleNoBarco(map, desafioId)
   const comEfeito = barco.melhorias.filter((melhoria) => !soNoDesenho(melhoria))
   const enfeites = barco.melhorias.filter(soNoDesenho)
   const semPasso = maxStepOf(map) === null && comEfeito.some(({ id: qual }) => qual === 'velaMaior' || qual === 'remos')
@@ -36,6 +38,7 @@ export function BarcoDoMapa({ desafioId, puzzle }: { desafioId: string; puzzle: 
         ))}
       </select>
       {barcos.length === 0 && <span className="lb-label">Nenhuma ficha deste mapa leva gente. Escolha a ficha do barco e ligue “Esta ficha é um veículo”.</span>}
+      {ligado !== undefined && atual === '' && <span className="lb-label">O barco ligado não está neste mapa: foi para outra cena, ou foi apagado. O que ficar pronto espera por ele. Quando ele voltar, toque em “Pôr no barco”.</span>}
       {atual !== '' && barco.melhorias.length > 0 && (
         <ul className="pdp-barco">
           {comEfeito.map((melhoria) => {
@@ -45,7 +48,7 @@ export function BarcoDoMapa({ desafioId, puzzle }: { desafioId: string; puzzle: 
             return (
               <li key={melhoria.id}>
                 <span>
-                  <b>{nome}</b> {textoDoEfeito(melhoria)}
+                  <b>{nome}</b> {textoDoEfeito(noBarco.find(({ id: qual }) => qual === melhoria.id) ?? melhoria)}
                 </span>
                 {valendo ? (
                   <button type="button" className="lb-btn" aria-label={`Tirar do barco: ${nome}`} onClick={() => mudar((antes) => tirarDoBarco(antes, desafioId, melhoria.id))}>

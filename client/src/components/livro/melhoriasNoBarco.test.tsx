@@ -8,6 +8,7 @@ import { barcoDoPuzzle } from '../../puzzles/barco/barco'
 import type { BarcoDoPuzzle } from '../../puzzles/doTipos/barco'
 import type { PatchDoDesafio } from '../../lib/desafios'
 import { useMapStore } from '../../stores/mapStore'
+import { BarcoDoMapa } from '../controlesDoMinigame/BarcoDoMapa'
 import { MelhoriasDaFicha } from './MelhoriasDaFicha'
 
 const LIVRES = 4
@@ -18,6 +19,11 @@ const cheio = () => {
   return EFEITOS.reduce((map, { id }) => porNoBarco(map, 'd1', id), ligarOBarco(folgado, 'd1', 'barco'))
 }
 const mapa = () => useMapStore.getState().map
+const barcoInteiro = () => {
+  const token = mapa().tokens.find(({ id }) => id === 'barco')
+  if (token === undefined) throw new Error('sem o barco')
+  return token
+}
 const casas = () => barco(mapa())?.melhorias?.find(({ id }) => id === 'velaMaior')?.casas
 const luz = () => mapa().lights.map(({ radius }) => radius / GRADE)
 
@@ -74,5 +80,22 @@ describe('As melhorias do barco na mão do mestre', () => {
     expect([casas(), barco(mapa())?.lugares, luz()], 'um passo do desfazer').toEqual([2, LIVRES + 5, [4]])
     loja.updateDesafio('d1', puzzleCom((lista) => lista.filter(({ id }) => id !== 'velaMaior').map((m) => (m.id === 'lanterna' ? { ...m, efeito: false } : m))))
     expect([casas(), barco(mapa())?.lugares, luz()]).toEqual([undefined, LIVRES + 5, []])
+  })
+
+  it('com o barco fora desta cena o painel diz isso, e de volta mostra o que ele tem de verdade, não o número novo do puzzle', () => {
+    const loja = useMapStore.getState()
+    const noPainel = () => {
+      const minigame = mapa().desafios?.[0]?.minigame
+      if (minigame?.jogo !== 'puzzle') throw new Error('esperava o puzzle')
+      mostrar(<BarcoDoMapa desafioId="d1" puzzle={minigame.puzzle} />)
+      return caixa.textContent ?? ''
+    }
+    const aFicha = barcoInteiro()
+    act(() => loja.mudarBarcoDoPuzzle((map) => ({ ...map, tokens: map.tokens.filter(({ id }) => id !== 'barco') })))
+    act(() => loja.updateDesafio('d1', puzzleCom((lista) => lista.map((m) => (m.id === 'velaMaior' ? { ...m, valor: 7 } : m)))))
+    expect(noPainel()).toContain('não está neste mapa')
+    act(() => loja.mudarBarcoDoPuzzle((map) => ({ ...map, tokens: [...map.tokens, aFicha] })))
+    expect(noPainel()).toMatch(/Vela maior.*2 casas/)
+    expect(noPainel()).not.toContain('não está neste mapa')
   })
 })
