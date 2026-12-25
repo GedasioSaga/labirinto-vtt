@@ -660,7 +660,7 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly Tipo
  *   palpite de antes (a fila do vitoriano) não se confirmou: com o gás no lugar dele, 148 seguiam vazias. Saiu da catraca:
  *   L-17 (as rodadas de novo sem a ilha, a mesa no meio) e o mínimo de 0,99.
  */
-const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { ilha: 124, pratos: 9, trempe: 5, forno: 40 }
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { ilha: 124, pratos: 14, trempe: 11, forno: 41 }
 
 /**
  * LIMITE CONHECIDO da 3ª volta (20/12/2026), catraca exata:
@@ -679,8 +679,11 @@ const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { ilha: 124, prat
 // porta, `ladosLivres`, e a tentativa `semForno` volta a qualquer parede).
 const SEM_ARMARIO_CONHECIDO = 5
 const A_PEQUENA_CONHECIDA = 1
-const PORTA_CHEIA_CONHECIDA = 9
-const PORTA_CHEIA_NA_C = 27
+// Sem o fogão de ferro no medieval (24/12/2026, `c872f7358`) as catracas melhoraram: a porta cheia da A e da B de 9 a 6 e
+// a trempe de 5 a 11 (a lareira no lugar do fogão). A C abaixo do piso agora completa com a conferência a cada peça
+// (`CONFERIDAS_DA_C`): a porta cheia da C de 27 a 25, os pratos de 9 a 14 e o forno de 40 a 41.
+const PORTA_CHEIA_CONHECIDA = 6
+const PORTA_CHEIA_NA_C = 25
 
 /** 3ª volta: as peças de trabalho da D pobre ligadas ao fogão a até isto (de pegada a pegada). */
 const JUNTO_DO_GRUPO = 1
