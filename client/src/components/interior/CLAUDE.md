@@ -6,7 +6,8 @@ desenha, pergunta e chama a store (`stores/mapa/fatiaDoInterior.ts`). Ligada por
 (`<InteriorDaSala key={salaId} salaId={salaId} />`, ficha "Interior").
 
 - Não importa `net/` (muro `tela-sem-rede`). Nada daqui vai à jogadora.
-- Todo texto mora em `rotulosDoInterior.ts` (mobiliar) e `rotulosDaPlanta.ts` (a planta da casa). Nada de "treemap",
+- Todo texto mora em `rotulosDoInterior.ts` (mobiliar) e `rotulosDaPlanta.ts` (a planta da casa). A frase do tipo de
+  casa só promete o que toda planta dele tem: confira em 10 casas antes de mudar (24/12/2026). Nada de "treemap",
   "grafo" nem "estratégia" na tela.
 - O estilo é `interior.css`: só tokens de `theme.ts`/`main.css` (o `color-mix` com eles vale).
 
@@ -35,7 +36,7 @@ Plano: `docs/planos/cidade-viva/PARTE-5-PLANTA.md` (§6 e a volta 3 do conselho 
   - NADA NO CLIQUE (24/12/2026): os móveis das plantas saem em fatias de 12 ms por quadro ocioso (`FATIA_MS`; a regra respira a cada passo de cada tentativa, `EmFatias`). `adiantar(i)` passa a planta clicada à frente (o cartão diz "Pondo a planta N no mapa…") e `mobiliarEmFatias` faz o mesmo para "Outros móveis" ("Arrumando…"). "Mais plantas" fica desligado com "Fazendo plantas…" enquanto o worker gera. Mudou o que o clique faz: meça a tarefa longa de novo, na casa de 40x25.
   gera de novo); o chão, as paredes e as portas na hora (`tracadoDaPlanta`) e os móveis um por quadro ocioso
   (`desenhoDaPlanta`: `aplicarPlanta` sobre a casa sem a planta, na mesma grade).
-- `PlantaDaCasa.tsx`: Época, Riqueza, Tipo (só a Casa de família), a grade "Planta 1".."Planta N" (uma por linha, na
+- `PlantaDaCasa.tsx`: Época, Riqueza, Tipo (os 5 de `TiposDeCasa.tsx`; o que não serve fica parado com o motivo), a grade "Planta 1".."Planta N" (uma por linha, na
   largura do trilho: em duas colunas a 31x15 não se lia) com a frase de cada uma e a lista dos cômodos, "Mais plantas", "Outros móveis" (mesmo passo do Ctrl+Z, pela chave da planta), a chave e a régua das coisas em cima (refazem os móveis da
   planta posta na mesma vez, no mesmo passo do Ctrl+Z; com o mapa já mexido depois da planta, só valem no próximo clique), "Voltar à planta anterior" (na
   primeira, "Voltar à casa vazia"; desligado com o porquê quando o passo da planta deixou de ser o último) e "Tirar a
@@ -61,6 +62,3 @@ Plano: `docs/planos/cidade-viva/PARTE-5-PLANTA.md` (§6 e a volta 3 do conselho 
 ## O que falta (P7b em diante)
 - "Cômodos desta casa" (a casa com paredes do dono ou a planta mexida), "Escolher outra planta (refaz as paredes)" e
   a linha que diz por que ele some: P7b. Até lá, a casa com paredes de dentro mostra o motivo `paredesDeDentro`.
-- Os outros 4 tipos de casa no seletor (Um cômodo só, Mercador, Senhor, Apartamento): o gerador deles é do P3b e o
-  seletor do P7b; hoje só a Casa de família,
-  com a dica "Os outros tipos de casa chegam depois."
