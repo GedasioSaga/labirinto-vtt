@@ -107,7 +107,9 @@
 
 .lb-canhao-barra {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--lb-space-2);
   padding: 6px 6px 6px 12px;
   font-size: var(--lb-font-size-sm);
@@ -118,10 +120,11 @@
   box-shadow: var(--lb-shadow-focus);
 }
 
+/* O nome em cima da guia; no lugar estreito, os números e os botões descem para a linha de baixo. */
 .lb-canhao-barra__texto {
-  display: flex;
-  align-items: center;
-  gap: var(--lb-space-2);
+  display: grid;
+  flex: 1 1 190px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -142,18 +145,31 @@
   gap: var(--lb-space-2);
 }
 
-/* A tela da jogadora: o "Pegar o canhão" e o recado, no alto do mapa. */
+/* A tela da jogadora: o "Pegar o canhão", a barra e o recado, no alto do mapa À VISTA: depois da coluna do painel aberta
+   (`--pp-painel-ocupa`) e abaixo da faixa da ordem da batalha e do cronômetro, quando estão na tela. */
 .lb-canhao-dela {
   position: absolute;
-  top: calc(var(--lb-space-3) + 56px);
-  left: 50%;
+  --lb-canhao-ocupado: var(--pp-painel-ocupa, 0px);
+  top: max(calc(var(--lb-space-3) + 56px), calc(var(--pp-faixa-fundo, 0px) + var(--lb-space-3)), calc(var(--pp-crono-fundo, 0px) + var(--lb-space-2)));
+  left: calc(50% + var(--lb-canhao-ocupado) / 2);
   z-index: 3;
   transform: translateX(-50%);
   display: grid;
   justify-items: center;
   gap: var(--lb-space-2);
-  width: min(560px, calc(100% - 2 * var(--lb-space-3)));
+  width: clamp(280px, calc(100% - 2 * var(--lb-space-3) - var(--lb-canhao-ocupado)), 560px);
   pointer-events: none;
+}
+
+/* Na vez dela, o menu da batalha toma a coluna da esquerda e cobria a barra: o canhão fica no que sobra à direita dele.
+   As larguras são as do menu (`combate.css`, `.bt-vez` e `.bt-vez--lista`); 24 px do lugar dele e 12 px de vão. */
+:root:has(.pp-batalha-menu:not([data-contra='sim'], [data-espera='sim']) > .bt-vez) .lb-canhao-dela {
+  --lb-canhao-menu: clamp(280px, 34vw, 470px);
+  --lb-canhao-ocupado: calc(var(--pp-painel-ocupa, 0px) + 36px + var(--lb-canhao-menu));
+}
+
+:root:has(.pp-batalha-menu:not([data-contra='sim'], [data-espera='sim']) > .bt-vez--lista) .lb-canhao-dela {
+  --lb-canhao-menu: clamp(300px, 46vw, 680px);
 }
 
 .lb-canhao-dela > * {
@@ -183,6 +199,7 @@
   min-height: 34px;
   padding: 0 var(--lb-space-3);
   font-size: var(--lb-font-size-sm);
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease;
 }
 
 .lb-canhao-dela .lb-btn--primary {
@@ -193,6 +210,12 @@
 
 .lb-canhao-dela .lb-btn:active {
   transform: scale(0.97);
+}
+
+/* O Atirar parado, nos dois lados: a guia ao lado diz por quê. */
+.lb-canhao-barra .lb-btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .lb-canhao-dela .lb-btn:focus-visible {
@@ -233,15 +256,26 @@
   box-shadow: var(--lb-shadow-float);
   color: var(--lb-color-parchment);
   font-size: var(--lb-font-size-sm);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lb-canhao-dela__pegar {
+  .lb-canhao-dela__pegar,
+  .lb-canhao-dela__recado {
     transition: opacity 160ms ease;
 
     @starting-style {
       transform: none;
     }
+  }
+
+  .lb-canhao-dela .lb-btn:active {
+    transform: none;
   }
 }
 

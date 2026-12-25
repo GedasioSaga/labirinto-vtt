@@ -34,6 +34,7 @@ export const ATIRAR = 'Atirar'
 
 /** A recarga e a munição na barra do canhão pego. */
 export const recarregando = (s: number) => `Recarregando: ${s} s`
+export const PECA_MAIS_MUNICAO = 'Peça mais ao mestre.'
 export const municaoNaBarra = (nome: string, tem: number) => (tem === 0 ? `Sem ${nome} na mochila` : `${nome}: ${tem}`)
 /** As opções da ficha, desligadas de fábrica. */
 export const RECARGA = 'Demora para recarregar'
