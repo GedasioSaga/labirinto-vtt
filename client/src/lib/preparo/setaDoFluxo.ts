@@ -57,6 +57,8 @@ const LARGURA_DA_LETRA = 8.2
 const BORDA_DO_ROTULO = 22
 const LARGURA_MAXIMA = 190
 const LINHA_DO_ROTULO = 21
+/** Quanto do escrito, para cada lado do meio, existe também com a letra menor (a de perto): afastado até aqui, ele ainda encosta na linha. */
+const AINDA_NA_LINHA = 0.36
 
 function tamanhoDoRotulo(rotulo: string): { readonly w: number; readonly h: number } {
   const inteiro = rotulo.trim().length * LARGURA_DA_LETRA + BORDA_DO_ROTULO
@@ -277,7 +279,7 @@ export function desenharSeta(a: Ponto, b: Ponto, { rotulo = '', saidas = 1, entr
       const { x, y } = pontos[Math.round(t * (pontos.length - 1))] ?? a
       // Em cima da linha; senão, aberto para um dos lados dela.
       for (const deLado of [0, 1, -1]) {
-        const lugar = { x: x + deLado * (tamanho.w / 2 - 6), y, ...tamanho }
+        const lugar = { x: x + deLado * tamanho.w * AINDA_NA_LINHA, y, ...tamanho }
         if (tentar(lugar)) return { lugar, folgado: true }
       }
     }
