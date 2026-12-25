@@ -36,7 +36,7 @@ import { ATRASO_DA_VOLTA_FINAL_MS, BaseDaCaixaDeMusica, duracaoDaVoltaMs, Painel
 import { BaseDasEstatuas, SalaDasEstatuas } from './estatuas/SalaDasEstatuas'
 import { BaseDoXadrez, TabuleiroDoXadrez } from './xadrez/TabuleiroDoXadrez'
 import { ArteDoRelevo, PlacaNoQuadro, useFonteDoPainel } from './relevo/PainelNoQuadro'
-import { ArteDaMaquina } from './maquinas/ArteDaMaquina'
+import { ArteDaMaquina, LuzDoFimDaMaquina } from './maquinas/ArteDaMaquina'
 import { estiloDosBocais } from './maquinas/imagens'
 import { VISUAL_DA_MAQUINA } from './maquinas/maquinas'
 import { ehDeMaquina, PESO_MAX } from './tipos'
@@ -326,6 +326,7 @@ export function QuadroDoPuzzle(props: PropsDoQuadroDoPuzzle) {
         {estatuas !== undefined && <SalaDasEstatuas key={`${estatuas.lado}|${estatuas.marcas.join(',')}|${estatuas.pilares.join(',')}`} estatuas={estatuas} resolvido={resolvido} onEmpurrar={props.onEmpurrar} onRecomecar={props.onRecomecarSala} teclado={props.tecladoDoControle} eu={props.eu} />}
         {xadrez !== undefined && <TabuleiroDoXadrez key={`${xadrez.lado}|${xadrez.objetivo}|${xadrez.marcas.map((m) => m.casa).join(',')}`} xadrez={xadrez} resolvido={resolvido} onLance={props.onLance} onRecomecar={props.onRecomecarXadrez} teclado={props.tecladoDoControle} eu={props.eu} />}
       </div>
+      {maquina !== null && <LuzDoFimDaMaquina modelo={maquina} />}
       <div className="qpz__flash" aria-hidden="true" />
       {props.children}
     </div>

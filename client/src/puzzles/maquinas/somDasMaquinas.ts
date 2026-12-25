@@ -5,8 +5,8 @@ import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 import type { ModeloDeMaquina } from '../tipos'
 
 /**
- * OS SONS DOS VISUAIS DE MÁQUINA (24/12/2026), sintetizados no mesmo Web Audio dos outros puzzles: nada baixado, baixos
- * e no compasso do que se vê. O tique de cada dente, a batida do ferrolho e a sala que fica quieta depois.
+ * OS SONS DOS VISUAIS DE MÁQUINA (24/12/2026), sintetizados no mesmo Web Audio dos outros puzzles: nada baixado, no nível
+ * do acerto dos outros e no compasso do que se vê. O tique de cada dente, a batida do ferrolho e a sala que fica quieta depois.
  *
  * Respeita o mudo e o volume gerais da mesa (`somStore`) e não toca antes de um gesto destravar o áudio.
  */
@@ -45,10 +45,13 @@ const batida = (t: number, forca: number, hz = 92): Voz[] => [
 
 const dente = (t: number, i: number): Voz[] => [ruido(t, 0.018, 0.026, 'bandpass', i % 2 === 0 ? 1500 : 1180, 3), tom(t, i % 2 === 0 ? 420 : 360, 330, 0.045, 0.008, 'triangle')]
 
-/** A peça entrou no bocal: o metal assenta e trava. */
-export const SOM_DO_ENCAIXE: readonly Voz[] = [ruido(0, 0.02, 0.05, 'bandpass', 1700, 2), tom(0.002, 190, 120, 0.09, 0.05), ruido(0.055, 0.016, 0.035, 'bandpass', 1150, 2.4), tom(0.057, 610, 590, 0.12, 0.008, 'triangle')]
+/** O mesmo som, tantos dB mais alto. */
+const subir = (vozes: readonly Voz[], dB: number): Voz[] => vozes.map((voz) => ({ ...voz, pico: voz.pico * 10 ** (dB / 20) }))
 
-export const RECEITAS_DAS_MAQUINAS: Readonly<Record<ModeloDeMaquina, readonly Voz[]>> = {
+/** A peça entrou no bocal: o metal assenta e trava. */
+export const SOM_DO_ENCAIXE: readonly Voz[] = subir([ruido(0, 0.02, 0.05, 'bandpass', 1700, 2), tom(0.002, 190, 120, 0.09, 0.05), ruido(0.055, 0.016, 0.035, 'bandpass', 1150, 2.4), tom(0.057, 610, 590, 0.12, 0.008, 'triangle')], 5)
+
+const PARTITURAS: Readonly<Record<ModeloDeMaquina, readonly Voz[]>> = {
   engrenagens: [...batida(0.08, 0.7), ...sopro(0.15, 2, 0.02, 'lowpass', 260), ...toques(0.2, 2.2, 20, dente)],
   oficina: [
     ...toques(0.05, 1.35, 9, (t) => [ruido(t, 0.03, 0.022, 'bandpass', 2300, 3), ruido(t + 0.03, 0.05, 0.012, 'bandpass', 1300, 2)]),
@@ -87,6 +90,15 @@ export const RECEITAS_DAS_MAQUINAS: Readonly<Record<ModeloDeMaquina, readonly Vo
   ],
 }
 
+/**
+ * Quantos dB cada um sobe para ficar no nível do acerto dos outros puzzles: por volta de -32 dB nos 400 ms mais fortes,
+ * medido no render offline (24/12/2026). Som novo entra aqui com a medida dele.
+ */
+const NIVEL_DB: Readonly<Record<ModeloDeMaquina, number>> = { engrenagens: 11, oficina: 7, caldeiras: 9, disjuntores: 10, portaDeAco: 4.5, comporta: 10, relojoeiro: 12.5, portaDePedra: 8 }
+
+/** O som do visual ao resolver, já no nível. */
+export const receitaDaMaquina = (modelo: ModeloDeMaquina): readonly Voz[] => subir(PARTITURAS[modelo], NIVEL_DB[modelo])
+
 function tocar(voz: readonly Voz[]): void {
   const preferencia = preferenciaDoCanal('efeitos')
   if (estaCalado(preferencia)) return
@@ -96,4 +108,4 @@ function tocar(voz: readonly Voz[]): void {
 }
 
 export const tocarEncaixeDaMaquina = (): void => tocar(SOM_DO_ENCAIXE)
-export const tocarSomDaMaquina = (modelo: ModeloDeMaquina): void => tocar(RECEITAS_DAS_MAQUINAS[modelo])
+export const tocarSomDaMaquina = (modelo: ModeloDeMaquina): void => tocar(receitaDaMaquina(modelo))

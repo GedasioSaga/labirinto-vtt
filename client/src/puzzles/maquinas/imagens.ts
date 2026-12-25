@@ -9,6 +9,12 @@ export function urlDaMaquina(modelo: ModeloDeMaquina, imagem: string): string | 
   return URLS[`./imagens/${modelo}/${imagem}.webp`] ?? null
 }
 
+/** Tudo o que o quadro deste visual mostra, do começo ao fim: é o que se espera antes de mostrar. */
+export function imagensDoVisual(modelo: ModeloDeMaquina): readonly string[] {
+  const { partes, fim } = VISUAL_DA_MAQUINA[modelo]
+  return ['base', ...partes.map((parte) => parte.id), ...(modelo === 'comporta' ? ['agua'] : []), ...(fim === undefined ? [] : ['luz']), 'bocal-redondo', 'bocal-quadrado']
+}
+
 /** A miniatura do modelo, para o editor e o "Meus puzzles". */
 export const urlDaMiniatura = (modelo: ModeloDeMaquina): string | null => urlDaMaquina(modelo, 'mini')
 

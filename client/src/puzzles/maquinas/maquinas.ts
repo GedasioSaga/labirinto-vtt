@@ -43,9 +43,20 @@ export interface LuzDaMaquina {
   atrasoMs: number
 }
 
+/**
+ * A LUZ DO FIM: a diferença entre o quadro apagado e o aceso, os dois feitos no estúdio, somada por cima de tudo. É ela
+ * que faz o fim ser visto de longe. `faixas` acende por pedaços na horizontal: até que x cada um vai e quando acende.
+ */
+export interface LuzDoFim {
+  atrasoMs: number
+  duraMs: number
+  faixas?: readonly { ate: number; atrasoMs: number }[]
+}
+
 export interface VisualDaMaquina {
   partes: readonly ParteDaMaquina[]
   luzes: readonly LuzDaMaquina[]
+  fim?: LuzDoFim
   /** O centro da placa em que o texto do mestre é gravado, a largura útil e a letra maior que cabe nela. */
   inscricao: { x: number; y: number; largura: number; letra: number; cor: string; brilho: string }
   /** Do último encaixe até o cartão do desfecho. */
@@ -76,7 +87,9 @@ export const VISUAL_DA_MAQUINA: Readonly<Record<ModeloDeMaquina, VisualDaMaquina
       { id: 'volante', vai: 'rotate(360deg)', curva: 'trem', duraMs: 2100, atrasoMs: 120 },
       { id: 'mordente', vai: 'translate(17%, 0)', curva: 'cremalheira', duraMs: 1500 },
     ],
-    luzes: [{ x: 835, y: 150, raio: 620, cor: 'rgba(255, 206, 130, 0.42)', atrasoMs: 60 }],
+    luzes: [{ x: 835, y: 96, raio: 250, cor: 'rgba(255, 224, 160, 0.6)', atrasoMs: 60 }],
+    // A luminária acende sobre a bancada: a parede das ferramentas, a frente da máquina e o tampo.
+    fim: { atrasoMs: 60, duraMs: 420 },
     inscricao: { x: 835, y: 428, largura: 310, letra: 31, ...NO_LATAO },
     esperaMs: 2300,
   },
@@ -156,6 +169,7 @@ export function medidaDaParte(modelo: ModeloDeMaquina, id: string): MedidaDaPart
 
 /** O último instante em que algo ainda se mexe: a espera do cartão cobre todos. */
 export function fimDoMovimentoMs(modelo: ModeloDeMaquina): number {
-  const { partes, luzes, giraAsPecas } = VISUAL_DA_MAQUINA[modelo]
-  return Math.max(...partes.map((p) => (p.atrasoMs ?? 0) + (p.duraMs ?? 0)), ...luzes.map((l) => l.atrasoMs + 300), giraAsPecas?.duraMs ?? 0)
+  const { partes, luzes, giraAsPecas, fim } = VISUAL_DA_MAQUINA[modelo]
+  const luzDoFim = fim === undefined ? 0 : Math.max(fim.atrasoMs, ...(fim.faixas ?? []).map((f) => f.atrasoMs)) + fim.duraMs
+  return Math.max(...partes.map((p) => (p.atrasoMs ?? 0) + (p.duraMs ?? 0)), ...luzes.map((l) => l.atrasoMs + 300), giraAsPecas?.duraMs ?? 0, luzDoFim)
 }

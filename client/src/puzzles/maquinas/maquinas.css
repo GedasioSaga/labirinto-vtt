@@ -41,7 +41,7 @@
   pointer-events: none;
 }
 
-/* Até a base chegar só o aviso aparece, e só se ela demorar: na rede de casa ninguém o vê. */
+/* Até a última imagem responder só o aviso aparece, e só se ela demorar: na rede de casa ninguém o vê. */
 .qmq.is-carregando {
   visibility: hidden;
 }
@@ -58,6 +58,13 @@
   animation: qmq-acende 200ms 400ms ease both;
 }
 
+/* Uma parte falhou: a frase fica por cima da imagem que veio. */
+.qmq:not(.is-carregando) + .qmq-aviso {
+  padding: 0.3em 0.9em;
+  border-radius: var(--lb-radius-sm);
+  background: rgba(0, 0, 0, 0.72);
+}
+
 /* ---------------------------------------------------------------- os encaixes: o bocal da máquina no lugar do anel de pedra */
 
 .qpz[data-maquina] .qpz-encaixe {
@@ -70,6 +77,21 @@
 .qpz[data-maquina] .qpz-encaixe--brasao {
   background: var(--qmq-quadrado) center / var(--qmq-quadrado-lado) auto no-repeat rgba(0, 0, 0, 0.4);
   border-radius: 0.8cqw;
+}
+
+/* A luz do fim: a diferença entre o quadro apagado e o aceso, somada por cima de tudo. Não recebe toque. */
+.qmq-fim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.qmq-fim__faixa {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  opacity: 0;
 }
 
 /* ---------------------------------------------------------------- ao resolver (uma vez por puzzle) */
@@ -105,12 +127,19 @@
 }
 
 .qpz.is-resolvido .qmq-parte--acende,
+.qpz.is-resolvido .qmq-fim__faixa,
 .qpz.is-resolvido .qmq-luz {
   opacity: 1;
 }
 
 .qpz.is-abrindo .qmq-parte--acende {
   animation: qmq-acende var(--qmq-dura) cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.qpz.is-abrindo .qmq-fim__faixa {
+  animation-name: qmq-acende;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
 }
 
 .qpz.is-abrindo .qmq-luz {
@@ -160,11 +189,11 @@
   }
 }
 
-/* Movimento reduzido: tudo já aparece no lugar, e só a luz acende. */
+/* Movimento reduzido: tudo já aparece no lugar, e só a luz acende. O `:nth-of-type(n)` empata o peso com as regras das peças. */
 @media (prefers-reduced-motion: reduce) {
   .qpz.is-abrindo .qmq-parte,
   .qpz.is-abrindo .qmq-agua__queda,
-  .qpz.is-abrindo[data-maquina] .qpz-encaixe .qpz-encaixe__peca {
+  .qpz.is-abrindo[data-maquina] .qpz-encaixe:nth-of-type(n) .qpz-encaixe__peca {
     animation: none;
   }
 

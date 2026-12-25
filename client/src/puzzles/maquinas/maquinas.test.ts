@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { novoDesafio } from '../../lib/desafios'
 import { createEmptyMap } from '../../lib/mapFactory'
@@ -31,6 +33,23 @@ describe('os visuais de máquina', () => {
   })
 })
 
+describe('com o movimento reduzido', () => {
+  /** Quanto a regra pesa na disputa do CSS: classe, atributo e pseudoclasse valem um cada. */
+  const peso = (seletor: string): number => (seletor.match(/[.[]|:/g) ?? []).length
+  const regras = (texto: string, valor: string): string[] => Array.from(texto.matchAll(/([^{}]+){([^{}]*)}/g)).filter(([, , corpo]) => new RegExp(`animation: ${valor}`).test(corpo)).flatMap(([, seletores]) => seletores.replace(/\/\*[^]*?\*\//g, '').split(',').map((s) => s.trim()))
+  const [comum, reduzido] = readFileSync(resolve(__dirname, 'maquinas.css'), 'utf8').split('@media (prefers-reduced-motion: reduce) {')
+
+  it('nada anda: a regra que para cada peça pesa tanto quanto a que a move', () => {
+    const paradas = regras(reduzido, 'none')
+    const moventes = regras(comum, 'qmq-(?:vai|cai)')
+    expect(moventes.length).toBeGreaterThan(3)
+    for (const seletor of moventes) {
+      const alvo = seletor.split(' ').at(-1)
+      expect(Math.max(0, ...paradas.filter((p) => p.endsWith(` ${alvo}`)).map(peso)), seletor).toBeGreaterThanOrEqual(peso(seletor))
+    }
+  })
+})
+
 describe('o visual que combina com o lugar', () => {
   const mapa: MapData = { ...createEmptyMap('m', 'Teste', 40, 20, 50), props: [objeto('g', 'gerador', 100), objeto('b', 'barril', 700)], regions: [sala('s1', 'Cripta do Norte', 1000)] }
   const visualEm = (lugar: Parameters<typeof minigameDoLugar>[2], desafio = novoDesafio('d1', 'puzzle')) => {
@@ -45,11 +64,13 @@ describe('o visual que combina com o lugar', () => {
     expect(visualEm({ tipo: 'objeto', propId: 'b' })).toBeNull()
   })
 
-  it('o puzzle que o mestre já mexeu, ou que já tinha lugar, não é trocado', () => {
+  it('o puzzle que o mestre já mexeu, que já tinha lugar ou que veio de "Meus puzzles" não é trocado', () => {
     const novo = novoDesafio('d1', 'puzzle')
     if (novo.minigame.jogo !== 'puzzle') throw new Error('esperava puzzle')
     const mexido = { ...novo, minigame: { ...novo.minigame, puzzle: { ...puzzleDoModelo('altar'), nome: 'O altar do dono' } } }
     expect(visualEm({ tipo: 'objeto', propId: 'g' }, mexido)).toBeNull()
     expect(visualEm({ tipo: 'objeto', propId: 'g' }, { ...novo, lugar: { tipo: 'ponto', x: 700, y: 200 } })).toBeNull()
+    // A Fonte que ele guardou em "Meus puzzles" é uma escolha dele, mesmo igual à de fábrica.
+    expect(visualEm({ tipo: 'objeto', propId: 'g' }, { ...novo, minigame: { ...novo.minigame, modeloId: 'guardado' } })).toBeNull()
   })
 })

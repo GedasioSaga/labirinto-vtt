@@ -1,14 +1,16 @@
-import { useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import type { ModeloDeMaquina } from '../tipos'
 import { urlDaMaquina } from './imagens'
 import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, medidaDaParte, VISUAL_DA_MAQUINA, type ParteDaMaquina } from './maquinas'
+import { useImagensDaMaquina } from './useImagensDaMaquina'
 import './curvas.css'
 import './maquinas.css'
 
 /**
  * A ARTE DE UM VISUAL DE MÁQUINA: a base pintada, as partes que se mexem ao resolver, as luzes e a inscrição gravada na
  * placa. Só desenha: quem diz que resolveu é a classe do quadro (`is-resolvido`, `is-abrindo`), como nos modelos em SVG.
- * Pelo túnel a imagem pode demorar: até ela chegar, o quadro diz que está carregando, em vez de ficar preto.
+ * Pelo túnel as imagens podem demorar: até a última responder, o quadro diz que está carregando, em vez de aparecer com
+ * um buraco. A que falhou some, e o aviso fica.
  */
 
 /** As variáveis que as regras do CSS leem. O TypeScript só conhece as propriedades de fábrica. */
@@ -67,24 +69,13 @@ export function ArteDaMaquina({ modelo, inscricao }: { modelo: ModeloDeMaquina; 
   const placa = visual.inscricao
   const texto = inscricao.trim()
   const letra = Math.min(placa.letra, placa.largura / (Math.max(1, Array.from(texto).length) * LARGURA_DA_LETRA))
-  const [chegada, setChegada] = useState<{ modelo: ModeloDeMaquina; pronta: boolean } | null>(null)
-  // A imagem de outro modelo não conta: trocar o visual no editor volta a esperar.
-  const daVez = chegada?.modelo === modelo ? chegada : null
+  const chegada = useImagensDaMaquina(modelo)
+  const semBase = chegada?.falharam.has('base') === true
   const arte = (
-    <div className={daVez?.pronta === true ? 'qpz__arte qmq' : 'qpz__arte qmq is-carregando'} data-maquina={modelo} aria-hidden="true">
-      <img
-        className="qmq-base"
-        src={urlDaMaquina(modelo, 'base') ?? undefined}
-        alt=""
-        draggable={false}
-        fetchPriority="high"
-        onLoad={() => setChegada({ modelo, pronta: true })}
-        onError={() => setChegada({ modelo, pronta: false })}
-      />
+    <div className={chegada === null || semBase ? 'qpz__arte qmq is-carregando' : 'qpz__arte qmq'} data-maquina={modelo} aria-hidden="true">
+      <img className="qmq-base" src={urlDaMaquina(modelo, 'base') ?? undefined} alt="" draggable={false} fetchPriority="high" />
       {modelo === 'comporta' && <Agua src={urlDaMaquina('comporta', 'agua')} vao={visual.partes[0]?.vao} />}
-      {visual.partes.map((parte) => (
-        <Parte key={parte.id} modelo={modelo} parte={parte} />
-      ))}
+      {visual.partes.map((parte) => chegada?.falharam.has(parte.id) !== true && <Parte key={parte.id} modelo={modelo} parte={parte} />)}
       {visual.luzes.map((luz, i) => (
         <span
           key={i}
@@ -99,14 +90,33 @@ export function ArteDaMaquina({ modelo, inscricao }: { modelo: ModeloDeMaquina; 
       )}
     </div>
   )
-  if (daVez?.pronta === true) return arte
+  if (chegada?.falharam.size === 0) return arte
   return (
     <>
       {arte}
-      <p key={daVez === null ? 'espera' : 'falha'} className="qmq-aviso" role="status">
-        {daVez === null ? 'Carregando a imagem.' : 'A imagem não carregou. Os encaixes funcionam assim mesmo.'}
+      <p key={chegada === null ? 'espera' : 'falha'} className="qmq-aviso" role="status">
+        {chegada === null ? 'Carregando a imagem.' : `${semBase ? 'A imagem' : 'Uma parte da imagem'} não carregou. Os encaixes funcionam assim mesmo.`}
       </p>
     </>
+  )
+}
+
+/**
+ * A luz do fim, por cima dos encaixes: as peças que os jogadores puseram se acendem junto com a sala. Em faixas, cada
+ * pedaço mostra só a sua parte da mesma imagem.
+ */
+export function LuzDoFimDaMaquina({ modelo }: { modelo: ModeloDeMaquina }) {
+  const { fim } = VISUAL_DA_MAQUINA[modelo]
+  const src = fim === undefined ? null : urlDaMaquina(modelo, 'luz')
+  if (fim === undefined || src === null) return null
+  const faixas = fim.faixas ?? [{ ate: LARGURA_DO_QUADRO, atrasoMs: fim.atrasoMs }]
+  return (
+    <div className="qmq-fim" aria-hidden="true">
+      {faixas.map((faixa, i) => {
+        const de = i === 0 ? 0 : faixas[i - 1].ate
+        return <span key={faixa.ate} className="qmq-fim__faixa" style={{ backgroundImage: `url(${src})`, clipPath: faixas.length === 1 ? undefined : `inset(0 ${emX(LARGURA_DO_QUADRO - faixa.ate)} 0 ${emX(de)})`, animationDelay: `${faixa.atrasoMs}ms`, animationDuration: `${fim.duraMs}ms` }} />
+      })}
+    </div>
   )
 }
 

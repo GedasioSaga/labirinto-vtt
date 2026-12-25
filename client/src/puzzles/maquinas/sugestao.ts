@@ -75,10 +75,11 @@ function comoNasceu(puzzle: Puzzle): boolean {
 
 /**
  * O desafio com o visual do lugar novo, ou `null` se não há o que mudar. `pecas` liga as peças desenhadas aos itens que
- * já estão no acervo, como o "Começar de um modelo" do editor.
+ * já estão no acervo, como o "Começar de um modelo" do editor. O que veio de "Meus puzzles" (`modeloId`) fica como o
+ * mestre guardou, mesmo que seja a Fonte de fábrica: ele escolheu aquele.
  */
 export function minigameDoLugar(desafio: Desafio, map: MapaDaSugestao, lugar: LugarDoDesafio, piso: number | undefined, pecas: Partial<Record<IdDaPecaDesenhada, string>>): Desafio['minigame'] | null {
-  if (desafio.lugar.tipo !== 'nenhum' || desafio.minigame.jogo !== 'puzzle' || !comoNasceu(desafio.minigame.puzzle)) return null
+  if (desafio.lugar.tipo !== 'nenhum' || desafio.minigame.jogo !== 'puzzle' || desafio.minigame.modeloId !== null || !comoNasceu(desafio.minigame.puzzle)) return null
   const modelo = modeloDoLugar(map, lugar, piso)
   return modelo === null || modelo === 'fonte' ? null : { ...desafio.minigame, puzzle: puzzleDoModelo(modelo, pecas) }
 }
