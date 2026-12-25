@@ -125,11 +125,6 @@ function duasTelas(room: Partial<RoomMeta>, ana: Token = SENTADA, revelar = fals
   return { ana: telaDe([antes, depois], 'c-ana'), bia: telaDe([depois], 'c-bia') }
 }
 
-/** A tela sem a lista de salas secas (`salasSecas`): a chave ligada segue abrigando da chuva, e isso não conta nada da planta. */
-function semOAbrigo({ map: { salasSecas: _seca, ...map }, ...tela }: Snapshot): unknown {
-  return { ...tela, map }
-}
-
 describe('hostSession: a casa dividida com "Cômodo: aparece só depois de visto" ligada', () => {
   it('quem está na entrada e quem chega depois recebem só o que veem, igual à chave desligada: porta trancada, secreta, teto e planta revelada', () => {
     const ligada = duasTelas({ comodo: true })
@@ -142,7 +137,7 @@ describe('hostSession: a casa dividida com "Cômodo: aparece só depois de visto
     const casos: { room: Partial<RoomMeta>; ana?: Token; revelar?: boolean }[] = [{ room: {} }, { room: {}, revelar: true }, { room: { roof: true }, ana: ficha('ana', 1200, 300) }]
     for (const { room, ana, revelar } of casos) {
       const [com, sem] = [duasTelas({ ...room, comodo: true }, ana, revelar), duasTelas(room, ana, revelar)]
-      expect([semOAbrigo(com.ana), semOAbrigo(com.bia)]).toEqual([semOAbrigo(sem.ana), semOAbrigo(sem.bia)])
+      expect(com).toEqual(sem)
     }
   })
 
