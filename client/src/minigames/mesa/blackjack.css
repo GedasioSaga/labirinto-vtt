@@ -551,6 +551,68 @@
   }
 }
 
+/* Tela de 600 px de altura: o nome da banca e os pontos da minha mão passam para o lado das cartas, que encolhem. */
+@container mesa-de-cartas (max-height: 460px) {
+  .bj-mesa {
+    --bj-carta: clamp(38px, calc((100cqh - 262px) / 4.6), 74px);
+    --bj-mini: min(6cqw, clamp(28px, calc((100cqh - 262px) / 6.4), 48px));
+  }
+  .bj-mesa .un-feltro {
+    gap: 2px;
+    padding-block: 5px;
+  }
+  .bj-banca {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .bj-monte {
+    display: flex;
+    align-items: center;
+  }
+  .bj-lugar {
+    padding-block: 3px;
+  }
+  .bj-lugar .un-placa-situacao {
+    min-height: 17px;
+    line-height: 17px;
+  }
+  .bj-eu {
+    min-height: 0;
+  }
+  .bj-eu .bj-mao:only-child {
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 10px;
+  }
+  /* Dividiu: lado a lado não sobra largura para os pontos, e eles ficam embaixo de cartas menores. */
+  .bj-eu .bj-maos:has(.bj-mao + .bj-mao) {
+    --bj-carta: 28px;
+  }
+  .bj-eu .bj-mao:not(:only-child) {
+    gap: 1px;
+    padding-block: 2px 0;
+  }
+  .bj-eu .bj-mao:not(:only-child) .bj-mao-pe {
+    line-height: 21px;
+  }
+  .bj-caixa {
+    padding-block: 2px 4px;
+  }
+  .bj-caixa strong {
+    font-size: 21px;
+  }
+  .bj-circulo {
+    gap: 0;
+    width: 74px;
+    height: 74px;
+  }
+  .bj-circulo .bj-ficha {
+    width: 28px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   @starting-style {
     .bj-circulo .bj-ficha {

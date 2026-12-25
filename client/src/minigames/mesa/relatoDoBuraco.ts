@@ -91,7 +91,7 @@ export function dicaDoBuraco(visao: VisaoBuraco, nomes: readonly string[], podeL
   const topo = visao.lixo[visao.lixo.length - 1]
   if (!lixoFechado(visao.opcoes)) return topo === undefined ? 'Compre do monte: o lixo está vazio.' : 'Compre do monte ou leve o lixo.'
   if (topo === undefined || !podeLevarOLixo) return 'Compre do monte: a de cima do lixo não entra em nenhum jogo seu.'
-  return `Compre do monte, ou leve o lixo pondo ${nomeDaCartaFrancesa(topo)} num jogo aceso ou com duas cartas marcadas.`
+  return 'Compre ou leve o lixo: clique no jogo aceso, ou marque duas cartas.'
 }
 
 export interface LinhaDaConta {
