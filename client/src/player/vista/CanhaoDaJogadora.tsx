@@ -3,7 +3,8 @@ import { BarraDoCanhao } from '../../components/canhao/BarraDoCanhao'
 import { PalcoDoCanhao } from '../../components/canhao/PalcoDoCanhao'
 import * as R from '../../components/canhao/rotulosDoCanhao'
 import { useMiraDoCanhao, type PecaNaMao, type TiroPedido } from '../../components/canhao/useMiraDoCanhao'
-import { bocaDoCanhao, encostadaNoCanhao, frenteDaPeca, resolverCanhao, type CanhaoResolvido } from '../../regras/canhao'
+import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
+import { bocaDoCanhao, bocaNoDesenho, encostadaNoCanhao, frenteDaPeca, resolverCanhao, type CanhaoResolvido } from '../../regras/canhao'
 import type { MapData, Prop } from '../../types/map'
 import type { AvisoDoCanhao, CanhaoDaPagina, RecadoDoCanhao } from '../conexao/canhaoNaConexao'
 import type { PlayerConnection } from '../playerConnection'
@@ -60,7 +61,8 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
 
   const lerPeca = (id: string): PecaNaMao | null => {
     const p = map?.props.find((x) => x.id === id)
-    return p === undefined || resolvido === null ? null : { canhao: resolvido, origem: bocaDoCanhao(p), frente: frenteDaPeca(p) }
+    if (p === undefined || resolvido === null) return null
+    return { canhao: resolvido, origem: bocaDoCanhao(p), boca: bocaNoDesenho(p, tresQuartosAtivo(p, map?.vistaDosMoveis)), frente: frenteDaPeca(p) }
   }
   const aoAtirar = ({ ponto, firmeza }: TiroPedido) => {
     connection.atirarDoCanhao(ponto.x, ponto.y, firmeza)

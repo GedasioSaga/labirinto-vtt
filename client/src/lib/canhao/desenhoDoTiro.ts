@@ -54,6 +54,8 @@ export interface TiroNaTela {
   readonly area: number
   readonly quedas: readonly Ponto[]
   readonly origem?: Ponto
+  /** A ponta do cano no desenho, quando não é a `origem` (na vista 3/4 o cano sobe): dali saem o clarão e a bala. */
+  readonly boca?: Ponto
   /** O tiro do canhão inimigo, na tela da jogadora: o círculo de onde cai e a frase. */
   readonly aviso?: true
   readonly faixa?: ReadonlyArray<readonly [Ponto, Ponto]>
@@ -72,6 +74,8 @@ export interface Camera {
 export interface MiraNaTela {
   readonly canhao: CanhaoResolvido
   readonly origem: Ponto
+  /** De onde a linha da mira sai no desenho (`TiroNaTela.boca`). */
+  readonly boca: Ponto
   readonly frente: number
   readonly ponto: Ponto
   readonly casas: number
@@ -136,11 +140,12 @@ export function desenharAlcance(c: CanvasRenderingContext2D, cam: Camera, mira: 
   c.lineWidth = 2
   c.strokeStyle = mira.recusa === null ? 'rgba(236, 234, 228, 0.7)' : BRASA
   const p = naTela(cam, mira.ponto)
+  const b = naTela(cam, mira.boca)
   c.beginPath()
-  c.moveTo(o.x, o.y)
+  c.moveTo(b.x, b.y)
   if (mira.canhao.forma === 'arco') {
     const alto = alturaDoArco(mira.casas) * k * 0.8
-    c.quadraticCurveTo((o.x + p.x) / 2, (o.y + p.y) / 2 - alto * 2, p.x, p.y)
+    c.quadraticCurveTo((b.x + p.x) / 2, (b.y + p.y) / 2 - alto * 2, p.x, p.y)
   } else c.lineTo(p.x, p.y)
   c.stroke()
   c.restore()
@@ -403,7 +408,7 @@ function desenharBoca(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela
   if (tiro.origem === undefined || tiro.forma === 'jato' || t > NUVEM_DA_BOCA_S || tiro.quedas.length === 0) return
   const k = grid * cam.escala
   const m = FOGO_DA_BOCA[tiro.modelo] ?? 1
-  const o = naTela(cam, tiro.origem)
+  const o = naTela(cam, tiro.boca ?? tiro.origem)
   const alvo = naTela(cam, tiro.quedas[0])
   const ang = Math.atan2(alvo.y - o.y, alvo.x - o.x)
   const abre = tiro.modelo === 'orgao' ? 1.1 : 0.7
@@ -470,11 +475,13 @@ function ondeEstaABala(cam: Camera, tiro: TiroNaTela, q: Ponto, u: number, grid:
   }
   if (u < 0) return null
   const po = naTela(cam, tiro.origem)
+  const pb = naTela(cam, tiro.boca ?? tiro.origem)
   const chao = { x: po.x + (pq.x - po.x) * u, y: po.y + (pq.y - po.y) * u }
-  if (tiro.forma !== 'arco') return { x: chao.x, y: chao.y, chao, r: raio }
+  const reto = { x: pb.x + (pq.x - pb.x) * u, y: pb.y + (pq.y - pb.y) * u }
+  if (tiro.forma !== 'arco') return { ...reto, chao, r: raio }
   const casas = Math.hypot(q.x - tiro.origem.x, q.y - tiro.origem.y) / grid
   const alto = alturaDoArco(casas) * k * 4 * u * (1 - u)
-  return { x: chao.x, y: chao.y - alto, chao, r: raio * (1 + (alto / k) * 0.12) }
+  return { x: reto.x, y: reto.y - alto, chao, r: raio * (1 + (alto / k) * 0.12) }
 }
 
 /** Uma bala em voo, com o rastro curto das últimas posições (cada uma mais apagada) e, no arco, a sombra no chão. */
@@ -483,7 +490,7 @@ function desenharVoo(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela,
   const pq = naTela(cam, q)
   if (tiro.forma === 'jato') {
     if (tiro.origem === undefined) return
-    const po = naTela(cam, tiro.origem)
+    const po = naTela(cam, tiro.boca ?? tiro.origem)
     for (let i = 0; i < 14; i++) {
       const s = (i / 14) * u
       const x = po.x + (pq.x - po.x) * s

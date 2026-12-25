@@ -32,6 +32,8 @@ export interface TiroDeCanhaoNoFio {
   readonly quedas: readonly Ponto[]
   /** A boca do canhão, só se ela vê o canhão. */
   readonly origem?: Ponto
+  /** A ponta do cano no desenho dela, só junto da `origem` e só quando a peça está em 3/4. Ausente = a `origem`. */
+  readonly boca?: Ponto
   /** Corra: a tela mostra o círculo de onde cai. Ausente = o canhão é do grupo, ou nada do tiro está à vista. */
   readonly aviso?: true
   /** Os pedaços do caminho da bala do tiro que avisa que caem na luz dela. */
@@ -143,6 +145,9 @@ function lerTiro(t: unknown): CanhaoHostMessage | null {
     const origem = lerPonto(t.origem)
     if (origem === null) return null
     tiro.origem = origem
+    const boca = t.boca === undefined ? undefined : lerPonto(t.boca)
+    if (boca === null) return null
+    if (boca !== undefined) tiro.boca = boca
   }
   if (t.aviso === true) tiro.aviso = true
   if (t.faixa !== undefined) {

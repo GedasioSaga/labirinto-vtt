@@ -1,7 +1,8 @@
 import { pisoDoJogador } from '../../lib/fogFilter'
 import { escondidoDela } from '../../lib/nevoa/escondidoDela'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import { bocaDoCanhao, canhaoLigado, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, podePegar, resolverCanhao, saiuDoCanhao, soltarTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
+import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
+import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, podePegar, resolverCanhao, saiuDoCanhao, soltarTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
 import { estaCongelada } from '../../regras/congelado'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { MapData, Prop, Token } from '../../types/map'
@@ -191,7 +192,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     mao.proximo = agora + solto.espera * 1000
     const tiro: TiroDoMestre = {
       id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
-      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', origem, quedas: solto.quedas,
+      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas,
     }
     acoes.tiroDaJogadora({ tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos) })
     const foi = ctx.reply(clientId, { type: 'canhao.foi', peca: peca.id, esperaS: solto.espera, ultimaQuedaS: solto.ultimaQueda })

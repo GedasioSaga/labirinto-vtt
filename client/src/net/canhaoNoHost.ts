@@ -29,6 +29,8 @@ export interface TiroDoMestre {
   /** O canhão é inimigo: as jogadoras são avisadas de onde cai. */
   readonly inimigo: boolean
   readonly origem: Ponto
+  /** A ponta do cano no desenho, quando a peça está em 3/4 (`regras/bocaDoCanhao.ts`). Só vai a quem vê o canhão. */
+  readonly boca?: Ponto
   readonly quedas: readonly Ponto[]
 }
 
@@ -83,7 +85,7 @@ export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolea
     voo: tiro.voo,
     area: tiro.area,
     quedas,
-    ...(veOCanhao ? { origem: tiro.origem } : {}),
+    ...(veOCanhao ? { origem: tiro.origem, ...(tiro.boca === undefined ? {} : { boca: tiro.boca }) } : {}),
     ...(tiro.inimigo && (quedas.length > 0 || faixa.length > 0) ? { aviso: true } : {}),
     ...(faixa.length > 0 ? { faixa: faixa.slice(0, PEDACOS_MAX) } : {}),
     ...(tremor.px > 0 ? { tremor } : {}),

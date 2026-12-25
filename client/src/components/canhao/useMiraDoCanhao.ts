@@ -40,6 +40,8 @@ const SETAS: Readonly<Record<string, Ponto>> = { ArrowLeft: { x: -1, y: 0 }, Arr
 export interface PecaNaMao {
   readonly canhao: CanhaoResolvido
   readonly origem: Ponto
+  /** A ponta do cano no desenho (`bocaNoDesenho`): a linha da mira e a bala saem dela. */
+  readonly boca: Ponto
   readonly frente: number
 }
 
@@ -151,7 +153,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
         aoLargar()
         return
       }
-      const { canhao, origem, frente } = naMao
+      const { canhao, origem, boca, frente } = naMao
       const agora = performance.now()
       const dt = Math.min((agora - estado.ultimo) / 1000, PASSO_MAXIMO_S)
       estado.ultimo = agora
@@ -176,7 +178,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       const m = mirar(canhao, origem, frente, estado.ponto, grid)
       const entrada = Math.min(1, (agora - pegadoEm) / 1000 / canhao.entrada)
       const noAr = agora < estado.quedaEm ? estado.alvo : null
-      miraRef.current = agora < estado.escondeMiraAte ? noAr : { canhao, origem, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada, giro: estado.giro }
+      miraRef.current = agora < estado.escondeMiraAte ? noAr : { canhao, origem, boca, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada, giro: estado.giro }
     }
     quadro = requestAnimationFrame(passo)
 
@@ -188,9 +190,9 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
         tocarNaMao('recusa', ehGrosso(mira.canhao))
         return
       }
-      const { canhao, origem, frente, ponto, casas, firmeza } = mira
+      const { canhao, origem, boca, frente, ponto, casas, firmeza } = mira
       estado.alvo = mira
-      const solto = opcoesRef.current.aoAtirar({ canhao, origem, frente, ponto, casas, firmeza })
+      const solto = opcoesRef.current.aoAtirar({ canhao, origem, boca, frente, ponto, casas, firmeza })
       if (solto === null) {
         // O pedido foi ao mestre: dois cliques não viram dois pedidos.
         estado.proximo = agora + FOLEGO_DO_CANHAO_S * 1000

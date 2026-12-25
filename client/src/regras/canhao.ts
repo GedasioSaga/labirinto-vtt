@@ -1,6 +1,9 @@
 import { pisoDe } from '../lib/pisoDaEntidade'
 import type { MapData, Prop } from '../types/map'
 import type { CanhaoDoObjeto, ModeloDoCanhao } from '../types/mapa/objetos'
+import { frenteDaPeca } from './bocaDoCanhao'
+
+export { bocaDoCanhao, bocaNoDesenho, frenteDaPeca } from './bocaDoCanhao'
 
 /**
  * O CANHÃO QUE ATIRA (ideia 18 da imersão; protótipo aprovado em `docs/design/imersao/canhao/`, números de
@@ -110,8 +113,6 @@ export const FIRMEZA_DEPOIS_DO_TIRO = 0.15
 export const FOLEGO_DO_CANHAO_S = 0.4
 /** Quem está no canhão anda até isto em volta dele sem largar, em casas (o empurrão pequeno, a casa que se ajusta). */
 const LARGA_AO_ANDAR_CASAS = 0.25
-/** A boca do canhão fica a esta fração da meia largura da peça, a partir do meio (a ponta da arte). */
-const BOCA_NA_MEIA_LARGURA = 0.95
 
 export interface Ponto {
   readonly x: number
@@ -150,18 +151,6 @@ export function resolverCanhao(c: CanhaoDoObjeto): CanhaoResolvido {
   const max = c.alcance !== undefined ? prender(c.alcance, alcanceMinimoDaFicha(c.modelo), ALCANCE_DO_CANHAO.max) : m.max
   const dano = c.dano !== undefined ? prender(Math.round(c.dano), DANO_DO_CANHAO.min, DANO_DO_CANHAO.max) : m.dano
   return { ...m, max, dano, tremor: c.tremor ?? m.tremor, modelo: c.modelo, lado: c.lado, quem: c.quem }
-}
-
-/** Para onde a boca olha, em radianos (tela: x para a direita, y para baixo). A arte tem a boca para a direita no giro 0. */
-export function frenteDaPeca(p: Pick<Prop, 'rotation'>): number {
-  return ((p.rotation ?? 0) * Math.PI) / 180
-}
-
-/** De onde a bala sai: a ponta do comprimento da arte, no giro da peça. */
-export function bocaDoCanhao(p: Pick<Prop, 'x' | 'y' | 'width' | 'rotation'>): Ponto {
-  const frente = frenteDaPeca(p)
-  const meio = (p.width / 2) * BOCA_NA_MEIA_LARGURA
-  return { x: p.x + Math.cos(frente) * meio, y: p.y + Math.sin(frente) * meio }
 }
 
 const anguloEntre = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
@@ -356,7 +345,7 @@ export function marcaDoCanhao(p: Pick<Prop, 'id' | 'canhao'>, trancados: Readonl
 }
 
 /** Onde a ficha está vista do canhão (no giro dele, em casas): o canhão que anda ou gira com ela junto não a larga. */
-export function lugarNoCanhao(ficha: Ponto, p: Pick<Prop, 'x' | 'y' | 'rotation'>, grid: number): Ponto {
+export function lugarNoCanhao(ficha: Ponto, p: Pick<Prop, 'x' | 'y' | 'rotation' | 'mobilia'>, grid: number): Ponto {
   const frente = frenteDaPeca(p)
   const dx = (ficha.x - p.x) / grid
   const dy = (ficha.y - p.y) / grid
