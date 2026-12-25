@@ -201,8 +201,9 @@
   cursor: pointer;
 }
 
-/* Nas melhorias o gesto pega o barco quase todo (a carga vem do gancho): o lugar do material fica por cima dele. */
-.qpz-bc[data-modo='melhorar'] .qpz-bc__alvo {
+/* A caixa do gesto passa por cima de outras partes (a carga vem do gancho; no navio, a vela alcança o mastro): o lugar do material fica por cima dela. */
+.qpz-bc__alvo,
+.qpz-bc__lupa {
   z-index: 1;
 }
 
@@ -295,21 +296,18 @@
   cursor: grabbing;
 }
 
+/* O ponto da vez vence o lugar de outra obra que caia em cima dele; no resto da caixa, o lugar é que recebe o toque. */
 .qpz-bc__gesto > svg {
   display: block;
   position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
   overflow: visible;
-}
-
-/* O ponto da vez vence o lugar de outra obra que caia em cima dele; no resto da caixa, o lugar é que recebe o toque. */
-.qpz-bc[data-modo='melhorar'] .qpz-bc__gesto > svg {
-  z-index: 2;
   pointer-events: none;
 }
 
-.qpz-bc[data-modo='melhorar'] .qpz-bc__ponto.is-da-vez {
+.qpz-bc__ponto.is-da-vez {
   pointer-events: all;
 }
 

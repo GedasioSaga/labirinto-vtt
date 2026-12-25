@@ -115,6 +115,8 @@ export function lugarDaObra(barco: DesenhoDoBarco, obra: ObraDoBarco): Ponto {
   if (obra === 'lanterna') return canto(camadas.lanterna, 0.6, 0.35)
   if (obra === 'velaMaior') return meioDe(camadas['vela-maior'])
   if (obra === 'porao' || obra === 'figura') return meioDe(camadas[obra])
+  // Para o lado do convés: no navio, o meio da cabine cai debaixo do gancho, onde se pega a carga das outras.
+  if (obra === 'cabine') return canto(camadas.cabine, 0.9, 0.62)
   // Os rebites e os remos tomam o costado inteiro: um fica na proa e o outro na popa, para um lugar não cobrir o outro.
   if (obra === 'remos') return canto(camadas.remos, 0.3, 0.2)
   if (obra === 'reforco') return canto(camadas.reforco, 0.86, 0.3)

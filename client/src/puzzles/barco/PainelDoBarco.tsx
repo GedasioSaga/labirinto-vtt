@@ -14,6 +14,7 @@ import type { AvariaDoBarco, BarcoNaVista, MaterialNaVista, ObraDoBarco, ObraNaV
 import { GESTO_DA_OBRA, NOME_DA_OBRA, NOME_DO_LUGAR } from './barco'
 import { andando, GANCHO, naMaoAgora, nascendo } from './carga'
 import { camadasDoBarco, comMaterial, type CamadaNoBarco } from './desenho'
+import { useFocoQueVolta } from './focoQueVolta'
 import { FOLHA, LADO_DO_ALVO, lugarDaObra, medidasDo, noLugar, noLugarComEixo, pontosDaObra } from './geometria'
 import type { Ponto } from './gesto'
 import { GestoDaObra } from './GestoDaObra'
@@ -282,6 +283,9 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
     }
   }, [teclado])
 
+  const painel = useRef<HTMLDivElement>(null)
+  const foco = useFocoQueVolta(painel)
+
   const camadas = camadasDoBarco(barco, passosDe)
   const { pronto, demora } = useImagensDoBarco(barco.barco, [...new Set(camadas.map(({ nome }) => nome))])
   const casco = useCascoPintado(barco.barco, barco.corpo, barco.faixa)
@@ -297,7 +301,7 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
 
   const relato = acoes === undefined ? '' : relatoDe(barco, eu)
   return (
-    <div className={classes('qpz-bc', resolvido && 'is-resolvido', naMao !== null && 'is-com-material')} data-barco={barco.barco} data-modo={barco.modo}>
+    <div ref={painel} {...foco} className={classes('qpz-bc', resolvido && 'is-resolvido', naMao !== null && 'is-com-material')} data-barco={barco.barco} data-modo={barco.modo}>
       <div ref={quadro} className="qpz-bc__barco">
         {camadas.map((camada) => {
           const estilo = estiloDaCamada(barco.barco, camada)
