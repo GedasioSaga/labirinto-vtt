@@ -409,6 +409,7 @@
  * 25/12/2026 (a jogadora no canhão, `protocoloDoCanhao.ts`), tudo aditivo. Campo novo na peça do recorte:
  * `canhaoNaTela` (só o canhão do grupo ligado); ausente = um objeto comum. Jogador -> mestre: `canhao.pegar`,
  * `canhao.atirar` e `canhao.largar`. Mestre -> jogador, só a quem usa: `canhao.naMao`, `canhao.nao`, `canhao.foi` e
- * `canhao.largou`. Página antiga ignora; o mestre antigo não manda a marca, e a nova não oferece o canhão.
+ * `canhao.largou`; e, depois da decisão do mestre, `canhao.resultado` com os nomes que ela viu serem pegos. Página
+ * antiga ignora; o mestre antigo não manda a marca, e a nova não oferece o canhão.
  */
 export const PROTOCOL_VERSION = 1

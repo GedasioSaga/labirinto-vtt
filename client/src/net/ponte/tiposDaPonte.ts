@@ -5,7 +5,7 @@
  * `hostBridge.ts` reexporta tudo: quem importa de lá não muda.
  */
 import type { InvokeArgs } from '@tauri-apps/api/core'
-import type { TiroDoMestre } from '../canhaoNoHost'
+import type { DecisaoDoTiro, TiroDoMestre } from '../canhaoNoHost'
 import type { MudancaDoMundoFeita, PreviaDoMundo } from './mundoQueMudaNaPonte'
 import type { AutomacaoFeita, PreviaDaAutomacao, RodadaDaAutomacao } from './automacaoNaPonte'
 import type { ToqueDaAutomacao } from '../sessao/automacaoNaSessao'
@@ -817,6 +817,8 @@ export interface HostBridge extends RedeDosSons {
   tiroDeCanhao(tiro: TiroDoMestre): void
   /** Tira a jogadora do canhão `peca` (o "Tirar" da ficha do objeto). */
   tirarDoCanhao(peca: string): void
+  /** A decisão da carta do tiro de uma jogadora (`hostSession.resultadoDoCanhao`). */
+  resultadoDoCanhao(tiroId: string, decisao: DecisaoDoTiro): void
   /**
    * A tela do jogador como o "Visto por" a lê: o último recorte que SAIU pelo
    * fio para ele (a cena dele, com a névoa e a zona oculta já aplicadas), a

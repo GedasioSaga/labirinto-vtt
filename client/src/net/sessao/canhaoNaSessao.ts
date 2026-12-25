@@ -1,11 +1,11 @@
 import { pisoDoJogador } from '../../lib/fogFilter'
 import { escondidoDela } from '../../lib/nevoa/escondidoDela'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import { atingidos, bocaDoCanhao, canhaoLigado, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, podePegar, resolverCanhao, saiuDoCanhao, soltarTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
+import { bocaDoCanhao, canhaoLigado, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, podePegar, resolverCanhao, saiuDoCanhao, soltarTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
 import { estaCongelada } from '../../regras/congelado'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { MapData, Prop, Token } from '../../types/map'
-import { tiroParaJogadora, type AcoesDoCanhao, type TiroDoMestre } from '../canhaoNoHost'
+import { tiroParaJogadora, type AcoesDoCanhao, type DecisaoDoTiro, type TiroDoMestre } from '../canhaoNoHost'
 import type { PlayerMemory } from '../memoriaNoHost'
 import type { HostMessage } from '../protocol'
 import type { CanhaoPlayerMessage, PorqueLargou, RecusaDoCanhao } from '../protocoloDoCanhao'
@@ -25,8 +25,9 @@ import { inAnyRing } from './utilidadesDaSessao'
  * (`regras/canhao.ts`). Um canhão, uma pessoa. A página só pede: o alcance, a abertura, a espera e onde a bala cai são
  * daqui.
  *
- * SEGREDO: a resposta nunca depende do que há no alvo. Quem foi atingido vai só ao app do mestre (`tiroDaJogadora`), e a
- * peça que não está na tela dela responde `indisponivel`, como uma que não existe.
+ * SEGREDO: a resposta nunca depende do que há no alvo. Quem foi atingido é conta do app do mestre, e o resultado só vai a
+ * ela depois da decisão dele, com os nomes que a tela dela mostrava na queda e ainda mostra; nenhum = nenhuma mensagem.
+ * A peça que não está na tela dela responde `indisponivel`, como uma que não existe.
  */
 export interface ContextoDoCanhao {
   byClient: Map<string, string>
@@ -39,6 +40,8 @@ export interface ContextoDoCanhao {
   /** Quem age no app do mestre. Ausente = a jogadora não pega canhão. */
   acoes: () => AcoesDoCanhao | undefined
   nomeDe: (playerId: string) => string
+  /** O último recorte que saiu para cada jogadora: o que ela está vendo. */
+  telaDoJogador: ReadonlyMap<string, MapData>
   now: () => number
   randomId: () => string
   inPausedScene: (scene: HostScene) => boolean
@@ -61,6 +64,16 @@ interface MaoNoCanhao {
   sabe: string
 }
 
+/** O tiro de uma jogadora à espera da decisão do mestre: quem ela VIU ser pego, e se ela já leu que valeu. */
+interface TiroADecidir {
+  readonly playerId: string
+  readonly mapId: string
+  readonly vistos: ReadonlySet<string>
+  leuQueValeu: boolean
+}
+/** O tiro que o mestre nunca decidiu sai quando chega o 25º. */
+const TIROS_A_DECIDIR_MAX = 24
+
 /** O `proximo` da página nasce depois do daqui; a folga é para o relógio que arredonda. */
 const FOLGA_DO_RELOGIO_MS = 30
 
@@ -72,6 +85,7 @@ const PORQUE_DA_MIRA: Readonly<Record<RecusaDaMira, RecusaDoCanhao>> = {
 
 export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
   const maos = new Map<string, MaoNoCanhao>()
+  const aDecidir = new Map<string, TiroADecidir>()
 
   const avisar = () => ctx.acoes()?.mudouQuemUsa([...maos].map(([playerId, m]) => ({ peca: m.peca, playerId, nome: ctx.nomeDe(playerId) })))
   function soltar(playerId: string): boolean {
@@ -83,6 +97,17 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
   const minhasFichas = (playerId: string, map: MapData): Token[] => {
     const minhas = new Set(ctx.ownership[playerId] ?? [])
     return map.tokens.filter((t) => minhas.has(t.id))
+  }
+
+  /** Os nomes que a tela dela mostra agora, entre estas fichas. O vulto sem nome não conta. */
+  function naTelaDela(playerId: string, mapId: string, ids: ReadonlySet<string>): Token[] {
+    const tela = ctx.telaDoJogador.get(playerId)
+    return tela?.id === mapId ? tela.tokens.filter((t) => ids.has(t.id) && t.name.trim() !== '') : []
+  }
+  function caiu(tiroId: string, playerId: string, mapId: string, pegos: readonly string[]): void {
+    aDecidir.set(tiroId, { playerId, mapId, vistos: new Set(naTelaDela(playerId, mapId, new Set(pegos)).map((t) => t.id)), leuQueValeu: false })
+    const [maisVelho] = aDecidir.keys()
+    if (aDecidir.size > TIROS_A_DECIDIR_MAX && maisVelho !== undefined) aDecidir.delete(maisVelho)
   }
 
   /** O que a página precisa para rodar a MESMA mira: o modelo e o alcance do mestre. O dano nunca vai. */
@@ -168,8 +193,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
       tremor: canhao.tremor, origem, quedas: solto.quedas,
     }
-    const nesteAndar = map.tokens.filter((t) => pisoDe(t) === pisoDe(peca))
-    acoes.tiroDaJogadora({ tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, atingidos: atingidos(canhao, origem, solto.quedas, nesteAndar, map.grid) })
+    acoes.tiroDaJogadora({ tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos) })
     const foi = ctx.reply(clientId, { type: 'canhao.foi', peca: peca.id, esperaS: solto.espera, ultimaQuedaS: solto.ultimaQueda })
     return { outbound: [...foi.outbound, ...metodosDoCanhao.tiroDeCanhao(tiro, world).outbound] }
   }
@@ -235,6 +259,21 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       return { outbound }
     },
 
+    resultadoDoCanhao(tiroId: string, decisao: DecisaoDoTiro): HostResult {
+      const tiro = aDecidir.get(tiroId)
+      const clientId = tiro === undefined ? undefined : conexaoDe(tiro.playerId)
+      if (tiro === undefined || clientId === undefined) return { outbound: [] }
+      if (decisao === 'desfeito') {
+        if (!tiro.leuQueValeu) return { outbound: [] }
+        tiro.leuQueValeu = false
+        return ctx.reply(clientId, { type: 'canhao.resultado', decisao, pegos: [] })
+      }
+      const pegos = naTelaDela(tiro.playerId, tiro.mapId, tiro.vistos).map((t) => t.name)
+      if (pegos.length === 0) return { outbound: [] }
+      tiro.leuQueValeu = decisao === 'valeu'
+      return ctx.reply(clientId, { type: 'canhao.resultado', decisao, pegos })
+    },
+
     tirarDoCanhao(peca: string): HostResult {
       const dela = [...maos].find(([, m]) => m.peca === peca)
       if (dela === undefined) return { outbound: [] }
@@ -247,6 +286,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
   /** A queda, o kick e o "esquecer" largam o canhão (`registroDeEstado.ts`, vida `conexao`). */
   const maosPorJogador: ApagavelPorChave = { delete: soltar }
   function esvaziarCanhoes(): void {
+    aDecidir.clear()
     if (maos.size === 0) return
     maos.clear()
     avisar()

@@ -46,6 +46,20 @@ export type RecusaDoCanhao = (typeof RECUSAS_DO_CANHAO)[number]
 /** Por que o canhão se soltou da mão dela. */
 export const PORQUES_DE_LARGAR = ['andou', 'cena', 'mestre', 'mudou'] as const
 export type PorqueLargou = (typeof PORQUES_DE_LARGAR)[number]
+/** O que o mestre decidiu do tiro dela, na carta. */
+export const DECISOES_DO_TIRO = ['valeu', 'naoVale', 'desfeito'] as const
+/** Teto dos nomes no resultado, e das letras de cada um. */
+const PEGOS_MAX = 40
+const NOME_MAX = 200
+
+/**
+ * O resultado do tiro dela, só depois da decisão do mestre. `pegos`: os nomes que a tela dela mostrava na queda e ainda
+ * mostra. Ninguém à vista foi pego = a mensagem não existe: não pegar nada e pegar um segredo leem igual.
+ */
+export interface ResultadoDoTiro {
+  readonly decisao: (typeof DECISOES_DO_TIRO)[number]
+  readonly pegos: readonly string[]
+}
 
 /** Jogador -> mestre. A firmeza é a da mira dela agora, de 0 a 1; o mestre corta pelo relógio dele. */
 export type CanhaoPlayerMessage =
@@ -68,6 +82,7 @@ export type CanhaoHostMessage =
   /** O tiro dela saiu. Igual para qualquer alvo. */
   | { readonly type: 'canhao.foi'; readonly peca: string; readonly esperaS: number; readonly ultimaQuedaS: number }
   | { readonly type: 'canhao.largou'; readonly peca: string; readonly porque: PorqueLargou }
+  | ({ readonly type: 'canhao.resultado' } & ResultadoDoTiro)
 
 const ehModelo = (v: unknown): v is ModeloDoCanhao => MODELOS_DO_CANHAO.some((m) => m === v)
 const ehForma = (v: unknown): v is FormaDoTiro => FORMAS.some((f) => f === v)
@@ -89,6 +104,11 @@ export function parseCanhaoPlayerMessage(value: Record<string, unknown>): Canhao
 export function parseCanhaoHostMessage(data: unknown): CanhaoHostMessage | null {
   if (!isRecord(data)) return null
   if (data.type === 'canhao.tiro') return lerTiro(data.tiro)
+  if (data.type === 'canhao.resultado') {
+    const decisao = DECISOES_DO_TIRO.find((d) => d === data.decisao)
+    if (decisao === undefined || !Array.isArray(data.pegos)) return null
+    return { type: 'canhao.resultado', decisao, pegos: data.pegos.filter((nome) => ehTextoAte(nome, 1, NOME_MAX)).slice(0, PEGOS_MAX) }
+  }
   if (!ehTextoAte(data.peca, 1, ID_MAX)) return null
   const peca = data.peca
   if (data.type === 'canhao.naMao') {

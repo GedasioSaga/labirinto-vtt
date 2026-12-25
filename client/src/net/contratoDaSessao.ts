@@ -8,7 +8,7 @@
  * `sessao/opcoesDaSessao.ts`; este arquivo reexporta.
  */
 import type { AbaloOrigem, AbaloTextos } from '../lib/abalo'
-import type { TiroDoMestre } from './canhaoNoHost'
+import type { DecisaoDoTiro, TiroDoMestre } from './canhaoNoHost'
 import type { RecadosDoMundo } from './sessao/recadosDoMundoNaSessao'
 import type { PercebemDoMundo } from '../regras/mundoQueMuda'
 import type { OpcoesDoRuido } from '../lib/vida/ruidoDoMestre'
@@ -463,6 +463,8 @@ export interface HostSession {
   tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult
   /** O mestre tira a jogadora do canhão `peca`; livre, nada acontece. */
   tirarDoCanhao(peca: string): HostResult
+  /** A decisão da carta do tiro de uma jogadora: vai só a ela, com os nomes que ela viu serem pegos. */
+  resultadoDoCanhao(tiroId: string, decisao: DecisaoDoTiro): HostResult
   /**
    * SOM PELA PORTA (ideia 7, `sessao/somPelaPortaNaSessao.ts`): a lista do que cada jogadora ouve, só a quem mudou.
    * `videoFalhou`: o vídeo do YouTube não tocou na tela dela, e a vez vai a outro que ela ouça.

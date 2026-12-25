@@ -9,7 +9,7 @@
  * - A queda fora da luz não viaja. O tremor viaja sem ponto: força e duração pela distância da ficha DELA.
  * - Nada à vista e nada que treme: nenhuma mensagem.
  */
-import { pedacosNaLuz, tremorDaQueda, type Atingido, type FormaDoTiro, type Ponto } from '../regras/canhao'
+import { pedacosNaLuz, tremorDaQueda, type CanhaoResolvido, type FormaDoTiro, type Ponto } from '../regras/canhao'
 import type { ModeloDoCanhao } from '../types/mapa/objetos'
 import { PEDACOS_MAX, type TiroDeCanhaoNoFio } from './protocoloDoCanhao'
 
@@ -43,9 +43,14 @@ export interface TiroDaJogadora {
   readonly nome: string
   /** Do disparo à última bala no chão, em s. */
   readonly ultimaQueda: number
-  /** Quem as balas pegam e o dano PROPOSTO: quem aplica é o mestre. */
-  readonly atingidos: readonly Atingido[]
+  /** O canhão na hora do disparo: a conta de quem foi pego é do app, na queda (`pegosPelasBalas`). */
+  readonly canhao: CanhaoResolvido
+  /** O app chama na queda, com os ids de quem a bala pegou: a sessão guarda só os que a tela dela mostra naquele instante. */
+  readonly caiu: (pegos: readonly string[]) => void
 }
+
+/** O que o mestre decidiu na carta do tiro. */
+export type DecisaoDoTiro = 'valeu' | 'naoVale' | 'desfeito'
 
 /** O que a sessão pede ao app do mestre (`doApp/canhaoNoApp.ts`). */
 export interface AcoesDoCanhao {

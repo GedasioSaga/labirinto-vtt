@@ -480,7 +480,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro cortado pela luz de cada jogadora, e a jogadora que pega, atira e larga.
   const { metodosDoCanhao, handleCanhao, comOsCanhoes, maosPorJogador, esvaziarCanhoes } = criarCanhaoNaSessao({
-    byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals, now, randomId, inPausedScene, objetoNaTela, reply,
+    byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals, now, randomId, inPausedScene, objetoNaTela, reply, telaDoJogador,
     acoes: () => options.canhao, nomeDe: (playerId) => players.get(playerId)?.name ?? '',
   })
   porJogador.registrar('conexao', maosPorJogador)

@@ -4,15 +4,23 @@ import type { QuemNoCanhao } from '../net/canhaoNoHost'
 
 /**
  * O CANHÃO DA SESSÃO DO MESTRE (ideia 18): qual canhão está na mão dele, os tiros que o palco desenha e as cartas dos
- * tiros (o dano proposto, que só vale quando o mestre aplica). Nada daqui vai ao mapa nem ao arquivo: o que grava é
- * `stores/mapa/fatiaDoCanhao.ts` (o canhão da peça e o dano aplicado, com Ctrl+Z).
+ * tiros (o dano proposto, que só vale quando o mestre aplica). Nada daqui vai ao mapa nem ao arquivo: quem grava o canhão
+ * da peça é `stores/mapa/fatiaDoCanhao.ts`, e quem tira a vida da ficha é `stores/danoDoCanhao.ts`.
  */
 export interface AtingidoNaCarta {
   readonly id: string
   readonly nome: string
   readonly dano: number
-  /** A ficha não tem barra de vida: o "Aplicar" não mexe nela. */
-  readonly semBarra: boolean
+  /** A ficha de personagem que perde a vida. Ausente = não há de quem tirar (sem ficha ligada, ou sem vida com máximo). */
+  readonly personagemId?: string
+}
+
+/** O que o "Aplicar" tirou de uma ficha: o "Desfazer o tiro" devolve isto, e não o dano proposto. */
+export interface VidaTirada {
+  readonly personagemId: string
+  readonly tirou: number
+  /** Na batalha, as linhas que o dano pôs no registro de cada cena: desfazer é tirá-las. */
+  readonly linhas: ReadonlyArray<{ readonly cena: string; readonly linha: string }>
 }
 
 export interface CartaDoTiro {
@@ -20,9 +28,14 @@ export interface CartaDoTiro {
   readonly titulo: string
   readonly atingidos: readonly AtingidoNaCarta[]
   readonly estado: 'pendente' | 'aplicado' | 'nao-vale'
+  readonly tirada: readonly VidaTirada[]
+  /** O tiro é de uma jogadora: a decisão chega a ela. */
+  readonly daJogadora: boolean
+  /** O nome da cena, quando o tiro não foi na que o mestre olha. */
+  readonly onde?: string
 }
 
-/** Quantas cartas ficam na tela (`TIROS_NA_CARTA` do protótipo). */
+/** Quantas cartas ficam na tela (`TIROS_NA_CARTA` do protótipo). A que espera a decisão nunca sai sozinha. */
 export const CARTAS_MAX = 3
 const TIROS_MAX = 24
 
@@ -43,7 +56,7 @@ interface EstadoDoCanhao {
   largar: () => void
   lancar: (tiro: TiroNaTela) => void
   abrirCarta: (carta: CartaDoTiro) => void
-  marcarCarta: (id: string, estado: CartaDoTiro['estado']) => void
+  marcarCarta: (id: string, estado: CartaDoTiro['estado'], tirada?: readonly VidaTirada[]) => void
   fecharCarta: (id: string) => void
 }
 
@@ -58,7 +71,7 @@ export const useCanhaoStore = create<EstadoDoCanhao>((set) => ({
   pegar: (id) => set((s) => (s.quemUsa.some((q) => q.peca === id) ? s : { pegado: id, pegadoEm: performance.now() })),
   largar: () => set({ pegado: null }),
   lancar: (tiro) => set((s) => ({ tiros: [...s.tiros, tiro].slice(-TIROS_MAX) })),
-  abrirCarta: (carta) => set((s) => ({ cartas: [carta, ...s.cartas.filter((c) => c.id !== carta.id)].slice(0, CARTAS_MAX) })),
-  marcarCarta: (id, estado) => set((s) => ({ cartas: s.cartas.map((c) => (c.id === id ? { ...c, estado } : c)) })),
+  abrirCarta: (carta) => set((s) => ({ cartas: [carta, ...s.cartas.filter((c) => c.id !== carta.id)].filter((c, i) => i < CARTAS_MAX || c.estado === 'pendente') })),
+  marcarCarta: (id, estado, tirada = []) => set((s) => ({ cartas: s.cartas.map((c) => (c.id === id ? { ...c, estado, tirada } : c)) })),
   fecharCarta: (id) => set((s) => ({ cartas: s.cartas.filter((c) => c.id !== id) })),
 }))

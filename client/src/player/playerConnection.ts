@@ -536,6 +536,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'canhao.nao':
       case 'canhao.foi':
       case 'canhao.largou':
+      case 'canhao.resultado':
         despacharCanhao(data)
         return
       case 'vista.predio':

@@ -1,0 +1,70 @@
+/**
+ * A CARTA DO TIRO DO CANHÃO (25/12/2026): "Tiro de Bia: vale?" tira a vida da FICHA (a que as telas mostram), só de quem
+ * está no lugar quando a bala cai e no piso do canhão, e o "Desfazer o tiro" devolve só o que saiu.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createEmptyMap } from '../lib/mapFactory'
+import { novoPersonagem, numeroDaFicha, type Personagem } from '../lib/personagem'
+import { SISTEMA_ONE_PIECE } from '../lib/sistemaOnePiece'
+import { resolverCanhao } from '../regras/canhao'
+import { personagensAtivos, useAdventureStore } from '../stores/adventureStore'
+import { useCanhaoStore } from '../stores/canhaoStore'
+import { useMapStore } from '../stores/mapStore'
+import type { Token } from '../types/map'
+import { abrirCartaNaQueda, decisoesDaCarta } from './cartasDoCanhao'
+
+const G = 50
+const VIDA = 100
+const POUCA_VIDA = 10
+const QUEDA = { x: 10 * G, y: 5 * G }
+const personagem = (id: string, vida: number): Personagem => {
+  const base = novoPersonagem(SISTEMA_ONE_PIECE, 'npc', id)
+  return { ...base, id, recursos: { ...base.recursos, hp: vida }, maximos: { hp: VIDA } }
+}
+const ficha = (id: string, x: number, extra: Partial<Token> = {}): Token => ({ id: `tok-${id}`, characterId: id, name: id, x, y: QUEDA.y, size: 1, image: null, ...extra })
+const vida = (id: string) => numeroDaFicha(personagensAtivos(useAdventureStore.getState()).find((p) => p.id === id)?.recursos ?? {}, 'hp')
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  const aventura = useAdventureStore.getState()
+  aventura.virarAventura(null)
+  aventura.setSistemaDeRpg('one-piece')
+  if (!useAdventureStore.getState().adicionarPersonagens([personagem('orc', VIDA), personagem('fraco', POUCA_VIDA), personagem('correu', VIDA), personagem('noPorao', VIDA)])) throw new Error('a aventura de teste não guardou as fichas')
+  const map = createEmptyMap('m-canhao', 'Praia', 20, 10, G)
+  useMapStore.getState().loadMap({
+    ...map,
+    props: [{ id: 'p-canhao', src: '', x: 2 * G, y: 5 * G, width: 100, height: 100, rotation: 0, linkedMapPath: null, mobilia: 'morteiroDeCerco' }],
+    tokens: [ficha('orc', QUEDA.x), ficha('fraco', QUEDA.x + G), ficha('correu', QUEDA.x - G), ficha('noPorao', QUEDA.x, { piso: -1 })],
+  })
+  useCanhaoStore.setState({ cartas: [], tiros: [] })
+})
+
+describe('a carta do tiro do canhão', () => {
+  it('"Tiro de Bia: vale?": quem correu se salva, quem está noutro piso também; Aplicar tira a vida da ficha e Desfazer devolve só o que saiu', () => {
+    const decidiu: string[] = []
+    const caiu = vi.fn()
+    const carta = () => useCanhaoStore.getState().cartas[0]
+    const { aplicar, desfazer } = decisoesDaCarta((id, decisao) => decidiu.push(`${id} ${decisao}`))
+    const canhao = resolverCanhao({ modelo: 'morteiro', lado: 'grupo', quem: 'todos', dano: 30 })
+    abrirCartaNaQueda({ tiro: { id: 't1', peca: 'p-canhao', mapId: 'm-canhao', origem: { x: 2 * G, y: 5 * G }, quedas: [QUEDA] }, canhao, titulo: 'Tiro de Bia', ultimaQueda: 1.2, caiu })
+    expect(carta()).toBeUndefined()
+    const { map, loadMap } = useMapStore.getState()
+    loadMap({ ...map, tokens: map.tokens.map((t) => (t.id === 'tok-correu' ? { ...t, x: 18 * G } : t)) })
+    vi.advanceTimersByTime(1300)
+
+    expect(caiu).toHaveBeenCalledWith(['tok-orc', 'tok-fraco'])
+    const aberta = carta()
+    if (aberta === undefined) throw new Error('a carta não abriu')
+    expect(aberta).toMatchObject({ titulo: 'Tiro de Bia', estado: 'pendente', atingidos: [{ nome: 'orc', dano: 30 }, { nome: 'fraco', dano: 30 }] })
+    expect([vida('orc'), vida('fraco')], 'nada sai sozinho').toEqual([VIDA, POUCA_VIDA])
+
+    aplicar(aberta)
+    expect([vida('orc'), vida('fraco'), vida('correu'), vida('noPorao')]).toEqual([VIDA - 30, 0, VIDA, VIDA])
+    const aplicada = carta()
+    if (aplicada === undefined) throw new Error('a carta aplicada sumiu')
+    desfazer(aplicada)
+    expect([vida('orc'), vida('fraco')], 'a ficha com 10 volta a 10, não a 30').toEqual([VIDA, POUCA_VIDA])
+    expect(decidiu).toEqual(['t1 valeu', 't1 desfeito'])
+    expect(carta()).toBeUndefined()
+  })
+})

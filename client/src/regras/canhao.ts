@@ -1,3 +1,4 @@
+import { pisoDe } from '../lib/pisoDaEntidade'
 import type { MapData, Prop } from '../types/map'
 import type { CanhaoDoObjeto, ModeloDoCanhao } from '../types/mapa/objetos'
 
@@ -302,6 +303,14 @@ export function atingidos(c: CanhaoResolvido, origem: Ponto, quedas: readonly Po
     }
   }
   return [...conta].map(([id, balas]) => ({ id, balas, dano: balas * c.dano }))
+}
+
+/** Quem as balas pegam no mapa de agora: só as fichas do piso da peça que atirou. */
+export function pegosPelasBalas(c: CanhaoResolvido, tiro: { readonly peca: string; readonly origem: Ponto; readonly quedas: readonly Ponto[] }, map: MapData): Atingido[] {
+  const peca = map.props.find((p) => p.id === tiro.peca)
+  if (peca === undefined) return []
+  const piso = pisoDe(peca)
+  return atingidos(c, tiro.origem, tiro.quedas, map.tokens.filter((t) => pisoDe(t) === piso), map.grid)
 }
 
 /** O tremor que uma queda dá a quem está a `casas` dela: px e duração. Fora do alcance do nível, nada. */

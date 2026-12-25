@@ -1,4 +1,4 @@
-import type { PorqueLargou, RecusaDoCanhao } from '../../tipos/rede'
+import type { PorqueLargou, RecusaDoCanhao, ResultadoDoTiro } from '../../tipos/rede'
 import type { RecusaDaMira } from '../../regras/canhao'
 
 /**
@@ -65,11 +65,18 @@ export function recadoDoCanhao(porque: RecusaDoCanhao | PorqueLargou, faltaS?: n
   return faltaS === undefined ? RECADOS[porque] : `${RECADOS[porque]} Faltam ${Math.ceil(faltaS)} s.`
 }
 
+const juntar = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
+/** O que ela lê do próprio tiro depois da decisão do mestre: só os nomes que ela viu serem pegos. */
+export function recadoDoResultado({ decisao, pegos }: ResultadoDoTiro): string {
+  if (decisao === 'desfeito') return 'O mestre desfez o seu tiro.'
+  const quem = juntar.format(pegos)
+  return decisao === 'valeu' ? `O seu tiro pegou ${quem}.` : `O seu tiro pegou ${quem}, mas não valeu.`
+}
+
 /** O que a jogadora lê junto da faixa do canhão inimigo, antes da queda (`regras.js:823` do protótipo). */
 export const VAI_CAIR_CORRA = 'Vai cair aqui. Corra!'
 
 export const TIRO_DO_MESTRE = 'Seu tiro'
-/** PENDÊNCIA (morteiro inimigo, na fila do PEDIDOS): os dois rótulos abaixo ainda não têm quem chame; ficam para a carta dele. */
 export const TIRO_INIMIGO = 'Tiro do canhão inimigo'
 export const tiroDe = (nome: string) => `Tiro de ${nome}`
 export const VALE = ': vale?'
@@ -77,7 +84,9 @@ export const APLICAR = 'Aplicar'
 export const NAO_VALE = 'Não vale'
 export const DESFAZER_O_TIRO = 'Desfazer o tiro'
 export const NAO_PEGOU_NINGUEM = 'Não pegou ninguém.'
-export const SEM_BARRA = 'sem barra de vida'
+export const SEM_VIDA = 'sem ficha com vida'
+/** O tiro foi numa cena que o mestre não está olhando. */
+export const tiroNaCena = (cena: string) => `Na cena ${cena}`
 export const NAO_VALEU = 'Não valeu.'
 export const APLICADO = 'Aplicado.'
 export const FECHAR = 'Fechar'

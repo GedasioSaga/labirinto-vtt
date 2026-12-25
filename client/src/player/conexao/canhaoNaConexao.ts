@@ -4,7 +4,7 @@
  * mira dela roda a mesma regra (`regras/canhao.ts`).
  */
 import type { PlayerMessage } from '../../net/protocol'
-import { parseCanhaoHostMessage, type CanhaoNaMaoNoFio, type PorqueLargou, type RecusaDoCanhao, type TiroDeCanhaoNoFio } from '../../net/protocoloDoCanhao'
+import { parseCanhaoHostMessage, type CanhaoNaMaoNoFio, type PorqueLargou, type RecusaDoCanhao, type ResultadoDoTiro, type TiroDeCanhaoNoFio } from '../../net/protocoloDoCanhao'
 import type { PlayerConnection } from './contrato'
 import type { PlayerState } from './estado'
 
@@ -28,10 +28,10 @@ export interface CanhaoNaMao extends CanhaoNaMaoNoFio {
 export interface AvisoDoCanhao {
   readonly n: number
   readonly em: number
-  readonly peca: string
-  readonly porque: RecusaDoCanhao | PorqueLargou
-  readonly faltaS?: number
+  readonly recado: RecadoDoCanhao
 }
+/** Por que o mestre não deixou ou o canhão se soltou, ou o que ele decidiu do tiro dela. */
+export type RecadoDoCanhao = { readonly porque: RecusaDoCanhao | PorqueLargou; readonly faltaS?: number } | { readonly resultado: ResultadoDoTiro }
 
 export interface CanhaoDaPagina {
   readonly tiros: ReadonlyArray<TiroDeCanhaoNoFio & { recebidoEm: number }>
@@ -55,9 +55,9 @@ export function criarCanhaoNaConexao(ctx: ContextoDoCanhaoNaConexao): { despacha
 
   const agoraMesmo = () => ctx.state.canhao ?? SEM_CANHAO
   const guardar = (canhao: CanhaoDaPagina) => ctx.setState({ canhao })
-  const avisar = (peca: string, porque: AvisoDoCanhao['porque'], naMao: CanhaoNaMao | undefined, faltaS?: number) => {
+  const avisar = (recado: RecadoDoCanhao, naMao: CanhaoNaMao | undefined) => {
     const antes = agoraMesmo()
-    guardar({ tiros: antes.tiros, ...(naMao === undefined ? {} : { naMao }), aviso: { n: (antes.aviso?.n ?? 0) + 1, em: performance.now(), peca, porque, ...(faltaS === undefined ? {} : { faltaS }) } })
+    guardar({ tiros: antes.tiros, ...(naMao === undefined ? {} : { naMao }), aviso: { n: (antes.aviso?.n ?? 0) + 1, em: performance.now(), recado } })
   }
 
   function despacharCanhao(data: Record<string, unknown>): void {
@@ -69,6 +69,10 @@ export function criarCanhaoNaConexao(ctx: ContextoDoCanhaoNaConexao): { despacha
     if (msg.type === 'canhao.tiro') {
       const tiros = antes.tiros.filter((t) => agora - t.recebidoEm < TIRO_NA_TELA_MS && t.id !== msg.tiro.id)
       guardar({ ...antes, tiros: [...tiros, { ...msg.tiro, recebidoEm: agora }].slice(-TIROS_MAX) })
+      return
+    }
+    if (msg.type === 'canhao.resultado') {
+      avisar({ resultado: { decisao: msg.decisao, pegos: msg.pegos } }, antes.naMao)
       return
     }
     pedidoEm = Number.NEGATIVE_INFINITY
@@ -85,10 +89,10 @@ export function criarCanhaoNaConexao(ctx: ContextoDoCanhaoNaConexao): { despacha
     }
     if (msg.type === 'canhao.largou') {
       // O "largou" de um canhão que ela já não tem não tira o de agora nem diz nada.
-      if (naMao !== undefined) avisar(msg.peca, msg.porque, undefined)
+      if (naMao !== undefined) avisar({ porque: msg.porque }, undefined)
       return
     }
-    avisar(msg.peca, msg.porque, antes.naMao, msg.faltaS)
+    avisar({ porque: msg.porque, ...(msg.faltaS === undefined ? {} : { faltaS: msg.faltaS }) }, antes.naMao)
   }
 
   return {

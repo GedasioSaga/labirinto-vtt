@@ -5,7 +5,7 @@ import * as R from '../../components/canhao/rotulosDoCanhao'
 import { useMiraDoCanhao, type PecaNaMao, type TiroPedido } from '../../components/canhao/useMiraDoCanhao'
 import { bocaDoCanhao, encostadaNoCanhao, frenteDaPeca, resolverCanhao, type CanhaoResolvido } from '../../regras/canhao'
 import type { MapData, Prop } from '../../types/map'
-import type { AvisoDoCanhao, CanhaoDaPagina } from '../conexao/canhaoNaConexao'
+import type { AvisoDoCanhao, CanhaoDaPagina, RecadoDoCanhao } from '../conexao/canhaoNaConexao'
 import type { PlayerConnection } from '../playerConnection'
 
 /**
@@ -36,6 +36,8 @@ function canhaoEncostado(map: MapData, minhas: readonly string[]): Prop | null {
   })
   return perto.sort((a, b) => a.longe - b.longe)[0]?.p ?? null
 }
+
+const textoDoRecado = (recado: RecadoDoCanhao): string => ('resultado' in recado ? R.recadoDoResultado(recado.resultado) : R.recadoDoCanhao(recado.porque, recado.faltaS))
 
 /** O recado some sozinho; cada `n` novo aparece de novo, mesmo com o mesmo texto. */
 function useRecado(aviso: AvisoDoCanhao | undefined): AvisoDoCanhao | null {
@@ -81,7 +83,7 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
             {R.PEGAR}
           </button>
         )}
-        <div role="status">{recado !== null && <p key={recado.n} className="lb-canhao-dela__recado">{R.recadoDoCanhao(recado.porque, recado.faltaS)}</p>}</div>
+        <div role="status">{recado !== null && <p key={recado.n} className="lb-canhao-dela__recado">{textoDoRecado(recado.recado)}</p>}</div>
       </div>
     </>
   )

@@ -20,6 +20,7 @@ import type { TipoDeVerbete, Verbete } from '../../lib/preparo/tipos'
 import { createHostSession } from '../../net/hostSession'
 import { parsePlayerMessage } from '../../net/protocol'
 import fonteDoLeitorDoJogador from '../../net/protocolo/leitorDoJogador.ts?raw'
+import { pegosPelasBalas } from '../../regras/canhao'
 import type { MapData, Pin, Prop, Token } from '../../types/map'
 import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
 import fonteDoProtocolo from '../janela/protocolo.ts?raw'
@@ -164,10 +165,12 @@ const OUTRA_CENA = { sceneId: 's2', name: 'ISCA-FUNDO', map: createEmptyMap('m2'
 /** O canhão do grupo, com a Ana e o Caio encostados e uma isca no alvo: o tiro dela vai até o fim. Não conta entre as coisas postas. */
 const CANHAO: Prop = { id: 'canhao', src: '', x: 250, y: 285, width: 150, height: 75, rotation: 0, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'muralha', lado: 'grupo', quem: 'todos' } }
 const ALVO_DO_CANHAO = { x: 650, y: 285 }
+/** Quem a Ana vê pelo nome, ao lado da isca: o resultado do tiro chega a ela com este nome só. */
+const A_VISTA_NO_ALVO: Token = { id: 'a-vista-no-alvo', characterId: null, name: 'Estivador', ...ALVO_DO_CANHAO, size: 1, image: null }
 const comOCanhao = (map: MapData): MapData => ({
   ...map,
   props: [...map.props, CANHAO],
-  tokens: [...map.tokens, ...map.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ ...um, ...ALVO_DO_CANHAO, id: 'isca-no-alvo' }))],
+  tokens: [...map.tokens, ...map.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ ...um, ...ALVO_DO_CANHAO, id: 'isca-no-alvo' })), A_VISTA_NO_ALVO],
 })
 
 function abrirSala() {
@@ -187,7 +190,11 @@ function abrirSala() {
       return `id-${n}`
     },
     getPreludio: () => usePreludioNaMesa.getState().mesa,
-    canhao: { mestreEstaCom: () => false, mudouQuemUsa: () => undefined, sorte: () => 0.5, tiroDaJogadora: ({ atingidos }) => acertou.push(...atingidos.map((um) => um.id)) },
+    canhao: { mestreEstaCom: () => false, mudouQuemUsa: () => undefined, sorte: () => 0.5, tiroDaJogadora: ({ tiro, canhao, caiu }) => {
+      const pegos = pegosPelasBalas(canhao, tiro, map).map((um) => um.id)
+      acertou.push(...pegos)
+      caiu(pegos)
+    } },
   })
   /** Guarda tudo o que sai para jogador, em qualquer lugar da resposta, e aplica o item que mudou de mão. */
   const guardar = (resposta: unknown): void => {
@@ -236,6 +243,8 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   map: () => mapaPosto,
   clientId: () => 'c-ana',
   peca: () => CANHAO.id,
+  tiroId: (sala) => sala.ids.at(-1) ?? '',
+  decisao: () => 'valeu',
   entrada: () => ({ code: 'PR12AB', conta: { id: 'conta-ana', nome: 'ana' } }),
   ...Object.fromEntries(['playerId', 'fromPlayerId', 'ownerId'].map((nome) => [nome, (sala: Sala) => sala.ana])),
   ...Object.fromEntries(['toPlayerId', 'heirId', 'borrowerId', 'previousId'].map((nome) => [nome, (sala: Sala) => sala.caio])),
@@ -403,7 +412,7 @@ function varrerOsJogadores(isca: RegExp) {
     // O pedido que espera o mestre: ele aprova (cada método que responde a um pedido, com cada id que a sala sorteou).
     for (const { nome, metodo } of metodosDe(sala.s)) {
       const parametros = parametrosDe(metodo)
-      if (!/^(approve|aprovar|accept|answer|deliver|travel)/.test(nome) || !/Id$/.test(parametros[0] ?? '')) continue
+      if (!/^(approve|aprovar|accept|answer|deliver|travel|resultado)/.test(nome) || !/Id$/.test(parametros[0] ?? '')) continue
       for (const id of [...sala.ids]) sala.guardar(metodo(...parametros.map((parametro, indice) => (indice === 0 ? id : VALORES[parametro]?.(sala, postas()[0] ?? { id: '', falaId: '' })))))
     }
     const achado = onde(isca, sala.acabar())
@@ -424,14 +433,16 @@ it('a varredura enxerga o que chega: o revelado vai, a menção vai sem nome, e 
   for (const chega of ['Praça', 'alguém', 'um lugar', 'um grupo', 'algo', 'Item desconhecido', 'pin.take.answer']) expect(tudo).toContain(chega)
 })
 
-it('o tiro de canhão da varredura vai até o fim: sai, cai na isca, e a Ana só lê que atirou', () => {
+it('o tiro de canhão da varredura vai até o fim: sai, cai na isca, e a Ana lê o resultado sem o nome do oculto', () => {
   const sala = abrirSala()
   ANTES_DO_PEDIDO['canhao.atirar']?.(sala)
   sala.passar()
   const antes = sala.saidas.length
   sala.guardar(sala.s.handleMessage('c-ana', { type: 'canhao.atirar', propId: CANHAO.id, ...ALVO_DO_CANHAO, firmeza: 1 }, sala.mundo()))
-  expect(sala.acertou).toEqual(['isca-no-alvo'])
+  expect(sala.acertou).toEqual(['isca-no-alvo', A_VISTA_NO_ALVO.id])
   expect(sala.saidas.slice(antes).join()).toContain('canhao.foi')
+  sala.guardar(sala.s.resultadoDoCanhao(sala.ids.at(-1) ?? '', 'valeu'))
+  expect(sala.saidas.slice(antes).join()).toContain('"pegos":["Estivador"]')
   expect(sala.saidas.slice(antes).join()).not.toMatch(/ISCA|isca-no-alvo/)
 })
 
