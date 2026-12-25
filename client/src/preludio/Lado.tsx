@@ -3,6 +3,7 @@ import { BackIcon } from '../components/icons'
 import { ehDaEscrita, naCampanha, ROTULO_DO_TIPO, TIPOS_DA_ENCICLOPEDIA, type NoDaArvore } from '../lib/preparo/enciclopedia'
 import { campanhaDaSessaoEm, contarEventos } from '../lib/preparo/linhaDoTempo'
 import { estaNaLixeira } from '../lib/preparo/lixeira'
+import { cabeNaTeia, ligacoesNaParede } from '../lib/preparo/teia'
 import type { TipoDeVerbete } from '../lib/preparo/tipos'
 import { Arvore, type ItemDaArvore } from './arvore/Arvore'
 import { useCadernos, useNovoCaderno } from './escrita/Escrita'
@@ -151,7 +152,15 @@ export function Lado({ aoVoltar, aoBuscar, saida }: LadoProps) {
   const itensDaEscrita = useMemo(() => itensDosCadernos(cadernos), [cadernos])
   // A conta da linha do tempo da campanha do filtro (em "Todas", de todas); o selo "Nova" some depois da primeira visita.
   const eventosNaLinha = useMemo(() => (tempo === null ? '' : contarEventos(tempo, campanhaId, campanhaDaSessaoEm(verbetes))), [tempo, campanhaId, verbetes])
-  const ligacoes = useLigacoes((estado) => estado.lista.length)
+  const todasAsLigacoes = useLigacoes((estado) => estado.lista)
+  // A mesma conta do alto da Teia: o laço de quem está na Lixeira não está na parede.
+  const ligacoes = useMemo(() => {
+    const cabe = (id: string) => {
+      const verbete = verbetes.get(id)
+      return verbete !== undefined && cabeNaTeia(verbete, campanhaId)
+    }
+    return ligacoesNaParede(todasAsLigacoes, cabe).length
+  }, [todasAsLigacoes, verbetes, campanhaId])
   const selarNova = lugar.secao !== 'tempo' && !linhaDoTempoJaVista()
 
   const naEnciclopedia = (tipo: TipoDeVerbete | 'todos') => lugar.secao === 'enciclopedia' && lugar.tipo === tipo && lugar.verbeteId === null

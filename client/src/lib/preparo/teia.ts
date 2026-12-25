@@ -99,6 +99,11 @@ export function cabeNaTeia(verbete: Verbete, campanhaId: string | null): boolean
   return TIPOS_QUE_SE_LIGAM.includes(verbete.tipo) && !estaNaLixeira(verbete) && naCampanha(verbete, campanhaId)
 }
 
+/** Os fios que se veem: das duas pontas, nenhuma na Lixeira nem fora da campanha. A conta do menu e a da parede são esta. */
+export function ligacoesNaParede(ligacoes: readonly Ligacao[], cabe: (id: string) => boolean): Ligacao[] {
+  return ligacoes.filter(({ de, para }) => de !== para && cabe(de) && cabe(para))
+}
+
 const ENTRE_FIOS = 34
 
 interface EntradaDaTeia {
@@ -117,8 +122,7 @@ export function montarTeia({ verbetes, ligacoes, lugares, comDentro, retratoDe }
   const ligar = (a: string, b: string) => vizinhos.set(a, (vizinhos.get(a) ?? new Set()).add(b))
   const doPar = new Map<string, number>()
   const fios: Omit<FioNaParede, 'desvio'>[] = []
-  const valem = ligacoes.filter((ligacao) => ligacao.de !== ligacao.para && verbetes.has(ligacao.de) && verbetes.has(ligacao.para))
-  for (const { id, de, para, tipo, segredo } of valem) {
+  for (const { id, de, para, tipo, segredo } of ligacoesNaParede(ligacoes, (id) => verbetes.has(id))) {
     ligar(de, para)
     ligar(para, de)
     fios.push({ id, de, para, tipo: tipo.trim(), segredo, dentro: false, ...estiloDoTipo(tipo) })
