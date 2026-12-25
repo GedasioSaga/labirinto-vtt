@@ -2,6 +2,7 @@ import type { ClueEntry } from '../net/protocol'
 import type { ColecaoProgresso } from '../lib/colecao'
 import { CadernoDeAlquimia } from './CadernoDeAlquimia'
 import { OQueVoceJaSabe } from './OQueVoceJaSabe'
+import { useVerbetesNaTela } from './verbetesNaTela'
 import { PlayerClueList, PlayerColecaoList } from './PlayerClues'
 import { placeLabel, type VisitedPlace } from './playerPlaces'
 
@@ -67,6 +68,8 @@ export function PlayerCluesByPlace(props: PlayerCluesByPlaceProps) {
 }
 
 function PistasPorLugar({ clues: todas, colecoes, places, currentPlace, names, onOpen }: PlayerCluesByPlaceProps) {
+  // O que o mestre revelou está logo acima: "nenhuma pista ainda" embaixo dele seria mentira.
+  const jaSabeAlgo = useVerbetesNaTela((estado) => estado.verbetes.length > 0)
   // "?" FALAS E PISTAS (P5): o que o mestre disse fica numa seção própria, com
   // o texto como foi dito, fora dos lugares.
   const falas = todas.filter((clue) => clue.tipo === 'fala')
@@ -89,7 +92,7 @@ function PistasPorLugar({ clues: todas, colecoes, places, currentPlace, names, o
     return (
       <>
         <PlayerColecaoList colecoes={colecoes} clues={clues} onOpen={onOpen} />
-        <PlayerClueList clues={clues} onOpen={onOpen} />
+        {!jaSabeAlgo && <PlayerClueList clues={clues} onOpen={onOpen} />}
       </>
     )
   }

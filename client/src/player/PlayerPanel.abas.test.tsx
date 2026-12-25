@@ -11,6 +11,7 @@ import { createExploration } from '../lib/exploration'
 import type { ClueEntry } from '../net/protocol'
 import { DEFAULT_PLAYER_SETTINGS, PlayerPanel } from './PlayerPanel'
 import { rememberPlace, type VisitedPlace } from './playerPlaces'
+import { useVerbetesNaTela } from './verbetesNaTela'
 
 const AS_20_30 = new Date(2026, 8, 22, 20, 30).getTime()
 
@@ -100,10 +101,14 @@ describe('PlayerPanel: abas Jogo e Lugares', () => {
     expect(onOpenClue).toHaveBeenCalledWith('c1')
   })
 
-  it('sem pista nenhuma, a aba Lugares diz o que vai aparecer ali', () => {
+  it('sem pista nenhuma, a aba Lugares diz o que vai aparecer ali; com o que o mestre revelou, não diz que não há', () => {
     render()
     act(() => aba(/Lugares/).click())
     expect(painelAberto().textContent).toMatch(/Nenhuma pista ainda/)
+    act(() => useVerbetesNaTela.setState({ verbetes: [{ id: 'vb-farol', nome: 'Farol inventado', texto: '' }] }))
+    expect(painelAberto().textContent).toContain('Farol inventado')
+    expect(painelAberto().textContent).not.toMatch(/Nenhuma pista ainda/)
+    act(() => useVerbetesNaTela.setState({ verbetes: [] }))
   })
 
   it('o botão Painel não acende mais por recado: sem menção no chat, nenhum ponto', () => {

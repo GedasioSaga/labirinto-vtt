@@ -21,7 +21,7 @@ export function AvisoDePistasNovas() {
   return (
     <div key={novas.id} className="pp-notice pp-notice--pistas" role="status" aria-live="polite">
       <span>{novas.quantas} pistas novas em Lugares › Minhas pistas</span>
-      <button type="button" className="pp-notice__action pp-notice__action--primary" onClick={irAsPistas}>
+      <button type="button" className="pp-notice__action" onClick={irAsPistas}>
         Ver
       </button>
     </div>

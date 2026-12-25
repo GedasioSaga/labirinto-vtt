@@ -9,6 +9,9 @@
 }
 .pp-notice--pistas .pp-notice__action {
   flex: none;
+  margin-left: 0;
+  border-color: var(--lb-color-brass, #e0a44a);
+  color: var(--lb-color-brass, #e0a44a);
 }
 /* Fica mais tempo que os avisos do pé: um andar acima deles, para um "não dá para ir por aí" não o cobrir. */
 @media (min-height: 481px) {
