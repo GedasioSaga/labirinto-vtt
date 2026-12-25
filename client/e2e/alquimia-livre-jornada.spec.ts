@@ -7,6 +7,8 @@
 //   3. O frasco cura a ficha dela. O pergaminho dado pelo Acervo é lido na mesa dela. A página que o mestre mostra chega na hora.
 //   4. Fluidez: p95 do quadro até 17 ms e nenhuma tarefa de 200 ms na mão da Bia (`LAB_FLUIDEZ=1`; em máquina cheia, só anota).
 //   5. O segredo: nenhuma página por descobrir passa no socket de nenhuma das duas.
+//   6. Cair no meio da mistura e depois do frasco pronto: ela volta à mesa, e nada se gasta nem se entrega duas vezes.
+//   7. Longe da mesa, o caderno se lê em Lugares › Minhas pistas, com a página que chegou agora.
 // COMO RODAR: npx playwright test e2e/alquimia-livre-jornada.spec.ts --workers=1 --trace=off
 // Fotos (só layout, dados inventados): ALQUIMIA_FOTOS=<pasta fora do repositório>
 import { expect, test, type Locator, type Page } from '@playwright/test'
@@ -135,6 +137,8 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   test.setTimeout(480_000)
   if (baseURL === undefined) throw new Error('sem baseURL')
   mestre.setDefaultTimeout(20_000)
+  // A primeira abertura compila tudo: em máquina cheia passa dos 20 s de um clique.
+  mestre.setDefaultNavigationTimeout(90_000)
   const erros: string[] = []
   mestre.on('pageerror', (e) => erros.push(`mestre ${e.message.slice(0, 300)}`))
   await mestre.setViewportSize({ width: 1500, height: 900 })
@@ -213,7 +217,21 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   await expect(doCaio.getByRole('region', { name: 'Caderno do grupo' })).toContainText(`0 de ${PAGINAS.length}`)
   await bia.bringToFront()
   await porAMao(bia)
-  await bancada.getByRole('button', { name: 'Preparar', exact: true }).click()
+  const preparar = bancada.getByRole('button', { name: 'Preparar', exact: true })
+  const caiABia = async (): Promise<void> => {
+    await mestre.evaluate(() => window.__apEmitirTauri?.('net:peer', { clientId: 'c-bia', event: 'disconnected' }))
+    await rede.sockets.get('c-bia')?.close()
+  }
+  // A rede cai no meio: a mesa volta com o que estava nos pratos, e a mochila está inteira.
+  await preparar.click()
+  await expect(bancada.locator('.alq-etapas')).toBeVisible()
+  await bia.waitForTimeout(1500)
+  await caiABia()
+  await expect(bancada).toContainText('A conexão caiu. Nada foi gasto.', { timeout: ESPERA })
+  expect((await mochilaEVida(mestre)).tem, 'a queda no meio não gasta').toMatchObject({ alq_flor_vitalis: 1, alq_agua: 3 })
+  await fotoEm(FOTOS, bia, 'bia-1b-voltou-da-queda.png')
+  await expect(preparar).toBeEnabled({ timeout: ESPERA })
+  await preparar.click()
   expect(await joga(bia, bancada), 'o preparo chega ao frasco').toBe('resultado')
   await expect(bancada.locator('.alq-resultado')).toContainText('Fórmula de Recuperação')
   await expect(bancada.locator('.alq-resultado')).toContainText('Página nova no caderno do grupo')
@@ -225,6 +243,10 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   await expect(doCaio.getByRole('region', { name: 'Caderno do grupo' }).getByRole('button', { name: /Fórmula de Recuperação/ })).toContainText('Achada por Bia')
   const depois = await mochilaEVida(mestre)
   expect([depois.tem.alq_flor_vitalis ?? 0, depois.tem.alq_agua], 'gastou uma flor e uma água, uma vez só').toEqual([0, 2])
+  // Cai de novo com o frasco na tela: o mestre repete o desfecho, e a mochila continua a mesma.
+  await caiABia()
+  await bia.waitForTimeout(6000)
+  expect((await mochilaEVida(mestre)).tem, 'a volta não entrega outro frasco').toEqual(depois.tem)
   await bancada.getByRole('button', { name: 'Fechar', exact: true }).click()
 
   // 5. Bebe: o frasco sai da mochila e a vida sobe.
@@ -247,6 +269,8 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   await mestre.getByRole('list', { name: 'Fichas que recebem' }).getByRole('checkbox', { name: /Lara/ }).check()
   await mestre.getByRole('button', { name: 'Dar', exact: true }).click()
   await expect.poll(async () => Object.keys((await mochilaEVida(mestre)).tem), { timeout: ESPERA }).toContain(PERGAMINHO.id)
+  await mestre.locator('.lb-item-janela').getByRole('button', { name: 'Fechar', exact: true }).first().click()
+  await expect(mestre.locator('.lb-item-janela')).toBeHidden()
   await bia.bringToFront()
   const deNovo = await abreAMesa(bia)
   await expect(deNovo.getByRole('region', { name: 'Caderno do grupo' })).toContainText('Liana da Neblina')
@@ -265,6 +289,18 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   await caio.bringToFront()
   await caio.waitForTimeout(400)
   await fotoEm(FOTOS, caio, 'caio-caderno.png')
+
+  // 7. O Caio fecha a mesa e lê o mesmo caderno em Lugares › Minhas pistas.
+  await doCaio.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await caio.getByRole('tab', { name: 'Lugares' }).click()
+  await caio.getByRole('button', { name: /Misturas do grupo/ }).click()
+  const leitura = caio.getByRole('dialog', { name: 'Caderno de alquimia' })
+  await expect(leitura.getByRole('article')).toHaveCount(2)
+  await expect(leitura).toContainText('Achada por Bia')
+  await caio.waitForTimeout(300)
+  await fotoEm(FOTOS, caio, 'caio-caderno-longe-da-mesa.png')
+  await caio.keyboard.press('Escape')
+  await expect(leitura).toBeHidden()
   expect(vazou(recebido.caio).sort(), 'o Caio só recebeu o que se achou e o que o mestre mostrou').toEqual([MOSTRADA.nome, 'Fórmula de Recuperação'].sort())
   expect(erros, 'nenhum erro nas páginas').toEqual([])
 })
