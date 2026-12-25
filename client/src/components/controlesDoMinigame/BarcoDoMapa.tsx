@@ -1,7 +1,7 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { maxStepOf } from '../../lib/movementRules'
 import { barcoDoPuzzle, NOME_DA_OBRA, soNoDesenho, textoDoEfeito } from '../../puzzles/barco/barco'
-import { barcosDoMapa, ligarOBarco, melhoriaPronta, melhoriasDoPuzzleNoBarco, porNoBarco, tirarDoBarco, valendoNoBarco } from '../../puzzles/barco/noMapa'
+import { barcosDoMapa, comBarcoEmDia, ligarOBarco, melhoriaPronta, melhoriasDoPuzzleNoBarco, porNoBarco, tirarDoBarco, valendoNoBarco } from '../../puzzles/barco/noMapa'
 import type { Puzzle } from '../../puzzles/tipos'
 import { useMapStore } from '../../stores/mapStore'
 import './barcoDoMapa.css'
@@ -12,6 +12,7 @@ import './barcoDoMapa.css'
  */
 export function BarcoDoMapa({ desafioId, puzzle }: { desafioId: string; puzzle: Puzzle }) {
   const id = useId()
+  const lista = useRef<HTMLUListElement>(null)
   const map = useMapStore((estado) => estado.map)
   const mudar = useMapStore((estado) => estado.mudarBarcoDoPuzzle)
   const barco = barcoDoPuzzle(puzzle)
@@ -21,6 +22,8 @@ export function BarcoDoMapa({ desafioId, puzzle }: { desafioId: string; puzzle: 
   const atual = barcos.some((token) => token.id === ligado) ? ligado : ''
   // O que o barco tem de verdade: ele pode ter ficado noutra cena enquanto o número mudava aqui.
   const noBarco = melhoriasDoPuzzleNoBarco(map, desafioId)
+  // Salvo o puzzle com o barco noutra cena, os números de um e do outro ficam diferentes: na volta, o mestre os iguala.
+  const emDia = comBarcoEmDia(map, desafioId) === map
   const comEfeito = barco.melhorias.filter((melhoria) => !soNoDesenho(melhoria))
   const enfeites = barco.melhorias.filter(soNoDesenho)
   const semPasso = maxStepOf(map) === null && comEfeito.some(({ id: qual }) => qual === 'velaMaior' || qual === 'remos')
@@ -38,9 +41,25 @@ export function BarcoDoMapa({ desafioId, puzzle }: { desafioId: string; puzzle: 
         ))}
       </select>
       {barcos.length === 0 && ligado === undefined && <span className="lb-label">Nenhuma ficha deste mapa leva gente. Escolha a ficha do barco e ligue “Esta ficha é um veículo”.</span>}
-      {ligado !== undefined && atual === '' && <span className="lb-label">O barco ligado não está neste mapa: foi para outra cena, ou foi apagado. O que ficar pronto espera por ele. Quando ele voltar, toque em “Pôr no barco”.</span>}
+      {ligado !== undefined && atual === '' && <span className="lb-label">O barco ligado não está neste mapa: foi para outra cena, ou foi apagado. O que ficar pronto espera por ele: quando ele voltar, toque em “Pôr no barco”. Salvar o puzzle no editor antes disso recomeça tudo, e o que esperava se perde.</span>}
       {atual !== '' && barco.melhorias.length > 0 && (
-        <ul className="pdp-barco">
+        <ul ref={lista} tabIndex={-1} className="pdp-barco">
+          {!emDia && (
+            <li>
+              <span>O barco está com números diferentes dos do puzzle.</span>
+              <button
+                type="button"
+                className="lb-btn"
+                onClick={() => {
+                  mudar((antes) => comBarcoEmDia(antes, desafioId))
+                  // O botão some com o clique: o foco fica na lista, onde o Tab segue e o Ctrl+Z vale (num campo ele não valeria).
+                  lista.current?.focus()
+                }}
+              >
+                Atualizar o barco
+              </button>
+            </li>
+          )}
           {comEfeito.map((melhoria) => {
             const nome = NOME_DA_OBRA[melhoria.id]
             const valendo = valendoNoBarco(map, desafioId, melhoria.id)

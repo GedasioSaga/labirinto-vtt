@@ -7,6 +7,7 @@ import { ligarOBarco, porNoBarco } from '../../puzzles/barco/noMapa'
 import { barcoDoPuzzle } from '../../puzzles/barco/barco'
 import type { BarcoDoPuzzle } from '../../puzzles/doTipos/barco'
 import type { PatchDoDesafio } from '../../lib/desafios'
+import { focoDeixaDesfazerGlobal } from '../../lib/keymap'
 import { useMapStore } from '../../stores/mapStore'
 import { BarcoDoMapa } from '../controlesDoMinigame/BarcoDoMapa'
 import { MelhoriasDaFicha } from './MelhoriasDaFicha'
@@ -82,7 +83,7 @@ describe('As melhorias do barco na mão do mestre', () => {
     expect([casas(), barco(mapa())?.lugares, luz()]).toEqual([undefined, LIVRES + 5, []])
   })
 
-  it('com o barco fora desta cena o painel diz isso, e de volta mostra o que ele tem de verdade, não o número novo do puzzle', () => {
+  it('com o barco fora desta cena o painel diz isso, e de volta mostra o que ele tem de verdade e deixa pôr em dia com o puzzle', () => {
     const loja = useMapStore.getState()
     const noPainel = () => {
       const minigame = mapa().desafios?.[0]?.minigame
@@ -97,5 +98,12 @@ describe('As melhorias do barco na mão do mestre', () => {
     act(() => loja.mudarBarcoDoPuzzle((map) => ({ ...map, tokens: [...map.tokens, aFicha] })))
     expect(noPainel()).toMatch(/Vela maior.*2 casas/)
     expect(noPainel()).not.toContain('não está neste mapa')
+    clicar('Atualizar o barco')
+    expect(casas()).toBe(7)
+    expect(caixa.contains(document.activeElement) && focoDeixaDesfazerGlobal(document.activeElement?.tagName ?? ''), 'o foco segue no painel, onde o Ctrl+Z vale').toBe(true)
+    expect(noPainel()).toMatch(/Vela maior.*7 casas/)
+    expect(noPainel(), 'em dia, o botão some').not.toContain('Atualizar o barco')
+    act(() => loja.undo())
+    expect([casas(), noPainel().includes('Atualizar o barco')], 'um passo do desfazer').toEqual([2, true])
   })
 })
