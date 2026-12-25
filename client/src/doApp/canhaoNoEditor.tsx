@@ -32,7 +32,7 @@ function lerPeca(id: string): PecaNaMao | null {
 
 const novoId = () => `canhao-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 
-export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pick<HostBridge, 'tiroDeCanhao' | 'tirarDoCanhao' | 'resultadoDoCanhao'> | null> }) {
+export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pick<HostBridge, 'tiroDeCanhao' | 'quedaDoCanhao' | 'tirarDoCanhao' | 'resultadoDoCanhao'> | null> }) {
   const pegado = useCanhaoStore((s) => s.pegado)
   const pegadoEm = useCanhaoStore((s) => s.pegadoEm)
   const largar = useCanhaoStore((s) => s.largar)
@@ -47,8 +47,8 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
   const canhaoPego = useMapStore((s) => (pegado === null ? undefined : s.map.props.find((x) => x.id === pegado)?.canhao))
 
   useEffect(() => {
-    // O "Tirar" da ficha do objeto: a tela não fala com a rede, então a ponte entra por aqui.
-    useCanhaoStore.setState({ tirar: (peca) => hostBridgeRef.current?.tirarDoCanhao(peca) })
+    // O "Tirar" da ficha do objeto e a queda da carta: a tela não fala com a rede, então a ponte entra por aqui.
+    useCanhaoStore.setState({ tirar: (peca) => hostBridgeRef.current?.tirarDoCanhao(peca), caiu: (tiroId) => hostBridgeRef.current?.quedaDoCanhao(tiroId) })
   }, [hostBridgeRef])
 
   const aoAtirar = ({ canhao, origem, boca, ponto, casas, firmeza, paredes }: TiroPedido) => {

@@ -46,16 +46,20 @@ describe('a carta do tiro do canhão', () => {
   it('"Tiro de Bia: vale?": quem correu se salva, quem está noutro piso também; Aplicar tira a vida da ficha e Desfazer devolve só o que saiu', () => {
     const decidiu: string[] = []
     const caiu = vi.fn()
+    const noChao = vi.fn()
+    useCanhaoStore.setState({ caiu: noChao })
     const carta = () => useCanhaoStore.getState().cartas[0]
     const { aplicar, desfazer } = decisoesDaCarta((id, decisao) => decidiu.push(`${id} ${decisao}`))
     const canhao = resolverCanhao({ modelo: 'morteiro', lado: 'grupo', quem: 'todos', dano: 30 })
     abrirCartaNaQueda({ tiro: { id: 't1', peca: 'p-canhao', mapId: 'm-canhao', origem: { x: 2 * G, y: 5 * G }, quedas: [QUEDA] }, canhao, titulo: 'Tiro de Bia', ultimaQueda: 1.2, caiu, bala: { mapId: 'm-canhao', sceneId: null, tokenId: 'tok-correu', vaga: { id: 'v-bala', nome: 'Bala de canhão', quantidade: 3 } } })
     expect(carta()).toBeUndefined()
+    expect(noChao, 'quem não vê nada do tiro só sente o chão na queda').not.toHaveBeenCalled()
     const { map, loadMap } = useMapStore.getState()
     loadMap({ ...map, tokens: map.tokens.map((t) => (t.id === 'tok-correu' ? { ...t, x: 18 * G } : t)) })
     vi.advanceTimersByTime(1300)
 
     expect(caiu).toHaveBeenCalledWith(['tok-orc', 'tok-fraco'])
+    expect(noChao.mock.calls).toEqual([['t1']])
     const aberta = carta()
     if (aberta === undefined) throw new Error('a carta não abriu')
     expect(aberta).toMatchObject({ titulo: 'Tiro de Bia', estado: 'pendente', atingidos: [{ nome: 'orc', dano: 30 }, { nome: 'fraco', dano: 30 }] })

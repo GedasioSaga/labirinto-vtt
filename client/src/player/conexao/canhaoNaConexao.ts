@@ -48,6 +48,8 @@ export interface ContextoDoCanhaoNaConexao {
 export type PedidosDoCanhao = Pick<PlayerConnection, 'pegarCanhao' | 'atirarDoCanhao' | 'largarCanhao'>
 
 const SEM_CANHAO: CanhaoDaPagina = { tiros: [] }
+/** O tremor sem tiro (`canhao.tremor`): o mestre não diz que canhão foi. Sem queda nem boca, o palco só treme e faz o baque. */
+const SO_TREME = { modelo: 'muralha', forma: 'reta', voo: 0, area: 0, quedas: [] } as const satisfies Omit<TiroDeCanhaoNoFio, 'id'>
 
 export function criarCanhaoNaConexao(ctx: ContextoDoCanhaoNaConexao): { despacharCanhao: (data: Record<string, unknown>) => void; pedidosDoCanhao: PedidosDoCanhao } {
   /** O pegar que saiu e ainda não teve resposta: dois toques seguidos mandam um pedido só. */
@@ -66,9 +68,11 @@ export function criarCanhaoNaConexao(ctx: ContextoDoCanhaoNaConexao): { despacha
     if (msg === null) return
     const agora = performance.now()
     const antes = agoraMesmo()
-    if (msg.type === 'canhao.tiro') {
-      const tiros = antes.tiros.filter((t) => agora - t.recebidoEm < TIRO_NA_TELA_MS && t.id !== msg.tiro.id)
-      guardar({ ...antes, tiros: [...tiros, { ...msg.tiro, recebidoEm: agora }].slice(-TIROS_MAX) })
+    if (msg.type === 'canhao.tiro' || msg.type === 'canhao.tremor') {
+      const tiro: TiroDeCanhaoNoFio =
+        msg.type === 'canhao.tiro' ? msg.tiro : { ...SO_TREME, id: `tremor-${agora}`, tremor: { px: msg.px, s: msg.s }, ...(msg.som === undefined ? {} : { efeitos: { som: msg.som } }) }
+      const tiros = antes.tiros.filter((t) => agora - t.recebidoEm < TIRO_NA_TELA_MS && t.id !== tiro.id)
+      guardar({ ...antes, tiros: [...tiros, { ...tiro, recebidoEm: agora }].slice(-TIROS_MAX) })
       return
     }
     if (msg.type === 'canhao.resultado') {

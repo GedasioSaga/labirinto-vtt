@@ -3,7 +3,8 @@
  * Ela recebe a queda que cai na luz dela e o pedaço do caminho que ela vê; nunca a boca do canhão, o pedaço da faixa
  * atrás da parede, o id da peça nem a ficha do canhão (o recorte do mapa é lista branca). O controle prova que, com o
  * canhão à vista, a boca vai: o teste enxerga a diferença. De outro andar não chega nada além do tremor: o "Vai cair aqui.
- * Corra!" é só para quem está no andar onde a bala cai.
+ * Corra!" é só para quem está no andar onde a bala cai. Quem só sente o chão recebe a força do tremor, e mais nada, na hora
+ * em que a bala cai: nem que canhão foi, nem quanto a bala voou.
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -78,8 +79,7 @@ describe('tiro de canhão: a jogadora só recebe o que a luz dela vê', () => {
     const doGrupo = JSON.stringify([atira({ inimigo: false }), atira({ inimigo: false, forma: 'reta' })])
     for (const campo of ['"aviso"', '"faixa"']) expect(doGrupo).not.toContain(campo)
     // Atrás da parede ela só sente o chão: nada diz que vem um tiro, nem onde.
-    const noEscuro = JSON.stringify(atira({ quedas: [{ x: PAREDE_X + 2 * G, y: QUEDA.y }], tremor: 3 }))
-    for (const campo of ['"aviso"', '"faixa"', String(PAREDE_X + 2 * G)]) expect(noEscuro).not.toContain(campo)
+    expect(atira({ quedas: [{ x: PAREDE_X + 2 * G, y: QUEDA.y }], tremor: 3 })).toBeNull()
   })
 
   it('controle: sem a parede, ela vê o canhão e recebe a boca', () => {
@@ -107,13 +107,25 @@ describe('tiro de canhão: a jogadora só recebe o que a luz dela vê', () => {
     }
   })
 
-  it('o tiro de outro andar: ela só sente o chão tremer; nem o aviso, nem a queda, nem a faixa', () => {
+  it('quem não vê nada do tiro (outro andar, ou tudo no escuro) só sente o chão, e só quando a bala cai: nem o modelo, nem o voo', () => {
     const [canhao] = mapa(false).props
-    const { s, mundo } = mesa(false, { props: [{ ...canhao, piso: 1 }] })
-    const chega = (extra: Partial<TiroDoMestre>) => JSON.stringify(s.tiroDeCanhao({ ...tiro, tremor: 3, ...extra }, mundo).outbound)
-    for (const fio of [chega({}), chega({ modelo: 'morteiro', forma: 'arco', area: 2.1 })]) {
-      expect(fio).toContain('"tremor"')
-      for (const campo of ['"aviso"', '"faixa"', '"origem"', `"x":${QUEDA.x}`]) expect(fio, campo).not.toContain(campo)
+    const noEscuro = { quedas: [{ x: PAREDE_X + 2 * G, y: QUEDA.y }] }
+    const casos: ReadonlyArray<readonly [string, ReturnType<typeof mesa>, Partial<TiroDoMestre>]> = [
+      ['outro andar', mesa(false, { props: [{ ...canhao, piso: 1 }] }), {}],
+      ['tudo atrás da parede', mesa(true), noEscuro],
+    ]
+    for (const [caso, { s, mundo }, extra] of casos) {
+      const fios = (['muralha', 'gigante'] as const).map((modelo, i) => {
+        const id = `t-${modelo}`
+        const saiu = s.tiroDeCanhao({ ...tiro, tremor: 3, id, modelo, voo: 1 + i, area: 1 + i, ...extra }, mundo).outbound
+        expect(saiu, `${caso}: nada no disparo`).toEqual([])
+        const caiu = s.quedaDoCanhao(id).outbound
+        expect(s.quedaDoCanhao(id).outbound, `${caso}: treme uma vez só`).toEqual([])
+        return caiu
+      })
+      expect(fios[0], caso).toEqual([{ clientId: 'c1', msg: { type: 'canhao.tremor', px: expect.any(Number), s: expect.any(Number) } }])
+      expect(fios[1], `${caso}: o gigante e a muralha chegam iguais`).toEqual(fios[0])
+      expect(parseCanhaoHostMessage(JSON.parse(JSON.stringify(fios[0][0].msg))), caso).toEqual(fios[0][0].msg)
     }
   })
 })

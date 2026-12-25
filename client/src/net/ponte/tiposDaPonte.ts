@@ -819,6 +819,8 @@ export interface HostBridge extends RedeDosSons {
   abalo(origem: AbaloOrigem, textos: AbaloTextos, vizinhas: readonly string[]): AbaloContagem | null
   /** CANHÃO QUE ATIRA (ideia 18): manda o tiro a cada jogadora da cena, cortado pela luz dela (`hostSession.tiroDeCanhao`). */
   tiroDeCanhao(tiro: TiroDoMestre): void
+  /** A última bala do tiro caiu no chão (`hostSession.quedaDoCanhao`). */
+  quedaDoCanhao(tiroId: string): void
   /** Tira a jogadora do canhão `peca` (o "Tirar" da ficha do objeto). */
   tirarDoCanhao(peca: string): void
   /** A decisão da carta do tiro de uma jogadora (`hostSession.resultadoDoCanhao`). */

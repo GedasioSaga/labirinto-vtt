@@ -78,6 +78,7 @@ function devolverABala({ mapId, sceneId, tokenId, vaga }: BalaGasta): void {
 
 export function abrirCartaNaQueda({ tiro, canhao, titulo, ultimaQueda, caiu, acao, bala }: TiroComCarta): void {
   window.setTimeout(() => {
+    useCanhaoStore.getState().caiu(tiro.id)
     const antes = mapaDoTiro(tiro.mapId)
     if (antes === null) return
     const portas = arrombar(portasArrombadas(canhao, tiro, antes), antes)

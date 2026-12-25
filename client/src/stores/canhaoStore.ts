@@ -72,6 +72,8 @@ interface EstadoDoCanhao {
   mudouQuemUsa: (quem: readonly QuemNoCanhao[]) => void
   /** Tira a jogadora do canhão. Quem liga à ponte é o `doApp/canhaoNoEditor.tsx`. */
   tirar: (peca: string) => void
+  /** A última bala do tiro caiu: a ponte faz tremer a tela de quem não viu nada. Também ligado no `canhaoNoEditor.tsx`. */
+  caiu: (tiroId: string) => void
   /** O canhão que está com uma jogadora não vem para a mão do mestre: ele a tira primeiro. */
   pegar: (id: string) => void
   largar: () => void
@@ -108,6 +110,7 @@ export const useCanhaoStore = create<EstadoDoCanhao>((set) => ({
   quemUsa: [],
   mudouQuemUsa: (quem) => set({ quemUsa: quem }),
   tirar: () => undefined,
+  caiu: () => undefined,
   pegar: (id) => set((s) => (s.quemUsa.some((q) => q.peca === id) ? s : { pegado: id, pegadoEm: performance.now(), ...soFicam(s, esperaDecisao) })),
   largar: () => set({ pegado: null }),
   lancar: (tiro) => set((s) => ({ tiros: [...s.tiros, tiro].slice(-TIROS_MAX), ...soFicam(s, esperaDecisao) })),

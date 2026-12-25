@@ -10,10 +10,10 @@ import { estaCongelada } from '../../regras/congelado'
 import { paredesDoTiro } from '../../regras/paradaDoTiro'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { MapData, Prop, Token } from '../../types/map'
-import { tiroParaJogadora, type AcoesDoCanhao, type DecisaoDoTiro, type TiroDoMestre } from '../canhaoNoHost'
+import { tiroParaJogadora, tremorParaJogadora, type AcoesDoCanhao, type DecisaoDoTiro, type TiroDoMestre } from '../canhaoNoHost'
 import type { PlayerMemory } from '../memoriaNoHost'
 import type { HostMessage } from '../protocol'
-import type { CanhaoPlayerMessage, PorqueLargou, RecusaDoCanhao } from '../protocoloDoCanhao'
+import type { CanhaoPlayerMessage, PorqueLargou, RecusaDoCanhao, TremorNoFio } from '../protocoloDoCanhao'
 import type { ApagavelPorChave } from '../registroDeEstado'
 import { type HostMapSource, type HostScene, type HostWorld, tableSceneKey, toWorld } from './mundoDaSessao'
 import type { HostSessionOptions } from './opcoesDaSessao'
@@ -34,6 +34,9 @@ import { inAnyRing } from './utilidadesDaSessao'
  * SEGREDO: a resposta nunca depende do que há no alvo. Quem foi atingido é conta do app do mestre, e o resultado só vai a
  * ela depois da decisão dele, com os nomes que a tela dela mostrava na queda e ainda mostra; nenhum = nenhuma mensagem.
  * A peça que não está na tela dela responde `indisponivel`, como uma que não existe.
+ *
+ * QUEM NÃO VÊ NADA do tiro não recebe nada no disparo: o tremor fica guardado (`tremores`) e sai quando o app diz que a bala
+ * caiu (`quedaDoCanhao`), só a força dele. Antes, a hora da mensagem contaria quanto a bala voou.
  *
  * A RECARGA é da peça (`disparos`), e a MUNIÇÃO sai da mochila dela numa mudança só, junto do tiro que saiu. O fio leva só
  * quantas ELA tem.
@@ -88,7 +91,12 @@ interface TiroADecidir {
   readonly vistos: ReadonlySet<string>
   leuQueValeu: boolean
 }
-/** O tiro que o mestre nunca decidiu sai quando chega o 25º. */
+/** O tremor de quem não viu nada do tiro, à espera da queda. */
+interface TremorGuardado {
+  readonly playerId: string
+  readonly tremor: TremorNoFio
+}
+/** O tiro que o mestre nunca decidiu, ou que nunca caiu, sai quando chega o 25º. */
 const TIROS_A_DECIDIR_MAX = 24
 
 /** O `proximo` da página nasce depois do daqui; a folga é para o relógio que arredonda. */
@@ -112,6 +120,7 @@ export function vezNoCanhao(pontes: Pick<HostSessionOptions, 'ponteDaBatalha' | 
 export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
   const maos = new Map<string, MaoNoCanhao>()
   const aDecidir = new Map<string, TiroADecidir>()
+  const tremores = new Map<string, readonly TremorGuardado[]>()
   /** O último tiro de cada canhão, do mestre ou de uma jogadora: largar e pegar de novo não encurta a espera. */
   const disparos = new Map<string, { readonly em: number; readonly ultimaQueda: number }>()
 
@@ -140,8 +149,11 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
   }
   function caiu(tiroId: string, playerId: string, mapId: string, pegos: readonly string[]): void {
     aDecidir.set(tiroId, { playerId, mapId, vistos: new Set(naTelaDela(playerId, mapId, new Set(pegos)).map((t) => t.id)), leuQueValeu: false })
-    const [maisVelho] = aDecidir.keys()
-    if (aDecidir.size > TIROS_A_DECIDIR_MAX && maisVelho !== undefined) aDecidir.delete(maisVelho)
+    tirarOMaisVelho(aDecidir)
+  }
+  function tirarOMaisVelho(tiros: Map<string, unknown>): void {
+    const [maisVelho] = tiros.keys()
+    if (tiros.size > TIROS_A_DECIDIR_MAX && maisVelho !== undefined) tiros.delete(maisVelho)
   }
 
   /**
@@ -298,6 +310,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       const world = toWorld(source)
       disparos.set(tiro.peca, { em: ctx.now(), ultimaQueda: ultimaQuedaDoTiro(tiro) })
       const outbound: Outbound[] = []
+      const sentem: TremorGuardado[] = []
       for (const [clientId, playerId] of ctx.byClient) {
         if (ctx.statusOf(playerId) !== 'playing') continue
         const scene = ctx.sceneFor(playerId, world)
@@ -317,11 +330,29 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
             reveladoAEla: (id) => ctx.secretReveals.get(id)?.has(playerId) === true,
           }).objeto(peca)
         const corte = tiroParaJogadora(tiro, naLuz, fichas, scene.map.grid, temOCanhao, tiro.atiradora === playerId)
-        if (corte === null) continue
-        const msg: HostMessage = { type: 'canhao.tiro', tiro: corte }
-        outbound.push({ clientId, msg })
+        if (corte !== null) {
+          outbound.push({ clientId, msg: { type: 'canhao.tiro', tiro: corte } })
+          continue
+        }
+        const tremor = tremorParaJogadora(tiro, naLuz, fichas, scene.map.grid)
+        if (tremor !== null) sentem.push({ playerId, tremor })
+      }
+      if (sentem.length > 0) {
+        tremores.set(tiro.id, sentem)
+        tirarOMaisVelho(tremores)
       }
       return { outbound }
+    },
+
+    quedaDoCanhao(tiroId: string): HostResult {
+      const sentem = tremores.get(tiroId) ?? []
+      tremores.delete(tiroId)
+      return {
+        outbound: sentem.flatMap(({ playerId, tremor }) => {
+          const clientId = ctx.statusOf(playerId) === 'playing' ? conexaoDe(playerId) : undefined
+          return clientId === undefined ? [] : [{ clientId, msg: { type: 'canhao.tremor' as const, ...tremor } }]
+        }),
+      }
     },
 
     resultadoDoCanhao(tiroId: string, decisao: DecisaoDoTiro): HostResult {
@@ -352,6 +383,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
   const maosPorJogador: ApagavelPorChave = { delete: soltar }
   function esvaziarCanhoes(): void {
     aDecidir.clear()
+    tremores.clear()
     disparos.clear()
     if (maos.size === 0) return
     maos.clear()

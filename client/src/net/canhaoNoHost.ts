@@ -12,12 +12,13 @@
  *   verdade, a força do tremor contaria a que distância está a parede.
  * - QUEM ATIROU SEMPRE VÊ O PRÓPRIO TIRO (`atirou`): a boca, mesmo no escuro, a bala saindo (`saidas`) até onde a vista
  *   dela vai e, sem nenhuma queda à vista, o `foraDaVista`. A saída é a conta da mira, sem parede: não diz onde a bala parou.
- * - Nada à vista e nada que treme: nenhuma mensagem.
+ * - Nada do tiro à vista: ela não recebe o tiro, nem no disparo. Quando a bala cai, vai só o tremor (`tremorParaJogadora`), sem
+ *   modelo, forma nem voo.
  */
 import { efeitosMudados, forcaDosEfeitos, pedacosNaLuz, tremorDaQueda, type CanhaoResolvido, type ForcaDosEfeitos, type FormaDoTiro, type Ponto } from '../regras/canhao'
 import type { CarriedItem } from '../types/map'
 import type { ModeloDoCanhao } from '../types/mapa/objetos'
-import { PEDACOS_MAX, type TiroDeCanhaoNoFio } from './protocoloDoCanhao'
+import { PEDACOS_MAX, type TiroDeCanhaoNoFio, type TremorNoFio } from './protocoloDoCanhao'
 
 /** O tiro como o mestre o vê (tudo): o que sai do "Atirar" do editor. */
 export interface TiroDoMestre {
@@ -107,7 +108,22 @@ function saidaDaBala(origem: Ponto, mirada: Ponto, naLuz: (p: Ponto) => boolean,
   return { x: origem.x + (mirada.x - origem.x) * u, y: origem.y + (mirada.y - origem.y) * u }
 }
 
-/** `temOCanhao`: a peça que atirou está no recorte desta jogadora (`escondidoDela`, `lib/nevoa/`). `atirou`: o tiro é dela. */
+/** O tremor que chega a ela: da queda à vista ou, na que ela não vê, de onde a bala cairia sem parede. */
+function tremorDela(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolean, fichasDela: readonly Ponto[], grid: number): { px: number; s: number } | null {
+  const sentidas = tiro.quedas.map((q, i) => (naLuz(q) ? q : (tiro.miradas?.[i] ?? q)))
+  const casas = Math.min(...fichasDela.flatMap((f) => sentidas.map((q) => Math.hypot(f.x - q.x, f.y - q.y) / grid)))
+  const tremor = Number.isFinite(casas) ? tremorDaQueda(tiro.tremor, casas) : { px: 0, s: 0 }
+  return tremor.px > 0 ? tremor : null
+}
+
+/** O que sente quem não vê nada do tiro (`tiroParaJogadora` deu `null`). Vai na hora da queda: antes, contaria o voo. */
+export function tremorParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolean, fichasDela: readonly Ponto[], grid: number): TremorNoFio | null {
+  const tremor = tremorDela(tiro, naLuz, fichasDela, grid)
+  const { som } = forcaDosEfeitos(tiro.efeitos)
+  return tremor === null ? null : { ...tremor, ...(som === 1 ? {} : { som }) }
+}
+
+/** `null` = nada do tiro está à vista. `temOCanhao`: a peça que atirou está no recorte desta jogadora (`escondidoDela`, `lib/nevoa/`). `atirou`: o tiro é dela. */
 export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolean, fichasDela: readonly Ponto[], grid: number, temOCanhao: boolean, atirou: boolean): TiroDeCanhaoNoFio | null {
   const quedas = tiro.quedas.filter(naLuz)
   const efeitos = forcaDosEfeitos(tiro.efeitos)
@@ -116,12 +132,10 @@ export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolea
   // Com a boca na luz, o 1º pedaço de cada caminho começa nela: sem o canhão no mapa dela, ele o entregaria.
   const daBoca = bocaNaLuz && !temOCanhao ? 1 : 0
   const faixa = !avisa || tiro.forma === 'arco' ? [] : tiro.quedas.flatMap((q) => pedacosNaLuz(tiro.origem, q, naLuz).slice(daBoca))
-  const sentidas = tiro.quedas.map((q, i) => (naLuz(q) ? q : (tiro.miradas?.[i] ?? q)))
-  const casas = Math.min(...fichasDela.flatMap((f) => sentidas.map((q) => Math.hypot(f.x - q.x, f.y - q.y) / grid)))
-  const tremor = Number.isFinite(casas) ? tremorDaQueda(tiro.tremor, casas) : { px: 0, s: 0 }
   const veOCanhao = atirou || (bocaNaLuz && temOCanhao)
   const saidas = veOCanhao ? tiro.quedas.flatMap((q, i) => (naLuz(q) ? [] : [saidaDaBala(tiro.origem, tiro.miradas?.[i] ?? q, naLuz, grid)])) : []
-  if (quedas.length === 0 && faixa.length === 0 && !veOCanhao && tremor.px === 0) return null
+  if (quedas.length === 0 && faixa.length === 0 && !veOCanhao) return null
+  const tremor = tremorDela(tiro, naLuz, fichasDela, grid)
   const mudados = efeitosMudados(efeitos)
   return {
     id: tiro.id,
@@ -136,6 +150,6 @@ export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolea
     ...(avisa && (quedas.length > 0 || faixa.length > 0) ? { aviso: true } : {}),
     ...(mudados === undefined ? {} : { efeitos: mudados }),
     ...(faixa.length > 0 ? { faixa: faixa.slice(0, PEDACOS_MAX) } : {}),
-    ...(tremor.px > 0 ? { tremor } : {}),
+    ...(tremor === null ? {} : { tremor }),
   }
 }

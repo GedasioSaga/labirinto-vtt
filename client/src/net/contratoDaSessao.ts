@@ -461,6 +461,8 @@ export interface HostSession {
   abalo(origem: AbaloOrigem, textos: AbaloTextos, vizinhas: readonly string[], source: HostMapSource): AbaloResult
   /** CANHÃO QUE ATIRA (ideia 18, `sessao/canhaoNaSessao.ts`): o tiro a cada jogadora da cena, cortado pela luz dela. */
   tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult
+  /** A última bala do tiro caiu: quem não viu nada dele sente o chão agora (`canhao.tremor`). Só a primeira chamada conta. */
+  quedaDoCanhao(tiroId: string): HostResult
   /** O mestre tira a jogadora do canhão `peca`; livre, nada acontece. */
   tirarDoCanhao(peca: string): HostResult
   /** A decisão da carta do tiro de uma jogadora: vai só a ela, com os nomes que ela viu serem pegos. */

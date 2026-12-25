@@ -1,7 +1,8 @@
 /**
  * CANHÃO QUE ATIRA (ideia 18): o fio do tiro, do mestre à página. Uma mensagem por tiro e por jogadora, já cortada pela
  * luz DELA (`net/canhaoNoHost.ts`): o canhão no escuro não manda a boca, a faixa sai só nos pedaços que ela vê e a queda
- * fora da luz nem viaja. O tremor vai como força e duração, sem ponto. Jogador antigo ignora o tipo.
+ * fora da luz nem viaja. O tremor vai como força e duração, sem ponto. Quem não vê NADA do tiro não recebe a mensagem dele:
+ * na hora da queda chega só o `canhao.tremor`, sem dizer que canhão foi. Jogador antigo ignora o tipo.
  *
  * A JOGADORA USA (25/12/2026): ela pede para pegar, atirar e largar; o mestre confere tudo (`sessao/canhaoNaSessao.ts`)
  * e responde só a ela. Nenhuma resposta fala do alvo: atirar no escuro, no vazio ou em cima de um segredo lê igual.
@@ -96,6 +97,13 @@ export interface CanhaoNaMaoNoFio {
   readonly atravessa?: true
 }
 
+/** O que sente quem não vê nada do tiro: a força em px, a duração em s e a força do som, só a que não é 1. */
+export interface TremorNoFio {
+  readonly px: number
+  readonly s: number
+  readonly som?: number
+}
+
 export interface MunicaoNaMao {
   readonly nome: string
   readonly tem: number
@@ -103,6 +111,7 @@ export interface MunicaoNaMao {
 
 export type CanhaoHostMessage =
   | { readonly type: 'canhao.tiro'; readonly tiro: TiroDeCanhaoNoFio }
+  | ({ readonly type: 'canhao.tremor' } & TremorNoFio)
   | ({ readonly type: 'canhao.naMao' } & CanhaoNaMaoNoFio)
   /** `faltaS`: quanto falta para atirar, só na recarga. */
   | { readonly type: 'canhao.nao'; readonly peca: string; readonly porque: RecusaDoCanhao; readonly faltaS?: number }
@@ -131,6 +140,11 @@ export function parseCanhaoPlayerMessage(value: Record<string, unknown>): Canhao
 export function parseCanhaoHostMessage(data: unknown): CanhaoHostMessage | null {
   if (!isRecord(data)) return null
   if (data.type === 'canhao.tiro') return lerTiro(data.tiro)
+  if (data.type === 'canhao.tremor') {
+    const tremor = lerTremor(data)
+    const som = lerEfeitos({ som: data.som })?.som
+    return tremor === null ? null : { type: 'canhao.tremor', ...tremor, ...(som === undefined ? {} : { som }) }
+  }
   if (data.type === 'canhao.resultado') {
     const decisao = DECISOES_DO_TIRO.find((d) => d === data.decisao)
     if (decisao === undefined || !Array.isArray(data.pegos)) return null
@@ -162,6 +176,11 @@ export function parseCanhaoHostMessage(data: unknown): CanhaoHostMessage | null 
 
 function lerMunicao(m: unknown): Pick<CanhaoNaMaoNoFio, 'municao'> {
   return isRecord(m) && ehTextoAte(m.nome, 1, NOME_MAX) && ehNumeroFinito(m.tem) && m.tem >= 0 ? { municao: { nome: m.nome, tem: m.tem } } : {}
+}
+
+function lerTremor(t: unknown): { px: number; s: number } | null {
+  if (!isRecord(t) || !ehNumeroFinito(t.px) || !ehNumeroFinito(t.s)) return null
+  return { px: Math.min(Math.max(t.px, 0), TREMOR_MAX_PX), s: Math.min(Math.max(t.s, 0), TREMOR_MAX_S) }
 }
 
 /** Os pontos de uma lista do tiro, tudo ou nada. */
@@ -202,8 +221,9 @@ function lerTiro(t: unknown): CanhaoHostMessage | null {
     tiro.faixa = faixa
   }
   if (t.tremor !== undefined) {
-    if (!isRecord(t.tremor) || !ehNumeroFinito(t.tremor.px) || !ehNumeroFinito(t.tremor.s)) return null
-    tiro.tremor = { px: Math.min(Math.max(t.tremor.px, 0), TREMOR_MAX_PX), s: Math.min(Math.max(t.tremor.s, 0), TREMOR_MAX_S) }
+    const tremor = lerTremor(t.tremor)
+    if (tremor === null) return null
+    tiro.tremor = tremor
   }
   const efeitos = lerEfeitos(t.efeitos)
   if (efeitos !== undefined) tiro.efeitos = efeitos
