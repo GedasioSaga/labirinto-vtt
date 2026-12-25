@@ -126,7 +126,7 @@ export function MaoEmLeque({ mao, servem, minhaVez, caixa, cartas, trava, onJoga
   }
 
   return (
-    <div className={classes('un-mao', minhaVez && 'un-mao--vez')} ref={caixa} role="group" aria-label={`Sua mão: ${ordem.length === 1 ? '1 carta' : `${ordem.length} cartas`}`}>
+    <div className={classes('un-mao un-leque', minhaVez && 'un-mao--vez')} ref={caixa} role="group" aria-label={`Sua mão: ${ordem.length === 1 ? '1 carta' : `${ordem.length} cartas`}`}>
       {mao.map(({ chave: carta, nome, desenho, destaque }, i) => {
         const serve = servem.has(carta)
         return (

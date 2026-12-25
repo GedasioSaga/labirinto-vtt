@@ -468,6 +468,22 @@
   transform: translateY(-16px);
 }
 
+/*
+ * O alvo é a carta que se vê (como na mão do Buraco). A caixa do botão não sobe com a carta erguida, e a parte de baixo
+ * dela, já invisível, roubava o clique da vizinha da esquerda; os cantos arredondados, também.
+ */
+.un-leque .un-carta {
+  pointer-events: none;
+}
+
+.un-leque .un-carta-corpo {
+  pointer-events: auto;
+}
+
+.un-leque .un-carta-corpo > * {
+  pointer-events: none;
+}
+
 .un-carta--fora > .un-carta-corpo::after {
   opacity: 0.42;
 }
@@ -500,6 +516,19 @@
   }
   .un-carta--serve:hover > .un-carta-corpo {
     transform: translateY(-26px);
+  }
+  /* Os 10 px que a carta sobe debaixo do ponteiro continuam sendo dela: sem isto ela treme na beira de baixo. */
+  .un-leque .un-carta:hover::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 10px;
+    pointer-events: auto;
+  }
+  .un-leque .un-carta--serve:hover::before {
+    bottom: 16px;
   }
   .un-btn-cor:hover,
   .un-btn-grito:hover,
