@@ -54,12 +54,14 @@ const SO_TREME = { modelo: 'muralha', forma: 'reta', voo: 0, area: 0, quedas: []
 export function criarCanhaoNaConexao(ctx: ContextoDoCanhaoNaConexao): { despacharCanhao: (data: Record<string, unknown>) => void; pedidosDoCanhao: PedidosDoCanhao } {
   /** O pegar que saiu e ainda não teve resposta: dois toques seguidos mandam um pedido só. */
   let pedidoEm = Number.NEGATIVE_INFINITY
+  /** Quantos recados já saíram. Fica fora do estado: pegar o canhão apaga o `aviso`, e um número repetido a tela não mostra. */
+  let recados = 0
 
   const agoraMesmo = () => ctx.state.canhao ?? SEM_CANHAO
   const guardar = (canhao: CanhaoDaPagina) => ctx.setState({ canhao })
   const avisar = (recado: RecadoDoCanhao, naMao: CanhaoNaMao | undefined) => {
-    const antes = agoraMesmo()
-    guardar({ tiros: antes.tiros, ...(naMao === undefined ? {} : { naMao }), aviso: { n: (antes.aviso?.n ?? 0) + 1, em: performance.now(), recado } })
+    recados += 1
+    guardar({ tiros: agoraMesmo().tiros, ...(naMao === undefined ? {} : { naMao }), aviso: { n: recados, em: performance.now(), recado } })
   }
 
   function despacharCanhao(data: Record<string, unknown>): void {
