@@ -61,3 +61,13 @@ describe('findPropAt — o tapete fica no chão', () => {
     expect(findPropAt([tapete, outro, cadeira], { x: 50, y: 30 })?.id).toBe('outro')
   })
 })
+
+describe('findPropAt — o poste com o fio esticado preso nele', () => {
+  const poste: Prop = { id: 'poste', src: '', x: 0, y: 0, width: 50, height: 50, linkedMapPath: null, mobilia: 'posteDeFio' }
+  const fio: Prop = { id: 'fio', src: '', x: 150, y: 0, width: 350, height: 50, linkedMapPath: null, mobilia: 'fioEsticado', tracado: [{ x: 25 / 350, y: 0.5 }, { x: 325 / 350, y: 0.5 }] }
+
+  it('o meio do poste pega o poste, para ele poder ser arrastado; o vão pega o fio', () => {
+    expect(findPropAt([poste, fio], { x: 5, y: 0 })?.id).toBe('poste')
+    expect(findPropAt([poste, fio], { x: 150, y: 0 })?.id).toBe('fio')
+  })
+})
