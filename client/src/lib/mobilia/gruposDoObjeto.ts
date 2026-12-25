@@ -10,7 +10,7 @@
  */
 export { GRUPO_PADRAO, GRUPOS_DE_OBJETO, tituloDoGrupo } from './doGrupoDoObjeto/grupos'
 export type { IdDoGrupoDeObjeto } from './doGrupoDoObjeto/grupos'
-export { GRUPO_DO_OBJETO, grupoDoObjeto, partesDoObjeto } from './doGrupoDoObjeto/grupoPorTipo'
+export { GRUPO_DO_OBJETO, grupoDoObjeto, partesDaEscolha, partesDoObjeto } from './doGrupoDoObjeto/grupoPorTipo'
 export type { ParteDoObjeto } from './doGrupoDoObjeto/grupoPorTipo'
 export { PALAVRAS_DO_OBJETO } from './doGrupoDoObjeto/palavras'
 export { acharObjetos, nomeParaBusca } from './doGrupoDoObjeto/busca'

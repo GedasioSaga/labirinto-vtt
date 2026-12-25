@@ -1,6 +1,8 @@
 import { MOVEIS_DE_IMAGEM, type TipoDeImagem } from '../../lib/mobilia/moveisDeImagem'
+import type { PinturaDoObjeto } from '../../lib/mobilia/pinturaDoObjeto'
 import { avisarMoveisDesenhados, decodificar } from '../desenhado/moveis'
 import type { ImagemDoPacote } from '../desenhado/movel'
+import { tingirImagem } from './tingir'
 
 /**
  * O CARREGADOR DOS MÓVEIS DE IMAGEM (20/12/2026, lote 1 da taverna): baixa e decodifica o PNG do tipo na primeira vez
@@ -14,38 +16,76 @@ import type { ImagemDoPacote } from '../desenhado/movel'
  *   tem o teto dele para as imagens na escala da tela).
  * - Falhou (a rede do jogador, arquivo faltando): fica o desenho de linhas; tenta de novo até `TENTATIVAS` vezes na
  *   sessão, nunca a cada quadro.
+ * - A COR À ESCOLHA (25/12/2026, `lib/mobilia/pinturaDoObjeto.ts`): a imagem neutra e a máscara (`pintura/`) viram uma
+ *   imagem por par de tintas, feita uma vez; as `TINGIDAS` mais usadas ficam. As outras versões moram também em `pintura/`.
  */
 
-const URLS = import.meta.glob<string>('./imagens/*.png', { eager: true, query: '?url', import: 'default' })
+const URLS = {
+  ...import.meta.glob<string>('./imagens/*.png', { eager: true, query: '?url', import: 'default' }),
+  ...import.meta.glob<string>('./pintura/*.png', { eager: true, query: '?url', import: 'default' }),
+}
 
-/** Quantas vezes um tipo tenta baixar a imagem na sessão antes de desistir (fica o desenho de linhas). */
+/** Quantas vezes um arquivo tenta baixar na sessão antes de desistir (fica o desenho de linhas). */
 const TENTATIVAS = 3
+/** Quantas imagens já tingidas ficam prontas (a maior tem 0,7 MB; um mapa usa poucas cores por peça). */
+const TINGIDAS = 48
 
 type Estado = { readonly tipo: 'carregando' } | { readonly tipo: 'pronto'; readonly img: ImagemDoPacote } | { readonly tipo: 'falhou'; readonly vezes: number }
+type Pedido = ImagemDoPacote | 'esperando' | null
 
-const estados = new Map<TipoDeImagem, Estado>()
+/** O estado de cada arquivo (`./imagens/x.png`). */
+const estados = new Map<string, Estado>()
+const tingidas = new Map<string, ImagemDoPacote>()
 
-/** A imagem decodificada do tipo, ou `'esperando'` (o dono repinta no aviso), ou `null` (sem imagem: desenho de linhas). */
-export function pedirImagemDoMovel(tipo: TipoDeImagem): ImagemDoPacote | 'esperando' | null {
-  const antes = estados.get(tipo)
+function pedirArquivo(caminho: string): Pedido {
+  const antes = estados.get(caminho)
   if (antes?.tipo === 'pronto') return antes.img
   if (antes?.tipo === 'carregando') return 'esperando'
   const vezes = antes?.tipo === 'falhou' ? antes.vezes : 0
   if (vezes >= TENTATIVAS) return null
-  const url = URLS[`./imagens/${MOVEIS_DE_IMAGEM[tipo].arquivo}`]
+  const url = URLS[caminho]
   if (url === undefined) {
-    estados.set(tipo, { tipo: 'falhou', vezes: TENTATIVAS })
+    estados.set(caminho, { tipo: 'falhou', vezes: TENTATIVAS })
     return null
   }
-  estados.set(tipo, { tipo: 'carregando' })
+  estados.set(caminho, { tipo: 'carregando' })
   const falhou = (): void => {
-    estados.set(tipo, { tipo: 'falhou', vezes: vezes + 1 })
+    estados.set(caminho, { tipo: 'falhou', vezes: vezes + 1 })
   }
   decodificar(url)
     .then((img) => {
       if (img === null) falhou()
-      else estados.set(tipo, { tipo: 'pronto', img })
+      else estados.set(caminho, { tipo: 'pronto', img })
     }, falhou)
     .finally(avisarMoveisDesenhados)
   return 'esperando'
+}
+
+/** O arquivo da versão: a 1ª (sem `versao`) mora com as imagens, as outras em `pintura/`. */
+const arquivoDaVersao = (tipo: TipoDeImagem, versao: string | undefined): string => (versao === undefined ? `./imagens/${MOVEIS_DE_IMAGEM[tipo].arquivo}` : `./pintura/${tipo}.${versao}.png`)
+
+/** A imagem decodificada do tipo, ou `'esperando'` (o dono repinta no aviso), ou `null` (sem imagem: desenho de linhas). */
+export function pedirImagemDoMovel(tipo: TipoDeImagem, versao?: string): Pedido {
+  return pedirArquivo(arquivoDaVersao(tipo, versao))
+}
+
+/** A imagem com as duas tintas. Sem a máscara (não chegou nunca), sai a neutra: melhor cinza que o desenho de linhas. */
+export function pedirImagemPintada(tipo: TipoDeImagem, versao: string | undefined, pintura: PinturaDoObjeto): Pedido {
+  const chave = [tipo, versao ?? '', pintura.corpo, pintura.faixa].join('|')
+  const pronta = tingidas.get(chave)
+  if (pronta !== undefined) {
+    tingidas.delete(chave)
+    tingidas.set(chave, pronta)
+    return pronta
+  }
+  const neutra = pedirImagemDoMovel(tipo, versao)
+  const mascara = pedirArquivo(`./pintura/${tipo}${versao === undefined ? '' : `.${versao}`}.mascara.png`)
+  if (neutra === null || neutra === 'esperando') return neutra
+  if (mascara === 'esperando') return mascara
+  if (mascara === null) return neutra
+  const tingida = tingirImagem(neutra, mascara, pintura)
+  tingidas.set(chave, tingida)
+  const [maisVelha] = tingidas.keys()
+  if (tingidas.size > TINGIDAS && maisVelha !== undefined) tingidas.delete(maisVelha)
+  return tingida
 }

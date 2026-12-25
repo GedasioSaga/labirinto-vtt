@@ -1,5 +1,6 @@
 import { IDS_DOS_MOVEIS_DAS_SALAS } from './doMovelDeImagem/ids'
 import { ehMovelDasSalas, MOVEIS_DAS_SALAS, porMovelDasSalas } from './doMovelDeImagem/todos'
+import type { DadosDoMovelDeImagem } from './doMovelDeImagem/forma'
 import type { PecaNova } from './pecasNovas'
 import type { TipoMobilia } from './tipos'
 import type { LadoDoObjeto } from './usoDoObjeto'
@@ -56,6 +57,16 @@ export const MOVEIS_DE_IMAGEM: Readonly<Record<TipoDeImagem, MovelDeImagem>> = {
 
 export function ehMovelDeImagem(tipo: TipoMobilia | undefined): tipo is TipoDeImagem {
   return TIPOS_DE_IMAGEM.some((t) => t === tipo)
+}
+
+/** Quanto o tipo sobe do chão, em casas, quando a ficha dele diz; `undefined` = a altura comum. */
+export function alturaDaSombraDoTipo(tipo: TipoMobilia | undefined): number | undefined {
+  return ehMovelDasSalas(tipo) ? MOVEIS_DAS_SALAS[tipo].alturaDaSombra : undefined
+}
+
+/** A luz com que o objeto deste tipo nasce (`Prop.brilho`); `undefined` = nasce apagado. */
+export function luzDeNascenca(tipo: TipoMobilia): DadosDoMovelDeImagem['luz'] {
+  return ehMovelDasSalas(tipo) ? MOVEIS_DAS_SALAS[tipo].luz : undefined
 }
 
 /**

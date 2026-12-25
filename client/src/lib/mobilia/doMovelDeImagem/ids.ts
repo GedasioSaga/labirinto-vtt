@@ -66,6 +66,13 @@ export const IDS_DA_OFICINA = [
 ] as const
 export type IdDaOficina = (typeof IDS_DA_OFICINA)[number]
 
+export const IDS_DA_MARINHA = [
+  'torreDeComunicacoes', 'torrePequenaDeSinal', 'mastroDeAntena', 'casaDeRadio', 'posteDeFio',
+  'carretelDeCabo', 'caixaDeJuncao', 'painelComunicador', 'mesaDeComunicacoes', 'painelDeBotoes',
+  'mapaComLuzes', 'lanternaDeSinais', 'altoFalanteNoPoste', 'boiaDeSinal',
+] as const
+export type IdDaMarinha = (typeof IDS_DA_MARINHA)[number]
+
 /** Os ids das 8 salas, na ordem das salas e dos lotes. */
-export const IDS_DOS_MOVEIS_DAS_SALAS = [...IDS_DA_TAVERNA, ...IDS_DA_SALA_DE_ESTAR, ...IDS_DO_QUARTO, ...IDS_DA_COZINHA, ...IDS_DO_BANHEIRO, ...IDS_DA_LOJA, ...IDS_DA_ADEGA, ...IDS_DA_OFICINA] as const
+export const IDS_DOS_MOVEIS_DAS_SALAS = [...IDS_DA_TAVERNA, ...IDS_DA_SALA_DE_ESTAR, ...IDS_DO_QUARTO, ...IDS_DA_COZINHA, ...IDS_DO_BANHEIRO, ...IDS_DA_LOJA, ...IDS_DA_ADEGA, ...IDS_DA_OFICINA, ...IDS_DA_MARINHA] as const
 export type IdDeMovelDasSalas = (typeof IDS_DOS_MOVEIS_DAS_SALAS)[number]

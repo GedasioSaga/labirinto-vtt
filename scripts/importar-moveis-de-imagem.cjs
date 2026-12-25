@@ -5,6 +5,8 @@
 //   - `client/src/lib/mobilia/doMovelDeImagem/ids.ts` (os ids, sem import: `tipos.ts` os lê);
 //   - `client/src/lib/mobilia/doMovelDeImagem/<sala>.ts` (os dados de cada sala) e `todos.ts` (as 8 juntas);
 //   - os PNG em `client/src/texturas/moveisDeImagem/imagens/<id>.png`;
+//   - a PINTURA de quem tem cor à escolha (a Marinha, 25/12/2026), em `client/src/texturas/moveisDeImagem/pintura/`: a
+//     máscara (`<id>.mascara.png`) e as outras versões (`<id>.<versao>.png`);
 //   - a parte gerada de `client/src/texturas/moveisDeImagem/imagens/CREDITOS.md` (depois do marcador).
 // A taverna, lote 1, já entrou à mão (3c4d48d19) e não é tocada. Os da lista FORA da curadoria não entram.
 //
@@ -20,6 +22,7 @@ const { SALAS, FORA, JA_ENCAIXADOS } = require('./importar-moveis-de-imagem.cura
 const RAIZ = path.resolve(__dirname, '..')
 const PASTA_DOS_DADOS = path.join(RAIZ, 'client/src/lib/mobilia/doMovelDeImagem')
 const PASTA_DAS_IMAGENS = path.join(RAIZ, 'client/src/texturas/moveisDeImagem/imagens')
+const PASTA_DA_PINTURA = path.join(RAIZ, 'client/src/texturas/moveisDeImagem/pintura')
 const CREDITOS = path.join(PASTA_DAS_IMAGENS, 'CREDITOS.md')
 const TIPOS = path.join(RAIZ, 'client/src/lib/mobilia/tipos.ts')
 const MARCADOR = '<!-- GERADO por scripts/importar-moveis-de-imagem.cjs: daqui para baixo, não edite à mão -->'
@@ -46,6 +49,7 @@ const NOMES = {
   loja: { titulo: 'Loja', de: 'da', codigo: 'Loja' },
   adega: { titulo: 'Adega', de: 'da', codigo: 'Adega' },
   oficina: { titulo: 'Oficina', de: 'da', codigo: 'Oficina' },
+  marinha: { titulo: 'Marinha', de: 'da', codigo: 'Marinha' },
 }
 
 function argumento(nome) {
@@ -59,6 +63,8 @@ const SO_CONFERIR = process.argv.includes('--conferir')
 const camel = (nome) => nome.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())
 const aspas = (texto) => `'${String(texto).split('\\').join('\\\\').split("'").join("\\'")}'`
 const maiusculas = (codigo) => codigo.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase()
+/** Um valor simples do `.json` (número, texto, objeto) escrito em TypeScript. */
+const emTs = (v) => (typeof v === 'string' ? aspas(v) : typeof v === 'object' ? `{ ${Object.entries(v).map(([k, x]) => `${k}: ${emTs(x)}`).join(', ')} }` : String(v))
 const lista = (itens) => `[${itens.map(aspas).join(', ')}]`
 
 /** "um banco" / "uma cômoda"; a sigla do começo (TV) fica como está. */
@@ -104,11 +110,14 @@ function montar() {
     for (const lote of ['lote1', 'lote2']) {
       const pasta = `${sala.pasta}-${lote}`
       const dir = path.join(ESTUDIO, pasta)
+      // A sala de um lote só (a Marinha) não tem a segunda pasta.
+      if (sala[lote] === undefined && !fs.existsSync(dir)) continue
       if (!fs.existsSync(dir)) erro(`falta a pasta do estúdio ${dir}`)
       const itens = sala[lote] ?? []
       const arquivos = fs.readdirSync(dir)
       const jsons = arquivos.filter((a) => a.endsWith('.json'))
-      for (const png of arquivos.filter((a) => a.endsWith('.png'))) if (!jsons.includes(png.replace(/\.png$/, '.json'))) ignorados.push(`${pasta}/${png}`)
+      // Nome com ponto no meio (`x.mascara.png`, `x.aberta.png`) é parte de outra peça, não peça solta.
+      for (const png of arquivos.filter((a) => /^[^.]+\.png$/.test(a))) if (!jsons.includes(png.replace(/\.png$/, '.json'))) ignorados.push(`${pasta}/${png}`)
       for (const j of jsons) {
         const nome = JSON.parse(fs.readFileSync(path.join(dir, j), 'utf8')).nome
         if (itens.some((i) => i.e === nome)) continue
@@ -133,9 +142,21 @@ function montar() {
         const ew = (lw + 2 * MARGEM_EM_CASAS) * PX_POR_CASA
         const eh = (lh + 2 * MARGEM_EM_CASAS) * PX_POR_CASA
         if (Math.abs(cab.w - ew) > FOLGA_PX || Math.abs(cab.h - eh) > FOLGA_PX) erro(`${pasta}/${json.arquivo}: ${cab.w}x${cab.h} px, esperado ${ew}x${eh}`)
+        const pintura = []
+        if (json.pinta === true) {
+          for (const v of [null, ...(json.versoes ?? []).slice(1).map((versao) => versao.id)]) {
+            const base = v === null ? json.nome : `${json.nome}.${v}`
+            for (const sufixo of v === null ? ['.mascara'] : ['', '.mascara']) {
+              const de = path.join(dir, `${base}${sufixo}.png`)
+              const c = cabecalhoDoPng(de)
+              if (c.w !== cab.w || c.h !== cab.h) erro(`${de}: a máscara e a versão têm o tamanho da imagem`)
+              pintura.push({ de, para: `${id}${v === null ? '' : `.${v}`}${sufixo}.png` })
+            }
+          }
+        }
         const encosta = ladoQueEncosta(json.encostaNaParede)
         const onde = item.uso?.papel === 'mesa' ? 'mesa' : encosta !== null ? 'parede' : 'chao'
-        moveis.push({ id, item, json, png, lote: pasta, encosta, onde, artigo: artigoDe(item) })
+        moveis.push({ id, item, json, png, pintura, lote: pasta, encosta, onde, artigo: artigoDe(item) })
       }
     }
     salas.push({ chave, ...NOMES[chave], pasta: sala.pasta, moveis })
@@ -159,6 +180,10 @@ function textoDoMovel(m) {
     const lugares = u.lugares === undefined ? '' : `, lugares: ${u.lugares}`
     linhas.push(`    uso: { papel: ${aspas(u.papel)}, frente: ${lista(u.frente)}${lugares} },`)
   }
+  if (json.pinta === true) linhas.push('    pinta: true,')
+  if (json.alturaDaSombra !== undefined) linhas.push(`    alturaDaSombra: ${json.alturaDaSombra},`)
+  if (json.versoes !== undefined) linhas.push(`    versoes: [${json.versoes.map((v) => `{ id: ${aspas(v.id)}, nome: ${aspas(v.nome)} }`).join(', ')}],`)
+  if (json.luz !== undefined) linhas.push(`    luz: ${emTs(json.luz)},`)
   linhas.push('  },')
   return linhas.join('\n')
 }
@@ -270,6 +295,8 @@ function textoDosCreditos(salas, ignorados, fora) {
     'sala de estar, do quarto, da cozinha, do banheiro, da loja, da adega e da oficina o dono NÃO viu: entraram APROVADOS POR',
     'DELEGAÇÃO dele ("o que falta para eu decidir faça o recomendado"). A taverna, lote 1, é a seção de cima.',
     '',
+    'A Marinha entrou em 25/12/2026, a pedido do dono (a torre, os fios e os painéis comunicadores), ainda sem a revisão dele.',
+    '',
     'Autoria e licença: desenhos feitos para este projeto no estúdio, por código, sem imagem de terceiros copiada (a mesma',
     'regra da taverna, lote 1). As referências que cada lote OLHOU estão abaixo, como o README do estúdio as lista; nenhuma',
     'imagem de referência, folha de prova ou recorte de comparação veio para o repo: só os PNG exportados.',
@@ -307,7 +334,14 @@ function main() {
   for (const s of salas) escrever(path.join(PASTA_DOS_DADOS, `${s.chave}.ts`), arquivoDaSala(s))
   escrever(path.join(PASTA_DOS_DADOS, 'ids.ts'), arquivoDosIds(salas))
   escrever(path.join(PASTA_DOS_DADOS, 'todos.ts'), arquivoDeTodos(salas))
-  for (const s of salas) for (const m of s.moveis) if (!SO_CONFERIR) fs.copyFileSync(m.png, path.join(PASTA_DAS_IMAGENS, `${m.id}.png`))
+  if (!SO_CONFERIR) fs.mkdirSync(PASTA_DA_PINTURA, { recursive: true })
+  for (const s of salas) {
+    for (const m of s.moveis) {
+      if (SO_CONFERIR) continue
+      fs.copyFileSync(m.png, path.join(PASTA_DAS_IMAGENS, `${m.id}.png`))
+      for (const { de, para } of m.pintura) fs.copyFileSync(de, path.join(PASTA_DA_PINTURA, para))
+    }
+  }
   const antes = fs.readFileSync(CREDITOS, 'utf8').replace(/\r\n/g, '\n')
   const i = antes.indexOf(MARCADOR)
   const cabeca = (i < 0 ? antes : antes.slice(0, i)).replace(/\s*$/, '\n\n')

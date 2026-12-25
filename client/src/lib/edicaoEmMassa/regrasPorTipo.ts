@@ -11,6 +11,7 @@ import { camadaTravadaDoItem } from '../camadas/trava'
 import { comMudancaDoCarimbo } from '../carimbos'
 import { isLocked } from '../itemTransform'
 import { comAparenciaDoMovel, mesmaAparenciaDoMovel, normalizarCorDoMovel } from '../mobilia'
+import { aceitaPintura, camposDaPintura, type PinturaDoObjeto } from '../mobilia/pinturaDoObjeto'
 import { PIN_ESCALA_MAX, PIN_ESCALA_MIN, corDoPinoParaGravar, escalaDoPino, escalaDoPinoParaGravar, normalizarCorDoPino } from '../pins'
 import { unidadeDoRelevo } from '../relevo'
 import type { EntidadePorTipo } from '../tiposDoEditor'
@@ -29,6 +30,8 @@ export interface RegraDaCor<T> {
 
 export interface RegraDoTipo<T> {
   readonly cor?: RegraDaCor<T>
+  /** As duas tintas de quem tem cor à escolha; quem não tem volta o MESMO item. */
+  readonly pintura?: (item: T, pintura: PinturaDoObjeto) => T
   readonly tamanho?: { readonly aceita: (item: T) => boolean; readonly com: (item: T, fator: number, map: MapData) => T }
   /** Ausente = o tipo não tem cadeado (a zona, a água, o barranco e o abismo). */
   readonly cadeado?: { readonly travado: (item: T) => boolean; readonly com: (item: T, travado: boolean) => T }
@@ -82,6 +85,11 @@ export const REGRAS_POR_TIPO: { readonly [K in SelectionKind]: RegraDoTipo<Entid
         const pintado = comAparenciaDoMovel(prop, { cor })
         return mesmaAparenciaDoMovel(prop, pintado) ? prop : pintado
       },
+    },
+    pintura: (prop, pintura) => {
+      if (!aceitaPintura(prop.mobilia)) return prop
+      const pintado = comAparenciaDoMovel(prop, camposDaPintura(pintura))
+      return mesmaAparenciaDoMovel(prop, pintado) ? prop : pintado
     },
     tamanho: {
       aceita: sempre,

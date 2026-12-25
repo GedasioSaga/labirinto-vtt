@@ -1,0 +1,152 @@
+/*
+ * GERADO por `scripts/importar-moveis-de-imagem.cjs`: não edite à mão (mude a curadoria,
+ * `scripts/importar-moveis-de-imagem.curadoria.cjs`, e rode o script). Os móveis de imagem da marinha (o estúdio em `~/jogos/texturas-labirinto/exportado/marinha-lote1` e `-lote2`): a pegada, a imagem e o lado que encosta vêm do `.json` do estúdio; o nome, o grupo, a época, as palavras e o uso, da curadoria.
+ */
+import type { DadosDoMovelDeImagem } from './forma'
+import type { IdDaMarinha } from './ids'
+
+export const MOVEIS_DA_MARINHA: Readonly<Record<IdDaMarinha, DadosDoMovelDeImagem>> = {
+  torreDeComunicacoes: {
+    rotulo: 'Torre de comunicações', artigo: 'uma torre de comunicações', tamanho: { largura: 3, altura: 3 }, redonda: false,
+    arquivo: 'torreDeComunicacoes.png', casasDaImagem: { largura: 3, altura: 3 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'torreDeRadio', lote: 'marinha-lote1', estudio: 'torreDeComunicacoes',
+    palavras: ['torre', 'antena', 'rádio', 'comunicação', 'treliça', 'sinal', 'quartel', 'base naval'],
+    pinta: true,
+    alturaDaSombra: 4,
+    luz: { cor: '#ff4a3a', alcance: 3, forca: 0.7, ritmo: { tipo: 'pulsa', minimo: 12, velocidade: 'lenta' } },
+  },
+  torrePequenaDeSinal: {
+    rotulo: 'Torre de sinal pequena', artigo: 'uma torre de sinal pequena', tamanho: { largura: 2, altura: 2 }, redonda: false,
+    arquivo: 'torrePequenaDeSinal.png', casasDaImagem: { largura: 2, altura: 2 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'torreDeRadio', lote: 'marinha-lote1', estudio: 'torrePequenaDeSinal',
+    palavras: ['torre', 'antena', 'rádio', 'comunicação', 'treliça', 'repetidora'],
+    pinta: true,
+    alturaDaSombra: 3,
+    luz: { cor: '#ff4a3a', alcance: 2.5, forca: 0.6, ritmo: { tipo: 'pulsa', minimo: 12, velocidade: 'lenta' } },
+  },
+  mastroDeAntena: {
+    rotulo: 'Mastro de antena com cabos', artigo: 'um mastro de antena com cabos', tamanho: { largura: 1, altura: 1 }, redonda: false,
+    arquivo: 'mastroDeAntena.png', casasDaImagem: { largura: 3, altura: 3 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'torreDeRadio', lote: 'marinha-lote1', estudio: 'mastroDeAntena',
+    palavras: ['antena', 'mastro', 'cabo', 'estai', 'rádio', 'comunicação'],
+    pinta: true,
+    alturaDaSombra: 3.5,
+    luz: { cor: '#ff4a3a', alcance: 2, forca: 0.5, ritmo: { tipo: 'pulsa', minimo: 12, velocidade: 'lenta' } },
+  },
+  casaDeRadio: {
+    rotulo: 'Casa de rádio', artigo: 'uma casa de rádio', tamanho: { largura: 3, altura: 2 }, redonda: false,
+    arquivo: 'casaDeRadio.png', casasDaImagem: { largura: 3, altura: 2 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'guarita', lote: 'marinha-lote1', estudio: 'casaDeRadio',
+    palavras: ['casa', 'cabine', 'guarita', 'posto', 'estação', 'rádio', 'telhado', 'comunicação'],
+    pinta: true,
+    alturaDaSombra: 1.6,
+    versoes: [{ id: 'comTelhado', nome: 'Com telhado' }, { id: 'semTelhado', nome: 'Sem telhado' }],
+  },
+  posteDeFio: {
+    rotulo: 'Poste de fio', artigo: 'um poste de fio', tamanho: { largura: 1, altura: 1 }, redonda: false,
+    arquivo: 'posteDeFio.png', casasDaImagem: { largura: 1, altura: 1 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'posteDeLuzModerno', lote: 'marinha-lote1', estudio: 'posteDeFio',
+    palavras: ['poste', 'fio', 'telégrafo', 'telefone', 'isolador', 'cruzeta', 'rede elétrica'],
+    pinta: true,
+    alturaDaSombra: 2.5,
+  },
+  carretelDeCabo: {
+    rotulo: 'Carretel de cabo', artigo: 'um carretel de cabo', tamanho: { largura: 1, altura: 1 }, redonda: false,
+    arquivo: 'carretelDeCabo.png', casasDaImagem: { largura: 1, altura: 1 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'cordasEnroladas', lote: 'marinha-lote1', estudio: 'carretelDeCabo',
+    palavras: ['carretel', 'bobina', 'cabo', 'fio', 'rolo'],
+    pinta: true,
+    alturaDaSombra: 0.9,
+  },
+  caixaDeJuncao: {
+    rotulo: 'Caixa de junção', artigo: 'uma caixa de junção', tamanho: { largura: 1, altura: 1 }, redonda: false,
+    arquivo: 'caixaDeJuncao.png', casasDaImagem: { largura: 1, altura: 1 }, encosta: 'norte', onde: 'parede',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'quadroDeDisjuntores', lote: 'marinha-lote1', estudio: 'caixaDeJuncao',
+    palavras: ['caixa', 'junção', 'fio', 'eletricidade', 'força', 'ligação', 'derivação'],
+    pinta: true,
+    alturaDaSombra: 0.6,
+    versoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'aberta', nome: 'Aberta' }],
+  },
+  painelComunicador: {
+    rotulo: 'Painel comunicador', artigo: 'um painel comunicador', tamanho: { largura: 3, altura: 1 }, redonda: false,
+    arquivo: 'painelComunicador.png', casasDaImagem: { largura: 3, altura: 1 }, encosta: 'norte', onde: 'parede',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'quadroDeDisjuntores', lote: 'marinha-lote1', estudio: 'painelComunicador',
+    palavras: ['painel', 'comunicador', 'console', 'mostrador', 'chave', 'botão', 'luz', 'controle', 'rádio'],
+    pinta: true,
+    alturaDaSombra: 0.9,
+    luz: { cor: '#ffbe55', alcance: 1.5, forca: 0.35, ritmo: { tipo: 'falha', minimo: 60, velocidade: 'lenta' } },
+  },
+  mesaDeComunicacoes: {
+    rotulo: 'Mesa de comunicações', artigo: 'uma mesa de comunicações', tamanho: { largura: 2, altura: 1 }, redonda: false,
+    arquivo: 'mesaDeComunicacoes.png', casasDaImagem: { largura: 2, altura: 1 }, encosta: 'norte', onde: 'mesa',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'radioDeCampanha', lote: 'marinha-lote1', estudio: 'mesaDeComunicacoes',
+    palavras: ['mesa', 'rádio', 'telégrafo', 'código morse', 'fone', 'operador', 'cadeira'],
+    uso: { papel: 'mesa', frente: ['sul'], lugares: 1 },
+    pinta: true,
+    alturaDaSombra: 0.8,
+  },
+  painelDeBotoes: {
+    rotulo: 'Painel de botões', artigo: 'um painel de botões', tamanho: { largura: 1, altura: 1 }, redonda: false,
+    arquivo: 'painelDeBotoes.png', casasDaImagem: { largura: 1, altura: 1 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'painelDeAlavancas', lote: 'marinha-lote1', estudio: 'painelDeBotoes',
+    palavras: ['painel', 'botão', 'console', 'comando', 'controle', 'chave'],
+    pinta: true,
+    alturaDaSombra: 0.7,
+  },
+  mapaComLuzes: {
+    rotulo: 'Mapa de parede com luzes', artigo: 'um mapa de parede com luzes', tamanho: { largura: 2, altura: 1 }, redonda: false,
+    arquivo: 'mapaComLuzes.png', casasDaImagem: { largura: 2, altura: 1 }, encosta: 'norte', onde: 'parede',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'mesaDeNavegacao', lote: 'marinha-lote1', estudio: 'mapaComLuzes',
+    palavras: ['mapa', 'carta náutica', 'luz', 'rota', 'parede', 'quadro'],
+    pinta: true,
+    alturaDaSombra: 0.8,
+    luz: { cor: '#ffbe55', alcance: 1.5, forca: 0.3, ritmo: { tipo: 'pulsa', minimo: 50, velocidade: 'lenta' } },
+  },
+  lanternaDeSinais: {
+    rotulo: 'Lanterna de sinais', artigo: 'uma lanterna de sinais', tamanho: { largura: 1, altura: 1 }, redonda: false,
+    arquivo: 'lanternaDeSinais.png', casasDaImagem: { largura: 1, altura: 1 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'holofote', lote: 'marinha-lote1', estudio: 'lanternaDeSinais',
+    palavras: ['lanterna', 'sinal', 'luz', 'código morse', 'veneziana', 'holofote', 'farolete'],
+    pinta: true,
+    alturaDaSombra: 1.1,
+    luz: { cor: '#ffeab0', alcance: 4, forca: 0.9, ritmo: { tipo: 'falha', minimo: 5 } },
+  },
+  altoFalanteNoPoste: {
+    rotulo: 'Alto-falante no poste', artigo: 'um alto-falante no poste', tamanho: { largura: 1, altura: 1 }, redonda: false,
+    arquivo: 'altoFalanteNoPoste.png', casasDaImagem: { largura: 1, altura: 1 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'posteDeLuzModerno', lote: 'marinha-lote1', estudio: 'altoFalanteNoPoste',
+    palavras: ['alto-falante', 'corneta', 'sirene', 'aviso', 'som', 'megafone', 'poste'],
+    pinta: true,
+    alturaDaSombra: 2.2,
+  },
+  boiaDeSinal: {
+    rotulo: 'Boia de sinal', artigo: 'uma boia de sinal', tamanho: { largura: 1, altura: 1 }, redonda: true,
+    arquivo: 'boiaDeSinal.png', casasDaImagem: { largura: 1, altura: 1 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'farol', lote: 'marinha-lote1', estudio: 'boiaDeSinal',
+    palavras: ['boia', 'água', 'mar', 'luz', 'sinal', 'canal', 'porto'],
+    pinta: true,
+    alturaDaSombra: 1,
+    luz: { cor: '#ffbe55', alcance: 3, forca: 0.8, ritmo: { tipo: 'pulsa', minimo: 5 } },
+  },
+}
+
+/** Um valor por móvel da marinha, com a chave exata de cada um (sem cast). */
+export function porMovelDaMarinha<T>(valor: (m: DadosDoMovelDeImagem) => T): Readonly<Record<IdDaMarinha, T>> {
+  const m = MOVEIS_DA_MARINHA
+  return {
+    torreDeComunicacoes: valor(m.torreDeComunicacoes),
+    torrePequenaDeSinal: valor(m.torrePequenaDeSinal),
+    mastroDeAntena: valor(m.mastroDeAntena),
+    casaDeRadio: valor(m.casaDeRadio),
+    posteDeFio: valor(m.posteDeFio),
+    carretelDeCabo: valor(m.carretelDeCabo),
+    caixaDeJuncao: valor(m.caixaDeJuncao),
+    painelComunicador: valor(m.painelComunicador),
+    mesaDeComunicacoes: valor(m.mesaDeComunicacoes),
+    painelDeBotoes: valor(m.painelDeBotoes),
+    mapaComLuzes: valor(m.mapaComLuzes),
+    lanternaDeSinais: valor(m.lanternaDeSinais),
+    altoFalanteNoPoste: valor(m.altoFalanteNoPoste),
+    boiaDeSinal: valor(m.boiaDeSinal),
+  }
+}

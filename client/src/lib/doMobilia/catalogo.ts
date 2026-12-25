@@ -19,6 +19,7 @@ import { normalizarFormaDaPonte } from '../mobilia/ponte'
 import { normalizarFormaDaCova } from '../mobilia/cova'
 import { normalizarNeveDaMontanha } from '../mobilia/montanha'
 import { normalizarFormaDaPintura } from '../mobilia/pintura'
+import { luzDeNascenca } from '../mobilia/moveisDeImagem'
 
 /*
  * CATÁLOGO DA MOBÍLIA (saiu de `lib/mobilia.ts` na Fase 3 da arrumação): o
@@ -576,6 +577,7 @@ export function pontosDaElipse(largura: number, altura: number, lados = LADOS_DA
 
 /** O móvel pronto para `addProp`: objeto sem imagem, com o tipo, centrado em `centro`. */
 export function criarMovel(tipo: TipoMobilia, centro: { x: number; y: number }, grade: number, id: string): Prop {
+  const luz = luzDeNascenca(tipo)
   return {
     id,
     src: '',
@@ -585,6 +587,8 @@ export function criarMovel(tipo: TipoMobilia, centro: { x: number; y: number }, 
     linkedMapPath: null,
     mobilia: tipo,
     ...(nasceSoltoPorEscolha(tipo) ? { barraPassagem: false } : {}),
+    // A torre, a boia e a lanterna já nascem com a luz delas; na ficha o mestre muda ou apaga.
+    ...(luz === undefined ? {} : { brilho: luz }),
     // A COMPORTA nova já corta a água (14/12/2026, `lib/agua/comporta.ts`), mas nasce ABERTA: posta num rio, não seca
     // nada até o mestre fechar. A de antes, sem o campo, não corta até ser aberta ou fechada pelo menu ou pela ficha.
     ...(tipo === 'comporta' ? { cortaAgua: { ...CORTE_PADRAO }, mobiliaVersao: 'aberta' } : {}),

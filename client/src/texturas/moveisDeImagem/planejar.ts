@@ -1,4 +1,4 @@
-import type { TipoDeImagem } from '../../lib/mobilia/moveisDeImagem'
+import { alturaDaSombraDoTipo, type TipoDeImagem } from '../../lib/mobilia/moveisDeImagem'
 import { FICHAS_DAS_PECAS_NOVAS } from '../../lib/mobilia/pecasNovas'
 import type { ImagemDoPacote } from '../desenhado/movel'
 import { folgaDaSombra, sombraEmCasas, type PlanoDaPlanta, type SombraDaPlanta } from '../desenhado/trecho'
@@ -20,7 +20,8 @@ export const PX_POR_CASA_DO_ESTUDIO = 128
 
 /**
  * A sombra longa que o estúdio deixa para o app (a de contato já vem na imagem): a do vaso do Desenhado, na
- * direção da luz de cima à esquerda, medida em casas (o tamanho da sombra não cresce com o móvel).
+ * direção da luz de cima à esquerda, medida em casas (o tamanho da sombra não cresce com o móvel). O que é alto e diz a
+ * altura (a torre da Marinha) a joga mais longe.
  */
 const SOMBRA_DO_APP: SombraDaPlanta = { jeito: 'deslocada', direcao: [7, 11], deslocamento: 0.08, borrao: 0.03 }
 
@@ -39,7 +40,7 @@ export function planejarMovelDeImagem(img: ImagemDoPacote, tipo: TipoDeImagem, p
   const ky = (pxPorCasa / PX_POR_CASA_DO_ESTUDIO) * (pedido.casasH / partida.altura)
   // O meio da imagem no meio do móvel (a origem da camada).
   const mapa: readonly [number, number, number, number, number, number] = [kx, 0, 0, ky, (-img.w / 2) * kx, (-img.h / 2) * ky]
-  const sb = sombraEmCasas(SOMBRA_DO_APP, 1)
+  const sb = sombraEmCasas({ ...SOMBRA_DO_APP, deslocamento: SOMBRA_DO_APP.deslocamento * Math.max(1, alturaDaSombraDoTipo(tipo) ?? 1) }, 1)
   const folga = folgaDaSombra(sb, pxPorCasa) + 1
   const x0 = Math.floor(mapa[4] - folga)
   const y0 = Math.floor(mapa[5] - folga)

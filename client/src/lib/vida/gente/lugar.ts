@@ -57,6 +57,7 @@ const LUGAR_DO_GRUPO: Readonly<Record<Exclude<IdDoGrupoDeObjeto, 'outros'>, Luga
   baseMilitar: 'militar',
   marEPiratas: 'porto',
   tesouro: 'castelo',
+  marinha: 'porto',
   destrocosESucata: 'oficina',
   // Mistério.
   temploEMasmorra: 'templo',

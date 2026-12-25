@@ -231,6 +231,27 @@ const SALAS = {
       { e: 'tearGrande', rotulo: 'Tear grande', grupo: 'fazenda', epoca: 'medieval', glifo: 'tearDePedal', palavras: ['tear', 'tecelão', 'pano', 'tecido', 'urdidura'] },
     ],
   },
+  // A MARINHA (25/12/2026, `docs/planos/objetos-da-marinha-2026-12-25.md`): um lote só, com a cor à escolha (`pinta` no
+  // `.json` do estúdio, que também diz a altura da sombra, as versões e a luz de nascença).
+  marinha: {
+    pasta: 'marinha',
+    lote1: [
+      { e: 'torreDeComunicacoes', rotulo: 'Torre de comunicações', f: true, grupo: 'marinha', epoca: 'moderno', glifo: 'torreDeRadio', palavras: ['torre', 'antena', 'rádio', 'comunicação', 'treliça', 'sinal', 'quartel', 'base naval'] },
+      { e: 'torrePequenaDeSinal', rotulo: 'Torre de sinal pequena', f: true, grupo: 'marinha', epoca: 'moderno', glifo: 'torreDeRadio', palavras: ['torre', 'antena', 'rádio', 'comunicação', 'treliça', 'repetidora'] },
+      { e: 'mastroDeAntena', rotulo: 'Mastro de antena com cabos', grupo: 'marinha', epoca: 'moderno', glifo: 'torreDeRadio', palavras: ['antena', 'mastro', 'cabo', 'estai', 'rádio', 'comunicação'] },
+      { e: 'casaDeRadio', rotulo: 'Casa de rádio', f: true, grupo: 'marinha', epoca: 'moderno', glifo: 'guarita', palavras: ['casa', 'cabine', 'guarita', 'posto', 'estação', 'rádio', 'telhado', 'comunicação'] },
+      { e: 'posteDeFio', rotulo: 'Poste de fio', grupo: 'marinha', epoca: 'moderno', glifo: 'posteDeLuzModerno', palavras: ['poste', 'fio', 'telégrafo', 'telefone', 'isolador', 'cruzeta', 'rede elétrica'] },
+      { e: 'carretelDeCabo', rotulo: 'Carretel de cabo', grupo: 'marinha', epoca: 'moderno', glifo: 'cordasEnroladas', palavras: ['carretel', 'bobina', 'cabo', 'fio', 'rolo'] },
+      { e: 'caixaDeJuncao', rotulo: 'Caixa de junção', f: true, grupo: 'marinha', epoca: 'moderno', glifo: 'quadroDeDisjuntores', palavras: ['caixa', 'junção', 'fio', 'eletricidade', 'força', 'ligação', 'derivação'] },
+      { e: 'painelComunicador', rotulo: 'Painel comunicador', grupo: 'marinha', epoca: 'moderno', glifo: 'quadroDeDisjuntores', palavras: ['painel', 'comunicador', 'console', 'mostrador', 'chave', 'botão', 'luz', 'controle', 'rádio'] },
+      { e: 'mesaDeComunicacoes', rotulo: 'Mesa de comunicações', f: true, grupo: 'marinha', epoca: 'moderno', glifo: 'radioDeCampanha', palavras: ['mesa', 'rádio', 'telégrafo', 'código morse', 'fone', 'operador', 'cadeira'], uso: { papel: 'mesa', frente: ['sul'], lugares: 1 } },
+      { e: 'painelDeBotoes', rotulo: 'Painel de botões', grupo: 'marinha', epoca: 'moderno', glifo: 'painelDeAlavancas', palavras: ['painel', 'botão', 'console', 'comando', 'controle', 'chave'] },
+      { e: 'mapaComLuzes', rotulo: 'Mapa de parede com luzes', grupo: 'marinha', epoca: 'moderno', glifo: 'mesaDeNavegacao', palavras: ['mapa', 'carta náutica', 'luz', 'rota', 'parede', 'quadro'] },
+      { e: 'lanternaDeSinais', rotulo: 'Lanterna de sinais', f: true, grupo: 'marinha', epoca: 'moderno', glifo: 'holofote', palavras: ['lanterna', 'sinal', 'luz', 'código morse', 'veneziana', 'holofote', 'farolete'] },
+      { e: 'altoFalanteNoPoste', rotulo: 'Alto-falante no poste', grupo: 'marinha', epoca: 'moderno', glifo: 'posteDeLuzModerno', palavras: ['alto-falante', 'corneta', 'sirene', 'aviso', 'som', 'megafone', 'poste'] },
+      { e: 'boiaDeSinal', rotulo: 'Boia de sinal', f: true, grupo: 'marinha', epoca: 'moderno', glifo: 'farol', redonda: true, palavras: ['boia', 'água', 'mar', 'luz', 'sinal', 'canal', 'porto'] },
+    ],
+  },
 }
 
 module.exports = { SALAS, FORA, JA_ENCAIXADOS }

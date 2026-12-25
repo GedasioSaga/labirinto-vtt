@@ -4,6 +4,8 @@ import type { MovelDeImagem } from '../moveisDeImagem'
 import type { FichaDaPecaNova } from '../pecasNovas'
 import type { TipoMobilia } from '../tipos'
 import type { UsoDoObjeto } from '../usoDoObjeto'
+import type { VersoesDoMovel } from '../versoes'
+import type { BrilhoDoObjeto } from '../../../types/mapa/objetos'
 
 /**
  * OS DADOS DE UM MÓVEL DE IMAGEM DAS 8 SALAS (20/12/2026): tudo o que o catálogo precisa dele, num lugar só. Os
@@ -25,4 +27,14 @@ export interface DadosDoMovelDeImagem extends FichaDaPecaNova, MovelDeImagem {
   /** A pasta do estúdio (`adega-lote1`...) e o `nome` do `.json` de lá. */
   readonly lote: string
   readonly estudio: string
+  /** Tem a COR À ESCOLHA (`../pinturaDoObjeto.ts`): a imagem é neutra e a máscara diz o que é corpo e o que é faixa. */
+  readonly pinta?: true
+  /** Quanto a peça sobe do chão, em casas (`regras/sombra/alturas.ts`). Ausente = uma casa. */
+  readonly alturaDaSombra?: number
+  /** É um FIO (`../fio.ts`): o mestre o traça, e o desenho sai da linha dele, não da imagem. */
+  readonly fio?: 'esticado' | 'chao'
+  /** As versões (`../versoes.ts`); as que não são a 1ª têm imagem própria em `texturas/moveisDeImagem/pintura/`. */
+  readonly versoes?: VersoesDoMovel['opcoes']
+  /** A luz com que o objeto nasce (`Prop.brilho`); o mestre a muda ou apaga na ficha. */
+  readonly luz?: BrilhoDoObjeto
 }

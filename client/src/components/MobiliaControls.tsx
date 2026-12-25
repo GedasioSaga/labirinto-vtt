@@ -63,6 +63,9 @@ import './MobiliaControls.css'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 import { FormaDoTapeteIcon } from './icons'
 import { MaterialDaPeca } from './MaterialDaPeca'
+import { PinturaDaPeca } from './PinturaDaPeca'
+import { camposDaPintura, pinturaEmVigor } from '../lib/mobilia/pinturaDoObjeto'
+import { lembrarCorDoObjeto } from '../stores/corLembrada'
 
 function hexDaCor(cor: number): string {
   return `#${cor.toString(16).padStart(6, '0')}`
@@ -719,6 +722,22 @@ export function MobiliaControls({
             Só com a chave de obra (sem ela a vista não desenha nada) e só onde a vista muda o desenho:
             no tapete e no desenho de linhas, controle sem efeito não entra. */}
         {meioTermoLigado() && aceitaTresQuartos(prop) && <VistaTresQuartosDoMovel prop={prop} />}
+      </section>
+    )
+  }
+
+  // COM COR À ESCOLHA (a Marinha, 25/12/2026): as duas tintas do objeto, e a escolha fica lembrada para o próximo.
+  const pintura = pinturaEmVigor(prop)
+  if (pintura !== null) {
+    return (
+      <section className="lb-section">
+        <PinturaDaPeca
+          pintura={pintura}
+          onEscolher={(nova) => {
+            lembrarCorDoObjeto(nova)
+            onAparenciaChange(prop.id, camposDaPintura(nova))
+          }}
+        />
       </section>
     )
   }

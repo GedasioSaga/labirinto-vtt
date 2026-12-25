@@ -3,6 +3,7 @@
  * vence; 0 = sem sombra. Pura. A tabela por tipo de móvel é do item 3; até lá, todo objeto tem uma casa.
  */
 import type { Carimbo, Prop, Token, Wall } from '../../types/map'
+import { alturaDaSombraDoTipo } from '../../lib/mobilia/moveisDeImagem'
 import { carimboDeCima } from '../carimbosDeCima'
 import { alturaDaFicha } from '../movimento/altura'
 
@@ -10,7 +11,7 @@ const ALTURA_COMUM = 1
 const ALTURA_DA_PAREDE = 1.8
 
 export function alturaDoObjeto(prop: Pick<Prop, 'mobilia' | 'alturaDaSombra'>): number {
-  return prop.alturaDaSombra ?? ALTURA_COMUM
+  return prop.alturaDaSombra ?? alturaDaSombraDoTipo(prop.mobilia) ?? ALTURA_COMUM
 }
 
 /** O visto de cima tem a altura na tabela dele, para o tamanho natural: a árvore encolhida pelo mestre encolhe inteira. */

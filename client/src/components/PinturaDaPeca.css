@@ -1,0 +1,15 @@
+/* A cor do objeto que pinta: a amostra mostra as duas tintas, o corpo em cima e a faixa embaixo. */
+.lb-pintura__amostras {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.lb-pintura .lb-pintura__amostra {
+  background-image: linear-gradient(var(--amostra) 62%, var(--faixa) 62%);
+}
+
+.lb-pintura__sua {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--lb-space-2);
+}

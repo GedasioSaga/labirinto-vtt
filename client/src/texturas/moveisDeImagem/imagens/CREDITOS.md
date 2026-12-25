@@ -86,6 +86,8 @@ Aprovação: o dono viu as 8 folhas do lote 2 e disse "gostei de tudo pode aplic
 sala de estar, do quarto, da cozinha, do banheiro, da loja, da adega e da oficina o dono NÃO viu: entraram APROVADOS POR
 DELEGAÇÃO dele ("o que falta para eu decidir faça o recomendado"). A taverna, lote 1, é a seção de cima.
 
+A Marinha entrou em 25/12/2026, a pedido do dono (a torre, os fios e os painéis comunicadores), ainda sem a revisão dele.
+
 Autoria e licença: desenhos feitos para este projeto no estúdio, por código, sem imagem de terceiros copiada (a mesma
 regra da taverna, lote 1). As referências que cada lote OLHOU estão abaixo, como o README do estúdio as lista; nenhuma
 imagem de referência, folha de prova ou recorte de comparação veio para o repo: só os PNG exportados.
@@ -839,3 +841,37 @@ Todas foram abertas com o Read antes do desenho e entram recortadas na `prova/of
 **O que a F11 mostra a mais:** o escaninho de barras de lá é um **pombal de madeira em grade funda**. O lote 1 desenhou o OF5 como suportes de ferro em degraus, sem ter visto a F11. É **PALPITE** de revisão do lote 1, não feito aqui.
 
 Nenhuma página nem imagem trouxe instrução para o agente. O desenho não tem pessoa nem nu, os pneus não têm letra nem marca, e o motor não tem marca.
+
+### Marinha, lote 1
+
+| Arquivo no app | Arquivo do estúdio | Nome no painel |
+|---|---|---|
+| `torreDeComunicacoes.png` | `torreDeComunicacoes.png` | Torre de comunicações |
+| `torrePequenaDeSinal.png` | `torrePequenaDeSinal.png` | Torre de sinal pequena |
+| `mastroDeAntena.png` | `mastroDeAntena.png` | Mastro de antena com cabos |
+| `casaDeRadio.png` | `casaDeRadio.png` | Casa de rádio |
+| `posteDeFio.png` | `posteDeFio.png` | Poste de fio |
+| `carretelDeCabo.png` | `carretelDeCabo.png` | Carretel de cabo |
+| `caixaDeJuncao.png` | `caixaDeJuncao.png` | Caixa de junção |
+| `painelComunicador.png` | `painelComunicador.png` | Painel comunicador |
+| `mesaDeComunicacoes.png` | `mesaDeComunicacoes.png` | Mesa de comunicações |
+| `painelDeBotoes.png` | `painelDeBotoes.png` | Painel de botões |
+| `mapaComLuzes.png` | `mapaComLuzes.png` | Mapa de parede com luzes |
+| `lanternaDeSinais.png` | `lanternaDeSinais.png` | Lanterna de sinais |
+| `altoFalanteNoPoste.png` | `altoFalanteNoPoste.png` | Alto-falante no poste |
+| `boiaDeSinal.png` | `boiaDeSinal.png` | Boia de sinal |
+
+Referências vistas pelo lote (do README de `marinha-lote1`):
+
+Só para olhar a forma e a proporção. Nenhuma imagem foi copiada, recortada nem usada como textura.
+
+- Lanterna de sinais (tambor, venezianas, alavanca, garfo): Wikimedia Commons, "US Navy 020623-N-5329L-007 Signalman 2nd Class ... USS Raven (MHC 61)", U.S. Navy, domínio público; "170619-N-PO203-050 (35482527691)", Office of Naval Research, CC BY 2.0.
+- Boia de sinal (corpo achatado, gaiola que afunila, sino, luz no alto): Wikimedia Commons, "NS-01156 - Bell Buoy (52213322526)" e "NS-01152 - Bell Buoy (52213340428)", Dennis G. Jarvis, CC BY-SA 2.0.
+- Mesa e painel comunicador (mostradores, chaves, fones, manipulador): Wikimedia Commons, "Telefunken ship radio room 1919", Rupert Stanley, domínio público; "Marconi spark transmitter on SS Minnetonka 1902", H. C. Marillier, domínio público.
+- Caixa de junção (bornes, fios, tampa de abrir): Wikimedia Commons, "Eldre utvendig koblingsskap for strøminntak", Fredrik Lindseth, CC BY-SA 4.0; "002 2012 03 08 Stromerzeugung und Transport", Friedrich Haag, CC BY-SA 4.0.
+- Carretel (rodas em pé, voltas do cabo, calços): Wikimedia Commons, "Construction site with large wooden cable drums ...", Profpcde, CC0.
+- Mapa com luzes (parede com rota e marcas): Wikimedia Commons, "No 11 Fighter Group's Operations Room, Uxbridge (1943)", Charles Cundall, domínio público. O mapa desenhado é inventado.
+- Casa de rádio: Wikimedia Commons, "Isfjord radio on Svalbard seen from west", CC BY-SA 2.5.
+- Torre e mastro: Wikipedia, "Lattice tower" e "Radio masts and towers" (texto CC BY-SA): torre em pé sozinha, pés que afunilam, faixas alternadas; mastro preso por estais com isoladores.
+- Poste de fio: tamanho da travessa e distância entre os pinos por descrição de linha aberta (travessa de 6 pés com pinos dos dois lados do poste), Wikipedia "Utility pole".
+- Alto-falante no poste: sem imagem consultada; forma comum de corneta.

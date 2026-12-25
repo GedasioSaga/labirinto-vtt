@@ -33,6 +33,11 @@ export const OBJETOS_QUE_MUDAM_O_MUNDO: readonly string[] = [
   'painelDeValvulas',
   'quadroDeDisjuntores',
   'rodaDeEmpurrar',
+  'painelComunicador',
+  'painelDeBotoes',
+  'mesaDeComunicacoes',
+  'mapaComLuzes',
+  'caixaDeJuncao',
 ]
 
 export function objetoMudaOMundo(mobilia: string | undefined): boolean {

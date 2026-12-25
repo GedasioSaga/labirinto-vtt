@@ -1,3 +1,4 @@
+import { corDoProximo } from './corLembrada'
 import { useMapStore } from './mapStore'
 import { avisarCamadaOculta, avisarCamadaTravada } from '../lib/avisoCamadaTravada'
 import { compileFloor } from '../lib/floorSdf'
@@ -57,7 +58,7 @@ export function porMovelNoPonto(
     avisarCamadaOculta(CAMADA_DO_MOVEL)
     return { kind: 'camada-oculta' }
   }
-  const movel = criarMovel(tipo, ponto, map.grid, novoId())
+  const movel: Prop = { ...criarMovel(tipo, ponto, map.grid, novoId()), ...corDoProximo(tipo) }
   const doPiso = mapaDoPiso(map, pisoAtivo)
   const sala = findContainingRoom(doPiso.regions, [ponto])
   // Fora de qualquer sala `sala` é null: o `?.` é o caso "sem giro", não um remendo.

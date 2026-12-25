@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { isEditableTarget } from '../../lib/keymap'
 import { cabeNoFiltro, type FiltroDeEpoca } from '../../lib/mobilia/epocaDoObjeto'
-import { GRUPOS_DE_OBJETO, acharObjetos, grupoDoObjeto, partesDoObjeto, type IdDoGrupoDeObjeto } from '../../lib/mobilia/gruposDoObjeto'
+import { GRUPOS_DE_OBJETO, acharObjetos, grupoDoObjeto, partesDaEscolha, partesDoObjeto, type IdDoGrupoDeObjeto } from '../../lib/mobilia/gruposDoObjeto'
 import { TIPOS_MOBILIA, type TipoMobilia } from '../../lib/mobilia/tipos'
 import { useMapStore } from '../../stores/mapStore'
 import { useObjetosUsados } from '../../stores/objetosUsados'
@@ -163,8 +163,8 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
   }
 
   const porId = new Map(opcoes.map((opcao) => [opcao.id, opcao]))
-  // Grupo sem nada na época some sozinho: `partesDoObjeto` só devolve grupo com peça.
-  const partes = partesDoObjeto(opcoes.filter((opcao) => cabe(opcao, filtro)).map((opcao) => opcao.id).filter(ehTipo))
+  // Grupo sem nada na época some sozinho: `partesDaEscolha` só devolve grupo com peça.
+  const partes = partesDaEscolha(opcoes.filter((opcao) => cabe(opcao, filtro)).map((opcao) => opcao.id).filter(ehTipo))
   const escolhida = marcada === null ? undefined : porId.get(marcada)
   const grupoDaEscolhida = marcada !== null && ehTipo(marcada) ? grupoDoObjeto(marcada) : null
   // O grupo do escolhido QUANDO A FICHA ABRIU: escolher outro objeto depois não

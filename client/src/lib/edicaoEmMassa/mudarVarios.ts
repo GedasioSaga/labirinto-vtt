@@ -18,10 +18,13 @@ import type { SelectionItem, SelectionSet } from '../selectionModel'
 import { TIPOS_DO_EDITOR, TODOS_OS_TIPOS, comCadaTipo, type EntidadePorTipo, type TipoDoEditor } from '../tiposDoEditor'
 import { materialDoMovel, materialEmComum, type MaterialDoMovel } from './materialDoMovel'
 import { REGRAS_POR_TIPO, type RegraDoTipo } from './regrasPorTipo'
+import { aceitaPintura, pinturaEmComum, type PinturaDoObjeto } from '../mobilia/pinturaDoObjeto'
 
 export type MudancaEmMassa =
   /** `null` = a cor de fábrica, só nos tipos em que ela é opcional. */
   | { readonly tipo: 'cor'; readonly cor: string | null }
+  /** As duas tintas, só nos objetos que pintam (`lib/mobilia/pinturaDoObjeto.ts`). */
+  | { readonly tipo: 'pintura'; readonly pintura: PinturaDoObjeto }
   /** 0,1 a 10, em volta do centro de cada item. */
   | { readonly tipo: 'tamanho'; readonly fator: number }
   | { readonly tipo: 'cadeado'; readonly travado: boolean }
@@ -55,6 +58,8 @@ export interface ResumoDosVarios {
   readonly material: MaterialDoMovel | null
   /** Algum móvel de material entre os que aceitam cor: a cor livre vira o material mais perto. */
   readonly temMaterial: boolean
+  /** Os objetos com cor à escolha (a Marinha) entre os escolhidos; `null` = nenhum. */
+  readonly pintura: { readonly agora: PinturaDoObjeto | 'misturada'; readonly quantos: number; readonly soltos: number } | null
 }
 
 function idsPorTipo(selecao: SelectionSet): ReadonlyMap<SelectionKind, ReadonlySet<string>> {
@@ -77,6 +82,15 @@ function cadaEscolhido(map: MapData, selecao: SelectionSet, ver: <K extends Sele
   for (const [tipo, ids] of idsPorTipo(selecao)) verTipo(tipo, ids)
 }
 
+/** A cor à escolha dos objetos selecionados que a têm; com algum destravado, vale a dos destravados. */
+function pinturaDosVarios(map: MapData, selecao: SelectionSet): ResumoDosVarios['pintura'] {
+  const ids = new Set(selecao.filter((s) => s.kind === 'prop').map((s) => s.id))
+  const queDaoCor = map.props.filter((prop) => ids.has(prop.id) && aceitaPintura(prop.mobilia))
+  const soltos = queDaoCor.filter((prop) => prop.locked !== true)
+  const agora = pinturaEmComum(soltos.length > 0 ? soltos : queDaoCor)
+  return agora === null ? null : { agora, quantos: queDaoCor.length, soltos: soltos.length }
+}
+
 /** O item com a mudança, ou o MESMO item quando o tipo não a aceita, o cadeado o segura ou nada mudou. */
 function comAMudanca<T>(map: MapData, item: T, regra: RegraDoTipo<T>, mudanca: MudancaEmMassa): T {
   if (map.lockedLayers.length > 0 && regra.camadaQueSegura(map, item) !== null) return item
@@ -86,6 +100,7 @@ function comAMudanca<T>(map: MapData, item: T, regra: RegraDoTipo<T>, mudanca: M
     const { cor } = regra
     return cor === undefined || !cor.aceita(item) || (mudanca.cor === null && !cor.temFabrica) ? item : cor.com(item, mudanca.cor)
   }
+  if (mudanca.tipo === 'pintura') return regra.pintura?.(item, mudanca.pintura) ?? item
   if (!Number.isFinite(mudanca.fator)) return item
   const fator = Math.min(FATOR_MAX, Math.max(FATOR_MIN, mudanca.fator))
   return regra.tamanho?.aceita(item) === true ? regra.tamanho.com(item, fator, map) : item
@@ -285,5 +300,6 @@ export function resumoDosVarios(map: MapData, selecao: SelectionSet, fichasDeJog
     cadeado: travados === 0 ? 'nenhum' : travados === comCadeado ? 'todos' : 'misturado',
     material,
     temMaterial: material !== null || moveis.some((movel) => materialDoMovel(movel) !== null),
+    pintura: pinturaDosVarios(map, selecao),
   }
 }

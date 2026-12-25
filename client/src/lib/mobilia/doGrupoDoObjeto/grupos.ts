@@ -58,6 +58,9 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'cercoEDefesa', titulo: 'Cerco e defesa' },
   { id: 'baseMilitar', titulo: 'Base militar' },
   { id: 'marEPiratas', titulo: 'Mar e piratas' },
+  // Entrou em 25/12/2026 (pedido do dono): a base da Marinha, com as peças do mar que moram em outros grupos aparecendo
+  // também aqui (`TAMBEM_NO_GRUPO`, em `grupoPorTipo.ts`).
+  { id: 'marinha', titulo: 'Marinha' },
   { id: 'tesouro', titulo: 'Tesouro' },
   { id: 'destrocosESucata', titulo: 'Destroços e sucata' },
   // Mistério.

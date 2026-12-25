@@ -72,14 +72,14 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
       // Os 133 móveis de imagem das 8 salas (20/12/2026) somam nas contas (a Loja e mercado nasce com os 26 da loja). O
       // Banheiro passa de 30 (36) e falta partir por lugar, como pede a regra da PARTE-3.
       // A arte nova (22/12/2026, item 16) soma 48 (26 do 1º lote e 22 do 2º), sem fazer nenhuma passar de 30; a mesa de
-      // alquimia (23/12/2026) soma 1 na Magia e alquimia.
+      // alquimia (23/12/2026) soma 1 na Magia e alquimia. A Marinha (25/12/2026) é grupo novo: aqui, só as peças dela.
       ['Mesas e assentos', 15], ['Sala', 30], ['Quarto', 25], ['Cozinha', 30], ['Banheiro', 36],
       ['Rua e calçada', 20], ['Veículos e transporte', 5], ['Jardim e quintal', 21], ['Esgoto e canal', 9], ['Loja e mercado', 26],
       // Taverna e festa: 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026).
       ['Feira e barraca', 12], ['Taverna e festa', 27], ['Lazer, jogo e esporte', 27], ['Armazenagem', 30],
       ['Escritório e delegacia', 7], ['Hospital e necrotério', 7], ['Perícia e laboratório', 3], ['Obra e canteiro', 4],
       ['Ferraria e mina', 30], ['Fábrica e usina', 25], ['Fazenda', 17], ['Porto e navio', 19],
-      ['Castelo', 18], ['Cerco e defesa', 21], ['Base militar', 16], ['Mar e piratas', 14], ['Tesouro', 9], ['Destroços e sucata', 17],
+      ['Castelo', 18], ['Cerco e defesa', 21], ['Base militar', 16], ['Mar e piratas', 14], ['Marinha', 14], ['Tesouro', 9], ['Destroços e sucata', 17],
       ['Templo e ruína', 19], ['Prisão e cela', 19], ['Masmorra e armadilha', 22], ['Sala de tortura', 17], ['Cemitério', 20], ['Magia e alquimia', 16],
     ])
     const ids: readonly string[] = GRUPOS_DE_OBJETO.map((grupo) => grupo.id)

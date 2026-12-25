@@ -584,6 +584,34 @@ export interface ParteDoObjeto {
   readonly tipos: readonly TipoMobilia[]
 }
 
+/**
+ * As peças que o mestre procura em mais de um lugar: aparecem TAMBÉM neste grupo, na ficha da ferramenta, sem sair do
+ * delas (25/12/2026, pedido do dono: a Marinha com a âncora, o timão, as bússolas e os canhões que já existiam). Na ordem
+ * em que aparecem, depois das peças do próprio grupo.
+ */
+const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoMobilia[]>>> = {
+  marinha: [
+    'ancora', 'timao', 'bussolaDePedestal', 'bussolaDeEsfera', 'bussolaDeAmpulheta', 'estanteDeBussolas', 'mesaDeNavegacao', 'mesaDeCalibragem',
+    'mastroComBandeira', 'mastroDeSinais', 'holofote', 'radioDeCampanha', 'canhao', 'canhaoLongo', 'canhaoAntiaereo', 'bote', 'pier', 'cordasEnroladas',
+    'antenaParabolica', 'torreDeRadio', 'farol', 'guindasteDePorto',
+  ],
+}
+
+/**
+ * O catálogo em grupos para a FICHA DA FERRAMENTA: o de `partesDoObjeto`, com as peças de `TAMBEM_NO_GRUPO` repetidas no
+ * segundo grupo delas. O resto do programa (a busca, a gente de fundo, o cantinho da barra) segue com um grupo por tipo.
+ */
+export function partesDaEscolha(catalogo: readonly TipoMobilia[]): ParteDoObjeto[] {
+  const noCatalogo = new Set(catalogo)
+  const partes = new Map(partesDoObjeto(catalogo).map((parte) => [parte.id, parte]))
+  return GRUPOS_DE_OBJETO.flatMap((grupo) => {
+    const parte = partes.get(grupo.id)
+    const tambem = (TAMBEM_NO_GRUPO[grupo.id] ?? []).filter((tipo) => noCatalogo.has(tipo))
+    if (parte === undefined && tambem.length === 0) return []
+    return [{ id: grupo.id, titulo: grupo.titulo, tipos: [...(parte?.tipos ?? []), ...tambem] }]
+  })
+}
+
 /** A ordem das linhas de `GRUPO_DO_OBJETO`, que é a ordem dentro de cada grupo. */
 const ORDEM_NO_GRUPO: ReadonlyMap<string, number> = new Map(Object.keys(GRUPO_DO_OBJETO).map((tipo, indice) => [tipo, indice]))
 

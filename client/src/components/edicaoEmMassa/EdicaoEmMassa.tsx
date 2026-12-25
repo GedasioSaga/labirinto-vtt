@@ -10,6 +10,8 @@ import { MATERIAIS } from '../../texturas/meioTermo/materiais'
 import type { SelectionKind } from '../../types/tools'
 import { BarraDeVarios } from '../barraAPassagem/BarraAPassagem'
 import { CampoDeCorComPipeta } from '../CampoDeCorComPipeta'
+import { lembrarCorDoObjeto } from '../../stores/corLembrada'
+import { PinturaDaPeca } from '../PinturaDaPeca'
 import { AmostrasDeMaterial } from './AmostrasDeMaterial'
 import { CadeadoDoItem, DestravarTudo, useTravadosDoPiso } from './CadeadoDoItem'
 import './edicaoEmMassa.css'
@@ -256,6 +258,7 @@ function MudarVarios() {
   const map = useMapStore((state) => state.map)
   const mudarCor = useMapStore((state) => state.mudarCorDosVarios)
   const mudarMaterial = useMapStore((state) => state.mudarMaterialDosVarios)
+  const mudarPintura = useMapStore((state) => state.mudarPinturaDosVarios)
   const mudarTamanho = useMapStore((state) => state.mudarTamanhoDosVarios)
   const travar = useMapStore((state) => state.travarOsVarios)
   // O "Mudar em" vale para a seleção em que foi escolhido: outra seleção começa em Tudo.
@@ -270,7 +273,8 @@ function MudarVarios() {
   const objetos = useMemo(() => (soDoTipo === undefined || soDoTipo === 'prop' ? selection.filter((item) => item.kind === 'prop').map((item) => item.id) : []), [selection, soDoTipo])
   const { todos, fora } = useTravadosDoPiso(true)
   const comInterruptor = resumo.comCadeado + resumo.jogadoresFora > 0
-  if (resumo.comCor + resumo.comTamanho === 0 && !comInterruptor) return null
+  const { pintura } = resumo
+  if (resumo.comCor + resumo.comTamanho === 0 && pintura === null && !comInterruptor) return null
 
   return (
     <section className="lb-section" aria-label="Mudar vários">
@@ -297,6 +301,17 @@ function MudarVarios() {
         </div>
       )}
       {resumo.comCor > 0 && <CampoDaCor resumo={resumo} onCor={(cor) => mudarCor(cor, soDoTipo)} onMaterial={(cor) => mudarMaterial(cor, soDoTipo)} />}
+      {pintura !== null && (
+        <PinturaDaPeca
+          pintura={pintura.agora === 'misturada' ? null : pintura.agora}
+          desabilitada={pintura.soltos === 0}
+          quantos={quantosMudam(pintura.soltos, resumo.quantos)}
+          onEscolher={(nova) => {
+            lembrarCorDoObjeto(nova)
+            mudarPintura(nova, soDoTipo)
+          }}
+        />
+      )}
       {resumo.comTamanho > 0 && <CampoDoTamanho soltos={resumo.soltosComTamanho} quantos={resumo.quantos} onMudar={(fator) => mudarTamanho(fator, soDoTipo)} />}
       <BarraDeVarios ids={objetos} />
       {comInterruptor && (
