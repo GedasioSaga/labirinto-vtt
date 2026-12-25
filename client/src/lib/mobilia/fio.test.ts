@@ -18,4 +18,10 @@ describe('o fio esticado e os postes', () => {
     // Longe de todo poste, o canto fica onde foi clicado.
     expect(pontas[4]).toBe(cliques[4])
   })
+
+  it('o clique na beira ou no canto do poste também encaixa, do lado que for', () => {
+    const objetos = [poste('a', 1, 1, { rotation: 90 }), poste('b', 6, 1, { rotation: 90 })]
+    const cliques = [{ x: 0.5 * G, y: 1.5 * G }, { x: 5.6 * G, y: 1.4 * G }]
+    expect(encaixarNosPostes(cliques, objetos, G)).toEqual([1.13, 6.13].map((x) => ({ x: expect.closeTo(x * G), y: expect.closeTo(G) })))
+  })
 })

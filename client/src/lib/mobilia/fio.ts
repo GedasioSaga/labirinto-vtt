@@ -30,8 +30,8 @@ export function meiaDoClique(tipo: string | undefined, meia: number): number {
   return jeito === null ? meia : meia * MEIA_DO_CLIQUE[jeito]
 }
 
-/** Até onde a ponta procura o poste, em casas. */
-const ALCANCE_DO_ENCAIXE = 0.6
+/** Até onde a ponta procura o poste, em casas do meio dele: o clique em qualquer parte do poste encaixa (o canto fica a 0,71). */
+const ALCANCE_DO_ENCAIXE = 0.75
 /** O fio que volta por onde veio não tem direção no canto. */
 const MEIA_VOLTA = 0.01
 /** Onde fica a travessa no desenho do poste, em casas acima do meio da pegada. */
@@ -108,17 +108,10 @@ export function travessaDoPoste(poste: Pick<PosteNoMapa, 'x' | 'y' | 'height' | 
 
 /** O traço com cada canto encaixado na travessa do poste mais perto; longe de todo poste, o canto fica onde está. */
 export function encaixarNosPostes(pontos: readonly PontoDoMuro[], objetos: readonly PosteNoMapa[], grade: number): PontoDoMuro[] {
-  const travessas = objetos.filter((objeto) => objeto.mobilia === 'posteDeFio').map(travessaDoPoste)
   return pontos.map((ponto) => {
-    let perto = ponto
-    let menor = ALCANCE_DO_ENCAIXE * grade
-    for (const travessa of travessas) {
-      const longe = Math.hypot(travessa.x - ponto.x, travessa.y - ponto.y)
-      if (longe > menor) continue
-      menor = longe
-      perto = travessa
-    }
-    return perto
+    // O mesmo poste que `girosDosPostes` vira: medido pela travessa, o poste virava e a ponta ficava solta ao lado dele.
+    const poste = posteDoCanto(ponto, objetos, grade)
+    return poste === null ? ponto : travessaDoPoste(poste)
   })
 }
 
