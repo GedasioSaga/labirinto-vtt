@@ -144,7 +144,7 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   Mover o poste depois não leva o fio.
 - `luz` = a luz com que o objeto nasce (`luzDeNascenca`); `alturaDaSombra` = quanto a sombra vai mais longe.
 - `TAMBEM_NO_GRUPO` (`doGrupoDoObjeto/grupoPorTipo.ts`): a peça de outro grupo que também aparece na Marinha.
-- Testes: `pinturaDoObjeto.test.ts`, `luzDeNascenca.test.ts`, `fio.test.ts`; por cliques, `e2e/marinha-jornada.spec.ts`.
+- Testes: `pinturaDoObjeto.test.ts`, `luzDeNascenca.test.ts`, `fio.test.ts`.
 
 ## `usoDoObjeto.ts` (Cidade viva, C1, 17/12/2026)
 - `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`.
