@@ -287,7 +287,8 @@ describe('Fio esticado e os postes', () => {
     const giros = () => loja().map.props.filter((p) => p.mobilia === 'posteDeFio').map((p) => p.rotation ?? 0)
     expect(giros()).toEqual([90, 90, 90, 30, 90])
 
-    loja().updateProp('b', { y: 700 })
+    loja().setSelection([{ kind: 'prop', id: 'b' }])
+    loja().moveSelectionBy(0, 300)
     // O fio desce até o B e volta à reta no C; o D foi girado à mão e o E está travado.
     expect(giros()).toEqual([315, 90, 68, 30, 90])
     const fio = loja().map.props.find((p) => p.id === 'fio')
