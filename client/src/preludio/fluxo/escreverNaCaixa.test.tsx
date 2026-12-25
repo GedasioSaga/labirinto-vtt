@@ -1,0 +1,105 @@
+/**
+ * O NOME DA CAIXA SE ESCREVE NELA: dois cliques abrem, e quem começa a digitar
+ * com a caixa escolhida está escrevendo o nome, não apertando atalhos. Num teste
+ * do conferente, "Lobos famintos" criou uma caixa chamada "tos". Dados inventados.
+ *
+ * @vitest-environment jsdom
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { verbeteNovo } from '../../lib/preparo/enciclopedia'
+import { comFluxo, fluxoDaSessao } from '../../lib/preparo/fluxo'
+import type { Fluxo } from '../../lib/preparo/tipos'
+import { usePreludio } from '../estado/preludio'
+import { FluxoDaSessao } from './FluxoDaSessao'
+
+vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+
+const ID = 'vb-sessao-inventada'
+const FLUXO: Fluxo = { caixas: [{ id: 'cx-cais', tipo: 'cena', texto: 'O cais', x: 0, y: 0 }], setas: [], caminho: [] }
+
+function NaTela() {
+  const sessao = usePreludio((estado) => estado.verbetes.get(ID))
+  return sessao === undefined ? null : <FluxoDaSessao sessao={sessao} editavel />
+}
+
+let raiz: Root
+let preso: Element | null
+const fluxo = (): Fluxo => {
+  const sessao = usePreludio.getState().verbetes.get(ID)
+  if (sessao === undefined) throw new Error('a sessão sumiu')
+  return fluxoDaSessao(sessao)
+}
+const corpo = (): HTMLElement => document.querySelector<HTMLElement>('.fx-caixa__corpo') ?? document.body
+const campo = () => document.querySelector<HTMLTextAreaElement>('.fx-caixa__campo')
+
+beforeEach(() => {
+  preso = null
+  // O navegador entrega os cliques a quem prendeu o ponteiro, e não a quem está embaixo dele.
+  Element.prototype.setPointerCapture = function prender() {
+    preso = this
+  }
+  usePreludio.setState({ verbetes: new Map([[ID, comFluxo(verbeteNovo('sessao', 'Noite inventada', { campanhas: [] }, () => ID), FLUXO)]]) })
+  raiz = createRoot(document.body.appendChild(document.createElement('div')))
+  act(() => raiz.render(<NaTela />))
+})
+afterEach(() => {
+  act(() => raiz.unmount())
+  document.body.replaceChildren()
+})
+
+function apertar(alvo: Element): Element {
+  const dados = { bubbles: true, button: 0, isPrimary: true, pointerId: 1, pointerType: 'mouse' }
+  act(() => void alvo.dispatchEvent(new PointerEvent('pointerdown', { ...dados, buttons: 1 })))
+  const quem = preso ?? alvo
+  act(() => void quem.dispatchEvent(new PointerEvent('pointerup', dados)))
+  preso = null
+  return quem
+}
+
+/** Como o teclado de verdade: a tecla vai a quem tem o foco; no campo, a letra entra no texto. */
+function digitar(texto: string, msEntreLetras: number, relogio: { agora: number }) {
+  for (const letra of texto) {
+    relogio.agora += msEntreLetras
+    const alvo = document.activeElement ?? document.body
+    const tecla = new KeyboardEvent('keydown', { key: letra, shiftKey: letra !== letra.toLowerCase(), bubbles: true, cancelable: true })
+    Object.defineProperty(tecla, 'timeStamp', { value: relogio.agora })
+    act(() => void alvo.dispatchEvent(tecla))
+    if (tecla.defaultPrevented || !(alvo instanceof HTMLTextAreaElement)) continue
+    act(() => {
+      const { selectionStart: de, selectionEnd: ate, value } = alvo
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(alvo, value.slice(0, de) + letra + value.slice(ate))
+      alvo.setSelectionRange(de + 1, de + 1)
+      alvo.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+}
+
+it('dois cliques na caixa abrem o nome dela', () => {
+  apertar(corpo())
+  const quem = apertar(corpo())
+  act(() => void quem.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 })))
+  expect(campo()).not.toBeNull()
+  expect(document.activeElement).toBe(campo())
+})
+
+it.each(['Lobos famintos', 'loja do porto', 'planta da ponte', '3 lobos no cais', 'Noite longa'])('digitar "%s" com a caixa escolhida escreve o nome, e nenhuma letra vira atalho', (nome) => {
+  apertar(corpo())
+  act(() => corpo().focus())
+  digitar(nome, 90, { agora: 10_000 })
+  expect(fluxo()).toEqual({ ...FLUXO, caixas: [{ ...FLUXO.caixas[0], texto: nome }] })
+})
+
+it('com calma, as letras continuam atalhos; clicar de novo na caixa escolhida quer dizer o nome', () => {
+  apertar(corpo())
+  act(() => corpo().focus())
+  const relogio = { agora: performance.now() + 5_000 }
+  digitar('p2', 900, relogio)
+  expect(fluxo().caminho).toEqual(['cx-cais'])
+  expect(fluxo().caixas[0]?.tipo).toBe('escolha')
+  apertar(corpo())
+  relogio.agora = performance.now()
+  digitar('noite no cais', 120, relogio)
+  expect(fluxo().caixas.map(({ texto }) => texto)).toEqual(['noite no cais'])
+})

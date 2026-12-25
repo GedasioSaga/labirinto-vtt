@@ -6,6 +6,9 @@ import { SEM_NOME } from './nomesDasCaixas'
 /** Como a caixa está no jogo: onde o grupo está, por onde ele passou, o que pode vir agora e o que já não acontece. */
 export type NoCaminho = 'agora' | 'passou' | 'seguinte' | 'apagada' | null
 
+/** Com o nome de antes todo marcado (a primeira letra o troca), ou já com o começo digitado e o cursor depois dele. */
+export type ComoAbriu = 'marcado' | 'digitado'
+
 export type ComoFechou = 'enter' | 'esc' | 'fora'
 
 interface CaixaNaFolhaProps {
@@ -21,7 +24,8 @@ interface CaixaNaFolhaProps {
   quebrada: string | null
   escolhida: boolean
   noTab: boolean
-  editando: boolean
+  /** Como o nome se abriu para escrever; `null` = fechado. */
+  editando: ComoAbriu | null
   editavel: boolean
   aoEscrever: (id: string, texto: string) => void
   aoFecharNome: (id: string, como: ComoFechou) => void
@@ -32,10 +36,11 @@ export const CaixaNaFolha = memo(function CaixaNaFolha({ id, tipo, nome, texto, 
   const campo = useRef<HTMLTextAreaElement>(null)
   const fechado = useRef(false)
   useLayoutEffect(() => {
-    if (!editando) return
+    if (editando === null) return
     fechado.current = false
     campo.current?.focus({ preventScroll: true })
-    campo.current?.select()
+    if (editando === 'marcado') campo.current?.select()
+    else campo.current?.setSelectionRange(campo.current.value.length, campo.current.value.length)
   }, [editando])
   const fechar = (como: ComoFechou) => {
     if (fechado.current) return
@@ -49,7 +54,7 @@ export const CaixaNaFolha = memo(function CaixaNaFolha({ id, tipo, nome, texto, 
     evento.preventDefault()
     fechar(evento.key === 'Enter' ? 'enter' : 'esc')
   }
-  const classe = ['fx-caixa', `fx-tipo--${tipo}`, noCaminho !== null && `fx-caixa--${noCaminho}`, editando && 'fx-caixa--editando'].filter(Boolean).join(' ')
+  const classe = ['fx-caixa', `fx-tipo--${tipo}`, noCaminho !== null && `fx-caixa--${noCaminho}`, editando !== null && 'fx-caixa--editando'].filter(Boolean).join(' ')
   const estado = noCaminho === 'agora' ? ', o grupo está aqui' : passo !== undefined ? `, passo ${passo} do grupo` : noCaminho === 'seguinte' ? ', pode vir agora' : noCaminho === 'apagada' ? ', não aconteceu' : ''
   return (
     <div className={classe} data-caixa={id}>
@@ -70,7 +75,7 @@ export const CaixaNaFolha = memo(function CaixaNaFolha({ id, tipo, nome, texto, 
           {passo}
         </span>
       )}
-      {editando && (
+      {editando !== null && (
         <textarea
           ref={campo}
           className="fx-caixa__campo"

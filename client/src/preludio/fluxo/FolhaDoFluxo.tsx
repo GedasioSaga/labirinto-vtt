@@ -2,10 +2,11 @@ import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, use
 import { PASSO_DO_FLUXO, TAMANHO_DA_CAIXA } from '../../lib/preparo/arrumarFluxo'
 import { TIPOS_DE_CAIXA, type NoJogo, type TipoDeCaixa } from '../../lib/preparo/fluxo'
 import type { Ponto } from '../../lib/preparo/posicoesDaTeia'
-import type { Fluxo } from '../../lib/preparo/tipos'
+import type { CaixaDoFluxo, Fluxo } from '../../lib/preparo/tipos'
 import type { Vista } from '../parede/controleDaVista'
-import { CaixaNaFolha, type ComoFechou, type NoCaminho } from './CaixaNaFolha'
+import { CaixaNaFolha, type ComoAbriu, type ComoFechou, type NoCaminho } from './CaixaNaFolha'
 import { ControleDaFolha } from './controleDaFolha'
+import { Digitacao } from './digitarONome'
 import type { NomesDasCaixas } from './nomesDasCaixas'
 
 /**
@@ -13,8 +14,8 @@ import type { NomesDasCaixas } from './nomesDasCaixas'
  * em outro lugar; a bolinha embaixo dela cria a próxima com um clique, ou leva
  * uma seta até outra caixa (ou até o vazio, onde nasce uma); arrastar o fundo
  * anda; a roda aproxima. No teclado: setas andam pelas caixas, Shift com seta
- * move, Enter escreve o nome, N cria a próxima, L liga, P marca por onde o
- * grupo passou, 1 a 5 trocam o tipo, Delete apaga, + − 0 aproximam.
+ * move, Enter (ou começar a digitar) escreve o nome, N cria a próxima, L liga, P
+ * marca por onde o grupo passou, 1 a 5 trocam o tipo, Delete apaga, + − 0 aproximam.
  */
 
 /** Antes disto o aperto é clique, e não arrasto. */
@@ -53,7 +54,7 @@ interface FolhaDoFluxoProps {
   escolhida: string | null
   setaAberta: string | null
   /** A caixa cujo nome se está escrevendo. */
-  editando: string | null
+  editando: { readonly id: string; readonly como: ComoAbriu } | null
   /** A caixa que espera ser ligada a outra (a tecla L). */
   ligando: string | null
   editavel: boolean
@@ -61,7 +62,10 @@ interface FolhaDoFluxoProps {
   aoMudarVista: (vista: Vista) => void
   aoEscolher: (id: string | null) => void
   aoEscolherSeta: (id: string) => void
-  aoEditar: (id: string) => void
+  /** Abre o nome; `comeco` = o que já se digitou, no lugar do nome de antes. */
+  aoEditar: (id: string, comeco?: string) => void
+  /** Os atalhos apertados desde este fluxo eram letras de um nome. */
+  aoDesistirDosAtalhos: (antes: Fluxo) => void
   aoEscrever: (id: string, texto: string) => void
   aoFecharNome: (id: string, como: ComoFechou) => void
   aoMover: (id: string, ponto: Ponto, comTecla: boolean) => void
@@ -95,13 +99,15 @@ const RotuloDaSeta = memo(function RotuloDaSeta({ id, rotulo, classe }: SetaProp
   )
 })
 
-export function FolhaDoFluxo({ porta, fluxo, nomes, jogo, escolhida, setaAberta, editando, ligando, editavel, vistaInicial, aoMudarVista, aoEscolher, aoEscolherSeta, aoEditar, aoEscrever, aoFecharNome, aoMover, aoLigar, aoCriarDepois, aoPedirLigacao, aoMarcar, aoTrocarTipo, aoApagar, aoAndarNoHistorico, children }: FolhaDoFluxoProps) {
+export function FolhaDoFluxo({ porta, fluxo, nomes, jogo, escolhida, setaAberta, editando, ligando, editavel, vistaInicial, aoMudarVista, aoEscolher, aoEscolherSeta, aoEditar, aoDesistirDosAtalhos, aoEscrever, aoFecharNome, aoMover, aoLigar, aoCriarDepois, aoPedirLigacao, aoMarcar, aoTrocarTipo, aoApagar, aoAndarNoHistorico, children }: FolhaDoFluxoProps) {
   const folha = useRef<HTMLDivElement>(null)
   const mundo = useRef<HTMLDivElement>(null)
   const puxado = useRef<SVGPathElement>(null)
   const fantasma = useRef<HTMLDivElement>(null)
   const controle = useRef<ControleDaFolha | null>(null)
   const gesto = useRef<Gesto | null>(null)
+  const digitacao = useRef<Digitacao>(null)
+  digitacao.current ??= new Digitacao()
   /** O pedido veio do teclado: tudo muda na hora, sem movimento. */
   const peloTeclado = useRef(false)
   const enquadrar = useRef(false)
@@ -197,13 +203,14 @@ export function FolhaDoFluxo({ porta, fluxo, nomes, jogo, escolhida, setaAberta,
   const verTudo = () => controle.current?.levar(new Map(), controle.current.vistaPara(controle.current.todosOsPontos()), true)
 
   // Escrever o nome: a caixa aparece inteira e do tamanho que se lê.
+  const idDoNome = editando?.id
   useLayoutEffect(() => {
     const atual = controle.current
-    const ponto = editando === null ? undefined : atual?.pontoDe(editando)
-    if (atual === null || editando === null || ponto === undefined) return
+    const ponto = idDoNome === undefined ? undefined : atual?.pontoDe(idDoNome)
+    if (atual === null || idDoNome === undefined || ponto === undefined) return
     if (atual.vistaDeAgora().z < LEGIVEL) atual.levar(new Map(), atual.vistaPara([ponto], 0.9), false)
-    else atual.mostrar(editando, FOLGA_DA_CAIXA)
-  }, [editando])
+    else atual.mostrar(idDoNome, FOLGA_DA_CAIXA)
+  }, [idDoNome])
 
   useEffect(() => {
     // Pelo quadro, e não na hora: o último passo do ponteiro ainda pode estar esperando para esticar o fio.
@@ -242,7 +249,9 @@ export function FolhaDoFluxo({ porta, fluxo, nomes, jogo, escolhida, setaAberta,
     if (id !== undefined && ligando === null && evento.target.closest('[data-puxar]') !== null) gesto.current = { t: 'puxar', id, ...base }
     else if (id !== undefined && ponto !== undefined && editavel && evento.button === 0) gesto.current = { t: 'caixa', id, ponto, z: atual.vistaDeAgora().z, ...base }
     else gesto.current = { t: 'folha', vista: atual.vistaDeAgora(), ...base }
-    folha.current?.setPointerCapture(evento.pointerId)
+    // Preso na própria caixa (ou no que está escrito na seta), e não na folha: é a quem prende o ponteiro que o navegador entrega os dois cliques.
+    const quem = evento.target.closest('[data-puxar], [data-caixa], [data-rotulo]') ?? folha.current
+    quem?.setPointerCapture(evento.pointerId)
   }
 
   const passarPorCima = (evento: PointerEvent<HTMLDivElement>) => {
@@ -270,6 +279,11 @@ export function FolhaDoFluxo({ porta, fluxo, nomes, jogo, escolhida, setaAberta,
     if (atual === null) return
     if (feito === null) {
       passarPorCima(evento)
+      return
+    }
+    // O botão soltou onde a folha não viu (a caixa presa saiu da folha no meio do gesto).
+    if (evento.buttons === 0) {
+      largar(evento, true)
       return
     }
     const dx = evento.clientX - feito.deX
@@ -323,7 +337,10 @@ export function FolhaDoFluxo({ porta, fluxo, nomes, jogo, escolhida, setaAberta,
     if (id !== null) {
       setNoTab(id)
       if (ligando !== null) aoLigar(ligando, id)
-      else aoEscolher(id)
+      else {
+        if (id === escolhida) digitacao.current?.clicouDeNovo(id, evento.timeStamp)
+        aoEscolher(id)
+      }
       return
     }
     if (ligando !== null) {
@@ -390,13 +407,26 @@ export function FolhaDoFluxo({ porta, fluxo, nomes, jogo, escolhida, setaAberta,
     else if (!editavel || evento.repeat) return
     else if (evento.key === 'Enter' && ligando === null) fazer(() => aoEditar(id))
     else if (evento.key === 'Delete' || evento.key === 'Backspace') fazer(() => aoApagar(id))
-    else if (tecla === 'n' && caixa.tipo !== 'fim') fazer(() => aoCriarDepois(id, null))
-    else if (tecla === 'l' && caixa.tipo !== 'fim') fazer(() => aoPedirLigacao(id))
-    else if (tecla === 'p') fazer(() => aoMarcar(id))
     else {
-      const tipo = TIPOS_DE_CAIXA[Number(evento.key) - 1]
-      if (tipo !== undefined) fazer(() => aoTrocarTipo(id, tipo))
+      const atalho = atalhoDe(tecla, caixa)
+      const nome = digitacao.current?.nome(id, evento, atalho !== null) ?? null
+      if (nome !== null)
+        fazer(() => {
+          if (nome.voltarA !== null) aoDesistirDosAtalhos(nome.voltarA)
+          aoEditar(id, nome.texto)
+        })
+      else if (atalho !== null) {
+        digitacao.current?.valeuAtalho(id, evento, fluxo)
+        fazer(atalho)
+      }
     }
+  }
+  const atalhoDe = (tecla: string, { id, tipo }: CaixaDoFluxo): (() => void) | null => {
+    if (tecla === 'n' && tipo !== 'fim') return () => aoCriarDepois(id, null)
+    if (tecla === 'l' && tipo !== 'fim') return () => aoPedirLigacao(id)
+    if (tecla === 'p') return () => aoMarcar(id)
+    const novo = TIPOS_DE_CAIXA[Number(tecla) - 1]
+    return novo === undefined ? null : () => aoTrocarTipo(id, novo)
   }
 
   const seguintes = useMemo(() => new Map(jogo.agora === undefined ? [] : jogo.seguintes.map(({ caixa, seta }) => [caixa.id, seta?.id])), [jogo])
@@ -411,7 +441,7 @@ export function FolhaDoFluxo({ porta, fluxo, nomes, jogo, escolhida, setaAberta,
       ref={folha}
       className="fx-folha"
       role="group"
-      aria-label="Folha do fluxo. As setas andam pelas caixas, Enter escreve o nome, N cria a próxima, L liga a outra, P marca por onde o grupo passou."
+      aria-label="Folha do fluxo. As setas andam pelas caixas, Enter ou começar a digitar escreve o nome, N cria a próxima, L liga a outra, P marca por onde o grupo passou."
       data-ligando={ligando === null ? undefined : ''}
       onPointerDown={aoApertar}
       onPointerMove={aoAndar}
@@ -448,7 +478,7 @@ export function FolhaDoFluxo({ porta, fluxo, nomes, jogo, escolhida, setaAberta,
               quebrada={nome?.quebrada ?? null}
               escolhida={caixa.id === escolhida}
               noTab={caixa.id === daVez}
-              editando={caixa.id === editando}
+              editando={caixa.id === idDoNome ? (editando?.como ?? null) : null}
               editavel={editavel}
               aoEscrever={aoEscrever}
               aoFecharNome={aoFecharNome}

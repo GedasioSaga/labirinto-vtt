@@ -16,7 +16,7 @@ const PARA_QUE: Readonly<Record<TipoDeCaixa, string>> = {
 
 const TECLAS: readonly (readonly [string, string])[] = [
   ['Setas', 'andar pelas caixas'],
-  ['Enter', 'escrever o nome'],
+  ['Enter, ou digitar', 'escrever o nome'],
   ['N', 'criar a próxima'],
   ['L', 'ligar a outra caixa'],
   ['P', 'o grupo passou aqui'],
