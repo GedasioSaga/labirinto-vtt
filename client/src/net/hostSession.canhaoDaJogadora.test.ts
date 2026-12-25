@@ -4,7 +4,8 @@
  * onde há uma ficha oculta, uma sala secreta ou uma zona oculta responde byte a byte o mesmo que atirar no vazio. O 4º, o
  * resultado: só depois da decisão do mestre, só a ela, e só com quem a tela dela mostrava na queda e ainda mostra. O 5º, a
  * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede. O 6º, a bala que cai
- * fora da vista: quem atirou vê o disparo até onde a vista vai, e a queda não viaja.
+ * fora da vista: quem atirou vê o disparo até onde a vista vai, e a queda não viaja. O 7º, o torreão com canhão, que tapa a
+ * visão: não tapa a de quem está encostada nele.
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -258,5 +259,18 @@ describe('a jogadora no canhão', () => {
     const perto = atira({ x: 9 * G, y: 5 * G }, 6)
     expect(perto.bia?.quedas).toHaveLength(1)
     expect([perto.bia?.saidas, perto.bia?.foraDaVista]).toEqual([undefined, undefined])
+  })
+
+  it('o torreão com canhão não tapa a vista de quem está encostada nele; a de quem está longe, tapa', () => {
+    /** O torreão de 5x5 no meio, o Orc do outro lado. A Bia encosta; a Ana, atrás dela, não. */
+    const veemOOrc = (canhao: Prop['canhao'], daBia = 8.2) => {
+      const torreao = peca({ mobilia: 'torreaoComCanhao', x: 10 * G, y: 5 * G, width: 5 * G, height: 5 * G, rotation: 270, canhao })
+      const t = mesa(patio({ props: [torreao], tokens: [ficha('tok-bia', 'Bia', 10, daBia), ficha('tok-ana', 'Ana', 10, 9.5), ficha('tok-orc', 'Orc', 10, 1)] }))
+      return ['c-bia', 'c-ana'].map((conexao) => JSON.stringify(t.tudo.flatMap((r) => r.outbound).filter((o) => o.clientId === conexao)).includes('tok-orc'))
+    }
+    expect(veemOOrc({ modelo: 'muralha', lado: 'grupo', quem: 'todos' })).toEqual([true, false])
+    expect(veemOOrc({ modelo: 'muralha', lado: 'grupo', quem: 'todos' }, 9.4), 'longe dele, tapa').toEqual([false, false])
+    // O que ela não pode pegar continua uma torre comum.
+    for (const canhao of [undefined, { modelo: 'muralha', lado: 'inimigo', quem: 'todos' }, { modelo: 'muralha', lado: 'grupo', quem: 'todos', desligado: true }] as const) expect(veemOOrc(canhao)).toEqual([false, false])
   })
 })

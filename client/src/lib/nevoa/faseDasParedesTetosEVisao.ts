@@ -28,6 +28,8 @@ import { isDoorPassable } from '../collision'
 import { tokenReachesDoor } from '../doorReach'
 import { lerCoberturas } from '../../regras/coberturas'
 import { copaFechadaPara } from '../../regras/copas'
+import { canhaoLigado, encostadaNoCanhao, marcaDoCanhao } from '../../regras/canhao'
+import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import { tetosVistosDeDentro } from './espiarDaSalaAoLado'
 import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
@@ -639,9 +641,14 @@ export function faseDasParedesTetosEVisao(ctx: {
   /**
    * A CONSTRUÇÃO QUE CONTÉM QUEM OLHA não tapa para ele (12/11/2026): a ficha posta dentro da torre (pino de
    * viagem, o mestre a pôs lá) não fica cega. Por ficha, mesmo índice de `ownTokens`; vazio = nenhuma.
+   * O TORREÃO COM CANHÃO (25/12/2026) também não tapa para quem está encostada nele e pode pegar o canhão: ela atira de
+   * cima dele, e com a torre na frente não via nem o próprio tiro.
    */
+  const canhoesQueTapam = propsQueTapam.filter((p) => canhaoLigado(p) && marcaDoCanhao(p, trancadosPeloPuzzle(map)) === 'todos')
   const dentroDeConstrucao: readonly string[][] =
-    propsQueTapam.length === 0 ? [] : ownTokens.map((t) => construcoesQueContem(propsQueTapam, map.grid, { x: t.x, y: t.y }))
+    propsQueTapam.length === 0
+      ? []
+      : ownTokens.map((t) => [...construcoesQueContem(propsQueTapam, map.grid, { x: t.x, y: t.y }), ...canhoesQueTapam.filter((p) => encostadaNoCanhao(p, t, map.grid)).map((p) => p.id)])
   /**
    * Os obstáculos de `walls` sem as paredes das Salas `ids` e sem as construções
    * que contêm a ficha. Cacheado pelo conjunto: fichas na mesma situação dividem
