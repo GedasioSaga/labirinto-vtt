@@ -232,6 +232,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   ...Object.fromEntries(['requestId', 'offerId', 'callId', 'letterId', 'checkId', 'partida', 'convite', 'id'].map((nome) => [nome, (sala: Sala) => sala.ids.at(-1) ?? ''])),
   falaId: (_, coisa) => coisa.falaId,
   ...Object.fromEntries(['sceneId', 'key'].map((nome) => [nome, () => 's'])),
+  chave: () => 'automacao|alavanca',
   toSceneId: () => 's2',
   sceneIds: () => ['s'],
   // O convite de jogo de mesa: quem joga e quem é chamado, pelo número do lugar e pela referência sorteada.
