@@ -867,14 +867,16 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
 
 /*
  * A CAIXA REAÇÃO ABERTA: o meio do pé é dela e do botão que a fecha. Os avisos param à direita, antes da coluna do zoom, e
- * quebram linha no que sobra ao lado da caixa (metade dela, a sombra e um respiro: 292 px do meio do mapa à vista). O da
- * viagem, que mora no alto por cima do minigame, fica onde está.
+ * quebram linha no que sobra ao lado da caixa (metade dela, 292 px do meio do mapa à vista, e 12 px de vão). O `translate`
+ * desfaz a metade que o `transform` da entrada tira. O da viagem, no alto por cima do minigame, fica onde está.
  */
 @media (min-width: 1000px) and (min-height: 481px) {
   body:has(.pp-batalha-reacao) .pp-notice:not(.pp-notice--por-cima) {
-    left: calc(100% - var(--pp-coluna-de-pedra));
-    translate: -50% calc(-1 * var(--pp-pe-subida, 0px));
-    max-width: max(150px, calc(50% - var(--pp-painel-ocupa, 0px) / 2 - 292px - var(--pp-coluna-de-pedra)));
+    left: auto;
+    right: var(--pp-coluna-de-pedra);
+    translate: 50% calc(-1 * var(--pp-pe-subida, 0px));
+    box-sizing: border-box;
+    max-width: max(120px, calc(50% - var(--pp-painel-ocupa, 0px) / 2 - 304px - var(--pp-coluna-de-pedra)));
   }
 }
 
