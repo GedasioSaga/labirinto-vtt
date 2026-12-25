@@ -52,6 +52,21 @@ beforeEach(() => {
 const ID_FIXO = () => 'movel-1'
 
 describe('Objetos: o clique no mapa põe o móvel', () => {
+  it('a peça-canhão convida a ligar o canhão: o "Ligar" liga com os números dela e abre a ficha; o móvel comum não convida', () => {
+    const avisos = () => useToastStore.getState().toasts
+    porMovelNoPonto('catre', { x: 200, y: 150 }, () => 'catre-1')
+    expect(avisos()).toEqual([])
+    porMovelNoPonto('morteiroDeCerco', { x: 200, y: 150 }, ID_FIXO)
+    porMovelNoPonto('morteiroDeCerco', { x: 260, y: 150 }, () => 'movel-2')
+    expect(avisos(), 'um convite só, da última peça').toHaveLength(1)
+    const [ligar] = avisos()[0].actions ?? []
+    expect(ligar.label).toBe('Ligar')
+    ligar.run()
+    const { map, selection } = useMapStore.getState()
+    expect(map.props.map((p) => p.canhao?.modelo)).toEqual([undefined, undefined, 'morteiro'])
+    expect(selection).toEqual([{ kind: 'prop', id: 'movel-2' }])
+  })
+
   it('dentro da sala girada, a cama nasce no ponto, no giro da sala, e não fica selecionada', () => {
     const resultado = porMovelNoPonto('catre', { x: 200, y: 150 }, ID_FIXO)
 

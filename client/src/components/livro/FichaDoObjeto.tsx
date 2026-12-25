@@ -163,6 +163,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         </Essencial>
       )}
       <Fichas>
+        {/* CANHÃO QUE ATIRA (ideia 18): só nos objetos-canhão do catálogo. No alto: é para isto que a peça existe. */}
+        {ehPecaDeCanhao(prop.mobilia) && (
+          <FichaDoObjetoLembrada id="canhao" titulo={SECAO_DO_CANHAO} icone="mira" padrao resumo={resumoDoCanhao(canhaoLigado(prop), prop.canhao === undefined ? '' : resolverCanhao(prop.canhao).nome, prop.canhao === undefined ? 0 : resolverCanhao(prop.canhao).max)}>
+            <CanhaoDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
         {/* CONTEÚDO (baú, cofre, caixa, barril e os destroços deles, 15/11/2026): nasce aberta, como no protótipo. */}
         {conteudoDoObjeto !== null && (
           <FichaDoObjetoLembrada id="conteudo" titulo="Conteúdo" icone="joia" padrao resumo={resumoDaFichaDeConteudo(prop, conteudoDoObjeto)}>
@@ -232,12 +238,6 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {ehComporta(prop) && (
           <FichaDoObjetoLembrada id="comporta" titulo="Comporta" icone="cadeado" padrao resumo={resumoDaComporta(prop)}>
             <ComportaDoObjetoFicha prop={prop} />
-          </FichaDoObjetoLembrada>
-        )}
-        {/* CANHÃO QUE ATIRA (ideia 18): só nos objetos-canhão do catálogo. */}
-        {ehPecaDeCanhao(prop.mobilia) && (
-          <FichaDoObjetoLembrada id="canhao" titulo={SECAO_DO_CANHAO} icone="mira" padrao resumo={resumoDoCanhao(canhaoLigado(prop), prop.canhao === undefined ? '' : resolverCanhao(prop.canhao).nome, prop.canhao === undefined ? 0 : resolverCanhao(prop.canhao).max)}>
-            <CanhaoDoObjetoFicha prop={prop} />
           </FichaDoObjetoLembrada>
         )}
         {/* O RALO QUE SUGA O GÁS (21/12/2026): só no ralo de masmorra (`regras/ralo.ts`). */}
