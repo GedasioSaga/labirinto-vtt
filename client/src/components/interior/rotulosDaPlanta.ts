@@ -58,7 +58,7 @@ export const NOME_DO_TIPO: Readonly<Record<TipoDeCasa, string>> = {
 /** O que cada tipo põe na casa, embaixo dos botões: só o que toda planta dele tem (o depósito do mercador nem sempre cabe). */
 export const O_QUE_TEM: Readonly<Record<TipoDeCasa, string>> = {
   familia: 'Sala, cozinha e quartos, do tamanho da casa.',
-  umComodo: 'A menor das casas: uma sala com a mesa e o fogo, e a cama.',
+  umComodo: 'A menor das casas: uma sala com a mesa e um lugar para dormir.',
   mercador: 'A loja na rua e a família morando na mesma casa.',
   senhor: 'Salão para receber visita, cozinha e quartos.',
   apartamento: 'Um andar de prédio, sem quintal.',
