@@ -87,6 +87,8 @@ export interface MiraNaTela {
   readonly entrada: number
   /** Onde a marca do anel está agora, em radianos: roda enquanto a mira fecha e rola quando ela anda (`contas.js:145`). */
   readonly giro: number
+  /** Movimento reduzido: a mira já entra no lugar e nada gira; o anel que fecha continua, porque ele é a informação. */
+  readonly parada?: boolean
 }
 
 /** Quanto dura o que fica no chão depois da queda (fumaça; o jato queima 6 s), em s. */
@@ -165,8 +167,9 @@ export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: Mir
   const p = naTela(cam, mira.ponto)
   const k = grid * cam.escala
   const u = mira.entrada
-  const giro = -2 * Math.PI * Math.pow(1 - u, 1.4) * Math.cos(u * Math.PI * 0.58)
-  const escala = 1.75 - 0.75 * suave(u)
+  const parada = mira.parada === true
+  const giro = parada ? 0 : -2 * Math.PI * Math.pow(1 - u, 1.4) * Math.cos(u * Math.PI * 0.58)
+  const escala = parada ? 1 : 1.75 - 0.75 * suave(u)
   const espalho = mira.canhao.forma === 'leque' ? Math.max(mira.casas * Math.tan((espalhamento(mira.canhao, mira.casas, mira.firmeza) * Math.PI) / 360), 0.5) : espalhamento(mira.canhao, mira.casas, mira.firmeza)
   // O anel é o espalho (até onde a bala pode desviar), com meia área de piso: no morteiro, a 7-9 casas, fecha de ~2,6-2,9
   // casas a ~1 casa.
@@ -174,7 +177,7 @@ export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: Mir
   const raio = Math.max(10, Math.max(espalho, mira.canhao.area * 0.5) * k) * escala
   const cor = mira.recusa === null ? LATAO : BRASA
   const garras = mira.canhao.modelo === 'gigante' ? 8 : mira.canhao.modelo === 'morteiro' ? 6 : mira.canhao.modelo === 'jato' ? 5 : mira.canhao.modelo === 'antiaereo' ? 3 : 4
-  const girando = mira.canhao.modelo === 'antiaereo' ? agoraS * 0.7 : 0
+  const girando = mira.canhao.modelo === 'antiaereo' && !parada ? agoraS * 0.7 : 0
   c.save()
   c.translate(p.x, p.y)
   c.rotate(giro + girando)
@@ -201,7 +204,7 @@ export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: Mir
   c.restore()
   // A seta só corre com a mira aberta: chegando a fechar, apaga em 0,08 de firmeza e o anel claro toma o lugar.
   const marca = Math.min(1, Math.max(0, (FECHADA - mira.firmeza) / 0.08))
-  if (marca > 0 && mira.recusa === null) seta(c, p.x, p.y, raio, giro + mira.giro, marca, cor)
+  if (marca > 0 && mira.recusa === null) seta(c, p.x, p.y, raio, parada ? 0 : giro + mira.giro, marca, cor)
   if (mira.firmeza >= FECHADA && mira.recusa === null) {
     c.save()
     c.strokeStyle = 'rgba(255, 241, 210, 0.85)'

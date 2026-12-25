@@ -189,7 +189,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       const m = mirar(canhao, origem, frente, estado.ponto, grid)
       const entrada = Math.min(1, (agora - pegadoEm) / 1000 / canhao.entrada)
       const noAr = agora < estado.quedaEm ? estado.alvo : null
-      miraRef.current = agora < estado.escondeMiraAte ? noAr : { canhao, origem, boca, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada, giro: estado.giro }
+      miraRef.current = agora < estado.escondeMiraAte ? noAr : { canhao, origem, boca, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada, giro: estado.giro, parada: menosMovimento() }
     }
     quadro = requestAnimationFrame(passo)
 
