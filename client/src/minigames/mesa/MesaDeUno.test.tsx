@@ -1,3 +1,4 @@
+import { act } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { uno, type EstadoUno, type LanceUno } from '../../lib/jogosDeMesa/uno'
 import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
@@ -132,6 +133,23 @@ describe('mesa de uno', () => {
     expect(onMudar).toHaveBeenCalledWith(true)
     const aberta = telaDe(e, null, { verAsMaos: { ligado: true, maos: uno.maosAbertas?.(e), onMudar } })
     expect(aberta.tela.querySelectorAll('.un-mini')).toHaveLength(16)
+  })
+
+  it('um puxão rápido joga a carta: ela segura o ponteiro já no apertar, e não quando ele já saiu de cima dela', () => {
+    const { tela, onLance, lanceDe } = telaDe(mesaCom(['vd5.1', 'vm3.1'], 'vd8.1'), 0)
+    // O jsdom não tem captura: aqui ela é quem recebe o ponteiro depois do apertar. Sem captura, ele cai no fundo.
+    let segura: EventTarget = document.body
+    Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { configurable: true, value(this: HTMLElement) { segura = this } })
+    try {
+      const ponteiro = (onde: EventTarget | null, tipo: string, clientY: number) => act(() => { onde?.dispatchEvent(new MouseEvent(tipo, { bubbles: true, button: 0, clientX: 40, clientY })) })
+      ponteiro(naMao(tela, 'vd5.1'), 'pointerdown', 40)
+      ponteiro(segura, 'pointermove', -120)
+      ponteiro(segura, 'pointerup', -120)
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'setPointerCapture')
+    }
+    expect(onLance).toHaveBeenCalledTimes(1)
+    expect(lanceDe(0)).toEqual({ tipo: 'jogar', carta: 'vd5.1' })
   })
 
   it('vinte cartas cabem na largura e cada uma deixa à vista a faixa do canto; o desafio leva as regras escolhidas', () => {

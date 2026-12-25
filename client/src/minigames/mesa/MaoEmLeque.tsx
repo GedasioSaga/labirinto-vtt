@@ -81,6 +81,8 @@ export function MaoEmLeque({ mao, servem, minhaVez, caixa, cartas, trava, onJoga
   const pegar = (ev: PointerEvent<HTMLButtonElement>, carta: string) => {
     if (ev.button !== 0 || arrasto.current !== null) return
     acabouDeArrastar.current = false
+    // Já no apertar: num puxão rápido, o primeiro movimento cai fora da carta e ela ficaria para trás.
+    ev.currentTarget.setPointerCapture(ev.pointerId)
     arrasto.current = { ponteiro: ev.pointerId, carta, x: ev.clientX, y: ev.clientY, andou: false }
   }
   const mover = (ev: PointerEvent<HTMLButtonElement>, i: number) => {
@@ -90,7 +92,6 @@ export function MaoEmLeque({ mao, servem, minhaVez, caixa, cartas, trava, onJoga
     if (!a.andou) {
       if (Math.hypot(dx, dy) < LIMIAR_DO_ARRASTO_PX) return
       a.andou = true
-      ev.currentTarget.setPointerCapture(ev.pointerId)
       ev.currentTarget.classList.add('un-carta--na-mao')
     }
     ev.currentTarget.style.transform = `translate(${dx}px, ${dy}px) ${noPosto(i)}`
