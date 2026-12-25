@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import { desenharAlcance, desenharMira, desenharTiro, duracaoDoTiro, type MiraNaTela, type TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
+import type { Caixa } from '../../lib/canhao/lugarDaPilula'
 import type { Ouvidos } from '../../lib/canhao/somDoCanhao'
 import type { FichaNoChao } from '../../regras/canhao'
 import * as R from './rotulosDoCanhao'
@@ -51,6 +52,15 @@ function tremer(el: HTMLElement, px: number, s: number): void {
   })
   quadros[quadros.length - 1] = { transform: 'translate(0px, 0px)' }
   el.animate(quadros, { duration: s * 1000, easing: 'linear' })
+}
+
+/** A barra, as cartas do tiro e os recados, que ficam por cima do palco nas duas telas, em px dele. */
+function caixasPorCima(alvo: HTMLCanvasElement): Caixa[] {
+  const base = alvo.getBoundingClientRect()
+  return [...document.querySelectorAll('.lb-canhao-topo > *, .lb-canhao-dela > *')].map((el) => {
+    const r = el.getBoundingClientRect()
+    return { x: r.left - base.left, y: r.top - base.top, largura: r.width, altura: r.height }
+  })
 }
 
 export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = 'perto', fichas }: PalcoDoCanhaoProps) {
@@ -129,7 +139,7 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = '
           if (alvo.parentElement !== null) tremer(alvo.parentElement, tiro.tremor.px, tiro.tremor.s)
         }
       }
-      if (mira !== null) desenharMira(c, cam, mira, grid, agora / 1000)
+      if (mira !== null) desenharMira(c, cam, mira, grid, agora / 1000, { largura: w, altura: h }, mira.recusa === null ? [] : caixasPorCima(alvo))
     }
     quadro = requestAnimationFrame(desenhar)
     return () => cancelAnimationFrame(quadro)

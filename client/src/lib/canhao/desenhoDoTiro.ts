@@ -6,6 +6,7 @@
  */
 import { atrasoDaBala, espalhamento, MODELO_DO_CANHAO, type CanhaoResolvido, type FichaNoChao, type FormaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
 import type { CanhaoDoObjeto, ModeloDoCanhao } from '../../types/mapa/objetos'
+import { ALTURA_DA_PILULA, lugarDaPilula, type Caixa } from './lugarDaPilula'
 
 const LATAO = '#f3ba66'
 const BRASA = '#f0796c'
@@ -177,9 +178,9 @@ export function desenharAlcance(c: CanvasRenderingContext2D, cam: Camera, mira: 
 
 /**
  * A mira: o anel do espalho (fecha quando ela firma), as garras que entram girando, a cruz no ponto e a seta que corre em
- * volta do anel enquanto ele fecha (`mira.js:169`). A recusa sai numa pílula.
+ * volta do anel enquanto ele fecha (`mira.js:169`). A recusa sai numa pílula, fora das `caixas` que estão por cima do mapa.
  */
-export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: MiraNaTela, grid: number, agoraS: number): void {
+export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: MiraNaTela, grid: number, agoraS: number, tela: Pick<Caixa, 'largura' | 'altura'>, caixas: readonly Caixa[]): void {
   const p = naTela(cam, mira.cai)
   const k = grid * cam.escala
   const u = mira.entrada
@@ -231,7 +232,10 @@ export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: Mir
     c.stroke()
     c.restore()
   }
-  if (mira.recusa !== null) pilula(c, mira.recusa, p.x, p.y - raio - 22, BRASA)
+  if (mira.recusa !== null) {
+    const onde = lugarDaPilula(p, raio, larguraDaPilula(c, mira.recusa), tela, caixas)
+    pilula(c, mira.recusa, onde.x, onde.y, BRASA)
+  }
 }
 
 /** A seta do anel (`mira.js:169-180`): a ponta para o meio, em cima do anel, com o rastro que apaga para trás. */
@@ -271,13 +275,22 @@ function seta(c: CanvasRenderingContext2D, x: number, y: number, r: number, ang:
   c.restore()
 }
 
-function pilula(c: CanvasRenderingContext2D, texto: string, x: number, y: number, cor: string): void {
+const LETRA_DA_PILULA = '600 12.5px system-ui, sans-serif'
+function larguraDaPilula(c: CanvasRenderingContext2D, texto: string): number {
   c.save()
-  c.font = '600 12.5px system-ui, sans-serif'
-  const w = c.measureText(texto).width + 20
+  c.font = LETRA_DA_PILULA
+  const { width } = c.measureText(texto)
+  c.restore()
+  return width + 20
+}
+
+function pilula(c: CanvasRenderingContext2D, texto: string, x: number, y: number, cor: string): void {
+  const w = larguraDaPilula(c, texto)
+  c.save()
+  c.font = LETRA_DA_PILULA
   c.fillStyle = 'rgba(19, 19, 23, 0.9)'
   c.beginPath()
-  c.roundRect(x - w / 2, y - 12, w, 24, 12)
+  c.roundRect(x - w / 2, y - ALTURA_DA_PILULA / 2, w, ALTURA_DA_PILULA, ALTURA_DA_PILULA / 2)
   c.fill()
   c.fillStyle = cor
   c.textAlign = 'center'
