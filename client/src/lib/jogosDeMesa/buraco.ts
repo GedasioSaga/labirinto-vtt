@@ -58,7 +58,7 @@ export interface EventoBuraco {
   n: number
   tipo: 'mao' | 'comprou' | 'lixo' | 'baixou' | 'completou' | 'descartou' | 'morto' | 'mortoNoMonte' | 'bateu' | 'semCartas'
   lugar: number
-  /** As cartas que TODOS viram: baixadas, descartadas, a que entrou no jogo. A comprada nunca. */
+  /** As cartas que TODOS viram: baixadas, descartadas, a que entrou no jogo. A comprada nunca. Com o lixo fechado, a visão só diz o descarte que está em cima. */
   cartas?: Carta[]
   /** O jogo da mesa, na lista da dupla. */
   jogo?: number
@@ -182,13 +182,14 @@ function anotar(e: EstadoBuraco, evento: Omit<EventoBuraco, 'n'>): EstadoBuraco 
   return { ...e, contagem: n, eventos: [...e.eventos, { n, ...evento }].slice(-EVENTOS_MAX) }
 }
 
+/** As cartas da mão passada saem do relato: elas voltaram ao baralho, e uma pode estar agora na mão de alguém. */
 function novaMao(e: EstadoBuraco, quemDeu: number): EstadoBuraco {
   const dadas = darAsCartas(BARALHO_DO_BURACO, Array.from({ length: e.lugares }, () => false), CARTAS_POR_MAO, e.sorteio)
   const monte = [...dadas.monte]
   const mortos = [monte.splice(-CARTAS_POR_MAO), monte.splice(-CARTAS_POR_MAO)]
   const abre = proximo(e, quemDeu)
   return anotar(
-    { ...e, maos: dadas.maos, monte, lixo: [], mortos, pegouMorto: [false, false], jogos: [[], []], sorteio: dadas.sorteio, quemDeu, vez: abre, fase: 'comprar', novas: [], naoDescarta: null, mao: e.mao + 1, fimDaMao: null },
+    { ...e, maos: dadas.maos, monte, lixo: [], mortos, pegouMorto: [false, false], jogos: [[], []], sorteio: dadas.sorteio, quemDeu, vez: abre, fase: 'comprar', novas: [], naoDescarta: null, mao: e.mao + 1, fimDaMao: null, eventos: e.eventos.filter((ev) => ev.cartas === undefined) },
     { tipo: 'mao', lugar: quemDeu },
   )
 }
@@ -430,6 +431,16 @@ function jogar(e: EstadoBuraco, lugar: number, lance: LanceBuraco): RespostaDoLa
 
 const copiaDosJogos = ([zero, um]: readonly [Carta[][], Carta[][]]): [Carta[][], Carta[][]] => [zero.map((j) => [...j]), um.map((j) => [...j])]
 
+/** Com o lixo fechado, a carta coberta some também do relato: só o descarte que está em cima diz qual é. */
+function eventosAVista(e: EstadoBuraco): EventoBuraco[] {
+  const descartes = e.eventos.filter((ev) => ev.tipo === 'descartou')
+  const deCima = e.lixo.length === 0 ? undefined : descartes[descartes.length - 1]?.n
+  return e.eventos.map(({ cartas, ...resto }) => {
+    const coberta = lixoFechado(e.opcoes) && resto.tipo === 'descartou' && resto.n !== deCima
+    return cartas === undefined || coberta ? resto : { ...resto, cartas: [...cartas] }
+  })
+}
+
 function visaoDoLugar(e: EstadoBuraco, lugar: number | null): VisaoBuraco {
   const meu = lugarValido(lugar, e.lugares) ? lugar : null
   return {
@@ -452,7 +463,7 @@ function visaoDoLugar(e: EstadoBuraco, lugar: number | null): VisaoBuraco {
     mao: e.mao,
     placar: [...e.placar],
     fimDaMao: e.fimDaMao === null ? null : { bateu: e.fimDaMao.bateu, contas: [{ ...e.fimDaMao.contas[0] }, { ...e.fimDaMao.contas[1] }] },
-    eventos: e.eventos.map((ev) => ({ ...ev })),
+    eventos: eventosAVista(e),
     lancesFeitos: e.lancesFeitos,
     fim: e.fim,
   }
