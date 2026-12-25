@@ -500,8 +500,10 @@ function Jogo({ cartas, comTrinca, aceso, naMira, alvo, onClicar, guardar }: Pro
       ))}
       {canastra !== null && (
         <span className={classes('bu-selo', `bu-selo--${canastra}`)}>
-          <IconeDaCanastra limpa={canastra === 'limpa'} />
-          {canastra === 'limpa' ? 'Limpa' : 'Suja'}
+          <span className="bu-selo-nome">
+            <IconeDaCanastra limpa={canastra === 'limpa'} />
+            <span>{canastra === 'limpa' ? 'Limpa' : 'Suja'}</span>
+          </span>
           <strong>{cartas.length}</strong>
         </span>
       )}

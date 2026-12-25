@@ -265,7 +265,8 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  width: calc(var(--bu-mini) + 4px);
+  /* A coluna encolhe com muitos jogos, e o selo com ela: a do lado não o cobre. */
+  width: calc(100% + 4px);
   margin-top: 8px;
   box-sizing: border-box;
   border-radius: var(--lb-radius-sm, 4px);
@@ -275,6 +276,22 @@
   font-weight: var(--lb-font-weight-semibold);
   line-height: 22px;
   animation: bu-selar 200ms var(--jm-ease);
+}
+
+.bu-selo-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 2px;
+  max-width: 100%;
+  /* Uma linha só: sem lugar para a palavra, ela desce e some, e fica o desenho inteiro. */
+  height: 1lh;
+  overflow: hidden;
+}
+
+.bu-selo-nome svg {
+  margin-block: calc((1lh - 10px) / 2);
 }
 
 .bu-selo svg {
