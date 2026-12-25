@@ -238,14 +238,16 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       if (e instanceof MouseEvent && e.button === 0 && pontoDe(e) !== null) e.stopImmediatePropagation()
     }
     const aoTeclar = (e: KeyboardEvent) => {
+      // No campo de texto toda tecla é do texto: o Esc do chat fecha o que o chat quiser, e o canhão segue na mão.
       const emCampo = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]') !== null
+      if (emCampo) return
       if (e.key === 'Escape') {
         e.preventDefault()
         e.stopImmediatePropagation()
         opcoesRef.current.aoLargar()
         return
       }
-      if (emCampo || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       const seta = SETAS[e.key]
       const mira = miraRef.current
       if (seta !== undefined) {
