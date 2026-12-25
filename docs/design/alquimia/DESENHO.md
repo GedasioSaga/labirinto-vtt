@@ -52,6 +52,9 @@ A mão conta como sempre: Obra-prima rende dois frascos, Fraca vale metade, e a 
 | Flor do Sono | não tem | Dormindo 2 |
 
 - Com nome do dono: **Fórmula de Recuperação** (Flor Vitalis e água, cura 150), **Antídoto** (Raiz Purifica e Lírio Amarelo, tira o Envenenado) e **Gás Paralisante** (Liana fervida em água: quem inala fica paralisado 1 turno).
+- As duas poções do dono obedecem aos números e às chaves do mestre como qualquer frasco: Flor Vitalis em 300 faz a Fórmula de Recuperação curar 300. Sem mudança no que é delas, são o mesmo item do modo Só receitas e da mesa antiga. O Lírio Amarelo cura um pouco sozinho, mas o Antídoto do dono não: essa cura só entra nele se o mestre mudar o número do lírio.
+- **Na mochila só empilha o que é igual de verdade.** O frasco é outro quando muda o nome, o efeito, um número, a qualidade ou o alcance. O frasco já feito guarda os números de quando foi feito: o que o mestre muda vale para os próximos, que fazem outra pilha. Prova: as 14.265 misturas possíveis, com a mão boa e a fraca e com os números mexidos, sem um id com dois conteúdos.
+- O frasco que se joga diz que se joga, até onde e quem pega: "Joga-se a até 4 casas: o gás pega todos a 1 casa de onde cai." A mira do gás diz que recebe quem estiver na área, dos dois lados.
 - Só entra efeito que o programa já sabe fazer. O que não tem mecânica vira texto para o mestre decidir, e o frasco diz isso. Frasco com condição (Focado, Cego) só se usa na batalha, e também diz.
 - **Todo número o mestre muda, e cada efeito, mania e regra liga e desliga** (Livro, na página da alquimia).
 - Os nomes nascem da regra: a primeira planta dá o nome, a segunda o jeito. "Seiva Lunar", "Luar Atento", "Gás Cegante".
@@ -72,6 +75,10 @@ Um clique na mesa pula para o nome. O som acompanha: o fio afina enquanto enche,
 ## O caderno e o segredo
 
 - O caderno é do grupo e fica na campanha: 93 páginas (13 de uma planta, 63 de duas, 14 dos que derrubam, 3 do que dá errado) mais as misturas de três, que não têm conta. Descoberta traz nome, cor, efeito, receita e quem achou. O que falta é uma silhueta igual para todas: quantas faltam, nunca quais.
+- **A página guarda o que foi descoberto.** Mudar um número ou desligar uma regra não troca o nome nem o efeito dela; ela muda quando alguém faz a mistura de novo. O mestre lê, embaixo, o que a receita dá com as regras de agora.
+- **A mesa lembra o que já se fez**, as últimas 400 misturas, com os gestos: "Já tentaram isto, e deu em nada", "Já tentaram isto, e passou do ponto" (vale tentar de novo) ou "O grupo já fez isto", sempre com o nome do que saiu. O caderno é do grupo, então a mesa conta a qualquer um deles. Só diz "Ninguém do grupo fez isto ainda" do que ninguém fez, e nunca qual regra falhou.
+- Número de uma chave desligada fica parado, diz qual chave o segura e traz o botão que a liga.
+- "Desfazer", na página que o mestre tirou, devolve só ela, com quem a achou: o que o grupo descobriu enquanto isso fica. O aviso fica na frente da janela por 15 segundos. O Ctrl+Z do mestre não desfaz mistura de jogador.
 - O mestre vê todas, revela e apaga uma página, e faz dela um **pergaminho**, item do Acervo que se entrega como qualquer outro.
 - A receita se escreve com as palavras dos botões da mesa: "Flor Vitalis (extrair) e Água".
 - Longe da mesa, a jogadora lê o caderno em Lugares › Minhas pistas, com procura por planta, nome ou efeito. Sem nenhuma página achada, ele não aparece.
