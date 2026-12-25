@@ -10,6 +10,7 @@ import { serializeMap } from '../src/lib/mapFile'
 import type { MapData } from '../src/types/map'
 import { medir, servidorDeDev, TAREFA_LONGA_MS, type Medida } from './helpers/medirNaJornada'
 import { abrirAventuraDeMentira } from './helpers/mestreDeMentira'
+import { salvarSePerguntar } from './helpers/salvarSePerguntar'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off', viewport: { width: 1280, height: 800 } })
 
@@ -51,7 +52,7 @@ function disco(): Record<string, string> {
 async function aCondicoesDoMestre(page: Page): Promise<void> {
   await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
+  await salvarSePerguntar(page)
   await page.getByRole('button', { name: /Livros/ }).first().click()
   await page.getByRole('button', { name: /One Piece/ }).first().click()
   await page.getByRole('tablist', { name: 'Partes do livro' }).getByRole('tab', { name: /^Condições/ }).click()
@@ -135,7 +136,7 @@ test('LC-2: Abrir a habilidade de uma técnica e de uma arma do livro escolhe a 
   await abrirAventuraDeMentira(page, discoComOLivro(), AVENTURA, 'LC2C02')
   await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
+  await salvarSePerguntar(page)
   await page.getByRole('button', { name: /Livros/ }).first().click()
   await page.getByRole('button', { name: /One Piece/ }).first().click()
 

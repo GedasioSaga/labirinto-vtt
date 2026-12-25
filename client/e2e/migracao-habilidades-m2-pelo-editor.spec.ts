@@ -12,6 +12,7 @@ import { ficha } from '../src/lib/batalha/fichasDaFatiaB.testkit'
 import type { MecanicaV1 } from '../src/lib/batalha/mecanica/modelo'
 import { comAs, comDano, FICHAS_DO_LABORATORIO, tecnica } from '../src/lib/laboratorio/personas.testkit'
 import { abrirAventuraDoLaboratorio } from './helpers/laboratorio'
+import { salvarSePerguntar } from './helpers/salvarSePerguntar'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -39,7 +40,7 @@ test('o mestre põe o Liga à mão no Canto, com uma opção no Ativar, pelo edi
   await abrirAventuraDoLaboratorio(page, 'MIGM2', FICHAS)
   await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
+  await salvarSePerguntar(page)
   await page.getByRole('button', { name: /Livros/ }).first().click()
   await page.getByRole('button', { name: /One Piece/ }).first().click()
   await page.getByRole('tab', { name: 'Jogadores' }).click()

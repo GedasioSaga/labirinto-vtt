@@ -17,6 +17,7 @@ import { bastiao, brakka, cleriga, kaelFera, mira, presa, rosa } from '../src/li
 import type { Personagem } from '../src/lib/personagem'
 import { ARMADURA, PINTOR, PISTOLEIRO } from '../src/lib/treino/achar.casoDoDono.testkit'
 import { abrirAventuraDeMentira } from './helpers/mestreDeMentira'
+import { salvarSePerguntar } from './helpers/salvarSePerguntar'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off', viewport: { width: 1280, height: 900 } })
 
@@ -46,7 +47,7 @@ async function abrirOBalanceador(page: Page, personagens?: readonly Personagem[]
   await abrirAventuraDeMentira(page, disco(personagens), AVENTURA, 'ACHAR')
   await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
+  await salvarSePerguntar(page)
   await page.getByRole('button', { name: /Livros/ }).first().click()
   await page.getByRole('button', { name: /One Piece/ }).first().click()
   await page.getByRole('tab', { name: /Comparar e balancear/ }).click()

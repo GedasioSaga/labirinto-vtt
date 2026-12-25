@@ -11,6 +11,7 @@ import { serializeMap } from '../src/lib/mapFile'
 import type { Personagem } from '../src/lib/personagem'
 import { MARINHEIRO, ze } from '../src/lib/treino/fichasDeTreino.testkit'
 import { abrirAventuraDeMentira } from './helpers/mestreDeMentira'
+import { salvarSePerguntar } from './helpers/salvarSePerguntar'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -46,7 +47,7 @@ async function abrirOBalanceador(page: Page): Promise<void> {
   await abrirAventuraDeMentira(page, disco(), AVENTURA, 'B8CMP')
   await page.getByRole('complementary', { name: 'Livro do mestre' }).getByRole('button', { name: 'Arquivo', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Voltar ao início', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Salvar e sair' }).click()
+  await salvarSePerguntar(page)
   await page.getByRole('button', { name: /Livros/ }).first().click()
   await page.getByRole('button', { name: /One Piece/ }).first().click()
   await page.getByRole('tab', { name: /Comparar e balancear/ }).click()
