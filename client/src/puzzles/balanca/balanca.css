@@ -263,6 +263,10 @@
   color: var(--ba-letra-fraca);
 }
 
+.qpz-ba__recomecou {
+  color: var(--ba-luz);
+}
+
 .qpz-ba__notas {
   flex: 1;
   min-height: 0;

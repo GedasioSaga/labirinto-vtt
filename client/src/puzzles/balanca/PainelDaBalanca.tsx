@@ -17,7 +17,7 @@ import { classes } from '../../lib/primitivosDaTela'
 import type { TecladoDoControle } from '../ControlesDaCombinacao'
 import type { BalancaNaVista, LugarNaBalanca, PesagemFeita } from '../tipos'
 import { noQuadro } from '../olhares/geometria'
-import { NOME_DA_PECA, pedidoDaBalanca } from './balanca'
+import { NOME_DA_PECA, pedidoDaBalanca, porQueRecomecou } from './balanca'
 import {
   ALAVANCA,
   BOTAO_DE_APONTAR,
@@ -107,6 +107,7 @@ function QuadroDasContas({ balanca }: { balanca: BalancaNaVista }) {
   const { notas, limite, feitas } = balanca
   const fim = useRef<HTMLOListElement>(null)
   const quantas = notas?.length ?? 0
+  const recomecou = porQueRecomecou(balanca.ultima)
   useEffect(() => {
     // A pesagem nova fica à vista mesmo com o quadro cheio.
     if (fim.current !== null) fim.current.scrollTop = fim.current.scrollHeight
@@ -115,7 +116,9 @@ function QuadroDasContas({ balanca }: { balanca: BalancaNaVista }) {
     <section className="qpz-ba__contas" style={noQuadro(QUADRO_DAS_CONTAS)} aria-label="Quadro das pesagens">
       <p className="qpz-ba__pedido">{pedidoDaBalanca(balanca)}</p>
       <p className="qpz-ba__quantas">{limite === 0 ? `Pesagens: ${feitas}` : `Pesagens: ${feitas} de ${limite}`}</p>
-      {notas === undefined ? (
+      {recomecou !== null ? (
+        <p className="qpz-ba__recomecou">{recomecou} A conta recomeçou do zero.</p>
+      ) : notas === undefined ? (
         <p className="qpz-ba__vazio">Ninguém anota aqui: guardem de cabeça.</p>
       ) : notas.length === 0 ? (
         <p className="qpz-ba__vazio">Cada pesagem fica escrita neste quadro.</p>
@@ -301,7 +304,10 @@ export function PainelDaBalanca({ balanca, resolvido, eu, onPrato, onPesar, onAc
         ? `${quem} apontou ${peca.artigo} errad${peca.artigo}. As pesagens recomeçam.`
         : ultima.fez === 'apontouCerta'
           ? `${quem} achou ${peca.artigo} ${peca.falsa}.`
-          : `${quem} pesou: ${oQueDeu(balanca, solta ? desce : (balanca.notas?.at(-1)?.desce ?? 0))}.${ultima.fez === 'acabaram' ? ' Acabaram as pesagens, e a conta recomeça.' : ''}`
+          : ultima.fez === 'acabaram'
+            ? // A nota da última saiu do quadro: mexido um prato, só o travessão solto ainda diria o que deu.
+              `${solta ? `${quem} pesou: ${oQueDeu(balanca, desce)}. ` : ''}Acabaram as pesagens, e a conta recomeça.`
+            : `${quem} pesou: ${oQueDeu(balanca, solta ? desce : (balanca.notas?.at(-1)?.desce ?? 0))}.`
 
   return (
     <div ref={painel} className={classes('qpz-ba', solta && 'is-solta', solta && desce === 0 && 'is-igual', resolvido && 'is-resolvido', !interativo && 'is-parada')} data-material={material} data-modo={modo} role="group" aria-label={modo === 'falsa' ? 'Balança: ache a peça falsa' : 'Balança: iguale a carga'}>

@@ -6,7 +6,7 @@ import { desafiosDo, mapaComProgressoDoPuzzle } from '../../lib/desafios'
 import { leverDoorOptions } from '../../lib/lever'
 import { copiaSalva, mesmoPuzzle } from '../../puzzles/meusPuzzles'
 import type { CenaDoRelevo, IdDaPecaDesenhada, ModeloDoPuzzle, Puzzle } from '../../puzzles/tipos'
-import { comVisualDoRelevo, ehRelevo, placasDoPuzzle, visualDoRelevo } from '../../puzzles/relevo/relevo'
+import { ehRelevo, placasDoPuzzle, visualDoRelevo } from '../../puzzles/relevo/relevo'
 import { LACUNAS_DO_RELEVO_MAX, LACUNAS_DO_RELEVO_MIN } from '../../puzzles/tipos'
 import { SecaoPlacas } from './FichaDoEditor/SecaoRelevo'
 import { useGarantirPlacasNoAcervo } from './relevoNoEditor'
@@ -18,7 +18,7 @@ import { combinacaoDoPuzzle } from '../../puzzles/combinacao'
 import { giratoriasDoPuzzle } from '../../puzzles/giratorias/giratorias'
 import { interruptoresDoPuzzle, NOME_DA_LIGACAO } from '../../puzzles/interruptores/interruptores'
 import { ESCALA_DO_CONTROLE_MAX, ESCALA_DO_CONTROLE_MIN } from '../../puzzles/tipos'
-import { comCamadas, comControle, comDeslizantes, comEncaixeNovo, comGiratorias, comModelo, comSombra, comVisual, encaixeComPeca, semEncaixe } from './edicao'
+import { comCamadas, comControle, comDeslizantes, comEncaixeNovo, comGiratorias, comModelo, comRelevo, comSombra, comVisual, encaixeComPeca, semEncaixe } from './edicao'
 import { SecaoCamadas } from './FichaDoEditor/SecaoCamadas'
 import { useGarantirLaminasNoAcervo } from './camadasNoEditor'
 import { useGarantirPecaQueFaltaNoAcervo } from './deslizantesNoEditor'
@@ -293,7 +293,7 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
 
   /** Uma cena de fábrica do painel em relevo: as placas que já faltavam continuam faltando (o Desfazer volta). */
   const usarCenaDoRelevo = (cena: CenaDoRelevo) => {
-    mudar((atual) => comVisualDoRelevo(atual, visualDoRelevo(cena, ehRelevo(atual.visual) ? atual.visual.metal : 'bronze')))
+    mudar((atual) => comRelevo(atual, visualDoRelevo(cena, ehRelevo(atual.visual) ? atual.visual.metal : 'bronze')))
     setEscolhido(null)
     avisar('Painel em relevo aplicado. Clique nas placas do painel para escolher quais faltam.')
   }
@@ -303,7 +303,7 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
     try {
       const imagem = await pegar()
       if (imagem === null) return
-      mudar((atual) => comVisualDoRelevo(atual, visualDoRelevo(null, ehRelevo(atual.visual) ? atual.visual.metal : 'bronze', imagem)))
+      mudar((atual) => comRelevo(atual, visualDoRelevo(null, ehRelevo(atual.visual) ? atual.visual.metal : 'bronze', imagem)))
       setEscolhido(null)
       avisar('Sua imagem está no painel, cortada em placas. Clique nas placas para escolher quais faltam.')
     } catch (erro) {

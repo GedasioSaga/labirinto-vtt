@@ -1,4 +1,4 @@
-import { aceitaMolduraPorta, NOME_DO_MODELO, PADROES_DOS_MODELOS, PESO_DA_TROCA_PADRAO, POSICAO_DA_TROCA_PADRAO, puzzleAbrePorta, puzzleDoModelo } from '../../puzzles/padroes'
+import { aceitaMolduraPorta, PADROES_DOS_MODELOS, PESO_DA_TROCA_PADRAO, POSICAO_DA_TROCA_PADRAO, puzzleAbrePorta, puzzleDoModelo } from '../../puzzles/padroes'
 import { combinacaoDoPuzzle, combinacaoPadrao } from '../../puzzles/combinacao'
 import { giratoriasDoPuzzle, giratoriasPadrao } from '../../puzzles/giratorias/giratorias'
 import { comPecaQueFalta, deslizantesDoPuzzle, deslizantesPadrao, ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
@@ -17,9 +17,11 @@ import { comFusivelDoPainel } from '../../puzzles/interruptores/fusivel'
 import { cooperacaoDoPuzzle, cooperacaoPadrao } from '../../puzzles/cooperacao/cooperacao'
 import { misturaDoPuzzle, misturaPadrao } from '../../puzzles/mistura/mistura'
 import { camadasDoPuzzle, camadasPadrao, comAsCamadas, quantasLaminas, sementeNova as sementeNovaDasCamadas } from '../../puzzles/camadas/camadas'
+import { comVisualDoRelevo } from '../../puzzles/relevo/relevo'
+import { comNomeDaEscolha } from './nomeDaEscolha'
 import { LAMINAS_PADRAO, type CamadasDoPuzzle, type MisturaDoPuzzle } from '../../puzzles/tipos'
 import { ENCAIXES_MAX, ESCALA_DO_CONTROLE_MAX, ESCALA_DO_CONTROLE_MIN, TAMANHO_DO_ENCAIXE_MAX, TAMANHO_DO_ENCAIXE_MIN } from '../../puzzles/tipos'
-import type { CombinacaoDoPuzzle, CooperacaoDoPuzzle, EncaixeDoPuzzle, FormaDaCombinacao, GiratoriasDoPuzzle, InterruptoresDoPuzzle, IdDaPecaDesenhada, ModeloDoPuzzle, Puzzle, VisualDoPuzzle } from '../../puzzles/tipos'
+import type { CombinacaoDoPuzzle, CooperacaoDoPuzzle, EncaixeDoPuzzle, FormaDaCombinacao, GiratoriasDoPuzzle, InterruptoresDoPuzzle, IdDaPecaDesenhada, ModeloDoPuzzle, Puzzle, VisualDoPuzzle, VisualDoRelevo } from '../../puzzles/tipos'
 
 /**
  * AS CONTAS DO EDITOR DO PUZZLE, puras: cada uma recebe o puzzle do editor e
@@ -53,28 +55,36 @@ function comPortaCoerente(puzzle: Puzzle): Puzzle {
   return { ...puzzle, desfecho: { ...puzzle.desfecho, abrePorta: false } }
 }
 
+/** Escolheu outro tipo ou outro visual: o nome que ninguém mexeu acompanha. */
+function comNomeNovo(antes: Puzzle, depois: Puzzle): Puzzle {
+  return comNomeDaEscolha({ puzzle: antes, mecanica: mecanicaDoEditor(antes) }, { puzzle: depois, mecanica: mecanicaDoEditor(depois) })
+}
+
 export function comVisual(puzzle: Puzzle, visual: VisualDoPuzzle): Puzzle {
-  return comPortaCoerente({ ...puzzle, visual })
+  return comNomeNovo(puzzle, comPortaCoerente({ ...puzzle, visual }))
+}
+
+/** O painel em relevo escolhido (a cena de fábrica ou a imagem do mestre). */
+export function comRelevo(puzzle: Puzzle, visual: VisualDoRelevo): Puzzle {
+  return comNomeNovo(puzzle, comVisualDoRelevo(puzzle, visual))
 }
 
 /**
  * "Começar de um modelo": a arte, as cores, a inscrição, a regra, os encaixes,
- * a mecânica e os controles do modelo; o nome, a dica, o desfecho e o castigo ficam. A
- * moldura Porta escolhida fica, se o modelo novo a aceita. O nome para o
- * jogador acompanha só se ainda era o nome do modelo de antes.
+ * a mecânica e os controles do modelo; a dica, o desfecho e o castigo ficam. A
+ * moldura Porta escolhida fica, se o modelo novo a aceita. Os nomes acompanham
+ * só se ainda eram os do app (`nomeDaEscolha.ts`).
  */
 export function comModelo(puzzle: Puzzle, modelo: ModeloDoPuzzle, pecas: Partial<Record<IdDaPecaDesenhada, string>>): Puzzle {
   const base = puzzleDoModelo(modelo, pecas)
   const molduraAntes = puzzle.visual.tipo === 'modelo' ? puzzle.visual.moldura : 'original'
   const moldura = aceitaMolduraPorta(modelo) ? molduraAntes : 'original'
-  const nomeDoModeloAntes = puzzle.visual.tipo === 'modelo' ? NOME_DO_MODELO[puzzle.visual.modelo] : ''
-  const nomePublico = puzzle.nomePublico === nomeDoModeloAntes ? NOME_DO_MODELO[modelo] : puzzle.nomePublico
   const visual: VisualDoPuzzle = base.visual.tipo === 'modelo' ? { ...base.visual, moldura } : base.visual
   // A mecânica vem junto: o Cofre traz as rodas; os outros tiram a combinação (e só ela: a de uma leva futura não chega ao editor).
   const { futuro: _mecanicaDeAntes, ...semMecanica } = puzzle
-  const proximo: Puzzle = { ...semMecanica, nomePublico, regra: base.regra, visual, encaixes: base.encaixes, controle: base.controle }
+  const proximo: Puzzle = { ...semMecanica, regra: base.regra, visual, encaixes: base.encaixes, controle: base.controle }
   if (base.futuro !== undefined) proximo.futuro = base.futuro
-  return comPortaCoerente(proximo)
+  return comNomeNovo(puzzle, comPortaCoerente(proximo))
 }
 
 /** A mecânica do seletor do editor (v2): Encaixe, Ordem certa, um dos 4 tipos de combinação, as Peças giratórias, os Interruptores ou a Cooperação (28/11). */
@@ -108,17 +118,22 @@ export function mecanicaDoEditor(puzzle: Puzzle): MecanicaDoEditor {
  * mecânica que não abre porta desliga a porta ligada.
  */
 export function comMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle {
+  const depois = trocarMecanica(puzzle, mecanica)
+  return depois === puzzle ? puzzle : comNomeNovo(puzzle, depois)
+}
+
+function trocarMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle {
   const antes = mecanicaDoEditor(puzzle)
   if (mecanica === antes) return puzzle
   // As lâminas são encaixes empilhados no meio: fora da mesa de luz, não servem para nada (o Desfazer as traz de volta).
   if (antes === 'camadas') {
     const { futuro: _camadas, ...semCamadas } = puzzle
-    return comMecanica({ ...semCamadas, encaixes: [] }, mecanica)
+    return trocarMecanica({ ...semCamadas, encaixes: [] }, mecanica)
   }
   // A peça que falta é a casa vazia do tabuleiro: fora dele, não serve para nada (o Desfazer a traz de volta).
   // O mesmo com o espelho e o fusível que faltam: são casas da grade deles.
   if ((antes === 'deslizantes' || antes === 'espelhos' || antes === 'fios') && puzzle.encaixes.some((encaixe) => encaixe.id === ENCAIXE_DA_PECA_QUE_FALTA)) {
-    return comMecanica({ ...puzzle, encaixes: puzzle.encaixes.filter((encaixe) => encaixe.id !== ENCAIXE_DA_PECA_QUE_FALTA) }, mecanica)
+    return trocarMecanica({ ...puzzle, encaixes: puzzle.encaixes.filter((encaixe) => encaixe.id !== ENCAIXE_DA_PECA_QUE_FALTA) }, mecanica)
   }
   if (mecanica === 'encaixe' || mecanica === 'ordem') {
     const { futuro: _combinacao, ...semCombinacao } = puzzle

@@ -24,6 +24,8 @@ interface PropsDaMochila {
   /** O título da gaveta e o texto de ajuda; ausentes = os da mochila do jogador (no teste, os das peças do teste). */
   titulo?: string
   nota?: string
+  /** O puzzle não leva nada da mochila: ela fica à vista, mas não pede que se escolha uma peça. */
+  usaMochila?: boolean
   onEscolher: (vagaId: string, peloTeclado: boolean) => void
   onApertar: (evento: PointerDoReact<HTMLButtonElement>, vagaId: string, desenho: DesenhoDaPeca) => void
 }
@@ -37,7 +39,7 @@ export function inicialDoNome(nome: string): string {
   return Array.from(nome.trim())[0]?.toUpperCase() ?? '?'
 }
 
-export function MochilaDoPuzzle({ vagas, escolhida, novas, pv, titulo = 'Mochila', nota = NOTA_DA_MOCHILA, onEscolher, onApertar }: PropsDaMochila) {
+export function MochilaDoPuzzle({ vagas, escolhida, novas, pv, titulo = 'Mochila', nota = NOTA_DA_MOCHILA, usaMochila = true, onEscolher, onApertar }: PropsDaMochila) {
   const resolver = useImagemDaMesa()
   const naMao = escolhida === null ? null : (vagas.find((vaga) => vaga.vagaId === escolhida) ?? null)
   const vazias = Math.max(VAGAS_MIN, Math.ceil(vagas.length / COLUNAS) * COLUNAS) - vagas.length
@@ -76,21 +78,23 @@ export function MochilaDoPuzzle({ vagas, escolhida, novas, pv, titulo = 'Mochila
           <div key={`vazia-${i}`} className="tpz-vaga tpz-vaga--vazia" aria-hidden="true" />
         ))}
       </div>
-      <div className="tpz-mochila__detalhe" aria-live="polite">
-        {naMao === null ? (
-          <>
-            <h3>Nada na mão</h3>
-            <p>Escolha uma peça. As peças de puzzle vêm primeiro.</p>
-          </>
-        ) : (
-          <>
-            <h3>{naMao.nome}</h3>
-            <p>
-              Toque num encaixe ou arraste até ele. <kbd>Esc</kbd> solta.
-            </p>
-          </>
-        )}
-      </div>
+      {usaMochila && (
+        <div className="tpz-mochila__detalhe" aria-live="polite">
+          {naMao === null ? (
+            <>
+              <h3>Nada na mão</h3>
+              <p>Escolha uma peça. As peças de puzzle vêm primeiro.</p>
+            </>
+          ) : (
+            <>
+              <h3>{naMao.nome}</h3>
+              <p>
+                Toque num encaixe ou arraste até ele. <kbd>Esc</kbd> solta.
+              </p>
+            </>
+          )}
+        </div>
+      )}
       {pv !== null && pv.max > 0 && (
         <div className="tpz-pv">
           <span>PV</span>
