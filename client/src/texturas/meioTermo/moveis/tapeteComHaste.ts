@@ -199,6 +199,11 @@ function cob(d: number): number {
   return k <= 0 ? 0 : k >= 1 ? 1 : k
 }
 
+/** O `Math.hypot` dá o mesmo pixel e custa várias vezes mais: chamado em quase todo ponto, era boa parte do tempo do tapete. */
+function raio(x: number, y: number): number {
+  return Math.sqrt(x * x + y * y)
+}
+
 function pintar(k: Rgb): void {
   C[0] = k[0]
   C[1] = k[1]
@@ -218,25 +223,27 @@ function tingir(k: Rgb, t: number): void {
 /** O motivo da borda: dois fios em onda e uma conta de acento em cada meia volta. */
 function motivo(f: number, per: number, mw: number, B: number, t: CoresDaHaste): void {
   const A = 0.16 * B
+  const inclinacaoMaxima = (A * TAU) / per
+  // Longe do meio da faixa nem o fio nem a conta chegam: sem a onda, a cara.
+  if (Math.abs(mw) >= A + (0.02 * B + 0.5 / SC) * (1 + inclinacaoMaxima)) return
   const ph = TAU * f
   const y = A * Math.sin(ph)
-  const inclinacao = ((A * TAU) / per) * Math.cos(ph)
+  const inclinacao = inclinacaoMaxima * Math.cos(ph)
   const den = Math.sqrt(1 + inclinacao * inclinacao)
   tingir(t.fio, cob(Math.abs(mw - y) / den - 0.02 * B) * 0.82)
   tingir(t.fio, cob(Math.abs(mw + y) / den - 0.02 * B) * 0.82)
   const fo = (f < 0.5 ? f - 0.25 : f - 0.75) * per
-  tingir(t.acento, cob(Math.hypot(fo, mw) - 0.075 * B))
+  tingir(t.acento, cob(raio(fo, mw) - 0.075 * B))
 }
 
 /** O canto da moldura: um anel de fio, a conta do meio e quatro pontos. */
 function canto(x: number, y: number, B: number, t: CoresDaHaste): void {
-  const r = Math.hypot(x, y)
+  const r = raio(x, y)
   tingir(t.fio, cob(Math.abs(r - 0.22 * B) - 0.022 * B) * 0.85)
   tingir(t.acento, cob(r - 0.1 * B))
+  // Os quatro são o mesmo, espelhado: basta o do quadrante deste ponto.
   const d = 0.27 * B
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) tingir(t.fio, cob(Math.hypot(x - sx * d, y - sy * d) - 0.045 * B) * 0.8)
-  }
+  tingir(t.fio, cob(raio(Math.abs(x) - d, Math.abs(y) - d) - 0.045 * B) * 0.8)
 }
 
 /** A moldura: a guarda escura, a faixa no meio, os dois fios e o motivo (ou o canto). */
@@ -265,7 +272,8 @@ function moldura(u: number, v: number, a: number, b: number, de: number, g: Geom
 /** Folhas da haste: uma célula de 0,46 casa, com a folha (ou nada) em lugar sorteado. */
 const CELULA_DA_FOLHA = 0.46
 
-function haste(u: number, v: number, au: number, av: number, g: GeometriaDaHaste, t: CoresDaHaste): void {
+/** A haste dupla, as folhas e as contas das pontas dela: tudo numa faixa estreita no meio do tapete. */
+function ramo(u: number, v: number, au: number, av: number, g: GeometriaDaHaste, t: CoresDaHaste): void {
   // A haste dupla, do medalhão até a ponta.
   if (au > g.Rc * 0.95 && au < g.ponta + 0.02) tingir(t.fio, cob(Math.abs(av - 0.026) - 0.0065) * 0.85)
   // Folhas em espaço sorteado e espelhado no meio, nunca um passo fixo.
@@ -279,13 +287,19 @@ function haste(u: number, v: number, au: number, av: number, g: GeometriaDaHaste
     const sn = Math.sin(0.6 * lado)
     const fx = du * cs + dv * sn
     const fy = -du * sn + dv * cs
-    const e = Math.hypot(fx / 0.075, fy / 0.03)
+    const e = raio(fx / 0.075, fy / 0.03)
     const folha = cob((e - 1) * 0.03)
     tingir(t.acento, folha * 0.8)
     tingir(t.fio, cob(Math.abs(fy) - 0.004) * folha * 0.5)
   }
   // As contas que prendem a haste no medalhão e na ponta.
-  for (const ju of [g.Rc + 0.09, g.ponta - 0.07]) tingir(t.acento, cob((Math.abs(au - ju) + av) * 0.7 - 0.03))
+  tingir(t.acento, cob((Math.abs(au - g.Rc - 0.09) + av) * 0.7 - 0.03))
+  tingir(t.acento, cob((Math.abs(au - g.ponta + 0.07) + av) * 0.7 - 0.03))
+}
+
+function haste(u: number, v: number, au: number, av: number, g: GeometriaDaHaste, t: CoresDaHaste): void {
+  // 0,15 = até onde vai a folha mais aberta; o resto é a borda suave dela.
+  if (av < 0.15 + 1.25 / SC) ramo(u, v, au, av, g, t)
   // A ponta em arco, com o miolo e a conta.
   const d = g.base - au
   if (d > -0.05 && d < g.Lc + 0.05) {
@@ -296,25 +310,27 @@ function haste(u: number, v: number, au: number, av: number, g: GeometriaDaHaste
     const d2 = d - 0.07
     const meia2 = g.Rcap * 0.55 * Math.sqrt(clamp01(1 - d2 / (g.Lc * 0.62)))
     tingir(t.fundo, cob(Math.max(av - meia2, -d2)))
-    tingir(t.acento, cob(Math.hypot(d - g.Lc * 0.3, v) - 0.06 * g.Rcap - 0.02))
+    tingir(t.acento, cob(raio(d - g.Lc * 0.3, v) - 0.06 * g.Rcap - 0.02))
   }
 }
 
 function medalhao(u: number, v: number, g: GeometriaDaHaste, t: CoresDaHaste): void {
-  const r = Math.hypot(u, v)
-  if (r >= g.Rc * 1.3) return
+  const r = raio(u, v)
+  // Daqui para fora nem o lóbulo mais aberto nem o fio dele pintam.
+  if (r >= Math.min(g.Rc * 1.3, g.Rc * 1.045 + 0.012 + 0.5 / SC)) return
   const th = Math.atan2(v, u)
   // O anel recortado em 8 lóbulos, com oito contas por dentro.
   const dist = r - g.Rc * (1 + 0.045 * Math.cos(8 * th))
   tingir(t.faixa, cob(dist))
   tingir(t.fio, cob(Math.abs(dist) - 0.012))
   const ang = (Math.round((th - TAU / 16) / (TAU / 8)) * TAU) / 8 + TAU / 16
-  tingir(t.acento, cob(Math.hypot(u - 0.84 * g.Rc * Math.cos(ang), v - 0.84 * g.Rc * Math.sin(ang)) - 0.045 * g.Rc))
+  tingir(t.acento, cob(raio(u - 0.84 * g.Rc * Math.cos(ang), v - 0.84 * g.Rc * Math.sin(ang)) - 0.045 * g.Rc))
   // O miolo do campo, a estrela de quatro pontas e o botão de fio.
   const d2 = r - g.Rc * 0.66
   tingir(t.campo, cob(d2))
   tingir(t.fio, cob(Math.abs(d2) - 0.01))
-  const rs = g.Rc * 0.44 * (0.58 + 0.42 * Math.pow(Math.abs(Math.cos(4 * th)), 3))
+  const gomo = Math.abs(Math.cos(4 * th))
+  const rs = g.Rc * 0.44 * (0.58 + 0.42 * gomo * gomo * gomo)
   tingir(t.acento, cob(r - rs))
   tingir(t.fio, cob(r - g.Rc * 0.08))
 }
@@ -361,24 +377,38 @@ function deslocamento(semente: number, k: number): number {
   return ((semente * 37.17 + k * 61.3) % 256 + 256) % 256
 }
 
+/** Os deslocamentos da lã de um tapete: o resto de dois números quebrados é caro, e eles só mudam com a semente. */
+interface LaDoTapete {
+  readonly semente: number
+  readonly abrash: number
+  readonly pelo: number
+  readonly grao: number
+  readonly gasto: number
+}
+
+function laDaSemente(semente: number): LaDoTapete {
+  return { semente, abrash: deslocamento(semente, 3), pelo: deslocamento(semente, 4), grao: deslocamento(semente, 5), gasto: deslocamento(semente, 21) }
+}
+
 /** A lã: o abrash (faixas largas de tom), o pelo miúdo e o grão por pixel; depois o desgaste do meio. */
-function pelo(u: number, v: number, ix: number, iy: number, g: GeometriaDaHaste, semente: number): void {
+function pelo(u: number, v: number, ix: number, iy: number, g: GeometriaDaHaste, la: LaDoTapete): void {
+  const { semente } = la
   const k =
     1 +
-    ruido(u * 0.55 + deslocamento(semente, 3), v * 0.4 + 1.7) * 0.11 +
-    ruido(u * 3.2 + deslocamento(semente, 4), v * 3.2) * 0.05 +
-    ruido(u * 34 + deslocamento(semente, 5), v * 34) * 0.08 +
+    ruido(u * 0.55 + la.abrash, v * 0.4 + 1.7) * 0.11 +
+    ruido(u * 3.2 + la.pelo, v * 3.2) * 0.05 +
+    ruido(u * 34 + la.grao, v * 34) * 0.08 +
     (hash(ix, iy, semente + 6) - 0.5) * 0.045
   C[0] *= k
   C[1] *= k
   C[2] *= k
-  const trafego =
-    g.L / g.Wd > RAZAO_DO_DESGASTE_AO_LONGO
-      ? Math.exp(-(v * v) / (0.4 * g.hv * g.hv))
-      : Math.exp(-(u * u + v * v) / (0.55 * Math.min(g.hu, g.hv) ** 2))
-  const o = deslocamento(semente, 21)
+  const menor = Math.min(g.hu, g.hv)
+  const longe = g.L / g.Wd > RAZAO_DO_DESGASTE_AO_LONGO ? (v * v) / (0.4 * g.hv * g.hv) : (u * u + v * v) / (0.55 * menor * menor)
+  const o = la.gasto
   const fbm = 0.5 + ruido(u * 1.15 + o, v * 1.15) * 0.62 + ruido(u * 2.45 + o + 7, v * 2.45) * 0.38
-  const w = suave(0.5, 0.88, fbm * 0.72 + trafego * 0.36) * DESGASTE
+  // O passo no meio é e^-longe, que nunca passa de 1 / (1 + longe): onde nem isso gasta a lã, dispensa a conta cara.
+  if (fbm * 0.72 + 0.36 / (1 + longe) <= 0.5) return
+  const w = suave(0.5, 0.88, fbm * 0.72 + Math.exp(-longe) * 0.36) * DESGASTE
   if (w <= 0) return
   const lum = C[0] * 0.3 + C[1] * 0.59 + C[2] * 0.11
   const a1 = w * 0.42
@@ -392,12 +422,14 @@ function pelo(u: number, v: number, ix: number, iy: number, g: GeometriaDaHaste,
 
 /** O corpo do tapete: o desenho C com a lã por cima. U ao longo, V atravessado. */
 export function texHaste(t: CoresDaHaste, g: GeometriaDaHaste, deitado: boolean): Textura {
+  let la = laDaSemente(0)
   return (_u, _v, x, y, p, s, S) => {
     SC = S * G
     const u = (deitado ? x : y) / G
     const v = (deitado ? y : x) / G
     corpo(u, v, g, t)
-    pelo(u, v, Math.floor(x * S), Math.floor(y * S), g, p.semente)
+    if (la.semente !== p.semente) la = laDaSemente(p.semente)
+    pelo(u, v, Math.floor(x * S), Math.floor(y * S), g, la)
     s[0] = C[0]
     s[1] = C[1]
     s[2] = C[2]
@@ -435,7 +467,7 @@ export function texFranjaComNos(g: GeometriaDaHaste, deitado: boolean): Textura 
     C[2] = COR_DA_FRANJA[2] * tom
     const grupo = Math.floor(vv / (tw * FIOS_POR_NO))
     const centro = (grupo + 0.5) * tw * FIOS_POR_NO
-    const no = cob(Math.hypot((vv - centro) / 2.2, (fora - 0.014) * 1.4) - 0.022)
+    const no = cob(raio((vv - centro) / 2.2, (fora - 0.014) * 1.4) - 0.022)
     if (no > 0) {
       tingir(COR_DO_NO, no)
       alfa += no * (1 - alfa)
