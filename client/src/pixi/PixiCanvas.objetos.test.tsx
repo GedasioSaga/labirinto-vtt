@@ -260,6 +260,22 @@ describe('PixiCanvas — a ferramenta Objetos põe o móvel no clique', () => {
     expect(useMapStore.getState().selection).toEqual([])
   })
 
+  it('FIO ESTICADO: clicar em cada poste e dar Enter põe o fio entre eles, também a partir do poste que já tem fio, sem abrir a ficha de ninguém', async () => {
+    const [a, b, c] = [NO_CORREDOR, { x: 500, y: 170 }, { x: 500, y: 60 }]
+    const postes = [a, b, c].map((ponto, i) => criarMovel('posteDeFio', ponto, GRADE, `poste-${i}`))
+    useMapStore.setState({ map: { ...mapaComQuarto(), props: postes }, mobiliaTipo: 'fioEsticado' })
+    await monta()
+    for (const vao of [[a, b], [b, c]]) {
+      for (const ponto of vao) aperta(ponto, BOTAO_ESQUERDO)
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      })
+    }
+
+    expect(useMapStore.getState().map.props.map((p) => p.mobilia)).toEqual(['posteDeFio', 'posteDeFio', 'posteDeFio', 'fioEsticado', 'fioEsticado'])
+    expect(useMapStore.getState().selection).toEqual([])
+  })
+
   it('dentro do quarto girado, a Cama escolhida na setinha nasce no giro dele', async () => {
     useMapStore.setState({ mobiliaTipo: 'catre' })
     await monta()

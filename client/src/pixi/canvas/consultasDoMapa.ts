@@ -6,6 +6,7 @@ import { MODELO_PADRAO } from '../../lib/camadas/padrao'
 import { visibleTokens } from '../../lib/layers'
 import { coresDosPinos, type PinosNoToque } from '../../lib/marcadorDeContinente'
 import { ehMovelDoChao } from '../../lib/mobilia'
+import { encaixaNumPoste, jeitoDoFio } from '../../lib/mobilia/fio'
 import { mapaDoPiso } from '../../lib/pisos'
 import { findSelectableAt } from '../../lib/selectionHitTest'
 import { vidasDaCena, type VidasDaCena } from '../../lib/vidaDaFicha'
@@ -132,12 +133,19 @@ export function criarConsultasDoMapa(ctx: ContextoDasConsultasDoMapa) {
    * Token e pino também prendem (passeio de 26/11: o clique no Marinheiro criou um Balcão em cima
    * dele): o mestre quer ESTE, e a ferramenta Token já respeita o token embaixo. Ctrl+clique
    * continua pondo por cima de qualquer um.
+   *
+   * O FIO ESTICADO na mão (25/12/2026) vai de poste em poste: o clique no poste, ou no fio que já
+   * sai dele, é a ponta do fio, e não a ficha.
    */
   const objetoPrendeOCliqueDePor = (map: MapData, ponto: Point): boolean => {
     const alvo = findSelectableAt(ctx.clickSelectMap(map), ponto, pinosNoToque(map))
     if (alvo?.kind === 'token' || ctx.pinAt(map, ponto)) return true
     if (alvo?.kind !== 'prop') return false
-    return !ehMovelDoChao(map.props.find((p) => p.id === alvo.id)?.mobilia) || ehMovelDoChao(tipoQueOCliquePoe() ?? useMapStore.getState().mobiliaTipo)
+    const tipoDoAlvo = map.props.find((p) => p.id === alvo.id)?.mobilia
+    if (jeitoDoFio(tipoQueOCliquePoe() ?? undefined) === 'esticado') {
+      if (tipoDoAlvo === 'posteDeFio' || (jeitoDoFio(tipoDoAlvo) === 'esticado' && encaixaNumPoste(ponto, map.props, map.grid))) return false
+    }
+    return !ehMovelDoChao(tipoDoAlvo) || ehMovelDoChao(tipoQueOCliquePoe() ?? useMapStore.getState().mobiliaTipo)
   }
 
   /**

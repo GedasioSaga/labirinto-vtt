@@ -62,6 +62,11 @@ function posteDoCanto(ponto: PontoDoMuro, objetos: readonly PosteNoMapa[], grade
   return perto
 }
 
+/** Há um poste onde a ponta do fio encaixa a partir deste ponto? */
+export function encaixaNumPoste(ponto: PontoDoMuro, objetos: readonly PosteNoMapa[], grade: number): boolean {
+  return posteDoCanto(ponto, objetos, grade) !== null
+}
+
 /**
  * O giro novo dos postes que o traço encontra, para a travessa cruzar o fio (na curva, pelo meio do ângulo): id -> graus.
  * Só vira quem ainda está reto como nasceu: o poste que o mestre girou, e o travado, ficam como ele pôs.
@@ -94,15 +99,16 @@ export function comGiros<T extends { readonly id: string }>(objetos: readonly T[
   return objetos.map((objeto) => (giros.has(objeto.id) ? { ...objeto, rotation: giros.get(objeto.id) } : objeto))
 }
 
+/** O ponto da travessa onde o fio encaixa, com o giro do poste. */
+export function travessaDoPoste(poste: Pick<PosteNoMapa, 'x' | 'y' | 'height' | 'rotation'>): PontoDoMuro {
+  const giro = ((poste.rotation ?? 0) * Math.PI) / 180
+  const acima = TRAVESSA_ACIMA * poste.height
+  return { x: poste.x + Math.sin(giro) * acima, y: poste.y - Math.cos(giro) * acima }
+}
+
 /** O traço com cada canto encaixado na travessa do poste mais perto; longe de todo poste, o canto fica onde está. */
 export function encaixarNosPostes(pontos: readonly PontoDoMuro[], objetos: readonly PosteNoMapa[], grade: number): PontoDoMuro[] {
-  const travessas = objetos
-    .filter((objeto) => objeto.mobilia === 'posteDeFio')
-    .map((poste) => {
-      const giro = ((poste.rotation ?? 0) * Math.PI) / 180
-      const acima = TRAVESSA_ACIMA * poste.height
-      return { x: poste.x + Math.sin(giro) * acima, y: poste.y - Math.cos(giro) * acima }
-    })
+  const travessas = objetos.filter((objeto) => objeto.mobilia === 'posteDeFio').map(travessaDoPoste)
   return pontos.map((ponto) => {
     let perto = ponto
     let menor = ALCANCE_DO_ENCAIXE * grade
