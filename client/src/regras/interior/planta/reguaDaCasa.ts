@@ -222,7 +222,8 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
   for (const k of fechados) if ((usos[k] === 'biblioteca' || usos[k] === 'adega') && areas[k] > daGuardada) saida.push({ regra: 'guardadaGrande', uso: usos[k], numero: areas[k] / daGuardada })
   const quartos = fechados.filter((k) => usos[k] === 'quarto')
   if (padrao !== 'pobre' || quartos.length > N.quartoPorQuartoAte) for (const k of quartos) if (!semPassarPorQuarto.has(k)) saida.push({ regra: 'quartoPorQuarto', uso: 'quarto', numero: 0 })
-  if (faltaQuarto(planta.programa)) saida.push({ regra: 'poucosQuartos', uso: 'quarto', numero: quartos.length })
+  // A de um quarto só que completa a tela já entrou por último, e o cartão diz o que falta (`escolhaDaTela.ts`).
+  if (planta.programa.umQuartoSo !== true && faltaQuarto(planta.programa)) saida.push({ regra: 'poucosQuartos', uso: 'quarto', numero: quartos.length })
   // A de quintal maior já entrou na tela por último, no lugar de cartão nenhum (`escolhaDaTela.ts`).
   if (planta.quintalMaior !== true && quintalPassaDaCasa(planta.comodos, planta.programa)) saida.push({ regra: 'quintalDemais', uso: 'quintal', numero: doQuintalDe(planta.comodos) / total })
   return saida

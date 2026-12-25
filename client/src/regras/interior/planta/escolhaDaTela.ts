@@ -15,6 +15,8 @@ import { semCorredorEm, temCota } from './salaoNaTela'
 export const COM_FALTA_ATE = 2
 /** Onde o lote pede dois quartos, as casas de salão são poucas: até tantos cartões a tela enche com a parte da cota que houver. */
 export const CARTOES_DE_ESCOLHA = 3
+/** Esta planta tem um quarto só num lote que pede dois: só completa a tela até `CARTOES_DE_ESCOLHA`, sempre por último. */
+export const soCompletaATela = (p: PlantaGerada): boolean => p.programa.umQuartoSo === true
 /**
  * Quando nenhuma outra chega à `diferencaMinima`, a segunda planta pode ser mais parecida, até este tanto: na 10x8 moderna
  * só a cozinha e o banheiro trocam de lugar (24/12/2026).
@@ -149,6 +151,36 @@ export function escolherDiferentes(candidatas: readonly PlantaGerada[], o: Opcoe
  * dois. Só as sem falta contam; a casa que não tem uma de salão assim fica com a escolha de sempre.
  */
 export function escolherParaATela(candidatas: readonly PlantaGerada[], o: OpcoesResolvidas, grade: GradeDaComparacao, programa: CasaDaTela): PlantaGerada[] {
+  const deUmQuarto = candidatas.filter(soCompletaATela)
+  if (deUmQuarto.length === 0) return escolherPelaCota(candidatas, o, grade, programa)
+  return comAsDeUmQuarto(escolherPelaCota(candidatas.filter((c) => !soCompletaATela(c)), o, grade, programa), deUmQuarto, o, grade, programa)
+}
+
+/**
+ * A casa grande de um quarto só completa a tela a que faltam plantas (24/12/2026, decisão de quem conduz: três cartões
+ * para escolher, e os de dois quartos primeiro). A segunda quase igual à primeira só fica se nem assim houver três.
+ */
+function comAsDeUmQuarto(naTela: readonly PlantaGerada[], deUmQuarto: readonly PlantaGerada[], o: OpcoesResolvidas, grade: GradeDaComparacao, programa: CasaDaTela): PlantaGerada[] {
+  const ate = Math.min(o.plantasNaTela, CARTOES_DE_ESCOLHA)
+  if (naTela.length >= ate) return [...naTela]
+  const boas = deUmQuarto.filter((c) => c.faltas === 0)
+  const naMedida = boas.filter((c) => c.quintalMaior !== true)
+  const completar = (deDois: readonly PlantaGerada[], filas: readonly (readonly PlantaGerada[])[]): PlantaGerada[] => {
+    const lista = [...deDois]
+    const daCota = Math.min(ate, lista.length + Math.max(0, semCorredorEm(programa, ate) - lista.filter(ehDoSalao).length))
+    completarCom(lista, naMedida.filter(ehDoSalao), daCota, o.diferencaMinima, grade)
+    for (const fila of filas) completarCom(lista, fila, ate, o.diferencaMinima, grade)
+    return lista
+  }
+  const diferentes = naTela.filter((c, k) => naTela.slice(0, k).every((antes) => diferencaEntreCasas(c, antes, grade) >= o.diferencaMinima / 100))
+  const semAIgual = completar(diferentes, [naMedida, boas])
+  if (semAIgual.length >= ate) return semAIgual
+  // A com falta só vem depois de todas as boas, as de menos faltas primeiro.
+  const comFalta = [...new Set(deUmQuarto.map((c) => c.faltas))].filter((faltas) => faltas > 0).sort((a, b) => a - b)
+  return completar(naTela, [naMedida, boas, ...comFalta.map((faltas) => deUmQuarto.filter((c) => c.faltas === faltas))])
+}
+
+function escolherPelaCota(candidatas: readonly PlantaGerada[], o: OpcoesResolvidas, grade: GradeDaComparacao, programa: CasaDaTela): PlantaGerada[] {
   const naMedida = candidatas.filter((c) => c.quintalMaior !== true)
   if (naMedida.length === candidatas.length) return escolherNaMedida(candidatas, o, grade, programa)
   const boas = candidatas.filter((c) => c.faltas === 0)

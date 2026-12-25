@@ -6,7 +6,7 @@ import type { PlantaGerada, RecusaDaPlanta } from '../../regras/interior/planta/
 import { casaDividida } from '../../regras/interior/planta/casaDividida'
 import type { EscolhaQueServe, OQueCabe } from '../../regras/interior/planta/oQueCabe'
 import { quantasMudancas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
-import { TIPOS_DE_CASA, type TipoDeCasa, type UsoDoComodo } from '../../regras/interior/planta/programa'
+import { TIPOS_DE_CASA, type TipoDeCasa } from '../../regras/interior/planta/programa'
 import { porQueNaoServe } from '../../regras/interior/planta/tipoDaCasa'
 import { useMapStore } from '../../stores/mapStore'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
@@ -20,7 +20,7 @@ import { escolhaLembrada, lembrarEscolha } from './escolhaLembrada'
 import { LegendaDaMiniatura, MiniaturaDoArranjo } from './MiniaturaDoArranjo'
 import { ParedesQueNaoFecham } from './ParedesQueNaoFecham'
 import { reconhecerAPlanta } from './plantaReconhecida'
-import { casaDaPlanta, casaTemPlanta, motivoDaCasa, naoCoube, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, separarOQueNaoCoube, temParedeDoMestre, type EscolhaDaPlanta } from './plantasDaCasa'
+import { casaDaPlanta, casaTemPlanta, motivoDaCasa, naoCoube, novaChaveDaPlanta, paredesNoMapa, paredesNoTopo, separarOQueNaoCoube, temParedeDoMestre, type EscolhaDaPlanta, type FaltouNaPlanta } from './plantasDaCasa'
 import * as P from './rotulosDaPlanta'
 import * as R from './rotulosDoInterior'
 import { TiposDeCasa } from './TiposDeCasa'
@@ -449,7 +449,7 @@ interface PropsDaGrade {
   tracados: readonly TracadoDaPlanta[]
   frases: readonly string[]
   /** O que não coube em cada uma, na ordem das plantas. */
-  naoCouberam: readonly (readonly UsoDoComodo[])[]
+  naoCouberam: readonly (readonly FaltouNaPlanta[])[]
   moveis: ReadonlyMap<number, DesenhoDaMiniatura>
   marcada: number | null
   /** A planta clicada que ainda vai ao mapa. */
@@ -548,7 +548,7 @@ interface PropsDoCartao {
   frase: string
   /** "sala, cozinha, 3 quartos, banheiro": o que separa duas plantas da mesma frase. */
   comodos: string
-  naoCoube: readonly UsoDoComodo[]
+  naoCoube: readonly FaltouNaPlanta[]
   marcada: boolean
   pondo: boolean
   sala: PlantaDaSala | null

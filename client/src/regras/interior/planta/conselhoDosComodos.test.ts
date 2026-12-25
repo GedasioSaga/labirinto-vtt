@@ -6,6 +6,7 @@ import { ladoDaPorta, portaPrincipal } from '../zonas'
 import type { ContextoDaPosicao } from '../../posicaoValida'
 import { aplicarPlanta } from './aplicarPlanta'
 import { faltasDeCama, leitosDa, type OndeFicamAsCamas } from './camasDoQuarto'
+import { soCompletaATela } from './escolhaDaTela'
 import { gerarPlantas, type PlantaGerada } from './gerador'
 import { dosDoisLados, jeitosDasCadeiras, LUGARES_ATE, mesaPrincipal, ONDE_SE_COME } from './mesaDaCasa'
 import { casaQueOLotePede, programaDaCasa, type TipoDeCasa } from './programa'
@@ -45,14 +46,20 @@ describe('o conselho dos cômodos', () => {
     }
   }, ESPERA_MS)
 
-  it('nas sete medidas de 200 casas ou mais, nenhuma tela vem vazia e nenhum cartão tem um quarto só', () => {
+  // O segundo conselho tirou a casa de um quarto só da tela; com isso várias telas ficaram com um ou dois cartões, e quem
+  // conduz decidiu (25/12/2026): ela volta só para completar três, por último, e o cartão diz "Ficou sem: segundo quarto".
+  it('nas sete medidas de 200 casas ou mais, a tela tem três cartões, e a casa de um quarto só completa os três, por último', () => {
     const medidas = [[15, 15], [16, 14], [22, 11], [20, 14], [22, 13], [24, 15], [25, 15]] as const
-    const tipos = [['senhor', 'medieval', 'rico'], ['senhor', 'moderno', 'rico'], ['mercador', 'medieval', 'medio']] as const
+    const tipos = [['senhor', 'medieval', 'rico'], ['senhor', 'moderno', 'rico'], ['mercador', 'medieval', 'medio'], ['mercador', 'medieval', 'rico']] as const
     const erradas: string[] = []
     for (const [w, h] of medidas) {
       for (const [tipo, epoca, padrao] of tipos) {
-        const quartos = plantas(tipo, epoca, padrao, w, h).plantas.map((p) => usosDe(p).filter((u) => u === 'quarto').length)
-        if (quartos.length === 0 || quartos.some((n) => n < 2)) erradas.push(`${tipo} ${epoca} ${w}x${h}: ${quartos.join(' ')}`)
+        const casa = plantas(tipo, epoca, padrao, w, h)
+        const quartos = casa.plantas.map((p) => usosDe(p).filter((u) => u === 'quarto').length)
+        const deDois = quartos.filter((n) => n >= 2).length
+        const porUltimo = quartos.slice(0, deDois).every((n) => n >= 2) && (deDois === quartos.length || quartos.length === 3)
+        const avisadas = casa.plantas.every((p, k) => soCompletaATela(p) === quartos[k] < 2)
+        if (quartos.length < 3 || !porUltimo || !avisadas) erradas.push(`${tipo} ${epoca} ${padrao} ${w}x${h}: ${quartos.join(' ')}`)
       }
     }
     expect(erradas).toEqual([])

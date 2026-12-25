@@ -527,6 +527,8 @@ export interface ProgramaDaCasa {
    * crescer, nem a despensa a mais da sobra. Ausente = não saíram.
    */
   readonly semOpcionais?: boolean
+  /** A casa que só completa a tela do lote que pede dois quartos (`comUmQuartoSo`): o crescimento não lhe dá o segundo. */
+  readonly umQuartoSo?: boolean
 }
 
 const soma = (cs: readonly ComodoDoPrograma[], f: (c: ComodoDoPrograma) => number): number => cs.reduce((s, c) => s + f(c), 0)
@@ -682,6 +684,14 @@ export const pedeDoisQuartos = (padrao: PadraoDaZona, casas: number): boolean =>
 export const faltaQuarto = (p: Pick<ProgramaDaCasa, 'tipo' | 'padrao' | 'casas' | 'comodos'>): boolean =>
   p.tipo !== 'umComodo' && pedeDoisQuartos(p.padrao, p.casas) && p.comodos.filter((c) => c.uso === 'quarto').length < 2
 
+/** O programa com um quarto só, o do casal, e sem outro a caminho: a casa que completa a tela a que faltam plantas. */
+export function comUmQuartoSo(p: ProgramaDaCasa): ProgramaDaCasa {
+  const primeiro = p.comodos.findIndex((c) => c.uso === 'quarto')
+  const sai = (c: ComodoDoPrograma, k: number): boolean => c.uso === 'quarto' && k !== primeiro
+  const saiu = p.comodos.filter((c, k) => sai(c, k) && !c.doCrescimento)
+  return { ...p, comodos: p.comodos.filter((c, k) => !sai(c, k)), proximos: p.proximos.filter((c) => c.uso !== 'quarto'), ficouDeFora: [...p.ficouDeFora, ...saiu], umQuartoSo: true }
+}
+
 /**
  * Quem sai ao encolher (§2.2: do fim para o começo; o da entrada fica). Onde o lote pede dois quartos, o segundo só sai
  * depois de todos os outros: os quartos caíam antes da sala de jantar, e a casa do senhor ficava com um. No moderno o banheiro é obrigatório antes dos
@@ -813,7 +823,7 @@ export function crescerOPrograma(p: ProgramaDaCasa, opcoesParciais: OpcoesDaPlan
   const opcoes = opcoesDaPlanta(opcoesParciais)
   const tabela = PROGRAMAS[p.tipo].riquezas[p.padrao]
   if (p.comodos.length >= TETO_DE_COMODOS || tabela === undefined) return null
-  const passo = proximoPasso(p.comodos, p.proximos, p.casas, tabela, p.epoca, riquezaDoTamanho(p.padrao, p.casas), opcoes, p.semOpcionais === true)
+  const passo = proximoPasso(p.comodos, p.proximos, p.casas, p.umQuartoSo === true ? { ...tabela, quartosNaSobra: 1 } : tabela, p.epoca, riquezaDoTamanho(p.padrao, p.casas), opcoes, p.semOpcionais === true)
   if (passo === null) return null
   return { ...p, comodos: passo.comodos, proximos: passo.fila, sobra: sobraDe(passo.comodos, p.tipo, p.epoca, p.padrao, p.casas, opcoes) }
 }

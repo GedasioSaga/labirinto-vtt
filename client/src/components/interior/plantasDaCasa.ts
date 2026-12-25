@@ -2,6 +2,7 @@ import { comodosDaCasa } from '../../regras/interior/aplicar'
 import type { ListasDeFora } from '../../regras/interior/citados'
 import { gradeDaSala, noPoligono, type GradeDaSala } from '../../regras/interior/gradeDaSala'
 import { arestasDasPortas } from '../../regras/interior/planta/vaoDaPorta'
+import { soCompletaATela } from '../../regras/interior/planta/escolhaDaTela'
 import type { EntradaDaPlanta, PlantaGerada } from '../../regras/interior/planta/gerador'
 import { opcoesDaPlanta } from '../../regras/interior/planta/limitesDaPlanta'
 import { programaDaCasa, type TipoDeCasa, type UsoDoComodo } from '../../regras/interior/planta/programa'
@@ -188,18 +189,22 @@ export function assinaturaDaCasa(casa: CasaDaPlanta): string {
   return `${grade.colunas}x${grade.linhas}:${grade.dentro.join('')}:${entrada === null ? '-' : `${entrada.casa}${entrada.lado}:${(entrada.noVao ?? []).join(',')}`}`
 }
 
+/** O que o cartão diz que faltou: um cômodo do tipo, ou o segundo quarto da casa grande (`escolhaDaTela.ts`). */
+export type FaltouNaPlanta = UsoDoComodo | 'segundoQuarto'
+
 /** Os cômodos do tipo de casa que não couberam nesta planta: os da base dele que ela não tem nenhum. */
-export function naoCoube(planta: PlantaGerada, casa: Pick<CasaDaPlanta, 'casas'>, escolha: EscolhaDaPlanta): UsoDoComodo[] {
+export function naoCoube(planta: PlantaGerada, casa: Pick<CasaDaPlanta, 'casas'>, escolha: EscolhaDaPlanta): FaltouNaPlanta[] {
   const programa = programaDaEscolha(casa, escolha)
   // A sala e a cozinha num cômodo só são o jeito da casa pequena, e não falta.
   if (programa === null || planta.programa.tipo === 'umComodo') return []
   const tem = new Set<UsoDoComodo>(planta.comodos.map((c) => c.comodo.uso))
   const pedidos = [...programa.comodos, ...programa.ficouDeFora].map((c) => c.uso)
-  return [...new Set(pedidos)].filter((uso) => !tem.has(uso) && !ehPassagemOuQuintal(uso))
+  const faltaram: FaltouNaPlanta[] = [...new Set(pedidos)].filter((uso) => !tem.has(uso) && !ehPassagemOuQuintal(uso))
+  return soCompletaATela(planta) ? [...faltaram, 'segundoQuarto'] : faltaram
 }
 
 /** O que não coube em nenhuma das plantas, para dizer uma vez acima dos cartões, e o que sobra para cada cartão. */
-export function separarOQueNaoCoube(naoCouberam: readonly (readonly UsoDoComodo[])[]): { readonly emNenhuma: UsoDoComodo[]; readonly porPlanta: UsoDoComodo[][] } {
+export function separarOQueNaoCoube(naoCouberam: readonly (readonly FaltouNaPlanta[])[]): { readonly emNenhuma: FaltouNaPlanta[]; readonly porPlanta: FaltouNaPlanta[][] } {
   // Com uma planta só, o cartão dela já diz.
   const emNenhuma = naoCouberam.length < 2 ? [] : naoCouberam[0].filter((uso) => naoCouberam.every((usos) => usos.includes(uso)))
   return { emNenhuma, porPlanta: naoCouberam.map((usos) => usos.filter((uso) => !emNenhuma.includes(uso))) }
