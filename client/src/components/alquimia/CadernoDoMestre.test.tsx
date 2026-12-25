@@ -55,3 +55,17 @@ it('"Desfazer" devolve a página que o mestre tirou, com quem a achou, e deixa a
   expect(paginas()).toEqual(['c:aquatica Caio', 'c:azul Bia'])
   expect(useToastStore.getState().toasts, 'o aviso sem nada a desfazer sai').toEqual([])
 })
+
+it('com a chave desligada, os números dela param, dizem por quê, e o botão liga de volta', () => {
+  clica(marca('Números e regras') ?? botao('Números e regras'))
+  clica(botao('Flor Aquática'))
+  const parado = (nome: string): boolean => marca(nome)?.closest('fieldset')?.disabled === true
+  const campos = (): [boolean, boolean] => [parado('Vida que cura'), parado('Turnos de Congelado')]
+  expect(campos()).toEqual([false, false])
+  clica(marca('O que cuida'))
+  expect(campos()).toEqual([true, false])
+  expect(janela().textContent).toContain('Parado: “O que cuida” está desligado.')
+  clica(botao('Ligar “O que cuida”'))
+  expect(campos()).toEqual([false, false])
+  expect(janela().textContent).not.toContain('Parado:')
+})

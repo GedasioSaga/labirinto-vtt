@@ -41,7 +41,11 @@
 .lb-alq__pagina .lb-alq__fraco { color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-sm); }
 /* Os números: um por linha, o rótulo de um lado e o campo do outro. A página rola por dentro, na altura da lista. */
 .lb-alq__pagina--rola { max-height: min(56vh, 560px); overflow: auto; scrollbar-gutter: stable; }
-.lb-alq__numeros { display: grid; gap: 6px; width: 100%; }
+.lb-alq__numeros { display: grid; gap: 6px; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
+.lb-alq__numeros:disabled .lb-mec__numero-rotulo, .lb-alq__numeros:disabled .lb-mec__numero-depois { color: var(--lb-color-parchment-dim); }
+.lb-alq__numeros:disabled input { color: var(--lb-color-parchment-dim); border-style: dashed; cursor: not-allowed; }
+/* Por que o número está parado, com o botão que o liga: colado nos campos dele. */
+.lb-alq__parado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; width: 100%; padding: 8px 10px; border: 1px solid var(--lb-gr-filete-latao); border-radius: var(--lb-radius-md); background: var(--lb-color-brass-soft); font-size: var(--lb-font-size-sm); }
 .lb-alq__numeros .lb-mec__numero { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 10px; min-height: 34px; }
 .lb-alq__numeros .lb-mec__numero-rotulo { color: var(--lb-color-parchment); font-size: var(--lb-font-size-sm); letter-spacing: normal; line-height: 1.35; }
 .lb-alq__numeros .lb-mec__numero-depois { order: -1; grid-column: 2; grid-row: 1; font-size: var(--lb-font-size-xs); }

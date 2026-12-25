@@ -14,6 +14,8 @@ export interface NumeroDaMistura {
   padrao: number
   min: number
   max: number
+  /** A chave que o segura (`INTERRUPTORES_DA_MISTURA`): desligada, o número não faz nada. Ausente = vale sempre. */
+  depende?: string
 }
 
 export interface InterruptorDaMistura {
@@ -28,24 +30,24 @@ const CD_MAX = 40
 
 export const NUMEROS_DA_MISTURA: readonly NumeroDaMistura[] = [
   ...POR_DENTRO.flatMap(({ id, clara, escura }): NumeroDaMistura[] => [
-    ...(clara?.hp === undefined ? [] : [{ chave: `${id}.hp`, de: id, rotulo: 'Vida que cura', padrao: clara.hp, min: 0, max: VIDA_MAX }]),
-    ...(clara?.sp === undefined ? [] : [{ chave: `${id}.sp`, de: id, rotulo: 'SP que devolve', padrao: clara.sp, min: 0, max: VIDA_MAX }]),
-    ...(clara?.da === undefined ? [] : [{ chave: `${id}.turnos`, de: id, rotulo: `Turnos de ${clara.da.nome}`, padrao: clara.da.turnos, min: 1, max: TURNOS_MAX }]),
-    ...(escura === null ? [] : [{ chave: `${id}.derruba`, de: id, rotulo: `Turnos de ${escura.nome}`, padrao: escura.turnos, min: 1, max: TURNOS_MAX }]),
-    ...(escura === null ? [] : [{ chave: `${id}.cd`, de: id, rotulo: 'CD para escapar (0 = não escapa)', padrao: escura.cd ?? 0, min: 0, max: CD_MAX }]),
+    ...(clara?.hp === undefined ? [] : [{ chave: `${id}.hp`, de: id, rotulo: 'Vida que cura', padrao: clara.hp, min: 0, max: VIDA_MAX, depende: `${id}.clara` }]),
+    ...(clara?.sp === undefined ? [] : [{ chave: `${id}.sp`, de: id, rotulo: 'SP que devolve', padrao: clara.sp, min: 0, max: VIDA_MAX, depende: `${id}.clara` }]),
+    ...(clara?.da === undefined ? [] : [{ chave: `${id}.turnos`, de: id, rotulo: `Turnos de ${clara.da.nome}`, padrao: clara.da.turnos, min: 1, max: TURNOS_MAX, depende: `${id}.clara` }]),
+    ...(escura === null ? [] : [{ chave: `${id}.derruba`, de: id, rotulo: `Turnos de ${escura.nome}`, padrao: escura.turnos, min: 1, max: TURNOS_MAX, depende: `${id}.escura` }]),
+    ...(escura === null ? [] : [{ chave: `${id}.cd`, de: id, rotulo: 'CD para escapar (0 = não escapa)', padrao: escura.cd ?? 0, min: 0, max: CD_MAX, depende: `${id}.escura` }]),
   ]),
   { chave: 'regra.semAgua', de: 'regra', rotulo: 'Sem água, vale (%)', padrao: 70, min: 10, max: 100 },
   { chave: 'regra.duas', de: 'regra', rotulo: 'Duas famílias, cada uma vale (%)', padrao: 70, min: 10, max: 100 },
   { chave: 'regra.familia', de: 'regra', rotulo: 'Mesma família, cada uma vale (%)', padrao: 90, min: 10, max: 150 },
   { chave: 'regra.tres', de: 'regra', rotulo: 'Três plantas, cada uma vale (%)', padrao: 60, min: 10, max: 100 },
-  { chave: 'regra.resto', de: 'regra', rotulo: 'O que sobra das opostas vale (%)', padrao: 50, min: 10, max: 100 },
+  { chave: 'regra.resto', de: 'regra', rotulo: 'O que sobra das opostas vale (%)', padrao: 50, min: 10, max: 100, depende: 'regra.opostas' },
   { chave: 'regra.branca', de: 'regra', rotulo: 'Com a Flor Branca, vale (%)', padrao: 150, min: 100, max: 400 },
   { chave: 'regra.fecha', de: 'regra', rotulo: 'Flor Branca numa limpeza só: vida que cura', padrao: 40, min: 0, max: VIDA_MAX },
   { chave: 'regra.luz', de: 'regra', rotulo: 'Casas que a Luz Engarrafada ilumina', padrao: 6, min: 1, max: 20 },
   { chave: 'regra.gas', de: 'regra', rotulo: 'Casas que o gás pega em volta', padrao: 1, min: 1, max: 6 },
   { chave: 'regra.alcance', de: 'regra', rotulo: 'Casas até onde se joga', padrao: 4, min: 1, max: 20 },
-  { chave: 'regra.nuvemForca', de: 'regra', rotulo: 'Força da nuvem do gás no mapa (%)', padrao: 100, min: 20, max: 100 },
-  { chave: 'regra.nuvemTempo', de: 'regra', rotulo: 'Segundos que a nuvem fica no mapa', padrao: 8, min: 2, max: 60 },
+  { chave: 'regra.nuvemForca', de: 'regra', rotulo: 'Força da nuvem do gás no mapa (%)', padrao: 100, min: 20, max: 100, depende: 'regra.nuvem' },
+  { chave: 'regra.nuvemTempo', de: 'regra', rotulo: 'Segundos que a nuvem fica no mapa', padrao: 8, min: 2, max: 60, depende: 'regra.nuvem' },
 ]
 
 export const INTERRUPTORES_DA_MISTURA: readonly InterruptorDaMistura[] = [

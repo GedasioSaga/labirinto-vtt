@@ -2,7 +2,7 @@ import { useId, useMemo, useRef, useState } from 'react'
 import { urlDoIcone, type NomeDoIcone } from '../../minigames/alquimia/icones'
 import type { AjustesDaMistura, AlquimiaDoGrupo } from '../../regras/alquimia/grupo'
 import { misturaEscrita, NOME_DA_SECAO, SECOES_DO_CADERNO } from '../../regras/alquimia/bancadaLivre'
-import { comInterruptor, comNumero, estaLigado, INTERRUPTORES_DA_MISTURA, mudouAlgoDe, numeroDe, NUMEROS_DA_MISTURA, semAjustesDe } from '../../regras/alquimia/livre/ajustes'
+import { comInterruptor, comNumero, estaLigado, INTERRUPTORES_DA_MISTURA, mudouAlgoDe, numeroDe, NUMEROS_DA_MISTURA, semAjustesDe, type InterruptorDaMistura, type NumeroDaMistura } from '../../regras/alquimia/livre/ajustes'
 import { cadernoDoMestre, comAjustes, devolverPagina, pergaminhoDe, revelarPagina, tirarPagina, type PaginaDoMestre, type PaginaTirada } from '../../regras/alquimia/livre/caderno'
 import { INGREDIENTES } from '../../regras/alquimia/tabela'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
@@ -135,6 +135,39 @@ function PaginaAberta({ pagina, grupo, tiradas }: { pagina: PaginaDoMestre; grup
 
 const REGRA = 'regra'
 
+/** Os números juntos por chave que os segura, na ordem da tabela; os que valem sempre ficam num grupo só. */
+const porChave = (numeros: readonly NumeroDaMistura[]): NumeroDaMistura[][] => [...new Set(numeros.map(({ depende }) => depende))].map((chave) => numeros.filter(({ depende }) => depende === chave))
+
+/** Os números que a mesma chave segura. Com ela desligada eles param, dizem por quê e dão o botão que liga. */
+function NumerosDaChave({ numeros, ajustes, guardar }: { numeros: readonly NumeroDaMistura[]; ajustes: AjustesDaMistura | undefined; guardar(novos: AjustesDaMistura | undefined): void }) {
+  const motivoId = useId()
+  const caixa = useRef<HTMLFieldSetElement>(null)
+  const chave = INTERRUPTORES_DA_MISTURA.find((um) => um.chave === numeros[0]?.depende)
+  const parada = chave === undefined || estaLigado(ajustes, chave.chave) ? null : chave
+  const ligar = (qual: InterruptorDaMistura) => {
+    guardar(comInterruptor(ajustes, qual.chave, true))
+    // O botão some com o motivo: o foco vai para o número que acabou de voltar, e não para o mapa atrás da janela.
+    requestAnimationFrame(() => caixa.current?.querySelector('input')?.focus({ preventScroll: true }))
+  }
+  return (
+    <>
+      <fieldset ref={caixa} className="lb-alq__numeros" disabled={parada !== null} aria-describedby={parada === null ? undefined : motivoId}>
+        {numeros.map(({ chave: qual, rotulo, min, max, padrao }) => (
+          <CampoInteiro key={qual} rotulo={rotulo} valor={numeroDe(ajustes, qual)} minimo={min} maximo={max} onChange={(valor) => guardar(comNumero(ajustes, qual, valor))} depois={numeroDe(ajustes, qual) === padrao ? undefined : `de fábrica: ${padrao}`} />
+        ))}
+      </fieldset>
+      {parada !== null && (
+        <div className="lb-alq__parado">
+          <p id={motivoId}>
+            {numeros.length === 1 ? 'Parado' : 'Parados'}: “{parada.rotulo}” está desligado.
+          </p>
+          <Botao tamanho="p" onClick={() => ligar(parada)}>Ligar “{parada.rotulo}”</Botao>
+        </div>
+      )}
+    </>
+  )
+}
+
 function Numeros() {
   const grupo = useAlquimiaDoGrupo()
   const ajustes = grupo?.ajustes
@@ -160,11 +193,9 @@ function Numeros() {
       <section className="lb-alq__pagina lb-alq__pagina--rola" aria-labelledby={tituloId}>
         <h3 id={tituloId}>{planta?.nome ?? 'A mistura'}</h3>
         <p>{planta === undefined ? 'Vale para toda mistura, seja qual for a planta.' : `${planta.tema}. ${planta.textura}`}</p>
-        <div className="lb-alq__numeros">
-          {NUMEROS_DA_MISTURA.filter((numero) => numero.de === de).map(({ chave, rotulo, min, max, padrao }) => (
-            <CampoInteiro key={chave} rotulo={rotulo} valor={numeroDe(ajustes, chave)} minimo={min} maximo={max} onChange={(valor) => guardar(comNumero(ajustes, chave, valor))} depois={numeroDe(ajustes, chave) === padrao ? undefined : `de fábrica: ${padrao}`} />
-          ))}
-        </div>
+        {porChave(NUMEROS_DA_MISTURA.filter((numero) => numero.de === de)).map((numeros) => (
+          <NumerosDaChave key={`${de} ${numeros[0].depende}`} numeros={numeros} ajustes={ajustes} guardar={guardar} />
+        ))}
         {INTERRUPTORES_DA_MISTURA.filter((um) => um.de === de).map(({ chave, rotulo }) => (
           <Toggle key={chave} label={rotulo} checked={estaLigado(ajustes, chave)} onChange={(ligado) => guardar(comInterruptor(ajustes, chave, ligado))} />
         ))}
