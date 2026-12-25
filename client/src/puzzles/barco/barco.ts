@@ -18,6 +18,7 @@ import {
   type BarcoDoPuzzle,
   type BarcoNaVista,
   type BarcoNoProgresso,
+  type DesenhoDoBarco,
   type MaterialDaObra,
   type MaterialDoBarco,
   type MaterialNaVista,
@@ -40,6 +41,8 @@ export const NOME_DO_BARCO = 'Barco no estaleiro'
  * salvo abre, joga e se edita do mesmo jeito: a chave só tira o tipo da lista de quem está começando um novo.
  */
 export const BARCO_NO_EDITOR = false
+
+export const NOME_DO_DESENHO: Readonly<Record<DesenhoDoBarco, string>> = { bote: 'Bote', pesca: 'Barco de pesca', navio: 'Navio de três mastros' }
 
 export const NOME_DO_MODO_DO_BARCO: Readonly<Record<ModoDoBarco, string>> = { reparar: 'Reparar', melhorar: 'Melhorar' }
 

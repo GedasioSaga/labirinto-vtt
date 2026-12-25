@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Botao } from '../../grimorio/Botao'
 import { CampoLiga } from '../../grimorio/CampoLiga'
+import { PinturaDaPeca } from '../../PinturaDaPeca'
 import { useAcervoDeItensStore } from '../../../stores/acervoDeItensStore'
-import { avariaPadrao, avisosDoBarco, barcoDoPuzzle, gerarBarco, lerBarco, materiaisDoPuzzle, materialDoItem, materialPronto, NOME_DA_OBRA, obrasDoBarco, PRONTOS_DO_BARCO, textoDosMateriais } from '../../../puzzles/barco/barco'
-import { urlDoMaterial } from '../../../puzzles/barco/imagens'
-import { AVARIAS_DO_BARCO, MATERIAIS_DO_BARCO, MATERIAIS_POR_OBRA_MAX, QUANTIDADE_DO_MATERIAL_MAX, type BarcoDoPuzzle, type MaterialDaObra, type ObraDoBarco } from '../../../puzzles/tipos'
+import { avariaPadrao, avisosDoBarco, barcoDoPuzzle, gerarBarco, lerBarco, materiaisDoPuzzle, materialDoItem, materialPronto, NOME_DA_OBRA, NOME_DO_DESENHO, obrasDoBarco, PRONTOS_DO_BARCO, textoDosMateriais } from '../../../puzzles/barco/barco'
+import { urlDoBarco, urlDoMaterial } from '../../../puzzles/barco/imagens'
+import { AVARIAS_DO_BARCO, DESENHOS_DO_BARCO, MATERIAIS_DO_BARCO, MATERIAIS_POR_OBRA_MAX, QUANTIDADE_DO_MATERIAL_MAX, type BarcoDoPuzzle, type MaterialDaObra, type ObraDoBarco } from '../../../puzzles/tipos'
 import { comBarco } from '../edicao'
 import { EscolhaDeItem, NumeroDoCampo, Secao, type PropsDaSecao } from './comum'
 import './secaoBalanca.css'
@@ -91,6 +92,7 @@ function Obra({ id, ligada, unica, onLigar, children }: { id: ObraDoBarco; ligad
 export function SecaoBarco({ puzzle, mudar }: PropsDaSecao) {
   const barco = barcoDoPuzzle(puzzle)
   const [quantas, setQuantas] = useState(3)
+  const id = useId()
   if (barco === null) return null
   const { avarias, modo } = barco
   const trocar = (mudanca: (antes: BarcoDoPuzzle) => Partial<BarcoDoPuzzle>, chave?: string) => mudar((atual) => comBarco(atual, (antes) => lerBarco({ ...antes, ...mudanca(antes) })), chave)
@@ -101,6 +103,21 @@ export function SecaoBarco({ puzzle, mudar }: PropsDaSecao) {
     <>
       <Secao titulo="Barco no estaleiro" conta={`${obrasDoBarco(barco).length} ${obrasDoBarco(barco).length === 1 ? 'conserto' : 'consertos'}`}>
         <p className="pze-nota">O barco está fora da água, com partes quebradas. O grupo leva o material e conserta parte por parte. O que já foi posto fica: dá para voltar outro dia.</p>
+        <div className="gr-campo" role="radiogroup" aria-labelledby={`${id}-desenho`}>
+          <span className="gr-campo__rot" id={`${id}-desenho`}>
+            Qual barco
+          </span>
+          <div className="pze-bc__desenhos">
+            {DESENHOS_DO_BARCO.map((desenho) => (
+              <label key={desenho} className="pze-bc__desenho">
+                <input type="radio" name={`${id}-desenho`} checked={barco.barco === desenho} onChange={() => trocar(() => ({ barco: desenho }))} />
+                <img src={urlDoBarco(desenho, 'mini')} alt="" draggable={false} />
+                <span>{NOME_DO_DESENHO[desenho]}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        <PinturaDaPeca pintura={{ corpo: barco.corpo, faixa: barco.faixa }} onEscolher={(pintura, tinta) => trocar(() => ({ corpo: pintura.corpo, faixa: pintura.faixa }), tinta === undefined ? undefined : `barco:cor:${tinta}`)} />
         <div className="gr-campo">
           <span className="gr-campo__rot">De fábrica</span>
           <div className="pze-ba__linha">
