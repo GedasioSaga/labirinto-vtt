@@ -201,7 +201,9 @@ function osQueLiam(map: MapData, candidatos: Pin[]): Pin[] {
  * todos da campanha, também a quem ainda espera personagem.
  *
  * Vai o texto de ANTES, nunca o que o verbete diz agora, e sem o nome de quem
- * continua oculto. O que não tem o que devolver segue a regra, como em `marcado`.
+ * continua oculto. O título trocado que nenhum pino nem menção guardou não se
+ * reconhece no texto puro: o aviso manda conferir. O que não tem o que devolver
+ * segue a regra, como em `marcado`.
  */
 function mantido(bruto: Pin): Pin {
   const pin = marcado(bruto)
@@ -366,7 +368,7 @@ function avisarPinosDeAntes(): void {
   }
   const quantos = manter.length === 1 ? '1 pino deste mapa mostrava aos jogadores um texto do Prelúdio que está oculto' : `${manter.length} pinos deste mapa mostravam aos jogadores textos do Prelúdio que estão ocultos`
   const fora = deFora.length === 0 ? '' : ` ${deFora.length === 1 ? '1 fica' : `${deFora.length} ficam`} de fora: ${porQueFicamDeFora(deFora)}.`
-  avisoId = push('info', `${quantos}. Agora só vai o que foi revelado. Manter devolve a cada pino o texto que se lia nele, sem o nome de quem está oculto, para quem já o via: ele passa a ter texto próprio e deixa de seguir o verbete.${fora}`, null, {
+  avisoId = push('info', `${quantos}. Agora só vai o que foi revelado. Manter devolve a cada pino o texto que se lia nele, para quem já o via: ele passa a ter texto próprio e deixa de seguir o verbete. O nome de quem está oculto sai, menos o que já mudou no Prelúdio e o programa não reconhece: confira o texto depois.${fora}`, null, {
     chave: CHAVE_DO_AVISO,
     actions: [
       {
