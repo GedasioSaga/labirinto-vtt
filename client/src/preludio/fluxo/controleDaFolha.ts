@@ -10,6 +10,8 @@ import { ControleDaVista, type Vista } from '../parede/controleDaVista'
 const DEGRAUS_DA_LETRA = [0.72, 0.46]
 /** A que distância (em px da tela) a caixa gruda na linha de outra. */
 const IMA = 7
+/** Mais do que isto andando no mesmo quadro (só o Arrumar de uma folha grande), o caminho certo de cada seta espera a chegada. */
+const MUITAS_SETAS = 60
 const MARGEM: Ponto = { x: TAMANHO_DA_CAIXA.w / 2 + 40, y: TAMANHO_DA_CAIXA.h / 2 + 52 }
 
 interface SetaDesenhada {
@@ -66,18 +68,18 @@ export class ControleDaFolha extends ControleDaVista {
     if (ponto !== undefined && caixa !== undefined) caixa.style.transform = `translate(${ponto.x}px, ${ponto.y}px)`
   }
 
-  private porSetas(ids: Iterable<string>): void {
+  private porSetas(ids: Iterable<string>, depressa = false): void {
     const caixas = [...this.pontos.values()]
-    for (const id of ids) this.porSeta(id, caixas)
+    for (const id of ids) this.porSeta(id, caixas, depressa)
   }
 
-  private porSeta(id: string, caixas: readonly Ponto[]): void {
+  private porSeta(id: string, caixas: readonly Ponto[], depressa: boolean): void {
     const desenhada = this.setas.get(id)
     const a = desenhada === undefined ? undefined : this.pontos.get(desenhada.seta.de)
     const b = desenhada === undefined ? undefined : this.pontos.get(desenhada.seta.para)
     if (desenhada === undefined || a === undefined || b === undefined) return
     this.desenhos.delete(id)
-    const desenho = desenharSeta(a, b, { rotulo: desenhada.seta.rotulo, saidas: desenhada.saidas, entradas: desenhada.entradas, outras: caixas, rotulos: this.rotulosNaTela() })
+    const desenho = desenharSeta(a, b, { rotulo: desenhada.seta.rotulo, saidas: desenhada.saidas, entradas: desenhada.entradas, outras: caixas, rotulos: this.rotulosNaTela(), depressa })
     this.desenhos.set(id, desenho)
     desenhada.caminho?.setAttribute('d', desenho.d)
     if (desenhada.rotulo === undefined || desenho.rotulo === null) return
@@ -96,7 +98,7 @@ export class ControleDaFolha extends ControleDaVista {
   }
 
   protected depoisDeMover(): void {
-    this.porSetas(this.porRedesenhar)
+    this.porSetas(this.porRedesenhar, this.porRedesenhar.size > MUITAS_SETAS)
     this.porRedesenhar.clear()
   }
 

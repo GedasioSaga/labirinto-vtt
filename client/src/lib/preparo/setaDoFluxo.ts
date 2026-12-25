@@ -1,4 +1,4 @@
-import { TAMANHO_DA_CAIXA } from './arrumarFluxo'
+import { PASSO_DO_FLUXO, TAMANHO_DA_CAIXA } from './arrumarFluxo'
 import type { Ponto } from './posicoesDaTeia'
 
 /**
@@ -46,6 +46,8 @@ export interface ComoDesenhar {
   readonly outras?: readonly Ponto[]
   /** O que já está escrito nas outras setas. */
   readonly rotulos?: Iterable<LugarDoRotulo>
+  /** Com centenas de caixas andando ao mesmo tempo: o primeiro caminho, sem conferir quem está na frente. O desenho certo vem quando elas chegam. */
+  readonly depressa?: boolean
 }
 
 // ─── O que está escrito ──────────────────────────────────────────────────────
@@ -76,8 +78,12 @@ const emS = (a: Ponto, b: Ponto, puxa = Math.abs(b.y - a.y) / 2): Curva => {
   return [a, ponto(a.x, a.y + rumo * puxa), ponto(b.x, b.y - rumo * puxa), b]
 }
 
+/** Quantas caixas cabem entre as duas: quanto mais longe a seta vai, mais por fora ela passa, e uma não anda em cima da outra. */
+const puladas = (distancia: number, passo: number): number => Math.max(0, Math.min(3, Math.round(Math.abs(distancia) / passo) - 1))
+
 /** Os desvios que a seta que desce tenta, do mais reto ao mais aberto. */
-const DESVIOS = [0, 0.86, -0.86, 1.5, -1.5]
+const DESVIOS = [0.86, -0.86, 1.5, -1.5]
+const DESVIO_POR_CAIXA = 0.24
 
 function* descendo(a: Ponto, b: Ponto): Generator<readonly Curva[]> {
   const de = ponto(a.x, a.y + A / 2)
@@ -85,31 +91,42 @@ function* descendo(a: Ponto, b: Ponto): Generator<readonly Curva[]> {
   const puxa = Math.max(26, Math.min((b.y - a.y - A) * 0.5, 130))
   // Entre dois desvios iguais, o do lado de onde ela sai.
   const lado = a.x < b.x ? -1 : 1
-  for (const quanto of DESVIOS) yield [[de, ponto(a.x + quanto * lado * L, de.y + puxa), ponto(b.x + quanto * lado * L, ate.y - puxa), ate]]
+  const maisLonge = 0.86 + DESVIO_POR_CAIXA * Math.max(0, puladas(b.y - a.y, PASSO_DO_FLUXO.y) - 1)
+  for (const quanto of [0, maisLonge, -maisLonge, ...DESVIOS]) yield [[de, ponto(a.x + quanto * lado * L, de.y + puxa), ponto(b.x + quanto * lado * L, ate.y - puxa), ate]]
 }
 
-/** A altura de cada arco por cima (ou por baixo) da fileira: 3/4 dela é o quanto ele se afasta das caixas. */
-const ARCOS = [66, 100, 150, 230]
+/** A altura do arco por cima (ou por baixo) da fileira: 3/4 dela é o quanto ele se afasta das caixas. */
+const ARCO = 66
+const ARCO_POR_CAIXA = 22
+const OUTROS_ARCOS = [66, 100, 150, 230]
+/** A que vai para a esquerda corre um pouco abaixo: ida e volta entre duas vizinhas são duas linhas. */
+const ABAIXO_DA_IDA = 16
 
 function* aoLado(a: Ponto, b: Ponto): Generator<readonly Curva[]> {
   const lado = b.x > a.x ? 1 : -1
   const puxa = Math.max(20, (Math.abs(b.x - a.x) - L) * 0.45)
-  yield [[ponto(a.x + (lado * L) / 2, a.y), ponto(a.x + lado * (L / 2 + puxa), a.y), ponto(b.x - lado * (L / 2 + puxa), b.y), ponto(b.x - lado * (L / 2 + RESPIRO), b.y)]]
+  const desce = lado > 0 ? 0 : ABAIXO_DA_IDA
+  yield [[ponto(a.x + (lado * L) / 2, a.y + desce), ponto(a.x + lado * (L / 2 + puxa), a.y + desce), ponto(b.x - lado * (L / 2 + puxa), b.y + desce), ponto(b.x - lado * (L / 2 + RESPIRO), b.y + desce)]]
   // Fora do meio da caixa: ali chega (em cima) e sai (embaixo) a seta de quem está nas outras fileiras.
   const [x0, x1] = [a.x + (lado * L) / 4, b.x - (lado * L) / 4]
-  for (const altura of ARCOS)
-    for (const rumo of [-1, 1]) {
+  // A ida vai por cima, a volta por baixo.
+  for (const altura of [ARCO + ARCO_POR_CAIXA * Math.max(0, puladas(b.x - a.x, PASSO_DO_FLUXO.x) - 1), ...OUTROS_ARCOS])
+    for (const rumo of [-lado, lado]) {
       const y = rumo < 0 ? Math.min(a.y, b.y) - A / 2 - altura : Math.max(a.y, b.y) + A / 2 + altura
       yield [[ponto(x0, a.y + (rumo * A) / 2), ponto(x0, y), ponto(x1, y), ponto(x1, b.y + rumo * (A / 2 + RESPIRO))]]
     }
 }
 
 /** O quanto a volta se afasta do lado das caixas. */
-const VOLTAS_POR_FORA = [84, 46]
+const VOLTAS_POR_FORA = [84, 46] as const
+const VOLTA_POR_CAIXA = 26
 
 function* voltando(a: Ponto, b: Ponto): Generator<readonly Curva[]> {
-  for (const fora of VOLTAS_POR_FORA)
-    for (const lado of [1, -1]) {
+  // Pelo lado de fora: o de quem está mais longe do meio. Na mesma coluna, à esquerda; à direita desvia a que desce.
+  const primeiro = a.x > b.x ? 1 : -1
+  const aMais = VOLTA_POR_CAIXA * puladas(b.y - a.y, PASSO_DO_FLUXO.y)
+  for (const fora of [VOLTAS_POR_FORA[0] + aMais, ...VOLTAS_POR_FORA])
+    for (const lado of [primeiro, -primeiro]) {
       const x = lado > 0 ? Math.max(a.x, b.x) + L / 2 + fora : Math.min(a.x, b.x) - L / 2 - fora
       yield [[ponto(a.x + (lado * L) / 2, a.y), ponto(x, a.y), ponto(x, b.y), ponto(b.x + lado * (L / 2 + RESPIRO), b.y)]]
     }
@@ -162,13 +179,16 @@ function pelosVaos(a: Ponto, b: Ponto, outras: readonly Ponto[], lado: number): 
 
 function* caminhos(a: Ponto, b: Ponto, outras: readonly Ponto[]): Generator<readonly Curva[]> {
   const lado = b.x >= a.x ? 1 : -1
-  if (b.y - a.y - A >= 20) yield* descendo(a, b)
+  const desce = b.y - a.y - A >= 20
+  if (desce) yield* descendo(a, b)
   else if (Math.abs(b.y - a.y) < A && Math.abs(b.x - a.x) > L) yield* aoLado(a, b)
   else yield* voltando(a, b)
   for (const qual of [lado, -lado]) {
     const vaos = pelosVaos(a, b, outras, qual)
     if (vaos !== null) yield vaos
   }
+  // Uma caixa largada em cima da saída (ou da chegada): a que desce sai pelo lado.
+  if (desce) yield* voltando(a, b)
 }
 
 // ─── Escolher ────────────────────────────────────────────────────────────────
@@ -229,7 +249,7 @@ function desenho(curvas: readonly Curva[]): string {
   return `M${n(p0.x)} ${n(p0.y)}${traco}M${asa(ABERTURA_DA_PONTA)}L${n(p3.x)} ${n(p3.y)}L${asa(-ABERTURA_DA_PONTA)}`
 }
 
-export function desenharSeta(a: Ponto, b: Ponto, { rotulo = '', saidas = 1, entradas = 1, outras = [], rotulos = [] }: ComoDesenhar = {}): SetaDesenhada {
+export function desenharSeta(a: Ponto, b: Ponto, { rotulo = '', saidas = 1, entradas = 1, outras = [], rotulos = [], depressa = false }: ComoDesenhar = {}): SetaDesenhada {
   // Só quem está por perto: o arco mais alto e a volta mais aberta não passam disto.
   const [x0, x1] = [Math.min(a.x, b.x) - L * 2.6, Math.max(a.x, b.x) + L * 2.6]
   const [y0, y1] = [Math.min(a.y, b.y) - A * 3.5, Math.max(a.y, b.y) + A * 3.5]
@@ -277,6 +297,11 @@ export function desenharSeta(a: Ponto, b: Ponto, { rotulo = '', saidas = 1, entr
   const pronta = ({ curvas, pontos, lugar }: Escolhida): SetaDesenhada => {
     const meio = pontos[Math.round(deSempre * (pontos.length - 1))] ?? a
     return { d: desenho(curvas), pontos, rotulo: escrito ? (lugar ?? { ...meio, ...tamanho }) : null, porCima: escrito && lugar === null }
+  }
+  if (depressa) {
+    const [curvas = [emS(a, b)]] = caminhos(a, b, [])
+    const pontos = amostrar(curvas)
+    return pronta({ curvas, pontos, lugar: { ...(pontos[Math.round(deSempre * (pontos.length - 1))] ?? a), ...tamanho } })
   }
   let encostada: Escolhida | null = null
   let semLugar: Escolhida | null = null

@@ -45,9 +45,23 @@ it.each([
   expect(todosOsPares(caixas)).toEqual([])
 })
 
+it.each([
+  ['fileira', grade(5, 1)],
+  ['coluna', grade(1, 5)],
+])('na %s, a que vai longe, a de dentro e a volta de cada uma não andam uma em cima da outra', (_nome, caixas) => {
+  const meios = [[0, 4], [4, 0], [1, 3], [3, 1], [1, 2], [2, 1]].map(([de = 0, para = 0]): [string, Ponto] => {
+    const pontos = pontosDe(desenharSeta(caixas[de] ?? { x: 0, y: 0 }, caixas[para] ?? { x: 0, y: 0 }, { outras: caixas }).d)
+    return [`${de}>${para}`, pontos[Math.floor(pontos.length / 2)] ?? { x: 0, y: 0 }]
+  })
+  expect(meios.flatMap(([uma, a], i) => meios.slice(i + 1).flatMap(([outra, b]) => (Math.hypot(a.x - b.x, a.y - b.y) < 15 ? [`${uma} em cima da ${outra}`] : [])))).toEqual([])
+})
+
 it('caixas postas à mão, fora de fileira, também', () => {
   const soltas: Ponto[] = [{ x: 0, y: 0 }, { x: 250, y: 60 }, { x: 540, y: -30 }, { x: 120, y: 190 }, { x: 420, y: 240 }, { x: -200, y: 300 }]
   expect(todosOsPares(soltas)).toEqual([])
+  // Uma largada em cima da saída da outra: a seta sai pelo lado.
+  const encavaladas: Ponto[] = [{ x: 0, y: 0 }, { x: 48, y: 296 }, { x: 0, y: 368 }, { x: 0, y: 552 }]
+  expect([defeitos(encavaladas, 1, 3), defeitos(encavaladas, 0, 3), defeitos(encavaladas, 3, 1)]).toEqual([[], [], []])
 })
 
 it('200 caixas e 300 setas arrumadas: nenhuma seta por trás de caixa, nenhum escrito tapado', () => {
