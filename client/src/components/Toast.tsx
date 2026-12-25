@@ -98,7 +98,7 @@ export function Toast({ toasts, onDismiss, onPausar, onRetomar }: ToastProps) {
 
   const { saindo, ordem, saiu } = useTorradasSaindo(toasts)
   const pilula = useLugarDaPilha(pilhaRef, toasts.length > 0 || saindo.length > 0)
-  const recolher = useRecolherSobAJanela(toasts, pilula !== null)
+  const recolher = useRecolherSobAJanela(toasts, pilula !== null, pilula?.janelaVeioAntes === true)
 
   if (toasts.length === 0 && saindo.length === 0) return null
 
@@ -151,6 +151,8 @@ export function Toast({ toasts, onDismiss, onPausar, onRetomar }: ToastProps) {
 interface LugarDaPilula {
   left: number
   top: number
+  /** A janela já estava aberta quando o primeiro aviso chegou. */
+  janelaVeioAntes: boolean
 }
 
 /**
@@ -159,16 +161,17 @@ interface LugarDaPilula {
  * "Desfazer" do "Usar" da Fase 8) abre a pilha até sair. A pílula abre e recolhe na mão; recolher na mão conta
  * como "já visto" tudo o que está na tela.
  */
-function useRecolherSobAJanela(toasts: readonly ToastMessage[], recolhivel: boolean): { recolhida: boolean; alternar: () => void } {
+function useRecolherSobAJanela(toasts: readonly ToastMessage[], recolhivel: boolean, janelaVeioAntes: boolean): { recolhida: boolean; alternar: () => void } {
   const [vistos, setVistos] = useState<ReadonlySet<string> | null>(null)
   const [aberta, setAberta] = useState(false)
   const idsRef = useRef<readonly string[]>([])
   idsRef.current = toasts.map((toast) => toast.id)
   // Antes da pintura: o aviso que já estava na tela não chega a aparecer por cima da janela que acabou de abrir.
   useLayoutEffect(() => {
-    setVistos(recolhivel ? new Set(idsRef.current) : null)
+    // Com a janela já aberta, o primeiro aviso é resposta ao que se fez nela: abre, em vez de nascer recolhido.
+    setVistos(recolhivel ? new Set(janelaVeioAntes ? [] : idsRef.current) : null)
     setAberta(false)
-  }, [recolhivel])
+  }, [recolhivel, janelaVeioAntes])
   const chegouDepois = vistos !== null && toasts.some((toast) => !vistos.has(toast.id))
   const recolhida = recolhivel && vistos !== null && !aberta && !chegouDepois
   const alternar = () => {
@@ -452,21 +455,25 @@ function usePausaEnquantoLe(
 /** Folga, em px, entre a base das abas (ou do cabeçalho) da janela e o primeiro aviso. */
 const FOLGA_SOB_A_JANELA_PX = 8
 
+/** A janela de antes e a do Grimório (`grimorio/Dialogo.tsx`); a que está saindo já não conta. */
+const JANELA_ABERTA = ['.lb-dialog-backdrop [role="dialog"]', '.gr-dlg-fundo:not(.gr-sai) .gr-dlg'].join()
+
 /**
  * Onde acaba o topo da janela aberta mais de cima (cabeçalho e, se houver, a lista de abas dela), em px da
  * viewport, ou `null` sem janela aberta ou com a janela longe da coluna da pilha. A lista de abas só conta na
  * metade de cima da janela: uma lista de abas no meio do conteúdo não é o topo da janela.
  */
 function janelaSobreAPilha(pilha: HTMLElement): { caixa: DOMRect; base: number } | null {
-  const janela = Array.from(document.querySelectorAll<HTMLElement>('.lb-dialog-backdrop [role="dialog"]')).at(-1)
+  const janela = Array.from(document.querySelectorAll<HTMLElement>(JANELA_ABERTA)).at(-1)
   if (janela === undefined) return null
   const caixa = janela.getBoundingClientRect()
   const minha = pilha.getBoundingClientRect()
   if (minha.left >= caixa.right || minha.right <= caixa.left) return null
   let base = caixa.top
-  const cabecalho = janela.querySelector('.lb-dialog__head')
+  const cabecalho = janela.querySelector('.lb-dialog__head, .gr-dlg__topo')
   if (cabecalho !== null) base = Math.max(base, cabecalho.getBoundingClientRect().bottom)
-  const abas = janela.querySelector('[role="tablist"]')
+  // As pastilhas no alto da janela do Grimório trocam a página dela, como abas.
+  const abas = janela.querySelector('[role="tablist"], .gr-dlg__corpo > .lb-seg')
   if (abas !== null) {
     const daLista = abas.getBoundingClientRect()
     if (daLista.height > 0 && daLista.bottom <= caixa.top + caixa.height / 2) base = Math.max(base, daLista.bottom)
@@ -496,11 +503,15 @@ function useLugarDaPilha(pilhaRef: RefObject<HTMLDivElement | null>, ativo: bool
     if (!ativo || pilha === null) return
     const mostrar = (lugar: LugarDaPilula | null) =>
       setPilula((atual) => (atual === lugar || (atual !== null && lugar !== null && atual.left === lugar.left && atual.top === lugar.top) ? atual : lugar))
+    let janelaVeioAntes = true
     const medir = () => {
       pilha.style.removeProperty('top')
       pilha.style.removeProperty('right')
       const janela = janelaSobreAPilha(pilha)
-      if (janela === null) return mostrar(null)
+      if (janela === null) {
+        janelaVeioAntes = false
+        return mostrar(null)
+      }
       const pai = pilha.offsetParent
       const margem = window.innerWidth - janela.caixa.right
       if (margem - 2 * FOLGA_SOB_A_JANELA_PX >= pilha.offsetWidth) {
@@ -513,7 +524,7 @@ function useLugarDaPilha(pilhaRef: RefObject<HTMLDivElement | null>, ativo: bool
         pilha.style.top = `${janela.base + FOLGA_SOB_A_JANELA_PX - origem}px`
       }
       const cabe = margem - 2 * FOLGA_SOB_A_JANELA_PX >= LARGURA_DA_PILULA_PX
-      mostrar(cabe ? { left: Math.round(janela.caixa.right + (margem - LARGURA_DA_PILULA_PX) / 2), top: Math.round(janela.caixa.top) } : null)
+      mostrar(cabe ? { left: Math.round(janela.caixa.right + (margem - LARGURA_DA_PILULA_PX) / 2), top: Math.round(janela.caixa.top), janelaVeioAntes } : null)
     }
     let quadro = 0
     const pedir = () => {

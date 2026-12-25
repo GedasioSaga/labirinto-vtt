@@ -74,8 +74,22 @@ export function revelarPagina(grupo: AlquimiaDoGrupo | undefined, chave: string)
   return pagina === undefined ? (grupo ?? { paginas: [] }) : anotarNoCaderno(grupo, { pagina: chave, receita: pagina.receita, forte: false }, '').grupo
 }
 
-export function apagarPagina(grupo: AlquimiaDoGrupo, chave: string): AlquimiaDoGrupo {
-  return { ...grupo, paginas: grupo.paginas.filter((pagina) => pagina.chave !== chave) }
+/** O que saiu do caderno com uma página: é só isto que o "Desfazer" devolve. */
+export interface PaginaTirada {
+  paginas: PaginaAchada[]
+}
+
+/** O mestre tira uma página do caderno do grupo. */
+export function tirarPagina(grupo: AlquimiaDoGrupo, chave: string): { grupo: AlquimiaDoGrupo; tirada: PaginaTirada } {
+  const daqui = (pagina: PaginaAchada): boolean => pagina.chave === chave
+  return { grupo: { ...grupo, paginas: grupo.paginas.filter((pagina) => !daqui(pagina)) }, tirada: { paginas: grupo.paginas.filter(daqui) } }
+}
+
+/** A página de volta ao caderno como ele está AGORA: o que o grupo achou e o que o mestre mudou no meio ficam como estão. */
+export function devolverPagina(grupo: AlquimiaDoGrupo | undefined, tirada: PaginaTirada): AlquimiaDoGrupo {
+  const agora = grupo ?? { paginas: [] }
+  const faltam = tirada.paginas.filter(({ chave }) => !agora.paginas.some((pagina) => pagina.chave === chave))
+  return faltam.length === 0 ? agora : { ...agora, paginas: [...agora.paginas, ...faltam] }
 }
 
 const BRANCA: IngredienteNaMesa = comGesto('branca')

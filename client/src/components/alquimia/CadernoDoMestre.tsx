@@ -1,12 +1,12 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { urlDoIcone, type NomeDoIcone } from '../../minigames/alquimia/icones'
 import type { AjustesDaMistura, AlquimiaDoGrupo } from '../../regras/alquimia/grupo'
 import { misturaEscrita, NOME_DA_SECAO, SECOES_DO_CADERNO } from '../../regras/alquimia/bancadaLivre'
 import { comInterruptor, comNumero, estaLigado, INTERRUPTORES_DA_MISTURA, mudouAlgoDe, numeroDe, NUMEROS_DA_MISTURA, semAjustesDe } from '../../regras/alquimia/livre/ajustes'
-import { apagarPagina, cadernoDoMestre, comAjustes, pergaminhoDe, revelarPagina, type PaginaDoMestre } from '../../regras/alquimia/livre/caderno'
+import { cadernoDoMestre, comAjustes, devolverPagina, pergaminhoDe, revelarPagina, tirarPagina, type PaginaDoMestre, type PaginaTirada } from '../../regras/alquimia/livre/caderno'
 import { INGREDIENTES } from '../../regras/alquimia/tabela'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
-import { guardarAlquimiaDoGrupo, useAlquimiaDoGrupo } from '../../stores/alquimiaDoGrupoStore'
+import { alquimiaDoGrupo, guardarAlquimiaDoGrupo, useAlquimiaDoGrupo } from '../../stores/alquimiaDoGrupoStore'
 import { desenhoDoPergaminho } from '../../stores/desenhosDaAlquimia'
 import { useToastStore } from '../../stores/toastStore'
 import { CampoInteiro } from '../batalha/blocos/controles'
@@ -23,6 +23,10 @@ import './cadernoDoMestre.css'
  */
 
 const SEM_NADA: AlquimiaDoGrupo = { paginas: [] }
+/** O aviso da página que saiu traz o "Desfazer": tempo de ler o nome e chegar ao botão. */
+const PRAZO_DO_DESFAZER_MS = 15_000
+/** O que saiu do caderno nesta visita, pela chave da página, com o aviso que o devolve. */
+type Tiradas = Map<string, { tirada: PaginaTirada; aviso: string }>
 
 type Aba = 'paginas' | 'numeros'
 const ABAS: readonly { valor: Aba; rotulo: string }[] = [
@@ -57,6 +61,8 @@ function Paginas() {
   const paginas = useMemo(() => cadernoDoMestre(grupo), [grupo])
   const [quais, setQuais] = useState<Quais>('todas')
   const [aberta, setAberta] = useState(paginas[0]?.chave)
+  // O que saiu nesta visita: religar a chave devolve a mesma página, com quem a achou, a quem não alcança o aviso pelo teclado.
+  const tiradas = useRef<Tiradas>(new Map()).current
   const pagina = paginas.find(({ chave }) => chave === aberta)
   const naLista = paginas.filter(({ achada, chave }) => chave === aberta || quais === 'todas' || achada === (quais === 'achadas'))
   return (
@@ -85,19 +91,25 @@ function Paginas() {
             )
           })}
         </div>
-        {pagina !== undefined && <PaginaAberta pagina={pagina} grupo={grupo} />}
+        {pagina !== undefined && <PaginaAberta pagina={pagina} grupo={grupo} tiradas={tiradas} />}
       </div>
     </>
   )
 }
 
-function PaginaAberta({ pagina, grupo }: { pagina: PaginaDoMestre; grupo: AlquimiaDoGrupo | undefined }) {
+function PaginaAberta({ pagina, grupo, tiradas }: { pagina: PaginaDoMestre; grupo: AlquimiaDoGrupo | undefined; tiradas: Tiradas }) {
   const { chave, nome, faz, forma, cor, receita, quem, forte, achada } = pagina
   const mudar = (tem: boolean) => {
-    if (tem) return guardarAlquimiaDoGrupo(revelarPagina(grupo, chave))
-    const antes = grupo ?? SEM_NADA
-    guardarAlquimiaDoGrupo(apagarPagina(antes, chave))
-    useToastStore.getState().push('info', `${nome} saiu do caderno do grupo.`, undefined, { actions: [{ label: 'Desfazer', run: () => guardarAlquimiaDoGrupo(antes) }] })
+    const { push, dismiss } = useToastStore.getState()
+    const saiu = tiradas.get(chave)
+    // Página de volta: o aviso dela não tem mais o que desfazer.
+    if (saiu !== undefined) dismiss(saiu.aviso)
+    if (tem) return guardarAlquimiaDoGrupo(saiu === undefined ? revelarPagina(grupo, chave) : devolverPagina(grupo, saiu.tirada))
+    const { grupo: sem, tirada } = tirarPagina(grupo ?? SEM_NADA, chave)
+    guardarAlquimiaDoGrupo(sem)
+    // Só a página volta, e ao caderno da hora do clique: o que o grupo descobriu enquanto o aviso estava na tela fica.
+    const aviso = push('info', `${nome} saiu do caderno do grupo.`, PRAZO_DO_DESFAZER_MS, { actions: [{ label: 'Desfazer', run: () => guardarAlquimiaDoGrupo(devolverPagina(alquimiaDoGrupo(), tirada)) }] })
+    tiradas.set(chave, { tirada, aviso })
   }
   const fazerPergaminho = async () => {
     const pergaminho = pergaminhoDe(chave, grupo, await desenhoDoPergaminho())
