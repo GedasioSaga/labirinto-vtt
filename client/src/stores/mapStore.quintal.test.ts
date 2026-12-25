@@ -4,6 +4,7 @@ import * as mapFactory from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { gradeDaSala, doQuadroAoMundo, noPoligono, noQuadro, type GradeDaSala } from '../regras/interior/gradeDaSala'
 import { casaPlanejada, type PortaDaRua } from '../regras/interior/planta/casaPlanejada.fixture'
+import { ehChaoDeComodo } from '../regras/interior/planta/chaoDosComodos'
 import type { PlantaGerada } from '../regras/interior/planta/gerador'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from '../regras/interior/salasDeProva.fixture'
 import type { MapData, PinceladaDeTextura, RegionPoint } from '../types/map'
@@ -15,6 +16,9 @@ import { useMapStore } from './mapStore'
  * O CHÃO DO QUINTAL (24/12/2026): o quintal da planta saía com o piso de madeira da casa. Ele nasce de terra (pobre) ou
  * de grama (média e rica), pintado só nele, no mesmo passo do Ctrl+Z da planta; "Tirar a planta" devolve o chão, o chão
  * anda com a casa e a jogadora recebe a mesma pintura, sem a marca da casa.
+ *
+ * Desde o "Chão por cômodo" (24/12/2026, o conselho dos cômodos, item 15) a planta pinta também a cozinha e o banheiro, com
+ * a mesma marca: aqui o quintal se separa deles pela regra da casa (`ehChaoDeComodo`).
  */
 
 const s = () => useMapStore.getState()
@@ -29,9 +33,9 @@ const comQuintal = (padrao: PadraoDaZona): PlantaGerada[] => (conjuntos.get(padr
 const pedido = (planta: PlantaGerada, padrao: PadraoDaZona): PedidoDaPlantaNaCasa => ({ salaId: SALA, planta, epoca: 'medieval', padrao })
 const centro = (i: number): RegionPoint => doQuadroAoMundo(grade.quadro, noQuadro(grade, (i % grade.colunas) + 0.5, Math.floor(i / grade.colunas) + 0.5))
 
-/** Os passos do chão de uma casa: a pintura por área que a planta pôs. */
+/** Os passos do chão do quintal de uma casa: a pintura por área que a planta pôs, fora a dos cômodos de lavar. */
 const doQuintal = (map: MapData, casa = SALA): { textura: string; pontos: RegionPoint[] }[] =>
-  (map.texturas ?? []).flatMap((t) => (t.tipo === 'balde' && t.planta?.casa === casa && t.alvo.tipo === 'area' ? [{ textura: t.textura, pontos: t.alvo.pontos }] : []))
+  (map.texturas ?? []).flatMap((t) => (t.tipo === 'balde' && t.planta?.casa === casa && t.alvo.tipo === 'area' && !ehChaoDeComodo(t, casa) ? [{ textura: t.textura, pontos: t.alvo.pontos }] : []))
 const pintada = (map: MapData, p: RegionPoint, casa = SALA): boolean => doQuintal(map, casa).some((t) => noPoligono(p, t.pontos))
 
 function conferirOQuintal(map: MapData, planta: PlantaGerada, textura: string): void {
@@ -119,15 +123,22 @@ describe('o chão do quintal', () => {
     s().porPlanta(pedido(planta, 'pobre'), 'planta:sala:1')
     const noQuintal = planta.comodos.find((c) => c.comodo.uso === 'quintal')?.casas[0]
     const naSala = planta.comodos.find((c) => c.comodo.uso === 'salaDeEstar')?.casas[0]
-    if (noQuintal === undefined || naSala === undefined) throw new Error('faltou o cômodo')
+    const naCozinha = planta.comodos.find((c) => c.comodo.uso === 'cozinha')?.casas[0]
+    if (noQuintal === undefined || naSala === undefined || naCozinha === undefined) throw new Error('faltou o cômodo')
     const vista = (i: number) => {
       const map: MapData = { ...s().map, tokens: [{ id: 't', characterId: null, name: 'Ana', ...centro(i), size: 1, image: null }] }
       return (filterMapForPlayer(map, 'p', { p: ['t'] }, 40 * GRADE_DE_PROVA).map.texturas ?? []).filter((t) => t.tipo === 'balde' && t.alvo.tipo === 'area')
     }
-    const semMarca = (s().map.texturas ?? []).flatMap((t) => (t.tipo === 'balde' && t.planta !== undefined ? [{ id: t.id, tipo: t.tipo, textura: t.textura, forca: t.forca, alvo: t.alvo }] : []))
-    expect(semMarca.length).toBeGreaterThan(0)
-    expect(vista(noQuintal)).toEqual(semMarca)
-    // De portas fechadas, da sala ela não sabe que há um quintal.
-    expect(vista(naSala)).toEqual([])
+    const semMarca = (deComodo: boolean) =>
+      (s().map.texturas ?? []).flatMap((t) => (t.tipo === 'balde' && t.planta !== undefined && ehChaoDeComodo(t, SALA) === deComodo ? [{ id: t.id, tipo: t.tipo, textura: t.textura, forca: t.forca, alvo: t.alvo }] : []))
+    expect(semMarca(false).length).toBeGreaterThan(0)
+    expect(vista(noQuintal)).toEqual(semMarca(false))
+    // A lajota da cozinha chega a quem está nela; quem está no quintal ainda não viu o cômodo.
+    expect(semMarca(true).length).toBeGreaterThan(0)
+    expect(vista(naCozinha)).toEqual(semMarca(true))
+    // Da sala ela não sabe que há um quintal, que fica atrás de porta fechada: só vê a lajota, pela porta aberta da cozinha.
+    const abre = (a: string, b: string) => planta.portas.some((d) => d.aberta && [a, b].every((uso) => d.comodos.some((k) => planta.comodos[k].comodo.uso === uso)))
+    expect([abre('salaDeEstar', 'cozinha'), abre('salaDeEstar', 'quintal')]).toEqual([true, false])
+    expect(vista(naSala)).toEqual(semMarca(true))
   })
 })
