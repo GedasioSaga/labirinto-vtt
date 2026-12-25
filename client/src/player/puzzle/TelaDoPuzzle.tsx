@@ -238,6 +238,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
     if (vista.barco === undefined || vista.versaoNova === true) return undefined
     return {
       onMaterial: (vagaId, id) => porNoAlvo(vagaId, { tipo: 'obra', id }),
+      onTudo: (obra) => agir({ tipo: 'materiais', obra }, { tipo: 'obra', id: obra }),
       onPegarDeVolta: (obra) => agir({ tipo: 'pegarDeVolta', obra }, { tipo: 'obra', id: obra }),
       onTrabalhar: (obra, ate) => agir({ tipo: 'trabalhar', obra, ate }, { tipo: 'obra', id: obra }),
       onExaminar: (obra) => agir({ tipo: 'examinar', obra }, { tipo: 'obra', id: null }),

@@ -79,7 +79,7 @@ export function lerBarcoNaVista(valor: unknown): BarcoNaVista | null {
 /** A jogada do fio; `undefined` = não é deste puzzle; `null` = é, e veio torta. `lerId` é a régua de id solto de quem chama. */
 export function lerAcaoDoBarco(valor: Record<string, unknown>, lerId: (bruto: unknown) => string | null): AcaoNoBarco | null | undefined {
   const { tipo } = valor
-  if (tipo !== 'material' && tipo !== 'pegarDeVolta' && tipo !== 'trabalhar' && tipo !== 'examinar') return undefined
+  if (tipo !== 'material' && tipo !== 'materiais' && tipo !== 'pegarDeVolta' && tipo !== 'trabalhar' && tipo !== 'examinar') return undefined
   const obra = obraLida(valor.obra)
   if (obra === undefined) return null
   if (tipo === 'material') {

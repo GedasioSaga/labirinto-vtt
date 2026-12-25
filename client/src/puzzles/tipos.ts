@@ -654,6 +654,7 @@ export type MotivoDaRecusa =
   | 'sem_pesagens'
   // BARCO NO ESTALEIRO (25/12).
   | 'nao_serve'
+  | 'sem_material'
   | 'material_completo'
   | 'falta_material'
   | 'obra_comecada'
@@ -717,6 +718,7 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   ja_pesou: 'Isto já foi pesado. Mude uma peça de lugar para pesar de novo.',
   sem_pesagens: 'Acabaram as pesagens: agora é dizer qual é a falsa.',
   nao_serve: 'Esta obra não usa isso.',
+  sem_material: 'Você não tem na mochila o que falta aqui.',
   material_completo: 'Disso já tem o bastante aqui.',
   falta_material: 'Ainda falta material para começar.',
   obra_comecada: 'O trabalho já começou: o material virou barco e não volta.',

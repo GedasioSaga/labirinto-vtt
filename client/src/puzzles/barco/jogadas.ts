@@ -37,12 +37,42 @@ function porMaterial(puzzle: Puzzle, barco: BarcoDoPuzzle, progresso: ProgressoD
   }
   const falta = material.quantidade - postoDe(antes, material)
   if (falta <= 0) return recusa(progresso, mochila, 'material_completo')
-  const quantos = Math.min(falta, quantidadeDe(vaga))
   const a = andamento(puzzle, progresso, mochila, contexto)
-  for (let i = 0; i < quantos; i += 1) a.mochila = semUmaDaVaga(a.mochila, vagaId)
-  const jaPos = antes.postos.find((posto) => posto.vaga.itemId === material.itemId && mesmaPessoa(posto.por, contexto.quem))
-  const postos = jaPos === undefined ? [...antes.postos, { vaga: vagaPosta(vaga), por: contexto.quem, quantos }] : antes.postos.map((posto) => (posto === jaPos ? { ...posto, quantos: posto.quantos + quantos } : posto))
-  gravar(a, estado, { ...antes, postos }, 'material')
+  gravar(a, estado, comADaVaga(a, antes, vaga, Math.min(falta, quantidadeDe(vaga))), 'material')
+  return fim(a)
+}
+
+/** A obra com mais `quantos` desta vaga, que saem da mochila de quem age. */
+function comADaVaga(a: Andamento, obra: ObraNoProgresso, vaga: CarriedItem, quantos: number): ObraNoProgresso {
+  const por = a.contexto.quem
+  for (let i = 0; i < quantos; i += 1) a.mochila = semUmaDaVaga(a.mochila, vaga.id)
+  const jaPos = obra.postos.find((posto) => posto.vaga.itemId === vaga.itemId && mesmaPessoa(posto.por, por))
+  return { ...obra, postos: jaPos === undefined ? [...obra.postos, { vaga: vagaPosta(vaga), por, quantos }] : obra.postos.map((posto) => (posto === jaPos ? { ...posto, quantos: posto.quantos + quantos } : posto)) }
+}
+
+/**
+ * Tudo o que a obra pede e a pessoa tem, de uma vez. Com a lista escondida, só o que o grupo já descobriu: a resposta para o
+ * resto é a mesma de quem não tem nada, e tocar no barco não conta o segredo.
+ */
+function porTudo(puzzle: Puzzle, barco: BarcoDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], id: ObraDoBarco, contexto: ContextoDoMotor): ResultadoDoMotor {
+  const estado = barcoNoProgresso(progresso)
+  const lista = obraAberta(barco, estado, id)
+  if (lista === null) return recusa(progresso, mochila, 'mudou')
+  const antes = obraNoProgresso(estado, id)
+  if (antes.pronta !== null) return recusa(progresso, mochila, 'obra_pronta')
+  if (materiaisCompletos(lista, antes)) return recusa(progresso, mochila, 'material_completo')
+  const a = andamento(puzzle, progresso, mochila, contexto)
+  let obra = antes
+  for (const material of lista.materiais) {
+    if (!barco.mostraMateriais && postoDe(antes, material) === 0) continue
+    // Uma cópia da lista: cada vaga some da mochila conforme se gasta.
+    for (const vaga of a.mochila.filter(({ itemId }) => itemId === material.itemId)) {
+      const quantos = Math.min(material.quantidade - postoDe(obra, material), quantidadeDe(vaga))
+      if (quantos > 0) obra = comADaVaga(a, obra, vaga, quantos)
+    }
+  }
+  if (obra === antes) return recusa(progresso, mochila, 'sem_material')
+  gravar(a, estado, obra, 'material')
   return fim(a)
 }
 
@@ -137,6 +167,8 @@ export function agirNoBarco(puzzle: Puzzle, barco: BarcoDoPuzzle, progresso: Pro
   switch (acao.tipo) {
     case 'material':
       return porMaterial(puzzle, barco, progresso, mochila, acao.obra, acao.vagaId, contexto)
+    case 'materiais':
+      return porTudo(puzzle, barco, progresso, mochila, acao.obra, contexto)
     case 'pegarDeVolta':
       return pegarDeVolta(puzzle, barco, progresso, mochila, acao.obra, contexto)
     case 'trabalhar':

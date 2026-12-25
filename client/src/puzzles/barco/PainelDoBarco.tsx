@@ -39,6 +39,8 @@ export function BaseDoBarco() {
 
 export interface AcoesDoBarco {
   onMaterial: (vagaId: string, obra: ObraDoBarco) => void
+  /** Sem nada na mão: tudo o que a obra pede e a pessoa tem. */
+  onTudo: (obra: ObraDoBarco) => void
   onPegarDeVolta: (obra: ObraDoBarco) => void
   onTrabalhar: (obra: ObraDoBarco, ate: number) => void
   onExaminar: (lugar: AvariaDoBarco) => void
@@ -222,6 +224,11 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
     if (naMao !== null && acoes !== undefined && obra.por === undefined) acoes.onMaterial(naMao.vagaId, obra.id)
     else setEscolhida(obra.id)
   }
+  /** Na folha o nome só abre a obra; no barco, tocar na parte também leva o material. O que ninguém descobriu não vai assim. */
+  const tocarNoBarco = (obra: ObraNaVista) => {
+    tocar(obra)
+    if (naMao === null && obra.materiais.some(({ quantidade, posto }) => quantidade !== null && posto < quantidade)) acoes?.onTudo(obra.id)
+  }
   /** O item da mão tem o nome de algo que falta aqui; sem certeza, toda obra aberta serve de alvo. */
   const pede = (obra: ObraNaVista): boolean => naMao !== null && obra.materiais.some(({ nome, quantidade, posto }) => nome === naMao.nome && (quantidade === null || posto < quantidade))
   const algumaPede = obras.some((obra) => aberta(obra) && pede(obra))
@@ -330,7 +337,7 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
                 data-alvo="obra"
                 data-obra={obra.id}
                 aria-label={`${NOME_DA_OBRA[obra.id]}: ${falta === undefined ? GESTO_DA_OBRA[obra.id].pedido : `falta ${contaDo(falta)}`}`}
-                onClick={() => tocar(obra)}
+                onClick={() => tocarNoBarco(obra)}
               >
                 <span aria-hidden="true">{falta === undefined ? <Martelo /> : icone !== undefined ? <img src={icone} alt="" draggable={false} /> : (falta.nome?.slice(0, 1) ?? '?')}</span>
               </button>

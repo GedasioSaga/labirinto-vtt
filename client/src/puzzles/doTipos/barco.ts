@@ -146,6 +146,8 @@ export interface BarcoNaVista {
 export type AcaoNoBarco =
   /** Leva o material da vaga até a obra. Não olha o `rev`: vale sobre o que falta agora, e duas pessoas somam sem gastar em dobro. */
   | { tipo: 'material'; obra: ObraDoBarco; vagaId: string }
+  /** Tocou na obra sem nada na mão: vai de uma vez tudo o que ela pede e a pessoa tem. */
+  | { tipo: 'materiais'; obra: ObraDoBarco }
   /** Os materiais voltam a quem os pôs, enquanto ninguém começou o gesto. */
   | { tipo: 'pegarDeVolta'; obra: ObraDoBarco }
   /** O gesto chegou ao passo `ate` (valor absoluto: repetir não conta de novo). */

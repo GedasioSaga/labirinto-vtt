@@ -102,6 +102,7 @@ export function agirNoPuzzle(
     case 'acusar':
       return balanca === null ? recusa(progresso, mochila, 'mudou') : acusarNaBalanca(puzzle, balanca, progresso, mochila, contexto)
     case 'material':
+    case 'materiais':
     case 'pegarDeVolta':
     case 'trabalhar':
     case 'examinar':

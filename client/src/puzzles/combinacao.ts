@@ -203,7 +203,7 @@ export function mecanicaDesconhecida(puzzle: Pick<Puzzle, 'futuro'>): boolean {
 /** As ações que não olham o `rev`: girar, mexer o ponteiro e apertar valem sobre o que o HOST tem, e o fio as entrega em ordem. */
 export function acaoDeControle(acao: AcaoNoPuzzle): boolean {
   // A bancada da mistura também: despejar e jogar um ingrediente valem sobre o que o host tem agora.
-  return acao.tipo === 'empurrar' || acao.tipo === 'lance' || acao.tipo === 'girar' || acao.tipo === 'ponteiro' || acao.tipo === 'apertar' || acao.tipo === 'despejar' || acao.tipo === 'deitar' || acao.tipo === 'recomecar' || acao.tipo === 'empilhar' || acao.tipo === 'girarLamina' || acao.tipo === 'moverLamina' || acao.tipo === 'deslizar' || acao.tipo === 'inclinar' || acao.tipo === 'girarFio' || acao.tipo === 'ligarFio' || acao.tipo === 'pino' || acao.tipo === 'prato' || acao.tipo === 'material' || acao.tipo === 'pegarDeVolta' || acao.tipo === 'trabalhar' || acao.tipo === 'examinar'
+  return acao.tipo === 'empurrar' || acao.tipo === 'lance' || acao.tipo === 'girar' || acao.tipo === 'ponteiro' || acao.tipo === 'apertar' || acao.tipo === 'despejar' || acao.tipo === 'deitar' || acao.tipo === 'recomecar' || acao.tipo === 'empilhar' || acao.tipo === 'girarLamina' || acao.tipo === 'moverLamina' || acao.tipo === 'deslizar' || acao.tipo === 'inclinar' || acao.tipo === 'girarFio' || acao.tipo === 'ligarFio' || acao.tipo === 'pino' || acao.tipo === 'prato' || acao.tipo === 'material' || acao.tipo === 'materiais' || acao.tipo === 'pegarDeVolta' || acao.tipo === 'trabalhar' || acao.tipo === 'examinar'
 }
 
 // ------------------------------------------------------------------ o progresso

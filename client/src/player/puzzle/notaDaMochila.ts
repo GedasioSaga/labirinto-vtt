@@ -21,9 +21,17 @@ type VistaDaNota = Pick<
 const semMochila = (texto: string): NotaDaMochila => ({ texto, usaMochila: false })
 const comMochila = (texto: string): NotaDaMochila => ({ texto, usaMochila: true })
 
+/** Com a lista escondida, tocar na parte não leva nada: é preciso escolher o material e arriscar. */
+function comoLevarAoBarco({ obras }: NonNullable<VistaDoPuzzle['barco']>): string {
+  const escondida = obras.some(({ materiais }) => materiais.some(({ nome }) => nome === null))
+  return escondida
+    ? 'Toque num material e depois na parte do barco onde ele deve ir, ou arraste-o até lá. Vai a quantidade que falta.'
+    : 'Toque numa parte do barco: vai tudo o que ela pede e você tem. Para levar um material só, toque nele antes, ou arraste-o até lá.'
+}
+
 export function notaDaMochila(vista: VistaDaNota, teste: boolean): NotaDaMochila {
   const { interruptores } = vista
-  if (vista.barco !== undefined) return { ...comMochila('Toque num material e depois na parte do barco que pede por ele, ou arraste-o até lá. Vai a quantidade que falta.'), comoPor: 'Toque na parte do barco ou arraste até ela.' }
+  if (vista.barco !== undefined) return { ...comMochila(comoLevarAoBarco(vista.barco)), comoPor: 'Toque na parte do barco ou arraste até ela.' }
   if (vista.balanca !== undefined) return semMochila('Este puzzle não usa a mochila: arraste ou toque nas peças para pôr nos pratos, e solte a alavanca para pesar.')
   if (vista.olhares !== undefined) return semMochila('Este puzzle não usa a mochila: cada pessoa vê uma parte da pista, e o grupo acha a tecla conversando.')
   if (vista.xadrez !== undefined) return semMochila('Este puzzle não usa a mochila: jogue com as peças brancas no tabuleiro.')

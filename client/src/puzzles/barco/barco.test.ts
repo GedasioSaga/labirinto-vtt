@@ -63,7 +63,7 @@ function agir(mesa: Mesa, i: number, acao: AcaoNoPuzzle): string[] {
 }
 
 /** As duas trabalham ao mesmo tempo, cada uma no relógio dela. Devolve os segundos até resolver. */
-function partida(barco: BarcoDoPuzzle, semente: number, gente: 1 | 2): number {
+function partida(barco: BarcoDoPuzzle, semente: number, gente: 1 | 2, deUmaVez = false): number {
   const sorteio = sorteioDaSemente(semente)
   const mesa = mesaCom(barco, gente)
   const relogio = gente === 1 ? [0] : [0, 700]
@@ -75,6 +75,12 @@ function partida(barco: BarcoDoPuzzle, semente: number, gente: 1 | 2): number {
     const abertas = obrasDoBarco(barco).slice(0, quantasPedidas(barco)).filter(({ id }) => obraNoProgresso(estado, id).pronta === null)
     const falta = abertas.flatMap((obra) => obra.materiais.filter(({ itemId, quantidade }) => obraNoProgresso(estado, obra.id).postos.reduce((s, p) => s + (p.vaga.itemId === itemId ? p.quantos : 0), 0) < quantidade).map(({ itemId }) => ({ obra: obra.id, itemId })))
     const minha = falta.find(({ itemId }) => mesa.mochilas[i].some((vaga) => vaga.itemId === itemId))
+    // Tocar direto na parte: achar o lugar no barco e tocar, sem escolher nada na mochila.
+    if (minha !== undefined && deUmaVez) {
+      relogio[i] += REACAO_MS + 700 + sorteio() * 600
+      expect(agir(mesa, i, { tipo: 'materiais', obra: minha.obra })).toEqual([])
+      continue
+    }
     // Ler a lista, achar na mochila, arrastar: o erro escolhe a vaga vizinha.
     if (minha !== undefined) {
       const errou = sorteio() < MATERIAL_ERRADO
@@ -121,6 +127,9 @@ describe('Barco no estaleiro: os robôs', () => {
       expect(sozinha).toBeLessThanOrEqual(90)
       expect(dupla).toBeLessThan(sozinha)
     }
+    // Quem toca direto na parte pula a ida à mochila. O tempo é só medido: a faixa de cima é a de quem escolhe o material.
+    const direto = [barcoPadrao(), { ...pronto('viagem'), quantas: 2 }].map((barco) => mediana(Array.from({ length: PARTIDAS }, (_, i) => partida(barco, 5000 + i, 1, true))))
+    console.info(`[barco] tocando direto na parte, sozinha: reparar ${direto[0].toFixed(1)} s; melhorar ${direto[1].toFixed(1)} s`)
   }, TEMPO_MS)
 
   it('todo gesto tem os pontos que promete, e um traço que passa por todos o completa, nos três barcos', () => {
@@ -155,6 +164,19 @@ describe('Barco no estaleiro: os robôs', () => {
       const riscar = (feitos: number, caminho: readonly number[]): number => caminho.reduce((soma, i, n) => passosDoRisco(pontos, soma, pontos[caminho[Math.max(0, n - 1)]], pontos[i]), feitos)
       expect([riscar(0, [5, 4, 3, 2, 1]), riscar(3, [5, 4]), riscar(3, [3, 4, 5])], barco).toEqual([0, 3, 6])
     }
+  })
+
+  it('tocar na parte sem nada na mão leva tudo o que ela pede e a pessoa tem; com a lista escondida, não leva nem conta nada', () => {
+    const mesa = mesaCom(barcoPadrao())
+    mesa.mochilas[0] = [{ id: 't1', nome: 'Tábua', itemId: itemDoMaterial('tabua'), quantidade: 1 }, { id: 't2', nome: 'Tábua', itemId: itemDoMaterial('tabua'), quantidade: 2 }, { id: 'p', nome: 'Prego', itemId: itemDoMaterial('prego'), quantidade: 9 }]
+    agir(mesa, 0, { tipo: 'materiais', obra: 'casco' })
+    expect(obraNoProgresso(barcoNoProgresso(mesa.progresso), 'casco').postos.map(({ vaga, quantos }) => [vaga.nome, quantos])).toEqual([['Tábua', 3], ['Prego', 6]])
+    expect(mesa.mochilas[0]).toMatchObject([{ id: 'p', quantidade: 3 }])
+    expect(agir(mesa, 0, { tipo: 'materiais', obra: 'casco' })).toEqual(['sem_material'])
+    const segredo = mesaCom({ ...barcoPadrao(), mostraMateriais: false }, 1)
+    // Ela tem as tábuas do casco e não tem nada da vela: a resposta é a mesma, sem castigo e sem gastar.
+    segredo.mochilas[0] = segredo.mochilas[0].filter(({ nome }) => nome !== 'Lona' && nome !== 'Corda')
+    expect([agir(segredo, 0, { tipo: 'materiais', obra: 'casco' }), agir(segredo, 0, { tipo: 'materiais', obra: 'vela' }), segredo.progresso.erros]).toEqual([['sem_material'], ['sem_material'], 0])
   })
 
   it('duas pessoas põem juntas sem passar do que a obra pede, e o que não começou volta a quem pôs', () => {
