@@ -178,6 +178,30 @@
   --lb-canhao-menu: clamp(300px, 46vw, 680px);
 }
 
+/* A caixa REAÇÃO, no notebook, vai da faixa da ordem ao pé da tela e cobria a barra: enquanto ela está aberta, a barra fica
+   em pé na coluna à direita dela (292 px do meio até a beira da caixa, mais os vãos), entre os selos do canto e o alto-falante. A
+   guia da mira fica só para o leitor de tela: ali cabem o nome, a recarga, a munição e os dois botões. */
+@media (min-width: 1200px) and (max-height: 960px) {
+  :root:has(.pp-batalha-reacao) .lb-canhao-dela {
+    right: var(--lb-space-3);
+    left: auto;
+    transform: none;
+    width: min(340px, calc(50% - var(--pp-painel-ocupa, 0px) / 2 - 316px));
+  }
+
+  :root:has(.pp-batalha-reacao) .lb-canhao-dela .lb-canhao-barra__guia {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :root:has(.pp-batalha-reacao) .lb-canhao-dela .lb-btn {
+    flex: 1 1 auto;
+  }
+}
+
 .lb-canhao-dela > * {
   pointer-events: auto;
 }

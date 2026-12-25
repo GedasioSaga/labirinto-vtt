@@ -490,6 +490,21 @@ describe('avisos do pé da tela com o botão REAÇÃO', () => {
       expect(tela - daBorda - largura, `${tela} px`).toBeGreaterThan(tela / 2 + 584 / 2)
     }
   })
+
+  it('no notebook, a barra do canhão pego vai para a coluna à direita da caixa REAÇÃO, com ou sem o painel aberto', async () => {
+    const barra = regraNaMidia(await lerCss('../components/canhao/canhao.css'), '(min-width: 1200px) and (max-height: 960px)', ':root:has(.pp-batalha-reacao) .lb-canhao-dela')
+    expect([barra.get('left'), barra.get('transform')]).toEqual(['auto', 'none'])
+    for (const tela of [1280, 1366, 1536]) {
+      for (const painel of [0, 300]) {
+        const v = new Map([...variaveis(await lerPlayerCss()), ['--pp-painel-ocupa', `${painel}px`]])
+        const largura = px((barra.get('width') ?? '').replace('50%', `${tela / 2}px`), v)
+        const caso = `${tela} px, painel ${painel}`
+        expect(tela - px(barra.get('right') ?? '', v) - largura, caso).toBeGreaterThan(tela / 2 + painel / 2 + 584 / 2)
+        // Cabe o "Atirar" e o "Largar", um em cima do outro.
+        expect(largura, caso).toBeGreaterThanOrEqual(170)
+      }
+    }
+  })
 })
 
 describe('canto da direita', () => {
