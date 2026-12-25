@@ -158,7 +158,7 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   await chave.scrollIntoViewIfNeeded()
   await chave.click()
   await expect(mestre.getByRole('radio', { name: 'Livre' }), 'a mesa ligada hoje nasce Livre').toBeChecked()
-  await fotoEm(FOTOS, mestre, 'mestre-1-ficha-da-mesa.png')
+  await fotoEm(FOTOS, mestre, 'mestre-1-ficha-da-mesa')
   await mestre.getByRole('button', { name: 'Abrir o caderno de alquimia' }).click()
   const doMestre = mestre.getByRole('dialog', { name: 'Caderno de alquimia' })
   await expect(doMestre).toContainText(`O grupo tem 0 de ${PAGINAS.length}`)
@@ -166,10 +166,10 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   await doMestre.getByRole('button', { name: 'Pôr o pergaminho no Acervo' }).click()
   await expect(mestre.getByText(`${PERGAMINHO.nome} está no Acervo`)).toBeVisible()
   await mestre.waitForTimeout(500)
-  await fotoEm(FOTOS, mestre, 'mestre-2-caderno.png')
+  await fotoEm(FOTOS, mestre, 'mestre-2-caderno')
   await doMestre.getByRole('radio', { name: 'Números e regras' }).click()
   await mestre.waitForTimeout(300)
-  await fotoEm(FOTOS, mestre, 'mestre-3-numeros.png')
+  await fotoEm(FOTOS, mestre, 'mestre-3-numeros')
   await mestre.keyboard.press('Escape')
   await expect(doMestre).toBeHidden()
 
@@ -205,7 +205,7 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   await alambique.click()
   await expect(alambique).toHaveAttribute('aria-pressed', 'true')
   await bia.waitForTimeout(500)
-  await fotoEm(FOTOS, bia, 'bia-1-bancada.png')
+  await fotoEm(FOTOS, bia, 'bia-1-bancada')
 
   // O segredo: até aqui nenhuma página do caderno do mestre passou no fio, para nenhuma das duas.
   const vazou = (fio: readonly string[]): string[] => PAGINAS.filter(({ nome, faz }) => fio.some((texto) => texto.includes(faz) || texto.includes(nome))).map(({ nome }) => nome)
@@ -229,14 +229,14 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   await caiABia()
   await expect(bancada).toContainText('A conexão caiu. Nada foi gasto.', { timeout: ESPERA })
   expect((await mochilaEVida(mestre)).tem, 'a queda no meio não gasta').toMatchObject({ alq_flor_vitalis: 1, alq_agua: 3 })
-  await fotoEm(FOTOS, bia, 'bia-1b-voltou-da-queda.png')
+  await fotoEm(FOTOS, bia, 'bia-1b-voltou-da-queda')
   await expect(preparar).toBeEnabled({ timeout: ESPERA })
   await preparar.click()
   expect(await joga(bia, bancada), 'o preparo chega ao frasco').toBe('resultado')
   await expect(bancada.locator('.alq-resultado')).toContainText('Fórmula de Recuperação')
   await expect(bancada.locator('.alq-resultado')).toContainText('Página nova no caderno do grupo')
   await bia.waitForTimeout(900)
-  await fotoEm(FOTOS, bia, 'bia-2-frasco.png')
+  await fotoEm(FOTOS, bia, 'bia-2-frasco')
   const quadros = await bia.evaluate(() => { const w = window as unknown as { __q: number[]; __longas: number[] }; const v = [...w.__q].sort((a, b) => a - b); return { quantos: v.length, p95: v[Math.floor(v.length * 0.95)], longas: w.__longas } })
   console.log('fluidez', JSON.stringify(quadros))
   if (COBRA_FLUIDEZ) { expect(quadros.p95).toBeLessThanOrEqual(17); expect(quadros.longas.filter((ms) => ms >= 200)).toEqual([]) }
@@ -257,7 +257,7 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   await inventario.getByRole('button', { name: 'Em mim' }).click()
   await expect.poll(async () => (await mochilaEVida(mestre)).hp, { message: 'a Fórmula cura', timeout: ESPERA }).toBeGreaterThan(depois.hp + 100)
   await bia.waitForTimeout(700)
-  await fotoEm(FOTOS, bia, 'bia-3-bebeu.png')
+  await fotoEm(FOTOS, bia, 'bia-3-bebeu')
   await inventario.getByRole('button', { name: 'Fechar' }).first().click()
 
   // 6. O pergaminho sai do Acervo para a ficha dela, e ela o lê na mesa. A página que o mestre mostra chega na hora ao Caio.
@@ -275,7 +275,7 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   const deNovo = await abreAMesa(bia)
   await expect(deNovo.getByRole('region', { name: 'Caderno do grupo' })).toContainText('Liana da Neblina')
   await bia.waitForTimeout(400)
-  await fotoEm(FOTOS, bia, 'bia-4-pergaminho.png')
+  await fotoEm(FOTOS, bia, 'bia-4-pergaminho')
   await mestre.bringToFront()
   const q = await naTela(mestre, MESA.x, MESA.y)
   await mestre.mouse.click(q.x, q.y)
@@ -288,7 +288,7 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   await expect(doCaio.getByRole('region', { name: 'Caderno do grupo' })).toContainText(`2 de ${PAGINAS.length}`)
   await caio.bringToFront()
   await caio.waitForTimeout(400)
-  await fotoEm(FOTOS, caio, 'caio-caderno.png')
+  await fotoEm(FOTOS, caio, 'caio-caderno')
 
   // 7. O Caio fecha a mesa e lê o mesmo caderno em Lugares › Minhas pistas.
   await doCaio.getByRole('button', { name: 'Fechar', exact: true }).click()
@@ -298,7 +298,7 @@ test('o mestre põe a mesa, a Bia colhe, mistura, descobre e bebe, e o Caio lê 
   await expect(leitura.getByRole('article')).toHaveCount(2)
   await expect(leitura).toContainText('Achada por Bia')
   await caio.waitForTimeout(300)
-  await fotoEm(FOTOS, caio, 'caio-caderno-longe-da-mesa.png')
+  await fotoEm(FOTOS, caio, 'caio-caderno-longe-da-mesa')
   await caio.keyboard.press('Escape')
   await expect(leitura).toBeHidden()
   expect(vazou(recebido.caio).sort(), 'o Caio só recebeu o que se achou e o que o mestre mostrou').toEqual([MOSTRADA.nome, 'Fórmula de Recuperação'].sort())

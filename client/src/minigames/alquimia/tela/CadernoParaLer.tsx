@@ -25,7 +25,7 @@ export function CadernoParaLer({ caderno, aoFechar }: { caderno: CadernoNaTela; 
   return (
     <dialog
       ref={ref}
-      className="alquimia alq-leitura"
+      className="alquimia alq-paraler"
       aria-modal="true"
       aria-labelledby={idDoTitulo}
       onClose={aoFechar}

@@ -69,7 +69,7 @@
 
 /* ─── O caderno lido longe da mesa ─────────────────────────────────────── */
 .alquimia .alq-linha.lida { background: none; cursor: default; transform: none; align-items: start; }
-.alquimia.alq-leitura {
+.alquimia.alq-paraler {
   width: min(1040px, calc(100vw - 48px));
   max-width: none;
   height: min(820px, calc(100dvh - 48px));
@@ -81,11 +81,11 @@
   border-radius: 14px;
   background: var(--pedra);
 }
-.alquimia.alq-leitura:not([open]) { display: none; }
-.alq-leitura::backdrop { background: rgba(8, 7, 6, 0.68); }
-.alq-leitura .alq-folha { padding: 22px 26px 28px; border-radius: 0; user-select: text; }
-.alq-leitura .alq-folha > section { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); column-gap: 26px; align-items: start; }
-.alq-leitura .alq-folha > section > :is(h3, .alq-silhuetas) { grid-column: 1 / -1; }
+.alquimia.alq-paraler:not([open]) { display: none; }
+.alq-paraler::backdrop { background: rgba(8, 7, 6, 0.68); }
+.alq-paraler .alq-folha { padding: 22px 26px 28px; border-radius: 0; user-select: text; }
+.alq-paraler .alq-folha > section { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); column-gap: 26px; align-items: start; }
+.alq-paraler .alq-folha > section > :is(h3, .alq-silhuetas) { grid-column: 1 / -1; }
 .alq-procura {
   width: 220px;
   height: 32px;
