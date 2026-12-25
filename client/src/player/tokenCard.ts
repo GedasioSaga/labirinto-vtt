@@ -49,10 +49,18 @@ export function findTappedOtherToken(
 ): Token | null {
   const token = findOtherTokenAt(tokens, ownTokens, point, grid, tolerance)
   if (token === null) return null
+  return portaSobAFicha(token, walls, point, grid, tolerance) === null ? token : null
+}
+
+/**
+ * A porta que ganha da ficha sob o mesmo dedo: há porta dentro da folga, e o dedo não está no miolo da ficha. Serve à
+ * alheia (acima) e à própria (25/12/2026): ela pega o dedo antes do palco, e a porta colada nela não abria pelo meio.
+ */
+export function portaSobAFicha(token: Token, walls: readonly Wall[], point: RegionPoint, grid: number, tolerance: number): Wall | null {
   const door = findDoorAt(walls, point, tolerance)
-  if (door === null) return token
+  if (door === null) return null
   const toCenter = Math.hypot(point.x - token.x, point.y - token.y)
-  return toCenter < tokenRadius(token, grid) && toCenter < distanceToWall(point, door) ? token : null
+  return toCenter < tokenRadius(token, grid) && toCenter < distanceToWall(point, door) ? null : door
 }
 
 /**

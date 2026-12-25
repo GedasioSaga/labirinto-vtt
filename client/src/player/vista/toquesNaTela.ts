@@ -13,7 +13,7 @@ import { findRoomLabelAt } from '../../pixi/drawRoomNames'
 import { hasEnterText } from '../../lib/roomText'
 import { regioesComContagem } from '../../lib/portasPorAtravessar'
 import { findTapTarget, type TapTarget } from '../tapTarget'
-import { findOtherTokenAt, findTappedOtherToken } from '../tokenCard'
+import { findOtherTokenAt, findTappedOtherToken, portaSobAFicha } from '../tokenCard'
 import { DOOR_TAP_TOLERANCE_PX } from './constantes'
 import { folhagemFechada } from './copasNaCena'
 import { RAIO_DO_PAPEL_EM_CASAS, SEM_PAPEIS, visibleWalls } from './chaoDoMapa'
@@ -21,7 +21,7 @@ import { type FichaNaTela } from './props'
 import type { Scene } from './cena'
 import type { ContextoDaVista } from './contexto'
 import { pointOnPolygonBorder } from '../../lib/roomNesting'
-import type { RegionPoint, Wall } from '../../types/map'
+import type { RegionPoint, Token, Wall } from '../../types/map'
 
 /** As funções de "o que há neste ponto da tela"; leem o mapa de agora por `latestRef`. */
 export function criarToquesNaTela(
@@ -119,6 +119,13 @@ export function criarToquesNaTela(
     const point = scene.world.toLocal({ x: screenX, y: screenY })
     const token = findTappedOtherToken(map.tokens, own, portasNoPonto(scene, point), point, map.grid, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
     return token === null ? null : token.id
+  }
+
+  /** A porta colada na PRÓPRIA ficha sob o ponto da TELA, fora do miolo da ficha: o toque é da porta (`portaSobAFicha`). */
+  function portaNaFichaAtScreen(scene: Scene, token: Token, screenX: number, screenY: number): string | null {
+    const point = scene.world.toLocal({ x: screenX, y: screenY })
+    const door = portaSobAFicha(token, portasNoPonto(scene, point), point, latestRef.current.map.grid, DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
+    return door === null ? null : door.id
   }
 
   /**
@@ -281,7 +288,7 @@ export function criarToquesNaTela(
   }
 
   return {
-    tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen, papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen,
+    tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen, papelNaTela, otherTokenAtScreen, portaNaFichaAtScreen, fichaDaMiraAtScreen,
     fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
   }
 }

@@ -17,7 +17,7 @@ const PIN_HEAD = { x: PIN.x, y: PIN.y - PIN_HEAD_OFFSET }
 function release(start: { x: number; y: number }, end: { x: number; y: number }, visiblePins: readonly Pin[], token = TOKEN_ON_PIN) {
   const pin = findPinAt(visiblePins, start, PIN_TAP_TOLERANCE_PX)
   const drop = { x: token.x + (end.x - start.x), y: token.y + (end.y - start.y) }
-  return resolveTokenRelease({ startScreen: start, endScreen: end, drop }, token, pin === null ? null : pin.id, SIGNAL_LONG_PRESS_TOLERANCE_PX)
+  return resolveTokenRelease({ startScreen: start, endScreen: end, drop }, token, pin === null ? null : pin.id, null, SIGNAL_LONG_PRESS_TOLERANCE_PX)
 }
 
 describe('soltar a própria ficha encostada num pino', () => {
@@ -46,7 +46,7 @@ describe('soltar a própria ficha encostada num pino', () => {
 
   it('ficha que sumiu no meio do gesto não pede movimento', () => {
     const longe = { x: PIN_HEAD.x + 40, y: PIN_HEAD.y }
-    expect(resolveTokenRelease({ startScreen: PIN_HEAD, endScreen: longe, drop: longe }, null, null, SIGNAL_LONG_PRESS_TOLERANCE_PX)).toEqual({
+    expect(resolveTokenRelease({ startScreen: PIN_HEAD, endScreen: longe, drop: longe }, null, null, null, SIGNAL_LONG_PRESS_TOLERANCE_PX)).toEqual({
       kind: 'stay',
     })
   })

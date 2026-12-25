@@ -458,6 +458,23 @@ describe('aviso da porta trancada no celular', () => {
   })
 })
 
+describe('avisos do pé da tela com o botão REAÇÃO', () => {
+  it('na batalha a pilha inteira sobe acima do botão, que senão ficava debaixo do "Trancada" até ela fechar o aviso', async () => {
+    const css = await lerPlayerCss()
+    const v = variaveis(css)
+    const batalha = new Map(v)
+    for (const [nome, valor] of regraBase(css, 'body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao))')) batalha.set(nome, valor)
+    const topoDoBotao = px(regraBase(css, '.pp-batalha-reacao-botao').get('bottom'), v) + TOQUE
+    const seletores = ['.pp-notice', ...MAIS_ALTOS_EM_PE.map((m) => `.pp-notice--${m}`)]
+    for (const seletor of seletores) {
+      const pe = regraBase(css, seletor).get('bottom')
+      expect(px(pe, batalha), seletor).toBeGreaterThan(topoDoBotao)
+      // Todos sobem o mesmo tanto: a ordem da pilha não muda.
+      expect(px(pe, batalha) - px(pe, v), seletor).toBe(px('var(--pp-avisos-sobem)', batalha))
+    }
+  })
+})
+
 describe('canto da direita', () => {
   // Em 1280 x 800 as abas de andar, o selo da cena, o "Onde estou" e o
   // combate moravam todos em top 12 / right 12, um por cima do outro. Em

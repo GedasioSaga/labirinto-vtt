@@ -32,14 +32,14 @@ export interface PalcoDosGestos {
 export function ligarGestosNoPalco(
   ctx: Pick<ContextoDaVista, 'latestRef' | 'direitoNaFichaRef'>,
   deps: Pick<ReturnType<typeof criarMedidaERotulos>, 'syncMeasure' | 'syncTokenDrag' | 'preverArrasto' | 'applyMeasureEvent'> &
-    Pick<ReturnType<typeof criarToquesNaTela>, 'tapTargetAtScreen' | 'pinAtScreen' | 'markAtScreen' | 'papelAtScreen' | 'papelNaTela' | 'otherTokenAtScreen' | 'fichaDaMiraAtScreen' | 'itemNoChaoAtScreen' | 'objetoAbrivelAtScreen' | 'objetoAcionavelAtScreen' | 'canhaoAtScreen' | 'mesaDeJogoAtScreen' | 'pinsAtScreen' | 'roomTextAtScreen' | 'toqueAcionaria'> &
+    Pick<ReturnType<typeof criarToquesNaTela>, 'tapTargetAtScreen' | 'pinAtScreen' | 'markAtScreen' | 'papelAtScreen' | 'papelNaTela' | 'otherTokenAtScreen' | 'portaNaFichaAtScreen' | 'fichaDaMiraAtScreen' | 'itemNoChaoAtScreen' | 'objetoAbrivelAtScreen' | 'objetoAcionavelAtScreen' | 'canhaoAtScreen' | 'mesaDeJogoAtScreen' | 'pinsAtScreen' | 'roomTextAtScreen' | 'toqueAcionaria'> &
     Pick<ReturnType<typeof criarGestos>, 'endOwnLaser' | 'recenterOnDrop'>,
   palco: PalcoDosGestos,
 ) {
   const { latestRef, direitoNaFichaRef } = ctx
   const {
     syncMeasure, syncTokenDrag, preverArrasto, applyMeasureEvent, tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen,
-    papelNaTela, otherTokenAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, mesaDeJogoAtScreen,
+    papelNaTela, otherTokenAtScreen, portaNaFichaAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, mesaDeJogoAtScreen,
     pinsAtScreen, roomTextAtScreen, toqueAcionaria, endOwnLaser, recenterOnDrop,
   } = deps
   const {
@@ -410,6 +410,7 @@ export function ligarGestosNoPalco(
       { startScreen: drag.screenStart, endScreen: drag.screenLast, drop: { x: drag.x, y: drag.y } },
       token,
       pinAtScreen(scene, drag.screenStart.x, drag.screenStart.y),
+      token === null ? null : portaNaFichaAtScreen(scene, token, drag.screenStart.x, drag.screenStart.y),
       SIGNAL_LONG_PRESS_TOLERANCE_PX,
     )
     if (release.kind === 'move') {
@@ -423,6 +424,7 @@ export function ligarGestosNoPalco(
     // Toque, ou arrasto que não mudou nada: a ficha volta para onde o mapa diz.
     scene.tokenViews.get(drag.tokenId)?.wrapper.position.set(token?.x ?? drag.x, token?.y ?? drag.y)
     if (release.kind === 'openPin') latestRef.current.onPinOpen?.(release.pinId)
+    if (release.kind === 'toggleDoor') latestRef.current.onDoorToggle?.(release.doorId)
   }
 
   /**

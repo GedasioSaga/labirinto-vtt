@@ -97,6 +97,20 @@ function dedo(p: Ponto): FederatedPointerEvent {
   return e
 }
 
+/** Aperta a própria ficha (é ela que pega o dedo) e solta `anda` px de tela depois. */
+function tocarNaFicha(ficha: Token, pontoDoMundo: Ponto, anda = 0): void {
+  const p = naTela(pontoDoMundo)
+  const donas = (c: Container): Container[] => [...(c.listenerCount('pointerdown') > 0 && c.x === ficha.x && c.y === ficha.y ? [c] : []), ...c.children.flatMap((f) => (f instanceof Container ? donas(f) : []))]
+  const [dona] = donas(mundo())
+  if (dona === undefined) throw new Error('a ficha não ouve o dedo')
+  act(() => {
+    dona.emit('pointerdown', dedo(p))
+    const fim = dedo({ x: p.x + anda, y: p.y })
+    palco().emit('globalpointermove', fim)
+    palco().emit('pointerup', fim)
+  })
+}
+
 /** Toque curto e parado no chão (o palco é o alvo: a ficha alheia não pega o toque). */
 function tocar(pontoDoMundo: Ponto): void {
   const p = naTela(pontoDoMundo)
@@ -135,16 +149,16 @@ describe('PlayerView — porta com ficha alheia na casa vizinha', () => {
     vi.restoreAllMocks()
   })
 
-  async function monta(onDoorToggle: (id: string) => void, onTokenOpen: (id: string) => void): Promise<void> {
+  async function monta(onDoorToggle: (id: string) => void, onTokenOpen: (id: string) => void, map: MapData = mapa(), onMove: Props['onMove'] = () => {}): Promise<void> {
     const limites = vi.fn()
     const props: Props = {
-      map: mapa(),
+      map,
       vision: quadrado(500),
       ownTokens: [ANA.id],
       settings: DEFAULT_PLAYER_SETTINGS,
       focusTokenId: null,
       focusSeq: 0,
-      onMove: () => {},
+      onMove,
       onDoorToggle,
       onTokenOpen,
       onZoomLimitsChange: limites,
@@ -182,6 +196,23 @@ describe('PlayerView — porta com ficha alheia na casa vizinha', () => {
 
     expect(onDoorToggle.mock.calls).toEqual([['porta'], ['porta'], ['porta']])
     expect(onTokenOpen).not.toHaveBeenCalled()
+  })
+
+  it('a porta colada na própria ficha abre pelo toque no meio dela; o miolo da ficha não a abre, e arrastar segue andando', async () => {
+    const onDoorToggle = vi.fn()
+    const onMove = vi.fn()
+    const ana = { ...ANA, x: 175, y: 125 }
+    await monta(onDoorToggle, () => {}, { ...mapa(), tokens: [SEVERA, ana] }, onMove)
+
+    // Antes (25/12/2026) a ficha pegava o dedo e o toque morria nela.
+    tocarNaFicha(ana, { x: 153, y: 125 })
+    expect(onDoorToggle.mock.calls).toEqual([['porta']])
+    tocarNaFicha(ana, { x: 172, y: 125 })
+    expect(onDoorToggle).toHaveBeenCalledTimes(1)
+    expect(onMove).not.toHaveBeenCalled()
+    tocarNaFicha(ana, { x: 153, y: 125 }, 120)
+    expect(onDoorToggle).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenCalledTimes(1)
   })
 
   it('o toque no meio do NPC continua abrindo o cartão dele, mesmo com a porta ao lado', async () => {

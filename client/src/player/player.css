@@ -812,9 +812,18 @@
 }
 
 /* Aviso curto da porta ("Trancada"): sobe do rodapé, no meio da tela, e some sozinho. */
+/*
+ * NA BATALHA (25/12/2026) o botão REAÇÃO mora no meio do chão, onde os avisos passam: o "Trancada", que só sai no ×,
+ * ficava por cima dele. A pilha inteira de avisos sobe acima do botão. Com a caixa REAÇÃO aberta (ela começa logo acima
+ * do botão), os avisos voltam ao chão para não cobrir a escolha.
+ */
+body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
+  --pp-avisos-sobem: 64px;
+}
+
 .pp-notice {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + var(--pp-avisos-sobem, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
@@ -4538,13 +4547,13 @@ html.pp-arrastando * {
 
 /* Aviso da viagem: acima do aviso da porta, para os dois nunca se cobrirem. */
 .pp-notice--travel {
-  bottom: 68px;
+  bottom: calc(68px + var(--pp-avisos-sobem, 0px));
 }
 
 /* Aviso da pausa: fixo, acima dos avisos que vêm e vão (porta, viagem), com a
    borda em latão para ler como estado da mesa e não como resposta a um gesto. */
 .pp-notice--pause {
-  bottom: 112px;
+  bottom: calc(112px + var(--pp-avisos-sobem, 0px));
   border-color: var(--lb-color-brass, #e0a44a);
 }
 
@@ -4552,13 +4561,13 @@ html.pp-arrastando * {
    (os dois nunca saem juntos: com a cena pausada, vale o dela), com a borda
    azul-gelo do floco que a ficha ganha no mapa (`pixi/drawTokenFrozen.ts`). */
 .pp-notice--congelado {
-  bottom: 112px;
+  bottom: calc(112px + var(--pp-avisos-sobem, 0px));
   border-color: #9fd0ff;
 }
 
 /* Ação no ponto: acima da viagem e da pausa, para os avisos não se cobrirem. */
 .pp-notice--point {
-  bottom: 156px;
+  bottom: calc(156px + var(--pp-avisos-sobem, 0px));
 }
 
 /*
@@ -4660,7 +4669,7 @@ html.pp-arrastando * {
 
 /* "Resultado enviado ao mestre": na altura do cartão do teste secreto que acabou de fechar. */
 .pp-notice--secret {
-  bottom: 168px;
+  bottom: calc(168px + var(--pp-avisos-sobem, 0px));
 }
 
 /* "Espiar pela porta": pílula da coluna das ações do lugar (`.pp-lugar`), só
@@ -4765,12 +4774,12 @@ html.pp-arrastando * {
 
 /* Aviso do pedido de ação sobre ficha: acima do da viagem, pelo mesmo motivo. */
 .pp-notice--action {
-  bottom: 112px;
+  bottom: calc(112px + var(--pp-avisos-sobem, 0px));
 }
 
 /* ENCONTRO MARCADO: o fim da espera ("Bia chegou"), acima do da ação, pelo mesmo motivo. Tem o próprio "Fechar". */
 .pp-notice--wait {
-  bottom: 156px;
+  bottom: calc(156px + var(--pp-avisos-sobem, 0px));
   display: flex;
   align-items: center;
   gap: 10px;
@@ -4978,7 +4987,7 @@ html.pp-arrastando * {
 
 /* "A passagem que você marcou abriu": acima dos outros dois, sem cobrir nenhum. */
 .pp-notice--opened {
-  bottom: 112px;
+  bottom: calc(112px + var(--pp-avisos-sobem, 0px));
 }
 
 @keyframes pp-pincard-fade {
