@@ -54,6 +54,9 @@ export interface Light extends NoPiso, NaCamada {
    *  (comportamento de antes) — sem linha de migração. Para o jogador, só
    *  chega se ele vê a ficha (`lib/fogFilter.ts`). */
   attachedTokenId?: string
+  /** PUZZLE DO BARCO (25/12/2026): o id do desafio que pôs esta lanterna na ficha do barco (`puzzles/barco/noMapa.ts`). Vale
+   *  presa a ela: solta, é uma luz comum. Segue a luz em toda cópia. NUNCA sai no recorte do jogador. Ausente = luz de sempre. */
+  daMelhoria?: string
   /** "Vista de longe" (lampião, janela acesa, farol): com linha de visão livre
    *  até ela, o jogador recebe a luz mesmo FORA do raio — só como ponto aceso,
    *  com raio 0 e sem a ficha que a carrega (`lib/fogFilter.ts`), nunca o que

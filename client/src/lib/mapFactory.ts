@@ -209,7 +209,8 @@ export function addToken(map: MapData, token: Token): MapData {
 /**
  * Apagar a ficha solta a tocha que ela carregava: a luz fica onde está. E
  * tira a ficha do veículo que a levava — o id não fica ocupando lugar, nem
- * "embarca" sozinho uma ficha de mesmo id que chegue depois.
+ * "embarca" sozinho uma ficha de mesmo id que chegue depois. A lanterna que o
+ * puzzle pôs no barco é parte dele e sai junto: solta, ficaria acesa na água.
  */
 export function removeToken(map: MapData, tokenId: string): MapData {
   const carried = map.lights.some((l) => l.attachedTokenId === tokenId)
@@ -217,7 +218,7 @@ export function removeToken(map: MapData, tokenId: string): MapData {
   return {
     ...withoutRide,
     tokens: withoutRide.tokens.filter((t) => t.id !== tokenId),
-    lights: carried ? map.lights.map((l) => (l.attachedTokenId === tokenId ? withoutAttachment(l) : l)) : map.lights,
+    lights: carried ? map.lights.flatMap((l) => (l.attachedTokenId !== tokenId ? [l] : l.daMelhoria === undefined ? [withoutAttachment(l)] : [])) : map.lights,
   }
 }
 

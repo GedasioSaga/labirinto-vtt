@@ -235,14 +235,19 @@ export function cloneRoomDescendants(
  * (`pixi/tokensRenderer.ts`), nunca escrita a partir do editor.
  *
  * VEÍCULO: a cópia leva os lugares e sai VAZIA — quem está a bordo continua
- * só no original, senão a mesma ficha ocuparia lugar em dois cestos.
+ * só no original, senão a mesma ficha ocuparia lugar em dois cestos. As
+ * melhorias do puzzle do barco vão junto dos lugares que elas somaram: só a
+ * conta, sem a lista, deixaria pôr tudo de novo por cima (25/12/2026).
  */
 export function cloneToken(token: Token, offset: Offset): Token {
   // A cópia nasce solta: dois feridos presos à mesma ficha seria um vínculo
   // que o mestre não pediu (LEVAR FICHA JUNTO, `lib/carry.ts`). VEÍCULO: a
   // cópia leva os lugares, não os passageiros.
   const clone: Token = { ...withoutCarrier(token), id: crypto.randomUUID(), x: token.x + offset.dx, y: token.y + offset.dy }
-  if (token.veiculo !== undefined) clone.veiculo = { lugares: token.veiculo.lugares }
+  if (token.veiculo !== undefined) {
+    const { lugares, melhorias } = token.veiculo
+    clone.veiculo = { lugares, ...(melhorias === undefined ? {} : { melhorias: melhorias.map((melhoria) => ({ ...melhoria })) }) }
+  }
   return clone
 }
 

@@ -190,7 +190,8 @@ export function extrasDaPeca(token: Pick<Token, 'id' | 'characterId' | 'mochila'
   const mochila = dono.mochila !== undefined && dono.mochila.length > 0 ? dono.mochila.map((vaga) => ({ ...vaga })) : undefined
   const moedas = readMoedas(dono.moedas)
   const grade = Number.isFinite(mesa.grade) && mesa.grade > 0 ? mesa.grade : 1
-  const luzes = mesa.luzes.filter((luz) => luz.attachedTokenId === token.id).map((luz) => luzGuardada(luz, grade))
+  // A peça não guarda o veículo nem as melhorias dele: a lanterna do puzzle do barco também fica, senão ligar a peça a um puzzle poria outra.
+  const luzes = mesa.luzes.filter((luz) => luz.attachedTokenId === token.id && luz.daMelhoria === undefined).map((luz) => luzGuardada(luz, grade))
   const doVerbete = token.nomeDoVerbete === undefined ? undefined : { verbeteId: token.nomeDoVerbete, titulo: token.tituloCopiado ?? '' }
   return extrasDoItem({ ficha, mochila, moedas, luzes: luzes.length > 0 ? luzes : undefined, doVerbete })
 }
