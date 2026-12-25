@@ -21,6 +21,7 @@ import { luzDoObjeto } from '../luzDoFogo'
  */
 const GRADE = 50
 const TETO_DE_QUEM_PINTA_MS = 60_000
+const VERSOES_DE_IMAGEM = import.meta.glob(['../../texturas/moveisDeImagem/pintura/*.png', '!../../texturas/moveisDeImagem/pintura/*.mascara.png'])
 
 function mapaCom(props: Prop[]): MapData {
   return { ...createEmptyMap('m-cripta', 'Cripta', 1000, 1000, GRADE), props }
@@ -146,7 +147,10 @@ describe('versões dentro do objeto', () => {
 
   it('toda versão da tabela (menos a 1ª) tem desenho, e todo desenho tem linha na tabela', () => {
     const naTabela = Object.entries(VERSOES_DO_MOVEL).flatMap(([tipo, versoes]) => (versoes?.opcoes.slice(1) ?? []).map((o) => `${tipo}:${o.id}`))
-    const desenhadas = Object.entries(VERSOES_DESENHADAS).flatMap(([tipo, versoes]) => Object.keys(versoes ?? {}).map((id) => `${tipo}:${id}`))
+    const pintadas = Object.entries(VERSOES_DESENHADAS).flatMap(([tipo, versoes]) => Object.keys(versoes ?? {}).map((id) => `${tipo}:${id}`))
+    // O móvel de imagem não tem montador: a versão dele é o arquivo `pintura/<tipo>.<versão>.png`, o que o carregador pede.
+    const deImagem = Object.keys(VERSOES_DE_IMAGEM).map((caminho) => caminho.slice(caminho.lastIndexOf('/') + 1, -'.png'.length).replace('.', ':'))
+    const desenhadas = [...pintadas, ...deImagem]
     expect(naTabela.length).toBeGreaterThan(0)
     expect(desenhadas.sort()).toEqual(naTabela.sort())
   })
