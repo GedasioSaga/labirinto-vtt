@@ -70,3 +70,15 @@ it('as duas poções do dono seguem os números e as chaves do mestre, e sem mud
   // O lírio que o mestre fez curar mais cura também aqui; o número de fábrica dele nunca entrou no Antídoto do dono.
   expect(antidoto({ numeros: { 'amarelo.hp': 100 } }).faz).toMatch(/^Cura \d+ de vida e tira a condição Envenenado/)
 })
+
+it('o frasco que se joga diz que se joga e até onde, na descrição e no "Usa-se"', () => {
+  const ctx = { nomeDoItem: () => null, nomeDoAtributo: (id: string) => id, armasQueAceitam: () => [] }
+  const le = (ids: readonly string[], ajustes?: AjustesDaMistura): (string | undefined)[] => {
+    const frasco = frascoDaMistura(misturar(mesaDe(...ids), ajustes), 'boa', null)
+    return [frasco.descricao.match(/Joga-se[^.]*\./)?.[0], frasesDoItem(frasco, ctx).find((frase) => frase.startsWith('Usa-se: '))]
+  }
+  expect(le(['liana', AGUA])).toEqual(['Joga-se a até 4 casas: o gás pega todos a 1 casa de onde cai.', 'Usa-se: um alvo a até 4 casas, explode 3 x 3 (Ação Simples).'])
+  expect(le(['sono'], { numeros: { 'regra.alcance': 6 } })).toEqual(['Joga-se em um alvo a até 6 casas.', 'Usa-se: um alvo a até 6 casas (Ação Simples).'])
+  // O que se bebe continua dizendo em quem se usa.
+  expect(le(['aquatica', AGUA])).toEqual([undefined, 'Usa-se: em quem usa ou num aliado (Ação Simples).'])
+})

@@ -1,6 +1,6 @@
 import { NOMES_QUE_TIRA_MAX, type Efeito, type MecanicaV2 } from '../../../lib/batalha/mecanica/modelo'
 import { pecasGuardadas } from '../../../lib/itens/leitura'
-import type { ItemDoCatalogo } from '../../../lib/itens/modelo'
+import type { AlcanceNoItem, ItemDoCatalogo } from '../../../lib/itens/modelo'
 import type { LuzDoItem } from '../../../types/map'
 import { AGUA, type FormaDoFrasco, type IngredienteNaMesa, type TipoDaMistura } from '../bancadaLivre'
 import { corDosIngredientes, misturarCores } from '../cor'
@@ -165,6 +165,15 @@ function mecanicaQueDerruba(panela: NaPanela, manias: readonly Efeito[]): Mecani
   }
 }
 
+const casas = (n: number): string => (n === 1 ? '1 casa' : `${n} casas`)
+
+/** Até onde o frasco vai, para o "Usa-se" do cartão: o que se bebe é de quem usa ou de um aliado; o gás e o óleo se jogam. */
+function alcanceDoUso({ alvo }: MecanicaV2): AlcanceNoItem {
+  const ate = alvo.alcance ?? 1
+  if (alvo.quem === 'aliados') return { tipo: 'si' }
+  return alvo.forma.tipo === 'raio' ? { tipo: 'ponto', ate, raio: alvo.forma.casas } : { tipo: 'alvo', ate }
+}
+
 const NOME_DO_ATRIBUTO = { resistencia: 'Resistência', intuicao: 'Intuição', percepcao: 'Percepção', determinacao: 'Determinação' } as const
 
 /** A frase do frasco, sempre lida das peças, com o que é do mestre decidir e com onde vale. */
@@ -172,7 +181,7 @@ function fraseDe(mecanica: MecanicaV2): string {
   const { alvo, teste, efeitos } = mecanica
   const temEfeito = efeitos.some(({ tipo }) => tipo !== 'aMao')
   const textos = efeitos.flatMap((efeito) => (efeito.tipo === 'aMao' ? [efeito.texto] : []))
-  const onde = alvo.forma.tipo === 'raio' ? [`Gás: pega todos a ${alvo.forma.casas === 1 ? '1 casa' : `${alvo.forma.casas} casas`} de onde cai.`] : alvo.quem === 'inimigos' ? ['Joga em um alvo.'] : []
+  const onde = alvo.forma.tipo === 'raio' ? [`Joga-se a até ${casas(alvo.alcance ?? 1)}: o gás pega todos a ${casas(alvo.forma.casas)} de onde cai.`] : alvo.quem === 'inimigos' ? [`Joga-se em um alvo a até ${casas(alvo.alcance ?? 1)}.`] : []
   const atributo = teste.tipo === 'resistencia' && 'atributo' in teste.alvo ? NOME_DO_ATRIBUTO[teste.alvo.atributo as keyof typeof NOME_DO_ATRIBUTO] : undefined
   const fuga = atributo !== undefined && teste.tipo === 'resistencia' && 'fixo' in teste.cd ? [`Escapa com ${atributo} ${teste.cd.fixo}.`] : []
   return [...(temEfeito ? [descreverEfeito(mecanica)] : []), ...onde, ...fuga, ...textos, ...(soNaBatalha(mecanica) ? ['Só na batalha.'] : [])].join(' ')
@@ -217,8 +226,7 @@ export function misturar(mesa: readonly IngredienteNaMesa[], ajustes?: AjustesDa
 
   if (semReforco.length === 0) {
     const alcanceEmCasas = Math.max(1, Math.round(numeroDe(ajustes, 'regra.luz') * daAgua({ agua, ajustes })))
-    const casas = alcanceEmCasas === 1 ? '1 casa' : `${alcanceEmCasas} casas`
-    return { ...comum, pagina: 'b', nome: 'Luz Engarrafada', tipo: 'util', forma: 'Luz engarrafada', itemId: `alq_m_luz${agua ? '' : '_crua'}`, faz: `Ilumina ${casas} em volta, na mochila ou no chão. Não se bebe.`, mecanica: null, luz: { ...LUZ_ENGARRAFADA, alcanceEmCasas } }
+    return { ...comum, pagina: 'b', nome: 'Luz Engarrafada', tipo: 'util', forma: 'Luz engarrafada', itemId: `alq_m_luz${agua ? '' : '_crua'}`, faz: `Ilumina ${casas(alcanceEmCasas)} em volta, na mochila ou no chão. Não se bebe.`, mecanica: null, luz: { ...LUZ_ENGARRAFADA, alcanceEmCasas } }
   }
 
   if (torpor.length > 0) {
@@ -290,7 +298,7 @@ export function frascoDaMistura(resultado: ResultadoDaMistura, qualidade: Exclud
   const base = { imagem, categoria: CATEGORIA_DA_ALQUIMIA, preco: null, empilhavel: true, nome: fraca ? nomeDaFraca(resultado.nome) : resultado.nome, descricao: fazDoFrasco(resultado, qualidade) } as const
   if (daMao === null || pecas === undefined) return comId({ ...base, tipo: 'outros', ...(luz === undefined ? {} : { luz }) })
   return comId({
-    ...base, tipo: 'consumivel', uso: { acao: daMao.acao === 'completa' ? 'Ação Completa' : 'Ação Simples', alcance: { tipo: 'si' }, onde: { batalha: true, fora: !soNaBatalha(daMao) } },
+    ...base, tipo: 'consumivel', uso: { acao: daMao.acao === 'completa' ? 'Ação Completa' : 'Ação Simples', alcance: alcanceDoUso(daMao), onde: { batalha: true, fora: !soNaBatalha(daMao) } },
     efeito: { mecanica: pecas, gasta: 'um', onde: soNaBatalha(daMao) ? 'soNaBatalha' : 'sempre' }, aoUsar: pecas,
   })
 }

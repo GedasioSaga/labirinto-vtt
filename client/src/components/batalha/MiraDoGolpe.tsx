@@ -275,6 +275,8 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const semReacao = comSurpresa || golpe.overload
   // L4 (ACU 5, nº 9b): o golpe certo nos inimigos não é Buff ("Quem recebe · você e aliados" mentia no Soco Magnético).
   const buff = golpe.reacao === 'nunca' && golpe.contraInimigos !== true && golpe.golpeCerto !== true
+  // O frasco de gás (25/12): a área que pega todos não é "você e aliados".
+  const pegaOsDoisLados = golpe.reacao === 'nunca' && golpe.area?.quem === 'todos'
   const comPerfurante = !semDano && perfurante
   /** A porcentagem digitada (1 a 100); `null` = torta. Só conta com o Perfurante ligado. */
   const perfuracao = lerPerfuracao(perfuracaoTexto)
@@ -803,11 +805,13 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
           <legend>
             {alvos.length === 0
               ? 'Nenhuma ficha à vista para mirar'
-              : confirmaOutroLado && ajuda
-                ? 'Quem recebe · o lado de quem usa vem primeiro; Espaço marca, ou clique na ficha no mapa'
-                : buff
-                  ? 'Quem recebe · você e aliados; Espaço marca, ou clique na ficha no mapa'
-                  : 'Alvos · Espaço marca, setas trocam, clique na ficha no mapa'}
+              : pegaOsDoisLados
+                ? 'Quem recebe · quem estiver na área, dos dois lados; Espaço marca, ou clique na ficha no mapa'
+                : confirmaOutroLado && ajuda
+                  ? 'Quem recebe · o lado de quem usa vem primeiro; Espaço marca, ou clique na ficha no mapa'
+                  : buff
+                    ? 'Quem recebe · você e aliados; Espaço marca, ou clique na ficha no mapa'
+                    : 'Alvos · Espaço marca, setas trocam, clique na ficha no mapa'}
           </legend>
           {/* Fase 6: o reviver já diz "ninguém do seu lado caiu" no alto; o "de pé" aqui o contradiria. */}
           {visiveis.length === 0 && lista.length > 0 && golpe.reviver !== true && !(golpe.cura === true && semFeridoDoLado(alvos)) && (
