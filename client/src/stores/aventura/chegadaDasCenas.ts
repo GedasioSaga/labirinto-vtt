@@ -5,9 +5,10 @@
  * vira indisponível. Funções puras sobre o estado; quem grava é a ação `open`.
  */
 import type { MapData } from '../../types/map'
-import type { SceneEntry } from '../../lib/adventure'
+import type { Adventure, SceneEntry } from '../../lib/adventure'
 import type { ArrivedScene, OpenedMapFile, SceneLoad } from '../../lib/mapFileIO'
 import { espelhoDasFichas } from '../donoDasFichas'
+import { listaDoMestre } from './daLeitura'
 import type { SceneSlot, AdventureState } from './estado'
 
 /**
@@ -37,11 +38,11 @@ export function failLoadingSlots(cache: Record<string, SceneSlot>, reason: strin
  * Uma cena "carregando" recebe o mapa lido, com as mudanças que esperavam por
  * ele, na ordem. Slot que já não está "carregando" não é tocado — a cena
  * aberta e as que já estavam no cache são as do editor, não as do disco.
- * `converted`: a conversão do portal antigo mudou o mapa, que já não é o do disco.
+ * `convertidas`: a conversão do portal antigo mudou o mapa, que já não é o do disco; ele é anotado aqui se ninguém mais mexeu.
  * MOCHILA NA FICHA: `espelhar` (as fichas de AGORA, não as da abertura) entra
  * depois de decidir se a cena ficou suja — só espelhar não acende o Salvar.
  */
-function receiveScene(cache: Record<string, SceneSlot>, dirty: Record<string, true>, load: SceneLoad, converted: boolean, espelhar: (map: MapData) => MapData): void {
+function receiveScene(cache: Record<string, SceneSlot>, dirty: Record<string, true>, load: SceneLoad, convertidas: Record<string, MapData> | null, espelhar: (map: MapData) => MapData): void {
   const id = load.entry.id
   const slot = cache[id]
   if (slot === undefined || slot.status !== 'carregando') return
@@ -50,8 +51,10 @@ function receiveScene(cache: Record<string, SceneSlot>, dirty: Record<string, tr
     return
   }
   const map = slot.pending.reduce((current, updater) => updater(current), load.map)
-  cache[id] = { status: 'ok', map: espelhar(map), past: [], future: [], camera: null }
-  if (map !== load.map || converted) dirty[id] = true
+  const noCache = espelhar(map)
+  cache[id] = { status: 'ok', map: noCache, past: [], future: [], camera: null }
+  if (map !== load.map || convertidas !== null) dirty[id] = true
+  if (map === load.map && convertidas !== null) convertidas[id] = noCache
 }
 
 /** Cenas que chegaram antes das outras (`onArrive` de `loadPendingScenes`): já abrem. */
@@ -59,7 +62,7 @@ export function earlyScenes(state: AdventureState, loads: readonly ArrivedScene[
   const cache: Record<string, SceneSlot> = { ...state.cache }
   const dirty: Record<string, true> = { ...state.dirty }
   const espelhar = espelhoDasFichas(state)
-  for (const load of loads) receiveScene(cache, dirty, load, false, espelhar)
+  for (const load of loads) receiveScene(cache, dirty, load, null, espelhar)
   return { cache, dirty }
 }
 
@@ -73,6 +76,8 @@ export function arrivedScenes(state: AdventureState, full: OpenedMapFile): Parti
   const cache: Record<string, SceneSlot> = { ...state.cache }
   const dirty: Record<string, true> = { ...state.dirty }
   const converted = new Set(full.changedSceneIds)
+  // A cena que a conversão mudou, ou trouxe, não é mudança do mestre (`daLeitura.ts`); a da cópia de recuperação é.
+  const daConversao: Record<string, MapData> = { ...state.daLeitura.cenas }
   const known = new Set(state.adventure.scenes.map((entry) => entry.id))
   const espelhar = espelhoDasFichas(state)
   const added: SceneEntry[] = []
@@ -81,13 +86,17 @@ export function arrivedScenes(state: AdventureState, full: OpenedMapFile): Parti
     if (!known.has(id)) {
       if (load.status !== 'ok') continue
       added.push(load.entry)
-      cache[id] = slotFor(load, espelhar)
+      const slot = slotFor(load, espelhar)
+      cache[id] = slot
       dirty[id] = true
+      if (slot.status === 'ok') daConversao[id] = slot.map
       continue
     }
-    receiveScene(cache, dirty, load, converted.has(id), espelhar)
+    receiveScene(cache, dirty, load, converted.has(id) ? daConversao : null, espelhar)
   }
   const settled = failLoadingSlots(cache, 'a cena não chegou do disco')
-  if (added.length === 0) return { cache: settled, dirty }
-  return { cache: settled, dirty, adventure: { ...state.adventure, scenes: [...state.adventure.scenes, ...added] }, structureDirty: true }
+  const cenas = full.recuperado === true ? state.daLeitura.cenas : daConversao
+  if (added.length === 0) return { cache: settled, dirty, daLeitura: { ...state.daLeitura, cenas } }
+  const adventure: Adventure = { ...state.adventure, scenes: [...state.adventure.scenes, ...added] }
+  return { cache: settled, dirty, adventure, structureDirty: true, daLeitura: { ...state.daLeitura, cenas, adventure: listaDoMestre(state) ? state.daLeitura.adventure : adventure } }
 }

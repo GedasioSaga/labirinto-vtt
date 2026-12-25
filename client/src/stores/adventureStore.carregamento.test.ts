@@ -284,7 +284,8 @@ describe('abrir aventura: a cena pedida primeiro, as outras chegando', () => {
     expect(state.dirty.s_torre).toBe(true)
     expect(state.dirty[poco?.id ?? '']).toBe(true)
     expect(state.structureDirty).toBe(true)
-    expect(hasUnsavedWork()).toBe(true)
+    // ABRIR NÃO SUJA (24/12/2026): vão no próximo Salvar, mas quem mexeu foi a leitura.
+    expect(hasUnsavedWork()).toBe(false)
   })
 
   it('cena que não abriu continua indisponível (e não "carregando") depois que as outras chegam', async () => {

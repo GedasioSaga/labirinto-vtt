@@ -22,6 +22,7 @@ import { fichasNoAcervoAtivas, pastasDeFichasAtivas, personagensAtivos, sistemaA
 
 /** A pasta padrão Jogadores do acervo (`id` fixo de `lib/tokenLibrary.ts`): a peça dela ganha ficha de jogador. */
 const ID_DA_PASTA_JOGADORES = 'jogadores'
+import { comoLeitura } from './comoLeitura'
 import { pastaQueManda } from './donoDasFichas'
 import { useLivroDoMestreStore } from './livroDoMestreStore'
 import { useRpgStore } from './rpgStore'
@@ -107,7 +108,8 @@ async function migrar(excluir: string | undefined): Promise<boolean> {
   }
   // De novo, com as pastas como ficaram no disco: os `id`s gravados no dono são os de lá.
   const final = migrarFichasParaOAcervo(semAExcluida(personagensAtivos(agora)), pastasDeFichasAtivas(agora), pastas)
-  if (!agora.salvarFichasNoAcervo(final.lugares)) return false
+  // Quem migrou foi a abertura, não o mestre: vai no próximo Salvar, sem pedir por ele.
+  if (!comoLeitura(() => agora.salvarFichasNoAcervo(final.lugares))) return false
   if (proposta.pastasNovas.length > 0) await useTokenLibraryStore.getState().recarregar()
   if (final.resumo.fichas > 0) useAvisoDaMigracaoStore.setState({ aviso: textoDoAvisoDaMigracao(final.resumo) })
   return true

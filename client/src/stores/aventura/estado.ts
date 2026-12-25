@@ -26,6 +26,7 @@ import type { ChamadaAceita } from '../../lib/cabine'
 import type { OpenedMapFile } from '../../lib/mapFileIO'
 import type { StoredToken } from '../../lib/storedTokens'
 import type { EstadoDaPopulacao } from './estadoDaPopulacao'
+import type { DaLeitura } from './daLeitura'
 import type { AcoesDaBarra } from './fatiaDaBarra'
 import type { AcoesDosBaralhos } from './fatiaDosBaralhos'
 
@@ -135,6 +136,8 @@ export interface AdventureState extends EstadoDaPopulacao, AcoesDosBaralhos, Aco
   pasta: PastaAberta | null
   /** A cópia da pasta mudou desde a última gravação (`gravarPasta`). */
   pastaSuja: boolean
+  /** Como a LEITURA deixou cada parte: o que ainda é igual vai no próximo Salvar, mas não pede para salvar (`daLeitura.ts`). */
+  daLeitura: DaLeitura
 
   /** Esquece qualquer aventura anterior, sem pôr mapa no editor. */
   reset: () => void

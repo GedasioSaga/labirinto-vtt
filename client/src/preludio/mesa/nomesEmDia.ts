@@ -3,6 +3,7 @@ import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { itemNaMesa, mapaComNomesEmDia, type NomesDoPreludio, type RumoDoNome } from '../../regras/nomeDoVerbete'
 import { soONome, type PreludioDaMesa } from '../../regras/reveladoNoPino'
 import { personagensAtivos, useAdventureStore } from '../../stores/adventureStore'
+import { comoLeitura } from '../../stores/comoLeitura'
 import { useMapStore } from '../../stores/mapStore'
 import { usePreludio } from '../estado/preludio'
 
@@ -28,8 +29,12 @@ function tituloDeAgora(verbeteId: string): string | null {
   return verbete === undefined || estaNaLixeira(verbete) ? null : nomeDaFonte(verbete.titulo)
 }
 
+/** Vai no próximo Salvar sem pedir por ele (`comoLeitura`): abrir o mapa de um verbete já renomeado refaz a conta. */
 export function porNomesEmDia(mesa: PreludioDaMesa | null): void {
-  if (mesa === null) return
+  if (mesa !== null) comoLeitura(() => trocarOsNomes(mesa))
+}
+
+function trocarOsNomes(mesa: PreludioDaMesa): void {
   const nomes: NomesDoPreludio = { rumoDe: (verbeteId) => rumoDoNome(mesa, verbeteId), tituloDe: tituloDeAgora }
   const emDia = (map: Parameters<typeof mapaComNomesEmDia>[0]) => mapaComNomesEmDia(map, nomes)
   // As fichas primeiro: a mochila é delas, e o boneco no mapa só mostra (`lib/mochila/espelho.ts`).

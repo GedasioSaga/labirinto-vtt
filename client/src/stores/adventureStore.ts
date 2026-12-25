@@ -24,6 +24,7 @@ import { ligarPersonagensDaMesa } from './mapa/oQueAMesaViu'
 import { gravarAventura, temTrabalhoPorSalvar } from './persistenciaDaAventura'
 import type { SceneSlot, AdventureState } from './aventura/estado'
 import { type SceneState, pinScenesOf, stairTravelOf, travelSceneOptions } from './aventura/seletores'
+import { NADA_DA_LEITURA, aoAbrirACena } from './aventura/daLeitura'
 import { SCENE_ARRIVAL_BATCH_MS, slotFor, failLoadingSlots, earlyScenes, arrivedScenes } from './aventura/chegadaDasCenas'
 import { aventuraDoMapaSolto } from './aventura/cenaQueNasce'
 import { criarFatiaDasLigacoes } from './aventura/fatiaDasLigacoes'
@@ -117,6 +118,7 @@ const EMPTY = {
   cameraRequest: null,
   pasta: null,
   pastaSuja: false,
+  daLeitura: NADA_DA_LEITURA,
   historicoDaPopulacao: null,
 } satisfies Partial<AdventureState>
 
@@ -338,6 +340,17 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
       pasta,
     })
     showInEditor(opened.map, [], [])
+    // ABRIR NÃO SUJA: o que a conversão do portal antigo mudou não é do mestre. O trabalho que volta da cópia de recuperação é.
+    if (opened.recuperado !== true) {
+      const cenas = Object.fromEntries(
+        opened.changedSceneIds.flatMap((id): [string, MapData][] => {
+          if (id === opened.activeSceneId) return [[id, useMapStore.getState().map]]
+          const slot = cache[id]
+          return slot?.status === 'ok' ? [[id, slot.map]] : []
+        }),
+      )
+      set({ daLeitura: { adventure: opened.adventureChanged ? opened.adventure : null, pasta: null, cenas } })
+    }
     if (!opened.scenes.some((load) => load.status === 'pendente')) return Promise.resolve()
 
     // Cena que chega antes das outras já abre, em lotes: uma troca de estado
@@ -371,7 +384,8 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
   ...criarFatiaDasFichas({ set, get, espelharSeAMochilaMudou, espelharSeAsDonasMudaram }),
 
   switchScene: (sceneId, focus) => {
-    const { activeSceneId, cache, dirty } = get()
+    const antes = get()
+    const { activeSceneId, cache, dirty } = antes
     if (activeSceneId === null || sceneId === activeSceneId) return false
     const target = cache[sceneId]
     if (target === undefined || target.status !== 'ok') return false
@@ -394,6 +408,7 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
       cameraRequest: focus === undefined ? { camera: target.camera } : { camera: target.camera, focus },
     })
     showInEditor(target.map, target.past, target.future)
+    set({ daLeitura: aoAbrirACena(antes, sceneId, useMapStore.getState().map) })
     return true
   },
 

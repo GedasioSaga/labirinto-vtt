@@ -663,6 +663,8 @@ export interface OpenedMapFile {
    * catálogo do Prelúdio acham a mesa por ela). Ausente = quem montou o objeto não sabia (a pasta sai do caminho no Salvar).
    */
   pastaDoMapaSolto?: string
+  /** Veio da cópia de recuperação: o que `changedSceneIds` e `adventureChanged` dizem é trabalho do mestre, por salvar. */
+  recuperado?: true
   /** `true` = o mapa abriu solto porque o `adventure.json` dele está danificado: quem abre avisa o mestre. Ausente = não foi isso. */
   aventuraDanificada?: true
 }

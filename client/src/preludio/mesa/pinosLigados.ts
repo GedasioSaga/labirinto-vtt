@@ -6,6 +6,7 @@ import { pinosEmDia, situacaoDaFonte } from '../../lib/preparo/pinoLigado'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { contarSituacaoDosPinosLigados, type PersonagemQueDiz, type SituacaoDoPinoLigado } from '../../stores/colocacaoDoPreludio'
 import { useAdventureStore } from '../../stores/adventureStore'
+import { comoLeitura } from '../../stores/comoLeitura'
 import { useMapStore } from '../../stores/mapStore'
 import { usePreludio } from '../estado/preludio'
 import { ligarReveladoNaMesa } from './reveladoNaMesa'
@@ -21,8 +22,8 @@ import { ligarReveladoNaMesa } from './reveladoNaMesa'
  * segue o nome do Personagem escolhido.
  *
  * A troca entra como mudança de fora (`applyPlayerChange`): não vira passo do
- * Ctrl+Z, e desfazer outra coisa não traz o texto velho de volta. O mapa fica
- * "não salvo": a cópia de reserva nova vai ao disco no próximo salvar.
+ * Ctrl+Z, e desfazer outra coisa não traz o texto velho de volta. O mapa não
+ * pede para salvar por isso (`comoLeitura`): a cópia de reserva nova vai ao disco no próximo Salvar.
  *
  * Para ler, abre o Prelúdio desta janela, só leitura (o mesmo que o Roteiro do
  * Livro faz). Baixa só quando o mapa tem pino ligado, ou quando a ficha do "?"
@@ -56,7 +57,8 @@ function aplicar(): void {
   }
   const { verbetes } = preludio
   const mapa = useMapStore.getState()
-  if (pinosEmDia(mapa.map, verbetes) !== mapa.map) mapa.applyPlayerChange((atual) => pinosEmDia(atual, verbetes))
+  // O texto e o nome moram no Prelúdio, já gravado: a cópia do pino vai no próximo Salvar, sem pedir por ele.
+  if (pinosEmDia(mapa.map, verbetes) !== mapa.map) comoLeitura(() => mapa.applyPlayerChange((atual) => pinosEmDia(atual, verbetes)))
   // A ficha do pino (pacote principal) lê daqui se a fonte segue, virou segredo ou sumiu.
   const porPino = new Map<string, SituacaoDoPinoLigado>()
   for (const pin of useMapStore.getState().map.pins) {
@@ -67,7 +69,7 @@ function aplicar(): void {
   const aventura = useAdventureStore.getState()
   for (const [sceneId, slot] of Object.entries(aventura.cache)) {
     if (sceneId === aventura.activeSceneId || slot.status !== 'ok') continue
-    if (pinosEmDia(slot.map, verbetes) !== slot.map) aventura.applyPlayerChangeToBackgroundScene(sceneId, (atual) => pinosEmDia(atual, verbetes))
+    if (pinosEmDia(slot.map, verbetes) !== slot.map) comoLeitura(() => aventura.applyPlayerChangeToBackgroundScene(sceneId, (atual) => pinosEmDia(atual, verbetes)))
   }
 }
 

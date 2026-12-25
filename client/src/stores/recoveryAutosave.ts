@@ -224,6 +224,7 @@ function recoveredAdventure(copy: RecoveryCopy, retrato: AventuraNaCopia, disk: 
     scenes,
     changedSceneIds,
     adventureChanged: true,
+    recuperado: true,
     legacySources: [],
   }
 }

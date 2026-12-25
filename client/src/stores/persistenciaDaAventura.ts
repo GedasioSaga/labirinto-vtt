@@ -13,6 +13,7 @@ import { useMapStore } from './mapStore'
 import { useSessionStore } from './sessionStore'
 import { aventuraComMesa, mesaDaAventura } from './mesaDaSala'
 import type { AdventureState, SceneSlot } from './adventureStore'
+import { pastaDoMestre, temMudancaDoMestre } from './aventura/daLeitura'
 
 /**
  * PERSISTÊNCIA DA AVENTURA: o que está por salvar (as bandeiras `dirty`,
@@ -28,13 +29,13 @@ type GravarEstado = (patch: Partial<AdventureState>) => void
 export const PASTA_COM_OUTRA_AVENTURA =
   'a pasta deste mapa já guarda outra aventura (adventure.json), e salvar aqui apagaria a lista de cenas dela. Nada foi gravado. Para guardar o que mudou, use Arquivo > Exportar mapa (pasta)… numa pasta vazia, abra o map.json de lá e descarte este.'
 
-/** Há trabalho por salvar fora do mapa aberto (o `isDirty` dele é do `useSessionStore`): cenas, lista, pasta. */
+/** Há trabalho DO MESTRE por salvar fora do mapa aberto (o `isDirty` dele é do `useSessionStore`): cenas, lista, pasta. O que só a leitura completou não conta (`aventura/daLeitura.ts`). */
 export function temTrabalhoPorSalvar(state: AdventureState): boolean {
-  const { adventure, cache, dirty, structureDirty, pastaSuja } = state
+  const { adventure, cache } = state
   // Mudança esperando uma cena que ainda está vindo do disco também é trabalho não salvo.
   const waiting = Object.values(cache).some((slot) => slot.status === 'carregando' && slot.pending.length > 0)
   // O HP mexido na ficha da pasta também: o mapa solto que herda não tem aventura, mas tem o que salvar.
-  return (adventure !== null && (structureDirty || waiting || Object.keys(dirty).length > 0)) || pastaSuja
+  return adventure === null ? pastaDoMestre(state) : waiting || temMudancaDoMestre(state)
 }
 
 /** A pasta da aventura aberta: a dela, ou a que o primeiro Salvar vai usar. */
@@ -126,7 +127,7 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
   // A lista gravada é a de antes do `await`: se ela mudou, a nova ainda não foi. A mesa idem.
   // O "Desfazer" de cena apagada vale até gravar (caça 12/11, E3, decisão 13).
   const mesaMudou = mesaDaAventura(after.adventure) !== mesaGravada
-  set({ dir, rootPath: null, rootMapId: null, dirty, structureDirty: (after.structureDirty && after.adventure !== adventure) || mesaMudou, cenaApagada: null })
+  set({ dir, rootPath: null, rootMapId: null, dirty, structureDirty: (after.structureDirty && after.adventure !== adventure) || mesaMudou, cenaApagada: null, ...(mesaMudou ? { daLeitura: { ...after.daLeitura, adventure: null } } : {}) })
   const activeSent = after.activeSceneId === null ? undefined : written.get(after.activeSceneId)
   if (activeSent !== undefined) useSessionStore.getState().markSaved(activeSent)
   return scenePath(dir, activeFile)

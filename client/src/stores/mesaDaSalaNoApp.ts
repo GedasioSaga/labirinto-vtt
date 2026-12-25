@@ -45,7 +45,9 @@ function aventuraDaMesa(tableId: string): Adventure | null {
 }
 
 function marcarPorSalvar(mudou: boolean): void {
-  if (mudou && !useAdventureStore.getState().structureDirty) useAdventureStore.setState({ structureDirty: true })
+  const { structureDirty, daLeitura } = useAdventureStore.getState()
+  // A mesa muda sem trocar o objeto da aventura: a lista que só a leitura tinha completado passa a ter mudança de verdade.
+  if (mudou && (!structureDirty || daLeitura.adventure !== null)) useAdventureStore.setState({ structureDirty: true, daLeitura: { ...daLeitura, adventure: null } })
 }
 
 export function lerDonosDaMesa(tableId: string): SavedTable | null {
