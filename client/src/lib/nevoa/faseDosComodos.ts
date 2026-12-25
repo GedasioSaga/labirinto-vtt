@@ -1,7 +1,7 @@
 import type { Carimbo, Light, MapData, RegionPoint } from '../../types/map'
 import { amostrasNosAneis, type Box, type BoxedRing, type BoxedRoom, boxOf, boxRooms, inAnyRing, inRoomInclusive, inRoomStrictly, ringReachesInto } from './caixas'
 import { pointInPolygonInclusive, pointOnPolygonBorder } from '../roomNesting'
-import { roomHasRoof, roomIsComodo } from '../roomOps'
+import { regiaoSaiInteira, roomHasRoof } from '../roomOps'
 import { isUsablePolygon } from './salaSecreta'
 import { computeContourSamples, interiorSamples, mostly } from './amostras'
 import { type Exploration, isPointExplored, talvezExploradoNaCaixa } from '../exploration'
@@ -81,11 +81,13 @@ export function faseDosComodos(ctx: {
    * Conhecido, o cômodo sai INTEIRO: a Sala e o que é planta lá dentro (pino,
    * marcador, desenho, linha, escada, porta com o estado lembrado). Ficha, luz e
    * objeto continuam exigindo a visão de agora. Não conhecido, NADA de dentro
-   * sai — nem a silhueta, que é o que o teto por cômodo entregava.
+   * sai — nem a silhueta, que é o que o teto por cômodo entregava. A casa
+   * dividida em cômodos (`Region.planta`) nunca é candidata: inteira, ela
+   * traria o quarto trancado (`regiaoSaiInteira`).
    */
   const comodoCandidates = regioesNaCamada.filter(
     (r) =>
-      roomIsComodo(r.room) &&
+      regiaoSaiInteira(r) &&
       !r.hidden &&
       !r.secret &&
       !secretRoomIds.has(r.id) &&

@@ -151,6 +151,7 @@ export function montarSecaoDaSala({ selectedRegion, groups, regionStyle, room }:
           modeloDoTeto={selectedRegion.room.modeloDoTeto}
           corDoTeto={selectedRegion.room.corDoTeto}
           comodo={selectedRegion.room.comodo === true}
+          casaDividida={selectedRegion.planta !== undefined}
           textoAoEntrar={selectedRegion.room.textoAoEntrar ?? ''}
           notaDoMestre={selectedRegion.room.notaDoMestre ?? ''}
           dark={selectedRegion.room.dark === true}

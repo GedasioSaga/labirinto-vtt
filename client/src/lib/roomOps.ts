@@ -1,4 +1,4 @@
-import type { RegionPoint, RoomMeta } from '../types/map'
+import type { Region, RegionPoint, RoomMeta } from '../types/map'
 import type { Point } from '../pixi/world'
 import { rotatePointAround, type RotationTrig } from './roomRotation'
 
@@ -24,6 +24,15 @@ export function roomHasRoof(room: RoomMeta | undefined): boolean {
  */
 export function roomIsComodo(room: RoomMeta | undefined): boolean {
   return room !== undefined && room.comodo === true && !roomHasRoof(room)
+}
+
+/**
+ * A região é revelada INTEIRA a quem a vê: a chave de cômodo ligada e a casa não dividida. A casa com planta é uma Sala só
+ * com os quartos dentro, e ver a entrada entregava as paredes do quarto trancado (24/12/2026): com a chave ligada ou não,
+ * ela segue a regra da Sala comum.
+ */
+export function regiaoSaiInteira(region: Pick<Region, 'room' | 'planta'>): boolean {
+  return region.planta === undefined && roomIsComodo(region.room)
 }
 
 /**

@@ -66,6 +66,8 @@ export interface RoomControlsProps {
    *  é `lib/mapFactory.ts`). Sem `onComodoChange` o toggle não aparece. */
   comodo?: boolean
   onComodoChange?: (comodo: boolean) => void
+  /** A planta dividiu esta casa (`Region.planta`): a chave de cômodo fica parada, com o motivo. */
+  casaDividida?: boolean
   /** TEXTO DA SALA — `RoomMeta.textoAoEntrar` ("Ao entrar, o jogador lê").
    *  Sem `onTextoAoEntrarChange` o campo não aparece. */
   textoAoEntrar?: string
@@ -549,6 +551,7 @@ export function RoomControls({
   onRoofStyleChange,
   comodo,
   onComodoChange,
+  casaDividida = false,
   textoAoEntrar,
   onTextoAoEntrarChange,
   notaDoMestre,
@@ -761,9 +764,9 @@ export function RoomControls({
             )}
             {showComodo && (
               <div className="lb-switch-com-ajuda">
-                <Toggle label="Cômodo: aparece só depois de visto" checked={comodo === true} onChange={onComodoChange} describedBy={comodoHintId} />
+                <Toggle label="Cômodo: aparece só depois de visto" checked={comodo === true && !casaDividida} onChange={onComodoChange} describedBy={comodoHintId} disabled={casaDividida} />
                 <p className="gr-nota" id={comodoHintId}>
-                  Depois de visto, fica lembrado, mais apagado.
+                  {casaDividida ? 'Não vale na casa dividida: ela é uma sala só, e quem visse a entrada receberia todos os quartos. Cada quarto já aparece só quando é visto.' : 'Depois de visto, fica lembrado, mais apagado.'}
                 </p>
               </div>
             )}

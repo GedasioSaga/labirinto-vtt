@@ -70,6 +70,16 @@ describe('RoomControls — Cômodo lembrado', () => {
     expect(interruptor(ROTULO)?.checked).toBe(true)
   })
 
+  it('na casa dividida em cômodos a chave fica parada e apagada, mesmo gravada ligada, e diz por quê', () => {
+    const onComodoChange = vi.fn()
+    render({ comodo: true, casaDividida: true, onComodoChange })
+    const input = interruptor(ROTULO)
+    expect([input?.disabled, input?.checked]).toEqual([true, false])
+    act(() => input?.click())
+    expect(onComodoChange).not.toHaveBeenCalled()
+    expect(document.getElementById(input?.getAttribute('aria-describedby') ?? '')?.textContent).toContain('uma sala só')
+  })
+
   it('sem o callback o interruptor não aparece', () => {
     render()
     expect(interruptor(ROTULO)).toBeNull()

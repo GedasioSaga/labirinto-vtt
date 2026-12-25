@@ -8,6 +8,7 @@ import { foraDoChaoLivre, chaoQueLimita } from '../../lib/offFloor'
 import { buildFloorOutline } from '../../lib/floorContour'
 import { comAsAguasDoJogador } from '../../lib/agua/comoChao'
 import { sameExploration } from '../telaEnviadaNoHost'
+import { esquecerACasaInteira } from '../../lib/nevoa/memoriaDaCasaDividida'
 
 // MEMÓRIA NA SESSÃO: o que cada jogador lembra de cada cena (achar, criar, dar de presente),
 // a memória de cada ficha, o que se esquece ao trocar de chão ou quando a sala abre, e a
@@ -57,6 +58,10 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
     // preto com o formato do lugar contaria onde está o segredo (N3 e 0.6.39);
     // quem não manda nada de lá de dentro é o recorte. A sala secreta aberta no
     // primeiro recorte é apagada lá (`esquecerSalasQueAbriram`).
+    // A casa que a planta dividiu depois de ele a lembrar inteira: o explorado e o que ele viu começam de novo lá dentro.
+    // Sai aqui, antes de qualquer leitura. A cena revelada a ele volta a ser marcada no recorte.
+    if (esquecerACasaInteira(memory.exp, map.regions, piso)) memory.planMarked = false
+    esquecerACasaInteira(memory.seen, map.regions, piso)
     return memory
   }
 
@@ -151,11 +156,14 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
   const existingTokenMemory = (tokenId: string, map: MapData): SceneMemory | undefined => {
     const byScene = tokenMemories.get(tokenId)
     // PISOS: a ficha lembra o piso em que está (`sceneMemoryId`).
-    const memoryId = sceneMemoryId(map, tokenPisoOf(tokenId, map))
+    const piso = tokenPisoOf(tokenId, map)
+    const memoryId = sceneMemoryId(map, piso)
     const stored = byScene?.get(memoryId)
     if (byScene === undefined || stored === undefined) return undefined
     const dims = dimsOf(map)
     const key = memoryKey(dims)
+    // A casa dividida depois de a ficha a lembrar inteira: como na memória do jogador (`existingMemory`).
+    esquecerACasaInteira(stored.exp, map.regions, piso)
     if (stored.key === key) return stored
     if (stored.dims.grid !== map.grid) return undefined
     const memory: SceneMemory = { key, dims, exp: resizeExploration(stored.exp, worldSizeOf(dims)), doors: stored.doors, doorSeen: stored.doorSeen }

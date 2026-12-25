@@ -1,5 +1,6 @@
 import { decodeExploration, type Exploration, forgetBlocked, mergeExploration, mergeExplored, resizeExploration } from '../../lib/exploration'
 import { memoryVetoRings, playerEyeTokens, salasSecretasPara } from '../../lib/fogFilter'
+import { esquecerACasaInteira } from '../../lib/nevoa/memoriaDaCasaDividida'
 import { mapaDoPiso } from '../../lib/pisos'
 import { MAX_CENAS_DO_GRUPO, type SavedGroupFog, type SavedSeatExploration } from '../../lib/savedTable'
 import { type AlvoDaNevoa, type EscopoDaNevoa, faltouNaCena, type ResultadoDoReinicio } from '../../regras/nevoaDoGrupo'
@@ -192,6 +193,8 @@ export function criarNevoaDoGrupoNaSessao(ctx: ContextoDaNevoaDoGrupo): NevoaDoG
     separadas.delete(id)
     const exp = noTamanho(cena.exp, cena.dims, memory.dims)
     if (exp === null) return
+    // O grupo viu a casa antes de ela ser dividida: a lembrança dela inteira não passa a quem chega.
+    esquecerACasaInteira(exp, map.regions, piso)
     const chao = floorMapOf(playerId, map)
     const olhos = playerEyeTokens(chao, playerId, ownership, loansFor(playerId))
     const fechadas = new Set(salasSecretasPara(chao, olhos, memory.secretRooms).fechadas.map((sala) => sala.id))
