@@ -237,7 +237,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     mao.firmando = { desde: agora, de: FIRMEZA_DEPOIS_DO_TIRO }
     const tiro: TiroDoMestre = {
       id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
-      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', efeitos: canhao.efeitos, origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas, miradas: solto.miradas,
+      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', efeitos: canhao.efeitos, origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas, miradas: solto.miradas, atiradora: playerId,
     }
     acoes.tiroDaJogadora({
       tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos),
@@ -306,7 +306,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
             salasDescobertas: memoria.secretRooms,
             reveladoAEla: (id) => ctx.secretReveals.get(id)?.has(playerId) === true,
           }).objeto(peca)
-        const corte = tiroParaJogadora(tiro, naLuz, fichas, scene.map.grid, temOCanhao)
+        const corte = tiroParaJogadora(tiro, naLuz, fichas, scene.map.grid, temOCanhao, tiro.atiradora === playerId)
         if (corte === null) continue
         const msg: HostMessage = { type: 'canhao.tiro', tiro: corte }
         outbound.push({ clientId, msg })

@@ -10,6 +10,8 @@
  * - A queda fora da luz não viaja. O tremor viaja sem ponto: força e duração pela distância da ficha DELA.
  * - A PAREDE QUE ELA NÃO CONHECE: quem não vê a bala cair sente o tremor de onde ela cairia sem parede. Pela queda de
  *   verdade, a força do tremor contaria a que distância está a parede.
+ * - QUEM ATIROU SEMPRE VÊ O PRÓPRIO TIRO (`atirou`): a boca, mesmo no escuro, a bala saindo (`saidas`) até onde a vista
+ *   dela vai e, sem nenhuma queda à vista, o `foraDaVista`. A saída é a conta da mira, sem parede: não diz onde a bala parou.
  * - Nada à vista e nada que treme: nenhuma mensagem.
  */
 import { efeitosMudados, forcaDosEfeitos, pedacosNaLuz, tremorDaQueda, type CanhaoResolvido, type ForcaDosEfeitos, type FormaDoTiro, type Ponto } from '../regras/canhao'
@@ -39,6 +41,8 @@ export interface TiroDoMestre {
   readonly quedas: readonly Ponto[]
   /** Onde cada bala cairia sem parede no caminho (`TiroSolto.miradas`). Nunca viaja. Ausente = as `quedas`. */
   readonly miradas?: readonly Ponto[]
+  /** A jogadora que atirou (`playerId`). Nunca viaja. Ausente = o mestre. */
+  readonly atiradora?: string
 }
 
 /** Quem está em cada canhão agora. Só para o mestre. */
@@ -92,8 +96,19 @@ export interface AcoesDoCanhao {
   sorte?: () => number
 }
 
-/** `temOCanhao`: a peça que atirou está no recorte desta jogadora (`escondidoDela`, `lib/nevoa/`). */
-export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolean, fichasDela: readonly Ponto[], grid: number, temOCanhao: boolean): TiroDeCanhaoNoFio | null {
+/** Quanto se vê da bala que sai de uma boca no escuro, em casas. */
+const SAIDA_NO_ESCURO_CASAS = 2
+
+/** Até onde esta jogadora acompanha a bala que sai da boca: o fim do primeiro trecho à vista, na linha da mira. */
+function saidaDaBala(origem: Ponto, mirada: Ponto, naLuz: (p: Ponto) => boolean, grid: number): Ponto {
+  const ate = naLuz(origem) ? pedacosNaLuz(origem, mirada, naLuz)[0]?.[1] : undefined
+  if (ate !== undefined && (ate.x !== origem.x || ate.y !== origem.y)) return ate
+  const u = Math.min(1, (SAIDA_NO_ESCURO_CASAS * grid) / Math.max(Math.hypot(mirada.x - origem.x, mirada.y - origem.y), 1))
+  return { x: origem.x + (mirada.x - origem.x) * u, y: origem.y + (mirada.y - origem.y) * u }
+}
+
+/** `temOCanhao`: a peça que atirou está no recorte desta jogadora (`escondidoDela`, `lib/nevoa/`). `atirou`: o tiro é dela. */
+export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolean, fichasDela: readonly Ponto[], grid: number, temOCanhao: boolean, atirou: boolean): TiroDeCanhaoNoFio | null {
   const quedas = tiro.quedas.filter(naLuz)
   const efeitos = forcaDosEfeitos(tiro.efeitos)
   const avisa = tiro.inimigo && efeitos.aviso > 0
@@ -104,7 +119,8 @@ export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolea
   const sentidas = tiro.quedas.map((q, i) => (naLuz(q) ? q : (tiro.miradas?.[i] ?? q)))
   const casas = Math.min(...fichasDela.flatMap((f) => sentidas.map((q) => Math.hypot(f.x - q.x, f.y - q.y) / grid)))
   const tremor = Number.isFinite(casas) ? tremorDaQueda(tiro.tremor, casas) : { px: 0, s: 0 }
-  const veOCanhao = bocaNaLuz && temOCanhao
+  const veOCanhao = atirou || (bocaNaLuz && temOCanhao)
+  const saidas = veOCanhao ? tiro.quedas.flatMap((q, i) => (naLuz(q) ? [] : [saidaDaBala(tiro.origem, tiro.miradas?.[i] ?? q, naLuz, grid)])) : []
   if (quedas.length === 0 && faixa.length === 0 && !veOCanhao && tremor.px === 0) return null
   const mudados = efeitosMudados(efeitos)
   return {
@@ -115,6 +131,8 @@ export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolea
     area: tiro.area,
     quedas,
     ...(veOCanhao ? { origem: tiro.origem, ...(tiro.boca === undefined ? {} : { boca: tiro.boca }) } : {}),
+    ...(saidas.length > 0 ? { saidas } : {}),
+    ...(atirou && quedas.length === 0 ? { foraDaVista: true } : {}),
     ...(avisa && (quedas.length > 0 || faixa.length > 0) ? { aviso: true } : {}),
     ...(mudados === undefined ? {} : { efeitos: mudados }),
     ...(faixa.length > 0 ? { faixa: faixa.slice(0, PEDACOS_MAX) } : {}),

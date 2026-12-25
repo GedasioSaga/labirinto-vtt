@@ -15,7 +15,7 @@ import './canhao.css'
  * juntos), menos com movimento reduzido. Igual no mestre (`doApp/canhaoNoEditor.tsx`) e na jogadora (`player/main.tsx`).
  *
  * Prova: `data-tiros-vistos` conta os tiros com alguma queda desenhada; `data-ultima-queda` = "x,y" da última, em px
- * do mundo.
+ * do mundo; `data-tiros-saindo` conta os que caem todos fora da vista e só mostram o disparo.
  */
 export interface PalcoDoCanhaoProps {
   /** O canvas do mapa (com `data-camera`). */
@@ -63,6 +63,7 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = '
   fichasRef.current = fichas
   const tremidos = useRef(new Set<string>())
   const vistos = useRef(new Set<string>())
+  const saindo = useRef(new Set<string>())
 
   useEffect(() => {
     let quadro = 0
@@ -116,6 +117,10 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = '
           palco.dataset.tirosVistos = String(vistos.current.size)
           const q = tiro.quedas[0]
           palco.dataset.ultimaQueda = `${Math.round(q.x)},${Math.round(q.y)}`
+        }
+        if (tiro.quedas.length === 0 && tiro.saidas !== undefined && !saindo.current.has(tiro.id)) {
+          saindo.current.add(tiro.id)
+          palco.dataset.tirosSaindo = String(saindo.current.size)
         }
         // A queda fora da luz dela não chega: o chão treme na hora em que ela seria.
         const tremeu = caidas > 0 || (tiro.quedas.length === 0 && t >= tiro.voo)

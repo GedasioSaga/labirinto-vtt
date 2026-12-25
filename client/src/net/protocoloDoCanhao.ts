@@ -34,6 +34,13 @@ export interface TiroDeCanhaoNoFio {
   readonly origem?: Ponto
   /** A ponta do cano no desenho dela, só junto da `origem` e só quando a peça está em 3/4. Ausente = a `origem`. */
   readonly boca?: Ponto
+  /**
+   * Só junto da `origem`: até onde ela acompanha cada bala que cai fora da luz dela, na linha da mira. Nunca é a queda: a
+   * página desenha a bala saindo e sumindo ali.
+   */
+  readonly saidas?: readonly Ponto[]
+  /** O tiro é dela e nenhuma queda está à vista: na hora da queda (`voo`) ela lê que a bala caiu fora. */
+  readonly foraDaVista?: true
   /** Corra: a tela mostra o círculo de onde cai. Ausente = o canhão é do grupo, ou nada do tiro está à vista. */
   readonly aviso?: true
   /** Os pedaços do caminho da bala do tiro que avisa que caem na luz dela. */
@@ -157,12 +164,18 @@ function lerMunicao(m: unknown): Pick<CanhaoNaMaoNoFio, 'municao'> {
   return isRecord(m) && ehTextoAte(m.nome, 1, NOME_MAX) && ehNumeroFinito(m.tem) && m.tem >= 0 ? { municao: { nome: m.nome, tem: m.tem } } : {}
 }
 
+/** Os pontos de uma lista do tiro, tudo ou nada. */
+function lerPontos(v: unknown): Ponto[] | null {
+  if (!Array.isArray(v) || v.length > QUEDAS_MAX) return null
+  const pontos = v.map(lerPonto).filter((p) => p !== null)
+  return pontos.length === v.length ? pontos : null
+}
+
 function lerTiro(t: unknown): CanhaoHostMessage | null {
   if (!isRecord(t) || !ehTextoAte(t.id, 1, ID_MAX) || !ehModelo(t.modelo) || !ehForma(t.forma)) return null
   if (!ehNumeroFinito(t.voo) || t.voo < 0 || t.voo > VOO_MAX_S || !ehNumeroFinito(t.area) || t.area < 0) return null
-  if (!Array.isArray(t.quedas) || t.quedas.length > QUEDAS_MAX) return null
-  const quedas = t.quedas.map(lerPonto).filter((q) => q !== null)
-  if (quedas.length !== t.quedas.length) return null
+  const quedas = lerPontos(t.quedas)
+  if (quedas === null) return null
   const tiro: { -readonly [K in keyof TiroDeCanhaoNoFio]: TiroDeCanhaoNoFio[K] } = { id: t.id, modelo: t.modelo, forma: t.forma, voo: t.voo, area: t.area, quedas }
   if (t.origem !== undefined) {
     const origem = lerPonto(t.origem)
@@ -171,7 +184,11 @@ function lerTiro(t: unknown): CanhaoHostMessage | null {
     const boca = t.boca === undefined ? undefined : lerPonto(t.boca)
     if (boca === null) return null
     if (boca !== undefined) tiro.boca = boca
+    const saidas = t.saidas === undefined ? undefined : lerPontos(t.saidas)
+    if (saidas === null) return null
+    if (saidas !== undefined) tiro.saidas = saidas
   }
+  if (t.foraDaVista === true) tiro.foraDaVista = true
   if (t.aviso === true) tiro.aviso = true
   if (t.faixa !== undefined) {
     if (!Array.isArray(t.faixa) || t.faixa.length > PEDACOS_MAX) return null

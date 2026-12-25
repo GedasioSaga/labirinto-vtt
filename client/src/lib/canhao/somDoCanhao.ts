@@ -116,8 +116,8 @@ export function partituraDoTiro(tiro: Pick<TiroNaTela, 'modelo' | 'forma' | 'voo
       toques.push({ som, em, casas })
     })
   }
-  // Sentiu e não viu: só o baque, pela força que chegou, na hora em que o chão treme.
-  if (quedas.length === 0 && origem === undefined && tiro.tremor !== undefined) toques.push({ som: 'longeNoEscuro', em: voo, casas: 0, vol: Math.min(1, tiro.tremor.px / TREMOR_CHEIO_PX) })
+  // Sentiu e não viu cair: o baque, pela força que chegou, na hora em que o chão treme.
+  if (quedas.length === 0 && tiro.tremor !== undefined) toques.push({ som: 'longeNoEscuro', em: voo, casas: 0, vol: Math.min(1, tiro.tremor.px / TREMOR_CHEIO_PX) })
   return forca === 1 ? toques : toques.map((toque) => ({ ...toque, vol: (toque.vol ?? 1) * forca }))
 }
 

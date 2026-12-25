@@ -4,7 +4,7 @@
  * e para o aviso do canhão inimigo, creme para o anel que fecha. Puro sobre o contexto: quem chama é
  * `components/canhao/PalcoDoCanhao.tsx`, que dá a câmera (a mesma `data-camera` do canvas do mapa) e o relógio.
  */
-import { atrasoDaBala, espalhamento, type CanhaoResolvido, type FichaNoChao, type FormaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
+import { atrasoDaBala, espalhamento, MODELO_DO_CANHAO, type CanhaoResolvido, type FichaNoChao, type FormaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
 import type { CanhaoDoObjeto, ModeloDoCanhao } from '../../types/mapa/objetos'
 
 const LATAO = '#f3ba66'
@@ -37,6 +37,9 @@ const CLARAO_DA_QUEDA_S = 0.25
 const ANEL_DA_QUEDA_S = 0.6
 /** A altura do arco no meio do voo, em casas: sobe com a distância (`contas.js`). */
 const alturaDoArco = (casas: number): number => 1.6 + 0.24 * casas
+/** A bala que cai fora da vista: no arco, a parte do voo em que ela ainda sobe à vista; e a parte do caminho em que apaga. */
+const SOBE_A_VISTA = 0.5
+const APAGA_NO_FIM = 0.3
 /** O creme da seta e do anel que fecha (`mira.js:178`). */
 const MARFIM = '#fff1d2'
 /** A firmeza em que a mira conta como fechada: a marca some e o anel claro acende. */
@@ -53,6 +56,8 @@ export interface TiroNaTela {
   readonly voo: number
   readonly area: number
   readonly quedas: readonly Ponto[]
+  /** Até onde a tela acompanha cada bala que cai fora da vista (`TiroDeCanhaoNoFio.saidas`). */
+  readonly saidas?: readonly Ponto[]
   readonly origem?: Ponto
   /** A ponta do cano no desenho, quando não é a `origem` (na vista 3/4 o cano sobe): dali saem o clarão e a bala. */
   readonly boca?: Ponto
@@ -99,8 +104,16 @@ export function duracaoDaQueda(forma: FormaDoTiro): number {
   return forma === 'jato' ? FOGO_DO_JATO_S : FUMACA_NO_CHAO_S
 }
 /** O tiro inteiro, do disparo ao fim da fumaça, em s. */
-export function duracaoDoTiro(t: Pick<TiroNaTela, 'forma' | 'voo' | 'quedas'>): number {
-  return t.voo + atrasoDaBala(t.forma, Math.max(t.quedas.length - 1, 0)) + duracaoDaQueda(t.forma)
+export function duracaoDoTiro(t: Pick<TiroNaTela, 'forma' | 'voo' | 'quedas' | 'saidas'>): number {
+  const balas = t.quedas.length + (t.saidas?.length ?? 0)
+  return t.voo + atrasoDaBala(t.forma, Math.max(balas - 1, 0)) + duracaoDaQueda(t.forma)
+}
+
+/** Quanto a bala leva da boca ao fim do que se vê: na velocidade dela ou, no arco e no jato, a primeira parte do voo. */
+function duracaoDaSaida(tiro: TiroNaTela, origem: Ponto, ate: Ponto, grid: number): number {
+  const { velocidade } = MODELO_DO_CANHAO[tiro.modelo]
+  const s = velocidade > 0 ? Math.hypot(ate.x - origem.x, ate.y - origem.y) / grid / velocidade : tiro.voo * SOBE_A_VISTA
+  return Math.max(Math.min(s, tiro.voo), 0.1)
 }
 
 /** Quanto do aviso e da fumaça o mestre deixou neste tiro. */
@@ -421,11 +434,12 @@ function bafo(c: CanvasRenderingContext2D, x: number, y: number, r: number, rgb:
 
 /** O disparo na boca (`efeitos.js:60-71`): o clarão de fogo e a nuvem que sai para a frente, cresce e some. Só com a boca à vista. */
 function desenharBoca(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, grid: number, t: number): void {
-  if (tiro.origem === undefined || tiro.forma === 'jato' || t > NUVEM_DA_BOCA_S || tiro.quedas.length === 0) return
+  const paraOnde = tiro.quedas[0] ?? tiro.saidas?.[0]
+  if (tiro.origem === undefined || tiro.forma === 'jato' || t > NUVEM_DA_BOCA_S || paraOnde === undefined) return
   const k = grid * cam.escala
   const m = FOGO_DA_BOCA[tiro.modelo] ?? 1
   const o = naTela(cam, tiro.boca ?? tiro.origem)
-  const alvo = naTela(cam, tiro.quedas[0])
+  const alvo = naTela(cam, paraOnde)
   const ang = Math.atan2(alvo.y - o.y, alvo.x - o.x)
   const abre = tiro.modelo === 'orgao' ? 1.1 : 0.7
   const u = t / NUVEM_DA_BOCA_S
@@ -478,8 +492,15 @@ interface BalaNaTela {
   readonly r: number
 }
 
+/** O que se vê de uma bala: até onde ela vai na tela, em quanto tempo e se ela some ali, ainda no ar (`saidas`). */
+interface Voo {
+  readonly ate: Ponto
+  readonly s: number
+  readonly some: boolean
+}
+
 /** Onde a bala está em `u` (0 a 1 do voo): na reta corre do cano à queda; no arco sobe e desce; sem a boca, só desce. */
-function ondeEstaABala(cam: Camera, tiro: TiroNaTela, q: Ponto, u: number, grid: number): BalaNaTela | null {
+function ondeEstaABala(cam: Camera, tiro: TiroNaTela, { ate: q, some }: Voo, u: number, grid: number): BalaNaTela | null {
   const k = grid * cam.escala
   const pq = naTela(cam, q)
   const raio = Math.max(3, (tiro.modelo === 'gigante' ? 0.32 : tiro.forma === 'leque' || tiro.forma === 'rajada' ? 0.1 : 0.2) * k)
@@ -496,14 +517,25 @@ function ondeEstaABala(cam: Camera, tiro: TiroNaTela, q: Ponto, u: number, grid:
   const reto = { x: pb.x + (pq.x - pb.x) * u, y: pb.y + (pq.y - pb.y) * u }
   if (tiro.forma !== 'arco') return { ...reto, chao, r: raio }
   const casas = Math.hypot(q.x - tiro.origem.x, q.y - tiro.origem.y) / grid
-  const alto = alturaDoArco(casas) * k * 4 * u * (1 - u)
+  // A que some no caminho só sobe: a tela não sabe onde ela desce.
+  const alto = alturaDoArco(casas) * k * (some ? u * (2 - u) : 4 * u * (1 - u))
   return { x: reto.x, y: reto.y - alto, chao, r: raio * (1 + (alto / k) * 0.12) }
 }
 
-/** Uma bala em voo, com o rastro curto das últimas posições (cada uma mais apagada) e, no arco, a sombra no chão. */
-function desenharVoo(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, q: Ponto, u: number, grid: number): void {
+/**
+ * Uma bala em voo, com o rastro curto das últimas posições (cada uma mais apagada) e, no arco, a sombra no chão. A que cai
+ * fora da vista apaga no fim do que se vê.
+ */
+function desenharVoo(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, voo: Voo, u: number, grid: number): void {
+  c.save()
+  if (voo.some) c.globalAlpha = Math.min(1, (1 - u) / APAGA_NO_FIM)
+  desenharBalaNoAr(c, cam, tiro, voo, u, grid)
+  c.restore()
+}
+
+function desenharBalaNoAr(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela, voo: Voo, u: number, grid: number): void {
   const k = grid * cam.escala
-  const pq = naTela(cam, q)
+  const pq = naTela(cam, voo.ate)
   if (tiro.forma === 'jato') {
     if (tiro.origem === undefined) return
     const po = naTela(cam, tiro.boca ?? tiro.origem)
@@ -518,13 +550,13 @@ function desenharVoo(c: CanvasRenderingContext2D, cam: Camera, tiro: TiroNaTela,
     }
     return
   }
-  const agora = ondeEstaABala(cam, tiro, q, u, grid)
+  const agora = ondeEstaABala(cam, tiro, voo, u, grid)
   if (agora === null) return
   c.save()
   c.lineCap = 'round'
   let depois: BalaNaTela = agora
   for (let j = 1; j <= RASTRO.passos; j++) {
-    const antes = ondeEstaABala(cam, tiro, q, u - (j * RASTRO.s) / Math.max(tiro.voo, 0.1), grid)
+    const antes = ondeEstaABala(cam, tiro, voo, u - (j * RASTRO.s) / Math.max(voo.s, 0.1), grid)
     if (antes === null) break
     const vida = 1 - j / (RASTRO.passos + 1)
     c.strokeStyle = `rgba(${FUMACA_CLARA}, ${0.42 * vida})`
@@ -704,8 +736,16 @@ export function desenharTiro(c: CanvasRenderingContext2D, cam: Camera, tiro: Tir
   // As balas no ar depois: a que passa por cima de uma ficha não some nela.
   tiro.quedas.forEach((q, i) => {
     const local = t - atrasoDaBala(tiro.forma, i)
-    if (local >= 0 && local < tiro.voo) desenharVoo(c, cam, tiro, q, local / tiro.voo, grid)
+    if (local >= 0 && local < tiro.voo) desenharVoo(c, cam, tiro, { ate: q, s: tiro.voo, some: false }, local / tiro.voo, grid)
   })
+  const { origem } = tiro
+  if (origem !== undefined) {
+    tiro.saidas?.forEach((ate, i) => {
+      const local = t - atrasoDaBala(tiro.forma, tiro.quedas.length + i)
+      const s = duracaoDaSaida(tiro, origem, ate, grid)
+      if (local >= 0 && local < s) desenharVoo(c, cam, tiro, { ate, s, some: true }, local / s, grid)
+    })
+  }
   // A placa por último: a bala que passa não tapa a frase.
   desenharAvisoDeCorrer(c, cam, tiro, grid, t, aviso)
   return caidas

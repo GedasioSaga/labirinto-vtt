@@ -3,7 +3,8 @@
  * mestre. O 1º caso é o que ela consegue e cada recusa; o 2º, quando o canhão se solta sozinho; o 3º, o segredo: atirar
  * onde há uma ficha oculta, uma sala secreta ou uma zona oculta responde byte a byte o mesmo que atirar no vazio. O 4º, o
  * resultado: só depois da decisão do mestre, só a ela, e só com quem a tela dela mostrava na queda e ainda mostra. O 5º, a
- * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede.
+ * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede. O 6º, a bala que cai
+ * fora da vista: quem atirou vê o disparo até onde a vista vai, e a queda não viaja.
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -11,6 +12,7 @@ import { pegosPelasBalas, type Atingido } from '../regras/canhao'
 import type { MapData, Prop, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
 import type { AcoesDoCanhao, QuemNoCanhao, TiroDaJogadora } from './canhaoNoHost'
+import { parseCanhaoHostMessage } from './protocoloDoCanhao'
 
 const CODE = 'CN12AB'
 const G = 50
@@ -220,5 +222,41 @@ describe('a jogadora no canhão', () => {
     expect(com.tiro?.tiro.quedas[0]?.x).toBeCloseTo(12.85 * G)
     expect([com.tiro?.atingidos, sem.tiro?.atingidos.map((a) => a.id)]).toEqual([[], ['tok-orc']])
     expect(com.fio).toBe(sem.fio)
+  })
+
+  it('a bala que cai fora da vista: quem atirou vê o disparo até o limite da vista e lê que caiu fora; a queda não viaja', () => {
+    /** O tiro como a página de cada uma o lê, depois do fio. */
+    const lido = (r: HostResult, t: ReturnType<typeof mesa>, conexao: string) => {
+      const msg = t.doCanhao(r, conexao).find((m) => m.type === 'canhao.tiro')
+      const lida = msg === undefined ? null : parseCanhaoHostMessage(JSON.parse(JSON.stringify(msg)))
+      return lida?.type === 'canhao.tiro' ? lida.tiro : null
+    }
+    const atira = (em: { x: number; y: number }, vista: number, extra: Partial<MapData> = {}) => {
+      const map = patio(extra)
+      const t = mesa(map, vista * G)
+      t.pega('c-bia')
+      t.relogio.agora = 3000
+      const r = t.s.handleMessage('c-bia', { type: 'canhao.atirar', propId: CANHAO, x: em.x, y: em.y, firmeza: 1 }, t.mundo(map))
+      return { bia: lido(r, t, 'c-bia'), ana: lido(r, t, 'c-ana'), boca: t.tiros[0]?.tiro.origem, fio: JSON.stringify(r.outbound) }
+    }
+    const longe = atira(ALVO, 6)
+    expect(longe.bia).toMatchObject({ quedas: [], origem: longe.boca, foraDaVista: true })
+    const [saida] = longe.bia?.saidas ?? []
+    // Da Bia, em 3,5 casas, a vista vai até 9,5: a bala some ali, longe da queda.
+    expect((saida?.x ?? 0) / G).toBeGreaterThan(8.5)
+    expect((saida?.x ?? 0) / G).toBeLessThanOrEqual(9.5)
+    expect(longe.fio).not.toContain(String(ALVO.x))
+    // A Ana vê o canhão atirar; o recado é de quem atirou.
+    expect(longe.ana?.saidas).toHaveLength(1)
+    expect(longe.ana?.foraDaVista).toBeUndefined()
+    // A boca comprida no escuro: quem atira vê o clarão mesmo assim, e a bala sair.
+    const comprido = atira({ x: 20 * G, y: 5 * G }, 3, { props: [peca({ mobilia: 'canhaoLongo', x: 8 * G, width: 10 * G })], tokens: [ficha('tok-bia', 'Bia', 8, 6.2), ficha('tok-ana', 'Ana', 1, 1)] })
+    expect((comprido.boca?.x ?? 0) / G, 'o controle: a boca está fora da vista').toBeGreaterThan(11)
+    expect(comprido.bia).toMatchObject({ quedas: [], origem: comprido.boca, foraDaVista: true, saidas: [{ x: (comprido.boca?.x ?? 0) + 2 * G }] })
+    expect(comprido.ana?.origem, 'quem não vê a boca só sente o chão').toBeUndefined()
+    // À vista, nada muda.
+    const perto = atira({ x: 9 * G, y: 5 * G }, 6)
+    expect(perto.bia?.quedas).toHaveLength(1)
+    expect([perto.bia?.saidas, perto.bia?.foraDaVista]).toEqual([undefined, undefined])
   })
 })

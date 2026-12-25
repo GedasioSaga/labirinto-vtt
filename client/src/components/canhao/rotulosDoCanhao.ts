@@ -98,6 +98,9 @@ export function recadoDoCanhao(porque: RecusaDoCanhao | PorqueLargou, faltaS?: n
   return faltaS === undefined ? RECADOS[porque] : `${RECADOS[porque]} Faltam ${Math.ceil(faltaS)} s.`
 }
 
+/** O tiro é dela e nenhuma bala caiu à vista: na hora da queda. Igual para qualquer alvo. */
+export const CAIU_FORA_DA_VISTA = 'A bala caiu fora da sua vista.'
+
 const juntar = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
 /** O que ela lê do próprio tiro depois da decisão do mestre: só os nomes que ela viu serem pegos. */
 export function recadoDoResultado({ decisao, pegos }: ResultadoDoTiro): string {

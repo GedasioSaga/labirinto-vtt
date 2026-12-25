@@ -53,6 +53,24 @@ function useRecado(aviso: AvisoDoCanhao | undefined): AvisoDoCanhao | null {
   return aviso === undefined || aviso.n <= visto ? null : aviso
 }
 
+/** O tiro dela que caiu todo fora da vista: diz na hora da queda e some sozinho. `null` = nada a dizer. */
+function useCaiuFora(tiros: CanhaoDaPagina['tiros']): string | null {
+  const [dito, setDito] = useState<string | null>(null)
+  const ultimo = tiros.filter((t) => t.foraDaVista === true).at(-1)
+  useEffect(() => {
+    if (ultimo === undefined) return undefined
+    const falta = ultimo.recebidoEm + ultimo.voo * 1000 - performance.now()
+    if (falta + RECADO_NA_TELA_MS <= 0) return undefined
+    const diz = window.setTimeout(() => setDito(ultimo.id), Math.max(falta, 0))
+    const cala = window.setTimeout(() => setDito(null), falta + RECADO_NA_TELA_MS)
+    return () => {
+      window.clearTimeout(diz)
+      window.clearTimeout(cala)
+    }
+  }, [ultimo])
+  return dito
+}
+
 export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }: Props) {
   const naMao = map === null ? undefined : canhao?.naMao
   const modelo = naMao?.modelo
@@ -81,6 +99,7 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
     prontoEm: naMao?.proximo ?? 0, quedaEm: naMao?.quedaEm ?? 0,
   })
   const tiros = canhao?.tiros ?? SEM_TIROS
+  const caiuFora = useCaiuFora(tiros)
   const ouvidos = useMemo(() => map?.tokens.filter((t) => minhasFichas.includes(t.id)) ?? [], [map, minhasFichas])
   const noPalco = useMemo(() => tiros.map((t) => ({ ...t, inicio: t.recebidoEm })), [tiros])
 
@@ -94,7 +113,10 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
             {R.PEGAR}
           </button>
         )}
-        <div role="status">{recado !== null && <p key={recado.n} className="lb-canhao-dela__recado">{textoDoRecado(recado.recado)}</p>}</div>
+        <div role="status" className="lb-canhao-dela__recados">
+          {recado !== null && <p key={recado.n} className="lb-canhao-dela__recado">{textoDoRecado(recado.recado)}</p>}
+          {caiuFora !== null && <p key={caiuFora} className="lb-canhao-dela__recado">{R.CAIU_FORA_DA_VISTA}</p>}
+        </div>
       </div>
     </>
   )

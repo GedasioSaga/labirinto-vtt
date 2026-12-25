@@ -252,6 +252,12 @@
   transform: scale(0.97);
 }
 
+.lb-canhao-dela__recados {
+  display: grid;
+  justify-items: center;
+  gap: var(--lb-space-2);
+}
+
 .lb-canhao-dela__recado {
   margin: 0;
   padding: 6px 12px;
