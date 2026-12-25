@@ -1,10 +1,15 @@
-import { misturaLida, type IngredienteNaMesa } from './bancadaLivre'
+import { caraLida, FAZ_MAX, misturaLida, type CaraDoFrasco, type IngredienteNaMesa } from './bancadaLivre'
 
 /**
  * O QUE A CAMPANHA GUARDA da alquimia do grupo (`Adventure.alquimia`, docs/design/alquimia/DESENHO.md): as páginas achadas e o que o
  * mestre mudou. Aqui só a forma: o leitor da campanha também vai na página do jogador, e por isso não conhece a tabela. Quem dá
  * sentido a cada chave é `livre/`, que só o mestre importa. Puro.
  */
+
+/** O que a página dizia quando foi feita. `forte` = o que a Flor Branca faz com ela, se alguém já experimentou. */
+export interface RetratoDaPagina extends CaraDoFrasco {
+  forte?: string
+}
 
 export interface PaginaAchada {
   chave: string
@@ -14,6 +19,8 @@ export interface PaginaAchada {
   quem: string
   /** Já fizeram com a Flor Branca. */
   forte?: true
+  /** O que se descobriu: número ou regra que o mestre muda depois não troca o nome nem o efeito dela. Ausente = lê-se da regra de agora. */
+  retrato?: RetratoDaPagina
 }
 
 /** O que o mestre mudou nos números da mistura, e o que desligou. A lista do que existe mora em `livre/ajustes.ts`. */
@@ -46,6 +53,12 @@ function ajustesDoArquivo(valor: unknown): AjustesDaMistura | undefined {
   return { ...(numeros.length === 0 ? {} : { numeros: Object.fromEntries(numeros) }), ...(desligados.length === 0 ? {} : { desligados: [...new Set(desligados)] }) }
 }
 
+function retratoDoArquivo(valor: unknown): RetratoDaPagina | undefined {
+  const cara = caraLida(valor)
+  if (cara === null || !ehObjeto(valor)) return undefined
+  return { ...cara, ...(typeof valor.forte === 'string' && valor.forte.length <= FAZ_MAX ? { forte: valor.forte } : {}) }
+}
+
 /** A alquimia do grupo como estava no arquivo da campanha. O torto sai sozinho; nada sobrou = `undefined`. */
 export function alquimiaDoArquivo(valor: unknown): AlquimiaDoGrupo | undefined {
   if (!ehObjeto(valor)) return undefined
@@ -56,7 +69,8 @@ export function alquimiaDoArquivo(valor: unknown): AlquimiaDoGrupo | undefined {
     const receita = misturaLida(bruta.receita)
     if (typeof chave !== 'string' || !CHAVE_DA_PAGINA.test(chave) || vistas.has(chave) || receita === null || typeof quem !== 'string') return []
     vistas.add(chave)
-    return [{ chave, receita, quem: quem.slice(0, QUEM_MAX), ...(forte === true ? { forte: true } : {}) }]
+    const retrato = retratoDoArquivo(bruta.retrato)
+    return [{ chave, receita, quem: quem.slice(0, QUEM_MAX), ...(forte === true ? { forte: true } : {}), ...(retrato === undefined ? {} : { retrato }) }]
   })
   const ajustes = ajustesDoArquivo(valor.ajustes)
   return paginas.length === 0 && ajustes === undefined ? undefined : { paginas, ...(ajustes === undefined ? {} : { ajustes }) }

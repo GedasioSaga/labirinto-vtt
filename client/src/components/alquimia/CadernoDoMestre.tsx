@@ -98,7 +98,7 @@ function Paginas() {
 }
 
 function PaginaAberta({ pagina, grupo, tiradas }: { pagina: PaginaDoMestre; grupo: AlquimiaDoGrupo | undefined; tiradas: Tiradas }) {
-  const { chave, nome, faz, forma, cor, receita, quem, forte, achada } = pagina
+  const { chave, nome, faz, forma, cor, receita, quem, forte, achada, agora } = pagina
   const mudar = (tem: boolean) => {
     const { push, dismiss } = useToastStore.getState()
     const saiu = tiradas.get(chave)
@@ -126,6 +126,7 @@ function PaginaAberta({ pagina, grupo, tiradas }: { pagina: PaginaDoMestre; grup
       <p className="lb-alq__receita">{misturaEscrita(receita)}</p>
       <Toggle label="No caderno do grupo" checked={achada} onChange={mudar} />
       <p className="lb-alq__fraco">{!achada ? 'O grupo vê só uma silhueta, sem nome.' : quem === '' ? 'Você mostrou esta página.' : `Achada por ${quem}.`}</p>
+      {agora !== undefined && <p className="lb-alq__fraco">A página guarda o que o grupo descobriu. Com as regras de agora, o próximo frasco sai: {agora}</p>}
       <Botao onClick={() => void fazerPergaminho()}>Pôr o pergaminho no Acervo</Botao>
       <p className="lb-alq__fraco">O pergaminho leva a receita escrita. A página só abre quando alguém fizer a mistura.</p>
     </article>

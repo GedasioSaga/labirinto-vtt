@@ -28,12 +28,28 @@ export type FormaDoFrasco = (typeof FORMAS_DO_FRASCO)[number]
 export type TipoDaMistura = 'util' | 'estranho' | 'ruim'
 export const TIPOS_DA_MISTURA: readonly TipoDaMistura[] = ['util', 'estranho', 'ruim']
 
-/** O frasco que saiu, como a página o mostra. Só chega depois da mistura feita. */
-export interface FrascoNaTela {
+/** O que se lê num frasco e numa página: o nome, o efeito, a forma e a cor. */
+export interface CaraDoFrasco {
   nome: string
   faz: string
   forma: FormaDoFrasco
   cor: string
+}
+
+const NOME_MAX = 120
+export const FAZ_MAX = 1200
+
+/** A cara que veio do fio ou do arquivo. `null` = torta. */
+export function caraLida(valor: unknown): CaraDoFrasco | null {
+  if (typeof valor !== 'object' || valor === null) return null
+  const { nome, faz, forma, cor } = valor as Partial<Record<keyof CaraDoFrasco, unknown>>
+  const daLista = FORMAS_DO_FRASCO.find((uma) => uma === forma)
+  if (typeof nome !== 'string' || nome.length > NOME_MAX || typeof faz !== 'string' || faz.length > FAZ_MAX || daLista === undefined) return null
+  return typeof cor === 'string' && /^#[0-9a-f]{6}$/i.test(cor) ? { nome, faz, forma: daLista, cor } : null
+}
+
+/** O frasco que saiu, como a página o mostra. Só chega depois da mistura feita. */
+export interface FrascoNaTela extends CaraDoFrasco {
   tipo: TipoDaMistura
   /** A página do caderno que esta mistura abriu agora. Ausente = o grupo já a tinha. */
   nova?: true
@@ -50,12 +66,8 @@ export const NOME_DA_SECAO: Readonly<Record<SecaoDoCaderno, string>> = {
 }
 
 /** Uma página achada, como o grupo a lê. */
-export interface PaginaNaTela {
+export interface PaginaNaTela extends CaraDoFrasco {
   secao: SecaoDoCaderno
-  nome: string
-  faz: string
-  forma: FormaDoFrasco
-  cor: string
   receita: IngredienteNaMesa[]
   /** Quem achou; vazio = o mestre revelou. */
   quem: string
