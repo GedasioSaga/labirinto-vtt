@@ -51,6 +51,8 @@ export interface CartaDoTiro {
 
 /** Quantas cartas ficam na tela (`TIROS_NA_CARTA` do protótipo). A que espera a decisão nunca sai sozinha. */
 export const CARTAS_MAX = 3
+/** Quantos tiros ainda dá para desfazer depois que a carta saiu da tela. */
+export const DESFAZIVEIS_MAX = 5
 const TIROS_MAX = 24
 
 interface EstadoDoCanhao {
@@ -63,6 +65,8 @@ interface EstadoDoCanhao {
   disparos: Readonly<Record<string, { readonly em: number; readonly ultimaQueda: number }>>
   disparou: (peca: string, ultimaQueda: number) => void
   cartas: CartaDoTiro[]
+  /** Os últimos tiros cuja carta saiu da tela e que ainda têm o que desfazer, o mais novo primeiro. */
+  desfaziveis: CartaDoTiro[]
   /** As jogadoras em cada canhão agora, ditas pela sessão. */
   quemUsa: readonly QuemNoCanhao[]
   mudouQuemUsa: (quem: readonly QuemNoCanhao[]) => void
@@ -74,11 +78,24 @@ interface EstadoDoCanhao {
   lancar: (tiro: TiroNaTela) => void
   abrirCarta: (carta: CartaDoTiro) => void
   marcarCarta: (id: string, estado: CartaDoTiro['estado'], tirada?: readonly VidaTirada[]) => void
+  /** A carta sai da tela; se ainda há o que desfazer, vai para os `desfaziveis`. */
   fecharCarta: (id: string) => void
+  /** O tiro foi desfeito: sai das duas listas. */
+  tirarCarta: (id: string) => void
+  esquecerDesfaziveis: () => void
 }
 
 /** A carta espera a decisão do mestre: há de quem tirar vida. As outras (decidida, ninguém pego, só ficha sem vida) fecham na mira ou no tiro seguinte. */
 export const esperaDecisao = (c: CartaDoTiro): boolean => c.estado === 'pendente' && c.atingidos.some((a) => a.personagemId !== undefined && a.dano > 0)
+
+/** Há o que desfazer: a vida que o "Aplicar" tirou ou, sem ninguém a decidir, a porta que abriu na queda. */
+export const daParaDesfazer = (c: CartaDoTiro): boolean => c.estado === 'aplicado' || (c.estado === 'pendente' && !esperaDecisao(c) && (c.portas?.length ?? 0) > 0)
+
+type Listas = Pick<EstadoDoCanhao, 'cartas' | 'desfaziveis'>
+/** A tela fica só com as cartas que `fica` deixa; a que sai e ainda dá para desfazer vai para a frente dos `desfaziveis`. */
+function soFicam({ cartas, desfaziveis }: Listas, fica: (c: CartaDoTiro, i: number) => boolean): Listas {
+  return { cartas: cartas.filter(fica), desfaziveis: [...cartas.filter((c, i) => !fica(c, i) && daParaDesfazer(c)), ...desfaziveis].slice(0, DESFAZIVEIS_MAX) }
+}
 
 export const useCanhaoStore = create<EstadoDoCanhao>((set) => ({
   pegado: null,
@@ -87,13 +104,16 @@ export const useCanhaoStore = create<EstadoDoCanhao>((set) => ({
   disparos: {},
   disparou: (peca, ultimaQueda) => set((s) => ({ disparos: { ...s.disparos, [peca]: { em: performance.now(), ultimaQueda } } })),
   cartas: [],
+  desfaziveis: [],
   quemUsa: [],
   mudouQuemUsa: (quem) => set({ quemUsa: quem }),
   tirar: () => undefined,
-  pegar: (id) => set((s) => (s.quemUsa.some((q) => q.peca === id) ? s : { pegado: id, pegadoEm: performance.now(), cartas: s.cartas.filter(esperaDecisao) })),
+  pegar: (id) => set((s) => (s.quemUsa.some((q) => q.peca === id) ? s : { pegado: id, pegadoEm: performance.now(), ...soFicam(s, esperaDecisao) })),
   largar: () => set({ pegado: null }),
-  lancar: (tiro) => set((s) => ({ tiros: [...s.tiros, tiro].slice(-TIROS_MAX), cartas: s.cartas.filter(esperaDecisao) })),
-  abrirCarta: (carta) => set((s) => ({ cartas: [carta, ...s.cartas.filter((c) => c.id !== carta.id)].filter((c, i) => i < CARTAS_MAX || esperaDecisao(c)) })),
+  lancar: (tiro) => set((s) => ({ tiros: [...s.tiros, tiro].slice(-TIROS_MAX), ...soFicam(s, esperaDecisao) })),
+  abrirCarta: (carta) => set((s) => soFicam({ cartas: [carta, ...s.cartas.filter((c) => c.id !== carta.id)], desfaziveis: s.desfaziveis }, (c, i) => i < CARTAS_MAX || esperaDecisao(c))),
   marcarCarta: (id, estado, tirada = []) => set((s) => ({ cartas: s.cartas.map((c) => (c.id === id ? { ...c, estado, tirada } : c)) })),
-  fecharCarta: (id) => set((s) => ({ cartas: s.cartas.filter((c) => c.id !== id) })),
+  fecharCarta: (id) => set((s) => soFicam(s, (c) => c.id !== id)),
+  tirarCarta: (id) => set((s) => ({ cartas: s.cartas.filter((c) => c.id !== id), desfaziveis: s.desfaziveis.filter((c) => c.id !== id) })),
+  esquecerDesfaziveis: () => set({ desfaziveis: [] }),
 }))

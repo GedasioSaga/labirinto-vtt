@@ -1,7 +1,8 @@
 /**
  * A CARTA DO TIRO DO CANHÃO (25/12/2026): "Tiro de Bia: vale?" tira a vida da FICHA (a que as telas mostram), só de quem
  * está no lugar quando a bala cai e no piso do canhão, e o "Desfazer o tiro" devolve só o que saiu. A porta fechada em que a
- * bala bate abre arrombada na queda e volta no "Desfazer"; a secreta é parede.
+ * bala bate abre arrombada na queda e volta no "Desfazer"; a secreta é parede. Os últimos 5 tiros aplicados continuam
+ * podendo ser desfeitos depois que a carta sai da tela.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -38,7 +39,7 @@ beforeEach(() => {
     props: [{ id: 'p-canhao', src: '', x: 2 * G, y: 5 * G, width: 100, height: 100, rotation: 0, linkedMapPath: null, mobilia: 'morteiroDeCerco' }],
     tokens: [ficha('orc', QUEDA.x), ficha('fraco', QUEDA.x + G), ficha('correu', QUEDA.x - G), ficha('noPorao', QUEDA.x, { piso: -1 })],
   })
-  useCanhaoStore.setState({ cartas: [], tiros: [] })
+  useCanhaoStore.setState({ cartas: [], tiros: [], desfaziveis: [] })
 })
 
 describe('a carta do tiro do canhão', () => {
@@ -111,5 +112,32 @@ describe('a carta do tiro do canhão', () => {
     abrirCarta(carta('ninguem', []))
     pegar('p-canhao')
     expect(useCanhaoStore.getState().cartas.map((c) => c.id)).toEqual(['espera'])
+  })
+
+  it('o tiro seguinte tira a carta aplicada da tela, e os últimos 5 tiros continuam podendo ser desfeitos, um a um', () => {
+    const decidiu: string[] = []
+    const { aplicar, desfazer } = decisoesDaCarta((id, decisao) => decidiu.push(`${id} ${decisao}`))
+    const canhao = resolverCanhao({ modelo: 'morteiro', lado: 'grupo', quem: 'todos', dano: 10 })
+    const guardados = () => useCanhaoStore.getState().desfaziveis.map((c) => c.id)
+    for (const id of ['t1', 't2', 't3', 't4', 't5', 't6', 't7']) {
+      useCanhaoStore.getState().lancar({ id, modelo: 'morteiro', forma: 'arco', voo: 1, area: 2, quedas: [QUEDA], inicio: 0 })
+      abrirCartaNaQueda({ tiro: { id, peca: 'p-canhao', mapId: 'm-canhao', origem: { x: 2 * G, y: 5 * G }, quedas: [QUEDA] }, canhao, titulo: 'Tiro de Bia', ultimaQueda: 1, caiu: () => undefined })
+      vi.advanceTimersByTime(1100)
+      const [carta] = useCanhaoStore.getState().cartas
+      aplicar(carta)
+    }
+    // A última segue na carta; as de antes saíram da tela e não empilham.
+    expect(useCanhaoStore.getState().cartas.map((c) => c.id)).toEqual(['t7'])
+    expect(guardados()).toEqual(['t6', 't5', 't4', 't3', 't2'])
+    expect(vida('orc')).toBe(VIDA - 70)
+    // Fechar a carta aplicada também a guarda; a mais velha dá lugar.
+    useCanhaoStore.getState().fecharCarta('t7')
+    expect(guardados()).toEqual(['t7', 't6', 't5', 't4', 't3'])
+    const doMeio = useCanhaoStore.getState().desfaziveis[2]
+    expect(doMeio.atingidos).toEqual(expect.arrayContaining([expect.objectContaining({ nome: 'orc', dano: 10 })]))
+    desfazer(doMeio)
+    expect(vida('orc'), 'só o do meio volta').toBe(VIDA - 60)
+    expect(guardados()).toEqual(['t7', 't6', 't4', 't3'])
+    expect(decidiu.at(-1)).toBe('t5 desfeito')
   })
 })

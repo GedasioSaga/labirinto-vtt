@@ -121,6 +121,13 @@ export const VALE = ': vale?'
 export const APLICAR = 'Aplicar'
 export const NAO_VALE = 'Não vale'
 export const DESFAZER_O_TIRO = 'Desfazer o tiro'
+/** Os tiros cuja carta já saiu da tela e que ainda dá para desfazer. */
+export const TIROS_DE_ANTES = 'Tiros de antes'
+export const DESFAZER = 'Desfazer'
+export const ESQUECER = 'Esquecer'
+export const DICA_DE_ESQUECER = 'Tira a lista da tela. O dano já aplicado fica.'
+export const eMais = (n: number) => `e mais ${n}`
+export const desfazerOTiroEm = (alvos: string) => `Desfazer o tiro: ${alvos}`
 export const NAO_PEGOU_NINGUEM = 'Não pegou ninguém.'
 export const arrombou = (portas: number) => (portas === 1 ? 'Arrombou a porta.' : `Arrombou ${portas} portas.`)
 export const SEM_VIDA = 'sem ficha com vida'

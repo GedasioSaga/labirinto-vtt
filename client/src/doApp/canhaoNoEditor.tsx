@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { BarraDoCanhao } from '../components/canhao/BarraDoCanhao'
 import { CartaDoTiro } from '../components/canhao/CartaDoTiro'
 import { PalcoDoCanhao } from '../components/canhao/PalcoDoCanhao'
+import { TirosDeAntes } from '../components/canhao/TirosDeAntes'
 import * as R from '../components/canhao/rotulosDoCanhao'
 import { useMiraDoCanhao, type PecaNaMao, type TiroPedido } from '../components/canhao/useMiraDoCanhao'
 import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, esperaDoCanhao, frenteDaPeca, resolverCanhao, soltarTiro, tremorDaQueda } from '../regras/canhao'
@@ -37,6 +38,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
   const largar = useCanhaoStore((s) => s.largar)
   const tiros = useCanhaoStore((s) => s.tiros)
   const cartas = useCanhaoStore((s) => s.cartas)
+  const desfaziveis = useCanhaoStore((s) => s.desfaziveis)
   const disparo = useCanhaoStore((s) => (pegado === null ? undefined : s.disparos[pegado]))
   const grid = useMapStore((s) => s.map.grid)
   const tokens = useMapStore((s) => s.map.tokens)
@@ -73,7 +75,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
     <>
       <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={tiros} grid={grid} miraRef={miraRef} fichas={fichas} />
       {casca !== null &&
-        (naMao !== null || cartas.length > 0) &&
+        (naMao !== null || cartas.length > 0 || desfaziveis.length > 0) &&
         createPortal(
           <div className="lb-canhao-topo">
             {naMao !== null && <BarraDoCanhao key={pegado} nome={naMao.nome} forma={naMao.forma} leitura={leitura} falta={falta} onAtirar={atirar} onLargar={largar} />}
@@ -87,6 +89,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
                 onFechar={() => useCanhaoStore.getState().fecharCarta(carta.id)}
               />
             ))}
+            {desfaziveis.length > 0 && <TirosDeAntes tiros={desfaziveis} onDesfazer={desfazer} onEsquecer={useCanhaoStore.getState().esquecerDesfaziveis} />}
           </div>,
           casca,
         )}

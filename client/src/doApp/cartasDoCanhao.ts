@@ -121,7 +121,7 @@ export function decisoesDaCarta(aoDecidir: (tiroId: string, decisao: DecisaoDoTi
       devolverPortas(carta)
       if (carta.acao !== undefined) devolverAAcao(carta.acao)
       if (carta.bala !== undefined) devolverABala(carta.bala)
-      useCanhaoStore.getState().fecharCarta(carta.id)
+      useCanhaoStore.getState().tirarCarta(carta.id)
       contar(carta, 'desfeito')
     },
   }
