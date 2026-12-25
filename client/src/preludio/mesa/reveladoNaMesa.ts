@@ -232,7 +232,20 @@ function comoSeLia(fonte: FonteNoPreludio | undefined, texto: string): string {
   const { verbetes } = usePreludio.getState()
   const { mesa } = usePreludioNaMesa.getState()
   const secao = verbetes.get(fonte?.verbeteId ?? '')?.formas.find((uma) => uma.id === fonte?.formaId)?.secoes.find((uma) => uma.id === fonte?.secaoId)
-  return semOsNomesOcultos(fonte?.textoDeAntes ?? texto, verbetes, (id) => secao?.nomesMostrados?.includes(id) === true || mesa?.quemLe(soONome(id)) === 'todos')
+  return semOsNomesOcultos(fonte?.textoDeAntes ?? texto, verbetes, (id) => secao?.nomesMostrados?.includes(id) === true || mesa?.quemLe(soONome(id)) === 'todos', titulosDeAntes())
+}
+
+/** De cada verbete, os títulos que os pinos abertos copiaram antes de ele trocar: nenhuma menção os guarda. */
+function titulosDeAntes(): Map<string, string[]> {
+  const titulos = new Map<string, string[]>()
+  for (const [, map] of mapasAbertos()) {
+    for (const pin of map.pins) {
+      for (const fonte of [pin.fonte, ...(pin.falas ?? []).map((fala) => fala.fonte)]) {
+        if (fonte?.verbeteDeAntes !== undefined) titulos.set(fonte.verbeteId, [...(titulos.get(fonte.verbeteId) ?? []), fonte.verbeteDeAntes])
+      }
+    }
+  }
+  return titulos
 }
 
 function mapasAbertos(): [string, MapData][] {
@@ -255,7 +268,7 @@ function trocarPinos(trocar: (pin: Pin) => Pin): void {
 /** O pino passa a seguir a regra sem perguntar de novo: o mestre já respondeu, e o texto de antes não serve mais. */
 function marcado(pin: Pin): Pin {
   if (sumiuNoPino(pin).length === 0) return pin
-  const comRegra = ({ textoDeAntes: _antes, ...fonte }: FonteNoPreludio): FonteNoPreludio => ({ ...fonte, soRevelado: true })
+  const comRegra = ({ textoDeAntes: _antes, verbeteDeAntes: _titulo, ...fonte }: FonteNoPreludio): FonteNoPreludio => ({ ...fonte, soRevelado: true })
   const novo: Pin = { ...pin }
   if (pin.fonte !== undefined) novo.fonte = comRegra(pin.fonte)
   if (pin.falas !== undefined) novo.falas = pin.falas.map((fala) => (fala.fonte === undefined ? fala : { ...fala, fonte: comRegra(fala.fonte) }))

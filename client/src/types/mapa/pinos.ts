@@ -217,6 +217,8 @@ export interface FonteNoPreludio {
    * Ausente = o texto do pino ainda é o de antes.
    */
   textoDeAntes?: string
+  /** Só no pino de antes: o título que o verbete tinha no arquivo, se já trocou. O texto de antes pode citá-lo. */
+  verbeteDeAntes?: string
 }
 
 /**

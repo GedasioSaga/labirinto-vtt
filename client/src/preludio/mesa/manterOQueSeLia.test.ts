@@ -31,7 +31,7 @@ function verbete(tipo: TipoDeVerbete, id: string, titulo: string, secoes: unknow
   return { ...base, id, titulo, formas: [{ id: 'f', nome: '', resumo: '', imagens: [], secoes: secoes as never }], formaAtivaId: 'f' } // o texto é o JSON do editor, inventado aqui
 }
 
-/** O Prelúdio de agora: todos os textos mudaram desde que o mapa foi salvo, e Baltazar já se chamou "Balta". */
+/** O Prelúdio de agora: todos os textos mudaram desde que o mapa foi salvo, e Baltazar já se chamou "Balta"; o Cais Velho, "Ancoradouro". */
 const VERBETES = [
   verbete('personagem', 'vb-balta', 'Baltazar'),
   verbete('personagem', 'vb-morgana', 'Morgana'),
@@ -46,7 +46,7 @@ const fonte = (secaoId: string): FonteNoPreludio => ({ verbeteId: 'vb-cais', for
 const pino = (id: string, resto: Partial<Pin>): Pin => ({ id, x: 175, y: 175, kind: 'exclamacao', description: '', image: null, ...resto })
 /** O mapa como a versão de antes o salvou. */
 const PINOS: Pin[] = [
-  pino('cita', { description: 'O dono é Baltazar, dito Balta. Baltazarino é outro.', fonte: fonte('s1') }),
+  pino('cita', { description: 'O dono do Ancoradouro é Baltazar, dito Balta. Baltazarino é outro.', fonte: { ...fonte('s1'), verbete: 'Ancoradouro' } }),
   pino('pergunta', { kind: 'interrogacao', nome: 'Cais Velho', falas: [{ id: 'f1', etiqueta: 'Pista', texto: 'Uma pista de antes', livre: true, fonte: fonte('s2') }] }),
   // Destes não há o que devolver: um nunca mostrou texto, o outro é de uma seção que virou segredo.
   pino('vazio', { fonte: fonte('s3') }),
@@ -97,7 +97,7 @@ beforeEach(async () => {
 })
 
 it('a jogadora volta a ler o texto que estava no pino, sem o nome dos ocultos, e nada do que foi escrito depois', async () => {
-  expect(fioDaAna()).not.toMatch(/Balta|Cais Velho|Morgana|NOVO|ANTES|pista de antes/)
+  expect(fioDaAna()).not.toMatch(/Balta|Cais Velho|Ancoradouro|Morgana|NOVO|ANTES|pista de antes/)
   // O mestre arrasta o pino da névoa para onde ela já andou: continua sem ninguém ter lido.
   useMapStore.getState().applyPlayerChange((map) => ({ ...map, pins: map.pins.map((um) => (um.id === 'nevoa' ? { ...um, x: 275, y: 275 } : um)) }))
   usePreludio.setState({ revelados: new Map(usePreludio.getState().revelados) })
@@ -109,9 +109,9 @@ it('a jogadora volta a ler o texto que estava no pino, sem o nome dos ocultos, e
   await vi.waitUntil(() => aviso('deste mapa') !== undefined)
   clicar('Manter o que já se lia')
   const fio = fioDaAna()
-  expect(fio).toContain('O dono é alguém, dito alguém. Baltazarino é outro.')
+  expect(fio).toContain('O dono do um lugar é alguém, dito alguém. Baltazarino é outro.')
   expect(fio).toContain('Uma pista de antes')
-  expect(fio.replaceAll('Baltazarino', '')).not.toMatch(/Balta|Cais Velho|Morgana|NOVO|ANTES/)
+  expect(fio.replaceAll('Baltazarino', '')).not.toMatch(/Balta|Cais Velho|Ancoradouro|Morgana|NOVO|ANTES/)
   expect(pinos().get('cita')?.fonte).toBeUndefined()
 })
 

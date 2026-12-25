@@ -48,9 +48,10 @@ export function nomeDaFonte(valor: unknown): string {
  */
 export function readFonteNoPreludio(bruto: unknown): FonteNoPreludio | undefined {
   if (!ehRegistro(bruto)) return undefined
-  const { verbeteId, formaId, secaoId, verbete, secao, soRevelado, textoDeAntes } = bruto
+  const { verbeteId, formaId, secaoId, verbete, secao, soRevelado, textoDeAntes, verbeteDeAntes } = bruto
   if (readIdDoVerbete(verbeteId) === undefined || typeof verbeteId !== 'string' || !idDentroDoVerbete(formaId) || !idDentroDoVerbete(secaoId)) return undefined
-  const daRegra: Pick<FonteNoPreludio, 'soRevelado' | 'textoDeAntes'> = soRevelado === true ? { soRevelado: true } : typeof textoDeAntes === 'string' ? { textoDeAntes } : {}
+  const deAntes = { ...(typeof textoDeAntes === 'string' ? { textoDeAntes } : {}), ...(typeof verbeteDeAntes === 'string' ? { verbeteDeAntes: nomeDaFonte(verbeteDeAntes) } : {}) }
+  const daRegra: Pick<FonteNoPreludio, 'soRevelado' | 'textoDeAntes' | 'verbeteDeAntes'> = soRevelado === true ? { soRevelado: true } : deAntes
   return { verbeteId, formaId, secaoId, verbete: nomeDaFonte(verbete), secao: nomeDaFonte(secao), ...daRegra }
 }
 

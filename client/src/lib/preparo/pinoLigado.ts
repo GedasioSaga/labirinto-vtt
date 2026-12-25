@@ -62,7 +62,8 @@ export function textoParaOJogador(situacao: SituacaoDaFonte): string | null {
  */
 function fonteEmDia(fonte: FonteNoPreludio, nomes: { readonly verbete: string; readonly secao: string }, antes: string, agora: string): FonteNoPreludio {
   const guarda = fonte.soRevelado !== true && fonte.textoDeAntes === undefined && antes !== agora
-  return { ...fonte, verbete: nomes.verbete, secao: nomes.secao, ...(guarda ? { textoDeAntes: antes } : {}) }
+  const trocouOTitulo = fonte.soRevelado !== true && fonte.verbeteDeAntes === undefined && fonte.verbete !== nomes.verbete
+  return { ...fonte, verbete: nomes.verbete, secao: nomes.secao, ...(guarda ? { textoDeAntes: antes } : {}), ...(trocouOTitulo ? { verbeteDeAntes: fonte.verbete } : {}) }
 }
 
 /** O pino com o texto e as cópias de nome em dia; o MESMO pino quando nada muda (ou quando não é ligado). */
