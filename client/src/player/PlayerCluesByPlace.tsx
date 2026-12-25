@@ -1,5 +1,6 @@
 import type { ClueEntry } from '../net/protocol'
 import type { ColecaoProgresso } from '../lib/colecao'
+import { CadernoDeAlquimia } from './CadernoDeAlquimia'
 import { OQueVoceJaSabe } from './OQueVoceJaSabe'
 import { PlayerClueList, PlayerColecaoList } from './PlayerClues'
 import { placeLabel, type VisitedPlace } from './playerPlaces'
@@ -59,6 +60,7 @@ export function PlayerCluesByPlace(props: PlayerCluesByPlaceProps) {
   return (
     <>
       <OQueVoceJaSabe />
+      <CadernoDeAlquimia />
       <PistasPorLugar {...props} />
     </>
   )

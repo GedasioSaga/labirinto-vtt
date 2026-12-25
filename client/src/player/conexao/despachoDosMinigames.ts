@@ -199,11 +199,12 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         if (ctx.isTable) return
         const msg = parseAlquimiaHostMessage(data)
         if (msg === null || ctx.state.status !== 'playing') return
+        if ('caderno' in msg && msg.caderno !== undefined) ctx.setState({ cadernoDeAlquimia: msg.caderno })
         const aberta = ctx.state.alquimia
         if (msg.type === 'alquimia.mesa') {
           const sabe = { repetido: msg.volta === true, mestreATemPronta: false }
           if (!conviteAbreNaTela(ctx, 'alquimia', { sessao: msg.sessao, convite: msg }, sabe, () => ctx.enviarAlquimia({ type: 'alquimia.sair', sessao: msg.sessao }))) return
-        } else {
+        } else if (msg.type !== 'alquimia.caderno') {
           // O mestre respondeu ao "Preparar": não há mais Pronto a repetir na volta de uma queda.
           ctx.prontosDados.delete('alquimia')
         }

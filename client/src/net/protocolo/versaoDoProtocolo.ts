@@ -409,6 +409,7 @@
  * 25/12/2026 (a mistura livre, `protocoloDaAlquimia.ts` e `protocoloDaMisturaLivre.ts`), tudo aditivo. A `alquimia.mesa` com
  * `caderno` é a mesa Livre; `alquimia.preparar` e `alquimia.preparo` levam `mistura` no lugar de `receita`, e o `alquimia.frasco`,
  * `livre`. Mensagem nova, mestre -> jogador: `alquimia.caderno`. Página antiga mostra as receitas prontas, que a mesa Livre aceita.
+ * No `alquimia.caderno` sem `sessao`, o caderno de quem está longe da mesa: a página que não o conhece assim o ignora.
  *
  * 25/12/2026 (a jogadora no canhão, `protocoloDoCanhao.ts`), tudo aditivo. Campo novo na peça do recorte:
  * `canhaoNaTela` (só o canhão do grupo ligado); ausente = um objeto comum. Jogador -> mestre: `canhao.pegar`,

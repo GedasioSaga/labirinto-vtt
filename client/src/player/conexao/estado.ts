@@ -78,6 +78,7 @@ import type { SussurroEnvio, TelaPuxada } from './despachoDaMesaAoVivo'
 import type { ImagensDoChatNoEstado } from './envioDeImagem'
 import type { FundoRecebido } from './despachoDoFundo'
 import type { VerbeteNaTela } from '../../net/protocolo/verbetesRevelados'
+import type { CadernoNaTela } from '../../regras/alquimia/bancadaLivre'
 import type { LetterPeers, LetterSend, ChatLog, ChatUnread, ChatSend, ClueShow, MapShare } from './chatECorreio'
 import type { ItemNotice, TradeOfferState, CompraNotice, CallNotice, LeverPhase, SeatClaimNotice } from './itensETrocas'
 import type {
@@ -612,6 +613,8 @@ export interface PlayerState {
   alquimia?: AlquimiaDoJogador
   /** MESA DE ALQUIMIA: o host não abriu a bancada (`alquimia.recusado`); some sozinho em `ALQUIMIA_RECUSA_AVISO_MS`. */
   alquimiaRecusada?: { id: number; pinId: string; motivo: AlquimiaMotivoDaRecusa }
+  /** MISTURA LIVRE: o caderno do grupo, lido longe da mesa (Lugares › Minhas pistas). Ausente = o grupo não achou nada ainda. */
+  cadernoDeAlquimia?: CadernoNaTela
   /**
    * MINIGAME DE PESCA: o convite (do mestre, ou a volta do "Pescar" deste
    * jogador), o que chegou depois (estado, pausa, encerramento) e os lances

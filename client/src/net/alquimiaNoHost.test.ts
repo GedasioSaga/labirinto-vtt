@@ -132,7 +132,7 @@ function mesaLivre() {
       foraDoAr.delete(quem)
       return host.entrou(quem).map((saida) => saida.msg)
     },
-    difunde: () => host.cadernosQueMudaram().map(({ clientId, msg }) => [clientId, msg.type === 'alquimia.caderno' ? msg.caderno.paginas.map(({ nome, quem }) => `${nome}, ${quem}`) : msg.type]),
+    difunde: () => host.cadernosQueMudaram(['ana', 'bia']).map(({ clientId, msg }) => [clientId, msg.type === 'alquimia.caderno' ? msg.caderno.paginas.map(({ nome, quem }) => `${nome}, ${quem}`) : msg.type]),
     tem: (quem: string) => Object.fromEntries((mochilas.get(quem) ?? []).map((vaga) => [vaga.nome, vaga.quantidade ?? 1])),
   }
 }

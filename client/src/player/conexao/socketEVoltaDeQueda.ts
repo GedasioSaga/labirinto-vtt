@@ -37,6 +37,7 @@ const NADA_ACESO: Partial<PlayerState> = {
   secretCheck: undefined,
   // O mestre larga o canhão de quem cai: na volta ela o pega de novo.
   canhao: undefined,
+  cadernoDeAlquimia: undefined,
 }
 
 /** O `pong` cabe nisto com folga: mensagem maior é outra coisa, e o mapa não é lido duas vezes. */

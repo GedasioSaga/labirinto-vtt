@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { misturaEscrita, NOME_DA_SECAO, SECOES_DO_CADERNO, type CadernoNaTela, type PaginaNaTela } from '../../../regras/alquimia/bancadaLivre'
+import { contaDoCaderno, misturaEscrita, NOME_DA_SECAO, SECOES_DO_CADERNO, type CadernoNaTela, type PaginaNaTela } from '../../../regras/alquimia/bancadaLivre'
 import type { CarriedItem } from '../../../types/map'
 import { nomeDoIngrediente } from './motor'
 import { Icone } from './pecas'
@@ -18,14 +18,13 @@ interface CadernoProps {
   aoEscolher(pagina: PaginaNaTela): void
 }
 
-export function Caderno({ caderno: { paginas, faltam }, tem, pergaminhos, aoEscolher }: CadernoProps): JSX.Element {
-  const comConta = paginas.filter(({ secao }) => secao !== 'tres').length
-  const total = comConta + Object.values(faltam).reduce((soma, quantas) => soma + quantas, 0)
+export function Caderno({ caderno, tem, pergaminhos, aoEscolher }: CadernoProps): JSX.Element {
+  const { achadas, total } = contaDoCaderno(caderno)
   return (
     <section className="alq-livro" aria-label="Caderno do grupo">
       <h2>Caderno do grupo</h2>
       <div className="alq-folha" tabIndex={0}>
-        <p className="alq-conta"><strong>{comConta}</strong> de {total} páginas</p>
+        <p className="alq-conta"><strong>{achadas}</strong> de {total} páginas</p>
         {pergaminhos.length > 0 && <h3>Pergaminhos na mochila</h3>}
         {pergaminhos.map(({ id, nome, descricao }) => (
           <div key={id} className="alq-linha pronto">
@@ -36,32 +35,43 @@ export function Caderno({ caderno: { paginas, faltam }, tem, pergaminhos, aoEsco
             </span>
           </div>
         ))}
-        {SECOES_DO_CADERNO.map((secao) => {
-          const daqui = paginas.filter((pagina) => pagina.secao === secao)
-          const emBranco = faltam[secao] ?? 0
-          if (daqui.length === 0 && emBranco === 0) return null
-          return (
-            <section key={secao} aria-label={NOME_DA_SECAO[secao]}>
-              <h3>{NOME_DA_SECAO[secao]}</h3>
-              {daqui.map((pagina) => <Pagina key={`${pagina.nome}${misturaEscrita(pagina.receita)}`} pagina={pagina} tem={tem} aoEscolher={aoEscolher} />)}
-              {emBranco > 0 && (
-                <div className="alq-silhuetas" role="img" aria-label={emBranco === 1 ? '1 página por descobrir' : `${emBranco} páginas por descobrir`}>
-                  {Array.from({ length: emBranco }, (_, i) => <Icone key={i} nome="Frasco vazio" />)}
-                </div>
-              )}
-            </section>
-          )
-        })}
+        <PaginasDoCaderno caderno={caderno} naMesa={{ tem, aoEscolher }} />
       </div>
     </section>
   )
 }
 
-function Pagina({ pagina, tem, aoEscolher }: { pagina: PaginaNaTela; tem: CadernoProps['tem']; aoEscolher: CadernoProps['aoEscolher'] }): JSX.Element {
-  const { nome, faz, forma, cor, receita, quem, forte } = pagina
-  const falta = receita.filter(({ id }) => (tem[id] ?? 0) === 0).map(({ id }) => nomeDoIngrediente(id))
+/** Na bancada, tocar numa página põe a mistura nos pratos. Longe dela, a página é só para ler. */
+type NaMesa = Pick<CadernoProps, 'tem' | 'aoEscolher'>
+
+export function PaginasDoCaderno({ caderno: { paginas, faltam }, naMesa }: { caderno: CadernoNaTela; naMesa?: NaMesa }): JSX.Element {
   return (
-    <button type="button" className="alq-linha" data-falta={falta.length > 0} onClick={() => aoEscolher(pagina)}>
+    <>
+      {SECOES_DO_CADERNO.map((secao) => {
+        const daqui = paginas.filter((pagina) => pagina.secao === secao)
+        const emBranco = faltam[secao] ?? 0
+        if (daqui.length === 0 && emBranco === 0) return null
+        return (
+          <section key={secao} aria-label={NOME_DA_SECAO[secao]}>
+            <h3>{NOME_DA_SECAO[secao]}</h3>
+            {daqui.map((pagina) => <Pagina key={`${pagina.nome}${misturaEscrita(pagina.receita)}`} pagina={pagina} naMesa={naMesa} />)}
+            {emBranco > 0 && (
+              <div className="alq-silhuetas" role="img" aria-label={emBranco === 1 ? '1 página por descobrir' : `${emBranco} páginas por descobrir`}>
+                {Array.from({ length: emBranco }, (_, i) => <Icone key={i} nome="Frasco vazio" />)}
+              </div>
+            )}
+          </section>
+        )
+      })}
+    </>
+  )
+}
+
+function Pagina({ pagina, naMesa }: { pagina: PaginaNaTela; naMesa?: NaMesa }): JSX.Element {
+  const { nome, faz, forma, cor, receita, quem, forte } = pagina
+  const falta = naMesa === undefined ? [] : receita.filter(({ id }) => (naMesa.tem[id] ?? 0) === 0).map(({ id }) => nomeDoIngrediente(id))
+  const dentro = (
+    <>
       <Icone nome={forma} cor={cor} />
       <span>
         <strong>{nome}</strong>
@@ -70,6 +80,8 @@ function Pagina({ pagina, tem, aoEscolher }: { pagina: PaginaNaTela; tem: Cadern
         {forte !== undefined && <span className="ef">Com a Flor Branca: {forte}</span>}
         <span className="quem">{quem === '' ? 'O mestre mostrou' : `Achada por ${quem}`}</span>
       </span>
-    </button>
+    </>
   )
+  if (naMesa === undefined) return <article className="alq-linha lida">{dentro}</article>
+  return <button type="button" className="alq-linha" data-falta={falta.length > 0} onClick={() => naMesa.aoEscolher(pagina)}>{dentro}</button>
 }

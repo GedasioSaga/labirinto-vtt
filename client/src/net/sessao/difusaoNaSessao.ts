@@ -213,8 +213,8 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       outbound.push(...syncPreludio(world))
       // PUZZLES: depois das fichas — a vista nova de quem está dentro (o colega pôs, o mestre mudou ou zerou).
       outbound.push(...syncPuzzles(world))
-      // MISTURA LIVRE: a página que alguém abriu (ou que o mestre revelou) chega a quem está com a mesa aberta.
-      outbound.push(...alquimiaNoHost.cadernosQueMudaram())
+      // MISTURA LIVRE: a página que alguém abriu (ou que o mestre revelou) chega ao grupo, na mesa ou longe dela.
+      outbound.push(...alquimiaNoHost.cadernosQueMudaram([...byClient.values()].filter((playerId) => statusOf(playerId) === 'playing')))
       // BATALHA F1: depois dos mapas e das fichas — o recorte da ordem só mostra fichas que a
       // tela de cada um já tem; a vez que andou, a ordem que o mestre arrastou e o fim da batalha.
       outbound.push(...batalhaNoHost.sync(conexoesNaBatalha(world), world.rpg))

@@ -49,6 +49,9 @@ function sala() {
     passa: (segundos: number) => (n += segundos * 1000),
     mostra: (chave: string) => (grupo = revelarPagina(grupo, chave)),
     fio: () => doFio.splice(0),
+    cai: (quem: string) => s.disconnect(quem),
+    /** A mesma conta de volta, numa conexão nova. */
+    volta: (quem: string, conexao: string) => vale(s.joinWithAccount(conexao, { code: 'PR12AB', conta: { id: `conta-${quem}`, nome: quem } }, mundo())),
   }
 }
 
@@ -81,5 +84,22 @@ describe('a mistura livre no fio', () => {
     m.mostra('e:liana')
     m.difunde()
     expect(vazou(m.fio()).sort()).toEqual(['ana c:pedra.olho', 'ana e:liana', 'bia c:pedra.olho', 'bia e:liana'])
+  })
+
+  it('longe da mesa, o caderno só chega depois da primeira página, uma vez por conexão', () => {
+    const m = sala()
+    const cadernos = () => m.fio().flatMap(({ para, texto }) => (texto.includes('"alquimia.caderno"') ? [{ para, ...(JSON.parse(texto) as { sessao?: string; caderno: { paginas: unknown[] } }) }] : []))
+    m.difunde()
+    expect(cadernos()).toEqual([])
+
+    m.mostra('e:liana')
+    m.difunde()
+    m.difunde()
+    expect(cadernos().map(({ para, sessao, caderno }) => [para, sessao, caderno.paginas.length])).toEqual([['ana', undefined, 1], ['bia', undefined, 1]])
+
+    m.cai('bia')
+    m.volta('bia', 'bia-2')
+    m.difunde()
+    expect(cadernos().map(({ para }) => para)).toEqual(['bia-2'])
   })
 })

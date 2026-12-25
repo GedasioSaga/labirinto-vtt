@@ -69,6 +69,12 @@ export interface CadernoNaTela {
   faltam: Partial<Record<SecaoDoCaderno, number>>
 }
 
+/** Quantas páginas o grupo tem, de quantas. As de três plantas são achado a mais: não têm conta certa. */
+export function contaDoCaderno({ paginas, faltam }: CadernoNaTela): { achadas: number; total: number } {
+  const achadas = paginas.filter(({ secao }) => secao !== 'tres').length
+  return { achadas, total: achadas + Object.values(faltam).reduce((soma, quantas) => soma + quantas, 0) }
+}
+
 /** O item que leva uma receita escrita começa assim (`livre/caderno.ts` o faz; a mesa o mostra). */
 export const PREFIXO_DO_PERGAMINHO = 'alq_pergaminho_'
 

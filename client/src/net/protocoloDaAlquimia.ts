@@ -10,7 +10,7 @@ import { QUALIDADES, type QualidadeDoFrasco } from '../regras/alquimia/preparo'
  *
  *  - mestre → jogador: `alquimia.mesa` (a bancada abriu: as receitas e a dificuldade desta mesa), `alquimia.preparo` (o número que
  *    vale uma vez), `alquimia.frasco` (o que saiu, já com a mochila mudada) e `alquimia.recusado`;
- *  - mestre → jogador, na mesa Livre: `alquimia.caderno`, quando o caderno do grupo muda com a bancada aberta;
+ *  - mestre → jogador: `alquimia.caderno`, quando o caderno do grupo muda ou a conexão é nova; com `sessao`, a quem está na bancada;
  *  - jogador → mestre: `alquimia.pedir`, `alquimia.preparar`, `alquimia.fim` (a nota de cada etapa) e `alquimia.sair`.
  *
  * MISTURA LIVRE (25/12/2026): a mesa que chega com `caderno` é a Livre. O pedido leva a `mistura` no lugar da `receita`, o preparo só a
@@ -88,7 +88,8 @@ export interface AlquimiaRecusadoMessage {
 
 export interface AlquimiaCadernoMessage {
   type: 'alquimia.caderno'
-  sessao: string
+  /** A bancada aberta nesta página. Ausente = ela está longe da mesa, e lê o caderno em Lugares › Minhas pistas. */
+  sessao?: string
   caderno: CadernoNaTela
 }
 
@@ -180,9 +181,9 @@ export function parseAlquimiaHostMessage(valor: unknown): AlquimiaHostMessage | 
     const motivo = MOTIVOS.find((nome) => nome === valor.motivo)
     return ehId(valor.pinId) && motivo !== undefined ? { type, pinId: valor.pinId, motivo } : null
   }
+  if (type === 'alquimia.caderno') return { type, ...(ehId(sessao) ? { sessao } : {}), caderno: lerCadernoNaTela(valor.caderno) }
   if (!ehId(sessao)) return null
   if (type === 'alquimia.mesa') return lerMesa(valor, sessao)
-  if (type === 'alquimia.caderno') return { type, sessao, caderno: lerCadernoNaTela(valor.caderno) }
   const { preparo, receita } = valor
   if (!ehId(preparo)) return null
   if (type === 'alquimia.preparo') {

@@ -104,8 +104,6 @@ interface Bancada {
   preparo: Preparo | null
   /** O que saiu do último preparo, para repetir a quem não ouviu. */
   desfecho: AlquimiaFrascoMessage | null
-  /** Mesa Livre: o caderno que esta página já tem. */
-  caderno: AlquimiaDoGrupo | undefined
 }
 
 export interface AlquimiaNoHost {
@@ -123,8 +121,8 @@ export interface AlquimiaNoHost {
   caiu(playerId: string): void
   esquecer(playerId: string): void
   aoVivo(): AlquimiaAoVivo[]
-  /** O caderno a quem está com uma mesa Livre aberta e ainda tem o de antes: vai junto de cada difusão. */
-  cadernosQueMudaram(): SaidaDaAlquimia[]
+  /** O caderno a quem joga e ainda tem o de antes, na mesa ou longe dela: vai junto de cada difusão. */
+  cadernosQueMudaram(jogando: readonly string[]): SaidaDaAlquimia[]
 }
 
 /** A vida da bancada anda pela regra do convite: abrir é ser convidada, e o "Preparar" já é o jogo. */
@@ -144,6 +142,8 @@ const NADA: FeitoDaAlquimia = { outbound: [] }
 export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
   /** Uma por jogador: a de agora ou a última. */
   const bancadas = new Map<string, Bancada>()
+  /** O caderno que a conexão de cada um já tem. A conexão nova é uma página limpa. */
+  const cadernos = new Map<string, { clientId: string | null; grupo: AlquimiaDoGrupo | undefined }>()
 
   const para = (playerId: string, msg: AlquimiaHostMessage): SaidaDaAlquimia[] => {
     const clientId = ctx.conexaoDe(playerId)
@@ -221,8 +221,9 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
   /** A mesa como a conexão nova a ouve: o caderno é o de agora. */
   const comOCaderno = (b: Bancada): AlquimiaMesaMessage => {
     if (b.aberta.caderno === undefined) return b.aberta
-    b.caderno = ctx.grupo()
-    return { ...b.aberta, caderno: cadernoNaTela(b.caderno) }
+    const grupo = ctx.grupo()
+    cadernos.set(b.playerId, { clientId: ctx.conexaoDe(b.playerId), grupo })
+    return { ...b.aberta, caderno: cadernoNaTela(grupo) }
   }
 
   return {
@@ -236,7 +237,7 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
       }
       // A cor natural de cada forma fica pronta antes: é o que vale se a cor desta mistura não der tempo.
       if (minigame.livre === true) for (const forma of FORMAS_DO_FRASCO) ctx.desenhoDoFrasco(forma, null)
-      const b: Bancada = { playerId, sessao, pinId, status: 'convidada', aberta, vez: 0, preparo: null, desfecho: null, caderno: undefined }
+      const b: Bancada = { playerId, sessao, pinId, status: 'convidada', aberta, vez: 0, preparo: null, desfecho: null }
       bancadas.set(playerId, b)
       return para(playerId, comOCaderno(b))
     },
@@ -312,18 +313,25 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
     },
 
     esquecer(playerId) {
+      cadernos.delete(playerId)
       bancadas.delete(playerId)
     },
 
-    cadernosQueMudaram() {
+    cadernosQueMudaram(jogando) {
       const grupo = ctx.grupo()
-      const atrasadas = [...bancadas.values()].filter((b) => b.aberta.caderno !== undefined && b.status !== 'saiu' && b.caderno !== grupo)
-      if (atrasadas.length === 0) return []
+      const atrasados = jogando.filter((playerId) => {
+        const clientId = ctx.conexaoDe(playerId), tem = cadernos.get(playerId)
+        // Sem página nenhuma, quem ainda não tem caderno não ouve falar dele.
+        return clientId !== null && (tem?.clientId === clientId ? tem.grupo !== grupo : (grupo?.paginas.length ?? 0) > 0)
+      })
+      if (atrasados.length === 0) return []
       const caderno = cadernoNaTela(grupo)
-      return atrasadas.flatMap((b) => {
-        b.caderno = grupo
-        const msg: AlquimiaCadernoMessage = { type: 'alquimia.caderno', sessao: b.sessao, caderno }
-        return para(b.playerId, msg)
+      return atrasados.flatMap((playerId) => {
+        cadernos.set(playerId, { clientId: ctx.conexaoDe(playerId), grupo })
+        const b = bancadas.get(playerId)
+        const naMesa = b?.aberta.caderno !== undefined && b.status !== 'saiu' ? { sessao: b.sessao } : {}
+        const msg: AlquimiaCadernoMessage = { type: 'alquimia.caderno', ...naMesa, caderno }
+        return para(playerId, msg)
       })
     },
 
