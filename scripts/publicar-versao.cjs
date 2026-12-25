@@ -266,6 +266,8 @@ function buildarApp(args, conf, versao, tag) {
     delete env.LABIRINTO_GOOGLE_CLIENT_ID
     delete env.LABIRINTO_GOOGLE_CLIENT_SECRET
   }
+  // O tsc do build passa dos 4 GB de fábrica do Node e morre com código 134 (0.6.61, 25/12/2026).
+  env.NODE_OPTIONS ??= '--max-old-space-size=12288'
   rodar('npm', ['run', 'tauri:build'], { env, shell: process.platform === 'win32' })
 
   const target = process.env.CARGO_TARGET_DIR || path.join(RAIZ, 'desktop', 'src-tauri', 'target')
