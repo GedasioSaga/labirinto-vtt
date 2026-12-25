@@ -1,7 +1,6 @@
 import { hasLineOfSight, MIN_HIT_DISTANCE, PARALLEL_EPSILON, type Segment } from '../lib/linhaDeVisao'
 import type { MapData, Prop } from '../types/map'
 import type { CanhaoDoObjeto, EfeitoDoCanhao, ModeloDoCanhao } from '../types/mapa/objetos'
-import { frenteDaPeca } from './bocaDoCanhao'
 
 export { bocaDoCanhao, bocaNoDesenho, frenteDaPeca } from './bocaDoCanhao'
 export { pegosPelasBalas } from './paradaDoTiro'
@@ -122,8 +121,6 @@ const ENTRE_BALAS_DA_RAJADA_S = 0.1
 export const FIRMEZA_DEPOIS_DO_TIRO = 0.15
 /** O mesmo canhão não atira de novo antes disto, nem antes de a última bala cair, em s. */
 export const FOLEGO_DO_CANHAO_S = 0.4
-/** Quem está no canhão anda até isto em volta dele sem largar, em casas (o empurrão pequeno, a casa que se ajusta). */
-const LARGA_AO_ANDAR_CASAS = 0.25
 
 export interface Ponto {
   readonly x: number
@@ -415,18 +412,6 @@ export function marcaDoCanhao(p: Pick<Prop, 'id' | 'canhao'>, trancados: Readonl
   if (!canhaoLigado(p) || p.canhao.lado !== 'grupo') return undefined
   if (p.canhao.quem !== 'todos') return 'mestre'
   return trancados.has(p.id) ? 'trancado' : 'todos'
-}
-
-/** Onde a ficha está vista do canhão (no giro dele, em casas): o canhão que anda ou gira com ela junto não a larga. */
-export function lugarNoCanhao(ficha: Ponto, p: Pick<Prop, 'x' | 'y' | 'rotation' | 'mobilia'>, grid: number): Ponto {
-  const frente = frenteDaPeca(p)
-  const dx = (ficha.x - p.x) / grid
-  const dy = (ficha.y - p.y) / grid
-  return { x: dx * Math.cos(frente) + dy * Math.sin(frente), y: dy * Math.cos(frente) - dx * Math.sin(frente) }
-}
-
-export function saiuDoCanhao(antes: Ponto, agora: Ponto): boolean {
-  return Math.hypot(agora.x - antes.x, agora.y - antes.y) > LARGA_AO_ANDAR_CASAS
 }
 
 /**

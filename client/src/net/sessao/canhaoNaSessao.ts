@@ -6,10 +6,10 @@ import { gastarBala, quantasBalas } from '../../lib/canhao/municaoNaMochila'
 import { distanciaAoObjeto } from '../../lib/itemNoMapa'
 import { carriedItemsOf } from '../../lib/items'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
-import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, efeitosMudados, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, resolverCanhao, saiuDoCanhao, soltarTiro, ultimaQuedaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
+import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, efeitosMudados, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, marcaDoCanhao, mirar, resolverCanhao, soltarTiro, ultimaQuedaDoTiro, type RecusaDaMira } from '../../regras/canhao'
 import { estaCongelada } from '../../regras/congelado'
 import { paredesDoTiro } from '../../regras/paradaDoTiro'
-import { podePegar } from '../../regras/pegaDoCanhao'
+import { encostadaNoCanhao, FOLGA_DE_QUEM_SEGURA_CASAS, podePegar } from '../../regras/pegaDoCanhao'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { MapData, Prop, Token } from '../../types/map'
 import { tiroParaJogadora, tremorParaJogadora, type AcoesDoCanhao, type DecisaoDoTiro, type TiroDoMestre } from '../canhaoNoHost'
@@ -69,15 +69,14 @@ export interface ContextoDoCanhao {
   reply: (clientId: string, msg: HostMessage) => HostResult
 }
 
-/** A jogadora no canhão. Vive enquanto ela não anda, não cai, não troca de cena e o mestre não tira. */
+/** A jogadora no canhão. Vive enquanto ela está encostada nele, não cai, não troca de cena e o mestre não tira. */
 interface MaoNoCanhao {
   readonly peca: string
   readonly mapId: string
   readonly tokenId: string
-  /** Onde a ficha estava, vista do canhão, em casas. */
-  readonly lugar: Ponto
-  /** Onde a ficha está no mapa, na última difusão: se ela não andou e saiu do lugar, quem se mexeu foi o canhão. */
+  /** Onde a ficha e o canhão estavam na última difusão: na hora de largar, diz qual dos dois se mexeu. */
   ficha: Pick<Token, 'x' | 'y' | 'piso'>
+  noChao: Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation' | 'piso'>
   /** Desde quando a mira pode estar firmando, e com quanto ela começou: a página não firma mais depressa que o relógio daqui. */
   firmando: { desde: number; de: number }
   /** Antes disto a mira dela ainda está entrando. A espera do tiro é da peça (`disparos`). */
@@ -182,8 +181,12 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const peca = scene.map.props.find((p) => p.id === mao.peca)
     if (peca === undefined) return 'mudou'
     // Antes do "mudou": quem desce a escada também deixa de ver o canhão, e o que ela fez foi andar.
-    if (pisoDe(ficha) !== pisoDe(peca) || saiuDoCanhao(mao.lugar, lugarNoCanhao(ficha, peca, scene.map.grid))) {
-      return ficha.x === mao.ficha.x && ficha.y === mao.ficha.y && pisoDe(ficha) === pisoDe(mao.ficha) ? 'moveu' : 'andou'
+    if (pisoDe(ficha) !== pisoDe(peca) || !encostadaNoCanhao(peca, ficha, scene.map, FOLGA_DE_QUEM_SEGURA_CASAS)) {
+      if (ficha.x !== mao.ficha.x || ficha.y !== mao.ficha.y || pisoDe(ficha) !== pisoDe(mao.ficha)) return 'andou'
+      const { noChao } = mao
+      const parado = (['x', 'y', 'width', 'height', 'rotation'] as const).every((k) => peca[k] === noChao[k]) && pisoDe(peca) === pisoDe(noChao)
+      // Nenhum dos dois andou: a porta entre eles fechou.
+      return parado ? 'mudou' : 'moveu'
     }
     if (!ctx.objetoNaTela(playerId, scene.map.id)(peca)) return 'mudou'
     const marca = marcaDoCanhao(peca, trancadosPeloPuzzle(scene.map))
@@ -199,7 +202,6 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const marca = marcaDoCanhao(peca, trancadosPeloPuzzle(scene.map))
     if (marca === undefined || !canhaoLigado(peca)) return recusar('indisponivel')
     if (marca === 'mestre') return recusar('soMestre')
-    const grid = scene.map.grid
     const perto = minhasFichas(playerId, scene.map)
       .filter((t) => pisoDe(t) === pisoDe(peca) && podePegar(peca, t, scene.map) === null)
       .sort((a, b) => distanciaAoObjeto(peca, a) - distanciaAoObjeto(peca, b))
@@ -213,7 +215,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     if (dela === null) return recusar('indisponivel')
     const agora = ctx.now()
     maos.set(playerId, {
-      peca: propId, mapId: scene.map.id, tokenId: ficha.id, lugar: lugarNoCanhao(ficha, peca, grid), ficha,
+      peca: propId, mapId: scene.map.id, tokenId: ficha.id, ficha, noChao: peca,
       firmando: { desde: agora, de: 0 }, pronta: agora + resolverCanhao(peca.canhao).entrada * 1000, sabe: dela.sabe,
     })
     avisar()
@@ -299,6 +301,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       const peca = map?.props.find((p) => p.id === mao.peca)
       const ficha = map?.tokens.find((t) => t.id === mao.tokenId)
       if (ficha !== undefined) mao.ficha = ficha
+      if (peca !== undefined) mao.noChao = peca
       const dela = peca === undefined || ficha === undefined ? null : naMao(peca, ficha)
       if (dela === null || clientId === undefined || dela.sabe === mao.sabe) continue
       mao.sabe = dela.sabe

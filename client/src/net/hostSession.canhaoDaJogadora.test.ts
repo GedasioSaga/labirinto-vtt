@@ -6,7 +6,7 @@
  * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede. O 6º, a bala que cai
  * fora da vista: quem atirou vê o disparo até onde a vista vai, e a queda não viaja. O 7º, o torreão com canhão, que tapa a
  * visão: não tapa a de quem está encostada nele. O 8º, de onde ela pega: da beira da peça, em qualquer lado e giro. O 9º, a
- * peça que atravessa a muralha. O último, a parede entre ela e a peça.
+ * peça que atravessa a muralha. O 10º, até onde ela anda sem largar. O último, a parede entre ela e a peça.
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -125,7 +125,7 @@ describe('a jogadora no canhão', () => {
     const longe = patio({ tokens: [ficha('tok-bia', 'Bia', 4, 8), ficha('tok-ana', 'Ana', 5, 3.5)] })
     const outroPiso = patio({ tokens: [ficha('tok-bia', 'Bia', 3.5, 5, { piso: 1 }), ficha('tok-ana', 'Ana', 5, 3.5)] })
     const desligado = patio({ props: [peca({ canhao: { modelo: 'muralha', lado: 'grupo', quem: 'todos', desligado: true } })] })
-    const movido = patio({ props: [peca({ y: 5.6 * G })] })
+    const movido = patio({ props: [peca({ y: 8 * G })] })
     const soDoMestre = patio({ props: [peca({ canhao: { modelo: 'muralha', lado: 'grupo', quem: 'mestre' } })] })
     // O canhão que gira ou anda com ela junto (o convés do navio) não larga.
     const andouJunto = patio({ props: [peca({ x: 6 * G })], tokens: [ficha('tok-bia', 'Bia', 4.5, 5), ficha('tok-ana', 'Ana', 5, 3.5)] })
@@ -135,7 +135,7 @@ describe('a jogadora no canhão', () => {
       ['o mestre desligou', (t) => t.s.broadcast(t.mundo(desligado)), 'mudou'],
       ['o mestre tirou', (t) => t.s.tirarDoCanhao(CANHAO), 'mestre'],
       ['o mestre moveu o canhão', (t) => t.s.broadcast(t.mundo(movido)), 'moveu'],
-      ['o canhão andou com ela e depois o mestre o moveu', (t) => (t.s.broadcast(t.mundo(andouJunto)), t.s.broadcast(t.mundo(patio({ tokens: andouJunto.tokens, props: [peca({ x: 4.5 * G })] })))), 'moveu'],
+      ['o canhão andou com ela e depois o mestre o moveu', (t) => (t.s.broadcast(t.mundo(andouJunto)), t.s.broadcast(t.mundo(patio({ tokens: andouJunto.tokens, props: [peca({ x: 9 * G })] })))), 'moveu'],
       ['virou "Só o mestre"', (t) => t.s.broadcast(t.mundo(soDoMestre)), 'soMestre'],
       ['caiu', (t) => t.s.disconnect('c-bia'), null],
     ]
@@ -355,6 +355,29 @@ describe('a jogadora no canhão', () => {
       }
     }
     expect(erros).toEqual([])
+  })
+
+  it('com o canhão na mão, ela só larga onde não poderia mais pegar, com 0,25 casa de folga', () => {
+    /** A casamata de 5x2 no meio (de 7,5 a 12,5 e de 4 a 6); a Bia pega da culatra e vai para `bia`. */
+    const cena = (bia: readonly [number, number], walls: Wall[] = []) =>
+      patio({ props: [peca({ mobilia: 'canhaoDeCasamata', x: 10 * G, y: 5 * G, width: 5 * G, height: 2 * G })], tokens: [ficha('tok-bia', 'Bia', ...bia), ficha('tok-ana', 'Ana', 1, 1)], walls })
+    const vai = (bia: readonly [number, number], depois: Wall[] = [], antes: Wall[] = depois) => {
+      const t = mesa(cena([7, 5], antes))
+      expect(t.pega('c-bia')[0]?.type).toBe('canhao.naMao')
+      const [msg] = t.doCanhao(t.guarda(t.s.broadcast(t.mundo(cena(bia, depois)))), 'c-bia')
+      return msg?.type === 'canhao.largou' ? msg.porque : 'na mão'
+    }
+    // Colada, em volta da peça, e na beirada da folga (a pega vai a 1,7 casa).
+    for (const onde of [[7, 5.6], [7.2, 6.4], [9, 6.5], [13, 5], [5.8, 5], [5.6, 5]] as const) expect(vai(onde), String(onde)).toBe('na mão')
+    for (const onde of [[5.5, 5], [9, 9]] as const) expect(vai(onde), String(onde)).toBe('andou')
+    const t = mesa(cena([5.6, 5]))
+    expect(t.pega('c-bia')[0], 'na folga ela segura, mas não pega').toMatchObject({ type: 'canhao.nao', porque: 'longe' })
+    // Do outro lado da muralha ela não segura; a porta que fecha entre as duas também a solta, e ninguém andou.
+    const muralha: Wall = { ...parede, id: 'w-muralha', x1: 10 * G, x2: 10 * G }
+    expect(vai([12, 6.5], [muralha])).toBe('andou')
+    expect(vai([9, 6.5], [muralha])).toBe('na mão')
+    const porta = (open: boolean): Wall => ({ ...parede, id: 'w-porta', x1: 7.3 * G, x2: 7.3 * G, door: { open, locked: false, kind: 'normal' } })
+    expect(vai([7, 5], [porta(false)], [porta(true)])).toBe('mudou')
   })
 
   it('através da parede ela não pega, nem da culatra nem do lado; pela porta aberta, pega', () => {

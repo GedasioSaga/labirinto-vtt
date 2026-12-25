@@ -21,6 +21,8 @@ import { paredesComVaoDasPortas } from './vaoDaPorta'
 const PEGA_DE_PERTO_CASAS = 1.2
 /** A ficha menor que uma casa alcança como a de uma casa. */
 const RAIO_MINIMO_CASAS = 0.5
+/** Quem já está com o canhão na mão vai este tanto além da pega sem largar, em casas: na beirada ele não pisca. */
+export const FOLGA_DE_QUEM_SEGURA_CASAS = 0.25
 /** A beira da peça é olhada de tanto em tanto, em casas. */
 const PASSO_DA_BEIRA_CASAS = 0.1
 /** A culatra é olhada este tanto para dentro da peça, em casas: em cima da linha da parede, vale o lado do meio dela. */
@@ -47,8 +49,8 @@ function beiraDaPeca(peca: PecaNoChao, passo: number): Ponto[] {
 }
 
 /** A ficha está encostada no canhão, do lado de quem o usa? O piso da ficha quem confere é quem chama. */
-export function encostadaNoCanhao(peca: PecaNoChao, ficha: FichaAoLado, map: MapaDaPega): boolean {
-  const alcance = (Math.max(RAIO_MINIMO_CASAS, (ficha.size ?? 1) / 2) + PEGA_DE_PERTO_CASAS) * map.grid
+export function encostadaNoCanhao(peca: PecaNoChao, ficha: FichaAoLado, map: MapaDaPega, folgaCasas = 0): boolean {
+  const alcance = (Math.max(RAIO_MINIMO_CASAS, (ficha.size ?? 1) / 2) + PEGA_DE_PERTO_CASAS + folgaCasas) * map.grid
   if (distanciaAoObjeto(peca, ficha) > alcance) return false
   const piso = pisoDe(peca)
   const ateOnde = Math.hypot(peca.width, peca.height) / 2 + alcance
