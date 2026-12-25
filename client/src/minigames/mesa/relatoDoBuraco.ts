@@ -57,7 +57,8 @@ function relatoDoEvento(e: EventoBuraco, quem: (lugar: number) => string): strin
     case 'completou':
       return carta === undefined ? '' : `${nome} pôs ${nomeDaCartaFrancesa(carta)} num jogo${fechou}`
     case 'descartou':
-      return carta === undefined ? '' : `${nome} descartou ${nomeDaCartaFrancesa(carta)}.`
+      // Sem a carta = o lixo fechado já a cobriu.
+      return carta === undefined ? `${nome} descartou.` : `${nome} descartou ${nomeDaCartaFrancesa(carta)}.`
     case 'morto':
       return `${nome} pegou o morto.`
     case 'mortoNoMonte':

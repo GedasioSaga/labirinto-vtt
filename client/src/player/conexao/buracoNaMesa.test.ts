@@ -160,6 +160,58 @@ describe('buraco: a mão, o monte e os mortos não saem do mestre', () => {
     }
   })
 
+  it('com o lixo fechado, a carta de baixo não sai em mensagem nenhuma: nem nos eventos, nem para quem assiste, volta da queda ou chega depois', () => {
+    const { m, paginas, visao, comecar, joga, roboJoga } = abrir()
+    comecar({ ate: 2, lixo: 1 }, 2)
+    paginas.Eva.conexao.assistirMesaDeJogo('mesa-1')
+    m.escoa()
+
+    const donos: readonly (Nome | null)[] = ['Ana', null, 'Bia', null]
+    let debaixo = 0
+    let maos = 0
+    /** Só vale o que está à vista AGORA: os jogos, a de cima do lixo e a mão de quem recebe. */
+    const conferir = (desde: number): void => {
+      const e = agora()
+      const aVista = new Set([...e.jogos.flat(2), ...e.lixo.slice(-1)])
+      debaixo = Math.max(debaixo, e.lixo.length - 1)
+      for (const { outbound } of m.resultados.slice(desde)) {
+        for (const { clientId, msg } of outbound) {
+          const lugar = donos.findIndex((dona) => dona !== null && clientId.startsWith(`c-${dona}-`))
+          const escondidas = cartasNo(JSON.stringify(msg)).filter((c) => !aVista.has(c) && e.maos[lugar]?.includes(c) !== true)
+          expect(escondidas, `foram para ${clientId} (no lixo: ${e.lixo.join(' ')})`).toEqual([])
+        }
+      }
+    }
+
+    // Até a segunda mão ir longe (a sorte decide quando a primeira acaba): nela, nada da primeira vale mais.
+    for (let i = 0, naSegunda = 0; naSegunda < 60; i += 1) {
+      if (i > 6000) throw new Error('a primeira mão não acabou')
+      naSegunda += maos > 0 ? 1 : 0
+      const desde = m.resultados.length
+      const mao = agora().mao
+      if (i === 30) {
+        paginas.Ana.cai()
+        paginas.Ana.volta()
+        expect(visao('Ana')?.minhaMao).toEqual(agora().maos[0])
+      } else if (i === 45) {
+        // A Eva fecha a mesa e volta a assistir no meio: a primeira mensagem dela leva o relato inteiro.
+        paginas.Eva.recarrega()
+        paginas.Eva.conexao.assistirMesaDeJogo('mesa-1')
+        m.escoa()
+        expect(visao('Eva')?.eventos.length).toBeGreaterThan(0)
+      } else if (!joga('Ana') && !joga('Bia') && !roboJoga()) throw new Error('a mesa parou')
+      maos += agora().mao === mao ? 0 : 1
+      conferir(desde)
+    }
+    // A prova só vale se houve carta coberta no lixo e mão nova no caminho.
+    expect(debaixo).toBeGreaterThan(5)
+    expect(maos).toBeGreaterThan(0)
+    // O relato segue dizendo a carta de cima, que todos veem.
+    const e = agora()
+    const deCima = visao('Eva')?.eventos.filter((ev) => ev.tipo === 'descartou' && ev.cartas !== undefined) ?? []
+    expect(deCima.flatMap((ev) => ev.cartas ?? [])).toEqual(e.lixo.slice(-1))
+  })
+
   it('a dois não há quem assuma: quem sai perde, e a tela já tinha a verdade sobre os robôs', () => {
     const { m, paginas, partida, comecar, joga } = abrir()
     comecar({}, 0)
