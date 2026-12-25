@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AGORA_NAO, usarAgoraNaoNoEsc } from '../../agoraNao'
+import { focarOJogo, usarTecladoForaDoJogo } from '../../focarOJogo'
 import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import type { BolhaDoJogador } from '../../../player/estadoDaBolha'
 import type { BolhaPlacar, BolhaStatus } from '../../../net/protocoloDaBolha'
@@ -193,9 +194,7 @@ function TelaDaBolha({ bolha, playerId, acoes, urlDoJogo = urlDoJogoBolhaPara(wi
   useEffect(() => {
     if (comecar === undefined || playerId === undefined) return
     ponteRef.current?.iniciar({ ...comecar, eu: playerId })
-    // O teclado vai para o jogo (Esc pausa lá dentro).
-    if (!demonstracao) quadroRef.current?.focus()
-  }, [comecar, playerId, demonstracao])
+  }, [comecar, playerId])
 
   useEffect(() => {
     ponteRef.current?.pausar(bolha.pausada)
@@ -211,6 +210,12 @@ function TelaDaBolha({ bolha, playerId, acoes, urlDoJogo = urlDoJogoBolhaPara(wi
   const tela =
     bolha.desfecho !== undefined ? 'resultado' : encerrada !== undefined ? 'encerrada' : emJogo ? (estadoDoJogo === 'erro' ? 'parou' : 'jogo') : 'convite'
   usarAgoraNaoNoEsc(tela === 'convite', acoes.fecharBolha)
+  usarTecladoForaDoJogo(quadroRef, tela !== 'jogo')
+  // O teclado vai para o jogo (o Esc pausa lá dentro): ao começar e de novo quando o motor acaba de montar a partida.
+  const comOTeclado = tela === 'jogo' && !demonstracao
+  useEffect(() => {
+    if (comOTeclado) focarOJogo(quadroRef.current)
+  }, [comOTeclado, estadoDoJogo])
 
   return (
     <div className={`lb-bolha lb-bolha--${tela}`} role="dialog" aria-modal="true" aria-label={NOME_DO_JOGO_BOLHA}>
@@ -223,6 +228,8 @@ function TelaDaBolha({ bolha, playerId, acoes, urlDoJogo = urlDoJogoBolhaPara(wi
         title={`${NOME_DO_JOGO_BOLHA}: o jogo`}
         allow="autoplay; fullscreen"
         aria-hidden={tela !== 'jogo'}
+        // Fora da partida, nem o clique nem o Tab entram no motor (o foco que ele pega sozinho: `usarTecladoForaDoJogo`).
+        inert={tela !== 'jogo'}
         tabIndex={tela === 'jogo' ? 0 : -1}
       />
       {tela === 'convite' && (

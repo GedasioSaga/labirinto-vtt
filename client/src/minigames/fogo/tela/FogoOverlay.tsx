@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AGORA_NAO, usarAgoraNaoNoEsc } from '../../agoraNao'
+import { focarOJogo, usarTecladoForaDoJogo } from '../../focarOJogo'
 import { BotaoVerComoE } from '../../demonstracao/VerComoE'
 import type { FogoDoJogador, FogoParaOJogo } from '../../../player/estadoDoFogo'
 import { FOGO_REPASSE_MS, type FogoEntrada, type FogoPlacar, type FogoResumoDoPlacar, type FogoStatus } from '../../../net/protocoloDoFogo'
@@ -226,9 +227,7 @@ function TelaDoFogo({ fogo, playerId, acoes, urlDoJogo = urlDoJogoFogoPara(windo
   useEffect(() => {
     if (comecar === undefined || playerId === undefined) return
     ponteRef.current?.iniciar({ ...comecar, eu: playerId })
-    // O teclado vai para o jogo: WASD e Espaço são dele daqui em diante.
-    if (!demonstracao) quadroRef.current?.focus()
-  }, [comecar, playerId, demonstracao])
+  }, [comecar, playerId])
 
   useEffect(() => ponteRef.current?.pausar(fogo.pausada), [fogo.pausada])
 
@@ -242,6 +241,12 @@ function TelaDoFogo({ fogo, playerId, acoes, urlDoJogo = urlDoJogoFogoPara(windo
   const tela =
     fogo.desfecho !== undefined ? 'resultado' : encerrada !== undefined ? 'encerrada' : emJogo ? (estadoDoJogo === 'erro' ? 'parou' : 'jogo') : 'convite'
   usarAgoraNaoNoEsc(tela === 'convite', acoes.fecharFogo)
+  usarTecladoForaDoJogo(quadroRef, tela !== 'jogo')
+  // O teclado vai para o jogo (WASD, Espaço e Esc são dele daqui em diante): ao começar e de novo quando o motor acaba de montar a partida.
+  const comOTeclado = tela === 'jogo' && !demonstracao
+  useEffect(() => {
+    if (comOTeclado) focarOJogo(quadroRef.current)
+  }, [comOTeclado, estadoDoJogo])
 
   return (
     <div className={`lb-fogo lb-fogo--${tela}`} role="dialog" aria-modal="true" aria-label={NOME_DO_JOGO_FOGO}>
@@ -255,6 +260,8 @@ function TelaDoFogo({ fogo, playerId, acoes, urlDoJogo = urlDoJogoFogoPara(windo
         title={`${NOME_DO_JOGO_FOGO}: o jogo`}
         allow="autoplay; fullscreen; gamepad; pointer-lock"
         aria-hidden={tela !== 'jogo'}
+        // Fora da partida, nem o clique nem o Tab entram no motor (o foco que ele pega sozinho: `usarTecladoForaDoJogo`).
+        inert={tela !== 'jogo'}
         tabIndex={tela === 'jogo' ? 0 : -1}
       />
       {tela === 'convite' && (
