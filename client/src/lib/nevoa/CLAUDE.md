@@ -48,10 +48,14 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `pincelNoChao.ts`: chão, parede e desenho cortados nas células do pincel de revelar; o chão sem o nome do mestre.
 - `fichasParaJogador.ts`: a ficha como o jogador a recebe, as que ele pode pegar e as ondas dos olhos cegos.
 - `passagemPorAchar.ts` (24/12/2026): a passagem que a alavanca abriu (`regras/passagemQueAbre.ts`) e que ela, longe dali, ainda
-  não viu. A memória da planta tem aquela porta como secreta: enquanto a porta não aparece na visão dela, `recorteDoGrupo` se
-  refaz uma vez com a porta secreta e a sala ligada oculta de novo, e a tela dela não muda em nada. Viu a porta uma vez, ou
-  pisou na sala, vale o mapa de agora. Prova: `net/hostSession.alavancaDaPassagem.test.ts`.
+  não viu. Enquanto a porta não aparece na visão dela, `recorteDoGrupo` se refaz com a porta secreta e a sala ligada oculta
+  de novo, e a tela dela não muda em nada. Viu a porta uma vez, ou pisou na sala, vale o mapa de agora. A porta por achar é a
+  que a memória da planta tem como secreta ou, quando a parede é da própria sala secreta (a sala desenhada por último), a que
+  liga uma sala com a marca `secret: false` que ela não conhece: a memória nunca teve essa porta, e as paredes de fora da sala
+  chegavam a quem só passava por ali. Só refaz se a sala está no recorte ou encosta no explorado. Prova:
+  `net/hostSession.alavancaDaPassagem.test.ts` (a porta nas duas paredes; quem está dentro, fora, longe e quem entra depois).
 - `memoriaDaPlanta.ts`: a memória da planta (`emptyPlanMemory`) e como o lembrado volta no recorte.
+- `memoriaDaCasaDividida.ts` (24/12/2026): apaga, uma vez, o explorado da casa que a planta dividiu depois de ele a lembrar inteira (`esquecerACasaInteira`; quem chama é a memória da sessão, na leitura, e a névoa do grupo, na entrega).
 - `pecasParaJogador.ts`: porta, luz, desenho, região, parede, escada e objeto como o jogador os recebe (lista do que vai). A região perde `data`, `tag`, `locked` e o `som` da sala (o som pela porta chega pronto por `net/somPelaPortaNoHost.ts`). A PLANTA DA CASA (Cidade viva, parte 5, P0, 18/12/2026): a região perde o `planta` (tipo, estratégia, cômodos) e a parede também (`wallForPlayer`: o id da sala e a assinatura; a parede de dentro e a porta chegam como qualquer parede); o objeto é lista branca e já não leva o `planta`. Prova: `net/hostSession.marcasDaPlanta.test.ts`.
 - `pinosParaJogador.ts`: o pino como o jogador o recebe, quem pode ler, pista, carta, cabine e trancas da cena.
   - O PINO LIGADO AO PRELÚDIO (24/12/2026): `faseDoPacote.ts` passa cada pino por `pinoComoElaLe` (`regras/reveladoNoPino.ts`) antes de `pinosParaJogador.ts`. Sem o verbete revelado a ela, o pino fica no mapa sem nome, texto nem imagem. O leitor vem de `quemVe.preludio` (`tiposDaVista.ts`); ausente = nada do Prelúdio sai.
@@ -126,7 +130,7 @@ usam. O corpo é o código de antes, sem mudança.
 - `faseDasParedesTetosEVisao.ts`: paredes conhecidas, tetos, vislumbres, pincel, escuridão, visão,
   espiar pela porta e as paredes que saem. Uma fase só porque `inRoomHiddenFromPlayer` (no começo)
   chama `roofHides` (no fim): partir ali poria as duas em escopos diferentes.
-- `faseDosComodos.ts`: o que está à vista agora, cômodos conhecidos e lembrados, conhecido fora do escondido.
+- `faseDosComodos.ts`: o que está à vista agora, cômodos conhecidos e lembrados, conhecido fora do escondido. A casa dividida (`Region.planta`) nunca é cômodo lembrado, com a chave ligada ou não (`regiaoSaiInteira`, `lib/roomOps.ts`): ela é uma sala só, e inteira levava o quarto trancado. Prova: `net/hostSession.comodoDaPlanta.test.ts`.
   - O conhecido que vai para a água e os traços de pincel é um `Conhecido` (`lib/conhecidoPorCaixa.ts`, 0.6.39): leva a
     recusa por caixa (`talvezNaCaixa`), e o pedaço longe de tudo sai sem pergunta ponto a ponto. **Fonte nova de
     conhecido em `conhecidoForaDoEscondido` entra também em `talvezNaCaixa`**, senão o jogador perde água e traço que vê.

@@ -123,3 +123,81 @@ it('toda automação que abre a passagem a revela, com a sala ligada; destrancar
   }
   for (const valor of ['fechar', 'trancar', 'destrancar'] as const) expect(portaDe(pelaLista(valor, castelo()))?.secret, valor).toBe(true) // literal: os três verbos que não abrem
 })
+
+/**
+ * A SALA SECRETA DESENHADA POR ÚLTIMO: a porta mora na parede DELA, e não na do salão. Para quem está no salão ali é a
+ * parede de sempre (a do salão, ou a da cripta com a cara da do salão); a memória dela nunca teve porta nenhuma.
+ */
+function casteloDeCriptaPorUltimo(comAParedeDoSalao: boolean): MapData {
+  const base = castelo()
+  const cripta = { regionId: 'r-cripta' }
+  return {
+    ...base,
+    walls: [
+      ...base.walls.filter((w) => w.x1 !== 500 || w.x2 !== 500),
+      ...(comAParedeDoSalao ? [parede('s-leste', 500, 100, 500, 500, { regionId: 'r-salao' })] : []),
+      parede('c-o1', 500, 500, 500, 300, cripta),
+      parede(PASSAGEM, 500, 300, 500, 250, { ...cripta, door: { open: false, locked: false, kind: 'normal', secret: true } }),
+      parede('c-o2', 500, 250, 500, 100, cripta),
+    ],
+    tokens: [ficha('gabi', 440, 275), ficha('nina', 150, 400), ficha('rui', 900, 620), ficha('iva', 650, 420), ficha('leo', 150, 620)],
+  }
+}
+
+it.each([['com a parede do salão', true], ['sem a parede do salão', false]] satisfies [string, boolean][])(
+  'a porta na parede da sala secreta, %s: de longe nada muda; quem está dentro, quem volta e quem entra depois só a têm ao ver',
+  (_nome, comAParedeDoSalao) => {
+    let agora = 0
+    let n = 0
+    let map = casteloDeCriptaPorUltimo(comAParedeDoSalao)
+    const s = createHostSession({ code: 'AB12CD', visionRadius: 900, now: () => agora, randomId: () => `id-${(n += 1)}` })
+    const recebido = new Map<string, Extract<HostMessage, { type: 'snapshot' }>>()
+    const entra = (id: string): void => {
+      const entrou = s.handleMessage(id, { type: 'join', code: 'AB12CD', name: id }, map).outbound[0]?.msg
+      if (entrou?.type !== 'welcome') throw new Error('esperava welcome')
+      s.assignToken(entrou.playerId, id)
+    }
+    const mandarATela = (): string[] => {
+      const telas = s.broadcast(map).outbound.flatMap(({ clientId, msg }) => (msg.type === 'snapshot' ? [{ clientId, msg }] : []))
+      for (const { clientId, msg } of telas) recebido.set(clientId, msg)
+      return telas.map((t) => t.clientId).sort()
+    }
+    const levar = (id: string, x: number, y: number) => (map = { ...map, tokens: map.tokens.map((t) => (t.id === id ? { ...t, x, y } : t)) })
+    const texto = (id: string) => JSON.stringify(recebido.get(id))
+    /** O lado leste do salão, como a tela dela o recebeu: cada pedaço de parede em x = 500. */
+    const ladoLeste = (id: string) => (recebido.get(id)?.map.walls ?? []).filter((w) => w.x1 === 500 && w.x2 === 500)
+    const nadaDaCripta = (id: string): void => {
+      for (const segredo of [PASSAGEM, 'Cripta', 'r-cripta', '"c-n"', '"c-l"', '"c-s"', 'portaLigada']) expect(texto(id), `${id}: ${segredo}`).not.toContain(segredo)
+      expect(ladoLeste(id).every((w) => w.door === null), id).toBe(true)
+    }
+
+    for (const id of ['gabi', 'nina', 'rui', 'iva']) entra(id)
+    mandarATela()
+    levar('nina', 150, 620)
+    mandarATela()
+    const antes = new Map(['nina', 'rui'].map((id) => [id, texto(id)]))
+    for (const id of ['gabi', 'nina', 'rui']) nadaDaCripta(id)
+    expect(ladoLeste('nina').length).toBeGreaterThan(0)
+
+    agora += DOOR_TOGGLE_MIN_INTERVAL_MS
+    const troca = s.handleMessage('gabi', { type: 'pin.lever', pinId: 'alav' }, map).applyDoor
+    if (troca === undefined) throw new Error('a alavanca não mexeu na porta')
+    map = comPortaDoJogador(map, troca.wallId, troca.open)
+
+    // Só quem vê a porta recebe tela nova: a de fora e a que já tinha visto a parede seguem com o que tinham.
+    expect(mandarATela()).toEqual(['gabi', 'iva'])
+    for (const id of ['gabi', 'iva']) expect(ladoLeste(id).find((w) => w.id === PASSAGEM)?.door, id).toMatchObject({ open: true })
+    for (const [id, tela] of antes) expect(texto(id), id).toBe(tela)
+
+    // Quem entra depois, no mesmo lugar da Nina, também não ouve falar da passagem.
+    entra('leo')
+    mandarATela()
+    nadaDaCripta('leo')
+    nadaDaCripta('nina')
+
+    // A tela inteira pedida de novo (a volta de uma queda) sai igual, e a passagem aparece quando ela volta a ver a porta.
+    levar('nina', 400, 400)
+    mandarATela()
+    expect(ladoLeste('nina').find((w) => w.id === PASSAGEM)?.door).toMatchObject({ open: true })
+  },
+)

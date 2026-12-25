@@ -58,7 +58,7 @@ import { companionsByToken } from './nevoa/fichasParaJogador'
 export { type ClaimableToken, claimableTokensForPlayer } from './nevoa/fichasParaJogador'
 import { byId, keepSent } from './nevoa/memoriaDaPlanta'
 import { comOVaoQueSaiu, paredesQueSairam } from './nevoa/paredesDaPortaSecreta'
-import { comPassagensPorAchar, passagensPorAchar } from './nevoa/passagemPorAchar'
+import { comPassagensPorAchar, passagensPorAchar, type OQueElaConhece } from './nevoa/passagemPorAchar'
 export { emptyPlanMemory } from './nevoa/memoriaDaPlanta'
 export { comOVaoQueSaiu, paredesQueSairam } from './nevoa/paredesDaPortaSecreta'
 export { comCabineParaJogador, marcarTrancasParaJogador, pinCardForPlayer, pinClueForPlayer, type PlayerClueContent, roomClueForPlayer, type TrancasDaCena } from './nevoa/pinosParaJogador'
@@ -564,11 +564,12 @@ function recorteDoGrupo(
   // Só a visão de AGORA: pino que saiu por explorado, lembrado ou por cômodo
   // lembrado leva a barra lembrada, nunca a viva (`marcarTrancasParaJogador`).
   const visiblePinIds = recorte.pins.filter((p) => isVisible(pinPoint(p))).map((p) => p.id)
-  // A PASSAGEM QUE A ALAVANCA ABRIU (24/12/2026): de longe, ela segue com a parede que lembra, até ver a porta. Só quem
-  // já explorou aquele trecho e não voltou lá paga o segundo recorte; nele a porta é secreta, então não há terceiro.
-  const porAchar = passagensPorAchar(mapaDaCena, lembrancaDaPlanta, seenDoors, visibleDoorIds)
+  // A PASSAGEM QUE A ALAVANCA ABRIU (24/12/2026): de longe, ela segue com a parede que conhece, até ver a porta. Só quem
+  // tem aquela sala no recorte ou no que explorou paga o segundo recorte; nele a porta e a sala já são secretas.
+  const conheceDaPassagem: OQueElaConhece = { lembranca: lembrancaDaPlanta, portasVistas: seenDoors, aVistaAgora: visibleDoorIds, quemOlha: viewers, piso: pisoDoGrupo(mapaDaCena, viewers, loans), explorado: explored, recorte }
+  const porAchar = passagensPorAchar(mapaDaCena, conheceDaPassagem)
   if (porAchar.length > 0) {
-    return recorteDoGrupo(comPassagensPorAchar(mapaDaCena, porAchar, lembrancaDaPlanta, viewers), viewers, explored, seenDoors, watchTargets, only, ceuDoMundi, deCima, fichasDeJogador)
+    return recorteDoGrupo(comPassagensPorAchar(mapaDaCena, porAchar, conheceDaPassagem), viewers, explored, seenDoors, watchTargets, only, ceuDoMundi, deCima, fichasDeJogador)
   }
   return {
     // LISTA BRANCA (análise 18/11, 2.2): só as chaves que `CHAVES_DO_RECORTE` deixa sair.
