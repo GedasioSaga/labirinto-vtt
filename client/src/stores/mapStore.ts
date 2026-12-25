@@ -3,6 +3,7 @@ import { subscribeWithSelector } from 'zustand/middleware'
 import type { MapData } from '../types/map'
 import { sincronizarParedesDosDesenhos } from '../lib/paredesPresas'
 import { comLagosPresosAsSalas } from '../lib/agua/enchente'
+import { comOsFiosNosPostes } from '../lib/mobilia/fiosComOsPostes'
 import * as mapFactory from '../lib/mapFactory'
 import { MATERIAL_PADRAO } from '../texturas/paredes/catalogo'
 import { type CorteNaParede } from '../lib/abrirVao'
@@ -243,7 +244,8 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     // As paredes presas já saem certas AQUI (o `set` refaria igual): o mapa
     // guardado na edição contínua é o mesmo que vira estado.
     // SALA POR CIMA DA TEXTURA (`salasPorCimaDasTexturas`): a sala nova num piso com textura ganha o passo dela, no mesmo desfazer.
-    const nextMap = comLagosPresosAsSalas(prevMap, sincronizarParedesDosDesenhos(prevMap, salasPorCimaDasTexturas(prevMap, nascemNoPiso(prevMap, updater(prevMap), pisoDoQueNasce ?? get().pisoAtivo))))
+    // O FIO ESTICADO segue o poste (`comOsFiosNosPostes`).
+    const nextMap = comOsFiosNosPostes(prevMap, comLagosPresosAsSalas(prevMap, sincronizarParedesDosDesenhos(prevMap, salasPorCimaDasTexturas(prevMap, nascemNoPiso(prevMap, updater(prevMap), pisoDoQueNasce ?? get().pisoAtivo)))))
     const continuesTyping = typingKey !== undefined && typingEdit !== null && typingEdit.key === typingKey && typingEdit.map === prevMap
     typingEdit = typingKey === undefined ? null : { key: typingKey, map: nextMap }
     if (continuesTyping) {
@@ -453,7 +455,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoVisualDasFichas(ctx),
     ...criarFatiaDasAreasPresas(ctx),
     commitDragHistory: (before) => set((state) =>
-      changedOnlyByPlayer(state.map, before) ? {} : { past: pushPast(state.past, withLaterPlayerChanges(before)), future: [] },
+      changedOnlyByPlayer(state.map, before) ? {} : { map: comOsFiosNosPostes(before, state.map), past: pushPast(state.past, withLaterPlayerChanges(before)), future: [] },
     ),
     applyPlayerChange: (transform) => {
       const prevMap = get().map

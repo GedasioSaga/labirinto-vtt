@@ -232,4 +232,31 @@ describe('Fio esticado e os postes', () => {
     const pontas = (fio?.tracado ?? []).map((q) => [fio.x + (q.x - 0.5) * fio.width, fio.y + (q.y - 0.5) * fio.height])
     expect(pontas).toEqual([perto(400, 400), perto(706.5, 400)])
   })
+
+  it('o poste arrastado ou empurrado leva a ponta do fio, num Ctrl+Z só; a ponta solta e o fio travado ficam', () => {
+    const ponta = (id: string, i: number) => {
+      const fio = useMapStore.getState().map.props.find((p) => p.id === id)
+      const q = fio?.tracado?.[i]
+      return fio === undefined || q === undefined ? null : [fio.x + (q.x - 0.5) * fio.width, fio.y + (q.y - 0.5) * fio.height]
+    }
+    useMapStore.setState({ map: { ...useMapStore.getState().map, props: [criarMovel('posteDeFio', { x: 400, y: 400 }, GRADE, 'a')] }, pisoAtivo: 0 })
+    porObjetoTracado('fioEsticado', [{ x: 400, y: 400 }, { x: 700, y: 400 }], () => 'solto')
+    porObjetoTracado('fioEsticado', [{ x: 400, y: 400 }, { x: 400, y: 700 }], () => 'travado')
+    useMapStore.getState().updateProp('travado', { locked: true })
+    const loja = useMapStore.getState
+    const antes = loja().map
+    expect([ponta('solto', 0), ponta('solto', 1), ponta('travado', 0)]).toEqual([perto(406.5, 400), perto(700, 400), perto(406.5, 400)])
+
+    loja().movePropLive('a', 420, 500)
+    loja().movePropLive('a', 450, 600)
+    loja().commitDragHistory(antes)
+    expect([ponta('solto', 0), ponta('solto', 1), ponta('travado', 0)]).toEqual([perto(456.5, 600), perto(700, 400), perto(406.5, 400)])
+    loja().setSelection([{ kind: 'prop', id: 'a' }])
+    loja().moveSelectionBy(-50, 0)
+    expect(ponta('solto', 0)).toEqual(perto(406.5, 600))
+
+    loja().undo()
+    loja().undo()
+    expect(loja().map.props).toEqual(antes.props)
+  })
 })
