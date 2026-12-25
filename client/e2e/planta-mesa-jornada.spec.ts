@@ -29,6 +29,8 @@ const PORTA = 9 * G
 const BIA = 'Bia'
 const LARA = 'Lara'
 const ESPERA = 15_000
+/** As plantas na tela: 1 a 2 s com a máquina livre; no servidor de desenvolvimento, com ela cheia, passou de 15 s (24/12/2026). */
+const ESPERA_DAS_PLANTAS = 60_000
 
 function mapa(): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 28, 19, G)
@@ -146,7 +148,7 @@ test.afterEach(async () => {
 })
 
 test('Casa dividida com a mesa aberta: mexer, fechar a ficha, puxar o canto, trocar de planta com a pergunta e desfazer', async ({ page, browser, baseURL }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(420_000)
   page.setDefaultTimeout(20_000)
   page.setDefaultNavigationTimeout(180_000)
   // Em 1280x800 a casa fica atrás do painel da mesa aberta, e a mão não alcança a parede.
@@ -190,12 +192,12 @@ test('Casa dividida com a mesa aberta: mexer, fechar a ficha, puxar o canto, tro
   await expect(tipos.getByRole('radio', { name: 'Casa de família', exact: true })).toHaveAttribute('aria-checked', 'true')
   await tipos.getByRole('radio', { name: 'Casa do mercador', exact: true }).click()
   // O mercador é o tipo que mais demora a desenhar: de 1 a 2 segundos com a máquina livre.
-  await expect(plantas.getByRole('radio', { name: 'Planta 1', exact: true })).toBeVisible({ timeout: ESPERA })
+  await expect(plantas.getByRole('radio', { name: 'Planta 1', exact: true })).toBeVisible({ timeout: ESPERA_DAS_PLANTAS })
   await tipos.getByRole('radio', { name: 'Casa de família', exact: true }).click()
   // Enquanto as da família não chegam, os cartões na tela são os do mercador.
-  await expect(plantas).toHaveAttribute('aria-busy', 'false', { timeout: ESPERA })
+  await expect(plantas).toHaveAttribute('aria-busy', 'false', { timeout: ESPERA_DAS_PLANTAS })
   await plantas.getByRole('radio', { name: 'Planta 1', exact: true }).click()
-  await expect(page.getByRole('status').filter({ hasText: /Pronto: Casa de família · Planta 1/ })).toBeVisible({ timeout: ESPERA })
+  await expect(page.getByRole('status').filter({ hasText: /Pronto: Casa de família · Planta 1/ })).toBeVisible({ timeout: ESPERA_DAS_PLANTAS })
   const posta = await lerCasa(page)
   expect(posta.paredes.length).toBeGreaterThan(0)
   expect(posta.portoes, 'a planta 1 desta casa tem quintal com portão').toBe(1)

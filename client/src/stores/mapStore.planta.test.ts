@@ -25,6 +25,8 @@ import type { PinceladaDeTextura, MapData, Wall } from '../types/map'
 
 const s = () => useMapStore.getState()
 const NOME = 'Casa de prova'
+/** O teste que reabre a ficha gera três conjuntos de plantas: menos de 1 s com a máquina livre, 12 s com ela cheia (24/12/2026). */
+const ESPERA_MS = 60_000
 const W = 18
 const H = 12
 const PORTA: PortaDaRua = { aresta: 2, casa: 8 }
@@ -258,7 +260,7 @@ describe('planta da casa na store', () => {
     expect(abrirAFicha().achada).toBeNull()
     s().loadMap({ ...s().map, regions: s().map.regions.map(({ planta: _planta, ...r }) => r) })
     expect(reconhecerAPlanta(s().map, SALA, casa.grade, { plantas, escolha })).toBeNull()
-  })
+  }, ESPERA_MS)
 
   it('o portão do quintal nasce com a planta, sai e volta num passo só, e o Tirar devolve o muro do mestre como era', () => {
     const muro = s().map.walls
