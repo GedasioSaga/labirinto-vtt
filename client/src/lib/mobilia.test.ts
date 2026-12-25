@@ -221,7 +221,9 @@ describe('cerca — mourões redondos ligados por um fio', () => {
     expect(ehMovelVazado('sebe')).toBe(true)
     // O muro de fogo (15/11/2026) também: a caixa dele é a do traço inteiro, e o muro é só a faixa em volta da linha.
     expect(ehMovelVazado('muroDeFogo')).toBe(true)
-    for (const tipo of TIPOS_MOBILIA.filter((t) => t !== 'cerca' && t !== 'sebe' && t !== 'muroDeFogo')) expect(ehMovelVazado(tipo)).toBe(false)
+    // Os fios da Marinha (25/12/2026) também: a caixa é a do traço, e o fio é só a linha.
+    const vazados = ['cerca', 'sebe', 'muroDeFogo', 'fioEsticado', 'fioNoChao']
+    for (const tipo of TIPOS_MOBILIA) expect(ehMovelVazado(tipo), tipo).toBe(vazados.includes(tipo))
     expect(ehMovelVazado(undefined)).toBe(false)
   })
 
