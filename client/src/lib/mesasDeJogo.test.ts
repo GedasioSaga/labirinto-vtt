@@ -14,8 +14,8 @@ describe('ehMesaDeJogo', () => {
     // A mesa de alquimia (23/12/2026) é a exceção: bancada de trabalho, com o jogo dela.
     const pelaRegra = TIPOS_MOBILIA.filter((tipo) => (tipo.startsWith('mesa') || tipo.startsWith('mesinha')) && tipo !== 'mesaDeAlquimia')
     expect([...TIPOS_DE_MESA_DE_JOGO].sort()).toEqual([...pelaRegra].sort())
-    // 20 desde a mesaDeCalibragem (15/12, 1793dc3a3); 25 com os móveis de imagem de 20/12/2026; 26 com a mesaVelha de 22/12.
-    expect(TIPOS_DE_MESA_DE_JOGO.size).toBe(26)
+    // 20 desde a mesaDeCalibragem (15/12, 1793dc3a3); 25 com os móveis de imagem de 20/12/2026; 26 com a mesaVelha de 22/12; 27 com a mesa de comunicações da Marinha (25/12).
+    expect(TIPOS_DE_MESA_DE_JOGO.size).toBe(27)
     expect(ehMesaDeJogo({ mobilia: 'mesaDeAlquimia' })).toBe(false)
   })
 
