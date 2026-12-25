@@ -1,5 +1,6 @@
 import { guardarMidia } from '../lib/midiaNoDisco'
 import type { ItemDoCatalogo } from '../lib/itens/modelo'
+import type { FormaDoFrasco } from '../regras/alquimia/bancadaLivre'
 import { INGREDIENTES, RECEITAS } from '../regras/alquimia/tabela'
 import type { NomeDoIcone } from '../minigames/alquimia/icones'
 
@@ -11,36 +12,56 @@ const DESENHO_DO_ITEM: ReadonlyMap<string, string> = new Map([...INGREDIENTES.ma
 
 const semDesenho = (item: ItemDoCatalogo): boolean => item.imagem === null && DESENHO_DO_ITEM.has(item.id)
 
-/** O desenho de cada item de fábrica já pedido nesta sessão: uma vez só, e quem pede no meio espera o mesmo. */
+/** Cada desenho já pedido nesta sessão: uma vez só, e quem pede no meio espera o mesmo. */
 const desenhos = new Map<string, Promise<string | null>>()
 
-async function desenhar(id: string): Promise<string | null> {
-  const nome = DESENHO_DO_ITEM.get(id)
+async function desenhar(nome: string, cor: string | undefined): Promise<string | null> {
   const [{ ehIconeDaAlquimia, LADO_DO_DESENHO, svgDoIcone }, { pngDoSvg }] = await Promise.all([import('../minigames/alquimia/icones'), import('../puzzles/arte/rasterizar')])
   // O navegador só decodifica no tamanho certo o SVG que diz a largura e a altura.
-  const comTamanho = (icone: NomeDoIcone): string => svgDoIcone(icone).replace('<svg ', `<svg width="${LADO_DO_DESENHO}" height="${LADO_DO_DESENHO}" `)
-  return nome !== undefined && ehIconeDaAlquimia(nome) ? await guardarMidia(await pngDoSvg(comTamanho(nome), LADO_DO_PNG)) : null
+  const comTamanho = (icone: NomeDoIcone): string => svgDoIcone(icone, cor).replace('<svg ', `<svg width="${LADO_DO_DESENHO}" height="${LADO_DO_DESENHO}" `)
+  return ehIconeDaAlquimia(nome) ? await guardarMidia(await pngDoSvg(comTamanho(nome), LADO_DO_PNG)) : null
 }
 
-function desenhoDe(id: string): Promise<string | null> {
-  const pedido = desenhos.get(id)
+function desenhoDe(nome: string, cor?: string): Promise<string | null> {
+  const chave = `${nome}|${cor ?? ''}`
+  const pedido = desenhos.get(chave)
   if (pedido !== undefined) return pedido
   // Sem o desenho o item mostra as iniciais, e a próxima abertura tenta de novo.
-  const novo = desenhar(id).catch(() => {
-    desenhos.delete(id)
+  const novo = desenhar(nome, cor).catch(() => {
+    desenhos.delete(chave)
     return null
   })
-  desenhos.set(id, novo)
+  desenhos.set(chave, novo)
   return novo
 }
+
+/** Os desenhos que já ficaram prontos, para quem não pode esperar (a sessão é síncrona). */
+const prontos = new Map<string, string>()
+
+/**
+ * A imagem do frasco da mistura livre, se já está pronta; senão, começa a desenhar e devolve `null`. `cor` nula = a natural da forma.
+ * São poucas cores: a conta da cor anda em degraus (`regras/alquimia/livre/misturar.ts`).
+ */
+export function desenhoProntoDoFrasco(forma: FormaDoFrasco, cor: string | null): string | null {
+  const chave = `${forma}|${cor ?? ''}`
+  const pronto = prontos.get(chave)
+  if (pronto !== undefined) return pronto
+  void desenhoDe(forma, cor ?? undefined).then((imagem) => {
+    if (imagem !== null) prontos.set(chave, imagem)
+  })
+  return null
+}
+
+/** A imagem de toda receita em pergaminho. */
+export const desenhoDoPergaminho = (): Promise<string | null> => desenhoDe('Pergaminho')
 
 /** O item que ainda espera o desenho dele: posto agora no baú, levaria as iniciais para sempre (o baú guarda uma cópia). */
 export const esperaODesenho = semDesenho
 
 /** O item com o desenho dele, quando ficar pronto; sem canvas ou sem disco, o mesmo item. */
 export async function itemComODesenho(item: ItemDoCatalogo): Promise<ItemDoCatalogo> {
-  if (!semDesenho(item)) return item
-  const imagem = await desenhoDe(item.id)
+  const nome = semDesenho(item) ? DESENHO_DO_ITEM.get(item.id) : undefined
+  const imagem = nome === undefined ? null : await desenhoDe(nome)
   return imagem === null ? item : { ...item, imagem }
 }
 
@@ -51,11 +72,10 @@ export async function itemComODesenho(item: ItemDoCatalogo): Promise<ItemDoCatal
  * disco, o item segue usável com as iniciais.
  */
 export async function porDesenhosDaAlquimia(ler: () => { itens: ItemDoCatalogo[] }, por: (itens: ItemDoCatalogo[]) => void): Promise<void> {
-  if (!ler().itens.some(semDesenho)) return
   const imagens = new Map<string, string>()
-  for (const { id } of ler().itens.filter(semDesenho)) {
-    const imagem = await desenhoDe(id)
-    if (imagem !== null) imagens.set(id, imagem)
+  for (const item of ler().itens.filter(semDesenho)) {
+    const { imagem } = await itemComODesenho(item)
+    if (imagem !== null) imagens.set(item.id, imagem)
   }
   if (imagens.size === 0) return
   // A lista pode ter mudado enquanto os desenhos saíam: só o que segue sem imagem ganha a dele.

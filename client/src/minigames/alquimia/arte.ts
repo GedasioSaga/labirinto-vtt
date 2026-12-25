@@ -13,7 +13,7 @@ import { limitar, type Etapa } from './sim'
  */
 
 export { mostra } from './arte/mao'
-export { fundo, PIRES, PIRES_Y, PRATOS, SAIDA } from './arte/fundos'
+export { fundo, LUGARES, type LugaresDaBancada } from './arte/fundos'
 export { comeca, limpar, reage } from './arte/particulas'
 export { corDaMistura, corPura, H, W } from './arte/pincel'
 
@@ -37,9 +37,9 @@ function cenaDa(c: Pincel, etapa: Etapa, ids: readonly string[], calmo: boolean)
 }
 
 /** Um quadro da bancada vazia (`cena` nula) ou da etapa de agora. */
-export function desenhar(c: Pincel, cena: { etapa: Etapa; ids: readonly string[] } | null, { calmo, dt, escala }: { calmo: boolean; dt: number; escala: number }): void {
+export function desenhar(c: Pincel, cena: { etapa: Etapa; ids: readonly string[] } | null, { bancada, calmo, dt, escala }: { bancada: 'receitas' | 'livre'; calmo: boolean; dt: number; escala: number }): void {
   if (cena === null) {
-    c.drawImage(fundo('bancada', escala), 0, 0, W, H)
+    c.drawImage(fundo(bancada, escala), 0, 0, W, H)
     return
   }
   const { etapa, ids } = cena

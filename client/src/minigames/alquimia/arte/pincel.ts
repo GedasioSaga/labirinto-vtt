@@ -1,3 +1,4 @@
+import { corDosIngredientes } from '../../../regras/alquimia/cor'
 import { INGREDIENTES, ingredienteDe, type IngredienteDaAlquimia } from '../../../regras/alquimia/tabela'
 import { limitar } from '../sim'
 
@@ -43,11 +44,7 @@ export function linear(c: Pincel, x0: number, y0: number, x1: number, y1: number
 }
 
 /** A mistura dos ingredientes que pintam; o que dilui só clareia. */
-export function corDaMistura(ids: readonly string[]): string {
-  const cores = ids.map(plantaDe).filter((planta) => planta.dilui !== true).map((planta) => planta.cor)
-  const mistura = cores.reduce((a, b, i) => (i === 0 ? b : mix(a, b, 1 / (i + 1))), cores[0] ?? corDe(ids[0]))
-  return cores.length < ids.length ? mix(mistura, '#a7c2c6', 0.12) : mistura
-}
+export const corDaMistura = corDosIngredientes
 
 const SUJO = '#5d5138'
 

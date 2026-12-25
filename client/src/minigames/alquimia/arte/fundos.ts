@@ -1,3 +1,4 @@
+import { INGREDIENTES_MAX } from '../../../regras/alquimia/bancadaLivre'
 import { RECEITAS, type GestoDoPreparo } from '../../../regras/alquimia/tabela'
 import { BICOS, PILAO, sorteador, TIGELA, type Sorteador } from '../sim'
 import { mix, alfa, claro, escuro, roda, elipse, radial, linear, type Pincel, W, H, TAU, contexto } from './pincel'
@@ -6,8 +7,11 @@ import { mix, alfa, claro, escuro, roda, elipse, radial, linear, type Pincel, W,
 
 const guardados = new Map<string, HTMLCanvasElement>()
 
+/** A bancada de cada modo da mesa, ou a mesa de um gesto. */
+export type NomeDoFundo = 'receitas' | 'livre' | GestoDoPreparo
+
 /** O fundo da bancada ou de um gesto, já na escala da tela. */
-export function fundo(nome: 'bancada' | GestoDoPreparo, escala: number): HTMLCanvasElement {
+export function fundo(nome: NomeDoFundo, escala: number): HTMLCanvasElement {
   const chave = `${nome}@${escala}`
   const pronto = guardados.get(chave)
   if (pronto !== undefined) return pronto
@@ -90,13 +94,25 @@ function pires(c: Pincel, x: number, y: number): void {
   c.stroke()
 }
 
-// A bancada se lê como conta: um prato por ingrediente e, no fim, o descanso do frasco. O número de pratos vem da tabela.
-export const PRATOS = Math.max(2, ...RECEITAS.map((receita) => receita.ingredientes.length))
+/** Onde ficam os pratos e o descanso do frasco, nos pontos do palco. */
+export interface LugaresDaBancada {
+  pires: readonly number[]
+  saida: number
+  y: number
+}
 
-const PASSO_DO_PRATO = Math.min(206, 560 / PRATOS)
-export const PIRES_Y = 318
-export const SAIDA = 604 + ((PRATOS - 1) * PASSO_DO_PRATO) / 2
-export const PIRES: readonly number[] = Array.from({ length: PRATOS }, (_, i) => SAIDA - 256 - (PRATOS - 1 - i) * PASSO_DO_PRATO)
+/** A bancada se lê como conta: um prato por ingrediente e, no fim, o descanso do frasco. */
+function lugaresPara(pratos: number, y: number): LugaresDaBancada {
+  const passo = Math.min(206, 560 / pratos)
+  const saida = 604 + ((pratos - 1) * passo) / 2
+  return { pires: Array.from({ length: pratos }, (_, i) => saida - 256 - (pratos - 1 - i) * passo), saida, y }
+}
+
+/** A mesa de receitas tem os pratos da maior receita. A Livre tem três, mais no alto: embaixo de cada um vão os três gestos. */
+export const LUGARES: Readonly<Record<'receitas' | 'livre', LugaresDaBancada>> = {
+  receitas: lugaresPara(Math.max(2, ...RECEITAS.map((receita) => receita.ingredientes.length)), 318),
+  livre: lugaresPara(INGREDIENTES_MAX, 258),
+}
 
 function descanso(c: Pincel, x: number, y: number): void {
   c.fillStyle = 'rgba(8,4,2,.42)'
@@ -174,18 +190,20 @@ function parede(c: Pincel): void {
 
 const cobre = (c: Pincel, x0: number, x1: number): CanvasGradient => linear(c, x0, 0, x1, 0, '#4d2717', '#a4603a', '#d99a68', '#a05c37', '#5e3120')
 
-const FUNDOS: Readonly<Record<'bancada' | GestoDoPreparo, (c: Pincel) => void>> = {
-  bancada(c: Pincel) {
-    tabuas(c, 0, H, 4, 11, '#4c3423')
-    anelDeCopo(c, 150, 470, 40)
-    anelDeCopo(c, 716, 486, 33)
-    luzDeVela(c, 200, 60)
-    for (const x of PIRES) pires(c, x, PIRES_Y)
-    PIRES.forEach((x, i) => { if (i > 0)
-      giz(c, (x + PIRES[i - 1]) / 2, PIRES_Y, false); })
-    giz(c, (PIRES[PIRES.length - 1] + 68 + SAIDA - 76) / 2, PIRES_Y, true)
-    descanso(c, SAIDA, PIRES_Y)
-  },
+function bancada(c: Pincel, { pires: pratos, saida, y }: LugaresDaBancada): void {
+  tabuas(c, 0, H, 4, 11, '#4c3423')
+  anelDeCopo(c, 150, 470, 40)
+  anelDeCopo(c, 716, 486, 33)
+  luzDeVela(c, 200, 60)
+  for (const x of pratos) pires(c, x, y)
+  pratos.slice(1).forEach((x, i) => giz(c, (x + pratos[i]) / 2, y, false))
+  giz(c, (pratos[pratos.length - 1] + 68 + saida - 76) / 2, y, true)
+  descanso(c, saida, y)
+}
+
+const FUNDOS: Readonly<Record<NomeDoFundo, (c: Pincel) => void>> = {
+  receitas: (c) => bancada(c, LUGARES.receitas),
+  livre: (c) => bancada(c, LUGARES.livre),
   moer(c: Pincel) {
     const { x, y, raio } = PILAO, rng = sorteador(5)
     tabuas(c, 0, H, 4, 23, '#483121')

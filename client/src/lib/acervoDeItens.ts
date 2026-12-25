@@ -60,8 +60,11 @@ const ARQUIVO_ANTES_DO_REPARO_DOS_ALVOS = 'itens.json.antes-do-reparo-dos-alvos'
  *   esta abre só para leitura: o app de antes apagaria ao regravar o que não conhece (R2 do plano).
  * 7 (23/12/2026): a alquimia entrou (docs/design/alquimia/ENCAIXE.md); o índice de antes ganha a categoria, a pasta e os itens de
  *   fábrica uma vez (`comAAlquimia`, em `./itens/alquimiaNoAcervo`). O que o mestre apagar depois não volta.
+ * 8 (25/12/2026): as doze plantas que faltavam (docs/design/alquimia/DESENHO.md); o índice de antes as ganha uma vez, na mesma pasta.
  */
-const VERSAO_DO_INDICE = 7
+const VERSAO_DO_INDICE = 8
+/** A versão que trouxe as quinze plantas da mistura livre. */
+const VERSAO_DAS_QUINZE_PLANTAS = 8
 /** A versão que trouxe os ingredientes e as poções da alquimia. */
 const VERSAO_DA_ALQUIMIA = 7
 /** A versão do sistema de itens refeito: o índice de antes dela é guardado ao lado antes da 1ª gravação. */
@@ -384,7 +387,7 @@ async function lerIndice(): Promise<AcervoDeItensLido> {
   // A peça de puzzle entra aqui, na leitura do disco, e não em `acervoDoTexto`: aquela segue devolvendo o índice com as migrações das versões 2 e 3 só.
   if (indice !== null) {
     const comPuzzle = indice.versao < VERSAO_DA_PECA_DE_PUZZLE ? comAPecaDePuzzle(indice.acervo) : indice.acervo
-    const acervo = indice.versao < VERSAO_DA_ALQUIMIA ? comAAlquimia(comPuzzle, CATEGORIAS_MAX) : comPuzzle
+    const acervo = indice.versao < VERSAO_DAS_QUINZE_PLANTAS ? comAAlquimia(comPuzzle, CATEGORIAS_MAX, indice.versao >= VERSAO_DA_ALQUIMIA) : comPuzzle
     // Sistema de itens refeito (E1): a conversão na leitura, idempotente; o arquivo só muda quando o app grava de novo.
     return { acervo: { ...acervo, itens: converterItensDoAcervo(acervo.itens) }, aviso: null, lido: true }
   }

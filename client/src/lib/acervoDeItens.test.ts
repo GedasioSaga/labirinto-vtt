@@ -138,9 +138,20 @@ describe('disco', () => {
   it('sem arquivo ainda: só os itens da alquimia, na pasta deles, lido (pode gravar)', async () => {
     const { acervo, aviso, lido } = await lerAcervoDeItens()
     expect([aviso, lido]).toEqual([null, true])
-    expect(acervo.itens.map((item) => item.id)).toEqual(['alq_raiz_purifica', 'alq_lirio_amarelo', 'alq_flor_vitalis', 'alq_agua', 'alq_antidoto', 'alq_formula_de_recuperacao'])
+    expect(acervo.itens.map((item) => item.id)).toEqual(expect.arrayContaining(['alq_raiz_purifica', 'alq_agua', 'alq_liana_da_neblina', 'alq_flor_branca', 'alq_antidoto', 'alq_formula_de_recuperacao']))
+    expect(acervo.itens).toHaveLength(18)
     expect(new Set(acervo.itens.map((item) => item.pasta))).toEqual(new Set(['pasta_alquimia']))
     expect([acervo.categorias, acervo.pastas]).toEqual([[...CATEGORIAS_PADRAO, 'Alquimia'], [{ id: 'pasta_alquimia', nome: 'Alquimia' }]])
+  })
+
+  it('o Acervo da versão 7 ganha as doze plantas novas uma vez, e o que o mestre apagou não volta', async () => {
+    const raiz = { ...pocao(), id: 'alq_raiz_purifica', nome: 'Raiz do mestre' }
+    textos.set(INDICE, serializarAcervo({ itens: [raiz], categorias: ['Alquimia'], pastas: [] }).replace(/("vers[a-z]+": ?)8/, (_, chave: string) => `${chave}7`))
+    const { acervo } = await lerAcervoDeItens()
+    expect(acervo.itens.map((item) => item.nome)).toEqual(expect.arrayContaining(['Raiz do mestre', 'Liana da Neblina', 'Flor do Olho']))
+    expect(acervo.itens).toHaveLength(13)
+    await gravarAcervoDeItens({ ...acervo, itens: [raiz] })
+    expect((await lerAcervoDeItens()).acervo.itens).toHaveLength(1)
   })
 
   it('índice ilegível é guardado como .invalido antes de recomeçar', async () => {
