@@ -27,9 +27,34 @@
   line-height: 1.35;
 }
 
-.pdp-barco b {
+.pdp-barco b,
+.pdp-barco small {
   display: block;
+}
+
+.pdp-barco b {
   font-weight: 600;
+}
+
+.pdp-barco small {
+  overflow-wrap: anywhere;
+  color: var(--lb-color-parchment-dim);
+  font-size: 12px;
+}
+
+/* A pergunta de apagar ou trocar o puzzle que melhorou um barco (PerguntaDasMelhorias.tsx). */
+.pdp-pergunta {
+  display: grid;
+  gap: 10px;
+}
+
+.pdp-pergunta:focus {
+  outline: none;
+}
+
+.pdp-pergunta > p {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .pdp-barco__espera {

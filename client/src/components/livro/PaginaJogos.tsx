@@ -6,7 +6,7 @@ import { MinigameControls, type MinigameControlsProps } from '../MinigameControl
 import { FolhaDoLivro, TituloDaPagina } from './FolhaDoLivro'
 import type { PaginaExtraDoMestre } from './LivroDoMestre'
 import { IconeDoJogo, IconeDosJogos } from './IconeDoJogo'
-import { DESAFIO_NOME_MAX_LENGTH, desafiosDo, desafiosMigrados, faltaNoLugar, novoDesafio, patchDaTrocaDeJogo, pontoDoDesafio, textoDoLugar } from '../../lib/desafios'
+import { atualizarDesafio, DESAFIO_NOME_MAX_LENGTH, desafiosDo, desafiosMigrados, faltaNoLugar, novoDesafio, patchDaTrocaDeJogo, pontoDoDesafio, removerDesafio, textoDoLugar } from '../../lib/desafios'
 import { BlocoDoConvite } from './desafio/BlocoDoConvite'
 import { BlocoOndeEComoComeca, irAoDesafio } from './desafio/BlocoOndeEComoComeca'
 import { BlocoDosOutrosPontos } from './desafio/BlocoDosOutrosPontos'
@@ -34,6 +34,8 @@ import { contagemDoPuzzle } from '../../puzzles/motor'
 import { NOME_DO_SIMBOLO, nomeDoPedaco, olharesDoPuzzle, olharesNoProgresso, solucaoDosOlhares } from '../../puzzles/olhares/olhares'
 import { balancaDoPuzzle, balancaNoProgresso, solucaoDaBalanca, textoDasPesagens } from '../../puzzles/balanca/balanca'
 import { barcoDoPuzzle, barcoNoProgresso, NOME_DA_OBRA, obraNoProgresso, obrasDoBarco, postoDe } from '../../puzzles/barco/barco'
+import { melhoriasDoPuzzleNoBarco, semAsMelhorias } from '../../puzzles/barco/noMapa'
+import { PerguntaDasMelhorias } from '../controlesDoMinigame/PerguntaDasMelhorias'
 import { useMeusPuzzlesStore } from '../../stores/meusPuzzlesStore'
 import { CartasNoLivro } from '../cartas/CartasNoLivro'
 import './paginas.css'
@@ -471,12 +473,14 @@ function criarDesafio(jogo: JogoDoMinigame): void {
  * (`patchDaTrocaDeJogo`). Um passo do Ctrl+Z. O aviso da ficha oferece
  * "Desfazer a troca", que é trocar de volta (o de antes está guardado).
  */
-function trocarOJogo(desafio: Desafio, jogo: JogoDoMinigame, avisar: boolean): void {
+function trocarOJogo(desafio: Desafio, jogo: JogoDoMinigame, avisar: boolean, tirarDoBarco = false): void {
   if (jogo === desafio.minigame.jogo) return
   const store = useDesafiosStore.getState()
   const guardado = store.guardados[desafio.id]?.[jogo]
   store.guardarJogo(desafio.id, desafio.portaLigada === undefined ? { minigame: desafio.minigame } : { minigame: desafio.minigame, portaLigada: desafio.portaLigada })
-  useMapStore.getState().updateDesafio(desafio.id, patchDaTrocaDeJogo(desafio, jogo, guardado))
+  const patch = patchDaTrocaDeJogo(desafio, jogo, guardado)
+  if (tirarDoBarco) useMapStore.getState().mudarBarcoDoPuzzle((map) => atualizarDesafio(semAsMelhorias(map, desafio.id), desafio.id, patch))
+  else useMapStore.getState().updateDesafio(desafio.id, patch)
   store.avisarTroca(avisar ? { id: desafio.id, de: desafio.minigame.jogo, voltou: guardado !== undefined } : null)
   if (faltaNoLugar({ lugar: desafio.lugar, minigame: { jogo } }, [])) store.marcar(desafio.id, 'ponto')
 }
@@ -489,14 +493,21 @@ function trocarOJogo(desafio: Desafio, jogo: JogoDoMinigame, avisar: boolean): v
  */
 function EscolhaDoJogo({ desafio }: { desafio?: Desafio }) {
   const guardados = useDesafiosStore((estado) => (desafio === undefined ? undefined : estado.guardados[desafio.id]))
+  const melhorias = useMapStore((estado) => (desafio === undefined ? 0 : melhoriasDoPuzzleNoBarco(estado.map, desafio.id).length))
+  /** O jogo escolhido que espera a resposta sobre as melhorias que este puzzle pôs no barco. */
+  const [esperando, setEsperando] = useState<JogoDoMinigame | null>(null)
   const fechar = () => useDesafiosStore.getState().abrirEscolhaDoJogo(null)
-  const escolher = (jogo: JogoDoMinigame) => {
+  const escolher = (jogo: JogoDoMinigame, tirar?: boolean) => {
     if (desafio === undefined) {
       criarDesafio(jogo)
       return
     }
+    if (melhorias > 0 && tirar === undefined) {
+      setEsperando(jogo)
+      return
+    }
     fechar()
-    trocarOJogo(desafio, jogo, true)
+    trocarOJogo(desafio, jogo, true, tirar)
   }
   return (
     <SubFicha
@@ -506,6 +517,9 @@ function EscolhaDoJogo({ desafio }: { desafio?: Desafio }) {
       titulo={desafio === undefined ? 'Qual é o jogo?' : 'Trocar o jogo'}
       tipo={desafio === undefined ? 'Escolha primeiro: a ficha, o nome e o convite já vêm montados para ele.' : 'O lugar no mapa fica. O que é do jogo de agora fica guardado e volta se você voltar.'}
     >
+      {esperando !== null && (
+        <PerguntaDasMelhorias key={esperando} quantas={melhorias} aviso={`Trocar por ${nomeDoJogo(esperando)}?`} desistir="Não trocar" onEscolher={(tirar) => escolher(esperando, tirar)} onDesistir={() => setEsperando(null)} />
+      )}
       <ul className="mg-lista">
         {ORDEM_DOS_JOGOS.map((jogo) => {
           const atual = desafio !== undefined && desafio.minigame.jogo === jogo
@@ -642,10 +656,13 @@ function FichaDoDesafio({ desafio, props, painel, emJogo }: PropsDaFicha) {
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [marcandoEste])
 
-  const apagar = () => {
+  const melhorias = useMapStore((estado) => melhoriasDoPuzzleNoBarco(estado.map, desafio.id).length)
+  const apagar = (tirarDoBarco: boolean) => {
     abrir(null)
-    useMapStore.getState().removeDesafio(desafio.id)
+    if (tirarDoBarco) useMapStore.getState().mudarBarcoDoPuzzle((map) => removerDesafio(semAsMelhorias(map, desafio.id), desafio.id))
+    else useMapStore.getState().removeDesafio(desafio.id)
   }
+  const oQueSome = `Apagar “${desafio.nome}”?${desafio.lugar.tipo === 'nenhum' ? '' : ' O selo sai do mapa.'}${emJogo ? ' A partida aberta perde o desafio.' : ''}`
   const trocaTravada = emJogo ? 'Há uma partida aberta deste desafio: encerre-a antes de trocar o jogo.' : null
 
   return (
@@ -687,13 +704,13 @@ function FichaDoDesafio({ desafio, props, painel, emJogo }: PropsDaFicha) {
         </Nota>
       )}
       <section className="mg-bloco">
-        {apagando ? (
+        {apagando && melhorias > 0 ? (
+          <PerguntaDasMelhorias quantas={melhorias} aviso={oQueSome} desistir="Não apagar" onEscolher={apagar} onDesistir={() => setApagando(false)} />
+        ) : apagando ? (
           <>
-            <p className="mg-erro">
-              Apagar “{desafio.nome}”?{desafio.lugar.tipo === 'nenhum' ? '' : ' O selo sai do mapa.'}{emJogo ? ' A partida aberta perde o desafio.' : ''}
-            </p>
+            <p className="mg-erro">{oQueSome}</p>
             <Acoes>
-              <Botao variante="perigo" onClick={apagar}>
+              <Botao variante="perigo" onClick={() => apagar(false)}>
                 Apagar mesmo
               </Botao>
               <Botao variante="fantasma" onClick={() => setApagando(false)}>

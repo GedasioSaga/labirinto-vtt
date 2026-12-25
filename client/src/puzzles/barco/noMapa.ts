@@ -73,10 +73,45 @@ export function porNoBarco(map: MapData, desafioId: string, id: MelhoriaDoBarco)
   return comMelhorias(map, alvo.token.id, veiculo.lugares + coube, [...antes, { id, de: desafioId, lugares: coube }])
 }
 
+/** Uma melhoria que a ficha tem agora: qual, de que puzzle (que pode nem existir mais) e quanto ela somou de verdade. */
+export interface MelhoriaNaFicha {
+  id: MelhoriaDoBarco
+  de: string
+  valor: number
+}
+
+/** Tudo o que os puzzles do barco puseram nesta ficha. Não depende do puzzle: apagado ou trocado, ela continua dizendo o que tem. */
+export function melhoriasDaFicha(map: MapData, tokenId: string): MelhoriaNaFicha[] {
+  const token = map.tokens.find((outro) => outro.id === tokenId)
+  const somadas = (token === undefined ? [] : (vehicleOf(token)?.melhorias ?? [])).flatMap(({ id, de, casas, lugares }) => {
+    const qual = MELHORIAS_DO_BARCO.find((nome) => nome === id)
+    return qual === undefined ? [] : [{ id: qual, de, valor: casas ?? lugares ?? 0 }]
+  })
+  const lanternas = map.lights.flatMap(({ attachedTokenId, daMelhoria, radius }) => (attachedTokenId !== tokenId || daMelhoria === undefined ? [] : [{ id: 'lanterna' as const, de: daMelhoria, valor: Math.round(radius / map.grid) }])) // as const: só fixa o id no tipo da melhoria
+  return [...somadas, ...lanternas]
+}
+
+/** As que este puzzle pôs no barco ligado a ele, qualquer que seja o jogo dele agora. */
+export function melhoriasDoPuzzleNoBarco(map: MapData, desafioId: string): MelhoriaNaFicha[] {
+  const barco = map.desafios?.find((desafio) => desafio.id === desafioId)?.barcoLigado
+  return barco === undefined ? [] : melhoriasDaFicha(map, barco).filter(({ de }) => de === desafioId)
+}
+
 /** Tira do barco o que a melhoria somou. Não estava: o MESMO mapa. */
 export function tirarDoBarco(map: MapData, desafioId: string, id: MelhoriaDoBarco): MapData {
-  const token = doPuzzle(map, desafioId)?.token ?? null
-  if (token === null || !valendoNoBarco(map, desafioId, id)) return map
+  const barco = map.desafios?.find((desafio) => desafio.id === desafioId)?.barcoLigado
+  return barco === undefined ? map : tirarDaFicha(map, barco, { id, de: desafioId })
+}
+
+/** Tira tudo o que este puzzle pôs no barco: apagar ou trocar o puzzle, quando o mestre escolhe "Tirar do barco". */
+export function semAsMelhorias(map: MapData, desafioId: string): MapData {
+  return melhoriasDoPuzzleNoBarco(map, desafioId).reduce((atual, { id }) => tirarDoBarco(atual, desafioId, id), map)
+}
+
+/** Tira uma melhoria pela ficha do barco, exista o puzzle dela ou não. Não estava: o MESMO mapa. */
+export function tirarDaFicha(map: MapData, tokenId: string, { id, de: desafioId }: Pick<MelhoriaNaFicha, 'id' | 'de'>): MapData {
+  const token = map.tokens.find((outro) => outro.id === tokenId)
+  if (token === undefined || !melhoriasDaFicha(map, tokenId).some((outra) => outra.id === id && outra.de === desafioId)) return map
   if (EFEITO_DA_MELHORIA[id] === 'luz') return { ...map, lights: map.lights.filter((luz) => !ehALanterna(token.id, desafioId)(luz)) }
   const veiculo = vehicleOf(token)
   if (veiculo === null) return map

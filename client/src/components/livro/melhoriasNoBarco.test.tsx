@@ -1,0 +1,63 @@
+/** AS MELHORIAS DO BARCO NA MÃO DO MESTRE (25/12/2026): dá para tirar uma por uma, com o puzzle, sem ele e depois de virar Reparar. */
+import { act, type ReactElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { barco, cais, EFEITOS } from '../../puzzles/barco/cais.fixture'
+import { ligarOBarco, porNoBarco } from '../../puzzles/barco/noMapa'
+import type { PatchDoDesafio } from '../../lib/desafios'
+import { useMapStore } from '../../stores/mapStore'
+import { MelhoriasDaFicha } from './MelhoriasDaFicha'
+
+const LIVRES = 4
+/** O barco com lugar de sobra e as três melhorias que valem já somadas: 4 lugares e mais 5 do porão. */
+const cheio = () => {
+  const base = cais()
+  const folgado = { ...base, tokens: base.tokens.map((token) => (token.id === 'barco' ? { ...token, veiculo: { lugares: LIVRES, passageiros: ['ana', 'bia'] } } : token)) }
+  return EFEITOS.reduce((map, { id }) => porNoBarco(map, 'd1', id), ligarOBarco(folgado, 'd1', 'barco'))
+}
+const mapa = () => useMapStore.getState().map
+
+let caixa: HTMLElement
+let raiz: ReturnType<typeof createRoot>
+const mostrar = (o: ReactElement) => act(() => raiz.render(o))
+const botao = (nome: string): HTMLButtonElement => {
+  const achado = [...caixa.querySelectorAll('button')].find((el) => (el.getAttribute('aria-label') ?? el.textContent) === nome)
+  if (achado === undefined) throw new Error(`sem o botão ${nome}: ${caixa.textContent}`)
+  return achado
+}
+const clicar = (nome: string) => act(() => botao(nome).click())
+
+beforeEach(() => {
+  caixa = document.createElement('div')
+  document.body.append(caixa)
+  raiz = createRoot(caixa)
+  useMapStore.getState().loadMap(cheio())
+})
+afterEach(() => {
+  act(() => raiz.unmount())
+  caixa.remove()
+})
+
+/** O puzzle como o editor o salva, com as melhorias mudadas. */
+function puzzleCom(mudar: (melhorias: { id: string; valor: number; efeito: boolean }[]) => unknown[], modo: 'reparar' | 'melhorar' = 'melhorar'): PatchDoDesafio {
+  const minigame = mapa().desafios?.[0]?.minigame
+  if (minigame?.jogo !== 'puzzle' || minigame.puzzle.futuro?.tipo !== 'barco') throw new Error('esperava o barco')
+  return { minigame: { ...minigame, puzzle: { ...minigame.puzzle, futuro: { ...minigame.puzzle.futuro, modo, melhorias: mudar(minigame.puzzle.futuro.melhorias) as typeof minigame.puzzle.futuro.melhorias } } } }
+}
+
+describe('As melhorias do barco na mão do mestre', () => {
+  it('a ficha do barco lista o que ele tem, e "Tirar" funciona com o puzzle, sem ele e depois de virar Reparar', () => {
+    const loja = useMapStore.getState()
+    mostrar(<MelhoriasDaFicha tokenId="barco" />)
+    expect([...caixa.querySelectorAll('li b')].map((el) => el.textContent)).toEqual(['Vela maior', 'Porão', 'Lanterna de proa'])
+    act(() => loja.updateDesafio('d1', puzzleCom((lista) => lista, 'reparar')))
+    expect(barco(mapa())?.lugares, 'trocar para Reparar não mexe no barco sozinho').toBe(LIVRES + 5)
+    clicar('Tirar do barco: Porão')
+    expect(barco(mapa())?.lugares).toBe(LIVRES)
+    act(() => loja.removeDesafio('d1'))
+    clicar('Tirar do barco: Vela maior')
+    clicar('Tirar do barco: Lanterna de proa')
+    expect([barco(mapa()), mapa().lights]).toEqual([{ lugares: LIVRES, passageiros: ['ana', 'bia'] }, []])
+    expect(caixa.textContent, 'sem melhoria, a ficha não fala nisso').toBe('')
+  })
+})

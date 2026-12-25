@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { createPortal } from 'react-dom'
 import { Botao } from '../grimorio/Botao'
 import { classes, focaveisEm, movimentoReduzido, SAIDA_DO_DIALOGO_MS } from '../grimorio/comum'
-import { desafiosDo, mapaComProgressoDoPuzzle } from '../../lib/desafios'
+import { atualizarDesafio, desafiosDo, mapaComProgressoDoPuzzle } from '../../lib/desafios'
 import { leverDoorOptions } from '../../lib/lever'
 import { copiaSalva, mesmoPuzzle } from '../../puzzles/meusPuzzles'
 import type { CenaDoRelevo, IdDaPecaDesenhada, ModeloDoPuzzle, Puzzle } from '../../puzzles/tipos'
@@ -43,6 +43,8 @@ import { textoDoTabuleiro, xadrezDoPuzzle } from '../../puzzles/xadrez/xadrez'
 import { NOME_DO_SIMBOLO, olharesDoPuzzle, comecoDosOlhares, solucaoDosOlhares } from '../../puzzles/olhares/olhares'
 import { balancaDoPuzzle, solucaoDaBalanca } from '../../puzzles/balanca/balanca'
 import { barcoDoPuzzle } from '../../puzzles/barco/barco'
+import { melhoriasDoPuzzleNoBarco, semAsMelhorias } from '../../puzzles/barco/noMapa'
+import { PerguntaDasMelhorias } from '../controlesDoMinigame/PerguntaDasMelhorias'
 import { caixaDeMusicaDoPuzzle, caixaDeMusicaResolvida, textoDaMelodia } from '../../puzzles/caixaDeMusica/caixaDeMusica'
 import { fiosDoPuzzle, fiosResolvidos, textoDaPlaca } from '../../puzzles/fios/fios'
 import { espelhosDoPuzzle, espelhosResolvidos, textoDoTabuleiro as textoDoTabuleiroDeLuz } from '../../puzzles/espelhos/espelhos'
@@ -150,6 +152,8 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
   const [aviso, setAviso] = useState<Aviso>(null)
   const [confirmarSair, setConfirmarSair] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  /** Quantas melhorias deste puzzle estão no barco, enquanto o salvar espera a resposta do mestre; 0 = nada a perguntar. */
+  const [presasNoBarco, setPresasNoBarco] = useState(0)
   // "Testar como jogador" (P9): a tela do jogador por cima do editor, com o que está aqui agora.
   const [testando, setTestando] = useState(false)
   // As peças giratórias: o quadro mostra o começo (o que o jogador vê primeiro) ou o medalhão fechado.
@@ -374,7 +378,15 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
     }
   }
 
-  const salvar = async (como: 'copia' | 'modelo' | 'novo') => {
+  /** O puzzle que pôs melhorias no barco do mapa e vai deixar de ser o Melhorar pergunta o que fazer com elas antes de salvar. */
+  const salvarACopia = () => {
+    const noBarco = alvo.tipo !== 'copia' || barcoDoPuzzle(puzzle)?.modo === 'melhorar' ? 0 : melhoriasDoPuzzleNoBarco(useMapStore.getState().map, alvo.desafioId).length
+    if (noBarco > 0) setPresasNoBarco(noBarco)
+    else void salvar('copia')
+  }
+
+  const salvar = async (como: 'copia' | 'modelo' | 'novo', tirarDoBarco = false) => {
+    setPresasNoBarco(0)
     if (puzzle.nome.trim() === '') {
       avisar(PUZZLE_SEM_NOME, 'error')
       return
@@ -382,7 +394,7 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
     setSalvando(true)
     try {
       if (como === 'copia' && alvo.tipo === 'copia') {
-        await salvarCopia(alvo.desafioId)
+        await salvarCopia(alvo.desafioId, tirarDoBarco)
       } else if (como === 'modelo' && alvo.tipo === 'modelo') {
         const modelo = await useMeusPuzzlesStore.getState().salvarNoModelo(alvo.modeloId, puzzle)
         setEdicao((antes) => (antes === null ? antes : { ...antes, puzzle: modelo.puzzle, base: modelo.puzzle, chave: null }))
@@ -401,7 +413,7 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
   }
 
   /** "Salvar a cópia deste lugar": a configuração pelo patch (Ctrl+Z do mestre), o progresso recomeçado fora dele. */
-  const salvarCopia = async (desafioId: string) => {
+  const salvarCopia = async (desafioId: string, tirarDoBarco: boolean) => {
     const loja = useMapStore.getState()
     const desafio = desafiosDo(loja.map).find((candidato) => candidato.id === desafioId)
     if (desafio === undefined || desafio.minigame.jogo !== 'puzzle') throw new Error('Esse lugar não existe mais neste mapa. Use “Salvar como novo em Meus puzzles”.')
@@ -412,7 +424,9 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
       const salva = copiaSalva(desafio.minigame, puzzle, desafio.progressoDoPuzzle)
       // As peças postas voltam a quem pôs ANTES de o progresso recomeçar (a P7 liga a devolução).
       await devolverAsPecas(desafioId, salva.devolver)
-      loja.updateDesafio(desafioId, portaMudou ? { minigame: salva.minigame, portaLigada: edicao.porta ?? undefined } : { minigame: salva.minigame })
+      const patch = portaMudou ? { minigame: salva.minigame, portaLigada: edicao.porta ?? undefined } : { minigame: salva.minigame }
+      if (tirarDoBarco) loja.mudarBarcoDoPuzzle((map) => atualizarDesafio(semAsMelhorias(map, desafioId), desafioId, patch))
+      else loja.updateDesafio(desafioId, patch)
       loja.applyPlayerChange((map) => mapaComProgressoDoPuzzle(map, desafioId, salva.progresso))
       setEdicao((antes) => (antes === null ? antes : { ...antes, puzzle: salva.minigame.puzzle, base: salva.minigame.puzzle, portaBase: antes.porta, chave: null }))
     }
@@ -511,7 +525,7 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
                   Testar como jogador
                 </Botao>
                 {alvo.tipo === 'copia' && (
-                  <Botao variante="primario" tamanho="p" disabled={!sujo || salvando} onClick={() => void salvar('copia')}>
+                  <Botao variante="primario" tamanho="p" disabled={!sujo || salvando} onClick={salvarACopia}>
                     Salvar a cópia deste lugar
                   </Botao>
                 )}
@@ -528,6 +542,11 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
                 </Botao>
               </div>
             </header>
+            {presasNoBarco > 0 && (
+              <div className="pze-pergunta">
+                <PerguntaDasMelhorias quantas={presasNoBarco} aviso="Salvar sem o jogo de melhorar?" desistir="Não salvar" onEscolher={(tirar) => void salvar('copia', tirar)} onDesistir={() => setPresasNoBarco(0)} />
+              </div>
+            )}
             <p className={classes('pze-aviso', aviso?.tipo === 'error' && 'pze-aviso--perigo')} role="status" aria-live="polite">
               {aviso?.texto ?? (barco !== null ? 'O quadro mostra o barco com tudo o que está quebrado, também o escondido. Ver resolvido termina o conserto; Testar como jogador deixa trabalhar. Ctrl+Z desfaz.' : balanca !== null ? 'O quadro mostra a balança como o jogador a encontra. Ver resolvido mostra a resposta; Testar como jogador deixa pesar. Ctrl+Z desfaz.' : olhares !== null ? 'O quadro mostra o painel com todas as partes abertas: cada jogador só recebe a dele. Testar como jogador deixa apertar as teclas. Ctrl+Z desfaz.' : xadrez !== null ? 'O quadro mostra o tabuleiro como o jogador o encontra. Ver resolvido mostra o fim da solução; Testar como jogador deixa jogar. Ctrl+Z desfaz.' : estatuas !== null ? 'O quadro mostra a sala como o jogador a encontra. Ver resolvido mostra uma estátua em cada marca; Testar como jogador deixa empurrar. Ctrl+Z desfaz.' : caixaDeMusica !== null ? 'O quadro mostra o tambor como o jogador o encontra; a manivela toca o que está nele. Ver resolvido mostra o tambor certo; Ctrl+Z desfaz.' : fios !== null ? 'O quadro mostra o painel como o jogador o encontra. Ver resolvido mostra um jeito de resolver; Ctrl+Z desfaz.' : espelhos !== null ? 'O quadro mostra a grade como o jogador a encontra. Ver resolvido mostra a solução mais curta; Ctrl+Z desfaz.' : bolinha !== null ? 'O quadro mostra a caixa como o jogador a encontra. Ver resolvido traça a rota mais curta; Ctrl+Z desfaz.' : sombra !== null ? 'O quadro mostra a bancada como o jogador a encontra. Ver resolvido mostra a sombra fechada na moldura; Ctrl+Z desfaz.' : deslizantes !== null ? 'O quadro mostra o tabuleiro como o jogador o encontra. Ver resolvido mostra a figura pronta; Ctrl+Z desfaz.' : camadas !== null ?'O quadro mostra todas as lâminas na mesa, como pousam. Ver resolvido mostra a figura fechada; Ctrl+Z desfaz.' : mistura !== null ?'O quadro mostra a bancada como o jogador a encontra. A ficha mostra o caminho mais curto até o alvo; Ctrl+Z desfaz.' : cooperacao !== null ? 'O quadro mostra os pontos como o jogador os encontra. Ver resolvido mostra todos os lampiões acesos; Ctrl+Z desfaz.' : interruptores !== null ? 'O quadro mostra o painel como o jogador o encontra. Ver resolvido mostra os lampiões como o objetivo pede; Ctrl+Z desfaz.' : giratorias !== null ? 'O quadro mostra o medalhão como o jogador o encontra. Ver resolvido mostra o desenho fechado; Ctrl+Z desfaz.' : relevo !== null ? 'Clique numa placa do painel para ela faltar ou voltar. Teclado: Tab anda pelas placas, Enter troca, Ctrl+Z desfaz.' : ehCombinacao ?'Arraste o controle no quadro. Teclado: setas movem, + e − mudam o tamanho, Ctrl+Z desfaz.' : 'Arraste os encaixes no quadro. Teclado: setas movem, + e − mudam o tamanho, Delete tira, Ctrl+Z desfaz.')}
             </p>

@@ -52,6 +52,7 @@ import { estaCongelada } from '../../regras/congelado'
 import { cartaoDaArea } from '../area/AreaDaFichaControls'
 import { cartaoDoMovimento } from '../movimento/MovimentoDaFichaControls'
 import { cartaoDoRastro } from '../rastro/RastroDaFichaControls'
+import { MelhoriasDaFicha } from './MelhoriasDaFicha'
 import './fichaDoToken.css'
 
 /*
@@ -233,7 +234,12 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
       icone: 'carroca',
       resumo: veiculo === null ? 'Não é veículo' : plural(veiculo.lugares, 'lugar', 'lugares'),
       ligado: veiculo !== null,
-      corpo: <TokenVehicleControls vehicle={veiculo} {...props.tokenVehicle} />,
+      corpo: (
+        <>
+          <TokenVehicleControls vehicle={veiculo} {...props.tokenVehicle} />
+          <MelhoriasDaFicha tokenId={token.id} />
+        </>
+      ),
     })
   }
   if (props.rotinaDaFicha !== undefined) {

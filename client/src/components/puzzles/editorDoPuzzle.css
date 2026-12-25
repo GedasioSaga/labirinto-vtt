@@ -125,6 +125,11 @@
   color: var(--lb-color-parchment-dim);
   border-bottom: 1px solid var(--lb-gr-filete);
 }
+.pze-pergunta {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--lb-gr-filete);
+}
+
 .pze-aviso--perigo {
   color: #f0a198;
 }
