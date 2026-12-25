@@ -120,7 +120,6 @@ function partidas(pedacos: PedacosDosOlhares, presentes: readonly number[], etap
     mediana: tempos[Math.floor(quantas / 2)] / 60,
     p90: tempos[Math.floor(quantas * 0.9)] / 60,
   }
-  if (process.env.MOSTRAR_ROBOS === '1') console.info(`pedacos=${pedacos} presentes=${presentes.join(',')} falta=${faltaGente}`, JSON.stringify(conta))
   return conta
 }
 
