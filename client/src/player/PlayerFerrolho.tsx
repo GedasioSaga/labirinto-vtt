@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { AcaoDeFerrolho } from '../lib/ferrolho'
 
 interface PlayerFerrolhoProps {
@@ -12,6 +12,12 @@ interface PlayerFerrolhoProps {
   /** `on: true` corre o ferrolho; `false` tira. */
   onAct: (wallId: string, on: boolean) => void
 }
+
+/**
+ * Até quando o botão espera. O mestre cala em alguns casos (o pedido que veio cedo demais, a cena pausada), e sem isto ele
+ * ficava em "Destrancando…" até o mapa mudar. Solto, volta a dizer o que a porta é agora.
+ */
+const ESPERA_MAX_MS = 1500
 
 /** O fim do rótulo, que a tela estreita esconde (player.css, `.pp-rotulo-resto`). */
 const RESTO = ' deste lado'
@@ -42,6 +48,11 @@ function rotulo(acao: AcaoDeFerrolho): string {
 export function PlayerFerrolho({ acao, revisao, onAct }: PlayerFerrolhoProps) {
   /** O toque que ainda espera resposta: a ação tocada e a revisão em que foi tocada. */
   const [esperando, setEsperando] = useState<{ chave: string; revisao: string } | null>(null)
+  useEffect(() => {
+    if (esperando === null) return
+    const soltar = setTimeout(() => setEsperando(null), ESPERA_MAX_MS)
+    return () => clearTimeout(soltar)
+  }, [esperando])
   if (acao === null) return null
   const chave = `${acao.wallId}|${acao.acao}|${acao.aberta}`
   const ocupado = esperando !== null && esperando.chave === chave && esperando.revisao === revisao
@@ -56,7 +67,9 @@ export function PlayerFerrolho({ acao, revisao, onAct }: PlayerFerrolhoProps) {
       // O nome inteiro também quando a tela estreita mostra só o começo.
       aria-label={ocupado ? undefined : rotulo(acao)}
       disabled={ocupado}
-      onClick={() => {
+      onClick={(evento) => {
+        // O 2º clique de um duplo já cai em "Destrancar": quem clicou duas vezes em "Trancar" quer a porta trancada.
+        if (evento.detail > 1) return
         setEsperando({ chave, revisao })
         onAct(acao.wallId, acao.acao === 'passar')
       }}

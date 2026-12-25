@@ -72,6 +72,31 @@ describe('PlayerFerrolho', () => {
     expect(botao().textContent).toBe('Destrancando…')
   })
 
+  it('o mestre não respondeu (pedido cedo demais, cena pausada): o botão não fica preso, volta a dizer o que dá para fazer', () => {
+    vi.useFakeTimers()
+    try {
+      render({ wallId: 'porta', acao: 'tirar', aberta: false })
+      act(() => botao().click())
+      expect(botao().textContent).toBe('Destrancando…')
+      act(() => vi.advanceTimersByTime(2000))
+      expect(botao().disabled).toBe(false)
+      expect(botao().textContent).toBe('Destrancar deste lado')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('clique duplo em "Trancar" só tranca: o 2º clique, já em cima de "Destrancar", não pede para destrancar', () => {
+    const onAct = vi.fn()
+    const clicar = (vez: number) => act(() => botao().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: vez })))
+    render({ wallId: 'porta', acao: 'passar', aberta: false }, onAct)
+    clicar(1)
+    render({ wallId: 'porta', acao: 'tirar', aberta: false }, onAct, 'rev-2')
+    clicar(2)
+    expect(onAct.mock.calls).toEqual([['porta', true]])
+    expect(botao().textContent).toBe('Destrancar deste lado')
+  })
+
   it('recusado ("Trancada"): a porta não mudou, mas a resposta chegou, e o botão volta a ser tocável', () => {
     render({ wallId: 'porta', acao: 'passar', aberta: false })
     act(() => botao().click())
