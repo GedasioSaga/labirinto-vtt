@@ -102,6 +102,8 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
   })
   const tiros = canhao?.tiros ?? SEM_TIROS
   const caiuFora = useCaiuFora(tiros)
+  /** Quem ela viu ser pego já diz onde a bala caiu: "caiu fora da sua vista" ao lado se contradiz. */
+  const leuOResultado = recado !== null && 'resultado' in recado.recado
   const ouvidos = useMemo(() => map?.tokens.filter((t) => minhasFichas.includes(t.id)) ?? [], [map, minhasFichas])
   const noPalco = useMemo(() => tiros.map((t) => ({ ...t, inicio: t.recebidoEm })), [tiros])
 
@@ -117,7 +119,7 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
         )}
         <div role="status" className="lb-canhao-dela__recados">
           {recado !== null && <p key={recado.n} className="lb-canhao-dela__recado">{textoDoRecado(recado.recado)}</p>}
-          {caiuFora !== null && <p key={caiuFora} className="lb-canhao-dela__recado">{R.CAIU_FORA_DA_VISTA}</p>}
+          {caiuFora !== null && !leuOResultado && <p key={caiuFora} className="lb-canhao-dela__recado">{R.CAIU_FORA_DA_VISTA}</p>}
         </div>
       </div>
     </>
