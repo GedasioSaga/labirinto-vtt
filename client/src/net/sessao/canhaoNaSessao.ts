@@ -297,12 +297,15 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
         if (scene === null || scene.map.id !== tiro.mapId) continue
         const memoria = ctx.existingMemory(playerId, scene.map)
         if (memoria === undefined) continue
-        const naLuz = (p: { x: number; y: number }) => inAnyRing(memoria.vision, p) && !inAnyRing(memoria.covered, p)
         const fichas = minhasFichas(playerId, scene.map)
         const peca = scene.map.props.find((p) => p.id === tiro.peca)
+        const pisoDela = pisoDoJogador(scene.map, playerId, ctx.ownership)
+        // A bala cai no andar do canhão. Quem está noutro andar vê o mesmo x e y do andar DELA: nada disto está à vista.
+        const noAndarDela = peca === undefined || pisoDe(peca) === pisoDela
+        const naLuz = (p: { x: number; y: number }) => noAndarDela && inAnyRing(memoria.vision, p) && !inAnyRing(memoria.covered, p)
         const temOCanhao =
           peca !== undefined &&
-          !escondidoDela(scene.map, pisoDoJogador(scene.map, playerId, ctx.ownership), {
+          !escondidoDela(scene.map, pisoDela, {
             salasDescobertas: memoria.secretRooms,
             reveladoAEla: (id) => ctx.secretReveals.get(id)?.has(playerId) === true,
           }).objeto(peca)

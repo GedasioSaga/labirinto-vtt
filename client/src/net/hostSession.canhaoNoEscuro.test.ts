@@ -2,7 +2,8 @@
  * CANHÃO QUE ATIRA (ideia 18), o vazamento: o canhão inimigo atira do escuro, atrás da parede, numa jogadora no claro.
  * Ela recebe a queda que cai na luz dela e o pedaço do caminho que ela vê; nunca a boca do canhão, o pedaço da faixa
  * atrás da parede, o id da peça nem a ficha do canhão (o recorte do mapa é lista branca). O controle prova que, com o
- * canhão à vista, a boca vai: o teste enxerga a diferença.
+ * canhão à vista, a boca vai: o teste enxerga a diferença. De outro andar não chega nada além do tremor: o "Vai cair aqui.
+ * Corra!" é só para quem está no andar onde a bala cai.
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -95,7 +96,6 @@ describe('tiro de canhão: a jogadora só recebe o que a luz dela vê', () => {
       'na zona oculta': { concealZones: [{ id: 'z', name: 'Emboscada', points: emVolta, revealed: false }] },
       secreto: { props: [{ ...canhao, secret: true }] },
       escondido: { props: [{ ...canhao, hidden: true }] },
-      'noutro piso': { props: [{ ...canhao, piso: 1 }] },
     }
     for (const [caso, extra] of Object.entries(casos)) {
       const { s, mundo } = mesa(false, extra)
@@ -104,6 +104,16 @@ describe('tiro de canhão: a jogadora só recebe o que a luz dela vê', () => {
       expect(msg.tiro.quedas, caso).toEqual([QUEDA])
       expect(msg.tiro.origem, caso).toBeUndefined()
       expect(msg.tiro.faixa, caso).toBeUndefined()
+    }
+  })
+
+  it('o tiro de outro andar: ela só sente o chão tremer; nem o aviso, nem a queda, nem a faixa', () => {
+    const [canhao] = mapa(false).props
+    const { s, mundo } = mesa(false, { props: [{ ...canhao, piso: 1 }] })
+    const chega = (extra: Partial<TiroDoMestre>) => JSON.stringify(s.tiroDeCanhao({ ...tiro, tremor: 3, ...extra }, mundo).outbound)
+    for (const fio of [chega({}), chega({ modelo: 'morteiro', forma: 'arco', area: 2.1 })]) {
+      expect(fio).toContain('"tremor"')
+      for (const campo of ['"aviso"', '"faixa"', '"origem"', `"x":${QUEDA.x}`]) expect(fio, campo).not.toContain(campo)
     }
   })
 })
