@@ -7,6 +7,7 @@ import { alvoDaCitacao, type AlvoDaCitacao } from '../editor/citacao'
 import { copiarEndereco, enderecoDeFora } from '../enderecoDeFora'
 import { useEstadoDoLink } from '../mesa/catalogo'
 import { urlDaMidia } from '../midia'
+import './roteiro.css'
 
 /**
  * O ROTEIRO NO LIVRO DO MESTRE: o texto da sessão desenhado do JSON, sem o
