@@ -26,7 +26,9 @@ Valem para uma, duas ou três plantas, qualquer que seja o trio. São estas, na 
 3. **O torpor vira do avesso**: Liana ou Sono junto de outra puxa a face escura dela. Sozinhos, paralisam e adormecem. Fervido com água, o que derruba sobe como **gás** e pega todos em volta.
 4. **Vizinhas somam**, cada uma um pouco menor. **Mesma família reforça**: quase não diminui.
 5. **As que ficam de frente** (Vida e Mente, Vigor e Limpeza) somam e deixam a mania da segunda planta: útil, mas estranho.
-6. **A água abre a planta**: sem ela o efeito sai a 70%. **A Flor Branca reforça qualquer coisa**: metade a mais no número e um turno a mais. Sozinha, é luz engarrafada.
+6. **A água abre a planta**: sem ela o efeito sai a 70%. A limpeza, que não tem número, sem água gasta a Ação Completa. **A Flor Branca reforça qualquer coisa**: metade a mais no número, um turno a mais e, em quem derruba, 2 a mais na CD. A limpeza de uma planta ganha 40 de vida; a de duas tira todas as condições ruins. Sozinha, é luz engarrafada.
+
+Num frasco cabem quatro condições a tirar, uma de cada planta por vez.
 
 A mão conta como sempre: Obra-prima rende dois frascos, Fraca vale metade, e a borra vira **cheiro**. Nenhuma tentativa some: fumaça, gosma e cheiro também são frascos, com desenho e uso de improviso, e cada um diz o que deu errado.
 
@@ -45,7 +47,7 @@ A mão conta como sempre: Obra-prima rende dois frascos, Fraca vale metade, e a 
 | Flor do Olho | tira Cego, enxerga no escuro (o mestre decide) | Cego 2 |
 | Raiz Purifica | tira Infectado, Corroído e Enfraquecido | Vulnerável 2 |
 | Lírio Amarelo | tira Envenenado, cura 40 | Envenenado 3 |
-| Flor Aquática | tira Queimando, cura 60 | Congelado 1 |
+| Flor Aquática | tira Queimando, cura 90 | Congelado 1 |
 | Liana da Neblina | não tem | Paralisado 1 |
 | Flor do Sono | não tem | Dormindo 2 |
 

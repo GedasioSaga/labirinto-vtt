@@ -41,8 +41,8 @@ describe('alquimia: a tabela do dono e o que sai no frasco', () => {
     expect(depois?.mochila.map((vaga) => [vaga.itemId, vaga.quantidade ?? 1])).toEqual([['alq_raiz_purifica', 2], ['alq_antidoto', 1]])
     // Sem o Lírio, nada feito: a mochila não perde a Raiz.
     expect(mochilaDepoisDoPreparo(mochila.slice(0, 1), antidoto, 'boa', null, 'nova')).toBeNull()
-    // Seis itens de fábrica, cada um com o id fixo dele: é por ele que o mestre confere a posse.
-    expect(new Set(ITENS_DE_FABRICA.map((item) => item.id)).size).toBe(6)
+    // Dezesseis ingredientes e duas poções de fábrica, cada um com o id fixo dele: é por ele que o mestre confere a posse.
+    expect(new Set(ITENS_DE_FABRICA.map((item) => item.id)).size).toBe(18)
   })
 
   it('a pureza do frasco: metade é a média das etapas, metade é a pior', () => {

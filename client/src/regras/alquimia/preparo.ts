@@ -51,8 +51,8 @@ export function rendimentoDe(qualidade: QualidadeDoFrasco): number {
  */
 const SEGUNDOS_NO_MINIMO: Readonly<Record<GestoDoPreparo, number>> = { moer: 2, extrair: 6, ferver: 4, misturar: 4 }
 
-export function segundosNoMinimo(receita: ReceitaDaAlquimia): number {
-  return receita.preparo.reduce((soma, [gesto]) => soma + SEGUNDOS_NO_MINIMO[gesto], 0)
+export function segundosNoMinimo({ preparo }: Pick<ReceitaDaAlquimia, 'preparo'>): number {
+  return preparo.reduce((soma, [gesto]) => soma + SEGUNDOS_NO_MINIMO[gesto], 0)
 }
 
 // ─── A receita ──────────────────────────────────────────────────────────────
@@ -71,7 +71,7 @@ export function receitasDaMesa(permitidas: readonly string[] | undefined): reado
 }
 
 /** O que vai na etapa `i`: o que a linha diz, ou tudo (a mistura). */
-export function ingredientesDaEtapa(receita: ReceitaDaAlquimia, i: number): readonly string[] {
+export function ingredientesDaEtapa(receita: Pick<ReceitaDaAlquimia, 'preparo' | 'ingredientes'>, i: number): readonly string[] {
   const [, ...ids] = receita.preparo[i]
   return ids.length > 0 ? ids : receita.ingredientes
 }
@@ -110,12 +110,17 @@ export function mochilaDepoisDoPreparo(
   doMestre: ItemParaDar | null,
   vagaNova: string,
 ): { mochila: CarriedItem[]; frascos: number } | null {
-  if (qualidade === 'borra' || faltaPara(mochila, receita).length > 0) return null
-  const gasta = receita.ingredientes.reduce<CarriedItem[]>((resto, ingrediente) => {
+  return qualidade === 'borra' ? null : trocarPorFrasco(mochila, receita.ingredientes, frascoDoPreparo(receita, qualidade, doMestre), rendimentoDe(qualidade), vagaNova)
+}
+
+/** Um de cada ingrediente sai e os frascos entram, numa conta só. `null` = falta ingrediente, ou a pilha está no teto. */
+export function trocarPorFrasco(mochila: readonly CarriedItem[], ingredientes: readonly string[], frasco: ItemParaDar, quantos: number, vagaNova: string): { mochila: CarriedItem[]; frascos: number } | null {
+  if (ingredientes.some((ingrediente) => quantosNaMochila(mochila, ingrediente) === 0)) return null
+  const gasta = ingredientes.reduce<CarriedItem[]>((resto, ingrediente) => {
     const itemId = ingredienteDe(ingrediente)?.itemId
     return itemId === undefined ? resto : semUm(resto, itemId)
   }, [...mochila])
-  const recebeu = mochilaComItemDoAcervo(gasta, frascoDoPreparo(receita, qualidade, doMestre), rendimentoDe(qualidade), vagaNova)
+  const recebeu = mochilaComItemDoAcervo(gasta, frasco, quantos, vagaNova)
   return recebeu === null || recebeu.entraram === 0 ? null : { mochila: recebeu.mochila, frascos: recebeu.entraram }
 }
 
@@ -182,7 +187,7 @@ export function descreverEfeito(mecanica: MecanicaV2): string {
   const partes: string[] = mecanica.dano !== undefined && 'fixo' in mecanica.dano.base ? [`${mecanica.dano.base.fixo} de dano`] : []
   for (const efeito of mecanica.efeitos) {
     if (efeito.tipo === 'cura' && 'fixo' in efeito.quanto) partes.push(`cura ${efeito.quanto.fixo} de ${efeito.recurso === 'sp' ? 'SP' : 'vida'}`)
-    if (efeito.tipo === 'tirarSelos') partes.push(typeof efeito.quais === 'object' ? `tira a condição ${listaEscrita(efeito.quais.nomes)}` : 'tira todas as condições ruins')
+    if (efeito.tipo === 'tirarSelos') partes.push(typeof efeito.quais === 'object' ? `tira ${efeito.quais.nomes.length > 1 ? 'as condições' : 'a condição'} ${listaEscrita(efeito.quais.nomes)}` : 'tira todas as condições ruins')
     if (efeito.tipo === 'selo' && typeof efeito.duracao === 'number') partes.push(`${efeito.natureza === 'debuff' ? 'deixa' : 'dá'} ${efeito.nome} por ${turnos(efeito.duracao)}`)
   }
   return `${maiuscula(listaEscrita(partes))}.${mecanica.acao === 'completa' ? ' Faz efeito devagar: gasta a Ação Completa.' : ''}`

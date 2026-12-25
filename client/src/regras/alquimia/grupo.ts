@@ -1,0 +1,63 @@
+import { misturaLida, type IngredienteNaMesa } from './bancadaLivre'
+
+/**
+ * O QUE A CAMPANHA GUARDA da alquimia do grupo (`Adventure.alquimia`, docs/design/alquimia/DESENHO.md): as páginas achadas e o que o
+ * mestre mudou. Aqui só a forma: o leitor da campanha também vai na página do jogador, e por isso não conhece a tabela. Quem dá
+ * sentido a cada chave é `livre/`, que só o mestre importa. Puro.
+ */
+
+export interface PaginaAchada {
+  chave: string
+  /** Como o grupo fez, com os gestos certos. */
+  receita: IngredienteNaMesa[]
+  /** O nome de quem achou; vazio = o mestre revelou. */
+  quem: string
+  /** Já fizeram com a Flor Branca. */
+  forte?: true
+}
+
+/** O que o mestre mudou nos números da mistura, e o que desligou. A lista do que existe mora em `livre/ajustes.ts`. */
+export interface AjustesDaMistura {
+  numeros?: Record<string, number>
+  desligados?: string[]
+}
+
+export interface AlquimiaDoGrupo {
+  paginas: PaginaAchada[]
+  ajustes?: AjustesDaMistura
+}
+
+export const QUEM_MAX = 60
+/** Mais páginas do que existem é lixo no arquivo. */
+export const PAGINAS_MAX = 600
+const AJUSTES_MAX = 300
+
+/** `c:olho.pedra`, `f:gosma`, `b`: a letra da página e de um a três nomes. */
+const CHAVE_DA_PAGINA = /^[a-z](:[a-z]+([.][a-z]+){0,2})?$/
+const CHAVE_DO_AJUSTE = /^[a-z]+[.][a-zA-Z.]+$/
+
+const ehObjeto = (valor: unknown): valor is Record<string, unknown> => typeof valor === 'object' && valor !== null && !Array.isArray(valor)
+
+function ajustesDoArquivo(valor: unknown): AjustesDaMistura | undefined {
+  if (!ehObjeto(valor)) return undefined
+  const numeros = Object.entries(ehObjeto(valor.numeros) ? valor.numeros : {}).filter((par): par is [string, number] => CHAVE_DO_AJUSTE.test(par[0]) && typeof par[1] === 'number' && Number.isFinite(par[1])).slice(0, AJUSTES_MAX)
+  const desligados = (Array.isArray(valor.desligados) ? valor.desligados : []).filter((chave): chave is string => typeof chave === 'string' && CHAVE_DO_AJUSTE.test(chave)).slice(0, AJUSTES_MAX)
+  if (numeros.length === 0 && desligados.length === 0) return undefined
+  return { ...(numeros.length === 0 ? {} : { numeros: Object.fromEntries(numeros) }), ...(desligados.length === 0 ? {} : { desligados: [...new Set(desligados)] }) }
+}
+
+/** A alquimia do grupo como estava no arquivo da campanha. O torto sai sozinho; nada sobrou = `undefined`. */
+export function alquimiaDoArquivo(valor: unknown): AlquimiaDoGrupo | undefined {
+  if (!ehObjeto(valor)) return undefined
+  const vistas = new Set<string>()
+  const paginas = (Array.isArray(valor.paginas) ? valor.paginas.slice(0, PAGINAS_MAX) : []).flatMap((bruta: unknown): PaginaAchada[] => {
+    if (!ehObjeto(bruta)) return []
+    const { chave, quem, forte } = bruta
+    const receita = misturaLida(bruta.receita)
+    if (typeof chave !== 'string' || !CHAVE_DA_PAGINA.test(chave) || vistas.has(chave) || receita === null || typeof quem !== 'string') return []
+    vistas.add(chave)
+    return [{ chave, receita, quem: quem.slice(0, QUEM_MAX), ...(forte === true ? { forte: true } : {}) }]
+  })
+  const ajustes = ajustesDoArquivo(valor.ajustes)
+  return paginas.length === 0 && ajustes === undefined ? undefined : { paginas, ...(ajustes === undefined ? {} : { ajustes }) }
+}

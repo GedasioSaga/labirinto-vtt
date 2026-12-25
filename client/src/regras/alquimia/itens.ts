@@ -31,6 +31,6 @@ export function frascoDeFabrica(receita: ReceitaDaAlquimia): ItemDoCatalogo {
 }
 
 export const ITENS_DE_FABRICA: readonly ItemDoCatalogo[] = [
-  ...INGREDIENTES.map((planta): ItemDoCatalogo => ({ ...VAZIO, id: planta.itemId, nome: planta.nome, descricao: `${planta.tema}. Ingrediente de alquimia.`, tipo: 'outros' })),
+  ...INGREDIENTES.map((planta): ItemDoCatalogo => ({ ...VAZIO, id: planta.itemId, nome: planta.nome, descricao: `${planta.tema}. ${planta.textura} Nasce: ${planta.nasce.charAt(0).toLowerCase()}${planta.nasce.slice(1)} Ingrediente de alquimia.`, tipo: 'outros' })),
   ...RECEITAS.map(frascoDeFabrica),
 ]

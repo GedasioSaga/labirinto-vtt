@@ -1,0 +1,118 @@
+import { listaEscrita } from './preparo'
+import { ingredienteDe, type EtapaDoPreparo, type GestoDoPreparo } from './tabela'
+
+/**
+ * A BANCADA LIVRE, a parte que a página do jogador pode conhecer (docs/design/alquimia/DESENHO.md): o que ela põe, o gesto que
+ * escolhe, as etapas que isso vira e a cara do caderno. Nada aqui diz o que uma mistura faz: a regra mora em `livre/`, que a
+ * página nunca importa (`livre/segredo.test.ts`). Puro.
+ */
+
+/** O gesto que se escolhe para uma planta. Misturar é o fim de toda mistura, e não se escolhe. */
+export type GestoDaPlanta = Exclude<GestoDoPreparo, 'misturar'>
+export const GESTOS_DA_PLANTA: readonly GestoDaPlanta[] = ['moer', 'extrair', 'ferver']
+
+export const AGUA = 'agua'
+/** De um a três ingredientes por mistura, com a água na conta. */
+export const INGREDIENTES_MAX = 3
+
+/** Um ingrediente na bancada. A água não tem gesto. */
+export interface IngredienteNaMesa {
+  id: string
+  gesto: GestoDaPlanta | null
+}
+
+/** O que sai no frasco, pela forma do desenho (`minigames/alquimia/icones.ts`). */
+export const FORMAS_DO_FRASCO = ['Poção', 'Antídoto', 'Tônico', 'Óleo', 'Bomba de gás', 'Pó em saquinho', 'Fumaça', 'Gosma', 'Cheiro', 'Luz engarrafada'] as const
+export type FormaDoFrasco = (typeof FORMAS_DO_FRASCO)[number]
+
+export type TipoDaMistura = 'util' | 'estranho' | 'ruim'
+export const TIPOS_DA_MISTURA: readonly TipoDaMistura[] = ['util', 'estranho', 'ruim']
+
+/** O frasco que saiu, como a página o mostra. Só chega depois da mistura feita. */
+export interface FrascoNaTela {
+  nome: string
+  faz: string
+  forma: FormaDoFrasco
+  cor: string
+  tipo: TipoDaMistura
+  /** A página do caderno que esta mistura abriu agora. Ausente = o grupo já a tinha. */
+  nova?: true
+}
+
+export const SECOES_DO_CADERNO = ['uma', 'duas', 'derruba', 'falha', 'tres'] as const
+export type SecaoDoCaderno = (typeof SECOES_DO_CADERNO)[number]
+export const NOME_DA_SECAO: Readonly<Record<SecaoDoCaderno, string>> = {
+  uma: 'De uma planta',
+  duas: 'De duas plantas',
+  derruba: 'O que derruba',
+  falha: 'O que deu errado',
+  tres: 'Misturas de três',
+}
+
+/** Uma página achada, como o grupo a lê. */
+export interface PaginaNaTela {
+  secao: SecaoDoCaderno
+  nome: string
+  faz: string
+  forma: FormaDoFrasco
+  cor: string
+  receita: IngredienteNaMesa[]
+  /** Quem achou; vazio = o mestre revelou. */
+  quem: string
+  /** O que a Flor Branca faz com ela, depois que alguém experimentou. */
+  forte?: string
+}
+
+/** O caderno do grupo no fio: o que já se sabe e quantas faltam em cada parte, nunca quais. */
+export interface CadernoNaTela {
+  paginas: PaginaNaTela[]
+  faltam: Partial<Record<SecaoDoCaderno, number>>
+}
+
+/** O item que leva uma receita escrita começa assim (`livre/caderno.ts` o faz; a mesa o mostra). */
+export const PREFIXO_DO_PERGAMINHO = 'alq_pergaminho_'
+
+/** O que o "Preparar" manda: a receita da mesa, ou o que está na mesa Livre. */
+export type OQuePreparar = { receita: string } | { mistura: IngredienteNaMesa[] }
+
+const temAgua = (mesa: readonly IngredienteNaMesa[]): boolean => mesa.some(({ id }) => id === AGUA)
+
+/** Uma a três coisas diferentes, uma planta no mínimo, e toda planta com o gesto escolhido. */
+export function misturaPronta(mesa: readonly IngredienteNaMesa[]): boolean {
+  return mesa.length <= INGREDIENTES_MAX && mesa.some(({ id }) => id !== AGUA) && new Set(mesa.map(({ id }) => id)).size === mesa.length && mesa.every(({ id, gesto }) => (id === AGUA) === (gesto === null))
+}
+
+/** A mistura do fio ou do arquivo. `null` = não é uma mistura que se faz na mesa. */
+export function misturaLida(valor: unknown): IngredienteNaMesa[] | null {
+  if (!Array.isArray(valor) || valor.length > INGREDIENTES_MAX) return null
+  const lida = valor.flatMap((posta: unknown): IngredienteNaMesa[] => {
+    if (typeof posta !== 'object' || posta === null) return []
+    const { id, gesto } = posta as { id?: unknown; gesto?: unknown }
+    if (typeof id !== 'string' || ingredienteDe(id) === null) return []
+    if (id === AGUA) return [{ id, gesto: null }]
+    const certo = GESTOS_DA_PLANTA.find((nome) => nome === gesto)
+    return certo === undefined ? [] : [{ id, gesto: certo }]
+  })
+  return lida.length === valor.length && misturaPronta(lida) ? lida : null
+}
+
+/** O preparo que a mesa pede: um gesto por planta, com a água na primeira que ferve, e no fim tudo se mistura. */
+export function etapasDaMistura(mesa: readonly IngredienteNaMesa[]): EtapaDoPreparo[] {
+  const plantas = mesa.filter(({ id }) => id !== AGUA)
+  const fervida = temAgua(mesa) ? plantas.findIndex(({ gesto }) => gesto === 'ferver') : -1
+  const etapas = plantas.map(({ id, gesto }, i): EtapaDoPreparo => (i === fervida ? ['ferver', id, AGUA] : [gesto ?? 'moer', id]))
+  const falta = plantas.length > 1 || (temAgua(mesa) && fervida < 0)
+  return falta ? [...etapas, ['misturar']] : etapas
+}
+
+const FAZ_O_GESTO: Readonly<Record<GestoDaPlanta, string>> = { moer: 'na mó', extrair: 'no alambique', ferver: 'na fervura' }
+
+/** "Flor Vitalis (no alambique), Raiz Purifica (na mó) e Água". */
+export const misturaEscrita = (mesa: readonly IngredienteNaMesa[]): string =>
+  listaEscrita(mesa.map(({ id, gesto }) => `${ingredienteDe(id)?.nome ?? id}${gesto === null ? '' : ` (${FAZ_O_GESTO[gesto]})`}`))
+
+const contaDaMesa = (mesa: readonly IngredienteNaMesa[]): string => mesa.map(({ id, gesto }) => `${id}:${gesto ?? ''}`).sort().join('+')
+
+/** A página que o grupo já tem desta mistura, com os mesmos gestos. `null` = ninguém fez isto ainda. */
+export const paginaDaMistura = ({ paginas }: CadernoNaTela, mesa: readonly IngredienteNaMesa[]): PaginaNaTela | null =>
+  paginas.find((pagina) => pagina.secao !== 'falha' && contaDaMesa(pagina.receita) === contaDaMesa(mesa)) ?? null
