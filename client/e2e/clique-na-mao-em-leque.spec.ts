@@ -50,6 +50,27 @@ for (const jogo of ['uno', 'truco'] as const) {
     expect(pontos.length).toBeGreaterThan(500)
     expect(roubados.slice(0, 5)).toEqual([])
 
+    // Vindo da vizinha com o mouse: a faixa que segura a carta erguida tem os cantos redondos da carta, e no canto vale a de baixo.
+    const cantos = [...new Map(pontos.map((p) => [p.x, p])).values()].flatMap((p) =>
+      [-9, 9].flatMap((dx) => {
+        const de = pontos.find((q) => q.x === p.x + dx && q.y === p.y - 12)
+        return de === undefined || de.pintada === p.pintada ? [] : [{ p, de }]
+      }),
+    )
+    const trocados: string[] = []
+    for (const { p, de } of cantos) {
+      await page.mouse.move(5, 5)
+      await page.mouse.move(de.x, de.y)
+      await page.waitForTimeout(200)
+      await page.mouse.move(p.x, p.y)
+      await page.waitForTimeout(200)
+      const recebe = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-carta]')?.getAttribute('data-carta') ?? null, p)
+      if (recebe !== p.pintada) trocados.push(`${p.x},${p.y}: ${p.pintada} deu ${recebe}`)
+    }
+    console.log(`[medida] ${jogo}: ${cantos.length} cantos, ${trocados.length} trocados`)
+    expect(cantos.length).toBeGreaterThan(5)
+    expect(trocados).toEqual([])
+
     // De verdade, com o mouse: a carta erguida debaixo do ponteiro não treme na beira de baixo, e o clique é dela.
     const cartas = await page.locator('.un-mao .un-carta--serve').evaluateAll((els) => els.map((el) => el.getAttribute('data-carta') ?? ''))
     const alvo = pontos.filter((p) => p.pintada === cartas[1]).sort((a, b) => b.y - a.y)[0]

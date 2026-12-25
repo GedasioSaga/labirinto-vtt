@@ -517,7 +517,10 @@
   .un-carta--serve:hover > .un-carta-corpo {
     transform: translateY(-26px);
   }
-  /* Os 10 px que a carta sobe debaixo do ponteiro continuam sendo dela: sem isto ela treme na beira de baixo. */
+  /*
+   * Os 10 px que a carta sobe debaixo do ponteiro continuam sendo dela: sem isto ela treme na beira de baixo. Os cantos são
+   * redondos como os dela: quadrados, seguravam o clique no canto onde quem aparece é a vizinha.
+   */
   .un-leque .un-carta:hover::before {
     content: '';
     position: absolute;
@@ -525,6 +528,7 @@
     bottom: 0;
     left: 0;
     height: 10px;
+    border-radius: 0 0 8px 8px;
     pointer-events: auto;
   }
   .un-leque .un-carta--serve:hover::before {
