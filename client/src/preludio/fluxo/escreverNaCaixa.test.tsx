@@ -9,7 +9,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { verbeteNovo } from '../../lib/preparo/enciclopedia'
-import { comFluxo, fluxoDaSessao } from '../../lib/preparo/fluxo'
+import { alternarPasso, comFluxo, fluxoDaSessao } from '../../lib/preparo/fluxo'
 import type { Fluxo } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { FluxoDaSessao } from './FluxoDaSessao'
@@ -84,18 +84,34 @@ it('dois cliques na caixa abrem o nome dela', () => {
   expect(document.activeElement).toBe(campo())
 })
 
-it.each(['Lobos famintos', 'loja do porto', 'planta da ponte', '3 lobos no cais', 'Noite longa'])('digitar "%s" com a caixa escolhida escreve o nome, e nenhuma letra vira atalho', (nome) => {
+it.each(['Lobos famintos', 'loja do porto', 'planta da ponte', '3 lobos no cais', 'Noite longa', 'noite no cais', 'ninho', 'pnova'])('digitar "%s" com a caixa escolhida escreve o nome, e nenhuma letra vira atalho', (nome) => {
   apertar(corpo())
   act(() => corpo().focus())
   digitar(nome, 90, { agora: 10_000 })
   expect(fluxo()).toEqual({ ...FLUXO, caixas: [{ ...FLUXO.caixas[0], texto: nome }] })
 })
 
+it.each([
+  ['com calma, a letra seguinte é da caixa nova', 'farol', 500],
+  ['maiúscula logo depois do N é o nome da caixa nova', 'Farol', 90],
+])('N sozinho cria a próxima caixa: %s', (_quando, nome, espera) => {
+  apertar(corpo())
+  act(() => corpo().focus())
+  const relogio = { agora: 10_000 }
+  digitar('n', 90, relogio)
+  relogio.agora += espera - 90
+  digitar(nome, 90, relogio)
+  expect(fluxo().caixas.map(({ texto }) => texto)).toEqual(['O cais', nome])
+  expect(fluxo().setas.map(({ de }) => de)).toEqual(['cx-cais'])
+})
+
 it('com calma, as letras continuam atalhos; clicar de novo na caixa escolhida quer dizer o nome', () => {
   apertar(corpo())
   act(() => corpo().focus())
   const relogio = { agora: performance.now() + 5_000 }
-  digitar('p2', 900, relogio)
+  digitar('ppp', 90, relogio)
+  expect(fluxo()).toEqual({ ...FLUXO, caminho: ['cx-cais'] })
+  digitar('2', 900, relogio)
   expect(fluxo().caminho).toEqual(['cx-cais'])
   expect(fluxo().caixas[0]?.tipo).toBe('escolha')
   apertar(corpo())
@@ -131,4 +147,22 @@ it('virar Fim tira as setas que saíam da caixa e diz quantas; desfazer devolve,
   act(() => void corpo().dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })))
   expect(fluxo().setas).toEqual(setas)
   expect(document.body.textContent).not.toContain('foram tiradas')
+})
+
+it('apagar uma caixa e marcar no Livro logo depois: o Desfazer do aviso e o da barra trazem a caixa, e a marca fica', () => {
+  const duas: Fluxo = { caixas: [...FLUXO.caixas, { id: 'cx-farol', tipo: 'cena', texto: 'O farol', x: 0, y: 184 }], setas: [], caminho: [] }
+  const doLivro = (fazer: (atual: Fluxo) => Fluxo) => act(() => usePreludio.getState().mudarVerbete(ID, (sessao) => comFluxo(sessao, fazer(fluxoDaSessao(sessao)))))
+  const desfazer = { aviso: () => [...document.querySelectorAll('button')].find((botao) => botao.textContent === 'Desfazer'), barra: () => document.querySelector<HTMLButtonElement>('button[aria-label="Desfazer"]') }
+  for (const qual of ['aviso', 'barra'] as const) {
+    doLivro(() => duas)
+    apertar(corpo())
+    act(() => void corpo().dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })))
+    expect(fluxo().caixas.map(({ id }) => id)).toEqual(['cx-farol'])
+    doLivro((atual) => alternarPasso(atual, 'cx-farol'))
+    expect(desfazer[qual]()?.disabled).toBe(false)
+    act(() => desfazer[qual]()?.click())
+    expect(fluxo().caixas.map(({ id }) => id)).toEqual(['cx-cais', 'cx-farol'])
+    expect(fluxo().caminho).toEqual(['cx-farol'])
+    expect(document.body.textContent).not.toContain('A folha mudou depois disso')
+  }
 })

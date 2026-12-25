@@ -16,12 +16,49 @@ function folha(setas: readonly SetaDoFluxo[], lugares: ReadonlyMap<string, Ponto
     peca('seta', id, 'path')
     if (rotulo !== '') peca('rotulo', id)
   }
-  const controle = new ControleDaFolha(document.createElement('div'), mundo, () => undefined)
+  const parede = document.createElement('div')
+  parede.getBoundingClientRect = () => new DOMRect(0, 0, 640, 480)
+  const controle = new ControleDaFolha(parede, mundo, () => undefined)
   controle.ligar(setas, lugares)
   const linhas = () => setas.map(({ id }) => mundo.querySelector(`[data-seta="${id}"]`)?.getAttribute('d'))
   const escritos = () => setas.map(({ id }) => mundo.querySelector<HTMLElement>(`[data-rotulo="${id}"]`)?.style.transform)
   return { controle, linhas, escritos }
 }
+
+const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto))
+
+it('uma caixa levada para cima de uma seta de outras: a seta já contorna com ela na mão, e volta a ser reta quando ela sai', async () => {
+  const setas = [{ id: 's1', de: 'cais', para: 'farol', rotulo: '' }]
+  const { controle, linhas } = folha(setas, new Map([['cais', { x: 0, y: 0 }], ['farol', { x: 0, y: 400 }], ['barco', { x: 700, y: 200 }]]))
+  const [reta] = linhas()
+  controle.arrastar('barco', { x: 40, y: 200 })
+  await quadro()
+  const [contorna] = linhas()
+  expect(contorna).not.toBe(reta)
+  expect(controle.setaEm({ x: 0, y: 200 }, 20)).toBeNull()
+  controle.arrastar('barco', { x: 700, y: 200 })
+  await quadro()
+  expect(linhas()).toEqual([reta])
+})
+
+it('a folha toda na tela conta o que está escrito nas setas e a curva das que vão por fora', () => {
+  const setas = [
+    { id: 'desce', de: 'cais', para: 'farol', rotulo: 'se eles confiarem no capitão do barco' },
+    { id: 'volta', de: 'farol', para: 'cais', rotulo: 'voltam ao cais de madrugada' },
+  ]
+  const lugares = new Map([['cais', { x: 0, y: 0 }], ['farol', { x: 0, y: 184 }]])
+  const { controle, escritos } = folha(setas, lugares)
+  const { x, z } = controle.vistaDeTudo()
+  const meios = escritos().map((onde) => Number(/translate\((-?[\d.]+)px/.exec(onde ?? '')?.[1]))
+  // 95 = metade da largura máxima de um escrito.
+  for (const meio of meios) {
+    expect((meio - 95) * z + x).toBeGreaterThan(0)
+    expect((meio + 95) * z + x).toBeLessThan(640)
+  }
+  // Antes de elas chegarem (o Arrumar), a conta é a do lugar novo.
+  const espelho = new Map([['cais', { x: 5000, y: 0 }], ['farol', { x: 5000, y: 184 }]])
+  expect(controle.vistaDeTudo(espelho).z).toBeCloseTo(z)
+})
 
 it('depois do Arrumar, cada escrito fica na seta dele como se a folha tivesse aberto assim', () => {
   const setas = [
@@ -44,6 +81,6 @@ it('numa folha grande, mexer numa caixa depois do Arrumar não volta a pôr as o
   controle.levar(lugares(0), null, false)
   const arrumada = linhas()
   controle.arrastar('c79', { x: 40, y: 79 * 184 })
-  await new Promise((pronto) => requestAnimationFrame(pronto))
+  await quadro()
   expect(linhas().slice(0, 60)).toEqual(arrumada.slice(0, 60))
 })

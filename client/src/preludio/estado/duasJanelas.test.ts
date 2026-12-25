@@ -53,11 +53,14 @@ const evento = (id: string): Evento => ({ id, titulo: id, resumo: '', verbetes: 
 const sessaoCom = (fluxo: Fluxo): Verbete => comFluxo(verbeteNovo('sessao', 'Noite inventada', { campanhas: [] }, () => ID), fluxo)
 
 type Loja = (typeof import('./preludio'))['usePreludio']
+/** O Desfazer da folha de cada janela: a memória dele é da janela, como a da loja. */
+const folhas = new WeakMap<Loja, typeof import('./fluxo')>()
 /** Cada janela tem a memória dela e avisa a outra do que gravou, com o atraso do fio. */
 async function duasJanelas(): Promise<[Loja, Loja]> {
   const abrir = async () => {
     vi.resetModules()
     const [{ usePreludio }, { definirAvisoDeMudanca }] = [await import('./preludio'), await import('../janela/mudancas')]
+    folhas.set(usePreludio, await import('./fluxo'))
     return { loja: usePreludio, definirAvisoDeMudanca }
   }
   const [uma, outra] = [await abrir(), await abrir()]
@@ -118,6 +121,30 @@ it.each([
   // E as duas telas mostram o que está no disco, sem precisar reabrir.
   expect(naMemoria(janela)).toEqual(certo)
   expect(naMemoria(livro)).toEqual(certo)
+})
+
+it('marcar "Foi por aqui" no Livro não apaga o Desfazer da folha: a caixa volta, e a marca fica', async () => {
+  verbetes.set(ID, JSON.stringify(sessaoCom({ ...NOITE, caminho: [] })))
+  const [janela, livro] = await duasJanelas()
+  const folha = folhas.get(janela)
+  if (folha === undefined) throw new Error('a janela não abriu')
+  folha.mudarFluxo(ID, (fluxo) => comCaixaMudada(fluxo, 'cais', { texto: 'O cais velho' }))
+  folha.mudarFluxo(ID, (fluxo) => semCaixa(fluxo, 'barco'))
+  await vi.advanceTimersByTimeAsync(2_000)
+  mudarFluxo(livro, (fluxo) => alternarPasso(fluxo, 'cais'))
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect(naMemoria(janela).caminho).toEqual(['cais'])
+  const passos: Fluxo[] = []
+  for (const para of ['antes', 'antes', 'depois', 'depois'] as const) {
+    expect(folha.andarNoHistorico(ID, para)).toBe(true)
+    passos.push(naMemoria(janela))
+  }
+  const comMarca = (fluxo: Fluxo): Fluxo => ({ ...fluxo, caminho: ['cais'] })
+  const renomeada = comCaixaMudada(NOITE, 'cais', { texto: 'O cais velho' })
+  expect(passos).toEqual([renomeada, NOITE, renomeada, semCaixa(renomeada, 'barco')].map(comMarca))
+  expect(folha.andarNoHistorico(ID, 'depois')).toBe(false)
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect(naMemoria(livro)).toEqual(comMarca(semCaixa(renomeada, 'barco')))
 })
 
 it('apagado de vez numa janela some na outra, e mexer no resto não o traz de volta', async () => {

@@ -128,7 +128,11 @@ export abstract class ControleDaVista {
       ys.push(y)
     }
     if (xs.length === 0) return { x: width / 2, y: height / 2, z: Math.min(maximo, 1) }
-    const [x0, x1, y0, y1] = [Math.min(...xs) - this.margem.x, Math.max(...xs) + this.margem.x, Math.min(...ys) - this.margem.y, Math.max(...ys) + this.margem.y]
+    return this.vistaDaArea({ x0: Math.min(...xs) - this.margem.x, x1: Math.max(...xs) + this.margem.x, y0: Math.min(...ys) - this.margem.y, y1: Math.max(...ys) + this.margem.y }, maximo, minimo)
+  }
+
+  protected vistaDaArea({ x0, x1, y0, y1 }: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }, maximo = 1, minimo = AFASTA_ATE): Vista {
+    const { width, height } = this.parede.getBoundingClientRect()
     const z = Math.min(maximo, Math.max(minimo, Math.min(width / (x1 - x0), height / (y1 - y0))))
     return { x: width / 2 - ((x0 + x1) / 2) * z, y: height / 2 - ((y0 + y1) / 2) * z, z }
   }

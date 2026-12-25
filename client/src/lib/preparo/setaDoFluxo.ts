@@ -27,14 +27,25 @@ export interface LugarDoRotulo extends Ponto {
   readonly h: number
 }
 
+export interface Area {
+  readonly x0: number
+  readonly x1: number
+  readonly y0: number
+  readonly y1: number
+}
+
 export interface SetaDesenhada {
   readonly d: string
   /** O caminho em pontos, do começo à ponta. */
   readonly pontos: readonly Ponto[]
   /** `null` = não há nada escrito nela. */
   readonly rotulo: LugarDoRotulo | null
-  /** Não havia lugar livre: o que está escrito fica por cima das caixas, e não atrás. */
-  readonly porCima: boolean
+  /** Tudo o que ela ocupa: a curva e o que está escrito. */
+  readonly area: Area
+  /** Nenhum caminho livre: ela passa atrás de uma caixa, e só mudando as caixas de lugar isso se resolve. */
+  readonly apertada: boolean
+  /** Não é o desenho mais simples: alguém por perto a fez desviar, ou tirou do meio o que está escrito. */
+  readonly desviada: boolean
 }
 
 export interface ComoDesenhar {
@@ -65,10 +76,25 @@ function tamanhoDoRotulo(rotulo: string): { readonly w: number; readonly h: numb
   return { w: Math.min(LARGURA_MAXIMA, inteiro), h: (inteiro > LARGURA_MAXIMA ? 2 : 1) * LINHA_DO_ROTULO + 5 }
 }
 
-const cobre = (a: LugarDoRotulo, b: LugarDoRotulo, folga: number): boolean => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + folga && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + folga
+export const cobre = (a: LugarDoRotulo, b: LugarDoRotulo, folga: number): boolean => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + folga && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + folga
 
 /** Por onde se tenta pôr o que está escrito, do começo (0) à ponta (1), depois do lugar de sempre. */
 const AO_LONGO = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]
+
+/** De quanto em quanto se procura um lugar em volta quando não há nenhum na seta. */
+const ANEL = 22
+const RUMOS = Array.from({ length: 16 }, (_, indice) => (indice * Math.PI) / 8)
+
+/** O lugar mais perto deste em que o que está escrito não cobre caixa nenhuma. Há sempre um: as caixas acabam. */
+function foraDasCaixas(lugar: LugarDoRotulo, caixas: readonly LugarDoRotulo[], escritos: readonly LugarDoRotulo[]): LugarDoRotulo {
+  const livre = (qual: LugarDoRotulo) => !caixas.some((caixa) => cobre(qual, caixa, 3)) && !escritos.some((outro) => cobre(qual, outro, 2))
+  for (let raio = ANEL; raio < ANEL * 500; raio += ANEL)
+    for (const rumo of RUMOS) {
+      const qual = { ...lugar, x: lugar.x + Math.cos(rumo) * raio, y: lugar.y + Math.sin(rumo) * raio }
+      if (livre(qual)) return qual
+    }
+  return lugar
+}
 
 // ─── Os caminhos ─────────────────────────────────────────────────────────────
 
@@ -210,15 +236,22 @@ function amostrar(curvas: readonly Curva[]): Ponto[] {
   return pontos
 }
 
-/** Quantas caixas ficam na frente deste caminho; com `basta`, para de contar ali. */
-function naFrente(pontos: readonly Ponto[], a: Ponto, b: Ponto, outras: readonly Ponto[], basta: number): number {
-  let [x0, x1, y0, y1] = [a.x, a.x, a.y, a.y]
+function areaDe(pontos: readonly Ponto[]): Area {
+  let [x0, x1, y0, y1] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]
   for (const { x, y } of pontos) {
     if (x < x0) x0 = x
-    else if (x > x1) x1 = x
+    if (x > x1) x1 = x
     if (y < y0) y0 = y
-    else if (y > y1) y1 = y
+    if (y > y1) y1 = y
   }
+  return { x0, x1, y0, y1 }
+}
+
+const comORotulo = ({ x0, x1, y0, y1 }: Area, { x, y, w, h }: LugarDoRotulo): Area => ({ x0: Math.min(x0, x - w / 2), x1: Math.max(x1, x + w / 2), y0: Math.min(y0, y - h / 2), y1: Math.max(y1, y + h / 2) })
+
+/** Quantas caixas ficam na frente deste caminho; com `basta`, para de contar ali. */
+function naFrente(pontos: readonly Ponto[], a: Ponto, b: Ponto, outras: readonly Ponto[], basta: number): number {
+  const { x0, x1, y0, y1 } = areaDe(pontos)
   let quantas = 0
   const conferir = (caixa: Ponto, folga: number): void => {
     const [meiaL, meiaA] = [L / 2 + folga, A / 2 + folga]
@@ -238,6 +271,13 @@ function naFrente(pontos: readonly Ponto[], a: Ponto, b: Ponto, outras: readonly
     if (outra !== undefined) conferir(outra, FOLGA - 1)
   }
   return quantas
+}
+
+/** Esta caixa, aqui, ficaria na frente da seta ou do que está escrito nela. */
+export function atrapalha(caixa: Ponto, { pontos, rotulo, area }: SetaDesenhada): boolean {
+  const [meiaL, meiaA] = [L / 2 + FOLGA, A / 2 + FOLGA]
+  if (caixa.x + meiaL < area.x0 || caixa.x - meiaL > area.x1 || caixa.y + meiaA < area.y0 || caixa.y - meiaA > area.y1) return false
+  return (rotulo !== null && cobre(rotulo, { ...caixa, w: L, h: A }, 3)) || pontos.some(({ x, y }) => Math.abs(caixa.x - x) < meiaL && Math.abs(caixa.y - y) < meiaA)
 }
 
 const n = (valor: number) => Math.round(valor * 10) / 10
@@ -266,6 +306,7 @@ export function desenharSeta(a: Ponto, b: Ponto, { rotulo = '', saidas = 1, entr
   const caixas = [a, b, ...perto].map((caixa): LugarDoRotulo => ({ ...caixa, w: L, h: A }))
   const escritos = escrito ? [...rotulos] : []
   const deSempre = saidas > 1 ? 0.62 : entradas > 1 ? 0.38 : 0.5
+  const noMeio = (pontos: readonly Ponto[]): LugarDoRotulo => ({ ...(pontos[Math.round(deSempre * (pontos.length - 1))] ?? a), ...tamanho })
   /** O primeiro lugar em que nada cobre o que está escrito; de preferência, sem encostar no de outra seta. */
   const lugarNele = (pontos: readonly Ponto[]): { readonly lugar: LugarDoRotulo; readonly folgado: boolean } | null => {
     let apertado: LugarDoRotulo | null = null
@@ -294,25 +335,32 @@ export function desenharSeta(a: Ponto, b: Ponto, { rotulo = '', saidas = 1, entr
   interface Escolhida {
     readonly curvas: readonly Curva[]
     readonly pontos: readonly Ponto[]
+    /** `null` = nela não há lugar: o que está escrito fica ao lado, fora de toda caixa. */
     readonly lugar: LugarDoRotulo | null
   }
-  const pronta = ({ curvas, pontos, lugar }: Escolhida): SetaDesenhada => {
-    const meio = pontos[Math.round(deSempre * (pontos.length - 1))] ?? a
-    return { d: desenho(curvas), pontos, rotulo: escrito ? (lugar ?? { ...meio, ...tamanho }) : null, porCima: escrito && lugar === null }
+  const pronta = ({ curvas, pontos, lugar }: Escolhida, { apertada = false, desviada = true } = {}): SetaDesenhada => {
+    const deLado = () => foraDasCaixas(noMeio(pontos), [a, b, ...outras].map((caixa) => ({ ...caixa, w: L, h: A })), escritos)
+    const rotulo = escrito ? (lugar ?? deLado()) : null
+    const area = areaDe(pontos)
+    return { d: desenho(curvas), pontos, rotulo, area: rotulo === null ? area : comORotulo(area, rotulo), apertada, desviada }
   }
   if (depressa) {
     const [curvas = [emS(a, b)]] = caminhos(a, b, [])
     const pontos = amostrar(curvas)
-    return pronta({ curvas, pontos, lugar: { ...(pontos[Math.round(deSempre * (pontos.length - 1))] ?? a), ...tamanho } })
+    return pronta({ curvas, pontos, lugar: noMeio(pontos) })
   }
+  let primeira = true
   let encostada: Escolhida | null = null
   let semLugar: Escolhida | null = null
   for (const curvas of caminhos(a, b, perto)) {
+    const maisSimples = primeira
+    primeira = false
     const pontos = amostrar(curvas)
     if (naFrente(pontos, a, b, perto, 1) > 0) continue
-    if (!escrito) return pronta({ curvas, pontos, lugar: null })
+    if (!escrito) return pronta({ curvas, pontos, lugar: null }, { desviada: !maisSimples })
     const achado = lugarNele(pontos)
-    if (achado?.folgado === true) return pronta({ curvas, pontos, lugar: achado.lugar })
+    const { x, y } = noMeio(pontos)
+    if (achado?.folgado === true) return pronta({ curvas, pontos, lugar: achado.lugar }, { desviada: !maisSimples || achado.lugar.x !== x || achado.lugar.y !== y })
     if (achado !== null) encostada ??= { curvas, pontos, lugar: achado.lugar }
     else semLugar ??= { curvas, pontos, lugar: null }
   }
@@ -329,5 +377,7 @@ export function desenharSeta(a: Ponto, b: Ponto, { rotulo = '', saidas = 1, entr
     }
   }
   const pontos = amostrar(melhor)
-  return pronta({ curvas: melhor, pontos, lugar: escrito ? (lugarNele(pontos)?.lugar ?? null) : null })
+  // Rente a uma caixa ainda se vê: apertada é a que some atrás dela.
+  const some = perto.some((caixa) => pontos.some(({ x, y }) => Math.abs(caixa.x - x) < L / 2 - 2 && Math.abs(caixa.y - y) < A / 2 - 2))
+  return pronta({ curvas: melhor, pontos, lugar: escrito ? (lugarNele(pontos)?.lugar ?? null) : null }, { apertada: some })
 }

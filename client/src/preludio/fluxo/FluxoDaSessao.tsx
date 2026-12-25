@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { Botao } from '../../components/grimorio/Botao'
+import { Torrada } from '../../components/grimorio/Torrada'
 import { arrumarFluxo, lugarDaSeguinte, vagaPerto } from '../../lib/preparo/arrumarFluxo'
 import { alternarPasso, caixaNova, comCaixa, comCaixaMudada, comLugares, comRotulo, comSeta, fluxoDaSessao, noJogo, semCaixa, semSeta, TIPOS_DE_CAIXA, type TipoDeCaixa } from '../../lib/preparo/fluxo'
 import type { Ponto } from '../../lib/preparo/posicoesDaTeia'
-import type { CaixaDoFluxo, Fluxo, Verbete } from '../../lib/preparo/tipos'
+import type { CaixaDoFluxo, Verbete } from '../../lib/preparo/tipos'
 import { AvisoDaLista, type Aviso } from '../enciclopedia/pastas/partesDaLista'
-import { andarNoHistorico, fecharEmenda, fluxoAgora, mudarFluxo, useDesfazerDoFluxo } from '../estado/fluxo'
+import { andarNoHistorico, fecharEmenda, fluxoAgora, mudarFluxo, passoAgora, useDesfazerDoFluxo } from '../estado/fluxo'
 import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
 import type { Vista } from '../parede/controleDaVista'
 import { useCampanhaDaRevelacao } from '../revelar/Revelar'
 import { ID_DO_PAINEL_DA_SESSAO, idDaAba } from '../sessoes/AbasDaSessao'
+import { useVistaGuardada } from '../vistaGuardada'
 import type { ComoAbriu, ComoFechou } from './CaixaNaFolha'
 import { CaminhoDoGrupo } from './CaminhoDoGrupo'
 import { exemploDeFluxo } from './exemplo'
@@ -31,11 +34,12 @@ type Escolha = { readonly t: 'nada' } | { readonly t: 'caixa'; readonly id: stri
 
 const NADA: Escolha = { t: 'nada' }
 
-/** Mais do que isto, em sequência e sem nenhuma letra no meio, não é começo de palavra. */
-const MAXIMO_DE_ATALHOS_SEGUIDOS = 5
-
 /** Onde o mestre deixou a folha de cada sessão, enquanto a janela está aberta. */
 const vistas = new Map<string, Vista>()
+
+/** As setas sem caminho livre de que já se falou em cada sessão: o aviso é de quando ela fica assim, e não de cada vez que a folha abre. */
+const jaAvisadas = new Map<string, ReadonlySet<string>>()
+const OFERTA_MS = 8000
 
 function plural(quantas: number, uma: string, varias: string): string {
   return `${quantas} ${quantas === 1 ? uma : varias}`
@@ -71,12 +75,21 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
     setAviso(null)
     andarNoHistorico(sessaoId, para)
   }
-  /** L, P ou um número apertados eram as primeiras letras de um nome: a folha volta a como estava antes deles. */
-  const desistirDosAtalhos = (antes: Fluxo) => {
+  /** N, L, P ou um número apertado era a primeira letra de um nome: a folha volta a como estava antes dele. */
+  const desistirDosAtalhos = (antes: number) => {
     setLigando(null)
-    for (let passo = 0; passo < MAXIMO_DE_ATALHOS_SEGUIDOS && fluxoAgora(sessaoId) !== antes; passo += 1) if (!andarNoHistorico(sessaoId, 'antes')) return
+    while (passoAgora(sessaoId) > antes && andarNoHistorico(sessaoId, 'antes')) continue
   }
   const avisar = useCallback((texto: string, desfazer?: () => void) => setAviso({ chave: Date.now(), texto, ...(desfazer === undefined ? {} : { desfazer }) }), [])
+  /** O Desfazer do que acabou de mudar. O aviso dura alguns segundos: feito às cegas, levaria a mudança seguinte, e não a de que ele fala. */
+  const desfazerIsto = () => {
+    const passo = passoAgora(sessaoId)
+    return () => {
+      const agora = passoAgora(sessaoId)
+      if (agora === passo) andar('antes')
+      else if (agora > passo) avisar('A folha mudou depois disso. Use o Desfazer, um passo de cada vez.')
+    }
+  }
 
   // Depois de o React desenhar: a caixa nova já existe para receber o foco.
   const [paraFocar, setParaFocar] = useState<string | null>(null)
@@ -87,13 +100,13 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
   }, [paraFocar])
 
   /** A folha como estava quando o nome abriu: é a ela que o Esc volta. */
-  const antesDoNome = useRef<Fluxo | null>(null)
+  const antesDoNome = useRef(0)
   const escolherCaixa = (id: string | null) => setEscolha(id === null ? NADA : { t: 'caixa', id })
   /** `comeco`: a pessoa já começou a digitar, e isso entra no lugar do nome de antes. */
   const abrirNome = (id: string, comeco?: string) => {
     escolherCaixa(id)
     fecharEmenda(sessaoId)
-    antesDoNome.current = fluxoAgora(sessaoId)
+    antesDoNome.current = passoAgora(sessaoId)
     if (comeco !== undefined) escrever(id, comeco)
     setEditando({ id, como: comeco === undefined ? 'marcado' : 'digitado' })
   }
@@ -137,32 +150,19 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
     setEscolha(NADA)
     setEditando(null)
     if (vizinha !== null) setParaFocar(vizinha)
-    const semEla = fluxoAgora(sessaoId)
-    avisar(`${nome}: caixa apagada.`, () => {
-      const agora = fluxoAgora(sessaoId)
-      if (agora === semEla) andar('antes')
-      // O aviso dura alguns segundos: desfazer às cegas levaria a mudança seguinte, não a caixa.
-      else if (!agora?.caixas.some((caixa) => caixa.id === id)) avisar('A folha mudou depois disso. Use o Desfazer, um passo de cada vez.')
-    })
+    avisar(`${nome}: caixa apagada.`, desfazerIsto())
   }
   const escrever = useCallback((id: string, texto: string) => mudar((atual) => comCaixaMudada(atual, id, { texto }), `nome:${id}`), [mudar])
   /** Esc não muda nada: o nome volta ao que era ao abrir. */
-  const desistirDoNome = useCallback(
-    (id: string) => {
-      const antes = antesDoNome.current
-      if (antes === null || fluxoAgora(sessaoId) === antes) return
-      andarNoHistorico(sessaoId, 'antes')
-      // A outra janela mexeu na folha no meio da escrita: volta só o nome, e o resto fica.
-      const texto = antes.caixas.find((caixa) => caixa.id === id)?.texto
-      if (texto !== undefined && fluxoAgora(sessaoId)?.caixas.find((caixa) => caixa.id === id)?.texto !== texto) mudar((atual) => comCaixaMudada(atual, id, { texto }))
-    },
-    [sessaoId, mudar],
-  )
+  const desistirDoNome = useCallback(() => {
+    if (passoAgora(sessaoId) > antesDoNome.current) andarNoHistorico(sessaoId, 'antes')
+  }, [sessaoId])
   const fecharNome = useCallback(
     (id: string, como: ComoFechou) => {
-      setEditando(null)
+      // Só o dela: a letra que veio atrás do N já abriu o nome de outra.
+      setEditando((atual) => (atual?.id === id ? null : atual))
       if (como === 'fora') return
-      if (como === 'esc') desistirDoNome(id)
+      if (como === 'esc') desistirDoNome()
       // Nasceu de uma escolha: falta dizer o que o grupo decidiu para chegar aqui.
       const agora = fluxoAgora(sessaoId)
       const chegada = agora?.setas.filter((seta) => seta.para === id) ?? []
@@ -176,11 +176,25 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
   const trocarTipo = (id: string, tipo: TipoDeCaixa) => {
     const saem = tipo === 'fim' ? fluxo.setas.filter((seta) => seta.de === id).length : 0
     mudar((atual) => comCaixaMudada(atual, id, { tipo }))
-    if (saem > 0) avisar(`O fim não leva a outra caixa: ${saem === 1 ? 'a seta que saía daqui foi tirada' : `as ${saem} setas que saíam daqui foram tiradas`}.`, () => andar('antes'))
+    if (saem > 0) avisar(`O fim não leva a outra caixa: ${saem === 1 ? 'a seta que saía daqui foi tirada' : `as ${saem} setas que saíam daqui foram tiradas`}.`, desfazerIsto())
   }
   const arrumar = () => {
+    acabouDeArrumar.current = true
     porta.current?.enquadrar()
     mudar((atual) => comLugares(atual, arrumarFluxo(atual)))
+  }
+  /** Ficou uma seta atrás de uma caixa: a folha oferece Arrumar ali mesmo. */
+  const [oferta, setOferta] = useState<{ readonly chave: number; readonly quantas: number } | null>(null)
+  const [avisaDasSetas, setAvisaDasSetas] = useVistaGuardada('fluxo:avisa-das-setas', true, (bruto) => (typeof bruto === 'boolean' ? bruto : null))
+  const acabouDeArrumar = useRef(false)
+  const aoAssentar = (apertadas: readonly string[]) => {
+    const antes = jaAvisadas.get(sessaoId)
+    jaAvisadas.set(sessaoId, new Set(apertadas))
+    const arrumou = acabouDeArrumar.current
+    acabouDeArrumar.current = false
+    if (apertadas.length === 0) setOferta(null)
+    // Logo depois do Arrumar, oferecer Arrumar de novo não serve para nada.
+    else if (editavel && avisaDasSetas && !arrumou && apertadas.some((id) => antes?.has(id) !== true)) setOferta({ chave: Date.now(), quantas: apertadas.length })
   }
   const comecar = () => {
     porta.current?.enquadrar()
@@ -189,7 +203,7 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
   const porExemplo = () => {
     porta.current?.enquadrar()
     mudar(exemploDeFluxo)
-    avisar('Exemplo posto na folha. Escreva por cima, ou desfaça para começar do zero.', () => andar('antes'))
+    avisar('Exemplo posto na folha. Escreva por cima, ou desfaça para começar do zero.', desfazerIsto())
   }
 
   /** O tipo que se está arrastando do lado para a folha (o navegador só o entrega ao soltar). */
@@ -258,9 +272,11 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
             editavel={editavel}
             vistaInicial={vistas.get(sessaoId) ?? null}
             aoMudarVista={(vista) => vistas.set(sessaoId, vista)}
+            aoAssentar={aoAssentar}
             aoEscolher={escolherCaixa}
             aoEscolherSeta={(id) => setEscolha({ t: 'seta', id, voltarA: null })}
             aoEditar={abrirNome}
+            passoAgora={() => passoAgora(sessaoId)}
             aoDesistirDosAtalhos={desistirDosAtalhos}
             aoEscrever={escrever}
             aoFecharNome={fecharNome}
@@ -278,6 +294,30 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
               <p className="fx-recado" role="status">
                 Clique na caixa a que <strong>{nomeDe(ligando)}</strong> leva. No teclado, setas e Enter. Esc desiste.
               </p>
+            )}
+            {oferta !== null && ligando === null && (
+              <div className="fx-oferta" data-por-cima="">
+                <Torrada
+                  key={oferta.chave}
+                  mensagem={oferta.quantas === 1 ? 'Sem espaço, uma seta passa atrás de outra caixa.' : `Sem espaço, ${oferta.quantas} setas passam atrás de outras caixas.`}
+                  duracaoMs={OFERTA_MS}
+                  acoes={
+                    <Botao
+                      variante="fantasma"
+                      tamanho="p"
+                      onClick={() => {
+                        setOferta(null)
+                        setAvisaDasSetas(false)
+                        avisar('Este aviso foi desligado. Para ligar de novo, veja ao lado da folha, com nada escolhido.')
+                      }}
+                    >
+                      Não avisar mais
+                    </Botao>
+                  }
+                  acao={{ rotulo: 'Arrumar', onClick: arrumar }}
+                  onFechar={() => setOferta((atual) => (atual?.chave === oferta.chave ? null : atual))}
+                />
+              </div>
             )}
             {!vazio && (
               <div className="fx-vista" data-por-cima="" role="group" aria-label="Aproximação">
@@ -339,11 +379,11 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
                 aoTirar={() => {
                   mudar((atual) => semSeta(atual, setaAberta.id))
                   setEscolha(NADA)
-                  avisar('Seta tirada.', () => andar('antes'))
+                  avisar('Seta tirada.', desfazerIsto())
                 }}
               />
             ) : (
-              <LadoDoFluxo editavel={editavel} jogando={jogo.passos.size > 0} aoCriar={(tipo) => criarSolta(tipo, null)} aoArrastar={setArrastado}>
+              <LadoDoFluxo editavel={editavel} jogando={jogo.passos.size > 0} avisaDasSetas={avisaDasSetas} aoAvisarDasSetas={setAvisaDasSetas} aoCriar={(tipo) => criarSolta(tipo, null)} aoArrastar={setArrastado}>
                 <section className="fx-bloco" aria-labelledby="fx-no-jogo">
                   <h3 id="fx-no-jogo" className="pr-trilho__titulo">
                     Durante o jogo

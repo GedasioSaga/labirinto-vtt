@@ -30,12 +30,15 @@ interface LadoDoFluxoProps {
   editavel: boolean
   /** O grupo já passou por alguma caixa: o jogo vem antes das caixas de pôr na folha. */
   jogando: boolean
+  /** Oferece Arrumar quando uma seta fica atrás de uma caixa. */
+  avisaDasSetas: boolean
+  aoAvisarDasSetas: (avisa: boolean) => void
   aoCriar: (tipo: TipoDeCaixa) => void
   aoArrastar: (tipo: TipoDeCaixa | null) => void
   children?: ReactNode
 }
 
-export function LadoDoFluxo({ editavel, jogando, aoCriar, aoArrastar, children }: LadoDoFluxoProps) {
+export function LadoDoFluxo({ editavel, jogando, avisaDasSetas, aoAvisarDasSetas, aoCriar, aoArrastar, children }: LadoDoFluxoProps) {
   return (
     <>
       {jogando && children}
@@ -67,6 +70,10 @@ export function LadoDoFluxo({ editavel, jogando, aoCriar, aoArrastar, children }
               </li>
             ))}
           </ul>
+          <label className="fx-passou">
+            <input type="checkbox" checked={avisaDasSetas} onChange={(evento) => aoAvisarDasSetas(evento.target.checked)} />
+            Avisar quando uma seta ficar atrás de uma caixa
+          </label>
         </section>
       )}
       {!jogando && children}

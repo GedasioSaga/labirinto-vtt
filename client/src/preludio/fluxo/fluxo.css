@@ -55,8 +55,6 @@
   background: var(--fx-folha-luz); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fx-traco) 70%, transparent);
   color: var(--lb-color-parchment); font: 500 var(--fx-letra-da-seta, 13px)/1.25 var(--lb-font-sans); text-align: center; overflow-wrap: anywhere;
 }
-/* sem lugar livre em volta da seta: por cima da caixa, nunca atrás dela */
-.fx-rotulo[data-por-cima-das-caixas] { z-index: 3; }
 .fx-rotulo.e-acesa > span { background: #3b2f18; box-shadow: inset 0 0 0 1px var(--lb-color-brass); color: var(--lb-color-brass-bright); }
 .fx-rotulo.e-apagada > span { color: var(--lb-color-parchment-faint); }
 .fx-rotulo.e-aberta > span { box-shadow: inset 0 0 0 1.5px var(--lb-color-parchment); }
@@ -131,6 +129,9 @@
 
 /* ------------------------------------------------------------------ o que flutua sobre a folha */
 .fx-recado { position: absolute; left: var(--lb-space-4); top: var(--lb-space-4); z-index: 6; margin: 0; max-width: min(460px, calc(100% - 2 * var(--lb-space-4))); padding: var(--lb-space-2) var(--lb-space-3); border: 1px solid var(--lb-gr-filete-latao); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao-alto); color: var(--lb-color-parchment); font-size: var(--lb-font-size-sm); line-height: 1.4; pointer-events: none; }
+/* longe da aproximação (à direita) e abaixo das caixas de cima, onde a história começa */
+.fx-oferta { position: absolute; left: var(--lb-space-4); bottom: var(--lb-space-4); z-index: 6; max-width: calc(100% - 200px); }
+.fx-oferta .gr-torrada { line-height: 1.35; }
 .fx-vista { position: absolute; right: var(--lb-space-4); bottom: var(--lb-space-4); z-index: 6; display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao-alto); }
 
 /* ------------------------------------------------------------------ a folha vazia */
