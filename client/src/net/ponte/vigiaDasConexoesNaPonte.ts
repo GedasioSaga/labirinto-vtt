@@ -1,7 +1,8 @@
 /**
  * A conexão que cai no mapa do mestre: o `close` do Rust (`net:peer`), a
  * varredura de quem ficou mudo (`HOST_STALE_AFTER_MS`; a aba de lado tem
- * `HOST_AWAY_STALE_AFTER_MS`, e a trava do próprio mestre é descontada) e o que
+ * `HOST_AWAY_STALE_AFTER_MS`, a que liga o motor de um minigame tem
+ * `HOST_MOTOR_STALE_AFTER_MS`, e a trava do próprio mestre é descontada) e o que
  * a queda leva junto (os minijogos, a tela no espelho, os pedidos na Caixa).
  * Os relógios da varredura e do repasse do fogo moram aqui.
  * Saiu do `createHostBridge` (Fase 3).
@@ -11,7 +12,8 @@ import type { DancaDesfechoSinal } from '../dancaNoHost'
 import type { HostResult, HostSession } from '../hostSession'
 import { FOGO_REPASSE_MS } from '../protocoloDoFogo'
 import { parseClientId } from './leitoresDaPonte'
-import { HOST_AWAY_STALE_AFTER_MS, HOST_STALE_AFTER_MS, HOST_STALL_MS, LIVENESS_SWEEP_MS } from './limitesDaPonte'
+import { HOST_AWAY_STALE_AFTER_MS, HOST_MOTOR_MUDA_MS, HOST_MOTOR_STALE_AFTER_MS, HOST_STALE_AFTER_MS, HOST_STALL_MS, LIVENESS_SWEEP_MS } from './limitesDaPonte'
+import type { ToastSink } from '../avisosDaPonte'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
 /**
@@ -26,6 +28,8 @@ export interface ContextoDaVigiaDasConexoes {
   accountJoinsInFlight: Set<string>
   lastHeard: Map<string, number>
   awayClients: Set<string>
+  motorLigando: Set<string>
+  toastSink: ToastSink
   gzipClients: Set<string>
   esquecerConexaoDosSons: (clientId: string) => void
   tirarDasLargadas: (clientId: string) => void
@@ -58,6 +62,8 @@ export function criarVigiaDasConexoesNaPonte(ctx: ContextoDaVigiaDasConexoes) {
     accountJoinsInFlight,
     lastHeard,
     awayClients,
+    motorLigando,
+    toastSink,
     gzipClients,
     esquecerConexaoDosSons,
     tirarDasLargadas,
@@ -86,6 +92,22 @@ export function criarVigiaDasConexoesNaPonte(ctx: ContextoDaVigiaDasConexoes) {
   let lastSweepAt: number | null = null
   /** FOGO: o repasse das entradas a cada `FOGO_REPASSE_MS`, com a sala aberta. */
   let repasseDoFogo: ReturnType<typeof setInterval> | null = null
+  /** O aviso "não responde" de quem ficou muda com o motor ligando, por conexão. */
+  const avisosDeMuda = new Map<string, string>()
+
+  /** Ela respondeu, caiu ou a sala fechou: o aviso sai da tela. */
+  const tirarAvisoDeMuda = (clientId: string) => {
+    const aviso = avisosDeMuda.get(clientId)
+    if (aviso === undefined) return
+    avisosDeMuda.delete(clientId)
+    toastSink.dismiss(aviso)
+  }
+
+  /** Muda com o motor ligando: pode ser o jogo abrindo num computador lento, pode ser a rede. O mestre sabe, e ela segue no jogo. */
+  const avisarMuda = (clientId: string, nome: string) => {
+    if (avisosDeMuda.has(clientId)) return
+    avisosDeMuda.set(clientId, toastSink.push('info', `${nome} não responde há ${Math.round(HOST_MOTOR_MUDA_MS / 1000)} s. O jogo ainda pode estar abrindo por lá.`, HOST_MOTOR_STALE_AFTER_MS))
+  }
 
   /**
    * A conexão `clientId` caiu — pelo `close` do Rust ou pela varredura de quem
@@ -98,6 +120,8 @@ export function criarVigiaDasConexoesNaPonte(ctx: ContextoDaVigiaDasConexoes) {
     accountJoinsInFlight.delete(clientId)
     lastHeard.delete(clientId)
     awayClients.delete(clientId)
+    motorLigando.delete(clientId)
+    tirarAvisoDeMuda(clientId)
     gzipClients.delete(clientId)
     esquecerConexaoDosSons(clientId)
     tirarDasLargadas(clientId)
@@ -139,7 +163,8 @@ export function criarVigiaDasConexoesNaPonte(ctx: ContextoDaVigiaDasConexoes) {
   /**
    * Quem está na sala e passou de `HOST_STALE_AFTER_MS` sem mandar nada caiu,
    * mesmo sem o `close` chegar (Wi-Fi que some sem FIN); a aba em segundo
-   * plano tem `HOST_AWAY_STALE_AFTER_MS`. O socket zumbi é
+   * plano tem `HOST_AWAY_STALE_AFTER_MS`, e a que liga o motor de um minigame,
+   * `HOST_MOTOR_STALE_AFTER_MS`, com um aviso ao mestre antes. O socket zumbi é
    * derrubado no Rust: se ele ressuscitar, o cliente vê o `close` e volta pelo
    * resume, em vez de falar com uma sala que já não o conhece.
    */
@@ -166,7 +191,10 @@ export function criarVigiaDasConexoesNaPonte(ctx: ContextoDaVigiaDasConexoes) {
         lastHeard.set(clientId, at)
         continue
       }
-      const deadline = awayClients.has(clientId) ? HOST_AWAY_STALE_AFTER_MS : HOST_STALE_AFTER_MS
+      const ligandoOMotor = motorLigando.has(clientId)
+      if (ligandoOMotor && at - heard >= HOST_MOTOR_MUDA_MS) avisarMuda(clientId, player.name)
+      else tirarAvisoDeMuda(clientId)
+      const deadline = ligandoOMotor ? HOST_MOTOR_STALE_AFTER_MS : awayClients.has(clientId) ? HOST_AWAY_STALE_AFTER_MS : HOST_STALE_AFTER_MS
       if (at - heard < deadline) continue
       dropClient(clientId, heard)
       deps.invoke('net_kick', { clientId }).catch(() => {
@@ -183,6 +211,8 @@ export function criarVigiaDasConexoesNaPonte(ctx: ContextoDaVigiaDasConexoes) {
     pararRepasseDaAlavanca()
     lastHeard.clear()
     awayClients.clear()
+    motorLigando.clear()
+    for (const clientId of [...avisosDeMuda.keys()]) tirarAvisoDeMuda(clientId)
     lastSweepAt = null
   }
 

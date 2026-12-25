@@ -86,8 +86,10 @@ export interface VariaveisDaConexao {
   wakeProbeTimer: ReturnType<typeof setTimeout> | null
   /** Quando o timer do ping rodou pela última vez: atrasado demais = a página travou (`PING_ATRASADO_MS`). */
   ultimoTiqueDoPing: number
-  /** Um minigame Godot está ligando o motor nesta página (`motorCarregando`): o ping sai como `away`. */
+  /** Um minigame Godot está ligando o motor nesta página (`motorCarregando`): o ping sai com `motor: true`. */
   motorLigando: boolean
+  /** Quantos tiques do ping em dia faltam para a página contar como livre do motor que ligou (`TIQUES_ATE_O_MOTOR_SOSSEGAR`). */
+  tiquesAteSossegar: number
   nextReqId: number
   signalTimers: Map<string, ReturnType<typeof setTimeout>>
   nextSignalId: number
@@ -207,6 +209,7 @@ export function criarVariaveis(options: PlayerConnectionOptions): VariaveisDaCon
     wakeProbeTimer: null,
     ultimoTiqueDoPing: 0,
     motorLigando: false,
+    tiquesAteSossegar: 0,
     nextReqId: 1,
     signalTimers: new Map<string, ReturnType<typeof setTimeout>>(),
     nextSignalId: 1,

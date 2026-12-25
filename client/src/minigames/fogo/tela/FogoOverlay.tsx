@@ -207,9 +207,9 @@ function TelaDoFogo({ fogo, playerId, acoes, urlDoJogo = urlDoJogoFogoPara(windo
     }
   }, [urlDoJogo, tentativa])
 
-  // O motor liga, e depois monta a floresta, cada um numa tarefa só: a página trava segundos sem mandar ping. Avisado
-  // antes, o host espera (`HOST_AWAY_STALE_AFTER_MS`) em vez de dar a jogadora como caída: ela lia "Você saiu do jogo"
-  // no meio do preparo. Fora dele o prazo continua o de sempre.
+  // O motor liga, e depois monta a floresta, cada um numa tarefa só: a página trava segundos sem mandar nem ler nada.
+  // Avisados antes, o host espera por ela (`HOST_MOTOR_STALE_AFTER_MS`) e ela não dá o host como caído
+  // (`MOTOR_SILENCIO_MS`): a jogadora lia "Você saiu do jogo" no meio do preparo. Fora dele os prazos são os de sempre.
   const preparando = estadoDoJogo === 'carregando' || (estadoDoJogo === 'esperando' && fogo.comecar !== undefined)
   useEffect(() => {
     acoesRef.current.motorCarregando?.(preparando)

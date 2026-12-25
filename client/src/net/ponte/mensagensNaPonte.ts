@@ -41,6 +41,8 @@ export interface ContextoDasMensagens {
   lerSalaAtual: () => RoomInfo | null
   lastHeard: Map<string, number>
   awayClients: Set<string>
+  /** Quem está ligando o motor de um minigame (`ping` com `motor`): a página trava, viva. */
+  motorLigando: Set<string>
   gzipClients: Set<string>
   largadasEmCurso: Map<number, Combinado>
   accountJoinsInFlight: Set<string>
@@ -123,6 +125,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     lerSalaAtual,
     lastHeard,
     awayClients,
+    motorLigando,
     gzipClients,
     largadasEmCurso,
     accountJoinsInFlight,
@@ -242,6 +245,11 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     const parsed = parsePlayerMessage(event.payload.msg)
     if (parsed?.type === 'ping' && parsed.away === true) awayClients.add(clientId)
     else awayClients.delete(clientId)
+    // O motor do minigame só acaba quando um ping diz: o "Pronto" e as entradas do jogo saem com ele ainda travando a página.
+    if (parsed?.type === 'ping') {
+      if (parsed.motor === true) motorLigando.add(clientId)
+      else motorLigando.delete(clientId)
+    }
     // Antes de a sessão responder: o `welcome` e o mapa que saem deste join já vão comprimidos.
     if (parsed?.type === 'join') {
       if (parsed.accept?.includes('gzip') === true) gzipClients.add(clientId)

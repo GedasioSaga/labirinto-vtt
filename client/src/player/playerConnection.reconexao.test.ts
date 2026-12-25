@@ -11,7 +11,7 @@ import {
   WAKE_PROBE_MS,
 } from './playerConnection'
 import type { SocketLike, StorageLike } from './playerConnection'
-import { PRIMEIRA_TELA_PRAZO_MS } from './conexao/prazos'
+import { MOTOR_SILENCIO_MS, PRIMEIRA_TELA_PRAZO_MS, TIQUES_ATE_O_MOTOR_SOSSEGAR } from './conexao/prazos'
 
 /**
  * RECONEXÃO AUTOMÁTICA: Wi-Fi que pisca ou tela bloqueada não trocam mais o
@@ -505,5 +505,58 @@ describe('playerConnection: a nota escrita com o fio já morto', () => {
     vi.advanceTimersByTime(2_000)
     expect(connection.getState().myNotes).toEqual(daTela)
     expect(volta?.sent).toContainEqual({ type: 'mynotes.set', notes: daTela })
+  })
+})
+
+/**
+ * O MOTOR DE UM MINIGAME LIGANDO (24/12/2026): com a máquina cheia, o Fogo trava a página vez após vez. O pong está na fila,
+ * atrás do timer, e a página largava o socket vivo: a jogadora lia "Reconectando" e "Você saiu do jogo".
+ */
+describe('playerConnection: o motor do minigame trava a página', () => {
+  const pings = (socket: FakeSocket) => socket.sent.filter((m) => JSON.stringify(m).includes('"ping"'))
+  /** A thread presa: o relógio anda e nada roda; solta, o tique atrasado roda antes do que está na fila. */
+  const trava = (ms: number) => {
+    vi.setSystemTime(Date.now() + ms)
+    vi.advanceTimersByTime(PING_INTERVAL_MS)
+  }
+
+  it('travas seguidas com o host vivo: o socket fica, e a marca do motor só sai com a página livre', () => {
+    const { connection, sockets, first } = jogando()
+    connection.motorCarregando(true)
+    expect(pings(first).at(-1)).toMatchObject({ away: true, motor: true })
+    // Presa 18 s, solta por 2 s, presa mais 6: nem um pong passou, porque nem a fila andou.
+    trava(18_000)
+    vi.setSystemTime(Date.now() + 6_000)
+    vi.advanceTimersByTime(WAKE_PROBE_MS)
+    vi.advanceTimersByTime(PING_INTERVAL_MS)
+    expect(first.closed).toBe(false)
+    expect(connection.getState().reconnecting).toBeUndefined()
+    first.receive({ type: 'pong' })
+
+    // O jogo abriu e ainda trava nos primeiros quadros: a marca segue até a página ficar livre.
+    connection.motorCarregando(false)
+    trava(7_000)
+    expect(first.closed).toBe(false)
+    first.receive({ type: 'pong' })
+    for (let i = 1; i < TIQUES_ATE_O_MOTOR_SOSSEGAR; i += 1) {
+      vi.advanceTimersByTime(PING_INTERVAL_MS)
+      expect(pings(first).at(-1)).toMatchObject({ motor: true })
+      first.receive({ type: 'pong' })
+    }
+    vi.advanceTimersByTime(PING_INTERVAL_MS)
+    expect(pings(first).at(-1)).not.toHaveProperty('motor')
+    expect(pings(first).at(-1)).not.toHaveProperty('away')
+    expect(sockets).toHaveLength(1)
+  })
+
+  it('o host some de verdade com o motor ligando: a volta começa em até 20 s', () => {
+    const { connection, first } = jogando()
+    connection.motorCarregando(true)
+    vi.advanceTimersByTime(MOTOR_SILENCIO_MS - PING_INTERVAL_MS)
+    expect(first.closed).toBe(false)
+    vi.advanceTimersByTime(2 * PING_INTERVAL_MS)
+    expect(first.closed).toBe(true)
+    expect(connection.getState().reconnecting).toBeDefined()
+    expect(MOTOR_SILENCIO_MS + PING_INTERVAL_MS).toBeLessThanOrEqual(20_000)
   })
 })

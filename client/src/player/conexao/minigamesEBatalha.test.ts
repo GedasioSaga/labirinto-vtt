@@ -160,6 +160,7 @@ describe('minigames sem minigame aberto', () => {
         },
         {
           "away": true,
+          "motor": true,
           "n": 1,
           "type": "ping",
         },

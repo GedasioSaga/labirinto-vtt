@@ -74,6 +74,14 @@ export const HOST_STALE_AFTER_MS = 6_000
  * congelada de vez (economia de energia) ainda é dada como caída, uma vez só.
  */
 export const HOST_AWAY_STALE_AFTER_MS = 150_000
+/**
+ * O mesmo prazo para a página que disse estar ligando o motor de um minigame (`ping` com `motor: true`): a thread dela
+ * trava enquanto o jogo compila, viva, e nem o ping sai. Medido em 24/12/2026: 18 s num PC bom; 43 s com a CPU 4x mais
+ * lenta. Aba fechada não espera nada disto: o Rust avisa na hora.
+ */
+export const HOST_MOTOR_STALE_AFTER_MS = 60_000
+/** Muda há isto com o motor ligando, o mestre fica sabendo ("não responde"), sem ela sair do jogo. */
+export const HOST_MOTOR_MUDA_MS = 18_000
 /** De quanto em quanto tempo o host confere quem ficou mudo. */
 export const LIVENESS_SWEEP_MS = 1_000
 /**

@@ -138,6 +138,12 @@ export interface PingMessage {
    * (`HOST_AWAY_STALE_AFTER_MS`) até um ping sem a marca chegar.
    */
   away?: true
+  /**
+   * Um minigame com motor próprio (o Fogo, a Bolha d'Água) está ligando nesta página, à vista: ela trava por segundos e
+   * nada sai. O host espera `HOST_MOTOR_STALE_AFTER_MS` até um ping sem a marca, venha o que vier no meio. Vai junto do
+   * `away`, que é o que o host anterior à marca lê.
+   */
+  motor?: true
   /** O número deste ping, que o `pong` devolve: sem ele, dois pongs se confundem (22/12/2026, `protocoloDoPing.ts`). */
   n?: number
   /** A última ida e volta medida pela página, em ms. Só a tela do mestre a mostra. */

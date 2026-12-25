@@ -25,6 +25,7 @@ export function parsePing(value: Record<string, unknown>): PingMessage {
   return {
     type: 'ping',
     ...(value.away === true ? { away: true } : {}),
+    ...(value.motor === true ? { motor: true } : {}),
     ...(n === undefined ? {} : { n }),
     ...(inteiroDeZeroA(TEMPO_DO_PING_MAX_MS, value.ms) ? { ms: value.ms } : {}),
   }

@@ -41,6 +41,14 @@ export const WAKE_PROBE_MS = 800
  * Aí o silêncio é confirmado com o ping curto do `wake`, sem derrubar direto.
  */
 export const PING_ATRASADO_MS = 2 * PING_INTERVAL_MS
+/**
+ * O MOTOR DO MINIGAME LIGANDO (24/12/2026): com o Fogo ou a Bolha compilando, a página trava vez após vez e o pong espera
+ * na fila atrás do timer. O silêncio só vale contado com a página livre, e por mais tempo: o host pode estar na mesma
+ * máquina cheia. Quem fica muda de verdade ainda começa a volta por aqui.
+ */
+export const MOTOR_SILENCIO_MS = 18_000
+/** O jogo já abriu, mas a página ainda trava nos primeiros quadros: o motor só acaba depois de tantos tiques em dia seguidos. */
+export const TIQUES_ATE_O_MOTOR_SOSSEGAR = 5
 /** Quanto tempo o aviso da porta ("Chegue mais perto") fica na tela. O "Trancada" fica até o jogador escolher. */
 export const DOOR_NOTICE_TTL_MS = 2500
 /** Quanto tempo a recusa do movimento ("Parede no caminho") fica na tela: 2-3 s, como a da porta. */

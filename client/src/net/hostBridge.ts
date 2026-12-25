@@ -157,6 +157,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   const lastHeard = new Map<string, number>()
   /** Conexões cuja aba está em segundo plano (último ping com `away: true`). Nunca sai pela rede. */
   const awayClients = new Set<string>()
+  /** Conexões cuja página está ligando o motor de um minigame (último ping com `motor: true`). Nunca sai pela rede. */
+  const motorLigando = new Set<string>()
   /** PACOTE COMPRIMIDO: conexões que declararam `accept: ['gzip']` no `join`. Nunca sai pela rede. */
   const gzipClients = new Set<string>()
   let tirarRegistroDaCutscene: (() => void) | null = null
@@ -578,6 +580,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     lerSalaAtual: () => currentRoom,
     lastHeard,
     awayClients,
+    motorLigando,
     gzipClients,
     largadasEmCurso,
     accountJoinsInFlight,
@@ -654,6 +657,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     accountJoinsInFlight,
     lastHeard,
     awayClients,
+    motorLigando,
+    toastSink,
     gzipClients,
     esquecerConexaoDosSons,
     tirarDasLargadas,

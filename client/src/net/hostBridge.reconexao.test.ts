@@ -4,6 +4,7 @@ import { useToastStore } from '../stores/toastStore'
 import type { Token } from '../types/map'
 import type { PlayerInfo } from './hostSession'
 import { createHostBridge, DROP_ANNOUNCE_DELAY_MS, HOST_AWAY_STALE_AFTER_MS, HOST_STALE_AFTER_MS, LIVENESS_SWEEP_MS } from './hostBridge'
+import { HOST_MOTOR_MUDA_MS, HOST_MOTOR_STALE_AFTER_MS } from './ponte/limitesDaPonte'
 import { PING_INTERVAL_MS } from '../player/playerConnection'
 
 /**
@@ -75,6 +76,9 @@ async function mesa() {
     ping: (clientId: string) => emit('net:message', { clientId, msg: { type: 'ping' } }),
     /** Ping da aba em segundo plano. */
     pingAway: (clientId: string) => emit('net:message', { clientId, msg: { type: 'ping', away: true } }),
+    /** Ping da página que liga o motor de um minigame, e outra mensagem qualquer dela. */
+    pingMotor: (clientId: string) => emit('net:message', { clientId, msg: { type: 'ping', away: true, motor: true } }),
+    manda: (clientId: string, msg: Record<string, unknown>) => emit('net:message', { clientId, msg }),
     avanca: (ms: number) => {
       relogio += ms
       vi.advanceTimersByTime(ms)
@@ -292,6 +296,45 @@ describe('hostBridge: aba do jogador em segundo plano', () => {
     expect(m.players().find((p) => p.name === 'Gina')).toMatchObject({ connected: true })
     m.avancaComPing(2_000 + LIVENESS_SWEEP_MS + DROP_ANNOUNCE_DELAY_MS, 'c2', 'c3')
     expect(m.players().find((p) => p.name === 'Gina')).toMatchObject({ connected: false, disconnectedAt: ultimoSinal })
+    expect(m.textos().filter((t) => t.includes('Gina'))).toEqual(['Gina caiu'])
+  })
+})
+
+/**
+ * O MOTOR DE UM MINIGAME LIGANDO (24/12/2026): a página trava, viva, por dezenas de segundos. Ela segue no jogo, e quem caiu
+ * de verdade no meio não fica 150 s sem ninguém notar.
+ */
+describe('hostBridge: a página que liga o motor de um minigame', () => {
+  const gina = (m: Awaited<ReturnType<typeof mesa>>) => m.players().find((p) => p.name === 'Gina')
+  const semResposta = (m: Awaited<ReturnType<typeof mesa>>) => m.textos().filter((t) => t.includes('Gina não responde'))
+
+  it('45 s presa depois do Pronto: segue na sala, o mestre é avisado em até 20 s e o aviso sai quando ela responde', async () => {
+    const m = await mesa()
+    m.pingMotor('c1')
+    // O "Pronto" (ou uma entrada do jogo) sai com o motor ainda ligando, e não apaga a marca.
+    m.manda('c1', { type: 'laser', tokenId: 'f-gina', points: [] })
+    m.avancaComPing(HOST_MOTOR_MUDA_MS - PING_INTERVAL_MS, 'c2', 'c3')
+    expect(semResposta(m)).toEqual([])
+    m.avancaComPing(2 * PING_INTERVAL_MS, 'c2', 'c3')
+    expect(semResposta(m)).toHaveLength(1)
+    m.avancaComPing(25_000, 'c2', 'c3')
+    expect(gina(m)).toMatchObject({ connected: true })
+    m.pingMotor('c1')
+    m.avancaComPing(PING_INTERVAL_MS, 'c1', 'c2', 'c3')
+    expect(m.textos().filter((t) => t.includes('Gina'))).toEqual([])
+    // O motor acabou: o prazo curto volta a valer.
+    m.avancaComPing(HOST_STALE_AFTER_MS + PING_INTERVAL_MS, 'c2', 'c3')
+    expect(gina(m)).toMatchObject({ connected: false })
+    expect(HOST_MOTOR_MUDA_MS + PING_INTERVAL_MS).toBeLessThanOrEqual(20_000)
+  })
+
+  it('muda de vez com o motor ligando: o aviso em até 20 s e a queda em um minuto, sem os dois juntos', async () => {
+    const m = await mesa()
+    m.pingMotor('c1')
+    m.avancaComPing(20_000, 'c2', 'c3')
+    expect(semResposta(m)).toHaveLength(1)
+    m.avancaComPing(HOST_MOTOR_STALE_AFTER_MS - 20_000 + LIVENESS_SWEEP_MS + DROP_ANNOUNCE_DELAY_MS, 'c2', 'c3')
+    expect(gina(m)).toMatchObject({ connected: false })
     expect(m.textos().filter((t) => t.includes('Gina'))).toEqual(['Gina caiu'])
   })
 })

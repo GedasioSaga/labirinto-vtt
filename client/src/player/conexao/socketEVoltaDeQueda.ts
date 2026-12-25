@@ -1,5 +1,5 @@
 /** O socket do jogador: abrir, entrar (`join`), o ping, o silêncio do host, a queda e a volta sozinha, largar e recomeçar. Saiu da closure de `createPlayerConnection`. */
-import { MANUAL_RECONNECT_AFTER_MS, reconnectDelayMs, RECONNECT_ATTEMPT_TIMEOUT_MS, SILENCE_DEAD_AFTER_MS, PRIMEIRA_TELA_PRAZO_MS, PING_ATRASADO_MS, WAKE_PROBE_MS, CONNECTION_LOST, PING_INTERVAL_MS, NO_ROUTE } from './prazos'
+import { MANUAL_RECONNECT_AFTER_MS, reconnectDelayMs, RECONNECT_ATTEMPT_TIMEOUT_MS, SILENCE_DEAD_AFTER_MS, PRIMEIRA_TELA_PRAZO_MS, PING_ATRASADO_MS, MOTOR_SILENCIO_MS, TIQUES_ATE_O_MOTOR_SOSSEGAR, WAKE_PROBE_MS, CONNECTION_LOST, PING_INTERVAL_MS, NO_ROUTE } from './prazos'
 import type { JoinMessage, PlayerMessage, SomFalhouMessage, CutsceneProntaMessage, CutsceneCarregandoMessage, CutsceneVideoDoJogador } from '../../net/protocol'
 import { readAparelho, readResume } from './memoriaDoAparelho'
 import { tableJoin, type PlayerConnectionOptions, type StorageLike } from './opcoes'
@@ -48,7 +48,7 @@ function lerPong(data: unknown): Record<string, unknown> | null {
 }
 
 /** O que criarSocketEVoltaDeQueda usa da conexão do jogador (a closure de `createPlayerConnection`). */
-export interface ContextoDoSocket extends Pick<VariaveisDaConexao, 'attemptTimer' | 'retryTimer' | 'manualTimer' | 'pending' | 'state' | 'socket' | 'wakeProbeTimer' | 'pingTimer' | 'motorLigando' | 'lastHeardAt' | 'watchingSince' | 'ultimoTiqueDoPing' | 'medidaEnviada' | 'loopsVivos' | 'chaveDaMidia' | 'pendingBilhete' | 'pendingPin' | 'received' | 'myNotesDirty' | 'numeroDoPing' | 'notasNoAr' | 'notasDaEntradaPorLer'> {
+export interface ContextoDoSocket extends Pick<VariaveisDaConexao, 'attemptTimer' | 'retryTimer' | 'manualTimer' | 'pending' | 'state' | 'socket' | 'wakeProbeTimer' | 'pingTimer' | 'motorLigando' | 'tiquesAteSossegar' | 'lastHeardAt' | 'watchingSince' | 'ultimoTiqueDoPing' | 'medidaEnviada' | 'loopsVivos' | 'chaveDaMidia' | 'pendingBilhete' | 'pendingPin' | 'received' | 'myNotesDirty' | 'numeroDoPing' | 'notasNoAr' | 'notasDaEntradaPorLer'> {
   readonly clearTravelTimer: ReturnType<typeof criarSegredoPassagemEViagem>['clearTravelTimer']
   readonly setState: (patch: Partial<PlayerState>) => void
   readonly forgetHideWaiting: ReturnType<typeof criarAvisosDoMapa>['forgetHideWaiting']
@@ -180,16 +180,17 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
 
   /**
    * O ping diz ao host se a aba está em segundo plano, para ele esperar mais.
-   * Com o MOTOR de um minigame ligando (`motorCarregando`), também: a thread
-   * vai travar por segundos e nenhum ping sai nesse meio.
+   * Com o MOTOR de um minigame ligando (`motorPrendeAPagina`), também, e com
+   * a marca dele: a thread vai travar por segundos e nenhum ping sai nesse meio.
    * Todo ping vai numerado, sempre subindo: o `pong` com o número prova que o mestre leu o que saiu antes (MINHAS NOTAS)
    * e mede a ida e volta, que vai no ping seguinte (`ms`) só para a tela dele.
    */
   function sendPing(): void {
-    const aVista = !ctx.isHidden() && !ctx.motorLigando
+    const motor = !ctx.isHidden() && motorPrendeAPagina()
+    const aVista = !ctx.isHidden() && !motor
     const ms = aVista ? medidor.tempo() : undefined
     ctx.numeroDoPing += 1
-    const saiu = ctx.send({ type: 'ping', ...(aVista ? {} : { away: true }), n: ctx.numeroDoPing, ...(ms === undefined ? {} : { ms }) })
+    const saiu = ctx.send({ type: 'ping', ...(aVista ? {} : { away: true }), ...(motor ? { motor: true } : {}), n: ctx.numeroDoPing, ...(ms === undefined ? {} : { ms }) })
     if (saiu) medidor.aoEnviar(ctx.numeroDoPing, aVista)
   }
 
@@ -212,7 +213,23 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
    */
   function hostSilent(): boolean {
     const since = Math.max(ctx.lastHeardAt, ctx.watchingSince)
-    return ctx.socket !== null && ctx.state.playerId !== undefined && Date.now() - since >= prazoDoSilencio
+    const prazo = motorPrendeAPagina() ? Math.max(prazoDoSilencio, MOTOR_SILENCIO_MS) : prazoDoSilencio
+    return ctx.socket !== null && ctx.state.playerId !== undefined && Date.now() - since >= prazo
+  }
+
+  /** O motor de um minigame ainda pode travar esta página: está ligando, ou ligou há pouco e ela não ficou livre. */
+  function motorPrendeAPagina(): boolean {
+    return ctx.motorLigando || ctx.tiquesAteSossegar > 0
+  }
+
+  /** Um tique do ping com o motor na página. Travada, tudo o que o host mandou está na fila: o silêncio conta de agora. */
+  function contarOMotor(agora: number, travou: boolean): void {
+    if (!motorPrendeAPagina()) return
+    if (travou) ctx.watchingSince = agora
+    if (ctx.motorLigando) return
+    ctx.tiquesAteSossegar = travou ? TIQUES_ATE_O_MOTOR_SOSSEGAR : ctx.tiquesAteSossegar - 1
+    // Livre: volta a valer o prazo curto, contado daqui.
+    if (ctx.tiquesAteSossegar === 0) ctx.watchingSince = agora
   }
 
   function pingOrGiveUp(): void {
@@ -224,6 +241,7 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
     // "Começar" clicado em seguida não sairia). Confirma como na volta da aba.
     const travou = ctx.ultimoTiqueDoPing !== 0 && agora - ctx.ultimoTiqueDoPing >= PING_ATRASADO_MS
     ctx.ultimoTiqueDoPing = agora
+    contarOMotor(agora, travou)
     // Aba oculta: o timer pode estar rodando de minuto em minuto, e o silêncio
     // medido assim é do timer, não do host. Quem decide é o `wake`, à vista.
     if (!ctx.isHidden() && hostSilent()) {
@@ -242,10 +260,17 @@ export function criarSocketEVoltaDeQueda(ctx: ContextoDoSocket) {
     ctx.watchingSince = Date.now()
     sendPing()
     clearWakeProbe()
+    // Com o motor na página, `WAKE_PROBE_MS` não prova nada: ela trava de novo no meio. Quem decide é o prazo dele.
+    if (motorPrendeAPagina()) return
     const probed = ctx.socket
     ctx.wakeProbeTimer = setTimeout(() => {
       ctx.wakeProbeTimer = null
-      if (ctx.socket !== probed || ctx.lastHeardAt >= ctx.watchingSince) return
+      if (ctx.socket !== probed || ctx.lastHeardAt >= ctx.watchingSince || motorPrendeAPagina()) return
+      // Este timer também chegou muito depois da hora: a página travou outra vez, e o pong está atrás dele na fila.
+      if (Date.now() - ctx.watchingSince >= PING_ATRASADO_MS) {
+        probeAfterWake()
+        return
+      }
       dropSocket()
       attemptNow()
     }, WAKE_PROBE_MS)

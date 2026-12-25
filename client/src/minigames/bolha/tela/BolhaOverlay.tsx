@@ -175,11 +175,12 @@ function TelaDaBolha({ bolha, playerId, acoes, urlDoJogo = urlDoJogoBolhaPara(wi
     }
   }, [urlDoJogo, tentativa])
 
-  // O Godot liga o motor numa tarefa só (shaders, cena): a página trava segundos sem mandar ping.
-  // Avisado antes, o host espera em vez de dar o jogador como caído no meio da carga.
+  // O motor liga, e depois monta a partida, cada um numa tarefa só: a página trava segundos sem mandar nem ler nada.
+  // Avisados antes, o host espera por ela e ela não dá o host como caído (igual ao Fogo).
+  const preparando = estadoDoJogo === 'carregando' || (estadoDoJogo === 'esperando' && bolha.comecar !== undefined)
   useEffect(() => {
-    acoesRef.current.motorCarregando?.(estadoDoJogo === 'carregando')
-  }, [estadoDoJogo])
+    acoesRef.current.motorCarregando?.(preparando)
+  }, [preparando])
   useEffect(() => () => acoesRef.current.motorCarregando?.(false), [])
 
   const tentarDeNovo = () => {

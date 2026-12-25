@@ -11,7 +11,7 @@ import type { AlavancaPlayerMessage, AlavancaVivoMessage } from '../../net/proto
 import { alavancaAceitaDesistir, alavancaAceitaPronto, alavancaEmRodada } from '../estadoDaAlavanca'
 import { bolhaAceitaDesistir, bolhaAceitaPronto, bolhaEmJogo } from '../estadoDaBolha'
 import type { ObjetoPlayerMessage } from '../../net/protocoloDoObjeto'
-import { SENHA_NAO_CHEGOU } from './prazos'
+import { SENHA_NAO_CHEGOU, TIQUES_ATE_O_MOTOR_SOSSEGAR } from './prazos'
 import type { PuzzlePlayerMessage } from '../../net/protocoloDoPuzzle'
 import type { DocumentoPlayerMessage } from '../../net/protocoloDoDocumento'
 import type { AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
@@ -32,6 +32,7 @@ import { objetoMudaOMundo } from '../../regras/mundoQueMuda'
 export interface ContextoDosMinigames {
   readonly state: PlayerState
   motorLigando: boolean
+  tiquesAteSossegar: number
   nextNoticeId: number
   puzzleQueSaiu: string | null
   readonly telasQueFechou: Map<string, string>
@@ -325,6 +326,8 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
     motorCarregando(sim) {
       if (ctx.motorLigando === sim) return
       ctx.motorLigando = sim
+      // O último a dizer que a página está livre é o relógio do ping: o jogo aberto ainda trava nos primeiros quadros.
+      ctx.tiquesAteSossegar = TIQUES_ATE_O_MOTOR_SOSSEGAR
       // Já: o motor trava a thread logo depois, e o host precisa da marca antes do silêncio.
       if (sim && ctx.state.status === 'playing') ctx.sendPing()
     },
