@@ -570,6 +570,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "sem_folego": "Você ainda está sem fôlego. Espere um pouco.",
     "sem_forca": "O painel está sem força: falta o fusível na caixa ao lado.",
     "sem_lock_pick": "Você precisa de um Lock pick na mochila.",
+    "sem_material": "Você não tem na mochila o que falta aqui.",
     "sem_peca_certa": "Este encaixe ainda não tem peça certa: o mestre não escolheu.",
     "sem_pesagens": "Acabaram as pesagens: agora é dizer qual é a falsa.",
     "sem_peso": "Na bandeja só vão pedras com peso marcado.",
