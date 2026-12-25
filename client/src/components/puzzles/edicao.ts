@@ -1,4 +1,4 @@
-import { aceitaMolduraPorta, PADROES_DOS_MODELOS, PESO_DA_TROCA_PADRAO, POSICAO_DA_TROCA_PADRAO, puzzleAbrePorta, puzzleDoModelo } from '../../puzzles/padroes'
+import { aceitaMolduraPorta, PADROES_DOS_MODELOS, PESO_DA_TROCA_PADRAO, POSICAO_DA_TROCA_PADRAO, puzzleAbrePorta, puzzleDoModelo, TEXTO_DO_DESFECHO_PADRAO } from '../../puzzles/padroes'
 import { combinacaoDoPuzzle, combinacaoPadrao } from '../../puzzles/combinacao'
 import { giratoriasDoPuzzle, giratoriasPadrao } from '../../puzzles/giratorias/giratorias'
 import { comPecaQueFalta, deslizantesDoPuzzle, deslizantesPadrao, ENCAIXE_DA_PECA_QUE_FALTA } from '../../puzzles/deslizantes/deslizantes'
@@ -121,7 +121,15 @@ export function mecanicaDoEditor(puzzle: Puzzle): MecanicaDoEditor {
  */
 export function comMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle {
   const depois = trocarMecanica(puzzle, mecanica)
-  return depois === puzzle ? puzzle : comNomeNovo(puzzle, depois)
+  return depois === puzzle ? puzzle : comTextoDaMecanica(comNomeNovo(puzzle, depois), mecanica)
+}
+
+const TEXTO_DO_BARCO_PRONTO = 'O barco desce para a água e flutua.'
+
+/** O texto do desfecho acompanha a mecânica só enquanto é o que veio pronto: o do mestre fica. */
+function comTextoDaMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle {
+  const [veio, vai] = mecanica === 'barco' ? [TEXTO_DO_DESFECHO_PADRAO, TEXTO_DO_BARCO_PRONTO] : [TEXTO_DO_BARCO_PRONTO, TEXTO_DO_DESFECHO_PADRAO]
+  return puzzle.desfecho.texto === veio ? { ...puzzle, desfecho: { ...puzzle.desfecho, texto: vai } } : puzzle
 }
 
 function trocarMecanica(puzzle: Puzzle, mecanica: MecanicaDoEditor): Puzzle {

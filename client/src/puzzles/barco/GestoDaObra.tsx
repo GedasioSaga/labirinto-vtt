@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, type PointerEvent as ToqueDoReact } from 'r
 import { classes } from '../../lib/primitivosDaTela'
 import type { DesenhoDoBarco, ObraDoBarco } from '../tipos'
 import { GESTO_DA_OBRA, NOME_DA_OBRA } from './barco'
+import { ehPegar } from './carga'
 import { noLugar, pontosDaObra } from './geometria'
 import { passosDoRisco, passosDoToque, type Ponto } from './gesto'
 import type { CantoETamanho } from './medidas'
@@ -14,6 +15,8 @@ import type { CantoETamanho } from './medidas'
 /** A folga em volta dos pontos: a mão começa antes do primeiro e acaba depois do último. */
 const FOLGA = 70
 const RAIO_DO_PONTO = 17
+/** O anel em volta da peça que espera no gancho. */
+const RAIO_DE_PEGAR = 46
 
 interface PropsDoGesto {
   barco: DesenhoDoBarco
@@ -21,6 +24,8 @@ interface PropsDoGesto {
   passos: number
   /** `manda`: já vale pedir ao host (a batida, ou o risco que terminou ou soltou). */
   aoAndar: (passos: number, manda: boolean) => void
+  /** Onde a mão está, a cada movimento do risco: a peça que ela leva a acompanha. `null` = largou. */
+  aoLevar: (passos: number, mao: Ponto | null) => void
   /** Onde o painel guarda o cancelar: o Esc no meio do risco solta a mão, e não fecha o puzzle. */
   soltar: { current: (() => boolean) | null }
 }
@@ -31,8 +36,11 @@ function caixaDos(pontos: readonly Ponto[]): CantoETamanho {
   return [x, y, Math.max(...pontos.map((p) => p.x)) + FOLGA - x, Math.max(...pontos.map((p) => p.y)) + FOLGA - y]
 }
 
-export function GestoDaObra({ barco, obra, passos, aoAndar, soltar }: PropsDoGesto) {
-  const { jeito, passos: total, pedido } = GESTO_DA_OBRA[obra]
+export function GestoDaObra({ barco, obra, passos, aoAndar, aoLevar, soltar }: PropsDoGesto) {
+  const { jeito, passos: total, pedido, porVez = total } = GESTO_DA_OBRA[obra]
+  /** Na ida e volta, só os pontos desta ida. */
+  const daIda = Math.floor(passos / porVez) * porVez
+  const fimDaIda = Math.min(total, daIda + porVez)
   const pontos = useMemo(() => pontosDaObra(barco, obra), [barco, obra])
   const caixa = useMemo(() => caixaDos(pontos), [pontos])
   const linha = useRef<SVGLineElement>(null)
@@ -64,6 +72,7 @@ export function GestoDaObra({ barco, obra, passos, aoAndar, soltar }: PropsDoGes
       agora.feitos = feitos
       aoAndar(feitos, feitos === total)
     }
+    aoLevar(feitos, para)
     riscar(feitos, para)
   }
   const largar = (): boolean => {
@@ -71,6 +80,7 @@ export function GestoDaObra({ barco, obra, passos, aoAndar, soltar }: PropsDoGes
     mao.current = null
     riscar(0, null)
     if (agora === null) return false
+    aoLevar(agora.feitos, null)
     if (agora.feitos > 0 && agora.feitos < total) aoAndar(agora.feitos, true)
     return true
   }
@@ -118,13 +128,13 @@ export function GestoDaObra({ barco, obra, passos, aoAndar, soltar }: PropsDoGes
       }}
     >
       <svg viewBox={`0 0 ${caixa[2]} ${caixa[3]}`} aria-hidden="true">
-        {jeito === 'risco' && <polyline className="qpz-bc__caminho" points={pontos.slice(Math.max(0, passos - 1)).map((p) => `${dentro(p).x},${dentro(p).y}`).join(' ')} />}
+        {jeito === 'risco' && <polyline className="qpz-bc__caminho" points={pontos.slice(Math.max(daIda, passos - 1), fimDaIda).map((p) => `${dentro(p).x},${dentro(p).y}`).join(' ')} />}
         <line ref={linha} className="qpz-bc__linha" data-obra={obra} style={{ opacity: 0 }} />
         {pontos.map((ponto, i) =>
-          i < passos ? null : (
-            <g key={i} transform={`translate(${dentro(ponto).x} ${dentro(ponto).y})`} className={classes('qpz-bc__ponto', i === passos && 'is-da-vez')}>
-              <circle r={i === passos ? RAIO_DO_PONTO + 13 : RAIO_DO_PONTO - 5} />
-              {i === passos && <circle className="qpz-bc__miolo" r={RAIO_DO_PONTO - 6} />}
+          i < passos || i >= fimDaIda ? null : (
+            <g key={i} transform={`translate(${dentro(ponto).x} ${dentro(ponto).y})`} className={classes('qpz-bc__ponto', i === passos && 'is-da-vez', ehPegar(obra, i) && 'is-de-pegar')}>
+              <circle r={i !== passos ? RAIO_DO_PONTO - 5 : ehPegar(obra, i) ? RAIO_DE_PEGAR : RAIO_DO_PONTO + 13} />
+              {i === passos && !ehPegar(obra, i) && <circle className="qpz-bc__miolo" r={RAIO_DO_PONTO - 6} />}
             </g>
           ),
         )}

@@ -26,6 +26,8 @@ interface PropsDaMochila {
   nota?: string
   /** O puzzle não leva nada da mochila: ela fica à vista, mas não pede que se escolha uma peça. */
   usaMochila?: boolean
+  /** Com a peça na mão: onde ela vai. */
+  comoPor?: string
   onEscolher: (vagaId: string, peloTeclado: boolean) => void
   onApertar: (evento: PointerDoReact<HTMLButtonElement>, vagaId: string, desenho: DesenhoDaPeca) => void
 }
@@ -39,7 +41,7 @@ export function inicialDoNome(nome: string): string {
   return Array.from(nome.trim())[0]?.toUpperCase() ?? '?'
 }
 
-export function MochilaDoPuzzle({ vagas, escolhida, novas, pv, titulo = 'Mochila', nota = NOTA_DA_MOCHILA, usaMochila = true, onEscolher, onApertar }: PropsDaMochila) {
+export function MochilaDoPuzzle({ vagas, escolhida, novas, pv, titulo = 'Mochila', nota = NOTA_DA_MOCHILA, usaMochila = true, comoPor = 'Toque num encaixe ou arraste até ele.', onEscolher, onApertar }: PropsDaMochila) {
   const resolver = useImagemDaMesa()
   const naMao = escolhida === null ? null : (vagas.find((vaga) => vaga.vagaId === escolhida) ?? null)
   const vazias = Math.max(VAGAS_MIN, Math.ceil(vagas.length / COLUNAS) * COLUNAS) - vagas.length
@@ -89,7 +91,7 @@ export function MochilaDoPuzzle({ vagas, escolhida, novas, pv, titulo = 'Mochila
             <>
               <h3>{naMao.nome}</h3>
               <p>
-                Toque num encaixe ou arraste até ele. <kbd>Esc</kbd> solta.
+                {comoPor} <kbd>Esc</kbd> solta.
               </p>
             </>
           )}

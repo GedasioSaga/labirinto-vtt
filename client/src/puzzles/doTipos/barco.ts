@@ -55,6 +55,8 @@ export interface MaterialDaObra {
   itemId: string
   nome: string
   quantidade: number
+  /** A imagem do item do mestre (`midia:<id>`), a mesma da mochila. Ausente = o desenho do estaleiro ou a letra. */
+  imagem?: string
 }
 
 export interface AvariaDoPuzzle {
@@ -108,6 +110,8 @@ export interface MaterialNaVista {
   arte: MaterialDoBarco | null
   quantidade: number | null
   posto: number
+  /** A imagem do item do mestre; só vai com o nome. */
+  imagem?: string
 }
 
 export interface ObraNaVista {
@@ -116,6 +120,8 @@ export interface ObraNaVista {
   passos: number
   /** Quem a terminou; ausente = ainda não está pronta. */
   por?: string
+  /** Melhorar: não muda nada no barco do mapa. Quem escolhe lê isso antes de gastar o material. */
+  soNoDesenho?: true
 }
 
 /** Nunca vão: a avaria que ninguém achou (nem que ela existe em tal lugar), o material escondido, a vaga e o item de cada posto. */

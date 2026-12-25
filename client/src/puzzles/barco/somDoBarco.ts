@@ -52,6 +52,14 @@ export const receitaDoBarco = (som: SomDoBarco): readonly Voz[] => RECEITAS[som]
 /** O som de cada passo do gesto. */
 export const SOM_DA_OBRA: Readonly<Record<ObraDoBarco, SomDoBarco>> = { casco: 'prego', conves: 'piche', vela: 'ponto', mastro: 'corda', leme: 'ferro', amarras: 'corda', reforco: 'ferro', velaMaior: 'corda', remos: 'poe', porao: 'poe', cabine: 'prego', canhao: 'poe', lanterna: 'ferro', figura: 'prego' }
 
+/** O som deste passo: a mesma obra pega no gancho, pousa e prega. */
+export function somDoPasso(obra: ObraDoBarco, passos: number): SomDoBarco {
+  if (obra === 'porao' || obra === 'remos') return passos % 2 === 1 ? 'corda' : 'poe'
+  if (obra === 'figura') return passos === 1 ? 'corda' : passos === 2 ? 'poe' : 'prego'
+  if (obra === 'lanterna') return passos === 1 ? 'corda' : passos === 2 ? 'ferro' : 'ponto'
+  return SOM_DA_OBRA[obra]
+}
+
 /** O mesmo som não repete antes disto (a rede repetindo a vista). */
 const INTERVALO_MS = 60
 const ultimoToque = new Map<SomDoBarco, number>()

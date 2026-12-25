@@ -1,6 +1,7 @@
 /** O que chega de fora no puzzle do barco: o progresso do disco, a vista e a jogada do fio, campo a campo (o `leitor.ts` e o `protocoloDoPuzzle.ts` estão perto do teto de linhas). */
 import { AVARIAS_DO_BARCO, DESENHOS_DO_BARCO, FEITOS_NO_BARCO, MATERIAIS_DO_BARCO, MATERIAIS_POR_OBRA_MAX, MODOS_DO_BARCO, NOME_DA_PECA_MAX, OBRAS_DO_BARCO, QUANTIDADE_DO_MATERIAL_MAX } from '../tipos'
 import type { AcaoNoBarco, AvariaDoBarco, BarcoNaVista, BarcoNoProgresso, MaterialNaVista, MaterialPosto, ObraDoBarco, ObraNaVista, ObraNoProgresso, PecaPosta, QuemMexe } from '../tipos'
+import { ehRefDeMidia } from '../../lib/midia'
 import { GESTO_DA_OBRA } from './barco'
 
 const NOME_MAX = 60
@@ -43,7 +44,7 @@ function materialLido(valor: unknown): MaterialNaVista | null {
   if (!isRecord(valor) || !ehInteiro(valor.posto, 0, QUANTIDADE_DO_MATERIAL_MAX)) return null
   if (valor.nome === null) return { nome: null, arte: null, quantidade: null, posto: 0 }
   if (typeof valor.nome !== 'string' || !ehInteiro(valor.quantidade, 1, QUANTIDADE_DO_MATERIAL_MAX)) return null
-  return { nome: valor.nome.slice(0, NOME_DA_PECA_MAX), arte: MATERIAIS_DO_BARCO.find((nome) => nome === valor.arte) ?? null, quantidade: valor.quantidade, posto: valor.posto }
+  return { nome: valor.nome.slice(0, NOME_DA_PECA_MAX), arte: MATERIAIS_DO_BARCO.find((nome) => nome === valor.arte) ?? null, quantidade: valor.quantidade, posto: valor.posto, ...(ehRefDeMidia(valor.imagem) ? { imagem: valor.imagem } : {}) }
 }
 
 function obraNaVistaLida(valor: unknown): ObraNaVista | null {
@@ -51,7 +52,7 @@ function obraNaVistaLida(valor: unknown): ObraNaVista | null {
   const id = obraLida(valor.id)
   const materiais = valor.materiais.map(materialLido)
   if (id === undefined || !ehInteiro(valor.passos, 0, GESTO_DA_OBRA[id].passos) || !materiais.every((material): material is MaterialNaVista => material !== null)) return null
-  return { id, materiais, passos: valor.passos, ...(typeof valor.por === 'string' ? { por: valor.por.slice(0, NOME_MAX) } : {}) }
+  return { id, materiais, passos: valor.passos, ...(typeof valor.por === 'string' ? { por: valor.por.slice(0, NOME_MAX) } : {}), ...(valor.soNoDesenho === true ? { soNoDesenho: true as const } : {}) }
 }
 
 /** O barco como a página o recebe. Torto = `null`, e a vista vem sem ele (o leitor de quem chama avisa). */

@@ -4,6 +4,7 @@
  */
 import type { AvariaDoBarco, BarcoNaVista, MelhoriaDoBarco, ObraDoBarco } from '../tipos'
 import { GESTO_DA_OBRA } from './barco'
+import { partesDaCarga, partesPostas, velaIcada } from './carga'
 import { andado, LEME_SOLTO, medidasDo, TOMBO_DO_MASTRO } from './geometria'
 import type { MedidasDoBarco } from './medidas'
 
@@ -20,9 +21,16 @@ export interface CamadaNoBarco {
   mostra?: { de: 'baixo' | 'esquerda'; quanto: number }
   /** O contorno leve do que vai nascer ali, enquanto se trabalha. */
   sombra?: true
+  /** A parte da camada que a mão leva (o caixote, um remo): a conta dela e o recorte. */
+  parte?: number
+  janela?: string
+  /** Presa na alça do gancho, esperando a mão. */
+  alca?: { largura: number; topo: number }
+  /** A lanterna antes de acender. */
+  apagada?: true
 }
 
-const NASCE_DE: Readonly<Partial<Record<MelhoriaDoBarco, 'baixo' | 'esquerda'>>> = { reforco: 'esquerda', remos: 'esquerda' }
+const NASCE_DE: Readonly<Partial<Record<MelhoriaDoBarco, 'baixo' | 'esquerda'>>> = { reforco: 'esquerda' }
 const CAMADA_DA_MELHORIA: Readonly<Record<MelhoriaDoBarco, NomeDaCamada>> = { reforco: 'reforco', velaMaior: 'vela-maior', remos: 'remos', porao: 'porao', cabine: 'cabine', canhao: 'canhao', lanterna: 'lanterna', figura: 'figura' }
 
 /** Os materiais estão todos lá? O que não se lê ("?") ainda falta. */
@@ -49,14 +57,26 @@ export function camadasDoBarco(vista: Pick<BarcoNaVista, 'barco' | 'obras'>, pas
     const daLista = obra(id)
     if (daLista === undefined) return
     const nome = CAMADA_DA_MELHORIA[id]
-    if (daLista.por !== undefined) {
+    const feita = daLista.por !== undefined
+    if (!feita && !temMaterial(id)) return
+    if (!feita) pilha.push({ nome, sombra: true })
+    const partes = partesDaCarga(vista.barco, id)
+    if (partes.length > 0) {
+      // Uma chega de cada vez; as de depois ainda não estão no gancho. Pronta, as mesmas partes ficam onde estão.
+      const passos = feita ? GESTO_DA_OBRA[id].passos : passosDe(id)
+      const postas = partesPostas(id, passos)
+      partes.slice(0, postas + 1).forEach(({ janela, espera, pendurada }, parte) => {
+        const esperando = parte === postas
+        pilha.push({ nome, parte, dx: esperando ? espera.dx : 0, dy: esperando ? espera.dy : 0, ...(janela === undefined ? {} : { janela }), ...(esperando && passos % 2 === 0 && pendurada !== undefined ? { alca: pendurada } : {}), ...(id === 'lanterna' && !feita ? { apagada: true as const } : {}) })
+      })
+      return
+    }
+    if (feita) {
       pilha.push({ nome })
       return
     }
-    if (!temMaterial(id)) return
-    pilha.push({ nome, sombra: true })
     if (id === 'canhao') pilha.push({ nome, dx: -170 * (1 - pronto(id)), dy: -26 * (1 - pronto(id)) })
-    else pilha.push({ nome, mostra: { de: NASCE_DE[id] ?? 'baixo', quanto: passosDe(id) / GESTO_DA_OBRA[id].passos } })
+    else pilha.push({ nome, mostra: { de: NASCE_DE[id] ?? 'baixo', quanto: id === 'velaMaior' ? velaIcada(passosDe(id)) : passosDe(id) / GESTO_DA_OBRA[id].passos } })
   }
   melhoria('cabine')
   melhoria('porao')

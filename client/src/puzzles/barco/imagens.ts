@@ -1,13 +1,24 @@
 import { useEffect, useState } from 'react'
 import { tingirImagem } from '../../texturas/moveisDeImagem/tingir'
 import { useImagensProntas, type EsperaDasImagens } from '../esperarImagens'
-import type { DesenhoDoBarco, MaterialDoBarco } from '../tipos'
+import { MATERIAIS_DO_BARCO, type DesenhoDoBarco, type MaterialDoBarco } from '../tipos'
 
 /** As peças do estaleiro, feitas no estúdio (Blender, por código) e levadas dentro do app pelo Vite. */
 const URLS = import.meta.glob<string>('./imagens/*/*.webp', { eager: true, query: '?url', import: 'default' })
 
 export const urlDoBarco = (pasta: DesenhoDoBarco | 'fundo', peca: string): string => URLS[`./imagens/${pasta}/${peca}.webp`] ?? ''
 export const urlDoMaterial = (material: MaterialDoBarco | 'cabecaDoPrego'): string => URLS[`./imagens/materiais/${material}.webp`] ?? ''
+
+/** Guardadas, e não só pedidas: com a imagem viva na memória, a mesma URL aparece no primeiro quadro, sem voltar à rede. */
+const NA_MEMORIA: HTMLImageElement[] = []
+export function trazerDesenhosDosMateriais(): void {
+  if (NA_MEMORIA.length > 0) return
+  for (const material of MATERIAIS_DO_BARCO) {
+    const imagem = new Image()
+    imagem.src = urlDoMaterial(material)
+    NA_MEMORIA.push(imagem)
+  }
+}
 
 /** `pronto` quando as imagens que este barco mostra chegaram (ou falharam): um casco sem mastro não se entende. */
 export function useImagensDoBarco(barco: DesenhoDoBarco, camadas: readonly string[]): EsperaDasImagens {

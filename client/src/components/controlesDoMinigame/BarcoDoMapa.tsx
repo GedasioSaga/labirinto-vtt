@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { maxStepOf } from '../../lib/movementRules'
-import { barcoDoPuzzle, NOME_DA_OBRA, textoDoEfeito } from '../../puzzles/barco/barco'
+import { barcoDoPuzzle, NOME_DA_OBRA, soNoDesenho, textoDoEfeito } from '../../puzzles/barco/barco'
 import { barcosDoMapa, ligarOBarco, melhoriaPronta, porNoBarco, tirarDoBarco, valendoNoBarco } from '../../puzzles/barco/noMapa'
 import type { Puzzle } from '../../puzzles/tipos'
 import { useMapStore } from '../../stores/mapStore'
@@ -19,7 +19,8 @@ export function BarcoDoMapa({ desafioId, puzzle }: { desafioId: string; puzzle: 
   const barcos = barcosDoMapa(map)
   const ligado = map.desafios?.find((desafio) => desafio.id === desafioId)?.barcoLigado
   const atual = barcos.some((token) => token.id === ligado) ? ligado : ''
-  const comEfeito = barco.melhorias.filter((melhoria) => melhoria.efeito && textoDoEfeito(melhoria) !== null)
+  const comEfeito = barco.melhorias.filter((melhoria) => !soNoDesenho(melhoria))
+  const enfeites = barco.melhorias.filter(soNoDesenho)
   const semPasso = maxStepOf(map) === null && comEfeito.some(({ id: qual }) => qual === 'velaMaior' || qual === 'remos')
   return (
     <>
@@ -35,7 +36,7 @@ export function BarcoDoMapa({ desafioId, puzzle }: { desafioId: string; puzzle: 
         ))}
       </select>
       {barcos.length === 0 && <span className="lb-label">Nenhuma ficha deste mapa leva gente. Escolha a ficha do barco e ligue “Esta ficha é um veículo”.</span>}
-      {atual !== '' && comEfeito.length > 0 && (
+      {atual !== '' && barco.melhorias.length > 0 && (
         <ul className="pdp-barco">
           {comEfeito.map((melhoria) => {
             const nome = NOME_DA_OBRA[melhoria.id]
@@ -60,6 +61,13 @@ export function BarcoDoMapa({ desafioId, puzzle }: { desafioId: string; puzzle: 
               </li>
             )
           })}
+          {enfeites.map(({ id: qual }) => (
+            <li key={qual}>
+              <span>
+                <b>{NOME_DA_OBRA[qual]}</b> só no desenho: não muda nada no barco do mapa
+              </span>
+            </li>
+          ))}
         </ul>
       )}
       {atual !== '' && semPasso && <span className="lb-label">Neste mapa todos andam livres: a velocidade só se nota com um “Passo máximo (casas)” nas configurações do mapa.</span>}

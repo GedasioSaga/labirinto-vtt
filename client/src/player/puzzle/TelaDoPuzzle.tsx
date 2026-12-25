@@ -797,6 +797,7 @@ function Tela({ vista, eu, pv = null, acontecimentos, onAgir, onSair, onLerDica,
           titulo={ehTeste ? TITULO_DAS_PECAS_DO_TESTE : undefined}
           nota={nota.texto}
           usaMochila={nota.usaMochila}
+          comoPor={nota.comoPor}
           onEscolher={escolher}
           onApertar={arrasto.aoApertar}
         />

@@ -7,16 +7,19 @@
  * `onTrabalhar` (o editor e a miniatura), tudo é só para ver.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useImagemDaMesa } from '../../components/ImagemDaMesa'
 import { classes } from '../../lib/primitivosDaTela'
 import type { TecladoDoControle } from '../ControlesDaCombinacao'
 import type { AvariaDoBarco, BarcoNaVista, MaterialNaVista, ObraDoBarco, ObraNaVista } from '../tipos'
 import { GESTO_DA_OBRA, NOME_DA_OBRA, NOME_DO_LUGAR } from './barco'
+import { andando, GANCHO, naMaoAgora, nascendo } from './carga'
 import { camadasDoBarco, comMaterial, type CamadaNoBarco } from './desenho'
-import { emCqw, FOLHA, LADO_DO_ALVO, lugarDaObra, medidasDo, noLugar, noLugarComEixo, pontosDaObra } from './geometria'
+import { FOLHA, LADO_DO_ALVO, lugarDaObra, medidasDo, noLugar, noLugarComEixo, pontosDaObra } from './geometria'
+import type { Ponto } from './gesto'
 import { GestoDaObra } from './GestoDaObra'
-import { urlDoBarco, urlDoMaterial, useCascoPintado, useImagensDoBarco } from './imagens'
-import { AGUA } from './medidas'
-import { SOM_DA_OBRA, tocarSomDoBarco } from './somDoBarco'
+import { trazerDesenhosDosMateriais, urlDoBarco, urlDoMaterial, useCascoPintado, useImagensDoBarco } from './imagens'
+import { AGUA, type CantoETamanho } from './medidas'
+import { somDoPasso, tocarSomDoBarco } from './somDoBarco'
 import './barco.css'
 
 /** O desfecho espera a maré subir e o barco flutuar. */
@@ -51,18 +54,14 @@ export interface PropsDoPainelDoBarco {
   teclado?: RefObject<TecladoDoControle | null>
 }
 
-function estiloDaCamada(barco: BarcoNaVista['barco'], { nome, eixo, giro = 0, dx = 0, dy = 0, mostra }: CamadaNoBarco): CSSProperties {
+function estiloDaCamada(barco: BarcoNaVista['barco'], { nome, eixo, giro = 0, dx = 0, dy = 0, mostra, parte, janela }: CamadaNoBarco): CSSProperties {
   const { camadas, pivos } = medidasDo(barco)
   const caixa = camadas[nome]
   if (caixa === undefined) return { display: 'none' }
   const lugar = eixo === undefined ? noLugar(caixa) : noLugarComEixo(caixa, pivos[eixo])
-  const mexe = giro !== 0 || dx !== 0 || dy !== 0 || eixo !== undefined
-  const falta = mostra === undefined ? 0 : (1 - mostra.quanto) * 100
-  return {
-    ...lugar,
-    ...(mexe ? { transform: `translate(${emCqw(dx)}, ${emCqw(dy)}) rotate(${giro}deg)` } : {}),
-    ...(mostra === undefined ? {} : { clipPath: mostra.de === 'baixo' ? `inset(${falta}% -2% -2% -2%)` : `inset(-2% ${falta}% -2% -2%)` }),
-  }
+  const mexe = giro !== 0 || dx !== 0 || dy !== 0 || eixo !== undefined || parte !== undefined
+  const recorte = janela ?? (mostra === undefined ? undefined : nascendo(mostra.de, mostra.quanto))
+  return { ...lugar, ...(mexe ? { transform: andando(dx, dy, giro) } : {}), ...(recorte === undefined ? {} : { clipPath: recorte }) }
 }
 
 /** O casco na tinta escolhida. A pintura é um canvas já pronto: aqui só se copia. */
@@ -78,13 +77,23 @@ function Casco({ barco, tela, estilo }: { barco: BarcoNaVista['barco']; tela: HT
   return tela === null ? <img className="qpz-bc__camada" src={urlDoBarco(barco, 'casco')} alt="" draggable={false} style={estilo} /> : <canvas ref={papel} className="qpz-bc__camada" style={estilo} />
 }
 
+/** Onde fica a cabeça de cada prego ou rebite; as outras obras não deixam nenhuma. */
+function pregosDa(obra: ObraDoBarco, pontos: readonly Ponto[]): readonly Ponto[] {
+  if (obra === 'casco' || obra === 'cabine' || obra === 'reforco') return pontos
+  // Os dois primeiros passos da figura são trazê-la do gancho.
+  return obra === 'figura' ? pontos.slice(2) : []
+}
+
 /** O que o gesto já deixou no barco: os pregos batidos, a costura, o piche, o cabo. */
 function Feito({ barco, obra, passos }: { barco: BarcoNaVista['barco']; obra: ObraDoBarco; passos: number }) {
   if (passos === 0) return null
   const pontos = pontosDaObra(barco, obra).slice(0, passos)
-  if (obra === 'casco') return pontos.map(({ x, y }, i) => <img key={i} className="qpz-bc__prego" src={urlDoMaterial('cabecaDoPrego')} alt="" draggable={false} style={noLugar([x - 11, y - 11, 22, 22])} />)
-  if (obra !== 'vela' && obra !== 'conves' && obra !== 'amarras') return null
-  const traco = pontos.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const pregos = pregosDa(obra, pontos)
+  if (pregos.length > 0) return pregos.map(({ x, y }, i) => <img key={i} className="qpz-bc__prego" src={urlDoMaterial('cabecaDoPrego')} alt="" draggable={false} style={noLugar([x - 11, y - 11, 22, 22])} />)
+  if (obra !== 'vela' && obra !== 'conves' && obra !== 'amarras' && obra !== 'velaMaior') return null
+  // A adriça desce esticada do alto do mastro até onde a mão a deixou.
+  const linha = obra === 'velaMaior' ? [{ x: pontos[0].x, y: medidasDo(barco).medidas.topo + 40 }, ...pontos.slice(-1)] : pontos
+  const traco = linha.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
   return (
     <svg className="qpz-bc__traco" viewBox="0 0 1600 1000" data-obra={obra} aria-hidden="true">
       <polyline points={traco} className="qpz-bc__traco-fundo" />
@@ -93,7 +102,23 @@ function Feito({ barco, obra, passos }: { barco: BarcoNaVista['barco']; obra: Ob
   )
 }
 
+/** O halo da lanterna acesa, em volta do vidro. */
+function luzDaLanterna(barco: BarcoNaVista['barco']): CantoETamanho {
+  const { x, y } = lugarDaObra(barco, 'lanterna')
+  return [x - 95, y - 95, 190, 190]
+}
+
 const contaDo = ({ nome, quantidade, posto }: MaterialNaVista): string => (nome === null || quantidade === null ? 'Um material que ninguém descobriu' : `${nome} ${Math.min(posto, quantidade)} de ${quantidade}`)
+
+/** A peça pendurada no gancho da talha. */
+function Alca({ largura, topo }: { largura: number; topo: number }) {
+  const lado = largura * 0.36
+  return (
+    <svg className="qpz-bc__traco qpz-bc__alca" viewBox="0 0 1600 1000" aria-hidden="true">
+      <polyline points={`${GANCHO.x - lado},${topo + 6} ${GANCHO.x},${GANCHO.y} ${GANCHO.x + lado},${topo + 6}`} />
+    </svg>
+  )
+}
 
 function Material({ material, imagem }: { material: MaterialNaVista; imagem?: string }) {
   const completo = material.quantidade !== null && material.posto >= material.quantidade
@@ -106,8 +131,6 @@ function Material({ material, imagem }: { material: MaterialNaVista; imagem?: st
     </li>
   )
 }
-
-const imagemDo = ({ arte }: MaterialNaVista): string | undefined => (arte === null ? undefined : urlDoMaterial(arte))
 
 /** A frase do último feito: é o recado de quem está do outro lado da mesa. */
 function relatoDe({ ultima }: BarcoNaVista, eu: string | undefined): string {
@@ -141,6 +164,12 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
   const { obras } = barco
   const interativo = acoes !== undefined && !resolvido
   const naMao = interativo ? acoes.naMao : null
+  const daMesa = useImagemDaMesa()
+  /** A mesma ordem da mochila: a imagem que o mestre pôs no item, o desenho do estaleiro e, sem nenhum, a letra. */
+  const imagemDo = ({ arte, imagem }: MaterialNaVista): string | undefined => daMesa(imagem ?? null) ?? (arte === null ? undefined : urlDoMaterial(arte))
+
+  // Todos os desenhos de material, desde a abertura: o do estrago achado depois não pisca vazio, e o pedido não conta qual é.
+  useEffect(trazerDesenhosDosMateriais, [])
 
   // ---------------------------------------------------------------- o passo vai na hora; o host confirma
   const [aCaminho, setACaminho] = useState<{ obra: ObraDoBarco; passos: number; pedidos: number } | null>(null)
@@ -171,10 +200,20 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
   const prontas = obras.filter((obra) => aberta(obra) && comMaterial(obra.materiais))
   const mexendo = (prontas.find(({ id }) => id === escolhida) ?? prontas[0])?.id ?? null
   const comAFolhaAberta = obras.length <= 3 || resolvido ? null : (obras.find(({ id }) => id === escolhida)?.id ?? mexendo)
+  // A lista rola quando há muitas obras: a que abriu fica inteira à vista, com o pedido do gesto.
+  const lista = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const quadro = lista.current
+    const item = quadro?.querySelector(`[data-obra="${comAFolhaAberta}"]`)
+    if (quadro === null || !item) return
+    const [fora, dentro] = [quadro.getBoundingClientRect(), item.getBoundingClientRect()]
+    if (dentro.bottom > fora.bottom) quadro.scrollTop += dentro.bottom - fora.bottom
+    else if (dentro.top < fora.top) quadro.scrollTop -= fora.top - dentro.top
+  }, [comAFolhaAberta, prontas.length])
 
   const andar = (obra: ObraDoBarco, passos: number, manda: boolean) => {
     if (acoes === undefined) return
-    tocarSomDoBarco(SOM_DA_OBRA[obra])
+    tocarSomDoBarco(somDoPasso(obra, passos))
     setACaminho({ obra, passos, pedidos: manda ? 1 : 0 })
     if (manda) acoes.onTrabalhar(obra, passos)
   }
@@ -186,6 +225,31 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
   const pede = (obra: ObraNaVista): boolean => naMao !== null && obra.materiais.some(({ nome, quantidade, posto }) => nome === naMao.nome && (quantidade === null || posto < quantidade))
   const algumaPede = obras.some((obra) => aberta(obra) && pede(obra))
   const eAlvo = (obra: ObraNaVista): boolean => naMao !== null && aberta(obra) && !comMaterial(obra.materiais) && (!algumaPede || pede(obra))
+
+  // ---------------------------------------------------------------- a peça vai com a mão, sem desenhar o painel de novo
+  const quadro = useRef<HTMLDivElement>(null)
+  const carga = useRef<{ el: HTMLElement; passos: number; pegou: Ponto; antes: { transform: string; clipPath: string } } | null>(null)
+  const levar = (obra: ObraDoBarco, passos: number, mao: Ponto | null) => {
+    const levando = carga.current
+    if (levando !== null && (mao === null || levando.passos !== passos)) {
+      delete levando.el.dataset.naMao
+      // Largou no meio: ela volta para onde esperava. Chegou: o lugar novo vem do próximo desenho do painel.
+      if (mao === null) Object.assign(levando.el.style, levando.antes)
+      carga.current = null
+    }
+    if (mao === null) return
+    const pegou = carga.current?.pegou ?? mao
+    const agora = naMaoAgora(barco.barco, obra, passos, pegou, mao, pontosDaObra(barco.barco, obra))
+    if (agora === null) return
+    if (carga.current === null) {
+      const el = quadro.current?.querySelector<HTMLElement>(agora.parte === null ? '[data-camada="vela-maior"]:not(.is-sombra)' : `[data-da-obra="${obra}"][data-parte="${agora.parte}"]`)
+      if (el === null || el === undefined) return
+      el.dataset.naMao = ''
+      carga.current = { el, passos, pegou, antes: { transform: el.style.transform, clipPath: el.style.clipPath } }
+    }
+    if (agora.parte === null) carga.current.el.style.clipPath = agora.clipPath
+    else carga.current.el.style.transform = agora.transform
+  }
 
   // ---------------------------------------------------------------- o som do que voltou do host
   const { ultima } = barco
@@ -199,7 +263,7 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
     else if (ultima.fez === 'pronta') tocarSomDoBarco('pronta')
     else if (ultima.fez === 'achou' || ultima.fez === 'nada') tocarSomDoBarco(ultima.fez)
     // O passo de outra pessoa também se ouve; o meu já tocou na mão.
-    else if (ultima.fez === 'passo' && ultima.por !== eu) tocarSomDoBarco(SOM_DA_OBRA[ultima.obra])
+    else if (ultima.fez === 'passo' && ultima.por !== eu) tocarSomDoBarco(somDoPasso(ultima.obra, passosDe(ultima.obra)))
     if (resolvido) tocarSomDoBarco('agua')
     // `chaveDoFeito` resume o que voltou: a mesma vista repetida pela rede não toca de novo.
   }, [chaveDoFeito, resolvido, eu])
@@ -234,13 +298,15 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
   const relato = acoes === undefined ? '' : relatoDe(barco, eu)
   return (
     <div className={classes('qpz-bc', resolvido && 'is-resolvido', naMao !== null && 'is-com-material')} data-barco={barco.barco} data-modo={barco.modo}>
-      <div className="qpz-bc__barco">
+      <div ref={quadro} className="qpz-bc__barco">
         {camadas.map((camada) => {
           const estilo = estiloDaCamada(barco.barco, camada)
-          const chave = camada.sombra === true ? `${camada.nome}-sombra` : camada.nome
+          const chave = camada.sombra === true ? `${camada.nome}-sombra` : `${camada.nome}-${camada.parte ?? 'inteira'}`
           if (camada.nome === 'casco') return <Casco key={chave} barco={barco.barco} tela={casco.tela} estilo={estilo} />
-          return <img key={chave} className={classes('qpz-bc__camada', camada.sombra && 'is-sombra')} data-camada={camada.nome} src={urlDoBarco(barco.barco, camada.nome)} alt="" draggable={false} style={estilo} />
+          return <img key={chave} className={classes('qpz-bc__camada', camada.sombra && 'is-sombra', camada.apagada && 'is-apagada')} data-camada={camada.nome} data-da-obra={camada.parte === undefined ? undefined : camada.nome} data-parte={camada.parte} src={urlDoBarco(barco.barco, camada.nome)} alt="" draggable={false} style={estilo} />
         })}
+        {camadas.map(({ nome, parte, alca }) => (alca === undefined ? null : <Alca key={`${nome}-${parte}`} {...alca} />))}
+        {obras.some(({ id, por }) => id === 'lanterna' && por !== undefined) && <span className="qpz-bc__luz" style={noLugar(luzDaLanterna(barco.barco))} />}
         {obras.map(({ id, por }) => (por === undefined ? <Feito key={id} barco={barco.barco} obra={id} passos={passosDe(id)} /> : null))}
       </div>
       <img className="qpz-bc__agua" src={urlDoBarco('fundo', 'agua')} alt="" draggable={false} style={noLugar(AGUA)} />
@@ -276,13 +342,13 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
               </button>
             )
           })}
-          {mexendo !== null && <GestoDaObra key={mexendo} barco={barco.barco} obra={mexendo} passos={passosDe(mexendo)} aoAndar={(passos, manda) => andar(mexendo, passos, manda)} soltar={soltar} />}
+          {mexendo !== null && <GestoDaObra key={mexendo} barco={barco.barco} obra={mexendo} passos={passosDe(mexendo)} aoAndar={(passos, manda) => andar(mexendo, passos, manda)} aoLevar={(passos, mao) => levar(mexendo, passos, mao)} soltar={soltar} />}
         </div>
       )}
 
       <section className="qpz-bc__folha" style={noLugar(FOLHA)} aria-label={tituloDaFolha(barco)}>
         <h2>{tituloDaFolha(barco)}</h2>
-        <ul className="qpz-bc__obras">
+        <ul ref={lista} className="qpz-bc__obras">
           {obras.map((obra) => {
             const { id, por, materiais } = obra
             const naLista = comAFolhaAberta === null || comAFolhaAberta === id
@@ -296,6 +362,7 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
                   <span>{NOME_DA_OBRA[id]}</span>
                   {por !== undefined && <Certo />}
                 </button>
+                {obra.soNoDesenho === true && <p className="qpz-bc__enfeite">Só no desenho</p>}
                 {por !== undefined ? (
                   por !== '' && <p className="qpz-bc__por">por {por}</p>
                 ) : naLista ? (

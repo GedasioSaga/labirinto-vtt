@@ -19,9 +19,24 @@
 
 .pze-bc__dentro .pze-lista-itens__nome > img {
   flex: none;
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  /* O ferro escuro sobre o painel escuro. */
+  filter: drop-shadow(0 0 1px rgb(255 238 205 / 70%));
+}
+
+/* O item sem imagem: a letra, como na mochila. */
+.pze-bc__letra {
+  flex: none;
+  display: grid;
+  place-items: center;
   width: 24px;
   height: 24px;
-  object-fit: contain;
+  border: 1px solid var(--lb-gr-filete);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .pze-bc__desenhos {

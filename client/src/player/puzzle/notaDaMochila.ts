@@ -9,6 +9,8 @@ import { NOTA_DA_MOCHILA, NOTA_DAS_PECAS_DO_TESTE } from './textos'
 export interface NotaDaMochila {
   texto: string
   usaMochila: boolean
+  /** Com a peça na mão: onde ela vai. Ausente = num encaixe. */
+  comoPor?: string
 }
 
 type VistaDaNota = Pick<
@@ -21,7 +23,7 @@ const comMochila = (texto: string): NotaDaMochila => ({ texto, usaMochila: true 
 
 export function notaDaMochila(vista: VistaDaNota, teste: boolean): NotaDaMochila {
   const { interruptores } = vista
-  if (vista.barco !== undefined) return comMochila('Toque num material e depois na parte do barco que pede por ele, ou arraste-o até lá. Vai a quantidade que falta.')
+  if (vista.barco !== undefined) return { ...comMochila('Toque num material e depois na parte do barco que pede por ele, ou arraste-o até lá. Vai a quantidade que falta.'), comoPor: 'Toque na parte do barco ou arraste até ela.' }
   if (vista.balanca !== undefined) return semMochila('Este puzzle não usa a mochila: arraste ou toque nas peças para pôr nos pratos, e solte a alavanca para pesar.')
   if (vista.olhares !== undefined) return semMochila('Este puzzle não usa a mochila: cada pessoa vê uma parte da pista, e o grupo acha a tecla conversando.')
   if (vista.xadrez !== undefined) return semMochila('Este puzzle não usa a mochila: jogue com as peças brancas no tabuleiro.')

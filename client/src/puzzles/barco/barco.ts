@@ -2,6 +2,7 @@
  * O PUZZLE DO BARCO: a regra pura (25/12/2026). O que cada obra pede de fábrica, a leitura do que veio do disco, o
  * progresso, o que a jogadora recebe e a hora de resolver. As jogadas moram em `jogadas.ts`; o desenho, no painel.
  */
+import { ehRefDeMidia } from '../../lib/midia'
 import { CORES_PRONTAS } from '../../lib/mobilia/pinturaDoObjeto'
 import {
   AVARIAS_DO_BARCO,
@@ -72,6 +73,8 @@ export interface GestoDaObra {
   passos: number
   /** O botão e o que se lê: "Bata os pregos". */
   pedido: string
+  /** O gesto vai e volta: só os pontos desta ida aparecem, para o caminho não virar um novelo. */
+  porVez?: number
 }
 
 export const GESTO_DA_OBRA: Readonly<Record<ObraDoBarco, GestoDaObra>> = {
@@ -81,14 +84,14 @@ export const GESTO_DA_OBRA: Readonly<Record<ObraDoBarco, GestoDaObra>> = {
   mastro: { jeito: 'risco', passos: 4, pedido: 'Puxe o cabo e levante o mastro' },
   leme: { jeito: 'risco', passos: 3, pedido: 'Leve o leme até as dobradiças' },
   amarras: { jeito: 'risco', passos: 5, pedido: 'Dê a volta no cabeço e aperte o nó' },
-  reforco: { jeito: 'toque', passos: 4, pedido: 'Bata os rebites' },
-  velaMaior: { jeito: 'risco', passos: 4, pedido: 'Puxe a adriça e ice a vela' },
-  remos: { jeito: 'toque', passos: 4, pedido: 'Encaixe cada remo' },
-  porao: { jeito: 'toque', passos: 3, pedido: 'Guarde a carga' },
-  cabine: { jeito: 'toque', passos: 4, pedido: 'Pregue a cabine' },
+  reforco: { jeito: 'toque', passos: 6, pedido: 'Bata os seis rebites' },
+  velaMaior: { jeito: 'risco', passos: 7, pedido: 'Puxe a adriça três vezes e dê o nó', porVez: 2 },
+  remos: { jeito: 'risco', passos: 8, pedido: 'Corra cada remo para fora do barco', porVez: 2 },
+  porao: { jeito: 'risco', passos: 6, pedido: 'Leve a carga do gancho até o porão', porVez: 2 },
+  cabine: { jeito: 'toque', passos: 6, pedido: 'Pregue a cabine, de baixo para cima' },
   canhao: { jeito: 'risco', passos: 3, pedido: 'Empurre o canhão até a amurada' },
-  lanterna: { jeito: 'toque', passos: 1, pedido: 'Acenda a lanterna' },
-  figura: { jeito: 'toque', passos: 3, pedido: 'Prenda a figura na proa' },
+  lanterna: { jeito: 'risco', passos: 5, pedido: 'Pendure a lanterna na proa e gire o pavio' },
+  figura: { jeito: 'risco', passos: 4, pedido: 'Leve a figura até a proa e pregue' },
 }
 
 // ------------------------------------------------------------------ os materiais do estaleiro
@@ -153,6 +156,9 @@ export function textoDoEfeito({ id, valor }: Pick<MelhoriaDoPuzzle, 'id' | 'valo
   if (efeito === 'lugares') return valor === 1 ? '1 lugar a mais' : `${valor} lugares a mais`
   return efeito === 'luz' ? `acende uma luz de ${casas(valor)} em volta do barco` : null
 }
+
+/** A melhoria muda alguma coisa no barco do mapa? A que não muda diz isso em todo lugar onde se escolhe. */
+export const soNoDesenho = ({ id, efeito, valor }: Pick<MelhoriaDoPuzzle, 'id' | 'efeito' | 'valor'>): boolean => EFEITO_DA_MELHORIA[id] === null || !efeito || valor === 0
 
 /** Até quanto cada efeito vai: os lugares, o teto de um veículo; o passo e a luz, o que ainda faz sentido num mapa. */
 export const VALOR_MAX_DO_EFEITO: Readonly<Record<EfeitoDaMelhoria, number>> = { casas: 20, lugares: 11, luz: 20 }
@@ -224,7 +230,7 @@ function lerMateriais(valor: unknown, obra: ObraDoBarco): MaterialDaObra[] {
     if (!isRecord(bruto) || typeof bruto.itemId !== 'string' || bruto.itemId === '' || bruto.itemId.length > 128 || typeof bruto.nome !== 'string') continue
     // O mesmo item duas vezes na mesma obra seria uma conta em dois lugares.
     if (lidos.some((material) => material.itemId === bruto.itemId)) continue
-    lidos.push({ itemId: bruto.itemId, nome: bruto.nome.slice(0, NOME_DA_PECA_MAX), quantidade: inteiro(bruto.quantidade, 1, QUANTIDADE_DO_MATERIAL_MAX, 1) })
+    lidos.push({ itemId: bruto.itemId, nome: bruto.nome.slice(0, NOME_DA_PECA_MAX), quantidade: inteiro(bruto.quantidade, 1, QUANTIDADE_DO_MATERIAL_MAX, 1), ...(ehRefDeMidia(bruto.imagem) ? { imagem: bruto.imagem } : {}) })
   }
   return lidos.slice(0, MATERIAIS_POR_OBRA_MAX)
 }
@@ -267,7 +273,7 @@ export function lerBarco(valor: Record<string, unknown>): BarcoDoPuzzle {
 
 /** O que o mestre lê na ficha: "3 consertos, Buraco no casco, Vela rasgada e Amarras cortadas". */
 export function textoDoBarco(barco: BarcoDoPuzzle): string {
-  const nomes = obrasDoBarco(barco).map(({ id }) => NOME_DA_OBRA[id].toLowerCase())
+  const nomes = obrasDoBarco(barco).map((obra) => `${NOME_DA_OBRA[obra.id].toLowerCase()}${ehMelhoria(obra) && soNoDesenho(obra) ? ' (só no desenho)' : ''}`)
   const lista = nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`
   const pedidas = quantasPedidas(barco)
   return barco.modo === 'melhorar' && pedidas < nomes.length ? `${pedidas} de: ${lista}` : lista
@@ -286,6 +292,8 @@ export function barcoDoPuzzle(puzzle: Pick<Puzzle, 'futuro'>): BarcoDoPuzzle | n
 // ------------------------------------------------------------------ as obras e o progresso
 
 export type ObraDaLista = AvariaDoPuzzle | MelhoriaDoPuzzle
+
+const ehMelhoria = (obra: ObraDaLista): obra is MelhoriaDoPuzzle => 'efeito' in obra
 
 export const obrasDoBarco = (barco: BarcoDoPuzzle): readonly ObraDaLista[] => (barco.modo === 'reparar' ? barco.avarias : barco.melhorias)
 
@@ -345,7 +353,7 @@ function materialNaVista(barco: BarcoDoPuzzle, obra: ObraNoProgresso, material: 
   const posto = postoDe(obra, material)
   // Pronta, a obra não tem mais o que esconder.
   if (!barco.mostraMateriais && posto === 0 && obra.pronta === null) return { nome: null, arte: null, quantidade: null, posto: 0 }
-  return { nome: material.nome, arte: materialDoItem(material.itemId), quantidade: material.quantidade, posto }
+  return { nome: material.nome, arte: materialDoItem(material.itemId), quantidade: material.quantidade, posto, ...(material.imagem === undefined ? {} : { imagem: material.imagem }) }
 }
 
 export function barcoNaVista(barco: BarcoDoPuzzle, progresso: Pick<ProgressoDoPuzzle, 'barco' | 'resolvido'>): BarcoNaVista {
@@ -354,7 +362,7 @@ export function barcoNaVista(barco: BarcoDoPuzzle, progresso: Pick<ProgressoDoPu
     .filter((obra) => conhecida(estado, obra))
     .map((obra) => {
       const feita = obraNoProgresso(estado, obra.id)
-      return { id: obra.id, materiais: obra.materiais.map((material) => materialNaVista(barco, feita, material)), passos: feita.passos, ...(feita.pronta === null ? {} : { por: feita.pronta.nome }) }
+      return { id: obra.id, materiais: obra.materiais.map((material) => materialNaVista(barco, feita, material)), passos: feita.passos, ...(feita.pronta === null ? {} : { por: feita.pronta.nome }), ...(ehMelhoria(obra) && soNoDesenho(obra) ? { soNoDesenho: true as const } : {}) }
     })
   const vista: BarcoNaVista = { modo: barco.modo, barco: barco.barco, corpo: barco.corpo, faixa: barco.faixa, obras, quantas: barco.modo === 'reparar' ? 0 : quantasPedidas(barco), ultima: estado.ultima === null ? null : { ...estado.ultima, por: estado.ultima.por.nome } }
   if (temEscondida(barco)) {

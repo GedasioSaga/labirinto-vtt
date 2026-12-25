@@ -27,6 +27,8 @@ export function useImagensProntas(urls: readonly string[]): EsperaDasImagens {
     }
     for (const url of lista) {
       const imagem = new Image()
+      // Quem abriu o puzzle olha para ele: estas passam na frente do que o mapa ainda carrega por trás.
+      imagem.fetchPriority = 'high'
       imagem.onload = respondeu
       imagem.onerror = respondeu
       imagem.src = url

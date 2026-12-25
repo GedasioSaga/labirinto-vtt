@@ -23,6 +23,8 @@ function materiaisDesenhados(puzzle: Puzzle): { material: MaterialDoBarco; nome:
   })
 }
 
+const LUZ_EM_VOLTA = 'rgb(255 238 205 / 75%)'
+
 async function pngDoMaterial(material: MaterialDoBarco): Promise<Uint8Array> {
   const imagem = new Image()
   imagem.src = urlDoMaterial(material)
@@ -30,7 +32,14 @@ async function pngDoMaterial(material: MaterialDoBarco): Promise<Uint8Array> {
   const canvas = document.createElement('canvas')
   canvas.width = imagem.naturalWidth
   canvas.height = imagem.naturalHeight
-  canvas.getContext('2d')?.drawImage(imagem, 0, 0)
+  const lapis = canvas.getContext('2d')
+  if (lapis === null) throw new Error('não foi possível desenhar o material')
+  // Uma luz fina em volta: o prego e a chapa são de ferro escuro, e a mochila também é escura.
+  lapis.shadowColor = LUZ_EM_VOLTA
+  lapis.shadowBlur = canvas.width * 0.05
+  lapis.drawImage(imagem, 0, 0)
+  lapis.shadowBlur = 0
+  lapis.drawImage(imagem, 0, 0)
   const blob = await new Promise<Blob | null>((pronto) => canvas.toBlob(pronto, 'image/png'))
   if (blob === null) throw new Error('não foi possível desenhar o material')
   return new Uint8Array(await blob.arrayBuffer())

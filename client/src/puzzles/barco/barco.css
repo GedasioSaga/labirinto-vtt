@@ -65,6 +65,8 @@
 .qpz-bc__camada[data-camada='tala'],
 .qpz-bc__camada[data-camada='amarra-nova'],
 .qpz-bc__camada[data-camada='ferragem'],
+.qpz-bc__camada[data-parte],
+.qpz-bc__alca,
 .qpz-bc__prego {
   animation: bc-assenta 200ms var(--bc-sai);
 }
@@ -105,6 +107,11 @@
   stroke-width: 20;
 }
 
+.qpz-bc__traco[data-obra='velaMaior'] polyline {
+  stroke: #cdb27c;
+  stroke-width: 6;
+}
+
 .qpz-bc__traco[data-obra='amarras'] polyline {
   stroke: #cdb27c;
   stroke-width: 10;
@@ -118,6 +125,37 @@
   opacity: 1;
   stroke: #7d6236;
   stroke-width: 16;
+}
+
+/* A peça que a mão leva: solta, ela vai ao lugar; na mão, ela não espera nada. */
+.qpz-bc__camada[data-parte] {
+  transition-duration: 300ms;
+}
+
+.qpz-bc__camada[data-na-mao] {
+  transition: none;
+}
+
+.qpz-bc__camada.is-apagada {
+  filter: brightness(0.6) saturate(0.55);
+}
+
+.qpz-bc__alca polyline {
+  stroke: #cdb27c;
+  stroke-width: 5;
+}
+
+.qpz-bc__luz {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 214 128 / 62%) 0%, rgb(255 200 104 / 24%) 42%, transparent 70%);
+  animation: bc-acende 420ms var(--bc-sai);
+}
+
+@keyframes bc-acende {
+  from {
+    opacity: 0;
+  }
 }
 
 /* A maré espera embaixo do estaleiro e sobe quando o barco fica pronto: o barco solta dos toros e flutua. */
@@ -161,6 +199,11 @@
   color: var(--bc-tinta);
   font: inherit;
   cursor: pointer;
+}
+
+/* Nas melhorias o gesto pega o barco quase todo (a carga vem do gancho): o lugar do material fica por cima dele. */
+.qpz-bc[data-modo='melhorar'] .qpz-bc__alvo {
+  z-index: 1;
 }
 
 .qpz-bc__alvo > span,
@@ -221,17 +264,15 @@
   background: color-mix(in srgb, var(--bc-luz) 46%, transparent);
 }
 
-.qpz-bc__alvo:focus-visible,
-.qpz-bc__lupa:focus-visible,
-.qpz-bc__gesto:focus-visible,
-.qpz-bc__nome:focus-visible,
-.qpz-bc__volta:focus-visible {
+/* O anel é o do estaleiro, e não o da mesa: ele se vê sobre o céu, a madeira e o papel. */
+.qpz-bc button:focus-visible {
+  box-shadow: none;
   outline: max(2px, 0.24cqw) solid var(--bc-luz);
   outline-offset: max(1px, 0.12cqw);
   border-radius: 0.8cqw;
 }
 
-.qpz-bc__folha :focus-visible {
+.qpz-bc .qpz-bc__folha button:focus-visible {
   outline-color: #8a5a12;
 }
 
@@ -256,9 +297,20 @@
 
 .qpz-bc__gesto > svg {
   display: block;
+  position: relative;
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+
+/* O ponto da vez vence o lugar de outra obra que caia em cima dele; no resto da caixa, o lugar é que recebe o toque. */
+.qpz-bc[data-modo='melhorar'] .qpz-bc__gesto > svg {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.qpz-bc[data-modo='melhorar'] .qpz-bc__ponto.is-da-vez {
+  pointer-events: all;
 }
 
 .qpz-bc__caminho {
@@ -287,6 +339,10 @@
 .qpz-bc__linha[data-obra='mastro'],
 .qpz-bc__linha[data-obra='leme'],
 .qpz-bc__linha[data-obra='velaMaior'],
+.qpz-bc__linha[data-obra='remos'],
+.qpz-bc__linha[data-obra='porao'],
+.qpz-bc__linha[data-obra='lanterna'],
+.qpz-bc__linha[data-obra='figura'],
 .qpz-bc__linha[data-obra='canhao'] {
   stroke: none;
 }
@@ -305,6 +361,10 @@
   transform-box: fill-box;
   transform-origin: center;
   animation: bc-chama 1100ms ease-in-out 3;
+}
+
+.qpz-bc__ponto.is-de-pegar.is-da-vez > circle:first-child {
+  fill: none;
 }
 
 .qpz-bc__ponto .qpz-bc__miolo {
@@ -353,20 +413,24 @@
 .qpz-bc__obras {
   flex: 0 1 auto;
   min-height: 0;
-  margin: 0 -0.7cqw !important;
+  margin: 0 -0.4cqw !important;
+  padding-bottom: 1.2cqw;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--bc-tinta-fraca) transparent;
+  /* A beira que some diz que há mais embaixo; a folga acima deixa a última linha inteira no fim da rolagem. */
+  mask-image: linear-gradient(#000 calc(100% - 1.2cqw), transparent);
 }
 
 .qpz-bc__obra {
-  padding: 0.5cqw 0.7cqw 0.8cqw;
+  padding: 0.5cqw 0.4cqw 0.8cqw;
   border-top: max(1px, 0.1cqw) solid rgb(74 54 32 / 32%);
   border-radius: 0.3cqw;
 }
 
-.qpz-bc__nome {
+/* Duas classes: a tela do puzzle tira a letra de todo botão dela. */
+.qpz-bc .qpz-bc__nome {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -399,7 +463,8 @@
   color: var(--bc-tinta-fraca);
 }
 
-.qpz-bc__por {
+.qpz-bc__por,
+.qpz-bc__enfeite {
   color: var(--bc-tinta-fraca);
 }
 
@@ -426,6 +491,12 @@
 .qpz-bc__icone > img {
   max-width: 100%;
   max-height: 100%;
+}
+
+/* A lona é clara como o papel: o contorno de sombra a separa. */
+.qpz-bc__icone > img,
+.qpz-bc__alvo img {
+  filter: drop-shadow(0 0 1px rgb(50 36 20 / 60%)) drop-shadow(0 1px 1px rgb(50 36 20 / 35%));
 }
 
 .qpz-bc__resumo {
@@ -479,6 +550,12 @@
   font-size: max(12px, 1.28cqw);
 }
 
+/* A maré cobre o pé da folha: o último recado já foi lido e sai antes da água. */
+.qpz-bc.is-resolvido .qpz-bc__relato {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .qpz-bc__alvo:hover > span,
   .qpz-bc__lupa:hover > span {
@@ -499,6 +576,8 @@
   }
 
   .qpz-bc__camada[data-camada],
+  .qpz-bc__alca,
+  .qpz-bc__luz,
   .qpz-bc__prego,
   .qpz-bc__ponto.is-da-vez > circle:first-child,
   .qpz-bc.is-resolvido .qpz-bc__barco {

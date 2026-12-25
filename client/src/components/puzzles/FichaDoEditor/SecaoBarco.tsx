@@ -2,11 +2,12 @@ import { useId, useState, type ReactNode } from 'react'
 import { Botao } from '../../grimorio/Botao'
 import { CampoLiga } from '../../grimorio/CampoLiga'
 import { CampoSeg } from '../../grimorio/CampoSeg'
+import { useImagemDaMesa } from '../../ImagemDaMesa'
 import { PinturaDaPeca } from '../../PinturaDaPeca'
 import { useAcervoDeItensStore } from '../../../stores/acervoDeItensStore'
-import { avariaPadrao, avisosDoBarco, barcoDoPuzzle, EFEITO_DA_MELHORIA, gerarBarco, lerBarco, materiaisDoPuzzle, materialDoItem, materialPronto, melhoriaPadrao, MELHORIAS_NO_EDITOR, NOME_DA_OBRA, NOME_DO_MODO_DO_BARCO, NOME_DO_DESENHO, obrasDoBarco, PRONTOS_DO_BARCO, quantasPedidas, textoDoEfeito, textoDosMateriais, VALOR_MAX_DO_EFEITO } from '../../../puzzles/barco/barco'
+import { avariaPadrao, avisosDoBarco, barcoDoPuzzle, EFEITO_DA_MELHORIA, gerarBarco, lerBarco, materiaisDoPuzzle, materialDoItem, materialPronto, melhoriaPadrao, MELHORIAS_NO_EDITOR, NOME_DA_OBRA, NOME_DO_MODO_DO_BARCO, NOME_DO_DESENHO, obrasDoBarco, PRONTOS_DO_BARCO, quantasPedidas, soNoDesenho, textoDoEfeito, textoDosMateriais, VALOR_MAX_DO_EFEITO } from '../../../puzzles/barco/barco'
 import { urlDoBarco, urlDoMaterial } from '../../../puzzles/barco/imagens'
-import { AVARIAS_DO_BARCO, DESENHOS_DO_BARCO, MODOS_DO_BARCO, MATERIAIS_DO_BARCO, MATERIAIS_POR_OBRA_MAX, QUANTIDADE_DO_MATERIAL_MAX, type BarcoDoPuzzle, type MaterialDaObra, type MelhoriaDoPuzzle, type ObraDoBarco } from '../../../puzzles/tipos'
+import { AVARIAS_DO_BARCO, DESENHOS_DO_BARCO, MODOS_DO_BARCO, MATERIAIS_DO_BARCO, MATERIAIS_POR_OBRA_MAX, QUANTIDADE_DO_MATERIAL_MAX, type BarcoDoPuzzle, type MaterialDaObra, type MelhoriaDoBarco, type MelhoriaDoPuzzle, type ObraDoBarco } from '../../../puzzles/tipos'
 import { comBarco } from '../edicao'
 import { EscolhaDeItem, NumeroDoCampo, Secao, type PropsDaSecao } from './comum'
 import './secaoBalanca.css'
@@ -24,6 +25,7 @@ const OPCOES_DO_MODO = MODOS_DO_BARCO.map((valor) => ({ valor, rotulo: NOME_DO_M
 /** O que uma parte pede: até quatro materiais, os do estaleiro ou qualquer item do acervo. */
 function Materiais({ obra, materiais, onMudar }: { obra: ObraDoBarco; materiais: readonly MaterialDaObra[]; onMudar: (materiais: MaterialDaObra[], chave?: string) => void }) {
   const itens = useAcervoDeItensStore((estado) => estado.itens)
+  const daMesa = useImagemDaMesa()
   const [procurando, setProcurando] = useState(false)
   const por = (novo: MaterialDaObra) => {
     setProcurando(false)
@@ -39,11 +41,14 @@ function Materiais({ obra, materiais, onMudar }: { obra: ObraDoBarco; materiais:
           {materiais.map((material) => {
             const { itemId, nome, quantidade } = material
             const desenhado = materialDoItem(itemId)
-            const sumiu = desenhado === null && !itens.some((item) => item.id === itemId)
+            const doAcervo = itens.find((item) => item.id === itemId)
+            const sumiu = desenhado === null && doAcervo === undefined
+            // A mesma ordem do papel e da mochila: a imagem do item do mestre, o desenho do estaleiro e, sem nenhum, a letra.
+            const desenho = daMesa(material.imagem ?? null) ?? (desenhado === null ? null : urlDoMaterial(desenhado))
             return (
               <li key={itemId}>
                 <span className="pze-lista-itens__nome">
-                  {desenhado !== null && <img src={urlDoMaterial(desenhado)} alt="" draggable={false} />}
+                  {desenho !== null ? <img src={desenho} alt="" draggable={false} /> : <span className="pze-bc__letra" aria-hidden="true">{nome.slice(0, 1).toUpperCase()}</span>}
                   {sumiu ? `${nome} (apagado do acervo)` : nome}
                 </span>
                 <NumeroDoCampo valor={quantidade} min={1} max={QUANTIDADE_DO_MATERIAL_MAX} rotulo={`Quantidade de ${nome} em ${NOME_DA_OBRA[obra]}`} onChange={(nova) => nova !== quantidade && onMudar(materiais.map((outro) => (outro.itemId === itemId ? { ...outro, quantidade: nova } : outro)), `barco:${obra}:${itemId}`)} />
@@ -76,16 +81,23 @@ function Materiais({ obra, materiais, onMudar }: { obra: ObraDoBarco; materiais:
           <option value={DO_ACERVO}>Outro item do acervo</option>
         </select>
       )}
-      {procurando && <EscolhaDeItem verbo="põe" aoFechar={() => setProcurando(false)} aoEscolher={(item) => por({ itemId: item.id, nome: item.nome, quantidade: 1 })} />}
+      {procurando && <EscolhaDeItem verbo="põe" aoFechar={() => setProcurando(false)} aoEscolher={(item) => por({ itemId: item.id, nome: item.nome, quantidade: 1, ...(item.imagem === null ? {} : { imagem: item.imagem }) })} />}
     </>
   )
 }
 
+/** O que a melhoria muda no barco do mapa, dito na própria chave: o mestre lê antes de ligar. */
+function ajudaDaMelhoria(id: MelhoriaDoBarco, melhoria: MelhoriaDoPuzzle | undefined): string {
+  if (soNoDesenho(melhoria ?? melhoriaPadrao(id))) return 'Só no desenho: não muda nada no barco do mapa.'
+  const efeito = EFEITO_DA_MELHORIA[id]
+  return efeito === 'casas' ? 'Mais casas no passo do barco.' : efeito === 'lugares' ? 'Mais lugares no barco.' : 'Uma luz presa ao barco.'
+}
+
 /** Uma parte do barco: o liga e desliga e, ligada, o que ela pede. */
-function Obra({ id, ligada, unica, onLigar, children }: { id: ObraDoBarco; ligada: boolean; unica: boolean; onLigar: (ligada: boolean) => void; children: ReactNode }) {
+function Obra({ id, ligada, unica, ajuda, onLigar, children }: { id: ObraDoBarco; ligada: boolean; unica: boolean; ajuda?: string; onLigar: (ligada: boolean) => void; children: ReactNode }) {
   return (
     <div className="pze-bc__obra">
-      <CampoLiga rotulo={NOME_DA_OBRA[id]} ajuda={unica ? 'É a única: ligue outra antes de desligar esta.' : undefined} ligado={ligada} disabled={unica} onChange={onLigar} />
+      <CampoLiga rotulo={NOME_DA_OBRA[id]} ajuda={unica ? `${ajuda ?? ''} É a única: ligue outra antes de desligar esta.`.trim() : ajuda} ligado={ligada} disabled={unica} onChange={onLigar} />
       {ligada && <div className="pze-bc__dentro">{children}</div>}
     </div>
   )
@@ -148,13 +160,11 @@ export function SecaoBarco({ puzzle, mudar }: PropsDaSecao) {
           const melhoria = melhorias.find((outra) => outra.id === id)
           const efeito = EFEITO_DA_MELHORIA[id]
           return (
-            <Obra key={id} id={id} ligada={melhoria !== undefined} unica={melhoria !== undefined && melhorias.length === 1} onLigar={(ligada) => trocar((antes) => ({ melhorias: ligada ? [...antes.melhorias, melhoriaPadrao(id)] : antes.melhorias.filter((outra) => outra.id !== id) }))}>
+            <Obra key={id} id={id} ajuda={ajudaDaMelhoria(id, melhoria)} ligada={melhoria !== undefined} unica={melhoria !== undefined && melhorias.length === 1} onLigar={(ligada) => trocar((antes) => ({ melhorias: ligada ? [...antes.melhorias, melhoriaPadrao(id)] : antes.melhorias.filter((outra) => outra.id !== id) }))}>
               {melhoria !== undefined && (
                 <>
                   <Materiais obra={id} materiais={melhoria.materiais} onMudar={(novos, chave) => mudarMelhoria(id, { materiais: novos }, chave)} />
-                  {efeito === null ? (
-                    <p className="pze-nota">Fica só no desenho: não muda nada no barco do mapa.</p>
-                  ) : (
+                  {efeito !== null && (
                     <>
                       <CampoLiga rotulo="Vale no barco do mapa" ajuda={melhoria.efeito ? `Pronta, ${textoDoEfeito(melhoria) ?? ''}.` : 'Desligado: aparece só no desenho.'} ligado={melhoria.efeito} onChange={(ligado) => mudarMelhoria(id, { efeito: ligado })} />
                       {melhoria.efeito && (

@@ -3,16 +3,16 @@ import type { CarriedItem } from '../../types/map'
 import { agirNoPuzzle, pecasPostas, progressoInicial } from '../motor'
 import { novoDesafio } from '../../lib/desafios'
 import { sorteioDaSemente } from '../olhares/olhares'
-import { DESENHOS_DO_BARCO, OBRAS_DO_BARCO, type AcaoNoPuzzle, type BarcoDoPuzzle, type ProgressoDoPuzzle, type Puzzle, type QuemMexe } from '../tipos'
-import { barcoNoProgresso, barcoPadrao, GESTO_DA_OBRA, itemDoMaterial, materiaisDoPuzzle, obraNoProgresso, obrasDoBarco, PRONTOS_DO_BARCO, quantasPedidas } from './barco'
-import { pontosDaObra } from './geometria'
+import { AVARIAS_DO_BARCO, DESENHOS_DO_BARCO, OBRAS_DO_BARCO, type AcaoNoPuzzle, type BarcoDoPuzzle, type ProgressoDoPuzzle, type Puzzle, type QuemMexe } from '../tipos'
+import { barcoNoProgresso, barcoPadrao, GESTO_DA_OBRA, itemDoMaterial, materiaisDoPuzzle, MELHORIAS_NO_EDITOR, obraNoProgresso, obrasDoBarco, PRONTOS_DO_BARCO, quantasPedidas } from './barco'
+import { LADO_DO_ALVO, lugarDaObra, pontosDaObra } from './geometria'
 import { passosDoRisco, passosDoToque, type Ponto } from './gesto'
 
 /**
  * O PUZZLE DO BARCO (25/12/2026). As metas foram escritas antes do código:
  *   reparar: 400 partidas com 250 ms de reação, 15% de gesto torto e 8% de material errado; 100% terminam, mediana entre 25 e 90 s com 3 avarias;
  *   melhorar: 400 partidas, 100% terminam, mediana entre 20 e 90 s para 2 melhorias;
- * Medido em 25/12: sozinha, reparar 28,3 s e melhorar 16,2 s. O melhorar ficou abaixo dos 20 s da meta, e o gesto não foi esticado só para bater o número: o piso do teste é 15 s.
+ * O melhorar nasceu com gestos curtos (16,2 s) e ficou abaixo da meta: os gestos é que mudaram (a carga vem do gancho, a adriça se puxa três vezes), e a meta ficou.
  * As faixas de tempo valem para uma pessoa só. Em dupla o conserto sai em menos tempo (a primeira medida, 18 s): ali o teste cobra só que acabe e que ajudar valha a pena;
  *   em toda jogada, mochilas + barco = o que havia no começo: nada em dobro, nada some.
  */
@@ -116,7 +116,7 @@ describe('Barco no estaleiro: os robôs', () => {
     const reparar = [jogar(barcoPadrao(), 5000, 1), jogar(barcoPadrao(), 5000, 2)].map(mediana)
     const melhorar = [jogar({ ...pronto('viagem'), quantas: 2 }, 8000, 1), jogar({ ...pronto('viagem'), quantas: 2 }, 8000, 2)].map(mediana)
     console.info(`[barco] medianas, sozinha e em dupla: reparar 3 avarias ${reparar.map((s) => s.toFixed(1)).join(' e ')} s; melhorar 2 ${melhorar.map((s) => s.toFixed(1)).join(' e ')} s`)
-    for (const [[sozinha, dupla], piso] of [[reparar, 25], [melhorar, 15]] as const) {
+    for (const [[sozinha, dupla], piso] of [[reparar, 25], [melhorar, 20]] as const) {
       expect(sozinha).toBeGreaterThanOrEqual(piso)
       expect(sozinha).toBeLessThanOrEqual(90)
       expect(dupla).toBeLessThan(sozinha)
@@ -138,6 +138,15 @@ describe('Barco no estaleiro: os robôs', () => {
         expect(feitos, `${barco} ${obra}`).toBe(passos)
         for (const { x, y } of pontos) expect(x > 20 && x < 1170 && y > 40 && y < 940, `${barco} ${obra}: ${Math.round(x)},${Math.round(y)} dentro do quadro`).toBe(true)
       }
+    // Dois lugares nunca ficam um em cima do outro: o de baixo não receberia o material.
+    for (const barco of DESENHOS_DO_BARCO)
+      for (const lista of [AVARIAS_DO_BARCO, MELHORIAS_NO_EDITOR])
+        lista.forEach((a, i) => {
+          for (const b of lista.slice(i + 1)) {
+            const [p, q] = [lugarDaObra(barco, a), lugarDaObra(barco, b)]
+            expect(Math.hypot(p.x - q.x, p.y - q.y), `${barco}: ${a} e ${b}`).toBeGreaterThanOrEqual(LADO_DO_ALVO)
+          }
+        })
   })
 
   it('duas pessoas põem juntas sem passar do que a obra pede, e o que não começou volta a quem pôs', () => {

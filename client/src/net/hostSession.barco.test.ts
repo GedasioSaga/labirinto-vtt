@@ -16,6 +16,8 @@ import { mapaComPuzzle } from './puzzleNoHost'
 const NOMES = ['Ana', 'Bia'] as const
 type Nome = (typeof NOMES)[number]
 const ISCA = 'Dobradiça de bronze'
+/** A imagem que o mestre pôs no item: some e aparece junto com o nome. */
+const IMAGEM_DA_ISCA = `midia:${'a'.repeat(64)}.png`
 const FIM = 'O barco cheira a sal'
 const NOTA = 'nota-que-é-só-do-mestre'
 
@@ -29,7 +31,7 @@ function mesa(muda: Partial<BarcoDoPuzzle>) {
     ...barcoPadrao(),
     avarias: [
       { id: 'vela', materiais: [materialPronto('lona', 2)], escondida: false },
-      { id: 'leme', materiais: [{ itemId: 'bronze', nome: ISCA, quantidade: 1 }], escondida: true },
+      { id: 'leme', materiais: [{ itemId: 'bronze', nome: ISCA, quantidade: 1, imagem: IMAGEM_DA_ISCA }], escondida: true },
     ],
     ...muda,
   }
@@ -112,10 +114,10 @@ describe('Barco no estaleiro, no fio', () => {
     // O palpite num lugar escondido responde como num lugar sem nada.
     expect(m.agir('Ana', { tipo: 'material', obra: 'leme', vagaId: 'bronze-Ana' })).toEqual(m.agir('Ana', { tipo: 'material', obra: 'casco', vagaId: 'bronze-Ana' }))
     m.agir('Ana', { tipo: 'examinar', obra: 'casco' })
-    for (const nome of NOMES) for (const segredo of [ISCA, FIM, NOTA, 'escondida', '"id":"leme"', itemDoMaterial('lona')]) expect(m.fio(nome), `${nome}: ${segredo}`).not.toContain(segredo)
+    for (const nome of NOMES) for (const segredo of [ISCA, IMAGEM_DA_ISCA, FIM, NOTA, 'escondida', '"id":"leme"', itemDoMaterial('lona')]) expect(m.fio(nome), `${nome}: ${segredo}`).not.toContain(segredo)
 
     m.agir('Bia', { tipo: 'examinar', obra: 'leme' })
-    expect(m.vista('Ana')).toMatchObject({ ultima: { fez: 'achou', obra: 'leme' }, obras: [{ id: 'vela' }, { id: 'leme', materiais: [{ nome: ISCA, quantidade: 1, posto: 0 }] }] })
+    expect(m.vista('Ana')).toMatchObject({ ultima: { fez: 'achou', obra: 'leme' }, obras: [{ id: 'vela' }, { id: 'leme', materiais: [{ nome: ISCA, quantidade: 1, posto: 0, imagem: IMAGEM_DA_ISCA }] }] })
     m.agir('Ana', { tipo: 'material', obra: 'leme', vagaId: 'bronze-Ana' })
     // Dias depois: o progresso volta do disco como estava.
     expect(lerProgressoDoPuzzle(JSON.parse(JSON.stringify(m.progresso())))).toEqual(m.progresso())
@@ -125,11 +127,11 @@ describe('Barco no estaleiro, no fio', () => {
   })
 
   it('com a lista escondida, o que falta vem como "?", e o material errado castiga sem dizer o certo', () => {
-    const m = mesa({ mostraMateriais: false, avarias: [{ id: 'vela', materiais: [materialPronto('lona', 2), { itemId: 'bronze', nome: ISCA, quantidade: 1 }], escondida: false }] })
+    const m = mesa({ mostraMateriais: false, avarias: [{ id: 'vela', materiais: [materialPronto('lona', 2), { itemId: 'bronze', nome: ISCA, quantidade: 1, imagem: IMAGEM_DA_ISCA }], escondida: false }] })
     m.agir('Ana', { tipo: 'material', obra: 'vela', vagaId: 'corda-Ana' })
     expect(m.progresso()).toMatchObject({ erros: 1 })
     m.agir('Ana', { tipo: 'material', obra: 'vela', vagaId: 'lona-Ana' })
     expect(m.vista('Bia').obras[0].materiais).toEqual([{ nome: 'Lona', arte: 'lona', quantidade: 2, posto: 2 }, { nome: null, arte: null, quantidade: null, posto: 0 }])
-    for (const nome of NOMES) expect(m.fio(nome)).not.toContain(ISCA)
+    for (const nome of NOMES) for (const segredo of [ISCA, IMAGEM_DA_ISCA]) expect(m.fio(nome)).not.toContain(segredo)
   })
 })
