@@ -13,7 +13,7 @@ import { useMapStore } from './mapStore'
 import { useSessionStore } from './sessionStore'
 import { aventuraComMesa, mesaDaAventura } from './mesaDaSala'
 import type { AdventureState, SceneSlot } from './adventureStore'
-import { pastaDoMestre, temMudancaDoMestre } from './aventura/daLeitura'
+import { depoisDeGravar, pastaDoMestre, temMudancaDoMestre } from './aventura/daLeitura'
 
 /**
  * PERSISTÊNCIA DA AVENTURA: o que está por salvar (as bandeiras `dirty`,
@@ -93,7 +93,16 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
   // conseguiu ler: segue danificada, ou só estava presa (antivírus, nuvem) e já se lê. Recusar prendia o trabalho do mestre:
   // ela fica ao lado, como o aviso da abertura promete, e o Salvar segue.
   if (naPasta !== null && naPasta.estado !== 'ausente') await guardarAventuraDanificada(dir, Date.now())
-  await saveAdventureToDisk(dir, aventuraParaODisco(adventure), writes)
+  try {
+    await saveAdventureToDisk(dir, aventuraParaODisco(adventure), writes)
+  } catch (erro) {
+    // O disco parou no meio (cheio, preso): parte das cenas pode ter ido. As enviadas seguem por salvar mesmo que o mestre desfaça.
+    const agora = get()
+    if (agora.adventure?.id === adventure.id) {
+      set({ dirty: { ...agora.dirty, ...Object.fromEntries([...written.keys()].map((id) => [id, true as const])) }, daLeitura: depoisDeGravar(state.daLeitura, agora.daLeitura, written) })
+    }
+    throw erro
+  }
   // Retratos e imagens de item vão junto para a pasta (`lib/midiaDaPasta.ts`):
   // a aventura copiada para outro computador abre com eles. Nunca lança — o
   // que não foi vira aviso, e a gravação acima já valeu.
@@ -127,7 +136,7 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
   // A lista gravada é a de antes do `await`: se ela mudou, a nova ainda não foi. A mesa idem.
   // O "Desfazer" de cena apagada vale até gravar (caça 12/11, E3, decisão 13).
   const mesaMudou = mesaDaAventura(after.adventure) !== mesaGravada
-  set({ dir, rootPath: null, rootMapId: null, dirty, structureDirty: (after.structureDirty && after.adventure !== adventure) || mesaMudou, cenaApagada: null, ...(mesaMudou ? { daLeitura: { ...after.daLeitura, adventure: null } } : {}) })
+  set({ dir, rootPath: null, rootMapId: null, dirty, structureDirty: (after.structureDirty && after.adventure !== adventure) || mesaMudou, cenaApagada: null, daLeitura: depoisDeGravar(state.daLeitura, after.daLeitura, written) })
   const activeSent = after.activeSceneId === null ? undefined : written.get(after.activeSceneId)
   if (activeSent !== undefined) useSessionStore.getState().markSaved(activeSent)
   return scenePath(dir, activeFile)
@@ -168,7 +177,8 @@ export async function gravarPastaSuja(get: LerEstado, set: GravarEstado): Promis
   if (pasta === null || !pastaSuja) return
   await gravarRpgDaPasta(pasta.pastaId, rpgDe(pasta))
   // Só sai de "pendente" o que continua IGUAL ao que foi escrito, como no `flush`.
-  if (get().pasta === pasta) set({ pastaSuja: false })
+  const agora = get()
+  if (agora.pasta === pasta) set({ pastaSuja: false, daLeitura: { ...agora.daLeitura, pasta: null } })
 }
 
 /** `receberCenaRecuperada` da store: a cena de fundo que volta da cópia de recuperação, como NÃO salva. */

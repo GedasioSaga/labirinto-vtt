@@ -47,6 +47,19 @@ export function aoAbrirACena(antes: Partes, id: string, noEditor: MapData): DaLe
   return { ...antes.daLeitura, cenas: cenaDoMestre(antes, id) ? outras : { ...outras, [id]: noEditor } }
 }
 
+/**
+ * As cenas de `gravadas` e a lista foram ao disco: como a leitura as deixou já não diz nada. Voltar àquele mapa pelo
+ * Ctrl+Z desfaz o que está gravado, e isso é mudança do mestre. `antes`: a marca no começo da gravação; a lista que a
+ * leitura completou no meio dela (cena nova que chegou) segue marcada.
+ */
+export function depoisDeGravar(antes: DaLeitura, agora: DaLeitura, gravadas: ReadonlyMap<string, MapData>): DaLeitura {
+  return {
+    ...agora,
+    adventure: agora.adventure === antes.adventure ? null : agora.adventure,
+    cenas: Object.fromEntries(Object.entries(agora.cenas).filter(([id]) => !gravadas.has(id))),
+  }
+}
+
 export function temMudancaDoMestre(state: Partes): boolean {
   return listaDoMestre(state) || pastaDoMestre(state) || Object.keys(state.dirty).some((id) => cenaDoMestre(state, id))
 }
