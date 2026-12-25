@@ -172,7 +172,8 @@ describe('a jogadora no canhão', () => {
       const r = t.guarda(t.s.handleMessage('c-bia', { type: 'canhao.atirar', propId: CANHAO, x: ALVO.x, y: ALVO.y, firmeza: 1 }, t.mundo(patio(extra))))
       return { fio: JSON.stringify([pegou, r.outbound.map((o) => o.msg)]), tiros: t.tiros, tudo: JSON.stringify(t.tudo.map((x) => x.outbound)) }
     }
-    for (const [onde, cena] of [['no escuro, atrás da parede', { walls: [parede], ...ATRAVESSA }], ['no claro', {}]] as const) {
+    const cenas: Record<string, Partial<MapData>> = { 'no escuro, atrás da parede': { walls: [parede], ...ATRAVESSA }, 'no claro': {} }
+    for (const [onde, cena] of Object.entries(cenas)) {
       const vazio = conversa(cena)
       expect(vazio.tiros[0]?.atingidos).toEqual([])
       for (const [caso, extra] of Object.entries(alvos)) {
