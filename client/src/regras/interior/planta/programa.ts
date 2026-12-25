@@ -678,6 +678,10 @@ type QuemSai = { readonly k: number } | 'opcionais' | null
 const DOIS_QUARTOS_DE = 200
 export const pedeDoisQuartos = (padrao: PadraoDaZona, casas: number): boolean => padrao !== 'pobre' && casas >= DOIS_QUARTOS_DE
 
+/** Se o programa ficou com menos quartos do que o lote dele pede: é falta na régua, e o gerador não encolhe até ali. */
+export const faltaQuarto = (p: Pick<ProgramaDaCasa, 'tipo' | 'padrao' | 'casas' | 'comodos'>): boolean =>
+  p.tipo !== 'umComodo' && pedeDoisQuartos(p.padrao, p.casas) && p.comodos.filter((c) => c.uso === 'quarto').length < 2
+
 /**
  * Quem sai ao encolher (§2.2: do fim para o começo; o da entrada fica). Onde o lote pede dois quartos, o segundo só sai
  * depois de todos os outros: os quartos caíam antes da sala de jantar, e a casa do senhor ficava com um. No moderno o banheiro é obrigatório antes dos

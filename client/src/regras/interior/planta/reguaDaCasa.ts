@@ -4,7 +4,7 @@ import { arestaDaGrade, casasDaArestaNaGrade } from './arestaDaGrade'
 import { faixaDaArea, riquezaDoTamanho } from './areaDoComodo'
 import { aprovadaPeloDono, medidaDasCasas } from './casasAprovadas'
 import type { EntradaDaPlanta, GradeDaPlanta, PlantaGerada } from './gerador'
-import { casaQueOLotePede, quartoDeCasal, type UsoDoComodo } from './programa'
+import { casaQueOLotePede, faltaQuarto, quartoDeCasal, type UsoDoComodo } from './programa'
 
 /*
  * A RÉGUA DA CASA (24/12/2026): o que uma casa bem dividida tem, tirado de
@@ -37,6 +37,7 @@ export type RegraDaCasa =
   | 'guardadaGrande'
   | 'quartoPorQuarto'
   | 'quintalDemais'
+  | 'poucosQuartos'
 
 export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
   tamanho: 'cômodo grande ou pequeno demais para o uso',
@@ -62,6 +63,7 @@ export const NOME_DA_REGRA: Readonly<Record<RegraDaCasa, string>> = {
   guardadaGrande: 'a biblioteca ou a adega maior que a sala ou que a cozinha',
   quartoPorQuarto: 'quarto a que só se chega por dentro de outro quarto',
   quintalDemais: 'o quintal maior que a casa',
+  poucosQuartos: 'a casa grande com um quarto só',
 }
 
 export interface FaltaDaCasa {
@@ -220,6 +222,7 @@ export function conferirCasa({ planta, grade, entrada, epoca, padrao }: CasaPara
   for (const k of fechados) if ((usos[k] === 'biblioteca' || usos[k] === 'adega') && areas[k] > daGuardada) saida.push({ regra: 'guardadaGrande', uso: usos[k], numero: areas[k] / daGuardada })
   const quartos = fechados.filter((k) => usos[k] === 'quarto')
   if (padrao !== 'pobre' || quartos.length > N.quartoPorQuartoAte) for (const k of quartos) if (!semPassarPorQuarto.has(k)) saida.push({ regra: 'quartoPorQuarto', uso: 'quarto', numero: 0 })
+  if (faltaQuarto(planta.programa)) saida.push({ regra: 'poucosQuartos', uso: 'quarto', numero: quartos.length })
   // A de quintal maior já entrou na tela por último, no lugar de cartão nenhum (`escolhaDaTela.ts`).
   if (planta.quintalMaior !== true && quintalPassaDaCasa(planta.comodos, planta.programa)) saida.push({ regra: 'quintalDemais', uso: 'quintal', numero: doQuintalDe(planta.comodos) / total })
   return saida

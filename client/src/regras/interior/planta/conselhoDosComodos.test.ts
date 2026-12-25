@@ -45,6 +45,19 @@ describe('o conselho dos cômodos', () => {
     }
   }, ESPERA_MS)
 
+  it('nas sete medidas de 200 casas ou mais, nenhuma tela vem vazia e nenhum cartão tem um quarto só', () => {
+    const medidas = [[15, 15], [16, 14], [22, 11], [20, 14], [22, 13], [24, 15], [25, 15]] as const
+    const tipos = [['senhor', 'medieval', 'rico'], ['senhor', 'moderno', 'rico'], ['mercador', 'medieval', 'medio']] as const
+    const erradas: string[] = []
+    for (const [w, h] of medidas) {
+      for (const [tipo, epoca, padrao] of tipos) {
+        const quartos = plantas(tipo, epoca, padrao, w, h).plantas.map((p) => usosDe(p).filter((u) => u === 'quarto').length)
+        if (quartos.length === 0 || quartos.some((n) => n < 2)) erradas.push(`${tipo} ${epoca} ${w}x${h}: ${quartos.join(' ')}`)
+      }
+    }
+    expect(erradas).toEqual([])
+  }, ESPERA_MS)
+
   it('camas paralelas com passagem, cama de casal no quarto do casal, e à mesa um lugar para cada um que dorme', () => {
     const casa = plantas('familia', 'medieval', 'medio', 20, 13)
     let certas = 0

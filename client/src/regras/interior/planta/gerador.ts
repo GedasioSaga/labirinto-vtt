@@ -9,7 +9,7 @@ import { circulacaoEstimada, tentarEmFaixas, tentarEstrategia, type ContextoDaTe
 import type { JeitoDaCasa } from './faixas'
 import { FAIXAS_DA_PLANTA, opcoesDaPlanta, type OpcoesDaPlanta, type OpcoesResolvidas } from './limitesDaPlanta'
 import { distanciasDaEntrada, porAsPortas, vistaDaRua, type PortaDoRascunho } from './portas'
-import { ANEXOS_DE_TRABALHO, anexosParaOQuintal, casaQueOLotePede, crescerOPrograma, ehQuintalDaSobra, encolherOPrograma, programaDaCasa, quintalDaSobra, semOsOpcionais, temQuintalNaSobra, type ComodoDoPrograma, type ProgramaDaCasa, type UsoDoComodo } from './programa'
+import { ANEXOS_DE_TRABALHO, anexosParaOQuintal, casaQueOLotePede, crescerOPrograma, ehQuintalDaSobra, encolherOPrograma, faltaQuarto, pedeDoisQuartos, programaDaCasa, quintalDaSobra, semOsOpcionais, temQuintalNaSobra, type ComodoDoPrograma, type ProgramaDaCasa, type UsoDoComodo } from './programa'
 import { daGradeAPlanta, daPlantaAGrade, quadroDaPlanta, type CaixaNaGrade, type QuadroDaPlanta } from './quadroDaPlanta'
 import { arestaFundo, arestaLeste, casasDaAresta, ESTRATEGIAS_DA_PLANTA, ESTRATEGIAS_DO_P3A, type EstrategiaDaPlanta, type Rascunho } from './rascunho'
 import { aprovadaPeloDono } from './casasAprovadas'
@@ -155,6 +155,12 @@ const ESTRATEGIAS_DA_CASA_GRANDE: readonly EstrategiaDaPlanta[] = ['hallCentral'
  */
 const RODADAS_PARA_A_TELA_CHEIA = 2
 const RODADAS_DE_CANDIDATAS = 8
+/** Tantas rodadas seguidas sem trazer casa nova encerram a procura onde a tela já tem escolha. */
+const RODADAS_SEM_CASA_NOVA = 2
+/** A tela de dois cartões para na cota do salão: até esta rodada sorteia-se só a casa de salão, que custa pouco. */
+const RODADAS_DO_SALAO = 12
+/** Com menos cartões que isto, a casa que pede dois quartos ainda procura. */
+const CARTOES_DE_ESCOLHA = 3
 /** Quanto cada cômodo do programa que ficou de fora (o gerador encolheu) tira da nota: a planta com tudo vem antes. */
 const PESO_DO_QUE_SAIU = 3
 
@@ -342,12 +348,18 @@ interface Contexto {
   readonly semSaida?: Map<string, number>
   /** Nas rodadas a mais, o programa que tantas vezes seguidas não achou casa nova não se sorteia de novo. */
   readonly desistirEm?: number
+  /** Quantas vezes seguidas cada programa desenhou sem nenhuma planta sem falta; nas rodadas a mais ele também sai. */
+  readonly semBoa?: Map<string, number>
+  /** A casa que não fechou com os quartos que o lote pede: o programa encolhe até um quarto só. */
+  readonly comUmQuarto?: true
 }
 /**
  * O programa que tantas vezes seguidas (de 24 a 30 sorteios cada) não achou casa nova: as rodadas a mais não o tentam, nem
  * a segunda do lote grande. Na 31x15 com a porta no canto, dois terços do tempo iam em programas que nunca fecham (24/12/2026).
  */
 const VEZES_SEM_SAIDA = 6
+/** O mesmo para o programa que acha casa, mas nunca uma sem falta: o hall do mercador gastava metade do tempo assim. */
+const VEZES_SEM_BOA = 6
 /** Quanto do mínimo do lote a casa de quintal maior ainda enche, na ordem em que se tenta: a pequena some no terreno. */
 const PARTES_DO_MINIMO = [0.6, 0] as const
 const SO_O_SALAO = ['salao'] as const
@@ -631,6 +643,8 @@ function emFaixas(vez: CandidataEmObra, programa: ProgramaDaCasa, forma?: number
     const quintal = temQuintalNaSobra(p) ? (casas: number): ComodoDoPrograma | null => quintalDaSobra(p, casas, pedido.opcoes) : undefined
     const chave = [estrategia, forma === undefined, ctx.quintalLivre, idsDe(p)].join()
     const semSaida = ctx.semSaida?.get(chave) ?? 0
+    const semBoa = ctx.semBoa?.get(chave) ?? 0
+    if (ctx.desistirEm !== undefined && semBoa >= VEZES_SEM_BOA) return false
     for (let t = 0; t < TENTATIVAS_EM_FAIXAS && melhor?.faltas !== 0 && semSaida < (ctx.desistirEm ?? Number.POSITIVE_INFINITY); t += 1) {
       const r = tentarEmFaixas(estrategia, lote, quintal)
       if (t === 0) ctx.semSaida?.set(chave, r === null ? semSaida + 1 : 0)
@@ -641,14 +655,18 @@ function emFaixas(vez: CandidataEmObra, programa: ProgramaDaCasa, forma?: number
       const acertada = feita === null || !(p.tipo === 'mercador' || p.epoca === 'moderno') ? feita : acertarPelaRegua(ctx, r, feita, (outro) => vez.montar(outro, usado))
       melhor = aMelhor(melhor, acertada?.planta ?? null)
     }
+    ctx.semBoa?.set(chave, melhor?.faltas === 0 ? 0 : semBoa + 1)
     return melhor?.faltas === 0
   }
   const maior = crescerOPrograma(programa, pedido.opcoes)
   if (tentar(programa) || (maior !== null && tentar(maior))) return melhor
   // A adega longe da cozinha é a falta de quem tem um lote comprido: sem os opcionais, a casa sai inteira.
   if (!aprovadaPeloDono(pedido.programa, [ctx.caixa.largura, ctx.caixa.altura]) && programa.comodos.some((c) => c.uso === 'adega') && tentar(semOsOpcionais(programa, pedido.opcoes))) return melhor
+  // Com menos quartos do que o lote pede a planta sai com falta (`poucosQuartos`): desenhar esses programas a cada rodada
+  // era metade do tempo da casa que não fecha.
+  const paraNosQuartos = ctx.comUmQuarto === undefined && !aprovadaPeloDono(pedido.programa, [ctx.caixa.largura, ctx.caixa.altura])
   let menor = encolherOPrograma(programa, pedido.opcoes)
-  for (let k = 0; k < ENCOLHIMENTOS_EM_FAIXAS && menor !== null && !tentar(menor); k += 1) menor = encolherOPrograma(menor, pedido.opcoes)
+  for (let k = 0; k < ENCOLHIMENTOS_EM_FAIXAS && menor !== null && !(paraNosQuartos && faltaQuarto(menor)) && !tentar(menor); k += 1) menor = encolherOPrograma(menor, pedido.opcoes)
   return melhor
 }
 
@@ -759,9 +777,10 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
   if (recusa !== null || caixa === null) return { candidatas: [], recusa: recusa ?? 'naoRetangular' }
   const vez = pedido.vez ?? 1
   const aprovada = aprovadaPeloDono(pedido.programa, [caixa.largura, caixa.altura])
-  const ctx: Contexto = { grade, caixa, pedido, opcoes, vez, ...(aprovada ? {} : { semSaida: new Map<string, number>() }) }
+  const ctx: Contexto = { grade, caixa, pedido, opcoes, vez, ...(aprovada ? {} : { semSaida: new Map<string, number>(), semBoa: new Map<string, number>() }) }
   const candidatas: PlantaGerada[] = []
   const grande = caixa.largura * caixa.altura >= CASAS_SEM_CORREDOR_RETO
+  const doisQuartos = !aprovada && pedeDoisQuartos(pedido.programa.padrao, caixa.largura * caixa.altura)
   const { minimo } = FAIXAS_DA_PLANTA.plantasNaTela
   /** As casas diferentes e sem falta que já há para a tela. */
   const boas = (): number => escolherParaATela(candidatas.filter((c) => c.faltas === 0), opcoes, grade, pedido.programa).length
@@ -793,22 +812,32 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
   // Rodada a rodada, até a tela ter as casas diferentes que ela pede.
   let naTela = 0
   let comMaior = false
+  let semNova = 0
   for (let rodada = 0; rodada < RODADAS_DE_CANDIDATAS; rodada += 1) {
     const extra = rodada >= RODADAS_PARA_A_TELA_CHEIA
-    umaRodada(rodada, 'faixas', extra || (grande && rodada > 0) ? { ...ctx, desistirEm: VEZES_SEM_SAIDA } : ctx)
+    // Com dois cartões, a casa que pede dois quartos já dá escolha: depois de rodadas seguidas sem casa nova só segue a de
+    // salão, barata de desenhar e a que falta para a cota da tela.
+    const so = doisQuartos && naTela >= COM_FALTA_ATE && semNova >= RODADAS_SEM_CASA_NOVA ? SO_O_SALAO : undefined
+    umaRodada(rodada, 'faixas', extra || (grande && rodada > 0) ? { ...ctx, desistirEm: VEZES_SEM_SAIDA } : ctx, undefined, so)
     const antes = naTela
     naTela = boas()
     // A rodada a mais que não trouxe casa nova: o que falta para o mínimo da tela vem com o quintal maior que a casa.
     if (temQuintal && !comMaior && naTela < minimo && rodada > 0 && (extra || naTela === antes)) {
       comMaior = true
-      for (const quintalLivre of PARTES_DO_MINIMO) if (boas() < minimo) umaRodada(rodada, 'faixas', { ...ctx, quintalLivre }, () => boas() >= minimo)
+      // Com dois cartões a casa de dois quartos não procura a de quintal de qualquer tamanho: era a rodada mais cara.
+      for (const quintalLivre of PARTES_DO_MINIMO) if (boas() < (doisQuartos && quintalLivre === 0 ? COM_FALTA_ATE : minimo)) umaRodada(rodada, 'faixas', { ...ctx, quintalLivre }, () => boas() >= minimo)
       naTela = boas()
     }
     if (naTela >= (rodada + 1 >= RODADAS_PARA_A_TELA_CHEIA ? minimo : opcoes.plantasNaTela)) break
+    semNova = naTela > antes ? 0 : semNova + 1
   }
   // A moderna de lote grande só fecha a casa de salão com o quintal maior: uma, para o último cartão, que a cota pede.
   if (temQuintal && temCota(pedido.programa) && candidatas.length > 0 && !temSalao(true)) {
     for (const quintalLivre of PARTES_DO_MINIMO) if (!temSalao(false)) umaRodada(0, 'faixas', { ...ctx, quintalLivre }, () => temSalao(false), SO_O_SALAO)
+  }
+  // A tela de dois cartões da casa de dois quartos para na cota: mais sorteios só da casa de salão, que custam pouco.
+  for (let rodada = RODADAS_DE_CANDIDATAS; doisQuartos && candidatas.length > 0 && rodada < RODADAS_DO_SALAO && boas() < CARTOES_DE_ESCOLHA; rodada += 1) {
+    umaRodada(rodada, 'faixas', { ...ctx, ...(temQuintal && rodada % 2 === 1 ? { quintalLivre: PARTES_DO_MINIMO[0] } : {}) }, () => boas() >= CARTOES_DE_ESCOLHA, SO_O_SALAO)
   }
   // Uma planta só não é escolha: a segunda pode ser mais parecida com ela.
   if (candidatas.length > 0 && boas() < COM_FALTA_ATE) umaRodada(RODADAS_DE_CANDIDATAS, 'faixas', { ...ctx, diferente: DIFERENCA_DA_SEGUNDA })
@@ -816,7 +845,9 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
   if (boas() < COM_FALTA_ATE) umaRodada(0, 'faixas', { ...ctx, quintalLivre: 0 })
   // Os moldes só entram quando as faixas não encheram o mínimo da tela: na casa grande eles eram metade do tempo, e a
   // planta deles quase nunca ia à tela. Nas rodadas a mais, só se nada fechou ainda.
-  if (boas() < (grande ? COM_FALTA_ATE : minimo)) umaRodada(0, 'moldes')
+  // No lote que pede dois quartos eles levavam de 1 a 1,5 s sem trazer planta: só para a casa que ficaria sem nenhuma.
+  if (doisQuartos ? candidatas.length === 0 : boas() < (grande ? COM_FALTA_ATE : minimo)) umaRodada(0, 'moldes')
+  if (doisQuartos && candidatas.length === 0) umaRodada(0, 'faixas', { ...ctx, comUmQuarto: true })
   // A casa que só fecha com o corredor comprido sai com ele, com a falta na régua: melhor que casa sem planta.
   if (candidatas.length === 0) umaRodada(0, 'faixas', { ...ctx, opcoes: { ...opcoes, corredorEmLinha: FAIXAS_DA_PLANTA.corredorEmLinha.maximo } })
   for (let rodada = 1; rodada < RODADAS_DE_CANDIDATAS && candidatas.length === 0; rodada += 1) umaRodada(rodada, 'moldes')
