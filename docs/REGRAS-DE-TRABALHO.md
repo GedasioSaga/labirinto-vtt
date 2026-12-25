@@ -24,6 +24,7 @@ Uma página, fonte única. Quando uma memória antiga do Claude disser outra coi
 ## Testes
 - Regra geral (27/10 e 18/11): teste só quando o dono pede. Durante a construção, só `tsc`.
 - **Exceção fixa (10/12):** o teste da campanha inteira (salva, fecha, reabre e confere tudo) é obrigatório antes de toda publicação.
+- **Rodadas de conferência (dono, 25/12/2026, "Pode adotar agora."):** por parte, uma rodada completa com outro agente jogando e uma curta, só do que foi consertado. Uma terceira só com defeito sério, e nunca mais que três. Defeito leve não segura a versão: conserta depois ou sai do ramo. O canhão segue mais rigoroso, porque ele pediu 100%.
 - **Exceção do plano de arrumação (11/12):** antes de partir um pedaço de arquivo, teste de caracterização da área. Depois, teste da área, `tsc` e teste da campanha.
 - Antes de lançar recurso com tela: 1 jornada só de cliques, vista vermelha antes. Prova montada por estado forçado no código não vale.
 - Jogos e animações: testes em camadas da regra global `~/.claude/rules/teste-de-jogos.md`. O dono joga por último.
