@@ -128,6 +128,8 @@ interface BaseDaCozinha {
   readonly quantidade?: QuantidadeDoInterior
   /** L-13: a tentativa sem o forno de pão de parede (a C que, com ele, fica abaixo do piso). */
   readonly semForno?: boolean
+  /** A C abaixo do piso: cada peça de completar é conferida no mundo ao entrar, como na A e na B. */
+  readonly conferida?: true
 }
 
 /**
@@ -180,6 +182,9 @@ export function arrumarCozinha(grade: GradeDaSala, variante: VarianteDoInterior,
   return melhor?.arranjo ?? null
 }
 
+/** As tentativas da C abaixo do piso com a conferência a cada peça: [sem o forno, com a mesa]; para na que chega ao piso. */
+const CONFERIDAS_DA_C: readonly (readonly [boolean, boolean])[] = [[false, true], [true, true], [true, false]]
+
 /** A cozinha com o norte local na parede `fundo`; o fogo que não fica de pé no mundo troca de lugar (`VOLTAS_DO_FOGO`). */
 function noFundo(b: BaseDaCozinha, fundo: Lado): { nota: number; arranjo: Arranjo } | null {
   const fora = new Set<string>()
@@ -194,6 +199,14 @@ function noFundo(b: BaseDaCozinha, fundo: Lado): { nota: number; arranjo: Arranj
     if (b.comImagem && b.arrumacao === 'fogoLargo' && feito.arranjo !== null && feito.arranjo.pecas.filter((p) => !NAO_CONTAM.has(p.tipo)).length < b.piso) {
       const semForno = tentarNoFundo({ ...b, semForno: true }, fundo, fora, true, false)
       if (semForno.arranjo !== null && semForno.nota > feito.nota) feito = semForno
+    }
+    // A lareira toma mais parede que o fogão de ferro, que saiu do medieval: a C ainda abaixo do piso completa com a
+    // conferência a cada peça, como a A e a B (o que entrava sem ela saía no fim, sem chegada a pé).
+    const abaixo = (a: Arranjo | null): boolean => a !== null && a.pecas.filter((p) => !NAO_CONTAM.has(p.tipo)).length < b.piso
+    for (const [semForno, comMesa] of CONFERIDAS_DA_C) {
+      if (b.arrumacao !== 'fogoLargo' || !abaixo(feito.arranjo)) break
+      const conferida = tentarNoFundo({ ...b, semForno, conferida: true }, fundo, fora, comMesa, false)
+      if (conferida.arranjo !== null && conferida.nota > feito.nota) feito = conferida
     }
     if (feito.arranjo !== null && (melhor === null || feito.nota > melhor.nota)) melhor = { nota: feito.nota, arranjo: feito.arranjo }
     if (feito.fogoFalhou === null || (melhor !== null && melhor.nota >= NOTA_DO_FOGO + NOTA_DA_AGUA + 3)) break
@@ -538,7 +551,7 @@ function completar(k: Cozinha, b: BaseDaCozinha): void {
   // 3ª volta (b): cada peça de completar fica de pé NO MUNDO ao entrar (a conta do `chegaNoMundo`); a que derruba sai
   // na hora e a lista segue (na A de 4x4 o armário entrava, saía no fim e a cozinha ficava com 3 peças).
   // A C (o castelo) segue como antes: com a conferência a cada peça, a de 8x6 de 1 semente em 200 caía abaixo do piso de 8.
-  const comoAntes = b.arrumacao === 'fogoLargo'
+  const comoAntes = b.arrumacao === 'fogoLargo' && b.conferida !== true
   const lista: Lista = { quebra: comoAntes ? 0 : quebraNoMundo(k, b), tabus: [] }
   // 3ª volta (d): a parede de uma porta leva no máximo `NA_PAREDE_DA_PORTA` peças (a B de 8x6 a enchia de peças soltas).
   const ladosLivres = (): Lado[] => LADOS.filter((l) => !dasPortas.includes(l) || pecasNaParede(k, l, COSTAS_NA_PORTA) < NA_PAREDE_DA_PORTA)
@@ -583,7 +596,7 @@ function porExtra(k: Cozinha, b: BaseDaCozinha, e: Extra, boca: PontoLocal | und
   for (let t = 0; t < (lista === null ? 1 : LUGARES_DO_EXTRA); t += 1) {
     const antes = { livres: k.livres.length, linha: k.linha }
     const col =
-      e.tipo === 'banqueta' && boca !== undefined && b.arrumacao !== 'fogoLargo'
+      e.tipo === 'banqueta' && boca !== undefined && (b.arrumacao !== 'fogoLargo' || b.conferida === true)
         ? banquinho(k, b, boca)
         : e.junto === true
           ? juntoDoFogo(k, id, e.tipo, e.frente)
