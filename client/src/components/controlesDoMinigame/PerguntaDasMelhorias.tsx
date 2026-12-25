@@ -20,7 +20,11 @@ interface PropsDaPergunta {
 export function PerguntaDasMelhorias({ quantas, aviso, desistir, onEscolher, onDesistir }: PropsDaPergunta) {
   const caixa = useRef<HTMLDivElement>(null)
   // O botão que a abriu saiu da tela: o foco vem para a pergunta, e o leitor de tela a lê.
-  useEffect(() => caixa.current?.focus({ preventScroll: true }), [])
+  // E as três respostas vêm à vista: no pé da ficha, a prévia do jogador ficaria por cima delas.
+  useEffect(() => {
+    caixa.current?.focus({ preventScroll: true })
+    caixa.current?.scrollIntoView?.({ block: 'center' })
+  }, [])
   const texto = `${aviso} O barco tem ${quantas === 1 ? '1 melhoria' : `${quantas} melhorias`} deste puzzle.`
   return (
     <div ref={caixa} className="pdp-pergunta" role="group" aria-label={texto} tabIndex={-1}>
