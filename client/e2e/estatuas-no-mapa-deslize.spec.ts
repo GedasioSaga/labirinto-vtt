@@ -275,7 +275,7 @@ test('som medido: o empurrão que para na marca, offline, sem corte, sem clique 
       abafador.frequency.value = ABAFADOR_HZ
       mestre.connect(abafador)
       abafador.connect(ctx.destination)
-      if (!tocarReceita<AudioNode>({ ctx, mestre }, vozesDoEmpurraoNoMapa(naMarca, DESLIZE_DA_ESTATUA_MS / 1000), PREFERENCIA_DE_SOM_PADRAO.volume)) throw new Error('o empurrão não tocou')
+      if (!tocarReceita<AudioNode>({ ctx: ctx as unknown as AudioContext, mestre }, vozesDoEmpurraoNoMapa(naMarca, DESLIZE_DA_ESTATUA_MS / 1000), PREFERENCIA_DE_SOM_PADRAO.volume)) throw new Error('o empurrão não tocou')
       saida[naMarca ? 'naMarca' : 'semMarca'] = Array.from((await ctx.startRendering()).getChannelData(0))
     }
     return saida

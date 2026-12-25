@@ -145,10 +145,11 @@ async function aAnaEntra(mestre: Page, rede: RedeDeMentira, browser: Parameters<
     nome: ANA,
     viewport: TELA,
     espera: ESPERA,
-    antesDeAbrir: (page) =>
-      page.route((url) => /^\/sons\/[0-9a-f]{64}\.\w+$/.test(url.pathname), (rota) =>
+    antesDeAbrir: async (page) => {
+      await page.route((url) => /^\/sons\/[0-9a-f]{64}\.\w+$/.test(url.pathname), (rota) =>
         rota.request().headers()['x-labirinto-chave'] === CHAVE_DA_MIDIA ? rota.fulfill({ status: 200, contentType: 'audio/wav', body: Buffer.from(WAV_B64, 'base64') }) : rota.fulfill({ status: 404 }),
-      ),
+      )
+    },
   })
   ana.setDefaultTimeout(15_000)
   rede.sockets.get(CLIENTE_DA_ANA)?.send(JSON.stringify({ type: 'midia.chave', chave: CHAVE_DA_MIDIA }))

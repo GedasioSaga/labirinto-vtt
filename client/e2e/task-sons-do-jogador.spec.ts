@@ -251,7 +251,7 @@ test('no volume padrão, todo som de clima fica bem abaixo do bipe de chamado qu
       abafador.frequency.value = ABAFADOR_HZ
       mestre.connect(abafador)
       abafador.connect(ctx.destination)
-      if (!tocarReceita<AudioNode>({ ctx, mestre }, vozes, PREFERENCIA_DE_SOM_PADRAO.volume)) throw new Error(`a receita ${id} não tocou`)
+      if (!tocarReceita<AudioNode>({ ctx: ctx as unknown as AudioContext, mestre }, vozes, PREFERENCIA_DE_SOM_PADRAO.volume)) throw new Error(`a receita ${id} não tocou`)
       sons[id] = medir((await ctx.startRendering()).getChannelData(0))
     }
     const ctxDoBipe = new OfflineAudioContext(1, TAXA, TAXA)
