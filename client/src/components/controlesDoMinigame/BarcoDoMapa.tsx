@@ -37,7 +37,7 @@ export function BarcoDoMapa({ desafioId, puzzle }: { desafioId: string; puzzle: 
           </option>
         ))}
       </select>
-      {barcos.length === 0 && <span className="lb-label">Nenhuma ficha deste mapa leva gente. Escolha a ficha do barco e ligue “Esta ficha é um veículo”.</span>}
+      {barcos.length === 0 && ligado === undefined && <span className="lb-label">Nenhuma ficha deste mapa leva gente. Escolha a ficha do barco e ligue “Esta ficha é um veículo”.</span>}
       {ligado !== undefined && atual === '' && <span className="lb-label">O barco ligado não está neste mapa: foi para outra cena, ou foi apagado. O que ficar pronto espera por ele. Quando ele voltar, toque em “Pôr no barco”.</span>}
       {atual !== '' && barco.melhorias.length > 0 && (
         <ul className="pdp-barco">
