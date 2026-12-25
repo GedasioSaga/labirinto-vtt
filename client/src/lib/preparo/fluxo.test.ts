@@ -61,6 +61,9 @@ it('arrumar: quem vem depois fica embaixo, ninguém cobre ninguém e o mesmo flu
   expect(pontos.filter((ponto) => Math.abs(ponto.x - carta.x) < TAMANHO_DA_CAIXA.w / 2 && Math.abs(ponto.y - carta.y) < TAMANHO_DA_CAIXA.h / 2)).toEqual([])
   // O que está escrito nela se abre para o lado de fora da carta, não por trás.
   expect(abre).toBe(Math.sign((pontos[10]?.x ?? carta.x) - carta.x))
+  // Entre duas caixas lado a lado não cabe o que está escrito: ele fica acima delas, não atrás.
+  const vizinhas = [{ x: 0, y: 0 }, { x: TAMANHO_DA_CAIXA.w + 48, y: 0 }] as const
+  expect(desenharSeta(vizinhas[0], vizinhas[1]).rotulo.y).toBeLessThan(-TAMANHO_DA_CAIXA.h / 2)
   const caixas = Array.from({ length: 200 }, (_, i) => caixa(`c${i}`))
   const setas = Array.from({ length: 300 }, (_, i) => (i < 180 ? seta(`c${Math.floor(i / 2)}`, `c${i + 1}`) : seta(`c${(i * 7) % 190}`, `c${((i * 7) % 190) + 1 + (i % 9)}`)))
   const grande = arrumarFluxo({ caixas, setas })

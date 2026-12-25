@@ -33,7 +33,12 @@ const DESVIOS = [0, 0.86, -0.86, 1.5, -1.5, 2.2, -2.2].map((quanto) => quanto * 
 const PASSOS_DO_DESVIO = [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85]
 const FOLGA_DO_DESVIO = 8
 
-type Tracado = Pick<SetaDesenhada, 'curva' | 'abre'>
+/** O vão entre duas caixas da mesma fileira em que cabe o que está escrito; num menor, ele sobe para cima delas. */
+const VAO_DO_ROTULO = 200
+const ACIMA_DAS_CAIXAS = 16
+
+/** `sobe`: a altura do que está escrito, quando não cabe na própria seta. */
+type Tracado = Pick<SetaDesenhada, 'curva' | 'abre'> & { readonly sobe?: number }
 
 function tracoEntre(a: Ponto, b: Ponto, outras: Iterable<Ponto>): Tracado {
   const altura = b.y - a.y - A
@@ -67,7 +72,8 @@ function tracoEntre(a: Ponto, b: Ponto, outras: Iterable<Ponto>): Tracado {
       { x: b.x - lado * (L / 2 + puxa), y: b.y },
       { x: b.x - lado * (L / 2 + RESPIRO), y: b.y },
     ]
-    return { curva, abre: 0 }
+    const cabe = Math.abs(b.x - a.x) - L >= VAO_DO_ROTULO
+    return { curva, abre: 0, ...(cabe ? {} : { sobe: Math.min(a.y, b.y) - A / 2 - ACIMA_DAS_CAIXAS }) }
   }
   const porFora = Math.max(a.x, b.x) + L / 2 + 84
   const curva: SetaDesenhada['curva'] = [
@@ -86,13 +92,13 @@ const n = (valor: number) => valor.toFixed(1)
  * da vizinha. `outras`: as caixas da folha, para a seta comprida não passar por trás delas.
  */
 export function desenharSeta(a: Ponto, b: Ponto, saidas = 1, entradas = 1, outras: Iterable<Ponto> = []): SetaDesenhada {
-  const { curva, abre } = tracoEntre(a, b, outras)
+  const { curva, abre, sobe } = tracoEntre(a, b, outras)
   const [p0, p1, p2, p3] = curva
   const rumo = Math.atan2(p3.y - p2.y, p3.x - p2.x)
   const asa = (abre: number) => `${n(p3.x - Math.cos(rumo + abre) * TAMANHO_DA_PONTA)} ${n(p3.y - Math.sin(rumo + abre) * TAMANHO_DA_PONTA)}`
   return {
     d: `M${n(p0.x)} ${n(p0.y)}C${n(p1.x)} ${n(p1.y)} ${n(p2.x)} ${n(p2.y)} ${n(p3.x)} ${n(p3.y)}M${asa(ABERTURA_DA_PONTA)}L${n(p3.x)} ${n(p3.y)}L${asa(-ABERTURA_DA_PONTA)}`,
-    rotulo: pontoDaCurva(curva, saidas > 1 ? 0.62 : entradas > 1 ? 0.38 : 0.5),
+    rotulo: sobe === undefined ? pontoDaCurva(curva, saidas > 1 ? 0.62 : entradas > 1 ? 0.38 : 0.5) : { x: (a.x + b.x) / 2, y: sobe },
     abre,
     curva,
   }
