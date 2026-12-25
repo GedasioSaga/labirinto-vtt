@@ -4,7 +4,7 @@ import type { GradeDaSala, Lado } from '../gradeDaSala'
 import { ACESSO_SEM_CORREDOR } from './acesso'
 import { arestaDaGrade, casasDaArestaNaGrade } from './arestaDaGrade'
 import { arestasDeParede } from './corredor'
-import { casaRepetida, COM_FALTA_ATE, DIFERENCA_DA_SEGUNDA, diferencaEntreCasas, escolherParaATela } from './escolhaDaTela'
+import { casaRepetida, CARTOES_DE_ESCOLHA, COM_FALTA_ATE, DIFERENCA_DA_SEGUNDA, diferencaEntreCasas, escolherParaATela } from './escolhaDaTela'
 import { circulacaoEstimada, tentarEmFaixas, tentarEstrategia, type ContextoDaTentativa } from './estrategias'
 import type { JeitoDaCasa } from './faixas'
 import { FAIXAS_DA_PLANTA, opcoesDaPlanta, type OpcoesDaPlanta, type OpcoesResolvidas } from './limitesDaPlanta'
@@ -159,8 +159,6 @@ const RODADAS_DE_CANDIDATAS = 8
 const RODADAS_SEM_CASA_NOVA = 2
 /** A tela de dois cartões para na cota do salão: até esta rodada sorteia-se só a casa de salão, que custa pouco. */
 const RODADAS_DO_SALAO = 12
-/** Com menos cartões que isto, a casa que pede dois quartos ainda procura. */
-const CARTOES_DE_ESCOLHA = 3
 /** Quanto cada cômodo do programa que ficou de fora (o gerador encolheu) tira da nota: a planta com tudo vem antes. */
 const PESO_DO_QUE_SAIU = 3
 
@@ -847,6 +845,9 @@ export function candidatasDaCasa(grade: GradeDaPlanta, pedido: PedidoDaPlanta): 
   // planta deles quase nunca ia à tela. Nas rodadas a mais, só se nada fechou ainda.
   // No lote que pede dois quartos eles levavam de 1 a 1,5 s sem trazer planta: só para a casa que ficaria sem nenhuma.
   if (doisQuartos ? candidatas.length === 0 : boas() < (grande ? COM_FALTA_ATE : minimo)) umaRodada(0, 'moldes')
+  // Um cartão só, na casa de dois quartos: mais um sorteio sem o mínimo do lote, que sai mais barato que os moldes.
+  const umCartao = doisQuartos && candidatas.length > 0 && escolherParaATela(candidatas, opcoes, grade, pedido.programa).length < COM_FALTA_ATE
+  if (umCartao) umaRodada(RODADAS_DE_CANDIDATAS, 'faixas', { ...ctx, quintalLivre: 0 })
   if (doisQuartos && candidatas.length === 0) umaRodada(0, 'faixas', { ...ctx, comUmQuarto: true })
   // A casa que só fecha com o corredor comprido sai com ele, com a falta na régua: melhor que casa sem planta.
   if (candidatas.length === 0) umaRodada(0, 'faixas', { ...ctx, opcoes: { ...opcoes, corredorEmLinha: FAIXAS_DA_PLANTA.corredorEmLinha.maximo } })

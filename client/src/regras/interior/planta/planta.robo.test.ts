@@ -55,6 +55,14 @@ const ANEXOS_ATE = 0.4
 const SALA_ATE_O_QUARTO = 4
 /** Duas plantas da mesma tela têm pelo menos esta parte da casa diferente (`diferencaMinima` de fábrica). */
 const DIFERENCA_NA_TELA = 0.3
+/**
+ * 24/12/2026, segundo conselho dos cômodos: a média e a rica de 200 casas para cima só mostram casa de dois quartos, e na
+ * 18x12 moderna, com o banheiro, o corredor e o quintal até o tamanho da casa, às vezes só duas casas diferentes fecham
+ * (58 das 200 casas do robô; antes, com cartão de um quarto, a pior tinha 4). Duas de dois quartos valem mais que a
+ * terceira de um; o teto segura o resto: em cada parte do robô, no máximo esta fração das casas modernas fica com duas.
+ */
+const POUCAS_NA_18X12 = 2
+const COM_POUCAS_ATE = 0.45
 /** Na casa pequena a segunda planta pode ser mais parecida: a cozinha e o banheiro trocados de lugar já são outra. */
 const DIFERENCA_NA_CASA_PEQUENA = 0.15
 /**
@@ -259,6 +267,11 @@ interface Resumo {
   parMaisParecido: number
   naTela: number[]
   ms: number[]
+  /** As casas com menos plantas na tela do que a meta, e os pares da mesma tela parecidos demais. */
+  comPoucas: number
+  /** As plantas na tela de cada 18x12 moderna média ou rica, a que pede dois quartos. */
+  deDoisQuartos: number[]
+  paresParecidos: number
   /** P5.1: as casas com pelo menos 4 candidatas e com pelo menos 4 plantas na tela (a escolha diversa). */
   com4: number
   com4NaTela: number
@@ -304,14 +317,23 @@ it.each(partesDasSementes(SEMENTES, SEMENTES_POR_PARTE))('robô das plantas, $no
         const ms = performance.now() - t0
         // A 31x15 sai por riqueza (a pobre é a mais apertada: 5 anexos de trabalho com acesso).
         const chave = c.nome === '31x15' ? `${c.nome} ${c.padrao} ${c.epoca}` : c.nome
-        const r = resumo.get(chave) ?? { plantas: 0, casas: 0, semPlanta: 0, comAsDuas: 0, duasDiferentes: 0, menorDiferenca: 1, parMaisParecido: 1, naTela: [], ms: [], com4: 0, com4NaTela: 0 }
+        const r = resumo.get(chave) ?? { plantas: 0, casas: 0, semPlanta: 0, comAsDuas: 0, duasDiferentes: 0, menorDiferenca: 1, parMaisParecido: 1, naTela: [], comPoucas: 0, deDoisQuartos: [], paresParecidos: 0, ms: [], com4: 0, com4NaTela: 0 }
         resumo.set(chave, r)
         if (candidatas.length >= PLANTAS_NA_31X15) r.com4 += 1
         if (escolhidas.length >= PLANTAS_NA_31X15) r.com4NaTela += 1
         r.casas += 1
         r.ms.push(ms)
         r.naTela.push(escolhidas.length)
-        escolhidas.forEach((a, i) => escolhidas.slice(i + 1).forEach((b) => { r.parMaisParecido = Math.min(r.parMaisParecido, diferencaEntreCasas(a, b, c.grade)) }))
+        const doisQuartos = c.nome === '18x12' && c.epoca === 'moderno' && c.padrao !== 'pobre'
+        if (escolhidas.length < (c.nome === '10x8' ? 1 : doisQuartos ? POUCAS_NA_18X12 : 3)) r.comPoucas += 1
+        if (doisQuartos) r.deDoisQuartos.push(escolhidas.length)
+        // A tela de duas aceita a segunda mais parecida, como a da casa pequena: é o que o gerador faz sem outra.
+        const parecidas = c.nome === '10x8' || (doisQuartos && escolhidas.length === POUCAS_NA_18X12) ? DIFERENCA_NA_CASA_PEQUENA : DIFERENCA_NA_TELA
+        escolhidas.forEach((a, i) => escolhidas.slice(i + 1).forEach((b) => {
+          const d = diferencaEntreCasas(a, b, c.grade)
+          r.parMaisParecido = Math.min(r.parMaisParecido, d)
+          if (d < parecidas) r.paresParecidos += 1
+        }))
         if (candidatas.length === 0) r.semPlanta += 1
         for (const p of candidatas) {
           r.plantas += 1
@@ -373,8 +395,9 @@ it.each(partesDasSementes(SEMENTES, SEMENTES_POR_PARTE))('robô das plantas, $no
   const todas = [...resumo.values()]
   expect(todas.reduce((s, r) => s + r.semPlanta, 0) / todas.reduce((s, r) => s + r.casas, 0), 'casas sem planta').toBeLessThanOrEqual(SEM_PLANTA_MAXIMO)
   for (const [nome, r] of resumo) {
-    expect(r.parMaisParecido, `${nome}: duas plantas parecidas demais na mesma tela`).toBeGreaterThanOrEqual(nome === '10x8' ? DIFERENCA_NA_CASA_PEQUENA : DIFERENCA_NA_TELA)
-    expect(Math.min(...r.naTela), `${nome}: plantas na tela, na pior casa`).toBeGreaterThanOrEqual(nome === '10x8' ? 1 : 3)
+    expect(r.paresParecidos, `${nome}: duas plantas parecidas demais na mesma tela`).toBe(0)
+    expect(r.comPoucas, `${nome}: casas com menos plantas na tela do que a meta`).toBe(0)
+    if (r.deDoisQuartos.length > 0) expect(r.deDoisQuartos.filter((n) => n <= POUCAS_NA_18X12).length / r.deDoisQuartos.length, `${nome}: casas de dois quartos com dois cartões`).toBeLessThanOrEqual(COM_POUCAS_ATE)
     if (nome === '10x8') expect(r.naTela.filter((n) => n < 2).length / r.casas, `${nome}: casas com um cartão só`).toBeLessThanOrEqual(UM_CARTAO_SO)
     if (nome !== '10x8') expect(r.duasDiferentes, `${nome}: as duas estratégias com menos de 30% de diferença`).toBe(r.comAsDuas)
     // A 31x15 é o caso obrigatório (P5.1): nas 3 riquezas e 2 épocas, pelo menos 4 plantas na 1ª chamada do gerador em

@@ -1,7 +1,7 @@
 import { FAIXAS_DA_PLANTA, type OpcoesResolvidas } from './limitesDaPlanta'
 import type { ContextoDaTentativa } from './estrategias'
 import type { GradeDaPlanta, PlantaGerada } from './gerador'
-import type { ProgramaDaCasa, UsoDoComodo } from './programa'
+import { pedeDoisQuartos, type ProgramaDaCasa, type UsoDoComodo } from './programa'
 import { daPlantaAGrade, type QuadroDaPlanta } from './quadroDaPlanta'
 import { semCorredorEm, temCota } from './salaoNaTela'
 
@@ -13,6 +13,8 @@ import { semCorredorEm, temCota } from './salaoNaTela'
 
 /** A planta com falta só entra na tela que tem menos plantas que isto: duas boas valem mais que quatro com a cozinha longe. */
 export const COM_FALTA_ATE = 2
+/** Onde o lote pede dois quartos, as casas de salão são poucas: até tantos cartões a tela enche com a parte da cota que houver. */
+export const CARTOES_DE_ESCOLHA = 3
 /**
  * Quando nenhuma outra chega à `diferencaMinima`, a segunda planta pode ser mais parecida, até este tanto: na 10x8 moderna
  * só a cozinha e o banheiro trocam de lugar (24/12/2026).
@@ -155,7 +157,7 @@ export function escolherParaATela(candidatas: readonly PlantaGerada[], o: Opcoes
   return naTela.length >= COM_FALTA_ATE ? naTela : escolherNaMedida(candidatas, o, grade, programa)
 }
 
-type CasaDaTela = Pick<ProgramaDaCasa, 'tipo' | 'epoca' | 'padrao'>
+type CasaDaTela = Pick<ProgramaDaCasa, 'tipo' | 'epoca' | 'padrao' | 'casas'>
 const ehDoSalao = (c: PlantaGerada): boolean => c.estrategia === 'salao'
 
 /** A casa de salão da cota tem o quintal até tantas vezes o tamanho dela: na 40x25 ela saía perdida em quatro. */
@@ -209,7 +211,8 @@ function escolherNaMedida(candidatas: readonly PlantaGerada[], o: OpcoesResolvid
   if (!temCota(programa) || doSalao.length === 0) return escolherDiferentes(candidatas, o, grade)
   const outras = candidatas.filter((c) => c.estrategia !== 'salao' && c.faltas === 0)
   for (let n = o.plantasNaTela; n >= COM_FALTA_ATE; n -= 1) {
-    const sem = semCorredorEm(programa, n)
+    const daCota = semCorredorEm(programa, n)
+    const sem = n === CARTOES_DE_ESCOLHA && pedeDoisQuartos(programa.padrao, programa.casas) ? Math.min(daCota, doSalao.length) : daCota
     if (sem > doSalao.length) continue
     const escolhidas = doSalao.slice(0, sem)
     asDeMaisComodos(escolhidas, outras, n, o, grade)
@@ -220,6 +223,9 @@ function escolherNaMedida(candidatas: readonly PlantaGerada[], o: OpcoesResolvid
   // Nem para dois cartões a cota fecha: uma planta só não é escolha, então a segunda é a que houver.
   const duas = [...doSalao]
   asDeMaisComodos(duas, outras, COM_FALTA_ATE, o, grade)
+  // Outra casa, com uma falta, vale mais que a mesma casa quase igual.
+  const comFalta = candidatas.filter((c) => c.faltas > 0)
+  for (const faltas of [...new Set(comFalta.map((c) => c.faltas))].sort((a, b) => a - b)) completarCom(duas, comFalta.filter((c) => c.faltas === faltas), COM_FALTA_ATE, o.diferencaMinima, grade)
   completarCom(duas, candidatas.filter((c) => c.faltas === 0), COM_FALTA_ATE, DIFERENCA_DA_SEGUNDA * 100, grade)
   return duas
 }
