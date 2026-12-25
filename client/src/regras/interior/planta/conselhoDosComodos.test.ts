@@ -89,17 +89,17 @@ describe('o conselho dos cômodos', () => {
     expect(dosDoisLados([mesa, ...fila], onde([parede]))).toBeNull()
   }, ESPERA_MS)
 
-  it('a mesa encostada na parede sai dela, com a caneca em cima, e as cadeiras em fila vão para os dois lados', () => {
+  it('a mesa encostada na parede sai dela, com as canecas em cima, e as cadeiras em fila vão para os dois lados', () => {
     const lado = GRADE_DE_PROVA
     const mesa = { peca: 'mesa', tipo: 'mesa' as const, x: 5 * lado, y: 0.5 * lado, largura: 2 * lado, altura: lado, giro: 0 }
-    const caneca = { peca: 'mesa', tipo: 'caneca' as const, x: 5 * lado, y: 0.5 * lado, largura: 0.3 * lado, altura: 0.3 * lado, giro: 0, emCima: true }
+    const canecas = { peca: 'mesa', tipo: 'canecasEJarro' as const, x: 5 * lado, y: 0.5 * lado, largura: 0.3 * lado, altura: 0.3 * lado, giro: 0, emCima: true as const }
     const fila = [-0.7, 0, 0.7].map((d) => ({ peca: 'mesa', tipo: 'banqueta' as const, x: (5 + d) * lado, y: 1.3 * lado, largura: 0.5 * lado, altura: 0.5 * lado, giro: 180 }))
     const parede = { x1: 0, y1: 0, x2: 10 * lado, y2: 0, meia: 0 }
     const sala = [{ x: 0, y: 0 }, { x: 10 * lado, y: 0 }, { x: 10 * lado, y: 8 * lado }, { x: 0, y: 8 * lado }]
     const onde: OndeFicamAsCamas = { contexto: { paredes: [parede], portas: [], outras: [], lado, sala }, lado, naoBarra: (p) => p.emCima === true }
-    const [melhor] = jeitosDasCadeiras([mesa, caneca, ...fila], onde)
-    const [m, p] = [melhor.find((x) => x.tipo === 'mesa'), melhor.find((x) => x.tipo === 'caneca')]
-    if (m === undefined || p === undefined) throw new Error('a mesa ou a caneca sumiu')
+    const [melhor] = jeitosDasCadeiras([mesa, canecas, ...fila], onde)
+    const [m, p] = [melhor.find((x) => x.tipo === 'mesa'), melhor.find((x) => x.tipo === 'canecasEJarro')]
+    if (m === undefined || p === undefined) throw new Error('a mesa ou as canecas sumiram')
     expect(m.y).toBeGreaterThan(mesa.y)
     expect(p.y - m.y).toBeCloseTo(0)
     const banquetas = melhor.filter((x) => x.tipo === 'banqueta')
