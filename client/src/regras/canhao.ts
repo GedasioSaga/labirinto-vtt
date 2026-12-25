@@ -71,6 +71,11 @@ export const ALCANCE_DO_CANHAO = { min: 2, max: 40 } as const
 /** O teto do dano por bala que a ficha deixa escolher. */
 export const DANO_DO_CANHAO = { min: 0, max: 999 } as const
 
+/** A RECARGA (25/12/2026), em s: opção desligada de fábrica; ligada, começa em `padrao`. */
+export const RECARGA_DO_CANHAO = { min: 1, max: 120, padrao: 6 } as const
+/** A MUNIÇÃO (25/12/2026): opção desligada de fábrica; ligada, começa com este nome de item. */
+export const MUNICAO_DO_CANHAO = { padrao: 'Bala de canhão', letras: 60 } as const
+
 /** O tremor por nível (`contas.js:151-153`): força em px, duração em s e até onde se sente, em casas. */
 export const TREMOR_DO_CANHAO = {
   forca: [0, 3, 7, 12],
@@ -124,6 +129,10 @@ export interface CanhaoResolvido extends FichaDoModelo {
   readonly modelo: ModeloDoCanhao
   readonly lado: CanhaoDoObjeto['lado']
   readonly quem: CanhaoDoObjeto['quem']
+  /** Em s; 0 = desligada. */
+  readonly recarga: number
+  /** O nome do item que cada tiro da jogadora gasta; `null` = desligada. */
+  readonly municao: string | null
 }
 
 export function ehPecaDeCanhao(mobilia: string | undefined): boolean {
@@ -150,7 +159,9 @@ export function resolverCanhao(c: CanhaoDoObjeto): CanhaoResolvido {
   const m = MODELO_DO_CANHAO[c.modelo]
   const max = c.alcance !== undefined ? prender(c.alcance, alcanceMinimoDaFicha(c.modelo), ALCANCE_DO_CANHAO.max) : m.max
   const dano = c.dano !== undefined ? prender(Math.round(c.dano), DANO_DO_CANHAO.min, DANO_DO_CANHAO.max) : m.dano
-  return { ...m, max, dano, tremor: c.tremor ?? m.tremor, modelo: c.modelo, lado: c.lado, quem: c.quem }
+  const recarga = c.recarga !== undefined ? prender(c.recarga, RECARGA_DO_CANHAO.min, RECARGA_DO_CANHAO.max) : 0
+  const municao = c.municao?.trim() ?? ''
+  return { ...m, max, dano, tremor: c.tremor ?? m.tremor, modelo: c.modelo, lado: c.lado, quem: c.quem, recarga, municao: municao === '' ? null : municao }
 }
 
 const anguloEntre = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
@@ -261,12 +272,22 @@ export interface TiroSolto {
   readonly espera: number
 }
 
+/** Do disparo ao próximo tiro possível, em s: o fôlego, a última queda e a recarga que a ficha tem AGORA. */
+export function esperaDoCanhao(c: Pick<CanhaoResolvido, 'recarga'>, ultimaQueda: number): number {
+  return Math.max(FOLEGO_DO_CANHAO_S, ultimaQueda, c.recarga)
+}
+
+/** Do disparo à última bala no chão, em s. */
+export function ultimaQuedaDoTiro(t: { readonly forma: FormaDoTiro; readonly voo: number; readonly quedas: readonly Ponto[] }): number {
+  return t.voo + atrasoDaBala(t.forma, Math.max(t.quedas.length - 1, 0))
+}
+
 /** O gatilho, igual para o mestre e para a jogadora: onde as balas caem e quanto o canhão espera. */
 export function soltarTiro(c: CanhaoResolvido, origem: Ponto, mira: Pick<MiraNoMapa, 'ponto' | 'casas'>, firmeza: number, sorte: () => number, grid: number): TiroSolto {
   const quedas = quedasDoTiro(c, origem, { ...mira, recusa: null }, firmeza, sorte, grid)
   const voo = tempoDeVoo(c, mira.casas) + pavioDoInimigo(c)
-  const ultimaQueda = voo + atrasoDaBala(c.forma, quedas.length - 1)
-  return { quedas, voo, ultimaQueda, espera: Math.max(FOLEGO_DO_CANHAO_S, ultimaQueda) }
+  const ultimaQueda = ultimaQuedaDoTiro({ forma: c.forma, voo, quedas })
+  return { quedas, voo, ultimaQueda, espera: esperaDoCanhao(c, ultimaQueda) }
 }
 
 export interface FichaNoChao {
@@ -396,6 +417,8 @@ export function lerCanhaoDoArquivo(prop: Prop): Prop {
   if (numero(lido.alcance)) canhao.alcance = prender(lido.alcance, ALCANCE_DO_CANHAO.min, ALCANCE_DO_CANHAO.max)
   if (numero(lido.dano)) canhao.dano = prender(Math.round(lido.dano), DANO_DO_CANHAO.min, DANO_DO_CANHAO.max)
   if (lido.tremor === 0 || lido.tremor === 1 || lido.tremor === 2 || lido.tremor === 3) canhao.tremor = lido.tremor
+  if (numero(lido.recarga)) canhao.recarga = prender(lido.recarga, RECARGA_DO_CANHAO.min, RECARGA_DO_CANHAO.max)
+  if (typeof lido.municao === 'string' && lido.municao.trim() !== '') canhao.municao = lido.municao.trim().slice(0, MUNICAO_DO_CANHAO.letras)
   if (lido.desligado === true) canhao.desligado = true
   return { ...sem, canhao }
 }

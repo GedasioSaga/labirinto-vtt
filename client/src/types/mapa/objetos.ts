@@ -185,6 +185,10 @@ export interface CanhaoDoObjeto {
   dano?: number
   /** O tremor da queda: 0 nada, 1 leve, 2 médio, 3 o andar inteiro. Ausente = o do modelo. */
   tremor?: 0 | 1 | 2 | 3
+  /** A RECARGA (25/12/2026), em s: depois de um tiro este canhão não atira antes disto, seja quem for que o pegue. Ausente = desligada. */
+  recarga?: number
+  /** A MUNIÇÃO (25/12/2026): cada tiro da jogadora gasta um item com este nome, da mochila dela. Ausente = desligada. */
+  municao?: string
   /** Desligado pelo mestre sem perder os valores. Ausente = ligado. */
   desligado?: true
 }

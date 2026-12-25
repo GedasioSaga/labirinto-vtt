@@ -416,6 +416,8 @@
  * `canhao.largou`; e, depois da decisão do mestre, `canhao.resultado` com os nomes que ela viu serem pegos. Página
  * antiga ignora; o mestre antigo não manda a marca, e a nova não oferece o canhão. No `canhao.nao`, três recusas da
  * batalha (`foraDaBatalha`, `semAcao` e `semAgir`), que a página antiga ignora; no `canhao.tiro`, a `boca` (a ponta do cano no
- * desenho), só junto da `origem`; ausente = a `origem`.
+ * desenho), só junto da `origem`; ausente = a `origem`. No `canhao.naMao`, `esperaS` (quanto falta da recarga, que é da peça;
+ * ausente = 0) e `municao` (o item que cada tiro gasta e quantos a ficha DELA tem; ausente = não gasta). Recusa nova:
+ * `municao`. A página antiga ignora os três, e o mestre continua conferindo.
  */
 export const PROTOCOL_VERSION = 1

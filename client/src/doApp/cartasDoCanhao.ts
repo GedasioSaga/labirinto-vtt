@@ -1,6 +1,8 @@
-import type { AcaoDoTiro, DecisaoDoTiro, TiroDoMestre } from '../net/canhaoNoHost'
+import { devolverBala } from '../lib/canhao/municaoNaMochila'
+import { carriedItemsOf } from '../lib/items'
+import type { AcaoDoTiro, BalaGasta, DecisaoDoTiro, TiroDoMestre } from '../net/canhaoNoHost'
 import { pegosPelasBalas, type CanhaoResolvido } from '../regras/canhao'
-import { useAdventureStore } from '../stores/adventureStore'
+import { applyItemsInScene, useAdventureStore } from '../stores/adventureStore'
 import { useCanhaoStore, type CartaDoTiro } from '../stores/canhaoStore'
 import { devolverVidaDoTiro, linhasDaCarta, tirarVidaDoTiro } from '../stores/danoDoCanhao'
 import { useMapStore } from '../stores/mapStore'
@@ -20,6 +22,7 @@ export interface TiroComCarta {
   /** O tiro é de uma jogadora: a sessão anota quem ela vê ser pego, e a decisão chega a ela. */
   readonly caiu?: (pegos: readonly string[]) => void
   readonly acao?: AcaoDoTiro
+  readonly bala?: BalaGasta
 }
 
 /** O mapa do tiro como está agora: o aberto, ou o de uma cena de fundo (o grupo dividido). */
@@ -30,7 +33,14 @@ function mapaDoTiro(mapId: string): MapData | null {
   return null
 }
 
-export function abrirCartaNaQueda({ tiro, canhao, titulo, ultimaQueda, caiu, acao }: TiroComCarta): void {
+/** A bala volta à mochila da ficha, na cena onde ela atirou. A ficha que saiu de lá fica sem: o mestre a dá à mão. */
+function devolverABala({ mapId, sceneId, tokenId, vaga }: BalaGasta): void {
+  const ficha = mapaDoTiro(mapId)?.tokens.find((t) => t.id === tokenId)
+  if (ficha === undefined) return
+  applyItemsInScene({ ...(sceneId === null ? {} : { sceneId }), mochilas: [{ tokenId, mochila: devolverBala(carriedItemsOf(ficha), vaga) }] })
+}
+
+export function abrirCartaNaQueda({ tiro, canhao, titulo, ultimaQueda, caiu, acao, bala }: TiroComCarta): void {
   window.setTimeout(() => {
     const map = mapaDoTiro(tiro.mapId)
     if (map === null) return
@@ -40,6 +50,7 @@ export function abrirCartaNaQueda({ tiro, canhao, titulo, ultimaQueda, caiu, aca
       id: tiro.id, titulo, estado: 'pendente', atingidos: linhasDaCarta(pegos, map.tokens), tirada: [], daJogadora: caiu !== undefined,
       ...(map.id === useMapStore.getState().map.id ? {} : { onde: map.name }),
       ...(acao === undefined ? {} : { acao }),
+      ...(bala === undefined ? {} : { bala }),
     })
   }, ultimaQueda * 1000)
 }
@@ -68,6 +79,7 @@ export function decisoesDaCarta(aoDecidir: (tiroId: string, decisao: DecisaoDoTi
     desfazer: (carta) => {
       devolverVidaDoTiro(carta.tirada)
       if (carta.acao !== undefined) devolverAAcao(carta.acao)
+      if (carta.bala !== undefined) devolverABala(carta.bala)
       useCanhaoStore.getState().fecharCarta(carta.id)
       contar(carta, 'desfeito')
     },

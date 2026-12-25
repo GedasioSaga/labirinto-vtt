@@ -2,8 +2,10 @@ import type { TiroNaVez } from '../../lib/batalha/ponte'
 import { pisoDoJogador } from '../../lib/fogFilter'
 import { escondidoDela } from '../../lib/nevoa/escondidoDela'
 import { pisoDe } from '../../lib/pisoDaEntidade'
+import { gastarBala, quantasBalas } from '../../lib/canhao/municaoNaMochila'
+import { carriedItemsOf } from '../../lib/items'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
-import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, podePegar, resolverCanhao, saiuDoCanhao, soltarTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
+import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, podePegar, resolverCanhao, saiuDoCanhao, soltarTiro, ultimaQuedaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
 import { estaCongelada } from '../../regras/congelado'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { MapData, Prop, Token } from '../../types/map'
@@ -15,7 +17,7 @@ import type { ApagavelPorChave } from '../registroDeEstado'
 import { type HostMapSource, type HostScene, type HostWorld, tableSceneKey, toWorld } from './mundoDaSessao'
 import type { HostSessionOptions } from './opcoesDaSessao'
 import type { HostResult } from './resultadoDaSessao'
-import type { Outbound, PlayerStatus } from './tiposDosPedidos'
+import type { AppliedItems, Outbound, PlayerStatus } from './tiposDosPedidos'
 import { inAnyRing } from './utilidadesDaSessao'
 
 /**
@@ -31,6 +33,9 @@ import { inAnyRing } from './utilidadesDaSessao'
  * SEGREDO: a resposta nunca depende do que há no alvo. Quem foi atingido é conta do app do mestre, e o resultado só vai a
  * ela depois da decisão dele, com os nomes que a tela dela mostrava na queda e ainda mostra; nenhum = nenhuma mensagem.
  * A peça que não está na tela dela responde `indisponivel`, como uma que não existe.
+ *
+ * A RECARGA é da peça (`disparos`), e a MUNIÇÃO sai da mochila dela numa mudança só, junto do tiro que saiu. O fio leva só
+ * quantas ELA tem.
  *
  * NA BATALHA, só na vez dela, e o tiro gasta a ação (`TiroNaVez`): quem sabe a regra é a store da batalha.
  */
@@ -53,6 +58,8 @@ export interface ContextoDoCanhao {
   objetoNaTela: (playerId: string, mapId: string) => (prop: Prop) => boolean
   /** A batalha da cena deixa esta ficha atirar agora? `gastar` = o tiro saiu. */
   tiroNaVez: (scene: HostScene, tokenId: string, gastar: boolean) => TiroNaVez
+  backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
+  autoriaDosItens: (playerId: string) => Pick<AppliedItems, 'autoria'>
   reply: (clientId: string, msg: HostMessage) => HostResult
 }
 
@@ -65,8 +72,8 @@ interface MaoNoCanhao {
   readonly lugar: Ponto
   /** Desde quando a mira pode estar firmando, e com quanto ela começou: a página não firma mais depressa que o relógio daqui. */
   firmando: { desde: number; de: number }
-  /** Antes disto não atira (a entrada da mira, o fôlego do tiro anterior). */
-  proximo: number
+  /** Antes disto a mira dela ainda está entrando. A espera do tiro é da peça (`disparos`). */
+  readonly pronta: number
   /** O que a tela dela já sabe do canhão, para só mandar de novo quando o mestre muda. */
   sabe: string
 }
@@ -102,6 +109,14 @@ export function vezNoCanhao(pontes: Pick<HostSessionOptions, 'ponteDaBatalha' | 
 export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
   const maos = new Map<string, MaoNoCanhao>()
   const aDecidir = new Map<string, TiroADecidir>()
+  /** O último tiro de cada canhão, do mestre ou de uma jogadora: largar e pegar de novo não encurta a espera. */
+  const disparos = new Map<string, { readonly em: number; readonly ultimaQueda: number }>()
+
+  /** Quando este canhão pode atirar de novo, com a recarga que a ficha dele tem agora. */
+  function prontoEm(peca: Prop): number {
+    const ultimo = disparos.get(peca.id)
+    return ultimo === undefined || !canhaoLigado(peca) ? 0 : ultimo.em + esperaDoCanhao(resolverCanhao(peca.canhao), ultimo.ultimaQueda) * 1000
+  }
 
   const avisar = () => ctx.acoes()?.mudouQuemUsa([...maos].map(([playerId, m]) => ({ peca: m.peca, playerId, nome: ctx.nomeDe(playerId) })))
   function soltar(playerId: string): boolean {
@@ -126,11 +141,19 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     if (aDecidir.size > TIROS_A_DECIDIR_MAX && maisVelho !== undefined) aDecidir.delete(maisVelho)
   }
 
-  /** O que a página precisa para rodar a MESMA mira: o modelo e o alcance do mestre. O dano nunca vai. */
-  function naMao(peca: Prop): HostMessage | null {
+  /**
+   * O que a página precisa para rodar a MESMA mira: o modelo e o alcance do mestre, quanto falta e a munição da ficha dela.
+   * O dano nunca vai. `sabe` é o que muda sem ela atirar: com ele igual, a mensagem não se repete.
+   */
+  function naMao(peca: Prop, ficha: Token): { readonly msg: HostMessage; readonly sabe: string } | null {
     if (!canhaoLigado(peca)) return null
     const c = resolverCanhao(peca.canhao)
-    return { type: 'canhao.naMao', peca: peca.id, modelo: c.modelo, alcance: c.max }
+    const municao = c.municao === null ? undefined : { nome: c.municao, tem: quantasBalas(carriedItemsOf(ficha), c.municao) }
+    const esperaS = Math.max(0, prontoEm(peca) - ctx.now()) / 1000
+    return {
+      msg: { type: 'canhao.naMao', peca: peca.id, modelo: c.modelo, alcance: c.max, esperaS, ...(municao === undefined ? {} : { municao }) },
+      sabe: JSON.stringify([c.modelo, c.max, c.recarga, municao]),
+    }
   }
 
   /** Por que ela não está mais neste canhão, ou `null` se ainda está. */
@@ -165,15 +188,15 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     if (marca === 'trancado') return recusar('trancado')
     if (ctx.inPausedScene(scene)) return recusar('pausa')
     if (acoes.mestreEstaCom(propId) || [...maos].some(([outra, m]) => outra !== playerId && m.peca === propId)) return recusar('emUso')
-    const msg = naMao(peca)
-    if (msg === null) return recusar('indisponivel')
+    const dela = naMao(peca, ficha)
+    if (dela === null) return recusar('indisponivel')
     const agora = ctx.now()
     maos.set(playerId, {
       peca: propId, mapId: scene.map.id, tokenId: ficha.id, lugar: lugarNoCanhao(ficha, peca, grid),
-      firmando: { desde: agora, de: 0 }, proximo: agora + resolverCanhao(peca.canhao).entrada * 1000, sabe: JSON.stringify(msg),
+      firmando: { desde: agora, de: 0 }, pronta: agora + resolverCanhao(peca.canhao).entrada * 1000, sabe: dela.sabe,
     })
     avisar()
-    return ctx.reply(clientId, msg)
+    return ctx.reply(clientId, dela.msg)
   }
 
   function atirar(clientId: string, playerId: string, msg: Extract<CanhaoPlayerMessage, { type: 'canhao.atirar' }>, world: HostWorld): HostResult {
@@ -197,18 +220,20 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const podeNaVez = ctx.tiroNaVez(scene, ficha.id, false)
     if ('recusa' in podeNaVez) return recusar(podeNaVez.recusa)
     const agora = ctx.now()
-    if (agora + FOLGA_DO_RELOGIO_MS < mao.proximo) return recusar('recarga', mao.proximo - agora)
+    const pronto = Math.max(mao.pronta, prontoEm(peca))
+    if (agora + FOLGA_DO_RELOGIO_MS < pronto) return recusar('recarga', pronto - agora)
     const { map } = scene
     const canhao = resolverCanhao(peca.canhao)
     const origem = bocaDoCanhao(peca)
     const mira = mirar(canhao, origem, frenteDaPeca(peca), { x: msg.x, y: msg.y }, map.grid)
     if (mira.recusa !== null) return recusar(PORQUE_DA_MIRA[mira.recusa])
+    const gasta = canhao.municao === null ? undefined : gastarBala(carriedItemsOf(ficha), canhao.municao)
+    if (gasta === null) return recusar('municao')
     const naVez = ctx.tiroNaVez(scene, ficha.id, true)
     if ('recusa' in naVez) return recusar(naVez.recusa)
     const firme = Math.min(1, mao.firmando.de + (agora - mao.firmando.desde) / 1000 / canhao.fecha)
     const solto = soltarTiro(canhao, origem, mira, Math.min(Math.max(msg.firmeza, 0), firme), acoes.sorte ?? Math.random, map.grid)
     mao.firmando = { desde: agora, de: FIRMEZA_DEPOIS_DO_TIRO }
-    mao.proximo = agora + solto.espera * 1000
     const tiro: TiroDoMestre = {
       id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
       tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas,
@@ -216,9 +241,13 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     acoes.tiroDaJogadora({
       tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos),
       ...(naVez.linha === null ? {} : { acao: { cena: tableSceneKey(scene), linha: naVez.linha } }),
+      ...(gasta === undefined ? {} : { bala: { mapId: map.id, sceneId: scene.sceneId, tokenId: ficha.id, vaga: gasta.vaga } }),
     })
     const foi = ctx.reply(clientId, { type: 'canhao.foi', peca: peca.id, esperaS: solto.espera, ultimaQuedaS: solto.ultimaQueda })
-    return { outbound: [...foi.outbound, ...metodosDoCanhao.tiroDeCanhao(tiro, world).outbound] }
+    return {
+      outbound: [...foi.outbound, ...metodosDoCanhao.tiroDeCanhao(tiro, world).outbound],
+      ...(gasta === undefined ? {} : { applyItems: { ...ctx.backgroundSceneId(scene, world), mochilas: [{ tokenId: ficha.id, mochila: gasta.mochila }], ...ctx.autoriaDosItens(playerId) } }),
+    }
   }
 
   function handleCanhao(clientId: string, msg: CanhaoPlayerMessage, world: HostWorld): HostResult {
@@ -232,7 +261,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     return msg.type === 'canhao.pegar' ? pegar(clientId, playerId, msg.propId, world) : atirar(clientId, playerId, msg, world)
   }
 
-  /** Depois de cada difusão: quem andou, trocou de cena ou perdeu o canhão larga sozinha; o alcance mudado chega à mira. */
+  /** Depois de cada difusão: quem andou, trocou de cena ou perdeu o canhão larga sozinha; o que mudou nele chega à mira. */
   function comOsCanhoes<R extends HostResult>(result: R, source: HostMapSource): R {
     if (maos.size === 0) return result
     const world = toWorld(source)
@@ -245,12 +274,13 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
         if (clientId !== undefined) outbound.push({ clientId, msg: { type: 'canhao.largou', peca: mao.peca, porque } })
         continue
       }
-      const peca = ctx.sceneFor(playerId, world)?.map.props.find((p) => p.id === mao.peca)
-      const msg = peca === undefined ? null : naMao(peca)
-      const sabe = JSON.stringify(msg)
-      if (msg === null || clientId === undefined || sabe === mao.sabe) continue
-      mao.sabe = sabe
-      outbound.push({ clientId, msg })
+      const map = ctx.sceneFor(playerId, world)?.map
+      const peca = map?.props.find((p) => p.id === mao.peca)
+      const ficha = map?.tokens.find((t) => t.id === mao.tokenId)
+      const dela = peca === undefined || ficha === undefined ? null : naMao(peca, ficha)
+      if (dela === null || clientId === undefined || dela.sabe === mao.sabe) continue
+      mao.sabe = dela.sabe
+      outbound.push({ clientId, msg: dela.msg })
     }
     return outbound.length === 0 ? result : { ...result, outbound: [...result.outbound, ...outbound] }
   }
@@ -258,6 +288,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
   const metodosDoCanhao = {
     tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult {
       const world = toWorld(source)
+      disparos.set(tiro.peca, { em: ctx.now(), ultimaQueda: ultimaQuedaDoTiro(tiro) })
       const outbound: Outbound[] = []
       for (const [clientId, playerId] of ctx.byClient) {
         if (ctx.statusOf(playerId) !== 'playing') continue
@@ -310,6 +341,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
   const maosPorJogador: ApagavelPorChave = { delete: soltar }
   function esvaziarCanhoes(): void {
     aDecidir.clear()
+    disparos.clear()
     if (maos.size === 0) return
     maos.clear()
     avisar()

@@ -31,6 +31,19 @@ export const GUIA_DO_JATO = 'O jato segue a mira. Clique para soltar o fogo.'
 export const GUIA_DO_TECLADO = 'As setas movem a mira, com Shift andam mais. Espaço atira. Esc larga.'
 export const ATIRAR = 'Atirar'
 
+/** A recarga e a munição na barra do canhão pego. */
+export const recarregando = (s: number) => `Recarregando: ${s} s`
+export const municaoNaBarra = (nome: string, tem: number) => (tem === 0 ? `Sem ${nome} na mochila` : `${nome}: ${tem}`)
+/** As opções da ficha, desligadas de fábrica. */
+export const RECARGA = 'Demora para recarregar'
+export const DICA_DA_RECARGA = 'O tempo é do canhão: quem largar e pegar de novo espera o que falta.'
+export const TEMPO_DA_RECARGA = 'Entre um tiro e outro'
+export const MUNICAO = 'Gasta munição'
+export const DICA_DA_MUNICAO = 'Cada tiro da jogadora tira um item com este nome da mochila dela. O seu tiro não gasta.'
+export const ITEM_DA_MUNICAO = 'Item que ele gasta'
+export const SEM_NOME_DA_MUNICAO = 'Escreva o nome do item. Sem nome, o tiro não gasta nada.'
+export const segundos = (s: number) => `${s} s`
+
 /** O que o leitor de tela diz da mira movida pelas setas. */
 export function leituraDaMira(distancia: number, recusa: RecusaDaMira | null): string {
   return recusa === null ? `Mira a ${casas(distancia)}` : `${recusa}. A mira parou a ${casas(distancia)}`

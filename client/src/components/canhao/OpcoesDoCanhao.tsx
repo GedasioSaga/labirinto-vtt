@@ -1,0 +1,93 @@
+import { useEffect, useId, useMemo } from 'react'
+import { ehCategoriaDeMunicao } from '../../lib/acervoDeItens'
+import { MUNICAO_DO_CANHAO, RECARGA_DO_CANHAO, resolverCanhao } from '../../regras/canhao'
+import { lerOAcervoSeFaltar, useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
+import type { CanhaoDoObjeto } from '../../types/mapa/objetos'
+import { Toggle } from '../Toggle'
+import * as R from './rotulosDoCanhao'
+
+/**
+ * AS OPÇÕES DO CANHÃO na ficha do objeto (25/12/2026), desligadas de fábrica: a RECARGA, que é do canhão e não de quem o
+ * pega, e a MUNIÇÃO, que sai da mochila da jogadora. Desligar tira o campo da peça: o canhão volta a ser como antes.
+ */
+export function OpcoesDoCanhao({ canhao, mudar }: { canhao: CanhaoDoObjeto; mudar: (troca: Partial<CanhaoDoObjeto>, arrasto?: string) => void }) {
+  const ids = useId()
+  const { recarga } = resolverCanhao(canhao)
+  const daJogadora = canhao.lado === 'grupo' && canhao.quem === 'todos'
+  return (
+    <>
+      <div className="lb-field">
+        <Toggle label={R.RECARGA} checked={canhao.recarga !== undefined} describedBy={`${ids}-recarga-dica`} onChange={(liga) => mudar({ recarga: liga ? RECARGA_DO_CANHAO.padrao : undefined })} />
+        <p className="lb-field__hint" id={`${ids}-recarga-dica`}>
+          {R.DICA_DA_RECARGA}
+        </p>
+        {canhao.recarga !== undefined && (
+          <>
+            <div className="lb-section__row">
+              <label className="lb-label" htmlFor={`${ids}-recarga`}>
+                {R.TEMPO_DA_RECARGA}
+              </label>
+              <span className="lb-num">{R.segundos(recarga)}</span>
+            </div>
+            <input
+              id={`${ids}-recarga`}
+              className="lb-range"
+              type="range"
+              min={RECARGA_DO_CANHAO.min}
+              max={RECARGA_DO_CANHAO.max}
+              step={1}
+              value={recarga}
+              aria-valuetext={R.segundos(recarga)}
+              onChange={(e) => mudar({ recarga: Number(e.target.value) }, 'recarga')}
+            />
+          </>
+        )}
+      </div>
+      {daJogadora && (
+        <div className="lb-field">
+          <Toggle label={R.MUNICAO} checked={canhao.municao !== undefined} describedBy={`${ids}-municao-dica`} onChange={(liga) => mudar({ municao: liga ? MUNICAO_DO_CANHAO.padrao : undefined })} />
+          <p className="lb-field__hint" id={`${ids}-municao-dica`}>
+            {R.DICA_DA_MUNICAO}
+          </p>
+          {canhao.municao !== undefined && <CampoDaMunicao nome={canhao.municao} mudar={(municao) => mudar({ municao }, 'municao')} />}
+        </div>
+      )}
+    </>
+  )
+}
+
+/** O nome do item, com os da pasta Munição do Acervo como sugestão. */
+function CampoDaMunicao({ nome, mudar }: { nome: string; mudar: (nome: string) => void }) {
+  const ids = useId()
+  const itens = useAcervoDeItensStore((s) => s.itens)
+  useEffect(lerOAcervoSeFaltar, [])
+  const nomes = useMemo(() => [...new Set([MUNICAO_DO_CANHAO.padrao, ...itens.filter((i) => ehCategoriaDeMunicao(i.categoria)).map((i) => i.nome)])], [itens])
+  const vazio = nome.trim() === ''
+  return (
+    <>
+      <label className="lb-label" htmlFor={`${ids}-nome`}>
+        {R.ITEM_DA_MUNICAO}
+      </label>
+      <input
+        id={`${ids}-nome`}
+        className="lb-input"
+        type="text"
+        value={nome}
+        maxLength={MUNICAO_DO_CANHAO.letras}
+        list={`${ids}-nomes`}
+        aria-describedby={vazio ? `${ids}-falta` : undefined}
+        onChange={(e) => mudar(e.target.value)}
+      />
+      <datalist id={`${ids}-nomes`}>
+        {nomes.map((n) => (
+          <option key={n} value={n} />
+        ))}
+      </datalist>
+      {vazio && (
+        <p className="lb-field__hint" id={`${ids}-falta`}>
+          {R.SEM_NOME_DA_MUNICAO}
+        </p>
+      )}
+    </>
+  )
+}

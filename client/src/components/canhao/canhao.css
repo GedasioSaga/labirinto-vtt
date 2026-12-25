@@ -199,6 +199,21 @@
   min-width: 0;
 }
 
+/* A munição e a recarga: números que mudam sem empurrar os botões. */
+.lb-canhao-barra__municao,
+.lb-canhao-barra__recarga {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-canhao-barra__municao[data-acabou] {
+  color: var(--lb-color-danger-text);
+}
+
+.lb-canhao-barra__recarga {
+  color: var(--lb-color-brass-bright);
+}
+
 /* A carta é opaca: com o fundo translúcido, a grade e o arco da mira passavam por trás do texto. */
 .lb-canhao-carta {
   width: 100%;

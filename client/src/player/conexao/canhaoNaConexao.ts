@@ -78,9 +78,10 @@ export function criarCanhaoNaConexao(ctx: ContextoDoCanhaoNaConexao): { despacha
     pedidoEm = Number.NEGATIVE_INFINITY
     const naMao = antes.naMao?.peca === msg.peca ? antes.naMao : undefined
     if (msg.type === 'canhao.naMao') {
-      const { peca, modelo, alcance } = msg
-      // O mestre mudou o alcance no meio: a mira continua, com o número novo.
-      guardar({ tiros: antes.tiros, naMao: { peca, modelo, alcance, desde: naMao?.desde ?? agora, proximo: naMao?.proximo ?? 0, quedaEm: naMao?.quedaEm ?? 0 } })
+      const { peca, modelo, alcance, esperaS, municao } = msg
+      const proximo = esperaS === undefined ? (naMao?.proximo ?? 0) : agora + esperaS * 1000
+      // Algo mudou no meio (o alcance, a recarga, uma bala a menos): a mira continua, com o número novo.
+      guardar({ tiros: antes.tiros, naMao: { peca, modelo, alcance, ...(municao === undefined ? {} : { municao }), desde: naMao?.desde ?? agora, proximo, quedaEm: naMao?.quedaEm ?? 0 } })
       return
     }
     if (msg.type === 'canhao.foi') {

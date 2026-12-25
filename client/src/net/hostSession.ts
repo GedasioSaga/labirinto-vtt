@@ -482,6 +482,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const { metodosDoCanhao, handleCanhao, comOsCanhoes, maosPorJogador, esvaziarCanhoes } = criarCanhaoNaSessao({
     byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals, now, randomId, inPausedScene, objetoNaTela, reply, telaDoJogador,
     acoes: () => options.canhao, nomeDe: (playerId) => players.get(playerId)?.name ?? '', tiroNaVez: vezNoCanhao(options),
+    backgroundSceneId, autoriaDosItens,
   })
   porJogador.registrar('conexao', maosPorJogador)
 

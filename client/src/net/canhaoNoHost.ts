@@ -11,6 +11,7 @@
  * - Nada à vista e nada que treme: nenhuma mensagem.
  */
 import { pedacosNaLuz, tremorDaQueda, type CanhaoResolvido, type FormaDoTiro, type Ponto } from '../regras/canhao'
+import type { CarriedItem } from '../types/map'
 import type { ModeloDoCanhao } from '../types/mapa/objetos'
 import { PEDACOS_MAX, type TiroDeCanhaoNoFio } from './protocoloDoCanhao'
 
@@ -54,6 +55,16 @@ export interface TiroDaJogadora {
   readonly caiu: (pegos: readonly string[]) => void
   /** Na batalha, a linha do registro com a ação que o tiro gastou: o "Desfazer o tiro" a desfaz. */
   readonly acao?: AcaoDoTiro
+  /** A bala que saiu da mochila dela, com a munição ligada: o "Desfazer o tiro" a devolve. */
+  readonly bala?: BalaGasta
+}
+
+/** De onde a bala saiu: a ficha, a cena dela (`null` = a aberta, sem aventura) e a vaga como estava antes do tiro. */
+export interface BalaGasta {
+  readonly mapId: string
+  readonly sceneId: string | null
+  readonly tokenId: string
+  readonly vaga: CarriedItem
 }
 
 /** A linha do registro da batalha (`cena` = a chave da cena) com a ação que o tiro gastou. */

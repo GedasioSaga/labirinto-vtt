@@ -163,14 +163,20 @@ type Sessao = ReturnType<typeof createHostSession>
 const OUTRA_CENA = { sceneId: 's2', name: 'ISCA-FUNDO', map: createEmptyMap('m2', 'ISCA-FUNDO', 20, 20, 50) }
 
 /** O canhão do grupo, com a Ana e o Caio encostados e uma isca no alvo: o tiro dela vai até o fim. Não conta entre as coisas postas. */
-const CANHAO: Prop = { id: 'canhao', src: '', x: 250, y: 285, width: 150, height: 75, rotation: 0, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'muralha', lado: 'grupo', quem: 'todos' } }
+const CANHAO: Prop = { id: 'canhao', src: '', x: 250, y: 285, width: 150, height: 75, rotation: 0, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'muralha', lado: 'grupo', quem: 'todos', recarga: 4, municao: 'Bala de canhão' } }
+/** A Ana e o Caio têm munição: cada tiro mexe na mochila e a conta dela viaja. */
+const COM_BALAS: Readonly<Record<string, number>> = { ana: 99, caio: 77 }
+const comBalas = (um: Token): Token => {
+  const quantidade = COM_BALAS[um.id]
+  return quantidade === undefined ? um : { ...um, mochila: [...(um.mochila ?? []), { id: `balas-${um.id}`, nome: 'Bala de canhão', quantidade }] }
+}
 const ALVO_DO_CANHAO = { x: 650, y: 285 }
 /** Quem a Ana vê pelo nome, ao lado da isca: o resultado do tiro chega a ela com este nome só. */
 const A_VISTA_NO_ALVO: Token = { id: 'a-vista-no-alvo', characterId: null, name: 'Estivador', ...ALVO_DO_CANHAO, size: 1, image: null }
 const comOCanhao = (map: MapData): MapData => ({
   ...map,
   props: [...map.props, CANHAO],
-  tokens: [...map.tokens, ...map.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ ...um, ...ALVO_DO_CANHAO, id: 'isca-no-alvo' })), A_VISTA_NO_ALVO],
+  tokens: [...map.tokens.map(comBalas), ...map.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ ...um, ...ALVO_DO_CANHAO, id: 'isca-no-alvo' })), A_VISTA_NO_ALVO],
 })
 
 function abrirSala() {
@@ -444,6 +450,10 @@ it('o tiro de canhão da varredura vai até o fim: sai, cai na isca, e a Ana lê
   sala.guardar(sala.s.resultadoDoCanhao(sala.ids.at(-1) ?? '', 'valeu'))
   expect(sala.saidas.slice(antes).join()).toContain('"pegos":["Estivador"]')
   expect(sala.saidas.slice(antes).join()).not.toMatch(/ISCA|isca-no-alvo/)
+  // A conta da munição dela, na difusão seguinte: a peça da isca está no mapa que ela vê, o nome não.
+  sala.guardar(sala.s.broadcast(sala.mundo()))
+  expect(sala.saidas.slice(antes).join()).toContain('"municao":{"nome":"Bala de canhão","tem":98}')
+  expect(sala.saidas.slice(antes).join()).not.toMatch(/ISCA/)
 })
 
 it('a imagem exportada para os jogadores e os nomes sugeridos para falar também não têm a isca', () => {

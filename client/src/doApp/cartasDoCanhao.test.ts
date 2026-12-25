@@ -46,7 +46,7 @@ describe('a carta do tiro do canhão', () => {
     const carta = () => useCanhaoStore.getState().cartas[0]
     const { aplicar, desfazer } = decisoesDaCarta((id, decisao) => decidiu.push(`${id} ${decisao}`))
     const canhao = resolverCanhao({ modelo: 'morteiro', lado: 'grupo', quem: 'todos', dano: 30 })
-    abrirCartaNaQueda({ tiro: { id: 't1', peca: 'p-canhao', mapId: 'm-canhao', origem: { x: 2 * G, y: 5 * G }, quedas: [QUEDA] }, canhao, titulo: 'Tiro de Bia', ultimaQueda: 1.2, caiu })
+    abrirCartaNaQueda({ tiro: { id: 't1', peca: 'p-canhao', mapId: 'm-canhao', origem: { x: 2 * G, y: 5 * G }, quedas: [QUEDA] }, canhao, titulo: 'Tiro de Bia', ultimaQueda: 1.2, caiu, bala: { mapId: 'm-canhao', sceneId: null, tokenId: 'tok-correu', vaga: { id: 'v-bala', nome: 'Bala de canhão', quantidade: 3 } } })
     expect(carta()).toBeUndefined()
     const { map, loadMap } = useMapStore.getState()
     loadMap({ ...map, tokens: map.tokens.map((t) => (t.id === 'tok-correu' ? { ...t, x: 18 * G } : t)) })
@@ -64,6 +64,7 @@ describe('a carta do tiro do canhão', () => {
     if (aplicada === undefined) throw new Error('a carta aplicada sumiu')
     desfazer(aplicada)
     expect([vida('orc'), vida('fraco')], 'a ficha com 10 volta a 10, não a 30').toEqual([VIDA, POUCA_VIDA])
+    expect(useMapStore.getState().map?.tokens.find((t) => t.id === 'tok-correu')?.mochila, 'a bala gasta volta, uma só').toEqual([{ id: 'v-bala', nome: 'Bala de canhão', quantidade: 1 }])
     expect(decidiu).toEqual(['t1 valeu', 't1 desfeito'])
     expect(carta()).toBeUndefined()
   })

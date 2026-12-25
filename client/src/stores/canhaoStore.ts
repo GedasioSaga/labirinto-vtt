@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { TiroNaTela } from '../lib/canhao/desenhoDoTiro'
-import type { AcaoDoTiro, QuemNoCanhao } from '../net/canhaoNoHost'
+import type { AcaoDoTiro, BalaGasta, QuemNoCanhao } from '../net/canhaoNoHost'
 
 /**
  * O CANHÃO DA SESSÃO DO MESTRE (ideia 18): qual canhão está na mão dele, os tiros que o palco desenha e as cartas dos
@@ -33,6 +33,8 @@ export interface CartaDoTiro {
   readonly daJogadora: boolean
   /** Na batalha, a ação que o tiro gastou: "Desfazer o tiro" a devolve. */
   readonly acao?: AcaoDoTiro
+  /** A bala que o tiro da jogadora gastou: "Desfazer o tiro" a devolve à mochila. */
+  readonly bala?: BalaGasta
   /** O nome da cena, quando o tiro não foi na que o mestre olha. */
   readonly onde?: string
 }
@@ -47,6 +49,9 @@ interface EstadoDoCanhao {
   /** `performance.now()` de quando pegou (a volta de entrada da mira). */
   pegadoEm: number
   tiros: TiroNaTela[]
+  /** O último tiro de cada canhão (`em` = `performance.now()`): a recarga é da peça, e vale para o mestre também. */
+  disparos: Readonly<Record<string, { readonly em: number; readonly ultimaQueda: number }>>
+  disparou: (peca: string, ultimaQueda: number) => void
   cartas: CartaDoTiro[]
   /** As jogadoras em cada canhão agora, ditas pela sessão. */
   quemUsa: readonly QuemNoCanhao[]
@@ -69,6 +74,8 @@ export const useCanhaoStore = create<EstadoDoCanhao>((set) => ({
   pegado: null,
   pegadoEm: 0,
   tiros: [],
+  disparos: {},
+  disparou: (peca, ultimaQueda) => set((s) => ({ disparos: { ...s.disparos, [peca]: { em: performance.now(), ultimaQueda } } })),
   cartas: [],
   quemUsa: [],
   mudouQuemUsa: (quem) => set({ quemUsa: quem }),

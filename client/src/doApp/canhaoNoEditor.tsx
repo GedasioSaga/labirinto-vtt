@@ -5,7 +5,7 @@ import { CartaDoTiro } from '../components/canhao/CartaDoTiro'
 import { PalcoDoCanhao } from '../components/canhao/PalcoDoCanhao'
 import * as R from '../components/canhao/rotulosDoCanhao'
 import { useMiraDoCanhao, type PecaNaMao, type TiroPedido } from '../components/canhao/useMiraDoCanhao'
-import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, frenteDaPeca, resolverCanhao, soltarTiro, tremorDaQueda } from '../regras/canhao'
+import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, esperaDoCanhao, frenteDaPeca, resolverCanhao, soltarTiro, tremorDaQueda } from '../regras/canhao'
 import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
 import { pisoDe } from '../lib/pisoDaEntidade'
 import { useCanhaoStore } from '../stores/canhaoStore'
@@ -36,6 +36,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
   const largar = useCanhaoStore((s) => s.largar)
   const tiros = useCanhaoStore((s) => s.tiros)
   const cartas = useCanhaoStore((s) => s.cartas)
+  const disparo = useCanhaoStore((s) => (pegado === null ? undefined : s.disparos[pegado]))
   const grid = useMapStore((s) => s.map.grid)
   const tokens = useMapStore((s) => s.map.tokens)
   const pisoAtivo = useMapStore((s) => s.pisoAtivo)
@@ -48,23 +49,25 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
   }, [hostBridgeRef])
 
   const aoAtirar = ({ canhao, origem, boca, ponto, casas, firmeza }: TiroPedido) => {
-    if (pegado === null) return { espera: 0, ultimaQueda: 0 }
+    if (pegado === null) return { ultimaQueda: 0 }
     const solto = soltarTiro(canhao, origem, { ponto, casas }, firmeza, Math.random, grid)
     const { quedas, voo } = solto
     const id = novoId()
     const tremor = tremorDaQueda(canhao.tremor, 0)
     const mapId = useMapStore.getState().map.id
     const comum = { id, modelo: canhao.modelo, forma: canhao.forma, voo, area: canhao.area, origem, boca, quedas }
+    useCanhaoStore.getState().disparou(pegado, solto.ultimaQueda)
     useCanhaoStore.getState().lancar({ ...comum, inicio: performance.now(), ...(tremor.px > 0 ? { tremor } : {}) })
     hostBridgeRef.current?.tiroDeCanhao({ ...comum, peca: pegado, mapId, tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo' })
     abrirCartaNaQueda({ tiro: { id, peca: pegado, mapId, origem, quedas }, canhao, titulo: canhao.lado === 'inimigo' ? R.TIRO_INIMIGO : R.TIRO_DO_MESTRE, ultimaQueda: solto.ultimaQueda, acao: gastarAAcaoDaVez(pegado) })
     return solto
   }
-  const { miraRef, atirar, leitura } = useMiraDoCanhao({ peca: pegado, seletorDoMapa: SELETOR_DO_MAPA, grid, pegadoEm, lerPeca, aoAtirar, aoLargar: largar })
+  const naMao = canhaoPego === undefined ? null : resolverCanhao(canhaoPego)
+  const prontoEm = naMao === null || disparo === undefined ? 0 : disparo.em + esperaDoCanhao(naMao, disparo.ultimaQueda) * 1000
+  const { miraRef, atirar, leitura, falta } = useMiraDoCanhao({ peca: pegado, seletorDoMapa: SELETOR_DO_MAPA, grid, pegadoEm, lerPeca, aoAtirar, aoLargar: largar, prontoEm })
 
   const { aplicar, naoVale, desfazer } = decisoesDaCarta((tiroId, decisao) => hostBridgeRef.current?.resultadoDoCanhao(tiroId, decisao))
   const casca = document.querySelector<HTMLElement>('.lb-editor__canvas')
-  const naMao = canhaoPego === undefined ? null : resolverCanhao(canhaoPego)
   return (
     <>
       <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={tiros} grid={grid} miraRef={miraRef} fichas={fichas} />
@@ -72,7 +75,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
         (naMao !== null || cartas.length > 0) &&
         createPortal(
           <div className="lb-canhao-topo">
-            {naMao !== null && <BarraDoCanhao key={pegado} nome={naMao.nome} forma={naMao.forma} leitura={leitura} onAtirar={atirar} onLargar={largar} />}
+            {naMao !== null && <BarraDoCanhao key={pegado} nome={naMao.nome} forma={naMao.forma} leitura={leitura} falta={falta} onAtirar={atirar} onLargar={largar} />}
             {cartas.map((carta) => (
               <CartaDoTiro
                 key={carta.id}

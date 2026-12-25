@@ -69,8 +69,9 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
     return null
   }
   const largar = () => connection.largarCanhao()
-  const { miraRef, atirar, leitura } = useMiraDoCanhao({
-    peca: naMao?.peca ?? null, seletorDoMapa: SELETOR_DO_MAPA, grid, pegadoEm: naMao?.desde ?? 0, lerPeca, aoAtirar, aoLargar: largar, tempo: naMao,
+  const { miraRef, atirar, leitura, falta } = useMiraDoCanhao({
+    peca: naMao?.peca ?? null, seletorDoMapa: SELETOR_DO_MAPA, grid, pegadoEm: naMao?.desde ?? 0, lerPeca, aoAtirar, aoLargar: largar,
+    prontoEm: naMao?.proximo ?? 0, quedaEm: naMao?.quedaEm ?? 0,
   })
   const tiros = canhao?.tiros ?? SEM_TIROS
   const ouvidos = useMemo(() => map?.tokens.filter((t) => minhasFichas.includes(t.id)) ?? [], [map, minhasFichas])
@@ -80,7 +81,7 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
     <>
       <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={noPalco} grid={grid} miraRef={miraRef} ouvidos={ouvidos} fichas={map?.tokens} />
       <div className="lb-canhao-dela">
-        {naMao !== undefined && resolvido !== null && <BarraDoCanhao key={naMao.peca} nome={resolvido.nome} forma={resolvido.forma} leitura={leitura} onAtirar={atirar} onLargar={largar} />}
+        {naMao !== undefined && resolvido !== null && <BarraDoCanhao key={naMao.peca} nome={resolvido.nome} forma={resolvido.forma} leitura={leitura} falta={falta} municao={naMao.municao} onAtirar={atirar} onLargar={largar} />}
         {naMao === undefined && encostado !== null && (
           <button type="button" className="lb-btn lb-btn--primary lb-canhao-dela__pegar" onClick={() => connection.pegarCanhao(encostado.id)}>
             {R.PEGAR}

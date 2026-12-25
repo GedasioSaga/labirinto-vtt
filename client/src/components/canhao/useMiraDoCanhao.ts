@@ -51,11 +51,8 @@ export interface TiroPedido extends PecaNaMao {
   readonly firmeza: number
 }
 
-/** Os instantes (`performance.now()`) que o mestre manda à jogadora: quando ela pode atirar de novo e quando a bala cai. */
-export interface TempoDoMestre {
-  readonly proximo: number
-  readonly quedaEm: number
-}
+/** A contagem da recarga só aparece se faltar isto ou mais: o fôlego curto entre dois tiros não pisca um número. */
+const CONTAGEM_MINIMA_MS = 600
 
 export interface OpcoesDaMira {
   /** O id da peça na mão; `null` = nenhuma. */
@@ -66,10 +63,13 @@ export interface OpcoesDaMira {
   readonly pegadoEm: number
   /** Lida a cada quadro; `null` = o canhão sumiu, e a mira larga. */
   readonly lerPeca: (id: string) => PecaNaMao | null
-  /** O tiro saiu: em s, quanto o canhão espera e quando a última bala cai. `null` = é um pedido, e o `tempo` responde. */
-  readonly aoAtirar: (tiro: TiroPedido) => { readonly espera: number; readonly ultimaQueda: number } | null
+  /** O tiro saiu: em s, quando a última bala cai. `null` = é um pedido, e quem responde é o `quedaEm`. */
+  readonly aoAtirar: (tiro: TiroPedido) => { readonly ultimaQueda: number } | null
   readonly aoLargar: () => void
-  readonly tempo?: TempoDoMestre
+  /** Antes disto (`performance.now()`) o canhão não atira: a recarga é da peça, e quem pega depois espera o que falta. */
+  readonly prontoEm: number
+  /** Na jogadora, quando a última bala do tiro que o mestre aceitou cai. */
+  readonly quedaEm?: number
 }
 
 function pontoNoMapa(e: { clientX: number; clientY: number }, seletorDoMapa: string): Ponto | null {
@@ -88,12 +88,13 @@ interface EstadoDaMira {
   firmeza: number
   giro: number
   ultimo: number
-  proximo: number
+  /** Trava desta tela: o fôlego do tiro, ou o pedido que ainda não teve resposta. */
+  trava: number
   escondeMiraAte: number
   /** O tiro no ar: a marca do alvo fica onde ela mirou até a última queda. */
   quedaEm: number
   alvo: MiraNaTela | null
-  tempoLido: number
+  quedaLida: number
 }
 
 /** O que a mira já tocou na mão de quem pegou. */
@@ -126,13 +127,15 @@ function ouvirAMira(som: SomDaMira, grosso: boolean, andou: number, firmeza: num
   som.esperando = esperando
 }
 
-export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObject<MiraNaTela | null>; atirar: () => void; leitura: string } {
+/** `falta`: os segundos inteiros até o canhão atirar de novo, contados depois que a bala cai (0 = pronto). */
+export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObject<MiraNaTela | null>; atirar: () => void; leitura: string; falta: number } {
   const { peca, grid, seletorDoMapa } = opcoes
   const miraRef = useRef<MiraNaTela | null>(null)
   const atirarRef = useRef<() => void>(() => undefined)
   const opcoesRef = useRef(opcoes)
   opcoesRef.current = opcoes
   const [leitura, setLeitura] = useState('')
+  const [falta, setFalta] = useState(0)
 
   useEffect(() => {
     if (peca === null) {
@@ -140,14 +143,22 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       return undefined
     }
     // `escondeMiraAte`: depois da queda, a mira some até a explosão assentar (o anel não fica por cima dela).
-    const estado: EstadoDaMira = { pedido: null, ponto: null, firmeza: 0, giro: 0, ultimo: performance.now(), proximo: 0, escondeMiraAte: 0, quedaEm: 0, alvo: null, tempoLido: opcoesRef.current.tempo?.proximo ?? 0 }
+    const estado: EstadoDaMira = { pedido: null, ponto: null, firmeza: 0, giro: 0, ultimo: performance.now(), trava: 0, escondeMiraAte: 0, quedaEm: 0, alvo: null, quedaLida: opcoesRef.current.quedaEm ?? 0 }
     const som: SomDaMira = { assentou: false, andou: 0, ultimoDente: 0, fechada: false, esperando: false }
     let quadro = 0
     let relogioDaLeitura = 0
+    let contagem = 0
+    const pronto = () => Math.max(estado.trava, opcoesRef.current.prontoEm)
+    const contar = (agora: number) => {
+      const resta = agora < estado.quedaEm ? 0 : pronto() - agora
+      const s = contagem === 0 && resta < CONTAGEM_MINIMA_MS ? 0 : Math.max(0, Math.ceil(resta / 1000))
+      if (s !== contagem) setFalta(s)
+      contagem = s
+    }
 
     const passo = () => {
       quadro = requestAnimationFrame(passo)
-      const { lerPeca, aoLargar, pegadoEm, tempo } = opcoesRef.current
+      const { lerPeca, aoLargar, pegadoEm, quedaEm } = opcoesRef.current
       const naMao = lerPeca(peca)
       if (naMao === null) {
         aoLargar()
@@ -157,14 +168,14 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       const agora = performance.now()
       const dt = Math.min((agora - estado.ultimo) / 1000, PASSO_MAXIMO_S)
       estado.ultimo = agora
-      if (tempo !== undefined && tempo.proximo !== estado.tempoLido) {
+      if (quedaEm !== undefined && quedaEm !== estado.quedaLida) {
         // O mestre aceitou o tiro: a mira solta, some e volta como no canhão dele.
-        estado.tempoLido = tempo.proximo
-        estado.proximo = tempo.proximo
-        estado.quedaEm = tempo.quedaEm
-        estado.escondeMiraAte = tempo.quedaEm + MIRA_VOLTA_DEPOIS_DA_QUEDA_MS
+        estado.quedaLida = quedaEm
+        estado.quedaEm = quedaEm
+        estado.escondeMiraAte = quedaEm + MIRA_VOLTA_DEPOIS_DA_QUEDA_MS
         estado.firmeza = FIRMEZA_DEPOIS_DO_TIRO
       }
+      contar(agora)
       const meioDoAlcance = ((canhao.min + canhao.max) / 2) * grid
       const pedido = estado.pedido ?? { x: origem.x + Math.cos(frente) * meioDoAlcance, y: origem.y + Math.sin(frente) * meioDoAlcance }
       const quer = mirar(canhao, origem, frente, pedido, grid)
@@ -174,7 +185,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       estado.ponto = falta === 0 ? atual : { x: atual.x + ((quer.ponto.x - atual.x) / falta) * anda, y: atual.y + ((quer.ponto.y - atual.y) / falta) * anda }
       estado.firmeza = firmezaDepois(estado.firmeza, dt, dt > 0 ? anda / grid / dt : 0, canhao)
       estado.giro += dt * GIRO_DA_SETA_RAD_S * (GIRO_FECHADA_VOLTAS + GIRO_A_MAIS_ABERTA_VOLTAS * (1 - estado.firmeza)) + (anda / grid) * ROLA_POR_CASA_RAD
-      ouvirAMira(som, ehGrosso(canhao), anda / grid, quer.recusa !== null || agora < estado.escondeMiraAte ? 0 : estado.firmeza, agora, estado.proximo)
+      ouvirAMira(som, ehGrosso(canhao), anda / grid, quer.recusa !== null || agora < estado.escondeMiraAte ? 0 : estado.firmeza, agora, pronto())
       const m = mirar(canhao, origem, frente, estado.ponto, grid)
       const entrada = Math.min(1, (agora - pegadoEm) / 1000 / canhao.entrada)
       const noAr = agora < estado.quedaEm ? estado.alvo : null
@@ -186,7 +197,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       const mira = miraRef.current
       const agora = performance.now()
       if (mira === null || mira.entrada < 1) return
-      if (mira.recusa !== null || agora < estado.proximo) {
+      if (mira.recusa !== null || agora < pronto()) {
         tocarNaMao('recusa', ehGrosso(mira.canhao))
         return
       }
@@ -195,11 +206,11 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       const solto = opcoesRef.current.aoAtirar({ canhao, origem, boca, frente, ponto, casas, firmeza })
       if (solto === null) {
         // O pedido foi ao mestre: dois cliques não viram dois pedidos.
-        estado.proximo = agora + FOLEGO_DO_CANHAO_S * 1000
+        estado.trava = agora + FOLEGO_DO_CANHAO_S * 1000
         return
       }
       estado.firmeza = FIRMEZA_DEPOIS_DO_TIRO
-      estado.proximo = agora + solto.espera * 1000
+      estado.trava = agora + Math.max(FOLEGO_DO_CANHAO_S, solto.ultimaQueda) * 1000
       estado.quedaEm = agora + solto.ultimaQueda * 1000
       estado.escondeMiraAte = estado.quedaEm + MIRA_VOLTA_DEPOIS_DA_QUEDA_MS
     }
@@ -262,6 +273,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       miraRef.current = null
       atirarRef.current = () => undefined
       setLeitura('')
+      setFalta(0)
       window.removeEventListener('pointermove', aoMover, true)
       window.removeEventListener('pointerdown', aoApertar, true)
       window.removeEventListener('pointerup', engolir, true)
@@ -270,5 +282,5 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
     }
   }, [peca, grid, seletorDoMapa])
 
-  return { miraRef, atirar: () => atirarRef.current(), leitura }
+  return { miraRef, atirar: () => atirarRef.current(), leitura, falta }
 }

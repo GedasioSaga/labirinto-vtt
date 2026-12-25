@@ -3,8 +3,9 @@ import { ALCANCE_DO_CANHAO, alcanceMinimoDaFicha, canhaoLigado, canhaoPadraoDaPe
 import { useCanhaoStore } from '../../stores/canhaoStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { Prop } from '../../types/map'
-import type { CanhaoDoObjeto } from '../../types/mapa/objetos'
+import type { CanhaoDoObjeto, ModeloDoCanhao } from '../../types/mapa/objetos'
 import { Toggle } from '../Toggle'
+import { OpcoesDoCanhao } from './OpcoesDoCanhao'
 import * as R from './rotulosDoCanhao'
 import './canhao.css'
 
@@ -27,6 +28,11 @@ export function CanhaoDoObjetoFicha({ prop }: { prop: Prop }) {
     const { desligado: _d, ...resto } = atual
     darCanhaoAPeca(prop.id, liga ? resto : { ...resto, desligado: true })
     if (!liga && pegado) useCanhaoStore.getState().largar()
+  }
+  // O alcance, o dano e o tremor são do modelo; o resto (a recarga, a munição, de quem é) continua.
+  const trocarModelo = (novo: ModeloDoCanhao) => {
+    const { alcance: _a, dano: _b, tremor: _c, ...resto } = atual
+    darCanhaoAPeca(prop.id, { ...resto, modelo: novo })
   }
   const voltarAoPadrao = () => darCanhaoAPeca(prop.id, { modelo: atual.modelo, lado: atual.lado, quem: atual.quem })
   return (
@@ -61,7 +67,7 @@ export function CanhaoDoObjetoFicha({ prop }: { prop: Prop }) {
             </span>
             <div className="lb-canhao-ficha__modelos" role="radiogroup" aria-labelledby={`${ids}-modelo`}>
               {MODELOS_DO_CANHAO.map((m) => (
-                <button key={m} type="button" role="radio" aria-checked={atual.modelo === m} className="lb-canhao-ficha__modelo" onClick={() => darCanhaoAPeca(prop.id, { modelo: m, lado: atual.lado, quem: atual.quem })}>
+                <button key={m} type="button" role="radio" aria-checked={atual.modelo === m} className="lb-canhao-ficha__modelo" onClick={() => trocarModelo(m)}>
                   {MODELO_DO_CANHAO[m].nome}
                 </button>
               ))}
@@ -151,6 +157,7 @@ export function CanhaoDoObjetoFicha({ prop }: { prop: Prop }) {
               </div>
             </div>
           )}
+          <OpcoesDoCanhao canhao={atual} mudar={mudar} />
           <button type="button" className="lb-btn lb-btn--ghost" onClick={voltarAoPadrao}>
             {R.VOLTAR_AO_PADRAO}
           </button>

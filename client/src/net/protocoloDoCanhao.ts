@@ -77,6 +77,15 @@ export interface CanhaoNaMaoNoFio {
   readonly peca: string
   readonly modelo: ModeloDoCanhao
   readonly alcance: number
+  /** Quanto falta para este canhão atirar, em s (0 = pronto). A recarga é da peça: quem pega depois espera o que falta. */
+  readonly esperaS?: number
+  /** A munição que cada tiro gasta e quantas a ficha DELA tem. Ausente = o canhão não gasta. */
+  readonly municao?: MunicaoNaMao
+}
+
+export interface MunicaoNaMao {
+  readonly nome: string
+  readonly tem: number
 }
 
 export type CanhaoHostMessage =
@@ -117,7 +126,9 @@ export function parseCanhaoHostMessage(data: unknown): CanhaoHostMessage | null 
   if (!ehTextoAte(data.peca, 1, ID_MAX)) return null
   const peca = data.peca
   if (data.type === 'canhao.naMao') {
-    return ehModelo(data.modelo) && ehNumeroFinito(data.alcance) && data.alcance > 0 ? { type: 'canhao.naMao', peca, modelo: data.modelo, alcance: data.alcance } : null
+    if (!ehModelo(data.modelo) || !ehNumeroFinito(data.alcance) || data.alcance <= 0) return null
+    const esperaS = ehNumeroFinito(data.esperaS) && data.esperaS >= 0 ? { esperaS: data.esperaS } : {}
+    return { type: 'canhao.naMao', peca, modelo: data.modelo, alcance: data.alcance, ...esperaS, ...lerMunicao(data.municao) }
   }
   if (data.type === 'canhao.foi') {
     return ehNumeroFinito(data.esperaS) && data.esperaS >= 0 && ehNumeroFinito(data.ultimaQuedaS) && data.ultimaQuedaS >= 0
@@ -133,6 +144,10 @@ export function parseCanhaoHostMessage(data: unknown): CanhaoHostMessage | null 
     return porque === undefined ? null : { type: 'canhao.largou', peca, porque }
   }
   return null
+}
+
+function lerMunicao(m: unknown): Pick<CanhaoNaMaoNoFio, 'municao'> {
+  return isRecord(m) && ehTextoAte(m.nome, 1, NOME_MAX) && ehNumeroFinito(m.tem) && m.tem >= 0 ? { municao: { nome: m.nome, tem: m.tem } } : {}
 }
 
 function lerTiro(t: unknown): CanhaoHostMessage | null {

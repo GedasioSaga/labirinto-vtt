@@ -13,8 +13,9 @@ export const canhaoNoApp: Required<Pick<HostSessionOptions, 'canhao'>> = {
   canhao: {
     mestreEstaCom: (peca) => useCanhaoStore.getState().pegado === peca,
     mudouQuemUsa: (quem) => useCanhaoStore.getState().mudouQuemUsa(quem),
-    tiroDaJogadora: ({ tiro, nome, canhao, ultimaQueda, caiu, acao }) => {
-      abrirCartaNaQueda({ tiro, canhao, titulo: tiroDe(nome), ultimaQueda, caiu, acao })
+    tiroDaJogadora: ({ tiro, nome, canhao, ultimaQueda, caiu, acao, bala }) => {
+      abrirCartaNaQueda({ tiro, canhao, titulo: tiroDe(nome), ultimaQueda, caiu, acao, bala })
+      useCanhaoStore.getState().disparou(tiro.peca, ultimaQueda)
       if (useMapStore.getState().map.id !== tiro.mapId) return
       const { id, modelo, forma, voo, area, quedas, origem, boca } = tiro
       const tremor = tremorDaQueda(tiro.tremor, 0)
