@@ -34,6 +34,8 @@ const abreAJanela = () => {
   fundo.className = 'gr-dlg-fundo'
   fundo.appendChild(document.createElement('div')).className = 'gr-dlg'
 }
+/** A pilha mede de novo no quadro depois que a árvore muda. */
+const doisQuadros = () => act(() => new Promise<void>((pronto) => requestAnimationFrame(() => requestAnimationFrame(() => pronto()))))
 const recolhida = (): boolean | undefined => container.querySelector('.lb-toaststack')?.classList.contains('lb-toaststack--recolhida')
 
 it('o aviso que chega com a janela aberta aparece na frente dela; o de antes da janela recolhe na pílula', async () => {
@@ -43,8 +45,8 @@ it('o aviso que chega com a janela aberta aparece na frente dela; o de antes da 
   expect([recolhida(), container.querySelector('.lb-toastpilula') !== null]).toEqual([false, true])
 
   document.querySelector('.gr-dlg-fundo')?.remove()
-  await act(async () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))))
+  await doisQuadros()
   abreAJanela()
-  await act(async () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))))
+  await doisQuadros()
   expect(recolhida()).toBe(true)
 })
