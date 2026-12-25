@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../mapFactory'
 import type { CanhaoDoObjeto } from '../../types/mapa/objetos'
-import type { Prop } from '../../types/map'
+import type { Prop, Wall } from '../../types/map'
 import { opcoesDoFio } from './atendimentoDoBalanceador'
 import { canhoesDaCena } from './canhaoNaLuta'
 import { LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from './fichasDeTreino.testkit'
@@ -24,6 +24,15 @@ describe('o canhão no Comparar e balancear', () => {
     const map = { ...createEmptyMap('m', 'M', 10, 10, 50), props: [peca({ modelo: 'muralha', lado: 'grupo', quem: 'todos' }), peca({ modelo: 'orgao', lado: 'grupo', quem: 'todos', dano: 10 }), peca({ modelo: 'morteiro', lado: 'inimigo', quem: 'mestre', desligado: true })] }
     // O da muralha (160, um tiro) tira mais que o órgão de 10 por bala; o morteiro inimigo está desligado.
     expect(canhoesDaCena(map)).toEqual({ a: 160 })
+    // Com parede em volta a 3 casas, a muralha (de 2,5 casas para cima) não tem para onde atirar; o órgão atira a 1 casa, e o
+    // morteiro passa por cima. A porta na parede ela arromba.
+    const volta = [[-3, -3, 3, -3], [3, -3, 3, 3], [3, 3, -3, 3], [-3, 3, -3, -3]] as const
+    const walls: Wall[] = volta.map(([x1, y1, x2, y2], i) => ({ id: `w${i}`, x1: x1 * 50, y1: y1 * 50, x2: x2 * 50, y2: y2 * 50, blocksLight: true, blocksMove: true, door: null }))
+    const morteiro = peca({ modelo: 'morteiro', lado: 'grupo', quem: 'todos' })
+    expect(canhoesDaCena({ ...map, walls })).toEqual({ a: 90 })
+    expect(canhoesDaCena({ ...map, walls, props: map.props.slice(0, 1) })).toEqual({})
+    expect(canhoesDaCena({ ...map, walls, props: [...map.props, morteiro] })).toEqual({ a: 130 })
+    expect(canhoesDaCena({ ...map, walls: walls.map((w) => ({ ...w, door: { open: false, locked: true, kind: 'normal' } })) })).toEqual({ a: 160 })
     expect(opcoesDoFio({ canhoes: { a: 160, b: -3 } })).toEqual({ ...OPCOES_DO_BALANCEADOR, canhoes: { a: 160 } })
   })
 

@@ -16,6 +16,9 @@ export interface CartaDoTiroProps {
 
 export function CartaDoTiro({ carta, onAplicar, onNaoVale, onDesfazer, onFechar }: CartaDoTiroProps) {
   const aDecidir = esperaDecisao(carta)
+  const portas = carta.portas?.length ?? 0
+  // A porta arrombada já abriu na queda: sem ninguém pego não há o que aplicar, e ainda há o que desfazer.
+  const soAPorta = !aDecidir && carta.estado === 'pendente' && portas > 0
   return (
     <section className="lb-canhao-carta" aria-label={carta.titulo} data-estado={carta.estado}>
       <header className="lb-canhao-carta__cab">
@@ -30,6 +33,7 @@ export function CartaDoTiro({ carta, onAplicar, onNaoVale, onDesfazer, onFechar 
         )}
       </header>
       {carta.onde !== undefined && <p className="lb-canhao-carta__nota">{R.tiroNaCena(carta.onde)}</p>}
+      {portas > 0 && carta.estado !== 'nao-vale' && <p className="lb-canhao-carta__nada">{R.arrombou(portas)}</p>}
       {carta.atingidos.length === 0 ? (
         <p className="lb-canhao-carta__nada">{R.NAO_PEGOU_NINGUEM}</p>
       ) : (
@@ -52,9 +56,9 @@ export function CartaDoTiro({ carta, onAplicar, onNaoVale, onDesfazer, onFechar 
           </button>
         </div>
       )}
-      {carta.estado === 'aplicado' && (
+      {(carta.estado === 'aplicado' || soAPorta) && (
         <div className="lb-canhao-carta__acoes">
-          <span className="lb-canhao-carta__nota">{R.APLICADO}</span>
+          {carta.estado === 'aplicado' && <span className="lb-canhao-carta__nota">{R.APLICADO}</span>}
           <button type="button" className="lb-btn lb-btn--ghost" onClick={onDesfazer}>
             {R.DESFAZER_O_TIRO}
           </button>

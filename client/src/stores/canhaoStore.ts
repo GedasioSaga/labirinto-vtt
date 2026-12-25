@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { TiroNaTela } from '../lib/canhao/desenhoDoTiro'
 import type { AcaoDoTiro, BalaGasta, QuemNoCanhao } from '../net/canhaoNoHost'
+import type { DoorState } from '../types/map'
 
 /**
  * O CANHÃO DA SESSÃO DO MESTRE (ideia 18): qual canhão está na mão dele, os tiros que o palco desenha e as cartas dos
@@ -23,6 +24,12 @@ export interface VidaTirada {
   readonly linhas: ReadonlyArray<{ readonly cena: string; readonly linha: string }>
 }
 
+/** A porta que a bala arrombou, como estava antes: o "Não vale" e o "Desfazer o tiro" a devolvem. */
+export interface PortaArrombada {
+  readonly wallId: string
+  readonly antes: DoorState
+}
+
 export interface CartaDoTiro {
   readonly id: string
   readonly titulo: string
@@ -35,6 +42,9 @@ export interface CartaDoTiro {
   readonly acao?: AcaoDoTiro
   /** A bala que o tiro da jogadora gastou: "Desfazer o tiro" a devolve à mochila. */
   readonly bala?: BalaGasta
+  /** As portas que abriram na queda, no mapa `mapId`. */
+  readonly portas?: readonly PortaArrombada[]
+  readonly mapId?: string
   /** O nome da cena, quando o tiro não foi na que o mestre olha. */
   readonly onde?: string
 }

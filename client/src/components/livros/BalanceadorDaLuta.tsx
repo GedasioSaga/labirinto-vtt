@@ -104,9 +104,9 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
   const catalogo = useCondicoesPropriasStore((s) => s.catalogo)
   // Mecânica 7: o "Dano a céu aberto" da chuva de fogo da cena aberta é o valor da opção "Chuva de fogo".
   const danoDoCeu = useMapStore((s) => danoDaChuvaDeFogo(s.map))
-  // 25/12: o canhão ligado na cena aberta é o valor da opção "Canhão".
-  const props = useMapStore((s) => s.map.props)
-  const canhoes = useMemo(() => canhoesDaCena({ props }), [props])
+  // 25/12: o canhão ligado na cena aberta é o valor da opção "Canhão", com as paredes dela no caminho.
+  const mapa = useMapStore((s) => s.map)
+  const canhoes = useMemo(() => canhoesDaCena(mapa), [mapa])
   const opcoesDaLuta = useMemo<OpcoesDoRobo>(() => ({ ...opcoes, canhoes, ...(danoDoCeu > 0 ? { danoDoCeu } : {}) }), [opcoes, danoDoCeu, canhoes])
   const [rodando, setRodando] = useState<Rodando | null>(null)
   const [progresso, setProgresso] = useState<Progresso | null>(null)

@@ -11,16 +11,30 @@ const FORCA_MINIMA = 0.1
 
 /**
  * AS OPÇÕES DO CANHÃO na ficha do objeto (25/12/2026), desligadas de fábrica: a RECARGA, que é do canhão e não de quem o
- * pega, e a MUNIÇÃO, que sai da mochila da jogadora. Desligar tira o campo da peça: o canhão volta a ser como antes. Os
- * EFEITOS (som, aviso e fumaça) vêm ligados e em 100%.
+ * pega, e a MUNIÇÃO, que sai da mochila da jogadora. Desligar tira o campo da peça: o canhão volta a ser como antes. A
+ * PAREDE ("Para na parede" e "Arromba porta") e os EFEITOS (som, aviso e fumaça) vêm ligados.
  */
 export function OpcoesDoCanhao({ canhao, mudar }: { canhao: CanhaoDoObjeto; mudar: (troca: Partial<CanhaoDoObjeto>, arrasto?: string) => void }) {
   const ids = useId()
-  const { recarga, efeitos } = resolverCanhao(canhao)
+  const { recarga, efeitos, forma, paraNaParede, arrombaPorta } = resolverCanhao(canhao)
   const mudarEfeito = (qual: EfeitoDoCanhao, forca: number, arrasto?: string) => mudar({ efeitos: efeitosMudados({ ...efeitos, [qual]: forca }) }, arrasto)
   const daJogadora = canhao.lado === 'grupo' && canhao.quem === 'todos'
   return (
     <>
+      <div className="lb-field">
+        <Toggle label={R.PARA_NA_PAREDE} checked={paraNaParede} describedBy={`${ids}-parede-dica`} onChange={(liga) => mudar({ paraNaParede: liga ? undefined : false })} />
+        <p className="lb-field__hint" id={`${ids}-parede-dica`}>
+          {forma === 'arco' ? R.DICA_DA_PAREDE_NO_ARCO : R.DICA_DA_PAREDE}
+        </p>
+      </div>
+      {paraNaParede && forma !== 'arco' && (
+        <div className="lb-field">
+          <Toggle label={R.ARROMBA_PORTA} checked={arrombaPorta} describedBy={`${ids}-porta-dica`} onChange={(liga) => mudar({ arrombaPorta: liga ? undefined : false })} />
+          <p className="lb-field__hint" id={`${ids}-porta-dica`}>
+            {R.DICA_DA_PORTA}
+          </p>
+        </div>
+      )}
       <div className="lb-field">
         <Toggle label={R.RECARGA} checked={canhao.recarga !== undefined} describedBy={`${ids}-recarga-dica`} onChange={(liga) => mudar({ recarga: liga ? RECARGA_DO_CANHAO.padrao : undefined })} />
         <p className="lb-field__hint" id={`${ids}-recarga-dica`}>

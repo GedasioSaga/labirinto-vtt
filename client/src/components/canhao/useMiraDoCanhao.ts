@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import type { MiraNaTela } from '../../lib/canhao/desenhoDoTiro'
-import { FIRMEZA_DEPOIS_DO_TIRO, firmezaDepois, FOLEGO_DO_CANHAO_S, mirar, type CanhaoResolvido, type Ponto } from '../../regras/canhao'
+import type { Segment } from '../../lib/linhaDeVisao'
+import { FIRMEZA_DEPOIS_DO_TIRO, firmezaDepois, FOLEGO_DO_CANHAO_S, mirar, paradaDaBala, type CanhaoResolvido, type Ponto } from '../../regras/canhao'
 import { leituraDaMira } from './rotulosDoCanhao'
 import { tocarNaMao } from './useSonsDoCanhao'
 
@@ -43,6 +44,8 @@ export interface PecaNaMao {
   /** A ponta do cano no desenho (`bocaNoDesenho`): a linha da mira e a bala saem dela. */
   readonly boca: Ponto
   readonly frente: number
+  /** As paredes que ESTA tela conhece (`regras/paradaDoTiro.ts`): a mira mostra a bala parando nelas. */
+  readonly paredes: readonly Segment[]
 }
 
 export interface TiroPedido extends PecaNaMao {
@@ -164,7 +167,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
         aoLargar()
         return
       }
-      const { canhao, origem, boca, frente } = naMao
+      const { canhao, origem, boca, frente, paredes } = naMao
       const agora = performance.now()
       const dt = Math.min((agora - estado.ultimo) / 1000, PASSO_MAXIMO_S)
       estado.ultimo = agora
@@ -189,7 +192,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       const m = mirar(canhao, origem, frente, estado.ponto, grid)
       const entrada = Math.min(1, (agora - pegadoEm) / 1000 / canhao.entrada)
       const noAr = agora < estado.quedaEm ? estado.alvo : null
-      miraRef.current = agora < estado.escondeMiraAte ? noAr : { canhao, origem, boca, frente, ponto: m.ponto, casas: m.casas, firmeza: estado.firmeza, recusa: quer.recusa, entrada, giro: estado.giro, parada: menosMovimento() }
+      miraRef.current = agora < estado.escondeMiraAte ? noAr : { canhao, origem, boca, frente, ponto: m.ponto, casas: m.casas, cai: paradaDaBala(canhao, origem, m.ponto, paredes, grid), firmeza: estado.firmeza, recusa: quer.recusa, entrada, giro: estado.giro, parada: menosMovimento() }
     }
     quadro = requestAnimationFrame(passo)
 
@@ -202,8 +205,10 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
         return
       }
       const { canhao, origem, boca, frente, ponto, casas, firmeza } = mira
+      const naMao = opcoesRef.current.lerPeca(peca)
+      if (naMao === null) return
       estado.alvo = mira
-      const solto = opcoesRef.current.aoAtirar({ canhao, origem, boca, frente, ponto, casas, firmeza })
+      const solto = opcoesRef.current.aoAtirar({ canhao, origem, boca, frente, paredes: naMao.paredes, ponto, casas, firmeza })
       if (solto === null) {
         // O pedido foi ao mestre: dois cliques não viram dois pedidos.
         estado.trava = agora + FOLEGO_DO_CANHAO_S * 1000
@@ -254,7 +259,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
         window.clearTimeout(relogioDaLeitura)
         relogioDaLeitura = window.setTimeout(() => {
           const lida = miraRef.current
-          if (lida !== null) setLeitura(leituraDaMira(lida.casas, lida.recusa))
+          if (lida !== null) setLeitura(leituraDaMira(lida, grid))
         }, LEITURA_DEPOIS_MS)
       } else if ((e.key === ' ' || e.key === 'Enter') && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()

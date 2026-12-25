@@ -79,8 +79,11 @@ export interface MiraNaTela {
   /** De onde a linha da mira sai no desenho (`TiroNaTela.boca`). */
   readonly boca: Ponto
   readonly frente: number
+  /** Onde ela mira. É o que vai no tiro. */
   readonly ponto: Ponto
   readonly casas: number
+  /** Onde a bala vai parar: antes da parede que esta tela conhece. Sem parede no caminho, o MESMO objeto `ponto`. */
+  readonly cai: Ponto
   readonly firmeza: number
   readonly recusa: RecusaDaMira | null
   /** 0 a 1: a volta de entrada da mira depois de pegar. */
@@ -147,7 +150,7 @@ export function desenharAlcance(c: CanvasRenderingContext2D, cam: Camera, mira: 
   c.setLineDash([8, 7])
   c.lineWidth = 2
   c.strokeStyle = mira.recusa === null ? 'rgba(236, 234, 228, 0.7)' : BRASA
-  const p = naTela(cam, mira.ponto)
+  const p = naTela(cam, mira.cai)
   const b = naTela(cam, mira.boca)
   c.beginPath()
   c.moveTo(b.x, b.y)
@@ -164,13 +167,14 @@ export function desenharAlcance(c: CanvasRenderingContext2D, cam: Camera, mira: 
  * volta do anel enquanto ele fecha (`mira.js:169`). A recusa sai numa pílula.
  */
 export function desenharMira(c: CanvasRenderingContext2D, cam: Camera, mira: MiraNaTela, grid: number, agoraS: number): void {
-  const p = naTela(cam, mira.ponto)
+  const p = naTela(cam, mira.cai)
   const k = grid * cam.escala
   const u = mira.entrada
   const parada = mira.parada === true
   const giro = parada ? 0 : -2 * Math.PI * Math.pow(1 - u, 1.4) * Math.cos(u * Math.PI * 0.58)
   const escala = parada ? 1 : 1.75 - 0.75 * suave(u)
-  const espalho = mira.canhao.forma === 'leque' ? Math.max(mira.casas * Math.tan((espalhamento(mira.canhao, mira.casas, mira.firmeza) * Math.PI) / 360), 0.5) : espalhamento(mira.canhao, mira.casas, mira.firmeza)
+  const ateCair = Math.hypot(mira.cai.x - mira.origem.x, mira.cai.y - mira.origem.y) / grid
+  const espalho = mira.canhao.forma === 'leque' ? Math.max(ateCair * Math.tan((espalhamento(mira.canhao, mira.casas, mira.firmeza) * Math.PI) / 360), 0.5) : espalhamento(mira.canhao, mira.casas, mira.firmeza)
   // O anel é o espalho (até onde a bala pode desviar), com meia área de piso: no morteiro, a 7-9 casas, fecha de ~2,6-2,9
   // casas a ~1 casa.
   // Somar a área ao espalho deixava o anel quase do mesmo tamanho aberto e fechado.

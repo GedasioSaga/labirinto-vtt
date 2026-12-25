@@ -2,7 +2,8 @@
  * A JOGADORA NO CANHÃO (item 0 da fila de 25/12/2026): ela pega o canhão do grupo, mira, atira e larga; quem confere é o
  * mestre. O 1º caso é o que ela consegue e cada recusa; o 2º, quando o canhão se solta sozinho; o 3º, o segredo: atirar
  * onde há uma ficha oculta, uma sala secreta ou uma zona oculta responde byte a byte o mesmo que atirar no vazio. O 4º, o
- * resultado: só depois da decisão do mestre, só a ela, e só com quem a tela dela mostrava na queda e ainda mostra.
+ * resultado: só depois da decisão do mestre, só a ela, e só com quem a tela dela mostrava na queda e ainda mostra. O 5º, a
+ * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede.
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -22,6 +23,8 @@ const peca = (extra: Partial<Prop> = {}): Prop => ({
   id: CANHAO, src: '', x: 5 * G, y: 5 * G, width: 3 * G, height: 1.5 * G, rotation: 0, linkedMapPath: null, mobilia: 'canhaoDeMuralha',
   canhao: { modelo: 'muralha', lado: 'grupo', quem: 'todos' }, ...extra,
 })
+/** O canhão com "Para na parede" desligada: a bala chega ao alvo atrás dela. */
+const ATRAVESSA: Partial<MapData> = { props: [peca({ canhao: { modelo: 'muralha', lado: 'grupo', quem: 'todos', paraNaParede: false } })] }
 const parede: Wall = { id: 'w-meio', x1: 13 * G, y1: 0, x2: 13 * G, y2: 10 * G, blocksLight: true, blocksMove: true, door: null }
 
 function patio(extra: Partial<MapData> = {}): MapData {
@@ -34,7 +37,7 @@ function patio(extra: Partial<MapData> = {}): MapData {
   }
 }
 
-function mesa(map: MapData) {
+function mesa(map: MapData, visionRadius = 1400) {
   let n = 0
   const relogio = { agora: 0 }
   /** O tiro como a sessão o entrega, mais quem o app conta na queda. */
@@ -46,7 +49,7 @@ function mesa(map: MapData) {
     tiroDaJogadora: (tiro) => { tiros.push({ ...tiro, atingidos: pegosPelasBalas(tiro.canhao, tiro.tiro, map) }) },
     sorte: () => 0.5,
   }
-  const s = createHostSession({ code: CODE, visionRadius: 1400, now: () => relogio.agora, randomId: () => `id-${(n += 1)}`, canhao })
+  const s = createHostSession({ code: CODE, visionRadius, now: () => relogio.agora, randomId: () => `id-${(n += 1)}`, canhao })
   const mundo = (m: MapData): HostWorld => ({ open: { sceneId: 's-patio', name: 'Patio', map: m }, background: [] })
   const tudo: HostResult[] = []
   const guarda = (r: HostResult) => { tudo.push(r); return r }
@@ -161,11 +164,11 @@ describe('a jogadora no canhão', () => {
       const r = t.guarda(t.s.handleMessage('c-bia', { type: 'canhao.atirar', propId: CANHAO, x: ALVO.x, y: ALVO.y, firmeza: 1 }, t.mundo(patio(extra))))
       return { fio: JSON.stringify([pegou, r.outbound.map((o) => o.msg)]), tiros: t.tiros, tudo: JSON.stringify(t.tudo.map((x) => x.outbound)) }
     }
-    for (const [onde, walls] of [['no escuro, atrás da parede', [parede]], ['no claro', []]] as const) {
-      const vazio = conversa({ walls: [...walls] })
+    for (const [onde, cena] of [['no escuro, atrás da parede', { walls: [parede], ...ATRAVESSA }], ['no claro', {}]] as const) {
+      const vazio = conversa(cena)
       expect(vazio.tiros[0]?.atingidos).toEqual([])
       for (const [caso, extra] of Object.entries(alvos)) {
-        const com = conversa({ walls: [...walls], ...extra })
+        const com = conversa({ ...cena, ...extra })
         // O controle: a regra pegou a ficha, e só o mestre fica sabendo.
         expect(com.tiros[0]?.atingidos, `${caso}, ${onde}`).toEqual([expect.objectContaining({ id: 'tok-segredo', dano: 160 })])
         expect(com.fio, `${caso}, ${onde}`).toBe(vazio.fio)
@@ -200,8 +203,22 @@ describe('a jogadora no canhão', () => {
     expect(aVista.diz('desfeito'), 'desfeito uma vez só').toEqual([])
     expect(decide([orc]).diz('naoVale')).toEqual([{ clientId: 'c-bia', msg: { type: 'canhao.resultado', decisao: 'naoVale', pegos: ['Orc'] } }])
     // Ninguém, o oculto, quem está atrás da parede e quem se escondeu antes da decisão: a mesma resposta, nenhuma.
-    const calados = [decide([]), decide([vilao]), decide([orc], { walls: [parede] }), decide([orc], {}, [{ ...orc, hidden: true }])]
+    const calados = [decide([]), decide([vilao]), decide([orc], { walls: [parede], ...ATRAVESSA }), decide([orc], {}, [{ ...orc, hidden: true }])]
     expect(calados.map((c) => c.pegos.length)).toEqual([0, 1, 1, 1])
     for (const c of calados) for (const decisao of ['valeu', 'naoVale', 'desfeito'] as const) expect(c.diz(decisao)).toEqual([])
+  })
+
+  it('a parede que ela não conhece: a bala para lá, e nem o tempo, nem o tremor, nem a mira contam à Bia', () => {
+    const tiroNela = (walls: Wall[]) => {
+      const map = patio({ walls, tokens: [...patio().tokens, ficha('tok-orc', 'Orc', 17, 5)] })
+      const t = mesa(map, 6 * G)
+      const fio = JSON.stringify([t.pega('c-bia'), (t.relogio.agora = 3000), t.atira('c-bia')])
+      return { fio, tiro: t.tiros[0], tela: JSON.stringify(t.tudo.map((r) => r.outbound)) }
+    }
+    const [com, sem] = [tiroNela([parede]), tiroNela([])]
+    expect(com.tela, 'o controle: ela não conhece a parede').not.toContain('w-meio')
+    expect(com.tiro?.tiro.quedas[0]?.x).toBeCloseTo(12.85 * G)
+    expect([com.tiro?.atingidos, sem.tiro?.atingidos.map((a) => a.id)]).toEqual([[], ['tok-orc']])
+    expect(com.fio).toBe(sem.fio)
   })
 })

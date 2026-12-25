@@ -1,9 +1,10 @@
-import { pisoDe } from '../lib/pisoDaEntidade'
+import { hasLineOfSight, MIN_HIT_DISTANCE, PARALLEL_EPSILON, type Segment } from '../lib/linhaDeVisao'
 import type { MapData, Prop } from '../types/map'
 import type { CanhaoDoObjeto, EfeitoDoCanhao, ModeloDoCanhao } from '../types/mapa/objetos'
 import { frenteDaPeca } from './bocaDoCanhao'
 
 export { bocaDoCanhao, bocaNoDesenho, frenteDaPeca } from './bocaDoCanhao'
+export { pegosPelasBalas } from './paradaDoTiro'
 
 /**
  * O CANHÃO QUE ATIRA (ideia 18 da imersão; protótipo aprovado em `docs/design/imersao/canhao/`, números de
@@ -14,6 +15,8 @@ export { bocaDoCanhao, bocaNoDesenho, frenteDaPeca } from './bocaDoCanhao'
  *   quem pega. Cada número é opção; ausente = o do modelo.
  * - A mira vale dentro do anel do alcance e da abertura do cano; fora dele ela para na beira e diz por quê.
  * - Onde a bala cai é sorteado no clique: quanto mais firme a mira (parada), menos espalha.
+ * - PAREDE (25/12/2026): só o arco passa por cima. Os outros param na primeira parede do caminho, e a área não a atravessa.
+ *   Quem lê as paredes do mapa é `regras/paradaDoTiro.ts`; aqui a conta é sobre os trechos.
  * - O dano NUNCA sai sozinho: a regra só PROPÕE quem foi atingido e quanto; quem aplica é o mestre, na carta.
  * - A faixa do aviso do canhão inimigo vai à jogadora só nos pedaços que caem na luz dela (`pedacosNaLuz`).
  */
@@ -95,6 +98,8 @@ export const PEGA_DE_PERTO_CASAS = 1.7
 const ESPALHO_PERTO = 0.55
 /** O sorteio da queda puxa para o centro (`regras.js:250-259`). */
 const PUXA_PARA_O_CENTRO = 0.62
+/** A bala para isto antes da parede, em casas: a queda fica do lado de quem atirou. */
+const RECUO_DA_PAREDE_CASAS = 0.15
 /** O raio de uma ficha de tamanho 1, em casas. */
 const RAIO_DA_FICHA = 0.5
 /** O raio de uma bala miúda (órgão, rajada) que pega quem está perto da queda, em casas. */
@@ -138,6 +143,10 @@ export interface CanhaoResolvido extends FichaDoModelo {
   /** O nome do item que cada tiro da jogadora gasta; `null` = desligada. */
   readonly municao: string | null
   readonly efeitos: ForcaDosEfeitos
+  /** A parede segura a bala (menos no arco) e o estrago da área. */
+  readonly paraNaParede: boolean
+  /** A porta em que a bala bate abre arrombada. Não vale no arco, que passa por cima. */
+  readonly arrombaPorta: boolean
 }
 
 export function ehPecaDeCanhao(mobilia: string | undefined): boolean {
@@ -189,7 +198,7 @@ export function resolverCanhao(c: CanhaoDoObjeto): CanhaoResolvido {
   const dano = c.dano !== undefined ? prender(Math.round(c.dano), DANO_DO_CANHAO.min, DANO_DO_CANHAO.max) : m.dano
   const recarga = c.recarga !== undefined ? prender(c.recarga, RECARGA_DO_CANHAO.min, RECARGA_DO_CANHAO.max) : 0
   const municao = c.municao?.trim() ?? ''
-  return { ...m, max, dano, tremor: c.tremor ?? m.tremor, modelo: c.modelo, lado: c.lado, quem: c.quem, recarga, municao: municao === '' ? null : municao, efeitos: forcaDosEfeitos(c.efeitos) }
+  return { ...m, max, dano, tremor: c.tremor ?? m.tremor, modelo: c.modelo, lado: c.lado, quem: c.quem, recarga, municao: municao === '' ? null : municao, efeitos: forcaDosEfeitos(c.efeitos), paraNaParede: c.paraNaParede !== false, arrombaPorta: c.arrombaPorta !== false }
 }
 
 const anguloEntre = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
@@ -291,8 +300,39 @@ export function pavioDoInimigo(c: Pick<CanhaoResolvido, 'lado' | 'forma' | 'area
   return c.forma === 'arco' ? PAVIO_MINIMO_S + Math.max(0, c.area - AREA_SEM_PAVIO_A_MAIS) * PAVIO_POR_CASA_S : PAVIO_DO_TIRO_RETO_S
 }
 
+/** A que distância de `de`, em px, a primeira parede corta o caminho até `ate`; `null` = caminho livre. */
+export function distanciaAteAParede(de: Ponto, ate: Ponto, paredes: readonly Segment[]): number | null {
+  const dx = ate.x - de.x
+  const dy = ate.y - de.y
+  const longe = Math.hypot(dx, dy)
+  if (longe < MIN_HIT_DISTANCE) return null
+  let perto = Number.POSITIVE_INFINITY
+  for (const s of paredes) {
+    // A janela que só segura o olhar de longe não segura a bala.
+    if (s.soDePerto !== undefined) continue
+    const ex = s.x2 - s.x1
+    const ey = s.y2 - s.y1
+    const denom = dx * ey - dy * ex
+    if (Math.abs(denom) < PARALLEL_EPSILON) continue
+    const t = ((s.x1 - de.x) * ey - (s.y1 - de.y) * ex) / denom
+    const u = ((s.x1 - de.x) * dy - (s.y1 - de.y) * dx) / denom
+    if (t * longe > MIN_HIT_DISTANCE && t <= 1 && u >= 0 && u <= 1) perto = Math.min(perto, t)
+  }
+  return perto <= 1 ? perto * longe : null
+}
+
+/** Onde a bala para de verdade a caminho de `ate`: o arco passa por cima; as outras, na primeira parede, se a ficha deixa. */
+export function paradaDaBala(c: Pick<CanhaoResolvido, 'forma' | 'paraNaParede'>, origem: Ponto, ate: Ponto, paredes: readonly Segment[], grid: number): Ponto {
+  const parede = c.forma === 'arco' || !c.paraNaParede ? null : distanciaAteAParede(origem, ate, paredes)
+  if (parede === null) return ate
+  const k = Math.max(0, parede - RECUO_DA_PAREDE_CASAS * grid) / Math.hypot(ate.x - origem.x, ate.y - origem.y)
+  return { x: origem.x + (ate.x - origem.x) * k, y: origem.y + (ate.y - origem.y) * k }
+}
+
 export interface TiroSolto {
   readonly quedas: Ponto[]
+  /** Onde cada bala cairia sem parede no caminho. Só o mestre sabe: nunca viaja. */
+  readonly miradas: Ponto[]
   readonly voo: number
   /** Do disparo à última bala no chão, em s. */
   readonly ultimaQueda: number
@@ -310,12 +350,16 @@ export function ultimaQuedaDoTiro(t: { readonly forma: FormaDoTiro; readonly voo
   return t.voo + atrasoDaBala(t.forma, Math.max(t.quedas.length - 1, 0))
 }
 
-/** O gatilho, igual para o mestre e para a jogadora: onde as balas caem e quanto o canhão espera. */
-export function soltarTiro(c: CanhaoResolvido, origem: Ponto, mira: Pick<MiraNoMapa, 'ponto' | 'casas'>, firmeza: number, sorte: () => number, grid: number): TiroSolto {
-  const quedas = quedasDoTiro(c, origem, { ...mira, recusa: null }, firmeza, sorte, grid)
+/**
+ * O gatilho, igual para o mestre e para a jogadora: onde as balas caem e quanto o canhão espera. O tempo é o da mira, com ou
+ * sem parede no caminho: a bala que chegasse antes contaria à jogadora da parede que ela não conhece.
+ */
+export function soltarTiro(c: CanhaoResolvido, origem: Ponto, mira: Pick<MiraNoMapa, 'ponto' | 'casas'>, firmeza: number, sorte: () => number, grid: number, paredes: readonly Segment[] = []): TiroSolto {
+  const miradas = quedasDoTiro(c, origem, { ...mira, recusa: null }, firmeza, sorte, grid)
+  const quedas = miradas.map((ate) => paradaDaBala(c, origem, ate, paredes, grid))
   const voo = tempoDeVoo(c, mira.casas) + pavioDoInimigo(c)
   const ultimaQueda = ultimaQuedaDoTiro({ forma: c.forma, voo, quedas })
-  return { quedas, voo, ultimaQueda, espera: esperaDoCanhao(c, ultimaQueda) }
+  return { quedas, miradas, voo, ultimaQueda, espera: esperaDoCanhao(c, ultimaQueda) }
 }
 
 export interface FichaNoChao {
@@ -332,34 +376,30 @@ export interface Atingido {
   readonly balas: number
 }
 
-const pertoDoSegmento = (p: Ponto, a: Ponto, b: Ponto): number => {
+/** O ponto do segmento `a → b` mais perto de `p`. */
+const maisPertoNoSegmento = (p: Ponto, a: Ponto, b: Ponto): Ponto => {
   const vx = b.x - a.x
   const vy = b.y - a.y
   const l2 = vx * vx + vy * vy
   const t = l2 === 0 ? 0 : prender(((p.x - a.x) * vx + (p.y - a.y) * vy) / l2, 0, 1)
-  return Math.hypot(p.x - (a.x + vx * t), p.y - (a.y + vy * t))
+  return { x: a.x + vx * t, y: a.y + vy * t }
 }
 
-/** Quem cada bala pega e o dano proposto. O jato queima tudo no caminho do jorro; as outras, quem está na área da queda. */
-export function atingidos(c: CanhaoResolvido, origem: Ponto, quedas: readonly Ponto[], fichas: readonly FichaNoChao[], grid: number): Atingido[] {
+/**
+ * Quem cada bala pega e o dano proposto. O jato queima tudo no caminho do jorro; as outras, quem está na área da queda. Com
+ * "Para na parede", quem está atrás de uma parede não leva o estrago, nem do tiro em arco.
+ */
+export function atingidos(c: CanhaoResolvido, origem: Ponto, quedas: readonly Ponto[], fichas: readonly FichaNoChao[], grid: number, paredes: readonly Segment[] = []): Atingido[] {
   const raioDaBala = Math.max(c.area, RAIO_DA_BALA_MIUDA)
   const conta = new Map<string, number>()
   for (const q of quedas) {
     for (const f of fichas) {
       const raio = (raioDaBala + RAIO_DA_FICHA * (f.size ?? 1)) * grid
-      const d = c.forma === 'jato' ? pertoDoSegmento(f, origem, q) : Math.hypot(f.x - q.x, f.y - q.y)
-      if (d <= raio) conta.set(f.id, (conta.get(f.id) ?? 0) + 1)
+      const de = c.forma === 'jato' ? maisPertoNoSegmento(f, origem, q) : q
+      if (Math.hypot(f.x - de.x, f.y - de.y) <= raio && (!c.paraNaParede || hasLineOfSight(de, f, paredes, 'luz'))) conta.set(f.id, (conta.get(f.id) ?? 0) + 1)
     }
   }
   return [...conta].map(([id, balas]) => ({ id, balas, dano: balas * c.dano }))
-}
-
-/** Quem as balas pegam no mapa de agora: só as fichas do piso da peça que atirou. */
-export function pegosPelasBalas(c: CanhaoResolvido, tiro: { readonly peca: string; readonly origem: Ponto; readonly quedas: readonly Ponto[] }, map: MapData): Atingido[] {
-  const peca = map.props.find((p) => p.id === tiro.peca)
-  if (peca === undefined) return []
-  const piso = pisoDe(peca)
-  return atingidos(c, tiro.origem, tiro.quedas, map.tokens.filter((t) => pisoDe(t) === piso), map.grid)
 }
 
 /** O tremor que uma queda dá a quem está a `casas` dela: px e duração. Fora do alcance do nível, nada. */
@@ -449,6 +489,8 @@ export function lerCanhaoDoArquivo(prop: Prop): Prop {
   if (typeof lido.municao === 'string' && lido.municao.trim() !== '') canhao.municao = lido.municao.trim().slice(0, MUNICAO_DO_CANHAO.letras)
   const efeitos = lerEfeitos(lido.efeitos)
   if (efeitos !== undefined) canhao.efeitos = efeitos
+  if (lido.paraNaParede === false) canhao.paraNaParede = false
+  if (lido.arrombaPorta === false) canhao.arrombaPorta = false
   if (lido.desligado === true) canhao.desligado = true
   return { ...sem, canhao }
 }

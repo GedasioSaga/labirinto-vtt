@@ -7,6 +7,7 @@ import { carriedItemsOf } from '../../lib/items'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, efeitosMudados, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, lugarNoCanhao, marcaDoCanhao, mirar, podePegar, resolverCanhao, saiuDoCanhao, soltarTiro, ultimaQuedaDoTiro, type Ponto, type RecusaDaMira } from '../../regras/canhao'
 import { estaCongelada } from '../../regras/congelado'
+import { paredesDoTiro } from '../../regras/paradaDoTiro'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { MapData, Prop, Token } from '../../types/map'
 import { tiroParaJogadora, type AcoesDoCanhao, type DecisaoDoTiro, type TiroDoMestre } from '../canhaoNoHost'
@@ -151,8 +152,8 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const municao = c.municao === null ? undefined : { nome: c.municao, tem: quantasBalas(carriedItemsOf(ficha), c.municao) }
     const esperaS = Math.max(0, prontoEm(peca) - ctx.now()) / 1000
     return {
-      msg: { type: 'canhao.naMao', peca: peca.id, modelo: c.modelo, alcance: c.max, esperaS, ...(municao === undefined ? {} : { municao }), ...efeitosMudados(c.efeitos, ['som']) },
-      sabe: JSON.stringify([c.modelo, c.max, c.recarga, municao, c.efeitos.som]),
+      msg: { type: 'canhao.naMao', peca: peca.id, modelo: c.modelo, alcance: c.max, esperaS, ...(municao === undefined ? {} : { municao }), ...efeitosMudados(c.efeitos, ['som']), ...(c.paraNaParede ? {} : { atravessa: true }) },
+      sabe: JSON.stringify([c.modelo, c.max, c.recarga, municao, c.efeitos.som, c.paraNaParede]),
     }
   }
 
@@ -232,11 +233,11 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const naVez = ctx.tiroNaVez(scene, ficha.id, true)
     if ('recusa' in naVez) return recusar(naVez.recusa)
     const firme = Math.min(1, mao.firmando.de + (agora - mao.firmando.desde) / 1000 / canhao.fecha)
-    const solto = soltarTiro(canhao, origem, mira, Math.min(Math.max(msg.firmeza, 0), firme), acoes.sorte ?? Math.random, map.grid)
+    const solto = soltarTiro(canhao, origem, mira, Math.min(Math.max(msg.firmeza, 0), firme), acoes.sorte ?? Math.random, map.grid, paredesDoTiro(map, peca))
     mao.firmando = { desde: agora, de: FIRMEZA_DEPOIS_DO_TIRO }
     const tiro: TiroDoMestre = {
       id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
-      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', efeitos: canhao.efeitos, origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas,
+      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', efeitos: canhao.efeitos, origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas, miradas: solto.miradas,
     }
     acoes.tiroDaJogadora({
       tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos),

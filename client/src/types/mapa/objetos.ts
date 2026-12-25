@@ -191,6 +191,10 @@ export interface CanhaoDoObjeto {
   municao?: string
   /** A FORÇA de cada efeito do tiro (25/12/2026), de 0 (desligado) a 1. Ausente = 1. */
   efeitos?: Partial<Record<EfeitoDoCanhao, number>>
+  /** "Para na parede" desligada (25/12/2026): a bala e o estrago atravessam. Ausente = ligada. */
+  paraNaParede?: false
+  /** "Arromba porta" desligada (25/12/2026): a porta segura a bala e continua fechada. Ausente = ligada. */
+  arrombaPorta?: false
   /** Desligado pelo mestre sem perder os valores. Ausente = ligado. */
   desligado?: true
 }

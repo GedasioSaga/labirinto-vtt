@@ -1,20 +1,23 @@
 import { devolverBala } from '../lib/canhao/municaoNaMochila'
 import { carriedItemsOf } from '../lib/items'
 import type { AcaoDoTiro, BalaGasta, DecisaoDoTiro, TiroDoMestre } from '../net/canhaoNoHost'
+import { setWallDoor } from '../lib/mapFactory'
 import { pegosPelasBalas, type CanhaoResolvido } from '../regras/canhao'
+import { portasArrombadas } from '../regras/paradaDoTiro'
 import { applyItemsInScene, useAdventureStore } from '../stores/adventureStore'
-import { useCanhaoStore, type CartaDoTiro } from '../stores/canhaoStore'
+import { useCanhaoStore, type CartaDoTiro, type PortaArrombada } from '../stores/canhaoStore'
 import { devolverVidaDoTiro, linhasDaCarta, tirarVidaDoTiro } from '../stores/danoDoCanhao'
 import { useMapStore } from '../stores/mapStore'
 import { devolverAAcao } from './canhaoNaBatalha'
-import type { MapData } from '../types/map'
+import type { DoorState, MapData } from '../types/map'
 
 /**
  * A CARTA DO TIRO, a mesma para o tiro do mestre e o da jogadora: abre quando a última bala cai, com quem está no lugar
- * NAQUELA hora (quem correu durante o voo se salva), só no piso do canhão. O dano só sai no "Aplicar".
+ * NAQUELA hora (quem correu durante o voo se salva), só no piso do canhão. O dano só sai no "Aplicar". A porta fechada em
+ * que a bala bate abre arrombada na queda, antes da conta de quem levou: quem está logo atrás dela também leva.
  */
 export interface TiroComCarta {
-  readonly tiro: Pick<TiroDoMestre, 'id' | 'peca' | 'mapId' | 'origem' | 'quedas'>
+  readonly tiro: Pick<TiroDoMestre, 'id' | 'peca' | 'mapId' | 'origem' | 'quedas' | 'miradas'>
   readonly canhao: CanhaoResolvido
   readonly titulo: string
   /** Do disparo à última bala no chão, em s. */
@@ -25,12 +28,45 @@ export interface TiroComCarta {
   readonly bala?: BalaGasta
 }
 
-/** O mapa do tiro como está agora: o aberto, ou o de uma cena de fundo (o grupo dividido). */
+/** A cena de fundo com este mapa (o grupo dividido). */
+function cenaDeFundo(mapId: string): { readonly sceneId: string; readonly map: MapData } | null {
+  for (const [sceneId, slot] of Object.entries(useAdventureStore.getState().cache)) if (slot.status === 'ok' && slot.map.id === mapId) return { sceneId, map: slot.map }
+  return null
+}
+
+/** O mapa do tiro como está agora: o aberto, ou o de uma cena de fundo. */
 function mapaDoTiro(mapId: string): MapData | null {
   const { map } = useMapStore.getState()
-  if (map.id === mapId) return map
-  for (const slot of Object.values(useAdventureStore.getState().cache)) if (slot.status === 'ok' && slot.map.id === mapId) return slot.map
-  return null
+  return map.id === mapId ? map : (cenaDeFundo(mapId)?.map ?? null)
+}
+
+/** A animação de porta que a deixa quebrada (`animacoes/porta/arrombada.ts`). Sem o pacote dela, a porta só abre. */
+const ANIMACAO_ARROMBADA = 'arrombada'
+
+function trocarPorta(mapId: string, wallId: string, porta: DoorState): void {
+  if (useMapStore.getState().map.id === mapId) {
+    useMapStore.getState().setWallDoor(wallId, porta)
+    return
+  }
+  const cena = cenaDeFundo(mapId)
+  if (cena !== null) useAdventureStore.getState().updateBackgroundScene(cena.sceneId, (map) => setWallDoor(map, wallId, porta))
+}
+
+function arrombar(ids: readonly string[], map: MapData): PortaArrombada[] {
+  return map.walls.flatMap((w) => {
+    if (w.door === null || !ids.includes(w.id)) return []
+    trocarPorta(map.id, w.id, { ...w.door, open: true, locked: false, animacao: ANIMACAO_ARROMBADA })
+    return [{ wallId: w.id, antes: w.door }]
+  })
+}
+
+/** A porta volta a ser a de antes do tiro. A que o mestre fechou, trocou ou apagou depois fica como ele a deixou. */
+function devolverPortas({ mapId, portas }: CartaDoTiro): void {
+  if (mapId === undefined || portas === undefined) return
+  for (const { wallId, antes } of portas) {
+    const agora = mapaDoTiro(mapId)?.walls.find((w) => w.id === wallId)?.door
+    if (agora?.open === true && agora.animacao === ANIMACAO_ARROMBADA) trocarPorta(mapId, wallId, antes)
+  }
 }
 
 /** A bala volta à mochila da ficha, na cena onde ela atirou. A ficha que saiu de lá fica sem: o mestre a dá à mão. */
@@ -42,8 +78,10 @@ function devolverABala({ mapId, sceneId, tokenId, vaga }: BalaGasta): void {
 
 export function abrirCartaNaQueda({ tiro, canhao, titulo, ultimaQueda, caiu, acao, bala }: TiroComCarta): void {
   window.setTimeout(() => {
-    const map = mapaDoTiro(tiro.mapId)
-    if (map === null) return
+    const antes = mapaDoTiro(tiro.mapId)
+    if (antes === null) return
+    const portas = arrombar(portasArrombadas(canhao, tiro, antes), antes)
+    const map = mapaDoTiro(tiro.mapId) ?? antes
     const pegos = pegosPelasBalas(canhao, tiro, map)
     caiu?.(pegos.map((a) => a.id))
     useCanhaoStore.getState().abrirCarta({
@@ -51,6 +89,7 @@ export function abrirCartaNaQueda({ tiro, canhao, titulo, ultimaQueda, caiu, aca
       ...(map.id === useMapStore.getState().map.id ? {} : { onde: map.name }),
       ...(acao === undefined ? {} : { acao }),
       ...(bala === undefined ? {} : { bala }),
+      ...(portas.length === 0 ? {} : { portas, mapId: tiro.mapId }),
     })
   }, ultimaQueda * 1000)
 }
@@ -73,11 +112,13 @@ export function decisoesDaCarta(aoDecidir: (tiroId: string, decisao: DecisaoDoTi
       contar(carta, 'valeu')
     },
     naoVale: (carta) => {
+      devolverPortas(carta)
       useCanhaoStore.getState().marcarCarta(carta.id, 'nao-vale')
       contar(carta, 'naoVale')
     },
     desfazer: (carta) => {
       devolverVidaDoTiro(carta.tirada)
+      devolverPortas(carta)
       if (carta.acao !== undefined) devolverAAcao(carta.acao)
       if (carta.bala !== undefined) devolverABala(carta.bala)
       useCanhaoStore.getState().fecharCarta(carta.id)

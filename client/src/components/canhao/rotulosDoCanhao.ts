@@ -1,5 +1,5 @@
 import type { PorqueLargou, RecusaDoCanhao, ResultadoDoTiro } from '../../tipos/rede'
-import type { RecusaDaMira } from '../../regras/canhao'
+import type { MiraNaTela } from '../../lib/canhao/desenhoDoTiro'
 import type { EfeitoDoCanhao } from '../../types/mapa/objetos'
 
 /**
@@ -45,6 +45,11 @@ export const DICA_DA_MUNICAO = 'Cada tiro da jogadora tira um item com este nome
 export const ITEM_DA_MUNICAO = 'Item que ele gasta'
 export const SEM_NOME_DA_MUNICAO = 'Escreva o nome do item. Sem nome, o tiro não gasta nada.'
 /** Os efeitos do tiro: o liga e desliga e a força de cada um. */
+export const PARA_NA_PAREDE = 'Para na parede'
+export const DICA_DA_PAREDE = 'A bala cai antes da primeira parede ou porta fechada, e o estrago não passa dela. Janela, grade e porta aberta deixam passar.'
+export const DICA_DA_PAREDE_NO_ARCO = 'A bala passa por cima da parede e cai do outro lado. O estrago não passa da parede.'
+export const ARROMBA_PORTA = 'Arromba porta'
+export const DICA_DA_PORTA = 'A porta fechada em que a bala bate abre quebrada. A secreta continua parede até você revelar.'
 export const EFEITOS = 'Efeitos do tiro'
 export const EFEITO: Readonly<Record<EfeitoDoCanhao, { readonly nome: string; readonly forca: string }>> = {
   som: { nome: 'Som', forca: 'Volume do som' },
@@ -56,8 +61,9 @@ export const porcento = (forca: number) => `${Math.round(forca * 100)}%`
 export const segundos = (s: number) => `${s} s`
 
 /** O que o leitor de tela diz da mira movida pelas setas. */
-export function leituraDaMira(distancia: number, recusa: RecusaDaMira | null): string {
-  return recusa === null ? `Mira a ${casas(distancia)}` : `${recusa}. A mira parou a ${casas(distancia)}`
+export function leituraDaMira({ casas: distancia, recusa, origem, ponto, cai }: Pick<MiraNaTela, 'casas' | 'recusa' | 'origem' | 'ponto' | 'cai'>, grid: number): string {
+  const mira = recusa === null ? `Mira a ${casas(distancia)}` : `${recusa}. A mira parou a ${casas(distancia)}`
+  return cai === ponto ? mira : `${mira}. A parede segura a bala a ${casas(Math.hypot(cai.x - origem.x, cai.y - origem.y) / grid)}`
 }
 
 /** Com quem está o canhão, na ficha do mestre. */
@@ -113,6 +119,7 @@ export const APLICAR = 'Aplicar'
 export const NAO_VALE = 'Não vale'
 export const DESFAZER_O_TIRO = 'Desfazer o tiro'
 export const NAO_PEGOU_NINGUEM = 'Não pegou ninguém.'
+export const arrombou = (portas: number) => (portas === 1 ? 'Arrombou a porta.' : `Arrombou ${portas} portas.`)
 export const SEM_VIDA = 'sem ficha com vida'
 /** O tiro foi numa cena que o mestre não está olhando. */
 export const tiroNaCena = (cena: string) => `Na cena ${cena}`

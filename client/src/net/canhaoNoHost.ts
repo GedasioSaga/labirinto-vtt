@@ -8,6 +8,8 @@
  * - O AVISO é só do canhão inimigo: o círculo de cada queda na luz dela e, no tiro reto, os pedaços do caminho que caem
  *   na luz (`pedacosNaLuz`). Nada disso à vista = nenhum aviso: a tela não diz que há um tiro vindo no escuro.
  * - A queda fora da luz não viaja. O tremor viaja sem ponto: força e duração pela distância da ficha DELA.
+ * - A PAREDE QUE ELA NÃO CONHECE: quem não vê a bala cair sente o tremor de onde ela cairia sem parede. Pela queda de
+ *   verdade, a força do tremor contaria a que distância está a parede.
  * - Nada à vista e nada que treme: nenhuma mensagem.
  */
 import { efeitosMudados, forcaDosEfeitos, pedacosNaLuz, tremorDaQueda, type CanhaoResolvido, type ForcaDosEfeitos, type FormaDoTiro, type Ponto } from '../regras/canhao'
@@ -35,6 +37,8 @@ export interface TiroDoMestre {
   /** A ponta do cano no desenho, quando a peça está em 3/4 (`regras/bocaDoCanhao.ts`). Só vai a quem vê o canhão. */
   readonly boca?: Ponto
   readonly quedas: readonly Ponto[]
+  /** Onde cada bala cairia sem parede no caminho (`TiroSolto.miradas`). Nunca viaja. Ausente = as `quedas`. */
+  readonly miradas?: readonly Ponto[]
 }
 
 /** Quem está em cada canhão agora. Só para o mestre. */
@@ -97,7 +101,8 @@ export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolea
   // Com a boca na luz, o 1º pedaço de cada caminho começa nela: sem o canhão no mapa dela, ele o entregaria.
   const daBoca = bocaNaLuz && !temOCanhao ? 1 : 0
   const faixa = !avisa || tiro.forma === 'arco' ? [] : tiro.quedas.flatMap((q) => pedacosNaLuz(tiro.origem, q, naLuz).slice(daBoca))
-  const casas = Math.min(...fichasDela.flatMap((f) => tiro.quedas.map((q) => Math.hypot(f.x - q.x, f.y - q.y) / grid)))
+  const sentidas = tiro.quedas.map((q, i) => (naLuz(q) ? q : (tiro.miradas?.[i] ?? q)))
+  const casas = Math.min(...fichasDela.flatMap((f) => sentidas.map((q) => Math.hypot(f.x - q.x, f.y - q.y) / grid)))
   const tremor = Number.isFinite(casas) ? tremorDaQueda(tiro.tremor, casas) : { px: 0, s: 0 }
   const veOCanhao = bocaNaLuz && temOCanhao
   if (quedas.length === 0 && faixa.length === 0 && !veOCanhao && tremor.px === 0) return null

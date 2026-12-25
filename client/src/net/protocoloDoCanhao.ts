@@ -85,6 +85,8 @@ export interface CanhaoNaMaoNoFio {
   readonly municao?: MunicaoNaMao
   /** A força do som do canhão na mão dela. Ausente = 1. */
   readonly som?: number
+  /** O mestre desligou o "Para na parede": a mira dela passa reto. Ausente = a mira para na parede que ela conhece. */
+  readonly atravessa?: true
 }
 
 export interface MunicaoNaMao {
@@ -133,7 +135,7 @@ export function parseCanhaoHostMessage(data: unknown): CanhaoHostMessage | null 
     if (!ehModelo(data.modelo) || !ehNumeroFinito(data.alcance) || data.alcance <= 0) return null
     const som = lerEfeitos({ som: data.som })?.som
     const esperaS = ehNumeroFinito(data.esperaS) && data.esperaS >= 0 ? { esperaS: data.esperaS } : {}
-    return { type: 'canhao.naMao', peca, modelo: data.modelo, alcance: data.alcance, ...esperaS, ...lerMunicao(data.municao), ...(som === undefined ? {} : { som }) }
+    return { type: 'canhao.naMao', peca, modelo: data.modelo, alcance: data.alcance, ...esperaS, ...lerMunicao(data.municao), ...(som === undefined ? {} : { som }), ...(data.atravessa === true ? { atravessa: true } : {}) }
   }
   if (data.type === 'canhao.foi') {
     return ehNumeroFinito(data.esperaS) && data.esperaS >= 0 && ehNumeroFinito(data.ultimaQuedaS) && data.ultimaQuedaS >= 0

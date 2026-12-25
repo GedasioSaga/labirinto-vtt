@@ -1,6 +1,7 @@
 /**
  * A CARTA DO TIRO DO CANHÃO (25/12/2026): "Tiro de Bia: vale?" tira a vida da FICHA (a que as telas mostram), só de quem
- * está no lugar quando a bala cai e no piso do canhão, e o "Desfazer o tiro" devolve só o que saiu.
+ * está no lugar quando a bala cai e no piso do canhão, e o "Desfazer o tiro" devolve só o que saiu. A porta fechada em que a
+ * bala bate abre arrombada na queda e volta no "Desfazer"; a secreta é parede.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
@@ -10,7 +11,8 @@ import { resolverCanhao } from '../regras/canhao'
 import { personagensAtivos, useAdventureStore } from '../stores/adventureStore'
 import { useCanhaoStore, type CartaDoTiro } from '../stores/canhaoStore'
 import { useMapStore } from '../stores/mapStore'
-import type { Token } from '../types/map'
+import type { CanhaoDoObjeto } from '../types/mapa/objetos'
+import type { DoorState, Token } from '../types/map'
 import { abrirCartaNaQueda, decisoesDaCarta } from './cartasDoCanhao'
 
 const G = 50
@@ -67,6 +69,38 @@ describe('a carta do tiro do canhão', () => {
     expect(useMapStore.getState().map?.tokens.find((t) => t.id === 'tok-correu')?.mochila, 'a bala gasta volta, uma só').toEqual([{ id: 'v-bala', nome: 'Bala de canhão', quantidade: 1 }])
     expect(decidiu).toEqual(['t1 valeu', 't1 desfeito'])
     expect(carta()).toBeUndefined()
+  })
+
+  it('a porta fechada em que a bala bate abre arrombada e quem está logo atrás leva; Desfazer a tranca de novo; a secreta e a chave desligada, não', () => {
+    const portaDe = (door: DoorState) => {
+      const { map, loadMap } = useMapStore.getState()
+      loadMap({ ...map, walls: [{ id: 'w-porta', x1: 8 * G, y1: 4 * G, x2: 8 * G, y2: 6 * G, blocksLight: true, blocksMove: true, door }], tokens: [ficha('orc', 8.6 * G)] })
+    }
+    const porta = () => useMapStore.getState().map.walls[0]?.door
+    const { desfazer, naoVale } = decisoesDaCarta(() => undefined)
+    const atirar = (id: string, extra: Partial<CanhaoDoObjeto> = {}) => {
+      const canhao = resolverCanhao({ modelo: 'muralha', lado: 'grupo', quem: 'todos', ...extra })
+      abrirCartaNaQueda({ tiro: { id, peca: 'p-canhao', mapId: 'm-canhao', origem: { x: 2 * G, y: 5 * G }, quedas: [{ x: 7.85 * G, y: 5 * G }], miradas: [QUEDA] }, canhao, titulo: 'Seu tiro', ultimaQueda: 1 })
+      vi.advanceTimersByTime(1100)
+      const carta = useCanhaoStore.getState().cartas[0]
+      if (carta === undefined) throw new Error('a carta não abriu')
+      return carta
+    }
+    const trancada: DoorState = { open: false, locked: true, kind: 'normal' }
+    portaDe(trancada)
+    const carta = atirar('t1')
+    expect(porta()).toMatchObject({ open: true, locked: false, animacao: 'arrombada' })
+    expect(carta).toMatchObject({ atingidos: [{ nome: 'orc' }], portas: [{ wallId: 'w-porta', antes: trancada }] })
+    desfazer(carta)
+    expect(porta()).toEqual(trancada)
+    naoVale(atirar('t2'))
+    expect(porta(), 'o tiro que não vale não arromba').toEqual(trancada)
+
+    expect(atirar('t3', { arrombaPorta: false })).toMatchObject({ atingidos: [] })
+    expect(porta()).toEqual(trancada)
+    portaDe({ ...trancada, secret: true })
+    expect(atirar('t4')).toMatchObject({ atingidos: [] })
+    expect(porta()).toEqual({ ...trancada, secret: true })
   })
 
   it('a carta sem nada a decidir (ninguém, ou só ficha sem vida) sai quando o mestre pega o canhão ou no tiro seguinte; a que espera o "Aplicar" fica', () => {

@@ -1,4 +1,5 @@
 import type { MapData } from '../../types/map'
+import { temRumoLivre } from '../../regras/paradaDoTiro'
 import { atingidos, canhaoLigado, DANO_DO_CANHAO, mirar, resolverCanhao, soltarTiro, type CanhaoResolvido } from '../../regras/canhao'
 import type { PedidoDeAcao } from '../batalha/combate'
 
@@ -6,6 +7,7 @@ import type { PedidoDeAcao } from '../batalha/combate'
  * O CANHÃO NA LUTA DE TESTE (25/12/2026): o canhão ligado na cena aberta entra no "Comparar e balancear". O do grupo é dos
  * Aliados e o inimigo é dos Inimigos; de cada lado, o que mais tira. Um canhão, uma pessoa: um tiro por rodada em cada lado,
  * na vez de quem ganha mais atirando do que golpeando, e o tiro gasta a Simples (`BatalhaState.tiroDeCanhao`), como na mesa.
+ * O canhão com parede na frente em todo rumo que ele alcança não entra (`temRumoLivre`).
  */
 export interface CanhoesDaLuta {
   /** O dano de um tiro dos Aliados. Ausente = sem canhão deste lado. */
@@ -26,8 +28,8 @@ export function danoDeUmTiro(canhao: CanhaoResolvido, grid = 50): number {
   return atingidos(canhao, origem, quedas, [alvo], grid)[0]?.dano ?? 0
 }
 
-export function canhoesDaCena(map: Pick<MapData, 'props'>): CanhoesDaLuta {
-  const maior = (lado: 'grupo' | 'inimigo'): number => Math.max(0, ...map.props.flatMap((p) => (canhaoLigado(p) && p.canhao.lado === lado ? [danoDeUmTiro(resolverCanhao(p.canhao))] : [])))
+export function canhoesDaCena(map: MapData): CanhoesDaLuta {
+  const maior = (lado: 'grupo' | 'inimigo'): number => Math.max(0, ...map.props.flatMap((p) => (canhaoLigado(p) && p.canhao.lado === lado && temRumoLivre(map, p) ? [danoDeUmTiro(resolverCanhao(p.canhao))] : [])))
   const a = maior('grupo')
   const b = maior('inimigo')
   return { ...(a > 0 ? { a } : {}), ...(b > 0 ? { b } : {}) }
