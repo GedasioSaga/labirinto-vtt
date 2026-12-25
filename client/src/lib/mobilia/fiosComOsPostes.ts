@@ -61,9 +61,20 @@ function girosPeloFio(cantos: readonly PontoDoMuro[], props: readonly Prop[], pi
   return giros
 }
 
+/** Quantos graus separam dois giros, de 0 a 180. */
+function grausEntre(a: number, b: number): number {
+  const volta = Math.abs(a - b) % 360
+  return Math.min(volta, 360 - volta)
+}
+
+/** A travessa cruza o fio igual dos dois lados: fica o lado mais perto do giro que o poste já tinha, senão a base pulava. */
+function ladoMaisPerto(novo: number, tinha: number): number {
+  return grausEntre(novo, tinha) <= 90 ? novo : (novo + 180) % 360
+}
+
 /**
  * Os postes dos fios que andaram, com o giro novo. Quem o mestre girou à mão fica: só vira o poste que estava com o giro que
- * o próprio fio lhe deu (1 grau de folga, do arredondamento) e que não foi girado neste mesmo passo.
+ * o próprio fio lhe deu, de um lado ou do outro (1 grau de folga, do arredondamento), e que não foi girado neste mesmo passo.
  */
 function comOsPostesVirados(antes: readonly Prop[], depois: MapData, passos: readonly PassoDaTravessa[]): MapData {
   const agora = new Map(depois.props.map((prop) => [prop.id, prop]))
@@ -81,8 +92,8 @@ function comOsPostesVirados(antes: readonly Prop[], depois: MapData, passos: rea
       const giro = poste.rotation ?? 0
       const deu = deAntes.get(poste.id)
       const novo = deAgora.get(poste.id)
-      if (deu === undefined || novo === undefined || giros.has(poste.id) || Math.abs(deu - giro) > 1 || (agora.get(poste.id)?.rotation ?? 0) !== giro) continue
-      giros.set(poste.id, novo)
+      if (deu === undefined || novo === undefined || giros.has(poste.id) || grausEntre(ladoMaisPerto(deu, giro), giro) > 1 || (agora.get(poste.id)?.rotation ?? 0) !== giro) continue
+      giros.set(poste.id, ladoMaisPerto(novo, giro))
     }
   }
   return giros.size === 0 ? depois : { ...depois, props: comGiros(depois.props, giros) }

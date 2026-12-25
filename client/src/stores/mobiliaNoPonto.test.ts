@@ -289,13 +289,18 @@ describe('Fio esticado e os postes', () => {
 
     loja().setSelection([{ kind: 'prop', id: 'b' }])
     loja().moveSelectionBy(0, 300)
-    // O fio desce até o B e volta à reta no C; o D foi girado à mão e o E está travado.
-    expect(giros()).toEqual([315, 90, 68, 30, 90])
+    // O fio desce até o B e volta à reta no C; o D foi girado à mão e o E está travado. O A vira para o lado mais perto
+    // do que já tinha (135, não 315): do outro lado a base dele pulava.
+    expect(giros()).toEqual([135, 90, 68, 30, 90])
     const fio = loja().map.props.find((p) => p.id === 'fio')
     const pontas = (fio?.tracado ?? []).map((q) => [(fio?.x ?? 0) + (q.x - 0.5) * (fio?.width ?? 0), (fio?.y ?? 0) + (q.y - 0.5) * (fio?.height ?? 0)])
     const travessas = loja().map.props.filter((p) => p.mobilia === 'posteDeFio').map((p) => travessaDoPoste(p))
     expect(pontas).toEqual(travessas.map(({ x, y }) => perto(x, y)))
 
+    // Do lado de lá, o C que estava em 68 vai a 107, não a 287; e quem ficou de ponta-cabeça (o A) continua a seguir o fio.
+    loja().moveSelectionBy(0, -500)
+    expect(giros()).toEqual([56, 90, 107, 30, 90])
+    loja().undo()
     loja().undo()
     expect(giros()).toEqual([90, 90, 90, 30, 90])
   })
