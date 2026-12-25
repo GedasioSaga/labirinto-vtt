@@ -476,8 +476,8 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
   const balanca = balancaDoPuzzle(puzzle)
   const barco = barcoDoPuzzle(puzzle)
   // O medalhão, o painel de lampiões, os pontos da cooperação, a mesa de luz e o tabuleiro não usam o visual, a troca de peso, o castigo nem a biblioteca de peças.
-  // O castigo a cada N giros ou puxadas, ou a cada queda da bolinha (29/11): aí o "Se errar" aparece.
-  const castigaAoMexer = (giratorias?.castigoACada ?? 0) > 0 || (interruptores?.castigoACada ?? 0) > 0 || (bolinha?.castigoNaQueda === true && bolinha.buracos)
+  // O castigo a cada N movimentos (giros, puxadas, empurrões, lances), ou a cada queda da bolinha (29/11): aí o "Se errar" aparece.
+  const castigaAoMexer = [giratorias, interruptores, estatuas, xadrez].some((jogo) => (jogo?.castigoACada ?? 0) > 0) || (bolinha?.castigoNaQueda === true && bolinha.buracos)
   const semPecas = giratorias !== null || interruptores !== null || cooperacao !== null || mistura !== null || camadas !== null || deslizantes !== null || sombra !== null || bolinha !== null || espelhos !== null || fios !== null || caixaDeMusica !== null || estatuas !== null || xadrez !== null || olhares !== null || balanca !== null || barco !== null
   const solucaoDaCaixa = bolinha === null ? null : solucaoDaBolinha(labirintoDaBolinha(bolinha), bolinha.aoCair)
   const minimoDoComeco = deslizantes === null ? null : minimoDeLances(comecoDasDeslizantes(deslizantes), deslizantes)
