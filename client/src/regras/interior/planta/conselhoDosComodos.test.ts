@@ -124,6 +124,8 @@ describe('o conselho dos cômodos', () => {
     expect(porQueNaoServe('familia', 'medieval', 'pobre', 465)).toBeNull()
     expect(porQueNaoServe('senhor', 'medieval', 'medio', 200)).toEqual({ motivo: 'riqueza', so: ['rico'] })
     expect(porQueNaoServe('apartamento', 'medieval', 'medio', 100)).toEqual({ motivo: 'epoca', so: 'moderno' })
+    // Trocar só a época deixava o botão parado de novo, agora pela riqueza: as duas saem na mesma frase.
+    expect(porQueNaoServe('mercador', 'moderno', 'pobre', 200)).toEqual({ motivo: 'epocaERiqueza', so: 'medieval', riquezas: ['medio', 'rico'] })
     expect(porQueNaoServe('umComodo', 'medieval', 'pobre', 200)).toEqual({ motivo: 'grande', ate: 80 })
     expect(porQueNaoServe('apartamento', 'moderno', 'pobre', 465)).toEqual({ motivo: 'grande', ate: 100 })
     expect(porQueNaoServe('apartamento', 'moderno', 'medio', 108)).toBeNull()

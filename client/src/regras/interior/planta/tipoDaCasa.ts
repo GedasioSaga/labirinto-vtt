@@ -21,13 +21,18 @@ export function tiposQueServem(epoca: Epoca, padrao: PadraoDaZona, casas: number
 const CASAS_DO_APARTAMENTO: Readonly<Record<PadraoDaZona, number>> = { pobre: 100, medio: 110, rico: 156 }
 
 /** Por que o tipo não serve aqui; `ate` = a maior casa, em casas da grade, em que ele cabe. */
-export type TipoParado = { readonly motivo: 'epoca'; readonly so: Epoca } | { readonly motivo: 'riqueza'; readonly so: readonly PadraoDaZona[] } | { readonly motivo: 'grande'; readonly ate: number }
+export type TipoParado =
+  | { readonly motivo: 'epoca'; readonly so: Epoca }
+  | { readonly motivo: 'riqueza'; readonly so: readonly PadraoDaZona[] }
+  | { readonly motivo: 'epocaERiqueza'; readonly so: Epoca; readonly riquezas: readonly PadraoDaZona[] }
+  | { readonly motivo: 'grande'; readonly ate: number }
 
-/** `null` = o tipo serve a esta época, riqueza e tamanho. A época responde antes da riqueza, e a riqueza antes do tamanho. */
+/** `null` = o tipo serve a esta época, riqueza e tamanho. A época e a riqueza respondem juntas, e antes do tamanho. */
 export function porQueNaoServe(tipo: TipoDeCasa, epoca: Epoca, padrao: PadraoDaZona, casas: number, opcoes: OpcoesDaPlanta = {}): TipoParado | null {
   const { epocas, riquezas } = PROGRAMAS[tipo]
-  if (!epocas.includes(epoca)) return { motivo: 'epoca', so: epocas[0] }
-  if (riquezas[padrao] === undefined) return { motivo: 'riqueza', so: (['pobre', 'medio', 'rico'] as const).filter((p) => riquezas[p] !== undefined) }
+  const servem = (['pobre', 'medio', 'rico'] as const).filter((p) => riquezas[p] !== undefined)
+  if (!epocas.includes(epoca)) return riquezas[padrao] === undefined ? { motivo: 'epocaERiqueza', so: epocas[0], riquezas: servem } : { motivo: 'epoca', so: epocas[0] }
+  if (riquezas[padrao] === undefined) return { motivo: 'riqueza', so: servem }
   const ate = tipo === 'umComodo' ? opcoesDaPlanta(opcoes).casasDoUmComodo : tipo === 'apartamento' ? CASAS_DO_APARTAMENTO[padrao] : Number.POSITIVE_INFINITY
   return casas > ate ? { motivo: 'grande', ate } : null
 }

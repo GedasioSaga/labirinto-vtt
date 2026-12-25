@@ -55,25 +55,27 @@ export const NOME_DO_TIPO: Readonly<Record<TipoDeCasa, string>> = {
   apartamento: 'Apartamento',
 }
 
-/** O que cada tipo põe na casa, embaixo dos botões. */
+/** O que cada tipo põe na casa, embaixo dos botões: só o que toda planta dele tem (o depósito do mercador nem sempre cabe). */
 export const O_QUE_TEM: Readonly<Record<TipoDeCasa, string>> = {
   familia: 'Sala, cozinha e quartos, do tamanho da casa.',
-  umComodo: 'Um cômodo só: a cama, a mesa e o fogo juntos.',
-  mercador: 'A loja na rua, o depósito atrás dela e a família ao lado.',
-  senhor: 'Salão, muitos quartos e os cômodos dos criados.',
+  umComodo: 'A menor das casas: uma sala com a mesa e o fogo, e a cama.',
+  mercador: 'A loja na rua e a família morando na mesma casa.',
+  senhor: 'Salão para receber visita, cozinha e quartos.',
   apartamento: 'Um andar de prédio, sem quintal.',
 }
-/** Por que o botão do tipo está parado: "Casa do senhor: só na casa rica." */
+const naRiqueza = (quais: readonly PadraoDaZona[]): string => `com a riqueza em ${listaEmFrase(quais.map((p) => NOME_DO_PADRAO[p]), 'ou')}`
+/** Por que o botão do tipo está parado: "Casa do mercador: só no Medieval, com a riqueza em Médio ou Rico." */
 export function textoDoTipoParado(tipo: TipoDeCasa, parado: TipoParado): string {
   const nome = NOME_DO_TIPO[tipo]
   if (parado.motivo === 'epoca') return `${nome}: só no ${NOME_DA_EPOCA[parado.so]}.`
-  if (parado.motivo === 'riqueza') return `${nome}: só no padrão ${listaEmFrase(parado.so.map((p) => NOME_DO_PADRAO[p]))}.`
+  if (parado.motivo === 'riqueza') return `${nome}: só ${naRiqueza(parado.so)}.`
+  if (parado.motivo === 'epocaERiqueza') return `${nome}: só no ${NOME_DA_EPOCA[parado.so]}, ${naRiqueza(parado.riquezas)}.`
   return `${nome}: só em casa de até ${parado.ate} quadrados.`
 }
-/** "Não coube: sala de jantar." no cartão da planta. */
-export const textoDoQueNaoCoube = (usos: readonly UsoDoComodo[]): string => `Não coube: ${listaDosComodos(usos)}`
+/** "Ficou sem: sala de jantar" no cartão da planta. */
+export const textoDoQueNaoCoube = (usos: readonly UsoDoComodo[]): string => `Ficou sem: ${listaDosComodos(usos)}`
 /** O que falta em todas as plantas, uma vez só, acima dos cartões. */
-export const textoDoQueNaoCoubeEmNenhuma = (usos: readonly UsoDoComodo[]): string => `Não coube nesta casa, em nenhuma das plantas: ${listaDosComodos(usos)}.`
+export const textoDoQueNaoCoubeEmNenhuma = (usos: readonly UsoDoComodo[]): string => `Em todas estas plantas, a casa ficou sem: ${listaDosComodos(usos)}.`
 /** O clique numa planta que saiu da tela antes de ela ir ao mapa. */
 export const PLANTAS_TROCARAM = 'As plantas mudaram enquanto você clicava. Clique na que quer usar.'
 
@@ -213,8 +215,8 @@ const paredes = (n: number): string => (n === 1 ? '1 parede' : `${n} paredes`)
 const moveis = (n: number): string => (n === 1 ? '1 móvel' : `${n} móveis`)
 
 /** "2 paredes, 1 porta secreta e 3 móveis". */
-export function listaEmFrase(partes: readonly string[]): string {
-  return partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`
+export function listaEmFrase(partes: readonly string[], juncao: 'e' | 'ou' = 'e'): string {
+  return partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} ${juncao} ${partes[partes.length - 1]}`
 }
 
 /** A pergunta antes de trocar a planta em que o mestre já mexeu. */
