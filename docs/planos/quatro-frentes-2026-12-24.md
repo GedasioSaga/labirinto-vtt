@@ -57,7 +57,7 @@ O dono, em 25/12: "Essa ideias voc~e coloca nas suas respectivas flechas" (frent
 
 | Frente | Agora | Depois, nesta ordem |
 |---|---|---|
-| **1. Cômodos e População** | A partida dentro da casa | População (leitos, lojista, cada um na sua cama), com 2 a 3 conselhos |
+| **1. Cômodos e População** | A partida dentro da casa | População (leitos, lojista, cada um na sua cama), com 2 a 3 conselhos; **cidades**: o bairro de teste (rua, quarteirão, muralha, 300 telhados), depois casa que se abre, cor por bairro, nome na curva, altura com número, lugares com ícone, cais (`cidades-2026-12-25.md`) |
 | **2. Prelúdio** | Acertos da última conferência | Achar o que está escondido; teia de personagens; fluxograma; faixa do tempo; quadro ao lado do mapa (P7); porta à vista (P8); conselho |
 | **3. Objetos com utilidade e imersão** | (vaga aberta para o canhão) | **Canhão completo, requisito da 0.6.62**; narração na tela (1); grade, jaula e portão (8); eco do mecanismo (9); ingredientes que ele escolhe (5); 2ª leva dos controles; outra sessão de jogo |
 | **4. Jogos, puzzles, arte e alquimia** | Buraco; Cada um vê uma parte e Balança | Objetos da Marinha; alquimia com todas as flores; puzzle do barco; lote 3 de visuais; mais dois tipos novos, e assim por diante |
