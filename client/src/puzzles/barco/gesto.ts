@@ -12,13 +12,17 @@ export interface Ponto {
 export const RAIO_DO_TOQUE = 54
 export const RAIO_DO_RISCO = 50
 
-/** O pedaço do traço (0 a 1) em que a mão passou mais perto do ponto, e a que distância. */
-function maisPerto(ponto: Ponto, de: Ponto, para: Ponto): { em: number; longe: number } {
+/** Dois pontos no mesmo lugar (a adriça sobe e desce) empatam: menos que isto não é estar mais perto. */
+const EMPATE = 1
+
+/** O pedaço do traço (0 a 1) em que a mão passou mais perto do ponto, onde foi e a que distância. */
+function maisPerto(ponto: Ponto, de: Ponto, para: Ponto): { em: number; onde: Ponto; longe: number } {
   const dx = para.x - de.x
   const dy = para.y - de.y
   const tamanho = dx * dx + dy * dy
   const em = tamanho === 0 ? 0 : Math.min(1, Math.max(0, ((ponto.x - de.x) * dx + (ponto.y - de.y) * dy) / tamanho))
-  return { em, longe: Math.hypot(ponto.x - (de.x + dx * em), ponto.y - (de.y + dy * em)) }
+  const onde = { x: de.x + dx * em, y: de.y + dy * em }
+  return { em, onde, longe: Math.hypot(ponto.x - onde.x, ponto.y - onde.y) }
 }
 
 /** Bateu: conta só no ponto da vez. */
@@ -32,9 +36,11 @@ export function passosDoRisco(pontos: readonly Ponto[], feitos: number, de: Pont
   let agora = feitos
   let desde = 0
   while (agora < pontos.length) {
-    const { em, longe } = maisPerto(pontos[agora], de, para)
+    const { em, onde, longe } = maisPerto(pontos[agora], de, para)
     // O ponto seguinte não pode ficar para trás do que acabou de ser feito, no mesmo traço.
     if (longe > RAIO_DO_RISCO || em < desde) return agora
+    // Na costura os pontos ficam juntos: a mão que está no fim dela não faz, de longe, o ponto da vez.
+    if (pontos.slice(agora + 1).some(({ x, y }) => Math.hypot(x - onde.x, y - onde.y) < longe - EMPATE)) return agora
     desde = em
     agora += 1
   }

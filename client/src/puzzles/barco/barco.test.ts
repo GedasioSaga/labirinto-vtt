@@ -149,6 +149,14 @@ describe('Barco no estaleiro: os robôs', () => {
         })
   })
 
+  it('a costura só anda pela ordem: o rabisco que começa pelo fim não conta, nem no começo nem no meio', () => {
+    for (const barco of DESENHOS_DO_BARCO) {
+      const pontos = pontosDaObra(barco, 'vela')
+      const riscar = (feitos: number, caminho: readonly number[]): number => caminho.reduce((soma, i, n) => passosDoRisco(pontos, soma, pontos[caminho[Math.max(0, n - 1)]], pontos[i]), feitos)
+      expect([riscar(0, [5, 4, 3, 2, 1]), riscar(3, [5, 4]), riscar(3, [3, 4, 5])], barco).toEqual([0, 3, 6])
+    }
+  })
+
   it('duas pessoas põem juntas sem passar do que a obra pede, e o que não começou volta a quem pôs', () => {
     const mesa = mesaCom(barcoPadrao())
     // As duas têm sobra: sete tábuas cada uma, e o casco pede quatro.
