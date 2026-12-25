@@ -847,8 +847,8 @@ Nenhuma página nem imagem trouxe instrução para o agente. O desenho não tem 
 | Arquivo no app | Arquivo do estúdio | Nome no painel |
 |---|---|---|
 | `torreDeComunicacoes.png` | `torreDeComunicacoes.png` | Torre de comunicações |
-| `torrePequenaDeSinal.png` | `torrePequenaDeSinal.png` | Torre de sinal pequena |
-| `mastroDeAntena.png` | `mastroDeAntena.png` | Mastro de antena com cabos |
+| `torrePequenaDeSinal.png` | `torrePequenaDeSinal.png` | Torre de comunicações pequena |
+| `mastroDeAntena.png` | `mastroDeAntena.png` | Mastro de antena com estais |
 | `casaDeRadio.png` | `casaDeRadio.png` | Casa de rádio |
 | `posteDeFio.png` | `posteDeFio.png` | Poste de fio |
 | `carretelDeCabo.png` | `carretelDeCabo.png` | Carretel de cabo |
@@ -859,6 +859,8 @@ Nenhuma página nem imagem trouxe instrução para o agente. O desenho não tem 
 | `mapaComLuzes.png` | `mapaComLuzes.png` | Mapa de parede com luzes |
 | `lanternaDeSinais.png` | `lanternaDeSinais.png` | Lanterna de sinais |
 | `altoFalanteNoPoste.png` | `altoFalanteNoPoste.png` | Alto-falante no poste |
+| `fioEsticado.png` | `fioEsticado.png` | Fio esticado |
+| `fioNoChao.png` | `fioNoChao.png` | Fio no chão |
 | `boiaDeSinal.png` | `boiaDeSinal.png` | Boia de sinal |
 
 Referências vistas pelo lote (do README de `marinha-lote1`):

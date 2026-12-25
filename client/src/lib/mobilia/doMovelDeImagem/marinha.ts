@@ -16,7 +16,7 @@ export const MOVEIS_DA_MARINHA: Readonly<Record<IdDaMarinha, DadosDoMovelDeImage
     luz: { cor: '#ff4a3a', alcance: 3, forca: 0.7, ritmo: { tipo: 'pulsa', minimo: 12, velocidade: 'lenta' } },
   },
   torrePequenaDeSinal: {
-    rotulo: 'Torre de sinal pequena', artigo: 'uma torre de sinal pequena', tamanho: { largura: 2, altura: 2 }, redonda: false,
+    rotulo: 'Torre de comunicações pequena', artigo: 'uma torre de comunicações pequena', tamanho: { largura: 2, altura: 2 }, redonda: false,
     arquivo: 'torrePequenaDeSinal.png', casasDaImagem: { largura: 2, altura: 2 }, encosta: null, onde: 'chao',
     grupo: 'marinha', epoca: 'moderno', glifo: 'torreDeRadio', lote: 'marinha-lote1', estudio: 'torrePequenaDeSinal',
     palavras: ['torre', 'antena', 'rádio', 'comunicação', 'treliça', 'repetidora'],
@@ -25,7 +25,7 @@ export const MOVEIS_DA_MARINHA: Readonly<Record<IdDaMarinha, DadosDoMovelDeImage
     luz: { cor: '#ff4a3a', alcance: 2.5, forca: 0.6, ritmo: { tipo: 'pulsa', minimo: 12, velocidade: 'lenta' } },
   },
   mastroDeAntena: {
-    rotulo: 'Mastro de antena com cabos', artigo: 'um mastro de antena com cabos', tamanho: { largura: 1, altura: 1 }, redonda: false,
+    rotulo: 'Mastro de antena com estais', artigo: 'um mastro de antena com estais', tamanho: { largura: 1, altura: 1 }, redonda: false,
     arquivo: 'mastroDeAntena.png', casasDaImagem: { largura: 3, altura: 3 }, encosta: null, onde: 'chao',
     grupo: 'marinha', epoca: 'moderno', glifo: 'torreDeRadio', lote: 'marinha-lote1', estudio: 'mastroDeAntena',
     palavras: ['antena', 'mastro', 'cabo', 'estai', 'rádio', 'comunicação'],
@@ -119,6 +119,22 @@ export const MOVEIS_DA_MARINHA: Readonly<Record<IdDaMarinha, DadosDoMovelDeImage
     pinta: true,
     alturaDaSombra: 2.2,
   },
+  fioEsticado: {
+    rotulo: 'Fio esticado', artigo: 'um fio esticado', tamanho: { largura: 3, altura: 1 }, redonda: false,
+    arquivo: 'fioEsticado.png', casasDaImagem: { largura: 3, altura: 1 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'cordaEsticada', lote: 'marinha-lote1', estudio: 'fioEsticado',
+    palavras: ['fio', 'cabo', 'linha', 'telégrafo', 'telefone', 'poste', 'rede elétrica'],
+    fio: 'esticado',
+    alturaDaSombra: 0,
+  },
+  fioNoChao: {
+    rotulo: 'Fio no chão', artigo: 'um fio no chão', tamanho: { largura: 3, altura: 1 }, redonda: false,
+    arquivo: 'fioNoChao.png', casasDaImagem: { largura: 3, altura: 1 }, encosta: null, onde: 'chao',
+    grupo: 'marinha', epoca: 'moderno', glifo: 'cordasEnroladas', lote: 'marinha-lote1', estudio: 'fioNoChao',
+    palavras: ['cabo', 'mangueira', 'extensão', 'chão', 'eletricidade'],
+    fio: 'chao',
+    alturaDaSombra: 0,
+  },
   boiaDeSinal: {
     rotulo: 'Boia de sinal', artigo: 'uma boia de sinal', tamanho: { largura: 1, altura: 1 }, redonda: true,
     arquivo: 'boiaDeSinal.png', casasDaImagem: { largura: 1, altura: 1 }, encosta: null, onde: 'chao',
@@ -147,6 +163,8 @@ export function porMovelDaMarinha<T>(valor: (m: DadosDoMovelDeImagem) => T): Rea
     mapaComLuzes: valor(m.mapaComLuzes),
     lanternaDeSinais: valor(m.lanternaDeSinais),
     altoFalanteNoPoste: valor(m.altoFalanteNoPoste),
+    fioEsticado: valor(m.fioEsticado),
+    fioNoChao: valor(m.fioNoChao),
     boiaDeSinal: valor(m.boiaDeSinal),
   }
 }

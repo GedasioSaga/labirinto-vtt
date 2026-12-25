@@ -1,3 +1,4 @@
+import { ehObjetoTracado } from '../../../lib/mobilia/fio'
 import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { baldeDeTintaNoPonto } from '../../../lib/baldeDeTinta'
 import { buildTextDrawing } from '../../../lib/drawingFactory'
@@ -502,7 +503,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     // A Construção (12/11/2026) põe do mesmo jeito, com a escolha dela.
     const tipo = ctx.tipoQueOCliquePoe()
     // O Muro de fogo (15/11/2026) não nasce de um clique: é traçado, à mão ou ponto a ponto.
-    if (event.button === 0 && tipo === 'muroDeFogo') ctx.comecarMuroDeFogo(worldPoint, event.altKey)
+    if (event.button === 0 && ehObjetoTracado(tipo ?? undefined)) ctx.comecarMuroDeFogo(worldPoint, event.altKey)
     else if (event.button === 0 && tipo !== null) {
       porMovelNoPonto(tipo, ctx.applySnap(worldPoint, map.grid, 'prop', event.altKey))
     }

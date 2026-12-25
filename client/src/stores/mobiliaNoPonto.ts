@@ -5,6 +5,7 @@ import { compileFloor } from '../lib/floorSdf'
 import { isLayerLocked, isLayerVisible } from '../lib/layers'
 import { criarMovel } from '../lib/mobilia'
 import { TOCHA_DE_PAREDE } from '../lib/mobilia/fogoDeCasa'
+import { comGiros, encaixarNosPostes, girosDosPostes, jeitoDoFio } from '../lib/mobilia/fio'
 import { muroDoTraco } from '../lib/mobilia/muroDeFogo'
 import { cenaTemChao } from '../lib/offFloor'
 import { mapaDoPiso } from '../lib/pisos'
@@ -86,7 +87,12 @@ export type ResultadoDoMuroDeFogo = ResultadoDoMovel | { kind: 'curto' }
  * As camadas, a seleção e os "usados há pouco" seguem `porMovelNoPonto`.
  * Traço com menos de 1 casa não vira muro (`curto`).
  */
-export function porMuroDeFogoNoTraco(pontos: readonly { x: number; y: number }[], novoId: () => string = () => crypto.randomUUID()): ResultadoDoMuroDeFogo {
+export function porMuroDeFogoNoTraco(pontos: readonly { x: number; y: number }[], novoId?: () => string): ResultadoDoMuroDeFogo {
+  return porObjetoTracado('muroDeFogo', pontos, novoId)
+}
+
+/** O mesmo para o que estiver escolhido: o fio esticado encaixa os cantos nos postes perto e os vira para ele (`lib/mobilia/fio.ts`). */
+export function porObjetoTracado(tipo: TipoMobilia, pontos: readonly { x: number; y: number }[], novoId: () => string = () => crypto.randomUUID()): ResultadoDoMuroDeFogo {
   const store = useMapStore.getState()
   const { map } = store
   if (isLayerLocked(map.lockedLayers, CAMADA_DO_MOVEL)) {
@@ -97,14 +103,18 @@ export function porMuroDeFogoNoTraco(pontos: readonly { x: number; y: number }[]
     avisarCamadaOculta(CAMADA_DO_MOVEL)
     return { kind: 'camada-oculta' }
   }
-  const muro = muroDoTraco(pontos, map.grid)
+  const esticado = jeitoDoFio(tipo) === 'esticado'
+  // Os postes viram antes: o encaixe segue a travessa já cruzada com o fio.
+  const giros = esticado ? girosDosPostes(pontos, map.props, map.grid) : new Map<string, number>()
+  const muro = muroDoTraco(esticado ? encaixarNosPostes(pontos, comGiros(map.props, giros), map.grid) : pontos, map.grid)
   if (muro === null) return { kind: 'curto' }
-  const movel: Prop = { ...criarMovel('muroDeFogo', { x: muro.x, y: muro.y }, map.grid, novoId()), width: muro.width, height: muro.height, tracado: muro.tracado }
-  store.addProp(movel)
+  const movel: Prop = { ...criarMovel(tipo, { x: muro.x, y: muro.y }, map.grid, novoId()), width: muro.width, height: muro.height, tracado: muro.tracado }
+  if (giros.size > 0) store.addFio(movel, giros)
+  else store.addProp(movel)
   store.setSelection(EMPTY_SELECTION)
   store.setSelectedPin(null)
   store.setSelectedConcealZone(null)
-  lembrarObjetoUsado('muroDeFogo')
+  lembrarObjetoUsado(tipo)
   return { kind: 'posto', id: movel.id }
 }
 

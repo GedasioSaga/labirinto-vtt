@@ -322,7 +322,7 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   /** MURO DE FOGO (pedido de 15/11/2026): a linha traçada pelo mestre (à mão
    *  ou ponto a ponto), em frações 0..1 da caixa do objeto, sem girar; mover,
    *  esticar e girar com as alças de sempre levam o traço junto. Aberto (não
-   *  fecha), 2 pontos ou mais. Vale só em `mobilia === 'muroDeFogo'`; ausente
+   *  fecha), 2 pontos ou mais. Vale só no muro de fogo e nos fios (`lib/mobilia/fio.ts`); ausente
    *  = reta pelo meio da caixa, no lado comprido. */
   tracado?: RegionPoint[]
   /** TAPETE (pedido de 15/10/2026): a "Forma" do tapete. Só `'redondo'` é

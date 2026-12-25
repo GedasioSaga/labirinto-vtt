@@ -3,6 +3,7 @@ import type { Point } from '../pixi/world'
 import { aceitaCurva, CERCA_VOLTA_MAXIMA, comCurvaGravada, contornoDaCerca, cordaDaCerca, geometriaDaCerca, normalizarCurvaDaCerca, voltaDaCerca } from './mobilia'
 import { clampStairCurve, CURVE_EPSILON_PX, curvaForTurnDegrees, stairArcPoint, turnDegreesForCurva, type StairArc } from './stairCurve'
 import { curveTurnLabel } from './stairHandles'
+import { ehObjetoTracado, meiaDoClique } from './mobilia/fio'
 import { contornoDaFaixa, eixoDoMuro, pontoNoEixo, simplificarEixo, TOLERANCIA_DO_CONTORNO } from './mobilia/muroDeFogo'
 import { rotatePointAround, rotationTrig } from './roomRotation'
 
@@ -76,9 +77,12 @@ export function contornoDaCercaCurva(prop: CercaNoMapa): Point[] | null {
   // O MURO DE FOGO (15/11/2026) também sai da caixa reta: a caixa dele é a do traço inteiro, e o muro é só a
   // faixa em volta da linha. O clique, o contorno da seleção, o cursor, a borracha e a seleção por área leem
   // esta função, então pegam o muro pela faixa (a caixa de um muro em diagonal roubaria o clique do que há em volta).
-  if (prop.mobilia === 'muroDeFogo') {
+  // Os fios (25/12/2026) também, numa faixa mais estreita que a caixa.
+  if (ehObjetoTracado(prop.mobilia)) {
     const eixo = eixoDoMuro(prop.width, prop.height, prop.tracado)
-    return eixo === null ? null : paraOMundo(prop, contornoDaFaixa(simplificarEixo(eixo.pontos, eixo.meia * TOLERANCIA_DO_CONTORNO), eixo.meia))
+    if (eixo === null) return null
+    const meia = meiaDoClique(prop.mobilia, eixo.meia)
+    return paraOMundo(prop, contornoDaFaixa(simplificarEixo(eixo.pontos, meia * TOLERANCIA_DO_CONTORNO), meia))
   }
   const volta = voltaVisivel(prop)
   if (volta === 0) return null
@@ -92,7 +96,7 @@ export function contornoDaCercaCurva(prop: CercaNoMapa): Point[] | null {
  */
 export function amostrasDaCercaCurva(prop: CercaNoMapa): Point[] {
   // O muro de fogo: as pontas, os quartos e o meio da linha traçada, como o arco da cerca.
-  if (prop.mobilia === 'muroDeFogo') {
+  if (ehObjetoTracado(prop.mobilia)) {
     const eixo = eixoDoMuro(prop.width, prop.height, prop.tracado)
     return eixo === null ? [] : paraOMundo(prop, [0, 0.25, 0.5, 0.75, 1].map((t) => pontoNoEixo(eixo, eixo.comprimento * t)))
   }
@@ -118,7 +122,7 @@ const AMOSTRAS_AO_LONGO_MAX = 401
  * de fogo e com medida que não se desenha.
  */
 export function amostrasAoLongoDoMuro(prop: CercaNoMapa, passo: number): Point[] {
-  if (prop.mobilia !== 'muroDeFogo') return []
+  if (!ehObjetoTracado(prop.mobilia)) return []
   const eixo = eixoDoMuro(prop.width, prop.height, prop.tracado)
   if (eixo === null) return []
   const trechos = passo > 0 ? Math.min(AMOSTRAS_AO_LONGO_MAX - 1, Math.max(1, Math.ceil(eixo.comprimento / passo))) : 1

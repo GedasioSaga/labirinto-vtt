@@ -9,6 +9,7 @@ import { ehMovelComFogoDeCasa, linguasDoFogoDeCasa } from './mobilia/fogoDeCasa'
 import { ehChafariz } from './mobilia/chafariz'
 import { ehMovelDeVento } from './mobilia/cataVento'
 import { ehMovelQueMexe } from './mobilia/animadores'
+import { ehObjetoTracado } from './mobilia/fio'
 import { tracosDoMuroDeFogo } from './mobilia/muroDeFogo'
 import {
   aceitaVista,
@@ -765,7 +766,7 @@ export function tracosDoGlifo(
 ): TracoDoGlifo[] {
   if (!tamanhoDesenhavel(largura, altura)) return []
   // O muro de fogo (15/11/2026): o provisório é o contorno da faixa em volta do traço.
-  if (tipo === 'muroDeFogo') return tracosDoMuroDeFogo(largura, altura, tracado)
+  if (ehObjetoTracado(tipo)) return tracosDoMuroDeFogo(largura, altura, tracado)
   if (vista === 'lado' && aceitaVista(tipo)) return tracosDeLado(tipo, largura, altura, forma)
   // A sebe (MT5) tem a geometria da cerca: o provisório é a faixa dela, reta ou dobrada no arco.
   if (tipo === 'sebe') return contorno(contornoDaCerca(largura, altura, voltaDaCerca))

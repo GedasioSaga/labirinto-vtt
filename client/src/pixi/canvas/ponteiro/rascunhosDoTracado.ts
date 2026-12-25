@@ -11,7 +11,8 @@ import { dragPointWithGuides, type GuideMode, type GuideOverlay, pointBox, scree
 import { buildCaminhoShape, comTerreno, PASSO_DO_TRACO_EM_CASAS } from '../../../lib/terrenoDoChao'
 import { tracadoDaSalaLivre } from '../../../lib/tracadoDaSalaLivre'
 import { useFerramentaDaAgua } from '../../../stores/ferramentaDaAgua'
-import { useFerramentaDoMuroDeFogo } from '../../../stores/ferramentaDoMuroDeFogo'
+import { ehObjetoTracado } from '../../../lib/mobilia/fio'
+import { formaDoTracado } from '../../../stores/ferramentaDoMuroDeFogo'
 import { useMapStore } from '../../../stores/mapStore'
 import { useTerrenoStore } from '../../../stores/terrenoStore'
 import { useToastStore } from '../../../stores/toastStore'
@@ -582,8 +583,10 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0
 
   /** O Muro de fogo ponto a ponto está na mão (a ferramenta Objeto com ele escolhido e a forma "Ponto a ponto")? */
-  const tracaMuroDeFogoPontoAPonto = (): boolean =>
-    useMapStore.getState().mobiliaTipo === 'muroDeFogo' && useFerramentaDoMuroDeFogo.getState().forma === 'pontos'
+  const tracaMuroDeFogoPontoAPonto = (): boolean => {
+    const tipo = useMapStore.getState().mobiliaTipo ?? undefined
+    return ehObjetoTracado(tipo) && formaDoTracado(tipo) === 'pontos'
+  }
 
   /**
    * Quantos cantos o traçado ABERTO desta ferramenta ainda tem, e quantos

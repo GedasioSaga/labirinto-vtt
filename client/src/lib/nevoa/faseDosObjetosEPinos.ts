@@ -1,3 +1,4 @@
+import { ehObjetoTracado } from '../mobilia/fio'
 import type { MapData, RegionPoint } from '../../types/map'
 import { contourSamples, propSamplePoints } from './amostras'
 import { ladosDoObjetoNaParede, type ParedeQueSegura, paredesQueSeguram } from '../faixasDaParede'
@@ -169,7 +170,7 @@ export function faseDosObjetosEPinos(ctx: {
    * lugar escondido (alguma amostra em sala secreta, teto fechado, cômodo não visto) não muda.
    */
   const objetoAVista = (p: MapData['props'][number]): boolean => {
-    if (p.mobilia === 'muroDeFogo') {
+    if (ehObjetoTracado(p.mobilia)) {
       const aoLongo = amostrasAoLongoDoMuro(p, map.grid / 2)
       return aoLongo.length > 0 ? aoLongo.some(isVisible) : isVisible({ x: p.x, y: p.y })
     }

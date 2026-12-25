@@ -2,7 +2,8 @@ import type { Graphics } from 'pixi.js'
 import type { RegionPoint } from '../types/map'
 import { AMOSTRA_DA_CURVA, curvaPelosPontos, decimarTraco } from '../lib/agua/forma'
 import { COMPRIMENTO_MINIMO_DO_MURO_EM_CASAS, PONTOS_DO_MURO_MAX, simplificarEixo } from '../lib/mobilia/muroDeFogo'
-import { useFerramentaDoMuroDeFogo } from '../stores/ferramentaDoMuroDeFogo'
+import { jeitoDoFio } from '../lib/mobilia/fio'
+import { formaDoTracado, useFerramentaDoMuroDeFogo } from '../stores/ferramentaDoMuroDeFogo'
 import { useMapStore } from '../stores/mapStore'
 
 /**
@@ -30,6 +31,8 @@ const AFINAR_EM_CASAS = 0.02
 const COR_DA_PREVIA = 0xe8842c
 const ALFA_DA_FAIXA = 0.3
 const ALFA_DA_LINHA = 0.95
+/** A faixa da prévia do fio, em casas: ele é fino, e a de 1 casa parecia parede. */
+const FAIXA_DO_FIO = 0.2
 /** Linha do meio e bolinha dos cantos, em px de tela. */
 const LINHA_PX = 2
 const CANTO_PX = 4
@@ -100,7 +103,7 @@ export function criarGestoDoMuroDeFogo(opcoes: OpcoesDoGestoDoMuroDeFogo): Gesto
     const px = 1 / Math.max(escala(), 1e-6)
     if (linha.length >= 2) {
       linha.forEach((p, i) => (i === 0 ? rascunho.moveTo(p.x, p.y) : rascunho.lineTo(p.x, p.y)))
-      rascunho.stroke({ width: grade(), color: COR_DA_PREVIA, alpha: ALFA_DA_FAIXA, cap: 'round', join: 'round' })
+      rascunho.stroke({ width: grade() * (jeitoDoFio(useMapStore.getState().mobiliaTipo ?? undefined) === null ? 1 : FAIXA_DO_FIO), color: COR_DA_PREVIA, alpha: ALFA_DA_FAIXA, cap: 'round', join: 'round' })
       linha.forEach((p, i) => (i === 0 ? rascunho.moveTo(p.x, p.y) : rascunho.lineTo(p.x, p.y)))
       rascunho.stroke({ width: LINHA_PX * px, color: COR_DA_PREVIA, alpha: ALFA_DA_LINHA, cap: 'round', join: 'round' })
     }
@@ -134,7 +137,7 @@ export function criarGestoDoMuroDeFogo(opcoes: OpcoesDoGestoDoMuroDeFogo): Gesto
 
   return {
     comecar(ponto, encaixado) {
-      if (useFerramentaDoMuroDeFogo.getState().forma === 'mao') {
+      if (formaDoTracado(useMapStore.getState().mobiliaTipo) === 'mao') {
         cantos = []
         bruto = [ponto]
         return

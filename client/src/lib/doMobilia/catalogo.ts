@@ -19,6 +19,7 @@ import { normalizarFormaDaPonte } from '../mobilia/ponte'
 import { normalizarFormaDaCova } from '../mobilia/cova'
 import { normalizarNeveDaMontanha } from '../mobilia/montanha'
 import { normalizarFormaDaPintura } from '../mobilia/pintura'
+import { ehObjetoTracado } from '../mobilia/fio'
 import { luzDeNascenca } from '../mobilia/moveisDeImagem'
 
 /*
@@ -379,7 +380,7 @@ export function ehMovelRedondo(tipo: TipoMobilia | undefined, vista: VistaMobili
 export function ehMovelVazado(tipo: TipoMobilia | undefined): boolean {
   // A sebe (MT5) também: o provisório dela é só a faixa (`tracosDoGlifo`), sem a caixa reta atrás da curva.
   // O muro de fogo (15/11/2026) também: a caixa dele é a do traço inteiro, e o muro é só a faixa em volta da linha.
-  return tipo === 'cerca' || tipo === 'sebe' || tipo === 'muroDeFogo'
+  return tipo === 'cerca' || tipo === 'sebe' || ehObjetoTracado(tipo)
 }
 
 /**

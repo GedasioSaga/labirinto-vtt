@@ -79,7 +79,7 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
       ['Feira e barraca', 12], ['Taverna e festa', 27], ['Lazer, jogo e esporte', 27], ['Armazenagem', 30],
       ['Escritório e delegacia', 7], ['Hospital e necrotério', 7], ['Perícia e laboratório', 3], ['Obra e canteiro', 4],
       ['Ferraria e mina', 30], ['Fábrica e usina', 25], ['Fazenda', 17], ['Porto e navio', 19],
-      ['Castelo', 18], ['Cerco e defesa', 21], ['Base militar', 16], ['Mar e piratas', 14], ['Marinha', 14], ['Tesouro', 9], ['Destroços e sucata', 17],
+      ['Castelo', 18], ['Cerco e defesa', 21], ['Base militar', 16], ['Mar e piratas', 14], ['Marinha', 16], ['Tesouro', 9], ['Destroços e sucata', 17],
       ['Templo e ruína', 19], ['Prisão e cela', 19], ['Masmorra e armadilha', 22], ['Sala de tortura', 17], ['Cemitério', 20], ['Magia e alquimia', 16],
     ])
     const ids: readonly string[] = GRUPOS_DE_OBJETO.map((grupo) => grupo.id)

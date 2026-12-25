@@ -131,6 +131,21 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   `LAB_FOLHA_MOVEIS_DAS_SALAS=<png>`, a folha dos 133 em `docs/design/interiores/moveis-das-salas-folha.png`).
 - Os geradores de interior (`regras/interior/`) ainda NÃO usam estes 133 (fase A: só catálogo e paleta).
 
+### A Marinha: a cor de escolha e os fios (25/12/2026)
+- **A cor** (`pinturaDoObjeto.ts`): o tipo com `pinta` (campo `pintura` do `.json` do estúdio) tem um PNG neutro e uma
+  máscara com as duas tintas (`imagens/pintura/`). `mobiliaCor` = corpo, `mobiliaCorDaLinha` = faixa; ausentes = Branco e
+  azul. O tingimento é no desenho (`texturas/moveisDeImagem/tingir.ts`), igual no mestre, na jogadora e na imagem salva;
+  metal, vidro e luz ficam fora da máscara. Objeto novo que pinta: entregar o PNG neutro e a máscara, sem mexer em código.
+- **Quem escolhe**: `components/PinturaDaPeca.tsx` (ficha e vários selecionados); `stores/corLembrada.ts` dá a última cor
+  ao próximo.
+- **Os fios** (`fio.ts`, campo `fio`): `ehObjetoTracado` junta o muro de fogo e os fios em todo lugar que usa `tracado`. O
+  esticado encaixa nos postes (`encaixarNosPostes`) e vira os que ainda estão retos (`girosDosPostes`), num passo só do
+  desfazer (`addFio`). O desenho é por conta (`texturas/moveisDeImagem/planejarFio.ts`); o PNG é só o retrato do estúdio.
+  Mover o poste depois não leva o fio.
+- `luz` = a luz com que o objeto nasce (`luzDeNascenca`); `alturaDaSombra` = quanto a sombra vai mais longe.
+- `TAMBEM_NO_GRUPO` (`doGrupoDoObjeto/grupoPorTipo.ts`): a peça de outro grupo que também aparece na Marinha.
+- Testes: `pinturaDoObjeto.test.ts`, `luzDeNascenca.test.ts`, `fio.test.ts`; por cliques, `e2e/marinha-jornada.spec.ts`.
+
 ## `usoDoObjeto.ts` (Cidade viva, C1, 17/12/2026)
 - `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`.
 - Quem lê: `regras/interior/` (`conjunto.ts`), `lib/vida/jeitos/moveis.ts` (conversa e atende) e, na V2, `regras/vida/assentos.ts`.

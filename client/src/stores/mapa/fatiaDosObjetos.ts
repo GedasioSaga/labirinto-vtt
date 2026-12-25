@@ -11,6 +11,7 @@ import { avisoDoMover, moverParaCamada as moverItensParaCamada, MOTIVO_CAMADA_PA
 import { avisarViradaParaV2 } from '../../lib/camadas/avisoDaVirada'
 import { selectionOfItem } from '../../lib/selectionModel'
 import { comOsDeCima, giradoComOsDeCima, trocadoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
+import { comGiros } from '../../lib/mobilia/fio'
 import { separarOsTravados } from '../../lib/edicaoEmMassa/mudarVarios'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
@@ -22,6 +23,7 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
   const { set, get, withHistory } = ctx
   return {
     addProp: (prop) => withHistory((map) => mapFactory.addProp(map, prop)),
+    addFio: (fio, giros) => withHistory((map) => mapFactory.addProp({ ...map, props: comGiros(map.props, giros) }, fio)),
     // A borracha: um só, com a regra do Delete para o que está em cima dele.
     removeProp: (id) => {
       const antes = get().map

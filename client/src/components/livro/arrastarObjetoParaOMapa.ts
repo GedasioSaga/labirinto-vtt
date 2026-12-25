@@ -1,3 +1,4 @@
+import { ehObjetoTracado } from '../../lib/mobilia/fio'
 import { useEffect, useRef, type RefObject } from 'react'
 import type { TipoMobilia } from '../../lib/mobilia/tipos'
 import { snapPointForTarget } from '../../pixi/tokenInteraction'
@@ -104,8 +105,8 @@ export function useArrastarObjetoParaOMapa(listaRef: RefObject<HTMLElement | nul
         if (!arrastou) return
         const ponto = pontoNoMapa(evento.clientX, evento.clientY)
         const tipo = tipoEscolhido()
-        // O Muro de fogo é traçado, não posto num ponto: o arrasto só deixa ele escolhido.
-        if (ponto === null || tipo === null || tipo === 'muroDeFogo') return
+        // O Muro de fogo e os fios são traçados, não postos num ponto: o arrasto só deixa ele escolhido.
+        if (ponto === null || tipo === null || ehObjetoTracado(tipo)) return
         porMovelNoPonto(tipo, encaixado(ponto, evento.altKey))
       }
       const aoTeclar = (evento: KeyboardEvent) => {

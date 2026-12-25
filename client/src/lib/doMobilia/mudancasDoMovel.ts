@@ -27,6 +27,7 @@ import {
   type MolduraDaPintura,
   type TamanhoDaPintura,
 } from '../mobilia/pintura'
+import { ehObjetoTracado } from '../mobilia/fio'
 import { lerTracadoDoMuro } from '../mobilia/muroDeFogo'
 import { normalizarVersaoDoMovel, versoesDoMovel } from '../mobilia/versoes'
 import { comPegadaDaVersao, pegadaDeFabrica } from './tamanhoDaVersao'
@@ -454,9 +455,9 @@ function semTecidoForaDaCama(prop: Prop): Prop {
   return semTecido
 }
 
-/** O TRAÇO do muro de fogo no disco: só no muro, e só o que `lerTracadoDoMuro` aceita; limpo, é o mesmo array. */
+/** O TRAÇO do muro de fogo e dos fios no disco: só neles, e só o que `lerTracadoDoMuro` aceita; limpo, é o mesmo array. */
 export function normalizarTracadoDoMuro(tipo: TipoMobilia | undefined, tracado: unknown): Prop['tracado'] {
-  return tipo === 'muroDeFogo' ? lerTracadoDoMuro(tracado) : undefined
+  return ehObjetoTracado(tipo) ? lerTracadoDoMuro(tracado) : undefined
 }
 
 /** O objeto com este traço (`undefined` = sem o campo). O mesmo traço devolve o mesmo objeto. */

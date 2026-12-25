@@ -1330,7 +1330,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // A arte nova (22/12/2026, item 16) soma 48, também com os parentes; `catalogo` é a lista sem ela.
     expect(catalogo).toHaveLength(532)
     // E a mesa de alquimia (23/12/2026), 1, no mesmo lugar.
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 133)
+    // As 16 da Marinha (25/12/2026) chegam pelo mesmo caminho dos móveis de imagem.
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 133 + 16)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
@@ -1417,8 +1418,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // O Necrotério e laboratório (16/11/2026) entra logo depois da Magia e alquimia.
     // A leva E2 (16/11/2026): "Natureza e relevo" (as montanhas) depois do Lazer, antes de "Outros".
     // As categorias de 18/12/2026 (Casa, Cidade, Trabalho, Aventura, Mistério) terminam na Magia e alquimia.
-    expect(GRUPOS_DE_OBJETO.slice(-24).map((g) => g.titulo)).toEqual([
-      'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Tesouro', 'Destroços e sucata',
+    expect(GRUPOS_DE_OBJETO.slice(-25).map((g) => g.titulo)).toEqual([
+      'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Marinha', 'Tesouro', 'Destroços e sucata',
       'Templo e ruína', 'Prisão e cela', 'Masmorra e armadilha', 'Sala de tortura', 'Cemitério', 'Magia e alquimia',
       'Torres e prédios', 'Praça, rua e campo', 'Monumentos e colunas', 'Abrigos e passagens',
       'Castelo', 'Base militar', 'Cidade e porto', 'Vila e campo', 'Lazer', 'Natureza e relevo', 'Outros',
@@ -1443,7 +1444,7 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // duas pelo nome e, depois, o resto de "Torres e prédios" pelo título do grupo (como "templo" acha o grupo dele).
     // No Objeto, "torre" acha o guindaste de torre e a torreta em domo (14/12/2026), pelo nome, e a escada de marinheiro
     // (15/12/2026) e o parapeito de madeira (22/12/2026), pelas palavras da busca.
-    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'escadaDeMarinheiro', 'guardaCorpoDeMadeira'])
+    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'torreDeComunicacoes', 'torrePequenaDeSinal', 'escadaDeMarinheiro', 'guardaCorpoDeMadeira'])
     // As três torres de 14/11/2026 (a de cerco, a do sino e a de rádio) também pelo nome. A caixa d'água elevada, o
     // pombal e o silo moram nos grupos da lista do dia (base militar e vila e campo), não em "Torres e prédios".
     expect(acharObjetos(dasFichas(TIPOS_DA_CONSTRUCAO), 'torre').map((item) => item.tipo)).toEqual([

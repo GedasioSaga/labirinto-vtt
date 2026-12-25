@@ -283,6 +283,8 @@ export interface AcoesDosObjetos {
    */
   setVehiclePassenger: (vehicleId: string, tokenId: string, aBordo: boolean) => boolean
   addProp: (prop: Prop) => void
+  /** O fio esticado e o giro dos postes que ele encontra (id -> graus), num passo só do desfazer. */
+  addFio: (fio: Prop, giros: ReadonlyMap<string, number>) => void
   removeProp: (id: string) => void
   /** "Pôr por cima / por baixo" (`mapFactory.reordenarObjetos`): um passo do Ctrl+Z; já na ponta, nenhum. */
   reordenarObjetos: (ids: readonly string[], lado: mapFactory.LadoDaPilha) => void

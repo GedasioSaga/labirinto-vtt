@@ -189,7 +189,7 @@ describe('os 6 móveis de imagem da taverna (lote 1)', () => {
 /** As 8 salas e quantos de cada uma entraram (lotes 1 e 2; os 5 mais fracos ficaram fora, `CREDITOS.md`), e a Marinha (25/12/2026). */
 const QUANTOS_POR_SALA: readonly (readonly [string, number])[] = [
   ['Taverna', 7], ['Sala de estar', 13], ['Quarto', 16], ['Cozinha', 16], ['Banheiro', 20], ['Loja', 26], ['Adega', 14], ['Oficina', 21],
-  ['Marinha', 14],
+  ['Marinha', 16],
 ]
 
 /** Os ids dos 5 mais fracos, que o dono deixou fora ao ver as folhas (e as versões deles). */
@@ -206,10 +206,10 @@ function casasDoJson(texto: string): { casas: readonly number[]; casasDaImagem: 
   return { casas: casas.map(Number), casasDaImagem: casasDaImagem.map(Number) }
 }
 
-describe('os 133 móveis de imagem das 8 salas (lotes 1 e 2) e os 14 da Marinha', () => {
+describe('os 133 móveis de imagem das 8 salas (lotes 1 e 2) e os 16 da Marinha', () => {
   it('estão todos no catálogo do Objeto, sem colidir com outro tipo, e a pegada e a imagem batem com o .json do estúdio', async () => {
     expect(SALAS_DOS_MOVEIS.map((s) => [s.sala, s.ids.length])).toEqual(QUANTOS_POR_SALA)
-    expect(IDS_DOS_MOVEIS_DAS_SALAS).toHaveLength(133 + 14)
+    expect(IDS_DOS_MOVEIS_DAS_SALAS).toHaveLength(133 + 16)
     expect(new Set(TIPOS_MOBILIA).size).toBe(TIPOS_MOBILIA.length)
     for (const tipo of FICARAM_FORA) expect(TIPOS_MOBILIA.some((t) => t === tipo), tipo).toBe(false)
     // O nome no painel é único: a busca e o clique pelo nome acham um só.

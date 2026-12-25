@@ -2,7 +2,8 @@ import { criarCalculoDoAlcance } from '../../lib/batalha/alcanceNoCampo'
 import { FAIXAS_EDITOR } from '../../lib/camadas/ordem'
 import { desenhadoLigado } from '../../lib/estiloDoMapa'
 import type { MapStoreState } from '../../stores/mapa/estado'
-import { porMuroDeFogoNoTraco } from '../../stores/mobiliaNoPonto'
+import { useMapStore } from '../../stores/mapStore'
+import { porObjetoTracado } from '../../stores/mobiliaNoPonto'
 import { useTelhadosNoEditor } from '../../stores/telhadosNoEditor'
 import { useToastStore } from '../../stores/toastStore'
 import { criarGestoDoAbismo } from '../abismoNoEditor'
@@ -431,8 +432,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const gestoDoMuroDeFogo = criarGestoDoMuroDeFogo({
     rascunho: draftGraphics,
     escala: () => ctx.camera.scale,
-    // Camada travada ou oculta tem o aviso dela (`porMuroDeFogoNoTraco`): só o traço curto é avisado pelo gesto.
-    criar: (pontos) => porMuroDeFogoNoTraco(pontos).kind !== 'curto',
+    // Camada travada ou oculta tem o aviso dela (`porObjetoTracado`): só o traço curto é avisado pelo gesto.
+    criar: (pontos) => porObjetoTracado(useMapStore.getState().mobiliaTipo, pontos).kind !== 'curto',
     avisar: avisarSemRepetir,
     descartar: () => ctx.clearDrafts(),
   })

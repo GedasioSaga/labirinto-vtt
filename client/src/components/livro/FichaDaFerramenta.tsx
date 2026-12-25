@@ -15,6 +15,7 @@ import { Cabeca, CabecaMedalha } from '../grimorio/Cabeca'
 import { CampoSeg } from '../grimorio/CampoSeg'
 import { Nota } from '../grimorio/Nota'
 import { EscolhaDoObjeto } from './EscolhaDoObjeto'
+import { ehObjetoTracado, jeitoDoFio } from '../../lib/mobilia/fio'
 import { TracadoDoMuroDeFogo } from './TracadoDoMuroDeFogo'
 import './fichaDaFerramenta.css'
 
@@ -141,7 +142,7 @@ function CampoDaVariante({ grupo, variantes }: { grupo: ToolVariantGroup; varian
     return (
       <>
         {/* O muro de fogo (15/11/2026) é traçado, não posto: o jeito de traçar fica em cima da lista, à vista sem rolar. */}
-        {marcada === 'muroDeFogo' && <TracadoDoMuroDeFogo />}
+        {marcada !== null && ehObjetoTracado(marcada) && <TracadoDoMuroDeFogo fio={jeitoDoFio(marcada)} />}
         <EscolhaDoObjeto
           rotulo={grupo.label}
           opcoes={opcoes}

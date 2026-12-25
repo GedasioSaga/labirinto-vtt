@@ -69,7 +69,8 @@ export type IdDaOficina = (typeof IDS_DA_OFICINA)[number]
 export const IDS_DA_MARINHA = [
   'torreDeComunicacoes', 'torrePequenaDeSinal', 'mastroDeAntena', 'casaDeRadio', 'posteDeFio',
   'carretelDeCabo', 'caixaDeJuncao', 'painelComunicador', 'mesaDeComunicacoes', 'painelDeBotoes',
-  'mapaComLuzes', 'lanternaDeSinais', 'altoFalanteNoPoste', 'boiaDeSinal',
+  'mapaComLuzes', 'lanternaDeSinais', 'altoFalanteNoPoste', 'fioEsticado', 'fioNoChao',
+  'boiaDeSinal',
 ] as const
 export type IdDaMarinha = (typeof IDS_DA_MARINHA)[number]
 

@@ -181,6 +181,7 @@ function textoDoMovel(m) {
     linhas.push(`    uso: { papel: ${aspas(u.papel)}, frente: ${lista(u.frente)}${lugares} },`)
   }
   if (json.pinta === true) linhas.push('    pinta: true,')
+  if (json.fio !== undefined) linhas.push(`    fio: ${aspas(json.fio)},`)
   if (json.alturaDaSombra !== undefined) linhas.push(`    alturaDaSombra: ${json.alturaDaSombra},`)
   if (json.versoes !== undefined) linhas.push(`    versoes: [${json.versoes.map((v) => `{ id: ${aspas(v.id)}, nome: ${aspas(v.nome)} }`).join(', ')}],`)
   if (json.luz !== undefined) linhas.push(`    luz: ${emTs(json.luz)},`)
