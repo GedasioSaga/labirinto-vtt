@@ -27,14 +27,14 @@ function lerPagina(valor: unknown): PaginaNaTela | null {
   const secao = SECOES_DO_CADERNO.find((uma) => uma === valor.secao)
   const receita = misturaLida(valor.receita)
   if (cara === null || secao === undefined || receita === null || !ehTexto(quem, QUEM_MAX)) return null
-  return { secao, ...cara, receita, quem, ...(ehTexto(forte, FAZ_MAX) ? { forte } : {}) }
+  return { secao, ...cara, receita, quem, ...(ehTexto(forte, FAZ_MAX) ? { forte } : {}), ...(valor.mudou === true ? { mudou: true } : {}) }
 }
 
 function lerFeitas(valor: unknown): Pick<CadernoNaTela, 'feitas'> {
   const lidas = Object.entries(isRecord(valor) ? valor : {}).slice(0, FEITAS_MAX).flatMap(([conta, feita]): [string, MisturaFeitaNaTela][] => {
     if (!ehContaDaMesa(conta) || !isRecord(feita) || !ehTexto(feita.nome, NOME_MAX)) return []
     const { falhou } = feita
-    return [[conta, { nome: feita.nome, ...(falhou === 'nada' || falhou === 'mao' ? { falhou } : {}) }]]
+    return [[conta, { nome: feita.nome, ...(falhou === 'nada' || falhou === 'mao' ? { falhou } : {}), ...(feita.mudou === true ? { mudou: true } : {}) }]]
   })
   return lidas.length === 0 ? {} : { feitas: Object.fromEntries(lidas) }
 }

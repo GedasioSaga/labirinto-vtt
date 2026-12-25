@@ -1,5 +1,5 @@
 import type { ItemDoCatalogo } from '../../../lib/itens/modelo'
-import { AGUA, contaDaMesa, FEITAS_MAX, INGREDIENTES_MAX, misturaEscrita, PREFIXO_DO_PERGAMINHO, SECOES_DO_CADERNO, type CadernoNaTela, type IngredienteNaMesa, type MisturaFeitaNaTela, type PaginaNaTela, type SecaoDoCaderno } from '../bancadaLivre'
+import { AGUA, contaDaMesa, FEITAS_MAX, INGREDIENTES_MAX, mesaDaConta, misturaEscrita, PREFIXO_DO_PERGAMINHO, SECOES_DO_CADERNO, type CadernoNaTela, type IngredienteNaMesa, type MisturaFeitaNaTela, type PaginaNaTela, type SecaoDoCaderno } from '../bancadaLivre'
 import { PAGINAS_MAX, QUEM_MAX, type AjustesDaMistura, type AlquimiaDoGrupo, type MisturaFeita, type PaginaAchada, type RetratoDaPagina } from '../grupo'
 import { CATEGORIA_DA_ALQUIMIA } from '../itens'
 import { falhaDaMistura, FALHAS_DA_MISTURA, misturar, type FalhaDaMistura, type ResultadoDaMistura } from './misturar'
@@ -60,11 +60,14 @@ export function resultadoDaPagina(chave: string, receita: readonly IngredienteNa
 /** Esta receita, com as regras de agora, ainda dá esta página. */
 const aindaDa = (chave: string, receita: readonly IngredienteNaMesa[], ajustes: AjustesDaMistura | undefined): boolean => resultadoDaPagina(chave, receita, ajustes).pagina === chave
 
-/** A página depois desta mistura. A de antes só melhora: ganha a água que faltava na receita e a marca da Flor Branca, e o que se lê nela é o que saiu agora. */
+/**
+ * A página depois desta mistura. A de antes só melhora: ganha a água que faltava na receita e a marca da Flor Branca, e o que se lê
+ * nela é o que saiu agora. A receita que o mestre fez deixar de valer dá lugar à que acabou de dar certo.
+ */
 function paginaDepois(ja: PaginaAchada | undefined, { pagina: chave, receita, forte }: Pick<ResultadoDaMistura, 'pagina' | 'receita' | 'forte'>, quem: string, ajustes: AjustesDaMistura | undefined): PaginaAchada {
   const limpa = receita.filter(({ id }) => !(forte && id === 'branca'))
   const comAgua = ja !== undefined && !ja.receita.some(({ id }) => id === AGUA) && limpa.some(({ id }) => id === AGUA) && secaoDe(chave) !== 'falha'
-  const pagina: PaginaAchada = { chave, receita: ja === undefined || comAgua ? limpa : ja.receita, quem: ja?.quem ?? quem.slice(0, QUEM_MAX), ...(forte || ja?.forte === true ? { forte: true } : {}) }
+  const pagina: PaginaAchada = { chave, receita: ja === undefined || comAgua || !aindaDa(chave, ja.receita, ajustes) ? limpa : ja.receita, quem: ja?.quem ?? quem.slice(0, QUEM_MAX), ...(forte || ja?.forte === true ? { forte: true } : {}) }
   const retrato = aindaDa(chave, pagina.receita, ajustes) ? retratoDe(pagina, ajustes) : ja?.retrato
   return { ...pagina, ...(retrato === undefined ? {} : { retrato }) }
 }
@@ -137,12 +140,25 @@ function retratoDe({ chave, receita, forte }: Pick<PaginaAchada, 'chave' | 'rece
   return { nome, faz, forma, cor, ...(comBranca === undefined ? {} : { forte: comBranca }) }
 }
 
-function naTela(pagina: PaginaAchada, ajustes: AjustesDaMistura | undefined): PaginaNaTela {
-  const { chave, receita, quem, retrato = retratoDe(pagina, ajustes) } = pagina
-  return { secao: secaoDe(chave), ...retrato, receita: receita.map((posta) => ({ ...posta })), quem }
+/** O que a mesma receita dá com as regras de agora, quando já não é o que o grupo descobriu. */
+function outroAgora({ retrato, ...pagina }: PaginaAchada, ajustes: AjustesDaMistura | undefined): RetratoDaPagina | null {
+  if (retrato === undefined) return null
+  const agora = retratoDe(pagina, ajustes)
+  return agora.nome === retrato.nome && agora.faz === retrato.faz ? null : agora
 }
 
-const feitaNaTela = ({ chave, nome }: MisturaFeita): MisturaFeitaNaTela => ({ nome, ...(!chave.startsWith('f:') ? {} : { falhou: chave === CHEIRO ? 'mao' : 'nada' }) })
+function naTela(pagina: PaginaAchada, ajustes: AjustesDaMistura | undefined): PaginaNaTela {
+  const { chave, receita, quem, retrato = retratoDe(pagina, ajustes) } = pagina
+  return { secao: secaoDe(chave), ...retrato, receita: receita.map((posta) => ({ ...posta })), quem, ...(outroAgora(pagina, ajustes) === null ? {} : { mudou: true }) }
+}
+
+function feitaNaTela(conta: string, { chave, nome }: MisturaFeita, ajustes: AjustesDaMistura | undefined): MisturaFeitaNaTela {
+  // A mão que passou do ponto não é regra: o que o mestre muda não a desmente.
+  if (chave === CHEIRO) return { nome, falhou: 'mao' }
+  const mesa = mesaDaConta(conta)
+  const agora = mesa === null ? null : misturar(mesa, ajustes)
+  return { nome, ...(chave.startsWith('f:') ? { falhou: 'nada' } : {}), ...(agora === null || (agora.pagina === chave && agora.nome === nome) ? {} : { mudou: true }) }
+}
 
 /** O que o jogador recebe: as páginas achadas, o que cada mistura já feita deu, e só o número das que faltam. */
 export function cadernoNaTela(grupo: AlquimiaDoGrupo | undefined): CadernoNaTela {
@@ -150,7 +166,7 @@ export function cadernoNaTela(grupo: AlquimiaDoGrupo | undefined): CadernoNaTela
   const achadas = new Set(paginas.map(({ chave }) => chave))
   const faltam: CadernoNaTela['faltam'] = {}
   for (const { chave, secao } of PAGINAS_DO_CADERNO) if (!achadas.has(chave)) faltam[secao] = (faltam[secao] ?? 0) + 1
-  const feitas = Object.entries(grupo?.feitas ?? {}).map(([conta, feita]) => [conta, feitaNaTela(feita)] as const)
+  const feitas = Object.entries(grupo?.feitas ?? {}).map(([conta, feita]) => [conta, feitaNaTela(conta, feita, grupo?.ajustes)] as const)
   return { paginas: paginas.map((pagina) => naTela(pagina, grupo?.ajustes)), faltam, ...(feitas.length === 0 ? {} : { feitas: Object.fromEntries(feitas) }) }
 }
 
@@ -164,9 +180,8 @@ export interface PaginaDoMestre extends PaginaNaTela {
 }
 
 function doMestre(pagina: PaginaAchada, achada: boolean, ajustes: AjustesDaMistura | undefined): PaginaDoMestre {
-  const agora = retratoDe(pagina, ajustes)
-  const mudou = pagina.retrato !== undefined && (agora.nome !== pagina.retrato.nome || agora.faz !== pagina.retrato.faz)
-  return { ...naTela(pagina, ajustes), chave: pagina.chave, achada, ...(mudou ? { agora: `${agora.nome}. ${agora.faz}` } : {}) }
+  const agora = outroAgora(pagina, ajustes)
+  return { ...naTela(pagina, ajustes), chave: pagina.chave, achada, ...(agora === null ? {} : { agora: `${agora.nome}. ${agora.faz}` }) }
 }
 
 /** O mestre vê tudo: as possíveis e as de três que o grupo achou. */

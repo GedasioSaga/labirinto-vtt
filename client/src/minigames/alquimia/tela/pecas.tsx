@@ -88,6 +88,7 @@ function leituraDos(pratos: readonly string[], receita: ReceitaDaAlquimia | null
 /** O caderno é do grupo: a mesa conta a qualquer um deles o que esta mistura já deu, e só o que ela já deu. */
 function oQueJaDeu(feita: MisturaFeitaNaTela | null): [titulo: string, texto: string] {
   if (feita === null) return ['Ninguém do grupo fez isto ainda', 'Prepare para descobrir o que sai.']
+  if (feita.mudou === true) return [feita.falhou === undefined ? 'O grupo já fez isto, mas as regras mudaram' : 'Já deu em nada, mas as regras mudaram', `Da última vez saiu ${feita.nome}. Agora pode sair diferente.`]
   if (feita.falhou === 'nada') return ['Já tentaram isto, e deu em nada', `Saiu ${feita.nome}. Mude um gesto ou troque uma planta.`]
   if (feita.falhou === 'mao') return ['Já tentaram isto, e passou do ponto', `Saiu ${feita.nome}: foi a mão que pesou. Vale tentar de novo.`]
   return ['O grupo já fez isto', `Saiu ${feita.nome}.`]
@@ -110,7 +111,7 @@ interface BancadaProps {
   vista: VistaDaBancada
   lugares: LugaresDaBancada
   receitas: readonly ReceitaDaAlquimia[]
-  /** Presente = mesa Livre: a página que o grupo já tem desta mistura e o que ela deu quando a fizeram, ou `null`. */
+  /** Presente = mesa Livre: a página que vale para esta mistura e o que ela deu da última vez, ou `null`. */
   livre?: { conhecida: CadernoNaTela['paginas'][number] | null; feita: MisturaFeitaNaTela | null; olhada: string | null; aoGesto(id: string, gesto: GestoDaPlanta): void }
   /** O prato embaixo do que está sendo arrastado. */
   alvo: number | null

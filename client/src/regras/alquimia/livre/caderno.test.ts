@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest'
 import { lerCadernoNaTela } from '../../../net/protocoloDaMisturaLivre'
-import { AGUA, feitaDaMistura, type IngredienteNaMesa } from '../bancadaLivre'
+import { AGUA, feitaDaMistura, GESTOS_DA_PLANTA, paginaDaMistura, type IngredienteNaMesa } from '../bancadaLivre'
 import { alquimiaDoArquivo, type AlquimiaDoGrupo } from '../grupo'
 import { anotarNoCaderno, cadernoDoMestre, cadernoNaTela, comAjustes, devolverPagina, tirarPagina } from './caderno'
 import { falhaDaMistura, misturar } from './misturar'
+import { POR_DENTRO } from './porDentro'
 
 /** O CADERNO DO GRUPO guarda o que foi descoberto, e lembra o que já se tentou. */
 
@@ -60,3 +61,61 @@ it('devolver a página que o mestre tirou não mexe no que o grupo achou depois'
   const deNovo = faz(sem, BALSAMO, 'Bia')
   expect(devolverPagina(deNovo, tirada).paginas.map(({ quem }) => quem)).toEqual(['Bia'])
 })
+
+/** O que a bancada diz desta mistura: a página que ela promete, ou o que lembra dela. */
+const naBancada = (grupo: AlquimiaDoGrupo, mesa: IngredienteNaMesa[]) => {
+  const caderno = naBia(grupo)
+  return { promete: paginaDaMistura(caderno, mesa)?.nome ?? null, lembra: feitaDaMistura(caderno, mesa) }
+}
+const SEM_GESTO = { desligados: ['regra.gesto'] }
+const MOIDA = [planta('vitalis', 'moer'), agua]
+const FORMULA = 'Fórmula de Recuperação'
+
+it('regra religada: a bancada para de prometer a poção que não sai mais, e o acerto novo troca a receita velha da página', () => {
+  const achou = faz(comAjustes({ paginas: [] }, SEM_GESTO), MOIDA, 'Ana')
+  expect(naBancada(achou, MOIDA).promete).toBe(FORMULA)
+  const religou = reaberto(comAjustes(achou, undefined)) ?? achou
+  expect(naBancada(religou, MOIDA)).toEqual({ promete: null, lembra: { nome: FORMULA, mudou: true } })
+  const falhou = faz(religou, MOIDA, 'Ana')
+  expect(naBancada(falhou, MOIDA)).toEqual({ promete: null, lembra: { nome: 'Gosma Teimosa', falhou: 'nada' } })
+  // A página fica: é o que o grupo descobriu. A receita dela só muda quando alguém acerta de novo.
+  const daFormula = (grupo: AlquimiaDoGrupo) => naBia(grupo).paginas.find(({ nome }) => nome === FORMULA)
+  expect(daFormula(falhou)?.receita).toEqual(MOIDA)
+  const certa = [planta('vitalis', 'extrair'), agua]
+  const acertou = faz(falhou, certa, 'Bia')
+  expect(daFormula(acertou)).toMatchObject({ receita: certa, quem: 'Ana' })
+  expect(naBancada(acertou, certa).promete).toBe(FORMULA)
+  // Número mudado também: a página ainda diz 90, e a bancada não promete 90.
+  const maisForte = comAjustes(faz(undefined, BALSAMO, 'Ana'), { numeros: { 'aquatica.hp': 500 } })
+  expect(naBancada(maisForte, BALSAMO)).toEqual({ promete: null, lembra: { nome: 'Bálsamo de Orvalho', mudou: true } })
+  expect(naBancada(faz(maisForte, BALSAMO, 'Ana'), BALSAMO).promete).toBe('Bálsamo de Orvalho')
+})
+
+it('regra desligada: a mesa não dá por perdida a mistura que falhou com a regra velha', () => {
+  const opostas = [planta('solar', 'moer'), planta('lunar', 'ferver'), agua]
+  const falhou = faz(faz(undefined, MOIDA, 'Ana'), opostas, 'Ana')
+  const desligou = comAjustes(falhou, SEM_GESTO)
+  expect(naBancada(desligou, MOIDA)).toEqual({ promete: null, lembra: { nome: 'Gosma Teimosa', falhou: 'nada', mudou: true } })
+  // O que esta regra não muda segue valendo, e religar devolve a certeza.
+  expect(naBancada(desligou, opostas).lembra).toEqual({ nome: 'Fumaça Presa', falhou: 'nada' })
+  expect(naBancada(comAjustes(desligou, undefined), MOIDA).lembra).toEqual({ nome: 'Gosma Teimosa', falhou: 'nada' })
+})
+
+it('toda mistura de uma e de duas plantas, com cada regra indo e voltando: o que a bancada diz é o que sai', () => {
+  const uma = POR_DENTRO.flatMap(({ id }) => GESTOS_DA_PLANTA.map((gesto) => planta(id, gesto)))
+  const mesas = uma.flatMap((a, i) => [[a, agua], ...uma.slice(i + 1).filter(({ id }) => id !== a.id).map((b) => [a, b, agua])])
+  const mentiras: string[] = []
+  for (const regra of ['regra.gesto', 'regra.opostas', 'regra.estranham']) {
+    for (const [antes, depois] of [[{ desligados: [regra] }, undefined], [undefined, { desligados: [regra] }]]) {
+      for (const mesa of mesas) {
+        const grupo = comAjustes(faz(comAjustes({ paginas: [] }, antes), mesa, 'Ana'), depois)
+        const saia = misturar(mesa, antes), sai = misturar(mesa, depois), caderno = naBia(grupo)
+        const igual = saia.nome === sai.nome && saia.faz === sai.faz
+        const promete = paginaDaMistura(caderno, mesa), lembra = feitaDaMistura(caderno, mesa)
+        const certo = promete !== null ? promete.nome === sai.nome && promete.faz === sai.faz : lembra !== null && (lembra.mudou === true ? !igual : lembra.nome === sai.nome)
+        if (!certo) mentiras.push(`${regra} ${JSON.stringify(mesa)}: ${promete?.nome ?? lembra?.nome ?? 'nada'}, e sai ${sai.nome}`)
+      }
+    }
+  }
+  expect(mentiras).toEqual([])
+}, 60_000)

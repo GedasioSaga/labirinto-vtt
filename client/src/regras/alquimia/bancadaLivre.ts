@@ -73,12 +73,18 @@ export interface PaginaNaTela extends CaraDoFrasco {
   quem: string
   /** O que a Flor Branca faz com ela, depois que alguém experimentou. */
   forte?: string
+  /** O mestre mudou as regras depois: esta receita já não dá o que está escrito. A página não muda, e a bancada não promete. */
+  mudou?: true
 }
 
-/** Uma mistura que o grupo já fez, do jeito que foi posta: o que saiu. `falhou` = deu em nada, ou a mão passou do ponto. */
+/**
+ * Uma mistura que o grupo já fez, do jeito que foi posta: o que saiu. `falhou` = deu em nada, ou a mão passou do ponto. `mudou` = o
+ * mestre mudou as regras depois, e agora sai outra coisa. A tela diz que mudou, nunca o que sai.
+ */
 export interface MisturaFeitaNaTela {
   nome: string
   falhou?: 'nada' | 'mao'
+  mudou?: true
 }
 
 /** O caderno do grupo no fio: o que já se sabe e quantas faltam em cada parte, nunca quais. */
@@ -145,9 +151,26 @@ export const FEITAS_MAX = 400
 const CONTA_DA_MESA = /^[a-z]+:[a-z]*([+][a-z]+:[a-z]*){0,2}$/
 export const ehContaDaMesa = (valor: string): boolean => CONTA_DA_MESA.test(valor)
 
-/** O que esta mistura deu quando o grupo a fez, com os mesmos gestos. `null` = ninguém fez isto ainda. */
-export const feitaDaMistura = ({ feitas }: CadernoNaTela, mesa: readonly IngredienteNaMesa[]): MisturaFeitaNaTela | null => feitas?.[contaDaMesa(mesa)] ?? null
+/** O caminho de volta da `contaDaMesa`. `null` = não é uma mistura que se faz na mesa. */
+export const mesaDaConta = (conta: string): IngredienteNaMesa[] | null =>
+  misturaLida(conta.split('+').map((posta) => {
+    const [id, gesto] = posta.split(':')
+    return { id, gesto }
+  }))
 
-/** A página que o grupo já tem desta mistura, com os mesmos gestos. `null` = nenhuma: o que ela deu, se já a fizeram, está em `feitaDaMistura`. */
-export const paginaDaMistura = ({ paginas }: CadernoNaTela, mesa: readonly IngredienteNaMesa[]): PaginaNaTela | null =>
-  paginas.find((pagina) => pagina.secao !== 'falha' && contaDaMesa(pagina.receita) === contaDaMesa(mesa)) ?? null
+const paginaCom = ({ paginas }: CadernoNaTela, conta: string): PaginaNaTela | null => paginas.find(({ secao, receita }) => secao !== 'falha' && contaDaMesa(receita) === conta) ?? null
+
+/** O que a bancada promete: a página do grupo com esta mistura, os mesmos gestos e o que ela ainda dá. `null` = nada a prometer: veja `feitaDaMistura`. */
+export function paginaDaMistura(caderno: CadernoNaTela, mesa: readonly IngredienteNaMesa[]): PaginaNaTela | null {
+  const pagina = paginaCom(caderno, contaDaMesa(mesa))
+  return pagina?.mudou === true ? null : pagina
+}
+
+/** O que esta mistura deu da última vez, com os mesmos gestos. `null` = ninguém fez isto ainda. */
+export function feitaDaMistura(caderno: CadernoNaTela, mesa: readonly IngredienteNaMesa[]): MisturaFeitaNaTela | null {
+  const conta = contaDaMesa(mesa)
+  const feita = caderno.feitas?.[conta] ?? null
+  const pagina = paginaCom(caderno, conta)
+  // A página velha com o mesmo nome: mudou só o número, que a memória da mesa não guarda.
+  return pagina?.mudou === true && (feita === null || feita.nome === pagina.nome) ? { nome: pagina.nome, mudou: true } : feita
+}
