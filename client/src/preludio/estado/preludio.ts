@@ -667,7 +667,15 @@ async function reler(mudanca: MudancaNoPreparo): Promise<void> {
       // Ainda há mudança daqui para gravar: é ela que relê o disco e junta as duas.
       if (gravacaoPendente(id)) return
       const lido = await lerVerbete(id)
-      if (!aindaValendo() || gravacaoPendente(id) || lido.estado !== 'ok' || lido.valor.id !== id) return
+      if (!aindaValendo() || gravacaoPendente(id)) return
+      if (lido.estado === 'novo') {
+        // Apagado de vez na outra janela: se ficasse aqui, a próxima mudança o gravaria de novo.
+        const { verbetes, versao } = usePreludio.getState()
+        const semEle = new Map(verbetes)
+        if (semEle.delete(id)) usePreludio.setState({ verbetes: semEle, versao: versao + 1 })
+        return
+      }
+      if (lido.estado !== 'ok' || lido.valor.id !== id) return
       lembrarDoDisco(lido.valor)
       porNaMemoria(lido.valor)
       return

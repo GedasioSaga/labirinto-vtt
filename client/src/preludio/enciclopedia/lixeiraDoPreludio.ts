@@ -3,6 +3,7 @@ import { ROTULO_DO_TIPO } from '../../lib/preparo/enciclopedia'
 import { planoDeApagarDeVez, planoDeMandarParaALixeira, planoDeRestaurar, type PlanoDaLixeira, type RecusaDaLixeira } from '../../lib/preparo/lixeira'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
+import { avisarMudanca } from '../janela/mudancas'
 
 /**
  * A LIXEIRA DOS VERBETES NA LOJA DO PRELÚDIO (17/11): Excluir, Restaurar (o
@@ -106,5 +107,6 @@ export async function apagarDeVez(id: string): Promise<string | null> {
   const semEle = new Map(verbetes)
   semEle.delete(id)
   usePreludio.setState({ verbetes: semEle, versao: versao + 1 })
+  avisarMudanca({ o: 'verbete', id })
   return null
 }

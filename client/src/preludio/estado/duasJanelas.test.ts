@@ -33,6 +33,7 @@ vi.mock('../../lib/preparo/disco', () => ({
     await demora()
     verbetes.set(verbete.id, texto)
   },
+  apagarVerbeteDoDisco: async (id: string) => void verbetes.delete(id),
   lerTempo: async () => {
     await demora()
     return tempo === null ? { estado: 'novo' } : { estado: 'ok', valor: JSON.parse(tempo) as Tempo, aviso: null }
@@ -117,6 +118,21 @@ it.each([
   // E as duas telas mostram o que está no disco, sem precisar reabrir.
   expect(naMemoria(janela)).toEqual(certo)
   expect(naMemoria(livro)).toEqual(certo)
+})
+
+it('apagado de vez numa janela some na outra, e mexer no resto não o traz de volta', async () => {
+  const lino: Verbete = { ...verbeteNovo('personagem', 'Lino inventado', { campanhas: [] }, () => 'vb-lino'), lixeira: '2026-12-25T12:00:00.000Z' }
+  verbetes.set(ID, JSON.stringify(sessaoCom(NOITE)))
+  verbetes.set('vb-lino', JSON.stringify(lino))
+  const [janela, livro] = await duasJanelas()
+  // Os módulos de agora são os da última janela aberta, a do Livro.
+  const { apagarDeVez } = await import('../enciclopedia/lixeiraDoPreludio')
+  const [motivo] = await Promise.all([apagarDeVez('vb-lino'), vi.advanceTimersByTimeAsync(2_000)])
+  expect(motivo).toBeNull()
+  for (const loja of [janela, livro]) expect([...loja.getState().verbetes.keys()]).toEqual([ID])
+  janela.getState().mudarVerbete('vb-lino', (verbete) => ({ ...verbete, titulo: 'Lino de novo' }))
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect([...verbetes.keys()]).toEqual([ID])
 })
 
 it('a linha do tempo também: o evento de uma janela não apaga o da outra', async () => {
