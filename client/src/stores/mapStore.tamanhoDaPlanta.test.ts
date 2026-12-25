@@ -4,6 +4,7 @@ import * as mapFactory from '../lib/mapFactory'
 import { mulberry32 } from '../lib/dados3d/acaso'
 import { distanciaAoSegmento } from '../regras/interior/gradeDaSala'
 import { casaPlanejada, type PortaDaRua } from '../regras/interior/planta/casaPlanejada.fixture'
+import { ehChaoDeComodo } from '../regras/interior/planta/chaoDosComodos'
 import { ladosDoContorno } from '../regras/interior/planta/encontroDasParedes'
 import type { PlantaGerada } from '../regras/interior/planta/gerador'
 import { GRADE_DE_PROVA as G, retangulo, salaDeProva } from '../regras/interior/salasDeProva.fixture'
@@ -100,9 +101,11 @@ describe('a casa dividida que muda de tamanho', () => {
       for (const id of [travada?.id, dele.id]) expect(depois.walls.find((p) => p.id === id)).toEqual(antes.walls.find((p) => p.id === id))
       for (const passo of depois.texturas ?? []) {
         if (passo.tipo !== 'balde' || passo.alvo.tipo !== 'area') continue
-        quintais += 1
         const foraDoMuro = passo.alvo.pontos.filter((p) => !dentro(p, cantos(depois)) && !noContorno(p, cantos(depois)))
-        expect(foraDoMuro, 'o quintal não sai para a rua').toEqual([])
+        expect(foraDoMuro, 'o chão pintado não sai para a rua').toEqual([])
+        // A lajota da cozinha e do banheiro (o "Chão por cômodo", 24/12/2026) é de cômodo que pode não ter parede de fora.
+        if (ehChaoDeComodo(passo, SALA)) continue
+        quintais += 1
         expect(passo.alvo.pontos.some((p) => noContorno(p, cantos(depois))), 'o quintal vai até o muro').toBe(true)
       }
       expect(s().past.length).toBe(1)
