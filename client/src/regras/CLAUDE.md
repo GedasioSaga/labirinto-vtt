@@ -319,9 +319,13 @@ O mestre clica numa sala e escolhe um modelo (Quarto, Taverna, Templo...); a reg
 
 - `interior/planta/` DEPOIS DO CONSELHO (24/12/2026, itens 12 a 16):
   - `casasAprovadas.ts`: as duas casas que o dono aprovou (medieval, 24x14 média e 28x16 rica). Regra nova da régua ou dos móveis passa por `aprovadaPeloDono` antes, para elas não mudarem.
-  - `camasDoQuarto.ts` (camas paralelas com passagem, cama de casal no quarto do casal) e `mesaDaCasa.ts` (um lugar à mesa para cada um que dorme, até 8): `salaDoComodo.ts` e `aplicarPlanta.ts` chamam.
+  - `camasDoQuarto.ts` (camas paralelas com passagem, cama de casal no quarto do casal) e `mesaDaCasa.ts` (um lugar à mesa para cada um que dorme, até 8; `jeitosDasCadeiras`: a mesa encostada sai da parede para as cadeiras irem aos dois lados): `salaDoComodo.ts` e `aplicarPlanta.ts` chamam.
   - `chaoDosComodos.ts`: a lajota da cozinha e do banheiro e o mármore do banheiro rico, no passo da planta (`stores/mapa/plantaNaCasa.ts`) e na chave "Chão por cômodo".
   - `tipoDaCasa.ts` (`porQueNaoServe`): por que um tipo de casa está parado; quem mostra é `components/interior/TiposDeCasa.tsx`. Teste: `conselhoDosComodos.test.ts`.
   - `anexoNoQuintal.ts` e `casaQueOLotePede` (`programa.ts`): o quintal não passa da casa. A casa que não enche metade do lote ganha a oficina, o paiol, o depósito ou o armazém num canto do terreno, e no lote grande demais para a riqueza ela enche os próprios tetos. A régua acusa o resto (`quintalDemais`); as aprovadas são a exceção.
+    - O quintal do tamanho da casa é preferência, e não proibição: na tela a que faltam plantas para o mínimo (4), ou sem a casa de salão que a cota pede, entra uma de quintal maior (`PlantaGerada.quintalMaior`), sempre no fim.
+  - `escolhaDaTela.ts`: das candidatas do gerador, quais viram cartão e em que ordem (a diferença entre duas casas, a cota do salão, o quintal maior por último). `gerador.ts` reexporta.
+  - `asMelhores.ts`: as N de menor nota sem ordenar a lista toda; o sorteio das medidas usa. O tempo do gerador mora ali e em `semSaida` (o programa que não fecha não se sorteia de novo nas rodadas a mais).
+  - `oQueCabe.ts`: o tipo que deu nenhuma ou uma planta ganha, no worker, o tamanho mais perto em que cabe e a escolha que serve nesta casa; quem mostra é `components/interior/PlantaDaCasa.tsx`. As duas respostas vêm do gerador, sem tabela.
   - `gerador.ts`: cada candidata procura uma casa que a tela ainda não tem (`vistas` e `repetida`); antes, quase todas caíam na mesma casa e a tela ficava com 2 cartões.
   - `oQueOMestreMudou.ts`: o que o mestre mexeu depois da planta. A casa arrastada ou girada inteira leva as marcas junto (`movimentoDaCasa`), e a parede mexida continua contando para a pergunta "Trocar de planta?".
