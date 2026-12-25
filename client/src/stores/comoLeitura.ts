@@ -1,5 +1,5 @@
 import { useAdventureStore } from './adventureStore'
-import { depoisDaLeitura } from './aventura/daLeitura'
+import { abertaCompletada, depoisDaLeitura } from './aventura/daLeitura'
 import { useMapStore } from './mapStore'
 import { useSessionStore } from './sessionStore'
 
@@ -18,10 +18,6 @@ export function comoLeitura<T>(mudar: () => T): T {
   const { map } = useMapStore.getState()
   if (isDirty || map === mapaDeAntes) return feito
   useSessionStore.getState().markSaved(map)
-  // A cena aberta que a leitura já tinha completado, completada de novo.
-  const { activeSceneId, daLeitura } = useAdventureStore.getState()
-  if (activeSceneId !== null && daLeitura.cenas[activeSceneId] === mapaDeAntes) {
-    useAdventureStore.setState({ daLeitura: { ...daLeitura, cenas: { ...daLeitura.cenas, [activeSceneId]: map } } })
-  }
+  useAdventureStore.setState(abertaCompletada(useAdventureStore.getState(), map))
   return feito
 }

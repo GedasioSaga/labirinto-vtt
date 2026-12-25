@@ -60,6 +60,15 @@ export function depoisDeGravar(antes: DaLeitura, agora: DaLeitura, gravadas: Rea
   }
 }
 
+/**
+ * A leitura completou a cena ABERTA, que não tinha nada por salvar no editor: ela vai no próximo Salvar mesmo se o mestre
+ * trocar de cena antes. A que já estava por salvar por mudança dele (sem a marca) continua dele.
+ */
+export function abertaCompletada({ activeSceneId, dirty, daLeitura }: Partes, map: MapData): Partial<Partes> {
+  if (activeSceneId === null || (dirty[activeSceneId] === true && daLeitura.cenas[activeSceneId] === undefined)) return {}
+  return { dirty: { ...dirty, [activeSceneId]: true }, daLeitura: { ...daLeitura, cenas: { ...daLeitura.cenas, [activeSceneId]: map } } }
+}
+
 export function temMudancaDoMestre(state: Partes): boolean {
   return listaDoMestre(state) || pastaDoMestre(state) || Object.keys(state.dirty).some((id) => cenaDoMestre(state, id))
 }

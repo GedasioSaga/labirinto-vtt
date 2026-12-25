@@ -1,7 +1,8 @@
 /**
  * SALVAR DEPOIS DE ABRIR UM MAPA ANTIGO (25/12/2026): o que a leitura completou não pede para salvar
- * (`abrirNaoSuja.test.ts`), e isso não pode calar o que o mestre fez. A perda achada na conferência da 0.6.61:
+ * (`abrirNaoSuja.test.ts`), e isso não pode calar o que o mestre fez. Duas perdas achadas na conferência da 0.6.61:
  * - A1: mudar, salvar e desfazer volta ao mapa como a leitura o deixou. O disco tem a mudança; sair tem de perguntar.
+ * - A2: o que a leitura muda na cena aberta vai no próximo Salvar mesmo se o mestre trocar de cena antes.
  *
  * O disco aqui é um dublê que guarda cada arquivo; `lido-` marca as peças que a leitura põe. Dados inventados.
  */
@@ -223,7 +224,33 @@ function sorteio(semente: number): (ate: number) => number {
   }
 }
 
-it('em qualquer ordem: não pergunta só quando o disco tem o trabalho do mestre', async () => {
+it('A2: o que a leitura mudou na cena aberta vai no próximo Salvar, mesmo trocando de cena antes, e não pede nada', async () => {
+  await salvar()
+  comoLeitura(() => editor().applyPlayerChange(comALeitura('nome')))
+  expect(hasUnsavedWork()).toBe(false)
+  trocarDeCena()
+  expect(hasUnsavedWork(), 'trocar de cena também não pede').toBe(false)
+  await salvar()
+  expect(foraDoDisco(true), 'e o Salvar levou o que a leitura completou').toEqual([])
+
+  // Ler, passear e salvar, em qualquer ordem, nunca pede para salvar: só o mestre pede.
+  await abrirMapaAntigo()
+  const sortear = sorteio(7)
+  const leituras = [
+    () => comoLeitura(() => editor().applyPlayerChange(comALeitura('na-aberta'))),
+    () => comoLeitura(() => aventura().applyPlayerChangeToBackgroundScene(outra(), comALeitura('na-outra'))),
+    trocarDeCena,
+    salvar,
+  ]
+  const pediu: number[] = []
+  for (let i = 0; i < 200; i += 1) {
+    await leituras[sortear(leituras.length)]()
+    if (hasUnsavedWork()) pediu.push(i)
+  }
+  expect(pediu).toEqual([])
+})
+
+it('em qualquer ordem: não pergunta só quando o disco tem o trabalho do mestre, e o Salvar leva tudo', async () => {
   let peca = 0
   const passos: [string, () => void | Promise<void>][] = [
     ...Object.entries(NO_MAPA),
@@ -258,8 +285,9 @@ it('em qualquer ordem: não pergunta só quando o disco tem o trabalho do mestre
       await dar()
       feitos.push(nome)
       const perdeu = !hasUnsavedWork() && foraDoDisco(false).length > 0
-      if (!perdeu) continue
-      caladas.push(`${semente}: perda calada ${foraDoDisco(false).join()} | ${feitos.join(' > ')}`)
+      const deixou = nome === 'salvar' && foraDoDisco(true).length > 0
+      if (!perdeu && !deixou) continue
+      caladas.push(`${semente}: ${perdeu ? 'perda calada' : 'o Salvar deixou'} ${foraDoDisco(!perdeu).join()} | ${feitos.join(' > ')}`)
       break
     }
   }
