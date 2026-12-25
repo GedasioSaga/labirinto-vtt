@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { barco, cais, EFEITOS, GRADE } from '../../puzzles/barco/cais.fixture'
 import { ligarOBarco, porNoBarco } from '../../puzzles/barco/noMapa'
+import { barcoDoPuzzle } from '../../puzzles/barco/barco'
+import type { BarcoDoPuzzle } from '../../puzzles/doTipos/barco'
 import type { PatchDoDesafio } from '../../lib/desafios'
 import { useMapStore } from '../../stores/mapStore'
 import { MelhoriasDaFicha } from './MelhoriasDaFicha'
@@ -41,10 +43,11 @@ afterEach(() => {
 })
 
 /** O puzzle como o editor o salva, com as melhorias mudadas. */
-function puzzleCom(mudar: (melhorias: { id: string; valor: number; efeito: boolean }[]) => unknown[], modo: 'reparar' | 'melhorar' = 'melhorar'): PatchDoDesafio {
+function puzzleCom(mudar: (melhorias: BarcoDoPuzzle['melhorias']) => BarcoDoPuzzle['melhorias'], modo: 'reparar' | 'melhorar' = 'melhorar'): PatchDoDesafio {
   const minigame = mapa().desafios?.[0]?.minigame
-  if (minigame?.jogo !== 'puzzle' || minigame.puzzle.futuro?.tipo !== 'barco') throw new Error('esperava o barco')
-  return { minigame: { ...minigame, puzzle: { ...minigame.puzzle, futuro: { ...minigame.puzzle.futuro, modo, melhorias: mudar(minigame.puzzle.futuro.melhorias) as typeof minigame.puzzle.futuro.melhorias } } } }
+  const futuro = minigame?.jogo === 'puzzle' ? barcoDoPuzzle(minigame.puzzle) : null
+  if (minigame?.jogo !== 'puzzle' || futuro === null) throw new Error('esperava o barco')
+  return { minigame: { ...minigame, puzzle: { ...minigame.puzzle, futuro: { ...futuro, modo, melhorias: mudar(futuro.melhorias) } } } }
 }
 
 describe('As melhorias do barco na mão do mestre', () => {
