@@ -7,6 +7,7 @@
 
 import type { IdDoJogo, JogoDeMesa } from './contrato.ts'
 import { blackjack } from './blackjack.ts'
+import { buraco } from './buraco.ts'
 import { damas } from './damas.ts'
 import { domino } from './domino.ts'
 import { truco } from './truco.ts'
@@ -20,8 +21,9 @@ export type { EstadoDamas, LanceDamas, VisaoDamas, PecaDamas, LanceFeitoDamas } 
 export type { EstadoDomino, LanceDomino, VisaoDomino, PecaDomino, LadoDaMesa, LanceFeitoDomino } from './domino.ts'
 export type { CorDoUno, EstadoUno, EventoUno, FaceDoUno, FimDaRodada, LanceUno, VisaoUno } from './uno.ts'
 export type { DesfechoBlackjack, EstadoBlackjack, EventoBlackjack, FaseBlackjack, JogadorBlackjack, LanceBlackjack, MaoBlackjack, VisaoBlackjack } from './blackjack.ts'
+export type { ContaDaMao, DuplaDoBuraco, EstadoBuraco, EventoBuraco, FaseBuraco, FimDaMaoDeBuraco, LanceBuraco, VisaoBuraco } from './buraco.ts'
 export type { Dupla, EstadoTruco, EventoTruco, FimDaMao, JogadaVista, LanceTruco, VisaoTruco } from './truco.ts'
-export { xadrez, damas, domino, uno, truco, blackjack }
+export { xadrez, damas, domino, uno, truco, blackjack, buraco }
 
 export const jogosDeMesa: Record<IdDoJogo, JogoDeMesa<unknown, unknown, unknown>> = {
   xadrez,
@@ -30,4 +32,5 @@ export const jogosDeMesa: Record<IdDoJogo, JogoDeMesa<unknown, unknown, unknown>
   uno,
   truco,
   blackjack,
+  buraco,
 }

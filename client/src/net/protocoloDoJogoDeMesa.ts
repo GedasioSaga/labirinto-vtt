@@ -56,7 +56,7 @@ const OPCAO_ID_MAX = 32
 const OPCAO_VALOR_MAX = 15
 
 /** Record e não lista: id novo no contrato que não entre aqui não compila. */
-const JOGOS_NO_FIO: Record<IdDoJogo, IdDoJogo> = { xadrez: 'xadrez', damas: 'damas', domino: 'domino', uno: 'uno', truco: 'truco', blackjack: 'blackjack' }
+const JOGOS_NO_FIO: Record<IdDoJogo, IdDoJogo> = { xadrez: 'xadrez', damas: 'damas', domino: 'domino', uno: 'uno', truco: 'truco', blackjack: 'blackjack', buraco: 'buraco' }
 /** O que esta página abre: ela conta ao mestre ao entrar (`view.patches`), e ele não a chama para jogo de fora daqui. */
 export const IDS_DOS_JOGOS: readonly IdDoJogo[] = Object.values(JOGOS_NO_FIO)
 /**

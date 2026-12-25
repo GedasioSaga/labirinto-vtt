@@ -3,13 +3,14 @@ import type { IdDoJogo } from '../../lib/jogosDeMesa/index'
 import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
 import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, plural, textoDoConfronto } from './comum'
 import { MesaDeBlackjack } from './MesaDeBlackjack'
+import { MesaDeBuraco } from './MesaDeBuraco'
 import { MesaDeDomino } from './MesaDeDomino'
 import { MesaDeTruco } from './MesaDeTruco'
 import { MesaDeUno } from './MesaDeUno'
 import { TabuleiroDamas } from './TabuleiroDamas'
 import { TabuleiroXadrez } from './TabuleiroXadrez'
 import { classes } from '../../lib/primitivosDaTela'
-import { maosDoTruco, maosDoUno, propsDoTabuleiro, type TabuleiroNoFio } from './visaoNoFio'
+import { maosDoBuraco, maosDoTruco, maosDoUno, propsDoTabuleiro, type TabuleiroNoFio } from './visaoNoFio'
 import './mesa.css'
 import './seloDoChat.css'
 
@@ -48,12 +49,14 @@ export interface PropsDaJanela {
 }
 
 /** Os jogos de cartas usam a janela larga: a mão precisa de espaço. */
-const DE_CARTAS: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['uno', 'truco', 'blackjack'])
+const DE_CARTAS: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['uno', 'truco', 'blackjack', 'buraco'])
 
 /** Nestes, mais de um pode ter o que fazer ao mesmo tempo, e a vez aponta só um. */
-const VARIOS_AO_MESMO_TEMPO: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['truco', 'blackjack'])
+const VARIOS_AO_MESMO_TEMPO: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['truco', 'blackjack', 'buraco'])
 
-/** Espera-se algo desta tela? No Truco a dupla inteira responde ao pedido; no Blackjack todos apostam juntos. */
+const COMO_TIRAR: Partial<Record<IdDoJogo, string>> = { blackjack: 'O que apostou fica com a banca, e os outros continuam', buraco: 'Um robô assume o lugar, com as cartas dele, e os outros continuam' }
+
+/** Espera-se algo desta tela? No Truco a dupla inteira responde ao pedido; no Blackjack todos apostam juntos; no Buraco, entre as mãos, qualquer um dá as cartas. */
 function ehComigo(estado: JogoDeMesaEstadoMessage): boolean {
   if (estado.vez === null || estado.lugar === null) return false
   return estado.vez === estado.lugar || (VARIOS_AO_MESMO_TEMPO.has(estado.jogo) && (estado.lances?.length ?? 0) > 0)
@@ -62,7 +65,7 @@ function ehComigo(estado: JogoDeMesaEstadoMessage): boolean {
 function textoDaVez(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio | null): string {
   if (estado.vez === null) return 'Partida encerrada'
   if (tabuleiro?.jogo === 'uno' && tabuleiro.visao.fimDaRodada !== null) return 'Fim da rodada'
-  if (tabuleiro?.jogo === 'truco' && tabuleiro.visao.fimDaMao !== null) return 'Fim da mão'
+  if ((tabuleiro?.jogo === 'truco' || tabuleiro?.jogo === 'buraco') && tabuleiro.visao.fimDaMao !== null) return 'Fim da mão'
   if (tabuleiro?.jogo === 'blackjack' && tabuleiro.visao.fase === 'apostas') return ehComigo(estado) ? 'Faça a sua aposta' : 'Hora das apostas'
   if (ehComigo(estado)) return tabuleiro?.jogo === 'truco' && tabuleiro.visao.pedido !== null ? 'Responda ao pedido' : 'Sua vez'
   return `Vez de ${nomeDoLugar(estado.nomes, estado.vez)}`
@@ -107,6 +110,9 @@ function Tabuleiro(props: { tabuleiro: TabuleiroNoFio; estado: JogoDeMesaEstadoM
     return <MesaDeTruco visao={tabuleiro.visao} lances={tabuleiro.lances} conectados={estado.conectados} maosAbertas={maosDoTruco(maos, tabuleiro.visao.lugares)} {...comuns} />
   }
   if (tabuleiro.jogo === 'blackjack') return <MesaDeBlackjack visao={tabuleiro.visao} lances={tabuleiro.lances} conectados={estado.conectados} {...comuns} />
+  if (tabuleiro.jogo === 'buraco') {
+    return <MesaDeBuraco visao={tabuleiro.visao} lances={tabuleiro.lances} conectados={estado.conectados} maosAbertas={maosDoBuraco(maos, tabuleiro.visao.lugares)} {...comuns} />
+  }
   return <MesaDeDomino visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
 }
 
@@ -129,6 +135,11 @@ function IconeFechar() {
 /** Quem sai agora: a partida segue sem esta tela, e o que se perde. */
 function saida(tabuleiro: TabuleiroNoFio | null, robos: readonly number[]): { segue: boolean; aviso: string } {
   if (tabuleiro?.jogo === 'uno') return { segue: tabuleiro.visao.sairam.filter((saiu) => !saiu).length > 2, aviso: 'Sair da partida? Você perde o lugar e os pontos, e os outros continuam.' }
+  if (tabuleiro?.jogo === 'buraco') {
+    const { lugar, lugares } = tabuleiro.visao
+    const temOutraPessoa = Array.from({ length: lugares }, (_, l) => l).some((l) => l !== lugar && !robos.includes(l))
+    return { segue: lugares > 2, aviso: temOutraPessoa ? 'Sair da partida? Um robô assume o seu lugar, com as suas cartas, e os outros continuam.' : 'Sair da partida? Ela acaba agora: só sobram robôs na mesa.' }
+  }
   if (tabuleiro?.jogo !== 'blackjack') return { segue: false, aviso: '' }
   const { lugar, lugarDaBanca, jogadores } = tabuleiro.visao
   // Mesa só com robôs o host encerra: não há "outros" para continuar.
@@ -176,7 +187,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   }
 
   return (
-    <section className={classes('jm-raiz jm-janela', DE_CARTAS.has(estado.jogo) && 'jm-janela--cartas')} aria-label={`${nomeDoJogo}: ${textoDoConfronto(estado.jogo, estado.nomes)}`}>
+    <section className={classes('jm-raiz jm-janela', DE_CARTAS.has(estado.jogo) && 'jm-janela--cartas', estado.jogo === 'buraco' && 'jm-janela--buraco')} aria-label={`${nomeDoJogo}: ${textoDoConfronto(estado.jogo, estado.nomes)}`}>
       <header className="jm-janela-topo">
         <div className="jm-janela-titulos">
           <h2 className="jm-janela-titulo">{nomeDoJogo}</h2>
@@ -211,7 +222,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
           {juntarNomes(caidos)} {caidos.length === 1 ? 'caiu' : 'caíram'}, esperando
           {onTirar !== undefined &&
             lugaresCaidos.map((l) => (
-              <button key={l} type="button" className="jm-btn jm-tirar" title={estado.jogo === 'blackjack' ? 'O que apostou fica com a banca, e os outros continuam' : 'A mão volta ao monte e os outros continuam'} onClick={() => onTirar(l)}>
+              <button key={l} type="button" className="jm-btn jm-tirar" title={COMO_TIRAR[estado.jogo] ?? 'A mão volta ao monte e os outros continuam'} onClick={() => onTirar(l)}>
                 Tirar {nomeDoLugar(estado.nomes, l)} da partida
               </button>
             ))}

@@ -1,4 +1,5 @@
 import { APOSTA_MAX, BANCA, JOGADORES_MAX, MAOS_MAX, type EventoBlackjack, type JogadorBlackjack, type LanceBlackjack, type MaoBlackjack, type VisaoBlackjack } from '../../lib/jogosDeMesa/blackjack'
+import { METAS, type ContaDaMao, type EventoBuraco, type FimDaMaoDeBuraco, type LanceBuraco, type VisaoBuraco } from '../../lib/jogosDeMesa/buraco'
 import { casaParaIndice } from '../../lib/jogosDeMesa/coordenadas'
 import { ehCartaFrancesa } from '../../lib/jogosDeMesa/frances'
 import type { IdDoJogo, LanceDamas, LanceDomino, LanceXadrez, PecaDamas, PecaDomino, PecaXadrez, Resultado } from '../../lib/jogosDeMesa/index'
@@ -24,6 +25,7 @@ export type TabuleiroNoFio =
   | { jogo: 'uno'; visao: VisaoUno; lances: readonly LanceUno[] }
   | { jogo: 'truco'; visao: VisaoTruco; lances: readonly LanceTruco[] }
   | { jogo: 'blackjack'; visao: VisaoBlackjack; lances: readonly LanceBlackjack[] }
+  | { jogo: 'buraco'; visao: VisaoBuraco; lances: readonly LanceBuraco[] }
 
 const CASAS = 64
 const MAIOR_PONTO = 6
@@ -421,6 +423,86 @@ function ehVisaoDoBlackjack(valor: unknown): valor is VisaoBlackjack {
   )
 }
 
+// ------------------------------------------------------------------ buraco
+
+const CARTAS_DO_BURACO = 108
+const CARTAS_NUM_JOGO = 14
+/** Muito além da maior mão possível: 8 canastras de ás a ás não chegam lá. */
+const PONTOS_DEMAIS = METAS[METAS.length - 1] * 10
+
+const ehPontos = (valor: unknown): valor is number => ehInteiro(valor, -PONTOS_DEMAIS, PONTOS_DEMAIS)
+const ehCartasDoBuraco = (valor: unknown): valor is string[] => ehLista(valor, ehCartaFrancesa, 0, CARTAS_DO_BURACO)
+const ehJogoNaMesa = (valor: unknown): valor is string[] => ehLista(valor, ehCartaFrancesa, 3, CARTAS_NUM_JOGO)
+
+function ehPar<T>(item: Guarda<T>): Guarda<[T, T]> {
+  return (valor: unknown): valor is [T, T] => ehLista(valor, item, 2, 2)
+}
+
+function ehLanceBuraco(valor: unknown): valor is LanceBuraco {
+  if (!ehRegistro(valor)) return false
+  switch (valor.tipo) {
+    case 'comprar':
+    case 'continuar':
+      return true
+    case 'lixo':
+      return (valor.jogo === undefined || ehQuantia(valor.jogo)) && (valor.com === undefined || ehLista(valor.com, ehCartaFrancesa, 2, 2))
+    case 'baixar':
+      return ehLista(valor.cartas, ehCartaFrancesa, 3, 3)
+    case 'completar':
+      return ehQuantia(valor.jogo) && ehCartaFrancesa(valor.carta)
+    default:
+      return valor.tipo === 'descartar' && ehCartaFrancesa(valor.carta)
+  }
+}
+
+const ehEventoBuraco = (valor: unknown): valor is EventoBuraco =>
+  ehRegistro(valor) &&
+  ehQuantia(valor.n) &&
+  umDe(['mao', 'comprou', 'lixo', 'baixou', 'completou', 'descartou', 'morto', 'mortoNoMonte', 'bateu', 'semCartas'] as const)(valor.tipo) &&
+  ehLugar(valor.lugar) &&
+  (valor.cartas === undefined || ehCartasDoBuraco(valor.cartas)) &&
+  (valor.jogo === undefined || ehQuantia(valor.jogo)) &&
+  (valor.quantas === undefined || ehQuantia(valor.quantas)) &&
+  (valor.canastra === undefined || umDe(['limpa', 'suja'] as const)(valor.canastra))
+
+const ehContaDaMao = (valor: unknown): valor is ContaDaMao =>
+  ehRegistro(valor) && [valor.cartas, valor.canastras, valor.limpas, valor.sujas, valor.bateu, valor.naMao, valor.morto, valor.total].every(ehPontos)
+
+const ehFimDaMaoDeBuraco = (valor: unknown): valor is FimDaMaoDeBuraco => ehRegistro(valor) && ouNulo(ehLugar)(valor.bateu) && ehPar(ehContaDaMao)(valor.contas)
+
+function ehVisaoDoBuraco(valor: unknown): valor is VisaoBuraco {
+  if (!ehRegistro(valor) || !umDe([2, 4] as const)(valor.lugares)) return false
+  return (
+    ouNulo(ehLugar)(valor.lugar) &&
+    ehRegistro(valor.opcoes) &&
+    Object.values(valor.opcoes).every(ehQuantia) &&
+    ouNulo(ehCartasDoBuraco)(valor.minhaMao) &&
+    ehCartasDoBuraco(valor.novas) &&
+    ehLista(valor.quantidadeNaMao, ehQuantia, valor.lugares, valor.lugares) &&
+    ehQuantia(valor.monte) &&
+    ehQuantia(valor.noLixo) &&
+    ehCartasDoBuraco(valor.lixo) &&
+    ehInteiro(valor.mortos, 0, 2) &&
+    ehPar(ehBooleano)(valor.pegouMorto) &&
+    ehPar((jogos: unknown): jogos is string[][] => ehLista(jogos, ehJogoNaMesa))(valor.jogos) &&
+    ehLugar(valor.quemDeu) &&
+    ouNulo(ehLugar)(valor.vez) &&
+    umDe(['comprar', 'jogar'] as const)(valor.fase) &&
+    ouNulo(ehCartaFrancesa)(valor.naoDescarta) &&
+    ehQuantia(valor.mao) &&
+    ehPar(ehPontos)(valor.placar) &&
+    ouNulo(ehFimDaMaoDeBuraco)(valor.fimDaMao) &&
+    ehLista(valor.eventos, ehEventoBuraco) &&
+    ehQuantia(valor.lancesFeitos) &&
+    ehFim(valor.fim)
+  )
+}
+
+/** As mãos que a ponte dá ao mestre que assiste ao Buraco; fora do formato, nenhuma. */
+export function maosDoBuraco(maos: unknown, lugares: number): string[][] | undefined {
+  return ehLista(maos, ehCartasDoBuraco, lugares, lugares) ? maos : undefined
+}
+
 /** Visão e lances do fio → props tipadas do tabuleiro do `jogo`; `null` se algo não confere. */
 export function propsDoTabuleiro(jogo: IdDoJogo, visao: unknown, lances: readonly unknown[] | undefined): TabuleiroNoFio | null {
   const lista = lances ?? []
@@ -428,6 +510,7 @@ export function propsDoTabuleiro(jogo: IdDoJogo, visao: unknown, lances: readonl
   if (jogo === 'damas') return ehVisaoDasDamas(visao) && ehLista(lista, ehLanceDamas) ? { jogo, visao, lances: lista } : null
   if (jogo === 'truco') return ehVisaoDoTruco(visao) && ehLista(lista, ehLanceTruco) ? { jogo, visao, lances: lista } : null
   if (jogo === 'blackjack') return ehVisaoDoBlackjack(visao) && ehLista(lista, ehLanceBlackjack) ? { jogo, visao, lances: lista } : null
+  if (jogo === 'buraco') return ehVisaoDoBuraco(visao) && ehLista(lista, ehLanceBuraco) ? { jogo, visao, lances: lista } : null
   if (jogo === 'uno') return ehVisaoDoUno(visao) && ehLista(lista, ehLanceUno) ? { jogo, visao, lances: lista } : null
   return ehVisaoDoDomino(visao) && ehLista(lista, ehLanceDomino) ? { jogo, visao, lances: lista } : null
 }

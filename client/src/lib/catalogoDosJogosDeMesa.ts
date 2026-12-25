@@ -5,7 +5,9 @@ import { jogosDeMesa } from './jogosDeMesa/index'
 const UNO_NA_MESA = true
 const TRUCO_NA_MESA = true
 const BLACKJACK_NA_MESA = true
-const { uno, truco, blackjack, ...deSempre } = jogosDeMesa
+/** Escondido até a jornada só de cliques passar, do convite ao placar. */
+const BURACO_NA_MESA = false
+const { uno, truco, blackjack, buraco, ...deSempre } = jogosDeMesa
 
 /**
  * JOGOS DE MESA: id do jogo → motor (docs/design/jogos-de-mesa/PLANO.md §6).
@@ -20,4 +22,5 @@ export const catalogoDosJogosDeMesa: Readonly<Partial<Record<IdDoJogo, JogoDeMes
   ...(UNO_NA_MESA ? { uno } : {}),
   ...(TRUCO_NA_MESA ? { truco } : {}),
   ...(BLACKJACK_NA_MESA ? { blackjack } : {}),
+  ...(BURACO_NA_MESA ? { buraco } : {}),
 }

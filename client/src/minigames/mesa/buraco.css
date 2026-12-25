@@ -1,0 +1,677 @@
+/*
+ * A MESA DE BURACO: a madeira, o feltro, a barra e as cartas da mão são os de
+ * uno.css; aqui ficam os jogos das duas duplas, em colunas, o monte, os mortos,
+ * o lixo e as contas da mão. Classes bu-*.
+ */
+
+/* Duas duplas com até uma dezena de jogos cada: a janela mais larga de todas. */
+.pp-jogo-de-mesa > .jm-janela.jm-janela--buraco {
+  width: min(1120px, 100%);
+  height: min(760px, calc(100dvh - 24px));
+}
+
+.jmm-janela:has(> .jm-janela--buraco) {
+  --jmm-largura: min(calc(100vw - 32px), clamp(360px, calc(var(--jmm-mapa) - 32px), 1120px));
+  height: min(760px, calc(100dvh - var(--jmm-topo) - 16px));
+}
+
+.bu-mesa {
+  /* A mesma largura de `LARGURA_DA_CARTA_DO_BURACO`. */
+  --un-carta: 78px;
+  /* A altura que sobra manda: seis cartas em pé cabem na coluna, e o canto mostra o número e o naipe. */
+  --bu-mini: clamp(44px, calc((100cqh - 330px) / 4.8), 58px);
+  --bu-passo: calc(var(--bu-mini) * 0.37);
+}
+
+/* Cinco ou seis cartas em pé são as colunas mais altas (a sétima vira canastra): elas se encostam um pouco mais. */
+.bu-jogo--longo {
+  --bu-passo: calc(var(--bu-mini) * 0.29);
+}
+
+.bu-mesa--sem-mao {
+  --bu-mini: clamp(44px, calc((100cqh - 190px) / 6.4), 64px);
+}
+
+.bu-mesa--abertas {
+  --bu-mini: 44px;
+}
+
+.bu-mesa .un-feltro {
+  gap: 6px;
+}
+
+.bu-mesa .un-mao {
+  margin-top: 16px;
+}
+
+/* ---------------------------------------------------------------- quem está na mesa */
+
+.bu-alto {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.bu-qual-mao {
+  flex: 1 0 auto;
+  margin: 0 0 0 4px;
+  color: #dfe6d8;
+  font-size: 14px;
+}
+
+.bu-lugares {
+  flex: 0 1 820px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.bu-placa {
+  display: grid;
+  flex: 0 1 190px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  min-width: 96px;
+  padding: 4px 10px;
+  text-align: left;
+}
+
+.bu-placa-cartas {
+  display: flex;
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-items: center;
+}
+
+.bu-placa-cartas strong {
+  margin-left: 16px;
+  font-family: var(--lb-font-utility);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.bu-placa .un-placa-situacao {
+  min-height: 18px;
+}
+
+/* ---------------------------------------------------------------- os jogos das duas duplas */
+
+.bu-lados {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+
+.bu-lado {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 8px;
+  border-radius: var(--lb-radius-md);
+  background: rgba(10, 16, 11, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(223, 230, 216, 0.12);
+}
+
+/* A luz de quem aceita a carta é um elemento só de opacidade: acende sem redesenhar os jogos. */
+.bu-lado::after,
+.bu-lixo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--lb-color-brass);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.bu-lado--aceita::after,
+.bu-lixo--aceita::after {
+  opacity: 0.55;
+}
+
+.bu-lado--alvo::after,
+.bu-lixo--alvo::after {
+  background: rgba(243, 186, 102, 0.12);
+  box-shadow: inset 0 0 0 3px var(--lb-color-brass-bright);
+  opacity: 1;
+}
+
+.bu-cabecalho {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bu-cabecalho h3 {
+  flex: 0 1 auto;
+  min-width: 36px;
+  overflow: hidden;
+  margin: 0;
+  color: #dfe6d8;
+  font-size: 15px;
+  font-weight: var(--lb-font-weight-semibold);
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bu-pontos {
+  color: #f6ead0;
+  font-family: var(--lb-font-utility);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+}
+
+.bu-marcas {
+  display: flex;
+  flex: 1 0 auto;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.bu-marca {
+  overflow: hidden;
+  color: #b4c0ad;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bu-marca--sim {
+  color: var(--lb-color-brass-bright);
+}
+
+.bu-marca--sim::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 5px;
+  margin-right: 6px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-3px) rotate(-45deg);
+}
+
+.bu-jogos {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 0;
+  padding: 2px;
+}
+
+.bu-vazio {
+  margin: auto;
+  color: #b4c0ad;
+  font-size: 14px;
+}
+
+/* Com muitos jogos as colunas se encostam uma na outra, e o canto de cada carta continua à vista. */
+.bu-jogo {
+  position: relative;
+  display: flex;
+  flex: 0 1 var(--bu-mini);
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+  transition: transform 140ms var(--jm-ease);
+}
+
+.bu-jogo:last-child {
+  flex-shrink: 0;
+}
+
+.bu-mini {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--bu-mini);
+  border-radius: 5px;
+  box-shadow: 0 1px 3px rgba(8, 10, 6, 0.55);
+}
+
+.bu-jogo .bu-mini + .bu-mini {
+  margin-top: calc(var(--bu-passo) - var(--bu-mini) * 1.5);
+}
+
+/* A canastra: a primeira e a última, com a espessura do maço embaixo. */
+.bu-jogo .bu-mini--maco {
+  box-shadow:
+    1px 1px 0 #cdbb93,
+    2px 2px 0 #6a4a24,
+    3px 3px 0 #cdbb93,
+    4px 4px 0 #6a4a24,
+    5px 6px 8px rgba(8, 10, 6, 0.5);
+}
+
+.bu-selo {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: calc(var(--bu-mini) + 4px);
+  margin-top: 8px;
+  box-sizing: border-box;
+  border-radius: var(--lb-radius-sm, 4px);
+  background: #1b120a;
+  color: #f6ead0;
+  font-size: 12px;
+  font-weight: var(--lb-font-weight-semibold);
+  line-height: 22px;
+  animation: bu-selar 200ms var(--jm-ease);
+}
+
+.bu-selo svg {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+.bu-selo strong {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  min-width: 26px;
+  border-radius: var(--lb-radius-full);
+  background: #1b120a;
+  font-family: var(--lb-font-utility);
+  font-size: 16px;
+  line-height: 24px;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.bu-selo--limpa {
+  background: var(--lb-color-brass-bright);
+  color: var(--lb-color-brass-contrast);
+}
+
+.bu-selo--limpa strong {
+  color: #f6ead0;
+}
+
+.bu-jogo--aceso {
+  cursor: pointer;
+}
+
+.bu-jogo::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9px;
+  box-shadow: 0 0 0 2px var(--lb-color-brass-bright);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.bu-jogo--aceso::before {
+  opacity: 0.85;
+}
+
+.bu-jogo--alvo::before {
+  background: rgba(243, 186, 102, 0.22);
+  box-shadow: 0 0 0 3px var(--lb-color-brass-bright);
+  opacity: 1;
+}
+
+.bu-jogo:focus-visible {
+  outline: none;
+}
+
+.bu-jogo:focus-visible::before {
+  box-shadow: var(--lb-shadow-focus);
+  opacity: 1;
+}
+
+.bu-jogo--aceso:active {
+  transform: scale(0.98);
+}
+
+/* ---------------------------------------------------------------- monte, mortos e lixo */
+
+.bu-baixo {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 14px;
+}
+
+.bu-legenda {
+  display: grid;
+  align-content: center;
+  color: #c6d0bf;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.bu-legenda strong {
+  color: #dfe6d8;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.bu-monte {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 14px 6px 6px;
+  border: 0;
+  border-radius: var(--lb-radius-md);
+  background: none;
+  font: inherit;
+  cursor: default;
+  transition: transform 140ms var(--jm-ease);
+}
+
+.bu-monte-cartas {
+  width: var(--bu-mini);
+  border-radius: 5px;
+  box-shadow:
+    1px 1px 0 #cdbb93,
+    2px 2px 0 #6a4a24,
+    3px 3px 0 #cdbb93,
+    4px 4px 0 #6a4a24,
+    6px 7px 9px rgba(8, 10, 6, 0.5);
+}
+
+.bu-monte--pode {
+  background: rgba(185, 138, 60, 0.2);
+  box-shadow: inset 0 0 0 2px var(--lb-color-brass-bright);
+  cursor: pointer;
+}
+
+.bu-monte--pode:active {
+  transform: scale(0.97);
+}
+
+.bu-monte:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.bu-mortos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bu-mortos-cartas {
+  position: relative;
+  width: calc(var(--bu-mini) + 10px);
+  height: calc(var(--bu-mini) * 1.5);
+}
+
+.bu-mortos-cartas > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--bu-mini);
+  border-radius: 5px;
+  box-shadow: 0 1px 4px rgba(8, 10, 6, 0.55);
+}
+
+.bu-mortos-cartas > span + span {
+  left: 10px;
+  transform: rotate(4deg);
+}
+
+.bu-lixo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 4px 8px 4px 14px;
+  border-radius: var(--lb-radius-md);
+  background: rgba(10, 16, 11, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(223, 230, 216, 0.12);
+}
+
+/* Aberto, o lixo mostra todas: as de baixo encolhem o quanto precisar, e a de cima fica inteira. */
+.bu-lixo-cartas {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--bu-mini) * 1.5);
+}
+
+.bu-lixo-cartas > .bu-mini {
+  flex: 0 1 calc(var(--bu-mini) * 0.52);
+  min-width: 0;
+  box-shadow: none;
+}
+
+.bu-lixo-cartas > .bu-mini > svg {
+  width: var(--bu-mini);
+  border-radius: 5px;
+  box-shadow: 0 1px 3px rgba(8, 10, 6, 0.55);
+}
+
+.bu-lixo-cartas > .bu-mini:last-child {
+  flex: 0 0 var(--bu-mini);
+}
+
+/* ---------------------------------------------------------------- a barra e a mão */
+
+.bu-barra {
+  gap: 10px;
+}
+
+.bu-ordens {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.bu-ordens .jm-btn {
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.bu-ordens .jm-btn[aria-pressed='true'] {
+  background: rgba(20, 12, 6, 0.6);
+  color: var(--lb-color-brass-bright);
+}
+
+.bu-barra .un-eu-dica {
+  font-size: 14px;
+}
+
+.bu-recusa {
+  color: #ffd9a0;
+}
+
+/* Os dois botões da vez não mudam de lugar: apagam e acendem. */
+.bu-acao {
+  flex: none;
+  min-width: 116px;
+}
+
+.bu-mao .un-carta {
+  cursor: grab;
+}
+
+.bu-carta--marcada > .un-carta-corpo {
+  box-shadow:
+    0 0 0 2px var(--lb-color-brass-bright),
+    0 6px 12px rgba(12, 6, 2, 0.5);
+  transform: translateY(-16px);
+}
+
+.bu-carta--nova:not(.bu-carta--marcada) > .un-carta-corpo {
+  box-shadow:
+    0 0 0 2px rgba(243, 186, 102, 0.75),
+    0 1px 4px rgba(12, 6, 2, 0.6);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bu-mao .un-carta:hover > .un-carta-corpo {
+    transform: translateY(-6px);
+  }
+  .bu-mao .bu-carta--marcada:hover > .un-carta-corpo {
+    transform: translateY(-20px);
+  }
+  .bu-monte--pode:hover {
+    background: rgba(185, 138, 60, 0.34);
+  }
+  .bu-jogo--aceso:hover::before {
+    background: rgba(243, 186, 102, 0.16);
+  }
+}
+
+/* ---------------------------------------------------------------- as contas da mão */
+
+.bu-contas {
+  bottom: auto;
+  top: 50%;
+  min-width: 420px;
+  transform: translate(-50%, -50%);
+  transform-origin: 50% 50%;
+  animation-name: bu-contar;
+}
+
+.bu-contas table {
+  font-size: 15px;
+  line-height: 25px;
+}
+
+.bu-contas td {
+  font-variant-numeric: tabular-nums;
+}
+
+.bu-contas small {
+  margin-right: 6px;
+  color: var(--lb-color-parchment-dim);
+  font-size: 13px;
+}
+
+.bu-contas tfoot td {
+  border-top: 1px solid var(--lb-color-line-panel);
+  font-weight: var(--lb-font-weight-semibold);
+}
+
+.bu-abertas .un-aberta-cartas {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.bu-abertas .un-mini {
+  flex: 0 1 20px;
+  min-width: 0;
+}
+
+.bu-abertas .un-mini > svg {
+  width: 32px;
+}
+
+.bu-abertas .un-mini:last-child {
+  flex: 0 0 32px;
+}
+
+@keyframes bu-selar {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes bu-contar {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bu-selo,
+  .bu-contas {
+    animation-name: jm-aparecer;
+  }
+  .bu-monte,
+  .bu-jogo {
+    transition: none;
+  }
+  .bu-monte--pode:active,
+  .bu-jogo--aceso:active {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- a mesa baixa */
+
+/* Quem manda na altura são os jogos: o monte, o lixo e a mão mostram só a parte de cima das cartas. */
+@container mesa-de-cartas (max-height: 540px) {
+  .bu-mesa:not(.bu-mesa--sem-mao) .bu-baixo {
+    height: 56px;
+    overflow: hidden;
+  }
+  .bu-mesa:not(.bu-mesa--sem-mao) .bu-baixo > * {
+    align-items: flex-start;
+  }
+  .bu-mesa .un-mao {
+    height: 94px;
+  }
+  .bu-barra .un-eu-dica {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* ---------------------------------------------------------------- a janela estreita do mestre */
+
+/* Com os dois painéis abertos numa tela pequena sobra pouca largura: tudo quebra em linhas, e a mesa rola. */
+@container mesa-de-cartas (max-width: 600px) {
+  .bu-mesa {
+    overflow: hidden auto;
+  }
+  .bu-mesa .un-feltro {
+    flex: none;
+  }
+  .bu-alto,
+  .bu-cabecalho,
+  .bu-barra {
+    flex-wrap: wrap;
+  }
+  .bu-baixo {
+    grid-template-columns: auto auto;
+  }
+  .bu-lixo {
+    grid-column: 1 / -1;
+  }
+  .bu-lugares,
+  .bu-marcas,
+  .bu-barra .un-eu-dica {
+    flex: 1 0 100%;
+  }
+  .bu-marcas {
+    justify-content: flex-start;
+  }
+  .bu-lados {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bu-jogos {
+    min-height: 120px;
+  }
+}

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { blackjack, OPCOES_DO_BLACKJACK } from '../../lib/jogosDeMesa/blackjack'
+import { buraco, OPCOES_DO_BURACO } from '../../lib/jogosDeMesa/buraco'
 import { domino } from '../../lib/jogosDeMesa/domino'
 import type { IdDoJogo, OpcaoDoJogo, OpcoesDaPartida, Resultado } from '../../lib/jogosDeMesa/index'
 import { OPCOES_DO_TRUCO, truco } from '../../lib/jogosDeMesa/truco'
@@ -55,30 +56,43 @@ export function juntarNomes(lista: readonly string[]): string {
   return `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`
 }
 
-export const NOME_DO_JOGO: Record<IdDoJogo, string> = { xadrez: 'Xadrez', damas: 'Damas', domino: 'Dominó', uno: 'Uno', truco: 'Truco', blackjack: 'Blackjack' }
+export const NOME_DO_JOGO: Record<IdDoJogo, string> = { xadrez: 'Xadrez', damas: 'Damas', domino: 'Dominó', uno: 'Uno', truco: 'Truco', blackjack: 'Blackjack', buraco: 'Buraco' }
 
 /** As regras da casa que quem desafia liga e desliga; jogo fora daqui não tem nenhuma. */
-export const OPCOES_DO_JOGO: Partial<Record<IdDoJogo, readonly OpcaoDoJogo[]>> = { uno: OPCOES_DO_UNO, truco: OPCOES_DO_TRUCO, blackjack: OPCOES_DO_BLACKJACK }
+export const OPCOES_DO_JOGO: Partial<Record<IdDoJogo, readonly OpcaoDoJogo[]>> = { uno: OPCOES_DO_UNO, truco: OPCOES_DO_TRUCO, blackjack: OPCOES_DO_BLACKJACK, buraco: OPCOES_DO_BURACO }
 
 /** O jogo com muitas regras mostra as primeiras, e o resto fica em "Mais regras da casa"; no convite, só as principais e as que fogem do comum. */
-export const REGRAS_PRINCIPAIS: Partial<Record<IdDoJogo, number>> = { blackjack: 2 }
+export const REGRAS_PRINCIPAIS: Partial<Record<IdDoJogo, number>> = { blackjack: 2, buraco: 2 }
 
 /** Os jogos em que um robô completa a mesa. */
-export const TEM_ROBO: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(blackjack.robo === undefined ? [] : ['blackjack'])
+export const TEM_ROBO: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['blackjack', 'buraco'])
 
 const CABEM: Partial<Record<IdDoJogo, (lugares: number, opcoes: OpcoesDaPartida) => boolean>> = { blackjack: blackjack.cabem }
 
 /** O número cabe com estas regras? O mestre na banca não conta entre os jogadores. */
 export const cabemNoJogo = (jogo: IdDoJogo, lugares: number, opcoes: OpcoesDaPartida): boolean => CABEM[jogo]?.(lugares, opcoes) ?? true
 
-const DUPLAS_COM: Partial<Record<IdDoJogo, readonly number[]>> = { domino: domino.duplasCom, truco: truco.duplasCom }
+const DUPLAS_COM: Partial<Record<IdDoJogo, readonly number[]>> = { domino: domino.duplasCom, truco: truco.duplasCom, buraco: buraco.duplasCom }
 
-/** O jogo que pula um número entre o mínimo e o máximo (o Truco é de 2 ou de 4); fora daqui, todos valem. */
-export const PESSOAS_POSSIVEIS: Partial<Record<IdDoJogo, readonly number[]>> = { truco: truco.lugaresPossiveis }
+/** O jogo que pula um número entre o mínimo e o máximo (o Truco e o Buraco são de 2 ou de 4); fora daqui, todos valem. */
+export const PESSOAS_POSSIVEIS: Partial<Record<IdDoJogo, readonly number[]>> = { truco: truco.lugaresPossiveis, buraco: buraco.lugaresPossiveis }
 
 /** Com esse número de pessoas o jogo é de duplas (0 e 2 contra 1 e 3)? */
 export function jogaEmDupla(jogo: IdDoJogo, pessoas: number): boolean {
   return DUPLAS_COM[jogo]?.includes(pessoas) === true
+}
+
+/** Quem senta onde, com os robôs: a mesma conta do host (`sentar`), para a tela dizer as duplas antes de desafiar. */
+export function nomesNosLugares(jogo: IdDoJogo, pessoas: readonly string[], robos: number, opcoes: OpcoesDaPartida): string[] {
+  const total = pessoas.length + robos
+  const onde = jogo === 'buraco' ? buraco.ondeSentam?.(pessoas.length, total, opcoes) : undefined
+  let postos = 0
+  return Array.from({ length: total }, (_, l) => {
+    const pessoa = pessoas[onde === undefined ? l : onde.indexOf(l)]
+    if (pessoa !== undefined) return pessoa
+    postos += 1
+    return robos === 1 ? 'Robô' : `Robô ${postos}`
+  })
 }
 
 /** As regras da partida em uma linha, para o convite; vazio quando o jogo não tem opção. */

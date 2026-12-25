@@ -6,7 +6,7 @@
  * rede. O sorteio, quando existe (dominó, cartas), vem só da semente de `comecar`.
  */
 
-export type IdDoJogo = 'xadrez' | 'damas' | 'domino' | 'uno' | 'truco' | 'blackjack'
+export type IdDoJogo = 'xadrez' | 'damas' | 'domino' | 'uno' | 'truco' | 'blackjack' | 'buraco'
 
 export interface Resultado {
   /** Lugares que ganharam. Vazio em empate. Em duplas, os dois da dupla. */
@@ -62,6 +62,10 @@ export interface JogoDeMesa<Estado, Lance, Visao> {
   opcaoDoMestre?: string
   /** Estas pessoas cabem com estas regras? Ausente = basta estar na faixa de `lugares`. */
   cabem?(lugares: number, opcoes: OpcoesDaPartida): boolean
+  /** Com mais de dois na mesa, um robô assume o lugar e a mão de quem sai, e a partida segue (a dupla não fica com um só). */
+  roboNoLugarDeQuemSai?: true
+  /** Os lugares em que as pessoas se sentam, na ordem delas; os robôs ficam com os outros. Ausente = os primeiros. */
+  ondeSentam?(pessoas: number, total: number, opcoes: OpcoesDaPartida): number[]
   /** Quem completa lugar vago. Ausente = o jogo é só de gente. */
   robo?: RoboDoJogo<Lance, Visao>
   /** Lança `RangeError` se `lugares` estiver fora de `{min, max}`: o host valida antes. */

@@ -373,6 +373,11 @@ const nomesDosRobos = (quantos: number): string[] => Array.from({ length: quanto
 
 /** Quem senta em cada lugar: as pessoas na ordem do convite, os robôs e, no jogo que lhe guarda o último, o mestre. */
 function sentar(motor: MotorDeJogoDeMesa, pessoas: readonly PessoaNaMesa[], robos: number, regras: OpcoesDaPartida): LugarNaPartida[] {
+  const onde = motor.ondeSentam?.(pessoas.length, pessoas.length + robos, regras)
+  if (onde !== undefined) {
+    const nomes = nomesDosRobos(robos)
+    return Array.from({ length: pessoas.length + robos }, (_, l) => pessoas[onde.indexOf(l)] ?? { tipo: 'robo' as const, nome: nomes.shift() ?? 'Robô' })
+  }
   const noFim = motor.opcaoDoMestre !== undefined && regras[motor.opcaoDoMestre] === 1
   const antes = noFim ? pessoas.filter((p) => p.tipo !== 'mestre') : pessoas
   return [...antes, ...nomesDosRobos(robos).map((nome) => ({ tipo: 'robo' as const, nome })), ...(noFim ? pessoas.filter((p) => p.tipo === 'mestre') : [])]
@@ -539,7 +544,22 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     return fimATodos(p, { type: 'jogoDeMesa.fim', partida: p.id, motivo })
   }
 
+  /** A dupla não fica com um só: o robô senta no lugar de quem saiu, com a mão dele. A dois, quem sai perde. */
+  const roboAssume = (p: Partida): boolean => p.motor.roboNoLugarDeQuemSai === true && p.motor.robo !== undefined && p.lugares.length > 2
+
+  const trocarPorRobo = (p: Partida, lugar: number): SaidaDoJogoDeMesa[] => {
+    const quem = p.lugares[lugar]
+    p.lugares[lugar] = { tipo: 'robo', nome: `Robô (${nomeDe(quem)})` }
+    p.antes = []
+    p.versao += 1
+    const fica = temGente(p)
+    if (quem.tipo !== 'mestre') avisarOMestre(p, { tipo: 'partida', motivo: fica ? `${nomeDe(quem)} saiu, e um robô assumiu o lugar.` : `${nomeDe(quem)} saiu.` })
+    const adeus = despedirPessoa(quem, { type: 'jogoDeMesa.fim', partida: p.id, motivo: 'Você saiu da partida' })
+    return [...adeus, ...(fica ? estadoATodos(p) : encerrarPartida(p, 'Todos saíram da partida.', false))]
+  }
+
   const desistirDoLugar = (p: Partida, lugar: number): SaidaDoJogoDeMesa[] => {
+    if (roboAssume(p)) return trocarPorRobo(p, lugar)
     p.estado = p.motor.desistir(p.estado, lugar)
     p.versao += 1
     const quem = p.lugares[lugar]
@@ -611,7 +631,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       ...structuredClone(vistaDe(p, lugar)),
       // Quem joga nunca tem a chave: a tela dele mostra só a própria mão.
       ...(lugar === null && p.motor.maosAbertas !== undefined ? { verAsMaos: p.mestreVe } : {}),
-      ...(p.motor.segueSemQuemSaiu === true ? { podeTirar: true as const } : {}),
+      ...(p.motor.segueSemQuemSaiu === true || roboAssume(p) ? { podeTirar: true as const } : {}),
       ...(lugar === null && p.mestreVe ? { maosAbertas: p.motor.maosAbertas?.(p.estado) } : {}),
     }
   }
@@ -756,7 +776,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
 
     tirarDaPartida(id, lugar) {
       const p = partidas.get(id)
-      if (p === undefined || acabou(p) || p.motor.segueSemQuemSaiu !== true) return []
+      if (p === undefined || acabou(p) || (p.motor.segueSemQuemSaiu !== true && !roboAssume(p))) return []
       const quem = p.lugares[lugar]
       return quem?.tipo === 'jogador' && ctx.conexaoDe(quem.playerId) === null ? desistirDoLugar(p, lugar) : []
     },

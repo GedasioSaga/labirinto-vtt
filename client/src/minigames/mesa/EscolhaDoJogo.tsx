@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import type { IdDoJogo, OpcaoDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
 import { JOGO_DE_MESA_REF_DO_MESTRE, type ConvidavelNaMesa, type JogoNaMesa } from '../../net/protocoloDoJogoDeMesa'
-import { cabemNoJogo, jogaEmDupla, OPCOES_DO_JOGO, PESSOAS_POSSIVEIS, plural, REGRAS_PRINCIPAIS, TEM_ROBO, textoDoConfronto } from './comum'
+import { cabemNoJogo, jogaEmDupla, nomesNosLugares, OPCOES_DO_JOGO, PESSOAS_POSSIVEIS, plural, REGRAS_PRINCIPAIS, TEM_ROBO, textoDoConfronto } from './comum'
 import './mesa.css'
 
 /**
@@ -56,26 +56,33 @@ export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, souMestre = fals
     Object.entries(escolhidas).filter(([qual, valor]) => regras?.some((o) => o.id === qual && porQueNao(o, valor, comMestre, mestreNaBanca) === null) === true),
   )
   const temRobo = jogo !== null && TEM_ROBO.has(jogo.id)
+  const possiveis = jogo === null ? undefined : PESSOAS_POSSIVEIS[jogo.id]
   const cabeMais = (robos: number): boolean => jogo !== null && pessoasNaMesa + robos <= jogo.max && cabemNoJogo(jogo.id, pessoasNaMesa + robos, opcoes)
-  const maisRobos = temRobo ? Array.from({ length: jogo.max }, (_, i) => i).filter(cabeMais).pop() ?? 0 : 0
-  const robos = Math.min(pedidos, maisRobos)
+  // No jogo que pula um número (2 ou 4), os botões de robô pulam junto.
+  const numerosDeRobos = temRobo ? Array.from({ length: jogo.max }, (_, i) => i).filter((r) => cabeMais(r) && (r === 0 || (possiveis?.includes(pessoasNaMesa + r) ?? true))) : [0]
+  const robos = numerosDeRobos.filter((r) => r <= pedidos).pop() ?? 0
+  const menosRobos = numerosDeRobos.filter((r) => r < robos).pop()
+  const maisRobos = numerosDeRobos.find((r) => r > robos)
   const total = pessoasNaMesa + robos
   const emDupla = jogo !== null && jogaEmDupla(jogo.id, total)
   const parceiro = emDupla ? (escolhidos.find((r) => r === dupla) ?? escolhidos[1] ?? null) : null
   const sozinhos = escolhidos.filter((r) => r !== parceiro)
-  const ordem = emDupla && parceiro !== null ? [sozinhos[0] ?? '', parceiro, sozinhos[1] ?? ''] : escolhidos
-  const possiveis = jogo === null ? undefined : PESSOAS_POSSIVEIS[jogo.id]
+  const ordem = emDupla && parceiro !== null ? [...sozinhos.slice(0, 1), parceiro, ...sozinhos.slice(1)] : escolhidos
   const cabe = jogo !== null && total >= jogo.min && total <= jogo.max && (possiveis?.includes(total) ?? true) && cabemNoJogo(jogo.id, total, opcoes)
 
   let dica = ''
   if (jogo === null) dica = 'Escolha o jogo.'
-  else if (total < jogo.min) dica = `${jogo.nome}: escolha mais ${plural(jogo.min - total, 'adversário', 'adversários')}.`
+  else if (total < jogo.min) dica = `${jogo.nome}: escolha mais ${plural(jogo.min - total, 'adversário', 'adversários')}${temRobo ? ' ou ponha um robô' : ''}.`
   else if (total > jogo.max) dica = `${jogo.nome} é para até ${jogo.max} pessoas: tire ${plural(total - jogo.max, 'adversário', 'adversários')}.`
   else if (!cabe && possiveis === undefined) dica = mestreNaBanca && total === 1 ? 'A banca precisa de alguém para jogar contra ela: chame um jogador ou ponha um robô.' : `${jogo.nome} é para até ${jogo.max - 1} jogadores contra a banca: tire alguém.`
   else if (!cabe) dica = `${jogo.nome} é para ${possiveis?.join(' ou ')} pessoas: ponha ou tire alguém.`
 
   const mudar = (qual: string, novo: number): void => setEscolhidas((atuais) => ({ ...atuais, [qual]: novo }))
   const principais = jogo === null ? undefined : REGRAS_PRINCIPAIS[jogo.id]
+  // Só pergunta como as duas pessoas se sentam quando há duas pessoas e dois robôs.
+  const oLado = regras?.find((o) => o.id === 'lado')
+  const perguntaOLado = oLado !== undefined && pessoasNaMesa === 2 && total === 4
+  const daCasa = regras?.filter((o) => o !== oLado)
   const regra = (o: OpcaoDoJogo): ReactNode => {
     const valor = opcoes[o.id] ?? o.padrao
     if (o.escolhas === undefined) {
@@ -154,7 +161,8 @@ export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, souMestre = fals
           </div>
         )}
       </fieldset>
-      {emDupla && (
+      {perguntaOLado && <div className="jm-grupo">{regra(oLado)}</div>}
+      {emDupla && escolhidos.length > 1 && (
         <fieldset className="jm-grupo">
           <legend>Sua dupla</legend>
           <div className="jm-opcoes">
@@ -173,28 +181,28 @@ export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, souMestre = fals
             Robôs na mesa
             <small>Completam os lugares vagos e jogam sozinhos.</small>
           </span>
-          <button type="button" className="jm-btn" aria-label="Tirar um robô" disabled={robos === 0} onClick={() => setPedidos(robos - 1)}>
+          <button type="button" className="jm-btn" aria-label="Tirar um robô" disabled={menosRobos === undefined} onClick={() => setPedidos(menosRobos ?? 0)}>
             −
           </button>
           <output aria-live="polite">{robos}</output>
-          <button type="button" className="jm-btn" aria-label="Pôr um robô" disabled={robos >= maisRobos} onClick={() => setPedidos(robos + 1)}>
+          <button type="button" className="jm-btn" aria-label="Pôr um robô" disabled={maisRobos === undefined} onClick={() => setPedidos(maisRobos ?? robos)}>
             +
           </button>
         </div>
       )}
-      {regras !== undefined && (
+      {daCasa !== undefined && (
         <fieldset className="jm-grupo jm-regras">
           <legend>Regras da casa</legend>
-          {regras.slice(0, principais).map(regra)}
+          {daCasa.slice(0, principais).map(regra)}
           {principais !== undefined && (
             <details className="jm-mais-regras">
               <summary>Mais regras da casa</summary>
-              {regras.slice(principais).map(regra)}
+              {daCasa.slice(principais).map(regra)}
             </details>
           )}
         </fieldset>
       )}
-      {jogo !== null && escolhidos.length > 0 && cabe && <p className="jm-cartao-texto">{textoDoConfronto(jogo.id, [eu, ...ordem.map(nomeDe)])}</p>}
+      {jogo !== null && (escolhidos.length > 0 || emDupla) && cabe && <p className="jm-cartao-texto">{textoDoConfronto(jogo.id, emDupla ? nomesNosLugares(jogo.id, [eu, ...ordem.map(nomeDe)], robos, opcoes) : [eu, ...ordem.map(nomeDe)])}</p>}
       {dica !== '' && <p className="jm-cartao-detalhe">{dica}</p>}
       <div className="jm-acoes">
         <button type="button" className="jm-btn jm-btn--primario" disabled={!cabe} onClick={() => jogo !== null && desafiar(jogo.id)}>
