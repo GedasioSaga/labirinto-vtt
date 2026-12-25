@@ -1,8 +1,88 @@
-# Mesa de alquimia: o desenho
+# Alquimia: o desenho
 
-Pedido do dono em 22/12/2026, com a primeira versão reduzida por ele a duas poções: "Por enquanto de só para fazer Porção de Cura e Antidoto, depois vamos trabalhar em todas as combinações".
+O dono, em 22/12/2026: "é literalmente um jogo supremo de mistureba" e "a flor branca ela potencializa os efeitos". Decidido: **mistura livre que se descobre**, com o caderno do grupo. A receita pronta em pergaminho é opção do mestre. A mesa de duas receitas continua igual para quem só quer ela (segunda metade deste texto).
 
-**Estado:** segunda versão do protótipo. O dono jogou a primeira e respondeu: "não conseguir passar nenhuma vez, coloque um botão de ver como é". Nada disto está no programa ainda. O plano de encaixe está em `ENCAIXE.md`, os ícones em `ICONES.md`, e as combinações guardadas para depois em `COMBINACOES-RASCUNHO.md`.
+## A roda
+
+Cada planta tem **duas faces**: a clara cuida, a escura derruba. Quatro famílias numa roda, o torpor no meio e a Flor Branca por fora.
+
+| Família | Plantas (o gesto que solta cada uma) |
+|---|---|
+| Vida | Flor Vitalis (extrair), Flor Rubra (extrair), Flor de Cinzas (moer) |
+| Vigor | Flor Solar (moer), Flor de Pedra (moer), Flor Despertar (ferver) |
+| Mente | Flor Lunar (ferver), Lírio Azul (extrair), Flor do Olho (extrair) |
+| Limpeza | Raiz Purifica (moer), Lírio Amarelo (extrair), Flor Aquática (extrair) |
+| Torpor | Liana da Neblina (ferver), Flor do Sono (ferver) |
+| Reforço | Flor Branca (ferver) |
+
+A ordem na roda é Vida, Vigor, Mente, Limpeza e de volta à Vida. Vizinhas se dão bem; as que ficam de frente se estranham.
+
+## As regras de combinar
+
+Valem para uma, duas ou três plantas, qualquer que seja o trio. São estas, na ordem:
+
+1. **Cada planta tem o seu gesto.** No gesto errado ela solta só a mania (o capricho dela), e o efeito não vem. Todas erradas: **gosma**.
+2. **Opostas se anulam**: Sol e Água, Sol e Lua, Sangue e Pedra, Despertar com o torpor. As duas somem. Sobrou uma terceira, ela sai pela metade; não sobrou nada, **fumaça**.
+3. **O torpor vira do avesso**: Liana ou Sono junto de outra puxa a face escura dela. Sozinhos, paralisam e adormecem. Fervido com água, o que derruba sobe como **gás** e pega todos em volta.
+4. **Vizinhas somam**, cada uma um pouco menor. **Mesma família reforça**: quase não diminui.
+5. **As que ficam de frente** (Vida e Mente, Vigor e Limpeza) somam e deixam a mania da segunda planta: útil, mas estranho.
+6. **A água abre a planta**: sem ela o efeito sai a 70%. **A Flor Branca reforça qualquer coisa**: metade a mais no número e um turno a mais. Sozinha, é luz engarrafada.
+
+A mão conta como sempre: Obra-prima rende dois frascos, Fraca vale metade, e a borra vira **cheiro**. Nenhuma tentativa some: fumaça, gosma e cheiro também são frascos, com desenho e uso de improviso, e cada um diz o que deu errado.
+
+## O que cada planta faz
+
+| Planta | Face clara | Face escura |
+|---|---|---|
+| Flor Vitalis | cura 150 | Enfraquecido 2 |
+| Flor Rubra | cura 60, tira Sangrando | Sangrando 3 |
+| Flor de Cinzas | tira Queimando, Regenerando 3 | Corroído 2 |
+| Flor Solar | 60 de SP, cura 40 | Queimando 2 |
+| Flor de Pedra | Protegido 3 | Lento 2 |
+| Flor Despertar | tira Dormindo, Paralisado e Atordoado | nenhuma: o torpor a anula |
+| Flor Lunar | tira Confuso, Amedrontado e Silenciado | Confuso 2 |
+| Lírio Azul | Focado 3 | Silenciado 2 |
+| Flor do Olho | tira Cego, enxerga no escuro (o mestre decide) | Cego 2 |
+| Raiz Purifica | tira Infectado, Corroído e Enfraquecido | Vulnerável 2 |
+| Lírio Amarelo | tira Envenenado, cura 40 | Envenenado 3 |
+| Flor Aquática | tira Queimando, cura 60 | Congelado 1 |
+| Liana da Neblina | não tem | Paralisado 1 |
+| Flor do Sono | não tem | Dormindo 2 |
+
+- Com nome do dono: **Fórmula de Recuperação** (Flor Vitalis e água, cura 150), **Antídoto** (Raiz Purifica e Lírio Amarelo, tira o Envenenado) e **Gás Paralisante** (Liana fervida em água: quem inala fica paralisado 1 turno).
+- Só entra efeito que o programa já sabe fazer. O que não tem mecânica vira texto para o mestre decidir, e o frasco diz isso. Frasco com condição (Focado, Cego) só se usa na batalha, e também diz.
+- **Todo número o mestre muda, e cada efeito, mania e regra liga e desliga** (Livro, na página da alquimia).
+- Os nomes nascem da regra: a primeira planta dá o nome, a segunda o jeito. "Seiva Lunar", "Luar Atento", "Gás Cegante".
+
+## O caderno e o segredo
+
+- O caderno é do grupo e fica na campanha: 93 páginas (13 de uma planta, 63 de duas, 14 dos que derrubam, 3 do que dá errado) mais as misturas de três, que não têm conta. Descoberta traz nome, cor, efeito, receita e quem achou. O que falta é uma silhueta igual para todas: quantas faltam, nunca quais.
+- O mestre vê todas, revela e apaga uma página, e faz dela um **pergaminho**, item do Acervo que se entrega como qualquer outro.
+- Quem calcula é o mestre. A página do jogador recebe as plantas, a textura delas e o que o grupo já achou. As regras de combinar não vão no programa dela, e o resultado só chega depois da mistura.
+
+## Metas em número (escritas antes do código)
+
+| O quê | Meta |
+|---|---|
+| Par ou trio sem resultado | 0 |
+| Resultados diferentes com uma ou duas plantas | 90 ou mais |
+| Resultados diferentes com três plantas | 250 ou mais |
+| Pares (gesto certo): úteis, estranhos, ruins | 70 a 82%, 14 a 24%, 3 a 8% |
+| Trios (gesto certo): úteis, estranhos, ruins | 45 a 62%, 35 a 50%, 1 a 6% |
+| Cura de um frasco | até 1,6 vez a Fórmula de Recuperação (240) |
+| Cura por planta gasta | nunca acima da Fórmula (150) |
+| Dano somado das condições de um frasco | até 1,6 vez o maior frasco de uma planta só |
+| Frasco que ganha de outro em tudo com as mesmas plantas ou menos | 0 |
+| Robô que joga como gente, 10 misturas | descobre de 6 a 9 páginas novas (mediana), e 5 ou mais em 95% das vezes |
+| O mesmo robô, 10 misturas | de 1 a 4 fumaças, gosmas ou cheiros (mediana) |
+
+O robô lê a textura e acerta o gesto em 80% das vezes, tem de 5 a 8 plantas na mochila, não repete mistura que já fez e erra a mão em 1 de cada 12.
+
+---
+
+# Só receitas: a mesa das duas poções
+
+Pedido do dono em 22/12/2026, com a primeira versão reduzida por ele: "Por enquanto de só para fazer Porção de Cura e Antidoto, depois vamos trabalhar em todas as combinações". Ele jogou a segunda versão e aprovou em 23/12. É o que toda mesa já posta num mapa continua sendo.
 
 ## As duas poções
 
