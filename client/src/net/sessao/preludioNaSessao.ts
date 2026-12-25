@@ -1,6 +1,7 @@
 import type { FalaDoPino } from '../../types/cenarioEFalas'
 import type { Pin } from '../../types/map'
-import { falaComoElaLe, leONomeDe, pinoComoElaLe, preludioEsconde, type LeitorDoPreludio, type VerbeteRevelado } from '../../regras/reveladoNoPino'
+import { falaComoElaLe, leONomeDe, LUGAR_INTEIRO, pinoComoElaLe, preludioEsconde, type LeitorDoPreludio, type VerbeteRevelado } from '../../regras/reveladoNoPino'
+import { pinClueForPlayer } from '../../lib/nevoa/pinosParaJogador'
 import { CLUE_TEXT_MAX_LENGTH, CLUE_TITLE_MAX_LENGTH } from '../../lib/clues'
 import type { PecaDeColecao } from '../../lib/colecao'
 import { VERBETE_NOME_MAX_LENGTH, VERBETE_TEXTO_MAX_LENGTH } from '../protocolo/limitesDoProtocolo'
@@ -23,6 +24,8 @@ import type { Outbound, PlayerStatus } from './tiposDosPedidos'
  *   `cenario.ler` de sempre; vários de uma vez só entram na lista, para não
  *   empilhar cartões. A primeira lista da conexão também não abre nada: quem
  *   entra depois acha tudo no Caderno, em "O que vocês já sabem".
+ * - O cartão que perde uma parte (a seção que virou segredo) sai mudado na
+ *   lista, e o que estiver aberto na tela dela segue a lista (`comOCartaoDeAgora`).
  * - Ocultar tira o cartão da lista, fecha o que estiver aberto e tira do
  *   caderno a pista do pino ligado que ela não pode mais ler (e só o nome de
  *   quem disse, quando o texto continua à vista).
@@ -90,7 +93,10 @@ export function criarPreludioNaSessao({ options, players, byClient, statusOf, cl
     if (dono === null) return entry
     const leitor = leitorPara(playerId)
     const { pin, fala } = dono
-    if (fala === undefined) return source.startsWith('pino|') && preludioEsconde(pin, leitor) ? null : entry
+    if (fala === undefined) {
+      if (!source.startsWith('pino|')) return entry
+      return preludioEsconde(pin, leitor) ? null : pistaDoLugar(playerId, pin, entry)
+    }
     if (falaComoElaLe(fala, leitor) === null) return null
     if (fala.quemVerbeteId === undefined || leONomeDe(leitor, fala.quemVerbeteId)) return entry
     // O título da fala é "Fala · Bento" (`pistaDaFala`): fica só a etiqueta, também na que uma colega mostrou, que não tem `quem`.
@@ -100,13 +106,28 @@ export function criarPreludioNaSessao({ options, players, byClient, statusOf, cl
     return { ...semQuem, title }
   }
 
+  /**
+   * O "!" do lugar inteiro lê a primeira seção que ela vê. A seção que ela leu virou segredo: a pista fica com a que
+   * ela vê agora; `null` = não sobrou nada. O texto que ainda está à vista no cartão do verbete fica como foi dito.
+   */
+  const pistaDoLugar = (playerId: string, pin: Pin, entry: ClueEntry): ClueEntry | null => {
+    if (pin.fonte?.secaoId !== LUGAR_INTEIRO) return entry
+    const agora = pinClueForPlayer(pinoComoElaLe(pin, leitorPara(playerId)))
+    if (agora?.text === entry.text) return entry
+    const { verbeteId } = pin.fonte
+    const cartao = options.getPreludio?.()?.reveladosPara(players.get(playerId)?.conta?.id ?? null).find((um) => um.id === verbeteId)
+    if (cartao?.texto.includes(entry.text) === true) return entry
+    return agora === null ? null : { ...entry, title: agora.title, text: agora.text, image: agora.image }
+  }
+
   /** Põe o caderno dela em dia com o que o Prelúdio esconde agora: os pinos das pistas que saíram, e se algo mudou. */
   const limparCaderno = (playerId: string, world: HostWorld): { sairam: string[]; mudou: boolean } => {
     const sairam: string[] = []
     const caderno = cluebooks.get(playerId) ?? []
     const ficam = caderno.flatMap((pista) => {
       const entry = pistaComoElaLe(playerId, pista.source, pista.entry, world)
-      if (entry === null) sairam.push(pista.source.split('|')[2] ?? '')
+      // Também a que só mudou: o cartão aberto na tela dela ainda diz o que saiu.
+      if (entry !== pista.entry) sairam.push(pista.source.split('|')[2] ?? '')
       return entry === null ? [] : [entry === pista.entry ? pista : { ...pista, entry }]
     })
     const mudou = ficam.length !== caderno.length || ficam.some((pista, indice) => pista !== caderno[indice])

@@ -41,6 +41,8 @@ export interface RevelacaoDoLocalProps {
    * aberto e escrito, sem tocar, sem contexto de áudio, sem vento e sem aquecimento.
    */
   parada?: boolean
+  /** Nasce aberta e escrita, como depois do "Pular", e muda: o texto mudou com ela na tela. */
+  jaEscrita?: boolean
   /** Instante em que `onFim` avisa (uma vez). Padrão: o fim da revelação, 4,6 s. */
   fimEmS?: number
   /** A revelação chegou a `fimEmS` (a prévia volta ao botão Assistir). */
@@ -115,7 +117,7 @@ const proximoQuadro = () => new Promise<void>((ok) => requestAnimationFrame(() =
  * letra. A câmera dentro da moldura é a panorâmica de sempre
  * (`AnimacaoCenario` com `emMoldura`), na duração que o mestre escolheu.
  */
-export function RevelacaoDoLocal({ imagem, nome, descricao, volume, previa = false, rodada = 0, parada = false, fimEmS = FIM_DA_REVELACAO, onFim, onFechar, reduzir: reduzirPedido, inicioMs, onMedir, sobreAImagem }: RevelacaoDoLocalProps) {
+export function RevelacaoDoLocal({ imagem, nome, descricao, volume, previa = false, rodada = 0, parada = false, jaEscrita = false, fimEmS = FIM_DA_REVELACAO, onFim, onFechar, reduzir: reduzirPedido, inicioMs, onMedir, sobreAImagem }: RevelacaoDoLocalProps) {
   const temNome = nome.trim() !== ''
   // Espaço e linha em branco nas pontas não viram tecla nem pausa.
   const texto = descricao.trim()
@@ -231,12 +233,15 @@ export function RevelacaoDoLocal({ imagem, nome, descricao, volume, previa = fal
     setPulado(false)
     // Som só fora do movimento reduzido (lá o texto chega inteiro, sem rajada de teclas, e não há porta)
     // e nunca na prévia parada, que não toca nada.
-    if (!reduzir && !parada && fila.length > 0) somRef.current = criarSomDaRevelacao(volumeRef.current)
+    if (!reduzir && !parada && !jaEscrita && fila.length > 0) somRef.current = criarSomDaRevelacao(volumeRef.current)
     relogio.som = somRef.current
     acoesRef.current = { pularOuFechar: () => relogio.pularOuFechar(), completar: () => relogio.completarTexto() }
     relogio.medir()
     if (parada) relogio.irParaOFim()
-    else void relogio.aquecerEComecar()
+    else {
+      void relogio.aquecerEComecar()
+      if (jaEscrita) relogio.pularOuFechar()
+    }
     const observador = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => relogio.medir()) : null
     observador?.observe(raiz)
     return () => {
@@ -247,7 +252,7 @@ export function RevelacaoDoLocal({ imagem, nome, descricao, volume, previa = fal
       somRef.current = null
     }
     // `medidas` muda uma vez (a imagem carregou) e já está em `pronto`; trocar de pino remonta pelo `key` de quem chama.
-  }, [pronto, rodada, reduzir, previa, parada])
+  }, [pronto, rodada, reduzir, previa, parada, jaEscrita])
 
   useEffect(() => {
     if (previa) return

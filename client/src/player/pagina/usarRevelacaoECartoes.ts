@@ -7,7 +7,7 @@ import type { usarMenusNotasECaminho } from './usarMenusNotasECaminho'
 import type { usarFichasEInventario } from './usarFichasEInventario'
 import type { usarPinoAbertoEPuzzle } from './usarPinoAbertoEPuzzle'
 import { useCallback, useRef, useEffect } from 'react'
-import { type RevelacaoAberta, revelacaoDoLerAgora, cenarioQueAbreAoChegar, revelacaoAoChegar, useRelerCenario, atenderReleitura } from '../cenarioNaTela'
+import { type RevelacaoAberta, comOCartaoDeAgora, revelacaoDoLerAgora, cenarioQueAbreAoChegar, revelacaoAoChegar, useRelerCenario, atenderReleitura } from '../cenarioNaTela'
 import { deveTocarCenario, marcarCenarioVisto } from '../../cenario/jaVisto'
 import { useVerbetesNaTela } from '../verbetesNaTela'
 import { NO_NOTES, cartaoTemOQueFazer } from './constantes'
@@ -84,7 +84,10 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
   }, [cenarioLido, connection, abrirRevelacao])
   // O QUE VOCÊ JÁ SABE: o Caderno lê da store; o que o mestre acabou de ocultar fecha na tela, sem contar como lido.
   const { verbetes, ocultados } = state
-  useEffect(() => useVerbetesNaTela.setState({ verbetes: verbetes ?? [] }), [verbetes])
+  useEffect(() => {
+    useVerbetesNaTela.setState({ verbetes: verbetes ?? [] })
+    setRevelacao((aberta) => comOCartaoDeAgora(aberta, verbetes ?? []))
+  }, [verbetes, setRevelacao])
   useEffect(() => {
     if (ocultados === undefined) return
     const saiu = (pinId: string | null | undefined): boolean => typeof pinId === 'string' && ocultados.pinIds.includes(pinId)

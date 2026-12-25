@@ -44,10 +44,11 @@ const MAPA: MapData = {
   ],
 }
 
-function mesa() {
+function mesa(inicial: Verbete = TAVERNA) {
   let n = 0
   let revelado: Revelado = reveladoVazio()
-  const montar = () => montarPreludioDaMesa({ campanhaId: 'camp-1', verbetes: new Map([[TAVERNA.id, TAVERNA]]), revelados: new Map([['camp-1', { revelado }]]), imagemDe: () => RETRATO })
+  let taverna = inicial
+  const montar = () => montarPreludioDaMesa({ campanhaId: 'camp-1', verbetes: new Map([[taverna.id, taverna]]), revelados: new Map([['camp-1', { revelado }]]), imagemDe: () => RETRATO })
   let preludio = montar()
   const s = createHostSession({ code: 'PR12AB', visionRadius: 600, now: () => (n += 5000), randomId: () => `id-${(n += 1)}`, getPreludio: () => preludio })
   const mundo = { open: { sceneId: 's', name: 'Cena', map: MAPA }, background: [] }
@@ -79,7 +80,12 @@ function mesa() {
     revelado = comRevelacoes(revelado, alvosDaFonte(fonte('comum')).map((alvo) => ({ alvo, para })), '2026-12-24T07:00:00.000Z')
     preludio = montar()
   }
-  return { s, mundo, tudo, mostrar, entrar, soONome: () => { revelado = comRevelacoes(reveladoVazio(), [{ alvo: alvoDoVerbete('vb-taverna'), para: 'todos' }], '2026-12-24T07:00:00.000Z'); preludio = montar() } }
+  const revelar = (secoes: readonly string[]) => {
+    revelado = comRevelacoes(revelado, secoes.flatMap((id) => alvosDaFonte(fonte(id))).map((alvo) => ({ alvo, para: 'todos' as const })), '2026-12-24T07:00:00.000Z')
+    preludio = montar()
+  }
+  const editar = (nova: Verbete) => { taverna = nova; preludio = montar() }
+  return { s, mundo, tudo, mostrar, entrar, editar, revelar, soONome: () => { revelado = comRevelacoes(reveladoVazio(), [{ alvo: alvoDoVerbete('vb-taverna'), para: 'todos' }], '2026-12-24T07:00:00.000Z'); preludio = montar() } }
 }
 
 describe('o Prelúdio no fio: a jogadora só recebe o que foi revelado a ela', () => {
@@ -112,6 +118,24 @@ describe('o Prelúdio no fio: a jogadora só recebe o que foi revelado a ela', (
       expect(dela.msgs.find((m) => m.type === 'verbetes.revelados')).toMatchObject({ sairam: ['vb-taverna'], fechar: expect.arrayContaining(['verbete:vb-taverna', 'secao', 'lugar', 'falas']) })
       expect(dela.msgs.find((m) => m.type === 'clues.book')).toMatchObject({ clues: [] })
     }
+  })
+
+  it('a seção revelada que vira Segredo sai também do que está aberto e do caderno, no pino do lugar inteiro', () => {
+    const dia = TAVERNA.formas[0]
+    if (dia === undefined) throw new Error('faltou a forma')
+    // Sem resumo, o "!" do lugar inteiro lê a primeira seção que ela vê.
+    const [comum, secreta] = dia.secoes
+    if (comum === undefined || secreta === undefined) throw new Error('faltou a seção')
+    const praca = { ...comum, id: 'praca', titulo: '', texto: doc(p('Uma praça de pedra.')) }
+    const com = (segredo: boolean): Verbete => ({ ...TAVERNA, formas: [{ ...dia, resumo: '', secoes: [{ ...comum, segredo }, praca] }] })
+    const { tudo, editar, revelar } = mesa(com(false))
+    revelar(['comum', 'praca'])
+    expect(tudo().ana.iscas).toContain('ISCA-COMUM')
+    editar(com(true))
+    const { iscas, msgs } = tudo().ana
+    expect(iscas).not.toContain('ISCA-COMUM')
+    expect(msgs.find((m) => m.type === 'verbetes.revelados' && m.fechar.length > 0)).toMatchObject({ fechar: expect.arrayContaining(['lugar']) })
+    expect(msgs.find((m) => m.type === 'clues.book')).toMatchObject({ clues: [expect.objectContaining({ title: 'Uma praça de pedra.', text: 'Uma praça de pedra.' })] })
   })
 
   it('quem entra depois recebe a lista do que já foi revelado, sem cartão abrindo; só o nome revelado não leva o texto', () => {

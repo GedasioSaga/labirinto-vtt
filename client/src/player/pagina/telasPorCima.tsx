@@ -48,7 +48,7 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
     <>
       {/* ANIMAÇÃO DO CENÁRIO: por cima do cartão do pino "!", até o "Pular" ou o fim. `key` por leitura: cada uma recomeça com o próprio texto. */}
       {revelacao && (
-        <CenarioOverlay key={chaveDaRevelacao(revelacao)} imagem={revelacao.imagem} nome={revelacao.nome} descricao={revelacao.descricao} onFim={fecharRevelacao} />
+        <CenarioOverlay key={chaveDaRevelacao(revelacao)} imagem={revelacao.imagem} nome={revelacao.nome} descricao={revelacao.descricao} refeita={revelacao.refeita} onFim={fecharRevelacao} />
       )}
       {/* DANÇA: o convite do mestre abre a tela da dança por cima do mapa, até o resultado ou o encerramento. */}
       {state.danca && <DancaOverlay danca={state.danca} playerId={state.playerId} acoes={connection} fontesDaMusica={musicaDaSala} {...ajustesDaDanca} />}

@@ -10,6 +10,8 @@ interface CenarioOverlayProps {
   /** "Nome do local" do pino: o título do painel. */
   nome: string
   descricao: string
+  /** O texto mudou com ela aberta: cada número novo refaz o painel já escrito, sem datilografar nem tocar de novo. */
+  refeita?: number
   /** O jogador fechou: quem chamou mostra o cartão. */
   onFim: () => void
 }
@@ -22,7 +24,7 @@ const SAIDA_MS = 260
  * fechar ("Pular" leva ao fim e vira "Fechar"). O som segue o "Som da mesa"
  * (volume e mudo); o vento, também o interruptor do próprio pino.
  */
-export function CenarioOverlay({ imagem, nome, descricao, onFim }: CenarioOverlayProps) {
+export function CenarioOverlay({ imagem, nome, descricao, refeita = 0, onFim }: CenarioOverlayProps) {
   const [saindo, setSaindo] = useState(false)
   const onFimRef = useRef(onFim)
   onFimRef.current = onFim
@@ -37,7 +39,7 @@ export function CenarioOverlay({ imagem, nome, descricao, onFim }: CenarioOverla
   const titulo = nome.trim()
   return createPortal(
     <div className="lb-revelacao-jogo" data-saindo={saindo} role="dialog" aria-modal="true" aria-label={titulo === '' ? 'Local revelado' : titulo}>
-      <RevelacaoDoLocal imagem={imagem} nome={nome} descricao={descricao} volume={volume} onFechar={() => setSaindo(true)} />
+      <RevelacaoDoLocal key={refeita} jaEscrita={refeita > 0} imagem={imagem} nome={nome} descricao={descricao} volume={volume} onFechar={() => setSaindo(true)} />
     </div>,
     document.body,
   )

@@ -4,7 +4,7 @@
  */
 import { expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
-import { revelacaoDoLerAgora } from './cenarioNaTela'
+import { chaveDaRevelacao, comOCartaoDeAgora, revelacaoDoLerAgora } from './cenarioNaTela'
 import { createPlayerConnection, type SocketLike } from './playerConnection'
 
 class FakeSocket implements SocketLike {
@@ -55,4 +55,17 @@ it('o cartão entra, abre com o retrato, muda e sai; a mensagem torta não derru
   expect(nomes()).toEqual(['Cais'])
   expect(connection.getState().ocultados?.pinIds).toEqual(['verbete:v1', 'pino-1'])
   expect(connection.getState().shownClue).toBeUndefined()
+})
+
+it('o cartão aberto segue a lista: o que virou segredo some da leitura, sem abrir de novo nem contar como lido', () => {
+  const praca = { id: 'v1', nome: 'Praça', texto: 'O poço.\n\nO alçapão.', imagem: FOTO }
+  const aberta = { ...revelacaoDoLerAgora({ pinId: 'verbete:v1', nome: '', texto: '' }, undefined, [praca]), leitura: 3 }
+  expect(comOCartaoDeAgora(aberta, [praca])).toBe(aberta)
+  const cortada = comOCartaoDeAgora(aberta, [{ ...praca, texto: 'O poço.' }])
+  expect(cortada).toMatchObject({ descricao: 'O poço.', nome: 'Praça', leitura: 3, refeita: 1 })
+  // A mesma leitura: o overlay não remonta inteiro, só o painel, e já escrito.
+  expect(cortada && chaveDaRevelacao(cortada)).toBe(chaveDaRevelacao(aberta))
+  // De um pino, ou de um cartão que saiu da lista: quem fecha é o aviso do mestre.
+  expect(comOCartaoDeAgora({ ...aberta, pinId: 'pino-1' }, [praca])).toMatchObject({ pinId: 'pino-1', descricao: 'O poço.\n\nO alçapão.' })
+  expect(comOCartaoDeAgora(aberta, [])).toBe(aberta)
 })

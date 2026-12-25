@@ -20,11 +20,23 @@ export type RevelacaoAberta = DadosDaRevelacao & { readonly pinId?: string }
  * (`RevelacaoDoLocal`): sem remontar, um 2º "Ler agora" por cima do 1º trocava
  * o título e deixava a datilografia do 1º pino.
  */
-export type RevelacaoNaTela = RevelacaoAberta & { readonly leitura: number }
+export type RevelacaoNaTela = RevelacaoAberta & { readonly leitura: number; /** Quantas vezes o texto mudou com ela aberta (`comOCartaoDeAgora`). */ readonly refeita?: number }
 
 /** O `key` do overlay: o pino e a leitura, para cada leitura recomeçar do zero. */
 export function chaveDaRevelacao(revelacao: RevelacaoNaTela): string {
   return `${revelacao.pinId ?? 'sem-pino'}#${revelacao.leitura}`
+}
+
+/**
+ * O cartão de um verbete, aberto, com o que a lista dela diz AGORA (24/12/2026): a seção que virou segredo some da
+ * leitura também. A leitura é a mesma; o texto novo aparece inteiro, sem datilografar de novo. Nada mudou = a MESMA.
+ */
+export function comOCartaoDeAgora(aberta: RevelacaoNaTela | null, verbetes: readonly VerbeteNaTela[]): RevelacaoNaTela | null {
+  const verbete = verbetes.find((um) => pinoDoVerbete(um.id) === aberta?.pinId)
+  if (aberta === null || verbete === undefined) return aberta
+  const agora = revelacaoDoVerbete(verbete)
+  if (agora.nome === aberta.nome && agora.descricao === aberta.descricao && agora.imagem?.src === aberta.imagem?.src) return aberta
+  return { ...aberta, ...agora, refeita: (aberta.refeita ?? 0) + 1 }
 }
 
 /** Só o painel, com o nome e o texto: o que o "Ler agora" e o caderno trazem. */
