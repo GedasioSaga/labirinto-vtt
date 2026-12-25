@@ -408,6 +408,13 @@
   list-style: none;
 }
 
+.qpz-bc__rolo {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .qpz-bc__obras {
   flex: 0 1 auto;
   min-height: 0;
@@ -419,6 +426,40 @@
   scrollbar-color: var(--bc-tinta-fraca) transparent;
   /* A beira que some diz que há mais embaixo; a folga acima deixa a última linha inteira no fim da rolagem. */
   mask-image: linear-gradient(#000 calc(100% - 1.2cqw), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .qpz-bc__obras {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Duas classes: a tela do puzzle tira a letra de todo botão dela. */
+.qpz-bc .qpz-bc__mais {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4cqw;
+  min-height: 2.6cqw;
+  padding: 0;
+  border: 0;
+  border-top: max(1px, 0.1cqw) solid rgb(74 54 32 / 32%);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: max(13px, 1.42cqw);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qpz-bc__mais > svg {
+  width: 1.5cqw;
+  height: 1.5cqw;
+}
+
+.qpz-bc__mais[data-para='cima'] > svg {
+  transform: rotate(180deg);
 }
 
 .qpz-bc__obra {

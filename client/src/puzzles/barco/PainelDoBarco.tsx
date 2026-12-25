@@ -19,12 +19,15 @@ import { FOLHA, LADO_DO_ALVO, lugarDaObra, medidasDo, noLugar, noLugarComEixo, p
 import type { Ponto } from './gesto'
 import { GestoDaObra } from './GestoDaObra'
 import { trazerDesenhosDosMateriais, urlDoBarco, urlDoMaterial, useCascoPintado, useImagensDoBarco } from './imagens'
+import { ListaQueRola } from './ListaQueRola'
 import { AGUA, type CantoETamanho } from './medidas'
 import { somDoPasso, tocarSomDoBarco } from './somDoBarco'
 import './barco.css'
 
 /** O desfecho espera a maré subir e o barco flutuar. */
 export const DURACAO_DO_BARCO_MS = 1900
+/** Até tantas obras a folha mostra os materiais de todas pelo nome; com mais, só da que se abriu. */
+const OBRAS_ABERTAS_MAX = 4
 /** Sem a resposta do host neste tempo, o gesto é pedido de novo; depois de tantas vezes, a tela volta ao que ele diz. */
 const ESPERA_DO_HOST_MS = 900
 const PEDIDOS_MAX = 4
@@ -203,16 +206,6 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
   const prontas = obras.filter((obra) => aberta(obra) && comMaterial(obra.materiais))
   const mexendo = (prontas.find(({ id }) => id === escolhida) ?? prontas[0])?.id ?? null
   const comAFolhaAberta = obras.length <= 3 || resolvido ? null : (obras.find(({ id }) => id === escolhida)?.id ?? mexendo)
-  // A lista rola quando há muitas obras: a que abriu fica inteira à vista, com o pedido do gesto.
-  const lista = useRef<HTMLUListElement>(null)
-  useEffect(() => {
-    const quadro = lista.current
-    const item = quadro?.querySelector(`[data-obra="${comAFolhaAberta}"]`)
-    if (quadro === null || !item) return
-    const [fora, dentro] = [quadro.getBoundingClientRect(), item.getBoundingClientRect()]
-    if (dentro.bottom > fora.bottom) quadro.scrollTop += dentro.bottom - fora.bottom
-    else if (dentro.top < fora.top) quadro.scrollTop -= fora.top - dentro.top
-  }, [comAFolhaAberta, prontas.length])
 
   const andar = (obra: ObraDoBarco, passos: number, manda: boolean) => {
     if (acoes === undefined) return
@@ -359,10 +352,10 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
 
       <section className="qpz-bc__folha" style={noLugar(FOLHA)} aria-label={tituloDaFolha(barco)}>
         <h2>{tituloDaFolha(barco)}</h2>
-        <ul ref={lista} className="qpz-bc__obras">
+        <ListaQueRola aberta={comAFolhaAberta} tamanho={obras.map(({ id, materiais }) => (id === comAFolhaAberta ? materiais.map(({ posto }) => posto).join('.') : '')).join('')}>
           {obras.map((obra) => {
             const { id, por, materiais } = obra
-            const naLista = comAFolhaAberta === null || comAFolhaAberta === id
+            const naLista = comAFolhaAberta === null ? obras.length <= OBRAS_ABERTAS_MAX : comAFolhaAberta === id
             const completo = comMaterial(materiais)
             const passos = passosDe(id)
             const { pedido, passos: total } = GESTO_DA_OBRA[id]
@@ -415,7 +408,7 @@ export function PainelDoBarco({ barco, resolvido, eu, acoes, teclado }: PropsDoP
               </li>
             )
           })}
-        </ul>
+        </ListaQueRola>
         {barco.porOlhar !== undefined && interativo && (barco.aindaFalta === true || obras.length === 0) && <p className="qpz-bc__falta">{obras.length === 0 ? 'Examinem o barco, parte por parte.' : 'O barco ainda não está inteiro. Falta um estrago que ninguém achou.'}</p>}
         <p className="qpz-bc__relato" aria-live="polite">
           {relato}
