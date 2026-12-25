@@ -130,6 +130,30 @@ body.lt-arrastando, body.lt-arrastando * { cursor: grabbing !important; user-sel
 .lt-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--lb-color-arcane); }
 .lt-erro { color: #f0897f; font-size: var(--lb-font-size-sm); line-height: 1.35; }
 
+/* quem esteve lá: um clique no nome tira */
+.lt-quem { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lt-quem__um { min-height: 28px; }
+.lt-quem__um svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+
+/* ------------------------------------------------------------------ a linha de quem nunca escreveu nada */
+.lt-vazia { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: var(--lb-space-8); align-items: center; margin-top: var(--lb-space-8); }
+.lt-vazia__texto { display: flex; flex-direction: column; gap: var(--lb-space-3); }
+.lt-vazia__titulo { margin: 0; font: 400 26px/1.2 var(--lb-font-display); color: var(--lb-gr-gravado-forte); text-wrap: balance; }
+.lt-vazia__explica { margin: 0; max-width: 54ch; line-height: var(--lb-font-leading-normal); color: var(--lb-color-parchment-dim); }
+.lt-vazia__passos { display: flex; flex-wrap: wrap; gap: var(--lb-space-2); margin-top: var(--lb-space-2); }
+.lt-amostra { margin: 0; padding: var(--lb-space-3) var(--lb-space-4) var(--lb-space-4); border: 1px dashed var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md); color: var(--lb-color-parchment-dim); }
+.lt-amostra__rotulo { margin-bottom: var(--lb-space-2); font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+.lt-amostra__linha { display: grid; grid-template-columns: 52px minmax(0, 1fr); }
+.lt-amostra__ano { padding-top: 6px; font: 400 17px/1.2 var(--lb-font-utility); font-variant-numeric: tabular-nums; color: var(--lb-gr-gravado); }
+.lt-amostra__fato { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 6px 0 12px 16px; border-left: 1px solid var(--lb-gr-filete-latao); font: 400 var(--lb-font-size-md)/1.3 var(--lb-font-display); }
+.lt-amostra__fato::before { content: ''; position: absolute; left: -4px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--lb-gr-gravado); }
+.lt-amostra__quem { font: 400 var(--lb-font-size-xs)/1.3 var(--lb-font-sans); color: var(--lb-color-parchment-faint); }
+
+/* ------------------------------------------------------------------ "Na linha do tempo", na página do verbete */
+.pr-ligacoes__item.lt-doverbete { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 46px; }
+.lt-doverbete__tit { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-doverbete__quando { display: flex; align-items: center; gap: var(--lb-space-2); font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); font-variant-numeric: tabular-nums; }
+
 /* durante o arrasto, só o ano e a bandeja acendem: o resto não reage ao ponteiro passando */
 @media (hover: hover) and (pointer: fine) {
   body:not(.lt-arrastando) .lt-alca:hover { background: var(--lb-gr-hover-forte); color: var(--lb-color-parchment); }
@@ -140,6 +164,7 @@ body.lt-arrastando, body.lt-arrastando * { cursor: grabbing !important; user-sel
 
 /* palco estreito (a janela do Prelúdio): o ano numa coluna menor, o formulário em duas colunas */
 @media (max-width: 760px) {
+  .lt-vazia { grid-template-columns: minmax(0, 1fr); }
   .lt { padding-inline: var(--lb-space-4); }
   .lt-ano { grid-template-columns: 64px minmax(0, 1fr); }
   .lt-ano__num { padding-right: 12px; font-size: 18px; }

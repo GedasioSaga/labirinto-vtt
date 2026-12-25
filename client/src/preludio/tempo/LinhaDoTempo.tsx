@@ -3,6 +3,7 @@ import { Torrada, Torradas } from '../../components/grimorio/Torrada'
 import { idNovo } from '../../lib/preparo/enciclopedia'
 import {
   campanhaDaSessaoEm,
+  campanhaParaAbrir,
   campanhasComDados,
   comEraNova,
   comEraRenomeada,
@@ -16,7 +17,7 @@ import {
   type DestinoDoEvento,
   type LinhaDaCampanha,
 } from '../../lib/preparo/linhaDoTempo'
-import { semEvento, sessoesEmOrdem } from '../../lib/preparo/sessoes'
+import { semEvento, sessoesEmOrdem, tempoVazio } from '../../lib/preparo/sessoes'
 import type { Evento, Tempo, Verbete } from '../../lib/preparo/tipos'
 import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import { usePreludio } from '../estado/preludio'
@@ -24,13 +25,15 @@ import { lerSimOuNao, useVistaGuardada } from '../vistaGuardada'
 import { useArrastoNaLinha } from './arrastarNaLinha'
 import { CartaoDoEvento } from './CartaoDoEvento'
 import { FormularioDoEvento, type RascunhoDoEvento } from './FormularioDoEvento'
+import { LinhaVazia } from './LinhaVazia'
+import { pedidoNaLinha, pedirNaLinha } from './pedidoNaLinha'
 import './tempo.css'
 
 /**
  * A LINHA DO TEMPO (E3c, protótipo aprovado em 16/11, tela 5; pedido do
  * mestre: "um lugar com uma Linha cronológica dos eventos"). Uma linha por
- * campanha, a do filtro "Campanha" da barra (em "Todas", a primeira, ou a que
- * for escolhida aqui). No alto, a bandeja com o que chegou das sessões sem
+ * campanha, a do filtro "Campanha" da barra (em "Todas", a que tem o que
+ * mostrar, ou a que for escolhida aqui). No alto, a bandeja com o que chegou das sessões sem
  * data; embaixo, as eras na ordem delas, e em cada era os anos, do mais
  * antigo ao mais novo.
  *
@@ -40,6 +43,8 @@ import './tempo.css'
  */
 
 const NOVA_ERA_PADRAO = 'Nova era'
+/** A era que nasce junto com o primeiro evento de uma linha vazia. */
+const PRIMEIRA_ERA = 'Era atual'
 const LIMITE_DO_NOME_DA_ERA = 60
 /** Quem viu a tela uma vez não vê mais o selo "Nova" na barra. */
 const CHAVE_DE_JA_VISTA = 'lb-preparo:tempo-visto'
@@ -89,6 +94,7 @@ function rascunhoDe(evento: Evento): RascunhoDoEvento {
     resumo: evento.resumo,
     sessaoId: evento.sessaoId ?? '',
     segredo: evento.segredo,
+    verbetes: evento.verbetes,
   }
 }
 
@@ -140,8 +146,12 @@ export function LinhaDoTempo() {
   const campanhaDaSessao = useMemo(() => campanhaDaSessaoEm(verbetes), [verbetes])
   const comDados = useMemo(() => (tempo === null ? new Set<string>() : campanhasComDados(tempo, campanhaDaSessao)), [tempo, campanhaDaSessao])
   const mostraSemCampanha = campanhas.length === 0 || comDados.has(SEM_CAMPANHA)
-  const [verSemCampanha, setVerSemCampanha] = useState(false)
-  const campanha = campanhaDoFiltro ?? (verSemCampanha && mostraSemCampanha ? SEM_CAMPANHA : (campanhas[0]?.id ?? SEM_CAMPANHA))
+  /** O que outra página pediu para mostrar (`pedidoNaLinha.ts`): só na abertura. */
+  const [pedido] = useState(pedidoNaLinha)
+  // Escolhida na abertura e parada depois: apagar um evento não pode trocar a campanha debaixo de quem escreve.
+  const [aoAbrir] = useState(() => pedido?.campanha ?? campanhaParaAbrir(tempo ?? tempoVazio(), campanhas, verbetes, campanhaDaSessao))
+  const [verSemCampanha, setVerSemCampanha] = useState(pedido?.campanha === SEM_CAMPANHA)
+  const campanha = campanhaDoFiltro ?? (verSemCampanha && mostraSemCampanha ? SEM_CAMPANHA : campanhas.some((uma) => uma.id === aoAbrir) ? aoAbrir : (campanhas[0]?.id ?? SEM_CAMPANHA))
   const nomeDaCampanha = campanha === SEM_CAMPANHA ? 'sem campanha' : (campanhas.find((uma) => uma.id === campanha)?.nome ?? 'uma campanha que não existe mais')
 
   const [comSegredos, setComSegredos] = useVistaGuardada('tempo:segredos', true, lerSimOuNao)
@@ -158,9 +168,6 @@ export function LinhaDoTempo() {
   const focarDepois = useRef<string | null>(null)
   const contaDosAvisos = useRef(0)
 
-  useLayoutEffect(() => {
-    marcarComoVista()
-  }, [])
 
   // Depois de mover, salvar ou desistir, o foco volta ao que a pessoa estava usando (o cartão pode ter trocado de ano e nascido de novo).
   useLayoutEffect(() => {
@@ -266,16 +273,33 @@ export function LinhaDoTempo() {
     setEdicao({ id: eventoId, novo: false, darData, inicial: darData ? { ...inicial, era: ultimaEra?.era.id ?? '', ano: '', mes: '', dia: '' } : inicial })
   }
 
-  const abrirNovo = () => {
+  // Linha sem era nenhuma: o evento novo oferece "Era atual", que só vai ao disco junto com ele.
+  const [idDaPrimeiraEra] = useState(() => idNovo('era'))
+  const primeiraEra = linha !== null && linha.eras.length === 0 ? { id: idDaPrimeiraEra, nome: PRIMEIRA_ERA } : null
+
+  const abrirNovo = (quem: readonly string[] = []) => {
     const ultimoAno = ultimaEra?.anos[ultimaEra.anos.length - 1]?.ano
     setRenomeando(null)
     setEdicao({
       id: idNovo('ev'),
       novo: true,
       darData: false,
-      inicial: { titulo: '', era: ultimaEra?.era.id ?? '', ano: ultimoAno === undefined ? '' : String(ultimoAno), mes: '', dia: '', resumo: '', sessaoId: '', segredo: false },
+      inicial: { titulo: '', era: ultimaEra?.era.id ?? primeiraEra?.id ?? '', ano: ultimoAno === undefined ? '' : String(ultimoAno), mes: '', dia: '', resumo: '', sessaoId: '', segredo: false, verbetes: quem },
     })
   }
+
+  const cumprirPedido = useRef(() => {
+    if (pedido?.t === 'novo' && editavel) abrirNovo([pedido.verbeteId])
+    else if (pedido?.t === 'evento') {
+      setChegou(pedido.eventoId)
+      focarDepois.current = seletor('data-abrir', pedido.eventoId)
+    }
+  })
+  useLayoutEffect(() => {
+    marcarComoVista()
+    cumprirPedido.current()
+    pedirNaLinha(null)
+  }, [])
 
   const fecharEdicao = (foco: string) => {
     setEdicao(null)
@@ -290,7 +314,10 @@ export function LinhaDoTempo() {
   const salvar = async (dados: DadosDoEvento): Promise<boolean> => {
     if (edicao === null) return false
     const { id, novo } = edicao
-    const resultado = await mudar((agora) => comEventoSalvo(agora, id, dados, campanha, campanhaDaSessao))
+    const resultado = await mudar((agora) => {
+      const comEra = primeiraEra !== null && dados.era === primeiraEra.id && !agora.eras.some((era) => era.id === primeiraEra.id) ? comEraNova(agora, primeiraEra.id, primeiraEra.nome, campanha) : agora
+      return comEventoSalvo(comEra, id, dados, campanha, campanhaDaSessao)
+    })
     if (resultado.t === 'falhou') return false
     fecharEdicao(seletor('data-abrir', id))
     if (resultado.t === 'igual') return true
@@ -346,7 +373,7 @@ export function LinhaDoTempo() {
       key={aberta.id}
       novo={aberta.novo}
       inicial={aberta.inicial}
-      eras={linha?.eras.map((era) => era.era) ?? []}
+      eras={primeiraEra !== null ? [primeiraEra] : (linha?.eras.map((era) => era.era) ?? [])}
       sessoes={sessoes}
       tituloDaSessao={(sessaoId) => verbetes.get(sessaoId)?.titulo}
       focarNoAno={aberta.darData}
@@ -381,6 +408,7 @@ export function LinhaDoTempo() {
 
   const motivoParado = tempo === null ? (tempoNaTela.soLeitura ?? 'A linha do tempo ainda não abriu.') : tempoNaTela.soLeitura !== null ? tempoNaTela.soLeitura : travado ? 'O Prelúdio está gravando uma importação ou restauração; a linha do tempo volta a mudar quando ela terminar.' : null
   const datados = linha?.emOrdem.length ?? 0
+  const vazia = linha !== null && linha.eras.length === 0 && linha.bandeja.length === 0 && linha.escondidos === 0
 
   return (
     <div className="lt" ref={raiz}>
@@ -390,7 +418,9 @@ export function LinhaDoTempo() {
           <p className="lt-cab__conta">
             {linha === null
               ? 'Não abriu.'
-              : `${plural(datados, 'evento', 'eventos')} em ${plural(linha.eras.length, 'era', 'eras')} de ${nomeDaCampanha}${linha.escondidos > 0 ? `, ${plural(linha.escondidos, 'segredo escondido', 'segredos escondidos')}` : ''}`}
+              : vazia
+                ? 'Nada escrito ainda.'
+                : `${plural(datados, 'evento', 'eventos')} em ${plural(linha.eras.length, 'era', 'eras')} de ${nomeDaCampanha}${linha.escondidos > 0 ? `, ${plural(linha.escondidos, 'segredo escondido', 'segredos escondidos')}` : ''}`}
           </p>
         </div>
         <div className="lt-cab__acoes">
@@ -415,7 +445,7 @@ export function LinhaDoTempo() {
           <button type="button" className="gr-bt gr-bt--p" data-acao="nova-era" disabled={!editavel || criandoEra} onClick={() => setCriandoEra(true)}>
             + Era
           </button>
-          <button type="button" className="gr-bt gr-bt--p gr-bt--latao" data-acao="novo-evento" disabled={!editavel || edicao?.novo === true} onClick={abrirNovo}>
+          <button type="button" className="gr-bt gr-bt--p gr-bt--latao" data-acao="novo-evento" disabled={!editavel || edicao?.novo === true} onClick={() => abrirNovo()}>
             + Novo evento
           </button>
         </div>
@@ -437,21 +467,23 @@ export function LinhaDoTempo() {
 
       {linha !== null && (
         <>
-          <section className="lt-bandeja" data-solta-bandeja="" aria-labelledby="lt-bandeja-titulo">
-            <div className="lt-bandeja__cab">
-              <h3 className="lt-bandeja__tit" id="lt-bandeja-titulo">
-                Chegaram das sessões, sem data
-              </h3>
-              {linha.bandeja.length > 0 && editavel && <span className="pr-quieto lt-bandeja__dica">{semEra ?? 'Arraste até um ano que já está na linha, ou use Dar data.'}</span>}
-            </div>
-            {linha.bandeja.length > 0 ? (
-              <ul className="lt-bandeja__lista" aria-label="Eventos sem data">
-                {linha.bandeja.map((evento) => cartao(evento, true))}
-              </ul>
-            ) : (
-              <p className="lt-bandeja__vazia">Nada esperando. O que você mandar de uma sessão com "Para a linha do tempo" aparece aqui.</p>
-            )}
-          </section>
+          {!vazia && (
+            <section className="lt-bandeja" data-solta-bandeja="" aria-labelledby="lt-bandeja-titulo">
+              <div className="lt-bandeja__cab">
+                <h3 className="lt-bandeja__tit" id="lt-bandeja-titulo">
+                  Chegaram das sessões, sem data
+                </h3>
+                {linha.bandeja.length > 0 && editavel && <span className="pr-quieto lt-bandeja__dica">{semEra ?? 'Arraste até um ano que já está na linha, ou use Dar data.'}</span>}
+              </div>
+              {linha.bandeja.length > 0 ? (
+                <ul className="lt-bandeja__lista" aria-label="Eventos sem data">
+                  {linha.bandeja.map((evento) => cartao(evento, true))}
+                </ul>
+              ) : (
+                <p className="lt-bandeja__vazia">Nada esperando. O que você mandar de uma sessão com "Para a linha do tempo" aparece aqui.</p>
+              )}
+            </section>
+          )}
 
           {edicao?.novo === true && (
             <ul className="lt-novo">
@@ -459,7 +491,9 @@ export function LinhaDoTempo() {
             </ul>
           )}
 
-          {linha.eras.length === 0 && !criandoEra && (
+          {vazia && !criandoEra && edicao === null && <LinhaVazia campanha={campanha === SEM_CAMPANHA ? 'sua história' : nomeDaCampanha} editavel={editavel} aoEscrever={() => abrirNovo()} aoCriarEra={() => setCriandoEra(true)} />}
+
+          {linha.eras.length === 0 && !vazia && !criandoEra && edicao === null && (
             <div className="lt-sem-eras">
               <p className="lt-sem-eras__texto">
                 Nenhuma era ainda {campanha === SEM_CAMPANHA ? 'sem campanha' : `em ${nomeDaCampanha}`}. A era é o capítulo da história (Era dos Reis, Grande Era Pirata): o ano de cada evento conta dentro dela.

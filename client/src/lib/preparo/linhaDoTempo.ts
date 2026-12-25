@@ -57,6 +57,31 @@ export function contarEventos(tempo: Tempo, campanha: string | null, campanhaDaS
   return tempo.eventos.filter((evento) => campanhaDoEvento(evento, tempo.eras, campanhaDaSessao) === campanha).length
 }
 
+/**
+ * A linha que abre com o filtro em "Todas": a da campanha que já tem mais eras
+ * e eventos; sem nenhum, a que tem mais sessões, e depois mais verbetes. A
+ * primeira da lista (que pode estar vazia de tudo) só no empate.
+ */
+export function campanhaParaAbrir(tempo: Tempo, campanhas: readonly { readonly id: string }[], verbetes: ReadonlyMap<string, Verbete>, campanhaDaSessao: CampanhaDaSessao): string {
+  const peso = new Map(campanhas.map(({ id }) => [id, [0, 0, 0] as [number, number, number]]))
+  const somar = (campanha: string, qual: 0 | 1 | 2) => {
+    const daCampanha = peso.get(campanha)
+    if (daCampanha !== undefined) daCampanha[qual] += 1
+  }
+  for (const era of tempo.eras) somar(campanhaDaEra(era), 0)
+  for (const evento of tempo.eventos) somar(campanhaDoEvento(evento, tempo.eras, campanhaDaSessao), 0)
+  for (const verbete of verbetes.values()) for (const campanha of verbete.campanhas) somar(campanha, verbete.tipo === 'sessao' ? 1 : 2)
+  const [melhor] = [...peso].sort(([, a], [, b]) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2])
+  return melhor?.[0] ?? SEM_CAMPANHA
+}
+
+/** Os eventos em que o verbete está, na ordem da linha (era, ano, lista); os sem data no fim. */
+export function eventosDoVerbete(tempo: Tempo, verbeteId: string): Evento[] {
+  const ordemDaEra = new Map(tempo.eras.map((era, indice) => [era.id, indice]))
+  const ordem = (evento: Evento) => ordemDaEra.get(evento.quando.era) ?? tempo.eras.length
+  return tempo.eventos.filter((evento) => evento.verbetes.includes(verbeteId)).sort((a, b) => ordem(a) - ordem(b) || a.quando.ano - b.quando.ano)
+}
+
 // ─── A linha de uma campanha ─────────────────────────────────────────────────
 
 export interface AnoDaLinha {
@@ -185,6 +210,8 @@ export interface DadosDoEvento {
   readonly resumo: string
   readonly sessaoId?: string
   readonly segredo: boolean
+  /** Quem esteve lá e onde foi; ausente = fica quem estava. */
+  readonly verbetes?: readonly string[]
 }
 
 function quandoDosDados(antes: Quando | undefined, dados: DadosDoEvento): Quando {
@@ -206,7 +233,7 @@ export function comEventoSalvo(tempo: Tempo, id: string, dados: DadosDoEvento, c
   const quando = quandoDosDados(antes?.quando, dados)
   const base: Evento = antes ?? { id, titulo: '', quando, verbetes: [], resumo: '', segredo: false }
   const { sessaoId: _sessaoId, ...semSessao } = base
-  const evento = naCampanha({ ...semSessao, id, titulo: dados.titulo, quando, resumo: dados.resumo, segredo: dados.segredo, ...(dados.sessaoId === undefined ? {} : { sessaoId: dados.sessaoId }) }, campanha)
+  const evento = naCampanha({ ...semSessao, id, titulo: dados.titulo, quando, resumo: dados.resumo, segredo: dados.segredo, verbetes: dados.verbetes === undefined ? base.verbetes : [...new Set(dados.verbetes)], ...(dados.sessaoId === undefined ? {} : { sessaoId: dados.sessaoId }) }, campanha)
   const mudouAData = antes === undefined || antes.quando.era !== quando.era || antes.quando.ano !== quando.ano || antes.quando.mes !== quando.mes
   if (antes !== undefined && !mudouAData) return { ...tempo, eventos: tempo.eventos.map((outro) => (outro.id === id ? evento : outro)) }
   const resto = tempo.eventos.filter((outro) => outro.id !== id)

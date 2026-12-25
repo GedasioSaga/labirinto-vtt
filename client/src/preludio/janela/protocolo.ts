@@ -53,6 +53,7 @@ export type MudancaNoPreparo =
   | { readonly o: 'revelado'; readonly campanhaId: string }
   | { readonly o: 'verbete'; readonly id: string }
   | { readonly o: 'tempo' }
+  | { readonly o: 'ligacoes' }
   /** O índice (preparo.json): campanhas e a sessão em jogo (P2). */
   | { readonly o: 'indice' }
 
@@ -219,6 +220,7 @@ function lerMudanca(valor: unknown): MudancaNoPreparo | null {
   if (valor.o === 'revelado') return idDoPreparoValido(valor.campanhaId) ? { o: 'revelado', campanhaId: valor.campanhaId } : null
   if (valor.o === 'verbete') return idDoPreparoValido(valor.id) ? { o: 'verbete', id: valor.id } : null
   if (valor.o === 'tempo') return { o: 'tempo' }
+  if (valor.o === 'ligacoes') return { o: 'ligacoes' }
   if (valor.o === 'indice') return { o: 'indice' }
   return null
 }

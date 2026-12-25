@@ -1,0 +1,32 @@
+/*
+ * AS LIGAÇÕES (página do verbete, quadro e Teia). Sobre as peças que já existem
+ * (`pr-pergunta`, `pr-ligacoes`, `gr-bt`). O segredo é violeta, como nas notas.
+ */
+
+/* ------------------------------------------------------------------ a pergunta */
+.pr-pergunta__frase { margin: 0; font: 400 var(--lb-font-size-lg)/1.35 var(--lb-font-display); color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; }
+.pr-pergunta__frase b { font-weight: 400; color: var(--lb-color-parchment); }
+.pr-pergunta__frase [data-vazio] { color: var(--lb-color-parchment-faint); }
+.pr-pergunta__form { display: flex; flex-direction: column; gap: var(--lb-space-2); }
+.pr-pergunta__pe { flex-wrap: wrap; justify-content: flex-end; }
+.pr-pergunta__segredo { margin-right: auto; display: inline-flex; align-items: center; gap: var(--lb-space-2); min-height: 30px; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); cursor: pointer; }
+.pr-pergunta__segredo input { width: 16px; height: 16px; margin: 0; accent-color: var(--lb-color-arcane); }
+/* dentro de uma janela ou da lista: sem a caixa nem a sombra de quem flutua */
+/* (o nome dobrado vence o `preludio.css`, que pode carregar depois) */
+.pr-pergunta.pr-pergunta--encaixada { position: static; width: 100%; translate: none; padding: var(--lb-space-3) 0; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none; transition: none; }
+@starting-style { .pr-pergunta.pr-pergunta--encaixada { opacity: 1; transform: none; } }
+.pr-ligacoes .pr-pergunta.pr-pergunta--encaixada { padding: var(--lb-space-3); border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao); }
+
+/* ------------------------------------------------------------------ a escolha com retrato */
+.pr-escolha__item.lg-escolha { justify-content: flex-start; min-height: 46px; }
+.lg-escolha .pr-escolha__detalhe { margin-left: auto; }
+
+/* ------------------------------------------------------------------ as linhas do verbete */
+.lg-linha { display: flex; align-items: center; gap: 2px; }
+.pr-ligacoes__item.lg-item { flex: 1; min-width: 0; min-height: 46px; justify-content: flex-start; }
+.lg-item__texto { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lg-item__nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-item__tipo { font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-segredo { flex: none; margin-left: auto; padding: 3px 6px; border-radius: 5px; background: rgba(171, 147, 214, 0.14); color: var(--lb-color-arcane); font: 500 var(--lb-font-size-xs)/1 var(--lb-font-utility); }
+.lg-mudar { flex: none; color: var(--lb-color-parchment-faint); }
+.lg-mudar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }

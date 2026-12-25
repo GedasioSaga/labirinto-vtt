@@ -133,7 +133,7 @@
  * margem) dá espaço ao anel de foco, que a rolagem cortaria.
  */
 .pr-nav__lista--sessoes {
-  max-height: min(40vh, 320px); overflow-y: auto; overscroll-behavior: contain; margin: -4px; padding: 4px;
+  max-height: min(40vh, 320px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px -4px; padding: 4px;
   /* A barra fina e escura do `.lb-scroll`: a do sistema sai branca no papel escuro. */
   scrollbar-width: thin; scrollbar-color: var(--lb-color-line-strong) transparent;
 }

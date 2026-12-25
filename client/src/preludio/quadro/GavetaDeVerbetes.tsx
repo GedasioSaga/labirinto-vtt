@@ -194,7 +194,7 @@ export function GavetaDeVerbetes({ id, campanhaId, noQuadro, editavel, faltam, e
             </button>
           </p>
         )}
-        <p className="pr-gaveta__dica">{editavel ? 'Arraste um verbete para o quadro. Enter ou clique põe no meio da vista.' : 'Este quadro abre só para ver: clique num verbete para achar o cartão.'}</p>
+        <p className="pr-gaveta__dica">{editavel ? 'Arraste um verbete para o quadro (Enter ou clique põe no meio da vista). Uma seta de um cartão a outro vira ligação entre os dois.' : 'Este quadro abre só para ver: clique num verbete para achar o cartão.'}</p>
       </footer>
     </aside>
   )

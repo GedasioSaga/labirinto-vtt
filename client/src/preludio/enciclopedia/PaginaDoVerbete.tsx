@@ -11,6 +11,8 @@ import { CitadosSemNome, useNomesSemLink } from '../revelar/CitadosSemNome'
 import { NaMesa, PorNoMapaDaSecao } from '../janela/NaMesaNoPreludio'
 import { PorOVerbeteNoMapa } from '../janela/PorOVerbeteNoMapa'
 import { quandoFoiParaALixeira } from '../quadro/Quadros'
+import { LigacoesDoVerbete } from '../ligacoes/LigacoesDoVerbete'
+import { NaLinhaDoTempo } from '../tempo/NaLinhaDoTempo'
 import { EscolherLugar } from './EscolherLugar'
 import { FichaDoLivro } from './FichaDoLivro'
 import { Galeria, Retrato } from './Imagens'
@@ -641,6 +643,8 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
       <aside className="pr-trilho" aria-label={`Ao redor de ${verbete.titulo || 'sem nome'}`}>
         {!documento && <NaMesa verbeteId={verbete.id} />}
         {!documento && !naLixeira && <PorOVerbeteNoMapa verbete={verbete} forma={forma} />}
+        {!documento && !naLixeira && <LigacoesDoVerbete verbete={verbete} aoIr={(outro) => ir(lugarDe(outro))} avisar={avisar} />}
+        {!documento && !naLixeira && <NaLinhaDoTempo verbete={verbete} />}
         {(verbete.tipo === 'lugar' || documento) && (
           <section className="pr-trilho__bloco" aria-labelledby="pr-dentro-titulo">
             <h3 id="pr-dentro-titulo" className="pr-trilho__titulo">

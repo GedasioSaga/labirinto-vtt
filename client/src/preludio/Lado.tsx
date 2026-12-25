@@ -214,6 +214,14 @@ export function Lado({ aoVoltar, aoBuscar, saida }: LadoProps) {
         <button type="button" className="pr-nav__item" aria-current={lugar.secao === 'inicio' ? 'page' : undefined} onClick={() => ir({ secao: 'inicio' })}>
           Início
         </button>
+        {/* Antes das sessões: no fim da barra ela ficava fora da tela, e o mestre não a achou (25/12). */}
+        <button type="button" className="pr-nav__item" aria-current={lugar.secao === 'tempo' ? 'page' : undefined} disabled={!pronta} onClick={() => ir({ secao: 'tempo' })}>
+          <span className="pr-nav__grupo-nome">
+            Linha do tempo
+            {selarNova && <span className="pr-nav__selo">Nova</span>}
+          </span>
+          <span className="pr-nav__conta">{eventosNaLinha}</span>
+        </button>
 
         <h2 className="pr-nav__grupo">Sessões</h2>
         <ul className="pr-nav__lista">
@@ -304,16 +312,6 @@ export function Lado({ aoVoltar, aoBuscar, saida }: LadoProps) {
             </li>
           ))}
         </ul>
-
-        <h2 className="pr-nav__grupo">
-          <button type="button" className="pr-nav__grupo-bt" aria-current={lugar.secao === 'tempo' ? 'page' : undefined} disabled={!pronta} onClick={() => ir({ secao: 'tempo' })}>
-            <span className="pr-nav__grupo-nome">
-              Linha do tempo
-              {selarNova && <span className="pr-nav__selo">Nova</span>}
-            </span>
-            <span className="pr-nav__conta">{eventosNaLinha}</span>
-          </button>
-        </h2>
 
         <h2 className="pr-nav__grupo">
           <button type="button" className="pr-nav__grupo-bt" aria-current={lugar.secao === 'escrita' && lugar.paginaId === null ? 'page' : undefined} disabled={!pronta} onClick={() => ir({ secao: 'escrita', paginaId: null })}>

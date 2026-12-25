@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { verbeteNovo } from './enciclopedia'
-import { ehLugarDentroDeLugar, haLigacaoEntre, ligacaoNova, setasDasLigacoes, tiposParaSugerir, TIPOS_SUGERIDOS } from './ligacoes'
+import { comLigacao, comLigacaoMudada, ehLugarDentroDeLugar, haLigacaoEntre, ligacaoNova, ligacoesDoVerbete, semLigacao, setasDasLigacoes, tiposParaSugerir, TIPOS_SUGERIDOS } from './ligacoes'
 import type { Ligacao, Verbete } from './tipos'
 
 function ligacao(id: string, de: string, para: string, tipo: string, segredo = false): Ligacao {
@@ -73,5 +73,29 @@ describe('setas do quadro a partir das ligações', () => {
     expect(sugestoes.slice(0, 3)).toEqual(['teme', 'jurou vingança', 'protege'])
     expect(sugestoes.filter((tipo) => tipo === 'teme')).toHaveLength(1)
     expect(sugestoes).toHaveLength(TIPOS_SUGERIDOS.length + 1)
+  })
+})
+
+describe('as ligações vistas do verbete', () => {
+  it('conta de que lado ela sai e deixa de fora quem está na Lixeira, quem sumiu e a de outra gente', () => {
+    const naLixeira = { ...verbete('sal', 'personagem'), lixeira: '2026-12-25T00:00:00.000Z' }
+    const verbetes = new Map([verbete('vela', 'personagem'), verbete('brasa', 'personagem'), verbete('porto', 'lugar'), naLixeira].map((cada) => [cada.id, cada]))
+    const ligacoes = [ligacao('l1', 'vela', 'porto', 'mora em'), ligacao('l2', 'brasa', 'vela', 'mentor de'), ligacao('l3', 'vela', 'sal', 'teme'), ligacao('l4', 'vela', 'sumiu', 'teme'), ligacao('l5', 'brasa', 'porto', 'mora em')]
+    expect(ligacoesDoVerbete(ligacoes, 'vela', verbetes).map(({ ligacao: { id }, outro, sai }) => [id, outro.id, sai])).toEqual([
+      ['l2', 'brasa', false],
+      ['l1', 'porto', true],
+    ])
+  })
+
+  it('criar não repete a mesma ligação, mudar guarda o que não mudou e apagar tira só ela', () => {
+    const antes = [ligacao('l1', 'vela', 'brasa', 'aliado de'), ligacao('l2', 'brasa', 'vela', 'teme')]
+    expect(comLigacao(antes, ligacao('l3', 'vela', 'brasa', ' Aliado de '))).toBe(antes)
+    expect(comLigacao(antes, ligacao('l3', 'brasa', 'vela', 'aliado de'))).toHaveLength(3)
+    const comNota = [{ ...antes[0], notas: 'desde o porto' } as Ligacao, antes[1] as Ligacao]
+    expect(comLigacaoMudada(comNota, 'l1', { tipo: ' inimigo de ', segredo: true })[0]).toEqual({ ...comNota[0], tipo: 'inimigo de', segredo: true })
+    // Sem tipo a ligação não diria nada: fica o de antes. Nada mudou = a mesma lista (a loja não grava).
+    expect(comLigacaoMudada(comNota, 'l1', { tipo: '  ' })).toBe(comNota)
+    expect(semLigacao(antes, 'l1').map((cada) => cada.id)).toEqual(['l2'])
+    expect(semLigacao(antes, 'outra')).toBe(antes)
   })
 })

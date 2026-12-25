@@ -1,10 +1,12 @@
-import { useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { lerAno, lerDia, lerMes, type DadosDoEvento } from '../../lib/preparo/linhaDoTempo'
 import type { Era, Verbete } from '../../lib/preparo/tipos'
+import { EscolherVerbete } from '../ligacoes/EscolherVerbete'
+import { usePreludio } from '../estado/preludio'
 
 /**
  * O EVENTO ABERTO NO LUGAR (E3c): título, era (ou "Sem data", que deixa na
- * bandeja), ano, mês e dia, resumo, sessão de origem e segredo. Enter num
+ * bandeja), ano, mês e dia, quem esteve lá, resumo, sessão de origem e segredo. Enter num
  * campo de uma linha salva, Esc desiste. Salvar confere o ano ("Dar data"
  * sem ano não passa) e leva o foco ao primeiro campo com erro.
  */
@@ -18,6 +20,8 @@ export interface RascunhoDoEvento {
   readonly resumo: string
   readonly sessaoId: string
   readonly segredo: boolean
+  /** Quem esteve lá e onde foi (ids de verbetes). */
+  readonly verbetes: readonly string[]
 }
 
 type CampoComErro = 'titulo' | 'ano' | 'mes' | 'dia'
@@ -63,6 +67,7 @@ function validar(rascunho: RascunhoDoEvento): { erros: Erros; dados: DadosDoEven
       resumo: rascunho.resumo.trim(),
       ...(rascunho.sessaoId === '' ? {} : { sessaoId: rascunho.sessaoId }),
       segredo: rascunho.segredo,
+      verbetes: rascunho.verbetes,
     },
   }
 }
@@ -72,6 +77,9 @@ export function FormularioDoEvento({ novo, inicial, eras, sessoes, tituloDaSessa
   const [rascunho, setRascunho] = useState(inicial)
   const [erros, setErros] = useState<Erros>({})
   const [gravando, setGravando] = useState(false)
+  const [escolhendo, setEscolhendo] = useState(false)
+  const verbetes = usePreludio((estado) => estado.verbetes)
+  const jaEstao = useMemo(() => new Set(rascunho.verbetes), [rascunho.verbetes])
   const campos = useRef<Partial<Record<CampoComErro, HTMLInputElement | null>>>({})
   const semData = rascunho.era === ''
 
@@ -121,118 +129,153 @@ export function FormularioDoEvento({ novo, inicial, eras, sessoes, tituloDaSessa
     )
 
   return (
-    <form className="lt-form" noValidate aria-label={novo ? 'Novo evento' : 'Editar evento'} onSubmit={(evento) => void salvar(evento)} onKeyDown={aoTeclar}>
-      <label className="pr-campo lt-form__c6">
-        <span className="pr-campo__rotulo">Título</span>
-        <input
-          ref={(campo) => {
-            campos.current.titulo = campo
-          }}
-          className="pr-campo__entrada"
-          value={rascunho.titulo}
-          maxLength={200}
-          onChange={(evento) => mudar('titulo', evento.target.value)}
-          {...erroDe('titulo')}
-        />
-        {mensagem('titulo')}
-      </label>
-      <label className="pr-campo lt-form__c2">
-        <span className="pr-campo__rotulo">Era</span>
-        <select className="pr-campo__entrada" value={rascunho.era} onChange={(evento) => mudar('era', evento.target.value)}>
-          {eras.map((era) => (
-            <option key={era.id} value={era.id}>
-              {era.nome || 'Era sem nome'}
-            </option>
-          ))}
-          <option value="">Sem data (fica na bandeja)</option>
-        </select>
-      </label>
-      <label className="pr-campo lt-form__c2">
-        <span className="pr-campo__rotulo">Ano</span>
-        <input
-          ref={(campo) => {
-            campos.current.ano = campo
-          }}
-          className="pr-campo__entrada"
-          inputMode="numeric"
-          value={semData ? '' : rascunho.ano}
-          disabled={semData}
-          placeholder={semData ? 'sem data' : 'ex.: 1520'}
-          onChange={(evento) => mudar('ano', evento.target.value)}
-          {...erroDe('ano')}
-        />
-        {mensagem('ano')}
-      </label>
-      <label className="pr-campo">
-        <span className="pr-campo__rotulo">Mês</span>
-        <input
-          ref={(campo) => {
-            campos.current.mes = campo
-          }}
-          className="pr-campo__entrada"
-          inputMode="numeric"
-          value={semData ? '' : rascunho.mes}
-          disabled={semData}
-          placeholder="opcional"
-          onChange={(evento) => mudar('mes', evento.target.value)}
-          {...erroDe('mes')}
-        />
-        {mensagem('mes')}
-      </label>
-      <label className="pr-campo">
-        <span className="pr-campo__rotulo">Dia</span>
-        <input
-          ref={(campo) => {
-            campos.current.dia = campo
-          }}
-          className="pr-campo__entrada"
-          inputMode="numeric"
-          value={semData ? '' : rascunho.dia}
-          disabled={semData || rascunho.mes.trim() === ''}
-          placeholder="opcional"
-          title={!semData && rascunho.mes.trim() === '' ? 'Dê o mês antes do dia.' : undefined}
-          onChange={(evento) => mudar('dia', evento.target.value)}
-          {...erroDe('dia')}
-        />
-        {mensagem('dia')}
-      </label>
-      <label className="pr-campo lt-form__c6">
-        <span className="pr-campo__rotulo">Resumo</span>
-        <textarea className="pr-campo__entrada lt-form__texto" rows={2} maxLength={2000} value={rascunho.resumo} onChange={(evento) => mudar('resumo', evento.target.value)} />
-      </label>
-      <label className="pr-campo lt-form__c3">
-        <span className="pr-campo__rotulo">Sessão de origem</span>
-        <select className="pr-campo__entrada" value={rascunho.sessaoId} onChange={(evento) => mudar('sessaoId', evento.target.value)}>
-          <option value="">Nenhuma</option>
-          {sessoes.map((sessao) => (
-            <option key={sessao.id} value={sessao.id}>
-              {sessao.titulo || 'Sessão sem nome'}
-            </option>
-          ))}
-          {sessaoForaDaLista && <option value={rascunho.sessaoId}>{tituloDaSessao(rascunho.sessaoId) ?? 'Sessão que não existe mais'}</option>}
-        </select>
-      </label>
-      <div className="lt-form__c3 lt-form__segredo">
-        <label className="lt-check">
-          <input type="checkbox" checked={rascunho.segredo} onChange={(evento) => mudar('segredo', evento.target.checked)} />
-          Segredo (só o mestre vê)
+    <>
+      <form className="lt-form" noValidate aria-label={novo ? 'Novo evento' : 'Editar evento'} onSubmit={(evento) => void salvar(evento)} onKeyDown={aoTeclar}>
+        <label className="pr-campo lt-form__c6">
+          <span className="pr-campo__rotulo">Título</span>
+          <input
+            ref={(campo) => {
+              campos.current.titulo = campo
+            }}
+            className="pr-campo__entrada"
+            value={rascunho.titulo}
+            maxLength={200}
+            onChange={(evento) => mudar('titulo', evento.target.value)}
+            {...erroDe('titulo')}
+          />
+          {mensagem('titulo')}
         </label>
-      </div>
-      <div className="lt-form__pe">
-        <span className="lt-form__esq">
-          {aoApagar !== undefined && (
-            <button type="button" className="gr-bt gr-bt--p gr-bt--perigo" disabled={gravando} onClick={aoApagar}>
-              Apagar
+        <label className="pr-campo lt-form__c2">
+          <span className="pr-campo__rotulo">Era</span>
+          <select className="pr-campo__entrada" value={rascunho.era} onChange={(evento) => mudar('era', evento.target.value)}>
+            {eras.map((era) => (
+              <option key={era.id} value={era.id}>
+                {era.nome || 'Era sem nome'}
+              </option>
+            ))}
+            <option value="">Sem data (fica na bandeja)</option>
+          </select>
+        </label>
+        <label className="pr-campo lt-form__c2">
+          <span className="pr-campo__rotulo">Ano</span>
+          <input
+            ref={(campo) => {
+              campos.current.ano = campo
+            }}
+            className="pr-campo__entrada"
+            inputMode="numeric"
+            value={semData ? '' : rascunho.ano}
+            disabled={semData}
+            placeholder={semData ? 'sem data' : 'ex.: 1520'}
+            onChange={(evento) => mudar('ano', evento.target.value)}
+            {...erroDe('ano')}
+          />
+          {mensagem('ano')}
+        </label>
+        <label className="pr-campo">
+          <span className="pr-campo__rotulo">Mês</span>
+          <input
+            ref={(campo) => {
+              campos.current.mes = campo
+            }}
+            className="pr-campo__entrada"
+            inputMode="numeric"
+            value={semData ? '' : rascunho.mes}
+            disabled={semData}
+            placeholder="opcional"
+            onChange={(evento) => mudar('mes', evento.target.value)}
+            {...erroDe('mes')}
+          />
+          {mensagem('mes')}
+        </label>
+        <label className="pr-campo">
+          <span className="pr-campo__rotulo">Dia</span>
+          <input
+            ref={(campo) => {
+              campos.current.dia = campo
+            }}
+            className="pr-campo__entrada"
+            inputMode="numeric"
+            value={semData ? '' : rascunho.dia}
+            disabled={semData || rascunho.mes.trim() === ''}
+            placeholder="opcional"
+            title={!semData && rascunho.mes.trim() === '' ? 'Dê o mês antes do dia.' : undefined}
+            onChange={(evento) => mudar('dia', evento.target.value)}
+            {...erroDe('dia')}
+          />
+          {mensagem('dia')}
+        </label>
+        <div className="pr-campo lt-form__c6">
+          <span className="pr-campo__rotulo" id={`${id}-quem`}>
+            Quem esteve lá, e onde
+          </span>
+          <div className="lt-quem" role="group" aria-labelledby={`${id}-quem`}>
+            {rascunho.verbetes.map((cada) => {
+              const nome = verbetes.get(cada)?.titulo || 'Verbete que não existe mais'
+              return (
+                <button key={cada} type="button" className="lt-chip lt-chip--bt lt-quem__um" aria-label={`Tirar ${nome} do evento`} title="Tirar" onClick={() => mudar('verbetes', rascunho.verbetes.filter((outro) => outro !== cada))}>
+                  {nome}
+                  <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                    <path d="M3 3l6 6M9 3l-6 6" />
+                  </svg>
+                </button>
+              )
+            })}
+            <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" onClick={() => setEscolhendo(true)}>
+              + Pôr alguém ou um lugar
             </button>
-          )}
-        </span>
-        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" onClick={aoCancelar}>
-          Cancelar <kbd className="gr-kbd">Esc</kbd>
-        </button>
-        <button type="submit" className="gr-bt gr-bt--p gr-bt--primario" disabled={gravando}>
-          {gravando ? 'Salvando…' : 'Salvar'}
-        </button>
-      </div>
-    </form>
+          </div>
+        </div>
+        <label className="pr-campo lt-form__c6">
+          <span className="pr-campo__rotulo">Resumo</span>
+          <textarea className="pr-campo__entrada lt-form__texto" rows={2} maxLength={2000} value={rascunho.resumo} onChange={(evento) => mudar('resumo', evento.target.value)} />
+        </label>
+        <label className="pr-campo lt-form__c3">
+          <span className="pr-campo__rotulo">Sessão de origem</span>
+          <select className="pr-campo__entrada" value={rascunho.sessaoId} onChange={(evento) => mudar('sessaoId', evento.target.value)}>
+            <option value="">Nenhuma</option>
+            {sessoes.map((sessao) => (
+              <option key={sessao.id} value={sessao.id}>
+                {sessao.titulo || 'Sessão sem nome'}
+              </option>
+            ))}
+            {sessaoForaDaLista && <option value={rascunho.sessaoId}>{tituloDaSessao(rascunho.sessaoId) ?? 'Sessão que não existe mais'}</option>}
+          </select>
+        </label>
+        <div className="lt-form__c3 lt-form__segredo">
+          <label className="lt-check">
+            <input type="checkbox" checked={rascunho.segredo} onChange={(evento) => mudar('segredo', evento.target.checked)} />
+            Segredo (só o mestre vê)
+          </label>
+        </div>
+        <div className="lt-form__pe">
+          <span className="lt-form__esq">
+            {aoApagar !== undefined && (
+              <button type="button" className="gr-bt gr-bt--p gr-bt--perigo" disabled={gravando} onClick={aoApagar}>
+                Apagar
+              </button>
+            )}
+          </span>
+          <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" onClick={aoCancelar}>
+            Cancelar <kbd className="gr-kbd">Esc</kbd>
+          </button>
+          <button type="submit" className="gr-bt gr-bt--p gr-bt--primario" disabled={gravando}>
+            {gravando ? 'Salvando…' : 'Salvar'}
+          </button>
+        </div>
+      </form>
+      {/* Fora do <form>: o Enter e o Esc da janela são dela, e não salvam nem fecham o evento. */}
+      <EscolherVerbete
+        aberto={escolhendo}
+        titulo="Quem esteve lá?"
+        descricao="O evento aparece também na página de quem você escolher."
+        fora={jaEstao}
+        aoFechar={() => setEscolhendo(false)}
+        aoEscolher={(verbete) => {
+          setEscolhendo(false)
+          mudar('verbetes', [...rascunho.verbetes, verbete.id])
+        }}
+      />
+    </>
   )
 }

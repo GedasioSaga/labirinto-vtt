@@ -11,6 +11,8 @@ import { comEvento, semEvento, tempoVazio } from '../../lib/preparo/sessoes'
 import { ARQUIVO_DO_INDICE, type Campanha, type Evento, type IndiceDoPreparo, type PastaDeVerbetes, type Revelado, type Tempo, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
 import { registrarSalvarAoFechar } from '../aoFechar'
 import { avisarMudanca } from '../janela/mudancas'
+import { relerLigacoes } from './ligacoes'
+import { umaPorVezNoApp } from './umaPorVezNoApp'
 import type { MudancaNoPreparo } from '../janela/protocolo'
 import { prepararMidia } from '../midia'
 
@@ -356,12 +358,6 @@ export function gravacaoPendente(chave: string): boolean {
 
 // ─── Índice ──────────────────────────────────────────────────────────────────
 
-/** Uma gravação por vez também entre as janelas do app (Web Locks, mesma origem). Sem ele (teste, navegador antigo), vale só a fila desta janela. */
-function umaPorVezNoApp<T>(oQue: string, tarefa: () => Promise<T>): Promise<T> {
-  const travasDoApp = typeof navigator !== 'undefined' && 'locks' in navigator ? navigator.locks : undefined
-  return travasDoApp === undefined ? tarefa() : travasDoApp.request(`labirinto-preparo-${oQue}`, tarefa)
-}
-
 /** Uma gravação do índice por vez: as pastas, a campanha e a sessão de cada mapa leem, mudam e gravam o mesmo arquivo, nas duas janelas. */
 let filaDoIndice: Promise<unknown> = Promise.resolve()
 
@@ -698,6 +694,8 @@ async function reler(mudanca: MudancaNoPreparo): Promise<void> {
       if (aindaValendo()) usePreludio.setState({ tempo: tempoNaTela(lido) })
       return
     }
+    case 'ligacoes':
+      return relerLigacoes()
     case 'indice': {
       const lido = await lerIndiceDoPreparo()
       if (!aindaValendo() || (lido.estado !== 'ok' && lido.estado !== 'somenteLeitura') || lido.valor === null) return
@@ -769,6 +767,7 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
         await Promise.all(campanhas.map(async (campanha): Promise<[string, RevelacoesDaCampanha]> => [campanha.id, revelacoesDe(await lerRevelado(campanha.id))])),
       )
       const tempo = tempoNaTela(await lerTempo())
+      await relerLigacoes()
       // As imagens do texto nascem com o endereço certo (`midia.ts`).
       await prepararMidia()
       if (minha !== geracao) return

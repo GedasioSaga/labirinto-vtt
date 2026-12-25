@@ -22,9 +22,11 @@ import {
 } from 'tldraw'
 import 'tldraw/tldraw.css'
 import { ROTULO_DO_TIPO } from '../../lib/preparo/enciclopedia'
-import { ehLugarDentroDeLugar, gravarLigacoes, haLigacaoEntre, lerLigacoes, ligacaoNova, ligacoesVazias, tiposParaSugerir } from '../../lib/preparo/ligacoes'
+import { comLigacao, ehLugarDentroDeLugar, haLigacaoEntre, ligacaoNova, tiposParaSugerir } from '../../lib/preparo/ligacoes'
 import { caminhosSemMidia, ehPlanta, extensaoDaImagem, fotoComMidia, gravarMidiaDoQuadro, midiaDoAsset, midiaNaTabela, tabelaDeMidiaDasImportacoes } from '../../lib/preparo/quadros'
 import type { Ligacao, Quadro, Verbete } from '../../lib/preparo/tipos'
+import { useLigacoes } from '../estado/ligacoes'
+import { mudarLigacoes, useBloqueioDasLigacoes } from '../estado/mudarLigacoes'
 import { agendarGravacaoDeFora, usePreludio } from '../estado/preludio'
 import { prepararMidia, urlDaMidia } from '../midia'
 import { CARD_ALTURA_PADRAO, CARD_LARGURA_PADRAO, UTILS_DOS_CARTOES, marcarChegada, tipoDeCartaoDo, verbeteDoCartao } from './cartoes'
@@ -33,7 +35,7 @@ import { exportarQuadro, type FormatoDeExportacao } from './exportarQuadro'
 import { GavetaDeVerbetes } from './GavetaDeVerbetes'
 import { criarGravadorDoQuadro } from './gravadorDoQuadro'
 import { cartoesPorVerbete, desenharSetasDasLigacoes, mostrarForma, pontasDaSeta, porCartao, rotularSeta, setasQueFaltam, textoDaSeta, verbeteDaForma } from './ligacoesNoQuadro'
-import { PerguntaDaLigacao, type PerguntaDeLigacao } from './PerguntaDaLigacao'
+import { PerguntaDaLigacao, type PerguntaDeLigacao } from '../ligacoes/PerguntaDaLigacao'
 import { estaNaLixeira, mudancaDaImagem, PerguntaDaImagem, type DestinoDaImagem, type JaRetrato } from './PerguntaDaImagem'
 import { registrarAtalhosDoQuadro } from './atalhosDoQuadro'
 import { COMPONENTES_DO_QUADRO, QuadroDasMoldurasProvider, type QuadroDasMolduras } from './MoldurasComMapa'
@@ -126,13 +128,8 @@ type Abertura =
       readonly semArquivo: number
     }
 
-/** As ligações como abriram; `bloqueio` = por que não dá para gravar uma nova. */
-interface LigacoesDoQuadro {
-  readonly lista: readonly Ligacao[]
-  readonly bloqueio: string | null
-}
-
-type Pergunta = PerguntaDeLigacao & { readonly deId: string; readonly paraId: string }
+/** `setaId` = a seta que fez a pergunta (muda a cada seta nova, e o campo recomeça). */
+type Pergunta = PerguntaDeLigacao & { readonly setaId: string; readonly deId: string; readonly paraId: string }
 
 function motivo(erro: unknown): string {
   return erro instanceof Error ? erro.message : String(erro)
@@ -275,7 +272,9 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   const [gavetaAberta, setGavetaAberta] = useState(gavetaGuardada)
   // Só a gaveta aberta pelo botão assenta; a que abre junto com o quadro já aparece parada.
   const [gavetaPeloBotao, setGavetaPeloBotao] = useState(false)
-  const [ligacoes, setLigacoes] = useState<LigacoesDoQuadro>({ lista: [], bloqueio: null })
+  // As ligações entre verbetes: as setas do cartão que entra e a pergunta da seta desenhada.
+  const ligacoes = useLigacoes((estado) => estado.lista)
+  const bloqueioDaLigacao = useBloqueioDasLigacoes()
   const [pergunta, setPergunta] = useState<Pergunta | null>(null)
   const [imagemEmVerbete, setImagemEmVerbete] = useState<{ readonly id: TLShapeId; readonly sugestao: string; readonly midia: string | null } | null>(null)
   const [soltando, setSoltando] = useState(false)
@@ -337,23 +336,8 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   }).current
 
   useEffect(() => {
-    ligacoesAtuais.current = ligacoes.lista
+    ligacoesAtuais.current = ligacoes
   }, [ligacoes])
-
-  // As ligações entre verbetes: as setas do cartão que entra e a pergunta da seta desenhada.
-  useEffect(() => {
-    let vivo = true
-    void lerLigacoes().then((lido) => {
-      if (!vivo) return
-      if (lido.estado === 'novo') setLigacoes({ lista: [], bloqueio: null })
-      else if (lido.estado === 'ok') setLigacoes({ lista: lido.valor.ligacoes, bloqueio: null })
-      else if (lido.estado === 'somenteLeitura') setLigacoes({ lista: lido.valor?.ligacoes ?? [], bloqueio: lido.aviso })
-      else setLigacoes({ lista: [], bloqueio: lido.aviso })
-    })
-    return () => {
-      vivo = false
-    }
-  }, [])
 
   useEffect(() => {
     if (!recemCriado) return
@@ -625,8 +609,8 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   const comGaveta = gavetaAberta && inteiro
   const chaveNoQuadro = useValue('verbetes no quadro', () => (editor === null || !comGaveta ? '' : [...cartoesPorVerbete(editor, verbetes).keys()].sort().join('\n')), [editor, comGaveta, verbetes])
   const noQuadro = useMemo(() => new Set(chaveNoQuadro === '' ? [] : chaveNoQuadro.split('\n')), [chaveNoQuadro])
-  const faltam = useValue('setas que faltam', () => (editor === null || !comGaveta || somenteVer ? 0 : setasQueFaltam(editor, ligacoes.lista, verbetes)), [editor, comGaveta, somenteVer, ligacoes.lista, verbetes])
-  const tipos = useMemo(() => tiposParaSugerir(ligacoes.lista), [ligacoes.lista])
+  const faltam = useValue('setas que faltam', () => (editor === null || !comGaveta || somenteVer ? 0 : setasQueFaltam(editor, ligacoes, verbetes)), [editor, comGaveta, somenteVer, ligacoes, verbetes])
+  const tipos = useMemo(() => tiposParaSugerir(ligacoes), [ligacoes])
 
   const escolherNaGaveta = (verbete: Verbete) => {
     if (editor === null) return
@@ -650,24 +634,11 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     editor?.focus()
   }
 
-  const criarLigacao = async (tipo: string): Promise<string | null> => {
+  const criarLigacao = async (tipo: string, segredo: boolean): Promise<string | null> => {
     const feita = pergunta
     if (feita === null) return null
-    if (usePreludio.getState().travado) return TRAVADO
-    // Relida na hora: uma importação pode ter trazido ligações enquanto o quadro estava aberto.
-    const lido = await lerLigacoes()
-    if (lido.estado === 'falhou' || lido.estado === 'somenteLeitura') return lido.aviso
-    const arquivo = lido.estado === 'novo' ? ligacoesVazias() : lido.valor
-    let lista = arquivo.ligacoes
-    if (!haLigacaoEntre(lista, feita.deId, feita.paraId)) {
-      lista = [...lista, ligacaoNova(feita.deId, feita.paraId, tipo)]
-      try {
-        await gravarLigacoes({ ...arquivo, ligacoes: lista })
-      } catch (erro) {
-        return `A ligação não foi gravada: ${motivo(erro)}`
-      }
-    }
-    setLigacoes({ lista, bloqueio: null })
+    const falhou = await mudarLigacoes((lista) => (haLigacaoEntre(lista, feita.deId, feita.paraId) ? lista : comLigacao(lista, ligacaoNova(feita.deId, feita.paraId, tipo, segredo))))
+    if (falhou !== null) return falhou
     const seta = editor?.getShape(feita.setaId as TLShapeId)
     if (editor !== null && seta !== undefined && seta.type === 'arrow') rotularSeta(editor, seta as TLArrowShape, tipo)
     setPergunta(null)
@@ -681,8 +652,6 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     () => ({ quadroId: id, quadro: { ...quadro, nome }, editavel: podePor, tela, avisar: (texto, falhou) => setResultado({ texto, falhou }) }),
     [id, quadro, nome, podePor],
   )
-
-  const bloqueioDaLigacao = travado ? TRAVADO : ligacoes.bloqueio
 
   /** A imagem solta vira verbete (Espaço, ou o botão da barra): pergunta em quê. */
   function perguntarDaImagem(deQual: Editor, imagem: TLImageShape) {
@@ -894,7 +863,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
               </p>
             </>
           )}
-          {pergunta !== null && <PerguntaDaLigacao key={pergunta.setaId} pergunta={pergunta} tipos={tipos} bloqueio={bloqueioDaLigacao} aoCriar={criarLigacao} aoDispensar={dispensarPergunta} />}
+          {pergunta !== null && <PerguntaDaLigacao key={pergunta.setaId} pergunta={pergunta} tipos={tipos} bloqueio={bloqueioDaLigacao} daSeta aoCriar={criarLigacao} aoDispensar={dispensarPergunta} />}
           {imagemEmVerbete !== null && (
             <PerguntaDaImagem
               key={imagemEmVerbete.id}

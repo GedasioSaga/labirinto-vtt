@@ -3,7 +3,7 @@
  * situação; dados inventados (o repositório é público).
  */
 import { describe, expect, it } from 'vitest'
-import { campanhaDaSessaoEm, linhaDaCampanha, SEM_CAMPANHA } from './linhaDoTempo'
+import { campanhaDaSessaoEm, campanhaParaAbrir, comEventoSalvo, eventosDoVerbete, linhaDaCampanha, SEM_CAMPANHA } from './linhaDoTempo'
 import { comEvento, eventoDoAcontecimento, tempoVazio } from './sessoes'
 import { ARQUIVO_DO_TEMPO, type Verbete } from './tipos'
 
@@ -52,5 +52,32 @@ describe('Linha do tempo por campanha', () => {
     expect(doTorneio.bandeja.map((um) => um.id)).toEqual(['ev-androides'])
     expect(doTorneio.emOrdem).toEqual([])
     expect(linhaDaCampanha(tempo, 'camp-mar', campanhaDaSessao, true).bandeja).toEqual([])
+  })
+})
+
+describe('A linha do tempo achada pelo verbete', () => {
+  const campanhaDaSessao = campanhaDaSessaoEm(SESSOES)
+  const campanhas = [
+    { id: 'camp-mar', nome: 'Mar' },
+    { id: 'camp-torneio', nome: 'Torneio' },
+  ]
+
+  it('com o filtro em "Todas", abre na campanha que tem o que mostrar, e não na primeira da lista', () => {
+    expect(campanhaParaAbrir(tempoVazio(), campanhas, SESSOES, campanhaDaSessao)).toBe('camp-mar')
+    const doTorneio = new Map(SESSOES).set('vb-k2', sessao('vb-k2', 'Torneio, dia 2', ['camp-torneio']))
+    expect(campanhaParaAbrir(tempoVazio(), campanhas, doTorneio, campanhaDaSessao)).toBe('camp-torneio')
+    const comUmaEra = { ...tempoVazio(), eras: [{ id: 'e1', nome: 'Era', campanhaId: 'camp-mar' }] }
+    expect(campanhaParaAbrir(comUmaEra, campanhas, doTorneio, campanhaDaSessao)).toBe('camp-mar')
+    expect(campanhaParaAbrir(tempoVazio(), [], new Map(), campanhaDaSessao)).toBe(SEM_CAMPANHA)
+  })
+
+  it('o evento guarda quem esteve nele, e o verbete acha os seus na ordem da linha', () => {
+    const dados = { titulo: 'Queda', era: 'e1', ano: 9, resumo: '', segredo: false }
+    const com = (antes: ReturnType<typeof tempoVazio>, id: string, ano: number, verbetes?: string[]) => comEventoSalvo(antes, id, { ...dados, ano, ...(verbetes === undefined ? {} : { verbetes }) }, 'camp-mar', campanhaDaSessao)
+    const tempo = com(com(com({ ...tempoVazio(), eras: [{ id: 'e1', nome: 'Era', campanhaId: 'camp-mar' }] }, 'ev-b', 9, ['vela', 'vela']), 'ev-a', 2, ['vela', 'brasa']), 'ev-c', 4, ['brasa'])
+    expect(eventosDoVerbete(tempo, 'vela').map((evento) => evento.id)).toEqual(['ev-a', 'ev-b'])
+    // Salvar sem falar de quem esteve não apaga quem estava.
+    expect(com(tempo, 'ev-a', 2).eventos.find((evento) => evento.id === 'ev-a')?.verbetes).toEqual(['vela', 'brasa'])
+    expect(tempo.eventos.find((evento) => evento.id === 'ev-b')?.verbetes).toEqual(['vela'])
   })
 })

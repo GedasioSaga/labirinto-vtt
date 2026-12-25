@@ -1,12 +1,15 @@
 import { FEATURES, type FeatureFlags } from '../features'
 import { LUGARES, gravarNoPreparo, lerDoPreparo, type DocumentoLido } from './disco'
-import { idNovo } from './enciclopedia'
-import { ARQUIVO_DAS_LIGACOES, type Ligacao, type Ligacoes, type Verbete } from './tipos'
+import { compararTitulos, idNovo } from './enciclopedia'
+import { estaNaLixeira } from './lixeira'
+import { ARQUIVO_DAS_LIGACOES, type Ligacao, type Ligacoes, type TipoDeVerbete, type Verbete } from './tipos'
 
 /**
- * AS LIGAÇÕES ENTRE VERBETES (`preparo/ligacoes.json`) vistas do QUADRO (fatia
- * F3b). A Teia e o editor de ligações são da F6; aqui só o que o quadro usa:
+ * AS LIGAÇÕES ENTRE VERBETES (`preparo/ligacoes.json`), as mesmas no verbete, no
+ * quadro e na Teia:
  *
+ * - as de um verbete, para a página dele, e criar, mudar e apagar uma
+ *   (`ligacoesDoVerbete`, `comLigacao`, `comLigacaoMudada`, `semLigacao`);
  * - as setas que o quadro deve ter entre os cartões que estão nele, uma por par
  *   de verbetes, como o Grimório (`ligacoesCanvas.ts`): a direção da primeira
  *   ligação, os tipos juntos no rótulo ("aliado de · deve favor a"), e a seta
@@ -16,6 +19,9 @@ import { ARQUIVO_DAS_LIGACOES, type Ligacao, type Ligacoes, type Verbete } from 
  *   sem `origem` (a reimportação do Grimório não toca) e não revelada: nenhuma
  *   ligação vai ao jogador sem o mestre revelar (`pacoteDoJogador.ts`).
  */
+
+/** Os que se ligam entre si: a página da Escrita e a sessão são texto do mestre, não alguém do mundo. */
+export const TIPOS_QUE_SE_LIGAM: readonly TipoDeVerbete[] = ['personagem', 'faccao', 'lugar', 'item']
 
 /** Os tipos que o Grimório sugeria (`lib/vinculos.ts`); o campo aceita qualquer texto. */
 export const TIPOS_SUGERIDOS: readonly string[] = [
@@ -51,14 +57,55 @@ export function ligacoesVazias(): Ligacoes {
   return { formato: ARQUIVO_DAS_LIGACOES.formato, ligacoes: [] }
 }
 
-/** A ligação que nasce de uma seta: criada no Prelúdio, sem notas e sem segredo, ainda não revelada. */
-export function ligacaoNova(de: string, para: string, tipo: string): Ligacao {
-  return { id: idNovo('lg'), de, para, tipo: tipo.trim(), notas: '', segredo: false }
+/** A ligação criada no Prelúdio (da seta do quadro, do verbete ou da Teia): sem notas, ainda não revelada. */
+export function ligacaoNova(de: string, para: string, tipo: string, segredo = false): Ligacao {
+  return { id: idNovo('lg'), de, para, tipo: tipo.trim(), notas: '', segredo }
 }
 
 /** Já há ligação entre os dois verbetes, em qualquer direção? */
 export function haLigacaoEntre(ligacoes: readonly Ligacao[], a: string, b: string): boolean {
   return ligacoes.some((ligacao) => (ligacao.de === a && ligacao.para === b) || (ligacao.de === b && ligacao.para === a))
+}
+
+const mesmoTipo = (a: string, b: string): boolean => a.trim().toLocaleLowerCase('pt-BR') === b.trim().toLocaleLowerCase('pt-BR')
+
+/** Com a ligação nova. A mesma frase (de, tipo, para) não entra duas vezes: nada muda, volta a mesma lista. */
+export function comLigacao(ligacoes: readonly Ligacao[], nova: Ligacao): readonly Ligacao[] {
+  return ligacoes.some((cada) => cada.de === nova.de && cada.para === nova.para && mesmoTipo(cada.tipo, nova.tipo)) ? ligacoes : [...ligacoes, nova]
+}
+
+/** Muda o tipo, os lados ou o segredo de uma ligação. Tipo vazio fica o de antes; nada mudou = a mesma lista. */
+export function comLigacaoMudada(ligacoes: readonly Ligacao[], id: string, mudanca: Partial<Pick<Ligacao, 'de' | 'para' | 'tipo' | 'segredo'>>): readonly Ligacao[] {
+  const atual = ligacoes.find((cada) => cada.id === id)
+  if (atual === undefined) return ligacoes
+  const nova = { ...atual, ...mudanca, tipo: mudanca.tipo?.trim() || atual.tipo }
+  if (nova.de === atual.de && nova.para === atual.para && nova.tipo === atual.tipo && nova.segredo === atual.segredo) return ligacoes
+  return ligacoes.map((cada) => (cada.id === id ? nova : cada))
+}
+
+export function semLigacao(ligacoes: readonly Ligacao[], id: string): readonly Ligacao[] {
+  return ligacoes.some((cada) => cada.id === id) ? ligacoes.filter((cada) => cada.id !== id) : ligacoes
+}
+
+/** Uma ligação vista de um dos lados. */
+export interface LigacaoDoVerbete {
+  readonly ligacao: Ligacao
+  /** O verbete do outro lado. */
+  readonly outro: Verbete
+  /** A frase começa neste verbete ("Vela, mentor de, Brasa" na página de Vela). */
+  readonly sai: boolean
+}
+
+/** As ligações de um verbete, pelo nome do outro lado. Quem sumiu ou está na Lixeira não aparece (e volta ao ser restaurado). */
+export function ligacoesDoVerbete(ligacoes: readonly Ligacao[], id: string, verbetes: ReadonlyMap<string, Verbete>): LigacaoDoVerbete[] {
+  const saida: LigacaoDoVerbete[] = []
+  for (const ligacao of ligacoes) {
+    if ((ligacao.de !== id && ligacao.para !== id) || ligacao.de === ligacao.para) continue
+    const sai = ligacao.de === id
+    const outro = verbetes.get(sai ? ligacao.para : ligacao.de)
+    if (outro !== undefined && !estaNaLixeira(outro)) saida.push({ ligacao, outro, sai })
+  }
+  return saida.sort((a, b) => compararTitulos(a.outro.titulo, b.outro.titulo) || a.ligacao.tipo.localeCompare(b.ligacao.tipo, 'pt-BR'))
 }
 
 /** Os tipos para o campo: os já usados (o mais usado primeiro) e depois os do Grimório, sem repetir. */
