@@ -259,7 +259,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     mao.firmando = { desde: agora, de: FIRMEZA_DEPOIS_DO_TIRO }
     const tiro: TiroDoMestre = {
       id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
-      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', efeitos: canhao.efeitos, origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas, miradas: solto.miradas, atiradora: playerId,
+      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', efeitos: canhao.efeitos, origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas, miradas: solto.miradas, rumos: solto.rumos, atiradora: playerId,
     }
     acoes.tiroDaJogadora({
       tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos),

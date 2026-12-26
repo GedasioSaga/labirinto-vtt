@@ -85,7 +85,7 @@ describe('a carta do tiro do canhão', () => {
     const { desfazer, naoVale } = decisoesDaCarta(() => undefined)
     const atirar = (id: string, extra: Partial<CanhaoDoObjeto> = {}) => {
       const canhao = resolverCanhao({ modelo: 'muralha', lado: 'grupo', quem: 'todos', ...extra })
-      abrirCartaNaQueda({ tiro: { id, peca: 'p-canhao', mapId: 'm-canhao', origem: { x: 2 * G, y: 5 * G }, quedas: [{ x: 7.85 * G, y: 5 * G }], miradas: [QUEDA] }, canhao, titulo: 'Seu tiro', ultimaQueda: 1 })
+      abrirCartaNaQueda({ tiro: { id, peca: 'p-canhao', mapId: 'm-canhao', origem: { x: 2 * G, y: 5 * G }, quedas: [{ x: 7.85 * G, y: 5 * G }], rumos: [QUEDA] }, canhao, titulo: 'Seu tiro', ultimaQueda: 1 })
       vi.advanceTimersByTime(1100)
       const carta = useCanhaoStore.getState().cartas[0]
       if (carta === undefined) throw new Error('a carta não abriu')

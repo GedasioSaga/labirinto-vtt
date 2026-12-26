@@ -17,7 +17,7 @@ import type { DoorState, MapData } from '../types/map'
  * que a bala bate abre arrombada na queda, antes da conta de quem levou: quem está logo atrás dela também leva.
  */
 export interface TiroComCarta {
-  readonly tiro: Pick<TiroDoMestre, 'id' | 'peca' | 'mapId' | 'origem' | 'quedas' | 'miradas'>
+  readonly tiro: Pick<TiroDoMestre, 'id' | 'peca' | 'mapId' | 'origem' | 'quedas' | 'rumos'>
   readonly canhao: CanhaoResolvido
   readonly titulo: string
   /** Do disparo à última bala no chão, em s. */

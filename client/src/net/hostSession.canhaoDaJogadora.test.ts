@@ -3,14 +3,16 @@
  * mestre. O 1º caso é o que ela consegue e cada recusa; o 2º, quando o canhão se solta sozinho; o 3º, o segredo: atirar
  * onde há uma ficha oculta, uma sala secreta ou uma zona oculta responde byte a byte o mesmo que atirar no vazio. O 4º, o
  * resultado: só depois da decisão do mestre, só a ela, e só com quem a tela dela mostrava na queda e ainda mostra. O 5º, a
- * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede. O 6º, a bala que cai
- * fora da vista: quem atirou vê o disparo até onde a vista vai, e a queda não viaja. O 7º, o torreão com canhão, que tapa a
- * visão: não tapa a de quem está encostada nele. O 8º, de onde ela pega: da beira da peça, em qualquer lado e giro. O 9º, a
- * peça que atravessa a muralha. O 10º, até onde ela anda sem largar. O último, a parede entre ela e a peça.
+ * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede. O 6º, a mira em
+ * cima da parede: a porta arromba, a secreta não se denuncia, e no escuro nada muda para a Bia. O 7º, a bala que cai
+ * fora da vista: quem atirou vê o disparo até onde a vista vai, e a queda não viaja. O 8º, o torreão com canhão, que tapa a
+ * visão: não tapa a de quem está encostada nele. O 9º, de onde ela pega: da beira da peça, em qualquer lado e giro. O 10º, a
+ * peça que atravessa a muralha. O 11º, até onde ela anda sem largar. O último, a parede entre ela e a peça.
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { bocaDoCanhao, canhaoPadraoDaPeca, frenteDaPeca, pegosPelasBalas, resolverCanhao, type Atingido } from '../regras/canhao'
+import { portasArrombadas } from '../regras/paradaDoTiro'
 import type { DoorState, MapData, Prop, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
 import type { AcoesDoCanhao, QuemNoCanhao, TiroDaJogadora } from './canhaoNoHost'
@@ -230,6 +232,28 @@ describe('a jogadora no canhão', () => {
     expect(com.tiro?.tiro.quedas[0]?.x).toBeCloseTo(12.85 * G)
     expect([com.tiro?.atingidos, sem.tiro?.atingidos.map((a) => a.id)]).toEqual([[], ['tok-orc']])
     expect(com.fio).toBe(sem.fio)
+  })
+
+  it('a mira em cima da parede: no claro, a porta arromba e a secreta não se denuncia; no escuro, parede, porta e nada contam o mesmo à Bia', () => {
+    const NO_VAO = { x: 13 * G, y: 5 * G }
+    const comPorta = (door: Partial<DoorState>): Wall[] => [
+      { ...parede, id: 'w-cima', y2: 4.5 * G }, { ...parede, id: 'w-porta', y1: 4.5 * G, y2: 5.5 * G, door: { open: false, locked: true, kind: 'normal', ...door } }, { ...parede, id: 'w-baixo', y1: 5.5 * G },
+    ]
+    const tiroNela = (walls: Wall[], vista?: number) => {
+      const map = patio({ walls })
+      const t = mesa(map, vista)
+      const fio = JSON.stringify([t.pega('c-bia'), (t.relogio.agora = 3000), t.atira('c-bia', NO_VAO)], (_, v: unknown) => (typeof v === 'number' ? Number(v.toFixed(6)) : v))
+      const [dela] = t.tiros
+      if (dela === undefined) throw new Error('o tiro não saiu')
+      return { fio, queda: (dela.tiro.quedas[0]?.x ?? 0) / G, abriu: portasArrombadas(dela.canhao, dela.tiro, map) }
+    }
+    const [inteira, secreta, trancada] = [[parede], comPorta({ secret: true }), comPorta({})].map((w) => tiroNela(w))
+    expect(trancada).toMatchObject({ queda: expect.closeTo(12.85, 5), abriu: ['w-porta'] })
+    expect(secreta).toEqual(inteira)
+    expect(secreta).toMatchObject({ queda: expect.closeTo(12.85, 5), abriu: [] })
+    const noEscuro = [[], [parede], comPorta({}), comPorta({ secret: true })].map((w) => tiroNela(w, 6 * G))
+    expect(noEscuro.map((n) => n.abriu.length), 'o controle: a porta que ela não vê abriu, e só o mestre sabe').toEqual([0, 0, 1, 0])
+    for (const n of noEscuro) expect(n.fio).toBe(noEscuro[0]?.fio)
   })
 
   it('a bala que cai fora da vista: quem atirou vê o disparo até o limite da vista e lê que caiu fora; a queda não viaja', () => {

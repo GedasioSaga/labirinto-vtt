@@ -42,6 +42,8 @@ export interface TiroDoMestre {
   readonly quedas: readonly Ponto[]
   /** Onde cada bala cairia sem parede no caminho (`TiroSolto.miradas`). Nunca viaja. Ausente = as `quedas`. */
   readonly miradas?: readonly Ponto[]
+  /** Até onde cada bala segue na reta (`TiroSolto.rumos`): a porta em que ela bate. Nunca viaja, nem no que se vê do tiro. */
+  readonly rumos?: readonly Ponto[]
   /** A jogadora que atirou (`playerId`). Nunca viaja. Ausente = o mestre. */
   readonly atiradora?: string
 }

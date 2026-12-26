@@ -4,7 +4,7 @@ import { construcoesQueContem } from '../lib/obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
 import { visionSegments } from '../lib/visibility'
 import type { DoorState, MapData, Prop, Wall } from '../types/map'
-import { atingidos, bocaDoCanhao, canhaoLigado, distanciaAteAParede, frenteDaPeca, paradaDaBala, resolverCanhao, type Atingido, type CanhaoResolvido, type Ponto } from './canhao'
+import { atingidos, bateNaPorta, bocaDoCanhao, canhaoLigado, frenteDaPeca, paradaDaBala, resolverCanhao, type Atingido, type CanhaoResolvido, type Ponto, type TrechoDoTiro } from './canhao'
 import { mapaComVaoDasPortas } from './vaoDaPorta'
 
 /**
@@ -17,34 +17,36 @@ import { mapaComVaoDasPortas } from './vaoDaPorta'
  * não segura a mira, e a bala para lá do mesmo jeito.
  */
 
-const guardados = new WeakMap<MapData, Map<string, readonly Segment[]>>()
-
-/** A peça e a construção em volta da boca não seguram a própria bala: o torreão atira de dentro dele. */
-export function paredesDoTiro(map: MapData, peca: Prop): readonly Segment[] {
-  let porPeca = guardados.get(map)
-  if (porPeca === undefined) guardados.set(map, (porPeca = new Map()))
-  const guardado = porPeca.get(peca.id)
-  if (guardado !== undefined) return guardado
-  const doPiso = mapaDoPiso(map, pisoDe(peca))
-  const paredes = visionSegments(mapaComVaoDasPortas(doPiso), undefined, new Set([peca.id, ...construcoesQueContem(doPiso.props, map.grid, bocaDoCanhao(peca))]))
-  porPeca.set(peca.id, paredes)
-  return paredes
-}
+const guardados = new WeakMap<MapData, Map<string, readonly TrechoDoTiro[]>>()
 
 /** A porta que a bala arromba: fechada ou trancada, que o mestre já revelou. A secreta é parede até ele revelar; a grade deixa a bala passar. */
 function arrombavel(door: DoorState): boolean {
   return door.secret !== true && door.kind !== 'gate' && !isDoorPassable(door)
 }
 
-/** A porta e a parede que a segura podem estar na mesma linha: até isto de diferença, foi na porta que a bala bateu. */
-const FOLGA_DA_PORTA_CASAS = 0.05
+const linhaDe = (s: Segment) => `${s.x1},${s.y1},${s.x2},${s.y2}`
+
+/** A peça e a construção em volta da boca não seguram a própria bala: o torreão atira de dentro dele. */
+export function paredesDoTiro(map: MapData, peca: Prop): readonly TrechoDoTiro[] {
+  let porPeca = guardados.get(map)
+  if (porPeca === undefined) guardados.set(map, (porPeca = new Map()))
+  const guardado = porPeca.get(peca.id)
+  if (guardado !== undefined) return guardado
+  const doPiso = mapaDoPiso(map, pisoDe(peca))
+  const portas = new Set(doPiso.walls.filter((w) => w.door !== null && arrombavel(w.door)).map(linhaDe))
+  const paredes = visionSegments(mapaComVaoDasPortas(doPiso), undefined, new Set([peca.id, ...construcoesQueContem(doPiso.props, map.grid, bocaDoCanhao(peca))])).map(
+    (s): TrechoDoTiro => (portas.has(linhaDe(s)) ? { ...s, porta: true } : s),
+  )
+  porPeca.set(peca.id, paredes)
+  return paredes
+}
 
 export interface TiroNoMapa {
   readonly peca: string
   readonly origem: Ponto
   readonly quedas: readonly Ponto[]
-  /** Onde cada bala cairia sem parede no caminho, no mesmo lugar da lista. Ausente = as `quedas`. */
-  readonly miradas?: readonly Ponto[]
+  /** Até onde cada bala segue na reta (`TiroSolto.rumos`), no mesmo lugar da lista. Ausente = as `quedas`. */
+  readonly rumos?: readonly Ponto[]
 }
 
 /** Os ids das portas em que as balas bateram e que este canhão arromba, no mapa de agora. */
@@ -53,14 +55,7 @@ export function portasArrombadas(c: Pick<CanhaoResolvido, 'forma' | 'paraNaPared
   if (peca === undefined || !c.arrombaPorta || !c.paraNaParede || c.forma === 'arco') return []
   const paredes = paredesDoTiro(map, peca)
   const portas = mapaDoPiso(map, pisoDe(peca)).walls.filter((w): w is Wall & { door: DoorState } => w.door !== null && arrombavel(w.door))
-  const batidas = (tiro.miradas ?? tiro.quedas).flatMap((ate) => {
-    const parou = distanciaAteAParede(tiro.origem, ate, paredes)
-    if (parou === null) return []
-    return portas.filter((w) => {
-      const naPorta = distanciaAteAParede(tiro.origem, ate, [w])
-      return naPorta !== null && Math.abs(naPorta - parou) <= FOLGA_DA_PORTA_CASAS * map.grid
-    })
-  })
+  const batidas = (tiro.rumos ?? tiro.quedas).flatMap((ate) => portas.filter((w) => bateNaPorta(tiro.origem, ate, w, paredes, map.grid)))
   return [...new Set(batidas.map((w) => w.id))]
 }
 

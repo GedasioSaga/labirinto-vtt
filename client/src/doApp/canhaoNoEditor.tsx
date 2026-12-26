@@ -54,7 +54,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
   const aoAtirar = ({ canhao, origem, boca, ponto, casas, firmeza, paredes }: TiroPedido) => {
     if (pegado === null) return { ultimaQueda: 0 }
     const solto = soltarTiro(canhao, origem, { ponto, casas }, firmeza, Math.random, grid, paredes)
-    const { quedas, miradas, voo } = solto
+    const { quedas, rumos, voo } = solto
     const id = novoId()
     const tremor = tremorDaQueda(canhao.tremor, 0)
     const mapId = useMapStore.getState().map.id
@@ -62,7 +62,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
     useCanhaoStore.getState().disparou(pegado, solto.ultimaQueda)
     useCanhaoStore.getState().lancar({ ...comum, inicio: performance.now(), ...(tremor.px > 0 ? { tremor } : {}) })
     hostBridgeRef.current?.tiroDeCanhao({ ...comum, peca: pegado, mapId, tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo' })
-    abrirCartaNaQueda({ tiro: { id, peca: pegado, mapId, origem, quedas, miradas }, canhao, titulo: canhao.lado === 'inimigo' ? R.TIRO_INIMIGO : R.TIRO_DO_MESTRE, ultimaQueda: solto.ultimaQueda, acao: gastarAAcaoDaVez(pegado) })
+    abrirCartaNaQueda({ tiro: { id, peca: pegado, mapId, origem, quedas, rumos }, canhao, titulo: canhao.lado === 'inimigo' ? R.TIRO_INIMIGO : R.TIRO_DO_MESTRE, ultimaQueda: solto.ultimaQueda, acao: gastarAAcaoDaVez(pegado) })
     return solto
   }
   const naMao = canhaoPego === undefined ? null : resolverCanhao(canhaoPego)

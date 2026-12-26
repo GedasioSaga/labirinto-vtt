@@ -97,6 +97,12 @@ const ESPALHO_PERTO = 0.55
 const PUXA_PARA_O_CENTRO = 0.62
 /** A bala para isto antes da parede, em casas: a queda fica do lado de quem atirou. */
 const RECUO_DA_PAREDE_CASAS = 0.15
+/** A mira a menos disto de uma parede está em cima dela, em casas: a metade da parede mais grossa do desenho e um pouco mais. */
+const EM_CIMA_DA_PAREDE_CASAS = 0.35
+/** A bala desviada segue até isto depois da parede da mira, em casas: na parede torta, um dos lados fica mais longe. */
+const SEGUE_ATE_A_PAREDE_CASAS = 2
+/** A porta e a parede que a segura podem estar na mesma linha: até isto de diferença, em casas, foi na porta que a bala bateu. */
+const FOLGA_DA_PORTA_CASAS = 0.05
 /** O raio de uma ficha de tamanho 1, em casas. */
 const RAIO_DA_FICHA = 0.5
 /** O raio de uma bala miúda (órgão, rajada) que pega quem está perto da queda, em casas. */
@@ -125,6 +131,11 @@ export const FOLEGO_DO_CANHAO_S = 0.4
 export interface Ponto {
   readonly x: number
   readonly y: number
+}
+
+/** Um trecho que segura a bala (`paredesDoTiro`). `porta`: a porta fechada que o mestre já revelou; a secreta é parede. */
+export interface TrechoDoTiro extends Segment {
+  readonly porta?: true
 }
 
 /** O canhão com os números resolvidos (o do mestre por cima do modelo). */
@@ -315,18 +326,52 @@ export function distanciaAteAParede(de: Ponto, ate: Ponto, paredes: readonly Seg
   return perto <= 1 ? perto * longe : null
 }
 
+/** O ponto a `px` de `de`, na reta que passa por `ate`. */
+function naReta(de: Ponto, ate: Ponto, px: number): Ponto {
+  const k = px / (Math.hypot(ate.x - de.x, ate.y - de.y) || 1)
+  return { x: de.x + (ate.x - de.x) * k, y: de.y + (ate.y - de.y) * k }
+}
+
+/** A bala que segue até `ate` bate nesta porta, sem parede antes dela? */
+export function bateNaPorta(origem: Ponto, ate: Ponto, porta: Segment, paredes: readonly Segment[], grid: number): boolean {
+  const naPorta = distanciaAteAParede(origem, ate, [porta])
+  if (naPorta === null) return false
+  const parou = distanciaAteAParede(origem, ate, paredes)
+  return parou !== null && Math.abs(naPorta - parou) <= FOLGA_DA_PORTA_CASAS * grid
+}
+
+/**
+ * A MIRA EM CIMA DA PAREDE É UM TIRO NELA (25/12/2026): o espalhamento abre a bala para os lados, mas não a faz cair antes da
+ * parede ou da porta em que a mira está. Na porta fechada ela também não escapa para o batente (no leque, a do meio). A
+ * secreta é parede: nada muda ali, e ela não se denuncia.
+ */
+function rumosDoTiro(c: CanhaoResolvido, origem: Ponto, mira: Ponto, miradas: readonly Ponto[], paredes: readonly TrechoDoTiro[], grid: number): readonly Ponto[] {
+  const naMira = naReta(origem, mira, Math.hypot(mira.x - origem.x, mira.y - origem.y) + EM_CIMA_DA_PAREDE_CASAS * grid)
+  const parede = c.forma === 'arco' || !c.paraNaParede ? null : distanciaAteAParede(origem, naMira, paredes)
+  if (parede === null) return miradas
+  const porta = paredes.find((s) => s.porta === true && bateNaPorta(origem, naMira, s, paredes, grid))
+  const segue = Math.min(parede + SEGUE_ATE_A_PAREDE_CASAS * grid, (c.max + EM_CIMA_DA_PAREDE_CASAS) * grid)
+  return miradas.map((mirada, i) => {
+    const rumo = naReta(origem, mirada, Math.max(segue, Math.hypot(mirada.x - origem.x, mirada.y - origem.y)))
+    const presaNaPorta = porta !== undefined && (c.forma !== 'leque' || i === Math.floor(c.balas / 2))
+    if (presaNaPorta && !bateNaPorta(origem, rumo, porta, paredes, grid)) return naMira
+    return distanciaAteAParede(origem, rumo, paredes) === null ? mirada : rumo
+  })
+}
+
 /** Onde a bala para de verdade a caminho de `ate`: o arco passa por cima; as outras, na primeira parede, se a ficha deixa. */
 export function paradaDaBala(c: Pick<CanhaoResolvido, 'forma' | 'paraNaParede'>, origem: Ponto, ate: Ponto, paredes: readonly Segment[], grid: number): Ponto {
   const parede = c.forma === 'arco' || !c.paraNaParede ? null : distanciaAteAParede(origem, ate, paredes)
   if (parede === null) return ate
-  const k = Math.max(0, parede - RECUO_DA_PAREDE_CASAS * grid) / Math.hypot(ate.x - origem.x, ate.y - origem.y)
-  return { x: origem.x + (ate.x - origem.x) * k, y: origem.y + (ate.y - origem.y) * k }
+  return naReta(origem, ate, Math.max(0, parede - RECUO_DA_PAREDE_CASAS * grid))
 }
 
 export interface TiroSolto {
   readonly quedas: Ponto[]
   /** Onde cada bala cairia sem parede no caminho. Só o mestre sabe: nunca viaja. */
   readonly miradas: Ponto[]
+  /** Até onde cada bala segue na reta: a mirada, levada até a parede em que a mira está. É quem diz em que porta ela bateu. Só o mestre sabe: nunca viaja. */
+  readonly rumos: readonly Ponto[]
   readonly voo: number
   /** Do disparo à última bala no chão, em s. */
   readonly ultimaQueda: number
@@ -348,12 +393,13 @@ export function ultimaQuedaDoTiro(t: { readonly forma: FormaDoTiro; readonly voo
  * O gatilho, igual para o mestre e para a jogadora: onde as balas caem e quanto o canhão espera. O tempo é o da mira, com ou
  * sem parede no caminho: a bala que chegasse antes contaria à jogadora da parede que ela não conhece.
  */
-export function soltarTiro(c: CanhaoResolvido, origem: Ponto, mira: Pick<MiraNoMapa, 'ponto' | 'casas'>, firmeza: number, sorte: () => number, grid: number, paredes: readonly Segment[] = []): TiroSolto {
+export function soltarTiro(c: CanhaoResolvido, origem: Ponto, mira: Pick<MiraNoMapa, 'ponto' | 'casas'>, firmeza: number, sorte: () => number, grid: number, paredes: readonly TrechoDoTiro[] = []): TiroSolto {
   const miradas = quedasDoTiro(c, origem, { ...mira, recusa: null }, firmeza, sorte, grid)
-  const quedas = miradas.map((ate) => paradaDaBala(c, origem, ate, paredes, grid))
+  const rumos = rumosDoTiro(c, origem, mira.ponto, miradas, paredes, grid)
+  const quedas = rumos.map((ate) => paradaDaBala(c, origem, ate, paredes, grid))
   const voo = tempoDeVoo(c, mira.casas) + pavioDoInimigo(c)
   const ultimaQueda = ultimaQuedaDoTiro({ forma: c.forma, voo, quedas })
-  return { quedas, miradas, voo, ultimaQueda, espera: esperaDoCanhao(c, ultimaQueda) }
+  return { quedas, miradas, rumos, voo, ultimaQueda, espera: esperaDoCanhao(c, ultimaQueda) }
 }
 
 export interface FichaNoChao {
