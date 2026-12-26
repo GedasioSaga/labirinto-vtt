@@ -57,7 +57,7 @@ describe('o que se colhe aqui', () => {
 
     // Por dia, para o grupo: uma linha de cada vez, e o que uma levou a outra não leva.
     const token: Token = { id: 'ficha', characterId: null, name: 'Bia', x: 200, y: 260, size: 1, image: null }
-    let map: MapData = { ...createEmptyMap('Laboratório'), props: [horta(colheita())], tokens: [token] }
+    let map: MapData = { ...createEmptyMap('map_lab', 'Laboratório', 640, 640, 64), props: [horta(colheita())], tokens: [token] }
     const umaLinha = deuCerto(pedir(hortaDe(map), 'bia', 4, [], 'l1'))
     expect(umaLinha.levou).toEqual([{ id: 'l1', nome: 'Erva-cidreira', quantidade: 3 }])
     map = gravar(map, 'ficha', umaLinha)
@@ -112,7 +112,7 @@ describe('o que se colhe aqui', () => {
     expect(alcancaAColheita(horta(), { ...perto, y: 420 }, mapa([]))).toBe(false)
 
     // A mudança é refeita em cada passo do desfazer: antes de o mestre mudar a regra, o colhido também já saiu.
-    const antes: MapData = { ...createEmptyMap('Laboratório'), props: [horta(colheita())] }
+    const antes: MapData = { ...createEmptyMap('map_lab', 'Laboratório', 640, 640, 64), props: [horta(colheita())] }
     const agora: MapData = { ...antes, props: [horta(colheita({ sai: 'sorteado' }))] }
     const pronta = deuCerto(pedir(hortaDe(agora), 'bia', 1))
     const desfeito = gravar(antes, 'ficha', pronta)
