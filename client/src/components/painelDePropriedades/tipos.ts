@@ -31,7 +31,7 @@ import type { TokenConditionControlsProps } from '../TokenConditionControls'
 import type { TokenWatchControlsProps } from '../TokenWatchControls'
 import type { TokenPatrolControlsProps } from '../TokenPatrolControls'
 import type { TokenCarryControlsProps } from '../TokenCarryControls'
-import type { TokenVehicleControlsProps } from '../TokenVehicleControls'
+import type { VeiculoDaFichaProps } from '../veiculo/VeiculoDaFicha'
 import type { LightControlsProps } from '../LightControls'
 import type { TokenLightsControlsProps } from '../TokenLightsControls'
 import type { TokenSeenByProps } from '../TokenSeenBy'
@@ -196,7 +196,7 @@ export interface PropertiesPanelProps {
    * VEÍCULO COM LUGARES: faz da ficha um cesto/bote e marca quem está a
    * bordo. Ausente = sem o controle (quem monta o painel sem essa ligação).
    */
-  tokenVehicle?: Omit<TokenVehicleControlsProps, 'vehicle'>
+  tokenVehicle?: VeiculoDaFichaProps
   /** F3, contrato do agente C4 — rotação/travar/ocultar do Token selecionado. `onCongeladoChange`: o "Congelado" (CONGELAR FICHA). */
   tokenTransform: Omit<ItemTransformControlsProps, 'title' | 'rotation' | 'locked' | 'congelado' | 'hidden' | 'secret'>
   /** "Ficha de jogador" do Token selecionado: entra na lista de quem chega sem personagem. */

@@ -1,0 +1,82 @@
+/* O cartão Veículo da ficha: o número de lugares que se escreve e o bloco Mapa de dentro.
+   Primitivas (.lb-section, .lb-btn, .lb-input, .lb-label) vêm de main.css; só var(--lb-*). */
+
+/* Duas letras no meio do menos e do mais: o campo não estica com o painel. */
+.lb-vehicle__seats > .lb-lugares__campo.lb-input {
+  flex: none;
+  width: 56px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A ficha longe, com o botão que resolve ao lado do motivo. */
+.lb-vehicle__linha {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+}
+
+.lb-vehicle__linha > .lb-gather__item {
+  flex: 1;
+}
+
+.lb-vehicle__linha > .lb-btn {
+  flex: none;
+  min-height: 28px;
+  padding: 0 var(--lb-space-2);
+  font-size: var(--lb-font-size-sm);
+}
+
+.lb-dentro__texto {
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: var(--lb-font-leading-normal);
+  color: var(--lb-color-parchment-dim);
+}
+
+.lb-dentro__escolha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-space-2);
+}
+
+.lb-dentro__botoes {
+  display: flex;
+  gap: var(--lb-space-2);
+}
+
+/* Até 20 pessoas: a lista rola em vez de empurrar o painel. */
+.lb-dentro__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-space-1);
+  max-height: 200px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lb-dentro__lista > li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--lb-space-2);
+  min-width: 0;
+}
+
+.lb-dentro__lista .lb-party__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-dentro__lista small {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lb-color-parchment-dim);
+}

@@ -2,7 +2,9 @@ import type { Dispatch, RefObject, SetStateAction } from 'react'
 import type { HostBridge } from '../net/hostBridge'
 import type { PlayerInfo } from '../net/hostSession'
 import { useAdventureStore } from '../stores/adventureStore'
+import { veiculoDaCenaDeDentro } from '../stores/aventura/fatiaDoMapaDeDentro'
 import { useFollowStore } from '../stores/followStore'
+import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import { AVISO_DE_CENA_APAGADA_MS } from './ajudantesDoEditor'
 
@@ -70,11 +72,13 @@ export function acoesDasCenas(ctx: ContextoDasCenas): AcoesDasCenas {
   /** "Apagar cena…", já confirmado. Recusa com jogador na cena e com a última cena. */
   const handleDeleteScene = (sceneId: string) => {
     const name = adventure?.scenes.find((entry) => entry.id === sceneId)?.name ?? 'a cena'
+    // Era o mapa de dentro de um veículo (V1, 26/12/2026): a entrada dele fica no mapa sem levar a lugar nenhum, e o aviso diz.
+    const veiculo = veiculoDaCenaDeDentro(useAdventureStore.getState(), useMapStore.getState().map, sceneId)
     // Apagar a cena aberta troca a vista: o "Seguir" desliga, como em qualquer troca à mão.
     if (sceneId === activeSceneId) useFollowStore.getState().stop()
     if (useAdventureStore.getState().deleteScene(sceneId, playerTokenIds())) {
       // DESFAZER (caça 12/11, E3, decisão 13): vale até o próximo Salvar; quando já não dá, a store avisa o porquê.
-      useToastStore.getState().push('info', `${name} foi apagada.`, AVISO_DE_CENA_APAGADA_MS, {
+      useToastStore.getState().push('info', veiculo === null ? `${name} foi apagada.` : `${name} foi apagada. A entrada de ${veiculo} não leva mais a lugar nenhum.`, AVISO_DE_CENA_APAGADA_MS, {
         actions: [
           {
             label: 'Desfazer',
@@ -92,7 +96,7 @@ export function acoesDasCenas(ctx: ContextoDasCenas): AcoesDasCenas {
       })
       return
     }
-    useToastStore.getState().push('error', `Não deu para apagar ${name}: alguém ainda está lá, ou é a única cena.`)
+    useToastStore.getState().push('error', `Não deu para apagar ${name}: alguém ainda está lá (ou dentro de um veículo que está nela), ou é a única cena.`)
   }
 
   const handleGoBack = () => {

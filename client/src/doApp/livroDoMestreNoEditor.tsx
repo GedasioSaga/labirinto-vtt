@@ -408,6 +408,7 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
             {...propsDoObjetoNoPainel(selectedProp)}
             {...propsDaFichaNoPainel({
               map,
+              currentMapPath,
               selectedToken,
               selectedTokenCarry,
               updateToken,

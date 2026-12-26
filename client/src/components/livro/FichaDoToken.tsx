@@ -43,7 +43,7 @@ import { PLAYER_CHARACTER_HINT, type TokenPlayerCharacterControlsProps } from '.
 import { ENVIAR_PARA_CENA, TokenSceneCarryControls } from '../TokenSceneCarryControls'
 import { TokenSeenBy, type TokenSeenByProps } from '../TokenSeenBy'
 import { TokenSizeControls, type TokenSizeControlsProps } from '../TokenSizeControls'
-import { TokenVehicleControls, type TokenVehicleControlsProps } from '../TokenVehicleControls'
+import { VeiculoDaFicha, type VeiculoDaFichaProps } from '../veiculo/VeiculoDaFicha'
 import { TokenWatchControls, type TokenWatchControlsProps } from '../TokenWatchControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { NomeDoPreludio } from './NomeDoPreludio'
@@ -80,7 +80,7 @@ export interface FichaDoTokenProps {
   tokenWatch: Omit<TokenWatchControlsProps, 'watch'>
   tokenPatrol: Omit<TokenPatrolControlsProps, 'patrol'>
   tokenCarry: Omit<TokenCarryControlsProps, 'tokenId'>
-  tokenVehicle?: Omit<TokenVehicleControlsProps, 'vehicle'>
+  tokenVehicle?: VeiculoDaFichaProps
   tokenLights: TokenLightsControlsProps
   tokenSeenBy?: Omit<TokenSeenByProps, 'tokenId'>
   tokenSceneCarry?: TokenCarryWiring
@@ -236,7 +236,7 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
       ligado: veiculo !== null,
       corpo: (
         <>
-          <TokenVehicleControls vehicle={veiculo} {...props.tokenVehicle} />
+          <VeiculoDaFicha token={token} {...props.tokenVehicle} />
           <MelhoriasDaFicha tokenId={token.id} />
         </>
       ),

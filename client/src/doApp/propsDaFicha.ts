@@ -58,6 +58,8 @@ export interface ContextoDaFichaNoPainel extends Pick<MapStoreState, 'updateToke
   pontoDaPatrulhaAberto: EstadoDaPatrulhaAndando['pontoAberto']
   secretRevealFor: (itemId: string) => RevealToControlsProps | null
   temRpg: boolean
+  /** O arquivo do mapa solto: o "Criar mapa de dentro" do veículo precisa dele para fazer a aventura. */
+  currentMapPath: string | null
   personagensEmUso: readonly Personagem[]
 }
 
@@ -65,7 +67,7 @@ export interface ContextoDaFichaNoPainel extends Pick<MapStoreState, 'updateToke
 export function propsDaFichaNoPainel(ctx: ContextoDaFichaNoPainel): PropsDaFichaNoPainel {
   const { map, selectedToken, selectedTokenCarry, updateToken, setTokenImage, setLightAttachment, setSelection } = ctx
   const { handleChangeTokenImage, handleTokenImageBlob, handleSaveTokenToLibrary, roomPanelWorld, room, hostBridgeRef } = ctx
-  const { mochilaQueAcende, acenderItemDaFicha, patrulhasAndando, pontoDaPatrulhaAberto, secretRevealFor, temRpg, personagensEmUso } = ctx
+  const { mochilaQueAcende, acenderItemDaFicha, patrulhasAndando, pontoDaPatrulhaAberto, secretRevealFor, temRpg, personagensEmUso, currentMapPath } = ctx
   return {
     selectedToken: selectedToken,
     tokenName: {
@@ -156,6 +158,8 @@ export function propsDaFichaNoPainel(ctx: ContextoDaFichaNoPainel): PropsDaFicha
       onPassengerChange: (tokenId, aBordo) => {
         if (selectedToken) useMapStore.getState().setVehiclePassenger(selectedToken.id, tokenId, aBordo)
       },
+      onTrazer: (tokenId) => selectedToken && useMapStore.getState().trazerParaOVeiculo(selectedToken.id, tokenId),
+      caminhoDoMapa: currentMapPath,
     },
     tokenTransform: {
       onRotationChange: (rotation) => selectedToken && updateToken(selectedToken.id, { rotation }),

@@ -7,6 +7,7 @@ import { JogoDeMesaDoMestre } from '../components/jogosDeMesa/JogoDeMesaDoMestre
 import { LerJuntoDoMestre } from '../components/LerJuntoDoMestre'
 import { PerguntaDoEnvio } from '../components/PerguntaDoEnvio'
 import { JanelaDoSol } from '../components/sol/JanelaDoSol'
+import { PerguntaDoVeiculo } from '../components/veiculo/PerguntaDoVeiculo'
 import { Toast } from '../components/Toast'
 import type { BatalhaSalvaNaMesa, OfertaDaBatalhaSalva } from '../stores/batalhaSalvaNaMesa'
 import { useToastStore } from '../stores/toastStore'
@@ -43,6 +44,8 @@ export function pilhaDeAvisosDoApp({ pilhaDeAvisos, pausarAvisos, retomarAvisos,
       {screen === 'editor' && <JanelaDoSol />}
       {/* "Ana está pescando": antes de mudar de cena quem está no meio de um jogo. */}
       {screen === 'editor' && <PerguntaDoEnvio />}
+      {/* Antes de apagar o veículo com jogador no mapa de dentro. */}
+      {screen === 'editor' && <PerguntaDoVeiculo />}
       <LerJuntoDoMestre />
       {screen === 'editor' && ofertaDaBatalha !== null && (
         <RetomarBatalhaDialog
