@@ -235,6 +235,8 @@ test('o mestre cria o convés, dois entram, a piloto leva o navio à ilha, e os 
 
   // 4. A Bia cai da rede e volta, estando dentro.
   await bia.bringToFront()
+  // A sala avisa o mestre da queda, como a de verdade: sem isso a volta em menos de 6 s cai em "Esta conexão já entrou".
+  await mestre.evaluate(() => window.__apEmitirTauri?.('net:peer', { clientId: 'c-bia', event: 'disconnected' }))
   await bia.reload({ waitUntil: 'commit', timeout: 90_000 })
   await expect(bia.locator('canvas[data-camera]').first()).toBeVisible({ timeout: 90_000 })
   escutar('bia')
