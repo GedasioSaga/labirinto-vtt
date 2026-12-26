@@ -37,6 +37,7 @@ import { andarNoHistorico, mudarFluxo } from '../preludio/estado/fluxo'
 import { usePreludio } from '../preludio/estado/preludio'
 import { frascoDoPreparo } from '../regras/alquimia/preparo'
 import type { AlquimiaDoGrupo } from '../regras/alquimia/grupo'
+import { itemEscondido } from '../regras/itemEscondido'
 import { receitaPeloId } from '../regras/alquimia/tabela'
 import { ADVENTURE_VERSION, parseAdventure, sceneFileFor, serializeAdventure, type Adventure } from './adventure'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../regras/interior/meusArranjos'
@@ -297,6 +298,23 @@ const DA_ALQUIMIA: CarriedItem[] = (['antidoto', 'formulaDeRecuperacao'] as cons
 })
 
 /** O CADERNO DE ALQUIMIA (25/12/2026): uma página achada, uma que o mestre mostrou, um número mudado e um efeito desligado. */
+/**
+ * O QUE SE COLHE (ideia 5, 26/12/2026): a horta da Vila, com cada regra fora do padrão, um item desconhecido e o que a Nami já
+ * levou; e o item desconhecido na mochila dela, com o de verdade guardado dentro.
+ */
+const ERVA = { nome: 'Erva-cidreira', categoria: 'Planta', descricao: 'Folha verde', itemId: 'acervo_erva', tipo: 'outros' as const, empilhavel: true as const }
+const HORTA_DE_COLHER: MapData['props'][number] = {
+  id: 'p_horta', src: '', x: 960, y: 320, width: 128, height: 64, linkedMapPath: null, mobilia: 'horta',
+  colheita: {
+    itens: [{ id: 'colhe_1', item: ERVA, quantidade: 3 }, { id: 'colhe_2', item: { ...ERVA, nome: 'Raiz do Rei Afogado', itemId: 'acervo_raiz' }, quantidade: 1, desconhecido: true }],
+    vezes: 'uma', para: 'jogador', sai: 'sorteado',
+    feitas: [{ de: 'j:nami', quem: 'Nami', dia: 4, levou: [{ id: 'colhe_1', quantidade: 2 }], sorteado: 'colhe_1' }],
+  },
+}
+/** O poço que o mestre desligou, com a lista guardada. */
+const POCO_DESLIGADO: MapData['props'][number] = { id: 'p_poco', src: '', x: 1088, y: 320, width: 64, height: 64, linkedMapPath: null, mobilia: 'poco', colheita: { itens: [{ id: 'colhe_3', item: ERVA, quantidade: 1 }], vezes: 'dia', para: 'grupo', sai: 'tudo', desligada: true } }
+const RAIZ_DESCONHECIDA: CarriedItem = { ...itemEscondido({ ...ERVA, nome: 'Raiz do Rei Afogado', itemId: 'acervo_raiz' }), id: 'item_raiz', quantidade: 2 }
+
 const ALQUIMIA_DO_GRUPO: AlquimiaDoGrupo = {
   paginas: [
     { chave: 'c:olho', receita: [{ id: 'olho', gesto: 'extrair' }, { id: 'agua', gesto: null }], quem: 'Nami', forte: true },
@@ -307,7 +325,7 @@ const ALQUIMIA_DO_GRUPO: AlquimiaDoGrupo = {
 
 /** Das fichas da PASTA (o `rpg.json` que os mapas dela herdam). */
 const LUFFY = ficha('p_luffy', 'Luffy', 300, 300)
-const NAMI = { ...ficha('p_nami', 'Nami', 220, 240), mochila: [MAPA_DO_TESOURO, ...DA_ALQUIMIA], moedas: 1200 }
+const NAMI = { ...ficha('p_nami', 'Nami', 220, 240), mochila: [MAPA_DO_TESOURO, ...DA_ALQUIMIA, RAIZ_DESCONHECIDA], moedas: 1200 }
 /** Da AVENTURA (o `adventure.json`): fica guardada mesmo com o mapa herdando a pasta. */
 const ZORO = { ...ficha('p_zoro', 'Zoro', 410, 500), mochila: [LANTERNA], moedas: 30, dono: 'conta_zoro' }
 
@@ -318,7 +336,7 @@ function boneco(id: string, nome: string, characterId: string | null, x: number,
 function cenaDaVila(): MapData {
   // Largura e altura em px (20 x 16 casas de 64).
   const mapa = createEmptyMap('map_vila', 'Vila Foosha', 1280, 1024, 64)
-  return { ...mapa, regions: [PORAO_QUE_INUNDA, CASA_COM_PLANTA], walls: PAREDES_DA_PLANTA, props: [CAMA_DA_PLANTA, MESA_DE_ALQUIMIA], texturas: [CHAO_DO_QUINTAL_DA_PLANTA], desafios: [DESAFIO_DA_ALQUIMIA], tokens: [boneco('t_luffy', 'Luffy', 'p_luffy', 96, 96), boneco('t_nami', 'Nami', 'p_nami', 224, 96)] }
+  return { ...mapa, regions: [PORAO_QUE_INUNDA, CASA_COM_PLANTA], walls: PAREDES_DA_PLANTA, props: [CAMA_DA_PLANTA, MESA_DE_ALQUIMIA, HORTA_DE_COLHER, POCO_DESLIGADO], texturas: [CHAO_DO_QUINTAL_DA_PLANTA], desafios: [DESAFIO_DA_ALQUIMIA], tokens: [boneco('t_luffy', 'Luffy', 'p_luffy', 96, 96), boneco('t_nami', 'Nami', 'p_nami', 224, 96)] }
 }
 
 /**
@@ -872,6 +890,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(mapaDaCenaDeFundo(MASMORRA).regions, 'o som da sala (som pela porta) volta com o abafa, o texto e o vazamento').toEqual([OFICINA_QUE_MARTELA])
     const vilaReaberta = useMapStore.getState().map
     expect(vilaReaberta.desafios, 'a mesa de alquimia volta com a dificuldade, o preparo e as receitas do mestre').toEqual([DESAFIO_DA_ALQUIMIA])
+    expect([HORTA_DE_COLHER, POCO_DESLIGADO].map(({ id }) => vilaReaberta.props.find((p) => p.id === id)?.colheita), 'o que se colhe volta com a lista, as regras e o que já foi colhido').toEqual([HORTA_DE_COLHER.colheita, POCO_DESLIGADO.colheita])
     expect(
       [vilaReaberta.regions.find((r) => r.id === CASA_COM_PLANTA.id)?.planta, ...PAREDES_DA_PLANTA.map((p) => vilaReaberta.walls.find((w) => w.id === p.id)?.planta), vilaReaberta.props.find((p) => p.id === CAMA_DA_PLANTA.id)?.planta],
       'a planta da casa (a sala, a divisória com a porta e a cama) volta igual',
@@ -881,7 +900,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(useMapStore.getState().map.plataformas?.find((p) => p.id === idDaPlataforma), 'a plataforma volta igual').toEqual(plataformaGravada)
     const vistaReaberta = { andar: useMapStore.getState().map.andar, retrato: useMapStore.getState().map.retrato, ladoDeFora: useMapStore.getState().map.ladoDeFora, aberturas: useMapStore.getState().map.aberturas }
     expect(vistaReaberta, 'a vista do jogador (andar secreto, retrato, lado de fora, abertura) volta igual').toEqual(vistaGravada)
-    expect(JSON.parse(disco.textos.get(CAMINHO_DA_VILA) ?? 'null'), 'map.json no formato 8 (a mesa de alquimia)').toMatchObject({ versaoDoFormato: 8 })
+    expect(JSON.parse(disco.textos.get(CAMINHO_DA_VILA) ?? 'null'), 'map.json no formato 10 (a horta em que se colhe)').toMatchObject({ versaoDoFormato: 10 })
 
     // A mesa da sala volta PELO ARQUIVO, pela chave da aventura reaberta (`currentTableId` do App).
     const idDaMesa = reaberta.adventure?.id ?? ''

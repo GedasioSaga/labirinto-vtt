@@ -58,6 +58,7 @@ import { lerCortaAguaDoArquivo } from './agua/comporta'
 import { lerAlarmeDoArquivo } from '../regras/vida/alarme'
 import { lerCanhaoDoArquivo } from '../regras/canhao'
 import { lerRaloDoArquivo } from '../regras/ralo'
+import { lerColheitaDoArquivo } from '../regras/colheita/leitura'
 import { comGatilhoDoArquivo } from '../regras/mundoQueMuda'
 import { comAutomacaoDoArquivo } from './doMapFile/automacaoDoArquivo'
 import { lerMetalico } from './metalDoMapa'
@@ -515,7 +516,8 @@ function lerObjetoDoArquivo(p: Prop): Prop {
   // CANHÃO QUE ATIRA (ideia 18, `regras/canhao.ts`): novo e opcional, torto sai e a peça volta a ser enfeite.
   // A AUTOMAÇÃO DOS ACIONÁVEIS (19/12/2026, `lib/doMapFile/automacaoDoArquivo.ts`): nova e opcional, torto sai e o resto fica.
   // O RALO QUE SUGA O GÁS (21/12/2026, `regras/ralo.ts`): novo e opcional, torto sai.
-  return objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerRaloDoArquivo(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))))))))))))
+  // O QUE SE COLHE AQUI (25/12/2026, `regras/colheita/leitura.ts`): novo e opcional, torto sai e o resto fica; `colheNaTela` é campo de fio e sai.
+  return objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerRaloDoArquivo(lerColheitaDoArquivo(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null })))))))))))))))))
 }
 
 function deserializeMapFields(json: string): MapData {
