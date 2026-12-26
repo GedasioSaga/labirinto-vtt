@@ -180,3 +180,5 @@ import './CampanhaDoJogador'
 import './campanha/DataDaCampanha'
 // O aviso da viagem por cima do jogo aberto (`AvisoDeViagem.css`).
 import '../AvisoDeViagem'
+// A frase do Narrador no alto da tela e a letra dela no chat (`narracaoNaTela.css`).
+import '../narracao/NarracaoNaTela'

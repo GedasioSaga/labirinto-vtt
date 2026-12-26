@@ -577,6 +577,10 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   sendSussurro(para: string | null, text: string): boolean
   /** SUSSURRO: ela abriu a conversa; a marca de não lido apaga. */
   markSussurrosLidos(): void
+  /** A NARRAÇÃO NA TELA (26/12/2026): a frase apareceu nesta tela. O mestre conta em quantas subiu. */
+  narracaoApareceu(id: string): void
+  /** A frase foi lida, ou esperou demais por um lugar: sai da fila, e a próxima sobe. */
+  narracaoAcabou(id: string): void
   /** Fecha o cartão do texto de chegada. */
   dismissArrival(): void
   /**

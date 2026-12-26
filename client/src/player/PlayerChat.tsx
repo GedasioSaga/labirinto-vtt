@@ -480,8 +480,8 @@ const SEM_COLEGAS: readonly PartyMember[] = []
  */
 function ChatLine({ entry, mine, face }: { entry: ChatEntry; mine: boolean; face: string | null }) {
   const master = entry.fromMaster === true
-  const className = ['pc-msg', master ? 'pc-msg--master' : '', mine ? 'pc-msg--me' : ''].filter((name) => name !== '').join(' ')
-  const speaker = chatSpeakerLabel(entry.from, master, entry.npc)
+  const className = ['pc-msg', master ? 'pc-msg--master' : '', entry.narrador === true ? 'pc-msg--narrador' : '', mine ? 'pc-msg--me' : ''].filter((name) => name !== '').join(' ')
+  const speaker = chatSpeakerLabel(entry.from, master, entry.npc, entry.narrador)
   return (
     <li className={className}>
       <p className="pc-msg__meta">

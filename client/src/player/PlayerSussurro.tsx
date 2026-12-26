@@ -70,7 +70,7 @@ function ehRecusa(phase: SussurroEnvio['phase'] | undefined): phase is Recusa {
 /** As duas pontas como ela as lê: ela mesma é "Você", e só a marca do host vira "Mestre". */
 function pontas(linha: SussurroNoFio): { de: string; para: string } {
   if (linha.meu === true) return { de: 'Você', para: linha.paraMestre === true ? 'o mestre' : chatSpeakerLabel(linha.para) }
-  return { de: chatSpeakerLabel(linha.de, linha.deMestre === true), para: 'você' }
+  return { de: chatSpeakerLabel(linha.de, linha.deMestre === true, undefined, linha.narrador), para: 'você' }
 }
 
 /**
@@ -192,10 +192,10 @@ export function PlayerSussurro({ sussurros, envio, naoLidos, onSend, onRead, par
               const doMestre = linha.deMestre === true
               const responde = linha.meu === true ? null : doMestre ? AO_MESTRE : party.some((membro) => membro.name === linha.de) ? comoColega(linha.de) : null
               return (
-                <li key={linha.id} className={doMestre ? 'pc-msg pc-msg--master' : 'pc-msg'}>
+                <li key={linha.id} className={`pc-msg${doMestre ? ' pc-msg--master' : ''}${linha.narrador === true ? ' pc-msg--narrador' : ''}`}>
                   <p className="pc-msg__meta">
                     <span className="pc-msg__face" aria-hidden="true">
-                      <ImagemOuIniciais imagem={doMestre ? null : (faces.get(linha.de) ?? null)} nome={chatSpeakerLabel(linha.de, doMestre)} />
+                      <ImagemOuIniciais imagem={doMestre ? null : (faces.get(linha.de) ?? null)} nome={chatSpeakerLabel(linha.de, doMestre, undefined, linha.narrador)} />
                     </span>
                     <span className="pc-msg__from">{de}</span>
                     <span className="pc-sussurro__para">para {para}</span>

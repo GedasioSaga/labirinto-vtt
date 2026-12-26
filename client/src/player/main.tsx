@@ -14,6 +14,8 @@ import { PlayerView } from './PlayerView'
 import { CanhaoDaJogadora } from './vista/CanhaoDaJogadora'
 import { fichasNoRetrato, VistaDoPredioNaTela } from './vista/VistaDoPredioNaTela'
 import { CampanhaDoJogador } from './pagina/CampanhaDoJogador'
+import { jogoPorCima } from './AvisoDeViagem'
+import { NarracaoNaTela } from './narracao/NarracaoNaTela'
 import { PlayerMarkCard } from './PlayerMarkCard'
 import { isPointInsideMap } from '../lib/pointActions'
 import { PlayerErrorBoundary } from './ErrorBoundary'
@@ -345,6 +347,7 @@ export function Session(props: SessionProps) {
         {avisosERecusas({ ...estadoEFerramentas, ...telaDaMesa, ...medidaEConversa, ...props, ...fichasEInventario, ...menusNotasECaminho, state })}
         {telasPorCima({ ...estadoEFerramentas, ...revelacaoECartoes, ...props, ...fichasEInventario, ...documentos, ...pinoAbertoEPuzzle, ...medidaEConversa, state })}
         <CampanhaDoJogador campanha={state.campanha} acoes={connection} />
+        <NarracaoNaTela narracoes={state.narracoes} comJogo={jogoPorCima(state)} acoes={connection} />
       </PlayerErrorBoundary>
     )
   }

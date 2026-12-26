@@ -75,6 +75,7 @@ import type {
 import type { SussurroNoFio } from '../../net/protocoloDoSussurro'
 import type { CampanhaDaJogadora } from './despachoDaCampanha'
 import type { SussurroEnvio, TelaPuxada } from './despachoDaMesaAoVivo'
+import type { NarracaoNaFila } from '../narracao/filaDaNarracao'
 import type { ImagensDoChatNoEstado } from './envioDeImagem'
 import type { FundoRecebido } from './despachoDoFundo'
 import type { VerbeteNaTela } from '../../net/protocolo/verbetesRevelados'
@@ -528,6 +529,8 @@ export interface PlayerState {
   sussurroEnvio?: SussurroEnvio
   /** SUSSURRO: quantos chegaram e ela ainda não abriu. */
   sussurrosNaoLidos?: number
+  /** A NARRAÇÃO NA TELA (26/12/2026): as frases do Narrador que chegaram ao vivo; a primeira está na tela ou espera lugar. */
+  narracoes?: readonly NarracaoNaFila[]
   /** IMAGEM NO CHAT (23/12/2026): se o mestre deixa mandar, e o envio de agora. */
   imagensDoChat?: ImagensDoChatNoEstado
   /** CAMPANHA (22/12/2026): a página mostrada, as mesas de cartas e a data. */

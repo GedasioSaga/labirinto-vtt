@@ -13,6 +13,8 @@ export interface NarracaoNaFila {
   tela: AjustesDaNarracao
   /** No relógio desta página. */
   recebidaEm: number
+  /** Já apareceu uma vez: o mestre foi avisado e o som já tocou. */
+  subiu?: true
 }
 
 export const FILA_MAX = 12

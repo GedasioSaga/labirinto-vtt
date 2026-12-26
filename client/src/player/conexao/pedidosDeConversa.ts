@@ -12,6 +12,7 @@ import {
 import { parseDiceRequest } from '../../lib/dice'
 import { LETTER_TEXT_MAX_LENGTH } from '../../lib/correio'
 import { CHAT_TEXT_MAX_LENGTH, cleanChatText } from '../../lib/chat'
+import { semNarracao } from '../narracao/filaDaNarracao'
 import { withUnreadChannel } from './chatECorreio'
 import type { PlayerState } from './estado'
 import type { PlayerConnection } from './contrato'
@@ -35,6 +36,8 @@ export type PedidosDeConversa = Pick<
   | 'rollDice'
   | 'sendSussurro'
   | 'markSussurrosLidos'
+  | 'narracaoApareceu'
+  | 'narracaoAcabou'
   | 'dismissArrival'
   | 'claimSeat'
 >
@@ -95,6 +98,19 @@ export function criarPedidosDeConversa(ctx: ContextoDaConversa): PedidosDeConver
 
     markSussurrosLidos() {
       if ((ctx.state.sussurrosNaoLidos ?? 0) > 0) ctx.setState({ sussurrosNaoLidos: 0 })
+    },
+
+    narracaoApareceu(id) {
+      const fila = ctx.state.narracoes ?? []
+      if (!fila.some((uma) => uma.id === id && uma.subiu !== true)) return
+      ctx.send({ type: 'narracao.subiu', id })
+      ctx.setState({ narracoes: fila.map((uma) => (uma.id === id ? { ...uma, subiu: true } : uma)) })
+    },
+
+    narracaoAcabou(id) {
+      const fila = ctx.state.narracoes ?? []
+      const ficam = semNarracao(fila, id)
+      if (ficam !== fila) ctx.setState({ narracoes: ficam })
     },
 
     dismissArrival() {

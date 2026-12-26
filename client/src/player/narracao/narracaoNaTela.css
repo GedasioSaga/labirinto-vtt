@@ -1,0 +1,89 @@
+/*
+ * A NARRAÇÃO NA TELA (26/12/2026). Acima de tudo que ela desvia: a tela do jogo (10000), a janela do puzzle (10001), o "Ver como
+ * é" (12000) e o aviso da viagem (12001). Nunca pega o clique: a jogada segue por baixo.
+ */
+.nr-tela {
+  --nr-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --nr-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 12002;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nr-lugar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+}
+
+/* Algo abriu embaixo dela, já na tela: desliza até o lugar novo, sem pular no meio da leitura. */
+.nr-lugar[data-anda] {
+  transition: transform 280ms var(--nr-ease-in-out);
+}
+
+/*
+ * A faixa: tinta escura que se apaga nos dois lados, para a letra ler igual sobre o mapa claro e o escuro. Entra descendo um
+ * pouco e sai por onde veio, mais depressa. Os 480 ms da entrada são de propósito: é uma fala rara, que pede o olhar, e não um
+ * botão que responde.
+ */
+.nr-frase {
+  padding: 14px 56px 16px;
+  background: linear-gradient(90deg, transparent, rgba(12, 11, 10, 0.88) 56px, rgba(12, 11, 10, 0.88) calc(100% - 56px), transparent);
+  color: var(--lb-color-parchment, #eceae4);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(-10px);
+  transition:
+    opacity 240ms var(--nr-ease-out),
+    transform 240ms var(--nr-ease-out);
+}
+
+.nr-frase[data-na-tela] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 480ms;
+}
+
+.nr-frase[data-saindo] {
+  transform: translateY(-6px);
+}
+
+.nr-texto {
+  margin: 0;
+  font-family: var(--lb-font-display, Georgia, serif);
+  font-size: 1em;
+  line-height: 1.32;
+  text-wrap: balance;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* O sussurro do Narrador: a mesma frase, e a tela diz que ninguém mais a lê. */
+.nr-so-ela {
+  margin: 6px 0 0;
+  font: 600 12px/1.3 var(--lb-font-sans, system-ui, sans-serif);
+  color: var(--lb-color-brass-bright, #f3ba66);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nr-lugar[data-anda] {
+    transition: none;
+  }
+
+  .nr-frase,
+  .nr-frase[data-na-tela],
+  .nr-frase[data-saindo] {
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+}
+
+/* No chat dela, a fala do Narrador tem a letra da frase. */
+.pc-msg--narrador .pc-msg__text {
+  font-family: var(--lb-font-display, Georgia, serif);
+  font-size: 15px;
+  line-height: 1.4;
+}

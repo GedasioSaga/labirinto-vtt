@@ -4,6 +4,8 @@ import { withClue, EMPTY_CHAT_LOG, withUnreadChannel, withChatChannel, unreadAft
 import type { CluePeers } from './avisos'
 import type { PlayerState } from './estado'
 import { CHAT_HISTORY_MAX } from '../../lib/chat'
+import { semNarracao } from '../narracao/filaDaNarracao'
+import { aFraseSobe } from './narracaoNaConexao'
 import type { VariaveisDaConexao } from './variaveis'
 
 /** O que criarConversa usa da conexão do jogador (a closure de `createPlayerConnection`). */
@@ -114,7 +116,7 @@ export function criarConversa(ctx: ContextoDaConversa) {
       const list = log[msg.channel]
       if (!list.some((known) => known.id === msg.id)) return
       const next = list.filter((known) => known.id !== msg.id)
-      ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: unreadKeptIn(ctx.state.chatUnread, msg.channel, next) })
+      ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: unreadKeptIn(ctx.state.chatUnread, msg.channel, next), narracoes: ctx.state.narracoes && semNarracao(ctx.state.narracoes, msg.id) })
       return
     }
     const entry = msg.msg
@@ -124,12 +126,13 @@ export function criarConversa(ctx: ContextoDaConversa) {
     const next = [...list, entry].slice(-CHAT_HISTORY_MAX)
     const kept = unreadKeptIn(ctx.state.chatUnread, msg.channel, next)
     const mentionsMe = ctx.state.selfName !== undefined && entry.mentions.includes(ctx.state.selfName)
+    const narracoes = aFraseSobe(ctx.state, msg.tela, { id: entry.id, texto: entry.text })
     if (!mentionsMe) {
-      ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: kept })
+      ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: kept, ...narracoes })
       return
     }
     const base = kept ?? NO_CHAT_UNREAD
-    ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: withUnreadChannel(base, msg.channel, [...base[msg.channel], entry.id]) })
+    ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: withUnreadChannel(base, msg.channel, [...base[msg.channel], entry.id]), ...narracoes })
   }
 
   /**

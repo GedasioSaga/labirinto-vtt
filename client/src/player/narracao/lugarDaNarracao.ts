@@ -27,10 +27,11 @@ const livre = (x: number, y: number, caixa: Medida, obstaculos: readonly Retangu
 
 /**
  * O canto de cima à esquerda da frase, ou `null` se não cabe na parte de cima. Só olha os lugares que podem ser o melhor:
- * o alto e o meio, e a beira de cada obstáculo.
+ * o alto e o meio, e a beira de cada obstáculo. `desde` = onde o mapa livre começa (depois do painel aberto): o meio é o dele.
  */
-export function lugarDaNarracao(tela: Medida, caixa: Medida, obstaculos: readonly Retangulo[]): { x: number; y: number } | null {
-  const meio = (tela.largura - caixa.largura) / 2
+export function lugarDaNarracao(tela: Medida, caixa: Medida, obstaculos: readonly Retangulo[], desde = 0): { x: number; y: number } | null {
+  const sobra = tela.largura - desde - caixa.largura
+  const meio = sobra >= 2 * MARGEM_PX ? desde + sobra / 2 : (tela.largura - caixa.largura) / 2
   const xMax = tela.largura - MARGEM_PX - caixa.largura
   const xs = [meio, ...obstaculos.flatMap((o) => [o.x + o.largura + FOLGA_PX, o.x - FOLGA_PX - caixa.largura])].filter((x) => x === meio || (x >= MARGEM_PX && x <= xMax))
   const ys = [MARGEM_PX, ...obstaculos.map((o) => o.y + o.altura + FOLGA_PX)].filter((y) => y >= MARGEM_PX && y + caixa.altura <= tela.altura * ATE_ONDE)
