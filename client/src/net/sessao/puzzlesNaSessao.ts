@@ -3,6 +3,7 @@ import { type HostWorld, sceneKey, type HostScene, tableSceneKey, allScenes } fr
 import { type HostResult } from './resultadoDaSessao'
 import { jogoDoObjetoFechado, abrivelParaJogador, fechaduraDoObjeto } from '../../lib/conteudoDoObjeto'
 import { jogoDeObjetoDoMovel } from '../../minigames/registro'
+import type { ItemParaElas } from '../../regras/itemDoAcervoParaElas'
 import { abrirObjeto, fichaAlcancaObjeto, nomeDoJogoDoObjeto, sementeDoObjeto, type ObjetoEmJogo } from '../objetoNoHost'
 import { tentarSenhaNoObjeto, textoDaTrava, trancaParaOJogador } from '../senhaDoObjetoNoHost'
 import { LOCK_ANSWER_MIN_INTERVAL_MS } from './limitesDaSessao'
@@ -18,7 +19,7 @@ import { alcancaPino } from '../../regras/alcance'
 import { objetoSobOPuzzle, puzzleTranca, trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { VistaDoPuzzle } from '../../puzzles/tipos'
 import { type Outbound, type PlayerStatus } from './tiposDosPedidos'
-import { desafioDePuzzleDoMapa, assinaturaDoPuzzle, vistaParaABoneco, progressoDoDesafio, agirNoHost, empurrarNoMapaNoHost, type AppliedPuzzle, type DesafioDePuzzle, type PuzzleAoVivo, type PuzzleAberto } from '../puzzleNoHost'
+import { desafioDePuzzleDoMapa, assinaturaDoPuzzle, comMateriaisParaElas, vistaParaABoneco, progressoDoDesafio, agirNoHost, empurrarNoMapaNoHost, type AppliedPuzzle, type DesafioDePuzzle, type PuzzleAoVivo, type PuzzleAberto } from '../puzzleNoHost'
 import { paredeDoSelo } from '../../lib/fechaduras/fechadura'
 import type { TentativaNaFechadura } from '../../lib/fechaduras/tentativas'
 import { estatuaDoSelo } from '../../puzzles/estatuas/estatuasQueAndam'
@@ -63,6 +64,8 @@ export interface ContextoDosPuzzles {
   vistasDoPuzzleEnviadas: Map<string, string>
   semFolegoNasPortas: Map<string, Map<string, number>>
   pecaDoAcervo: (itemId: string) => PecaDoAcervo | null
+  /** O item como as jogadoras podem lê-lo agora (`estadoNaSessao.ts`). */
+  itemParaElas: ItemParaElas
   papeisDaSessao: () => PapeisDosDocumentos
   documentoDaBiblioteca: (docId: string) => Documento | null
   ultimaLeituraEm: Map<string, number>
@@ -86,7 +89,7 @@ export interface ContextoDosPuzzles {
 }
 
 export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
-  const { options, now, randomId, players, byClient, ownership, awayPlayers, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, papeisDaSessao, documentoDaBiblioteca, ultimaLeituraEm, pinAudiences, secretReveals, loansFor, emBatalha, tokenRadiusIn, statusOf, tokenPisoOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, objetoNaTela, doorSeenBy, fichasDoPersonagem, recadoDoMestre } = ctx
+  const { options, now, randomId, players, byClient, ownership, awayPlayers, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, itemParaElas, papeisDaSessao, documentoDaBiblioteca, ultimaLeituraEm, pinAudiences, secretReveals, loansFor, emBatalha, tokenRadiusIn, statusOf, tokenPisoOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, objetoNaTela, doorSeenBy, fichasDoPersonagem, recadoDoMestre } = ctx
   /** O COFRE COM SENHA: a última tentativa de cada jogador (`LOCK_ANSWER_MIN_INTERVAL_MS`, o freio do cadeado do pino). */
   const ultimaSenhaEm = new Map<string, number>()
   /** CADA UM VÊ UMA PARTE: de quem é cada pedaço da pista. */
@@ -96,7 +99,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
   function vistaDe(playerId: string, aberto: PuzzleAberto, desafio: DesafioDePuzzle, ficha: Token, scene: HostScene, world: HostWorld): VistaDoPuzzle {
     const olhares = olharesDoPuzzle(desafio.minigame.puzzle)
     const olhar = olhares === null ? undefined : olharesNaSessao.olharDe(playerId, aberto, olhares, scene.map)
-    return vistaParaABoneco(desafio, ficha, personagensDoMundo(world), documentoDaBiblioteca, { selo: aberto.desafioId, agora: now(), olhar })
+    return vistaParaABoneco(comMateriaisParaElas(desafio, itemParaElas), ficha, personagensDoMundo(world), documentoDaBiblioteca, { selo: aberto.desafioId, agora: now(), olhar })
   }
 
   /**
@@ -168,6 +171,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
         semJumpscare: map.semJumpscare === true,
         novoId: randomId,
         documentoDaBiblioteca,
+        itemParaElas,
       })
       objetosEmJogo.set(playerId, { ...emJogo, desfecho })
       return {
@@ -379,6 +383,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
       agora: now(),
       novoId: randomId,
       pecaDoAcervo,
+      itemParaElas,
       documentoDaBiblioteca,
       ponto: seloDoPonto(aberto.desafioId).ponto,
     })
@@ -477,6 +482,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
       agora: now(),
       novoId: randomId,
       pecaDoAcervo,
+      itemParaElas,
       documentoDaBiblioteca,
     })
     if (!resultado.ok) return recusa(resultado.motivo)

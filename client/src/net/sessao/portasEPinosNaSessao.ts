@@ -555,7 +555,9 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     if (token === undefined) return 'far'
     // Fase 5: a mercadoria do Acervo cobra a bolsa; sem moedas, nem chega ao mestre.
     if (!bolsaPaga(moedasDe(token), item)) return 'no_coins'
-    return { pin, nome: item.nome, preco: textoDoPrecoDaBanca(precoEmMoedas(item)), token }
+    // Quem lê o pedido é o mestre: o nome da banca dele, e não o que ela recebeu ("Item desconhecido" no verbete oculto).
+    const nome = pin.loja?.find((mercadoria) => mercadoria.id === item.id)?.nome ?? item.nome
+    return { pin, nome, preco: textoDoPrecoDaBanca(precoEmMoedas(item)), token }
   }
 
   function handlePinBuy(clientId: string, msg: PinBuyMessage, world: HostWorld): HostResult {

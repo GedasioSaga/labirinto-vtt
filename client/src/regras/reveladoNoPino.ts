@@ -1,7 +1,10 @@
 import type { FalaDoPino } from '../types/cenarioEFalas'
-import type { FonteNoPreludio, Pin } from '../types/map'
+import type { FonteNoPreludio, LojaItem, Pin } from '../types/map'
+import { cleanItemName } from '../lib/leituraDoItem'
+import { precoEmMoedas } from '../lib/loja'
 import { PIN_NOME_MAX_LENGTH } from '../lib/pins'
-import { itemEmDia } from './nomeDoVerbete'
+import { verbeteDoItemDoAcervo } from './idDoVerbeteNoAcervo'
+import { ITEM_DESCONHECIDO, itemEmDia } from './nomeDoVerbete'
 
 /**
  * UMA REGRA SÓ PARA MOSTRAR AO JOGADOR (24/12/2026): o que é do Prelúdio (o
@@ -20,6 +23,8 @@ import { itemEmDia } from './nomeDoVerbete'
 export interface OQueElaLe {
   /** O nome do verbete: basta o verbete revelado. */
   readonly nome: boolean
+  /** O título de agora, quando só o nome foi perguntado (`soONome`) e ela pode lê-lo. */
+  readonly titulo?: string
   /** O texto da fonte: verbete, forma e seção revelados. */
   readonly texto: boolean
   /** O texto DELA, quando não é a cópia do pino (o lugar inteiro sem resumo: a primeira seção que ela vê). */
@@ -141,7 +146,7 @@ export function falaComoElaLe(fala: FalaDoPino, leitor: LeitorDoPreludio | undef
 export function pinoComoElaLe(bruto: Pin, leitor: LeitorDoPreludio | undefined): Pin {
   // O item de um verbete revelado só a ela: o nome aparece para ela. A todos, ele já está no próprio item.
   const item = bruto.item === undefined ? undefined : itemEmDia(bruto.item, (id) => (leONomeDe(leitor, id) ? 'mostra' : 'fica'))
-  const pin = item === bruto.item ? bruto : { ...bruto, item }
+  const pin = comABancaDela(item === bruto.item ? bruto : { ...bruto, item }, leitor)
   const comFalas = comONomeDela(comAsFalasDela(pin, leitor), pin, leitor)
   if (pin.fonte === undefined) return comFalas
   const le = leituraDaFonte(leitor, pin.fonte)
@@ -151,6 +156,26 @@ export function pinoComoElaLe(bruto: Pin, leitor: LeitorDoPreludio | undefined):
     delete novo.cenario
   }
   return novo
+}
+
+/** A BANCA (26/12/2026): a coisa do Acervo que nasceu de um verbete tem o nome de verdade, e só o id diz de qual. A do mestre não muda. */
+function comABancaDela(pin: Pin, leitor: LeitorDoPreludio | undefined): Pin {
+  const { loja } = pin
+  if (!Array.isArray(loja)) return pin
+  const dela = loja.map((mercadoria) => mercadoriaComoElaLe(mercadoria, leitor))
+  return dela.every((mercadoria, indice) => mercadoria === loja[indice]) ? pin : { ...pin, loja: dela }
+}
+
+/** Oculta, vai sem o nome e sem a coisa, pelo mesmo preço (é a coisa que o sabia, e a venda cobra por ele). Revelada, com o título de agora. */
+function mercadoriaComoElaLe(mercadoria: LojaItem, leitor: LeitorDoPreludio | undefined): LojaItem {
+  const verbeteId = verbeteDoItemDoAcervo(mercadoria.acervo?.itemId ?? '')
+  if (verbeteId === null) return mercadoria
+  const { nome, titulo } = leituraDaFonte(leitor, soONome(verbeteId))
+  const deAgora = cleanItemName(titulo ?? '')
+  if (nome) return deAgora === '' || deAgora === mercadoria.nome ? mercadoria : { ...mercadoria, nome: deAgora }
+  const { acervo: _coisa, ...resto } = mercadoria
+  const preco = precoEmMoedas(mercadoria)
+  return { ...resto, nome: ITEM_DESCONHECIDO, ...(preco === null ? {} : { preco: String(preco) }) }
 }
 
 /** O nome do verbete que ela não conhece sai, venha ele do pino ligado ou do "?". `doMestre`: o pino inteiro, com as cópias de nome. */

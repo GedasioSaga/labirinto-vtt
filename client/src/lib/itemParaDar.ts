@@ -1,6 +1,7 @@
 import type { ItemParaDar, MunicaoDaVaga } from './items'
 import type { BlocosDoItem, ItemDoCatalogo } from './itens/modelo'
 import { resumoDoEfeitoDoItem } from './batalha/mecanica/resumoDoItem'
+import { verbeteDoItemDoAcervo } from '../regras/idDoVerbeteNoAcervo'
 
 /**
  * COMO O ITEM DO ACERVO VAI PARA A MOCHILA, sem o disco do Acervo. Saiu de `lib/acervoDeItens.ts`
@@ -15,6 +16,7 @@ import { resumoDoEfeitoDoItem } from './batalha/mecanica/resumoDoItem'
  * Acervo. Munição que já saiu do Acervo não vai (não há nome a mostrar).
  */
 export function itemParaDar(item: ItemDoCatalogo, acervo: readonly Pick<ItemDoCatalogo, 'id' | 'nome'>[]): ItemParaDar {
+  const verbeteId = verbeteDoItemDoAcervo(item.id)
   return {
     nome: item.nome,
     itemId: item.id,
@@ -30,6 +32,8 @@ export function itemParaDar(item: ItemDoCatalogo, acervo: readonly Pick<ItemDoCa
     ...efeitoParaDar(item),
     ...requisitosParaDar(item),
     ...regraParaDar(item),
+    // O item que nasceu de um verbete do Prelúdio (26/12/2026) segue o nome dele no chão e na mochila (`preludio/mesa/nomesEmDia.ts`).
+    ...(verbeteId !== null ? { doVerbete: { verbeteId } } : {}),
   }
 }
 

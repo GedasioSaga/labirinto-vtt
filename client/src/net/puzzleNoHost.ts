@@ -13,12 +13,13 @@ import { mudarFichaNoMapa } from '../lib/prazoDaCondicao'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { moedasDe, moedasQueEntram } from '../lib/troca'
 import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
-import { barcoNoProgresso, listaDeMateriais } from '../puzzles/barco/barco'
+import { barcoDoPuzzle, barcoNoProgresso, listaDeMateriais } from '../puzzles/barco/barco'
 import { materialQueSobrou, type SobraDoBarco } from '../puzzles/barco/jogadas'
 import { agirNoPuzzle, progressoInicial } from '../puzzles/motor'
 import { TEXTO_DO_CASTIGO_PADRAO, TEXTO_DO_DESFECHO_PADRAO } from '../puzzles/padroes'
 import { vistaDoPuzzle } from '../puzzles/recorte'
-import { MELHORIAS_DO_BARCO, type MelhoriaDoBarco, type OlharDeQuemVe } from '../puzzles/tipos'
+import { MELHORIAS_DO_BARCO, type MaterialDaObra, type MelhoriaDoBarco, type OlharDeQuemVe } from '../puzzles/tipos'
+import type { ItemParaElas } from '../regras/itemDoAcervoParaElas'
 import { comPassagensReveladas } from '../regras/passagemQueAbre'
 import { galeriaDaEstatua, galeriasNoMapa } from '../puzzles/estatuas/estatuasQueAndam'
 import { empurrarNoMapa, mapaComEmpurrao, marcasCobertas, type EmpurraoNoMapa } from '../puzzles/estatuas/noMapa'
@@ -143,6 +144,19 @@ export function vistaParaABoneco(desafio: DesafioDePuzzle, token: Token, persona
   return vistaDoPuzzle({ desafioId: selo, puzzle: desafio.minigame.puzzle, progresso: progressoDoDesafio(desafio), mochila, documentoDaDica, agora: naTela?.agora, ponto: seloDoPonto(selo).ponto, olhar: naTela?.olhar })
 }
 
+/** O barco como as jogadoras podem lê-lo: o material que nasceu de um verbete oculto vai sem o nome e sem a imagem de verdade. */
+export function comMateriaisParaElas(desafio: DesafioDePuzzle, itemParaElas: ItemParaElas): DesafioDePuzzle {
+  const barco = barcoDoPuzzle(desafio.minigame.puzzle)
+  if (barco === null) return desafio
+  const dela = ({ imagem: daCopia, ...material }: MaterialDaObra): MaterialDaObra => {
+    const { nome, imagem } = itemParaElas({ nome: material.nome, itemId: material.itemId, ...(daCopia === undefined ? {} : { imagem: daCopia }) })
+    return { ...material, nome, ...(imagem == null ? {} : { imagem }) }
+  }
+  const avarias = barco.avarias.map((obra) => ({ ...obra, materiais: obra.materiais.map(dela) }))
+  const melhorias = barco.melhorias.map((obra) => ({ ...obra, materiais: obra.materiais.map(dela) }))
+  return { ...desafio, minigame: { ...desafio.minigame, puzzle: { ...desafio.minigame.puzzle, futuro: { ...barco, avarias, melhorias } } } }
+}
+
 /** Quem mexe, como o progresso guarda: a ficha, o boneco e o nome que os colegas veem nele. */
 export function quemEhOBoneco(token: Pick<Token, 'id' | 'name' | 'characterId'>): QuemMexe {
   const nome = token.name.trim().slice(0, NOME_DE_QUEM_MAX)
@@ -250,6 +264,8 @@ export interface PedidoNoPuzzle {
   novoId: () => string
   /** O item do acervo pelo id (a peça guardada da troca); `null` = não está no acervo. */
   pecaDoAcervo: (itemId: string) => PecaDoAcervo | null
+  /** A peça guardada e o prêmio como as jogadoras podem lê-los; o aviso do mestre segue com o nome de verdade. */
+  itemParaElas: ItemParaElas
   /** Os documentos do desfecho saem da biblioteca de agora (o título e o papel que vão à lista). */
   documentoDaBiblioteca: DocumentoDaBiblioteca
   /** Na cooperação: o ponto do selo pelo qual a ficha entrou (a sessão conferiu que ela o alcança). */
@@ -406,22 +422,28 @@ function entregarDocumentos(livro: Livro, destino: Destino, para: QuemMexe, docI
   return dados.entraram
 }
 
-/** O desfecho de quem resolveu: os itens e as moedas (como o baú; sem personagem, vão ao boneco), os documentos (só com ficha) e a porta ligada. */
-function entregar(livro: Livro, para: QuemMexe, desfecho: DesfechoDoPuzzle, entrega: EntregaDeDocumentos): PremioDoPuzzleNoFio {
+/**
+ * O desfecho de quem resolveu: os itens e as moedas (como o baú; sem personagem, vão ao boneco), os documentos (só com ficha)
+ * e a porta ligada. `premio` é o que ela lê; `paraOMestre`, o mesmo com o nome de verdade de cada item.
+ */
+function entregar(livro: Livro, para: QuemMexe, desfecho: DesfechoDoPuzzle, itemParaElas: ItemParaElas, entrega: EntregaDeDocumentos): { premio: PremioDoPuzzleNoFio; paraOMestre: PremioDoPuzzleNoFio } {
   const premio: PremioDoPuzzleNoFio = { itens: [], moedas: 0, documentos: [] }
+  const doMestre: PremioDoPuzzleNoFio['itens'] = []
   let destino = destinoDe(livro, para)
   if (destino === null) {
     livro.avisos.push(`${para.nome} não está mais nesta cena: o desfecho não foi entregue.`)
-    return premio
+    return { premio, paraOMestre: premio }
   }
   for (const { item, quantidade } of desfecho.itens) {
     const mochila = mochilaDoDestino(destino)
-    const recebeu = mochilaComAchado(mochila, itemParaAMochila(item), quantidade, livro.novoId)
+    const paraEla = itemParaElas(itemParaAMochila(item))
+    const recebeu = mochilaComAchado(mochila, paraEla, quantidade, livro.novoId)
     if (recebeu.entraram < quantidade) livro.avisos.push(`${item.nome}: ${quantidade - recebeu.entraram} não ${quantidade - recebeu.entraram === 1 ? 'coube' : 'couberam'} na mochila de ${para.nome}.`)
     if (recebeu.entraram === 0) continue
     gravarMochila(livro, destino, recebeu.mochila)
     destino = destinoDe(livro, para) ?? destino
-    premio.itens.push({ nome: item.nome, quantidade: recebeu.entraram })
+    premio.itens.push({ nome: paraEla.nome, quantidade: recebeu.entraram })
+    doMestre.push({ nome: item.nome, quantidade: recebeu.entraram })
   }
   if (desfecho.moedas > 0) {
     const bolsa = destino.tipo === 'ficha' ? destino.ficha : { moedas: livro.map.tokens.find((t) => t.id === para.tokenId)?.moedas }
@@ -433,7 +455,7 @@ function entregar(livro: Livro, para: QuemMexe, desfecho: DesfechoDoPuzzle, entr
   }
   // A ficha de agora (com os itens e as moedas já dentro): os documentos entram por cima dela.
   premio.documentos = entregarDocumentos(livro, destinoDe(livro, para) ?? destino, para, desfecho.documentos, entrega)
-  return premio
+  return { premio, paraOMestre: { ...premio, itens: doMestre } }
 }
 
 /** O castigo de quem errou: PV pela ficha (o caminho do baú); o barulho só avisa o mestre. Devolve os PV que de fato saíram. */
@@ -486,7 +508,10 @@ export function agirNoHost(pedido: PedidoNoPuzzle): ResultadoNoHost {
     quem,
     agora: pedido.agora,
     modo: 'jogo',
-    pecaDoAcervo: pedido.pecaDoAcervo,
+    pecaDoAcervo: (itemId) => {
+      const peca = pedido.pecaDoAcervo(itemId)
+      return peca === null ? null : pedido.itemParaElas({ ...peca, itemId })
+    },
     novoId: pedido.novoId,
     ...(pedido.ponto === undefined ? {} : { ponto: pedido.ponto }),
     ...(pedido.estatuasNoMapa === undefined ? {} : { estatuasNoMapa: pedido.estatuasNoMapa }),
@@ -503,6 +528,7 @@ export function agirNoHost(pedido: PedidoNoPuzzle): ResultadoNoHost {
   let erro: ErroDoPuzzleNoFio | null = null
   let castigo: CastigoDoPuzzleNoFio | null = null
   let premio: PremioDoPuzzleNoFio | null = null
+  let levou: PremioDoPuzzleNoFio | null = null
   let abrirPorta: string | undefined
   let trocou: string | null = null
   for (const efeito of resultado.efeitos) {
@@ -518,11 +544,11 @@ export function agirNoHost(pedido: PedidoNoPuzzle): ResultadoNoHost {
         castigo = { tipo: efeito.castigo.tipo, texto: textoDoCastigo(efeito.castigo), pv: castigar(livro, efeito.para, efeito.castigo) }
         break
       case 'entregar':
-        premio = entregar(livro, efeito.para, efeito.desfecho, {
+        ({ premio, paraOMestre: levou } = entregar(livro, efeito.para, efeito.desfecho, pedido.itemParaElas, {
           documentoDaBiblioteca: pedido.documentoDaBiblioteca,
           de: puzzle.nomePublico.trim() === '' ? undefined : puzzle.nomePublico.trim(),
           agora: pedido.agora,
-        })
+        }))
         if (efeito.desfecho.abrePorta) {
           const porta = desafio.portaLigada
           if (porta !== undefined && pedido.map.walls.some((w) => w.id === porta && w.door !== null)) abrirPorta = porta
@@ -553,7 +579,7 @@ export function agirNoHost(pedido: PedidoNoPuzzle): ResultadoNoHost {
           // Quem não tem mais ficha não recebeu: isso já está nos avisos do mestre.
           voltou: materialQueSobrou(barcoNoProgresso(progressoDoDesafio(desafio)), barcoNoProgresso(resultado.progresso)).filter(({ para }) => destinoDe(livro, para) !== null),
         }
-  const aviso = avisoDaAcao(pedido.nomeDoJogador, desafio.id, titulo, { erro, castigo, resolvido, trocou, avisos: livro.avisos })
+  const aviso = avisoDaAcao(pedido.nomeDoJogador, desafio.id, titulo, { erro, castigo, resolvido, levou, trocou, avisos: livro.avisos })
   const ultima = resultado.progresso.barco?.ultima
   const feita = pedido.acao.tipo === 'trabalhar' && ultima?.fez === 'pronta' ? MELHORIAS_DO_BARCO.find((id) => id === ultima.obra) : undefined
   const aplicado: Omit<AppliedPuzzle, 'sceneId'> = {
@@ -642,6 +668,8 @@ interface OQueAconteceu {
   erro: ErroDoPuzzleNoFio | null
   castigo: CastigoDoPuzzleNoFio | null
   resolvido: ResolvidoNoHost | null
+  /** O prêmio com os nomes de verdade; `null` = ninguém resolveu agora. */
+  levou: PremioDoPuzzleNoFio | null
   trocou: string | null
   avisos: string[]
 }
@@ -658,7 +686,7 @@ function textoDoPremio(premio: PremioDoPuzzleNoFio): string {
 /** O aviso do mestre: resolveu, errou ou trocou; pôr e tirar ele vê ao vivo, sem aviso (só o que não deu para devolver). */
 function avisoDaAcao(nomeDoJogador: string, desafioId: string, titulo: string, o: OQueAconteceu): AvisoDoPuzzle | null {
   if (o.resolvido !== null) {
-    const levou = textoDoPremio(o.resolvido.premio)
+    const levou = textoDoPremio(o.levou ?? o.resolvido.premio)
     const linhas = [levou === '' ? 'Não levou nada.' : `Levou ${levou}.`, ...(o.resolvido.abriuPorta ? ['A porta ligada abriu.'] : []), ...o.resolvido.voltou.map(({ para, itens }) => `Voltou para ${para.nome}: ${listaDeMateriais(itens)}.`), ...o.avisos]
     return { desafioId, tipo: 'resolveu', titulo: `${nomeDoJogador} resolveu ${titulo}`, linhas }
   }

@@ -225,7 +225,7 @@ function mercadoriaParaJogador(item: LojaItem): LojaItem {
   const preco = precoEmMoedas(item)
   const resolvida = preco === null ? item : { ...item, preco: String(preco) }
   // EFEITO DO ITEM (Fase 7, decisão C8): a mercadoria do Acervo vai ao jogador com a frase do efeito, sem as peças.
-  if (resolvida.acervo?.efeito === undefined) return resolvida
+  if (resolvida.acervo?.efeito === undefined && resolvida.acervo?.doVerbete === undefined) return resolvida
   return { ...resolvida, acervo: { ...semAsPecasDoEfeito(resolvida.acervo), itemId: resolvida.acervo.itemId } }
 }
 

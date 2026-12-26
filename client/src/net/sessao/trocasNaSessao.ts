@@ -20,6 +20,7 @@ import { type TrocaPlayerMessage, type TrocaEntregueMessage, type EstadoDaTroca,
 import { type HostSessionOptions } from '../contratoDaSessao'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { type PedidoDevagar } from '../protocoloDoDevagar'
+import type { ItemParaElas } from '../../regras/itemDoAcervoParaElas'
 
 // TROCAS NA SESSÃO: dar item e moedas a outra ficha, a troca entre jogadores, a mochila
 // (largar, dar, passar) e o pedido de dar ou pagar a um NPC.
@@ -49,13 +50,15 @@ export interface ContextoDasTrocas {
   backgroundSceneName: (scene: HostScene, world: HostWorld) => { sceneName?: string }
   fichasDoPersonagem: (playerId: string, world: HostWorld) => { token: Token; scene: HostScene }[]
   autoriaDosItens: (playerId: string) => Pick<AppliedItems, 'autoria'>
+  /** O item como as jogadoras podem lê-lo agora (`estadoNaSessao.ts`). */
+  itemParaElas: ItemParaElas
 }
 
 export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
   const {
     options, randomId, players, byClient, ownership, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt,
     loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
-    esperaDaJanela, darDevagar, backgroundSceneName, fichasDoPersonagem, autoriaDosItens,
+    esperaDaJanela, darDevagar, backgroundSceneName, fichasDoPersonagem, autoriaDosItens, itemParaElas,
   } = ctx
 
   /**
@@ -567,10 +570,13 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
       const naLuta = options.motivoDoDarNaLuta?.(npc.characterId, para.characterId) ?? null
       if (naLuta !== null) return naLuta
     }
-    const nome = cleanItemName(origem.item.nome)
-    const recebeu = mochilaComItemDoAcervo(carriedItemsOf(para), origem.item, origem.quantidade, randomId())
+    // O "te entregou" chega na mesma hora que o item: o de um verbete oculto já vai como "Item desconhecido".
+    const item = itemParaElas(origem.item)
+    const nome = cleanItemName(item.nome)
+    const recebeu = mochilaComItemDoAcervo(carriedItemsOf(para), item, origem.quantidade, randomId())
     if (recebeu === null) return 'O item precisa de um nome.'
-    if (recebeu.entraram < 1) return `A mochila de ${nomeOuAlguem(para.name)} não cabe mais ${nome}.`
+    // A recusa é do mestre: diz o nome de verdade.
+    if (recebeu.entraram < 1) return `A mochila de ${nomeOuAlguem(para.name)} não cabe mais ${cleanItemName(origem.item.nome)}.`
     const imagem = recebeu.mochila.find((vaga) => vaga.id === recebeu.vagaId)?.imagem
     const oQue = recebeu.entraram > 1 ? `${nome} ×${recebeu.entraram}` : nome
     const change: ItemChange = { mochilas: [{ tokenId: para.id, mochila: recebeu.mochila }] }

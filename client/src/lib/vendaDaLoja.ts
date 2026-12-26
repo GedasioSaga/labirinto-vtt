@@ -1,5 +1,5 @@
 import type { CarriedItem, LojaItem } from '../types/map'
-import { cleanItemName, mochilaComItemDoAcervo } from './items'
+import { cleanItemName, mochilaComItemDoAcervo, type ItemParaDar } from './items'
 import { precoEmMoedas } from './loja'
 
 /**
@@ -23,16 +23,16 @@ export interface VendaNaFicha {
  * A ficha depois de comprar 1 da mercadoria. `semMoedas` = o preço passa da
  * bolsa (nada muda); `null` = nada a vender (nome vazio, a pilha já no teto,
  * ou o preço antigo que o mestre ainda não conferiu, sem preço do Acervo). `freshId` é o id da vaga
- * nova, se abrir uma.
+ * nova, se abrir uma. `paraElas` diz como a coisa do Acervo entra na mochila (`regras/itemDoAcervoParaElas.ts`).
  */
-export function vendaNaFicha(mochila: readonly CarriedItem[], moedas: number, item: LojaItem, freshId: string): VendaNaFicha | 'semMoedas' | null {
+export function vendaNaFicha(mochila: readonly CarriedItem[], moedas: number, item: LojaItem, freshId: string, paraElas: (coisa: ItemParaDar) => ItemParaDar = (coisa) => coisa): VendaNaFicha | 'semMoedas' | null {
   const nome = cleanItemName(item.nome)
   const preco = precoEmMoedas(item)
   if (nome === '' || preco === null) return null
   if (preco > moedas) return 'semMoedas'
   const pago = preco > 0 ? moedas - preco : null
   if (item.acervo === undefined) return { mochila: [...mochila, { id: freshId, nome }], moedas: pago }
-  const recebeu = mochilaComItemDoAcervo(mochila, { ...item.acervo, nome }, 1, freshId)
+  const recebeu = mochilaComItemDoAcervo(mochila, paraElas({ ...item.acervo, nome }), 1, freshId)
   if (recebeu === null || recebeu.entraram === 0) return null
   return { mochila: recebeu.mochila, moedas: pago }
 }

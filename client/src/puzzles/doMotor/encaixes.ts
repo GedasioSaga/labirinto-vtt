@@ -162,7 +162,8 @@ export function trocar(puzzle: Puzzle, progresso: ProgressoDoPuzzle, mochila: re
   if (guardada === null) return recusa(progresso, mochila, 'mudou')
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.progresso.trocaFeita = true
-  receber(a, { ...guardada, itemId: troca.guarda }, idLivre(a, contexto.novoId()))
+  // A peça de um verbete oculto chega como "Item desconhecido", com o id guardado dentro: escrito aqui fora, ele contaria qual é.
+  receber(a, guardada.doVerbete?.guardado === undefined ? { ...guardada, itemId: troca.guarda } : guardada, idLivre(a, contexto.novoId()))
   a.efeitos.push({ tipo: 'trocou', guarda: troca.guarda })
   return fim(a)
 }

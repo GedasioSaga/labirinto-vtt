@@ -82,7 +82,7 @@ describe('empurrar estátuas no mapa: o host', () => {
     const desafio = desafioDaGaleria(noMapa, 'pt')
     const map = mapa({ walls: [...sala(8, 8), porta], props: [objeto('e1', 3, 3), objeto('m1', 4, 3, 'placaDePressao')], tokens: [ficha('f1', 2, 3)], desafios: [desafio as Desafio] })
     expect([...estatuasQueAndam(map)]).toEqual([['e1', 'empurrar']])
-    const comum = { map, personagens: [], sistema: null, nomeDoJogador: 'Bia', agora: 1, novoId: () => 'n1', pecaDoAcervo: () => null, documentoDaBiblioteca: () => null }
+    const comum = { map, personagens: [], sistema: null, nomeDoJogador: 'Bia', agora: 1, novoId: () => 'n1', pecaDoAcervo: () => null, itemParaElas: <T>(item: T) => item, documentoDaBiblioteca: () => null }
     const acao = { tipo: 'empurrarNoMapa' as const, tokenId: 'f1', direcao: 'direita' as const }
     // Quem manda a ação pelo caminho comum do puzzle não resolve nada: o motor recusa sem o host das estátuas.
     expect(agirNoHost({ ...comum, desafio, token: ficha('f1', 2, 3), acao })).toEqual({ ok: false, motivo: 'mudou' })

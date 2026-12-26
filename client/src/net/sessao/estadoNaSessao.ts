@@ -25,7 +25,7 @@ import { criarAlavancaNoHost } from '../alavancaNoHost'
 import { criarAlquimiaNoHost } from '../alquimiaNoHost'
 import { criarCassinoNoHost } from '../cassinoNoHost'
 import { sorteioDoSistema } from '../../lib/jogosDeMesa/sorteio'
-import { itemDoAcervoParaElas } from '../../regras/itemDoAcervoParaElas'
+import { itemDoAcervoParaElas, itemGuardadoParaElas, type ItemParaElas } from '../../regras/itemDoAcervoParaElas'
 import { criarPescaNoHost } from '../pescaNoHost'
 import { criarTiroNoHost } from '../tiroNoHost'
 import { criarJogoDeMesaNoHost } from '../jogoDeMesaNoHost'
@@ -178,6 +178,8 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
   /** FECHADURAS — por playerId e parede: até quando (ms do host) ele está sem fôlego para arrombar aquela porta. */
   const semFolegoNasPortas = porJogador.registrar('jogador', new Map<string, Map<string, number>>())
   const pecaDoAcervo = options.pecaDoAcervo ?? (() => null)
+  /** O item do Acervo como as jogadoras podem lê-lo AGORA: a porta do que sai do baú, do que se colhe, do puzzle, da banca e do NPC. */
+  const itemParaElas: ItemParaElas = (item) => itemGuardadoParaElas(item, options.getPreludio?.() ?? null)
   /**
    * DOCUMENTOS: a biblioteca do app (o texto mora nela, nunca no mapa). Ausente =
    * nenhuma: nenhum papel sai no recorte e toda leitura é recusada com `apagado`.
@@ -572,7 +574,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     pendingBarDisputes, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt, lastPisoChangeAt, lastVehicleActionAt,
     lastTokenPhotoAt, lastTokenJeitoAt, lastViewSwitchAt, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastTokenActionAt, pendingTokenActions,
     openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNoHost, pescaNoHost,
-    tiroNoHost, jogoDeMesaNoHost, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo,
+    tiroNoHost, jogoDeMesaNoHost, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, itemParaElas,
     documentoDaBiblioteca, ultimaLeituraEm, awayNotes, lastPartySent, pendingReturns, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, claimedSeats, lastSeatOptionsSent, caravanAt, saidasDeMesaAEnviar, avisosDepoisDaTela,
   }

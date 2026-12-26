@@ -11,7 +11,9 @@
 import { beforeAll, expect, it, vi } from 'vitest'
 import { trocaDeNomes } from '../../lib/batalha/nomesParaOJogador'
 import { novoDesafio } from '../../lib/desafios'
-import { applyItemChange, type ItemChange } from '../../lib/items'
+import { itemDoAcervoNoMapa, objetoDeItem, pinoDeItem } from '../../lib/itemNoMapa'
+import { itemParaDar } from '../../lib/itemParaDar'
+import { applyItemChange, darDoAcervoChange, type ItemChange } from '../../lib/items'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { mapForImageExport } from '../../lib/mapImageExport'
 import { nomesParaFalar } from '../../lib/nomesParaFalar'
@@ -21,11 +23,15 @@ import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, reveladoVazio }
 import type { Fluxo, TipoDeVerbete, Verbete } from '../../lib/preparo/tipos'
 import { cassinoDaPeca } from '../../minigames/cassino/tipos'
 import { createHostSession } from '../../net/hostSession'
+import { mapaComObjetoAberto, type AppliedObjetoAberto } from '../../net/objetoNoHost'
 import { parsePlayerMessage } from '../../net/protocol'
 import fonteDoLeitorDoJogador from '../../net/protocolo/leitorDoJogador.ts?raw'
+import { desafioDePuzzleDoMapa, mapaComPuzzle, progressoDoDesafio, type AppliedPuzzle } from '../../net/puzzleNoHost'
+import { barcoPadrao } from '../../puzzles/barco/barco'
+import type { Puzzle } from '../../puzzles/tipos'
 import { pegosPelasBalas } from '../../regras/canhao'
 import { girar } from '../../regras/cassino/rolos'
-import type { MapData, Pin, Prop, Token } from '../../types/map'
+import type { ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token } from '../../types/map'
 import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
 import fonteDoProtocolo from '../janela/protocolo.ts?raw'
 
@@ -207,13 +213,49 @@ const comOCassino = (map: MapData): MapData => ({
   cassino: { modo: 'moedas', contas: [{ de: 'ana', nome: 'ana', compradas: 500 }] },
 })
 
+/**
+ * O ITEM DO ACERVO QUE O MESTRE GUARDOU NA MESA (26/12/2026): a cópia dele tem o nome de verdade e só o id diz de que verbete
+ * nasceu. Uma peça para cada lugar de onde ele sai sem o mestre entregar, mais o NPC que o entrega, tudo ao lado da Ana. Não
+ * conta entre as coisas postas pelo Prelúdio.
+ */
+const DO_ACERVO: PinItem = { nome: PREMIO_DO_ACERVO.nome, itemId: PREMIO_DO_ACERVO.id, descricao: PREMIO_DO_ACERVO.descricao }
+const aoLado = (id: string, resto: Partial<Prop> = {}): Prop => ({ id, src: '', x: 225, y: 185, width: 40, height: 40, rotation: 0, linkedMapPath: null, ...resto })
+const seColhe = (sai: ColheitaDoObjeto['sai']): ColheitaDoObjeto => ({ itens: [{ id: 'linha', item: DO_ACERVO, quantidade: 1 }], vezes: 'sempre', para: 'jogador', sai })
+function puzzleAoLado(id: string, mudanca: Partial<Puzzle>): Desafio {
+  const novo = novoDesafio(id, 'puzzle', { tipo: 'objeto', propId: 'mesa-de-' + id })
+  if (novo.minigame.jogo !== 'puzzle') throw new Error('esperava puzzle')
+  const { puzzle } = novo.minigame
+  return { ...novo, minigame: { ...novo.minigame, puzzle: { ...puzzle, encaixes: [], troca: null, ...mudanca, desfecho: { ...puzzle.desfecho, itens: [{ item: DO_ACERVO, quantidade: 1 }] } } } }
+}
+const PUZZLES = [
+  puzzleAoLado('troca', { troca: { guarda: PREMIO_DO_ACERVO.id, peso: 1, pesos: { pedra: 1 }, x: 50, y: 50 } }),
+  puzzleAoLado('botoes', { futuro: { tipo: 'combinacao', forma: 'botoes', rotulos: ['I', 'II'], resposta: [0] } }),
+  puzzleAoLado('estaleiro', { futuro: { ...barcoPadrao(), avarias: [{ id: 'casco', materiais: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome, quantidade: 1 }], escondida: false }] } }),
+]
+const BANCA: Pin = { id: 'banca', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '1', acervo: { itemId: PREMIO_DO_ACERVO.id, descricao: PREMIO_DO_ACERVO.descricao } }] }
+const LOJISTA: Token = { id: 'lojista', characterId: null, name: 'Lojista', x: 225, y: 275, size: 1, image: null }
+const COM_O_ITEM_DO_ACERVO = ['bau', 'horta', 'sorteio', ...PUZZLES.map((um) => um.id), BANCA.id, LOJISTA.id]
+const comOItemDoAcervo = (map: MapData): MapData => ({
+  ...map,
+  props: [
+    ...map.props,
+    aoLado('bau', { mobilia: 'bau', conteudo: { itens: [{ item: DO_ACERVO, quantidade: 1 }], moedas: 0, armadilha: null } }),
+    aoLado('horta', { mobilia: 'horta', colheita: seColhe('tudo') }),
+    aoLado('sorteio', { mobilia: 'horta', colheita: seColhe('sorteado') }),
+    ...PUZZLES.map((um) => aoLado('mesa-de-' + um.id)),
+  ],
+  pins: [...map.pins, BANCA],
+  tokens: [...map.tokens.map((um) => (um.id === 'ana' ? { ...um, mochila: [...(um.mochila ?? []), { id: 'pedra', nome: 'Pedra', itemId: 'pedra' }] } : um)), LOJISTA],
+  desafios: [...(map.desafios ?? []), ...PUZZLES],
+})
+
 function abrirSala() {
   let n = 0
   let paradas = 0
   let agora = 0
   const ids: string[] = []
   const acertou: string[] = []
-  let map = comOCassino(comOCanhao(mapaPosto))
+  let map = comOItemDoAcervo(comOCassino(comOCanhao(mapaPosto)))
   const saidas: string[] = []
   const mundo = () => ({ open: { sceneId: 's', name: 'ISCA-CENA', map }, background: [OUTRA_CENA] })
   const s = createHostSession({
@@ -237,8 +279,10 @@ function abrirSala() {
   const guardar = (resposta: unknown): void => {
     if (typeof resposta !== 'object' || resposta === null) return
     for (const [chave, valor] of Object.entries(resposta)) {
-      if (chave === 'outbound') saidas.push(JSON.stringify(valor))
+      if (['outbound', 'avisosDaEntrega', 'respostaDaTroca'].includes(chave)) saidas.push(JSON.stringify(valor))
       else if (chave === 'applyItems') map = applyItemChange(map, valor as ItemChange) // é o que o campo é, em toda resposta da sessão
+      else if (chave === 'applyPuzzle') map = mapaComPuzzle(map, valor as AppliedPuzzle) // idem
+      else if (chave === 'applyObjetoAberto') map = mapaComObjetoAberto(map, valor as AppliedObjetoAberto) // idem
       else if (chave === 'result') guardar(valor)
     }
   }
@@ -271,7 +315,7 @@ const postas = () => [
   ...mapaPosto.pins.map((pin) => ({ id: pin.id, falaId: pin.falas?.[0]?.id ?? 'sem-fala' })),
   ...mapaPosto.props.map((prop) => ({ id: prop.id, falaId: 'sem-fala' })),
   ...mapaPosto.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ id: um.id, falaId: 'sem-fala' })),
-  { id: PINO_DO_CASSINO, falaId: 'sem-fala' },
+  ...[PINO_DO_CASSINO, ...COM_O_ITEM_DO_ACERVO].map((id) => ({ id, falaId: 'sem-fala' })),
 ]
 
 /** O valor de cada parâmetro dos métodos da sessão, pelo NOME dele. Nome que não está aqui derruba o teste. */
@@ -312,7 +356,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   terms: () => ({ tarefa: 'Guiar', minutos: null, visao: true }),
   back: () => ({ sceneId: 's', x: 225, y: 225 }),
   proposal: (_, coisa) => ({ de: coisa.id, dou: { itens: ['Corda'], moedas: 0 }, peco: { itemIds: [], moedas: 0 } }),
-  entrega: (_, coisa) => ({ npcTokenId: coisa.id, paraTokenId: 'ana', origem: { de: 'mochila', vagaId: coisa.id, quantidade: 1 } }),
+  entrega: (_, coisa) => ({ npcTokenId: coisa.id, paraTokenId: 'ana', origem: coisa.id === LOJISTA.id ? { de: 'acervo', item: DO_ACERVO, quantidade: 1 } : { de: 'mochila', vagaId: coisa.id, quantidade: 1 } }),
   aviso: (_, coisa) => ({ npcTokenId: coisa.id, paraTokenId: 'ana', nome: 'Corda', quantidade: 1 }),
   request: () => ({ count: 1, sides: 6, modifier: 0 }),
   message: () => ({ type: 'laser', points: [{ x: 225, y: 225 }] }),
@@ -386,6 +430,19 @@ const corpoSobre = (coisa: { id: string }, sala: Sala) => ({
 })
 /** Um gesto na máquina que a Ana abriu (`ANTES_DO_PEDIDO`): a sessão que o mestre mandou e um número que só cresce. */
 const naMaquina = (_: { id: string }, sala: Sala) => ({ sessao: /"type":"cassino\.maquina","sessao":"([^"]+)"/.exec(sala.saidas.join())?.[1], vez: sala.saidas.length, ...APOSTA })
+/** A sessão do baú aberto, no texto que a sala mandou à tela da Ana; a vez do puzzle, no mapa do mestre. */
+const NO_BAU = (sala: Sala) => ({ propId: 'bau', sessao: [...sala.saidas.join().matchAll(/"type":"objeto\.jogo","sessao":"([^"]+)"/g)].at(-1)?.[1] })
+const NO_PUZZLE = (sala: Sala, desafioId: string, acao: Record<string, unknown>) => {
+  const desafio = desafioDePuzzleDoMapa(sala.mundo().open.map, desafioId)
+  return { desafioId, rev: desafio === null ? -1 : progressoDoDesafio(desafio).rev, acao }
+}
+const O_BOTAO_CERTO = { tipo: 'apertar', botao: 0 }
+const daAna = (sala: Sala, raw: Record<string, unknown>) => {
+  sala.passar()
+  const resposta = sala.s.handleMessage('c-ana', raw, sala.mundo())
+  sala.guardar(resposta)
+  return resposta
+}
 const GESTOS_NA_MAQUINA = ['cassino.girar', 'cassino.comprar', 'cassino.vender', 'cassino.pilha', 'cassino.sair']
 /** O que cada mensagem pede além do corpo de cima. */
 const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala) => Record<string, unknown>>> = {
@@ -416,6 +473,9 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   laser: () => ({ points: [{ x: 225, y: 225 }] }),
   'view.rejected': () => ({ campo: 'map' }),
   'puzzle.entrar': (coisa) => ({ desafioId: coisa.id }),
+  'puzzle.acao': (_, sala) => NO_PUZZLE(sala, 'botoes', O_BOTAO_CERTO),
+  'objeto.venceu': (_, sala) => NO_BAU(sala),
+  'pin.buy': () => ({ pinId: BANCA.id, itemId: 'mercadoria' }),
   'volante.responder': (coisa) => ({ pedidoId: coisa.id, aceita: true }),
   'canhao.pegar': () => ({ propId: CANHAO.id }),
   'canhao.atirar': () => ({ propId: CANHAO.id, ...ALVO_DO_CANHAO, firmeza: 1 }),
@@ -423,6 +483,8 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
 }
 /** O que a Ana faz antes, para o pedido não morrer na porta. */
 const ANTES_DO_PEDIDO: Readonly<Record<string, (sala: Sala) => void>> = {
+  'puzzle.acao': (sala) => void daAna(sala, { type: 'puzzle.entrar', desafioId: 'botoes' }),
+  'objeto.venceu': (sala) => void daAna(sala, { type: 'objeto.abrir', propId: 'bau' }),
   'canhao.atirar': (sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'canhao.pegar', propId: CANHAO.id }, sala.mundo())),
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_CASSINO }, sala.mundo()))])),
 }
@@ -431,7 +493,7 @@ const SEM_PRELUDIO: Readonly<Record<string, readonly string[]>> = {
   'entrada: já feita ao abrir a sala': ['join'],
   'ficha da própria jogadora: não lê o mapa': ['personagem.editar', 'personagem.imagem', 'personagem.ajustar'],
   'partida andando: o nome de quem luta sai do recorte do mapa, conferido aqui, e do registro (batalhaNoHost.semSegredo.test.ts)': ['batalha.passar', 'batalha.recarregar', 'batalha.desfazer', 'batalha.agir', 'batalha.reagir', 'batalha.dano', 'batalha.armas', 'batalha.zerarCarga', 'batalha.passiva', 'batalha.evoluir', 'batalha.invocar', 'batalha.marcar', 'batalha.ajustar', 'batalha.contador', 'batalha.ajuda', 'batalha.companions', 'batalha.mira', 'batalhaDBT.declarar', 'batalhaDBT.agir', 'batalhaDBT.responder', 'batalhaDBT.passar', 'batalhaDBT.desfazer'],
-  'partida andando: só o andamento do jogo, sem nome de pino, item nem token': ['danca.pronto', 'danca.toques', 'danca.fim', 'danca.desistir', 'fogo.pronto', 'fogo.entradas', 'fogo.hash', 'fogo.fim', 'fogo.desistir', 'bolha.pronto', 'bolha.fim', 'bolha.desistir', 'alavanca.pronto', 'alavanca.giro', 'alavanca.pausa', 'alavanca.continuar', 'alavanca.desistir', 'alquimia.preparar', 'alquimia.fim', 'alquimia.sair', 'pesca.pronto', 'pesca.vivo', 'pesca.lance', 'pesca.fim', 'objeto.venceu', 'puzzle.acao', 'puzzle.sair', 'tiro.pronto', 'tiro.vivo', 'tiro.fim', 'tiro.desistir', 'jogoDeMesa.desafiar', 'jogoDeMesa.cancelar', 'jogoDeMesa.responder', 'jogoDeMesa.chamar', 'jogoDeMesa.lance', 'jogoDeMesa.desistir', 'jogoDeMesa.sair'],
+  'partida andando: só o andamento do jogo, sem nome de pino, item nem token': ['danca.pronto', 'danca.toques', 'danca.fim', 'danca.desistir', 'fogo.pronto', 'fogo.entradas', 'fogo.hash', 'fogo.fim', 'fogo.desistir', 'bolha.pronto', 'bolha.fim', 'bolha.desistir', 'alavanca.pronto', 'alavanca.giro', 'alavanca.pausa', 'alavanca.continuar', 'alavanca.desistir', 'alquimia.preparar', 'alquimia.fim', 'alquimia.sair', 'pesca.pronto', 'pesca.vivo', 'pesca.lance', 'pesca.fim', 'puzzle.sair', 'tiro.pronto', 'tiro.vivo', 'tiro.fim', 'tiro.desistir', 'jogoDeMesa.desafiar', 'jogoDeMesa.cancelar', 'jogoDeMesa.responder', 'jogoDeMesa.chamar', 'jogoDeMesa.lance', 'jogoDeMesa.desistir', 'jogoDeMesa.sair'],
 }
 const semPreludio = new Set(Object.values(SEM_PRELUDIO).flat())
 
@@ -504,6 +566,54 @@ it('o caça-níqueis da varredura paga o prêmio grande, e o item do verbete ocu
   const tudo = sala.saidas.join()
   for (const chega of ['"premio":{"nome":"Item desconhecido"}', '"grande":{', '"levouOPremio":true']) expect(tudo).toContain(chega)
   expect(sala.mundo().open.map.tokens.find((um) => um.id === 'ana')?.mochila?.at(-1)).toMatchObject({ nome: 'Item desconhecido', doVerbete: { verbeteId: 'vb-item', guardado: { nome: 'ISCA-ITEM' } } })
+})
+
+const ultimaVaga = (sala: Sala) => sala.mundo().open.map.tokens.find((um) => um.id === 'ana')?.mochila?.at(-1)
+const ESCONDIDO = { nome: 'Item desconhecido', doVerbete: { verbeteId: 'vb-item', guardado: { nome: 'ISCA-ITEM', itemId: PREMIO_DO_ACERVO.id } } }
+
+it('a Troca de peso entrega a peça guardada de um verbete oculto como "Item desconhecido", e o aviso do mestre diz o nome', () => {
+  const sala = abrirSala()
+  daAna(sala, { type: 'puzzle.entrar', desafioId: 'troca' })
+  daAna(sala, { type: 'puzzle.acao', ...NO_PUZZLE(sala, 'troca', { tipo: 'porNaBandeja', vagaId: 'pedra' }) })
+  const trocou = daAna(sala, { type: 'puzzle.acao', ...NO_PUZZLE(sala, 'troca', { tipo: 'trocar' }) })
+  expect(trocou.applyPuzzle?.aviso?.linhas).toEqual(['Levou ISCA-ITEM.'])
+  expect(ultimaVaga(sala)).toMatchObject(ESCONDIDO)
+  expect(ultimaVaga(sala)).not.toHaveProperty('itemId')
+  expect(onde(/ISCA/, sala.acabar())).toBeNull()
+})
+
+/** Cada lugar de onde o item sai sem o mestre entregar, e o NPC que o entrega. Devolve o que o MESTRE lê, que não muda. */
+const CAMINHOS_DO_ACERVO: Readonly<Record<string, (sala: Sala) => string | undefined>> = {
+  bau: (sala) => {
+    daAna(sala, { type: 'objeto.abrir', propId: 'bau' })
+    return daAna(sala, { type: 'objeto.venceu', ...NO_BAU(sala) }).applyObjetoAberto?.registro.levou
+  },
+  'Colher, a lista': (sala) => daAna(sala, { type: 'colheita.colher', propId: 'horta' }).colheitaFeita?.texto,
+  'Colher, o sorteio': (sala) => daAna(sala, { type: 'colheita.colher', propId: 'sorteio' }).colheitaFeita?.texto,
+  'o prêmio do puzzle': (sala) => {
+    daAna(sala, { type: 'puzzle.entrar', desafioId: 'botoes' })
+    return daAna(sala, { type: 'puzzle.acao', ...NO_PUZZLE(sala, 'botoes', O_BOTAO_CERTO) }).applyPuzzle?.aviso?.linhas.join()
+  },
+  'a banca': (sala) => {
+    const pedido = daAna(sala, { type: 'pin.buy', pinId: BANCA.id, itemId: 'mercadoria' }).purchaseRequest
+    sala.guardar(sala.s.approvePurchase(pedido?.requestId ?? '', sala.mundo()))
+    return pedido?.itemName
+  },
+  'o NPC que entrega': (sala) => {
+    const entregou = sala.s.entregarDoNpc({ npcTokenId: LOJISTA.id, paraTokenId: 'ana', origem: { de: 'acervo', item: DO_ACERVO, quantidade: 1 } }, sala.mundo())
+    sala.guardar(entregou)
+    return entregou.recusa ?? 'ISCA-ITEM, que o mestre escolheu na tela dele'
+  },
+}
+
+it('o item do Acervo que nasceu de um verbete oculto sai de cada lugar como "Item desconhecido", e o mestre segue lendo o nome', () => {
+  const lido = Object.entries(CAMINHOS_DO_ACERVO).map(([caminho, andar]) => {
+    const sala = abrirSala()
+    const doMestre = andar(sala)
+    const vaga = ultimaVaga(sala)
+    return { caminho, doMestre: doMestre?.includes('ISCA-ITEM'), naMochila: vaga?.nome, guardado: vaga?.doVerbete?.guardado?.nome, vazou: onde(/ISCA/, sala.acabar()) }
+  })
+  expect(lido).toEqual(Object.keys(CAMINHOS_DO_ACERVO).map((caminho) => ({ caminho, doMestre: true, naMochila: 'Item desconhecido', guardado: 'ISCA-ITEM', vazou: null })))
 })
 
 it('a imagem exportada para os jogadores e os nomes sugeridos para falar também não têm a isca', () => {
@@ -599,4 +709,19 @@ it('o que se põe depois da troca nasce com o título de agora, e o texto do ite
   await assentar()
   const [doAcervo, novo] = useMapStore.getState().map.props.slice(-2)
   expect([doAcervo?.item?.nome, novo?.item?.nome, novo?.item?.descricao]).toEqual(['NOVO-ITEM', 'NOVO-ITEM', 'Pertence a alguém'])
+})
+
+it('o item do Acervo que o mestre põe no chão ou dá na mão também segue o verbete: oculto, ela lê "Item desconhecido"', async () => {
+  await noPreludio([...renomeados, verbete('item', 'vb-novo', 'ISCA-NOVO', texto())], false)
+  const paraDar = itemParaDar({ id: 'item_verbete_vb-novo', nome: 'ISCA-NOVO', imagem: null, descricao: 'ISCA-TEXTO', categoria: '', preco: null, empilhavel: true }, [])
+  const noChao = itemDoAcervoNoMapa(paraDar)
+  const dado = darDoAcervoChange(ficha('ana', 225), paraDar, 2, 'vaga-dada')
+  if (noChao === null || dado === null) throw new Error('faltou o item')
+  const mapa = useMapStore.getState()
+  mapa.loadMap({ ...createEmptyMap('m', 'Mapa', 20, 20, 50), tokens: [ficha('ana', 225)] })
+  mapa.applyPlayerChange((map) => applyItemChange({ ...map, pins: [pinoDeItem('pino', { x: 75, y: 75 }, noChao)], props: [objetoDeItem('objeto', { x: 125, y: 75 }, 40, noChao)] }, dado))
+  await assentar()
+  const { pins, props, tokens } = useMapStore.getState().map
+  const itens = [pins[0]?.item, props[0]?.item, tokens[0]?.mochila?.[0]]
+  expect(itens.map((um) => [um?.nome, um?.doVerbete?.guardado?.nome])).toEqual(itens.map(() => ['Item desconhecido', 'ISCA-NOVO']))
 })

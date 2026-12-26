@@ -6,6 +6,7 @@ import { colher } from '../../regras/colheita/colher'
 import { mapaComColhido, PRIMEIRO_DIA } from '../../regras/colheita/registro'
 import { fraseDaColheita } from '../../regras/colheita/textos'
 import { vistaDaColheita } from '../../regras/colheita/vista'
+import type { ItemParaElas } from '../../regras/itemDoAcervoParaElas'
 import type { Prop, Token } from '../../types/map'
 import type { ColheitaPlayerMessage, RecusaNaColheita } from '../protocoloDaColheita'
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
@@ -28,10 +29,10 @@ interface NoObjeto {
 type ContextoDaColheita = Pick<
   ContextoDosMinijogos,
   'players' | 'byClient' | 'ownership' | 'pinAudiences' | 'emBatalha' | 'autoriaDosItens' | 'loansFor' | 'tokenRadiusIn' | 'statusOf' | 'memoryFor' | 'sceneFor' | 'inPausedScene' | 'backgroundSceneId' | 'reply'
-> & { diaDoMapa: () => number | undefined; randomId: () => string }
+> & { diaDoMapa: () => number | undefined; randomId: () => string; itemParaElas: ItemParaElas }
 
 export function criarColheitaNaSessao(ctx: ContextoDaColheita): (clientId: string, msg: ColheitaPlayerMessage, world: HostWorld) => HostResult {
-  const { players, byClient, ownership, pinAudiences, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, diaDoMapa, randomId } = ctx
+  const { players, byClient, ownership, pinAudiences, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, diaDoMapa, randomId, itemParaElas } = ctx
   /** Quem está com a lista de qual objeto na tela: a colheita de uma muda a lista das outras na hora. */
   const naTela = new Map<string, string>()
 
@@ -56,6 +57,10 @@ export function criarColheitaNaSessao(ctx: ContextoDaColheita): (clientId: strin
     return token === undefined ? 'parado' : { scene, prop, token }
   }
 
+  /** O objeto com a lista como as jogadoras podem lê-la. O aviso do mestre lê o do mapa, com os nomes de verdade. */
+  const comoElasLeem = (prop: Prop): Prop =>
+    prop.colheita === undefined ? prop : { ...prop, colheita: { ...prop.colheita, itens: prop.colheita.itens.map((linha) => ({ ...linha, item: itemParaElas(linha.item) })) } }
+
   const chaveDe = (playerId: string): string => normalizeName(players.get(playerId)?.name ?? '')
 
   /** A lista nova para quem mais está com este objeto aberto e ainda encostada nele. */
@@ -64,7 +69,7 @@ export function criarColheitaNaSessao(ctx: ContextoDaColheita): (clientId: strin
       const clientId = players.get(outra)?.clientId ?? null
       if (outra === playerId || aberto !== propId) return []
       const nela = clientId === null ? 'longe' : noObjeto(outra, propId, depois)
-      const vista = typeof nela === 'string' ? null : vistaDaColheita(nela.prop, chaveDe(outra), dia)
+      const vista = typeof nela === 'string' ? null : vistaDaColheita(comoElasLeem(nela.prop), chaveDe(outra), dia)
       if (clientId === null || vista === null) {
         naTela.delete(outra)
         return []
@@ -88,11 +93,11 @@ export function criarColheitaNaSessao(ctx: ContextoDaColheita): (clientId: strin
     const { scene, prop, token } = achado
     const dia = diaDoMapa() ?? PRIMEIRO_DIA
     const chave = chaveDe(playerId)
-    const vista = vistaDaColheita(prop, chave, dia)
+    const vista = vistaDaColheita(comoElasLeem(prop), chave, dia)
     if (vista === null) return recusa('indisponivel')
     naTela.set(playerId, propId)
     const nome = players.get(playerId)?.name ?? ''
-    const pronta = msg.type === 'colheita.abrir' ? 'acabou' : colher({ prop, de: { chave, nome }, dia, mochila: carriedItemsOf(token), linha: msg.linha, sorteio: Math.random, novoId: () => `item_${randomId()}` })
+    const pronta = msg.type === 'colheita.abrir' ? 'acabou' : colher({ prop: comoElasLeem(prop), de: { chave, nome }, dia, mochila: carriedItemsOf(token), linha: msg.linha, sorteio: Math.random, novoId: () => `item_${randomId()}` })
     // Abriu, ou outra levou antes: a lista como está, que também diz quando volta a dar.
     if (typeof pronta === 'string') return reply(clientId, { type: 'colheita.vista', propId, vista })
     const { mochila, colhido, levou, sobrou } = pronta
@@ -100,7 +105,7 @@ export function criarColheitaNaSessao(ctx: ContextoDaColheita): (clientId: strin
     const comOMapaNovo = (cena: HostScene): HostScene => (cena === scene ? { ...cena, map: mapaDepois } : cena)
     const depois: HostWorld = { ...world, open: comOMapaNovo(world.open), background: world.background.map(comOMapaNovo) }
     const propDepois = mapaDepois.props.find((p) => p.id === propId) ?? prop
-    const minha: Outbound = { clientId, msg: { type: 'colheita.vista', propId, vista: vistaDaColheita(propDepois, chave, dia) ?? vista, levou, ...(sobrou ? { sobrou: true } : {}) } }
+    const minha: Outbound = { clientId, msg: { type: 'colheita.vista', propId, vista: vistaDaColheita(comoElasLeem(propDepois), chave, dia) ?? vista, levou, ...(sobrou ? { sobrou: true } : {}) } }
     return {
       outbound: [minha, ...(colhido === undefined ? [] : paraAsOutras(playerId, propId, dia, depois))],
       applyItems: { ...backgroundSceneId(scene, world), mochilas: [{ tokenId: token.id, mochila }], ...(colhido === undefined ? {} : { colhido }), ...autoriaDosItens(playerId) },

@@ -15,6 +15,7 @@ import { clampTokenActionReply } from '../../lib/tokenActions'
 import { type HostSession } from '../contratoDaSessao'
 import { type Token } from '../../types/map'
 import { type PointActionKind } from '../../lib/pointActions'
+import type { ItemParaElas } from '../../regras/itemDoAcervoParaElas'
 import { type OpenCall, type PlayerWait, type PendingItem, type PendingTokenAction, type PendingPurchase, type PendingTrade, type PlayerRecord } from './registrosDaSessao'
 
 // RESPOSTAS DO MESTRE NA SESSÃO: o que o mestre responde aos pedidos dos jogadores.
@@ -24,6 +25,8 @@ import { type OpenCall, type PlayerWait, type PendingItem, type PendingTokenActi
 // hostSession.ts (Fase 3).
 
 export interface ContextoDasRespostasDoMestre {
+  /** O item como as jogadoras podem lê-lo agora (`estadoNaSessao.ts`). */
+  itemParaElas: ItemParaElas
   lastSeatOptionsSent: Map<string, string>
   byClient: Map<string, string>
   statusOf: (playerId: string) => PlayerStatus
@@ -79,7 +82,7 @@ export interface ContextoDasRespostasDoMestre {
 
 export function criarRespostasDoMestreNaSessao(ctx: ContextoDasRespostasDoMestre) {
   const {
-    lastSeatOptionsSent, byClient, statusOf, seatOptionsIfChanged, findSeatClaim, pendingSeatClaims, players, seatOptionsFor,
+    itemParaElas, lastSeatOptionsSent, byClient, statusOf, seatOptionsIfChanged, findSeatClaim, pendingSeatClaims, players, seatOptionsFor,
     seatClaimReply, lerApi, lastSeatClaimDeniedAt, now, findPendingItem, pendingItems, ownership, reply, takeResult, pedidosAoNpc,
     conferirTrocaComNpc, respostaDaTroca, backgroundSceneId, autoriaDosItens, npcNaCena, alvosDaEntrega, mudancaDaEntrega,
     avisosDaEntrega, findPendingPurchase, pendingPurchases, randomId, sceneFor, pendingTrades, hiddenFromPlayer, askText,
@@ -244,10 +247,11 @@ export function criarRespostasDoMestreNaSessao(ctx: ContextoDasRespostasDoMestre
       if (scene === undefined || pin === undefined || item === null || token === undefined || !stillHis) {
         return reply(record.clientId, { type: 'pin.buy.rejected', reason: 'unavailable' })
       }
-      const nome = cleanItemName(item.nome)
+      const daBanca = cleanItemName(item.nome)
+      const nome = item.acervo === undefined ? daBanca : itemParaElas({ ...item.acervo, nome: daBanca }).nome
       // Id NOVO na mochila: a mesma mercadoria pode ser comprada de novo, e cada uma é um item (a do Acervo empilhável soma na vaga).
       // Fase 5: a do Acervo chega inteira e o preço sai da bolsa NA MESMA mudança (`vendaNaFicha`).
-      const vendida = vendaNaFicha(carriedItemsOf(token), moedasDe(token), item, randomId())
+      const vendida = vendaNaFicha(carriedItemsOf(token), moedasDe(token), item, randomId(), itemParaElas)
       if (vendida === 'semMoedas') return reply(record.clientId, { type: 'pin.buy.rejected', reason: 'no_coins' })
       if (vendida === null) return reply(record.clientId, { type: 'pin.buy.rejected', reason: 'unavailable' })
       return {

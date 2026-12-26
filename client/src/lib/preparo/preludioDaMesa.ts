@@ -76,7 +76,7 @@ function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: Li
   const verbete = pacote.verbetes.find((um) => um.id === verbeteId)
   if (verbete === undefined) return NADA
   const forma = verbete.formas.find((uma) => uma.id === formaId)
-  if (forma === undefined) return { nome: true, texto: false, imagem: false }
+  if (forma === undefined) return { nome: true, titulo: verbete.titulo, texto: false, imagem: false }
   if (secaoId !== LUGAR_INTEIRO) {
     const secao = forma.secoes.find((uma) => uma.id === secaoId)
     // O texto sai do pacote dela, e não da cópia do pino: a cópia é do mestre e traz o nome de quem ela não conhece.

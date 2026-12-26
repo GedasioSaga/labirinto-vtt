@@ -188,7 +188,11 @@ export function mochilaComItemDoAcervo(mochila: readonly CarriedItem[], item: It
   // As munições da arma vão junto (`dadosDoItemLidos`): a pilha que soma fica com a lista de agora do Acervo, como os outros dados.
   const lidos = dadosDoItemLidos(dados)
   const pedida = Number.isSafeInteger(quantidade) ? Math.min(Math.max(quantidade, 1), ITEM_QUANTIDADE_MAX) : 1
-  const existente = lidos.empilhavel === true && lidos.itemId !== undefined ? mochila.find((carried) => carried.itemId === lidos.itemId) : undefined
+  // O "Item desconhecido" que empilha só soma em outro igual a ele: a pilha conhecida crescendo contaria o que ele é.
+  const guardado = lidos.doVerbete?.guardado
+  const { empilhavel, itemId } = guardado ?? lidos
+  const mesmaPilha = (vaga: CarriedItem) => (guardado === undefined ? vaga.itemId === itemId : vaga.doVerbete?.verbeteId === lidos.doVerbete?.verbeteId && vaga.doVerbete?.guardado?.itemId === itemId)
+  const existente = empilhavel === true && itemId !== undefined ? mochila.find(mesmaPilha) : undefined
   if (existente !== undefined) {
     const antes = quantidadeDe(existente)
     const soma = Math.min(antes + pedida, ITEM_QUANTIDADE_MAX)
@@ -199,7 +203,7 @@ export function mochilaComItemDoAcervo(mochila: readonly CarriedItem[], item: It
     const atualizado: CarriedItem = { id: existente.id, nome, ...lidos, ...(soma > 1 ? { quantidade: soma } : {}), ...acesa, ...posse }
     return { mochila: mochila.map((carried) => (carried === existente ? atualizado : carried)), vagaId: existente.id, entraram: soma - antes }
   }
-  const quantos = lidos.empilhavel === true ? pedida : 1
+  const quantos = empilhavel === true ? pedida : 1
   const novo: CarriedItem = { id: freshId, nome, ...lidos, ...(quantos > 1 ? { quantidade: quantos } : {}) }
   return { mochila: [...mochila, novo], vagaId: freshId, entraram: quantos }
 }

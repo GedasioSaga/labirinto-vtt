@@ -13,6 +13,7 @@ import { tokenRadiusOf } from '../lib/doorReach'
 import type { AlcancePeloObjeto } from '../lib/tipoDoAlcancePeloObjeto'
 import { avisosDosDocumentos, darDocumentos } from '../documentos/naFicha'
 import { ehRefDeMidia } from '../lib/midia'
+import type { ItemParaElas } from '../regras/itemDoAcervoParaElas'
 import type { DesfechoDoObjetoNoFio, ItemDoDesfecho } from './protocoloDoObjeto'
 import type { DocumentoDaBiblioteca } from './puzzleNoHost'
 
@@ -102,10 +103,15 @@ interface Abertura {
   novoId: () => string
   /** Os documentos do conteúdo saem da biblioteca de agora (o título e o papel que vão à lista). */
   documentoDaBiblioteca: DocumentoDaBiblioteca
+  /** O item como as jogadoras podem lê-lo; a linha do mestre segue com o nome de verdade. */
+  itemParaElas: ItemParaElas
 }
 
+/** O item no cartão da abertura. A miniatura é só a referência de mídia, que vai à mochila de quem abriu junto do item. */
+const itemDoDesfecho = ({ nome, imagem }: Pick<CarriedItem, 'nome' | 'imagem'>, quantidade: number): ItemDoDesfecho => (ehRefDeMidia(imagem) ? { nome, quantidade, imagem } : { nome, quantidade })
+
 /** A conta inteira da vitória: o que a tela do jogador recebe e o que o mapa do mestre grava. */
-export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJogador, em, semJumpscare, novoId, documentoDaBiblioteca }: Abertura): {
+export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJogador, em, semJumpscare, novoId, documentoDaBiblioteca, itemParaElas }: Abertura): {
   desfecho: DesfechoDoObjetoNoFio
   aplicado: Omit<AppliedObjetoAberto, 'sceneId'>
 } {
@@ -115,12 +121,15 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
   let mochilaDoToken: CarriedItem[] | undefined
   // O cartão da jogadora e a linha do mestre só contam o que entrou de fato (24/12/2026).
   const entraram: ConteudoDoObjeto['itens'] = []
+  const paraEla: ItemDoDesfecho[] = []
   for (const { item, quantidade } of conteudo.itens) {
-    const achado = mochilaComAchado((ficha === null ? (mochilaDoToken ?? token.mochila) : ficha.mochila) ?? [], itemParaAMochila(item), quantidade, novoId)
+    const dela = itemParaElas(itemParaAMochila(item))
+    const achado = mochilaComAchado((ficha === null ? (mochilaDoToken ?? token.mochila) : ficha.mochila) ?? [], dela, quantidade, novoId)
     const faltam = quantidade - achado.entraram
     if (faltam > 0) avisos.push(`${item.nome}: ${faltam} não ${faltam === 1 ? 'coube' : 'couberam'} na mochila de ${token.name}.`)
     if (achado.entraram === 0) continue
     entraram.push({ item, quantidade: achado.entraram })
+    paraEla.push(itemDoDesfecho(dela, achado.entraram))
     if (ficha === null) mochilaDoToken = achado.mochila
     else ficha = fichaComMochila(ficha, achado.mochila, moedasDe(ficha))
   }
@@ -156,8 +165,7 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
     }
   }
   const levou = oQueLevou({ itens: entraram, moedas }, documentos)
-  // A miniatura de cada item: só a referência de mídia, que vai à mochila de quem abriu junto do item.
-  const itensLevados: ItemDoDesfecho[] = entraram.map(({ item, quantidade }) => (ehRefDeMidia(item.imagem) ? { nome: item.nome, quantidade, imagem: item.imagem } : { nome: item.nome, quantidade }))
+  const itensLevados = entraram.map(({ item, quantidade }) => itemDoDesfecho(item, quantidade))
   const verbo = ehMobiliaQueAbre(jogo) ? 'abriu' : 'quebrou'
   const artigo = jogo === 'caixa' ? 'a' : 'o'
   const registro: RegistroDoObjetoAberto = {
@@ -173,7 +181,7 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
   const desfecho: DesfechoDoObjetoNoFio = {
     armadilha: armadilha?.tipo ?? null,
     jumpscare: !semJumpscare,
-    itens: itensLevados,
+    itens: paraEla,
     moedas,
     // Só com documento: o desfecho de sempre não muda de forma (`documentos` ausente = nenhum).
     ...(documentos.length > 0 ? { documentos } : {}),

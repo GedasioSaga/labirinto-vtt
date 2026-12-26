@@ -1,5 +1,5 @@
 import { itemParaAMochila } from '../../lib/conteudoDoObjeto'
-import { ITEM_QUANTIDADE_MAX, mochilaComAchado, quantidadeDe, type ItemParaDar } from '../../lib/items'
+import { mochilaComAchado } from '../../lib/items'
 import type { CarriedItem, Prop } from '../../types/map'
 import type { ColheitaDoObjeto, ItemDaColheita } from '../../types/mapa/objetos'
 import { itemEscondido } from '../itemEscondido'
@@ -37,18 +37,6 @@ export interface ColheitaPronta {
 
 export type RecusaDaColheita = 'indisponivel' | 'acabou'
 
-/** O escondido que empilha entra numa vaga só, com a quantidade, e só soma em outro escondido igual: a pilha conhecida crescendo contaria o que ele é. */
-function comEscondido(mochila: readonly CarriedItem[], item: ItemParaDar, quantidade: number, novoId: () => string): { mochila: CarriedItem[]; entraram: number } {
-  const oculto = itemEscondido(item)
-  const guardado = oculto.doVerbete?.guardado
-  if (guardado?.empilhavel !== true || guardado.itemId === undefined) return mochilaComAchado(mochila, oculto, quantidade, novoId)
-  const igual = mochila.find((vaga) => vaga.doVerbete?.verbeteId === oculto.doVerbete?.verbeteId && vaga.doVerbete?.guardado?.itemId === guardado.itemId)
-  const antes = igual === undefined ? 0 : quantidadeDe(igual)
-  const soma = Math.min(antes + quantidade, ITEM_QUANTIDADE_MAX)
-  if (igual !== undefined) return { mochila: mochila.map((vaga) => (vaga === igual ? { ...vaga, quantidade: soma } : vaga)), entraram: soma - antes }
-  return { mochila: [...mochila, { ...oculto, id: novoId(), ...(soma > 1 ? { quantidade: soma } : {}) }], entraram: soma }
-}
-
 function linhasDoPedido(colheita: ColheitaDoObjeto, resto: ItemDaColheita[], jaSorteou: boolean, { linha, sorteio }: Pedido): ItemDaColheita[] {
   if (colheita.sai === 'sorteado' && !jaSorteou) return resto.slice(Math.floor(sorteio() * resto.length)).slice(0, 1)
   return linha === undefined ? resto : resto.filter(({ id }) => id === linha)
@@ -67,7 +55,7 @@ export function colher(pedido: Pedido): ColheitaPronta | RecusaDaColheita {
   let sobrou = false
   for (const linha of linhas) {
     const item = itemParaAMochila(linha.item)
-    const achado = linha.desconhecido === true ? comEscondido(mochila, item, linha.quantidade, novoId) : mochilaComAchado(mochila, item, linha.quantidade, novoId)
+    const achado = mochilaComAchado(mochila, linha.desconhecido === true ? itemEscondido(item) : item, linha.quantidade, novoId)
     mochila = achado.mochila
     sobrou ||= achado.entraram < linha.quantidade
     if (achado.entraram > 0) levou.push(itemNaVista({ ...linha, quantidade: achado.entraram }))

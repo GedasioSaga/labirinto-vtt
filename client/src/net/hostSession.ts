@@ -134,7 +134,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     pendingBarDisputes, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt, lastPisoChangeAt, lastVehicleActionAt,
     lastTokenPhotoAt, lastTokenJeitoAt, lastViewSwitchAt, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastTokenActionAt, pendingTokenActions,
     openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNoHost, pescaNoHost,
-    tiroNoHost, jogoDeMesaNoHost, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo,
+    tiroNoHost, jogoDeMesaNoHost, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, itemParaElas,
     documentoDaBiblioteca, ultimaLeituraEm, awayNotes, lastPartySent, pendingReturns, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, claimedSeats, lastSeatOptionsSent, caravanAt, saidasDeMesaAEnviar, avisosDepoisDaTela,
   } = criarEstadoNaSessao({
@@ -527,7 +527,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   } = criarTrocasNaSessao({
     options, randomId, players, byClient, ownership, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt,
     loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
-    esperaDaJanela, darDevagar, backgroundSceneName, fichasDoPersonagem, autoriaDosItens,
+    esperaDaJanela, darDevagar, backgroundSceneName, fichasDoPersonagem, autoriaDosItens, itemParaElas,
   })
 
   // FICHA: piso, veículo, editar, aura, acender e usar item (sessao/fichaNaSessao.ts).
@@ -650,7 +650,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // O QUE SE COLHE AQUI (sessao/colheitaNaSessao.ts): o objeto só dá o que o mestre pôs na lista.
   const handleColheita = criarColheitaNaSessao({
     players, byClient, ownership, pinAudiences, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply,
-    diaDoMapa: () => options.getDiaDoMapa?.(), randomId,
+    diaDoMapa: () => options.getDiaDoMapa?.(), randomId, itemParaElas,
   })
 
   // OBJETO, PUZZLE E DOCUMENTO (sessao/puzzlesNaSessao.ts).
@@ -676,6 +676,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     vistasDoPuzzleEnviadas,
     semFolegoNasPortas,
     pecaDoAcervo,
+    itemParaElas,
     papeisDaSessao,
     documentoDaBiblioteca,
     ultimaLeituraEm,
@@ -748,7 +749,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // RESPOSTAS DO MESTRE NA SESSÃO (sessao/respostasDoMestreNaSessao.ts).
   const { metodosDasRespostas } = criarRespostasDoMestreNaSessao({
-    lastSeatOptionsSent, byClient, statusOf, seatOptionsIfChanged, findSeatClaim, pendingSeatClaims, players, seatOptionsFor,
+    itemParaElas, lastSeatOptionsSent, byClient, statusOf, seatOptionsIfChanged, findSeatClaim, pendingSeatClaims, players, seatOptionsFor,
     seatClaimReply, lerApi: () => api, lastSeatClaimDeniedAt, now, findPendingItem, pendingItems, ownership, reply, takeResult,
     pedidosAoNpc, conferirTrocaComNpc, respostaDaTroca, backgroundSceneId, autoriaDosItens, npcNaCena, alvosDaEntrega,
     mudancaDaEntrega, avisosDaEntrega, findPendingPurchase, pendingPurchases, randomId, sceneFor, pendingTrades, hiddenFromPlayer,
