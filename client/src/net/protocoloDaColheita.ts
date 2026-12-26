@@ -19,7 +19,7 @@ export type ColheitaPlayerMessage =
   | { type: 'colheita.colher'; propId: string; linha?: string }
 
 /** Por que não. O "acabou" não é recusa: é a vista vazia, com a `volta`. */
-const RECUSAS_DA_COLHEITA = ['indisponivel', 'longe', 'parado', 'batalha'] as const
+const RECUSAS_DA_COLHEITA = ['indisponivel', 'longe', 'parado', 'batalha', 'pausa'] as const
 export type RecusaNaColheita = (typeof RECUSAS_DA_COLHEITA)[number]
 
 export type ColheitaHostMessage =

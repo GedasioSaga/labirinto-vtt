@@ -27,6 +27,7 @@ export function fraseDaVolta({ volta, para }: Pick<VistaDaColheita, 'volta' | 'p
 const RECUSAS = {
   longe: 'Chegue mais perto, sem parede no meio, para colher.',
   parado: 'O mestre parou o jogo: espere para colher.',
+  pausa: 'O jogo está em pausa: espere para colher.',
   batalha: 'Na batalha não dá para colher.',
   indisponivel: 'Não há mais o que colher aqui.',
 } as const

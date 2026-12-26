@@ -3,7 +3,9 @@ import { applyItemChange } from '../lib/items'
 import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import type { ColheitaDoObjeto, MapData, Prop, Token, Wall } from '../types/map'
+import { textoDaRecusa } from '../regras/colheita/textos'
 import { createHostSession } from './hostSession'
+import { parseColheitaHostMessage } from './protocoloDaColheita'
 
 /**
  * O QUE SE COLHE AQUI, NO FIO (ideia 5 do dono, 25/12/2026): a isca é o item que o mestre marcou como desconhecido. O nome,
@@ -44,6 +46,7 @@ function sala(mudanca: Partial<MapData> = {}) {
     mesa,
     fio,
     difunde,
+    pausar: (sim: boolean) => void s.setScenePaused('s', sim, mundo()),
     map: () => map,
     mochila: (id: string) => (map.tokens.find((t) => t.id === id)?.mochila ?? []).map(({ nome, quantidade }) => [nome, quantidade ?? 1]),
     reabrir: () => (map = deserializeMap(serializeMap(map))),
@@ -100,5 +103,19 @@ describe('o que se colhe, no fio', () => {
     expect(motivo({}, true)).toMatchObject({ motivo: 'batalha' })
     expect(motivo({ props: [{ ...HORTA, colheita: { ...COLHEITA, itens: [] } }] })).toMatchObject({ motivo: 'indisponivel' })
     expect(motivo({ props: [{ ...HORTA, colheita: { ...COLHEITA, desligada: true } }] })).toMatchObject({ motivo: 'indisponivel' })
+  })
+
+  it('com a cena em pausa ela lê que é a pausa, e não que acabou; despausou, colhe', () => {
+    const { pausar, pede, mochila } = sala()
+    pausar(true)
+    for (const type of ['colheita.abrir', 'colheita.colher']) {
+      // Pelo leitor da página: motivo que ela não conhece some calado.
+      const lida = parseColheitaHostMessage(pede('ana', { type }).minha)
+      expect(lida?.type === 'colheita.recusado' ? textoDaRecusa(lida.motivo) : lida).toBe('O jogo está em pausa: espere para colher.')
+    }
+    expect(mochila('ana')).toEqual([])
+    pausar(false)
+    pede('ana', { type: 'colheita.colher', linha: 'linha-1' })
+    expect(mochila('ana')).toEqual([['Erva-cidreira', 3]])
   })
 })

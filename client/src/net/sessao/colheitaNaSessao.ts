@@ -38,7 +38,8 @@ export function criarColheitaNaSessao(ctx: ContextoDaColheita): (clientId: strin
   /** A ficha DELA que alcança o objeto agora. Senão, por que não. */
   function noObjeto(playerId: string, propId: string, world: HostWorld): NoObjeto | RecusaNaColheita {
     const scene = sceneFor(playerId, world)
-    if (scene === null || inPausedScene(scene)) return 'indisponivel'
+    if (scene === null) return 'indisponivel'
+    if (inPausedScene(scene)) return 'pausa'
     const { map } = scene
     const prop = map.props.find((p) => p.id === propId)
     if (prop === undefined) return 'indisponivel'
