@@ -37,9 +37,9 @@ A comparação é do programa **antes** desta mudança. A última coluna diz o q
 
 ## A regra da mureta
 
-As paredes do cômodo ou da torre em que a peça está, até 3 casas da boca, deixam o tiro reto sair. As de depois seguram, e as
-de uma casa grande também. A porta secreta e a parede comum dão a mesma tela: a conta da jogadora é sobre o mapa que ela
-conhece. A regra mora em `client/src/regras/muretaDoCanhao.ts`.
+As paredes do cômodo ou da torre em que a peça está, a até 3 casas da beira dela, deixam o tiro reto sair em qualquer
+rumo. As de depois seguram, e as de uma casa grande também. A porta secreta e a parede comum dão a mesma tela: a conta da
+jogadora é sobre o mapa que ela conhece. A regra mora em `client/src/regras/muretaDoCanhao.ts`.
 
 ## O que o protótipo tem e o programa segue sem ter
 
@@ -48,8 +48,13 @@ conhece. A regra mora em `client/src/regras/muretaDoCanhao.ts`.
 
 ## O que entrou depois da primeira comparação
 
-- **O tiro no escuro.** Quando a bala dela cai fora da luz, um brilho fraco acende atrás da fumaça no ponto em que ela mirou. É
-  sempre o mesmo, com ou sem alvo, parede ou porta secreta, e não ilumina o chão. Segue a força do "Clarão".
+- **O tiro no escuro.** Quando a bala dela cai fora da luz, a bola de fogo, o anel, a brasa e a fumaça iluminada por baixo sobem no
+  ponto em que ela mirou, do tamanho e com a duração da queda à vista. É sempre igual, com ou sem alvo, parede ou porta
+  secreta, e não mostra chão, pedra nem marca. O fogo segue a força do "Clarão", e a fumaça, a da "Fumaça".
+- **O tamanho do fogo.** A vista aberta encolhia as casas, e o tiro encolhia junto. O fogo, a fumaça e o clarão ficam do
+  tamanho que tinham no protótipo (34 px por casa), até um terço maiores que a casa.
+- **A vista.** Conta o alcance, a peça e a ficha dela, no que o Painel, a barra e o menu da vez deixam livre.
+- **A carta do mestre** diz a que distância a parede segurou a bala e tem o botão "Passar por cima das paredes".
 - **A ficha atingida.** Quando o mestre aplica o tiro, a ficha que ela viu ser pega é empurrada e clareia, sem número.
 - **O som, medido.** Muralha a 10 casas: de -28,5 para -17,3 LUFS, pico de -1,1 dBFS, sem corte e sem clique. O estouro sai em
   0,00 s, a queda em 0,40 s e as pedras vão até cerca de 1,2 s. Medir não é ouvir: quem decide é quem joga.

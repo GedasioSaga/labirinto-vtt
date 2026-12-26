@@ -53,7 +53,7 @@ export function CartaDoTiro({ carta, onAplicar, onNaoVale, onDesfazer, onFechar,
       {carta.naParede !== undefined && (
         <div className="lb-canhao-carta__parede">
           <p className="lb-canhao-carta__nada">{R.parouNaParede(carta.naParede.casas)}</p>
-          <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" aria-describedby={dica} onClick={() => onParede(!passaPorCima)}>
+          <button type="button" className="lb-btn lb-btn--compact" aria-describedby={dica} onClick={() => onParede(!passaPorCima)}>
             {passaPorCima ? R.VOLTAR_A_PARAR : R.PASSAR_POR_CIMA}
           </button>
           <p className="lb-canhao-carta__nota" id={dica} role="status">

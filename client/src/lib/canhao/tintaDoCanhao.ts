@@ -21,6 +21,14 @@ export interface Camera {
 }
 
 export const naTela = (cam: Camera, p: Ponto): Ponto => ({ x: cam.x + p.x * cam.escala, y: cam.y + p.y * cam.escala })
+/** O tamanho de uma casa na tela em que o protótipo foi aprovado, em px, e até quanto o efeito cresce para chegar nele. */
+const CASA_DO_PROTOTIPO_PX = 34
+const CRESCE_ATE = 1.35
+/**
+ * Os px por casa do fogo, da fumaça e do clarão. A vista aberta para caber o alcance encolhe as casas, e o tiro encolhia junto:
+ * aqui ele fica do tamanho que tinha no protótipo, até um terço maior que a casa. O círculo da área continua na medida do mapa.
+ */
+export const escalaDoEfeito = (z: number): number => Math.max(z, Math.min(CASA_DO_PROTOTIPO_PX, z * CRESCE_ATE))
 export const limitar = (v: number, de: number, ate: number): number => Math.min(ate, Math.max(de, v))
 
 type Pincel = CanvasRenderingContext2D
@@ -58,7 +66,7 @@ export function sementeDe(texto: string): number {
   return h >>> 0
 }
 
-export type Nuvem = 'fumaca' | 'escura' | 'noite' | 'poeira' | 'fogo' | 'brasa'
+export type Nuvem = 'fumaca' | 'escura' | 'rolo' | 'poeira' | 'fogo' | 'brasa' | 'acesa'
 
 interface TintaDaNuvem {
   readonly cor: readonly [number, number, number]
@@ -69,11 +77,13 @@ interface TintaDaNuvem {
 const TINTA_DA_NUVEM: Readonly<Record<Nuvem, TintaDaNuvem>> = {
   fumaca: { cor: [206, 200, 190], semente: 3, mole: 0.34 },
   escura: { cor: [54, 48, 50], semente: 5, mole: 0.55 },
-  /** A fumaça vista contra a luz: só o contorno, no baque que caiu no escuro. */
-  noite: { cor: [15, 12, 14], semente: 13, mole: 0.6 },
+  /** A fumaça da queda no escuro: cinza quente, para aparecer em cima do preto. */
+  rolo: { cor: [104, 90, 84], semente: 13, mole: 0.4 },
   poeira: { cor: [186, 170, 140], semente: 7, mole: 0.52 },
   fogo: { cor: [255, 168, 70], semente: 9, mole: 0.5 },
   brasa: { cor: [240, 96, 40], semente: 11, mole: 0.5 },
+  /** O fogo que ilumina a fumaça por baixo, na queda no escuro: somado ao cinza dela dá laranja, sem ir para o rosa. */
+  acesa: { cor: [186, 78, 14], semente: 17, mole: 0.5 },
 }
 const LADO_DA_NUVEM = 96
 const LADO_DA_MARCA = 160
@@ -147,7 +157,7 @@ function pintada(nome: Nuvem | 'marca'): HTMLCanvasElement | null {
 
 /** Pinta as nuvens antes do primeiro estouro: ele não engasga. Quem chama é o palco, ao nascer. */
 export function aquecerAsNuvens(): void {
-  for (const nome of ['fumaca', 'escura', 'poeira', 'fogo', 'brasa', 'marca'] as const) pintada(nome)
+  for (const nome of ['fumaca', 'escura', 'rolo', 'poeira', 'fogo', 'brasa', 'acesa', 'marca'] as const) pintada(nome)
 }
 
 /** Uma nuvem de raio `r`. Sem o carimbo (sem tela onde pintar), um degradê da mesma cor. */

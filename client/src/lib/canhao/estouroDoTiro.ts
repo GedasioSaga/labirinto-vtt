@@ -1,7 +1,7 @@
 /**
  * O ESTOURO DO CANHÃO (`docs/design/imersao/canhao/efeitos.js`): o fogo e a fumaça da boca, a bala com a sombra e o rastro,
- * a queda com brasa, poeira, pedras que quicam, a marca que fica no chão, o fogo do jato, o clarão e as ondas do baque
- * que caiu fora da vista.
+ * a queda com brasa, poeira, pedras que quicam, a marca que fica no chão, o fogo do jato e o clarão. A queda fora da vista é de
+ * `quedaNoEscuro.ts`, com os mesmos pedaços.
  *
  * Tudo é função do instante `t`: cada pedaço nasce sorteado pela semente do tiro e anda por uma conta fechada (velocidade
  * que o ar freia, altura que a gravidade puxa). Por isso o mesmo tiro é igual em toda tela, um quadro atrasado não muda
@@ -11,12 +11,12 @@ import { atrasoDaBala, type Ponto } from '../../regras/canhao'
 import type { ModeloDoCanhao } from '../../types/mapa/objetos'
 import type { TiroNaTela } from './desenhoDoTiro'
 import { alturaDoArco } from './miraDoCanhao'
-import { carimbar, carimbarMarca, limitar, naTela, sementeDe, sorteio, VOLTA, type Camera, type Nuvem } from './tintaDoCanhao'
+import { escalaDoEfeito, carimbar, carimbarMarca, limitar, naTela, sementeDe, sorteio, VOLTA, type Camera, type Nuvem } from './tintaDoCanhao'
 
 type Pincel = CanvasRenderingContext2D
 
-interface Pedaco {
-  readonly tipo: Nuvem | 'pedra'
+export interface Pedaco {
+  readonly tipo: Nuvem | 'pedra' | 'faisca'
   readonly cor?: string
   /** Fogo e brasa somam luz; fumaça e poeira cobrem. */
   readonly soma: boolean
@@ -35,36 +35,43 @@ interface Pedaco {
   readonly rola: number
   readonly r0: number
   readonly r1: number
+  /** A nuvem que brilha por dentro: a força dela ao nascer; apaga devagar em vez de sumir no fim. */
+  readonly brasido?: number
 }
 
 /** O tamanho do estouro da boca por especialidade (`efeitos.js:62`). */
 const FORCA_DA_BOCA: Readonly<Record<ModeloDoCanhao, number>> = { muralha: 1, morteiro: 0.9, orgao: 1.1, antiaereo: 0.45, jato: 0.5, gigante: 2.1 }
 /** As alturas valem 80% na tela: o mapa é visto de cima. */
 const ALTURA_NA_TELA = 0.8
+/** O tamanho do estouro da queda pela área do tiro (`efeitos.js:91`). */
+export const tamanhoDaQueda = (area: number): number => Math.max(0.8, area * 0.72)
+/** A faísca é um risco: a cauda é o caminho dela nestes s. */
+const CAUDA_DA_FAISCA_S = 0.045
 
 export interface Ajuste {
   /** Movimento reduzido: poucas nuvens paradas, sem clarão, sem pedras. */
   readonly calmo?: boolean
   /** Outro clarão acabou de acender: este não acende (a tela nunca pisca mais de duas vezes por segundo). */
   readonly semClarao?: boolean
+  /** A bala dela caiu fora da vista: o clarão da queda do gigante acende onde ELA mirou. */
+  readonly noEscuro?: Ponto
 }
 
 const listas = new Map<string, readonly Pedaco[]>()
 const LISTAS_GUARDADAS = 24
 
-type Nasce = Partial<Pedaco> & Pick<Pedaco, 'tipo' | 'x' | 'y' | 'vida' | 'r0' | 'r1'>
+export type Nasce = Partial<Pedaco> & Pick<Pedaco, 'tipo' | 'x' | 'y' | 'vida' | 'r0' | 'r1'>
+export type Solta = (o: Nasce) => void
+export type Jorro = (n: number, x: number, y: number, ang: number, abre: number, vel: number, o: Omit<Nasce, 'x' | 'y'>) => void
 
-/** Os pedaços do tiro inteiro, em casas e segundos: a boca na hora 0 e cada queda na hora dela. */
-function pedacosDe(tiro: TiroNaTela, grid: number, calmo: boolean): readonly Pedaco[] {
-  const chave = [tiro.id, tiro.modelo, tiro.voo, tiro.quedas.length, tiro.boca?.x ?? '', tiro.boca?.y ?? '', calmo].join()
-  const pronta = listas.get(chave)
-  if (pronta !== undefined) return pronta
-  const r = sorteio(sementeDe(tiro.id))
+/** Um saco de pedaços: `solta` põe um, `jorro` põe `n` numa abertura, com o tamanho, a vida e a pressa sorteados. */
+export function criarPedacos(semente: number): { readonly lista: Pedaco[]; readonly r: () => number; readonly solta: Solta; readonly jorro: Jorro } {
+  const r = sorteio(semente)
   const lista: Pedaco[] = []
-  const solta = (o: Nasce): void => {
+  const solta: Solta = (o) => {
     lista.push({ soma: false, nasce: 0, vx: 0, vy: 0, alt: 0, va: 0, pesa: 0, freio: 2.2, gira: r() * VOLTA, rola: (r() - 0.5) * 1.4, ...o })
   }
-  const jorro = (n: number, x: number, y: number, ang: number, abre: number, vel: number, o: Omit<Nasce, 'x' | 'y'>): void => {
+  const jorro: Jorro = (n, x, y, ang, abre, vel, o) => {
     for (let i = 0; i < n; i++) {
       const a = ang + (r() - 0.5) * abre
       const v = vel * (0.35 + r() * 0.8)
@@ -72,6 +79,15 @@ function pedacosDe(tiro: TiroNaTela, grid: number, calmo: boolean): readonly Ped
       solta({ ...o, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: o.vida * varia(), r0: o.r0 * varia(), r1: o.r1 * varia() })
     }
   }
+  return { lista, r, solta, jorro }
+}
+
+/** Os pedaços do tiro inteiro, em casas e segundos: a boca na hora 0 e cada queda na hora dela. */
+function pedacosDe(tiro: TiroNaTela, grid: number, calmo: boolean): readonly Pedaco[] {
+  const chave = [tiro.id, tiro.modelo, tiro.voo, tiro.quedas.length, tiro.boca?.x ?? '', tiro.boca?.y ?? '', calmo].join()
+  const pronta = listas.get(chave)
+  if (pronta !== undefined) return pronta
+  const { lista, r, solta, jorro } = criarPedacos(sementeDe(tiro.id))
   const pedras = (n: number, x: number, y: number, vel: number, nasce: number): void => {
     for (let i = 0; i < n; i++) {
       const a = r() * VOLTA
@@ -89,8 +105,6 @@ function pedacosDe(tiro: TiroNaTela, grid: number, calmo: boolean): readonly Ped
   return lista
 }
 
-type Solta = (o: Nasce) => void
-type Jorro = (n: number, x: number, y: number, ang: number, abre: number, vel: number, o: Omit<Nasce, 'x' | 'y'>) => void
 type Pedras = (n: number, x: number, y: number, vel: number, nasce: number) => void
 
 /** Para onde o cano aponta, visto da boca do desenho. `null` = esta tela não vê o canhão. */
@@ -130,7 +144,7 @@ function daQueda(tiro: TiroNaTela, q: Ponto, nasce: number, calmo: boolean, solt
     return
   }
   const ar = tiro.modelo === 'antiaereo'
-  const k = ar ? 0.5 : Math.max(0.8, tiro.area * 0.72)
+  const k = ar ? 0.5 : tamanhoDaQueda(tiro.area)
   if (calmo) {
     jorro(8, x, y, 0, VOLTA, k, { tipo: 'poeira', nasce, vida: 1, r0: 0.4 * k, r1: k })
     return
@@ -140,12 +154,17 @@ function daQueda(tiro: TiroNaTela, q: Ponto, nasce: number, calmo: boolean, solt
     jorro(5, x, y, 0, VOLTA, 1.3, { tipo: 'escura', nasce, alt: 0.6, vida: 1.1, r0: 0.3, r1: 0.62 })
     return
   }
-  solta({ tipo: 'fogo', soma: true, x, y, nasce, vida: 0.24, r0: 1.1 * k, r1: 1.9 * k })
-  solta({ tipo: 'fogo', soma: true, x, y, nasce, vida: 0.14, r0: 0.7 * k, r1: 1.1 * k })
-  jorro(Math.round(10 * k), x, y, 0, VOLTA, 6 * k, { tipo: 'brasa', soma: true, nasce, vida: 0.42, r0: 0.62 * k, r1: 0.2 })
+  bolaDeFogo(x, y, nasce, k, solta, jorro)
   jorro(Math.round(12 + 9 * k), x, y, 0, VOLTA, 4.4 * k, { tipo: 'poeira', nasce, vida: 1 + 0.4 * k, r0: 0.45 * k, r1: 1.25 * k, freio: 3 })
   jorro(Math.round(4 + 3 * k), x, y, 0, VOLTA, 1.2 * k, { tipo: 'escura', nasce, vida: 1.2 + 0.4 * k, r0: 0.4 * k, r1: 0.95 * k, va: 1.2 })
   pedras(Math.round(7 * k) + 3, x, y, 3.2 * Math.sqrt(k), nasce)
+}
+
+/** A bola de fogo da queda e a brasa que ela espalha: a mesma à vista e no escuro. */
+export function bolaDeFogo(x: number, y: number, nasce: number, k: number, solta: Solta, jorro: Jorro): void {
+  solta({ tipo: 'fogo', soma: true, x, y, nasce, vida: 0.24, r0: 1.1 * k, r1: 1.9 * k })
+  solta({ tipo: 'fogo', soma: true, x, y, nasce, vida: 0.14, r0: 0.7 * k, r1: 1.1 * k })
+  jorro(Math.round(10 * k), x, y, 0, VOLTA, 6 * k, { tipo: 'brasa', soma: true, nasce, vida: 0.42, r0: 0.62 * k, r1: 0.2 })
 }
 
 /** A altura de um pedaço `t` s depois de nascer: sobe, cai, quica uma vez a 30% e para. */
@@ -158,14 +177,14 @@ function alturaEm(p: Pedaco, t: number): number {
   return Math.max(0, v * s - (p.pesa * s * s) / 2)
 }
 
-const efeito = (tiro: TiroNaTela, qual: 'fumaca' | 'clarao'): number => tiro.efeitos?.[qual] ?? 1
+export const efeito = (tiro: TiroNaTela, qual: 'fumaca' | 'clarao'): number => tiro.efeitos?.[qual] ?? 1
 
-/** Os pedaços vivos no instante `t`: primeiro o que cobre, depois o que soma luz. */
 export function desenharPedacos(c: Pincel, cam: Camera, tiro: TiroNaTela, grid: number, t: number, ajuste: Ajuste = {}): void {
-  const z = grid * cam.escala
-  const lista = pedacosDe(tiro, grid, ajuste.calmo === true)
-  const fumaca = efeito(tiro, 'fumaca')
-  const fogo = efeito(tiro, 'clarao')
+  desenharLista(c, cam, pedacosDe(tiro, grid, ajuste.calmo === true), grid * cam.escala, t, efeito(tiro, 'fumaca'), efeito(tiro, 'clarao'))
+}
+
+/** Os pedaços vivos no instante `t`: primeiro o que cobre, depois o que soma luz. `z` = px por casa. */
+export function desenharLista(c: Pincel, cam: Camera, lista: readonly Pedaco[], z: number, t: number, fumaca: number, fogo: number): void {
   c.save()
   for (const soma of [false, true]) {
     const forca = soma ? fogo : fumaca
@@ -190,8 +209,22 @@ export function desenharPedacos(c: Pincel, cam: Camera, tiro: TiroNaTela, grid: 
         continue
       }
       if (forca <= 0) continue
-      const r = (p.r0 + (p.r1 - p.r0) * (1 - (1 - u) * (1 - u))) * z
-      carimbar(c, p.tipo, x, y, r, p.gira + p.rola * s, (soma ? 1 - u * u : Math.min(1, u * 8 + 0.35) * (1 - u)) * forca)
+      if (p.tipo === 'faisca') {
+        const v = Math.exp(-p.freio * s) * CAUDA_DA_FAISCA_S * z
+        c.globalAlpha = Math.min(1, (1 - u) * 1.6) * Math.min(1, forca)
+        c.strokeStyle = p.cor ?? '#ffb45e'
+        c.lineWidth = Math.max(1, p.r0 * z * (1 - u * 0.6))
+        c.lineCap = 'round'
+        c.beginPath()
+        c.moveTo(x, y)
+        c.lineTo(x - p.vx * v, y - p.vy * v + (p.va - p.pesa * s) * CAUDA_DA_FAISCA_S * z * ALTURA_NA_TELA)
+        c.stroke()
+        c.globalAlpha = 1
+        continue
+      }
+      const r = (p.r0 + (p.r1 - p.r0) * (1 - (1 - u) * (1 - u))) * escalaDoEfeito(z)
+      const alfa = p.brasido !== undefined ? p.brasido * (1 - u) ** 1.6 : soma ? 1 - u * u : Math.min(1, u * 8 + 0.35) * (1 - u)
+      carimbar(c, p.tipo, x, y, r, p.gira + p.rola * s, alfa * forca)
     }
   }
   c.restore()
@@ -328,15 +361,23 @@ export function desenharNoChao(c: Pincel, cam: Camera, tiro: TiroNaTela, q: Pont
     carimbarMarca(c, x, y, Math.max(tiro.area, 0.5) * z * 1.25, giro, 0.85 * Math.min(1, s / 0.05) * some)
     return
   }
-  const calmo = ajuste.calmo === true
-  const cresce = limitar(s / 0.25, 0, 1)
   c.save()
   c.globalAlpha = 0.5 * some
   c.fillStyle = 'rgba(24, 14, 10, 0.6)'
   c.beginPath()
   c.ellipse(x, y, z * 0.5, z * 0.44, 0, 0, VOLTA)
   c.fill()
-  c.globalAlpha = 1
+  c.restore()
+  desenharFogo(c, cam, q, s, dura, grid, ajuste.calmo === true, 1)
+}
+
+/** O fogo que o jato deixa onde bate: três chamas que dançam. */
+export function desenharFogo(c: Pincel, cam: Camera, q: Ponto, s: number, dura: number, grid: number, calmo: boolean, forca: number): void {
+  const z = grid * cam.escala
+  const { x, y } = naTela(cam, q)
+  const some = limitar((dura - s) / 0.8, 0, 1) * forca
+  const cresce = limitar(s / 0.25, 0, 1)
+  c.save()
   c.globalCompositeOperation = 'lighter'
   for (let j = 0; j < 3; j++) {
     const fase = (q.x / grid) * 5.3 + (q.y / grid) * 3.1 + j * 2.1
@@ -350,7 +391,7 @@ export function desenharNoChao(c: Pincel, cam: Camera, tiro: TiroNaTela, q: Pont
 /** O anel da queda: abre do meio até passar da área, uma vez. */
 export function desenharAnelDaQueda(c: Pincel, cam: Camera, tiro: TiroNaTela, q: Ponto, s: number, grid: number, ajuste: Ajuste = {}): void {
   if (tiro.modelo === 'orgao' || tiro.modelo === 'antiaereo' || tiro.modelo === 'jato' || ajuste.calmo === true) return
-  const u = s / (0.24 + 0.1 * Math.max(0.8, tiro.area * 0.72))
+  const u = s / (0.24 + 0.1 * tamanhoDaQueda(tiro.area))
   if (u >= 1) return
   const p = naTela(cam, q)
   c.save()
@@ -380,7 +421,7 @@ export function desenharClarao(c: Pincel, cam: Camera, tiro: TiroNaTela, t: numb
     if (f < 0.02) return
     banho = Math.max(banho, f)
     const p = naTela(cam, onde)
-    const r = z * 5.5 * (0.5 + f * 0.5)
+    const r = escalaDoEfeito(z) * 5.5 * (0.5 + f * 0.5)
     const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r)
     g.addColorStop(0, `rgba(255, 226, 160, ${0.6 * f})`)
     g.addColorStop(0.4, `rgba(255, 190, 110, ${0.2 * f})`)
@@ -392,78 +433,12 @@ export function desenharClarao(c: Pincel, cam: Camera, tiro: TiroNaTela, t: numb
   c.globalCompositeOperation = 'lighter'
   const boca = tiro.boca ?? tiro.origem
   if (boca !== undefined) acende(boca, brilho((FORCA_DO_CLARAO[tiro.modelo] ?? 0) * forca, t))
-  if (tiro.modelo === 'gigante') for (const q of tiro.quedas) acende(q, brilho(0.9 * forca, t - tiro.voo))
+  const quedas = tiro.quedas.length === 0 && ajuste.noEscuro !== undefined ? [ajuste.noEscuro] : tiro.quedas
+  if (tiro.modelo === 'gigante') for (const q of quedas) acende(q, brilho(0.9 * forca, t - tiro.voo))
   c.restore()
   if (banho < 0.02) return
   c.save()
   c.fillStyle = `rgba(255, 238, 206, ${0.13 * banho})`
   c.fillRect(-40, -40, tela.largura + 80, tela.altura + 80)
-  c.restore()
-}
-
-/** O brilho do baque no escuro: quanto dura, em quanto acende (s) e a força no miolo. Fraco: é um reflexo na fumaça, não uma luz. */
-const BRILHO_NO_ESCURO = { s: 1.5, acende: 0.07, forca: 0.46, calmo: 0.2 } as const
-/** As nuvens contra a luz, em raios do brilho: sempre as mesmas, para o desenho não mudar de um tiro para o outro. */
-const FUMACA_NO_ESCURO = [
-  { x: -0.3, y: 0.14, r: 0.25, sobe: 0.14, gira: 0.4 },
-  { x: 0.24, y: 0.17, r: 0.23, sobe: 0.1, gira: 2.1 },
-  { x: -0.03, y: 0.02, r: 0.2, sobe: 0.34, gira: 3.9 },
-  { x: -0.05, y: 0.28, r: 0.2, sobe: 0.05, gira: 5.2 },
-  { x: 0.42, y: 0.04, r: 0.16, sobe: 0.22, gira: 1.2 },
-  { x: -0.48, y: -0.02, r: 0.13, sobe: 0.2, gira: 2.8 },
-] as const
-
-/**
- * O BAQUE NO ESCURO: a bala dela caiu fora da vista, e um clarão fraco e largo acende atrás da fumaça no lugar em que ELA
- * mirou. Sai só da especialidade, da área e da força, que a tela já tinha: com inimigo, parede ou porta secreta ali, ou sem
- * nada, o desenho é o mesmo. Fica por cima do preto e não acende chão, parede nem ficha.
- */
-export function desenharBrilhoNoEscuro(c: Pincel, cam: Camera, tiro: TiroNaTela, ponto: Ponto, s: number, grid: number, calmo: boolean): void {
-  const forca = efeito(tiro, 'clarao')
-  if (forca <= 0 || s < 0 || s >= BRILHO_NO_ESCURO.s) return
-  const u = s / BRILHO_NO_ESCURO.s
-  const luz = Math.min(1, s / BRILHO_NO_ESCURO.acende) * (calmo ? 1 - u : (1 - u) ** 1.7) * (calmo ? BRILHO_NO_ESCURO.calmo : BRILHO_NO_ESCURO.forca) * forca
-  const { x, y } = naTela(cam, ponto)
-  const raio = (3.2 + tiro.area * 1.8) * grid * cam.escala
-  c.save()
-  c.globalCompositeOperation = 'lighter'
-  const g = c.createRadialGradient(x, y, 0, x, y, raio)
-  g.addColorStop(0, `rgba(255, 200, 130, ${luz})`)
-  g.addColorStop(0.3, `rgba(244, 150, 80, ${luz * 0.62})`)
-  g.addColorStop(0.65, `rgba(210, 100, 50, ${luz * 0.2})`)
-  g.addColorStop(1, 'rgba(200, 90, 40, 0)')
-  c.fillStyle = g
-  c.fillRect(x - raio, y - raio, raio * 2, raio * 2)
-  c.globalCompositeOperation = 'source-over'
-  const fumaca = efeito(tiro, 'fumaca')
-  const anda = calmo ? 0 : 1 - (1 - u) ** 2
-  if (fumaca > 0) {
-    for (const n of FUMACA_NO_ESCURO) {
-      carimbar(c, 'noite', x + n.x * raio * (1 + anda * 0.25), y + (n.y - n.sobe * anda) * raio, n.r * raio * (0.8 + anda * 0.5), n.gira + anda * 0.4, Math.min(1, s / 0.1) * Math.min(1, (1 - u) * 2) * 0.85 * Math.min(1, fumaca))
-    }
-  }
-  c.restore()
-}
-
-/**
- * O baque que caiu fora da vista dela: ondas de som no lugar em que ELA mirou, sempre iguais. Nunca dizem onde a bala
- * parou de verdade, nem se havia alguém ou uma parede ali.
- */
-export function desenharOndas(c: Pincel, cam: Camera, ponto: Ponto, s: number, calmo: boolean): void {
-  const { x, y } = naTela(cam, ponto)
-  c.save()
-  c.lineWidth = 2
-  for (let i = 0; i < 3; i++) {
-    const u = (s - i * 0.13) / 0.8
-    if (u <= 0 || u >= 1) continue
-    c.strokeStyle = `rgba(236, 234, 228, ${0.6 * (1 - u)})`
-    c.beginPath()
-    const r = calmo ? 14 + i * 12 : 8 + u * 54
-    for (const a of [-0.5, Math.PI - 0.5]) {
-      c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r)
-      c.arc(x, y, r, a, a + 1)
-    }
-    c.stroke()
-  }
   c.restore()
 }

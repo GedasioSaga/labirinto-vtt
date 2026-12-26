@@ -1,5 +1,5 @@
 /**
- * O BAQUE NO ESCURO (26/12/2026): a bala dela cai fora da luz, e a tela acende um brilho fraco na fumaça onde ELA mirou. O
+ * O BAQUE NO ESCURO (26/12/2026): a bala dela cai fora da luz, e o estouro sobe onde ELA mirou. O
  * 1º caso é o segredo, de ponta a ponta: com uma ficha escondida, uma parede ou uma porta secreta no caminho, ou sem nada,
  * a mensagem do mestre e cada chamada do desenho são as mesmas. O 2º, a força do "Clarão" e o movimento reduzido.
  */
@@ -109,7 +109,7 @@ it('com ficha escondida, parede ou porta secreta no escuro, ou sem nada, a mensa
   }
 })
 
-it('o brilho segue a força do "Clarão" e some desligado; com movimento reduzido é mais fraco; e acaba em 1,5 s', () => {
+it('o brilho segue a força do "Clarão" e some desligado; com movimento reduzido é mais fraco; e acaba em 1,7 s, como a poeira da queda à vista', () => {
   const cheio = atirarNoEscuro()
   const forca = (t: ReturnType<typeof atirarNoEscuro>) => t.brilho(2)?.forca ?? 0
   expect(forca(atirarNoEscuro({ efeitos: { clarao: 0.5 } }))).toBeCloseTo(forca(cheio) / 2, 5)
@@ -117,5 +117,5 @@ it('o brilho segue a força do "Clarão" e some desligado; com movimento reduzid
   const calmo = atirarNoEscuro({ calmo: true })
   expect(forca(calmo)).toBeGreaterThan(0)
   expect(forca(calmo)).toBeLessThan(forca(cheio) * 0.6)
-  expect(cheio.brilho(31)).toBeNull()
+  expect(cheio.brilho(34)).toBeNull()
 })

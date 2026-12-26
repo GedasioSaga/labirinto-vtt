@@ -2,16 +2,17 @@
  * UM QUADRO DO PALCO DO CANHÃO: o que `PalcoDoCanhao.tsx` desenha a cada vez, com o que ele guarda de um quadro para o
  * outro (o tiro que já deu o coice, a queda que já tremeu, a peça que ainda volta ao lugar). Sem React.
  *
- * Segredo: tudo aqui sai do que a tela já tem. Sem `origem` não há coice nem peça; a queda que ela não vê vira um brilho e
- * ondas no lugar em que ELA mirou, e o tremor chega na hora em que a queda seria.
+ * Segredo: tudo aqui sai do que a tela já tem. Sem `origem` não há coice nem peça; a queda que ela não vê estoura no lugar em
+ * que ELA mirou (`lib/canhao/quedaNoEscuro.ts`), e o tremor chega na hora em que a queda seria.
  */
 import { desenharAlcance } from '../../lib/canhao/alcanceDoCanhao'
 import { desenharTiro, duracaoDoTiro, type Camera, type MiraNaTela, type TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
-import { desenharBrilhoNoEscuro, desenharClarao, desenharOndas } from '../../lib/canhao/estouroDoTiro'
+import { desenharClarao } from '../../lib/canhao/estouroDoTiro'
 import type { Caixa } from '../../lib/canhao/lugarDaPilula'
 import { desenharMira } from '../../lib/canhao/miraDoCanhao'
 import { acharPeca, criarMovimentoDasPecas, girarEmVolta, giroPara, meioDasBalas, rumoAte } from '../../lib/canhao/movimentoDasPecas'
 import { coiceNaTela, type Tremor } from '../../lib/canhao/pesoDoCanhao'
+import { desenharOndas, desenharQuedaNoEscuro } from '../../lib/canhao/quedaNoEscuro'
 import { espalhamento, type FichaNoChao, type Ponto } from '../../regras/canhao'
 import type { Prop } from '../../types/map'
 import * as R from './rotulosDoCanhao'
@@ -171,12 +172,12 @@ export function criarQuadroDoPalco(): QuadroDoPalco {
           saindo += 1
         }
         if (t < tiro.voo) continue
-        // A queda fora da luz dela não chega: o chão treme, a fumaça brilha e as ondas saem na hora em que ela seria.
+        // A queda fora da luz dela não chega: o chão treme e o estouro sai na hora em que ela seria.
         tremerNaQueda(vida, e)
-        if (vida.mirou === undefined) continue
-        desenharBrilhoNoEscuro(c, cam, tiro, vida.mirou, t - tiro.voo, grid, calmo)
-        if (t - tiro.voo < ONDAS_S) desenharOndas(c, cam, vida.mirou, t - tiro.voo, calmo)
       }
+      // O fogo da queda cobre a mira apagada; a mira que já voltou fica por cima da fumaça, à vista para o próximo tiro.
+      const miraApagada = mira?.recolhida !== undefined
+      if (!miraApagada) quedasNoEscuro(vivos, e)
       const movida = naMao === undefined ? (atirando[0] === undefined ? undefined : atirando[0].peca.id) : naMao.id
       const pose = movida === undefined ? { giro: 0, recuo: 0 } : pecasVivas.de(movida)
       if (mira !== null) {
@@ -184,14 +185,24 @@ export function criarQuadroDoPalco(): QuadroDoPalco {
         const boca = naMao === undefined ? mira.boca : girarEmVolta(mira.boca, naMao, pose.giro)
         desenharMira(c, cam, { ...mira, boca }, grid, agora / 1000, tela, medidas.caixas)
       }
+      if (miraApagada) quedasNoEscuro(vivos, e)
       // O clarão por último: por um instante ele lava tudo o que está na tela.
-      for (const { vida, t } of vivos) desenharClarao(c, cam, vida.tiro, t, grid, tela, { calmo, semClarao: vida.semClarao })
+      for (const { vida, t } of vivos) desenharClarao(c, cam, vida.tiro, t, grid, tela, { calmo, semClarao: vida.semClarao, noEscuro: vida.mirou })
       return {
         vistos, saindo, ultimaQueda,
         movimento: [(pose.giro * 180) / Math.PI, pose.recuo / grid, mira === null ? 0 : espalhamento(mira.canhao, mira.casas, mira.firmeza), Math.max(0, ...vivos.map(({ vida, t }) => (vida.coice !== null && t < vida.coice.s ? vida.coice.px * (1 - t / vida.coice.s) : 0)))].map((v) => v.toFixed(2)).join(' '),
       }
     },
     soltar: () => pecasVivas.soltar(),
+  }
+
+  function quedasNoEscuro(vivos: readonly { readonly vida: VidaDoTiro; readonly t: number }[], { c, cam, grid, calmo }: EntradaDoQuadro): void {
+    for (const { vida: { tiro, mirou }, t } of vivos) {
+      const s = t - tiro.voo
+      if (mirou === undefined || tiro.quedas.length > 0 || s < 0) continue
+      desenharQuedaNoEscuro(c, cam, tiro, mirou, s, grid, calmo)
+      if ((calmo || tiro.efeitos?.clarao === 0) && s < ONDAS_S) desenharOndas(c, cam, mirou, s, calmo)
+    }
   }
 
   function tremerNaQueda(vida: VidaDoTiro, e: EntradaDoQuadro): void {
