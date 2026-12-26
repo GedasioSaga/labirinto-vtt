@@ -32,21 +32,25 @@ export function useAtalhosEBarraDoEditor(ctx: ContextoDosAtalhos): void {
    * fecham sobre `currentMapPath`/`map` via `persistMap`, então uma dep
    * desatualizada salvaria no caminho ou conteúdo ERRADO — o mesmo cuidado que
    * o app já toma em `pixi/PixiCanvas.tsx` lendo `useMapStore.getState()` fresco
-   * a cada gesto. Em campo de texto os dois ficam com o comportamento nativo.
-   * "Campo de texto" é o de `isEditableTarget` (onde a tecla vira texto): no
-   * interruptor, no rádio e no botão o Ctrl+S salva. Antes todo INPUT barrava,
-   * e o Ctrl+S logo depois de ligar o "Travado" ou a "Vista 3/4" não fazia nada.
+   * a cada gesto. Em campo de texto o Ctrl+O fica com o comportamento nativo.
+   * "Campo de texto" é o de `isEditableTarget` (onde a tecla vira texto).
+   * O Ctrl+S salva com o cursor em qualquer lugar (26/12/2026): com ele no chat,
+   * a campanha não salvava e abria o salvar do navegador. O campo que só grava o
+   * que foi escrito ao perder o foco recebe antes o mesmo aviso (`focusout`),
+   * sem perder o cursor: senão o Salvar deixaria o texto de fora.
    */
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (screen !== 'editor') return
-      const alvo = event.target instanceof HTMLElement ? event.target : null
-      if (alvo !== null && isEditableTarget(alvo.tagName, alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo.isContentEditable)) return
       const ctrlOrCmd = event.ctrlKey || event.metaKey
       if (!ctrlOrCmd || event.shiftKey || event.altKey) return
       const key = event.key.toLowerCase()
       if (key !== 's' && key !== 'o') return
+      const alvo = event.target instanceof HTMLElement ? event.target : null
+      const noCampo = alvo !== null && isEditableTarget(alvo.tagName, alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo.isContentEditable)
+      if (noCampo && key === 'o') return
       event.preventDefault()
+      if (noCampo) alvo.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: alvo }))
       void (key === 's' ? handleSave() : handleOpen())
     }
     window.addEventListener('keydown', onKeyDown)
