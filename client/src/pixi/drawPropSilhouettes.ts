@@ -139,7 +139,14 @@ export type PropSilhouette = Pick<
   | 'tracado'
 > &
   // O id só escolhe a variação da lápide (`varianteDaLapide`) e a altura do móvel de baixo; quem chama passa o objeto inteiro.
-  Partial<Pick<Prop, 'id'>>
+  Partial<Pick<Prop, 'id'>> & {
+    /** O veículo que vira para onde anda (V3, 26/12/2026): as artes dos outros quartos de volta são pedidas junto. */
+    viraParaTodoLado?: true
+  }
+
+const OUTROS_QUARTOS = [90, 180, 270]
+/** A peça que vira, nos outros três lados: a imagem de cada um leva de décimos a segundos, e sem elas ela viraria mancha na curva. */
+const nosOutrosQuartos = (prop: PropSilhouette): PropSilhouette[] => (prop.viraParaTodoLado === true ? OUTROS_QUARTOS.map((mais) => ({ ...prop, rotation: ((prop.rotation ?? 0) + mais) % 360 })) : [])
 
 /** Cor e opacidade de uma metade do desenho, no formato que `fill`/`stroke` recebem. */
 interface SilhouettePaint {
@@ -563,7 +570,7 @@ function drawTexturedFurniture(
   // O canhão na mão de alguém (26/12/2026): a arte recuada e a do quarto de volta são pedidas junto, e a que já estava
   // na tela segue nela até a nova ficar pronta.
   let mostrar = imagem.mostrar
-  for (const reserva of artesDeReserva(prop)) {
+  for (const reserva of [...artesDeReserva(prop), ...nosOutrosQuartos(prop)]) {
     const outra = raster.imagemParaDesenhar(reserva, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(reserva, vista))
     mostrar ??= outra?.mostrar ?? null
   }
