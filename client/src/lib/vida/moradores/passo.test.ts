@@ -12,7 +12,7 @@ import { type Figurante, PASSO_DA_GENTE_MS } from '../tipos'
 import { passoDosMoradores } from './passo'
 
 const G = 50
-const movel = (id: string, mobilia: TipoMobilia, x: number, y: number, extra: Partial<Prop> = {}): Prop => ({ id, x, y, width: G, height: 2 * G, image: null, category: null, mobilia, ...extra })
+const movel = (id: string, mobilia: TipoMobilia, x: number, y: number, extra: Partial<Prop> = {}): Prop => ({ id, x, y, width: G, height: 2 * G, src: '', linkedMapPath: null, mobilia, ...extra })
 const casa = (id: string, x1: number, y1: number, x2: number, y2: number, trancada = false, piso?: number): Wall[] => {
   // A porta ocupa uma casa inteira da grade, como a ferramenta Porta a põe.
   const m = (x1 + x2) / 2 - 25
@@ -25,7 +25,7 @@ const casa = (id: string, x1: number, y1: number, x2: number, y2: number, tranca
     parede(`${id}-s2`, m + 25, y2, x2, y2),
   ].map((w) => (piso === undefined ? w : { ...w, piso }))
 }
-const ESCADA: Stair = { id: 'e', shape: 'straight', segments: [{ x1: 150, y1: 150, x2: 150, y2: 200 }], stepWidth: G, levaAoPiso: 1 }
+const ESCADA: Stair = { id: 'e', shape: 'straight', direction: 'up', segments: [{ x1: 150, y1: 150, x2: 150, y2: 200 }], stepWidth: G, levaAoPiso: 1 }
 
 /** O sobrado (térreo sem cama, duas camas em cima, uma delas de casal) e o armazém do outro lado da rua. */
 function vila(trancada = false, extra: Partial<MapData> = {}): MapData {

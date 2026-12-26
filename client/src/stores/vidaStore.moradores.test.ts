@@ -32,7 +32,7 @@ const { createEmptyMap } = await import('../lib/mapFactory')
 const { parede, sala } = await import('../lib/perigoPlanta.fixture')
 const { PASSO_DA_VIDA_MS } = await import('../lib/vida/tipos')
 
-const cama = (id: string, x: number) => ({ id, x, y: 200, width: 50, height: 100, image: null, category: null, mobilia: 'catre' as const })
+const cama = (id: string, x: number) => ({ id, x, y: 200, width: 50, height: 100, src: '', linkedMapPath: null, mobilia: 'catre' as const })
 const casa = (): MapData => ({
   ...createEmptyMap('m', 'Vila', 20, 20, 50),
   walls: [parede('n', 100, 100, 500, 100), parede('s', 100, 500, 500, 500), parede('o', 100, 100, 100, 500), parede('l', 500, 100, 500, 500)],

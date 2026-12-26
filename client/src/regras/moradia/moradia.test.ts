@@ -13,7 +13,7 @@ import { moradiaDaCena, repartirAsCamas } from './quemMoraOnde'
 import { porQueDorme } from './porQueDorme'
 
 const G = 50
-const movel = (id: string, mobilia: TipoMobilia, x: number, y: number, extra: Partial<Prop> = {}): Prop => ({ id, x, y, width: G, height: 2 * G, image: null, category: null, mobilia, ...extra })
+const movel = (id: string, mobilia: TipoMobilia, x: number, y: number, extra: Partial<Prop> = {}): Prop => ({ id, x, y, width: G, height: 2 * G, src: '', linkedMapPath: null, mobilia, ...extra })
 /** As 4 paredes de uma caixa; `noSul`, a parede de baixo com uma porta de 1 casa no meio. */
 const caixa = (id: string, x1: number, y1: number, x2: number, y2: number, aberta = false, piso?: number): Wall[] => {
   const m = (x1 + x2) / 2
@@ -28,7 +28,7 @@ const caixa = (id: string, x1: number, y1: number, x2: number, y2: number, abert
   ].map((w) => ({ ...w, ...doPiso }))
 }
 const mapa = (extra: Partial<MapData>): MapData => ({ ...createEmptyMap('m', 'Vila', 60, 40, G), ...extra })
-const escada = (id: string, x: number, y: number, piso: number, levaAoPiso: number): Stair => ({ id, shape: 'straight', segments: [{ x1: x, y1: y, x2: x, y2: y + G }], stepWidth: G, levaAoPiso, ...(piso === 0 ? {} : { piso }) })
+const escada = (id: string, x: number, y: number, piso: number, levaAoPiso: number): Stair => ({ id, shape: 'straight', direction: 'up', segments: [{ x1: x, y1: y, x2: x, y2: y + G }], stepWidth: G, levaAoPiso, ...(piso === 0 ? {} : { piso }) })
 
 /** A casa planejada: 12 x 8 casas, com o quarto (x 100-400) e a sala (x 400-700) divididos por parede com porta. */
 function casaPlanejada(props: Prop[]): MapData {
