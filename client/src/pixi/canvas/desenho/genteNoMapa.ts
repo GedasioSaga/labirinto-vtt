@@ -56,7 +56,7 @@ export function vidaDoMestreNoDesenho(sceneId: string, map: MapData): VidaNoDese
   const desenhos = desenhoDasAreas(map, zonasDaCampanha(useAdventureStore.getState().adventure?.populacao))
   return {
     // Cidade viva, C4: o sentado de fato ganha o boneco sentado (o deslize até a cadeira ainda é o boneco em pé).
-    gente: (gente.get(sceneId) ?? []).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id, desenhos.get(f.area)), sentado: f.sentadoEm?.fase === 'sentado' })),
+    gente: (gente.get(sceneId) ?? []).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id, desenhos.get(f.area)), sentado: f.sentadoEm?.fase === 'sentado', ...(f.morador?.fase === 'dorme' ? { deitado: f.ang } : {}) })),
     cones: (cones.get(sceneId) ?? []).map((c) => c.pontos),
     marcas: marcasDaCena(map, avisos, sceneId),
     ondas,

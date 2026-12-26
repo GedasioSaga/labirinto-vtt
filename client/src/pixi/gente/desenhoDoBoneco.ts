@@ -470,6 +470,55 @@ export function desenharBonecoSentado(q: CanvasRenderingContext2D, lugar: LugarD
   q.restore()
 }
 
+/** A dobra do lençol na coberta de quem dorme. */
+const LINHO_DO_LENCOL = '#e6dcc6'
+
+/**
+ * A cara `cara` DEITADA na cama (o morador, 26/12/2026), com a cabeça para CIMA: quem desenha gira o boneco para o lado do
+ * travesseiro. Vista de cima, só a cabeça sem chapéu e o corpo sob a coberta, na cor da roupa dele, com a dobra do lençol.
+ */
+export function desenharBonecoDeitado(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number, padrao?: PadraoDaZona): void {
+  const t: Traje = { ...trajeDe(lugar, cara, padrao), chapeu: 'nenhum' }
+  const pele = escolha(PELES, Math.floor(cara / 8))
+  const cabelo = escolha(CABELOS, cara * 5 + Math.floor(cara / 8))
+  // A sombra do corpo na colcha: sem ela a pessoa lê como estampa da cama.
+  q.fillStyle = 'rgba(20, 14, 8, 0.28)'
+  q.beginPath()
+  q.ellipse(0.015, 0.17, 0.215, 0.27, 0, 0, VOLTA)
+  q.fill()
+  const coberta = tom(t.roupa, -0.12)
+  q.fillStyle = coberta
+  q.strokeStyle = contorno(t.roupa)
+  q.lineWidth = 0.03
+  q.beginPath()
+  q.moveTo(-0.185, -0.03)
+  q.bezierCurveTo(-0.225, 0.12, -0.2, 0.3, -0.13, 0.41)
+  q.quadraticCurveTo(0, 0.445, 0.13, 0.41)
+  q.bezierCurveTo(0.2, 0.3, 0.225, 0.12, 0.185, -0.03)
+  q.closePath()
+  q.fill()
+  q.stroke()
+  // O vinco do meio, das pernas.
+  q.strokeStyle = tom(t.roupa, -0.3)
+  q.lineWidth = 0.022
+  q.beginPath()
+  q.moveTo(0.01, 0.16)
+  q.quadraticCurveTo(-0.012, 0.27, 0.004, 0.37)
+  q.stroke()
+  q.fillStyle = LINHO_DO_LENCOL
+  q.strokeStyle = contorno(LINHO_DO_LENCOL)
+  q.lineWidth = 0.02
+  q.beginPath()
+  q.moveTo(-0.2, -0.045)
+  q.quadraticCurveTo(0, 0.01, 0.2, -0.045)
+  q.lineTo(0.205, 0.035)
+  q.quadraticCurveTo(0, 0.09, -0.205, 0.035)
+  q.closePath()
+  q.fill()
+  q.stroke()
+  cabeca(q, t, pele, cabelo, jeitoDoCabelo(cara))
+}
+
 /**
  * Desenha a cara `cara` (0 a 39) do lugar, com a origem no ponto da ficha e 1 unidade = 1 casa. `padrao`, o da zona
  * (a paleta da roupa); ausente = a roupa do lugar.

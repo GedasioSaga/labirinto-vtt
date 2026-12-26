@@ -1,5 +1,5 @@
 import { Container, type Ticker } from 'pixi.js'
-import { type FiguranteNoFio, POSICAO_POR_CASA } from '../../lib/fogFilter'
+import { type FiguranteNoFio, PASSOS_DO_ANGULO, POSICAO_POR_CASA } from '../../lib/fogFilter'
 import { type CamadaDaGente, criarCamadaDaGente, type MarcaNoDesenho, type OndaNoDesenho, type VidaNoDesenho } from '../../pixi/gente/camadaDaGente'
 import { registrarNaSonda } from '../../lib/sondaDeDesempenho'
 import type { MapData } from '../../types/map'
@@ -57,6 +57,7 @@ export function criarGenteNaCena(opcoes: { pai: Container; ticker: Pick<Ticker, 
         proximaOnda += 1
       }
       const sentados = new Set(avisos?.sentados ?? [])
+      const deitados = new Set(avisos?.deitados ?? [])
       const porId = new Map(map.tokens.map((t) => [t.id, t]))
       const marcas: MarcaNoDesenho[] = []
       for (const m of avisos?.marcas ?? []) {
@@ -65,7 +66,8 @@ export function criarGenteNaCena(opcoes: { pai: Container; ticker: Pick<Ticker, 
       }
       const vida: VidaNoDesenho = {
         // Cidade viva, C4: o número que veio em `vida.sentados` ganha o boneco sentado.
-        gente: (gente ?? []).map(([n, x, y, , aparencia]) => ({ id: n, x: x * porCasa, y: y * porCasa, aparencia, sentado: sentados.has(n) })),
+        // E o que veio em `vida.deitados`, o deitado, com a cabeça para o ângulo dele.
+        gente: (gente ?? []).map(([n, x, y, ang, aparencia]) => ({ id: n, x: x * porCasa, y: y * porCasa, aparencia, sentado: sentados.has(n), ...(deitados.has(n) ? { deitado: (ang / PASSOS_DO_ANGULO) * Math.PI * 2 } : {}) })),
         cones: (avisos?.cones ?? []).map((c) => c.map((v) => v * porCasa)),
         marcas,
         ondas,

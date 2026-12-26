@@ -2,7 +2,7 @@ import { CanvasSource, Rectangle, Texture } from 'pixi.js'
 import { CARAS_DO_FIGURANTE, lerAparencia } from '../../lib/vida/gente/aparencia'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
 import type { LugarDaGente } from '../../types/mapa/vida'
-import { desenharBoneco, desenharBonecoSentado } from './desenhoDoBoneco'
+import { desenharBoneco, desenharBonecoDeitado, desenharBonecoSentado } from './desenhoDoBoneco'
 
 /**
  * O BONECO DA GENTE DE FUNDO: o figurante do protótipo aprovado (`docs/design/imersao/rotina/arte.js`, `figurante`),
@@ -44,6 +44,9 @@ const TINTA_ESCURA = '#15110c'
 
 export type SinalDaMarca = '?' | '!'
 
+/** Em pé, sentado (Cidade viva, C4) ou deitado na cama (o morador, 26/12/2026). */
+export type PosturaDoBoneco = 'emPe' | 'sentado' | 'deitado'
+
 /** A marca do protótipo (`arte.js`, `marca`): o bico, a bola de latão (ou brasa) e o sinal, com a origem no meio da ficha. */
 function desenharMarca(q: CanvasRenderingContext2D, sinal: SinalDaMarca): void {
   q.fillStyle = sinal === '!' ? BRASA : LATAO
@@ -80,7 +83,7 @@ function novaTela(largura: number, altura: number): { tela: HTMLCanvasElement; q
  * Os 40 bonecos de um lugar (com o padrão da zona, na paleta dele), num atlas só, com a célula de `px` px. Sem canvas
  * (teste), todos são `Texture.WHITE`.
  */
-function atlasDoLugar(lugar: LugarDaGente, padrao: PadraoDaZona | undefined, px: number, sentado: boolean): readonly Texture[] {
+function atlasDoLugar(lugar: LugarDaGente, padrao: PadraoDaZona | undefined, px: number, postura: PosturaDoBoneco): readonly Texture[] {
   const linhas = Math.ceil(CARAS_DO_FIGURANTE / COLUNAS_DO_ATLAS)
   const atlas = novaTela(COLUNAS_DO_ATLAS * px, linhas * px)
   if (atlas === null) return Array.from({ length: CARAS_DO_FIGURANTE }, () => Texture.WHITE)
@@ -91,7 +94,8 @@ function atlasDoLugar(lugar: LugarDaGente, padrao: PadraoDaZona | undefined, px:
     q.translate((cara % COLUNAS_DO_ATLAS) * px, Math.floor(cara / COLUNAS_DO_ATLAS) * px)
     q.scale(escala, escala)
     q.translate(0.45, 0.47)
-    if (sentado) desenharBonecoSentado(q, lugar, cara, padrao)
+    if (postura === 'sentado') desenharBonecoSentado(q, lugar, cara, padrao)
+    else if (postura === 'deitado') desenharBonecoDeitado(q, lugar, cara, padrao)
     else desenharBoneco(q, lugar, cara, true, padrao)
     q.restore()
   }
@@ -133,15 +137,14 @@ function guardado<T>(guarda: Map<number, T>, px: number, fazer: () => T, largar:
  * Os atlas prontos, por LUGAR e PADRÃO da zona (a chave é o lugar sozinho sem zona, e `lugar|padrão` com zona):
  * a gente de uma zona rica e a de uma pobre do mesmo lugar ficam em atlas diferentes, cada um só com as roupas dele.
  */
-const atlasProntos = new Map<string, Map<number, readonly Texture[]>>()
-/** Cidade viva, C4: o atlas SENTADO de cada lugar (e padrão) só nasce quando alguém de lá senta. */
-const atlasSentados = new Map<string, Map<number, readonly Texture[]>>()
+/** O atlas SENTADO e o DEITADO de cada lugar (e padrão) só nascem quando alguém de lá senta ou deita. */
+const atlasProntos: Readonly<Record<PosturaDoBoneco, Map<string, Map<number, readonly Texture[]>>>> = { emPe: new Map(), sentado: new Map(), deitado: new Map() }
 const marcasProntas = new Map<number, Readonly<Record<SinalDaMarca, Texture>>>()
 
-/** A textura do boneco de uma aparência do fio, com o lado de `px` px na tela (`degrauDoCarimbo`); `sentado`, a dele sentado. */
-export function texturaDoBoneco(aparencia: number, px: number, sentado = false): Texture {
+/** A textura do boneco de uma aparência do fio, com o lado de `px` px na tela (`degrauDoCarimbo`), na postura dele. */
+export function texturaDoBoneco(aparencia: number, px: number, postura: PosturaDoBoneco = 'emPe'): Texture {
   const { lugar, cara, padrao } = lerAparencia(aparencia)
-  const prontos = sentado ? atlasSentados : atlasProntos
+  const prontos = atlasProntos[postura]
   const chave = padrao === undefined ? lugar : `${lugar}|${padrao}`
   let doLugar = prontos.get(chave)
   if (doLugar === undefined) {
@@ -149,7 +152,7 @@ export function texturaDoBoneco(aparencia: number, px: number, sentado = false):
     prontos.set(chave, doLugar)
   }
   const lado = degrauDoCarimbo(px)
-  const atlas = guardado(doLugar, lado, () => atlasDoLugar(lugar, padrao, lado, sentado), soltar)
+  const atlas = guardado(doLugar, lado, () => atlasDoLugar(lugar, padrao, lado, postura), soltar)
   return atlas[cara] ?? Texture.WHITE
 }
 
