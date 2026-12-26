@@ -25,6 +25,7 @@ import { gradeSoNaJanela, regionForPlayer, wallWithPlayerDoor, drawingForPlayer,
 import { clampRoomText, hasEnterText } from '../roomText'
 import { isArrivalOnly, travelExitsOf } from '../pinTravel'
 import { canReadPin, pinForPlayer, pinReachesPlayer } from './pinosParaJogador'
+import { comPortaDoVeiculo } from '../../regras/veiculo/passagem'
 import { cenarioParaJogador, pinoParaLeitura } from '../cenarioDoPino'
 import { falasParaJogador } from '../falasDoPino'
 import { marcaParaJogador } from '../marcas'
@@ -499,7 +500,7 @@ export function faseDoPacote(ctx: {
       // "!" CENÁRIO (P4): o "Ao chegar" ainda não lido mede a leitura de perto, e
       // a regra do cenário só TIRA do que a lista do que vai já deixou passar.
       const legivel = canReadPin(pinoParaLeitura(p, leituras), pinReaders, map.grid, pelosObjetos)
-      const recortado = cenarioParaJogador(pinForPlayer(p, ownTokens, map.grid, legivel, known, oneWayExits?.get(p.id), pelosObjetos), p, leituras)
+      const recortado = cenarioParaJogador(comPortaDoVeiculo(pinForPlayer(p, ownTokens, map.grid, legivel, known, oneWayExits?.get(p.id), pelosObjetos), map, p, ownTokens), p, leituras)
       // "?" FALAS E PISTAS (P5): só as entradas ditas a ele ou livres; sem nenhuma, o "?" sai vazio
       // (pedido de 16/11/2026) e continua em `perguntasCaladas`, que o "Dizer agora" a todos lê.
       const comFalasDele = falasParaJogador(recortado, p, leituras)

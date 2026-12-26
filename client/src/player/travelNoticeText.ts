@@ -44,6 +44,9 @@ export function travelNoticeText(notice: TravelNotice): string {
       if (notice.reason === 'congelado') return `${TEXTO_CONGELADO}: não dá para passar agora`
       // VEÍCULO: passageira que não dirige — a frase do passo recusado, com o verbo daqui.
       if (notice.reason === 'a_bordo') return TEXTO_A_BORDO_VIAGEM
+      // VEÍCULO COM MAPA DE DENTRO: o mesmo "cheio" do Subir; e o navio em alto-mar, de onde não se sai a pé.
+      if (notice.reason === 'cheio') return 'Veículo cheio'
+      if (notice.reason === 'sem_saida') return 'Não dá para sair aqui agora'
       return 'Não dá para passar por aqui agora'
   }
 }

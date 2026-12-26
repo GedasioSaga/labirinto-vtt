@@ -182,8 +182,11 @@ export type DoorRequestAnswer = 'opened' | 'denied'
  * `a_bordo`: VEÍCULO — a ficha dele que passaria vai a bordo sem dirigir (só
  * a motorista leva o veículo pelo pino); também no "Deixar ir" de pedido feito
  * antes de subir. Aditivo: jogador antigo ignora o motivo que não conhece.
+ * `cheio` e `sem_saida`: VEÍCULO COM MAPA DE DENTRO — não há lugar para quem
+ * entra, ou em volta dele só há água, abismo ou parede para quem sai. Sem
+ * lotação, sem nome e sem dizer onde ele está.
  */
-export type PinTravelRejection = 'unavailable' | 'pending' | 'too_soon' | 'far' | 'congelado' | 'a_bordo'
+export type PinTravelRejection = 'unavailable' | 'pending' | 'too_soon' | 'far' | 'congelado' | 'a_bordo' | 'cheio' | 'sem_saida'
 
 /**
  * Por que o pedido de passagem saiu da espera sem resposta do mestre:

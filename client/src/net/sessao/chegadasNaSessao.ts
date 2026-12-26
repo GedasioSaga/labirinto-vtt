@@ -7,7 +7,10 @@ import { companionArrivals } from '../../lib/carryArrival'
 import { type AwayMessage, type PinAnswerMessage, type MarkPlaceMessage, type MarkPlaceRefusal, type PinPeekRequestMessage, type PinPeekRejection, type HostMessage } from '../protocol'
 import { type ValidTravel, type PlayerRecord, type PendingTravel, type Barra } from './registrosDaSessao'
 import { pisoDe } from '../../lib/pisos'
-import { vehicleDrivenBy, passengerIdsOf } from '../../lib/vehicle'
+import { passengerIdsOf } from '../../lib/vehicle'
+import { veiculoDaPorta } from '../../lib/veiculo/mapaDeDentro'
+import { veiculoQuePassa } from '../../regras/veiculo/passagem'
+import { casaDeSaida } from '../../regras/veiculo/saida'
 import { arrivalSpot, isArrivalOnly, resolvePinTravel, SAIDA_PRINCIPAL } from '../../lib/pinTravel'
 import { semAsCongeladas } from '../../lib/congelar'
 import { type Seat, entourageNear, entourageSeats } from '../../lib/travelTogether'
@@ -181,7 +184,8 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     // VEÍCULO: a motorista não passa sozinha — quem atravessa é o VEÍCULO, e
     // `adventureStore.transferToken` leva todos a bordo no afastamento de cada
     // um. A casa de chegada é a do veículo; a visão que a escolhe, a dela.
-    const veiculo = vehicleDrivenBy(travel.from.map, travel.token.id)
+    // Pela porta do PRÓPRIO veículo ela vai para dentro dele, e só a ficha passa.
+    const veiculo = veiculoQuePassa(travel.from.map, travel.pin, travel.token.id)
     const lead = veiculo ?? travel.token
     const aBordo = veiculo === null ? [] : passengerIdsOf(travel.from.map, veiculo.id)
     const going = new Set([travel.token.id, lead.id, ...aBordo])
@@ -189,7 +193,9 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     // TAMANHO AO ENTRAR: a casa da frente (e de quem vai junto) no lado com que ela entra na outra cena.
     const mudaDeCena = travel.from.sceneId !== travel.to.sceneId
     const leadNaChegada = noLadoDeChegada(lead, travel.to.map, mudaDeCena)
-    const spot = arrivalSpot(seen, travel.partner, leadNaChegada.size, lead.id)
+    // Saindo de um veículo, primeiro uma casa fora da água; sem nenhuma, o mestre deixou assim mesmo.
+    const noChao = veiculoDaPorta(travel.to.map, travel.partner) === null ? null : casaDeSaida(seen, travel.partner, leadNaChegada, leadNaChegada.size)
+    const spot = noChao ?? arrivalSpot(seen, travel.partner, leadNaChegada.size, lead.id)
     // A cena dele passa a ser a de destino a partir daqui: é ela que o
     // próximo broadcast manda, com a memória que ele tem DELA.
     currentScene.set(playerId, sceneKey(travel.to))
@@ -207,6 +213,8 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     // VEÍCULO: quem vai a bordo (e o próprio veículo) chega com ele, não como
     // ajudante nem séquito — senão sairia do veículo para sentar ao lado.
     const levados = new Set([...going].filter((id) => id !== travel.token.id))
+    const portaDe = veiculoDaPorta(travel.from.map, travel.pin)
+    if (portaDe !== null) levados.add(portaDe.id)
     const acompanham = semAsFichas(semAsCongeladas(travel.from.map), levados)
     const companions = loanedFollowers(playerId, acompanham, travel.to.map, leadNaChegada, spot, mudaDeCena)
     const along = carriedAlong(playerId, travel.token.id, travel.from, travel.to, spot, world, 'master')

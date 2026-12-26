@@ -5,13 +5,16 @@ import { filterMapForPlayer } from '../../lib/fogFilter'
 import { estaCongelada, semAsCongeladas, congeladaPresaA } from '../../lib/congelar'
 import { vaiABordoSemDirigir, marcaABordo } from '../../regras/veiculo'
 import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
-import { alcancaPino } from '../../regras/alcance'
 import { type Token, type MapData, type Pin, type TokenContract } from '../../types/map'
 import { exitPassageOf, isArrivalOnly, travelExitOf, resolvePinTravel, SAIDA_PRINCIPAL, acceptsLockedExitRequest, exitLabelsOf, sameDestination } from '../../lib/pinTravel'
 import { keyForPin } from '../../lib/doorKey'
 import { isLockClosed } from '../../lib/pinLock'
 import { cabineNaParada, cabineAposViagem, cabineDaParada } from '../../lib/cabine'
-import { vehicleDrivenBy } from '../../lib/vehicle'
+import { leaveVehicle, vehicleDrivenBy, vehicleOf } from '../../lib/vehicle'
+import { cenasDeDentro } from '../../lib/veiculo/mapaDeDentro'
+import { alcancaAPassagem, ehOVeiculoDaPorta, marcaDaPorta, vaiNoVeiculoDaPorta, veiculoQuePassa } from '../../regras/veiculo/passagem'
+import { recusaDaPortaDoVeiculo } from './veiculosNaSessao'
+import { carriedBy } from '../../lib/carry'
 import { entourageNear } from '../../lib/travelTogether'
 import { quemPodeIrAFrente } from '../../regras/ajudante'
 import { pinTravelGroupOf, pinTravelChosenWithin, pinTravelChosenReach } from '../../lib/pinTravelers'
@@ -71,7 +74,7 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
    * genérico para todas — inclusive `exitId` que não é saída DESTE pino
    * (inventado, ou de outro pino): o jogador não descobre que ela existe.
    *
-   * SÓ DE PERTO: a ficha precisa encostar no pino (`alcancaPino`, a mesma
+   * SÓ DE PERTO: a ficha precisa encostar no pino (`alcancaAPassagem`, a mesma
    * folga da porta). A distância é conferida logo depois do recorte e ANTES de
    * olhar modo, saída ou destino: o `far` só sai para pino que o jogador já
    * vê, e de longe todo pino responde igual — ligado, sem par ou trancado.
@@ -130,7 +133,9 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     if (seen.soMarco === true) return unavailable
     const owned = new Set(ownership[playerId] ?? [])
     // Tokens do recorte do jogador: respeita camada oculta e token escondido pelo mestre.
-    const mine = view.map.tokens.filter((t) => owned.has(t.id))
+    // PORTA DO VEÍCULO: a mesma marca do cartão dela. O próprio veículo, mesmo sendo ficha dela, não passa pela porta dele.
+    const passagem: Pin = { ...pin, doVeiculo: marcaDaPorta(from.map, pin, owned) }
+    const mine = view.map.tokens.filter((t) => owned.has(t.id) && !ehOVeiculoDaPorta(passagem, t.id))
     if (mine.length === 0) return unavailable
     // A mesma conta do cartão do jogador: vale QUALQUER ficha que alcança (o
     // alcance cresce com o tamanho, então a de centro mais perto pode não
@@ -145,11 +150,12 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     // VEÍCULO: passageira que não dirige não atravessa sozinha (sairia do veículo sem descer); a mesma
     // conta do cartão (`regras/veiculo.ts`). A motorista, sim: quem passa é o veículo inteiro (`transferResult`).
     // O alcance é o da FICHA dela, como o cartão do jogador conta (`alcancaPino`) — o veículo não é dele.
-    const semDirigir = (id: string): boolean => vaiABordoSemDirigir(marcaABordo(from.map, id))
+    // Pela porta do PRÓPRIO veículo ela passa sem descer, e de qualquer lugar dele (`regras/veiculo/passagem.ts`).
+    const semDirigir = (id: string): boolean => !vaiNoVeiculoDaPorta(passagem, id) && vaiABordoSemDirigir(marcaABordo(from.map, id))
     // ALCANCE PELO OBJETO (J9): a passagem ou a escada no meio do objeto que barra, pelo recorte dele
     // (a mesma conta do cartão: botão aceso e "Deixar ir" batem).
     const pelosObjetos = alcancePeloObjeto(view.map)
-    const alcancam = travelCandidates(playerId, mine).filter((t) => alcancaPino(t, pin, from.map.grid, pelosObjetos))
+    const alcancam = travelCandidates(playerId, mine).filter((t) => alcancaAPassagem(t, passagem, from.map.grid, pelosObjetos))
     const near = alcancam.filter((t) => !congelada(t.id) && !semDirigir(t.id))
     let token: Token | null = null
     for (const t of near) {
@@ -162,7 +168,7 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     if (tokenIds !== undefined && tokenIds.some((id) => owned.has(id) && congelada(id))) return congelado
     // VEÍCULO: escolher uma passageira que não dirige também recusa o pedido inteiro.
     if (tokenIds !== undefined && tokenIds.some((id) => owned.has(id) && semDirigir(id))) return aBordo
-    const soltas = view.map.tokens.filter((t) => !congelada(t.id))
+    const soltas = view.map.tokens.filter((t) => !congelada(t.id) && !ehOVeiculoDaPorta(passagem, t.id))
     const chosen = tokenIds === undefined ? undefined : chosenTravelers(playerId, soltas, pin, from.map.grid, tokenIds, chosenReach)
     if (chosen === null) return unavailable
     const chosenIds = new Set((chosen ?? []).map((t) => t.id))
@@ -184,7 +190,7 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
         // Com escolha, só uma das escolhidas abre: a chave de quem fica não leva ninguém.
         // CONGELAR FICHA: nem a congelada, que não passa.
         const nearIds = new Set(
-          mine.filter((t) => !congelada(t.id) && !semDirigir(t.id) && (chosen === undefined || chosenIds.has(t.id)) && alcancaPino(t, pin, from.map.grid, pelosObjetos)).map((t) => t.id),
+          mine.filter((t) => !congelada(t.id) && !semDirigir(t.id) && (chosen === undefined || chosenIds.has(t.id)) && alcancaAPassagem(t, passagem, from.map.grid, pelosObjetos)).map((t) => t.id),
         )
         const found = keyForPin(pin, from.map.tokens.filter((t) => nearIds.has(t.id)))
         if (found !== null) keyHolder = { token: found.token, nome: found.item.nome }
@@ -218,8 +224,14 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     // VEÍCULO: o veículo que a da frente dirige vai com ela — segurado pelo
     // mestre (cadeado) não passa, como não anda (`driveVehicleStep`).
     const pronta = (viagem: ValidTravel): TravelCheck => {
-      if (vehicleDrivenBy(from.map, viagem.token.id)?.locked === true) return unavailable
-      return congeladaPresaNaPassagem(playerId, from.map, viagem.token, viagem.chosen) === null ? { ok: true, travel: viagem } : congelado
+      const leva = veiculoQuePassa(from.map, pin, viagem.token.id)
+      if (leva?.locked === true) return unavailable
+      // Nem por um pino comum o veículo entra no próprio mapa de dentro.
+      const veiculo = leva ?? (vehicleOf(viagem.token) === null ? null : viagem.token)
+      if (veiculo !== null && cenasDeDentro(scenes, fromSceneId, veiculo).has(viagem.to.sceneId)) return unavailable
+      // Pela porta do próprio veículo ela sai dele: ninguém que vai a bordo passa preso a ela.
+      const daqui = vaiNoVeiculoDaPorta(passagem, viagem.token.id) ? leaveVehicle(from.map, viagem.token.id) : from.map
+      return congeladaPresaNaPassagem(playerId, daqui, viagem.token, viagem.chosen) === null ? { ok: true, travel: viagem } : congelado
     }
     if (keyHolder !== null) return pronta({ ...base, token: keyHolder.token, key: keyHolder.nome, cabine, ...escolha })
     // Com escolha, vai à frente a escolhida mais perto do pino (o grupo já vem
@@ -292,6 +304,14 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     return picked.length === wanted.size ? picked : null
   }
 
+  /** Quem passaria neste pedido: as escolhidas, ou a da frente com as outras dela coladas (a mesma gente de `withEntourage`), e quem elas levam no colo. */
+  function quemPassa(playerId: string, { from, token, chosen }: ValidTravel): readonly Token[] {
+    const owned = new Set(ownership[playerId] ?? [])
+    const soltas = semAsCongeladas(from.map)
+    const dela = chosen ?? [token, ...entourageNear(token, doPisoDe(token, soltas, onBoardTokens(soltas)).filter((t) => owned.has(t.id)), from.map.grid)]
+    return [...new Set([...dela, ...dela.flatMap((t) => carriedBy(from.map, t.id))])]
+  }
+
   function handleTravelRequest(clientId: string, msg: PinTravelRequestMessage, world: HostWorld): HostResult {
     const playerId = byClient.get(clientId)
     if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
@@ -331,6 +351,9 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     const check = validTravel(playerId, msg.pinId, exitId, world, true, trancada, msg.tokenIds)
     if (!check.ok) return reject(check.reason)
     const { travel } = check
+    // VEÍCULO COM MAPA DE DENTRO: cheio, ou sem chão em volta para sair. Só no pedido dele: o "Deixar ir" passa por cima.
+    const recusa = recusaDaPortaDoVeiculo(travel, quemPassa(playerId, travel), world, ownership)
+    if (recusa !== null) return reject(recusa)
     // BARRADA do outro lado (um jogador barrou o par): nada vai direto — nem
     // livre, nem passe, nem chave —, vira pedido ao mestre, que decide a
     // disputa. O jogador lê a espera de sempre; quem barrou e a barra ficam só

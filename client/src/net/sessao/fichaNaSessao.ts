@@ -1,3 +1,4 @@
+import { veiculoLotado } from './veiculosNaSessao'
 import type { TokenJeitoMessage } from '../protocoloDoJeito'
 import { type TokenPisoMessage, type VehicleRejection, type VehicleBoardMessage, type VehicleLeaveMessage, type TokenEditMessage, type TokenAuraMessage, type ItemAcenderMessage, type ItemUsarMessage, ITEM_USAR_MOTIVO_MAX, type HostMessage } from '../protocol'
 import { type HostWorld, type HostScene, allScenes, tableSceneKey, type RpgDoMundo } from './mundoDaSessao'
@@ -171,6 +172,8 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
       return { outbound: [] }
     }
     if (result.map === scene.map) return { outbound: [] }
+    // Quem está no mapa de dentro também ocupa lugar (`regras/veiculo/lotacao.ts`).
+    if (veiculoLotado(scene, msg.vehicleId, world, ownership)) return reply(clientId, { type: 'vehicle.rejected', reason: 'cheio' })
     return { outbound: [], applyVehicle: { op: 'board', vehicleId: msg.vehicleId, tokenId: token.id, ...backgroundSceneId(scene, world) } }
   }
 

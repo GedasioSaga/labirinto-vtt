@@ -1,9 +1,9 @@
 import type { Pin, Token } from '../types/map'
 import { PIN_TRAVEL_MAX_TOKENS } from '../net/protocol'
-import { alcancaPino } from '../regras/alcance'
 import { estaCongelada } from '../regras/congelado'
 import { quemPodeIrAFrente } from '../regras/ajudante'
 import { vaiABordoSemDirigir } from '../regras/veiculo'
+import { alcancaAPassagem, ehOVeiculoDaPorta, vaiNoVeiculoDaPorta } from '../regras/veiculo/passagem'
 import type { AlcancePeloObjeto } from './obstaculosDeObjeto'
 import { readContract } from './tokenLoan'
 import { isNear, NEAR_SQUARES } from './travelTogether'
@@ -105,10 +105,11 @@ export interface PinTravelChoice {
  * VEÍCULO: a passageira que não dirige também não — lida da marca de fio
  * `aBordo`, que o host só põe na ficha do DONO (`vaiABordoSemDirigir`,
  * `regras/veiculo.ts`); o host recusa com `a_bordo` o pedido que a escolhe.
+ * A porta do veículo em que ela vai é a exceção: passa sem descer.
  */
-export function pinTravelChoices(tokens: readonly Token[], ownIds: readonly string[], pin: Point, grid: number): PinTravelChoice[] {
+export function pinTravelChoices(tokens: readonly Token[], ownIds: readonly string[], pin: Point & Pick<Pin, 'doVeiculo'>, grid: number): PinTravelChoice[] {
   const owned = new Set(ownIds)
-  const mine = tokens.filter((t) => owned.has(t.id) && !estaCongelada(t) && !vaiABordoSemDirigir(t.aBordo))
+  const mine = tokens.filter((t) => owned.has(t.id) && !ehOVeiculoDaPorta(pin, t.id) && !estaCongelada(t) && (vaiNoVeiculoDaPorta(pin, t.id) || !vaiABordoSemDirigir(t.aBordo)))
   return pinTravelGroupOf(mine, ehAjudanteContratado, pin, grid).map((t) => ({ id: t.id, name: t.name }))
 }
 
@@ -120,10 +121,10 @@ export function pinTravelChoices(tokens: readonly Token[], ownIds: readonly stri
  * de congelado: é o "Chegue mais perto". `pelosObjetos` (J9): encostar no
  * objeto que barra conta como encostar no pino que está dentro dele.
  */
-export function passagemCongelada(tokens: readonly Token[], ownIds: readonly string[], pin: Pick<Pin, 'x' | 'y' | 'escadaId'>, grid: number, pelosObjetos?: AlcancePeloObjeto): boolean {
+export function passagemCongelada(tokens: readonly Token[], ownIds: readonly string[], pin: Pick<Pin, 'x' | 'y' | 'escadaId' | 'doVeiculo'>, grid: number, pelosObjetos?: AlcancePeloObjeto): boolean {
   const owned = new Set(ownIds)
-  const mine = tokens.filter((t) => owned.has(t.id))
-  const encostadas = quemPodeIrAFrente(mine, ehAjudanteContratado).filter((t) => alcancaPino(t, pin, grid, pelosObjetos))
+  const mine = tokens.filter((t) => owned.has(t.id) && !ehOVeiculoDaPorta(pin, t.id))
+  const encostadas = quemPodeIrAFrente(mine, ehAjudanteContratado).filter((t) => alcancaAPassagem(t, pin, grid, pelosObjetos))
   return encostadas.length > 0 && encostadas.every(estaCongelada)
 }
 
@@ -140,11 +141,11 @@ export const TEXTO_A_BORDO_VIAGEM = 'A bordo: desça para viajar'
  * entra na conta (`passagemCongelada` diz por ela). `pelosObjetos` (J9): como
  * em `passagemCongelada`.
  */
-export function passagemABordo(tokens: readonly Token[], ownIds: readonly string[], pin: Pick<Pin, 'x' | 'y' | 'escadaId'>, grid: number, pelosObjetos?: AlcancePeloObjeto): boolean {
+export function passagemABordo(tokens: readonly Token[], ownIds: readonly string[], pin: Pick<Pin, 'x' | 'y' | 'escadaId' | 'doVeiculo'>, grid: number, pelosObjetos?: AlcancePeloObjeto): boolean {
   const owned = new Set(ownIds)
-  const mine = tokens.filter((t) => owned.has(t.id))
+  const mine = tokens.filter((t) => owned.has(t.id) && !ehOVeiculoDaPorta(pin, t.id))
   const pool = quemPodeIrAFrente(mine, ehAjudanteContratado)
-  const encostadas = pool.filter((t) => alcancaPino(t, pin, grid, pelosObjetos))
+  const encostadas = pool.filter((t) => alcancaAPassagem(t, pin, grid, pelosObjetos))
   const soltas = (encostadas.length > 0 ? encostadas : pool).filter((t) => !estaCongelada(t))
-  return soltas.length > 0 && soltas.every((t) => vaiABordoSemDirigir(t.aBordo))
+  return soltas.length > 0 && soltas.every((t) => !vaiNoVeiculoDaPorta(pin, t.id) && vaiABordoSemDirigir(t.aBordo))
 }

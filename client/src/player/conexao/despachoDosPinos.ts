@@ -54,7 +54,7 @@ export function criarDespachoDosPinos(ctx: ContextoDoDespachoDosPinos) {
       case 'pin.travel.rejected': {
         if (ctx.state.status !== 'playing') return
         const { reason } = data
-        if (reason !== 'unavailable' && reason !== 'pending' && reason !== 'too_soon' && reason !== 'far' && reason !== 'congelado' && reason !== 'a_bordo') return
+        if (reason !== 'unavailable' && reason !== 'pending' && reason !== 'too_soon' && reason !== 'far' && reason !== 'congelado' && reason !== 'a_bordo' && reason !== 'cheio' && reason !== 'sem_saida') return
         ctx.showTravelAnswer({ id: ctx.nextNoticeId++, phase: 'rejected', reason })
         return
       }

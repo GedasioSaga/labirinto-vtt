@@ -111,6 +111,13 @@ export function textosDaPassagem(passagem: PinPassage): TextosDaPassagem {
   return TEXTOS_PEDE
 }
 
+/** A porta de um veículo com mapa de dentro (26/12/2026): "Entrar", e não "Passar". Os modos são os do pino. */
+export function textosDoVeiculo(passagem: PinPassage): TextosDaPassagem {
+  if (passagem === 'livre') return { ...TEXTOS_LIVRE, botao: 'Entrar', esperando: 'Entrando…', pergunta: 'Entrar no veículo?', confirmar: 'Entrar' }
+  if (passagem === 'passe') return { ...TEXTOS_PASSE, botao: 'Entrar', pergunta: 'Entrar no veículo?', confirmar: 'Entrar' }
+  return { ...TEXTOS_PEDE, botao: 'Pedir para entrar', pergunta: 'Pedir ao mestre para entrar no veículo?' }
+}
+
 /**
  * CHAVE ABRE PORTA: o pino trancado que a chave da mochila abre. O cartão diz
  * o nome do item que o jogador já carrega — nunca o que o pino pede — e passa

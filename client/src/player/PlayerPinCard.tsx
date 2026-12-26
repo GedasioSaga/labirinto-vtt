@@ -51,6 +51,7 @@ import {
   textosDaChave,
   textosDaEscada,
   textosDaPassagem,
+  textosDoVeiculo,
   type TextosDaPassagem,
 } from './cartaoDoPino/textos'
 import { CabecaDoPino } from './cartaoDoPino/CabecaDoPino'
@@ -221,6 +222,8 @@ export function PlayerPinCard({
   // a passagem no lugar do glifo — a mesma cabeça que o jogador vê no mapa.
   // O nome da cena de destino nunca chega aqui (`lib/fogFilter.ts`).
   const viagem = pin.kind === 'viagem'
+  // VEÍCULO COM MAPA DE DENTRO: a porta presa nele. A lotação e quem está lá nunca chegam aqui.
+  const portaDeVeiculo = pin.doVeiculo !== undefined
   // PASSAGEM SEM TEXTO: nenhum parágrafo — o título "Passagem" e o botão
   // bastam; "o mestre ainda não escreveu nada" leria como ponto de interesse vazio.
   const passagemSemTexto = viagem && !longeParaLer && descricao === ''
@@ -326,7 +329,7 @@ export function PlayerPinCard({
   const escada = stairDirection !== undefined ? stairTravelLabel(stairDirection) : null
   // O nome ao lado da cabeça faz dela o título do cartão: sozinha no topo, ela
   // lia como ícone perdido. Diz o que o pino é, nas palavras do mapa.
-  const titulo = escada !== null ? 'Escada' : viagem ? 'Passagem' : alavanca ? 'Alavanca' : textosDoJogo !== null ? textosDoJogo.titulo : icone !== null ? PIN_ICON_LABELS[icone] : 'Ponto de interesse'
+  const titulo = escada !== null ? 'Escada' : portaDeVeiculo ? 'Entrada' : viagem ? 'Passagem' : alavanca ? 'Alavanca' : textosDoJogo !== null ? textosDoJogo.titulo : icone !== null ? PIN_ICON_LABELS[icone] : 'Ponto de interesse'
   // A chave vence o modo: escada trancada com a chave na mochila também vira
   // "Usar <chave>" — o host deixa passar (`hostSession`), então o cartão não
   // pode esconder o gesto. Sem chave, a trancada que aceita tentativas pede ao
@@ -338,7 +341,9 @@ export function PlayerPinCard({
         ? TEXTOS_TRANCADA
         : stairDirection !== undefined
           ? textosDaEscada(stairDirection, passagem)
-          : textosDaPassagem(passagem)
+          : portaDeVeiculo
+            ? textosDoVeiculo(passagem)
+            : textosDaPassagem(passagem)
   // O PORQUÊ da passagem fechada ("Desabou"). Valor desconhecido (host de
   // versão futura) cai no "Está trancada" de sempre, sem mostrar o cru.
   const motivo = blockReasonOf(pin)

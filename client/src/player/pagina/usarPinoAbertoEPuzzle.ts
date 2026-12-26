@@ -13,6 +13,7 @@ import { aquecerJogoDaBolha } from '../../minigames/bolha/aquecer'
 import { acharItemNoMapa, fichaAlcancaItem } from '../../lib/itemNoMapa'
 import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
 import { alcancaPino } from '../../regras/alcance'
+import { alcancaAPassagem } from '../../regras/veiculo/passagem'
 import { NO_TRAVELERS } from './constantes'
 import { pinTravelChoices, passagemCongelada, passagemABordo } from '../../lib/pinTravelers'
 import { avisoDeCongelado } from '../congeladoNotice'
@@ -81,12 +82,12 @@ export function usarPinoAbertoEPuzzle(ctx: EntradaDeUsarPinoAbertoEPuzzle) {
   // A mesma régua do host (`fichaAlcancaItem`): chegando perto, o "Pegar" do cartão aberto acende sozinho.
   const itemAbertoLonge =
     map !== undefined && itemAberto !== null && !map.tokens.some((t) => ownTokens.includes(t.id) && fichaAlcancaItem(t, itemAberto, map.grid, pelosObjetos))
-  // SÓ DE PERTO: a mesma conta do host (`alcancaPino`). Recalculada a cada
+  // SÓ DE PERTO: a mesma conta do host (`alcancaPino`; a porta do veículo em que ela vai, de qualquer lugar dele). Recalculada a cada
   // snapshot: quando a ficha encosta, o botão do cartão aberto acende sozinho.
   const openPinFar = useMemo(() => {
     if (!map || openPin === null) return false
     const owned = new Set(ownTokens)
-    return !map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, openPin, map.grid, pelosObjetos))
+    return !map.tokens.some((t) => owned.has(t.id) && alcancaAPassagem(t, openPin, map.grid, pelosObjetos))
   }, [map, openPin, ownTokens, pelosObjetos])
   // ESCOLHER FICHAS NO PINO: as caixas do "Quem passa?", pela mesma conta que o host confere.
   const pinTravelers = useMemo(
