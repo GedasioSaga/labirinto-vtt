@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { VOLANTE_LIGADO } from '../../lib/veiculo/volanteLigado'
 import { useAdventureStore } from '../../stores/adventureStore'
 import type { VeiculoNoPainel } from '../../stores/aventura/fatiaDoMapaDeDentro'
+import { useDonosDasFichasStore } from '../../stores/donosDasFichasStore'
 import { usePatrulhaAndandoStore } from '../../stores/patrulhaAndandoStore'
 import { useToastStore } from '../../stores/toastStore'
 import type { Token } from '../../types/map'
@@ -17,6 +18,7 @@ export function QuemDirige({ token, painel }: { token: Token; painel: VeiculoNoP
   const campo = useId()
   const ajuda = useId()
   const { lotacao, dirige, ehDeJogador, dentro, comandos } = painel
+  const semNinguem = useDonosDasFichasStore((estado) => dirige !== null && estado.semNinguem.has(dirige))
   if (!VOLANTE_LIGADO || (lotacao.porFora.length === 0 && lotacao.dentro.length === 0)) return null
 
   const trocar = (escolhida: string) => {
@@ -49,9 +51,11 @@ export function QuemDirige({ token, painel }: { token: Token; painel: VeiculoNoP
       <span className="lb-label" id={ajuda}>
         {dirige === null
           ? 'Vago: o primeiro jogador que pegar dirige. Você move o veículo arrastando.'
-          : ehDeJogador(dirige)
-            ? 'É o jogador dessa ficha que move o veículo.'
-            : 'Você move o veículo: arraste, ou ligue a patrulha dele. O jogador que quiser o lugar pede a você.'}
+          : semNinguem
+            ? 'O jogador dessa ficha não está na mesa agora: para os outros, ninguém dirige, e o primeiro que pegar fica com o lugar.'
+            : ehDeJogador(dirige)
+              ? 'É o jogador dessa ficha que move o veículo.'
+              : 'Você move o veículo: arraste, ou ligue a patrulha dele. O jogador que quiser o lugar pede a você.'}
       </span>
       {dentro !== null && comandos === 0 && (
         <p className="lb-dentro__texto">Para pilotar lá de dentro, escolha um objeto da cena &quot;{dentro.nome}&quot; (um timão, um painel) e ligue Daqui se pilota.</p>

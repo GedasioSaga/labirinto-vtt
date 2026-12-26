@@ -10,9 +10,12 @@ import type { PlayerInfo } from '../net/hostSession'
  */
 
 const NINGUEM: Readonly<Record<string, readonly string[]>> = {}
+const NENHUMA: ReadonlySet<string> = new Set()
 
 interface DonosDasFichasState {
   posse: Readonly<Record<string, readonly string[]>>
+  /** As fichas com dono e sem ninguém jogando com elas agora: ele caiu, ou está no Volto já. */
+  semNinguem: ReadonlySet<string>
   /** Lista nova da ponte. Só troca a referência quando a posse muda: o canvas repinta as fichas a cada troca. */
   setFromPlayers: (players: readonly PlayerInfo[]) => void
   /** Sala fechada: nenhuma ficha tem dono. */
@@ -31,15 +34,20 @@ function mesmaPosse(a: Readonly<Record<string, readonly string[]>>, b: Readonly<
 
 export const useDonosDasFichasStore = create<DonosDasFichasState>()((set, get) => ({
   posse: NINGUEM,
+  semNinguem: NENHUMA,
 
   setFromPlayers: (players) => {
     const posse: Record<string, readonly string[]> = {}
     for (const player of players) if (player.tokenIds.length > 0) posse[player.playerId] = [...player.tokenIds]
+    const jogando = new Set(players.flatMap((p) => (p.connected && p.status === 'playing' && p.away !== true ? p.tokenIds : [])))
+    const semNinguem = new Set(players.flatMap((p) => p.tokenIds).filter((id) => !jogando.has(id)))
+    const antes = get().semNinguem
+    if (semNinguem.size !== antes.size || [...semNinguem].some((id) => !antes.has(id))) set({ semNinguem })
     if (mesmaPosse(get().posse, posse)) return
     set({ posse: Object.keys(posse).length === 0 ? NINGUEM : posse })
   },
 
   clear: () => {
-    if (Object.keys(get().posse).length > 0) set({ posse: NINGUEM })
+    if (Object.keys(get().posse).length > 0) set({ posse: NINGUEM, semNinguem: NENHUMA })
   },
 }))

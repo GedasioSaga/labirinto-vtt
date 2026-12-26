@@ -101,7 +101,10 @@ export function criarVolanteNaPonte(ctx: ContextoDoVolanteNaPonte) {
    */
   const atualizarVolante = (): void => {
     const session = lerSessao()
-    if (session !== null) void dispatch(session.atualizarVolante(world()))
+    if (session === null) return acertarVolante()
+    const result = session.atualizarVolante(world())
+    if (result.volante !== undefined) return concluirVolante(result, result.volante)
+    void dispatch(result)
     acertarVolante()
   }
 

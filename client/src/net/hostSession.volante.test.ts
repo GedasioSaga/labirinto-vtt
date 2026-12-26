@@ -264,6 +264,34 @@ describe('o volante do veículo', () => {
     expect(trocas, 'trocas de motorista').toBeGreaterThan(300)
   }, 90_000)
 
+  it('a ficha tirada de quem dirigia larga o volante também no mapa do mestre; quem só caiu, e o NPC emprestado que volta a ele, seguem no lugar', () => {
+    const m = mesa(mundo({ dentro: ['ana', 'bia'] }), ['ana', 'bia'])
+    const tirar = (nome: string, tokenId: string): void => {
+      const playerId = m.s.listPlayers().find((p) => p.name === nome)?.playerId ?? ''
+      m.s.unassignToken(playerId, tokenId)
+      m.broadcastNow()
+      m.ponte.atualizarVolante()
+    }
+    m.gravar(PORTO, comMotorista(m.mundo().open.map, NAVIO, null))
+    m.broadcastNow()
+    m.diz('ana', { type: 'volante.dirigir' })
+    expect([m.motorista(), m.sabe('bia')?.leme]).toEqual(['ana', 'alguem'])
+    m.cair('ana')
+    expect([m.motorista(), m.sabe('bia')?.leme], 'caiu: o mapa guarda o lugar dela').toEqual(['ana', 'vago'])
+    m.entrar('ana')
+    expect(m.sabe('ana')?.leme).toBe('eu')
+    tirar('ana', 'ana')
+    expect([m.motorista(), m.sabe('bia')?.leme], 'tirada: as duas telas dizem ninguém').toEqual([null, 'vago'])
+
+    // O Tomé, NPC, nas mãos da Bia: devolvido ao mestre, segue dirigindo como NPC.
+    const bia = m.s.listPlayers().find((p) => p.name === 'bia')?.playerId ?? ''
+    m.gravar(PORTO, comMotorista(m.mundo().open.map, NAVIO, 'tome'))
+    m.s.assignToken(bia, 'tome')
+    m.broadcastNow()
+    tirar('bia', 'tome')
+    expect([m.motorista(), m.sabe('bia')?.leme]).toEqual(['tome', 'alguem'])
+  })
+
   it('o fio: o NPC secreto no volante é "alguém", nem o pedido nem a resposta o contam, e quem está na rua não recebe nada do volante', () => {
     const estado = (m: ReturnType<typeof mesa>, nome: string): unknown => m.sabe(nome)
     const SECRETO = 'Isca do Capitão Secreto'

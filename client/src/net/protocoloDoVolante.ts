@@ -49,6 +49,8 @@ export interface VolanteDela {
   timao?: true
   /** `dentro`: encostada num objeto de onde se pilota. Por fora não vem: a bordo já alcança. */
   alcanca?: true
+  /** `dentro` e longe: há um objeto de onde se pilota aqui dentro, e a página diz para chegar perto dele. */
+  pilotaDaqui?: true
   /** `eu`: a quem dá para passar. */
   passar?: ColegaNoVeiculo[]
   /** `eu`: há um mapa de dentro, e dá para oferecer a quem estiver lá. Vem igual com ele vazio. */
@@ -109,6 +111,7 @@ function lerVolante(v: unknown): VolanteDela | null {
     ...(ehTextoAte(v.nome, 1, NOME_MAX) ? { nome: v.nome } : {}),
     ...(v.timao === true ? { timao: true } : {}),
     ...(v.alcanca === true ? { alcanca: true } : {}),
+    ...(v.pilotaDaqui === true ? { pilotaDaqui: true } : {}),
     ...(passar === undefined ? {} : { passar }),
     ...(v.oferecer === true ? { oferecer: true } : {}),
     ...(v.volta === true ? { volta: true } : {}),
