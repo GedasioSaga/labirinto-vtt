@@ -278,7 +278,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   roomIds: () => ['sala'],
   vizinhas: () => [],
   ...Object.fromEntries(['raw', 'text', 'motivo', 'label'].map((nome) => [nome, () => 'Recado'])),
-  ...Object.fromEntries(['accepted', 'hidden', 'force', 'aceito', 'ligado', 'podem', 'paused'].map((nome) => [nome, () => true])),
+  ...Object.fromEntries(['accepted', 'hidden', 'force', 'aceito', 'aceita', 'ligado', 'podem', 'paused'].map((nome) => [nome, () => true])),
   ...Object.fromEntries(['x', 'y'].map((nome) => [nome, () => 225])),
   ...Object.fromEntries(['rangeCells', 'factor', 'versao', 'indice', 'lugar'].map((nome) => [nome, () => 1])),
   radius: () => 900,
@@ -389,6 +389,7 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   laser: () => ({ points: [{ x: 225, y: 225 }] }),
   'view.rejected': () => ({ campo: 'map' }),
   'puzzle.entrar': (coisa) => ({ desafioId: coisa.id }),
+  'volante.responder': (coisa) => ({ pedidoId: coisa.id, aceita: true }),
   'canhao.pegar': () => ({ propId: CANHAO.id }),
   'canhao.atirar': () => ({ propId: CANHAO.id, ...ALVO_DO_CANHAO, firmeza: 1 }),
 }

@@ -13,6 +13,9 @@
 // Outra mesa, em batalha: na vez de quem dirige, os botões do leme ficam na linha de baixo do menu da vez, e nada dele fica
 // coberto a 1280 x 720, 1280 x 800 e 1920 x 1080, com a lista de "Passar" aberta e com o painel aberto. (LEME_EM_COLUNA=1 devolve
 // a coluna de antes: vista vermelha.)
+// Terceira mesa: quem pilota leva o navio pelo pino a outra cena e volta; ela e o capitão chegam no mesmo lugar do casco, também
+// com o cais em volta. Com a cena em pausa, a linha do leme diz que o jogo está em pausa. (VOLANTE_FORA_DO_CASCO=1 devolve a
+// chegada de antes, ao lado do casco: vista vermelha.)
 // VISTA VERMELHA: VOLANTE_SEM_CONSERTO=1 faz quem caiu continuar segurando o leme: cai no passo 5.
 // COMO RODAR: npx playwright test e2e/veiculo-volante.spec.ts --workers=1 --trace=off
 // Fotos (só layout, dados inventados): VOLANTE_FOTOS=<pasta fora do repositório>
@@ -20,7 +23,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { PIN_HEAD_OFFSET } from '../src/lib/pins'
-import type { MapData, Pin, Prop, Token } from '../src/types/map'
+import type { MapData, Pin, Prop, Token, Wall } from '../src/types/map'
 import { fotoEm, naTela } from './helpers/corNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 import { pickTool } from './helpers/tools'
@@ -35,12 +38,17 @@ const meio = (casa: number): number => casa * G + G / 2
 
 const MAR = 'Cais Velho'
 const CONVES = 'Convés'
+const ILHA = 'Ilha do Farol'
 const NAVIO = 'Andorinha'
 const CAPITAO = 'Capitão Brás'
 const TIMAO = { x: 12, y: 6 }
 
-/** Para a luta: o timão já ligado, ninguém a bordo, e a Lia e o Tomé com ficha de personagem (os que entram na batalha). */
-function disco(luta = false): Record<string, string> {
+/**
+ * Para a luta: o timão já ligado, ninguém a bordo, e a Lia e o Tomé com ficha de personagem (os que entram na batalha).
+ * Para a viagem: a Lia já no leme, com o capitão a bordo, e a barra do cais que leva à ilha.
+ */
+function disco(mesa: 'volante' | 'luta' | 'viagem' = 'volante'): Record<string, string> {
+  const [luta, viagem] = [mesa === 'luta', mesa === 'viagem']
   const ficha = (id: string, name: string, x: number, y: number, extra: Partial<Token>): Token => ({ id, characterId: null, name, x: meio(x), y: meio(y), size: 1, image: null, ...extra })
   const pino = (id: string, x: number, y: number, description: string, destino: Pin['destino'], extra: Partial<Pin> = {}): Pin => ({ id, x: meio(x), y: meio(y), kind: 'viagem', description, image: null, passagem: 'livre', destino, ...extra })
   const cena = (id: string, nome: string, resto: Partial<MapData>): MapData => ({
@@ -50,24 +58,27 @@ function disco(luta = false): Record<string, string> {
   })
   const mar = cena('map_mar', MAR, {
     tokens: [
-      { ...ficha('tok-navio', NAVIO, 8.5, 5.5, { size: 4, color: '#7a4a24', veiculo: { lugares: 8, entrada: 'pino-entrada', ...(luta ? {} : { passageiros: ['tok-bras'] }) } }) },
+      { ...ficha('tok-navio', NAVIO, 8.5, 5.5, { size: 4, color: '#7a4a24', veiculo: { lugares: 8, entrada: 'pino-entrada', ...(luta ? {} : { passageiros: ['tok-bras', ...(viagem ? ['tok-bia'] : [])] }), ...(viagem ? { motorista: 'tok-bia' } : {}) } }) },
       ficha('tok-bras', CAPITAO, 8, 5, { color: '#a03838' }),
       ficha('tok-ana', 'Rute', 5, 9, { color: '#3c8cff' }),
-      ficha('tok-bia', 'Lia', 11, 7, { color: '#e0a030', ...(luta ? { characterId: 'p-bia' } : {}) }),
+      ficha('tok-bia', 'Lia', viagem ? 10 : 11, viagem ? 5 : 7, { color: '#e0a030', ...(luta ? { characterId: 'p-bia' } : {}) }),
       ficha('tok-caio', 'Tomé', 11, 8, { color: '#3aa860', ...(luta ? { characterId: 'p-caio' } : {}) }),
     ],
-    pins: [pino('pino-entrada', 9, 7, 'Entrada', { sceneId: 's2', pinId: 'pino-saida' }, { presoA: 'tok-navio' })],
+    pins: [pino('pino-entrada', 9, 7, 'Entrada', { sceneId: 's2', pinId: 'pino-saida' }, { presoA: 'tok-navio' }), ...(viagem ? [pino('barra', 12, 6, 'Barra do cais', { sceneId: 's3', pinId: 'farol' })] : [])],
   })
-  const timao: Prop = { id: 'obj-timao', src: '', x: meio(TIMAO.x), y: meio(TIMAO.y), width: G, height: G, rotation: 0, linkedMapPath: null, mobilia: 'timao', ...(luta ? { comando: true } : {}) }
+  const muro = (id: string, x1: number, y1: number, x2: number, y2: number): Wall => ({ id, x1: x1 * G, y1: y1 * G, x2: x2 * G, y2: y2 * G, blocksLight: true, blocksMove: true, door: null })
+  const ilha = cena('map_ilha', ILHA, { pins: [pino('farol', 9, 6, 'Praia do farol', { sceneId: 's1', pinId: 'barra' })], walls: [muro('n', 4, 2, 14, 2), muro('l', 14, 2, 14, 10), muro('s', 14, 10, 4, 10)] })
+  const timao: Prop = { id: 'obj-timao', src: '', x: meio(TIMAO.x), y: meio(TIMAO.y), width: G, height: G, rotation: 0, linkedMapPath: null, mobilia: 'timao', ...(luta || viagem ? { comando: true } : {}) }
   const conves = cena('map_conves', CONVES, { pins: [pino('pino-saida', 6, 6, 'Saída', { sceneId: 's1', pinId: 'pino-entrada' })], props: [timao] })
   const aventura = {
     version: 1, id: 'adv_volante', name: 'TESTE Volante', startSceneId: 's1',
-    scenes: [{ id: 's1', name: MAR, file: 'map.json' }, { id: 's2', name: CONVES, file: 'conves.json' }],
+    scenes: [{ id: 's1', name: MAR, file: 'map.json' }, { id: 's2', name: CONVES, file: 'conves.json' }, ...(viagem ? [{ id: 's3', name: ILHA, file: 'ilha.json' }] : [])],
     ...(luta ? { sistemaDeRpg: 'one-piece', personagens: [['p-bia', 'Lia'], ['p-caio', 'Tomé']].map(([id, nome]) => ({ id, tipo: 'jogador', nome, atributos: { forca: 30, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }, recursos: { hp: 80, sp: 50 }, maximos: { hp: 400, sp: 50 }, mochila: [] })) } : {}),
   }
   return {
     'C:/appdata/maps/map_mar/map.json': serializeMap(mar),
     'C:/appdata/maps/map_mar/conves.json': serializeMap(conves),
+    ...(viagem ? { 'C:/appdata/maps/map_mar/ilha.json': serializeMap(ilha) } : {}),
     'C:/appdata/maps/map_mar/adventure.json': JSON.stringify(aventura),
   }
 }
@@ -87,6 +98,29 @@ const noMestre = (mestre: Page): Promise<NoMestre> => mestre.evaluate(async () =
   for (const cena of [mundo.open, ...mundo.background]) for (const t of cena.map.tokens) { saida.onde[t.name] = cena.name; saida.fichas[t.name] = { x: t.x, y: t.y } }
   return saida
 })
+
+const tocar = async (pagina: Page, x: number, y: number): Promise<void> => {
+  const p = await naTela(pagina, x, y)
+  await pagina.bringToFront()
+  await pagina.mouse.move(p.x, p.y)
+  await pagina.mouse.down()
+  await pagina.waitForTimeout(120)
+  await pagina.mouse.up()
+}
+/** Arrasta a ficha até a casa, com o mouse. */
+const levar = async (mestre: Page, pagina: Page, ficha: string, casa: { x: number; y: number }): Promise<void> => {
+  const onde = (await noMestre(mestre)).fichas[ficha]
+  if (onde === undefined) throw new Error(`sem ${ficha}`)
+  await pagina.bringToFront()
+  const de = await naTela(pagina, onde.x, onde.y)
+  const ate = await naTela(pagina, meio(casa.x), meio(casa.y))
+  await pagina.mouse.move(de.x, de.y)
+  await pagina.mouse.down()
+  await pagina.waitForTimeout(150)
+  await pagina.mouse.move(ate.x, ate.y, { steps: 14 })
+  await pagina.waitForTimeout(150)
+  await pagina.mouse.up()
+}
 
 async function nasDuasTelas(pagina: Page, nome: string): Promise<void> {
   const antes = pagina.viewportSize()
@@ -140,29 +174,6 @@ test('o NPC está no leme; a Bia pede, o mestre deixa, ela pilota, passa ao Caio
     await mestre.locator('.lb-cenas__nome').filter({ hasText: nome }).first().click()
     await mestre.waitForTimeout(800)
   }
-  const tocar = async (pagina: Page, x: number, y: number): Promise<void> => {
-    const p = await naTela(pagina, x, y)
-    await pagina.bringToFront()
-    await pagina.mouse.move(p.x, p.y)
-    await pagina.mouse.down()
-    await pagina.waitForTimeout(120)
-    await pagina.mouse.up()
-  }
-  /** Arrasta a ficha até a casa, com o mouse. */
-  const levar = async (pagina: Page, ficha: string, casa: { x: number; y: number }): Promise<void> => {
-    const onde = (await noMestre(mestre)).fichas[ficha]
-    if (onde === undefined) throw new Error(`sem ${ficha}`)
-    await pagina.bringToFront()
-    const de = await naTela(pagina, onde.x, onde.y)
-    const ate = await naTela(pagina, meio(casa.x), meio(casa.y))
-    await pagina.mouse.move(de.x, de.y)
-    await pagina.mouse.down()
-    await pagina.waitForTimeout(150)
-    await pagina.mouse.move(ate.x, ate.y, { steps: 14 })
-    await pagina.waitForTimeout(150)
-    await pagina.mouse.up()
-  }
-
   // 1. O mestre liga o timão e confere quem dirige.
   await irACena(CONVES)
   await pickTool(mestre, 'Selecionar')
@@ -196,7 +207,7 @@ test('o NPC está no leme; a Bia pede, o mestre deixa, ela pilota, passa ao Caio
   await expect(pedirOLeme, 'longe do timão, nenhum botão').toHaveCount(0)
   await expect(bia.getByText('Chegue perto do timão para pedir o leme'), 'e a dica do que fazer').toBeVisible()
   await bia.waitForTimeout(1200)
-  await levar(bia, 'Lia', { x: TIMAO.x - 1, y: TIMAO.y })
+  await levar(mestre, bia, 'Lia', { x: TIMAO.x - 1, y: TIMAO.y })
   await expect(pedirOLeme).toBeVisible({ timeout: ESPERA })
   await nasDuasTelas(bia, 'bia-1-no-timao')
   await pedirOLeme.click()
@@ -217,7 +228,7 @@ test('o NPC está no leme; a Bia pede, o mestre deixa, ela pilota, passa ao Caio
   const antesDeAndar = (await noMestre(mestre)).fichas
   const dela = antesDeAndar.Lia
   if (dela === undefined) throw new Error('sem a Lia')
-  await levar(bia, 'Lia', { x: Math.floor(dela.x / G) + 1, y: Math.floor(dela.y / G) })
+  await levar(mestre, bia, 'Lia', { x: Math.floor(dela.x / G) + 1, y: Math.floor(dela.y / G) })
   await expect.poll(async () => ((await noMestre(mestre)).fichas[NAVIO]?.x ?? 0) - (antesDeAndar[NAVIO]?.x ?? 0), { timeout: ESPERA, message: 'o navio anda com ela' }).toBe(G)
 
   // 4. Ela oferece a quem estiver lá dentro, sem saber quem é: o Caio aceita.
@@ -294,7 +305,7 @@ test('na batalha, na vez de quem dirige, os botões do leme não cobrem o menu d
   mestre.setDefaultTimeout(20_000)
   mestre.setDefaultNavigationTimeout(90_000)
   await mestre.setViewportSize({ width: 1700, height: 1000 })
-  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(true), aventura: MAR, codigo: 'LEME02', guardaAsGravacoes: true })
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco('luta'), aventura: MAR, codigo: 'LEME02', guardaAsGravacoes: true })
   const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: 'Bia', viewport: { width: 1280, height: 800 }, espera: ESPERA })
   bia.setDefaultTimeout(20_000)
   await mestreAtribui(mestre, 'Bia', 'Lia')
@@ -360,4 +371,69 @@ test('na batalha, na vez de quem dirige, os botões do leme não cobrem o menu d
   expect(achados).toEqual([])
   await bia.getByRole('button', { name: /Encerrar vez/i }).first().click()
   await expect(suaVez).toHaveCount(0)
+})
+
+test('quem pilota leva o navio pelo pino e volta: ela e o capitão chegam no mesmo lugar do casco; na pausa, a linha do leme diz por que parou', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(300_000)
+  if (baseURL === undefined) throw new Error('sem baseURL')
+  mestre.setDefaultTimeout(20_000)
+  mestre.setDefaultNavigationTimeout(90_000)
+  await mestre.setViewportSize({ width: 1500, height: 900 })
+  if (process.env.VOLANTE_FORA_DO_CASCO === '1') {
+    await mestre.route('**/src/lib/gatherParty.ts*', async (rota) => {
+      const resposta = await rota.fetch()
+      const antes = await resposta.text()
+      const depois = antes.replace('noCasco: true', '')
+      if (depois === antes) throw new Error('a vista vermelha não achou o trecho')
+      await rota.fulfill({ response: resposta, body: depois })
+    })
+  }
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco('viagem'), aventura: MAR, codigo: 'LEME03', guardaAsGravacoes: true })
+  const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: 'Bia', viewport: { width: 1280, height: 800 }, espera: ESPERA })
+  bia.setDefaultTimeout(20_000)
+  await mestreAtribui(mestre, 'Bia', 'Lia')
+  const noLeme = bia.getByText('Você no leme')
+  await expect(noLeme).toBeVisible({ timeout: ESPERA })
+  await bia.getByRole('button', { name: 'Fechar painel' }).click()
+  await bia.waitForTimeout(1500)
+
+  /** Onde a Lia e o capitão estão no casco, em casas a partir do meio dele. */
+  const noCasco = async (): Promise<Record<string, number[]>> => {
+    const { fichas } = await noMestre(mestre)
+    const casco = fichas[NAVIO]
+    if (casco === undefined) throw new Error('sem o navio')
+    return Object.fromEntries(['Lia', CAPITAO].map((nome) => [nome, [((fichas[nome]?.x ?? 0) - casco.x) / G, ((fichas[nome]?.y ?? 0) - casco.y) / G]]))
+  }
+  const passar = async (pino: { x: number; y: number }, destino: string): Promise<void> => {
+    await tocar(bia, meio(pino.x), meio(pino.y) - PIN_HEAD_OFFSET)
+    await bia.getByRole('button', { name: /^(Passar|Entrar|Ir)$/ }).last().click()
+    await expect.poll(async () => (await noMestre(mestre)).onde, { timeout: ESPERA }).toMatchObject({ Lia: destino, [NAVIO]: destino, [CAPITAO]: destino })
+    await expect(noLeme).toBeVisible({ timeout: ESPERA })
+    await bia.waitForTimeout(1500)
+  }
+  /** Ela leva o navio até a ficha dela ficar na casa: o pino se alcança com a ficha, não com o casco. */
+  const pilotar = async (x: number, y: number): Promise<void> => {
+    await levar(mestre, bia, 'Lia', { x, y })
+    await expect.poll(async () => (await noMestre(mestre)).fichas.Lia, { timeout: ESPERA, message: 'o navio anda com ela' }).toEqual({ x: meio(x), y: meio(y) })
+    await bia.waitForTimeout(800)
+  }
+
+  const saida = { Lia: [1.5, -0.5], [CAPITAO]: [-0.5, -0.5] }
+  expect(await noCasco()).toEqual(saida)
+  await pilotar(11, 5)
+  await passar({ x: 12, y: 6 }, ILHA)
+  expect(await noCasco(), 'na ida, cada um no lugar do casco em que saiu').toEqual(saida)
+  await nasDuasTelas(bia, 'viagem-1-na-ilha')
+  await pilotar(8, 6)
+  expect(await noCasco(), 'e o navio segue levando os dois').toEqual(saida)
+  await passar({ x: 9, y: 6 }, MAR)
+  expect(await noCasco(), 'na volta também').toEqual(saida)
+  await nasDuasTelas(bia, 'viagem-2-de-volta')
+
+  await mestre.bringToFront()
+  await mestre.getByRole('tab', { name: 'Cenas', exact: true }).click()
+  await mestre.getByRole('button', { name: `Pausar ${MAR}`, exact: true }).click()
+  await expect(bia.getByText('O jogo está em pausa: espere para pilotar')).toBeVisible({ timeout: ESPERA })
+  await expect(noLeme, 'e o leme continua dela').toBeVisible()
+  await nasDuasTelas(bia, 'viagem-3-em-pausa')
 })

@@ -436,7 +436,8 @@ describe('veículo e as travas do passo (batalha B4): sem vez; o cadeado do mest
     segurar('gui', false)
     desde = t.enviados.length
     t.sobe('c-gui', 'gui')
-    expect(respostas(t.enviados, 'c-gui', desde)).toEqual([])
+    // Nenhuma recusa: a bordo, ele passa a ler quem dirige (V2 dos veículos).
+    expect(respostas(t.enviados, 'c-gui', desde)).toEqual([{ type: 'volante.estado', volante: { lugar: 'fora', leme: 'alguem', nome: 'Bia' } }])
     expect(passengerIdsOf(useMapStore.getState().map, 'cesto')).toEqual(['bia', 'gui'])
     await t.fim()
   })
