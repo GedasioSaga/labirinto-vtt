@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { DoorState, MapData, Prop, Wall } from '../types/map'
 import type { CanhaoDoObjeto } from '../types/mapa/objetos'
-import { bocaDoCanhao, mirar, resolverCanhao, soltarTiro, type Ponto } from './canhao'
+import { bocaDoCanhao, frenteDaPeca, mirar, paradaDaBala, resolverCanhao, soltarTiro, type Ponto } from './canhao'
 import { paredesDoTiro, portasArrombadas } from './paradaDoTiro'
 
 const G = 50
@@ -45,5 +45,41 @@ describe('a mureta do canhão', () => {
     const passo = { x: 8.5 - boca.x / G, y: 4.3 - boca.y / G }
     const longe = { x: boca.x / G + passo.x * 5, y: boca.y / G + passo.y * 5 }
     expect(atirar(comodo(3, 4.3, 8.5, 7.5), longe).x, 'quina').toBeCloseTo(longe.x, 1)
+  })
+
+  it('o arco inteiro sai da própria torre, de grau em grau; do mesmo jeito, o que não é a mureta segura', () => {
+    /** Os rumos, em graus do mapa, em que a bala não chega ao ponto da mira. */
+    const presos = (peca: Prop, walls: Wall[], canhao: CanhaoDoObjeto = CANHAO): number[] => {
+      const map: MapData = { ...createEmptyMap('m', 'M', 60, 60, G), walls, props: [peca] }
+      const c = resolverCanhao(canhao)
+      const origem = bocaDoCanhao(peca)
+      const paredes = paredesDoTiro(map, peca)
+      const frente = Math.round((frenteDaPeca(peca) * 180) / Math.PI)
+      return Array.from({ length: c.abertura + 1 }, (_, i) => frente - c.abertura / 2 + i).filter((graus) => {
+        const a = (graus * Math.PI) / 180
+        const ate = { x: origem.x + Math.cos(a) * c.max * G, y: origem.y + Math.sin(a) * c.max * G }
+        const parou = paradaDaBala(c, origem, ate, paredes, G)
+        return parou.x !== ate.x || parou.y !== ate.y
+      })
+    }
+    // A torre da mesa que mostrou o defeito: 7 x 7 casas, o canhão torto nela e o corredor saindo pela esquerda.
+    const daMesa = (rotation: number): Prop => ({ ...PECA, mobilia: 'canhao', x: 22.4 * G, y: 15.6 * G, width: 4 * G, height: 2.6 * G, rotation })
+    const lados = (de: number): Wall[] => [
+      parede('n', 19 - de, 12 - de, 26 + de, 12 - de), parede('l', 26 + de, 12 - de, 26 + de, 19 + de), parede('s', 26 + de, 19 + de, 19 - de, 19 + de),
+      parede('o1', 19 - de, 12 - de, 19 - de, 14.5), parede('o2', 19 - de, 17, 19 - de, 19 + de),
+    ]
+    for (let giro = -180; giro < 180; giro += 15) expect(presos(daMesa(giro), lados(0)), `a torre, giro ${giro}`).toEqual([])
+    expect(presos(daMesa(-120), [...lados(0), ...lados(0.3)]), 'a parede dobrada').toEqual([])
+    // A parede em pedaços, com uma porta aberta no meio, ainda é a mesma parede.
+    const emPedacos = [parede('n1', 19, 12, 21, 12), parede('n2', 21, 12, 24, 12), parede('n3', 24, 12, 26, 12), parede('o1', 19, 12, 19, 14), parede('o2', 19, 14, 19, 15.4, { open: true }), parede('o3', 19, 15.4, 19, 19), parede('s', 19, 19, 26, 19), parede('l', 26, 12, 26, 19)]
+    expect(presos(daMesa(-150), emPedacos), 'a parede em pedaços').toEqual([])
+    const quePegaQuemCorre: Prop = { ...PECA, mobilia: 'canhaoAntiaereo', x: 22.5 * G, y: 15.5 * G, width: 2 * G, height: 2 * G }
+    expect(presos(quePegaQuemCorre, lados(0), { ...CANHAO, modelo: 'antiaereo' }), 'a volta inteira do antiaéreo').toEqual([])
+
+    // O controle: a 3,3 casas de frente a parede é de outro lugar, e a segunda parede segura em todos os rumos.
+    const { x, y } = bocaDoCanhao(PECA)
+    const deFrente = x / G + 3.3
+    expect(presos(PECA, [parede('frente', deFrente, y / G - 20, deFrente, y / G + 20)])).toHaveLength(61)
+    expect(presos(daMesa(-120), [...lados(0), ...lados(2)])).toHaveLength(61)
   })
 })

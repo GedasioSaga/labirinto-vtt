@@ -165,7 +165,7 @@ function contarAteOnde(a: AlcanceNaTela, meia: number, grid: number): readonly P
 /** O que muda o desenho guardado: a conta das paredes entra pela soma dos cantos delas. */
 function assinatura(a: AlcanceNaTela, cam: Camera, w: number, h: number, dpr: number): string {
   let soma = 0
-  for (const p of a.paredes ?? []) soma += p.x1 + p.y1 * 3 + p.x2 * 7 + p.y2 * 13 + (p.porta === true ? 1 : 0) + (p.jaFora === true ? 2 : 0)
+  for (const p of a.paredes ?? []) soma += p.x1 + p.y1 * 3 + p.x2 * 7 + p.y2 * 13 + (p.porta === true ? 1 : 0) + (p.jaFora === true ? 2 : 0) + (p.daPeca === true ? 4 : 0)
   const { modelo, min, max, abertura, paraNaParede } = a.canhao
   return [cam.x, cam.y, cam.escala, w, h, dpr, a.origem.x, a.origem.y, a.frente, modelo, min, max, abertura, paraNaParede, a.paredes?.length ?? 0, soma].join()
 }

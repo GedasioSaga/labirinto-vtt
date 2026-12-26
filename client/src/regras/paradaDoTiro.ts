@@ -6,6 +6,7 @@ import { visionSegments } from '../lib/visibility'
 import type { DoorState, MapData, Prop, Wall } from '../types/map'
 import { atingidos, bateNaPorta, bocaDoCanhao, canhaoLigado, distanciaAteAParede, frenteDaPeca, paradaDaBala, resolverCanhao, type Atingido, type CanhaoResolvido, type Ponto, type TrechoDoTiro } from './canhao'
 import { culatraDoCanhao } from './bocaDoCanhao'
+import { marcarMureta } from './muretaDoCanhao'
 import { mapaComVaoDasPortas } from './vaoDaPorta'
 
 /**
@@ -39,9 +40,8 @@ export function paredesDoTiro(map: MapData, peca: Prop): readonly TrechoDoTiro[]
   if (guardado !== undefined) return guardado
   const doPiso = mapaDoPiso(map, pisoDe(peca))
   const portas = new Set(doPiso.walls.filter((w) => w.door !== null && arrombavel(w.door)).map(linhaDe))
-  const paredes = visionSegments(mapaComVaoDasPortas(doPiso), undefined, new Set([peca.id, ...construcoesQueContem(doPiso.props, map.grid, bocaDoCanhao(peca))])).map(
-    (s): TrechoDoTiro => (portas.has(linhaDe(s)) ? { ...s, porta: true } : s),
-  )
+  const seguram = visionSegments(mapaComVaoDasPortas(doPiso), undefined, new Set([peca.id, ...construcoesQueContem(doPiso.props, map.grid, bocaDoCanhao(peca))]))
+  const paredes = marcarMureta(seguram.map((s): TrechoDoTiro => (portas.has(linhaDe(s)) ? { ...s, porta: true } : s)), peca, map.grid)
   // A peça que atravessa a muralha já tem a boca do lado de fora: a mureta dela ficou para trás.
   const atravessa = distanciaAteAParede(culatraDoCanhao(peca, CULATRA_PARA_DENTRO_CASAS * map.grid), bocaDoCanhao(peca), paredes) !== null
   const doTiro = atravessa ? paredes.map((s): TrechoDoTiro => ({ ...s, jaFora: true })) : paredes
