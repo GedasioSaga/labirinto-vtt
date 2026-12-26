@@ -10,6 +10,9 @@
 //   5. O Caio cai: em até 1 segundo a Bia lê que não há ninguém no leme, e o pega. O Caio volta e lê o nome dela.
 //   6. A Bia larga e volta para o convés, ao lado do timão.
 //   7. No fio: a Ana, que ficou na rua, não recebe nada do volante.
+// Outra mesa, em batalha: na vez de quem dirige, os botões do leme ficam na linha de baixo do menu da vez, e nada dele fica
+// coberto a 1280 x 720, 1280 x 800 e 1920 x 1080, com a lista de "Passar" aberta e com o painel aberto. (LEME_EM_COLUNA=1 devolve
+// a coluna de antes: vista vermelha.)
 // VISTA VERMELHA: VOLANTE_SEM_CONSERTO=1 faz quem caiu continuar segurando o leme: cai no passo 5.
 // COMO RODAR: npx playwright test e2e/veiculo-volante.spec.ts --workers=1 --trace=off
 // Fotos (só layout, dados inventados): VOLANTE_FOTOS=<pasta fora do repositório>
@@ -36,7 +39,8 @@ const NAVIO = 'Andorinha'
 const CAPITAO = 'Capitão Brás'
 const TIMAO = { x: 12, y: 6 }
 
-function disco(): Record<string, string> {
+/** Para a luta: o timão já ligado, ninguém a bordo, e a Lia e o Tomé com ficha de personagem (os que entram na batalha). */
+function disco(luta = false): Record<string, string> {
   const ficha = (id: string, name: string, x: number, y: number, extra: Partial<Token>): Token => ({ id, characterId: null, name, x: meio(x), y: meio(y), size: 1, image: null, ...extra })
   const pino = (id: string, x: number, y: number, description: string, destino: Pin['destino'], extra: Partial<Pin> = {}): Pin => ({ id, x: meio(x), y: meio(y), kind: 'viagem', description, image: null, passagem: 'livre', destino, ...extra })
   const cena = (id: string, nome: string, resto: Partial<MapData>): MapData => ({
@@ -46,19 +50,20 @@ function disco(): Record<string, string> {
   })
   const mar = cena('map_mar', MAR, {
     tokens: [
-      { ...ficha('tok-navio', NAVIO, 8.5, 5.5, { size: 4, color: '#7a4a24', veiculo: { lugares: 8, passageiros: ['tok-bras'], entrada: 'pino-entrada' } }) },
+      { ...ficha('tok-navio', NAVIO, 8.5, 5.5, { size: 4, color: '#7a4a24', veiculo: { lugares: 8, entrada: 'pino-entrada', ...(luta ? {} : { passageiros: ['tok-bras'] }) } }) },
       ficha('tok-bras', CAPITAO, 8, 5, { color: '#a03838' }),
       ficha('tok-ana', 'Rute', 5, 9, { color: '#3c8cff' }),
-      ficha('tok-bia', 'Lia', 11, 7, { color: '#e0a030' }),
-      ficha('tok-caio', 'Tomé', 11, 8, { color: '#3aa860' }),
+      ficha('tok-bia', 'Lia', 11, 7, { color: '#e0a030', ...(luta ? { characterId: 'p-bia' } : {}) }),
+      ficha('tok-caio', 'Tomé', 11, 8, { color: '#3aa860', ...(luta ? { characterId: 'p-caio' } : {}) }),
     ],
     pins: [pino('pino-entrada', 9, 7, 'Entrada', { sceneId: 's2', pinId: 'pino-saida' }, { presoA: 'tok-navio' })],
   })
-  const timao: Prop = { id: 'obj-timao', src: '', x: meio(TIMAO.x), y: meio(TIMAO.y), width: G, height: G, rotation: 0, linkedMapPath: null, mobilia: 'timao' }
+  const timao: Prop = { id: 'obj-timao', src: '', x: meio(TIMAO.x), y: meio(TIMAO.y), width: G, height: G, rotation: 0, linkedMapPath: null, mobilia: 'timao', ...(luta ? { comando: true } : {}) }
   const conves = cena('map_conves', CONVES, { pins: [pino('pino-saida', 6, 6, 'Saída', { sceneId: 's1', pinId: 'pino-entrada' })], props: [timao] })
   const aventura = {
     version: 1, id: 'adv_volante', name: 'TESTE Volante', startSceneId: 's1',
     scenes: [{ id: 's1', name: MAR, file: 'map.json' }, { id: 's2', name: CONVES, file: 'conves.json' }],
+    ...(luta ? { sistemaDeRpg: 'one-piece', personagens: [['p-bia', 'Lia'], ['p-caio', 'Tomé']].map(([id, nome]) => ({ id, tipo: 'jogador', nome, atributos: { forca: 30, agilidade: 30, percepcao: 20, resistencia: 30, intuicao: 10, espirito: 10, carisma: 10, determinacao: 20 }, recursos: { hp: 80, sp: 50 }, maximos: { hp: 400, sp: 50 }, mochila: [] })) } : {}),
   }
   return {
     'C:/appdata/maps/map_mar/map.json': serializeMap(mar),
@@ -189,6 +194,7 @@ test('o NPC está no leme; a Bia pede, o mestre deixa, ela pilota, passa ao Caio
   }
   const pedirOLeme = bia.getByRole('button', { name: 'Pedir o leme' })
   await expect(pedirOLeme, 'longe do timão, nenhum botão').toHaveCount(0)
+  await expect(bia.getByText('Chegue perto do timão para pedir o leme'), 'e a dica do que fazer').toBeVisible()
   await bia.waitForTimeout(1200)
   await levar(bia, 'Lia', { x: TIMAO.x - 1, y: TIMAO.y })
   await expect(pedirOLeme).toBeVisible({ timeout: ESPERA })
@@ -222,6 +228,7 @@ test('o NPC está no leme; a Bia pede, o mestre deixa, ela pilota, passa ao Caio
   await expect(bia.getByRole('button', { name: /^Tomé/ }), 'quem pilota não sabe quem está lá dentro').toHaveCount(0)
   await nasDuasTelas(bia, 'bia-3-passar')
   await laDentro.click()
+  await expect(bia.getByText(/Leme oferecido, esperando alguém aceitar/)).toBeVisible()
   await expect(caio.getByText(/Lia quer passar o leme para você/)).toBeVisible({ timeout: ESPERA })
   await nasDuasTelas(caio, 'caio-2-oferta')
   await caio.getByRole('button', { name: 'Pegar', exact: true }).click()
@@ -257,4 +264,100 @@ test('o NPC está no leme; a Bia pede, o mestre deixa, ela pilota, passa ao Caio
   expect((recebido.ana ?? []).filter((texto) => /volante|passageiros|"motorista|"entrada"/.test(texto)), 'e nada do volante').toEqual([])
   await nasDuasTelas(ana, 'ana-1-na-rua')
   expect(erros).toEqual([])
+})
+
+/** Quanto de cada controle do menu da vez e do leme o ponteiro alcança, em %, e o que está por cima. */
+const cobertos = (pagina: Page): Promise<string[]> => pagina.evaluate(() => {
+  const achados = [...document.querySelectorAll<HTMLElement>('.pp-batalha-menu button, .pp-lugar button')].flatMap((botao) => {
+    const c = botao.getBoundingClientRect()
+    const rola = botao.closest('.bt-vez')?.getBoundingClientRect()
+    let livres = 0
+    let pontos = 0
+    const porCima = new Set<string>()
+    for (let i = 1; i < 10; i++) for (let j = 1; j < 6; j++) {
+      const [x, y] = [c.left + (c.width * i) / 10, c.top + (c.height * j) / 6]
+      const noTopo = document.elementFromPoint(x, y)
+      // O que só está rolado para fora do menu não conta: conta o que o leme cobre.
+      if (rola !== undefined && (y < rola.top || y > rola.bottom)) continue
+      pontos += 1
+      if (noTopo?.closest('.pp-lugar') == null || botao.contains(noTopo)) livres += 1
+      else porCima.add((noTopo.textContent ?? '').slice(0, 30))
+    }
+    return pontos === 0 || livres === pontos ? [] : [`${botao.textContent?.slice(0, 24)}: ${Math.round((livres / pontos) * 100)}% livre, sob ${[...porCima].join(' e ')}`]
+  })
+  return achados
+})
+
+test('na batalha, na vez de quem dirige, os botões do leme não cobrem o menu da vez', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(300_000)
+  if (baseURL === undefined) throw new Error('sem baseURL')
+  mestre.setDefaultTimeout(20_000)
+  mestre.setDefaultNavigationTimeout(90_000)
+  await mestre.setViewportSize({ width: 1700, height: 1000 })
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(true), aventura: MAR, codigo: 'LEME02', guardaAsGravacoes: true })
+  const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: 'Bia', viewport: { width: 1280, height: 800 }, espera: ESPERA })
+  bia.setDefaultTimeout(20_000)
+  await mestreAtribui(mestre, 'Bia', 'Lia')
+  await bia.getByRole('button', { name: 'Subir no veículo' }).click()
+  const vago = bia.getByRole('button', { name: 'Pegar o leme' })
+  const passar = bia.getByRole('button', { name: /^Passar o leme para/ })
+  await expect(vago.or(passar)).toBeVisible({ timeout: ESPERA })
+  if (await vago.isVisible()) await vago.click()
+  await expect(passar).toBeVisible({ timeout: ESPERA })
+
+  // O mestre tira a ficha dela: o cartão do navio também passa a dizer que ninguém dirige. Devolvida, ela pega o leme de novo.
+  await pickTool(mestre, 'Selecionar')
+  const navio = await naTela(mestre, 9 * G, 6 * G - 1.6 * G)
+  await mestre.mouse.click(navio.x, navio.y)
+  const quemDirige = mestre.getByRole('combobox', { name: 'Quem dirige' })
+  const abreVeiculo = mestre.getByRole('button', { name: /^Veículo/ })
+  await expect(quemDirige.or(abreVeiculo).first()).toBeVisible()
+  if (!(await quemDirige.isVisible())) await abreVeiculo.click()
+  await expect(quemDirige).toHaveValue('tok-bia')
+  const cartaoDaBia = mestre.locator('#lb-rail-panel-room .lb-field').filter({ hasText: 'Bia —' })
+  await mestre.getByRole('tab', { name: 'Grupo' }).click()
+  await cartaoDaBia.getByRole('button', { name: 'Remover Lia' }).click()
+  await expect(quemDirige, 'a ficha sem jogador larga o leme no mapa do mestre').toHaveValue('')
+  await mestreAtribui(mestre, 'Bia', 'Lia')
+  await vago.click()
+  await expect(quemDirige).toHaveValue('tok-bia')
+
+  const livro = mestre.getByRole('complementary', { name: 'Livro da mesa' })
+  await livro.getByRole('tab', { name: 'Batalha' }).click()
+  await livro.getByRole('button', { name: 'Iniciar batalha' }).click()
+  await livro.getByRole('button', { name: /^Iniciar com / }).click()
+  const suaVez = bia.locator('.bt-faixa__estado', { hasText: 'Sua vez' })
+  await bia.waitForTimeout(3500)
+  for (let i = 0; i < 6 && !(await suaVez.isVisible()); i++) {
+    await mestre.getByRole('button', { name: 'Passar a vez' }).first().click()
+    await mestre.waitForTimeout(1500)
+  }
+  await expect(suaVez).toBeVisible()
+  await expect(bia.getByRole('button', { name: 'Recolher' })).toBeVisible()
+  if (process.env.LEME_EM_COLUNA === '1') await bia.addStyleTag({ content: '.lb-volante-dela { display: flex !important } .lb-volante-dela > * { position: static !important }' })
+
+  const painel = async (nome: 'Fechar painel' | 'Painel'): Promise<void> => {
+    const botao = bia.getByRole('button', { name: nome === 'Painel' ? /^Painel/ : nome }).first()
+    if (await botao.isVisible()) await botao.click()
+    await bia.waitForTimeout(500)
+  }
+  const achados: string[] = []
+  for (const comPainel of [false, true]) {
+    await painel(comPainel ? 'Painel' : 'Fechar painel')
+    for (const [largura, altura] of [[1280, 720], [1280, 800], [1920, 1080]] as const) {
+      await bia.setViewportSize({ width: largura, height: altura })
+      await bia.waitForTimeout(700)
+      for (const lista of [false, true]) {
+        if (lista) await passar.click()
+        await bia.waitForTimeout(300)
+        const caso = `${largura}x${altura}${comPainel ? ' com painel' : ''}${lista ? ' com a lista' : ''}`
+        achados.push(...(await cobertos(bia)).map((linha) => `${caso}: ${linha}`))
+        if (FOTOS !== '') await fotoEm(FOTOS, bia, `batalha-${caso.replaceAll(' ', '-')}`)
+        if (lista) await passar.click()
+      }
+    }
+  }
+  expect(achados).toEqual([])
+  await bia.getByRole('button', { name: /Encerrar vez/i }).first().click()
+  await expect(suaVez).toHaveCount(0)
 })
