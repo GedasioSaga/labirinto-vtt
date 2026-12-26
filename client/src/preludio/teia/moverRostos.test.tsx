@@ -118,3 +118,26 @@ it('largar em cima de outro não esconde nenhum dos dois; largar fora da parede 
   expect(onde.clientX).toBeGreaterThan(0)
   expect(onde.clientX).toBeLessThan(900 - 60)
 })
+
+it('Shift leva os ligados junto, e o laço marca vários: arrastar um leva todos, e um Ctrl+Z traz todos de volta', () => {
+  const depoisDe = (dx: number, dy: number, ...quais: (keyof typeof LUGARES)[]) => ({ ...LUGARES, ...Object.fromEntries(quais.map((id) => [id, { x: LUGARES[id].x + dx, y: LUGARES[id].y + dy }])) })
+  const teclar = (key: string) => act(() => void document.body.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true })))
+  puxar(rosto('ana'), LUGARES.ana, { x: -60, y: 45 }, { shiftKey: true })
+  expect(guardados()).toEqual(depoisDe(-60, 45, 'ana', 'bia', 'caio'))
+  teclar('z')
+  expect(guardados()).toEqual(LUGARES)
+
+  const marcados = () => [...document.querySelectorAll<HTMLElement>('[data-marcado]')].map((cada) => cada.dataset.rosto).sort()
+  const parede = document.querySelector('.tp-parede') ?? document.body
+  const vistaDeAntes = vista()
+  puxar(parede, { x: 220, y: -90 }, { x: 640, y: 340 }, { shiftKey: true })
+  expect([marcados(), vista(), document.querySelector('.tp-como')?.textContent]).toEqual([['bia', 'davi'], vistaDeAntes, '2 marcados: arraste um e vão todos. Esc desmarca.'])
+  clicar('caio', { shiftKey: true })
+  expect(marcados()).toEqual(['bia', 'caio', 'davi'])
+  puxar(rosto('davi'), LUGARES.davi, { x: 570, y: 260 })
+  expect(guardados()).toEqual(depoisDe(-30, -40, 'bia', 'caio', 'davi'))
+  teclar('z')
+  expect([guardados(), marcados().length]).toEqual([LUGARES, 3])
+  puxar(parede, { x: 200, y: 330 }, { x: 200, y: 330 })
+  expect(marcados()).toEqual([])
+})

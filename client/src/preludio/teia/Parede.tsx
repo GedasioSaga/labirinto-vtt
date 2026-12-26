@@ -1,8 +1,9 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react'
 import type { Ponto } from '../../lib/preparo/posicoesDaTeia'
-import { semCobrir } from '../../lib/preparo/semCobrir'
+import { semCobrir, type CaixaDoRosto } from '../../lib/preparo/semCobrir'
 import type { FioNaParede, RostoDaTeia } from '../../lib/preparo/teia'
 import { BordaQueAnda } from '../parede/bordaQueAnda'
+import { ComoMover } from './ComoMover'
 import { ControleDaParede, type Vista } from './controleDaParede'
 import { Fio } from './Fio'
 import { Rosto } from './Rosto'
@@ -11,7 +12,8 @@ import { Rosto } from './Rosto'
  * A PAREDE: os rostos, os fios e os gestos. Arrastar um rosto o põe em outro
  * lugar, sempre; puxar pelo nó de latão estica um fio até outro rosto; clicar
  * acende as ligações dele, e ninguém sai do lugar; arrastar o fundo anda; a roda
- * aproxima. No teclado: setas andam pelos rostos, Enter escolhe, Shift+setas
+ * aproxima. Com Shift, os ligados vão junto; Shift no vazio é o laço, e no rosto
+ * marca mais um: arrastar um marcado leva todos. No teclado: setas andam pelos rostos, Enter escolhe, Shift+setas
  * movem, L liga, + e − aproximam, 0 mostra tudo, Esc volta.
  */
 
@@ -22,6 +24,7 @@ const PASSO_DO_TECLADO = 24
 const BEIRADA = 10
 /** O mais longe que o "Ver tudo" vai para achar quem foi levado para muito longe. */
 const VER_TUDO_ATE = 0.03
+const NINGUEM: ReadonlySet<string> = new Set()
 const SETAS: Readonly<Record<string, readonly [number, number]>> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 
 /** O que a parede mostra depois de uma mudança: `achar` chega perto de quem se procurou, `mostrar` só anda se ele ficou fora da vista, `enquadrar` põe todos na tela. */
@@ -57,9 +60,10 @@ export interface PortaDaParede {
 
 type Gesto =
   /** `pegos`: quanto cada um está longe do ponteiro; `eram`: de onde saíram. */
-  | { readonly t: 'rosto'; readonly id: string; readonly deX: number; readonly deY: number; readonly moldura: DOMRect; readonly borda: BordaQueAnda; ponteiro: Ponto; pegos: ReadonlyMap<string, Ponto>; eram: ReadonlyMap<string, Ponto>; andou: boolean }
+  | { readonly t: 'rosto'; readonly id: string; readonly comLigados: boolean; readonly deX: number; readonly deY: number; readonly moldura: DOMRect; readonly borda: BordaQueAnda; ponteiro: Ponto; pegos: ReadonlyMap<string, Ponto>; eram: ReadonlyMap<string, Ponto>; andou: boolean }
   /** Um rosto que agora não pode sair do lugar. */
   | { readonly t: 'parado'; readonly id: string; readonly deX: number; readonly deY: number; andou: boolean }
+  | { readonly t: 'laco'; readonly deX: number; readonly deY: number; readonly canto: Ponto; readonly caixas: ReadonlyMap<string, CaixaDoRosto>; pegou: ReadonlySet<string>; andou: boolean }
   | { readonly t: 'puxar'; readonly id: string; readonly deX: number; readonly deY: number; alvo: string | null; andou: boolean }
   | { readonly t: 'parede'; readonly deX: number; readonly deY: number; readonly vista: Vista; andou: boolean }
 
@@ -80,6 +84,8 @@ interface ParedeProps {
   /** O fio que espera a pergunta ser respondida. */
   esperando: { readonly de: string; readonly para: string } | null
   editavel: boolean
+  /** A dica de como mover cabe agora (nada mais flutua no pé da parede). */
+  comDica: boolean
   vistaInicial: Vista | null
   aoMudarVista: (vista: Vista) => void
   aoEscolher: (id: string | null) => void
@@ -93,17 +99,19 @@ interface ParedeProps {
   children?: ReactNode
 }
 
-export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos, olhar, fioAberto, esperando, editavel, vistaInicial, aoMudarVista, aoEscolher, aoEscolherFio, aoMover, aoRecusar, aoPuxar, aoLigar, children }: ParedeProps) {
+export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos, olhar, fioAberto, esperando, editavel, comDica, vistaInicial, aoMudarVista, aoEscolher, aoEscolherFio, aoMover, aoRecusar, aoPuxar, aoLigar, children }: ParedeProps) {
   const parede = useRef<HTMLDivElement>(null)
   const mundo = useRef<HTMLDivElement>(null)
   const puxado = useRef<SVGPathElement>(null)
   const dica = useRef<HTMLDivElement>(null)
+  const laco = useRef<HTMLDivElement>(null)
   const controle = useRef<ControleDaParede | null>(null)
   const gesto = useRef<Gesto | null>(null)
   /** Escolheu pelo teclado: tudo muda na hora, sem movimento. */
   const peloTeclado = useRef(false)
   const olhado = useRef<Olhar | null>(null)
   const [noTab, setNoTab] = useState<string | null>(null)
+  const [marcadosAntes, setMarcados] = useState(NINGUEM)
   const avisarVista = useRef(aoMudarVista)
   avisarVista.current = aoMudarVista
 
@@ -116,6 +124,9 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
     for (const fio of dele) ligados.add(fio.de === escolhido ? fio.para : fio.de)
     return { ids: ligados, fios: dele }
   }, [fios, escolhido])
+
+  /** Os marcados que estão na parede agora: a campanha pode ter mudado, e na visão da jogadora ninguém se move. */
+  const marcados = useMemo(() => (editavel && marcadosAntes.size > 0 ? new Set(rostos.map((rosto) => rosto.id).filter((id) => marcadosAntes.has(id))) : NINGUEM), [editavel, marcadosAntes, rostos])
 
   const primeira = useRef(true)
   useLayoutEffect(() => {
@@ -219,6 +230,20 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
     focar,
   }))
 
+  /** Quem anda quando se arrasta este: ele, ou todos os marcados se ele é um; com Shift, também os ligados a ele. */
+  const quemVai = (id: string, comLigados: boolean): string[] => {
+    const vao = new Set([id, ...(marcados.has(id) ? marcados : [])])
+    if (comLigados) for (const fio of fios) if (fio.de === id || fio.para === id) vao.add(fio.de === id ? fio.para : fio.de)
+    return [...vao]
+  }
+  /** Marca ou desmarca. Quem estava escolhido entra na conta: era ele e mais este. */
+  const marcar = (id: string) => {
+    const novos = new Set(marcados.size === 0 && escolhido !== null && escolhido !== id ? [escolhido] : marcados)
+    if (!novos.delete(id)) novos.add(id)
+    setMarcados(novos)
+    if (escolhido !== null) aoEscolher(null)
+  }
+
   const aoApertar = (evento: PointerEvent<HTMLDivElement>) => {
     const agora = controle.current
     if (agora === null || evento.button > 1 || !evento.isPrimary || !(evento.target instanceof Element) || evento.target.closest('[data-por-cima]') !== null) return
@@ -227,7 +252,8 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
     const base = { deX: evento.clientX, deY: evento.clientY, andou: false }
     const id = evento.target.closest<HTMLElement>('[data-rosto]')?.dataset.rosto
     if (id !== undefined && evento.target.closest('[data-puxar]') !== null) gesto.current = { t: 'puxar', id, alvo: null, ...base }
-    else if (id !== undefined && evento.button === 0) gesto.current = editavel ? { t: 'rosto', id, moldura: evento.currentTarget.getBoundingClientRect(), borda: new BordaQueAnda(), ponteiro: { x: evento.clientX, y: evento.clientY }, pegos: new Map(), eram: new Map(), ...base } : { t: 'parado', id, ...base }
+    else if (id !== undefined && evento.button === 0) gesto.current = editavel ? { t: 'rosto', id, comLigados: evento.shiftKey, moldura: evento.currentTarget.getBoundingClientRect(), borda: new BordaQueAnda(), ponteiro: { x: evento.clientX, y: evento.clientY }, pegos: new Map(), eram: new Map(), ...base } : { t: 'parado', id, ...base }
+    else if (evento.shiftKey && editavel && evento.button === 0) gesto.current = { t: 'laco', canto: agora.naParede(evento.clientX, evento.clientY), caixas: agora.caixas(), pegou: NINGUEM, ...base }
     else gesto.current = { t: 'parede', vista: agora.vistaDeAgora(), ...base }
     parede.current?.setPointerCapture(evento.pointerId)
   }
@@ -259,13 +285,25 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
     agora.parar()
     const ponta = agora.naParede(atual.deX, atual.deY)
     atual.eram = new Map(
-      [atual.id].flatMap((id) => {
+      quemVai(atual.id, atual.comLigados).flatMap((id) => {
         const ponto = agora.pontoDe(id)
         return ponto === undefined ? [] : [[id, ponto] as const]
       }),
     )
     atual.pegos = new Map([...atual.eram].map(([id, { x, y }]) => [id, { x: x - ponta.x, y: y - ponta.y }]))
     for (const id of atual.pegos.keys()) rostoNoDom(id)?.toggleAttribute('data-levado', true)
+  }
+  /** O laço vai do canto em que começou até o ponteiro, e acende quem já pegou. Quem a busca ou o filtro apagou não entra. */
+  const estenderLaco = (atual: Extract<Gesto, { t: 'laco' }>, agora: ControleDaParede, x: number, y: number) => {
+    const caixa = laco.current
+    if (caixa === null || parede.current === null) return
+    const { left, top } = parede.current.getBoundingClientRect()
+    caixa.style.transform = `translate(${Math.min(x, atual.deX) - left}px, ${Math.min(y, atual.deY) - top}px)`
+    caixa.style.width = `${Math.abs(x - atual.deX)}px`
+    caixa.style.height = `${Math.abs(y - atual.deY)}px`
+    const pegos = agora.rostosEntre(atual.canto, agora.naParede(x, y), atual.caixas)
+    atual.pegou = acesos === null ? pegos : new Set([...pegos].filter((id) => acesos.has(id)))
+    for (const rosto of mundo.current?.querySelectorAll<HTMLElement>('[data-rosto]') ?? []) rosto.toggleAttribute('data-no-laco', atual.pegou.has(rosto.dataset.rosto ?? ''))
   }
   const debaixoDoPonteiro = ({ ponteiro, moldura, pegos }: Extract<Gesto, { t: 'rosto' }>, agora: ControleDaParede): Map<string, Ponto> => {
     const dentro = (onde: number, de: number, ate: number) => Math.max(de + BEIRADA, Math.min(ate - BEIRADA, onde))
@@ -305,6 +343,9 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
     if (atual.t === 'rosto') {
       atual.ponteiro = { x: evento.clientX, y: evento.clientY }
       agora.desenhar(levarNaMao)
+    } else if (atual.t === 'laco') {
+      const { clientX, clientY } = evento
+      agora.desenhar(() => estenderLaco(atual, agora, clientX, clientY))
     } else if (atual.t === 'parede') agora.arrastarParede({ ...atual.vista, x: atual.vista.x + dx, y: atual.vista.y + dy })
     else {
       const ponta = agora.naParede(evento.clientX, evento.clientY)
@@ -339,7 +380,19 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
       const largados = debaixoDoPonteiro(atual, agora)
       agora.moverJuntos(largados)
       setNoTab(atual.id)
+      // Levou outro: a marcação era de quem ficou.
+      if (!marcados.has(atual.id)) setMarcados(NINGUEM)
       aoMover(semCobrir(largados, agora.ondeEstao(), agora.caixas()))
+      return
+    }
+    if (atual.t === 'laco' && atual.andou) {
+      agora.desenhar(() => undefined)
+      if (!desistiu) estenderLaco(atual, agora, evento.clientX, evento.clientY)
+      for (const rosto of mundo.current?.querySelectorAll('[data-no-laco]') ?? []) rosto.removeAttribute('data-no-laco')
+      if (desistiu || atual.pegou.size === 0) return
+      setMarcados(new Set([...marcados, ...atual.pegou]))
+      // O escolhido escurece os outros, e o que importa agora são os marcados.
+      if (escolhido !== null) aoEscolher(null)
       return
     }
     if (atual.t === 'puxar') {
@@ -352,17 +405,25 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
       return
     }
     if (atual.andou || desistiu || evento.button !== 0) return
-    // Foi um clique: num rosto, num fio ou na parede vazia.
+    // Foi um clique: num rosto, num fio ou na parede vazia. Com Shift, no vazio, foi um laço que não saiu do lugar.
     peloTeclado.current = false
+    if (atual.t === 'laco') return
     const id = atual.t === 'rosto' || atual.t === 'parado' ? atual.id : agora.rostoEm(agora.naParede(evento.clientX, evento.clientY), 0)
     if (id !== null) {
       setNoTab(id)
-      aoEscolher(id === escolhido ? null : id)
+      if (evento.shiftKey && editavel) marcar(id)
+      else {
+        setMarcados(NINGUEM)
+        aoEscolher(id === escolhido ? null : id)
+      }
       return
     }
     const fio = agora.fioEm(agora.naParede(evento.clientX, evento.clientY))
     if (fio !== null) aoEscolherFio(fio)
-    else aoEscolher(null)
+    else {
+      setMarcados(NINGUEM)
+      aoEscolher(null)
+    }
   }
 
   // Enter e Espaço num rosto chegam como clique sem ponteiro (`detail` 0); o clique do ponteiro já foi tratado ao soltar.
@@ -370,7 +431,11 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
     const id = evento.target instanceof Element ? evento.target.closest<HTMLElement>('[data-rosto]')?.dataset.rosto : undefined
     if (evento.detail !== 0 || id === undefined) return
     peloTeclado.current = true
-    aoEscolher(id === escolhido ? null : id)
+    if (evento.shiftKey && editavel) marcar(id)
+    else {
+      setMarcados(NINGUEM)
+      aoEscolher(id === escolhido ? null : id)
+    }
   }
 
   const aoTeclar = (evento: KeyboardEvent<HTMLDivElement>) => {
@@ -395,9 +460,10 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
       const outro = agora.vizinho(id, seta[0], seta[1])
       if (outro !== null) focar(outro)
     } else if (evento.key === 'Escape') {
-      if (escolhido === null && fioAberto === null) return
+      if (escolhido === null && fioAberto === null && marcados.size === 0) return
       feita()
       peloTeclado.current = true
+      setMarcados(NINGUEM)
       aoEscolher(null)
     } else if (evento.key.toLowerCase() === 'l' && id !== undefined && editavel) {
       feita()
@@ -443,7 +509,7 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
           ))}
         </svg>
         {rostos.map((rosto) => (
-          <Rosto key={rosto.id} rosto={rosto} noTab={rosto.id === daVez} perto={temEscolhido && (rosto.id === escolhido || perto.ids.has(rosto.id))} escolhido={rosto.id === escolhido} apagado={acesos !== null && !acesos.has(rosto.id)} puxavel={editavel} />
+          <Rosto key={rosto.id} rosto={rosto} noTab={rosto.id === daVez} perto={temEscolhido && (rosto.id === escolhido || perto.ids.has(rosto.id))} escolhido={rosto.id === escolhido} marcado={marcados.has(rosto.id)} apagado={acesos !== null && !acesos.has(rosto.id)} puxavel={editavel} />
         ))}
         <div className={`tp-veu${temEscolhido ? (juntos ? ' tp-veu--juntos' : ' tp-veu--fechado') : ''}`} aria-hidden="true" />
         <svg className="tp-fios tp-fios--perto" aria-hidden="true" focusable="false">
@@ -460,7 +526,9 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
             </span>
           ))}
       </div>
+      <div ref={laco} className="tp-laco" aria-hidden="true" />
       <div ref={dica} className="tp-dica" role="presentation" hidden />
+      {comDica && <ComoMover marcados={marcados.size} juntos={juntos} />}
       {children}
     </div>
   )

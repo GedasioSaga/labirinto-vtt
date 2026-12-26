@@ -15,6 +15,8 @@ interface RostoProps {
   /** O escolhido, ou trazido para perto dele: acima do véu. */
   perto: boolean
   escolhido: boolean
+  /** Vai junto quando se arrasta outro marcado. */
+  marcado: boolean
   /** Fora do que a busca ou o filtro procura. */
   apagado: boolean
   /** Dá para puxar um fio daqui. */
@@ -22,7 +24,7 @@ interface RostoProps {
 }
 
 /** UM ROSTO NA PAREDE. O lugar dele é do `ControleDaParede`; os gestos, da `Parede` (um só ouvinte para todos). */
-export const Rosto = memo(function Rosto({ rosto, noTab, perto, escolhido, apagado, puxavel }: RostoProps) {
+export const Rosto = memo(function Rosto({ rosto, noTab, perto, escolhido, marcado, apagado, puxavel }: RostoProps) {
   const { id, nome, tipo, midia, grau } = rosto
   const classe = ['tp-rosto', `tp-rosto--${tamanhoDoRosto(grau)}`, `tp-rosto--${tipo}`, perto && 'tp-rosto--perto', apagado && 'tp-rosto--apagado'].filter(Boolean).join(' ')
   return (
@@ -30,9 +32,10 @@ export const Rosto = memo(function Rosto({ rosto, noTab, perto, escolhido, apaga
       type="button"
       className={classe}
       data-rosto={id}
+      data-marcado={marcado ? '' : undefined}
       tabIndex={noTab ? 0 : -1}
       aria-pressed={escolhido}
-      aria-label={`${nome}, ${ROTULO_DO_TIPO[tipo].um.toLowerCase()}, ${grau === 0 ? 'sem ligação' : grau === 1 ? '1 ligação' : `${grau} ligações`}`}
+      aria-label={`${nome}, ${ROTULO_DO_TIPO[tipo].um.toLowerCase()}, ${grau === 0 ? 'sem ligação' : grau === 1 ? '1 ligação' : `${grau} ligações`}${marcado ? ', marcado' : ''}`}
     >
       <span className="tp-rosto__foto">
         <Retrato nome={nome} midia={midia} tamanho="p" />

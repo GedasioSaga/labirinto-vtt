@@ -105,6 +105,12 @@ export class ControleDaParede extends ControleDaVista {
     )
   }
 
+  /** Quem o laço pega: basta o retrato tocar a área entre os dois cantos. */
+  rostosEntre(a: Ponto, b: Ponto, caixas: ReadonlyMap<string, CaixaDoRosto>): Set<string> {
+    const dentro = (onde: number, um: number, outro: number, raio: number) => onde + raio >= Math.min(um, outro) && onde - raio <= Math.max(um, outro)
+    return new Set([...this.pontos].filter(([id, { x, y }]) => dentro(x, a.x, b.x, caixas.get(id)?.cima ?? 0) && dentro(y, a.y, b.y, caixas.get(id)?.cima ?? 0)).map(([id]) => id))
+  }
+
   ondeEstao(): ReadonlyMap<string, Ponto> {
     return this.pontos
   }

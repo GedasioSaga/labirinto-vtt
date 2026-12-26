@@ -352,6 +352,7 @@ export function Teia() {
               fioAberto={fioAberto}
               esperando={pergunta}
               editavel={editavel}
+              comDica={editavel && quantasLigacoes > 0 && pergunta === null}
               vistaInicial={vistaInicial}
               aoMudarVista={guardarVista}
               aoEscolher={escolher}
