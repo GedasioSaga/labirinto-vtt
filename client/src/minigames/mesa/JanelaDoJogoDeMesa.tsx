@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { IdDoJogo } from '../../lib/jogosDeMesa/index'
 import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
 import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, plural, textoDoConfronto } from './comum'
@@ -46,6 +46,8 @@ export interface PropsDaJanela {
   /** Na página, a janela cobre a aba Chat: o botão conta as falas novas, guarda a janela e abre a conversa. */
   chat?: { novas: number; onAbrir: () => void }
   onMinimizar?: (minimizada: boolean) => void
+  /** Na página: cada número novo guarda a janela, para o que ela pediu para ver não abrir atrás dela. */
+  guardarNoPedido?: number
 }
 
 /** Os jogos de cartas usam a janela larga: a mão precisa de espaço. */
@@ -151,7 +153,7 @@ function saida(tabuleiro: TabuleiroNoFio | null, robos: readonly number[]): { se
   }
 }
 
-export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verAsMaos, onTirar, chat, onMinimizar }: PropsDaJanela) {
+export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verAsMaos, onTirar, chat, onMinimizar, guardarNoPedido }: PropsDaJanela) {
   const [minimizada, setMinimizada] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const tabuleiro = useMemo(() => propsDoTabuleiro(estado.jogo, estado.visao, estado.lances), [estado])
@@ -176,6 +178,13 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
     guardar(true)
     chat?.onAbrir()
   }
+  const pedidoAtendido = useRef(guardarNoPedido)
+  useEffect(() => {
+    if (pedidoAtendido.current === guardarNoPedido) return
+    pedidoAtendido.current = guardarNoPedido
+    setMinimizada(true)
+    onMinimizar?.(true)
+  }, [guardarNoPedido, onMinimizar])
 
   if (minimizada) {
     return (

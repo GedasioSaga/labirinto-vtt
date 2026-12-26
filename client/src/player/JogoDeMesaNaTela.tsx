@@ -6,6 +6,7 @@ import { EscolhaDoJogo } from '../minigames/mesa/EscolhaDoJogo'
 import { JanelaDoJogoDeMesa, type LanceDaJanela } from '../minigames/mesa/JanelaDoJogoDeMesa'
 import { jogosDaOferta, type MotivoDaRecusaDeMesa } from '../net/protocoloDoJogoDeMesa'
 import type { JogoDeMesaDoJogador } from './estadoDoJogoDeMesa'
+import { useVerbetesNaTela } from './verbetesNaTela'
 import { useFalasNovas, type ConversaNaPartida } from './seloDoChat'
 
 export type { ConversaNaPartida } from './seloDoChat'
@@ -47,6 +48,8 @@ export function textoDaRecusaDaMesa(motivo: MotivoDaRecusaDeMesa): string {
 /** A janela da partida com o selo do chat: guardada numa pílula, ela descobre a aba, e a conversa aberta conta como lida. */
 function JanelaNaPagina({ partida, eu, acoes, conversa }: { partida: NonNullable<JogoDeMesaDoJogador['partida']>; eu: string; acoes: AcoesDoJogoDeMesa; conversa?: ConversaNaPartida }) {
   const [minimizada, setMinimizada] = useState(false)
+  // O "Ver" do aviso das pistas novas abre a aba Lugares: como no Chat, a partida vai para a pílula.
+  const pedidosDasPistas = useVerbetesNaTela((estado) => estado.pedidos)
   const { novas, canal } = useFalasNovas(conversa, eu, minimizada ? (conversa?.naTela ?? null) : null)
   return (
     <div className="pp-jogo-de-mesa">
@@ -56,6 +59,7 @@ function JanelaNaPagina({ partida, eu, acoes, conversa }: { partida: NonNullable
         onDesistir={() => acoes.desistirNaMesa(partida.partida)}
         onFechar={() => acoes.fecharPartidaDeMesa()}
         onMinimizar={setMinimizada}
+        guardarNoPedido={pedidosDasPistas}
         chat={conversa === undefined ? undefined : { novas, onAbrir: () => conversa.aoAbrir(canal) }}
       />
     </div>

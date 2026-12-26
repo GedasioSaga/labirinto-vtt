@@ -1,8 +1,10 @@
+import { act } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { damas } from '../lib/jogosDeMesa/index'
 import { botaoComTexto, clicar, montar, trocar } from '../minigames/mesa/testeDaMesa'
 import type { ChatEntry } from '../net/protocol'
 import type { JogoDeMesaDoJogador } from './estadoDoJogoDeMesa'
+import { irAsPistas } from './verbetesNaTela'
 import { JogoDeMesaNaTela, type AcoesDoJogoDeMesa, type ConversaNaPartida } from './JogoDeMesaNaTela'
 
 /**
@@ -57,5 +59,16 @@ describe('o selo do chat na janela da partida', () => {
     clicar(onde.querySelector('.jm-pilula'))
     trocar(tela([...depois, fala('m5', 'Mestre', true)], { naTela: 'cena' }))
     expect(botaoComTexto(onde, 'Abrir o chat: 1 fala nova')).toBeDefined()
+  })
+})
+
+describe('o "Ver" do aviso das pistas novas com a partida aberta', () => {
+  it('guarda a janela na pílula, para a aba Lugares não abrir atrás dela', () => {
+    act(() => irAsPistas())
+    const onde = montar(<JogoDeMesaNaTela jogo={JOGO} eu="Ana" acoes={ACOES} />)
+    // Um pedido de antes da partida não a esconde.
+    expect(onde.querySelector('.jm-pilula')).toBeNull()
+    act(() => irAsPistas())
+    expect(onde.querySelector('.jm-pilula')).not.toBeNull()
   })
 })

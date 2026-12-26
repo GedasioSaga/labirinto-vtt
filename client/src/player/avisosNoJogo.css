@@ -1,0 +1,34 @@
+/*
+ * OS AVISOS COM UM JOGO DE MESA ABERTO (25/12/2026). A janela da partida (z 30) e os convites (z 31) cobriam o pé da tela,
+ * onde os avisos moram. No PC eles passam para a frente dela, onde não cobrem a mão, os botões nem o tabuleiro. Guardada
+ * a partida na pílula, voltam ao pé. O `translate` desfaz a metade que o `transform` da entrada tira.
+ */
+@media (min-width: 1000px) and (min-height: 481px) {
+  /* Cartas: a janela é larga e a mão toma o pé. No cabeçalho dela, entre o nome do jogo e o "Chat" (`avisosNoJogo.ts` mede). */
+  body:has(.pp-jogo-de-mesa > .jm-janela--cartas) .pp-notice:not(.pp-notice--por-cima):not(.pp-notice--no-cartao):not(.pp-jogo-de-mesa-cartoes *) {
+    top: var(--pp-jogo-topo, 62px);
+    right: var(--pp-jogo-direita, calc(50% - 180px));
+    bottom: auto;
+    left: auto;
+    z-index: 32;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: var(--pp-jogo-largura, 380px);
+    border-radius: 16px;
+    translate: 50% -50%;
+    text-wrap: balance;
+  }
+
+  /* Tabuleiro: a janela é estreita. Ao lado dela, no pé, antes da coluna do zoom; a pilha do pé vale como sempre. */
+  body:has(.pp-jogo-de-mesa > .jm-janela:not(.jm-janela--cartas)) .pp-notice:not(.pp-notice--por-cima):not(.pp-notice--no-cartao):not(.pp-jogo-de-mesa-cartoes *) {
+    right: var(--pp-coluna-de-pedra);
+    left: auto;
+    z-index: 32;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(50% - 292px - var(--pp-coluna-de-pedra));
+    border-radius: 16px;
+    translate: 50% calc(-1 * var(--pp-pe-subida, 0px));
+    text-wrap: balance;
+  }
+}

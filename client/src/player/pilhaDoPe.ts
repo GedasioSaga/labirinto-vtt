@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react'
+import { janelaDeCartas, porNoCabecalho, vaiAoCabecalho } from './avisosNoJogo'
 
 /**
  * PILHA DO PÉ — os avisos (`.pp-notice`) e a doca do caminho
@@ -15,6 +16,9 @@ import { useLayoutEffect } from 'react'
  * cruza ninguém fica onde o CSS o pôs. A subida vai na variável
  * `--pp-pe-subida` do próprio elemento (o `translate` da regra lê ela): o
  * andar do CSS continua sendo a casa de cada um.
+ *
+ * Com um jogo de cartas aberto o pé é da mão dela: os avisos saem da pilha e
+ * vão para o cabeçalho da janela (`avisosNoJogo.ts`).
  */
 
 /** Quem mora no pé da tela, no meio, e não pode cobrir o botão de outro. */
@@ -109,19 +113,9 @@ export function usePilhaDoPe(): void {
     const doc = document
 
     const arrumar = () => {
-      const pilha = Array.from(doc.querySelectorAll(SELETOR_DA_PILHA)).filter((elemento): elemento is HTMLElement => elemento instanceof HTMLElement)
-      let mudou = false
-      if (pilha.length < 2) {
-        for (const elemento of pilha) mudou = porSubida(elemento, 0) || mudou
-      } else {
-        const medidos = pilha.map((elemento) => ({ elemento, caixa: caixaDe(elemento) })).filter(({ caixa }) => caixa.altura > 0 && Number.isFinite(caixa.base))
-        const subidas = subidasDaPilha(medidos.map(({ caixa }) => caixa))
-        const subidaDe = new Map(medidos.map(({ elemento }, i) => [elemento, subidas[i]]))
-        // Fora da conta (sem tamanho, ou sem `bottom` em px): fica na casa.
-        for (const elemento of pilha) mudou = porSubida(elemento, subidaDe.get(elemento) ?? 0) || mudou
-      }
+      const todos = Array.from(doc.querySelectorAll(SELETOR_DA_PILHA)).filter((elemento): elemento is HTMLElement => elemento instanceof HTMLElement)
       // Só os novos: observar de novo dispara a primeira leitura, e a arrumação não pararia.
-      for (const elemento of pilha) {
+      for (const elemento of todos) {
         if (observados.has(elemento)) continue
         observados.add(elemento)
         tamanho?.observe(elemento)
@@ -130,6 +124,24 @@ export function usePilhaDoPe(): void {
         if (antigo.isConnected) continue
         observados.delete(antigo)
         tamanho?.unobserve(antigo)
+      }
+      const cartas = janelaDeCartas(doc)
+      const pilha = cartas === null ? todos : todos.filter((elemento) => !vaiAoCabecalho(elemento))
+      let mudou = false
+      // `observados` guarda a ordem de chegada: o aviso novo não empurra o que já estava sendo lido.
+      if (cartas !== null) {
+        const noCabecalho = [...observados].filter((elemento) => todos.includes(elemento) && vaiAoCabecalho(elemento))
+        for (const elemento of noCabecalho) mudou = porSubida(elemento, 0) || mudou
+        porNoCabecalho(cartas, noCabecalho)
+      }
+      if (pilha.length < 2) {
+        for (const elemento of pilha) mudou = porSubida(elemento, 0) || mudou
+      } else {
+        const medidos = pilha.map((elemento) => ({ elemento, caixa: caixaDe(elemento) })).filter(({ caixa }) => caixa.altura > 0 && Number.isFinite(caixa.base))
+        const subidas = subidasDaPilha(medidos.map(({ caixa }) => caixa))
+        const subidaDe = new Map(medidos.map(({ elemento }, i) => [elemento, subidas[i]]))
+        // Fora da conta (sem tamanho, ou sem `bottom` em px): fica na casa.
+        for (const elemento of pilha) mudou = porSubida(elemento, subidaDe.get(elemento) ?? 0) || mudou
       }
       if (mudou) doc.dispatchEvent(new Event(EVENTO_DA_PILHA))
     }
