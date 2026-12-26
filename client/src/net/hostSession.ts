@@ -19,6 +19,7 @@ import { criarMinijogosNaSessao } from './sessao/minijogosNaSessao'
 import { criarPuzzlesNaSessao } from './sessao/puzzlesNaSessao'
 import { criarCorreioEChatNaSessao } from './sessao/correioEChatNaSessao'
 import { criarMesaAoVivoNaSessao } from './sessao/mesaAoVivoNaSessao'
+import { criarNarracaoNaSessao } from './sessao/narracaoNaSessao'
 import { criarNevoaDoGrupoNaSessao } from './sessao/nevoaDoGrupoNaSessao'
 import { criarFundoNaSessao } from './sessao/fundoNaSessao'
 import { criarPistasEMapasNaSessao } from './sessao/pistasEMapasNaSessao'
@@ -405,9 +406,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   })
 
 
+  // NARRAÇÃO NA TELA (sessao/narracaoNaSessao.ts): em quantas telas a fala do Narrador subiu. Antes do sussurro e do chat.
+  const narracao = criarNarracaoNaSessao({ byClient, players })
+
   // MESA AO VIVO (sessao/mesaAoVivoNaSessao.ts): puxar a tela e o sussurro. Antes do chat, que leva a história do sussurro.
   const { metodosDaMesaAoVivo, handleSussurro, historiaDoSussurro, sussurrosDoMestre, sussurrarImagemAoMestre } = criarMesaAoVivoNaSessao({
-    byClient, players, statusOf, sceneFor, now, randomId, reply, sussurrosDe, sussurrosNoMestre, sussurroPace, sussurroSent,
+    byClient, players, statusOf, sceneFor, now, randomId, reply, sussurrosDe, sussurrosNoMestre, sussurroPace, sussurroSent, narracao,
   })
 
   // CORREIO E CHAT (sessao/correioEChatNaSessao.ts).
@@ -450,6 +454,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     historiaDoSussurro,
     sussurrosDoMestre,
     sussurrarImagemAoMestre,
+    narracao,
   })
 
   // SINAIS: o sinal, a espiada pela porta, o dado, o destino, o laser, a medida e a ação no ponto (sessao/sinaisNaSessao.ts).
@@ -713,7 +718,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
     handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
-    handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro,
+    handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro, handleNarracaoSubiu: narracao.handleNarracaoSubiu,
   })
 
   // RESPOSTAS DO MESTRE NA SESSÃO (sessao/respostasDoMestreNaSessao.ts).

@@ -27,6 +27,7 @@ import type { FurtividadePlayerMessage } from '../protocoloDaFurtividade'
 import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
 import type { DiceRolarMessage } from '../protocoloDosDados'
 import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
+import type { NarracaoSubiuMessage } from '../protocoloDaNarracao'
 import type { BatalhaAcaoPlayerMessage, BatalhaMiraMessage, BatalhaPlayerMessage } from '../protocoloDaBatalha'
 import type { BatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
@@ -815,6 +816,7 @@ export type PlayerMessage =
   | DiceRolarMessage
   // SUSSURRO (item 41): a conversa de duas pontas (`protocoloDoSussurro.ts`).
   | SussurroEnviarMessage
+  | NarracaoSubiuMessage
   | PinLeverMessage
   | DoorPeekMessage
   | PinReadMessage

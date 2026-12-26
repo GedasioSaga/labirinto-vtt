@@ -23,6 +23,7 @@ import type { TokenJeitoMessage } from '../protocoloDoJeito'
 import type { FurtividadePlayerMessage } from '../protocoloDaFurtividade'
 import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
 import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
+import type { NarracaoNaSessao } from './narracaoNaSessao'
 
 // ROTA NA SESSÃO: cada mensagem do jogador, já validada, vai ao seu tratador.
 // O routeMessage é um switch pelo msg.type; os tratadores vêm dos outros criar*NaSessao.
@@ -114,6 +115,7 @@ export interface ContextoDaRota {
   handleCanhao: (clientId: string, msg: CanhaoPlayerMessage, world: HostWorld) => HostResult
   telaAoAvisar: (clientId: string, world: HostWorld) => HostResult
   handleSussurro: (clientId: string, msg: SussurroEnviarMessage) => HostResult
+  handleNarracaoSubiu: NarracaoNaSessao['handleNarracaoSubiu']
 }
 
 export function criarRotaNaSessao(ctx: ContextoDaRota) {
@@ -129,7 +131,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
     handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
-    handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro,
+    handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro, handleNarracaoSubiu,
   } = ctx
 
   /** Cada mensagem já validada vai ao seu tratador. Quem chama roda protegido (`lib/fio/rotaProtegida.ts`): o erro vira aviso, sem rollback. */
@@ -307,6 +309,8 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
         return handleChatSend(clientId, msg, world)
       case 'sussurro.enviar':
         return handleSussurro(clientId, msg)
+      case 'narracao.subiu':
+        return handleNarracaoSubiu(clientId, msg)
       case 'danca.pronto':
       case 'danca.toques':
       case 'danca.fim':

@@ -4,6 +4,7 @@
  * secreto. Saiu do `createHostBridge` (Fase 3).
  */
 import { tradeSideText } from '../../lib/troca'
+import { soNarracao } from '../../regras/narracao'
 import type { HostResult, HostSession, HostWorld, PartesDoBroadcast } from '../hostSession'
 import type { ImagemDoChatNaPonte } from './imagemDoChatNaPonte'
 import { tradeOfferLine } from './textosDaPonte'
@@ -108,7 +109,7 @@ export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge,
       // A tela diz só a chave da cena: quem está nela a sessão acha no mundo de agora, que é a ponte que tem.
       const result = session.masterChatSend(
         text,
-        opcoes === undefined ? undefined : { ...(opcoes.npc === undefined ? {} : { npc: opcoes.npc }), ...(opcoes.cena === undefined ? {} : { cena: { key: opcoes.cena, mundo: world() } }) },
+        opcoes === undefined ? undefined : { ...(opcoes.npc === undefined ? {} : { npc: opcoes.npc }), ...(opcoes.cena === undefined ? {} : { cena: { key: opcoes.cena, mundo: world() } }), ...soNarracao(opcoes) },
       )
       if (!result.sent) return false
       void dispatch(result)
@@ -117,10 +118,10 @@ export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge,
       return true
     },
 
-    masterSussurro(playerId, text) {
+    masterSussurro(playerId, text, narracao) {
       const session = lerSessao()
       if (session === null) return false
-      const result = session.masterSussurro(playerId, text)
+      const result = session.masterSussurro(playerId, text, undefined, narracao)
       if (!result.sent) return false
       void dispatch(result)
       // Só a tela do mestre relê: o sussurro nunca vai ao disco.

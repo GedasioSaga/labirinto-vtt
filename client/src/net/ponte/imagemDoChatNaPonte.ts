@@ -9,6 +9,7 @@
 import { ErroDaImagem, type ImagemReduzida } from '../../lib/imagem/oficinaDaImagemDoChat'
 import { dosPedacos } from '../../lib/imagem/pedacosDaImagem'
 import { ENVIO_MAX_BYTES, recusaDosBytes, vezDaImagem, type DestinoDaImagem, type ImagemDoChat, type RecusaDaImagem } from '../../regras/imagemDoChat'
+import { soNarracao, type ComNarracao } from '../../regras/narracao'
 import type { HostResult, HostSession, HostWorld } from '../hostSession'
 import { lerImagemDoJogador, type ImagemDoChatHostMessage } from '../protocoloDaImagemDoChat'
 
@@ -37,7 +38,7 @@ export interface ContextoDaImagemDoChat {
 }
 
 /** Para onde o mestre manda: a voz e a cena da fala dele, ou o sussurro a um jogador. */
-export type AlvoDaImagemDoMestre = { npc?: string; cena?: string } | { sussurroA: string }
+export type AlvoDaImagemDoMestre = ({ npc?: string; cena?: string } | { sussurroA: string }) & ComNarracao
 
 export interface ImagemDoChatNaPonte {
   /** A mensagem `chat.imagem.*` de quem ENTROU, ainda crua. */
@@ -203,10 +204,11 @@ export function criarImagemDoChatNaPonte(ctx: ContextoDaImagemDoChat): ImagemDoC
       lerSessao() !== session
         ? null
         : 'sussurroA' in alvo
-          ? session.masterSussurro(alvo.sussurroA, legenda, guardada)
+          ? session.masterSussurro(alvo.sussurroA, legenda, guardada, alvo)
           : session.masterChatSend(legenda, {
               ...(alvo.npc === undefined ? {} : { npc: alvo.npc }),
               ...(alvo.cena === undefined ? {} : { cena: { key: alvo.cena, mundo: world() } }),
+              ...soNarracao(alvo),
               imagem: guardada,
             })
     if (result === null || !result.sent) {

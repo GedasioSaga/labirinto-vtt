@@ -818,8 +818,16 @@ export interface SussurroNoMestre {
   paraPlayerId: string | null
   para: string
   text: string
+  /** A FALA DO NARRADOR (26/12/2026), só do mestre. */
+  narrador?: true
   /** IMAGEM (23/12/2026): a referência da mídia; vale só enquanto a sala está aberta, como o sussurro. */
   imagem?: ImagemDoChat
+}
+
+/** A NARRAÇÃO NA TELA, leitura do mestre: os nomes de quem recebeu a frase ao vivo, e em que telas ela já apareceu. */
+export interface NarracaoNoMestre {
+  para: string[]
+  subiu: string[]
 }
 
 /** CHAT, leitura do mestre: o Global e as cenas com conversa, na ordem da primeira fala em cada uma. */
@@ -828,6 +836,8 @@ export interface MasterChatState {
   scenes: MasterChatScene[]
   /** Os sussurros da sala, do mais antigo ao mais novo. Ausente = nenhum. */
   sussurros?: SussurroNoMestre[]
+  /** As falas do Narrador que subiram na tela nesta sessão, pelo id da linha (do chat ou do sussurro). Ausente = nenhuma. */
+  naTela?: ReadonlyMap<string, NarracaoNoMestre>
   /**
    * CHAT SALVO: os ids das linhas que vieram do disco ao abrir a sala. São
    * conversa de outra sessão, que o mestre já teve a chance de ler: não

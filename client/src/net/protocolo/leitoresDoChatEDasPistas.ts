@@ -9,6 +9,7 @@ import { COLECAO_MAX_PARTES, COLECAO_NOME_MAX_LENGTH, type ColecaoPeca, type Col
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
 import { lerImagemDoChat } from '../../regras/imagemDoChat'
+import { lerTelaDaNarracao } from '../protocoloDaNarracao'
 import { type ChatEntry, type ChatHostMessage, type ClueEntry, type ClueHostMessage, type ColecoesMessage, type CondicoesCriadasMessage, type LetterHostMessage, type MapShareHostMessage, PARTY_MAX_MEMBERS } from './mensagensDoMestre'
 import { isNoteTime, isRoomName } from './leitoresDosRecados'
 import { REQ_ID_MAX_LENGTH } from './limitesDoProtocolo'
@@ -225,7 +226,7 @@ export function parseChatEntry(value: unknown): ChatEntry | null {
   // Só o `true` marca: qualquer outro valor é linha de jogador.
   if (fromMaster !== true) return { id, at, from, text, mentions: [...mentions], ...comImagem }
   // FALA DE NPC (22/12/2026, item 41): só na linha do mestre; torta, a fala fica como dele.
-  return { id, at, from, text, mentions: [...mentions], fromMaster, ...(isRoomName(value.npc) ? { npc: value.npc } : {}), ...comImagem }
+  return { id, at, from, text, mentions: [...mentions], fromMaster, ...(isRoomName(value.npc) ? { npc: value.npc } : value.narrador === true ? { narrador: true } : {}), ...comImagem }
 }
 
 /**
@@ -251,7 +252,7 @@ export function parseChatMessage(value: unknown): ChatHostMessage | null {
     case 'chat.msg': {
       const { channel } = value
       const msg = parseChatEntry(value.msg)
-      return isChatChannel(channel) && msg !== null ? { type: 'chat.msg', channel, msg } : null
+      return isChatChannel(channel) && msg !== null ? { type: 'chat.msg', channel, msg, ...lerTelaDaNarracao(msg, value.tela) } : null
     }
     case 'chat.delete': {
       const { channel, id } = value

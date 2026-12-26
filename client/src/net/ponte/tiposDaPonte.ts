@@ -39,6 +39,7 @@ import type { SementeDoDono } from '../visaoDeTeste/semente'
 import type { PeriodoLido } from '../../lib/periodo'
 import type { DiceRequest } from '../../lib/dice'
 import type { OpcoesDaFalaDoMestre } from '../../lib/chat'
+import type { ComNarracao } from '../../regras/narracao'
 import type { AlvoDaNevoa, EscopoDaNevoa, ResultadoDoReinicio } from '../../regras/nevoaDoGrupo'
 import type { VistoPelosJogadores } from '../../regras/salaSecretaApagada'
 import type { ContextoDaCampanha } from './campanhaNaPonte'
@@ -891,7 +892,7 @@ export interface HostBridge extends RedeDosSons {
    */
   masterChatSend(text: string, opcoes?: OpcoesDaFalaDoMestre): boolean
   /** SUSSURRO (22/12/2026, item 41): só este jogador recebe. `false` = não saiu. */
-  masterSussurro(playerId: string, text: string): boolean
+  masterSussurro(playerId: string, text: string, narracao?: ComNarracao): boolean
   /** SUSSURRO: o mestre apaga a linha `id` das duas pontas. `false` = já não estava lá. */
   masterSussurroDelete(id: string): boolean
   /** IMAGEM DO CHAT: o mestre manda a imagem já reduzida, com a legenda (pode ser vazia). `null` = saiu. */

@@ -13,6 +13,17 @@ export interface AjustesDaNarracao {
   som: number
 }
 
+/** O que a fala do mestre leva quando é do Narrador. `naTela` = "Mostrar na tela", com os ajustes; ausente = só no chat. */
+export interface ComNarracao {
+  narrador?: true
+  naTela?: AjustesDaNarracao
+}
+
+/** Só os dois campos, para quem monta a fala campo a campo. */
+export function soNarracao({ narrador, naTela }: ComNarracao): ComNarracao {
+  return { ...(narrador === undefined ? {} : { narrador }), ...(naTela === undefined ? {} : { naTela }) }
+}
+
 export const FAIXAS_DA_NARRACAO: Readonly<Record<keyof AjustesDaNarracao, Faixa>> = {
   letra: { minimo: 70, maximo: 160, padrao: 100 },
   tempo: { minimo: 50, maximo: 250, padrao: 100 },

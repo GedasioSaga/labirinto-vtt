@@ -34,6 +34,7 @@ import type { PointActionAnswer } from '../lib/pointActions'
 import type { MiraNaMesaNoFio } from './protocoloDaBatalha'
 import type { SavedGroupFog, SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../lib/savedTable'
 import type { DestinoDaImagem, ImagemDoChat, RecusaDaImagem } from '../regras/imagemDoChat'
+import type { ComNarracao } from '../regras/narracao'
 import type { AlvoDaNevoa, EscopoDaNevoa, ResultadoDoReinicio } from '../regras/nevoaDoGrupo'
 import type { VistoPelosJogadores } from '../regras/salaSecretaApagada'
 import type { PedidoDeFundo } from './sessao/fundoNaSessao'
@@ -47,7 +48,7 @@ export type { HostSessionOptions } from './sessao/opcoesDaSessao'
  * A fala do mestre com opção (22/12/2026, item 41). `npc`: sai com esse nome. `cena`: só quem está nessa cena a recebe, pela
  * chave dela (`sceneKey`) no mundo de agora; chave que não é de cena nenhuma não vira fala no Global: nada sai.
  */
-export interface OpcoesDaFalaNaSessao {
+export interface OpcoesDaFalaNaSessao extends ComNarracao {
   npc?: string
   cena?: { key: string; mundo: HostMapSource }
   /** IMAGEM (23/12/2026): já guardada na mídia. Com ela, o texto é a legenda e pode vir vazio. */
@@ -269,7 +270,7 @@ export interface HostSession {
    */
   masterChatSend(text: string, opcoes?: OpcoesDaFalaNaSessao): HostResult & { sent: boolean }
   /** SUSSURRO (22/12/2026, item 41): o mestre cochicha com um jogador, e só ele recebe (`sessao/mesaAoVivoNaSessao.ts`). */
-  masterSussurro(playerId: string, text: string, imagem?: ImagemDoChat): HostResult & { sent: boolean }
+  masterSussurro(playerId: string, text: string, imagem?: ImagemDoChat, narracao?: ComNarracao): HostResult & { sent: boolean }
   /** SUSSURRO: o mestre apaga a linha `id` das duas pontas (`sussurro.apagado`). `imagem` = a que ela levava. */
   masterSussurroDelete(id: string): HostResult & { deleted: boolean; imagem?: ImagemDoChat }
   /** IMAGEM DO CHAT: para onde a imagem deste jogador iria agora, ou por que não vai. */

@@ -5,14 +5,16 @@
  * jogador (`player/PlayerChat.tsx`). Plano: `docs/plano-chat.md`.
  */
 
+import type { ComNarracao } from '../regras/narracao'
+
 /** Onde a mensagem é dita. O jogador nunca sabe qual cena é: só "a cena". */
 export type ChatChannel = 'cena' | 'global'
 
 /**
  * A fala do mestre com opção (22/12/2026, item 41). `npc`: sai com esse nome. `cena`: a chave da cena (`MapData.id`), aberta
- * no mapa ou não, e só quem está nela a recebe; ausente = o Global.
+ * no mapa ou não, e só quem está nela a recebe; ausente = o Global. `narrador` e `naTela`: `regras/narracao.ts`.
  */
-export interface OpcoesDaFalaDoMestre {
+export interface OpcoesDaFalaDoMestre extends ComNarracao {
   npc?: string
   cena?: string
 }
@@ -61,6 +63,9 @@ export const CHAT_MASTER_MENTION = 'mestre'
 
 /** Como a fala do mestre aparece (o mesmo nome das rolagens dele, `MASTER_ROLLER_NAME`). */
 export const CHAT_MASTER_NAME = 'Mestre'
+
+/** Como a fala do Narrador aparece. No fio ela segue `from: 'Mestre'`, que é o que a página antiga mostra. */
+export const CHAT_NARRATOR_NAME = 'Narrador'
 
 /** A mensagem menciona o mestre (`@mestre`, confirmado pelo host)? */
 export function mentionsMaster(mentions: readonly string[]): boolean {
@@ -215,12 +220,13 @@ export function nameSkeleton(name: string): string {
  * comparação é pelo esqueleto (`nameSkeleton`), para que um invisível, a letra
  * larga ou a letra cirílica ou grega não tirem a marca. É a regra do
  * `rollerLabel` (`lib/dice.ts`). A fala do mestre (fatia D) vem com a marca
- * do host (`fromMaster`), não pelo nome: só ela vira "Mestre", ou o personagem
- * que ele escolheu (`npc`), que a tela marca com a etiqueta "NPC".
+ * do host (`fromMaster`), não pelo nome: só ela vira "Mestre", "Narrador" ou o personagem
+ * que ele escolheu (`npc`), que a tela marca com a etiqueta "NPC". Um jogador chamado "Narrador" leva a mesma marca.
  */
-export function chatSpeakerLabel(from: string, fromMaster = false, npc?: string): string {
-  if (fromMaster) return npc ?? CHAT_MASTER_NAME
-  return nameSkeleton(from) === nameSkeleton(CHAT_MASTER_MENTION) ? `${from} (jogador)` : from
+export function chatSpeakerLabel(from: string, fromMaster = false, npc?: string, narrador?: boolean): string {
+  if (fromMaster) return npc ?? (narrador === true ? CHAT_NARRATOR_NAME : CHAT_MASTER_NAME)
+  const nome = nameSkeleton(from)
+  return nome === nameSkeleton(CHAT_MASTER_MENTION) || nome === nameSkeleton(CHAT_NARRATOR_NAME) ? `${from} (jogador)` : from
 }
 
 /**

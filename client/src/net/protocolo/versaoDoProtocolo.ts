@@ -422,5 +422,10 @@
  * `municao`. A página antiga ignora os três, e o mestre continua conferindo. A força do som, do aviso e da fumaça vai em
  * `efeitos` (no `canhao.tiro`) e em `som` (no `canhao.naMao`), só a que não é 1; ausente = 1. Mensagem nova, `canhao.tremor`
  * (só a força): quem não vê nada do tiro deixa de receber o `canhao.tiro` e a recebe na queda; a página antiga não treme.
+ *
+ * 26/12/2026 (a narração na tela, `protocoloDaNarracao.ts`), tudo aditivo. Campo novo na linha do chat e do sussurro:
+ * `narrador`, só na do mestre; a página antiga a mostra como do Mestre. Campo novo no envelope de `chat.msg` e `sussurro.msg`:
+ * `tela` (letra, tempo e som, em %), que faz a frase subir; nunca vai em `chat.history` nem em `sussurro.historia`. Jogador ->
+ * mestre: `narracao.subiu` (só o `id`), quando ela aparece. Página antiga não sobe nem responde; o mestre antigo não manda `tela`.
  */
 export const PROTOCOL_VERSION = 1

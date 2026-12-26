@@ -1,11 +1,13 @@
 import { CHAT_HISTORY_MAX, CHAT_MASTER_NAME, CHAT_TEXT_MAX_LENGTH, cleanChatText, takeChatTurn } from '../../lib/chat'
 import { textoDaImagem, type ImagemDoChat } from '../../regras/imagemDoChat'
+import type { ComNarracao } from '../../regras/narracao'
 import type { HostSession } from '../contratoDaSessao'
 import type { HostMessage } from '../protocol'
 import type { TelaPuxarMessage } from '../protocoloDaPuxada'
 import type { RecusaDoSussurro, SussurroEnviarMessage, SussurroNoFio } from '../protocoloDoSussurro'
 import { toWorld, type HostScene, type HostWorld } from './mundoDaSessao'
 import type { PlayerRecord } from './registrosDaSessao'
+import type { NarracaoNaSessao } from './narracaoNaSessao'
 import type { HostResult } from './resultadoDaSessao'
 import type { Outbound, PlayerStatus, SussurroNoMestre } from './tiposDosPedidos'
 
@@ -29,6 +31,8 @@ export interface ContextoDaMesaAoVivo {
   sussurrosNoMestre: SussurroNoMestre[]
   sussurroPace: Map<string, number>
   sussurroSent: Set<string>
+  /** A NARRAÇÃO NA TELA (`narracaoNaSessao.ts`): o sussurro do Narrador entra na conta do mestre. */
+  narracao: NarracaoNaSessao
 }
 
 export interface MesaAoVivoNaSessao {
@@ -57,7 +61,7 @@ function guardarNoFim<T>(lista: T[], novo: T): void {
 }
 
 export function criarMesaAoVivoNaSessao(ctx: ContextoDaMesaAoVivo): MesaAoVivoNaSessao {
-  const { byClient, players, statusOf, sceneFor, now, randomId, reply, sussurrosDe, sussurrosNoMestre, sussurroPace, sussurroSent } = ctx
+  const { byClient, players, statusOf, sceneFor, now, randomId, reply, sussurrosDe, sussurrosNoMestre, sussurroPace, sussurroSent, narracao } = ctx
 
   /** As linhas que a dona ainda não recebeu em conexão nenhuma: ela estava fora do ar ou sem ficha. */
   const porEntregar = new WeakSet<SussurroNoFio>()
@@ -65,10 +69,12 @@ export function criarMesaAoVivoNaSessao(ctx: ContextoDaMesaAoVivo): MesaAoVivoNa
   /**
    * Guarda o sussurro e o entrega às duas pontas. Quem está fora do ar lê na volta (`historiaDoSussurro`). Quem ainda não
    * recebeu a história nesta conexão a recebe já com esta linha, e a linha não sai de novo.
+   * A FALA DO NARRADOR (26/12/2026) sobe na tela só de quem a recebe agora: a que esperou pela volta dela é só do chat.
    */
-  const entregar = (de: Ponta, para: Ponta, text: string, at: number, imagem?: ImagemDoChat): Outbound[] => {
+  const entregar = (de: Ponta, para: Ponta, text: string, at: number, imagem?: ImagemDoChat, { narrador, naTela }: ComNarracao = {}): Outbound[] => {
     const id = randomId()
-    const comImagem = imagem === undefined ? {} : { imagem }
+    const comImagem = { ...(imagem === undefined ? {} : { imagem }), ...(narrador === true ? { narrador } : {}) }
+    const subindo = new Set<string>()
     guardarNoFim(sussurrosNoMestre, { id, at, dePlayerId: de.playerId, de: de.nome, paraPlayerId: para.playerId, para: para.nome, text, ...comImagem })
     const copiaPara = (playerId: string): SussurroNoFio => ({
       id,
@@ -92,10 +98,17 @@ export function criarMesaAoVivoNaSessao(ctx: ContextoDaMesaAoVivo): MesaAoVivoNa
       for (const [clientId, dono] of byClient) {
         if (dono !== playerId || statusOf(playerId) !== 'playing') continue
         const historia = historiaDoSussurro(clientId, playerId)
-        outbound.push(...(historia.length > 0 ? historia : [{ clientId, msg: { type: 'sussurro.msg' as const, msg: copia } }])) // as const: só fixa o tipo da mensagem, que o ternário alarga para string
+        const chegando: Outbound[] = historia.length > 0 ? historia : [{ clientId, msg: { type: 'sussurro.msg', msg: copia } }]
+        for (const { msg } of naTela === undefined ? [] : chegando) {
+          if (msg.type !== 'sussurro.msg' || msg.msg.id !== id) continue
+          msg.tela = naTela
+          subindo.add(playerId)
+        }
+        outbound.push(...chegando)
         porEntregar.delete(copia)
       }
     }
+    if (naTela !== undefined) narracao.anotarNaTela(id, [...subindo])
     return outbound
   }
 
@@ -171,18 +184,20 @@ export function criarMesaAoVivoNaSessao(ctx: ContextoDaMesaAoVivo): MesaAoVivoNa
         }
         return { outbound, puxados, emOutraCena }
       },
-      masterSussurro(playerId, raw, foto) {
+      masterSussurro(playerId, raw, foto, fala) {
         const legenda = cleanChatText(raw)
         const para = players.get(playerId)
         if (para === undefined || (legenda === '' && foto === undefined) || legenda.length > CHAT_TEXT_MAX_LENGTH) return { outbound: [], sent: false }
         const { text, imagem } = foto === undefined ? { text: legenda, imagem: undefined } : textoDaImagem(legenda, foto)
+        const narrador: ComNarracao = fala?.narrador !== true ? {} : { narrador: true, ...(fala.naTela === undefined || legenda === '' ? {} : { naTela: fala.naTela }) }
         // Fora do ar ou ainda sem ficha: guarda, e ela lê quando voltar à mesa.
-        return { outbound: entregar(O_MESTRE, { playerId, nome: para.name }, text, now(), imagem), chatChanged: true, sent: true }
+        return { outbound: entregar(O_MESTRE, { playerId, nome: para.name }, text, now(), imagem, narrador), chatChanged: true, sent: true }
       },
       masterSussurroDelete(id) {
         const posicao = sussurrosNoMestre.findIndex((linha) => linha.id === id)
         if (posicao < 0) return { outbound: [], deleted: false }
         const [linha] = sussurrosNoMestre.splice(posicao, 1)
+        narracao.esquecerNarracao(id)
         const outbound: Outbound[] = []
         for (const playerId of [linha.dePlayerId, linha.paraPlayerId]) {
           if (playerId === null) continue

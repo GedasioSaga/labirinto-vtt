@@ -17,6 +17,7 @@ import type { Espiada } from '../../lib/espiar'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, isRecord } from '../../lib/fio/validar'
 import type { ImagemDoChat } from '../../regras/imagemDoChat'
+import type { AjustesDaNarracao } from '../../regras/narracao'
 import { type CallReason, REQ_ID_MAX_LENGTH } from './limitesDoProtocolo'
 
 /**
@@ -614,6 +615,8 @@ export interface ChatEntry {
   fromMaster?: true
   /** FALA DE NPC (22/12/2026, item 41): o mestre fala como este nome. Só vale com `fromMaster`: a marca vem do host, nunca do nome. */
   npc?: string
+  /** A FALA DO NARRADOR (26/12/2026). Só vale com `fromMaster` e sem `npc`; a página antiga a mostra como do Mestre. */
+  narrador?: true
   /** IMAGEM (23/12/2026): a miniatura e a grande, por referência da mídia. O `text` nunca vem vazio: a página antiga mostra ele. */
   imagem?: ImagemDoChat
 }
@@ -630,6 +633,8 @@ export interface ChatMsgMessage {
   type: 'chat.msg'
   channel: ChatChannel
   msg: ChatEntry
+  /** A NARRAÇÃO NA TELA (`protocoloDaNarracao.ts`): esta frase sobe agora. Nunca vai na história nem na linha guardada. */
+  tela?: AjustesDaNarracao
 }
 
 /**

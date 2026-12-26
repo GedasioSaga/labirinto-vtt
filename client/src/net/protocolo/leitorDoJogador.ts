@@ -32,6 +32,7 @@ import { parseFurtividadePlayerMessage } from '../protocoloDaFurtividade'
 import { parseCanhaoPlayerMessage } from '../protocoloDoCanhao'
 import { parseDiceRolar } from '../protocoloDosDados'
 import { parseSussurroEnviar } from '../protocoloDoSussurro'
+import { parseNarracaoSubiu } from '../protocoloDaNarracao'
 import { parseBatalhaAgir, parseBatalhaAjuda, parseBatalhaAjustar, parseBatalhaArmas, parseBatalhaCompanions, parseBatalhaContador, parseBatalhaDano, parseBatalhaDesfazer, parseBatalhaEvoluir, parseBatalhaInvocar, parseBatalhaMarcar, parseBatalhaMira, parseBatalhaPassar, parseBatalhaPassiva, parseBatalhaReagir, parseBatalhaRecarregar, parseBatalhaZerarCarga } from '../protocoloDaBatalha'
 import { parseBatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
@@ -562,6 +563,8 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return parseDiceRolar(value)
     case 'sussurro.enviar':
       return parseSussurroEnviar(value)
+    case 'narracao.subiu':
+      return parseNarracaoSubiu(value)
     case 'pin.lever':
       return isBoundedString(value.pinId, 1, REQ_ID_MAX_LENGTH) ? { type: 'pin.lever', pinId: value.pinId } : null
     case 'seat.claim':

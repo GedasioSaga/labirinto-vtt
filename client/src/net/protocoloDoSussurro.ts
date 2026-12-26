@@ -7,6 +7,8 @@ import { CHAT_HISTORY_MAX, CHAT_TEXT_MAX_LENGTH, cleanChatText } from '../lib/ch
 import { avisarCampoIgnorado } from '../lib/fio/leitorTolerante'
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
 import { lerImagemDoChat, type ImagemDoChat } from '../regras/imagemDoChat'
+import type { AjustesDaNarracao } from '../regras/narracao'
+import { lerTelaDaNarracao } from './protocoloDaNarracao'
 import { isRoomName } from './protocolo/leitoresDosRecados'
 import { REQ_ID_MAX_LENGTH } from './protocolo/limitesDoProtocolo'
 
@@ -42,6 +44,8 @@ export interface SussurroNoFio {
   /** A marca vem do host, nunca do nome: um jogador chamado "Mestre" não se passa por ele. */
   deMestre?: true
   paraMestre?: true
+  /** A FALA DO NARRADOR (26/12/2026): só com `deMestre`. A página antiga a mostra como do Mestre. */
+  narrador?: true
   /** IMAGEM (23/12/2026): a referência da mídia. O `text` nunca vem vazio: a página antiga mostra ele. */
   imagem?: ImagemDoChat
 }
@@ -49,7 +53,8 @@ export interface SussurroNoFio {
 export type RecusaDoSussurro = 'too_soon' | 'sem_destino' | 'not_seated'
 
 export type SussurroHostMessage =
-  | { type: 'sussurro.msg'; msg: SussurroNoFio }
+  /** `tela` (`protocoloDaNarracao.ts`): esta frase sobe agora na tela dela. Só ao vivo: a linha que esperou por ela não o leva. */
+  | { type: 'sussurro.msg'; msg: SussurroNoFio; tela?: AjustesDaNarracao }
   /** As conversas dela, a quem entra ou volta. Troca a lista inteira. */
   | { type: 'sussurro.historia'; messages: SussurroNoFio[] }
   /** O mestre apagou a linha: some da tela das duas pontas. */
@@ -73,6 +78,7 @@ function lerSussurro(value: unknown): SussurroNoFio | null {
     ...(value.meu === true ? { meu: true } : {}),
     ...(value.deMestre === true ? { deMestre: true } : {}),
     ...(value.paraMestre === true ? { paraMestre: true } : {}),
+    ...(value.deMestre === true && value.narrador === true ? { narrador: true } : {}),
   }
 }
 
@@ -81,7 +87,7 @@ export function parseSussurroHostMessage(data: Record<string, unknown>): Sussurr
   switch (data.type) {
     case 'sussurro.msg': {
       const msg = lerSussurro(data.msg)
-      return msg === null ? null : { type: 'sussurro.msg', msg }
+      return msg === null ? null : { type: 'sussurro.msg', msg, ...lerTelaDaNarracao(msg, data.tela) }
     }
     case 'sussurro.historia': {
       if (!Array.isArray(data.messages)) return null
