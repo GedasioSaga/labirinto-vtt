@@ -196,7 +196,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
         canhao, origem, boca, frente, paredes, ponto: m.ponto, casas: m.casas, cai: paradaDaBala(canhao, origem, m.ponto, paredes, grid),
         firmeza: mao.firmeza, recusa: quer.recusa, entrada, giro: mao.rolou, parada: menosMovimento(),
         ...(estado.pedido === null ? {} : { pedido }),
-        ...(marcado === null ? {} : { marcado }),
+        ...(marcado === null ? {} : { marcado, marcadoCai: paradaDaBala(canhao, origem, marcado, paredes, grid) }),
         ...(recolhida ? { recolhida: recargaDe(agora) } : {}),
         ...(estado.fechouEm === null ? {} : { fechouHa: (agora - estado.fechouEm) / 1000 }),
       }

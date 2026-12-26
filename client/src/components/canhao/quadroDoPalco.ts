@@ -2,12 +2,12 @@
  * UM QUADRO DO PALCO DO CANHÃO: o que `PalcoDoCanhao.tsx` desenha a cada vez, com o que ele guarda de um quadro para o
  * outro (o tiro que já deu o coice, a queda que já tremeu, a peça que ainda volta ao lugar). Sem React.
  *
- * Segredo: tudo aqui sai do que a tela já tem. Sem `origem` não há coice nem peça; a queda que ela não vê vira ondas no
- * lugar em que ELA mirou, e o tremor chega na hora em que a queda seria.
+ * Segredo: tudo aqui sai do que a tela já tem. Sem `origem` não há coice nem peça; a queda que ela não vê vira um brilho e
+ * ondas no lugar em que ELA mirou, e o tremor chega na hora em que a queda seria.
  */
 import { desenharAlcance } from '../../lib/canhao/alcanceDoCanhao'
 import { desenharTiro, duracaoDoTiro, type Camera, type MiraNaTela, type TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
-import { desenharClarao, desenharOndas } from '../../lib/canhao/estouroDoTiro'
+import { desenharBrilhoNoEscuro, desenharClarao, desenharOndas } from '../../lib/canhao/estouroDoTiro'
 import type { Caixa } from '../../lib/canhao/lugarDaPilula'
 import { desenharMira } from '../../lib/canhao/miraDoCanhao'
 import { acharPeca, criarMovimentoDasPecas, girarEmVolta, giroPara, meioDasBalas, rumoAte } from '../../lib/canhao/movimentoDasPecas'
@@ -106,7 +106,8 @@ export function criarQuadroDoPalco(): QuadroDoPalco {
     return {
       tiro: peca === undefined || boca === undefined ? tiro : { ...tiro, boca: girarEmVolta(boca, peca, giro) },
       peca, giro, meu, semClarao,
-      mirou: meu ? (mira.marcado ?? mira.ponto) : undefined,
+      // Até onde a bala iria pelo mapa que ela conhece: nunca o lugar em que ela parou de verdade.
+      mirou: meu ? (mira.marcadoCai ?? mira.cai) : undefined,
       coice: calmo || !noTempo || origem === undefined || meio === null ? null : coiceNaTela(tiro.modelo, meu, tiro.efeitos?.coice ?? 1, rumoAte(origem, meio)),
       tremeu: false,
       visto: false,
@@ -170,9 +171,11 @@ export function criarQuadroDoPalco(): QuadroDoPalco {
           saindo += 1
         }
         if (t < tiro.voo) continue
-        // A queda fora da luz dela não chega: o chão treme, e as ondas saem, na hora em que ela seria.
+        // A queda fora da luz dela não chega: o chão treme, a fumaça brilha e as ondas saem na hora em que ela seria.
         tremerNaQueda(vida, e)
-        if (vida.mirou !== undefined && t - tiro.voo < ONDAS_S) desenharOndas(c, cam, vida.mirou, t - tiro.voo, calmo)
+        if (vida.mirou === undefined) continue
+        desenharBrilhoNoEscuro(c, cam, tiro, vida.mirou, t - tiro.voo, grid, calmo)
+        if (t - tiro.voo < ONDAS_S) desenharOndas(c, cam, vida.mirou, t - tiro.voo, calmo)
       }
       const movida = naMao === undefined ? (atirando[0] === undefined ? undefined : atirando[0].peca.id) : naMao.id
       const pose = movida === undefined ? { giro: 0, recuo: 0 } : pecasVivas.de(movida)

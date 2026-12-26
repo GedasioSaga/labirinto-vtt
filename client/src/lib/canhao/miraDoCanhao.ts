@@ -35,6 +35,8 @@ export interface MiraNaTela extends AlcanceNaTela {
   readonly pedido?: Ponto
   /** O lugar que o clique marcou: a mira vai até lá e atira; a marca fica até a bala cair. */
   readonly marcado?: Ponto
+  /** Onde a bala do lugar marcado para, pela mesma conta do `cai`: a parede que esta tela conhece. */
+  readonly marcadoCai?: Ponto
   /** A bala está no ar ou o canhão recarrega: a mira se recolhe. `u` = quanto da recarga já foi (ausente = sem conta). */
   readonly recolhida?: { readonly u?: number }
   /** Há quantos segundos a mira fechou (o anel que abre uma vez). */
