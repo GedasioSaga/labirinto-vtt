@@ -184,6 +184,12 @@ const NOME_DO_USO: Readonly<Record<UsoDoComodo, readonly [string, string]>> = {
 /** A circulação não entra na lista do status: "sala, cozinha, 3 quartos", sem o corredor. */
 const DA_CIRCULACAO: ReadonlySet<UsoDoComodo> = new Set<UsoDoComodo>(['corredor', 'hall'])
 
+/** O nome do uso gravado na planta (`Region.planta.comodos`), que pode ser de uma versão mais nova: aí, nada. */
+export function nomeDoUsoGravado(uso: string): string {
+  const nomes: Readonly<Record<string, readonly [string, string] | undefined>> = NOME_DO_USO
+  return nomes[uso]?.[0] ?? ''
+}
+
 /** "sala, cozinha, 3 quartos, banheiro": cada uso uma vez, na ordem da planta, com a conta. `comAEntrada` = o hall também conta. */
 export function listaDosComodos(usos: readonly UsoDoComodo[], comAEntrada = false): string {
   const ordem: UsoDoComodo[] = []

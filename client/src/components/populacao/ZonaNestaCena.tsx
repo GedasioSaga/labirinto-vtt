@@ -11,6 +11,7 @@ import { useEffect, useId } from 'react'
 import { assentosDaCena } from '../../lib/vida/assentosDaCena'
 import { efetivoDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
 import { quantosAgoraNaSala } from '../../lib/vida/gente/area'
+import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -55,7 +56,7 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
               return (
                 <li key={a.id} className="pop-sala">
                   <span className="pop-sala__nome">{nome}</span>
-                  <span className="pop-sala__num">{R.naTelaAgora(quantosAgoraNaSala(map, a.sala, periodo, zonas))}</span>
+                  <span className="pop-sala__num">{R.naTelaAgora(quantosAgoraNaSala(semGenteNasCasas(map), a.sala, periodo, zonas))}</span>
                   <Botao variante="fantasma" tamanho="p" aria-label={R.tirarDaZona(nome)} onClick={() => useMapStore.getState().tirarAGente(a.id)}>
                     {R.TIRAR}
                   </Botao>

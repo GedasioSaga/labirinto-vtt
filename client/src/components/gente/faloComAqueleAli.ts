@@ -16,6 +16,8 @@ import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
 import { cenaAbertaDaVida, useVidaStore } from '../../stores/vidaStore'
+import { temMoradores } from '../../regras/moradia/quemMoraOnde'
+import { NINGUEM_ALI_SO_MORADOR } from '../populacao/rotulosDaMoradia'
 import { NINGUEM_ALI, viraramFicha } from './rotulosDaGente'
 
 /** Até onde o clique alcança um figurante, em casas: o boneco na tela desliza uns 400 ms atrás de onde ele já está. */
@@ -31,7 +33,8 @@ function idDaFichaNova(): string {
 export function faloComOFiguranteEm(ponto: { x: number; y: number }): string | null {
   const map = useMapStore.getState().map
   const sceneId = cenaAbertaDaVida()
-  const figurantes = useVidaStore.getState().gente.get(sceneId) ?? []
+  // O morador de uma casa ainda não vira ficha: tem cama e hora próprias (`regras/moradia/`).
+  const figurantes = (useVidaStore.getState().gente.get(sceneId) ?? []).filter((f) => f.morador === undefined)
   const figurante = figuranteMaisPerto(figurantes, ponto, ALCANCE_DO_CLIQUE_CASAS * map.grid)
   if (figurante === null) return null
   // Com as zonas da campanha: a ficha nasce na cor da roupa que o mestre vê, a do padrão da zona (Cidade viva, B4 e
@@ -52,7 +55,7 @@ export function armarOFalo(): void {
     aoEscolher: (ponto) => {
       const nome = faloComOFiguranteEm(ponto)
       if (nome === null) {
-        useToastStore.getState().push('info', NINGUEM_ALI)
+        useToastStore.getState().push('info', temMoradores(useMapStore.getState().map) ? NINGUEM_ALI_SO_MORADOR : NINGUEM_ALI)
         return
       }
       useEscolhaNoMapaStore.getState().desarmar()

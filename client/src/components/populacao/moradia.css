@@ -1,0 +1,14 @@
+/*
+ * QUEM MORA ONDE (26/12/2026): as fichas "Casas desta cena" e "Lojas desta cena". A linha é a da zona (`.pop-zona`, em
+ * `populacao.css`); aqui só o que é da moradia. Escopado em `.pop`; nada anima além do que o Grimório já anima.
+ */
+.pop .pop-moradia__ponto { width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--lb-color-parchment-faint); }
+.pop .pop-moradia__ponto[data-estado='mora'] { border-color: transparent; background: var(--lb-color-brass); }
+/* Falta alguma coisa: losango, para não depender só da cor. */
+.pop .pop-moradia__ponto[data-estado='falta'] { border-color: transparent; border-radius: 2px; background: var(--lb-color-brass-bright); transform: rotate(45deg) scale(0.85); }
+.pop .pop-moradia__num { font-size: var(--lb-font-size-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pop .pop-moradia__camas, .pop .pop-moradia__presos { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--lb-font-size-sm); line-height: 1.4; color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; }
+.pop .pop-moradia__aviso { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: var(--lb-radius-sm); border: 1px solid var(--lb-gr-filete-latao); }
+.pop .pop-moradia__falta { margin: 0; color: var(--lb-color-brass-bright); font-size: var(--lb-font-size-sm); line-height: 1.45; overflow-wrap: anywhere; }
+/* O botão com o nome da casa quebra a linha em vez de sair do livro. */
+.pop .pop-moradia__aviso .gr-bt, .pop .pop-zona__corpo .gr-acoes .gr-bt { white-space: normal; text-align: left; height: auto; min-height: 28px; }

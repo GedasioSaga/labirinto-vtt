@@ -9,6 +9,7 @@
  */
 import { useId } from 'react'
 import { areaDaSala, fazerDaArea, quantosAgoraNaSala } from '../../lib/vida/gente/area'
+import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { zonaDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
@@ -29,7 +30,7 @@ export function GenteDaSala({ salaId }: GenteDaSalaProps) {
   const area = useMapStore((s) => areaDaSala(s.map, salaId))
   const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao))
   const periodo = useAdventureStore((s) => periodoDaSessao(s))
-  const agora = useMapStore((s) => quantosAgoraNaSala(s.map, salaId, periodo, zonas))
+  const agora = useMapStore((s) => quantosAgoraNaSala(semGenteNasCasas(s.map), salaId, periodo, zonas))
   const cidade = useAdventureStore((s) => cidadeQueRecebe(s.adventure?.populacao?.cidades ?? SEM_CIDADES))
   const dicaId = useId()
   if (area === null) {

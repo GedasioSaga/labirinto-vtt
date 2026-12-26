@@ -67,6 +67,10 @@ interface LivroDoMestreState {
   /** "Abrir na População": a página População, aberta, com a zona pedida. */
   abrirZonaNaPopulacao: (zonaId: string) => void
   zonaAtendida: () => void
+  /** "Abrir na População" do cartão da sala que é casa: a página População com a casa desta Sala aberta. */
+  casaPedida: string | null
+  abrirCasaNaPopulacao: (salaId: string) => void
+  casaAtendida: () => void
   setRecolhido: (recolhido: boolean) => void
   /** O "+ Token": a página Ficha, aberta, com o campo do nome. */
   abrirNovoToken: () => void
@@ -85,6 +89,9 @@ export const useLivroDoMestreStore = create<LivroDoMestreState>((set) => ({
   abrirPagina: (pagina, animada = false) => set({ pagina, recolhido: false, trocaAnimada: animada, subFicha: null }),
   abrirZonaNaPopulacao: (zonaId) => set({ pagina: 'populacao', recolhido: false, trocaAnimada: false, subFicha: null, zonaPedida: zonaId }),
   zonaAtendida: () => set({ zonaPedida: null }),
+  casaPedida: null,
+  abrirCasaNaPopulacao: (salaId) => set({ pagina: 'populacao', recolhido: false, trocaAnimada: false, subFicha: null, casaPedida: salaId }),
+  casaAtendida: () => set({ casaPedida: null }),
   setRecolhido: (recolhido) => set({ recolhido }),
   abrirNovoToken: () => set({ pagina: 'ficha', recolhido: false, novoTokenAberto: true, trocaAnimada: false, subFicha: null }),
   fecharNovoToken: () => set({ novoTokenAberto: false }),

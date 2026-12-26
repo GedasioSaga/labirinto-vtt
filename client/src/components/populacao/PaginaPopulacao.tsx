@@ -11,6 +11,8 @@ import { CampoNum } from '../grimorio/CampoNum'
 import { CampoSeg } from '../grimorio/CampoSeg'
 import { CampoSel, CampoTexto } from '../grimorio/CampoTexto'
 import { Fichas } from '../grimorio/Ficha'
+import { CasasDaCena } from './CasasDaCena'
+import { LojasDaCena } from './LojasDaCena'
 import { GrupoAvancado, Nota } from '../grimorio/Nota'
 import { FichaDaPagina } from '../livro/FichaDaPagina'
 import { FolhaDoLivro, TituloDaPagina } from '../livro/FolhaDoLivro'
@@ -247,6 +249,11 @@ function ConteudoDaPopulacao() {
           </FichaDaPagina>
         </Fichas>
       )}
+      {/* Quem mora onde é do mapa aberto, com ou sem cidade na campanha. */}
+      <Fichas>
+        <CasasDaCena />
+        <LojasDaCena />
+      </Fichas>
     </div>
   )
 }

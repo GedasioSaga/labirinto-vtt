@@ -8,7 +8,9 @@ import type { Region } from '../../types/map'
 import { AdvancedField, AdvancedSection } from '../AdvancedSection'
 import { RegionJoinField, RegionLinkWallsButton, RegionSmoothButton, RegionStrokeWidthFields, RegionStyleControls } from '../RegionStyleControls'
 import { RoomControls } from '../RoomControls'
+import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { GenteDaSala } from '../gente/GenteDaSala'
+import { MoradiaDaSala } from '../gente/MoradiaDaSala'
 import { SomDaSalaControls } from '../SomDaSalaControls'
 import { somDaSalaLigado, TEXTO_PADRAO_DO_SOM } from '../../regras/somPelaPorta'
 import { NOME_DO_FAZER } from '../gente/rotulosDaGente'
@@ -120,7 +122,7 @@ function resumoDaGenteDaSala(salaId: string): string | undefined {
   if (area === null) return undefined
   const aventura = useAdventureStore.getState()
   const zonas = zonasDaCampanha(aventura.adventure?.populacao)
-  const agora = quantosAgoraNaSala(map, salaId, periodoDaSessao(aventura), zonas)
+  const agora = quantosAgoraNaSala(semGenteNasCasas(map), salaId, periodoDaSessao(aventura), zonas)
   const achada = zonaDaArea(area, zonas)
   return resumoFechadoDaSala(agora, achada === null ? NOME_DO_FAZER[fazerDaArea(area, zonas)] : achada.zona.nome)
 }
@@ -162,7 +164,12 @@ export function montarSecaoDaSala({ selectedRegion, groups, regionStyle, room }:
           aparencia={aparencia}
           resumoDaAparencia={regionStyle.pattern === 'hatch' ? 'Hachurado' : 'Sólido'}
           trava={trava}
-          gente={<GenteDaSala salaId={selectedRegion.id} />}
+          gente={
+            <>
+              <MoradiaDaSala salaId={selectedRegion.id} />
+              <GenteDaSala salaId={selectedRegion.id} />
+            </>
+          }
           resumoDaGente={resumoDaGenteDaSala(selectedRegion.id)}
           som={<SomDaSalaControls sala={selectedRegion} />}
           resumoDoSom={somDaSalaLigado(selectedRegion) === undefined ? 'Calada' : (selectedRegion.som?.texto ?? TEXTO_PADRAO_DO_SOM)}

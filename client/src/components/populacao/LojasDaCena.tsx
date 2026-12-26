@@ -1,0 +1,179 @@
+/**
+ * AS LOJAS DESTA CENA na aba População (26/12/2026): todo lugar com balcão (ou com cômodo de loja na planta) pode abrir; na
+ * hora dela um morador fica atrás do balcão e depois vai para casa. Sem balcão ou sem dono, a loja diz isso. Só tela: a
+ * conta é de `regras/moradia/quemMoraOnde.ts`.
+ */
+import { useId, useState } from 'react'
+import type { Periodo } from '../../types/map'
+import type { LugarDaCena } from '../../regras/moradia/lugares'
+import { type CasaComGente, chaveDoMorador, type LojaComDono, moradiaDaCena, type Morador } from '../../regras/moradia/quemMoraOnde'
+import { useMapStore } from '../../stores/mapStore'
+import { Acoes, Botao } from '../grimorio/Botao'
+import { CampoSel } from '../grimorio/CampoTexto'
+import { Nota } from '../grimorio/Nota'
+import { ChevronDownIcon } from '../icons'
+import { FichaDaPagina } from '../livro/FichaDaPagina'
+import { NOME_DA_HORA } from '../vida/rotulosDaVida'
+import { enquadrarOLugar } from './CasasDaCena'
+import './moradia.css'
+import * as M from './rotulosDaMoradia'
+
+const HORAS: readonly Periodo[] = ['dia', 'tarde', 'noite']
+const AUTOMATICO = ''
+
+export function LojasDaCena() {
+  const map = useMapStore((s) => s.map)
+  const { casas, lojas, lugares } = moradiaDaCena(map)
+  const [aberta, setAberta] = useState<string | null>(null)
+  const daLista = lugares.filter((l) => l.balcoes.length > 0 || l.comodoDeLoja || lojas.some((j) => j.lugar?.id === l.id))
+  const linhas = [
+    ...lojas.filter((l) => l.lugar === null).map((loja, i) => ({ chave: loja.loja.id, nome: M.nomeDoLugar(null, daLista.length + i, 'Loja'), lugar: null, loja })),
+    ...daLista.map((lugar, i) => ({ chave: lugar.id, nome: M.nomeDoLugar(lugar, i, 'Loja'), lugar, loja: lojas.find((j) => j.lugar?.id === lugar.id) ?? null })),
+  ]
+  // Os nomes das casas são os da outra ficha: a mesma ordem, a mesma numeração.
+  const comCama = lugares.filter((l) => l.leitos.length > 0 || casas.some((c) => c.lugar?.id === l.id))
+  const nomeDaCasa = (casa: CasaComGente): string => M.nomeDoLugar(casa.lugar, comCama.findIndex((l) => l.id === casa.lugar?.id), 'Casa')
+  return (
+    <FichaDaPagina id="pop-lojas" titulo={M.LOJAS_DESTA_CENA} icone="loja" padrao lazy resumo={M.resumoDasLojas(lojas.length)}>
+      {linhas.length === 0 ? (
+        <Nota>{M.SEM_LOJAS}</Nota>
+      ) : (
+        <ul className="pop-zonas" aria-label={M.LOJAS_DESTA_CENA}>
+          {linhas.map(({ chave, nome, lugar, loja }) => (
+            <LinhaDaLoja key={chave} nome={nome} lugar={lugar} loja={loja} casas={casas} nomeDaCasa={nomeDaCasa} lojas={lojas} aberta={aberta === chave} onAlternar={() => setAberta(aberta === chave ? null : chave)} />
+          ))}
+        </ul>
+      )}
+    </FichaDaPagina>
+  )
+}
+
+interface LinhaDaLojaProps {
+  nome: string
+  lugar: LugarDaCena | null
+  loja: LojaComDono | null
+  casas: readonly CasaComGente[]
+  lojas: readonly LojaComDono[]
+  nomeDaCasa: (casa: CasaComGente) => string
+  aberta: boolean
+  onAlternar: () => void
+}
+
+function LinhaDaLoja({ nome, lugar, loja, casas, lojas, nomeDaCasa, aberta, onAlternar }: LinhaDaLojaProps) {
+  const corpoId = useId()
+  return (
+    <li className="pop-zona">
+      <button type="button" className="pop-zona__cab" aria-expanded={aberta} aria-controls={aberta ? corpoId : undefined} onClick={onAlternar}>
+        <span className="pop-moradia__ponto" data-estado={loja === null ? 'vazia' : loja.falta === null ? 'mora' : 'falta'} aria-hidden="true" />
+        <span className="pop-zona__txt">
+          <b>{nome}</b>
+          <small>{loja === null ? 'fechada' : M.estadoDaLoja(loja)}</small>
+        </span>
+        <span />
+        <span className="pop-zona__seta" aria-hidden="true">
+          <ChevronDownIcon />
+        </span>
+      </button>
+      {aberta && (
+        <div id={corpoId} className="pop-zona__corpo">
+          {loja === null ? lugar !== null && <LojaFechada lugar={lugar} /> : <CorpoDaLoja nome={nome} loja={loja} casas={casas} lojas={lojas} nomeDaCasa={nomeDaCasa} />}
+        </div>
+      )}
+    </li>
+  )
+}
+
+function LojaFechada({ lugar }: { lugar: LugarDaCena }) {
+  return (
+    <>
+      {lugar.balcoes.length === 0 && <p className="pop-moradia__falta">{M.LOJA_SEM_BALCAO}</p>}
+      <Acoes>
+        <Botao variante="latao" tamanho="p" onClick={() => useMapStore.getState().abrirLoja(lugar.ref)}>
+          {M.ABRIR_A_LOJA}
+        </Botao>
+        <Botao variante="fantasma" tamanho="p" onClick={() => enquadrarOLugar(lugar)}>
+          {M.ENQUADRAR}
+        </Botao>
+      </Acoes>
+    </>
+  )
+}
+
+function CorpoDaLoja({ nome, loja, casas, lojas, nomeDaCasa }: Pick<LinhaDaLojaProps, 'nome' | 'casas' | 'lojas' | 'nomeDaCasa'> & { loja: LojaComDono }) {
+  const horasId = useId()
+  const { id } = loja.loja
+  const store = useMapStore.getState
+  const falta = loja.falta === 'lugar' ? M.LUGAR_SUMIU : loja.falta === 'balcao' ? M.LOJA_SEM_BALCAO : loja.falta === 'gente' ? M.LOJA_SEM_GENTE : loja.abre.length === 0 ? M.LOJA_SEM_HORA : null
+  return (
+    <>
+      {falta !== null && <p className="pop-moradia__falta">{falta}</p>}
+      {loja.falta === 'gente' && <PorAlguemPerto loja={loja} />}
+      {loja.lugar !== null && (
+        <>
+          <div className="gr-campo" role="group" aria-labelledby={horasId}>
+            <span className="gr-campo__rot" id={horasId}>
+              {M.HORAS_ABERTA}
+            </span>
+            <Acoes>
+              {HORAS.map((hora) => {
+                const abre = loja.abre.includes(hora)
+                return (
+                  <Botao key={hora} tamanho="p" aria-pressed={abre} onClick={() => store().mudarLoja(id, { abre: HORAS.filter((h) => (h === hora ? !abre : loja.abre.includes(h))) })}>
+                    {NOME_DA_HORA[hora]}
+                  </Botao>
+                )
+              })}
+            </Acoes>
+          </div>
+          {loja.falta !== 'balcao' && casas.length > 0 && <QuemAtende nome={nome} loja={loja} casas={casas} lojas={lojas} nomeDaCasa={nomeDaCasa} />}
+        </>
+      )}
+      <Acoes>
+        {loja.lugar !== null && (
+          <Botao variante="fantasma" tamanho="p" onClick={() => loja.lugar !== null && enquadrarOLugar(loja.lugar)}>
+            {M.ENQUADRAR}
+          </Botao>
+        )}
+        <Botao variante="fantasma" tamanho="p" onClick={() => store().fecharLoja(id)}>
+          {loja.lugar === null ? M.TIRAR_DA_LISTA : M.FECHAR_A_LOJA}
+        </Botao>
+      </Acoes>
+    </>
+  )
+}
+
+/** Sem dono: o botão liga a casa com cama mais à mão (a própria loja, se tem cama; senão a 1ª sem gente). */
+function PorAlguemPerto({ loja }: { loja: LojaComDono }) {
+  const { casas, lugares } = moradiaDaCena(useMapStore((s) => s.map))
+  const vazias = lugares.filter((l) => l.leitos.length > 0 && !casas.some((c) => c.lugar?.id === l.id))
+  const lugar = vazias.find((l) => l.id === loja.lugar?.id) ?? vazias[0]
+  if (lugar === undefined) return null
+  const rotulo = lugar.id === loja.lugar?.id ? `${M.porMoradores(lugar.leitos.length)} na loja` : `${M.porMoradores(lugar.leitos.length)} em ${lugar.nome.trim() || 'uma casa'}`
+  return (
+    <Acoes>
+      <Botao tamanho="p" onClick={() => useMapStore.getState().porMoradores([{ lugar: lugar.ref, moradores: lugar.leitos.length }])}>
+        {rotulo}
+      </Botao>
+    </Acoes>
+  )
+}
+
+function QuemAtende({ nome, loja, casas, lojas, nomeDaCasa }: Pick<LinhaDaLojaProps, 'nome' | 'casas' | 'lojas' | 'nomeDaCasa'> & { loja: LojaComDono }) {
+  // Uma pessoa cuida de uma loja só: quem o mestre pôs em outra não entra na lista.
+  const emOutra = new Set(lojas.flatMap((l) => (l.loja.id !== loja.loja.id && l.loja.dono !== undefined ? [chaveDoMorador(l.loja.dono)] : [])))
+  const pessoas = new Map<string, Morador>()
+  for (const c of casas) for (let n = 0; n < c.moradores; n += 1) if (!emOutra.has(chaveDoMorador({ casa: c.casa.id, n }))) pessoas.set(chaveDoMorador({ casa: c.casa.id, n }), { casa: c.casa.id, n })
+  const rotulo = (m: Morador): string => {
+    const casa = casas.find((c) => c.casa.id === m.casa)
+    return M.moradorDaCasa(m.n, casa === undefined ? '' : nomeDaCasa(casa))
+  }
+  const doMestre = loja.loja.dono !== undefined && pessoas.has(chaveDoMorador(loja.loja.dono))
+  return (
+    <CampoSel
+      rotulo={`${M.QUEM_ATENDE} em ${nome}`}
+      opcoes={[{ valor: AUTOMATICO, rotulo: M.oAppEscolhe(doMestre || loja.dono === null ? null : rotulo(loja.dono)) }, ...[...pessoas].map(([valor, m]) => ({ valor, rotulo: rotulo(m) }))]}
+      valor={doMestre && loja.loja.dono !== undefined ? chaveDoMorador(loja.loja.dono) : AUTOMATICO}
+      onChange={(valor) => useMapStore.getState().mudarLoja(loja.loja.id, { dono: pessoas.get(valor) ?? null })}
+    />
+  )
+}
