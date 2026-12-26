@@ -14,6 +14,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
+import { CASSINO_COM_JOGO } from '../src/regras/cassino/chave'
 import type { MapData, Token } from '../src/types/map'
 import { esconderColunaDireita } from './helpers/colunaDireita'
 import { fotoEm, naTela } from './helpers/corNaTela'
@@ -94,7 +95,7 @@ async function comprarTudo(page: Page, nome: string): Promise<void> {
 }
 
 /** Leva a bola da alavanca para baixo, como a mão faz, e larga. */
-async function puxarAlavanca(page: Page, quantoPx: number): Promise<void> {
+async function puxarAlavanca(page: Page, quantoPx: number, foto?: string): Promise<void> {
   const caixa = await page.getByRole('button', { name: 'Puxar a alavanca' }).boundingBox()
   if (caixa === null) throw new Error('a alavanca não apareceu')
   const x = caixa.x + caixa.width / 2
@@ -102,6 +103,7 @@ async function puxarAlavanca(page: Page, quantoPx: number): Promise<void> {
   await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.move(x, y + quantoPx, { steps: 14 })
+  if (foto !== undefined) await fotoEm(PROVAS, page, foto)
   await page.mouse.up()
 }
 
@@ -110,6 +112,9 @@ const premioDo = (texto: string): number => Number(/(\d[\d.]*)/.exec(texto)?.[1]
 test.afterEach(async () => {
   await fecharAsJogadoras()
 })
+
+// Com o cassino desligado as máquinas são só enfeite. CASSINO_LIGADO=1: o servidor da prova serve a chave ligada.
+test.skip(!CASSINO_COM_JOGO && process.env.CASSINO_LIGADO === undefined, 'o cassino está desligado em regras/cassino/chave.ts')
 
 test('duas jogadoras em duas máquinas: convite, compra, alavanca, queda no meio do giro, e as fichas fecham', async ({ page: mestre, browser, baseURL }) => {
   test.setTimeout(600_000)
@@ -135,6 +140,7 @@ test('duas jogadoras em duas máquinas: convite, compra, alavanca, queda no meio
   await mestre.getByRole('button', { name: 'Chamar quem está na sala' }).click()
   await expect(mestre.getByText('2 pessoas chamadas')).toBeVisible()
   await expect(lara.getByRole('heading', { name: 'O mestre chamou você para jogar' })).toBeVisible()
+  await lara.waitForTimeout(500)
   await fotoEm(PROVAS, lara, '1-lara-convite')
   await lara.getByRole('button', { name: 'Agora não' }).click()
   await expect(maquina(lara, 'Caça-níquel moderno')).toHaveCount(0)
@@ -146,7 +152,7 @@ test('duas jogadoras em duas máquinas: convite, compra, alavanca, queda no meio
   await lara.getByRole('button', { name: 'Jogar', exact: true }).click()
   await comprarTudo(lara, 'Caça-níquel antigo')
   const recadoDaLara = maquina(lara, 'Caça-níquel antigo').locator('.cas-recado')
-  await puxarAlavanca(lara, 60)
+  await puxarAlavanca(lara, 60, '2-lara-meio-caminho')
   await expect(recadoDaLara).toHaveText('Puxe a alavanca.')
   let daLara = MOEDAS * COTACAO
   for (let giro = 0; giro < 3; giro += 1) {
@@ -163,10 +169,14 @@ test('duas jogadoras em duas máquinas: convite, compra, alavanca, queda no meio
   await maquina(bia, 'Caça-níquel moderno').getByRole('radio', { name: '9 linhas' }).click()
   await maquina(bia, 'Caça-níquel moderno').getByRole('button', { name: 'Girar' }).click()
   await bia.waitForTimeout(400)
+  // Como o servidor faz: conta ao mestre que a conexão caiu, e o socket fecha.
+  await mestre.evaluate(() => window.__apEmitirTauri?.('net:peer', { clientId: 'c-bia', event: 'disconnected' }))
   await rede.sockets.get('c-bia')?.close()
+  await fotoEm(PROVAS, bia, '3-bia-caiu')
   await expect(recadoDaBia).toHaveText(/^(Nada|Voltaram|Ganhou|Prêmio)/, { timeout: 60_000 })
   const daBia = MOEDAS * COTACAO - 9 + premioDo(await recadoDaBia.innerText())
   await expect.poll(() => saldoDe(bia, 'Caça-níquel moderno'), { timeout: 30_000 }).toBe(daBia)
+  await fotoEm(PROVAS, bia, '3-bia-voltou')
   await bia.keyboard.press('Space')
   await expect(recadoDaBia).toHaveText('')
 
