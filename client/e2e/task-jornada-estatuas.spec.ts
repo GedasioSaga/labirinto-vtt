@@ -221,7 +221,7 @@ test('a ficha do mestre: tamanho, estátuas, pilares, puxar, castigo e Ver resol
   await expect(page.locator('.qpz-es')).toHaveAttribute('data-material', 'bronze')
   await page.getByRole('switch', { name: 'Também dá para puxar', exact: true }).click()
   await page.getByRole('switch', { name: 'Castigo a cada tantos empurrões', exact: true }).click()
-  await expect(page.getByText('Castigar a cada quantos empurrões', { exact: true })).toBeVisible()
+  await expect(page.getByText('Castigar a cada quantos empurrões (mínimo 3)', { exact: true })).toBeVisible()
   await expect(page.getByText(/Resolve em \d+ movimentos?, no mínimo/)).toBeVisible()
   await page.getByRole('button', { name: 'Ver resolvido', exact: true }).click()
   await expect(page.locator('.qpz-es__estatua.is-na-marca')).toHaveCount(3)
