@@ -64,6 +64,8 @@ exports[`App: a ponte da sala > entrega ao createHostBridge as mesmas ligações
   "onPescaChange",
   "onTiroChange",
   "onJogosDeMesaChange",
+  "onCassinoChange",
+  "onFestaDoCassino",
   "onFogoChange",
   "onBolhaChange",
   "onAlavancaChange",

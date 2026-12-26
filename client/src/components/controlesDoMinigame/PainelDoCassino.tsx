@@ -8,10 +8,12 @@ import { COMECA, comecaCom, contaComSaldo, contaDaFicha, COTACAO, cotacaoDe, mod
 import { GRANDE_VEZES, PECAS_DO_CASSINO, type TamanhoDaFesta } from '../../regras/cassino/maquinas'
 import { NIVEIS_DO_CASSINO, type NivelDoCassino } from '../../regras/cassino/niveis'
 import { CENTESIMOS, devolucaoMedia, NOITES_NO_LUCRO } from '../../regras/cassino/rolos'
+import { verbeteDoItemDoAcervo } from '../../regras/itemDoAcervoParaElas'
 import type { ContaDoCassino, ModoDasFichas } from '../../types/mapa/cassino'
 import { NumeroComPassos } from '../aoAcionar/LinhaDoEfeito'
 import { Botao } from '../grimorio/Botao'
 import { Deslizante } from '../livro/BrilhoESomDoObjetoFicha'
+import { NomeDoPreludio } from '../livro/NomeDoPreludio'
 import { CampoDeTexto, Pastilhas } from './campos'
 
 /**
@@ -105,6 +107,7 @@ function PremioDoAcervo({ id, minigame, onChange }: { id: string } & Pick<Painel
         {premioItemId !== undefined && !itens.some((item) => item.id === premioItemId) && <option value={premioItemId}>Item que saiu do Acervo</option>}
         {itens.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
       </select>
+      <NomeDoPreludio verbeteId={premioItemId === undefined ? null : verbeteDoItemDoAcervo(premioItemId)} />
     </div>
   )
 }

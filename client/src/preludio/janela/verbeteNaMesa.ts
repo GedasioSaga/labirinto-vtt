@@ -17,6 +17,7 @@ import { usePreludio } from '../estado/preludio'
 import { prepararMidia, urlDaMidia } from '../midia'
 import { nomeDaFonte } from '../../lib/fonteNoPreludio'
 import { cleanItemName } from '../../lib/leituraDoItem'
+import { idNoAcervoDoVerbete } from '../../regras/itemDoAcervoParaElas'
 import { LUGAR_INTEIRO, soONome } from '../../regras/reveladoNoPino'
 import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
 import { comAFicha } from './mesaNaJanela'
@@ -79,7 +80,7 @@ async function talvez<T>(fazer: () => Promise<T>): Promise<T | null> {
  * fica só o nome, como antes.
  */
 function idDoItemDoVerbete(verbeteId: string): string | null {
-  const id = `item_verbete_${verbeteId}`
+  const id = idNoAcervoDoVerbete(verbeteId)
   return itemDoCatalogoLido({ ...novoItemDoCatalogo(), id }) === null ? null : id
 }
 

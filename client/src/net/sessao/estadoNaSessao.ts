@@ -25,6 +25,7 @@ import { criarAlavancaNoHost } from '../alavancaNoHost'
 import { criarAlquimiaNoHost } from '../alquimiaNoHost'
 import { criarCassinoNoHost } from '../cassinoNoHost'
 import { sorteioDoSistema } from '../../lib/jogosDeMesa/sorteio'
+import { itemDoAcervoParaElas } from '../../regras/itemDoAcervoParaElas'
 import { criarPescaNoHost } from '../pescaNoHost'
 import { criarTiroNoHost } from '../tiroNoHost'
 import { criarJogoDeMesaNoHost } from '../jogoDeMesaNoHost'
@@ -449,7 +450,11 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     nomeDe: (playerId) => players.get(playerId)?.name ?? '',
     randomId: () => randomId(),
     sorteio: options.sorteioDoCassino ?? sorteioDoSistema,
-    pecaDoAcervo: (itemId) => pecaDoAcervo(itemId),
+    // O prêmio é dito antes de alguém ganhar: o item de um verbete oculto vai como "Item desconhecido".
+    pecaDoAcervo: (itemId) => {
+      const item = pecaDoAcervo(itemId)
+      return item === null ? null : itemDoAcervoParaElas(item, itemId, options.getPreludio?.() ?? null)
+    },
   })
   // MINIGAME DE PESCA: uma sessão por pino (a de agora ou a última), para o painel.
   const pescaNoHost = criarPescaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId() })

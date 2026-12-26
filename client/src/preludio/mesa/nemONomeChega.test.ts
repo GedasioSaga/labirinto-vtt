@@ -10,6 +10,7 @@
  */
 import { beforeAll, expect, it, vi } from 'vitest'
 import { trocaDeNomes } from '../../lib/batalha/nomesParaOJogador'
+import { novoDesafio } from '../../lib/desafios'
 import { applyItemChange, type ItemChange } from '../../lib/items'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { mapForImageExport } from '../../lib/mapImageExport'
@@ -18,14 +19,18 @@ import { TIPOS_DE_CAIXA } from '../../lib/preparo/fluxo'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
 import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, reveladoVazio } from '../../lib/preparo/revelado'
 import type { Fluxo, TipoDeVerbete, Verbete } from '../../lib/preparo/tipos'
+import { cassinoDaPeca } from '../../minigames/cassino/tipos'
 import { createHostSession } from '../../net/hostSession'
 import { parsePlayerMessage } from '../../net/protocol'
 import fonteDoLeitorDoJogador from '../../net/protocolo/leitorDoJogador.ts?raw'
 import { pegosPelasBalas } from '../../regras/canhao'
+import { girar } from '../../regras/cassino/rolos'
 import type { MapData, Pin, Prop, Token } from '../../types/map'
 import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
 import fonteDoProtocolo from '../janela/protocolo.ts?raw'
 
+// Com o cassino escondido a máquina não abre: a varredura vale para o dia em que a chave ligar.
+vi.mock('../../regras/cassino/chave', () => ({ CASSINO_COM_JOGO: true }))
 vi.mock('../midia', () => ({ prepararMidia: vi.fn(async () => null), urlDaMidia: () => null }))
 const mapasFeitos = vi.hoisted(() => [] as unknown[])
 vi.mock('@tauri-apps/api/path', async (original) => ({ ...(await original<typeof import('@tauri-apps/api/path')>()), join: async (...partes: string[]) => partes.join('/') }))
@@ -187,12 +192,28 @@ const comOCanhao = (map: MapData): MapData => ({
   tokens: [...map.tokens.map(comBalas), ...map.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ ...um, ...ALVO_DO_CANHAO, id: 'isca-no-alvo' })), A_VISTA_NO_ALVO],
 })
 
+/** O caça-níqueis encostado na Ana, com o item do verbete oculto junto do prêmio grande, do jeito que ele está no Acervo. Não conta entre as coisas postas. */
+const CACA_NIQUEIS: Prop = { id: 'caca-niqueis', src: '', x: 225, y: 175, width: 50, height: 50, rotation: 0, linkedMapPath: null, mobilia: 'cacaNiquelAntigo' }
+const PINO_DO_CASSINO = 'pino-do-cassino'
+const PREMIO_DO_ACERVO = { id: 'item_verbete_vb-item', nome: 'ISCA-ITEM', descricao: 'ISCA-TEXTO' }
+const APOSTA = { valor: 1, linhas: 1 }
+/** Onde cada rolo para, para toda puxada sair com o prêmio grande: procurado nas fitas de verdade. */
+const PARADAS = [0, 1, 2].map((rolo) => Array.from({ length: 200 }, (_, i) => i / 200).find((onde) => girar('antigo', 'cassino', APOSTA, 0, () => onde).giro.rodadas[0]?.janela[rolo]?.[1] === 'sete') ?? 0)
+const comOCassino = (map: MapData): MapData => ({
+  ...map,
+  props: [...map.props, CACA_NIQUEIS],
+  tokens: map.tokens.map((um) => (um.id === 'ana' ? { ...um, moedas: 50 } : um)),
+  desafios: [{ ...novoDesafio(PINO_DO_CASSINO, 'cassino', { tipo: 'objeto', propId: CACA_NIQUEIS.id }), minigame: { ...cassinoDaPeca('antigo'), premioItemId: PREMIO_DO_ACERVO.id } }],
+  cassino: { modo: 'moedas', contas: [{ de: 'ana', nome: 'ana', compradas: 500 }] },
+})
+
 function abrirSala() {
   let n = 0
+  let paradas = 0
   let agora = 0
   const ids: string[] = []
   const acertou: string[] = []
-  let map = comOCanhao(mapaPosto)
+  let map = comOCassino(comOCanhao(mapaPosto))
   const saidas: string[] = []
   const mundo = () => ({ open: { sceneId: 's', name: 'ISCA-CENA', map }, background: [OUTRA_CENA] })
   const s = createHostSession({
@@ -204,6 +225,8 @@ function abrirSala() {
       return `id-${n}`
     },
     getPreludio: () => usePreludioNaMesa.getState().mesa,
+    pecaDoAcervo: (itemId) => (itemId === PREMIO_DO_ACERVO.id ? { itemId, nome: PREMIO_DO_ACERVO.nome, descricao: PREMIO_DO_ACERVO.descricao } : null),
+    sorteioDoCassino: () => PARADAS[paradas++ % PARADAS.length] ?? 0,
     canhao: { mestreEstaCom: () => false, mudouQuemUsa: () => undefined, sorte: () => 0.5, tiroDaJogadora: ({ tiro, canhao, caiu }) => {
       const pegos = pegosPelasBalas(canhao, tiro, map).map((um) => um.id)
       acertou.push(...pegos)
@@ -248,6 +271,7 @@ const postas = () => [
   ...mapaPosto.pins.map((pin) => ({ id: pin.id, falaId: pin.falas?.[0]?.id ?? 'sem-fala' })),
   ...mapaPosto.props.map((prop) => ({ id: prop.id, falaId: 'sem-fala' })),
   ...mapaPosto.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ id: um.id, falaId: 'sem-fala' })),
+  { id: PINO_DO_CASSINO, falaId: 'sem-fala' },
 ]
 
 /** O valor de cada parâmetro dos métodos da sessão, pelo NOME dele. Nome que não está aqui derruba o teste. */
@@ -360,6 +384,9 @@ const corpoSobre = (coisa: { id: string }, sala: Sala) => ({
   ...Object.fromEntries(['pinId', 'itemId', 'propId', 'vagaId', 'toTokenId', 'alvoTokenId', 'vehicleId', 'clueId', 'offerId', 'id'].map((campo) => [campo, coisa.id])),
   tokenId: 'ana', wallId: 'porta', stairId: 'escada', reqId: 'r1', x: 225, y: 225, to: sala.caio, text: 'Oi', on: true, moedas: 1, acesa: true, ligada: true,
 })
+/** Um gesto na máquina que a Ana abriu (`ANTES_DO_PEDIDO`): a sessão que o mestre mandou e um número que só cresce. */
+const naMaquina = (_: { id: string }, sala: Sala) => ({ sessao: /"type":"cassino\.maquina","sessao":"([^"]+)"/.exec(sala.saidas.join())?.[1], vez: sala.saidas.length, ...APOSTA })
+const GESTOS_NA_MAQUINA = ['cassino.girar', 'cassino.comprar', 'cassino.vender', 'cassino.pilha', 'cassino.sair']
 /** O que cada mensagem pede além do corpo de cima. */
 const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala) => Record<string, unknown>>> = {
   'token.edit': () => ({ name: 'Ana Nova' }),
@@ -392,10 +419,12 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   'volante.responder': (coisa) => ({ pedidoId: coisa.id, aceita: true }),
   'canhao.pegar': () => ({ propId: CANHAO.id }),
   'canhao.atirar': () => ({ propId: CANHAO.id, ...ALVO_DO_CANHAO, firmeza: 1 }),
+  ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, naMaquina])),
 }
 /** O que a Ana faz antes, para o pedido não morrer na porta. */
 const ANTES_DO_PEDIDO: Readonly<Record<string, (sala: Sala) => void>> = {
   'canhao.atirar': (sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'canhao.pegar', propId: CANHAO.id }, sala.mundo())),
+  ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_CASSINO }, sala.mundo()))])),
 }
 /** Mensagens que nada do Prelúdio alcança, uma a uma, com o porquê. Mensagem nova não está aqui nem acima: o teste cai. */
 const SEM_PRELUDIO: Readonly<Record<string, readonly string[]>> = {
@@ -465,6 +494,16 @@ it('o tiro de canhão da varredura vai até o fim: sai, cai na isca, e a Ana lê
   sala.guardar(sala.s.broadcast(sala.mundo()))
   expect(sala.saidas.slice(antes).join()).toContain('"municao":{"nome":"Bala de canhão","tem":98}')
   expect(sala.saidas.slice(antes).join()).not.toMatch(/ISCA/)
+})
+
+it('o caça-níqueis da varredura paga o prêmio grande, e o item do verbete oculto chega como "Item desconhecido", com o de verdade guardado só no mestre', () => {
+  const sala = abrirSala()
+  ANTES_DO_PEDIDO['cassino.girar']?.(sala)
+  sala.passar()
+  sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.girar', ...naMaquina({ id: '' }, sala) }, sala.mundo()))
+  const tudo = sala.saidas.join()
+  for (const chega of ['"premio":{"nome":"Item desconhecido"}', '"grande":{', '"levouOPremio":true']) expect(tudo).toContain(chega)
+  expect(sala.mundo().open.map.tokens.find((um) => um.id === 'ana')?.mochila?.at(-1)).toMatchObject({ nome: 'Item desconhecido', doVerbete: { verbeteId: 'vb-item', guardado: { nome: 'ISCA-ITEM' } } })
 })
 
 it('a imagem exportada para os jogadores e os nomes sugeridos para falar também não têm a isca', () => {
