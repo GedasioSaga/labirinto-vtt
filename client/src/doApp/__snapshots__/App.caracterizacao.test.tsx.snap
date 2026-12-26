@@ -2530,26 +2530,15 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -2913,6 +2902,8 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <button type="button" class="lb-panel lb-zoomhud" title="Clique para redefinir o zoom para 100%" aria-label="Zoom: 100%">
 <span class="lb-zoomhud__value lb-num" aria-hidden="true">100%</span>
 </button>
+<canvas aria-hidden="true" style="position: absolute; inset: 0px; pointer-events: none;">
+</canvas>
 </div>"
 `;
 
@@ -4882,26 +4873,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -6892,26 +6872,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -9024,26 +8993,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -11000,26 +10958,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -13098,26 +13045,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -15181,26 +15117,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -17272,26 +17197,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -19365,26 +19279,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -21342,26 +21245,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -23345,26 +23237,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -25370,26 +25251,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -27824,26 +27694,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -29910,26 +29769,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -32083,26 +31931,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -34433,26 +34270,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -36620,26 +36446,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -38684,26 +38499,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -40950,26 +40754,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -43189,26 +42982,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -45410,26 +45192,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -47693,26 +47464,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
@@ -49913,26 +49673,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-campo">
 <div class="gr-seg" role="radiogroup" aria-label="O que mostrar">
 <button type="button" role="radio" data-valor="tokens" class="gr-seg__op" aria-checked="true" tabindex="0">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M6 3.5h12v17H6z M9 8h6 M9 11.5h6 M9 15h3.5">
-</path>
-</svg>
 <span>Tokens</span>
 </button>
 <button type="button" role="radio" data-valor="itens" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M7 4.5h10l3.5 4.5L12 20 3.5 9z M3.5 9h17 M9.5 4.5L12 9l2.5-4.5">
-</path>
-</svg>
 <span>Itens</span>
 </button>
+<button type="button" role="radio" data-valor="puzzles" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Puzzles</span>
+</button>
 <button type="button" role="radio" data-valor="jeitos" class="gr-seg__op" aria-checked="false" tabindex="-1">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
 <span>Jeitos</span>
 </button>
 </div>
