@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { cloneSceneMap } from '../../lib/entityClone'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { applyItemChange } from '../../lib/items'
 import { itemRevelado, revelarNaMochila } from '../itemEscondido'
@@ -100,6 +101,15 @@ describe('o que se colhe aqui', () => {
     // Revelado, junta na pilha do mesmo item, que é a que a mesa de alquimia lê.
     const revelada = revelarNaMochila(mochila, escondida.id)
     expect(revelada?.filter((vaga) => vaga.itemId === RAIZ.itemId)).toEqual([expect.objectContaining({ id: 'antiga', quantidade: 3 })])
+  })
+
+  it('a cena duplicada nasce com a lista cheia, como a cópia do objeto, e a original continua colhida', () => {
+    const cheia = horta(colheita({ vezes: 'uma' }))
+    const original = gravar({ ...createEmptyMap('m', 'Horta', 10, 10, 50), props: [cheia] }, 'ficha', deuCerto(pedir(cheia, 'bia', 3)))
+    expect(hortaDe(original).colheita?.feitas).toHaveLength(1)
+    const [copia] = cloneSceneMap(original, 'm2', 'Horta (cópia)', new Set()).props
+    expect(copia?.colheita).toEqual(cheia.colheita)
+    expect(hortaDe(original).colheita?.feitas).toHaveLength(1)
   })
 
   it('atrás da parede ou em outro andar não se colhe, e o Ctrl+Z do mestre não repõe o que saiu', () => {
