@@ -376,9 +376,10 @@ test('Vista do jogador: o mestre marca o andar, o retrato, o lado de fora e a Sa
   await dialogo.getByRole('button', { name: 'Fechar' }).click()
   await expect(dialogo).toHaveCount(0)
 
-  // 3) O lado de fora: a paisagem além da beira do prédio, com a frase de conferir.
-  const ladoDeFora = vista.getByRole('group', { name: 'Lado de fora' })
-  await ladoDeFora.getByRole('checkbox', { name: 'Mostrar a paisagem além da beira do prédio' }).check()
+  // 3) O fundo da cena: a vista do alto atrás do mapa, com a frase de conferir.
+  const ladoDeFora = mestre.locator('[data-secao="fundo-da-cena"]')
+  await ladoDeFora.getByRole('button', { name: 'Fundo da cena' }).click()
+  await ladoDeFora.getByRole('radio', { name: 'Céu alto' }).click()
   await expect(ladoDeFora.getByText('Os ajustes estão bons. Confira na tela de um jogador.')).toBeVisible()
   await ladoDeFora.scrollIntoViewIfNeeded()
   await print(mestre, 'programa-mestre-fora-1280')

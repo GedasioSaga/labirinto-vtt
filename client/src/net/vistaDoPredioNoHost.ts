@@ -5,7 +5,7 @@
  * - Retrato: os andares do prédio (cenas com o mesmo `andar.predio`), o retrato mais novo deles, e o que ela
  *   conhece = andares onde tem memória, mais o andar onde está. O andar secreto que ela não achou não entra em
  *   nada; a imagem é montada pelo mestre (`HostSessionOptions.comporRetrato`) só com os pedaços conhecidos.
- * - Lado de fora: a paisagem e o efeito da altura (`regras/vistaDoPredio.ts`).
+ * - Fundo da cena: qual é, a cor, a hora e o efeito da altura (`regras/vistaDoPredio.ts`).
  * - Olhar para baixo: cada abertura que ela enxerga; o andar de baixo já levado para a tela dela, só o que cai na
  *   abertura, e as fichas só no "Ao vivo". Ver de cima não conta como visitar: nada aqui cria memória. O andar passa
  *   antes pelo corte do recorte (`lib/nevoa/andarVistoDeCima.ts`): sala secreta, zona oculta, camada e piso.
@@ -57,7 +57,7 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
   function foraDe(map: MapData): ForaNoFio | undefined {
     const fora = map.ladoDeFora
     if (fora === undefined || fora.desligado === true) return undefined
-    return { paisagem: fora.paisagem, ...efeitoDeFora(fora) }
+    return { paisagem: fora.paisagem, ...(fora.cor === undefined ? {} : { cor: fora.cor }), ...(fora.hora === undefined ? {} : { hora: fora.hora }), ...efeitoDeFora(fora) }
   }
 
   /** As fichas dela neste mapa, pelo centro. */

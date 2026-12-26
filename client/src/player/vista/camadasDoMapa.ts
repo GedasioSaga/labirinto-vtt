@@ -57,7 +57,8 @@ export function criarCamadasDoMapa(
     if (gridKey === scene.lastGridKey) return
     scene.lastGridKey = gridKey
     // TERRENO ALTO: no alto, o fundo do mapa é a vista do piso de baixo (a outra tela, por trás): nada aqui.
-    if (latestRef.current.fundoTransparente) scene.mapBackground.clear()
+    // O FUNDO DA CENA mora por baixo do mundo: a cor do mapa também não entra.
+    if (latestRef.current.fundoTransparente || latestRef.current.fundoDaCena !== undefined) scene.mapBackground.clear()
     else scene.mapBackground.clear().rect(0, 0, worldWidth, worldHeight).fill({ color: MAP_BACKGROUND })
     if (showGrid) drawPlayerGrid(scene.grid, currentMap, pixel)
     else scene.grid.clear()

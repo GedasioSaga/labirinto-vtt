@@ -20,6 +20,7 @@ import type { criarMapaDeLuz } from '../mapaDeLuz'
 import type { createMontadorEmFatias } from '../montagemEmFatias'
 import type { criarNeblinaDoEditor } from '../neblinaNoEditor'
 import type { criarParticulasDoMapa } from '../particulasDoMapa'
+import type { FundoDaCenaNoPalco } from '../fundoDaCena'
 import type { AvisosNoEditor } from './desenho/avisosNoEditor'
 import { type criarPilha, FAIXAS_DO_GAS, nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
 import { paintedTextLayer } from '../shapesRedraw'
@@ -67,6 +68,7 @@ export interface ContextoDaImagemDaCena extends NosDasCamadasDaImagem {
   readonly cachoeiraDoMapa: ReturnType<typeof criarCachoeiraDoMapa>
   readonly particulasDoMapa: ReturnType<typeof criarParticulasDoMapa>
   readonly avisosNoEditor: AvisosNoEditor
+  readonly fundoDaCena: FundoDaCenaNoPalco
   readonly gasNoEditor: Pick<GasNoEditor, 'camadaDoSugado'>
   readonly backgroundSprite: Sprite
   readonly telhadosRenderer: ReturnType<typeof createTelhadosRenderer>
@@ -220,6 +222,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.particulasDoMapa.camada,
       // E o AVISO DE QUE DÁ PARA USAR: é da sessão, e contaria na imagem quais objetos têm evento.
       ctx.avisosNoEditor.camada,
+      // O FUNDO DA CENA entra na imagem da cena aberta, como o mestre o vê; o do palco não serve a outra cena.
+      ...(outraCena ? [ctx.fundoDaCena.camada] : []),
       // E o GÁS SUGADO pelo ralo (o fraco da ferramenta Gás aberta): é ajuda do editor, não o mapa.
       ctx.gasNoEditor.camadaDoSugado,
       // E a CHUVA, a NEVE e o resto do Ambiente, pelo mesmo motivo; e o pincel do Ambiente que mora na sala
@@ -283,7 +287,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.syncTextResolution()
       // As sombras da imagem saem na hora, do mapa dela: a do palco é desenhada pelo relógio, e aqui não há relógio.
       ctx.sombrasNoEditor.desenharJa(mapaDaImagem, quadro, scale)
-      return pedido.extrair(new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale))))
+      const daImagem = new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale)))
+      return ctx.fundoDaCena.comTamanho(daImagem, () => pedido.extrair(daImagem))
     } finally {
       ctx.exportScene = null
       tirarCamadasDaImagem()

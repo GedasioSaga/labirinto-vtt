@@ -3,14 +3,16 @@
  * abre igual. Campo torto sai só ele (a divisa torta, a abertura sem pontos); o resto fica.
  */
 import { PAISAGENS, type AberturaParaBaixo, type AjusteFinoDeFora, type AlturaDoPiso, type DivisaDoAndar, type LadoDeFora, type MapData, type RegionPoint, type RetratoDoPredio } from '../../types/map'
+import { COR_DO_FUNDO, ehFundoDaCena } from '../../regras/fundoDaCena'
 import { MAX_ANDARES_DO_RETRATO } from '../../regras/vistaDoPredio'
+import { FUNDOS_DA_CENA } from '../../types/mapa/vista'
 import { cleanFloorLabel } from '../buildingFloors'
 import { ehNumeroFinito, isRecord } from '../fio/validar'
 
 /** A imagem do mestre guardada no mapa: até 8 MB de `data:image/...`. */
 export const IMAGEM_DA_VISTA_MAX = 8 * 1024 * 1024
 const RETRATOS = new Set(['farol', 'mina', 'observatorio'])
-const PAISAGENS_PRONTAS: ReadonlySet<string> = new Set(PAISAGENS)
+const PAISAGENS_PRONTAS: ReadonlySet<string> = new Set([...PAISAGENS, ...FUNDOS_DA_CENA])
 export const ABERTURAS_MAX = 16
 const PONTOS_MAX = 64
 
@@ -74,7 +76,17 @@ export function lerLadoDeFora(v: unknown): LadoDeFora | undefined {
   const paisagem = imagemDaVista(v.paisagem, PAISAGENS_PRONTAS)
   if (paisagem === null) return undefined
   const fino = lerFino(v.fino)
-  return { paisagem, altura: ehAltura(v.altura) ? v.altura : 'media', ...(fino === undefined ? {} : { fino }), ...(v.desligado === true ? { desligado: true as const } : {}) }
+  const altura = ehAltura(v.altura) || (v.altura === 'rente' && ehFundoDaCena(paisagem)) ? v.altura : 'media'
+  const cor = typeof v.cor === 'string' && COR_DO_FUNDO.test(v.cor) ? v.cor : undefined
+  const hora = v.hora === 'dia' || v.hora === 'tarde' || v.hora === 'noite' ? v.hora : undefined
+  return {
+    paisagem,
+    altura,
+    ...(cor === undefined ? {} : { cor }),
+    ...(hora === undefined ? {} : { hora }),
+    ...(fino === undefined ? {} : { fino }),
+    ...(v.desligado === true ? { desligado: true as const } : {}),
+  }
 }
 
 function lerPonto(v: unknown): RegionPoint | null {

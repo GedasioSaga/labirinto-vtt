@@ -1,0 +1,63 @@
+/* O FUNDO DA CENA (26/12/2026): a escolha por miniaturas na página "Esta cena" do Livro (`FundoDaCena.tsx`). */
+.lb-fundo { display: grid; gap: 14px; min-width: 0; }
+.lb-fundo > .lb-field__hint { margin: 0; }
+.lb-fundo__galeria { display: grid; gap: 10px; min-width: 0; }
+.lb-fundo__grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 10px 8px; }
+.lb-fundo__divisa { margin: 4px 0 0; color: var(--lb-color-parchment-dim); font-size: 12px; font-weight: 600; }
+
+.lb-fundo__opcao {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lb-fundo__opcao:active { transform: scale(0.97); }
+.lb-fundo__figura {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--lb-radius-md);
+  background-color: var(--lb-color-stone-sunken);
+  box-shadow: inset 0 0 0 1px var(--lb-color-line);
+}
+.lb-fundo__figura canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 160ms ease-out; }
+.lb-fundo__figura canvas[data-pronta='true'] { opacity: 1; }
+/* O fio por cima do desenho: a borda clara do desenho não some no painel. */
+.lb-fundo__figura::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--lb-color-line); pointer-events: none; }
+.lb-fundo__figura--sem { background-image: linear-gradient(to top right, transparent calc(50% - 0.75px), var(--lb-color-line-strong) 50%, transparent calc(50% + 0.75px)); }
+
+.lb-fundo__opcao[aria-checked='true'] { color: var(--lb-color-parchment); font-weight: 600; }
+.lb-fundo__opcao[aria-checked='true'] .lb-fundo__figura::after { box-shadow: inset 0 0 0 2px var(--lb-color-brass-bright), inset 0 0 0 3px var(--lb-color-ink); }
+.lb-fundo__opcao:focus-visible { outline: none; }
+.lb-fundo__opcao:focus-visible .lb-fundo__figura { outline: 2px solid var(--lb-color-brass-bright); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .lb-fundo__opcao:hover { color: var(--lb-color-parchment); }
+  .lb-fundo__opcao:hover:not([aria-checked='true']) .lb-fundo__figura::after { box-shadow: inset 0 0 0 1px var(--lb-color-line-strong); }
+}
+
+.lb-fundo__ajustes { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid var(--lb-color-line); }
+.lb-fundo .lb-field { margin: 0; padding: 0; }
+.lb-fundo__rotulo { color: var(--lb-color-parchment-dim); font-size: 12px; }
+.lb-fundo__cor { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lb-fundo__barras { display: grid; gap: 8px; }
+.lb-fundo__barra { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 3.2em; align-items: center; gap: 8px; color: var(--lb-color-parchment-dim); font-size: 12px; }
+.lb-fundo__barra .lb-range { width: 100%; min-width: 0; }
+.lb-fundo__barra output { color: var(--lb-color-parchment); font-variant-numeric: tabular-nums; text-align: right; }
+.lb-fundo__voltar { justify-self: start; }
+.lb-fundo__aviso { margin: 0; color: var(--lb-color-ember); font-size: 12px; font-weight: 600; }
+.lb-fundo__aviso--bom { color: var(--lb-color-parchment-dim); font-weight: 400; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-fundo__opcao, .lb-fundo__figura canvas { transition: none; }
+}

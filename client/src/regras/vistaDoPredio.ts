@@ -4,11 +4,13 @@
  *   quantos andares faltam), o andar secreto que some sem deixar o nome, os nomes "Sem número" iguais para todos e
  *   o aviso do mestre quando a conta dos números entrega o secreto (nomes de até 4 letras: SUB, SOLO, N07, B2, 7F).
  * - OS ANDARES DO PRÉDIO e o retrato que vale, numa conta só para o corte da jogadora e o painel do mestre.
- * - LADO DE FORA: o efeito de cada altura e a conferência "parece chão".
+ * - FUNDO DA CENA: o efeito de cada altura (os fundos de 26/12/2026 têm a conta deles em `fundoDaCena.ts`) e a conferência
+ *   "parece chão" das três vistas do alto.
  * Quem chama: `net/vistaDoPredioNoHost.ts` (o corte por jogador), `components/vista/VistaDoJogadorDaCena.tsx` (o
  * painel do mestre) e `lib/doMapFile/vistaDoArquivo.ts` (o teto de andares na leitura).
  */
 import { sameBuilding } from '../lib/buildingFloors'
+import { EFEITO_DO_FUNDO, ehFundoDaCena } from './fundoDaCena'
 import type { AjusteFinoDeFora, AlturaDoPiso, DivisaDoAndar, LadoDeFora, MapData, PedacoDoRetrato, RetratoDoPredio } from '../types/map'
 
 /** O prédio mais alto que o retrato aceita. */
@@ -209,7 +211,7 @@ export function avisoDoSecreto(andares: readonly AndarNaImagem[], nomes: Retrato
   return pulo === null ? { tipo: 'naoEntrega' } : { tipo: 'entrega', de: pulo[0], para: pulo[1] }
 }
 
-/* ------------------------------------------------------------ o lado de fora */
+/* ------------------------------------------------------------ o fundo da cena */
 
 export interface EfeitoDeFora {
   /** Tamanho da paisagem, em % (100 = igual). */
@@ -233,9 +235,10 @@ export const EFEITO_DE_FORA: Readonly<Record<AlturaDoPiso, Readonly<EfeitoDeFora
 /** Onde a paisagem passa a parecer chão: anda com o mapa acima disto (%), desfoque abaixo (px), escuro abaixo (%). */
 const PARECE_CHAO = { mexeAcima: 55, desfoqueAbaixo: 1.5, escuroAbaixo: 15 } as const
 
-/** O efeito valendo: o da altura, com o ajuste fino do mestre por cima. */
-export function efeitoDeFora(fora: Pick<LadoDeFora, 'altura' | 'fino'>): EfeitoDeFora {
-  return { ...EFEITO_DE_FORA[fora.altura], ...fora.fino }
+/** O efeito valendo: o da altura, com o ajuste fino do mestre por cima. "Rente" não existe nas vistas do alto: vale a baixa. */
+export function efeitoDeFora(fora: Pick<LadoDeFora, 'paisagem' | 'altura' | 'fino'>): EfeitoDeFora {
+  const daAltura = ehFundoDaCena(fora.paisagem) ? EFEITO_DO_FUNDO[fora.altura] : EFEITO_DE_FORA[fora.altura === 'rente' ? 'baixa' : fora.altura]
+  return { ...daAltura, ...fora.fino }
 }
 
 /** O que faz a paisagem parecer chão. Uma falha só já engana; cada uma diz o porquê e o campo que arruma. */

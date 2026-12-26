@@ -5,7 +5,8 @@
  * pedaços dos andares que ela conhece, montados pelo mestre) nem quem está no andar de baixo na "Imagem parada".
  * Jogador antigo ignora o tipo.
  */
-import type { AlturaDoPiso, FundoDaAbertura, RegionPoint } from '../types/map'
+import type { AlturaDoPiso, FundoDaAbertura, Periodo, RegionPoint } from '../types/map'
+import { COR_DO_FUNDO } from '../regras/fundoDaCena'
 import { ehNumeroFinito, isRecord } from '../lib/fio/validar'
 
 /** Teto do que a página aceita: 20 andares, 16 aberturas, e as formas de cada uma. */
@@ -30,9 +31,11 @@ export interface RetratoNoFio {
   readonly fumacas: ReadonlyArray<{ readonly d0: number; readonly d1: number }>
 }
 
-/** LADO DE FORA: a paisagem e o efeito dela. */
+/** O FUNDO DA CENA: qual é, a cor e a hora escolhidas (ausentes = as de fábrica) e o efeito da altura. */
 export interface ForaNoFio {
   readonly paisagem: string
+  readonly cor?: string
+  readonly hora?: Periodo
   readonly tamanho: number
   readonly desfoque: number
   readonly escuro: number
@@ -95,7 +98,9 @@ function lerForaNoFio(v: unknown): ForaNoFio | null {
   if (!isRecord(v) || !ehTexto(v.paisagem, IMAGEM_MAX)) return null
   const { tamanho, desfoque, escuro, mexe } = v
   if (!ehNumeroFinito(tamanho) || !ehNumeroFinito(desfoque) || !ehNumeroFinito(escuro) || !ehNumeroFinito(mexe)) return null
-  return { paisagem: v.paisagem, tamanho, desfoque, escuro, mexe, beirada: v.beirada !== false }
+  const cor = typeof v.cor === 'string' && COR_DO_FUNDO.test(v.cor) ? v.cor : undefined
+  const hora = v.hora === 'dia' || v.hora === 'tarde' || v.hora === 'noite' ? v.hora : undefined
+  return { paisagem: v.paisagem, ...(cor === undefined ? {} : { cor }), ...(hora === undefined ? {} : { hora }), tamanho, desfoque, escuro, mexe, beirada: v.beirada !== false }
 }
 
 function lerBaixoNoFio(v: unknown): BaixoNoFio | null {

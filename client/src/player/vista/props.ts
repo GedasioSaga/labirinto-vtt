@@ -2,7 +2,7 @@
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { FiguranteNoFio, OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
 import type { RastrosRecebidos } from '../../regras/rastrosNoFio'
-import type { BaixoNoFio } from '../../net/protocoloDaVista'
+import type { BaixoNoFio, ForaNoFio } from '../../net/protocoloDaVista'
 import type { SomPelaPortaNoFio } from '../../net/protocoloDoSomPelaPorta'
 import type { AvisosDaVidaNaTela } from './genteNaCena'
 import type { Exploration } from '../../lib/exploration'
@@ -93,6 +93,8 @@ export interface PlayerViewProps {
   aberturasDaVista?: readonly BaixoNoFio[]
   /** A IMAGEM DE FUNDO do mestre (`vista/fundoNaCena.ts`): os pedaços que já chegaram. Ausente = a cor do mapa. */
   fundo?: FundoRecebido
+  /** O FUNDO DA CENA (`pixi/fundoDaCena.ts`): um dos 15, atrás de tudo. As três vistas do alto vão por baixo do canvas (`VistaDoPredioNaTela`). */
+  fundoDaCena?: ForaNoFio
   /** SOM PELA PORTA: o que as fichas dela ouvem (`vista/arcosDoSomNaCena.ts` desenha o lado e a força). Ausente = nada. */
   somPelaPorta?: readonly SomPelaPortaNoFio[]
   ownTokens: string[]

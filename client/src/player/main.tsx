@@ -49,6 +49,7 @@ import { telasPorCima } from './pagina/telasPorCima'
 import { telaForaDaMesa } from './pagina/telaForaDaMesa'
 import { CorpoNaTela } from './efeitosDaTela/CorpoNaTela'
 import { efeitosDaJogadora, SEM_EFEITOS_DO_CORPO } from '../regras/corpoNaTela'
+import { ehFundoDaCena } from '../regras/fundoDaCena'
 import { efeitosDoCorpoLigados } from './painel/ajustes'
 import './player.css'
 export { welcomeName } from './pagina/memoriaDaEntrada'
@@ -123,6 +124,8 @@ export function Session(props: SessionProps) {
     // O CORPO NA TELA: o efeito sai só das fichas DELA (o recorte já não traz a vida de outra), com o que o mestre ligou.
     const quemJoga = pedra.mirando ? state.map.tokens.find((t) => t.id === furtividade?.t) : undefined
     const alcanceDaPedra = quemJoga === undefined || furtividade?.pd === undefined ? null : { x: quemJoga.x, y: quemJoga.y, casas: furtividade.pd[0] }
+    const fora = state.vistaDoPredio?.fora
+    const fundoDaCena = fora !== undefined && ehFundoDaCena(fora.paisagem) ? fora : undefined
     const efeitosDoCorpo = efeitosDoCorpoLigados(settings) ? efeitosDaJogadora(state.map.tokens, ownTokens, state.corpoNaTela) : SEM_EFEITOS_DO_CORPO
     return (
       <PlayerErrorBoundary onReconnect={() => connection.reconnect()}>
@@ -132,7 +135,7 @@ export function Session(props: SessionProps) {
         <CanhaoDaJogadora map={otherFloor === null ? state.map : null} grid={state.map.grid} minhasFichas={ownTokens} canhao={state.canhao} connection={connection} espelho={espelhoDaCamera} obstaculos={mapObstacles} onIr={menusNotasECaminho.focusOnPoint} />
         {/* O QUE SE COLHE AQUI: o "Colher" de quem encosta e a lista que o mestre mandou. */}
         <ColheitaDaJogadora map={otherFloor === null ? state.map : null} minhasFichas={ownTokens} colheita={state.colheita} connection={connection} />
-        {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e as aberturas, já cortados para ela. */}
+        {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, as vistas do alto e as aberturas, já cortados para ela. */}
         <VistaDoPredioNaTela vista={state.vistaDoPredio} fichas={fichasNoRetrato(state.map.tokens, ownTokens)} />
         {otherFloor !== null ? (
           <PlayerView
@@ -169,6 +172,7 @@ export function Session(props: SessionProps) {
               vistaDeBaixo={{ filtro: filtroDaAltura }}
               espelhoDaCamera={espelhoDaCamera}
               corpoNaTela={efeitosDoCorpo}
+              fundoDaCena={fundoDaCena}
             />
           )}
           <PlayerView
@@ -192,6 +196,8 @@ export function Session(props: SessionProps) {
             avisosDaVida={state.avisosDaVida}
             rastros={state.rastros}
             aberturasDaVista={state.vistaDoPredio?.baixo}
+            // O FUNDO DA CENA: atrás do piso mais baixo que ela vê.
+            fundoDaCena={vistaDeBaixo === undefined ? fundoDaCena : undefined}
             // SOM PELA PORTA: os arcos do lado de onde vem o som, em volta da ficha dela.
             somPelaPorta={state.somPelaPorta}
             ownTokens={ownTokens}
@@ -316,8 +322,8 @@ export function Session(props: SessionProps) {
             }}
             aoEscolherFicha={mirandoNaBatalha && (state.batalhaEstado !== undefined || vistaDBT !== undefined) ? escolherNoMapa : undefined}
             // TERRENO ALTO: com a vista do piso de baixo por trás, o fundo desta tela some e a câmera é publicada para ela.
-            // O LADO DE FORA também: o céu fica por baixo do mapa e aparece onde não há chão (a névoa continua valendo).
-            fundoTransparente={vistaDeBaixo !== undefined || state.vistaDoPredio?.fora !== undefined}
+            // As três vistas do alto também: o céu fica por baixo do canvas e aparece onde não há chão (a névoa continua valendo).
+            fundoTransparente={vistaDeBaixo !== undefined || (fora !== undefined && fundoDaCena === undefined)}
             espelhoDaCamera={espelhoDaCamera}
             fichasDeCima={fichasDeCima}
             corpoNaTela={efeitosDoCorpo}

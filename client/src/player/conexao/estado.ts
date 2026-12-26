@@ -525,7 +525,7 @@ export interface PlayerState {
   colheita?: ColheitaDaPagina
   /** O VOLANTE: quem dirige o veículo em que ela está, e o que ela pode fazer (`volanteNaConexao.ts`). Ausente = o mestre nunca mandou. */
   volante?: VolanteDaPagina
-  /** A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e as aberturas, já cortados para ela (`net/protocoloDaVista.ts`). */
+  /** A VISTA DO JOGADOR (item 10): o retrato do prédio, o fundo da cena e as aberturas, já cortados para ela (`net/protocoloDaVista.ts`). */
   vistaDoPredio?: VistaDoPredioHostMessage
   /** IMAGEM DE FUNDO (22/12/2026): os pedaços da imagem do mestre que esta jogadora já conhece. Ausente = sem imagem. */
   fundo?: FundoRecebido

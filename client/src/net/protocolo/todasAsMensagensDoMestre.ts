@@ -282,7 +282,7 @@ export type HostMessage =
   | VolanteHostMessage
   // SOM PELA PORTA: o que as fichas dela ouvem do som das salas, abafado pela porta fechada (`protocoloDoSomPelaPorta.ts`).
   | SomPelaPortaHostMessage
-  // A VISTA DO JOGADOR: retrato do prédio, lado de fora e olhar para baixo, já cortados por jogadora (`protocoloDaVista.ts`).
+  // A VISTA DO JOGADOR: retrato do prédio, fundo da cena e olhar para baixo, já cortados por jogadora (`protocoloDaVista.ts`).
   | VistaDoPredioHostMessage
   // A IMAGEM DE FUNDO: os pedaços do mapa importado que ela já conhece (`protocoloDoFundo.ts`).
   | FundoHostMessage

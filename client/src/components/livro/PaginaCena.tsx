@@ -16,6 +16,7 @@ import { NivelDaCenaEscolha } from '../vida/AlarmeNoCartao'
 import { FurtividadeDaCena } from '../vida/FurtividadeDaCena'
 import { AvisosDeUsoDaCena } from './AvisosDeUsoDaCena'
 import { RastrosDaCena } from './RastrosDaCena'
+import { FundoDaCena } from '../fundo/FundoDaCena'
 import { VistaDoJogadorDaCena } from '../vista/VistaDoJogadorDaCena'
 import { EscolhaDoEstilo } from './EscolhaDoEstilo'
 import { FichaDaPagina } from './FichaDaPagina'
@@ -106,7 +107,9 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
       <div className="gr-paginas gr-paginas__corpo">
         <CorpoNaTelaDaCena />
       </div>
-      {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e a abertura para o andar de baixo. */}
+      {/* O FUNDO DA CENA (26/12/2026): mar, campo, nuvens, túnel e os outros, atrás do mapa. */}
+      <FundoDaCena />
+      {/* A VISTA DO JOGADOR (item 10): o retrato do prédio e a abertura para o andar de baixo. */}
       <VistaDoJogadorDaCena />
       {/* A imagem de fundo do mestre também para os jogadores (item 27). */}
       <FundoParaJogadores />

@@ -4,7 +4,7 @@
  * - Retrato do prédio: o botão abre a figura que o mestre montou só com os andares que ela conhece, na escala dele;
  *   a fumaça macia cobre todo o resto até o fim do quadro, e o "Você está aqui" fica ao lado do andar aceso, com as
  *   fichas dela (nada com "Sem número").
- * - Lado de fora: a paisagem desfocada e escura pela altura, POR BAIXO do mapa (o fundo do mapa fica transparente):
+ * - As três vistas do alto (os outros fundos da cena vão no palco do mapa, `pixi/fundoDaCena.ts`): a paisagem desfocada e escura pela altura, POR BAIXO do mapa (o fundo do mapa fica transparente):
  *   aparece até a beira das salas, onde não há chão, e a névoa continua valendo por cima.
  * - Olhar para baixo: desenhado no Pixi, entre o chão e as fichas (`aberturasNaCena.ts`); aqui só a contagem.
  * Tudo já chega cortado (`net/vistaDoPredioNoHost.ts`); aqui só se desenha.
@@ -14,25 +14,20 @@ import { createPortal } from 'react-dom'
 import './vistaDoPredio.css'
 import type { ForaNoFio, PedacoNoFio, VistaDoPredioHostMessage } from '../../net/protocoloDaVista'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
-import { paisagemPronta } from '../../lib/vista/arteDaVista'
 import { letraECorDaFicha } from '../../lib/vista/coresDaVista'
-import { PAISAGENS, type IdDaPaisagem, type Token } from '../../types/map'
+import { lugarDaPaisagem, paisagemComEfeito } from '../../lib/vista/paisagemNaTela'
+import type { Token } from '../../types/map'
 import { MAPA_DA_JOGADORA } from './seletorDoMapa'
 
 const PROCURA_DO_MAPA_MS = 400
-const ehPaisagem = (v: string): v is IdDaPaisagem => PAISAGENS.some((p) => p === v)
 /** Quanto a fumaça entra no andar aceso para a beira sumir macia (fração da figura). */
 const BEIRA_DA_FUMACA = 0.06
 /** Fresta menor que isto entre dois andares acesos não vira fumaça. */
 const FRESTA_MINIMA = 0.005
-/** A paisagem cobre o lado maior da tela com esta folga, para a paralaxe e o vento não mostrarem a beira dela. */
-const FOLGA_DA_PAISAGEM = 1.4
 /** O vento: o seno anda 1 radiano a cada este tanto de ms. */
 const VENTO_MS = 2400
 /** Quanto o vento leva a paisagem por ponto de `mexe`, em px. */
 const VENTO_POR_MEXE = 0.4
-/** A paralaxe: quanto a paisagem anda com o mapa (0 = parada, 1 = junto). */
-const PARALAXE_DA_PAISAGEM = 0.35
 
 /** Uma ficha dela ao lado do "Você está aqui": a letra e a cor. */
 export interface FichaNoRetrato {
@@ -54,33 +49,11 @@ interface Props {
 
 type Cam = { x: number; y: number; escala: number }
 
-/** A paisagem já desfocada e escurecida, uma vez por efeito. */
-function paisagemComEfeito(fora: ForaNoFio): HTMLCanvasElement | null {
-  if (!ehPaisagem(fora.paisagem)) return null
-  const base = paisagemPronta(fora.paisagem)
-  if (base === null) return null
-  const c = document.createElement('canvas')
-  c.width = base.width
-  c.height = base.height
-  const ctx = c.getContext('2d')
-  if (ctx === null) return null
-  ctx.filter = `blur(${fora.desfoque}px)`
-  ctx.drawImage(base, 0, 0)
-  ctx.filter = 'none'
-  ctx.fillStyle = `rgb(6 8 14 / ${fora.escuro / 100})`
-  ctx.fillRect(0, 0, c.width, c.height)
-  return c
-}
-
 /** O céu na tela inteira, por baixo do mapa: o chão das salas e a névoa o cobrem; sobra onde não há chão. */
 function desenharFora(c: CanvasRenderingContext2D, cam: Cam, fora: ForaNoFio, img: HTMLCanvasElement, w: number, h: number, agora: number): void {
-  // A paisagem fica parada como o chão lá embaixo: anda menos que o mapa (paralaxe) e mexe de leve com o vento.
-  const tamanho = (fora.tamanho / 100) * Math.max(w, h) * FOLGA_DA_PAISAGEM
-  const escalaDaImagem = tamanho / img.width
   const vento = fora.mexe > 0 ? Math.sin(agora / VENTO_MS) * fora.mexe * VENTO_POR_MEXE : 0
-  const ox = w / 2 + (cam.x - w / 2) * PARALAXE_DA_PAISAGEM - tamanho / 2 + vento
-  const oy = h / 2 + (cam.y - h / 2) * PARALAXE_DA_PAISAGEM - (img.height * escalaDaImagem) / 2
-  c.drawImage(img, ox, oy, tamanho, img.height * escalaDaImagem)
+  const onde = lugarDaPaisagem(cam, fora.tamanho, img, w, h)
+  c.drawImage(img, onde.x + vento, onde.y, onde.largura, onde.altura)
 }
 
 /** O que não é andar aceso vira fumaça, até o fim do quadro: as faixas de cima a baixo. */
@@ -228,7 +201,7 @@ export function VistaDoPredioNaTela({ vista, fichas = SEM_FICHAS, seletorDoMapa 
   }, [retrato])
 
   // O canvas mora no mesmo pai do canvas do mapa (o invólucro fixo dele), com `z-index: -1`: fica POR BAIXO do mapa,
-  // que tem o fundo transparente com o lado de fora ligado (`fundoTransparente`, `main.tsx`).
+  // que tem o fundo transparente com uma vista do alto ligada (`fundoTransparente`, `main.tsx`).
   const temDesenho = fora !== undefined || (baixo ?? []).length > 0
   return (
     <>

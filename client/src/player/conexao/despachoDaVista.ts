@@ -1,6 +1,6 @@
 /**
  * A VISTA DO JOGADOR: a `vista.predio` que chega já cortada para ela (`net/vistaDoPredioNoHost.ts`) troca a vista
- * inteira (retrato, lado de fora e aberturas); a mensagem vazia apaga. Quem desenha é `player/vista/vistaDoPredio/`.
+ * inteira (retrato, fundo da cena e aberturas); a mensagem vazia apaga. Quem desenha é `player/vista/vistaDoPredio/`.
  */
 import { parseVistaDoPredio } from '../../net/protocoloDaVista'
 import type { PlayerState } from './estado'

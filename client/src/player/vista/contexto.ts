@@ -54,6 +54,7 @@ type PropsSemPadrao =
   | 'avisosDaVida'
   | 'rastros'
   | 'aberturasDaVista'
+  | 'fundoDaCena'
   | 'fundo'
   | 'somPelaPorta'
   | 'ownTokens'

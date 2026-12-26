@@ -20,7 +20,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
     neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens, onCanvasPointerLeave, onWindowBlur, pararDeOuvirAMira,
     avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
-    soltarImpactoDasFichas, sonsDosObjetos, stopWatchingResolution, straightenGhost, telhadosRenderer, terreno, textResolutionTask,
+    soltarImpactoDasFichas, sonsDosObjetos, fundoDaCena, stopWatchingResolution, straightenGhost, telhadosRenderer, terreno, textResolutionTask,
     texturas, tickDestinations, tickLaser, tickMapaDeLuz, tickMedidasDosJogadores, tickPlayerLasers, tickSignals,
     tokensRenderer, unsubscribeAbismo, unsubscribeAlturaDoPiso, unsubscribeAwayTokens, unsubscribeBackground,
     unsubscribeBarranco, unsubscribeBibliotecaDosDocumentos, unsubscribeCamadas, unsubscribeCameraScaleForWalls,
@@ -154,6 +154,8 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   perigosDasSalas.destruir()
   particulasDoMapa.destruir()
   avisosNoEditor.destruir()
+  // E o fundo da cena (o ladrilho dele é deste palco só).
+  fundoDaCena.destruir()
   // E as chamas das fogueiras (com as formas compartilhadas delas).
   propsRenderer.destruir()
   // E as estrelas dos itens (saem do relógio e soltam as texturas).

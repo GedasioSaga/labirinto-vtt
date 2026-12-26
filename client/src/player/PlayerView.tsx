@@ -8,6 +8,8 @@ import { startCameraGlide } from './edgeFollow'
 import { currentRendererResolution, watchDevicePixelRatio } from '../pixi/rendererResolution'
 import { vistaDaCamera } from '../pixi/drawTexturas'
 import { criarDesenhoSobPedido } from '../pixi/desenhoSobPedido'
+import { criarFundoDaCena, luzDaTinta, mapaDoFundo, type FundoDaCenaNoPalco } from '../pixi/fundoDaCena'
+import { tintaDoJogador } from '../pixi/mapaDeLuz'
 import { ligarSondaDoQuadro } from '../pixi/sondaDoQuadro'
 import { mensagemDoErro } from '../pixi/consertoDoQuadro'
 import { livreNaTela } from '../pixi/cameraDaBatalha'
@@ -116,6 +118,7 @@ function PlayerViewDoCanvas({
   avisosDaVida,
   rastros,
   aberturasDaVista,
+  fundoDaCena,
   fundo,
   somPelaPorta,
   ownTokens,
@@ -211,6 +214,7 @@ function PlayerViewDoCanvas({
   const avisosDeUsoRef = useRef<AvisosDeUsoNaCena | null>(null)
   const aberturasRef = useRef<AberturasNaCena | null>(null)
   const fundoRef = useRef<FundoNaCena | null>(null)
+  const fundoDaCenaRef = useRef<FundoDaCenaNoPalco | null>(null)
   // ITEM NO CHÃO: de onde vem a imagem do item (a URL da sala; na janela de teste, a ponte de arquivos).
   const imagemDaMesa = useImagemDaMesa()
   const latest: UltimasDaVista = {
@@ -228,6 +232,7 @@ function PlayerViewDoCanvas({
     gente,
     rastros,
     aberturasDaVista,
+    fundoDaCena,
     fundo,
     somPelaPorta,
     avisosDaVida,
@@ -451,6 +456,18 @@ function PlayerViewDoCanvas({
       // A grade e as paredes da imagem dependem de ela estar na tela: colou o primeiro pedaço (ou saiu o último), redesenha.
       fundoRef.current = criarFundoNaCena({ pai: scene.faixaDoFundo, el, aoMudarDeTer: () => redraw(scene) })
       fundoRef.current.mostrar(latestRef.current.fundo, latestRef.current.map.grid)
+      // O FUNDO DA CENA (26/12/2026): o primeiro filho do palco, por baixo do mundo e da névoa.
+      fundoDaCenaRef.current = criarFundoDaCena({
+        palco: app.stage,
+        mundo: world,
+        tela: () => app.screen,
+        aoTrocar: (paisagem) => {
+          el.dataset.fundoDaCena = paisagem
+          desenho.pedir()
+        },
+      })
+      fundoDaCenaRef.current.iluminar(luzDaTinta(tintaDoJogador(latestRef.current.luz)))
+      fundoDaCenaRef.current.mostrar(latestRef.current.fundoDaCena ?? null, mapaDoFundo(latestRef.current.map))
       // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.
       redrawMuralhas(scene)
       // Fase E do alcance: a mira abriu, virou ou o mouse mudou de casa: só o chão da batalha redesenha.
@@ -546,6 +563,8 @@ function PlayerViewDoCanvas({
         aberturasRef.current = null
         fundoRef.current?.destruir()
         fundoRef.current = null
+        fundoDaCenaRef.current?.destruir()
+        fundoDaCenaRef.current = null
         app.ticker.remove(tickRevisit)
         app.ticker.remove(tickMapaDeLuz)
         scene.mapaDeLuz.destruir()
@@ -670,6 +689,15 @@ function PlayerViewDoCanvas({
     fundoRef.current?.mostrar(fundo, map.grid)
   }, [fundo, map.grid])
 
+  const temFundoDaCena = fundoDaCena !== undefined
+  // O FUNDO DA CENA: a câmera ele lê sozinho; aqui só o que o mestre escolheu, o tamanho do mapa e a luz.
+  useEffect(() => {
+    fundoDaCenaRef.current?.mostrar(fundoDaCena ?? null, mapaDoFundo({ width: map.width, height: map.height, grid: map.grid }))
+  }, [fundoDaCena, map.width, map.height, map.grid])
+  useEffect(() => {
+    fundoDaCenaRef.current?.iluminar(luzDaTinta(tintaDoJogador(luz)))
+  }, [luz])
+
   // TERRENO ALTO: fundo transparente (a vista do piso de baixo por trás) ou o de sempre. O fundo do mapa se refaz na grade.
   useEffect(() => {
     const scene = sceneRef.current
@@ -677,7 +705,7 @@ function PlayerViewDoCanvas({
     aplicarFundoDoCanvas(scene.app.renderer, fundoTransparente)
     scene.lastGridKey = ''
     redraw(scene)
-  }, [fundoTransparente])
+  }, [fundoTransparente, temFundoDaCena])
 
   // MODO BATALHA (B5): ligar ou desligar a batalha só mexe na grade de batalha, sem redesenhar a cena.
   useEffect(() => {

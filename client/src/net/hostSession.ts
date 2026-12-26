@@ -229,7 +229,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     dropPlanGrants: (...args) => dropPlanGrants(...args),
   })
 
-  // A VISTA DO JOGADOR (net/vistaDoPredioNoHost.ts): retrato, lado de fora e olhar para baixo, só quando muda.
+  // A VISTA DO JOGADOR (net/vistaDoPredioNoHost.ts): retrato, fundo da cena e olhar para baixo, só quando muda.
   const vistasEnviadas = porJogador.registrar('conexao', new Map<string, string>())
   const { vistaDoPredioPara } = criarVistaDoPredioNoHost({ enviadas: vistasEnviadas, existingMemory, ownership, secretReveals, comporRetrato: options.comporRetrato })
 

@@ -1,5 +1,5 @@
 /**
- * Fatia da store do mapa: A VISTA DO JOGADOR (`types/mapa/vista.ts`): o retrato do prédio, o lado de fora e as
+ * Fatia da store do mapa: A VISTA DO JOGADOR (`types/mapa/vista.ts`): o retrato do prédio, o fundo da cena e as
  * aberturas para o andar de baixo, cada mudança com desfazer. O ajuste que se arrasta (divisa, imagem no quadro)
  * junta os passos pela `typingKey`, como o texto digitado.
  */

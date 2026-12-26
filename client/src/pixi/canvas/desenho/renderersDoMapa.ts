@@ -44,6 +44,9 @@ import { porNoMundo } from '../../luz/noMundo'
 import { criarMapaDeLuz, criarRevisao, TINTA_NO_EDITOR, tintaDaCena, type Vista } from '../../mapaDeLuz'
 import { criarNeblinaDoEditor } from '../../neblinaNoEditor'
 import { criarParticulasDoMapa } from '../../particulasDoMapa'
+import { criarFundoDaCena, luzDaTinta, mapaDoFundo } from '../../fundoDaCena'
+import { efeitoDeFora } from '../../../regras/vistaDoPredio'
+import { useFundoNoEditor } from '../../../stores/fundoNoEditorStore'
 import { criarPorNo } from '../../pilhaDeCamadas'
 import type { ContextoDoPiso } from '../../pisoDesenhado'
 import { criarSelosDosObjetos } from '../../selosDosObjetos'
@@ -230,6 +233,27 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     },
   )
   ctx.app.stage.addChildAt(particulasDoMapa.camada, ctx.app.stage.getChildIndex(ctx.world) + 1)
+  // FUNDO DA CENA (26/12/2026): atrás de tudo, por baixo do mundo. "Mostrar no meu mapa" o esconde só neste computador.
+  const fundoDaCena = criarFundoDaCena({
+    palco: ctx.app.stage,
+    mundo: ctx.world,
+    tela: () => ctx.app.screen,
+    comVistasDoAlto: true,
+    aoTrocar: (paisagem) => {
+      ctx.el.dataset.fundoDaCena = paisagem
+      ctx.desenho.pedir()
+    },
+  })
+  let fundoLido: { fora: MapData['ladoDeFora']; mostrar: boolean; largura: number; altura: number; grid: number } | null = null
+  const lerFundo = (map: MapData) => {
+    const { mostrar } = useFundoNoEditor.getState()
+    const { ladoDeFora: fora, width: largura, height: altura, grid } = map
+    if (fundoLido !== null && fundoLido.fora === fora && fundoLido.mostrar === mostrar && fundoLido.largura === largura && fundoLido.altura === altura && fundoLido.grid === grid) return
+    fundoLido = { fora, mostrar, largura, altura, grid }
+    const aparece = mostrar && fora !== undefined && fora.desligado !== true
+    fundoDaCena.mostrar(aparece ? { ...fora, ...efeitoDeFora(fora) } : null, mapaDoFundo(map))
+    ctx.desenho.pedir()
+  }
   // AVISO DE QUE DÁ PARA USAR (23/12/2026): o contorno e a seta, no palco, logo acima do mundo.
   const avisosNoEditor = criarAvisosNoEditor({ app: ctx.app, world: ctx.world, el: ctx.el })
   // O que as partículas leram do mapa: só refazem a entrada quando uma destas referências muda.
@@ -272,6 +296,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     // A neblina fica logo abaixo do fantasma de teste, e a tinta logo abaixo dela.
     const tetoDaTinta = neblinaDoEditor.quadro(map, pisoAtivo, ctx.fantasmaDeTesteContainer)
     const periodoDaNeblina = tinta?.periodo ?? null
+    lerFundo(map)
+    fundoDaCena.iluminar(luzDaTinta(tinta))
     neblinaDoEditor.renderer.setPeriodo(periodoDaNeblina)
     // ÁGUA: as do piso em edição (a camada Chão escondida do mestre esconde a água); só refaz o campo quando a lista muda.
     const aguasDoPiso = contextoDeCamadas(map).mestreVe('chao') ? mapaDoPiso(map, pisoAtivo).aguas : undefined
@@ -370,5 +396,5 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     }
   }
   ctx.app.ticker.add(tickMapaDeLuz)
-  return { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, avisosNoEditor, sonsDosObjetos, tickMapaDeLuz }
+  return { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, avisosNoEditor, sonsDosObjetos, fundoDaCena, tickMapaDeLuz }
 }

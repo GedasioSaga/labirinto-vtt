@@ -4,6 +4,7 @@
  * `lib/doMapFile/vistaDoArquivo.ts`. Nada disto sai no recorte do jogador: ele recebe só a vista pronta
  * (`net/protocoloDaVista.ts`), já cortada pelo mestre.
  */
+import type { Periodo } from './ambiente'
 import type { AlturaDoPiso } from './pisos'
 import type { RegionPoint } from './salas'
 
@@ -42,14 +43,30 @@ export interface RetratoDoPredio {
   em: number
 }
 
-/** As paisagens prontas do lado de fora, desenhadas por código, na ordem do painel do mestre: a lista única. */
+/** As três paisagens de 16/12/2026 (hoje "Vistas do alto" no painel), desenhadas por código, na ordem dele: a lista única. */
 export const PAISAGENS = ['ceuAlto', 'telhados', 'mar'] as const
 export type IdDaPaisagem = (typeof PAISAGENS)[number]
 
-/** LADO DE FORA (ideia 4): a paisagem em volta do andar, vista de cima, e o quanto ela fica longe. */
+/**
+ * OS FUNDOS DA CENA (26/12/2026): o que fica atrás do mapa, com ou sem prédio, visto de cima e em ladrilho que repete
+ * sem emenda (`lib/vista/fundos/`; o nome, a cor de fábrica e a altura de cada um em `regras/fundoDaCena.ts`). A ordem
+ * é a do painel. Mapa com um deles pede o formato 13 (`lib/doMapFile/formato13.ts`).
+ */
+export const FUNDOS_DA_CENA = [
+  'marAberto', 'campo', 'mata', 'cidade', 'trilhos', 'tunel', 'tunelCongelado', 'nuvens', 'rio', 'marDeTempestade', 'fundoDoMar', 'deserto', 'neve', 'ponteSobreOAbismo', 'estrelas',
+] as const
+export type IdDoFundo = (typeof FUNDOS_DA_CENA)[number]
+/** A que distância fica o fundo. `rente` = encostado no mapa e andando junto dele; só nos fundos de 26/12/2026. */
+export type AlturaDoFundo = AlturaDoPiso | 'rente'
+
+/** O FUNDO DA CENA (nasceu "Lado de fora", ideia 4): o que se vê atrás do mapa e o quanto ele fica longe. */
 export interface LadoDeFora {
-  paisagem: IdDaPaisagem | string
-  altura: AlturaDoPiso
+  paisagem: IdDaPaisagem | IdDoFundo | string
+  altura: AlturaDoFundo
+  /** A cor principal do fundo (`#rrggbb`): a água, a grama, os telhados. Ausente = a de fábrica. */
+  cor?: string
+  /** A hora só do fundo. Ausente = a da cena (nas três vistas do alto, a da pintura). */
+  hora?: Periodo
   /** "Ajuste fino": o que o mestre mudou do padrão da altura. Ausente = o da altura. */
   fino?: AjusteFinoDeFora
   desligado?: true

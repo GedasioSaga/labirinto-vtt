@@ -3,11 +3,11 @@ import { cleanFloorLabel, FLOOR_BUILDING_MAX_LENGTH, FLOOR_LABEL_MAX_LENGTH } fr
 import { IMAGEM_DA_VISTA_MAX } from '../../lib/doMapFile/vistaDoArquivo'
 import { RETRATO_A, RETRATO_L } from '../../lib/vista/arteDaVista'
 import { quadroDoRetrato } from '../../lib/vista/comporRetrato'
-import { andaresDoPredio, andaresNaImagem, avisoDoSecreto, divisasIguais, efeitoDeFora, frasedeFora, MAX_ANDARES_DO_RETRATO, ordemDosAndares, retratoQueVale } from '../../regras/vistaDoPredio'
+import { andaresDoPredio, andaresNaImagem, avisoDoSecreto, divisasIguais, MAX_ANDARES_DO_RETRATO, ordemDosAndares, retratoQueVale } from '../../regras/vistaDoPredio'
 import { hostWorldOf } from '../../stores/aventura/seletores'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
-import { PAISAGENS, type AberturaParaBaixo, type AlturaDoPiso, type DivisaDoAndar, type IdDaPaisagem, type MapData, type RetratoDoPredio } from '../../types/map'
+import type { AberturaParaBaixo, AlturaDoPiso, DivisaDoAndar, MapData, RetratoDoPredio } from '../../types/map'
 import { Toggle } from '../Toggle'
 import { ContornoDaAberturaNoMapa, LEGENDA_DO_CONTORNO } from './ContornoDaAberturaNoMapa'
 import './vistaDoJogador.css'
@@ -29,8 +29,6 @@ const T = {
   semNumero: 'Sem número',
   mostrarSem: 'Mostrar sem números',
   naoEntrega: 'Os números não entregam. Confira a emenda do desenho na tela de um jogador.',
-  fora: 'Lado de fora',
-  paisagem: 'Paisagem',
   altura: 'Altura',
   abertura: 'Abertura',
   porAbertura: 'Abrir para o andar de baixo',
@@ -47,7 +45,6 @@ const T = {
   outra: 'Outra abertura',
 } as const
 
-const NOME_DA_PAISAGEM: Readonly<Record<IdDaPaisagem, string>> = { ceuAlto: 'Céu alto', telhados: 'Telhados à noite', mar: 'Mar com neblina' }
 const ALTURAS: readonly { id: AlturaDoPiso; nome: string }[] = [
   { id: 'baixa', nome: 'Baixa' },
   { id: 'media', nome: 'Média' },
@@ -181,38 +178,6 @@ function RetratoDoPredioControls({ andares, retrato }: { andares: { rotulo: stri
   )
 }
 
-function LadoDeForaControls({ fora }: { fora: MapData['ladoDeFora'] }) {
-  const setFora = useMapStore((s) => s.setLadoDeFora)
-  const frase = fora === undefined ? null : frasedeFora(efeitoDeFora(fora), 'de um jogador')
-  return (
-    <fieldset className="lb-vista__grupo">
-      <legend>{T.fora}</legend>
-      <Toggle label="Mostrar a paisagem além da beira do prédio" checked={fora !== undefined} onChange={(ligado) => setFora(ligado ? { paisagem: 'ceuAlto', altura: 'media' } : undefined)} />
-      {fora !== undefined && (
-        <>
-          <label className="lb-vista__linha">
-            {T.paisagem}
-            <select className="lb-input" value={fora.paisagem} onChange={(e) => setFora({ ...fora, paisagem: PAISAGENS.find((p) => p === e.target.value) ?? fora.paisagem })}>
-              {PAISAGENS.map((p) => <option key={p} value={p}>{NOME_DA_PAISAGEM[p]}</option>)}
-            </select>
-          </label>
-          <label className="lb-vista__linha">
-            {T.altura}
-            <select className="lb-input" value={fora.altura} onChange={(e) => setFora({ ...fora, altura: ALTURAS.find((a) => a.id === e.target.value)?.id ?? fora.altura })}>
-              {ALTURAS.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
-            </select>
-          </label>
-          <label className="lb-vista__linha">
-            Desfoque
-            <input className="lb-range" type="range" min={0} max={12} step={1} value={efeitoDeFora(fora).desfoque} onChange={(e) => setFora({ ...fora, fino: { ...fora.fino, desfoque: Number(e.target.value) } }, 'fora:desfoque')} />
-          </label>
-          {frase !== null && <p className={frase.bom ? 'lb-vista__aviso lb-vista__aviso--bom' : 'lb-vista__aviso lb-vista__aviso--ruim'}>{frase.texto}</p>}
-        </>
-      )}
-    </fieldset>
-  )
-}
-
 function AberturaControls({ abertura, cenas }: { abertura: AberturaParaBaixo; cenas: { sceneId: string; name: string; map: MapData }[] }) {
   const mudar = useMapStore((s) => s.mudarAbertura)
   const tirar = useMapStore((s) => s.tirarAbertura)
@@ -255,8 +220,8 @@ function AberturaControls({ abertura, cenas }: { abertura: AberturaParaBaixo; ce
 }
 
 /**
- * A VISTA DO JOGADOR (item 10) na página "Esta cena" do Livro: o andar do prédio (com o secreto), o retrato do prédio,
- * o lado de fora e as aberturas para o andar de baixo. Cada mudança tem desfazer (`stores/mapa/fatiaDaVista.ts`); o
+ * A VISTA DO JOGADOR (item 10) na página "Esta cena" do Livro: o andar do prédio (com o secreto), o retrato do prédio
+ * e as aberturas para o andar de baixo. O que se vê atrás do mapa é do "Fundo da cena" (`components/fundo/`). Cada mudança tem desfazer (`stores/mapa/fatiaDaVista.ts`); o
  * que cada jogadora vê sai cortado pela sessão (`net/vistaDoPredioNoHost.ts`).
  */
 export function VistaDoJogadorDaCena() {
@@ -290,7 +255,6 @@ export function VistaDoJogadorDaCena() {
         )}
       </fieldset>
       {andar !== undefined && <RetratoDoPredioControls andares={andares} retrato={retrato} />}
-      <LadoDeForaControls fora={map.ladoDeFora} />
       <fieldset className="lb-vista__grupo">
         <legend>{T.abertura}</legend>
         {aberturas.map((a) => <AberturaControls key={a.id} abertura={a} cenas={cenas} />)}
