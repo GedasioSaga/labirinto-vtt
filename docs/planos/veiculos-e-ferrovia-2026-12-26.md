@@ -1,5 +1,7 @@
 # Veículos com mapa dentro, e ferrovia (26/12/2026)
 
+**Decidido pelo dono em 26/12/2026 (01:49):** a ficha de quem pilota vai para fora, no leme, e volta para dentro quando larga (V2). As outras duas: o tamanho do trem de carga ele escolhe jogando o P1 (começa em 3 por 8 casas); depois do volante vêm bote e carro, pelo recomendado (decisão do Claude).
+
 O pedido literal está em `PEDIDOS.md`, "VEÍCULOS COM MAPA DENTRO, E FERROVIA (26/12/2026 01:32)". Plano feito lendo o código em 26/12/2026, sem rodar nada. Os caminhos partem de `client/src/`. O que é escolha do Claude está marcado **DECISÃO DO CLAUDE**; o que não foi conferido no app está marcado **A CONFERIR**.
 
 ## 0. O achado que muda o plano
