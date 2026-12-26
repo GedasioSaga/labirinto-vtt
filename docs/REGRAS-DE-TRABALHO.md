@@ -22,6 +22,11 @@ Uma página, fonte única. Quando uma memória antiga do Claude disser outra coi
 - Disco: piso de 8 GB livres antes de trabalho pesado. Limpeza segura de vez em quando e no fim de cada publicação. Nunca apagar dado do dono.
 
 ## Testes
+- **BATERIA CURTA (dono, 26/12/2026 16:37, literal):** "São muitos teste tem que reduzir isso, mesmo com milhares de teste o canhão ainda veio bugado. Não acha melhor fazermos de outra maneira porque agora o gargalo é os testes, você constroi a features extremamente rápido mas os testes. Eu quero que mantenha realmente só os teste de puzzle, minigames e teste simples do resto. O bom é ter uma linha só para porcurar isso bugs, erros e fazer testes mas se de em pararelo e ver se não demora." Vence o que estiver escrito diferente abaixo.
+  - **Para publicar:** só tipos, guarda, teste da campanha inteira, testes de puzzle e minigame e 1 teste simples por novidade da versão. Script: `~/jogos/goal-2212/bateria-curta.sh` (tipos, codigo e tela, ao mesmo tempo). As suítes inteiras (3.200 arquivos de código e 498 de tela) não travam mais versão.
+  - **Por recurso:** quem constrói roda só o teste do que fez. Outro agente joga uma vez como mestre e como jogadora e põe a tela ao lado do protótipo aprovado; é isso que pega "não ficou épico", não teste de código.
+  - **Linha de caça a bugs:** 1 agente fixo, em paralelo, joga o programa e roda as suítes grandes em pedaços, em prioridade baixa. O que achar vai para a versão seguinte. Só segura a atual se perder dado, travar o programa ou contar segredo à jogadora.
+  - **DECISÃO DO CLAUDE:** os arquivos de teste antigos ficam no repositório, sem rodar por padrão; apagar não dá velocidade e a linha de caça os usa.
 - Regra geral (27/10 e 18/11): teste só quando o dono pede. Durante a construção, só `tsc`.
 - **Exceção fixa (10/12):** o teste da campanha inteira (salva, fecha, reabre e confere tudo) é obrigatório antes de toda publicação.
 - **Rodadas de conferência (dono, 25/12/2026, "Pode adotar agora."):** por parte, uma rodada completa com outro agente jogando e uma curta, só do que foi consertado. Uma terceira só com defeito sério, e nunca mais que três. Defeito leve não segura a versão: conserta depois ou sai do ramo. O canhão segue mais rigoroso, porque ele pediu 100%.
