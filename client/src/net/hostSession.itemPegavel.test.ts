@@ -256,6 +256,23 @@ describe('Dar a um colega encostado', () => {
     expect(JSON.stringify(snapshotFor(envio, 'c1'))).not.toContain('Chave do Escudo')
   })
 
+  it('uma parte da pilha avisa quem recebe e o mestre, como o item inteiro; quem deu já lê a resposta na mochila', () => {
+    const t = mesa(mansao([], [token('diego', 180, 200, { mochila: [{ id: 'pilha', nome: 'Bandagem', itemId: 'ac-1', empilhavel: true, quantidade: 5 }] }), token('bruno', 240, 200), token('carla', 600, 200)]))
+    const parte = (quantidade: number, reqId: string) => t.s.handleMessage('c1', { type: 'mochila.dar', reqId, tokenId: 'diego', vagaId: 'pilha', quantidade, paraTokenId: 'bruno' }, t.world)
+    const r = parte(2, 'r1')
+    expect(r.respostaDaMochila).toEqual({ clientId: 'c1', msg: { type: 'mochila.resultado', reqId: 'r1', ok: true } })
+    expect(r.doacao).toEqual({
+      de: 'nome-diego',
+      para: 'nome-bruno',
+      verbo: 'deu',
+      oQue: 'Bandagem ×2',
+      sceneName: 'Mansão',
+      avisos: [{ clientId: 'c2', msg: { type: 'item.given', papel: 'recebeu', verbo: 'deu', oQue: 'Bandagem ×2', quem: 'nome-diego' } }],
+    })
+    // Recusado, ninguém é avisado.
+    expect(parte(9, 'r2')).not.toHaveProperty('doacao')
+  })
+
   it('colega longe: recusa "far"; item que ele não tem, ficha que não é de jogador ou é a própria: "unavailable"', () => {
     // A 3,5 casas: fora do toque e de rosto à mostra. Mais longe ela é um vulto, e responde como NPC (`apontarFichaSemDono`).
     const mapa = comChave()

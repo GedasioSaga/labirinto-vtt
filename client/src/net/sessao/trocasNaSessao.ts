@@ -408,7 +408,11 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
     }
     if (!tokensTouch(giverSeen, targetSeen, map.grid)) return recusa(`Chegue perto de ${nomeOuAlguem(targetSeen.name)} para dar.`)
     const passado = passarDaMochila(token, target, targetSeen.name, msg.vagaId, msg.quantidade, acervo)
-    return typeof passado === 'string' ? recusa(passado) : feito(passado.change)
+    if (typeof passado === 'string') return recusa(passado)
+    // O aviso do "Dar a…" da vaga inteira (`handleItemGive`), menos o de quem deu: ele já lê a resposta na mochila.
+    const doacao = doacaoPara(playerId, token, target, targetSeen.name, 'deu', passado.oQue, scene, world)
+    const quemDeu = players.get(playerId)?.clientId
+    return { ...feito(passado.change), doacao: { ...doacao, avisos: doacao.avisos.filter(({ clientId }) => clientId !== quemDeu) } }
   }
 
   /** A recusa da batalha (decisão 9), pelo nome que a tela mostra: o da ficha de personagem contaria quem é a ficha disfarçada. */
