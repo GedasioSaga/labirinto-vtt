@@ -17,6 +17,7 @@ import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import { paisagemPronta } from '../../lib/vista/arteDaVista'
 import { letraECorDaFicha } from '../../lib/vista/coresDaVista'
 import { PAISAGENS, type IdDaPaisagem, type Token } from '../../types/map'
+import { MAPA_DA_JOGADORA } from './seletorDoMapa'
 
 const PROCURA_DO_MAPA_MS = 400
 const ehPaisagem = (v: string): v is IdDaPaisagem => PAISAGENS.some((p) => p === v)
@@ -160,7 +161,7 @@ function RetratoAberto({ retrato, fichas, aoFechar }: { retrato: NonNullable<Vis
 
 const SEM_FICHAS: readonly FichaNoRetrato[] = []
 
-export function VistaDoPredioNaTela({ vista, fichas = SEM_FICHAS, seletorDoMapa = 'canvas[data-camera]' }: Props) {
+export function VistaDoPredioNaTela({ vista, fichas = SEM_FICHAS, seletorDoMapa = MAPA_DA_JOGADORA }: Props) {
   const [alvo, setAlvo] = useState<HTMLCanvasElement | null>(null)
   const [aberto, setAberto] = useState(false)
   const palcoRef = useRef<HTMLCanvasElement>(null)

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import { VOO_DA_PEDRA_MS } from '../../regras/vida/furtividade'
 import type { RespostaDaPedra } from '../conexao/pedidosDaFurtividade'
+import { MAPA_DA_JOGADORA } from './seletorDoMapa'
 
 /**
  * A PEDRA NO MAPA (23/12/2026): enquanto ela mira, o círculo tracejado de até onde a pedra vai; jogada, a pedra voa em
@@ -9,7 +10,6 @@ import type { RespostaDaPedra } from '../conexao/pedidosDaFurtividade'
  * publica (`data-camera`), no molde do `components/canhao/PalcoDoCanhao.tsx`. Só roda mirando ou com a pedra no ar.
  * Com movimento reduzido, sem voo nem anel: a marca onde caiu, e só.
  */
-const SELETOR_DO_MAPA = 'canvas[data-camera]'
 /** O anel da queda: quanto dura (ms) e até que tamanho abre (em casas). */
 const ANEL_DA_QUEDA_MS = 450
 const ANEL_DA_QUEDA_CASAS = 0.9
@@ -50,7 +50,7 @@ export function PedraNoMapa({ alcance, pedra, grid }: Props) {
     const parada = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
     let quadro = 0
     const desenhar = () => {
-      const alvo = document.querySelector<HTMLCanvasElement>(SELETOR_DO_MAPA)
+      const alvo = document.querySelector<HTMLCanvasElement>(MAPA_DA_JOGADORA)
       const cam = alvo === null ? null : cameraDoCanvas(alvo)
       const dpr = window.devicePixelRatio || 1
       const w = alvo?.clientWidth ?? 0

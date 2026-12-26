@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { casaDoPontoDoMapa, type CasaDoMapa } from '../lib/soltarNaCasa'
 import { ImagemOuGlifo } from './DesenhoDoItem'
 import type { InventorySlot } from './inventario'
+import { MAPA_DA_JOGADORA } from './vista/seletorDoMapa'
 
 /**
  * ARRASTAR O ITEM AO MAPA (inventário no painel, pedido do dono de 04/12/2026, print da Barra de Ouro
@@ -42,7 +43,7 @@ interface CameraNaTela {
 }
 
 function cameraNaTela(): CameraNaTela | null {
-  const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-camera]')
+  const canvas = document.querySelector<HTMLCanvasElement>(MAPA_DA_JOGADORA)
   const partes = canvas?.dataset.camera?.split(' ').map(Number)
   if (canvas === null || canvas === undefined || partes === undefined || partes.length < 3 || partes.some((n) => !Number.isFinite(n))) return null
   const [x, y, escala] = partes as [number, number, number]
