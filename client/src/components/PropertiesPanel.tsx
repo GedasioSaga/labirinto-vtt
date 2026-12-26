@@ -90,6 +90,7 @@ import { CarimbosControls } from './CarimbosControls'
 import { PinControls } from './PinControls'
 import { TokenLibraryPanel } from './TokenLibraryPanel'
 import { AcervoDeItensPanel } from './AcervoDeItensPanel'
+import { AcervoDePuzzlesPanel } from './acervoDePuzzles/AcervoDePuzzlesPanel'
 import { AcervoDosJeitos } from './vida/AcervoDosJeitos'
 import { pinKindShowsIcon } from '../lib/pins'
 import { DEFAULT_TEXT_FONT_FAMILY } from '../lib/drawingFactory'
@@ -202,6 +203,7 @@ export function PropertiesPanel({
   pinSelected,
   tokenLibrary,
   acervoDeItens,
+  acervoDePuzzles,
   territorio,
 }: PropertiesPanelProps) {
   // "Que ferramenta está na minha mão?" (fatia 7 do design consolidado): com
@@ -895,6 +897,7 @@ export function PropertiesPanel({
         <PaginaAcervo
           tokens={<TokenLibraryPanel {...tokenLibrary} />}
           itens={acervoDeItens === undefined ? undefined : <AcervoDeItensPanel {...acervoDeItens} />}
+          puzzles={acervoDePuzzles === undefined ? undefined : <AcervoDePuzzlesPanel {...acervoDePuzzles} />}
           jeitos={<AcervoDosJeitos />}
           comFichas={tokenLibrary.fichas !== undefined}
           pedidosDeMostrar={tokenLibrary.fichas?.pedidosDeMostrar}

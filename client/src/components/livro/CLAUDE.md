@@ -8,6 +8,17 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   DOCS e População são do próprio livro e montadas no corpo dele; a População mora em `components/populacao/` (ver o
   `CLAUDE.md` de lá).
 
+## A aba Puzzles do Acervo (`PaginaAcervo.tsx`, 26/12/2026)
+- As partes do Acervo: Tokens, Itens, Puzzles e Jeitos (com quatro, os ícones saem para os nomes caberem). A aba Puzzles
+  mora em `components/acervoDePuzzles/`: um cartão por puzzle, com a arte pronta, quantas peças e em que mapa está; aberto,
+  as peças na ordem de encaixe e onde está cada uma. Só é montada quando escolhida.
+- Que peça é de que puzzle, onde ela está e a ordem dos cartões são de `puzzles/acervo/` (puro). Nada disso se grava: sai do
+  id do item, que diz a arte de onde a peça foi cortada. Arte nova que cria peças no acervo entra em `puzzles/acervo/origem.ts`.
+- Os outros mapas da campanha são lidos por `lib/mapasComPuzzle.ts` (só leitura). O que o mestre deixou na aba (busca, ordem,
+  puzzle aberto) mora em `stores/acervoDePuzzlesStore.ts`, e `irParaPuzzles` leva a ela de qualquer lugar.
+- A pasta "Peça de puzzle" não aparece na aba Itens: no lugar dela há a linha que leva à aba Puzzles. O editor de puzzles usa
+  os mesmos grupos (`gruposParaEscolher`).
+
 ## O painel Objeto (`EscolhaDoObjeto.tsx` + `escolhaDoObjeto.css`)
 - A escolha do objeto (e da construção: o mesmo componente, pelo `rotulo`) na ficha da ferramenta, chamada por
   `FichaDaFerramenta.tsx`. De cima para baixo: o rótulo com o escolhido, a busca ("/" leva a ela), o filtro de época,

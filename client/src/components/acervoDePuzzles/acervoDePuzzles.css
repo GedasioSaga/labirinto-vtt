@@ -1,0 +1,391 @@
+/* A ABA PUZZLES DO ACERVO (AcervoDePuzzlesPanel.tsx). O painel tem uns 230 px na janela de 1280: tudo em uma coluna, o
+   nome inteiro sempre (quebra, nunca corta) e a imagem do puzzle como o que o olho lê primeiro. */
+
+.pza {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* Botão não herda a letra da página sozinho. */
+.pza :is(.pza-cartao, .pza-peca__abrir, .pza-parte__topo, .pza-desenho) {
+  font-family: inherit;
+}
+.pza > .lb-eyebrow {
+  margin: 0;
+}
+.pza .lb-acervo__resultado {
+  margin: 0;
+}
+
+.pza-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pza-secao + .pza-secao {
+  margin-top: 8px;
+}
+.pza-titulo {
+  margin: 0;
+  font: 600 var(--lb-font-size-sm) / 1.3 var(--lb-font-utility);
+  color: var(--lb-color-parchment-dim);
+  text-wrap: balance;
+}
+
+.pza-cartoes,
+.pza-pecas,
+.pza-desenhos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pza-cartoes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* 60 puzzles: só o que está à vista é desenhado. */
+.pza-cartoes > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+}
+
+/* ------------------------------------------------------------------ o cartão da lista */
+.pza-cartao {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 7px;
+  border: 1px solid var(--lb-gr-filete);
+  border-radius: 8px;
+  background: var(--lb-gr-cartao);
+  color: var(--lb-color-parchment);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--lb-gr-ease-out),
+    border-color 140ms ease;
+}
+.pza-cartao__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pza-cartao__nome {
+  font-size: var(--lb-font-size-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pza-cartao__conta,
+.pza-cartao__onde {
+  font-size: var(--lb-font-size-xs);
+  line-height: 1.3;
+  color: var(--lb-color-parchment-dim);
+  overflow-wrap: anywhere;
+}
+
+/* A figura inteira (mesa de luz, tabuleiro deslizante) no material dela; as outras artes são de MiniaturaDoPuzzle. */
+.pza-figura {
+  display: grid;
+  place-items: center;
+  background: #2b2620;
+}
+.pza-figura[data-material='madeira'] {
+  background: #4a3524;
+}
+.pza-figura[data-material='bronze'] {
+  background: #5a4426;
+}
+.pza-figura__arte,
+.pza-figura__grade {
+  grid-area: 1 / 1;
+  height: 92%;
+  aspect-ratio: 1;
+  min-height: 0;
+  object-fit: cover;
+}
+/* Os cortes do tabuleiro: é o que o separa, na miniatura, da mesa de luz com a mesma figura. */
+.pza-figura__grade {
+  background-image: linear-gradient(to right, rgba(20, 14, 8, 0.75) 1px, transparent 1px), linear-gradient(to bottom, rgba(20, 14, 8, 0.75) 1px, transparent 1px);
+}
+.pza-leque {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(28px, 1fr));
+  gap: 2px;
+  padding: 3px;
+  align-content: center;
+}
+.pza-leque__peca {
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.pza-leque__peca img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ------------------------------------------------------------------ o puzzle aberto */
+.pza-aberto {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* O recuo do botão sai, para a seta alinhar com o resto da coluna. */
+.pza-aberto__voltar {
+  align-self: flex-start;
+  margin-left: -10px;
+}
+.pza-aberto__voltar svg {
+  transform: rotate(90deg);
+}
+.pza-aberto__arte > .pzm-mini {
+  width: 100%;
+  border-radius: 8px;
+}
+.pza-aberto__nome {
+  margin: 0;
+  font: 600 var(--lb-font-size-lg) / 1.2 var(--lb-font-display);
+  color: var(--lb-color-parchment);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.pza-aberto__nome:focus {
+  outline: none;
+}
+.pza-aberto__acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pza-aberto__aviso {
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.4;
+  color: var(--lb-color-brass-bright);
+}
+.pza-aberto__aviso:empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ uma peça */
+.pza-pecas {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+.pza-peca {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 48px;
+}
+.pza-peca + .pza-peca {
+  border-top: 1px solid var(--lb-gr-filete);
+}
+.pza-peca__abrir,
+.pza-peca--fora {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 5px 0;
+}
+.pza-peca__abrir {
+  flex: 1 1 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--lb-color-parchment);
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  transition:
+    transform 140ms var(--lb-gr-ease-out),
+    background-color 140ms ease;
+}
+.pza-peca__foto {
+  flex: none;
+  width: 38px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--lb-color-stone-sunken);
+}
+.pza-peca__foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+.pza-peca__foto .lb-ficha__iniciais,
+.pza-leque__peca .lb-ficha__iniciais {
+  font-size: 14px;
+}
+.pza-peca--fora .pza-peca__foto {
+  opacity: 0.45;
+}
+.pza-peca__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.pza-peca__nome {
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.pza-peca__onde {
+  font-size: var(--lb-font-size-xs);
+  line-height: 1.3;
+  color: var(--lb-color-parchment-dim);
+  overflow-wrap: anywhere;
+}
+.pza-peca__por {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: var(--lb-radius-full);
+  background: var(--lb-color-stone-raised);
+  color: var(--lb-color-brass);
+  cursor: pointer;
+  transition: transform 140ms var(--lb-gr-ease-out);
+}
+/* Alvo de 40 px num botão de 26. */
+.pza-peca__por::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.pza-peca__por svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ------------------------------------------------------------------ as partes que abrem e os desenhos do programa */
+.pza-parte__topo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.pza-parte__topo:disabled {
+  cursor: default;
+}
+.pza-parte__topo svg {
+  flex: none;
+  transition: transform 140ms var(--lb-gr-ease-out);
+}
+.pza-parte__topo[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+.pza-parte__nome {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pza-parte__conta {
+  flex: none;
+  color: var(--lb-color-parchment-dim);
+  font-variant-numeric: tabular-nums;
+}
+.pza-parte__corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 8px;
+}
+.pza-parte__corpo > .pza-pecas {
+  margin-top: 0;
+}
+.pza-desenhos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 4px;
+}
+.pza-desenho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 6px 4px;
+  border: 1px dashed var(--lb-color-line-strong);
+  border-radius: 6px;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-xs);
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--lb-gr-ease-out),
+    border-color 140ms ease;
+}
+.pza-desenho img {
+  width: 44px;
+  height: 44px;
+}
+
+.pza-cartao:active,
+.pza-peca__abrir:active,
+.pza-peca__por:active,
+.pza-desenho:active {
+  transform: scale(0.97);
+}
+.pza :is(.pza-cartao, .pza-peca__abrir, .pza-peca__por, .pza-parte__topo, .pza-desenho):focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pza-cartao:hover,
+  .pza-desenho:hover {
+    border-color: var(--lb-gr-filete-forte);
+  }
+  .pza-peca__abrir:hover,
+  .pza-parte__topo:not(:disabled):hover {
+    background: var(--lb-gr-cartao);
+  }
+  .pza-peca__por:hover {
+    background: var(--lb-color-stone-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pza-cartao:active,
+  .pza-peca__abrir:active,
+  .pza-peca__por:active,
+  .pza-desenho:active {
+    transform: none;
+  }
+  .pza-parte__topo svg {
+    transition: none;
+  }
+}

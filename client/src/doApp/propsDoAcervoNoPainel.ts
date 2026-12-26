@@ -5,6 +5,7 @@ import { alvosDoAcervo, darDoAcervo } from '../lib/party'
 import type { Personagem } from '../lib/personagem'
 import type { AppliedItems } from '../net/hostSession'
 import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
+import { useAcervoDePuzzlesStore } from '../stores/acervoDePuzzlesStore'
 import type { hostWorldOf } from '../stores/adventureStore'
 import { useToastStore } from '../stores/toastStore'
 import type { useTokenLibraryStore } from '../stores/tokenLibraryStore'
@@ -14,7 +15,7 @@ type PropsDoPainel = ComponentProps<typeof PropertiesPanel>
 type EstadoDoAcervoDeTokens = ReturnType<typeof useTokenLibraryStore.getState>
 
 /** As props do acervo de tokens e do acervo de itens no painel de propriedades. */
-export type PropsDoAcervoNoPainel = Pick<PropsDoPainel, 'tokenLibrary' | 'acervoDeItens'>
+export type PropsDoAcervoNoPainel = Pick<PropsDoPainel, 'tokenLibrary' | 'acervoDeItens' | 'acervoDePuzzles'>
 
 /** O que as estantes leem do App: o que o acervo de tokens leu do disco, as ações do acervo e o mundo da mesa. */
 export interface ContextoDoAcervoNoPainel {
@@ -34,8 +35,25 @@ export interface ContextoDoAcervoNoPainel {
 export function propsDoAcervoNoPainel(ctx: ContextoDoAcervoNoPainel): PropsDoAcervoNoPainel {
   const { acervoItens, acervoPastas, acervoAviso, acervoPodeOrganizar, fichasDoAcervo, marcarSelecaoDoAcervo, acervo } = ctx
   const { roomPanelWorld, personagensEmUso, aplicarItensDoMestre } = ctx
-  const { handlePlaceFromLibrary, handleDropFromLibrary, handleSoltarItemNoMapa, handlePorItemNoCentro } = acervo
+  const { handlePlaceFromLibrary, handleDropFromLibrary, handleSoltarItemNoMapa, handlePorItemNoCentro, handlePorPecasNoMapa } = acervo
   const { handleDeleteFromLibrary, handleCriarPasta, handleMoverNoAcervo, handleRecolherPasta, handleCriarSubpasta, handleApagarPasta } = acervo
+  // O mesmo item se dá e se põe igual nas duas abas, Itens e Puzzles.
+  const doItem: Pick<NonNullable<PropsDoPainel['acervoDePuzzles']>, 'alvos' | 'onDar' | 'onErro' | 'onSoltarNoMapa' | 'onPorNoCentro'> = {
+    alvos: alvosDoAcervo(roomPanelWorld(), personagensEmUso),
+    onDar: (item, alvo, quantidade) => {
+      const change = darDoAcervo(roomPanelWorld(), alvo, itemParaDar(item, useAcervoDeItensStore.getState().itens), quantidade, crypto.randomUUID())
+      return change !== null && aplicarItensDoMestre(change)
+    },
+    onErro: (mensagem) => useToastStore.getState().push('error', mensagem),
+    onSoltarNoMapa: (item, clientX, clientY, comoPino) => {
+      marcarSelecaoDoAcervo()
+      return handleSoltarItemNoMapa(item, clientX, clientY, comoPino)
+    },
+    onPorNoCentro: (item) => {
+      marcarSelecaoDoAcervo()
+      handlePorItemNoCentro(item)
+    },
+  }
   return {
     tokenLibrary: {
       itens: acervoItens,
@@ -59,19 +77,15 @@ export function propsDoAcervoNoPainel(ctx: ContextoDoAcervoNoPainel): PropsDoAce
       fichas: fichasDoAcervo,
     },
     acervoDeItens: {
-      alvos: alvosDoAcervo(roomPanelWorld(), personagensEmUso),
-      onDar: (item, alvo, quantidade) => {
-        const change = darDoAcervo(roomPanelWorld(), alvo, itemParaDar(item, useAcervoDeItensStore.getState().itens), quantidade, crypto.randomUUID())
-        return change !== null && aplicarItensDoMestre(change)
-      },
-      onErro: (mensagem) => useToastStore.getState().push('error', mensagem),
-      onSoltarNoMapa: (item, clientX, clientY, comoPino) => {
+      ...doItem,
+      onIrParaPuzzles: useAcervoDePuzzlesStore.getState().irParaPuzzles,
+    },
+    acervoDePuzzles: {
+      ...doItem,
+      fichas: personagensEmUso,
+      onPorPecas: (pecas, escondidas) => {
         marcarSelecaoDoAcervo()
-        return handleSoltarItemNoMapa(item, clientX, clientY, comoPino)
-      },
-      onPorNoCentro: (item) => {
-        marcarSelecaoDoAcervo()
-        handlePorItemNoCentro(item)
+        return handlePorPecasNoMapa(pecas, escondidas)
       },
     },
   }

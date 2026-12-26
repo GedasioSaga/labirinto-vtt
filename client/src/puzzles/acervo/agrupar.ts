@@ -49,16 +49,23 @@ export interface PecaNoAcervo {
  */
 export type TipoDoCartao = 'montado' | 'modelo' | 'orfao' | 'pronto'
 
+/** Um lugar onde o puzzle está; `desafio` = o id dele naquele mapa. */
+export interface MapaDoCartao {
+  id: string
+  nome: string
+  aqui: boolean
+  naMesa: boolean
+  desafio: string
+}
+
 export interface CartaoDoPuzzle {
   id: string
   tipo: TipoDoCartao
   nome: string
   /** De onde sai a imagem inteira; `null` = não dá para saber (a tela mostra as peças juntas). */
   arte: Puzzle | null
-  /** O desafio do mapa aberto; `null` = não está neste mapa. */
-  desafioAqui: string | null
   modeloId: string | null
-  mapas: readonly { id: string; nome: string; aqui: boolean; naMesa: boolean }[]
+  mapas: readonly MapaDoCartao[]
   pecas: readonly PecaNoAcervo[]
   /** Da mesma arte, mas este puzzle não pede (as outras placas do painel). */
   outras: readonly PecaNoAcervo[]
@@ -113,7 +120,7 @@ const FIGURAS_DE_FABRICA: readonly Exclude<FiguraDasCamadas, 'codigo' | 'imagem'
 
 function tabuleiroPronto(figura: Parameters<typeof nomeDoTabuleiro>[0], material: Parameters<typeof nomeDoTabuleiro>[1], lado: number): Puzzle {
   // Embaralho fixo: o cartão é o mesmo a cada vez que a aba abre.
-  const deslizantes = { ...deslizantesPadrao(1), figura, material, lado, alvo: lado * lado - 1, pecaFora: true }
+  const deslizantes = { ...deslizantesPadrao(1), figura, material, lado, alvo: lado * lado - 1, pecaFora: true as const }
   return { ...puzzleDoModelo('fonte'), nome: nomeDoTabuleiro(figura, material), futuro: deslizantes, encaixes: [encaixeDaPecaQueFalta(deslizantes)], troca: null }
 }
 
@@ -164,8 +171,7 @@ interface Achado {
   pedidas: readonly PecaPedida[]
   semEscolha: number
   modeloId: string | null
-  desafioAqui: string | null
-  mapas: { id: string; nome: string; aqui: boolean; naMesa: boolean }[]
+  mapas: MapaDoCartao[]
 }
 
 /** Os puzzles dos mapas. O mesmo puzzle em cópias do mapa é um cartão só, com os lugares todos; dois no mesmo mapa são dois. */
@@ -181,13 +187,10 @@ function puzzlesDosMapas(mapas: readonly MapaDosPuzzles[]): Map<string, Achado> 
       const chave = JSON.stringify([nome, puzzle.visual, puzzle.futuro?.tipo ?? '', pecas.map((peca) => peca.itemId)])
       const vez = vistosAqui.get(chave) ?? 0
       vistosAqui.set(chave, vez + 1)
-      const lugar = { id: mapa.id, nome: mapa.nome, aqui: mapa.aqui, naMesa: mapa.naMesa }
+      const lugar = { id: mapa.id, nome: mapa.nome, aqui: mapa.aqui, naMesa: mapa.naMesa, desafio: desafio.id }
       const antes = achados.get(`${chave}|${vez}`)
-      if (antes === undefined) achados.set(`${chave}|${vez}`, { puzzle, nome, pedidas: pecas, semEscolha, modeloId, desafioAqui: mapa.aqui ? desafio.id : null, mapas: [lugar] })
-      else {
-        antes.mapas.push(lugar)
-        if (mapa.aqui) antes.desafioAqui = desafio.id
-      }
+      if (antes === undefined) achados.set(`${chave}|${vez}`, { puzzle, nome, pedidas: pecas, semEscolha, modeloId, mapas: [lugar] })
+      else antes.mapas.push(lugar)
     }
   }
   return achados
@@ -203,9 +206,9 @@ function semNomeRepetido(cartoes: readonly CartaoDoPuzzle[]): CartaoDoPuzzle[] {
   })
 }
 
-/** O material das lâminas pela descrição do item, que é a de fábrica; o mestre que a trocou fica com o vidro. */
-function materialDasLaminas(itens: readonly ItemDoCatalogo[]): MaterialDasCamadas {
-  return MATERIAIS_DAS_CAMADAS.find((material) => itens.some((item) => item.descricao === descricaoDaLamina({ material }))) ?? 'vidro'
+/** O material das lâminas, pela descrição de fábrica do item; `null` = o mestre trocou todas. */
+export function materialDasLaminas(itens: readonly ItemDoCatalogo[]): MaterialDasCamadas | null {
+  return MATERIAIS_DAS_CAMADAS.find((material) => itens.some((item) => item.descricao === descricaoDaLamina({ material }))) ?? null
 }
 
 export function puzzlesDoAcervo({ itens, pastaDasPecas, mapas, fichas, modelos, figuras }: EntradaDosPuzzles): PuzzlesDoAcervo {
@@ -229,7 +232,7 @@ export function puzzlesDoAcervo({ itens, pastaDasPecas, mapas, fichas, modelos, 
 
   /** O conjunto já tem dono: as peças dele que sobram vão no primeiro cartão que o usa. */
   const comDono = new Set<string>()
-  const cartao = (base: Pick<CartaoDoPuzzle, 'id' | 'tipo' | 'nome' | 'arte' | 'desafioAqui' | 'modeloId' | 'mapas' | 'semEscolha'>, pedidas: readonly PecaPedida[]): CartaoDoPuzzle => {
+  const cartao = (base: Pick<CartaoDoPuzzle, 'id' | 'tipo' | 'nome' | 'arte' | 'modeloId' | 'mapas' | 'semEscolha'>, pedidas: readonly PecaPedida[]): CartaoDoPuzzle => {
     const pecas = pedidas.map((pedida) => naPeca(pedida.itemId, pedida.nome, pedida.quantas))
     const pedidasAqui = new Set(pedidas.map((pedida) => pedida.itemId))
     const novos = [...new Set(pedidas.map((pedida) => conjuntoDaOrigem(origemDaPeca(pedida.itemId))))].filter((conjunto): conjunto is string => conjunto !== null && !comDono.has(conjunto))
@@ -241,19 +244,19 @@ export function puzzlesDoAcervo({ itens, pastaDasPecas, mapas, fichas, modelos, 
   const usados = new Set<string>()
   const montados = [...puzzlesDosMapas(mapas)].map(([chave, achado]) => {
     if (achado.modeloId !== null) usados.add(achado.modeloId)
-    return cartao({ id: `puzzle-${chave}`, tipo: 'montado', nome: achado.nome, arte: achado.puzzle, desafioAqui: achado.desafioAqui, modeloId: modelos.some((modelo) => modelo.id === achado.modeloId) ? achado.modeloId : null, mapas: achado.mapas, semEscolha: achado.semEscolha }, achado.pedidas)
+    return cartao({ id: `puzzle-${chave}`, tipo: 'montado', nome: achado.nome, arte: achado.puzzle, modeloId: modelos.some((modelo) => modelo.id === achado.modeloId) ? achado.modeloId : null, mapas: achado.mapas, semEscolha: achado.semEscolha }, achado.pedidas)
   })
   for (const modelo of modelos) {
     if (usados.has(modelo.id)) continue
     const { pecas, semEscolha } = pecasDoPuzzle(modelo.puzzle)
-    montados.push(cartao({ id: `modelo-${modelo.id}`, tipo: 'modelo', nome: modelo.puzzle.nome, arte: modelo.puzzle, desafioAqui: null, modeloId: modelo.id, mapas: [], semEscolha }, pecas))
+    montados.push(cartao({ id: `modelo-${modelo.id}`, tipo: 'modelo', nome: modelo.puzzle.nome, arte: modelo.puzzle, modeloId: modelo.id, mapas: [], semEscolha }, pecas))
   }
 
   // A sobra das placas que dois puzzles dividem não pode repetir a que o outro pede.
   const pedidasPorAlguem = new Set(montados.flatMap((feito) => feito.pecas.map(({ itemId }) => itemId)))
   const semSobraPedida = montados.map((feito) => (feito.outras.some(({ itemId }) => pedidasPorAlguem.has(itemId)) ? { ...feito, outras: feito.outras.filter(({ itemId }) => !pedidasPorAlguem.has(itemId)) } : feito))
 
-  const solto = { desafioAqui: null, modeloId: null, mapas: [], semEscolha: 0 }
+  const solto = { modeloId: null, mapas: [], semEscolha: 0 }
   const orfaos: CartaoDoPuzzle[] = []
   const prontos: CartaoDoPuzzle[] = []
   const pronto = ({ id, nome, puzzle }: Pronto) => prontos.push(cartao({ ...solto, id, tipo: 'pronto', nome, arte: puzzle }, pecasDoPuzzle(puzzle).pecas))
@@ -265,7 +268,7 @@ export function puzzlesDoAcervo({ itens, pastaDasPecas, mapas, fichas, modelos, 
     else if (origem.tipo === 'deslizante' && origem.figura !== 'imagem') pronto({ id: conjunto, nome, puzzle: tabuleiroPronto(origem.figura, origem.material, origem.lado), conjunto })
     else {
       const figura = figuras?.get(conjunto)
-      const material = materialDasLaminas(doMesmo)
+      const material = materialDasLaminas(doMesmo) ?? 'vidro'
       const mesa = origem.tipo === 'lamina' && figura !== undefined ? { nome: nomeDaMesa(figura, material), arte: mesaPronta(figura, material, origem.quantas) } : { nome, arte: null }
       const pecas = doMesmo.map(doItem)
       comDono.add(conjunto)
@@ -311,6 +314,30 @@ function gruposDasAvulsas(dePuzzle: readonly ItemDoCatalogo[], porId: ReadonlyMa
   }
   const desenhos = IDS_DAS_PECAS_DESENHADAS.filter((desenho) => !porId.has(idDoItemDaPeca(desenho)))
   return GRUPOS_DE_PECAS.map((id) => ({ id, nome: NOME_DO_GRUPO_DE_PECAS[id], pecas: itensDo.get(id) ?? [], desenhos: desenhos.filter((desenho) => grupoDaDesenhada(desenho) === id) })).filter((grupo) => grupo.pecas.length > 0 || grupo.desenhos.length > 0)
+}
+
+// ------------------------------------------------------------------ os mesmos grupos para escolher uma peça
+
+export interface GrupoParaEscolher {
+  id: string
+  nome: string
+  /** Os ids dos itens; os dos desenhos que ainda não estão no acervo vêm depois. */
+  itens: readonly string[]
+}
+
+/**
+ * Os grupos da aba Puzzles numa lista plana, para o editor escolher a peça do encaixe. As que servem a vários puzzles vêm
+ * antes: são as que se escolhe à mão; as cortadas de uma arte entram sozinhas no puzzle dela. Cada peça sai uma vez.
+ */
+export function gruposParaEscolher({ montados, orfaos, prontos, grupos }: PuzzlesDoAcervo): GrupoParaEscolher[] {
+  const vistas = new Set<string>()
+  const dosPuzzles = [...montados, ...orfaos, ...prontos].map(({ id, nome, pecas, outras }) => {
+    const itens = [...pecas, ...outras].filter(({ itemId, item }) => item !== null && conjuntoDaOrigem(origemDaPeca(itemId)) !== null && !vistas.has(itemId)).map(({ itemId }) => itemId)
+    for (const itemId of itens) vistas.add(itemId)
+    return { id, nome, itens }
+  })
+  const deVarios = grupos.map(({ id, nome, pecas, desenhos }) => ({ id, nome, itens: [...pecas.map(({ itemId }) => itemId), ...desenhos.map(idDoItemDaPeca)] }))
+  return [...deVarios, ...dosPuzzles].filter(({ itens }) => itens.length > 0)
 }
 
 // ------------------------------------------------------------------ a conta do cartão, a ordem e a busca

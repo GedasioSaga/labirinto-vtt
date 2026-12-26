@@ -59,6 +59,7 @@ import type { PinControlsProps } from '../PinControls'
 import type { PinIconControlsProps } from '../PinIconControls'
 import type { TokenLibraryPanelProps } from '../TokenLibraryPanel'
 import type { AcervoDeItensPanelProps } from '../AcervoDeItensPanel'
+import type { AcervoDePuzzlesPanelProps } from '../acervoDePuzzles/AcervoDePuzzlesPanel'
 import type { ItemNoChaoControlsProps } from '../ItemNoMapaControls'
 import type { MapaVivoDaCena } from '../livro/PaginaCena'
 import type { AmbienteDaCenaControlsProps } from '../AmbienteDaCenaControls'
@@ -287,6 +288,8 @@ export interface PropertiesPanelProps {
   tokenLibrary: TokenLibraryPanelProps
   /** ACERVO DE ITENS, logo abaixo dos tokens: do app, como eles. Ausente = sem a seção. */
   acervoDeItens?: AcervoDeItensPanelProps
+  /** A aba Puzzles do Acervo: as peças juntas pelo puzzle. Ausente, sem a aba. */
+  acervoDePuzzles?: AcervoDePuzzlesPanelProps
   /** FACÇÃO E ALERTA do mapa inteiro ("Território"). Ausente = sem a seção. */
   territorio?: TerritorioControlsProps
 }

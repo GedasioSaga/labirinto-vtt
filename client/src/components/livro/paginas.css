@@ -53,6 +53,8 @@
    seções de antes perdem o fio e o recuo de linha solta: a página já é o
    cartão, como dentro das fichas. */
 .lb-acervo-pagina { display: flex; flex-direction: column; gap: 12px; }
+/* Quatro partes: cada nome com a largura dele, senão "Puzzles" corta e "Itens" sobra. */
+.lb-acervo-pagina > .gr-seg > .gr-seg__op { flex: 1 1 auto; padding: 0 4px; }
 .lb-acervo-pagina__parte > .lb-section { padding-left: 0; padding-right: 0; border-top: 0; box-shadow: none; }
 
 /* "Próximo apito" e "Próximo dia" lado a lado, numa linha cada, como as ações do protótipo. */

@@ -48,7 +48,7 @@ async function pngDoMaterial(material: MaterialDoBarco): Promise<Uint8Array> {
 const noAcervo = (material: MaterialDoBarco): boolean => useAcervoDeItensStore.getState().itens.some((item) => item.id === itemDoMaterial(material))
 
 /** Um por vez: cada gravação do acervo parte da anterior. Devolve os nomes dos que entraram. */
-async function garantirMateriaisNoAcervo(puzzle: Puzzle): Promise<string[]> {
+export async function garantirMateriaisNoAcervo(puzzle: Puzzle): Promise<string[]> {
   const entraram: string[] = []
   for (const { material, nome } of materiaisDesenhados(puzzle)) {
     if (noAcervo(material)) continue

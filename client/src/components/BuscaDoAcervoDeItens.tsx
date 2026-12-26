@@ -100,11 +100,17 @@ interface CampoDeBuscaProps {
   onMudar: (texto: string) => void
   /** Seta para baixo: o foco desce para o primeiro achado; `false` quando não há nenhum. */
   onDescer: () => boolean
+  /** O texto com que o campo nasce (a busca que veio de outra aba). */
+  inicial?: string
+  /** O nome acessível e o que o campo procura; ausentes, os do acervo de itens. */
+  nome?: string
+  placeholder?: string
+  dica?: string
 }
 
 /** O campo, dono do próprio texto: a tecla refaz só o campo, e a lista vem depois, numa transição (o de tokens mediu 182 → 78 ms). */
-export function CampoDeBusca({ campoRef, onMudar, onDescer }: CampoDeBuscaProps) {
-  const [texto, setTexto] = useState('')
+export function CampoDeBusca({ campoRef, onMudar, onDescer, inicial = '', nome = BUSCAR_ITEM, placeholder = 'Buscar nome, categoria, pasta', dica = 'Busca no nome, na categoria, na descrição e na pasta (Ctrl+F ou /, com o foco no acervo)' }: CampoDeBuscaProps) {
+  const [texto, setTexto] = useState(inicial)
 
   const mudar = (novo: string) => {
     setTexto(novo)
@@ -138,10 +144,10 @@ export function CampoDeBusca({ campoRef, onMudar, onDescer }: CampoDeBuscaProps)
         ref={campoRef}
         type="search"
         className="lb-input lb-objetos__busca"
-        aria-label={BUSCAR_ITEM}
+        aria-label={nome}
         aria-keyshortcuts="Control+F /"
-        placeholder="Buscar nome, categoria, pasta"
-        title="Busca no nome, na categoria, na descrição e na pasta (Ctrl+F ou /, com o foco no acervo)"
+        placeholder={placeholder}
+        title={dica}
         value={texto}
         autoComplete="off"
         spellCheck={false}
