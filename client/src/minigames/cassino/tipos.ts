@@ -1,5 +1,5 @@
 import { FRENTE_DA_MAQUINA, PECAS_DO_CASSINO, type PecaDoCassino } from '../../regras/cassino/maquinas'
-import type { NivelDoCassino } from '../../regras/cassino/rolos'
+import type { NivelDoCassino } from '../../regras/cassino/niveis'
 
 /**
  * UMA PEÇA DO CASSINO como minigame (`docs/planos/cassino-2026-12-26.md`): o que o mestre configura no desafio preso ao

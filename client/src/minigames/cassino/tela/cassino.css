@@ -209,7 +209,7 @@
 .cassino .cas-aposta button[aria-checked='true'] { background: #b9262f; border-color: #f6e3c8; }
 .cassino .cas-aposta button:active:not(:disabled) { transform: scale(0.95); }
 .cas-aposta button:disabled { cursor: default; }
-.cas-recado { flex: 1; min-width: 0; text-align: right; line-height: 1.25; }
+.cas-recado { flex: 1; min-width: 0; min-height: 1.25em; text-align: right; line-height: 1.25; }
 
 /* ─── Balcão e convite ──────────────────────────────────────────────────── */
 .cas-so-balcao { display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px 24px; overflow: auto; text-align: center; }
@@ -236,6 +236,12 @@
 }
 .cas-gaveta > div { display: grid; justify-items: center; gap: 18px; padding: 28px 32px; border: 1px solid var(--linha-forte); border-radius: 14px; background: var(--pedra-alta); }
 
+/* Janela estreita: o recado desce para a linha de baixo, em vez de virar uma coluna de uma palavra. */
+@media (max-width: 1240px) {
+  .cas-mesa { height: 104px; flex-wrap: wrap; align-content: center; gap: 8px 20px; }
+  .cas-recado { order: 1; flex: 1 0 100%; text-align: left; }
+  .cas-aposta { flex: 1; }
+}
 @media (max-width: 980px) {
   .cas-sala { grid-template: minmax(320px, 1fr) auto auto / minmax(0, 1fr); overflow: auto; }
   .cas-premios { grid-row: 3; grid-column: 1; border-left: 0; }

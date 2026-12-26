@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { criarSorteio } from '../../lib/jogosDeMesa/sorteio'
 import { MAQUINAS_DO_CASSINO, type MaquinaDoCassino } from './maquinas'
-import { devolucaoMedia, girar, NIVEIS_DO_CASSINO, NOITES_NO_LUCRO, type NivelDoCassino } from './rolos'
+import { NIVEIS_DO_CASSINO, type NivelDoCassino } from './niveis'
+import { devolucaoMedia, girar, NOITES_NO_LUCRO } from './rolos'
 
 /**
  * O DIFÍCIL, EM NÚMERO (`docs/planos/cassino-2026-12-26.md`): 10.000 noites por máquina e nível, com semente fixa. Uma noite

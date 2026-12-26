@@ -2,7 +2,7 @@ import { ehJogoDoRegistro, padraoDoJogo, type MinigamesPorJogo } from '../../min
 import type { JogoDoMinigame, MinigameDoPino } from '../../minigames/tipos'
 import { APOSTAS_MINIMAS, cassinoDaPeca, FORCA_CHEIA, MINIGAME_CASSINO_PADRAO, type MinigameCassino } from '../../minigames/cassino/tipos'
 import { PECAS_DO_CASSINO } from '../../regras/cassino/maquinas'
-import { NIVEIS_DO_CASSINO } from '../../regras/cassino/rolos'
+import { NIVEIS_DO_CASSINO } from '../../regras/cassino/niveis'
 import { DIFICULDADES_ALQUIMIA, MINIGAME_ALQUIMIA_PADRAO, receitasLidas, type MinigameAlquimia } from '../../minigames/alquimia/tipos'
 import { lerPuzzleDoArquivo } from '../../puzzles/leitor'
 import type { MinigamePuzzle } from '../../puzzles/tipos'

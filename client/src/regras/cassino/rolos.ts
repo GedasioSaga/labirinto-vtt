@@ -24,10 +24,7 @@ import {
   type Rodada,
   type SimboloDoCassino,
 } from './maquinas'
-
-export const NIVEIS_DO_CASSINO = ['amigavel', 'normal', 'cassino', 'impiedoso'] as const
-export type NivelDoCassino = (typeof NIVEIS_DO_CASSINO)[number]
-export const NIVEL_DE_FABRICA: NivelDoCassino = 'cassino'
+import type { NivelDoCassino } from './niveis'
 
 /** O prêmio que cresce guarda esta parte de cada aposta. Em centésimos de ficha, para a aposta de 1 não se perder na conta. */
 const PARTE_DO_POTE = 0.02
