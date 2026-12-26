@@ -65,8 +65,9 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
   const pedir = (manda: () => boolean): void => {
     if (!esperando && manda()) setEsperando(true)
   }
-  const botao = (texto: string, manda: () => boolean, resto = '') => (
-    <button type="button" className="pp-escada__button" aria-disabled={esperando} aria-label={`${texto}${resto}`} onClick={() => pedir(manda)}>
+  // `naLuta`: a linha da batalha esconde o resto do rótulo; o que muda o que o botão faz fica, mais curto (`volanteDaJogadora.css`).
+  const botao = (texto: string, manda: () => boolean, resto = '', naLuta?: string) => (
+    <button type="button" className="pp-escada__button" data-na-luta={naLuta} aria-disabled={esperando} aria-label={`${texto}${resto}`} onClick={() => pedir(manda)}>
       {texto}
       {resto !== '' && <span className="pp-rotulo-resto">{resto}</span>}
     </button>
@@ -145,7 +146,7 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
           )}
         </ul>
       )}
-      {!paused && dela.leme === 'eu' && botao(textoDeLargar(dela), connection.largarVolante, dela.volta === true ? ' e voltar para dentro' : '')}
+      {!paused && dela.leme === 'eu' && botao(textoDeLargar(dela), connection.largarVolante, dela.volta === true ? ' e voltar para dentro' : '', dela.volta === true ? ' e entrar' : undefined)}
     </>
   )
 }

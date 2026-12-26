@@ -178,6 +178,12 @@
     padding: 0 12px;
   }
 
+  /* "Largar o leme" de quem veio de dentro também a leva para lá: na linha curta isso segue escrito. */
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela .pp-escada__button[data-na-luta]::after {
+    content: attr(data-na-luta);
+    white-space: pre;
+  }
+
   body:has(.pp-batalha-reacao-botao) .lb-volante-dela .pp-veiculo__rotulo,
   body:has(.pp-batalha-reacao-botao) .lb-volante-dela__espera {
     align-self: center;
