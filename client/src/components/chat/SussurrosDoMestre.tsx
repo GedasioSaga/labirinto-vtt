@@ -9,6 +9,8 @@ import { AnexoDaImagem, BotaoDeImagem } from './AnexoDaImagem'
 import { useAreaQueRecebeImagem, type AnexosDeImagem } from './anexosDeImagem'
 import { contadorDoCampo, ehEnterDeMandar, type ImagemNoCampoDoMestre } from './ComposerDoMestre'
 import { ImagemNaConversa } from './ImagemNaConversa'
+import { COMO_NARRADOR, falaDoNarrador, MostrarNaTela, SubiuNaTela, type FraseNaTela } from './narracaoDoMestre'
+import type { ComNarracao } from '../../regras/narracao'
 import './conversaDoMestre.css'
 
 /** Um sussurro como a sessão o entrega ao mestre: as duas pontas com o id delas (`null` = o próprio mestre). */
@@ -16,6 +18,8 @@ export type SussurroLido = NonNullable<MasterChatState['sussurros']>[number]
 
 /** Quem está na sala, para o "Para" do mestre. */
 export type JogadorNaSala = Pick<PlayerInfo, 'playerId' | 'name' | 'connected' | 'status'>
+
+const COMO_MESTRE = 'mestre'
 
 type Aviso = 'vazio' | 'longo' | 'ninguem' | 'falhou' | 'sem_imagem'
 
@@ -43,20 +47,24 @@ export interface SussurrosDoMestreProps {
   /** A aba está à vista: desce até o fim ao abrir. */
   visivel: boolean
   /** Manda só a este jogador; `false` = não saiu. */
-  onSussurro: (playerId: string, text: string) => boolean
+  onSussurro: (playerId: string, text: string, narracao?: ComNarracao) => boolean
+  /** A NARRAÇÃO NA TELA: em que tela cada sussurro do Narrador subiu, pelo id. */
+  naTela?: MasterChatState['naTela']
   /** O mestre apaga a linha das duas pontas. Ausente (teste) = sem o botão. */
   onApagar?: (id: string) => void
   /** IMAGEM (23/12/2026): a prévia de cada jogador, pelo `playerId`: trocar o "Para" não a leva a outro. Ausente = sem o botão. */
-  imagem?: { anexos: AnexosDeImagem; onMandar: ImagemNoCampoDoMestre<string>['onMandar'] }
+  imagem?: { anexos: AnexosDeImagem; onMandar: ImagemNoCampoDoMestre<ComNarracao & { sussurroA: string }>['onMandar'] }
 }
 
 /**
  * A aba SUSSURROS do chat do mestre (22/12/2026, item 41): tudo o que se sussurrou na sala, com as duas pontas, e o campo
  * para sussurrar a um jogador. A lista é da sessão: fecha a sala, some.
  */
-export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSussurro, onApagar, imagem }: SussurrosDoMestreProps) {
+export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSussurro, naTela, onApagar, imagem }: SussurrosDoMestreProps) {
   const [escolhido, setEscolhido] = useState<string | null>(null)
   const [rascunho, setRascunho] = useState('')
+  const [voz, setVoz] = useState(COMO_MESTRE)
+  const narrador = voz === COMO_NARRADOR
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [mandando, setMandando] = useState(false)
   const [confirmando, setConfirmando] = useState<string | null>(null)
@@ -102,9 +110,10 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
       setAviso('ninguem')
       return
     }
+    const narracao = narrador ? falaDoNarrador() : undefined
     if (imagem !== undefined && foto !== undefined) {
       setMandando(true)
-      void imagem.onMandar(foto, text, para.playerId).then((recusa) => {
+      void imagem.onMandar(foto, text, { ...narracao, sussurroA: para.playerId }).then((recusa) => {
         setMandando(false)
         setAviso(recusa === null ? null : 'sem_imagem')
         if (recusa !== null) return
@@ -114,7 +123,7 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
       })
       return
     }
-    if (!onSussurro(para.playerId, text)) {
+    if (!onSussurro(para.playerId, text, narracao)) {
       setAviso('falhou')
       return
     }
@@ -151,6 +160,7 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
               <LinhaDoSussurro
                 key={linha.id}
                 linha={linha}
+                naTela={naTela?.get(linha.id)}
                 confirmando={confirmando === linha.id}
                 onConfirmar={onApagar === undefined ? undefined : setConfirmando}
                 onApagar={() => {
@@ -201,6 +211,13 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
                 </option>
               ))}
             </select>
+            <label className="lb-voz__rotulo" htmlFor={`${id}-voz`}>
+              Falar como
+            </label>
+            <select id={`${id}-voz`} className="lb-input lb-voz__campo" value={voz} onChange={(event) => setVoz(event.target.value)}>
+              <option value={COMO_MESTRE}>Mestre</option>
+              <option value={COMO_NARRADOR}>Narrador</option>
+            </select>
           </div>
           <label className="lb-sr-only" htmlFor={`${id}-campo`}>
             Sussurro
@@ -237,6 +254,7 @@ export function SussurrosDoMestre({ sussurros, jogadores, faces, visivel, onSuss
               Enviar
             </button>
           </div>
+          <MostrarNaTela narrador={narrador} semFrase={anexo?.fase === 'pronta' && rascunho.trim() === ''} />
           {contador !== null && (
             <p id={`${id}-contador`} className="lb-mchat__note">
               {contador}
@@ -260,6 +278,7 @@ function ponta(playerId: string | null, nome: string): string {
 
 interface LinhaDoSussurroProps {
   linha: SussurroLido
+  naTela: FraseNaTela | undefined
   face: string | null
   onResponder?: () => void
   confirmando: boolean
@@ -268,16 +287,17 @@ interface LinhaDoSussurroProps {
   onApagar: () => void
 }
 
-function LinhaDoSussurro({ linha, face, onResponder, confirmando, onConfirmar, onApagar }: LinhaDoSussurroProps) {
+function LinhaDoSussurro({ linha, naTela, face, onResponder, confirmando, onConfirmar, onApagar }: LinhaDoSussurroProps) {
   const doMestre = linha.dePlayerId === null
   const paraMim = linha.paraPlayerId === null
-  const de = doMestre ? 'Você' : ponta(linha.dePlayerId, linha.de)
-  const className = ['lb-mchat__msg', doMestre ? 'lb-mchat__msg--master' : '', paraMim ? 'lb-mchat__msg--mention' : ''].filter((nome) => nome !== '').join(' ')
+  const doNarrador = doMestre && linha.narrador === true
+  const de = doNarrador ? 'Narrador' : doMestre ? 'Você' : ponta(linha.dePlayerId, linha.de)
+  const className = ['lb-mchat__msg', doMestre ? 'lb-mchat__msg--master' : '', doNarrador ? 'lb-mchat__msg--narrador' : '', paraMim ? 'lb-mchat__msg--mention' : ''].filter((nome) => nome !== '').join(' ')
   return (
     <li className={className}>
       <p className="lb-mchat__meta">
         <span className="lb-mchat__face" aria-hidden="true">
-          <ImagemOuIniciais imagem={face} nome={chatSpeakerLabel(linha.de, doMestre)} />
+          <ImagemOuIniciais imagem={face} nome={chatSpeakerLabel(linha.de, doMestre, undefined, linha.narrador)} />
         </span>
         <span className="lb-mchat__from">{de}</span>
         <span className="lb-sussurro__para">para {ponta(linha.paraPlayerId, linha.para)}</span>
@@ -295,6 +315,7 @@ function LinhaDoSussurro({ linha, face, onResponder, confirmando, onConfirmar, o
       </p>
       {linha.imagem !== undefined && <ImagemNaConversa imagem={linha.imagem} legenda={linha.imagem.semLegenda === true ? null : linha.text} de={de} />}
       {linha.imagem?.semLegenda !== true && <p className="lb-mchat__text">{linha.text}</p>}
+      <SubiuNaTela frase={naTela} />
       {confirmando && (
         <div className="lb-mchat__confirm" role="group" aria-label="Apagar dos dois lados?">
           <span>Apagar dos dois lados?</span>

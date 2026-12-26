@@ -10,6 +10,7 @@ import { Ficha, Fichas } from '../grimorio/Ficha'
 import { TituloDaPagina } from './FolhaDoLivro'
 import { IconeDoLivro } from './icones'
 import { PreferenciaDaBarra } from '../barraDoMestre/PreferenciaDaBarra'
+import { AjustesDaNarracaoNaMesa } from '../chat/AjustesDaNarracaoNaMesa'
 
 export type PaginaMesaProps = Pick<RoomPanelProps, 'room' | 'players' | 'secretCheck' | 'visaoDeJogador' | 'noise' | 'table' | 'travelLog'> & {
   /** "Livro de regras" (`BotaoDoLivroDeRegras`): some quando o sistema não tem livro. */
@@ -75,6 +76,7 @@ export function PaginaMesa({ room, players, secretCheck, visaoDeJogador, noise, 
           <Ficha titulo={TITULO_DO_SOM} icone={<IconeDoLivro nome={mudo ? 'somMudo' : 'som'} />} resumo={mudo ? 'Mudo' : `${percentual}%`}>
             <ControleDeSom variante="ficha" />
           </Ficha>
+          <AjustesDaNarracaoNaMesa />
           <Ficha titulo="Ruído" icone={<IconeDoLivro nome="ruido" />} resumo={salaAberta && noise?.armed === true ? 'Armado' : 'Desarmado'}>
             {salaAberta && noise !== undefined ? <NoiseControl {...noise} /> : <p className="gr-nota">{SO_COM_A_SALA}</p>}
           </Ficha>

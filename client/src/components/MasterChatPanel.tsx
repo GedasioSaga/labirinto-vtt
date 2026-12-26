@@ -7,6 +7,8 @@ import { ATRIBUTO_DO_CHAT, useAnexosDeImagem, useAreaQueRecebeImagem } from './c
 import { ComposerDoMestre, SEM_RASCUNHO, type ImagemNoCampoDoMestre, type RascunhoDoMestre } from './chat/ComposerDoMestre'
 import { ImagemNaConversa } from './chat/ImagemNaConversa'
 import { ImagensDosJogadores } from './chat/ImagensDosJogadores'
+import { SubiuNaTela, type FraseNaTela } from './chat/narracaoDoMestre'
+import type { ComNarracao } from '../regras/narracao'
 import { SussurrosDoMestre, type JogadorNaSala, type SussurroLido } from './chat/SussurrosDoMestre'
 import { ImagemOuIniciais } from './FichaPecas'
 import { ATRIBUTO_COLA_IMAGEM } from './PinImageDrop'
@@ -39,9 +41,9 @@ export interface MasterChatPanelProps {
   /** Onde ele fala: quem lê o Global, as cenas e os personagens de cada uma. Ausente (teste) = só o Global, sem "Falar como". */
   onde?: OndeFalar
   /** SUSSURRO: quem está na sala e como mandar. Ausente (teste) = sem a aba. */
-  sussurro?: { jogadores: readonly JogadorNaSala[]; onSussurro: (playerId: string, text: string) => boolean; onApagar?: (id: string) => void }
+  sussurro?: { jogadores: readonly JogadorNaSala[]; onSussurro: (playerId: string, text: string, narracao?: ComNarracao) => boolean; onApagar?: (id: string) => void }
   /** IMAGEM (23/12/2026): como ela sai, num canal ou por sussurro. Ausente (teste) = sem imagem. */
-  imagens?: { onMandar: ImagemNoCampoDoMestre<OpcoesDaFalaDoMestre | { sussurroA: string }>['onMandar'] }
+  imagens?: { onMandar: ImagemNoCampoDoMestre<OpcoesDaFalaDoMestre | (ComNarracao & { sussurroA: string })>['onMandar'] }
   /** A foto da ficha de cada jogador, pelo nome na sala (`chatFacesByName`). Sem ela, a linha mostra as iniciais. */
   faces?: ReadonlyMap<string, string>
   /** Apaga a linha `id` para todos: do Global (`sceneKey` `null`) ou da cena. */
@@ -239,7 +241,7 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
       {/* Montada mesmo escondida: o sussurro começado não se perde ao olhar outro canal. */}
       {sussurro !== undefined && (
         <div className="lb-mchat__pagina" hidden={!noSussurro}>
-          <SussurrosDoMestre sussurros={sussurros} jogadores={sussurro.jogadores} faces={faces} visivel={active && noSussurro} onSussurro={sussurro.onSussurro} onApagar={sussurro.onApagar} imagem={imagens === undefined ? undefined : { anexos, onMandar: (imagem, legenda, playerId) => imagens.onMandar(imagem, legenda, { sussurroA: playerId }) }} />
+          <SussurrosDoMestre sussurros={sussurros} jogadores={sussurro.jogadores} faces={faces} visivel={active && noSussurro} onSussurro={sussurro.onSussurro} naTela={chat.naTela} onApagar={sussurro.onApagar} imagem={imagens === undefined ? undefined : { anexos, onMandar: imagens.onMandar }} />
         </div>
       )}
       <div className={area.soltando ? 'lb-mchat__pagina ic-soltando' : 'lb-mchat__pagina'} hidden={noSussurro} {...area.alvo}>
@@ -253,6 +255,7 @@ export function MasterChatPanel({ chat, active, onUnreadChange, onSend, onDelete
                 <MasterChatLine
                   key={entry.id}
                   entry={entry}
+                  naTela={chat.naTela?.get(entry.id)}
                   face={entry.fromMaster === true ? null : (faces.get(entry.from) ?? null)}
                   confirming={confirmId === entry.id}
                   onAsk={() => setConfirmId(entry.id)}
@@ -297,6 +300,8 @@ const NENHUM_SUSSURRO: readonly SussurroLido[] = []
 
 interface MasterChatLineProps {
   entry: ChatEntry
+  /** A NARRAÇÃO NA TELA: em quantas telas esta fala subiu. Ausente = ficou no chat. */
+  naTela: FraseNaTela | undefined
   /** A foto da ficha de quem falou; `null` = as iniciais. */
   face: string | null
   confirming: boolean
@@ -312,11 +317,11 @@ interface MasterChatLineProps {
  * a hora e o texto, este só como texto do React. A que menciona o mestre se
  * destaca. "Apagar" pede confirmação na própria linha.
  */
-function MasterChatLine({ entry, face, confirming, onAsk, onCancel, onConfirm }: MasterChatLineProps) {
+function MasterChatLine({ entry, naTela, face, confirming, onAsk, onCancel, onConfirm }: MasterChatLineProps) {
   const master = entry.fromMaster === true
-  const quem = chatSpeakerLabel(entry.from, master, entry.npc)
+  const quem = chatSpeakerLabel(entry.from, master, entry.npc, entry.narrador)
   const mention = mentionsMaster(entry.mentions)
-  const className = ['lb-mchat__msg', master ? 'lb-mchat__msg--master' : '', mention ? 'lb-mchat__msg--mention' : ''].filter((name) => name !== '').join(' ')
+  const className = ['lb-mchat__msg', master ? 'lb-mchat__msg--master' : '', entry.narrador === true ? 'lb-mchat__msg--narrador' : '', mention ? 'lb-mchat__msg--mention' : ''].filter((name) => name !== '').join(' ')
   return (
     <li className={className}>
       <p className="lb-mchat__meta">
@@ -339,6 +344,7 @@ function MasterChatLine({ entry, face, confirming, onAsk, onCancel, onConfirm }:
       </p>
       {entry.imagem !== undefined && <ImagemNaConversa imagem={entry.imagem} legenda={entry.imagem.semLegenda === true ? null : entry.text} de={quem} />}
       {entry.imagem?.semLegenda !== true && <p className="lb-mchat__text">{entry.text}</p>}
+      <SubiuNaTela frase={naTela} />
       {confirming && (
         <div className="lb-mchat__confirm" role="group" aria-label="Apagar para todos?">
           <span>Apagar para todos?</span>

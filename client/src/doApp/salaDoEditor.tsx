@@ -158,7 +158,7 @@ export function acoesDaSala(ctx: ContextoDaSala): AcoesDaSala {
       },
       sussurro: {
         jogadores: roomPlayers,
-        onSussurro: (playerId, text) => hostBridgeRef.current?.masterSussurro(playerId, text) ?? false,
+        onSussurro: (playerId, text, narracao) => hostBridgeRef.current?.masterSussurro(playerId, text, narracao) ?? false,
         onApagar: (id) => hostBridgeRef.current?.masterSussurroDelete(id),
       },
       imagens: {

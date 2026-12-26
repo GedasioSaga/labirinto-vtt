@@ -46,6 +46,15 @@ export function lerAjustesDaNarracao(value: unknown): AjustesDaNarracao {
   return { letra: um('letra'), tempo: um('tempo'), som: um('som') }
 }
 
+/** A letra em 100% acompanha a largura da tela: 26 px no notebook de 1280, 38 px do monitor de 1920 para cima. */
+const LETRA_POR_LARGURA = 0.0205
+const LETRA_MIN_PX = 24
+const LETRA_MAX_PX = 38
+
+export function letraDaNarracaoPx(larguraDaTela: number, letra: number): number {
+  return (Math.min(LETRA_MAX_PX, Math.max(LETRA_MIN_PX, larguraDaTela * LETRA_POR_LARGURA)) * letra) / 100
+}
+
 /** Letras por parte, com a letra em 100%: três linhas na largura da frase. */
 export const PARTE_MAX = 150
 const LINHAS_MAX = 3

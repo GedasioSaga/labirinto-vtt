@@ -6,6 +6,7 @@ import { NOME_DO_PERSONAGEM_MAX } from '../../lib/nomesParaFalar'
 import { fraseDaRecusa, type RecusaDaImagem } from '../../regras/imagemDoChat'
 import { AnexoDaImagem, BotaoDeImagem } from './AnexoDaImagem'
 import type { Anexo } from './anexosDeImagem'
+import { COMO_NARRADOR, falaDoNarrador, MostrarNaTela } from './narracaoDoMestre'
 import './conversaDoMestre.css'
 
 /** O contador aparece quando faltam menos caracteres que isto. */
@@ -112,7 +113,8 @@ export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, on
 
   const contador = contadorDoCampo(texto)
   const lugar = cena === null ? 'o Global' : `a cena ${cena.name}`
-  const npc = voz === COMO_MESTRE ? null : voz === OUTRO_NOME ? cleanPlayerName(outroNome) : voz.slice(comoNome('').length)
+  const narrador = voz === COMO_NARRADOR
+  const npc = voz === COMO_MESTRE || narrador ? null : voz === OUTRO_NOME ? cleanPlayerName(outroNome) : voz.slice(comoNome('').length)
   // O personagem escolhido saiu da cena (o mestre abriu outra): a voz continua, e a lista a mostra.
   const lista = nomes ?? []
   const nomesNaLista = npc === null || voz === OUTRO_NOME || lista.includes(npc) ? lista : [npc, ...lista]
@@ -131,7 +133,7 @@ export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, on
       nomeRef.current?.focus()
       return
     }
-    const opcoes: OpcoesDaFalaDoMestre = {}
+    const opcoes: OpcoesDaFalaDoMestre = narrador ? falaDoNarrador() : {}
     if (npc !== null) opcoes.npc = npc
     if (cena !== null) opcoes.cena = cena.key
     if (imagem !== undefined && foto !== undefined) {
@@ -178,6 +180,7 @@ export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, on
             }}
           >
             <option value={COMO_MESTRE}>Mestre</option>
+            <option value={COMO_NARRADOR}>Narrador</option>
             {nomesNaLista.length > 0 && (
               <optgroup label="Personagens da cena">
                 {nomesNaLista.map((nome) => (
@@ -228,7 +231,7 @@ export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, on
           value={texto}
           readOnly={mandando}
           maxLength={CHAT_TEXT_MAX_LENGTH}
-          placeholder={fase === 'pronta' ? 'Legenda (opcional)' : npc === null || npc === '' ? (cena === null ? 'Mensagem para todos' : `Mensagem para ${cena.name}`) : `${npc} diz…`}
+          placeholder={fase === 'pronta' ? 'Legenda (opcional)' : npc === null || npc === '' ? `${narrador ? 'Narração' : 'Mensagem'} para ${cena === null ? 'todos' : cena.name}` : `${npc} diz…`}
           autoComplete="off"
           aria-invalid={aviso === 'vazia' || aviso === 'longa' ? true : undefined}
           aria-describedby={[quemLe === undefined ? '' : `${id}-destino`, contador === null ? '' : `${id}-contador`, aviso === null ? '' : `${id}-aviso`].filter((parte) => parte !== '').join(' ') || undefined}
@@ -246,6 +249,7 @@ export function ComposerDoMestre({ cena, quemLe, rascunho, onRascunho, nomes, on
           Enviar
         </button>
       </div>
+      {nomes !== undefined && <MostrarNaTela narrador={narrador} semFrase={fase === 'pronta' && texto.trim() === ''} />}
       {contador !== null && (
         <p id={`${id}-contador`} className="lb-mchat__note">
           {contador}
