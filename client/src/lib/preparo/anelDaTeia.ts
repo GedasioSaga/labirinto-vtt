@@ -18,3 +18,14 @@ export function anelEmVolta(centro: Ponto, ids: readonly string[]): Map<string, 
   }
   return lugares
 }
+
+/** "Juntar em volta": o lugar emprestado de cada ligado, para o lado do anel em que ele já estava. O do meio não sai do lugar. */
+export function juntarEmVolta(id: string, ligados: Iterable<string>, lugares: ReadonlyMap<string, Ponto>): Map<string, Ponto> {
+  const centro = lugares.get(id)
+  if (centro === undefined) return new Map()
+  const rumo = (outro: string) => {
+    const { x, y } = lugares.get(outro) ?? centro
+    return (Math.atan2(y - centro.y, x - centro.x) + Math.PI * 2.5) % (Math.PI * 2)
+  }
+  return anelEmVolta(centro, [...ligados].sort((a, b) => rumo(a) - rumo(b) || (a < b ? -1 : 1)))
+}

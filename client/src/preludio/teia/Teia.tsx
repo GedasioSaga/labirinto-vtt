@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { ROTULO_DO_TIPO, semAcento, verbeteNovo } from '../../lib/preparo/enciclopedia'
+import { juntarEmVolta } from '../../lib/preparo/anelDaTeia'
 import { comLigacao, ligacaoNova, semLigacao, tiposParaSugerir } from '../../lib/preparo/ligacoes'
 import { campanhaDaSessaoEm, campanhaParaAbrir } from '../../lib/preparo/linhaDoTempo'
 import { montarPacoteDoJogador } from '../../lib/preparo/pacoteDoJogador'
@@ -24,7 +25,7 @@ import { lerConjunto, lerSimOuNao, umDe, useVistaGuardada } from '../vistaGuarda
 import type { Vista } from './controleDaParede'
 import { ForaDaParede, Legenda, MIME_DO_ROSTO, Painel } from './LadoDaTeia'
 import { PainelDoFio } from './PainelDoFio'
-import { Parede, type PortaDaParede } from './Parede'
+import { Parede, type Olhar, type PortaDaParede } from './Parede'
 import { pedidoNaTeia, pedirNaTeia } from './pedidoNaTeia'
 import { TeiaVazia } from './TeiaVazia'
 import { useDesfazerDaTeia } from './usarDesfazerDaTeia'
@@ -66,6 +67,9 @@ export function Teia() {
   const contas = useContasDoJogo()
 
   const [escolhido, setEscolhido] = useState<string | null>(pedidoNaTeia)
+  /** "Juntar em volta": o lugar emprestado de cada ligado ao escolhido, e a vista a que se volta. Nada disto se guarda. */
+  const [juntos, setJuntos] = useState<{ readonly lugares: ReadonlyMap<string, Ponto>; readonly vista: Vista | null } | null>(null)
+  const [olhar, setOlhar] = useState<Olhar | null>(() => (escolhido === null ? null : { t: 'achar', ids: [escolhido] }))
   const [fioAberto, setFioAberto] = useState<string | null>(null)
   const [pergunta, setPergunta] = useState<{ readonly de: string; readonly para: string } | null>(null)
   const [ligando, setLigando] = useState<string | null>(null)
@@ -105,6 +109,8 @@ export function Teia() {
     const novos = new Map([...lugares].filter(([id]) => !guardados.has(id)))
     if (novos.size > 0) void mudarLugares(novos)
   }, [lugares, guardados])
+
+  const lugaresNaTela = useMemo(() => (juntos === null ? lugares : new Map([...lugares, ...juntos.lugares])), [lugares, juntos])
 
   const daJogadora = useMemo(() => {
     if (comoQuem === null) return null
@@ -162,12 +168,26 @@ export function Teia() {
   const deAberta = aberta === undefined ? undefined : verbetes.get(aberta.de)
   const paraAberta = aberta === undefined ? undefined : verbetes.get(aberta.para)
 
-  const mover = (mudanca: MudancaDeLugar, junto?: string) => void moverNaTeia(mudanca, junto).then((falhou) => falhou !== null && avisar(falhou))
+  /** Quem mudou de lugar aparece nele, mesmo que estivesse no lugar emprestado. */
+  const mudou = (mudanca: MudancaDeLugar, aVista: readonly string[]) => {
+    setJuntos((atual) => (atual === null ? null : { ...atual, lugares: new Map([...atual.lugares].filter(([id]) => !mudanca.has(id))) }))
+    setOlhar({ t: 'mostrar', ids: aVista })
+  }
+  const mover = (mudanca: MudancaDeLugar, junto?: string) => {
+    void moverNaTeia(mudanca, junto).then((falhou) => falhou !== null && avisar(falhou))
+    // O primeiro é o que estava na mão: largado na beirada, a parede anda até ele aparecer inteiro.
+    mudou(mudanca, [...mudanca.keys()].slice(0, 1))
+  }
   const andar = (para: 'antes' | 'depois') => {
     if (!editavel) return
-    if (andarNaTeia(para) === null) avisar(para === 'antes' ? 'Nada para desfazer na parede.' : 'Nada para refazer na parede.')
+    const mudanca = andarNaTeia(para)
+    if (mudanca === null) {
+      avisar(para === 'antes' ? 'Nada para desfazer na parede.' : 'Nada para refazer na parede.')
+      return
+    }
+    mudou(mudanca, [...mudanca.keys()])
     // O aviso do Arrumar oferecia desfazer o que já se desfez.
-    else setAviso((atual) => (atual?.texto === ARRUMADA ? null : atual))
+    setAviso((atual) => (atual?.texto === ARRUMADA ? null : atual))
   }
   const pode = useDesfazerDaTeia(raiz, andar)
 
@@ -206,7 +226,9 @@ export function Teia() {
 
   const arrumarDeNovo = () => {
     const { rostos, fios: todos } = montarTeia({ verbetes: cabem, ligacoes, lugares: guardados, comDentro: false, retratoDe })
+    escolher(null)
     mover(arrumarTeia(rostos.map((rosto) => rosto.id), todos, new Map()))
+    setOlhar({ t: 'enquadrar', ids: teia.rostos.map((rosto) => rosto.id) })
     const passo = useHistoricoDaTeia.getState().antes.at(-1)
     // O aviso dura alguns segundos: feito às cegas, levaria o gesto seguinte, e não o Arrumar.
     avisar(ARRUMADA, () => (useHistoricoDaTeia.getState().antes.at(-1) === passo ? andar('antes') : avisar('A parede mudou depois disso. Use o Desfazer, um passo de cada vez.')))
@@ -218,18 +240,34 @@ export function Teia() {
     ir({ secao: 'enciclopedia', tipo: 'personagem', verbeteId: novo.id })
   }
 
-  const escolher = (id: string | null) => {
+  /** `achar`: veio da busca ou da lista ao lado, e pode estar fora da vista. Clicado na parede, a vista não se mexe. */
+  const escolher = (id: string | null, achar = false) => {
     setFioAberto(null)
     setPergunta(null)
     setEscolhido(id)
+    if (juntos !== null) setJuntos(null)
+    const de = juntos?.vista ?? undefined
+    if (id !== null && (achar || de !== undefined)) setOlhar({ t: 'achar', ids: [id], de })
+    else if (de !== undefined) setOlhar({ t: 'mostrar', ids: [], de })
+  }
+  const ligadosDele = useMemo(() => new Set(fios.flatMap(({ de, para }) => (de === escolhido ? [para] : para === escolhido ? [de] : []))), [fios, escolhido])
+  const juntarOuVoltar = () => {
+    if (escolhido === null) return
+    if (juntos !== null) {
+      setJuntos(null)
+      setOlhar({ t: 'mostrar', ids: [escolhido], de: juntos.vista ?? undefined })
+      return
+    }
+    setJuntos({ lugares: juntarEmVolta(escolhido, ligadosDele, lugares), vista: porta.current?.vista() ?? null })
+    setOlhar({ t: 'enquadrar', ids: [escolhido, ...ligadosDele] })
   }
 
   // A vista muda a cada quadro do arrasto: guardada quando assenta, para não redesenhar a página inteira 60 vezes por segundo.
   const relogioDaVista = useRef(0)
   const guardarVista = (vista: Vista) => {
     window.clearTimeout(relogioDaVista.current)
-    // Com um rosto escolhido a vista é emprestada: a que se lembra é a de antes.
-    if (escolhido === null) relogioDaVista.current = window.setTimeout(() => setVistaGuardada(vista), 400)
+    // Com os ligados juntos em volta de alguém a vista é emprestada: a que se lembra é a de antes.
+    if (juntos === null) relogioDaVista.current = window.setTimeout(() => setVistaGuardada(vista), 400)
   }
   useEffect(() => () => window.clearTimeout(relogioDaVista.current), [])
 
@@ -238,7 +276,8 @@ export function Teia() {
   const quantasLigacoes = teia.fios.filter((fio) => !fio.dentro).length
   const vazia = lida && teia.rostos.length === 0
   /** Por que o Arrumar está parado; `null` = pode. */
-  const semArrumar = vazia ? 'Ainda não há rosto na parede para arrumar.' : comoQuem !== null ? 'Volte à sua visão para arrumar a parede.' : (bloqueio ?? (travado ? 'O Prelúdio está gravando uma importação ou uma cópia. Espere terminar.' : null))
+  const parada = comoQuem !== null ? 'Esta é a visão da jogadora: aqui os rostos não se movem. Volte à sua para arrumar a parede.' : travado ? 'O Prelúdio está gravando uma importação ou uma cópia. Espere terminar.' : bloqueio
+  const semArrumar = vazia ? 'Ainda não há rosto na parede para arrumar.' : parada
   const conta = `${teia.rostos.length} na parede, ${quantasLigacoes === 1 ? '1 ligação' : `${quantasLigacoes} ligações`}`
   const semNinguem = vazia && naVista.size === 0
   const nomeDaConta = comoQuem === null || comoQuem === '' ? 'Uma jogadora' : (contas.find((conta) => conta.id === comoQuem)?.nome ?? 'Esta jogadora')
@@ -305,9 +344,11 @@ export function Teia() {
               porta={porta}
               rostos={teia.rostos}
               fios={fios}
-              lugares={lugares}
+              lugares={lugaresNaTela}
               acesos={acesos}
               escolhido={quem?.id ?? null}
+              juntos={juntos !== null}
+              olhar={olhar}
               fioAberto={fioAberto}
               esperando={pergunta}
               editavel={editavel}
@@ -315,7 +356,8 @@ export function Teia() {
               aoMudarVista={guardarVista}
               aoEscolher={escolher}
               aoEscolherFio={(id) => comoQuem === null && setFioAberto(id)}
-              aoMover={(id, ponto) => mover(new Map([[id, ponto]]))}
+              aoMover={mover}
+              aoRecusar={() => parada !== null && avisar(parada)}
               aoPuxar={(de, para) => setPergunta({ de, para })}
               aoLigar={setLigando}
             >
@@ -393,8 +435,13 @@ export function Teia() {
                 <button type="button" className="gr-bt gr-bt--p" onClick={() => ir({ secao: 'enciclopedia', tipo: quem.tipo, verbeteId: quem.id })}>
                   Abrir o verbete
                 </button>
+                {ligadosDele.size > 0 && (
+                  <button type="button" className="gr-bt gr-bt--p" title={juntos === null ? 'Traz para perto quem se liga a ele, só para olhar: ninguém perde o lugar' : 'Cada um volta para onde estava'} onClick={juntarOuVoltar}>
+                    {juntos === null ? 'Juntar em volta' : 'Voltar ao lugar'}
+                  </button>
+                )}
               </div>
-              <LigacoesDoVerbete verbete={quem} aoIr={(outro) => escolher(outro.id)} avisar={avisar} aoAbrirLigacao={setFioAberto} />
+              <LigacoesDoVerbete verbete={quem} aoIr={(outro) => escolher(outro.id, true)} avisar={avisar} aoAbrirLigacao={setFioAberto} />
               {editavel && !teia.fios.some((fio) => fio.de === quem.id || fio.para === quem.id) && (
                 <button
                   type="button"
@@ -424,7 +471,7 @@ export function Teia() {
                       if (evento.key !== 'Enter' || primeiroAchado === undefined) return
                       evento.preventDefault()
                       setBusca('')
-                      escolher(primeiroAchado.id)
+                      escolher(primeiroAchado.id, true)
                     }}
                   />
                 </label>

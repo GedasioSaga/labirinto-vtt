@@ -12,6 +12,9 @@ const DEGRAUS_DA_LETRA = [0.8, 0.58, 0.38]
 /** Quanto o nome anda no fio, por px de desvio dele. */
 const ANDA_O_NOME = 0.0042
 
+const NOME_LEGIVEL = 0.45
+const CHEGAR_PERTO = 0.8
+
 interface FioDesenhado {
   readonly fio: FioNaParede
   readonly caminhos: readonly SVGPathElement[]
@@ -76,9 +79,26 @@ export class ControleDaParede extends ControleDaVista {
   }
 
   protected mover(id: string, ponto: Ponto): void {
-    this.pontos.set(id, ponto)
-    this.porRosto(id)
-    for (const fio of this.fiosDe.get(id) ?? []) this.porFio(fio)
+    this.moverJuntos([[id, ponto]])
+  }
+
+  /** Vários rostos no mesmo quadro: o fio entre dois deles se desenha uma vez só. */
+  moverJuntos(pontos: Iterable<readonly [string, Ponto]>): void {
+    const fios = new Set<string>()
+    for (const [id, ponto] of pontos) {
+      this.pontos.set(id, ponto)
+      this.porRosto(id)
+      for (const fio of this.fiosDe.get(id) ?? []) fios.add(fio)
+    }
+    for (const fio of fios) this.porFio(fio)
+  }
+
+  /** Procurar alguém: a vista vai até ele e chega perto o bastante para ler o nome; se já se lê ali, fica onde está. */
+  vistaAchando(ponto: Ponto, base: Vista): Vista | null {
+    if (base.z >= NOME_LEGIVEL && this.vistaCom(ponto, undefined, base) === null) return null
+    const { width, height } = this.parede.getBoundingClientRect()
+    const z = Math.max(base.z, CHEGAR_PERTO)
+    return { x: width / 2 - ponto.x * z, y: height / 2 - ponto.y * z, z }
   }
 
   protected aoAproximar(z: number): void {

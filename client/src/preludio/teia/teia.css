@@ -119,7 +119,9 @@
 .tp-rosto--apagado { opacity: 0.16; }
 .tp-rosto--perto { z-index: 4; }
 .tp-rosto[aria-pressed='true'] .tp-rosto__foto { box-shadow: 0 0 0 3px var(--tp-parede), 0 0 0 5px var(--lb-color-brass-bright), 0 6px 14px rgba(0, 0, 0, 0.34); }
-.tp-rosto--levado { z-index: 6; cursor: grabbing; }
+.tp-parede[data-editavel] .tp-rosto { cursor: grab; }
+.tp-rosto[data-levado] { z-index: 6; }
+.tp-parede[data-gesto='rosto'], .tp-parede[data-gesto='rosto'] .tp-rosto { cursor: grabbing; }
 .tp-rosto--alvo { z-index: 6; }
 .tp-rosto--alvo .tp-rosto__foto { transform: scale(1.1); box-shadow: 0 0 0 4px var(--lb-color-brass-bright), 0 8px 18px rgba(0, 0, 0, 0.4); }
 .tp-rosto--alvo .tp-rosto__nome { background: var(--lb-color-brass-bright); color: #1d1608; }
@@ -145,13 +147,14 @@
 }
 .tp-puxar::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
 .tp-puxar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
-.tp-rosto:hover .tp-puxar, .tp-rosto:focus-visible .tp-puxar, .tp-rosto--levado .tp-puxar { opacity: 1; }
-.tp-parede[data-gesto] .tp-rosto:not(.tp-rosto--levado) .tp-puxar { opacity: 0; }
+.tp-rosto:hover .tp-puxar, .tp-rosto:focus-visible .tp-puxar, .tp-parede[data-gesto='puxar'] .tp-rosto[data-levado] .tp-puxar { opacity: 1; }
+.tp-parede[data-gesto='puxar'] .tp-rosto:not([data-levado]) .tp-puxar, .tp-parede[data-gesto]:not([data-gesto='puxar']) .tp-puxar { opacity: 0; }
 @media (hover: none) { .tp-puxar { opacity: 1; } }
 
-/* o véu entre quem está longe e quem veio para perto: uma camada só, em vez de 200 opacidades */
+/* o véu entre o escolhido com os ligados e o resto: uma camada só, em vez de 200 opacidades. Juntos em volta dele, eles ficam por cima de quem mora ali: mais escuro */
 .tp-veu { position: absolute; left: -20000px; top: -20000px; width: 40000px; height: 40000px; z-index: 2; background: var(--tp-parede); opacity: 0; pointer-events: none; transition: opacity var(--lb-motion-base) ease; }
-.tp-veu--fechado { opacity: 0.86; }
+.tp-veu--fechado { opacity: 0.68; }
+.tp-veu--juntos { opacity: 0.88; }
 /* pelo teclado tudo muda na hora: o movimento é resposta à mão */
 .tp-parede[data-teclado] :is(.tp-veu, .tp-rosto, .tp-rosto__foto, .tp-puxar) { transition: none; }
 .tp-rotulo {

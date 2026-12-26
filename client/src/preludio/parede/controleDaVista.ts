@@ -74,8 +74,9 @@ export abstract class ControleDaVista {
     if (this.quadro !== 0) return
     this.quadro = requestAnimationFrame(() => {
       this.quadro = 0
-      this.pendente?.()
+      const agora = this.pendente
       this.pendente = null
+      agora?.()
     })
   }
 
@@ -141,6 +142,16 @@ export abstract class ControleDaVista {
     return this.pontos.values()
   }
 
+  /** A vista em que este ponto aparece inteiro, andando o mínimo a partir de `base`; `null` = já aparece nela. */
+  vistaCom(ponto: Ponto, folga: Ponto = { x: 70, y: 70 }, base: Vista = this.vista): Vista | null {
+    const { width, height } = this.parede.getBoundingClientRect()
+    const x = ponto.x * base.z + base.x
+    const y = ponto.y * base.z + base.y
+    const dx = x < folga.x ? folga.x - x : x > width - folga.x ? width - folga.x - x : 0
+    const dy = y < folga.y ? folga.y - y : y > height - folga.y - 40 ? height - folga.y - 40 - y : 0
+    return dx === 0 && dy === 0 ? null : { ...base, x: base.x + dx, y: base.y + dy }
+  }
+
   /** Leva peças e vista para o lugar, de onde estiverem. Sem `animado` (tecla) ou com movimento reduzido, na hora. */
   levar(destinos: ReadonlyMap<string, Ponto>, vista: Vista | null, animado: boolean): void {
     this.parar()
@@ -203,14 +214,9 @@ export abstract class ControleDaVista {
   }
 
   /** A peça que o teclado escolheu aparece inteira, se estava fora da vista. */
-  mostrar(id: string, folga: Ponto = { x: 70, y: 70 }): void {
+  mostrar(id: string, folga?: Ponto): void {
     const ponto = this.pontos.get(id)
-    if (ponto === undefined) return
-    const { width, height } = this.parede.getBoundingClientRect()
-    const x = ponto.x * this.vista.z + this.vista.x
-    const y = ponto.y * this.vista.z + this.vista.y
-    const dx = x < folga.x ? folga.x - x : x > width - folga.x ? width - folga.x - x : 0
-    const dy = y < folga.y ? folga.y - y : y > height - folga.y - 40 ? height - folga.y - 40 - y : 0
-    if (dx !== 0 || dy !== 0) this.porVista({ ...this.vista, x: this.vista.x + dx, y: this.vista.y + dy })
+    const vista = ponto === undefined ? null : this.vistaCom(ponto, folga)
+    if (vista !== null) this.porVista(vista)
   }
 }
