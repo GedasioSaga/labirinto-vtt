@@ -39,7 +39,6 @@ import type {
   ModeloDoPuzzle,
   Puzzle,
   RegraDoPuzzle,
-  TipoDaPecaDesenhada,
   TipoDeCastigo,
 } from './tipos'
 
@@ -455,14 +454,6 @@ export const PECAS_DESENHADAS: Readonly<Record<IdDaPecaDesenhada, { nome: string
   'maq-disco-sol': { nome: 'Disco do sol', descricao: 'Pedra redonda com um sol de ouro incrustado.' },
   'maq-disco-aguia': { nome: 'Disco da águia', descricao: 'Pedra redonda com uma águia de asas abertas.' },
   'maq-disco-chuva': { nome: 'Disco da chuva', descricao: 'Pedra redonda com ondas e três gotas.' },
-}
-
-/** O nome de cada tipo de peça na biblioteca do editor, no seletor e na vitrine do acervo. */
-export const NOME_DO_TIPO_DA_PECA: Readonly<Record<TipoDaPecaDesenhada, string>> = {
-  encaixe: 'Para encaixar',
-  mecanismo: 'Mecanismo',
-  metade: 'Para juntar',
-  chave: 'Chaves',
 }
 
 /** O texto do desfecho de todo puzzle novo (v2). */

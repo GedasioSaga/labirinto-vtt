@@ -1,12 +1,15 @@
 import { useMemo } from 'react'
 import { ACERVO_DE_ITENS_NAO_LIDO, idDoItemDaPeca, itemDaPecaDesenhada, novoItemDoCatalogo, pastaDaPecaDePuzzle, type ItemDoCatalogo } from '../../lib/acervoDeItens'
 import { escolherImagemDoItem } from '../../lib/imagemDoItem'
-import { IDS_DAS_PECAS_DESENHADAS, inteiraDasMetades, tipoDaPecaDesenhada, TIPOS_DA_PECA_DESENHADA, urlDaPeca } from '../../puzzles/arte/pecas'
+import { ehPecaDePuzzle, gruposParaEscolher, puzzlesDoAcervo } from '../../puzzles/acervo/agrupar'
+import { IDS_DAS_PECAS_DESENHADAS, inteiraDasMetades, urlDaPeca } from '../../puzzles/arte/pecas'
 import { PARES_DE_METADES } from '../../puzzles/arte/metades'
 import { guardarPecaDesenhada } from '../../puzzles/arte/rasterizar'
-import { NOME_DO_TIPO_DA_PECA, PECAS_DESENHADAS } from '../../puzzles/padroes'
-import { CATEGORIA_DA_PECA_DE_PUZZLE, NOME_DA_PECA_MAX, type IdDaPecaDesenhada, type TipoDaPecaDesenhada } from '../../puzzles/tipos'
+import { PECAS_DESENHADAS } from '../../puzzles/padroes'
+import { CATEGORIA_DA_PECA_DE_PUZZLE, NOME_DA_PECA_MAX, type IdDaPecaDesenhada } from '../../puzzles/tipos'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
+import { useMapStore } from '../../stores/mapStore'
+import { useMeusPuzzlesStore } from '../../stores/meusPuzzlesStore'
 import type { ResolverDeImagem } from '../../lib/midia'
 
 /**
@@ -25,18 +28,14 @@ export interface PecaDoEditor {
   /** A peça desenhada de onde o item veio (ou virá), para a arte enquanto não está no acervo. */
   desenhada: IdDaPecaDesenhada | null
   noAcervo: boolean
-  /** É da categoria "Peça de puzzle" (as outras do acervo também servem, mas vêm depois). */
+  /** É peça de puzzle, pela categoria ou pela arte de onde saiu (as outras do acervo também servem, mas vêm depois). */
   daCategoria: boolean
 }
 
 const DESENHADA_DO_ITEM: ReadonlyMap<string, IdDaPecaDesenhada> = new Map(IDS_DAS_PECAS_DESENHADAS.map((peca) => [idDoItemDaPeca(peca), peca]))
 
-function ehDaCategoria(item: Pick<ItemDoCatalogo, 'categoria'>): boolean {
-  return item.categoria.toLocaleLowerCase('pt-BR') === CATEGORIA_DA_PECA_DE_PUZZLE.toLocaleLowerCase('pt-BR')
-}
-
 function pecaDoItem(item: ItemDoCatalogo): PecaDoEditor {
-  return { itemId: item.id, nome: item.nome, descricao: item.descricao, imagem: item.imagem, desenhada: DESENHADA_DO_ITEM.get(item.id) ?? null, noAcervo: true, daCategoria: ehDaCategoria(item) }
+  return { itemId: item.id, nome: item.nome, descricao: item.descricao, imagem: item.imagem, desenhada: DESENHADA_DO_ITEM.get(item.id) ?? null, noAcervo: true, daCategoria: ehPecaDePuzzle(item, undefined) }
 }
 
 function pecaDesenhadaFora(peca: IdDaPecaDesenhada): PecaDoEditor {
@@ -52,9 +51,17 @@ export function srcDaPeca(peca: PecaDoEditor | null, resolver: ResolverDeImagem)
   return peca.desenhada !== null ? urlDaPeca(peca.desenhada) : null
 }
 
+export interface GrupoDaBiblioteca {
+  grupo: string
+  rotulo: string
+  pecas: PecaDoEditor[]
+}
+
 export interface PecasDoEditor {
   /** A biblioteca: as da categoria no acervo e as desenhadas que faltam. */
   biblioteca: PecaDoEditor[]
+  /** A biblioteca nos mesmos grupos da aba Puzzles do Acervo (`puzzles/acervo/agrupar.ts`). Grupo vazio não vem. */
+  grupos: GrupoDaBiblioteca[]
   /** Os outros itens do acervo (uma chave, uma joia de outra categoria). */
   outras: PecaDoEditor[]
   /** A peça pelo id do item; `null` = o item não existe mais (apagado do acervo). */
@@ -70,7 +77,11 @@ export function usePecasDoEditor(): PecasDoEditor {
     const biblioteca = [...doAcervo.filter((peca) => peca.daCategoria), ...desenhadasFora]
     const outras = doAcervo.filter((peca) => !peca.daCategoria)
     const porItem = new Map([...doAcervo, ...desenhadasFora].map((peca) => [peca.itemId, peca]))
-    return { biblioteca, outras, porId: (itemId) => (itemId === null ? null : (porItem.get(itemId) ?? null)) }
+    // Lido uma vez por mudança do acervo: o mapa por baixo do editor só dá o nome dos puzzles.
+    const { map } = useMapStore.getState()
+    const puzzles = puzzlesDoAcervo({ itens, pastaDasPecas: undefined, mapas: [{ id: map.id, nome: map.name, aqui: true, naMesa: true, map }], fichas: [], modelos: useMeusPuzzlesStore.getState().modelos })
+    const grupos = gruposParaEscolher(puzzles).map(({ id, nome, itens: ids }) => ({ grupo: id, rotulo: nome, pecas: ids.flatMap((itemId) => porItem.get(itemId) ?? []) }))
+    return { biblioteca, grupos, outras, porId: (itemId) => (itemId === null ? null : (porItem.get(itemId) ?? null)) }
   }, [itens])
 }
 
@@ -121,27 +132,6 @@ export async function renomearPeca(itemId: string, nome: string, descricao: stri
 export async function apagarPeca(itemId: string): Promise<void> {
   exigirAcervo()
   await useAcervoDeItensStore.getState().apagarItem(itemId)
-}
-
-// ------------------------------------------------------------------ os grupos da biblioteca (21/11: 77 peças desenhadas)
-
-/** O grupo de uma peça da biblioteca: um tipo da peça desenhada, ou `'sua'` (a que o mestre subiu). */
-export type GrupoDaPeca = TipoDaPecaDesenhada | 'sua'
-
-export function grupoDaPeca(peca: PecaDoEditor): GrupoDaPeca {
-  return peca.desenhada === null ? 'sua' : tipoDaPecaDesenhada(peca.desenhada)
-}
-
-export interface GrupoDaBiblioteca {
-  grupo: GrupoDaPeca
-  rotulo: string
-  pecas: PecaDoEditor[]
-}
-
-/** A biblioteca em grupos, na ordem de mostrar: as do mestre primeiro, depois para encaixar, para juntar e as chaves. Grupo vazio não vem. */
-export function gruposDaBiblioteca(biblioteca: readonly PecaDoEditor[]): GrupoDaBiblioteca[] {
-  const ordem: { grupo: GrupoDaPeca; rotulo: string }[] = [{ grupo: 'sua', rotulo: 'Suas peças' }, ...TIPOS_DA_PECA_DESENHADA.map((tipo) => ({ grupo: tipo, rotulo: NOME_DO_TIPO_DA_PECA[tipo] }))]
-  return ordem.map(({ grupo, rotulo }) => ({ grupo, rotulo, pecas: biblioteca.filter((peca) => grupoDaPeca(peca) === grupo) })).filter((grupo) => grupo.pecas.length > 0)
 }
 
 /** Os nomes que o editor escreve sozinho em "Juntas, viram": o mestre que deu outro nome não o perde. */

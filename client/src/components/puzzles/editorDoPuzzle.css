@@ -543,7 +543,7 @@
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 6px;
 }
-/* O título de cada grupo na biblioteca (Suas peças, Para encaixar, Para juntar, Chaves): ocupa a linha inteira da grade. */
+/* O título de cada grupo na biblioteca (os mesmos da aba Puzzles do Acervo): ocupa a linha inteira da grade. */
 .pze-bib__grupo {
   grid-column: 1 / -1;
   margin: 6px 0 0;

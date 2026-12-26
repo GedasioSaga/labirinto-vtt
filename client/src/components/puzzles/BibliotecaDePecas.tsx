@@ -1,13 +1,10 @@
 import { Fragment, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Botao } from '../grimorio/Botao'
-import { CampoSeg } from '../grimorio/CampoSeg'
 import { classes } from '../grimorio/comum'
 import { useImagemDaMesa } from '../ImagemDaMesa'
-import { TIPOS_DA_PECA_DESENHADA } from '../../puzzles/arte/pecas'
-import { NOME_DO_TIPO_DA_PECA } from '../../puzzles/padroes'
-import { NOME_DA_PECA_MAX, type TipoDaPecaDesenhada } from '../../puzzles/tipos'
+import { NOME_DA_PECA_MAX } from '../../puzzles/tipos'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
-import { apagarPeca, garantirNoAcervo, gruposDaBiblioteca, renomearPeca, srcDaPeca, subirPecaPropria, type PecaDoEditor, type PecasDoEditor } from './pecasDoEditor'
+import { apagarPeca, garantirNoAcervo, renomearPeca, srcDaPeca, subirPecaPropria, type PecaDoEditor, type PecasDoEditor } from './pecasDoEditor'
 
 /**
  * A BIBLIOTECA DE PEÇAS do editor (protótipo aprovado, `htmlBiblioteca` e
@@ -25,10 +22,8 @@ const LIMIAR_DO_ARRASTO_PX = 6
 /** O meio do fantasma (64 px) fica sob o ponteiro. */
 const MEIO_DO_FANTASMA_PX = 32
 
-/** O que a biblioteca mostra: tudo, ou um tipo de peça desenhada (21/11: são 77). */
-type FiltroDaBiblioteca = 'todas' | TipoDaPecaDesenhada
-
-const FILTROS: readonly { valor: FiltroDaBiblioteca; rotulo: string }[] = [{ valor: 'todas', rotulo: 'Todas' }, ...TIPOS_DA_PECA_DESENHADA.map((tipo) => ({ valor: tipo, rotulo: NOME_DO_TIPO_DA_PECA[tipo] }))]
+/** O filtro sem escolha: todos os grupos. */
+const TODAS = ''
 
 interface ArrastoDaPeca {
   peca: PecaDoEditor
@@ -59,10 +54,11 @@ export function BibliotecaDePecas({ pecas, selecionada, onSelecionar, encaixe, o
   const podeGravar = useAcervoDeItensStore((estado) => estado.podeGravar)
   const arrasto = useRef<ArrastoDaPeca | null>(null)
   const ignorarClique = useRef(false)
-  const [filtro, setFiltro] = useState<FiltroDaBiblioteca>('todas')
+  const [filtro, setFiltro] = useState(TODAS)
   const peca = pecas.porId(selecionada)
-  // As peças do mestre aparecem em todo filtro: o filtro separa as desenhadas, nunca esconde o que ele subiu.
-  const grupos = gruposDaBiblioteca(pecas.biblioteca).filter((grupo) => filtro === 'todas' || grupo.grupo === 'sua' || grupo.grupo === filtro)
+  // O grupo escolhido pode sumir (a última peça dele foi apagada): volta a mostrar todos.
+  const escolhido = pecas.grupos.filter((grupo) => grupo.grupo === filtro)
+  const grupos = escolhido.length === 0 ? pecas.grupos : escolhido
 
   useEffect(() => () => limparFantasma(arrasto.current), [])
 
@@ -124,7 +120,17 @@ export function BibliotecaDePecas({ pecas, selecionada, onSelecionar, encaixe, o
         <h3 id="pze-bib-t">Biblioteca de peças</h3>
         <span className="pze-nota">Toque para dar nome e descrição; arraste até um encaixe para ser a peça certa.</span>
       </div>
-      <CampoSeg nomeAcessivel="Peças que a biblioteca mostra" opcoes={FILTROS} valor={filtro} onChange={setFiltro} />
+      <label className="gr-campo">
+        <span className="gr-campo__rot">Mostrar</span>
+        <select className="gr-entrada" value={escolhido.length === 0 ? TODAS : filtro} onChange={(evento) => setFiltro(evento.currentTarget.value)}>
+          <option value={TODAS}>Todas as peças</option>
+          {pecas.grupos.map(({ grupo, rotulo, pecas: { length } }) => (
+            <option key={grupo} value={grupo}>
+              {`${rotulo} (${length})`}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="pze-bib__grade" role="group" aria-label="Peças">
         {grupos.map((grupo) => (
           <Fragment key={grupo.grupo}>

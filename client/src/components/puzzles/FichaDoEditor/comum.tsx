@@ -3,7 +3,7 @@ import type { ItemDoCatalogo } from '../../../lib/acervoDeItens'
 import { CASTIGO_A_CADA_MAX, CASTIGO_A_CADA_MIN, CASTIGO_A_CADA_PADRAO, type Puzzle } from '../../../puzzles/tipos'
 import { CampoLiga } from '../../grimorio/CampoLiga'
 import { useAcervoDeItensStore } from '../../../stores/acervoDeItensStore'
-import { gruposDaBiblioteca, type PecaDoEditor, type PecasDoEditor } from '../pecasDoEditor'
+import type { PecaDoEditor, PecasDoEditor } from '../pecasDoEditor'
 
 /** O que toda seção da ficha do editor recebe: o puzzle do editor e o caminho de mudar (um passo do Desfazer). */
 /**
@@ -80,7 +80,7 @@ export function SeletorDePeca({
     >
       <option value={SEM_PECA}>{vazio}</option>
       {sumiu && <option value={valor}>Item apagado do acervo</option>}
-      {gruposDaBiblioteca(pecas.biblioteca).map((grupo) => (
+      {pecas.grupos.map((grupo) => (
         <optgroup key={grupo.grupo} label={`Peças de puzzle: ${grupo.rotulo.toLocaleLowerCase('pt-BR')}`}>
           {grupo.pecas.map(opcao)}
         </optgroup>
