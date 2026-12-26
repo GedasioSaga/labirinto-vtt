@@ -17,6 +17,13 @@ export function criarSorteio(semente: number): Sorteio {
   }
 }
 
+/** O gerador do sistema, sem semente que alguém possa adivinhar: o do cassino. */
+export const sorteioDoSistema: Sorteio = () => {
+  const palavra = new Uint32Array(1)
+  crypto.getRandomValues(palavra)
+  return palavra[0] / 4294967296
+}
+
 /** Inteiro em [0, n). */
 export function sortearInteiro(sorteio: Sorteio, n: number): number {
   return Math.floor(sorteio() * n)
