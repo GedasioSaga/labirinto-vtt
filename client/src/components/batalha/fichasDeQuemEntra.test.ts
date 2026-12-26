@@ -56,4 +56,9 @@ describe('lerQuemPodeEntrar: a seleção do mapa na lista do Iniciar', () => {
     expect(marcadosAoAbrir()).toEqual(['tok_capita', 'tok_urso_2'])
     expect(lerQuemPodeEntrar().avisoDaSelecao).toBe('Só as fichas selecionadas no mapa vieram marcadas, com os jogadores.')
   })
+
+  it('o navio sem ficha não conta como jogador sem ficha', () => {
+    useMapStore.getState().addToken({ id: 'tok_navio', characterId: null, name: 'Navio de Teste', x: 400, y: 100, size: 4, image: null, veiculo: { lugares: 8, entrada: 'porta' } })
+    expect(lerQuemPodeEntrar().jogadoresSemFicha).toBe(0)
+  })
 })

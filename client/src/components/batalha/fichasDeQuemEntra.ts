@@ -69,8 +69,10 @@ export function lerQuemPodeEntrar(opcoes: { jaNaOrdem?: ReadonlySet<string> } = 
   const tokens = incluindo ? daCena.map((token) => ({ ...token, hidden: false })) : daCena
   const personagens = personagensAtivos(aventura)
   const equipes = equipesAtivas(aventura)
-  const todos = quemPodeEntrar(tokens, personagens, sistema)
   const ehNpc = new Set(tokens.filter((token) => token.npc === true).map((token) => token.id))
+  // O navio ou o carro sem ficha não é um jogador esquecido: nem entra na conta de quem ficou de fora.
+  const veiculos = new Set(tokens.filter((token) => token.veiculo !== undefined && !ehNpc.has(token.id)).map((token) => token.id))
+  const todos = quemPodeEntrar(tokens, personagens, sistema).filter((candidato) => candidato.situacao !== 'semFicha' || !veiculos.has(candidato.tokenId))
   // Token de JOGADOR sem ficha não ganha ficha mínima: fica fora da lista, e ela diz quantos.
   const candidatos = todos.filter((candidato) => candidato.situacao !== 'semFicha' || ehNpc.has(candidato.tokenId))
   const naLista = new Set(candidatos.filter((candidato) => candidato.situacao !== 'semHp').map((candidato) => candidato.tokenId))
