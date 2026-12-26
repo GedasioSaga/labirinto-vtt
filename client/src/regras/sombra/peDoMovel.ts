@@ -16,10 +16,12 @@ const SEM_PE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'mostradorDeRelogio', 'relogioEmblema', 'espelhoDeParede', 'cabideDeParede', 'chapeuECapaNoPrego', 'prateleiraDePratos', 'prateleiraDePotes',
   'prateleiraDeFrascos', 'prateleiraDeToalhas', 'nichoDeCopos', 'painelDeCarpinteiro', 'painelDeFerreiro', 'barraDePanelas', 'aroDeCaca',
   'caracolTelefone', 'caracolTelefoneCamera', 'caracolTelefoneDourado', 'escadaDeMarinheiro', 'panoplia', 'teiaDeAranha', 'timao',
+  'letreiroDeNeon', 'painelDeKeno', 'painelDeBingo',
   // No teto ou esticados no ar.
   'cestoDoTeto', 'lustreDeVelas', 'correntePendurada', 'corrente', 'laminaPendular', 'guinchoDeCorrente', 'ganchoComCarne', 'gaiolaSuspensa',
   'suporteDeBarrasDoTeto', 'eixoDeTransmissao', 'globoDeLuzRubra', 'varalDeBandeirinhas', 'varalDeLanternas', 'dosselDoSenhor',
-  'cordaEsticada', 'mastroDeCima', 'fioEsticado', 'fioNoChao',
+  // O cordão tem pé, mas a silhueta guardada é a do retrato dele, não a do traço do mestre: a sombra cairia fora dos postes.
+  'cordaEsticada', 'mastroDeCima', 'fioEsticado', 'fioNoChao', 'cordaoDeVeludo',
   // Só luz, ou fundo pintado.
   'fogo', 'muroDeFogo', 'canhaoColossalDeFrente',
 ])

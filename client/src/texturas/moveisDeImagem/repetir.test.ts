@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cordaoNoMapa } from '../../lib/mobilia/cordao'
+import { temPeNoChao } from '../../regras/sombra/peDoMovel'
 import type { ImagemDoPacote } from '../desenhado/movel'
 import { repetirImagem } from './repetir'
 
@@ -43,5 +44,7 @@ describe('o que se estende sem deformar (Cassino, 26/12/2026)', () => {
     // Sem traço (o arquivo de antes, o conjunto salvo) é a reta da caixa; sem tamanho, nada.
     expect(cordaoNoMapa(3 * casa, casa, undefined, casa)?.cordas.length).toBe(1)
     expect(cordaoNoMapa(0, casa, undefined, casa)).toBeNull()
+    // A sombra do pé sairia do retrato do estúdio esticado, longe dos postes que o mestre pôs.
+    expect(temPeNoChao({ mobilia: 'cordaoDeVeludo' })).toBe(false)
   })
 })
