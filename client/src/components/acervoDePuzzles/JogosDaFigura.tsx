@@ -157,6 +157,7 @@ function Limpar({ cartao, fichas, onErro }: Pick<PropsDosJogos, 'cartao' | 'fich
         <p className="gr-nota">
           {saem.length === 1 ? 'Não aparece' : 'Não aparecem'} em nenhum mapa, mochila, baú, colheita nem puzzle das aventuras guardadas no programa.{ficam > 0 ? ` ${contar(ficam, 'outro está em uso e fica', 'outros estão em uso e ficam')}.` : ''}
         </p>
+        <p className="gr-nota">Mapa salvo em outra pasta e fechado agora não foi conferido: se você usa um, abra-o antes de apagar.</p>
         {/* Rola aqui dentro: os botões ficam à vista com nove jogos ou com quarenta. */}
         <ul className="pza-saem" tabIndex={0} aria-label="Jogos que saem do acervo">
           {saem.map((jogo) => (
