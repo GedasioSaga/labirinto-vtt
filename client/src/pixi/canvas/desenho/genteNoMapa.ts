@@ -1,6 +1,8 @@
 import type { Container, Ticker } from 'pixi.js'
 import { aparenciaDoFigurante } from '../../../lib/fogFilter'
 import { desenhoDasAreas } from '../../../lib/vida/gente/lugar'
+import { pisoDe } from '../../../lib/pisoDaEntidade'
+import type { Figurante } from '../../../lib/vida/tipos'
 import { registrarNaSonda } from '../../../lib/sondaDeDesempenho'
 import type { MapData } from '../../../types/map'
 import { useMapStore } from '../../../stores/mapStore'
@@ -27,22 +29,30 @@ export interface GenteNoMapa {
   destruir(): void
 }
 
-function marcasDaCena(map: MapData, avisos: ReturnType<typeof useVidaStore.getState>['avisos'], sceneId: string): MarcaNoDesenho[] {
+function marcasDaCena(map: MapData, avisos: ReturnType<typeof useVidaStore.getState>['avisos'], sceneId: string, piso: number): MarcaNoDesenho[] {
   const daCena = avisos.get(sceneId)
   if (daCena === undefined || daCena.marcas.length === 0) return []
   const porId = new Map(map.tokens.map((t) => [t.id, t]))
   const marcas: MarcaNoDesenho[] = []
   for (const m of daCena.marcas) {
     const t = porId.get(m.tokenId)
-    if (t !== undefined) marcas.push({ id: m.tokenId, x: t.x, y: t.y, sinal: m.sinal })
+    if (t !== undefined && pisoDe(t) === piso) marcas.push({ id: m.tokenId, x: t.x, y: t.y, sinal: m.sinal })
   }
   return marcas
 }
 
-/** A vida da cena aberta como a camada a desenha. */
-export function vidaDoMestreNoDesenho(sceneId: string, map: MapData): VidaNoDesenho {
+/** Quem está neste piso: o morador diz o dele, e a gente de fundo está no da sala da área dela. */
+function doPiso(gente: readonly Figurante[], map: MapData, piso: number): readonly Figurante[] {
+  if (gente.length === 0) return gente
+  const daSala = new Map(map.regions.map((r) => [r.id, pisoDe(r)] as const))
+  const daArea = new Map((map.gente ?? []).map((a) => [a.id, daSala.get(a.sala) ?? 0] as const))
+  return gente.filter((f) => (f.morador?.piso ?? daArea.get(f.area) ?? 0) === piso)
+}
+
+/** A vida da cena aberta, no piso em que o mestre está, como a camada a desenha. */
+export function vidaDoMestreNoDesenho(sceneId: string, map: MapData, piso: number): VidaNoDesenho {
   const { gente, cones, avisos } = useVidaStore.getState()
-  const ondas: OndaNoDesenho[] = (avisos.get(sceneId)?.ondas ?? []).map((o) => ({
+  const ondas: OndaNoDesenho[] = (avisos.get(sceneId)?.ondas ?? []).filter((o) => o.piso === piso).map((o) => ({
     id: o.id,
     coluna: o.onda.coluna,
     linha: o.onda.linha,
@@ -56,9 +66,9 @@ export function vidaDoMestreNoDesenho(sceneId: string, map: MapData): VidaNoDese
   const desenhos = desenhoDasAreas(map, zonasDaCampanha(useAdventureStore.getState().adventure?.populacao))
   return {
     // Cidade viva, C4: o sentado de fato ganha o boneco sentado (o deslize até a cadeira ainda é o boneco em pé).
-    gente: (gente.get(sceneId) ?? []).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id, desenhos.get(f.area)), sentado: f.sentadoEm?.fase === 'sentado', ...(f.morador?.fase === 'dorme' ? { deitado: f.ang } : {}) })),
-    cones: (cones.get(sceneId) ?? []).map((c) => c.pontos),
-    marcas: marcasDaCena(map, avisos, sceneId),
+    gente: doPiso(gente.get(sceneId) ?? [], map, piso).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id, desenhos.get(f.area)), sentado: f.sentadoEm?.fase === 'sentado', ...(f.morador?.fase === 'dorme' ? { deitado: f.ang } : {}) })),
+    cones: (cones.get(sceneId) ?? []).filter((c) => c.piso === piso).map((c) => c.pontos),
+    marcas: marcasDaCena(map, avisos, sceneId, piso),
     ondas,
   }
 }
@@ -69,10 +79,12 @@ export function criarGenteNoMapa(ctx: ContextoDaGenteNoMapa): GenteNoMapa {
   registrarNaSonda('vidaMestre', camada)
   let vazia = true
   let cenaNaTela = cenaAbertaDaVida()
+  let pisoNaTela = useMapStore.getState().pisoAtivo
   const desenhar = (): void => {
-    const map = useMapStore.getState().map
+    const { map, pisoAtivo } = useMapStore.getState()
     cenaNaTela = cenaAbertaDaVida()
-    const vida = vidaDoMestreNoDesenho(cenaNaTela, map)
+    pisoNaTela = pisoAtivo
+    const vida = vidaDoMestreNoDesenho(cenaNaTela, map, pisoAtivo)
     const nada = vida.gente.length === 0 && vida.cones.length === 0 && vida.marcas.length === 0 && vida.ondas.length === 0
     if (nada && vazia) return
     vazia = nada
@@ -83,8 +95,9 @@ export function criarGenteNoMapa(ctx: ContextoDaGenteNoMapa): GenteNoMapa {
   })
   // A troca de cena não mexe no `vidaStore`: com os NPCs pausados nenhum tique viria, e a gente e os cones da cena de
   // antes ficavam no mapa desta. Pelo mapa, e não pela aventura: a cena aberta muda antes de o mapa dela entrar.
-  const pararDoMapa = useMapStore.subscribe(() => {
-    if (cenaAbertaDaVida() !== cenaNaTela) desenhar()
+  // O mestre que troca de piso vê a gente do outro na hora, sem esperar o tique.
+  const pararDoMapa = useMapStore.subscribe((estado) => {
+    if (estado.pisoAtivo !== pisoNaTela || cenaAbertaDaVida() !== cenaNaTela) desenhar()
   })
   return {
     destruir() {
