@@ -30,6 +30,8 @@ describe('cartão de convite', () => {
 
   it('quem desafiou (lugar 0) espera os outros e só pode cancelar', () => {
     const a = acoes()
+    // O relógio parado: o cartão só nasce surdo por 300 ms, e a máquina cheia levava mais que isso até o clique.
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now())
     const tela = montar(<CartaoDeConvite jogo="damas" de="Bia" nomes={['Bia', 'Mestre']} lugar={0} {...a} />)
     expect(tela.textContent).toContain('Esperando Mestre')
     expect(botaoComTexto(tela, 'Aceitar')).toBeUndefined()
