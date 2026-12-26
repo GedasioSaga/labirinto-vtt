@@ -16,6 +16,9 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   id do item, que diz a arte de onde a peça foi cortada. Arte nova que cria peças no acervo entra em `puzzles/acervo/origem.ts`.
 - Os outros mapas da campanha são lidos por `lib/mapasComPuzzle.ts` (só leitura). O que o mestre deixou na aba (busca, ordem,
   puzzle aberto) mora em `stores/acervoDePuzzlesStore.ts`, e `irParaPuzzles` leva a ela de qualquer lugar.
+- Mesas de luz com a mesma figura são um cartão só, com os jogos de peças dentro (`JogosDaFigura.tsx`). "Limpar os que não uso" lê todo
+  arquivo que o programa guarda (`lib/textosDoPrograma.ts`, só leitura) e nunca tira peça que algum deles cite
+  (`puzzles/acervo/limpar.ts`). Peça feita só para o mapa não conta como apagada: usa o nome e a imagem de lá.
 - A pasta "Peça de puzzle" não aparece na aba Itens: no lugar dela há a linha que leva à aba Puzzles. O editor de puzzles usa
   os mesmos grupos (`gruposParaEscolher`).
 
