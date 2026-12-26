@@ -4,6 +4,7 @@ import { cleanItemName, dadosDoItemLidos, ITEM_QUANTIDADE_MAX } from './leituraD
 import { penteDaVagaLido } from './itens/leitura'
 import { venderItem } from './loja'
 import { ALCANCE_DE_TOQUE_CASAS } from '../regras/alcance'
+import { mapaComColhido, type ColhidoNoObjeto } from '../regras/colheita/registro'
 
 // A leitura do item mora em `lib/leituraDoItem.ts` (a loja lê por lá sem ciclo); daqui ela segue exportada como antes.
 export {
@@ -133,6 +134,8 @@ export interface ItemChange {
    * Zero tira o campo (ausente === bolsa vazia). Ausente = nenhuma bolsa muda.
    */
   bolsas?: BolsaUpdate[]
+  /** O QUE SE COLHE AQUI: o que saiu do objeto, na MESMA mudança que o põe na mochila (`regras/colheita/registro.ts`). */
+  colhido?: ColhidoNoObjeto
 }
 
 /** A bolsa nova de uma ficha (MOEDAS E TROCA). */
@@ -257,7 +260,8 @@ export function giveTargets(map: MapData, ownTokenIds: readonly string[], partyT
 export function applyItemChange(map: MapData, change: ItemChange): MapData {
   const venda = change.venda
   const vendido = venda === undefined ? map : venderItem(map, venda.pinId, venda.itemId)
-  return applyBackpacksAndPins(vendido, change)
+  const comColhido = change.colhido === undefined ? vendido : mapaComColhido(vendido, change.colhido)
+  return applyBackpacksAndPins(comColhido, change)
 }
 
 /** A ficha com a mochila nova; vazia tira o campo. */

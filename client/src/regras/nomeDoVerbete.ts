@@ -32,7 +32,7 @@ interface ItemComNome extends DadosDoItem {
 }
 
 /** O item sem o que é do verbete. Ficam a pilha, a luz (ele clareia o chão do mesmo jeito) e o que é do lugar onde está (vaga, "pega direto", aceso). */
-function escondido<T extends ItemComNome>(item: T, verbeteId: string): T {
+export function escondido<T extends ItemComNome>(item: T, verbeteId: string): T {
   const { nome, itemId, imagem, descricao, categoria, preco, empilhavel, municoes, efeito, efeitoResumo, requisitos, tipo, regra, notaDaVaga, doVerbete: _ligacao, ...resto } = item
   const guardado: NonNullable<ItemDoVerbete['guardado']> = { nome }
   // Só as chaves que o item tem: `undefined` escrito faria a mochila parecer outra.

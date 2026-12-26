@@ -35,6 +35,48 @@ export interface ItemNoConteudo {
   quantidade: number
 }
 
+/**
+ * O QUE SE COLHE AQUI (ideia 5 do dono, 25/12/2026): uma linha da lista do mestre. O item é a cópia do Acervo, como no
+ * conteúdo do baú; `desconhecido` = o jogador lê "Item desconhecido", no objeto e na mochila, até o mestre revelar.
+ */
+export interface ItemDaColheita extends ItemNoConteudo {
+  /** Estável e sem relação com o item: é o que o pedido do jogador cita. */
+  id: string
+  desconhecido?: true
+}
+
+/** O que alguém já colheu neste objeto, no período que vale. Guarda o que SAIU, e não o que resta: o mestre muda a lista e a conta segue certa. */
+export interface ColheitaFeita {
+  /** De quem é a conta: `COLHEITA_DO_GRUPO`, ou a chave da jogadora (`regras/colheita/registro.ts`). */
+  de: string
+  /** O nome de quem colheu por último, para o mestre ler. */
+  quem: string
+  /** O dia do mapa em que colheu. */
+  dia: number
+  levou: { id: string; quantidade: number }[]
+  /** "Um sorteado": a linha que saiu. Fica anotada mesmo quando não coube, para o sorteio não ser refeito. */
+  sorteado?: string
+}
+
+/**
+ * O QUE SE COLHE AQUI (ideia 5 do dono, 25/12/2026; `regras/colheita/`): o objeto só dá o que o mestre pôs na lista. Lista
+ * vazia = enfeite, como sempre, a água inclusive. SÓ DO MESTRE: o recorte da jogadora leva só `colheNaTela`, e a lista só
+ * chega a quem está encostada e pediu, sem o nome do que é desconhecido.
+ */
+export interface ColheitaDoObjeto {
+  itens: ItemDaColheita[]
+  /** Quantas vezes dá: uma só, de novo a cada dia do mapa, ou sem limite. */
+  vezes: 'uma' | 'dia' | 'sempre'
+  /** A conta é de cada jogador, ou uma só para o grupo. */
+  para: 'jogador' | 'grupo'
+  /** Sai a lista toda, ou um item dela, sorteado. */
+  sai: 'tudo' | 'sorteado'
+  /** O mestre desligou sem apagar a lista. Ausente = ligada. */
+  desligada?: true
+  /** Ausente = ninguém colheu ainda. */
+  feitas?: ColheitaFeita[]
+}
+
 /** Quem abriu (ou quebrou) o objeto, e quando. Ausente = fechado. */
 export interface AberturaDoObjeto {
   /** O nome de quem abriu, para a ficha e a página Jogos do mestre. */
@@ -276,6 +318,10 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    * chegam sem marca. A leitura do disco o descarta.
    */
   canhaoNaTela?: 'todos' | 'mestre' | 'trancado'
+  /** O QUE SE COLHE AQUI (25/12/2026): a lista e as regras do mestre (`regras/colheita/`). Ausente = só enfeite. */
+  colheita?: ColheitaDoObjeto
+  /** Campo de FIO: "aqui se colhe". O jogador não recebe a lista: pede encostado. No mapa do mestre fica sempre ausente (`propForPlayer`). */
+  colheNaTela?: true
   /** AVISO DE QUE DÁ PARA USAR (23/12/2026, `./avisoDeUso.ts`), só do objeto que se aciona. Ausente = segue a cena. Só do mestre. */
   avisoDeUso?: import('./avisoDeUso').AvisoDeUso
   /** Um jogador já usou e o aviso é dos que somem. Gravada pelo mestre; ausente = ainda não. */

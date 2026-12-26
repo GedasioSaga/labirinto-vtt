@@ -16,6 +16,7 @@ import { lerRitmoDaLuz } from '../ritmoDaLuz'
 import { lerFormaDaLuz } from '../luzViva'
 import { videoParaJogador } from '../videoDoObjeto'
 import { marcaDoCanhao } from '../../regras/canhao'
+import { colheitaLigada } from '../../regras/colheita/vista'
 import { alturaLida } from '../../regras/sombra/leitura'
 import { idOpaco } from './idOpaco'
 
@@ -302,6 +303,8 @@ export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap
   // CANHÃO (25/12): só se ela o pega. A especialidade e o alcance vão a quem pegou; o lado, o dano e o inimigo, a ninguém.
   const canhao = marcaDoCanhao(prop, trancados)
   if (canhao !== undefined) forPlayer.canhaoNaTela = canhao
+  // O QUE SE COLHE AQUI (25/12): só "aqui se colhe". A lista, as regras e o que já saiu ficam no mestre; quem encosta pede.
+  if (colheitaLigada(prop) !== null) forPlayer.colheNaTela = true
   // ESTÁTUAS NO MAPA (01/12): só "esta anda" (e se puxa), da estátua que ele já vê; nada das marcas nem da porta.
   const anda = andam.get(prop.id)
   if (anda !== undefined) forPlayer.empurravel = anda

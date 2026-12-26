@@ -1,5 +1,6 @@
 import type { AberturaDoObjeto, ArmadilhaDoObjeto, ConteudoDoObjeto, ItemNoConteudo, Prop, TipoDeArmadilha, TipoMobilia } from '../types/map'
 import { ehIdDeDocumento } from '../documentos/leitor'
+import { colheitaReposta } from '../regras/colheita/registro'
 import { destravada, fechaduraLida } from './fechaduras/fechadura'
 import type { Fechadura } from './fechaduras/tipos'
 import { ITEM_QUANTIDADE_MAX, readPinItem, type ItemParaDar } from './items'
@@ -220,7 +221,7 @@ function lerArmadilha(valor: unknown): ArmadilhaDoObjeto | null {
 }
 
 /** O item do Acervo como fica no conteúdo: a mesma porta do item no chão (`readPinItem`), sem o "Pega direto". */
-function lerItemNoConteudo(valor: unknown): ItemNoConteudo | null {
+export function lerItemNoConteudo(valor: unknown): ItemNoConteudo | null {
   if (!isRecord(valor)) return null
   const lido = readPinItem(valor.item)
   if (lido === undefined) return null
@@ -374,8 +375,10 @@ export function objetoReposto(prop: Prop): Prop {
 /**
  * A CÓPIA do cofre ou do baú leva o que há dentro e a senha, e nasce fechada e limpa: sem o "aberto por Bia", sem os
  * erros e sem a trava do original. A caixa e o barril quebrados copiam como estão: o destroço é a aparência dele.
+ * A horta copiada leva a lista do que se colhe e as regras, e ninguém colheu nela ainda.
  */
-export function objetoDeCopia<T extends Prop>(prop: T): T {
+export function objetoDeCopia<T extends Prop>(original: T): T {
+  const prop = original.colheita?.feitas === undefined ? original : { ...original, colheita: colheitaReposta(original.colheita) }
   if (!ehMobiliaQueAbre(prop.mobilia) || prop.conteudo === undefined) return prop
   const { aberto: _aberto, ...conteudo } = prop.conteudo
   return { ...prop, conteudo: conteudo.fechadura === undefined ? conteudo : { ...conteudo, fechadura: destravada(conteudo.fechadura) } }
