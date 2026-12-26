@@ -29,6 +29,14 @@ export function textoDeLonge(v: VolanteDela): { comeco: string; resto: string } 
   return v.pilotaDaqui === true ? { comeco: 'Chegue perto de onde se pilota', resto } : { comeco: 'Daqui de dentro não se pilota', resto: ': para dirigir, saia' }
 }
 
+/** Com a cena em pausa todo botão some: a tela diz por quê, como o Colher (`regras/colheita/textos.ts`). Onde não se pilota, só o motivo. */
+export function textoDaPausa(v: VolanteDela): { comeco: string; resto: string } {
+  const comeco = 'O jogo está em pausa'
+  if (v.leme === 'eu') return { comeco, resto: ': espere para pilotar' }
+  if (v.lugar === 'dentro' && v.timao !== true && v.pilotaDaqui !== true) return { comeco, resto: '' }
+  return { comeco, resto: `: espere para ${v.leme === 'vago' ? 'pegar' : 'pedir'} ${peca(v)}` }
+}
+
 export function textoDoPedido(pedido: PedidoDoVolante, v: VolanteDela): string {
   const quem = pedido.nome ?? 'Um colega'
   return pedido.tipo === 'pedir' ? `${quem} quer ${peca(v)}` : `${quem} quer passar ${peca(v)} para você`

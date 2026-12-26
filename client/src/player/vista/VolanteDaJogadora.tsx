@@ -3,7 +3,7 @@ import type { VolanteDela } from '../../net/protocoloDoVolante'
 import type { VolanteDaPagina } from '../conexao/volanteNaConexao'
 import type { PlayerConnection } from '../playerConnection'
 import { VEICULO_PENDENTE_MAX_MS } from '../PlayerVeiculo'
-import { quemDirigeNaTela, RECADO_DO_VOLANTE, textoDaEspera, textoDeLargar, textoDeLonge, textoDePassar, textoDePedir, textoDePegar, textoDoPedido } from './textosDoVolante'
+import { quemDirigeNaTela, RECADO_DO_VOLANTE, textoDaEspera, textoDaPausa, textoDeLargar, textoDeLonge, textoDePassar, textoDePedir, textoDePegar, textoDoPedido } from './textosDoVolante'
 import { useRecado } from './useRecado'
 import './volanteDaJogadora.css'
 
@@ -14,7 +14,7 @@ import './volanteDaJogadora.css'
  */
 interface Props {
   readonly volante: VolanteDaPagina
-  /** Cena pausada: ela lê quem dirige, e nenhum botão promete o que o mestre recusaria. */
+  /** Cena pausada: ela lê quem dirige e que o jogo está em pausa; nenhum botão promete o que o mestre recusaria. */
   readonly paused: boolean
   readonly connection: Pick<PlayerConnection, 'dirigir' | 'pedirVolante' | 'passarVolante' | 'responderVolante' | 'largarVolante'>
 }
@@ -74,7 +74,7 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
   // De dentro, só encostada no objeto de onde se pilota; por fora, a bordo já alcança.
   const alcanca = !paused && (dela.lugar === 'fora' || dela.alcanca === true)
   const espera = textoDaEspera(dela)
-  const longe = paused || dela.pedi !== undefined || dela.recebi !== undefined ? null : textoDeLonge(dela)
+  const semBotao = paused ? textoDaPausa(dela) : dela.pedi !== undefined || dela.recebi !== undefined ? null : textoDeLonge(dela)
 
   return (
     <>
@@ -92,10 +92,10 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
       <span className="pp-veiculo__rotulo" role="status" data-leme={dela.leme}>
         {quemDirigeNaTela(dela)}
       </span>
-      {longe !== null && (
+      {semBotao !== null && (
         <span className="lb-volante-dela__espera">
-          {longe.comeco}
-          <span className="pp-rotulo-resto">{longe.resto}</span>
+          {semBotao.comeco}
+          <span className="pp-rotulo-resto">{semBotao.resto}</span>
         </span>
       )}
       {alcanca && dela.leme === 'vago' && botao(textoDePegar(dela), connection.dirigir)}

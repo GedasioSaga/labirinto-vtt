@@ -23,7 +23,7 @@ afterEach(() => {
   caixa.remove()
 })
 
-function tela() {
+function tela(paused = false) {
   const jogando: PlayerState = { status: 'playing', rev: 1, sceneEpoch: 0 }
   const ctx = {
     state: jogando,
@@ -36,7 +36,7 @@ function tela() {
   const chega = (data: Record<string, unknown>): void => {
     despacharVolante(data)
     const volante = ctx.state.volante
-    if (volante !== undefined) act(() => raiz.render(<VolanteDaJogadora volante={volante} paused={false} connection={pedidosDoVolante} />))
+    if (volante !== undefined) act(() => raiz.render(<VolanteDaJogadora volante={volante} paused={paused} connection={pedidosDoVolante} />))
   }
   return {
     estado: (volante: VolanteDela) => chega({ type: 'volante.estado', volante }),
@@ -68,6 +68,21 @@ it('lá dentro e longe, ela lê para onde ir em vez de só "Ninguém no leme"; q
   expect(t.linhas()).toEqual(['Alguém no leme', 'Pedido feito, esperando resposta · 30 s'])
   t.estado({ lugar: 'fora', leme: 'eu', timao: true, oferecer: true, pedi: { faltaS: 30 } })
   expect(t.linhas()).toEqual(['Você no leme', 'Leme oferecido, esperando alguém aceitar · 30 s'])
+})
+
+it('com a cena em pausa, quem pilota lê que o jogo está em pausa, e quem só vai junto também; botão nenhum', () => {
+  const t = tela(true)
+  const pausada: [VolanteDela, string[]][] = [
+    [{ lugar: 'fora', leme: 'eu', timao: true, oferecer: true }, ['Você no leme', 'O jogo está em pausa: espere para pilotar']],
+    [{ lugar: 'fora', leme: 'alguem', nome: 'Tomé' }, ['Tomé dirige', 'O jogo está em pausa: espere para pedir o volante']],
+    [{ lugar: 'dentro', leme: 'vago', timao: true, pilotaDaqui: true }, ['Ninguém no leme', 'O jogo está em pausa: espere para pegar o leme']],
+    // Dali não se pilota nem sem a pausa: só o motivo, sem prometer nada.
+    [{ lugar: 'dentro', leme: 'vago' }, ['Ninguém dirige', 'O jogo está em pausa']],
+  ]
+  for (const [volante, lido] of pausada) {
+    t.estado(volante)
+    expect([t.linhas(), t.botoes()]).toEqual([lido, []])
+  }
 })
 
 it('o recado some quando o leme troca de mão, e fica enquanto só o pedido dela caiu', () => {
