@@ -50,6 +50,7 @@ import { apontar, balancaDoPuzzle, balancaNoProgresso, pesar, porNoPrato } from 
 import { barcoDoPuzzle } from './barco/barco'
 import { agirNoBarco } from './barco/jogadas'
 import type { AcaoNoPuzzle, CamadasDoPuzzle, CamadasNoProgresso, DeslizantesDoPuzzle, SombraDoPuzzle, BolinhaDoPuzzle, EspelhosDoPuzzle, FiosDoPuzzle, CaixaDeMusicaDoPuzzle, EstatuasDoPuzzle, XadrezDoPuzzle, OlharesDoPuzzle, BalancaDoPuzzle, LugarNaBalanca, CombinacaoDoPuzzle, ContextoDoMotor, CooperacaoDoPuzzle, EncaixeDoPuzzle, GiratoriasDoPuzzle, InterruptoresDoPuzzle, MisturaDoPuzzle, MotivoDaRecusa, ProgressoDoPuzzle, Puzzle, RecipienteNoProgresso, ResultadoDoMotor } from './tipos'
+import { idDaPeca, pecaSemNome } from './doMotor/idDaPeca'
 import { mesmaPessoa, postaEm } from './doMotor/leituras'
 import { andamento, type Andamento, contarMovimento, devolver, errar, fim, recusa, resolver, semUmaDaVaga, vagaPosta } from './doMotor/andamento'
 import { type EncaixeDePeca, por, porNaBandeja, tirar, tirarDaBandeja, trocar } from './doMotor/encaixes'
@@ -71,6 +72,8 @@ export function agirNoPuzzle(
   // Um app desta leva não sabe jogar a mecânica de uma leva futura: recusa tudo, sem mexer no que veio.
   if (mecanicaDesconhecida(puzzle)) return recusa(progresso, mochila, 'versao_nova')
   if (progresso.resolvido !== null) return recusa(progresso, mochila, 'resolvido')
+  // A mesma resposta para a certa e para a errada, e antes de qualquer castigo: ela não erra com o que não sabe o que é.
+  if ('vagaId' in acao && mochila.some((vaga) => vaga.id === acao.vagaId && pecaSemNome(vaga))) return recusa(progresso, mochila, 'desconhecida')
   const combinacao = combinacaoDoPuzzle(puzzle)
   const giratorias = giratoriasDoPuzzle(puzzle)
   const interruptores = interruptoresDoPuzzle(puzzle)
@@ -195,7 +198,7 @@ export function agirNoPuzzle(
 function empilhar(puzzle: Puzzle, camadas: CamadasDoPuzzle, progresso: ProgressoDoPuzzle, mochila: readonly CarriedItem[], vagaId: string, contexto: ContextoDoMotor): ResultadoDoMotor {
   const vaga = mochila.find((v) => v.id === vagaId)
   if (vaga === undefined) return recusa(progresso, mochila, 'sem_vaga')
-  const itemId = vaga.itemId
+  const itemId = idDaPeca(vaga)
   const dela = itemId === undefined ? [] : puzzle.encaixes.filter((e): e is EncaixeDePeca => e.jeito === 'peca' && e.itemId === itemId)
   if (dela.length === 0) return recusa(progresso, mochila, 'nao_e_lamina')
   const livre = dela.find((e) => postaEm(progresso, e.id) === null)
@@ -357,7 +360,7 @@ function deitar(puzzle: Puzzle, mistura: MisturaDoPuzzle, progresso: ProgressoDo
   const vaga = mochila.find((v) => v.id === acao.vagaId)
   if (vaga === undefined) return recusa(progresso, mochila, 'sem_vaga')
   // Como no encaixe: a vaga sem `itemId` (o item solto) não é ingrediente de receita nenhuma.
-  if (vaga.itemId === undefined) return recusa(progresso, mochila, 'nao_encaixa')
+  if (idDaPeca(vaga) === undefined) return recusa(progresso, mochila, 'nao_encaixa')
   const agora = misturaNoProgresso(progresso, mistura)[acao.recipiente]
   if (agora === undefined || !cabeIngrediente(agora)) return recusa(progresso, mochila, 'recipiente_cheio')
   const a = andamento(puzzle, progresso, mochila, contexto)
@@ -459,7 +462,7 @@ function porNaCasaVazia(puzzle: Puzzle, deslizantes: DeslizantesDoPuzzle, progre
   if (vaga === undefined) return recusa(progresso, mochila, 'sem_vaga')
   if (postaEm(progresso, encaixe.id) !== null) return recusa(progresso, mochila, 'ocupado')
   if (encaixe.itemId === null) return recusa(progresso, mochila, 'sem_peca_certa')
-  if (vaga.itemId !== encaixe.itemId) return recusa(progresso, mochila, 'nao_encaixa')
+  if (idDaPeca(vaga) !== encaixe.itemId) return recusa(progresso, mochila, 'nao_encaixa')
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.mochila = semUmaDaVaga(a.mochila, vaga.id)
   a.progresso.encaixes[encaixe.id] = { vaga: vagaPosta(vaga), por: { ...contexto.quem } }
@@ -541,7 +544,7 @@ function porAPecaQueFalta(
   if (vaga === undefined) return recusa(progresso, mochila, 'sem_vaga')
   if (postaEm(progresso, encaixe.id) !== null) return recusa(progresso, mochila, 'ocupado')
   if (encaixe.itemId === null) return recusa(progresso, mochila, 'sem_peca_certa')
-  if (vaga.itemId !== encaixe.itemId) return recusa(progresso, mochila, 'nao_encaixa')
+  if (idDaPeca(vaga) !== encaixe.itemId) return recusa(progresso, mochila, 'nao_encaixa')
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.mochila = semUmaDaVaga(a.mochila, vaga.id)
   a.progresso.encaixes[encaixe.id] = { vaga: vagaPosta(vaga), por: { ...contexto.quem } }

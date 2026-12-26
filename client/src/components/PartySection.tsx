@@ -6,6 +6,7 @@ import { ENVIAR, ENVIAR_PARA_CENA } from './TokenSceneCarryControls'
 import type { PlayerNoteDelivery, TradeProposeRefusal, TradeProposeResult } from '../tipos/rede'
 import { MOEDAS_MAX, moedasLabel, TRADE_FROM_MAX_LENGTH, TRADE_ITEMS_MAX, type TradeProposal } from '../lib/troca'
 import { itemParaDar } from '../lib/acervoDeItens'
+import { nomeComSinalParaOMestre, nomeParaOMestre } from '../regras/nomeDoVerbete'
 import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
 import { NOTE_FEEDBACK_MS, NoteForm } from './ScenesSection'
 
@@ -413,18 +414,18 @@ function BackpackList({ member, onItem }: BackpackListProps) {
         {member.mochila.map((item) => (
           <li key={`${item.tokenId}:${item.id}`} className="lb-party__coisa">
             <span className="lb-party__coisa-nome">
-              {item.nome}
+              {nomeComSinalParaOMestre(item)}
               {quantidadeDe(item) > 1 ? ` ×${quantidadeDe(item)}` : ''}
             </span>{' '}
             <span className="lb-party__coisa-acoes">
-              <button type="button" className="lb-btn lb-btn--compact" aria-label={`Tirar ${item.nome} de ${member.name}`} onClick={() => run({ kind: 'tirar', item })}>
+              <button type="button" className="lb-btn lb-btn--compact" aria-label={`Tirar ${nomeParaOMestre(item)} de ${member.name}`} onClick={() => run({ kind: 'tirar', item })}>
                 Tirar
               </button>
               {/* ITEM NO MAPA: todo item volta ao chão inteiro (imagem, dados, pilha) — `dropItemChange`. */}
               <button
                 type="button"
                 className="lb-btn lb-btn--compact"
-                aria-label={`Devolver ao chão ${item.nome} de ${member.name}`}
+                aria-label={`Devolver ao chão ${nomeParaOMestre(item)} de ${member.name}`}
                 onClick={() => run({ kind: 'devolver', item })}
               >
                 Devolver ao chão
@@ -465,7 +466,7 @@ export function PartyStatus({ member }: { member: PartyMember }) {
   const moedas = member.moedas ?? 0
   if (moedas > 0) partes.push({ texto: `Bolsa: ${moedasLabel(moedas)}`, vazia: false })
   else if (comFicha) partes.push({ texto: 'Bolsa vazia', vazia: true })
-  if (member.mochila.length > 0) partes.push({ texto: `Mochila: ${member.mochila.length} — ${member.mochila.map((item) => item.nome).join(', ')}`, vazia: false })
+  if (member.mochila.length > 0) partes.push({ texto: `Mochila: ${member.mochila.length} — ${member.mochila.map(nomeComSinalParaOMestre).join(', ')}`, vazia: false })
   else if (comFicha) partes.push({ texto: 'Mochila vazia', vazia: true })
   if (partes.length === 0) return null
   return (
@@ -775,7 +776,7 @@ function TradeForm({ member, onTrade, onClose }: TradeFormProps) {
           <legend className="lb-label">Pede da mochila de {member.name}</legend>
           {mochila.map((item) => (
             <label key={item.id} className="lb-player__note">
-              <input type="checkbox" value={item.id} checked={pedidos.includes(item.id)} onChange={() => togglePedido(item.id)} /> {item.nome}
+              <input type="checkbox" value={item.id} checked={pedidos.includes(item.id)} onChange={() => togglePedido(item.id)} /> {nomeComSinalParaOMestre(item)}
             </label>
           ))}
         </fieldset>

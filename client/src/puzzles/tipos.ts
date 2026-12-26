@@ -620,6 +620,8 @@ export type MotivoDaRecusa =
   | 'velho'
   | 'mudou'
   | 'nao_encaixa'
+  // A peça que ela leva sem saber o que é, e que só serve depois de o mestre revelar (26/12).
+  | 'desconhecida'
   | 'resolvido'
   | 'vazio'
   | 'sem_vaga'
@@ -679,6 +681,7 @@ export const TEXTO_DA_RECUSA: Readonly<Record<MotivoDaRecusa, string>> = {
   velho: 'O puzzle mudou enquanto você mexia.',
   mudou: 'O mestre mudou este puzzle.',
   nao_encaixa: 'Não encaixa aqui.',
+  desconhecida: 'Você ainda não sabe o que é isto. Peça ao mestre para revelar.',
   resolvido: 'Preso: o puzzle já foi resolvido.',
   vazio: 'Não há nada aqui para tirar.',
   sem_vaga: 'Essa peça não está mais na mochila.',

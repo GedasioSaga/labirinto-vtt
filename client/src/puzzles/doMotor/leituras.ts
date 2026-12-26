@@ -22,6 +22,7 @@ import { xadrezDoPuzzle } from '../xadrez/xadrez'
 import { olharesDoPuzzle } from '../olhares/olhares'
 import { balancaDoPuzzle } from '../balanca/balanca'
 import { barcoDoPuzzle, barcoNoProgresso, materiaisPostos, prontasDoBarco, quantasPedidas } from '../barco/barco'
+import { idDaPeca } from './idDaPeca'
 
 // ------------------------------------------------------------------ leituras do progresso
 
@@ -69,7 +70,7 @@ export function pesoDe(troca: Pick<TrocaDePeso, 'pesos'>, itemId: string | undef
 
 /** O que a bandeja pesa agora. Pedra sem peso marcado (o mestre o tirou depois) pesa zero. */
 export function somaDaBandeja(troca: Pick<TrocaDePeso, 'pesos'>, bandeja: readonly PecaPosta[]): number {
-  return bandeja.reduce((soma, pedra) => soma + (pesoDe(troca, pedra.vaga.itemId) ?? 0), 0)
+  return bandeja.reduce((soma, pedra) => soma + (pesoDe(troca, idDaPeca(pedra.vaga)) ?? 0), 0)
 }
 
 /**

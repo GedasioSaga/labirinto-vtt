@@ -33,6 +33,7 @@ import {
   type ProgressoDoPuzzle,
   type Puzzle,
 } from '../tipos'
+import { idDaPeca } from '../doMotor/idDaPeca'
 import { embaralhar, sorteioDaSemente } from '../olhares/olhares'
 
 export const NOME_DO_BARCO = 'Barco no estaleiro'
@@ -319,7 +320,7 @@ export function obraNoProgresso(estado: BarcoNoProgresso, id: ObraDoBarco): Obra
 }
 
 export function postoDe(obra: ObraNoProgresso, material: MaterialDaObra): number {
-  return obra.postos.reduce((soma, posto) => soma + (posto.vaga.itemId === material.itemId ? posto.quantos : 0), 0)
+  return obra.postos.reduce((soma, posto) => soma + (idDaPeca(posto.vaga) === material.itemId ? posto.quantos : 0), 0)
 }
 
 export const materiaisCompletos = (lista: ObraDaLista, obra: ObraNoProgresso): boolean => lista.materiais.every((material) => postoDe(obra, material) >= material.quantidade)

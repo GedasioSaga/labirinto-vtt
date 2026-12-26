@@ -33,6 +33,7 @@ import { xadrezDoPuzzle, xadrezNaVista } from './xadrez/xadrez'
 import { olharesDoPuzzle, olharesNaVista } from './olhares/olhares'
 import { balancaDoPuzzle, balancaNaVista } from './balanca/balanca'
 import { barcoDoPuzzle, barcoNaVista } from './barco/barco'
+import { idDaPeca } from './doMotor/idDaPeca'
 import { contagemDoPuzzle, pesoDe, postaEm } from './motor'
 import { CATEGORIA_DA_PECA_DE_PUZZLE } from './tipos'
 import type { EncaixeDoPuzzle, EncaixeNaVista, OlharDeQuemVe, PecaPosta, PostaNaVista, ProgressoDoPuzzle, Puzzle, VagaNaVista, VisualDoPuzzle, VistaDoPuzzle } from './tipos'
@@ -179,7 +180,7 @@ function trocaNaVista(puzzle: Puzzle, progresso: ProgressoDoPuzzle): VistaDoPuzz
     x: troca.x,
     y: troca.y,
     pesoPedido: troca.peso,
-    naBandeja: progresso.bandeja.map((pedra) => ({ nome: pedra.vaga.nome, peso: pesoDe(troca, pedra.vaga.itemId) ?? 0 })),
+    naBandeja: progresso.bandeja.map((pedra) => ({ nome: pedra.vaga.nome, peso: pesoDe(troca, idDaPeca(pedra.vaga)) ?? 0 })),
     feita: progresso.trocaFeita,
   }
 }

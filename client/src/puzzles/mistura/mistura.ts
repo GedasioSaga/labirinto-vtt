@@ -18,6 +18,7 @@
  *
  * Puro: sem React, sem rede.
  */
+import { idDaPeca } from '../doMotor/idDaPeca'
 import {
   AO_ERRAR_NA_MISTURA,
   CAPACIDADE_MAX,
@@ -278,7 +279,7 @@ export function receitaCompleta(postos: readonly string[], mistura: Pick<Mistura
 }
 
 export function idsPostos(recipiente: Pick<RecipienteNoProgresso, 'itens'>): string[] {
-  return recipiente.itens.map((posta) => posta.vaga.itemId ?? '')
+  return recipiente.itens.map((posta) => idDaPeca(posta.vaga) ?? '')
 }
 
 /** O recipiente posto no receptáculo cumpre o alvo? Vazio nunca. */

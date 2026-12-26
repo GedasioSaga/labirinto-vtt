@@ -2,6 +2,7 @@
 import { quantidadeDe } from '../../lib/items'
 import type { CarriedItem } from '../../types/map'
 import { andamento, devolver, errar, fim, recusa, resolver, semUmaDaVaga, vagaPosta, type Andamento } from '../doMotor/andamento'
+import { idDaPeca } from '../doMotor/idDaPeca'
 import { mesmaPessoa } from '../doMotor/leituras'
 import type { AcaoNoBarco, BarcoDoPuzzle, BarcoNoProgresso, ContextoDoMotor, FeitoNoBarco, ObraDoBarco, ObraNoProgresso, ProgressoDoPuzzle, Puzzle, QuemMexe, ResultadoDoMotor } from '../tipos'
 import { barcoNoProgresso, barcoPronto, conhecida, GESTO_DA_OBRA, materiaisCompletos, obraNoProgresso, obrasDoBarco, porOlhar, postoDe, type ObraDaLista } from './barco'
@@ -28,7 +29,7 @@ function porMaterial(puzzle: Puzzle, barco: BarcoDoPuzzle, progresso: ProgressoD
   if (antes.pronta !== null) return recusa(progresso, mochila, 'obra_pronta')
   const vaga = mochila.find((item) => item.id === vagaId)
   if (vaga === undefined) return recusa(progresso, mochila, 'sem_vaga')
-  const material = lista.materiais.find(({ itemId }) => itemId === vaga.itemId)
+  const material = lista.materiais.find(({ itemId }) => itemId === idDaPeca(vaga))
   if (material === undefined) {
     if (barco.mostraMateriais) return recusa(progresso, mochila, 'nao_serve')
     const a = andamento(puzzle, progresso, mochila, contexto)
@@ -46,7 +47,7 @@ function porMaterial(puzzle: Puzzle, barco: BarcoDoPuzzle, progresso: ProgressoD
 function comADaVaga(a: Andamento, obra: ObraNoProgresso, vaga: CarriedItem, quantos: number): ObraNoProgresso {
   const por = a.contexto.quem
   for (let i = 0; i < quantos; i += 1) a.mochila = semUmaDaVaga(a.mochila, vaga.id)
-  const jaPos = obra.postos.find((posto) => posto.vaga.itemId === vaga.itemId && mesmaPessoa(posto.por, por))
+  const jaPos = obra.postos.find((posto) => idDaPeca(posto.vaga) === idDaPeca(vaga) && mesmaPessoa(posto.por, por))
   return { ...obra, postos: jaPos === undefined ? [...obra.postos, { vaga: vagaPosta(vaga), por, quantos }] : obra.postos.map((posto) => (posto === jaPos ? { ...posto, quantos: posto.quantos + quantos } : posto)) }
 }
 
@@ -66,7 +67,7 @@ function porTudo(puzzle: Puzzle, barco: BarcoDoPuzzle, progresso: ProgressoDoPuz
   for (const material of lista.materiais) {
     if (!barco.mostraMateriais && postoDe(antes, material) === 0) continue
     // Uma cópia da lista: cada vaga some da mochila conforme se gasta.
-    for (const vaga of a.mochila.filter(({ itemId }) => itemId === material.itemId)) {
+    for (const vaga of a.mochila.filter((dela) => idDaPeca(dela) === material.itemId)) {
       const quantos = Math.min(material.quantidade - postoDe(obra, material), quantidadeDe(vaga))
       if (quantos > 0) obra = comADaVaga(a, obra, vaga, quantos)
     }

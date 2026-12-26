@@ -3,6 +3,7 @@ import { ehMobiliaComConteudo, type MobiliaComConteudo } from '../../lib/conteud
 import { desafiosDo } from '../../lib/desafios'
 import { itemOfPin } from '../../lib/items'
 import { contaDe, feitaQueVale, restoDaColheita } from '../../regras/colheita/registro'
+import { nomeParaOMestre } from '../../regras/nomeDoVerbete'
 import type { CarriedItem, MapData, PinItem } from '../../types/map'
 import type { ColheitaDoObjeto, ItemDaColheita } from '../../types/mapa/objetos'
 import { pecasPostas } from '../motor'
@@ -28,6 +29,7 @@ export interface FichaComMochila {
 
 /** O nome e a imagem com que a peça está ali: é o que resta da que foi feita só para o mapa, sem item no acervo. */
 export type CopiaDaPeca = Pick<PinItem, 'nome' | 'imagem'>
+type ItemDali = CopiaDaPeca & Pick<PinItem, 'itemId' | 'doVerbete'>
 
 interface NoMapa {
   mapa: string
@@ -49,7 +51,10 @@ export type LugarDaPeca =
 
 export type LugaresDasPecas = ReadonlyMap<string, readonly LugarDaPeca[]>
 
-const copiaDe = ({ nome, imagem }: CopiaDaPeca): CopiaDaPeca => ({ nome, imagem })
+/** O item que os jogadores ainda não conhecem também está em uso: sem isto o "Limpar" apagaria do Acervo a peça que alguém leva. */
+const idDeVerdade = (item: ItemDali): string | undefined => item.itemId ?? item.doVerbete?.guardado?.itemId
+
+const copiaDe = (item: ItemDali): CopiaDaPeca => ({ nome: nomeParaOMestre(item), imagem: item.imagem ?? item.doVerbete?.guardado?.imagem })
 
 const DE_DENTRO: Readonly<Record<MobiliaComConteudo, string>> = { bau: 'do baú', cofre: 'do cofre', caixa: 'da caixa', barril: 'do barril' }
 
@@ -71,19 +76,20 @@ export function lugaresDasPecas(mapas: readonly MapaDosPuzzles[], fichas: readon
   const vagasVistas = new Set<string>()
   const anotarMochila = (quem: string, mochila: readonly CarriedItem[] | undefined) => {
     for (const vaga of mochila ?? []) {
-      if (vaga.itemId === undefined || vagasVistas.has(`${vaga.id}|${vaga.itemId}`)) continue
-      vagasVistas.add(`${vaga.id}|${vaga.itemId}`)
-      anotar(vaga.itemId, { tipo: 'mochila', quem, naMesa: true, quantas: vaga.quantidade ?? 1, copia: copiaDe(vaga) })
+      const itemId = idDeVerdade(vaga)
+      if (itemId === undefined || vagasVistas.has(`${vaga.id}|${itemId}`)) continue
+      vagasVistas.add(`${vaga.id}|${itemId}`)
+      anotar(itemId, { tipo: 'mochila', quem, naMesa: true, quantas: vaga.quantidade ?? 1, copia: copiaDe(vaga) })
     }
   }
   for (const ficha of fichas) anotarMochila(ficha.nome, ficha.mochila)
   for (const { nome: mapa, aqui, naMesa, map } of mapas) {
-    const noMapa = (quantas = 1, copia?: CopiaDaPeca): NoMapa => ({ mapa, aqui, naMesa, quantas, ...(copia === undefined ? {} : { copia: copiaDe(copia) }) })
+    const noMapa = (quantas = 1, copia?: ItemDali): NoMapa => ({ mapa, aqui, naMesa, quantas, ...(copia === undefined ? {} : { copia: copiaDe(copia) }) })
     for (const prop of map.props) {
       const item = itemDoObjeto(prop)
-      if (item !== null) anotar(item.itemId, { tipo: 'chao', ...noMapa(item.quantidade, item), oculta: prop.secret === true })
+      if (item !== null) anotar(idDeVerdade(item), { tipo: 'chao', ...noMapa(item.quantidade, item), oculta: prop.secret === true })
       // Aberto, o que havia dentro já saiu com quem abriu: a lista fica no objeto só para o "Fechar e repor".
-      for (const dentro of prop.conteudo?.aberto === undefined ? (prop.conteudo?.itens ?? []) : []) anotar(dentro.item.itemId, { tipo: 'dentro', ...noMapa(dentro.quantidade, dentro.item), objeto: ehMobiliaComConteudo(prop.mobilia) ? prop.mobilia : null })
+      for (const dentro of prop.conteudo?.aberto === undefined ? (prop.conteudo?.itens ?? []) : []) anotar(idDeVerdade(dentro.item), { tipo: 'dentro', ...noMapa(dentro.quantidade, dentro.item), objeto: ehMobiliaComConteudo(prop.mobilia) ? prop.mobilia : null })
       for (const linha of prop.colheita === undefined ? [] : porColher(prop.colheita)) {
         const sorteio = prop.colheita?.sai === 'sorteado' && prop.colheita.itens.length > 1
         anotar(linha.item.itemId, { tipo: 'colheita', ...noMapa(sorteio ? 0 : linha.quantidade, linha.item), sorteio })
@@ -91,7 +97,7 @@ export function lugaresDasPecas(mapas: readonly MapaDosPuzzles[], fichas: readon
     }
     for (const pin of map.pins) {
       const item = itemOfPin(pin)
-      if (item !== null) anotar(item.itemId, { tipo: 'chao', ...noMapa(item.quantidade, item), oculta: pin.secret === true })
+      if (item !== null) anotar(idDeVerdade(item), { tipo: 'chao', ...noMapa(item.quantidade, item), oculta: pin.secret === true })
       for (const venda of 'loja' in pin ? (pin.loja ?? []) : []) anotar(venda.acervo?.itemId, { tipo: 'loja', ...noMapa(venda.estoque) })
     }
     // Só quem está na mesa tem mochila que interessa: o boneco de um mapa fechado não está jogando.
@@ -99,7 +105,7 @@ export function lugaresDasPecas(mapas: readonly MapaDosPuzzles[], fichas: readon
     for (const desafio of desafiosDo(map)) {
       if (desafio.minigame.jogo !== 'puzzle') continue
       const puzzle = desafio.minigame.puzzle
-      for (const { vaga, por } of desafio.progressoDoPuzzle === undefined ? [] : pecasPostas(desafio.progressoDoPuzzle)) anotar(vaga.itemId, { tipo: 'posta', ...noMapa(), quem: por.nome })
+      for (const { vaga, por } of desafio.progressoDoPuzzle === undefined ? [] : pecasPostas(desafio.progressoDoPuzzle)) anotar(idDeVerdade(vaga), { tipo: 'posta', ...noMapa(), quem: por.nome })
       for (const premio of puzzle.desfecho.itens) anotar(premio.item.itemId, { tipo: 'premio', ...noMapa(premio.quantidade), puzzle: desafio.nome })
       if (puzzle.troca !== null) anotar(puzzle.troca.guarda, { tipo: 'premio', ...noMapa(), puzzle: desafio.nome })
     }

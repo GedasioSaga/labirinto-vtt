@@ -15,10 +15,11 @@ import { moedasDe, moedasQueEntram } from '../lib/troca'
 import { recursoDeVida, vidaDoPersonagem } from '../lib/vidaDaFicha'
 import { barcoDoPuzzle, barcoNoProgresso, listaDeMateriais } from '../puzzles/barco/barco'
 import { materialQueSobrou, type SobraDoBarco } from '../puzzles/barco/jogadas'
+import { misturaDoPuzzle } from '../puzzles/mistura/mistura'
 import { agirNoPuzzle, progressoInicial } from '../puzzles/motor'
 import { TEXTO_DO_CASTIGO_PADRAO, TEXTO_DO_DESFECHO_PADRAO } from '../puzzles/padroes'
 import { vistaDoPuzzle } from '../puzzles/recorte'
-import { MELHORIAS_DO_BARCO, type MaterialDaObra, type MelhoriaDoBarco, type OlharDeQuemVe } from '../puzzles/tipos'
+import { MELHORIAS_DO_BARCO, type MaterialDaObra, type MelhoriaDoBarco, type OlharDeQuemVe, type Puzzle } from '../puzzles/tipos'
 import type { ItemParaElas } from '../regras/itemDoAcervoParaElas'
 import { comPassagensReveladas } from '../regras/passagemQueAbre'
 import { galeriaDaEstatua, galeriasNoMapa } from '../puzzles/estatuas/estatuasQueAndam'
@@ -144,9 +145,13 @@ export function vistaParaABoneco(desafio: DesafioDePuzzle, token: Token, persona
   return vistaDoPuzzle({ desafioId: selo, puzzle: desafio.minigame.puzzle, progresso: progressoDoDesafio(desafio), mochila, documentoDaDica, agora: naTela?.agora, ponto: seloDoPonto(selo).ponto, olhar: naTela?.olhar })
 }
 
-/** O barco como as jogadoras podem lê-lo: o material que nasceu de um verbete oculto vai sem o nome e sem a imagem de verdade. */
+/** O que o puzzle pede como as jogadoras podem lê-lo: o material do barco e o ingrediente da receita que nasceram de um verbete oculto vão sem o nome e sem a imagem de verdade. */
 export function comMateriaisParaElas(desafio: DesafioDePuzzle, itemParaElas: ItemParaElas): DesafioDePuzzle {
-  const barco = barcoDoPuzzle(desafio.minigame.puzzle)
+  const { puzzle } = desafio.minigame
+  const comFuturo = (futuro: NonNullable<Puzzle['futuro']>): DesafioDePuzzle => ({ ...desafio, minigame: { ...desafio.minigame, puzzle: { ...puzzle, futuro } } })
+  const mistura = misturaDoPuzzle(puzzle)
+  if (mistura !== null) return comFuturo({ ...mistura, ingredientes: mistura.ingredientes.map(({ itemId, nome }) => ({ itemId, nome: itemParaElas({ itemId, nome }).nome })) })
+  const barco = barcoDoPuzzle(puzzle)
   if (barco === null) return desafio
   const dela = ({ imagem: daCopia, ...material }: MaterialDaObra): MaterialDaObra => {
     const { nome, imagem } = itemParaElas({ nome: material.nome, itemId: material.itemId, ...(daCopia === undefined ? {} : { imagem: daCopia }) })
@@ -154,7 +159,7 @@ export function comMateriaisParaElas(desafio: DesafioDePuzzle, itemParaElas: Ite
   }
   const avarias = barco.avarias.map((obra) => ({ ...obra, materiais: obra.materiais.map(dela) }))
   const melhorias = barco.melhorias.map((obra) => ({ ...obra, materiais: obra.materiais.map(dela) }))
-  return { ...desafio, minigame: { ...desafio.minigame, puzzle: { ...desafio.minigame.puzzle, futuro: { ...barco, avarias, melhorias } } } }
+  return comFuturo({ ...barco, avarias, melhorias })
 }
 
 /** Quem mexe, como o progresso guarda: a ficha, o boneco e o nome que os colegas veem nele. */

@@ -9,6 +9,7 @@ import { mochilaComItemDoAcervo, quantidadeDe } from '../../lib/items'
 import type { CarriedItem } from '../../types/map'
 import { puzzleAbrePorta } from '../padroes'
 import type { ContextoDoMotor, EfeitoDoPuzzle, EncaixeDoPuzzle, MotivoDaRecusa, PecaPosta, ProgressoDoPuzzle, Puzzle, ResultadoDoMotor } from '../tipos'
+import { idDaPeca } from './idDaPeca'
 import { encaixeCheio, mesmaPessoa, postaEm } from './leituras'
 
 /** Tentativas de achar um id de vaga livre antes de desistir (o gerador do app é aleatório; colidir duas vezes já é defeito). */
@@ -66,7 +67,7 @@ export function resolver(a: Andamento): void {
 function naOrdem(encaixe: EncaixeDoPuzzle, progresso: ProgressoDoPuzzle): boolean {
   if (encaixe.jeito === 'metades') return true
   const posta = postaEm(progresso, encaixe.id)
-  return posta !== null && 'vaga' in posta && encaixe.itemId !== null && posta.vaga.itemId === encaixe.itemId
+  return posta !== null && 'vaga' in posta && encaixe.itemId !== null && idDaPeca(posta.vaga) === encaixe.itemId
 }
 
 /** Onde o "castigo a cada N" conta os movimentos (`ProgressoDoPuzzle.controles`, que o leitor já guarda). */

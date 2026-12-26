@@ -28,10 +28,13 @@ import { parsePlayerMessage } from '../../net/protocol'
 import fonteDoLeitorDoJogador from '../../net/protocolo/leitorDoJogador.ts?raw'
 import { desafioDePuzzleDoMapa, mapaComPuzzle, progressoDoDesafio, type AppliedPuzzle } from '../../net/puzzleNoHost'
 import { barcoPadrao } from '../../puzzles/barco/barco'
+import { misturaPadrao } from '../../puzzles/mistura/mistura'
 import type { Puzzle } from '../../puzzles/tipos'
 import { pegosPelasBalas } from '../../regras/canhao'
 import { girar } from '../../regras/cassino/rolos'
-import type { ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token } from '../../types/map'
+import { ESCONDIDO_PELO_MESTRE } from '../../regras/itemEscondido'
+import { escondido } from '../../regras/nomeDoVerbete'
+import type { CarriedItem, ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token } from '../../types/map'
 import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
 import fonteDoProtocolo from '../janela/protocolo.ts?raw'
 
@@ -230,10 +233,17 @@ function puzzleAoLado(id: string, mudanca: Partial<Puzzle>): Desafio {
 const PUZZLES = [
   puzzleAoLado('troca', { troca: { guarda: PREMIO_DO_ACERVO.id, peso: 1, pesos: { pedra: 1 }, x: 50, y: 50 } }),
   puzzleAoLado('botoes', { futuro: { tipo: 'combinacao', forma: 'botoes', rotulos: ['I', 'II'], resposta: [0] } }),
+  puzzleAoLado('encaixe', { regra: 'lugarCerto', encaixes: [{ id: 'fenda', x: 50, y: 50, t: 12, forma: 'quadrado', jeito: 'peca', itemId: PREMIO_DO_ACERVO.id }] }),
+  puzzleAoLado('receita', { futuro: { ...misturaPadrao(), modo: 'receita', ingredientes: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome }] } }),
   puzzleAoLado('estaleiro', { futuro: { ...barcoPadrao(), avarias: [{ id: 'casco', materiais: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome, quantidade: 1 }], escondida: false }] } }),
 ]
 const BANCA: Pin = { id: 'banca', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '1', acervo: { itemId: PREMIO_DO_ACERVO.id, descricao: PREMIO_DO_ACERVO.descricao } }] }
 const LOJISTA: Token = { id: 'lojista', characterId: null, name: 'Lojista', x: 225, y: 275, size: 1, image: null }
+/** O que ela já leva sem saber o que é: a peça do verbete oculto, e a que o mestre escondeu à mão. */
+const SEM_SABER: readonly CarriedItem[] = [
+  { id: 'do-verbete', ...escondido(DO_ACERVO, 'vb-item') },
+  { id: 'do-mestre', ...escondido({ nome: 'ISCA-TABUA', itemId: 'tabua' }, ESCONDIDO_PELO_MESTRE) },
+]
 const COM_O_ITEM_DO_ACERVO = ['bau', 'horta', 'sorteio', ...PUZZLES.map((um) => um.id), BANCA.id, LOJISTA.id]
 const comOItemDoAcervo = (map: MapData): MapData => ({
   ...map,
@@ -249,13 +259,14 @@ const comOItemDoAcervo = (map: MapData): MapData => ({
   desafios: [...(map.desafios ?? []), ...PUZZLES],
 })
 
-function abrirSala() {
+function abrirSala(naMao: readonly CarriedItem[] = []) {
   let n = 0
   let paradas = 0
   let agora = 0
   const ids: string[] = []
   const acertou: string[] = []
   let map = comOItemDoAcervo(comOCassino(comOCanhao(mapaPosto)))
+  map = { ...map, tokens: map.tokens.map((um) => (um.id === 'ana' ? { ...um, mochila: [...naMao, ...(um.mochila ?? [])] } : um)) }
   const saidas: string[] = []
   const mundo = () => ({ open: { sceneId: 's', name: 'ISCA-CENA', map }, background: [OUTRA_CENA] })
   const s = createHostSession({
@@ -614,6 +625,23 @@ it('o item do Acervo que nasceu de um verbete oculto sai de cada lugar como "Ite
     return { caminho, doMestre: doMestre?.includes('ISCA-ITEM'), naMochila: vaga?.nome, guardado: vaga?.doVerbete?.guardado?.nome, vazou: onde(/ISCA/, sala.acabar()) }
   })
   expect(lido).toEqual(Object.keys(CAMINHOS_DO_ACERVO).map((caminho) => ({ caminho, doMestre: true, naMochila: 'Item desconhecido', guardado: 'ISCA-ITEM', vazou: null })))
+})
+
+it('a peça certa serve mesmo oculta, no encaixe e no barco; a que o mestre escondeu à mão pede para revelar, e não diz se servia', () => {
+  const jogadas: readonly { id: string; acao: Record<string, unknown> }[] = [
+    { id: 'encaixe', acao: { tipo: 'por', encaixeId: 'fenda' } },
+    { id: 'estaleiro', acao: { tipo: 'material', obra: 'casco' } },
+  ]
+  const lido = jogadas.map(({ id, acao }) => {
+    const sala = abrirSala(SEM_SABER)
+    daAna(sala, { type: 'puzzle.entrar', desafioId: id })
+    const comAPeca = (vagaId: string) => daAna(sala, { type: 'puzzle.acao', ...NO_PUZZLE(sala, id, { ...acao, vagaId }) })
+    const recusada = comAPeca('do-mestre').outbound[0]?.msg
+    const serviu = comAPeca('do-verbete').applyPuzzle !== undefined
+    const sobrou = sala.mundo().open.map.tokens.find((um) => um.id === 'ana')?.mochila?.some((vaga) => vaga.id === 'do-verbete')
+    return { id, recusa: recusada?.type === 'puzzle.recusado' ? recusada.motivo : null, serviu, sobrou, vazou: onde(/ISCA/, sala.acabar()) }
+  })
+  expect(lido).toEqual(jogadas.map(({ id }) => ({ id, recusa: 'desconhecida', serviu: true, sobrou: false, vazou: null })))
 })
 
 it('a imagem exportada para os jogadores e os nomes sugeridos para falar também não têm a isca', () => {

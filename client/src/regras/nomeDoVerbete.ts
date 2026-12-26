@@ -67,6 +67,11 @@ export function nomeParaOMestre(item: Pick<ItemComNome, 'nome' | 'doVerbete'>): 
   return item.doVerbete?.guardado?.nome ?? item.nome
 }
 
+/** O mesmo, numa linha em que o mestre precisa saber que quem leva o item ainda não sabe o que ele é. Só para a tela dele. */
+export function nomeComSinalParaOMestre(item: Pick<ItemComNome, 'nome' | 'doVerbete'>): string {
+  return item.doVerbete?.guardado === undefined ? item.nome : `${nomeParaOMestre(item)} (desconhecido para os jogadores)`
+}
+
 /** O mestre escreveu o nome à mão: é dele, vai aos jogadores, e o item não segue mais o verbete. */
 export function itemComNomeDoMestre(item: PinItem, nome: string): PinItem {
   const { doVerbete, ...solto } = item

@@ -6,6 +6,7 @@
 import type { CarriedItem } from '../../types/map'
 import { type AcaoNoPuzzle, BANDEJA_MAX, type ContextoDoMotor, type EncaixeDoPuzzle, type MetadesPostas, type MotivoDaRecusa, type PecaPosta, type ProgressoDoPuzzle, type Puzzle, type ResultadoDoMotor } from '../tipos'
 import { andamento, conferir, devolver, errar, fim, idLivre, receber, recusa, semUmaDaVaga, vagaPosta } from './andamento'
+import { idDaPeca } from './idDaPeca'
 import { mesmaPessoa, pesoDe, postaEm, somaDaBandeja } from './leituras'
 
 export type EncaixeDePeca = Extract<EncaixeDoPuzzle, { jeito: 'peca' }>
@@ -25,9 +26,10 @@ export function por(
   const vaga = mochila.find((v) => v.id === acao.vagaId)
   if (vaga === undefined) return recusa(progresso, mochila, 'sem_vaga')
   // O encaixe compara pelo item do acervo: a vaga sem `itemId` (o "!" antigo, o item solto) nunca é peça.
-  if (vaga.itemId === undefined) return recusa(progresso, mochila, 'nao_encaixa')
-  if (encaixe.jeito === 'metades') return porMetade(puzzle, progresso, mochila, encaixe, vaga, vaga.itemId, acao.metade, contexto)
-  return porPeca(puzzle, progresso, mochila, encaixe, vaga, vaga.itemId, contexto)
+  const itemId = idDaPeca(vaga)
+  if (itemId === undefined) return recusa(progresso, mochila, 'nao_encaixa')
+  if (encaixe.jeito === 'metades') return porMetade(puzzle, progresso, mochila, encaixe, vaga, itemId, acao.metade, contexto)
+  return porPeca(puzzle, progresso, mochila, encaixe, vaga, itemId, contexto)
 }
 
 /** `null` = a peça `itemId` entra no encaixe; senão, por que não. */
@@ -43,7 +45,7 @@ function motivoParaPeca(puzzle: Puzzle, progresso: ProgressoDoPuzzle, encaixe: E
   const jaPostas = deEncaixe.filter((e) => {
     if (e.id === encaixe.id) return false
     const posta = postaEm(progresso, e.id)
-    return posta !== null && 'vaga' in posta && posta.vaga.itemId === itemId
+    return posta !== null && 'vaga' in posta && idDaPeca(posta.vaga) === itemId
   }).length
   return jaPostas < pedidas ? null : 'nao_encaixa'
 }
@@ -128,7 +130,7 @@ export function porNaBandeja(puzzle: Puzzle, progresso: ProgressoDoPuzzle, mochi
   if (progresso.trocaFeita) return recusa(progresso, mochila, 'troca_feita')
   const vaga = mochila.find((v) => v.id === vagaId)
   if (vaga === undefined) return recusa(progresso, mochila, 'sem_vaga')
-  if (pesoDe(troca, vaga.itemId) === null) return recusa(progresso, mochila, 'sem_peso')
+  if (pesoDe(troca, idDaPeca(vaga)) === null) return recusa(progresso, mochila, 'sem_peso')
   if (progresso.bandeja.length >= BANDEJA_MAX) return recusa(progresso, mochila, 'bandeja_cheia')
   const a = andamento(puzzle, progresso, mochila, contexto)
   a.mochila = semUmaDaVaga(a.mochila, vaga.id)

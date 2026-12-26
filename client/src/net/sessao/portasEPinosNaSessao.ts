@@ -22,6 +22,7 @@ import { bolsaPaga } from '../../lib/vendaDaLoja'
 import { moedasDe } from '../../lib/troca'
 import { aguaLigadaDe, nivelAoPuxar, linkedDoorOf } from '../../lib/lever'
 import { objetoMudaOMundo } from '../../regras/mundoQueMuda'
+import { nomeComSinalParaOMestre } from '../../regras/nomeDoVerbete'
 import { fichaAlcancaObjeto } from '../objetoNoHost'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { type ToqueDaAutomacao, type ToqueNaLista, type ToqueParaALista } from './automacaoNaSessao'
@@ -518,7 +519,8 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
 
     const requestId = randomId()
     pendingItems.set(playerId, { requestId, playerId, pinId: found.alvo.id, tokenId: found.token.id, mapId: sceneKey(scene) })
-    const request: ItemRequest = { requestId, playerId, playerName: record.name, itemName: found.alvo.item.nome }
+    // O pedido é só do mestre: ele lê o que é de verdade, e que quem pede ainda não sabe.
+    const request: ItemRequest = { requestId, playerId, playerName: record.name, itemName: nomeComSinalParaOMestre(found.alvo.item) }
     // A pilha: o mestre lê "quer pegar Flecha (20)" antes de deixar.
     const quantidade = quantidadeDe(found.alvo.item)
     if (quantidade > 1) request.quantidade = quantidade

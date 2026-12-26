@@ -15,10 +15,10 @@ import { createHostSession } from './hostSession'
 const ESPADA: PinItem = { nome: 'ISCA-ITEM', itemId: 'item_isca', descricao: 'ISCA-RESUMO', categoria: 'ISCA-TIPO', livre: true, doVerbete: { verbeteId: 'vb' } }
 const token = (id: string, resto: Partial<Token> = {}): Token => ({ id, characterId: null, name: id, x: 200, y: 200, size: 1, image: null, ...resto })
 
-function mesa(leitorDaAna: LeitorDoPreludio) {
+function mesa(leitorDaAna: LeitorDoPreludio, espada: PinItem = ESPADA) {
   let n = 0
   const preludio: PreludioDaMesa = { campanhaId: 'c', leitorDe: (conta) => (conta === null ? () => ({ nome: false, texto: false, imagem: false }) : leitorDaAna), quemLe: () => 'ninguem', reveladosPara: () => [] }
-  const oculta = itemEmDia(ESPADA, () => 'esconde')
+  const oculta = itemEmDia(espada, () => 'esconde')
   let map: MapData = {
     ...createEmptyMap('m', 'M', 20, 20, 50),
     tokens: [token('ana'), token('vilao', { x: 300, name: 'ISCA-PESSOA', npc: true, publicName: null, nomeDoVerbete: 'vb' })],
@@ -31,6 +31,7 @@ function mesa(leitorDaAna: LeitorDoPreludio) {
   if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
   s.assignToken(welcome.playerId, 'ana')
   return {
+    pedir: () => s.handleMessage('c-ana', { type: 'pin.take', pinId: 'espada' }, mundo()),
     fio: () => JSON.stringify(s.broadcast(mundo()).outbound.map((o) => o.msg)),
     pegar() {
       const { outbound, applyItems } = s.handleMessage('c-ana', { type: 'pin.take', pinId: 'espada' }, mundo())
@@ -68,4 +69,11 @@ it('revelado só à Ana: ela lê o nome no mapa e na mochila, e o "Item desconhe
   pegar()
   expect(fio()).toContain('ISCA-ITEM')
   expect(map().tokens[0]?.mochila?.[0]?.nome).toBe('Item desconhecido')
+})
+
+it('no pedido de pegar do chão, o mestre lê o nome de verdade e que eles ainda não sabem; a ela não vai nada', () => {
+  const { livre: _direto, ...comPedido } = ESPADA
+  const { itemRequest, outbound } = mesa(() => ({ nome: false, texto: false, imagem: false }), comPedido).pedir()
+  expect(itemRequest?.itemName).toBe('ISCA-ITEM (desconhecido para os jogadores)')
+  expect(JSON.stringify(outbound)).not.toContain('ISCA')
 })

@@ -93,6 +93,14 @@ describe('Grupo: ações de mochila do mestre', () => {
     })
   }
 
+  it('o item que a jogadora ainda não conhece aparece ao mestre com o nome de verdade e o sinal', () => {
+    const oculto = { nome: 'Item desconhecido', doVerbete: { verbeteId: 'vb', guardado: { nome: 'Coroa de vidro' } }, id: 'coroa', tokenId: 'diego', sceneId: 'cena-mansao' }
+    render(() => true, [{ ...DIEGO, mochila: [oculto] }])
+    expect(container.textContent).toContain('Mochila: 1 — Coroa de vidro (desconhecido para os jogadores)')
+    expect(container.querySelector('.lb-party__coisa-nome')?.textContent).toBe('Coroa de vidro (desconhecido para os jogadores)')
+    expect(container.textContent).not.toContain('Item desconhecido')
+  })
+
   it('mostra a mochila e, por item, Tirar e Devolver ao chão com nome que diz de quem é', () => {
     const onItem = vi.fn(() => true)
     render(onItem)
