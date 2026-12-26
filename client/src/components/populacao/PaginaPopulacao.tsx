@@ -1,7 +1,8 @@
-import { useId, useLayoutEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as TeclaDoReact, type RefObject } from 'react'
 import { focoDeixaDesfazerGlobal } from '../../lib/keymap'
 import { useAdventureStore } from '../../stores/adventureStore'
-import { cidadesDaCampanha, podeDesfazerPopulacao, podeRefazerPopulacao, quantosComNome, sessaoDaCampanha } from '../../stores/aventura/seletores'
+import { cidadesDaCampanha, quantosComNome, sessaoDaCampanha } from '../../stores/aventura/seletores'
+import { acompanharAPagina, desfazerNaPagina, podeDesfazerNaPagina, podeRefazerNaPagina, refazerNaPagina, useDesfazerDaPagina } from '../../stores/desfazerDaPagina'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { EPOCAS, type Epoca } from '../../types/mapa/epoca'
 import type { Cidade } from '../../types/populacao'
@@ -79,7 +80,7 @@ function NovaCidade({ onCriada, onDesistir }: { onCriada: (id: string) => void; 
     setNoTeto(id === null)
     if (id !== null) onCriada(id)
   }
-  const teclar = (evento: KeyboardEvent<HTMLFormElement>) => {
+  const teclar = (evento: TeclaDoReact<HTMLFormElement>) => {
     if (evento.key !== 'Escape' || onDesistir === undefined) return
     evento.stopPropagation()
     onDesistir()
@@ -142,13 +143,13 @@ function DadosDaCidade({ cidade }: { cidade: Cidade }) {
 
 /** Desfazer e Refazer da população: o histórico é próprio, separado do Ctrl+Z do mapa. */
 function DesfazerDaPopulacao() {
-  const podeDesfazer = useAdventureStore(podeDesfazerPopulacao)
-  const podeRefazer = useAdventureStore(podeRefazerPopulacao)
+  const podeDesfazer = useDesfazerDaPagina(podeDesfazerNaPagina)
+  const podeRefazer = useDesfazerDaPagina(podeRefazerNaPagina)
   return (
     <>
       <Balao texto="Desfazer na população" atalho="Ctrl Z">
         {(gatilho) => (
-          <Botao variante="fantasma" tamanho="p" aria-label="Desfazer na população" {...gatilho} disabled={!podeDesfazer} onClick={() => useAdventureStore.getState().desfazerPopulacao()}>
+          <Botao variante="fantasma" tamanho="p" aria-label="Desfazer na população" {...gatilho} disabled={!podeDesfazer} onClick={() => void desfazerNaPagina()}>
             <IconeDoLivro nome="desfazer" />
             Desfazer
           </Botao>
@@ -156,7 +157,7 @@ function DesfazerDaPopulacao() {
       </Balao>
       <Balao texto="Refazer na população" atalho="Ctrl Y">
         {(gatilho) => (
-          <Botao variante="fantasma" tamanho="p" aria-label="Refazer na população" {...gatilho} disabled={!podeRefazer} onClick={() => useAdventureStore.getState().refazerPopulacao()}>
+          <Botao variante="fantasma" tamanho="p" aria-label="Refazer na população" {...gatilho} disabled={!podeRefazer} onClick={() => void refazerNaPagina()}>
             <IconeDoLivro nome="refazer" />
             Refazer
           </Botao>
@@ -166,27 +167,60 @@ function DesfazerDaPopulacao() {
   )
 }
 
+/** O que a tecla do React e a da janela têm em comum. */
+type Tecla = Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'shiftKey' | 'key' | 'target' | 'preventDefault' | 'stopPropagation'>
+
 /**
- * Com o foco nesta página (fora de campo de texto), Ctrl+Z e Ctrl+Y desfazem a população, não o mapa: o evento para
- * aqui, antes do atalho da janela (`doApp/useDeslizantesEDesfazer.ts`). No campo de texto, o Ctrl+Z é do campo.
+ * Com o foco nesta página (fora de campo de texto), Ctrl+Z e Ctrl+Y desfazem a última coisa feita nela, no mapa ou nas
+ * cidades (`stores/desfazerDaPagina.ts`): o evento para aqui, antes do atalho da janela
+ * (`doApp/useDeslizantesEDesfazer.ts`). No campo de texto, o Ctrl+Z é do campo.
  */
-function teclarNaPagina(evento: KeyboardEvent<HTMLDivElement>): void {
+function teclarNaPagina(evento: Tecla): void {
   if (!(evento.ctrlKey || evento.metaKey)) return
   const tecla = evento.key.toLowerCase()
   if (tecla !== 'z' && tecla !== 'y') return
-  const alvo = evento.target as HTMLElement
+  const alvo = evento.target
+  if (!(alvo instanceof HTMLElement)) return
   if (!focoDeixaDesfazerGlobal(alvo.tagName, alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo.isContentEditable)) return
   evento.preventDefault()
   evento.stopPropagation()
-  const populacao = useAdventureStore.getState()
-  if (tecla === 'y' || evento.shiftKey) populacao.refazerPopulacao()
-  else populacao.desfazerPopulacao()
+  if (tecla === 'y' || evento.shiftKey) refazerNaPagina()
+  else desfazerNaPagina()
+}
+
+/**
+ * Liga a página ao desfazer dela. O botão que some ao ser clicado ("Pôr moradores", "Apagar") leva o foco embora: a tecla
+ * seguinte ainda é daqui, se o último clique foi aqui.
+ */
+function useDesfazerAqui(): RefObject<HTMLDivElement | null> {
+  const raiz = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const pagina = raiz.current
+    if (pagina === null) return undefined
+    const largar = acompanharAPagina(pagina)
+    let cliqueAqui = false
+    const clicou = (evento: PointerEvent): void => {
+      cliqueAqui = evento.target instanceof Node && pagina.contains(evento.target)
+    }
+    const teclou = (evento: KeyboardEvent): void => {
+      if (cliqueAqui && document.activeElement === document.body) teclarNaPagina(evento)
+    }
+    window.addEventListener('pointerdown', clicou, true)
+    window.addEventListener('keydown', teclou, true)
+    return () => {
+      largar()
+      window.removeEventListener('pointerdown', clicou, true)
+      window.removeEventListener('keydown', teclou, true)
+    }
+  }, [])
+  return raiz
 }
 
 function ConteudoDaPopulacao() {
   const cidades = useAdventureStore(cidadesDaCampanha)
   const sessao = useAdventureStore(sessaoDaCampanha)
-  const temHistorico = useAdventureStore((s) => podeDesfazerPopulacao(s) || podeRefazerPopulacao(s))
+  const temHistorico = useDesfazerDaPagina((s) => podeDesfazerNaPagina(s) || podeRefazerNaPagina(s))
+  const raiz = useDesfazerAqui()
   const [escolhida, setEscolhida] = useState<string | null>(null)
   const [criando, setCriando] = useState(false)
   // "Abrir na População" (parte 6, fatia c): a cidade da zona pedida vira a escolhida; a lista das zonas a abre.
@@ -202,7 +236,7 @@ function ConteudoDaPopulacao() {
     setCriando(false)
   }
   return (
-    <div className="lb-zona gr-paginas pop" onKeyDown={teclarNaPagina}>
+    <div ref={raiz} className="lb-zona gr-paginas pop" onKeyDown={teclarNaPagina}>
       {(sessao !== null || temHistorico) && (
         <div className="pop-topo">
           {sessao !== null && <p className="pop-sessao">Sessão {sessao}</p>}

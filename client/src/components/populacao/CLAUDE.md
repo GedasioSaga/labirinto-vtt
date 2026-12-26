@@ -54,8 +54,11 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
 ## Regras
 - Só tela: as ações e as leituras são da store (`stores/aventura/fatiaDaPopulacao.ts`, `aventura/seletores.ts`); a regra é
   de `regras/populacao/`. Nada de `net/` nem `player/` (muro `tela-sem-rede`): o jogador nunca recebe nada disto.
-- O desfazer da população é próprio. Com o foco na página (fora de campo de texto), Ctrl+Z e Ctrl+Y são dela: o evento
-  para no `onKeyDown` da página, antes do atalho do mapa na janela. No campo de texto, o Ctrl+Z é do campo.
+- O desfazer da página desfaz a ÚLTIMA COISA FEITA NELA, na ordem, seja no mapa (moradores, lojas) ou nas cidades
+  (`stores/desfazerDaPagina.ts`; conferência da 0.6.63). Com o foco na página (fora de campo de texto), Ctrl+Z e Ctrl+Y são
+  dela: o evento para no `onKeyDown`, antes do atalho do mapa na janela; o botão que some ao ser clicado não tira a tecla
+  dela (`useDesfazerAqui`). Os botões do alto fazem o mesmo. O que se fez no mapa depois, fora dali, não é desfeito calado:
+  um aviso manda usar o Ctrl+Z do mapa. No campo de texto, o Ctrl+Z é do campo. Prova: `desfazerDaPagina.test.tsx`.
 - O "ACHAR" do censo (parte 6, fatia e1, 20/12/2026): o consultado guarda só a zona, então o Achar leva o mapa à sala
   da cena aberta que segue a zona da pessoa (a primeira área da zona, `salaDaZonaNaCena` em `CensoDaCidade.tsx`) pelo
   `framePlace` de `stores/mapObjectNavigation.ts` (o mesmo "Enquadrar" da árvore de Locais: seleciona a sala, desliga
