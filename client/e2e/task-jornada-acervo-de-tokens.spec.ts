@@ -320,11 +320,9 @@ async function discoDoMestre(page: Page, semente: Record<string, string> = {}): 
 
 /** Menu inicial -> formulário -> editor, o mesmo caminho de `enterEditor`, mas
  *  a partir de uma página que JÁ está carregada (depois do reinício do app). */
-async function criarOutroMapa(page: Page, aposDescartar = false): Promise<void> {
+async function criarOutroMapa(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Criar Mapas' }).click()
   await page.getByRole('button', { name: 'Criar mapa', exact: true }).click()
-  // O mapa descartado na saída ainda está na memória: o app confirma outra vez antes de trocá-lo.
-  if (aposDescartar) await page.getByRole('button', { name: 'Descartar e abrir', exact: true }).click()
   await page.waitForSelector('canvas')
 }
 
@@ -453,9 +451,9 @@ test('1. o goblin salvo no acervo aparece com nome e miniatura, continua lá em 
 
   // ── OUTRO MAPA, mesma sessão: o acervo é do app, não do mapa ─────────────
   await escolherNoArquivo(page, 'Voltar ao início')
-  // O mapa aberto tem alterações: antes de sair, o app pergunta (26/11/2026).
+  // O mapa aberto tem alterações: antes de sair, o app pergunta (26/11/2026), e só ali: descartado, ele sai da memória.
   await page.getByRole('button', { name: 'Descartar e sair', exact: true }).click()
-  await criarOutroMapa(page, true)
+  await criarOutroMapa(page)
   await abrirPaginaDoLivro(page, 'Acervo')
   await expect(goblinNoAcervo).toBeVisible({ timeout: 15_000 })
 
