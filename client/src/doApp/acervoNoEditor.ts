@@ -2,7 +2,7 @@ import type { RefObject } from 'react'
 import { itemParaDar, type ItemDoCatalogo } from '../lib/acervoDeItens'
 import { estrelaDeItem, formaAoSoltar, itemDoAcervoNoMapa, ladoNoChao, objetoDeItem, pinoDeItem } from '../lib/itemNoMapa'
 import { mapDirFor } from '../lib/mapFileIO'
-import { selectionOfItem } from '../lib/selectionModel'
+import { selectionFromItems, selectionOfItem } from '../lib/selectionModel'
 import {
   apagarDoAcervo,
   apagarPastaDoAcervo,
@@ -16,6 +16,7 @@ import {
   type PastaDoAcervo,
 } from '../lib/tokenLibrary'
 import { viewportCenterWorld } from '../pixi/world'
+import { pecasNoChao, type PecaAPor } from '../puzzles/acervo/espalhar'
 import { colocarPecaDoAcervo, extrasDoTokenParaOAcervo, type TamanhoDaVista } from '../stores/criarToken'
 import { levarFichasDaPastaApagada } from '../stores/fichasNoAcervo'
 import { useMapStore } from '../stores/mapStore'
@@ -39,6 +40,7 @@ export interface AcoesDoAcervo {
   handleDropFromLibrary: (item: ItemDoAcervoNaTela, clientX: number, clientY: number) => boolean
   handleSoltarItemNoMapa: (item: ItemDoCatalogo, clientX: number, clientY: number, comoPino: boolean) => boolean
   handlePorItemNoCentro: (item: ItemDoCatalogo) => void
+  handlePorPecasNoMapa: (pecas: readonly PecaAPor[], escondidas: boolean) => number | null
   handleDeleteFromLibrary: (item: ItemDoAcervoNaTela) => Promise<void>
   handleCriarPasta: (nome: string) => Promise<void>
   handleMoverNoAcervo: (item: ItemDoAcervoNaTela, pasta: string | null) => Promise<void>
@@ -158,6 +160,22 @@ export function acoesDoAcervo(ctx: ContextoDoAcervo): AcoesDoAcervo {
     colocarItemNoMapa(item, viewportCenterWorld(useMapStore.getState().camera, vista.width, vista.height), false)
   }
 
+  /**
+   * PÔR TODAS NO MAPA (aba Puzzles, 26/12/2026): as peças do puzzle em volta do meio da vista, sem se cobrir, num passo só
+   * do Ctrl+Z. `escondidas` = nascem com "Oculto para jogadores". Ficam escolhidas: um arrasto leva todas. Devolve quantos
+   * objetos entraram; `null` = não há mapa na tela.
+   */
+  const handlePorPecasNoMapa = (pecas: readonly PecaAPor[], escondidas: boolean): number | null => {
+    const vista = vistaDoCanvas()
+    if (vista === null) return null
+    const store = useMapStore.getState()
+    const centro = viewportCenterWorld(store.camera, vista.width, vista.height)
+    const objetos = pecasNoChao(pecas, centro, ladoNoChao(store.map.grid), store.map.props, escondidas, () => crypto.randomUUID())
+    store.addProps(objetos)
+    if (objetos.length > 0) store.setSelection(selectionFromItems(objetos.map(({ id }) => ({ kind: 'prop', id }))))
+    return objetos.length
+  }
+
   /** O item do acervo no ponto `ponto` do mundo: a imagem no chão, a estrela (sem imagem) ou, com `comoPino`, o pino de item. */
   const colocarItemNoMapa = (item: ItemDoCatalogo, ponto: { x: number; y: number }, comoPino: boolean): boolean => {
     // Sem munições: o item no chão (pino ou objeto) não guarda a lista; ao ser pego, a arma cai no Acervo de agora.
@@ -273,6 +291,7 @@ export function acoesDoAcervo(ctx: ContextoDoAcervo): AcoesDoAcervo {
     handleDropFromLibrary,
     handleSoltarItemNoMapa,
     handlePorItemNoCentro,
+    handlePorPecasNoMapa,
     handleDeleteFromLibrary,
     handleCriarPasta,
     handleMoverNoAcervo,

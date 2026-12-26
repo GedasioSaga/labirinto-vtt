@@ -23,6 +23,9 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
   const { set, get, withHistory } = ctx
   return {
     addProp: (prop) => withHistory((map) => mapFactory.addProp(map, prop)),
+    addProps: (props) => {
+      if (props.length > 0) withHistory((map) => props.reduce(mapFactory.addProp, map))
+    },
     addFio: (fio, giros) => withHistory((map) => mapFactory.addProp({ ...map, props: comGiros(map.props, giros) }, fio)),
     // A borracha: um só, com a regra do Delete para o que está em cima dele.
     removeProp: (id) => {

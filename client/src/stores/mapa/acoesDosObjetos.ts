@@ -287,6 +287,8 @@ export interface AcoesDosObjetos {
   /** VEÍCULO: "Contar a tripulação" — o NPC no mapa de dentro também ocupa lugar. Com histórico. */
   contarTripulacao: (vehicleId: string, conta: boolean) => void
   addProp: (prop: Prop) => void
+  /** Vários de uma vez (as peças de um puzzle, do Acervo), num passo só do desfazer. Lista vazia: nada muda. */
+  addProps: (props: readonly Prop[]) => void
   /** O fio esticado e o giro dos postes que ele encontra (id -> graus), num passo só do desfazer. */
   addFio: (fio: Prop, giros: ReadonlyMap<string, number>) => void
   removeProp: (id: string) => void
