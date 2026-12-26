@@ -6,7 +6,7 @@
  */
 import type { MapData, Periodo, Pin, PinDestination, PinPassage } from '../../types/map'
 import type { SeatHold } from '../../lib/gatherParty'
-import type { Bounds, Camera, Point } from '../../pixi/world'
+import type { Bounds, Camera, PassoDaCamera, Point } from '../../pixi/world'
 import type { OffFloor } from '../../lib/offFloor'
 import type { CenaDaRotina, MovimentoDaRotina } from '../../lib/rotinaDoNpc'
 import type { Adventure } from '../../lib/adventure'
@@ -85,6 +85,8 @@ export interface CameraRequest {
    * os painéis deixam livre (`revealScale`); cabendo, o zoom fica o de agora.
    */
   fit?: Bounds
+  /** A vista anda de lado (px de tela), no zoom de agora: um painel cobriu parte do mapa, e o que estava no meio continua no meio do que sobrou. */
+  passo?: PassoDaCamera
 }
 
 /** Uma linha da lista "Cenas". */

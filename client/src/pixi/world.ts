@@ -10,6 +10,12 @@ export interface Camera {
   scale: number
 }
 
+/** A vista anda de lado, em px de tela. `suave` = deslizando; `false` = de uma vez (ação de teclado). */
+export interface PassoDaCamera {
+  x: number
+  suave: boolean
+}
+
 export interface Point {
   x: number
   y: number

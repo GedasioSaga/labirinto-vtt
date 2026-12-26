@@ -3,7 +3,7 @@ import type { Dispatch, RefObject, SetStateAction } from 'react'
 import type { GridAlignResult } from '../../lib/gridAlign'
 import type { DesenhoSobPedido } from '../desenhoSobPedido'
 import type { MenuDaParede } from '../wallGesture'
-import type { Bounds, Camera, Point } from '../world'
+import type { Bounds, Camera, PassoDaCamera, Point } from '../world'
 import type { PixiCanvasProps } from './propsDoCanvas'
 import type { NameEditorState } from './tiposDoGesto'
 
@@ -62,6 +62,6 @@ export interface ContextoDoEditor {
   readonly fantasmaDeTesteRef: RefObject<ComNulo<PixiCanvasProps['fantasmaDeTeste']>>
   readonly fichaDoFantasmaRef: RefObject<ComNulo<PixiCanvasProps['fichaDoFantasma']>>
   readonly redrawFantasmaRef: RefObject<(() => void) | null>
-  readonly cameraRequestRef: RefObject<((request: { camera: Camera | null; focus?: Point; fit?: Bounds }) => void) | null>
+  readonly cameraRequestRef: RefObject<((request: { camera: Camera | null; focus?: Point; fit?: Bounds; passo?: PassoDaCamera }) => void) | null>
   readonly editingRoomRef: RefObject<((regionId: string | null) => void) | null>
 }

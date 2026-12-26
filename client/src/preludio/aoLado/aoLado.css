@@ -1,0 +1,177 @@
+/*
+ * O PRELÚDIO AO LADO DO MAPA (P7): uma folha encostada entre o mapa e o livro da
+ * mesa, no molde da mesa da batalha (batalhaJanela/mesaDaBatalha.css). O mapa
+ * não muda de tamanho por baixo: o que flutua nele (zoom, avisos, dados, barra
+ * do pé) anda para o lado por `--lb-coldir-espaco`, como já faz com os livros.
+ */
+
+/* ------------------------------------------------------------------ as larguras */
+/* No `:root` porque é lá que moram os vãos dos livros (livro.css). Valem também com o painel fechado e guardado. */
+:root:has(.pr-ao-lado) {
+  --pr-lado-livro: calc(12px + var(--lb-gr-largura-lombada));
+  --pr-lado-doca: 0px;
+  --pr-lado-mapa-minimo: 360px;
+  --pr-lado-largura: clamp(
+    400px,
+    var(--pr-lado-escolhida, clamp(440px, 34vw, 640px)),
+    max(400px, calc(100vw - var(--lb-livroesq-espaco) - var(--pr-lado-livro) - var(--pr-lado-doca) - 24px - var(--pr-lado-mapa-minimo)))
+  );
+}
+:root:has(.pr-ao-lado):has(.lb-editor[data-coldir='aberta']) {
+  --pr-lado-livro: calc(12px + var(--lb-gr-largura-lombada) + var(--lb-livrodir-pagina, var(--lb-gr-largura-pagina)));
+}
+/* Na batalha, tela larga: o painel fica à esquerda da mesa. Em tela menor não cabem os dois: ele cobre a mesa enquanto
+   está aberto (ela continua montada, com o turno onde estava). */
+@media (min-width: 1600px) {
+  :root:has(.pr-ao-lado):has(.lb-editor[data-mesa='doca']) { --pr-lado-doca: calc(var(--mb-doca-largura, 400px) + 12px); }
+}
+@media (max-width: 1599.98px) {
+  .lb-editor:has(.pr-ao-lado[data-aberto]) .mb-doca { visibility: hidden; }
+}
+/* O `:root` repetido é só peso: esta conta já inclui a mesa da batalha, e a dela tem quatro classes de peso. */
+:root:root:root:has(.pr-ao-lado[data-aberto]) {
+  --lb-coldir-espaco: calc(var(--pr-lado-livro) + var(--pr-lado-doca) + var(--pr-lado-largura) + 12px);
+}
+/* O alto do mapa guardava o maior dos dois lados para o chip da cena ficar no meio da janela; com o painel, o meio é o do mapa que sobra. */
+.lb-editor:has(.pr-ao-lado[data-aberto]) .lb-editor__top {
+  padding: 0 calc(var(--lb-coldir-espaco) + var(--lb-layout-edge-gap)) 0 calc(var(--lb-livroesq-espaco) + var(--lb-layout-edge-gap));
+}
+
+/* ------------------------------------------------------------------ o canto do alto do mapa */
+/* "Pausar NPCs" e "Prelúdio", lado a lado: antes só o primeiro morava aqui, posto direto no canto. */
+.lb-topo-direita {
+  position: absolute;
+  top: 0;
+  right: calc(var(--lb-layout-edge-gap) + var(--lb-coldir-espaco, 0px));
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+  pointer-events: none;
+}
+.lb-topo-direita > * { pointer-events: auto; }
+.lb-topo-direita > .lb-npcs-pausa { position: static; }
+.pr-ao-lado__abrir { display: inline-flex; align-items: center; gap: var(--lb-space-2); box-shadow: var(--lb-shadow-float), var(--lb-shadow-bevel); }
+.pr-ao-lado__icone { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* O mapa livre entre os livros e o painel, para a vista andar o tanto certo (useMapaNoMeio.ts). */
+.pr-ao-lado-vao { position: absolute; top: 0; left: var(--lb-livroesq-espaco); right: var(--lb-coldir-espaco); height: 0; visibility: hidden; pointer-events: none; }
+
+/* ------------------------------------------------------------------ o painel */
+.pr-ao-lado {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  right: calc(var(--pr-lado-livro, 0px) + var(--pr-lado-doca, 0px) + 12px);
+  z-index: 9;
+  width: var(--pr-lado-largura, 460px);
+  max-width: calc(100% - 24px);
+  outline: none;
+  /* Fechado: fora da vista e do teclado (`inert`), mas do mesmo tamanho. Sai mais rápido do que entra. */
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(20px);
+  transition: transform 130ms var(--lb-gr-ease-out), opacity 130ms ease, visibility 0s linear 130ms;
+}
+.pr-ao-lado[data-aberto] {
+  visibility: visible;
+  opacity: 1;
+  /* `none`, e não 0: com transform, as perguntas do Prelúdio (fixas na janela) ficariam presas no painel. */
+  transform: none;
+  transition: transform 200ms var(--lb-gr-ease-out), opacity 140ms ease, visibility 0s;
+}
+@starting-style {
+  .pr-ao-lado[data-aberto] { opacity: 0; transform: translateX(20px); }
+}
+/* Pelo teclado o painel troca parado. */
+.pr-ao-lado[data-troca='teclado'] { transition: none; }
+
+.pr-ao-lado__folha {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--lb-radius-lg);
+  background: var(--lb-gr-papel-baixo);
+  color: var(--lb-color-parchment);
+  box-shadow: 0 0 0 1px var(--lb-gr-filete-forte), var(--lb-shadow-float);
+}
+.pr-ao-lado__recado { margin: 0; padding: var(--lb-space-12) var(--lb-space-6); display: flex; flex-direction: column; align-items: flex-start; gap: var(--lb-space-3); color: var(--lb-color-parchment-dim); font: 400 var(--lb-font-size-md)/1.5 var(--lb-font-sans); }
+.pr-ao-lado__recado > p { margin: 0; max-width: 46ch; }
+.pr-ao-lado__acoes { display: flex; flex-wrap: wrap; gap: var(--lb-space-2); }
+.pr-topo__voltar.pr-ao-lado__fechar { position: absolute; top: 7px; right: 7px; z-index: 1; }
+/* A casca aparece antes de o conteúdo (e o CSS dele) chegar. */
+.pr-ao-lado__fechar { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--lb-color-parchment-dim); cursor: pointer; }
+.pr-ao-lado__fechar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* ------------------------------------------------------------------ o alto do painel */
+.pr-tela.pr-ao-lado__tela { width: 100%; height: 100%; padding-top: 0; }
+.pr-ao-lado__topo { flex: none; display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 41px 0 6px; }
+.pr-ao-lado__trilha { flex: 1; min-width: 0; display: flex; align-items: center; padding: 4px; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-faint); }
+.pr-topo__passo.pr-ao-lado__passo { margin: 0; }
+.pr-ao-lado__passo { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-ao-lado__passo:first-child:not(.pr-ao-lado__passo--atual) { flex: none; }
+.pr-ao-lado__passo + .pr-ao-lado__passo::before { content: '›'; margin-right: 6px; margin-left: 2px; color: var(--lb-color-parchment-faint); }
+/* O nome de onde se está é o que não pode sumir: os passos do meio cedem primeiro. */
+.pr-ao-lado__passo--atual { flex: 1 1 60%; color: var(--lb-color-parchment); font-size: var(--lb-font-size-md); }
+
+.pr-ao-lado__vistas { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--lb-space-2); padding: 0 var(--lb-space-2) var(--lb-space-2); border-bottom: 1px solid var(--lb-gr-filete); }
+.pr-ao-lado__grupo { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--lb-gr-filete); border-radius: var(--lb-radius-md); background: var(--lb-gr-papel-alto); }
+.pr-ao-lado__vista {
+  min-height: 28px; padding: 0 var(--lb-space-3); border: 0; border-radius: var(--lb-radius-sm); background: none;
+  color: var(--lb-color-parchment-dim); font: 500 var(--lb-font-size-sm)/1 var(--lb-font-sans); white-space: nowrap; cursor: pointer;
+  transition: transform 120ms var(--lb-gr-ease-out);
+}
+.pr-ao-lado__vista:active:not([aria-current='page'], :disabled) { transform: scale(0.97); }
+.pr-ao-lado__vista[aria-current='page'] { background: var(--lb-gr-cartao-alto); color: var(--lb-color-parchment); box-shadow: var(--lb-shadow-bevel), 0 0 0 1px var(--lb-gr-filete-forte); cursor: default; }
+.pr-ao-lado__vista:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .pr-ao-lado__vista:hover:not([aria-current='page'], :disabled) { color: var(--lb-color-parchment); background: var(--lb-gr-hover); }
+  .pr-ao-lado__fechar:hover { background: var(--lb-gr-hover); color: var(--lb-color-parchment); }
+}
+
+.pr-ao-lado__falha { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--lb-space-3); margin: 0; padding: var(--lb-space-2) var(--lb-space-3); border-bottom: 1px solid var(--lb-gr-filete); background: var(--lb-gr-cartao); color: var(--lb-color-ember); font-size: var(--lb-font-size-sm); }
+.pr-ao-lado__falha > p { margin: 0; }
+
+/* ------------------------------------------------------------------ as páginas do Prelúdio na largura do painel */
+/* As regras de tela estreita do Prelúdio olham a janela, e a janela aqui é larga. */
+.pr-ao-lado .pr-palco { flex: 1; }
+.pr-ao-lado .pr-folha { grid-template-columns: minmax(0, var(--pr-medida)); gap: var(--lb-space-8); padding: var(--lb-space-5) var(--lb-space-4) var(--lb-space-8); }
+.pr-ao-lado .pr-trilho { position: static; }
+.pr-ao-lado .pr-lista { padding-inline: var(--lb-space-4); }
+.pr-ao-lado .pr-verbete__cabeca { grid-template-columns: minmax(0, 1fr); }
+.pr-ao-lado .pr-gaveta { width: min(280px, 62%); }
+.pr-ao-lado .pr-sessoes { padding-inline: var(--lb-space-4); }
+.pr-ao-lado .pr-sessoes__cabeca { flex-direction: column; align-items: flex-start; }
+.pr-ao-lado .pr-aconteceu__linha { grid-template-columns: minmax(0, 1fr) auto; }
+.pr-ao-lado .lt { padding-inline: var(--lb-space-4); }
+.pr-ao-lado .lt-vazia { grid-template-columns: minmax(0, 1fr); }
+.pr-ao-lado .lt-ano { grid-template-columns: 64px minmax(0, 1fr); }
+.pr-ao-lado .lt-ano__num { padding-right: 12px; font-size: 18px; }
+.pr-ao-lado .lt-era__cab { padding-left: 64px; }
+.pr-ao-lado :is(.lt-novo, .lt-era__vazia, .lt-sem-eras) { margin-left: 64px; }
+.pr-ao-lado .lt-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pr-ao-lado :is(.lt-form__c2, .lt-form__c3, .lt-form__c6) { grid-column: 1 / -1; }
+/* As vistas da fileira de cima já são as abas da sessão; sem elas, a barra do quadro e a do fluxo por começar ficariam vazias. */
+.pr-ao-lado :is(.pr-abas, .pr-sessao__abas) { display: none; }
+.pr-ao-lado .pr-quadro__barra:has(+ .pr-sessao__sem-quadro) { display: none; }
+.pr-ao-lado .fx-barra:has(.fx-barra__conta:empty) { display: none; }
+.pr-ao-lado .pr-sessao__sem-quadro { padding: var(--lb-space-8) var(--lb-space-4); }
+/* "Jogar esta sessão" e o resto cabem numa linha sem a explicação, que não caberia (ela continua na tela cheia). O motivo de não poder jogar, e a sessão em jogo, ganham a linha de baixo. */
+.pr-ao-lado .pr-mesa-da-sessao .pr-mesa-da-sessao__nota { display: none; }
+.pr-ao-lado .pr-mesa-da-sessao .pr-mesa-da-sessao__nota--importa { display: block; order: 9; flex: 1 0 100%; white-space: normal; }
+.pr-ao-lado .pr-mesa-da-sessao__linha { gap: var(--lb-space-1); }
+.pr-ao-lado .pr-mesa-da-sessao__nota + * { margin-left: auto; }
+.pr-ao-lado .pr-mesa-da-sessao__linha > .gr-bt { padding-inline: 7px; }
+/* A Teia e o Fluxo: a parede e a folha em cima, com a largura toda, e o que ficava ao lado embaixo. */
+.pr-ao-lado :is(.tp-corpo, .fx-corpo) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 34%); }
+.pr-ao-lado :is(.tp-corpo--so-a-parede, .fx-corpo--vazio) { grid-template-rows: minmax(0, 1fr); }
+.pr-ao-lado :is(.tp-lado, .fx-lado) { border-left: 0; border-top: 1px solid var(--lb-gr-filete-forte); }
+/* A lista de tudo (o começo da trilha): a barra lateral na largura inteira. O título e o Início já estão na trilha. */
+.pr-ao-lado .pr-lado { flex: 1; border-right: 0; }
+.pr-ao-lado .pr-lado__topo { display: none; }
+.pr-ao-lado .pr-lado .pr-nav > .pr-nav__item[aria-current='page']:first-child { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-ao-lado, .pr-ao-lado[data-aberto] { transform: none; transition: opacity 120ms ease, visibility 0s; }
+  .pr-ao-lado[data-troca='teclado'] { transition: none; }
+  .pr-ao-lado__vista:active:not([aria-current='page'], :disabled) { transform: none; }
+}

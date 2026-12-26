@@ -265,6 +265,8 @@
   padding: var(--lb-space-8) var(--lb-space-6) var(--lb-space-12);
 }
 .pr-verbete { min-width: 0; outline: none; }
+/* O foco vai ao artigo para o leitor de tela; o anel do foco, na folha inteira, só cortaria a página. */
+.pr-tela .pr-verbete:focus-visible { box-shadow: none; }
 .pr-trilha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lb-space-1); margin-bottom: var(--lb-space-3); }
 .pr-trilha__passo {
   padding: 2px var(--lb-space-1); border: 0; border-radius: var(--lb-radius-sm); background: none;

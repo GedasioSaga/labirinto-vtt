@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { focoDeixaDesfazerGlobal } from '../../lib/keymap'
+import { teclaSemDonoEDaqui } from '../aoLado/teclas'
 import { useHistoricoDaTeia } from '../estado/mudarLugares'
 
 /**
@@ -17,13 +18,14 @@ export function useDesfazerDaTeia(raiz: RefObject<HTMLElement | null>, andar: (p
       const tecla = evento.key.toLowerCase()
       if (evento.defaultPrevented || !(evento.ctrlKey || evento.metaKey) || evento.altKey || (tecla !== 'z' && tecla !== 'y')) return
       const alvo = evento.target
-      if (!(alvo instanceof HTMLElement) || (alvo !== document.body && raiz.current?.contains(alvo) !== true)) return
+      if (!(alvo instanceof HTMLElement) || (raiz.current?.contains(alvo) !== true && !teclaSemDonoEDaqui(alvo, raiz.current))) return
       if (!focoDeixaDesfazerGlobal(alvo.tagName, alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo.isContentEditable)) return
       evento.preventDefault()
       atual.current(tecla === 'y' || evento.shiftKey ? 'depois' : 'antes')
     }
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
+    // No documento, e não na janela: a tecla do painel ao lado do mapa para ali, para não chegar ao mapa.
+    document.addEventListener('keydown', aoTeclar)
+    return () => document.removeEventListener('keydown', aoTeclar)
   }, [raiz])
   const antes = useHistoricoDaTeia((historico) => historico.antes.length > 0)
   const depois = useHistoricoDaTeia((historico) => historico.depois.length > 0)

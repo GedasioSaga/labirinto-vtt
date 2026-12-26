@@ -66,6 +66,8 @@ const NAO_RESPONDEU = 'A janela do Prelúdio não respondeu a tempo: o que ela a
 
 interface Mesa {
   abrir(foco: FocoNoPreludio | null): Promise<void>
+  /** A janela grava e fecha, porque o Prelúdio vai para o lado do mapa. `null` = fechou; senão, o motivo (a janela fica aberta). */
+  fechar(): Promise<string | null>
 }
 
 let unica: Mesa | null = null
@@ -444,6 +446,22 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
       // Janela já conversando: o foco vai já. Janela nascendo: vai no `ola` dela, e o último sinal ainda é o da que fechou.
       if (nasceu) ultimoSinal = Number.NEGATIVE_INFINITY
       else if (viva()) mandarFoco()
+    },
+    async fechar() {
+      const motivo = await salvarNaJanela()
+      if (motivo !== null) return motivo
+      try {
+        if (isTauri()) await invoke('fechar_janela_preludio')
+        else {
+          pararDeVigiarPopup()
+          popup?.close()
+          popup = null
+        }
+      } catch (erro) {
+        return `A janela do Prelúdio não fechou: ${erro instanceof Error ? erro.message : String(erro)}`
+      }
+      marcarAberta(false)
+      return null
     },
   }
 }

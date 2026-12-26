@@ -562,8 +562,9 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     // Janela modal aberta por cima (a tela de atalhos abre com `?` no meio
     // de um traço, justo quando a pessoa quer saber como fechá-lo): a tecla
     // é da janela. Sem isto, Backspace lá dentro tirava um ponto do traço
-    // atrás dela, sem ninguém ver.
-    if (event.target instanceof Element && event.target.closest('[aria-modal="true"]') !== null) return
+    // atrás dela, sem ninguém ver. O Prelúdio ao lado do mapa, igual: o
+    // Backspace é do roteiro.
+    if (event.target instanceof Element && event.target.closest('[aria-modal="true"], [data-preludio-ao-lado]') !== null) return
     const action = resolveShortcut({
       key: event.key,
       ctrlKey: event.ctrlKey,

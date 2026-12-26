@@ -6,6 +6,7 @@ import { editarRpgDaPasta } from '../../stores/rpgDaPasta'
 import { usePreludio } from '../estado/preludio'
 import { cenasQueAbrem } from '../mesa/mapasDaSessao'
 import { perguntarQualMapa } from '../mesa/perguntas'
+import { useMapaNaTela } from '../mesa/mapaNaTela'
 import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
 import type { FioDoPreludio } from './fioDaJanela'
 import type { AndamentoDoPor, ComoVaiAoMapa, EstadoDaMesa, ItemNaMesa, PedidoDeMapa, SecaoParaOMapa, TipoParaOMapa, VerbeteParaOMapa } from './protocolo'
@@ -86,13 +87,14 @@ function largarOAnterior(): void {
 
 /**
  * O clique que põe a coisa precisa de um mapa na tela. Na janela do Prelúdio
- * vale o que a mesa já tem aberto. Sem nenhum, e sempre no Prelúdio de tela
- * cheia (que cobre o mapa), abre um antes: o da sessão aberta, se ela tem uma
+ * vale o que a mesa já tem aberto; no painel ao lado do mapa (P7), o mapa que
+ * está na tela. Sem nenhum, e sempre no Prelúdio de tela cheia (que cobre o
+ * mapa), abre um antes: o da sessão aberta, se ela tem uma
  * cena só que ainda abre; senão, pergunta qual (e diz se a ligada sumiu).
  * `false` = o mestre desistiu, ou o mapa não abriu (o motivo já está na tela).
  */
 async function comMapaAberto(titulo = 'Pôr em qual mapa?', descricao = 'O mapa abre e espera o seu clique no lugar certo.'): Promise<boolean> {
-  if ((useMesaNaJanela.getState().estado?.mapa ?? null) !== null) return true
+  if ((useMesaNaJanela.getState().estado?.mapa ?? null) !== null || useMapaNaTela.getState().editor) return true
   const { lugar, verbetes } = usePreludio.getState()
   const sessaoId = lugar.secao === 'sessoes' ? lugar.sessaoId : null
   const ligadas = (sessaoId === null ? undefined : verbetes.get(sessaoId)?.liga?.cenas) ?? []

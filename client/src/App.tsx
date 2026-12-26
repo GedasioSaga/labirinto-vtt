@@ -42,6 +42,7 @@ import { createTauriChatStore, type ChatStore } from './lib/chatStore'
 import { useLivroDaMesaAberto } from './components/livro/LivroDaMesa'
 import { useLivroDaMesaStore } from './stores/livroDaMesaStore'
 import type { Bounds } from './pixi/world'
+import { elementoDoPainel } from './preludio/aoLado/estado'
 import { registrarDepsDaMesa } from './preludio/janela/portaDaJanela'
 import { contarMapaNaTela } from './preludio/mesa/mapaNaTela'
 import { useMesaDoPino } from './stores/mesaDoPino'
@@ -480,8 +481,8 @@ function App() {
     const host = canvasHostRef.current
     if (host === null) return []
     const base = host.getBoundingClientRect()
-    // Os dois livros dizem o que tapam: o livro aberto, ou só a lombada com a página recolhida.
-    return [editorTopRef.current, editorBaseRef.current, editorRailRef.current, rightColumnRef.current].flatMap((el) => {
+    // Os dois livros dizem o que tapam: o livro aberto, ou só a lombada com a página recolhida. O Prelúdio ao lado do mapa, igual.
+    return [editorTopRef.current, editorBaseRef.current, editorRailRef.current, rightColumnRef.current, elementoDoPainel()].flatMap((el) => {
       if (el === null) return []
       const r = el.getBoundingClientRect()
       return [{ minX: r.left - base.left, minY: r.top - base.top, maxX: r.right - base.left, maxY: r.bottom - base.top }]

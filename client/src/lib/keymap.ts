@@ -106,6 +106,19 @@ export function isRightColumnShortcut(evt: ShortcutEvent): boolean {
 }
 
 /**
+ * Abre e fecha o PRELÚDIO AO LADO DO MAPA, no formato de `aria-keyshortcuts`:
+ * R de Roteiro, o que ele mostra primeiro. Fora do `resolveShortcut`: quem
+ * ouve é o painel (`isPreludioShortcut`, preludio/aoLado/PreludioAoLado.tsx).
+ */
+export const PRELUDIO_SHORTCUT = 'Shift+R'
+
+export function isPreludioShortcut(evt: ShortcutEvent): boolean {
+  if (!evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return false
+  if (evt.key.toLowerCase() !== 'r') return false
+  return !isEditableTarget(evt.targetTagName, evt.targetInputType, evt.targetContentEditable)
+}
+
+/**
  * MODO BATALHA (B5): inicia a batalha na cena aberta (abre a escolha da
  * abertura) ou a encerra, no formato de `aria-keyshortcuts`. B sozinho é a
  * ferramenta `prop`; Shift+B estava livre e segue a família dos Shift+letra do mestre.

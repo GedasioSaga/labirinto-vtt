@@ -5,7 +5,7 @@ import type { FabricanteDeMiniatura } from '../../lib/miniaturaDaCena'
 import type { FantasmaDeTeste } from '../../net/visaoDeTeste/tipos'
 import type { Token } from '../../types/map'
 import type { FotosDaForma, SelosNasFichas } from '../tokenPhotoSprite'
-import type { Bounds, Camera, Point } from '../world'
+import type { Bounds, Camera, PassoDaCamera, Point } from '../world'
 
 /** As props do `PixiCanvas` (Fase 3 da arrumação: saíram do arquivo sem mudar campo nem texto). */
 export interface PixiCanvasProps {
@@ -96,8 +96,9 @@ export interface PixiCanvasProps {
    * `focus` (chegada por pino de viagem) põe esse ponto do mundo no centro da
    * tela, no zoom de `camera` ou no de agora. `fit` (o "Ir até lá" da lista
    * Objetos do mapa) é a caixa do objeto: o zoom só diminui se ela não couber.
+   * `passo` só anda de lado (o Prelúdio abriu ao lado do mapa).
    */
-  cameraRequest?: { camera: Camera | null; focus?: Point; fit?: Bounds } | null
+  cameraRequest?: { camera: Camera | null; focus?: Point; fit?: Bounds; passo?: PassoDaCamera } | null
   /**
    * Painéis flutuantes sobre o canvas (rail, barra de ferramentas), em px
    * relativos ao canvas, lidos na hora do `focus`: o ponto vai ao centro da

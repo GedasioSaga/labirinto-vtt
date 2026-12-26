@@ -1,30 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LabyrinthMark } from '../components/icons'
-import { ROTULO_DO_TIPO } from '../lib/preparo/enciclopedia'
 import { esquecerTabelaDeMidia } from '../lib/preparo/quadros'
 import type { Campanha } from '../lib/preparo/tipos'
 import { BuscaGeral } from './busca/BuscaGeral'
 import { PainelDaCopia } from './copia/PainelDaCopia'
 import { precarregarEditor } from './editor/sobDemanda'
-import { CampanhasESistemas } from './campanhas/CampanhasESistemas'
-import { ListaDeVerbetes } from './enciclopedia/ListaDeVerbetes'
-import { LugaresEmRegioes } from './enciclopedia/pastas/LugaresEmRegioes'
-import { TIPOS_COM_PASTAS, VerbetesEmPastas } from './enciclopedia/pastas/VerbetesEmPastas'
-import { PaginaDoVerbete } from './enciclopedia/PaginaDoVerbete'
-import { Escrita } from './escrita/Escrita'
-import { lugarDeCima, usePreludio, type Lugar } from './estado/preludio'
+import { lugarDeCima, usePreludio } from './estado/preludio'
 import { PainelDaImportacao } from './importar/PainelDaImportacao'
 import { Lado } from './Lado'
 import { useCatalogoDaMesa } from './mesa/catalogo'
+import { classeDoPalco, Palco } from './Palco'
 import { useQuadros } from './quadro/estadoDosQuadros'
-import { Quadros } from './quadro/Quadros'
 import { precarregarQuadro } from './quadro/sobDemanda'
 import { PerguntasDaMesa } from './mesa/PerguntasDaMesa'
 import { definirAberturaNaMesa, type Abertura, type AbrirNaMesa } from './mesa/ponte'
-import { Sessoes, useSessoes } from './sessoes/Sessoes'
-import { Teia } from './teia/Teia'
-import { LinhaDoTempo } from './tempo/LinhaDoTempo'
-import { TITULO_DO_PRELUDIO } from './textos'
+import { useSessoes } from './sessoes/Sessoes'
+import { useTrilha } from './trilha'
+import { emCampoDeTexto, useVoltarUmPasso } from './voltar'
 import '../screens/MainMenu.css'
 import '../components/grimorio/grimorio.css'
 import './preludio.css'
@@ -52,61 +44,6 @@ function frasesDasCampanhas(campanhas: readonly Campanha[], verbetes: number): s
   const nomes = new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(campanhas.map((campanha) => campanha.nome))
   const deCampanhas = campanhas.length === 0 ? 'Nenhuma campanha ainda.' : campanhas.length === 1 ? `1 campanha no Prelúdio: ${nomes}.` : `${campanhas.length} campanhas no Prelúdio: ${nomes}.`
   return `${deCampanhas} ${verbetes === 1 ? '1 verbete' : `${verbetes} verbetes`} entre a Enciclopédia e a Escrita.`
-}
-
-type NomeDe = (id: string) => string | undefined
-
-/** Um pedaço da trilha do topo: o nome e o lugar aonde ele leva. */
-interface PassoDaTrilha {
-  readonly rotulo: string
-  readonly lugar: Lugar
-}
-
-/** O nome de cada lugar na trilha do topo. */
-function rotuloDe(lugar: Lugar, tituloDe: NomeDe, nomeDoQuadro: NomeDe): string {
-  switch (lugar.secao) {
-    case 'inicio':
-      return TITULO_DO_PRELUDIO
-    case 'enciclopedia':
-      if (lugar.verbeteId !== null) return tituloDe(lugar.verbeteId) || 'Sem nome'
-      return lugar.tipo === 'todos' ? 'Enciclopédia' : ROTULO_DO_TIPO[lugar.tipo].varios
-    case 'escrita':
-      return lugar.paginaId === null ? 'Escrita' : (tituloDe(lugar.paginaId) || 'Sem nome')
-    case 'sessoes':
-      if (lugar.sessaoId === null) return 'Sessões'
-      return lugar.aba === 'quadro' ? 'Quadro' : lugar.aba === 'fluxo' ? 'Fluxo' : (tituloDe(lugar.sessaoId) || 'Sessão sem nome')
-    case 'quadros': {
-      if (lugar.quadroId === null) return 'Quadros'
-      // A lista dos quadros ainda não lida diz só "Quadro"; o quadro sem nome se diz assim.
-      const nome = nomeDoQuadro(lugar.quadroId)
-      return nome === undefined ? 'Quadro' : nome || 'Quadro sem nome'
-    }
-    case 'campanhas':
-      return 'Campanhas e sistemas'
-    case 'tempo':
-      return 'Linha do tempo'
-    case 'teia':
-      return 'Teia'
-  }
-}
-
-/** Onde a pessoa está, para a trilha do topo: do Prelúdio (o Início) até o lugar, um nível por vez. */
-function trilhaDe(lugar: Lugar, tituloDe: NomeDe, nomeDoQuadro: NomeDe): PassoDaTrilha[] {
-  const trilha: PassoDaTrilha[] = []
-  for (let nivel: Lugar | null = lugar; nivel !== null; nivel = lugarDeCima(nivel)) trilha.unshift({ rotulo: rotuloDe(nivel, tituloDe, nomeDoQuadro), lugar: nivel })
-  return trilha
-}
-
-/** O botão de voltar do mouse (o do lado, perto do polegar) é o `button` 3 nos eventos do navegador. */
-const BOTAO_VOLTAR_DO_MOUSE = 3
-
-function emCampoDeTexto(alvo: EventTarget | null): boolean {
-  return alvo instanceof HTMLElement && (alvo.isContentEditable || alvo.closest('input, textarea, select') !== null)
-}
-
-/** Uma caixa aberta por cima (a busca, uma pergunta): voltar não passa por trás dela. */
-function caixaAberta(): boolean {
-  return document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open]') !== null
 }
 
 interface InicioProps {
@@ -213,7 +150,6 @@ function Inicio({ importando, aoImportar, aoRestaurar, pedidoDeCopia, aoPedirCop
 export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: TelaDoPreludioProps) {
   const carga = usePreludio((estado) => estado.carga)
   const lugar = usePreludio((estado) => estado.lugar)
-  const verbetes = usePreludio((estado) => estado.verbetes)
   const carregar = usePreludio((estado) => estado.carregar)
   const travar = usePreludio((estado) => estado.travar)
   const salvarPendentes = usePreludio((estado) => estado.salvarPendentes)
@@ -221,7 +157,6 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
   const voltarUmPasso = usePreludio((estado) => estado.voltarUmPasso)
   const podeVoltar = usePreludio((estado) => estado.historico.length > 0 || lugarDeCima(estado.lugar) !== null)
   const naoSalvou = usePreludio((estado) => estado.salvamento.t === 'falhou')
-  const listaDosQuadros = useQuadros((estado) => estado.lista)
   const [pedidoDeCopia, setPedidoDeCopia] = useState(0)
   const [importando, setImportando] = useState(false)
   const [restaurando, setRestaurando] = useState(false)
@@ -303,41 +238,9 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [carga.t, lugar.secao, buscando, gravando, sair, naJanela])
 
-  // Voltar um passo em qualquer tela do Prelúdio (pedido de 17/11): Alt+← e o botão de voltar do mouse, como no navegador.
-  useEffect(() => {
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key !== 'ArrowLeft' || !evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return
-      if (emCampoDeTexto(evento.target) || buscando || caixaAberta()) return
-      // Na captura, antes do quadro: para o tldraw, Alt+← é o ← que empurra a forma escolhida 1 px. E o WebView voltaria a página dele.
-      evento.preventDefault()
-      evento.stopPropagation()
-      if (!evento.repeat) voltarUmPasso()
-    }
-    const aoSoltarBotao = (evento: MouseEvent) => {
-      if (evento.button !== BOTAO_VOLTAR_DO_MOUSE) return
-      evento.preventDefault()
-      if (buscando || caixaAberta()) return
-      // O mouse não digita: o texto do campo vai para a loja antes de a página sair, como num clique em outro lugar.
-      const ativo = document.activeElement
-      if (ativo instanceof HTMLElement && emCampoDeTexto(ativo)) ativo.blur()
-      voltarUmPasso()
-    }
-    window.addEventListener('keydown', aoTeclar, { capture: true })
-    window.addEventListener('mouseup', aoSoltarBotao)
-    return () => {
-      window.removeEventListener('keydown', aoTeclar, { capture: true })
-      window.removeEventListener('mouseup', aoSoltarBotao)
-    }
-  }, [buscando, voltarUmPasso])
+  useVoltarUmPasso(buscando)
 
-  const trilha = trilhaDe(
-    lugar,
-    (id) => verbetes.get(id)?.titulo,
-    (id) => (listaDosQuadros.t === 'pronta' ? listaDosQuadros.quadros.find((quadro) => quadro.id === id)?.nome : undefined),
-  )
-  // O quadro (da lista ou o da sessão) ocupa o palco inteiro: quem rola e aproxima é o tldraw. A sessão aberta
-  // também (F3c): lado a lado, cada lado rola por conta própria; em abas, o roteiro rola dentro da sessão.
-  const quadroAberto = (lugar.secao === 'quadros' && lugar.quadroId !== null) || (lugar.secao === 'sessoes' && lugar.sessaoId !== null)
+  const trilha = useTrilha(lugar)
   // A trilha começa no Início e termina no lugar de agora: nunca vem vazia.
   const atual = trilha[trilha.length - 1]
   const acima = trilha.slice(0, -1)
@@ -383,7 +286,7 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
           aoBuscar={() => setBuscando(true)}
           saida={pedindoSaida && naoSalvou && !gravando ? { aoSair: onBack, aoFicar: () => setPedindoSaida(false) } : undefined}
         />
-        <main className={`pr-palco${quadroAberto || lugar.secao === 'teia' ? ' pr-palco--quadro' : ''}`} aria-busy={carga.t === 'lendo'}>
+        <main className={classeDoPalco(lugar)} aria-busy={carga.t === 'lendo'}>
           {/* O Início fica montado: a importação e a cópia seguem (e terminam) enquanto a pessoa lê um verbete. */}
           <div hidden={lugar.secao !== 'inicio'}>
             <Inicio
@@ -395,35 +298,7 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
               naJanela={naJanela}
             />
           </div>
-          {lugar.secao === 'inicio' ? null : carga.t !== 'pronta' ? (
-            <p className="pr-quieto pr-palco__abrindo" role="status">
-              {carga.t === 'falhou' ? carga.aviso : 'Abrindo o Prelúdio…'}
-            </p>
-          ) : lugar.secao === 'enciclopedia' ? (
-            lugar.verbeteId === null ? (
-              lugar.tipo === 'lugar' ? (
-                <LugaresEmRegioes key={lugar.tipo} />
-              ) : lugar.tipo !== 'todos' && TIPOS_COM_PASTAS.includes(lugar.tipo) ? (
-                <VerbetesEmPastas key={lugar.tipo} tipo={lugar.tipo} />
-              ) : (
-                <ListaDeVerbetes key={lugar.tipo} tipo={lugar.tipo} />
-              )
-            ) : (
-              <PaginaDoVerbete key={lugar.verbeteId} id={lugar.verbeteId} />
-            )
-          ) : lugar.secao === 'sessoes' ? (
-            <Sessoes sessaoId={lugar.sessaoId} aba={lugar.aba} alvo={lugar.alvo} />
-          ) : lugar.secao === 'quadros' ? (
-            <Quadros quadroId={lugar.quadroId} alvo={lugar.alvo} />
-          ) : lugar.secao === 'campanhas' ? (
-            <CampanhasESistemas naJanela={naJanela === true} />
-          ) : lugar.secao === 'tempo' ? (
-            <LinhaDoTempo />
-          ) : lugar.secao === 'teia' ? (
-            <Teia />
-          ) : (
-            <Escrita paginaId={lugar.paginaId} />
-          )}
+          {lugar.secao !== 'inicio' && <Palco lugar={lugar} naJanela={naJanela} />}
         </main>
       </div>
       {buscando && <BuscaGeral aoFechar={() => setBuscando(false)} />}

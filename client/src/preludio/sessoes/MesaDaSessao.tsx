@@ -94,7 +94,7 @@ export function MesaDaSessao({ sessao, editavel, mencionados, aoAbrirVerbete, ab
             Parar de jogar
           </button>
         )}
-        <span className="pr-quieto pr-mesa-da-sessao__nota">
+        <span className={`pr-quieto pr-mesa-da-sessao__nota${travado || outra !== undefined ? ' pr-mesa-da-sessao__nota--importa' : ''}`}>
           {travado
             ? 'O Prelúdio está gravando uma importação ou uma cópia. Jogar volta quando terminar.'
             : outra !== undefined

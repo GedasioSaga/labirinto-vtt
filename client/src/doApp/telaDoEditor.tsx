@@ -54,6 +54,7 @@ import { PAUSE_NPCS_SHORTCUT } from '../lib/keymap'
 import { fundoTrazSegredo, type MapImageExporter } from '../lib/mapImageExport'
 import { PixiCanvas } from '../pixi/PixiCanvas'
 import type { Bounds } from '../pixi/world'
+import { BotaoDoPreludioAoLado, PreludioAoLado } from '../preludio/aoLado/PreludioAoLado'
 import { ParaPosicionarNoEditor } from '../preludio/mesa/ParaPosicionarNoEditor'
 import { sceneMaps } from '../stores/adventureStore'
 import type { AdventureState } from '../stores/aventura/estado'
@@ -174,6 +175,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
     andarDaCena, configuringSecao, setConfiguringSecao, setSceneVisionCells, setSceneDark, setSceneOffFloor, setMapSize, setTipoDeMapa, setWorldMap, setRelevo,
     setNomesDosLugares, setNuvens, definirTemaDoAndar, usarTemaDoAndarEmTodos, cenasExpandidas, setResetZoomRequest, mapaTemPisos, shortcutsOpen, mundoNoEditor,
     aplicarItensDoMestre, garantirAventuraDoMapa, exportImageState, handleExportImage, setExportImageState, diceRolls,
+    paginasDoPreludio, abrirNaMesaPeloRoteiro,
   } = ctx
   /**
    * "Pausar NPCs": congela rotina e patrulha andando para o mestre narrar. Na
@@ -194,6 +196,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         {npcsPausados ? 'Retomar NPCs' : 'Pausar NPCs'}
       </button>
     )
+  const pausaNoAlto = (!rightOpen || sala === undefined) && npcsPauseButton()
   return (
     <div
       className="lb-editor"
@@ -323,7 +326,15 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
             quando o botão aparece. */}
         {/* Com o livro da mesa aberto ele mora no alto da página Grupo (e no "Mais da sala"). No
             navegador puro, sem sala nem página Grupo, fica aqui também com o livro aberto. */}
-        {(!rightOpen || sala === undefined) && npcsPauseButton()}
+        {/* PRELÚDIO AO LADO DO MAPA (P7): o botão mora no mesmo canto, em que o painel nasce; só com a chave do Prelúdio ligada. */}
+        {paginasDoPreludio === undefined ? (
+          pausaNoAlto
+        ) : (
+          <div className="lb-topo-direita">
+            {pausaNoAlto}
+            <BotaoDoPreludioAoLado />
+          </div>
+        )}
         {/* VISÃO DOS JOGADORES: só com a mesa online aberta (fora dela ninguém é dono de ficha). */}
         {room !== null && <BotaoDaVisaoDosJogadores />}
       </div>
@@ -340,6 +351,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
 
       {/* MESA DA BATALHA (protótipo aprovado em 19/11): encostada na direita do mapa durante a batalha. */}
       <TelaDaBatalhaNoApp emBatalha={mestreEmBatalha} />
+      {/* PRELÚDIO AO LADO DO MAPA (P7): roteiro, quadro, fluxo e teia sem sair do mapa. Nada baixa antes da primeira abertura. */}
+      {paginasDoPreludio !== undefined && <PreludioAoLado aoAbrirNaMesa={abrirNaMesaPeloRoteiro} livroDaMesaAberto={rightOpen} abrirLivroDaMesa={setRightOpen} emBatalha={mestreEmBatalha} />}
 
       {/* LIVRO DO MESTRE (fatia 2 do design consolidado): a lombada com
           Ficha, Cena, Aventura e Acervo e o topo com as ações do mapa (a

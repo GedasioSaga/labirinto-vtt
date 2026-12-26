@@ -27,7 +27,7 @@ import { esperarAGpuSossegar, preaquecerContornoDoChao, proximaTarefa } from './
 
 
 
-import { type Bounds, type Camera, type Point } from './world'
+import { type Bounds, type Camera, type PassoDaCamera, type Point } from './world'
 // Onda 2, item 16 (Frente C) — número ao vivo durante o arrasto de forma.
 
 // Onda 2, item 14 (Frente E) — Shift trava proporção em rect/room/ellipse.
@@ -411,7 +411,7 @@ function PixiCanvasDoContexto({
 
   // Mesma ponte, para a câmera de cada cena. Pedido que chega antes do
   // `setup()` terminar é descartado: a montagem já enquadra o mapa aberto.
-  const cameraRequestRef = useRef<((request: { camera: Camera | null; focus?: Point; fit?: Bounds }) => void) | null>(null)
+  const cameraRequestRef = useRef<((request: { camera: Camera | null; focus?: Point; fit?: Bounds; passo?: PassoDaCamera }) => void) | null>(null)
   useEffect(() => {
     if (cameraRequest !== null) cameraRequestRef.current?.(cameraRequest)
   }, [cameraRequest])

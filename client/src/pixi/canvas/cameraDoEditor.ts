@@ -8,7 +8,7 @@ import type { createGlideDaCamera } from '../glideDaCamera'
 import type { createJudgeDoMapa } from '../judgeDoMapa'
 import { snapToPhysicalPixel } from '../pixelAlign'
 import { createDebouncedTask, syncWorldTextResolution } from '../textResolution'
-import { type Bounds, type Camera, contentBounds, fitCamera, freeArea, freeAreaCenter, type Point, revealScale } from '../world'
+import { type Bounds, type Camera, contentBounds, fitCamera, freeArea, freeAreaCenter, type PassoDaCamera, type Point, revealScale } from '../world'
 import { prefersReducedMotion } from './apoioDoCanvas'
 import type { Application, Container } from 'pixi.js'
 import type { RefObject, useRef } from 'react'
@@ -35,7 +35,7 @@ export interface ContextoDaCameraDoEditor {
   readonly el: HTMLDivElement
   readonly resetZoomRequestRef: ReturnType<typeof useRef<(() => void) | null>>
   readonly focusObstaclesRef: RefObject<(() => Bounds[]) | undefined>
-  readonly cameraRequestRef: ReturnType<typeof useRef<((request: { camera: Camera | null; focus?: Point; fit?: Bounds }) => void) | null>>
+  readonly cameraRequestRef: ReturnType<typeof useRef<((request: { camera: Camera | null; focus?: Point; fit?: Bounds; passo?: PassoDaCamera }) => void) | null>>
   readonly glideDaCamera: ReturnType<typeof createGlideDaCamera>
 }
 
@@ -177,7 +177,16 @@ export function criarCameraDoEditor(ctx: ContextoDaCameraDoEditor) {
   // movimento reduzido. F e Ctrl+0 nem passam por aqui, e param o deslize
   // em curso como qualquer gesto que mexe na câmera.
   let cenaDoUltimoPedido = cenaAberta()
-  ctx.cameraRequestRef.current = ({ camera: requested, focus, fit }) => {
+  ctx.cameraRequestRef.current = ({ camera: requested, focus, fit, passo }) => {
+    if (passo !== undefined) {
+      // De onde a vista vai parar, e não do meio do caminho: abrir e fechar depressa volta ao mesmo ponto.
+      const de = ctx.glideDaCamera.destino() ?? ctx.camera
+      const alvo = { ...de, x: de.x + passo.x }
+      ctx.glideDaCamera.parar()
+      if (passo.suave && !prefersReducedMotion()) ctx.glideDaCamera.deslizar(alvo)
+      else applyCamera(alvo, 'pedido')
+      return
+    }
     // Pedido novo, de qualquer tipo, encerra o deslize em curso.
     ctx.glideDaCamera.parar()
     const cena = cenaAberta()

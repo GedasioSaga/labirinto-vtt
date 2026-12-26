@@ -11,7 +11,7 @@ import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useToastStore } from '../../stores/toastStore'
 import { usePreludio } from '../estado/preludio'
 import { CaminhoDoGrupo } from '../fluxo/CaminhoDoGrupo'
-import { abrirOPreludioEmJanela, type FocoNoPreludio } from '../janela/portaDaJanela'
+import { abrirOPreludio, type FocoNoPreludio } from '../janela/portaDaJanela'
 import { abrirFichaNaCena } from '../mesa/irParaAMesa'
 import { useCatalogoDaMesa, useChaveDoMapaNaMemoria, useEstadoDoLink } from '../mesa/catalogo'
 import { useRaizDaMidia } from '../midia'
@@ -44,17 +44,17 @@ function avisar(texto: string): void {
 }
 
 /**
- * PRELÚDIO EM JANELA PRÓPRIA (P1): abre a janela do Prelúdio (ou a traz para a
- * frente) já na sessão, com o quadro dela, o mapa mental do mestre. Sem
- * sessão, abre onde a janela estiver.
+ * ABRIR O PRELÚDIO já na sessão, com o quadro dela, o mapa mental do mestre: em
+ * janela própria (P1), ou ao lado do mapa, se foi ali que o mestre o usou por
+ * último (P7). Sem sessão, abre onde ele estiver.
  */
 function AbrirOPreludio({ foco, aoAbrirNaMesa }: { foco: FocoNoPreludio | null; aoAbrirNaMesa: AbrirNaMesa }) {
   return (
     <button
       type="button"
       className="gr-bt gr-bt--latao gr-bt--p pr-roteiro__abrir"
-      title={foco === null ? 'Abre o Prelúdio numa janela própria' : 'Abre esta sessão no Prelúdio, numa janela própria, com o quadro dela'}
-      onClick={() => abrirOPreludioEmJanela(foco, { abrirNaMesa: aoAbrirNaMesa, avisar })}
+      title={foco === null ? 'Abre o Prelúdio' : 'Abre esta sessão no Prelúdio, com o quadro dela'}
+      onClick={() => abrirOPreludio(foco, { abrirNaMesa: aoAbrirNaMesa, avisar })}
     >
       Abrir o Prelúdio
     </button>
@@ -104,7 +104,7 @@ function FluxoNoLivro({ sessao, campanhaId, aoAbrirNaMesa }: { sessao: Verbete; 
         <h3 id={titulo} className="pr-trilho__titulo">
           Fluxo
         </h3>
-        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" title="Abre o Prelúdio na folha do fluxo desta sessão" onClick={() => abrirOPreludioEmJanela({ verbeteId: sessao.id, aba: 'fluxo' }, { abrirNaMesa: aoAbrirNaMesa, avisar })}>
+        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" title="Abre o Prelúdio na folha do fluxo desta sessão" onClick={() => abrirOPreludio({ verbeteId: sessao.id, aba: 'fluxo' }, { abrirNaMesa: aoAbrirNaMesa, avisar })}>
           Ver a folha
         </button>
       </div>
@@ -173,8 +173,8 @@ function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo
         }
         void aoAbrirNaMesa(alvo.pinoId === undefined ? { chave: alvo.chave, sceneId: alvo.sceneId } : { chave: alvo.chave, sceneId: alvo.sceneId, pinoId: alvo.pinoId })
       },
-      aoAbrirVerbete: (verbeteId) => abrirOPreludioEmJanela({ verbeteId, aba: null }, { abrirNaMesa: aoAbrirNaMesa, avisar }),
-      aoAbrirQuadro: (alvo) => abrirOPreludioEmJanela(alvo, { abrirNaMesa: aoAbrirNaMesa, avisar }),
+      aoAbrirVerbete: (verbeteId) => abrirOPreludio({ verbeteId, aba: null }, { abrirNaMesa: aoAbrirNaMesa, avisar }),
+      aoAbrirQuadro: (alvo) => abrirOPreludio(alvo, { abrirNaMesa: aoAbrirNaMesa, avisar }),
       revelarMencao: (verbeteId) => {
         const citado = verbetes.get(verbeteId)
         // Sessão nunca vai ao jogador: a menção a ela abre a sessão no Prelúdio.

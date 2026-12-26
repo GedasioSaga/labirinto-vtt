@@ -1,12 +1,12 @@
 # client/src/preludio: o Prelúdio (preparação da sessão)
 
-Tela cheia dentro do app (`TelaDoPreludio.tsx`) ou janela própria (`janela/`). É do mestre: nada daqui vai à mesa por conta própria. As regras sem tela e os arquivos ficam em `lib/preparo/` (`disco.ts`, `tipos.ts`); o que a jogadora recebe sai só de `lib/preparo/pacoteDoJogador.ts` e `mesa/`.
+Tela cheia dentro do app (`TelaDoPreludio.tsx`), painel ao lado do mapa (`aoLado/`) ou janela própria (`janela/`). É do mestre: nada daqui vai à mesa por conta própria. As regras sem tela e os arquivos ficam em `lib/preparo/` (`disco.ts`, `tipos.ts`); o que a jogadora recebe sai só de `lib/preparo/pacoteDoJogador.ts` e `mesa/`.
 
 ## O que mora aqui
 - `estado/preludio.ts`: a loja (verbetes, campanhas, o `Lugar` aberto, o salvar automático). Está perto do teto de 1.000 linhas: assunto novo nasce em arquivo próprio (`estado/ligacoes.ts`, `estado/teia.ts`).
 - Duas janelas mudam o mesmo verbete ao mesmo tempo (a do Prelúdio e o Livro do mestre). Verbete e linha do tempo gravam por `estado/gravarJunto.ts`: relê o disco sob a trava, junta campo por campo (`lib/preparo/juntarMudancas.ts`) e só então grava. Nunca grave por cima o objeto inteiro da memória. O mesmo campo mudado nas duas fica com quem grava por último.
-- `enciclopedia/`, `escrita/`, `sessoes/`, `quadro/` (tldraw), `tempo/` (linha do tempo), `teia/`, `fluxo/`, `parede/` (vista e gestos que a Teia e o Fluxo dividem), `revelar/`, `mesa/`, `janela/`.
-- Página nova do Prelúdio: um `Lugar` em `estado/preludio.ts` (`mesmoLugar`, `lugarDeCima`, `verbeteDoLugar`), o nome dele em `rotuloDe` e a tela em `TelaDoPreludio.tsx`, o item em `Lado.tsx`. A lista de sessões cresce: o que é para ser achado fica acima dela.
+- `enciclopedia/`, `escrita/`, `sessoes/`, `quadro/` (tldraw), `tempo/` (linha do tempo), `teia/`, `fluxo/`, `parede/` (vista e gestos que a Teia e o Fluxo dividem), `revelar/`, `mesa/`, `janela/`, `aoLado/`.
+- Página nova do Prelúdio: um `Lugar` em `estado/preludio.ts` (`mesmoLugar`, `lugarDeCima`, `verbeteDoLugar`), o nome dele em `rotuloDe` (`trilha.ts`), a tela em `Palco.tsx` (que a tela cheia, a janela e o painel dividem) e o item em `Lado.tsx`. A lista de sessões cresce: o que é para ser achado fica acima dela.
 
 ## As ligações (25/12/2026)
 - Uma lista só, `preparo/ligacoes.json`, para o verbete, o quadro e a Teia. Na memória: `useLigacoes`. Toda mudança passa por `mudarLigacoes` (`estado/mudarLigacoes.ts`): relê o disco, muda, grava na hora e avisa a outra janela.
@@ -35,3 +35,11 @@ Tela cheia dentro do app (`TelaDoPreludio.tsx`) ou janela própria (`janela/`). 
 - Quem prende o ponteiro é a caixa, e não a folha: com a folha, o duplo clique não chegava à caixa. Letra solta é atalho ou começo de nome? Quem decide é `digitarONome.ts`: a tecla sozinha é atalho e vale na hora; outra letra logo atrás dela (400 ms) mostra que era nome, e o atalho se desfaz. Os pares que nenhum nome começa (`DOIS_ATALHOS`: P e P, 4 e N) continuam dois atalhos.
 - Verbete na Lixeira não chega aos jogadores: a caixa avisa, o Revelar fica parado com o motivo e `TrazerDaLixeira` o traz de volta ali mesmo.
 - `CaminhoDoGrupo.tsx` (agora e a seguir) é um só, ao lado da folha e no Roteiro do Livro. O que foi jogado vai à linha do tempo por `estado/acontecidosDoFluxo.ts`, com o id `ev-<caixa>`: levar de novo não repete.
+
+## Ao lado do mapa (`aoLado/`, 26/12/2026)
+- O mesmo Prelúdio, com a mesma loja e as mesmas páginas, num painel do editor: Shift+R ou o botão no alto do mapa. No pacote principal ficam só `PreludioAoLado.tsx` (casca, botão, borda), `estado.ts` e as contas; `ConteudoDoPainel.tsx` baixa na primeira abertura e o tldraw só quando um quadro aparece. Nada em `aoLado/` fora do conteúdo importa página do Prelúdio.
+- Fechado, o painel fica montado e escondido (`inert`, com a largura que tinha): é assim que câmera, rolagem e desfazer voltam. Onde abrir é a regra pura `ondeAbrir.ts`: onde estava, o lugar guardado neste computador, ou a sessão do mapa quando ela mudou.
+- Um Prelúdio por vez: o quadro não junta o que duas telas desenham. Quem abre a janela passa por `darLugarAJanela` (grava, desmonta); com a janela aberta, o painel oferece "Trazer para cá". Link do mapa usa `abrirOPreludio`, que vai para onde o mestre usou por último.
+- Teclas: a que nasce no painel para no `document` (`teclas.ts`), senão o Delete do Fluxo apagaria a peça do mapa. Página do Prelúdio que ouve tecla solta ouve no `document` (nunca na `window`) e pergunta `teclaSemDonoEDaqui`.
+- Os livros saem da frente quando o mapa ficaria com menos de 640 px (`medidas.ts`, `useLivrosDoPainel.ts`) e voltam ao fechar; a vista anda junto (`useMapaNoMeio.ts`). O que flutua no mapa anda por `--lb-coldir-espaco` (`aoLado.css`).
+- As `@media` de tela estreita olham a janela, e não o painel: página nova precisa da versão de uma coluna em `aoLado.css`.

@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { getAssetUrlsByImport } from '@tldraw/assets/imports.vite'
 import {
   Box,
@@ -26,6 +26,7 @@ import { ROTULO_DO_TIPO } from '../../lib/preparo/enciclopedia'
 import { comLigacao, ehLugarDentroDeLugar, haLigacaoEntre, ligacaoNova, setasDasLigacoes, tiposParaSugerir } from '../../lib/preparo/ligacoes'
 import { caminhosSemMidia, ehPlanta, extensaoDaImagem, fotoComMidia, gravarMidiaDoQuadro, midiaDoAsset, midiaNaTabela, tabelaDeMidiaDasImportacoes } from '../../lib/preparo/quadros'
 import type { Ligacao, Quadro, Verbete } from '../../lib/preparo/tipos'
+import { NoPainel } from '../aoLado/noPainel'
 import { useLigacoes } from '../estado/ligacoes'
 import { mudarLigacoes, useBloqueioDasLigacoes } from '../estado/mudarLigacoes'
 import { agendarGravacaoDeFora, usePreludio } from '../estado/preludio'
@@ -110,6 +111,8 @@ const VIAGEM_DA_CAMERA_MS = 240
 
 const ID_DA_GAVETA = 'pr-quadro-gaveta'
 const CHAVE_DA_GAVETA = 'lb-preparo:gaveta-do-quadro'
+/** Ao lado do mapa ela tomaria metade do quadro: nasce fechada, e lembra à parte. */
+const CHAVE_DA_GAVETA_NO_PAINEL = 'lb-preparo:gaveta-do-quadro-ao-lado'
 
 const chaveDoPar = (a: string, b: string) => (a < b ? `${a}\n${b}` : `${b}\n${a}`)
 
@@ -137,17 +140,17 @@ function motivo(erro: unknown): string {
   return erro instanceof Error ? erro.message : String(erro)
 }
 
-function gavetaGuardada(): boolean {
+function gavetaGuardada(noPainel: boolean): boolean {
   try {
-    return window.localStorage.getItem(CHAVE_DA_GAVETA) !== 'fechada'
+    return noPainel ? window.localStorage.getItem(CHAVE_DA_GAVETA_NO_PAINEL) === 'aberta' : window.localStorage.getItem(CHAVE_DA_GAVETA) !== 'fechada'
   } catch {
-    return true
+    return !noPainel
   }
 }
 
-function guardarGaveta(aberta: boolean): void {
+function guardarGaveta(aberta: boolean, noPainel: boolean): void {
   try {
-    window.localStorage.setItem(CHAVE_DA_GAVETA, aberta ? 'aberta' : 'fechada')
+    window.localStorage.setItem(noPainel ? CHAVE_DA_GAVETA_NO_PAINEL : CHAVE_DA_GAVETA, aberta ? 'aberta' : 'fechada')
   } catch {
     // Sem armazenamento, a gaveta só não lembra na próxima vez.
   }
@@ -273,7 +276,8 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   const [inteiro, setInteiro] = useState(false)
   const [exportando, setExportando] = useState(false)
   const [resultado, setResultado] = useState<{ texto: string; falhou: boolean } | null>(null)
-  const [gavetaAberta, setGavetaAberta] = useState(gavetaGuardada)
+  const noPainel = useContext(NoPainel)
+  const [gavetaAberta, setGavetaAberta] = useState(() => gavetaGuardada(noPainel))
   // Só a gaveta aberta pelo botão assenta; a que abre junto com o quadro já aparece parada.
   const [gavetaPeloBotao, setGavetaPeloBotao] = useState(false)
   // As ligações entre verbetes: as setas do cartão que entra e a pergunta da seta desenhada.
@@ -557,7 +561,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   const abrirOuFecharGaveta = (aberta: boolean) => {
     setGavetaAberta(aberta)
     setGavetaPeloBotao(aberta)
-    guardarGaveta(aberta)
+    guardarGaveta(aberta, noPainel)
     if (!aberta) requestAnimationFrame(() => botaoDaGaveta.current?.focus())
   }
 

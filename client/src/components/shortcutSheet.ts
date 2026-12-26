@@ -1,5 +1,6 @@
 import { FEATURES, type FeatureFlags } from '../lib/features'
 import { hiddenTools, TOOL_SHORTCUTS, type Action, type ShortcutEvent } from '../lib/keymap'
+import { preparoLigado } from '../lib/preparo/chave'
 import type { DrawingTool } from '../types/tools'
 import { TOOL_LABELS, TOOLBAR_SLOTS, toolsOfSlot } from './labels'
 
@@ -177,6 +178,8 @@ const VIEW_GROUP: ShortcutGroup = {
     { what: 'Pausar ou retomar os NPCs andando', combo: { keys: ['Shift', 'P'] }, action: { kind: 'pauseNpcs' } },
     // LIVRO DA MESA: fora do mapa de teclas, quem ouve é o livro (`RIGHT_COLUMN_SHORTCUT`, livro/LivroDaMesa.tsx).
     { what: 'Recolher ou abrir a página do livro da mesa', combo: { keys: ['Shift', 'J'] } },
+    // PRELÚDIO AO LADO DO MAPA: fora do mapa de teclas, quem ouve é o painel (`PRELUDIO_SHORTCUT`, preludio/aoLado/PreludioAoLado.tsx). Só com o Prelúdio ligado.
+    ...(preparoLigado() ? [{ what: 'Abrir ou fechar o Prelúdio ao lado do mapa', combo: { keys: ['Shift', 'R'] } }] : []),
     // MODO BATALHA: fora do mapa de teclas, quem ouve é o controle da batalha (`BATTLE_SHORTCUT`, livro/ControleDaBatalha.tsx).
     { what: 'Iniciar ou encerrar a batalha na cena', combo: { keys: ['Shift', 'B'] } },
     // SONS: fora do mapa de teclas, quem ouve é a folha Sons, sempre montada (`resolverAtalhoDeSom`, livro/PaginaSons.tsx).
