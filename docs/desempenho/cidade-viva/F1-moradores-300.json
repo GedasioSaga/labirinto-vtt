@@ -1,0 +1,80 @@
+{
+ "o_que": "quem mora onde: 60 casas de 5 moradores, 4 lojas; 300 a vista do mestre, a jogadora ve as 14 casas de raio dela; build de producao",
+ "data": "2026-12-26",
+ "tela": {
+  "mestre": "1600x1000",
+  "jogadora": "1280x900"
+ },
+ "janelas_s": {
+  "dia": 30,
+  "virada": 45,
+  "noite": 20
+ },
+ "metas": {
+  "p95_ms": 33.4,
+  "maior_tarefa_ms": 200
+ },
+ "moradores": 300,
+ "paredes": 384,
+ "moveis": 184,
+ "dia": {
+  "mestre": {
+   "quadros": 1801,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 16.9,
+   "max": 17,
+   "longas": 0,
+   "maiorLonga": 0
+  },
+  "jogadora": {
+   "quadros": 1801,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 16.9,
+   "max": 17,
+   "longas": 0,
+   "maiorLonga": 0
+  }
+ },
+ "virada": {
+  "mestre": {
+   "quadros": 2707,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 16.9,
+   "max": 17,
+   "longas": 0,
+   "maiorLonga": 0
+  },
+  "jogadora": {
+   "quadros": 2707,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 16.9,
+   "max": 17,
+   "longas": 0,
+   "maiorLonga": 0
+  }
+ },
+ "noite": {
+  "mestre": {
+   "quadros": 1200,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 16.9,
+   "max": 17.1,
+   "longas": 0,
+   "maiorLonga": 0
+  },
+  "jogadora": {
+   "quadros": 1200,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 16.9,
+   "max": 17.1,
+   "longas": 0,
+   "maiorLonga": 0
+  }
+ }
+}

@@ -41,7 +41,7 @@ Os caminhos partem de `client/src/`. Só entra aqui o que o plano ou o dono pedi
 
 ## Ordem de construção, em fatias pequenas
 
-1. **Leitos e lojista** (conselho dos cômodos; metade do B6). Em passos que ficam em pé sozinhos:
+1. **Leitos e lojista** (conselho dos cômodos; metade do B6). FEITA em 26/12/2026, os 7 passos; folha em `docs/design/goal-22-12/provas/populacao-leitos-e-lojista.jpg` e medida em `docs/desempenho/cidade-viva/F1-moradores-300.json` (p95 de 16,8 ms no mestre e na jogadora, nenhuma tarefa longa). O que ela não faz: o morador atravessa móvel ao andar (só não para em cima), não foge de susto nem vira ficha pelo "Falo com aquele ali" (é da fatia 3), e no beliche só se vê quem está em cima. Os passos que ficam em pé sozinhos:
    1. a regra das casas: sala, andares de cima e cômodo só de paredes, com "dorme N" e o porquê;
    2. a regra das camas (cada um na sua) e do lojista (balcão, dono, horário), com o motivo de quem ficou de fora;
    3. o dado no mapa (`MapData.moradia`), o leitor, a cópia e o recorte que nunca o manda;

@@ -60,6 +60,9 @@ export function linhaDoComodo(c: CamasDoComodo, doisAndares: boolean): string {
 /** A cama em que dorme uma ficha com rotina não sobra para morador: a tela diz, senão a conta parece errada. */
 export const camasDasFichasOcupam = (n: number): string => `${quantos(n, 'vaga é', 'vagas são')} de quem já tem ficha com rotina de dormir aqui.`
 
+/** A segunda linha da casa na lista: "7 moradores · 2 sem cama · 1 não chega". */
+export const linhaDaCasa = (pessoas: number, semCama: number, presos: number): string =>
+  [moradores(pessoas), ...(semCama === 0 ? [] : [`${semCama} sem cama`]), ...(presos === 0 ? [] : [`${presos} não ${presos === 1 ? 'chega' : 'chegam'}`])].join(' · ')
 export const semCama = (n: number): string => `${quantos(n, 'morador está', 'moradores estão')} sem cama: a casa tem mais gente do que vaga. À noite ${n === 1 ? 'fica' : 'ficam'} de pé em casa.`
 export const mudarPara = (n: number, casa: string, livres: number): string => `Mudar ${n} para ${casa} (${quantos(livres, 'vaga livre', 'vagas livres')})`
 export const ficamSo = (n: number): string => `Ficam só ${n}`

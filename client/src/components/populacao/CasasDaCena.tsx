@@ -30,6 +30,10 @@ interface Linha {
 
 const SEM_GENTE: readonly Figurante[] = []
 
+/** Quantos não chegam, por casa, num texto só ("casa-1 casa-1 casa-3"): a lista só redesenha quando muda. */
+const casasDosPresos = (gente: readonly Figurante[]): string =>
+  gente.flatMap((f) => (f.morador?.preso === undefined ? [] : [f.morador.casa])).sort().join(' ')
+
 export function CasasDaCena() {
   const map = useMapStore((s) => s.map)
   const { casas, lugares } = moradiaDaCena(map)
@@ -48,6 +52,7 @@ export function CasasDaCena() {
     useLivroDoMestreStore.getState().casaAtendida()
   }, [pedido, linhas])
   const vazias = linhas.flatMap((l) => (l.casa === null && l.lugar !== null && l.lugar.leitos.length > 0 ? [{ lugar: l.lugar.ref, moradores: l.lugar.leitos.length }] : []))
+  const presos = useVidaStore((s) => casasDosPresos(s.gente.get(cenaAbertaDaVida()) ?? SEM_GENTE)).split(' ')
   const semCama = casas.reduce((soma, c) => soma + c.semCama, 0)
   return (
     <FichaDaPagina id="pop-casas" titulo={M.CASAS_DESTA_CENA} icone="casa" padrao lazy resumo={M.resumoDasCasas(casas.length, casas.reduce((soma, c) => soma + c.moradores, 0), semCama)}>
@@ -65,7 +70,7 @@ export function CasasDaCena() {
           )}
           <ul className="pop-zonas" aria-label={M.CASAS_DESTA_CENA}>
             {linhas.map((linha) => (
-              <LinhaDaCasa key={linha.chave} linha={linha} linhas={linhas} aberta={aberta === linha.chave} onAlternar={() => setAberta(aberta === linha.chave ? null : linha.chave)} />
+              <LinhaDaCasa key={linha.chave} linha={linha} linhas={linhas} presos={linha.casa === null ? 0 : presos.filter((id) => id === linha.casa?.casa.id).length} aberta={aberta === linha.chave} onAlternar={() => setAberta(aberta === linha.chave ? null : linha.chave)} />
             ))}
           </ul>
         </>
@@ -74,11 +79,11 @@ export function CasasDaCena() {
   )
 }
 
-function LinhaDaCasa({ linha, linhas, aberta, onAlternar }: { linha: Linha; linhas: readonly Linha[]; aberta: boolean; onAlternar: () => void }) {
+function LinhaDaCasa({ linha, linhas, presos, aberta, onAlternar }: { linha: Linha; linhas: readonly Linha[]; presos: number; aberta: boolean; onAlternar: () => void }) {
   const corpoId = useId()
   const item = useRef<HTMLLIElement>(null)
   const { casa, lugar, nome } = linha
-  const problema = casa !== null && (casa.lugar === null || casa.semCama > 0)
+  const problema = casa !== null && (casa.lugar === null || casa.semCama > 0 || presos > 0)
   useEffect(() => {
     if (aberta) item.current?.scrollIntoView({ block: 'nearest' })
   }, [aberta])
@@ -88,7 +93,7 @@ function LinhaDaCasa({ linha, linhas, aberta, onAlternar }: { linha: Linha; linh
         <span className="pop-moradia__ponto" data-estado={problema ? 'falta' : casa === null ? 'vazia' : 'mora'} aria-hidden="true" />
         <span className="pop-zona__txt">
           <b>{nome}</b>
-          <small>{casa === null ? M.NINGUEM_MORA : M.moradores(casa.moradores)}</small>
+          <small className="pop-moradia__estado">{casa === null ? M.NINGUEM_MORA : M.linhaDaCasa(casa.moradores, casa.semCama, presos)}</small>
         </span>
         <span className="pop-moradia__num">{M.dorme(lugar?.leitos.length ?? 0)}</span>
         <span className="pop-zona__seta" aria-hidden="true">
