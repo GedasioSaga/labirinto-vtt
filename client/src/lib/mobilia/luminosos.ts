@@ -6,6 +6,7 @@
  * `Prop.luminoso` guarda só o que o mestre mudou: o texto do letreiro, a força e o desligado. Ausente = como nasce. Pura.
  */
 import type { LuminosoDoObjeto, Prop } from '../../types/mapa/objetos'
+import { grafemas, PONTOS_POR_CARACTERE_MAX } from '../camadas/arquivo'
 import { ehMovelDasSalas, MOVEIS_DAS_SALAS } from './doMovelDeImagem/todos'
 
 export interface LampadasDoObjeto {
@@ -17,7 +18,13 @@ export interface LampadasDoObjeto {
 }
 
 export const FORCA_DAS_LUZES = { minima: 0.1, maxima: 1, padrao: 0.8 } as const
+/** Letras que a pessoa vê: a família de emoji é uma só. */
 export const LETRAS_DO_LETREIRO = 24
+/** O teto do campo, que o navegador conta em meias letras: larga para 24 emojis de várias peças. Quem corta é `limparTexto`. */
+export const TETO_DO_CAMPO_DO_LETREIRO = LETRAS_DO_LETREIRO * PONTOS_POR_CARACTERE_MAX * 2
+
+const EMOJI = /\p{Extended_Pictographic}/u
+const INVISIVEIS = /[\p{Cc}\p{Cf}]+/gu
 
 /** As versões em que as lâmpadas andam; as outras (parada, apagado) ficam escuras. */
 const VERSOES_ACESAS: ReadonlySet<string> = new Set(['jogando', 'girando', 'aceso'])
@@ -48,11 +55,18 @@ function limitarForca(valor: unknown): number | undefined {
   return forca === FORCA_DAS_LUZES.padrao ? undefined : forca
 }
 
-/** O texto do mestre em uma linha só, sem caractere invisível e no teto; igual ao de fábrica não se grava. */
+/**
+ * O texto do mestre em uma linha só, sem caractere invisível e no teto; igual ao de fábrica não se grava. Letra a letra como
+ * se vê: o invisível que cola as peças de um emoji fica, e a letra com acento sem fim sai inteira.
+ */
 function limparTexto(tipo: string | undefined, valor: unknown): string | undefined {
   const deFabrica = textoDeFabrica(tipo)
   if (deFabrica === null || typeof valor !== 'string') return undefined
-  const texto = [...valor.replace(/[\p{Cc}\p{Cf}]+/gu, ' ')].slice(0, LETRAS_DO_LETREIRO).join('')
+  const texto = grafemas(valor)
+    .filter((letra) => Array.from(letra).length <= PONTOS_POR_CARACTERE_MAX)
+    .map((letra) => (EMOJI.test(letra) ? letra : letra.replace(INVISIVEIS, ' ')))
+    .slice(0, LETRAS_DO_LETREIRO)
+    .join('')
   return texto === deFabrica ? undefined : texto
 }
 

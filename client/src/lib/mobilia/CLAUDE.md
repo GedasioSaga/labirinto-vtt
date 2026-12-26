@@ -157,7 +157,7 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   (`lampadas`), e o programa acende uma onda por cima da imagem parada, só na versão acesa (`versaoAcesa`: jogando, girando,
   aceso). `corre: 'volta'` é a onda; `'bola'`, a bolinha da roleta. Cada lâmpada sobe e desce uma vez a cada 1,6 s, longe do
   limite de três piscadas por segundo. "Menos movimento" deixa tudo aceso e parado.
-- **O campo `luminoso`** (`LuminosoDoObjeto`, em `types/mapa/objetos.ts`): `texto` do letreiro (até 24 letras), `forca` e
+- **O campo `luminoso`** (`LuminosoDoObjeto`, em `types/mapa/objetos.ts`): `texto` do letreiro (até 24 letras que se veem: o emoji de família é uma), `forca` e
   `desligado`. Ausente = de fábrica. Quem escolhe é `components/LuzesDoObjeto.tsx`. Com o campo, o arquivo é do formato 8.
 - **O que repete** (campo `repete`, `texturas/moveisDeImagem/repetir.ts`): o tapete esticado guarda a beira e repete o
   desenho do meio em módulos inteiros, até 48.

@@ -1,7 +1,7 @@
 import { CampoFaixa } from './grimorio/CampoFaixa'
 import { CampoLiga } from './grimorio/CampoLiga'
 import { CampoTexto } from './grimorio/CampoTexto'
-import { FORCA_DAS_LUZES, LETRAS_DO_LETREIRO, lampadasDoTipo, luminosoEmVigor, versaoAcesa } from '../lib/mobilia/luminosos'
+import { FORCA_DAS_LUZES, TETO_DO_CAMPO_DO_LETREIRO, lampadasDoTipo, luminosoEmVigor, versaoAcesa } from '../lib/mobilia/luminosos'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
 import type { LuminosoDoObjeto, Prop } from '../types/mapa/objetos'
 
@@ -21,7 +21,7 @@ export function LuzesDoObjeto({ prop, onMudar }: LuzesDoObjetoProps) {
   const daRoleta = lampadas?.corre === 'bola'
   return (
     <>
-      {texto !== null && <CampoTexto rotulo="Texto do letreiro" valor={texto} maxLength={LETRAS_DO_LETREIRO} onChange={(novo) => onMudar({ texto: novo })} />}
+      {texto !== null && <CampoTexto rotulo="Texto do letreiro" valor={texto} maxLength={TETO_DO_CAMPO_DO_LETREIRO} onChange={(novo) => onMudar({ texto: novo })} />}
       {/* Na versão parada não há luz andando: o interruptor não mudaria nada na tela. */}
       {lampadas !== null && acesa && (
         <>

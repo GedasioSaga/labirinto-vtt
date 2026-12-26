@@ -31,6 +31,17 @@ describe('as luzes que andam e o letreiro (Cassino, 26/12/2026)', () => {
     expect(lido({ texto: 'Bar', desligado: true }, 'cacaNiquelModerno')).toEqual({ desligado: true })
   })
 
+  it('o emoji de família conta uma letra e sai inteiro; o invisível solto continua virando espaço', () => {
+    // Homem, mulher e menina colados pelo ZWJ (0x200d): três pontos que se veem, uma letra só.
+    const familia = String.fromCodePoint(0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467)
+    const [zwj, vira] = [0x200d, 0x202e].map((ponto) => String.fromCodePoint(ponto))
+    expect(lido({ texto: `Bar ${familia}` })).toEqual({ texto: `Bar ${familia}` })
+    expect(lido({ texto: familia.repeat(30) })).toEqual({ texto: familia.repeat(24) })
+    expect(lido({ texto: `B${zwj}ar${vira}!` })).toEqual({ texto: 'B ar !' })
+    // Uma letra só com mil acentos não passa: o mapa e a mensagem não crescem sem fim.
+    expect(lido({ texto: `a${String.fromCodePoint(0x301).repeat(1000)}b` })).toEqual({ texto: 'b' })
+  })
+
   it('nenhuma lâmpada pisca: cada uma clareia menos de uma vez por segundo, sem salto entre dois quadros', () => {
     const quantas = lampadasDoTipo('letreiroDeNeon')?.pontos.length ?? 0
     expect(quantas).toBeGreaterThan(20)
