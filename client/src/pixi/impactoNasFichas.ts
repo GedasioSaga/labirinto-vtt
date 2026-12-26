@@ -1,4 +1,4 @@
-import type { Container, Ticker } from 'pixi.js'
+import { Graphics, type Container, type Ticker } from 'pixi.js'
 
 /**
  * D4 (plano de unificação do combate, 10/11/2026): o IMPACTO NA FICHA do
@@ -9,6 +9,8 @@ import type { Container, Ticker } from 'pixi.js'
  *
  *   recuarFicha  a ficha atingida recua ~10 px (na direção do golpe) em 90 ms
  *                e volta em 180 ms (o clarão de ~90 ms é do DOM, por cima);
+ *   clarearFicha a ficha acende e apaga, para quem não tem o clarão do DOM por
+ *                cima (o tiro de canhão na página da jogadora);
  *   tombarFicha  a ficha que caiu tomba 12° em 320 ms e fica esmaecida até
  *                levantar (`levantarFicha`, `levantarTodas`).
  *
@@ -31,11 +33,18 @@ const caidas = new Set<string>()
 const RECUO_PX = 10
 const RECUO_IDA_MS = 90
 const RECUO_VOLTA_MS = 180
+/** O clarão sobre a ficha: papel quente, forte e curto; com movimento reduzido, mais fraco e mais lento. */
+const COR_DO_CLARAO = 0xfffaeb
+const CLARAO = { alfa: 0.8, ms: 260 } as const
+const CLARAO_CALMO = { alfa: 0.45, ms: 420 } as const
 const TOMBO_RAD = (12 * Math.PI) / 180
 const TOMBO_MS = 320
 /** A ficha caída: o disco escurece (o tint multiplica), sem sumir. */
 const TINTA_DA_CAIDA = 0x8a8a8a
 const SEM_TINTA = 0xffffff
+
+/** O recuo que vale em cada ficha: o golpe novo toma o lugar do que ainda voltava. */
+const recuoDaVez = new WeakMap<Container, number>()
 
 /** Saída forte (a mesma intenção da `cubic-bezier(0.23, 1, 0.32, 1)` do DOM). */
 const saida = (t: number) => 1 - Math.pow(1 - t, 5)
@@ -86,13 +95,33 @@ export function recuarFicha(tokenId: string, direcao: { x: number; y: number } |
     const escala = escalaNaTela(ficha)
     const dx = (RECUO_PX * ux) / escala
     const dy = (RECUO_PX * uy) / escala
+    const vez = (recuoDaVez.get(ficha) ?? 0) + 1
+    recuoDaVez.set(ficha, vez)
     // O pivot ao contrário empurra o desenho para o lado do recuo.
     const por = (k: number) => {
-      if (!ficha.destroyed) ficha.pivot.set(-dx * k, -dy * k)
+      if (!ficha.destroyed && recuoDaVez.get(ficha) === vez) ficha.pivot.set(-dx * k, -dy * k)
     }
     tocar(tela.relogio, RECUO_IDA_MS, (t) => por(saida(t)), () =>
       tocar(tela.relogio, RECUO_VOLTA_MS, (t) => por(1 - saida(t))),
     )
+  }
+}
+
+/** A ficha acende num disco claro do tamanho dela (`raio`, em px do mundo) e apaga. O disco vai junto no recuo. */
+export function clarearFicha(tokenId: string, raio: number, reduzido: boolean) {
+  const { alfa, ms } = reduzido ? CLARAO_CALMO : CLARAO
+  for (const tela of telas) {
+    const ficha = tela.buscar(tokenId)
+    if (ficha === null || ficha.destroyed) continue
+    const disco = new Graphics().circle(0, 0, raio).fill(COR_DO_CLARAO)
+    disco.eventMode = 'none'
+    disco.alpha = alfa
+    ficha.addChild(disco)
+    tocar(tela.relogio, ms, (t) => {
+      if (!disco.destroyed) disco.alpha = alfa * (1 - t) ** 2
+    }, () => {
+      if (!disco.destroyed) disco.destroy()
+    })
   }
 }
 
