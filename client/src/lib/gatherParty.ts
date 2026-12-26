@@ -143,7 +143,8 @@ function coversKeepClear(keepClear: readonly KeepClear[], p: Point, size: number
  * - nenhuma outra ficha a ocupa — nem as que já estão no mapa (menos as de
  *   `movingTokenIds`, que vão sair do lugar), nem as já assentadas nesta
  *   mesma reunião;
- * - a ficha não cobre nenhum círculo de `keepClear`.
+ * - a ficha não cobre nenhum círculo de `keepClear`;
+ * - `serve`, de quem chama, a aceita (a saída do veículo recusa a água).
  *
  * O centro segue o assentamento de ficha do editor (`snapPointForTarget` +
  * `seatTokenCenter`, o mesmo par de `arrivalSpot`): ficha de 2 casas senta na
@@ -155,8 +156,9 @@ export function gatherSpots(
   sizes: readonly number[],
   movingTokenIds: ReadonlySet<string> = new Set(),
   keepClear: readonly KeepClear[] = [],
+  serve: (p: Point) => boolean = () => true,
 ): (Point | null)[] {
-  const seats = seatFinder(map, pin, movingTokenIds, keepClear)
+  const seats = seatFinder(map, pin, movingTokenIds, keepClear, serve)
   return sizes.map((size) => seats.takeNearest(size))
 }
 
@@ -184,7 +186,7 @@ interface Companion extends Seated {
   stays: boolean
 }
 
-function seatFinder(map: MapData, pin: Point, movingTokenIds: ReadonlySet<string>, keepClear: readonly KeepClear[]): SeatFinder {
+function seatFinder(map: MapData, pin: Point, movingTokenIds: ReadonlySet<string>, keepClear: readonly KeepClear[], serve: (p: Point) => boolean = () => true): SeatFinder {
   const grid = map.grid
   const width = map.width * grid
   const height = map.height * grid
@@ -214,7 +216,7 @@ function seatFinder(map: MapData, pin: Point, movingTokenIds: ReadonlySet<string
 
   const taken = seatedTokens(map, movingTokenIds)
 
-  const fits = (seat: Point, size: number): boolean => reachable(seat) && !overlapsSeated(taken, seat, size, grid) && !coversKeepClear(keepClear, seat, size, grid)
+  const fits = (seat: Point, size: number): boolean => serve(seat) && reachable(seat) && !overlapsSeated(taken, seat, size, grid) && !coversKeepClear(keepClear, seat, size, grid)
   const take = (seat: Point, size: number): void => {
     taken.push({ point: seat, size })
   }

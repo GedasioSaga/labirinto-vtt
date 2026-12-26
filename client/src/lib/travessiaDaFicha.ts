@@ -1,4 +1,4 @@
-import type { Light, MapData, Token } from '../types/map'
+import type { Light, MapData, Pin, Token } from '../types/map'
 import { travelPinsClearance } from '../net/sessao/mundoDaSessao'
 import * as mapFactory from './mapFactory'
 import { carrierIdOf, withoutCarrier } from './carry'
@@ -8,10 +8,11 @@ import { comPiso, mapaDoPiso, pisoDe } from './pisos'
 import { fichaQueEntra, tamanhoAoEntrar } from './tamanhoAoEntrar'
 import type { Point } from './tokenSize'
 import { leaveVehicle, passengersOf } from './vehicle'
+import { pinosQueVaoJunto, semOsPinosQueForam } from './veiculo/pinosQueViajam'
 
 /**
  * A TRAVESSIA DA FICHA entre duas cenas, pura: a ficha (e quem vai a bordo
- * dela, e as tochas presas neles) sai de uma cena e chega na outra. Quem a
+ * dela, e as tochas e os pinos presos neles) sai de uma cena e chega na outra. Quem a
  * grava no jogo de verdade é `adventureStore.transferToken`, sobre as stores do
  * editor; a VISÃO DE JOGADOR a grava na camada de teste
  * (`net/visaoDeTeste/escritoresDeTeste.ts`), sem tocar em store nenhuma.
@@ -52,6 +53,8 @@ export interface PlanoDaTravessia {
   viajantes: Token[]
   /** Com o id que tinham na origem: é por ele que saem de lá. */
   tochas: Light[]
+  /** OS PINOS PRESOS neles (a porta do navio), já no ponto de chegada e com o id que tinham na origem. */
+  pinos: Pin[]
 }
 
 /**
@@ -109,9 +112,30 @@ function withLights(history: SceneHistory, lights: readonly Light[], novoId: Nov
 }
 
 /**
+ * Os pinos que chegam, em todo passo do histórico. Pino de mesmo id no destino (cena copiada) fica com o dele: o que chega
+ * ganha id novo, e a porta do veículo (`veiculo.entrada`) passa a dizer o novo. `idsDosPinos`: id de antes → id lá.
+ */
+function withPins(history: SceneHistory, pins: readonly Pin[], novoId: NovoId): { history: SceneHistory; idsDosPinos: Map<string, string> } {
+  const idsDosPinos = new Map<string, string>()
+  if (pins.length === 0) return { history, idsDosPinos }
+  const steps = [history.map, ...history.past, ...history.future]
+  const taken = (id: string): boolean => steps.some((map) => map.pins.some((p) => p.id === id))
+  for (const pin of pins) idsDosPinos.set(pin.id, taken(pin.id) ? novoId(pin.id) : pin.id)
+  const arriving = pins.map((p) => ({ ...p, id: idsDosPinos.get(p.id) ?? p.id }))
+  const presas = new Set(arriving.flatMap((p) => (p.presoA === undefined ? [] : [p.presoA])))
+  const comAPorta = (t: Token): Token => {
+    const entrada = t.veiculo?.entrada
+    const nova = entrada === undefined || !presas.has(t.id) ? undefined : idsDosPinos.get(entrada)
+    return t.veiculo === undefined || nova === undefined || nova === entrada ? t : { ...t, veiculo: { ...t.veiculo, entrada: nova } }
+  }
+  const put = (map: MapData): MapData => ({ ...map, tokens: map.tokens.map(comAPorta), pins: [...map.pins, ...arriving] })
+  return { history: { map: put(history.map), past: history.past.map(put), future: history.future.map(put) }, idsDosPinos }
+}
+
+/**
  * A ficha `fromId` passa a se chamar `toId`, e o que o mapa guarda pelo id
- * dela vai junto: a tocha presa nela, as fichas que ela leva e o lugar dela
- * num veículo.
+ * dela vai junto: a tocha e o pino presos nela, as fichas que ela leva e o
+ * lugar dela num veículo.
  */
 function renameToken(map: MapData, fromId: string, toId: string): MapData {
   const renamePassenger = (t: Token): Token => {
@@ -126,6 +150,7 @@ function renameToken(map: MapData, fromId: string, toId: string): MapData {
       return renamed.levadoPor === fromId ? { ...renamed, levadoPor: toId } : renamed
     }),
     lights: map.lights.map((l) => (l.attachedTokenId === fromId ? { ...l, attachedTokenId: toId } : l)),
+    pins: map.pins.map((p) => (p.presoA === fromId ? { ...p, presoA: toId } : p)),
   }
 }
 
@@ -218,24 +243,36 @@ export function planoDaTravessia(origem: MapData, destino: MapData, pedido: Pedi
     tamanho === undefined ? fichaQueEntra(destino, frente) : { ...frente, size: tamanho },
     ...riders.map((p, index) => fichaQueEntra(destino, arrive(p, seats[index]))),
   ]
-  return { viajantes, tochas: torchesOf(origem, [token, ...riders], viajantes) }
+  const saem = [token, ...riders]
+  return { viajantes, tochas: torchesOf(origem, saem, viajantes), pinos: pinosQueVaoJunto(origem, saem, viajantes) }
 }
 
-/** A origem sem quem atravessa e sem as tochas presas neles, em todo passo do desfazer. */
+/** A origem sem quem atravessa e sem as tochas e os pinos presos neles, em todo passo do desfazer. */
 export function saidaDaTravessia(origem: SceneHistory, plano: PlanoDaTravessia): SceneHistory {
   const semTochas = withoutLights(origem, new Set(plano.tochas.map((l) => l.id)))
-  return plano.viajantes.reduce((history, viajante) => withoutToken(history, viajante.id), semTochas)
+  const pinos = new Set(plano.pinos.map((p) => p.id))
+  const fichas = new Set(plano.viajantes.map((t) => t.id))
+  const semPinos = (map: MapData): MapData => semOsPinosQueForam(map, pinos, fichas)
+  const { map, past, future } = semTochas
+  return plano.viajantes.reduce((history, viajante) => withoutToken(history, viajante.id), { map: semPinos(map), past: past.map(semPinos), future: future.map(semPinos) })
 }
 
 /**
- * O destino com quem atravessa e as tochas, em todo passo do desfazer.
+ * O destino com quem atravessa, as tochas e os pinos presos, em todo passo do desfazer.
  * `renamedResidents`: quem já estava lá com o id de um viajante e ganhou id
- * novo (id do viajante → id novo).
+ * novo (id do viajante → id novo). `idsDosPinos`: o id de cada pino que chegou
+ * (id de antes → id lá). Quem chama acerta com ele, na aventura INTEIRA, os
+ * pinos que levavam aos que viajaram (`comDestinosAcertados`).
  */
-export function chegadaDaTravessia(destino: SceneHistory, plano: PlanoDaTravessia, novoId: NovoId): { history: SceneHistory; renamedResidents: Map<string, string> } {
+export function chegadaDaTravessia(
+  destino: SceneHistory,
+  plano: PlanoDaTravessia,
+  novoId: NovoId,
+): { history: SceneHistory; renamedResidents: Map<string, string>; idsDosPinos: Map<string, string> } {
   const { history: withTravelers, renamedResidents } = withTokens(destino, plano.viajantes, novoId)
-  // Depois de `withTokens`: a troca de id de quem já estava leva as tochas DELE, não as que chegam.
-  return { history: withLights(withTravelers, plano.tochas, novoId), renamedResidents }
+  // Depois de `withTokens`: a troca de id de quem já estava leva as tochas e os pinos DELE, não os que chegam.
+  const { history, idsDosPinos } = withPins(withLights(withTravelers, plano.tochas, novoId), plano.pinos, novoId)
+  return { history, renamedResidents, idsDosPinos }
 }
 
 /** A travessia inteira: a origem e o destino depois dela. `null` = a ficha não está na origem. */
@@ -244,9 +281,9 @@ export function travessiaDaFicha(
   destino: SceneHistory,
   pedido: PedidoDeTravessia,
   novoId: NovoId,
-): { origem: SceneHistory; destino: SceneHistory; renamedResidents: Map<string, string> } | null {
+): { origem: SceneHistory; destino: SceneHistory; renamedResidents: Map<string, string>; idsDosPinos: Map<string, string> } | null {
   const plano = planoDaTravessia(origem.map, destino.map, pedido)
   if (plano === null) return null
   const chegada = chegadaDaTravessia(destino, plano, novoId)
-  return { origem: saidaDaTravessia(origem, plano), destino: chegada.history, renamedResidents: chegada.renamedResidents }
+  return { origem: saidaDaTravessia(origem, plano), destino: chegada.history, renamedResidents: chegada.renamedResidents, idsDosPinos: chegada.idsDosPinos }
 }

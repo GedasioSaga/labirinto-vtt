@@ -8,10 +8,13 @@ import { pisoDe } from '../../lib/pisos'
 import { travessiaDaFicha, type SceneHistory } from '../../lib/travessiaDaFicha'
 import { tamanhoAoEntrar } from '../../lib/tamanhoAoEntrar'
 import { arrivalPoint, arrivalSpot } from '../../lib/pinTravel'
+import { cenasDeDentro } from '../../lib/veiculo/mapaDeDentro'
+import { comDestinosAcertados } from '../../lib/veiculo/pinosQueViajam'
 import { removeSelectionItem, selectionHas, type SelectionItem } from '../../lib/selectionModel'
 import { useMapStore } from '../mapStore'
 import type { MapData } from '../../types/map'
 import type { AdventureState, SceneSlot } from './estado'
+import { cenasCarregadas } from './seletores'
 import type { ContextoDaAventura } from './contexto'
 
 /**
@@ -37,6 +40,13 @@ function renameResidentOutsideMap(fromId: string, toId: string, inEditor: boolea
   useMapStore.setState({ selection: selection.map((item) => (item.kind === 'token' && item.id === fromId ? { kind: 'token', id: toId } : item)) })
 }
 
+/** O histórico com todo pino acertado por `acertar`; o MESMO quando nenhum passo muda. */
+function historicoAcertado(history: SceneHistory, acertar: (map: MapData) => MapData): SceneHistory {
+  const novo: SceneHistory = { map: acertar(history.map), past: history.past.map(acertar), future: history.future.map(acertar) }
+  const igual = novo.map === history.map && novo.past.every((map, i) => map === history.past[i]) && novo.future.every((map, i) => map === history.future[i])
+  return igual ? history : novo
+}
+
 export function criarFatiaDaTravessia(ctx: ContextoDaTravessia) {
   const { set, get, syncBonecosNaCenaDeFundo } = ctx
   return {
@@ -54,14 +64,41 @@ export function criarFatiaDaTravessia(ctx: ContextoDaTravessia) {
       const from = read(fromSceneId)
       const to = read(toSceneId)
       if (from === null || to === null) return false
+      // O MAPA DE DENTRO: o veículo nunca entra em si mesmo. Lá dentro, a porta dele levaria a ela própria e ninguém sairia.
+      const viaja = from.map.tokens.find((t) => t.id === tokenId)
+      if (viaja?.veiculo?.entrada !== undefined && cenasDeDentro(cenasCarregadas(activeSceneId, useMapStore.getState().map, cache), fromSceneId, viaja).has(toSceneId)) return false
       // A conta da travessia é pura (`lib/travessiaDaFicha.ts`, a mesma da Visão de jogador):
       // aqui ela só é lida e gravada nas stores. Id repetido no destino ganha um sorteado.
       const travessia = travessiaDaFicha(from, to, { tokenId, x, y, piso, hold, ...(tamanho === undefined ? {} : { tamanho }) }, () => crypto.randomUUID())
       if (travessia === null) return false
-      const { origem: leaving, destino: arriving, renamedResidents } = travessia
+      const { renamedResidents, idsDosPinos } = travessia
+      // OS PINOS PRESOS foram junto: todo pino que levava a eles, em QUALQUER cena e passo do desfazer, passa a levar à cena
+      // nova. É a saída do mapa de dentro, que aponta para onde o navio está agora.
+      const acertar = (map: MapData): MapData => comDestinosAcertados(map, { de: fromSceneId, para: toSceneId, ids: idsDosPinos })
+      const leaving = historicoAcertado(travessia.origem, acertar)
+      const arriving = historicoAcertado(travessia.destino, acertar)
       const nextCache: Record<string, SceneSlot> = { ...cache }
       const nextDirty: Record<string, true> = { ...dirty }
       let openScene: SceneHistory | null = null
+      if (idsDosPinos.size > 0) {
+        for (const [sceneId, slot] of Object.entries(cache)) {
+          if (sceneId === fromSceneId || sceneId === toSceneId || sceneId === activeSceneId) continue
+          // Ainda vindo do disco: o acerto espera o mapa chegar, como toda mudança em cena de fundo.
+          if (slot.status === 'carregando') nextCache[sceneId] = { status: 'carregando', pending: [...slot.pending, acertar] }
+          if (slot.status !== 'ok') continue
+          const antes: SceneHistory = { map: slot.map, past: slot.past, future: slot.future }
+          const depois = historicoAcertado(antes, acertar)
+          if (depois === antes) continue
+          nextCache[sceneId] = { ...slot, ...depois }
+          if (depois.map !== slot.map) nextDirty[sceneId] = true
+        }
+        if (activeSceneId !== fromSceneId && activeSceneId !== toSceneId) {
+          const { map, past, future } = useMapStore.getState()
+          const antes: SceneHistory = { map, past, future }
+          const depois = historicoAcertado(antes, acertar)
+          if (depois !== antes) openScene = depois
+        }
+      }
       for (const [sceneId, history] of [
         [fromSceneId, leaving],
         [toSceneId, arriving],

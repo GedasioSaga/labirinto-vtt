@@ -179,6 +179,13 @@ export interface TokenVehicle {
   passageiros?: string[]
   /** PUZZLE DO BARCO (25/12/2026): o que cada melhoria somou neste veículo. Ausente = nenhuma. Nunca vai ao jogador. */
   melhorias?: MelhoriaDoVeiculo[]
+  /**
+   * O MAPA DE DENTRO (26/12/2026): o id do pino PRESO a esta ficha que é a porta para ele. A cena de dentro é a do par do
+   * pino, descoberta na hora (`lib/veiculo/mapaDeDentro.ts`) e nunca gravada aqui. Ausente = sem mapa. Nunca vai ao jogador.
+   */
+  entrada?: string
+  /** "Contar a tripulação": os NPCs dentro também ocupam lugar. Ausente = só as fichas de jogador. Nunca vai ao jogador. */
+  contaTripulacao?: true
 }
 
 /** Uma melhoria do puzzle do barco valendo no veículo (`puzzles/barco/noMapa.ts`): o que ela somou, para dar para tirar. */

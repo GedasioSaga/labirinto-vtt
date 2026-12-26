@@ -1,6 +1,7 @@
 import { applyItemChange } from '../../lib/items'
 import * as mapFactory from '../../lib/mapFactory'
 import { chegadaDaTravessia, planoDaTravessia, saidaDaTravessia, type NovoId, type SceneHistory } from '../../lib/travessiaDaFicha'
+import { comDestinosAcertados } from '../../lib/veiculo/pinosQueViajam'
 import type { MapData } from '../../types/map'
 import type { HostBridgeDeps } from '../hostBridge'
 import type { HostScene, HostWorld } from '../hostSession'
@@ -117,6 +118,11 @@ export function criarEscritoresDeTeste(camada: CamadaDeTeste, mundoBase: () => H
       if (plano === null) return false
       camada.registrar(origem.map.id, (map) => saidaDaTravessia(semDesfazer(map), plano).map)
       camada.registrar(chegada.map.id, (map) => chegadaDaTravessia(semDesfazer(map), plano, idDoTeste).history.map)
+      // OS PINOS PRESOS foram junto (a porta do navio): o par deles, em qualquer cena, passa a levar à cena nova.
+      const { idsDosPinos } = chegadaDaTravessia(semDesfazer(chegada.map), plano, idDoTeste)
+      if (idsDosPinos.size > 0) {
+        for (const cena of [mundo.open, ...mundo.background]) camada.registrar(cena.map.id, (map) => comDestinosAcertados(map, { de: fromSceneId, para: toSceneId, ids: idsDosPinos }))
+      }
       return true
     },
     // As respostas do mestre aos pedidos do teste: mudam só a camada, na cena do pedido.

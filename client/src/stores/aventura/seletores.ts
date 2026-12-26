@@ -9,6 +9,7 @@ import { PERIODO_PADRAO } from '../../lib/periodo'
 import { stairPinOf } from '../../lib/stairTravel'
 import { singleSceneWorld, type HostScene, type HostWorld } from '../../net/sessao/mundoDaSessao'
 import { cenaTemChao } from '../../lib/offFloor'
+import { fichasPresasACena } from '../../lib/veiculo/mapaDeDentro'
 import type { CenaDaRotina } from '../../lib/rotinaDoNpc'
 import { sceneChildCount, sceneTrail, type SceneEntry } from '../../lib/adventure'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
@@ -30,6 +31,8 @@ import { equipesAtivas, personagensAtivos, sistemaAtivo, temRpgNoMapa, type RpgS
 import type { SceneSlot, SceneListItem, AdventureState } from './estado'
 import type { HistoricoDaPopulacao } from './estadoDaPopulacao'
 import type { Cidade, Zona } from '../../types/populacao'
+
+const NINGUEM_PRESO: ReadonlySet<string> = new Set()
 
 /** `{ publicName }` só quando a cena tem um: o objeto não carrega `publicName: undefined`. */
 function publicNameOf(entry: SceneEntry): { publicName?: string } {
@@ -138,7 +141,9 @@ export function sceneDeletionInfo(state: SceneState, liveMap: MapData, sceneId: 
     if (map !== null) orphanPins += map.pins.filter((pin) => leadsToScene(pin, sceneId)).length
   }
   const here = new Set((mapOfScene(state, liveMap, sceneId)?.tokens ?? []).map((token) => token.id))
-  const blockers = players.filter((player) => player.tokenIds.some((id) => here.has(id))).map((player) => player.name)
+  // Quem está dentro de um veículo que está nesta cena também segura: a cena apagada levaria a saída dele.
+  const presas = state.activeSceneId === null ? NINGUEM_PRESO : fichasPresasACena(cenasCarregadas(state.activeSceneId, liveMap, state.cache), sceneId)
+  const blockers = players.filter((player) => player.tokenIds.some((id) => here.has(id) || presas.has(id))).map((player) => player.name)
   return { fichas: here.size, orphanPins, blockers, inside: sceneChildCount(state.adventure?.scenes ?? [], sceneId) }
 }
 

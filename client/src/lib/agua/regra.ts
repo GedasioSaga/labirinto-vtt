@@ -109,6 +109,9 @@ function molha({ porCasa, secoDesde }: AguaNaProva, p: RegionPoint): boolean {
   return s !== null && !(s >= secoDesde)
 }
 
+/** O ponto está dentro da água, e não numa ponte. Na Alta a água cobre as pontes: para ela, não há ponte nenhuma (e quem estava numa está dentro dela). */
+const estaDentro = (a: AguaNaProva, pontes: readonly Prop[], p: RegionPoint): boolean => molha(a, p) && (a.agua.nivel === 'alta' || !naPonte(pontes, p))
+
 function provaCom(aguas: readonly AguaNaProva[], pontes: readonly Prop[], grid: number, escondida: (agua: Agua, p: RegionPoint) => boolean): ProvaDaAgua {
   // As águas que chegam em cada casa: quase toda casa do mapa responde "nenhuma", e o ponto nem é medido.
   const daCasa = new Map<number, readonly AguaNaProva[]>()
@@ -121,8 +124,7 @@ function provaCom(aguas: readonly AguaNaProva[], pontes: readonly Prop[], grid: 
     }
     return lista
   }
-  // Na Alta a água cobre as pontes: para ela, não há ponte nenhuma (e quem estava numa está dentro dela).
-  const estaNa = (a: AguaNaProva, p: RegionPoint): boolean => molha(a, p) && (a.agua.nivel === 'alta' || !naPonte(pontes, p))
+  const estaNa = (a: AguaNaProva, p: RegionPoint): boolean => estaDentro(a, pontes, p)
   return (de, ate) => {
     const comprimento = Math.hypot(ate.x - de.x, ate.y - de.y)
     const passos = Math.max(1, Math.ceil(comprimento / (grid * PASSO_DA_PROVA)))
@@ -150,6 +152,23 @@ function provaCom(aguas: readonly AguaNaProva[], pontes: readonly Prop[], grid: 
   }
 }
 
+/** As águas que barram no piso, com o corte da comporta de cada uma. */
+function aguasQueBarram(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: number, agora: number): AguaNaProva[] {
+  const aguas = aguasNoInstante(map.aguas, agora).filter((a) => a.barra === true && a.secret !== true && a.recorte === undefined && pisoDe(a) === piso)
+  return aguas.map((agua): AguaNaProva => {
+    const corte = corteDoRio(agua, map.props, map.grid)
+    return { agua, porCasa: aguaPorCasa(agua, map.grid), secoDesde: corte === null ? Infinity : agua.anel === true ? -Infinity : corte.s }
+  })
+}
+
+/** A água que barra em cima de cada ponto do piso (fora das pontes), ou `null` no seco: onde uma ficha não deve nascer. */
+export function aguaQueBarraNoPonto(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: number, agora: number = Date.now()): (p: RegionPoint) => Agua | null {
+  const aguas = aguasQueBarram(map, piso, agora)
+  if (aguas.length === 0) return () => null
+  const pontes = pontesDoPiso(map.props ?? [], piso, () => false)
+  return (p) => aguas.find((a) => estaDentro(a, pontes, p))?.agua ?? null
+}
+
 /**
  * A prova da água que barra no piso `piso`, pronta para muitos trechos: a busca do passo em batalha pergunta casa por
  * casa, e montar as pontes e os cortes a cada pergunta pesava. `null` sem água que barre. A água em que a ficha já
@@ -163,15 +182,10 @@ export function provaDaAguaQueBarra(
   /** O relógio de parede (ms): a SALA QUE INUNDA (6a, `enchente.ts`) só barra acima do limiar. */
   agora: number = Date.now(),
 ): ProvaDaAgua | null {
-  const aguas = aguasNoInstante(map.aguas, agora).filter((a) => a.barra === true && a.secret !== true && a.recorte === undefined && pisoDe(a) === piso)
-  if (aguas.length === 0) return null
-  const grid = map.grid
-  const naProva = aguas.map((agua): AguaNaProva => {
-    const corte = corteDoRio(agua, map.props, grid)
-    return { agua, porCasa: aguaPorCasa(agua, grid), secoDesde: corte === null ? Infinity : agua.anel === true ? -Infinity : corte.s }
-  })
+  const naProva = aguasQueBarram(map, piso, agora)
+  if (naProva.length === 0) return null
   // `?? []`: mapa montado fora do `deserializeMap` (teste, cena antiga em cache) pode vir sem a lista.
-  return provaCom(naProva, pontesDoPiso(map.props ?? [], piso, ponteEscondida), grid, escondida)
+  return provaCom(naProva, pontesDoPiso(map.props ?? [], piso, ponteEscondida), map.grid, escondida)
 }
 
 /** A primeira água que barra o trecho de `de` a `ate` no piso `piso`, ou `null` (`provaDaAguaQueBarra`). */

@@ -8,7 +8,7 @@ import { barcoPadrao, itemDoMaterial, materialPronto } from './barco'
 /** O cais dos testes do puzzle do barco: o barco com duas a bordo, outro barco vazio e um puzzle de Melhorar com quatro melhorias. */
 export const GRADE = 40
 export const PASSO = 3
-export const LUGARES = 10
+export const LUGARES = 18
 export const EFEITOS: readonly { id: MelhoriaDoBarco; valor: number }[] = [
   { id: 'velaMaior', valor: 2 },
   { id: 'porao', valor: 5 },

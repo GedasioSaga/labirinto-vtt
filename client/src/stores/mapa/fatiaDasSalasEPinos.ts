@@ -14,6 +14,7 @@ import { setPinCabin as setPinCabinOnMap } from '../../lib/cabins'
 import { mapaComPapel, mapaComPapelMudado, mapaSemPapel } from '../../documentos/noMapa'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
+import { seguraPorGenteDentro } from './genteDentroDoVeiculo'
 import { chaveDoArrastoDoPino } from './historico'
 import { escolhaNoPainel } from './selecao'
 
@@ -191,6 +192,8 @@ export function criarFatiaDasSalasEPinos(ctx: ContextoDaStore) {
     movePinLive: (id, x, y) => set((state) => ({ map: mapFactory.setPinPosition(state.map, id, x, y) })),
     removePin: (id) => {
       if (mapFactory.removePin(get().map, id) === get().map) return
+      // A porta de um veículo com jogador dentro: a mesma pergunta de apagar o veículo.
+      if (seguraPorGenteDentro(get().map, [{ kind: 'pin', id }], () => get().removePin(id))) return
       withHistory((map) => mapFactory.removePin(map, id))
       if (get().selectedPinId === id) set({ selectedPinId: null })
     },

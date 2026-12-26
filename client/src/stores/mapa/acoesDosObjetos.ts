@@ -282,6 +282,10 @@ export interface AcoesDosObjetos {
    * não é veículo, a ficha não embarca) e nada mudou. Com histórico.
    */
   setVehiclePassenger: (vehicleId: string, tokenId: string, aBordo: boolean) => boolean
+  /** VEÍCULO: a ficha que está longe vem para cima do veículo e embarca (`trazerABordo`), num passo só do Ctrl+Z. */
+  trazerParaOVeiculo: (vehicleId: string, tokenId: string) => boolean
+  /** VEÍCULO: "Contar a tripulação" — o NPC no mapa de dentro também ocupa lugar. Com histórico. */
+  contarTripulacao: (vehicleId: string, conta: boolean) => void
   addProp: (prop: Prop) => void
   /** O fio esticado e o giro dos postes que ele encontra (id -> graus), num passo só do desfazer. */
   addFio: (fio: Prop, giros: ReadonlyMap<string, number>) => void

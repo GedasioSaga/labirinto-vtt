@@ -2,6 +2,7 @@ import type { MapData } from '../types/map'
 import { travelPinsClearance } from '../net/sessao/mundoDaSessao'
 import { vehicleRiderSpots, type SeatHold } from './gatherParty'
 import { moveTokenCarryingLights } from './lightAttachment'
+import { carryAttachedPins } from './pinAttach'
 import { withPlayerVisibleTokens } from './pinTravel'
 import { mapaDoPiso, pisoDe } from './pisos'
 import { tokenSizeInSquares } from './tokenSize'
@@ -45,6 +46,6 @@ export function hopVehicleSeated(map: MapData, vehicleId: string, x: number, y: 
     const seat = seats[index]
     const now = next.tokens.find((t) => t.id === rider.id)
     if (seat === undefined || now === undefined || (now.x === seat.x && now.y === seat.y)) return next
-    return moveTokenCarryingLights(next, rider.id, seat.x, seat.y)
+    return carryAttachedPins(moveTokenCarryingLights(next, rider.id, seat.x, seat.y), rider.id, seat.x - now.x, seat.y - now.y)
   }, hopped)
 }

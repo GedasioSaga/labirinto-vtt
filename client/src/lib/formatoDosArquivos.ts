@@ -29,8 +29,8 @@ export type ArquivoComFormato = 'aventura' | 'mapa' | 'rpg' | 'indiceDePastas' |
 /** O maior formato que ESTA versão do app sabe ler e gravar sem perder nada. */
 export const FORMATO_CONHECIDO: Readonly<Record<ArquivoComFormato, number>> = {
   aventura: 1,
-  /** 1 = nível e anel da água, alavanca ligada; 2 = a chuva de fogo do Ambiente; 3 = a sala que inunda; 4 = o gás pintado; 5 = os rastros; 6 = a automação dos acionáveis; 7 = o ralo que suga o gás; 8 = o visual novo, o movimento e os campos das peças de 22/12/2026; 9 = o som do YouTube na sala e no objeto e o aviso de que dá para usar (`lib/versaoDoFormato.ts`).; 10 = o que se colhe do objeto. */
-  mapa: 10,
+  /** 1 = nível e anel da água, alavanca ligada; 2 = a chuva de fogo do Ambiente; 3 = a sala que inunda; 4 = o gás pintado; 5 = os rastros; 6 = a automação dos acionáveis; 7 = o ralo que suga o gás; 8 = o visual novo, o movimento e os campos das peças de 22/12/2026; 9 = o som do YouTube na sala e no objeto e o aviso de que dá para usar (`lib/versaoDoFormato.ts`).; 10 = o que se colhe do objeto; 11 = o veículo com mapa de dentro ou de mais de 12 lugares. */
+  mapa: 11,
   rpg: 1,
   indiceDePastas: 1,
   /** 2 = pastas; 3 = ficha, mochila e tochas da peça; 4 = subpasta (ver `lib/tokenLibrary.ts`). */

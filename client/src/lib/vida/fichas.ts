@@ -6,6 +6,8 @@ import { raioDaFicha } from '../caminhamento/daFicha'
 import { folgaDaParede } from '../caminhamento/malha'
 import { type MotorDosNpcs, type PortaDoNpc, TiqueDosNpcs } from '../caminhamento/tiqueDosNpcs'
 import { pisoDe } from '../pisos'
+import { levandoOQueEDelas } from '../veiculo/levarJunto'
+import { passengerIdsOf } from '../vehicle'
 import type { Assento } from '../../regras/vida/assentos'
 import { estaCongelada } from '../../regras/congelado'
 import { chaveDaLinha, ESPERA_NA_RONDA_MS, FORA_DO_LUGAR_CASAS, linhaDeAgora, lugarFixo, pontoDaRondaMaisPerto, pontoDoPasseio } from './dia'
@@ -125,13 +127,15 @@ export function passoDasFichasComVida(e: EntradaDasFichas): TiqueDasFichas {
   // C5: os assentos que outra ficha já segura (as de antes; quem escolhe neste tique entra ao escolher).
   const tomados = new Set<string>()
   for (const f of e.fichas.values()) if (f.assento !== undefined) tomados.add(f.assento.chave)
+  // VEÍCULO: quem vai a bordo fica no lugar dele; andando por conta própria, desceria (o piloto NPC largaria o leme).
+  const aBordo = new Set(e.map.tokens.flatMap((t) => (t.veiculo === undefined ? [] : passengerIdsOf(e.map, t.id))))
   for (const token of e.map.tokens) {
     if (token.vida === undefined) continue
     const antes = e.fichas.get(token.id)
     const linha = linhaDeAgora(token, e.recolhe === true && token.vida.jeito !== undefined && token.vida.jeito !== 'guarda' ? 'noite' : (e.periodo ?? PERIODO_DO_R0))
     const estado = levantaSeSaiu(comALinha(antes ?? { sala: token.vida.sala ?? salaOnde(e.map, token, pisoDe(token)), alvo: null, esperaAte: 0 }, token, linha))
     fichas.set(token.id, estado)
-    if (e.paradas.has(token.id) || estaCongelada(token) || estado.parado !== undefined) continue
+    if (e.paradas.has(token.id) || aBordo.has(token.id) || estaCongelada(token) || estado.parado !== undefined) continue
     if (e.agora < estado.esperaAte) {
       // R5: parado no ponto, ele olha em volta (o cone gira de um lado para o outro), como no protótipo.
       const olha = estado.olhaEmVolta
@@ -185,7 +189,7 @@ export function passoDasFichasComVida(e: EntradaDasFichas): TiqueDasFichas {
   return { movimentos, portas: mundo.portas, fichas }
 }
 
-/** O mapa com as fichas com vida nos lugares novos; nada a mudar: o MESMO mapa (serve de `transform`). */
+/** O mapa com as fichas com vida nos lugares novos, cada uma com o que leva (`lib/veiculo/levarJunto.ts`); nada a mudar: o MESMO mapa (serve de `transform`). */
 export function comFichasMovidas(map: MapData, movimentos: readonly MovimentoDaVida[]): MapData {
   if (movimentos.length === 0) return map
   const porFicha = new Map(movimentos.map((m): [string, MovimentoDaVida] => [m.tokenId, m]))
@@ -196,7 +200,7 @@ export function comFichasMovidas(map: MapData, movimentos: readonly MovimentoDaV
     mudou = true
     return { ...token, x: m.x, y: m.y }
   })
-  return mudou ? { ...map, tokens } : map
+  return mudou ? levandoOQueEDelas(map, { ...map, tokens }) : map
 }
 
 /** R3.1: quem vai ver um barulho anda a isto, em casas por segundo (o `guarda.vaiver` do protótipo). */

@@ -138,6 +138,8 @@ import {
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
 
+import { AVENTURA_DO_NAVIO, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas } from './__fixtures__/campanhaDoVeiculo'
+import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 /**
  * O disco em memória no lugar do `@tauri-apps/plugin-fs`: texto, binário e
  * pastas, com o que o app usa de cada operação. "Fechar o app" não o apaga.
@@ -1247,6 +1249,46 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
   })
 
   it('o mapa que usa tudo do visual novo (três cenas no formato 8, ou no 9 a que tem o aviso de uso e o cofre com senha, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o veículo com gente a bordo, o mapa de dentro com gente e a porta presa grava no formato 11, reabre igual, e o porto de antes grava como antes (veículos, V1)', async () => {
+    esvaziarAMemoria()
+    const caminho = `${PASTA_DO_NAVIO}/map.json`
+    const deDozeLugares: MapData = { ...portoDoNavio(), tokens: portoDoNavio().tokens.map((t) => (t.id === NAVIO.id ? { ...t, veiculo: { lugares: 12, passageiros: [PILOTO.id, GRUMETE.id] } } : t)) }
+    await saveAdventureToDisk(PASTA_DO_NAVIO, AVENTURA_DO_NAVIO, [{ file: 'map.json', map: deDozeLugares }, { file: 'taberna.json', map: tabernaSobreRodas() }])
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'veículo de até 12 lugares, sem mapa de dentro: o formato de sempre').not.toHaveProperty('versaoDoFormato')
+    await saveAdventureToDisk(PASTA_DO_NAVIO, AVENTURA_DO_NAVIO, [{ file: 'map.json', map: portoDoNavio() }, { file: 'taberna.json', map: tabernaSobreRodas() }])
+    await abrirComoOApp(caminho)
+    // Os botões: "Criar mapa de dentro" no navio, "Usar uma cena que já existe" na carroça, "Contar a tripulação".
+    const conves = useAdventureStore.getState().criarMapaDeDentro(NAVIO.id, 'Convés da Andorinha', caminho)
+    if (conves === null) throw new Error('o mapa de dentro não nasceu')
+    expect(useAdventureStore.getState().usarCenaDeDentro(CARROCA.id, TABERNA_QUE_JA_EXISTE)).toBe(true)
+    useMapStore.getState().contarTripulacao(NAVIO.id, true)
+    // Duas entram: a passageira, que estava no cais, e o grumete, que ia por fora (e conta, com a tripulação).
+    expect(useAdventureStore.getState().transferToken(PASSAGEIRA.id, PORTO_DO_NAVIO, conves, 224, 224)).toBe(true)
+    expect(useAdventureStore.getState().transferToken(GRUMETE.id, PORTO_DO_NAVIO, conves, 288, 224)).toBe(true)
+    const noPainel = () => {
+      const { map } = useMapStore.getState()
+      const painel = veiculoNoPainel(useAdventureStore.getState(), map, NAVIO.id)
+      return {
+        ocupados: painel?.lotacao.ocupados,
+        lugares: painel?.lotacao.lugares,
+        porFora: painel?.lotacao.porFora.map((t) => t.id),
+        dentro: painel?.lotacao.dentro.map((quem) => [quem.token.id, quem.cena.sceneId, quem.conta]),
+        mapaDeDentro: painel?.dentro,
+        daCarroca: veiculoNoPainel(useAdventureStore.getState(), map, CARROCA.id)?.dentro,
+        pinosPresos: map.pins.filter((p) => p.presoA !== undefined).map((p) => [p.description, p.presoA, p.x, p.y, p.destino]),
+      }
+    }
+    const antes = noPainel()
+    expect(antes).toMatchObject({ ocupados: 3, lugares: 20, porFora: [PILOTO.id], dentro: [[PASSAGEIRA.id, conves, true], [GRUMETE.id, conves, true]], mapaDeDentro: { nome: 'Convés da Andorinha' }, daCarroca: { sceneId: TABERNA_QUE_JA_EXISTE } })
+    await salvarComoOApp()
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o porto no formato 11: o app do formato 10 abre só para leitura e avisa').toMatchObject({ versaoDoFormato: 11 })
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    expect(noPainel(), 'quem vai por fora, quem está dentro, as portas e o sino voltam iguais').toEqual(antes)
+    expect(useMapStore.getState().map.tokens.find((t) => t.id === NAVIO.id)?.veiculo, 'o veículo volta com os lugares, quem dirige e a tripulação que conta').toMatchObject({ lugares: 20, passageiros: [PILOTO.id], contaTripulacao: true })
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1486,6 +1528,7 @@ function cenaDoEsgoto(): MapData {
  */
 const PASTA_DO_RALO = `${MAPAS}/adv_ralo`
 const CASA_DO_RALO = { x: 6 * 64 + 32, y: 1 * 64 + 32 }
+const PASTA_DO_NAVIO = `${MAPAS}/adv_navio`
 const RALO_DO_ESGOTO: MapData['props'][number] = { id: 'p_ralo', src: '', ...CASA_DO_RALO, width: 64, height: 64, linkedMapPath: null, mobilia: 'raloDeMasmorra', ralo: { ligado: true, alcance: 1, gas: 'gas_metano', paraNaParede: true } }
 const LISTA_DA_VALVULA_DO_RALO: AutomacaoDoAcionavel = { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: [{ tipo: 'ralo', ligado: true, alvo: 'p_ralo', valor: 'sugar' }] }
 const VALVULA_DO_RALO: MapData['props'][number] = { ...VALVULA_DO_ESGOTO, automacao: LISTA_DA_VALVULA_DO_RALO }

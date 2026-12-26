@@ -18,13 +18,14 @@ import {
 } from '../../lib/adventure'
 import { isArrivalOnly, SAIDA_PRINCIPAL, unlinkFromScene } from '../../lib/pinTravel'
 import { cloneSceneMap } from '../../lib/entityClone'
+import { fichasPresasACena } from '../../lib/veiculo/mapaDeDentro'
 import { alternarFixada } from '../../lib/cenasFixadas'
 import { comHoraDoPeriodo, comPeriodoDaHora } from '../../regras/calendario/horaDaSessao'
 import { comArranjoGuardado, comArranjoRenomeado } from '../../regras/interior/meusArranjos'
 import { useMapStore } from '../mapStore'
 import { useToastStore } from '../toastStore'
 import type { SceneSlot, CenaApagada } from './estado'
-import { periodoDaSessao, mapOfScene } from './seletores'
+import { cenasCarregadas, periodoDaSessao, mapOfScene } from './seletores'
 import { aventuraDoMapaSolto, withEmptyScene } from './cenaQueNasce'
 import { semParadasDaCena, comPinosDeVolta, withoutLinksTo, sceneToOpenInstead } from './apagarCena'
 import type { AdventureState } from './estado'
@@ -119,6 +120,9 @@ export function criarFatiaDasCenas(ctx: ContextoDaAventura) {
       const goneMap = mapOfScene(before, useMapStore.getState().map, sceneId)
       // Ficha de jogador não some junto com a cena: ele teria que ser mandado a outra antes.
       if (goneMap !== null && goneMap.tokens.some((token) => playerTokenIds.has(token.id))) return false
+      // Nem quem está dentro do veículo que está nela (o convés do navio): ele ficaria sem saída.
+      const presas = fichasPresasACena(cenasCarregadas(before.activeSceneId, useMapStore.getState().map, before.cache), sceneId)
+      if ([...playerTokenIds].some((id) => presas.has(id))) return false
       if (sceneId === before.activeSceneId) {
         const next = sceneToOpenInstead(before, sceneId)
         if (next === null || !get().switchScene(next)) return false

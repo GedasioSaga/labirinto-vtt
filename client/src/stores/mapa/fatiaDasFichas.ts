@@ -11,16 +11,21 @@ import { mapaComAsLigacoes } from '../../lib/ligarFicha'
 import { mapaComAura } from '../../lib/auras'
 import { mapaComFormaVisivel } from '../../lib/formaVisivel'
 import { attachCarried, releaseCarried } from '../../lib/carry'
-import { boardVehicle, leaveVehicle, setVehicleSeats as setVehicleSeatsOnMap, vehicleCarrying } from '../../lib/vehicle'
+import { boardVehicle, comTripulacaoContada, leaveVehicle, setVehicleSeats as setVehicleSeatsOnMap, vehicleCarrying } from '../../lib/vehicle'
+import { trazerABordo } from '../../lib/veiculo/trazerABordo'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
+import { seguraPorGenteDentro } from './genteDentroDoVeiculo'
 import { emOrdemDeQuemLeva, moveTokenExplaining } from './moverFicha'
 
 export function criarFatiaDasFichas(ctx: ContextoDaStore) {
   const { set, get, withHistory, passoSeMudou } = ctx
   return {
     addToken: (token) => withHistory((map) => mapFactory.addToken(map, token)),
-    removeToken: (id) => withHistory((map) => mapFactory.removeToken(map, id)),
+    removeToken: (id) => {
+      if (seguraPorGenteDentro(get().map, [{ kind: 'token', id }], () => get().removeToken(id))) return
+      withHistory((map) => mapFactory.removeToken(map, id))
+    },
     setTokenPosition: (id, x, y) => withHistory((map) => mapFactory.setTokenPosition(map, id, x, y)),
     setTokenPositions: (positions) => {
       const ordered = emOrdemDeQuemLeva(get().map, positions)
@@ -123,6 +128,17 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
       if (!result.ok) return false
       if (result.map !== map) withHistory(() => result.map)
       return true
+    },
+    trazerParaOVeiculo: (vehicleId, tokenId) => {
+      const { map } = get()
+      const result = trazerABordo(map, vehicleId, tokenId)
+      if (!result.ok) return false
+      if (result.map !== map) withHistory(() => result.map)
+      return true
+    },
+    contarTripulacao: (vehicleId, conta) => {
+      const next = comTripulacaoContada(get().map, vehicleId, conta)
+      if (next !== get().map) withHistory(() => next)
     },
   } satisfies Partial<MapStoreState>
 }

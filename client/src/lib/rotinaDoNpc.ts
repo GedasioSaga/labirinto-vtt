@@ -2,6 +2,7 @@ import type { MapData, PostoDaRotina, RotinaDoNpc, Token } from '../types/map'
 import { comEfeitos, olhandoParaOnde, type EfeitosDosPassos, temEfeito } from './etapasDoNpc'
 import { readPassos } from './npcPatrol'
 import { lerPeriodo } from './periodo'
+import { levandoOQueEDelas } from './veiculo/levarJunto'
 
 /**
  * ROTINA DO NPC — cada ficha tem um posto por turno, até em outra cena, e ao
@@ -77,7 +78,8 @@ export function planejarRotina(
  * esteja nele — o de quem troca de cena vale aqui, ANTES da travessia, e vai
  * com a ficha. Devolve o MESMO mapa quando nada muda. Pura e válida para
  * qualquer versão do mapa: serve de `transform` para `applyPlayerChange`, que
- * a reaplica no histórico do desfazer.
+ * a reaplica no histórico do desfazer. O barqueiro leva o barco inteiro: quem vai a
+ * bordo, a tocha e a porta (`lib/veiculo/levarJunto.ts`).
  */
 export function moverNaCena(map: MapData, movimentos: readonly MovimentoDaRotina[]): MapData {
   const porFicha = new Map(movimentos.filter((m) => m.de === m.para || temEfeito(m)).map((m): [string, MovimentoDaRotina] => [m.tokenId, m]))
@@ -91,7 +93,7 @@ export function moverNaCena(map: MapData, movimentos: readonly MovimentoDaRotina
     if (t !== token) mudou = true
     return t
   })
-  return mudou ? { ...map, tokens } : map
+  return mudou ? levandoOQueEDelas(map, { ...map, tokens }) : map
 }
 
 /**

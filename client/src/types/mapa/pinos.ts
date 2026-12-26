@@ -459,6 +459,14 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
    */
   soMarco?: true
   /**
+   * SÓ NO RECORTE DO JOGADOR: o pino é a porta de um veículo (`regras/veiculo/passagem.ts`), e o cartão diz "Entrar".
+   * `minhas` = as fichas DELE que vão nesse veículo, que passam sem descer e sem encostar; `perto` = as fichas DELE que
+   * encostam no veículo, e por isso alcançam a porta de qualquer lado dele; `meu` = o id do próprio veículo,
+   * só quando ele também é ficha DELE (não passa pela própria porta). Nunca vai a lotação, quem mais está lá nem para onde
+   * leva. O mestre nunca grava este campo.
+   */
+  doVeiculo?: { minhas: string[]; perto?: string[]; meu?: string }
+  /**
    * Só do pino de viagem: "Dá vista (N casas)" — grade, fresta, boca do poço.
    * Com a ficha encostada, o jogador espia o outro lado da saída PRINCIPAL por
    * alguns segundos, até N casas em volta do pino par, sem guardar na memória

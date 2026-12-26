@@ -1,0 +1,15 @@
+/** O tipo da fatia do mapa de dentro do veículo (`fatiaDoMapaDeDentro.ts`): o `AdventureState` o estende. Só tipos. */
+export interface EstadoDoMapaDeDentro {
+  /**
+   * "Criar mapa de dentro" do veículo `tokenId` da cena aberta: a cena nova, os dois pinos ligados e o de fora preso a ele. Não
+   * troca de cena. Fora do Ctrl+Z. `loosePath` como em `createScene` (o mapa solto vira aventura). Devolve o id da cena;
+   * `null` = a ficha não é veículo, ou já tem mapa de dentro.
+   */
+  criarMapaDeDentro: (tokenId: string, nome: string, loosePath: string | null) => string | null
+  /** "Usar uma cena que já existe": `sceneId` vira o mapa de dentro. `false` = cena que não serve (`veiculoNoPainel().cenas`). */
+  usarCenaDeDentro: (tokenId: string, sceneId: string) => boolean
+  /** "Desligar o mapa de dentro": tira a porta. A cena fica. `false` com jogador lá dentro, ou sem mapa de dentro. */
+  desligarMapaDeDentro: (tokenId: string) => boolean
+  /** "Tirar todos aqui": as fichas de jogador de dentro saem para o lado do veículo, nesta cena. Devolve quantas saíram. */
+  tirarTodosDoVeiculo: (tokenId: string) => number
+}

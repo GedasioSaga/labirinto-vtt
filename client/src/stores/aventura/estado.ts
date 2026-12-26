@@ -27,6 +27,7 @@ import type { ChamadaAceita } from '../../lib/cabine'
 import type { OpenedMapFile } from '../../lib/mapFileIO'
 import type { StoredToken } from '../../lib/storedTokens'
 import type { EstadoDaPopulacao } from './estadoDaPopulacao'
+import type { EstadoDoMapaDeDentro } from './estadoDoMapaDeDentro'
 import type { DaLeitura } from './daLeitura'
 import type { AcoesDaBarra } from './fatiaDaBarra'
 import type { AcoesDosBaralhos } from './fatiaDosBaralhos'
@@ -109,7 +110,7 @@ export interface SceneListItem {
 }
 
 /** A população da campanha (Cidade viva V4, B2) mora em `estadoDaPopulacao.ts`, preenchida pela `fatiaDaPopulacao.ts`. */
-export interface AdventureState extends EstadoDaPopulacao, AcoesDosBaralhos, AcoesDaBarra {
+export interface AdventureState extends EstadoDaPopulacao, EstadoDoMapaDeDentro, AcoesDosBaralhos, AcoesDaBarra {
   adventure: Adventure | null
   /** Pasta da aventura. `null` enquanto ela ainda não foi gravada nenhuma vez. */
   dir: string | null

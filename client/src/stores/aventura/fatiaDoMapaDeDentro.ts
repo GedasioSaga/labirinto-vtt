@@ -1,0 +1,222 @@
+/**
+ * Fatia da store da aventura: O MAPA DE DENTRO DO VEÍCULO (V1, 26/12/2026) — criar a cena de dentro com a porta já presa no
+ * veículo, usar uma cena que já existe, desligar, e tirar todos de dentro. A regra é de `lib/veiculo/mapaDeDentro.ts` e a
+ * lotação, de `regras/veiculo/lotacao.ts`.
+ *
+ * Tudo aqui fica FORA do Ctrl+Z, como criar cena, e entra em TODOS os passos do desfazer das duas cenas: nenhum Ctrl+Z tira a
+ * porta e deixa alguém preso lá dentro.
+ */
+import type { MapData, Token } from '../../types/map'
+import * as mapFactory from '../../lib/mapFactory'
+import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
+import { arrivalPoint, arrivalSpot, unlinkBack } from '../../lib/pinTravel'
+import { casaDeSaida } from '../../regras/veiculo/saida'
+import { tamanhoAoEntrar } from '../../lib/tamanhoAoEntrar'
+import type { SceneHistory } from '../../lib/travessiaDaFicha'
+import { comAPortaNoVeiculo, mapaDeDentro, NOME_DA_SAIDA, portaDoVeiculo, portaNova, veiculosComPorta, type CenaDaAventura } from '../../lib/veiculo/mapaDeDentro'
+import { comEntrada, vehicleOf } from '../../lib/vehicle'
+import { lotacaoDoVeiculo, type EhDeJogador, type LotacaoDoVeiculo } from '../../regras/veiculo/lotacao'
+import { personagensAtivos } from '../donoDasFichas'
+import { useDonosDasFichasStore } from '../donosDasFichasStore'
+import { ligarGenteDosVeiculos, type VeiculoComGente } from '../mapa/genteDentroDoVeiculo'
+import { useMapStore } from '../mapStore'
+import { withEmptyScene } from './cenaQueNasce'
+import type { ContextoDaAventura } from './contexto'
+import type { AdventureState } from './estado'
+import type { EstadoDoMapaDeDentro } from './estadoDoMapaDeDentro'
+import { cenasCarregadas } from './seletores'
+
+/** O convés nasce menor que o mar: até 40 por 30 casas. O mestre muda o tamanho como em qualquer cena. */
+const LARGURA_DE_DENTRO = 40
+const ALTURA_DE_DENTRO = 30
+
+type EstadoLido = Pick<AdventureState, 'adventure' | 'activeSceneId' | 'cache' | 'pasta'>
+
+/** As cenas carregadas, a aberta primeiro; mapa solto = só ele, sem id de cena. */
+function cenasDe(state: EstadoLido, live: MapData): readonly CenaDaAventura[] {
+  return state.activeSceneId === null ? [{ sceneId: null, map: live }] : cenasCarregadas(state.activeSceneId, live, state.cache)
+}
+
+/** A régua da casa de "ficha de jogador", para as fichas de `cenas`: o dono na mesa, a marca, ou o personagem de um jogador. */
+function deJogadorNaAventura(state: EstadoLido, cenas: readonly CenaDaAventura[]): EhDeJogador {
+  const ids = fichasDeJogadorNoMapa(cenas.flatMap((c) => c.map.tokens), personagensAtivos(state), useDonosDasFichasStore.getState().posse)
+  return (token) => ids.has(token.id)
+}
+
+/** O que o painel da ficha mostra do veículo `tokenId` da cena aberta. */
+export interface VeiculoNoPainel {
+  lotacao: LotacaoDoVeiculo
+  /** O nome de cada cena, para dizer onde cada um está. */
+  nomeDaCena: (sceneId: string | null) => string
+  /** A cena de dentro; `null` = não tem. */
+  dentro: { sceneId: string; nome: string } | null
+  /** Tinha porta e ela não leva mais a lugar nenhum: apagada à mão, ou a cena de dentro foi apagada. */
+  portaPerdida: boolean
+  /** Fichas de jogador nas cenas de dentro: com alguma, desligar o mapa de dentro a deixaria sem saída. */
+  jogadoresDentro: number
+  /** As cenas que podem virar o mapa de dentro: as carregadas, menos esta e as que já são de outro veículo. */
+  cenas: { sceneId: string; nome: string }[]
+}
+
+/** Leitura para o painel; `null` = a ficha não é veículo nesta cena. */
+export function veiculoNoPainel(state: EstadoLido, live: MapData, tokenId: string): VeiculoNoPainel | null {
+  const token = live.tokens.find((t) => t.id === tokenId)
+  if (token === undefined) return null
+  const cenas = cenasDe(state, live)
+  const ehDeJogador = deJogadorNaAventura(state, cenas)
+  const lotacao = lotacaoDoVeiculo(cenas, state.activeSceneId, token, ehDeJogador)
+  if (lotacao === null) return null
+  const nomes = new Map((state.adventure?.scenes ?? []).map((cena): [string, string] => [cena.id, cena.name]))
+  const nomeDaCena = (sceneId: string | null): string => (sceneId === null ? live.name : (nomes.get(sceneId) ?? ''))
+  const la = mapaDeDentro(cenas, state.activeSceneId, token)
+  const ocupadas = new Set(veiculosComPorta(cenas).flatMap(({ cena, token: outro }) => mapaDeDentro(cenas, cena.sceneId, outro)?.cena.sceneId ?? []))
+  return {
+    lotacao,
+    nomeDaCena,
+    dentro: la === null ? null : { sceneId: la.cena.sceneId, nome: nomeDaCena(la.cena.sceneId) },
+    jogadoresDentro: lotacao.dentro.filter((quem) => ehDeJogador(quem.token)).length,
+    portaPerdida: la === null && token.veiculo?.entrada !== undefined,
+    cenas: cenas.flatMap(({ sceneId }) => (sceneId === null || sceneId === state.activeSceneId || ocupadas.has(sceneId) ? [] : [{ sceneId, nome: nomeDaCena(sceneId) }])),
+  }
+}
+
+/** O nome do veículo de que `sceneId` é o mapa de dentro; `null` = de nenhum. */
+export function veiculoDaCenaDeDentro(state: EstadoLido, live: MapData, sceneId: string): string | null {
+  const cenas = cenasDe(state, live)
+  const dono = veiculosComPorta(cenas).find(({ cena, token }) => mapaDeDentro(cenas, cena.sceneId, token)?.cena.sceneId === sceneId)
+  return dono === undefined ? null : nomeDoVeiculo(dono.token)
+}
+
+const nomeDoVeiculo = (token: Token): string => (token.name.trim() === '' ? 'veículo' : token.name.trim())
+
+/** O veículo `tokenId` de `sceneId` com jogador dentro; `null` = ninguém (ou não é veículo). */
+function comGenteDentro(state: EstadoLido, live: MapData, sceneId: string | null, token: Token): VeiculoComGente | null {
+  if (token.veiculo?.entrada === undefined) return null
+  const cenas = cenasDe(state, live)
+  const ehDeJogador = deJogadorNaAventura(state, cenas)
+  const lotacao = lotacaoDoVeiculo(cenas, sceneId, token, ehDeJogador)
+  const quantos = lotacao === null ? 0 : lotacao.dentro.filter((quem) => ehDeJogador(quem.token)).length
+  return quantos === 0 ? null : { tokenId: token.id, nome: nomeDoVeiculo(token), quantos }
+}
+
+/** O mesmo `mudar` no mapa e em todo passo do desfazer. */
+const emTodosOsPassos = ({ map, past, future }: SceneHistory, mudar: (map: MapData) => MapData): SceneHistory => ({ map: mudar(map), past: past.map(mudar), future: future.map(mudar) })
+
+export function criarFatiaDoMapaDeDentro(ctx: ContextoDaAventura) {
+  const { set, get } = ctx
+
+  /** Muda a cena aberta em todos os passos, sem `withHistory`: não é um passo do Ctrl+Z. */
+  const mudarAberta = (mudar: (map: MapData) => MapData): void => {
+    const { map, past, future } = useMapStore.getState()
+    useMapStore.setState(emTodosOsPassos({ map, past, future }, mudar))
+  }
+  const mudarDeFundo = (sceneId: string, mudar: (map: MapData) => MapData): boolean => {
+    const { cache, dirty } = get()
+    const slot = cache[sceneId]
+    if (slot === undefined || slot.status !== 'ok') return false
+    set({ cache: { ...cache, [sceneId]: { ...slot, ...emTodosOsPassos(slot, mudar) } }, dirty: { ...dirty, [sceneId]: true } })
+    return true
+  }
+  /** O veículo da cena aberta que ainda não tem mapa de dentro valendo. */
+  const semMapaDeDentro = (tokenId: string): Token | null => {
+    const live = useMapStore.getState().map
+    const token = live.tokens.find((t) => t.id === tokenId)
+    if (token === undefined || vehicleOf(token) === null) return null
+    return mapaDeDentro(cenasDe(get(), live), get().activeSceneId, token) === null ? token : null
+  }
+  /** Põe a porta no veículo, já ligada ao pino `saidaId` da cena `sceneId`; a porta velha, sem par, sai. */
+  const porPorta = (token: Token, portaId: string, sceneId: string, saidaId: string): void => {
+    const live = useMapStore.getState().map
+    const velha = portaDoVeiculo(live, token)?.id
+    const porta = portaNova(live, token, portaId, { sceneId, pinId: saidaId })
+    mudarAberta((map) => comAPortaNoVeiculo(velha === undefined ? map : { ...map, pins: map.pins.filter((p) => p.id !== velha) }, token, porta))
+  }
+  /** O pino de dentro, no meio da cena, que já leva de volta à porta. */
+  const saidaPara = (map: MapData, id: string, activeSceneId: string, portaId: string) => ({
+    ...mapFactory.buildPin(id, arrivalPoint(map), 'viagem'),
+    description: NOME_DA_SAIDA,
+    passagem: 'livre' as const,
+    destino: { sceneId: activeSceneId, pinId: portaId },
+  })
+
+  ligarGenteDosVeiculos({
+    ler: (tokenId) => {
+      const live = useMapStore.getState().map
+      const token = live.tokens.find((t) => t.id === tokenId)
+      return token === undefined ? null : comGenteDentro(get(), live, get().activeSceneId, token)
+    },
+    tirarTodos: (tokenId) => void get().tirarTodosDoVeiculo(tokenId),
+  })
+
+  return {
+    criarMapaDeDentro: (tokenId, nome, loosePath) => {
+      const token = semMapaDeDentro(tokenId)
+      if (token === null) return null
+      const live = useMapStore.getState().map
+      const doTamanhoDeDentro = { ...live, width: Math.min(live.width, LARGURA_DE_DENTRO), height: Math.min(live.height, ALTURA_DE_DENTRO) }
+      const { id: sceneId, patch } = withEmptyScene(get(), doTamanhoDeDentro, nome, loosePath, true)
+      const slot = patch.cache?.[sceneId]
+      const { activeSceneId } = patch
+      if (slot === undefined || slot.status !== 'ok' || activeSceneId === undefined || activeSceneId === null) return null
+      const portaId = crypto.randomUUID()
+      const saidaId = crypto.randomUUID()
+      const map = mapFactory.addPin(slot.map, saidaPara(slot.map, saidaId, activeSceneId, portaId))
+      set({ ...patch, cache: { ...patch.cache, [sceneId]: { ...slot, map } } })
+      porPorta(token, portaId, sceneId, saidaId)
+      return sceneId
+    },
+
+    usarCenaDeDentro: (tokenId, sceneId) => {
+      const token = semMapaDeDentro(tokenId)
+      const { activeSceneId } = get()
+      const live = useMapStore.getState().map
+      if (token === null || activeSceneId === null || !veiculoNoPainel(get(), live, tokenId)?.cenas.some((cena) => cena.sceneId === sceneId)) return false
+      const slot = get().cache[sceneId]
+      if (slot === undefined || slot.status !== 'ok') return false
+      const portaId = crypto.randomUUID()
+      // A saída que um "Desligar" deixou solta volta a valer, no lugar onde o mestre a pôs, em vez de nascer outra.
+      const solta = slot.map.pins.find((p) => p.kind === 'viagem' && p.description === NOME_DA_SAIDA && (p.destino ?? null) === null && (p.saidas ?? []).length === 0)
+      const nova = saidaPara(slot.map, solta?.id ?? crypto.randomUUID(), activeSceneId, portaId)
+      const saida = solta === undefined ? nova : { ...solta, destino: nova.destino }
+      const comASaida = (map: MapData): MapData =>
+        map.pins.some((p) => p.id === saida.id) ? { ...map, pins: map.pins.map((p) => (p.id === saida.id ? { ...p, destino: saida.destino } : p)) } : mapFactory.addPin(map, saida)
+      if (!mudarDeFundo(sceneId, comASaida)) return false
+      porPorta(token, portaId, sceneId, saida.id)
+      return true
+    },
+
+    desligarMapaDeDentro: (tokenId) => {
+      const live = useMapStore.getState().map
+      const token = live.tokens.find((t) => t.id === tokenId)
+      const { activeSceneId } = get()
+      if (token === undefined || token.veiculo?.entrada === undefined) return false
+      if (comGenteDentro(get(), live, activeSceneId, token) !== null) return false
+      const la = mapaDeDentro(cenasDe(get(), live), activeSceneId, token)
+      const porta = portaDoVeiculo(live, token)
+      // A cena de dentro fica, com o pino solto: o desenho é do mestre, e "Usar uma cena que já existe" a traz de volta.
+      if (la !== null && activeSceneId !== null) mudarDeFundo(la.cena.sceneId, (map) => unlinkBack(map, la.saida.id, { sceneId: activeSceneId, pinId: la.porta.id }))
+      mudarAberta((map) => comEntrada(porta === null ? map : { ...map, pins: map.pins.filter((p) => p.id !== porta.id) }, tokenId, null))
+      return true
+    },
+
+    tirarTodosDoVeiculo: (tokenId) => {
+      const { activeSceneId } = get()
+      const token = useMapStore.getState().map.tokens.find((t) => t.id === tokenId)
+      if (activeSceneId === null || token === undefined) return 0
+      const cenas = cenasDe(get(), useMapStore.getState().map)
+      const ehDeJogador = deJogadorNaAventura(get(), cenas)
+      const dentro = lotacaoDoVeiculo(cenas, activeSceneId, token, ehDeJogador)?.dentro ?? []
+      let quantos = 0
+      for (const { token: ficha, cena } of dentro) {
+        const live = useMapStore.getState().map
+        const porta = portaDoVeiculo(live, token)
+        if (!ehDeJogador(ficha) || cena.sceneId === null || porta === null) continue
+        // Uma por vez, com quem já saiu no lugar: ninguém cai em cima de ninguém.
+        const tamanho = tamanhoAoEntrar(live, ficha)
+        const casa = casaDeSaida(live, porta, ficha, tamanho) ?? arrivalSpot(live, porta, tamanho, ficha.id)
+        if (get().transferToken(ficha.id, cena.sceneId, activeSceneId, casa.x, casa.y, porta.piso)) quantos += 1
+      }
+      return quantos
+    },
+  } satisfies EstadoDoMapaDeDentro
+}

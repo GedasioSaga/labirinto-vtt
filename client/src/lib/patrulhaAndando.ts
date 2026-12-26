@@ -6,6 +6,7 @@ import { estaCongelada } from './congelar'
 import { comEfeitos, olhandoParaOnde, type EfeitosDosPassos, type Execucao, executarPassos, falaAteDepois, falaVencida, segurada, temEfeito } from './etapasDoNpc'
 import { passosDoPonto, tokenPatrolOf, VELOCIDADE_PADRAO } from './npcPatrol'
 import { PASSO_DA_ROTINA_MS, passoEmPx } from './rotinaAndando'
+import { levandoOQueEDelas } from './veiculo/levarJunto'
 
 export { adiarEsperas } from './rotinaAndando'
 
@@ -265,7 +266,8 @@ export function darPassoDaPatrulha(
  * `atual` da rota, e o que a macro mudou nela (frente, cone da vigia, fala,
  * oculta). Pura e reaplicável a qualquer versão do mapa (é o `transform` de
  * `applyPlayerChange`, que a repassa ao histórico): ponto que não existe naquela
- * versão não vira `atual`. Mesmo mapa quando nada muda.
+ * versão não vira `atual`. Mesmo mapa quando nada muda. A carroça em patrulha
+ * leva quem vai a bordo, a tocha e a porta (`lib/veiculo/levarJunto.ts`).
  */
 export function moverPatrulhas(map: MapData, movimentos: readonly MovimentoDaPatrulha[]): MapData {
   if (movimentos.length === 0) return map
@@ -282,7 +284,7 @@ export function moverPatrulhas(map: MapData, movimentos: readonly MovimentoDaPat
     if (t !== token) mudou = true
     return t
   })
-  return mudou ? { ...map, tokens } : map
+  return mudou ? levandoOQueEDelas(map, { ...map, tokens }) : map
 }
 
 /** A ficha `tokenId` sem a fala ("Parar" no meio de um "Falar"); o MESMO mapa se ela já estava calada. */
