@@ -3,8 +3,8 @@
 //   1. o MESTRE escolhe a porta trancada na lista "Neste mapa" do livro dele e põe a fechadura Lock pick: o item entra
 //      SOZINHO no Acervo, com desenho (a nota diz, e o cartão do Acervo mostra a imagem);
 //   2. troca para Mecanismo, liga "Falta uma peça" e ESCOLHE a Mola de aço na lista de peças prontas (ela entra no
-//      Acervo, pasta Peça de puzzle);
-//   3. no Acervo, abre a Mola de aço e a DÁ à ficha da jogadora;
+//      Acervo, na aba Puzzles);
+//   3. nessa aba, abre a Mola de aço e a DÁ à ficha da jogadora;
 //   4. a JOGADORA da LAN de mentira toca "Tentar abrir", vê a miniatura da mola no encaixe tracejado, monta as
 //      engrenagens olhando a placa, encaixa a mola da mochila, puxa a alavanca: o host confere pelo item e a porta abre.
 //
@@ -23,7 +23,7 @@ import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Token, Wall } from '../src/types/map'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
-import { abrirPaginaDoLivro, livroDoMestre } from './helpers/livroDoMestre'
+import { abrirPaginaDoLivro, acharAPecaDePuzzle, livroDoMestre } from './helpers/livroDoMestre'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -233,12 +233,12 @@ test('o Lock pick entra sozinho no Acervo; a peça pronta do Mecanismo, escolhid
   const itens = livroDoMestre(mestre).getByRole('radio', { name: 'Itens' })
   if ((await itens.getAttribute('aria-checked')) !== 'true') await itens.click()
   const cartaoDoLockPick = mestre.getByRole('button', { name: 'Abrir Lock pick' })
-  const cartaoDaMola = mestre.getByRole('button', { name: `Abrir ${PECA}` })
   await expect(cartaoDoLockPick, 'o Lock pick deveria estar no Acervo').toBeVisible({ timeout: ESPERA })
-  await expect(cartaoDaMola, 'a mola escolhida deveria estar no Acervo').toBeVisible()
   await expect.poll(() => imagemCarregada(cartaoDoLockPick.locator('img').first()), { message: 'o Lock pick deveria ter o desenho no Acervo', timeout: ESPERA }).toBe(true)
-  await expect.poll(() => imagemCarregada(cartaoDaMola.locator('img').first()), { message: 'a mola deveria ter o desenho no Acervo', timeout: ESPERA }).toBe(true)
   await expect(mestre.getByRole('group', { name: 'Ferramentas' }), 'o Lock pick mora na pasta Ferramentas').toContainText('Lock pick')
+  const cartaoDaMola = await acharAPecaDePuzzle(mestre, PECA)
+  await expect(cartaoDaMola, 'a mola escolhida deveria estar no Acervo, na aba Puzzles').toBeVisible({ timeout: ESPERA })
+  await expect.poll(() => imagemCarregada(cartaoDaMola.locator('img').first()), { message: 'a mola deveria ter o desenho no Acervo', timeout: ESPERA }).toBe(true)
   if (GRAVA_PROVAS) await mestre.screenshot({ path: `${PROVAS}/fechadura-02-acervo-lockpick-e-pecas-1280.png` })
   await cartaoDaMola.click()
   const fichasQueRecebem = mestre.getByRole('list', { name: 'Fichas que recebem' })

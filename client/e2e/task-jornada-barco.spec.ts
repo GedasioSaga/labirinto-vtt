@@ -20,7 +20,7 @@ import { CATEGORIA_DA_PECA_DE_PUZZLE, type MaterialDoBarco, type ObraDoBarco } f
 import type { MapData, Token } from '../src/types/map'
 import { naTela } from './helpers/corNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
-import { abrirPaginaDoLivro, livroDoMestre } from './helpers/livroDoMestre'
+import { abrirPaginaDoLivro, acharAPecaDePuzzle, livroDoMestre } from './helpers/livroDoMestre'
 import { medir, TAREFA_LONGA_MS } from './helpers/medirNaJornada'
 import { midiaDeMentira } from './helpers/midiaDeMentira'
 
@@ -182,15 +182,11 @@ test('o mestre põe o barco no estaleiro; a Ana e a Bia acham o material, conser
   await editor.getByRole('button', { name: 'Fechar', exact: true }).click()
 
   // ---------------------------------------------------------------- o material, do Acervo para as fichas
-  await abrirPaginaDoLivro(mestre, 'Acervo')
-  const itens = livro.getByRole('radio', { name: 'Itens' })
-  if ((await itens.getAttribute('aria-checked')) !== 'true') await itens.click()
-  await comDesenho(mestre.getByRole('button', { name: 'Abrir Tábua' }), 'a tábua entra sozinha no Acervo, com o desenho')
-  await mestre.getByRole('button', { name: 'Abrir Vidro' }).or(mestre.getByRole('button', { name: 'Abrir Chapa de ferro' })).last().scrollIntoViewIfNeeded()
+  await comDesenho(await acharAPecaDePuzzle(mestre, 'Tábua'), 'a tábua entra sozinha no Acervo, com o desenho')
   await foto(mestre, 'mestre-acervo')
   for (const { ficha, mochila } of JOGADORAS) {
     for (const [material, quantidade] of mochila) {
-      await mestre.getByRole('button', { name: `Abrir ${materialPronto(material, 1).nome}` }).click()
+      await (await acharAPecaDePuzzle(mestre, materialPronto(material, 1).nome)).click()
       const janela = mestre.getByRole('dialog').filter({ hasText: 'Dar a…' })
       await janela.getByRole('list', { name: 'Fichas que recebem' }).getByRole('checkbox', { name: new RegExp(ficha) }).check()
       await janela.getByLabel('Quantos para cada').fill(String(quantidade))
