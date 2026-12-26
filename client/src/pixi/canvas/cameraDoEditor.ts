@@ -147,7 +147,9 @@ export function criarCameraDoEditor(ctx: ContextoDaCameraDoEditor) {
     // Com conteúdo, enquadra o conteúdo; mapa vazio (caça 12/11, E14), o RETÂNGULO
     // do mapa — o mapa novo abre com os 4 lados à vista. Nos dois casos, na parte
     // que os painéis deixam livre: antes o conteúdo ia para trás deles.
-    const alvo = contentBounds(mapa) ?? mapBoundsRect(mapa)
+    // Só com pinos, o mapa ainda está por desenhar (o de dentro do veículo nasce com a "Saída"): também o retângulo, e não um pino do tamanho da tela.
+    const soTemPinos = contentBounds({ ...mapa, pins: [] }) === null
+    const alvo = (soTemPinos ? mapBoundsRect(mapa) : null) ?? contentBounds(mapa)
     if (alvo === null) return
     const livre = freeArea({ width: ctx.app.screen.width, height: ctx.app.screen.height }, ctx.focusObstaclesRef.current?.() ?? [])
     const enquadrada = fitCamera(alvo, { width: livre.maxX - livre.minX, height: livre.maxY - livre.minY }, FIT_MARGIN)

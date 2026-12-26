@@ -305,6 +305,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // A SOMBRA DAS FICHAS (22/12/2026, item 4): logo embaixo delas. Fixa.
   faixa('sombrasDasFichas', [], FIXA, SOBRE),
   faixa('tokens', ['ficha'], ['tokens'], SOBRE),
+  // A PORTA DO VEÍCULO (26/12/2026): o pino preso ao navio fica por cima do casco, senão a jogadora não acha por onde entrar.
+  faixa('portasDosVeiculos', [], FIXA, SOBRE),
   // FECHADURAS G3b (docs/design/fechaduras/PLANO.md): o selo da porta trancada acima da névoa e das fichas, para a
   // metade do lado de lá não sumir no escuro e a ficha encostada não o cobrir (`pixi/drawDoors.ts:drawSelosDasPortas`).
   // Fixa: a porta debaixo de um telhado à vista fica sem ele (`lib/telhado/portasDeFora.ts:portasSemTelhadoPorCima`).

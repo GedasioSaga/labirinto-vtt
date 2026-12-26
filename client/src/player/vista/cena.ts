@@ -427,6 +427,8 @@ export interface Scene extends PartesDoVisualNovo {
   exploredCells: number
   /** Pinos de ponto de interesse, acima da névoa: o jogador toca para ler o cartão. */
   pins: Container
+  /** A PORTA DO VEÍCULO: os pinos com `doVeiculo`, por cima das fichas (o casco cobria o pino). O toque é por coordenada, como o dos outros. */
+  portasDosVeiculos: Container
   pinsRenderer: ReturnType<typeof createPinsRenderer>
   pinsKey: ContentKey
   /** BAÚ, CAIXA E BARRIL: o selo de latão nos que se abrem, na faixa dos pinos e só na visão de agora. */

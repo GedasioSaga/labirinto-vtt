@@ -198,6 +198,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // 22/12/2026 (item 4): a sombra das fichas, logo embaixo delas.
   ['sombrasDasFichas', []],
   ['tokens', ['tokens']],
+  // A PORTA DO VEÍCULO (26/12/2026): por cima do casco, faixa fixa.
+  ['portasDosVeiculos', []],
   // FECHADURAS G3b: o selo da porta trancada acima da névoa e das fichas, faixa fixa.
   ['selosDasPortas', []],
   // BATALHA F3 (Q7): o Judge por cima das fichas e da névoa, faixa fixa.
@@ -229,7 +231,7 @@ describe('FAIXAS de hoje', () => {
     const sobre = FAIXAS_JOGADOR.filter((f) => f.zona === 'sobre-a-nevoa').map((f) => f.id)
     const semZona = FAIXAS_JOGADOR.filter((f) => f.zona === undefined).map((f) => f.id)
     // As construções (12/11/2026) também, logo abaixo dos telhados: o telhado da casa cobre o pilar de dentro dela.
-    expect(sobre).toEqual(['construcoes', 'farLights', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'selosDasPortas', 'judge'])
+    expect(sobre).toEqual(['construcoes', 'farLights', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
     // E nada novo de Chão (terreno, chão molhado, água) escapa da névoa.
     for (const id of ['terrenoMask', 'terrenoContainer', 'chaoMolhadoMask', 'chaoMolhadoContainer', 'aguaParadaMask', 'aguaParadaContainer', 'aguaVivaMask', 'aguaContainer']) {
       expect(FAIXAS_JOGADOR.find((f) => f.id === id)?.zona, id).toBe('sob-a-nevoa')

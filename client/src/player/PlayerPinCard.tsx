@@ -469,7 +469,7 @@ export function PlayerPinCard({
               ))}
             </ul>
           ) : (
-            (escada !== null || !passagemSemTexto) && (escada !== null || textoDoCartao !== null) && <p className="pp-pincard__text">{escada ?? textoDoCartao}</p>
+            (escada !== null || !passagemSemTexto) && (escada !== null || (textoDoCartao !== null && textoDoCartao !== titulo)) && <p className="pp-pincard__text">{escada ?? textoDoCartao}</p>
           )}
         </div>
         {mercadorias !== null && <PlayerLoja mercadorias={mercadorias} onBuy={onBuy} compra={compra} />}

@@ -345,6 +345,9 @@ export function montarCena(
   const portasNoTelhado = new Graphics()
   portasNoTelhado.label = 'portasNoTelhado'
   portasNoTelhado.eventMode = 'none'
+  const portasDosVeiculos = new Container()
+  portasDosVeiculos.label = 'portasDosVeiculos'
+  portasDosVeiculos.eventMode = 'none'
   const selosDasPortas = new Graphics()
   selosDasPortas.label = 'selosDasPortas'
   selosDasPortas.eventMode = 'none'
@@ -516,6 +519,7 @@ export function montarCena(
     // Lembrança abaixo das fichas: a ficha que volta cobre o próprio contorno.
     lastSeen,
     tokens,
+    portasDosVeiculos,
     // FECHADURAS G3b: o selo da porta trancada por cima das fichas e da névoa (o clique passa por ele).
     selosDasPortas,
     // JUDGE (F3, Q7): por cima das fichas e da névoa, sempre visível; o clique passa por ele (`eventMode = 'none'`).
@@ -867,6 +871,7 @@ export function montarCena(
     ondas: camadaDasOndas,
     exploredCells: 0,
     pins,
+    portasDosVeiculos,
     pinsRenderer: pinosPorNo.de(pins),
     pinosPorNo,
     pinsKey: emptyContentKey(),

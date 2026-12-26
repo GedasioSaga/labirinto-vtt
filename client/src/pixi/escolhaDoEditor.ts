@@ -6,6 +6,7 @@ import { separarOsTravados } from '../lib/edicaoEmMassa/mudarVarios'
 import { mapaDoPiso } from '../lib/pisos'
 import { portaSozinhaNaSelecao } from '../lib/mapFactory'
 import { barradoPeloGesto, useMapStore } from '../stores/mapStore'
+import { usePerguntaDoVeiculo } from '../stores/mapa/genteDentroDoVeiculo'
 import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
 import { useFerramentaDoAbismo } from '../stores/ferramentaDoAbismo'
 import { apagarPinoPeloGesto } from '../stores/pinoPeloGesto'
@@ -257,7 +258,7 @@ export function criarEscolhaNoCanvas(dep: {
         // que mudou lá, porque daqui não dá para ver.
         const travessia = pinoApagado.kind === 'viagem' ? pinTravelOf(useAdventureStore.getState(), map, pinoApagado) : null
         // Camada travada: o pino fica, o aviso diz qual camada segurou e o Delete para aqui.
-        if (!apagarPinoPeloGesto(pinoApagado.id)) return
+        if (!apagarPinoPeloGesto(pinoApagado.id) || usePerguntaDoVeiculo.getState().pergunta !== null) return
         useToastStore
           .getState()
           .push(
@@ -286,6 +287,8 @@ export function criarEscolhaNoCanvas(dep: {
       // A porta sozinha não some: `removeSelected` a tira e dá o aviso dela (o mesmo do botão "Tirar porta").
       const oQueSumiu = portaSozinhaNaSelecao(map, apagados) !== null ? null : describeDeletion(map, apagados)
       useMapStore.getState().removeSelected()
+      // Veículo com gente dentro: a pergunta abriu e nada saiu ainda, então não há o que avisar.
+      if (usePerguntaDoVeiculo.getState().pergunta !== null) return
       if (oQueSumiu !== null) useToastStore.getState().push('info', `${oQueSumiu} — Ctrl+Z desfaz`)
     },
   }

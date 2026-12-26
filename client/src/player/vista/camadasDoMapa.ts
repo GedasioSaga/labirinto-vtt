@@ -415,8 +415,14 @@ export function criarCamadasDoMapa(
     scene.pinsSizeFloor = sizeFloor
     // CAMADAS (fatia 4b): o pino de camada escolhida desenha no nó dela, com renderer próprio.
     const camadas = contextoDoJogador(latestRef.current.map)
-    for (const { no, itens } of distribuir(pins, scene.pilha.nosDaFaixa('pins'), (p: Pin) => camadas.camadaDe('pino', p))) {
+    // A PORTA DO VEÍCULO vai por cima do casco: debaixo dele, a jogadora não achava por onde entrar.
+    const portas = pins.filter((p) => p.doVeiculo !== undefined)
+    const resto = portas.length === 0 ? pins : pins.filter((p) => p.doVeiculo === undefined)
+    for (const { no, itens } of distribuir(resto, scene.pilha.nosDaFaixa('pins'), (p: Pin) => camadas.camadaDe('pino', p))) {
       scene.pinosPorNo.de(no).draw(no, itens, null, undefined, sizeScale, sizeFloor)
+    }
+    if (portas.length > 0 || scene.portasDosVeiculos.children.length > 0) {
+      scene.pinosPorNo.de(scene.portasDosVeiculos).draw(scene.portasDosVeiculos, portas, null, undefined, sizeScale, sizeFloor)
     }
   }
 

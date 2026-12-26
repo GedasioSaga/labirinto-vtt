@@ -102,6 +102,13 @@ function comGenteDentro(state: EstadoLido, live: MapData, sceneId: string | null
 /** O mesmo `mudar` no mapa e em todo passo do desfazer. */
 const emTodosOsPassos = ({ map, past, future }: SceneHistory, mudar: (map: MapData) => MapData): SceneHistory => ({ map: mudar(map), past: past.map(mudar), future: future.map(mudar) })
 
+/** O centro da casa do meio; ocupado por outro pino, o lugar livre de `arrivalPoint`. */
+function casaDoMeio(map: MapData): { x: number; y: number } {
+  const livre = arrivalPoint(map)
+  const casa = { x: (Math.floor(livre.x / map.grid) + 0.5) * map.grid, y: (Math.floor(livre.y / map.grid) + 0.5) * map.grid }
+  return map.pins.some((p) => Math.hypot(p.x - casa.x, p.y - casa.y) < map.grid / 2) ? livre : casa
+}
+
 export function criarFatiaDoMapaDeDentro(ctx: ContextoDaAventura) {
   const { set, get } = ctx
 
@@ -131,9 +138,12 @@ export function criarFatiaDoMapaDeDentro(ctx: ContextoDaAventura) {
     const porta = portaNova(live, token, portaId, { sceneId, pinId: saidaId })
     mudarAberta((map) => comAPortaNoVeiculo(velha === undefined ? map : { ...map, pins: map.pins.filter((p) => p.id !== velha) }, token, porta))
   }
-  /** O pino de dentro, no meio da cena, que já leva de volta à porta. */
+  /**
+   * O pino de dentro, na casa do meio da cena, que já leva de volta à porta. No meio da casa, e não no canto entre quatro: assim
+   * os quatro primeiros a entrar chegam encostados nele, e ninguém precisa andar para poder sair.
+   */
   const saidaPara = (map: MapData, id: string, activeSceneId: string, portaId: string) => ({
-    ...mapFactory.buildPin(id, arrivalPoint(map), 'viagem'),
+    ...mapFactory.buildPin(id, casaDoMeio(map), 'viagem'),
     description: NOME_DA_SAIDA,
     passagem: 'livre' as const,
     destino: { sceneId: activeSceneId, pinId: portaId },
