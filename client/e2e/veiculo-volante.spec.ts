@@ -1,0 +1,258 @@
+// O VOLANTE DO VEÍCULO (veículos, V2, 26/12/2026), do jeito que o dono joga, só por cliques: o mestre e três jogadoras pela LAN
+// de mentira (helpers/lanDeMentira.ts).
+//
+// O QUE PROVA:
+//   1. O mestre liga "Daqui se pilota" no timão do convés, e a ficha do navio diz que quem dirige é o NPC.
+//   2. A Bia e o Caio entram e leem quem está no leme. A Bia vai até o timão e pede o lugar; o pedido chega na Caixa do mestre.
+//   3. Ele deixa: a Bia vai para fora, no leme, e leva o navio. No convés, o Caio lê o nome dela.
+//   4. A Bia passa o leme ao Caio, que está lá dentro e aceita: ele vai para fora, e ela volta para o lado do timão.
+//   5. O Caio cai: em até 1 segundo a Bia lê que não há ninguém no leme, e o pega. O Caio volta e lê o nome dela.
+//   6. A Bia larga e volta para o convés, ao lado do timão.
+//   7. No fio: a Ana, que ficou na rua, não recebe nada do volante.
+// VISTA VERMELHA: VOLANTE_SEM_CONSERTO=1 faz quem caiu continuar segurando o leme: cai no passo 5.
+// COMO RODAR: npx playwright test e2e/veiculo-volante.spec.ts --workers=1 --trace=off
+// Fotos (só layout, dados inventados): VOLANTE_FOTOS=<pasta fora do repositório>
+import { expect, test, type Page } from '@playwright/test'
+import { createEmptyMap } from '../src/lib/mapFactory'
+import { serializeMap } from '../src/lib/mapFile'
+import { PIN_HEAD_OFFSET } from '../src/lib/pins'
+import type { MapData, Pin, Prop, Token } from '../src/types/map'
+import { fotoEm, naTela } from './helpers/corNaTela'
+import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
+import { pickTool } from './helpers/tools'
+
+test.use({ trace: 'off', video: 'off', screenshot: 'off' })
+test.afterEach(async () => { await fecharAsJogadoras() })
+
+const FOTOS = process.env.VOLANTE_FOTOS ?? ''
+const G = 64
+const ESPERA = 30_000
+const meio = (casa: number): number => casa * G + G / 2
+
+const MAR = 'Cais Velho'
+const CONVES = 'Convés'
+const NAVIO = 'Andorinha'
+const CAPITAO = 'Capitão Brás'
+const TIMAO = { x: 12, y: 6 }
+
+function disco(): Record<string, string> {
+  const ficha = (id: string, name: string, x: number, y: number, extra: Partial<Token>): Token => ({ id, characterId: null, name, x: meio(x), y: meio(y), size: 1, image: null, ...extra })
+  const pino = (id: string, x: number, y: number, description: string, destino: Pin['destino'], extra: Partial<Pin> = {}): Pin => ({ id, x: meio(x), y: meio(y), kind: 'viagem', description, image: null, passagem: 'livre', destino, ...extra })
+  const cena = (id: string, nome: string, resto: Partial<MapData>): MapData => ({
+    ...createEmptyMap(id, nome, 18, 12, G),
+    floor: [{ id: `chao-${id}`, shape: { kind: 'rect', cx: 9 * G, cy: 6 * G, w: 18 * G, h: 12 * G }, op: 'add', modifiers: {} }],
+    ...resto,
+  })
+  const mar = cena('map_mar', MAR, {
+    tokens: [
+      { ...ficha('tok-navio', NAVIO, 8.5, 5.5, { size: 4, color: '#7a4a24', veiculo: { lugares: 8, passageiros: ['tok-bras'], entrada: 'pino-entrada' } }) },
+      ficha('tok-bras', CAPITAO, 8, 5, { color: '#a03838' }),
+      ficha('tok-ana', 'Rute', 5, 9, { color: '#3c8cff' }),
+      ficha('tok-bia', 'Lia', 11, 7, { color: '#e0a030' }),
+      ficha('tok-caio', 'Tomé', 11, 8, { color: '#3aa860' }),
+    ],
+    pins: [pino('pino-entrada', 9, 7, 'Entrada', { sceneId: 's2', pinId: 'pino-saida' }, { presoA: 'tok-navio' })],
+  })
+  const timao: Prop = { id: 'obj-timao', src: '', x: meio(TIMAO.x), y: meio(TIMAO.y), width: G, height: G, rotation: 0, linkedMapPath: null, mobilia: 'timao' }
+  const conves = cena('map_conves', CONVES, { pins: [pino('pino-saida', 6, 6, 'Saída', { sceneId: 's1', pinId: 'pino-entrada' })], props: [timao] })
+  const aventura = {
+    version: 1, id: 'adv_volante', name: 'TESTE Volante', startSceneId: 's1',
+    scenes: [{ id: 's1', name: MAR, file: 'map.json' }, { id: 's2', name: CONVES, file: 'conves.json' }],
+  }
+  return {
+    'C:/appdata/maps/map_mar/map.json': serializeMap(mar),
+    'C:/appdata/maps/map_mar/conves.json': serializeMap(conves),
+    'C:/appdata/maps/map_mar/adventure.json': JSON.stringify(aventura),
+  }
+}
+
+interface NoMestre {
+  onde: Record<string, string>
+  fichas: Record<string, { x: number; y: number }>
+}
+
+/** Só lê, na máquina do mestre: em que cena e em que ponto está cada ficha. */
+const noMestre = (mestre: Page): Promise<NoMestre> => mestre.evaluate(async () => {
+  const achar = (caminho: string) => performance.getEntriesByType('resource').map((r) => r.name).find((n) => new URL(n).pathname === caminho) ?? caminho
+  const { useAdventureStore, hostWorldOf } = await import(/* @vite-ignore */ achar('/src/stores/adventureStore.ts'))
+  const { useMapStore } = await import(/* @vite-ignore */ achar('/src/stores/mapStore.ts'))
+  const mundo = hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map)
+  const saida: NoMestre = { onde: {}, fichas: {} }
+  for (const cena of [mundo.open, ...mundo.background]) for (const t of cena.map.tokens) { saida.onde[t.name] = cena.name; saida.fichas[t.name] = { x: t.x, y: t.y } }
+  return saida
+})
+
+async function nasDuasTelas(pagina: Page, nome: string): Promise<void> {
+  const antes = pagina.viewportSize()
+  if (FOTOS === '' || antes === null) return
+  await pagina.bringToFront()
+  for (const [largura, altura] of [[1280, 800], [1920, 1080]] as const) {
+    await pagina.setViewportSize({ width: largura, height: altura })
+    await pagina.waitForTimeout(500)
+    await fotoEm(FOTOS, pagina, `${nome}-${largura}`)
+  }
+  await pagina.setViewportSize(antes)
+  await pagina.waitForTimeout(300)
+}
+
+test('o NPC está no leme; a Bia pede, o mestre deixa, ela pilota, passa ao Caio, ele cai, ela o pega e volta ao convés', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(480_000)
+  if (baseURL === undefined) throw new Error('sem baseURL')
+  mestre.setDefaultTimeout(20_000)
+  mestre.setDefaultNavigationTimeout(90_000)
+  const erros: string[] = []
+  mestre.on('pageerror', (e) => erros.push(`mestre ${e.message.slice(0, 300)}`))
+  await mestre.setViewportSize({ width: 1500, height: 900 })
+  if (process.env.VOLANTE_SEM_CONSERTO === '1') {
+    await mestre.route('**/src/net/sessao/volanteNaSessao.ts*', async (rota) => {
+      const resposta = await rota.fetch()
+      const antes = await resposta.text()
+      const depois = antes.replace('return presente(dono) ?', 'return true ?')
+      if (depois === antes) throw new Error('a vista vermelha não achou o trecho')
+      await rota.fulfill({ response: resposta, body: depois })
+    })
+  }
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: MAR, codigo: 'LEME01', guardaAsGravacoes: true })
+
+  const recebido: Record<string, string[]> = { ana: [], bia: [], caio: [] }
+  const entra = async (quem: 'ana' | 'bia' | 'caio', nome: string, ficha: string): Promise<Page> => {
+    const pagina = await jogadoraEntra(browser, baseURL, rede, { clientId: `c-${quem}`, nome, viewport: { width: 1280, height: 800 }, espera: ESPERA })
+    pagina.setDefaultTimeout(20_000)
+    pagina.on('pageerror', (e) => erros.push(`${quem} ${e.message.slice(0, 300)}`))
+    const ws = rede.sockets.get(`c-${quem}`)
+    if (ws === undefined) throw new Error('sem socket')
+    const manda = ws.send.bind(ws)
+    ws.send = (texto) => { recebido[quem]?.push(typeof texto === 'string' ? texto : texto.toString('utf8')); manda(texto) }
+    await mestreAtribui(mestre, nome, ficha)
+    await expect(pagina.locator('canvas[data-camera]').first()).toBeVisible({ timeout: ESPERA })
+    return pagina
+  }
+
+  const irACena = async (nome: string): Promise<void> => {
+    await mestre.bringToFront()
+    await mestre.getByRole('tab', { name: 'Cenas', exact: true }).click()
+    await mestre.locator('.lb-cenas__nome').filter({ hasText: nome }).first().click()
+    await mestre.waitForTimeout(800)
+  }
+  const tocar = async (pagina: Page, x: number, y: number): Promise<void> => {
+    const p = await naTela(pagina, x, y)
+    await pagina.bringToFront()
+    await pagina.mouse.move(p.x, p.y)
+    await pagina.mouse.down()
+    await pagina.waitForTimeout(120)
+    await pagina.mouse.up()
+  }
+  /** Arrasta a ficha até a casa, com o mouse. */
+  const levar = async (pagina: Page, ficha: string, casa: { x: number; y: number }): Promise<void> => {
+    const onde = (await noMestre(mestre)).fichas[ficha]
+    if (onde === undefined) throw new Error(`sem ${ficha}`)
+    await pagina.bringToFront()
+    const de = await naTela(pagina, onde.x, onde.y)
+    const ate = await naTela(pagina, meio(casa.x), meio(casa.y))
+    await pagina.mouse.move(de.x, de.y)
+    await pagina.mouse.down()
+    await pagina.waitForTimeout(150)
+    await pagina.mouse.move(ate.x, ate.y, { steps: 14 })
+    await pagina.waitForTimeout(150)
+    await pagina.mouse.up()
+  }
+
+  // 1. O mestre liga o timão e confere quem dirige.
+  await irACena(CONVES)
+  await pickTool(mestre, 'Selecionar')
+  await tocar(mestre, meio(TIMAO.x), meio(TIMAO.y))
+  const pilotar = mestre.getByRole('checkbox', { name: 'Daqui se pilota' })
+  await expect(pilotar).toBeVisible()
+  await pilotar.click()
+  await expect(pilotar).toBeChecked()
+  await nasDuasTelas(mestre, 'mestre-1-timao')
+  await irACena(MAR)
+  await pickTool(mestre, 'Selecionar')
+  await tocar(mestre, 9 * G, 6 * G - 1.6 * G)
+  const quemDirige = mestre.getByRole('combobox', { name: 'Quem dirige' })
+  if (!(await quemDirige.isVisible())) await mestre.getByRole('button', { name: /^Veículo/ }).click()
+  await expect(quemDirige).toHaveValue('tok-bras')
+  await quemDirige.scrollIntoViewIfNeeded()
+  await nasDuasTelas(mestre, 'mestre-2-quem-dirige')
+
+  // 2. As três entram; a Bia e o Caio vão para o convés, e a Bia pede o lugar do NPC.
+  const ana = await entra('ana', 'Ana', 'Rute')
+  const bia = await entra('bia', 'Bia', 'Lia')
+  const caio = await entra('caio', 'Caio', 'Tomé')
+  await bia.waitForTimeout(2000)
+  for (const [pagina, ficha] of [[bia, 'Lia'], [caio, 'Tomé']] as const) {
+    await tocar(pagina, meio(9), meio(7) - PIN_HEAD_OFFSET)
+    await pagina.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await expect.poll(async () => (await noMestre(mestre)).onde[ficha], { timeout: ESPERA }).toBe(CONVES)
+    await expect(pagina.getByText(`${CAPITAO} no leme`)).toBeVisible({ timeout: ESPERA })
+  }
+  const pedirOLeme = bia.getByRole('button', { name: 'Pedir o leme' })
+  await expect(pedirOLeme, 'longe do timão, nenhum botão').toHaveCount(0)
+  await bia.waitForTimeout(1200)
+  await levar(bia, 'Lia', { x: TIMAO.x - 1, y: TIMAO.y })
+  await expect(pedirOLeme).toBeVisible({ timeout: ESPERA })
+  await nasDuasTelas(bia, 'bia-1-no-timao')
+  await pedirOLeme.click()
+  await expect(bia.getByText(/Pedido feito, esperando resposta/)).toBeVisible()
+
+  // 3. A Caixa do mestre; ele deixa, e ela pilota.
+  await mestre.bringToFront()
+  await expect(mestre.getByText(`Bia quer o lugar de ${CAPITAO} na direção de ${NAVIO}`)).toBeVisible()
+  await nasDuasTelas(mestre, 'mestre-3-pedido')
+  await mestre.getByRole('button', { name: 'Deixar', exact: true }).click()
+  await expect(bia.getByText('Você no leme')).toBeVisible({ timeout: ESPERA })
+  await expect(caio.getByText('Lia no leme')).toBeVisible({ timeout: ESPERA })
+  expect((await noMestre(mestre)).onde).toMatchObject({ Lia: MAR, Tomé: CONVES, [CAPITAO]: MAR })
+  await expect(quemDirige, 'a ficha do navio, na tela do mestre, já diz a Lia').toHaveValue('tok-bia')
+  await bia.waitForTimeout(1500)
+  await nasDuasTelas(bia, 'bia-2-no-leme')
+  await nasDuasTelas(caio, 'caio-1-no-conves')
+  const antesDeAndar = (await noMestre(mestre)).fichas
+  const dela = antesDeAndar.Lia
+  if (dela === undefined) throw new Error('sem a Lia')
+  await levar(bia, 'Lia', { x: Math.floor(dela.x / G) + 1, y: Math.floor(dela.y / G) })
+  await expect.poll(async () => ((await noMestre(mestre)).fichas[NAVIO]?.x ?? 0) - (antesDeAndar[NAVIO]?.x ?? 0), { timeout: ESPERA, message: 'o navio anda com ela' }).toBe(G)
+
+  // 4. Ela passa ao Caio, que está lá dentro e precisa aceitar.
+  await bia.bringToFront()
+  await bia.getByRole('button', { name: /^Passar o leme para/ }).click()
+  const tome = bia.getByRole('button', { name: /^Tomé/ })
+  await expect(tome).toBeVisible()
+  await nasDuasTelas(bia, 'bia-3-passar')
+  await tome.click()
+  await expect(caio.getByText(/Lia quer passar o leme para você/)).toBeVisible({ timeout: ESPERA })
+  await nasDuasTelas(caio, 'caio-2-oferta')
+  await caio.getByRole('button', { name: 'Pegar', exact: true }).click()
+  await expect(caio.getByText('Você no leme')).toBeVisible({ timeout: ESPERA })
+  await expect(bia.getByText('Tomé no leme')).toBeVisible({ timeout: ESPERA })
+  const trocados = await noMestre(mestre)
+  expect(trocados.onde).toMatchObject({ Lia: CONVES, Tomé: MAR })
+  expect(Math.max(Math.abs((trocados.fichas.Lia?.x ?? 0) - meio(TIMAO.x)), Math.abs((trocados.fichas.Lia?.y ?? 0) - meio(TIMAO.y))) / G, 'de volta ao lado do timão').toBeLessThanOrEqual(1)
+  await bia.waitForTimeout(1500)
+  await nasDuasTelas(bia, 'bia-4-de-volta')
+
+  // 5. O Caio cai: o leme fica livre na hora, e a Bia o pega. Ele volta e lê quem está lá.
+  await caio.bringToFront()
+  const caiu = Date.now()
+  await mestre.evaluate(() => window.__apEmitirTauri?.('net:peer', { clientId: 'c-caio', event: 'disconnected' }))
+  await rede.sockets.get('c-caio')?.close()
+  await expect(bia.getByText('Ninguém no leme'), 'livre em até 1 segundo').toBeVisible({ timeout: 1000 })
+  test.info().annotations.push({ type: 'leme livre depois da queda', description: `${Date.now() - caiu} ms` })
+  await bia.bringToFront()
+  await bia.getByRole('button', { name: 'Pegar o leme' }).click()
+  await expect(bia.getByText('Você no leme')).toBeVisible({ timeout: ESPERA })
+  await expect(caio.getByText('Lia no leme'), 'ele voltou sozinho, e ela segue no leme').toBeVisible({ timeout: 60_000 })
+  await nasDuasTelas(caio, 'caio-3-voltou')
+
+  // 6. Ela larga.
+  await bia.bringToFront()
+  await bia.getByRole('button', { name: /^Largar o leme/ }).click()
+  await expect.poll(async () => (await noMestre(mestre)).onde.Lia, { timeout: ESPERA }).toBe(CONVES)
+  await expect(bia.getByText('Ninguém no leme')).toBeVisible({ timeout: ESPERA })
+
+  // 7. O fio de quem ficou na rua.
+  expect((recebido.ana ?? []).some((texto) => texto.includes('tok-navio')), 'a Ana vê o navio').toBe(true)
+  expect((recebido.ana ?? []).filter((texto) => /volante|passageiros|"motorista|"entrada"/.test(texto)), 'e nada do volante').toEqual([])
+  await nasDuasTelas(ana, 'ana-1-na-rua')
+  expect(erros).toEqual([])
+})

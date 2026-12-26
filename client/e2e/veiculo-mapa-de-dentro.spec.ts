@@ -205,7 +205,7 @@ test('o mestre cria o convés, dois entram, a piloto leva o navio à ilha, e os 
   // 2. A Ana sobe e dirige; a Bia e o Caio entram pela porta.
   await ana.bringToFront()
   await ana.getByRole('button', { name: 'Subir no veículo' }).click()
-  await expect(ana.getByText('No veículo · motorista')).toBeVisible({ timeout: ESPERA })
+  await expect(ana.getByText('Você dirige')).toBeVisible({ timeout: ESPERA })
   for (const [pagina, ficha] of [[bia, 'Lia'], [caio, 'Tomé']] as const) {
     await tocarNoPino(pagina, 'Entrada')
     const entrar = pagina.getByRole('button', { name: 'Entrar', exact: true })
