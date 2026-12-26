@@ -9,10 +9,13 @@ import { PECAS_DESENHADAS, puzzleDoModelo } from '../padroes'
 import { idDoItemDaPlaca, nomeDaPlaca, puzzleDoRelevo, visualDoRelevo } from '../relevo/relevo'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type CenaDoRelevo, type FiguraDasCamadas, type IdDaPecaDesenhada, type Puzzle } from '../tipos'
 import { cartaoCasa, ehPecaDePuzzle, naOrdem, pecasAPor, puzzlesDoAcervo, type EntradaDosPuzzles } from './agrupar'
+import { PECA_APAGADA } from './pecasDoPuzzle'
+import { contaDasPecas, ondeAPecaEsta } from '../../components/acervoDePuzzles/frases'
 import { textoDoLugar, type MapaDosPuzzles } from './ondeEsta'
 
 /** O acervo do teste: 88 peças de vários puzzles na mesma pasta, como o de um mestre que montou muita coisa. */
 const PASTA = 'pasta_peca_de_puzzle'
+const IMAGEM = `midia:${'a'.repeat(64)}.png`
 const item = (id: string, nome: string, extra: Partial<ItemDoCatalogo> = {}): ItemDoCatalogo => ({ ...novoItemDoCatalogo(CATEGORIA_DA_PECA_DE_PUZZLE), id, nome, pasta: PASTA, ...extra })
 const DESENHADAS: readonly IdDaPecaDesenhada[] = ['med-garca', 'med-sapo', 'med-junco', 'joia-ambar', 'joia-safira', 'bra-lobo', 'bra-lua', 'bra-sol']
 const PAINEIS: readonly (readonly [CenaDoRelevo, readonly number[]])[] = [
@@ -96,5 +99,17 @@ describe('os puzzles do acervo', () => {
     expect(tudo.grupos.find(({ id }) => id === 'suas')?.pecas.map(({ nome }) => nome)).toEqual(['Cópia da placa'])
     expect(ehPecaDePuzzle(itens[itens.length - 1], PASTA)).toBe(false)
     expect(['dragao', 'dente', 'farol', 'xadrez'].map((palavra) => cartaoCasa(tudo.montados[0], [palavra]))).toEqual([true, true, true, false])
+  })
+
+  it('a peça feita só para o mapa tem o nome que tem lá e diz onde está, sem contar como apagada', () => {
+    const doMapa: Puzzle = { ...oDragao, encaixes: oDragao.encaixes.map((encaixe, i) => (encaixe.jeito === 'peca' && i < 2 ? { ...encaixe, itemId: `eixo-${i}` } : encaixe)) }
+    const chao = { id: 'p', src: '', x: 0, y: 0, width: 32, height: 32, rotation: 0, linkedMapPath: null, item: { nome: 'Eixo partido', itemId: 'eixo-0', imagem: IMAGEM } } as MapData['props'][number]
+    const tudo = puzzlesDoAcervo(entrada({ mapas: [mapa('Farol', { desafios: [desafio('d1', 'A porta do dragão', doMapa)], props: [chao] }, { aqui: true, naMesa: true })] }))
+    const [doChao, perdida] = tudo.montados[0].pecas
+    expect(doChao).toMatchObject({ nome: 'Eixo partido', item: null, soNoMapa: true, imagem: IMAGEM })
+    expect(ondeAPecaEsta(doChao)).toBe('Só neste mapa: no chão')
+    // A outra não está em lugar nenhum: essa, sim, saiu do acervo.
+    expect(perdida).toMatchObject({ nome: PECA_APAGADA, soNoMapa: false })
+    expect(contaDasPecas(tudo.montados[0])).toBe('4 peças, 1 só no mapa, 1 fora do acervo')
   })
 })

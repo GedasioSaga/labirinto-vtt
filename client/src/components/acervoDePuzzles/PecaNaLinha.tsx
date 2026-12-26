@@ -14,13 +14,13 @@ export interface AcoesDaPeca {
   porNoCentro?: (item: ItemDoCatalogo) => void
 }
 
-/** Uma peça com o nome inteiro e onde ela está. A que saiu do acervo fica apagada, sem prometer que abre. */
+/** Uma peça com o nome inteiro e onde ela está. A que não tem item no acervo não promete que abre; a que saiu dele fica apagada. */
 export function PecaNaLinha({ peca, acoes }: { peca: PecaNoAcervo; acoes: AcoesDaPeca }) {
   const { item, nome } = peca
   const miolo = (
     <>
       <span className="pza-peca__foto">
-        <ImagemOuIniciais imagem={item?.imagem ?? null} nome={nome} />
+        <ImagemOuIniciais imagem={peca.imagem} nome={nome} />
       </span>
       <span className="pza-peca__texto">
         <span className="pza-peca__nome">{nome}</span>
@@ -28,7 +28,7 @@ export function PecaNaLinha({ peca, acoes }: { peca: PecaNoAcervo; acoes: AcoesD
       </span>
     </>
   )
-  if (item === null) return <li className="pza-peca pza-peca--fora">{miolo}</li>
+  if (item === null) return <li className={peca.soNoMapa ? 'pza-peca pza-peca--parada' : 'pza-peca pza-peca--parada pza-peca--fora'}>{miolo}</li>
   const { porNoCentro } = acoes
   return (
     <li className="pza-peca">

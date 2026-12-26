@@ -32,7 +32,8 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar }: Pro
 
   useEffect(() => tituloRef.current?.focus(), [])
 
-  const fora = cartao.pecas.filter(({ item }) => item === null)
+  // As feitas só para o mapa nunca foram do acervo: não saíram dele nem têm como voltar.
+  const fora = cartao.pecas.filter(({ item, soNoMapa }) => item === null && !soNoMapa)
   const desenhadas = fora.filter(daParaTrazer)
   const soDele = fora.length - desenhadas.length
   // Com o acervo sem poder gravar, nenhuma volta: a tela diz o motivo no lugar do botão.
@@ -100,7 +101,7 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar }: Pro
             {ocupado === 'por' ? 'Pondo no mapa…' : quantasAPor === pedidas || quantasAPor === 0 ? 'Pôr todas no mapa' : quantasAPor === 1 ? 'Pôr no mapa a que falta' : `Pôr no mapa as ${quantasAPor} que faltam`}
           </Botao>
           {semOQuePor ? (
-            <MotivoDeEstarParado id={`${idBase}-parado`}>{quantasAPor === 0 ? 'Todas já estão em jogo: veja embaixo onde está cada uma.' : podeGravar ? 'As que faltam eram imagens suas e saíram do acervo.' : 'As que faltam saíram do acervo.'}</MotivoDeEstarParado>
+            <MotivoDeEstarParado id={`${idBase}-parado`}>{porQueParou({ quantasAPor, soNoMapa: aPor.some(({ peca }) => peca.soNoMapa), podeGravar })}</MotivoDeEstarParado>
           ) : (
             <Botao largo disabled={ocupado !== null} title="Entram no mapa com “Oculto para jogadores”: só você vê, até mostrar" onClick={() => void por(true)}>
               Pôr escondidas
@@ -131,6 +132,12 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar }: Pro
       <Pecas titulo="Outras peças desta arte, que ele não pede" pecas={cartao.outras} acoes={acoes} />
     </article>
   )
+}
+
+function porQueParou({ quantasAPor, soNoMapa, podeGravar }: { quantasAPor: number; soNoMapa: boolean; podeGravar: boolean }): string {
+  if (quantasAPor === 0) return 'Todas já estão em jogo: veja embaixo onde está cada uma.'
+  if (soNoMapa) return 'Foram feitas só para o mapa delas: sem cópia no acervo, não há o que pôr aqui.'
+  return podeGravar ? 'As que faltam eram imagens suas e saíram do acervo.' : 'As que faltam saíram do acervo.'
 }
 
 function Pecas({ titulo, pecas, acoes }: { titulo: string; pecas: readonly PecaNoAcervo[]; acoes: AcoesDaPeca }) {

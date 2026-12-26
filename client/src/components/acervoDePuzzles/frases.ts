@@ -18,19 +18,32 @@ function lista(nomes: readonly string[]): string {
   return nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`
 }
 
-/** "4 peças", "4 peças, 1 fora do acervo", "Escolha as peças dele". */
+/** "4 peças", "4 peças, 1 fora do acervo", "6 peças, feitas só para o mapa". */
 export function contaDasPecas({ tipo, pecas, semEscolha }: Pick<CartaoDoPuzzle, 'tipo' | 'pecas' | 'semEscolha'>): string {
   if (pecas.length === 0) return semEscolha > 0 ? 'Sem peça escolhida' : 'Não pede peça'
-  const fora = pecas.filter(({ item }) => item === null).length
-  const conta = contar(pecas.length, 'peça', 'peças')
+  const soNoMapa = pecas.filter((peca) => peca.soNoMapa).length
+  const fora = pecas.filter(({ item }) => item === null).length - soNoMapa
+  const conta = `${contar(pecas.length, 'peça', 'peças')}${soNoMapa === 0 ? '' : soNoMapa === pecas.length ? (soNoMapa === 1 ? ', feita só para o mapa' : ', feitas só para o mapa') : `, ${soNoMapa} só no mapa`}`
   // No pronto que ninguém abriu, nenhuma peça entrou ainda: isso é o normal dele, não uma falta.
   return fora === 0 || (tipo === 'pronto' && fora === pecas.length) ? conta : `${conta}, ${fora} fora do acervo`
 }
 
 /** Onde a peça está, numa linha; nenhum lugar = só no acervo, ou fora dele. */
-export function ondeAPecaEsta(peca: Pick<PecaNoAcervo, 'item' | 'lugares' | 'pedidas'>): string {
-  const lugares = [...new Set(peca.lugares.map(textoDoLugar))]
-  if (lugares.length > 0) return peca.pedidas > 1 ? `${quantasNaMesa(peca.lugares)} de ${peca.pedidas} em jogo. ${lugares.join('; ')}` : lugares.join('; ')
+export function ondeAPecaEsta(peca: Pick<PecaNoAcervo, 'item' | 'soNoMapa' | 'lugares' | 'pedidas'>): string {
+  const lugares = peca.soNoMapa ? soNoMapa(peca.lugares) : semRepetir(peca.lugares.map((lugar) => textoDoLugar(lugar))).join('; ')
+  if (lugares !== '') return peca.pedidas > 1 ? `${quantasNaMesa(peca.lugares)} de ${peca.pedidas} em jogo. ${lugares}` : lugares
   if (peca.item === null) return 'Fora do acervo'
   return peca.pedidas > 1 ? `No acervo, ele pede ${peca.pedidas}` : 'No acervo'
+}
+
+const semRepetir = (textos: readonly string[]): string[] => [...new Set(textos)]
+
+/** "Só neste mapa: no chão", "Só no mapa Gruta: dentro do baú", "Só em 2 mapas: no chão, em Gruta; no chão, em Farol". */
+function soNoMapa(lugares: PecaNoAcervo['lugares']): string {
+  const mapas = semRepetir(lugares.flatMap((lugar) => (lugar.tipo === 'mochila' ? [] : [lugar.mapa])))
+  const semMapa = mapas.length === 1
+  const como = semRepetir(lugares.map((lugar) => textoDoLugar(lugar, { semMapa }))).map((texto) => texto.charAt(0).toLocaleLowerCase('pt-BR') + texto.slice(1)).join('; ')
+  if (mapas.length === 0) return `Sem cópia no acervo: ${como}`
+  if (mapas.length > 1) return `Só em ${mapas.length} mapas: ${como}`
+  return `${lugares.some((lugar) => lugar.tipo !== 'mochila' && lugar.aqui) ? 'Só neste mapa' : `Só no mapa ${mapas[0]}`}: ${como}`
 }

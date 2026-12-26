@@ -38,6 +38,9 @@ export interface PecaNoAcervo {
   nome: string
   /** `null` = não está no acervo (nunca entrou, ou foi apagada). */
   item: ItemDoCatalogo | null
+  /** Sem item no acervo e feita só para o mapa: quem a tem é o objeto do mapa, com o nome e a imagem de lá. */
+  soNoMapa: boolean
+  imagem: string | null
   /** Quantas o puzzle pede. */
   pedidas: number
   lugares: readonly LugarDaPeca[]
@@ -294,7 +297,10 @@ export function puzzlesDoAcervo({ itens, pastaDasPecas, mapas, fichas, modelos, 
 }
 
 function peca(itemId: string, nome: string, pedidas: number, item: ItemDoCatalogo | null, lugares: LugaresDasPecas): PecaNoAcervo {
-  return { itemId, nome: item?.nome ?? nome, item, pedidas, lugares: lugares.get(itemId) ?? [] }
+  const onde = lugares.get(itemId) ?? []
+  // A do programa sabe voltar ao acervo (`origemDaPeca`): essa, fora dele, foi apagada, e não feita para o mapa.
+  const copia = item === null && origemDaPeca(itemId) === null ? onde.find((lugar) => lugar.copia !== undefined)?.copia : undefined
+  return { itemId, nome: item?.nome ?? copia?.nome ?? nome, item, soNoMapa: copia !== undefined, imagem: item?.imagem ?? copia?.imagem ?? null, pedidas, lugares: onde }
 }
 
 /** O painel pronto pede as placas que o acervo já tem (até o teto), da que mais importa para a que menos; com menos de três, as de fábrica. */

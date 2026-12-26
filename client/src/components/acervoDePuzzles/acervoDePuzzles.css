@@ -190,7 +190,7 @@
   border-top: 1px solid var(--lb-gr-filete);
 }
 .pza-peca__abrir,
-.pza-peca--fora {
+.pza-peca--parada {
   display: flex;
   align-items: center;
   gap: 8px;

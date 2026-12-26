@@ -3,7 +3,7 @@ import { ehMobiliaComConteudo, type MobiliaComConteudo } from '../../lib/conteud
 import { desafiosDo } from '../../lib/desafios'
 import { itemOfPin } from '../../lib/items'
 import { contaDe, feitaQueVale, restoDaColheita } from '../../regras/colheita/registro'
-import type { CarriedItem, MapData } from '../../types/map'
+import type { CarriedItem, MapData, PinItem } from '../../types/map'
 import type { ColheitaDoObjeto, ItemDaColheita } from '../../types/mapa/objetos'
 import { pecasPostas } from '../motor'
 
@@ -26,11 +26,15 @@ export interface FichaComMochila {
   mochila?: readonly CarriedItem[]
 }
 
+/** O nome e a imagem com que a peça está ali: é o que resta da que foi feita só para o mapa, sem item no acervo. */
+export type CopiaDaPeca = Pick<PinItem, 'nome' | 'imagem'>
+
 interface NoMapa {
   mapa: string
   aqui: boolean
   naMesa: boolean
   quantas: number
+  copia?: CopiaDaPeca
 }
 
 export type LugarDaPeca =
@@ -41,9 +45,11 @@ export type LugarDaPeca =
   | (NoMapa & { tipo: 'loja' })
   | (NoMapa & { tipo: 'posta'; quem: string })
   | (NoMapa & { tipo: 'premio'; puzzle: string })
-  | { tipo: 'mochila'; quem: string; naMesa: true; quantas: number }
+  | { tipo: 'mochila'; quem: string; naMesa: true; quantas: number; copia: CopiaDaPeca }
 
 export type LugaresDasPecas = ReadonlyMap<string, readonly LugarDaPeca[]>
+
+const copiaDe = ({ nome, imagem }: CopiaDaPeca): CopiaDaPeca => ({ nome, imagem })
 
 const DE_DENTRO: Readonly<Record<MobiliaComConteudo, string>> = { bau: 'do baú', cofre: 'do cofre', caixa: 'da caixa', barril: 'do barril' }
 
@@ -67,25 +73,25 @@ export function lugaresDasPecas(mapas: readonly MapaDosPuzzles[], fichas: readon
     for (const vaga of mochila ?? []) {
       if (vaga.itemId === undefined || vagasVistas.has(`${vaga.id}|${vaga.itemId}`)) continue
       vagasVistas.add(`${vaga.id}|${vaga.itemId}`)
-      anotar(vaga.itemId, { tipo: 'mochila', quem, naMesa: true, quantas: vaga.quantidade ?? 1 })
+      anotar(vaga.itemId, { tipo: 'mochila', quem, naMesa: true, quantas: vaga.quantidade ?? 1, copia: copiaDe(vaga) })
     }
   }
   for (const ficha of fichas) anotarMochila(ficha.nome, ficha.mochila)
   for (const { nome: mapa, aqui, naMesa, map } of mapas) {
-    const noMapa = (quantas = 1): NoMapa => ({ mapa, aqui, naMesa, quantas })
+    const noMapa = (quantas = 1, copia?: CopiaDaPeca): NoMapa => ({ mapa, aqui, naMesa, quantas, ...(copia === undefined ? {} : { copia: copiaDe(copia) }) })
     for (const prop of map.props) {
       const item = itemDoObjeto(prop)
-      if (item !== null) anotar(item.itemId, { tipo: 'chao', ...noMapa(item.quantidade), oculta: prop.secret === true })
+      if (item !== null) anotar(item.itemId, { tipo: 'chao', ...noMapa(item.quantidade, item), oculta: prop.secret === true })
       // Aberto, o que havia dentro já saiu com quem abriu: a lista fica no objeto só para o "Fechar e repor".
-      for (const dentro of prop.conteudo?.aberto === undefined ? (prop.conteudo?.itens ?? []) : []) anotar(dentro.item.itemId, { tipo: 'dentro', ...noMapa(dentro.quantidade), objeto: ehMobiliaComConteudo(prop.mobilia) ? prop.mobilia : null })
+      for (const dentro of prop.conteudo?.aberto === undefined ? (prop.conteudo?.itens ?? []) : []) anotar(dentro.item.itemId, { tipo: 'dentro', ...noMapa(dentro.quantidade, dentro.item), objeto: ehMobiliaComConteudo(prop.mobilia) ? prop.mobilia : null })
       for (const linha of prop.colheita === undefined ? [] : porColher(prop.colheita)) {
         const sorteio = prop.colheita?.sai === 'sorteado' && prop.colheita.itens.length > 1
-        anotar(linha.item.itemId, { tipo: 'colheita', ...noMapa(sorteio ? 0 : linha.quantidade), sorteio })
+        anotar(linha.item.itemId, { tipo: 'colheita', ...noMapa(sorteio ? 0 : linha.quantidade, linha.item), sorteio })
       }
     }
     for (const pin of map.pins) {
       const item = itemOfPin(pin)
-      if (item !== null) anotar(item.itemId, { tipo: 'chao', ...noMapa(item.quantidade), oculta: pin.secret === true })
+      if (item !== null) anotar(item.itemId, { tipo: 'chao', ...noMapa(item.quantidade, item), oculta: pin.secret === true })
       for (const venda of 'loja' in pin ? (pin.loja ?? []) : []) anotar(venda.acervo?.itemId, { tipo: 'loja', ...noMapa(venda.estoque) })
     }
     // Só quem está na mesa tem mochila que interessa: o boneco de um mapa fechado não está jogando.
@@ -101,16 +107,20 @@ export function lugaresDasPecas(mapas: readonly MapaDosPuzzles[], fichas: readon
   return lugares
 }
 
-/** "No chão deste mapa", "Dentro do baú, em Farol", "Na mochila de Helena". */
-export function textoDoLugar(lugar: LugarDaPeca): string {
+function comoEsta(lugar: LugarDaPeca): string {
   if (lugar.tipo === 'mochila') return `Na mochila de ${lugar.quem}`
-  const onde = lugar.aqui ? 'neste mapa' : `em ${lugar.mapa}`
-  if (lugar.tipo === 'chao') return `No chão, ${onde}${lugar.oculta ? ' (escondida dos jogadores)' : ''}`
-  if (lugar.tipo === 'dentro') return `Dentro ${lugar.objeto === null ? 'de um objeto' : DE_DENTRO[lugar.objeto]}, ${onde}`
-  if (lugar.tipo === 'colheita') return `${lugar.sorteio ? 'Pode sair na colheita' : 'Para colher'}, ${onde}`
-  if (lugar.tipo === 'loja') return `À venda, ${onde}`
+  if (lugar.tipo === 'chao') return 'No chão'
+  if (lugar.tipo === 'dentro') return `Dentro ${lugar.objeto === null ? 'de um objeto' : DE_DENTRO[lugar.objeto]}`
+  if (lugar.tipo === 'colheita') return lugar.sorteio ? 'Pode sair na colheita' : 'Para colher'
+  if (lugar.tipo === 'loja') return 'À venda'
   if (lugar.tipo === 'posta') return `Já posta no puzzle por ${lugar.quem}`
-  return `Prêmio do puzzle ${lugar.puzzle}, ${onde}`
+  return `Prêmio do puzzle ${lugar.puzzle}`
+}
+
+/** "No chão, neste mapa", "Dentro do baú, em Farol", "Na mochila de Helena". `semMapa`: quem chama já disse em que mapa é. */
+export function textoDoLugar(lugar: LugarDaPeca, { semMapa = false }: { semMapa?: boolean } = {}): string {
+  const onde = semMapa || lugar.tipo === 'mochila' || lugar.tipo === 'posta' ? '' : lugar.aqui ? ', neste mapa' : `, em ${lugar.mapa}`
+  return `${comoEsta(lugar)}${onde}${lugar.tipo === 'chao' && lugar.oculta ? ' (escondida dos jogadores)' : ''}`
 }
 
 /** Quantas unidades da peça já estão em jogo na mesa aberta. */

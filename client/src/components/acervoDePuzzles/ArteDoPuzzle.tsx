@@ -37,7 +37,7 @@ function Leque({ pecas }: { pecas: readonly PecaNoAcervo[] }) {
     <span className="pzm-mini pza-leque" aria-hidden="true">
       {pecas.slice(0, PECAS_NO_LEQUE).map((peca) => (
         <span key={peca.itemId} className="pza-leque__peca">
-          <ImagemOuIniciais imagem={peca.item?.imagem ?? null} nome={peca.nome} />
+          <ImagemOuIniciais imagem={peca.imagem} nome={peca.nome} />
         </span>
       ))}
     </span>
