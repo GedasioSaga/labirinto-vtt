@@ -13,8 +13,10 @@ import { Rosto } from './Rosto'
  * lugar, sempre; puxar pelo nó de latão estica um fio até outro rosto; clicar
  * acende as ligações dele, e ninguém sai do lugar; arrastar o fundo anda; a roda
  * aproxima. Com Shift, os ligados vão junto; Shift no vazio é o laço, e no rosto
- * marca mais um: arrastar um marcado leva todos. No teclado: setas andam pelos rostos, Enter escolhe, Shift+setas
- * movem, L liga, + e − aproximam, 0 mostra tudo, Esc volta.
+ * marca mais um: arrastar um marcado leva todos. No teclado: as setas movem o
+ * rosto em foco (Shift leva os ligados, Ctrl anda para outro rosto), Enter
+ * escolhe, L liga, + e − aproximam, 0 mostra tudo, Esc volta ou larga o que está
+ * na mão.
  */
 
 /** Antes disto o aperto é clique, e não arrasto. */
@@ -33,6 +35,8 @@ export interface Olhar {
   readonly ids: readonly string[]
   /** A vista a que se volta antes. */
   readonly de?: Vista
+  /** Foi pela tecla: na hora, sem movimento. */
+  readonly naHora?: boolean
 }
 
 function vistaDoOlhar(controle: ControleDaParede, { t, ids, de }: Olhar, lugares: ReadonlyMap<string, Ponto>): Vista | null {
@@ -158,7 +162,7 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
       if (novo !== null) agora.levar(new Map(), vistaDoOlhar(agora, novo, lugares), false)
       return
     }
-    agora.levar(destinos, novo === null ? null : vistaDoOlhar(agora, novo, lugares), !peloTeclado.current)
+    agora.levar(destinos, novo === null ? null : vistaDoOlhar(agora, novo, lugares), !peloTeclado.current && novo?.naHora !== true)
     peloTeclado.current = false
     // `vistaInicial` só vale na abertura.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -360,7 +364,7 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
     }
   }
 
-  const largar = (evento: PointerEvent<HTMLDivElement>, desistiu: boolean) => {
+  const largar = (evento: Pick<PointerEvent, 'clientX' | 'clientY' | 'button' | 'shiftKey'>, desistiu: boolean) => {
     const atual = gesto.current
     const agora = controle.current
     if (atual === null || agora === null) return
@@ -373,7 +377,7 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
       // O quadro que ainda não desenhou não pode pôr o rosto de volta na mão.
       agora.desenhar(() => undefined)
       if (desistiu) {
-        agora.levar(atual.eram, null, true)
+        agora.levar(atual.eram, null, false)
         return
       }
       atual.ponteiro = { x: evento.clientX, y: evento.clientY }
@@ -426,6 +430,21 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
     }
   }
 
+  // Esc com algo na mão larga e devolve, antes de qualquer outro Esc da página.
+  const desistir = useRef(() => undefined as void)
+  desistir.current = () => largar({ clientX: 0, clientY: 0, button: 0, shiftKey: false }, true)
+  useEffect(() => {
+    const aoTeclarNaPagina = (evento: globalThis.KeyboardEvent) => {
+      const atual = gesto.current
+      if (evento.key !== 'Escape' || atual === null || !atual.andou || atual.t === 'parede' || atual.t === 'parado') return
+      evento.preventDefault()
+      evento.stopPropagation()
+      desistir.current()
+    }
+    window.addEventListener('keydown', aoTeclarNaPagina, true)
+    return () => window.removeEventListener('keydown', aoTeclarNaPagina, true)
+  }, [])
+
   // Enter e Espaço num rosto chegam como clique sem ponteiro (`detail` 0); o clique do ponteiro já foi tratado ao soltar.
   const aoClicar = (evento: MouseEvent<HTMLDivElement>) => {
     const id = evento.target instanceof Element ? evento.target.closest<HTMLElement>('[data-rosto]')?.dataset.rosto : undefined
@@ -446,15 +465,24 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
       evento.preventDefault()
       evento.stopPropagation()
     }
-    if (evento.ctrlKey || evento.metaKey) return
     const seta = SETAS[evento.key]
+    const comCtrl = evento.ctrlKey || evento.metaKey
+    if (comCtrl && seta === undefined) return
     const id = evento.target instanceof Element ? evento.target.closest<HTMLElement>('[data-rosto]')?.dataset.rosto : undefined
     if (seta !== undefined && id !== undefined) {
       feita()
-      const ponto = agora.pontoDe(id)
-      if (evento.shiftKey && editavel && ponto !== undefined) {
+      if (editavel && !comCtrl) {
+        const passo = { x: seta[0] * PASSO_DO_TECLADO, y: seta[1] * PASSO_DO_TECLADO }
+        const vao = new Map(
+          quemVai(id, evento.shiftKey).flatMap((cada) => {
+            const ponto = lugares.get(cada)
+            return ponto === undefined ? [] : [[cada, { x: ponto.x + passo.x, y: ponto.y + passo.y }] as const]
+          }),
+        )
         peloTeclado.current = true
-        aoMover(new Map([[id, { x: ponto.x + seta[0] * PASSO_DO_TECLADO, y: ponto.y + seta[1] * PASSO_DO_TECLADO }]]), `setas ${id}`)
+        if (!marcados.has(id)) setMarcados(NINGUEM)
+        // Setas seguidas nos mesmos rostos são um gesto só para o desfazer.
+        aoMover(semCobrir(vao, agora.ondeEstao(), agora.caixas(), passo), `setas ${[...vao.keys()].join(' ')}`)
         return
       }
       const outro = agora.vizinho(id, seta[0], seta[1])
@@ -487,7 +515,7 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
       className="tp-parede"
       data-editavel={editavel ? '' : undefined}
       role="group"
-      aria-label="Parede da Teia. As setas andam pelos rostos, Enter mostra as ligações dele, L liga a outro, Shift com seta move."
+      aria-label={`Parede da Teia. ${editavel ? 'As setas movem o rosto, com Shift levam também os ligados, com Ctrl andam para outro rosto. Enter mostra as ligações dele, Shift com Enter marca, L liga a outro.' : 'As setas andam pelos rostos, Enter mostra as ligações dele.'}`}
       onPointerDown={aoApertar}
       onPointerMove={aoAndar}
       onPointerUp={(evento) => largar(evento, false)}

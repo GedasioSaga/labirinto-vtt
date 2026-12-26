@@ -169,27 +169,27 @@ export function Teia() {
   const paraAberta = aberta === undefined ? undefined : verbetes.get(aberta.para)
 
   /** Quem mudou de lugar aparece nele, mesmo que estivesse no lugar emprestado. */
-  const mudou = (mudanca: MudancaDeLugar, aVista: readonly string[]) => {
+  const mudou = (mudanca: MudancaDeLugar, aVista: readonly string[], naHora = false) => {
     setJuntos((atual) => (atual === null ? null : { ...atual, lugares: new Map([...atual.lugares].filter(([id]) => !mudanca.has(id))) }))
-    setOlhar({ t: 'mostrar', ids: aVista })
+    setOlhar({ t: 'mostrar', ids: aVista, naHora })
   }
   const mover = (mudanca: MudancaDeLugar, junto?: string) => {
     void moverNaTeia(mudanca, junto).then((falhou) => falhou !== null && avisar(falhou))
     // O primeiro é o que estava na mão: largado na beirada, a parede anda até ele aparecer inteiro.
     mudou(mudanca, [...mudanca.keys()].slice(0, 1))
   }
-  const andar = (para: 'antes' | 'depois') => {
+  const andar = (para: 'antes' | 'depois', peloTeclado = false) => {
     if (!editavel) return
     const mudanca = andarNaTeia(para)
     if (mudanca === null) {
       avisar(para === 'antes' ? 'Nada para desfazer na parede.' : 'Nada para refazer na parede.')
       return
     }
-    mudou(mudanca, [...mudanca.keys()])
+    mudou(mudanca, [...mudanca.keys()], peloTeclado)
     // O aviso do Arrumar oferecia desfazer o que já se desfez.
     setAviso((atual) => (atual?.texto === ARRUMADA ? null : atual))
   }
-  const pode = useDesfazerDaTeia(raiz, andar)
+  const pode = useDesfazerDaTeia(raiz, (para) => andar(para, true))
 
   const ligar = async (nova: Ligacao): Promise<string | null> => {
     const jaHavia = ligacoes.length
@@ -276,7 +276,7 @@ export function Teia() {
   const quantasLigacoes = teia.fios.filter((fio) => !fio.dentro).length
   const vazia = lida && teia.rostos.length === 0
   /** Por que o Arrumar está parado; `null` = pode. */
-  const parada = comoQuem !== null ? 'Esta é a visão da jogadora: aqui os rostos não se movem. Volte à sua para arrumar a parede.' : travado ? 'O Prelúdio está gravando uma importação ou uma cópia. Espere terminar.' : bloqueio
+  const parada = comoQuem !== null ? 'Na visão da jogadora os rostos não se movem. Volte à sua para mudar a parede.' : travado ? 'O Prelúdio está gravando uma importação ou uma cópia. Espere terminar.' : bloqueio
   const semArrumar = vazia ? 'Ainda não há rosto na parede para arrumar.' : parada
   const conta = `${teia.rostos.length} na parede, ${quantasLigacoes === 1 ? '1 ligação' : `${quantasLigacoes} ligações`}`
   const semNinguem = vazia && naVista.size === 0
@@ -376,7 +376,7 @@ export function Teia() {
               )}
               {comoQuem !== null && !vazia && (
                 <p className="tp-recado" data-por-cima="">
-                  {nomeDaConta} vê só isto. É para você conferir: a Teia não vai à tela delas.
+                  {nomeDaConta} vê só isto, e aqui os rostos não se movem. É para você conferir: a Teia não vai à tela delas.
                 </p>
               )}
               {verboDaPergunta !== null && pergunta !== null && (

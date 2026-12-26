@@ -79,6 +79,7 @@ function puxar(alvo: Element, de: Ponto, ate: Ponto, teclas: { shiftKey?: boolea
 /** O navegador quer levar a foto embora como arquivo, e com isso cancela o gesto: quem tinha retrato não saía do lugar. */
 const oNavegadorLevaAFoto = (id: string) => rosto(id).querySelector('.pr-retrato')?.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }))
 const clicar = (id: string, teclas?: { shiftKey?: boolean }) => puxar(rosto(id), LUGARES[id as keyof typeof LUGARES], LUGARES[id as keyof typeof LUGARES], teclas)
+const teclar = (key: string, teclas: KeyboardEventInit = {}) => act(() => void (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...teclas })))
 const botao = (texto: string) => [...document.querySelectorAll('button')].find((cada) => cada.textContent === texto)
 
 it('clicar só acende as ligações; arrastar vale com um rosto escolhido, e "Juntar em volta" é um empréstimo', () => {
@@ -121,10 +122,9 @@ it('largar em cima de outro não esconde nenhum dos dois; largar fora da parede 
 
 it('Shift leva os ligados junto, e o laço marca vários: arrastar um leva todos, e um Ctrl+Z traz todos de volta', () => {
   const depoisDe = (dx: number, dy: number, ...quais: (keyof typeof LUGARES)[]) => ({ ...LUGARES, ...Object.fromEntries(quais.map((id) => [id, { x: LUGARES[id].x + dx, y: LUGARES[id].y + dy }])) })
-  const teclar = (key: string) => act(() => void document.body.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true })))
   puxar(rosto('ana'), LUGARES.ana, { x: -60, y: 45 }, { shiftKey: true })
   expect(guardados()).toEqual(depoisDe(-60, 45, 'ana', 'bia', 'caio'))
-  teclar('z')
+  teclar('z', { ctrlKey: true })
   expect(guardados()).toEqual(LUGARES)
 
   const marcados = () => [...document.querySelectorAll<HTMLElement>('[data-marcado]')].map((cada) => cada.dataset.rosto).sort()
@@ -136,8 +136,29 @@ it('Shift leva os ligados junto, e o laço marca vários: arrastar um leva todos
   expect(marcados()).toEqual(['bia', 'caio', 'davi'])
   puxar(rosto('davi'), LUGARES.davi, { x: 570, y: 260 })
   expect(guardados()).toEqual(depoisDe(-30, -40, 'bia', 'caio', 'davi'))
-  teclar('z')
+  teclar('z', { ctrlKey: true })
   expect([guardados(), marcados().length]).toEqual([LUGARES, 3])
   puxar(parede, { x: 200, y: 330 }, { x: 200, y: 330 })
   expect(marcados()).toEqual([])
+})
+
+it('pelo teclado: as setas movem o rosto em foco e voltam de uma vez; Esc com um rosto na mão o devolve', () => {
+  act(() => rosto('bia').focus())
+  teclar('ArrowDown')
+  teclar('ArrowRight')
+  expect(guardados()).toEqual({ ...LUGARES, bia: { x: 324, y: 24 } })
+  teclar('z', { ctrlKey: true })
+  expect(guardados()).toEqual(LUGARES)
+  teclar('ArrowDown', { shiftKey: true })
+  expect(guardados()).toEqual({ ...LUGARES, ana: { x: 0, y: 24 }, bia: { x: 300, y: 24 } })
+  teclar('z', { ctrlKey: true })
+  teclar('ArrowLeft', { ctrlKey: true })
+  expect([(document.activeElement as HTMLElement).dataset.rosto, guardados()]).toEqual(['ana', LUGARES])
+
+  const dados = { bubbles: true, cancelable: true, button: 0, isPrimary: true, pointerId: 1, pointerType: 'mouse' }
+  act(() => void rosto('davi').dispatchEvent(new PointerEvent('pointerdown', { ...dados, ...noVidro(LUGARES.davi) })))
+  act(() => void rosto('davi').dispatchEvent(new PointerEvent('pointermove', { ...dados, ...noVidro({ x: 500, y: 200 }) })))
+  teclar('Escape')
+  act(() => void rosto('davi').dispatchEvent(new PointerEvent('pointerup', { ...dados, ...noVidro({ x: 500, y: 200 }) })))
+  expect([guardados(), naTela().davi]).toEqual([LUGARES, [600, 300]])
 })
