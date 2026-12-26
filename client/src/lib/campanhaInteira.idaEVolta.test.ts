@@ -137,9 +137,9 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
-
 import { AVENTURA_DO_NAVIO, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
+
 /**
  * O disco em memória no lugar do `@tauri-apps/plugin-fs`: texto, binário e
  * pastas, com o que o app usa de cada operação. "Fechar o app" não o apaga.
@@ -299,7 +299,6 @@ const DA_ALQUIMIA: CarriedItem[] = (['antidoto', 'formulaDeRecuperacao'] as cons
   return receita === null ? [] : [{ ...frascoDoPreparo(receita, id === 'antidoto' ? 'boa' : 'fraca', null), id: `item_${id}`, ...(id === 'antidoto' ? { quantidade: 2 } : {}) }]
 })
 
-/** O CADERNO DE ALQUIMIA (25/12/2026): uma página achada, uma que o mestre mostrou, um número mudado e um efeito desligado. */
 /**
  * O QUE SE COLHE (ideia 5, 26/12/2026): a horta da Vila, com cada regra fora do padrão, um item desconhecido e o que a Nami já
  * levou; e o item desconhecido na mochila dela, com o de verdade guardado dentro.
@@ -317,6 +316,7 @@ const HORTA_DE_COLHER: MapData['props'][number] = {
 const POCO_DESLIGADO: MapData['props'][number] = { id: 'p_poco', src: '', x: 1088, y: 320, width: 64, height: 64, linkedMapPath: null, mobilia: 'poco', colheita: { itens: [{ id: 'colhe_3', item: ERVA, quantidade: 1 }], vezes: 'dia', para: 'grupo', sai: 'tudo', desligada: true } }
 const RAIZ_DESCONHECIDA: CarriedItem = { ...itemEscondido({ ...ERVA, nome: 'Raiz do Rei Afogado', itemId: 'acervo_raiz' }), id: 'item_raiz', quantidade: 2 }
 
+/** O CADERNO DE ALQUIMIA (25/12/2026): uma página achada, uma que o mestre mostrou, um número mudado e um efeito desligado. */
 const ALQUIMIA_DO_GRUPO: AlquimiaDoGrupo = {
   paginas: [
     { chave: 'c:olho', receita: [{ id: 'olho', gesto: 'extrair' }, { id: 'agua', gesto: null }], quem: 'Nami', forte: true },
@@ -891,8 +891,8 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(mapaDaCenaDeFundo(MASMORRA).tokens.find((t) => t.id === 't_goblin')?.semRastro, 'a ficha que não deixa rastro').toBe(true)
     expect(mapaDaCenaDeFundo(MASMORRA).regions, 'o som da sala (som pela porta) volta com o abafa, o texto e o vazamento').toEqual([OFICINA_QUE_MARTELA])
     const vilaReaberta = useMapStore.getState().map
-    expect(vilaReaberta.desafios, 'a mesa de alquimia volta com a dificuldade, o preparo e as receitas do mestre').toEqual([DESAFIO_DA_ALQUIMIA])
     expect([HORTA_DE_COLHER, POCO_DESLIGADO].map(({ id }) => vilaReaberta.props.find((p) => p.id === id)?.colheita), 'o que se colhe volta com a lista, as regras e o que já foi colhido').toEqual([HORTA_DE_COLHER.colheita, POCO_DESLIGADO.colheita])
+    expect(vilaReaberta.desafios, 'a mesa de alquimia volta com a dificuldade, o preparo e as receitas do mestre').toEqual([DESAFIO_DA_ALQUIMIA])
     expect(
       [vilaReaberta.regions.find((r) => r.id === CASA_COM_PLANTA.id)?.planta, ...PAREDES_DA_PLANTA.map((p) => vilaReaberta.walls.find((w) => w.id === p.id)?.planta), vilaReaberta.props.find((p) => p.id === CAMA_DA_PLANTA.id)?.planta],
       'a planta da casa (a sala, a divisória com a porta e a cama) volta igual',
@@ -1045,6 +1045,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(cais.regions, 'a sala com o prédio que o mestre mudou').toEqual([{ ...TORRE_DO_CAIS, room: { ...TORRE_DO_CAIS.room, predio: SOBRADO } }])
     expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
     expect(cais.gente, 'a área de gente com a zona').toEqual([GENTE_DO_CAIS])
+    expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     expect(hasUnsavedWork()).toBe(false)
   })
 
@@ -1062,10 +1063,10 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     await abrirComoOApp(`${pasta}/map.json`)
     const aberto = useMapStore.getState().map
     expect(aberto.regions.map((r) => [r.id, r.room?.roof, r.room?.predio]), 'as salas ficam, com o teto e sem o prédio torto').toEqual([['r_alta', true, undefined], ['r_inventada', true, undefined]])
+    expect(aberto.moradia, 'a casa torta sai sozinha e a loja volta a escolher o dono').toEqual({ casas: MORADIA_DO_CAIS.casas, lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' } }] })
     expect(aberto.gente, 'a área fica, sem a zona torta').toEqual([{ id: GENTE_DO_CAIS.id, sala: GENTE_DO_CAIS.sala, quantidade: GENTE_DO_CAIS.quantidade }])
     expect(aberto.predios, 'o resto do mapa vale').toEqual(EFEITOS_DO_CAIS)
     expect(useAdventureStore.getState().adventure?.populacao, 'a zona de id torto sai, e o resto da cidade vale').toEqual(POPULACAO_DA_CIDADE)
-    expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     for (const campo of ['"predio"', '"gente.zona"', '"populacao.cidades[0].zonas"']) expect(aviso).toHaveBeenCalledWith(expect.stringContaining(campo))
     aviso.mockRestore()
   })
@@ -1083,7 +1084,6 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const templo = loja().criarZona(cidadeId, { nome: 'Templo', uso: 'templo', padrao: 'medio' })
     if (porto === null || templo === null) throw new Error('as zonas não nasceram')
     const enderecos = [{ zona: porto, n: 12 }, { zona: porto, n: 731 }, { zona: templo, n: 44 }]
-    expect(aberto.moradia, 'a casa torta sai sozinha e a loja volta a escolher o dono').toEqual({ casas: MORADIA_DO_CAIS.casas, lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' } }] })
     for (const endereco of enderecos) expect(loja().consultarPessoa(cidadeId, endereco), `consulta ${endereco.zona}:${endereco.n}`).toMatchObject({ ok: true, nova: true })
     expect(loja().lembrarPessoa(cidadeId, enderecos[0], 'Viu o navio negro.')).toBe(true)
     const antes = loja().adventure?.populacao
@@ -1248,7 +1248,6 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (três cenas no formato 8, ou no 9 a que tem o aviso de uso e o cofre com senha, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
   it('o veículo com gente a bordo, o mapa de dentro com gente e a porta presa grava no formato 11, reabre igual, e o porto de antes grava como antes (veículos, V1)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_NAVIO}/map.json`
@@ -1289,6 +1288,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
+  it('o mapa que usa tudo do visual novo (três cenas no formato 8, ou no 9 a que tem o aviso de uso e o cofre com senha, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1526,9 +1526,9 @@ function cenaDoEsgoto(): MapData {
  * do esgoto (alcance 1, só o metano), parado no arquivo, e a válvula com o evento 'ralo'. Pasta própria. Depois do
  * esgoto: as constantes dele já existem quando estas nascem.
  */
+const PASTA_DO_NAVIO = `${MAPAS}/adv_navio`
 const PASTA_DO_RALO = `${MAPAS}/adv_ralo`
 const CASA_DO_RALO = { x: 6 * 64 + 32, y: 1 * 64 + 32 }
-const PASTA_DO_NAVIO = `${MAPAS}/adv_navio`
 const RALO_DO_ESGOTO: MapData['props'][number] = { id: 'p_ralo', src: '', ...CASA_DO_RALO, width: 64, height: 64, linkedMapPath: null, mobilia: 'raloDeMasmorra', ralo: { ligado: true, alcance: 1, gas: 'gas_metano', paraNaParede: true } }
 const LISTA_DA_VALVULA_DO_RALO: AutomacaoDoAcionavel = { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: [{ tipo: 'ralo', ligado: true, alvo: 'p_ralo', valor: 'sugar' }] }
 const VALVULA_DO_RALO: MapData['props'][number] = { ...VALVULA_DO_ESGOTO, automacao: LISTA_DA_VALVULA_DO_RALO }
@@ -1579,6 +1579,11 @@ const TORRE_DO_CAIS: MapData['regions'][number] = {
 const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel' }
 const EFEITOS_DO_CAIS: EfeitosDosPredios = { veu: { ligado: true, valor: 50 }, janelas: { ligado: false, valor: 60 } }
 const GENTE_DO_CAIS: NonNullable<MapData['gente']>[number] = { id: 'g_cais', sala: 'r_torre', quantidade: 12, zona: 'z_cais' }
+/** QUEM MORA ONDE (26/12/2026): a casa numa Sala, outra num espaço só de paredes no 1º piso, e a loja com hora e dono fora do padrão. */
+const MORADIA_DO_CAIS: NonNullable<MapData['moradia']> = {
+  casas: [{ id: 'casa-1', lugar: { sala: 'r_torre' }, moradores: 5 }, { id: 'casa-2', lugar: { x: 320, y: 96, piso: 1 }, moradores: 2 }],
+  lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, abre: ['tarde', 'noite'], dono: { casa: 'casa-2', n: 1 } }],
+}
 const AVENTURA_DA_CIDADE: Adventure = {
   version: ADVENTURE_VERSION,
   id: 'adv_cidade',
@@ -1590,9 +1595,4 @@ const AVENTURA_DA_CIDADE: Adventure = {
 
 function cenaDoCais(): MapData {
   return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS], predios: EFEITOS_DO_CAIS, moradia: MORADIA_DO_CAIS }
-}
-/** QUEM MORA ONDE (26/12/2026): a casa numa Sala, outra num espaço só de paredes no 1º piso, e a loja com hora e dono fora do padrão. */
-const MORADIA_DO_CAIS: NonNullable<MapData['moradia']> = {
-  casas: [{ id: 'casa-1', lugar: { sala: 'r_torre' }, moradores: 5 }, { id: 'casa-2', lugar: { x: 320, y: 96, piso: 1 }, moradores: 2 }],
-  lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, abre: ['tarde', 'noite'], dono: { casa: 'casa-2', n: 1 } }],
 }

@@ -700,9 +700,9 @@ function deserializeMapFields(json: string): MapData {
     ...gruposDoArquivo(parsed.grupos),
     // GENTE DE FUNDO (R0.1): as áreas, pelo leitor tolerante; ausente continua ausente (`doMapFile/vidaDoArquivo.ts`).
     ...genteDoArquivo(parsed.gente),
+    ...moradiaDoArquivo(parsed.moradia), // QUEM MORA ONDE: as casas e as lojas (`doMapFile/moradiaDoArquivo.ts`); ausente continua ausente.
     ...vidaDaCenaDoArquivo(parsed.vidaDaCena),
     ...prediosDoArquivo(parsed.predios), // PRÉDIOS (Cidade viva, A0): os efeitos; o prédio da sala vem em `regions` (`doMapFile/predioDoArquivo.ts`).
-    ...moradiaDoArquivo(parsed.moradia), // QUEM MORA ONDE: as casas e as lojas (`doMapFile/moradiaDoArquivo.ts`); ausente continua ausente.
     frame: parsed.frame ?? null,
     fog: parsed.fog ?? { mode: 'none', revealed: [] },
     hiddenLayers: camadasDoArquivo(parsed.hiddenLayers, lerVersaoDasCamadas(parsed.versaoDasCamadas) === 2),
