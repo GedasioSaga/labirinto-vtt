@@ -16,6 +16,9 @@
 // Terceira mesa: quem pilota leva o navio pelo pino a outra cena e volta; ela e o capitão chegam no mesmo lugar do casco, também
 // com o cais em volta. Com a cena em pausa, a linha do leme diz que o jogo está em pausa. (VOLANTE_FORA_DO_CASCO=1 devolve a
 // chegada de antes, ao lado do casco: vista vermelha.)
+// Quarta mesa, em batalha: quem pegou o leme por fora e o passa segue no casco e na ordem da luta; quem o pegou lá de dentro volta
+// para o lado do timão. Quem vai para dentro lê que saiu da ordem e quando volta, e o mestre também. (VOLANTE_SEMPRE_PARA_DENTRO=1
+// devolve a regra de antes, todos para dentro: vista vermelha.)
 // VISTA VERMELHA: VOLANTE_SEM_CONSERTO=1 faz quem caiu continuar segurando o leme: cai no passo 5.
 // COMO RODAR: npx playwright test e2e/veiculo-volante.spec.ts --workers=1 --trace=off
 // Fotos (só layout, dados inventados): VOLANTE_FOTOS=<pasta fora do repositório>
@@ -436,4 +439,97 @@ test('quem pilota leva o navio pelo pino e volta: ela e o capitão chegam no mes
   await expect(bia.getByText('O jogo está em pausa: espere para pilotar')).toBeVisible({ timeout: ESPERA })
   await expect(noLeme, 'e o leme continua dela').toBeVisible()
   await nasDuasTelas(bia, 'viagem-3-em-pausa')
+})
+
+test('na luta, quem veio de fora e deixa o leme segue no casco e na ordem; quem veio de dentro volta ao timão e lê que saiu da ordem', async ({ page: mestre, browser, baseURL }) => {
+  test.setTimeout(300_000)
+  if (baseURL === undefined) throw new Error('sem baseURL')
+  mestre.setDefaultTimeout(20_000)
+  mestre.setDefaultNavigationTimeout(90_000)
+  await mestre.setViewportSize({ width: 1700, height: 1000 })
+  if (process.env.VOLANTE_SEMPRE_PARA_DENTRO === '1') {
+    await mestre.route('**/src/lib/veiculo/comando.ts*', async (rota) => {
+      const resposta = await rota.fetch()
+      const antes = await resposta.text()
+      const depois = antes.replace(/if [(]usado === (?:undefined|void 0)[)] return null/, '')
+      if (depois === antes) throw new Error('a vista vermelha não achou o trecho')
+      await rota.fulfill({ response: resposta, body: depois })
+    })
+  }
+  const rede = await mestreAbreAMesa(mestre, { arquivos: disco('luta'), aventura: MAR, codigo: 'LEME04', guardaAsGravacoes: true })
+  const entra = async (clientId: string, nome: string, ficha: string): Promise<Page> => {
+    const pagina = await jogadoraEntra(browser, baseURL, rede, { clientId, nome, viewport: { width: 1280, height: 800 }, espera: ESPERA })
+    pagina.setDefaultTimeout(20_000)
+    await mestreAtribui(mestre, nome, ficha)
+    await expect(pagina.locator('canvas[data-camera]').first()).toBeVisible({ timeout: ESPERA })
+    await pagina.getByRole('button', { name: 'Fechar painel' }).click()
+    return pagina
+  }
+  const bia = await entra('c-bia', 'Bia', 'Lia')
+  const caio = await entra('c-caio', 'Caio', 'Tomé')
+  /** Só lê, na máquina do mestre: quem está na ordem da luta. */
+  const ordem = (): Promise<string[]> => mestre.evaluate(async () => {
+    const achar = (caminho: string) => performance.getEntriesByType('resource').map((r) => r.name).find((n) => new URL(n).pathname === caminho) ?? caminho
+    const { useBatalhaStore } = await import(/* @vite-ignore */ achar('/src/stores/batalhaStore.ts'))
+    const cenas: { turnos: { cartas: { nome?: string }[] } }[] = Object.values(useBatalhaStore.getState().cenas)
+    return cenas.flatMap((cena) => cena.turnos.cartas.map((carta) => carta.nome ?? '')).sort()
+  })
+  const onde = async (): Promise<Record<string, string>> => (await noMestre(mestre)).onde
+  const vaoFicar = async (lugares: Record<string, string>, naOrdem: readonly string[], quando: string): Promise<void> => {
+    await expect.poll(onde, { timeout: ESPERA, message: quando }).toMatchObject(lugares)
+    await expect.poll(ordem, { timeout: ESPERA, message: `${quando}: a ordem` }).toEqual(naOrdem)
+  }
+  const pegar = (pagina: Page) => pagina.getByRole('button', { name: 'Pegar o leme' })
+  const largar = (pagina: Page) => pagina.getByRole('button', { name: /^Largar o leme/ })
+  const saiuDaOrdem = caio.getByText('Você saiu da ordem da luta. Volta à ordem ao sair do veículo')
+
+  // A Lia sobe por fora e pega o leme; a luta começa com os dois.
+  await bia.bringToFront()
+  await bia.getByRole('button', { name: 'Subir no veículo' }).click()
+  await expect(pegar(bia).or(largar(bia))).toBeVisible({ timeout: ESPERA })
+  if (await pegar(bia).isVisible()) await pegar(bia).click()
+  await expect(largar(bia)).toBeVisible({ timeout: ESPERA })
+  await mestre.bringToFront()
+  const livro = mestre.getByRole('complementary', { name: 'Livro da mesa' })
+  await livro.getByRole('tab', { name: 'Batalha' }).click()
+  await livro.getByRole('button', { name: 'Iniciar batalha' }).click()
+  await livro.getByRole('button', { name: /^Iniciar com / }).click()
+  await vaoFicar({ Lia: MAR, Tomé: MAR }, ['Lia', 'Tomé'], 'a luta começou')
+  await mestre.waitForTimeout(3500)
+
+  // O Tomé entra no navio: sai da ordem, e os dois leem isso.
+  await tocar(caio, meio(9), meio(7) - PIN_HEAD_OFFSET)
+  await caio.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await vaoFicar({ Lia: MAR, Tomé: CONVES }, ['Lia'], 'o Tomé entrou')
+  await expect(saiuDaOrdem).toBeVisible({ timeout: ESPERA })
+  await expect(mestre.getByText(`Tomé foi para dentro de ${NAVIO} e saiu da ordem da luta. Volta à ordem ao sair.`)).toBeVisible()
+  await nasDuasTelas(mestre, 'luta-1-mestre-avisado')
+  await nasDuasTelas(caio, 'luta-2-fora-da-ordem')
+
+  // A Lia passa o leme a quem está lá dentro: ela veio de fora, e segue no casco e na ordem.
+  await bia.bringToFront()
+  await bia.getByRole('button', { name: /^Passar o leme para/ }).click()
+  await bia.getByRole('button', { name: /^Quem estiver lá dentro/ }).click()
+  await caio.bringToFront()
+  await caio.getByRole('button', { name: 'Pegar', exact: true }).click()
+  await vaoFicar({ Lia: MAR, Tomé: MAR }, ['Lia', 'Tomé'], 'a Lia passou o leme')
+  await expect(bia.getByText('Tomé no leme')).toBeVisible({ timeout: ESPERA })
+  await expect(saiuDaOrdem, 'por fora, ele voltou à ordem').toHaveCount(0)
+  await nasDuasTelas(bia, 'luta-3-passou-e-segue-no-casco')
+
+  // O Tomé larga: ele veio de dentro, e volta para o lado do timão.
+  await caio.bringToFront()
+  await caio.getByRole('button', { name: 'Largar o leme e voltar para dentro' }).click()
+  await vaoFicar({ Lia: MAR, Tomé: CONVES }, ['Lia'], 'o Tomé largou')
+  const { fichas } = await noMestre(mestre)
+  expect(Math.max(Math.abs((fichas['Tomé']?.x ?? 0) - meio(TIMAO.x)), Math.abs((fichas['Tomé']?.y ?? 0) - meio(TIMAO.y))) / G, 'ao lado do timão').toBeLessThanOrEqual(1)
+  await expect(saiuDaOrdem).toBeVisible({ timeout: ESPERA })
+
+  // A Lia pega e larga: o botão não promete ir para dentro, e ela não vai.
+  await bia.bringToFront()
+  await pegar(bia).click()
+  await bia.getByRole('button', { name: 'Largar o leme', exact: true }).click()
+  await expect(pegar(bia)).toBeVisible({ timeout: ESPERA })
+  await vaoFicar({ Lia: MAR, Tomé: CONVES }, ['Lia'], 'a Lia largou')
+  await nasDuasTelas(bia, 'luta-4-largou-e-segue-no-casco')
 })

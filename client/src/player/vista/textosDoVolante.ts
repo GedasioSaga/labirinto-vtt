@@ -29,6 +29,9 @@ export function textoDeLonge(v: VolanteDela): { comeco: string; resto: string } 
   return v.pilotaDaqui === true ? { comeco: 'Chegue perto de onde se pilota', resto } : { comeco: 'Daqui de dentro não se pilota', resto: ': para dirigir, saia' }
 }
 
+/** Ela lutava e mudou de cena por causa do veículo: a ordem dos turnos segue sem ela até ela voltar. */
+export const textoForaDaOrdem = (v: VolanteDela): string => (v.lugar === 'dentro' ? 'Você saiu da ordem da luta. Volta à ordem ao sair do veículo' : 'Você saiu da ordem da luta. Volta à ordem ao voltar para dentro')
+
 /** Com a cena em pausa todo botão some: a tela diz por quê, como o Colher (`regras/colheita/textos.ts`). Onde não se pilota, só o motivo. */
 export function textoDaPausa(v: VolanteDela): { comeco: string; resto: string } {
   const comeco = 'O jogo está em pausa'

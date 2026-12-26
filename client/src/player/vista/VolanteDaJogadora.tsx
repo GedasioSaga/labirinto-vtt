@@ -3,7 +3,7 @@ import type { VolanteDela } from '../../net/protocoloDoVolante'
 import type { VolanteDaPagina } from '../conexao/volanteNaConexao'
 import type { PlayerConnection } from '../playerConnection'
 import { VEICULO_PENDENTE_MAX_MS } from '../PlayerVeiculo'
-import { quemDirigeNaTela, RECADO_DO_VOLANTE, textoDaEspera, textoDaPausa, textoDeLargar, textoDeLonge, textoDePassar, textoDePedir, textoDePegar, textoDoPedido } from './textosDoVolante'
+import { quemDirigeNaTela, RECADO_DO_VOLANTE, textoDaEspera, textoDaPausa, textoDeLargar, textoDeLonge, textoDePassar, textoDePedir, textoDePegar, textoDoPedido, textoForaDaOrdem } from './textosDoVolante'
 import { useRecado } from './useRecado'
 import './volanteDaJogadora.css'
 
@@ -92,6 +92,11 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
       <span className="pp-veiculo__rotulo" role="status" data-leme={dela.leme}>
         {quemDirigeNaTela(dela)}
       </span>
+      {dela.foraDaOrdem === true && (
+        <span className="lb-volante-dela__espera" role="status">
+          {textoForaDaOrdem(dela)}
+        </span>
+      )}
       {semBotao !== null && (
         <span className="lb-volante-dela__espera">
           {semBotao.comeco}

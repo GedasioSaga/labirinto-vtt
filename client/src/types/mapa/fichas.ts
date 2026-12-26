@@ -191,6 +191,12 @@ export interface TokenVehicle {
    * primeiro que embarcou, como sempre foi (`driverOf`, `lib/vehicle.ts`). Nunca vai ao jogador.
    */
   motorista?: string | null
+  /**
+   * DE ONDE `motorista` VEIO, se estava no mapa de dentro: o id do objeto de onde pegou o volante, ou o do pino da saída
+   * quando o mestre a pôs sem objeto nenhum. É para lá que ela volta (`lugarDeVolta`, `lib/veiculo/comando.ts`). Ausente =
+   * veio de fora, e quem deixa o volante segue em cima do veículo. Sai quando o volante troca de mão. Nunca vai ao jogador.
+   */
+  motoristaVeioDe?: string
 }
 
 /** Uma melhoria do puzzle do barco valendo no veículo (`puzzles/barco/noMapa.ts`): o que ela somou, para dar para tirar. */

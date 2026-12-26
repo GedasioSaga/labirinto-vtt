@@ -2,7 +2,7 @@
 
 ## O que mora aqui
 As telas React da batalha, do mestre e do jogador. São 185 arquivos de código, fora os testes.
-- Telas do mestre: `BatalhaDoMestre.tsx` (822), `PainelDoMestre.tsx`, `FaixaDoMestre.tsx`, `IncluirNaBatalha.tsx`, `RetomarBatalhaDialog.tsx`, `menuDaCartaDoMestre.ts`, `passarVezDoMestre.ts`.
+- Telas do mestre: `BatalhaDoMestre.tsx` (822), `PainelDoMestre.tsx`, `FaixaDoMestre.tsx`, `IncluirNaBatalha.tsx`, `RetomarBatalhaDialog.tsx`, `menuDaCartaDoMestre.ts`, `passarVezDoMestre.ts`. A `FaixaDoMestre` também avisa quem saiu da ordem por ir para dentro de um veículo (`lib/veiculo/foraDaOrdem.ts`, 26/12/2026).
 - `BatalhaDoMestre.tsx` (822): as telas da batalha do mestre (aba, menu do centro, reação no centro, efeitos, diálogos). As leituras moram em `daBatalhaDoMestre/` e ele reexporta o que exportava (`mesaAgora`, `ehDoMestre`, `MesaDaCena`, `golpesDaVezDoNpc`, `golpesDoContraDoNpc`, `sugestaoNaTela`):
   - `mesa.ts`: a `Mesa` (cena, fichas, personagens, sistema), lida no React (`useMesa`) ou fora dele (`mesaAgora`, para `batalhaJanela/espelhoOP.ts`), e `ehDoMestre`;
   - `menuDoNpc.ts`: o que o menu do NPC lê (os golpes da vez e do contra, com a trava e o bônus, o Invocar, o retrato dos requisitos, a ajuda, o Evoluir, os medidores, a sugestão na tela);

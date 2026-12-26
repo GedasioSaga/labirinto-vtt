@@ -1313,6 +1313,31 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
+  it('quem o mestre tira da direção volta para onde estava: lá dentro quem veio de dentro, também com a campanha salva e reaberta no meio, e a bordo quem ia por fora (veículos, V2)', async () => {
+    esvaziarAMemoria()
+    const caminho = `${PASTA_DO_NAVIO}/map.json`
+    await saveAdventureToDisk(PASTA_DO_NAVIO, AVENTURA_DO_NAVIO, [{ file: 'map.json', map: portoDoNavio() }, { file: 'taberna.json', map: tabernaSobreRodas() }])
+    await abrirComoOApp(caminho)
+    const aventura = () => useAdventureStore.getState()
+    const conves = aventura().criarMapaDeDentro(NAVIO.id, 'Convés da Andorinha', caminho)
+    if (conves === null) throw new Error('o mapa de dentro não nasceu')
+    expect(aventura().transferToken(GRUMETE.id, PORTO_DO_NAVIO, conves, 224, 224)).toBe(true)
+    const noNavio = () => {
+      const painel = veiculoNoPainel(aventura(), useMapStore.getState().map, NAVIO.id)
+      return { dirige: painel?.dirige, porFora: painel?.lotacao.porFora.map((t) => t.id), dentro: painel?.lotacao.dentro.map((quem) => quem.token.id) }
+    }
+    expect(aventura().porNoVolante(NAVIO.id, GRUMETE.id)).toBe(true)
+    expect(noNavio()).toEqual({ dirige: GRUMETE.id, porFora: [PILOTO.id, GRUMETE.id], dentro: [] })
+    await salvarComoOApp()
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    // Passa ao piloto, que já ia por fora: o grumete volta para o convés. Tirado, o piloto segue a bordo.
+    expect(aventura().porNoVolante(NAVIO.id, PILOTO.id)).toBe(true)
+    expect(noNavio()).toEqual({ dirige: PILOTO.id, porFora: [PILOTO.id], dentro: [GRUMETE.id] })
+    expect(aventura().porNoVolante(NAVIO.id, null)).toBe(true)
+    expect(noNavio()).toEqual({ dirige: null, porFora: [PILOTO.id], dentro: [GRUMETE.id] })
+  })
+
   it('quem dirige, o volante vago e "Daqui se pilota" gravam no formato 11 e voltam iguais; sem mexer em nada disso, o arquivo é o de antes (veículos, V2)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_NAVIO}/map.json`

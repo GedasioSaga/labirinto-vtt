@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { equipeDe } from '../../lib/batalha/equipes'
 import { aparenciaDaForma } from '../../lib/batalha/transformacao'
+import { avisosDeQuemSaiuDaOrdem } from '../../lib/veiculo/foraDaOrdem'
 import { equipesAtivas, personagensAtivos, sistemaAtivo, useAdventureStore } from '../../stores/adventureStore'
+import { cenasCarregadas } from '../../stores/aventura/seletores'
 import { useBatalhaStore } from '../../stores/batalhaStore'
 import { useMapStore } from '../../stores/mapStore'
 import { sistemaPorId, useRpgStore } from '../../stores/rpgStore'
+import { useToastStore } from '../../stores/toastStore'
 import { abertoNaCena, abrirPelaCarta, fecharOAbertoPelaCarta, useAbertoPelaCarta } from './abertoPelaCarta'
 import { DialogoDoMestreNaCena } from './BatalhaDoMestre'
 import { faixaDoMestre, linhasDoMestre, type DadosDaCarta } from './dadosDaFaixa'
@@ -31,6 +34,14 @@ export interface FaixaDoMestreProps {
 
 const MESTRE = { tipo: 'mestre' } as const
 
+/** Quem foi para o mapa de dentro de um veículo (ou de lá para o volante) sai da ordem até voltar: o mestre lê isso (26/12/2026). */
+function avisarQuemSaiuDaOrdem(sairam: readonly string[]): void {
+  const { activeSceneId, cache } = useAdventureStore.getState()
+  if (sairam.length === 0 || activeSceneId === null) return
+  const cenas = cenasCarregadas(activeSceneId, useMapStore.getState().map, cache)
+  for (const aviso of avisosDeQuemSaiuDaOrdem(cenas, activeSceneId, new Set(sairam))) useToastStore.getState().push('info', aviso)
+}
+
 export function FaixaDoMestre({ sceneKey }: FaixaDoMestreProps) {
   const cena = useBatalhaStore((state) => (Object.hasOwn(state.cenas, sceneKey) ? state.cenas[sceneKey] : undefined))
   const fichas = useMapStore((state) => state.map.tokens)
@@ -49,7 +60,10 @@ export function FaixaDoMestre({ sceneKey }: FaixaDoMestreProps) {
   useEffect(() => {
     if (!ligada) return
     const batalha = useBatalhaStore.getState()
+    const deFora = (): string[] => Object.keys(useBatalhaStore.getState().cenas[sceneKey]?.foraDoMapa ?? {})
+    const jaFora = new Set(deFora())
     batalha.normalizarCena(sceneKey, new Set(fichas.map((ficha) => ficha.id)))
+    avisarQuemSaiuDaOrdem(deFora().filter((id) => !jaFora.has(id)))
     batalha.espelharPastilhas(sceneKey)
   }, [ligada, sceneKey, fichas])
 

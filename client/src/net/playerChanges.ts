@@ -109,7 +109,7 @@ function applyVehicleChange(change: AppliedVehicle): MapTransform {
       const result = boardVehicle(map, change.vehicleId, change.tokenId)
       return result.ok ? result.map : map
     }
-    if (change.op === 'leme') return change.tokenId === null ? comMotorista(map, change.vehicleId, null) : aBordoNoVolante(map, change.vehicleId, change.tokenId)
+    if (change.op === 'leme') return change.tokenId === null ? comMotorista(map, change.vehicleId, null) : aBordoNoVolante(map, change.vehicleId, change.tokenId, change.veioDe)
     const off = leaveVehicle(map, change.tokenId)
     const token = off.tokens.find((t) => t.id === change.tokenId)
     if (token === undefined || (token.x === change.x && token.y === change.y)) return off

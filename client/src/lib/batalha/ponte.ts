@@ -1,6 +1,7 @@
 import type { Personagem } from '../personagem'
 import type { AcaoDaMira, AlcanceDaMira } from './golpe'
 import type { MapaDoAlcance } from './alcance/quemEntra'
+import type { FichaForaDoMapa } from './cartaDeVolta'
 import type {
   EfeitoDaBatalha,
   PedidoDeAcao,
@@ -53,6 +54,8 @@ export interface BatalhaEmTurnos {
    * logo que a batalha liga).
    */
   judge?: JudgeNaCena
+  /** Por token: a ficha que lutava e saiu do mapa. De volta a ele, volta à ordem. Ausente = ninguém saiu. */
+  foraDoMapa?: Readonly<Record<string, FichaForaDoMapa>>
 }
 
 /** O "Passar a vez" só vale se a vez ainda é esta carta nesta rodada: clique duplo e reenvio não passam duas vezes. */

@@ -11,7 +11,7 @@ import { parsePlayerMessage, type PinReadMessage } from './protocol'
 import { TRAVEL_REQUEST_MIN_INTERVAL_MS, TRAVEL_REQUEST_PLAYER_MIN_INTERVAL_MS, VIEW_RESYNC_MIN_INTERVAL_MS, VIEW_REJECTED_MIN_INTERVAL_MS, type ViewRejectedMessage } from './protocol'
 import { parseMochilaPlayerMessage } from './protocoloDaMochila'
 import { parseTrocaPlayerMessage } from './protocoloDaTroca'
-import { toWorld, type HostScene, type HostWorld, type RpgDoMundo } from './sessao/mundoDaSessao'
+import { tableSceneKey, toWorld, type HostScene, type HostWorld, type RpgDoMundo } from './sessao/mundoDaSessao'
 import { valorDoFio, addToSet } from './sessao/utilidadesDaSessao'
 import { type PlayerStatus } from './sessao/tiposDosPedidos'
 import { type HostResult } from './sessao/resultadoDaSessao'
@@ -495,6 +495,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // O VOLANTE (sessao/volanteNaSessao.ts): quem dirige o veículo, quem pede, quem passa e quem larga.
   const { metodosDoVolante, handleVolante, comOVolante, volantePorJogador, memoriaDoVolante, esvaziarVolante, pedidosAbertosDoVolante } = criarVolanteNaSessao({
     players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, backgroundSceneId, telaDoJogador, currentScene, tellScene, now, randomId, reply,
+    saiuDaOrdem: (scene, tokenId) => Object.hasOwn(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.foraDoMapa ?? {}, tokenId),
     esquecerTela: (playerId) => {
       forgetSentView(playerId)
       lastViews.delete(playerId)

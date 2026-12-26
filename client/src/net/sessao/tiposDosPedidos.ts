@@ -269,7 +269,7 @@ export interface AppliedPiso {
 export type AppliedVehicle =
   | { op: 'board'; vehicleId: string; tokenId: string; sceneId?: string }
   | { op: 'leave'; tokenId: string; x: number; y: number; sceneId?: string }
-  | { op: 'leme'; vehicleId: string; tokenId: string | null; sceneId?: string }
+  | { op: 'leme'; vehicleId: string; tokenId: string | null; veioDe?: string; sceneId?: string }
 
 /** O VOLANTE: um passo de quem troca de mão. A ficha vai para cima do veículo (ou volta para dentro), ou a marca de quem dirige muda. */
 export type PassoDoVolante = { tipo: 'leme'; change: Extract<AppliedVehicle, { op: 'leme' }> } | { tipo: 'travessia'; transfer: AppliedTransfer }

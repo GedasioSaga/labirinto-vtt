@@ -2,13 +2,15 @@ import type { MapData, Prop, Token } from '../../types/map'
 import { gatherSpots } from '../gatherParty'
 import { distanciaAoObjeto } from '../itemNoMapa'
 import { objetoBarraPassagem } from '../obstaculosDeObjeto'
-import { withPlayerVisibleTokens } from '../pinTravel'
+import { arrivalSpot, withPlayerVisibleTokens } from '../pinTravel'
 import { mapaDoPiso, pisoDe } from '../pisos'
+import { tamanhoAoEntrar } from '../tamanhoAoEntrar'
 import { cenasDeDentro, mapaDeDentro, type CenaDaAventura } from './mapaDeDentro'
 
 /**
  * "DAQUI SE PILOTA" (V2 dos veículos, 26/12/2026): o objeto do mapa de dentro (o timão, o painel) em que o mestre ligou
- * `comando`. Quem encosta nele pega o volante e vai com a ficha para fora; quem larga volta para o lado dele.
+ * `comando`. Quem encosta nele pega o volante e vai com a ficha para fora. Quem deixa o volante volta para onde estava antes de
+ * pegar (`lugarDeVolta`): de dentro, para o lado do objeto; de fora, segue em cima do veículo.
  */
 
 /** O objeto como veio do disco: só o `true` fica. */
@@ -41,10 +43,45 @@ export function comandosDoVeiculo<C extends CenaDaAventura>(cenas: readonly C[],
   return [...deLa.filter((c) => c.sceneId === convesId), ...deLa.filter((c) => c.sceneId !== convesId)].flatMap((cena) => cena.map.props.filter((p) => p.comando === true).map((prop) => ({ cena, prop })))
 }
 
-/** A casa livre mais perto do objeto, do mesmo lado da parede, para quem volta de fora. `null` = nenhuma: ela fica no veículo. */
-export function casaJuntoDoComando(map: MapData, prop: Prop, ficha: Token, tamanho: number): { x: number; y: number } | null {
+/** A casa livre mais perto do objeto, do mesmo lado da parede, para quem volta de fora. `null` = nenhuma. */
+function casaJuntoDoComando(map: MapData, prop: Prop, ficha: Token, tamanho: number): { x: number; y: number } | null {
   const planta = mapaDoPiso(map, pisoDe(prop))
   const queBarram = planta.props.filter(objetoBarraPassagem)
   const livre = (p: { x: number; y: number }): boolean => distanciaAoObjeto(prop, p) > 0 && queBarram.every((outro) => distanciaAoObjeto(outro, p) > 0)
   return gatherSpots(withPlayerVisibleTokens(planta), prop, [tamanho], new Set([ficha.id]), [], livre)[0] ?? null
+}
+
+/**
+ * De onde `ficha`, que está em `cena`, pega o volante: o objeto mais perto dela ali, senão um das outras cenas de dentro, senão
+ * o pino da saída (o mestre pôs na direção quem estava lá dentro, sem objeto nenhum). `undefined` = o veículo não tem mapa de dentro.
+ */
+export function deOndePegou<C extends CenaDaAventura>(cenas: readonly C[], sceneId: string | null, veiculo: Token, cena: CenaDaAventura, ficha: Token): string | undefined {
+  const comandos = comandosDoVeiculo(cenas, sceneId, veiculo)
+  const daqui = comandos.filter((c) => c.cena.sceneId === cena.sceneId).sort((a, b) => distanciaAoObjeto(a.prop, ficha) - distanciaAoObjeto(b.prop, ficha))
+  return (daqui[0] ?? comandos[0])?.prop.id ?? mapaDeDentro(cenas, sceneId, veiculo)?.saida.id
+}
+
+/** Onde `ficha` assenta quando deixa o volante, na cena de dentro. */
+export interface LugarDeVolta<C extends CenaDaAventura = CenaDaAventura> {
+  cena: C
+  x: number
+  y: number
+  piso: number
+}
+
+/**
+ * QUEM DEIXA O VOLANTE VOLTA PARA ONDE ESTAVA (decisão de 26/12/2026): larga, passa, o mestre a tira, ou outra pessoa pega o
+ * lugar de quem caiu. `null` = ela veio de fora (ou não há mais mapa de dentro): segue em cima do veículo, como passageira, e na
+ * ordem da luta. O objeto de onde ela pegou sumiu, ou está cercado: vale outro de onde se pilota, e por fim a porta.
+ */
+export function lugarDeVolta<C extends CenaDaAventura>(cenas: readonly C[], sceneId: string | null, veiculo: Token, ficha: Token): LugarDeVolta<C> | null {
+  const usado = veiculo.veiculo?.motoristaVeioDe
+  if (usado === undefined) return null
+  const comandos = comandosDoVeiculo(cenas, sceneId, veiculo)
+  for (const { cena, prop } of [...comandos.filter((c) => c.prop.id === usado), ...comandos.filter((c) => c.prop.id !== usado)]) {
+    const casa = casaJuntoDoComando(cena.map, prop, ficha, tamanhoAoEntrar(cena.map, ficha))
+    if (casa !== null) return { cena, ...casa, piso: pisoDe(prop) }
+  }
+  const la = mapaDeDentro(cenas, sceneId, veiculo)
+  return la === null ? null : { cena: la.cena, ...arrivalSpot(la.cena.map, la.saida, tamanhoAoEntrar(la.cena.map, ficha), ficha.id), piso: la.saida.piso ?? 0 }
 }

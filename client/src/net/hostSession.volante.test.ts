@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mulberry32 } from '../lib/dados3d/acaso'
+import { novaCarta } from '../lib/batalha/turnos'
 import { createEmptyMap } from '../lib/mapFactory'
+import { deserializeMap, serializeMap } from '../lib/mapFile'
+import { LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE } from '../lib/treino/fichasDeTreino.testkit'
+import { criarMesaEmMemoria } from '../lib/treino/mesaEmMemoria'
 import { travessiaDaFicha } from '../lib/travessiaDaFicha'
 import { comMotorista, driverOf, passengerIdsOf } from '../lib/vehicle'
+import { criarBatalhaStore } from '../stores/batalhaFabrica'
 import type { MapData, Pin, Prop, Token } from '../types/map'
-import { createHostSession, type HostResult, type HostWorld } from './hostSession'
+import { createHostSession, type HostResult, type HostSessionOptions, type HostWorld } from './hostSession'
 import { createPlayerChanges } from './playerChanges'
 import { criarVolanteNaPonte } from './ponte/volanteNaPonte'
 import type { HostBridgeDeps } from './ponte/tiposDaPonte'
@@ -25,13 +30,14 @@ const ficha = (id: string, x: number, y: number, extra: Partial<Token> = {}): To
 const pino = (id: string, x: number, y: number, destino: Pin['destino'], extra: Partial<Pin> = {}): Pin => ({ id, x, y, kind: 'viagem', description: '', image: null, passagem: 'livre', destino, ...extra })
 const timao: Prop = { id: 'o-timao', src: '', x: 725, y: 225, width: 50, height: 50, rotation: 0, linkedMapPath: null, mobilia: 'timao', comando: true }
 
-/** O navio no porto com o Tomé (NPC) por fora; no convés, encostadas no timão, as fichas de `dentro`; na rua, a Gil. */
-function mundo({ dentro, tome = {}, semMapa }: { dentro: readonly string[]; tome?: Partial<Token>; semMapa?: true }): HostWorld {
+/** O navio no porto com o Tomé (NPC) por fora, e as fichas de `fora` com ele; no convés, encostadas no timão, as de `dentro`; na rua, a Gil. */
+function mundo({ dentro, fora = [], tome = {}, semMapa }: { dentro: readonly string[]; fora?: readonly string[]; tome?: Partial<Token>; semMapa?: true }): HostWorld {
   const porto: MapData = {
     ...createEmptyMap('mapa-porto', 'Porto', 2000, 2000, CASA),
     tokens: [
-      ficha(NAVIO, 1000, 1000, { size: 6, veiculo: { lugares: 20, passageiros: ['tome', ...(semMapa ? dentro : [])], motorista: 'tome', ...(semMapa ? {} : { entrada: 'porta' }) } }),
+      ficha(NAVIO, 1000, 1000, { size: 6, veiculo: { lugares: 20, passageiros: ['tome', ...fora, ...(semMapa ? dentro : [])], motorista: 'tome', ...(semMapa ? {} : { entrada: 'porta' }) } }),
       ficha('tome', 975, 975, tome),
+      ...fora.map((id, i) => ficha(id, 925 + 50 * i, 1025, { playerCharacter: true })),
       ...(semMapa ? dentro.map((id, i) => ficha(id, 875 + 50 * i, 1075, { playerCharacter: true })) : []),
       ficha('gil', 825, 975, { playerCharacter: true }),
     ],
@@ -48,11 +54,11 @@ function mundo({ dentro, tome = {}, semMapa }: { dentro: readonly string[]; tome
 
 type Mensagens = HostResult['outbound']
 
-function mesa(inicio: HostWorld, nomes: readonly string[]) {
+function mesa(inicio: HostWorld, nomes: readonly string[], ponteDaBatalha?: HostSessionOptions['ponteDaBatalha']) {
   let w = inicio
   let agora = 1_000_000
   let n = 0
-  const s = createHostSession({ code: CODE, visionRadius: 300, now: () => agora, randomId: () => `id-${(n += 1)}` })
+  const s = createHostSession({ code: CODE, visionRadius: 300, now: () => agora, randomId: () => `id-${(n += 1)}`, ponteDaBatalha })
   const fio: Mensagens = []
   const sabe = new Map<string, VolanteDela | null>()
   const bilhete = new Map<string, string>()
@@ -290,6 +296,80 @@ describe('o volante do veículo', () => {
     m.broadcastNow()
     tirar('bia', 'tome')
     expect([m.motorista(), m.sabe('bia')?.leme]).toEqual(['tome', 'alguem'])
+  })
+
+  it('quem deixa o volante volta para onde estava antes de pegar: por fora quem veio de fora, ao lado do timão quem veio de dentro, também com a mesa reaberta no meio', () => {
+    type Mesa = ReturnType<typeof mesa>
+    const reaberta = ({ open, background }: HostWorld): HostWorld => {
+      const doDisco = (map: MapData): MapData => deserializeMap(serializeMap(map))
+      return { ...mundo({ dentro: [] }), open: { ...open, map: doDisco(open.map) }, background: background.map((c) => ({ ...c, map: doDisco(c.map) })) }
+    }
+    const saidas: Record<string, (m: Mesa, eu: string) => void> = {
+      larga: (m, eu) => void m.diz(eu, { type: 'volante.largar' }),
+      'passa ao colega': (m, eu) => void m.diz(eu, { type: 'volante.passar', para: 'caio' }),
+      'oferece, e quem está lá dentro aceita': (m, eu) => {
+        m.diz(eu, { type: 'volante.passar' })
+        m.diz('duda', { type: 'volante.responder', pedidoId: m.sabe('duda')?.recebi?.id ?? '', aceita: true })
+      },
+      'deixa para quem pediu': (m, eu) => {
+        m.diz('caio', { type: 'volante.pedir' })
+        m.diz(eu, { type: 'volante.responder', pedidoId: m.sabe(eu)?.recebi?.id ?? '', aceita: true })
+      },
+      'cai, e outra pessoa pega': (m, eu) => {
+        m.cair(eu)
+        m.diz('caio', { type: 'volante.dirigir' })
+      },
+      'é expulsa': (m, eu) => {
+        m.s.kick(m.conexao.get(eu) ?? '')
+        m.conexao.delete(eu)
+        m.broadcastNow()
+        m.ponte.atualizarVolante()
+      },
+    }
+    const erros: string[] = []
+    for (const eu of ['ana', 'bia']) {
+      for (const [como, deixar] of Object.entries(saidas)) {
+        for (const reabre of [false, true]) {
+          let m = mesa(mundo({ fora: ['ana', 'caio'], dentro: ['bia', 'duda'] }), ['ana', 'bia', 'caio', 'duda'])
+          m.gravar(PORTO, comMotorista(m.mundo().open.map, NAVIO, null))
+          m.broadcastNow()
+          m.diz(eu, { type: 'volante.dirigir' })
+          if (reabre) m = mesa(reaberta(m.mundo()), ['ana', 'bia', 'caio', 'duda'])
+          const onde = `${eu}, ${como}${reabre ? ', com a mesa reaberta' : ''}`
+          if (m.motorista() !== eu) erros.push(`${onde}: nem chegou a dirigir`)
+          if (m.sabe(eu)?.volta !== (eu === 'bia' ? true : undefined)) erros.push(`${onde}: o botão promete o lugar errado`)
+          deixar(m, eu)
+          const { open, background } = m.mundo()
+          const conves = background[0]?.map
+          const aBordo = passengerIdsOf(open.map, NAVIO).includes(eu)
+          const dela = conves?.tokens.find((t) => t.id === eu)
+          const pertoDoTimao = dela !== undefined && Math.max(Math.abs(dela.x - timao.x), Math.abs(dela.y - timao.y)) <= 2 * CASA
+          if (m.motorista() === eu) erros.push(`${onde}: ainda dirige`)
+          if (eu === 'ana' ? !aBordo || dela !== undefined : aBordo || !pertoDoTimao) erros.push(`${onde}: por fora ${aBordo}, lá dentro ${dela !== undefined}`)
+        }
+      }
+    }
+    expect(erros).toEqual([])
+  }, 60_000)
+
+  it('na luta, quem saiu da ordem por ir para dentro do veículo lê isso na linha do leme; quem está na ordem, e quem nunca lutou, não', () => {
+    const loja = criarBatalhaStore(criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadoresDe([{ ficha: LIA, lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }])), { rolarD20: () => 10, outraBatalhaLigada: () => false })
+    // A Bia lutava por fora e entrou no navio; o Caio estava lá dentro quando a luta começou.
+    loja.getState().ligar(PORTO, {}, { combatentes: ['ana', 'bia', 'gil'].map((id) => novaCarta(id, null, id)), regras: null, desempate: 'd20' })
+    const ponteDaBatalha = { ...loja.getState(), cena: (chave: string) => loja.getState().cenas[chave] ?? null, agirComInvocado: () => false }
+    const m = mesa(mundo({ fora: ['ana'], dentro: ['bia', 'caio'] }), ['ana', 'bia', 'caio'], ponteDaBatalha)
+    /** O que a faixa do mestre faz quando o mapa muda, e a tela que sai depois. */
+    const faixa = (): (true | undefined)[] => {
+      loja.getState().normalizarCena(PORTO, new Set(m.mundo().open.map.tokens.map((t) => t.id)))
+      m.broadcastNow()
+      return ['ana', 'bia', 'caio'].map((nome) => m.sabe(nome)?.foraDaOrdem)
+    }
+    expect(faixa()).toEqual([undefined, true, undefined])
+    m.gravar(PORTO, comMotorista(m.mundo().open.map, NAVIO, null))
+    m.broadcastNow()
+    m.diz('bia', { type: 'volante.dirigir' })
+    expect(faixa(), 'no leme, por fora, ela voltou à ordem').toEqual([undefined, undefined, undefined])
+    expect(loja.getState().cenas[PORTO]?.turnos.cartas.map((carta) => carta.tokenId).sort()).toEqual(['ana', 'bia', 'gil'])
   })
 
   it('o fio: o NPC secreto no volante é "alguém", nem o pedido nem a resposta o contam, e quem está na rua não recebe nada do volante', () => {

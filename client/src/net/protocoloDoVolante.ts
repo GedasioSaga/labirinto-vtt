@@ -55,8 +55,10 @@ export interface VolanteDela {
   passar?: ColegaNoVeiculo[]
   /** `eu`: há um mapa de dentro, e dá para oferecer a quem estiver lá. Vem igual com ele vazio. */
   oferecer?: true
-  /** `eu`: largar leva a ficha para dentro, ao lado do objeto. */
+  /** `eu`: ela pegou o volante lá de dentro, e largar a leva de volta para lá. */
   volta?: true
+  /** Ela lutava e saiu da ordem dos turnos por estar aqui: volta à ordem ao sair (ou, no volante, ao voltar para dentro). */
+  foraDaOrdem?: true
   /** O pedido dela à espera de resposta. */
   pedi?: { faltaS: number }
   recebi?: PedidoDoVolante
@@ -115,6 +117,7 @@ function lerVolante(v: unknown): VolanteDela | null {
     ...(passar === undefined ? {} : { passar }),
     ...(v.oferecer === true ? { oferecer: true } : {}),
     ...(v.volta === true ? { volta: true } : {}),
+    ...(v.foraDaOrdem === true ? { foraDaOrdem: true } : {}),
     ...(isRecord(v.pedi) && ehFalta(v.pedi.faltaS) ? { pedi: { faltaS: v.pedi.faltaS } } : {}),
     ...(recebi === undefined ? {} : { recebi }),
   }

@@ -14,8 +14,8 @@ import { casaDeSaida } from '../../regras/veiculo/saida'
 import { tamanhoAoEntrar } from '../../lib/tamanhoAoEntrar'
 import type { SceneHistory } from '../../lib/travessiaDaFicha'
 import { comAPortaNoVeiculo, mapaDeDentro, NOME_DA_SAIDA, portaDoVeiculo, portaNova, veiculosComPorta, type CenaDaAventura } from '../../lib/veiculo/mapaDeDentro'
-import { aBordoNoVolante, comEntrada, driverOf, passengerIdsOf, vehicleOf } from '../../lib/vehicle'
-import { comandosDoVeiculo } from '../../lib/veiculo/comando'
+import { aBordoNoVolante, comEntrada, comMotorista, driverOf, passengerIdsOf, vehicleOf } from '../../lib/vehicle'
+import { comandosDoVeiculo, deOndePegou, lugarDeVolta } from '../../lib/veiculo/comando'
 import { casaLivreNoVeiculo } from '../../lib/veiculo/trazerABordo'
 import { pisoDe } from '../../lib/pisos'
 import { lotacaoDoVeiculo, type EhDeJogador, type LotacaoDoVeiculo } from '../../regras/veiculo/lotacao'
@@ -256,16 +256,31 @@ export function criarFatiaDoMapaDeDentro(ctx: ContextoDaAventura) {
     },
 
     porNoVolante: (vehicleId, tokenId) => {
-      const { map, darOVolante } = useMapStore.getState()
-      if (tokenId === null || passengerIdsOf(map, vehicleId).includes(tokenId)) return darOVolante(vehicleId, tokenId)
+      const { map, darOVolante, applyPlayerChange } = useMapStore.getState()
       const token = map.tokens.find((t) => t.id === vehicleId)
       const { activeSceneId } = get()
+      const cenas = cenasDe(get(), map)
+      // Quem dirigia volta para onde estava antes de pegar; por fora, segue a bordo (`lugarDeVolta`). Lido antes de o volante mudar.
+      const dirigia = map.tokens.find((t) => t.id === driverOf(map, vehicleId))
+      const volta = token === undefined || dirigia === undefined || dirigia.id === tokenId ? null : lugarDeVolta(cenas, activeSceneId, token, dirigia)
+      const devolver = (): boolean =>
+        volta !== null && dirigia !== undefined && activeSceneId !== null && volta.cena.sceneId !== null && get().transferToken(dirigia.id, activeSceneId, volta.cena.sceneId, volta.x, volta.y, volta.piso)
+      if (tokenId === null) return devolver() || darOVolante(vehicleId, null)
+      if (passengerIdsOf(map, vehicleId).includes(tokenId)) {
+        if (volta === null) return darOVolante(vehicleId, tokenId)
+        // A ida dela para dentro fica fora do Ctrl+Z, como toda travessia: a troca também, para ele não desfazer só a metade.
+        applyPlayerChange((agora) => comMotorista(agora, vehicleId, tokenId))
+        devolver()
+        return true
+      }
       if (token === undefined || activeSceneId === null) return false
       const quem = veiculoNoPainel(get(), map, vehicleId)?.lotacao.dentro.find((la) => la.token.id === tokenId)
       if (quem === undefined || quem.cena.sceneId === null) return false
+      const veioDe = deOndePegou(cenas, activeSceneId, token, quem.cena, quem.token)
       const casa = casaLivreNoVeiculo(map, token)
       if (!get().transferToken(tokenId, quem.cena.sceneId, activeSceneId, casa.x, casa.y, pisoDe(token))) return false
-      useMapStore.getState().applyPlayerChange((agora) => aBordoNoVolante(agora, vehicleId, tokenId))
+      applyPlayerChange((agora) => aBordoNoVolante(agora, vehicleId, tokenId, veioDe))
+      devolver()
       return true
     },
 

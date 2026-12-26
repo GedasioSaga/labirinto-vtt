@@ -4,7 +4,7 @@ import { fichasNaCamadaDoJogador } from '../../lib/nevoa/escondidoDosJogadores'
 import { pisoDe } from '../../lib/pisos'
 import { alcancaAColheita } from '../../regras/colheita/alcance'
 import { driverOf, vehicleCarrying, vehicleOf } from '../../lib/vehicle'
-import { casaJuntoDoComando, comandosDoVeiculo } from '../../lib/veiculo/comando'
+import { comandosDoVeiculo, deOndePegou, lugarDeVolta } from '../../lib/veiculo/comando'
 import { cenasDeDentro, veiculosComPorta } from '../../lib/veiculo/mapaDeDentro'
 import { casaLivreNoVeiculo } from '../../lib/veiculo/trazerABordo'
 import { VOLANTE_LIGADO } from '../../lib/veiculo/volanteLigado'
@@ -12,7 +12,7 @@ import type { MapData, Prop, Token } from '../../types/map'
 import type { HostMessage } from '../protocol'
 import type { ColegaNoVeiculo, MotivoDoVolante, PedidoDoVolante, VolanteDela, VolantePlayerMessage } from '../protocoloDoVolante'
 import type { ApagavelPorChave } from '../registroDeEstado'
-import { allScenes, noLadoDeChegada, sceneKey, toWorld, type HostMapSource, type HostScene, type HostWorld } from './mundoDaSessao'
+import { allScenes, sceneKey, toWorld, type HostMapSource, type HostScene, type HostWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
 import type { Outbound, PassoDoVolante, PlayerStatus } from './tiposDosPedidos'
 import { deJogador } from './veiculosNaSessao'
@@ -22,20 +22,24 @@ import { deJogador } from './veiculosNaSessao'
  * mapa (`veiculo.motorista`, `driverOf`), então "um motorista só" não depende de nada daqui: cada pedido é conferido no mapa
  * de AGORA, e o segundo do mesmo instante já lê o volante tomado. Aqui ficam só os pedidos em aberto e o que cada tela sabe.
  *
- * Quem dirige está sempre POR FORA, a bordo: quem pega o volante de dentro atravessa para cima do veículo, e quem larga volta
- * para o lado do objeto de onde se pilota (decisão do dono, 26/12/2026). As mudanças saem como `HostResult.volante`, em ordem,
- * e a ponte aplica todas antes de mandar uma tela.
+ * Quem dirige está sempre POR FORA, a bordo: quem pega o volante de dentro atravessa para cima do veículo. QUEM DEIXA O VOLANTE,
+ * de qualquer jeito, VOLTA PARA ONDE ESTAVA ANTES DE PEGAR (`lugarDeVolta`, `lib/veiculo/comando.ts`): de dentro, para o lado do
+ * objeto de onde se pilota (decisão do dono, 26/12/2026); de fora, segue a bordo como passageira, no mapa e na ordem da luta
+ * (decisão do Claude, 26/12/2026). O lugar de antes mora no veículo (`motoristaVeioDe`): reabrir a mesa não o perde. As mudanças
+ * saem como `HostResult.volante`, em ordem, e a ponte aplica todas antes de mandar uma tela.
  *
  * QUEM CAIU ou está no Volto já não segura o volante: ele conta como vago na hora, para quem está a bordo, sem mexer no mapa
- * (o cartão do mestre diz que o jogador saiu). Se ninguém o pegar, quem voltou continua dirigindo. A ficha de jogador que ficou
- * SEM jogador (o mestre a tirou, ou expulsou quem jogava) larga o volante no mapa também: as duas telas dizem "ninguém".
+ * (o cartão do mestre diz que o jogador saiu). Se ninguém o pegar, quem voltou continua dirigindo; se alguém pegar, a ficha de
+ * quem caiu volta para o lugar dela. A ficha de jogador que ficou SEM jogador (o mestre a tirou, ou expulsou quem jogava) larga o
+ * volante no mapa também: as duas telas dizem "ninguém".
  *
  * SEGREDO: só recebe quem está a bordo ou dentro. O nome de quem dirige sai do que a tela DELA já mostrou, e some se o mestre
  * esconder a ficha: um NPC secreto no volante é "alguém", como um colega que ela nunca viu. O pedido dela também não diz se
  * quem responde é o mestre.
  *
  * NA BATALHA (decisão do Claude, 26/12/2026) o volante troca de mão como sempre, sem gastar ação, e o veículo anda também fora
- * da vez de quem dirige, igual à ficha a pé (`movimentoNaSessao.ts`).
+ * da vez de quem dirige, igual à ficha a pé (`movimentoNaSessao.ts`). Quem luta e vai para o mapa de dentro sai da ordem até
+ * voltar: a linha do volante dela diz isso (`foraDaOrdem`), e o mestre lê o mesmo num aviso (`FaixaDoMestre.tsx`).
  */
 
 /** Pedido sem resposta depois disto cai, e quem pediu lê que ninguém respondeu. */
@@ -107,6 +111,8 @@ export interface ContextoDoVolante {
   telaDoJogador: ReadonlyMap<string, MapData>
   currentScene: Map<string, string>
   tellScene: (playerId: string, scene: HostScene) => void
+  /** A ficha lutava em `scene` e saiu de lá: de volta à cena, volta à ordem dos turnos. */
+  saiuDaOrdem: (scene: HostScene, tokenId: string) => boolean
   /** O recorte da cena de antes não vale na nova: ela vai inteira. */
   esquecerTela: (playerId: string) => void
   now: () => number
@@ -119,8 +125,6 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
   /** O que cada tela já sabe, sem os segundos que faltam: só muda = só manda. */
   const sabe = new Map<string, string>()
   const calma = new Map<string, number>()
-  /** O objeto de onde cada uma pegou o volante: é para o lado dele que ela volta. */
-  const deOnde = new Map<string, string>()
   /** Por veículo: a ficha que dirigia com um jogador nela. Sem esta memória, reabrir a mesa antes de os jogadores chegarem soltaria todo volante. */
   const comJogador = new Map<string, string>()
   /** Por jogadora: o nome de cada ficha que a tela dela já mostrou. Só a expulsão apaga. */
@@ -228,6 +232,12 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     return lista
   }
 
+  /** Ela saiu da ordem de uma luta deste veículo: a de fora, por estar lá dentro, ou a de dentro, por estar no volante. */
+  function foraDaOrdem({ token, veiculo, fora, aqui }: NoVeiculo, world: HostWorld): boolean {
+    const dentro = comPortaE(world).find((v) => v.veiculo.id === veiculo.id && v.fora.sceneId === fora.sceneId)?.dentro
+    return allScenes(world).some((cena) => cena.sceneId !== aqui.sceneId && (cena.sceneId === fora.sceneId || (cena.sceneId !== null && dentro?.has(cena.sceneId) === true)) && ctx.saiuDaOrdem(cena, token.id))
+  }
+
   const faltaS = (pedido: Pedido): number => Math.max(0, Math.ceil((pedido.em + PEDIDO_DO_VOLANTE_MS - ctx.now()) / 1000))
 
   /** O que a tela dela mostra, e a chave que diz se mudou. */
@@ -250,7 +260,8 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
       ...(lugar === 'dentro' && dela.comando === null && comandos.length > 0 ? { pilotaDaqui: true } : {}),
       ...(meu ? { passar: colegas(dela, world).map(({ playerId: _dele, ...colega }) => colega) } : {}),
       ...(meu && temDentro(dela, world) ? { oferecer: true } : {}),
-      ...(meu && comandos.length > 0 ? { volta: true } : {}),
+      ...(meu && veiculo.veiculo?.motoristaVeioDe !== undefined && temDentro(dela, world) ? { volta: true } : {}),
+      ...(foraDaOrdem(dela, world) ? { foraDaOrdem: true } : {}),
     }
     return {
       volante: { ...base, ...(pedi === undefined ? {} : { pedi: { faltaS: faltaS(pedi) } }), ...(recebi === undefined ? {} : { recebi }) },
@@ -308,15 +319,16 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     return congeladaPresaA(dela.aqui.map, [dela.token.id]) === null ? null : 'congelada'
   }
 
-  function travessia(quem: NoVeiculo, para: HostScene, onde: { x: number; y: number }, piso: number): PassoDoVolante & { tipo: 'travessia' } {
+  /** `playerId` `null` = a ficha não tem jogador agora (NPC, ou o jogador foi expulso). */
+  function travessia(tokenId: string, playerId: string | null, de: HostScene, para: HostScene, onde: { x: number; y: number }, piso: number): PassoDoVolante {
     return {
       tipo: 'travessia',
       transfer: {
-        tokenId: quem.token.id,
-        playerId: quem.playerId,
-        playerName: ctx.players.get(quem.playerId)?.name ?? '',
+        tokenId,
+        playerId: playerId ?? '',
+        playerName: (playerId === null ? undefined : ctx.players.get(playerId)?.name) ?? '',
         // Só há travessia com mapa de dentro, e mapa solto (sem id de cena) não tem um.
-        fromSceneId: quem.aqui.sceneId ?? '',
+        fromSceneId: de.sceneId ?? '',
         toSceneId: para.sceneId ?? '',
         toSceneName: para.name,
         x: onde.x,
@@ -327,11 +339,11 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
   }
 
   /** A tela dela troca de cena: o "Você chegou" sai daqui, sem o texto de chegada (ela só foi até o leme). */
-  function chegou(quem: NoVeiculo, para: HostScene): Outbound[] {
-    ctx.currentScene.set(quem.playerId, sceneKey(para))
-    ctx.tellScene(quem.playerId, para)
-    ctx.esquecerTela(quem.playerId)
-    const clientId = ctx.players.get(quem.playerId)?.clientId ?? null
+  function chegou(playerId: string, para: HostScene): Outbound[] {
+    ctx.currentScene.set(playerId, sceneKey(para))
+    ctx.tellScene(playerId, para)
+    ctx.esquecerTela(playerId)
+    const clientId = ctx.players.get(playerId)?.clientId ?? null
     return clientId === null ? [] : [{ clientId, msg: { type: 'scene.changed' } }]
   }
 
@@ -340,32 +352,38 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     outbound: Outbound[]
   }
 
-  const noLeme = (veiculo: Token, fora: HostScene, tokenId: string | null, world: HostWorld): PassoDoVolante => ({
+  const noLeme = (veiculo: Token, fora: HostScene, tokenId: string | null, world: HostWorld, veioDe?: string): PassoDoVolante => ({
     tipo: 'leme',
-    change: { op: 'leme', vehicleId: veiculo.id, tokenId, ...ctx.backgroundSceneId(fora, world) },
+    change: { op: 'leme', vehicleId: veiculo.id, tokenId, ...(veioDe === undefined ? {} : { veioDe }), ...ctx.backgroundSceneId(fora, world) },
   })
 
-  /** Ela passa a dirigir: de dentro, a ficha vai antes para cima do veículo. */
-  function assumir(quem: NoVeiculo, world: HostWorld): Mudanca {
-    const leme = noLeme(quem.veiculo, quem.fora, quem.token.id, world)
-    if (quem.lugar === 'fora') return { volante: [leme], outbound: [] }
-    if (quem.comando !== null) deOnde.set(quem.playerId, quem.comando.id)
-    return { volante: [travessia(quem, quem.fora, casaLivreNoVeiculo(quem.fora.map, quem.veiculo), pisoDe(quem.veiculo)), leme], outbound: chegou(quem, quem.fora) }
+  /** Quem dirige agora (jogadora, NPC, ou a ficha de quem caiu) volta para onde estava antes de pegar. Veio de fora: nada, segue a bordo. */
+  function voltarAoLugar(veiculo: Token, fora: HostScene, world: HostWorld): Mudanca {
+    const id = driverOf(fora.map, veiculo.id)
+    const ficha = fora.map.tokens.find((t) => t.id === id)
+    const volta = ficha === undefined ? null : lugarDeVolta(allScenes(world), fora.sceneId, veiculo, ficha)
+    if (ficha === undefined || volta === null) return { volante: [], outbound: [] }
+    const dono = donoDe(ficha.id)
+    // A tela só troca de cena com ela olhando esta ficha: quem joga com duas e está noutra cena fica onde está.
+    const olhando = dono !== null && ctx.statusOf(dono) === 'playing' && ctx.sceneFor(dono, world) === fora
+    return { volante: [travessia(ficha.id, dono, fora, volta.cena, volta, volta.piso)], outbound: olhando ? chegou(dono, volta.cena) : [] }
   }
 
-  /** Quem dirigia volta para dentro, ao lado do objeto que usou. Sem objeto, ou sem casa livre, fica a bordo como passageira. */
-  function voltarParaDentro(quem: NoVeiculo, world: HostWorld): Mudanca {
-    const comandos = comandosDoVeiculo(allScenes(world), quem.fora.sceneId, quem.veiculo)
-    const usado = deOnde.get(quem.playerId)
-    for (const { cena, prop } of [...comandos.filter((c) => c.prop.id === usado), ...comandos.filter((c) => c.prop.id !== usado)]) {
-      const naChegada = noLadoDeChegada(quem.token, cena.map, true)
-      const casa = casaJuntoDoComando(cena.map, prop, naChegada, naChegada.size)
-      if (casa !== null) return { volante: [travessia(quem, cena, casa, pisoDe(prop))], outbound: chegou(quem, cena) }
-    }
-    return { volante: [], outbound: [] }
+  /** Ela passa a dirigir, e quem dirigia volta para o lugar dela. De dentro, a ficha vai antes para cima do veículo. */
+  function assumir({ playerId, veiculo, fora, token, aqui, lugar }: NoVeiculo, world: HostWorld): HostResult {
+    const volta = voltarAoLugar(veiculo, fora, world)
+    if (lugar === 'fora') return { outbound: volta.outbound, volante: [noLeme(veiculo, fora, token.id, world), ...volta.volante] }
+    const leme = noLeme(veiculo, fora, token.id, world, deOndePegou(allScenes(world), fora.sceneId, veiculo, aqui, token))
+    const ida = travessia(token.id, playerId, aqui, fora, casaLivreNoVeiculo(fora.map, veiculo), pisoDe(veiculo))
+    return { outbound: [...chegou(playerId, fora), ...volta.outbound], volante: [ida, leme, ...volta.volante] }
   }
 
-  const juntar = (...partes: Mudanca[]): HostResult => ({ outbound: partes.flatMap((p) => p.outbound), volante: partes.flatMap((p) => p.volante) })
+  /** O volante fica vago no mapa: quem veio de dentro volta para lá (e a marca sai com ela); quem veio de fora só o larga. */
+  function largar(veiculo: Token, fora: HostScene, world: HostWorld): Mudanca {
+    const volta = voltarAoLugar(veiculo, fora, world)
+    return volta.volante.length > 0 ? volta : { volante: [noLeme(veiculo, fora, null, world)], outbound: [] }
+  }
+
   const comEstado = (outbound: Outbound[], world: HostWorld): HostResult => ({ outbound: [...outbound, ...mudancas(world)] })
 
   function pedir(clientId: string, dela: NoVeiculo, destino: DestinoDoPedido, dirigia: string, world: HostWorld): HostResult {
@@ -393,9 +411,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     if (!aindaVale(pedido, world) || novo === null) return comEstado([], world)
     const preso = trava(novo)
     if (preso !== null) return comEstado(avisar(pedido.playerId, preso), world)
-    // O NPC que perde o lugar fica a bordo, por fora: quem o põe para dentro é o mestre.
-    const antigo = pedido.para === null ? null : noVeiculo(pedido.para, world)
-    return juntar(assumir(novo, world), ...(antigo === null ? [] : [voltarParaDentro(antigo, world)]))
+    return assumir(novo, world)
   }
 
   /** Quem está lá dentro responde à oferta. O "não" fica com ela: contado a quem pilota, diria que há gente no mapa de dentro. */
@@ -405,12 +421,11 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
       return comEstado([], world)
     }
     const novo = noVeiculo(quem, world)
-    const antigo = noVeiculo(pedido.playerId, world)
-    if (!aindaVale(pedido, world) || novo === null || antigo === null) return comEstado([], world)
+    if (!aindaVale(pedido, world) || novo === null) return comEstado([], world)
     const preso = trava(novo)
     if (preso !== null) return comEstado(avisar(quem, preso), world)
     pedidos.delete(pedido.id)
-    return juntar(assumir(novo, world), voltarParaDentro(antigo, world))
+    return assumir(novo, world)
   }
 
   function handleVolante(clientId: string, msg: VolantePlayerMessage, world: HostWorld): HostResult {
@@ -431,43 +446,39 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     if (preso !== null) return nao(preso)
     const leme = quemDirige(dela.veiculo, dela.fora, world)
     const meu = leme.tipo === 'jogador' && leme.playerId === playerId
-    if (msg.type === 'volante.largar') {
-      if (!meu) return { outbound: [] }
-      const volta = voltarParaDentro(dela, world)
-      return juntar(volta.volante.length > 0 ? volta : { volante: [noLeme(dela.veiculo, dela.fora, null, world)], outbound: [] })
-    }
+    if (msg.type === 'volante.largar') return meu ? largar(dela.veiculo, dela.fora, world) : { outbound: [] }
     if (msg.type === 'volante.passar') {
       if (!meu) return nao('indisponivel')
       if (msg.para === undefined) return temDentro(dela, world) ? pedir(clientId, dela, { tipo: 'oferecer', recusaram: new Set() }, dela.token.id, world) : nao('indisponivel')
       const colega = colegas(dela, world).find((c) => c.id === msg.para)
       const alvo = colega === undefined ? null : noVeiculo(colega.playerId, world)
       if (colega === undefined || alvo === null) return nao('indisponivel')
-      return juntar(assumir(alvo, world), voltarParaDentro(dela, world))
+      return assumir(alvo, world)
     }
     if (meu) return { outbound: [] }
     if (dela.lugar === 'dentro' && dela.comando === null) return nao('longe')
     // Vago entre o toque e aqui: quem pediu assume, como quem tocou em "Dirigir".
-    if (leme.tipo === 'vago') return juntar(assumir(dela, world))
+    if (leme.tipo === 'vago') return assumir(dela, world)
     if (msg.type === 'volante.dirigir') return nao('ocupado')
     return pedir(clientId, dela, { tipo: 'pedir', para: leme.tipo === 'npc' ? null : leme.playerId }, leme.token.id, world)
   }
 
   /** A ficha que dirigia perdeu o jogador, e não é de NPC: o volante fica vago no mapa. */
-  function soltarSemJogador(world: HostWorld): PassoDoVolante[] {
-    return [...comJogador].flatMap(([veiculoId, tokenId]): PassoDoVolante[] => {
+  function soltarSemJogador(world: HostWorld): Mudanca[] {
+    return [...comJogador].flatMap(([veiculoId, tokenId]): Mudanca[] => {
       if (donoDe(tokenId) !== null) return []
       comJogador.delete(veiculoId)
       const fora = allScenes(world).find((c) => driverOf(c.map, veiculoId) === tokenId)
       const veiculo = fora?.map.tokens.find((t) => t.id === veiculoId)
-      return fora === undefined || veiculo === undefined || quemDirige(veiculo, fora, world).tipo !== 'vago' ? [] : [noLeme(veiculo, fora, null, world)]
+      return fora === undefined || veiculo === undefined || quemDirige(veiculo, fora, world).tipo !== 'vago' ? [] : [largar(veiculo, fora, world)]
     })
   }
 
   const metodosDoVolante: SessaoDoVolante = {
     atualizarVolante(source) {
       const world = toWorld(source)
-      const volante = soltarSemJogador(world)
-      return { outbound: mudancas(world), ...(volante.length === 0 ? {} : { volante }) }
+      const soltos = soltarSemJogador(world)
+      return { outbound: [...soltos.flatMap((s) => s.outbound), ...mudancas(world)], ...(soltos.length === 0 ? {} : { volante: soltos.flatMap((s) => s.volante) }) }
     },
 
     pedidosDoVolante(source) {
@@ -515,12 +526,11 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
   const memoriaDoVolante: ApagavelPorChave = {
     delete(playerId) {
       lida.delete(playerId)
-      deOnde.delete(playerId)
       return nomes.delete(playerId)
     },
   }
   function esvaziarVolante(): void {
-    for (const mapa of [pedidos, sabe, calma, deOnde, comJogador, nomes, lida]) mapa.clear()
+    for (const mapa of [pedidos, sabe, calma, comJogador, nomes, lida]) mapa.clear()
   }
 
   return { metodosDoVolante, handleVolante, comOVolante, volantePorJogador, memoriaDoVolante, esvaziarVolante, pedidosAbertosDoVolante: pedidos }
