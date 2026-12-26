@@ -1,0 +1,187 @@
+import { useEffect, useId, useState } from 'react'
+import { applyItemsInScene } from '../../stores/adventureStore'
+import { lerOAcervoSeFaltar, useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
+import { ponteDoCassino, useCassinoDoMestreStore } from '../../stores/cassinoDoMestreStore'
+import { useMapStore } from '../../stores/mapStore'
+import { APOSTAS_MINIMAS, FALA_MAX_LENGTH, FORCA_CHEIA, NOME_DA_PECA, NPC_MAX_LENGTH, type MinigameCassino } from '../../minigames/cassino/tipos'
+import { COMECA, comecaCom, contaComSaldo, contaDaFicha, COTACAO, cotacaoDe, modoDasFichas, saldoDaConta } from '../../regras/cassino/fichas'
+import { GRANDE_VEZES, PECAS_DO_CASSINO, type TamanhoDaFesta } from '../../regras/cassino/maquinas'
+import { CENTESIMOS, devolucaoMedia, NIVEIS_DO_CASSINO, NOITES_NO_LUCRO, type NivelDoCassino } from '../../regras/cassino/rolos'
+import type { ContaDoCassino, ModoDasFichas } from '../../types/mapa/cassino'
+import { NumeroComPassos } from '../aoAcionar/LinhaDoEfeito'
+import { Botao } from '../grimorio/Botao'
+import { Deslizante } from '../livro/BrilhoESomDoObjetoFicha'
+import { CampoDeTexto, Pastilhas } from './campos'
+
+/**
+ * O PAINEL DO MESTRE de uma peça do cassino. Só aqui aparecem o nível, a vantagem da casa e as fichas de todos: a jogadora vê
+ * a tabela de prêmios e o próprio saldo.
+ */
+
+const NOME_DO_NIVEL: Readonly<Record<NivelDoCassino, string>> = { amigavel: 'Amigável', normal: 'Normal', cassino: 'Cassino', impiedoso: 'Impiedoso' }
+const NIVEIS = NIVEIS_DO_CASSINO.map((valor) => ({ valor, rotulo: NOME_DO_NIVEL[valor] }))
+const PECAS = PECAS_DO_CASSINO.map((valor) => ({ valor, rotulo: NOME_DA_PECA[valor] }))
+const APOSTAS = APOSTAS_MINIMAS.map((valor) => ({ valor: String(valor), rotulo: String(valor) }))
+const MODOS: readonly { valor: ModoDasFichas; rotulo: string }[] = [
+  { valor: 'mentira', rotulo: 'De mentira' },
+  { valor: 'moedas', rotulo: 'Com moedas' },
+]
+const O_QUE_SAIU: Readonly<Record<TamanhoDaFesta, string>> = { nada: 'perdeu a última', devolveu: 'empatou a última', pequeno: 'ganhou um pouco', bom: 'ganhou bem', otimo: 'ganhou muito', grande: 'levou o prêmio grande' }
+const numero = (n: number): string => n.toLocaleString('pt-BR')
+
+interface PainelDoCassinoProps {
+  pinId: string
+  minigame: MinigameCassino
+  onChange(minigame: MinigameCassino): void
+  naFicha?: boolean
+  /** Na ficha do objeto a peça é a do objeto: não se escolhe. */
+  pecaFixa?: boolean
+}
+
+export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pecaFixa = false }: PainelDoCassinoProps) {
+  const baseId = useId()
+  const id = (nome: string) => `${baseId}-${nome}`
+  const mudar = (patch: Partial<MinigameCassino>) => onChange({ ...minigame, ...patch })
+  const { peca, nivel } = minigame
+  return (
+    <>
+      {!naFicha && (
+        <>
+          <div className="lb-field">
+            <label className="lb-label" htmlFor={id('npc')}>Nome no convite</label>
+            <CampoDeTexto id={id('npc')} valor={minigame.npc} max={NPC_MAX_LENGTH} onCommit={(npc) => mudar({ npc })} />
+          </div>
+          <div className="lb-field">
+            <label className="lb-label" htmlFor={id('fala')}>Fala</label>
+            <CampoDeTexto id={id('fala')} valor={minigame.fala} max={FALA_MAX_LENGTH} linhas={2} onCommit={(fala) => mudar({ fala })} />
+          </div>
+        </>
+      )}
+      {!pecaFixa && (
+        <fieldset className="lb-minigame__grupo">
+          <legend className="lb-label">Peça</legend>
+          <Pastilhas rotulo="Peça" opcoes={PECAS} classe="lb-seg--grid" valor={peca} onChange={(nova) => mudar({ peca: nova, ...(minigame.npc === NOME_DA_PECA[peca] ? { npc: NOME_DA_PECA[nova] } : {}) })} />
+        </fieldset>
+      )}
+      {peca !== 'balcao' && (
+        <>
+          <fieldset className="lb-minigame__grupo">
+            <legend className="lb-label">Quanto a casa leva</legend>
+            <Pastilhas rotulo="Quanto a casa leva" opcoes={NIVEIS} valor={nivel} onChange={(novo) => mudar({ nivel: novo })} />
+            <span className="lb-label">
+              Só você vê: de cada 100 fichas apostadas, a casa fica com {Math.round((1 - devolucaoMedia(peca, nivel)) * 100)}. De cada 100 noites, {NOITES_NO_LUCRO[peca][nivel]} acabam no lucro. O prêmio grande sai em cerca de 1 a cada 5.000 giros.
+            </span>
+          </fieldset>
+          <fieldset className="lb-minigame__grupo">
+            <legend className="lb-label">Aposta mínima, em fichas</legend>
+            <Pastilhas rotulo="Aposta mínima" opcoes={APOSTAS} valor={String(minigame.apostaMinima)} onChange={(valor) => mudar({ apostaMinima: Number(valor) })} />
+          </fieldset>
+          <PremioDoAcervo id={id('premio')} minigame={minigame} onChange={onChange} />
+          <fieldset className="lb-minigame__grupo">
+            <legend className="lb-label">Som e festa desta máquina</legend>
+            <Deslizante rotulo="Som" valor={minigame.som ?? FORCA_CHEIA} mostra={forca(minigame.som)} min={0} max={100} passo={5} onChange={(som) => mudar({ som })} />
+            <Deslizante rotulo="Festa" valor={minigame.festa ?? FORCA_CHEIA} mostra={forca(minigame.festa)} min={0} max={100} passo={5} onChange={(festa) => mudar({ festa })} />
+          </fieldset>
+        </>
+      )}
+      <QuemJoga pinId={pinId} />
+      <FichasDaCena />
+    </>
+  )
+}
+
+const forca = (valor = FORCA_CHEIA): string => (valor === 0 ? 'Desligado' : `${valor}%`)
+
+function PremioDoAcervo({ id, minigame, onChange }: { id: string } & Pick<PainelDoCassinoProps, 'minigame' | 'onChange'>) {
+  const itens = useAcervoDeItensStore((s) => s.itens)
+  useEffect(() => void lerOAcervoSeFaltar(), [])
+  const { premioItemId, ...semPremio } = minigame
+  return (
+    <div className="lb-field">
+      <label className="lb-label" htmlFor={id}>Junto com o prêmio grande</label>
+      <select id={id} className="lb-select" value={premioItemId ?? ''} onChange={(e) => onChange(e.target.value === '' ? semPremio : { ...semPremio, premioItemId: e.target.value })}>
+        <option value="">Só fichas ({GRANDE_VEZES} vezes a aposta e o que a mesa juntou)</option>
+        {premioItemId !== undefined && !itens.some((item) => item.id === premioItemId) && <option value={premioItemId}>Item que saiu do Acervo</option>}
+        {itens.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
+      </select>
+    </div>
+  )
+}
+
+function QuemJoga({ pinId }: { pinId: string }) {
+  const pecas = useCassinoDoMestreStore((s) => s.pecas).filter((mesa) => mesa.pinId === pinId)
+  const [recado, setRecado] = useState('')
+  const chamar = () => {
+    const ponte = ponteDoCassino()
+    if (ponte === null) {
+      setRecado('Abra a sala para chamar alguém.')
+      return
+    }
+    const feito = ponte.chamarParaOCassino(pinId)
+    if (feito === null) return
+    setRecado(feito.ok ? `${feito.chamadas === 1 ? '1 pessoa chamada' : `${feito.chamadas} pessoas chamadas`}. Cada uma escolhe se entra.` : feito.motivo === 'pino' ? 'Ninguém com ficha nesta cena.' : 'Ninguém para chamar agora.')
+  }
+  return (
+    <fieldset className="lb-minigame__grupo">
+      <legend className="lb-label">Quem está aqui</legend>
+      {pecas.length === 0 && <span className="lb-label">Ninguém. Quem encosta a ficha na peça joga sozinho, sem você chamar.</span>}
+      {pecas.map((mesa) => (
+        <span key={mesa.sessao} className="lb-label">
+          {mesa.nome}: {mesa.status === 'jogando' ? `${mesa.giros === 1 ? '1 giro' : `${mesa.giros} giros`}${mesa.ultima === null ? '' : `, ${O_QUE_SAIU[mesa.ultima]}`}` : 'chamada, ainda não entrou'}
+        </span>
+      ))}
+      <Botao onClick={chamar}>Chamar quem está na sala</Botao>
+      {recado !== '' && <span className="lb-label" role="status">{recado}</span>}
+    </fieldset>
+  )
+}
+
+/** As fichas valem para a cena inteira: mudar aqui muda em todas as máquinas dela. */
+function FichasDaCena() {
+  const cassino = useMapStore((s) => s.map.cassino)
+  const tokens = useMapStore((s) => s.map.tokens)
+  const { ajustarCassino } = useMapStore.getState()
+  const modo = modoDasFichas(cassino)
+  const pote = Math.floor((cassino?.pote ?? 0) / CENTESIMOS)
+  // Quem já jogou aqui, e os personagens que estão na cena.
+  const contas = new Map<string, ContaDoCassino>((cassino?.contas ?? []).map((conta) => [conta.de, conta]))
+  for (const token of tokens) {
+    if (token.characterId === null) continue
+    const conta = contaDaFicha(cassino, token)
+    if (!contas.has(conta.de)) contas.set(conta.de, conta)
+  }
+  return (
+    <fieldset className="lb-minigame__grupo">
+      <legend className="lb-label">Fichas desta cena</legend>
+      <Pastilhas rotulo="Como valem as fichas" opcoes={MODOS} valor={modo} onChange={(novo) => ajustarCassino({ modo: novo })} />
+      <span className="lb-label">
+        {modo === 'mentira' ? 'Cada um começa com o mesmo tanto, e nada vira moeda.' : 'Compram com as moedas da bolsa no balcão, e trocam de volta. As fichas de mentira ficam guardadas à parte.'}
+      </span>
+      {modo === 'mentira' ? (
+        <NumeroComPassos rotulo="Cada um começa com" valor={comecaCom(cassino)} faixa={COMECA} passo={10} mostrar={(n) => `${numero(n)} fichas`} onChange={(comeca) => ajustarCassino({ comeca })} />
+      ) : (
+        <NumeroComPassos rotulo="Uma moeda vale" valor={cotacaoDe(cassino)} faixa={COTACAO} passo={1} mostrar={(n) => (n === 1 ? '1 ficha' : `${numero(n)} fichas`)} onChange={(cotacao) => ajustarCassino({ cotacao })} />
+      )}
+      <span className="lb-label">A mesa já juntou {numero(pote)} para o prêmio grande.</span>
+      {contas.size === 0 ? <span className="lb-label">Nenhum personagem nesta cena ainda.</span> : [...contas.values()].map((conta) => <LinhaDaConta key={conta.de} conta={conta} />)}
+    </fieldset>
+  )
+}
+
+function LinhaDaConta({ conta }: { conta: ContaDoCassino }) {
+  const id = useId()
+  const cassino = useMapStore((s) => s.map.cassino)
+  const saldo = saldoDaConta(cassino, conta)
+  const gravar = (texto: string) => {
+    const novo = Math.trunc(Number(texto.replaceAll('.', '')))
+    if (!Number.isSafeInteger(novo) || novo < 0 || novo === saldo) return
+    // Pela mesma porta do jogo: dar ficha não entra no desfazer, e um Ctrl+Z não some com o que ela já ganhou.
+    applyItemsInScene({ mochilas: [], cassino: { conta: contaComSaldo(cassino, conta, novo) } })
+  }
+  return (
+    <div className="lb-field">
+      <label className="lb-label" htmlFor={id}>{conta.nome}{conta.pilhas === undefined ? '' : `, ${conta.pilhas === 1 ? '1 pilha nova' : `${conta.pilhas} pilhas novas`}`}</label>
+      <CampoDeTexto key={saldo} id={id} valor={String(saldo)} max={9} onCommit={gravar} />
+    </div>
+  )
+}

@@ -16,15 +16,27 @@ import { separarOsTravados } from '../../lib/edicaoEmMassa/mudarVarios'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { avisarDoSegredo, avisarDosTravados, semOsItens } from './apagar'
+import { adicionarDesafio, novaPecaDoCassino } from '../../lib/desafios'
+import { pecaDoObjeto } from '../../minigames/cassino/tipos'
+import { mapaComAjustesDoCassino } from '../../regras/cassino/fichas'
+import type { MapData, Prop } from '../../types/map'
 import { oQueAMesaViu } from './oQueAMesaViu'
 import { selecaoQueSobra, escolhaNoPainel, selecaoNoPainel } from './selecao'
+
+/** CASSINO: a máquina e o balcão tirados do catálogo já nascem prontos para jogar, no mesmo passo do desfazer. Quem não quer, desliga na ficha do objeto. */
+function comAsPecasDoCassino(map: MapData, novos: readonly Prop[]): MapData {
+  return novos.reduce((atual, { id, mobilia }) => {
+    const peca = pecaDoObjeto(mobilia)
+    return peca === null ? atual : adicionarDesafio(atual, novaPecaDoCassino(crypto.randomUUID(), id, peca))
+  }, map)
+}
 
 export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
   const { set, get, withHistory } = ctx
   return {
-    addProp: (prop) => withHistory((map) => mapFactory.addProp(map, prop)),
+    addProp: (prop) => withHistory((map) => comAsPecasDoCassino(mapFactory.addProp(map, prop), [prop])),
     addProps: (props) => {
-      if (props.length > 0) withHistory((map) => props.reduce(mapFactory.addProp, map))
+      if (props.length > 0) withHistory((map) => comAsPecasDoCassino(props.reduce(mapFactory.addProp, map), props))
     },
     addFio: (fio, giros) => withHistory((map) => mapFactory.addProp({ ...map, props: comGiros(map.props, giros) }, fio)),
     // A borracha: um só, com a regra do Delete para o que está em cima dele.
@@ -240,6 +252,10 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
     trocarFormaDoMoinho: (id, forma) => {
       if (mapFactory.trocarFormaDoMoinho(get().map, id, forma) === get().map) return
       withHistory((map) => mapFactory.trocarFormaDoMoinho(map, id, forma))
+    },
+    ajustarCassino: (ajustes) => {
+      if (mapaComAjustesDoCassino(get().map, ajustes) === get().map) return
+      withHistory((map) => mapaComAjustesDoCassino(map, ajustes))
     },
     trocarTamanhoDoFogo: (id, tamanho) => {
       if (mapFactory.trocarTamanhoDoFogo(get().map, id, tamanho) === get().map) return

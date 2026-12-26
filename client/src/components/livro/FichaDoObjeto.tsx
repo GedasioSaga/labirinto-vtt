@@ -43,6 +43,7 @@ import { DaquiSePilota, resumoDeOndeSePilota, temDaquiSePilota, useVeiculoDaCena
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import { JogosDeMesaNaFicha, useResumoDosJogosDeMesa } from '../jogosDeMesa/JogosDeMesaNaFicha'
 import { AlquimiaDoObjetoFicha, ehMesaDeAlquimia, useResumoDaAlquimia } from './AlquimiaDoObjetoFicha'
+import { CassinoDoObjetoFicha, pecaDoCassino, useResumoDoCassino } from './CassinoDoObjetoFicha'
 import { aceitaPintura, corProntaDe, paletaDoObjeto, pinturaEmVigor } from '../../lib/mobilia/pinturaDoObjeto'
 import { alturaDoObjeto } from '../../regras/sombra/alturas'
 import { AlturaDaSombra } from '../sombra/AlturaDaSombra'
@@ -142,6 +143,8 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
   const conteudoDoObjeto = ehItem ? null : conteudoDe(prop)
   const resumoDosJogosDeMesa = useResumoDosJogosDeMesa(prop.id)
   const resumoDaAlquimia = useResumoDaAlquimia(prop.id)
+  const resumoDoCassino = useResumoDoCassino(prop.id)
+  const doCassino = pecaDoCassino(prop)
   return (
     <section className="lb-ficha-do-objeto">
       {/* O título do bloco de antes, só para o leitor de tela: a cabeça já diz o tipo. */}
@@ -195,6 +198,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {ehMesaDeAlquimia(prop) && (
           <FichaDoObjetoLembrada id="alquimia" titulo="Alquimia" icone="mesa" padrao resumo={resumoDaAlquimia}>
             <AlquimiaDoObjetoFicha propId={prop.id} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* CASSINO (26/12/2026, docs/planos/cassino-2026-12-26.md): a máquina e o balcão que se jogam. */}
+        {doCassino !== null && (
+          <FichaDoObjetoLembrada id="cassino" titulo="Cassino" icone="mesa" padrao resumo={resumoDoCassino}>
+            <CassinoDoObjetoFicha propId={prop.id} peca={doCassino} />
           </FichaDoObjetoLembrada>
         )}
         {/* JOGOS DE MESA (09/12/2026, docs/design/jogos-de-mesa/PLANO.md): só nas mesas (`lib/mesasDeJogo.ts`). */}

@@ -7,6 +7,7 @@ import type { DancaAoVivo } from '../dancaNoHost'
 import type { PescaAoVivo } from '../pescaNoHost'
 import type { TiroAoVivo } from '../tiroNoHost'
 import type { JogosDeMesaNoMestre } from '../jogoDeMesaNoHost'
+import type { CassinoAoVivo } from '../cassinoNoHost'
 import { createHostBridge, type HostBridge, type HostBridgeDeps } from '../hostBridge'
 import type { HostWorld, PlayerInfo } from '../hostSession'
 import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from '../protocol'
@@ -119,6 +120,8 @@ export interface EstadoDaVisao {
    * como na LAN. Ausente = a ponte de teste ainda não teve jogo (cada geração e o fechar zeram).
    */
   jogosDeMesa?: JogosDeMesaNoMestre
+  /** CASSINO: quem está em cada peça na ponte de TESTE, como os jogos de mesa. Ausente = ninguém abriu nenhuma nesta geração. */
+  cassino?: readonly CassinoAoVivo[]
 }
 
 export const VISAO_FECHADA: EstadoDaVisao = { aberta: false, ficha: null, danca: null, pesca: [], tiro: [], jogadores: [] }
@@ -239,11 +242,11 @@ interface Sessao {
 function estadoAberto(
   ficha: FichaParaTeste,
   fantasma: FantasmaDeTeste | null,
-  antes: Pick<EstadoDaVisao, 'danca' | 'pesca' | 'tiro' | 'jogadores' | 'jogosDeMesa'>,
+  antes: Pick<EstadoDaVisao, 'danca' | 'pesca' | 'tiro' | 'jogadores' | 'jogosDeMesa' | 'cassino'>,
 ): EstadoDaVisao {
-  const { danca, pesca, tiro, jogadores, jogosDeMesa } = antes
+  const { danca, pesca, tiro, jogadores, jogosDeMesa, cassino } = antes
   const base = fantasma === null ? { aberta: true, ficha, danca, pesca, tiro, jogadores } : { aberta: true, ficha, fantasma, danca, pesca, tiro, jogadores }
-  return jogosDeMesa === undefined ? base : { ...base, jogosDeMesa }
+  return { ...base, ...(jogosDeMesa === undefined ? {} : { jogosDeMesa }), ...(cassino === undefined ? {} : { cassino }) }
 }
 
 /** Quem pode ser chamado para a dança: jogando e com a página aberta (a sessão recusaria o resto). */
@@ -406,6 +409,8 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       proximo.tiro === estadoAtual.tiro &&
       // E os jogos de mesa (`notifyJogosDeMesaIfChanged`).
       proximo.jogosDeMesa === estadoAtual.jogosDeMesa &&
+      // E o cassino (`notifyCassinoIfChanged`).
+      proximo.cassino === estadoAtual.cassino &&
       mesmosJogadores(proximo.jogadores, estadoAtual.jogadores)
     )
       return
@@ -500,7 +505,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
     encerrarPonte(s, false)
     // A dança e quem jogava eram da ponte que acabou de sair: o painel volta ao zero até a nova contar.
     // Os jogos de mesa também: as partidas moravam na ponte que saiu.
-    const { jogosDeMesa: _daPonteQueSaiu, ...semJogosDeMesa } = estadoAtual
+    const { jogosDeMesa: _daPonteQueSaiu, cassino: _doCassinoQueSaiu, ...semJogosDeMesa } = estadoAtual
     mudarEstado({ ...semJogosDeMesa, danca: null, pesca: [], tiro: [], jogadores: [] })
     s.geracao += 1
     const geracao = s.geracao
@@ -585,6 +590,10 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       // JOGOS DE MESA: idem — sem isto o mestre não veria o desafio do jogador de teste nem jogaria contra ele.
       onJogosDeMesaChange: (jogos) => {
         if (daGeracaoAtual()) aoMudarJogosDeMesa(jogos)
+      },
+      // CASSINO: idem — a máquina em que o jogador de teste joga acende no mapa do mestre.
+      onCassinoChange: (cassino) => {
+        if (daGeracaoAtual()) mudarEstado({ ...estadoAtual, cassino })
       },
       toasts: avisos,
       // O recorte do jogador de teste corre no thread do editor: mais espaçado que o da sala, e parado com a janela escondida.

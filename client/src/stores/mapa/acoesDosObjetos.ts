@@ -18,6 +18,7 @@ import { type MudancaDaLigacao } from '../../lib/ligarFicha'
 import { type TipoDeAura } from '../../lib/auras'
 import { type RefDeItem, type ResultadoDeMover } from '../../lib/camadas/mover'
 import type { CamadaId } from '../../types/map'
+import type { ModoDasFichas } from '../../types/mapa/cassino'
 
 export interface AcoesDosObjetos {
   addWall: (wall: Wall) => void
@@ -411,6 +412,8 @@ export interface AcoesDosObjetos {
   /** "Forma" do MOINHO (Clássico | Torre): no lugar, o tamanho e o vento ficam.
    *  Um passo no desfazer; a mesma forma ou outro tipo não entram. */
   trocarFormaDoMoinho: (id: string, forma: FormaDoMoinho) => void
+  /** O CASSINO DA CENA: de mentira ou com moedas, com quanto cada um começa e a cotação. Um passo no desfazer; o que cada um já tem não muda. */
+  ajustarCassino: (ajustes: { modo?: ModoDasFichas; comeca?: number; cotacao?: number }) => void
   /** PROPRIEDADES DO FOGO — "Tamanho" (Chama | Fogaréu | Incêndio): a pegada do
    *  tamanho, centro no lugar. Um passo no desfazer; o mesmo tamanho ou outro
    *  tipo não entram. */

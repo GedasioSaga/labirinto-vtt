@@ -14,6 +14,7 @@
  */
 import type { TipoDoLugarDoDesafio } from '../types/map'
 import { MINIGAME_ALQUIMIA_NOVO, type MinigameAlquimia } from './alquimia/tipos'
+import { MINIGAME_CASSINO_PADRAO, type MinigameCassino } from './cassino/tipos'
 import { FALA_DO_CENARIO_BOLHA, MINIGAME_BOLHA_PADRAO, type MinigameBolha } from './bolha/tipos'
 import { MINIGAME_PADRAO, type MinigameDanca } from './danca/tipos'
 import type { TipoDeDesfecho } from './desfecho'
@@ -35,6 +36,7 @@ export interface MinigamesPorJogo {
   bolha: MinigameBolha
   alavanca: MinigameAlavanca
   alquimia: MinigameAlquimia
+  cassino: MinigameCassino
   puzzle: MinigamePuzzle
 }
 
@@ -262,6 +264,28 @@ export const REGISTRO_DE_MINIGAMES: { readonly [J in JogoDoMinigame]: DefinicaoD
       { rotulo: 'Aviso', texto: 'Se virar borra, jogue fora. Beber, nunca.' },
     ],
   },
+  cassino: {
+    id: 'cassino',
+    resumo: 'Caça-níqueis e o balcão de fichas.',
+    nome: 'Cassino',
+    categoria: 'acao',
+    icone: 'cassino',
+    // Sem 'nenhum': a máquina é um lugar do mapa, e o convite do mestre leva até ela.
+    lugares: ['ponto', 'objeto'],
+    entradas: ['pino'],
+    padrao: () => structuredClone(MINIGAME_CASSINO_PADRAO),
+    entradaDe: () => 'pino',
+    // Só qual peça é. O nível, a vantagem da casa e o prêmio do Acervo nunca vão no recorte.
+    recorteDoJogador: (minigame, legivel) => comPedidoDeAjuda({ jogo: 'cassino', entrada: 'pino', peca: minigame.peca }, minigame, legivel),
+    desfechos: ['dar itens'],
+    verbo: 'chama para jogar',
+    regraDeEntrada: 'O jogador encosta na máquina e toca em "Jogar". Você também pode chamar pelo painel. Fora da batalha.',
+    falasSugeridas: () => [
+      { rotulo: 'Clássica', texto: 'As luzes piscam, os rolos esperam. A sorte é sua, ou é da casa?' },
+      { rotulo: 'Curta', texto: 'Uma ficha. Uma puxada. Quem sabe?' },
+      { rotulo: 'Aviso', texto: 'A casa sempre ganha no fim da noite. Sempre.' },
+    ],
+  },
   puzzle: {
     id: 'puzzle',
     resumo: 'Peças, encaixes e combinações para examinar.',
@@ -288,7 +312,7 @@ function puzzlePadrao(): MinigamePuzzle {
 }
 
 /** A ordem dos jogos na escolha do mestre. */
-export const ORDEM_DOS_JOGOS: readonly JogoDoMinigame[] = ['danca', 'pesca', 'tiro', 'fogo', 'bolha', 'alavanca', 'alquimia', 'puzzle']
+export const ORDEM_DOS_JOGOS: readonly JogoDoMinigame[] = ['danca', 'pesca', 'tiro', 'fogo', 'bolha', 'alavanca', 'alquimia', 'cassino', 'puzzle']
 
 /** O jogo é um que este app conhece? (arquivo de versão futura pode trazer outro). */
 export function ehJogoDoRegistro(valor: unknown): valor is JogoDoMinigame {

@@ -5,6 +5,7 @@ import type { FogoNoHost } from '../fogoNoHost'
 import type { BolhaNoHost } from '../bolhaNoHost'
 import type { AlavancaNoHost } from '../alavancaNoHost'
 import type { AlquimiaNoHost } from '../alquimiaNoHost'
+import type { CassinoNaSessao } from './cassinoNaSessao'
 import type { PescaNoHost } from '../pescaNoHost'
 import type { TiroNoHost } from '../tiroNoHost'
 import type { JogoDeMesaNoHost } from '../jogoDeMesaNoHost'
@@ -99,6 +100,7 @@ export interface ContextoDaEntrada {
   bolhaNoHost: BolhaNoHost
   alavancaNoHost: AlavancaNoHost
   alquimiaNoHost: AlquimiaNoHost
+  cassinoNaSessao: Pick<CassinoNaSessao, 'entrou'>
   pescaNoHost: PescaNoHost
   tiroNoHost: TiroNoHost
   jogoDeMesaNoHost: JogoDeMesaNoHost
@@ -163,7 +165,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
-    secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
+    secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNaSessao, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao, avancarOwnershipRev, avancarViewEpoch, waits,
     lerWaitsEndedInViews, zerarWaitsEndedInViews, statusOf, nextPlaceId, viewFor, colecoesMessage, notebookMessage, takeUnseenLetters,
     pausedUpdate, pendingNoteFor, dropPlanGrants, seedSentView, forgetSentView, waitStateOf, reply, awayMessage,
@@ -507,6 +509,8 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     outbound.push(...alquimiaNoHost.entrou(playerId))
     // O caderno do grupo, longe da mesa: a conexão nova não o tem, e a difusão só sai quando o mestre mexe em algo.
     if (statusOf(playerId) === 'playing') outbound.push(...alquimiaNoHost.cadernosQueMudaram([playerId]))
+    // CASSINO: a máquina de novo, com a última puxada (já paga).
+    if (statusOf(playerId) === 'playing') outbound.push(...cassinoNaSessao.entrou(playerId, world))
     // PESCA: no convite, o convite de novo; no meio da pesca, a aba nova perdeu o jogo e sai.
     outbound.push(...pescaNoHost.entrou(playerId))
     // TIRO: o convite de novo, com as tentativas que já gastou; no meio da rodada, a aba nova perdeu a rodada.

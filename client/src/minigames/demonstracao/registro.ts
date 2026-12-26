@@ -27,6 +27,10 @@ export const DEMONSTRACOES_DOS_JOGOS = {
     frases: ['Mire no fogo e segure o botão esquerdo: a sombra mostra onde a bolha cai.', 'Solte quando a sombra chegar no fogo.', 'Apague todos os focos antes que cresçam.'],
     Palco: lazy(() => import('./PalcoDaBolha')),
   },
+  cassino: {
+    frases: ['Escolha a aposta e puxe a alavanca, ou aperte Girar.', 'Três iguais na linha pagam o que diz a tabela, da esquerda para a direita.', 'Apertar de novo para os rolos na hora: o resultado já estava decidido.'],
+    Palco: lazy(() => import('./PalcoDoCassino')),
+  },
   fogo: {
     frases: ['WASD anda, e o mouse olha e mira.', 'Clique, ou Espaço, usa a ferramenta no fogo.', 'Apague os focos antes que cheguem às casas.'],
     Palco: lazy(() => import('./PalcoDoFogo')),

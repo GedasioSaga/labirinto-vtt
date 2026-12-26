@@ -17,13 +17,17 @@ import { corpoNaTelaQueVale } from '../stores/corpoNaTelaPadraoStore'
 import { useCronometroStore } from '../stores/cronometroStore'
 import { mundoComAGenteDaVida } from '../stores/vidaStore'
 import { mundoComOsRastros } from '../stores/rastrosStore'
+import { ligarSalaAoCassino, useCassinoDoMestreStore } from '../stores/cassinoDoMestreStore'
 import { JOGOS_DE_MESA_VAZIOS, ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore } from '../stores/jogoDeMesaDoMestreStore'
 import { useMapStore } from '../stores/mapStore'
 import { lerDonosDaMesa, lerExploradoDaMesa } from '../stores/mesaDaSalaNoApp'
 import { useRpgStore } from '../stores/rpgStore'
 import { currentTableId } from './ajudantesDoEditor'
+import type { CassinoAoVivo } from '../net/cassinoNoHost'
 import { somDoAvisoNaBiblioteca } from './automacaoNoApp'
 import { percebemDaAventura } from './mundoQueMudaNoApp'
+
+const NINGUEM_NO_CASSINO: readonly CassinoAoVivo[] = []
 
 /**
  * A VISÃO DE JOGADOR no editor: o controlador da janela de teste, o estado
@@ -77,9 +81,16 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
   // JOGOS DE MESA (09/12/2026): a ficha da mesa e a janela do mestre jogam pela sala aberta; com a Visão de jogador
   // aberta, pela ponte de TESTE (a regra da pesca): o jogador de teste toca na mesa e desafia o mestre como na LAN.
   useEffect(() => {
-    ligarSalaAoJogoDeMesa(() => (visaoDeTeste.estado().aberta ? visaoDeTeste.ponte() : hostBridgeRef.current))
-    return () => ligarSalaAoJogoDeMesa(null)
+    const pontePelaVisao = () => (visaoDeTeste.estado().aberta ? visaoDeTeste.ponte() : hostBridgeRef.current)
+    ligarSalaAoJogoDeMesa(pontePelaVisao)
+    ligarSalaAoCassino(pontePelaVisao)
+    return () => {
+      ligarSalaAoJogoDeMesa(null)
+      ligarSalaAoCassino(null)
+    }
   }, [visaoDeTeste])
+  const cassinoDoTeste = estadoDaVisao.aberta ? (estadoDaVisao.cassino ?? NINGUEM_NO_CASSINO) : null
+  useEffect(() => useCassinoDoMestreStore.getState().trocarDoTeste(cassinoDoTeste), [cassinoDoTeste])
   const jogosDeMesaDoTeste = estadoDaVisao.aberta ? (estadoDaVisao.jogosDeMesa ?? JOGOS_DE_MESA_VAZIOS) : null
   useEffect(() => useJogoDeMesaDoMestreStore.getState().trocarDoTeste(jogosDeMesaDoTeste), [jogosDeMesaDoTeste])
   /** O mundo mudou: avisa as pontes que servem telas de jogador, a da sala e a da Visão de jogador. */

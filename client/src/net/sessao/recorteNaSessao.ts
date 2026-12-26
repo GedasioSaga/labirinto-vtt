@@ -34,6 +34,8 @@ import { ceuDaCena } from '../../regras/calendario/horaSolar'
 import type { HoraDoSol } from '../../regras/calendario/tipos'
 import { efeitosDasFichasDoMapa, mapaComOsEfeitos } from '../../lib/condicoes/efeitosNaFicha'
 import { comSegundaBarra } from '../../lib/segundaBarra'
+import { mapaComMaquinasAcesas } from '../../regras/cassino/noMapa'
+import type { CassinoNoHost } from '../cassinoNoHost'
 import { comParedesDaImagem } from '../../lib/importarMapa/paredesDaImagem'
 import type { NevoaDoGrupoNaSessao } from './nevoaDoGrupoNaSessao'
 
@@ -62,6 +64,7 @@ export interface ContextoDoRecorte {
   cenarios: CenariosNaSessao
   fichasDaTela: Map<string, { mapId: string; fichas: readonly { id: string; name: string }[] }>
   telaDoJogador: Map<string, MapData>
+  cassinoNoHost: Pick<CassinoNoHost, 'acesos'>
   sentViews: Map<string, SentView>
   patchClients: Map<string, LeituraDoPatch>
   patchMinSnapshotLength: number
@@ -115,7 +118,7 @@ export interface ContextoDoRecorte {
 export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
   const {
     options, now, players, ownership, lerMemorySeq, definirMemorySeq, papeisDaSessao, peeks, enteredRooms,
-    bitsAtLastCut, seenPins, pinAudiences, secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador,
+    bitsAtLastCut, seenPins, pinAudiences, secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, cassinoNoHost,
     sentViews, patchClients, patchMinSnapshotLength, lerOwnershipRev, revPorConexao, factorFor, radiusFor,
     loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, nevoaDoGrupo, tokenRadiusIn, definirCegosDoMundo, definirRpgDoMundo, pisoOf,
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
@@ -362,7 +365,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       if (trancas.pinosBarrados.has(pinId)) memory.pinosBarrados.add(pinId)
       else memory.pinosBarrados.delete(pinId)
     }
-    const recorte = marcarTrancasParaJogador(view, new Set(ownTokens), trancas, memory.pinosBarrados)
+    // CASSINO: a máquina em que alguém joga sai acesa. Só na tela: nem a memória da planta nem o mapa guardado sabem.
+    const recorte = mapaComMaquinasAcesas(marcarTrancasParaJogador(view, new Set(ownTokens), trancas, memory.pinosBarrados), cassinoNoHost.acesos())
     // BATALHA F1: as fichas que este recorte leva são as cartas que a ordem dos turnos pode mostrar a ele.
     fichasDaTela.set(playerId, { mapId: map.id, fichas: recorte.tokens })
     // O PASSO E A TELA DELE: este recorte é o que ele passa a ver, saia pela entrada, pela troca de ficha ou pelo broadcast.

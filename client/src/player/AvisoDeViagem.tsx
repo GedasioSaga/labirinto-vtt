@@ -8,7 +8,7 @@ const LEVARAM: ReadonlySet<TravelNotice['phase']> = new Set<TravelNotice['phase'
 
 /** Uma tela de jogo por cima do mapa: cobre o pé da tela, onde os avisos moram. */
 export function jogoPorCima(state: EstadoNaMesa): boolean {
-  return [state.danca, state.pesca, state.tiro, state.fogo, state.bolha, state.alavanca, state.alquimia, state.objeto, state.puzzle, state.jogoDeMesa?.partida].some((jogo) => jogo !== undefined)
+  return [state.danca, state.pesca, state.tiro, state.fogo, state.bolha, state.alavanca, state.alquimia, state.cassino, state.objeto, state.puzzle, state.jogoDeMesa?.partida].some((jogo) => jogo !== undefined)
 }
 
 /**

@@ -12,6 +12,8 @@ import { parsePuzzleHostMessage, type PuzzleHostMessage } from '../../net/protoc
 import { parseDocumentoHostMessage } from '../../net/protocoloDoDocumento'
 import { parseAlquimiaHostMessage, type AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
 import { ALQUIMIA_RECUSA_AVISO_MS, receberAlquimia } from '../estadoDaAlquimia'
+import { parseCassinoHostMessage, type CassinoPlayerMessage } from '../../net/protocoloDoCassino'
+import { CASSINO_RECUSA_AVISO_MS, FESTA_NO_MAPA_MS, receberCassino } from '../estadoDoCassino'
 import { parsePescaHostMessage, type PescaPlayerMessage } from '../../net/protocoloDaPesca'
 import { parseJogoDeMesaHostMessage } from '../../net/protocoloDoJogoDeMesa'
 import { receberJogoDeMesa } from '../estadoDoJogoDeMesa'
@@ -41,6 +43,7 @@ export interface ContextoDoDespachoDosMinigames {
   readonly enviarBolha: (message: BolhaPlayerMessage) => boolean
   readonly enviarAlavanca: (message: AlavancaPlayerMessage) => boolean
   readonly enviarAlquimia: (message: AlquimiaPlayerMessage) => boolean
+  readonly enviarCassino: (message: CassinoPlayerMessage) => boolean
   readonly enviarPesca: (message: PescaPlayerMessage) => boolean
   readonly enviarTiro: (message: TiroPlayerMessage) => boolean
 }
@@ -221,6 +224,42 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         }
         const alquimia = receberAlquimia(aberta, msg)
         if (alquimia !== aberta) ctx.setState({ alquimia, alquimiaRecusada: undefined })
+        return
+      }
+      case 'cassino.maquina':
+      case 'cassino.giro':
+      case 'cassino.conta':
+      case 'cassino.recusado':
+      case 'cassino.festa': {
+        // A tela da mesa só olha: a máquina é de quem encostou, ou de quem o mestre chamou.
+        if (ctx.isTable || ctx.state.status !== 'playing') return
+        const msg = parseCassinoHostMessage(data)
+        if (msg === null) return
+        if (msg.type === 'cassino.festa') {
+          const { type: _type, ...festa } = msg
+          const id = ctx.nextNoticeId++
+          ctx.setState({ festasDoCassino: [...(ctx.state.festasDoCassino ?? []), { ...festa, id }] })
+          setTimeout(() => {
+            const restam = ctx.state.festasDoCassino?.filter((outra) => outra.id !== id) ?? []
+            ctx.setState({ festasDoCassino: restam.length === 0 ? undefined : restam })
+          }, festa.emMs + FESTA_NO_MAPA_MS)
+          return
+        }
+        const aberta = ctx.state.cassino
+        if (msg.type === 'cassino.maquina') {
+          const sabe = { repetido: msg.volta === true, mestreATemPronta: false }
+          if (!conviteAbreNaTela(ctx, 'cassino', { sessao: msg.sessao, convite: msg }, sabe, () => ctx.enviarCassino({ type: 'cassino.sair', sessao: msg.sessao }))) return
+        }
+        if (msg.type === 'cassino.recusado' && aberta?.convite.pinId !== msg.pinId) {
+          const id = ctx.nextNoticeId++
+          ctx.setState({ cassinoRecusado: { id, pinId: msg.pinId, motivo: msg.motivo } })
+          setTimeout(() => {
+            if (ctx.state.cassinoRecusado?.id === id) ctx.setState({ cassinoRecusado: undefined })
+          }, CASSINO_RECUSA_AVISO_MS)
+          return
+        }
+        const cassino = receberCassino(aberta, msg)
+        if (cassino !== aberta) ctx.setState({ cassino, cassinoRecusado: undefined })
         return
       }
       case 'pesca.convite':

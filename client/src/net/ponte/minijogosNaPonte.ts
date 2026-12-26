@@ -44,6 +44,7 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
    */
   let repasseDaAlavanca: ReturnType<typeof setInterval> | null = null
   let lastPescaKey = '[]'
+  let lastCassinoKey = '[]'
   let lastPuzzlesKey = '[]'
   let lastTiroKey = '[]'
   let lastJogosDeMesaKey = JSON.stringify(SEM_JOGOS_DE_MESA)
@@ -71,7 +72,17 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
     deps.onPuzzlesChange?.(puzzles)
   }
 
+  /** CASSINO: muda nos mesmos momentos da pesca (mensagem, queda, expulsão e sala fechada), e vai junto dela. */
+  const notifyCassinoIfChanged = () => {
+    const pecas = lerSessao()?.cassino() ?? []
+    const key = JSON.stringify(pecas)
+    if (key === lastCassinoKey) return
+    lastCassinoKey = key
+    deps.onCassinoChange?.(pecas)
+  }
+
   const notifyPescaIfChanged = () => {
+    notifyCassinoIfChanged()
     const session = lerSessao()
     const pescas = session === null ? [] : session.pesca()
     const key = JSON.stringify(pescas)

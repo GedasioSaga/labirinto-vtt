@@ -25,6 +25,8 @@ import type { MapData } from '../types/map'
 import type { VideoDoYoutube } from '../lib/sons/biblioteca'
 import type { ResultadoDoSomPelaPorta } from './sessao/somPelaPortaNaSessao'
 import type { AlquimiaAoVivo } from './alquimiaNoHost'
+import type { CassinoAoVivo } from './cassinoNoHost'
+import type { CassinoConviteResultado } from './sessao/cassinoNaSessao'
 import type { PescaAoVivo, PescaConviteResultado } from './pescaNoHost'
 import type { JogosDeMesaNoMestre, ResultadoDoDesafio } from './jogoDeMesaNoHost'
 import type { JogoDeMesaMesaMessage } from './protocoloDoJogoDeMesa'
@@ -393,6 +395,10 @@ export interface HostSession extends SessaoDoVolante {
   vivoDaAlavanca(): AlavancaVivoNoMestre | null
   /** MESA DE ALQUIMIA: a bancada de cada jogador (aberta, preparando, com o frasco pronto). O mestre só lê: quem abre é quem encosta. */
   alquimia(): AlquimiaAoVivo[]
+  /** CASSINO: a peça `pinId` abre como convite na tela destas jogadoras, se têm ficha na cena dela. Quem já joga nela não é chamada de novo. */
+  chamarParaOCassino(pinId: string, source: HostMapSource): HostResult & { convite: CassinoConviteResultado }
+  /** CASSINO: a peça aberta de cada jogadora (convidada, jogando, quantas puxadas). Só para o mestre. */
+  cassino(): CassinoAoVivo[]
   /**
    * MINIGAME DE PESCA ("Mestre chama"): `pesca.convite` (o desafio do pino
    * `pinId`) aos escolhidos que estão na sala e jogando, na ordem da sala, até

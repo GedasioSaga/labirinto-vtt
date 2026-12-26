@@ -29,7 +29,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     unsubscribeGridOffset, unsubscribeHiddenLayersForTokensAndProps, unsubscribeMiniaturasComoJogador,
     unsubscribeOlharDoGuarda, unsubscribePaginaDoSelo, unsubscribePapelEscolhido, unsubscribeParedesTortas,
     unsubscribeParedesTortasDoMapa, unsubscribePisoAtivo, unsubscribePontoAberto, unsubscribeProps,
-    unsubscribeSeloAberto, unsubscribeShapes, unsubscribeSistemas, unsubscribeStraightenGhost, unsubscribeTelhados,
+    unsubscribeSeloAberto, unsubscribeCassino, unsubscribeShapes, unsubscribeSistemas, unsubscribeStraightenGhost, unsubscribeTelhados,
     unsubscribeTerritorio, unsubscribeTokens, unsubscribeTravelLinks, unsubscribeVidaDasFichas,
     unsubscribeVistaDosMoveis, unsubscribeSombras, wallsGraphics, zoomDaRoda } = cena
   const { desligarMenuDaParede, desligarSinalDeGesto, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
@@ -76,6 +76,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   unsubscribeEscolhaDoAbismo()
   unsubscribeTravelLinks()
   unsubscribeSeloAberto()
+  unsubscribeCassino()
   unsubscribePaginaDoSelo()
   unsubscribeBibliotecaDosDocumentos()
   unsubscribeMiniaturasComoJogador()

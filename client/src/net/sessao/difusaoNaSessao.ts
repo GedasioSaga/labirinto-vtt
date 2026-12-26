@@ -12,6 +12,7 @@ import { type MapData, type TokenContract } from '../../types/map'
 import { type PlayerWait, type PendingTravel, type PlayerRecord } from './registrosDaSessao'
 import { type HostSession } from '../contratoDaSessao'
 import { type AlquimiaNoHost } from '../alquimiaNoHost'
+import { type CassinoNaSessao } from './cassinoNaSessao'
 import { type JogoDeMesaNoHost } from '../jogoDeMesaNoHost'
 import { type BatalhaNoHost, type ConexaoNaBatalha } from '../batalhaNoHost'
 import { type BatalhaDBTNoHost, type ConexaoNaBatalhaDBT } from '../batalhaDBTNoHost'
@@ -31,6 +32,7 @@ export interface ContextoDaDifusao {
   saidasDeMesaAEnviar: Outbound[]
   jogoDeMesaNoHost: JogoDeMesaNoHost
   alquimiaNoHost: AlquimiaNoHost
+  cassinoNaSessao: Pick<CassinoNaSessao, 'contasQueMudaram' | 'verQuemEstaAceso'>
   cenaDaMesa: (propId: string, world: HostWorld) => HostScene | undefined
   byClient: Map<string, string>
   statusOf: (playerId: string) => PlayerStatus
@@ -96,7 +98,7 @@ export interface ContextoDaDifusao {
 
 export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
   const {
-    podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cenaDaMesa, byClient,
+    podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cassinoNaSessao, cenaDaMesa, byClient,
     statusOf, sceneFor, lastViews, unseenLetters, carriedAway, forgetSentView, viajouNoVeiculo, tellScene, viewUnchanged,
     viewIfChanged, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
@@ -115,6 +117,8 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       podarFerrolhosDe(world)
       // G5 das fechaduras: a batalha que acabou (ou começou) desde o último envio, vista em toda cena.
       verAsBatalhasDe(world)
+      // CASSINO: quem caiu ou foi expulsa deixa a máquina apagar já neste envio.
+      cassinoNaSessao.verQuemEstaAceso()
       // Prazo vencido antes do mapa: o recado da volta chega e o snapshot já sai sem o ajudante.
       const outbound: Outbound[] = expireDue(world)
       // CONGELAR FICHA: o pedido que o mestre congelou sai da espera já neste envio.
@@ -215,6 +219,8 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       outbound.push(...syncPuzzles(world))
       // MISTURA LIVRE: a página que alguém abriu (ou que o mestre revelou) chega ao grupo, na mesa ou longe dela.
       outbound.push(...alquimiaNoHost.cadernosQueMudaram([...byClient.values()].filter((playerId) => statusOf(playerId) === 'playing')))
+      // CASSINO: o prêmio que cresceu com a aposta de outra, e as fichas que o mestre deu ou tirou.
+      outbound.push(...cassinoNaSessao.contasQueMudaram(world))
       // BATALHA F1: depois dos mapas e das fichas — o recorte da ordem só mostra fichas que a
       // tela de cada um já tem; a vez que andou, a ordem que o mestre arrastou e o fim da batalha.
       outbound.push(...batalhaNoHost.sync(conexoesNaBatalha(world), world.rpg))

@@ -23,6 +23,8 @@ import { criarFogoNoHost } from '../fogoNoHost'
 import { criarBolhaNoHost } from '../bolhaNoHost'
 import { criarAlavancaNoHost } from '../alavancaNoHost'
 import { criarAlquimiaNoHost } from '../alquimiaNoHost'
+import { criarCassinoNoHost } from '../cassinoNoHost'
+import { sorteioDoSistema } from '../../lib/jogosDeMesa/sorteio'
 import { criarPescaNoHost } from '../pescaNoHost'
 import { criarTiroNoHost } from '../tiroNoHost'
 import { criarJogoDeMesaNoHost } from '../jogoDeMesaNoHost'
@@ -441,6 +443,14 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     grupo: () => options.getAlquimiaDoGrupo?.(),
     desenhoDoFrasco: (forma, cor) => options.desenhoDoFrasco?.(forma, cor) ?? null,
   })
+  // CASSINO: a peça aberta de cada jogador. Quem sorteia é o gerador do sistema; o teste injeta uma semente.
+  const cassinoNoHost = criarCassinoNoHost({
+    conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null,
+    nomeDe: (playerId) => players.get(playerId)?.name ?? '',
+    randomId: () => randomId(),
+    sorteio: options.sorteioDoCassino ?? sorteioDoSistema,
+    pecaDoAcervo: (itemId) => pecaDoAcervo(itemId),
+  })
   // MINIGAME DE PESCA: uma sessão por pino (a de agora ou a última), para o painel.
   const pescaNoHost = criarPescaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId() })
   // MINIGAME DE TIRO: uma barraca por pino (a de agora ou a última), com as tentativas de cada um.
@@ -556,7 +566,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     pendingHides, lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt,
     pendingBarDisputes, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt, lastPisoChangeAt, lastVehicleActionAt,
     lastTokenPhotoAt, lastTokenJeitoAt, lastViewSwitchAt, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastTokenActionAt, pendingTokenActions,
-    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, pescaNoHost,
+    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNoHost, pescaNoHost,
     tiroNoHost, jogoDeMesaNoHost, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo,
     documentoDaBiblioteca, ultimaLeituraEm, awayNotes, lastPartySent, pendingReturns, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, claimedSeats, lastSeatOptionsSent, caravanAt, saidasDeMesaAEnviar, avisosDepoisDaTela,

@@ -411,6 +411,11 @@
  * `livre`. Mensagem nova, mestre -> jogador: `alquimia.caderno`. Página antiga mostra as receitas prontas, que a mesa Livre aceita.
  * No `alquimia.caderno` sem `sessao`, o caderno de quem está longe da mesa: a página que não o conhece assim o ignora.
  *
+ * 26/12/2026 (o cassino, `protocoloDoCassino.ts`), tudo aditivo. Mestre -> jogador: `cassino.maquina`, `cassino.giro`,
+ * `cassino.conta` e `cassino.recusado`, só a quem abriu a peça, e `cassino.festa` a quem vê o objeto. Jogador -> mestre:
+ * `cassino.pedir`, `cassino.girar`, `cassino.comprar`, `cassino.vender`, `cassino.pilha` e `cassino.sair`. Página antiga
+ * ignora; mestre antigo recusa (`error invalid_message`) e nenhuma ficha se gasta.
+ *
  * 25/12/2026 (a jogadora no canhão, `protocoloDoCanhao.ts`), tudo aditivo. Campo novo na peça do recorte:
  * `canhaoNaTela` (só o canhão do grupo ligado); ausente = um objeto comum. Jogador -> mestre: `canhao.pegar`,
  * `canhao.atirar` e `canhao.largar`. Mestre -> jogador, só a quem usa: `canhao.naMao`, `canhao.nao`, `canhao.foi` e

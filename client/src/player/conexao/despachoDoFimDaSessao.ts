@@ -72,7 +72,7 @@ export function criarDespachoDoFimDaSessao(ctx: ContextoDoDespachoDoFimDaSessao)
         ctx.loopsVivos.clear()
         ctx.chaveDaMidia = null
         ctx.clearReconnectTimers()
-        ctx.setState({ status: 'kicked', danca: undefined, alquimia: undefined, alquimiaRecusada: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, reconnecting: undefined })
+        ctx.setState({ status: 'kicked', danca: undefined, alquimia: undefined, alquimiaRecusada: undefined, cassino: undefined, cassinoRecusado: undefined, festasDoCassino: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, reconnecting: undefined })
         return
       case 'room.closed':
         // Sala encerrada: o resume não serve para mais nada, e sinal/laser não têm onde aparecer.
@@ -107,7 +107,7 @@ export function criarDespachoDoFimDaSessao(ctx: ContextoDoDespachoDoFimDaSessao)
         ctx.clearSharedRouteTimer()
         ctx.clearPeekTimer()
         ctx.wantsBack = false
-        ctx.setState({ status: 'closed', danca: undefined, alquimia: undefined, alquimiaRecusada: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, away: undefined, hide: undefined, playerLasers: undefined, doorNotice: undefined, doorRequest: undefined, moveNotice: undefined, travel: undefined, item: undefined, compra: undefined, lever: undefined, hazardNotice: undefined, call: undefined, reconnecting: undefined, pointNotice: undefined, noise: undefined, secretCheck: undefined, secretCheckNotice: undefined, mapShared: undefined, tokenAction: undefined, actedOn: undefined, doorReply: undefined, wait: undefined, waitEnded: undefined, pinPeek: undefined, ...ctx.NO_PASSAGE_WATCH, ...NO_ROUTE })
+        ctx.setState({ status: 'closed', danca: undefined, alquimia: undefined, alquimiaRecusada: undefined, cassino: undefined, cassinoRecusado: undefined, festasDoCassino: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, away: undefined, hide: undefined, playerLasers: undefined, doorNotice: undefined, doorRequest: undefined, moveNotice: undefined, travel: undefined, item: undefined, compra: undefined, lever: undefined, hazardNotice: undefined, call: undefined, reconnecting: undefined, pointNotice: undefined, noise: undefined, secretCheck: undefined, secretCheckNotice: undefined, mapShared: undefined, tokenAction: undefined, actedOn: undefined, doorReply: undefined, wait: undefined, waitEnded: undefined, pinPeek: undefined, ...ctx.NO_PASSAGE_WATCH, ...NO_ROUTE })
         return
       case 'session.replaced':
         // A sessão foi para outra aba (ou aparelho). O resume FICA: é o mesmo
@@ -126,7 +126,7 @@ export function criarDespachoDoFimDaSessao(ctx: ContextoDoDespachoDoFimDaSessao)
         ctx.clearReconnectTimers()
         ctx.stopPing()
         ctx.clearPeekTimer()
-        ctx.setState({ status: 'replaced', danca: undefined, alquimia: undefined, alquimiaRecusada: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, hide: undefined, doorNotice: undefined, doorRequest: undefined, travel: undefined, call: undefined, reconnecting: undefined, pinPeek: undefined })
+        ctx.setState({ status: 'replaced', danca: undefined, alquimia: undefined, alquimiaRecusada: undefined, cassino: undefined, cassinoRecusado: undefined, festasDoCassino: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, hide: undefined, doorNotice: undefined, doorRequest: undefined, travel: undefined, call: undefined, reconnecting: undefined, pinPeek: undefined })
         return
       case 'account.device':
       case 'account.refused':
@@ -139,7 +139,7 @@ export function criarDespachoDoFimDaSessao(ctx: ContextoDoDespachoDoFimDaSessao)
           writeResume(ctx.storage, null)
           ctx.clearReconnectTimers()
           ctx.chaveDaMidia = null
-          ctx.setState({ status: 'kicked', danca: undefined, alquimia: undefined, alquimiaRecusada: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, reconnecting: undefined })
+          ctx.setState({ status: 'kicked', danca: undefined, alquimia: undefined, alquimiaRecusada: undefined, cassino: undefined, cassinoRecusado: undefined, festasDoCassino: undefined, pesca: undefined, jogoDeMesa: undefined, jogoDeMesaRecusada: undefined, objeto: undefined, puzzle: undefined, puzzleRecusado: undefined, documento: undefined, documentoRecusado: undefined, tiro: undefined, fogo: undefined, bolha: undefined, alavanca: undefined, reconnecting: undefined })
           return
         }
         // CHAT: o host de hoje recusa um `chat.send` torto com `chat.send.result`

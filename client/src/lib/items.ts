@@ -5,6 +5,7 @@ import { penteDaVagaLido } from './itens/leitura'
 import { venderItem } from './loja'
 import { ALCANCE_DE_TOQUE_CASAS } from '../regras/alcance'
 import { mapaComColhido, type ColhidoNoObjeto } from '../regras/colheita/registro'
+import { mapaComCassino, type MudancaDoCassino } from '../regras/cassino/fichas'
 
 // A leitura do item mora em `lib/leituraDoItem.ts` (a loja lê por lá sem ciclo); daqui ela segue exportada como antes.
 export {
@@ -136,6 +137,8 @@ export interface ItemChange {
   bolsas?: BolsaUpdate[]
   /** O QUE SE COLHE AQUI: o que saiu do objeto, na MESMA mudança que o põe na mochila (`regras/colheita/registro.ts`). */
   colhido?: ColhidoNoObjeto
+  /** O CASSINO: a conta e o prêmio que cresce, novos, na MESMA mudança da bolsa e da mochila (`regras/cassino/fichas.ts`). */
+  cassino?: MudancaDoCassino
 }
 
 /** A bolsa nova de uma ficha (MOEDAS E TROCA). */
@@ -261,7 +264,8 @@ export function applyItemChange(map: MapData, change: ItemChange): MapData {
   const venda = change.venda
   const vendido = venda === undefined ? map : venderItem(map, venda.pinId, venda.itemId)
   const comColhido = change.colhido === undefined ? vendido : mapaComColhido(vendido, change.colhido)
-  return applyBackpacksAndPins(comColhido, change)
+  const comFichas = change.cassino === undefined ? comColhido : mapaComCassino(comColhido, change.cassino)
+  return applyBackpacksAndPins(comFichas, change)
 }
 
 /** A ficha com a mochila nova; vazia tira o campo. */

@@ -1,3 +1,5 @@
+import { mapaComMaquinasAcesas } from '../../../regras/cassino/noMapa'
+import { maquinasAcesas, useCassinoDoMestreStore } from '../../../stores/cassinoDoMestreStore'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { compileFloor } from '../../../lib/floorSdf'
 import { forcaDoFundo } from '../../../lib/fundoDoJogador'
@@ -218,7 +220,8 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
     const camadas = contextoDeCamadas(map)
     // A VISTA DOS MÓVEIS da cena (Meio-Termo) vai junto, como no jogador.
     const vista = { cameraScale: ctx.camera.scale, rendererResolution: ctx.app.renderer.resolution, vistaDosMoveis: map.vistaDosMoveis, gradeDoMapa: map.grid }
-    const parados = visibleProps(map.props, map)
+    // CASSINO: a máquina em que alguém joga aparece acesa, só no desenho; o mapa guardado não muda.
+    const parados = visibleProps(mapaComMaquinasAcesas(map, maquinasAcesas(useCassinoDoMestreStore.getState())).props, map)
     const propsVisiveis = temPecaViva() ? parados.map((p) => propDaPose(p, poseDaPeca(p.id))) : parados
     for (const { no, itens } of distribuir(propsVisiveis, ctx.pilha.nosDaFaixa('propsContainer'), (p: Prop) => camadas.camadaDe('objeto', p))) {
       ctx.propsPorNo.de(no).draw(no, itens, single?.kind === 'prop' ? single.id : null, vista)

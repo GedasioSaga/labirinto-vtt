@@ -48,6 +48,8 @@ import type { AppliedPuzzle, PuzzleAoVivo } from '../puzzleNoHost'
 import type { AppliedDocumento } from '../documentoNoHost'
 import type { DancaAoVivo, DancaConviteResultado } from '../dancaNoHost'
 import type { PescaAoVivo, PescaConviteResultado } from '../pescaNoHost'
+import type { CassinoAoVivo } from '../cassinoNoHost'
+import type { CassinoConviteResultado, FestaNoMapaDoCassino } from '../sessao/cassinoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from '../tiroNoHost'
 import type { CatalogoDeJogosDeMesa, JogosDeMesaNoMestre, ResultadoDoDesafio } from '../jogoDeMesaNoHost'
 import type { JogoDeMesaMesaMessage } from '../protocoloDoJogoDeMesa'
@@ -158,7 +160,7 @@ export interface HostBridgeDeps {
    * novas) na cena `change.sceneId` — a aberta quando ausente. Sem este
    * retorno, "Pegar" nem chega ao mestre e o jogador lê "O mestre disse não".
    */
-  applyItems?: (change: AppliedItems) => void
+  applyItems?: (change: AppliedItems) => boolean | void
   /**
    * Nome/foto novos do token do jogador, já validados pela sessão (o token é
    * dele e a foto é auto-contida). Opcional como `onSignal`: quem monta a
@@ -289,6 +291,10 @@ export interface HostBridgeDeps {
    * mudança. Sala fechada = `[]`.
    */
   onPescaChange?: (pescas: PescaAoVivo[]) => void
+  /** CASSINO: a peça aberta de cada jogadora, a cada mudança. Sala fechada = `[]`. */
+  onCassinoChange?: (pecas: CassinoAoVivo[]) => void
+  /** CASSINO: alguém ganhou bem; a máquina festeja no mapa do mestre. */
+  onFestaDoCassino?: (festa: FestaNoMapaDoCassino) => void
   /** PUZZLES: quem está dentro de cada puzzle agora, a cada mudança (a página Jogos do mestre). Sala fechada = `[]`. */
   onPuzzlesChange?: (puzzles: PuzzleAoVivo[]) => void
   /**
@@ -781,6 +787,8 @@ export interface HostBridge extends RedeDosSons {
   retomarPesca(pinId: string): boolean
   /** "Encerrar para todos" da pesca do pino. */
   encerrarPesca(pinId: string): boolean
+  /** CASSINO: chama estas jogadoras para a peça `pinId`; cada uma pode recusar. `null` = sala fechada. O resto chega por `onCassinoChange`. */
+  chamarParaOCassino(pinId: string): CassinoConviteResultado | null
   /** Cada pino com pesca, para o painel; `[]` = nenhuma, ou sala fechada. */
   pesca(): PescaAoVivo[]
   /**

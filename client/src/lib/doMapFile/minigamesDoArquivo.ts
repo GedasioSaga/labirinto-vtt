@@ -1,5 +1,8 @@
 import { ehJogoDoRegistro, padraoDoJogo, type MinigamesPorJogo } from '../../minigames/registro'
 import type { JogoDoMinigame, MinigameDoPino } from '../../minigames/tipos'
+import { APOSTAS_MINIMAS, cassinoDaPeca, FORCA_CHEIA, MINIGAME_CASSINO_PADRAO, type MinigameCassino } from '../../minigames/cassino/tipos'
+import { PECAS_DO_CASSINO } from '../../regras/cassino/maquinas'
+import { NIVEIS_DO_CASSINO } from '../../regras/cassino/rolos'
 import { DIFICULDADES_ALQUIMIA, MINIGAME_ALQUIMIA_PADRAO, receitasLidas, type MinigameAlquimia } from '../../minigames/alquimia/tipos'
 import { lerPuzzleDoArquivo } from '../../puzzles/leitor'
 import type { MinigamePuzzle } from '../../puzzles/tipos'
@@ -172,6 +175,7 @@ const LEITORES_DO_ARQUIVO: { readonly [J in JogoDoMinigame]: (valor: object) => 
   bolha: lerBolhaDoArquivo,
   alavanca: lerAlavancaDoArquivo,
   alquimia: lerAlquimiaDoArquivo,
+  cassino: lerCassinoDoArquivo,
   puzzle: lerPuzzleDoDisco,
 }
 
@@ -192,6 +196,31 @@ function lerAlquimiaDoArquivo(valor: object): MinigameAlquimia {
     ...(receitas === undefined ? {} : { receitas }),
   }
 }
+
+/** UMA PEÇA DO CASSINO do disco: a peça, o nível e a aposta fora da lista voltam o padrão; som e festa tortos voltam ao cheio. */
+function lerCassinoDoArquivo(valor: object): MinigameCassino {
+  const peca = umDaLista(PECAS_DO_CASSINO, campoDoArquivo(valor, 'peca')) ?? MINIGAME_CASSINO_PADRAO.peca
+  const padrao = cassinoDaPeca(peca)
+  const premioItemId = campoDoArquivo(valor, 'premioItemId')
+  const forca = (campo: 'som' | 'festa') => {
+    const lida = campoDoArquivo(valor, campo)
+    return typeof lida === 'number' && Number.isInteger(lida) && lida >= 0 && lida < FORCA_CHEIA ? { [campo]: lida } : {}
+  }
+  return {
+    jogo: 'cassino',
+    peca,
+    npc: textoDoArquivo(campoDoArquivo(valor, 'npc'), NPC_MAX_LENGTH, padrao.npc),
+    fala: textoDoArquivo(campoDoArquivo(valor, 'fala'), FALA_MAX_LENGTH, padrao.fala),
+    nivel: umDaLista(NIVEIS_DO_CASSINO, campoDoArquivo(valor, 'nivel')) ?? padrao.nivel,
+    apostaMinima: APOSTAS_MINIMAS.find((aposta) => aposta === campoDoArquivo(valor, 'apostaMinima')) ?? padrao.apostaMinima,
+    ...(typeof premioItemId === 'string' && premioItemId !== '' && premioItemId.length <= ID_DO_ITEM_MAX ? { premioItemId } : {}),
+    ...forca('som'),
+    ...forca('festa'),
+  }
+}
+
+/** O id de um item do Acervo: mais que isto é lixo no arquivo. */
+const ID_DO_ITEM_MAX = 200
 
 /**
  * O PUZZLE do disco, pela leitura dele (`puzzles/leitor.ts`): campo torto vira

@@ -36,6 +36,7 @@ import { portaDasContasDoApp } from '../stores/contasStore'
 import { useDiceStore } from '../stores/diceStore'
 import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
 import { useJogoDeMesaDoMestreStore } from '../stores/jogoDeMesaDoMestreStore'
+import { useCassinoDoMestreStore } from '../stores/cassinoDoMestreStore'
 import { semMapaAberto } from '../stores/mapaNaMemoria'
 import { useMapStore } from '../stores/mapStore'
 import { horaDoSolDaAventura } from '../regras/calendario/horaDaSessao'
@@ -159,9 +160,10 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     // (`applyItemsInScene`): um Ctrl+Z do mestre não devolve a chave ao
     // chão com ela ainda na mochila de alguém.
     applyItems: (change) => {
-      applyItemsInScene(change)
+      const gravou = applyItemsInScene(change)
       // ITENS REFEITOS, E6b (decisão 9): o "Dar" do jogador na batalha recarrega o pente vazio de quem recebeu munição.
       useBatalhaStore.getState().recebeuNaLuta({ tokenIds: change.mochilas.map((mudanca) => mudanca.tokenId) }, { tipo: 'mestre' }, null)
+      return gravou
     },
     // "Deixar ir": o token troca de cena fora do desfazer das duas (ver `transferToken`).
     // `tamanho`: o Desfazer de uma viagem devolve a ficha com o lado de antes.
@@ -203,6 +205,8 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     onPescaChange: setPescas,
     onTiroChange: setTiros,
     onJogosDeMesaChange: (jogos) => useJogoDeMesaDoMestreStore.getState().trocar(jogos),
+    onCassinoChange: (pecas) => useCassinoDoMestreStore.getState().trocar(pecas),
+    onFestaDoCassino: (festa) => useCassinoDoMestreStore.getState().festejar(festa),
     onFogoChange: setFogo,
     onBolhaChange: setBolha,
     onAlavancaChange: setAlavanca,

@@ -7,6 +7,7 @@ import type { AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
 import type { ComporRetrato } from '../vistaDoPredioNoHost'
 import type { CaminhosNoMestre } from '../../lib/batalha/caminhoAndado'
 import type { Casa } from '../../lib/batalha/blocos'
+import type { Sorteio } from '../../lib/jogosDeMesa/sorteio'
 import type { ChatHistory } from '../../lib/chatStore'
 import type { ContasNaSala } from '../../lib/contasDosJogadores'
 import type { RollDie } from '../../lib/dice'
@@ -193,6 +194,8 @@ export interface HostSessionOptions {
   restoreChat?: ChatHistory
   /** O dado do host. Ausente = o gerador do sistema (`secureRollDie`); o teste injeta faces fixas. */
   rollDie?: RollDie
+  /** O sorteio do cassino. Ausente = o gerador do sistema (`sorteioDoSistema`); o teste injeta uma semente. */
+  sorteioDoCassino?: Sorteio
   /** Só para teste: troca `PATCH_MIN_SNAPSHOT_LENGTH` (0 = todo mapa recebe patch). */
   patchMinSnapshotLength?: number
   /**

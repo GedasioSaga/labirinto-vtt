@@ -16,6 +16,7 @@ import { parsePersonagemAjustar, parsePersonagemCriar, parsePersonagemEditar, pa
 import { parseLivroPedir } from '../protocoloDoLivro'
 import { parseDancaPlayerMessage } from '../protocoloDaDanca'
 import { parseAlquimiaPlayerMessage } from '../protocoloDaAlquimia'
+import { parseCassinoPlayerMessage } from '../protocoloDoCassino'
 import { parsePescaPlayerMessage } from '../protocoloDaPesca'
 import { parseObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { parseColheitaPlayerMessage } from '../protocoloDaColheita'
@@ -459,6 +460,13 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'alquimia.fim':
     case 'alquimia.sair':
       return parseAlquimiaPlayerMessage(value)
+    case 'cassino.pedir':
+    case 'cassino.girar':
+    case 'cassino.comprar':
+    case 'cassino.vender':
+    case 'cassino.pilha':
+    case 'cassino.sair':
+      return parseCassinoPlayerMessage(value)
     case 'pesca.pedir':
     case 'pesca.pronto':
     case 'pesca.vivo':

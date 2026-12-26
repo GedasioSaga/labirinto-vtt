@@ -24,7 +24,7 @@ export interface ContextoDosMinijogosDoMestre {
   dispatch: (result: HostResult) => Promise<void>
 }
 
-export function criarMetodosDosMinijogosNaPonte(ctx: ContextoDosMinijogosDoMestre): Pick<HostBridge, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'fogo' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'chamarParaConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'verAsMaosNaMesa' | 'tirarDaPartidaDeMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa' | 'convidarParaTiro' | 'pausarTiro' | 'retomarTiro' | 'encerrarTiro' | 'reabrirTiro' | 'tiro' | 'abalo' | 'tiroDeCanhao' | 'quedaDoCanhao' | 'tirarDoCanhao' | 'resultadoDoCanhao'> {
+export function criarMetodosDosMinijogosNaPonte(ctx: ContextoDosMinijogosDoMestre): Pick<HostBridge, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'fogo' | 'chamarParaOCassino' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'chamarParaConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'verAsMaosNaMesa' | 'tirarDaPartidaDeMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa' | 'convidarParaTiro' | 'pausarTiro' | 'retomarTiro' | 'encerrarTiro' | 'reabrirTiro' | 'tiro' | 'abalo' | 'tiroDeCanhao' | 'quedaDoCanhao' | 'tirarDoCanhao' | 'resultadoDoCanhao'> {
   const {
     lerSessao,
     world,
@@ -153,6 +153,11 @@ export function criarMetodosDosMinijogosNaPonte(ctx: ContextoDosMinijogosDoMestr
 
     convidarParaPesca(pinId, playerIds) {
       const result = comandoDaPesca((room) => room.convidarParaPesca(pinId, playerIds, world()))
+      return result === null ? null : result.convite
+    },
+
+    chamarParaOCassino(pinId) {
+      const result = comandoDaPesca((room) => room.chamarParaOCassino(pinId, world()))
       return result === null ? null : result.convite
     },
 

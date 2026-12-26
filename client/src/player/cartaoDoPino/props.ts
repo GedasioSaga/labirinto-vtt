@@ -121,6 +121,8 @@ export interface PlayerPinCardProps {
   onPescar?: () => void
   /** MESA DE ALQUIMIA: "Usar a mesa" pede a bancada ao mestre. Apagado com a ficha longe. Ausente = o cartão só diz como se usa. */
   onUsarAMesa?: () => void
+  /** CASSINO: "Jogar" na máquina, ou "Ir ao balcão". Ausente = o cartão que o mestre mostrou, sem como pedir daqui. */
+  onJogarNoCassino?: () => void
   /**
    * TIRO "Jogador toca no pino": "Atirar" pede o convite da barraca ao mestre,
    * como o "Pescar". Apagado com a ficha longe. Ausente = o cartão só diz como

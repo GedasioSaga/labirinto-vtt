@@ -102,11 +102,16 @@ export function criarItensETrocasNaPonte(ctx: ContextoDosItensETrocas) {
    * "está com você" com a mochila vazia seria mentira.
    */
   const completeItems = (result: HostResult, change: AppliedItems) => {
+    const { seNaoGravar } = result
     if (deps.applyItems === undefined) {
-      void dispatch({ outbound: result.outbound.map(({ clientId }) => ({ clientId, msg: { type: 'pin.take.answer', answer: 'denied' } })) })
+      void dispatch({ outbound: seNaoGravar?.() ?? result.outbound.map(({ clientId }) => ({ clientId, msg: { type: 'pin.take.answer', answer: 'denied' } })) })
       return
     }
-    deps.applyItems(change)
+    // CASSINO: a ficha recusada não mudou, então a puxada também não aconteceu.
+    if (deps.applyItems(change) === false && seNaoGravar !== undefined) {
+      void dispatch({ outbound: seNaoGravar() })
+      return
+    }
     void dispatch(result)
     broadcastNow()
   }

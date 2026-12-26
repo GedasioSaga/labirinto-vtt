@@ -24,6 +24,9 @@ export const TEXTO_ALAVANCA_EM_EQUIPE = 'Sozinho, aqui mesmo. Em equipe, o mestr
 /** A mesa de alquimia sem como pedir daqui (o cartão que o mestre mostrou). */
 export const TEXTO_DA_ALQUIMIA_NO_PINO = 'Mesa de alquimia. Encoste a ficha e toque em "Usar a mesa".'
 export const TEXTO_LONGE_DA_ALQUIMIA = 'Chegue mais perto para usar a mesa.'
+/** A máquina e o balcão do cassino sem como pedir daqui (o cartão que o mestre mostrou). */
+export const TEXTO_DO_CASSINO_NO_PINO = 'Cassino. Encoste a ficha para usar.'
+export const TEXTO_LONGE_DO_CASSINO = 'Chegue mais perto para usar.'
 /** Pesca "O jogador começa no selo" sem como pedir daqui (o cartão que o mestre mostrou). */
 export const TEXTO_DA_PESCA_NO_PINO = 'Pesca. Encoste no selo e toque em "Pescar".'
 export const TEXTO_LONGE_DA_PESCA = 'Chegue mais perto para pescar.'

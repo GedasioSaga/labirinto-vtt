@@ -1,0 +1,29 @@
+/**
+ * O CASSINO (K1, 26/12/2026) no teste da campanha: um salão com a máquina pirata e o balcão ligados, o antigo desligado, as
+ * fichas compradas com moedas e o prêmio que cresce. Todo valor foge do padrão.
+ */
+import { cassinoDaPeca } from '../../minigames/cassino/tipos'
+import type { Desafio, MapData, Prop } from '../../types/map'
+import { ADVENTURE_VERSION, type Adventure } from '../adventure'
+import { novaPecaDoCassino } from '../desafios'
+import { createEmptyMap } from '../mapFactory'
+
+const peca = (id: string, mobilia: NonNullable<Prop['mobilia']>, x: number): Prop => ({ id, src: '', x, y: 128, width: 64, height: 64, rotation: 0, linkedMapPath: null, mobilia })
+
+export const MAQUINA_DO_SALAO: Desafio = {
+  ...novaPecaDoCassino('d_pirata', 'o_pirata', 'pirata'),
+  minigame: { ...cassinoDaPeca('pirata'), fala: 'Uma moeda, marujo?', nivel: 'impiedoso', apostaMinima: 5, premioItemId: 'bussola-antiga', som: 40, festa: 0 },
+}
+export const BALCAO_DO_SALAO = novaPecaDoCassino('d_balcao', 'o_balcao', 'balcao')
+export const FICHAS_DO_SALAO: NonNullable<MapData['cassino']> = {
+  modo: 'moedas',
+  comeca: 250,
+  cotacao: 7,
+  pote: 12_345,
+  contas: [{ de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 640, pilhas: 2 }, { de: 't_npc', nome: 'Rosa', compradas: 0 }],
+}
+export const AVENTURA_DO_CASSINO: Adventure = { version: ADVENTURE_VERSION, id: 'adv_cassino', name: 'Noite de sorte', startSceneId: 's_salao', scenes: [{ id: 's_salao', name: 'Salão', file: 'map.json' }] }
+
+/** O salão sem ninguém ter ligado nada: como um mapa de antes do cassino. */
+export const salaoDeAntes = (): MapData => ({ ...createEmptyMap('map_salao', 'Salão', 1280, 960, 64), props: [peca('o_pirata', 'cacaNiquelPirata', 128), peca('o_balcao', 'balcaoDeFichas', 320), peca('o_antigo', 'cacaNiquelAntigo', 512)] })
+export const salaoDoCassino = (): MapData => ({ ...salaoDeAntes(), desafios: [MAQUINA_DO_SALAO, BALCAO_DO_SALAO], cassino: FICHAS_DO_SALAO })

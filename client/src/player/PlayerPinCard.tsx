@@ -31,7 +31,7 @@ import {
   TEXTO_ALAVANCA_EM_EQUIPE,
   TEXTO_BOLHA_EM_EQUIPE,
   TEXTO_DA_ALAVANCA_NO_PINO,
-  TEXTO_DA_ALQUIMIA_NO_PINO,
+  TEXTO_DA_ALQUIMIA_NO_PINO, TEXTO_DO_CASSINO_NO_PINO, TEXTO_LONGE_DO_CASSINO,
   TEXTO_DA_BOLHA_NO_PINO,
   TEXTO_DA_FECHADURA,
   TEXTO_DA_PESCA_NO_PINO,
@@ -106,6 +106,7 @@ export function PlayerPinCard({
   onBarrar,
   onVerAnimacao,
   onUsarAMesa,
+  onJogarNoCassino,
   onPescar,
   onAtirar,
   onApagarFogo,
@@ -238,6 +239,8 @@ export function PlayerPinCard({
   const pesca = minigame && pin.minigameVisivel?.jogo === 'pesca' ? pin.minigameVisivel.entrada : null
   // A mesa de alquimia sempre começa por quem encosta.
   const alquimia = minigame && pin.minigameVisivel?.jogo === 'alquimia'
+  // O cassino também: do desafio chega só qual é a peça.
+  const cassino = minigame && pin.minigameVisivel?.jogo === 'cassino' ? pin.minigameVisivel : null
   // A barraca de tiro, do mesmo jeito: só o jogo e como começa.
   const tiro = minigame && pin.minigameVisivel?.jogo === 'tiro' ? pin.minigameVisivel.entrada : null
   // O fogo: a entrada e, do pedido de ajuda, quem pede e a fala (a única fala que chega ao cartão).
@@ -506,7 +509,7 @@ export function PlayerPinCard({
             {longe && <p className="pp-itemcard__longe">{TEXTO_LONGE_DO_PUZZLE}</p>}
           </>
         )}
-        {minigame && pesca === null && tiro === null && fogo === null && bolha === null && alavancaDaPonte === null && !alquimia && !examinar && (
+        {minigame && pesca === null && tiro === null && fogo === null && bolha === null && alavancaDaPonte === null && !alquimia && cassino === null && !examinar && (
           // Frase, não botão: o convite chega quando o mestre chamar, e um
           // botão aqui prometeria um gesto que o jogador não tem.
           <p className="pp-pincard__locked">{textosDoJogo?.doMestre ?? TEXTOS_DO_JOGO.danca.doMestre}</p>
@@ -559,6 +562,16 @@ export function PlayerPinCard({
               Usar a mesa
             </button>
             {longe && <p className="pp-itemcard__longe">{TEXTO_LONGE_DA_ALQUIMIA}</p>}
+          </>
+        )}
+        {cassino !== null && onJogarNoCassino === undefined && <p className="pp-pincard__locked">{TEXTO_DO_CASSINO_NO_PINO}</p>}
+        {cassino !== null && onJogarNoCassino !== undefined && (
+          // Sem confirmação: abrir a máquina não gasta nada, e a aposta se escolhe nela.
+          <>
+            <button type="button" className="pp-pincard__travel" disabled={longe} onClick={onJogarNoCassino}>
+              {cassino.peca === 'balcao' ? 'Ir ao balcão' : 'Jogar'}
+            </button>
+            {longe && <p className="pp-itemcard__longe">{TEXTO_LONGE_DO_CASSINO}</p>}
           </>
         )}
         {pesca === 'mestre' && <p className="pp-pincard__locked">{TEXTOS_DO_JOGO.pesca.doMestre}</p>}

@@ -13,7 +13,7 @@ const SEMENTE_DO_RUIDO = 0x2545f491
 const PASSO_NO_RUIDO = 0.173
 const TRECHO_DO_RUIDO = 0.7
 
-const mtof = (m: number): number => 440 * Math.pow(2, (m - 69) / 12)
+export const mtof = (m: number): number => 440 * Math.pow(2, (m - 69) / 12)
 
 const ruidos = new WeakMap<BaseAudioContext, AudioBuffer>()
 let giro = 0
@@ -34,13 +34,13 @@ function ruido(ctx: BaseAudioContext): AudioBuffer {
   return b
 }
 
-function envelope(p: AudioParam, t: number, pico: number, ataque: number, queda: number): void {
+export function envelope(p: AudioParam, t: number, pico: number, ataque: number, queda: number): void {
   p.setValueAtTime(QUASE_ZERO, t)
   p.exponentialRampToValueAtTime(pico, t + ataque)
   p.exponentialRampToValueAtTime(QUASE_ZERO, t + ataque + queda)
 }
 
-function fonteRuido(ctx: BaseAudioContext, t: number, dur: number): AudioBufferSourceNode {
+export function fonteRuido(ctx: BaseAudioContext, t: number, dur: number): AudioBufferSourceNode {
   const n = ctx.createBufferSource()
   n.buffer = ruido(ctx)
   n.loop = true
@@ -50,7 +50,7 @@ function fonteRuido(ctx: BaseAudioContext, t: number, dur: number): AudioBufferS
   return n
 }
 
-function filtro(ctx: BaseAudioContext, tipo: BiquadFilterType, f: number, q = 0.7): BiquadFilterNode {
+export function filtro(ctx: BaseAudioContext, tipo: BiquadFilterType, f: number, q = 0.7): BiquadFilterNode {
   const b = ctx.createBiquadFilter()
   b.type = tipo
   b.frequency.value = f
@@ -72,7 +72,7 @@ export function vca(ctx: BaseAudioContext): GainNode {
   return g
 }
 
-function tom(
+export function tom(
   ctx: BaseAudioContext, out: AudioNode, tipo: OscillatorType, f: number,
   t: number, pico: number, ataque: number, queda: number, corte?: number,
 ): OscillatorNode {

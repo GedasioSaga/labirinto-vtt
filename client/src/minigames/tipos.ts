@@ -4,6 +4,8 @@
  * a rede e o painel dependam daqui sem ciclo.
  */
 import type { MinigameAlquimia } from './alquimia/tipos'
+import type { MinigameCassino } from './cassino/tipos'
+import type { PecaDoCassino } from '../regras/cassino/maquinas'
 import type { EntradaBolha, MinigameBolha } from './bolha/tipos'
 import type { MinigameDanca } from './danca/tipos'
 import type { MinigameFogo } from './fogo/tipos'
@@ -13,7 +15,7 @@ import type { CenaAlavanca, EntradaAlavanca, MinigameAlavanca } from './alavanca
 import type { MinigamePuzzle } from '../puzzles/tipos'
 
 /** O que fica gravado no pino (`Pin.minigame`): o desafio inteiro do jogo escolhido. */
-export type MinigameDoPino = MinigameDanca | MinigamePesca | MinigameTiro | MinigameFogo | MinigameBolha | MinigameAlavanca | MinigameAlquimia | MinigamePuzzle
+export type MinigameDoPino = MinigameDanca | MinigamePesca | MinigameTiro | MinigameFogo | MinigameBolha | MinigameAlavanca | MinigameAlquimia | MinigameCassino | MinigamePuzzle
 
 export type JogoDoMinigame = MinigameDoPino['jogo']
 
@@ -41,4 +43,6 @@ export interface MinigameVisivel {
   fala?: string
   /** Só da alavanca: a cena (ponte ou canhão), para o cartão falar da coisa certa. */
   cena?: CenaAlavanca
+  /** Só do cassino: a máquina ou o balcão, para o cartão falar da coisa certa. */
+  peca?: PecaDoCassino
 }

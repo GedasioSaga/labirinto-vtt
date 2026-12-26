@@ -12,6 +12,7 @@ import type { LivroPlayerMessage } from '../protocoloDoLivro'
 import type { DancaPlayerMessage } from '../protocoloDaDanca'
 import type { IdDoJogo } from '../../lib/jogosDeMesa'
 import type { AlquimiaPlayerMessage } from '../protocoloDaAlquimia'
+import type { CassinoPlayerMessage } from '../protocoloDoCassino'
 import type { PescaPlayerMessage } from '../protocoloDaPesca'
 import type { ObjetoPlayerMessage } from '../protocoloDoObjeto'
 import type { PuzzlePlayerMessage } from '../protocoloDoPuzzle'
@@ -848,6 +849,8 @@ export type PlayerMessage =
   | DancaPlayerMessage
   // MESA DE ALQUIMIA: pedir, preparar, as notas e sair (`protocoloDaAlquimia.ts`).
   | AlquimiaPlayerMessage
+  // CASSINO: abrir a peça, puxar, comprar, trocar de volta, pegar a pilha e sair (`protocoloDoCassino.ts`).
+  | CassinoPlayerMessage
   // MINIGAME DE PESCA: pedir, pronto, vivo, lance e cesto (`protocoloDaPesca.ts`).
   | PescaPlayerMessage
   // BAÚ, CAIXA E BARRIL: abrir e venceu (`protocoloDoObjeto.ts`).

@@ -15,6 +15,7 @@ import { SENHA_NAO_CHEGOU, TIQUES_ATE_O_MOTOR_SOSSEGAR } from './prazos'
 import type { PuzzlePlayerMessage } from '../../net/protocoloDoPuzzle'
 import type { DocumentoPlayerMessage } from '../../net/protocoloDoDocumento'
 import type { AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
+import type { CassinoGestoMessage, CassinoPlayerMessage } from '../../net/protocoloDoCassino'
 import { PESCA_VIVO_INTERVALO_MS, type PescaPlayerMessage } from '../../net/protocoloDaPesca'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import type { JogoDeMesaPlayerMessage } from '../../net/protocoloDoJogoDeMesa'
@@ -48,6 +49,7 @@ export interface ContextoDosMinigames {
   readonly enviarPuzzle: (message: PuzzlePlayerMessage) => boolean
   readonly enviarJogoDeMesa: (message: JogoDeMesaPlayerMessage) => boolean
   readonly enviarAlquimia: (message: AlquimiaPlayerMessage) => boolean
+  readonly enviarCassino: (message: CassinoPlayerMessage) => boolean
   readonly enviarPesca: (message: PescaPlayerMessage) => boolean
   readonly enviarFogo: (message: FogoPlayerMessage) => boolean
   readonly enviarBolha: (message: BolhaPlayerMessage) => boolean
@@ -89,6 +91,12 @@ export type PedidosDosMinigames = Pick<
   | 'prepararAlquimia'
   | 'fimAlquimia'
   | 'fecharAlquimia'
+  | 'pedirCassino'
+  | 'entrarNoCassino'
+  | 'girarNoCassino'
+  | 'trocarNoCassino'
+  | 'pilhaDoCassino'
+  | 'fecharCassino'
   | 'pedirPesca'
   | 'prontoPesca'
   | 'vivoPesca'
@@ -124,6 +132,16 @@ export type PedidosDosMinigames = Pick<
 >
 
 export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosMinigames {
+  /** O gesto sai com o próximo número, e um por vez: enquanto o mestre não responde ao de antes, o segundo clique não sai. */
+  function gestoNoCassino(montar: (sessao: string, vez: number) => CassinoGestoMessage): boolean {
+    const cassino = ctx.state.cassino
+    if (cassino === undefined || cassino.esperando) return false
+    const vez = cassino.vez + 1
+    if (!ctx.enviarCassino(montar(cassino.sessao, vez))) return false
+    ctx.setState({ cassino: { ...cassino, vez, esperando: true } })
+    return true
+  }
+
   /** O convite que o mestre repete na volta de uma queda não reabre esta tela (`despachoDosMinigames.ts`). */
   function lembrarQueFechou(tela: ChamadaNaTela): void {
     ctx.telasQueFechou.set(tela.convite.pinId, chaveDaChamada(tela))
@@ -375,6 +393,41 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       ctx.prontosDados.delete('alquimia')
       lembrarQueFechou(alquimia)
       ctx.setState({ alquimia: undefined })
+    },
+
+    pedirCassino(pinId) {
+      // Uma peça por vez na tela.
+      if (ctx.state.status !== 'playing' || ctx.state.cassino !== undefined) return false
+      const pin = ctx.state.map?.pins.find((p) => p.id === pinId)
+      if (pin?.kind !== 'minigame' || pin.minigameVisivel?.jogo !== 'cassino') return false
+      ctx.telasQueFechou.delete(pinId)
+      return ctx.enviarCassino({ type: 'cassino.pedir', pinId })
+    },
+
+    entrarNoCassino() {
+      const cassino = ctx.state.cassino
+      if (cassino?.perguntando === true) ctx.setState({ cassino: { ...cassino, perguntando: false } })
+    },
+
+    girarNoCassino({ valor, linhas }) {
+      return gestoNoCassino((sessao, vez) => ({ type: 'cassino.girar', sessao, vez, valor, linhas }))
+    },
+
+    trocarNoCassino(oQue, moedas) {
+      return gestoNoCassino((sessao, vez) => ({ type: oQue === 'comprar' ? 'cassino.comprar' : 'cassino.vender', sessao, vez, moedas }))
+    },
+
+    pilhaDoCassino() {
+      return gestoNoCassino((sessao, vez) => ({ type: 'cassino.pilha', sessao, vez }))
+    },
+
+    fecharCassino() {
+      const cassino = ctx.state.cassino
+      if (cassino === undefined) return
+      ctx.enviarCassino({ type: 'cassino.sair', sessao: cassino.sessao })
+      ctx.prontosDados.delete('cassino')
+      lembrarQueFechou(cassino)
+      ctx.setState({ cassino: undefined })
     },
 
     pedirPesca(pinId) {

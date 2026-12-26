@@ -13,7 +13,11 @@ import { chaveDaRevelacao } from '../cenarioNaTela'
 import { AvisoDePistasNovas } from '../AvisoDePistasNovas'
 import { DancaOverlay } from '../../minigames/danca/tela/DancaOverlay'
 import { AlquimiaOverlay } from '../../minigames/alquimia/tela/AlquimiaOverlay'
+import { CassinoOverlay } from '../../minigames/cassino/tela/CassinoOverlay'
+import { FestaDoCassinoNoMapa } from '../../components/cassino/FestaDoCassinoNoMapa'
+import { MAPA_DA_JOGADORA } from '../vista/seletorDoMapa'
 import { carriedItemsOf } from '../../lib/items'
+import type { Prop } from '../../types/map'
 import { PescaOverlay } from '../../minigames/pesca/tela/PescaOverlay'
 import { JogoDeMesaNaTela } from '../JogoDeMesaNaTela'
 import { FogoOverlay } from '../../minigames/fogo/tela/FogoOverlay'
@@ -33,6 +37,8 @@ import { CutsceneDeVideoOverlay } from '../../transicoes/CutsceneDeVideoOverlay'
 type EntradaDeTelasPorCima = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'revelacao' | 'musicaDaSala'> & Pick<ReturnType<typeof usarRevelacaoECartoes>, 'fecharRevelacao'> & Pick<SessionProps, 'connection' | 'ajustesDaDanca' | 'ajustesDaPesca' | 'ajustesDoTiro'> & Pick<ReturnType<typeof usarFichasEInventario>, 'servePersonagens' | 'map'> & Pick<ReturnType<typeof usarDocumentos>, 'linhasDosDocumentos' | 'documentoAberto' | 'pedidoDeLeitura' | 'nomeDoItemQueLeu' | 'fecharLeituraDoDocumento' | 'lerDaLista'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'euNoPuzzle' | 'pvNoPuzzle' | 'agirNoPuzzle' | 'sairDoPuzzle' | 'puzzleFoiFechado'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'reconnecting' | 'abrirChat' | 'chatNaTela'> & {
   state: EstadoNaMesa
 }
+
+const SEM_OBJETOS: readonly Prop[] = []
 
 /**
  * Os últimos filhos da mesa, na mesma ordem de antes.
@@ -71,6 +77,9 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
           aoFechar={() => connection.fecharAlquimia()}
         />
       )}
+      {/* CASSINO: a máquina ou o balcão por cima do mapa, até o Sair; e a festa de quem ganhou numa máquina que ela vê. */}
+      {state.cassino && <CassinoOverlay cassino={state.cassino} acoes={connection} reconectando={state.reconnecting !== undefined} />}
+      {state.festasDoCassino !== undefined && <FestaDoCassinoNoMapa festas={state.festasDoCassino} props={map?.props ?? SEM_OBJETOS} mapa={MAPA_DA_JOGADORA} />}
       {state.pesca && <PescaOverlay pesca={state.pesca} playerId={state.playerId} acoes={connection} {...ajustesDaPesca} />}
       {/* JOGOS DE MESA (F6): escolha, convites e a janela da partida, por cima do mapa. */}
       {state.jogoDeMesa && (

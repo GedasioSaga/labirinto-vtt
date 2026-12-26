@@ -19,6 +19,7 @@ import type { PersonagemHostMessage } from '../protocoloDoPersonagem'
 import type { LivroHostMessage } from '../protocoloDoLivro'
 import type { DancaHostMessage } from '../protocoloDaDanca'
 import type { AlquimiaHostMessage } from '../protocoloDaAlquimia'
+import type { CassinoHostMessage } from '../protocoloDoCassino'
 import type { PescaHostMessage } from '../protocoloDaPesca'
 import type { ObjetoHostMessage } from '../protocoloDoObjeto'
 import type { PuzzleHostMessage } from '../protocoloDoPuzzle'
@@ -245,6 +246,8 @@ export type HostMessage =
   | DancaHostMessage
   // MESA DE ALQUIMIA: a bancada, o número do preparo, o frasco e a recusa (`protocoloDaAlquimia.ts`).
   | AlquimiaHostMessage
+  // CASSINO: a peça aberta, a puxada já paga, a conta dela, a recusa e a festa no mapa (`protocoloDoCassino.ts`).
+  | CassinoHostMessage
   // MINIGAME DE PESCA: convite, estado, pausa e encerramento (`protocoloDaPesca.ts`).
   | PescaHostMessage
   // BAÚ, CAIXA E BARRIL: o jogo, o desfecho e a recusa (`protocoloDoObjeto.ts`).

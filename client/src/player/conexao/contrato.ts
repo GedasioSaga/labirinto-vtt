@@ -44,6 +44,7 @@ import type { SalvarPersonagem } from './partesDoEstado'
 import type { PedidosDeImagem } from './envioDeImagem'
 import type { PedidosDaCampanha } from './pedidosDaCampanha'
 import type { OQuePreparar } from '../../regras/alquimia/bancadaLivre'
+import type { Aposta } from '../../regras/cassino/maquinas'
 import type { JeitoDeAndar } from '../../types/mapa/movimento'
 import type { PlayerState } from './estado'
 
@@ -723,6 +724,21 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   fimAlquimia(notas: readonly number[]): boolean
   /** ALQUIMIA: a tela fechou; o preparo do meio se perde sem gastar nada. */
   fecharAlquimia(): void
+  /**
+   * CASSINO ("Jogar" no cartão): pede para abrir a máquina ou o balcão do pino. `false` (nada sai) fora do jogo, com pino que não
+   * é de cassino no mapa dele, com outra peça aberta ou com o socket fechado.
+   */
+  pedirCassino(pinId: string): boolean
+  /** CASSINO: aceita o convite do mestre. Só a tela muda: nada se gasta antes de puxar. */
+  entrarNoCassino(): void
+  /** CASSINO: a puxada. Quem sorteia, cobra e paga é o mestre. `false` com o gesto de antes ainda sem resposta. */
+  girarNoCassino(aposta: Aposta): boolean
+  /** CASSINO: compra fichas com estas moedas, ou troca fichas por estas moedas. */
+  trocarNoCassino(oQue: 'comprar' | 'vender', moedas: number): boolean
+  /** CASSINO: a pilha nova de quem ficou sem ficha (só a de mentira). */
+  pilhaDoCassino(): boolean
+  /** CASSINO: a tela fechou. As fichas ficam na conta do personagem. */
+  fecharCassino(): void
   /**
    * PESCA ("Jogador toca no pino"): pede para pescar no pino `pinId`. O
    * convite volta do mestre se a ficha estiver encostada. `false` (nada sai)

@@ -1,0 +1,257 @@
+/*
+ * O CASSINO na tela do jogador (26/12/2026): a máquina no meio e o resto quieto em volta. Os tokens são os do programa
+ * (client/src/theme.ts). Tudo mora embaixo de `.cassino` ou leva `cas-` no nome.
+ */
+.cassino {
+  --pedra: #1a1a1e;
+  --pedra-alta: #232328;
+  --linha: rgba(255, 255, 255, 0.08);
+  --linha-forte: rgba(255, 255, 255, 0.16);
+  --pergaminho: #eceae4;
+  --apagado: #a2a09a;
+  --latao: #e0a44a;
+  --latao-claro: #f3ba66;
+  --sobre-latao: #1c1608;
+  --display: 'Sitka Banner', 'Sitka Display', Sitka, Constantia, Georgia, serif;
+  --sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --sai: cubic-bezier(0.23, 1, 0.32, 1);
+
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #131316;
+  color: var(--pergaminho);
+  font: 400 14px/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  outline: none;
+  transition: opacity 180ms var(--sai);
+}
+@starting-style {
+  .cassino { opacity: 0; }
+}
+.cassino[data-palco] { position: absolute; z-index: auto; }
+.cassino *, .cassino *::before { box-sizing: border-box; }
+.cassino :is(h1, h2, p, figure, ul) { margin: 0; padding: 0; }
+.cassino button { font: inherit; color: inherit; }
+.cassino :is(button, input):focus-visible { outline: none; box-shadow: 0 0 0 2px #1a1a1e, 0 0 0 4px var(--latao); }
+.cassino [hidden] { display: none; }
+
+.cas-topo { display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-bottom: 1px solid var(--linha); background: var(--pedra); }
+.cas-topo__nome { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 14px; }
+.cas-topo h1 { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 20px/1.2 var(--display); }
+.cas-topo p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--apagado); }
+
+.cas-pequeno, .cas-acao {
+  flex: none;
+  border: 1px solid var(--linha-forte);
+  border-radius: 9px;
+  background: var(--pedra-alta);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 140ms var(--sai), background-color 140ms ease;
+}
+.cas-pequeno { height: 32px; padding: 0 12px; }
+.cas-acao { min-height: 40px; padding: 0 18px; }
+.cassino .cas-acao.forte { background: var(--latao); border-color: transparent; color: var(--sobre-latao); font-weight: 600; }
+.cassino :is(.cas-pequeno, .cas-acao):active:not(:disabled) { transform: scale(0.97); }
+.cassino :is(.cas-pequeno, .cas-acao):disabled { opacity: 0.5; cursor: default; }
+.cas-pequeno[aria-pressed='false'] { color: var(--apagado); }
+
+/* ─── A sala: máquina, prêmios e a mesa embaixo ─────────────────────────── */
+.cas-sala { position: relative; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 340px; }
+.cas-palco { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; overflow: hidden; background: radial-gradient(ellipse 60% 62% at 50% 52%, #2f2622 0%, #1b1819 60%, #131316 100%); }
+.cas-maquina { position: relative; width: min(96cqw, calc(96cqh * 760 / 720)); aspect-ratio: 760 / 720; container-type: inline-size; }
+.cas-corpo { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+.cas-letreiro {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 1cqw;
+  background: #1c120a;
+  border: 0.4cqw solid #6b4a10;
+  color: #ffce6b;
+  font: 600 2.5cqw/1 var(--sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+
+/* ─── Os rolos ──────────────────────────────────────────────────────────── */
+.cas-vidro { position: absolute; display: flex; gap: 0.7%; padding: 0.7%; border-radius: 1.2cqw; background: #2a2119; overflow: hidden; contain: paint; }
+.cas-rolo { position: relative; flex: 1; min-width: 0; overflow: hidden; border-radius: 0.6cqw; background: #f6efdf; }
+.cas-rolo::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#3a2a1a 0%, rgba(58, 42, 26, 0.34) 9%, rgba(255, 252, 240, 0) 27%, rgba(255, 252, 240, 0) 73%, rgba(58, 42, 26, 0.34) 91%, #3a2a1a 100%); }
+/* 36 casas: três cabem no vidro. */
+.cas-fita { position: absolute; inset: 0 0 auto; height: 1200%; display: grid; grid-template-rows: repeat(36, 1fr); will-change: transform; transition: opacity 160ms ease; }
+.cas-fita[data-some] { opacity: 0.12; }
+.cas-fita img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; padding: 4% 8%; }
+.cas-casa { position: absolute; left: 0; width: 100%; height: 33.34%; opacity: 0; transition: opacity 180ms ease; }
+.cas-casa[data-acesa] { opacity: 1; box-shadow: inset 0 0 0 0.55cqw #f1b53a; background: rgba(255, 205, 90, 0.2); }
+.cas-casa[data-apagada] { opacity: 1; background: rgba(38, 28, 18, 0.42); }
+/* Falta só este rolo: o brilho cresce uma vez, sem piscar. */
+.cas-rolo[data-espera]::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 0 0.7cqw #f1b53a, inset 0 0 4cqw rgba(241, 181, 58, 0.75); animation: cas-espera 900ms var(--sai) both; }
+@keyframes cas-espera { from { opacity: 0; } }
+.cas-linhas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cas-linhas polyline { fill: none; stroke: #ffcf5f; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0.85; }
+.cas-valor { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); padding: 0.6cqw 1.8cqw; border-radius: 1cqw; background: #1c120a; color: #ffd880; font: 700 3.4cqw/1 var(--sans); font-variant-numeric: lining-nums tabular-nums; }
+/* A linha que paga passa por baixo do meio: o valor sobe, para não tapar o símbolo dela. */
+.cas-valor[data-em-cima] { bottom: auto; top: 3%; }
+.cas-seta { position: absolute; top: 50%; width: 0; height: 0; border: 1.3cqw solid transparent; transform: translateY(-50%); }
+.cas-seta.esquerda { left: 0; border-left-color: #c3272f; border-right-width: 0; }
+.cas-seta.direita { right: 0; border-right-color: #c3272f; border-left-width: 0; }
+
+/* ─── Botão, alavanca e teclas de linha ─────────────────────────────────── */
+.cassino .cas-botao {
+  position: absolute;
+  border: 0.6cqw solid #6f121a;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #ff7d74, #d42b33 48%, #a3202a);
+  box-shadow: 0 0.9cqw 0 #6f121a;
+  color: #fff4e2;
+  font: 700 2.3cqw/1 var(--sans);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 110ms var(--sai), box-shadow 110ms var(--sai);
+}
+.cassino .cas-botao:active { transform: translateY(0.7cqw); box-shadow: 0 0.2cqw 0 #6f121a; }
+.cassino .cas-botao:focus-visible { box-shadow: 0 0.9cqw 0 #6f121a, 0 0 0 0.6cqw #1a1a1e, 0 0 0 1.1cqw var(--latao); }
+.cas-alavanca__lugar { position: absolute; }
+.cassino .cas-alavanca { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 12px; background: none; cursor: grab; touch-action: none; }
+.cassino .cas-alavanca:active { cursor: grabbing; }
+.cas-alavanca svg { width: 100%; height: 100%; overflow: visible; }
+.cas-teclas { position: absolute; left: 9.5%; top: 73.5%; width: 60%; height: 9%; display: flex; gap: 1.6%; }
+.cassino .cas-teclas button { flex: 1; border: 0.35cqw solid #59606a; border-radius: 1cqw; background: #f0eee8; box-shadow: 0 0.6cqw 0 #59606a; color: #23262d; font-size: 1.9cqw; line-height: 1; cursor: pointer; transition: transform 110ms var(--sai), background-color 140ms ease; }
+.cas-teclas b { font-size: 2.6cqw; }
+.cassino .cas-teclas button[aria-checked='true'] { background: #f1bb35; border-color: #7c5412; box-shadow: 0 0.6cqw 0 #7c5412; }
+.cassino .cas-teclas button:active:not(:disabled) { transform: translateY(0.4cqw); }
+.cas-teclas button:disabled { cursor: default; }
+
+/* ─── Luzes: paradas acesas pela metade; na festa, revezam a 2 por segundo ── */
+.cas-lampada__apagada { fill: #b98a2e; }
+.cas-lampada__acesa { fill: #ffd65a; opacity: 0.55; transition: opacity 200ms ease; }
+.cas-lampadas.rosa .cas-lampada__apagada { fill: #94346a; }
+.cas-lampadas.rosa .cas-lampada__acesa { fill: #ff6fb5; }
+.cas-maquina[data-correndo] .cas-lampada__acesa { opacity: 1; }
+.cas-maquina:is([data-festa='bom'], [data-festa='otimo'], [data-festa='grande']):not([data-calmo]) .cas-lampada__acesa { animation: cas-reveza 1000ms ease-in-out infinite; }
+.cas-maquina .cas-lampada.impar .cas-lampada__acesa { animation-delay: -500ms; }
+@keyframes cas-reveza { 0%, 100% { opacity: 1; } 50% { opacity: 0.1; } }
+.cas-olho { fill: #e0452f; opacity: 0; transition: opacity 400ms ease; }
+.cas-maquina:is([data-correndo], [data-festa='otimo'], [data-festa='grande']) .cas-olho { opacity: 0.9; }
+
+/* ─── Festa e baú ───────────────────────────────────────────────────────── */
+.cas-festa { position: absolute; inset: 0; pointer-events: none; }
+.cas-festa__chuva { position: absolute; width: 0; height: 100cqw; }
+.cas-festa__chuva img { position: absolute; left: 0; top: 0; width: 6cqw; height: 6cqw; will-change: transform; }
+.cas-festa__placa, .cas-bau {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  display: grid;
+  justify-items: center;
+  gap: 0.8cqw;
+  padding: 2cqw 4cqw;
+  border: 0.5cqw solid #a87418;
+  border-radius: 1.6cqw;
+  background: #241509;
+  color: #ffe3a1;
+  font-size: 2.8cqw;
+  line-height: 1.15;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: opacity 220ms var(--sai), transform 320ms var(--sai);
+}
+@starting-style {
+  .cas-festa__placa, .cas-bau { opacity: 0; transform: translateX(-50%) translateY(10%) scale(0.94); }
+}
+.cas-festa__placa strong { font: 700 5.4cqw/1 var(--display); color: #ffd05a; }
+.cas-festa.bom .cas-festa__placa { grid-auto-flow: column; align-items: baseline; gap: 1.6cqw; padding: 1.1cqw 2.6cqw; translate: 0 -50%; }
+.cas-festa.bom .cas-festa__placa strong { font-size: 3.6cqw; }
+.cas-festa.otimo .cas-festa__placa { top: 12.5%; }
+.cas-festa.grande .cas-festa__placa strong { font-size: 8.4cqw; }
+.cas-festa.grande .cas-festa__placa { padding: 3cqw 6cqw; }
+.cas-bau { top: 30%; }
+.cas-bau img { width: 16cqw; height: 16cqw; }
+.cas-bau strong { font: 700 4cqw/1.1 var(--display); }
+
+/* ─── Tabela de prêmios ─────────────────────────────────────────────────── */
+.cas-premios { grid-row: 1 / 3; grid-column: 2; min-height: 0; overflow: auto; padding: 18px 20px; border-left: 1px solid var(--linha); background: var(--pedra); display: grid; align-content: start; gap: 16px; }
+.cas-premios img { width: 30px; height: 30px; display: block; }
+.cas-premios__grande { display: grid; gap: 4px; }
+.cas-premios__trio { display: flex; gap: 2px; }
+.cas-premios__trio img { width: 38px; height: 38px; }
+.cas-premios__grande strong { font: 600 34px/1.05 var(--display); color: var(--latao-claro); font-variant-numeric: lining-nums tabular-nums; }
+.cas-premios__grande p, .cas-premios figcaption { color: var(--apagado); }
+.cas-premios__grande b { color: var(--pergaminho); font-weight: 600; }
+.cas-premios table { width: 100%; border-collapse: collapse; font-variant-numeric: lining-nums tabular-nums; }
+.cas-premios :is(th, td) { padding: 3px 4px; text-align: right; font-weight: 400; border-top: 1px solid var(--linha); }
+.cas-premios thead th { border: 0; color: var(--apagado); }
+.cas-premios :is(th:first-child) { text-align: left; }
+.cas-premios__regras { list-style: none; display: grid; gap: 8px; }
+.cas-premios__regras:empty { display: none; }
+.cas-premios__regras li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center; }
+.cas-premios__linhas { display: grid; gap: 8px; }
+.cas-premios__linhas div { display: flex; flex-wrap: wrap; gap: 6px; }
+.cas-premios__linhas svg { width: 48px; opacity: 0.3; }
+.cas-premios__linhas svg[data-vale] { opacity: 1; }
+.cas-premios__linhas rect { fill: #f0eee8; }
+.cas-premios__linhas polyline { fill: none; stroke: #c3272f; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+
+/* ─── A mesa: fichas, aposta e recado ───────────────────────────────────── */
+/* Altura fixa: o recado que quebra em duas linhas não pode empurrar a máquina no meio do giro. */
+.cas-mesa { display: flex; align-items: center; gap: 24px; height: 76px; box-sizing: border-box; padding: 8px 20px; border-top: 1px solid var(--linha); background: var(--pedra); }
+.cas-saldo { min-width: 128px; color: var(--apagado); white-space: nowrap; }
+.cas-saldo strong { color: var(--pergaminho); font: 600 30px/1 var(--display); font-variant-numeric: lining-nums tabular-nums; }
+.cas-aposta { display: flex; align-items: center; gap: 6px; }
+.cas-aposta span { margin-left: 6px; color: var(--apagado); white-space: nowrap; }
+.cassino .cas-aposta button { min-width: 44px; height: 44px; padding: 0 6px; border: 4px dashed rgba(255, 255, 255, 0.34); border-radius: 22px; background: #3b3f49; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; cursor: pointer; transition: transform 140ms var(--sai), background-color 140ms ease; }
+.cassino .cas-aposta button[aria-checked='true'] { background: #b9262f; border-color: #f6e3c8; }
+.cassino .cas-aposta button:active:not(:disabled) { transform: scale(0.95); }
+.cas-aposta button:disabled { cursor: default; }
+.cas-recado { flex: 1; min-width: 0; text-align: right; line-height: 1.25; }
+
+/* ─── Balcão e convite ──────────────────────────────────────────────────── */
+.cas-so-balcao { display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px 24px; overflow: auto; text-align: center; }
+/* O convite mostra a própria peça, parada, e a pergunta ao lado. */
+.cas-convite { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); align-items: center; min-height: 0; }
+.cas-convite__peca { height: 100%; min-height: 0; display: grid; place-items: center; container-type: size; padding: 24px; box-sizing: border-box; }
+.cas-convite__texto { display: grid; justify-items: start; gap: 14px; max-width: 34ch; }
+.cas-so-balcao .cas-recado { text-align: center; }
+.cas-convite h2 { font: 600 28px/1.2 var(--display); }
+.cas-convite p { color: var(--apagado); }
+.cas-convite__botoes { display: flex; gap: 10px; margin-top: 6px; }
+.cas-balcao { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.cas-balcao p { color: var(--apagado); }
+.cas-balcao .cas-balcao__saldo strong { font: 600 40px/1 var(--display); color: var(--pergaminho); font-variant-numeric: lining-nums tabular-nums; }
+.cas-guiche { width: min(660px, 100%, calc((100vh - 330px) * 1.94)); height: auto; }
+.cas-gaveta .cas-guiche { width: min(440px, 100%); }
+.cas-balcao__trocas { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 8px; text-align: left; }
+.cas-troca { display: grid; gap: 8px; align-content: start; }
+.cas-troca__linha { display: flex; gap: 6px; }
+.cassino .cas-troca input { width: 84px; height: 32px; padding: 0 8px; border: 1px solid var(--linha-forte); border-radius: 9px; background: #121214; color: inherit; font: inherit; font-variant-numeric: lining-nums tabular-nums; }
+.cas-gaveta { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 20px; background: rgba(12, 11, 12, 0.72); transition: opacity 160ms var(--sai); }
+@starting-style {
+  .cas-gaveta { opacity: 0; }
+}
+.cas-gaveta > div { display: grid; justify-items: center; gap: 18px; padding: 28px 32px; border: 1px solid var(--linha-forte); border-radius: 14px; background: var(--pedra-alta); }
+
+@media (max-width: 980px) {
+  .cas-sala { grid-template: minmax(320px, 1fr) auto auto / minmax(0, 1fr); overflow: auto; }
+  .cas-premios { grid-row: 3; grid-column: 1; border-left: 0; }
+  .cas-mesa { height: auto; flex-wrap: wrap; gap: 12px 20px; }
+  .cas-balcao__trocas { grid-template-columns: 1fr; }
+}
+/* No palco do "Ver como é" a tela é uma caixa pequena: só a máquina e as fichas. */
+.cassino[data-palco] { grid-template-rows: minmax(0, 1fr); }
+.cassino[data-palco] :is(.cas-topo, .cas-premios) { display: none; }
+.cassino[data-palco] .cas-sala { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+.cassino[data-palco] .cas-mesa { height: auto; padding: 6px 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cas-festa__placa, .cas-bau { transition: opacity 220ms ease; }
+  @starting-style {
+    .cas-festa__placa, .cas-bau { transform: translateX(-50%); }
+  }
+  .cassino :is(.cas-pequeno, .cas-acao, .cas-aposta button):active:not(:disabled) { transform: none; }
+}

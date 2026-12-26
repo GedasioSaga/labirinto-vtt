@@ -1,0 +1,260 @@
+import { isRecord } from '../lib/fio/validar'
+import { FALA_MAX_LENGTH, NPC_MAX_LENGTH } from '../minigames/cassino/tipos'
+import { NOME_DO_SIMBOLO, PECAS_DO_CASSINO, type Aposta, type GanhoNaLinha, type Giro, type PecaDoCassino, type Rodada, type SimboloDoCassino, type TamanhoDaFesta } from '../regras/cassino/maquinas'
+import type { ModoDasFichas } from '../types/mapa/cassino'
+
+/**
+ * O CASSINO: as mensagens entre o mestre e os jogadores (`docs/planos/cassino-2026-12-26.md`). Aditivo como o resto do
+ * protocolo: jogador antigo cai no `default` e ignora; mestre antigo responde `error invalid_message`.
+ *
+ *  - mestre → jogador: `cassino.maquina` (a máquina ou o balcão abriu), `cassino.giro` (a puxada já decidida e paga),
+ *    `cassino.conta` (as fichas dela, o prêmio que cresce e as regras de agora), `cassino.recusado` e `cassino.festa` (alguém
+ *    ganhou numa máquina que ela vê: o objeto e o tamanho, sem nome nem valor);
+ *  - jogador → mestre: `cassino.pedir`, `cassino.girar`, `cassino.comprar`, `cassino.vender`, `cassino.pilha`, `cassino.sair`.
+ *
+ * O QUE NUNCA VAI: o nível, a chance, a vantagem da casa, a fita dos rolos e as fichas de outra pessoa. Do giro vão só os
+ * símbolos que ela vê no vidro. Quem sorteia, cobra e paga é o mestre, antes de o primeiro rolo parar.
+ *
+ * Este módulo não importa `protocol.ts`, que importa daqui.
+ */
+
+export const CASSINO_ID_MAX = 64
+const VEZ_MAX = 1_000_000
+const RODADAS_MAX = 12
+const GANHOS_MAX = 12
+const ROLOS_MAX = 5
+const ALTURA = 3
+const NOME_DO_PREMIO_MAX = 120
+
+/**
+ * Por que o mestre não deixou: `longe` = nenhuma ficha dela encostada; `batalha` = a cena está em combate; `fichas` = não tem
+ * para esta aposta; `moedas` = a bolsa não dá, ou não cabe; `indisponivel` = o resto (cena em pausa, máquina desligada).
+ */
+export type CassinoMotivoDaRecusa = 'longe' | 'batalha' | 'fichas' | 'moedas' | 'indisponivel'
+const MOTIVOS: readonly CassinoMotivoDaRecusa[] = ['longe', 'batalha', 'fichas', 'moedas', 'indisponivel']
+
+/** As fichas dela e o que vale na mesa agora. */
+export interface ContaNaTela {
+  saldo: number
+  modo: ModoDasFichas
+  /** Fichas por moeda. */
+  cotacao: number
+  /** Moedas na bolsa da ficha dela. */
+  bolsa: number
+  /** Quantas fichas a pilha nova dá. `0` = não pode pegar agora. */
+  pilha: number
+  /** O prêmio que cresce, em fichas inteiras. */
+  pote: number
+}
+
+export interface PremioDoAcervo {
+  nome: string
+}
+
+export interface CassinoMaquinaMessage {
+  type: 'cassino.maquina'
+  sessao: string
+  pinId: string
+  tokenId: string
+  peca: PecaDoCassino
+  npc: string
+  fala: string
+  apostaMinima: number
+  conta: ContaNaTela
+  /** O último gesto dela que o mestre já aplicou nesta peça: a página que volta continua a contagem daqui. */
+  vez: number
+  /** Dá para mexer nas fichas daqui: é o balcão, ou a cena não tem balcão. */
+  balcaoAqui: boolean
+  /** O item que sai junto com o prêmio grande. */
+  premio?: PremioDoAcervo
+  /** Som e festa, de 0 a 100. */
+  som: number
+  festa: number
+  /** O mestre chamou: ela escolhe entrar ou não. */
+  convite?: true
+  /** Repetida porque a conexão é nova; `ultimo` é a puxada que ela pode não ter visto, já paga. */
+  volta?: true
+  ultimo?: GiroNaTela
+}
+
+export interface GiroNaTela {
+  vez: number
+  aposta: Aposta
+  giro: Giro
+  /** O prêmio do Acervo entrou na mochila com esta puxada. */
+  levouOPremio?: true
+}
+
+export interface CassinoGiroMessage extends GiroNaTela {
+  type: 'cassino.giro'
+  sessao: string
+  conta: ContaNaTela
+}
+
+export interface CassinoContaMessage {
+  type: 'cassino.conta'
+  sessao: string
+  conta: ContaNaTela
+  /** O gesto dela que esta conta responde. Ausente = mudou sem ela pedir. */
+  vez?: number
+}
+
+export interface CassinoRecusadoMessage {
+  type: 'cassino.recusado'
+  pinId: string
+  motivo: CassinoMotivoDaRecusa
+}
+
+export interface CassinoFestaMessage {
+  type: 'cassino.festa'
+  propId: string
+  tamanho: TamanhoDaFesta
+  /** Em quanto tempo o último rolo de quem joga para: a festa do mapa não conta o resultado antes. */
+  emMs: number
+  /** A força da festa desta máquina, de 0 a 100. */
+  forca: number
+}
+
+export type CassinoHostMessage = CassinoMaquinaMessage | CassinoGiroMessage | CassinoContaMessage | CassinoRecusadoMessage | CassinoFestaMessage
+
+export interface CassinoPedirMessage {
+  type: 'cassino.pedir'
+  pinId: string
+}
+
+export interface CassinoSairMessage {
+  type: 'cassino.sair'
+  sessao: string
+}
+
+/** O número deste gesto na sessão aberta (1, 2, 3…): a mensagem repetida leva o mesmo, e não cobra nem paga de novo. */
+interface ComVez {
+  sessao: string
+  vez: number
+}
+
+export interface CassinoGirarMessage extends ComVez, Aposta {
+  type: 'cassino.girar'
+}
+
+export interface CassinoBalcaoMessage extends ComVez {
+  type: 'cassino.comprar' | 'cassino.vender'
+  moedas: number
+}
+
+export interface CassinoPilhaMessage extends ComVez {
+  type: 'cassino.pilha'
+}
+
+export type CassinoGestoMessage = CassinoGirarMessage | CassinoBalcaoMessage | CassinoPilhaMessage
+export type CassinoPlayerMessage = CassinoPedirMessage | CassinoSairMessage | CassinoGestoMessage
+
+// ─── Leitura ────────────────────────────────────────────────────────────────
+
+const ehId = (valor: unknown): valor is string => typeof valor === 'string' && valor !== '' && valor.length <= CASSINO_ID_MAX
+const ehTexto = (valor: unknown, teto: number): valor is string => typeof valor === 'string' && valor.length <= teto
+const ehInteiro = (valor: unknown, de = 0, ate = Number.MAX_SAFE_INTEGER): valor is number => typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= de && valor <= ate
+const ehSimbolo = (valor: unknown): valor is SimboloDoCassino => typeof valor === 'string' && Object.hasOwn(NOME_DO_SIMBOLO, valor)
+
+/** A mensagem do jogador. `null` = torta. */
+export function parseCassinoPlayerMessage(valor: unknown): CassinoPlayerMessage | null {
+  if (!isRecord(valor)) return null
+  const { type, sessao, vez } = valor
+  if (type === 'cassino.pedir') return ehId(valor.pinId) ? { type, pinId: valor.pinId } : null
+  if (!ehId(sessao)) return null
+  if (type === 'cassino.sair') return { type, sessao }
+  if (!ehInteiro(vez, 1, VEZ_MAX)) return null
+  if (type === 'cassino.pilha') return { type, sessao, vez }
+  if (type === 'cassino.girar') return ehInteiro(valor.valor, 1) && ehInteiro(valor.linhas, 1, GANHOS_MAX) ? { type, sessao, vez, valor: valor.valor, linhas: valor.linhas } : null
+  if (type === 'cassino.comprar' || type === 'cassino.vender') return ehInteiro(valor.moedas, 1) ? { type, sessao, vez, moedas: valor.moedas } : null
+  return null
+}
+
+function lerConta(valor: unknown): ContaNaTela | null {
+  if (!isRecord(valor)) return null
+  const { saldo, modo, cotacao, bolsa, pilha, pote } = valor
+  if (!ehInteiro(saldo) || (modo !== 'mentira' && modo !== 'moedas') || !ehInteiro(cotacao, 1) || !ehInteiro(bolsa) || !ehInteiro(pilha) || !ehInteiro(pote)) return null
+  return { saldo, modo, cotacao, bolsa, pilha, pote }
+}
+
+function lerGanho(valor: unknown): GanhoNaLinha | null {
+  if (!isRecord(valor) || !ehInteiro(valor.linha, 0, GANHOS_MAX) || !ehSimbolo(valor.simbolo) || !ehInteiro(valor.quantos, 1, ROLOS_MAX) || !ehInteiro(valor.valor)) return null
+  return { linha: valor.linha, simbolo: valor.simbolo, quantos: valor.quantos, valor: valor.valor, ...(valor.grande === true ? { grande: true as const } : {}) }
+}
+
+/** A lista inteira, ou `null` se algum item é torto ou se passa do teto. */
+function lerTodos<T>(valor: unknown, teto: number, ler: (item: unknown) => T | null): T[] | null {
+  if (!Array.isArray(valor) || valor.length > teto) return null
+  const lidos = valor.map(ler)
+  return lidos.some((lido) => lido === null) ? null : lidos.filter((lido): lido is T & {} => lido !== null)
+}
+
+function lerRodada(valor: unknown): Rodada | null {
+  if (!isRecord(valor) || !ehInteiro(valor.premio)) return null
+  const janela = lerTodos(valor.janela, ROLOS_MAX, (rolo) => (Array.isArray(rolo) && rolo.length === ALTURA && rolo.every(ehSimbolo) ? [...rolo] : null))
+  const ganhos = lerTodos(valor.ganhos, GANHOS_MAX, lerGanho)
+  return janela === null || ganhos === null ? null : { janela, ganhos, premio: valor.premio, ...(valor.gratis === true ? { gratis: true as const } : {}) }
+}
+
+function lerGiroNaTela(valor: unknown): GiroNaTela | null {
+  if (!isRecord(valor) || !isRecord(valor.aposta) || !isRecord(valor.giro)) return null
+  const { vez, aposta, giro } = valor
+  const rodadas = lerTodos(giro.rodadas, RODADAS_MAX, lerRodada)
+  if (!ehInteiro(vez, 1, VEZ_MAX) || !ehInteiro(aposta.valor, 1) || !ehInteiro(aposta.linhas, 1, GANHOS_MAX) || !ehInteiro(giro.premio) || rodadas === null || rodadas.length === 0) return null
+  const { tesouro, grande } = giro
+  return {
+    vez,
+    aposta: { valor: aposta.valor, linhas: aposta.linhas },
+    giro: {
+      rodadas,
+      premio: giro.premio,
+      ...(isRecord(tesouro) && ehInteiro(tesouro.vezes) && ehInteiro(tesouro.valor) ? { tesouro: { vezes: tesouro.vezes, valor: tesouro.valor } } : {}),
+      ...(isRecord(grande) && ehInteiro(grande.doPote) ? { grande: { doPote: grande.doPote } } : {}),
+    },
+    ...(valor.levouOPremio === true ? { levouOPremio: true as const } : {}),
+  }
+}
+
+function lerMaquina(valor: Record<string, unknown>, sessao: string): CassinoMaquinaMessage | null {
+  const { pinId, tokenId, npc, fala, apostaMinima, som, festa, premio } = valor
+  const peca = PECAS_DO_CASSINO.find((nome) => nome === valor.peca)
+  const conta = lerConta(valor.conta)
+  if (!ehId(pinId) || !ehId(tokenId) || peca === undefined || conta === null || !ehTexto(npc, NPC_MAX_LENGTH) || !ehTexto(fala, FALA_MAX_LENGTH) || !ehInteiro(apostaMinima, 1) || !ehInteiro(valor.vez, 0, VEZ_MAX)) return null
+  const ultimo = valor.ultimo === undefined ? null : lerGiroNaTela(valor.ultimo)
+  return {
+    type: 'cassino.maquina', sessao, pinId, tokenId, peca, npc, fala, apostaMinima, conta, vez: valor.vez,
+    balcaoAqui: valor.balcaoAqui === true,
+    som: ehInteiro(som, 0, 100) ? som : 100,
+    festa: ehInteiro(festa, 0, 100) ? festa : 100,
+    ...(isRecord(premio) && ehTexto(premio.nome, NOME_DO_PREMIO_MAX) && premio.nome !== '' ? { premio: { nome: premio.nome } } : {}),
+    ...(valor.convite === true ? { convite: true as const } : {}),
+    ...(valor.volta === true ? { volta: true as const } : {}),
+    ...(ultimo === null ? {} : { ultimo }),
+  }
+}
+
+const TAMANHOS: readonly TamanhoDaFesta[] = ['nada', 'devolveu', 'pequeno', 'bom', 'otimo', 'grande']
+/** O giro mais comprido (cinco giros grátis e o baú) fica longe disto. */
+const ESPERA_DA_FESTA_MAX_MS = 60_000
+
+/** A mensagem do mestre. `null` = torta. */
+export function parseCassinoHostMessage(valor: unknown): CassinoHostMessage | null {
+  if (!isRecord(valor)) return null
+  const { type, sessao } = valor
+  if (type === 'cassino.recusado') {
+    const motivo = MOTIVOS.find((nome) => nome === valor.motivo)
+    return ehId(valor.pinId) && motivo !== undefined ? { type, pinId: valor.pinId, motivo } : null
+  }
+  if (type === 'cassino.festa') {
+    const tamanho = TAMANHOS.find((nome) => nome === valor.tamanho)
+    return ehId(valor.propId) && tamanho !== undefined && ehInteiro(valor.emMs, 0, ESPERA_DA_FESTA_MAX_MS) && ehInteiro(valor.forca, 0, 100) ? { type, propId: valor.propId, tamanho, emMs: valor.emMs, forca: valor.forca } : null
+  }
+  if (!ehId(sessao)) return null
+  if (type === 'cassino.maquina') return lerMaquina(valor, sessao)
+  const conta = lerConta(valor.conta)
+  if (conta === null) return null
+  if (type === 'cassino.conta') return { type, sessao, conta, ...(ehInteiro(valor.vez, 1, VEZ_MAX) ? { vez: valor.vez } : {}) }
+  if (type !== 'cassino.giro') return null
+  const giro = lerGiroNaTela(valor)
+  return giro === null ? null : { type, sessao, ...giro, conta }
+}

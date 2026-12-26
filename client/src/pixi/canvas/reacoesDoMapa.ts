@@ -11,6 +11,7 @@ import { useAwayTokensStore } from '../../stores/awayTokensStore'
 import { subscribeToBackgroundRedraw } from '../../stores/backgroundSubscription'
 import { useBatalhaStore } from '../../stores/batalhaStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
+import { acesasNoMapaDoMestre, useCassinoDoMestreStore } from '../../stores/cassinoDoMestreStore'
 import { useDesafiosStore } from '../../stores/desafiosStore'
 import { useDocumentosStore } from '../../stores/documentosStore'
 import { useDonosDasFichasStore } from '../../stores/donosDasFichasStore'
@@ -323,6 +324,10 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
     redesenharALuzDosEfeitos()
   })
   const unsubscribeProps = subscribeToPropsRedraw(ctx.redrawProps)
+  // CASSINO: alguém sentou ou saiu de uma máquina, e ela acende ou apaga no mapa.
+  const unsubscribeCassino = useCassinoDoMestreStore.subscribe((state, previous) => {
+    if (state.pecas !== previous.pecas && acesasNoMapaDoMestre(state) !== acesasNoMapaDoMestre(previous)) ctx.redrawProps()
+  })
   const unsubscribeBackground = subscribeToBackgroundRedraw(() => {
     void ctx.redrawBackground()
   })
@@ -524,5 +529,5 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
     if (tracos !== null) straightenGhost.mostrar(tracos)
   })
 
-  return { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost, unsubscribeSombras }
+  return { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribeCassino, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost, unsubscribeSombras }
 }

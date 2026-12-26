@@ -19,6 +19,7 @@ import { type BatalhaDBTNoHost } from '../batalhaDBTNoHost'
 import { type RegistroDeEstado, type MotivoDoEsquecerConexao, type VidaPorJogador, type MotivoDoEsquecer } from '../registroDeEstado'
 import { type DancaNoHost } from '../dancaNoHost'
 import { type AlquimiaNoHost } from '../alquimiaNoHost'
+import { type CassinoNoHost } from '../cassinoNoHost'
 import { type PescaNoHost } from '../pescaNoHost'
 import { type TiroNoHost } from '../tiroNoHost'
 import { type FogoNoHost } from '../fogoNoHost'
@@ -62,6 +63,7 @@ export interface ContextoDosJogadoresDoMestre {
   comDesfechoDaDanca: (result: HostResult) => HostResult
   dancaNoHost: DancaNoHost
   alquimiaNoHost: AlquimiaNoHost
+  cassinoNoHost: CassinoNoHost
   pescaNoHost: PescaNoHost
   tiroNoHost: TiroNoHost
   fogoNoHost: FogoNoHost
@@ -102,7 +104,7 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
     endLoansOf, loansReturnedField, byClient, lastViews, sentViews, batalhaNoHost, batalhaDBTNoHost, conexoesNaBatalha,
     tableClients, porConexao, awayPlayers, pendingTravels, porJogador, forgetTradesOf, comDesfechoDaDanca, dancaNoHost,
     pescaNoHost, tiroNoHost, fogoNoHost, bolhaNoHost, jogoDeMesaNoHost, apagarMedidaNoMestre, forgetSentView, forgetPlayer,
-    alavancaNoHost, alquimiaNoHost, returnStillValid, pendingReturns, mergeInto, lastSeatOptionsSent, entryOutbound, saidasDeMesaAEnviar,
+    alavancaNoHost, alquimiaNoHost, cassinoNoHost, returnStillValid, pendingReturns, mergeInto, lastSeatOptionsSent, entryOutbound, saidasDeMesaAEnviar,
     inheritPlayerMemories, visionOverrides, clampRadius, claimedSeats, pendingSeats, memories, pendingExploration, buildSavedSeats,
     myNotes, parkedMyNotes, seatedPlayers, seatNameOf, visionFactors, avancarOwnershipRev, avancarViewEpoch,
     revPorConexao,
@@ -306,6 +308,8 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
       // PESCA: o expulso sai da pesca (do convite, ou da água).
       // ALQUIMIA: a bancada do expulso fecha, sem gastar nada.
       alquimiaNoHost.esquecer(playerId)
+      // CASSINO: a máquina do expulso fecha; as fichas ficam no mapa, na conta do personagem.
+      cassinoNoHost.esquecer(playerId)
       // TIRO: o expulso sai da barraca (do convite, ou da rodada, que conta como perdida).
       return comDesfechoDaDanca({
         outbound: [{ clientId, msg: { type: 'kicked' } }, ...offDaMira, ...dancaNoHost.esquecer(playerId), ...pescaNoHost.esquecer(playerId), ...tiroNoHost.esquecer(playerId), ...fogoNoHost.esquecer(playerId), ...bolhaNoHost.esquecer(playerId), ...alavancaNoHost.esquecer(playerId), ...jogoDeMesaNoHost.esquecer(playerId)],

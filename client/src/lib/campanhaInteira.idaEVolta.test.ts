@@ -64,7 +64,7 @@ import { gravarDonosDaMesa, gravarExploradoDaMesa, gravarNotasDaMesa, lerDonosDa
 import { combatentesIniciais } from './batalha/turnos'
 import { ARQUIVO_DA_BATALHA_SALVA } from './batalha/batalhaSalva'
 import { apagarBatalhaSalva, gravarBatalhaSalva, lerBatalhaSalva } from './batalha/batalhaSalvaNoDisco'
-import { hasUnsavedWork, personagensAtivos, useAdventureStore } from '../stores/adventureStore'
+import { hasUnsavedWork, personagensAtivos, applyItemsInScene, useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { useVisualNovoSempre } from '../stores/visualNovoSempreStore'
 import { useCronometroStore } from '../stores/cronometroStore'
@@ -138,6 +138,7 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
+import { AVENTURA_DO_CASSINO, FICHAS_DO_SALAO, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
 import { AVENTURA_DO_NAVIO, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
@@ -1286,6 +1287,27 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     await abrirComoOApp(caminho)
     expect(noPainel(), 'quem vai por fora, quem está dentro, as portas e o sino voltam iguais').toEqual(antes)
     expect(useMapStore.getState().map.tokens.find((t) => t.id === NAVIO.id)?.veiculo, 'o veículo volta com os lugares, quem dirige e a tripulação que conta').toMatchObject({ lugares: 20, passageiros: [PILOTO.id], contaTripulacao: true })
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
+  it('o cassino da cena, com as fichas de cada um, o prêmio que cresce e as máquinas ligadas, grava no formato 12 e volta igual; sem ele, o arquivo é o de antes (cassino, K1)', async () => {
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_cassino`
+    const caminho = `${pasta}/map.json`
+    await saveAdventureToDisk(pasta, AVENTURA_DO_CASSINO, [{ file: 'map.json', map: salaoDeAntes() }])
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'as máquinas paradas são só móveis').not.toHaveProperty('versaoDoFormato')
+    await saveAdventureToDisk(pasta, AVENTURA_DO_CASSINO, [{ file: 'map.json', map: salaoDoCassino() }])
+    await abrirComoOApp(caminho)
+    // Uma jogada no meio da sessão: a conta, a bolsa e o prêmio mudam juntos, fora do desfazer.
+    const conta = { de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 655, pilhas: 2 }
+    expect(applyItemsInScene({ mochilas: [], cassino: { conta, pote: 12_355 } })).toBe(true)
+    await salvarComoOApp()
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o app de antes abre só para leitura e avisa').toMatchObject({ versaoDoFormato: 12 })
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    const { cassino, desafios } = useMapStore.getState().map
+    expect(cassino).toEqual({ ...FICHAS_DO_SALAO, pote: 12_355, contas: [conta, FICHAS_DO_SALAO.contas?.[1]] })
+    expect(desafios).toEqual(salaoDoCassino().desafios)
     expect(hasUnsavedWork()).toBe(false)
   })
 

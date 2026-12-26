@@ -24,6 +24,7 @@ import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './m
 import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
 import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
 import type { Moradia } from './mapa/moradia'
+import type { CassinoDaCena } from './mapa/cassino'
 import type { AreaDeGente, VidaDaCena } from './mapa/vida'
 import type { EfeitosDosPredios } from './mapa/predios'
 import type { SombrasDoMapa } from './mapa/sombras'
@@ -254,6 +255,8 @@ export interface MapData {
   gente?: AreaDeGente[]
   /** QUEM MORA ONDE (`types/mapa/moradia.ts`): as casas com moradores e as lojas abertas. Só do mestre, como `gente`. Ausente = ninguém mora. */
   moradia?: Moradia
+  /** O CASSINO DA CENA (`types/mapa/cassino.ts`): as fichas de cada um e o prêmio que cresce. Só do mestre. Ausente = ninguém jogou e tudo nos padrões. */
+  cassino?: CassinoDaCena
   /**
    * A VIDA DA CENA (rotina de NPC, R3): o barulho e os olhos desta cena (`types/mapa/vida.ts`). Ausente = os padrões,
    * sem linha de migração. NUNCA sai no recorte do jogador (`fica` em `lib/nevoa/pacoteDoRecorte.ts`).

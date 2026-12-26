@@ -44,6 +44,8 @@ export const JOGOS_DE_CONVITE = {
   pesca: { esperaComecar: false, quedaNoJogo: 'sai', prontoVaiDeNovo: true },
   tiro: { esperaComecar: false, quedaNoJogo: 'volta ao convite', prontoVaiDeNovo: false },
   alquimia: { esperaComecar: false, quedaNoJogo: 'volta ao convite', prontoVaiDeNovo: true },
+  // Cada puxada já sai decidida e paga: quem cai volta com a máquina aberta e o resultado na tela.
+  cassino: { esperaComecar: false, quedaNoJogo: 'continua', prontoVaiDeNovo: false },
 } as const satisfies Record<string, JogoDeConvite>
 
 export type NomeDoJogoDeConvite = keyof typeof JOGOS_DE_CONVITE

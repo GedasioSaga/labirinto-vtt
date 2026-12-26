@@ -140,6 +140,10 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
           onUsarAMesa={() => {
             if (connection.pedirAlquimia(openPin.id)) setOpenPinId(null)
           }}
+          // CASSINO "Jogar": o mestre confere que ela está encostada, e a máquina abre por cima do mapa.
+          onJogarNoCassino={() => {
+            if (connection.pedirCassino(openPin.id)) setOpenPinId(null)
+          }}
           // PESCA "Jogador toca no pino": pedido enviado, o cartão sai; o convite volta e abre a tela da pesca.
           onPescar={() => {
             if (connection.pedirPesca(openPin.id)) setOpenPinId(null)

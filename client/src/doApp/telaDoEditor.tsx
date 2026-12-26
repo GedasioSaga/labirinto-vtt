@@ -31,6 +31,7 @@ import { AtalhoDoCronometro, VigiaDoCronometro } from './cronometroDoMestre'
 import { VigiaDasPocas } from './vigiaDasPocas'
 import { VigiaDosRastros } from './vigiaDosRastros'
 import { CanhaoNoEditor } from './canhaoNoEditor'
+import { CassinoNoEditor } from './cassinoNoEditor'
 import { VigiaDoGas } from './vigiaDoGas'
 import { ruidoDoMestre, VigiaDosJogadoresDaVida } from './vidaNoEditor'
 import type { useFichaAFrente } from '../components/livro/useFichaAFrente'
@@ -517,6 +518,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       />
       {/* CANHÃO QUE ATIRA (ideia 18): a mira do canhão pego, a bala, a queda e a carta do tiro. */}
       <CanhaoNoEditor hostBridgeRef={hostBridgeRef} />
+      {/* CASSINO: a festa de quem ganhou numa máquina desta cena. */}
+      <CassinoNoEditor />
       <JanelasDaMesaNoEditor />
       {/* A MOLDURA VIRA MAPA: o que veio da moldura do Prelúdio com este mapa e ainda falta pôr nele. */}
       <ParaPosicionarNoEditor />

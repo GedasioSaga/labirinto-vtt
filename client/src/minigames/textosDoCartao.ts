@@ -5,6 +5,7 @@
  * a prévia nunca dizer outra coisa que o cartão. Só dados, sem React.
  */
 import type { JogoDoMinigame, MinigameVisivel } from './tipos'
+import { NOME_DA_PECA } from './cassino/tipos'
 
 /**
  * O REGISTRO DOS JOGOS no cartão: o que cada um diz quando o mestre não
@@ -21,6 +22,8 @@ export const TEXTOS_DO_JOGO: Record<JogoDoMinigame, { titulo: string; vazio: str
   alavanca: { titulo: 'Alavanca da ponte', vazio: 'Uma alavanca diante da ponte levadiça erguida.', doMestre: 'Alavanca da ponte. O mestre chama quando for a hora.' },
   // A mesa de alquimia também começa por quem encosta; o `doMestre` só aparece no cartão que não tem como pedir daqui.
   alquimia: { titulo: 'Mesa de alquimia', vazio: 'Almofariz, frascos e uma chama baixa. Dá para preparar poções aqui.', doMestre: 'Mesa de alquimia. Encoste a ficha e toque em "Usar a mesa".' },
+  // O cassino também começa por quem encosta; o título de cada peça sai de `textosDoJogoDoSelo`.
+  cassino: { titulo: 'Cassino', vazio: 'As luzes piscam e os rolos esperam uma ficha.', doMestre: 'Cassino. Encoste a ficha na máquina e toque em "Jogar".' },
   // O puzzle começa pelo jogador ("Examinar", na tela do puzzle); o mestre nunca chama. O nome dele não vem no recorte.
   puzzle: { titulo: 'Puzzle', vazio: 'Há algo aqui para examinar de perto.', doMestre: 'Um mecanismo para examinar de perto.' },
 }
@@ -37,5 +40,9 @@ const TEXTOS_DA_ALAVANCA_DO_CANHAO = {
 export function textosDoJogoDoSelo(visivel: MinigameVisivel | undefined): { titulo: string; vazio: string; doMestre: string } {
   const jogo = visivel?.jogo ?? 'danca'
   if (jogo === 'alavanca' && visivel?.cena === 'canhao') return TEXTOS_DA_ALAVANCA_DO_CANHAO
+  if (jogo === 'cassino' && visivel?.peca !== undefined) {
+    const vazio = visivel.peca === 'balcao' ? 'Aqui se pega, se compra e se troca ficha.' : TEXTOS_DO_JOGO.cassino.vazio
+    return { ...TEXTOS_DO_JOGO.cassino, titulo: NOME_DA_PECA[visivel.peca], vazio }
+  }
   return TEXTOS_DO_JOGO[jogo] ?? TEXTOS_DO_JOGO.danca
 }

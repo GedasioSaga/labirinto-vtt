@@ -15,6 +15,7 @@ import type { ToqueDaAutomacao } from './automacaoNaSessao'
 import type { PassoDoVolante } from './tiposDosPedidos'
 import { type TrocaEntregueMessage, type TrocaResultadoMessage } from '../protocoloDaTroca'
 import type { DarDevagarMessage } from '../protocoloDoDevagar'
+import type { FestaNoMapaDoCassino } from './cassinoNaSessao'
 import { type PlayerStatus, type Outbound, type AppliedMove, type AppliedDoor, type AppliedNivelDaAgua, type PedidoDoMundo, type DoorRequest, type HideRequest, type AppliedHide, type DoorKeyUse, type PinKeyUse, type ItemRequest, type PedidoAoNpc, type PurchaseRequest, type AppliedItems, type AppliedPiso, type AppliedVehicle, type AppliedTokenEdit, type AppliedPersonagem, type TravelRequest, type ChamadaParaMestre, type AppliedPinPassage, type TravelCancelled, type FrozenTravel, type TrancaAviso, type Doacao, type BarDispute, type TokenActionRequest, type PeekNotice, type AppliedTransfer, type AppliedLock, type AppliedMark, type LockAttempt, type HostSignal, type HostPlayerLaser, type HostMedidaDoJogador, type MasterCall, type PointActionRequest, type HostPeek, type LetterRequest, type ChatAppended } from './tiposDosPedidos'
 
 // O RESULTADO DA SESSÃO: `HostResult` e o que o mestre lê dos jogadores. Saíram de
@@ -49,6 +50,12 @@ export interface HostResult {
   alquimiaDoGrupo?: AlquimiaDoGrupo
   /** O QUE SE COLHE AQUI: o aviso discreto do mestre (o do mesmo objeto e da mesma jogadora toma o lugar do anterior). O item já está em `applyItems`. */
   colheitaFeita?: { chave: string; texto: string }
+  /** CASSINO: alguém sentou ou levantou de uma máquina; a ponte manda as telas, com ela acesa ou apagada. */
+  acesasMudaram?: true
+  /** CASSINO: alguém ganhou bem; o mapa do mestre festeja em `emMs`, depois do último rolo de quem joga. */
+  festaDoCassino?: FestaNoMapaDoCassino
+  /** O mapa do mestre não aceitou o `applyItems` (a ficha foi recusada): o gesto volta a não ter acontecido, e isto é o que se diz a ela. */
+  seNaoGravar?: () => Outbound[]
   /** O VOLANTE (V2 dos veículos): quem passa a dirigir, em ordem; a ponte aplica tudo antes de mandar o `outbound` e a tela. */
   volante?: PassoDoVolante[]
   /** O MUNDO QUE MUDA (ideia 8): o gatilho acionado; o app decide a mudança. */

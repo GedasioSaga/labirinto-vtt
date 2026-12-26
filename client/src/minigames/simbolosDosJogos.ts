@@ -125,6 +125,36 @@ const ALAVANCA: PinSymbolShape = {
   ],
 }
 
+/** Caça-níquel: a caixa com o vidro dos rolos, o sete no meio e a alavanca ao lado. */
+const CASSINO: PinSymbolShape = {
+  strokes: [
+    {
+      points: [
+        { x: -0.8, y: -0.75 },
+        { x: 0.4, y: -0.75 },
+        { x: 0.4, y: 0.8 },
+        { x: -0.8, y: 0.8 },
+        { x: -0.8, y: -0.75 },
+      ],
+    },
+    {
+      points: [
+        { x: -0.45, y: -0.32 },
+        { x: 0.08, y: -0.32 },
+        { x: -0.25, y: 0.38 },
+      ],
+    },
+    {
+      points: [
+        { x: 0.4, y: 0.35 },
+        { x: 0.8, y: 0.35 },
+        { x: 0.8, y: -0.4 },
+      ],
+    },
+  ],
+  rings: [{ x: 0.8, y: -0.56, r: 0.16 }],
+}
+
 /** Frasco de alquimia: a boca, o corpo em sino, o nível do líquido e uma bolha. */
 const ALQUIMIA: PinSymbolShape = {
   strokes: [
@@ -211,5 +241,6 @@ export const SIMBOLO_DO_JOGO: { readonly [J in JogoDoMinigame]: PinSymbolShape }
   bolha: BOLHA,
   alavanca: ALAVANCA,
   alquimia: ALQUIMIA,
+  cassino: CASSINO,
   puzzle: PUZZLE,
 }

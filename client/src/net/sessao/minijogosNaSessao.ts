@@ -37,9 +37,11 @@ import type { FogoNoHost } from '../fogoNoHost'
 import type { BolhaNoHost } from '../bolhaNoHost'
 import type { AlavancaNoHost } from '../alavancaNoHost'
 import type { AlquimiaNoHost } from '../alquimiaNoHost'
+import type { CassinoNoHost } from '../cassinoNoHost'
 import type { PescaNoHost } from '../pescaNoHost'
 import type { PecaDoAcervo } from '../../puzzles/tipos'
 import { criarAlquimiaNaSessao } from './alquimiaNaSessao'
+import { criarCassinoNaSessao } from './cassinoNaSessao'
 import type { TiroNoHost } from '../tiroNoHost'
 import type { JogoDeMesaNoHost } from '../jogoDeMesaNoHost'
 
@@ -61,6 +63,11 @@ export interface ContextoDosMinijogos {
   bolhaNoHost: BolhaNoHost
   alavancaNoHost: AlavancaNoHost
   alquimiaNoHost: AlquimiaNoHost
+  cassinoNoHost: CassinoNoHost
+  /** O recorte que está na tela de cada um. */
+  telaDoJogador: ReadonlyMap<string, MapData>
+  /** O `viewEpoch += 1` do closure (é `let`): todas as telas saem de novo no próximo envio. */
+  avancarViewEpoch: () => void
   pescaNoHost: PescaNoHost
   tiroNoHost: TiroNoHost
   jogoDeMesaNoHost: JogoDeMesaNoHost
@@ -237,6 +244,8 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
 
   /** MESA DE ALQUIMIA (`alquimiaNaSessao.ts`): abrir, preparar, as notas e sair. */
   const handleAlquimia: (clientId: string, msg: AlquimiaPlayerMessage, world: HostWorld) => HostResult = criarAlquimiaNaSessao(ctx)
+  /** CASSINO (`cassinoNaSessao.ts`): as máquinas e o balcão de fichas. */
+  const cassinoNaSessao = criarCassinoNaSessao(ctx)
 
   /**
    * PESCA: o pedido do pino ("Jogador toca no pino"), o Pronto, o vivo, cada
@@ -461,7 +470,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
   }
 
   /** Os métodos do mestre: convidar, começar, pausar, retomar e encerrar cada minijogo (o tiro vem depois dos puzzles, na ordem de sempre). */
-  const metodosDosConvites: Pick<HostSession, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'repassarFogo' | 'fogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'repassarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'alquimia' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'chamarParaConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'verAsMaosNaMesa' | 'tirarDaPartidaDeMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa' | 'esperaDosRobosDaMesa' | 'passoDosRobosDaMesa'> = {
+  const metodosDosConvites: Pick<HostSession, 'convidarParaDanca' | 'comecarDanca' | 'pausarDanca' | 'retomarDanca' | 'encerrarDanca' | 'danca' | 'convidarParaFogo' | 'mudarFerramentaNoFogo' | 'comecarFogo' | 'pausarFogo' | 'retomarFogo' | 'encerrarFogo' | 'repassarFogo' | 'fogo' | 'convidarParaBolha' | 'comecarBolha' | 'pausarBolha' | 'retomarBolha' | 'encerrarBolha' | 'bolha' | 'convidarParaAlavanca' | 'comecarAlavanca' | 'pausarAlavanca' | 'retomarAlavanca' | 'encerrarAlavanca' | 'repassarAlavanca' | 'alavanca' | 'vivoDaAlavanca' | 'alquimia' | 'chamarParaOCassino' | 'cassino' | 'convidarParaPesca' | 'pausarPesca' | 'retomarPesca' | 'encerrarPesca' | 'pesca' | 'ofertaDaMesa' | 'desafiarNaMesa' | 'responderConviteDeMesa' | 'chamarParaConviteDeMesa' | 'jogarNaMesa' | 'desistirNaMesa' | 'verAsMaosNaMesa' | 'tirarDaPartidaDeMesa' | 'encerrarPartidaDeMesa' | 'jogosDeMesa' | 'esperaDosRobosDaMesa' | 'passoDosRobosDaMesa'> = {
     convidarParaDanca(pinId, playerIds, source) {
       const world = toWorld(source)
       // DESAFIOS: o minigame mora no desafio de mesmo id (`lib/desafios.ts`), com ou sem lugar no mapa.
@@ -689,6 +698,14 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
       return ctx.alquimiaNoHost.aoVivo()
     },
 
+    chamarParaOCassino(pinId, source) {
+      return cassinoNaSessao.convidar(pinId, toWorld(source))
+    },
+
+    cassino() {
+      return ctx.cassinoNoHost.aoVivo()
+    },
+
     ofertaDaMesa(propId, source) {
       const world = toWorld(source)
       const scene = cenaDaMesa(propId, world)
@@ -786,5 +803,5 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     },
   }
 
-  return { handleDanca, handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleJogoDeMesa, cenaDaMesa, handleTiro, metodosDosConvites, metodosDoTiro }
+  return { handleDanca, handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleJogoDeMesa, cenaDaMesa, handleTiro, metodosDosConvites, metodosDoTiro }
 }
