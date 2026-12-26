@@ -31,6 +31,16 @@ vi.mock('../../lib/preparo/disco', async (original) => ({
 let raiz: Root
 beforeEach(async () => {
   Element.prototype.setPointerCapture = () => undefined
+  // Cada retrato tem 60 px, e o nome embaixo dele, 80 por 20.
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function largura(this: HTMLElement) {
+    return this.className === 'tp-rosto__nome' ? 80 : 60
+  })
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function altura(this: HTMLElement) {
+    return this.className === 'tp-rosto__nome' ? 20 : 60
+  })
+  vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function alto(this: HTMLElement) {
+    return this.className === 'tp-rosto__nome' ? 66 : 0
+  })
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 900, bottom: 600, x: 0, y: 0, width: 900, height: 600, toJSON: () => ({}) })
   localStorage.clear()
   useHistoricoDaTeia.setState({ antes: [], depois: [], emenda: null })
@@ -92,4 +102,19 @@ it('clicar só acende as ligações; arrastar vale com um rosto escolhido, e "Ju
   act(() => botao('Voltar ao lugar')?.click())
   expect(naTela()).toEqual({ ana: [0, 0], bia: [-400, -120], caio: [0, 200], davi: [600, 300] })
   expect(guardados()).toEqual({ ...LUGARES, bia: { x: -400, y: -120 } })
+})
+
+it('largar em cima de outro não esconde nenhum dos dois; largar fora da parede deixa o rosto à vista', () => {
+  puxar(rosto('davi'), LUGARES.davi, { x: 290, y: 4 })
+  const { bia, davi } = guardados()
+  if (bia === undefined || davi === undefined) throw new Error('faltou um rosto')
+  expect(bia).toEqual(LUGARES.bia)
+  expect(Math.abs(davi.x - bia.x) >= 80 || Math.abs(davi.y - bia.y) >= 86).toBe(true)
+  expect(Math.hypot(davi.x - 290, davi.y - 4)).toBeLessThan(90)
+
+  // Para cima da coluna ao lado, bem fora da parede de 900 por 600.
+  puxar(rosto('caio'), LUGARES.caio, { x: 4000, y: 200 })
+  const onde = noVidro(guardados().caio ?? { x: 0, y: 0 })
+  expect(onde.clientX).toBeGreaterThan(0)
+  expect(onde.clientX).toBeLessThan(900 - 60)
 })

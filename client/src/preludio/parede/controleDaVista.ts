@@ -88,6 +88,12 @@ export abstract class ControleDaVista {
     })
   }
 
+  /** Anda a vista já, dentro de um quadro que alguém pediu. */
+  andar({ x, y }: Ponto): void {
+    this.parar()
+    this.porVista({ ...this.vista, x: this.vista.x + x, y: this.vista.y + y })
+  }
+
   arrastarParede(vista: Vista): void {
     this.parar()
     this.noProximoQuadro(() => this.porVista(vista))
@@ -108,14 +114,14 @@ export abstract class ControleDaVista {
     this.parar()
     const { width, height } = this.parede.getBoundingClientRect()
     const { x, y } = sobre ?? { x: width / 2, y: height / 2 }
-    const z = Math.min(APROXIMA_ATE, Math.max(AFASTA_ATE, this.vista.z * fator))
+    // "Ver tudo" pode ter ido mais longe que a roda: dali só se chega mais perto.
+    const z = Math.min(APROXIMA_ATE, Math.max(Math.min(AFASTA_ATE, this.vista.z), this.vista.z * fator))
     const razao = z / this.vista.z
     this.porVista({ x: x - (x - this.vista.x) * razao, y: y - (y - this.vista.y) * razao, z })
   }
 
   /** De px da tela para o lugar na parede. */
-  naParede(clientX: number, clientY: number): Ponto {
-    const caixa = this.parede.getBoundingClientRect()
+  naParede(clientX: number, clientY: number, caixa: { readonly left: number; readonly top: number } = this.parede.getBoundingClientRect()): Ponto {
     return { x: (clientX - caixa.left - this.vista.x) / this.vista.z, y: (clientY - caixa.top - this.vista.y) / this.vista.z }
   }
 

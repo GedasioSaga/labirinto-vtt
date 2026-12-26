@@ -1,4 +1,5 @@
 import type { Ponto } from '../../lib/preparo/posicoesDaTeia'
+import type { CaixaDoRosto } from '../../lib/preparo/semCobrir'
 import type { FioNaParede } from '../../lib/preparo/teia'
 import { ControleDaVista, type Vista } from '../parede/controleDaVista'
 
@@ -91,6 +92,21 @@ export class ControleDaParede extends ControleDaVista {
       for (const fio of this.fiosDe.get(id) ?? []) fios.add(fio)
     }
     for (const fio of fios) this.porFio(fio)
+  }
+
+  /** O tamanho de cada rosto com o nome, na letra em que ele está agora. */
+  caixas(): Map<string, CaixaDoRosto> {
+    return new Map(
+      [...this.rostos].map(([id, rosto]) => {
+        const [foto, nome] = [rosto.querySelector<HTMLElement>('.tp-rosto__foto'), rosto.querySelector<HTMLElement>('.tp-rosto__nome')]
+        const raio = (foto?.offsetWidth ?? 0) / 2
+        return [id, { lado: Math.max(raio, (nome?.offsetWidth ?? 0) / 2), cima: raio, baixo: nome === null || foto === null ? raio : raio + nome.offsetTop - foto.offsetTop - foto.offsetHeight + nome.offsetHeight }]
+      }),
+    )
+  }
+
+  ondeEstao(): ReadonlyMap<string, Ponto> {
+    return this.pontos
   }
 
   /** Procurar alguém: a vista vai até ele e chega perto o bastante para ler o nome; se já se lê ali, fica onde está. */
