@@ -18,10 +18,17 @@ const CONFERE_MS = 400
 /** As mesmas durações de `narracaoNaTela.css`: a leitura conta depois da entrada, e a próxima espera a saída. */
 const ENTRADA_MS = 480
 const SAIDA_MS = 240
-/** A linha mais comprida, em letras M da própria frase. */
-const LINHA_EM = 25
-/** O respiro dos dois lados da faixa (`.nr-frase`), em px. */
-const RESPIRO_PX = 112
+/**
+ * Os jeitos da frase, do melhor para o que cabe: larga; rasa, em duas linhas (o cabeçalho de um jogo aberto); estreita (ao lado
+ * da caixa REAÇÃO, no notebook). `letra` = parte da letra que o mestre escolheu; `linhaEm` = a linha mais comprida, em M dela.
+ */
+const JEITOS: readonly { letra: number; linhaEm: number }[] = [
+  { letra: 1, linhaEm: 25 },
+  { letra: 0.7, linhaEm: 44 },
+  { letra: 0.85, linhaEm: 15 },
+]
+/** O respiro dos dois lados da faixa (`.nr-frase`), em M da letra. */
+const RESPIRO_EM = 4.3
 const MARGEM_PX = 24
 
 const NENHUMA: readonly NarracaoNaFila[] = []
@@ -57,6 +64,26 @@ function areaDaTela(comJogo: boolean): Area {
   return { largura: window.innerWidth, desde: comJogo || !Number.isFinite(painel) ? 0 : painel }
 }
 
+/** A largura das linhas como quebraram. A caixa do CSS guarda a linha inteira, mesmo com o texto equilibrado em linhas curtas. */
+function larguraDasLinhas(no: HTMLElement): number {
+  const trecho = document.createRange()
+  return Array.from(no.querySelectorAll('p')).reduce((maior, p) => {
+    trecho.selectNodeContents(p)
+    return Math.max(maior, trecho.getBoundingClientRect().width)
+  }, 0)
+}
+
+/** Põe a letra e a largura do jeito `qual` direto no elemento, para medir antes de pintar. A faixa fica do tamanho do texto. */
+function vestir(no: HTMLElement, qual: number, area: Area, letraDoMestre: number): void {
+  const { letra, linhaEm } = JEITOS[qual] ?? { letra: 1, linhaEm: 25 }
+  const px = letraDaNarracaoPx(area.largura, letraDoMestre) * letra
+  no.style.width = ''
+  no.style.fontSize = `${px}px`
+  no.style.maxWidth = `${Math.min((linhaEm + RESPIRO_EM) * px, area.largura - area.desde - 2 * MARGEM_PX)}px`
+  // O px a mais: a largura quebrada em fração não pode derrubar a última palavra.
+  no.style.width = `${Math.ceil(larguraDasLinhas(no) + RESPIRO_EM * px) + 1}px`
+}
+
 interface FraseProps {
   fila: readonly NarracaoNaFila[]
   frase: NarracaoNaFila
@@ -71,7 +98,8 @@ function Frase({ fila, frase, comJogo, acoes, semLugarDesde }: FraseProps) {
   const partes = useMemo(() => partesDaNarracao(texto, tela.letra), [texto, tela.letra])
   const [parte, setParte] = useState(0)
   const [saindo, setSaindo] = useState(false)
-  const [area, setArea] = useState<Area>(() => areaDaTela(comJogo))
+  /** O jeito de agora, e se ela está posta: na tela, não troca de jeito sem precisar. */
+  const jeito = useRef({ qual: 0, posta: false })
   // `anda` = mudou de lugar já na tela: desliza até lá. Sem isso, cada frase nasceria deslizando do canto.
   const [posto, setPosto] = useState({ x: 0, y: 0, cabe: false, anda: false })
   const naTela = posto.cabe && !saindo
@@ -80,22 +108,32 @@ function Frase({ fila, frase, comJogo, acoes, semLugarDesde }: FraseProps) {
     const agora = performance.now()
     const ficam = semVencidas(fila, semLugarDesde.current, agora)
     if (ficam !== fila) for (const uma of fila) if (!ficam.includes(uma)) acoes.narracaoAcabou(uma.id)
-    const nova = areaDaTela(comJogo)
-    setArea((antes) => (antes.largura === nova.largura && antes.desde === nova.desde ? antes : nova))
+    const area = areaDaTela(comJogo)
     const no = caixa.current
-    const obstaculos = no === null || document.hidden ? null : oQueNaoCobrir()
-    const lugar =
-      no === null || obstaculos === null
-        ? null
-        : lugarDaNarracao({ largura: nova.largura, altura: window.innerHeight }, { largura: no.offsetWidth, altura: no.offsetHeight }, obstaculos, nova.desde)
+    const obstaculos = document.hidden ? null : oQueNaoCobrir()
+    const { qual: atual, posta } = jeito.current
+    let lugar: { x: number; y: number } | null = null
+    if (no !== null) {
+      for (const qual of obstaculos === null ? [] : posta ? [atual, ...JEITOS.keys()] : JEITOS.keys()) {
+        vestir(no, qual, area, tela.letra)
+        lugar = lugarDaNarracao({ largura: area.largura, altura: window.innerHeight }, { largura: no.offsetWidth, altura: no.offsetHeight }, obstaculos ?? [], area.desde)
+        jeito.current = { qual, posta: lugar !== null }
+        if (lugar !== null) break
+      }
+      // Sem lugar ela some como estava, sem trocar de tamanho no caminho.
+      if (lugar === null) {
+        vestir(no, atual, area, tela.letra)
+        jeito.current = { qual: atual, posta: false }
+      }
+    }
     semLugarDesde.current = lugar === null ? (semLugarDesde.current ?? agora) : null
     setPosto((antes) => {
       if (lugar === null) return antes.cabe ? { ...antes, cabe: false } : antes
       return antes.cabe && antes.x === lugar.x && antes.y === lugar.y ? antes : { ...lugar, cabe: true, anda: antes.cabe }
     })
-  }, [fila, comJogo, acoes, semLugarDesde])
+  }, [fila, comJogo, acoes, semLugarDesde, tela.letra])
 
-  useLayoutEffect(conferir, [conferir, parte, area])
+  useLayoutEffect(conferir, [conferir, parte])
   useEffect(() => {
     const relogio = window.setInterval(conferir, CONFERE_MS)
     window.addEventListener('resize', conferir)
@@ -125,16 +163,15 @@ function Frase({ fila, frase, comJogo, acoes, semLugarDesde }: FraseProps) {
       if (parte + 1 >= partes.length) return acoes.narracaoAcabou(id)
       setParte(parte + 1)
       setSaindo(false)
+      jeito.current.posta = false
       setPosto((antes) => ({ ...antes, cabe: false }))
     }, SAIDA_MS)
     return () => window.clearTimeout(saiu)
   }, [saindo, parte, partes.length, acoes, id])
 
-  const letra = letraDaNarracaoPx(area.largura, tela.letra)
-  const larguraMax = Math.min(LINHA_EM * letra + RESPIRO_PX, area.largura - area.desde - 2 * MARGEM_PX)
   return (
-    <div ref={caixa} className="nr-lugar" data-anda={posto.anda || undefined} style={{ transform: `translate(${posto.x}px, ${posto.y}px)`, maxWidth: larguraMax }}>
-      <div className="nr-frase" data-na-tela={naTela || undefined} data-saindo={saindo || undefined} style={{ fontSize: letra }}>
+    <div ref={caixa} className="nr-lugar" data-anda={posto.anda || undefined} style={{ transform: `translate(${posto.x}px, ${posto.y}px)` }}>
+      <div className="nr-frase" data-na-tela={naTela || undefined} data-saindo={saindo || undefined}>
         <p className="nr-texto" dir="auto">
           {partes[parte]}
         </p>

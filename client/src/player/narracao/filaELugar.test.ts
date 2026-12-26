@@ -52,6 +52,12 @@ describe('O lugar da frase no alto da tela', () => {
     expect(lugar?.x).toBeGreaterThanOrEqual(420)
   })
 
+  it('com o painel aberto e um cartão no alto, desce para baixo do cartão em vez de cobrir a barra do painel', () => {
+    const cartao: Retangulo = { x: 848, y: 12, largura: 420, altura: 138 }
+    expect(lugarDaNarracao(tela, { largura: 580, altura: 134 }, [cartao], 462)).toEqual({ x: 581, y: 162 })
+    expect(lugarDaNarracao(tela, { largura: 430, altura: 134 }, [cartao, { x: 489, y: 160, largura: 594, altura: 430 }], 290)?.x, 'sem outro lugar, vai por cima do painel').toBeLessThan(290)
+  })
+
   it('sem lugar livre na metade de cima, não sobe', () => {
     expect(lugarDaNarracao(tela, caixa, [{ x: 0, y: 0, largura: 1280, altura: 700 }])).toBeNull()
   })

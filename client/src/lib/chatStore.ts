@@ -61,10 +61,10 @@ export function sceneKeyOfFile(name: string): string | null {
 
 /** A linha do JSONL, com a quebra no fim: só os campos da linha, nessa ordem. */
 export function chatLine(entry: ChatEntry): string {
-  const { id, at, from, fromMaster, npc, text, mentions, imagem } = entry
+  const { id, at, from, fromMaster, npc, narrador, text, mentions, imagem } = entry
   // A imagem mora na mídia da mesa (`lib/imagem/guardaDasImagensDoChat.ts`): a linha guarda só a referência.
   const comImagem = imagem === undefined ? {} : { imagem }
-  const line = fromMaster === true ? { id, at, from, fromMaster, ...(npc === undefined ? {} : { npc }), text, mentions, ...comImagem } : { id, at, from, text, mentions, ...comImagem }
+  const line = fromMaster === true ? { id, at, from, fromMaster, ...(npc === undefined ? {} : { npc }), ...(narrador === true ? { narrador } : {}), text, mentions, ...comImagem } : { id, at, from, text, mentions, ...comImagem }
   return `${JSON.stringify(line)}\n`
 }
 

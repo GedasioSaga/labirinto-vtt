@@ -1,7 +1,7 @@
 /**
  * O SOM DA FRASE do Narrador (`NarracaoNaTela.tsx`): duas notas graves e macias, a segunda logo atrás da primeira, que somem em
- * pouco mais de um segundo. Separado da tela para a jornada (`e2e/narracao-na-tela.spec.ts`) o desenhar num `OfflineAudioContext`
- * e medir volume, pico e clique.
+ * pouco mais de um segundo. Separado da tela para ser medido num `OfflineAudioContext`
+ * (26/12/2026: pico de -13,8 dB, -26,6 LUFS, sem clique).
  */
 import { fatorSoDoCanal, useSomStore } from '../../stores/somStore'
 

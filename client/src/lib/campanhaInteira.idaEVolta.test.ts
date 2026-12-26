@@ -118,6 +118,7 @@ import {
   CONDICAO_NA_FICHA,
   CONJUNTO,
   DOCUMENTO_COM_PDF,
+  FALA_DO_NARRADOR,
   FALA_DO_NPC,
   FAROL,
   HEROINA,
@@ -1322,7 +1323,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect((await lerCondicoesDaPasta(PASTA_DO_VISUAL)).condicoes, 'a condição que mexe na ficha').toEqual([CONDICAO_NA_FICHA])
     expect((await lerConjuntos()).conjuntos, 'o conjunto de 3 peças').toEqual([CONJUNTO])
     expect((await lerBiblioteca()).documentos, 'o documento com o PDF').toEqual([DOCUMENTO_COM_PDF])
-    expect((await createTauriChatStore('adv_visual').load()).global, 'a fala com o nome do NPC e a imagem').toEqual([FALA_DO_NPC])
+    expect((await createTauriChatStore('adv_visual').load()).global, 'a fala com o nome do NPC e a imagem, e a do Narrador').toEqual([FALA_DO_NPC, FALA_DO_NARRADOR])
     const semClasse = [...disco.gravados].filter((gravado) => classificar(gravado.slice(PASTA_DO_APP.length)) === null)
     expect(semClasse, 'todo arquivo gravado aqui está no escopo.json dos pontos').toEqual([])
     expect(hasUnsavedWork()).toBe(false)
@@ -1372,7 +1373,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const { pdf: _pdf, ...semPdf } = DOCUMENTO_COM_PDF
     expect((await lerBiblioteca()).documentos, 'o PDF torto sai e o documento fica').toEqual([semPdf])
     const { npc: _npc, fromMaster: _fromMaster, ...fala } = FALA_DO_NPC
-    expect((await createTauriChatStore('adv_visual').load()).global, 'sem a marca do mestre não há nome de NPC').toEqual([fala])
+    expect((await createTauriChatStore('adv_visual').load()).global, 'sem a marca do mestre não há nome de NPC').toEqual([fala, FALA_DO_NARRADOR])
     aviso.mockRestore()
   })
 
@@ -1444,6 +1445,7 @@ async function gravarOVisualNovo(): Promise<void> {
   await gravarConjuntos([CONJUNTO])
   await gravarBiblioteca([DOCUMENTO_COM_PDF])
   await createTauriChatStore('adv_visual').append(null, FALA_DO_NPC)
+  await createTauriChatStore('adv_visual').append(null, FALA_DO_NARRADOR)
 }
 
 /** A sala do mestre com a Nara dentro, dona da ficha dela, sem Tauri: as portas da mesa e do chat são as do app. */

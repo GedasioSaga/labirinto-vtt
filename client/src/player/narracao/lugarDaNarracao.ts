@@ -21,6 +21,8 @@ const FOLGA_PX = 12
 const ATE_ONDE = 0.62
 /** Quanto vale sair do meio, contra descer: um painel de um lado só não manda a frase para o meio da tela. */
 const PESO_DO_LADO = 0.35
+/** Quanto custa cada px por cima do painel aberto: só vai para lá quando não há outro lugar. */
+const PESO_DO_PAINEL = 0.5
 
 const livre = (x: number, y: number, caixa: Medida, obstaculos: readonly Retangulo[]): boolean =>
   obstaculos.every((o) => x >= o.x + o.largura + FOLGA_PX || x + caixa.largura + FOLGA_PX <= o.x || y >= o.y + o.altura + FOLGA_PX || y + caixa.altura + FOLGA_PX <= o.y)
@@ -35,7 +37,7 @@ export function lugarDaNarracao(tela: Medida, caixa: Medida, obstaculos: readonl
   const xMax = tela.largura - MARGEM_PX - caixa.largura
   const xs = [meio, ...obstaculos.flatMap((o) => [o.x + o.largura + FOLGA_PX, o.x - FOLGA_PX - caixa.largura])].filter((x) => x === meio || (x >= MARGEM_PX && x <= xMax))
   const ys = [MARGEM_PX, ...obstaculos.map((o) => o.y + o.altura + FOLGA_PX)].filter((y) => y >= MARGEM_PX && y + caixa.altura <= tela.altura * ATE_ONDE)
-  const custo = ({ x, y }: { x: number; y: number }): number => y + Math.abs(x - meio) * PESO_DO_LADO
+  const custo = ({ x, y }: { x: number; y: number }): number => y + Math.abs(x - meio) * PESO_DO_LADO + Math.max(0, desde - x) * PESO_DO_PAINEL
   const lugares = ys.flatMap((y) => xs.map((x) => ({ x, y }))).filter(({ x, y }) => livre(x, y, caixa, obstaculos))
   const melhor = lugares.reduce<{ x: number; y: number } | null>((atual, lugar) => (atual === null || custo(lugar) < custo(atual) ? lugar : atual), null)
   return melhor === null ? null : { x: Math.round(melhor.x), y: Math.round(melhor.y) }

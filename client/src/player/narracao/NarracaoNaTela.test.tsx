@@ -2,8 +2,6 @@
  * A NARRAÇÃO NA TELA de ponta a ponta na página: a mensagem do mestre entra pela conexão de verdade, a frase sobe, espera a vez
  * da outra, diz ao mestre que subiu e some. Quem estava fora não vê frase velha.
  */
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -15,7 +13,11 @@ import { VENCE_EM_MS } from './filaDaNarracao'
 import { DENTRO_DO_QUADRO, NO_MAPA, PLACARES, TELA_INTEIRA } from './oQueNaoCobrir'
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+// O jsdom não mede texto: aqui toda largura é 0, como a das caixas.
+Range.prototype.getBoundingClientRect = () => new DOMRect()
 let raiz: Root | null = null
+/** O fonte das telas que a página da jogadora mostra. */
+const TELAS = import.meta.glob<string>(['../../{player,components,minigames,transicoes,cenario}/**/*.tsx', '!**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
 
 class FakeSocket implements SocketLike {
   readyState = 1
@@ -109,12 +111,7 @@ it('com a aba escondida ela espera; passou do prazo não sobe mais, e quem saiu 
 })
 
 it('tudo o que a frase desvia existe mesmo nas telas: uma classe renomeada não volta a ficar coberta em silêncio', () => {
-  const pastas = ['player', 'components', 'minigames', 'transicoes', 'cenario'].map((pasta) => join(__dirname, '..', '..', pasta))
-  const telas = pastas
-    .flatMap((pasta) => readdirSync(pasta, { recursive: true, encoding: 'utf8' }).map((arquivo) => join(pasta, arquivo)))
-    .filter((arquivo) => arquivo.endsWith('.tsx') && !arquivo.endsWith('.test.tsx'))
-    .map((arquivo) => readFileSync(arquivo, 'utf8'))
-    .join('\n')
-  const classes = [...PLACARES, ...NO_MAPA, ...TELA_INTEIRA, ...DENTRO_DO_QUADRO.map(({ quadro }) => quadro)].flatMap((seletor) => seletor.split(' ')).map((um) => um.replace(/^\./, '').replace(/--jogo$/, '--'))
+  const telas = Object.values(TELAS).join('\n')
+  const classes = [...PLACARES, ...NO_MAPA, ...TELA_INTEIRA, ...DENTRO_DO_QUADRO.map(({ quadro }) => quadro)].flatMap((seletor) => seletor.split(' ')).map((um) => um.replace(/^\./, '').replace(/--jogo$/, '--').replace(/\[.*$/, ''))
   expect(classes.filter((classe) => !telas.includes(classe))).toEqual([])
 })

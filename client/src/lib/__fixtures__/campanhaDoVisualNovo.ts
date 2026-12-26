@@ -424,6 +424,9 @@ export const FALA_DO_NPC: ChatEntry = {
   imagem: { grande: `midia:${'a'.repeat(64)}.webp`, mini: `midia:${'b'.repeat(64)}.webp`, largura: 1067, altura: 1600 },
 }
 
+/** A NARRAÇÃO (26/12/2026): a voz do Narrador volta do disco; "Mostrar na tela" nunca vai para lá. */
+export const FALA_DO_NARRADOR: ChatEntry = { id: 'chat_narrador', at: 2_000, from: 'Mestre', fromMaster: true, narrador: true, text: 'A porta range.\nNinguém a tocou. 👻', mentions: [] }
+
 // ------------------------------------------------------------------ o torto: um valor mexido à mão por campo, e o que tem de sobrar
 
 /** Os campos de fio, que só o recorte da jogadora tem: num arquivo eles são jogados fora. */

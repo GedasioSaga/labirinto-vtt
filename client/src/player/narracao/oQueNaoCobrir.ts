@@ -10,6 +10,9 @@ export const PLACARES: readonly string[] = [
   '.tr-placar',
   '.bu-cabecalho',
   '.bj-caixa',
+  '.bj-rodada',
+  '.bj-banca',
+  '.tr-vaza',
   '.jm-assento',
   '.dz-hud',
   '.pz-hud',
@@ -25,6 +28,7 @@ export const PLACARES: readonly string[] = [
 /** O canhão, a batalha, os cartões abertos e os avisos do alto. */
 export const NO_MAPA: readonly string[] = [
   '.lb-canhao-barra',
+  '.lb-canhao-dela__pegar',
   '.lb-colheita-dela__cartao',
   '.lb-colheita-dela__bt',
   '.pp-batalha-reacao',
@@ -36,14 +40,14 @@ export const NO_MAPA: readonly string[] = [
   '.pp-note',
   '.pp-leitura',
   '.pp-alarm',
-  '.pp-lugar',
+  '.pp-lugar button',
   '.pp-estado',
   '.crono-pilha',
   '.pp-notice--por-cima',
 ]
 
-/** Tela inteira de cinema: a frase espera ela acabar. */
-export const TELA_INTEIRA: readonly string[] = ['.lb-transicao-jogo', '.lb-cutscene-video', '.lb-revelacao-jogo']
+/** Tela inteira de cinema (na batalha, o corte do golpe e a faixa da vez): a frase espera ela acabar. */
+export const TELA_INTEIRA: readonly string[] = ['.lb-transicao-jogo', '.lb-cutscene-video', '.lb-revelacao-jogo', '.bt-efeitos[data-pulavel]']
 
 /** Os jogos do Godot desenham o placar dentro do quadro, sempre 1280 x 720 no meio dele: as caixas de cima, nessa medida. */
 const QUADRO = { largura: 1280, altura: 720 }

@@ -30,8 +30,8 @@
  * botão que responde.
  */
 .nr-frase {
-  padding: 14px 56px 16px;
-  background: linear-gradient(90deg, transparent, rgba(12, 11, 10, 0.88) 56px, rgba(12, 11, 10, 0.88) calc(100% - 56px), transparent);
+  padding: 0.54em 2.15em 0.6em;
+  background: linear-gradient(90deg, transparent, rgba(12, 11, 10, 0.88) 2.15em, rgba(12, 11, 10, 0.88) calc(100% - 2.15em), transparent);
   color: var(--lb-color-parchment, #eceae4);
   text-align: center;
   opacity: 0;
