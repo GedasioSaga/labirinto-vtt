@@ -249,6 +249,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     getCorpoNaTela: () => corpoNaTelaQueVale(useAdventureStore.getState().adventure) ?? null,
     getPreludio: () => usePreludioNaMesa.getState().mesa,
     getAlquimiaDoGrupo: alquimiaDoGrupo,
+    getDiaDoMapa: () => useAdventureStore.getState().adventure?.agenda?.agora.dia,
     definirAlquimiaDoGrupo: guardarAlquimiaDoGrupo,
     getNevoaDoGrupo: () => useAdventureStore.getState().adventure?.nevoaDoGrupo ?? null,
     onTableScreensChange: setTableScreens,

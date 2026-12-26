@@ -150,6 +150,7 @@ export interface DepsDaVisao extends FontesDaSemente {
   getCorpoNaTela?: HostBridgeDeps['getCorpoNaTela']
   getPreludio?: HostBridgeDeps['getPreludio']
   getAlquimiaDoGrupo?: HostBridgeDeps['getAlquimiaDoGrupo']
+  getDiaDoMapa?: HostBridgeDeps['getDiaDoMapa']
   /** A LISTA "AO ACIONAR" no teste (`automacaoDeTeste.ts`): o que ela lê da mesa de verdade. Ausente = nada. */
   automacao?: FontesDaAutomacao
   /** A pilha de avisos do editor: os do teste entram nela marcados "Teste ·". */
@@ -537,6 +538,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       getHoraDoSol: deps.getHoraDoSol,
       getCorpoNaTela: deps.getCorpoNaTela,
       getPreludio: deps.getPreludio,
+      getDiaDoMapa: deps.getDiaDoMapa,
       // MISTURA LIVRE: a página que o teste abre fica só nesta janela; o caderno da campanha não muda.
       getAlquimiaDoGrupo: () => alquimiaDoTeste ?? deps.getAlquimiaDoGrupo?.(),
       definirAlquimiaDoGrupo: (grupo) => {

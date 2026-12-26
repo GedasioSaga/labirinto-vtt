@@ -178,6 +178,7 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
         getCorpoNaTela: deps.getCorpoNaTela,
         getPreludio: deps.getPreludio,
         getAlquimiaDoGrupo: deps.getAlquimiaDoGrupo,
+        getDiaDoMapa: deps.getDiaDoMapa,
         desenhoDoFrasco: desenhoProntoDoFrasco,
         getNevoaDoGrupo: deps.getNevoaDoGrupo,
         getEstadosDoMundo: deps.getEstadosDoMundo,

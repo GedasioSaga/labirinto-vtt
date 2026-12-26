@@ -427,5 +427,11 @@
  * `narrador`, só na do mestre; a página antiga a mostra como do Mestre. Campo novo no envelope de `chat.msg` e `sussurro.msg`:
  * `tela` (letra, tempo e som, em %), que faz a frase subir; nunca vai em `chat.history` nem em `sussurro.historia`. Jogador ->
  * mestre: `narracao.subiu` (só o `id`), quando ela aparece. Página antiga não sobe nem responde; o mestre antigo não manda `tela`.
+ *
+ * 26/12/2026 (o que se colhe do objeto, `protocoloDaColheita.ts`), tudo aditivo. Campo novo na peça do recorte: `colheNaTela`
+ * (o mestre pôs algo na lista); ausente = um objeto comum. Jogador -> mestre: `colheita.abrir` e `colheita.colher` (com
+ * `linha`, um item só). Mestre -> jogador, só a quem está encostada e pediu: `colheita.vista` (a lista, sem o nome do que é
+ * desconhecido; com `levou`, o que entrou na mochila) e `colheita.recusado`. Página antiga ignora; o mestre antigo não manda
+ * a marca, e a nova não pede.
  */
 export const PROTOCOL_VERSION = 1

@@ -46,6 +46,8 @@ export interface HostResult {
   usoDaAlavanca?: { pinId: string; sceneId?: string }
   /** MISTURA LIVRE: o caderno do grupo com a página que a mistura abriu; o integrador o guarda na campanha, este mesmo objeto. */
   alquimiaDoGrupo?: AlquimiaDoGrupo
+  /** O QUE SE COLHE AQUI: o aviso discreto do mestre (o do mesmo objeto e da mesma jogadora toma o lugar do anterior). O item já está em `applyItems`. */
+  colheitaFeita?: { chave: string; texto: string }
   /** O MUNDO QUE MUDA (ideia 8): o gatilho acionado; o app decide a mudança. */
   mudarOMundo?: PedidoDoMundo
   /** A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o toque que a lista deixou seguir; o app roda a lista (ou pede o Deixar). */

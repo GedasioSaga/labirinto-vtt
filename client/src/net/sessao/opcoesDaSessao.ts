@@ -135,6 +135,8 @@ export interface HostSessionOptions {
    * nada muda: é por ela que a sessão sabe se quem está na mesa já tem o caderno de agora. Ausente = um caderno em branco.
    */
   getAlquimiaDoGrupo?: () => AlquimiaDoGrupo | undefined
+  /** O QUE SE COLHE AQUI: o dia do mapa (a agenda da aventura), para o que dá de novo a cada dia. Ausente = o primeiro dia, sempre. */
+  getDiaDoMapa?: () => number | undefined
   /** A imagem do frasco da mistura livre, se já ficou pronta; pedir também manda desenhar. Ausente = o item sai sem imagem. */
   desenhoDoFrasco?: (forma: FormaDoFrasco, cor: string | null) => string | null
   /** A NÉVOA DO GRUPO (22/12/2026, item 25): o que o mestre deixa a quem faltou, lido a cada entrega. Ausente = nada. */

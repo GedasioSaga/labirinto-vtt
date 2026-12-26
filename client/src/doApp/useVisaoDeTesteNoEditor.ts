@@ -49,6 +49,7 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
       getCorpoNaTela: () => corpoNaTelaQueVale(useAdventureStore.getState().adventure) ?? null,
       getPreludio: () => usePreludioNaMesa.getState().mesa,
       getAlquimiaDoGrupo: alquimiaDoGrupo,
+      getDiaDoMapa: () => useAdventureStore.getState().adventure?.agenda?.agora.dia,
       // A LISTA "AO ACIONAR" no teste lê os estados, os relógios e os sons da mesa de verdade; grava só na camada.
       automacao: {
         estados: () => useAdventureStore.getState().adventure?.estados ?? [],

@@ -25,6 +25,7 @@ import type { MedidaCompartilharMessage } from '../protocoloDaMedida'
 import type { TokenJeitoMessage } from '../protocoloDoJeito'
 import type { FurtividadePlayerMessage } from '../protocoloDaFurtividade'
 import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
+import type { ColheitaPlayerMessage } from '../protocoloDaColheita'
 import type { DiceRolarMessage } from '../protocoloDosDados'
 import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
 import type { NarracaoSubiuMessage } from '../protocoloDaNarracao'
@@ -788,6 +789,8 @@ export type PlayerMessage =
   | FurtividadePlayerMessage
   // O CANHÃO DO GRUPO (25/12/2026): pegar, atirar e largar (`protocoloDoCanhao.ts`).
   | CanhaoPlayerMessage
+  // O QUE SE COLHE AQUI (26/12/2026): encostada no objeto, ver a lista e colher (`protocoloDaColheita.ts`).
+  | ColheitaPlayerMessage
   | ItemAcenderMessage
   | ItemUsarMessage
   | PinTravelRequestMessage

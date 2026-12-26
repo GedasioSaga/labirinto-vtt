@@ -16,6 +16,7 @@ import { valorDoFio, addToSet } from './sessao/utilidadesDaSessao'
 import { type PlayerStatus } from './sessao/tiposDosPedidos'
 import { type HostResult } from './sessao/resultadoDaSessao'
 import { criarMinijogosNaSessao } from './sessao/minijogosNaSessao'
+import { criarColheitaNaSessao } from './sessao/colheitaNaSessao'
 import { criarPuzzlesNaSessao } from './sessao/puzzlesNaSessao'
 import { criarCorreioEChatNaSessao } from './sessao/correioEChatNaSessao'
 import { criarMesaAoVivoNaSessao } from './sessao/mesaAoVivoNaSessao'
@@ -628,6 +629,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     inRoomOrder,
   })
 
+  // O QUE SE COLHE AQUI (sessao/colheitaNaSessao.ts): o objeto só dá o que o mestre pôs na lista.
+  const handleColheita = criarColheitaNaSessao({
+    players, byClient, ownership, pinAudiences, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply,
+    diaDoMapa: () => options.getDiaDoMapa?.(), randomId,
+  })
+
   // OBJETO, PUZZLE E DOCUMENTO (sessao/puzzlesNaSessao.ts).
   const {
     handleObjeto,
@@ -717,7 +724,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
-    handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handlePuzzle, handleDocumento, handleTiro,
+    handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handleColheita, handlePuzzle, handleDocumento, handleTiro,
     handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro, handleNarracaoSubiu: narracao.handleNarracaoSubiu,
   })
 

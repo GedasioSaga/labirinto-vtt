@@ -37,6 +37,7 @@ import type { DoorRequestAnswerMessage } from './leitoresDosRecados'
 import type { SomHostMessage } from './somNaRede'
 import type { CronometroHostMessage } from '../protocoloDoCronometro'
 import type { CanhaoHostMessage } from '../protocoloDoCanhao'
+import type { ColheitaHostMessage } from '../protocoloDaColheita'
 import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
@@ -271,6 +272,8 @@ export type HostMessage =
   | CronometroHostMessage
   // CANHÃO QUE ATIRA: o tiro cortado pela luz dela (`protocoloDoCanhao.ts`).
   | CanhaoHostMessage
+  // O QUE SE COLHE AQUI: a lista do objeto, só a quem encostou e pediu (`protocoloDaColheita.ts`).
+  | ColheitaHostMessage
   // SOM PELA PORTA: o que as fichas dela ouvem do som das salas, abafado pela porta fechada (`protocoloDoSomPelaPorta.ts`).
   | SomPelaPortaHostMessage
   // A VISTA DO JOGADOR: retrato do prédio, lado de fora e olhar para baixo, já cortados por jogadora (`protocoloDaVista.ts`).

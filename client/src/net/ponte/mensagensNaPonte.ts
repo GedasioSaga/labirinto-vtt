@@ -387,6 +387,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       broadcastNow({ primeiro: clientId })
     }
     if (result.alquimiaDoGrupo !== undefined) deps.definirAlquimiaDoGrupo?.(result.alquimiaDoGrupo)
+    if (result.colheitaFeita !== undefined) toastSink.push('info', result.colheitaFeita.texto, undefined, { chave: result.colheitaFeita.chave })
     // Antes da porta e da água: a tela que elas difundem já vai sem o aviso que some depois de usado.
     if (result.usoDaAlavanca !== undefined) deps.applyUsoDoAviso?.(result.usoDaAlavanca.pinId, result.usoDaAlavanca.sceneId)
     if (result.applyDoor !== undefined) {

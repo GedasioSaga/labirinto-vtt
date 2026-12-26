@@ -350,6 +350,8 @@ export interface HostBridgeDeps {
   getPreludio?: HostSessionOptions['getPreludio']
   /** MISTURA LIVRE: o caderno do grupo e os números da mesa (`HostSessionOptions.getAlquimiaDoGrupo`), e onde guardar a página nova. */
   getAlquimiaDoGrupo?: HostSessionOptions['getAlquimiaDoGrupo']
+  /** O QUE SE COLHE AQUI: o dia do mapa (`HostSessionOptions.getDiaDoMapa`). */
+  getDiaDoMapa?: HostSessionOptions['getDiaDoMapa']
   definirAlquimiaDoGrupo?: (grupo: NonNullable<HostResult['alquimiaDoGrupo']>) => void
   /** NÉVOA DO GRUPO: o que a aventura deixa a quem faltou (`HostSessionOptions.getNevoaDoGrupo`). */
   getNevoaDoGrupo?: HostSessionOptions['getNevoaDoGrupo']
