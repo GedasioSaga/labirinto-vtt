@@ -304,7 +304,7 @@ test('a ficha do mestre: objetivo, pronta, montar à mão, posição que não va
   await radio('Ônix e alabastro').click()
   await expect(page.locator('.qpz-xz')).toHaveAttribute('data-acabamento', 'pedra')
   await page.getByRole('switch', { name: 'Castigo a cada tantos lances', exact: true }).click()
-  await expect(page.getByText('Castigar a cada quantos lances', { exact: true })).toBeVisible()
+  await expect(page.getByText('Castigar a cada quantos lances (mínimo 3)', { exact: true })).toBeVisible()
   // As regras de 30/11 na ficha: cada uma liga e desliga (o en passant apagado sem o passo duplo, com o porquê).
   const sentinelas = page.getByRole('switch', { name: 'As sentinelas andam', exact: true })
   await expect(sentinelas).toHaveAttribute('aria-checked', 'false')

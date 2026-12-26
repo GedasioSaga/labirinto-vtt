@@ -85,9 +85,9 @@ test('a ficha: Controle e castigo do painel, castigo dos giros e da queda, Tecla
   await expect(page.getByText('Cada botão de apertar vira')).toBeVisible()
   await expect(page.locator('.qpz-int[data-controle=botao]').first()).toBeAttached({ timeout: ESPERA })
   await liga('Castigo a cada tantos apertos').click()
-  await expect(page.getByText('Castigar a cada quantos apertos', { exact: true })).toBeVisible()
+  await expect(page.getByText('Castigar a cada quantos apertos (mínimo 3)', { exact: true })).toBeVisible()
   await expect(page.getByText('Se errar', { exact: true }).first()).toBeVisible()
-  await page.getByText('Castigar a cada quantos apertos', { exact: true }).scrollIntoViewIfNeeded()
+  await page.getByText('Castigar a cada quantos apertos (mínimo 3)', { exact: true }).scrollIntoViewIfNeeded()
   await semAnimacao(page)
   await page.screenshot({ path: `${PASTA}/sobras-ficha-painel-botao.png` })
   await radio('Disjuntor').click()
@@ -96,7 +96,7 @@ test('a ficha: Controle e castigo do painel, castigo dos giros e da queda, Tecla
 
   await radio('Peças giratórias').click()
   await liga('Castigo a cada tantos giros').click()
-  await expect(page.getByText('Castigar a cada quantos giros', { exact: true })).toBeVisible()
+  await expect(page.getByText('Castigar a cada quantos giros (mínimo 3)', { exact: true })).toBeVisible()
 
   await radio('Labirinto da bolinha').click()
   if ((await liga('Buracos').getAttribute('aria-checked')) !== 'true') await liga('Buracos').click()
