@@ -35,6 +35,11 @@ A regra que o mestre (`net/hostSession.ts` e os módulos de `net/sessao/`, que d
   - Não vale para o `member.congelado` de `lib/grupoPorCena.ts` e `components/GrupoCompacto.tsx`: é o `PartyMember`, outro tipo.
 - `ajudante.ts` (antes: `isHelper` no jogador e o "próprias, senão todas" à mão):
   - `quemPodeIrAFrente(minhas, ehAjudante)`: `net/sessao/viagensNaSessao.ts` (`travelCandidates`, injeta os empréstimos) e `lib/pinTravelers.ts` (injeta o `contrato` do recorte).
+- `veiculo/` (26/12/2026): O MAPA DE DENTRO DO VEÍCULO. A cena de dentro é a do par do pino preso ao veículo (`TokenVehicle.entrada`, `lib/veiculo/mapaDeDentro.ts`), achada na hora e nunca gravada.
+  - `passagem.ts`: a porta do PRÓPRIO veículo é exceção. Quem dirige passa só com a ficha, o passageiro passa sem descer, e quem encosta no casco alcança a porta de qualquer lado. O mestre lê o mapa inteiro (`net/sessao/viagensNaSessao.ts`); a jogadora, a marca `Pin.doVeiculo` que o recorte põe (`lib/pinTravelers.ts`, `player/PlayerPinCard.tsx`). A marca só leva as fichas DELA.
+  - `lotacao.ts`: por fora todos ocupam lugar; dentro, só ficha de jogador, a não ser com "Contar a tripulação". É conta, não lista. Quem chama: o painel (`stores/aventura/fatiaDoMapaDeDentro.ts`) e a sessão (`net/sessao/veiculosNaSessao.ts`), que recusa com `cheio`. O mestre nunca é barrado.
+  - `saida.ts`: a casa livre ao lado do veículo onde ele está agora; só água que barra, abismo ou parede em volta = `sem_saida`.
+  - Prova: `net/hostSession.mapaDeDentro.test.ts` (100 toques, a 21ª pessoa e as iscas no fio).
 - `veiculo.ts` (antes: `ridesWithoutDriving` no mestre, `vaiSemDirigir(token)` no jogador e `aboardOf` no recorte):
   - `marcaABordo(map, tokenId)`: `lib/nevoa/faseDasFichasELuzes.ts` (a marca `aBordo` do recorte) e `net/sessao/viagensNaSessao.ts`;
   - `vaiABordoSemDirigir(marca)`: `net/sessao/viagensNaSessao.ts` (`validTravel`) e `lib/pinTravelers.ts`.
