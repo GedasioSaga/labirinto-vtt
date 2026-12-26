@@ -34,6 +34,8 @@ type Ponto = { x: number; y: number }
 const casas = (x: number, y: number): Ponto => ({ x: x * GRADE, y: y * GRADE })
 const CANHAO = casas(3, 5)
 const ORC = casas(13.5, 5.5)
+/** Até onde a muralha alcança, reto para a direita: 17 casas a partir da boca. */
+const PONTA_DO_ALCANCE = casas(21.5, 5)
 /** O canhão inimigo, do outro lado do pátio, com a boca para elas; ele mira entre as duas. */
 const INIMIGO = casas(17.5, 2.5)
 const ENTRE_AS_DUAS = casas(3.5, 5)
@@ -284,7 +286,7 @@ test('Na batalha, com munição e recarga: fora da vez a Bia lê por quê; na ve
   // 4) Na vez dela o tiro sai: uma bala a menos e a recarga contando. O segundo tiro do turno é recusado.
   await vezDe(mestre, 'Corsária')
   // O menu da vez toma a esquerda, e a vista abre de novo ao lado dele: o alvo está à mão sem ela mexer no zoom.
-  await expect.poll(async () => caiNoMapa(bia, NO_MAPA, await pontoDaCamera(bia, NO_MAPA, ORC)), { timeout: ESPERA }).toBe(true)
+  await expect.poll(async () => (await pontoDaCamera(bia, NO_MAPA, PONTA_DO_ALCANCE)).x, { timeout: ESPERA }).toBeLessThan(TELA.width)
   await esperaAVista(bia)
   await foto(bia, 'batalha-bia-na-vez')
   const naVez = await naTela(bia, NO_MAPA, ORC)

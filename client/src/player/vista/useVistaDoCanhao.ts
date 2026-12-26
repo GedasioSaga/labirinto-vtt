@@ -33,8 +33,8 @@ export interface VistaDoCanhao {
 const ASSENTA_MS = 1200
 /** A folga até a beira da tela, em px. */
 const BEIRA_PX = 16
-/** De quanto em quanto tempo a vista olha o que os controles tapam. */
-const OLHA_A_TELA_MS = 250
+/** De quanto em quanto tempo a vista olha o que os controles tapam: dois olhares iguais, e ela já abre para o que sobrou. */
+const OLHA_A_TELA_MS = 120
 /** O que muda menos que isto, em px, é o mesmo lugar: uma linha a mais na barra não mexe a câmera no meio da mira. */
 const MESMO_LUGAR_PX = 40
 /** A barra do canhão, que já fica abaixo da faixa da ordem da batalha. */

@@ -13,8 +13,8 @@ import { tocarNaMao } from './useSonsDoCanhao'
  * parada, ela firma e espalha menos. O clique no mapa marca o lugar, e o tiro sai quando a peça chega nele; as setas movem a
  * mira (Shift anda mais), Espaço ou Enter atira de onde ela está e Esc larga. No toque, o dedo só leva a mira, e quem atira
  * é o botão da barra. Com a bala no ar ou recarregando, a mira continua à vista, apagada. Enquanto a vista abre, a mira segue o
- * lugar do mouse na tela, e o clique espera o mapa parar: vale o que está embaixo dele quando a vista assenta. O que o tiro
- * faz é de quem usa (`aoAtirar`).
+ * lugar do mouse na tela, e o clique vale para o que está embaixo dele naquela hora; se ali o canhão não alcança, o clique
+ * espera o mapa parar e vale para o que ficou embaixo dele. O que o tiro faz é de quem usa (`aoAtirar`).
  */
 
 /** A mira acende de novo isto depois da última queda: a explosão assenta sem o anel aceso por cima. */
@@ -309,8 +309,11 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       e.stopImmediatePropagation()
       estado.pedido = p
       if (e.pointerType === 'touch') return
-      if (performance.now() - estado.cameraMexeuEm < VISTA_ASSENTA_MS) estado.clique = { clientX: e.clientX, clientY: e.clientY }
-      else marcar(p)
+      const mira = miraRef.current
+      const abrindo = performance.now() - estado.cameraMexeuEm < VISTA_ASSENTA_MS
+      const espera = abrindo && mira !== null && mirar(mira.canhao, mira.origem, mira.frente, p, grid).recusa !== null
+      estado.clique = espera ? { clientX: e.clientX, clientY: e.clientY } : null
+      if (!espera) marcar(p)
     }
     const engolir = (e: Event) => {
       if (e instanceof MouseEvent && e.button === 0 && pontoDe(e) !== null) e.stopImmediatePropagation()
