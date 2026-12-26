@@ -44,6 +44,8 @@ export interface CartaDoTiro {
   readonly bala?: BalaGasta
   /** As portas que abriram na queda, no mapa `mapId`. */
   readonly portas?: readonly PortaArrombada[]
+  /** A parede que segurou as balas: a quantas casas de que canhão, no mapa `mapId`. */
+  readonly naParede?: { readonly peca: string; readonly casas: number }
   readonly mapId?: string
   /** O nome da cena, quando o tiro não foi na que o mestre olha. */
   readonly onde?: string

@@ -1,10 +1,12 @@
+import { useId } from 'react'
 import { daParaDesfazer, esperaDecisao, type CartaDoTiro as Carta } from '../../stores/canhaoStore'
 import * as R from './rotulosDoCanhao'
 
 /**
  * A CARTA DO TIRO (ideia 18; `tela.js:324-369` do protótipo): quem a bala pegou e o dano PROPOSTO. Nada sai sozinho:
  * "Aplicar" tira a vida da ficha, "Não vale" descarta, e o tiro aplicado mostra "Desfazer o tiro". O tiro marcado
- * "Não vale" não oferece desfazer (achado da conferência do protótipo).
+ * "Não vale" não oferece desfazer (achado da conferência do protótipo). A bala que uma parede segurou diz a que distância
+ * parou e traz o botão que deixa os próximos tiros passarem por cima.
  */
 export interface CartaDoTiroProps {
   readonly carta: Carta
@@ -12,9 +14,13 @@ export interface CartaDoTiroProps {
   readonly onNaoVale: () => void
   readonly onDesfazer: () => void
   readonly onFechar: () => void
+  /** O canhão desta carta passa por cima das paredes agora? Só conta com `carta.naParede`. */
+  readonly passaPorCima: boolean
+  readonly onParede: (passa: boolean) => void
 }
 
-export function CartaDoTiro({ carta, onAplicar, onNaoVale, onDesfazer, onFechar }: CartaDoTiroProps) {
+export function CartaDoTiro({ carta, onAplicar, onNaoVale, onDesfazer, onFechar, passaPorCima, onParede }: CartaDoTiroProps) {
+  const dica = useId()
   const aDecidir = esperaDecisao(carta)
   const portas = carta.portas?.length ?? 0
   return (
@@ -43,6 +49,17 @@ export function CartaDoTiro({ carta, onAplicar, onNaoVale, onDesfazer, onFechar 
             </li>
           ))}
         </ul>
+      )}
+      {carta.naParede !== undefined && (
+        <div className="lb-canhao-carta__parede">
+          <p className="lb-canhao-carta__nada">{R.parouNaParede(carta.naParede.casas)}</p>
+          <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" aria-describedby={dica} onClick={() => onParede(!passaPorCima)}>
+            {passaPorCima ? R.VOLTAR_A_PARAR : R.PASSAR_POR_CIMA}
+          </button>
+          <p className="lb-canhao-carta__nota" id={dica} role="status">
+            {passaPorCima ? R.JA_PASSA_POR_CIMA : R.DICA_DE_PASSAR}
+          </p>
+        </div>
       )}
       {aDecidir && (
         <div className="lb-canhao-carta__acoes">

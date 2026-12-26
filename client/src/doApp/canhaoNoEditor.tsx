@@ -12,9 +12,10 @@ import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
 import { pisoDe } from '../lib/pisoDaEntidade'
 import { useCanhaoStore } from '../stores/canhaoStore'
 import { useMapStore } from '../stores/mapStore'
+import { useAdventureStore } from '../stores/adventureStore'
 import type { HostBridge } from '../net/hostBridge'
 import { gastarAAcaoDaVez } from './canhaoNaBatalha'
-import { abrirCartaNaQueda, decisoesDaCarta } from './cartasDoCanhao'
+import { abrirCartaNaQueda, decisoesDaCarta, passaPorCima, trocarParedeDaCarta } from './cartasDoCanhao'
 
 /**
  * O CANHÃO NA MÃO DO MESTRE (ideia 18; protótipo `docs/design/imersao/canhao/`). Com um canhão pego (o "Pegar o canhão"
@@ -46,6 +47,8 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
   const pisoAtivo = useMapStore((s) => s.pisoAtivo)
   const fichas = useMemo(() => tokens.filter((t) => pisoDe(t) === pisoAtivo), [tokens, pisoAtivo])
   const pecas = useMemo(() => objetos.filter((p) => pisoDe(p) === pisoAtivo), [objetos, pisoAtivo])
+  // A carta do tiro de outra cena lê o canhão do mapa de fundo: com uma na tela, ela acompanha as mudanças de lá.
+  useAdventureStore((s) => (cartas.some((c) => c.naParede !== undefined && c.onde !== undefined) ? s.cache : null))
   const canhaoPego = useMapStore((s) => (pegado === null ? undefined : s.map.props.find((x) => x.id === pegado)?.canhao))
 
   useEffect(() => {
@@ -89,6 +92,8 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
                 onNaoVale={() => naoVale(carta)}
                 onDesfazer={() => desfazer(carta)}
                 onFechar={() => useCanhaoStore.getState().fecharCarta(carta.id)}
+                passaPorCima={passaPorCima(carta)}
+                onParede={(passa) => trocarParedeDaCarta(carta, passa)}
               />
             ))}
             {desfaziveis.length > 0 && <TirosDeAntes tiros={desfaziveis} onDesfazer={desfazer} onEsquecer={useCanhaoStore.getState().esquecerDesfaziveis} />}

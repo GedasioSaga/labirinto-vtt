@@ -14,7 +14,7 @@ import { useCanhaoStore, type CartaDoTiro } from '../stores/canhaoStore'
 import { useMapStore } from '../stores/mapStore'
 import type { CanhaoDoObjeto } from '../types/mapa/objetos'
 import type { DoorState, Token } from '../types/map'
-import { abrirCartaNaQueda, decisoesDaCarta } from './cartasDoCanhao'
+import { abrirCartaNaQueda, decisoesDaCarta, passaPorCima, trocarParedeDaCarta } from './cartasDoCanhao'
 
 const G = 50
 const VIDA = 100
@@ -104,8 +104,21 @@ describe('a carta do tiro do canhão', () => {
     expect(atirar('t3', { arrombaPorta: false })).toMatchObject({ atingidos: [] })
     expect(porta()).toEqual(trancada)
     portaDe({ ...trancada, secret: true })
-    expect(atirar('t4')).toMatchObject({ atingidos: [] })
+    const presa = atirar('t4')
+    expect(presa).toMatchObject({ atingidos: [] })
     expect(porta()).toEqual({ ...trancada, secret: true })
+
+    // A bala que parou na parede diz a distância, e o botão da carta é o "Para na parede" da ficha do objeto.
+    expect(carta.naParede, 'a da porta arrombada').toBeUndefined()
+    expect(presa.naParede).toEqual({ peca: 'p-canhao', casas: 5.85 })
+    const canhao: CanhaoDoObjeto = { modelo: 'muralha', lado: 'grupo', quem: 'todos' }
+    useMapStore.getState().darCanhaoAPeca('p-canhao', canhao)
+    const daPeca = () => useMapStore.getState().map.props[0]?.canhao
+    expect(passaPorCima(presa)).toBe(false)
+    trocarParedeDaCarta(presa, true)
+    expect([passaPorCima(presa), daPeca()]).toEqual([true, { ...canhao, paraNaParede: false }])
+    trocarParedeDaCarta(presa, false)
+    expect([passaPorCima(presa), daPeca()]).toEqual([false, canhao])
   })
 
   it('a carta sem nada a decidir (ninguém, ou só ficha sem vida) sai quando o mestre pega o canhão ou no tiro seguinte; a que espera o "Aplicar" fica', () => {

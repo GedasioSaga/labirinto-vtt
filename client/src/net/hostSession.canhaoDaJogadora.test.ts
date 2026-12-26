@@ -138,6 +138,7 @@ describe('a jogadora no canhão', () => {
       ['o mestre tirou', (t) => t.s.tirarDoCanhao(CANHAO), 'mestre'],
       ['o mestre moveu o canhão', (t) => t.s.broadcast(t.mundo(movido)), 'moveu'],
       ['o canhão andou com ela e depois o mestre o moveu', (t) => (t.s.broadcast(t.mundo(andouJunto)), t.s.broadcast(t.mundo(patio({ tokens: andouJunto.tokens, props: [peca({ x: 9 * G })] })))), 'moveu'],
+      ['foi levada para outra cena, com o mesmo id de mapa', (t) => t.s.broadcast({ open: { sceneId: 's-porto', name: 'Porto', map: { ...map, props: [] } }, background: [] }), 'cena'],
       ['virou "Só o mestre"', (t) => t.s.broadcast(t.mundo(soDoMestre)), 'soMestre'],
       ['caiu', (t) => t.s.disconnect('c-bia'), null],
     ]

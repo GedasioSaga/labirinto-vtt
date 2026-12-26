@@ -406,6 +406,13 @@
   color: var(--lb-color-parchment-dim);
 }
 
+/* A parede que segurou a bala: o motivo e, logo embaixo, o botão que resolve. */
+.lb-canhao-carta__parede {
+  display: grid;
+  justify-items: start;
+  gap: var(--lb-space-1);
+}
+
 .lb-canhao-carta__acoes {
   display: flex;
   align-items: center;

@@ -46,7 +46,7 @@ export const ITEM_DA_MUNICAO = 'Item que ele gasta'
 export const SEM_NOME_DA_MUNICAO = 'Escreva o nome do item. Sem nome, o tiro não gasta nada.'
 /** Os efeitos do tiro: o liga e desliga e a força de cada um. */
 export const PARA_NA_PAREDE = 'Para na parede'
-export const DICA_DA_PAREDE = 'A bala cai antes da primeira parede ou porta fechada, e o estrago não passa dela. Janela, grade e porta aberta deixam passar. As paredes da torre ou do cômodo do canhão, até 3 casas da boca, deixam o tiro sair.'
+export const DICA_DA_PAREDE = 'A bala cai antes da primeira parede ou porta fechada, e o estrago não passa dela. Janela, grade e porta aberta deixam passar. As paredes da torre ou do cômodo em que o canhão está, a até 3 casas dele, deixam o tiro sair.'
 export const DICA_DA_PAREDE_NO_ARCO = 'A bala passa por cima da parede e cai do outro lado. O estrago não passa da parede.'
 export const ARROMBA_PORTA = 'Arromba porta'
 export const DICA_DA_PORTA = 'A porta fechada em que a bala bate abre quebrada. A secreta continua parede até você revelar.'
@@ -93,7 +93,7 @@ const RECADOS: Readonly<Record<RecusaDoCanhao | PorqueLargou, string>> = {
   semAcao: 'A ação deste turno já foi usada.',
   semAgir: 'A sua ficha não pode agir neste turno.',
   andou: 'Você se afastou e largou o canhão.',
-  cena: 'Você saiu daqui e largou o canhão.',
+  cena: 'Você saiu de perto do canhão.',
   mestre: 'O mestre tirou você do canhão.',
   mudou: 'Este canhão parou de funcionar.',
   moveu: 'O mestre moveu o canhão.',
@@ -135,6 +135,12 @@ export const desfazerOTiroEm = (alvos: string) => `Desfazer o tiro: ${alvos}`
 export const NAO_PEGOU_NINGUEM = 'Não pegou ninguém.'
 export const arrombou = (portas: number) => (portas === 1 ? 'Arrombou a porta.' : `Arrombou ${portas} portas.`)
 export const SEM_VIDA = 'sem ficha com vida'
+/** A bala bateu numa parede antes da mira: o motivo e o botão que resolve, na carta do mestre. */
+export const parouNaParede = (n: number) => `A bala parou numa parede, a ${casas(n)} do canhão.`
+export const PASSAR_POR_CIMA = 'Passar por cima das paredes'
+export const DICA_DE_PASSAR = 'Vale para os próximos tiros deste canhão.'
+export const JA_PASSA_POR_CIMA = 'Os próximos tiros deste canhão passam por cima das paredes.'
+export const VOLTAR_A_PARAR = 'Voltar a parar na parede'
 /** O tiro foi numa cena que o mestre não está olhando. */
 export const tiroNaCena = (cena: string) => `Na cena ${cena}`
 export const NAO_VALEU = 'Não valeu.'

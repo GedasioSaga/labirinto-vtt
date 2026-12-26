@@ -73,6 +73,8 @@ export interface ContextoDoCanhao {
 interface MaoNoCanhao {
   readonly peca: string
   readonly mapId: string
+  /** Duas cenas podem ter o mesmo id de mapa: a cena também conta. `null` = a aberta que ainda não foi salva. */
+  readonly sceneId: string | null
   readonly tokenId: string
   /** Onde a ficha e o canhão estavam na última difusão: na hora de largar, diz qual dos dois se mexeu. */
   ficha: Pick<Token, 'x' | 'y' | 'piso'>
@@ -176,6 +178,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
   function largouPorque(playerId: string, mao: MaoNoCanhao, world: HostWorld): PorqueLargou | null {
     const scene = ctx.statusOf(playerId) === 'playing' ? ctx.sceneFor(playerId, world) : null
     if (scene === null || scene.map.id !== mao.mapId) return 'cena'
+    if (scene.sceneId !== null && mao.sceneId !== null && scene.sceneId !== mao.sceneId) return 'cena'
     const ficha = minhasFichas(playerId, scene.map).find((t) => t.id === mao.tokenId)
     if (ficha === undefined) return 'cena'
     const peca = scene.map.props.find((p) => p.id === mao.peca)
@@ -215,7 +218,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     if (dela === null) return recusar('indisponivel')
     const agora = ctx.now()
     maos.set(playerId, {
-      peca: propId, mapId: scene.map.id, tokenId: ficha.id, ficha, noChao: peca,
+      peca: propId, mapId: scene.map.id, sceneId: scene.sceneId, tokenId: ficha.id, ficha, noChao: peca,
       firmando: { desde: agora, de: 0 }, pronta: agora + resolverCanhao(peca.canhao).entrada * 1000, sabe: dela.sabe,
     })
     avisar()
