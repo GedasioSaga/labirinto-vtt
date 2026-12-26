@@ -1,0 +1,81 @@
+/* "O QUE SE COLHE AQUI" na ficha do objeto: as peças são as do Conteúdo (`conteudoDoObjeto.css`); aqui só o que é dela. */
+
+/* Estreita, o olho desce para baixo da vaga: ao lado dela, o "Desconhecido" entrava por trás da quantidade. */
+.lb-conteudo__linha--colheita {
+  grid-template-areas:
+    'vaga nome nome'
+    'sub sub ctl';
+}
+
+@container (min-width: 290px) {
+  .lb-conteudo__linha--colheita {
+    grid-template-areas:
+      'vaga nome ctl'
+      'vaga sub ctl';
+  }
+}
+
+/* O olho no lugar da linha de baixo: diz se o jogador lê o nome, e o clique troca. */
+.lb-colheita__nome {
+  grid-area: sub;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  margin-left: -5px;
+  padding: 0 6px 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lb-color-parchment-faint);
+  font: inherit;
+  font-size: var(--lb-font-size-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--lb-motion-fast) ease, background-color var(--lb-motion-fast) ease;
+}
+
+.lb-colheita__nome[aria-pressed='true'] {
+  color: var(--lb-color-brass-bright);
+}
+
+.lb-colheita__nome:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-colheita__nome:hover {
+    color: var(--lb-color-parchment);
+    background: var(--lb-gr-hover-forte);
+  }
+}
+
+.lb-colheita__regras {
+  gap: 10px;
+}
+
+.lb-colheita__regras > .lb-switch {
+  justify-content: space-between;
+  font-weight: 500;
+}
+
+.lb-colheita__regra {
+  display: grid;
+  gap: 4px;
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-dim);
+}
+
+.lb-colheita__saiu > ul {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.4;
+  color: var(--lb-color-parchment-dim);
+}

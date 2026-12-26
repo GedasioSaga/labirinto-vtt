@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { ArmadilhaDoObjeto, ConteudoDoObjeto, ItemNoConteudo, Prop, TipoDeArmadilha } from '../../types/map'
 import type { Documento } from '../../documentos/tipos'
 import {
@@ -34,6 +34,8 @@ import { Toggle } from '../Toggle'
 import { Desenho, Icone, type DesenhoDoConteudo } from './conteudo/DesenhosDoConteudo'
 import { EscolhaDeDocumentoDoBau } from './conteudo/EscolhaDeDocumentoDoBau'
 import { EscolhaDoAcervo } from './conteudo/EscolhaDoAcervo'
+import { Passo } from './conteudo/Passo'
+import { Segmentos } from './conteudo/Segmentos'
 import { SenhaDoObjetoFicha } from './conteudo/SenhaDoObjetoFicha'
 import './conteudoDoObjeto.css'
 
@@ -53,8 +55,6 @@ import './conteudoDoObjeto.css'
 const PASSO_DAS_MOEDAS = 5
 /** Quanto o Desfazer do tirar fica no aviso. */
 const DESFAZER_MS = 5000
-/** O clique na lixeira logo depois de ela aparecer é o mesmo gesto do "−": ignora. */
-const LIXEIRA_ACABOU_DE_APARECER_MS = 450
 /** A partir de quantos tipos a conta vira "N de 40 tipos". */
 const TIPOS_PARA_AVISAR = ITENS_NO_CONTEUDO_MAX - 5
 /** As linhas que sobem quando uma sai (FLIP, só `transform`). */
@@ -115,104 +115,6 @@ function quemRola(elemento: HTMLElement): HTMLElement | null {
     if ((overflowY === 'auto' || overflowY === 'scroll') && pai.scrollHeight > pai.clientHeight) return pai
   }
   return null
-}
-
-interface PassoProps {
-  rotulo: string
-  valor: number
-  min: number
-  max: number
-  passo?: number
-  rotuloMenos: string
-  rotuloMais: string
-  aoMudar: (valor: number) => void
-  /** Com isto, no mínimo o − vira a lixeira e digitar 0 também tira. */
-  tirar?: { rotulo: string; aoTirar: () => void }
-}
-
-/**
- * O PASSO: − número +, numa pílula só (decisão 2). O número é digitável e vale
- * no Enter ou ao sair; ↑ ↓ mudam de um passo, PageUp/PageDown de dez, Shift
- * multiplica por dez. Vazio volta ao de antes.
- */
-function Passo({ rotulo, valor, min, max, passo = 1, rotuloMenos, rotuloMais, aoMudar, tirar }: PassoProps) {
-  const [texto, setTexto] = useState<string | null>(null)
-  const lixeiraDesde = useRef(0)
-  const limitar = (n: number) => Math.min(max, Math.max(min, Math.round(n)))
-  const ehLixeira = tirar !== undefined && valor <= min
-
-  const confirmar = (campo: HTMLInputElement) => {
-    const digitado = texto
-    setTexto(null)
-    if (digitado === null || digitado.trim() === '') return
-    const lido = Number(digitado)
-    if (!Number.isFinite(lido) || lido === valor) return
-    if (tirar !== undefined && lido <= 0) {
-      tirar.aoTirar()
-      return
-    }
-    aoMudar(limitar(lido))
-    campo.select()
-  }
-
-  const aoTeclar = (evento: KeyboardEvent<HTMLInputElement>) => {
-    const passos: Partial<Record<string, number>> = { ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10 }
-    const vezes = passos[evento.key]
-    if (vezes !== undefined) {
-      evento.preventDefault()
-      setTexto(null)
-      const novo = limitar(valor + vezes * passo * (evento.shiftKey ? 10 : 1))
-      if (novo !== valor) aoMudar(novo)
-      const campo = evento.currentTarget
-      requestAnimationFrame(() => campo.select())
-    } else if (evento.key === 'Enter') {
-      evento.preventDefault()
-      confirmar(evento.currentTarget)
-    }
-  }
-
-  const menos = () => {
-    if (ehLixeira) {
-      if (performance.now() - lixeiraDesde.current < LIXEIRA_ACABOU_DE_APARECER_MS) return
-      tirar.aoTirar()
-      return
-    }
-    const novo = limitar(valor - passo)
-    if (tirar !== undefined && novo <= min) lixeiraDesde.current = performance.now()
-    aoMudar(novo)
-  }
-
-  const rotuloDoMenos = ehLixeira ? tirar.rotulo : rotuloMenos
-  return (
-    <span className="lb-conteudo__passo" role="group" aria-label={rotulo}>
-      <button
-        type="button"
-        className={`lb-conteudo__passo-bt${ehLixeira ? ' lb-conteudo__passo-bt--tirar' : ''}`}
-        aria-label={rotuloDoMenos}
-        title={rotuloDoMenos}
-        disabled={!ehLixeira && valor <= min}
-        onClick={menos}
-      >
-        <Icone nome={ehLixeira ? 'lixo' : 'menos'} />
-      </button>
-      <input
-        className="lb-conteudo__passo-num"
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        spellCheck={false}
-        aria-label={rotulo}
-        value={texto ?? String(valor)}
-        onFocus={(evento) => evento.currentTarget.select()}
-        onChange={(evento) => setTexto(evento.target.value.replace(/\D/g, '').slice(0, 7))}
-        onBlur={(evento) => confirmar(evento.currentTarget)}
-        onKeyDown={aoTeclar}
-      />
-      <button type="button" className="lb-conteudo__passo-bt" aria-label={rotuloMais} title={rotuloMais} disabled={valor >= max} onClick={() => aoMudar(limitar(valor + passo))}>
-        <Icone nome="mais" />
-      </button>
-    </span>
-  )
 }
 
 /** A linha de toda coisa dentro: a vaga, o nome em cima, o resto embaixo e o controle. */
@@ -284,18 +186,6 @@ function SecaoAoAbrir({ conteudo, tipo, textos, mudar, jumpscare, trancado }: { 
   const semJogo = abreSemJogo(tipo, conteudo)
   const comSenha = conteudo.fechadura !== undefined
   const marcada = conteudo.armadilha?.tipo ?? 'nenhuma'
-  const trocar = (valor: TipoDeArmadilha | 'nenhuma', grupo: HTMLElement | null) => {
-    if (valor !== marcada) mudar({ ...conteudo, armadilha: valor === 'nenhuma' ? null : armadilhaPadrao(valor) })
-    grupo?.querySelector<HTMLButtonElement>(`[data-valor="${valor}"]`)?.focus()
-  }
-  const aoTeclar = (evento: KeyboardEvent<HTMLButtonElement>, indice: number) => {
-    const destino = evento.key === 'ArrowRight' || evento.key === 'ArrowDown' ? indice + 1 : evento.key === 'ArrowLeft' || evento.key === 'ArrowUp' ? indice - 1 : null
-    if (destino === null) return
-    evento.preventDefault()
-    const total = OPCOES_DA_ARMADILHA.length
-    const opcao = OPCOES_DA_ARMADILHA[(destino + total) % total]
-    if (opcao !== undefined) trocar(opcao.valor, evento.currentTarget.parentElement)
-  }
   return (
     <section className="lb-conteudo__secao" aria-labelledby={tituloId} data-flip="ao-abrir">
       <div className="lb-conteudo__secao-cab">
@@ -328,23 +218,7 @@ function SecaoAoAbrir({ conteudo, tipo, textos, mudar, jumpscare, trancado }: { 
         <span className="lb-conteudo__linha-nome">Armadilha</span>
         <span className="lb-conteudo__linha-sub">{fraseDaArmadilha(conteudo.armadilha)}</span>
       </div>
-      <div className="lb-conteudo__seg" role="radiogroup" aria-label="Armadilha">
-        {OPCOES_DA_ARMADILHA.map((opcao, indice) => (
-          <button
-            key={opcao.valor}
-            type="button"
-            role="radio"
-            aria-checked={marcada === opcao.valor}
-            tabIndex={marcada === opcao.valor ? 0 : -1}
-            data-valor={opcao.valor}
-            className="lb-conteudo__seg-bt"
-            onClick={(evento) => trocar(opcao.valor, evento.currentTarget.parentElement)}
-            onKeyDown={(evento) => aoTeclar(evento, indice)}
-          >
-            {opcao.rotulo}
-          </button>
-        ))}
-      </div>
+      <Segmentos rotulo="Armadilha" opcoes={OPCOES_DA_ARMADILHA} valor={marcada} aoMudar={(valor) => mudar({ ...conteudo, armadilha: valor === 'nenhuma' ? null : armadilhaPadrao(valor) })} />
       {conteudo.armadilha !== null && <CamposDaArmadilha armadilha={conteudo.armadilha} jumpscare={jumpscare} aoMudar={(armadilha) => mudar({ ...conteudo, armadilha })} />}
     </section>
   )

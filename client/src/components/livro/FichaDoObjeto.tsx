@@ -19,6 +19,7 @@ import { MobiliaControls, type MobiliaControlsProps } from '../MobiliaControls'
 import { PropPlayerControls, type PropPlayerControlsProps } from '../PropPlayerControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { BrilhoESomDoObjetoFicha, resumoDoBrilhoESom } from './BrilhoESomDoObjetoFicha'
+import { ColheitaDoObjetoFicha, resumoDaColheita } from './ColheitaDoObjetoFicha'
 import { ConteudoDoObjetoFicha } from './ConteudoDoObjetoFicha'
 import { ComportaDoObjetoFicha, resumoDaComporta } from './ComportaDoObjetoFicha'
 import { MudaOMundoFicha } from './MudaOMundoFicha'
@@ -37,6 +38,7 @@ import { RaloDoObjetoFicha } from '../ralo/RaloDoObjetoFicha'
 import { resumoDoRalo, SECAO_DO_RALO } from '../ralo/rotulosDoRalo'
 import { ehComporta } from '../../lib/agua/comporta'
 import { abreSemJogo, conteudoDe, minigameLigado, mobiliaDoConteudo, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
+import { temSecaoDeColheita } from '../../regras/colheita/moveis'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import { JogosDeMesaNaFicha, useResumoDosJogosDeMesa } from '../jogosDeMesa/JogosDeMesaNaFicha'
 import { AlquimiaDoObjetoFicha, ehMesaDeAlquimia, useResumoDaAlquimia } from './AlquimiaDoObjetoFicha'
@@ -167,6 +169,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {ehPecaDeCanhao(prop.mobilia) && (
           <FichaDoObjetoLembrada id="canhao" titulo={SECAO_DO_CANHAO} icone="mira" padrao resumo={resumoDoCanhao(canhaoLigado(prop), prop.canhao === undefined ? '' : resolverCanhao(prop.canhao).nome, prop.canhao === undefined ? 0 : resolverCanhao(prop.canhao).max)}>
             <CanhaoDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* O QUE SE COLHE AQUI (ideia 5 do dono, 25/12/2026): a lista é do mestre; vazia, o objeto é só enfeite. */}
+        {!ehItem && temSecaoDeColheita(prop) && (
+          <FichaDoObjetoLembrada id="colheita" titulo="O que se colhe aqui" icone="joia" padrao resumo={resumoDaColheita(prop)}>
+            <ColheitaDoObjetoFicha prop={prop} />
           </FichaDoObjetoLembrada>
         )}
         {/* CONTEÚDO (baú, cofre, caixa, barril e os destroços deles, 15/11/2026): nasce aberta, como no protótipo. */}

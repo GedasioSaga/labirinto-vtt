@@ -11,6 +11,7 @@ import { useToastStore } from '../stores/toastStore'
 import type { CarriedItem } from '../types/map'
 import { itemCasaNaBusca, palavrasDaBusca, textosDeBusca } from './BuscaDoAcervoDeItens'
 import { InventarioDaFicha } from './InventarioDaFicha'
+import { escondidoPeloMestre, revelarNaMochila } from '../regras/itemEscondido'
 import { nomeParaOMestre } from '../regras/nomeDoVerbete'
 import { NomeDoPreludio } from './livro/NomeDoPreludio'
 
@@ -422,6 +423,12 @@ export function MochilaDoMestre({ itens, dono, vazio, gravar, mochilaDeAgora, ac
     gravarMudanca(antes, nova, vaga.equipado === true ? `${vaga.nome} guardado na mochila de ${dono}.` : `${vaga.nome} equipado em ${dono}.`)
   }
 
+  const revelarVaga = (vaga: CarriedItem) => {
+    const antes = mochilaDeAgora()
+    const nova = revelarNaMochila(antes, vaga.id)
+    if (nova !== null) gravarMudanca(antes, nova, `${dono} agora sabe o que é: ${nomeParaOMestre(vaga)}.`)
+  }
+
   const recarregar = (arma: CarriedItem, balaVagaId: string) => {
     const motivo = recarregarPeloMestre(queGrava, acervo, arma.id, balaVagaId)
     if (motivo !== null) useToastStore.getState().push('error', motivo)
@@ -434,7 +441,14 @@ export function MochilaDoMestre({ itens, dono, vazio, gravar, mochilaDeAgora, ac
         vazio={vazio}
         acoes={(item, fechar) => (
           <>
-            <NomeDoPreludio verbeteId={item.doVerbete?.verbeteId} />
+            {/* Colhido sem saber o que é (ideia 5): quem escondeu foi o mestre, e é ele quem mostra. O do Prelúdio se revela por lá. */}
+            {escondidoPeloMestre(item) ? (
+              <button type="button" className="lb-btn lb-btn--compact" title={`${dono} passa a ler o nome, a imagem e o que o item faz`} onClick={() => revelarVaga(item)}>
+                Revelar
+              </button>
+            ) : (
+              <NomeDoPreludio verbeteId={item.doVerbete?.verbeteId} />
+            )}
             {/* Itens refeitos (E3): Equipar e Guardar, com o limite "Armas por batalha" da ficha. */}
             {seEquipa(item, acervo) && (
               <button type="button" className="lb-btn lb-btn--compact" aria-pressed={item.equipado === true} onClick={() => alternarEquipado(item)}>
