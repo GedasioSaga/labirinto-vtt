@@ -50,6 +50,9 @@ export const NA_MESA: readonly string[] = [
   '.jm-fim-cartao',
 ]
 
+/** Os botões da barra de cima dela: Painel, Minha ficha, DOCS e Ficha. */
+export const NA_BARRA = '.pp-bar button'
+
 /** O canhão, a batalha, os cartões abertos e os avisos do alto. */
 export const NO_MAPA: readonly string[] = [
   '.lb-canhao-barra',
@@ -96,6 +99,12 @@ function retanguloDe(elemento: Element): Retangulo | null {
   return width > 0 && height > 0 ? { x, y, largura: width, altura: height } : null
 }
 
+/** O botão da barra só conta se é ele que se vê ali: com a janela de um jogo por cima, não há o que desviar. */
+function botaoAVista(botao: Element): Retangulo | null {
+  const onde = retanguloDe(botao)
+  return onde !== null && botao.contains(document.elementFromPoint(onde.x + onde.largura / 2, onde.y + onde.altura / 2)) ? onde : null
+}
+
 function caixasDoQuadro(quadro: Retangulo, caixas: readonly Retangulo[]): Retangulo[] {
   const escala = Math.min(quadro.largura / QUADRO.largura, quadro.altura / QUADRO.altura)
   const x0 = quadro.x + (quadro.largura - QUADRO.largura * escala) / 2
@@ -107,10 +116,11 @@ function caixasDoQuadro(quadro: Retangulo, caixas: readonly Retangulo[]): Retang
 export function oQueNaoCobrir(): Retangulo[] | null {
   if (document.querySelector(TELA_INTEIRA.join(',')) !== null) return null
   const soltos = Array.from(document.querySelectorAll(SELETOR), retanguloDe)
+  const daBarra = Array.from(document.querySelectorAll(NA_BARRA), botaoAVista)
   const noQuadro = DENTRO_DO_QUADRO.flatMap(({ quadro, caixas }) => {
     const elemento = document.querySelector(quadro)
     const onde = elemento === null ? null : retanguloDe(elemento)
     return onde === null ? [] : caixasDoQuadro(onde, caixas)
   })
-  return [...soltos, ...noQuadro].filter((um) => um !== null)
+  return [...soltos, ...daBarra, ...noQuadro].filter((um) => um !== null)
 }
