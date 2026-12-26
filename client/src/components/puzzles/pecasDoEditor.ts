@@ -10,6 +10,7 @@ import { CATEGORIA_DA_PECA_DE_PUZZLE, NOME_DA_PECA_MAX, type IdDaPecaDesenhada }
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useMeusPuzzlesStore } from '../../stores/meusPuzzlesStore'
+import { asReconhecidas } from '../acervoDePuzzles/osPuzzles'
 import type { ResolverDeImagem } from '../../lib/midia'
 
 /**
@@ -79,7 +80,7 @@ export function usePecasDoEditor(): PecasDoEditor {
     const porItem = new Map([...doAcervo, ...desenhadasFora].map((peca) => [peca.itemId, peca]))
     // Lido uma vez por mudança do acervo: o mapa por baixo do editor só dá o nome dos puzzles.
     const { map } = useMapStore.getState()
-    const puzzles = puzzlesDoAcervo({ itens, pastaDasPecas: undefined, mapas: [{ id: map.id, nome: map.name, aqui: true, naMesa: true, map }], fichas: [], modelos: useMeusPuzzlesStore.getState().modelos })
+    const puzzles = puzzlesDoAcervo({ itens, pastaDasPecas: undefined, mapas: [{ id: map.id, nome: map.name, aqui: true, naMesa: true, map }], fichas: [], modelos: useMeusPuzzlesStore.getState().modelos, figuras: asReconhecidas() })
     const grupos = gruposParaEscolher(puzzles).map(({ id, nome, itens: ids }) => ({ grupo: id, rotulo: nome, pecas: ids.flatMap((itemId) => porItem.get(itemId) ?? []) }))
     return { biblioteca, grupos, outras, porId: (itemId) => (itemId === null ? null : (porItem.get(itemId) ?? null)) }
   }, [itens])

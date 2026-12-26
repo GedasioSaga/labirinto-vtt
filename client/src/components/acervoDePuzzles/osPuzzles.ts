@@ -45,7 +45,8 @@ export function useOsPuzzles(fichas: readonly FichaComMochila[]): PuzzlesDoAcerv
   return puzzles
 }
 
-function asReconhecidas(): ReadonlyMap<string, FiguraReconhecivel> {
+/** Também para o editor de puzzles, que dá às lâminas o mesmo nome desta aba. */
+export function asReconhecidas(): ReadonlyMap<string, FiguraReconhecivel> {
   return new Map([...reconhecidas].flatMap(([conjunto, figura]) => (figura === null ? [] : [[conjunto, figura] as const])))
 }
 

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { contar } from '../acervoDePuzzles/frases'
 import { Botao } from '../grimorio/Botao'
 import { classes } from '../grimorio/comum'
 import { useImagemDaMesa } from '../ImagemDaMesa'
@@ -126,7 +127,7 @@ export function BibliotecaDePecas({ pecas, selecionada, onSelecionar, encaixe, o
           <option value={TODAS}>Todas as peças</option>
           {pecas.grupos.map(({ grupo, rotulo, pecas: { length } }) => (
             <option key={grupo} value={grupo}>
-              {`${rotulo} (${length})`}
+              {`${rotulo}: ${contar(length, 'peça', 'peças')}`}
             </option>
           ))}
         </select>
