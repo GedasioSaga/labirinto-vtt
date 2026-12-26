@@ -3,6 +3,7 @@ import { BarraDoCanhao } from '../../components/canhao/BarraDoCanhao'
 import { PalcoDoCanhao } from '../../components/canhao/PalcoDoCanhao'
 import * as R from '../../components/canhao/rotulosDoCanhao'
 import { useMiraDoCanhao, type PecaNaMao, type TiroPedido } from '../../components/canhao/useMiraDoCanhao'
+import { caixaDaFicha, caixaDaPeca } from '../../lib/canhao/caixaDoAlcance'
 import { distanciaAoObjeto } from '../../lib/itemNoMapa'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { bocaDoCanhao, bocaNoDesenho, frenteDaPeca, resolverCanhao, type CanhaoResolvido } from '../../regras/canhao'
@@ -94,9 +95,14 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection, 
   }
   const pega = naMao === undefined ? undefined : map?.props.find((x) => x.id === naMao.peca)
   useFichasAtingidas(canhao?.aviso, map, grid, pega === undefined ? null : bocaDoCanhao(pega))
+  /** O que tem de aparecer inteiro com o alcance: a peça e a ficha dela que está nela. */
+  const junto = map === null || pega === undefined ? [] : [
+    caixaDaPeca(pega, bocaNoDesenho(pega, tresQuartosAtivo(pega, map.vistaDosMoveis))),
+    ...map.tokens.filter((t) => minhasFichas.includes(t.id) && encostadaNoCanhao(pega, t, map)).map((t) => caixaDaFicha(t, grid)),
+  ]
   useVistaDoCanhao({
     peca: pega?.id ?? null, mapId: map?.id ?? null, canhao: resolvido, origem: pega === undefined ? null : bocaDoCanhao(pega),
-    frente: pega === undefined ? 0 : frenteDaPeca(pega), grid, espelho, obstaculos, onIr,
+    frente: pega === undefined ? 0 : frenteDaPeca(pega), grid, espelho, junto, obstaculos, onIr,
   })
   const aoAtirar = ({ ponto, firmeza }: TiroPedido) => {
     connection.atirarDoCanhao(ponto.x, ponto.y, firmeza)

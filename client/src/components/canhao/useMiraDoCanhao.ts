@@ -12,14 +12,17 @@ import { tocarNaMao } from './useSonsDoCanhao'
  * (`player/vista/CanhaoDaJogadora.tsx`): entra girando e segue o mouse com o peso do canhão (`lib/canhao/pesoDoCanhao.ts`);
  * parada, ela firma e espalha menos. O clique no mapa marca o lugar, e o tiro sai quando a peça chega nele; as setas movem a
  * mira (Shift anda mais), Espaço ou Enter atira de onde ela está e Esc larga. No toque, o dedo só leva a mira, e quem atira
- * é o botão da barra. Com a bala no ar ou recarregando, a mira continua à vista, apagada. O que o tiro faz é de quem usa
- * (`aoAtirar`).
+ * é o botão da barra. Com a bala no ar ou recarregando, a mira continua à vista, apagada. Enquanto a vista abre, a mira segue o
+ * lugar do mouse na tela, e o clique espera o mapa parar: vale o que está embaixo dele quando a vista assenta. O que o tiro
+ * faz é de quem usa (`aoAtirar`).
  */
 
 /** A mira acende de novo isto depois da última queda: a explosão assenta sem o anel aceso por cima. */
 const MIRA_VOLTA_DEPOIS_DA_QUEDA_MS = 500
 /** O lugar marcado espera a peça chegar até isto; passou, ela atira de onde está. */
 const MARCA_ESPERA_MS = 2500
+/** O mapa parado há isto já assentou: o clique dado com a vista abrindo vale agora. */
+const VISTA_ASSENTA_MS = 90
 /** Um quadro atrasado (aba escondida, máquina presa) anda no máximo isto, para a mira não pular. */
 const PASSO_MAXIMO_S = 0.1
 /** Cada toque na seta leva a mira isto, em casas; com Shift, mais. */
@@ -71,7 +74,13 @@ export interface OpcoesDaMira {
   readonly quedaEm?: number
 }
 
-function pontoNoMapa(e: { clientX: number; clientY: number }, seletorDoMapa: string): Ponto | null {
+/** Um lugar da tela, em px da janela. */
+interface NaTela {
+  readonly clientX: number
+  readonly clientY: number
+}
+
+function pontoNoMapa(e: NaTela, seletorDoMapa: string): Ponto | null {
   const alvo = document.elementFromPoint(e.clientX, e.clientY)
   if (!(alvo instanceof HTMLCanvasElement) || !alvo.matches(seletorDoMapa)) return null
   const cam = cameraDoCanvas(alvo)
@@ -83,6 +92,13 @@ function pontoNoMapa(e: { clientX: number; clientY: number }, seletorDoMapa: str
 /** O que a mira guarda entre um quadro e outro. `pedido` é onde o mouse está; `mao`, para onde a peça já olha. */
 interface EstadoDaMira {
   pedido: Ponto | null
+  /** Onde o mouse está na tela; `null` = quem leva a mira são as setas ou o dedo. */
+  mouse: NaTela | null
+  /** O clique dado com a vista abrindo, à espera de ela parar. */
+  clique: NaTela | null
+  /** A câmera do último quadro e quando ela mudou. */
+  camera: string
+  cameraMexeuEm: number
   mao: MaoNoCanhao | null
   /** O lugar do clique, à espera da peça. */
   marcado: Ponto | null
@@ -146,7 +162,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       miraRef.current = null
       return undefined
     }
-    const estado: EstadoDaMira = { pedido: null, mao: null, marcado: null, marcadoEm: 0, ultimo: performance.now(), fechouEm: null, trava: 0, quedaEm: 0, alvo: null, alvoAte: 0, esperaDesde: performance.now(), quedaLida: opcoesRef.current.quedaEm ?? 0 }
+    const estado: EstadoDaMira = { pedido: null, mouse: null, clique: null, camera: '', cameraMexeuEm: 0, mao: null, marcado: null, marcadoEm: 0, ultimo: performance.now(), fechouEm: null, trava: 0, quedaEm: 0, alvo: null, alvoAte: 0, esperaDesde: performance.now(), quedaLida: opcoesRef.current.quedaEm ?? 0 }
     const som: SomDaMira = { assentou: false, andou: 0, ultimoDente: 0, fechada: false, esperando: false }
     let quadro = 0
     let relogioDaLeitura = 0
@@ -179,6 +195,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
         if (estado.mao !== null) estado.mao.firmeza = FIRMEZA_DEPOIS_DO_TIRO
       }
       contar(agora)
+      seguirAVista(agora)
       const meioDoAlcance = ((canhao.min + canhao.max) / 2) * grid
       const pedido = estado.marcado ?? estado.pedido ?? { x: origem.x + Math.cos(frente) * meioDoAlcance, y: origem.y + Math.sin(frente) * meioDoAlcance }
       const quer = mirar(canhao, origem, frente, pedido, grid)
@@ -201,6 +218,23 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
         ...(estado.fechouEm === null ? {} : { fechouHa: (agora - estado.fechouEm) / 1000 }),
       }
       soltarSeChegou(agora)
+    }
+    /** O mapa andou embaixo do mouse parado: a mira vai com ele. O clique que esperava a vista vale quando ela para. */
+    const seguirAVista = (agora: number) => {
+      const camera = document.querySelector<HTMLCanvasElement>(seletorDoMapa)?.dataset.camera ?? ''
+      if (camera !== estado.camera) {
+        const primeira = estado.camera === ''
+        estado.camera = camera
+        if (primeira) return
+        estado.cameraMexeuEm = agora
+        const p = estado.mouse === null ? null : pontoNoMapa(estado.mouse, seletorDoMapa)
+        if (p !== null) estado.pedido = p
+        return
+      }
+      if (estado.clique === null || agora - estado.cameraMexeuEm < VISTA_ASSENTA_MS) return
+      const p = pontoNoMapa(estado.clique, seletorDoMapa)
+      estado.clique = null
+      if (p !== null) marcar(p)
     }
     /** Quanto da recarga já foi. O fôlego curto entre dois tiros não vira arco. */
     const recargaDe = (agora: number): { readonly u?: number } => {
@@ -264,7 +298,9 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
     const pontoDe = (e: { clientX: number; clientY: number }) => pontoNoMapa(e, seletorDoMapa)
     const aoMover = (e: PointerEvent) => {
       const p = pontoDe(e)
-      if (p !== null) estado.pedido = p
+      if (p === null) return
+      estado.pedido = p
+      estado.mouse = e.pointerType === 'touch' ? null : { clientX: e.clientX, clientY: e.clientY }
     }
     const aoApertar = (e: PointerEvent) => {
       const p = e.button === 0 ? pontoDe(e) : null
@@ -272,7 +308,9 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       e.preventDefault()
       e.stopImmediatePropagation()
       estado.pedido = p
-      if (e.pointerType !== 'touch') marcar(p)
+      if (e.pointerType === 'touch') return
+      if (performance.now() - estado.cameraMexeuEm < VISTA_ASSENTA_MS) estado.clique = { clientX: e.clientX, clientY: e.clientY }
+      else marcar(p)
     }
     const engolir = (e: Event) => {
       if (e instanceof MouseEvent && e.button === 0 && pontoDe(e) !== null) e.stopImmediatePropagation()
@@ -295,6 +333,8 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
         e.stopImmediatePropagation()
         if (mira === null) return
         estado.marcado = null
+        estado.mouse = null
+        estado.clique = null
         const casasAndadas = (e.shiftKey ? PASSO_DA_SETA_COM_SHIFT_CASAS : PASSO_DA_SETA_CASAS) * grid
         // Sai de onde a mira pode ir, não de um pedido fora do alcance: a seta de volta responde na hora.
         const de = mirar(mira.canhao, mira.origem, mira.frente, estado.pedido ?? mira.ponto, grid).ponto
