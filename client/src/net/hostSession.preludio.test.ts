@@ -48,7 +48,7 @@ function mesa(inicial: Verbete = TAVERNA, outros: readonly Verbete[] = []) {
   let n = 0
   let revelado: Revelado = reveladoVazio()
   let taverna = inicial
-  const montar = () => montarPreludioDaMesa({ campanhaId: 'camp-1', verbetes: new Map([taverna, ...outros].map((um) => [um.id, um])), revelados: new Map([['camp-1', { revelado }]]), imagemDe: () => RETRATO })
+  const montar = () => montarPreludioDaMesa({ campanhaId: 'camp-1', verbetes: new Map([...outros, taverna].map((um) => [um.id, um])), revelados: new Map([['camp-1', { revelado }]]), imagemDe: () => RETRATO })
   let preludio = montar()
   const s = createHostSession({ code: 'PR12AB', visionRadius: 600, now: () => (n += 5000), randomId: () => `id-${(n += 1)}`, getPreludio: () => preludio })
   const mundo = { open: { sceneId: 's', name: 'Cena', map: MAPA }, background: [] }
@@ -162,5 +162,15 @@ describe('o Prelúdio no fio: a jogadora só recebe o que foi revelado a ela', (
     }
     expect(recebeu('vb-taverna', 'vb-cais')).toEqual({ cartoes: [], novas: [2], lista: ['Cais inventado', 'ISCA-NOME'] })
     expect(recebeu('vb-cais')).toEqual({ cartoes: ['verbete:vb-cais'], novas: [], lista: ['Cais inventado'] })
+
+    // As da conta são as últimas da lista dela, mesmo que outra, já revelada, tenha mudado junto: é por aí que a tela sabe quais são.
+    const farol: Verbete = { ...TAVERNA, id: 'vb-farol', titulo: 'Farol inventado', apelidos: [] }
+    const { tudo, soONome, editar } = mesa(TAVERNA, [cais, farol])
+    soONome('vb-taverna')
+    tudo()
+    editar({ ...TAVERNA, titulo: 'Taverna inventada' })
+    soONome('vb-taverna', 'vb-cais', 'vb-farol')
+    const nomes = tudo().ana.msgs.flatMap((m) => (m.type === 'verbetes.revelados' ? m.verbetes.map((um) => um.nome) : []))
+    expect(nomes).toEqual(['Taverna inventada', 'Cais inventado', 'Farol inventado'])
   })
 })

@@ -32,7 +32,7 @@ import { mapSharedNoticeText } from '../PlayerMapShare'
 import { hazardNoticeText } from '../../lib/hazards'
 import { textoDoFimDaEspera } from '../../lib/encontroMarcado'
 
-type EntradaDeAvisosERecusas = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'measureArmed' | 'measuredRoute' | 'puzzleFechado'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'otherFloor' | 'moveNoticeShown' | 'actionReply' | 'actionNotice'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'dismissSharedRoute' | 'askRoutePeers' | 'openPointMenu' | 'menuDaFichaAberto' | 'auraDoMenu' | 'jeitoDoMenu' | 'closeWaitEnded'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarFichasEInventario>, 'ownTokens'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'setPointMenu' | 'pointMenuLegs' | 'closePointMenu' | 'setMenuDaFicha' | 'fecharMenuDaFicha'> & {
+type EntradaDeAvisosERecusas = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'measureArmed' | 'measuredRoute' | 'puzzleFechado' | 'revelacao'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'otherFloor' | 'moveNoticeShown' | 'actionReply' | 'actionNotice'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'dismissSharedRoute' | 'askRoutePeers' | 'openPointMenu' | 'menuDaFichaAberto' | 'auraDoMenu' | 'jeitoDoMenu' | 'closeWaitEnded'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarFichasEInventario>, 'ownTokens'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'setPointMenu' | 'pointMenuLegs' | 'closePointMenu' | 'setMenuDaFicha' | 'fecharMenuDaFicha'> & {
   state: EstadoNaMesa
 }
 
@@ -43,7 +43,7 @@ export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
   const {
     measureArmed, measuredRoute, otherFloor, state, dismissSharedRoute, askRoutePeers, connection, ownTokens, puzzleFechado, openPointMenu,
     setPointMenu, pointMenuLegs, closePointMenu, menuDaFichaAberto, auraDoMenu, jeitoDoMenu, setMenuDaFicha, fecharMenuDaFicha, moveNoticeShown, actionReply,
-    actionNotice, closeWaitEnded,
+    actionNotice, closeWaitEnded, revelacao,
   } = ctx
   return (
     <>
@@ -267,8 +267,8 @@ export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
           {hazardNoticeText(state.hazardNotice.kind)}
         </p>
       )}
-      {/* O PRELÚDIO: várias reveladas de uma vez não abrem cartão; o aviso diz onde estão e leva até lá. */}
-      <AvisoDePistasNovas />
+      {/* O PRELÚDIO: as reveladas que não abriram cartão; o aviso diz onde estão e leva até lá. Com um cartão aberto, ele mora no cartão (`telasPorCima`). */}
+      {revelacao === null && <AvisoDePistasNovas />}
       {/* ENCONTRO MARCADO: "Bia chegou" / "O prazo acabou". Quem espera costuma olhar a mesa: fica até fechar ou 1 min. */}
       {state.waitEnded && (
         <div key={state.waitEnded.id} className="pp-notice pp-notice--wait" role="status" aria-live="polite">

@@ -173,7 +173,9 @@ export function criarPreludioNaSessao({ options, players, byClient, statusOf, cl
     // Um por mensagem: cada retrato tem até 48 mil letras, e a mensagem inteira tem teto.
     const comAlgo = primeira ? [] : cresceram.filter(({ nome, texto, imagem }) => nome !== '' || texto !== '' || typeof imagem === 'string')
     const novas = comAlgo.length > 1 ? { novas: comAlgo.length } : {}
-    mudaram.forEach((cartao, indice) => outbound.push({ clientId, msg: { type: 'verbetes.revelados', verbetes: [naTela(cartao)], sairam: [], fechar: [], ...(indice === mudaram.length - 1 ? novas : {}) } }))
+    // As da conta por último: são as últimas da lista na tela dela, e é assim que o aviso sabe quais são.
+    const naOrdem = [...mudaram.filter((cartao) => !comAlgo.includes(cartao)), ...comAlgo]
+    naOrdem.forEach((cartao, indice) => outbound.push({ clientId, msg: { type: 'verbetes.revelados', verbetes: [naTela(cartao)], sairam: [], fechar: [], ...(indice === naOrdem.length - 1 ? novas : {}) } }))
     const [unico, ...outros] = comAlgo
     if (unico !== undefined && outros.length === 0) {
       outbound.push({ clientId, msg: { type: 'cenario.ler', pinId: pinoDoVerbete(unico.id), nome: unico.nome.slice(0, CLUE_TITLE_MAX_LENGTH), texto: unico.texto.slice(0, CLUE_TEXT_MAX_LENGTH) } })

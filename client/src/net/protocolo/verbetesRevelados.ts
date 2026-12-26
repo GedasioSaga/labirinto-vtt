@@ -28,7 +28,7 @@ export interface VerbetesReveladosMessage {
   sairam: string[]
   /** O que fecha na tela, se estiver aberto: pinos do mapa, ou o cartão de um verbete (`pinoDoVerbete`). */
   fechar: string[]
-  /** Na última mensagem de uma revelação de várias: quantas eram. Nenhuma abriu cartão, e a tela avisa onde estão. */
+  /** Na última mensagem de uma revelação de várias: quantas eram (as últimas da lista). Nenhuma abriu cartão, e a tela avisa onde estão. */
   novas?: number
 }
 

@@ -10,6 +10,7 @@ import type { usarPinoAbertoEPuzzle } from './usarPinoAbertoEPuzzle'
 import type { usarMedidaEConversa } from './usarMedidaEConversa'
 import { CenarioOverlay } from '../../cenario/CenarioOverlay'
 import { chaveDaRevelacao } from '../cenarioNaTela'
+import { AvisoDePistasNovas } from '../AvisoDePistasNovas'
 import { DancaOverlay } from '../../minigames/danca/tela/DancaOverlay'
 import { AlquimiaOverlay } from '../../minigames/alquimia/tela/AlquimiaOverlay'
 import { carriedItemsOf } from '../../lib/items'
@@ -48,7 +49,15 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
     <>
       {/* ANIMAÇÃO DO CENÁRIO: por cima do cartão do pino "!", até o "Pular" ou o fim. `key` por leitura: cada uma recomeça com o próprio texto. */}
       {revelacao && (
-        <CenarioOverlay key={chaveDaRevelacao(revelacao)} imagem={revelacao.imagem} nome={revelacao.nome} descricao={revelacao.descricao} refeita={revelacao.refeita} onFim={fecharRevelacao} />
+        <CenarioOverlay
+          key={chaveDaRevelacao(revelacao)}
+          imagem={revelacao.imagem}
+          nome={revelacao.nome}
+          descricao={revelacao.descricao}
+          refeita={revelacao.refeita}
+          aviso={(fechar) => <AvisoDePistasNovas fecharOCartao={fechar} />}
+          onFim={fecharRevelacao}
+        />
       )}
       {/* DANÇA: o convite do mestre abre a tela da dança por cima do mapa, até o resultado ou o encerramento. */}
       {state.danca && <DancaOverlay danca={state.danca} playerId={state.playerId} acoes={connection} fontesDaMusica={musicaDaSala} {...ajustesDaDanca} />}

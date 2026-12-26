@@ -183,4 +183,74 @@ describe('main.tsx: Minhas pistas de ponta a ponta', () => {
     expect(document.activeElement?.textContent).toBe('Lugares')
     expect(document.body.textContent).not.toContain('pistas novas')
   })
+
+  /** Uma revelação só, como o host a manda: o cartão na lista e, logo atrás, o pedido de abrir. */
+  const revelarUma = (id: string, nome: string, texto = 'Um lugar inventado.') => {
+    act(() => mestre().manda({ type: 'verbetes.revelados', verbetes: [{ id, nome, texto }], sairam: [], fechar: [] }))
+    act(() => mestre().manda({ type: 'cenario.ler', pinId: `verbete:${id}`, nome, texto }))
+  }
+  const ocultar = (id: string) => act(() => mestre().manda({ type: 'verbetes.revelados', verbetes: [], sairam: [id], fechar: [`verbete:${id}`] }))
+  const cartaoAberto = (): string | null => document.querySelector('.lb-revelacao__nome')?.textContent ?? null
+  /** Todos os avisos de pistas à vista: um só, ou nenhum. */
+  const avisos = (): string[] => Array.from(document.querySelectorAll('.pp-notice--pistas span')).map((um) => um.textContent ?? '')
+  const passar = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+  const fecharOCartao = () => {
+    const oBotao = botao(/^(Pular|Fechar)$/, document.querySelector('.lb-revelacao-jogo') ?? document)
+    if (oBotao.textContent === 'Pular') act(() => oBotao.click())
+    act(() => botao('Fechar', oBotao.parentElement ?? document).click())
+    passar(300)
+  }
+
+  it('com um cartão aberto, a próxima revelação não o troca: entra no aviso, que tem o tempo dele depois de fechar', () => {
+    vi.useFakeTimers()
+    revelarUma('vb-gruta', 'Gruta inventada')
+    revelarUma('vb-ponte', 'Ponte inventada')
+    expect(cartaoAberto()).toBe('Gruta inventada')
+    expect(avisos()).toEqual(['1 pista nova em Lugares › Minhas pistas'])
+    // Ler com calma não gasta o tempo do aviso.
+    passar(60_000)
+    fecharOCartao()
+    expect(cartaoAberto()).toBeNull()
+    expect(avisos()).toEqual(['1 pista nova em Lugares › Minhas pistas'])
+    passar(8_000)
+    expect(avisos()).toHaveLength(1)
+    passar(1_100)
+    expect(avisos()).toEqual([])
+
+    // "Ver" com o cartão ainda na tela: ele fecha, conta como lido, e o painel abre nas pistas.
+    revelarUma('vb-torre', 'Torre inventada')
+    revelarUma('vb-poco', 'Poço inventado')
+    act(() => botao('Ver').click())
+    passar(300)
+    expect([cartaoAberto(), avisos(), document.activeElement?.textContent]).toEqual([null, [], 'Lugares'])
+    expect(mestre().enviados('cenario.lido')).toEqual(['vb-gruta', 'vb-torre'].map((id) => ({ type: 'cenario.lido', pinId: `verbete:${id}` })))
+    vi.useRealTimers()
+  })
+
+  it('o número do aviso conta só as que ela ainda não abriu: a mesma de novo, a que foi ocultada, a que ela abriu', () => {
+    vi.useFakeTimers()
+    revelarUma('vb-cais', 'Cais inventado')
+    revelarUma('vb-mina', 'Mina inventada')
+    revelarUma('vb-horta', 'Horta inventada')
+    expect(avisos()).toEqual(['2 pistas novas em Lugares › Minhas pistas'])
+    // De novo, com mais uma parte: a que está na conta não conta duas vezes, e a que está aberta só ganha o texto.
+    revelarUma('vb-mina', 'Mina inventada', 'Um lugar inventado. E mais uma parte.')
+    revelarUma('vb-cais', 'Cais inventado', 'Um lugar inventado. E mais uma parte.')
+    expect([cartaoAberto(), document.querySelector('.lb-revelacao__texto')?.textContent]).toEqual(['Cais inventado', 'Um lugar inventado. E mais uma parte.'])
+    expect(avisos()).toEqual(['2 pistas novas em Lugares › Minhas pistas'])
+    ocultar('vb-horta')
+    expect(avisos()).toEqual(['1 pista nova em Lugares › Minhas pistas'])
+    fecharOCartao()
+    revelarUma('vb-mina', 'Mina inventada', 'Um lugar inventado. E mais duas partes.')
+    expect([cartaoAberto(), avisos()]).toEqual(['Mina inventada', []])
+    revelarUma('vb-horta', 'Horta inventada')
+    ocultar('vb-horta')
+    expect(avisos()).toEqual([])
+    // Duas de uma vez, e uma delas é a que ela está lendo.
+    const texto = 'Um lugar inventado. E mais três partes.'
+    act(() => mestre().manda({ type: 'verbetes.revelados', verbetes: [{ id: 'vb-horta', nome: 'Horta inventada', texto }], sairam: [], fechar: [] }))
+    act(() => mestre().manda({ type: 'verbetes.revelados', verbetes: [{ id: 'vb-mina', nome: 'Mina inventada', texto }], sairam: [], fechar: [], novas: 2 }))
+    expect([cartaoAberto(), avisos()]).toEqual(['Mina inventada', ['1 pista nova em Lugares › Minhas pistas']])
+    vi.useRealTimers()
+  })
 })

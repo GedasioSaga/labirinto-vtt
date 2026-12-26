@@ -9,7 +9,8 @@ import type { usarPinoAbertoEPuzzle } from './usarPinoAbertoEPuzzle'
 import { useCallback, useRef, useEffect } from 'react'
 import { type RevelacaoAberta, comOCartaoDeAgora, revelacaoDoLerAgora, cenarioQueAbreAoChegar, revelacaoAoChegar, useRelerCenario, atenderReleitura } from '../cenarioNaTela'
 import { deveTocarCenario, marcarCenarioVisto } from '../../cenario/jaVisto'
-import { avisarPistasNovas, useVerbetesNaTela } from '../verbetesNaTela'
+import { avisarPistasNovas, guardarVerbetes, pistaAberta } from '../verbetesNaTela'
+import { pinoDoVerbete } from '../../net/protocolo/verbetesRevelados'
 import { useCadernoNaTela } from '../cadernoNaTela'
 import { NO_NOTES, cartaoTemOQueFazer } from './constantes'
 import { revelacaoDoPino } from '../../cenario/revelacao/doPino'
@@ -41,11 +42,14 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
   // "!" CENÁRIO (P4): fechar a revelação de um pino é ter lido — o host conta ao mestre ("leu às").
   const revelacaoPinoRef = useRef<string | undefined>(undefined)
   revelacaoPinoRef.current = revelacao?.pinId
+  /** Há revelação na tela AGORA, sem esperar o render: duas mensagens podem chegar coladas. */
+  const revelacaoNaTelaRef = useRef(false)
   /** O pino cujo cartão abre quando a revelação dele fechar (`openPinCard`); `null` = nenhum. */
   const cartaoDepoisDaRevelacaoRef = useRef<string | null>(null)
   const fecharRevelacao = useCallback(() => {
     const pinId = revelacaoPinoRef.current
     revelacaoPinoRef.current = undefined
+    revelacaoNaTelaRef.current = false
     setRevelacao(null)
     if (pinId !== undefined) connection.cenarioLido(pinId)
     const cartao = cartaoDepoisDaRevelacaoRef.current
@@ -71,6 +75,8 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
       const trocada = revelacaoPinoRef.current
       // Já na ref: duas aberturas antes do próximo render avisam a do meio também.
       revelacaoPinoRef.current = dados.pinId
+      revelacaoNaTelaRef.current = true
+      pistaAberta(dados.pinId)
       leituraRef.current += 1
       setRevelacao({ ...dados, leitura: leituraRef.current })
       if (trocada !== undefined) connection.cenarioLido(trocada)
@@ -78,17 +84,27 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
     [connection],
   )
   // "LER AGORA" do mestre: a revelação abre por cima de tudo, com o texto que ele mandou.
+  // UMA PISTA DO PRELÚDIO NÃO TROCA O CARTÃO ABERTO (25/12/2026): com duas reveladas em seguida, a segunda tirava a
+  // primeira da frente de quem lia. Ela fica na lista e entra no aviso; a que já está aberta só ganha o texto novo
+  // (`comOCartaoDeAgora`). O "Ler agora" de um pino do mapa continua trocando: ali o mestre pediu para ler já.
   const cenarioLido = state.cenarioLido
   useEffect(() => {
     if (cenarioLido === undefined) return
-    abrirRevelacao(revelacaoDoLerAgora(cenarioLido, connection.getState().map?.pins.find((p) => p.id === cenarioLido.pinId), connection.getState().verbetes))
+    const { map, verbetes: lista } = connection.getState()
+    const pista = lista?.find((um) => pinoDoVerbete(um.id) === cenarioLido.pinId)
+    if (pista !== undefined && revelacaoNaTelaRef.current) {
+      if (revelacaoPinoRef.current !== cenarioLido.pinId) avisarPistasNovas([pista.id])
+      return
+    }
+    abrirRevelacao(revelacaoDoLerAgora(cenarioLido, map?.pins.find((p) => p.id === cenarioLido.pinId), lista))
   }, [cenarioLido, connection, abrirRevelacao])
   // O QUE VOCÊ JÁ SABE: o Caderno lê da store; o que o mestre acabou de ocultar fecha na tela, sem contar como lido.
   const { verbetes, ocultados, cadernoDeAlquimia, pistasNovas } = state
-  useEffect(() => avisarPistasNovas(pistasNovas), [pistasNovas])
+  // A que está aberta na tela, revelada outra vez no meio de várias, ela já está lendo: não conta.
+  useEffect(() => avisarPistasNovas((pistasNovas?.verbetes ?? []).filter((id) => pinoDoVerbete(id) !== revelacaoPinoRef.current)), [pistasNovas])
   useEffect(() => useCadernoNaTela.setState({ caderno: cadernoDeAlquimia ?? null }), [cadernoDeAlquimia])
   useEffect(() => {
-    useVerbetesNaTela.setState({ verbetes: verbetes ?? [] })
+    guardarVerbetes(verbetes ?? [])
     setRevelacao((aberta) => comOCartaoDeAgora(aberta, verbetes ?? []))
   }, [verbetes, setRevelacao])
   useEffect(() => {
@@ -96,6 +112,7 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
     const saiu = (pinId: string | null | undefined): boolean => typeof pinId === 'string' && ocultados.pinIds.includes(pinId)
     if (saiu(revelacaoPinoRef.current)) {
       revelacaoPinoRef.current = undefined
+      revelacaoNaTelaRef.current = false
       setRevelacao(null)
     }
     if (saiu(cartaoDepoisDaRevelacaoRef.current)) cartaoDepoisDaRevelacaoRef.current = null

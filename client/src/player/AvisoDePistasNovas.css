@@ -19,3 +19,29 @@
     bottom: calc(68px + var(--pp-avisos-sobem, 0px));
   }
 }
+
+/*
+ * COM UM CARTÃO ABERTO (a revelação, que cobre a tela) o aviso mora no canto de baixo à esquerda dela: o cartão fica no
+ * meio e o "Pular", à direita. Estreito, em até duas linhas, para não chegar ao cartão nem quando ele toma a altura toda.
+ */
+.lb-revelacao-jogo .pp-notice.pp-notice--pistas.pp-notice--no-cartao {
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: 16px;
+  right: auto;
+  box-sizing: border-box;
+  max-width: min(300px, calc(100vw - 140px));
+  border-radius: 12px;
+  transform: none;
+  translate: none;
+  animation-name: pp-aviso-no-cartao;
+}
+.pp-notice--no-cartao span {
+  text-wrap: balance;
+}
+
+@keyframes pp-aviso-no-cartao {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

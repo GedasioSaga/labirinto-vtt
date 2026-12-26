@@ -104,10 +104,12 @@ export function criarDespachoDosPinos(ctx: ContextoDoDespachoDosPinos) {
         // Vale também aguardando: o que ela já sabe é dela, não da cena, como as pistas.
         const revelados = parseVerbetesRevelados(data)
         if (revelados === null) return
+        const verbetes = comVerbetesRevelados(ctx.state.verbetes ?? [], revelados)
         ctx.setState({
-          verbetes: comVerbetesRevelados(ctx.state.verbetes ?? [], revelados),
-          ...(revelados.novas === undefined ? {} : { pistasNovas: { id: ctx.nextNoticeId++, quantas: revelados.novas } }),
-          // O mestre ocultou alguma: a conta do aviso já não é certa.
+          verbetes,
+          // As da conta são as últimas a chegar.
+          ...(revelados.novas === undefined ? {} : { pistasNovas: { id: ctx.nextNoticeId++, verbetes: verbetes.slice(-revelados.novas).map((um) => um.id) } }),
+          // Já avisado: a tela tira da conta o que saiu da lista.
           ...(revelados.sairam.length > 0 || revelados.zera === true ? { pistasNovas: undefined } : {}),
           ...(revelados.fechar.length > 0 ? { ocultados: { id: ctx.nextNoticeId++, pinIds: revelados.fechar } } : {}),
         })
