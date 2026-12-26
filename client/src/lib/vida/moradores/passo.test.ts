@@ -96,6 +96,23 @@ describe('o passo dos moradores', () => {
     expect(c.map().walls.filter((w) => w.door?.open === true)).toEqual([])
   })
 
+  it('de dia ninguém para em cima de cama, mesa ou balcão; no tapete, pode', () => {
+    const mesa = movel('mesa', 'mesa', 200, 400, { width: 150, height: 100, piso: 1 })
+    const c = cena(vila(false, { props: [...vila().props, mesa], moradia: { casas: [{ id: 'casa-1', lugar: { sala: 'c' }, moradores: 6 }] } }), 'dia')
+    const moveis = c.map().props
+    let paradas = 0
+    for (let i = 0; i < 1200; i += 1) {
+      c.andar(PASSO_DA_GENTE_MS / 1000, 'dia')
+      for (const f of c.gente()) {
+        if (f.morador?.fase !== 'anda' || f.morador.trecho !== null) continue
+        paradas += 1
+        const em = moveis.find((m) => (m.piso ?? 0) === f.morador?.piso && Math.abs(f.x - m.x) < m.width / 2 && Math.abs(f.y - m.y) < m.height / 2)
+        expect(em?.id, `morador ${f.morador.n} parou em cima do móvel`).toBeUndefined()
+      }
+    }
+    expect(paradas).toBeGreaterThan(1000)
+  })
+
   it('porta trancada: o lojista não chega e guarda a porta que barrou; destrancou, ele vai', () => {
     const c = cena(vila(true), 'noite')
     c.andar(1, 'noite')

@@ -1,4 +1,5 @@
-import type { MapData, Periodo, Wall } from '../../../types/map'
+import type { MapData, Periodo, Prop, Wall } from '../../../types/map'
+import { ehRenteAoPiso } from '../../../regras/interior/rentesAoPiso'
 import type { Leito } from '../../../regras/moradia/leitos'
 import { meioDaCasinha } from '../../../regras/moradia/espacoDeParedes'
 import { pontoNoLugar, type LugarDaCena, type ParteDoLugar } from '../../../regras/moradia/lugares'
@@ -78,9 +79,17 @@ interface QuemE {
   readonly loja: LojaComDono | null
 }
 
+/** O ponto cai em cima do móvel, com o giro dele. */
+function emCimaDe(movel: Prop, p: Ponto): boolean {
+  const giro = ((movel.rotation ?? 0) * Math.PI) / 180
+  const [dx, dy] = [p.x - movel.x, p.y - movel.y]
+  return Math.abs(Math.cos(giro) * dx + Math.sin(giro) * dy) < movel.width / 2 && Math.abs(Math.cos(giro) * dy - Math.sin(giro) * dx) < movel.height / 2
+}
+
 /** Uma vez por tique: as paredes de cada piso como o motor as vê. */
 class Cena {
   private readonly mapas = new Map<number, MapaDoCaminho>()
+  private readonly moveis = new Map<number, readonly Prop[]>()
 
   constructor(readonly e: EntradaDosMoradores) {}
 
@@ -93,6 +102,16 @@ class Cena {
       this.mapas.set(piso, mapa)
     }
     return mapa
+  }
+
+  /** Fora de cima de cama, mesa e balcão, onde ninguém para de pé. O tapete e o que é rente ao piso não contam. */
+  foraDosMoveis(piso: number, p: Ponto): boolean {
+    let moveis = this.moveis.get(piso)
+    if (moveis === undefined) {
+      moveis = this.e.map.props.filter((m) => m.mobilia !== undefined && pisoDe(m) === piso && !ehRenteAoPiso(m.mobilia))
+      this.moveis.set(piso, moveis)
+    }
+    return !moveis.some((m) => emCimaDe(m, p))
   }
 
   /** O ponto cabe um corpo: longe de toda parede que barra. */
@@ -156,14 +175,20 @@ function pontoNaParte(cena: Cena, parte: ParteDoLugar): Ponto | null {
   if (parte.tipo === 'sala') {
     const sala = parte.salas[Math.floor(sorte() * parte.salas.length)] ?? parte.raiz
     const viva = salaDaVida(map, sala.id)
-    return viva === null ? null : sortearPontoNaSala(viva, folgaDaParede(CORPO_DO_FIGURANTE * map.grid, map.grid), sorte)
+    if (viva === null) return null
+    const folga = folgaDaParede(CORPO_DO_FIGURANTE * map.grid, map.grid)
+    // Sala tomada de móveis: antes em cima de um do que fora de casa.
+    return sortearPontoNaSala(viva, folga, sorte, (p) => cena.foraDosMoveis(parte.piso, p)) ?? sortearPontoNaSala(viva, folga, sorte)
   }
   const casinhas = [...parte.casinhas]
+  let emMovel: Ponto | null = null
   for (let k = 0; k < TENTATIVAS_DO_PONTO; k += 1) {
     const p = meioDaCasinha(parte.espaco, casinhas[Math.floor(sorte() * casinhas.length)] ?? 0)
-    if (cena.livre(parte.piso, p)) return p
+    if (!cena.livre(parte.piso, p)) continue
+    if (cena.foraDosMoveis(parte.piso, p)) return p
+    emMovel ??= p
   }
-  return null
+  return emMovel
 }
 
 /** Um ponto qualquer da casa: no piso em que ele está ou, com escada, em outro. */
