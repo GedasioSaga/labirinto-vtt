@@ -143,8 +143,13 @@ it('Shift leva os ligados junto, e o laço marca vários: arrastar um leva todos
 })
 
 it('pelo teclado: as setas movem o rosto em foco e voltam de uma vez; Esc com um rosto na mão o devolve', () => {
+  const dicaDoTeclado = () => document.querySelector('.tp-parede')?.hasAttribute('data-teclado')
   act(() => rosto('bia').focus())
+  // Quem segura Shift para arrastar está com a mão no mouse.
+  teclar('Shift', { shiftKey: true })
+  expect(dicaDoTeclado()).toBe(false)
   teclar('ArrowDown')
+  expect(dicaDoTeclado()).toBe(true)
   teclar('ArrowRight')
   expect(guardados()).toEqual({ ...LUGARES, bia: { x: 324, y: 24 } })
   teclar('z', { ctrlKey: true })

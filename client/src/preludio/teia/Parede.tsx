@@ -462,14 +462,15 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
   const aoTeclar = (evento: KeyboardEvent<HTMLDivElement>) => {
     const agora = controle.current
     if (agora === null || evento.altKey || (evento.target instanceof Element && evento.target.closest('[data-por-cima]') !== null)) return
-    parede.current?.setAttribute('data-teclado', '')
     const feita = () => {
       evento.preventDefault()
       evento.stopPropagation()
     }
     const seta = SETAS[evento.key]
     const comCtrl = evento.ctrlKey || evento.metaKey
-    if (comCtrl && seta === undefined) return
+    // Shift sozinho, ou um Ctrl+Z, é de quem está com a mão no mouse: a dica e o movimento continuam os dele.
+    if (evento.key === 'Shift' || evento.key === 'Control' || (comCtrl && seta === undefined)) return
+    parede.current?.setAttribute('data-teclado', '')
     const id = evento.target instanceof Element ? evento.target.closest<HTMLElement>('[data-rosto]')?.dataset.rosto : undefined
     if (seta !== undefined && id !== undefined) {
       feita()
