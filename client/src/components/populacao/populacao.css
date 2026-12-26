@@ -50,6 +50,7 @@
   border-radius: inherit;
   background: transparent;
   color: inherit;
+  font: inherit;
   text-align: left;
   cursor: pointer;
 }

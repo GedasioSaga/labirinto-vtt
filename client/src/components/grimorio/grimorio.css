@@ -109,7 +109,7 @@ button:where([class^='gr-'], [class*=' gr-']):disabled { cursor: not-allowed; }
   background: var(--lb-color-brass-soft); color: var(--lb-color-brass);
 }
 .gr-ficha__med svg { width: 15px; height: 15px; stroke-width: 1.8; }
-.gr-ficha__tit { font-weight: 600; font-size: var(--lb-font-size-md); flex: 1; min-width: 0; }
+.gr-ficha__tit { font-weight: 600; font-size: var(--lb-font-size-md); flex: 1; min-width: min-content; }
 .gr-ficha__resumo { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px; }
 .gr-ficha.gr-e-aberta .gr-ficha__resumo { display: none; }
 /* a divisa é a "para baixo" do app (icons.tsx): deitada vira a "para a direita"
@@ -265,6 +265,8 @@ select.gr-entrada option { background: #1d1913; }
   color: var(--lb-gr-gravado);
   font: 500 var(--lb-font-size-xs)/1.1 var(--lb-font-utility);
   letter-spacing: 0.01em;
+  /* "População" não cabia nos 46 px e vazava da fita. */
+  font-stretch: 85%;
   transition: color var(--lb-motion-fast) ease, transform var(--lb-motion-fast) var(--lb-gr-ease-out);
 }
 .gr-marcador svg { width: 20px; height: 20px; flex: none; filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 1px 0 rgba(255, 236, 200, 0.07)); }
@@ -425,6 +427,7 @@ select.gr-entrada option { background: #1d1913; }
   .gr-nav-vertical button { flex: none; white-space: nowrap; }
 }
 .gr-dlg__corpo { overflow: auto; padding: 16px 18px 20px; }
+.gr-dlg__corpo > .gr-nota + .gr-acoes { margin-top: 14px; }
 .gr-dlg--p { width: min(420px, 100%); }
 /* A prévia grande do cenário: o palco inteiro cabe numa tela de 900 px sem rolar. */
 .gr-dlg--cena { width: min(640px, 100%); max-height: calc(100vh - 32px); }

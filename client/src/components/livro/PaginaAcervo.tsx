@@ -61,7 +61,7 @@ export function PaginaAcervo({ tokens, itens, puzzles, jeitos, comFichas = false
   const paginaAberta = useLivroDoMestreStore((estado) => estado.pagina === 'acervo')
   return (
     <>
-      <TituloDaPagina titulo="Acervo" sub={comFichas ? 'Tokens do app e as fichas de NPC desta aventura' : 'Do app, vale para todas as aventuras'} />
+      <TituloDaPagina titulo="Acervo" sub={parte === 'puzzles' ? 'Os puzzles e as peças deles, deste e dos outros mapas' : comFichas ? 'Tokens do app e as fichas de NPC desta aventura' : 'Do app, vale para todas as aventuras'} />
       <div className="lb-zona gr-paginas lb-acervo-pagina">
         {(itens !== undefined || puzzles !== undefined || jeitos !== undefined) && <CampoSeg nomeAcessivel="O que mostrar" opcoes={partes} valor={parte} onChange={setParte} />}
         <div className="lb-acervo-pagina__parte" hidden={parte !== 'tokens'}>

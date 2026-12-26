@@ -29,7 +29,8 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar, volta
   const idBase = useId()
   const tituloRef = useRef<HTMLHeadingElement>(null)
   const [ocupado, setOcupado] = useState<'por' | 'trazer' | null>(null)
-  const [aviso, setAviso] = useState('')
+  /** `faltavam` = as que faltavam ao pôr. Voltaram a faltar (Ctrl+Z)? O aviso não vale mais. */
+  const [aviso, setAviso] = useState<{ texto: string; faltavam: number } | null>(null)
   const podeGravar = useAcervoDeItensStore((estado) => estado.podeGravar)
 
   useEffect(() => tituloRef.current?.focus(), [])
@@ -46,7 +47,7 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar, volta
 
   const trabalhar = async (qual: 'por' | 'trazer', fazer: () => Promise<void>) => {
     setOcupado(qual)
-    setAviso('')
+    setAviso(null)
     try {
       await fazer()
     } catch (erro) {
@@ -67,7 +68,7 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar, volta
       })
       const entraram = porNoMapa(pecas, escondidas)
       if (entraram === null) onErro('Abra um mapa antes de pôr as peças.')
-      else if (entraram > 0) setAviso(`${contar(entraram, 'peça entrou', 'peças entraram')} no mapa${escondidas ? ', escondidas dos jogadores' : ''}. Arraste uma e vão todas; Ctrl+Z desfaz.`)
+      else if (entraram > 0) setAviso({ faltavam: quantasAPor, texto: `${contar(entraram, 'peça entrou', 'peças entraram')} no mapa${escondidas ? ', escondidas dos jogadores' : ''}. Arraste uma e vão todas; Ctrl+Z desfaz.` })
     })
 
   const tecla = (evento: KeyboardEvent<HTMLElement>) => {
@@ -114,7 +115,7 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar, volta
       )}
       <AbrirOPuzzle cartao={cartao} />
       <p className="pza-aberto__aviso" role="status">
-        {aviso}
+        {aviso !== null && quantasAPor < aviso.faltavam ? aviso.texto : ''}
       </p>
 
       {fora.length > 0 && cartao.tipo !== 'pronto' && (

@@ -22,7 +22,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  max-height: 72px;
+  /* Três fileiras e a ponta da quarta: com duas, o "Outra cena…" ficava escondido no painel estreito. */
+  max-height: 104px;
   overflow-y: auto;
 }
 

@@ -7174,8 +7174,9 @@ html.lb-arrastando-cena * {
 }
 
 /* Ligado: o mesmo latão do botão ligado da barra. */
+/* A pedra embaixo do latão: ele é transparente, e sobre uma parede de tijolo o nome do botão sumia. */
 .lb-visao-jogadores[aria-pressed='true'] {
-  background: var(--lb-color-brass-soft);
+  background: linear-gradient(var(--lb-color-brass-soft), var(--lb-color-brass-soft)), var(--lb-color-stone-raised);
   color: var(--lb-color-brass);
   border-color: rgba(224, 164, 74, 0.28);
 }
