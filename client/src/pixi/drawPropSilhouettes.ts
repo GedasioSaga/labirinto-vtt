@@ -132,6 +132,8 @@ export type PropSilhouette = Pick<
   // Em cima de outra peça, e a tinta do desgaste (22/12/2026, itens 15 e 19).
   | 'emCima'
   | 'desgaste'
+  // As luzes que andam e o texto do letreiro (26/12/2026): quem os desenha é o relógio das peças animadas.
+  | 'luminoso'
   // O traço do muro de fogo (15/11/2026): a imagem e o desenho de linhas seguem a linha do mestre.
   | 'tracado'
 > &

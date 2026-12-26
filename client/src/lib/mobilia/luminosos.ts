@@ -1,0 +1,94 @@
+/**
+ * AS LUZES QUE ANDAM E O LETREIRO (26/12/2026, o Cassino): o caça-níquel jogando, a roda girando, o painel sorteando e o
+ * letreiro de néon têm lâmpadas pequenas no desenho. O lugar delas vem do estúdio, e quem as acende é
+ * `pixi/luzesQueAndam.ts`, no relógio das peças animadas, igual para o mestre e o jogador.
+ *
+ * `Prop.luminoso` guarda só o que o mestre mudou: o texto do letreiro, a força e o desligado. Ausente = como nasce. Pura.
+ */
+import type { LuminosoDoObjeto, Prop } from '../../types/mapa/objetos'
+import { ehMovelDasSalas, MOVEIS_DAS_SALAS } from './doMovelDeImagem/todos'
+
+export interface LampadasDoObjeto {
+  readonly cor: string
+  /** `volta`: um claro passeia de lâmpada em lâmpada. `bola`: um ponto só corre a volta (a bolinha da roleta). */
+  readonly corre: 'volta' | 'bola'
+  /** `[x, y, raio]` em casas a partir do meio do objeto, y para baixo, no tamanho de fábrica. */
+  readonly pontos: readonly (readonly [number, number, number])[]
+}
+
+export const FORCA_DAS_LUZES = { minima: 0.1, maxima: 1, padrao: 0.8 } as const
+export const LETRAS_DO_LETREIRO = 24
+
+/** As versões em que as lâmpadas andam; as outras (parada, apagado) ficam escuras. */
+const VERSOES_ACESAS: ReadonlySet<string> = new Set(['jogando', 'girando', 'aceso'])
+
+export function lampadasDoTipo(tipo: string | undefined): LampadasDoObjeto | null {
+  return ehMovelDasSalas(tipo) ? (MOVEIS_DAS_SALAS[tipo].lampadas ?? null) : null
+}
+
+/** O texto de fábrica do letreiro; `null` = o tipo não tem letreiro. */
+export function textoDeFabrica(tipo: string | undefined): string | null {
+  return ehMovelDasSalas(tipo) ? (MOVEIS_DAS_SALAS[tipo].texto ?? null) : null
+}
+
+export function ehLuminoso(tipo: string | undefined): boolean {
+  return lampadasDoTipo(tipo) !== null || textoDeFabrica(tipo) !== null
+}
+
+/** A versão gravada acende as lâmpadas? Sem versão gravada vale a 1ª da tabela. */
+export function versaoAcesa(tipo: string | undefined, versao: string | undefined): boolean {
+  if (!ehMovelDasSalas(tipo)) return false
+  const emVigor = versao ?? MOVEIS_DAS_SALAS[tipo].versoes?.[0].id
+  return emVigor !== undefined && VERSOES_ACESAS.has(emVigor)
+}
+
+function limitarForca(valor: unknown): number | undefined {
+  if (typeof valor !== 'number' || !Number.isFinite(valor)) return undefined
+  const forca = Math.round(Math.min(FORCA_DAS_LUZES.maxima, Math.max(FORCA_DAS_LUZES.minima, valor)) * 100) / 100
+  return forca === FORCA_DAS_LUZES.padrao ? undefined : forca
+}
+
+/** O texto do mestre em uma linha só, sem caractere invisível e no teto; igual ao de fábrica não se grava. */
+function limparTexto(tipo: string | undefined, valor: unknown): string | undefined {
+  const deFabrica = textoDeFabrica(tipo)
+  if (deFabrica === null || typeof valor !== 'string') return undefined
+  const texto = [...valor.replace(/[\p{Cc}\p{Cf}]+/gu, ' ')].slice(0, LETRAS_DO_LETREIRO).join('')
+  return texto === deFabrica ? undefined : texto
+}
+
+/** O que vale do campo lido do disco, da rede ou do painel; nada diferente de como nasce = `undefined`. */
+export function lerLuminoso(tipo: string | undefined, valor: unknown): LuminosoDoObjeto | undefined {
+  if (!ehLuminoso(tipo) || typeof valor !== 'object' || valor === null) return undefined
+  const texto = 'texto' in valor ? limparTexto(tipo, valor.texto) : undefined
+  const forca = 'forca' in valor ? limitarForca(valor.forca) : undefined
+  const desligado = 'desligado' in valor && valor.desligado === true
+  if (texto === undefined && forca === undefined && !desligado) return undefined
+  return { ...(texto === undefined ? {} : { texto }), ...(forca === undefined ? {} : { forca }), ...(desligado ? { desligado } : {}) }
+}
+
+export function mesmoLuminoso(a: LuminosoDoObjeto | undefined, b: LuminosoDoObjeto | undefined): boolean {
+  return a?.texto === b?.texto && a?.forca === b?.forca && a?.desligado === b?.desligado
+}
+
+/** O objeto com o campo lido (ou sem ele). Nada a mudar: o mesmo objeto. */
+export function comLuminoso(prop: Prop, valor: unknown): Prop {
+  const luminoso = lerLuminoso(prop.mobilia, valor)
+  if (luminoso === undefined) {
+    if (!('luminoso' in prop)) return prop
+    const { luminoso: _luminoso, ...sem } = prop
+    return sem
+  }
+  return prop.luminoso !== undefined && mesmoLuminoso(prop.luminoso, luminoso) && Object.keys(prop.luminoso).length === Object.keys(luminoso).length ? prop : { ...prop, luminoso }
+}
+
+export interface LuminosoEmVigor {
+  readonly texto: string | null
+  readonly forca: number
+  readonly ligado: boolean
+}
+
+/** O que vale agora no objeto. */
+export function luminosoEmVigor(prop: Pick<Prop, 'mobilia' | 'luminoso'>): LuminosoEmVigor {
+  const { luminoso } = prop
+  return { texto: luminoso?.texto ?? textoDeFabrica(prop.mobilia), forca: luminoso?.forca ?? FORCA_DAS_LUZES.padrao, ligado: luminoso?.desligado !== true }
+}

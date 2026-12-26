@@ -150,6 +150,23 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
 - Testes: `pinturaDoObjeto.test.ts`, `luzDeNascenca.test.ts`, `fio.test.ts`, `components/MobiliaControls.pintura.test.tsx`,
   `stores/mobiliaNoPonto.test.ts`. Jornada só por cliques, com a jogadora e o reabrir: `e2e/marinha-jornada.spec.ts`.
 
+### O Cassino: paletas, luzes que andam, tapete e cordão (26/12/2026, lote 1)
+- **As cores prontas são por família** (`PALETAS` em `pinturaDoObjeto.ts`; campo `paleta` do catálogo: `marinha`, `salao` ou
+  `feltro`). A última cor lembrada também é por família. Na seleção misturada valem as prontas do primeiro escolhido.
+- **As luzes que andam** (`luminosos.ts` e `pixi/luzesQueAndam.ts`): o `.json` do estúdio diz onde fica cada lâmpada
+  (`lampadas`), e o programa acende uma onda por cima da imagem parada, só na versão acesa (`versaoAcesa`: jogando, girando,
+  aceso). `corre: 'volta'` é a onda; `'bola'`, a bolinha da roleta. Cada lâmpada sobe e desce uma vez a cada 1,6 s, longe do
+  limite de três piscadas por segundo. "Menos movimento" deixa tudo aceso e parado.
+- **O campo `luminoso`** (`LuminosoDoObjeto`, em `types/mapa/objetos.ts`): `texto` do letreiro (até 24 letras), `forca` e
+  `desligado`. Ausente = de fábrica. Quem escolhe é `components/LuzesDoObjeto.tsx`. Com o campo, o arquivo é do formato 8.
+- **O que repete** (campo `repete`, `texturas/moveisDeImagem/repetir.ts`): o tapete esticado guarda a beira e repete o
+  desenho do meio em módulos inteiros, até 48.
+- **O cordão de veludo** (`cordao.ts`, `texturas/moveisDeImagem/planejarCordao.ts`): é um objeto traçado, como os fios. Um
+  poste em cada clique, e outro no meio quando o vão passa de 2,2 casas. Não barra a passagem.
+- As mesas de jogar (pôquer, vinte e um, roleta, dados e bacará) estão em `TIPOS_DE_MESA_DE_JOGO`; a mesa do cantador, não.
+- Peça nova com luz: entregar as lâmpadas no `.json` e a versão acesa, sem mexer em código. Testes: `luminosos.test.ts`,
+  `pinturaDoObjeto.test.ts` e `texturas/moveisDeImagem/repetir.test.ts`.
+
 ## `usoDoObjeto.ts` (Cidade viva, C1, 17/12/2026)
 - `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`.
 - Quem lê: `regras/interior/` (`conjunto.ts`), `lib/vida/jeitos/moveis.ts` (conversa e atende) e, na V2, `regras/vida/assentos.ts`.

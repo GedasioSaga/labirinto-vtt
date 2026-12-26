@@ -10,6 +10,8 @@
 import type { BrilhoDoObjeto, Prop, SomDoObjeto } from '../types/map'
 import { ehMobiliaDeDestrocos } from './conteudoDoObjeto'
 import { ehRefDeAudio } from './midia'
+import { ehLuminoso } from './mobilia/luminosos'
+import { versaoSemLuz } from './mobilia/versoes'
 import { lerRitmoDaLuz } from './ritmoDaLuz'
 import { PREFIXO_DO_SOM_PRONTO, ehSomPronto } from './sons/sonsDosObjetos/listaDosProntos'
 import { videoDaFonte } from './sons/youtube/refDoYoutube'
@@ -114,8 +116,12 @@ export function lerBrilhoESom(prop: Prop): Prop {
   return comCampos(prop, lerBrilhoDoObjeto(prop.brilho), lerSomDoObjeto(prop.som))
 }
 
-/** O brilho aceso agora, ou nada: sem brilho, desligado, objeto escondido no editor ou quebrado (virou destroço). */
-export function brilhoAceso(prop: Pick<Prop, 'brilho' | 'hidden' | 'mobilia'>): BrilhoDoObjeto | undefined {
+/**
+ * O brilho aceso agora, ou nada: sem brilho, desligado, objeto escondido no editor ou quebrado (virou destroço). O letreiro
+ * de néon apagado também não ilumina: a luz dele é a das lâmpadas (`mobilia/luminosos.ts`).
+ */
+export function brilhoAceso(prop: Pick<Prop, 'brilho' | 'hidden' | 'mobilia' | 'mobiliaVersao'>): BrilhoDoObjeto | undefined {
+  if (ehLuminoso(prop.mobilia) && versaoSemLuz(prop.mobilia, prop.mobiliaVersao)) return undefined
   return prop.brilho === undefined || prop.brilho.desligado === true || prop.hidden === true || ehMobiliaDeDestrocos(prop.mobilia) ? undefined : prop.brilho
 }
 

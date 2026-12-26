@@ -35,7 +35,7 @@ const IMPORTADO = 'importado:'
 
 const CAMPOS_DO_OBJETO = [
   'mobilia', 'mobiliaPreenchido', 'mobiliaCor', 'mobiliaCorDaLinha', 'mobiliaVista', 'mobiliaCurva', 'mobiliaForma', 'mobiliaVersao', 'mobiliaCorDoTravesseiro',
-  'mobiliaCorDoCobertor', 'mobiliaDesenho', 'mobiliaTresQuartos', 'emCima', 'desgaste', 'rotation', 'alturaDaSombra',
+  'mobiliaCorDoCobertor', 'mobiliaDesenho', 'mobiliaTresQuartos', 'emCima', 'desgaste', 'luminoso', 'rotation', 'alturaDaSombra',
 ] as const // as const: só congela a lista em tupla literal (o tipo `VisualDoObjeto` sai dela)
 const CAMPOS_DO_CARIMBO = ['barra', 'tapaVisao', 'alturaDaSombra', 'copa'] as const // as const: idem, para `VisualDoCarimbo`
 

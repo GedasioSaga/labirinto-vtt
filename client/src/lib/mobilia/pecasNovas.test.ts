@@ -1330,8 +1330,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // A arte nova (22/12/2026, item 16) soma 48, também com os parentes; `catalogo` é a lista sem ela.
     expect(catalogo).toHaveLength(532)
     // E a mesa de alquimia (23/12/2026), 1, no mesmo lugar.
-    // As 18 da Marinha (25/12/2026) chegam pelo mesmo caminho dos móveis de imagem.
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 133 + 18)
+    // As 18 da Marinha (25/12/2026) e as 23 do Cassino (26/12/2026) chegam pelo mesmo caminho dos móveis de imagem.
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 133 + 18 + 23)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
@@ -1444,7 +1444,7 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // duas pelo nome e, depois, o resto de "Torres e prédios" pelo título do grupo (como "templo" acha o grupo dele).
     // No Objeto, "torre" acha o guindaste de torre e a torreta em domo (14/12/2026), pelo nome, e a escada de marinheiro
     // (15/12/2026) e o parapeito de madeira (22/12/2026), pelas palavras da busca.
-    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'torreDeComunicacoes', 'torrePequenaDeSinal', 'escadaDeMarinheiro', 'guardaCorpoDeMadeira'])
+    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'torreDeComunicacoes', 'torrePequenaDeSinal', 'torreDeFichas', 'escadaDeMarinheiro', 'guardaCorpoDeMadeira'])
     // As três torres de 14/11/2026 (a de cerco, a do sino e a de rádio) também pelo nome. A caixa d'água elevada, o
     // pombal e o silo moram nos grupos da lista do dia (base militar e vila e campo), não em "Torres e prédios".
     expect(acharObjetos(dasFichas(TIPOS_DA_CONSTRUCAO), 'torre').map((item) => item.tipo)).toEqual([

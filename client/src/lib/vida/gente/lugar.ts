@@ -41,6 +41,7 @@ const LUGAR_DO_GRUPO: Readonly<Record<Exclude<IdDoGrupoDeObjeto, 'outros'>, Luga
   feira: 'cidade',
   tavernaEFesta: 'cidade',
   esporteELazer: 'cidade',
+  cassino: 'cidade',
   armazenagem: 'cidade',
   // Trabalho.
   escritorioEDelegacia: 'cidade',

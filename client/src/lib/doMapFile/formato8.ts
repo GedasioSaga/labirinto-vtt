@@ -26,7 +26,7 @@ export function usaCampoDoFormato8(map: MapaDoFormato8): boolean {
     // O app de antes não conhece o jogo: leria o desafio da mesa como se não existisse.
     (map.desafios ?? []).some((d) => d.minigame.jogo === 'alquimia') ||
     map.tokens.some((t) => t.moldura !== undefined || t.areas !== undefined) ||
-    map.props.some((p) => p.alturaDaSombra !== undefined || p.video !== undefined || p.emCima !== undefined || p.desgaste !== undefined || ehAnimacaoNova(p.brilho?.ritmo)) ||
+    map.props.some((p) => p.alturaDaSombra !== undefined || p.video !== undefined || p.emCima !== undefined || p.desgaste !== undefined || p.luminoso !== undefined || ehAnimacaoNova(p.brilho?.ritmo)) ||
     map.walls.some((w) => w.alturaDaSombra !== undefined || w.janelaDePerto !== undefined) ||
     map.lights.some((l) => l.forma !== undefined || ehAnimacaoNova(l.ritmo)) ||
     map.regions.some((r) => r.estadoDoInterior !== undefined) ||

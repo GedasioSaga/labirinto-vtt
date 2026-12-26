@@ -8,9 +8,11 @@ import { eixoDoMuro, lerTracadoDoMuro, type PontoDoMuro } from './muroDeFogo'
  * - `esticado`: vai de poste em poste, com a barriga do peso em cada vão. A ponta e os cantos encaixam no poste perto.
  * - `chao`: o cabo grosso que faz curva.
  *
- * Os dois não barram a passagem. Pura: sem Pixi, sem store, sem DOM.
+ * - `cordao` (26/12/2026, o Cassino): o cordão de veludo, com um poste em cada ponto (`cordao.ts`).
+ *
+ * Nenhum barra a passagem. Pura: sem Pixi, sem store, sem DOM.
  */
-export type JeitoDoFio = 'esticado' | 'chao'
+export type JeitoDoFio = 'esticado' | 'chao' | 'cordao'
 
 /** O jeito do fio, ou `null` = o tipo não é fio. */
 export function jeitoDoFio(tipo: string | undefined): JeitoDoFio | null {
@@ -23,7 +25,7 @@ export function ehObjetoTracado(tipo: string | undefined): boolean {
 }
 
 /** Quanto da meia faixa responde ao clique: a caixa do fio é folgada para o desenho caber, e o clique é só junto dele. */
-const MEIA_DO_CLIQUE: Readonly<Record<JeitoDoFio, number>> = { esticado: 0.8, chao: 0.4 }
+const MEIA_DO_CLIQUE: Readonly<Record<JeitoDoFio, number>> = { esticado: 0.8, chao: 0.4, cordao: 0.5 }
 
 export function meiaDoClique(tipo: string | undefined, meia: number): number {
   const jeito = jeitoDoFio(tipo)

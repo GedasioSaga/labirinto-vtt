@@ -42,7 +42,7 @@ import { temSecaoDeColheita } from '../../regras/colheita/moveis'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import { JogosDeMesaNaFicha, useResumoDosJogosDeMesa } from '../jogosDeMesa/JogosDeMesaNaFicha'
 import { AlquimiaDoObjetoFicha, ehMesaDeAlquimia, useResumoDaAlquimia } from './AlquimiaDoObjetoFicha'
-import { aceitaPintura, corProntaDe, pinturaEmVigor } from '../../lib/mobilia/pinturaDoObjeto'
+import { aceitaPintura, corProntaDe, paletaDoObjeto, pinturaEmVigor } from '../../lib/mobilia/pinturaDoObjeto'
 import { alturaDoObjeto } from '../../regras/sombra/alturas'
 import { AlturaDaSombra } from '../sombra/AlturaDaSombra'
 import { VideoDoObjetoFicha } from './VideoDoObjetoFicha'
@@ -90,7 +90,7 @@ function FichaDoObjetoLembrada(props: Omit<FichaLembradaProps, 'prefixo'>) {
 
 function resumoDaAparencia(prop: Prop): string {
   const pintura = pinturaEmVigor(prop)
-  if (pintura !== null) return corProntaDe(pintura)?.nome ?? 'Sua cor'
+  if (pintura !== null) return corProntaDe(pintura, paletaDoObjeto(prop.mobilia))?.nome ?? 'Sua cor'
   // O móvel com textura (a peça nova sempre; os de antes com o Meio-Termo, fora da versão em linhas) tem material,
   // não cor livre nem "Preencher": o nome do material de cada lugar.
   if (prop.mobilia !== undefined && saiComTextura(prop, meioTermoLigado())) return materiaisDaPeca(prop, prop.mobilia).map(({ material }) => nomeDaOpcao(material)).join(', ')

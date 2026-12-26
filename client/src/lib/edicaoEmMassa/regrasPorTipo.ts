@@ -88,7 +88,7 @@ export const REGRAS_POR_TIPO: { readonly [K in SelectionKind]: RegraDoTipo<Entid
     },
     pintura: (prop, pintura) => {
       if (!aceitaPintura(prop.mobilia)) return prop
-      const pintado = comAparenciaDoMovel(prop, camposDaPintura(pintura))
+      const pintado = comAparenciaDoMovel(prop, camposDaPintura(pintura, prop.mobilia))
       return mesmaAparenciaDoMovel(prop, pintado) ? prop : pintado
     },
     tamanho: {

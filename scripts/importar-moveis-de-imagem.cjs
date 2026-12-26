@@ -50,6 +50,7 @@ const NOMES = {
   adega: { titulo: 'Adega', de: 'da', codigo: 'Adega' },
   oficina: { titulo: 'Oficina', de: 'da', codigo: 'Oficina' },
   marinha: { titulo: 'Marinha', de: 'da', codigo: 'Marinha' },
+  cassino: { titulo: 'Cassino', de: 'do', codigo: 'Cassino' },
 }
 
 function argumento(nome) {
@@ -181,10 +182,17 @@ function textoDoMovel(m) {
     linhas.push(`    uso: { papel: ${aspas(u.papel)}, frente: ${lista(u.frente)}${lugares} },`)
   }
   if (json.pinta === true) linhas.push('    pinta: true,')
+  if (json.paleta !== undefined) linhas.push(`    paleta: ${aspas(json.paleta)},`)
   if (json.fio !== undefined) linhas.push(`    fio: ${aspas(json.fio)},`)
   if (json.alturaDaSombra !== undefined) linhas.push(`    alturaDaSombra: ${json.alturaDaSombra},`)
   if (json.versoes !== undefined) linhas.push(`    versoes: [${json.versoes.map((v) => `{ id: ${aspas(v.id)}, nome: ${aspas(v.nome)} }`).join(', ')}],`)
   if (json.luz !== undefined) linhas.push(`    luz: ${emTs(json.luz)},`)
+  if (json.repete !== undefined) linhas.push(`    repete: ${emTs(json.repete)},`)
+  if (json.texto !== undefined) linhas.push(`    texto: ${aspas(json.texto)},`)
+  if (json.lampadas !== undefined) {
+    const { cor, corre, pontos } = json.lampadas
+    linhas.push(`    lampadas: { cor: ${aspas(cor)}, corre: ${aspas(corre)}, pontos: [${pontos.map((p) => `[${p.join(', ')}]`).join(', ')}] },`)
+  }
   linhas.push('  },')
   return linhas.join('\n')
 }
@@ -297,6 +305,9 @@ function textoDosCreditos(salas, ignorados, fora) {
     'DELEGAÇÃO dele ("o que falta para eu decidir faça o recomendado"). A taverna, lote 1, é a seção de cima.',
     '',
     'A Marinha entrou em 25/12/2026, a pedido do dono (a torre, os fios e os painéis comunicadores), ainda sem a revisão dele.',
+    '',
+    'O Cassino, lote 1, entrou em 26/12/2026, a pedido do dono ("você também faz objetos que teria em casinos, todos"), ainda',
+    'sem a revisão dele: a folha numerada espera o sim ou não de cada um.',
     '',
     'Autoria e licença: desenhos feitos para este projeto no estúdio, por código, sem imagem de terceiros copiada (a mesma',
     'regra da taverna, lote 1). As referências que cada lote OLHOU estão abaixo, como o README do estúdio as lista; nenhuma',

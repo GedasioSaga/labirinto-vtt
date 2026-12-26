@@ -53,6 +53,9 @@ const DEPOIS_DA_PARTE_1: ReadonlyArray<readonly [TipoMobilia, PapelDoUso, number
   ['escrivaninhaAlta', 'mesa', 1],
   // A mesa de comunicações da Marinha (25/12/2026) vem com a cadeira do operador desenhada na frente.
   ['mesaDeComunicacoes', 'mesa', 1],
+  // O Cassino (26/12/2026): os lugares são os dos jogadores; o crupiê fica de fora.
+  ['mesaDoCantador', 'mesa', 1], ['mesaDePoquer', 'mesa', 9], ['mesaDeVinteEUm', 'mesa', 7], ['mesaDeRoleta', 'mesa', 6], ['mesaDeDados', 'mesa', 8], ['mesaDeBacara', 'mesa', 9],
+  ['balcaoDeFichas', 'balcao', 3], ['cadeiraDoCrupie', 'assento', 1], ['banquetaAlta', 'assento', 1],
 ]
 
 describe('a tabela de uso (C1)', () => {

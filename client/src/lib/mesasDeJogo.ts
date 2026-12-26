@@ -30,6 +30,8 @@ export const TIPOS_DE_MESA_DE_JOGO: ReadonlySet<TipoMobilia> = new Set<TipoMobil
   'mesaVelha',
   // Os objetos da Marinha (25/12/2026).
   'mesaDeComunicacoes',
+  // O Cassino (26/12/2026). A mesa do cantador fica fora de propósito: é o posto de quem canta o bingo.
+  'mesaDePoquer', 'mesaDeVinteEUm', 'mesaDeRoleta', 'mesaDeDados', 'mesaDeBacara',
 ])
 
 /** O objeto é uma mesa do catálogo. Item no chão desenhado como mesa não conta: é coisa de pegar. */

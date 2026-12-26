@@ -27,8 +27,8 @@ const URLS = {
   ...import.meta.glob<string>('./pintura/*.png', { eager: true, query: '?url', import: 'default' }),
 }
 
-/** Quantas imagens já tingidas ficam prontas (a maior tem 0,7 MB; um mapa usa poucas cores por peça). */
-const TINGIDAS = 48
+/** Quantas imagens já tingidas ficam prontas (a maior tem 0,9 MB e a média 0,2; um salão do Cassino tem umas 40). */
+const TINGIDAS = 96
 
 type Estado = { readonly tipo: 'carregando' } | { readonly tipo: 'pronto'; readonly img: ImagemDoPacote } | { readonly tipo: 'falhou' }
 type Pedido = ImagemDoPacote | 'esperando' | null

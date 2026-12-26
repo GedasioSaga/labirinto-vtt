@@ -1,5 +1,5 @@
 import { useId, useRef, type CSSProperties, type KeyboardEvent } from 'react'
-import { CORES_PRONTAS, corProntaDe, type PinturaDoObjeto } from '../lib/mobilia/pinturaDoObjeto'
+import { corProntaDe, PALETAS, type PaletaDoObjeto, type PinturaDoObjeto } from '../lib/mobilia/pinturaDoObjeto'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 import './MaterialDaPeca.css'
 import './PinturaDaPeca.css'
@@ -20,6 +20,8 @@ function destino(tecla: string, i: number, ultimo: number): number | null {
 interface PinturaDaPecaProps {
   /** As tintas de agora; `null` = os escolhidos têm cores diferentes. */
   pintura: PinturaDoObjeto | null
+  /** As cores prontas da família do objeto e o nome das duas tintas. */
+  paleta?: PaletaDoObjeto
   /** `tinta`: a que mudou em "Sua cor", que chega a cada passo do arrasto no seletor; sem ela, uma cor pronta. */
   onEscolher: (pintura: PinturaDoObjeto, tinta?: keyof PinturaDoObjeto) => void
   desabilitada?: boolean
@@ -32,20 +34,21 @@ interface PinturaDaPecaProps {
  * com as duas tintas, que valem na hora. Serve à ficha de um objeto e ao menu de vários. Um grupo de rádio: Tab entra pela
  * marcada, as setas andam. Sem animação: é controle de toda hora.
  */
-export function PinturaDaPeca({ pintura, onEscolher, desabilitada = false, quantos = null }: PinturaDaPecaProps) {
+export function PinturaDaPeca({ pintura, paleta = PALETAS.marinha, onEscolher, desabilitada = false, quantos = null }: PinturaDaPecaProps) {
   const id = useId()
   const amostras = useRef<(HTMLButtonElement | null)[]>([])
-  const marcada = pintura === null ? undefined : corProntaDe(pintura)
-  const tintas = pintura ?? CORES_PRONTAS[0]
-  const entrada = marcada?.id ?? CORES_PRONTAS[0].id
+  const { prontas } = paleta
+  const marcada = pintura === null ? undefined : corProntaDe(pintura, paleta)
+  const tintas = pintura ?? prontas[0]
+  const entrada = marcada?.id ?? prontas[0].id
 
   const andar = (evento: KeyboardEvent<HTMLButtonElement>, i: number): void => {
-    const alvo = destino(evento.key, i, CORES_PRONTAS.length - 1)
+    const alvo = destino(evento.key, i, prontas.length - 1)
     if (alvo === null) return
     evento.preventDefault()
     // A tecla é das amostras: solta, a seta chegaria ao atalho do mapa e empurraria a peça.
     evento.stopPropagation()
-    onEscolher(CORES_PRONTAS[alvo])
+    onEscolher(prontas[alvo])
     amostras.current[alvo]?.focus()
   }
 
@@ -61,7 +64,7 @@ export function PinturaDaPeca({ pintura, onEscolher, desabilitada = false, quant
         </span>
       </div>
       <div className="lb-material__amostras lb-pintura__amostras" role="radiogroup" aria-labelledby={id}>
-        {CORES_PRONTAS.map((pronta, i) => {
+        {prontas.map((pronta, i) => {
           const estilo: EstiloDaAmostra = { '--amostra': pronta.corpo, '--faixa': pronta.faixa }
           return (
             <button
@@ -86,13 +89,13 @@ export function PinturaDaPeca({ pintura, onEscolher, desabilitada = false, quant
       </div>
       <div className="lb-pintura__sua" role="group" aria-label={SUA_COR}>
         <label className="lb-label" htmlFor={`${id}-corpo`}>
-          Corpo
+          {paleta.corpo}
         </label>
-        <CampoDeCorComPipeta id={`${id}-corpo`} value={tintas.corpo} disabled={desabilitada} rotuloDaPipeta="Pegar do mapa a cor do corpo" onChange={(corpo) => onEscolher({ corpo: corpo.toLowerCase(), faixa: tintas.faixa }, 'corpo')} />
+        <CampoDeCorComPipeta id={`${id}-corpo`} value={tintas.corpo} disabled={desabilitada} rotuloDaPipeta={`Pegar do mapa a cor: ${paleta.corpo.toLowerCase()}`} onChange={(corpo) => onEscolher({ corpo: corpo.toLowerCase(), faixa: tintas.faixa }, 'corpo')} />
         <label className="lb-label" htmlFor={`${id}-faixa`}>
-          Faixa
+          {paleta.faixa}
         </label>
-        <CampoDeCorComPipeta id={`${id}-faixa`} value={tintas.faixa} disabled={desabilitada} rotuloDaPipeta="Pegar do mapa a cor da faixa" onChange={(faixa) => onEscolher({ corpo: tintas.corpo, faixa: faixa.toLowerCase() }, 'faixa')} />
+        <CampoDeCorComPipeta id={`${id}-faixa`} value={tintas.faixa} disabled={desabilitada} rotuloDaPipeta={`Pegar do mapa a cor: ${paleta.faixa.toLowerCase()}`} onChange={(faixa) => onEscolher({ corpo: tintas.corpo, faixa: faixa.toLowerCase() }, 'faixa')} />
       </div>
     </div>
   )

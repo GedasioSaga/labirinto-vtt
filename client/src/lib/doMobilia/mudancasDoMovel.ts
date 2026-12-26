@@ -1,3 +1,4 @@
+import type { LuminosoDoObjeto } from '../../types/mapa/objetos'
 import type { DesgasteDoObjeto, FogoDoMovel, FormaDoTapete, FormaDosPratos, Prop, TipoMobilia, VistaMobilia } from '../../types/map'
 import { ehPecaNova } from '../mobilia/pecasNovas'
 import { ofereceDesenhoEmLinhas } from '../mobilia/desenhoDoMovel'
@@ -28,6 +29,7 @@ import {
   type TamanhoDaPintura,
 } from '../mobilia/pintura'
 import { ehObjetoTracado } from '../mobilia/fio'
+import { comLuminoso, lerLuminoso, luminosoEmVigor } from '../mobilia/luminosos'
 import { lerTracadoDoMuro } from '../mobilia/muroDeFogo'
 import { normalizarVersaoDoMovel, versoesDoMovel } from '../mobilia/versoes'
 import { comPegadaDaVersao, pegadaDeFabrica } from './tamanhoDaVersao'
@@ -110,7 +112,8 @@ export function movelComOutroTipo(prop: Prop, tipo: TipoMobilia, grade: number):
   // A versão em linhas só existe nos 11 de antes (MT12): a peça nova sai sempre com textura.
   // A IMAGEM DO MESTRE é só da pintura: outro tipo não tem janela.
   const comImagem = comImagemGravada(curvado, normalizarImagemDaPintura(tipo, prop.mobiliaImagem))
-  const movel = comAPassagemDoTipoNovo(ofereceDesenhoEmLinhas(tipo) ? comImagem : comDesenhoGravado(comImagem, undefined), prop.mobilia, tipo)
+  // As luzes que andam e o letreiro só ficam no tipo que também os tem.
+  const movel = comLuminoso(comAPassagemDoTipoNovo(ofereceDesenhoEmLinhas(tipo) ? comImagem : comDesenhoGravado(comImagem, undefined), prop.mobilia, tipo), prop.luminoso)
   if (!ehPecaNova(tipo) || !('mobiliaPreenchido' in movel)) return movel
   const { mobiliaPreenchido: _preenchido, ...semPreenchido } = movel
   return semPreenchido
@@ -360,6 +363,8 @@ export interface AparenciaDoMovelPatch {
    * (`ofereceDesenhoEmLinhas`) aceitam; nos outros o pedido não muda nada.
    */
   desenho?: 'linhas' | null
+  /** As luzes que andam e o texto do letreiro (26/12/2026): só o que mudou; o resto fica como estava. */
+  luminoso?: LuminosoDoObjeto
 }
 
 interface AparenciaDoMovel {
@@ -410,7 +415,11 @@ export function comAparenciaDoMovel(prop: Prop, patch: AparenciaDoMovelPatch): P
     corDoTravesseiro: normalizarCorDeTecido(prop.mobilia, corDepoisDoPedido(prop.mobiliaCorDoTravesseiro, patch.corDoTravesseiro)),
     corDoCobertor: normalizarCorDeTecido(prop.mobilia, corDepoisDoPedido(prop.mobiliaCorDoCobertor, patch.corDoCobertor)),
   })
-  return comDesenhoGravado(pintado, desenhoDepoisDoPedido(prop, patch.desenho))
+  const desenhado = comDesenhoGravado(pintado, desenhoDepoisDoPedido(prop, patch.desenho))
+  if (patch.luminoso === undefined) return desenhado
+  // `lerLuminoso` só guarda o que difere de como nasce: ligar de novo e voltar ao texto de fábrica tiram o campo.
+  const { texto, forca, ligado } = luminosoEmVigor(prop)
+  return comLuminoso(desenhado, { texto, forca, desligado: !ligado, ...patch.luminoso })
 }
 
 /** O desenho depois do pedido: sem pedido fica o de antes, `null` tira, `'linhas'` só no tipo que tem a versão em linhas. */
@@ -431,7 +440,8 @@ export function mesmaAparenciaDoMovel(a: Prop, b: Prop): boolean {
     a.mobiliaDesenho === b.mobiliaDesenho &&
     a.mobiliaTresQuartos === b.mobiliaTresQuartos &&
     a.emCima === b.emCima &&
-    a.desgaste === b.desgaste
+    a.desgaste === b.desgaste &&
+    a.luminoso === b.luminoso
   )
 }
 
@@ -440,8 +450,9 @@ export function normalizarDesgaste(valor: unknown): DesgasteDoObjeto | undefined
   return valor === 'velho' || valor === 'queimado' ? valor : undefined
 }
 
-/** COISA EM CIMA e DESGASTE lidos do disco: só `true` e só o desgaste conhecido. Nada a consertar: o mesmo objeto. */
-function comAcabamentoGravado(prop: Prop): Prop {
+/** COISA EM CIMA, DESGASTE e as luzes que andam (`luminosos.ts`) lidos do disco: só o conhecido. Nada a consertar: o mesmo objeto. */
+function comAcabamentoGravado(bruto: Prop): Prop {
+  const prop = 'luminoso' in bruto ? comLuminoso(bruto, bruto.luminoso) : bruto
   const desgaste = normalizarDesgaste(prop.desgaste)
   if ((!('emCima' in prop) || prop.emCima === true) && (!('desgaste' in prop) || desgaste !== undefined)) return prop
   const { emCima, desgaste: _bruto, ...resto } = prop
@@ -489,7 +500,8 @@ function semNadaDeMovel(prop: Prop): Prop {
     !('mobiliaDesenho' in prop) &&
     !('mobiliaTresQuartos' in prop) &&
     !('emCima' in prop) &&
-    !('desgaste' in prop)
+    !('desgaste' in prop) &&
+    !('luminoso' in prop)
   ) {
     return prop
   }
@@ -509,6 +521,7 @@ function semNadaDeMovel(prop: Prop): Prop {
     mobiliaTresQuartos: _tresQuartos,
     emCima: _emCima,
     desgaste: _desgaste,
+    luminoso: _luminoso,
     tracado: _tracado,
     ...comum
   } = prop
@@ -614,5 +627,8 @@ export function mobiliaParaJogador(prop: Prop): Partial<Prop> {
   if (prop.emCima === true) paraJogador.emCima = true
   const desgaste = normalizarDesgaste(prop.desgaste)
   if (desgaste !== undefined) paraJogador.desgaste = desgaste
+  // AS LUZES QUE ANDAM e o texto do letreiro (26/12/2026): o que o tipo tem e só o que difere de como nasce.
+  const luminoso = lerLuminoso(prop.mobilia, prop.luminoso)
+  if (luminoso !== undefined) paraJogador.luminoso = luminoso
   return paraJogador
 }

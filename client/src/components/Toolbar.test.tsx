@@ -106,7 +106,7 @@ const gruposDoMenu = (nome: string) =>
 const radiosDe = (nome: string, grupo: string) =>
   Array.from(menu(nome)?.querySelectorAll<HTMLButtonElement>(`[role="radiogroup"][aria-label="${grupo}"] [role="radio"]`) ?? [])
 /** As partes do menu do Objeto, as mesmas da ficha da ferramenta (10/11/2026). */
-const PARTES_DO_OBJETO = ['Mesas e assentos', 'Sala', 'Quarto', 'Cozinha', 'Banheiro', 'Rua e calçada', 'Veículos e transporte', 'Jardim e quintal', 'Esgoto e canal', 'Loja e mercado', 'Feira e barraca', 'Taverna e festa', 'Lazer, jogo e esporte', 'Armazenagem', 'Escritório e delegacia', 'Hospital e necrotério', 'Perícia e laboratório', 'Obra e canteiro', 'Ferraria e mina', 'Fábrica e usina', 'Fazenda', 'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Marinha', 'Tesouro', 'Destroços e sucata', 'Templo e ruína', 'Prisão e cela', 'Masmorra e armadilha', 'Sala de tortura', 'Cemitério', 'Magia e alquimia']
+const PARTES_DO_OBJETO = ['Mesas e assentos', 'Sala', 'Quarto', 'Cozinha', 'Banheiro', 'Rua e calçada', 'Veículos e transporte', 'Jardim e quintal', 'Esgoto e canal', 'Loja e mercado', 'Feira e barraca', 'Taverna e festa', 'Lazer, jogo e esporte', 'Cassino', 'Armazenagem', 'Escritório e delegacia', 'Hospital e necrotério', 'Perícia e laboratório', 'Obra e canteiro', 'Ferraria e mina', 'Fábrica e usina', 'Fazenda', 'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Marinha', 'Tesouro', 'Destroços e sucata', 'Templo e ruína', 'Prisão e cela', 'Masmorra e armadilha', 'Sala de tortura', 'Cemitério', 'Magia e alquimia']
 /** Os objetos do menu do Objeto, nas partes, na ordem de leitura. */
 const radiosDoObjeto = () => PARTES_DO_OBJETO.flatMap((parte) => radiosDe('Objeto', parte))
 

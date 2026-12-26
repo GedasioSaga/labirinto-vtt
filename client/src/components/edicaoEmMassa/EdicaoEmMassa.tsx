@@ -10,6 +10,7 @@ import { MATERIAIS } from '../../texturas/meioTermo/materiais'
 import type { SelectionKind } from '../../types/tools'
 import { BarraDeVarios } from '../barraAPassagem/BarraAPassagem'
 import { CampoDeCorComPipeta } from '../CampoDeCorComPipeta'
+import { paletaDoObjeto } from '../../lib/mobilia/pinturaDoObjeto'
 import { lembrarCorDoObjeto } from '../../stores/corLembrada'
 import { PinturaDaPeca } from '../PinturaDaPeca'
 import { AmostrasDeMaterial } from './AmostrasDeMaterial'
@@ -304,10 +305,12 @@ function MudarVarios() {
       {pintura !== null && (
         <PinturaDaPeca
           pintura={pintura.agora === 'misturada' ? null : pintura.agora}
+          // Famílias misturadas: as cores prontas são as do primeiro escolhido, e valem para todos.
+          paleta={paletaDoObjeto(pintura.primeiro)}
           desabilitada={pintura.soltos === 0}
           quantos={quantosMudam(pintura.soltos, resumo.quantos)}
           onEscolher={(nova, tinta) => {
-            lembrarCorDoObjeto(nova)
+            lembrarCorDoObjeto(nova, pintura.primeiro)
             mudarPintura(nova, soDoTipo, tinta)
           }}
         />

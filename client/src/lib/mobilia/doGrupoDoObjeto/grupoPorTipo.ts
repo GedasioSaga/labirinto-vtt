@@ -595,6 +595,8 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
     'mastroDeSinais', 'holofote', 'radioDeCampanha', 'canhao', 'canhaoLongo', 'canhaoAntiaereo', 'bote', 'pier', 'cordasEnroladas',
     'torreDeRadio', 'farol', 'guindasteDePorto',
   ],
+  // O que um cassino também tem e já existia (26/12/2026).
+  cassino: ['mesaDeJogo', 'mesaDeSinuca', 'pebolim', 'cofre', 'banqueta', 'piano', 'sofa', 'poltrona', 'lustreDeVelas'],
 }
 
 /**

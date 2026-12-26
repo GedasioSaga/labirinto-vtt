@@ -179,7 +179,10 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
           typeof patch.corDaLinha === 'string' ||
           typeof patch.corDoTravesseiro === 'string' ||
           typeof patch.corDoCobertor === 'string')
-      const typingKey = arrastoDeCor ? `prop-mobilia:${id}:${chaves[0]}` : undefined
+      // O mesmo para a força das luzes e o texto do letreiro: o arrasto e as letras seguidas são um passo só.
+      const { luminoso } = patch
+      const seguidoDasLuzes = chaves.length === 1 && luminoso !== undefined && luminoso.desligado === undefined
+      const typingKey = arrastoDeCor ? `prop-mobilia:${id}:${chaves[0]}` : seguidoDasLuzes ? `prop-luzes:${id}:${Object.keys(luminoso).join('+')}` : undefined
       withHistory((map) => mapFactory.setAparenciaDoMovel(map, id, patch), typingKey)
     },
     trocarVistaDoMovel: (id, vista) => {

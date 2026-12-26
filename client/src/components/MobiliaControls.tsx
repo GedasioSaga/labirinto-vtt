@@ -64,8 +64,10 @@ import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 import { FormaDoTapeteIcon } from './icons'
 import { MaterialDaPeca } from './MaterialDaPeca'
 import { PinturaDaPeca } from './PinturaDaPeca'
-import { camposDaPintura, pinturaEmVigor } from '../lib/mobilia/pinturaDoObjeto'
+import { camposDaPintura, paletaDoObjeto, pinturaEmVigor } from '../lib/mobilia/pinturaDoObjeto'
+import { ehLuminoso } from '../lib/mobilia/luminosos'
 import { lembrarCorDoObjeto } from '../stores/corLembrada'
+import { LuzesDoObjeto } from './LuzesDoObjeto'
 
 function hexDaCor(cor: number): string {
   return `#${cor.toString(16).padStart(6, '0')}`
@@ -676,6 +678,8 @@ export function MobiliaControls({
             </div>
           </div>
         )}
+        {/* AS LUZES QUE ANDAM e o texto do letreiro (26/12/2026, o Cassino). */}
+        {ehLuminoso(tipo) && <LuzesDoObjeto prop={prop} onMudar={(luminoso) => onAparenciaChange(prop.id, { luminoso })} />}
         {/* O tamanho só existe no fogo: os três de partida, no mesmo segmentado. */}
         {tipo === 'fogo' && onTamanhoDoFogoChange !== undefined && (
           <div className="lb-field">
@@ -733,9 +737,10 @@ export function MobiliaControls({
       <section className="lb-section">
         <PinturaDaPeca
           pintura={pintura}
+          paleta={paletaDoObjeto(tipo)}
           onEscolher={(nova, tinta) => {
-            lembrarCorDoObjeto(nova)
-            const campos = camposDaPintura(nova)
+            lembrarCorDoObjeto(nova, tipo)
+            const campos = camposDaPintura(nova, tipo)
             // O arrasto manda só a tinta dele: a loja junta num Ctrl+Z os passos seguidos de uma cor só.
             if (tinta === 'corpo') onAparenciaChange(prop.id, { cor: campos.cor })
             else if (tinta === 'faixa') onAparenciaChange(prop.id, { corDaLinha: campos.corDaLinha })

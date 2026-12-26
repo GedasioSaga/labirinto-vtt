@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Prop, TipoMobilia } from '../../types/map'
 import { ehMovelDaArteNova } from '../mobilia/doMovelDaArteNova/moveis'
 import { MOVEIS_DA_MARINHA } from '../mobilia/doMovelDeImagem/marinha'
+import { MOVEIS_DO_CASSINO } from '../mobilia/doMovelDeImagem/cassino'
 import {
   FORMAS_DO_TAPETE,
   TIPOS_MOBILIA,
@@ -104,8 +105,8 @@ function tudoDoTipo(tipo: TipoMobilia): unknown {
   }
 }
 
-/** Os da arte nova (22/12/2026) e os da Marinha (25/12/2026) ficam de fora: a foto de cada tipo de antes prova que nada neles mudou. */
-const TIPOS_DE_ANTES = TIPOS_MOBILIA.filter((tipo) => !ehMovelDaArteNova(tipo) && !(tipo in MOVEIS_DA_MARINHA))
+/** Os da arte nova (22/12/2026), os da Marinha (25/12/2026) e os do Cassino (26/12/2026) ficam de fora: a foto de cada tipo de antes prova que nada neles mudou. */
+const TIPOS_DE_ANTES = TIPOS_MOBILIA.filter((tipo) => !ehMovelDaArteNova(tipo) && !(tipo in MOVEIS_DA_MARINHA) && !(tipo in MOVEIS_DO_CASSINO))
 
 describe('caracterização: lib/mobilia.ts', () => {
   it('cada tipo: catálogo, glifo nas duas vistas, mudanças e ida e volta do arquivo', () => {

@@ -74,6 +74,15 @@ export const IDS_DA_MARINHA = [
 ] as const
 export type IdDaMarinha = (typeof IDS_DA_MARINHA)[number]
 
+export const IDS_DO_CASSINO = [
+  'cacaNiquelAntigo', 'cacaNiquelModerno', 'cacaNiquelPirata', 'ilhaDeCacaNiqueis', 'maquinaDePachinko',
+  'fileiraDePachinko', 'painelDeKeno', 'globoDeBingo', 'mesaDoCantador', 'painelDeBingo',
+  'mesaDePoquer', 'mesaDeVinteEUm', 'mesaDeRoleta', 'mesaDeDados', 'mesaDeBacara',
+  'rodaDaFortuna', 'balcaoDeFichas', 'torreDeFichas', 'cadeiraDoCrupie', 'banquetaAlta',
+  'cordaoDeVeludo', 'letreiroDeNeon', 'tapeteDeCassino',
+] as const
+export type IdDoCassino = (typeof IDS_DO_CASSINO)[number]
+
 /** Os ids das 8 salas, na ordem das salas e dos lotes. */
-export const IDS_DOS_MOVEIS_DAS_SALAS = [...IDS_DA_TAVERNA, ...IDS_DA_SALA_DE_ESTAR, ...IDS_DO_QUARTO, ...IDS_DA_COZINHA, ...IDS_DO_BANHEIRO, ...IDS_DA_LOJA, ...IDS_DA_ADEGA, ...IDS_DA_OFICINA, ...IDS_DA_MARINHA] as const
+export const IDS_DOS_MOVEIS_DAS_SALAS = [...IDS_DA_TAVERNA, ...IDS_DA_SALA_DE_ESTAR, ...IDS_DO_QUARTO, ...IDS_DA_COZINHA, ...IDS_DO_BANHEIRO, ...IDS_DA_LOJA, ...IDS_DA_ADEGA, ...IDS_DA_OFICINA, ...IDS_DA_MARINHA, ...IDS_DO_CASSINO] as const
 export type IdDeMovelDasSalas = (typeof IDS_DOS_MOVEIS_DAS_SALAS)[number]

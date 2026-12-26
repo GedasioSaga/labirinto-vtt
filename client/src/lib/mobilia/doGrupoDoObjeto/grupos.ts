@@ -42,6 +42,8 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'feira', titulo: 'Feira e barraca' },
   { id: 'tavernaEFesta', titulo: 'Taverna e festa' },
   { id: 'esporteELazer', titulo: 'Lazer, jogo e esporte' },
+  // Entrou em 26/12/2026 (pedido do dono): o salão de jogos, ao lado do lazer.
+  { id: 'cassino', titulo: 'Cassino' },
   { id: 'armazenagem', titulo: 'Armazenagem' },
   // Trabalho. "Aparelhos e eletrônicos" (`eletronicos`) entra entre a perícia e a obra junto com a primeira peça do
   // lote M9.

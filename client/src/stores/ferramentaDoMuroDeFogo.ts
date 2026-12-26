@@ -20,7 +20,8 @@ export const useFerramentaDoMuroDeFogo = create<FerramentaDoMuroDeFogo>((set) =>
   setForma: (forma) => set({ forma }),
 }))
 
-/** A forma que vale para o objeto escolhido: o fio esticado vai de poste em poste, sempre ponto a ponto. */
+/** A forma que vale para o objeto escolhido: o fio esticado e o cordão vão de poste em poste, sempre ponto a ponto. */
 export function formaDoTracado(tipo: string | null | undefined): FormaDoMuroDeFogo {
-  return jeitoDoFio(tipo ?? undefined) === 'esticado' ? 'pontos' : useFerramentaDoMuroDeFogo.getState().forma
+  const jeito = jeitoDoFio(tipo ?? undefined)
+  return jeito === 'esticado' || jeito === 'cordao' ? 'pontos' : useFerramentaDoMuroDeFogo.getState().forma
 }

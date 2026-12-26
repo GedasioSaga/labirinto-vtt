@@ -59,7 +59,7 @@ export interface ResumoDosVarios {
   /** Algum móvel de material entre os que aceitam cor: a cor livre vira o material mais perto. */
   readonly temMaterial: boolean
   /** Os objetos com cor à escolha (a Marinha) entre os escolhidos; `null` = nenhum. */
-  readonly pintura: { readonly agora: PinturaDoObjeto | 'misturada'; readonly quantos: number; readonly soltos: number } | null
+  readonly pintura: { readonly agora: PinturaDoObjeto | 'misturada'; readonly quantos: number; readonly soltos: number; readonly primeiro: string | undefined } | null
 }
 
 function idsPorTipo(selecao: SelectionSet): ReadonlyMap<SelectionKind, ReadonlySet<string>> {
@@ -88,7 +88,7 @@ function pinturaDosVarios(map: MapData, selecao: SelectionSet): ResumoDosVarios[
   const queDaoCor = map.props.filter((prop) => ids.has(prop.id) && aceitaPintura(prop.mobilia))
   const soltos = queDaoCor.filter((prop) => prop.locked !== true)
   const agora = pinturaEmComum(soltos.length > 0 ? soltos : queDaoCor)
-  return agora === null ? null : { agora, quantos: queDaoCor.length, soltos: soltos.length }
+  return agora === null ? null : { agora, quantos: queDaoCor.length, soltos: soltos.length, primeiro: queDaoCor[0]?.mobilia }
 }
 
 /** O item com a mudança, ou o MESMO item quando o tipo não a aceita, o cadeado o segura ou nada mudou. */

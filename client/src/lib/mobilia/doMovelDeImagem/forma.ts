@@ -5,6 +5,8 @@ import type { FichaDaPecaNova } from '../pecasNovas'
 import type { TipoMobilia } from '../tipos'
 import type { UsoDoObjeto } from '../usoDoObjeto'
 import type { VersoesDoMovel } from '../versoes'
+import type { IdDaPaleta } from '../pinturaDoObjeto'
+import type { LampadasDoObjeto } from '../luminosos'
 import type { BrilhoDoObjeto } from '../../../types/mapa/objetos'
 
 /**
@@ -29,12 +31,20 @@ export interface DadosDoMovelDeImagem extends FichaDaPecaNova, MovelDeImagem {
   readonly estudio: string
   /** Tem a COR À ESCOLHA (`../pinturaDoObjeto.ts`): a imagem é neutra e a máscara diz o que é corpo e o que é faixa. */
   readonly pinta?: true
+  /** De que família são as cores prontas (`../pinturaDoObjeto.ts`). Ausente = as da Marinha. */
+  readonly paleta?: IdDaPaleta
   /** Quanto a peça sobe do chão, em casas (`regras/sombra/alturas.ts`). Ausente = uma casa. */
   readonly alturaDaSombra?: number
   /** É um FIO (`../fio.ts`): o mestre o traça, e o desenho sai da linha dele, não da imagem. */
-  readonly fio?: 'esticado' | 'chao'
+  readonly fio?: 'esticado' | 'chao' | 'cordao'
   /** As versões (`../versoes.ts`); as que não são a 1ª têm imagem própria em `texturas/moveisDeImagem/pintura/`. */
   readonly versoes?: VersoesDoMovel['opcoes']
   /** A luz com que o objeto nasce (`Prop.brilho`); o mestre a muda ou apaga na ficha. */
   readonly luz?: BrilhoDoObjeto
+  /** Esticado, o desenho REPETE em vez de esticar (`texturas/moveisDeImagem/repetir.ts`): a beira fixa e o módulo, em casas. */
+  readonly repete?: { readonly beira: number; readonly modulo: number }
+  /** Tem um letreiro, e este é o texto de fábrica (`../luminosos.ts`). */
+  readonly texto?: string
+  /** As lâmpadas que andam (`../luminosos.ts`). */
+  readonly lampadas?: LampadasDoObjeto
 }

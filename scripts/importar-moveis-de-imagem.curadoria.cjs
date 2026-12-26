@@ -256,6 +256,36 @@ const SALAS = {
       { e: 'mastroComBandeiraDaMarinha', rotulo: 'Mastro com bandeira da Marinha', grupo: 'marinha', epoca: 'moderno', glifo: 'mastroComBandeira', palavras: ['bandeira', 'mastro', 'marinha', 'pavilhão', 'quartel', 'base naval'] },
     ],
   },
+  // O CASSINO (26/12/2026, `docs/planos/cassino-2026-12-26.md`): um lote até aqui. A paleta das cores, as versões (parada e
+  // jogando), onde estão as lâmpadas e o que se repete vêm do `.json` do estúdio.
+  cassino: {
+    pasta: 'cassino',
+    lote1: [
+      { e: 'cacaNiquelAntigo', rotulo: 'Caça-níquel antigo', grupo: 'cassino', epoca: 'moderno', glifo: 'cofre', palavras: ['caça-níquel', 'caça níqueis', 'máquina', 'alavanca', 'moeda', 'jogo de azar', 'aposta', '777'] },
+      { e: 'cacaNiquelModerno', rotulo: 'Caça-níquel moderno', grupo: 'cassino', epoca: 'moderno', glifo: 'cofre', palavras: ['caça-níquel', 'caça níqueis', 'máquina', 'tela', 'jogo de azar', 'aposta', '777'] },
+      { e: 'cacaNiquelPirata', rotulo: 'Caça-níquel pirata', grupo: 'cassino', epoca: 'moderno', glifo: 'cofre', palavras: ['caça-níquel', 'caça níqueis', 'máquina', 'pirata', 'caveira', 'jogo de azar'] },
+      { e: 'ilhaDeCacaNiqueis', rotulo: 'Ilha de caça-níqueis', f: true, grupo: 'cassino', epoca: 'moderno', glifo: 'cofre', palavras: ['caça-níquel', 'caça níqueis', 'máquinas', 'fileira', 'salão', 'jogo de azar'] },
+      { e: 'maquinaDePachinko', rotulo: 'Máquina de pachinko', f: true, grupo: 'cassino', epoca: 'moderno', glifo: 'cofre', palavras: ['pachinko', 'bolinha', 'pinos', 'máquina', 'jogo de azar'] },
+      { e: 'fileiraDePachinko', rotulo: 'Fileira de pachinko', f: true, grupo: 'cassino', epoca: 'moderno', glifo: 'cofre', palavras: ['pachinko', 'bolinha', 'máquinas', 'salão', 'jogo de azar'] },
+      { e: 'painelDeKeno', rotulo: 'Painel de keno', grupo: 'cassino', epoca: 'moderno', glifo: 'quadroDeAvisos', palavras: ['keno', 'números', 'sorteio', 'loteria', 'placar', 'telão'] },
+      { e: 'globoDeBingo', rotulo: 'Globo de bingo', grupo: 'cassino', epoca: 'ambas', glifo: 'globoTerrestre', palavras: ['bingo', 'bolas', 'gaiola', 'sorteio', 'loteria', 'manivela'] },
+      { e: 'mesaDoCantador', rotulo: 'Mesa do cantador', f: true, grupo: 'cassino', epoca: 'moderno', glifo: 'mesaDeJogo', palavras: ['bingo', 'cantador', 'microfone', 'sorteio', 'locutor'], uso: { papel: 'mesa', frente: ['norte'], lugares: 1 } },
+      { e: 'painelDeBingo', rotulo: 'Painel de números do bingo', grupo: 'cassino', epoca: 'moderno', glifo: 'quadroDeAvisos', palavras: ['bingo', 'números', 'placar', 'sorteio', 'telão'] },
+      { e: 'mesaDePoquer', rotulo: 'Mesa de pôquer', f: true, grupo: 'cassino', epoca: 'ambas', glifo: 'mesaDeJogo', palavras: ['pôquer', 'poker', "hold'em", 'cartas', 'baralho', 'fichas', 'oval', 'feltro'], uso: { papel: 'mesa', frente: ['norte', 'sul', 'leste', 'oeste'], lugares: 9 } },
+      { e: 'mesaDeVinteEUm', rotulo: 'Mesa de vinte e um', f: true, grupo: 'cassino', epoca: 'ambas', glifo: 'mesaDeJogo', palavras: ['blackjack', 'vinte e um', '21', 'cartas', 'baralho', 'crupiê', 'feltro'], uso: { papel: 'mesa', frente: ['sul', 'leste', 'oeste'], lugares: 7 } },
+      { e: 'mesaDeRoleta', rotulo: 'Mesa de roleta', f: true, grupo: 'cassino', epoca: 'ambas', glifo: 'mesaDeJogo', palavras: ['roleta', 'bolinha', 'vermelho e preto', 'crupiê', 'aposta', 'feltro'], uso: { papel: 'mesa', frente: ['sul', 'leste'], lugares: 6 } },
+      { e: 'mesaDeDados', rotulo: 'Mesa de dados', f: true, grupo: 'cassino', epoca: 'ambas', glifo: 'mesaDeJogo', palavras: ['dados', 'craps', 'banheira', 'aposta', 'feltro'], uso: { papel: 'mesa', frente: ['sul', 'leste', 'oeste'], lugares: 8 } },
+      { e: 'mesaDeBacara', rotulo: 'Mesa de bacará', f: true, grupo: 'cassino', epoca: 'ambas', glifo: 'mesaDeJogo', palavras: ['bacará', 'baccarat', 'punto banco', 'cartas', 'banca', 'crupiê', 'feltro'], uso: { papel: 'mesa', frente: ['sul', 'leste', 'oeste'], lugares: 9 } },
+      { e: 'rodaDaFortuna', rotulo: 'Roda da fortuna', f: true, grupo: 'cassino', epoca: 'ambas', glifo: 'rodaDeCarroca', palavras: ['roda', 'fortuna', 'sorte', 'girar', 'prêmio', 'parque', 'feira'] },
+      { e: 'balcaoDeFichas', rotulo: 'Balcão de fichas', grupo: 'cassino', epoca: 'ambas', glifo: 'balcao', palavras: ['caixa', 'guichê', 'grade', 'fichas', 'troco', 'dinheiro', 'banco'], uso: { papel: 'balcao', frente: ['sul'], lugares: 3 } },
+      { e: 'torreDeFichas', rotulo: 'Torre de fichas', f: true, grupo: 'cassino', epoca: 'ambas', glifo: 'moedaDeOuro', palavras: ['fichas', 'pilha', 'aposta', 'prêmio'] },
+      { e: 'cadeiraDoCrupie', rotulo: 'Cadeira do crupiê', f: true, grupo: 'cassino', epoca: 'moderno', glifo: 'cadeira', palavras: ['cadeira', 'crupiê', 'assento', 'giratória'], uso: { papel: 'assento', frente: ['sul'], lugares: 1 } },
+      { e: 'banquetaAlta', rotulo: 'Banqueta alta', f: true, grupo: 'cassino', epoca: 'ambas', glifo: 'banqueta', redonda: true, palavras: ['banqueta', 'banco alto', 'bar', 'assento'], uso: { papel: 'assento', frente: ['norte', 'sul', 'leste', 'oeste'], lugares: 1 } },
+      { e: 'cordaoDeVeludo', rotulo: 'Cordão de veludo', grupo: 'cassino', epoca: 'ambas', glifo: 'cordaEsticada', palavras: ['cordão', 'corda', 'veludo', 'fila', 'isolamento', 'vip', 'poste'] },
+      { e: 'letreiroDeNeon', rotulo: 'Letreiro de néon', grupo: 'cassino', epoca: 'moderno', glifo: 'placaDeLoja', palavras: ['letreiro', 'néon', 'neon', 'placa', 'luminoso', 'fachada', 'nome'] },
+      { e: 'tapeteDeCassino', rotulo: 'Tapete de cassino', grupo: 'cassino', epoca: 'ambas', glifo: 'tapete', palavras: ['tapete', 'carpete', 'salão', 'chão'] },
+    ],
+  },
 }
 
 module.exports = { SALAS, FORA, JA_ENCAIXADOS }

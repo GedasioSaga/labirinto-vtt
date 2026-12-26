@@ -1,10 +1,11 @@
 import { jeitoDoFio } from '../../lib/mobilia/fio'
 import { chaveDoTracado } from '../../lib/mobilia/muroDeFogo'
 import { ehMovelDeImagem } from '../../lib/mobilia/moveisDeImagem'
-import { pinturaEmVigor } from '../../lib/mobilia/pinturaDoObjeto'
+import { PALETAS, pinturaEmVigor } from '../../lib/mobilia/pinturaDoObjeto'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import { GRADE_DE_REFERENCIA } from '../../texturas/meioTermo/moveis'
 import { pedirImagemDoMovel, pedirImagemPintada } from '../../texturas/moveisDeImagem/carregador'
+import { planejarCordao } from '../../texturas/moveisDeImagem/planejarCordao'
 import { planejarFio } from '../../texturas/moveisDeImagem/planejarFio'
 import { planejarMovelDeImagem } from '../../texturas/moveisDeImagem/planejar'
 import type { ChaveDaPlanta } from './chaveDesenhada'
@@ -32,6 +33,12 @@ export function chaveDoMovelDeImagem(prop: MovelParaImagem, cameraScale: number,
   const fio = jeitoDoFio(tipo)
   if (fio !== null) {
     const { tracado } = prop
+    if (fio === 'cordao') {
+      // O cordão tem cor à escolha: as tintas entram na chave e no desenho.
+      const tintas = pinturaEmVigor(prop) ?? PALETAS.salao.prontas[0]
+      const texto = ['I', `g${grade}`, tipo, passosNaChave(casasW), passosNaChave(casasH), tintas.corpo, tintas.faixa, chaveDoTracado(tracado)].join('|')
+      return { texto, nivel, grade, casasW, casasH, naoGira: false, planejar: (px) => planejarCordao(casasW, casasH, tracado, tintas, px) }
+    }
     const texto = ['I', `g${grade}`, tipo, passosNaChave(casasW), passosNaChave(casasH), chaveDoTracado(tracado)].join('|')
     return { texto, nivel, grade, casasW, casasH, naoGira: false, planejar: (px) => planejarFio(fio, casasW, casasH, tracado, px) }
   }

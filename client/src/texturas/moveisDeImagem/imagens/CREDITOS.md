@@ -88,6 +88,9 @@ DELEGAÇÃO dele ("o que falta para eu decidir faça o recomendado"). A taverna,
 
 A Marinha entrou em 25/12/2026, a pedido do dono (a torre, os fios e os painéis comunicadores), ainda sem a revisão dele.
 
+O Cassino, lote 1, entrou em 26/12/2026, a pedido do dono ("você também faz objetos que teria em casinos, todos"), ainda
+sem a revisão dele: a folha numerada espera o sim ou não de cada um.
+
 Autoria e licença: desenhos feitos para este projeto no estúdio, por código, sem imagem de terceiros copiada (a mesma
 regra da taverna, lote 1). As referências que cada lote OLHOU estão abaixo, como o README do estúdio as lista; nenhuma
 imagem de referência, folha de prova ou recorte de comparação veio para o repo: só os PNG exportados.
@@ -879,3 +882,48 @@ Só para olhar a forma e a proporção. Nenhuma imagem foi copiada, recortada ne
 - Torre e mastro: Wikipedia, "Lattice tower" e "Radio masts and towers" (texto CC BY-SA): torre em pé sozinha, pés que afunilam, faixas alternadas; mastro preso por estais com isoladores.
 - Poste de fio: tamanho da travessa e distância entre os pinos por descrição de linha aberta (travessa de 6 pés com pinos dos dois lados do poste), Wikipedia "Utility pole".
 - Alto-falante no poste: sem imagem consultada; forma comum de corneta.
+
+### Cassino, lote 1
+
+| Arquivo no app | Arquivo do estúdio | Nome no painel |
+|---|---|---|
+| `cacaNiquelAntigo.png` | `cacaNiquelAntigo.png` | Caça-níquel antigo |
+| `cacaNiquelModerno.png` | `cacaNiquelModerno.png` | Caça-níquel moderno |
+| `cacaNiquelPirata.png` | `cacaNiquelPirata.png` | Caça-níquel pirata |
+| `ilhaDeCacaNiqueis.png` | `ilhaDeCacaNiqueis.png` | Ilha de caça-níqueis |
+| `maquinaDePachinko.png` | `maquinaDePachinko.png` | Máquina de pachinko |
+| `fileiraDePachinko.png` | `fileiraDePachinko.png` | Fileira de pachinko |
+| `painelDeKeno.png` | `painelDeKeno.png` | Painel de keno |
+| `globoDeBingo.png` | `globoDeBingo.png` | Globo de bingo |
+| `mesaDoCantador.png` | `mesaDoCantador.png` | Mesa do cantador |
+| `painelDeBingo.png` | `painelDeBingo.png` | Painel de números do bingo |
+| `mesaDePoquer.png` | `mesaDePoquer.png` | Mesa de pôquer |
+| `mesaDeVinteEUm.png` | `mesaDeVinteEUm.png` | Mesa de vinte e um |
+| `mesaDeRoleta.png` | `mesaDeRoleta.png` | Mesa de roleta |
+| `mesaDeDados.png` | `mesaDeDados.png` | Mesa de dados |
+| `mesaDeBacara.png` | `mesaDeBacara.png` | Mesa de bacará |
+| `rodaDaFortuna.png` | `rodaDaFortuna.png` | Roda da fortuna |
+| `balcaoDeFichas.png` | `balcaoDeFichas.png` | Balcão de fichas |
+| `torreDeFichas.png` | `torreDeFichas.png` | Torre de fichas |
+| `cadeiraDoCrupie.png` | `cadeiraDoCrupie.png` | Cadeira do crupiê |
+| `banquetaAlta.png` | `banquetaAlta.png` | Banqueta alta |
+| `cordaoDeVeludo.png` | `cordaoDeVeludo.png` | Cordão de veludo |
+| `letreiroDeNeon.png` | `letreiroDeNeon.png` | Letreiro de néon |
+| `tapeteDeCassino.png` | `tapeteDeCassino.png` | Tapete de cassino |
+
+Referências vistas pelo lote (do README de `cassino-lote1`):
+
+Só medida e descrição da forma, lidas em texto. Nenhuma imagem foi copiada, recortada nem usada como textura. Marcas, temas e nomes de máquina reais ficaram de fora.
+
+- Caça-níquel moderno (cerca de 76 cm de fundo e 188 cm de alto): dimensions.com, "Casino Slot Machines"; largura de 26 a 27,75 polegadas: patente US 7985139.
+- Caça-níquel antigo com alavanca (cerca de 40 x 38 x 61 cm e 50 x 30 x 36 cm): catálogo de leilão Morphy Auctions, máquinas de três rolos do começo do século XX.
+- Pachinko (gabinete avulso de cerca de 69 x 86 x 28 cm com a moldura): anúncio de loja de colecionáveis. A medida oficial não foi achada.
+- Mesa de pôquer oval (92 a 104 x 44 polegadas): guia de tamanho de loja. Fonte fraca.
+- Vinte e um (210 x 110 cm) e roleta (265 x 145 cm): fabricante Royal Casino Company.
+- Mesa de dados (12 a 14 pés): regulamento de jogos de New Jersey, biblioteca do estado.
+- Bacará (2.800 a 3.200 x 1.600 a 1.800 mm): fabricante de mesas em Macau.
+- Roda da fortuna (cinco pés de diâmetro no mínimo, 54 casas): N.J.A.C. 13:69E-1.13.
+- Globo de bingo de mesa (18 x 16 x 21 polegadas): ficha de loja.
+- Pedestal do cordão (90 cm de alto, base de 32 cm, corda de 1,5 m): ficha de loja.
+
+As mesas foram arredondadas para cima na meia casa (cerca de 30% de folga) para as cartas e as fichas lerem no mapa.

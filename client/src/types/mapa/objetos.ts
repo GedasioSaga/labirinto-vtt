@@ -449,6 +449,9 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   emCima?: true
   /** DESGASTE (22/12/2026, item 19): a tinta da peça na sala abandonada ou queimada. Ausente = a cor de sempre. Vai ao jogador. Grava o formato 8. */
   desgaste?: DesgasteDoObjeto
+  /** AS LUZES QUE ANDAM E O LETREIRO (26/12/2026, o Cassino): o que o mestre mudou nas lâmpadas e no texto do néon
+   *  (`lib/mobilia/luminosos.ts`). Só nos tipos que os têm. Ausente = como nasce. Vai ao jogador. Grava o formato 8. */
+  luminoso?: LuminosoDoObjeto
   /** "Rótulo para jogadores": nome curto escrito na silhueta que o jogador vê
    *  ("Guarda-roupa"). Ausente = só a silhueta, como antes deste campo — sem
    *  linha de migração. ATRAVESSA para o jogador só junto com o objeto, aparado
@@ -511,6 +514,16 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
 
 /** Como a peça está gasta: o tempo da sala abandonada ou o fogo da queimada. */
 export type DesgasteDoObjeto = 'velho' | 'queimado'
+
+/** O que o mestre mudou nas luzes que andam e no letreiro (`lib/mobilia/luminosos.ts`). Campo ausente = como nasce. */
+export interface LuminosoDoObjeto {
+  /** O texto do letreiro, até 24 letras; vazio = placa sem texto. */
+  texto?: string
+  /** De 0,1 a 1. */
+  forca?: number
+  /** As lâmpadas não acendem nem andam. */
+  desligado?: boolean
+}
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */
 export type TipoMobilia = import('../../lib/mobilia/tipos').TipoMobilia

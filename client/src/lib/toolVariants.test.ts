@@ -479,6 +479,7 @@ describe('TOOL_VARIANTS', () => {
       // das 8 salas (`lib/mobilia/doMovelDeImagem/`), e a Loja e mercado nasce com os 26 da loja.
       ['Taverna e festa', 27],
       ['Lazer, jogo e esporte', 27],
+      ['Cassino', 23],
       // A arte nova (22/12/2026, item 16) soma 48: 26 do 1º lote e 22 do 2º.
       ['Armazenagem', 30],
       ['Escritório e delegacia', 7],
@@ -613,6 +614,8 @@ describe('TOOL_VARIANTS', () => {
       ],
       // A Marinha (25/12/2026) é toda de imagem.
       Marinha: [],
+      // O Cassino (26/12/2026) também.
+      Cassino: [],
       'Tesouro': [
       'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
       ],

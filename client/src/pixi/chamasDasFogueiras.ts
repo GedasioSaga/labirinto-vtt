@@ -46,6 +46,8 @@ import {
   type VentoNoPalco,
 } from './pasDoVento'
 import { ehMovelQueMexe } from '../lib/mobilia/animadores'
+import { ehLuminoso } from '../lib/mobilia/luminosos'
+import { criarLuzesQueAndam } from './luzesQueAndam'
 import { carregarMoveisDoMeioTermo, moduloDosMoveisCarregado } from './drawPropSilhouettes'
 import { aplicarPoseDoMovel, criarFormaDaNuvem, criarMovelQueMexe, mexeAlgo, montarPecas, podeMexer, type MovelQueMexeNoPalco, type PropQueMexe } from './pecasQueMexem'
 
@@ -90,6 +92,8 @@ import { aplicarPoseDoMovel, criarFormaDaNuvem, criarMovelQueMexe, mexeAlgo, mon
  * semáforo; caldeira, respiradouro e caldeirão com vapor) também: as peças por
  * cima da parte parada e as nuvens (`pecasQueMexem.ts`), um nó por objeto. Com
  * "menos movimento" o nó FICA no repouso (as peças são o objeto).
+ *
+ * As LUZES QUE ANDAM e o letreiro de néon (26/12/2026, o Cassino) também: `luzesQueAndam.ts`, um nó por objeto aceso.
  *
  * O relógio só fica inscrito com ao menos uma fogueira e movimento normal; com
  * "menos movimento" do sistema a chama fica na pose fixa (`POSE_FIXA`). Sem
@@ -274,7 +278,7 @@ export function criarFormasDaChama(cor: CorDaChama = 'laranja'): FormasDaChama {
 }
 
 /** O que a chama lê do objeto. A versão (I0-c) dá a cor da chama. */
-export type PropDaChama = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVista' | 'mobiliaForma' | 'mobiliaVersao' | 'mobiliaTresQuartos'> &
+export type PropDaChama = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVista' | 'mobiliaForma' | 'mobiliaVersao' | 'mobiliaTresQuartos' | 'luminoso'> &
   // O móvel que mexe (29/11/2026) pede a imagem das peças: o tamanho, os materiais e o desenho dele.
   PropQueMexe
 
@@ -310,7 +314,7 @@ export interface EstadoDasChamas {
   ventos: number
   /**
    * Móveis que mexem na tela com peça ou vapor montado (29/11/2026): a engrenagem, o pêndulo, o semáforo no Ciclo, a
-   * caldeira. O da versão parada (e o que espera o módulo dos móveis) não conta.
+   * caldeira. O da versão parada (e o que espera o módulo dos móveis) não conta. Os de luz que anda contam aqui.
    */
   mexem: number
   animando: boolean
@@ -381,6 +385,8 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
   // Os móveis que mexem (as peças e o vapor, `pecasQueMexem.ts`): um nó por objeto, com peça ou não (a versão parada).
   const mexem = new Map<string, MovelQueMexeNoPalco>()
   let formaDaNuvem: GraphicsContext | null = null
+  // As luzes do Cassino e o letreiro (`luzesQueAndam.ts`): um nó por objeto aceso.
+  const luzes = criarLuzesQueAndam(faseDaFogueira)
   let destruidas = false
   // Uma pose só para o quadro inteiro: `aplicar` lê na hora, antes da próxima fogueira reescrever.
   const poseDoQuadro = novaPose()
@@ -451,7 +457,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
   /** Liga ou desliga o relógio pelo que está na tela agora (o fim da poda e a chegada do módulo dos móveis). */
   function acertarRelogio(): void {
     if (parada) return
-    if (chamas.size > 0 || aguas.size > 0 || fios.size > 0 || algumVentoGirando() || algumQueMexe()) entrarNoRelogio()
+    if (chamas.size > 0 || aguas.size > 0 || fios.size > 0 || algumVentoGirando() || algumQueMexe() || luzes.anda()) entrarNoRelogio()
     else sairDoRelogio()
   }
 
@@ -498,7 +504,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
 
   function avisar(): void {
     // O fio de água conta como água (o chafariz e a bica são a mesma coisa para quem lê o estado).
-    let quantosMexem = 0
+    let quantosMexem = luzes.quantas()
     for (const movel of mexem.values()) if (mexeAlgo(movel)) quantosMexem += 1
     const estado = { chamas: chamas.size, aguas: aguas.size + fios.size, ventos: ventos.size, mexem: quantosMexem, animando: noRelogio }
     const chave = `${estado.chamas}:${estado.aguas}:${estado.ventos}:${estado.mexem}:${estado.animando}`
@@ -667,6 +673,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
     for (const fio of fios.values()) if (!fio.no.destroyed) aplicarPoseDoFio(fio, POSE_PARADA_DO_FIO)
     for (const vento of ventos.values()) if (!vento.no.destroyed) aplicarAnguloDasPas(vento, 0, true)
     for (const movel of mexem.values()) if (!movel.no.destroyed) aplicarPoseDoMovel(movel, 0, true)
+    luzes.parar()
     sairDoRelogio()
     avisar()
   }
@@ -724,7 +731,8 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
       mexendo = true
       aplicarPoseDoMovel(movel, t, false)
     }
-    if (chamas.size === 0 && aguas.size === 0 && fios.size === 0 && !girando && !mexendo) {
+    const luzAndando = luzes.passo(t)
+    if (chamas.size === 0 && aguas.size === 0 && fios.size === 0 && !girando && !mexendo && !luzAndando) {
       sairDoRelogio()
       avisar()
     }
@@ -763,6 +771,12 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
         return colocarQueMexe(prop, tela)
       }
       removerQueMexe(prop.id)
+      // As luzes que andam e o letreiro não têm chama.
+      if (ehLuminoso(prop.mobilia)) {
+        remover(prop.id)
+        return luzes.colocar(prop, agora(), parada)
+      }
+      luzes.remover(prop.id)
       const forma = chamaDoMovel(prop)
       if (forma === null || !Number.isFinite(prop.x) || !Number.isFinite(prop.y)) {
         remover(prop.id)
@@ -806,6 +820,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
       for (const id of [...fios.keys()]) if (!presentes.has(id)) removerFio(id)
       for (const id of [...ventos.keys()]) if (!presentes.has(id)) removerVento(id)
       for (const id of [...mexem.keys()]) if (!presentes.has(id)) removerQueMexe(id)
+      luzes.podar(presentes)
       const reduzido = movimento === undefined || movimento.reducedMotion()
       if (reduzido) {
         // Passou a pedir menos movimento: a chama (e a água, e as pás) para na pose fixa, uma vez.
@@ -820,6 +835,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
       destruidas = true
       sairDoRelogio()
       for (const id of [...mexem.keys()]) removerQueMexe(id)
+      luzes.destruir()
       if (formaDaNuvem !== null) {
         formaDaNuvem.destroy()
         formaDaNuvem = null

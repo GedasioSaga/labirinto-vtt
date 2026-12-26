@@ -9,7 +9,10 @@ import type { PlanoDaPlanta } from '../desenhado/trecho'
  */
 
 /** A direção da sombra do app, para baixo à direita. */
-const SOMBRA = { x: 7 / Math.hypot(7, 11), y: 11 / Math.hypot(7, 11) }
+export const SOMBRA = { x: 7 / Math.hypot(7, 11), y: 11 / Math.hypot(7, 11) }
+
+/** Os cabos; o cordão de veludo tem o desenho dele (`planejarCordao.ts`). */
+export type JeitoDoCabo = Exclude<JeitoDoFio, 'cordao'>
 
 interface Tinta {
   readonly raio: number
@@ -19,7 +22,7 @@ interface Tinta {
 }
 
 /** Medidas em casas. */
-const TINTAS: Readonly<Record<JeitoDoFio, Tinta>> = {
+const TINTAS: Readonly<Record<JeitoDoCabo, Tinta>> = {
   esticado: { raio: 0.016, escuro: [38, 41, 44], claro: [122, 130, 136], sombra: { longe: 0.2, raio: 0.02, forca: 0.5 } },
   chao: { raio: 0.062, escuro: [34, 36, 39], claro: [104, 110, 116], sombra: { longe: 0.035, raio: 0.07, forca: 0.75 } },
 }
@@ -35,7 +38,7 @@ const FOLGA = 0.62
 type Pintor = (x: number, y: number, cobertura: number, lado: number, andado: number) => void
 
 /** Passa por cada px do traço redondo de um ponto ao outro: quanto cobre, de que lado da luz (-1..1) e quanto andou. */
-function porOndePassa(pontos: readonly PontoDoMuro[], raio: number, W: number, H: number, pintar: Pintor): void {
+export function porOndePassa(pontos: readonly PontoDoMuro[], raio: number, W: number, H: number, pintar: Pintor): void {
   let andado = 0
   for (let i = 1; i < pontos.length; i += 1) {
     const a = pontos[i - 1]
@@ -62,7 +65,7 @@ function porOndePassa(pontos: readonly PontoDoMuro[], raio: number, W: number, H
   }
 }
 
-export function planejarFio(jeito: JeitoDoFio, casasW: number, casasH: number, tracado: readonly PontoDoMuro[] | undefined, pxPorCasa: number): PlanoDaPlanta | null {
+export function planejarFio(jeito: JeitoDoCabo, casasW: number, casasH: number, tracado: readonly PontoDoMuro[] | undefined, pxPorCasa: number): PlanoDaPlanta | null {
   if (!(pxPorCasa > 0) || !(casasW > 0) || !(casasH > 0)) return null
   const w = casasW * pxPorCasa
   const h = casasH * pxPorCasa

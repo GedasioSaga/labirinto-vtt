@@ -4,7 +4,8 @@ import { criarMovel } from '../mobilia'
 import { mudarVarios, resumoDosVarios } from '../edicaoEmMassa/mudarVarios'
 import { tingirImagem } from '../../texturas/moveisDeImagem/tingir'
 import type { MapData, TipoMobilia } from '../../types/map'
-import { aceitaPintura, camposDaPintura, corProntaDe, CORES_PRONTAS, pinturaEmVigor } from './pinturaDoObjeto'
+import { corDoProximo, lembrarCorDoObjeto } from '../../stores/corLembrada'
+import { aceitaPintura, camposDaPintura, corProntaDe, CORES_PRONTAS, paletaDoObjeto, pinturaEmVigor } from './pinturaDoObjeto'
 import { TIPOS_MOBILIA } from './tipos'
 
 const GRADE = 64
@@ -25,7 +26,8 @@ describe('a cor à escolha do objeto (25/12/2026)', () => {
     // Sem cor gravada, vale Branco e azul, e ela não entra no mapa.
     expect(corProntaDe(pinturaEmVigor({ mobilia: 'torreDeComunicacoes' }) ?? VERMELHO)?.nome).toBe('Branco e azul')
     expect(camposDaPintura(CORES_PRONTAS[0])).toEqual({ cor: null, corDaLinha: null })
-    expect(TIPOS_MOBILIA.filter(aceitaPintura)).toHaveLength(16)
+    // 16 da Marinha e 22 do Cassino.
+    expect(TIPOS_MOBILIA.filter(aceitaPintura)).toHaveLength(38)
   })
 
   it('vários selecionados: só os que pintam e estão soltos mudam, de uma vez, e o resto do mapa é o mesmo', () => {
@@ -35,7 +37,23 @@ describe('a cor à escolha do objeto (25/12/2026)', () => {
     const depois = mudarVarios(map, todos, { tipo: 'pintura', pintura: VERMELHO })
     expect(depois.props.map((prop) => [prop.mobiliaCor, prop.mobiliaCorDaLinha])).toEqual([[VERMELHO.corpo, VERMELHO.faixa], [VERMELHO.corpo, VERMELHO.faixa], [undefined, undefined], [undefined, undefined]])
     expect(depois.props[2]).toBe(map.props[2])
-    expect(resumoDosVarios(depois, todos).pintura).toEqual({ agora: VERMELHO, quantos: 3, soltos: 2 })
+    expect(resumoDosVarios(depois, todos).pintura).toEqual({ agora: VERMELHO, quantos: 3, soltos: 2, primeiro: 'torreDeComunicacoes' })
     expect(mudarVarios(depois, todos, { tipo: 'pintura', pintura: CORES_PRONTAS[0] }).props[0]).toEqual(map.props[0])
+  })
+
+  it('cada família tem a cor de fábrica dela, que não entra no mapa, e a cor lembrada de uma não pinta a outra', () => {
+    const nomeDaCor = (tipo: TipoMobilia) => {
+      const pintura = pinturaEmVigor(movel(tipo, tipo))
+      return pintura === null ? null : corProntaDe(pintura, paletaDoObjeto(tipo))?.nome
+    }
+    expect(['cacaNiquelModerno', 'mesaDePoquer', 'boiaDeSinal', 'torreDeFichas'].map((tipo) => nomeDaCor(tipo as TipoMobilia))).toEqual(['Vermelho e dourado', 'Verde e mogno', 'Branco e azul', null]) // as: a lista literal vira string[]
+    expect(camposDaPintura(paletaDoObjeto('mesaDePoquer').prontas[0], 'mesaDePoquer')).toEqual({ cor: null, corDaLinha: null })
+    // A de fábrica da Marinha, posta de propósito num caça-níquel, é uma cor do mestre e fica gravada.
+    expect(camposDaPintura(CORES_PRONTAS[0], 'cacaNiquelModerno')).toEqual({ cor: CORES_PRONTAS[0].corpo, corDaLinha: CORES_PRONTAS[0].faixa })
+
+    const [, pretoEDourado] = paletaDoObjeto('rodaDaFortuna').prontas
+    lembrarCorDoObjeto(pretoEDourado, 'rodaDaFortuna')
+    expect(corDoProximo('banquetaAlta')).toEqual({ mobiliaCor: pretoEDourado.corpo })
+    expect([corDoProximo('boiaDeSinal'), corDoProximo('mesaDePoquer'), corDoProximo('torreDeFichas')]).toEqual([{}, {}, {}])
   })
 })
