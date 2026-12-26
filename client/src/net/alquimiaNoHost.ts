@@ -299,6 +299,8 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
     },
 
     entrou(playerId) {
+      // A página dela começou do zero: o caderno que já foi não conta.
+      cadernos.delete(playerId)
       const b = bancadas.get(playerId)
       if (b === undefined) return []
       // Outra aba entrou no lugar sem a antiga cair: o preparo era da outra.

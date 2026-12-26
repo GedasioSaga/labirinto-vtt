@@ -20,7 +20,7 @@ afterEach(() => {
 const CADERNO: CadernoNaTela = {
   paginas: [
     { secao: 'uma', nome: 'Extrato de Teste', faz: 'Cura um pouco.', forma: 'Poção', cor: '#ea808b', receita: [{ id: 'vitalis', gesto: 'extrair' }], quem: 'Ana' },
-    { secao: 'duas', nome: 'Fumaça de Teste', faz: 'Atrapalha a visão.', forma: 'Fumaça', cor: '#86a78c', receita: [{ id: 'liana', gesto: 'ferver' }, { id: 'olho', gesto: 'moer' }], quem: '' },
+    { secao: 'duas', nome: 'Fumaça de Teste', faz: 'Atrapalha a visão.', forma: 'Fumaça', cor: '#86a78c', receita: [{ id: 'liana', gesto: 'ferver' }, { id: 'olho', gesto: 'moer' }], quem: '', mudou: true },
   ],
   faltam: { uma: 12, duas: 62 },
 }
@@ -38,6 +38,8 @@ it('o caderno se lê longe da mesa: aparece com a primeira página, abre, procur
   act(() => linha?.click())
   const paginas = (): (string | null)[] => [...container.querySelectorAll('dialog article')].map((pagina) => pagina.textContent)
   expect(paginas()).toHaveLength(2)
+  // Só a página que as regras de agora já não dão leva a marca.
+  expect(paginas().map((texto) => texto?.includes('As regras mudaram'))).toEqual([false, true])
 
   // Sem acento e em minúscula, como se digita com pressa.
   const procura = container.querySelector<HTMLInputElement>('dialog input[type="search"]')

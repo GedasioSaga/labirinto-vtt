@@ -505,6 +505,8 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     outbound.push(...alavancaNoHost.entrou(playerId))
     // ALQUIMIA: a bancada de novo, sem o preparo do meio (nada foi gasto); já entregue, o frasco que ela não ouviu.
     outbound.push(...alquimiaNoHost.entrou(playerId))
+    // O caderno do grupo, longe da mesa: a conexão nova não o tem, e a difusão só sai quando o mestre mexe em algo.
+    if (statusOf(playerId) === 'playing') outbound.push(...alquimiaNoHost.cadernosQueMudaram([playerId]))
     // PESCA: no convite, o convite de novo; no meio da pesca, a aba nova perdeu o jogo e sai.
     outbound.push(...pescaNoHost.entrou(playerId))
     // TIRO: o convite de novo, com as tentativas que já gastou; no meio da rodada, a aba nova perdeu a rodada.

@@ -198,8 +198,10 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         // A tela da mesa só olha: a bancada é de quem encostou.
         if (ctx.isTable) return
         const msg = parseAlquimiaHostMessage(data)
-        if (msg === null || ctx.state.status !== 'playing') return
+        if (msg === null) return
+        // Antes de olhar o mapa: na mesa que reabre, o caderno pode chegar antes de o mestre abrir um mapa, e só vai uma vez.
         if ('caderno' in msg && msg.caderno !== undefined) ctx.setState({ cadernoDeAlquimia: msg.caderno })
+        if (ctx.state.status !== 'playing') return
         const aberta = ctx.state.alquimia
         if (msg.type === 'alquimia.mesa') {
           const sabe = { repetido: msg.volta === true, mestreATemPronta: false }

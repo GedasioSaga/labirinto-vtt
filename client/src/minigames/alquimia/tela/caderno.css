@@ -58,6 +58,8 @@
 .alquimia .alq-folha > section + section { margin-top: 24px; }
 .alquimia .alq-folha > .alq-linha + section { margin-top: 24px; }
 .alq-linha .quem { display: block; margin-top: 3px; color: var(--tinta-fraca); font-size: 12px; font-style: italic; }
+/* A receita que as regras de agora já não dão: a mesma frase da bancada, no latão escuro que se lê no papel. */
+.alq-linha .mudou { display: block; margin-top: 3px; color: #7a4708; font-size: 12px; line-height: 1.4; font-weight: 600; }
 .alq-silhuetas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(26px, 1fr));

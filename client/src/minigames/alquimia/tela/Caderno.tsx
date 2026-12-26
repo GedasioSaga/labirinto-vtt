@@ -68,7 +68,7 @@ export function PaginasDoCaderno({ caderno: { paginas, faltam }, naMesa }: { cad
 }
 
 function Pagina({ pagina, naMesa }: { pagina: PaginaNaTela; naMesa?: NaMesa }): JSX.Element {
-  const { nome, faz, forma, cor, receita, quem, forte } = pagina
+  const { nome, faz, forma, cor, receita, quem, forte, mudou } = pagina
   const falta = naMesa === undefined ? [] : receita.filter(({ id }) => (naMesa.tem[id] ?? 0) === 0).map(({ id }) => nomeDoIngrediente(id))
   const dentro = (
     <>
@@ -78,6 +78,7 @@ function Pagina({ pagina, naMesa }: { pagina: PaginaNaTela; naMesa?: NaMesa }): 
         <span className="com">{misturaEscrita(receita)}{falta.length > 0 && `. Falta ${falta.join(' e ')}`}</span>
         <span className="ef">{faz}</span>
         {forte !== undefined && <span className="ef">Com a Flor Branca: {forte}</span>}
+        {mudou === true && <span className="mudou">As regras mudaram: agora pode sair diferente.</span>}
         <span className="quem">{quem === '' ? 'O mestre mostrou' : `Achada por ${quem}`}</span>
       </span>
     </>
