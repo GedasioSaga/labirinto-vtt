@@ -116,7 +116,7 @@ Quem pilota aparece para os de dentro só como um nome no leme ("Bia no leme"), 
 
 ### O trilho
 - É um **objeto traçado**, como o fio e o muro de fogo: seleção, cópia, camadas, piso, cadeado e desfazer vêm prontos. Rejeitado: uma lista de trilhos à parte no mapa, que refaria tudo isso. **DECISÃO DO CLAUDE.**
-- Clique a clique ou à mão. A curva é suavizada, com raio mínimo de 4 casas (3 no metrô); mais fechada, o trecho fica vermelho e diz por quê.
+- Clique a clique ou à mão. A curva é suavizada, com raio mínimo de 4 casas (3 no metrô); mais fechada, o trecho fica vermelho e diz por quê. **CORRIGIDO pelo P1 (26/12/2026):** o raio mínimo depende do vagão que passa ali, não é um número só. Medido no protótipo: vagão de 3 por 8 casas pede raio de cerca de 11, e de 4 por 10 pede 20; abaixo disso os cantos encostam. O trecho fica vermelho conforme o maior vagão do trem.
 - **A malha é conta, não dado:** pontas a até 0,3 casa se ligam (o encaixe que o fio já faz nos postes); ponta no meio de outro trilho é um **desvio**; dois que se cruzam sem ponta são **cruzamento**. Mora em `regras/ferrovia/malha.ts`.
 - **Desvio:** guarda para onde aponta. Vira pelo clique do mestre, pela alavanca de chão (a lista "Ao acionar" ganha o efeito "Virar o desvio") e pelo jogador, se o mestre deixar.
 - **Túnel:** um trecho marcado; o trem some na boca e volta na outra. **Ponte:** um trecho marcado; passa por cima da água e do abismo, com sombra. **Metrô:** trilho com placa de concreto e terceiro trilho, no piso de baixo ou em cena própria.
