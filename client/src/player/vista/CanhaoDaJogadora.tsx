@@ -9,8 +9,9 @@ import { bocaDoCanhao, bocaNoDesenho, frenteDaPeca, resolverCanhao, type CanhaoR
 import { paredesDoTiro } from '../../regras/paradaDoTiro'
 import { encostadaNoCanhao } from '../../regras/pegaDoCanhao'
 import type { MapData, Prop } from '../../types/map'
-import type { AvisoDoCanhao, CanhaoDaPagina, RecadoDoCanhao } from '../conexao/canhaoNaConexao'
+import type { CanhaoDaPagina, RecadoDoCanhao } from '../conexao/canhaoNaConexao'
 import type { PlayerConnection } from '../playerConnection'
+import { RECADO_NA_TELA_MS, useRecado } from './useRecado'
 
 /**
  * O CANHÃO NA MÃO DA JOGADORA (25/12/2026): encostada no canhão do grupo, o "Pegar o canhão"; com ele na mão, a MESMA mira
@@ -19,7 +20,6 @@ import type { PlayerConnection } from '../playerConnection'
  * reto onde há uma que ela não conhece.
  */
 const SELETOR_DO_MAPA = 'canvas[data-camera]'
-const RECADO_NA_TELA_MS = 4500
 const SEM_TIROS: CanhaoDaPagina['tiros'] = []
 
 interface Props {
@@ -43,17 +43,6 @@ function canhaoEncostado(map: MapData, minhas: readonly string[]): Prop | null {
 }
 
 const textoDoRecado = (recado: RecadoDoCanhao): string => ('resultado' in recado ? R.recadoDoResultado(recado.resultado) : R.recadoDoCanhao(recado.porque, recado.faltaS))
-
-/** O recado some sozinho; cada `n` novo aparece de novo, mesmo com o mesmo texto. */
-function useRecado(aviso: AvisoDoCanhao | undefined): AvisoDoCanhao | null {
-  const [visto, setVisto] = useState(0)
-  useEffect(() => {
-    if (aviso === undefined) return undefined
-    const relogio = window.setTimeout(() => setVisto(aviso.n), RECADO_NA_TELA_MS)
-    return () => window.clearTimeout(relogio)
-  }, [aviso])
-  return aviso === undefined || aviso.n <= visto ? null : aviso
-}
 
 /** O tiro dela que caiu todo fora da vista: diz na hora da queda e some sozinho. `null` = nada a dizer. */
 function useCaiuFora(tiros: CanhaoDaPagina['tiros']): string | null {

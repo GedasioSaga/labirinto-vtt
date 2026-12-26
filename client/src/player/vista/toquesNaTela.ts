@@ -21,7 +21,7 @@ import { type FichaNaTela } from './props'
 import type { Scene } from './cena'
 import type { ContextoDaVista } from './contexto'
 import { pointOnPolygonBorder } from '../../lib/roomNesting'
-import type { RegionPoint, Token, Wall } from '../../types/map'
+import type { Prop, RegionPoint, Token, Wall } from '../../types/map'
 
 /** As funções de "o que há neste ponto da tela"; leem o mapa de agora por `latestRef`. */
 export function criarToquesNaTela(
@@ -194,15 +194,22 @@ export function criarToquesNaTela(
     return null
   }
 
-  /** CANHÃO DO GRUPO (25/12/2026): só o que veio marcado no recorte; o inimigo e o desligado são um objeto comum. */
-  function canhaoAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
-    const { map, onCanhaoTocar: tocar } = latestRef.current
-    if (tocar === undefined) return null
+  /** O objeto que o recorte marcou, sob o dedo (o de cima vence), com a folga da porta. */
+  function marcadoAtScreen(scene: Scene, screenX: number, screenY: number, marcado: (prop: Prop) => boolean): string | null {
+    const { map } = latestRef.current
     const point = scene.world.toLocal({ x: screenX, y: screenY })
     if (naFolhagem(point)) return null
-    const sob = visibleProps(map.props, map.hiddenLayers).filter((p) => p.canhaoNaTela !== undefined && distanciaAoObjeto(p, point) <= DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
+    const sob = visibleProps(map.props, map.hiddenLayers).filter((p) => marcado(p) && distanciaAoObjeto(p, point) <= DOOR_TAP_TOLERANCE_PX / scene.camera.scale)
     return sob[sob.length - 1]?.id ?? null
   }
+
+  /** CANHÃO DO GRUPO (25/12/2026): só o que veio marcado no recorte; o inimigo e o desligado são um objeto comum. */
+  const canhaoAtScreen = (scene: Scene, screenX: number, screenY: number): string | null =>
+    latestRef.current.onCanhaoTocar === undefined ? null : marcadoAtScreen(scene, screenX, screenY, (p) => p.canhaoNaTela !== undefined)
+
+  /** O QUE SE COLHE AQUI (25/12/2026): só o objeto em que o mestre pôs algo; o resto é enfeite. */
+  const colheitaAtScreen = (scene: Scene, screenX: number, screenY: number): string | null =>
+    latestRef.current.onColheitaTocar === undefined ? null : marcadoAtScreen(scene, screenX, screenY, (p) => p.colheNaTela === true)
 
   /**
    * JOGOS DE MESA: a mesa de jogo sob o dedo (a de cima vence). Sem folga: só
@@ -281,6 +288,7 @@ export function criarToquesNaTela(
       objetoAbrivelAtScreen(scene, screenX, screenY) !== null ||
       objetoAcionavelAtScreen(scene, screenX, screenY) !== null ||
       canhaoAtScreen(scene, screenX, screenY) !== null ||
+      colheitaAtScreen(scene, screenX, screenY) !== null ||
       mesaDeJogoAtScreen(scene, screenX, screenY) !== null ||
       tapTargetAtScreen(scene, screenX, screenY).kind !== 'map' ||
       roomTextAtScreen(scene, screenX, screenY) !== null
@@ -289,6 +297,6 @@ export function criarToquesNaTela(
 
   return {
     tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen, papelNaTela, otherTokenAtScreen, portaNaFichaAtScreen, fichaDaMiraAtScreen,
-    fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
+    fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, colheitaAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
   }
 }

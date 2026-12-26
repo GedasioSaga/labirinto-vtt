@@ -12,6 +12,7 @@ import { pedeGzip } from '../net/pacoteComprimido'
 import type { PlayerConnection } from './playerConnection'
 import { PlayerView } from './PlayerView'
 import { CanhaoDaJogadora } from './vista/CanhaoDaJogadora'
+import { ColheitaDaJogadora } from './vista/ColheitaDaJogadora'
 import { fichasNoRetrato, VistaDoPredioNaTela } from './vista/VistaDoPredioNaTela'
 import { CampanhaDoJogador } from './pagina/CampanhaDoJogador'
 import { jogoPorCima } from './AvisoDeViagem'
@@ -129,6 +130,8 @@ export function Session(props: SessionProps) {
         <div ref={mapaQueTreme} className="pp-mapa-tremor">
         {/* CANHÃO QUE ATIRA (ideia 18): os tiros, já cortados pela luz dela, e o canhão que ela pega, mira e atira. */}
         <CanhaoDaJogadora map={otherFloor === null ? state.map : null} grid={state.map.grid} minhasFichas={ownTokens} canhao={state.canhao} connection={connection} />
+        {/* O QUE SE COLHE AQUI: o "Colher" de quem encosta e a lista que o mestre mandou. */}
+        <ColheitaDaJogadora map={otherFloor === null ? state.map : null} minhasFichas={ownTokens} colheita={state.colheita} connection={connection} />
         {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e as aberturas, já cortados para ela. */}
         <VistaDoPredioNaTela vista={state.vistaDoPredio} fichas={fichasNoRetrato(state.map.tokens, ownTokens)} />
         {otherFloor !== null ? (
@@ -288,6 +291,7 @@ export function Session(props: SessionProps) {
             onObjetoAbrir={(propId) => connection.abrirObjeto(propId)}
             onObjetoAcionar={(propId) => connection.acionarObjeto(propId)}
             onCanhaoTocar={(propId) => void connection.pegarCanhao(propId)}
+            onColheitaTocar={(propId) => void connection.abrirColheita(propId)}
             onMesaTocar={(propId) => connection.abrirMesaDeJogo(propId)}
             onPinsChoose={openPinChoice}
             onRoomOpen={(regionId) => connection.openRoomText(regionId)}

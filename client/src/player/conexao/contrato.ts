@@ -223,6 +223,11 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   atirarDoCanhao(x: number, y: number, firmeza: number): boolean
   /** Larga na hora, sem esperar o mestre. */
   largarCanhao(): void
+  /** O QUE SE COLHE AQUI: pede a lista do objeto `propId`, encostada. A resposta chega em `PlayerState.colheita`. `false` = nada saiu. */
+  abrirColheita(propId: string): boolean
+  /** Colhe do objeto aberto: a `linha`, ou tudo. */
+  colher(linha?: string): boolean
+  fecharColheita(): void
   /** FURTIVIDADE: quantas casas a ficha dela ainda anda agora, na conta do mestre. `Infinity` = anda livre. A do mostrador passa a ser esta. */
   folegoDa(tokenId: string): number
   /**

@@ -25,6 +25,8 @@ export const PLACARES: readonly string[] = [
 /** O canhão, a batalha, os cartões abertos e os avisos do alto. */
 export const NO_MAPA: readonly string[] = [
   '.lb-canhao-barra',
+  '.lb-colheita-dela__cartao',
+  '.lb-colheita-dela__bt',
   '.pp-batalha-reacao',
   '.pp-batalha-reacao-botao',
   '.pp-batalha-faixa',

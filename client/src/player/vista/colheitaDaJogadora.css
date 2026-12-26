@@ -1,0 +1,196 @@
+/* O QUE SE COLHE AQUI: o "Colher" e o cartão da lista, no mesmo lugar do canhão do grupo (`components/canhao/canhao.css`).
+   A página da jogadora não tem a folha de botões do app do mestre: o visual vem com ele. */
+.lb-colheita-dela {
+  position: absolute;
+  top: max(calc(var(--lb-space-3) + 56px), calc(var(--pp-faixa-fundo, 0px) + var(--lb-space-3)), calc(var(--pp-crono-fundo, 0px) + var(--lb-space-2)));
+  left: calc(50% + var(--pp-painel-ocupa, 0px) / 2);
+  z-index: 3;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: var(--lb-space-2);
+  width: clamp(260px, calc(100% - 2 * var(--lb-space-3) - var(--pp-painel-ocupa, 0px)), 380px);
+  pointer-events: none;
+}
+
+.lb-colheita-dela > * {
+  pointer-events: auto;
+}
+
+/* Encostada também num canhão do grupo: o de baixo é o "Colher". */
+:root:has(.lb-canhao-dela > .lb-btn, .lb-canhao-dela > .lb-canhao-barra) .lb-colheita-dela {
+  margin-top: 64px;
+}
+
+.lb-colheita-dela__cartao {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--lb-space-2);
+  width: 100%;
+  padding: var(--lb-space-3);
+  border: 1px solid var(--lb-gr-filete-latao);
+  border-radius: var(--lb-radius-md);
+  background: rgb(19, 19, 23);
+  color: var(--lb-color-parchment);
+  box-shadow: var(--lb-shadow-float);
+  transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@starting-style {
+  .lb-colheita-dela__cartao {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.lb-colheita-dela__cartao h2 {
+  margin: 0;
+  font: inherit;
+  font-size: var(--lb-font-size-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lb-colheita-dela__cartao p {
+  margin: 0;
+  color: var(--lb-color-parchment-dim);
+  line-height: 1.4;
+}
+
+.lb-colheita-dela__cartao ul {
+  display: grid;
+  gap: 2px;
+  max-height: min(44vh, 320px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.lb-colheita-dela__cartao li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--lb-space-3);
+  min-height: 48px;
+}
+
+.lb-colheita-dela__vaga {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(236, 234, 228, 0.09);
+  color: var(--lb-color-parchment-dim);
+  font-weight: 600;
+}
+
+.lb-colheita-dela__vaga > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.lb-colheita-dela__vaga .lb-ficha__iniciais {
+  font-size: 17px;
+}
+
+.lb-colheita-dela__nome {
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.lb-colheita-dela__nome small {
+  color: var(--lb-color-parchment-dim);
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-colheita-dela__pe {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lb-space-2);
+}
+
+.lb-colheita-dela__bt {
+  min-height: 42px;
+  padding: 0 var(--lb-space-4);
+  border: 1px solid var(--lb-gr-filete-forte);
+  border-radius: var(--lb-radius-md);
+  background: transparent;
+  color: var(--lb-color-parchment);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease;
+}
+
+.lb-colheita-dela__cartao li .lb-colheita-dela__bt {
+  min-height: 38px;
+  padding: 0 var(--lb-space-3);
+}
+
+.lb-colheita-dela__bt--latao {
+  border-color: transparent;
+  background: var(--lb-color-brass);
+  color: #1b150c;
+  font-weight: 600;
+}
+
+.lb-colheita-dela > .lb-colheita-dela__bt--latao {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.lb-colheita-dela__bt:active {
+  transform: scale(0.97);
+}
+
+.lb-colheita-dela__bt:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-colheita-dela__bt:hover {
+    background: rgba(236, 234, 228, 0.08);
+  }
+
+  .lb-colheita-dela__bt--latao:hover {
+    background: var(--lb-color-brass-bright);
+  }
+}
+
+.lb-colheita-dela__recados > p {
+  margin: 0;
+  padding: var(--lb-space-2) var(--lb-space-3);
+  border-radius: var(--lb-radius-md);
+  background: rgba(18, 15, 11, 0.9);
+  color: var(--lb-color-parchment);
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-colheita-dela__cartao {
+    transition: opacity 160ms ease;
+  }
+
+  .lb-colheita-dela__bt {
+    transition: background-color 140ms ease;
+  }
+
+  .lb-colheita-dela__bt:active {
+    transform: none;
+  }
+
+  @starting-style {
+    .lb-colheita-dela__cartao {
+      transform: none;
+    }
+  }
+}
