@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { boardVehicle } from '../../lib/vehicle'
 import type { MapData, Prop } from '../../types/map'
 import { objetoViraVeiculo, porQueNaoVira, veiculoViraObjeto } from './conversao'
@@ -22,6 +23,15 @@ describe('o objeto vira veículo e volta igual', () => {
       expect(veiculoViraObjeto(feito, 'v')?.map.props).toEqual(antes.props)
       expect(veiculoViraObjeto(feito, 'v')?.map.tokens).toEqual(antes.tokens)
     }
+  })
+
+  it('o mapa grava o formato 14 só enquanto o objeto é veículo: o app de antes abre só para leitura', () => {
+    const formato = (mapa: MapData): unknown => JSON.parse(serializeMap(mapa)).versaoDoFormato
+    const feito = objetoViraVeiculo(mapaCom({ rotation: 45 }), 'carro', 'v')
+    expect(formato(feito)).toBe(14)
+    expect(deserializeMap(serializeMap(feito)).tokens.find((t) => t.id === 'v')?.corpo).toEqual(feito.tokens[0]?.corpo)
+    const deVolta = veiculoViraObjeto(feito, 'v')
+    expect(deVolta && formato(deVolta.map)).toBeUndefined()
   })
 
   it('o que só o objeto faz recusa, com o motivo, e o mapa fica como está', () => {

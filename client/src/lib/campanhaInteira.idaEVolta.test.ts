@@ -1252,13 +1252,14 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o veículo com gente a bordo, o mapa de dentro com gente e a porta presa grava no formato 11, reabre igual, e o porto de antes grava como antes (veículos, V1)', async () => {
+  it('o veículo com gente a bordo, o mapa de dentro com gente e a porta presa grava no formato 11 (14 com o carro que virou veículo), reabre igual, e o porto de antes grava como antes (veículos, V1 e V3)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_NAVIO}/map.json`
     const deDozeLugares: MapData = { ...portoDoNavio(), tokens: portoDoNavio().tokens.map((t) => (t.id === NAVIO.id ? { ...t, veiculo: { lugares: 12, passageiros: [PILOTO.id, GRUMETE.id] } } : t)) }
     await saveAdventureToDisk(PASTA_DO_NAVIO, AVENTURA_DO_NAVIO, [{ file: 'map.json', map: deDozeLugares }, { file: 'taberna.json', map: tabernaSobreRodas() }])
     expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'veículo de até 12 lugares, sem mapa de dentro: o formato de sempre').not.toHaveProperty('versaoDoFormato')
     await saveAdventureToDisk(PASTA_DO_NAVIO, AVENTURA_DO_NAVIO, [{ file: 'map.json', map: portoDoNavio() }, { file: 'taberna.json', map: tabernaSobreRodas() }])
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o navio de 20 lugares, sem objeto que virou veículo').toMatchObject({ versaoDoFormato: 11 })
     await abrirComoOApp(caminho)
     // Os botões: "Criar mapa de dentro" no navio, "Usar uma cena que já existe" na carroça, "Contar a tripulação".
     const conves = useAdventureStore.getState().criarMapaDeDentro(NAVIO.id, 'Convés da Andorinha', caminho)
@@ -1286,7 +1287,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const antes = noPainel()
     expect(antes).toMatchObject({ ocupados: 3, lugares: 20, porFora: [PILOTO.id], dentro: [[PASSAGEIRA.id, conves, true], [GRUMETE.id, conves, true]], mapaDeDentro: { nome: 'Convés da Andorinha' }, daCarroca: { sceneId: TABERNA_QUE_JA_EXISTE }, doObjeto: [{ name: 'Calhambeque', veiculo: { lugares: 4 }, corpo: { objeto: CARRO_NO_CAIS } }] })
     await salvarComoOApp()
-    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o porto no formato 11: o app do formato 10 abre só para leitura e avisa').toMatchObject({ versaoDoFormato: 11 })
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o porto com o carro que virou veículo, no formato 14: o app de antes abre só para leitura e avisa').toMatchObject({ versaoDoFormato: 14 })
     esvaziarAMemoria()
     await abrirComoOApp(caminho)
     expect(noPainel(), 'quem vai por fora, quem está dentro, as portas e o sino voltam iguais').toEqual(antes)
