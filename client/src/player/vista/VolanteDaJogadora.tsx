@@ -3,7 +3,7 @@ import type { VolanteDela } from '../../net/protocoloDoVolante'
 import type { VolanteDaPagina } from '../conexao/volanteNaConexao'
 import type { PlayerConnection } from '../playerConnection'
 import { VEICULO_PENDENTE_MAX_MS } from '../PlayerVeiculo'
-import { quemDirigeNaTela, RECADO_DO_VOLANTE, textoDeLargar, textoDePassar, textoDePedir, textoDePegar, textoDoPedido } from './textosDoVolante'
+import { quemDirigeNaTela, RECADO_DO_VOLANTE, textoDaEspera, textoDeLargar, textoDeLonge, textoDePassar, textoDePedir, textoDePegar, textoDoPedido } from './textosDoVolante'
 import { useRecado } from './useRecado'
 import './volanteDaJogadora.css'
 
@@ -73,6 +73,8 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
   )
   // De dentro, só encostada no objeto de onde se pilota; por fora, a bordo já alcança.
   const alcanca = !paused && (dela.lugar === 'fora' || dela.alcanca === true)
+  const espera = textoDaEspera(dela)
+  const longe = paused || dela.pedi !== undefined || dela.recebi !== undefined ? null : textoDeLonge(dela)
 
   return (
     <>
@@ -87,25 +89,33 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
           </div>
         </div>
       )}
-      <span className="pp-veiculo__rotulo" role="status">
+      <span className="pp-veiculo__rotulo" role="status" data-leme={dela.leme}>
         {quemDirigeNaTela(dela)}
       </span>
+      {longe !== null && (
+        <span className="lb-volante-dela__espera">
+          {longe.comeco}
+          <span className="pp-rotulo-resto">{longe.resto}</span>
+        </span>
+      )}
       {alcanca && dela.leme === 'vago' && botao(textoDePegar(dela), connection.dirigir)}
       {alcanca && dela.leme === 'alguem' && dela.pedi === undefined && dela.recebi === undefined && botao(textoDePedir(dela), connection.pedirVolante)}
       {dela.pedi !== undefined && (
-        <span className="lb-volante-dela__espera" role="status" aria-label="Pedido feito, esperando resposta">
-          Pedido feito, esperando resposta · {faltam} s
+        <span className="lb-volante-dela__espera" role="status" aria-label={`${espera.comeco}${espera.resto}`}>
+          {espera.comeco}
+          <span className="pp-rotulo-resto">{espera.resto}</span> · {faltam} s
         </span>
       )}
       {!paused && podePassar && dela.pedi === undefined && (
-        <button ref={botaoPassar} type="button" className="pp-escada__button" aria-expanded={escolhendo} onClick={() => setEscolhendo((antes) => !antes)}>
-          {textoDePassar(dela)}…
+        <button ref={botaoPassar} type="button" className="pp-escada__button" aria-expanded={escolhendo} aria-label={`${textoDePassar(dela)} para…`} onClick={() => setEscolhendo((antes) => !antes)}>
+          {textoDePassar(dela)}
+          <span className="pp-rotulo-resto"> para</span>…
         </button>
       )}
       {!paused && podePassar && dela.pedi === undefined && escolhendo && (
         <ul
           className="lb-volante-dela__colegas"
-          aria-label={textoDePassar(dela)}
+          aria-label={`${textoDePassar(dela)} para`}
           onKeyDown={(e) => {
             if (e.key !== 'Escape') return
             e.stopPropagation()

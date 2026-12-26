@@ -12,7 +12,22 @@ export function quemDirigeNaTela(v: VolanteDela): string {
 export const textoDePegar = (v: VolanteDela): string => (v.timao === true ? 'Pegar o leme' : 'Dirigir')
 export const textoDePedir = (v: VolanteDela): string => `Pedir ${peca(v)}`
 export const textoDeLargar = (v: VolanteDela): string => `Largar ${peca(v)}`
-export const textoDePassar = (v: VolanteDela): string => `Passar ${peca(v)} para`
+export const textoDePassar = (v: VolanteDela): string => `Passar ${peca(v)}`
+
+/** O que ela lê enquanto espera: quem dirige ofereceu o lugar; quem não dirige pediu. */
+export const textoDaEspera = (v: VolanteDela): { comeco: string; resto: string } =>
+  v.leme === 'eu' ? { comeco: v.timao === true ? 'Leme oferecido' : 'Volante oferecido', resto: ', esperando alguém aceitar' } : { comeco: 'Pedido feito', resto: ', esperando resposta' }
+
+/**
+ * Lá dentro e longe de onde se pilota não há botão: a tela diz o que falta para ele aparecer. `null` = nada a dizer (ela dirige,
+ * está por fora ou já encosta).
+ */
+export function textoDeLonge(v: VolanteDela): { comeco: string; resto: string } | null {
+  if (v.lugar !== 'dentro' || v.alcanca === true || v.leme === 'eu') return null
+  const resto = ` para ${v.leme === 'vago' ? 'pegar' : 'pedir'} ${peca(v)}`
+  if (v.timao === true) return { comeco: 'Chegue perto do timão', resto }
+  return v.pilotaDaqui === true ? { comeco: 'Chegue perto de onde se pilota', resto } : { comeco: 'Daqui de dentro não se pilota', resto: ': para dirigir, saia' }
+}
 
 export function textoDoPedido(pedido: PedidoDoVolante, v: VolanteDela): string {
   const quem = pedido.nome ?? 'Um colega'

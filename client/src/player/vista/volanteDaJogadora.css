@@ -162,6 +162,70 @@
   outline-offset: 2px;
 }
 
+/*
+ * NA BATALHA (26/12/2026) o volante entra na linha única das ações do lugar, embaixo do menu da vez (`player.css`, `.pp-lugar`):
+ * em coluna ele cobria "Recolher", "Som" e "Encerrar vez" a 1280 x 800. Quem dirige já lê isso em "Passar o leme" e "Largar o
+ * leme": o selo dela fica só para o leitor de tela, e a linha cabe com o painel aberto. O que abre por cima (o pedido, a lista
+ * e o recado) sai da linha: vai para o lado do menu da vez, com ele aberto, ou para cima da linha, sem ele.
+ */
+@media (min-width: 700px) and (min-height: 481px) {
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela {
+    display: contents;
+  }
+
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela .pp-escada__button,
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela + .pp-veiculo .pp-escada__button {
+    padding: 0 12px;
+  }
+
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela .pp-veiculo__rotulo,
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela__espera {
+    align-self: center;
+    max-width: 160px;
+    padding-inline: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela__espera {
+    max-width: 240px;
+  }
+
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela .pp-veiculo__rotulo[data-leme='eu'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    clip-path: inset(50%);
+    border: 0;
+  }
+
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela__pedido,
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela__colegas,
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela__recado:not(:empty) {
+    --lb-volante-ao-lado: 0px;
+    position: fixed;
+    bottom: calc(var(--pp-chao) + 64px);
+    left: calc(24px + var(--pp-painel-ocupa, 0px) + var(--lb-volante-ao-lado));
+    max-width: 280px;
+  }
+
+  /* A largura do menu da vez e a da lista e da mira (`combate.css`, `.bt-vez`), mais o vão. */
+  body:has(.pp-batalha-reacao-botao):has(.pp-batalha-menu:not([data-espera='sim']) > .bt-vez) :is(.lb-volante-dela__pedido, .lb-volante-dela__colegas, .lb-volante-dela__recado) {
+    --lb-volante-ao-lado: calc(clamp(280px, 34vw, 470px) + 16px);
+  }
+
+  body:has(.pp-batalha-reacao-botao):has(.pp-batalha-menu:not([data-espera='sim']) > .bt-vez--lista) :is(.lb-volante-dela__pedido, .lb-volante-dela__colegas, .lb-volante-dela__recado) {
+    --lb-volante-ao-lado: calc(clamp(300px, 46vw, 680px) + 16px);
+  }
+
+  /* O pedido que chega com a lista aberta fica em cima dela. */
+  body:has(.pp-batalha-reacao-botao) .lb-volante-dela:has(.lb-volante-dela__colegas) .lb-volante-dela__pedido {
+    bottom: calc(var(--pp-chao) + 72px + 34vh);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lb-volante-dela__pedido {
     transition: opacity 200ms ease;

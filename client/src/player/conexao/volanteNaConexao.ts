@@ -26,6 +26,9 @@ export interface ContextoDoVolanteNaConexao {
 
 export type PedidosDoVolante = Pick<PlayerConnection, 'dirigir' | 'pedirVolante' | 'passarVolante' | 'responderVolante' | 'largarVolante'>
 
+/** Outro lugar, outro motorista: o "não" de antes já não diz nada (o "Agora não" ao lado de "Você no leme"). O pedido que caiu não conta: ele chega junto do "não". */
+const mudouDeMao = (a: VolanteDela | null, b: VolanteDela | null): boolean => a?.lugar !== b?.lugar || a?.leme !== b?.leme || a?.nome !== b?.nome
+
 export function criarVolanteNaConexao(ctx: ContextoDoVolanteNaConexao): { despacharVolante: (data: Record<string, unknown>) => void; pedidosDoVolante: PedidosDoVolante } {
   let avisos = 0
   const mandar = (msg: VolantePlayerMessage): boolean => ctx.state.status === 'playing' && ctx.send(msg)
@@ -36,7 +39,10 @@ export function criarVolanteNaConexao(ctx: ContextoDoVolanteNaConexao): { despac
       // O estado vale mesmo antes do mapa: a tela dela pode sair numa tarefa depois (o passo de um colega adia a dos outros), e o
       // mestre não manda de novo o que ela já recebeu. A página só o mostra com o mapa.
       const antes: VolanteDaPagina = ctx.state.volante ?? { dela: null, desde: 0 }
-      if (msg.type === 'volante.estado') ctx.setState({ volante: { ...antes, dela: msg.volante, desde: performance.now() } })
+      if (msg.type === 'volante.estado') {
+        const { aviso, ...resto } = antes
+        ctx.setState({ volante: { ...resto, dela: msg.volante, desde: performance.now(), ...(aviso === undefined || mudouDeMao(antes.dela, msg.volante) ? {} : { aviso }) } })
+      }
       else ctx.setState({ volante: { ...antes, aviso: { n: (avisos += 1), motivo: msg.motivo } } })
     },
     pedidosDoVolante: {
