@@ -126,3 +126,7 @@ Pedido: "os npcs interagissem com a cadeira e mesa tipo na loja eles se sentam n
 
 ## Como testar
 - `cd client; npx vitest run src/lib/vida/` e `npx vitest run src/stores/vidaStore.test.ts`.
+- `moradores/` (QUEM MORA ONDE, 26/12/2026): o morador é um `Figurante` com o campo `morador` e a área `casa:<id>`, da sessão, nunca no arquivo. `passo.ts` (`passoDosMoradores`) o leva à cama à noite, ao balcão na hora da loja e pela casa no resto, com o motor de caminho dos NPCs (abre e fecha porta, sobe escada). Quem não chega guarda o motivo (`preso`) e tenta de novo em 20 s. Muda de meta com atraso sorteado de até 9 s; a cena que abre de noite já abre com todos deitados. Não tem empurrão nem susto: quem foge é a gente de fundo.
+  - `naCena.ts`: a store separa os dois (`separarMoradores`), e a sala que virou casa não ganha gente solta (`semGenteNasCasas`, cópia do mapa só para o passo; a loja segue com os fregueses).
+  - O que vai à jogadora: o ponto de quem ela vê, no piso dela, e `vida.deitados` (os números de quem dorme). Nunca a casa, a cama, a loja nem o motivo.
+  - Provas: `moradores/passo.test.ts`, `stores/vidaStore.moradores.test.ts`, `lib/nevoa/moradoresParaJogador.test.ts` e o bloco "o morador que dorme" de `net/hostSession.vidaSecreta.test.ts`.

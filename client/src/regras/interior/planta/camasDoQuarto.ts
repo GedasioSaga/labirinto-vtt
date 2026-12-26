@@ -1,6 +1,7 @@
 import type { TipoMobilia } from '../../../types/map'
 import { tamanhoPadrao } from '../../../lib/doMobilia/catalogo'
 import { noLugarValido, posicaoValida, type ContextoDaPosicao, type RetanguloGirado } from '../../posicaoValida'
+import { leitosDoMovel } from '../../moradia/leitos'
 import type { PecaPosta } from '../colocacao'
 
 /*
@@ -10,10 +11,11 @@ import type { PecaPosta } from '../colocacao'
  */
 
 const DE_CASAL: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['camaDeCasal', 'camaDeDossel'])
-const DE_UM: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['catre', 'catreDesarrumado', 'camaDeCaixotes', 'camaDeTrapos', 'camaDesfeita', 'catreDeFerro', 'esteiraDePalha', 'camaArmario'])
+/** Onde se dorme fora do quarto de uma casa: na conta do quarto não entram. */
+const FORA_DO_QUARTO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['redeDeDormir', 'sacoDeDormir', 'leitoHospitalar'])
 
-/** Quantos dormem na peça; 0 = não é cama. O beliche tem duas. */
-export const leitosDa = (tipo: TipoMobilia): number => (DE_CASAL.has(tipo) || tipo === 'beliche' ? 2 : DE_UM.has(tipo) ? 1 : 0)
+/** Quantos dormem na peça, pela tabela única (`moradia/leitos.ts`); 0 = não é cama de quarto. */
+export const leitosDa = (tipo: TipoMobilia): number => (FORA_DO_QUARTO.has(tipo) ? 0 : leitosDoMovel(tipo))
 
 /** O cômodo pede cama de casal: as variantes do casal e a câmara do nobre. */
 export const pedeCamaDeCasal = (variante: string | undefined): boolean => variante !== undefined && (variante.startsWith('casal') || variante === 'camaraDoNobre')

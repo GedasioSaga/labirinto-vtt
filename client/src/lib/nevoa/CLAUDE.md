@@ -160,3 +160,4 @@ um nome declarado mais abaixo): as duas pontas têm de ficar na mesma fase.
 fim do recorte (perigos, texturas, neblina, camadas, visão enviada, plano).
 Os contextos das fases são largos (até ~70 nomes): uma melhora possível é
 agrupar o que cada fase devolve num objeto com nome, em vez de nomes soltos.
+- O MORADOR no recorte (26/12/2026, `genteParaJogador.ts`): ele não tem área (vai de casa em casa), então vale o piso da jogadora e a Sala onde o ponto cai (a que a camada esconde o esconde); visão, teto, sala secreta e zona são os de todos. A lista para em `GENTE_A_VISTA_MAX` (200), o teto do leitor da página. `deitados`: os números de quem dorme, só entre os da lista. `MapData.moradia` é `fica`.
