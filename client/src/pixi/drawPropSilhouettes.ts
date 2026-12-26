@@ -18,6 +18,7 @@ import {
   voltaDaCerca,
   type RegiaoDoMovel,
 } from '../lib/mobilia'
+import { tentarDeNovo } from '../lib/tentarDeNovo'
 import { parseHexColor } from '../lib/tokenColor'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { COR_DA_SOMBRA, FORCA_DA_SOMBRA, sombrasNovasLigadas } from '../lib/sombra'
@@ -31,6 +32,7 @@ import { versoesParaPrePintar } from '../lib/mobilia/versoes'
 import { ALTURA_DA_MESA } from '../regras/interior/alturaDoTampo'
 import { WALL_COLOR } from './drawWalls'
 import { alignToPixel, pixelGrid, strokeWidthInWorld, type PixelGrid } from './pixelAlign'
+import { baixarOMotor } from './moveis/baixarOMotor'
 import { tintaDoDesgaste } from './moveis/tintaDoDesgaste'
 // Só o tipo: o raster dos móveis do Meio-Termo (o motor e as tabelas de ruído) carrega sob demanda.
 // Os MATERIAIS não: o painel da peça nova (`MaterialDaPeca`) e o resumo da ficha escrevem o nome do
@@ -430,18 +432,16 @@ export const ALFA_DA_SOMBRA_DOS_MOVEIS = FORCA_DA_SOMBRA
 export type ModuloDoRaster = typeof import('./rasterDosMoveis')
 type CarregadorDoRaster = () => Promise<ModuloDoRaster>
 
-const carregarDoChunk: CarregadorDoRaster = () => import('./rasterDosMoveis')
+const carregarDoChunk: CarregadorDoRaster = async () => {
+  await baixarOMotor()
+  return import('./rasterDosMoveis')
+}
 let carregador: CarregadorDoRaster = carregarDoChunk
 let moduloDoRaster: ModuloDoRaster | null = null
 let carregandoORaster: Promise<ModuloDoRaster> | null = null
-/**
- * Teto de tentativas de carregar o chunk na sessão. Cada falha tenta de novo
- * na próxima pintura; depois da terceira fica o desenho de linhas, sem pedir
- * de novo a cada quadro (a pintura do jogador repete com a câmera).
- */
-const TENTATIVAS_DO_RASTER = 3
-let falhasDoRaster = 0
-/** Quem se pintou antes do módulo chegar: repinta quando ele chega. */
+/** O chunk não veio em nenhuma tentativa (`tentarDeNovo`): fica o desenho de linhas até a página ser aberta de novo. */
+let desistiuDoRaster = false
+/** Quem se pintou antes do módulo chegar: repinta quando ele chega, ou quando se desiste dele. */
 const esperandoORaster = new Map<Graphics, () => void>()
 /** Os `Graphics` que já avisam o raster quando são destruídos. */
 const donosVigiados = new WeakSet<Graphics>()
@@ -451,7 +451,7 @@ export function trocarCarregadorDoRasterNoTeste(outro: CarregadorDoRaster | null
   carregador = outro ?? carregarDoChunk
   moduloDoRaster = null
   carregandoORaster = null
-  falhasDoRaster = 0
+  desistiuDoRaster = false
   esperandoORaster.clear()
 }
 
@@ -459,28 +459,32 @@ export function trocarCarregadorDoRasterNoTeste(outro: CarregadorDoRaster | null
  * Carrega o Meio-Termo dos móveis (o raster, o motor e as tabelas de ruído;
  * os materiais já vêm no início, ver o import do tipo acima) uma vez só. Sem
  * peça nova e com a chave desligada nada disso entra no início do editor nem
- * do jogador. Se o chunk falha (rede, versão nova
- * publicada no meio da sessão), a promessa guardada sai e os `Graphics` à
- * espera são soltos: a próxima pintura tenta de novo (`rasterParaPassada`).
- * A promessa devolvida rejeita com o erro, para quem a espera.
+ * do jogador. Se o chunk falha (a rede caiu), o pedido se repete sozinho
+ * (`tentarDeNovo`) e os `Graphics` seguem à espera: antes a falha os soltava, e
+ * no mapa parado a mancha ficava para sempre (25/12/2026). Se nenhuma tentativa
+ * dá certo, eles se repintam em linhas, e a promessa rejeita com o erro.
  */
 export function carregarMoveisDoMeioTermo(): Promise<ModuloDoRaster> {
-  carregandoORaster ??= carregador().then(
+  carregandoORaster ??= tentarDeNovo(carregador).then(
     (modulo) => {
       moduloDoRaster = modulo
-      const repinturas = [...esperandoORaster.values()]
-      esperandoORaster.clear()
-      for (const repintar of repinturas) repintar()
+      repintarQuemEsperava()
       return modulo
     },
     (erro: unknown) => {
-      carregandoORaster = null
-      falhasDoRaster += 1
-      esperandoORaster.clear()
+      desistiuDoRaster = true
+      console.warn('[meio-termo] o desenho com textura dos móveis não carregou; fica o desenho de linhas', erro)
+      repintarQuemEsperava()
       throw erro
     },
   )
   return carregandoORaster
+}
+
+function repintarQuemEsperava(): void {
+  const repinturas = [...esperandoORaster.values()]
+  esperandoORaster.clear()
+  for (const repintar of repinturas) repintar()
 }
 
 /** O módulo dos móveis, se já chegou (`null` = ainda não: quem precisa dele pede com `carregarMoveisDoMeioTermo`). */
@@ -488,21 +492,17 @@ export function moduloDosMoveisCarregado(): ModuloDoRaster | null {
   return moduloDoRaster
 }
 
-/** A falha já foi tratada em `carregarMoveisDoMeioTermo`: aqui só fica o aviso, e a passada segue no desenho de linhas. */
-function avisarFalhaDoRaster(erro: unknown): void {
-  console.warn('[meio-termo] o desenho com textura dos móveis não carregou; fica o desenho de linhas', erro)
-}
-
 /**
  * O raster da sessão, se o módulo já chegou; senão pede o módulo, guarda a
  * repintura deste `Graphics` para quando ele chegar e devolve `null` (a
- * passada sai no desenho de linhas). Passado o teto de falhas, nem pede.
+ * passada sai na mancha). Depois da última falha, nem pede: sai em linhas.
  */
 function rasterParaPassada(graphics: Graphics, repintar: () => void): RasterDosMoveis | null {
   if (moduloDoRaster === null) {
-    if (falhasDoRaster >= TENTATIVAS_DO_RASTER) return null
+    if (desistiuDoRaster) return null
     esperandoORaster.set(graphics, repintar)
-    carregarMoveisDoMeioTermo().catch(avisarFalhaDoRaster)
+    // A falha já foi tratada em `carregarMoveisDoMeioTermo`. Um pedido só: a pintura do jogador repete com a câmera.
+    if (carregandoORaster === null) carregarMoveisDoMeioTermo().catch(() => undefined)
     return null
   }
   const modulo = moduloDoRaster
@@ -640,8 +640,8 @@ export function drawPropSilhouettes(
   const comTextura = (prop: PropSilhouette): boolean => saiComTextura(prop, obraLigada)
   const raster = obraLigada || props.some(comTextura) ? rasterParaPassada(graphics, repintar) : null
   const modulo = moduloDoRaster
-  // O motor ainda carrega. Se ele falha, fica o desenho de linhas, que é o que há.
-  const esperaOMotor = modulo === null && falhasDoRaster === 0
+  // O motor ainda carrega. Se ele não vem mesmo, fica o desenho de linhas, que é o que há.
+  const esperaOMotor = modulo === null && !desistiuDoRaster
   // A 3/4 só com a chave de obra: desligada, a vista do arquivo não muda nada na tela.
   // A vista é de cada móvel: a escolha dele ou, sem escolha, a da cena.
   const vistaDe = (prop: PropSilhouette): 'tres-quartos' | undefined => (obraLigada && movelEmTresQuartos(prop, vistaDosMoveis) ? 'tres-quartos' : undefined)

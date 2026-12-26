@@ -12,6 +12,7 @@ import { contornoDeLado, ehMovelDoChao, ehMovelRedondo, ehMovelVazado, vistaDoMo
 import { meioTermoLigado, versaoDoEstilo } from '../../lib/estiloDoMapa'
 import { espessuraDoMaterial, meiaLarguraDoCorpo, paredeComMaterial } from '../../lib/faixasDaParede'
 import { isHidden } from '../../lib/itemTransform'
+import { tentarDeNovo } from '../../lib/tentarDeNovo'
 import { formaDoChafariz } from '../../lib/mobilia/chafariz'
 import { saiComTextura } from '../../lib/mobilia/desenhoDoMovel'
 import { alturaDaParede, alturaDoObjeto } from '../../regras/sombra/alturas'
@@ -19,6 +20,7 @@ import { parteDaPeca } from '../../regras/sombra/faixaDoPe'
 import { forcaDoPe, temPeNoChao } from '../../regras/sombra/peDoMovel'
 import type { Prop, RegionPoint, Wall } from '../../types/map'
 import { wallWorldWidth } from '../drawWalls'
+import { baixarOMotor } from '../moveis/baixarOMotor'
 import { espessuraDaPedra } from '../paredesDesenhadas'
 import type { LugarDaPeca, LugaresDaCena } from './lugarDaPeca'
 import type { CaixaDoPe, Contornos, PeNoChao } from './pinturaDoBloco'
@@ -64,11 +66,8 @@ export interface PecaComPe {
 }
 
 type ModuloDaSilhueta = typeof import('./silhuetaDoMovel')
-/** Quantas vezes o pacote tenta chegar na sessão; depois disso a sombra segue a caixa dos móveis. */
-const TENTATIVAS = 3
 let modulo: ModuloDaSilhueta | null = null
-let carregando = false
-let falhas = 0
+let pedido = false
 const ouvintes = new Set<() => void>()
 
 /** Avisa quando chega desenho de móvel que faltava (o pacote deles, a imagem de um). Devolve quem desliga. */
@@ -83,19 +82,23 @@ function avisar(): void {
   for (const ouvinte of ouvintes) ouvinte()
 }
 
-/** Pede o pacote das silhuetas, uma vez só; quem espera ouve por `assinarSilhuetas`. */
+/**
+ * Pede o pacote das silhuetas, uma vez só (a falha tenta de novo sozinha); quem espera ouve por `assinarSilhuetas`. Se não
+ * vier em nenhuma tentativa, a sombra segue a caixa dos móveis.
+ */
 export function carregarSilhuetas(): void {
-  if (modulo !== null || carregando || falhas >= TENTATIVAS) return
-  carregando = true
-  import('./silhuetaDoMovel').then(
+  if (pedido) return
+  pedido = true
+  tentarDeNovo(async () => {
+    await baixarOMotor()
+    return import('./silhuetaDoMovel')
+  }).then(
     (m) => {
       modulo = m
       m.assinarImagens(avisar)
       avisar()
     },
     (erro: unknown) => {
-      carregando = false
-      falhas += 1
       console.warn('[sombra] as silhuetas dos móveis não carregaram; a sombra segue a caixa deles', erro)
     },
   )

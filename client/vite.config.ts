@@ -99,8 +99,43 @@ function jogoDoFogoEmDev(): Plugin {
   }
 }
 
+/**
+ * A lista dos arquivos que o `import()` do motor dos móveis baixa, escrita no pacote depois do build (só aí os nomes têm o
+ * hash): `src/pixi/moveis/baixarOMotor.ts` os baixa antes, e lá está o porquê. Fica de fora o que a página já carregou.
+ */
+const MARCA_DO_MOTOR = '__ARQUIVOS_DO_MOTOR_DOS_MOVEIS__'
+function arquivosDoMotorDosMoveis(): Plugin {
+  return {
+    name: 'labirinto-arquivos-do-motor-dos-moveis',
+    apply: 'build',
+    generateBundle(_opcoes, pacote) {
+      const pedacos = Object.values(pacote).filter((p) => p.type === 'chunk')
+      const comTudo = (nomes: string[]): Set<string> => {
+        const vistos = new Set<string>()
+        const fila = [...nomes]
+        for (let nome = fila.pop(); nome !== undefined; nome = fila.pop()) {
+          const pedaco = pacote[nome]
+          if (vistos.has(nome) || pedaco?.type !== 'chunk') continue
+          vistos.add(nome)
+          fila.push(...pedaco.imports)
+        }
+        return vistos
+      }
+      const quemPede = pedacos.filter((p) => p.code.includes(MARCA_DO_MOTOR))
+      if (quemPede.length === 0) return
+      const motor = pedacos.filter((p) => p.moduleIds.some((id) => normalizePath(id).endsWith('/src/pixi/rasterDosMoveis.ts')))
+      if (motor.length === 0) this.error('o motor dos móveis (src/pixi/rasterDosMoveis.ts) não está no pacote')
+      for (const pedaco of quemPede) {
+        const jaVieram = comTudo([pedaco.fileName])
+        const faltam = [...comTudo(motor.map((p) => p.fileName))].filter((nome) => !jaVieram.has(nome))
+        pedaco.code = pedaco.code.replaceAll(MARCA_DO_MOTOR, faltam.join(','))
+      }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), jogoDoFogoEmDev()],
+  plugins: [react(), jogoDoFogoEmDev(), arquivosDoMotorDosMoveis()],
   clearScreen: false,
   // Cache de dependências por porta, e não o `node_modules/.vite` padrão: os
   // worktrees de teste ligam o `node_modules` da árvore principal por junction,

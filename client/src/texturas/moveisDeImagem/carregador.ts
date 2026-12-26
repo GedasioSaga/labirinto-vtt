@@ -1,5 +1,6 @@
 import { MOVEIS_DE_IMAGEM, type TipoDeImagem } from '../../lib/mobilia/moveisDeImagem'
 import type { PinturaDoObjeto } from '../../lib/mobilia/pinturaDoObjeto'
+import { tentarDeNovo } from '../../lib/tentarDeNovo'
 import { avisarMoveisDesenhados, decodificar } from '../desenhado/moveis'
 import type { ImagemDoPacote } from '../desenhado/movel'
 import { tingirImagem } from './tingir'
@@ -14,8 +15,9 @@ import { tingirImagem } from './tingir'
  *   aviso das plantas do Desenhado (`avisarMoveisDesenhados`) e repintam.
  * - Decodificadas, as 6 da taverna somam cerca de 2 MB: ficam a sessão inteira, sem teto nem LRU (o raster dos móveis
  *   tem o teto dele para as imagens na escala da tela).
- * - Falhou (a rede do jogador, arquivo faltando): fica o desenho de linhas; tenta de novo até `TENTATIVAS` vezes na
- *   sessão, nunca a cada quadro.
+ * - Falhou (a rede do jogador, arquivo faltando): fica o desenho de linhas e o pedido se repete sozinho, cada vez mais
+ *   espaçado (`tentarDeNovo`). Antes o aviso da falha repintava, a pintura pedia de novo na hora, e as 3 tentativas
+ *   acabavam em milissegundos: um soluço da rede deixava o móvel em linhas até o fim da sessão (25/12/2026).
  * - A COR À ESCOLHA (25/12/2026, `lib/mobilia/pinturaDoObjeto.ts`): a imagem neutra e a máscara (`pintura/`) viram uma
  *   imagem por par de tintas, feita uma vez; as `TINGIDAS` mais usadas ficam. As outras versões moram também em `pintura/`.
  */
@@ -25,12 +27,10 @@ const URLS = {
   ...import.meta.glob<string>('./pintura/*.png', { eager: true, query: '?url', import: 'default' }),
 }
 
-/** Quantas vezes um arquivo tenta baixar na sessão antes de desistir (fica o desenho de linhas). */
-const TENTATIVAS = 3
 /** Quantas imagens já tingidas ficam prontas (a maior tem 0,7 MB; um mapa usa poucas cores por peça). */
 const TINGIDAS = 48
 
-type Estado = { readonly tipo: 'carregando' } | { readonly tipo: 'pronto'; readonly img: ImagemDoPacote } | { readonly tipo: 'falhou'; readonly vezes: number }
+type Estado = { readonly tipo: 'carregando' } | { readonly tipo: 'pronto'; readonly img: ImagemDoPacote } | { readonly tipo: 'falhou' }
 type Pedido = ImagemDoPacote | 'esperando' | null
 
 /** O estado de cada arquivo (`./imagens/x.png`). */
@@ -41,22 +41,27 @@ function pedirArquivo(caminho: string): Pedido {
   const antes = estados.get(caminho)
   if (antes?.tipo === 'pronto') return antes.img
   if (antes?.tipo === 'carregando') return 'esperando'
-  const vezes = antes?.tipo === 'falhou' ? antes.vezes : 0
-  if (vezes >= TENTATIVAS) return null
+  if (antes?.tipo === 'falhou') return null
   const url = URLS[caminho]
   if (url === undefined) {
-    estados.set(caminho, { tipo: 'falhou', vezes: TENTATIVAS })
+    estados.set(caminho, { tipo: 'falhou' })
     return null
   }
   estados.set(caminho, { tipo: 'carregando' })
-  const falhou = (): void => {
-    estados.set(caminho, { tipo: 'falhou', vezes: vezes + 1 })
-  }
-  decodificar(url)
-    .then((img) => {
-      if (img === null) falhou()
-      else estados.set(caminho, { tipo: 'pronto', img })
-    }, falhou)
+  tentarDeNovo(async () => {
+    const img = await decodificar(url)
+    if (img === null) throw new Error(`a imagem ${caminho} não veio`)
+    return img
+  })
+    .then(
+      (img) => {
+        estados.set(caminho, { tipo: 'pronto', img })
+      },
+      (erro: unknown) => {
+        estados.set(caminho, { tipo: 'falhou' })
+        console.warn('[móveis] a imagem não carregou; fica o desenho de linhas', erro)
+      },
+    )
     .finally(avisarMoveisDesenhados)
   return 'esperando'
 }
