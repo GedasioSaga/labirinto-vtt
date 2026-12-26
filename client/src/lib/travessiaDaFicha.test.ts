@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Light, MapData, Token } from '../types/map'
-import { createEmptyMap } from './mapFactory'
+import type { Agua, Light, MapData, Token, Wall } from '../types/map'
+import { createEmptyMap, setTokenPosition } from './mapFactory'
 import { chegadaDaTravessia, planoDaTravessia, saidaDaTravessia, travessiaDaFicha, type SceneHistory } from './travessiaDaFicha'
+import { passengerIdsOf } from './vehicle'
 
 /**
  * A TRAVESSIA DA FICHA, pura: o que `adventureStore.transferToken` grava nas
@@ -64,6 +65,51 @@ describe('travessiaDaFicha', () => {
     expect(feita?.origem.map.tokens).toEqual([])
     expect(idsDe(feita?.destino.map ?? cena('vazia'))).toEqual(['bote', 'gui'])
     expect(feita?.destino.map.tokens.find((t) => t.id === 'bote')?.veiculo?.passageiros).toEqual(['gui'])
+  })
+
+  describe('EM CIMA DO CASCO (veículo grande): cada um chega no mesmo lugar do veículo em que saiu', () => {
+    const parede = (id: string, x1: number, y1: number, x2: number, y2: number): Wall => ({ id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null })
+    /** O navio de 4 casas em (400, 400): a Lia no leme, o Gui na quina, o Nando fora do casco, ao lado, e a Cida no mapa de dentro (não está nesta cena). */
+    const navio = ficha('navio', 400, 400, { size: 4, veiculo: { lugares: 6, passageiros: ['lia', 'gui', 'nando', 'cida'], motorista: 'lia', entrada: 'porta' } })
+    const mar = (extra: Partial<MapData> = {}) => cena('mar', { tokens: [navio, ficha('lia', 375, 375), ficha('gui', 475, 475), ficha('nando', 525, 425)], ...extra })
+    const noCasco = (map: MapData | undefined, id: string): [number, number] | null => {
+      const casco = map?.tokens.find((t) => t.id === 'navio')
+      const quem = map?.tokens.find((t) => t.id === id)
+      return casco === undefined || quem === undefined ? null : [quem.x - casco.x, quem.y - casco.y]
+    }
+
+    it('com parede e água em volta da chegada, na ida e na volta; quem está no mapa de dentro continua lá', () => {
+      const lagoa: Agua = { id: 'lagoa', tipo: 'lago', pontos: [{ x: 300, y: 300 }, { x: 900, y: 300 }, { x: 900, y: 900 }, { x: 300, y: 900 }], reto: true, cor: '#2f6f9f', barra: true }
+      // O cais fecha três lados do casco, que chega em (600, 600) e vai de 500 a 700.
+      const cais = [parede('n', 500, 500, 700, 500), parede('l', 700, 500, 700, 700), parede('s', 700, 700, 500, 700)]
+      const ida = travessiaDaFicha(historia(mar()), historia(cena('ilha', { aguas: [lagoa], walls: cais })), { tokenId: 'navio', x: 600, y: 600 }, novoId)
+      const ilha = ida?.destino.map
+      expect([noCasco(ilha, 'lia'), noCasco(ilha, 'gui')]).toEqual([[-25, -25], [75, 75]])
+      expect(ilha?.tokens.find((t) => t.id === 'navio')?.veiculo).toEqual(navio.veiculo)
+      expect(ilha?.tokens.some((t) => t.id === 'cida')).toBe(false)
+      // Quem ia ao lado segue a regra de sempre: não atravessa o cais.
+      expect(ilha?.tokens.find((t) => t.id === 'nando')?.x).toBeLessThan(500)
+
+      const volta = travessiaDaFicha(historia(ilha ?? cena('ilha')), historia(cena('mar')), { tokenId: 'navio', x: 400, y: 400 }, novoId)
+      expect([noCasco(volta?.destino.map, 'lia'), noCasco(volta?.destino.map, 'gui')]).toEqual([[-25, -25], [75, 75]])
+    })
+
+    it('a cena de chegada tem outra grade e dá outro tamanho às fichas: o lugar acompanha o casco que chega', () => {
+      const larga = travessiaDaFicha(historia(mar()), historia({ ...cena('ilha'), grid: 100 }), { tokenId: 'navio', x: 1000, y: 1000 }, novoId)
+      expect([noCasco(larga?.destino.map, 'lia'), noCasco(larga?.destino.map, 'gui')]).toEqual([[-50, -50], [150, 150]])
+      // O navio de 4 casas entra com 2: a Lia, no meio, e o Gui, na quina, seguem no meio e na quina dele.
+      const pequena = travessiaDaFicha(historia(mar()), historia(cena('gruta', { tamanhoDaFichaAoEntrar: 2 })), { tokenId: 'navio', x: 600, y: 600 }, novoId)
+      for (const id of ['lia', 'gui']) expect(Math.max(...(noCasco(pequena?.destino.map, id) ?? [999]).map(Math.abs))).toBeLessThanOrEqual(50)
+    })
+
+    it('uma parede corta o casco na chegada: quem ficaria do outro lado dela segue no casco, do lado do veículo, e não cai no passo seguinte', () => {
+      const corta = parede('corta', 650, 0, 650, 1000)
+      const ida = travessiaDaFicha(historia(mar()), historia(cena('doca', { walls: [corta] })), { tokenId: 'navio', x: 600, y: 600 }, novoId)
+      const doca = ida?.destino.map
+      expect([noCasco(doca, 'lia'), noCasco(doca, 'gui')]).toEqual([[-25, -25], [25, 75]])
+      const andou = setTokenPosition(doca ?? cena('doca'), 'navio', 550, 600)
+      expect(passengerIdsOf(andou, 'navio')).toEqual(expect.arrayContaining(['lia', 'gui']))
+    })
   })
 
   it('ID REPETIDO: quem já estava no destino ganha o id que `novoId` der, e quem chega guarda o dele', () => {

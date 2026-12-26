@@ -2,7 +2,7 @@ import type { Light, MapData, Pin, Token } from '../types/map'
 import { travelPinsClearance } from '../net/sessao/mundoDaSessao'
 import * as mapFactory from './mapFactory'
 import { carrierIdOf, withoutCarrier } from './carry'
-import { vehicleRiderSpots, type SeatHold } from './gatherParty'
+import { passageiroQueChega, vehicleRiderSpots, type SeatHold } from './gatherParty'
 import { withPlayerVisibleTokens } from './pinTravel'
 import { comPiso, mapaDoPiso, pisoDe } from './pisos'
 import { fichaQueEntra, tamanhoAoEntrar } from './tamanhoAoEntrar'
@@ -211,8 +211,9 @@ function arrivingLink(token: Token, destination: MapData): Token {
  * origem.
  *
  * VEÍCULO: quem está a bordo atravessa junto e chega ainda a bordo (os ids de
- * quem viaja não mudam). Cada um no afastamento que tinha em volta dele,
- * quando a casa serve; senão, na casa livre mais perto do veículo — nunca fora
+ * quem viaja não mudam). Quem ia EM CIMA dele, quem pilota incluído, chega no
+ * mesmo lugar do casco. Quem ia ao lado, no afastamento que tinha em volta
+ * dele, quando a casa serve; senão, na casa livre mais perto do veículo — nunca fora
  * do mapa, do outro lado de uma parede ou em cima de um pino de viagem (o
  * veículo chega colado ao par). PISOS: todos chegam no piso do veículo, e só a
  * planta desse piso barra (`mapaDoPiso`). No "Reunir o grupo aqui", nem na
@@ -233,7 +234,7 @@ export function planoDaTravessia(origem: MapData, destino: MapData, pedido: Pedi
   const seats = vehicleRiderSpots(
     withPlayerVisibleTokens(planta),
     { x, y, size: ladoDaFrente },
-    riders.map((p) => ({ dx: p.x - token.x, dy: p.y - token.y, size: tamanhoAoEntrar(destino, p) })),
+    riders.map((p) => passageiroQueChega(p, token, origem.grid, { casco: ladoDaFrente, tamanho: tamanhoAoEntrar(destino, p), grid: destino.grid })),
     [...travelPinsClearance(planta), ...(hold?.keepClear ?? [])],
     hold?.seats ?? [],
   )

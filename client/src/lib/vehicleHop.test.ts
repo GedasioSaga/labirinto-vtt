@@ -88,6 +88,14 @@ describe('hopVehicleSeated', () => {
     expect(pos(depois, 'dora')).toEqual([DESTINO.x + GRADE, DESTINO.y])
   })
 
+  it('em cima do casco: quem vai no leme de um navio de 4 casas salta no mesmo lugar dele, com o muro rente ao casco', () => {
+    const navio = ficha('navio', 384, 384, { size: 4, veiculo: { lugares: 4, passageiros: ['lia'], motorista: 'lia' } })
+    const cais = parede('cais', 1408, 640, 1408, 896)
+    const depois = hopVehicleSeated({ ...mapa([cais]), tokens: [navio, ficha('lia', 480, 480)] }, 'navio', 1280, 768)
+    expect(pos(depois, 'navio')).toEqual([1280, 768])
+    expect(pos(depois, 'lia')).toEqual([1376, 864])
+  })
+
   it('veículo vazio: só ele salta', () => {
     const base = mapa()
     const vazio = { ...base, tokens: base.tokens.map((t) => (t.id === 'cesto' ? { ...t, veiculo: { lugares: 2 } } : t)) }

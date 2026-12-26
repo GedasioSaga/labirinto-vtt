@@ -1,6 +1,6 @@
 import type { MapData } from '../types/map'
 import { travelPinsClearance } from '../net/sessao/mundoDaSessao'
-import { vehicleRiderSpots, type SeatHold } from './gatherParty'
+import { passageiroQueChega, vehicleRiderSpots, type SeatHold } from './gatherParty'
 import { moveTokenCarryingLights } from './lightAttachment'
 import { carryAttachedPins } from './pinAttach'
 import { withPlayerVisibleTokens } from './pinTravel'
@@ -13,7 +13,7 @@ import { hopVehicle, passengersOf } from './vehicle'
  * bordo (`hopVehicle`, sem conferir o trajeto — a parede entre os dois pinos
  * não derruba ninguém) e cada passageiro ASSENTA no destino pela regra da
  * travessia entre cenas (`adventureStore.transferToken`, `vehicleRiderSpots`):
- * no afastamento que tinha, quando a casa serve (no chão, sem parede cortando
+ * quem ia em cima do casco, no mesmo lugar dele; quem ia ao lado, no afastamento que tinha, quando a casa serve (no chão, sem parede cortando
  * nem no meio, sem ficha em cima, fora da casa e da cabeça dos pinos de
  * viagem); senão, na casa livre mais perto do veículo. Antes o afastamento ia
  * às cegas e quem estava fora do contorno do veículo podia pousar numa
@@ -38,7 +38,7 @@ export function hopVehicleSeated(map: MapData, vehicleId: string, x: number, y: 
   const seats = vehicleRiderSpots(
     withPlayerVisibleTokens(planta),
     { x, y, size: tokenSizeInSquares(vehicle) },
-    riders.map((r) => ({ dx: r.x - vehicle.x, dy: r.y - vehicle.y, size: tokenSizeInSquares(r) })),
+    riders.map((r) => passageiroQueChega(r, vehicle, map.grid, { casco: tokenSizeInSquares(vehicle), tamanho: tokenSizeInSquares(r), grid: map.grid })),
     [...travelPinsClearance(planta), ...(hold?.keepClear ?? [])],
     hold?.seats ?? [],
   )

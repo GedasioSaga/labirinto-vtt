@@ -11,6 +11,7 @@ import { PIN_HEAD_OFFSET, PIN_HEAD_RADIUS } from './pins'
 import { tamanhoAoEntrar } from './tamanhoAoEntrar'
 import { seatTokenCenter, tokenSizeInSquares, type Point } from './tokenSize'
 import { passengersOf, vehicleCarrying, withRiders } from './vehicle'
+import { casasDoCasco } from './veiculo/casasDoCasco'
 
 /**
  * REUNIR O GRUPO AQUI (G5) — a parte pura: ONDE cada ficha assenta em volta
@@ -166,6 +167,8 @@ export function gatherSpots(
 interface SeatFinder {
   /** A casa `seat` serve para uma ficha de `size`: dentro do mundo, no chão, sem parede no caminho, sem ficha em cima e fora de `keepClear`. */
   fits(seat: Point, size: number): boolean
+  /** Dá para ir em linha reta do ponto até `seat`: dentro do mundo, no chão e sem parede no meio. Não olha quem já está lá. */
+  reaches(seat: Point): boolean
   /** Marca a casa como ocupada: a próxima ficha não cai em cima. */
   take(seat: Point, size: number): void
   /** A casa livre mais perto do ponto (já marcada como ocupada); `null` = não coube até `GATHER_MAX_RING`. */
@@ -207,12 +210,12 @@ function seatFinder(map: MapData, pin: Point, movingTokenIds: ReadonlySet<string
     cells.push(cell)
   }
 
-  const reachable = (p: Point): boolean => {
+  const reaches = (p: Point): boolean => {
     if (p.x < 0 || p.y < 0 || p.x > width || p.y > height) return false
     if (floor.bounds !== null && floor.sample(p.x, p.y) > 0) return false
-    if (findTokenPath(pin, p, blocking, grid) === null) return false
-    return blocking.every((wall) => distanceToSegment(p, wall) >= grid / 2 - WALL_INSIDE_EPSILON)
+    return findTokenPath(pin, p, blocking, grid) !== null
   }
+  const reachable = (p: Point): boolean => reaches(p) && blocking.every((wall) => distanceToSegment(p, wall) >= grid / 2 - WALL_INSIDE_EPSILON)
 
   const taken = seatedTokens(map, movingTokenIds)
 
@@ -235,6 +238,7 @@ function seatFinder(map: MapData, pin: Point, movingTokenIds: ReadonlySet<string
   }
   return {
     fits,
+    reaches,
     take,
     takeNearest: (size) => takeNearestWith(size, () => [])?.seat ?? null,
     takeNearestWith,
@@ -294,14 +298,52 @@ export interface ArrivingRider {
   dx: number
   dy: number
   size: number
+  /** Ia EM CIMA do casco (não ao lado): o afastamento já vem na medida do casco que chega, e ele fica no casco. */
+  noCasco?: true
+}
+
+/**
+ * O passageiro `rider` do veículo `vehicle`, como ele chega. EM CIMA do casco = numa casa dele, ou encostado na ficha dele (a
+ * conta de `seatIsTaken`, a mesma do `disembarkSpot`): o afastamento dele é um lugar do VEÍCULO, e acompanha o casco quando a
+ * cena de chegada tem outra grade ou dá outro tamanho às fichas. Ao lado, o afastamento é o que era. `grid` = a da cena de
+ * onde saem; `chegada` = os tamanhos com que os dois entram (`tamanhoAoEntrar`) e a grade de lá.
+ */
+export function passageiroQueChega(rider: Token, vehicle: Token, grid: number, chegada: { casco: number; tamanho: number; grid: number }): ArrivingRider {
+  const dx = rider.x - vehicle.x
+  const dy = rider.y - vehicle.y
+  const casco = tokenSizeInSquares(vehicle)
+  const numaCasaDele = Math.max(Math.abs(dx), Math.abs(dy)) < (casco * grid) / 2
+  if (!numaCasaDele && !overlapsSeated([{ point: vehicle, size: casco }], rider, tokenSizeInSquares(rider), grid)) return { dx, dy, size: chegada.tamanho }
+  const escala = (chegada.casco * chegada.grid) / (casco * grid)
+  return { dx: dx * escala, dy: dy * escala, size: chegada.tamanho, noCasco: true }
+}
+
+/**
+ * O lugar no casco de cada um que ia em cima dele: o MESMO do veículo em que saiu, com pino, ficha, água ou parede em volta. Só muda
+ * quando a parede que corta o casco (ou a borda do chão ou do mapa) o deixaria do outro lado dela: ali ele veria a sala que
+ * ninguém alcançou e cairia no passo seguinte (`riderFollows`). Vai então para a casa do casco mais perto, do lado do veículo.
+ */
+function lugaresNoCasco(reaches: (p: Point) => boolean, vehicle: Point & { size: number }, riders: readonly ArrivingRider[], grid: number): Map<ArrivingRider, Point> {
+  const mesmo = (rider: ArrivingRider): Point => ({ x: vehicle.x + rider.dx, y: vehicle.y + rider.dy })
+  const longe = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y)
+  const doCasco = riders.filter((rider) => rider.noCasco === true)
+  const lugares = new Map(doCasco.filter((rider) => reaches(mesmo(rider))).map((rider): [ArrivingRider, Point] => [rider, mesmo(rider)]))
+  for (const rider of doCasco) {
+    if (lugares.has(rider)) continue
+    const livres = casasDoCasco(vehicle, vehicle.size, grid).filter((c) => reaches(c) && [...lugares.values()].every((o) => longe(o, c) >= grid / 2))
+    lugares.set(rider, livres.sort((a, b) => longe(a, mesmo(rider)) - longe(b, mesmo(rider)))[0] ?? { x: vehicle.x, y: vehicle.y })
+  }
+  return lugares
 }
 
 /**
  * VEÍCULO QUE ATRAVESSA: onde cada passageiro assenta em volta do veículo que
  * acabou de chegar em `vehicle` (já na casa de chegada, e já ocupando ela).
- * Quem pode, mantém o afastamento da origem — o grupo chega como saiu; quem
- * não pode, assenta na casa livre mais perto do veículo, com a mesma regra
- * do "Reunir o grupo aqui" (`gatherSpots`).
+ * Quem ia EM CIMA do casco (`noCasco`, quem pilota incluído) chega em cima
+ * dele, no mesmo lugar (`lugaresNoCasco`): o casco ocupado não o empurra.
+ * Quem ia ao lado e pode, mantém o afastamento da origem — o grupo chega como
+ * saiu; quem não pode, assenta na casa livre mais perto do veículo, com a mesma
+ * regra do "Reunir o grupo aqui" (`gatherSpots`).
  *
  * O afastamento só vale se a casa serve (dentro do mapa, no chão, sem parede
  * entre ela e o veículo, sem ficha em cima) e se fica a até `GATHER_MAX_RING`
@@ -328,7 +370,12 @@ export function vehicleRiderSpots(
   seats.take(vehicle, vehicle.size)
   for (const seat of held) seats.take({ x: seat.x, y: seat.y }, seat.size)
   const reach = GATHER_MAX_RING * map.grid
+  // Os do casco primeiro: quem vai ao lado não senta na casa deles.
+  const noCasco = lugaresNoCasco(seats.reaches, vehicle, riders, map.grid)
+  for (const [rider, lugar] of noCasco) seats.take(lugar, rider.size)
   return riders.map((rider) => {
+    const doCasco = noCasco.get(rider)
+    if (doCasco !== undefined) return doCasco
     const kept = { x: vehicle.x + rider.dx, y: vehicle.y + rider.dy }
     if (Math.max(Math.abs(rider.dx), Math.abs(rider.dy)) <= reach && seats.fits(kept, rider.size)) {
       seats.take(kept, rider.size)
