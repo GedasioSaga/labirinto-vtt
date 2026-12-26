@@ -304,4 +304,17 @@ describe('o mapa de dentro do veículo', () => {
       expect(falhas, 'de volta, a porta está no navio e a saída de dentro leva a ele').toEqual({ semSaida: [], pinoLonge: [], largados: [] })
     }
   })
+
+  it('duplicar a cena com o navio: a cópia vem sem mapa de dentro e sem a porta solta, e o original segue com a dele', () => {
+    const { conves } = montar()
+    const mar = ondeEsta(NAVIO).sceneId
+    const antes = cena(mar).map.pins
+    const id = useAdventureStore.getState().duplicateScene(mar, new Set())
+    expect(antes.map((p) => p.presoA), 'a porta do original').toEqual([NAVIO])
+    if (id === null) throw new Error('a cena não duplicou')
+    expect(cena(id).map.tokens.some((t) => t.veiculo !== undefined), 'o navio veio na cópia').toBe(true)
+    expect(cena(id).map.pins).toEqual([])
+    expect(cena(mar).map.pins).toEqual(antes)
+    expect(cena(conves).map.pins.some((p) => p.destino?.sceneId === id)).toBe(false)
+  })
 })

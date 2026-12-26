@@ -4,6 +4,7 @@ import { novoIdDeCarimbo } from './carimbos'
 import { moverCelulas } from './terrenoNaSelecao'
 import { moveBlocos } from './floorBlocks'
 import { isStairPin } from './stairTravel'
+import { veiculoDaPorta } from './veiculo/mapaDeDentro'
 import { withoutCarrier } from './carry'
 import { presaNaCopiaDaCena } from './paredesPresas'
 import { withoutAttachment } from './lightAttachment'
@@ -533,7 +534,8 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
   // lugar nenhum, e com o `escadaId` da escada original (a cópia ganhou id
   // novo) ficaria órfão — invisível ao mestre e impossível de apagar. A escada
   // copiada sai como a escada de sempre; o "Leva a…" dela liga de novo.
-  const pinosQueVem = map.pins.filter((pin) => !isStairPin(pin))
+  // A porta de um veículo também não: a cópia dele nasce sem mapa de dentro, como no Ctrl+D, e a "Entrada" ficaria sem destino.
+  const pinosQueVem = map.pins.filter((pin) => !isStairPin(pin) && veiculoDaPorta(map, pin) === null)
   const pins = pinosQueVem.map(cloneLoosePin)
   // GRUPOS SALVOS: todo id da cópia é novo, e os grupos apontariam para os ids da cena original. A cópia sai sem grupo.
   const { grupos: _gruposDaOriginal, ...semGrupos } = map
