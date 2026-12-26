@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
+import { lugarDaFesta } from '../../regras/cassino/noMapa'
 import type { TamanhoDaFesta } from '../../regras/cassino/maquinas'
 import type { Prop } from '../../types/map'
 
@@ -67,13 +68,14 @@ export function FestaDoCassinoNoMapa({ festas, props, mapa }: FestaDoCassinoNoMa
         const prop = propsRef.current.find((um) => um.id === propId)
         const t = agora - (nascidas.current.get(id) ?? agora) - emMs
         if (dura === undefined || prop === undefined || t < 0 || t > dura || forca === 0) continue
-        const lado = Math.max(prop.width, prop.height) * cam.escala
-        const x = cam.x + (prop.x + prop.width / 2) * cam.escala
-        const y = cam.y + (prop.y + prop.height / 2) * cam.escala
+        const { x, y, lado } = lugarDaFesta(prop, cam)
         const intensidade = (forca / 100) * Math.min(1, t / 160, (dura - t) / 500)
         const raio = lado * (parada ? 1.1 : 0.8 + 0.45 * (1 - Math.pow(1 - Math.min(1, t / 700), 3)))
-        const luz = c.createRadialGradient(x, y, raio * 0.2, x, y, raio)
-        luz.addColorStop(0, `rgba(255, 214, 110, ${0.55 * intensidade})`)
+        // Uma coroa em volta do objeto: no meio a luz é fraca, para a máquina acesa continuar à vista.
+        const luz = c.createRadialGradient(x, y, 0, x, y, raio)
+        luz.addColorStop(0, `rgba(255, 214, 110, ${0.12 * intensidade})`)
+        luz.addColorStop(0.28, `rgba(255, 214, 110, ${0.18 * intensidade})`)
+        luz.addColorStop(0.5, `rgba(255, 214, 110, ${0.6 * intensidade})`)
         luz.addColorStop(1, 'rgba(255, 190, 70, 0)')
         c.fillStyle = luz
         c.beginPath()

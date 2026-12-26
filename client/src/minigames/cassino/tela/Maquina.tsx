@@ -86,13 +86,14 @@ export function Maquina(props: MaquinaProps): JSX.Element {
 
   const pintar = useCallback(
     (agora: number) => {
-      cena.posicoes(agora).forEach((posicao, i) => {
+      cena.posicoes(agora, calmo).forEach((posicao, i) => {
         const fita = fitas.current[i]
         if (fita == null) return
-        const resta = cena.velocidadeAlta(i, agora)
+        const corre = !calmo && cena.velocidadeAlta(i, agora)
+        fita.toggleAttribute('data-corre', corre)
         const antes = (pintadas.current[i] ??= [])
         for (let casa = 0; casa < CASAS; casa++) {
-          const imagem = imagemDoSimbolo(cena.fitas[i][casa % VOLTA], resta && !calmo ? 'correndo' : 'parada')
+          const imagem = imagemDoSimbolo(cena.fitas[i][casa % VOLTA], corre ? 'correndo' : 'parada')
           if (antes[casa] === imagem) continue
           antes[casa] = imagem
           fita.children[casa]?.setAttribute('src', imagem)

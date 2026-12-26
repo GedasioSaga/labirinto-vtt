@@ -5,10 +5,13 @@
  */
 import { FRENTE_DA_MAQUINA, NOME_DO_SIMBOLO, type Giro, type MaquinaDoCassino, type Rodada, type SimboloDoCassino } from '../../regras/cassino/maquinas'
 import { ASSENTAR_MS, ENTRE_GIROS_MS, paradasDosRolos, quaseOGrande, TESOURO_MS } from '../../regras/cassino/ritmo'
-import { ARRANQUE_MS, casaDoAlto, FREADA_MS, planejarParada, posicaoDoRolo, VOLTA, type PlanoDoRolo } from './movimento'
+import { casaDoAlto, planejarParada, posicaoDoRolo, VOLTA, type PlanoDoRolo } from './movimento'
 
 /** Depois de a resposta chegar atrasada, o mínimo que o primeiro rolo ainda corre: a freada precisa caber. */
 const FOLGA_DA_RESPOSTA_MS = 420
+/** Quando o rolo vira rastro depois do arranque, e quando volta a ser desenho: só o que vai parar aparece nítido. */
+const VIRA_RASTRO_MS = 110
+const NITIDO_ANTES_MS = 130
 /** Quanto o rolo pode estar longe da parada quando a janela sorteada entra na fita, fora da vista. */
 const CASAS_ESCONDIDAS = VOLTA - 5
 
@@ -88,16 +91,20 @@ export class PuxadaEmCena {
     this.rolos = this.rolos.map((rolo) => (rolo.parada === undefined || rolo.parada.emMs <= t ? rolo : { ...rolo, parada: { ...rolo.parada, emMs: t } }))
   }
 
-  /** Onde cada rolo está agora, em símbolos. */
-  posicoes(agora: number): number[] {
-    return this.rolos.map((rolo) => (this.fase === 'correndo' ? posicaoDoRolo(rolo, agora - this.comeco) : (rolo.parada?.em ?? rolo.de)))
+  /** Onde cada rolo está agora, em símbolos. `quieto` = movimento reduzido: ele espera onde estava e troca de lugar uma vez, ao parar. */
+  posicoes(agora: number, quieto = false): number[] {
+    const t = this.fase === 'correndo' ? agora - this.comeco : Infinity
+    return this.rolos.map((rolo) => {
+      if (t < Infinity && !quieto) return posicaoDoRolo(rolo, t)
+      return rolo.parada !== undefined && t >= rolo.parada.emMs ? rolo.parada.em : rolo.de
+    })
   }
 
-  /** O rolo passa depressa demais para ler: a tela troca os símbolos pelos borrados até a freada. */
+  /** O rolo passa depressa demais para ler: a tela troca os símbolos pelo rastro até pouco antes de ele bater no lugar. */
   velocidadeAlta(rolo: number, agora: number): boolean {
     if (this.fase !== 'correndo') return false
     const t = agora - this.comeco
-    return t > ARRANQUE_MS && t < (this.rolos[rolo].parada?.emMs ?? Infinity) - FREADA_MS
+    return t > VIRA_RASTRO_MS && t < (this.rolos[rolo].parada?.emMs ?? Infinity) - NITIDO_ANTES_MS
   }
 
   /** Anda a cena até `agora` e avisa o que aconteceu. `false` = nada mais se mexe. */

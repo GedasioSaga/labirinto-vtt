@@ -27,6 +27,34 @@ afterEach(async () => {
 
 const assentar = () => act(async () => void (await new Promise((pronto) => setTimeout(pronto, 5))))
 
+/** O CSS como está no disco (ver `components/CollapsibleSection.test.tsx`: `?raw` e `new URL` não leem o arquivo). */
+async function css(caminho: string): Promise<string> {
+  const { readFileSync } = await vi.importActual<{ readFileSync(caminho: string, codificacao: 'utf8'): string }>('node:fs')
+  const { fileURLToPath } = await vi.importActual<{ fileURLToPath(url: string): string }>('node:url')
+  const { dirname, join } = await vi.importActual<{ dirname(caminho: string): string; join(...partes: string[]): string }>('node:path')
+  return readFileSync(join(dirname(fileURLToPath(import.meta.url)), caminho), 'utf8')
+}
+
+describe('"Ver como é" do caça-níquel', () => {
+  it('a alavanca e as fichas de aposta, que as frases mandam usar, aparecem no exemplo', async () => {
+    // A semente zero cai na máquina antiga, a da alavanca.
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    const estilo = document.createElement('style')
+    estilo.textContent = (await css('verComoE.css')) + (await css('../cassino/tela/cassino.css'))
+    document.body.append(estilo)
+    await act(async () => raiz.render(<VerComoE jogo="cassino" aoFechar={() => undefined} />))
+    await vi.waitFor(async () => {
+      await assentar()
+      expect(document.querySelector('.vce-palco .cas-alavanca')).not.toBeNull()
+    }, 20_000)
+    const exibicao = [...document.querySelectorAll('.vce-palco :is(.cas-alavanca, .cas-aposta button)')].map((no) => getComputedStyle(no).display)
+    expect(exibicao.length).toBeGreaterThan(1)
+    expect(exibicao).not.toContain('none')
+    vi.restoreAllMocks()
+  }, 60_000)
+})
+
 describe('"Ver como é" dos jogos do Godot', () => {
   it('o jogo não leva o teclado, nem quando pega o foco sozinho no meio: Esc fecha', async () => {
     for (const jogo of ['bolha', 'fogo'] as const) {

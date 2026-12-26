@@ -67,9 +67,9 @@
 /*
  * Quem joga aqui é a mão: "Pausar", "Fechar" e "Ver o cesto" do jogo seriam botões mortos, e o maior deles era o
  * "Fechar" errado. Ficam só o campo da pesca (é nele que a barra se desenha) e as setas da dança, que acendem com a
- * mão; elas perdem a cara de botão.
+ * mão; elas perdem a cara de botão. No caça-níquel a alavanca, o "Girar" e as fichas são a própria máquina: ficam.
  */
-.vce-palco button:not(.pz-campo, .dz-pad) {
+.vce-palco button:not(.pz-campo, .dz-pad, .cassino *) {
   display: none;
 }
 

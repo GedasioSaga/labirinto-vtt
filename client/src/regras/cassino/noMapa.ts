@@ -10,6 +10,17 @@ const acende = ({ mobilia }: Prop): boolean => {
   return peca !== null && peca !== 'balcao'
 }
 
+interface Camera {
+  x: number
+  y: number
+  escala: number
+}
+
+/** Onde a festa abre na tela: no meio do objeto, que é o `x`/`y` dele. `lado` = o maior lado, já na escala da câmera. */
+export function lugarDaFesta(prop: Pick<Prop, 'x' | 'y' | 'width' | 'height'>, camera: Camera): { x: number; y: number; lado: number } {
+  return { x: camera.x + prop.x * camera.escala, y: camera.y + prop.y * camera.escala, lado: Math.max(prop.width, prop.height) * camera.escala }
+}
+
 /** O mapa com as máquinas em que alguém joga acesas; nenhuma = o MESMO mapa. */
 export function mapaComMaquinasAcesas(map: MapData, acesas: ReadonlySet<string>): MapData {
   if (acesas.size === 0 || !map.props.some((prop) => acesas.has(prop.id) && acende(prop))) return map

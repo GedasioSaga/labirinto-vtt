@@ -87,6 +87,8 @@
 .cas-fita { position: absolute; inset: 0 0 auto; height: 1200%; display: grid; grid-template-rows: repeat(36, 1fr); will-change: transform; transition: opacity 160ms ease; }
 .cas-fita[data-some] { opacity: 0.12; }
 .cas-fita img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; padding: 4% 8%; }
+/* Correndo, cada rastro cobre a casa dele e metade das vizinhas. */
+.cas-fita[data-corre] img { padding: 0 8%; object-fit: fill; transform: scaleY(2); }
 .cas-casa { position: absolute; left: 0; width: 100%; height: 33.34%; opacity: 0; transition: opacity 180ms ease; }
 .cas-casa[data-acesa] { opacity: 1; box-shadow: inset 0 0 0 0.55cqw #f1b53a; background: rgba(255, 205, 90, 0.2); }
 .cas-casa[data-apagada] { opacity: 1; background: rgba(38, 28, 18, 0.42); }
@@ -212,12 +214,14 @@
 .cas-recado { flex: 1; min-width: 0; min-height: 1.25em; text-align: right; line-height: 1.25; }
 
 /* ─── Balcão e convite ──────────────────────────────────────────────────── */
-.cas-so-balcao { display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px 24px; overflow: auto; text-align: center; }
+.cas-so-balcao { display: grid; grid-template-columns: minmax(0, 660px); place-content: center; justify-items: center; gap: 14px; padding: 20px 24px; overflow: auto; text-align: center; }
 /* O convite mostra a própria peça, parada, e a pergunta ao lado. */
 .cas-convite { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); align-items: center; min-height: 0; }
 .cas-convite__peca { height: 100%; min-height: 0; display: grid; place-items: center; container-type: size; padding: 24px; box-sizing: border-box; }
 .cas-convite__texto { display: grid; justify-items: start; gap: 14px; max-width: 34ch; }
 .cas-so-balcao .cas-recado { text-align: center; }
+/* A largura é a da coluna, e não a do texto: o guichê tem o mesmo tamanho com moedas e de mentira. */
+.cas-so-balcao .cas-balcao { width: 100%; }
 .cas-convite h2 { font: 600 28px/1.2 var(--display); }
 .cas-convite p { color: var(--apagado); }
 .cas-convite__botoes { display: flex; gap: 10px; margin-top: 6px; }

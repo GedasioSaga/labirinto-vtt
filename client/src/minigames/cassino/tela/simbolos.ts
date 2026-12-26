@@ -43,16 +43,31 @@ const DESENHOS: Readonly<Record<SimboloDoCassino, string>> = {
 type Nitidez = 'parada' | 'correndo'
 const imagens = new Map<string, string>()
 
-/** O borrão de quem passa correndo já vem pintado na imagem: a tela não filtra nada a cada quadro. */
-const BORRAO = '<filter id="b" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="0.6 7"/></filter>'
+/** Quanto cada rastro pinta: o símbolo escuro pinta menos, para todos tirarem a mesma luz do vidro. Medido símbolo a símbolo. */
+const FORCA_DO_RASTRO: Readonly<Record<SimboloDoCassino, number>> = {
+  cereja: 0.32, limao: 0.8, sino: 0.4, ferradura: 0.38, bar: 0.46, sete: 0.3, diamante: 0.56, estrela: 0.74,
+  moeda: 0.34, garrafa: 0.26, ancora: 0.25, papagaio: 0.34, bussola: 0.42, caveira: 0.52, mapa: 0.67, bau: 0.3,
+}
+
+/**
+ * O símbolo de quem passa correndo é só um rastro claro da cor dele, já pintado na imagem: a tela não filtra nada a cada quadro.
+ * A 21 símbolos por segundo, desenho nítido vira pisca-pisca no vidro inteiro; o rastro quase não muda a luz de um para o outro.
+ * O desenho entra três vezes, em cima e embaixo de si mesmo, para o borrão não morrer na borda da imagem. E a imagem some para
+ * cima e para baixo: na fita ela ocupa duas casas, então cada cor passa aos poucos para a vizinha (`.cas-fita[data-corre]`).
+ */
+const rastro = (simbolo: SimboloDoCassino): string =>
+  `<filter id="b" x="0" y="0" width="100%" height="100%"><feGaussianBlur stdDeviation="0.8 30"/></filter>
+  <linearGradient id="g" x2="0" y2="1"><stop stop-color="#000"/><stop offset="0.5" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+  <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" style="mask-type:luminance" color-interpolation="linearRGB"><rect width="100" height="100" fill="url(#g)"/></mask>
+  <g mask="url(#m)"><g filter="url(#b)" opacity="${FORCA_DO_RASTRO[simbolo]}"><g id="s">${DESENHOS[simbolo]}</g><use href="#s" y="-100"/><use href="#s" y="100"/></g></g>`
 
 /** A imagem do símbolo, sempre a mesma: quem compara a referência sabe se mudou. */
 export function imagemDoSimbolo(simbolo: SimboloDoCassino, nitidez: Nitidez = 'parada'): string {
   const chave = `${simbolo}:${nitidez}`
   const pronta = imagens.get(chave)
   if (pronta !== undefined) return pronta
-  const desenho = nitidez === 'parada' ? DESENHOS[simbolo] : `${BORRAO}<g filter="url(#b)">${DESENHOS[simbolo]}</g>`
-  const nova = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200">${desenho}</svg>`)}`
+  const desenho = nitidez === 'parada' ? DESENHOS[simbolo] : rastro(simbolo)
+  const nova = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200"${nitidez === 'correndo' ? ' preserveAspectRatio="none"' : ''}>${desenho}</svg>`)}`
   imagens.set(chave, nova)
   return nova
 }
