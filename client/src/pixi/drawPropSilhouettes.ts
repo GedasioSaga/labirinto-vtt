@@ -18,6 +18,7 @@ import {
   voltaDaCerca,
   type RegiaoDoMovel,
 } from '../lib/mobilia'
+import { artesDeReserva } from '../lib/canhao/pecaViva'
 import { tentarDeNovo } from '../lib/tentarDeNovo'
 import { parseHexColor } from '../lib/tokenColor'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
@@ -559,7 +560,13 @@ function drawTexturedFurniture(
     const outra = { ...prop, mobiliaVersao: versao }
     raster.imagemParaDesenhar(outra, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(outra, vista))
   }
-  const mostrar = imagem.mostrar
+  // O canhão na mão de alguém (26/12/2026): a arte recuada e a do quarto de volta são pedidas junto, e a que já estava
+  // na tela segue nela até a nova ficar pronta.
+  let mostrar = imagem.mostrar
+  for (const reserva of artesDeReserva(prop)) {
+    const outra = raster.imagemParaDesenhar(reserva, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(reserva, vista))
+    mostrar ??= outra?.mostrar ?? null
+  }
   if (mostrar === null) {
     drawSoftSilhouette(graphics, prop, modulo, grid)
     return true
