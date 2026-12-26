@@ -13,7 +13,8 @@ import { AvisoDaLista, type Aviso } from '../enciclopedia/pastas/partesDaLista'
 import { useLigacoes } from '../estado/ligacoes'
 import { mudarLigacoes, useBloqueioDasLigacoes } from '../estado/mudarLigacoes'
 import { usePreludio } from '../estado/preludio'
-import { mudarLugares, relerTeia, useLugaresDaTeia, type MudancaDeLugar } from '../estado/teia'
+import { andarNaTeia, moverNaTeia, mudarLugares, useHistoricoDaTeia } from '../estado/mudarLugares'
+import { relerTeia, useLugaresDaTeia, type MudancaDeLugar } from '../estado/teia'
 import { EscolherVerbete } from '../ligacoes/EscolherVerbete'
 import { LigacoesDoVerbete } from '../ligacoes/LigacoesDoVerbete'
 import { LigarA } from '../ligacoes/LigarA'
@@ -26,6 +27,7 @@ import { PainelDoFio } from './PainelDoFio'
 import { Parede, type PortaDaParede } from './Parede'
 import { pedidoNaTeia, pedirNaTeia } from './pedidoNaTeia'
 import { TeiaVazia } from './TeiaVazia'
+import { useDesfazerDaTeia } from './usarDesfazerDaTeia'
 import './teia.css'
 
 /**
@@ -39,8 +41,7 @@ import './teia.css'
 
 const NENHUM: ReadonlySet<string> = new Set()
 const SEM_LUGAR: ReadonlyMap<string, Ponto> = new Map()
-/** Até onde o Ctrl+Z da parede volta. */
-const PASSOS_DO_DESFAZER = 50
+const ARRUMADA = 'Parede arrumada de novo.'
 const lerParede = umDe('escura', 'clara')
 
 function lerVista(bruto: unknown): Vista | null {
@@ -80,7 +81,7 @@ export function Teia() {
   const [comoQuem, setComoQuem] = useState<string | null>(null)
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const porta = useRef<PortaDaParede>(null)
-  const passos = useRef<MudancaDeLugar[]>([])
+  const raiz = useRef<HTMLDivElement>(null)
 
   const avisar = useCallback((texto: string, desfazer?: () => void) => setAviso({ chave: Date.now(), texto, ...(desfazer === undefined ? {} : { desfazer }) }), [])
 
@@ -161,15 +162,14 @@ export function Teia() {
   const deAberta = aberta === undefined ? undefined : verbetes.get(aberta.de)
   const paraAberta = aberta === undefined ? undefined : verbetes.get(aberta.para)
 
-  const guardarLugares = (mudanca: MudancaDeLugar) => {
-    passos.current = [...passos.current.slice(1 - PASSOS_DO_DESFAZER), new Map([...mudanca.keys()].map((id) => [id, guardados.get(id) ?? null]))]
-    void mudarLugares(mudanca).then((falhou) => falhou !== null && avisar(falhou))
+  const mover = (mudanca: MudancaDeLugar, junto?: string) => void moverNaTeia(mudanca, junto).then((falhou) => falhou !== null && avisar(falhou))
+  const andar = (para: 'antes' | 'depois') => {
+    if (!editavel) return
+    if (andarNaTeia(para) === null) avisar(para === 'antes' ? 'Nada para desfazer na parede.' : 'Nada para refazer na parede.')
+    // O aviso do Arrumar oferecia desfazer o que já se desfez.
+    else setAviso((atual) => (atual?.texto === ARRUMADA ? null : atual))
   }
-  const desfazerLugar = () => {
-    const ultimo = passos.current.pop()
-    if (ultimo === undefined) avisar('Nada para desfazer na parede.')
-    else void mudarLugares(ultimo)
-  }
+  const pode = useDesfazerDaTeia(raiz, andar)
 
   const ligar = async (nova: Ligacao): Promise<string | null> => {
     const jaHavia = ligacoes.length
@@ -192,7 +192,7 @@ export function Teia() {
   const trazer = (id: string, onde: Ponto, sobre: string | null) => {
     const livre = arrumarTeia([...lugares.keys(), id], [], lugares).get(id) ?? onde
     const ocupado = [...lugares.values()].some((outro) => Math.abs(outro.x - onde.x) < 100 && Math.abs(outro.y - onde.y) < 90)
-    guardarLugares(new Map([[id, sobre !== null ? { x: onde.x + 190, y: onde.y - 60 } : ocupado ? livre : onde]]))
+    mover(new Map([[id, sobre !== null ? { x: onde.x + 190, y: onde.y - 60 } : ocupado ? livre : onde]]))
     if (sobre !== null) setPergunta({ de: id, para: sobre })
   }
   const aoSoltarDeFora = (evento: DragEvent<HTMLDivElement>) => {
@@ -206,9 +206,10 @@ export function Teia() {
 
   const arrumarDeNovo = () => {
     const { rostos, fios: todos } = montarTeia({ verbetes: cabem, ligacoes, lugares: guardados, comDentro: false, retratoDe })
-    const antes = new Map(guardados)
-    guardarLugares(arrumarTeia(rostos.map((rosto) => rosto.id), todos, new Map()))
-    avisar('Parede arrumada de novo.', () => void mudarLugares(antes))
+    mover(arrumarTeia(rostos.map((rosto) => rosto.id), todos, new Map()))
+    const passo = useHistoricoDaTeia.getState().antes.at(-1)
+    // O aviso dura alguns segundos: feito às cegas, levaria o gesto seguinte, e não o Arrumar.
+    avisar(ARRUMADA, () => (useHistoricoDaTeia.getState().antes.at(-1) === passo ? andar('antes') : avisar('A parede mudou depois disso. Use o Desfazer, um passo de cada vez.')))
   }
 
   const criarPersonagem = async () => {
@@ -244,7 +245,7 @@ export function Teia() {
   const verboDaPergunta = pergunta === null ? null : { de: verbetes.get(pergunta.de), para: verbetes.get(pergunta.para) }
 
   return (
-    <div className="tp" data-parede={parede} data-como-jogadora={comoQuem === null ? undefined : ''}>
+    <div ref={raiz} className="tp" data-parede={parede} data-como-jogadora={comoQuem === null ? undefined : ''}>
       <header className="tp-cab">
         <div className="tp-cab__nome">
           <h2 className="tp-cab__titulo">Teia</h2>
@@ -267,6 +268,20 @@ export function Teia() {
           <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" onClick={() => setParede(parede === 'clara' ? 'escura' : 'clara')}>
             {parede === 'clara' ? 'Parede escura' : 'Parede clara'}
           </button>
+          {comoQuem === null && !vazia && (
+            <>
+              <button type="button" className="gr-bt gr-bt--p gr-bt--ic" disabled={!editavel || !pode.antes} aria-label="Desfazer" title="Desfazer (Ctrl+Z)" onClick={() => andar('antes')}>
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <path d="M7 4.5 3.5 8 7 11.5M4 8h7.5a4 4 0 0 1 0 8H8" />
+                </svg>
+              </button>
+              <button type="button" className="gr-bt gr-bt--p gr-bt--ic" disabled={!editavel || !pode.depois} aria-label="Refazer" title="Refazer (Ctrl+Y)" onClick={() => andar('depois')}>
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <path d="M13 4.5 16.5 8 13 11.5M16 8H8.5a4 4 0 0 0 0 8H12" />
+                </svg>
+              </button>
+            </>
+          )}
           <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" disabled={semArrumar !== null} title={semArrumar ?? 'Refaz o lugar de todos os rostos (dá para desfazer)'} onClick={arrumarDeNovo}>
             Arrumar
           </button>
@@ -300,10 +315,9 @@ export function Teia() {
               aoMudarVista={guardarVista}
               aoEscolher={escolher}
               aoEscolherFio={(id) => comoQuem === null && setFioAberto(id)}
-              aoMover={(id, ponto) => guardarLugares(new Map([[id, ponto]]))}
+              aoMover={(id, ponto) => mover(new Map([[id, ponto]]))}
               aoPuxar={(de, para) => setPergunta({ de, para })}
               aoLigar={setLigando}
-              aoDesfazer={desfazerLugar}
             >
               {vazia && comoQuem === null && <TeiaVazia candidatos={naVista.size} editavel={editavel} aoLigar={() => setEscolhendoPrimeiro(true)} aoCriarPersonagem={() => void criarPersonagem()} />}
               {vazia && comoQuem !== null && (
@@ -387,7 +401,7 @@ export function Teia() {
                   className="gr-bt gr-bt--p gr-bt--fantasma"
                   onClick={() => {
                     escolher(null)
-                    guardarLugares(new Map([[quem.id, null]]))
+                    mover(new Map([[quem.id, null]]))
                   }}
                 >
                   Tirar da parede

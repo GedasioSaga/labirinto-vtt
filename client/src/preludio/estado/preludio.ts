@@ -13,6 +13,7 @@ import { registrarSalvarAoFechar } from '../aoFechar'
 import { avisarMudanca } from '../janela/mudancas'
 import { esquecerODisco, gravarTempoJunto, gravarVerbeteJunto, lembrarDoDisco } from './gravarJunto'
 import { relerLigacoes } from './ligacoes'
+import { relerTeia } from './teia'
 import { umaPorVezNoApp } from './umaPorVezNoApp'
 import type { MudancaNoPreparo } from '../janela/protocolo'
 import { prepararMidia } from '../midia'
@@ -698,6 +699,8 @@ async function reler(mudanca: MudancaNoPreparo): Promise<void> {
     }
     case 'ligacoes':
       return relerLigacoes()
+    case 'teia':
+      return relerTeia()
     case 'indice': {
       const lido = await lerIndiceDoPreparo()
       if (!aindaValendo() || (lido.estado !== 'ok' && lido.estado !== 'somenteLeitura') || lido.valor === null) return

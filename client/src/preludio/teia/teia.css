@@ -168,7 +168,7 @@
 .tp-parede .pr-pergunta { z-index: 9; }
 .tp-recado { position: absolute; left: var(--lb-space-4); bottom: var(--lb-space-4); z-index: 7; margin: 0; max-width: min(440px, calc(100% - 240px)); padding: var(--lb-space-2) var(--lb-space-3); border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao-alto); color: var(--lb-color-parchment); font-size: var(--lb-font-size-sm); line-height: 1.4; }
 .tp-vista { position: absolute; right: var(--lb-space-4); bottom: var(--lb-space-4); z-index: 7; display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao-alto); }
-.tp-vista svg, .tp-painel__voltar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tp-vista svg, .tp-painel__voltar svg, .tp-cab__acoes svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ------------------------------------------------------------------ a parede vazia */
 .tp-vazia { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--lb-space-3); padding: var(--lb-space-6); text-align: center; color: var(--tp-tinta); }

@@ -57,11 +57,10 @@ interface ParedeProps {
   aoPuxar: (de: string, para: string) => void
   /** Sem com quem: o nó clicado, ou a tecla L. */
   aoLigar: (id: string) => void
-  aoDesfazer: () => void
   children?: ReactNode
 }
 
-export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, fioAberto, esperando, editavel, vistaInicial, aoMudarVista, aoEscolher, aoEscolherFio, aoMover, aoPuxar, aoLigar, aoDesfazer, children }: ParedeProps) {
+export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, fioAberto, esperando, editavel, vistaInicial, aoMudarVista, aoEscolher, aoEscolherFio, aoMover, aoPuxar, aoLigar, children }: ParedeProps) {
   const parede = useRef<HTMLDivElement>(null)
   const mundo = useRef<HTMLDivElement>(null)
   const puxado = useRef<SVGPathElement>(null)
@@ -320,12 +319,6 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, fioAbe
     const feita = () => {
       evento.preventDefault()
       evento.stopPropagation()
-    }
-    if ((evento.ctrlKey || evento.metaKey) && !evento.shiftKey && evento.key.toLowerCase() === 'z') {
-      feita()
-      peloTeclado.current = true
-      aoDesfazer()
-      return
     }
     if (evento.ctrlKey || evento.metaKey) return
     const seta = SETAS[evento.key]

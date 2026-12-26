@@ -54,6 +54,8 @@ export type MudancaNoPreparo =
   | { readonly o: 'verbete'; readonly id: string }
   | { readonly o: 'tempo' }
   | { readonly o: 'ligacoes' }
+  /** O lugar dos rostos na parede (`teia.json`). */
+  | { readonly o: 'teia' }
   /** O índice (preparo.json): campanhas e a sessão em jogo (P2). */
   | { readonly o: 'indice' }
 
@@ -221,6 +223,7 @@ function lerMudanca(valor: unknown): MudancaNoPreparo | null {
   if (valor.o === 'verbete') return idDoPreparoValido(valor.id) ? { o: 'verbete', id: valor.id } : null
   if (valor.o === 'tempo') return { o: 'tempo' }
   if (valor.o === 'ligacoes') return { o: 'ligacoes' }
+  if (valor.o === 'teia') return { o: 'teia' }
   if (valor.o === 'indice') return { o: 'indice' }
   return null
 }
