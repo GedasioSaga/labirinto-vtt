@@ -246,8 +246,10 @@ export function quantosAgoraNaSala(map: MapData, salaId: string, periodo: Period
  */
 export function genteComAreaViva(map: Pick<MapData, 'gente' | 'moradia'>, figurantes: readonly Figurante[]): readonly Figurante[] {
   const vivas = new Set((map.gente ?? []).filter((a) => a.ligada ?? AREA_DE_GENTE_LIGADA_PADRAO).map((a) => a.id))
-  // O morador segue a casa dele, e não uma área: tirada a casa da lista, ele sai na hora.
-  const casas = new Set((map.moradia?.casas ?? []).map((c) => c.id))
-  const ficam = figurantes.filter((f) => (f.morador === undefined ? vivas.has(f.area) : casas.has(f.morador.casa)))
+  // O morador segue a casa dele, e não uma área: tirada a casa da lista, ele sai na hora. A casa que se juntou a outra leva
+  // as camas para ela: quem dorme numa delas fica, e o passo lhe dá o número novo.
+  const casas = map.moradia?.casas ?? []
+  const [ids, camas] = [new Set(casas.map((c) => c.id)), new Set(casas.flatMap((c) => c.camas ?? []))]
+  const ficam = figurantes.filter((f) => (f.morador === undefined ? vivas.has(f.area) : ids.has(f.morador.casa) || camas.has(f.morador.cama ?? '-')))
   return ficam.length === figurantes.length ? figurantes : ficam
 }

@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { MapData, Periodo, Prop, Stair, TipoMobilia, Wall } from '../../../types/map'
+import { comMoradiaSeguida } from '../../../regras/moradia/seguir'
 import { comPortasDoNpc, motorImediato } from '../../caminhamento/tiqueDosNpcs'
 import { mulberry32 } from '../../dados3d/acaso'
 import { createEmptyMap } from '../../mapFactory'
@@ -135,5 +136,23 @@ describe('o passo dos moradores', () => {
     c.trocar(({ moradia: _fora, ...m }) => m)
     c.andar(1, 'noite')
     expect(c.gente()).toEqual([])
+  })
+
+  it('de noite uma parede divide a casa e depois sai: são as mesmas pessoas, nas mesmas camas, e ninguém levanta', () => {
+    const base = vila(false, { stairs: [], props: [movel('beliche', 'beliche', 175, 200), movel('catre', 'catre', 425, 200)], moradia: { casas: [{ id: 'casa-1', lugar: { sala: 'c' }, moradores: 3 }] } })
+    const c = cena({ ...base, walls: casa('c', 100, 100, 500, 500), regions: [], moradia: { casas: [{ id: 'casa-1', lugar: { x: 300, y: 300 }, moradores: 3 }] } }, 'noite')
+    c.andar(2, 'noite')
+    const antes = c.gente().map((f) => [f.id, f.morador?.cama, f.morador?.fase, f.x, f.y])
+    expect(new Set(antes.map(([, , fase]) => fase))).toEqual(new Set(['dorme']))
+    const quem = () => [...c.gente()].sort((a, b) => a.id - b.id).map((f) => [f.id, f.morador?.cama, f.morador?.fase, f.x, f.y])
+    // A divisa passa pela porta da casa: a metade do catre fica com a parede inteira.
+    c.trocar((m) => comMoradiaSeguida(m, { ...m, walls: [...m.walls, parede('meio', 350, 100, 350, 500)] }))
+    c.andar(2, 'noite')
+    expect(c.map().moradia?.casas).toHaveLength(2)
+    expect(quem()).toEqual(antes)
+    c.trocar((m) => comMoradiaSeguida(m, { ...m, walls: m.walls.filter((w) => w.id !== 'meio') }))
+    c.andar(2, 'noite')
+    expect(c.map().moradia?.casas).toHaveLength(1)
+    expect(quem()).toEqual(antes)
   })
 })

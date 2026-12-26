@@ -14,6 +14,11 @@ export interface CasaMorada {
   lugar: LugarDaMoradia
   /** Quantos moram, 1 a `MORADORES_MAX`. Pode passar do "dorme N": quem fica sem cama aparece para o mestre. */
   moradores: number
+  /**
+   * A cama de cada morador, pelo número dele (`<id do objeto>#<vaga>`; `''` = nenhuma). É por elas que a casa se reconhece
+   * quando as paredes mudam de lugar, abrem ou dividem o espaço (`regras/moradia/seguir.ts`). Ausente = só o `lugar` diz.
+   */
+  camas?: string[]
 }
 
 export interface LojaAberta {
@@ -23,6 +28,8 @@ export interface LojaAberta {
   abre?: Periodo[]
   /** O morador que cuida dela: a casa e o número dele nela. Ausente = o app escolhe. */
   dono?: { casa: string; n: number }
+  /** O objeto do balcão em que se atende: a loja se reconhece por ele quando as paredes mudam. Ausente = só o `lugar` diz. */
+  balcao?: string
 }
 
 export interface Moradia {

@@ -92,14 +92,14 @@ describe('cada um na sua cama', () => {
   it('ninguém divide sem querer, ninguém fica sem cama com cama livre, e quem tinha cama a mantém', () => {
     const map = casaPlanejada([movel('casal', 'camaDeCasal', 200, 200, { width: 100, height: 100 }), movel('beliche', 'beliche', 350, 200), movel('catre', 'catre', 600, 200)])
     const leitos = lugaresDaCena(map).lugares[0]?.leitos ?? []
-    const quatro = repartirAsCamas(leitos, 4)
+    const quatro = repartirAsCamas(leitos, [0, 1, 2, 3])
     // Quatro pessoas: a cama de casal com um só, as duas do beliche e o catre. A 5ª pessoa é que divide.
     expect([...quatro.values()].map((l) => l.chave).sort()).toEqual(['beliche#0', 'beliche#1', 'casal#0', 'catre#0'])
-    expect(new Set([...repartirAsCamas(leitos, 5).values()].map((l) => l.chave)).size).toBe(5)
+    expect(new Set([...repartirAsCamas(leitos, [0, 1, 2, 3, 4]).values()].map((l) => l.chave)).size).toBe(5)
     // Tirou o beliche: os outros dois não trocam de cama, e um dos que perderam pega a que sobrou.
     const semBeliche = lugaresDaCena({ ...map, props: map.props.filter((p) => p.id !== 'beliche') }).lugares[0]?.leitos ?? []
     const antes = new Map([...quatro].map(([n, l]) => [n, l.chave] as const))
-    const depois = repartirAsCamas(semBeliche, 4, antes)
+    const depois = repartirAsCamas(semBeliche, [0, 1, 2, 3], antes)
     for (const [n, chave] of antes) if (!chave.startsWith('beliche')) expect(depois.get(n)?.chave).toBe(chave)
     expect(depois.size).toBe(3)
   })

@@ -27,7 +27,10 @@ function lerCasa(valor: unknown): CasaMorada | null {
   const lugar = lerLugar(valor.lugar)
   const { moradores } = valor
   if (lugar === null || typeof moradores !== 'number' || !Number.isInteger(moradores) || moradores < 1) return null
-  return { id: valor.id, lugar, moradores: Math.min(MORADORES_MAX, moradores) }
+  const quantos = Math.min(MORADORES_MAX, moradores)
+  // A cama torta vira "nenhuma": o número de cada morador é a posição dele, e tirar uma andaria com as outras.
+  const camas = Array.isArray(valor.camas) ? { camas: valor.camas.slice(0, quantos).map((c: unknown) => (idBom(c) ? c : '')) } : {}
+  return { id: valor.id, lugar, moradores: quantos, ...camas }
 }
 
 function lerLoja(valor: unknown): LojaAberta | null {
@@ -39,6 +42,7 @@ function lerLoja(valor: unknown): LojaAberta | null {
   const { abre, dono } = valor
   if (Array.isArray(abre)) loja.abre = PERIODOS.filter((p) => abre.includes(p))
   if (isRecord(dono) && idBom(dono.casa) && typeof dono.n === 'number' && Number.isInteger(dono.n) && dono.n >= 0 && dono.n < MORADORES_MAX) loja.dono = { casa: dono.casa, n: dono.n }
+  if (idBom(valor.balcao)) loja.balcao = valor.balcao
   return loja
 }
 

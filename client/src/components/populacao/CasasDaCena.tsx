@@ -7,7 +7,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Figurante } from '../../lib/vida/tipos'
 import type { LugarDaCena } from '../../regras/moradia/lugares'
 import { porQueDorme } from '../../regras/moradia/porQueDorme'
-import { type CasaComGente, moradiaDaCena, MORADORES_MAX } from '../../regras/moradia/quemMoraOnde'
+import { type CasaComGente, moradiaDaCena, MORADORES_MAX, objetoDaVaga } from '../../regras/moradia/quemMoraOnde'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { framePlace, goToProp } from '../../stores/mapObjectNavigation'
 import { useMapStore } from '../../stores/mapStore'
@@ -20,7 +20,7 @@ import { FichaDaPagina } from '../livro/FichaDaPagina'
 import './moradia.css'
 import * as M from './rotulosDaMoradia'
 
-/** Uma linha da lista: o lugar, com ou sem gente; ou a casa cujo lugar sumiu do mapa. */
+/** Uma linha da lista: o lugar, com ou sem gente (uma por casa, se duas o dividem); ou a casa que abriu e guarda os moradores. */
 interface Linha {
   readonly chave: string
   readonly nome: string
@@ -39,7 +39,11 @@ export function CasasDaCena() {
   const { casas, lugares } = moradiaDaCena(map)
   const linhas = useMemo<Linha[]>(() => {
     const comCama = lugares.filter((l) => l.leitos.length > 0 || casas.some((c) => c.lugar?.id === l.id))
-    const dosLugares = comCama.map((lugar, i) => ({ chave: lugar.id, nome: M.nomeDoLugar(lugar, i, 'Casa'), lugar, casa: casas.find((c) => c.lugar?.id === lugar.id) ?? null }))
+    const dosLugares = comCama.flatMap((lugar, i): Linha[] => {
+      const nome = M.nomeDoLugar(lugar, i, 'Casa')
+      const dele = casas.filter((c) => c.lugar?.id === lugar.id)
+      return dele.length === 0 ? [{ chave: lugar.id, nome, lugar, casa: null }] : dele.map((casa, k) => ({ chave: k === 0 ? lugar.id : `${lugar.id}+${casa.casa.id}`, nome, lugar, casa }))
+    })
     const sumidas = casas.filter((c) => c.lugar === null).map((casa, i) => ({ chave: casa.casa.id, nome: M.nomeDoLugar(null, comCama.length + i, 'Casa'), lugar: null, casa }))
     return [...sumidas, ...dosLugares]
   }, [casas, lugares])
@@ -93,28 +97,35 @@ function LinhaDaCasa({ linha, linhas, presos, aberta, onAlternar }: { linha: Lin
         <span className="pop-moradia__ponto" data-estado={problema ? 'falta' : casa === null ? 'vazia' : 'mora'} aria-hidden="true" />
         <span className="pop-zona__txt">
           <b>{nome}</b>
-          <small className="pop-moradia__estado">{casa === null ? M.NINGUEM_MORA : M.linhaDaCasa(casa.moradores, casa.semCama, presos)}</small>
+          <small className="pop-moradia__estado">{casa === null ? M.NINGUEM_MORA : casa.semLugar !== null ? M.linhaDoSemLugar(casa.moradores, casa.semLugar) : M.linhaDaCasa(casa.moradores, casa.semCama, presos)}</small>
         </span>
-        <span className="pop-moradia__num">{M.dorme(lugar?.leitos.length ?? 0)}</span>
+        {lugar !== null && <span className="pop-moradia__num">{M.dorme(lugar.leitos.length)}</span>}
         <span className="pop-zona__seta" aria-hidden="true">
           <ChevronDownIcon />
         </span>
       </button>
       {aberta && (
         <div id={corpoId} className="pop-zona__corpo">
-          {lugar === null ? casa !== null && <CasaSumida casaId={casa.casa.id} /> : <CorpoDaCasa lugar={lugar} casa={casa} nome={nome} linhas={linhas} />}
+          {lugar === null ? casa !== null && <CasaSemLugar casa={casa} /> : <CorpoDaCasa lugar={lugar} casa={casa} nome={nome} linhas={linhas} />}
         </div>
       )}
     </li>
   )
 }
 
-function CasaSumida({ casaId }: { casaId: string }) {
+/** Nada fecha em volta das camas: os moradores esperam guardados, e o mestre vê onde falta a parede. */
+function CasaSemLugar({ casa }: { casa: CasaComGente }) {
+  const cama = casa.semLugar === 'sumiu' ? undefined : casa.casa.camas?.find((c) => c !== '')
   return (
     <>
-      <p className="pop-moradia__falta">{M.LUGAR_SUMIU}</p>
+      <p className="pop-moradia__falta">{casa.semLugar === 'sumiu' ? M.LUGAR_SUMIU : casa.semLugar === 'grande' ? M.casaGrande(casa.moradores) : M.casaAberta(casa.moradores)}</p>
       <Acoes>
-        <Botao variante="fantasma" tamanho="p" onClick={() => useMapStore.getState().tirarMoradores(casaId)}>
+        {cama !== undefined && (
+          <Botao tamanho="p" onClick={() => goToProp(objetoDaVaga(cama))}>
+            {M.MOSTRAR_AS_CAMAS}
+          </Botao>
+        )}
+        <Botao variante="fantasma" tamanho="p" onClick={() => useMapStore.getState().tirarMoradores(casa.casa.id)}>
           {M.TIRAR_DA_LISTA}
         </Botao>
       </Acoes>

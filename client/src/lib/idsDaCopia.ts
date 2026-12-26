@@ -12,7 +12,7 @@ import type { AutomacaoDoAcionavel, Desafio, EfeitoDaAutomacao, EstadoDoInterior
 import type { LugarDoDesafio } from '../types/mapa/desafios'
 import type { LinhaDoDia } from '../types/mapa/diaDaFicha'
 import type { SelectionKind } from '../types/tools'
-import { comSalasDaMoradia } from '../regras/moradia/mudancas'
+import { comIdsDaMoradia } from '../regras/moradia/mudancas'
 import { casaDoChao } from './chaoDaPlanta'
 
 /** Por tipo de item, o id velho e o novo de cada um que mudou. */
@@ -166,7 +166,7 @@ export function comIdsNovos(map: MapData, ids: IdsTrocados): MapData {
     ...(map.gatilhos === undefined ? {} : { gatilhos: map.gatilhos.map((g) => ({ ...g, regionId: id('region', g.regionId) })) }),
     ...(map.conveyors === undefined ? {} : { conveyors: map.conveyors.map((c) => ({ ...c, roomId: id('region', c.roomId) })) }),
     ...(map.gente === undefined ? {} : { gente: map.gente.map((area) => ({ ...area, sala: id('region', area.sala) })) }),
-    ...(map.moradia === undefined ? {} : { moradia: comSalasDaMoradia(map.moradia, (sala) => id('region', sala)) }),
+    ...(map.moradia === undefined ? {} : { moradia: comIdsDaMoradia(map.moradia, (sala) => id('region', sala), (objeto) => id('prop', objeto)) }),
     ...(map.plataformas === undefined ? {} : { plataformas: map.plataformas.map((p) => (p.sala === undefined ? p : { ...p, sala: id('region', p.sala) })) }),
     ...(map.vidaDaCena?.proibidas === undefined ? {} : { vidaDaCena: { ...map.vidaDaCena, proibidas: salas(map.vidaDaCena.proibidas) } }),
     ...(map.desafios === undefined ? {} : { desafios: map.desafios.map((desafio) => noDesafio(desafio, id)) }),

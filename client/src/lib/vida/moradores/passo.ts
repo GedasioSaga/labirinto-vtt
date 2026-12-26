@@ -3,7 +3,7 @@ import { ehRenteAoPiso } from '../../../regras/interior/rentesAoPiso'
 import type { Leito } from '../../../regras/moradia/leitos'
 import { meioDaCasinha } from '../../../regras/moradia/espacoDeParedes'
 import { pontoNoLugar, type LugarDaCena, type ParteDoLugar } from '../../../regras/moradia/lugares'
-import { chaveDoMorador, moradiaDaCena, repartirAsCamas, type LojaComDono } from '../../../regras/moradia/quemMoraOnde'
+import { camasGravadas, chaveDoMorador, moradiaDaCena, repartirAsCamas, type CasaComGente, type LojaComDono } from '../../../regras/moradia/quemMoraOnde'
 import { paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { abismosDoMapa } from '../../abismoPintado'
 import { novoAndarilho, tiqueDoAndarilho } from '../../caminhamento/andarilho'
@@ -358,6 +358,49 @@ function mover(cena: Cena, antes: Figurante, estado: EstadoDoMorador, quem: Quem
   return { ...andou.f, esperaAte: agora + ESPERA_EM_CASA_MIN_MS + sorte() * ESPERA_EM_CASA_SORTEIO_MS, morador: chegou }
 }
 
+/** A cama de cada um: a gravada no mapa manda; quem ainda não tem uma gravada fica com a que já usava nesta sessão. */
+function camasDaCasa({ casa, livres, quem }: CasaComGente, daChave: ReadonlyMap<string, Figurante>): Map<number, Leito> {
+  const vagas = new Set(livres.map((l) => l.chave))
+  const tinham = new Map([...camasGravadas(casa, quem)].filter(([, cama]) => vagas.has(cama)))
+  const tomadas = new Set(tinham.values())
+  for (const n of quem) {
+    const cama = tinham.has(n) ? null : (daChave.get(chaveDoMorador({ casa: casa.id, n }))?.morador?.cama ?? null)
+    if (cama !== null && !tomadas.has(cama)) tinham.set(n, cama)
+  }
+  return repartirAsCamas(livres, quem, tinham)
+}
+
+/**
+ * Quem é quem depois de uma mudança na planta. A pessoa é a que dorme naquela cama: a casa que virou duas (ou as duas que
+ * viraram uma) troca o número dos moradores, e não as pessoas. Depois vale o número, e por fim quem já está ali dentro.
+ */
+function reconhecer(moradores: readonly Figurante[], daChave: ReadonlyMap<string, Figurante>, pedidos: readonly QuemE[]): Map<QuemE, Figurante> {
+  const daCama = new Map(moradores.flatMap((f) => (f.morador?.cama == null ? [] : [[f.morador.cama, f] as const])))
+  const achados = new Map<QuemE, Figurante>()
+  const usados = new Set<Figurante>()
+  const achar = (qual: (quem: QuemE) => Figurante | undefined): void => {
+    for (const quem of pedidos) {
+      const f = achados.has(quem) ? undefined : qual(quem)
+      if (f === undefined || usados.has(f)) continue
+      achados.set(quem, f)
+      usados.add(f)
+    }
+  }
+  achar(({ leito }) => (leito === null ? undefined : daCama.get(leito.chave)))
+  achar((quem) => daChave.get(chaveDoMorador(quem)))
+  if (achados.size < pedidos.length && usados.size < moradores.length) {
+    achar(({ lugar }) => moradores.find((f) => !usados.has(f) && f.morador !== undefined && pontoNoLugar(lugar, f.morador.piso, f.x, f.y)))
+  }
+  return achados
+}
+
+/** A mesma pessoa, com a casa e o número que tem agora. */
+function comNumero(f: Figurante, morador: EstadoDoMorador, { casa, n }: QuemE): { f: Figurante; m: EstadoDoMorador } {
+  if (morador.casa === casa && morador.n === n) return { f, m: morador }
+  const m = { ...morador, casa, n }
+  return { f: { ...f, area: areaDaCasa(casa), morador: m }, m }
+}
+
 /** Um tique dos moradores da cena. Sem casa ligada, ninguém. */
 export function passoDosMoradores(e: EntradaDosMoradores): PassoDosMoradores {
   const { casas, lojas } = moradiaDaCena(e.map)
@@ -368,30 +411,29 @@ export function passoDosMoradores(e: EntradaDosMoradores): PassoDosMoradores {
   const moradores: Figurante[] = []
   const portas: MudancaDePorta[] = []
   let proximoId = e.proximoId
-  for (const { casa, lugar, livres, moradores: quantos } of casas) {
-    if (lugar === null) continue
-    const tinham = new Map<number, string>()
-    for (let n = 0; n < quantos; n += 1) {
-      const cama = daChave.get(chaveDoMorador({ casa: casa.id, n }))?.morador?.cama
-      if (cama !== undefined && cama !== null) tinham.set(n, cama)
+  // A casa aberta não tem lugar: os moradores dela ficam guardados no mapa e nascem de novo quando ela fechar.
+  const pedidos = casas.flatMap((c) => {
+    const { casa, lugar, quem } = c
+    if (lugar === null) return []
+    const camas = camasDaCasa(c, daChave)
+    return quem.map((n): QuemE => ({ casa: casa.id, n, lugar, leito: camas.get(n) ?? null, loja: daLoja.get(chaveDoMorador({ casa: casa.id, n })) ?? null }))
+  })
+  const eram = reconhecer(e.moradores, daChave, pedidos)
+  const foram = new Set(e.moradores)
+  for (const quem of pedidos) {
+    const antes = eram.get(quem)
+    if (antes?.morador !== undefined) {
+      foram.delete(antes)
+      const { f, m } = comNumero(antes, antes.morador, quem)
+      moradores.push(mover(cena, f, m, quem, portas))
+      continue
     }
-    const camas = repartirAsCamas(livres, quantos, tinham)
-    for (let n = 0; n < quantos; n += 1) {
-      const chave = chaveDoMorador({ casa: casa.id, n })
-      const quem: QuemE = { casa: casa.id, n, lugar, leito: camas.get(n) ?? null, loja: daLoja.get(chave) ?? null }
-      const f = daChave.get(chave)
-      daChave.delete(chave)
-      if (f?.morador !== undefined) {
-        moradores.push(mover(cena, f, f.morador, quem, portas))
-        continue
-      }
-      const novo = nascer(cena, quem, proximoId)
-      if (novo === null) continue
-      moradores.push(novo)
-      proximoId += 1
-    }
+    const novo = nascer(cena, quem, proximoId)
+    if (novo === null) continue
+    moradores.push(novo)
+    proximoId += 1
   }
   // Quem não mora mais (a casa saiu, diminuiu) larga o pedido de caminho.
-  for (const f of daChave.values()) e.motor.agenda.cancelar(chaveDoFigurante(e.sceneId, f.id))
+  for (const f of foram) e.motor.agenda.cancelar(chaveDoFigurante(e.sceneId, f.id))
   return { moradores, proximoId, portas }
 }

@@ -48,6 +48,7 @@ import { criarFatiaDoGas } from './mapa/fatiaDoGas'
 import { criarFatiaDaEnchente } from './mapa/fatiaDaEnchente'
 import { criarFatiaDaVida } from './mapa/fatiaDaVida'
 import { criarFatiaDaGente } from './mapa/fatiaDaGente'
+import { avisarCasasAbertas, comMoradiaSeguida } from './mapa/moradiaNoPasso'
 import { criarFatiaDoCanhao } from './mapa/fatiaDoCanhao'
 import { criarFatiaDoRalo } from './mapa/fatiaDoRalo'
 import { criarFatiaDoInterior } from './mapa/fatiaDoInterior'
@@ -245,7 +246,9 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     // guardado na edição contínua é o mesmo que vira estado.
     // SALA POR CIMA DA TEXTURA (`salasPorCimaDasTexturas`): a sala nova num piso com textura ganha o passo dela, no mesmo desfazer.
     // O FIO ESTICADO segue o poste (`comOsFiosNosPostes`).
-    const nextMap = comOsFiosNosPostes(prevMap, comLagosPresosAsSalas(prevMap, sincronizarParedesDosDesenhos(prevMap, salasPorCimaDasTexturas(prevMap, nascemNoPiso(prevMap, updater(prevMap), pisoDoQueNasce ?? get().pisoAtivo)))))
+    // A CASA SEGUE AS PAREDES (`comMoradiaSeguida`): os moradores ficam com o espaço que mudou, no mesmo desfazer.
+    const nextMap = comMoradiaSeguida(prevMap, comOsFiosNosPostes(prevMap, comLagosPresosAsSalas(prevMap, sincronizarParedesDosDesenhos(prevMap, salasPorCimaDasTexturas(prevMap, nascemNoPiso(prevMap, updater(prevMap), pisoDoQueNasce ?? get().pisoAtivo))))))
+    avisarCasasAbertas(prevMap, nextMap)
     const continuesTyping = typingKey !== undefined && typingEdit !== null && typingEdit.key === typingKey && typingEdit.map === prevMap
     typingEdit = typingKey === undefined ? null : { key: typingKey, map: nextMap }
     if (continuesTyping) {
@@ -454,9 +457,12 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoMovimento(ctx),
     ...criarFatiaDoVisualDasFichas(ctx),
     ...criarFatiaDasAreasPresas(ctx),
-    commitDragHistory: (before) => set((state) =>
-      changedOnlyByPlayer(state.map, before) ? {} : { map: comOsFiosNosPostes(before, state.map), past: pushPast(state.past, withLaterPlayerChanges(before)), future: [] },
-    ),
+    commitDragHistory: (before) => {
+      set((state) =>
+        changedOnlyByPlayer(state.map, before) ? {} : { map: comMoradiaSeguida(before, comOsFiosNosPostes(before, state.map)), past: pushPast(state.past, withLaterPlayerChanges(before)), future: [] },
+      )
+      avisarCasasAbertas(before, get().map)
+    },
     applyPlayerChange: (transform) => {
       const prevMap = get().map
       const nextMap = transform(prevMap)

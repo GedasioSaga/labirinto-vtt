@@ -1,6 +1,6 @@
 import type { MapData, Periodo } from '../../types/map'
 import type { CasaMorada, LojaAberta, LugarDaMoradia, Moradia } from '../../types/mapa/moradia'
-import { MORADORES_MAX, type Morador } from './quemMoraOnde'
+import { MORADORES_MAX, objetoDaVaga, type Morador } from './quemMoraOnde'
 
 /*
  * AS MUDANÇAS DA MORADIA (26/12/2026): o que os botões da População fazem no mapa. Puras; cada uma devolve o MESMO mapa se
@@ -8,14 +8,14 @@ import { MORADORES_MAX, type Morador } from './quemMoraOnde'
  */
 
 /** O 1º id livre: `casa-1`, `casa-2`... Estável e legível no arquivo. */
-function idLivre(prefixo: string, usados: readonly { id: string }[]): string {
+export function idLivre(prefixo: string, usados: readonly { id: string }[]): string {
   const ids = new Set(usados.map((u) => u.id))
   let n = 1
   while (ids.has(`${prefixo}-${n}`)) n += 1
   return `${prefixo}-${n}`
 }
 
-function comMoradia(map: MapData, casas: CasaMorada[], lojas: LojaAberta[]): MapData {
+export function comMoradia(map: MapData, casas: CasaMorada[], lojas: LojaAberta[]): MapData {
   const { moradia: _antes, ...resto } = map
   if (casas.length === 0 && lojas.length === 0) return resto
   const moradia: Moradia = { ...(casas.length === 0 ? {} : { casas }), ...(lojas.length === 0 ? {} : { lojas }) }
@@ -41,7 +41,7 @@ export function comMoradores(map: MapData, casaId: string, moradores: number): M
   if (casa === undefined || casa.moradores === n) return map
   return comMoradia(
     map,
-    casasDe(map).map((c) => (c.id === casaId ? { ...c, moradores: n } : c)),
+    casasDe(map).map((c) => (c.id === casaId ? { ...c, moradores: n, ...(c.camas === undefined ? {} : { camas: c.camas.slice(0, n) }) } : c)),
     lojasDe(map),
   )
 }
@@ -91,11 +91,12 @@ export function comLojaMudada(map: MapData, lojaId: string, muda: { abre?: reado
   )
 }
 
-/** A cópia da cena troca o id das Salas (`lib/idsDaCopia.ts`): a casa e a loja apontam para a nova. */
-export function comSalasDaMoradia(moradia: Moradia, sala: (id: string) => string): Moradia {
+/** A cópia da cena troca o id das Salas e dos objetos (`lib/idsDaCopia.ts`): a casa e a loja apontam para os novos. */
+export function comIdsDaMoradia(moradia: Moradia, sala: (id: string) => string, objeto: (id: string) => string): Moradia {
+  const vaga = (cama: string): string => (cama === '' ? '' : `${objeto(objetoDaVaga(cama))}${cama.slice(cama.lastIndexOf('#'))}`)
   const trocar = (lugar: LugarDaMoradia): LugarDaMoradia => ('sala' in lugar ? { sala: sala(lugar.sala) } : lugar)
   return {
-    ...(moradia.casas === undefined ? {} : { casas: moradia.casas.map((c) => ({ ...c, lugar: trocar(c.lugar) })) }),
-    ...(moradia.lojas === undefined ? {} : { lojas: moradia.lojas.map((l) => ({ ...l, lugar: trocar(l.lugar) })) }),
+    ...(moradia.casas === undefined ? {} : { casas: moradia.casas.map((c) => ({ ...c, lugar: trocar(c.lugar), ...(c.camas === undefined ? {} : { camas: c.camas.map(vaga) }) })) }),
+    ...(moradia.lojas === undefined ? {} : { lojas: moradia.lojas.map((l) => ({ ...l, lugar: trocar(l.lugar), ...(l.balcao === undefined ? {} : { balcao: objeto(l.balcao) }) })) }),
   }
 }

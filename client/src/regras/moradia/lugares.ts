@@ -171,6 +171,25 @@ class Uniao {
   }
 }
 
+/**
+ * O ponto que guarda um espaço de paredes: a casinha dele mais perto do meio. Longe das paredes, então puxar uma delas não o
+ * deixa do lado de fora.
+ */
+function pontoDoMeio(espaco: EspacoDoPiso, casinhas: ReadonlySet<number>): { x: number; y: number } {
+  let [somaC, somaL] = [0, 0]
+  for (const i of casinhas) {
+    somaC += i % espaco.colunas
+    somaL += Math.floor(i / espaco.colunas)
+  }
+  const [c, l] = [somaC / casinhas.size, somaL / casinhas.size]
+  let [melhor, distancia] = [0, Number.MAX_VALUE]
+  for (const i of casinhas) {
+    const d = Math.hypot((i % espaco.colunas) - c, Math.floor(i / espaco.colunas) - l)
+    if (d < distancia) [melhor, distancia] = [i, d]
+  }
+  return meioDaCasinha(espaco, melhor)
+}
+
 /** O térreo primeiro; depois o andar mais perto dele. */
 const porAndar = (a: number, b: number): number => Math.abs(a) - Math.abs(b) || a - b
 
@@ -181,7 +200,7 @@ function montarLugar(nos: readonly No[], camas: readonly Prop[], balcoes: readon
   const ref: LugarDaMoradia =
     parte === undefined || parte.tipo === 'sala'
       ? { sala: parte?.raiz.id ?? '' }
-      : { ...meioDaCasinha(parte.espaco, Math.min(...parte.casinhas)), ...(parte.piso === 0 ? {} : { piso: parte.piso }) }
+      : { ...pontoDoMeio(parte.espaco, parte.casinhas), ...(parte.piso === 0 ? {} : { piso: parte.piso }) }
   const leitos = camas.flatMap(leitosDaCama)
   return {
     id: primeiro?.chave ?? '',

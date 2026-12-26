@@ -21,14 +21,25 @@ import * as M from './rotulosDaMoradia'
 const HORAS: readonly Periodo[] = ['dia', 'tarde', 'noite']
 const AUTOMATICO = ''
 
+/** Uma linha da lista: o lugar, com a loja dele (uma linha por loja, se duas o dividem), ou a loja que ficou sem lugar. */
+interface LinhaDeLoja {
+  readonly chave: string
+  readonly nome: string
+  readonly lugar: LugarDaCena | null
+  readonly loja: LojaComDono | null
+}
+
 export function LojasDaCena() {
   const map = useMapStore((s) => s.map)
   const { casas, lojas, lugares } = moradiaDaCena(map)
   const [aberta, setAberta] = useState<string | null>(null)
   const daLista = lugares.filter((l) => l.balcoes.length > 0 || l.comodoDeLoja || lojas.some((j) => j.lugar?.id === l.id))
-  const linhas = [
+  const linhas: LinhaDeLoja[] = [
     ...lojas.filter((l) => l.lugar === null).map((loja, i) => ({ chave: loja.loja.id, nome: M.nomeDoLugar(null, daLista.length + i, 'Loja'), lugar: null, loja })),
-    ...daLista.map((lugar, i) => ({ chave: lugar.id, nome: M.nomeDoLugar(lugar, i, 'Loja'), lugar, loja: lojas.find((j) => j.lugar?.id === lugar.id) ?? null })),
+    ...daLista.flatMap((lugar, i): LinhaDeLoja[] => {
+      const [nome, dele] = [M.nomeDoLugar(lugar, i, 'Loja'), lojas.filter((j) => j.lugar?.id === lugar.id)]
+      return dele.length === 0 ? [{ chave: lugar.id, nome, lugar, loja: null }] : dele.map((loja, k) => ({ chave: k === 0 ? lugar.id : `${lugar.id}+${loja.loja.id}`, nome, lugar, loja }))
+    }),
   ]
   // Os nomes das casas são os da outra ficha: a mesma ordem, a mesma numeração.
   const comCama = lugares.filter((l) => l.leitos.length > 0 || casas.some((c) => c.lugar?.id === l.id))
@@ -103,7 +114,7 @@ function CorpoDaLoja({ nome, loja, casas, lojas, nomeDaCasa }: Pick<LinhaDaLojaP
   const horasId = useId()
   const { id } = loja.loja
   const store = useMapStore.getState
-  const falta = loja.falta === 'lugar' ? M.LUGAR_SUMIU : loja.falta === 'balcao' ? M.LOJA_SEM_BALCAO : loja.falta === 'gente' ? M.LOJA_SEM_GENTE : loja.abre.length === 0 ? M.LOJA_SEM_HORA : null
+  const falta = loja.falta === 'lugar' ? M.LOJA_SEM_LUGAR : loja.falta === 'balcao' ? M.LOJA_SEM_BALCAO : loja.falta === 'gente' ? M.LOJA_SEM_GENTE : loja.abre.length === 0 ? M.LOJA_SEM_HORA : null
   return (
     <>
       {falta !== null && <p className="pop-moradia__falta">{falta}</p>}
@@ -162,7 +173,7 @@ function QuemAtende({ nome, loja, casas, lojas, nomeDaCasa }: Pick<LinhaDaLojaPr
   // Uma pessoa cuida de uma loja só: quem o mestre pôs em outra não entra na lista.
   const emOutra = new Set(lojas.flatMap((l) => (l.loja.id !== loja.loja.id && l.loja.dono !== undefined ? [chaveDoMorador(l.loja.dono)] : [])))
   const pessoas = new Map<string, Morador>()
-  for (const c of casas) for (let n = 0; n < c.moradores; n += 1) if (!emOutra.has(chaveDoMorador({ casa: c.casa.id, n }))) pessoas.set(chaveDoMorador({ casa: c.casa.id, n }), { casa: c.casa.id, n })
+  for (const c of casas) for (const n of c.quem) if (!emOutra.has(chaveDoMorador({ casa: c.casa.id, n }))) pessoas.set(chaveDoMorador({ casa: c.casa.id, n }), { casa: c.casa.id, n })
   const rotulo = (m: Morador): string => {
     const casa = casas.find((c) => c.casa.id === m.casa)
     return M.moradorDaCasa(m.n, casa === undefined ? '' : nomeDaCasa(casa))

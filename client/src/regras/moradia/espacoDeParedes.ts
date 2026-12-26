@@ -100,9 +100,9 @@ export function espacoDoPiso(map: Pick<MapData, 'walls' | 'grid' | 'width' | 'he
 }
 
 /** O cômodo de `inicio`: as casinhas até as paredes; `null` = aberto (chegou à rua) ou maior que `MAIOR_COMODO_CASAS`. */
-export function comodoFechado(e: EspacoDoPiso, inicio: number): ReadonlySet<number> | null {
+export function comodoFechado(e: EspacoDoPiso, inicio: number, maior = MAIOR_COMODO_CASAS): ReadonlySet<number> | null {
   if (inicio < 0) return null
-  const teto = MAIOR_COMODO_CASAS * PARTES * PARTES
+  const teto = maior * PARTES * PARTES
   const vistas = new Set<number>([inicio])
   const fila = [inicio]
   for (let i = 0; i < fila.length; i += 1) {

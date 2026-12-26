@@ -4,10 +4,11 @@
  */
 import { nomeDoPiso } from '../../lib/pisos'
 import type { MoradorPreso } from '../../lib/vida/moradores/estado'
+import { MAIOR_COMODO_CASAS } from '../../regras/moradia/espacoDeParedes'
 import { nomeDaCama } from '../../regras/moradia/leitos'
 import type { LugarDaCena } from '../../regras/moradia/lugares'
 import type { CamasDoComodo } from '../../regras/moradia/porQueDorme'
-import type { CasaComGente, LojaComDono, Morador } from '../../regras/moradia/quemMoraOnde'
+import type { CasaComGente, LojaComDono, Morador, SemLugar } from '../../regras/moradia/quemMoraOnde'
 import { nomeDoUsoGravado } from '../interior/rotulosDaPlanta'
 import { NOME_DA_HORA } from '../vida/rotulosDaVida'
 import { quantos } from './rotulosDaPopulacao'
@@ -20,6 +21,7 @@ export const DICA_DAS_CASAS = 'De noite cada morador vai para a cama dele. Os jo
 export const DICA_DO_DORME = 'O número sai das camas de agora: pôs ou tirou uma, ele muda.'
 export const ENQUADRAR = 'Enquadrar'
 export const MOSTRAR_A_CAMA = 'Mostrar a cama'
+export const MOSTRAR_AS_CAMAS = 'Mostrar as camas'
 export const TIRAR_OS_MORADORES = 'Tirar os moradores'
 export const TIRAR_DA_LISTA = 'Tirar da lista'
 export const ABRIR_A_LOJA = 'Abrir a loja'
@@ -27,7 +29,8 @@ export const FECHAR_A_LOJA = 'Fechar a loja de vez'
 export const HORAS_ABERTA = 'Aberta de'
 export const QUEM_ATENDE = 'Quem atende'
 export const NINGUEM_MORA = 'ninguém mora'
-export const LUGAR_SUMIU = 'O lugar não existe mais: a sala saiu do mapa ou as paredes não fecham mais.'
+export const LUGAR_SUMIU = 'O lugar não existe mais: a sala ou as paredes saíram do mapa, com as camas.'
+export const LOJA_SEM_LUGAR = 'Nada fecha em volta da loja: a sala saiu do mapa ou uma parede abriu. Feche de novo e ela volta.'
 export const LOJA_SEM_BALCAO = 'Sem balcão: ninguém tem onde atender. Ponha um balcão na loja, com espaço atrás dele.'
 export const LOJA_SEM_GENTE = 'Sem dono: ninguém livre mora nesta cena.'
 export const LOJA_SEM_HORA = 'Sem hora marcada, a loja nunca abre.'
@@ -63,6 +66,14 @@ export const camasDasFichasOcupam = (n: number): string => `${quantos(n, 'vaga �
 /** A segunda linha da casa na lista: "7 moradores · 2 sem cama · 1 não chega". */
 export const linhaDaCasa = (pessoas: number, semCama: number, presos: number): string =>
   [moradores(pessoas), ...(semCama === 0 ? [] : [`${semCama} sem cama`]), ...(presos === 0 ? [] : [`${presos} não ${presos === 1 ? 'chega' : 'chegam'}`])].join(' · ')
+/** A casa aberta: onde estão os moradores e o que os traz de volta. */
+export const casaAberta = (n: number): string =>
+  `Uma parede desta casa está aberta, ou a sala dela saiu do mapa. ${n === 1 ? 'O morador está guardado' : `Os ${n} moradores estão guardados`}: feche em volta das camas e ${n === 1 ? 'ele volta para a dele' : 'cada um volta para a sua'}.`
+export const casaGrande = (n: number): string =>
+  `Este espaço fechado passou de ${MAIOR_COMODO_CASAS} casas da grade, e o app o trata como praça. Divida com uma parede, ou desenhe uma sala, e ${n === 1 ? 'o morador volta' : `os ${n} moradores voltam`}.`
+/** A segunda linha dela na lista: "3 moradores guardados · casa aberta". */
+const NOME_DO_SEM_LUGAR: Readonly<Record<SemLugar, string>> = { aberta: 'casa aberta', grande: 'casa grande demais', sumiu: 'lugar sumiu' }
+export const linhaDoSemLugar = (n: number, porque: SemLugar): string => `${quantos(n, 'morador guardado', 'moradores guardados')} · ${NOME_DO_SEM_LUGAR[porque]}`
 export const semCama = (n: number): string => `${quantos(n, 'morador está', 'moradores estão')} sem cama: a casa tem mais gente do que vaga. À noite ${n === 1 ? 'fica' : 'ficam'} de pé em casa.`
 export const mudarPara = (n: number, casa: string, livres: number): string => `Mudar ${n} para ${casa} (${quantos(livres, 'vaga livre', 'vagas livres')})`
 export const ficamSo = (n: number): string => `Ficam só ${n}`
