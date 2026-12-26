@@ -26,6 +26,8 @@ const PASSO_DO_TECLADO = 24
 const BEIRADA = 10
 /** O mais longe que o "Ver tudo" vai para achar quem foi levado para muito longe. */
 const VER_TUDO_ATE = 0.03
+/** A faixa da dica e dos botões de aproximar. */
+const PE_DA_PAREDE = 40
 const NINGUEM: ReadonlySet<string> = new Set()
 const SETAS: Readonly<Record<string, readonly [number, number]>> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 
@@ -135,7 +137,7 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
   const primeira = useRef(true)
   useLayoutEffect(() => {
     if (parede.current === null || mundo.current === null) return
-    const novo = new ControleDaParede(parede.current, mundo.current, (vista) => avisarVista.current(vista))
+    const novo = new ControleDaParede(parede.current, mundo.current, (vista) => avisarVista.current(vista), undefined, PE_DA_PAREDE)
     controle.current = novo
     // Controle novo não sabe a vista nem os lugares: a próxima arrumação é a de quem abre (o modo estrito do React monta duas vezes).
     primeira.current = true

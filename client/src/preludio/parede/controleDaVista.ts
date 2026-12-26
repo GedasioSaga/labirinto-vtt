@@ -39,6 +39,8 @@ export abstract class ControleDaVista {
     protected readonly mundo: HTMLElement,
     private readonly aoMudarVista: (vista: Vista) => void,
     private readonly margem: Ponto = { x: MARGEM, y: MARGEM },
+    /** A faixa do pé onde flutuam a dica e os botões: ninguém é enquadrado atrás dela. */
+    private readonly pe = 0,
   ) {}
 
   /** Põe a peça no lugar, com o que a acompanha. */
@@ -139,7 +141,8 @@ export abstract class ControleDaVista {
   }
 
   protected vistaDaArea({ x0, x1, y0, y1 }: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }, maximo = 1, minimo = AFASTA_ATE): Vista {
-    const { width, height } = this.parede.getBoundingClientRect()
+    const { width, height: inteira } = this.parede.getBoundingClientRect()
+    const height = inteira - this.pe
     const z = Math.min(maximo, Math.max(minimo, Math.min(width / (x1 - x0), height / (y1 - y0))))
     return { x: width / 2 - ((x0 + x1) / 2) * z, y: height / 2 - ((y0 + y1) / 2) * z, z }
   }
