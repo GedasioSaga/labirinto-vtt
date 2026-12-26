@@ -30,11 +30,15 @@ export interface PropsDosJogos {
  */
 export function JogosDaFigura({ cartao, fichas, focoNo, onErro, onVoltar }: PropsDosJogos) {
   const idBase = useId()
+  const telaRef = useRef<HTMLElement>(null)
   const tituloRef = useRef<HTMLHeadingElement>(null)
   const jogos = cartao.jogos ?? []
 
+  // Voltando de um jogo, a linha dele já pegou o foco antes daqui; o título só o recebe quando ele não caiu em nenhuma.
   useEffect(() => {
-    if (focoNo.current === null) tituloRef.current?.focus()
+    if (telaRef.current?.contains(document.activeElement) === true) return
+    focoNo.current = null
+    tituloRef.current?.focus()
   }, [focoNo])
 
   const tecla = (evento: KeyboardEvent<HTMLElement>) => {
@@ -45,7 +49,7 @@ export function JogosDaFigura({ cartao, fichas, focoNo, onErro, onVoltar }: Prop
   }
 
   return (
-    <article className="pza-aberto" aria-labelledby={`${idBase}-t`} onKeyDown={tecla}>
+    <article ref={telaRef} className="pza-aberto" aria-labelledby={`${idBase}-t`} onKeyDown={tecla}>
       <Botao tamanho="p" variante="fantasma" className="pza-aberto__voltar" onClick={onVoltar} title="Voltar (Esc)">
         <ChevronDownIcon size={14} />
         Todos os puzzles
