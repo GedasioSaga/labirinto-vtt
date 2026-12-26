@@ -19,16 +19,15 @@ export type VolantePlayerMessage =
   | { type: 'volante.dirigir' }
   /** Pede o lugar a quem dirige: vai ao colega, ou ao mestre quando é um NPC. */
   | { type: 'volante.pedir' }
-  /** `para`: o `id` que veio em `passar`. */
-  | { type: 'volante.passar'; para: string }
+  /** `para`: o `id` que veio em `passar`. Sem ele, a oferta vai a quem estiver no mapa de dentro, e vale o primeiro que aceitar. */
+  | { type: 'volante.passar'; para?: string }
   | { type: 'volante.responder'; pedidoId: string; aceita: boolean }
   | { type: 'volante.largar' }
 
-/** Um colega a quem ela pode passar o volante. `dentro` = está no mapa de dentro: ele ainda precisa aceitar. */
+/** Um colega a bordo, por fora como ela: o volante passa na hora. Quem está lá dentro nunca vem aqui, nem a contagem. */
 export interface ColegaNoVeiculo {
   id: string
   nome: string
-  dentro?: true
 }
 
 /** O pedido que chegou a ela: um colega quer dirigir (`pedir`), ou quem dirige quer passar para ela (`oferecer`). */
@@ -52,6 +51,8 @@ export interface VolanteDela {
   alcanca?: true
   /** `eu`: a quem dá para passar. */
   passar?: ColegaNoVeiculo[]
+  /** `eu`: há um mapa de dentro, e dá para oferecer a quem estiver lá. Vem igual com ele vazio. */
+  oferecer?: true
   /** `eu`: largar leva a ficha para dentro, ao lado do objeto. */
   volta?: true
   /** O pedido dela à espera de resposta. */
@@ -75,6 +76,7 @@ export function parseVolantePlayerMessage(value: Record<string, unknown>): Volan
     case 'volante.largar':
       return { type: value.type }
     case 'volante.passar':
+      if (value.para === undefined) return { type: 'volante.passar' }
       return ehTextoAte(value.para, 1, ID_MAX) ? { type: 'volante.passar', para: value.para } : null
     case 'volante.responder':
       return ehTextoAte(value.pedidoId, 1, ID_MAX) && typeof value.aceita === 'boolean' ? { type: 'volante.responder', pedidoId: value.pedidoId, aceita: value.aceita } : null
@@ -87,7 +89,7 @@ const ehFalta = (v: unknown): v is number => typeof v === 'number' && Number.isF
 
 function lerColegas(v: unknown): ColegaNoVeiculo[] | null {
   if (!Array.isArray(v) || v.length > COLEGAS_MAX) return null
-  const lidos = v.flatMap((c: unknown): ColegaNoVeiculo[] => (isRecord(c) && ehTextoAte(c.id, 1, ID_MAX) && ehTextoAte(c.nome, 1, NOME_MAX) ? [{ id: c.id, nome: c.nome, ...(c.dentro === true ? { dentro: true } : {}) }] : []))
+  const lidos = v.flatMap((c: unknown): ColegaNoVeiculo[] => (isRecord(c) && ehTextoAte(c.id, 1, ID_MAX) && ehTextoAte(c.nome, 1, NOME_MAX) ? [{ id: c.id, nome: c.nome }] : []))
   return lidos.length === v.length ? lidos : null
 }
 
@@ -108,6 +110,7 @@ function lerVolante(v: unknown): VolanteDela | null {
     ...(v.timao === true ? { timao: true } : {}),
     ...(v.alcanca === true ? { alcanca: true } : {}),
     ...(passar === undefined ? {} : { passar }),
+    ...(v.oferecer === true ? { oferecer: true } : {}),
     ...(v.volta === true ? { volta: true } : {}),
     ...(isRecord(v.pedi) && ehFalta(v.pedi.faltaS) ? { pedi: { faltaS: v.pedi.faltaS } } : {}),
     ...(recebi === undefined ? {} : { recebi }),

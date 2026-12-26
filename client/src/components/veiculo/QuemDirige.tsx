@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { VOLANTE_LIGADO } from '../../lib/veiculo/volanteLigado'
 import { useAdventureStore } from '../../stores/adventureStore'
 import type { VeiculoNoPainel } from '../../stores/aventura/fatiaDoMapaDeDentro'
 import { usePatrulhaAndandoStore } from '../../stores/patrulhaAndandoStore'
@@ -16,7 +17,7 @@ export function QuemDirige({ token, painel }: { token: Token; painel: VeiculoNoP
   const campo = useId()
   const ajuda = useId()
   const { lotacao, dirige, ehDeJogador, dentro, comandos } = painel
-  if (lotacao.porFora.length === 0 && lotacao.dentro.length === 0) return null
+  if (!VOLANTE_LIGADO || (lotacao.porFora.length === 0 && lotacao.dentro.length === 0)) return null
 
   const trocar = (escolhida: string) => {
     if (!useAdventureStore.getState().porNoVolante(token.id, escolhida === '' ? null : escolhida)) {

@@ -233,8 +233,8 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   dirigir(): boolean
   /** Pede o lugar a quem dirige: um colega ou, sem ela saber, o mestre. */
   pedirVolante(): boolean
-  /** `para`: o `id` de um colega de `volante.dela.passar`. */
-  passarVolante(para: string): boolean
+  /** `para`: o `id` de um colega de `volante.dela.passar`; sem ele, oferece a quem estiver no mapa de dentro. */
+  passarVolante(para?: string): boolean
   responderVolante(pedidoId: string, aceita: boolean): boolean
   largarVolante(): boolean
   /** FURTIVIDADE: quantas casas a ficha dela ainda anda agora, na conta do mestre. `Infinity` = anda livre. A do mostrador passa a ser esta. */

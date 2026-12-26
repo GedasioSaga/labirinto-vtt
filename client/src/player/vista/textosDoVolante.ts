@@ -28,5 +28,5 @@ export const RECADO_DO_VOLANTE: Record<MotivoDoVolante, string> = {
   congelada: 'Sua ficha está congelada',
   calma: 'Espere um pouco para pedir de novo',
   agoraNao: 'Agora não: o lugar continua ocupado',
-  semResposta: 'Ninguém respondeu. Dá para pedir de novo',
+  semResposta: 'Ninguém respondeu. Dá para tentar de novo',
 }

@@ -3,6 +3,7 @@
  * e os pedidos dela. A página não decide nada: mostra o último `volante.estado` do mestre. O mestre antigo não manda o estado,
  * e a tela fica como era: subir e descer.
  */
+import { VOLANTE_LIGADO } from '../../lib/veiculo/volanteLigado'
 import type { PlayerMessage } from '../../net/protocol'
 import { parseVolanteHostMessage, type MotivoDoVolante, type VolanteDela, type VolantePlayerMessage } from '../../net/protocoloDoVolante'
 import type { PlayerConnection } from './contrato'
@@ -30,7 +31,7 @@ export function criarVolanteNaConexao(ctx: ContextoDoVolanteNaConexao): { despac
   const mandar = (msg: VolantePlayerMessage): boolean => ctx.state.status === 'playing' && ctx.send(msg)
   return {
     despacharVolante(data) {
-      const msg = parseVolanteHostMessage(data)
+      const msg = VOLANTE_LIGADO ? parseVolanteHostMessage(data) : null
       if (msg === null) return
       // O estado vale mesmo antes do mapa: a tela dela pode sair numa tarefa depois (o passo de um colega adia a dos outros), e o
       // mestre não manda de novo o que ela já recebeu. A página só o mostra com o mapa.
@@ -41,7 +42,7 @@ export function criarVolanteNaConexao(ctx: ContextoDoVolanteNaConexao): { despac
     pedidosDoVolante: {
       dirigir: () => mandar({ type: 'volante.dirigir' }),
       pedirVolante: () => mandar({ type: 'volante.pedir' }),
-      passarVolante: (para) => mandar({ type: 'volante.passar', para }),
+      passarVolante: (para) => mandar(para === undefined ? { type: 'volante.passar' } : { type: 'volante.passar', para }),
       responderVolante: (pedidoId, aceita) => mandar({ type: 'volante.responder', pedidoId, aceita }),
       largarVolante: () => mandar({ type: 'volante.largar' }),
     },

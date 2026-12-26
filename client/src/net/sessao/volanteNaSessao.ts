@@ -7,6 +7,7 @@ import { driverOf, vehicleCarrying, vehicleOf } from '../../lib/vehicle'
 import { casaJuntoDoComando, comandosDoVeiculo } from '../../lib/veiculo/comando'
 import { cenasDeDentro, veiculosComPorta } from '../../lib/veiculo/mapaDeDentro'
 import { casaLivreNoVeiculo } from '../../lib/veiculo/trazerABordo'
+import { VOLANTE_LIGADO } from '../../lib/veiculo/volanteLigado'
 import type { MapData, Prop, Token } from '../../types/map'
 import type { HostMessage } from '../protocol'
 import type { ColegaNoVeiculo, MotivoDoVolante, PedidoDoVolante, VolanteDela, VolantePlayerMessage } from '../protocoloDoVolante'
@@ -49,14 +50,17 @@ export interface PedidoAoMestre {
   veiculo: string
 }
 
-interface Pedido {
+/**
+ * `pedir`: ela quer o lugar de quem dirige, e `para` responde (`null` = o mestre). `oferecer`: quem dirige oferece a quem estiver
+ * no mapa de dentro, sem saber quem é nem se há alguém; `recusaram` só tira o cartão da tela de quem disse não.
+ */
+type DestinoDoPedido = { tipo: 'pedir'; para: string | null } | { tipo: 'oferecer'; recusaram: Set<string> }
+
+type Pedido = DestinoDoPedido & {
   id: string
-  tipo: 'pedir' | 'oferecer'
   veiculoId: string
   /** Quem pediu (ou ofereceu). */
   playerId: string
-  /** Quem responde; `null` = o mestre. */
-  para: string | null
   /** A ficha que dirigia quando o pedido saiu: trocou de mão, o pedido perde o sentido. */
   dirigia: string
   em: number
@@ -195,15 +199,27 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     nomes.set(playerId, dela)
   }
 
-  /** A quem ela pode passar: os colegas presentes, a bordo ou dentro, que ela já viu. NPC e desconhecido não entram. */
+  /** O veículo tem mapa de dentro. É o que a porta por cima dele já mostra na rua: não diz se há gente lá. */
+  const temDentro = ({ veiculo, fora }: NoVeiculo, world: HostWorld): boolean => comPortaE(world).some((v) => v.veiculo.id === veiculo.id && v.fora.sceneId === fora.sceneId)
+
+  /** O pedido espera a resposta dela. */
+  function chegouA(pedido: Pedido, playerId: string, dela: NoVeiculo | null): boolean {
+    if (pedido.tipo === 'pedir') return pedido.para === playerId
+    return dela !== null && dela.lugar === 'dentro' && dela.veiculo.id === pedido.veiculoId && pedido.playerId !== playerId && !pedido.recusaram.has(playerId)
+  }
+
+  /**
+   * A quem ela passa na hora: os colegas presentes, por fora como ela, que ela já viu. NPC e desconhecido não entram. Quem está
+   * lá dentro também não: quem pilota não vê o que acontece no mapa de dentro (decisão do dono, 26/12/2026).
+   */
   function colegas(dela: NoVeiculo, world: HostWorld): (ColegaNoVeiculo & { playerId: string })[] {
     const lista: (ColegaNoVeiculo & { playerId: string })[] = []
     for (const playerId of ctx.byClient.values()) {
       if (playerId === dela.playerId || !presente(playerId)) continue
       const colega = noVeiculo(playerId, world)
-      if (colega === null || colega.veiculo.id !== dela.veiculo.id || colega.fora !== dela.fora) continue
+      if (colega === null || colega.lugar !== 'fora' || colega.veiculo.id !== dela.veiculo.id || colega.fora !== dela.fora) continue
       const { nome } = nomePara(dela.playerId, colega.token, colega.aqui.map)
-      if (nome !== undefined) lista.push({ id: colega.token.id, nome, ...(colega.lugar === 'dentro' ? { dentro: true } : {}), playerId })
+      if (nome !== undefined) lista.push({ id: colega.token.id, nome, playerId })
     }
     return lista
   }
@@ -217,7 +233,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     const comandos = comandosDoVeiculo(allScenes(world), fora.sceneId, veiculo)
     const meu = leme.tipo === 'jogador' && leme.playerId === playerId
     const pedi = [...pedidos.values()].find((p) => p.playerId === playerId)
-    const recebido = [...pedidos.values()].find((p) => p.para === playerId)
+    const recebido = [...pedidos.values()].find((p) => chegouA(p, playerId, dela))
     const quemPediu = recebido === undefined ? null : noVeiculo(recebido.playerId, world)
     const recebi: PedidoDoVolante | undefined =
       recebido === undefined || quemPediu === null ? undefined : { id: recebido.id, tipo: recebido.tipo, faltaS: faltaS(recebido), ...nomePara(playerId, quemPediu.token, quemPediu.aqui.map) }
@@ -228,6 +244,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
       ...(comandos.some(({ prop }) => prop.mobilia === 'timao') ? { timao: true } : {}),
       ...(dela.comando === null ? {} : { alcanca: true }),
       ...(meu ? { passar: colegas(dela, world).map(({ playerId: _dele, ...colega }) => colega) } : {}),
+      ...(meu && temDentro(dela, world) ? { oferecer: true } : {}),
       ...(meu && comandos.length > 0 ? { volta: true } : {}),
     }
     return {
@@ -242,9 +259,8 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     if (de === null || de.veiculo.id !== pedido.veiculoId) return false
     const leme = quemDirige(de.veiculo, de.fora, world)
     if (leme.tipo === 'vago' || leme.token.id !== pedido.dirigia) return false
-    if (pedido.para === null) return leme.tipo === 'npc'
-    if (pedido.tipo === 'pedir') return leme.tipo === 'jogador' && leme.playerId === pedido.para
-    return presente(pedido.para) && noVeiculo(pedido.para, world)?.veiculo.id === pedido.veiculoId
+    if (pedido.tipo === 'oferecer') return leme.tipo === 'jogador' && leme.playerId === pedido.playerId
+    return pedido.para === null ? leme.tipo === 'npc' : leme.tipo === 'jogador' && leme.playerId === pedido.para
   }
 
   /** O estado novo de cada tela que mudou. Aqui caem também os pedidos que perderam o sentido. */
@@ -258,6 +274,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
   }
 
   function mudancasDaVolta(world: HostWorld): Outbound[] {
+    if (!VOLANTE_LIGADO) return []
     // Sem veículo nenhum na aventura (a mesa comum), nada a contar e nada a mandar.
     if (sabe.size === 0 && !allScenes(world).some((c) => c.map.tokens.some((t) => t.veiculo !== undefined))) return []
     for (const pedido of [...pedidos.values()]) if (!aindaVale(pedido, world)) pedidos.delete(pedido.id)
@@ -346,44 +363,62 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
   const juntar = (...partes: Mudanca[]): HostResult => ({ outbound: partes.flatMap((p) => p.outbound), volante: partes.flatMap((p) => p.volante) })
   const comEstado = (outbound: Outbound[], world: HostWorld): HostResult => ({ outbound: [...outbound, ...mudancas(world)] })
 
-  function pedir(clientId: string, dela: NoVeiculo, para: string | null, dirigia: string, tipo: Pedido['tipo'], world: HostWorld): HostResult {
+  function pedir(clientId: string, dela: NoVeiculo, destino: DestinoDoPedido, dirigia: string, world: HostWorld): HostResult {
     const { playerId, veiculo } = dela
     if ([...pedidos.values()].some((p) => p.playerId === playerId)) return { outbound: [] }
     const ate = calma.get(playerId)
     if (ate !== undefined && ctx.now() < ate) return ctx.reply(clientId, { type: 'volante.nao', motivo: 'calma' })
     const id = `volante_${ctx.randomId()}`
-    pedidos.set(id, { id, tipo, veiculoId: veiculo.id, playerId, para, dirigia, em: ctx.now() })
+    pedidos.set(id, { ...destino, id, veiculoId: veiculo.id, playerId, dirigia, em: ctx.now() })
     return comEstado([], world)
   }
 
-  function responder(pedido: Pedido, aceita: boolean, world: HostWorld): HostResult {
+  const avisar = (playerId: string, motivo: MotivoDoVolante): Outbound[] => {
+    const clientId = ctx.players.get(playerId)?.clientId ?? null
+    return clientId === null ? [] : [{ clientId, msg: { type: 'volante.nao', motivo } }]
+  }
+
+  function responder(pedido: Pedido & { tipo: 'pedir' }, aceita: boolean, world: HostWorld): HostResult {
     pedidos.delete(pedido.id)
-    const clientId = ctx.players.get(pedido.playerId)?.clientId ?? null
     if (!aceita) {
       calma.set(pedido.playerId, ctx.now() + CALMA_DO_VOLANTE_MS)
-      return comEstado(clientId === null ? [] : [{ clientId, msg: { type: 'volante.nao', motivo: 'agoraNao' } }], world)
+      return comEstado(avisar(pedido.playerId, 'agoraNao'), world)
     }
-    const quemPediu = noVeiculo(pedido.playerId, world)
-    if (!aindaVale(pedido, world) || quemPediu === null) return comEstado([], world)
-    const novo = pedido.tipo === 'pedir' ? quemPediu : pedido.para === null ? null : noVeiculo(pedido.para, world)
-    const antigo = pedido.tipo === 'pedir' ? (pedido.para === null ? null : noVeiculo(pedido.para, world)) : quemPediu
-    if (novo === null) return comEstado([], world)
+    const novo = noVeiculo(pedido.playerId, world)
+    if (!aindaVale(pedido, world) || novo === null) return comEstado([], world)
     const preso = trava(novo)
-    if (preso !== null) return comEstado(clientId === null ? [] : [{ clientId, msg: { type: 'volante.nao', motivo: preso } }], world)
+    if (preso !== null) return comEstado(avisar(pedido.playerId, preso), world)
     // O NPC que perde o lugar fica a bordo, por fora: quem o põe para dentro é o mestre.
+    const antigo = pedido.para === null ? null : noVeiculo(pedido.para, world)
     return juntar(assumir(novo, world), ...(antigo === null ? [] : [voltarParaDentro(antigo, world)]))
+  }
+
+  /** Quem está lá dentro responde à oferta. O "não" fica com ela: contado a quem pilota, diria que há gente no mapa de dentro. */
+  function responderOferta(pedido: Pedido & { tipo: 'oferecer' }, quem: string, aceita: boolean, world: HostWorld): HostResult {
+    if (!aceita) {
+      pedido.recusaram.add(quem)
+      return comEstado([], world)
+    }
+    const novo = noVeiculo(quem, world)
+    const antigo = noVeiculo(pedido.playerId, world)
+    if (!aindaVale(pedido, world) || novo === null || antigo === null) return comEstado([], world)
+    const preso = trava(novo)
+    if (preso !== null) return comEstado(avisar(quem, preso), world)
+    pedidos.delete(pedido.id)
+    return juntar(assumir(novo, world), voltarParaDentro(antigo, world))
   }
 
   function handleVolante(clientId: string, msg: VolantePlayerMessage, world: HostWorld): HostResult {
     const playerId = ctx.byClient.get(clientId)
     if (playerId === undefined) return ctx.reply(clientId, { type: 'error', reason: 'not_joined' })
-    // Fora do jogo (mesa, removido) morre calado: não há tela para o aviso.
-    if (ctx.statusOf(playerId) !== 'playing') return { outbound: [] }
+    // Fora do jogo (mesa, removido), ou com o volante desligado, morre calado: não há tela para o aviso.
+    if (!VOLANTE_LIGADO || ctx.statusOf(playerId) !== 'playing') return { outbound: [] }
     const nao = (motivo: MotivoDoVolante): HostResult => ctx.reply(clientId, { type: 'volante.nao', motivo })
     if (msg.type === 'volante.responder') {
       const pedido = pedidos.get(msg.pedidoId)
       // O de outra pessoa lê igual ao que já acabou.
-      return pedido === undefined || pedido.para !== playerId ? nao('indisponivel') : responder(pedido, msg.aceita, world)
+      if (pedido === undefined || !chegouA(pedido, playerId, noVeiculo(playerId, world))) return nao('indisponivel')
+      return pedido.tipo === 'pedir' ? responder(pedido, msg.aceita, world) : responderOferta(pedido, playerId, msg.aceita, world)
     }
     const dela = noVeiculo(playerId, world)
     if (dela === null) return nao('indisponivel')
@@ -397,11 +432,11 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
       return juntar(volta.volante.length > 0 ? volta : { volante: [noLeme(dela.veiculo, dela.fora, null, world)], outbound: [] })
     }
     if (msg.type === 'volante.passar') {
-      const colega = meu ? colegas(dela, world).find((c) => c.id === msg.para) : undefined
+      if (!meu) return nao('indisponivel')
+      if (msg.para === undefined) return temDentro(dela, world) ? pedir(clientId, dela, { tipo: 'oferecer', recusaram: new Set() }, dela.token.id, world) : nao('indisponivel')
+      const colega = colegas(dela, world).find((c) => c.id === msg.para)
       const alvo = colega === undefined ? null : noVeiculo(colega.playerId, world)
       if (colega === undefined || alvo === null) return nao('indisponivel')
-      // Quem está dentro sai de lá ao pegar o volante: precisa querer.
-      if (alvo.lugar === 'dentro') return pedir(clientId, dela, colega.playerId, dela.token.id, 'oferecer', world)
       return juntar(assumir(alvo, world), voltarParaDentro(dela, world))
     }
     if (meu) return { outbound: [] }
@@ -409,7 +444,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     // Vago entre o toque e aqui: quem pediu assume, como quem tocou em "Dirigir".
     if (leme.tipo === 'vago') return juntar(assumir(dela, world))
     if (msg.type === 'volante.dirigir') return nao('ocupado')
-    return pedir(clientId, dela, leme.tipo === 'npc' ? null : leme.playerId, leme.token.id, 'pedir', world)
+    return pedir(clientId, dela, { tipo: 'pedir', para: leme.tipo === 'npc' ? null : leme.playerId }, leme.token.id, world)
   }
 
   const metodosDoVolante: SessaoDoVolante = {
@@ -419,7 +454,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
       if (pedidos.size === 0) return []
       const world = toWorld(source)
       return [...pedidos.values()].flatMap((pedido): PedidoAoMestre[] => {
-        const dela = pedido.para === null ? noVeiculo(pedido.playerId, world) : null
+        const dela = pedido.tipo === 'pedir' && pedido.para === null ? noVeiculo(pedido.playerId, world) : null
         const npc = dela?.fora.map.tokens.find((t) => t.id === pedido.dirigia)
         return dela === null || npc === undefined ? [] : [{ id: pedido.id, playerName: ctx.players.get(pedido.playerId)?.name ?? '', npc: npc.name.trim(), veiculo: dela.veiculo.name.trim() }]
       })
@@ -427,7 +462,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
 
     responderPedidoDoVolante(id, aceita, source) {
       const pedido = pedidos.get(id)
-      return pedido === undefined || pedido.para !== null ? { outbound: [] } : responder(pedido, aceita, toWorld(source))
+      return pedido === undefined || pedido.tipo !== 'pedir' || pedido.para !== null ? { outbound: [] } : responder(pedido, aceita, toWorld(source))
     },
 
     vencimentoDoVolante: () => (pedidos.size === 0 ? null : Math.min(...[...pedidos.values()].map((p) => p.em)) + PEDIDO_DO_VOLANTE_MS),
@@ -436,8 +471,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
       const vencidos = [...pedidos.values()].filter((p) => ctx.now() >= p.em + PEDIDO_DO_VOLANTE_MS)
       const avisos = vencidos.flatMap((pedido): Outbound[] => {
         pedidos.delete(pedido.id)
-        const clientId = ctx.players.get(pedido.playerId)?.clientId ?? null
-        return clientId === null ? [] : [{ clientId, msg: { type: 'volante.nao', motivo: 'semResposta' } }]
+        return avisar(pedido.playerId, 'semResposta')
       })
       return comEstado(avisos, toWorld(source))
     },
@@ -452,7 +486,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
   /** A queda, o kick e o "esquecer": os pedidos dela caem, e a tela que voltar começa do zero (`registroDeEstado.ts`, vida `conexao`). */
   const volantePorJogador: ApagavelPorChave = {
     delete(playerId) {
-      for (const pedido of [...pedidos.values()]) if (pedido.playerId === playerId || pedido.para === playerId) pedidos.delete(pedido.id)
+      for (const pedido of [...pedidos.values()]) if (pedido.playerId === playerId || (pedido.tipo === 'pedir' && pedido.para === playerId)) pedidos.delete(pedido.id)
       calma.delete(playerId)
       return sabe.delete(playerId)
     },

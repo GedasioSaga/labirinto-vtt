@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { VOLANTE_LIGADO } from '../../lib/veiculo/volanteLigado'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { veiculoDaCenaDeDentro } from '../../stores/aventura/fatiaDoMapaDeDentro'
 import { useMapStore } from '../../stores/mapStore'
@@ -16,7 +17,7 @@ export function useVeiculoDaCena(): string | null {
 }
 
 /** A seção aparece em todo objeto do mapa de dentro de um veículo, no timão do catálogo e em quem já está ligado. */
-export const temDaquiSePilota = (prop: Prop, veiculo: string | null): boolean => veiculo !== null || prop.comando === true || prop.mobilia === 'timao'
+export const temDaquiSePilota = (prop: Prop, veiculo: string | null): boolean => VOLANTE_LIGADO && (veiculo !== null || prop.comando === true || prop.mobilia === 'timao')
 
 export function resumoDeOndeSePilota(prop: Prop, veiculo: string | null): string {
   return prop.comando !== true ? 'Desligado' : veiculo === null ? 'Fora de um veículo' : veiculo

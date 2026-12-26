@@ -5,7 +5,8 @@
 //   1. O mestre liga "Daqui se pilota" no timão do convés, e a ficha do navio diz que quem dirige é o NPC.
 //   2. A Bia e o Caio entram e leem quem está no leme. A Bia vai até o timão e pede o lugar; o pedido chega na Caixa do mestre.
 //   3. Ele deixa: a Bia vai para fora, no leme, e leva o navio. No convés, o Caio lê o nome dela.
-//   4. A Bia passa o leme ao Caio, que está lá dentro e aceita: ele vai para fora, e ela volta para o lado do timão.
+//   4. A Bia oferece o leme a quem estiver lá dentro, sem saber quem é; o Caio aceita: ele vai para fora, e ela volta para o lado
+//      do timão.
 //   5. O Caio cai: em até 1 segundo a Bia lê que não há ninguém no leme, e o pega. O Caio volta e lê o nome dela.
 //   6. A Bia larga e volta para o convés, ao lado do timão.
 //   7. No fio: a Ana, que ficou na rua, não recebe nada do volante.
@@ -213,13 +214,14 @@ test('o NPC está no leme; a Bia pede, o mestre deixa, ela pilota, passa ao Caio
   await levar(bia, 'Lia', { x: Math.floor(dela.x / G) + 1, y: Math.floor(dela.y / G) })
   await expect.poll(async () => ((await noMestre(mestre)).fichas[NAVIO]?.x ?? 0) - (antesDeAndar[NAVIO]?.x ?? 0), { timeout: ESPERA, message: 'o navio anda com ela' }).toBe(G)
 
-  // 4. Ela passa ao Caio, que está lá dentro e precisa aceitar.
+  // 4. Ela oferece a quem estiver lá dentro, sem saber quem é: o Caio aceita.
   await bia.bringToFront()
   await bia.getByRole('button', { name: /^Passar o leme para/ }).click()
-  const tome = bia.getByRole('button', { name: /^Tomé/ })
-  await expect(tome).toBeVisible()
+  const laDentro = bia.getByRole('button', { name: /^Quem estiver lá dentro/ })
+  await expect(laDentro).toBeVisible()
+  await expect(bia.getByRole('button', { name: /^Tomé/ }), 'quem pilota não sabe quem está lá dentro').toHaveCount(0)
   await nasDuasTelas(bia, 'bia-3-passar')
-  await tome.click()
+  await laDentro.click()
   await expect(caio.getByText(/Lia quer passar o leme para você/)).toBeVisible({ timeout: ESPERA })
   await nasDuasTelas(caio, 'caio-2-oferta')
   await caio.getByRole('button', { name: 'Pegar', exact: true }).click()

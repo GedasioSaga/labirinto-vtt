@@ -219,10 +219,11 @@ describe('o volante do veículo', () => {
           o = `${quem} pede`
           m.diz(quem, { type: 'volante.pedir' })
         } else if (jogada === 5) {
-          const { passar = [] } = m.sabe(quem) ?? {}
+          const { passar = [], oferecer } = m.sabe(quem) ?? {}
           o = `${quem} passa`
           const para = um(passar)
-          if (para !== undefined) m.diz(quem, { type: 'volante.passar', para: para.id })
+          if (para !== undefined && (oferecer !== true || sorte() < 0.5)) m.diz(quem, { type: 'volante.passar', para: para.id })
+          else if (oferecer === true) m.diz(quem, { type: 'volante.passar' })
         } else if (jogada === 6) {
           o = `${quem} larga`
           m.diz(quem, { type: 'volante.largar' })
@@ -276,7 +277,17 @@ describe('o volante do veículo', () => {
       expect(m.motorista()).toBe('ana')
       // A Bia nunca viu a Tomé, mas conhece a Ana do convés; a Ana, por fora, não recebe quem está a bordo com ela às escondidas.
       expect(estado(m, 'bia')).toMatchObject({ leme: 'alguem', nome: 'nome de ana' })
-      expect(estado(m, 'ana')).toMatchObject({ lugar: 'fora', leme: 'eu', volta: true, passar: [{ id: 'bia', nome: 'nome de bia', dentro: true }] })
+      expect(estado(m, 'ana')).toEqual({ lugar: 'fora', leme: 'eu', timao: true, oferecer: true, volta: true, passar: [] })
+      // Quem pilota não sabe quem está lá dentro, nem se há alguém: a oferta não diz a quem foi, e o "não" não volta a ela.
+      m.diz('ana', { type: 'volante.passar' })
+      const oferta = m.sabe('bia')?.recebi
+      expect(oferta).toMatchObject({ tipo: 'oferecer', nome: 'nome de ana' })
+      const antesDoNao = m.fio.length
+      m.diz('bia', { type: 'volante.responder', pedidoId: oferta?.id ?? '', aceita: false })
+      expect(m.sabe('bia')?.recebi, 'o cartão sai da tela de quem disse não').toBeUndefined()
+      const daAna = (desde: number) => m.fio.slice(desde).filter(({ clientId, msg }) => clientId === m.conexao.get('ana') && msg.type.startsWith('volante.'))
+      expect(daAna(antesDoNao)).toEqual([])
+      expect(JSON.stringify(daAna(0)).match(/"(?:nome de )?bia"/g), 'nem nome nem id de quem está lá dentro').toBeNull()
       m.diz('ana', { type: 'volante.largar' })
       expect(estado(m, 'ana')).toMatchObject({ lugar: 'dentro', leme: 'vago', alcanca: true })
       expect(JSON.stringify(m.fio).includes('Isca do'), 'o nome secreto não sai em mensagem nenhuma').toBe(false)

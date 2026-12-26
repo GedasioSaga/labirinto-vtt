@@ -56,7 +56,7 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
     return () => window.clearTimeout(relogio)
   }, [esperando])
   const passar = dela.passar ?? []
-  const podePassar = dela.leme === 'eu' && passar.length > 0
+  const podePassar = dela.leme === 'eu' && (passar.length > 0 || dela.oferecer === true)
   useEffect(() => {
     if (!podePassar) setEscolhendo(false)
   }, [podePassar])
@@ -116,11 +116,18 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
           {passar.map((colega) => (
             <li key={colega.id}>
               <button type="button" aria-disabled={esperando} onClick={() => pedir(() => connection.passarVolante(colega.id))}>
-                <span>{colega.nome}</span>
-                {colega.dentro === true && <small>lá dentro, precisa aceitar</small>}
+                {colega.nome}
               </button>
             </li>
           ))}
+          {dela.oferecer === true && (
+            <li>
+              <button type="button" aria-disabled={esperando} onClick={() => pedir(() => connection.passarVolante())}>
+                <span>Quem estiver lá dentro</span>
+                <small>pega o primeiro que aceitar</small>
+              </button>
+            </li>
+          )}
         </ul>
       )}
       {!paused && dela.leme === 'eu' && botao(textoDeLargar(dela), connection.largarVolante, dela.volta === true ? ' e voltar para dentro' : '')}
