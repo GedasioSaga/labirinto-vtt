@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { categoriaLimpa, idDoItemDaPeca, itemDaPecaDesenhada, novoItemDoCatalogo, pastaDaPecaDePuzzle, type ItemDoCatalogo, type PastaDeItens } from '../lib/acervoDeItens'
+import { categoriaLimpa, novoItemDoCatalogo, pastaDaPecaDePuzzle, type ItemDoCatalogo, type PastaDeItens } from '../lib/acervoDeItens'
 import { escolherImagemDoItem, imagemDoItemDoBlob } from '../lib/imagemDoItem'
 import { focoDeixaDesfazerGlobal } from '../lib/keymap'
 import type { AlvoDoAcervo } from '../lib/party'
@@ -20,10 +20,6 @@ import {
   recusaParaMoverAPasta,
   semAPasta,
 } from '../lib/pastasDosItens'
-import { IDS_DAS_PECAS_DO_TIPO, TIPOS_DA_PECA_DESENHADA, urlDaPeca } from '../puzzles/arte/pecas'
-import { guardarPecaDesenhada } from '../puzzles/arte/rasterizar'
-import { NOME_DO_TIPO_DA_PECA, PECAS_DESENHADAS } from '../puzzles/padroes'
-import { CATEGORIA_DA_PECA_DE_PUZZLE, type IdDaPecaDesenhada } from '../puzzles/tipos'
 import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
 import { useToastStore } from '../stores/toastStore'
 import { ATRIBUTO_DO_ALVO, TOPO, useArrastoDoAcervoDeItens, type Arrastado, type Avaliacao } from './arrastoDoAcervoDeItens'
@@ -31,7 +27,7 @@ import { BotaoMais } from './BotaoMais'
 import { lerListaDeIds } from '../lib/cenasFixadas'
 import { CampoDeBusca, ehAtalhoDaBusca, itemCasaNaBusca, palavrasDaBusca, textosDeBusca } from './BuscaDoAcervoDeItens'
 import { ImagemOuIniciais } from './FichaPecas'
-import { ChevronDownIcon, CloseIcon, FolderIcon, ReticenciasIcon } from './icons'
+import { ChevronDownIcon, FolderIcon, ReticenciasIcon } from './icons'
 import { ItemDoCatalogoDialog } from './ItemDoCatalogoDialog'
 import { IconeDoLivro } from './livro/icones'
 import './AcervoDeItensPanel.css'
@@ -56,10 +52,10 @@ import './TokenLibraryPanel.css'
  * maiúscula, palavras em qualquer ponto do nome; a pasta com achado abre só
  * na tela, a sem achado sai da vista; "N de M itens" ou "Nada com …".
  *
- * PEÇAS DE PUZZLE (plano dos puzzles, §1.4): o "+ Peça" abre a vitrine das 13
- * peças desenhadas. Tocar numa grava o desenho em PNG na mídia e cria o item,
- * na pasta "Peça de puzzle"; a que já está no acervo leva o selo e abre o item
- * (para "Dar a…"), sem criar outro.
+ * PEÇAS DE PUZZLE (26/12/2026: "são tantas que eu fico perdido"): a pasta "Peça
+ * de puzzle" não aparece aqui quando há a aba Puzzles (`acervoDePuzzles/`), que
+ * as mostra juntas pelo puzzle; no lugar fica uma linha que leva a ela. Só a
+ * vista muda: a pasta continua no arquivo, com tudo o que há nela.
  */
 
 export interface AcervoDeItensPanelProps {
@@ -79,6 +75,8 @@ export interface AcervoDeItensPanelProps {
   onSoltarNoMapa?: (item: ItemDoCatalogo, clientX: number, clientY: number, comoPino: boolean) => boolean
   /** O "+" do cartão: o item no chão, no centro da vista, como o soltar sem Alt. Ausente = sem "+". */
   onPorNoCentro?: (item: ItemDoCatalogo) => void
+  /** Leva à aba Puzzles, com esta busca. Ausente = não há a aba, e a pasta das peças fica à vista aqui. */
+  onIrParaPuzzles?: (busca: string) => void
 }
 
 /** O que a linha de ajuda diz: o gesto e o modificador, que de outro jeito ninguém descobre. */
@@ -258,14 +256,32 @@ function ehCtrlZ(event: ReactKeyboardEvent<HTMLElement>): boolean {
   return (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z'
 }
 
-export function AcervoDeItensPanel({ alvos, onDar, onErro, onSoltarNoMapa, onPorNoCentro }: AcervoDeItensPanelProps) {
+/** O acervo sem a pasta das peças de puzzle; a pasta que o mestre criou dentro dela sobe ao topo, com o que há nela. */
+export function semAPastaDasPecas(itens: readonly ItemDoCatalogo[], pastas: readonly PastaDeItens[], pastaDasPecas: string): { itens: ItemDoCatalogo[]; pastas: PastaDeItens[]; pecas: ItemDoCatalogo[] } {
+  return {
+    itens: itens.filter((item) => item.pasta !== pastaDasPecas),
+    pecas: itens.filter((item) => item.pasta === pastaDasPecas),
+    pastas: pastas.flatMap((pasta) => {
+      if (pasta.id === pastaDasPecas) return []
+      const { paiId, ...noTopo } = pasta
+      return paiId === pastaDasPecas ? noTopo : pasta
+    }),
+  }
+}
+
+export function AcervoDeItensPanel({ alvos, onDar, onErro, onSoltarNoMapa, onPorNoCentro, onIrParaPuzzles }: AcervoDeItensPanelProps) {
   const tituloId = useId()
   const idBase = useId()
   const raizRef = useRef<HTMLElement | null>(null)
   const buscaRef = useRef<HTMLInputElement | null>(null)
-  const itens = useAcervoDeItensStore((state) => state.itens)
+  const todosOsItens = useAcervoDeItensStore((state) => state.itens)
   const categorias = useAcervoDeItensStore((state) => state.categorias)
-  const pastas = useAcervoDeItensStore((state) => state.pastas)
+  const todasAsPastas = useAcervoDeItensStore((state) => state.pastas)
+  const pastaDasPecas = onIrParaPuzzles === undefined ? undefined : pastaDaPecaDePuzzle(todasAsPastas)?.id
+  const { itens, pastas, pecas } = useMemo(
+    () => (pastaDasPecas === undefined ? { itens: todosOsItens, pastas: todasAsPastas, pecas: [] } : semAPastaDasPecas(todosOsItens, todasAsPastas, pastaDasPecas)),
+    [todosOsItens, todasAsPastas, pastaDasPecas],
+  )
   const aviso = useAcervoDeItensStore((state) => state.aviso)
   const podeGravar = useAcervoDeItensStore((state) => state.podeGravar)
   /** O item aberto: o id de um gravado, ou o novo ainda fora do acervo. */
@@ -285,13 +301,6 @@ export function AcervoDeItensPanel({ alvos, onDar, onErro, onSoltarNoMapa, onPor
   })
   /** RECENTES (18/11/2026): os itens dados, postos no mapa ou salvos por último, deste computador. */
   const [recentes, setRecentes] = useState<string[]>(() => lerListaDeIds(lerDoNavegador(CHAVE_DOS_RECENTES)).slice(0, RECENTES_DO_ACERVO_MAX))
-  /** PEÇAS DE PUZZLE: a vitrine das peças desenhadas aberta. */
-  const [pecasAbertas, setPecasAbertas] = useState(false)
-  /** A peça sendo desenhada e gravada agora: o segundo toque no meio não grava de novo. */
-  const pondoRef = useRef<IdDaPecaDesenhada | null>(null)
-  const [pondo, setPondo] = useState<IdDaPecaDesenhada | null>(null)
-  const botaoDasPecasRef = useRef<HTMLButtonElement | null>(null)
-
   useEffect(() => {
     void useAcervoDeItensStore.getState().recarregar()
   }, [])
@@ -458,48 +467,12 @@ export function AcervoDeItensPanel({ alvos, onDar, onErro, onSoltarNoMapa, onPor
     else {
       const lugar = lugarDoItemNovo(loja.pastas, item)
       await loja.salvarItem(lugar.item, lugar.pastas)
+      // Nasceu na pasta que não aparece aqui: sem o aviso, o item novo sumiria da vista.
+      if (onIrParaPuzzles !== undefined && lugar.item.pasta !== undefined && lugar.item.pasta === pastaDaPecaDePuzzle(lugar.pastas)?.id) {
+        useToastStore.getState().push('info', `“${lugar.item.nome}” ficou na aba Puzzles.`, undefined, { actions: [{ label: 'Ver lá', run: () => onIrParaPuzzles(lugar.item.nome) }] })
+      }
     }
     usou(item.id)
-  }
-
-  /** Abre a vitrine com o foco na primeira peça; fecha com o foco de volta no "+ Peça". */
-  const alternarPecas = (abrir: boolean) => {
-    setPecasAbertas(abrir)
-    requestAnimationFrame(() => {
-      if (!abrir) botaoDasPecasRef.current?.focus()
-      else raizRef.current?.querySelector<HTMLButtonElement>('.lb-itens__peca')?.focus()
-    })
-  }
-
-  /**
-   * A peça desenhada vira item: o PNG vai para a mídia, o item para a pasta das
-   * peças (que abre, para o item ficar à vista), e o aviso tem o "Abrir". A que
-   * já está no acervo só abre o item.
-   */
-  const porPecaNoAcervo = async (peca: IdDaPecaDesenhada) => {
-    const jaNoAcervo = useAcervoDeItensStore.getState().itens.find((item) => item.id === idDoItemDaPeca(peca))
-    if (jaNoAcervo !== undefined) {
-      setAberto({ id: jaNoAcervo.id })
-      return
-    }
-    if (pondoRef.current !== null) return
-    pondoRef.current = peca
-    setPondo(peca)
-    try {
-      const imagem = await guardarPecaDesenhada(peca)
-      const loja = useAcervoDeItensStore.getState()
-      const lugar = itemDaPecaDesenhada(peca, imagem, loja.pastas)
-      const pasta = lugar.item.pasta
-      await loja.salvarItem(lugar.item, pasta === undefined ? lugar.pastas : comAbertas(lugar.pastas, pasta))
-      usou(lugar.item.id)
-      const onde = pasta === undefined ? SEM_PASTA : (lugar.pastas.find((outra) => outra.id === pasta)?.nome ?? CATEGORIA_DA_PECA_DE_PUZZLE)
-      useToastStore.getState().push('info', `“${lugar.item.nome}” entrou no acervo, em ${onde}.`, undefined, { actions: [{ label: 'Abrir', run: () => setAberto({ id: lugar.item.id }) }] })
-    } catch (erro) {
-      avisarErro(erro)
-    } finally {
-      pondoRef.current = null
-      setPondo(null)
-    }
   }
 
   /** Põe o cursor na busca com o texto selecionado: digitar substitui, a seta mantém. */
@@ -539,7 +512,7 @@ export function AcervoDeItensPanel({ alvos, onDar, onErro, onSoltarNoMapa, onPor
   }
 
   // A busca única do Acervo: nome, categoria, descrição e o caminho da pasta (montado uma vez por mudança do acervo).
-  const textos = useMemo(() => textosDeBusca(itens, pastas), [itens, pastas])
+  const textos = useMemo(() => textosDeBusca(todosOsItens, todasAsPastas), [todosOsItens, todasAsPastas])
   // Acervo sem item não tem busca (o campo sai e leva o texto junto).
   const vazio = itens.length === 0
   if (vazio && busca !== '') setBusca('')
@@ -551,6 +524,7 @@ export function AcervoDeItensPanel({ alvos, onDar, onErro, onSoltarNoMapa, onPor
   const existentes = new Map(itens.map((item) => [item.id, item]))
   const usadosPorUltimo = buscando ? [] : recentes.flatMap((id) => existentes.get(id) ?? [])
   const nadaAchado = buscando && visiveis.length === 0
+  const pecasAchadas = buscando ? pecas.filter((item) => itemCasaNaBusca(textos.get(item.id), palavras)).length : pecas.length
   const resultado = !buscando ? '' : nadaAchado ? `Nada com “${busca.trim()}”.` : `${visiveis.length} de ${itens.length} ${itens.length === 1 ? 'item' : 'itens'}`
   const porPai = pastasPorPai(pastas)
   const itensPorPasta = new Map<string | null, ItemDoCatalogo[]>()
@@ -622,74 +596,6 @@ export function AcervoDeItensPanel({ alvos, onDar, onErro, onSoltarNoMapa, onPor
         onCancelar={() => fecharFormulario(paiId)}
       />
     ) : null
-
-  const vitrineDasPecas = () => {
-    const idDoTitulo = `${idBase}-pecas`
-    const pastaDasPecas = pastaDaPecaDePuzzle(pastas)
-    const idsNoAcervo = new Set(itens.map((item) => item.id))
-    const celulaDaPeca = (peca: IdDaPecaDesenhada) => {
-      const { nome } = PECAS_DESENHADAS[peca]
-      const noAcervo = idsNoAcervo.has(idDoItemDaPeca(peca))
-      return (
-        <li key={peca} className="lb-itens__celula">
-          <button
-            type="button"
-            className="lb-itens__item lb-itens__peca"
-            aria-label={noAcervo ? `Abrir ${nome}, já no acervo` : `Pôr ${nome} no acervo`}
-            title={noAcervo ? `${nome}: já está no acervo` : nome}
-            aria-busy={pondo === peca}
-            data-no-acervo={noAcervo ? '' : undefined}
-            onClick={() => void porPecaNoAcervo(peca)}
-          >
-            <span className="lb-itens__foto">
-              <img src={urlDaPeca(peca)} alt="" draggable={false} />
-            </span>
-            <span className="lb-itens__nome">{nome}</span>
-            {noAcervo && (
-              <span className="lb-itens__peca-selo" aria-hidden="true">
-                <svg viewBox="0 0 12 12" width="10" height="10" focusable="false">
-                  <path d="M2.5 6.2 5 8.6l4.5-5.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-            )}
-          </button>
-        </li>
-      )
-    }
-    return (
-      <div
-        className="lb-itens__pecas"
-        role="group"
-        aria-labelledby={idDoTitulo}
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape') return
-          // Fecha a vitrine e volta ao "+ Peça"; não chega ao mapa.
-          event.preventDefault()
-          event.stopPropagation()
-          alternarPecas(false)
-        }}
-      >
-        <div className="lb-itens__pecas-topo">
-          <p id={idDoTitulo} className="lb-acervo__pasta-titulo">
-            Peças de puzzle desenhadas
-          </p>
-          <button type="button" className="lb-acervo__mover" aria-label="Fechar as peças desenhadas" title="Fechar (Esc)" onClick={() => alternarPecas(false)}>
-            <CloseIcon size={14} />
-          </button>
-        </div>
-        <p className="lb-label lb-itens__dica">Toque numa peça para pô-la no acervo, na pasta {pastaDasPecas?.nome ?? CATEGORIA_DA_PECA_DE_PUZZLE}.</p>
-        {/* 21/11: são 77 peças; cada tipo (para encaixar, para juntar, chaves) com o seu título. */}
-        {TIPOS_DA_PECA_DESENHADA.map((tipo) => (
-          <section key={tipo} className="lb-itens__pecas-grupo" aria-labelledby={`${idDoTitulo}-${tipo}`}>
-            <p id={`${idDoTitulo}-${tipo}`} className="lb-label lb-itens__pecas-tipo">
-              {NOME_DO_TIPO_DA_PECA[tipo]}
-            </p>
-            <ul className="lb-itens__grade">{IDS_DAS_PECAS_DO_TIPO[tipo].map(celulaDaPeca)}</ul>
-          </section>
-        ))}
-      </div>
-    )
-  }
 
   const menuDaPasta = (pasta: PastaDeItens) => {
     const mae = pastasAcimaDe(pastas, pasta.id).at(-1)
@@ -815,7 +721,7 @@ export function AcervoDeItensPanel({ alvos, onDar, onErro, onSoltarNoMapa, onPor
   const mostrarSemPasta = soltos.length > 0 || arrastandoDeDentro
   const rotuloDoTopo = arrastado?.tipo === 'pasta' && soltos.length === 0 ? 'Topo' : SEM_PASTA
   const dica = [onSoltarNoMapa !== undefined ? DICA_DO_ARRASTO : '', podeGravar ? DICA_DAS_PASTAS : ''].filter((frase) => frase !== '').join(' ')
-  const itemAberto = aberto === null ? undefined : 'novo' in aberto ? aberto.novo : itens.find((item) => item.id === aberto.id)
+  const itemAberto = aberto === null ? undefined : 'novo' in aberto ? aberto.novo : todosOsItens.find((item) => item.id === aberto.id)
   const classeDaSecao = ['lb-section', 'lb-itens', arrastado !== null && 'lb-itens--arrastando'].filter(Boolean).join(' ')
 
   return (
@@ -828,11 +734,9 @@ export function AcervoDeItensPanel({ alvos, onDar, onErro, onSoltarNoMapa, onPor
           <div className="lb-acervo__acoes-topo">
             <BotaoMais nome="Nova pasta" texto="Pasta" dica="Cria uma pasta no acervo de itens" onClick={() => abrirFormulario({ tipo: 'nova', paiId: null })} />
             <BotaoMais nome="Novo item" texto="Item" dica="Cadastra um item no acervo do app" onClick={() => setAberto({ novo: novoItemDoCatalogo() })} />
-            <BotaoMais ref={botaoDasPecasRef} nome="Nova peça de puzzle" texto="Peça" dica="Põe no acervo uma das peças de puzzle desenhadas" onClick={() => alternarPecas(!pecasAbertas)} />
           </div>
         )}
       </div>
-      {pecasAbertas && podeGravar && vitrineDasPecas()}
       {!vazio && (
         <div className="lb-acervo__busca" role="search">
           <CampoDeBusca campoRef={buscaRef} onMudar={setBusca} onDescer={descerParaOPrimeiro} />
@@ -853,6 +757,16 @@ export function AcervoDeItensPanel({ alvos, onDar, onErro, onSoltarNoMapa, onPor
             ))}
           </select>
         </label>
+      )}
+      {onIrParaPuzzles !== undefined && pecasAchadas > 0 && (
+        <p className="lb-label lb-itens__puzzles">
+          {pecasAchadas === 1 ? '1 peça de puzzle ' : `${pecasAchadas} peças de puzzle `}
+          {buscando ? `com “${busca.trim()}” ` : ''}
+          {pecasAchadas === 1 ? 'fica' : 'ficam'} na aba{' '}
+          <button type="button" className="gr-link" onClick={() => onIrParaPuzzles(buscando ? busca.trim() : '')}>
+            Puzzles
+          </button>
+        </p>
       )}
       {usadosPorUltimo.length > 0 && (
         <div className="lb-acervo__pasta lb-itens__pasta lb-itens__recentes" role="group" aria-label="Recentes">
