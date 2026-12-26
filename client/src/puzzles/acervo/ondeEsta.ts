@@ -1,0 +1,103 @@
+import { itemDoObjeto } from '../../lib/itemNoMapa'
+import { ehMobiliaComConteudo, type MobiliaComConteudo } from '../../lib/conteudoDoObjeto'
+import { desafiosDo } from '../../lib/desafios'
+import { itemOfPin } from '../../lib/items'
+import type { CarriedItem, MapData } from '../../types/map'
+import { pecasPostas } from '../motor'
+
+/**
+ * ONDE ESTÁ CADA PEÇA: no chão, dentro de um baú, à venda, na mochila de alguém, já posta num puzzle ou como prêmio de
+ * outro. Lê os mapas e as fichas que recebe; nunca muda nada, e só a tela do mestre pergunta. Puro.
+ */
+export interface MapaDosPuzzles {
+  id: string
+  nome: string
+  /** O mapa aberto agora. */
+  aqui: boolean
+  /** É da mesa aberta (a cena de agora ou outra da mesma aventura): a peça de lá já está em jogo. */
+  naMesa: boolean
+  map: Pick<MapData, 'props' | 'pins' | 'tokens' | 'desafios'>
+}
+
+export interface FichaComMochila {
+  nome: string
+  mochila?: readonly CarriedItem[]
+}
+
+interface NoMapa {
+  mapa: string
+  aqui: boolean
+  naMesa: boolean
+  quantas: number
+}
+
+export type LugarDaPeca =
+  | (NoMapa & { tipo: 'chao'; oculta: boolean })
+  | (NoMapa & { tipo: 'dentro'; objeto: MobiliaComConteudo | null })
+  | (NoMapa & { tipo: 'loja' })
+  | (NoMapa & { tipo: 'posta'; quem: string })
+  | (NoMapa & { tipo: 'premio'; puzzle: string })
+  | { tipo: 'mochila'; quem: string; naMesa: true; quantas: number }
+
+export type LugaresDasPecas = ReadonlyMap<string, readonly LugarDaPeca[]>
+
+const DE_DENTRO: Readonly<Record<MobiliaComConteudo, string>> = { bau: 'do baú', cofre: 'do cofre', caixa: 'da caixa', barril: 'do barril' }
+
+export function lugaresDasPecas(mapas: readonly MapaDosPuzzles[], fichas: readonly FichaComMochila[]): LugaresDasPecas {
+  const lugares = new Map<string, LugarDaPeca[]>()
+  const anotar = (itemId: string | undefined, lugar: LugarDaPeca) => {
+    if (itemId === undefined) return
+    const lista = lugares.get(itemId)
+    if (lista === undefined) lugares.set(itemId, [lugar])
+    else lista.push(lugar)
+  }
+  // A mochila pode estar no boneco e na ficha dele (a mesma vaga): conta uma vez.
+  const vagasVistas = new Set<string>()
+  const anotarMochila = (quem: string, mochila: readonly CarriedItem[] | undefined) => {
+    for (const vaga of mochila ?? []) {
+      if (vaga.itemId === undefined || vagasVistas.has(`${vaga.id}|${vaga.itemId}`)) continue
+      vagasVistas.add(`${vaga.id}|${vaga.itemId}`)
+      anotar(vaga.itemId, { tipo: 'mochila', quem, naMesa: true, quantas: vaga.quantidade ?? 1 })
+    }
+  }
+  for (const ficha of fichas) anotarMochila(ficha.nome, ficha.mochila)
+  for (const { nome: mapa, aqui, naMesa, map } of mapas) {
+    const noMapa = (quantas = 1): NoMapa => ({ mapa, aqui, naMesa, quantas })
+    for (const prop of map.props) {
+      const item = itemDoObjeto(prop)
+      if (item !== null) anotar(item.itemId, { tipo: 'chao', ...noMapa(item.quantidade), oculta: prop.secret === true })
+      for (const dentro of prop.conteudo?.itens ?? []) anotar(dentro.item.itemId, { tipo: 'dentro', ...noMapa(dentro.quantidade), objeto: ehMobiliaComConteudo(prop.mobilia) ? prop.mobilia : null })
+    }
+    for (const pin of map.pins) {
+      const item = itemOfPin(pin)
+      if (item !== null) anotar(item.itemId, { tipo: 'chao', ...noMapa(item.quantidade), oculta: pin.secret === true })
+      for (const venda of 'loja' in pin ? (pin.loja ?? []) : []) anotar(venda.acervo?.itemId, { tipo: 'loja', ...noMapa(venda.estoque) })
+    }
+    // Só quem está na mesa tem mochila que interessa: o boneco de um mapa fechado não está jogando.
+    if (naMesa) for (const token of map.tokens) anotarMochila(token.name, token.mochila)
+    for (const desafio of desafiosDo(map)) {
+      if (desafio.minigame.jogo !== 'puzzle') continue
+      const puzzle = desafio.minigame.puzzle
+      for (const { vaga, por } of desafio.progressoDoPuzzle === undefined ? [] : pecasPostas(desafio.progressoDoPuzzle)) anotar(vaga.itemId, { tipo: 'posta', ...noMapa(), quem: por.nome })
+      for (const premio of puzzle.desfecho.itens) anotar(premio.item.itemId, { tipo: 'premio', ...noMapa(premio.quantidade), puzzle: desafio.nome })
+      if (puzzle.troca !== null) anotar(puzzle.troca.guarda, { tipo: 'premio', ...noMapa(), puzzle: desafio.nome })
+    }
+  }
+  return lugares
+}
+
+/** "No chão deste mapa", "Dentro do baú, em Farol", "Na mochila de Helena". */
+export function textoDoLugar(lugar: LugarDaPeca): string {
+  if (lugar.tipo === 'mochila') return `Na mochila de ${lugar.quem}`
+  const onde = lugar.aqui ? 'neste mapa' : `em ${lugar.mapa}`
+  if (lugar.tipo === 'chao') return `No chão, ${onde}${lugar.oculta ? ' (escondida dos jogadores)' : ''}`
+  if (lugar.tipo === 'dentro') return `Dentro ${lugar.objeto === null ? 'de um objeto' : DE_DENTRO[lugar.objeto]}, ${onde}`
+  if (lugar.tipo === 'loja') return `À venda, ${onde}`
+  if (lugar.tipo === 'posta') return `Já posta no puzzle por ${lugar.quem}`
+  return `Prêmio do puzzle ${lugar.puzzle}, ${onde}`
+}
+
+/** Quantas unidades da peça já estão em jogo na mesa aberta. */
+export function quantasNaMesa(lugares: readonly LugarDaPeca[]): number {
+  return lugares.reduce((soma, lugar) => soma + (lugar.naMesa ? lugar.quantas : 0), 0)
+}

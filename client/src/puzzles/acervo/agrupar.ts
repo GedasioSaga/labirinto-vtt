@@ -1,0 +1,359 @@
+import { idDoItemDaPeca, type ItemDoCatalogo } from '../../lib/acervoDeItens'
+import { desafiosDo } from '../../lib/desafios'
+import { normalizeForSearch } from '../../lib/mapObjects'
+import { IDS_DAS_PECAS_DESENHADAS } from '../arte/pecas'
+import { camadasDoPuzzle, camadasPadrao, descricaoDaLamina, idDoItemDaLamina, marcasDas, NOME_DA_FIGURA, NOME_DO_MATERIAL_DAS_CAMADAS, puzzleDasCamadas, quantasLaminas } from '../camadas/camadas'
+import { deslizantesPadrao, encaixeDaPecaQueFalta } from '../deslizantes/deslizantes'
+import { NOME_DO_MODELO, PECAS_DESENHADAS, puzzleDoModelo } from '../padroes'
+import { encaixesDoRelevo, ordemDasPlacas, puzzleDoRelevo, visualDoRelevo } from '../relevo/relevo'
+import {
+  CATEGORIA_DA_PECA_DE_PUZZLE,
+  CENAS_DO_RELEVO,
+  FIGURAS_DAS_DESLIZANTES,
+  LACUNAS_DO_RELEVO_MAX,
+  LACUNAS_DO_RELEVO_MIN,
+  LADO_DAS_DESLIZANTES_PADRAO,
+  MATERIAIS_DAS_CAMADAS,
+  MODELOS_DO_PUZZLE,
+  type FiguraDasCamadas,
+  type IdDaPecaDesenhada,
+  type MaterialDasCamadas,
+  type ModeloDePuzzle,
+  type Puzzle,
+} from '../tipos'
+import { lugaresDasPecas, quantasNaMesa, type FichaComMochila, type LugarDaPeca, type LugaresDasPecas, type MapaDosPuzzles } from './ondeEsta'
+import { conjuntoDaOrigem, grupoDaDesenhada, grupoDaPecaAvulsa, GRUPOS_DE_PECAS, nomeDoConjunto, nomeDoPainel, nomeDoTabuleiro, NOME_DO_GRUPO_DE_PECAS, origemDaPeca, type IdDoGrupoDePecas, type OrigemDaPeca } from './origem'
+import { pecasDoPuzzle, type PecaPedida } from './pecasDoPuzzle'
+
+/**
+ * OS PUZZLES DO ACERVO (pedido do dono de 26/12/2026: "as peças do puzzles são tantas que eu fico perdido"): junta as
+ * peças de cada puzzle num cartão só. Nada disto se grava: o agrupamento sai do id de cada item (`origem.ts`) e dos
+ * puzzles que já estão nos mapas e em Meus puzzles. Todo item de puzzle cai em pelo menos um lugar, e o que sumiu do
+ * acervo aparece como falta. Puro.
+ */
+
+export interface PecaNoAcervo {
+  itemId: string
+  /** O nome do item, como o mestre deixou; sem o item, o de fábrica. */
+  nome: string
+  /** `null` = não está no acervo (nunca entrou, ou foi apagada). */
+  item: ItemDoCatalogo | null
+  /** Quantas o puzzle pede. */
+  pedidas: number
+  lugares: readonly LugarDaPeca[]
+}
+
+/**
+ * `montado`: está num mapa. `modelo`: só em Meus puzzles. `orfao`: as peças existem, e o puzzle delas não está em lugar
+ * nenhum. `pronto`: arte do programa que nenhum puzzle do mestre usa.
+ */
+export type TipoDoCartao = 'montado' | 'modelo' | 'orfao' | 'pronto'
+
+export interface CartaoDoPuzzle {
+  id: string
+  tipo: TipoDoCartao
+  nome: string
+  /** De onde sai a imagem inteira; `null` = não dá para saber (a tela mostra as peças juntas). */
+  arte: Puzzle | null
+  /** O desafio do mapa aberto; `null` = não está neste mapa. */
+  desafioAqui: string | null
+  modeloId: string | null
+  mapas: readonly { id: string; nome: string; aqui: boolean; naMesa: boolean }[]
+  pecas: readonly PecaNoAcervo[]
+  /** Da mesma arte, mas este puzzle não pede (as outras placas do painel). */
+  outras: readonly PecaNoAcervo[]
+  /** Encaixes em que o mestre ainda não escolheu a peça. */
+  semEscolha: number
+  /** A posição, no acervo, da peça que entrou por último; -1 = nenhuma entrou. */
+  recente: number
+}
+
+export interface GrupoDePecas {
+  id: IdDoGrupoDePecas
+  nome: string
+  pecas: readonly PecaNoAcervo[]
+  /** Os desenhos do programa que ainda não viraram item. */
+  desenhos: readonly IdDaPecaDesenhada[]
+}
+
+export interface PuzzlesDoAcervo {
+  montados: readonly CartaoDoPuzzle[]
+  /** Os que não pedem peça solta (rodas, xadrez, luzes…). */
+  semPeca: readonly CartaoDoPuzzle[]
+  orfaos: readonly CartaoDoPuzzle[]
+  prontos: readonly CartaoDoPuzzle[]
+  grupos: readonly GrupoDePecas[]
+  /** Quantos itens do acervo são peça de puzzle. */
+  quantasPecas: number
+}
+
+export interface EntradaDosPuzzles {
+  itens: readonly ItemDoCatalogo[]
+  /** A pasta "Peça de puzzle" do acervo, se há uma. */
+  pastaDasPecas: string | undefined
+  mapas: readonly MapaDosPuzzles[]
+  fichas: readonly FichaComMochila[]
+  modelos: readonly ModeloDePuzzle[]
+  /** A figura reconhecida pela imagem das lâminas, por conjunto (`reconhecer.ts`). */
+  figuras?: ReadonlyMap<string, FiguraDasCamadas>
+}
+
+const semCaixa = (texto: string): string => texto.toLocaleLowerCase('pt-BR')
+
+/** É peça de puzzle: pelo id, pela categoria ou por morar na pasta das peças (o que o mestre pôs lá). */
+export function ehPecaDePuzzle(item: Pick<ItemDoCatalogo, 'id' | 'categoria' | 'pasta'>, pastaDasPecas: string | undefined): boolean {
+  return origemDaPeca(item.id) !== null || semCaixa(item.categoria) === semCaixa(CATEGORIA_DA_PECA_DE_PUZZLE) || (pastaDasPecas !== undefined && item.pasta === pastaDasPecas)
+}
+
+// ------------------------------------------------------------------ os puzzles prontos do programa
+
+/** As peças desenhadas pelo id que elas têm (ou terão) no acervo. */
+const DESENHADAS_LIGADAS: Readonly<Partial<Record<IdDaPecaDesenhada, string>>> = Object.fromEntries(IDS_DAS_PECAS_DESENHADAS.map((peca) => [peca, idDoItemDaPeca(peca)]))
+const FIGURAS_DE_FABRICA: readonly Exclude<FiguraDasCamadas, 'codigo' | 'imagem'>[] = ['farol', 'rosa', 'chave', 'mariposa']
+
+function tabuleiroPronto(figura: Parameters<typeof nomeDoTabuleiro>[0], material: Parameters<typeof nomeDoTabuleiro>[1], lado: number): Puzzle {
+  // Embaralho fixo: o cartão é o mesmo a cada vez que a aba abre.
+  const deslizantes = { ...deslizantesPadrao(1), figura, material, lado, alvo: lado * lado - 1, pecaFora: true }
+  return { ...puzzleDoModelo('fonte'), nome: nomeDoTabuleiro(figura, material), futuro: deslizantes, encaixes: [encaixeDaPecaQueFalta(deslizantes)], troca: null }
+}
+
+function mesaPronta(figura: FiguraDasCamadas, material: MaterialDasCamadas, quantas?: number): Puzzle {
+  return { ...puzzleDasCamadas(puzzleDoModelo('fonte'), { ...camadasPadrao(), figura, material }, quantas), nome: nomeDaMesa(figura, material) }
+}
+
+function nomeDaMesa(figura: FiguraDasCamadas, material: MaterialDasCamadas): string {
+  return `Mesa de luz: ${NOME_DA_FIGURA[figura]}, ${semCaixa(NOME_DO_MATERIAL_DAS_CAMADAS[material])}`
+}
+
+interface Pronto {
+  id: string
+  nome: string
+  puzzle: Puzzle
+  conjunto: string | null
+}
+
+let mesasProntas: readonly Pronto[] | null = null
+let modelosProntos: readonly Pronto[] | null = null
+
+/** As quatro figuras da mesa de luz, no corte de fábrica: o mesmo corte sempre, e por isso as mesmas lâminas. */
+function asMesasProntas(): readonly Pronto[] {
+  mesasProntas ??= FIGURAS_DE_FABRICA.map((figura) => {
+    const puzzle = mesaPronta(figura, 'vidro')
+    return { id: `pronto-mesa-${figura}`, nome: puzzle.nome, puzzle, conjunto: conjuntoDasCamadas(puzzle) }
+  })
+  return mesasProntas
+}
+
+function osModelosProntos(): readonly Pronto[] {
+  modelosProntos ??= MODELOS_DO_PUZZLE.map((modelo) => ({ id: `pronto-modelo-${modelo}`, nome: NOME_DO_MODELO[modelo], puzzle: puzzleDoModelo(modelo, DESENHADAS_LIGADAS), conjunto: null })).filter(({ puzzle }) => pecasDoPuzzle(puzzle).pecas.length > 0)
+  return modelosProntos
+}
+
+function conjuntoDasCamadas(puzzle: Puzzle): string | null {
+  const camadas = camadasDoPuzzle(puzzle)
+  if (camadas === null) return null
+  const quantas = quantasLaminas(puzzle)
+  return conjuntoDaOrigem(origemDaPeca(idDoItemDaLamina(camadas, quantas, marcasDas(camadas, quantas)[0])))
+}
+
+// ------------------------------------------------------------------ juntar
+
+interface Achado {
+  puzzle: Puzzle
+  nome: string
+  pedidas: readonly PecaPedida[]
+  semEscolha: number
+  modeloId: string | null
+  desafioAqui: string | null
+  mapas: { id: string; nome: string; aqui: boolean; naMesa: boolean }[]
+}
+
+/** Os puzzles dos mapas. O mesmo puzzle em cópias do mapa é um cartão só, com os lugares todos; dois no mesmo mapa são dois. */
+function puzzlesDosMapas(mapas: readonly MapaDosPuzzles[]): Map<string, Achado> {
+  const achados = new Map<string, Achado>()
+  for (const mapa of mapas) {
+    const vistosAqui = new Map<string, number>()
+    for (const desafio of desafiosDo(mapa.map)) {
+      if (desafio.minigame.jogo !== 'puzzle') continue
+      const { puzzle, modeloId } = desafio.minigame
+      const { pecas, semEscolha } = pecasDoPuzzle(puzzle)
+      const nome = desafio.nomeProprio === true || puzzle.nome.trim() === '' ? desafio.nome : puzzle.nome
+      const chave = JSON.stringify([nome, puzzle.visual, puzzle.futuro?.tipo ?? '', pecas.map((peca) => peca.itemId)])
+      const vez = vistosAqui.get(chave) ?? 0
+      vistosAqui.set(chave, vez + 1)
+      const lugar = { id: mapa.id, nome: mapa.nome, aqui: mapa.aqui, naMesa: mapa.naMesa }
+      const antes = achados.get(`${chave}|${vez}`)
+      if (antes === undefined) achados.set(`${chave}|${vez}`, { puzzle, nome, pedidas: pecas, semEscolha, modeloId, desafioAqui: mapa.aqui ? desafio.id : null, mapas: [lugar] })
+      else {
+        antes.mapas.push(lugar)
+        if (mapa.aqui) antes.desafioAqui = desafio.id
+      }
+    }
+  }
+  return achados
+}
+
+/** Dá a cada nome repetido um número ("Mesa de luz de 4 lâminas (2)"): dois cartões iguais não se distinguem. */
+function semNomeRepetido(cartoes: readonly CartaoDoPuzzle[]): CartaoDoPuzzle[] {
+  const vezes = new Map<string, number>()
+  return cartoes.map((cartao) => {
+    const vez = (vezes.get(cartao.nome) ?? 0) + 1
+    vezes.set(cartao.nome, vez)
+    return vez === 1 ? cartao : { ...cartao, nome: `${cartao.nome} (${vez})` }
+  })
+}
+
+/** O material das lâminas pela descrição do item, que é a de fábrica; o mestre que a trocou fica com o vidro. */
+function materialDasLaminas(itens: readonly ItemDoCatalogo[]): MaterialDasCamadas {
+  return MATERIAIS_DAS_CAMADAS.find((material) => itens.some((item) => item.descricao === descricaoDaLamina({ material }))) ?? 'vidro'
+}
+
+export function puzzlesDoAcervo({ itens, pastaDasPecas, mapas, fichas, modelos, figuras }: EntradaDosPuzzles): PuzzlesDoAcervo {
+  const lugares = lugaresDasPecas(mapas, fichas)
+  const porId = new Map(itens.map((item, i) => [item.id, { item, i }]))
+  const naPeca = (itemId: string, nome: string, pedidas: number): PecaNoAcervo => peca(itemId, nome, pedidas, porId.get(itemId)?.item ?? null, lugares)
+  const doItem = (item: ItemDoCatalogo): PecaNoAcervo => peca(item.id, item.nome, 1, item, lugares)
+  const recenteDe = (pecas: readonly { itemId: string }[]): number => pecas.reduce((maior, { itemId }) => Math.max(maior, porId.get(itemId)?.i ?? -1), -1)
+
+  const dePuzzle = itens.filter((item) => ehPecaDePuzzle(item, pastaDasPecas))
+  /** Os itens de cada conjunto (placas do mesmo painel, lâminas da mesma mesa). */
+  const doConjunto = new Map<string, { origem: OrigemDaPeca; itens: ItemDoCatalogo[] }>()
+  for (const item of dePuzzle) {
+    const origem = origemDaPeca(item.id)
+    const conjunto = conjuntoDaOrigem(origem)
+    if (origem === null || conjunto === null) continue
+    const lista = doConjunto.get(conjunto)
+    if (lista === undefined) doConjunto.set(conjunto, { origem, itens: [item] })
+    else lista.itens.push(item)
+  }
+
+  /** O conjunto já tem dono: as peças dele que sobram vão no primeiro cartão que o usa. */
+  const comDono = new Set<string>()
+  const cartao = (base: Pick<CartaoDoPuzzle, 'id' | 'tipo' | 'nome' | 'arte' | 'desafioAqui' | 'modeloId' | 'mapas' | 'semEscolha'>, pedidas: readonly PecaPedida[]): CartaoDoPuzzle => {
+    const pecas = pedidas.map((pedida) => naPeca(pedida.itemId, pedida.nome, pedida.quantas))
+    const pedidasAqui = new Set(pedidas.map((pedida) => pedida.itemId))
+    const novos = [...new Set(pedidas.map((pedida) => conjuntoDaOrigem(origemDaPeca(pedida.itemId))))].filter((conjunto): conjunto is string => conjunto !== null && !comDono.has(conjunto))
+    for (const conjunto of novos) comDono.add(conjunto)
+    const outras = novos.flatMap((conjunto) => doConjunto.get(conjunto)?.itens ?? []).filter((item) => !pedidasAqui.has(item.id)).map(doItem)
+    return { ...base, pecas, outras, recente: recenteDe([...pecas, ...outras]) }
+  }
+
+  const usados = new Set<string>()
+  const montados = [...puzzlesDosMapas(mapas)].map(([chave, achado]) => {
+    if (achado.modeloId !== null) usados.add(achado.modeloId)
+    return cartao({ id: `puzzle-${chave}`, tipo: 'montado', nome: achado.nome, arte: achado.puzzle, desafioAqui: achado.desafioAqui, modeloId: modelos.some((modelo) => modelo.id === achado.modeloId) ? achado.modeloId : null, mapas: achado.mapas, semEscolha: achado.semEscolha }, achado.pedidas)
+  })
+  for (const modelo of modelos) {
+    if (usados.has(modelo.id)) continue
+    const { pecas, semEscolha } = pecasDoPuzzle(modelo.puzzle)
+    montados.push(cartao({ id: `modelo-${modelo.id}`, tipo: 'modelo', nome: modelo.puzzle.nome, arte: modelo.puzzle, desafioAqui: null, modeloId: modelo.id, mapas: [], semEscolha }, pecas))
+  }
+
+  // A sobra das placas que dois puzzles dividem não pode repetir a que o outro pede.
+  const pedidasPorAlguem = new Set(montados.flatMap((feito) => feito.pecas.map(({ itemId }) => itemId)))
+  const semSobraPedida = montados.map((feito) => (feito.outras.some(({ itemId }) => pedidasPorAlguem.has(itemId)) ? { ...feito, outras: feito.outras.filter(({ itemId }) => !pedidasPorAlguem.has(itemId)) } : feito))
+
+  const solto = { desafioAqui: null, modeloId: null, mapas: [], semEscolha: 0 }
+  const orfaos: CartaoDoPuzzle[] = []
+  const prontos: CartaoDoPuzzle[] = []
+  const pronto = ({ id, nome, puzzle }: Pronto) => prontos.push(cartao({ ...solto, id, tipo: 'pronto', nome, arte: puzzle }, pecasDoPuzzle(puzzle).pecas))
+  const conjuntosDasMesas = new Set(asMesasProntas().map(({ conjunto }) => conjunto))
+  for (const [conjunto, { origem, itens: doMesmo }] of doConjunto) {
+    if (comDono.has(conjunto) || conjuntosDasMesas.has(conjunto)) continue
+    const nome = nomeDoConjunto(origem) ?? ''
+    if (origem.tipo === 'placa' && origem.cena !== null && origem.metal !== null) pronto({ id: conjunto, nome, puzzle: painelComAsPlacas(origem.cena, origem.metal, doMesmo), conjunto })
+    else if (origem.tipo === 'deslizante' && origem.figura !== 'imagem') pronto({ id: conjunto, nome, puzzle: tabuleiroPronto(origem.figura, origem.material, origem.lado), conjunto })
+    else {
+      const figura = figuras?.get(conjunto)
+      const material = materialDasLaminas(doMesmo)
+      const mesa = origem.tipo === 'lamina' && figura !== undefined ? { nome: nomeDaMesa(figura, material), arte: mesaPronta(figura, material, origem.quantas) } : { nome, arte: null }
+      const pecas = doMesmo.map(doItem)
+      comDono.add(conjunto)
+      orfaos.push({ ...solto, id: conjunto, tipo: 'orfao', ...mesa, pecas, outras: [], recente: recenteDe(pecas) })
+    }
+  }
+  // As artes do programa que nem peça no acervo têm: por último, uma de cada.
+  const temConjunto = (comeco: string) => [...comDono].some((conjunto) => conjunto.startsWith(comeco))
+  for (const cena of CENAS_DO_RELEVO) if (!temConjunto(`item_placa_${cena}_`)) pronto({ id: `pronto-painel-${cena}`, nome: nomeDoPainel(cena, 'bronze'), puzzle: puzzleDoRelevo(visualDoRelevo(cena)), conjunto: null })
+  for (const mesa of asMesasProntas()) if (mesa.conjunto !== null && !comDono.has(mesa.conjunto)) pronto(mesa)
+  for (const figura of FIGURAS_DAS_DESLIZANTES) if (figura !== 'imagem' && !temConjunto(`item_deslizante_${figura}_`)) pronto({ id: `pronto-tabuleiro-${figura}`, nome: nomeDoTabuleiro(figura, 'madeira'), puzzle: tabuleiroPronto(figura, 'madeira', LADO_DAS_DESLIZANTES_PADRAO), conjunto: null })
+  const modelosEmUso = new Set(montados.flatMap(({ arte }) => (arte?.visual.tipo === 'modelo' && arte.futuro === undefined ? [arte.visual.modelo] : [])))
+  for (const modelo of osModelosProntos()) if (modelo.puzzle.visual.tipo !== 'modelo' || !modelosEmUso.has(modelo.puzzle.visual.modelo)) pronto(modelo)
+
+  return {
+    montados: semNomeRepetido(semSobraPedida.filter((feito) => feito.pecas.length > 0 || feito.semEscolha > 0)),
+    semPeca: semNomeRepetido(semSobraPedida.filter((feito) => feito.pecas.length === 0 && feito.semEscolha === 0)),
+    orfaos: semNomeRepetido(orfaos),
+    prontos: [...prontos].sort((a, b) => Number(b.recente >= 0) - Number(a.recente >= 0)),
+    grupos: gruposDasAvulsas(dePuzzle, porId, doItem),
+    quantasPecas: dePuzzle.length,
+  }
+}
+
+function peca(itemId: string, nome: string, pedidas: number, item: ItemDoCatalogo | null, lugares: LugaresDasPecas): PecaNoAcervo {
+  return { itemId, nome: item?.nome ?? nome, item, pedidas, lugares: lugares.get(itemId) ?? [] }
+}
+
+/** O painel pronto pede as placas que o acervo já tem (até o teto), da que mais importa para a que menos; com menos de três, as de fábrica. */
+function painelComAsPlacas(cena: (typeof CENAS_DO_RELEVO)[number], metal: Parameters<typeof visualDoRelevo>[1], itens: readonly ItemDoCatalogo[]): Puzzle {
+  const visual = visualDoRelevo(cena, metal)
+  const noAcervo = new Set(itens.flatMap((item) => { const origem = origemDaPeca(item.id); return origem?.tipo === 'placa' ? [origem.placa] : [] }))
+  const placas = ordemDasPlacas(cena).filter((placa) => noAcervo.has(placa)).slice(0, LACUNAS_DO_RELEVO_MAX)
+  const padrao = puzzleDoRelevo(visual)
+  return { ...padrao, nome: nomeDoPainel(cena, visual.metal), ...(placas.length < LACUNAS_DO_RELEVO_MIN ? {} : { encaixes: encaixesDoRelevo(visual, placas) }) }
+}
+
+function gruposDasAvulsas(dePuzzle: readonly ItemDoCatalogo[], porId: ReadonlyMap<string, unknown>, doItem: (item: ItemDoCatalogo) => PecaNoAcervo): GrupoDePecas[] {
+  const itensDo = new Map<IdDoGrupoDePecas, PecaNoAcervo[]>()
+  for (const item of dePuzzle) {
+    const grupo = grupoDaPecaAvulsa(origemDaPeca(item.id))
+    if (grupo !== null) itensDo.set(grupo, [...(itensDo.get(grupo) ?? []), doItem(item)])
+  }
+  const desenhos = IDS_DAS_PECAS_DESENHADAS.filter((desenho) => !porId.has(idDoItemDaPeca(desenho)))
+  return GRUPOS_DE_PECAS.map((id) => ({ id, nome: NOME_DO_GRUPO_DE_PECAS[id], pecas: itensDo.get(id) ?? [], desenhos: desenhos.filter((desenho) => grupoDaDesenhada(desenho) === id) })).filter((grupo) => grupo.pecas.length > 0 || grupo.desenhos.length > 0)
+}
+
+// ------------------------------------------------------------------ a conta do cartão, a ordem e a busca
+
+/** As peças que o puzzle ainda precisa e não estão em jogo na mesa: é o que "Pôr todas no mapa" põe. */
+export function pecasAPor(cartao: Pick<CartaoDoPuzzle, 'pecas'>): { peca: PecaNoAcervo; quantas: number }[] {
+  return cartao.pecas.flatMap((falta) => {
+    const quantas = falta.pedidas - quantasNaMesa(falta.lugares)
+    return quantas > 0 ? [{ peca: falta, quantas }] : []
+  })
+}
+
+export type OrdemDosPuzzles = 'aqui' | 'nome' | 'recente'
+
+const NOMES = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
+
+/** Neste mapa, na mesa, noutro mapa, em nenhum. */
+function distancia({ mapas }: CartaoDoPuzzle): number {
+  if (mapas.some((mapa) => mapa.aqui)) return 0
+  if (mapas.some((mapa) => mapa.naMesa)) return 1
+  return mapas.length > 0 ? 2 : 3
+}
+
+export function naOrdem(cartoes: readonly CartaoDoPuzzle[], ordem: OrdemDosPuzzles): CartaoDoPuzzle[] {
+  const porNome = (a: CartaoDoPuzzle, b: CartaoDoPuzzle) => NOMES.compare(a.nome, b.nome)
+  if (ordem === 'nome') return [...cartoes].sort(porNome)
+  if (ordem === 'recente') return [...cartoes].sort((a, b) => b.recente - a.recente || porNome(a, b))
+  return [...cartoes].sort((a, b) => distancia(a) - distancia(b))
+}
+
+const casa = (texto: string, palavras: readonly string[]): boolean => palavras.every((palavra) => texto.includes(palavra))
+
+/** O puzzle casa pelo nome dele, pelo de uma peça ou pelo do mapa; sem acento nem maiúscula. */
+export function cartaoCasa(cartao: CartaoDoPuzzle, palavras: readonly string[]): boolean {
+  if (palavras.length === 0) return true
+  return casa(normalizeForSearch([cartao.nome, ...cartao.mapas.map((mapa) => mapa.nome), ...[...cartao.pecas, ...cartao.outras].map(({ nome }) => nome)].join(' ')), palavras)
+}
+
+/** O grupo só com as peças que casam (pelo nome delas ou pelo do grupo); nada casa = `null`. */
+export function grupoCasa(grupo: GrupoDePecas, palavras: readonly string[]): GrupoDePecas | null {
+  if (palavras.length === 0) return grupo
+  const nomeDoGrupo = normalizeForSearch(grupo.nome)
+  const pecas = grupo.pecas.filter(({ nome }) => casa(`${nomeDoGrupo} ${normalizeForSearch(nome)}`, palavras))
+  const desenhos = grupo.desenhos.filter((desenho) => casa(`${nomeDoGrupo} ${normalizeForSearch(PECAS_DESENHADAS[desenho].nome)}`, palavras))
+  return pecas.length === 0 && desenhos.length === 0 ? null : { ...grupo, pecas, desenhos }
+}
