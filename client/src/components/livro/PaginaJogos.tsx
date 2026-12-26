@@ -6,7 +6,8 @@ import { MinigameControls, type MinigameControlsProps } from '../MinigameControl
 import { FolhaDoLivro, TituloDaPagina } from './FolhaDoLivro'
 import type { PaginaExtraDoMestre } from './LivroDoMestre'
 import { IconeDoJogo, IconeDosJogos } from './IconeDoJogo'
-import { atualizarDesafio, DESAFIO_NOME_MAX_LENGTH, desafiosDo, desafiosMigrados, faltaNoLugar, novoDesafio, patchDaTrocaDeJogo, pontoDoDesafio, removerDesafio, textoDoLugar } from '../../lib/desafios'
+import { atualizarDesafio, DESAFIO_NOME_MAX_LENGTH, desafiosAVista, desafiosMigrados, faltaNoLugar, novoDesafio, patchDaTrocaDeJogo, pontoDoDesafio, removerDesafio, textoDoLugar } from '../../lib/desafios'
+import { CASSINO_COM_JOGO } from '../../regras/cassino/chave'
 import { BlocoDoConvite } from './desafio/BlocoDoConvite'
 import { BlocoOndeEComoComeca, irAoDesafio } from './desafio/BlocoOndeEComoComeca'
 import { BlocoDosOutrosPontos } from './desafio/BlocoDosOutrosPontos'
@@ -155,7 +156,7 @@ export function PaginaJogos({ painelDoDesafio, aoVivo }: PropsDaPaginaJogos) {
     setDestacadoVisto(destacado)
     if (destacado !== null) setAba('objetos')
   }
-  const desafios = desafiosDo(map)
+  const desafios = desafiosAVista(map)
   const aberto = desafios.find((desafio) => desafio.id === abertoId)
   // A aba segue o desafio aberto (B18 das NOTAS do editor): o desafio que virou puzzle volta para a lista dos puzzles, não some da Ação.
   const abaDoAberto = aberto === undefined ? null : REGISTRO_DE_MINIGAMES[aberto.minigame.jogo].categoria
@@ -349,7 +350,7 @@ function ListaDosJogos({ desafios: todos, props, aoVivo, mapaId, avisoDispensado
   // encostavam na borda do livro (auditoria de 16/11/2026).
   return (
     <>
-      <TituloDaPagina titulo="Jogos" sub="Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle." />
+      <TituloDaPagina titulo="Jogos" sub={`Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia${CASSINO_COM_JOGO ? ', cassino' : ''} e puzzle.`} />
       <div className="lb-zona gr-paginas">
         {migrados.length > 0 && !avisoDispensado && (
           <div className="mg-aviso" role="status">

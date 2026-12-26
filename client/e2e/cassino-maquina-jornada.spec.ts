@@ -89,7 +89,8 @@ async function comprarTudo(page: Page, nome: string): Promise<void> {
   await tela.getByRole('button', { name: `Comprar ${MOEDAS * COTACAO} fichas por ${MOEDAS} moedas` }).click()
   await expect(tela.getByRole('button', { name: 'A bolsa está vazia' })).toBeVisible()
   await tela.getByRole('button', { name: 'Voltar à máquina' }).click()
-  expect(await saldoDe(page, nome)).toBe(MOEDAS * COTACAO)
+  // O saldo sobe contando.
+  await expect.poll(() => saldoDe(page, nome)).toBe(MOEDAS * COTACAO)
 }
 
 /** Leva a bola da alavanca para baixo, como a mão faz, e larga. */
@@ -128,7 +129,7 @@ test('duas jogadoras em duas máquinas: convite, compra, alavanca, queda no meio
   await porNoMapa(mestre, 'Caça-níquel antigo', ANTIGO)
   await porNoMapa(mestre, 'Caça-níquel moderno', MODERNO)
   await clicar(mestre, MODERNO)
-  await expect(mestre.getByRole('switch', { name: 'Jogar nesta máquina' })).toBeChecked()
+  await expect(mestre.getByRole('radio', { name: 'Caça-níquel moderno', exact: true })).toBeChecked()
   await mestre.getByRole('radio', { name: 'Com moedas' }).click()
   await fotoEm(PROVAS, mestre, '1-mestre-painel')
   await mestre.getByRole('button', { name: 'Chamar quem está na sala' }).click()

@@ -8,6 +8,8 @@ import type { HostResult } from './hostSession'
  * O CASSINO, do pedido da jogadora ao mapa do mestre (`docs/planos/cassino-2026-12-26.md`), com a store de verdade: dois
  * cliques, duas janelas, a queda no meio do giro e o Ctrl+Z nunca criam nem somem com ficha; e o que é só do mestre não sai.
  */
+// A prova é do jogo: vale com a chave do cassino ligada ou desligada na versão.
+vi.mock('../regras/cassino/chave', () => ({ CASSINO_COM_JOGO: true }))
 vi.mock('@tauri-apps/plugin-fs', () => ({ writeTextFile: vi.fn(), rename: vi.fn(), mkdir: vi.fn(), exists: vi.fn(async () => false), readTextFile: vi.fn(async () => Promise.reject(new Error('sem disco'))), readDir: vi.fn(async () => []), stat: vi.fn(async () => ({ mtime: null })), remove: vi.fn(), copyFile: vi.fn() }))
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: vi.fn(async () => null), open: vi.fn(async () => null) }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => undefined) }))

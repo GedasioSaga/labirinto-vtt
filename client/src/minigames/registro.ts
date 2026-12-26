@@ -12,6 +12,7 @@
  * `lib/mapFile.ts`, cada um numa tabela com uma entrada por jogo deste
  * registro (`MinigamesPorJogo`): jogo novo sem painel ou sem leitor não compila.
  */
+import { CASSINO_COM_JOGO } from '../regras/cassino/chave'
 import type { TipoDoLugarDoDesafio } from '../types/map'
 import { MINIGAME_ALQUIMIA_NOVO, type MinigameAlquimia } from './alquimia/tipos'
 import { MINIGAME_CASSINO_PADRAO, type MinigameCassino } from './cassino/tipos'
@@ -312,7 +313,7 @@ function puzzlePadrao(): MinigamePuzzle {
 }
 
 /** A ordem dos jogos na escolha do mestre. */
-export const ORDEM_DOS_JOGOS: readonly JogoDoMinigame[] = ['danca', 'pesca', 'tiro', 'fogo', 'bolha', 'alavanca', 'alquimia', 'cassino', 'puzzle']
+export const ORDEM_DOS_JOGOS: readonly JogoDoMinigame[] = ['danca', 'pesca', 'tiro', 'fogo', 'bolha', 'alavanca', 'alquimia', ...(CASSINO_COM_JOGO ? (['cassino'] as const) : []), 'puzzle']
 
 /** O jogo é um que este app conhece? (arquivo de versão futura pode trazer outro). */
 export function ehJogoDoRegistro(valor: unknown): valor is JogoDoMinigame {

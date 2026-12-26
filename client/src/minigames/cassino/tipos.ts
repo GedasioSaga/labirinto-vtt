@@ -1,4 +1,5 @@
 import { FRENTE_DA_MAQUINA, PECAS_DO_CASSINO, type PecaDoCassino } from '../../regras/cassino/maquinas'
+import { CASSINO_COM_JOGO } from '../../regras/cassino/chave'
 import type { NivelDoCassino } from '../../regras/cassino/niveis'
 
 /**
@@ -55,9 +56,9 @@ const PECA_DO_OBJETO: Readonly<Record<string, PecaDoCassino>> = {
   balcaoDeFichas: 'balcao',
 }
 
-/** A peça do cassino que este objeto já traz escolhida. `null` = não é do cassino. */
+/** A peça do cassino que este objeto já traz escolhida. `null` = não é do cassino, ou o cassino está desligado. */
 export function pecaDoObjeto(mobilia: string | null | undefined): PecaDoCassino | null {
-  return mobilia === null || mobilia === undefined ? null : (PECA_DO_OBJETO[mobilia] ?? null)
+  return !CASSINO_COM_JOGO || mobilia === null || mobilia === undefined ? null : (PECA_DO_OBJETO[mobilia] ?? null)
 }
 
 export function ehPecaDoCassino(valor: unknown): valor is PecaDoCassino {

@@ -15,6 +15,7 @@ import { cooperacaoDoPuzzle } from '../puzzles/cooperacao/cooperacao'
 import { ehJogoDoRegistro, entradaDoMinigame, nomeDoJogoDoDesafio, padraoDoJogo, REGISTRO_DE_MINIGAMES, type EntradaDoDesafio } from '../minigames/registro'
 import type { ProgressoDoPuzzle } from '../puzzles/tipos'
 import { MINIGAME_ALQUIMIA_PADRAO } from '../minigames/alquimia/tipos'
+import { CASSINO_COM_JOGO } from '../regras/cassino/chave'
 import type { PecaDoCassino } from '../regras/cassino/maquinas'
 import { cassinoDaPeca, NOME_DA_PECA } from '../minigames/cassino/tipos'
 import { ALAVANCA_LUGAR_MAX_LENGTH, CONVITE_DA_CENA_ALAVANCA } from '../minigames/alavanca/tipos'
@@ -32,6 +33,11 @@ export const DESAFIO_NOME_MAX_LENGTH = 60
 
 export function desafiosDo(map: Pick<MapData, 'desafios'>): readonly Desafio[] {
   return map.desafios ?? []
+}
+
+/** Os desafios que a página Jogos mostra: com o cassino desligado, as peças dele ficam guardadas no mapa, sem aparecer. */
+export function desafiosAVista(map: Pick<MapData, 'desafios'>): readonly Desafio[] {
+  return CASSINO_COM_JOGO ? desafiosDo(map) : desafiosDo(map).filter(({ minigame }) => minigame.jogo !== 'cassino')
 }
 
 /**
@@ -323,6 +329,8 @@ function minigameComQuemDeAgora(desafio: Desafio, tokens: readonly TokenDeQuemCh
  * bonecos da cena, para o convite ler quem chama agora (`minigameComQuemDeAgora`).
  */
 export function pinoDoDesafio(desafio: Desafio, props: readonly Prop[], paraQuem: ParaQuem, tokens: readonly TokenDeQuemChama[] = []): Pin | null {
+  // Sem o pino derivado não há selo no mapa, cartão, convite nem pedido que o host aceite.
+  if (desafio.minigame.jogo === 'cassino' && !CASSINO_COM_JOGO) return null
   const ponto = pontoDoDesafio(desafio, props)
   if (ponto === null) return null
   const base: Pin = desafio.eraPino ?? { id: desafio.id, x: ponto.x, y: ponto.y, kind: 'minigame', description: '', image: null }
