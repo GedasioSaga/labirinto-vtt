@@ -73,6 +73,17 @@ async function naTela(pagina: Page, seletor: string, p: Ponto): Promise<Ponto> {
   return ponto
 }
 
+/** Ao pegar, a vista abre até o alcance caber: quem mira espera o mapa parar, como gente faz. */
+async function esperaAVista(pagina: Page): Promise<void> {
+  let antes = ''
+  await expect.poll(async () => {
+    const agora = (await pagina.locator(NO_MAPA).first().getAttribute('data-camera')) ?? ''
+    const parou = agora !== '' && agora === antes
+    antes = agora
+    return parou
+  }, { intervals: [250] }).toBe(true)
+}
+
 /** Como gente faz: o alvo está longe, ela aperta o "Afastar" do mapa até ele aparecer. */
 async function afastaAteVer(pagina: Page, p: Ponto): Promise<Ponto> {
   for (let i = 0; i < 8 && !(await caiNoMapa(pagina, NO_MAPA, await pontoDaCamera(pagina, NO_MAPA, p))); i += 1) {
@@ -260,6 +271,7 @@ test('Na batalha, com munição e recarga: fora da vez a Bia lê por quê; na ve
   // 3) Fora da vez ela pega e mira; o tiro não sai, e ela lê por quê. A bala continua com ela.
   await bia.getByRole('button', { name: 'Pegar o canhão' }).click()
   await expect(bia.getByText(`${BALA}: 2`)).toBeVisible({ timeout: ESPERA })
+  await esperaAVista(bia)
   const noOrc = await afastaAteVer(bia, ORC)
   await bia.mouse.move(noOrc.x, noOrc.y, { steps: 12 })
   await bia.waitForTimeout(3500)
@@ -271,12 +283,17 @@ test('Na batalha, com munição e recarga: fora da vez a Bia lê por quê; na ve
 
   // 4) Na vez dela o tiro sai: uma bala a menos e a recarga contando. O segundo tiro do turno é recusado.
   await vezDe(mestre, 'Corsária')
-  await bia.mouse.click(noOrc.x, noOrc.y)
+  // O menu da vez toma a esquerda, e a vista abre de novo ao lado dele: o alvo está à mão sem ela mexer no zoom.
+  await expect.poll(async () => caiNoMapa(bia, NO_MAPA, await pontoDaCamera(bia, NO_MAPA, ORC)), { timeout: ESPERA }).toBe(true)
+  await esperaAVista(bia)
+  await foto(bia, 'batalha-bia-na-vez')
+  const naVez = await naTela(bia, NO_MAPA, ORC)
+  await bia.mouse.click(naVez.x, naVez.y)
   await expect(bia.getByText(`${BALA}: 1`)).toBeVisible({ timeout: ESPERA })
   await expect(bia.getByText(/Recarregando: \d+ s/)).toBeVisible({ timeout: ESPERA })
   await foto(bia, 'batalha-bia-recarregando')
   await expect(bia.getByText(/Recarregando: \d+ s/)).toBeHidden({ timeout: ESPERA })
-  await bia.mouse.click(noOrc.x, noOrc.y)
+  await bia.mouse.click(naVez.x, naVez.y)
   await expect(bia.getByText('A ação deste turno já foi usada.')).toBeVisible({ timeout: ESPERA })
   await foto(bia, 'batalha-bia-sem-acao')
   // Na vez dela o menu da batalha está aberto: a barra do canhão fica ao lado dele, inteira, nas duas telas.
