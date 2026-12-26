@@ -151,6 +151,8 @@ function mudarForaDoDesfazer(sceneKey: string, transformar: (map: MapData) => Ma
  * salvo. Quem traz o invocado de volta é o Desfazer da batalha (`criarInvocado`).
  */
 function tirarToken(sceneKey: string, tokenId: string): void {
+  // Invocação que é um veículo com mapa de dentro: quem está lá sai antes, e a porta não fica solta.
+  useAdventureStore.getState().guardarAPortaDoVeiculo(tokenId, cenaAberta(sceneKey) ? undefined : sceneKey)
   mudarForaDoDesfazer(sceneKey, (map) => (map.tokens.some((token) => token.id === tokenId) ? mapFactory.removeToken(map, tokenId) : map))
 }
 
@@ -184,7 +186,10 @@ export const mesaDaAventura: MesaDaBatalha = {
     if (novoPersonagem && !aventura.adicionarPersonagens([personagem])) return false
     if (token === null || tokensDaCena(sceneKey).some((candidato) => candidato.id === token.id)) return true
     const nasce = invocadoNoTamanhoDaCena(sceneKey, token)
-    if (mudarACena(sceneKey, () => useMapStore.getState().addToken(nasce), (map) => mapFactory.addToken(map, nasce))) return true
+    if (mudarACena(sceneKey, () => useMapStore.getState().addToken(nasce), (map) => mapFactory.addToken(map, nasce))) {
+      aventura.devolverAPortaDoVeiculo(nasce.id, cenaAberta(sceneKey) ? undefined : sceneKey)
+      return true
+    }
     // Sem cena onde pôr o token: o personagem que acabou de entrar sai (nada fica pela metade).
     if (novoPersonagem) useAdventureStore.getState().apagarPersonagem(personagem.id)
     return false

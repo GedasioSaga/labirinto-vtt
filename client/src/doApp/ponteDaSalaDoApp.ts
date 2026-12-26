@@ -277,6 +277,8 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     removeToken: (tokenId, sceneId) => {
       // MOCHILA NA FICHA: o boneco que mostrava a ficha volta sem a cópia de agora (`bonecoQueVoltaDaGuarda`).
       bonecoVaiSerGuardado(tokenId, sceneId)
+      // Veículo com mapa de dentro: quem está lá sai antes, e a porta é guardada com ele.
+      useAdventureStore.getState().guardarAPortaDoVeiculo(tokenId, sceneId)
       if (sceneId === undefined) useMapStore.getState().removeToken(tokenId)
       else useAdventureStore.getState().updateBackgroundScene(sceneId, (m) => mapFactory.removeToken(m, tokenId))
     },
@@ -286,9 +288,8 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
       if (sceneId === undefined) {
         const store = useMapStore.getState()
         if (!store.map.tokens.some((t) => t.id === token.id)) store.addToken(token)
-        return
-      }
-      useAdventureStore.getState().updateBackgroundScene(sceneId, (m) => (m.tokens.some((t) => t.id === token.id) ? m : mapFactory.addToken(m, token)))
+      } else useAdventureStore.getState().updateBackgroundScene(sceneId, (m) => (m.tokens.some((t) => t.id === token.id) ? m : mapFactory.addToken(m, token)))
+      useAdventureStore.getState().devolverAPortaDoVeiculo(token.id, sceneId)
     },
     // Dado rolado na sala: toda rolagem da mesa (e a do mestre, escondida ou não) entra na lista dele.
     onDiceRoll: (roll) => useDiceStore.getState().push(roll),

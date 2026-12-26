@@ -12,4 +12,12 @@ export interface EstadoDoMapaDeDentro {
   desligarMapaDeDentro: (tokenId: string) => boolean
   /** "Tirar todos aqui": as fichas de jogador de dentro saem para o lado do veículo, nesta cena. Devolve quantas saíram. */
   tirarTodosDoVeiculo: (tokenId: string) => number
+  /**
+   * O veículo vai sair do mapa sem o mestre o apagar (ficha guardada, invocação desfeita): os jogadores de dentro saem para o
+   * lado dele, e a porta sai junto, em vez de ficar solta levando para dentro. Sem mapa de dentro, nada muda. `sceneId` ausente
+   * = a cena aberta.
+   */
+  guardarAPortaDoVeiculo: (tokenId: string, sceneId?: string) => void
+  /** O veículo voltou ao mapa: a porta que saiu com ele volta, ligada de novo à saída de dentro. */
+  devolverAPortaDoVeiculo: (tokenId: string, sceneId?: string) => void
 }

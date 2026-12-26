@@ -38,6 +38,7 @@ vi.mock('@tauri-apps/api/path', () => ({
 
 const { useAdventureStore, hostWorldOf, subscribeToTravelLinks } = await import('./adventureStore')
 const { useMapStore } = await import('./mapStore')
+const { mesaDaAventura } = await import('./mesaDaAventura')
 const { subscribeToDirtyFlag } = await import('./sessionStore')
 const { openMapFileFirst } = await import('../lib/mapFileIO')
 const { createEmptyMap, buildPin } = await import('../lib/mapFactory')
@@ -277,4 +278,28 @@ describe('o mapa de dentro do veículo', () => {
     // O sorteio passou por tudo: um gesto que nunca saiu não prova nada.
     for (const nome of ['atravessa', 'desfaz', 'refaz', 'salva e reabre', 'gente entra', 'gente sai', 'gente sobe', 'patrulha', 'rotina', 'vida']) expect(feitos.get(nome) ?? 0, nome).toBeGreaterThan(50)
   }, 240_000)
+
+  it('guardar a ficha do veículo e desfazer a invocação: quem está dentro sai para o lado, a porta vai com ele e volta com ele', () => {
+    for (const deFundo of [false, true]) {
+      const montado = montar()
+      const { conves, portaDeDentro } = montado
+      const mar = ondeEsta(NAVIO).sceneId
+      const loja = () => useAdventureStore.getState()
+      useMapStore.setState({ map: { ...useMapStore.getState().map, tokens: useMapStore.getState().map.tokens.map((t) => (t.id === 'bia' ? { ...t, playerCharacter: true } : t)) } })
+      expect(loja().transferToken('bia', mar, conves, naCasa(5), naCasa(5))).toBe(true)
+      expect(loja().transferToken('tome', mar, conves, naCasa(7), naCasa(5))).toBe(true)
+      if (deFundo) loja().switchScene(cenas().map((c) => c.sceneId).find((id) => id !== mar && id !== conves) ?? conves)
+      // O caminho dos dois: a batalha tira o invocado e o põe de volta no Desfazer; o "Guardar ficha" chama as mesmas duas ações.
+      const tirado = mesaDaAventura.tirarInvocado(mar, 'ninguém', NAVIO)
+      const la = cena(mar).map
+      expect(la.tokens.some((t) => t.id === NAVIO)).toBe(false)
+      expect(la.pins, 'nenhuma porta solta').toEqual([])
+      expect(ondeEsta('bia').sceneId, 'a jogadora não fica presa lá dentro').toBe(mar)
+      expect(ondeEsta('tome').sceneId, 'a tripulação fica, e o mestre a acha pela cena').toBe(conves)
+      expect(mesaDaAventura.criarInvocado(mar, null, tirado.token)).toBe(true)
+      const falhas: Falhas = { semSaida: [], pinoLonge: [], largados: [] }
+      conferir(falhas, deFundo ? 'cena de fundo' : 'cena aberta', { ...montado, portaDeDentro })
+      expect(falhas, 'de volta, a porta está no navio e a saída de dentro leva a ele').toEqual({ semSaida: [], pinoLonge: [], largados: [] })
+    }
+  })
 })
