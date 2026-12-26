@@ -10,7 +10,7 @@ import { AJUSTES_DE_FABRICA, tempoDaParteMs } from '../../regras/narracao'
 import { createPlayerConnection, type PlayerConnection, type SocketLike } from '../playerConnection'
 import { NarracaoNaTela } from './NarracaoNaTela'
 import { VENCE_EM_MS } from './filaDaNarracao'
-import { DENTRO_DO_QUADRO, NO_MAPA, PLACARES, TELA_INTEIRA } from './oQueNaoCobrir'
+import { DENTRO_DO_QUADRO, NA_MESA, NO_MAPA, PLACARES, TELA_INTEIRA } from './oQueNaoCobrir'
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
 // O jsdom não mede texto: aqui toda largura é 0, como a das caixas.
@@ -112,6 +112,6 @@ it('com a aba escondida ela espera; passou do prazo não sobe mais, e quem saiu 
 
 it('tudo o que a frase desvia existe mesmo nas telas: uma classe renomeada não volta a ficar coberta em silêncio', () => {
   const telas = Object.values(TELAS).join('\n')
-  const classes = [...PLACARES, ...NO_MAPA, ...TELA_INTEIRA, ...DENTRO_DO_QUADRO.map(({ quadro }) => quadro)].flatMap((seletor) => seletor.split(' ')).map((um) => um.replace(/^\./, '').replace(/--jogo$/, '--').replace(/\[.*$/, ''))
+  const classes = [...PLACARES, ...NA_MESA, ...NO_MAPA, ...TELA_INTEIRA, ...DENTRO_DO_QUADRO.map(({ quadro }) => quadro)].flatMap((seletor) => seletor.split(' ')).map((um) => um.replace(/^\./, '').replace(/--jogo$/, '--').replace(/\[.*$/, ''))
   expect(classes.filter((classe) => !telas.includes(classe))).toEqual([])
 })

@@ -25,6 +25,31 @@ export const PLACARES: readonly string[] = [
   '.tpz__cab',
 ]
 
+/**
+ * O miolo de cada jogo de mesa, o que se olha a cada jogada: o monte, o descarte, a cor, as cartas e as peças jogadas, e a
+ * pergunta aberta por cima delas. No notebook, a frase de três linhas os cobria por 10 s. Jogo novo ganha as linhas dele aqui.
+ */
+export const NA_MESA: readonly string[] = [
+  '.un-monte',
+  '.un-descarte',
+  '.un-cor',
+  '.un-escolha',
+  '.un-fim-rodada',
+  '.tr-lado-direito',
+  '.tr-parceiro',
+  '.tr-faixa',
+  '.bu-jogo',
+  '.bu-monte',
+  '.bu-mortos',
+  '.bu-lixo',
+  '.bj-monte',
+  '.bj-maos',
+  '.bj-circulo',
+  '.jm-feltro-moldura',
+  '.jm-tabuleiro',
+  '.jm-fim-cartao',
+]
+
 /** O canhão, a batalha, os cartões abertos e os avisos do alto. */
 export const NO_MAPA: readonly string[] = [
   '.lb-canhao-barra',
@@ -64,7 +89,7 @@ export const DENTRO_DO_QUADRO: readonly { quadro: string; caixas: readonly Retan
   },
 ]
 
-const SELETOR = [...PLACARES, ...NO_MAPA].join(',')
+const SELETOR = [...PLACARES, ...NA_MESA, ...NO_MAPA].join(',')
 
 function retanguloDe(elemento: Element): Retangulo | null {
   const { x, y, width, height } = elemento.getBoundingClientRect()

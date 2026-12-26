@@ -20,12 +20,15 @@ const ENTRADA_MS = 480
 const SAIDA_MS = 240
 /**
  * Os jeitos da frase, do melhor para o que cabe: larga; rasa, em duas linhas (o cabeçalho de um jogo aberto); estreita (ao lado
- * da caixa REAÇÃO, no notebook). `letra` = parte da letra que o mestre escolheu; `linhaEm` = a linha mais comprida, em M dela.
+ * da caixa REAÇÃO, no notebook); coluna (ao lado do tabuleiro, que vai de cima a baixo no notebook), e a mais fina, para a
+ * letra grande do mestre. `letra` = parte da letra que o mestre escolheu; `linhaEm` = a linha mais comprida, em M dela.
  */
 const JEITOS: readonly { letra: number; linhaEm: number }[] = [
   { letra: 1, linhaEm: 25 },
   { letra: 0.7, linhaEm: 44 },
   { letra: 0.85, linhaEm: 15 },
+  { letra: 0.7, linhaEm: 13 },
+  { letra: 0.7, linhaEm: 9 },
 ]
 /** O respiro dos dois lados da faixa (`.nr-frase`), em M da letra. */
 const RESPIRO_EM = 4.3
