@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { pecasAPor, type CartaoDoPuzzle, type PecaNoAcervo } from '../../puzzles/acervo/agrupar'
 import type { PecaAPor } from '../../puzzles/acervo/espalhar'
+import { ACERVO_DE_ITENS_NAO_LIDO } from '../../lib/acervoDeItens'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { MotivoDeEstarParado } from '../controleParado/ControleParado'
@@ -32,8 +33,10 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar }: Pro
   useEffect(() => tituloRef.current?.focus(), [])
 
   const fora = cartao.pecas.filter(({ item }) => item === null)
-  const voltam = fora.filter(daParaTrazer)
-  const soDele = fora.length - voltam.length
+  const desenhadas = fora.filter(daParaTrazer)
+  const soDele = fora.length - desenhadas.length
+  // Com o acervo sem poder gravar, nenhuma volta: a tela diz o motivo no lugar do botão.
+  const voltam = podeGravar ? desenhadas : []
   const aPor = pecasAPor(cartao)
   const quantasAPor = aPor.reduce((soma, { quantas }) => soma + quantas, 0)
   const pedidas = cartao.pecas.reduce((soma, peca) => soma + peca.pedidas, 0)
@@ -97,7 +100,7 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar }: Pro
             {ocupado === 'por' ? 'Pondo no mapa…' : quantasAPor === pedidas || quantasAPor === 0 ? 'Pôr todas no mapa' : quantasAPor === 1 ? 'Pôr no mapa a que falta' : `Pôr no mapa as ${quantasAPor} que faltam`}
           </Botao>
           {semOQuePor ? (
-            <MotivoDeEstarParado id={`${idBase}-parado`}>{quantasAPor === 0 ? 'Todas já estão em jogo: veja embaixo onde está cada uma.' : 'As que faltam eram imagens suas e saíram do acervo.'}</MotivoDeEstarParado>
+            <MotivoDeEstarParado id={`${idBase}-parado`}>{quantasAPor === 0 ? 'Todas já estão em jogo: veja embaixo onde está cada uma.' : podeGravar ? 'As que faltam eram imagens suas e saíram do acervo.' : 'As que faltam saíram do acervo.'}</MotivoDeEstarParado>
           ) : (
             <Botao largo disabled={ocupado !== null} title="Entram no mapa com “Oculto para jogadores”: só você vê, até mostrar" onClick={() => void por(true)}>
               Pôr escondidas
@@ -115,7 +118,8 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar }: Pro
           <p>
             {contar(fora.length, 'peça saiu', 'peças saíram')} do acervo.{naoVoltam}
           </p>
-          {voltam.length > 0 && podeGravar && (
+          {!podeGravar && <p>{ACERVO_DE_ITENS_NAO_LIDO}</p>}
+          {voltam.length > 0 && (
             <Botao variante="latao" tamanho="p" disabled={ocupado !== null} onClick={() => void trabalhar('trazer', () => trazerDeVolta(cartao))}>
               {ocupado === 'trazer' ? 'Trazendo…' : 'Trazer de volta'}
             </Botao>
