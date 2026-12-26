@@ -66,6 +66,8 @@ function puxar(alvo: Element, de: Ponto, ate: Ponto, teclas: { shiftKey?: boolea
   if (de.x !== ate.x || de.y !== ate.y) act(() => void alvo.dispatchEvent(new PointerEvent('pointermove', { ...dados, ...fim })))
   act(() => void alvo.dispatchEvent(new PointerEvent('pointerup', { ...dados, ...fim })))
 }
+/** O navegador quer levar a foto embora como arquivo, e com isso cancela o gesto: quem tinha retrato não saía do lugar. */
+const oNavegadorLevaAFoto = (id: string) => rosto(id).querySelector('.pr-retrato')?.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }))
 const clicar = (id: string, teclas?: { shiftKey?: boolean }) => puxar(rosto(id), LUGARES[id as keyof typeof LUGARES], LUGARES[id as keyof typeof LUGARES], teclas)
 const botao = (texto: string) => [...document.querySelectorAll('button')].find((cada) => cada.textContent === texto)
 
@@ -75,6 +77,7 @@ it('clicar só acende as ligações; arrastar vale com um rosto escolhido, e "Ju
   expect(document.querySelector('.tp-quem__nome')?.textContent).toBe('ana')
   expect([naTela(), vista()]).toEqual([antes, vistaDeAntes])
 
+  expect(oNavegadorLevaAFoto('bia')).toBe(false)
   puxar(rosto('bia'), LUGARES.bia, { x: 340, y: 150 })
   expect(guardados()).toEqual({ ...LUGARES, bia: { x: 340, y: 150 } })
   expect(vista()).toBe(vistaDeAntes)

@@ -410,6 +410,8 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
       onPointerUp={(evento) => largar(evento, false)}
       onPointerCancel={(evento) => largar(evento, true)}
       onPointerLeave={esconderDica}
+      // O retrato é uma imagem, e o navegador a levaria embora no meio do arrasto, cancelando o gesto.
+      onDragStart={(evento) => evento.preventDefault()}
       onClick={aoClicar}
       onKeyDown={aoTeclar}
       onFocus={(evento) => {
