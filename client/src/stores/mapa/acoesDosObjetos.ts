@@ -286,6 +286,10 @@ export interface AcoesDosObjetos {
   trazerParaOVeiculo: (vehicleId: string, tokenId: string) => boolean
   /** VEÍCULO: "Contar a tripulação" — o NPC no mapa de dentro também ocupa lugar. Com histórico. */
   contarTripulacao: (vehicleId: string, conta: boolean) => void
+  /** VEÍCULO: quem está a bordo passa a dirigir; `null` = ninguém dirige. Com histórico. `false` = a ficha não está a bordo. */
+  darOVolante: (vehicleId: string, tokenId: string | null) => boolean
+  /** VEÍCULO: "Daqui se pilota" no objeto do mapa de dentro (`lib/veiculo/comando.ts`). Com histórico. */
+  darComando: (propId: string, liga: boolean) => void
   addProp: (prop: Prop) => void
   /** Vários de uma vez (as peças de um puzzle, do Acervo), num passo só do desfazer. Lista vazia: nada muda. */
   addProps: (props: readonly Prop[]) => void

@@ -35,18 +35,31 @@ function isSeatCount(value: unknown): value is number {
 }
 
 /** O que o veículo tem além dos lugares e de quem vai nele: passa de uma versão dele para a outra (subir, descer, trocar os lugares). */
-type RestoDoVeiculo = Pick<TokenVehicle, 'melhorias' | 'entrada' | 'contaTripulacao'>
+type RestoDoVeiculo = Pick<TokenVehicle, 'melhorias' | 'entrada' | 'contaTripulacao' | 'motorista'>
+
+/**
+ * A marca de quem dirige que ainda vale com `ids` a bordo. Quem dirigia saiu: com mapa de dentro o volante fica VAGO, porque
+ * quem vai de passageiro no convés não vira piloto sem querer; sem ele, a marca sai e volta a valer o primeiro a bordo.
+ * Sem ninguém a bordo não há marca: o próximo a subir dirige.
+ */
+function motoristaQueVale(motorista: string | null | undefined, ids: readonly string[], temMapaDeDentro: boolean): string | null | undefined {
+  if (motorista === undefined || ids.length === 0) return undefined
+  if (motorista === null || ids.includes(motorista)) return motorista
+  return temMapaDeDentro ? null : undefined
+}
 
 /** Monta o veículo já limpo: lista sem vazio nem repetição, cortada nos lugares; lista vazia não é gravada. */
 function buildVehicle(lugares: number, passageiros: readonly string[], resto: RestoDoVeiculo = {}): TokenVehicle {
   const ids = [...new Set(passageiros.filter((id) => id !== ''))].slice(0, lugares)
   const { melhorias = [], entrada, contaTripulacao } = resto
+  const motorista = motoristaQueVale(resto.motorista, ids, entrada !== undefined)
   return {
     lugares,
     ...(ids.length > 0 ? { passageiros: ids } : {}),
     ...(melhorias.length > 0 ? { melhorias: [...melhorias] } : {}),
     ...(entrada === undefined ? {} : { entrada }),
     ...(contaTripulacao === true ? { contaTripulacao } : {}),
+    ...(motorista === undefined ? {} : { motorista }),
   }
 }
 
@@ -74,11 +87,12 @@ export function readTokenVehicle(value: unknown): TokenVehicle | undefined {
   if (!isRecord(value) || !isSeatCount(value.lugares)) return undefined
   const lista = Array.isArray(value.passageiros) ? value.passageiros : []
   const ids = lista.filter((id): id is string => typeof id === 'string' && id.length <= PASSENGER_ID_MAX_LENGTH)
-  const { entrada } = value
+  const { entrada, motorista } = value
   return buildVehicle(value.lugares, ids, {
     melhorias: lerMelhorias(value.melhorias),
     ...(typeof entrada === 'string' && entrada !== '' && entrada.length <= PASSENGER_ID_MAX_LENGTH ? { entrada } : {}),
     ...(value.contaTripulacao === true ? { contaTripulacao: true } : {}),
+    ...(motorista === null || (typeof motorista === 'string' && motorista.length <= PASSENGER_ID_MAX_LENGTH) ? { motorista } : {}),
   })
 }
 
@@ -115,13 +129,44 @@ export function vehicleCarrying(map: MapData, tokenId: string): Token | null {
 }
 
 /**
- * MOTORISTA: quem embarcou primeiro e ainda está a bordo (`passengerIdsOf`,
- * na ordem do embarque). É ele que, pelo movimento do jogador, leva o veículo
- * e todos a bordo (`driveTarget`). Quando ele desce, a lista anda e o próximo
- * vira motorista sem regra extra. `null` = veículo vazio ou ficha comum.
+ * MOTORISTA: quem pegou o volante (`veiculo.motorista`) e ainda está a bordo.
+ * Sem marca, quem embarcou primeiro (`passengerIdsOf`, na ordem do embarque):
+ * quando ele desce, a lista anda e o próximo vira motorista. É ele que, pelo
+ * movimento do jogador, leva o veículo e todos a bordo (`driveTarget`).
+ * `null` = ninguém a bordo, volante vago ou ficha comum.
  */
 export function driverOf(map: MapData, vehicleId: string): string | null {
-  return passengerIdsOf(map, vehicleId)[0] ?? null
+  const veiculo = map.tokens.find((t) => t.id === vehicleId)?.veiculo
+  if (veiculo === undefined) return null
+  // A lista de AGORA: quem saiu da cena sem passar pelo "Descer" já não segura o volante.
+  const aBordo = passengerIdsOf(map, vehicleId)
+  const marcado = motoristaQueVale(veiculo.motorista, aBordo, veiculo.entrada !== undefined)
+  return marcado === undefined ? (aBordo[0] ?? null) : marcado
+}
+
+/** Dá o volante a `tokenId`, que já está a bordo, ou o deixa vago (`null`). Quem não está a bordo, ou o que já é assim: o mesmo mapa. */
+export function comMotorista(map: MapData, vehicleId: string, tokenId: string | null): MapData {
+  const token = map.tokens.find((t) => t.id === vehicleId)
+  const vehicle = token === undefined ? null : vehicleOf(token)
+  const aBordo = passengerIdsOf(map, vehicleId)
+  if (vehicle === null || (tokenId !== null && !aBordo.includes(tokenId))) return map
+  if (driverOf(map, vehicleId) === tokenId) return map
+  return withVehicle(map, vehicleId, buildVehicle(vehicle.lugares, aBordo, { ...vehicle, motorista: tokenId }))
+}
+
+/**
+ * PEGAR O VOLANTE DE FORA (V2, 26/12/2026): `tokenId`, que quem chama já pôs em cima do veículo, embarca sem conferir distância
+ * nem lugar (quem vem do mapa de dentro já ocupava o dele) e dirige. Já a bordo: só o volante.
+ */
+export function aBordoNoVolante(map: MapData, vehicleId: string, tokenId: string): MapData {
+  const token = map.tokens.find((t) => t.id === vehicleId)
+  const vehicle = token === undefined ? null : vehicleOf(token)
+  const quem = map.tokens.find((t) => t.id === tokenId)
+  if (vehicle === null || quem === undefined || tokenId === vehicleId || vehicleOf(quem) !== null) return map
+  const aBordo = passengerIdsOf(map, vehicleId)
+  if (aBordo.includes(tokenId)) return comMotorista(map, vehicleId, tokenId)
+  // Cheio de gente por fora: ela vai na frente da lista, e é o último que embarcou que desce (`buildVehicle` corta nos lugares).
+  return withVehicle(leaveVehicle(map, tokenId), vehicleId, buildVehicle(vehicle.lugares, aBordo.length < vehicle.lugares ? [...aBordo, tokenId] : [tokenId, ...aBordo], { ...vehicle, motorista: tokenId }))
 }
 
 /**
@@ -180,14 +225,18 @@ export function passoDoVeiculo(map: MapData, tokenId: string): number {
   return (vehicleOf(veiculo)?.melhorias ?? []).reduce((soma, { casas = 0 }) => soma + casas, 0)
 }
 
-/** Tira a ficha da lista de todo veículo da cena. Ninguém a levava: o MESMO mapa. */
+/**
+ * Tira a ficha da lista de todo veículo da cena. Ninguém a levava: o MESMO mapa.
+ * Se era ela quem dirigia, ver `motoristaQueVale`: com mapa de dentro, o volante fica vago.
+ */
 export function leaveVehicle(map: MapData, tokenId: string): MapData {
   let changed = false
   const tokens = map.tokens.map((t) => {
     const vehicle = t.veiculo === undefined ? null : vehicleOf(t)
     if (vehicle === null || !(vehicle.passageiros ?? []).includes(tokenId)) return t
     changed = true
-    return { ...t, veiculo: buildVehicle(vehicle.lugares, (vehicle.passageiros ?? []).filter((id) => id !== tokenId), vehicle) }
+    const motorista = vehicle.entrada !== undefined && driverOf(map, t.id) === tokenId ? { motorista: null } : {}
+    return { ...t, veiculo: buildVehicle(vehicle.lugares, (vehicle.passageiros ?? []).filter((id) => id !== tokenId), { ...vehicle, ...motorista }) }
   })
   return changed ? { ...map, tokens } : map
 }

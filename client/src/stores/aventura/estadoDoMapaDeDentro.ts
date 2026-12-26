@@ -13,6 +13,11 @@ export interface EstadoDoMapaDeDentro {
   /** "Tirar todos aqui": as fichas de jogador de dentro saem para o lado do veículo, nesta cena. Devolve quantas saíram. */
   tirarTodosDoVeiculo: (tokenId: string) => number
   /**
+   * O VOLANTE (V2): põe quem está a bordo ou lá dentro para dirigir o veículo da cena aberta; `null` = ninguém dirige. Quem está
+   * dentro vem para cima do veículo, fora do Ctrl+Z, como toda travessia. `false` = não é dele, ou não deu.
+   */
+  porNoVolante: (vehicleId: string, tokenId: string | null) => boolean
+  /**
    * O veículo vai sair do mapa sem o mestre o apagar (ficha guardada, invocação desfeita): os jogadores de dentro saem para o
    * lado dele, e a porta sai junto, em vez de ficar solta levando para dentro. Sem mapa de dentro, nada muda. `sceneId` ausente
    * = a cena aberta.

@@ -3,12 +3,15 @@
  * motorista e um passageiro por fora, um pino preso nele de antes, e a carroça de 2 lugares sem ninguém. O mapa de dentro não
  * vem pronto: é a store que o cria, como o botão. Todo valor foge do padrão.
  */
-import type { MapData, Pin, Token } from '../../types/map'
+import type { MapData, Pin, Prop, Token } from '../../types/map'
 import { ADVENTURE_VERSION, type Adventure } from '../adventure'
 import { buildPin, createEmptyMap } from '../mapFactory'
 
 const CASA = 64
 const meio = (casa: number): number => casa * CASA + CASA / 2
+
+/** O timão no convés da carroça-taberna: "Daqui se pilota" (V2). */
+export const TIMAO: Prop = { id: 'o_timao', src: '', x: meio(5), y: meio(3), width: CASA, height: CASA, rotation: 0, linkedMapPath: null, mobilia: 'timao' }
 
 export const PORTO_DO_NAVIO = 's_porto'
 export const TABERNA_QUE_JA_EXISTE = 's_taberna'
@@ -39,5 +42,5 @@ export function portoDoNavio(): MapData {
 }
 
 export function tabernaSobreRodas(): MapData {
-  return createEmptyMap(TABERNA_QUE_JA_EXISTE, 'Taberna sobre rodas', 12 * CASA, 10 * CASA, CASA)
+  return { ...createEmptyMap(TABERNA_QUE_JA_EXISTE, 'Taberna sobre rodas', 12 * CASA, 10 * CASA, CASA), props: [TIMAO] }
 }

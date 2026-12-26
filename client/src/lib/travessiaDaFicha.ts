@@ -141,7 +141,8 @@ function renameToken(map: MapData, fromId: string, toId: string): MapData {
   const renamePassenger = (t: Token): Token => {
     const passageiros = t.veiculo?.passageiros
     if (t.veiculo === undefined || passageiros === undefined || !passageiros.includes(fromId)) return t
-    return { ...t, veiculo: { ...t.veiculo, passageiros: passageiros.map((id) => (id === fromId ? toId : id)) } }
+    const motorista = t.veiculo.motorista === fromId ? { motorista: toId } : {}
+    return { ...t, veiculo: { ...t.veiculo, passageiros: passageiros.map((id) => (id === fromId ? toId : id)), ...motorista } }
   }
   return {
     ...map,

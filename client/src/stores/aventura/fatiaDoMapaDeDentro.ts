@@ -14,7 +14,10 @@ import { casaDeSaida } from '../../regras/veiculo/saida'
 import { tamanhoAoEntrar } from '../../lib/tamanhoAoEntrar'
 import type { SceneHistory } from '../../lib/travessiaDaFicha'
 import { comAPortaNoVeiculo, mapaDeDentro, NOME_DA_SAIDA, portaDoVeiculo, portaNova, veiculosComPorta, type CenaDaAventura } from '../../lib/veiculo/mapaDeDentro'
-import { comEntrada, vehicleOf } from '../../lib/vehicle'
+import { aBordoNoVolante, comEntrada, driverOf, passengerIdsOf, vehicleOf } from '../../lib/vehicle'
+import { comandosDoVeiculo } from '../../lib/veiculo/comando'
+import { casaLivreNoVeiculo } from '../../lib/veiculo/trazerABordo'
+import { pisoDe } from '../../lib/pisos'
 import { lotacaoDoVeiculo, type EhDeJogador, type LotacaoDoVeiculo } from '../../regras/veiculo/lotacao'
 import { personagensAtivos } from '../donoDasFichas'
 import { useDonosDasFichasStore } from '../donosDasFichasStore'
@@ -54,6 +57,12 @@ export interface VeiculoNoPainel {
   portaPerdida: boolean
   /** Fichas de jogador nas cenas de dentro: com alguma, desligar o mapa de dentro a deixaria sem saída. */
   jogadoresDentro: number
+  /** O VOLANTE: a ficha que dirige; `null` = ninguém. */
+  dirige: string | null
+  /** A ficha é de um jogador? Dirigindo, é ele que move o veículo. */
+  ehDeJogador: (tokenId: string | null) => boolean
+  /** Os objetos de onde se pilota lá dentro. */
+  comandos: number
   /** As cenas que podem virar o mapa de dentro: as carregadas, menos esta e as que já são de outro veículo. */
   cenas: { sceneId: string; nome: string }[]
 }
@@ -70,8 +79,12 @@ export function veiculoNoPainel(state: EstadoLido, live: MapData, tokenId: strin
   const nomeDaCena = (sceneId: string | null): string => (sceneId === null ? live.name : (nomes.get(sceneId) ?? ''))
   const la = mapaDeDentro(cenas, state.activeSceneId, token)
   const ocupadas = new Set(veiculosComPorta(cenas).flatMap(({ cena, token: outro }) => mapaDeDentro(cenas, cena.sceneId, outro)?.cena.sceneId ?? []))
+  const dirige = driverOf(live, tokenId)
   return {
     lotacao,
+    dirige,
+    ehDeJogador: (id) => [...lotacao.porFora, ...lotacao.dentro.map((quem) => quem.token)].some((t) => t.id === id && ehDeJogador(t)),
+    comandos: comandosDoVeiculo(cenas, state.activeSceneId, token).length,
     nomeDaCena,
     dentro: la === null ? null : { sceneId: la.cena.sceneId, nome: nomeDaCena(la.cena.sceneId) },
     jogadoresDentro: lotacao.dentro.filter((quem) => ehDeJogador(quem.token)).length,
@@ -240,6 +253,20 @@ export function criarFatiaDoMapaDeDentro(ctx: ContextoDaAventura) {
     tirarTodosDoVeiculo: (tokenId) => {
       const { activeSceneId } = get()
       return activeSceneId === null ? 0 : tirarOsDeDentro(tokenId, activeSceneId)
+    },
+
+    porNoVolante: (vehicleId, tokenId) => {
+      const { map, darOVolante } = useMapStore.getState()
+      if (tokenId === null || passengerIdsOf(map, vehicleId).includes(tokenId)) return darOVolante(vehicleId, tokenId)
+      const token = map.tokens.find((t) => t.id === vehicleId)
+      const { activeSceneId } = get()
+      if (token === undefined || activeSceneId === null) return false
+      const quem = veiculoNoPainel(get(), map, vehicleId)?.lotacao.dentro.find((la) => la.token.id === tokenId)
+      if (quem === undefined || quem.cena.sceneId === null) return false
+      const casa = casaLivreNoVeiculo(map, token)
+      if (!get().transferToken(tokenId, quem.cena.sceneId, activeSceneId, casa.x, casa.y, pisoDe(token))) return false
+      useMapStore.getState().applyPlayerChange((agora) => aBordoNoVolante(agora, vehicleId, tokenId))
+      return true
     },
 
     guardarAPortaDoVeiculo: (tokenId, sceneId = get().activeSceneId ?? undefined) => {

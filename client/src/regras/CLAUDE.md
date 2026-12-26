@@ -40,6 +40,7 @@ A regra que o mestre (`net/hostSession.ts` e os módulos de `net/sessao/`, que d
   - `lotacao.ts`: por fora todos ocupam lugar; dentro, só ficha de jogador, a não ser com "Contar a tripulação". É conta, não lista. Quem chama: o painel (`stores/aventura/fatiaDoMapaDeDentro.ts`) e a sessão (`net/sessao/veiculosNaSessao.ts`), que recusa com `cheio`. O mestre nunca é barrado.
   - `saida.ts`: a casa livre ao lado do veículo onde ele está agora; só água que barra, abismo ou parede em volta = `sem_saida`.
   - Prova: `net/hostSession.mapaDeDentro.test.ts` (100 toques, a 21ª pessoa e as iscas no fio).
+  - Quem dirige (V2, 26/12/2026) é `TokenVehicle.motorista`, lido só por `driverOf` (`lib/vehicle.ts`): ausente = o primeiro a bordo, como sempre foi; `null` = ninguém. O objeto de onde se pilota (`Prop.comando`) mora em `lib/veiculo/comando.ts`.
 - `veiculo.ts` (antes: `ridesWithoutDriving` no mestre, `vaiSemDirigir(token)` no jogador e `aboardOf` no recorte):
   - `marcaABordo(map, tokenId)`: `lib/nevoa/faseDasFichasELuzes.ts` (a marca `aBordo` do recorte) e `net/sessao/viagensNaSessao.ts`;
   - `vaiABordoSemDirigir(marca)`: `net/sessao/viagensNaSessao.ts` (`validTravel`) e `lib/pinTravelers.ts`.

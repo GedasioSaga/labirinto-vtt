@@ -18,7 +18,8 @@ export function trazerABordo(map: MapData, vehicleId: string, tokenId: string): 
   return boardVehicle({ ...movida, tokens: movida.tokens.map((t) => (t.id === tokenId ? comPiso(t, pisoDe(veiculo)) : t)) }, vehicleId, tokenId)
 }
 
-function casaLivreNoVeiculo(map: MapData, veiculo: Token): { x: number; y: number } {
+/** A casa livre do veículo mais perto do meio dele, ou o meio: onde fica quem vem para cima dele. */
+export function casaLivreNoVeiculo(map: MapData, veiculo: Token): { x: number; y: number } {
   const lado = Math.max(1, Math.floor(tokenSizeInSquares(veiculo)))
   const aBordo = passengersOf(map, veiculo.id)
   const daBorda = (i: number): number => (i - (lado - 1) / 2) * map.grid

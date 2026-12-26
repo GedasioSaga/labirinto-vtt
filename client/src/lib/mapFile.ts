@@ -59,6 +59,7 @@ import { lerAlarmeDoArquivo } from '../regras/vida/alarme'
 import { lerCanhaoDoArquivo } from '../regras/canhao'
 import { lerRaloDoArquivo } from '../regras/ralo'
 import { lerColheitaDoArquivo } from '../regras/colheita/leitura'
+import { lerComando } from './veiculo/comando'
 import { comGatilhoDoArquivo } from '../regras/mundoQueMuda'
 import { comAutomacaoDoArquivo } from './doMapFile/automacaoDoArquivo'
 import { lerMetalico } from './metalDoMapa'
@@ -517,7 +518,8 @@ function lerObjetoDoArquivo(p: Prop): Prop {
   // A AUTOMAÇÃO DOS ACIONÁVEIS (19/12/2026, `lib/doMapFile/automacaoDoArquivo.ts`): nova e opcional, torto sai e o resto fica.
   // O RALO QUE SUGA O GÁS (21/12/2026, `regras/ralo.ts`): novo e opcional, torto sai.
   // O QUE SE COLHE AQUI (25/12/2026, `regras/colheita/leitura.ts`): novo e opcional, torto sai e o resto fica; `colheNaTela` é campo de fio e sai.
-  return objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerRaloDoArquivo(lerColheitaDoArquivo(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null })))))))))))))))))
+  // DAQUI SE PILOTA (26/12/2026, `lib/veiculo/comando.ts`): novo e opcional, só o `true` fica.
+  return objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerRaloDoArquivo(lerColheitaDoArquivo(lerComando(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))))))))))))))
 }
 
 function deserializeMapFields(json: string): MapData {

@@ -138,7 +138,7 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
-import { AVENTURA_DO_NAVIO, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas } from './__fixtures__/campanhaDoVeiculo'
+import { AVENTURA_DO_NAVIO, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
 /**
@@ -1286,6 +1286,47 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     await abrirComoOApp(caminho)
     expect(noPainel(), 'quem vai por fora, quem está dentro, as portas e o sino voltam iguais').toEqual(antes)
     expect(useMapStore.getState().map.tokens.find((t) => t.id === NAVIO.id)?.veiculo, 'o veículo volta com os lugares, quem dirige e a tripulação que conta').toMatchObject({ lugares: 20, passageiros: [PILOTO.id], contaTripulacao: true })
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
+  it('quem dirige, o volante vago e "Daqui se pilota" gravam no formato 11 e voltam iguais; sem mexer em nada disso, o arquivo é o de antes (veículos, V2)', async () => {
+    esvaziarAMemoria()
+    const caminho = `${PASTA_DO_NAVIO}/map.json`
+    const daTaberna = `${PASTA_DO_NAVIO}/taberna.json`
+    const comum: MapData = { ...portoDoNavio(), tokens: portoDoNavio().tokens.map((t) => (t.id === NAVIO.id ? { ...t, veiculo: { lugares: 12, passageiros: [PILOTO.id, GRUMETE.id] } } : t)) }
+    await saveAdventureToDisk(PASTA_DO_NAVIO, AVENTURA_DO_NAVIO, [{ file: 'map.json', map: comum }, { file: 'taberna.json', map: tabernaSobreRodas() }])
+    const deAntes = [disco.textos.get(caminho)]
+    await abrirComoOApp(caminho)
+    const doNavio = () => useMapStore.getState().map.tokens.find((t) => t.id === NAVIO.id)?.veiculo
+    const abrir = (sceneId: string) => useAdventureStore.getState().switchScene(sceneId)
+    const versoes = () => [caminho, daTaberna].map((arquivo) => (JSON.parse(disco.textos.get(arquivo) ?? 'null') as { versaoDoFormato?: number }).versaoDoFormato) // o texto é o que o app acabou de gravar
+    // O mestre põe o grumete e volta atrás: o primeiro a bordo dirige, e nada fica marcado no arquivo.
+    expect(useAdventureStore.getState().porNoVolante(NAVIO.id, GRUMETE.id)).toBe(true)
+    expect(useAdventureStore.getState().porNoVolante(NAVIO.id, PASSAGEIRA.id), 'quem não está no veículo não dirige').toBe(false)
+    useMapStore.getState().undo()
+    abrir(TABERNA_QUE_JA_EXISTE)
+    // Como o app grava esta cena sem ninguém ligar nada.
+    deAntes.push(serializeMap(useMapStore.getState().map))
+    useMapStore.getState().darComando(TIMAO.id, true)
+    useMapStore.getState().darComando(TIMAO.id, false)
+    await salvarComoOApp()
+    expect([disco.textos.get(caminho), disco.textos.get(daTaberna)], 'os mesmos bytes').toEqual(deAntes)
+
+    useMapStore.getState().darComando(TIMAO.id, true)
+    abrir(PORTO_DO_NAVIO)
+    expect(useAdventureStore.getState().porNoVolante(NAVIO.id, GRUMETE.id)).toBe(true)
+    await salvarComoOApp()
+    expect(versoes(), 'o app de antes abre só para leitura, em vez de apagar as marcas').toEqual([11, 11])
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    expect(doNavio()).toEqual({ lugares: 12, passageiros: [PILOTO.id, GRUMETE.id], motorista: GRUMETE.id })
+    expect(useAdventureStore.getState().porNoVolante(NAVIO.id, null)).toBe(true)
+    await salvarComoOApp()
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    expect(doNavio(), 'o volante vago não volta sozinho ao primeiro a bordo').toEqual({ lugares: 12, passageiros: [PILOTO.id, GRUMETE.id], motorista: null })
+    abrir(TABERNA_QUE_JA_EXISTE)
+    expect(useMapStore.getState().map.props).toEqual([{ ...TIMAO, comando: true }])
     expect(hasUnsavedWork()).toBe(false)
   })
 

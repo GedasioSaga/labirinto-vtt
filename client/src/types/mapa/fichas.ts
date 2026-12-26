@@ -186,6 +186,11 @@ export interface TokenVehicle {
   entrada?: string
   /** "Contar a tripulação": os NPCs dentro também ocupam lugar. Ausente = só as fichas de jogador. Nunca vai ao jogador. */
   contaTripulacao?: true
+  /**
+   * QUEM DIRIGE (V2, 26/12/2026): o id da ficha a bordo que pegou o volante; `null` = largaram e ele está vago. Ausente = o
+   * primeiro que embarcou, como sempre foi (`driverOf`, `lib/vehicle.ts`). Nunca vai ao jogador.
+   */
+  motorista?: string | null
 }
 
 /** Uma melhoria do puzzle do barco valendo no veículo (`puzzles/barco/noMapa.ts`): o que ela somou, para dar para tirar. */

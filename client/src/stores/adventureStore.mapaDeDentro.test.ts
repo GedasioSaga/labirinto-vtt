@@ -290,13 +290,15 @@ describe('o mapa de dentro do veículo', () => {
       expect(loja().transferToken('tome', mar, conves, naCasa(7), naCasa(5))).toBe(true)
       if (deFundo) loja().switchScene(cenas().map((c) => c.sceneId).find((id) => id !== mar && id !== conves) ?? conves)
       // O caminho dos dois: a batalha tira o invocado e o põe de volta no Desfazer; o "Guardar ficha" chama as mesmas duas ações.
-      const tirado = mesaDaAventura.tirarInvocado(mar, 'ninguém', NAVIO)
+      const { tirarInvocado, criarInvocado } = mesaDaAventura
+      if (tirarInvocado === undefined || criarInvocado === undefined) throw new Error('a mesa da aventura invoca')
+      const tirado = tirarInvocado(mar, 'ninguém', NAVIO)
       const la = cena(mar).map
       expect(la.tokens.some((t) => t.id === NAVIO)).toBe(false)
       expect(la.pins, 'nenhuma porta solta').toEqual([])
       expect(ondeEsta('bia').sceneId, 'a jogadora não fica presa lá dentro').toBe(mar)
       expect(ondeEsta('tome').sceneId, 'a tripulação fica, e o mestre a acha pela cena').toBe(conves)
-      expect(mesaDaAventura.criarInvocado(mar, null, tirado.token)).toBe(true)
+      expect(criarInvocado(mar, null, tirado.token)).toBe(true)
       const falhas: Falhas = { semSaida: [], pinoLonge: [], largados: [] }
       conferir(falhas, deFundo ? 'cena de fundo' : 'cena aberta', { ...montado, portaDeDentro })
       expect(falhas, 'de volta, a porta está no navio e a saída de dentro leva a ele').toEqual({ semSaida: [], pinoLonge: [], largados: [] })

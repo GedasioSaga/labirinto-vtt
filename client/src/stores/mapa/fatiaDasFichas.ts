@@ -11,7 +11,8 @@ import { mapaComAsLigacoes } from '../../lib/ligarFicha'
 import { mapaComAura } from '../../lib/auras'
 import { mapaComFormaVisivel } from '../../lib/formaVisivel'
 import { attachCarried, releaseCarried } from '../../lib/carry'
-import { boardVehicle, comTripulacaoContada, leaveVehicle, setVehicleSeats as setVehicleSeatsOnMap, vehicleCarrying } from '../../lib/vehicle'
+import { boardVehicle, comMotorista, comTripulacaoContada, leaveVehicle, passengerIdsOf, setVehicleSeats as setVehicleSeatsOnMap, vehicleCarrying } from '../../lib/vehicle'
+import { comComando } from '../../lib/veiculo/comando'
 import { trazerABordo } from '../../lib/veiculo/trazerABordo'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
@@ -138,6 +139,17 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
     },
     contarTripulacao: (vehicleId, conta) => {
       const next = comTripulacaoContada(get().map, vehicleId, conta)
+      if (next !== get().map) withHistory(() => next)
+    },
+    darOVolante: (vehicleId, tokenId) => {
+      const { map } = get()
+      if (tokenId !== null && !passengerIdsOf(map, vehicleId).includes(tokenId)) return false
+      const next = comMotorista(map, vehicleId, tokenId)
+      if (next !== map) withHistory(() => next)
+      return true
+    },
+    darComando: (propId, liga) => {
+      const next = comComando(get().map, propId, liga)
       if (next !== get().map) withHistory(() => next)
     },
   } satisfies Partial<MapStoreState>
