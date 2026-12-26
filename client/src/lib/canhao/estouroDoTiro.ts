@@ -402,14 +402,15 @@ export function desenharClarao(c: Pincel, cam: Camera, tiro: TiroNaTela, t: numb
 }
 
 /** O brilho do baque no escuro: quanto dura, em quanto acende (s) e a força no miolo. Fraco: é um reflexo na fumaça, não uma luz. */
-const BRILHO_NO_ESCURO = { s: 1.5, acende: 0.09, forca: 0.34, calmo: 0.16 } as const
+const BRILHO_NO_ESCURO = { s: 1.5, acende: 0.07, forca: 0.46, calmo: 0.2 } as const
 /** As nuvens contra a luz, em raios do brilho: sempre as mesmas, para o desenho não mudar de um tiro para o outro. */
 const FUMACA_NO_ESCURO = [
-  { x: -0.3, y: 0.06, r: 0.3, sobe: 0.16, gira: 0.4 },
-  { x: 0.26, y: 0.12, r: 0.27, sobe: 0.12, gira: 2.1 },
-  { x: 0.02, y: -0.08, r: 0.24, sobe: 0.3, gira: 3.9 },
-  { x: -0.12, y: 0.22, r: 0.22, sobe: 0.08, gira: 5.2 },
-  { x: 0.42, y: -0.06, r: 0.19, sobe: 0.2, gira: 1.2 },
+  { x: -0.3, y: 0.14, r: 0.25, sobe: 0.14, gira: 0.4 },
+  { x: 0.24, y: 0.17, r: 0.23, sobe: 0.1, gira: 2.1 },
+  { x: -0.03, y: 0.02, r: 0.2, sobe: 0.34, gira: 3.9 },
+  { x: -0.05, y: 0.28, r: 0.2, sobe: 0.05, gira: 5.2 },
+  { x: 0.42, y: 0.04, r: 0.16, sobe: 0.22, gira: 1.2 },
+  { x: -0.48, y: -0.02, r: 0.13, sobe: 0.2, gira: 2.8 },
 ] as const
 
 /**
@@ -421,14 +422,15 @@ export function desenharBrilhoNoEscuro(c: Pincel, cam: Camera, tiro: TiroNaTela,
   const forca = efeito(tiro, 'clarao')
   if (forca <= 0 || s < 0 || s >= BRILHO_NO_ESCURO.s) return
   const u = s / BRILHO_NO_ESCURO.s
-  const luz = Math.min(1, s / BRILHO_NO_ESCURO.acende) * (calmo ? 1 - u : (1 - u) ** 2) * (calmo ? BRILHO_NO_ESCURO.calmo : BRILHO_NO_ESCURO.forca) * forca
+  const luz = Math.min(1, s / BRILHO_NO_ESCURO.acende) * (calmo ? 1 - u : (1 - u) ** 1.7) * (calmo ? BRILHO_NO_ESCURO.calmo : BRILHO_NO_ESCURO.forca) * forca
   const { x, y } = naTela(cam, ponto)
-  const raio = (2 + tiro.area * 1.4) * grid * cam.escala
+  const raio = (3.2 + tiro.area * 1.8) * grid * cam.escala
   c.save()
   c.globalCompositeOperation = 'lighter'
   const g = c.createRadialGradient(x, y, 0, x, y, raio)
-  g.addColorStop(0, `rgba(255, 196, 120, ${luz})`)
-  g.addColorStop(0.35, `rgba(240, 140, 70, ${luz * 0.55})`)
+  g.addColorStop(0, `rgba(255, 200, 130, ${luz})`)
+  g.addColorStop(0.3, `rgba(244, 150, 80, ${luz * 0.62})`)
+  g.addColorStop(0.65, `rgba(210, 100, 50, ${luz * 0.2})`)
   g.addColorStop(1, 'rgba(200, 90, 40, 0)')
   c.fillStyle = g
   c.fillRect(x - raio, y - raio, raio * 2, raio * 2)
@@ -437,7 +439,7 @@ export function desenharBrilhoNoEscuro(c: Pincel, cam: Camera, tiro: TiroNaTela,
   const anda = calmo ? 0 : 1 - (1 - u) ** 2
   if (fumaca > 0) {
     for (const n of FUMACA_NO_ESCURO) {
-      carimbar(c, 'escura', x + n.x * raio * (1 + anda * 0.25), y + (n.y - n.sobe * anda) * raio, n.r * raio * (0.8 + anda * 0.5), n.gira + anda * 0.4, Math.min(1, luz * 2.4) * fumaca)
+      carimbar(c, 'noite', x + n.x * raio * (1 + anda * 0.25), y + (n.y - n.sobe * anda) * raio, n.r * raio * (0.8 + anda * 0.5), n.gira + anda * 0.4, Math.min(1, s / 0.1) * Math.min(1, (1 - u) * 2) * 0.85 * Math.min(1, fumaca))
     }
   }
   c.restore()

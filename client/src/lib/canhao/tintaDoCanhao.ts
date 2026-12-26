@@ -58,7 +58,7 @@ export function sementeDe(texto: string): number {
   return h >>> 0
 }
 
-export type Nuvem = 'fumaca' | 'escura' | 'poeira' | 'fogo' | 'brasa'
+export type Nuvem = 'fumaca' | 'escura' | 'noite' | 'poeira' | 'fogo' | 'brasa'
 
 interface TintaDaNuvem {
   readonly cor: readonly [number, number, number]
@@ -69,6 +69,8 @@ interface TintaDaNuvem {
 const TINTA_DA_NUVEM: Readonly<Record<Nuvem, TintaDaNuvem>> = {
   fumaca: { cor: [206, 200, 190], semente: 3, mole: 0.34 },
   escura: { cor: [54, 48, 50], semente: 5, mole: 0.55 },
+  /** A fumaça vista contra a luz: só o contorno, no baque que caiu no escuro. */
+  noite: { cor: [15, 12, 14], semente: 13, mole: 0.6 },
   poeira: { cor: [186, 170, 140], semente: 7, mole: 0.52 },
   fogo: { cor: [255, 168, 70], semente: 9, mole: 0.5 },
   brasa: { cor: [240, 96, 40], semente: 11, mole: 0.5 },

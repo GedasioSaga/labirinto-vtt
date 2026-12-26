@@ -45,4 +45,12 @@ conhece. A regra mora em `client/src/regras/muretaDoCanhao.ts`.
 
 - **O número do dano na tela de quem atira.** O dano é do mestre: ele confirma antes de aplicar, e mostrar antes contaria a ela
   a vida e a defesa do alvo.
-- **A ficha atingida que é empurrada e clareia.** No programa a ficha só anda quando o mestre aplica o tiro.
+
+## O que entrou depois da primeira comparação
+
+- **O tiro no escuro.** Quando a bala dela cai fora da luz, um brilho fraco acende atrás da fumaça no ponto em que ela mirou. É
+  sempre o mesmo, com ou sem alvo, parede ou porta secreta, e não ilumina o chão. Segue a força do "Clarão".
+- **A ficha atingida.** Quando o mestre aplica o tiro, a ficha que ela viu ser pega é empurrada e clareia, sem número.
+- **O som, medido.** Muralha a 10 casas: de -28,5 para -17,3 LUFS, pico de -1,1 dBFS, sem corte e sem clique. O estouro sai em
+  0,00 s, a queda em 0,40 s e as pedras vão até cerca de 1,2 s. Medir não é ouvir: quem decide é quem joga.
+- **A peça não vira mais um bloco liso** enquanto a arte virada ou recuada é pintada: a de antes fica no lugar.
