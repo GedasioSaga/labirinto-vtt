@@ -46,7 +46,7 @@ export const ITEM_DA_MUNICAO = 'Item que ele gasta'
 export const SEM_NOME_DA_MUNICAO = 'Escreva o nome do item. Sem nome, o tiro não gasta nada.'
 /** Os efeitos do tiro: o liga e desliga e a força de cada um. */
 export const PARA_NA_PAREDE = 'Para na parede'
-export const DICA_DA_PAREDE = 'A bala cai antes da primeira parede ou porta fechada, e o estrago não passa dela. Janela, grade e porta aberta deixam passar.'
+export const DICA_DA_PAREDE = 'A bala cai antes da primeira parede ou porta fechada, e o estrago não passa dela. Janela, grade e porta aberta deixam passar. As paredes da torre ou do cômodo do canhão, até 3 casas da boca, deixam o tiro sair.'
 export const DICA_DA_PAREDE_NO_ARCO = 'A bala passa por cima da parede e cai do outro lado. O estrago não passa da parede.'
 export const ARROMBA_PORTA = 'Arromba porta'
 export const DICA_DA_PORTA = 'A porta fechada em que a bala bate abre quebrada. A secreta continua parede até você revelar.'
@@ -55,6 +55,9 @@ export const EFEITO: Readonly<Record<EfeitoDoCanhao, { readonly nome: string; re
   som: { nome: 'Som', forca: 'Volume do som' },
   aviso: { nome: 'Aviso de onde vai cair', forca: 'Força do aviso' },
   fumaca: { nome: 'Fumaça', forca: 'Força da fumaça' },
+  clarao: { nome: 'Clarão e fogo', forca: 'Força do clarão' },
+  coice: { nome: 'Coice da peça e da tela', forca: 'Força do coice' },
+  vista: { nome: 'A vista abre ao pegar', forca: 'Quanto a vista abre' },
 }
 export const DICA_DO_AVISO = 'Só no canhão inimigo. Desligado, a jogadora não vê onde a bala vai cair.'
 export const porcento = (forca: number) => `${Math.round(forca * 100)}%`

@@ -15,7 +15,7 @@
  * - Nada do tiro à vista: ela não recebe o tiro, nem no disparo. Quando a bala cai, vai só o tremor (`tremorParaJogadora`), sem
  *   modelo, forma nem voo.
  */
-import { efeitosMudados, forcaDosEfeitos, pedacosNaLuz, tremorDaQueda, type CanhaoResolvido, type ForcaDosEfeitos, type FormaDoTiro, type Ponto } from '../regras/canhao'
+import { EFEITOS_DO_TIRO, efeitosMudados, forcaDosEfeitos, pedacosNaLuz, tremorDaQueda, type CanhaoResolvido, type ForcaDosEfeitos, type FormaDoTiro, type Ponto } from '../regras/canhao'
 import type { CarriedItem } from '../types/map'
 import type { ModeloDoCanhao } from '../types/mapa/objetos'
 import { PEDACOS_MAX, type TiroDeCanhaoNoFio, type TremorNoFio } from './protocoloDoCanhao'
@@ -138,7 +138,7 @@ export function tiroParaJogadora(tiro: TiroDoMestre, naLuz: (p: Ponto) => boolea
   const saidas = veOCanhao ? tiro.quedas.flatMap((q, i) => (naLuz(q) ? [] : [saidaDaBala(tiro.origem, tiro.miradas?.[i] ?? q, naLuz, grid)])) : []
   if (quedas.length === 0 && faixa.length === 0 && !veOCanhao) return null
   const tremor = tremorDela(tiro, naLuz, fichasDela, grid)
-  const mudados = efeitosMudados(efeitos)
+  const mudados = efeitosMudados(efeitos, EFEITOS_DO_TIRO)
   return {
     id: tiro.id,
     modelo: tiro.modelo,

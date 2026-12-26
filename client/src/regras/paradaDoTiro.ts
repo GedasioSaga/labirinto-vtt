@@ -4,14 +4,16 @@ import { construcoesQueContem } from '../lib/obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
 import { visionSegments } from '../lib/visibility'
 import type { DoorState, MapData, Prop, Wall } from '../types/map'
-import { atingidos, bateNaPorta, bocaDoCanhao, canhaoLigado, frenteDaPeca, paradaDaBala, resolverCanhao, type Atingido, type CanhaoResolvido, type Ponto, type TrechoDoTiro } from './canhao'
+import { atingidos, bateNaPorta, bocaDoCanhao, canhaoLigado, distanciaAteAParede, frenteDaPeca, paradaDaBala, resolverCanhao, type Atingido, type CanhaoResolvido, type Ponto, type TrechoDoTiro } from './canhao'
+import { culatraDoCanhao } from './bocaDoCanhao'
 import { mapaComVaoDasPortas } from './vaoDaPorta'
 
 /**
  * ONDE A BALA PARA (25/12/2026): as paredes que seguram o tiro do canhão, tiradas do mapa. A regra é a do golpe à distância
  * da batalha e a do olhar (`visionSegments` com o vão das portas aberto): a parede, a porta fechada, a secreta e a beira do
  * chão seguram; a janela, a grade, a porta aberta e a parede que não tapa a luz deixam passar. A conta sobre os trechos é
- * de `regras/canhao.ts` (`paradaDaBala`, `atingidos`); aqui mora só o que lê o mapa.
+ * de `regras/canhao.ts` (`paradaDaBala`, `atingidos`); aqui mora só o que lê o mapa. A parede da torre ou do cômodo da peça
+ * deixa o tiro sair (`muretaDoCanhao.ts`).
  *
  * Cada tela passa o mapa que ela tem. O do mestre é inteiro. O da jogadora é o recorte dela: a parede que ela não conhece
  * não segura a mira, e a bala para lá do mesmo jeito.
@@ -23,6 +25,9 @@ const guardados = new WeakMap<MapData, Map<string, readonly TrechoDoTiro[]>>()
 function arrombavel(door: DoorState): boolean {
   return door.secret !== true && door.kind !== 'gate' && !isDoorPassable(door)
 }
+
+/** A ponta da culatra fica isto para dentro da beira de trás, em casas: a parede encostada nela não conta como atravessada. */
+const CULATRA_PARA_DENTRO_CASAS = 0.25
 
 const linhaDe = (s: Segment) => `${s.x1},${s.y1},${s.x2},${s.y2}`
 
@@ -37,8 +42,11 @@ export function paredesDoTiro(map: MapData, peca: Prop): readonly TrechoDoTiro[]
   const paredes = visionSegments(mapaComVaoDasPortas(doPiso), undefined, new Set([peca.id, ...construcoesQueContem(doPiso.props, map.grid, bocaDoCanhao(peca))])).map(
     (s): TrechoDoTiro => (portas.has(linhaDe(s)) ? { ...s, porta: true } : s),
   )
-  porPeca.set(peca.id, paredes)
-  return paredes
+  // A peça que atravessa a muralha já tem a boca do lado de fora: a mureta dela ficou para trás.
+  const atravessa = distanciaAteAParede(culatraDoCanhao(peca, CULATRA_PARA_DENTRO_CASAS * map.grid), bocaDoCanhao(peca), paredes) !== null
+  const doTiro = atravessa ? paredes.map((s): TrechoDoTiro => ({ ...s, jaFora: true })) : paredes
+  porPeca.set(peca.id, doTiro)
+  return doTiro
 }
 
 export interface TiroNoMapa {

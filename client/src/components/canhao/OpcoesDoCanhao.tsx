@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo } from 'react'
 import { ehCategoriaDeMunicao } from '../../lib/acervoDeItens'
-import { EFEITOS_DO_CANHAO, efeitosMudados, MUNICAO_DO_CANHAO, RECARGA_DO_CANHAO, resolverCanhao } from '../../regras/canhao'
+import { EFEITOS_DO_CANHAO, efeitosMudados, MUNICAO_DO_CANHAO, RECARGA_DO_CANHAO, resolverCanhao, type FormaDoTiro } from '../../regras/canhao'
 import { lerOAcervoSeFaltar, useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
 import type { CanhaoDoObjeto, EfeitoDoCanhao } from '../../types/mapa/objetos'
 import { Toggle } from '../Toggle'
@@ -9,10 +9,18 @@ import * as R from './rotulosDoCanhao'
 /** Ligado, o efeito nunca desce até sumir: quem apaga é o interruptor. */
 const FORCA_MINIMA = 0.1
 
+/** Só entra na ficha o efeito que este canhão tem: o aviso é do inimigo, a vista é de quem joga e o jato não estoura. */
+function temEfeito(qual: EfeitoDoCanhao, lado: CanhaoDoObjeto['lado'], forma: FormaDoTiro, daJogadora: boolean): boolean {
+  if (qual === 'aviso') return lado === 'inimigo'
+  if (qual === 'vista') return daJogadora
+  return qual !== 'clarao' || forma !== 'jato'
+}
+
 /**
  * AS OPÇÕES DO CANHÃO na ficha do objeto (25/12/2026), desligadas de fábrica: a RECARGA, que é do canhão e não de quem o
  * pega, e a MUNIÇÃO, que sai da mochila da jogadora. Desligar tira o campo da peça: o canhão volta a ser como antes. A
- * PAREDE ("Para na parede" e "Arromba porta") e os EFEITOS (som, aviso e fumaça) vêm ligados.
+ * PAREDE ("Para na parede" e "Arromba porta") e os EFEITOS (som, aviso, fumaça, clarão, coice e a vista que abre) vêm
+ * ligados.
  */
 export function OpcoesDoCanhao({ canhao, mudar }: { canhao: CanhaoDoObjeto; mudar: (troca: Partial<CanhaoDoObjeto>, arrasto?: string) => void }) {
   const ids = useId()
@@ -75,7 +83,7 @@ export function OpcoesDoCanhao({ canhao, mudar }: { canhao: CanhaoDoObjeto; muda
         <span className="lb-label" id={`${ids}-efeitos`}>
           {R.EFEITOS}
         </span>
-        {EFEITOS_DO_CANHAO.filter((qual) => qual !== 'aviso' || canhao.lado === 'inimigo').map((qual) => (
+        {EFEITOS_DO_CANHAO.filter((qual) => temEfeito(qual, canhao.lado, forma, daJogadora)).map((qual) => (
           <div key={qual}>
             <Toggle label={R.EFEITO[qual].nome} checked={efeitos[qual] > 0} describedBy={qual === 'aviso' ? `${ids}-aviso-dica` : undefined} onChange={(liga) => mudarEfeito(qual, liga ? 1 : 0)} />
             {qual === 'aviso' && (

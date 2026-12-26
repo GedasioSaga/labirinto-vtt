@@ -1,9 +1,11 @@
 import { hasLineOfSight, MIN_HIT_DISTANCE, PARALLEL_EPSILON, type Segment } from '../lib/linhaDeVisao'
 import type { MapData, Prop } from '../types/map'
 import type { CanhaoDoObjeto, EfeitoDoCanhao, ModeloDoCanhao } from '../types/mapa/objetos'
+import { distanciaAteQuemSegura, type TrechoDoTiro } from './muretaDoCanhao'
 
 export { bocaDoCanhao, bocaNoDesenho, frenteDaPeca } from './bocaDoCanhao'
 export { pegosPelasBalas } from './paradaDoTiro'
+export type { TrechoDoTiro } from './muretaDoCanhao'
 
 /**
  * O CANHÃO QUE ATIRA (ideia 18 da imersão; protótipo aprovado em `docs/design/imersao/canhao/`, números de
@@ -79,7 +81,9 @@ export const RECARGA_DO_CANHAO = { min: 1, max: 120, padrao: 6 } as const
 export const MUNICAO_DO_CANHAO = { padrao: 'Bala de canhão', letras: 60 } as const
 
 /** Os efeitos do tiro com liga e desliga e força (25/12/2026), na ordem da ficha. O tremor já tem a escolha dele. */
-export const EFEITOS_DO_CANHAO: readonly EfeitoDoCanhao[] = ['som', 'aviso', 'fumaca']
+export const EFEITOS_DO_CANHAO: readonly EfeitoDoCanhao[] = ['som', 'aviso', 'fumaca', 'clarao', 'coice', 'vista']
+/** Os que viajam com cada tiro: a vista que abre é só de quem está com o canhão na mão. */
+export const EFEITOS_DO_TIRO: readonly EfeitoDoCanhao[] = EFEITOS_DO_CANHAO.filter((qual) => qual !== 'vista')
 export type ForcaDosEfeitos = Readonly<Record<EfeitoDoCanhao, number>>
 
 /** O tremor por nível (`contas.js:151-153`): força em px, duração em s e até onde se sente, em casas. */
@@ -133,11 +137,6 @@ export interface Ponto {
   readonly y: number
 }
 
-/** Um trecho que segura a bala (`paredesDoTiro`). `porta`: a porta fechada que o mestre já revelou; a secreta é parede. */
-export interface TrechoDoTiro extends Segment {
-  readonly porta?: true
-}
-
 /** O canhão com os números resolvidos (o do mestre por cima do modelo). */
 export interface CanhaoResolvido extends FichaDoModelo {
   readonly modelo: ModeloDoCanhao
@@ -177,7 +176,7 @@ export function alcanceMinimoDaFicha(modelo: ModeloDoCanhao): number {
 /** A força de cada efeito, de 0 a 1; o que falta vale 1. A mesma leitura na ficha, no arquivo e no fio. */
 export function forcaDosEfeitos(efeitos: CanhaoDoObjeto['efeitos']): ForcaDosEfeitos {
   const forca = (qual: EfeitoDoCanhao) => prender(efeitos?.[qual] ?? 1, 0, 1)
-  return { som: forca('som'), aviso: forca('aviso'), fumaca: forca('fumaca') }
+  return { som: forca('som'), aviso: forca('aviso'), fumaca: forca('fumaca'), clarao: forca('clarao'), coice: forca('coice'), vista: forca('vista') }
 }
 
 /** Só o que não é 1, para o arquivo e o fio; tudo em 1 = `undefined`. */
@@ -333,10 +332,10 @@ function naReta(de: Ponto, ate: Ponto, px: number): Ponto {
 }
 
 /** A bala que segue até `ate` bate nesta porta, sem parede antes dela? */
-export function bateNaPorta(origem: Ponto, ate: Ponto, porta: Segment, paredes: readonly Segment[], grid: number): boolean {
+export function bateNaPorta(origem: Ponto, ate: Ponto, porta: Segment, paredes: readonly TrechoDoTiro[], grid: number): boolean {
   const naPorta = distanciaAteAParede(origem, ate, [porta])
   if (naPorta === null) return false
-  const parou = distanciaAteAParede(origem, ate, paredes)
+  const parou = distanciaAteQuemSegura(origem, ate, paredes, grid)
   return parou !== null && Math.abs(naPorta - parou) <= FOLGA_DA_PORTA_CASAS * grid
 }
 
@@ -347,7 +346,7 @@ export function bateNaPorta(origem: Ponto, ate: Ponto, porta: Segment, paredes: 
  */
 function rumosDoTiro(c: CanhaoResolvido, origem: Ponto, mira: Ponto, miradas: readonly Ponto[], paredes: readonly TrechoDoTiro[], grid: number): readonly Ponto[] {
   const naMira = naReta(origem, mira, Math.hypot(mira.x - origem.x, mira.y - origem.y) + EM_CIMA_DA_PAREDE_CASAS * grid)
-  const parede = c.forma === 'arco' || !c.paraNaParede ? null : distanciaAteAParede(origem, naMira, paredes)
+  const parede = c.forma === 'arco' || !c.paraNaParede ? null : distanciaAteQuemSegura(origem, naMira, paredes, grid)
   if (parede === null) return miradas
   const porta = paredes.find((s) => s.porta === true && bateNaPorta(origem, naMira, s, paredes, grid))
   const segue = Math.min(parede + SEGUE_ATE_A_PAREDE_CASAS * grid, (c.max + EM_CIMA_DA_PAREDE_CASAS) * grid)
@@ -355,13 +354,13 @@ function rumosDoTiro(c: CanhaoResolvido, origem: Ponto, mira: Ponto, miradas: re
     const rumo = naReta(origem, mirada, Math.max(segue, Math.hypot(mirada.x - origem.x, mirada.y - origem.y)))
     const presaNaPorta = porta !== undefined && (c.forma !== 'leque' || i === Math.floor(c.balas / 2))
     if (presaNaPorta && !bateNaPorta(origem, rumo, porta, paredes, grid)) return naMira
-    return distanciaAteAParede(origem, rumo, paredes) === null ? mirada : rumo
+    return distanciaAteQuemSegura(origem, rumo, paredes, grid) === null ? mirada : rumo
   })
 }
 
-/** Onde a bala para de verdade a caminho de `ate`: o arco passa por cima; as outras, na primeira parede, se a ficha deixa. */
-export function paradaDaBala(c: Pick<CanhaoResolvido, 'forma' | 'paraNaParede'>, origem: Ponto, ate: Ponto, paredes: readonly Segment[], grid: number): Ponto {
-  const parede = c.forma === 'arco' || !c.paraNaParede ? null : distanciaAteAParede(origem, ate, paredes)
+/** Onde a bala para de verdade a caminho de `ate`: o arco passa por cima; as outras, na parede que segura (a mureta da peça não, `muretaDoCanhao.ts`), se a ficha deixa. */
+export function paradaDaBala(c: Pick<CanhaoResolvido, 'forma' | 'paraNaParede'>, origem: Ponto, ate: Ponto, paredes: readonly TrechoDoTiro[], grid: number): Ponto {
+  const parede = c.forma === 'arco' || !c.paraNaParede ? null : distanciaAteQuemSegura(origem, ate, paredes, grid)
   if (parede === null) return ate
   return naReta(origem, ate, Math.max(0, parede - RECUO_DA_PAREDE_CASAS * grid))
 }

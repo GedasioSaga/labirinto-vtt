@@ -91,8 +91,10 @@ export interface CanhaoNaMaoNoFio {
   readonly esperaS?: number
   /** A munição que cada tiro gasta e quantas a ficha DELA tem. Ausente = o canhão não gasta. */
   readonly municao?: MunicaoNaMao
-  /** A força do som do canhão na mão dela. Ausente = 1. */
+  /** A força do som, do coice e da vista que abre, do canhão na mão dela. Ausente = 1. */
   readonly som?: number
+  readonly coice?: number
+  readonly vista?: number
   /** O mestre desligou o "Para na parede": a mira dela passa reto. Ausente = a mira para na parede que ela conhece. */
   readonly atravessa?: true
 }
@@ -154,9 +156,9 @@ export function parseCanhaoHostMessage(data: unknown): CanhaoHostMessage | null 
   const peca = data.peca
   if (data.type === 'canhao.naMao') {
     if (!ehModelo(data.modelo) || !ehNumeroFinito(data.alcance) || data.alcance <= 0) return null
-    const som = lerEfeitos({ som: data.som })?.som
+    const { som, coice, vista } = lerEfeitos({ som: data.som, coice: data.coice, vista: data.vista }) ?? {}
     const esperaS = ehNumeroFinito(data.esperaS) && data.esperaS >= 0 ? { esperaS: data.esperaS } : {}
-    return { type: 'canhao.naMao', peca, modelo: data.modelo, alcance: data.alcance, ...esperaS, ...lerMunicao(data.municao), ...(som === undefined ? {} : { som }), ...(data.atravessa === true ? { atravessa: true } : {}) }
+    return { type: 'canhao.naMao', peca, modelo: data.modelo, alcance: data.alcance, ...esperaS, ...lerMunicao(data.municao), ...(som === undefined ? {} : { som }), ...(coice === undefined ? {} : { coice }), ...(vista === undefined ? {} : { vista }), ...(data.atravessa === true ? { atravessa: true } : {}) }
   }
   if (data.type === 'canhao.foi') {
     return ehNumeroFinito(data.esperaS) && data.esperaS >= 0 && ehNumeroFinito(data.ultimaQuedaS) && data.ultimaQuedaS >= 0

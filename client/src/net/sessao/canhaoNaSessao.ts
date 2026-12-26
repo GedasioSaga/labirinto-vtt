@@ -167,8 +167,8 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const municao = c.municao === null ? undefined : { nome: c.municao, tem: quantasBalas(carriedItemsOf(ficha), c.municao) }
     const esperaS = Math.max(0, prontoEm(peca) - ctx.now()) / 1000
     return {
-      msg: { type: 'canhao.naMao', peca: peca.id, modelo: c.modelo, alcance: c.max, esperaS, ...(municao === undefined ? {} : { municao }), ...efeitosMudados(c.efeitos, ['som']), ...(c.paraNaParede ? {} : { atravessa: true }) },
-      sabe: JSON.stringify([c.modelo, c.max, c.recarga, municao, c.efeitos.som, c.paraNaParede]),
+      msg: { type: 'canhao.naMao', peca: peca.id, modelo: c.modelo, alcance: c.max, esperaS, ...(municao === undefined ? {} : { municao }), ...efeitosMudados(c.efeitos, ['som', 'coice', 'vista']), ...(c.paraNaParede ? {} : { atravessa: true }) },
+      sabe: JSON.stringify([c.modelo, c.max, c.recarga, municao, c.efeitos.som, c.efeitos.coice, c.efeitos.vista, c.paraNaParede]),
     }
   }
 

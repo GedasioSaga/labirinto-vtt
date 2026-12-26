@@ -59,7 +59,7 @@ describe('os efeitos do tiro', () => {
     expect(deFabrica).toMatchObject({ aviso: true, faixa: [expect.anything()] })
     expect(deFabrica.efeitos).toBeUndefined()
 
-    const meio = naTelaDela({ som: 0.5, aviso: 0.5, fumaca: 0.5 })
+    const meio = naTelaDela({ ...inimigo.efeitos, som: 0.5, aviso: 0.5, fumaca: 0.5 })
     const inteiras = partituraDoTiro(deFabrica, 'perto', G)
     expect(inteiras.length).toBeGreaterThan(1)
     expect(partituraDoTiro(meio, 'perto', G).map((t) => t.vol)).toEqual(inteiras.map((t) => (t.vol ?? 1) / 2))
@@ -69,7 +69,7 @@ describe('os efeitos do tiro', () => {
     desenhado(meio, 1.4).nuvens.forEach((alfa, i) => expect(alfa).toBeCloseTo((cheia[i] ?? 0) / 2, 6))
 
     // Desligado: a queda continua a mesma, e o aviso nem sai do mestre.
-    const nada = naTelaDela({ som: 0, aviso: 0, fumaca: 0 })
+    const nada = naTelaDela({ ...inimigo.efeitos, som: 0, aviso: 0, fumaca: 0 })
     expect(nada.quedas).toEqual(deFabrica.quedas)
     expect([nada.aviso, nada.faixa]).toEqual([undefined, undefined])
     expect(partituraDoTiro(nada, 'perto', G)).toEqual([])

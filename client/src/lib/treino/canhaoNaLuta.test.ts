@@ -24,9 +24,9 @@ describe('o canhão no Comparar e balancear', () => {
     const map = { ...createEmptyMap('m', 'M', 10, 10, 50), props: [peca({ modelo: 'muralha', lado: 'grupo', quem: 'todos' }), peca({ modelo: 'orgao', lado: 'grupo', quem: 'todos', dano: 10 }), peca({ modelo: 'morteiro', lado: 'inimigo', quem: 'mestre', desligado: true })] }
     // O da muralha (160, um tiro) tira mais que o órgão de 10 por bala; o morteiro inimigo está desligado.
     expect(canhoesDaCena(map)).toEqual({ a: 160 })
-    // Com parede em volta a 3 casas, a muralha (de 2,5 casas para cima) não tem para onde atirar; o órgão atira a 1 casa, e o
-    // morteiro passa por cima. A porta na parede ela arromba.
-    const volta = [[-3, -3, 3, -3], [3, -3, 3, 3], [3, 3, -3, 3], [-3, 3, -3, -3]] as const
+    // Numa torre de 2 casas (a mureta deixa sair) com parede em volta a 3 casas, a muralha (de 2,5 casas para cima) não tem para
+    // onde atirar; o órgão atira a 1 casa, e o morteiro passa por cima. A porta na parede ela arromba.
+    const volta = [2, 3].flatMap((r) => [[-r, -r, r, -r], [r, -r, r, r], [r, r, -r, r], [-r, r, -r, -r]] as const)
     const walls: Wall[] = volta.map(([x1, y1, x2, y2], i) => ({ id: `w${i}`, x1: x1 * 50, y1: y1 * 50, x2: x2 * 50, y2: y2 * 50, blocksLight: true, blocksMove: true, door: null }))
     const morteiro = peca({ modelo: 'morteiro', lado: 'grupo', quem: 'todos' })
     expect(canhoesDaCena({ ...map, walls })).toEqual({ a: 90 })

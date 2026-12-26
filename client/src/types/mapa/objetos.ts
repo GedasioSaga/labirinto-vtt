@@ -241,8 +241,11 @@ export interface CanhaoDoObjeto {
   desligado?: true
 }
 
-/** O som do canhão, o aviso do tiro inimigo na tela da jogadora e a fumaça da boca e da queda. */
-export type EfeitoDoCanhao = 'som' | 'aviso' | 'fumaca'
+/**
+ * O som do canhão, o aviso do tiro inimigo na tela da jogadora, a fumaça da boca e da queda, o clarão com as brasas, o coice
+ * da peça e da tela, e a vista da jogadora que abre ao pegar (26/12/2026).
+ */
+export type EfeitoDoCanhao = 'som' | 'aviso' | 'fumaca' | 'clarao' | 'coice' | 'vista'
 
 /**
  * A MARCA DA PLANTA no móvel (Cidade viva, parte 5, `docs/planos/cidade-viva/PARTE-5-PLANTA.md` §5): o móvel que a
