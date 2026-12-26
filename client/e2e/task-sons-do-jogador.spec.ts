@@ -174,7 +174,8 @@ test('o jogador ouve a novidade, e a entrada e a volta da queda não tocam nada'
   await expect.poll(() => host.entradas).toBe(1)
 
   // O "Entrar" veio antes dos sons existirem (eles nascem com a sessão). O primeiro gesto da sessão destrava.
-  expect(await estadosDosContextos(page)).toEqual([])
+  // A saída pode já estar pronta, feita com a página ociosa (b879df9eb, 25/12/2026), mas calada: só o gesto a solta.
+  expect((await estadosDosContextos(page)).filter((estado) => estado !== 'suspended')).toEqual([])
   await page.mouse.click(5, 5)
   await expect.poll(() => estadosDosContextos(page), { message: 'o primeiro toque na sessão destrava o áudio' }).toEqual(['running'])
 
