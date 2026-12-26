@@ -42,6 +42,8 @@ import { peDosSelos, topoDaFicha } from '../../pixi/fichas/altoDaFicha'
 import { criarBalaoDaFala, encostarBalao, escreverNoBalao, posarBalao, type BalaoDaFala } from '../../pixi/fichas/balaoDaFala'
 import { drawFacingNib, facingLabelOffset, tokenFacing } from '../facingMarker'
 import { syncTurn, type TokenTurns } from '../tokenTurn'
+import { reescalarCorpo, type CorpoNaTela } from '../../pixi/fichas/corpoDoVeiculo'
+import { meiaCaixaDoCorpo, temCorpo } from '../../regras/veiculo/corpo'
 import { lastSeenLabel, type LastSeenGhost } from '../lastSeen'
 import { rotuloDaFicha } from '../../lib/encontroMarcado'
 import { estaCongelada } from '../../regras/congelado'
@@ -52,6 +54,8 @@ export const OWN_TOKEN_CSS = `#${OWN_TOKEN_COLOR.toString(16).padStart(6, '0')}`
 export const OTHER_TOKEN_COLOR = 0x9ca3af
 export const TOKEN_OUTLINE = 0xffffff
 export const LABEL_FONT_SIZE = 12
+/** O veículo com corpo fica por baixo de toda ficha: quem vai a bordo aparece em cima dele e pega o dedo primeiro. */
+export const Z_DO_CORPO = -1
 /** Acima da própria (`tokenTouch.ts`, que o repõe a cada tela): o balão nunca fica por baixo de outra ficha. */
 const Z_DE_QUEM_FALA = 2
 
@@ -61,6 +65,8 @@ export interface TokenView {
   /** Foto do token, recortada no círculo por `photoMask`; invisível quando o token não tem foto. */
   photo: Sprite
   photoMask: Graphics
+  /** VEÍCULO COM CORPO (V3, 26/12/2026): a arte do objeto, no lugar do disco, posta pelo `redesenho.ts`. `null` = ficha de sempre. */
+  corpo: CorpoNaTela | null
   /** MOLDURA (22/12/2026, item 33): o aro desenhado e o personagem que sai dele, os mesmos do mestre. `null` = o aro liso, em `body`. */
   moldura: VistaDaMoldura | null
   /** CAMPO DE BATALHA: o lado da ficha toma o lugar da moldura (`campoNoJogador.ts` a tira e devolve por `semMoldura`). */
@@ -165,7 +171,7 @@ export function roomLabelObstacles(map: MapData, contornos: Iterable<LastSeenGho
  * `forma`: BATALHA F3 — a imagem da forma que vence a foto (e o disco); `null` = a de sempre.
  */
 export function paintTokenView(view: TokenView, token: Token, grid: number, own: boolean, waiting = false, forma: string | null = null): void {
-  const radius = tokenRadius(token, grid)
+  const radius = temCorpo(token) ? Math.max(meiaCaixaDoCorpo(token, grid).y, 4) : tokenRadius(token, grid)
   // MAPA DE CONTINENTE: o recorte só põe `pino` em ficha de jogador numa cena Continente.
   const pino = typeof token.pino === 'string' ? token.pino : null
   view.pino = pino
@@ -188,6 +194,12 @@ export function paintTokenView(view: TokenView, token: Token, grid: number, own:
   // Já resolvida pelo mestre: a escolha da ficha e a da cena não chegam aqui.
   const daFicha = lerMolduraNaTela(token.molduraNaTela)
   const vestir = () => {
+    if (temCorpo(token)) {
+      view.body.clear()
+      view.photo.visible = false
+      view.moldura = soltarMoldura(view.moldura)
+      return
+    }
     const moldura = view.semMoldura ? null : daFicha
     const dentro = raioDaFoto(radius, moldura)
     view.body.clear()
@@ -322,7 +334,7 @@ export function paintCompanion(view: TokenView, companion: TokenCompanion | unde
 export function syncOwnerRing(view: TokenView, cameraScale: number): void {
   // O pino não leva aro: a cor dele já diz de quem é.
   const key =
-    view.pino !== null
+    view.pino !== null || view.corpo !== null
       ? null
       : view.own
         ? `${view.radius}@${cameraScale}`
@@ -405,9 +417,11 @@ export interface FacingSync {
  * ficha que ele pode ver.
  */
 export function syncFacing(view: TokenView, token: Token, turns: TokenTurns, sync: FacingSync): void {
-  const facing = tokenFacing(token.rotation)
+  // O veículo com corpo não tem bico: é a arte inteira que vira, no mesmo mapa de giros (`sincronizarCorpo`).
+  const facing = view.corpo === null ? tokenFacing(token.rotation) : null
   view.facing = facing
-  if (facing === null) turns.delete(token.id)
+  if (view.corpo !== null) view.facingNib.visible = false
+  else if (facing === null) turns.delete(token.id)
   else view.facingNib.rotation = syncTurn(turns, token.id, { shown: sync.shown, target: facing, now: sync.now, animate: sync.animate })
   syncFacingNib(view, sync.cameraScale)
 }
@@ -521,6 +535,7 @@ export function createTokenView(token: Token, grid: number, own: boolean, waitin
     body,
     photo,
     photoMask,
+    corpo: null,
     moldura: null,
     semMoldura: false,
     refazerOVisual: () => undefined,
@@ -559,6 +574,7 @@ export function createTokenView(token: Token, grid: number, own: boolean, waitin
  */
 export function sizeTokenView(view: TokenView, cameraScale: number, showNames: boolean): void {
   if (view.marcador !== null) escalarVistaDoMarcador(view.marcador, cameraScale)
+  reescalarCorpo(view.corpo, cameraScale)
   // BATALHA F3: os selos são da batalha, não do nome: "Mostrar nomes" não os esconde.
   if (view.selos !== null) escalarTextoDosSelos(view.selos, cameraScale)
   // O balão da fala também não segue "Mostrar nomes". Quem fala vem para a frente: a ficha vizinha não o cobre.
@@ -623,6 +639,8 @@ export function tokenViewKey(token: Token, grid: number, own: boolean, waiting =
     // A MOLDURA e a SEGUNDA BARRA (22/12/2026, itens 33 e 34): já resolvidas no recorte; trocar repinta na hora.
     token.molduraNaTela ?? null,
     token.segundaBarra ?? null,
+    // VEÍCULO COM CORPO: o nome e a barra ficam abaixo da caixa dele, que muda com o giro. A arte tem a chave dela (`corpoDoVeiculo.ts`).
+    token.corpo === undefined ? null : [token.rotation ?? 0, token.corpo.objeto.width, token.corpo.objeto.height],
   ])
 }
 

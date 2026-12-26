@@ -12,6 +12,7 @@ import { rotatePointAround, rotationTrig } from '../roomRotation'
 import { amostrasDaCercaCurva } from '../cercaCurva'
 import { pieceBounds, pieceDistance, shapeCenter } from '../floorSdf'
 import { espessuraDoMaterial, paredeComMaterial } from '../faixasDaParede'
+import { amostrasDoCorpo, temCorpo } from '../../regras/veiculo/corpo'
 
 export function wallMidpoint(wall: Wall): RegionPoint {
   return { x: (wall.x1 + wall.x2) / 2, y: (wall.y1 + wall.y2) / 2 }
@@ -25,8 +26,9 @@ const TOKEN_RIM_SAMPLES = 8
  */
 const TOKEN_RIM_FRACTION = 0.9
 
-/** FICHA VISTA PELA BORDA: os pontos da borda do disco da ficha (mesmo raio de `tokenRadiusOf`). */
-export function tokenRimSamples(token: Pick<Token, 'x' | 'y' | 'size'>, grid: number): RegionPoint[] {
+/** FICHA VISTA PELA BORDA: os pontos da borda do disco da ficha (mesmo raio de `tokenRadiusOf`); no veículo com corpo, a do retângulo. */
+export function tokenRimSamples(token: Pick<Token, 'x' | 'y' | 'size' | 'rotation' | 'corpo'>, grid: number): RegionPoint[] {
+  if (temCorpo(token)) return amostrasDoCorpo(token, grid)
   const reach = tokenRadiusOf(token, grid) * TOKEN_RIM_FRACTION
   return Array.from({ length: TOKEN_RIM_SAMPLES }, (_, i) => {
     const angle = (i * 2 * Math.PI) / TOKEN_RIM_SAMPLES

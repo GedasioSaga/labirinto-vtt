@@ -246,6 +246,7 @@ export function cloneToken(token: Token, offset: Offset): Token {
   // que o mestre não pediu (LEVAR FICHA JUNTO, `lib/carry.ts`). VEÍCULO: a
   // cópia leva os lugares, não os passageiros.
   const clone: Token = { ...withoutCarrier(token), id: crypto.randomUUID(), x: token.x + offset.dx, y: token.y + offset.dy }
+  if (token.corpo !== undefined) clone.corpo = structuredClone(token.corpo)
   if (token.veiculo !== undefined) {
     const { lugares, melhorias } = token.veiculo
     clone.veiculo = { lugares, ...(melhorias === undefined ? {} : { melhorias: melhorias.map((melhoria) => ({ ...melhoria })) }) }

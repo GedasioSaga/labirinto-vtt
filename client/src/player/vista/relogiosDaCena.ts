@@ -17,6 +17,7 @@ import { appendLaserPoints, pruneLaserTrail } from '../../lib/laser'
 import { stepGlides } from '../tokenGlide'
 import { zoomAnimationFrame } from '../playerZoom'
 import { stepTurns } from '../tokenTurn'
+import { apontarCorpo } from '../../pixi/fichas/corpoDoVeiculo'
 import { createPersonalNotesRenderer } from '../drawPersonalNotes'
 import { drawRevisitPulse } from '../revisitPulse'
 import { prefersReducedMotion, NO_OWN_LASER, OWN_LASER_LABEL } from './constantes'
@@ -290,7 +291,8 @@ export function ligarRelogiosDaCena(
     if (scene.tokenTurns.size === 0) return
     for (const { id, angle } of stepTurns(scene.tokenTurns, performance.now())) {
       const view = scene.tokenViews.get(id)
-      if (view) view.facingNib.rotation = angle
+      if (view?.corpo) apontarCorpo(view.corpo, angle)
+      else if (view) view.facingNib.rotation = angle
     }
   }
   app.ticker.add(tickTokenTurns)

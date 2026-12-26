@@ -9,6 +9,7 @@ import type { AreaPresa } from './areaPresa'
 import type { NaCamada, PlayerSecret } from './camadas'
 import type { CarriedItem } from './itens'
 import type { EfeitoNaFicha, MovimentoDaFicha } from './movimento'
+import type { Prop } from './objetos'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
 import type { VidaDaFicha } from './vida'
@@ -197,6 +198,18 @@ export interface TokenVehicle {
    * veio de fora, e quem deixa o volante segue em cima do veículo. Sai quando o volante troca de mão. Nunca vai ao jogador.
    */
   motoristaVeioDe?: string
+}
+
+/**
+ * O CORPO DO VEÍCULO (V3, 26/12/2026): o objeto que virou veículo, inteiro como estava no mapa, para "Virar objeto de novo"
+ * o devolver igual. Com ele, a ficha se desenha, colide, é clicada e aparece na névoa pelo retângulo do objeto girado, e não
+ * pelo disco (`regras/veiculo/corpo.ts`). O tamanho e o giro de agora são os da ficha (`size` = o lado maior, em casas).
+ * Ao jogador vai só o que o desenho sabe pintar (`tokenForPlayer`).
+ */
+export interface CorpoDoVeiculo {
+  objeto: Prop
+  /** O lugar dele na lista de objetos (quem está por cima de quem), para voltar ao mesmo. Nunca vai ao jogador. */
+  ordem?: number
 }
 
 /** Uma melhoria do puzzle do barco valendo no veículo (`puzzles/barco/noMapa.ts`): o que ela somou, para dar para tirar. */
@@ -474,6 +487,8 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    * entregaria ficha que a névoa ou o mestre escondem (`lib/fogFilter.ts`).
    */
   veiculo?: TokenVehicle
+  /** O objeto que virou este veículo: com ele a ficha é um retângulo que gira, e não um disco. Ausente = o disco de sempre. */
+  corpo?: CorpoDoVeiculo
   /**
    * VEÍCULO, na tela do jogador: a PRÓPRIA ficha dele está a bordo, e se é a
    * motorista (a primeira a bordo, que leva o veículo e todos). Campo de FIO,

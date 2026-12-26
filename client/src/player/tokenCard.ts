@@ -3,6 +3,7 @@ import { distanceToWall, findDoorAt } from '../lib/doorReach'
 import { carriedItemsOf, tokensTouch } from '../lib/items'
 import type { TokenAction, TokenActionRejection } from '../lib/tokenActions'
 import type { ItemGivenMessage } from '../net/protocol'
+import { casasAteOCorpo, pontoNoCorpo, temCorpo } from '../regras/veiculo/corpo'
 
 /**
  * CARTÃO DA FICHA ALHEIA: o toque curto numa ficha que não é do jogador abre o
@@ -26,7 +27,8 @@ export function findOtherTokenAt(tokens: readonly Token[], ownTokens: readonly s
   for (let i = tokens.length - 1; i >= 0; i--) {
     const token = tokens[i]
     if (own.has(token.id)) continue
-    if (Math.hypot(point.x - token.x, point.y - token.y) <= tokenRadius(token, grid) + tolerance) return token
+    // V3 dos veículos: o bote e o carro respondem no retângulo deles.
+    if (temCorpo(token) ? casasAteOCorpo(token, grid, point) * grid <= tolerance : Math.hypot(point.x - token.x, point.y - token.y) <= tokenRadius(token, grid) + tolerance) return token
   }
   return null
 }
@@ -60,7 +62,7 @@ export function portaSobAFicha(token: Token, walls: readonly Wall[], point: Regi
   const door = findDoorAt(walls, point, tolerance)
   if (door === null) return null
   const toCenter = Math.hypot(point.x - token.x, point.y - token.y)
-  return toCenter < tokenRadius(token, grid) && toCenter < distanceToWall(point, door) ? null : door
+  return (temCorpo(token) ? pontoNoCorpo(token, grid, point) : toCenter < tokenRadius(token, grid)) && toCenter < distanceToWall(point, door) ? null : door
 }
 
 /**

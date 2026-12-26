@@ -83,6 +83,7 @@ import { readConveyors } from './conveyors'
 import { limparMaterialDaEscada } from './materialDaEscada'
 import { desafiosDoArquivo, documentosDoArquivo } from './doMapFile/desafiosDoArquivo'
 import { comMatoLido } from './doMapFile/matoDoArquivo'
+import { fichaComCorpoDoArquivo } from './doMapFile/corpoDoArquivo'
 import { lerPinoDoArquivo, semNotaDoMestre } from './doMapFile/pinoDoArquivo'
 import { movelComPlantaDoArquivo, paredeComPlantaDoArquivo, salaComPlantaDoArquivo } from './doMapFile/marcasDaPlanta'
 import { camposNovosDoMapa, fichaDoFormato8, objetoDoFormato8, paredeDoFormato8, salaDoFormato8 } from './doMapFile/camposDoFormato8'
@@ -211,7 +212,7 @@ function doorKeyFromFile(door: DoorState): DoorState {
   return abreCom === undefined ? semChave : { ...semChave, abreCom }
 }
 
-/** VEÍCULO do disco: forma certa fica limpa; torta some e a ficha volta a ser comum. */
+/** VEÍCULO do disco (o corpo dele, V3, passa por `doMapFile/corpoDoArquivo.ts`): forma certa fica limpa; torta some e a ficha volta a ser comum. */
 function tokenVehicleFromFile(token: Token): Token {
   if (!('veiculo' in token)) return token
   const veiculo = readTokenVehicle(token.veiculo)
@@ -606,7 +607,7 @@ function deserializeMapFields(json: string): MapData {
       const { fala: _falaDaRonda, aBordo: _aBordo, embarcavel: _embarcavel, passoDoBarco: _passoDoBarco, pino: _pino, fotoDaForma: _fotoDaForma, ...t } = semCamadaTorta(fichaDoArquivo)
       // AURA e MUDAR FICHA (`aura`, `formaVisivel`): ausentes continuam ausentes; tortas somem e a ficha abre sem aura, na imagem base.
       // VIDA (rotina de NPC, R0.1) e CENSO (Cidade viva, V4): leitor tolerante, ausente continua ausente (`doMapFile/vidaDoArquivo.ts`).
-      const lido = fichaDoFormato8(fichaComCensoDoArquivo(fichaComVidaDoArquivo(fichaComFormaDoArquivo(fichaComAuraDoArquivo(tokenVehicleFromFile(fichaComRotinaDoArquivo(withoutLentMark(withoutContract(tokenPublicNameFromFile({ ...t, image: t.image ?? null }))))))))))
+      const lido = fichaDoFormato8(fichaComCensoDoArquivo(fichaComVidaDoArquivo(fichaComFormaDoArquivo(fichaComAuraDoArquivo(tokenVehicleFromFile(fichaComRotinaDoArquivo(withoutLentMark(withoutContract(tokenPublicNameFromFile(fichaComCorpoDoArquivo({ ...t, image: t.image ?? null }, lerObjetoDoArquivo)))))))))))
       const comBolsa = bolsaDoArquivo(lido)
       if (!('mochila' in t)) return comBolsa
       const mochila = readCarriedItems(t.mochila)

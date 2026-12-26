@@ -1,6 +1,7 @@
 import type { Drawing, DrawingPoint, Token, Prop } from '../types/map'
 import type { Point } from '../pixi/world'
 import { rotatePointAround, rotationTrig } from './roomRotation'
+import { meiaCaixaDoCorpo, temCorpo } from '../regras/veiculo/corpo'
 
 /**
  * Agente B3 — dossiê `docs/DOSSIE-FEEDBACK-F4.md`, seção "bug3 mover e
@@ -251,6 +252,10 @@ export function drawingBoundingBox(drawing: Drawing): Box | null {
  *  lado = raio de hit-test que `tokenInteraction.ts` (`findTokenAt`) já usa:
  *  `(gridSize / 2) * token.size`. Mesma fonte de verdade, não duplicada. */
 export function tokenBoundingBox(token: Token, gridSize: number): Box {
+  if (temCorpo(token)) {
+    const { x, y } = meiaCaixaDoCorpo(token, gridSize)
+    return { minX: token.x - x, minY: token.y - y, maxX: token.x + x, maxY: token.y + y }
+  }
   const half = (gridSize / 2) * token.size
   return { minX: token.x - half, minY: token.y - half, maxX: token.x + half, maxY: token.y + half }
 }

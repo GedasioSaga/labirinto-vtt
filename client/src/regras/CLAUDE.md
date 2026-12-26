@@ -44,6 +44,10 @@ A regra que o mestre (`net/hostSession.ts` e os módulos de `net/sessao/`, que d
   - `saida.ts`: a casa livre ao lado do veículo onde ele está agora; só água que barra, abismo ou parede em volta = `sem_saida`.
   - Prova: `net/hostSession.mapaDeDentro.test.ts` (100 toques, a 21ª pessoa e as iscas no fio).
   - Quem dirige (V2, 26/12/2026) é `TokenVehicle.motorista`, lido só por `driverOf` (`lib/vehicle.ts`): ausente = o primeiro a bordo, como sempre foi; `null` = ninguém. O objeto de onde se pilota (`Prop.comando`) mora em `lib/veiculo/comando.ts`.
+  - O OBJETO QUE VIRA VEÍCULO (V3, 26/12/2026): a ficha com `Token.corpo` guarda o objeto inteiro e ocupa um retângulo girado, não o disco. Conta que supõe disco pergunta `temCorpo` antes.
+    - `corpo.ts`: a tabela das peças que andam (`PECAS`: para que lado a arte olha, lugares, se nada), as medidas, os cantos, o toque, a distância até a borda e os assentos. Peça nova que vira veículo entra só ali.
+    - `passoDoCorpo.ts`: o corpo contra parede, porta, água e objeto, na reta e no giro. O `rotacaoNoDestino` decide a frente nova e é determinístico: o mestre, a sessão e o desfazer chegam ao mesmo giro.
+    - `conversao.ts`: `objetoViraVeiculo`, `veiculoViraObjeto` e as frases de por que não dá. Sem andar, a volta devolve a mesma lista de objetos, campo a campo (`conversao.test.ts`).
 - `veiculo.ts` (antes: `ridesWithoutDriving` no mestre, `vaiSemDirigir(token)` no jogador e `aboardOf` no recorte):
   - `marcaABordo(map, tokenId)`: `lib/nevoa/faseDasFichasELuzes.ts` (a marca `aBordo` do recorte) e `net/sessao/viagensNaSessao.ts`;
   - `vaiABordoSemDirigir(marca)`: `net/sessao/viagensNaSessao.ts` (`validTravel`) e `lib/pinTravelers.ts`.

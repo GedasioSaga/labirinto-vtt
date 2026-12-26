@@ -24,13 +24,14 @@ import { canInteract } from './itemTransform'
 import { contextoDeCamadas } from './camadas/consulta'
 import type { ItemPorTipo, TipoDeObjeto } from './camadas/padrao'
 import { isDegenerateRegion } from '../pixi/shapes'
-import { moveWall, moveRegion, moveStair, moveFloorPiece, pecasDaPlantaDaCasa } from './mapFactory'
+import { moveWall, moveRegion, moveStair, moveFloorPiece, pecasDaPlantaDaCasa, setTokenPosition } from './mapFactory'
 import { presasNaSalaTravada } from './fabricaDoMapa/salas'
 import { pieceBounds } from './floorSdf'
 import { ancestorsDoPiso, subtreeDoPiso } from './roomNesting'
 import { carryAttachedLights } from './lightAttachment'
 import { circuloDaEscada } from './escadaDeBueiro'
 import { stairCenterline } from './stairCurve'
+import { cantosDoCorpo, temCorpo } from '../regras/veiculo/corpo'
 import { contornoDaCercaCurva } from './cercaCurva'
 import { carryAttachedPins, carryPinsByTokenSteps } from './pinAttach'
 import { carrierIdOf, followStep } from './carry'
@@ -261,6 +262,8 @@ function regionEntity(region: Region): AreaGeometryEntity {
 function tokenEntity(token: Token, gridSize: number, pinos?: PinosNoToque): AreaGeometryEntity {
   // MAPA DE CONTINENTE: a ficha desenhada como pino ocupa o pino inteiro (cabeça e nome), não o disco.
   if (pinos !== undefined && pinos.ids.has(token.id)) return { kind: 'rect', ...areaDoPino(token, pinos.cameraScale) }
+  // V3 dos veículos: o que tem corpo é o retângulo girado dele.
+  if (temCorpo(token)) return { kind: 'polygon', points: cantosDoCorpo(token, gridSize) }
   return { kind: 'circle', cx: token.x, cy: token.y, radius: (gridSize / 2) * token.size }
 }
 
@@ -776,6 +779,9 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
 
   const tokenIds = new Set(selection.tokens)
   const movedTokenIds = next.tokens.filter((t) => tokenIds.has(t.id) && canInteract(t)).map((t) => t.id)
+  // Um veículo com corpo sozinho (as setas) vira para onde anda; em grupo, ele vai como está e o arranjo não se desfaz.
+  const sozinho = Object.values(selection).flat().length === 1 ? next.tokens.find((t) => t.id === movedTokenIds[0] && t.corpo !== undefined) : undefined
+  if (sozinho !== undefined) return setTokenPosition(next, sozinho.id, sozinho.x + dx, sozinho.y + dy)
   if (movedTokenIds.length > 0) {
     // VEÍCULO: o veículo da seleção leva quem está a bordo, esteja ou não na
     // seleção — cada um anda UMA vez, o passo inteiro (vai dentro do veículo).

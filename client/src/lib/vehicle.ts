@@ -5,6 +5,8 @@ import { carryAttachedLights, moveTokenCarryingLights } from './lightAttachment'
 import { carryPinsByTokenSteps } from './pinAttach'
 import { mapaDoPiso, pisoDe } from './pisos'
 import { tokenSizeInSquares } from './tokenSize'
+import { assentosDoCorpo, casasAteOCorpo, temCorpo, type FichaComCorpo } from '../regras/veiculo/corpo'
+import { rotacaoNoDestino } from '../regras/veiculo/passoDoCorpo'
 
 /**
  * VEÍCULO COM LUGARES (cesto, bote, vagonete) — regras puras, compartilhadas
@@ -186,6 +188,8 @@ export function driveTarget(map: MapData, driverId: string, x: number, y: number
   const driver = map.tokens.find((t) => t.id === driverId)
   const vehicle = vehicleCarrying(map, driverId)
   if (driver === undefined || vehicle === null || driverOf(map, vehicle.id) !== driverId) return null
+  // V3: no veículo com corpo quem dirige senta no meio dele, então o lugar que ela pede é o do veículo.
+  if (vehicle.corpo !== undefined) return { vehicleId: vehicle.id, x, y }
   return { vehicleId: vehicle.id, x: vehicle.x + (x - driver.x), y: vehicle.y + (y - driver.y) }
 }
 
@@ -214,8 +218,56 @@ export function hopVehicle(map: MapData, vehicleId: string, x: number, y: number
 }
 
 function withVehicle(map: MapData, tokenId: string, vehicle: TokenVehicle): MapData {
-  return { ...map, tokens: map.tokens.map((t) => (t.id === tokenId ? { ...t, veiculo: vehicle } : t)) }
+  return assentarNoCorpo({ ...map, tokens: map.tokens.map((t) => (t.id === tokenId ? { ...t, veiculo: vehicle } : t)) }, tokenId)
 }
+
+/**
+ * O VEÍCULO COM CORPO (V3, 26/12/2026): cada um a bordo no banco dele, com a tocha e o pino presos. Quem dirige fica no meio, e
+ * os outros em volta (`assentosDoCorpo`): subir, descer, trocar de motorista e virar arrumam todos. Cesto e navio de disco: o
+ * mesmo mapa, cada um onde está.
+ */
+export function assentarNoCorpo(map: MapData, vehicleId: string): MapData {
+  const veiculo = map.tokens.find((t) => t.id === vehicleId)
+  if (veiculo === undefined || !temCorpo(veiculo)) return map
+  const motorista = driverOf(map, vehicleId)
+  const outros = passengerIdsOf(map, vehicleId).filter((id) => id !== motorista)
+  const assentos = assentosDoCorpo(veiculo, map.grid, outros.length)
+  const lugar = new Map(outros.map((id, i) => [id, assentos[i] ?? veiculo]))
+  if (motorista !== null) lugar.set(motorista, veiculo)
+  return [...lugar].reduce((atual, [id, { x, y }]) => {
+    const antes = atual.tokens.find((t) => t.id === id)
+    if (antes === undefined || (antes.x === x && antes.y === y)) return atual
+    return carryPinsByTokenSteps(moveTokenCarryingLights(atual, id, x, y), [antes], new Set([id]))
+  }, map)
+}
+
+/**
+ * O passo do veículo com corpo: ele vira para onde anda (`rotacaoNoDestino`), o farol e a porta presos nele giram junto, e quem
+ * vai a bordo senta de novo. Ninguém fica para trás: quem confere a parede é o corpo inteiro, antes (`passoDoCorpo`).
+ */
+function andarComOCorpo(map: MapData, veiculo: Token & FichaComCorpo, x: number, y: number): MapData {
+  const rotation = rotacaoNoDestino(map, veiculo, { x, y })
+  const giro = ((rotation - (veiculo.rotation ?? 0)) * Math.PI) / 180
+  const [cos, sin] = [Math.cos(giro), Math.sin(giro)]
+  const junto = <T extends { x: number; y: number }>(peca: T): T => {
+    const dx = peca.x - veiculo.x
+    const dy = peca.y - veiculo.y
+    return { ...peca, x: x + dx * cos - dy * sin, y: y + dx * sin + dy * cos }
+  }
+  const doVeiculo = (id: string | undefined): boolean => id === veiculo.id
+  return assentarNoCorpo(
+    {
+      ...map,
+      tokens: map.tokens.map((t) => (t.id === veiculo.id ? { ...t, x, y, rotation } : t)),
+      lights: map.lights.some((l) => doVeiculo(l.attachedTokenId)) ? map.lights.map((l) => (doVeiculo(l.attachedTokenId) ? junto(l) : l)) : map.lights,
+      pins: map.pins.some((p) => doVeiculo(p.presoA)) ? map.pins.map((p) => (doVeiculo(p.presoA) ? junto(p) : p)) : map.pins,
+    },
+    veiculo.id,
+  )
+}
+
+/** Quem saiu do veículo com corpo abre o banco: os outros se ajeitam. */
+const arrumarOsBancos = (map: MapData): MapData => map.tokens.filter((t) => temCorpo(t) && t.veiculo !== undefined).reduce((atual, t) => assentarNoCorpo(atual, t.id), map)
 
 /** PUZZLE DO BARCO: os lugares e as melhorias novas do veículo; quem passou do número de lugares desce, como em `setVehicleSeats`. */
 export function comMelhorias(map: MapData, vehicleId: string, lugares: number, melhorias: readonly MelhoriaDoVeiculo[]): MapData {
@@ -245,7 +297,7 @@ export function leaveVehicle(map: MapData, tokenId: string): MapData {
     const motorista = vehicle.entrada !== undefined && driverOf(map, t.id) === tokenId ? { motorista: null } : {}
     return { ...t, veiculo: buildVehicle(vehicle.lugares, (vehicle.passageiros ?? []).filter((id) => id !== tokenId), { ...vehicle, ...motorista }) }
   })
-  return changed ? { ...map, tokens } : map
+  return changed ? arrumarOsBancos({ ...map, tokens }) : map
 }
 
 /**
@@ -265,6 +317,7 @@ const BOARD_REACH_EPSILON_CELLS = 0.01
  */
 export function isNearVehicle(map: Pick<MapData, 'grid'>, vehicle: Token, token: Token): boolean {
   if (pisoDe(vehicle) !== pisoDe(token)) return false
+  if (temCorpo(vehicle)) return casasAteOCorpo(vehicle, map.grid, token) - tokenSizeInSquares(token) / 2 <= VEHICLE_BOARD_REACH_CELLS + BOARD_REACH_EPSILON_CELLS
   const centers = Math.max(Math.abs(token.x - vehicle.x), Math.abs(token.y - vehicle.y)) / map.grid
   const gap = centers - (tokenSizeInSquares(vehicle) + tokenSizeInSquares(token)) / 2
   return gap <= VEHICLE_BOARD_REACH_CELLS + BOARD_REACH_EPSILON_CELLS
@@ -363,6 +416,7 @@ function riderFollows(map: MapData, rider: Token, dx: number, dy: number): boole
 export function moveTokenWithVehicle(map: MapData, tokenId: string, x: number, y: number): MapData {
   const token = map.tokens.find((t) => t.id === tokenId)
   if (token === undefined) return map
+  if (temCorpo(token)) return token.x === x && token.y === y ? map : andarComOCorpo(map, token, x, y)
   const aboard = vehicleOf(token) === null ? [] : passengerIdsOf(map, tokenId)
   if (aboard.length === 0) {
     const moved = moveTokenCarryingLights(map, tokenId, x, y)
@@ -422,7 +476,8 @@ export function withRiders(map: MapData, tokenIds: ReadonlySet<string>, dx: numb
     if (!tokenIds.has(token.id)) continue
     moving.add(token.id)
     for (const rider of passengersOf(map, token.id)) {
-      if (still || tokenIds.has(rider.id) || riderFollows(map, rider, dx, dy)) moving.add(rider.id)
+      // Sentado no veículo com corpo ele vai sempre: quem confere a parede é o corpo inteiro.
+      if (still || tokenIds.has(rider.id) || temCorpo(token) || riderFollows(map, rider, dx, dy)) moving.add(rider.id)
     }
   }
   return moving

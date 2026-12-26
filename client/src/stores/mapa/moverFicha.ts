@@ -12,6 +12,8 @@ import { ehParedeDoBarranco } from '../../lib/barranco'
 import type { Casa } from '../../lib/batalha/area'
 import { ehParedeDaMuralha, paredesDaMuralhaNoMapa } from '../../lib/batalha/zona'
 import { paredesDoChaoParaAFicha } from '../../regras/movimento/paredes'
+import { temCorpo } from '../../regras/veiculo/corpo'
+import { passoDoCorpo } from '../../regras/veiculo/passoDoCorpo'
 
 /**
  * Quanto tempo o aviso de movimento barrado fica na tela. O dobro do `info`
@@ -90,6 +92,21 @@ export function emOrdemDeQuemLeva<T extends { id: string }>(map: MapData, positi
 /** L7 (MUR): sem Muralha de pé (fora da batalha, ou nenhuma zona com parede). */
 export const SEM_MURALHA: readonly Casa[] = []
 
+/** O corpo inteiro do bote ou do carro não passa ali. O Ctrl do mestre atravessa, como nas paredes. */
+export const O_VEICULO_NAO_CABE_TEXT = 'O veículo não cabe aí: o corpo dele bate na parede ou sai do mapa. Segure Ctrl ao arrastar para atravessar.'
+
+/**
+ * O caminho do meio da ficha está livre. O veículo com corpo (V3, 26/12/2026) ainda precisa caber inteiro (`passoDoCorpo`): chega
+ * um pouco para o lado quando é isso que falta, ou fica, e o mestre lê por quê. O arrasto dele passa por cima dos objetos.
+ */
+function andarNoMapa(map: MapData, token: Token, to: { x: number; y: number }): MapData {
+  if (!temCorpo(token)) return mapFactory.setTokenPosition(map, token.id, to.x, to.y)
+  const passo = passoDoCorpo(map, token, to, { soOChao: true })
+  if (passo !== null) return mapFactory.setTokenPosition(map, token.id, passo.x, passo.y)
+  noticeMoveOnce(`corpo:${token.id}`, O_VEICULO_NAO_CABE_TEXT)
+  return map
+}
+
 export function moveTokenExplaining(map: MapData, token: Token, targetX: number, targetY: number, muralha: readonly Casa[] = SEM_MURALHA): MapData {
   const from = { x: token.x, y: token.y }
   const to = { x: targetX, y: targetY }
@@ -100,13 +117,16 @@ export function moveTokenExplaining(map: MapData, token: Token, targetX: number,
   // L7 (MUR): as casas da Muralha viram parede só enquanto ela dura (`paredesDaMuralhaNoMapa`; nunca vão ao arquivo).
   const paredes = muralha.length === 0 ? doPiso : [...doPiso, ...paredesDaMuralhaNoMapa(muralha, map.grid)]
   const blocked = describeBlockedMove(from, to, paredes, map.grid)
-  if (blocked === null) return mapFactory.setTokenPosition(map, token.id, targetX, targetY)
+  if (blocked === null) return andarNoMapa(map, token, to)
 
   const door = map.walls.find((w) => w.id === blocked.wallId)?.door ?? null
   if (blocked.reason === 'door_closed' && blocked.opensPath && door !== null) {
-    noticeMoveOnce(`opened:${blocked.wallId}`, DOOR_OPENED_BY_MOVE_TEXT)
     const opened = mapFactory.setWallDoor(map, blocked.wallId, { ...door, open: true })
-    return mapFactory.setTokenPosition(opened, token.id, targetX, targetY)
+    const passou = andarNoMapa(opened, token, to)
+    // O veículo que não cabe no vão não abre a porta.
+    if (passou === opened) return map
+    noticeMoveOnce(`opened:${blocked.wallId}`, DOOR_OPENED_BY_MOVE_TEXT)
+    return passou
   }
 
   // FECHADURA (decisão do dono, 01/12/2026): a ficha barrada pela porta trancada com fechadura não manda desligar

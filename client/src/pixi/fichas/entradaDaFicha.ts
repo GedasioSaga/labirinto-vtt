@@ -8,6 +8,7 @@ import { mesmaMoldura } from '../../lib/molduras'
 import type { MolduraNaTela } from '../../types/mapa/visualDasFichas'
 import { mesmaSegunda, type SegundaDaFicha } from './aparenciaDasFichas'
 import type { BalaoDaFala } from './balaoDaFala'
+import type { CorpoNaTela } from './corpoDoVeiculo'
 import type { VistaDaMoldura } from './moldura/vistaDaMoldura'
 
 /*
@@ -129,6 +130,8 @@ export interface TokenEntry {
    *  do sprite (nasce e morre com ele). */
   photoMask: Graphics | null
   graphics: Graphics | null
+  /** VEÍCULO COM CORPO (V3): a arte do objeto, no lugar do disco. `null` = ficha de sempre. */
+  corpo: CorpoNaTela | null
   /** MOLDURA (item 33): o aro desenhado e o personagem que sai dele. `null` = o aro liso, no `ring`. */
   moldura: VistaDaMoldura | null
   /** Encaixa a foto e a moldura de novo com as medidas da última pintura: a textura chega depois dela. */

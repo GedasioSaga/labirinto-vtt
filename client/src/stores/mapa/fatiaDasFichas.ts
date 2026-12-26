@@ -1,7 +1,8 @@
 /** Fatia da store do mapa: as fichas (pôr, mover, levar junto, condições, aura, rotina, patrulha, veículo). */
 import type { MapData } from '../../types/map'
 import * as mapFactory from '../../lib/mapFactory'
-import { comSelecaoNoPiso, ehPiso, type ItemParaPiso } from '../../lib/pisos'
+import { comSelecaoNoPiso, ehPiso, pisoDe, type ItemParaPiso } from '../../lib/pisos'
+import { selectionOfItem } from '../../lib/selectionModel'
 import { comRotina } from '../../lib/rotinaDoNpc'
 import { applyPatrolOp, setPassosDoPonto, setPatrolConfig } from '../../lib/npcPatrol'
 import { toggleTokenCondition as toggleConditionOnMap } from '../../lib/tokenConditions'
@@ -11,9 +12,11 @@ import { mapaComAsLigacoes } from '../../lib/ligarFicha'
 import { mapaComAura } from '../../lib/auras'
 import { mapaComFormaVisivel } from '../../lib/formaVisivel'
 import { attachCarried, releaseCarried } from '../../lib/carry'
-import { boardVehicle, comMotorista, comTripulacaoContada, leaveVehicle, passengerIdsOf, setVehicleSeats as setVehicleSeatsOnMap, vehicleCarrying } from '../../lib/vehicle'
+import { assentarNoCorpo, boardVehicle, comMotorista, comTripulacaoContada, passengerIdsOf, setVehicleSeats as setVehicleSeatsOnMap, vehicleCarrying } from '../../lib/vehicle'
 import { comComando } from '../../lib/veiculo/comando'
 import { trazerABordo } from '../../lib/veiculo/trazerABordo'
+import { descerDoVeiculo } from '../../lib/veiculo/descerDoVeiculo'
+import { objetoViraVeiculo, porQueNaoVira, porQueNaoVolta, veiculoViraObjeto } from '../../regras/veiculo/conversao'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { seguraPorGenteDentro } from './genteDentroDoVeiculo'
@@ -69,10 +72,11 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
     },
     setTokenImage: (id, image, imageData = null) => withHistory((map) => mapFactory.setTokenImage(map, id, image, imageData)),
     renameToken: (id, name) => withHistory((map) => mapFactory.renameToken(map, id, name), `token-name:${id}`),
-    updateToken: (id, patch) => withHistory((map) => ({
-      ...map,
-      tokens: map.tokens.map((t) => (t.id === id ? { ...t, ...patch } : t)),
-    })),
+    updateToken: (id, patch) => withHistory((map) => {
+      const next = { ...map, tokens: map.tokens.map((t) => (t.id === id ? { ...t, ...patch } : t)) }
+      // V3 dos veículos: virado ou esticado, o bote leva os bancos junto.
+      return 'rotation' in patch || 'size' in patch ? assentarNoCorpo(next, id) : next
+    }),
     ligarFichasAosTokens: (mudancas) => passoSeMudou((map) => mapaComAsLigacoes(map, mudancas)),
     religarFichasEmTodoOHistorico: (mudancas) => {
       if (mudancas.length === 0) return
@@ -121,7 +125,7 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
     setVehiclePassenger: (vehicleId, tokenId, aBordo) => {
       const { map } = get()
       if (!aBordo) {
-        const next = vehicleCarrying(map, tokenId)?.id === vehicleId ? leaveVehicle(map, tokenId) : map
+        const next = vehicleCarrying(map, tokenId)?.id === vehicleId ? descerDoVeiculo(map, vehicleId, tokenId) : map
         if (next !== map) withHistory(() => next)
         return true
       }
@@ -129,6 +133,25 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
       if (!result.ok) return false
       if (result.map !== map) withHistory(() => result.map)
       return true
+    },
+    virarVeiculo: (propId) => {
+      const { map } = get()
+      const prop = map.props.find((p) => p.id === propId)
+      const recusa = porQueNaoVira(map, propId)
+      if (prop === undefined || recusa !== null) return recusa
+      const id = crypto.randomUUID()
+      withHistory(() => objetoViraVeiculo(map, propId, id), undefined, pisoDe(prop))
+      set({ selectedPinId: null, selection: selectionOfItem({ kind: 'token', id }) })
+      return null
+    },
+    virarObjeto: (tokenId) => {
+      const { map } = get()
+      const token = map.tokens.find((t) => t.id === tokenId)
+      const volta = veiculoViraObjeto(map, tokenId)
+      if (token === undefined || volta === null) return porQueNaoVolta(map, tokenId)
+      withHistory(() => volta.map, undefined, pisoDe(token))
+      set({ selectedPinId: null, selection: selectionOfItem({ kind: 'prop', id: volta.propId }) })
+      return null
     },
     trazerParaOVeiculo: (vehicleId, tokenId) => {
       const { map } = get()

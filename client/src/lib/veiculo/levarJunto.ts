@@ -15,6 +15,8 @@ function fichasComCarga(map: MapData): ReadonlySet<string> {
   for (const { presoA } of map.pins) if (presoA !== undefined) ids.add(presoA)
   for (const token of map.tokens) {
     if (typeof token.levadoPor === 'string') ids.add(token.levadoPor)
+    // O que tem corpo vira ao andar, mesmo vazio.
+    if (token.corpo !== undefined) ids.add(token.id)
     if (token.veiculo === undefined) continue
     const passageiros = vehicleOf(token)?.passageiros ?? []
     if (passageiros.length > 0) ids.add(token.id)

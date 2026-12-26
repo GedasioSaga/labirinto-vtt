@@ -13,8 +13,10 @@ import { paredesDaMuralha, casasDaMuralha } from '../../lib/batalha/zona'
 import { type HostResult } from './resultadoDaSessao'
 import { isWorldMap } from '../../lib/caravan'
 import { carriedBy } from '../../lib/carry'
-import { vehicleCarrying, driverOf, passengerIdsOf, driveTarget, withRiders } from '../../lib/vehicle'
+import { vehicleCarrying, driverOf, passengerIdsOf, driveTarget, moveTokenWithVehicle, withRiders } from '../../lib/vehicle'
 import { mapaComOJeitoDoVeiculo } from '../../regras/movimento/jeito'
+import { temCorpo } from '../../regras/veiculo/corpo'
+import { passoDoCorpo } from '../../regras/veiculo/passoDoCorpo'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { TERRENO_NEUTRO, terrenoDaCena, type TerrenoDaCena } from '../../regras/movimento/terreno'
@@ -255,7 +257,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // ali, o passo inteiro não vale. Depois da posse: a ficha de outro já leu `not_owner`.
     if (congeladaPresaA(scene.map, [msg.tokenId]) !== null) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'congelado' })
     // VEÍCULO: o passo do motorista vira o passo do veículo (`driveTarget`).
-    const drive = carrier === null ? null : driveVehicleStep(scene.map, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista })
+    const drive = carrier === null ? null : driveVehicleStep(scene.map, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista, encaixa: batalha === undefined })
     if (drive !== null && !drive.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: drive.reason })
     // MODO BATALHA: os blocos aceitos somam no caminho andado (no mestre; com terreno que pesa, o custo) e vão na resposta.
     const blocos = result.blocos === undefined ? {} : { blocos: result.blocos }
@@ -283,7 +285,10 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // Levada ao chão mais próximo, ela não andou: não gasta.
     if (folego !== null && ficha !== undefined && result.landing === undefined) folego.gastar(casasDoPasso(scene.map, ficha, result))
     const doFolego = folego === null ? {} : { folego: folego.noFio() }
-    const accepted: HostMessage = { type: 'token.move.accepted', reqId: msg.reqId, x: result.x, y: result.y, ...landing, ...blocos, ...doFolego }
+    // V3 DOS VEÍCULOS: no que tem corpo quem dirige vai no meio dele, e o corpo pode ter chegado um pouco para o lado para caber.
+    const noVolante = drive !== null && scene.map.tokens.some((t) => t.id === drive.vehicleId && t.corpo !== undefined)
+    const chegou = noVolante ? drive : result
+    const accepted: HostMessage = { type: 'token.move.accepted', reqId: msg.reqId, x: chegou.x, y: chegou.y, ...landing, ...blocos, ...doFolego }
     const outbound: Outbound[] = [{ clientId, msg: accepted }]
     // O motorista não anda sozinho no mapa do mestre: quem anda é o VEÍCULO, e
     // `setTokenPosition` leva todos a bordo pelo mesmo deslocamento (ele inclusive).
@@ -316,7 +321,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     driverId: string,
     x: number,
     y: number,
-    aVista: Pick<TokenMoveOptions, 'objetoAVista' | 'aguaAVista' | 'abismoAVista'>,
+    { encaixa, ...aVista }: Pick<TokenMoveOptions, 'objetoAVista' | 'aguaAVista' | 'abismoAVista'> & { encaixa: boolean },
   ): { ok: true; vehicleId: string; x: number; y: number } | { ok: false; reason: TokenMoveRejection } | null {
     const target = driveTarget(map, driverId, x, y)
     const vehicle = target === null ? undefined : map.tokens.find((t) => t.id === target.vehicleId)
@@ -325,7 +330,11 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     if (estaCongelada(vehicle) || congeladaPresaA(map, [vehicle.id]) !== null) return { ok: false, reason: 'congelado' }
     const step = validateTokenMove(mapaDoPiso(map, pisoDe(vehicle)), { playerId: '', tokenId: vehicle.id, x: target.x, y: target.y }, {}, { isHost: true, objetosBarram: true, ...aVista })
     if (!step.ok) return { ok: false, reason: step.reason }
-    return { ok: true, ...target }
+    if (!temCorpo(vehicle)) return { ok: true, ...target }
+    // V3 (26/12/2026): o meio passa; o corpo inteiro também precisa passar, e chega de lado meia casa no máximo para caber. Na
+    // batalha as casas mandam: sem esse acerto. A recusa é a da parede, sem dizer o que segurou.
+    const passo = passoDoCorpo(map, vehicle, target, { encaixa })
+    return passo === null ? { ok: false, reason: 'wall' } : { ok: true, vehicleId: vehicle.id, x: passo.x, y: passo.y }
   }
 
   /**
@@ -336,6 +345,11 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
   function drivenTo(map: MapData, drive: { vehicleId: string; x: number; y: number }): Map<string, { x: number; y: number }> {
     const vehicle = map.tokens.find((t) => t.id === drive.vehicleId)
     if (vehicle === undefined) return new Map()
+    // O que tem corpo vira, e cada um fica no banco dele: a conta é a do próprio passo.
+    if (vehicle.corpo !== undefined) {
+      const aBordo = new Set([vehicle.id, ...passengerIdsOf(map, vehicle.id)])
+      return new Map(moveTokenWithVehicle(map, vehicle.id, drive.x, drive.y).tokens.filter((t) => aBordo.has(t.id)).map((t) => [t.id, { x: t.x, y: t.y }]))
+    }
     const dx = drive.x - vehicle.x
     const dy = drive.y - vehicle.y
     const moving = withRiders(map, new Set([vehicle.id]), dx, dy)

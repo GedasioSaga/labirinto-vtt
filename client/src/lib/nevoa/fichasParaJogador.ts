@@ -24,6 +24,7 @@ import { itemEmDia } from '../../regras/nomeDoVerbete'
 import { leONomeDe, type LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import { fichasNaCamadaDoJogador } from './escondidoDosJogadores'
 import { movimentoParaOJogador } from '../../regras/movimento/rotulo'
+import { mobiliaParaJogador } from '../mobilia'
 import type { MolduraNaTela, SegundaBarraNaTela } from '../../types/mapa/visualDasFichas'
 
 /**
@@ -79,7 +80,7 @@ export function shadowOfOtherPlayer(
 
 /** O vulto: a peça no lugar, sem nome, sem cor (cinza da mesa), sem foto (a da forma inclusive), sem aura, sem moldura e sem altura. */
 export function asShadow(token: Token): Token {
-  const { aura: _aura, fotoDaForma: _fotoDaForma, molduraNaTela: _moldura, movimento: _movimento, ...semAparencia } = token
+  const { aura: _aura, fotoDaForma: _fotoDaForma, molduraNaTela: _moldura, movimento: _movimento, corpo: _corpo, ...semAparencia } = token
   return { ...semAparencia, name: '', color: null, image: null, imageData: null }
 }
 
@@ -135,6 +136,7 @@ interface TokenCut {
  * - `image`/`imageData`: só foto AUTO-CONTIDA (`data:image/...`); caminho no
  *   disco do mestre vira `null`. Filtro por FORMA, não por nome.
  * - `rotation`: presente (0 inclusive) é a frente da ficha — nunca vira ausente.
+ * - `corpo`: o desenho do objeto que virou veículo e as medidas dele, nada mais.
  * - `color`: só `#rrggbb`; texto torto no campo não sai.
  * - `conditions`: só os ids da lista (`tokenConditionsOf`).
  * - `health`: só a deste recorte (`cut.health`): a PROPORÇÃO da ficha do
@@ -192,6 +194,8 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   }
   if (token.imageData !== undefined) forPlayer.imageData = isTokenPhotoData(token.imageData) ? token.imageData : null
   if (token.rotation !== undefined) forPlayer.rotation = token.rotation
+  // VEÍCULO COM CORPO (V3, 26/12/2026): só o que o desenho sabe pintar e as medidas; o id do objeto, o rótulo do mestre e o resto ficam.
+  if (token.corpo !== undefined) forPlayer.corpo = { objeto: { id: '', src: '', x: 0, y: 0, width: token.corpo.objeto.width, height: token.corpo.objeto.height, linkedMapPath: null, ...mobiliaParaJogador(token.corpo.objeto) } }
   if (parseHexColor(token.color) !== null) forPlayer.color = token.color
   // CONDIÇÕES NA FICHA (E4a): com ficha de personagem ligada, as pastilhas vêm dela (`cut.pastilhas`,
   // montadas pelo host com as do token juntas); sem, as do próprio token, como sempre.

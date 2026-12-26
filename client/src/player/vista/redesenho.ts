@@ -52,6 +52,7 @@ import {
   roomLabelObstacles,
   paintTokenView,
   syncOwnerRing,
+  Z_DO_CORPO,
   placeCompanionLabel,
   separarNomesDasFichas,
   syncFacing,
@@ -62,6 +63,7 @@ import {
   sizeTokenView,
   syncTokenLift,
 } from './fichas'
+import { sincronizarCorpo } from '../../pixi/fichas/corpoDoVeiculo'
 import { naCamada } from './naCamada'
 import type { Scene } from './cena'
 import { sincronizarChaoDaBatalha, syncAnelDaVez, syncJudge } from './batalhaNaCena'
@@ -493,9 +495,12 @@ export function criarRedesenho(
       // Fora do `if` de propósito: trocar uma foto por outra não muda a chave.
       syncTokenPhoto(view, token, forma)
       syncSelosDaVista(view, view.pino === null ? textoComAltura(textoDosSelosNaFicha(selosNasFichas?.get(token.id)), token) : '', scene.camera.scale)
+      // VEÍCULO COM CORPO: a arte do objeto, virada para onde ele anda.
+      view.corpo = sincronizarCorpo(view.corpo, token, currentMap.grid, view.ring, { escala: scene.camera.scale, resolucao: scene.app.renderer.resolution, vistaDosMoveis: currentMap.vistaDosMoveis }, { giros: scene.tokenTurns, now, animar: sameScene && !reducedMotion && shown !== null })
       // A posse muda sem a view nascer de novo (o mestre atribui ou tira a ficha).
       // A ficha sob o dedo continua agarrada: a posse sozinha devolveria a mão aberta no meio do arrasto.
       syncTokenLift(view.wrapper, isOwn, token.id === draggedId)
+      if (view.corpo !== null) view.wrapper.zIndex = Z_DO_CORPO
       sizeTokenView(view, scene.camera.scale, currentSettings.showNames)
       syncOwnerRing(view, scene.camera.scale)
       syncFacing(view, token, scene.tokenTurns, { shown: shownFacing, now, animate: sameScene && !reducedMotion, cameraScale: scene.camera.scale })

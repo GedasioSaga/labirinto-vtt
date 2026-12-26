@@ -2,6 +2,7 @@ import type { TomDoRecurso } from '../../lib/sistemaDeRpg'
 import { mesmaVida, type VidaDaFicha } from '../../lib/vidaDaFicha'
 import type { Token } from '../../types/map'
 import type { MolduraNaTela } from '../../types/mapa/visualDasFichas'
+import type { PinturaDoCorpo } from './corpoDoVeiculo'
 
 /** A segunda barra de uma ficha: os números e o tom (22/12/2026, item 34). */
 export interface SegundaDaFicha {
@@ -14,6 +15,8 @@ export interface AparenciaDasFichas {
   /** `null` = o aro liso de sempre. */
   readonly moldura: (token: Token) => MolduraNaTela | null
   readonly segundas: ReadonlyMap<string, SegundaDaFicha>
+  /** Como a arte do veículo com corpo sai nesta tela (`corpoDoVeiculo.ts`); ausente = resolução 1 e a vista de cima. */
+  readonly corpo?: Pick<PinturaDoCorpo, 'resolucao' | 'vistaDosMoveis'>
 }
 
 export const SEM_APARENCIA: AparenciaDasFichas = { moldura: () => null, segundas: new Map() }

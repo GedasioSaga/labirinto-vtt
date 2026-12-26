@@ -12,6 +12,7 @@ import { tamanhoAoEntrar } from './tamanhoAoEntrar'
 import { seatTokenCenter, tokenSizeInSquares, type Point } from './tokenSize'
 import { passengersOf, vehicleCarrying, withRiders } from './vehicle'
 import { casasDoCasco } from './veiculo/casasDoCasco'
+import { casasAteOCorpo, temCorpo, type FichaComCorpo } from '../regras/veiculo/corpo'
 
 /**
  * REUNIR O GRUPO AQUI (G5) — a parte pura: ONDE cada ficha assenta em volta
@@ -67,6 +68,8 @@ function ringOffsets(maxRing: number): Point[] {
 interface Seated {
   point: Point
   size: number
+  /** V3 dos veículos: a ficha com corpo ocupa o retângulo dela, e quem desce fica encostado na lateral. */
+  corpo?: FichaComCorpo
 }
 
 /** Um círculo que nenhuma ficha assentada pode cobrir (ex.: a cabeça do pino, para ele continuar tocável). */
@@ -90,11 +93,11 @@ export function pinClearance(pin: Point): KeepClear[] {
 
 /** As fichas do mapa que ocupam casa, menos as de `movingTokenIds` (vão sair do lugar). */
 function seatedTokens(map: MapData, movingTokenIds: ReadonlySet<string>): Seated[] {
-  return map.tokens.filter((t: Token) => !movingTokenIds.has(t.id)).map((t) => ({ point: { x: t.x, y: t.y }, size: tokenSizeInSquares(t) }))
+  return map.tokens.filter((t: Token) => !movingTokenIds.has(t.id)).map((t) => ({ point: { x: t.x, y: t.y }, size: tokenSizeInSquares(t), ...(temCorpo(t) ? { corpo: t } : {}) }))
 }
 
 function overlapsSeated(taken: readonly Seated[], p: Point, size: number, grid: number): boolean {
-  return taken.some((other) => Math.hypot(other.point.x - p.x, other.point.y - p.y) < ((size + other.size) / 2) * grid * OVERLAP_FACTOR)
+  return taken.some((other) => other.corpo !== undefined ? casasAteOCorpo(other.corpo, grid, p) < (size / 2) * OVERLAP_FACTOR : Math.hypot(other.point.x - p.x, other.point.y - p.y) < ((size + other.size) / 2) * grid * OVERLAP_FACTOR)
 }
 
 /** `true` = uma ficha de `size` casas em `p` encostaria numa ficha do mapa (fora as de `movingTokenIds`). */

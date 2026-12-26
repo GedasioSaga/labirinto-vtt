@@ -283,6 +283,13 @@ export interface AcoesDosObjetos {
    * não é veículo, a ficha não embarca) e nada mudou. Com histórico.
    */
   setVehiclePassenger: (vehicleId: string, tokenId: string, aBordo: boolean) => boolean
+  /**
+   * V3 DOS VEÍCULOS (`regras/veiculo/conversao.ts`): o bote ou o carro do mapa vira a ficha de um veículo, selecionada.
+   * Devolve por que não virou; `null` = virou, num passo só do Ctrl+Z.
+   */
+  virarVeiculo: (propId: string) => string | null
+  /** A volta: o veículo com corpo é objeto de novo, igual, onde parou. Mesmo retorno. */
+  virarObjeto: (tokenId: string) => string | null
   /** VEÍCULO: a ficha que está longe vem para cima do veículo e embarca (`trazerABordo`), num passo só do Ctrl+Z. */
   trazerParaOVeiculo: (vehicleId: string, tokenId: string) => boolean
   /** VEÍCULO: "Contar a tripulação" — o NPC no mapa de dentro também ocupa lugar. Com histórico. */

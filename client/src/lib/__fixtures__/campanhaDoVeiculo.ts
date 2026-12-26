@@ -13,6 +13,9 @@ const meio = (casa: number): number => casa * CASA + CASA / 2
 /** O timão no convés da carroça-taberna: "Daqui se pilota" (V2). */
 export const TIMAO: Prop = { id: 'o_timao', src: '', x: meio(5), y: meio(3), width: CASA, height: CASA, rotation: 0, linkedMapPath: null, mobilia: 'timao' }
 
+/** O carro parado no cais, travado e torto: na V3 ele vira veículo, e o objeto inteiro vai guardado na ficha. */
+export const CARRO_NO_CAIS: Prop = { id: 'o_carro', src: '', x: meio(24), y: meio(14), width: 224, height: 108.8, rotation: 30, linkedMapPath: null, mobilia: 'carroAntigo', locked: true, playerLabel: 'Calhambeque' }
+
 export const PORTO_DO_NAVIO = 's_porto'
 export const TABERNA_QUE_JA_EXISTE = 's_taberna'
 
@@ -38,7 +41,7 @@ export const AVENTURA_DO_NAVIO: Adventure = {
 }
 
 export function portoDoNavio(): MapData {
-  return { ...createEmptyMap(PORTO_DO_NAVIO, 'Porto', 30 * CASA, 20 * CASA, CASA), tokens: [NAVIO, CARROCA, PILOTO, GRUMETE, PASSAGEIRA], pins: [SINO] }
+  return { ...createEmptyMap(PORTO_DO_NAVIO, 'Porto', 30 * CASA, 20 * CASA, CASA), tokens: [NAVIO, CARROCA, PILOTO, GRUMETE, PASSAGEIRA], props: [CARRO_NO_CAIS], pins: [SINO] }
 }
 
 export function tabernaSobreRodas(): MapData {

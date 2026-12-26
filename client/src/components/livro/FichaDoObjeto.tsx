@@ -40,6 +40,7 @@ import { ehComporta } from '../../lib/agua/comporta'
 import { abreSemJogo, conteudoDe, minigameLigado, mobiliaDoConteudo, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { temSecaoDeColheita } from '../../regras/colheita/moveis'
 import { DaquiSePilota, resumoDeOndeSePilota, temDaquiSePilota, useVeiculoDaCena } from '../veiculo/DaquiSePilota'
+import { temVirarVeiculo, VirarVeiculo } from '../veiculo/VirarVeiculo'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import { JogosDeMesaNaFicha, useResumoDosJogosDeMesa } from '../jogosDeMesa/JogosDeMesaNaFicha'
 import { AlquimiaDoObjetoFicha, ehMesaDeAlquimia, useResumoDaAlquimia } from './AlquimiaDoObjetoFicha'
@@ -174,6 +175,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {ehPecaDeCanhao(prop.mobilia) && (
           <FichaDoObjetoLembrada id="canhao" titulo={SECAO_DO_CANHAO} icone="mira" padrao resumo={resumoDoCanhao(canhaoLigado(prop), prop.canhao === undefined ? '' : resolverCanhao(prop.canhao).nome, prop.canhao === undefined ? 0 : resolverCanhao(prop.canhao).max)}>
             <CanhaoDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* VIRAR VEÍCULO (V3 dos veículos, 26/12/2026): o bote, o carro e as outras peças que andam (`regras/veiculo/corpo.ts`). */}
+        {!ehItem && temVirarVeiculo(prop) && (
+          <FichaDoObjetoLembrada id="veiculo" titulo="Veículo" icone="carroca" padrao resumo="Parado">
+            <VirarVeiculo key={prop.id} prop={prop} />
           </FichaDoObjetoLembrada>
         )}
         {/* DAQUI SE PILOTA (V2 dos veículos, 26/12/2026): o timão ou o painel do mapa de dentro de um veículo. */}

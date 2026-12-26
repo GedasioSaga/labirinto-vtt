@@ -139,7 +139,7 @@ import {
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
 import { AVENTURA_DO_CASSINO, FICHAS_DO_SALAO, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
-import { AVENTURA_DO_NAVIO, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
+import { AVENTURA_DO_NAVIO, CARRO_NO_CAIS, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
 /**
@@ -1265,6 +1265,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     if (conves === null) throw new Error('o mapa de dentro não nasceu')
     expect(useAdventureStore.getState().usarCenaDeDentro(CARROCA.id, TABERNA_QUE_JA_EXISTE)).toBe(true)
     useMapStore.getState().contarTripulacao(NAVIO.id, true)
+    expect(useMapStore.getState().virarVeiculo(CARRO_NO_CAIS.id), 'o carro do cais vira veículo (V3)').toBeNull()
     // Duas entram: a passageira, que estava no cais, e o grumete, que ia por fora (e conta, com a tripulação).
     expect(useAdventureStore.getState().transferToken(PASSAGEIRA.id, PORTO_DO_NAVIO, conves, 224, 224)).toBe(true)
     expect(useAdventureStore.getState().transferToken(GRUMETE.id, PORTO_DO_NAVIO, conves, 288, 224)).toBe(true)
@@ -1279,10 +1280,11 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
         mapaDeDentro: painel?.dentro,
         daCarroca: veiculoNoPainel(useAdventureStore.getState(), map, CARROCA.id)?.dentro,
         pinosPresos: map.pins.filter((p) => p.presoA !== undefined).map((p) => [p.description, p.presoA, p.x, p.y, p.destino]),
+        doObjeto: map.tokens.filter((t) => t.corpo !== undefined),
       }
     }
     const antes = noPainel()
-    expect(antes).toMatchObject({ ocupados: 3, lugares: 20, porFora: [PILOTO.id], dentro: [[PASSAGEIRA.id, conves, true], [GRUMETE.id, conves, true]], mapaDeDentro: { nome: 'Convés da Andorinha' }, daCarroca: { sceneId: TABERNA_QUE_JA_EXISTE } })
+    expect(antes).toMatchObject({ ocupados: 3, lugares: 20, porFora: [PILOTO.id], dentro: [[PASSAGEIRA.id, conves, true], [GRUMETE.id, conves, true]], mapaDeDentro: { nome: 'Convés da Andorinha' }, daCarroca: { sceneId: TABERNA_QUE_JA_EXISTE }, doObjeto: [{ name: 'Calhambeque', veiculo: { lugares: 4 }, corpo: { objeto: CARRO_NO_CAIS } }] })
     await salvarComoOApp()
     expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o porto no formato 11: o app do formato 10 abre só para leitura e avisa').toMatchObject({ versaoDoFormato: 11 })
     esvaziarAMemoria()

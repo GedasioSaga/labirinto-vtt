@@ -43,8 +43,8 @@ export function tamanhoPadraoDaCena(map: Pick<MapData, 'tamanhoDaFichaAoEntrar'>
  * senão o que ele tem agora. É o tamanho que a procura da casa de chegada
  * tem de usar — a casa livre de uma ficha de 1 casa não serve à de 2.
  */
-export function tamanhoAoEntrar(destino: Pick<MapData, 'tamanhoDaFichaAoEntrar'>, token: { size?: unknown }): number {
-  return tamanhoPadraoDaCena(destino) ?? tokenSizeInSquares(token)
+export function tamanhoAoEntrar(destino: Pick<MapData, 'tamanhoDaFichaAoEntrar'>, token: { size?: unknown; corpo?: unknown }): number {
+  return (token.corpo === undefined ? tamanhoPadraoDaCena(destino) : null) ?? tokenSizeInSquares(token)
 }
 
 /**
@@ -71,7 +71,8 @@ function assentoNoTamanho(map: Pick<MapData, 'grid' | 'gridShape'>, point: Point
  */
 export function fichaQueEntra(destino: Pick<MapData, 'tamanhoDaFichaAoEntrar' | 'grid' | 'gridShape'>, token: Token): Token {
   const padrao = tamanhoPadraoDaCena(destino)
-  if (padrao === null || token.size === padrao) return token
+  // O veículo com corpo (o carro, o bote) tem o tamanho do objeto dele, não o das fichas.
+  if (padrao === null || token.size === padrao || token.corpo !== undefined) return token
   const casa = assentoNoTamanho(destino, { x: token.x, y: token.y }, padrao)
   return { ...token, size: padrao, x: casa.x, y: casa.y }
 }
@@ -83,7 +84,7 @@ export function fichaQueEntra(destino: Pick<MapData, 'tamanhoDaFichaAoEntrar' | 
 export function fichasForaDoPadrao(map: Pick<MapData, 'tamanhoDaFichaAoEntrar' | 'tokens'>): number {
   const padrao = tamanhoPadraoDaCena(map)
   if (padrao === null) return 0
-  return map.tokens.filter((token) => token.size !== padrao).length
+  return map.tokens.filter((token) => token.size !== padrao && token.corpo === undefined).length
 }
 
 /**
@@ -94,8 +95,8 @@ export function fichasForaDoPadrao(map: Pick<MapData, 'tamanhoDaFichaAoEntrar' |
  */
 export function comFichasNoPadrao(map: MapData): MapData {
   const padrao = tamanhoPadraoDaCena(map)
-  if (padrao === null || !map.tokens.some((token) => token.size !== padrao)) return map
-  return { ...map, tokens: map.tokens.map((token) => (token.size === padrao ? token : { ...token, size: padrao })) }
+  if (padrao === null || fichasForaDoPadrao(map) === 0) return map
+  return { ...map, tokens: map.tokens.map((token) => (token.size === padrao || token.corpo !== undefined ? token : { ...token, size: padrao })) }
 }
 
 /**

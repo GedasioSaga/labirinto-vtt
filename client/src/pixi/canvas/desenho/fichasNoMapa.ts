@@ -23,7 +23,7 @@ import { type criarPilha, noDoItem } from '../../pilhaDeCamadas'
 import type { FotosDaForma, SelosNasFichas } from '../../tokenPhotoSprite'
 import type { createTokensRenderer } from '../../tokensRenderer'
 import type { Camera } from '../../world'
-import type { Container, Ticker } from 'pixi.js'
+import type { Application, Container, Ticker } from 'pixi.js'
 import { quemSaiDoPiso, vistaNoPiso } from '../../../regras/plataforma'
 import type { PlataformaVista } from '../../../types/mapa/plataformas'
 import { criarFichasNaPlataforma } from '../../fichasNaPlataforma'
@@ -46,6 +46,7 @@ import type { RefObject } from 'react'
 
 /** O que o grupo usa do `useEffect` do canvas. Campo sem `readonly` = o grupo escreve nele. */
 export interface ContextoDasFichasNoMapa {
+  readonly app: Pick<Application, 'renderer'>
   readonly exportScene: { map: MapData; viewport: { left: number; top: number; right: number; bottom: number }; paraJogadores: boolean } | null
   readonly sceneState: () => MapStoreState
   readonly vezTokenIdRef: RefObject<string | null>
@@ -162,7 +163,7 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
       // OLHOS DO GUARDA: "?" e "!" em cima do guarda que tem ficha de jogador no olhar, com a sala aberta ou fechada.
       ctx.exportScene === null ? alertasNoEditor(map, personagensAtivos(useAdventureStore.getState()), useDonosDasFichasStore.getState().posse) : undefined,
       campo.fichas,
-      aparenciaDasFichas(map),
+      { ...aparenciaDasFichas(map), corpo: { resolucao: ctx.app.renderer.resolution, vistaDosMoveis: map.vistaDosMoveis } },
     )
     naPlataforma.mostrar(vistas, fichasDoPiso, !prefersReducedMotion())
     ctx.redesenharFios(campo)

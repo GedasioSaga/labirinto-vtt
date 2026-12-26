@@ -3,6 +3,7 @@ import type { Point } from './world'
 import { axialToPixel, hexCorners, pixelToAxial, snapToHexGrid } from './hexGrid'
 import type { SnapTargetKind } from './grid'
 import { tocaNoPino, type PinosNoToque } from '../lib/marcadorDeContinente'
+import { pontoNoCorpo, temCorpo } from '../regras/veiculo/corpo'
 
 /**
  * Gruda x/y no VÉRTICE (canto) da célula quadrada mais próxima — arredonda
@@ -91,6 +92,10 @@ export function findTokenAt(tokens: Token[], point: Point, gridSize: number, pin
     const token = tokens[i]
     if (pinos !== undefined && pinos.ids.has(token.id)) {
       if (tocaNoPino(token, point, pinos.cameraScale)) return token
+      continue
+    }
+    if (temCorpo(token)) {
+      if (pontoNoCorpo(token, gridSize, point)) return token
       continue
     }
     const hitRadius = baseRadius * token.size

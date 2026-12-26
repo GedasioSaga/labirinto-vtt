@@ -156,7 +156,7 @@ export function travelPinsClearance(map: MapData): KeepClear[] {
  */
 export function noLadoDeChegada(token: Token, to: MapData, mudaDeCena: boolean): Token {
   const padrao = tamanhoPadraoDaCena(to)
-  return !mudaDeCena || padrao === null || padrao === token.size ? token : { ...token, size: padrao }
+  return !mudaDeCena || padrao === null || padrao === token.size || token.corpo !== undefined ? token : { ...token, size: padrao }
 }
 
 export function travelLookup(scenes: readonly HostScene[]): (sceneId: string) => TravelScene | null {

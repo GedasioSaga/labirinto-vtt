@@ -47,6 +47,9 @@ import { peDosSelos, topoDaFicha } from './fichas/altoDaFicha'
 import { criarBalaoDaFala, escreverNoBalao, posarBalao, topoDoBalao } from './fichas/balaoDaFala'
 import { SEM_APARENCIA, type AparenciaDasFichas } from './fichas/aparenciaDasFichas'
 import { raioDaFoto } from './fichas/moldura/medidas'
+import { contornarCorpo, girarCorpos, reescalarCorpo, sincronizarCorpo } from './fichas/corpoDoVeiculo'
+import { createTokenTurns } from '../player/tokenTurn'
+import { meiaCaixaDoCorpo, temCorpo } from '../regras/veiculo/corpo'
 import { encaixarDentro, sincronizarMoldura, soltarMoldura, topoDaMoldura } from './fichas/moldura/vistaDaMoldura'
 import { textoComAltura } from '../regras/movimento/rotulo'
 import type { TokenGlideContext, TokensMotion, TokensRenderer } from './fichas/tiposDoRenderer'
@@ -105,6 +108,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
   const scaleTweens = new Map<string, ScaleTween>()
   /** Passos do jogador deslizando (`player/tokenGlide.ts`). */
   const glides = createTokenGlides()
+  /** Veículos com corpo virando para onde andam (`fichas/corpoDoVeiculo.ts`). */
+  const girosDoCorpo = createTokenTurns()
   /** A ficha na mão do mestre (`levantar`). */
   let handId: string | null = null
   /** A cena do último `draw` com deslize: só se desliza dentro da mesma. */
@@ -167,6 +172,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
         if (entry) entry.wrapper.position.set(x, y)
       }
     }
+    girarCorpos(girosDoCorpo, now, (id) => cache.get(id)?.corpo)
     // O pino gira e flutua: só a pirâmide é redesenhada, o resto só anda.
     // "Reduzir movimento" ligado no meio da sessão para o pino na pose parada
     // já neste quadro, sem esperar a próxima repintura das fichas.
@@ -186,7 +192,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       }
       if (ring === null || t >= 1) pulsoDaVez = null
     }
-    if (scaleTweens.size === 0 && glides.size === 0 && pinosGirando.size === 0 && pulsoDaVez === null) stopTicking()
+    if (scaleTweens.size === 0 && glides.size === 0 && girosDoCorpo.size === 0 && pinosGirando.size === 0 && pulsoDaVez === null) stopTicking()
   }
 
   /** Começa a chegada ou a batida do anel de `id` (se ele tem anel e dá para animar). */
@@ -485,7 +491,10 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
 
   function setCameraScale(cameraScale: number): void {
     lastCameraScale = cameraScale
-    for (const entry of cache.values()) applyLabelSizing(entry)
+    for (const entry of cache.values()) {
+      applyLabelSizing(entry)
+      reescalarCorpo(entry.corpo, cameraScale)
+    }
     // A aura é contada em px de tela: no zoom novo, o mesmo quadro no tamanho novo.
     auras.reescalar()
     // O nome tem tamanho fixo na tela: o zoom muda a caixa dele no mundo, e quem se cruza.
@@ -595,6 +604,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
         // Animação de quem saiu do mapa morre junto: o quadro seguinte não mexe em wrapper destruído.
         scaleTweens.delete(id)
         glides.delete(id)
+        girosDoCorpo.delete(id)
         pinosGirando.delete(id)
         alvosPiscando.delete(id)
       }
@@ -633,6 +643,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
           sprite: null,
           photoMask: null,
           graphics: null,
+          corpo: null,
           moldura: null,
           reencaixar: null,
           porNoAlto: null,
@@ -658,11 +669,11 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
           marcadorSelecao: null,
         }
         cache.set(token.id, entry)
-        container.addChild(wrapper)
       }
       // CAMADAS: a ficha de camada escolhida desenha no nó dela; mudou de camada, a vista muda de nó.
       const alvo = noDaFicha === undefined ? container : noDaFicha(token)
-      if (entry.wrapper.parent !== alvo) alvo.addChild(entry.wrapper)
+      // O veículo com corpo entra por baixo: quem vai a bordo aparece em cima dele.
+      if (entry.wrapper.parent !== alvo) alvo.addChildAt(entry.wrapper, token.corpo === undefined ? alvo.children.length : 0)
 
       // Passo do jogador: do lugar antigo ao novo. A ficha na mão do mestre
       // nunca desliza atrás do ponteiro, e a que o mestre mexeu vai direto —
@@ -673,6 +684,9 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       const pesada = animate && glide?.pesadas?.has(token.id) === true
       const at = syncGlide(glides, token.id, { shown, target, now, animate, ...(pesada ? { curva: curvaDePeso } : {}) })
       entry.wrapper.position.set(at.x, at.y)
+      // Na mão do mestre ele vira junto com o ponteiro; o passo do jogador e o Ctrl+Z giram até a frente nova.
+      const animar = token.corpo !== undefined && sameScene && token.id !== handId && canAnimate()
+      entry.corpo = sincronizarCorpo(entry.corpo, pinos.has(token.id) ? { ...token, corpo: undefined } : token, gridSize, entry.ring, { escala: lastCameraScale, resolucao: 1, ...aparencia.corpo }, { giros: girosDoCorpo, now, animar })
       // O zoom de `draw` vale para todo nome, repintado ou não (só escala; o texto não muda).
       applyLabelSizing(entry)
 
@@ -694,7 +708,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       // CAMPO DE BATALHA: o pino do continente não leva marca de batalha.
       const marcaDoCampo = pino === null ? (campo.get(token.id) ?? null) : null
       // MOLDURA E SEGUNDA BARRA (22/12/2026, itens 33 e 34): o pino do continente não leva nenhuma das duas.
-      const moldura = pino === null ? aparencia.moldura(token) : null
+      const moldura = pino === null && token.corpo === undefined ? aparencia.moldura(token) : null
       const segunda = pino === null ? (aparencia.segundas.get(token.id) ?? null) : null
       const pintura: TokenPaint = { token, gridSize, selected, isTurn, away, pino, vida, forma, selos: textoDosSelos, alerta, campo: marcaDoCampo, moldura, segunda }
       // Pintura em dia: a ficha só andou (acima). É o caso de quase toda ficha
@@ -750,7 +764,14 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       // `convertFileSrc(undefined)` onde a ponte do Tauri não existe.
       // BATALHA F3: a imagem da forma vence a foto (e o disco) enquanto vale.
       const photoRef = forma ?? tokenPhotoRef(token)
-      if (photoRef !== null) {
+      const comCorpo = temCorpo(token)
+      if (comCorpo) {
+        ensureGraphics(entry).clear()
+        entry.moldura = soltarMoldura(entry.moldura)
+        outlineRadius = baseDoLado = meiaCaixaDoCorpo(token, gridSize).y
+        if (selected) contornarCorpo(entry.ring, token, gridSize, { width: 4, color: SELECTION_COLOR })
+        else if (ghost || token.secret === true) contornarCorpo(entry.ring, token, gridSize, { width: 2, color: 0xffffff })
+      } else if (photoRef !== null) {
         const sprite = ensureSprite(entry)
         const radius = (gridSize * token.size) / 2
         // A foto é recortada DENTRO da moldura: raio do token menos a
@@ -895,8 +916,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       // hidden === "Oculto no editor" (organização de cena do mestre). Antes
       // o token sumia de vez e não havia como clicar nele para desfazer; agora
       // fica como fantasma (alpha baixo acima + contorno tracejado), clicável.
-      if (ghost) strokeDashedCircle(entry.ring, outlineRadius)
-      else if (token.secret === true) strokeDashedCircle(entry.ring, outlineRadius + SECRET_RING_GAP)
+      if (ghost && !comCorpo) strokeDashedCircle(entry.ring, outlineRadius)
+      else if (token.secret === true && !comCorpo) strokeDashedCircle(entry.ring, outlineRadius + SECRET_RING_GAP)
       // A ficha da vez: anel solto por fora de tudo (moldura e seleção), para
       // ler de relance no meio do mapa sem esconder a seleção.
       // CAMPO DE BATALHA: o anel de quem age (latão, pulsa) e o tracejado de quem espera o contra-ataque (parado, no aro).
@@ -960,7 +981,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       if (entry !== undefined) posarSinal(entry)
     }
     atualizarPulsoDosAlvos()
-    if (glides.size > 0 || pinosGirando.size > 0) startTicking()
+    if (glides.size > 0 || pinosGirando.size > 0 || girosDoCorpo.size > 0) startTicking()
     // Depois da pintura: o anel da vez nova já existe. Movimento reduzido (lido só na troca): o anel aparece parado.
     if (vezMudou && vezTokenId !== null) pulsar(vezTokenId, 'chegada')
     if (vezTokenId !== null) agendarBatida()

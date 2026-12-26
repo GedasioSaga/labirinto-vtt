@@ -267,7 +267,8 @@ export function setTokenPosition(map: MapData, tokenId: string, x: number, y: nu
     tokens: withVehicle.tokens.map((t) => (follows(t) ? followStep(mapaDoPiso(map, pisoDe(t)), t, dx, dy) : t)),
   }
   let pinned = moved
-  for (const id of group) pinned = carryAttachedPins(pinned, id, dx, dy)
+  // V3 dos veículos: no que tem corpo, o pino dele e os de quem vai a bordo já giraram com ele (`andarComOCorpo`).
+  if (moving.corpo === undefined) for (const id of group) pinned = carryAttachedPins(pinned, id, dx, dy)
   // O pino preso à ficha LEVADA anda o passo real dela (zero se a parede a barrou).
   const followerIds = new Set(map.tokens.filter(follows).map((t) => t.id))
   return carryPinsByTokenSteps(pinned, map.tokens, followerIds)

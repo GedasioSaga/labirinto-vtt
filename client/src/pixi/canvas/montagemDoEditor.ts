@@ -426,6 +426,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   const { entradaDoRelevo, entradaDasTexturas, montagemDaCena, redrawShapeLayers, redrawShapes, redrawEditHandles, redrawPins } = criarMontagemDasFormas(contextoDaMontagemDasFormas)
 
   const contextoDasFichasNoMapa: ContextoDasFichasNoMapa = {
+    app,
     get exportScene() { return exportScene },
     sceneState,
     vezTokenIdRef,
