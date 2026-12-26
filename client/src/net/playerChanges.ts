@@ -12,7 +12,7 @@ import { mapaComAuraLigada } from '../lib/auras'
 import { mapaComJeito } from '../regras/movimento/jeito'
 import { comFichaNoPiso } from '../lib/pisos'
 import { comEmpurraoRemoto, comMovimentoRemoto } from '../lib/movimentoRemoto'
-import { boardVehicle, leaveVehicle } from '../lib/vehicle'
+import { aBordoNoVolante, boardVehicle, comMotorista, leaveVehicle } from '../lib/vehicle'
 import { hopVehicleSeated } from '../lib/vehicleHop'
 import type { SeatHold } from '../lib/gatherParty'
 import type { Personagem } from '../lib/personagem'
@@ -109,6 +109,7 @@ function applyVehicleChange(change: AppliedVehicle): MapTransform {
       const result = boardVehicle(map, change.vehicleId, change.tokenId)
       return result.ok ? result.map : map
     }
+    if (change.op === 'leme') return change.tokenId === null ? comMotorista(map, change.vehicleId, null) : aBordoNoVolante(map, change.vehicleId, change.tokenId)
     const off = leaveVehicle(map, change.tokenId)
     const token = off.tokens.find((t) => t.id === change.tokenId)
     if (token === undefined || (token.x === change.x && token.y === change.y)) return off

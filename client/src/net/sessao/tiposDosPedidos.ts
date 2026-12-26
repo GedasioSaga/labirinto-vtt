@@ -262,12 +262,17 @@ export interface AppliedPiso {
  * VEÍCULO — o "Subir" ou o "Descer" do jogador, já validado (a ficha é dele,
  * o veículo está no recorte dele, perto e com lugar). `board`: a ficha entra
  * na lista do veículo. `leave`: sai da lista e fica em (x, y) — onde estava,
- * ou a casa livre ao lado se estava em cima do veículo. `sceneId` como nos
- * outros "Applied".
+ * ou a casa livre ao lado se estava em cima do veículo. `leme`: a ficha, já em
+ * cima do veículo, embarca e dirige; `null` = o volante fica vago
+ * (`volanteNaSessao.ts`). `sceneId` como nos outros "Applied".
  */
 export type AppliedVehicle =
   | { op: 'board'; vehicleId: string; tokenId: string; sceneId?: string }
   | { op: 'leave'; tokenId: string; x: number; y: number; sceneId?: string }
+  | { op: 'leme'; vehicleId: string; tokenId: string | null; sceneId?: string }
+
+/** O VOLANTE: um passo de quem troca de mão. A ficha vai para cima do veículo (ou volta para dentro), ou a marca de quem dirige muda. */
+export type PassoDoVolante = { tipo: 'leme'; change: Extract<AppliedVehicle, { op: 'leme' }> } | { tipo: 'travessia'; transfer: AppliedTransfer }
 
 export interface AppliedTokenEdit {
   tokenId: string

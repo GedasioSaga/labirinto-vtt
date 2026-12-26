@@ -43,6 +43,7 @@ import { pedirCartasNoApp } from '../stores/cartas/pedidoDaJogadora'
 import { useConexaoDosJogadoresStore } from '../stores/conexaoDosJogadoresStore'
 import { passagemDaCena } from '../stores/passagemDaLuz'
 import { useMedidasDosJogadoresStore } from '../stores/medidasDosJogadoresStore'
+import { usePatrulhaAndandoStore } from '../stores/patrulhaAndandoStore'
 import { portasDaMesaGuardada } from '../stores/mesaDaSalaNoApp'
 import { useMesaDoPino } from '../stores/mesaDoPino'
 import { usePlayerLaserStore } from '../stores/playerLaserStore'
@@ -131,6 +132,11 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     // pela sessão: entram no mapa sem virar passo do Ctrl+Z do mestre (ver
     // `net/playerChanges.ts`), na cena aberta ou numa de fundo.
     ...hostPlayerChanges,
+    applyVehicle: (change) => {
+      hostPlayerChanges.applyVehicle(change)
+      // O VOLANTE: a jogadora pegou o veículo que patrulhava sozinho. Quem o leva agora é ela.
+      if (change.op === 'leme' && change.tokenId !== null) usePatrulhaAndandoStore.getState().desligar(change.vehicleId)
+    },
     // CARAVANA: os seguidores andam sem desfazer (`applyCaravanMoves`, em `doApp/pedidosDoJogador.ts`).
     applyCaravanMoves,
     // "Destrancar e abrir" do mestre ao pedido da porta trancada (passo do Ctrl+Z dele).

@@ -31,6 +31,7 @@ import { criarMundoQueMudaNaPonte } from './ponte/mundoQueMudaNaPonte'
 import { criarAutomacaoNaPonte } from './ponte/automacaoNaPonte'
 import { criarChamadasEAcoesNaPonte } from './ponte/chamadasEAcoesNaPonte'
 import { criarPassagensNaPonte } from './ponte/passagensNaPonte'
+import { criarVolanteNaPonte } from './ponte/volanteNaPonte'
 import { criarVoltasEAvisosNaPonte } from './ponte/voltasEAvisosNaPonte'
 import { criarMensagensNaPonte } from './ponte/mensagensNaPonte'
 import { criarEntradasEQuedasNaPonte } from './ponte/entradasEQuedasNaPonte'
@@ -400,6 +401,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     scheduleExplorationSave,
     notifyPuzzlesIfChanged,
     notifyJogosDeMesaIfChanged,
+    acertarVolante: () => acertarVolante(),
   })
 
   /** A TV entrou: sem cena escolhida ela fica esperando, e o aviso diz onde escolher. */
@@ -536,6 +538,9 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     pruneTravelToasts,
     rememberDenyReason,
   })
+  const { concluirVolante, acertarVolante, volanteDepoisDaQueda, esquecerVolante } = criarVolanteNaPonte({
+    deps, toastSink, lerSessao: () => session, world, clock, dispatch, broadcastNow, applyTransferAlong, pruneTravelToasts, notifyPlayersIfChanged,
+  })
 
   const {
     dropReplaced,
@@ -637,6 +642,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     askAction,
     askLetter,
     completeTransfer,
+    concluirVolante,
+    acertarVolante,
     announceDoor,
     askTravel,
     dropReplaced,
@@ -678,6 +685,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     pruneCallToasts,
     pruneReturnToasts,
     pruneActionToasts,
+    volanteDepoisDaQueda,
     notifyPlayersIfChanged,
     repassarFogo,
     pararRepasseDaAlavanca,
@@ -761,6 +769,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       esquecerFundo()
       esquecerCampanha()
       esquecerImagens()
+      esquecerVolante()
       cancelarLargadas()
       // Avisa antes de derrubar: sem `room.closed` o jogador veria queda de rede,
       // não "O mestre encerrou a sala".
@@ -928,6 +937,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       pruneTravelToasts,
       pruneCallToasts,
       pruneActionToasts,
+      volanteDepoisDaQueda,
       restoreStoredOf,
       pruneReturnToasts,
     }),

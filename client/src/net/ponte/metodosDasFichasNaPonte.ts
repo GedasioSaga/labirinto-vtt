@@ -47,6 +47,7 @@ export interface ContextoDasFichas {
   pruneTravelToasts: () => void
   pruneCallToasts: () => void
   pruneActionToasts: () => void
+  volanteDepoisDaQueda: () => void
   restoreStoredOf: (playerId: string, newOwner: string | null) => string[]
   pruneReturnToasts: () => void
 }
@@ -83,6 +84,7 @@ export function criarMetodosDasFichasNaPonte(ctx: ContextoDasFichas): Pick<HostB
     pruneTravelToasts,
     pruneCallToasts,
     pruneActionToasts,
+    volanteDepoisDaQueda,
     restoreStoredOf,
     pruneReturnToasts,
   } = ctx
@@ -137,6 +139,7 @@ export function criarMetodosDasFichasNaPonte(ctx: ContextoDasFichas): Pick<HostB
       pruneCallToasts()
       pruneReturnToasts()
       pruneActionToasts()
+      volanteDepoisDaQueda()
       notifyPlayersIfChanged()
       notifyPinAudiencesIfChanged()
       notifyPinCluesIfChanged()

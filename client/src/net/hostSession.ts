@@ -49,6 +49,7 @@ import { criarDifusaoNaSessao } from './sessao/difusaoNaSessao'
 import { temPedidoAberto } from './sessao/pedidosAbertos'
 import { criarAvisosDoMestreNaSessao } from './sessao/avisosDoMestreNaSessao'
 import { criarCanhaoNaSessao, vezNoCanhao } from './sessao/canhaoNaSessao'
+import { criarVolanteNaSessao } from './sessao/volanteNaSessao'
 import { criarRecadosDoMundoNaSessao } from './sessao/recadosDoMundoNaSessao'
 import { criarSomPelaPortaNaSessao } from './sessao/somPelaPortaNaSessao'
 import { criarFichasRaiosETrancasNaSessao } from './sessao/fichasRaiosETrancasNaSessao'
@@ -491,6 +492,16 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     backgroundSceneId, autoriaDosItens,
   })
   porJogador.registrar('conexao', maosPorJogador)
+  // O VOLANTE (sessao/volanteNaSessao.ts): quem dirige o veículo, quem pede, quem passa e quem larga.
+  const { metodosDoVolante, handleVolante, comOVolante, volantePorJogador, memoriaDoVolante, esvaziarVolante, pedidosAbertosDoVolante } = criarVolanteNaSessao({
+    players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, backgroundSceneId, telaDoJogador, currentScene, tellScene, now, randomId, reply,
+    esquecerTela: (playerId) => {
+      forgetSentView(playerId)
+      lastViews.delete(playerId)
+    },
+  })
+  porJogador.registrar('conexao', volantePorJogador)
+  porJogador.registrar('jogador', memoriaDoVolante)
 
   // AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): a lista decide o toque do jogador, com a trava por acionável (sessao/automacaoNaSessao.ts).
   const { tocarNaLista } = criarAutomacaoNaSessao({ now, estadosDoMundo: () => options.getEstadosDoMundo?.() ?? [] })
@@ -724,7 +735,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
-    handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handleColheita, handlePuzzle, handleDocumento, handleTiro,
+    handleFogo, handleBolha, handleAlavanca, handleAlquimia, handlePesca, handleObjeto, handleColheita, handleVolante, handlePuzzle, handleDocumento, handleTiro,
     handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro, handleNarracaoSubiu: narracao.handleNarracaoSubiu,
   })
 
@@ -792,7 +803,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     pedeAlgo: (playerId) =>
       temPedidoAberto(playerId, {
         umPorJogador: [pendingDoors, pendingHides, pendingItems, pendingPurchases, pendingTokenActions, pendingBarDisputes, pendingSeatClaims, openCalls],
-        variosPorJogador: [pedidosAoNpc, pendingPointActions, pedidosDaCaixa],
+        variosPorJogador: [pedidosAoNpc, pendingPointActions, pedidosDaCaixa, pedidosAbertosDoVolante],
         bilhetes: pendingLetters,
       }),
     awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, verAVoltaDaMesa, tirarVidaPorAcertar,
@@ -873,9 +884,14 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ...nevoaDoGrupo.metodosDaNevoaDoGrupo,
 
     ...metodosDaDifusao,
-    broadcast: (source, partes) => comOsCanhoes(metodosDaDifusao.broadcast(source, partes), source),
+    broadcast: (source, partes) => {
+      const result = comOsCanhoes(metodosDaDifusao.broadcast(source, partes), source)
+      // Em partes, o volante sai com a primeira e com a última tela: no meio, nada dele mudou.
+      return partes?.so !== undefined && partes.ultima !== true ? result : comOVolante(result, source)
+    },
     closeRoom() {
       esvaziarCanhoes()
+      esvaziarVolante()
       return metodosDosJogadores.closeRoom()
     },
 
@@ -886,6 +902,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
     ...metodosDoTiro,
     ...metodosDoCanhao,
+    ...metodosDoVolante,
     ...metodosDosRecadosDoMundo,
     ...metodosDoSomPelaPorta,
     ...metodosDaMesaAoVivo,

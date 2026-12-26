@@ -15,7 +15,7 @@ import { type Token } from '../../types/map'
 type Posse = Readonly<Record<string, readonly string[]>>
 
 /** A ficha é de jogador, pela mesma régua do painel do mestre. */
-function deJogador(cenas: readonly HostScene[], world: HostWorld, posse: Posse): EhDeJogador {
+export function deJogador(cenas: readonly HostScene[], world: HostWorld, posse: Posse): EhDeJogador {
   const ids = fichasDeJogadorNoMapa(cenas.flatMap((c) => c.map.tokens), world.rpg?.personagens ?? [], posse)
   return (token) => ids.has(token.id)
 }

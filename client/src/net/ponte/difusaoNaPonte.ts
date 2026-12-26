@@ -36,6 +36,7 @@ export interface ContextoDaDifusao {
   scheduleExplorationSave: () => void
   notifyPuzzlesIfChanged: () => void
   notifyJogosDeMesaIfChanged: () => void
+  acertarVolante: () => void
 }
 
 export function criarDifusaoNaPonte(ctx: ContextoDaDifusao) {
@@ -55,6 +56,7 @@ export function criarDifusaoNaPonte(ctx: ContextoDaDifusao) {
     scheduleExplorationSave,
     notifyPuzzlesIfChanged,
     notifyJogosDeMesaIfChanged,
+    acertarVolante,
   } = ctx
   let pendingBroadcast: ReturnType<typeof setTimeout> | null = null
   // BROADCAST EM PARTES (caça 12/11, O1): conexões cuja tela o passo de um colega adiou, e a tarefa que manda a próxima.
@@ -146,6 +148,8 @@ export function criarDifusaoNaPonte(ctx: ContextoDaDifusao) {
     notifyPuzzlesIfChanged()
     // JOGOS DE MESA: a mesa saiu do mapa, ou alguém foi dispensado, passado a outro ou juntado ("É ela").
     notifyJogosDeMesaIfChanged()
+    // O VOLANTE: o mestre mexeu em quem dirige, ou quem pediu desceu: a linha da Caixa sai com o pedido.
+    acertarVolante()
   }
 
   /**

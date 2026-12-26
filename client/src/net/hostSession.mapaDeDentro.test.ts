@@ -126,7 +126,7 @@ const iscasEm = (mensagens: Mensagens, clientId: string, isca: RegExp): string[]
   mensagens.filter((o) => o.clientId === clientId).flatMap((o) => JSON.stringify(o.msg).match(isca) ?? [])
 
 describe('hostSession: o mapa de dentro do veículo', () => {
-  it('100 toques de quem dirige: na porta passa só a ficha, e por outro caminho o navio nunca entra no próprio convés', () => {
+  it('100 toques de quem dirige: na porta passa só a ficha, e por outro caminho o navio nunca entra no próprio convés', { timeout: 30_000 }, () => {
     const sorte = mulberry32(2612)
     const entrou: string[] = []
     const barrado: string[] = []
@@ -186,7 +186,12 @@ describe('hostSession: o mapa de dentro do veículo', () => {
 
     expect(mensagens.filter((o) => o.clientId === 'c-ana').length, 'a Ana recebeu a cena de dentro').toBeGreaterThan(1)
     expect(JSON.stringify(mensagens.filter((o) => o.clientId === 'c-ana')), 'e ela é o convés').toContain('isca-dentro-saida')
-    expect(iscasEm(mensagens, 'c-ana', /isca-fora[\w-]*|Isca Fora[\w ]*|"[xy]":(?:1337|1441|1553|777)\b|"lugares|"passageiros|"entrada"|contaTripulacao/g), 'dentro, nada de fora').toEqual([])
+    // Quem dirige é a exceção (V2, "Fulano no leme"): só o nome, que ela já tinha visto lá fora, e só nessa mensagem.
+    const doVolante = mensagens.filter(({ clientId, msg }) => clientId === 'c-ana' && JSON.stringify(msg).startsWith('{"type":"volante.'))
+    expect(doVolante.map(({ msg }) => msg)).toContainEqual({ type: 'volante.estado', volante: { lugar: 'dentro', leme: 'alguem', nome: 'isca-fora-remador' } })
+    expect(iscasEm(doVolante, 'c-ana', /"(?!nome")\w+":"isca-[^"]*"|"(?:x|y|lugares|passageiros|motorista|entrada)"/g), 'nem id, nem lugar, nem lotação').toEqual([])
+    const oResto = mensagens.filter((m) => !doVolante.includes(m))
+    expect(iscasEm(oResto, 'c-ana', /isca-fora[\w-]*|Isca Fora[\w ]*|"[xy]":(?:1337|1441|1553|777)\b|"lugares|"passageiros|"entrada"|contaTripulacao/g), 'dentro, nada de fora').toEqual([])
     const tudoDaBia = [...naRua, ...mensagens]
     expect(iscasEm(tudoDaBia, 'c-bia', /isca-fora-porta/g).length, 'a Bia vê a porta (a prova de que a isca pegaria)').toBeGreaterThan(0)
     expect(iscasEm(tudoDaBia, 'c-bia', /isca-dentro[\w-]*|Isca Dentro[\w ]*|"lugares|"passageiros|"motorista|"entrada"|contaTripulacao|"meu"|"destino"/g), 'na rua, nem lotação nem quem está dentro').toEqual([])

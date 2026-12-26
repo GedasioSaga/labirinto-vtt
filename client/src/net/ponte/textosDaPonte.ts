@@ -3,6 +3,7 @@
  * avisos: as contas, os pedidos, as chaves, as quedas, a dança e o chat
  * salvo. Sem estado. `hostBridge.ts` reexporta as que já eram públicas.
  */
+import type { PedidoAoMestre } from '../sessao/volanteNaSessao'
 import type { DoorKeyUse, DoorRequest, HideRequest, ItemRequest, PedidoAoNpc, PurchaseRequest, Doacao, TradeUpdate, PinKeyUse, PersonagemSemToken, FrozenTravel, TravelRequest } from '../hostSession'
 import type { DoorRequestHow } from '../protocol'
 import type { DancaDesfechoSinal } from '../dancaNoHost'
@@ -109,6 +110,11 @@ export function hideRequestLine(request: HideRequest): string {
   const where = request.sceneName === undefined ? '' : ` em ${request.sceneName}`
   const what = request.tokenName === '' || request.tokenName === request.playerName ? 'se esconder' : `esconder ${request.tokenName}`
   return `${request.playerName} quer ${what}${where}`
+}
+
+/** "Bia quer o lugar de Tomé na direção de Andorinha". Ficha sem nome: "do NPC", "do veículo". */
+export function volanteRequestLine({ playerName, npc, veiculo }: PedidoAoMestre): string {
+  return `${playerName} quer o lugar ${npc === '' ? 'do NPC' : `de ${npc}`} na direção ${veiculo === '' ? 'do veículo' : `de ${veiculo}`}`
 }
 
 /**

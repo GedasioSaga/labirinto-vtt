@@ -38,6 +38,7 @@ import type { SomHostMessage } from './somNaRede'
 import type { CronometroHostMessage } from '../protocoloDoCronometro'
 import type { CanhaoHostMessage } from '../protocoloDoCanhao'
 import type { ColheitaHostMessage } from '../protocoloDaColheita'
+import type { VolanteHostMessage } from '../protocoloDoVolante'
 import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
@@ -274,6 +275,8 @@ export type HostMessage =
   | CanhaoHostMessage
   // O QUE SE COLHE AQUI: a lista do objeto, só a quem encostou e pediu (`protocoloDaColheita.ts`).
   | ColheitaHostMessage
+  // O VOLANTE: quem dirige e o que ela pode fazer, só a quem está no veículo (`protocoloDoVolante.ts`).
+  | VolanteHostMessage
   // SOM PELA PORTA: o que as fichas dela ouvem do som das salas, abafado pela porta fechada (`protocoloDoSomPelaPorta.ts`).
   | SomPelaPortaHostMessage
   // A VISTA DO JOGADOR: retrato do prédio, lado de fora e olhar para baixo, já cortados por jogadora (`protocoloDaVista.ts`).

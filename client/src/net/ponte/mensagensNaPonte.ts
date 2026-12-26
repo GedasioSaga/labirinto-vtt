@@ -13,6 +13,7 @@ import type { ToastSink } from '../avisosDaPonte'
 import type { DancaDesfechoSinal } from '../dancaNoHost'
 import type { AppliedDocumento } from '../documentoNoHost'
 import type { PortaDasContas, VeredictoDaConta } from '../entradaComConta'
+import type { PassoDoVolante } from '../sessao/tiposDosPedidos'
 import type { AppliedDoor, AppliedItems, AppliedMark, AppliedNivelDaAgua, AppliedTransfer, BarDispute, ChamadaParaMestre, ContaEntrou, Doacao, DoorRequest, FichasPeloNome, HideRequest, HostPeek, HostResult, HostSession, HostWorld, ItemRequest, LetterRequest, LockAttempt, MasterCall, PartesDoBroadcast, PedidoAoNpc, PedidoDoMundo, PersonagemSemToken, ToqueDaAutomacao, PlayerInfo, PointActionRequest, PurchaseRequest, ReclaimedSeat, ReturnCandidate, SeatClaim, TokenActionRequest, TradeUpdate, TrancaAviso, TravelCancelled, TravelRequest } from '../hostSession'
 import type { AppliedObjetoAberto } from '../objetoNoHost'
 import { lerCutsceneCarregando, lerCutscenePronta, lerCutsceneVideoDoJogador, parsePlayerMessage, parseSomFalhou, type CutsceneVideoDoJogador, type SomFalhouMessage } from '../protocol'
@@ -103,6 +104,8 @@ export interface ContextoDasMensagens {
   askAction: (request: TokenActionRequest) => void
   askLetter: (letter: LetterRequest) => void
   completeTransfer: (result: HostResult, transfer: AppliedTransfer) => void
+  concluirVolante: (result: HostResult, passos: readonly PassoDoVolante[]) => void
+  acertarVolante: () => void
   announceDoor: (door: AppliedDoor) => void
   askTravel: (request: TravelRequest) => void
   dropReplaced: (clientId: string) => void
@@ -182,6 +185,8 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     askAction,
     askLetter,
     completeTransfer,
+    concluirVolante,
+    acertarVolante,
     announceDoor,
     askTravel,
     dropReplaced,
@@ -347,6 +352,8 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     if (result.applyTransfer !== undefined) completeTransfer(result, result.applyTransfer)
     // Item livre ou "Dar a…": grava antes de responder, pelo mesmo motivo.
     else if (result.applyItems !== undefined) completeItems(result, result.applyItems)
+    // O volante: a ficha vai para cima do veículo (ou volta para dentro) antes de qualquer tela.
+    else if (result.volante !== undefined) concluirVolante(result, result.volante)
     else {
       const sent = dispatch(result)
       // Aba nova da mesma pessoa: a velha lê "session.replaced" e só depois cai.
@@ -516,6 +523,8 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       deps.applyVehicle(result.applyVehicle)
       broadcastNow()
     }
+    // O pedido do volante novo, respondido ou caído: a linha da Caixa e o prazo dele.
+    acertarVolante()
     notifyPlayersIfChanged()
     notifyDancaIfChanged()
     notifyFogoIfChanged()

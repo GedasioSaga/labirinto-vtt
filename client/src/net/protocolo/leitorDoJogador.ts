@@ -19,6 +19,7 @@ import { parseAlquimiaPlayerMessage } from '../protocoloDaAlquimia'
 import { parsePescaPlayerMessage } from '../protocoloDaPesca'
 import { parseObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { parseColheitaPlayerMessage } from '../protocoloDaColheita'
+import { parseVolantePlayerMessage } from '../protocoloDoVolante'
 import { parsePuzzlePlayerMessage } from '../protocoloDoPuzzle'
 import { parseDocumentoPlayerMessage } from '../protocoloDoDocumento'
 import { parseFogoPlayerMessage } from '../protocoloDoFogo'
@@ -471,6 +472,12 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'colheita.abrir':
     case 'colheita.colher':
       return parseColheitaPlayerMessage(value)
+    case 'volante.dirigir':
+    case 'volante.pedir':
+    case 'volante.passar':
+    case 'volante.responder':
+    case 'volante.largar':
+      return parseVolantePlayerMessage(value)
     case 'puzzle.entrar':
     case 'puzzle.acao':
     case 'puzzle.sair':

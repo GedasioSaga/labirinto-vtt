@@ -433,5 +433,11 @@
  * `linha`, um item só). Mestre -> jogador, só a quem está encostada e pediu: `colheita.vista` (a lista, sem o nome do que é
  * desconhecido; com `levou`, o que entrou na mochila) e `colheita.recusado`. Página antiga ignora; o mestre antigo não manda
  * a marca, e a nova não pede.
+ *
+ * 26/12/2026 (o volante dos veículos, `protocoloDoVolante.ts`), tudo aditivo. Jogador -> mestre: `volante.dirigir`,
+ * `volante.pedir`, `volante.passar` (com `para`), `volante.responder` (com `pedidoId` e `aceita`) e `volante.largar`. Mestre ->
+ * jogador, só a quem está a bordo ou dentro do veículo: `volante.estado` (quem dirige e o que ela pode fazer; `null` = saiu
+ * dele) e `volante.nao` (por que não). Página antiga ignora e continua subindo e descendo; o mestre antigo não manda o
+ * estado, e a nova não oferece o volante.
  */
 export const PROTOCOL_VERSION = 1
