@@ -67,7 +67,7 @@
 .cas-corpo { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
 /* A batalha começou com os rolos no ar: por cima da máquina, até ela sair da frente. */
-.cas-aviso {
+.cassino .cas-aviso {
   position: absolute;
   inset: 12px 0 auto;
   z-index: 1;
@@ -280,7 +280,7 @@
 .cassino[data-palco] .cas-mesa { height: auto; padding: 6px 14px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cas-festa__placa, .cas-bau, .cas-aviso { transition: opacity 220ms ease; }
+  .cas-festa__placa, .cas-bau, .cassino .cas-aviso { transition: opacity 220ms ease; }
   @starting-style {
     .cas-festa__placa, .cas-bau { transform: translateX(-50%); }
     .cas-aviso { transform: none; }
