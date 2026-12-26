@@ -1,4 +1,4 @@
-import { Graphics, type Container, type Ticker } from 'pixi.js'
+import type { Container, Ticker } from 'pixi.js'
 
 /**
  * D4 (plano de unificação do combate, 10/11/2026): o IMPACTO NA FICHA do
@@ -9,14 +9,15 @@ import { Graphics, type Container, type Ticker } from 'pixi.js'
  *
  *   recuarFicha  a ficha atingida recua ~10 px (na direção do golpe) em 90 ms
  *                e volta em 180 ms (o clarão de ~90 ms é do DOM, por cima);
- *   clarearFicha a ficha acende e apaga, para quem não tem o clarão do DOM por
- *                cima (o tiro de canhão na página da jogadora);
  *   tombarFicha  a ficha que caiu tomba 12° em 320 ms e fica esmaecida até
  *                levantar (`levantarFicha`, `levantarTodas`).
  *
  * Mexe só no `pivot`, na `rotation` e no `tint` do invólucro: o desenho das
  * fichas escreve a posição e o alpha dele a cada quadro, e nenhum dos três.
  * Movimento reduzido: sem recuo nem giro; a queda só esmaece.
+ *
+ * O `EfeitosDaBatalha` também entra no site do Lobby, que não leva o motor de
+ * desenho: daqui só saem TIPOS do Pixi. O clarão desenhado mora em `claraoNaFicha.ts`.
  */
 
 export type BuscaDaFicha = (tokenId: string) => Container | null
@@ -33,10 +34,6 @@ const caidas = new Set<string>()
 const RECUO_PX = 10
 const RECUO_IDA_MS = 90
 const RECUO_VOLTA_MS = 180
-/** O clarão sobre a ficha: papel quente, forte e curto; com movimento reduzido, mais fraco e mais lento. */
-const COR_DO_CLARAO = 0xfffaeb
-const CLARAO = { alfa: 0.8, ms: 260 } as const
-const CLARAO_CALMO = { alfa: 0.45, ms: 420 } as const
 const TOMBO_RAD = (12 * Math.PI) / 180
 const TOMBO_MS = 320
 /** A ficha caída: o disco escurece (o tint multiplica), sem sumir. */
@@ -67,7 +64,7 @@ function escalaNaTela(ficha: Container): number {
 }
 
 /** Toca `passo(0..1)` no relógio da tela por `ms`; termina chamando `passo(1)`. */
-function tocar(relogio: Relogio, ms: number, passo: (t: number) => void, fim?: () => void) {
+export function tocar(relogio: Relogio, ms: number, passo: (t: number) => void, fim?: () => void) {
   const inicio = performance.now()
   const quadro = () => {
     const t = Math.min(1, (performance.now() - inicio) / ms)
@@ -107,22 +104,12 @@ export function recuarFicha(tokenId: string, direcao: { x: number; y: number } |
   }
 }
 
-/** A ficha acende num disco claro do tamanho dela (`raio`, em px do mundo) e apaga. O disco vai junto no recuo. */
-export function clarearFicha(tokenId: string, raio: number, reduzido: boolean) {
-  const { alfa, ms } = reduzido ? CLARAO_CALMO : CLARAO
-  for (const tela of telas) {
-    const ficha = tela.buscar(tokenId)
-    if (ficha === null || ficha.destroyed) continue
-    const disco = new Graphics().circle(0, 0, raio).fill(COR_DO_CLARAO)
-    disco.eventMode = 'none'
-    disco.alpha = alfa
-    ficha.addChild(disco)
-    tocar(tela.relogio, ms, (t) => {
-      if (!disco.destroyed) disco.alpha = alfa * (1 - t) ** 2
-    }, () => {
-      if (!disco.destroyed) disco.destroy()
-    })
-  }
+/** A ficha em cada tela que a mostra agora, com o relógio da tela. */
+export function fichaNasTelas(tokenId: string): { ficha: Container; relogio: Relogio }[] {
+  return [...telas].flatMap(({ buscar, relogio }) => {
+    const ficha = buscar(tokenId)
+    return ficha === null || ficha.destroyed ? [] : [{ ficha, relogio }]
+  })
 }
 
 /** A ficha caiu: tomba 12° e fica esmaecida até levantar. */

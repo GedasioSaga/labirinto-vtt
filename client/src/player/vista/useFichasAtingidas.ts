@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { clarearFicha, recuarFicha } from '../../pixi/impactoNasFichas'
+import { clarearFicha } from '../../pixi/claraoNaFicha'
+import { recuarFicha } from '../../pixi/impactoNasFichas'
 import type { Ponto } from '../../regras/canhao'
 import type { MapData } from '../../types/map'
 import type { AvisoDoCanhao } from '../conexao/canhaoNaConexao'
