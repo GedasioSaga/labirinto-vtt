@@ -108,7 +108,7 @@
   - `canvas/apoioDoCanvas.ts` (as constantes e funções pequenas do topo do canvas, como `EMPTY_FLOOR` e `prefersReducedMotion`) e `canvas/propsDoCanvas.ts` (`PixiCanvasProps`).
   - Montagem do `useEffect`, no molde de fábrica (o campo de nome que um bloco passar a usar entra no `Contexto*` dele e no objeto do canvas):
     - `canvas/camadasDoMapa.ts` (`criarCamadasDoMapa`): o `world`, cada camada, os gestos que pintam no rascunho e a pilha de camadas.
-    - `canvas/cameraDoEditor.ts` (`criarCameraDoEditor`): `positionWorld`, `syncTextResolution`, `applyCamera`, enquadrar, o pedido de câmera.
+    - `canvas/cameraDoEditor.ts` (`criarCameraDoEditor`): `positionWorld`, `syncTextResolution`, `applyCamera`, enquadrar (mapa que só tem pinos abre inteiro, e não no pino), o pedido de câmera.
     - `canvas/camadasDaSessao.ts` (`criarCamadasDaSessao`): sinais, destinos, lasers, medidas e visão dos jogadores, com os tiques.
     - `canvas/consultasDoMapa.ts` (`criarConsultasDoMapa`): miniaturas dos pinos, piso em edição, `sceneState`, `atualizarPilha`.
     - `canvas/desenho/`: `gradeDoMapa.ts` (grade, máscaras, grade da batalha, moldura), `pinturaDasFormas.ts` (paredes, luzes, regiões, telhados, desenhos, escadas, alças, pinos, chão, linhas), `montagemDasFormas.ts` (`shapesSnapshot`, `montagemDaCena`, `redrawShapeLayers`), `fichasNoMapa.ts` (Judge, fichas, fantasma), `renderersDoMapa.ts` (renderers por nó, mapa de luz, neblina, partículas, tique da luz) e `cenaDoMapa.ts` (raster, moldura, objetos, fundo, piso de baixo, `redrawScene`).
