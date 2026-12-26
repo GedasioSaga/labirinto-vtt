@@ -188,7 +188,7 @@ describe('hostSession: o mapa de dentro do veículo', () => {
     expect(JSON.stringify(mensagens.filter((o) => o.clientId === 'c-ana')), 'e ela é o convés').toContain('isca-dentro-saida')
     // Quem dirige é a exceção (V2, "Fulano no leme"): só o nome, que ela já tinha visto lá fora, e só nessa mensagem.
     const doVolante = mensagens.filter(({ clientId, msg }) => clientId === 'c-ana' && JSON.stringify(msg).startsWith('{"type":"volante.'))
-    expect(doVolante.map(({ msg }) => msg)).toContainEqual({ type: 'volante.estado', volante: { lugar: 'dentro', leme: 'alguem', nome: 'isca-fora-remador' } })
+    expect(doVolante.map(({ msg }) => msg)).toContainEqual({ type: 'volante.estado', volante: { lugar: 'dentro', leme: 'alguem', nome: 'nome de isca-fora-remador' } })
     expect(iscasEm(doVolante, 'c-ana', /"(?!nome")\w+":"isca-[^"]*"|"(?:x|y|lugares|passageiros|motorista|entrada)"/g), 'nem id, nem lugar, nem lotação').toEqual([])
     const oResto = mensagens.filter((m) => !doVolante.includes(m))
     expect(iscasEm(oResto, 'c-ana', /isca-fora[\w-]*|Isca Fora[\w ]*|"[xy]":(?:1337|1441|1553|777)\b|"lugares|"passageiros|"entrada"|contaTripulacao/g), 'dentro, nada de fora').toEqual([])

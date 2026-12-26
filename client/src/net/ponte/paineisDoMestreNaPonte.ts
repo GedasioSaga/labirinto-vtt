@@ -23,6 +23,7 @@ export interface ContextoDosPaineis {
   reconciliarAquecimento: () => void
   reconciliarCutsceneDeVideo: () => void
   registrarNomesVistos: (nomes: readonly string[]) => void
+  atualizarVolante: () => void
 }
 
 export function criarPaineisDoMestreNaPonte(ctx: ContextoDosPaineis) {
@@ -39,6 +40,7 @@ export function criarPaineisDoMestreNaPonte(ctx: ContextoDosPaineis) {
     reconciliarAquecimento,
     reconciliarCutsceneDeVideo,
     registrarNomesVistos,
+    atualizarVolante,
   } = ctx
 
   let lastPlayersKey = '[]'
@@ -93,6 +95,8 @@ export function criarPaineisDoMestreNaPonte(ctx: ContextoDosPaineis) {
     if (key === lastPlayersKey) return
     lastPlayersKey = key
     deps.onPlayersChange?.(list)
+    // O VOLANTE: quem caiu, voltou, saiu por um instante ou perdeu a ficha muda quem dirige sem mudar mapa nenhum.
+    atualizarVolante()
     registrarNomesVistos(list.map((player) => player.name))
     saveTableNow()
     // Ganhar ou perder assento muda quem vai no explorado gravado.

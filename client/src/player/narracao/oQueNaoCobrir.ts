@@ -41,6 +41,7 @@ export const NO_MAPA: readonly string[] = [
   '.pp-leitura',
   '.pp-alarm',
   '.pp-lugar button',
+  '.lb-volante-dela__pedido',
   '.pp-estado',
   '.crono-pilha',
   '.pp-notice--por-cima',

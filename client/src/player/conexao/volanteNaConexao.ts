@@ -30,9 +30,10 @@ export function criarVolanteNaConexao(ctx: ContextoDoVolanteNaConexao): { despac
   const mandar = (msg: VolantePlayerMessage): boolean => ctx.state.status === 'playing' && ctx.send(msg)
   return {
     despacharVolante(data) {
-      if (ctx.state.status !== 'playing') return
       const msg = parseVolanteHostMessage(data)
       if (msg === null) return
+      // O estado vale mesmo antes do mapa: a tela dela pode sair numa tarefa depois (o passo de um colega adia a dos outros), e o
+      // mestre não manda de novo o que ela já recebeu. A página só o mostra com o mapa.
       const antes: VolanteDaPagina = ctx.state.volante ?? { dela: null, desde: 0 }
       if (msg.type === 'volante.estado') ctx.setState({ volante: { ...antes, dela: msg.volante, desde: performance.now() } })
       else ctx.setState({ volante: { ...antes, aviso: { n: (avisos += 1), motivo: msg.motivo } } })

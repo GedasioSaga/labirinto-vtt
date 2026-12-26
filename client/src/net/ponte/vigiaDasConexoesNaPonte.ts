@@ -49,7 +49,6 @@ export interface ContextoDaVigiaDasConexoes {
   pruneCallToasts: () => void
   pruneReturnToasts: () => void
   pruneActionToasts: () => void
-  volanteDepoisDaQueda: () => void
   notifyPlayersIfChanged: () => void
   repassarFogo: () => void
   pararRepasseDaAlavanca: () => void
@@ -84,7 +83,6 @@ export function criarVigiaDasConexoesNaPonte(ctx: ContextoDaVigiaDasConexoes) {
     pruneCallToasts,
     pruneReturnToasts,
     pruneActionToasts,
-    volanteDepoisDaQueda,
     notifyPlayersIfChanged,
     repassarFogo,
     pararRepasseDaAlavanca,
@@ -152,7 +150,6 @@ export function criarVigiaDasConexoesNaPonte(ctx: ContextoDaVigiaDasConexoes) {
     pruneCallToasts()
     pruneReturnToasts()
     pruneActionToasts()
-    volanteDepoisDaQueda()
     notifyPlayersIfChanged()
   }
 

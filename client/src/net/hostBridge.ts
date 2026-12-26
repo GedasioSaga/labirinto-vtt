@@ -239,6 +239,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     reconciliarAquecimento: () => reconciliarAquecimento(),
     reconciliarCutsceneDeVideo: () => reconciliarCutsceneDeVideo(),
     registrarNomesVistos: (nomes) => registrarNomesVistos(nomes),
+    atualizarVolante: () => atualizarVolante(),
   })
 
   const { notifyMasterChat, persistChat, persistChatLine, loadSavedChat, zerarAvisoDoChat } = criarChatSalvoNaPonte({
@@ -538,7 +539,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     pruneTravelToasts,
     rememberDenyReason,
   })
-  const { concluirVolante, acertarVolante, volanteDepoisDaQueda, esquecerVolante } = criarVolanteNaPonte({
+  const { concluirVolante, acertarVolante, atualizarVolante, esquecerVolante } = criarVolanteNaPonte({
     deps, toastSink, lerSessao: () => session, world, clock, dispatch, broadcastNow, applyTransferAlong, pruneTravelToasts, notifyPlayersIfChanged,
   })
 
@@ -685,7 +686,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     pruneCallToasts,
     pruneReturnToasts,
     pruneActionToasts,
-    volanteDepoisDaQueda,
     notifyPlayersIfChanged,
     repassarFogo,
     pararRepasseDaAlavanca,
@@ -937,7 +937,6 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       pruneTravelToasts,
       pruneCallToasts,
       pruneActionToasts,
-      volanteDepoisDaQueda,
       restoreStoredOf,
       pruneReturnToasts,
     }),

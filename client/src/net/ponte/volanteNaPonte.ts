@@ -95,8 +95,11 @@ export function criarVolanteNaPonte(ctx: ContextoDoVolanteNaPonte) {
     }
   }
 
-  /** Quem caiu ou foi expulso já não segura o volante: quem está a bordo lê isso agora, sem esperar o mapa mudar. */
-  const volanteDepoisDaQueda = (): void => {
+  /**
+   * Quem caiu, foi expulso ou saiu por um instante já não segura o volante, e quem voltou lê quem o tem: agora, sem esperar o
+   * mapa mudar. Quem chama é `notifyPlayersIfChanged` (`paineisDoMestreNaPonte.ts`), o lugar por onde toda essa mudança passa.
+   */
+  const atualizarVolante = (): void => {
     const session = lerSessao()
     if (session !== null) void dispatch(session.atualizarVolante(world()))
     acertarVolante()
@@ -109,5 +112,5 @@ export function criarVolanteNaPonte(ctx: ContextoDoVolanteNaPonte) {
     avisos.clear()
   }
 
-  return { concluirVolante, acertarVolante, volanteDepoisDaQueda, esquecerVolante }
+  return { concluirVolante, acertarVolante, atualizarVolante, esquecerVolante }
 }

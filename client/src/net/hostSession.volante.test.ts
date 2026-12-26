@@ -108,7 +108,9 @@ function mesa(inicio: HostWorld, nomes: readonly string[]) {
     conexao.set(nome, clientId)
     if (resume === undefined) s.assignToken(oi.playerId, nome)
     receber(r.outbound)
-    broadcastNow()
+    // A volta não manda tela a ninguém: numa mesa parada, só o acerto do volante conta aos colegas quem voltou.
+    if (resume === undefined) broadcastNow()
+    else ponte.atualizarVolante()
   }
   for (const nome of nomes) entrar(nome)
 
@@ -135,7 +137,7 @@ function mesa(inicio: HostWorld, nomes: readonly string[]) {
       if (clientId === undefined) return
       conexao.delete(nome)
       receber(s.disconnect(clientId).outbound)
-      ponte.volanteDepoisDaQueda()
+      ponte.atualizarVolante()
     },
     motorista: () => driverOf(w.open.map, NAVIO),
   }
