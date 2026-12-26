@@ -2,12 +2,14 @@ import { itemDoObjeto } from '../../lib/itemNoMapa'
 import { ehMobiliaComConteudo, type MobiliaComConteudo } from '../../lib/conteudoDoObjeto'
 import { desafiosDo } from '../../lib/desafios'
 import { itemOfPin } from '../../lib/items'
+import { contaDe, feitaQueVale, restoDaColheita } from '../../regras/colheita/registro'
 import type { CarriedItem, MapData } from '../../types/map'
+import type { ColheitaDoObjeto, ItemDaColheita } from '../../types/mapa/objetos'
 import { pecasPostas } from '../motor'
 
 /**
- * ONDE ESTÁ CADA PEÇA: no chão, dentro de um baú, à venda, na mochila de alguém, já posta num puzzle ou como prêmio de
- * outro. Lê os mapas e as fichas que recebe; nunca muda nada, e só a tela do mestre pergunta. Puro.
+ * ONDE ESTÁ CADA PEÇA: no chão, dentro de um baú fechado, na lista do que se colhe, à venda, na mochila de alguém, já
+ * posta num puzzle ou como prêmio de outro. Lê os mapas e as fichas que recebe; nunca muda nada, e só a tela do mestre pergunta. Puro.
  */
 export interface MapaDosPuzzles {
   id: string
@@ -34,6 +36,8 @@ interface NoMapa {
 export type LugarDaPeca =
   | (NoMapa & { tipo: 'chao'; oculta: boolean })
   | (NoMapa & { tipo: 'dentro'; objeto: MobiliaComConteudo | null })
+  /** `sorteio`: sai uma linha da lista, e pode não ser esta. Não conta como em jogo. */
+  | (NoMapa & { tipo: 'colheita'; sorteio: boolean })
   | (NoMapa & { tipo: 'loja' })
   | (NoMapa & { tipo: 'posta'; quem: string })
   | (NoMapa & { tipo: 'premio'; puzzle: string })
@@ -42,6 +46,12 @@ export type LugarDaPeca =
 export type LugaresDasPecas = ReadonlyMap<string, readonly LugarDaPeca[]>
 
 const DE_DENTRO: Readonly<Record<MobiliaComConteudo, string>> = { bau: 'do baú', cofre: 'do cofre', caixa: 'da caixa', barril: 'do barril' }
+
+/** O que ainda sai daqui. Só a colheita única do grupo acaba: a do dia volta, e a de cada jogador ainda vale para os outros. */
+function porColher(colheita: ColheitaDoObjeto): readonly ItemDaColheita[] {
+  if (colheita.vezes !== 'uma' || colheita.para !== 'grupo') return colheita.itens
+  return restoDaColheita(colheita, feitaQueVale(colheita, contaDe(colheita, ''), 0))
+}
 
 export function lugaresDasPecas(mapas: readonly MapaDosPuzzles[], fichas: readonly FichaComMochila[]): LugaresDasPecas {
   const lugares = new Map<string, LugarDaPeca[]>()
@@ -66,7 +76,12 @@ export function lugaresDasPecas(mapas: readonly MapaDosPuzzles[], fichas: readon
     for (const prop of map.props) {
       const item = itemDoObjeto(prop)
       if (item !== null) anotar(item.itemId, { tipo: 'chao', ...noMapa(item.quantidade), oculta: prop.secret === true })
-      for (const dentro of prop.conteudo?.itens ?? []) anotar(dentro.item.itemId, { tipo: 'dentro', ...noMapa(dentro.quantidade), objeto: ehMobiliaComConteudo(prop.mobilia) ? prop.mobilia : null })
+      // Aberto, o que havia dentro já saiu com quem abriu: a lista fica no objeto só para o "Fechar e repor".
+      for (const dentro of prop.conteudo?.aberto === undefined ? (prop.conteudo?.itens ?? []) : []) anotar(dentro.item.itemId, { tipo: 'dentro', ...noMapa(dentro.quantidade), objeto: ehMobiliaComConteudo(prop.mobilia) ? prop.mobilia : null })
+      for (const linha of prop.colheita === undefined ? [] : porColher(prop.colheita)) {
+        const sorteio = prop.colheita?.sai === 'sorteado' && prop.colheita.itens.length > 1
+        anotar(linha.item.itemId, { tipo: 'colheita', ...noMapa(sorteio ? 0 : linha.quantidade), sorteio })
+      }
     }
     for (const pin of map.pins) {
       const item = itemOfPin(pin)
@@ -92,6 +107,7 @@ export function textoDoLugar(lugar: LugarDaPeca): string {
   const onde = lugar.aqui ? 'neste mapa' : `em ${lugar.mapa}`
   if (lugar.tipo === 'chao') return `No chão, ${onde}${lugar.oculta ? ' (escondida dos jogadores)' : ''}`
   if (lugar.tipo === 'dentro') return `Dentro ${lugar.objeto === null ? 'de um objeto' : DE_DENTRO[lugar.objeto]}, ${onde}`
+  if (lugar.tipo === 'colheita') return `${lugar.sorteio ? 'Pode sair na colheita' : 'Para colher'}, ${onde}`
   if (lugar.tipo === 'loja') return `À venda, ${onde}`
   if (lugar.tipo === 'posta') return `Já posta no puzzle por ${lugar.quem}`
   return `Prêmio do puzzle ${lugar.puzzle}, ${onde}`
