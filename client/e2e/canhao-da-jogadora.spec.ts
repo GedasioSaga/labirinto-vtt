@@ -27,6 +27,8 @@ const TELA = { width: 1280, height: 800 }
 const TELA_DO_MESTRE = { width: 1920, height: 1080 }
 const BALA = 'Bala de canhão'
 const PRINTS = process.env.LAB_PRINTS ?? ''
+/** Parada em cima do alvo, a mira da muralha fecha bem antes disto. */
+const MIRA_FECHA_MS = 3500
 const NO_MAPA = 'canvas[data-camera]'
 const NO_EDITOR = `.lb-editor__canvas ${NO_MAPA}`
 type Ponto = { x: number; y: number }
@@ -276,7 +278,7 @@ test('Na batalha, com munição e recarga: fora da vez a Bia lê por quê; na ve
   await esperaAVista(bia)
   const noOrc = await afastaAteVer(bia, ORC)
   await bia.mouse.move(noOrc.x, noOrc.y, { steps: 12 })
-  await bia.waitForTimeout(3500)
+  await bia.waitForTimeout(MIRA_FECHA_MS)
   await bia.mouse.click(noOrc.x, noOrc.y)
   await expect(bia.getByText('Ainda não é a sua vez.')).toBeVisible({ timeout: ESPERA })
   await foto(bia, 'batalha-bia-fora-da-vez')
@@ -290,6 +292,9 @@ test('Na batalha, com munição e recarga: fora da vez a Bia lê por quê; na ve
   await esperaAVista(bia)
   await foto(bia, 'batalha-bia-na-vez')
   const naVez = await naTela(bia, NO_MAPA, ORC)
+  // Como a barra pede: para o mouse e espera a mira fechar. Aberta, a bala pode cair a mais de uma casa e não pegar o orc.
+  await bia.mouse.move(naVez.x, naVez.y, { steps: 12 })
+  await bia.waitForTimeout(MIRA_FECHA_MS)
   await bia.mouse.click(naVez.x, naVez.y)
   await expect(bia.getByText(`${BALA}: 1`)).toBeVisible({ timeout: ESPERA })
   await expect(bia.getByText(/Recarregando: \d+ s/)).toBeVisible({ timeout: ESPERA })
@@ -310,6 +315,7 @@ test('Na batalha, com munição e recarga: fora da vez a Bia lê por quê; na ve
   // 5) O mestre aplica e desfaz: a bala e a ação voltam, e ela atira de novo na mesma vez.
   const carta = mestre.locator('.lb-canhao-carta').first()
   await foto(mestre, 'batalha-mestre-carta')
+  await expect(carta, 'com a mira fechada, a bala pega o orc').toContainText('Orc')
   await carta.getByRole('button', { name: 'Aplicar' }).click()
   await carta.getByRole('button', { name: 'Desfazer o tiro' }).click()
   await expect(bia.getByText(`${BALA}: 2`)).toBeVisible({ timeout: ESPERA })
