@@ -24,6 +24,7 @@ import { FechaduraDoJogador } from '../fechadura/FechaduraDoJogador'
 import { PlayerFerrolho } from '../PlayerFerrolho'
 import { PlayerEscada } from '../PlayerEscada'
 import { PlayerVeiculo } from '../PlayerVeiculo'
+import { VolanteDaJogadora } from '../vista/VolanteDaJogadora'
 import { BotaoLerPapel } from '../PlayerDocumentos'
 import { AvisoDaPuxada } from '../AvisoDaPuxada'
 
@@ -180,12 +181,15 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
           paused={state.paused === true}
           onTrocar={(tokenId, stairId) => connection.changeFloor(tokenId, stairId)}
         />
+        {/* O VOLANTE: a bordo ou dentro de um veículo, quem dirige e o que ela pode fazer com isso. */}
+        {state.volante !== undefined && <VolanteDaJogadora volante={state.volante} paused={state.paused === true} connection={connection} />}
         {/* VEÍCULO: "Subir" com a ficha encostada num veículo que ele vê; a bordo, o rótulo e o "Descer". */}
         <PlayerVeiculo
           map={state.map}
           ownTokens={ownTokens}
           paused={state.paused === true}
           aviso={state.moveNotice?.id}
+          semRotulo={state.volante !== undefined && state.volante.dela !== null}
           onSubir={(tokenId, vehicleId) => connection.boardVehicle(tokenId, vehicleId)}
           onDescer={(tokenId) => connection.leaveVehicle(tokenId)}
         />

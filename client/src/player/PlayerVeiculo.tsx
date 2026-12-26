@@ -20,6 +20,8 @@ export interface PlayerVeiculoProps {
   onDescer: (tokenId: string) => void
   /** O aviso do rodapé (`moveNotice.id`): a recusa ("Veículo cheio") também encerra a espera do botão. */
   aviso?: number
+  /** O volante (`VolanteDaJogadora.tsx`) já diz quem dirige: o "No veículo" daqui seria a mesma linha duas vezes. */
+  semRotulo?: boolean
 }
 
 /** O que a coluna das ações do lugar oferece agora. */
@@ -66,7 +68,7 @@ export function ofertaDoVeiculo(map: MapData, ownTokens: readonly string[], paus
  * e o botão espera ("Subindo…"/"Descendo…") até o snapshot mudar a oferta ou
  * até `VEICULO_PENDENTE_MAX_MS`.
  */
-export function PlayerVeiculo({ map, ownTokens, paused, onSubir, onDescer, aviso }: PlayerVeiculoProps) {
+export function PlayerVeiculo({ map, ownTokens, paused, onSubir, onDescer, aviso, semRotulo = false }: PlayerVeiculoProps) {
   const oferta = useMemo(() => ofertaDoVeiculo(map, ownTokens, paused), [map, ownTokens, paused])
   const chave = oferta === null ? null : `${oferta.tipo}|${oferta.tokenId}|${oferta.tipo === 'subir' ? oferta.vehicleId : ''}`
   const [pendente, setPendente] = useState<string | null>(null)
@@ -114,9 +116,11 @@ export function PlayerVeiculo({ map, ownTokens, paused, onSubir, onDescer, aviso
 
   return (
     <div className="pp-veiculo">
-      <span className="pp-veiculo__rotulo" role="status">
-        {oferta.motorista ? 'No veículo · motorista' : 'No veículo'}
-      </span>
+      {!semRotulo && (
+        <span className="pp-veiculo__rotulo" role="status">
+          {oferta.motorista ? 'No veículo · motorista' : 'No veículo'}
+        </span>
+      )}
       {oferta.podeDescer && (
         <button
           type="button"

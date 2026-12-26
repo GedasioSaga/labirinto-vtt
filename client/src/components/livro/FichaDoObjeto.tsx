@@ -39,6 +39,7 @@ import { resumoDoRalo, SECAO_DO_RALO } from '../ralo/rotulosDoRalo'
 import { ehComporta } from '../../lib/agua/comporta'
 import { abreSemJogo, conteudoDe, minigameLigado, mobiliaDoConteudo, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { temSecaoDeColheita } from '../../regras/colheita/moveis'
+import { DaquiSePilota, resumoDeOndeSePilota, temDaquiSePilota, useVeiculoDaCena } from '../veiculo/DaquiSePilota'
 import { ehMesaDeJogo } from '../../lib/mesasDeJogo'
 import { JogosDeMesaNaFicha, useResumoDosJogosDeMesa } from '../jogosDeMesa/JogosDeMesaNaFicha'
 import { AlquimiaDoObjetoFicha, ehMesaDeAlquimia, useResumoDaAlquimia } from './AlquimiaDoObjetoFicha'
@@ -124,6 +125,7 @@ function resumoParaOsJogadores(prop: Prop): string {
 }
 
 export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: FichaDoObjetoProps) {
+  const veiculoDaCena = useVeiculoDaCena()
   const camada = useMapStore((state) => nomeDaCamada(state.map, contextoDeCamadas(state.map).camadaDe('objeto', prop)))
   // "Tapa a visão" (construções, 12/11/2026): direto à cena aberta (a mesma de onde a camada acima é lida), com um Ctrl+Z.
   const setPropTapaVisao = useMapStore((state) => state.setPropTapaVisao)
@@ -169,6 +171,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {ehPecaDeCanhao(prop.mobilia) && (
           <FichaDoObjetoLembrada id="canhao" titulo={SECAO_DO_CANHAO} icone="mira" padrao resumo={resumoDoCanhao(canhaoLigado(prop), prop.canhao === undefined ? '' : resolverCanhao(prop.canhao).nome, prop.canhao === undefined ? 0 : resolverCanhao(prop.canhao).max)}>
             <CanhaoDoObjetoFicha prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* DAQUI SE PILOTA (V2 dos veículos, 26/12/2026): o timão ou o painel do mapa de dentro de um veículo. */}
+        {!ehItem && temDaquiSePilota(prop, veiculoDaCena) && (
+          <FichaDoObjetoLembrada id="pilotar" titulo="Pilotar" icone="carroca" padrao={prop.mobilia === 'timao'} resumo={resumoDeOndeSePilota(prop, veiculoDaCena)}>
+            <DaquiSePilota prop={prop} veiculo={veiculoDaCena} />
           </FichaDoObjetoLembrada>
         )}
         {/* O QUE SE COLHE AQUI (ideia 5 do dono, 25/12/2026): a lista é do mestre; vazia, o objeto é só enfeite. */}

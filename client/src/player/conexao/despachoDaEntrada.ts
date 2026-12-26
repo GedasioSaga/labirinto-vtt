@@ -223,6 +223,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           doorRequest: undefined,
           moveNotice: undefined,
           travel: undefined,
+          volante: undefined,
           noise: undefined,
           secretCheck: undefined,
           secretCheckNotice: undefined,

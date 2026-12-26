@@ -37,6 +37,7 @@ const NADA_ACESO: Partial<PlayerState> = {
   secretCheck: undefined,
   // O mestre larga o canhão de quem cai: na volta ela o pega de novo.
   canhao: undefined,
+  volante: undefined,
   cadernoDeAlquimia: undefined,
   // A frase do Narrador que ela perdeu, ou que esperava a vez, está no chat: não sobe frase velha.
   narracoes: undefined,

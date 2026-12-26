@@ -228,6 +228,14 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   /** Colhe do objeto aberto: a `linha`, ou tudo. */
   colher(linha?: string): boolean
   fecharColheita(): void
+  /** O VOLANTE: pega o vago. A resposta chega em `PlayerState.volante`, como a dos outros quatro. `false` = nada saiu. */
+  dirigir(): boolean
+  /** Pede o lugar a quem dirige: um colega ou, sem ela saber, o mestre. */
+  pedirVolante(): boolean
+  /** `para`: o `id` de um colega de `volante.dela.passar`. */
+  passarVolante(para: string): boolean
+  responderVolante(pedidoId: string, aceita: boolean): boolean
+  largarVolante(): boolean
   /** FURTIVIDADE: quantas casas a ficha dela ainda anda agora, na conta do mestre. `Infinity` = anda livre. A do mostrador passa a ser esta. */
   folegoDa(tokenId: string): number
   /**

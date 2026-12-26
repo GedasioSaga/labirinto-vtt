@@ -6,6 +6,7 @@ import { useMapStore } from '../../stores/mapStore'
 import type { Token } from '../../types/map'
 import { TokenVehicleControls, type TokenVehicleControlsProps } from '../TokenVehicleControls'
 import { MapaDeDentroDoVeiculo } from './MapaDeDentroDoVeiculo'
+import { QuemDirige } from './QuemDirige'
 
 export interface VeiculoDaFichaProps extends Omit<TokenVehicleControlsProps, 'vehicle' | 'dentro'> {
   /** O arquivo do mapa solto: com ele, "Criar mapa de dentro" faz do mapa uma aventura, como o "+ Nova cena". */
@@ -29,6 +30,7 @@ export function VeiculoDaFicha({ token, caminhoDoMapa = null, ...controles }: Ve
   return (
     <>
       <TokenVehicleControls key={token.id} vehicle={vehicleOf(token)} dentro={temMapa ? painel.lotacao.dentro.filter((quem) => quem.conta).length : undefined} {...controles} />
+      {painel !== null && <QuemDirige token={token} painel={painel} />}
       {painel !== null && <MapaDeDentroDoVeiculo key={`dentro-${token.id}`} token={token} painel={painel} caminhoDoMapa={caminhoDoMapa} />}
     </>
   )

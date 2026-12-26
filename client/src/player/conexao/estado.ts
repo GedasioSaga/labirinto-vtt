@@ -3,6 +3,7 @@ import type { CronometroNoFio } from '../../net/protocoloDoCronometro'
 import type { SomPelaPortaNoFio } from '../../net/protocoloDoSomPelaPorta'
 import type { CanhaoDaPagina } from './canhaoNaConexao'
 import type { ColheitaDaPagina } from './colheitaNaConexao'
+import type { VolanteDaPagina } from './volanteNaConexao'
 import type { VistaDoPredioHostMessage } from '../../net/protocoloDaVista'
 import type { HazardKind, MapData, PinCard, RegionPoint } from '../../types/map'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
@@ -520,6 +521,8 @@ export interface PlayerState {
   canhao?: CanhaoDaPagina
   /** O QUE SE COLHE AQUI: o objeto aberto na tela dela e o último recado (`colheitaNaConexao.ts`). */
   colheita?: ColheitaDaPagina
+  /** O VOLANTE: quem dirige o veículo em que ela está, e o que ela pode fazer (`volanteNaConexao.ts`). Ausente = o mestre nunca mandou. */
+  volante?: VolanteDaPagina
   /** A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e as aberturas, já cortados para ela (`net/protocoloDaVista.ts`). */
   vistaDoPredio?: VistaDoPredioHostMessage
   /** IMAGEM DE FUNDO (22/12/2026): os pedaços da imagem do mestre que esta jogadora já conhece. Ausente = sem imagem. */
