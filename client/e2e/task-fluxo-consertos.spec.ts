@@ -79,9 +79,9 @@ test('1. Início e Criar mapa de novo: o editor abre e desenha', async ({ page }
   // Seletor de tipo escondido (FEATURES.otherMapTypes): o formulário abre direto.
   await expect(page.getByRole('button', { name: 'Dungeon Map' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Criar mapa', exact: true }).click()
-  // O mapa descartado na saída ainda está na memória: o app confirma outra vez antes de trocá-lo.
-  await page.getByRole('button', { name: 'Descartar e abrir', exact: true }).click()
+  // O mapa descartado na saída sai da memória (fc4da8238, 24/12/2026): o app não pergunta outra vez.
   await page.waitForSelector('canvas')
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
 
   await drawRoomAt(page, 400, 400, 600, 500)
   await expect.poll(async () => (await snapshot(page)).regions.length).toBe(1)
