@@ -20,10 +20,12 @@ export interface PropsDoPuzzleAberto {
   porNoMapa: (pecas: readonly PecaAPor[], escondidas: boolean) => number | null
   onErro: (mensagem: string) => void
   onVoltar: () => void
+  /** Para onde se volta: o cartão da figura, quando se veio dele. */
+  voltaPara?: string
 }
 
 /** Um puzzle aberto: a imagem grande, o que fazer com as peças todas e cada peça na ordem de encaixe. */
-export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar }: PropsDoPuzzleAberto) {
+export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar, voltaPara = 'Todos os puzzles' }: PropsDoPuzzleAberto) {
   const idBase = useId()
   const tituloRef = useRef<HTMLHeadingElement>(null)
   const [ocupado, setOcupado] = useState<'por' | 'trazer' | null>(null)
@@ -83,7 +85,7 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar }: Pro
     <article className="pza-aberto" aria-labelledby={`${idBase}-t`} onKeyDown={tecla}>
       <Botao tamanho="p" variante="fantasma" className="pza-aberto__voltar" onClick={onVoltar} title="Voltar (Esc)">
         <ChevronDownIcon size={14} />
-        Todos os puzzles
+        {voltaPara}
       </Botao>
       <div className="pza-aberto__arte">
         <ArteDoPuzzle cartao={cartao} prefixo={`${idBase}-arte`} />
@@ -92,6 +94,7 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar }: Pro
         {cartao.nome}
       </h3>
       <p className="gr-nota">
+        {cartao.jogo === undefined ? '' : `${cartao.jogo}. `}
         {ondeOPuzzleEsta(cartao)}. {contaDasPecas(cartao)}.{cartao.pecas.length > 0 && cartao.semEscolha > 0 ? ` ${contar(cartao.semEscolha, 'encaixe ainda sem peça', 'encaixes ainda sem peça')}.` : ''}
       </p>
 

@@ -11,7 +11,7 @@ const horta = (regra: Partial<ColheitaDoObjeto>) => objeto('horta', { colheita: 
 
 function onde(props: MapData['props'], fichas: readonly FichaComMochila[] = []): { textos: string[]; emJogo: number } {
   const lugares = lugaresDasPecas([{ id: 'm', nome: 'Farol', aqui: true, naMesa: true, map: { ...createEmptyMap('m', 'Farol', 640, 640, 64), props } }], fichas).get('joia') ?? []
-  return { textos: lugares.map(textoDoLugar), emJogo: quantasNaMesa(lugares) }
+  return { textos: lugares.map((lugar) => textoDoLugar(lugar)), emJogo: quantasNaMesa(lugares) }
 }
 
 describe('onde está cada peça', () => {

@@ -2,7 +2,7 @@ import { idDoItemDaPeca, type ItemDoCatalogo } from '../../lib/acervoDeItens'
 import { desafiosDo } from '../../lib/desafios'
 import { normalizeForSearch } from '../../lib/mapObjects'
 import { IDS_DAS_PECAS_DESENHADAS } from '../arte/pecas'
-import { camadasDoPuzzle, camadasPadrao, descricaoDaLamina, idDoItemDaLamina, marcasDas, NOME_DA_FIGURA, NOME_DO_MATERIAL_DAS_CAMADAS, puzzleDasCamadas, quantasLaminas } from '../camadas/camadas'
+import { camadasDoPuzzle, camadasPadrao, descricaoDaLamina, idDoItemDaLamina, marcasDas, NOME_DA_FIGURA, NOME_DA_MARCA, NOME_DO_MATERIAL_DAS_CAMADAS, puzzleDasCamadas, quantasLaminas } from '../camadas/camadas'
 import { deslizantesPadrao, encaixeDaPecaQueFalta } from '../deslizantes/deslizantes'
 import { NOME_DO_MODELO, PECAS_DESENHADAS, puzzleDoModelo } from '../padroes'
 import { encaixesDoRelevo, ordemDasPlacas, puzzleDoRelevo, visualDoRelevo } from '../relevo/relevo'
@@ -21,6 +21,7 @@ import {
   type ModeloDePuzzle,
   type Puzzle,
 } from '../tipos'
+import { jogoEmUso } from './limpar'
 import { lugaresDasPecas, quantasNaMesa, type FichaComMochila, type LugarDaPeca, type LugaresDasPecas, type MapaDosPuzzles } from './ondeEsta'
 import { conjuntoDaOrigem, grupoDaDesenhada, grupoDaPecaAvulsa, GRUPOS_DE_PECAS, nomeDoConjunto, nomeDoPainel, nomeDoTabuleiro, NOME_DO_GRUPO_DE_PECAS, origemDaPeca, type IdDoGrupoDePecas, type OrigemDaPeca } from './origem'
 import { pecasDoPuzzle, type PecaPedida } from './pecasDoPuzzle'
@@ -76,6 +77,13 @@ export interface CartaoDoPuzzle {
   semEscolha: number
   /** A posição, no acervo, da peça que entrou por último; -1 = nenhuma entrou. */
   recente: number
+  /**
+   * Só no cartão de uma figura: os jogos de lâminas dela, o que está em uso primeiro. O de um puzzle do mestre é o próprio
+   * cartão dele, que continua na lista; `pecas` tem só as dos que nenhum puzzle usa.
+   */
+  jogos?: readonly CartaoDoPuzzle[]
+  /** O que distingue este jogo dos outros da mesma figura: "3 lâminas: lua, coroa e sol". */
+  jogo?: string
 }
 
 export interface GrupoDePecas {
@@ -104,8 +112,8 @@ export interface EntradaDosPuzzles {
   mapas: readonly MapaDosPuzzles[]
   fichas: readonly FichaComMochila[]
   modelos: readonly ModeloDePuzzle[]
-  /** A figura reconhecida pela imagem das lâminas, por conjunto (`reconhecer.ts`). */
-  figuras?: ReadonlyMap<string, FiguraDasCamadas>
+  /** A figura reconhecida pela imagem das lâminas, por conjunto (`reconhecer.ts`): `null` = olhou e não deu para dizer; ausente = ninguém olhou ainda. */
+  figuras?: ReadonlyMap<string, FiguraDasCamadas | null>
 }
 
 const semCaixa = (texto: string): string => texto.toLocaleLowerCase('pt-BR')
@@ -209,6 +217,44 @@ function semNomeRepetido(cartoes: readonly CartaoDoPuzzle[]): CartaoDoPuzzle[] {
   })
 }
 
+// ------------------------------------------------------------------ os jogos da mesma figura
+
+const POR_OLHAR = 'por-olhar'
+
+/** "3 lâminas: lua, coroa e sol": as marcas são as que o nome de cada peça traz. */
+function nomeDoJogo(pecas: readonly { itemId: string }[]): string | undefined {
+  const laminas = pecas.flatMap(({ itemId }) => {
+    const origem = origemDaPeca(itemId)
+    return origem?.tipo === 'lamina' ? [origem] : []
+  })
+  if (laminas.length === 0) return undefined
+  const marcas = laminas.map(({ marca }) => semCaixa(NOME_DA_MARCA[marca]))
+  const quantas = laminas.length < laminas[0].quantas ? `${laminas.length} de ${laminas[0].quantas} lâminas` : `${laminas.length} lâminas`
+  return `${quantas}: ${marcas.length === 1 ? marcas[0] : `${marcas.slice(0, -1).join(', ')} e ${marcas[marcas.length - 1]}`}`
+}
+
+/** O cartão da figura: um só, por mais jogos de lâminas que ela tenha (nove cartões iguais não dizem nada). */
+function cartaoDaFigura(figura: FiguraDasCamadas | typeof POR_OLHAR, semPuzzle: readonly CartaoDoPuzzle[], doMestre: readonly CartaoDoPuzzle[]): CartaoDoPuzzle {
+  const posicao = (jogo: CartaoDoPuzzle) => (jogo.tipo !== 'orfao' ? distancia(jogo) : jogoEmUso(jogo) ? 4 : 5)
+  const vezes = new Map<string, number>()
+  const jogos = [...doMestre, ...semPuzzle]
+    .sort((a, b) => posicao(a) - posicao(b))
+    .map((jogo) => {
+      const nome = nomeDoJogo(jogo.pecas) ?? ''
+      const vez = (vezes.get(nome) ?? 0) + 1
+      vezes.set(nome, vez)
+      return { ...jogo, jogo: vez === 1 ? nome : `${nome} (${vez})` }
+    })
+  return {
+    ...semPuzzle[0],
+    id: `mesas-${figura}`,
+    nome: figura === POR_OLHAR ? 'Mesas de luz' : `Mesa de luz: ${NOME_DA_FIGURA[figura]}`,
+    pecas: semPuzzle.flatMap(({ pecas }) => pecas),
+    recente: Math.max(...semPuzzle.map(({ recente }) => recente)),
+    jogos,
+  }
+}
+
 /** O material das lâminas, pela descrição de fábrica do item; `null` = o mestre trocou todas. */
 export function materialDasLaminas(itens: readonly ItemDoCatalogo[]): MaterialDasCamadas | null {
   return MATERIAIS_DAS_CAMADAS.find((material) => itens.some((item) => item.descricao === descricaoDaLamina({ material }))) ?? null
@@ -261,6 +307,8 @@ export function puzzlesDoAcervo({ itens, pastaDasPecas, mapas, fichas, modelos, 
 
   const solto = { modeloId: null, mapas: [], semEscolha: 0 }
   const orfaos: CartaoDoPuzzle[] = []
+  /** Os jogos de lâminas sem puzzle, por figura. As que ninguém olhou ainda ficam juntas, para a lista não abrir com nove cartões e encolher para um. */
+  const porFigura = new Map<FiguraDasCamadas | typeof POR_OLHAR, CartaoDoPuzzle[]>()
   const prontos: CartaoDoPuzzle[] = []
   const pronto = ({ id, nome, puzzle }: Pronto) => prontos.push(cartao({ ...solto, id, tipo: 'pronto', nome, arte: puzzle }, pecasDoPuzzle(puzzle).pecas))
   const conjuntosDasMesas = new Set(asMesasProntas().map(({ conjunto }) => conjunto))
@@ -270,13 +318,19 @@ export function puzzlesDoAcervo({ itens, pastaDasPecas, mapas, fichas, modelos, 
     if (origem.tipo === 'placa' && origem.cena !== null && origem.metal !== null) pronto({ id: conjunto, nome, puzzle: painelComAsPlacas(origem.cena, origem.metal, doMesmo), conjunto })
     else if (origem.tipo === 'deslizante' && origem.figura !== 'imagem') pronto({ id: conjunto, nome, puzzle: tabuleiroPronto(origem.figura, origem.material, origem.lado), conjunto })
     else {
-      const figura = figuras?.get(conjunto)
+      const figura = origem.tipo === 'lamina' ? (figuras?.get(conjunto) ?? (figuras?.has(conjunto) === true ? null : POR_OLHAR)) : null
       const material = materialDasLaminas(doMesmo) ?? 'vidro'
-      const mesa = origem.tipo === 'lamina' && figura !== undefined ? { nome: nomeDaMesa(figura, material), arte: mesaPronta(figura, material, origem.quantas) } : { nome, arte: null }
+      const mesa = origem.tipo === 'lamina' && figura !== null && figura !== POR_OLHAR ? { nome: nomeDaMesa(figura, material), arte: mesaPronta(figura, material, origem.quantas) } : { nome, arte: null }
       const pecas = doMesmo.map(doItem)
       comDono.add(conjunto)
-      orfaos.push({ ...solto, id: conjunto, tipo: 'orfao', ...mesa, pecas, outras: [], recente: recenteDe(pecas) })
+      const orfao: CartaoDoPuzzle = { ...solto, id: conjunto, tipo: 'orfao', ...mesa, pecas, outras: [], recente: recenteDe(pecas) }
+      if (figura === null) orfaos.push(orfao)
+      else porFigura.set(figura, [...(porFigura.get(figura) ?? []), orfao])
     }
+  }
+  for (const [figura, semPuzzle] of porFigura) {
+    const doMestre = semSobraPedida.filter(({ arte, pecas }) => arte !== null && camadasDoPuzzle(arte)?.figura === figura && nomeDoJogo(pecas) !== undefined)
+    orfaos.push(semPuzzle.length + doMestre.length === 1 ? semPuzzle[0] : cartaoDaFigura(figura, semPuzzle, doMestre))
   }
   // As artes do programa que nem peça no acervo têm: por último, uma de cada.
   const temConjunto = (comeco: string) => [...comDono].some((conjunto) => conjunto.startsWith(comeco))
@@ -379,7 +433,7 @@ const casa = (texto: string, palavras: readonly string[]): boolean => palavras.e
 /** O puzzle casa pelo nome dele, pelo de uma peça ou pelo do mapa; sem acento nem maiúscula. */
 export function cartaoCasa(cartao: CartaoDoPuzzle, palavras: readonly string[]): boolean {
   if (palavras.length === 0) return true
-  return casa(normalizeForSearch([cartao.nome, ...cartao.mapas.map((mapa) => mapa.nome), ...[...cartao.pecas, ...cartao.outras].map(({ nome }) => nome)].join(' ')), palavras)
+  return casa(normalizeForSearch([cartao.nome, ...[cartao, ...(cartao.jogos ?? [])].flatMap(({ mapas }) => mapas.map((mapa) => mapa.nome)), ...[...cartao.pecas, ...cartao.outras].map(({ nome }) => nome)].join(' ')), palavras)
 }
 
 /** O grupo só com as peças que casam (pelo nome delas ou pelo do grupo); nada casa = `null`. */

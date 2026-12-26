@@ -16,6 +16,7 @@ import { ChevronDownIcon } from '../icons'
 import { ItemDoCatalogoDialog } from '../ItemDoCatalogoDialog'
 import { ArteDoPuzzle } from './ArteDoPuzzle'
 import { contar, contaDasPecas, ondeOPuzzleEsta } from './frases'
+import { JogosDaFigura } from './JogosDaFigura'
 import { useOsPuzzles } from './osPuzzles'
 import { PecaNaLinha, type AcoesDaPeca } from './PecaNaLinha'
 import { PuzzleAberto } from './PuzzleAberto'
@@ -53,7 +54,7 @@ export function AcervoDePuzzlesPanel({ alvos, onDar, onErro, onSoltarNoMapa, onP
   /** O cartão de onde se entrou: o foco volta a ele. */
   const voltarAoCartao = useRef<string | null>(null)
   const puzzles = useOsPuzzles(fichas)
-  const { busca, ordem, aberto, lendoMapas, buscar, ordenar, abrir } = useAcervoDePuzzlesStore()
+  const { busca, ordem, aberto, dentroDe, lendoMapas, buscar, ordenar, abrir } = useAcervoDePuzzlesStore()
   const aviso = useAcervoDeItensStore((estado) => estado.aviso)
   const categorias = useAcervoDeItensStore((estado) => estado.categorias)
   const itens = useAcervoDeItensStore((estado) => estado.itens)
@@ -71,13 +72,21 @@ export function AcervoDePuzzlesPanel({ alvos, onDar, onErro, onSoltarNoMapa, onP
   const palavras = useMemo(() => palavrasDaBusca(busca), [busca])
   const buscando = palavras.length > 0
   const todos = useMemo(() => [...puzzles.montados, ...puzzles.semPeca, ...puzzles.orfaos, ...puzzles.prontos], [puzzles])
-  const cartaoAberto = aberto === null ? undefined : todos.find((cartao) => cartao.id === aberto)
+  const figura = dentroDe === null ? undefined : todos.find((cartao) => cartao.id === dentroDe)
+  const cartaoAberto = aberto === null ? undefined : (figura?.jogos?.find((jogo) => jogo.id === aberto) ?? todos.find((cartao) => cartao.id === aberto))
   const item = itemAberto === null ? undefined : itens.find((candidato) => candidato.id === itemAberto)
 
   const voltar = () => {
     voltarAoCartao.current = aberto
-    abrir(null)
+    abrir(figura?.id ?? null)
   }
+  // O cartão aberto acabou (os jogos dele saíram do acervo): a lista volta, e o foco não se perde com o botão que sumiu.
+  const sumiu = aberto !== null && cartaoAberto === undefined
+  useEffect(() => {
+    if (!sumiu) return
+    abrir(null)
+    buscaRef.current?.focus()
+  }, [sumiu, abrir])
 
   const tecla = (evento: KeyboardEvent<HTMLElement>) => {
     if (!(evento.target instanceof Node) || !evento.currentTarget.contains(evento.target)) return
@@ -105,10 +114,17 @@ export function AcervoDePuzzlesPanel({ alvos, onDar, onErro, onSoltarNoMapa, onP
     />
   )
 
+  if (cartaoAberto?.jogos !== undefined) {
+    return (
+      <section className="lb-section pza" ref={raizRef} aria-label="Jogos de peças de uma figura">
+        <JogosDaFigura key={cartaoAberto.id} cartao={cartaoAberto} fichas={fichas} focoNo={voltarAoCartao} onErro={erro} onVoltar={voltar} />
+      </section>
+    )
+  }
   if (cartaoAberto !== undefined) {
     return (
       <section className="lb-section pza" ref={raizRef} aria-label="Puzzle aberto">
-        <PuzzleAberto key={cartaoAberto.id} cartao={cartaoAberto} acoes={acoes} porNoMapa={onPorPecas} onErro={erro} onVoltar={voltar} />
+        <PuzzleAberto key={cartaoAberto.id} cartao={cartaoAberto} acoes={acoes} porNoMapa={onPorPecas} onErro={erro} onVoltar={voltar} voltaPara={figura?.nome} />
         {janelaDoItem}
         {arrasto.fantasma}
       </section>

@@ -714,6 +714,8 @@ const QUEM_GRAVA_NA_PASTA_DO_APP: Readonly<Record<string, Readonly<Record<string
   'lib/preparo/disco.ts': { 'preparo/indice.json': 'fora' },
   'lib/recoveryCopy.ts': { 'recuperacao/copia-de-recuperacao.json': 'fora' },
   'lib/sons/bibliotecaNoDisco.ts': { 'sons/sons.json': 'entra', 'sons/migracao.json': 'entra', [`sons/midia/${'d'.repeat(64)}.mp3`]: 'fora' },
+  // Só lê: a conferência de "Limpar os que não uso", na aba Puzzles.
+  'lib/textosDoPrograma.ts': {},
   'lib/tokenLibrary.ts': { 'tokens/acervo.json': 'entra', 'tokens/token_t1.webp': 'fora' },
   'net/nuvem/discoDaNuvem.ts': { 'nuvem/campanhas.json': 'fora' },
   'net/nuvem/migracaoDaMochila.ts': { 'pastas/p1/migracao-da-mochila.json': 'entra', 'pastas/p1/rpg.json.antes-da-mochila': 'fora' },

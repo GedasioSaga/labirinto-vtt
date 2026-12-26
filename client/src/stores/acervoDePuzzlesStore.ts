@@ -16,6 +16,8 @@ interface AcervoDePuzzlesState {
   ordem: OrdemDosPuzzles
   /** O id do cartão aberto; `null` = a lista. */
   aberto: string | null
+  /** O cartão da figura de onde se abriu um jogo de peças: é para ele que se volta. `null` = volta à lista. */
+  dentroDe: string | null
   /** As partes recolhíveis que o mestre abriu. */
   abertas: ReadonlySet<string>
   /** Cresce a cada "ver na aba Puzzles": a página do Acervo troca de aba. */
@@ -24,7 +26,7 @@ interface AcervoDePuzzlesState {
   lendoMapas: boolean
   buscar: (busca: string) => void
   ordenar: (ordem: OrdemDosPuzzles) => void
-  abrir: (cartao: string | null) => void
+  abrir: (cartao: string | null, dentroDe?: string) => void
   alternar: (parte: string) => void
   irParaPuzzles: (busca: string) => void
   lerOutrosMapas: () => Promise<void>
@@ -54,6 +56,7 @@ export const useAcervoDePuzzlesStore = create<AcervoDePuzzlesState>()((set, get)
   busca: '',
   ordem: ordemGuardada(),
   aberto: null,
+  dentroDe: null,
   abertas: new Set(),
   pedidos: 0,
   outrosMapas: [],
@@ -64,14 +67,14 @@ export const useAcervoDePuzzlesStore = create<AcervoDePuzzlesState>()((set, get)
     guardarOrdem(ordem)
     set({ ordem })
   },
-  abrir: (aberto) => set({ aberto }),
+  abrir: (aberto, dentroDe) => set({ aberto, dentroDe: dentroDe ?? null }),
   alternar: (parte) =>
     set(({ abertas }) => {
       const proximas = new Set(abertas)
       if (!proximas.delete(parte)) proximas.add(parte)
       return { abertas: proximas }
     }),
-  irParaPuzzles: (busca) => set(({ pedidos }) => ({ pedidos: pedidos + 1, busca, aberto: null })),
+  irParaPuzzles: (busca) => set(({ pedidos }) => ({ pedidos: pedidos + 1, busca, aberto: null, dentroDe: null })),
   lerOutrosMapas: async () => {
     if (get().lendoMapas) return
     set({ lendoMapas: true })

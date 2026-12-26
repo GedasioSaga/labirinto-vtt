@@ -30,6 +30,8 @@ interface AcervoDeItensState extends AcervoDeItens {
   /** Cria ou troca o item (pelo id); categoria nova entra na lista. `pastas` = a lista de pastas junto (a pasta nova do item novo). */
   salvarItem: (item: ItemDoCatalogo, pastas?: readonly PastaDeItens[]) => Promise<void>
   apagarItem: (id: string) => Promise<void>
+  /** Apaga vários numa gravação só. Devolve o Desfazer: cada um volta ao lugar dele na lista, sem mexer no que mudou depois. */
+  apagarItens: (ids: ReadonlySet<string>) => Promise<() => Promise<void>>
   /**
    * PASTAS (18/11/2026): troca as pastas e, nos itens de `ondeMoram`, a pasta
    * (`undefined` = Sem pasta), numa gravação só. Serve a toda mudança da
@@ -114,6 +116,22 @@ export const useAcervoDeItensStore = create<AcervoDeItensState>()((set, get) => 
     apagarItem: (id) => {
       const { itens, categorias, pastas } = get()
       return gravar({ itens: itens.filter((item) => item.id !== id), categorias, pastas })
+    },
+
+    apagarItens: async (ids) => {
+      const { itens: antes, categorias, pastas } = get()
+      await gravar({ itens: antes.filter((item) => !ids.has(item.id)), categorias, pastas })
+      return () => {
+        const agora = get()
+        const itens = [...agora.itens]
+        const jaEsta = new Set(itens.map((item) => item.id))
+        antes.forEach((item, i) => {
+          if (!ids.has(item.id) || jaEsta.has(item.id)) return
+          const vizinho = antes[i - 1]?.id
+          itens.splice(itens.findIndex((outro) => outro.id === vizinho) + 1, 0, item)
+        })
+        return gravar({ itens, categorias: agora.categorias, pastas: agora.pastas })
+      }
     },
 
     organizar: (pastas, ondeMoram) => {

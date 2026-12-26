@@ -24,7 +24,7 @@ export function useOsPuzzles(fichas: readonly FichaComMochila[]): PuzzlesDoAcerv
   // Arrastar uma ficha no mapa troca o mapa a cada quadro: a lista vem depois do gesto, sem o segurar.
   const map = useDeferredValue(useMapStore((estado) => estado.map))
   const cenas = useDeferredValue(useAdventureStore(useShallow(({ adventure, activeSceneId, cache }) => ({ adventure, activeSceneId, cache }))))
-  const [figuras, setFiguras] = useState<ReadonlyMap<string, FiguraReconhecivel>>(asReconhecidas)
+  const [figuras, setFiguras] = useState<ReadonlyMap<string, FiguraReconhecivel | null>>(asReconhecidas)
 
   useEffect(() => {
     void useMeusPuzzlesStore.getState().recarregar()
@@ -46,15 +46,15 @@ export function useOsPuzzles(fichas: readonly FichaComMochila[]): PuzzlesDoAcerv
 }
 
 /** Também para o editor de puzzles, que dá às lâminas o mesmo nome desta aba. */
-export function asReconhecidas(): ReadonlyMap<string, FiguraReconhecivel> {
-  return new Map([...reconhecidas].flatMap(([conjunto, figura]) => (figura === null ? [] : [[conjunto, figura] as const])))
+export function asReconhecidas(): ReadonlyMap<string, FiguraReconhecivel | null> {
+  return new Map(reconhecidas)
 }
 
 /** Olha as lâminas que não têm puzzle e diz que figura formam; o cartão troca o leque pela figura quando souber. */
-function useReconhecer(orfaos: readonly CartaoDoPuzzle[], aoReconhecer: (figuras: ReadonlyMap<string, FiguraReconhecivel>) => void): void {
+function useReconhecer(orfaos: readonly CartaoDoPuzzle[], aoReconhecer: (figuras: ReadonlyMap<string, FiguraReconhecivel | null>) => void): void {
   const resolver = useImagemDaMesa()
   useEffect(() => {
-    const aOlhar = orfaos.filter((orfao) => orfao.arte === null && orfao.id.startsWith('item_lamina_') && !reconhecidas.has(orfao.id))
+    const aOlhar = orfaos.flatMap((orfao) => orfao.jogos ?? [orfao]).filter((orfao) => orfao.arte === null && orfao.id.startsWith('item_lamina_') && !reconhecidas.has(orfao.id))
     if (aOlhar.length === 0) return
     let saiu = false
     const olhar = async () => {

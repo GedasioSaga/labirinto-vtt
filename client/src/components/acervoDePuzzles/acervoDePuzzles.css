@@ -130,6 +130,69 @@
   object-fit: contain;
 }
 
+/* ------------------------------------------------------------------ os jogos da mesma figura */
+/* O corte em cima, na largura toda: é por ele que um jogo se distingue do outro. */
+.pza-jogo {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.pza-corte {
+  display: flex;
+  gap: 4px;
+}
+/* Cinco lâminas (o teto) cabem numa linha do painel estreito. */
+.pza-corte__lamina {
+  flex: 0 1 40px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #2b2620;
+}
+.pza-corte__lamina img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pza-corte__lamina .lb-ficha__iniciais {
+  font-size: 13px;
+}
+.pza-saem {
+  display: flex;
+  flex-direction: column;
+  max-height: min(320px, 40vh);
+  margin: 12px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.pza-saem > li {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.3;
+}
+.pza-saem > li + li {
+  border-top: 1px solid var(--lb-gr-filete);
+}
+.pza-saem .pza-corte__lamina {
+  flex-basis: 30px;
+}
+.pza-saem:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 2px;
+}
+.pza-saem__acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
 /* ------------------------------------------------------------------ o puzzle aberto */
 .pza-aberto {
   display: flex;

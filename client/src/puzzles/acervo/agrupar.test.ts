@@ -9,8 +9,9 @@ import { PECAS_DESENHADAS, puzzleDoModelo } from '../padroes'
 import { idDoItemDaPlaca, nomeDaPlaca, puzzleDoRelevo, visualDoRelevo } from '../relevo/relevo'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type CenaDoRelevo, type FiguraDasCamadas, type IdDaPecaDesenhada, type Puzzle } from '../tipos'
 import { cartaoCasa, ehPecaDePuzzle, naOrdem, pecasAPor, puzzlesDoAcervo, type EntradaDosPuzzles } from './agrupar'
+import { jogosSemUso, pecasCitadas } from './limpar'
 import { PECA_APAGADA } from './pecasDoPuzzle'
-import { contaDasPecas, ondeAPecaEsta } from '../../components/acervoDePuzzles/frases'
+import { contaDasPecas, ondeAPecaEsta, ondeOPuzzleEsta } from '../../components/acervoDePuzzles/frases'
 import { textoDoLugar, type MapaDosPuzzles } from './ondeEsta'
 
 /** O acervo do teste: 88 peças de vários puzzles na mesma pasta, como o de um mestre que montou muita coisa. */
@@ -64,10 +65,8 @@ describe('os puzzles do acervo', () => {
     const dragao = tudo.montados.find(({ nome }) => nome === 'A porta do dragão')
     expect(dragao?.pecas.map(({ itemId }) => itemId)).toEqual(doDragao)
     expect(dragao?.outras).toHaveLength(4)
-    // As lâminas sem puzzle: um cartão por mesa, cada um com nome próprio, e o da figura reconhecida diz qual é.
-    expect(tudo.orfaos).toHaveLength(8)
-    expect(new Set(tudo.orfaos.map(({ nome }) => nome)).size).toBe(8)
-    expect(tudo.orfaos.map(({ nome }) => nome)).toContain('Mesa de luz: Rosa dos ventos, vidro pintado')
+    // As lâminas sem puzzle: a mesa reconhecida tem cartão próprio; as que ninguém olhou ainda esperam juntas num só.
+    expect(tudo.orfaos.map(({ nome, jogos }) => [nome, jogos?.length])).toEqual([['Mesa de luz: Rosa dos ventos, vidro pintado', undefined], ['Mesas de luz', 7]])
     // Os painéis e tabuleiros com peça no acervo vêm antes das artes que ainda não têm nenhuma.
     const comPeca = tudo.prontos.filter(({ recente }) => recente >= 0).map(({ nome }) => nome)
     expect(tudo.prontos.slice(0, comPeca.length).map(({ nome }) => nome)).toEqual(comPeca)
@@ -92,7 +91,7 @@ describe('os puzzles do acervo', () => {
     const tudo = puzzlesDoAcervo(entrada({ itens, mapas: [aqui], fichas: [{ nome: 'Helena', mochila: [{ id: 'v1', nome: 'Dente', itemId: primeira }] }] }))
     const pecas = tudo.montados[0].pecas
     expect(pecas[0]).toMatchObject({ nome: 'Dente do bicho', item: { categoria: 'Tesouro' } })
-    expect(pecas.slice(0, 3).map(({ lugares }) => lugares.map(textoDoLugar))).toEqual([['Na mochila de Helena'], [], ['Dentro do baú, neste mapa']])
+    expect(pecas.slice(0, 3).map(({ lugares }) => lugares.map((lugar) => textoDoLugar(lugar)))).toEqual([['Na mochila de Helena'], [], ['Dentro do baú, neste mapa']])
     // A apagada fica como falta, com o nome de fábrica; e só ela e a quarta ainda têm de ir para o mapa.
     expect(pecas[1]).toMatchObject({ item: null, nome: nomeDaPlaca(visualDoRelevo('dragao'), Number(segunda.split('_').at(-1))) })
     expect(pecasAPor(tudo.montados[0]).map(({ peca }) => peca.itemId)).toEqual([segunda, doDragao[3]])
@@ -111,5 +110,32 @@ describe('os puzzles do acervo', () => {
     // A outra não está em lugar nenhum: essa, sim, saiu do acervo.
     expect(perdida).toMatchObject({ nome: PECA_APAGADA, soNoMapa: false })
     expect(contaDasPecas(tudo.montados[0])).toBe('4 peças, 1 só no mapa, 1 fora do acervo')
+  })
+
+  it('nove jogos da mesma figura são um cartão só, com o que está em uso primeiro', () => {
+    const mesas = Array.from({ length: 9 }, (_, i) => ({ camadas: { ...camadasPadrao(2001 + i), figura: 'farol' as const }, quantas: i === 5 ? 4 : 3 }))
+    const itens = mesas.flatMap(({ camadas, quantas }) => marcasDas(camadas, quantas).map((marca) => item(idDoItemDaLamina(camadas, quantas, marca), nomeDaLamina(camadas, marca), { descricao: descricaoDaLamina(camadas) })))
+    const conjunto = ({ camadas, quantas }: (typeof mesas)[number]) => idDoItemDaLamina(camadas, quantas, 'sol').replace(/_sol$/, '')
+    const daMesa = (i: number) => itens.filter(({ id }) => id.startsWith(`${conjunto(mesas[i])}_`)).map(({ id }) => id)
+    const gruta = mapa('Gruta', { desafios: [desafio('d3', 'Luz do farol', puzzleDasCamadas(puzzleDoModelo('fonte'), mesas[7].camadas, 3))] })
+    const tudo = puzzlesDoAcervo(entrada({ itens, mapas: [gruta], fichas: [{ nome: 'Helena', mochila: [{ id: 'v1', nome: 'Vidro', itemId: daMesa(4)[0] }] }], figuras: new Map(mesas.map((mesa) => [conjunto(mesa), 'farol'])) }))
+
+    expect(tudo.orfaos.map(({ nome }) => nome)).toEqual(['Mesa de luz: Farol na noite'])
+    const [farol] = tudo.orfaos
+    expect([contaDasPecas(farol), ondeOPuzzleEsta(farol)]).toEqual(['9 jogos de peças', '2 em uso'])
+    const jogos = farol.jogos ?? []
+    // O que um puzzle usa, depois o que tem peça com alguém, depois os outros na ordem do acervo.
+    expect(jogos.map(({ pecas }) => pecas[0].itemId)).toEqual([7, 4, 0, 1, 2, 3, 5, 6, 8].map((i) => jogos.flatMap(({ pecas }) => pecas).find(({ itemId }) => itemId.startsWith(conjunto(mesas[i])))?.itemId))
+    expect(jogos[0]).toMatchObject({ tipo: 'montado', nome: 'Luz do farol' })
+    expect(new Set(jogos.map(({ jogo }) => jogo)).size).toBe(9)
+    expect(jogos[6].jogo).toMatch(/^4 lâminas: /)
+    // O puzzle que o mestre nomeou continua com o cartão dele, e as peças dele não se repetem no da figura.
+    expect(tudo.montados.map(({ nome }) => nome)).toEqual(['Luz do farol'])
+    expect(farol.pecas).toHaveLength(itens.length - 3)
+
+    // Só sai o jogo inteiro que ninguém cita: nem o de Helena, nem o que outra aventura guarda num arquivo.
+    const citadas = pecasCitadas(itens.map(({ id }) => id), [`{"mochila":[{"itemId":"${daMesa(2)[1]}"}]}`, '{"itemId":"item_comum"}'])
+    expect([...citadas]).toEqual([daMesa(2)[1]])
+    expect(jogosSemUso(farol, citadas).flatMap(({ pecas }) => pecas.map(({ itemId }) => itemId)).sort()).toEqual([0, 1, 3, 5, 6, 8].flatMap(daMesa).sort())
   })
 })

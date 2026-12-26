@@ -1,4 +1,5 @@
 import type { CartaoDoPuzzle, PecaNoAcervo } from '../../puzzles/acervo/agrupar'
+import { jogoEmUso } from '../../puzzles/acervo/limpar'
 import { quantasNaMesa, textoDoLugar } from '../../puzzles/acervo/ondeEsta'
 
 export function contar(quantas: number, uma: string, varias: string): string {
@@ -6,7 +7,9 @@ export function contar(quantas: number, uma: string, varias: string): string {
 }
 
 /** "Neste mapa", "No mapa Gruta", "Em 3 mapas: Gruta, Farol e Porto". */
-export function ondeOPuzzleEsta({ tipo, mapas }: Pick<CartaoDoPuzzle, 'tipo' | 'mapas'>): string {
+export function ondeOPuzzleEsta({ tipo, mapas, jogos }: Pick<CartaoDoPuzzle, 'tipo' | 'mapas' | 'jogos'>): string {
+  const emUso = jogos?.filter(jogoEmUso).length ?? 0
+  if (emUso > 0) return `${emUso} em uso`
   const outros = [...new Set(mapas.filter((mapa) => !mapa.aqui).map((mapa) => mapa.nome))]
   if (mapas.some((mapa) => mapa.aqui)) return outros.length === 0 ? 'Neste mapa' : `Neste mapa e em ${lista(outros)}`
   if (outros.length === 1) return `No mapa ${outros[0]}`
@@ -19,7 +22,8 @@ function lista(nomes: readonly string[]): string {
 }
 
 /** "4 peças", "4 peças, 1 fora do acervo", "6 peças, feitas só para o mapa". */
-export function contaDasPecas({ tipo, pecas, semEscolha }: Pick<CartaoDoPuzzle, 'tipo' | 'pecas' | 'semEscolha'>): string {
+export function contaDasPecas({ tipo, pecas, semEscolha, jogos }: Pick<CartaoDoPuzzle, 'tipo' | 'pecas' | 'semEscolha' | 'jogos'>): string {
+  if (jogos !== undefined) return contar(jogos.length, 'jogo de peças', 'jogos de peças')
   if (pecas.length === 0) return semEscolha > 0 ? 'Sem peça escolhida' : 'Não pede peça'
   const soNoMapa = pecas.filter((peca) => peca.soNoMapa).length
   const fora = pecas.filter(({ item }) => item === null).length - soNoMapa
@@ -34,6 +38,16 @@ export function ondeAPecaEsta(peca: Pick<PecaNoAcervo, 'item' | 'soNoMapa' | 'lu
   if (lugares !== '') return peca.pedidas > 1 ? `${quantasNaMesa(peca.lugares)} de ${peca.pedidas} em jogo. ${lugares}` : lugares
   if (peca.item === null) return 'Fora do acervo'
   return peca.pedidas > 1 ? `No acervo, ele pede ${peca.pedidas}` : 'No acervo'
+}
+
+/** Um jogo da figura: quem usa e quantas peças dele estão em jogo. "Nenhum puzzle seu usa. Nenhuma em jogo." */
+export function ondeOJogoEsta(jogo: CartaoDoPuzzle): string {
+  const uso = jogo.tipo === 'orfao' ? 'Nenhum puzzle seu usa' : jogo.tipo === 'modelo' ? `Em Meus puzzles, “${jogo.nome}”` : `${ondeOPuzzleEsta(jogo)}, no puzzle “${jogo.nome}”`
+  const naMesa = jogo.pecas.filter(({ lugares }) => quantasNaMesa(lugares) > 0).length
+  // Num mapa que não é da mesa aberta a peça não está em jogo, mas também não está sobrando.
+  const longe = semRepetir(jogo.pecas.flatMap(({ lugares }) => lugares.flatMap((lugar) => (lugar.tipo === 'mochila' || lugar.naMesa ? [] : [lugar.mapa]))))
+  const emJogo = naMesa > 0 ? `${naMesa} de ${jogo.pecas.length} em jogo` : longe.length > 0 ? `Tem peça em ${lista(longe)}` : 'Nenhuma em jogo'
+  return `${uso}. ${emJogo}.`
 }
 
 const semRepetir = (textos: readonly string[]): string[] => [...new Set(textos)]
