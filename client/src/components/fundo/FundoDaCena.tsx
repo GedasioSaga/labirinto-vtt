@@ -25,7 +25,8 @@ const T = {
   hora: 'Hora do fundo',
   dicaDaHora: 'A cena de tarde ou de noite também escurece o fundo. Chuva e neve ficam em "Ambiente da cena".',
   voltarAoAjuste: 'Voltar ao ajuste da altura',
-  soNoChao: 'Nesta cena os jogadores só enxergam dentro do Chão, então o fundo aparece para eles só além do mapa. Para aparecer também em volta do Chão, abra "Configurar cena", em Visão, e ponha "Fora do Chão" em Livre.',
+  soNoChao: 'Nesta cena os jogadores só enxergam dentro do Chão: em volta dele fica preto, e o fundo só aparece além do mapa. O botão muda "Fora do Chão" para Livre: eles veem o fundo em volta e também podem andar ali. Parede continua barrando.',
+  emVoltaDoChao: 'Mostrar em volta do Chão',
   noMeuMapa: 'Mostrar no meu mapa',
   escondido: 'Escondido só para você, neste computador. Os jogadores continuam vendo.',
 } as const
@@ -195,6 +196,8 @@ export function FundoDaCena() {
   const definirMostrar = useFundoNoEditor((s) => s.definir)
   const doAltoId = useId()
   const dicaId = useId()
+  const soNoChaoId = useId()
+  const soltarOChao = useMapStore((s) => s.setSceneOffFloor)
   const ligado = fora !== undefined && fora.desligado !== true ? fora : undefined
   const escolhido = ligado?.paisagem ?? null
   const escolher = (id: IdDoFundo | IdDaPaisagem | null) => {
@@ -216,7 +219,12 @@ export function FundoDaCena() {
           </div>
           {ligado !== undefined && (
             <>
-              {soNoChao && <p className="lb-field__hint">{T.soNoChao}</p>}
+              {soNoChao && (
+                <div className="lb-field">
+                  <p id={soNoChaoId} className="lb-field__hint">{T.soNoChao}</p>
+                  <button type="button" className="lb-btn lb-btn--compact" aria-describedby={soNoChaoId} onClick={() => soltarOChao('free')}>{T.emVoltaDoChao}</button>
+                </div>
+              )}
               <Ajustes fora={ligado} />
               <div className="lb-field">
                 <Toggle label={T.noMeuMapa} checked={mostrar} onChange={definirMostrar} describedBy={mostrar ? undefined : dicaId} />
