@@ -78,7 +78,7 @@ Num mapa de 44 x 26 casas, com 60 objetos do Cassino, 25 deles com a luz andando
 | 60 objetos, de dia | 16,9 ms | 66,7 ms | 1 (57 ms) |
 | 60 objetos, de noite | 16,9 ms | 66,6 ms | 2 (50 e 54 ms) |
 
-As tarefas longas aparecem também no mapa vazio. A pintura de cada peça é feita em pedaços; o maior pedaço de todas as 37 imagens é o do tapete, 19,5 ms, e as outras ficam em até 3,3 ms.
+As tarefas longas aparecem também no mapa vazio. A pintura de cada peça é feita em pedaços, em quadros diferentes. Nos 37 casos medidos, o maior pedaço é o do tapete, 19,5 ms, e o das outras peças fica em até 3,3 ms. Somando os pedaços, o tapete esticado em 14 x 8 casas leva 149 ms até aparecer pronto, e a segunda peça mais demorada é o tapete no tamanho de fábrica, com cerca de 37 ms.
 
 Salvar e abrir de novo devolve os 60 objetos iguais. A versão de fábrica escrita por extenso é a única coisa que o programa tira do arquivo, porque ausente quer dizer a mesma coisa.
 
