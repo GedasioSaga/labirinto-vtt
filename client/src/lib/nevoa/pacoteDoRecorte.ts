@@ -218,6 +218,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   scenarioLink: 'vai',
   // GENTE DE FUNDO (R0.1): as áreas são do mestre; o jogador recebe só a posição recortada (R0.2a, `genteParaJogador`).
   gente: 'fica',
+  // QUEM MORA ONDE (26/12/2026): as casas, quantos moram e quem cuida da loja são do mestre; o jogador só vê quem está à vista.
+  moradia: 'fica',
   // A VIDA DA CENA (R3): o barulho e os olhos são do mestre; ao jogador vão só o som e a marca, já recortados.
   vidaDaCena: 'fica',
   // PRÉDIOS (Cidade viva, A0): os efeitos ficam; vão à jogadora só junto da silhueta com teto, e isso é da A5.

@@ -8,6 +8,7 @@ import { SENTA_LIGADO, type NivelDaGente } from '../../types/mapa/genteDeFundo'
 import { areaDaSala, comAreaMudada, comGenteNaSala, comZonaNasSalas, type MudancaDaArea, semArea, semZonaNaArea } from '../../lib/vida/gente/area'
 import { comFichaDoFigurante, type FiguranteQueViraFicha } from '../../lib/vida/gente/virarFicha'
 import type { ContextoDaStore } from './contexto'
+import { type AcoesDaMoradia, criarFatiaDaMoradia } from './fatiaDaMoradia'
 
 /**
  * A ÁREA NOVA NASCE SENTANDO (volta 1 do conselho da V2, 18/12/2026: o mestre punha gente na loja e ninguém sentava,
@@ -21,7 +22,7 @@ export function comGenteNovaSentando(map: MapData, salaId: string, nivel: NivelD
   return nova === null ? depois : comAreaMudada(depois, nova.id, { senta: { ...SENTA_LIGADO } })
 }
 
-export interface AcoesDaGente {
+export interface AcoesDaGente extends AcoesDaMoradia {
   /** Pôr gente na sala (ou mudar o nível da que já tem): Pouca 12, Média 24, Cheia 40. A área nova nasce com o Senta ligado. */
   porGenteNaSala: (salaId: string, nivel: NivelDaGente) => void
   /** Mudar uma opção da área. `arrasto` junta os passos de um mesmo controle deslizante num só Ctrl+Z. */
@@ -42,6 +43,7 @@ export interface AcoesDaGente {
 
 export function criarFatiaDaGente(ctx: ContextoDaStore) {
   return {
+    ...criarFatiaDaMoradia(ctx),
     porGenteNaSala: (salaId: string, nivel: NivelDaGente) => {
       ctx.passoSeMudou((map) => comGenteNovaSentando(map, salaId, nivel))
     },

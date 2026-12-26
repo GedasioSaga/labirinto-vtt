@@ -23,6 +23,7 @@ import type { Desafio } from './mapa/desafios'
 import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './mapa/terreno'
 import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
 import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
+import type { Moradia } from './mapa/moradia'
 import type { AreaDeGente, VidaDaCena } from './mapa/vida'
 import type { EfeitosDosPredios } from './mapa/predios'
 import type { SombrasDoMapa } from './mapa/sombras'
@@ -251,6 +252,8 @@ export interface MapData {
    * jogador (`fica` em `lib/nevoa/pacoteDoRecorte.ts`).
    */
   gente?: AreaDeGente[]
+  /** QUEM MORA ONDE (`types/mapa/moradia.ts`): as casas com moradores e as lojas abertas. Só do mestre, como `gente`. Ausente = ninguém mora. */
+  moradia?: Moradia
   /**
    * A VIDA DA CENA (rotina de NPC, R3): o barulho e os olhos desta cena (`types/mapa/vida.ts`). Ausente = os padrões,
    * sem linha de migração. NUNCA sai no recorte do jogador (`fica` em `lib/nevoa/pacoteDoRecorte.ts`).

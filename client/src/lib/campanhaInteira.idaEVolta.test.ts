@@ -1033,7 +1033,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const pasta = `${MAPAS}/adv_torta`
     const sala = (id: string, predio: unknown) => ({ ...TORRE_DO_CAIS, id, room: { ...TORRE_DO_CAIS.room, predio } })
     const cidade = POPULACAO_DA_CIDADE.cidades[0]
-    const mapa = { ...cenaDoCais(), regions: [sala('r_alta', { andares: 99, jeito: 'torre' }), sala('r_inventada', { andares: 2, jeito: 'castelo' })], gente: [{ ...GENTE_DO_CAIS, zona: 42 }] }
+    const mapa = { ...cenaDoCais(), regions: [sala('r_alta', { andares: 99, jeito: 'torre' }), sala('r_inventada', { andares: 2, jeito: 'castelo' })], gente: [{ ...GENTE_DO_CAIS, zona: 42 }], moradia: { casas: [...(MORADIA_DO_CAIS.casas ?? []), { id: 'casa-3', lugar: { sala: 7 }, moradores: 1 }], lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, dono: { casa: 'casa-1', n: -1 } }] } }
     const aventura = { ...AVENTURA_DA_CIDADE, id: 'adv_torta', populacao: { ...POPULACAO_DA_CIDADE, cidades: [{ ...cidade, zonas: [...cidade.zonas, { ...cidade.zonas[0], id: 7 }] }] } }
     // Os arquivos como alguém os editou à mão: direto no disco, sem passar pelo gravador do app.
     disco.textos.set(`${pasta}/map.json`, JSON.stringify(mapa))
@@ -1044,6 +1044,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(aberto.gente, 'a área fica, sem a zona torta').toEqual([{ id: GENTE_DO_CAIS.id, sala: GENTE_DO_CAIS.sala, quantidade: GENTE_DO_CAIS.quantidade }])
     expect(aberto.predios, 'o resto do mapa vale').toEqual(EFEITOS_DO_CAIS)
     expect(useAdventureStore.getState().adventure?.populacao, 'a zona de id torto sai, e o resto da cidade vale').toEqual(POPULACAO_DA_CIDADE)
+    expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     for (const campo of ['"predio"', '"gente.zona"', '"populacao.cidades[0].zonas"']) expect(aviso).toHaveBeenCalledWith(expect.stringContaining(campo))
     aviso.mockRestore()
   })
@@ -1061,6 +1062,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const templo = loja().criarZona(cidadeId, { nome: 'Templo', uso: 'templo', padrao: 'medio' })
     if (porto === null || templo === null) throw new Error('as zonas não nasceram')
     const enderecos = [{ zona: porto, n: 12 }, { zona: porto, n: 731 }, { zona: templo, n: 44 }]
+    expect(aberto.moradia, 'a casa torta sai sozinha e a loja volta a escolher o dono').toEqual({ casas: MORADIA_DO_CAIS.casas, lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' } }] })
     for (const endereco of enderecos) expect(loja().consultarPessoa(cidadeId, endereco), `consulta ${endereco.zona}:${endereco.n}`).toMatchObject({ ok: true, nova: true })
     expect(loja().lembrarPessoa(cidadeId, enderecos[0], 'Viu o navio negro.')).toBe(true)
     const antes = loja().adventure?.populacao
@@ -1525,5 +1527,10 @@ const AVENTURA_DA_CIDADE: Adventure = {
 }
 
 function cenaDoCais(): MapData {
-  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS], predios: EFEITOS_DO_CAIS }
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS], predios: EFEITOS_DO_CAIS, moradia: MORADIA_DO_CAIS }
+}
+/** QUEM MORA ONDE (26/12/2026): a casa numa Sala, outra num espaço só de paredes no 1º piso, e a loja com hora e dono fora do padrão. */
+const MORADIA_DO_CAIS: NonNullable<MapData['moradia']> = {
+  casas: [{ id: 'casa-1', lugar: { sala: 'r_torre' }, moradores: 5 }, { id: 'casa-2', lugar: { x: 320, y: 96, piso: 1 }, moradores: 2 }],
+  lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, abre: ['tarde', 'noite'], dono: { casa: 'casa-2', n: 1 } }],
 }
