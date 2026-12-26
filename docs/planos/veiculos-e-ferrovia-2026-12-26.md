@@ -196,6 +196,7 @@ Vale para todas: p95 do quadro até **33,4 ms** no mestre e na jogadora (1920 x 
 
 ### V4. O movimento sentido (depois do P1)
 - **Faz:** o que ele escolheu no protótipo; paisagens novas: Campo, Mata, Cidade, Trilhos, Túnel, Nuvens; 5 sons por código (casco no mar, motor, avião, roda no trilho, metrô).
+- **Os fundos (proposta de 26/12/2026 15:02; o dono gostou dos do P1, falta ele confirmar a lista):** 1ª leva: Mar, Campo, Mata, Cidade, Trilhos, Túnel, Nuvens. 2ª leva: Rio, Mar de tempestade, Fundo do mar, Deserto, Neve, Ponte sobre o abismo, Estrelas. Por cima de qualquer um: dia, tarde e noite, chuva e neve caindo. O mestre troca no meio da viagem, com passagem suave. Cada fundo repete sem emenda e respeita o movimento reduzido.
 - **Toca:** `player/vista/VistaDoPredioNaTela.tsx`, `lib/vista/arteDaVista.ts`, `player/efeitosDaTela/corpoNaCamera.ts`, `lib/sons/sonsDosObjetos/`. Novo: `regras/veiculo/viagem.ts`, `net/viagemNoHost.ts`, `net/protocoloDaViagem.ts`, `components/veiculo/`.
 - **Pronto quando:** com tudo ligado, o p95 sobe no máximo **3 ms**; no fio, no máximo 1 mensagem a cada 2 s e 200 bytes; o balanço fica em até 3 px; movimento reduzido = 0 px de movimento.
 - **Risco: médio.** A camada de fora é um quadro 2D com desfoque; correr assim a tela toda pode estourar. Se passar dos 3 ms, vira textura repetida no Pixi.
