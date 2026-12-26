@@ -19,7 +19,10 @@ Tela cheia dentro do app (`TelaDoPreludio.tsx`) ou janela própria (`janela/`). 
 ## A Teia (`teia/`)
 - Quem está na parede: quem tem ligação ou lugar guardado (`lib/preparo/teia.ts`, `montarTeia`). O lugar de cada rosto é de `lib/preparo/posicoesDaTeia.ts` (sem sorteio; quem já tem lugar não sai) e fica em `preparo/teia.json`, no campo `posicoes`; as do Grimório (`porEscopo`) são o ponto de partida e a reimportação não toca nas nossas.
 - `Parede.tsx` cuida dos gestos e do teclado; `controleDaParede.ts` mexe no DOM a cada quadro. Posição, vista e curva dos fios NÃO passam pelo React: com 200 rostos, custaria o quadro.
-- Com um rosto escolhido os lugares são emprestados (os ligados vêm para perto): arrastar anda a parede e não muda o lugar de ninguém.
+- Arrastar um rosto vale sempre e guarda o lugar (26/12/2026). Clicar só acende as ligações: ninguém sai do lugar e a vista não anda. O empréstimo é o botão "Juntar em volta" (`juntos` em `Teia.tsx`, sem gravar); quem for arrastado nesse meio tempo fica onde se soltou.
+- Shift leva os ligados junto; Shift no vazio é o laço, e no rosto marca mais um. No teclado as setas movem, e Ctrl com seta anda para outro rosto.
+- Toda mudança de lugar passa por `moverNaTeia` (`estado/mudarLugares.ts`): um passo por gesto no desfazer, grava e avisa a outra janela. Desfazer aqui não leva quem a outra janela moveu depois.
+- Largar não esconde ninguém: `lib/preparo/semCobrir.ts` acha o ponto livre mais perto. O retrato é uma `<img>`, e sem o `onDragStart` da parede o navegador o levaria embora e cancelaria o arrasto.
 - Cor e traço de cada tipo: `estiloDoTipo`, só pelo nome do tipo. Tracejado é só da secreta.
 - "Como a jogadora vê" monta o pacote dela com `montarPacoteDoJogador`, para o mestre conferir. Não é uma página dela.
 
