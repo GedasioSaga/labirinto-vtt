@@ -266,6 +266,8 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   ...Object.fromEntries(['pinId', 'propId', 'itemId', 'tokenId', 'npcTokenId'].map((nome) => [nome, (_: Sala, coisa: { id: string }) => coisa.id])),
   ...Object.fromEntries(['requestId', 'offerId', 'callId', 'letterId', 'checkId', 'partida', 'convite', 'id'].map((nome) => [nome, (sala: Sala) => sala.ids.at(-1) ?? ''])),
   falaId: (_, coisa) => coisa.falaId,
+  // O sussurro do Narrador, com a tela ligada: o caminho mais aberto dele.
+  fala: () => ({ narrador: true, naTela: { letra: 100, tempo: 100, som: 50 } }),
   ...Object.fromEntries(['sceneId', 'key'].map((nome) => [nome, () => 's'])),
   chave: () => 'automacao|alavanca',
   toSceneId: () => 's2',
