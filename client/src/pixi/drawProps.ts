@@ -136,7 +136,7 @@ export interface PropsRenderer {
    * estátua que o jogador empurrou; (0, 0) = no lugar. Objeto que este desenhista
    * não tem: nada. A chama, a pintura e a estrela não andam junto (estátua não as tem).
    */
-  deslocar: (propId: string, dx: number, dy: number) => void
+  deslocar: (propId: string, dx: number, dy: number, giro?: number) => void
   /** Desmonte: as chamas das fogueiras saem do relógio e soltam as formas delas (antes do `app.destroy`). */
   destruir: () => void
 }
@@ -229,17 +229,23 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
   // A grade do último `draw`: a imagem da pintura que chega depois encaixa na janela de agora.
   let ultimaGrade: number | undefined
   // O deslize da estátua empurrada, por id: só existe durante os 240 ms dele.
-  const deslocamentos = new Map<string, { dx: number; dy: number }>()
+  const deslocamentos = new Map<string, { dx: number; dy: number; giro: number }>()
 
   function aplicarDeslocamento(id: string): void {
     const d = deslocamentos.get(id)
     const dx = d?.dx ?? 0
     const dy = d?.dy ?? 0
+    const giro = d?.giro ?? 0
     const movel = furnitureCache.get(id)
     if (movel !== undefined) {
       // O móvel é desenhado em coordenadas do mundo, com o nó na origem: a posição do nó é o desvio.
-      movel.drawing.position.set(dx, dy)
-      movel.sombra.position.set(dx, dy)
+      const meio = giro === 0 ? undefined : propsById.get(id)
+      for (const no of [movel.drawing, movel.sombra]) {
+        // O canhão que mira vira em volta do meio dele (`lib/canhao/pecaViva.ts`).
+        no.pivot.set(meio?.x ?? 0, meio?.y ?? 0)
+        no.rotation = giro
+        no.position.set((meio?.x ?? 0) + dx, (meio?.y ?? 0) + dy)
+      }
       return
     }
     const sprite = spriteCache.get(id)
@@ -654,10 +660,10 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     deslocamentos.clear()
   }
 
-  function deslocar(propId: string, dx: number, dy: number): void {
-    if (dx === 0 && dy === 0) {
+  function deslocar(propId: string, dx: number, dy: number, giro = 0): void {
+    if (dx === 0 && dy === 0 && giro === 0) {
       if (!deslocamentos.delete(propId)) return
-    } else deslocamentos.set(propId, { dx, dy })
+    } else deslocamentos.set(propId, { dx, dy, giro })
     aplicarDeslocamento(propId)
   }
 

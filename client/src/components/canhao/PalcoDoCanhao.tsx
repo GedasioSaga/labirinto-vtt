@@ -1,22 +1,28 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
-import { desenharAlcance, desenharMira, desenharTiro, duracaoDoTiro, type MiraNaTela, type TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
+import type { MiraNaTela, TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
 import type { Caixa } from '../../lib/canhao/lugarDaPilula'
+import { desvioDoTremor, type Tremor } from '../../lib/canhao/pesoDoCanhao'
 import type { Ouvidos } from '../../lib/canhao/somDoCanhao'
+import { aquecerAsNuvens } from '../../lib/canhao/tintaDoCanhao'
+import { noOcioso } from '../../lib/noOcioso'
 import type { FichaNoChao } from '../../regras/canhao'
-import * as R from './rotulosDoCanhao'
+import type { Prop } from '../../types/map'
+import { criarQuadroDoPalco } from './quadroDoPalco'
 import { useSonsDoCanhao } from './useSonsDoCanhao'
 import './canhao.css'
 
 /**
  * O PALCO DO CANHÃO (ideia 18): um canvas 2D posto ao lado do canvas do mapa (o mesmo pai), do mesmo tamanho, sem
- * toque. Lê a câmera que o mapa publica (`data-camera`: x, y e escala em px de tela) a cada quadro e desenha a mira do
- * mestre, a bala em voo, a queda e a fumaça. Na queda de um tiro com tremor, treme o pai do mapa (o mapa e o palco
- * juntos), menos com movimento reduzido. Igual no mestre (`doApp/canhaoNoEditor.tsx`) e na jogadora (`player/main.tsx`).
+ * toque. Lê a câmera que o mapa publica (`data-camera`: x, y e escala em px de tela) a cada quadro e desenha o alcance, a
+ * mira, o clarão, a bala em voo e a queda (`quadroDoPalco.ts`). No disparo e na queda, treme o pai do mapa (o mapa e o
+ * palco juntos), menos com movimento reduzido. Igual no mestre (`doApp/canhaoNoEditor.tsx`) e na jogadora
+ * (`player/main.tsx`).
  *
  * Prova: `data-tiros-vistos` conta os tiros com alguma queda desenhada; `data-ultima-queda` = "x,y" da última, em px
- * do mundo; `data-tiros-saindo` conta os que caem todos fora da vista e só mostram o disparo.
+ * do mundo; `data-tiros-saindo` conta os que caem todos fora da vista e só mostram o disparo; `data-movimento` é o
+ * gráfico do movimento (`ProvaDoQuadro.movimento`).
  */
 export interface PalcoDoCanhaoProps {
   /** O canvas do mapa (com `data-camera`). */
@@ -29,29 +35,26 @@ export interface PalcoDoCanhaoProps {
   readonly ouvidos?: Ouvidos
   /** As fichas que esta tela mostra: a fumaça abre em volta de quem está embaixo dela. */
   readonly fichas?: readonly FichaNoChao[]
+  /** Os objetos que esta tela mostra: o canhão que mira ou atira vira e recua. */
+  readonly pecas?: readonly Prop[]
 }
 
-const TREMOR_HZ = 13
-const TREMOR_PASSOS_MIN = 3
-/** A vertical treme a 70%; nos quadros fora do ritmo de 3, a metade disso. */
-const TREMOR_VERTICAL = 0.7
-const TREMOR_VERTICAL_FORA_DO_RITMO = 0.5
 /** De quanto em quanto tempo o palco procura o canvas do mapa (ele pode nascer ou trocar depois). */
 const PROCURA_DO_MAPA_MS = 500
+const QUADROS_POR_S = 60
+/** As nuvens esperam a página folgar até isto. */
+const AQUECE_ATE_MS = 2000
+const SEM_PECAS: readonly Prop[] = []
 
-/** Tremor de 13 Hz que perde força até o fim (`contas.js:159-163`), com a vertical a 70%. */
-function tremer(el: HTMLElement, px: number, s: number): void {
-  if (typeof el.animate !== 'function' || px <= 0 || s <= 0) return
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true) return
-  const passos = Math.max(TREMOR_PASSOS_MIN, Math.round(s * TREMOR_HZ))
-  const quadros = Array.from({ length: passos + 1 }, (_, i) => {
-    const resta = 1 - i / passos
-    const lado = i % 2 === 0 ? 1 : -1
-    const vertical = -lado * px * TREMOR_VERTICAL * resta * (i % 3 === 0 ? 1 : TREMOR_VERTICAL_FORA_DO_RITMO)
-    return { transform: `translate(${(lado * px * resta).toFixed(2)}px, ${vertical.toFixed(2)}px)` }
+/** O tremor vai pronto para o navegador, um quadro a cada 1/60 s; o coice e a queda se somam. */
+function tremer(el: HTMLElement, tremor: Tremor): void {
+  if (typeof el.animate !== 'function' || tremor.px <= 0 || tremor.s <= 0) return
+  const n = Math.max(2, Math.ceil(tremor.s * QUADROS_POR_S))
+  const quadros = Array.from({ length: n + 1 }, (_, i) => {
+    const { x, y } = desvioDoTremor(tremor, (i / n) * tremor.s)
+    return { transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)` }
   })
-  quadros[quadros.length - 1] = { transform: 'translate(0px, 0px)' }
-  el.animate(quadros, { duration: s * 1000, easing: 'linear' })
+  el.animate(quadros, { duration: tremor.s * 1000, easing: 'linear', composite: 'add' })
 }
 
 /** A barra, as cartas do tiro e os recados, que ficam por cima do palco nas duas telas, em px dele. */
@@ -63,17 +66,17 @@ function caixasPorCima(alvo: HTMLCanvasElement): Caixa[] {
   })
 }
 
-export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = 'perto', fichas }: PalcoDoCanhaoProps) {
+/** Escreve a prova só quando ela muda. */
+function anotar(palco: HTMLCanvasElement, nome: string, valor: string): void {
+  if (palco.dataset[nome] !== valor) palco.dataset[nome] = valor
+}
+
+export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = 'perto', fichas, pecas = SEM_PECAS }: PalcoDoCanhaoProps) {
   useSonsDoCanhao(tiros, ouvidos, grid)
   const [alvo, setAlvo] = useState<HTMLCanvasElement | null>(null)
   const palcoRef = useRef<HTMLCanvasElement | null>(null)
-  const tirosRef = useRef(tiros)
-  tirosRef.current = tiros
-  const fichasRef = useRef(fichas)
-  fichasRef.current = fichas
-  const tremidos = useRef(new Set<string>())
-  const vistos = useRef(new Set<string>())
-  const saindo = useRef(new Set<string>())
+  const naTelaRef = useRef({ tiros, fichas, pecas })
+  naTelaRef.current = { tiros, fichas, pecas }
 
   useEffect(() => {
     let quadro = 0
@@ -88,6 +91,10 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = '
 
   useEffect(() => {
     if (alvo === null) return
+    const quadroDoPalco = criarQuadroDoPalco()
+    const menosMovimento = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    // As nuvens são pintadas com a página parada: o primeiro tiro não engasga.
+    const desistir = noOcioso(aquecerAsNuvens, AQUECE_ATE_MS)
     let quadro = 0
     let sujo = false
     const desenhar = () => {
@@ -97,9 +104,9 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = '
       const cam = cameraDoCanvas(alvo)
       if (palco === null || c === null || cam === null) return
       const agora = performance.now()
-      const vivos = tirosRef.current.filter((t) => (agora - t.inicio) / 1000 < duracaoDoTiro(t))
+      const naTela = naTelaRef.current
       const mira = miraRef?.current ?? null
-      if (vivos.length === 0 && mira === null) {
+      if (!quadroDoPalco.vivo(naTela.tiros, mira, agora)) {
         if (sujo) c.clearRect(0, 0, palco.width, palco.height)
         sujo = false
         return
@@ -118,31 +125,26 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = '
       c.setTransform(dpr, 0, 0, dpr, 0, 0)
       c.clearRect(0, 0, w, h)
       sujo = true
-      if (mira !== null) desenharAlcance(c, cam, mira, grid)
-      for (const tiro of vivos) {
-        const t = (agora - tiro.inicio) / 1000
-        const caidas = desenharTiro(c, cam, tiro, grid, t, mira === null ? R.VAI_CAIR_CORRA : R.ESC_E_CORRA, fichasRef.current)
-        if (caidas > 0 && !vistos.current.has(tiro.id)) {
-          vistos.current.add(tiro.id)
-          palco.dataset.tirosVistos = String(vistos.current.size)
-          const q = tiro.quedas[0]
-          palco.dataset.ultimaQueda = `${Math.round(q.x)},${Math.round(q.y)}`
-        }
-        if (tiro.quedas.length === 0 && tiro.saidas !== undefined && !saindo.current.has(tiro.id)) {
-          saindo.current.add(tiro.id)
-          palco.dataset.tirosSaindo = String(saindo.current.size)
-        }
-        // A queda fora da luz dela não chega: o chão treme na hora em que ela seria.
-        const tremeu = caidas > 0 || (tiro.quedas.length === 0 && t >= tiro.voo)
-        if (tremeu && tiro.tremor !== undefined && !tremidos.current.has(tiro.id)) {
-          tremidos.current.add(tiro.id)
-          if (alvo.parentElement !== null) tremer(alvo.parentElement, tiro.tremor.px, tiro.tremor.s)
-        }
-      }
-      if (mira !== null) desenharMira(c, cam, mira, grid, agora / 1000, { largura: w, altura: h }, mira.recusa === null ? [] : caixasPorCima(alvo))
+      const prova = quadroDoPalco.desenhar({
+        c, cam, grid, agora, mira, ...naTela,
+        tela: { largura: w, altura: h },
+        calmo: menosMovimento?.matches === true,
+        caixas: () => caixasPorCima(alvo),
+        tremer: (tremor) => {
+          if (alvo.parentElement !== null) tremer(alvo.parentElement, tremor)
+        },
+      })
+      anotar(palco, 'tirosVistos', String(prova.vistos))
+      if (prova.saindo > 0) anotar(palco, 'tirosSaindo', String(prova.saindo))
+      if (prova.ultimaQueda !== null) anotar(palco, 'ultimaQueda', `${Math.round(prova.ultimaQueda.x)},${Math.round(prova.ultimaQueda.y)}`)
+      anotar(palco, 'movimento', prova.movimento)
     }
     quadro = requestAnimationFrame(desenhar)
-    return () => cancelAnimationFrame(quadro)
+    return () => {
+      cancelAnimationFrame(quadro)
+      desistir()
+      quadroDoPalco.soltar()
+    }
   }, [alvo, grid, miraRef])
 
   if (alvo === null || alvo.parentElement === null) return null

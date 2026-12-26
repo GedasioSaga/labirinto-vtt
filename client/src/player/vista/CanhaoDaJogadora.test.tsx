@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { CanhaoDaPagina } from '../conexao/canhaoNaConexao'
+import { criarEspelhoDaCamera } from '../espelhoDaCamera'
 import { CanhaoDaJogadora } from './CanhaoDaJogadora'
 
 const connection = { pegarCanhao: () => false, atirarDoCanhao: () => false, largarCanhao: () => undefined }
@@ -22,7 +23,7 @@ afterEach(() => {
 })
 
 it('com o alvo visto, o recado do resultado cala o "caiu fora da sua vista"; sem resultado, ele fica', () => {
-  const mostra = (canhao: CanhaoDaPagina) => act(() => raiz.render(<CanhaoDaJogadora map={null} grid={50} minhasFichas={[]} canhao={canhao} connection={connection} />))
+  const mostra = (canhao: CanhaoDaPagina) => act(() => raiz.render(<CanhaoDaJogadora map={null} grid={50} minhasFichas={[]} canhao={canhao} connection={connection} espelho={criarEspelhoDaCamera()} obstaculos={() => []} onIr={() => undefined} />))
   const passa = (ms: number) => act(() => vi.advanceTimersByTime(ms))
   const recados = () => [...caixa.querySelectorAll('.lb-canhao-dela__recado')].map((p) => p.textContent)
   const tiros: CanhaoDaPagina['tiros'] = [{ id: 't1', modelo: 'muralha', forma: 'reta', voo: 0.5, area: 1, quedas: [], foraDaVista: true, recebidoEm: performance.now() }]

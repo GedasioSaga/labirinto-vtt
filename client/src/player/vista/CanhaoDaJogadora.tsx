@@ -8,9 +8,13 @@ import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { bocaDoCanhao, bocaNoDesenho, frenteDaPeca, resolverCanhao, type CanhaoResolvido } from '../../regras/canhao'
 import { paredesDoTiro } from '../../regras/paradaDoTiro'
 import { encostadaNoCanhao } from '../../regras/pegaDoCanhao'
+import type { Bounds } from '../../pixi/world'
 import type { MapData, Prop } from '../../types/map'
 import type { CanhaoDaPagina, RecadoDoCanhao } from '../conexao/canhaoNaConexao'
+import type { EspelhoDaCamera } from '../espelhoDaCamera'
+import type { FocarNoPonto } from '../pagina/usarMenusNotasECaminho'
 import type { PlayerConnection } from '../playerConnection'
+import { useVistaDoCanhao } from './useVistaDoCanhao'
 import { RECADO_NA_TELA_MS, useRecado } from './useRecado'
 
 /**
@@ -19,7 +23,9 @@ import { RECADO_NA_TELA_MS, useRecado } from './useRecado'
  * A mira é só o desenho do alcance do canhão, por cima do mapa que ela já tem: para na parede e na porta desse mapa, e passa
  * reto onde há uma que ela não conhece.
  */
-const SELETOR_DO_MAPA = 'canvas[data-camera]'
+/** O mapa em que ela joga. O piso de baixo (`main.tsx`, `data-vista-de-baixo`) vem antes no DOM e não é ele. */
+const SELETOR_DO_MAPA = 'canvas[data-camera]:not([data-vista-de-baixo] canvas)'
+const SEM_PECAS: readonly Prop[] = []
 const SEM_TIROS: CanhaoDaPagina['tiros'] = []
 
 interface Props {
@@ -29,6 +35,10 @@ interface Props {
   readonly minhasFichas: readonly string[]
   readonly canhao: CanhaoDaPagina | undefined
   readonly connection: Pick<PlayerConnection, 'pegarCanhao' | 'atirarDoCanhao' | 'largarCanhao'>
+  /** A câmera dela, o que o painel tapa e quem a leva: a vista abre ao pegar e volta ao largar. */
+  readonly espelho: EspelhoDaCamera
+  readonly obstaculos: () => readonly Bounds[]
+  readonly onIr: FocarNoPonto
 }
 
 /** O canhão do grupo encostado numa ficha dela; com dois, o mais perto. */
@@ -62,15 +72,17 @@ function useCaiuFora(tiros: CanhaoDaPagina['tiros']): string | null {
   return dito
 }
 
-export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }: Props) {
+export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection, espelho, obstaculos, onIr }: Props) {
   const naMao = map === null ? undefined : canhao?.naMao
   const modelo = naMao?.modelo
   const alcance = naMao?.alcance
   const som = naMao?.som
+  const coice = naMao?.coice
+  const abre = naMao?.vista
   const atravessa = naMao?.atravessa
   const resolvido = useMemo<CanhaoResolvido | null>(
-    () => (modelo === undefined ? null : resolverCanhao({ modelo, lado: 'grupo', quem: 'todos', alcance, efeitos: { som }, paraNaParede: atravessa === true ? false : undefined })),
-    [modelo, alcance, som, atravessa],
+    () => (modelo === undefined ? null : resolverCanhao({ modelo, lado: 'grupo', quem: 'todos', alcance, efeitos: { som, coice, vista: abre }, paraNaParede: atravessa === true ? false : undefined })),
+    [modelo, alcance, som, coice, abre, atravessa],
   )
   const recado = useRecado(canhao?.aviso)
   const encostado = useMemo(() => (map === null ? null : canhaoEncostado(map, minhasFichas)), [map, minhasFichas])
@@ -80,6 +92,11 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
     if (map === null || p === undefined || resolvido === null) return null
     return { canhao: resolvido, origem: bocaDoCanhao(p), boca: bocaNoDesenho(p, tresQuartosAtivo(p, map.vistaDosMoveis)), frente: frenteDaPeca(p), paredes: paredesDoTiro(map, p) }
   }
+  const pega = naMao === undefined ? undefined : map?.props.find((x) => x.id === naMao.peca)
+  useVistaDoCanhao({
+    peca: pega?.id ?? null, mapId: map?.id ?? null, canhao: resolvido, origem: pega === undefined ? null : bocaDoCanhao(pega),
+    frente: pega === undefined ? 0 : frenteDaPeca(pega), grid, espelho, obstaculos, onIr,
+  })
   const aoAtirar = ({ ponto, firmeza }: TiroPedido) => {
     connection.atirarDoCanhao(ponto.x, ponto.y, firmeza)
     return null
@@ -98,7 +115,7 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection }
 
   return (
     <>
-      <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={noPalco} grid={grid} miraRef={miraRef} ouvidos={ouvidos} fichas={map?.tokens} />
+      <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={noPalco} grid={grid} miraRef={miraRef} ouvidos={ouvidos} fichas={map?.tokens} pecas={map?.props ?? SEM_PECAS} />
       <div className="lb-canhao-dela">
         {naMao !== undefined && resolvido !== null && <BarraDoCanhao key={naMao.peca} nome={resolvido.nome} forma={resolvido.forma} leitura={leitura} falta={falta} municao={naMao.municao} onAtirar={atirar} onLargar={largar} />}
         {naMao === undefined && encostado !== null && (

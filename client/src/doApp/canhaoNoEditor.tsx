@@ -42,8 +42,10 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
   const disparo = useCanhaoStore((s) => (pegado === null ? undefined : s.disparos[pegado]))
   const grid = useMapStore((s) => s.map.grid)
   const tokens = useMapStore((s) => s.map.tokens)
+  const objetos = useMapStore((s) => s.map.props)
   const pisoAtivo = useMapStore((s) => s.pisoAtivo)
   const fichas = useMemo(() => tokens.filter((t) => pisoDe(t) === pisoAtivo), [tokens, pisoAtivo])
+  const pecas = useMemo(() => objetos.filter((p) => pisoDe(p) === pisoAtivo), [objetos, pisoAtivo])
   const canhaoPego = useMapStore((s) => (pegado === null ? undefined : s.map.props.find((x) => x.id === pegado)?.canhao))
 
   useEffect(() => {
@@ -73,7 +75,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
   const casca = document.querySelector<HTMLElement>('.lb-editor__canvas')
   return (
     <>
-      <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={tiros} grid={grid} miraRef={miraRef} fichas={fichas} />
+      <PalcoDoCanhao seletorDoMapa={SELETOR_DO_MAPA} tiros={tiros} grid={grid} miraRef={miraRef} fichas={fichas} pecas={pecas} />
       {casca !== null &&
         (naMao !== null || cartas.length > 0 || desfaziveis.length > 0) &&
         createPortal(

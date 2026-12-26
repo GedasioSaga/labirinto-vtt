@@ -1,6 +1,7 @@
 import { Container, Graphics, type Ticker } from 'pixi.js'
 import { drawPropSilhouettes } from '../pixi/drawPropSilhouettes'
 import type { PropLooksRenderer } from '../pixi/drawPropLooks'
+import { assinarPoses, poseDaPeca, propDaPose, temPecaViva, type PoseDaPeca } from '../lib/canhao/pecaViva'
 import type { ResolverDeImagem } from '../lib/midia'
 import { acompanharEstatuas, avancarDeslizes, criarRastroDasEstatuas, curvaDePeso, deslizeQueAFichaAcompanha, DESLIZE_DA_ESTATUA_MS, posicaoNoDeslize, type PontoDoDeslize, type RastroDasEstatuas } from '../puzzles/estatuas/deslizeDaEstatua'
 import { TIPOS_DE_MARCA } from '../puzzles/estatuas/estatuasQueAndam'
@@ -15,6 +16,9 @@ import type { MapData, Prop } from '../types/map'
  * casa nova), e o relógio só mexe na posição desse nó. Parada, nada roda: o
  * relógio entra no primeiro quadro do deslize e sai no último. Quando chega,
  * o nó some e a estátua volta ao desenho de todos (`aoChegar`, um redesenho).
+ *
+ * O CANHÃO QUE MIRA OU ATIRA (26/12/2026) mora num nó do mesmo jeito: ele vira para a mira, recua e volta, e só a pose do nó
+ * muda (`lib/canhao/pecaViva.ts`). Sem ninguém no canhão, nada roda.
  */
 export interface VistaDoDeslize {
   escala: number
@@ -38,6 +42,8 @@ interface NoQueDesliza {
   imagens: Container
   rotulos: Container
   looks: PropLooksRenderer
+  /** O meio da peça, em volta do qual o canhão vira. */
+  meio: PontoDoDeslize
 }
 
 export interface EstatuasDeslizando {
@@ -82,6 +88,29 @@ export function criarEstatuasDeslizando(opcoes: OpcoesDoDeslize): EstatuasDesliz
   let deslizando: ReadonlySet<string> = NENHUMA
   let noRelogio = false
 
+  /** Só o desenho vira e recua: o nome da peça fica no lugar. */
+  function posar({ silhueta, imagens, meio }: NoQueDesliza, { giro, dx, dy }: PoseDaPeca): void {
+    for (const no of [silhueta, imagens]) {
+      no.pivot.set(meio.x, meio.y)
+      no.rotation = giro
+      no.position.set(meio.x + dx, meio.y + dy)
+    }
+  }
+
+  const soltarPoses = assinarPoses((id, pose, mudouALista) => {
+    const no = nos.get(id)
+    if (pose !== null && no !== undefined) posar(no, pose)
+    if (mudouALista) opcoes.aoChegar()
+  })
+
+  /** Quem fica fora do desenho de todos agora: a estátua que desliza e o canhão vivo. Os outros soltam o nó. */
+  function separar(props: readonly Prop[]): ReadonlySet<string> {
+    const vivas = temPecaViva() ? props.filter((p) => poseDaPeca(p.id) !== undefined).map((p) => p.id) : []
+    deslizando = rastro.deslizes.size + vivas.length === 0 ? NENHUMA : new Set([...rastro.deslizes.keys(), ...vivas])
+    for (const id of [...nos.keys()]) if (!deslizando.has(id)) soltarNo(id)
+    return deslizando
+  }
+
   function soltarNo(id: string): void {
     const no = nos.get(id)
     if (no === undefined) return
@@ -108,7 +137,7 @@ export function criarEstatuasDeslizando(opcoes: OpcoesDoDeslize): EstatuasDesliz
     rastro,
     acompanhar(props, mapaId, grade, animar) {
       const estatuas = props.filter((p) => p.empurravel !== undefined || rastro.posicoes.has(p.id))
-      if (estatuas.length === 0 && rastro.posicoes.size === 0 && rastro.mapaId === mapaId) return deslizando
+      if (estatuas.length === 0 && rastro.posicoes.size === 0 && rastro.mapaId === mapaId) return separar(props)
       const andaram: Prop[] = []
       const comecaram = acompanharEstatuas(rastro, estatuas, {
         grade,
@@ -126,8 +155,7 @@ export function criarEstatuasDeslizando(opcoes: OpcoesDoDeslize): EstatuasDesliz
         tocarEmpurraoNoMapa(andaram.some((p) => marcas.has(casa(p.x, p.y, grade))), DESLIZE_DA_ESTATUA_MS / 1000)
       }
       // Quem parou de deslizar sem chegar (trocou de cena, pulou pela mão do mestre) solta o nó.
-      for (const id of [...nos.keys()]) if (!rastro.deslizes.has(id)) soltarNo(id)
-      deslizando = rastro.deslizes.size === 0 ? NENHUMA : new Set(rastro.deslizes.keys())
+      separar(props)
       if (comecaram.length > 0 && !noRelogio) {
         opcoes.ticker.add(quadro)
         noRelogio = true
@@ -135,7 +163,9 @@ export function criarEstatuasDeslizando(opcoes: OpcoesDoDeslize): EstatuasDesliz
       return deslizando
     },
     desenhar(props, pai, vista) {
-      for (const prop of props) {
+      for (const parada of props) {
+        const pose = poseDaPeca(parada.id)
+        const prop = propDaPose(parada, pose)
         let no = nos.get(prop.id)
         if (no === undefined) {
           const raiz = new Container()
@@ -145,9 +175,10 @@ export function criarEstatuasDeslizando(opcoes: OpcoesDoDeslize): EstatuasDesliz
           const imagens = new Container()
           const rotulos = new Container()
           raiz.addChild(silhueta, imagens, rotulos)
-          no = { no: raiz, silhueta, imagens, rotulos, looks: opcoes.criarLooks() }
+          no = { no: raiz, silhueta, imagens, rotulos, looks: opcoes.criarLooks(), meio: { x: prop.x, y: prop.y } }
           nos.set(prop.id, no)
         }
+        no.meio = { x: prop.x, y: prop.y }
         const alvo = pai(prop)
         // Por cima dos outros objetos da camada: é ela que anda.
         if (no.no.parent !== alvo || alvo.getChildIndex(no.no) !== alvo.children.length - 1) alvo.addChild(no.no)
@@ -160,6 +191,7 @@ export function criarEstatuasDeslizando(opcoes: OpcoesDoDeslize): EstatuasDesliz
           const onde = posicaoNoDeslize(deslize, agora())
           no.no.position.set(onde.x - deslize.para.x, onde.y - deslize.para.y)
         }
+        if (pose !== undefined) posar(no, pose)
       }
     },
     curvaDaFicha(de, para, grade) {
@@ -176,6 +208,7 @@ export function criarEstatuasDeslizando(opcoes: OpcoesDoDeslize): EstatuasDesliz
       return saida
     },
     destruir() {
+      soltarPoses()
       if (noRelogio) opcoes.ticker.remove(quadro)
       noRelogio = false
       for (const id of [...nos.keys()]) soltarNo(id)

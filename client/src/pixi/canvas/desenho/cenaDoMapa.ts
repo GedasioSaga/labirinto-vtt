@@ -16,6 +16,7 @@ import { useMapStore } from '../../../stores/mapStore'
 import type { MapData, MapFrame, Prop } from '../../../types/map'
 import { SECRET_ITEM_ALPHA } from '../../constants'
 import type { criarDesenhoSobPedido } from '../../desenhoSobPedido'
+import { assinarPoses, poseDaPeca, propDaPose, temPecaViva } from '../../../lib/canhao/pecaViva'
 import { createDimensionLabelRenderer } from '../../drawDimensionLabel'
 import { drawMapFrame } from '../../drawMapFrame'
 import { type createPropsRenderer, HIDDEN_PROP_GHOST_ALPHA } from '../../drawProps'
@@ -152,7 +153,16 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
   // A AURA DA FICHA bate no relógio cru: fora da tela ela não muda nada, e a tela não desenha por ela.
   const tokensRenderer = createTokensRenderer({ ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion, quadros: ctx.app.ticker, tela: () => ctx.app.screen })
   // D4 da batalha: o recuo e o tombo da ficha atingida (`impactoNasFichas.ts`).
-  const soltarImpactoDasFichas = registrarFichasDoImpacto((tokenId) => tokensRenderer.involucroDe?.(tokenId) ?? null, ctx.desenho.relogio)
+  const soltarSoOImpacto = registrarFichasDoImpacto((tokenId) => tokensRenderer.involucroDe?.(tokenId) ?? null, ctx.desenho.relogio)
+  // O CANHÃO QUE MIRA OU ATIRA vira e recua (`lib/canhao/pecaViva.ts`): é só desenho, nada vai ao mapa. Sai junto do impacto.
+  const soltarPecasVivas = assinarPoses((id, pose, mudouALista) => {
+    if (mudouALista) redrawProps()
+    for (const renderer of ctx.propsPorNo.todos()) renderer.deslocar(id, pose?.dx ?? 0, pose?.dy ?? 0, pose?.giro ?? 0)
+  })
+  const soltarImpactoDasFichas = () => {
+    soltarSoOImpacto()
+    soltarPecasVivas()
+  }
   const fantasmaRenderer = createFantasmaDeTesteRenderer(ctx.fantasmaDeTesteContainer, { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion })
   ctx.redrawFantasmaRef.current = ctx.redrawFantasma
   // Onda 2, item 16 (Frente C) — número ao vivo durante o arrasto de forma.
@@ -208,7 +218,8 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
     const camadas = contextoDeCamadas(map)
     // A VISTA DOS MÓVEIS da cena (Meio-Termo) vai junto, como no jogador.
     const vista = { cameraScale: ctx.camera.scale, rendererResolution: ctx.app.renderer.resolution, vistaDosMoveis: map.vistaDosMoveis, gradeDoMapa: map.grid }
-    const propsVisiveis = visibleProps(map.props, map)
+    const parados = visibleProps(map.props, map)
+    const propsVisiveis = temPecaViva() ? parados.map((p) => propDaPose(p, poseDaPeca(p.id))) : parados
     for (const { no, itens } of distribuir(propsVisiveis, ctx.pilha.nosDaFaixa('propsContainer'), (p: Prop) => camadas.camadaDe('objeto', p))) {
       ctx.propsPorNo.de(no).draw(no, itens, single?.kind === 'prop' ? single.id : null, vista)
     }

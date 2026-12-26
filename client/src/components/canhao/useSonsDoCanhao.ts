@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { partituraDoTiro, tocarToques, type Ouvidos, type SomDoCanhao, type Toque } from '../../lib/canhao/somDoCanhao'
 import type { TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
+import { mesaDoCanhao } from '../../lib/canhao/mesaDoCanhao'
 import { obterSaidaDeSom } from '../../lib/sons/contexto'
 import type { CanhaoResolvido } from '../../regras/canhao'
 import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
@@ -17,7 +18,9 @@ export function tocarNoCanhao(toques: readonly Toque[]): void {
   if (toques.length === 0 || estaCalado(preferencia)) return
   const saida = obterSaidaDeSom()
   if (saida === null || saida.ctx.state !== 'running') return
-  tocarToques(saida, toques, preferencia.volume)
+  const { ctx } = saida
+  if (typeof BaseAudioContext !== 'undefined' && ctx instanceof BaseAudioContext) tocarToques<AudioNode>({ ctx, mestre: mesaDoCanhao(ctx, preferencia.volume) }, toques, 1, 1)
+  else tocarToques(saida, toques, preferencia.volume)
 }
 
 /** Um som da mira, na mão de quem está no canhão, na força que o mestre deu ao som dele. O morteiro e o gigante, mais graves. */

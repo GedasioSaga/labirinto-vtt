@@ -1,4 +1,5 @@
 /** O redesenho de cada camada do mapa (grade, escadas, objetos, paredes, portas, luzes, pinos, último avistamento, muralhas) e o do zoom (saíram do `PlayerView.tsx`, Fase 3). */
+import { assinaturaDasPoses } from '../../lib/canhao/pecaViva'
 import { Container, Graphics } from 'pixi.js'
 import type { Light, Pin, Prop, Stair, Wall } from '../../types/map'
 import { desenhadoLigado } from '../../lib/estiloDoMapa'
@@ -95,7 +96,7 @@ export function criarCamadasDoMapa(
     const presos = presosNaParede(scene, currentMap)
     // FICHA ATRÁS DA CONSTRUÇÃO (3/4): só os ids entram na chave; a ficha andando sem mudar quem está atrás não repinta.
     const comFichaAtras = construcoesComFichaAtras(props, currentMap.tokens, currentMap.grid, vistaDosMoveis)
-    const key = JSON.stringify([props, scale, res, currentMap.grid, currentMap.width, currentMap.height, nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando]])
+    const key = JSON.stringify([props, scale, res, currentMap.grid, currentMap.width, currentMap.height, nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando], assinaturaDasPoses()])
     if (key === scene.lastPropsKey) return
     scene.lastPropsKey = key
     if (deslizando.size > 0) {

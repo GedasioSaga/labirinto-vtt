@@ -37,8 +37,8 @@ const queda = (g: number, f: number): Voz[] => [
   ...PEDRAS.map((t, i) => ruido('bandpass', 1500 + ((i * 617) % 1500), 900, 0.05, 0.1 * f * (1 - i * 0.08), { inicio: t * Math.sqrt(g) })),
 ]
 
-/** As receitas saem do protótipo no nível dele; a mesa daqui não tem compressor, então tudo desce isto. */
-const NIVEL_DO_CANHAO = 0.3
+/** As receitas estão no nível do protótipo. Sem a mesa com compressor (`mesaDoCanhao.ts`), tudo desce isto para não estourar. */
+const NIVEL_SEM_MESA = 0.3
 
 const RECEITAS_DO_CANHAO = {
   muralha: estouro(1, 1),
@@ -61,6 +61,8 @@ const RECEITAS_DO_CANHAO = {
   longeNoEscuro: [ruido('lowpass', 260, 70, 0.7, 0.75, { ataque: 0.02 }), tom('sine', 66, 34, 0.55, 0.8)],
   dente: [ruido('bandpass', 2300, 1700, 0.022, 0.3), tom('triangle', 340, 240, 0.02, 0.12)],
   denteGrosso: [ruido('bandpass', 1200, 800, 0.035, 0.36), tom('triangle', 170, 110, 0.04, 0.24)],
+  /** O clique que marca o lugar do tiro. */
+  gatilho: [ruido('bandpass', 1900, 1200, 0.03, 0.42), tom('square', 130, 80, 0.03, 0.12)],
   assenta: [tom('triangle', 190, 92, 0.13, 0.46), ruido('bandpass', 950, 600, 0.06, 0.4), tom('sine', 640, 610, 0.18, 0.06)],
   fechou: [tom('sine', 880, 880, 0.06, 0.12), tom('sine', 1320, 1320, 0.09, 0.12, { inicio: 0.06 })],
   recusa: [tom('triangle', 170, 130, 0.09, 0.22), tom('triangle', 140, 104, 0.11, 0.22, { inicio: 0.1 })],
@@ -126,8 +128,8 @@ export function naDistancia(casas: number): { readonly volume: number; readonly 
   return { volume: 1 / (1 + casas / 20), corteHz: Math.min(16000, Math.max(700, 16000 / (1 + casas * 0.28))) }
 }
 
-function vozesDoToque({ som, em, casas, vol = 1, afina = 1 }: Toque): Voz[] {
-  const forca = NIVEL_DO_CANHAO * vol * naDistancia(casas).volume
+function vozesDoToque({ som, em, casas, vol = 1, afina = 1 }: Toque, nivel: number): Voz[] {
+  const forca = nivel * vol * naDistancia(casas).volume
   return RECEITAS_DO_CANHAO[som].map((bruta) => {
     const voz: Voz = bruta
     const comum = { inicio: voz.inicio + em, pico: voz.pico * forca }
@@ -136,8 +138,8 @@ function vozesDoToque({ som, em, casas, vol = 1, afina = 1 }: Toque): Voz[] {
   })
 }
 
-/** Toca os toques na saída, cada um com o corte da distância dele. Nunca lança. */
-export function tocarToques<N>(saida: SaidaDeSom<N>, toques: readonly Toque[], volume: number): void {
+/** Toca os toques na saída, cada um com o corte da distância dele. `nivel` = 1 quando a saída é a mesa do canhão. Nunca lança. */
+export function tocarToques<N>(saida: SaidaDeSom<N>, toques: readonly Toque[], volume: number, nivel = NIVEL_SEM_MESA): void {
   for (const toque of toques) {
     const corte = saida.ctx.createBiquadFilter()
     corte.type = 'lowpass'
@@ -146,6 +148,6 @@ export function tocarToques<N>(saida: SaidaDeSom<N>, toques: readonly Toque[], v
     // O filtro entra no lugar do mestre: a receita não sabe que está longe.
     const entrada = saida.ctx.createGain()
     entrada.connect(corte)
-    tocarReceita({ ctx: saida.ctx, mestre: entrada }, vozesDoToque(toque), volume)
+    tocarReceita({ ctx: saida.ctx, mestre: entrada }, vozesDoToque(toque, nivel), volume)
   }
 }

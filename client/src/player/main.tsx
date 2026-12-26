@@ -129,7 +129,7 @@ export function Session(props: SessionProps) {
         {/* BATALHA F2 (S8): o invólucro que treme. Absoluto e sem z-index: não muda a pilha nem o bloco das peças fixas do mapa. */}
         <div ref={mapaQueTreme} className="pp-mapa-tremor">
         {/* CANHÃO QUE ATIRA (ideia 18): os tiros, já cortados pela luz dela, e o canhão que ela pega, mira e atira. */}
-        <CanhaoDaJogadora map={otherFloor === null ? state.map : null} grid={state.map.grid} minhasFichas={ownTokens} canhao={state.canhao} connection={connection} />
+        <CanhaoDaJogadora map={otherFloor === null ? state.map : null} grid={state.map.grid} minhasFichas={ownTokens} canhao={state.canhao} connection={connection} espelho={espelhoDaCamera} obstaculos={mapObstacles} onIr={menusNotasECaminho.focusOnPoint} />
         {/* O QUE SE COLHE AQUI: o "Colher" de quem encosta e a lista que o mestre mandou. */}
         <ColheitaDaJogadora map={otherFloor === null ? state.map : null} minhasFichas={ownTokens} colheita={state.colheita} connection={connection} />
         {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, o lado de fora e as aberturas, já cortados para ela. */}
