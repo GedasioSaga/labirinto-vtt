@@ -4,7 +4,7 @@
  * mais, e param no lugar certo quando ela chega.
  */
 import { FRENTE_DA_MAQUINA, NOME_DO_SIMBOLO, type Giro, type MaquinaDoCassino, type Rodada, type SimboloDoCassino } from '../../regras/cassino/maquinas'
-import { ASSENTAR_MS, ENTRE_GIROS_MS, paradasDosRolos, quaseOGrande, TESOURO_MS } from '../../regras/cassino/ritmo'
+import { ASSENTAR_MS, ENTRE_GIROS_MS, GRATIS_LIGEIRO, paradasDosRolos, quaseOGrande, TESOURO_MS } from '../../regras/cassino/ritmo'
 import { casaDoAlto, planejarParada, posicaoDoRolo, VOLTA, type PlanoDoRolo } from './movimento'
 
 /** Depois de a resposta chegar atrasada, o mínimo que o primeiro rolo ainda corre: a freada precisa caber. */
@@ -46,6 +46,10 @@ export class PuxadaEmCena {
   private postas = 0
   private avisouSuspense = false
   private ate = 0
+  /** Apertou antes de a resposta chegar: os rolos param assim que ela vier. */
+  private comPressa = false
+  /** Apertou nos giros grátis: os que faltam correm no passo curto. */
+  private ligeiro = false
 
   constructor(
     private readonly maquina: MaquinaDoCassino,
@@ -65,6 +69,8 @@ export class PuxadaEmCena {
     if (this.fase !== 'parada') return
     this.giro = null
     this.indice = 0
+    this.comPressa = false
+    this.ligeiro = false
     this.arrancar(agora)
   }
 
@@ -73,6 +79,12 @@ export class PuxadaEmCena {
     if (this.fase !== 'correndo' || this.giro !== null) return
     this.giro = giro
     this.planejar(agora)
+    if (this.comPressa) this.apressar(agora)
+  }
+
+  /** Ela já mandou parar, e o mestre ainda não disse no quê. */
+  get vaiPararAoChegar(): boolean {
+    return this.fase === 'correndo' && this.giro === null && this.comPressa
   }
 
   /** O mestre recusou, ou a conexão caiu: os rolos param onde estavam. */
@@ -82,10 +94,16 @@ export class PuxadaEmCena {
     this.fase = 'parada'
   }
 
-  /** Apertou de novo com os rolos correndo: param todos agora, no que já estava decidido. */
+  /** Apertou de novo com os rolos correndo: param todos agora, no que já estava decidido. Nos giros grátis, os que faltam também aceleram. */
   apressar(agora: number): void {
     if (this.fase === 'tesouro' || this.fase === 'mostrando') this.ate = agora
-    if (this.fase !== 'correndo' || this.giro === null) return
+    if (this.fase === 'parada') return
+    if (this.giro === null) {
+      this.comPressa = true
+      return
+    }
+    if (this.indice > 0) this.ligeiro = true
+    if (this.fase !== 'correndo') return
     const t = agora - this.comeco
     this.porJanela(true)
     this.rolos = this.rolos.map((rolo) => (rolo.parada === undefined || rolo.parada.emMs <= t ? rolo : { ...rolo, parada: { ...rolo.parada, emMs: t } }))
@@ -126,7 +144,7 @@ export class PuxadaEmCena {
   private planejar(agora: number): void {
     const rodada = this.giro?.rodadas[this.indice]
     if (rodada === undefined) return
-    const quer = paradasDosRolos(this.maquina, rodada)
+    const quer = this.ligeiro ? this.rolos.map((_, i) => GRATIS_LIGEIRO.primeiroRoloMs + i * GRATIS_LIGEIRO.entreRolosMs) : paradasDosRolos(this.maquina, rodada)
     const atraso = Math.max(0, agora - this.comeco + FOLGA_DA_RESPOSTA_MS - quer[0])
     this.rolos = this.rolos.map(({ de }, i) => ({ de, parada: planejarParada(de, quer[i] + atraso) }))
   }
@@ -153,14 +171,15 @@ export class PuxadaEmCena {
     const ultima = this.rolos[this.rolos.length - 1].parada?.emMs ?? Infinity
     const rodada = this.giro?.rodadas[this.indice]
     if (rodada === undefined) return
-    if (!this.avisouSuspense && this.pararam === this.rolos.length - 1 && quaseOGrande(this.maquina, rodada)) {
+    if (!this.avisouSuspense && !this.ligeiro && this.pararam === this.rolos.length - 1 && quaseOGrande(this.maquina, rodada)) {
       this.avisouSuspense = true
       this.avisar({ tipo: 'suspense', emMs: ultima - t })
     }
     if (t < ultima + ASSENTAR_MS) return
     this.avisar({ tipo: 'rodada', indice: this.indice, rodada })
     this.fase = 'mostrando'
-    this.ate = this.comeco + t + (this.indice < (this.giro?.rodadas.length ?? 0) - 1 ? ENTRE_GIROS_MS : 0)
+    const espera = this.ligeiro ? GRATIS_LIGEIRO.entreGirosMs : ENTRE_GIROS_MS
+    this.ate = this.comeco + t + (this.indice < (this.giro?.rodadas.length ?? 0) - 1 ? espera : 0)
   }
 
   private seguir(agora: number): void {

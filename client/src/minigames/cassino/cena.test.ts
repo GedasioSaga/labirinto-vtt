@@ -19,4 +19,24 @@ describe('a máquina em cena', () => {
     }
     expect(lugares.map((vistos) => vistos.size)).toEqual([2, 2, 2])
   })
+
+  it('um toque nos giros grátis encurta os que faltam, e nenhum deixa de aparecer', () => {
+    const rodada = { janela: Array.from({ length: 5 }, () => ['moeda', 'garrafa', 'mapa'] as const), ganhos: [], premio: 0 }
+    const puxada = (tocaEm: number) => {
+      const eventos: string[] = []
+      const cena = new PuxadaEmCena('pirata', null, ({ tipo }) => eventos.push(tipo), () => 0.3)
+      cena.puxar(0)
+      cena.chegou({ rodadas: Array.from({ length: 6 }, () => rodada), premio: 0 }, 50)
+      let t = 0
+      for (; t < 30_000 && cena.fase !== 'parada'; t += 16) {
+        if (t >= tocaEm && t < tocaEm + 16) cena.apressar(t)
+        cena.quadro(t)
+      }
+      return { segundos: t / 1000, vistas: eventos.filter((tipo) => tipo === 'rodada').length }
+    }
+    const [sozinha, comUmToque] = [puxada(Infinity), puxada(3_000)]
+    expect([sozinha.vistas, comUmToque.vistas]).toEqual([6, 6])
+    expect(sozinha.segundos).toBeGreaterThan(14)
+    expect(comUmToque.segundos).toBeLessThan(9)
+  })
 })

@@ -117,6 +117,25 @@ describe('o cassino no fio e no mapa', () => {
     expect(useMapStore.getState().map.tokens.find(({ id }) => id === 'ana')?.moedas).toBe(19)
   })
 
+  it('o mestre mexe na máquina com ela jogando: a aposta nova chega, sem o nível, e a recusa diz o que mudou', () => {
+    const m = sala(casino({ contas: [{ de: 'ana', nome: 'ana', mentira: 100 }] }))
+    const { sessao } = m.abre('ana')
+    const mudar = (desafios: MapData['desafios']) => useMapStore.setState(({ map }) => ({ map: { ...map, desafios } }))
+    const [desafio] = useMapStore.getState().map.desafios ?? []
+    const daMaquina = () => m.difunde().flatMap(({ msg }) => (msg.type === 'cassino.maquina' ? [msg] : []))
+    mudar([{ ...desafio, minigame: { ...cassinoDaPeca('antigo'), nivel: 'normal', apostaMinima: 5 } }])
+    const girar = (vez: number, valor: number) => m.manda('ana', { type: 'cassino.girar', sessao, vez, valor, linhas: 1 })[0]?.msg
+    expect(girar(1, 1)).toMatchObject({ type: 'cassino.recusado', motivo: 'aposta' })
+    const [nova] = daMaquina()
+    expect(nova).toMatchObject({ sessao, mudou: true, apostaMinima: 5, vez: 0 })
+    expect(JSON.stringify(nova)).not.toContain('normal')
+    expect(daMaquina(), 'uma vez só').toEqual([])
+    expect(girar(1, 5)?.type).toBe('cassino.giro')
+
+    mudar([])
+    expect(girar(2, 5)).toMatchObject({ type: 'cassino.recusado', motivo: 'sumiu' })
+  })
+
   it('o nível, a chance, o id do prêmio e as fichas da outra nunca saem; quem está perto só vê a máquina acesa e a festa', () => {
     const m = sala(casino({ contas: [{ de: 'ana', nome: 'ana', mentira: SALDO_DA_ANA }] }))
     const daBia = () => m.fio.filter(({ para }) => para === 'bia').map(({ texto }) => texto).join('\n')

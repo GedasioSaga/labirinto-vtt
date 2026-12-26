@@ -737,8 +737,8 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   trocarNoCassino(oQue: 'comprar' | 'vender', moedas: number): boolean
   /** CASSINO: a pilha nova de quem ficou sem ficha (só a de mentira). */
   pilhaDoCassino(): boolean
-  /** CASSINO: a tela fechou. As fichas ficam na conta do personagem. */
-  fecharCassino(): void
+  /** CASSINO: a tela fechou. As fichas ficam na conta do personagem. `porque` = o que dizer no mapa, quando não foi ela que saiu. */
+  fecharCassino(porque?: string): void
   /**
    * PESCA ("Jogador toca no pino"): pede para pescar no pino `pinId`. O
    * convite volta do mestre se a ficha estiver encostada. `false` (nada sai)

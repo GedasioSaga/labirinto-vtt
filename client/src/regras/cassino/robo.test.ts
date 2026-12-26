@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { criarSorteio } from '../../lib/jogosDeMesa/sorteio'
 import { MAQUINAS_DO_CASSINO, type MaquinaDoCassino } from './maquinas'
 import { NIVEIS_DO_CASSINO, type NivelDoCassino } from './niveis'
-import { devolucaoMedia, girar, NOITES_NO_LUCRO } from './rolos'
+import { jogarNoites, NOITES_DA_CONTA } from './noites'
+import { devolucaoMedia, girar } from './rolos'
 
 /**
  * O DIFÍCIL, EM NÚMERO (`docs/planos/cassino-2026-12-26.md`): 10.000 noites por máquina e nível, com semente fixa. Uma noite
@@ -60,13 +61,21 @@ describe('10.000 noites do robô, com semente fixa', () => {
         }
         expect(lucro).toBeGreaterThanOrEqual(faixa.lucro[0])
         expect(lucro).toBeLessThanOrEqual(faixa.lucro[1])
-        // O número que o painel do mestre mostra ao lado do nível é o medido aqui.
-        expect(Math.abs(NOITES_NO_LUCRO[maquina][nivel] - lucro * 100)).toBeLessThanOrEqual(1)
         expect(umGrandeEm).toBeGreaterThanOrEqual(4000)
         expect(umGrandeEm).toBeLessThanOrEqual(6000)
       }, 60_000)
     }
   }
+
+  it('o número do painel vale para as linhas e a aposta escolhidas, e não só para uma linha', () => {
+    // Medidos à parte, em 20.000 noites de 100 fichas: 1, 3, 5 e 9 linhas de 1 ficha, e as 9 com a aposta mínima em 5.
+    const [certo, folga] = [[18.3, 23.3, 19.9, 16.2, 2.7], 2]
+    const mesas = [...[1, 3, 5, 9].map((linhas) => ({ valor: 1, linhas })), { valor: 5, linhas: 9 }]
+    mesas.forEach((aposta, i) => {
+      const deCem = jogarNoites({ maquina: 'moderno', nivel: 'cassino', aposta, fichas: FICHAS })(NOITES_DA_CONTA)
+      expect(Math.abs(deCem - certo[i]), `${aposta.linhas} linhas de ${aposta.valor}: ${deCem}`).toBeLessThan(folga)
+    })
+  }, 60_000)
 
   it('a mesma semente dá a mesma puxada, e a aposta maior paga na mesma proporção', () => {
     const puxar = (valor: number) => girar('moderno', 'cassino', { valor, linhas: 9 }, 0, criarSorteio(77)).giro

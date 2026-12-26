@@ -13,7 +13,6 @@ import { EmpurrarEstatua } from '../puzzle/EmpurrarEstatua'
 import { textoDaRecusaDoPuzzle } from '../../net/protocoloDoPuzzle'
 import { textoDaRecusaDoDocumento } from '../../net/protocoloDoDocumento'
 import { textoDaRecusaDaAlquimia } from '../estadoDaAlquimia'
-import { textoDaRecusaDoCassino } from '../estadoDoCassino'
 import { textoDaRecusaDaPesca } from '../estadoDaPesca'
 import { textoDaRecusaDaMesa } from '../JogoDeMesaNaTela'
 import { textoDaRecusaDoTiro } from '../estadoDoTiro'
@@ -104,10 +103,10 @@ export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
           {textoDaRecusaDaAlquimia(state.alquimiaRecusada.motivo)}
         </p>
       )}
-      {/* CASSINO no pino: o host não abriu a peça. Some sozinho. */}
-      {state.cassinoRecusado && (
-        <p key={`cassino-${state.cassinoRecusado.id}`} className="pp-notice pp-notice--travel" role="status" aria-live="polite">
-          {textoDaRecusaDoCassino(state.cassinoRecusado.motivo)}
+      {/* CASSINO: o host não abriu a peça, ou a batalha a fechou. Some sozinho. */}
+      {state.avisoDoCassino && (
+        <p key={`cassino-${state.avisoDoCassino.id}`} className="pp-notice pp-notice--travel" role="status" aria-live="polite">
+          {state.avisoDoCassino.texto}
         </p>
       )}
       {state.pescaRecusada && (

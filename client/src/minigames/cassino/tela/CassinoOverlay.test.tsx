@@ -1,0 +1,112 @@
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { receberCassino, type CassinoDoJogador } from '../../../player/estadoDoCassino'
+import type { CassinoGiroMessage, CassinoMaquinaMessage } from '../../../net/protocoloDoCassino'
+import { CassinoOverlay, type AcoesDoCassino } from './CassinoOverlay'
+
+/**
+ * O QUE A TELA CONTA, E QUANDO: o mestre paga antes de os rolos pararem, e nada na tela pode dizer isso antes. Se a conexão ou a
+ * batalha entram no meio, os rolos param, ela sabe o que houve com as fichas dela e o mapa volta a aparecer.
+ */
+
+const CONTA = { saldo: 100, modo: 'mentira', cotacao: 10, bolsa: 0, pilha: 0, pote: 2 } as const
+const MAQUINA: CassinoMaquinaMessage = { type: 'cassino.maquina', sessao: 's', pinId: 'd1', tokenId: 'ana', peca: 'moderno', npc: 'Sorte', fala: '', apostaMinima: 1, conta: CONTA, vez: 0, balcaoAqui: true, som: 0, festa: 0 }
+const RODADA = { janela: Array.from({ length: 5 }, () => ['sete', 'sete', 'sete'] as const), ganhos: [], premio: 402 }
+/** O prêmio grande com as 9 linhas: a mesa zera e o saldo sobe, tudo já nesta mensagem. */
+const GRANDE: CassinoGiroMessage = { type: 'cassino.giro', sessao: 's', vez: 1, aposta: { valor: 1, linhas: 9 }, giro: { rodadas: [RODADA], premio: 402, grande: { doPote: 2 } }, conta: { ...CONTA, saldo: 493, pote: 0 } }
+
+let raiz: Root
+let cassino: CassinoDoJogador
+const fechar = vi.fn()
+const acoes: AcoesDoCassino = {
+  entrarNoCassino: () => undefined,
+  trocarNoCassino: () => false,
+  pilhaDoCassino: () => false,
+  fecharCassino: fechar,
+  girarNoCassino: () => {
+    cassino = { ...cassino, vez: cassino.vez + 1, esperando: true }
+    return true
+  },
+}
+
+const mostrar = (mais: { emBatalha?: boolean } = {}) => act(async () => raiz.render(<CassinoOverlay cassino={cassino} acoes={acoes} {...mais} />))
+const passar = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+const chega = (msg: Parameters<typeof receberCassino>[1]) => {
+  const novo = receberCassino(cassino, msg)
+  if (novo === undefined) throw new Error('a máquina sumiu')
+  cassino = novo
+}
+const texto = (seletor: string): string => document.querySelector(`.cassino ${seletor}`)?.textContent ?? ''
+const naTela = () => ({ saldo: texto('.cas-saldo strong'), tabela: texto('.cas-premios__grande strong'), letreiro: texto('.cas-letreiro'), recado: texto('.cas-recado'), botao: texto('.cas-botao') })
+const girar = async () => {
+  await act(async () => document.querySelector<HTMLButtonElement>('.cas-botao')?.click())
+  await mostrar()
+}
+
+beforeEach(async () => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }))
+  fechar.mockClear()
+  const caixa = document.createElement('div')
+  document.body.append(caixa)
+  raiz = createRoot(caixa)
+  const { type: _type, conta, vez, ...convite } = MAQUINA
+  cassino = { sessao: 's', convite, perguntando: false, conta, vez, esperando: false, encenar: false }
+  await mostrar()
+})
+
+afterEach(async () => {
+  await act(async () => raiz.unmount())
+  document.body.replaceChildren()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+it('com o prêmio grande já pago, o saldo, a tabela e o letreiro só mudam quando o último rolo para', async () => {
+  expect(naTela()).toMatchObject({ saldo: '100', tabela: '402', letreiro: 'Prêmio grande 402' })
+  await girar()
+  chega(GRANDE)
+  await mostrar()
+  // A aposta de outra pessoa também mexe no pote no meio do giro.
+  chega({ type: 'cassino.conta', sessao: 's', conta: { ...GRANDE.conta, pote: 1 } })
+  await mostrar()
+  for (let ms = 0; ms < 2_600; ms += 200) {
+    await passar(200)
+    expect(naTela(), `${ms + 200} ms`).toMatchObject({ saldo: '91', tabela: '402', letreiro: 'Prêmio grande 402', recado: '', botao: 'Parar' })
+  }
+  await passar(1_500)
+  expect(naTela()).toMatchObject({ saldo: '493', tabela: '401', letreiro: 'Prêmio grande 401', recado: 'Prêmio grande: 402 fichas!', botao: 'Girar' })
+})
+
+it('o pedido que se perdeu na queda: os rolos param, nada foi cobrado, e ela pode girar de novo', async () => {
+  await girar()
+  await passar(1_000)
+  await act(async () => document.querySelector<HTMLButtonElement>('.cas-botao')?.click())
+  expect(naTela()).toMatchObject({ saldo: '91', botao: 'Parando' })
+  chega({ ...MAQUINA, volta: true })
+  await mostrar()
+  expect(naTela()).toMatchObject({ saldo: '100', botao: 'Girar' })
+  expect(naTela().recado).toContain('Nada foi cobrado')
+  // O que chegou ao mestre volta com o giro, e a tela o mostra em vez de dizer que se perdeu.
+  await girar()
+  chega({ ...MAQUINA, volta: true, vez: 2, conta: GRANDE.conta, ultimo: { vez: 2, aposta: GRANDE.aposta, giro: GRANDE.giro } })
+  await mostrar()
+  await passar(5_000)
+  expect(naTela()).toMatchObject({ saldo: '493', recado: 'Prêmio grande: 402 fichas!' })
+})
+
+it('a batalha começa: avisa na hora, os rolos param com o que deu, e a máquina sai da frente contando o resultado', async () => {
+  await girar()
+  await mostrar({ emBatalha: true })
+  expect(texto('.cas-aviso')).toContain('A batalha começou')
+  await passar(2_000)
+  expect(fechar, 'sem a resposta do mestre, ela espera').not.toHaveBeenCalled()
+  chega(GRANDE)
+  await mostrar({ emBatalha: true })
+  await passar(1_000)
+  expect(naTela()).toMatchObject({ saldo: '493', recado: 'Prêmio grande: 402 fichas!' })
+  await passar(1_500)
+  expect(fechar.mock.calls).toEqual([['A batalha começou, e você saiu da máquina. No último giro: Prêmio grande: 402 fichas!']])
+})

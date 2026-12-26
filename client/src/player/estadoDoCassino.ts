@@ -8,7 +8,7 @@ import type { CassinoFestaMessage, CassinoHostMessage, CassinoMaquinaMessage, Ca
 export interface CassinoDoJogador {
   sessao: string
   /** A peça como o mestre a abriu. */
-  convite: Omit<CassinoMaquinaMessage, 'type' | 'conta' | 'vez' | 'ultimo'>
+  convite: Omit<CassinoMaquinaMessage, 'type' | 'conta' | 'vez' | 'ultimo' | 'mudou'>
   /** O mestre chamou, e ela ainda não disse se entra. */
   perguntando: boolean
   /** As fichas dela depois de tudo o que já foi pago. A puxada na tela já está nesta conta. */
@@ -20,20 +20,26 @@ export interface CassinoDoJogador {
   giro?: GiroNaTela
   /** `false` = a puxada é de antes de a página abrir: aparece parada, sem rodar de novo. */
   encenar: boolean
-  /** O mestre recusou com a peça aberta; `id` novo a cada recusa. */
-  recusa?: { id: number; motivo: CassinoMotivoDaRecusa }
+  /** O gesto não valeu, com a peça aberta; `id` novo a cada vez. */
+  recusa?: { id: number; motivo: MotivoNaTela }
 }
+
+/** O que o mestre recusou, ou `perdido`: a conexão caiu antes de o gesto chegar a ele. */
+export type MotivoNaTela = CassinoMotivoDaRecusa | 'perdido'
 
 /** Uma máquina que ela vê vai festejar no mapa. */
 export type FestaNoMapa = Omit<CassinoFestaMessage, 'type'> & { id: number }
 
-/** Quanto o aviso da recusa fica na tela, quando a peça nem abriu. */
+/** Quanto o aviso fica no mapa: a peça que nem abriu, e a que a batalha fechou (a abertura da batalha pode cobrir o começo). */
 export const CASSINO_RECUSA_AVISO_MS = 4000
+export const CASSINO_BATALHA_AVISO_MS = 9000
+/** Sem resposta depois disto, o mesmo gesto sai de novo: pelo número dele, o mestre não cobra duas vezes. */
+export const CASSINO_REPETE_MS = 5000
 /** Depois do último rolo, quanto a festa fica no mapa. */
 export const FESTA_NO_MAPA_MS = 4500
 
-/** O que o mestre recusou. Nada foi gasto em nenhum dos casos. */
-export function textoDaRecusaDoCassino(motivo: CassinoMotivoDaRecusa): string {
+/** Por que não valeu, e o que fazer. Nada foi gasto em nenhum dos casos. */
+export function textoDaRecusaDoCassino(motivo: MotivoNaTela): string {
   switch (motivo) {
     case 'longe':
       return 'Chegue mais perto para jogar. Nada foi gasto.'
@@ -43,24 +49,36 @@ export function textoDaRecusaDoCassino(motivo: CassinoMotivoDaRecusa): string {
       return 'Faltam fichas para isso.'
     case 'moedas':
       return 'As moedas da bolsa não dão.'
+    case 'aposta':
+      return 'O mestre mudou a aposta desta máquina. Escolha de novo e gire. Nada foi gasto.'
+    case 'pausa':
+      return 'O mestre pausou a cena. Espere ele retomar. Nada foi gasto.'
+    case 'sumiu':
+      return 'O mestre tirou esta peça do mapa. Suas fichas estão guardadas: pode sair.'
+    case 'perdido':
+      return 'A conexão caiu antes de o pedido chegar ao mestre. Nada foi cobrado: pode tentar de novo.'
     case 'indisponivel':
-      return 'Não dá para usar isto agora. Nada foi gasto.'
+      return 'O mestre não aceitou agora. Nada foi gasto: tente de novo.'
   }
 }
 
 /** A mensagem do cassino aplicada ao estado. O que não é da peça que está na tela é atrasado, e cai. */
 export function receberCassino(atual: CassinoDoJogador | undefined, msg: Exclude<CassinoHostMessage, { type: 'cassino.festa' }>): CassinoDoJogador | undefined {
   if (msg.type === 'cassino.maquina') {
-    const { type: _type, conta, vez, ultimo, ...convite } = msg
+    const { type: _type, conta, vez, ultimo, mudou, ...convite } = msg
+    if (mudou === true) return atual?.sessao === msg.sessao ? { ...atual, convite, conta } : atual
     const mesma = msg.volta === true && atual?.sessao === msg.sessao ? atual : undefined
     // Caiu com a puxada no ar: o mestre já a pagou, e os rolos param agora. Página nova: o resultado aparece parado.
     const novo = ultimo !== undefined && ultimo.vez !== mesma?.giro?.vez
     const giro = ultimo ?? mesma?.giro
+    // Caiu com o pedido no ar e o mestre não o tem: nada foi cobrado, e os rolos param onde estavam.
+    const perdido = mesma?.esperando === true && vez < mesma.vez
     return {
       sessao: msg.sessao, convite, conta, vez: Math.max(vez, mesma?.vez ?? 0), esperando: false,
       perguntando: msg.convite === true && mesma?.perguntando !== false,
       encenar: novo ? mesma !== undefined : (mesma?.encenar ?? false),
       ...(giro === undefined ? {} : { giro }),
+      ...(perdido ? { recusa: { id: (mesma.recusa?.id ?? 0) + 1, motivo: 'perdido' as const } } : {}),
     }
   }
   if (msg.type === 'cassino.recusado') {

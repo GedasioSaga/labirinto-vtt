@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useMovimentoReduzido } from '../../../fechaduras/useMovimentoReduzido'
+import type { ContaNaTela } from '../../../net/protocoloDoCassino'
 import { textoDaRecusaDoCassino, type CassinoDoJogador } from '../../../player/estadoDoCassino'
 import { custoDaAposta, FRENTE_DA_MAQUINA, GRANDE_VEZES, type Aposta, type MaquinaDoCassino } from '../../../regras/cassino/maquinas'
 import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
@@ -24,7 +25,8 @@ export interface AcoesDoCassino {
   girarNoCassino(aposta: Aposta): boolean
   trocarNoCassino(oQue: 'comprar' | 'vender', moedas: number): boolean
   pilhaDoCassino(): boolean
-  fecharCassino(): void
+  /** `porque` = o que dizer no mapa, quando não foi ela que saiu. */
+  fecharCassino(porque?: string): void
 }
 
 interface CassinoOverlayProps {
@@ -32,6 +34,8 @@ interface CassinoOverlayProps {
   acoes: AcoesDoCassino
   /** A conexão caiu: a máquina espera, e nada do que estava no ar se perde. */
   reconectando?: boolean
+  /** A cena dela entrou em batalha: o mestre não aceita mais jogada, e a máquina sai da frente. */
+  emBatalha?: boolean
   /** Onde a tela entra. Ausente = a página. */
   raiz?: Element
   /** A demonstração joga sozinha: recebe a mão da máquina. */
@@ -39,6 +43,9 @@ interface CassinoOverlayProps {
 }
 
 const CONTAGEM_MS = 650
+/** Na batalha, de quanto em quanto a tela apressa o que falta da puxada, e quanto o resultado fica antes de a máquina sair. */
+const PRESSA_MS = 120
+const LE_O_RESULTADO_MS = 1400
 const numero = (n: number): string => n.toLocaleString('pt-BR')
 
 /** O saldo na tela: desce na hora, e sobe contando. */
@@ -71,18 +78,48 @@ export function CassinoOverlay(props: CassinoOverlayProps): JSX.Element {
   return createPortal(<TelaDoCassino key={props.cassino.sessao} {...props} />, props.raiz ?? document.body)
 }
 
+interface MesaNaTela {
+  conta: ContaNaTela
+  apostaMinima: number
+}
+
+/** A mesa como ela a pode ver: com os rolos no ar, a de antes da puxada. O mestre já pagou, e nada na tela conta isso antes da hora. */
+function useMesaNaTela(agora: MesaNaTela, noAr: boolean): MesaNaTela & { apostaMudou: boolean } {
+  const [vista, setVista] = useState({ ...agora, apostaMudou: false })
+  if (noAr || (vista.conta === agora.conta && vista.apostaMinima === agora.apostaMinima)) return vista
+  const nova = { ...agora, apostaMudou: vista.apostaMudou || vista.apostaMinima !== agora.apostaMinima }
+  setVista(nova)
+  return nova
+}
+
 /** Foco num controle: Espaço, Enter e setas são dele. */
 const focoEmControle = (alvo: EventTarget | null): boolean => alvo instanceof Element && alvo.closest('button, input') !== null
 
-function TelaDoCassino({ cassino, acoes, reconectando = false, raiz, aoMontar }: CassinoOverlayProps): JSX.Element {
-  const { convite, conta, giro, recusa, esperando, perguntando } = cassino
+function TelaDoCassino({ cassino, acoes, reconectando = false, emBatalha = false, raiz, aoMontar }: CassinoOverlayProps): JSX.Element {
+  const { convite, giro, recusa, esperando, perguntando } = cassino
   const calmo = useMovimentoReduzido()
   const maquina: MaquinaDoCassino | null = convite.peca === 'balcao' ? null : convite.peca
   const opcoes = maquina === null ? [1] : FRENTE_DA_MAQUINA[maquina].opcoesDeLinhas
-  const [valor, setValor] = useState(giro?.aposta.valor ?? convite.apostaMinima)
+  /** A aposta em vezes a mínima: se o mestre mudar a mínima, a ficha escolhida continua a mesma. */
+  const [vezes, setVezes] = useState<number>(() => MULTIPLOS_DA_APOSTA.find((n) => n * convite.apostaMinima === giro?.aposta.valor) ?? 1)
   const [linhas, setLinhas] = useState(giro?.aposta.linhas ?? opcoes[opcoes.length - 1])
   const [correndo, setCorrendo] = useState(false)
   const [falta, setFalta] = useState(false)
+  /** A puxada mais nova que os rolos já mostraram até o fim. */
+  const [vezVista, setVezVista] = useState(cassino.encenar ? 0 : (giro?.vez ?? 0))
+  const vezDoGiro = giro?.vez ?? 0
+  const noAr = correndo || vezDoGiro !== vezVista
+  const aoMexer = useCallback(
+    (indo: boolean) => {
+      setCorrendo(indo)
+      if (!indo) setVezVista(vezDoGiro)
+    },
+    [vezDoGiro],
+  )
+  const { conta, apostaMinima, apostaMudou } = useMesaNaTela({ conta: cassino.conta, apostaMinima: convite.apostaMinima }, noAr)
+  /** A aposta que mudou já foi dita: some quando ela mexe na máquina. */
+  const [leuAAposta, setLeuAAposta] = useState(0)
+  const valor = vezes * apostaMinima
   const [noBalcao, setNoBalcao] = useState(false)
   const [comSom, setComSom] = usePreferencia('som')
   const [comFesta, setComFesta] = usePreferencia('festa')
@@ -133,19 +170,26 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, raiz, aoMontar }:
     },
     [aoMontar],
   )
+  // O botão que tinha o foco saiu da tela (aceitou o convite, fechou as fichas): sem isto a barra de espaço não chega aqui.
+  useEffect(() => {
+    if (raiz === undefined && document.activeElement === document.body) tela.current?.focus({ preventScroll: true })
+  }, [noBalcao, perguntando, raiz])
+
   const puxar = (): boolean => {
+    if (emBatalha) return false
     if (conta.saldo < custo) {
       setFalta(true)
       return false
     }
     setFalta(false)
+    setLeuAAposta(apostaMinima)
     return acoes.girarNoCassino({ valor, linhas })
   }
-  const podeApostar = MULTIPLOS_DA_APOSTA.map((vezes) => vezes * convite.apostaMinima)
-  const mudarAposta = (para: number): void => {
-    if (correndo || !podeApostar.includes(para)) return
+  const mudarAposta = (para: number | undefined): void => {
+    if (noAr || para === undefined) return
     setFalta(false)
-    setValor(para)
+    setLeuAAposta(apostaMinima)
+    setVezes(para)
     som()?.ficha()
   }
   const teclar = (e: KeyboardEvent<HTMLDivElement>): void => {
@@ -165,23 +209,50 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, raiz, aoMontar }:
       if (!e.repeat) mao.current?.agir()
     } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault()
-      mudarAposta(podeApostar[podeApostar.indexOf(valor) + (e.key === 'ArrowRight' ? 1 : -1)])
+      mudarAposta(MULTIPLOS_DA_APOSTA[MULTIPLOS_DA_APOSTA.findIndex((n) => n === vezes) + (e.key === 'ArrowRight' ? 1 : -1)])
     }
   }
+  /** Clicou com o mouse numa ficha ou numa linha: o foco volta para a tela, e a barra de espaço gira. Pelo Tab, ele fica no botão. */
+  const devolverOFoco = (e: MouseEvent<HTMLDivElement>): void => {
+    if (raiz === undefined && e.detail > 0 && e.target instanceof Element && e.target.closest('.cas-aposta, .cas-teclas, .cas-topo') !== null) tela.current?.focus({ preventScroll: true })
+  }
 
-  // Com os rolos correndo, o prêmio ainda não entrou na conta da tela: o mestre já o pagou, mas ela ainda não o viu.
-  const respondeu = giro?.vez === cassino.vez
-  const saldo = !correndo ? conta.saldo : respondeu ? conta.saldo - (giro?.giro.premio ?? 0) : conta.saldo - custo
-  const semFichas = !correndo && !esperando && conta.saldo < (maquina === null ? 0 : custoDaAposta(maquina, { valor: convite.apostaMinima, linhas: opcoes[0] }))
+  // A aposta sai do saldo no gesto; o prêmio, só quando os rolos param.
+  const saldo = noAr ? conta.saldo - custo : conta.saldo
+  const semFichas = !noAr && !esperando && conta.saldo < (maquina === null ? 0 : custoDaAposta(maquina, { valor: apostaMinima, linhas: opcoes[0] }))
   const recado = reconectando
     ? 'A conexão caiu. Nada se perde: a máquina espera você.'
-    : recusa !== undefined && !correndo
+    : recusa !== undefined && !noAr
       ? textoDaRecusaDoCassino(recusa.motivo)
-      : falta && !semFichas
-        ? 'Faltam fichas para esta aposta. Baixe a aposta ou as linhas.'
-        : semFichas && !convite.balcaoAqui
-          ? 'Suas fichas acabaram. O balcão de fichas fica nesta sala.'
-          : resultado(cassino, correndo)
+      : apostaMudou && !noAr && leuAAposta !== apostaMinima
+        ? `O mestre mudou a aposta desta máquina: agora começa em ${numero(apostaMinima)}.`
+        : falta && !semFichas
+          ? 'Faltam fichas para esta aposta. Baixe a aposta ou as linhas.'
+          : semFichas && !convite.balcaoAqui
+            ? 'Suas fichas acabaram. O balcão de fichas fica nesta sala.'
+            : noAr ? '' : resultado(cassino)
+
+  // A batalha começou: o que falta da puxada corre, ela lê o que deu, e a máquina sai da frente. Fora da máquina ela lê de novo.
+  const parada = !noAr && !esperando
+  const viuParar = useRef(false)
+  const sair = useRef<() => void>(() => undefined)
+  useLayoutEffect(() => {
+    sair.current = () => {
+      const daPuxada = !viuParar.current ? 'Suas fichas estão guardadas.' : recusa === undefined ? `No último giro: ${resultado(cassino)}` : 'O último giro não valeu, e nada foi gasto.'
+      acoes.fecharCassino(perguntando ? 'A batalha começou. O convite do mestre fica para depois.' : `A batalha começou, e você saiu ${maquina === null ? 'do balcão' : 'da máquina'}. ${daPuxada}`)
+    }
+  })
+  useEffect(() => {
+    if (!emBatalha) return
+    if (parada) {
+      const saida = setTimeout(() => sair.current(), viuParar.current ? LE_O_RESULTADO_MS : 0)
+      return () => clearTimeout(saida)
+    }
+    if (noAr) viuParar.current = true
+    const pressa = setInterval(() => mao.current?.apressar(), PRESSA_MS)
+    return () => clearInterval(pressa)
+  }, [emBatalha, noAr, parada])
+
   const balcao = (
     <Balcao
       conta={conta} esperando={esperando || reconectando}
@@ -191,7 +262,7 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, raiz, aoMontar }:
   )
 
   return (
-    <div className="cassino" ref={tela} role="dialog" aria-modal={raiz === undefined} aria-label={convite.npc} tabIndex={-1} onKeyDown={teclar} data-palco={raiz !== undefined || undefined}>
+    <div className="cassino" ref={tela} role="dialog" aria-modal={raiz === undefined} aria-label={convite.npc} tabIndex={-1} onKeyDown={teclar} onClick={devolverOFoco} data-palco={raiz !== undefined || undefined}>
       <header className="cas-topo">
         <div className="cas-topo__nome">
           <h1>{convite.npc}</h1>
@@ -223,28 +294,30 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, raiz, aoMontar }:
             <Maquina
               ref={guardarMao} maquina={maquina} encenar={cassino.encenar} linhas={linhas} calmo={calmo} som={som}
               grande={GRANDE_VEZES * valor + conta.pote} festa={comFesta ? convite.festa / 100 : 0}
-              aoPuxar={puxar} aoEscolherLinhas={(quantas) => { setFalta(false); setLinhas(quantas) }} aoMexer={setCorrendo}
+              aoPuxar={puxar} aoEscolherLinhas={(quantas) => { setFalta(false); setLinhas(quantas) }} aoMexer={aoMexer}
               {...(giro === undefined ? {} : { giro })}
               {...(recusa === undefined ? {} : { recusa: recusa.id })}
               {...(convite.premio === undefined ? {} : { premio: convite.premio.nome })}
             />
+            {emBatalha && <p className="cas-aviso" role="alert">A batalha começou. A máquina sai da frente assim que os rolos pararem.</p>}
           </div>
           <Premios maquina={maquina} aposta={valor} linhas={linhas} pote={conta.pote} {...(convite.premio === undefined ? {} : { premio: convite.premio.nome })} />
           <footer className="cas-mesa">
             <p className="cas-saldo"><Saldo valor={saldo} calmo={calmo} /> {saldo === 1 ? 'ficha' : 'fichas'}</p>
             <div className="cas-aposta" role="radiogroup" aria-label="Aposta">
-              {podeApostar.map((quanto) => (
-                <button key={quanto} type="button" role="radio" aria-checked={quanto === valor} disabled={correndo} onClick={() => mudarAposta(quanto)}>{numero(quanto)}</button>
+              {MULTIPLOS_DA_APOSTA.map((quantas) => (
+                <button key={quantas} type="button" role="radio" aria-checked={quantas === vezes} disabled={noAr} onClick={() => mudarAposta(quantas)}>{numero(quantas * apostaMinima)}</button>
               ))}
               <span>{FRENTE_DA_MAQUINA[maquina].porLinha && linhas > 1 ? `por linha: ${numero(custo)} por giro` : 'por giro'}</span>
             </div>
             <p className="cas-recado" role="status" aria-live="polite">{recado}</p>
-            {convite.balcaoAqui && <button type="button" className={`cas-acao${semFichas ? ' forte' : ''}`} disabled={correndo} onClick={() => setNoBalcao(true)}>{conta.modo === 'moedas' ? 'Trocar fichas' : 'Pegar fichas'}</button>}
+            {convite.balcaoAqui && <button type="button" className={`cas-acao${semFichas ? ' forte' : ''}`} disabled={noAr} onClick={() => setNoBalcao(true)}>{conta.modo === 'moedas' ? 'Trocar fichas' : 'Pegar fichas'}</button>}
           </footer>
           {noBalcao && (
             <div className="cas-gaveta" onClick={(e) => { if (e.target === e.currentTarget) setNoBalcao(false) }}>
               <div role="dialog" aria-label="Fichas">
                 {balcao}
+                {recusa !== undefined && <p className="cas-recado" role="status">{textoDaRecusaDoCassino(recusa.motivo)}</p>}
                 <button type="button" className="cas-acao" autoFocus onClick={() => setNoBalcao(false)}>Voltar à máquina</button>
               </div>
             </div>
@@ -256,8 +329,7 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, raiz, aoMontar }:
 }
 
 /** O que a última puxada deu, em uma linha: também é o que o leitor de tela ouve. */
-function resultado({ giro, convite }: CassinoDoJogador, correndo: boolean): string {
-  if (correndo) return ''
+function resultado({ giro, convite }: CassinoDoJogador): string {
   if (giro === undefined || convite.peca === 'balcao') return convite.peca === 'antigo' ? 'Puxe a alavanca.' : 'Aperte Girar, ou a barra de espaço.'
   const { premio, grande } = giro.giro
   if (grande !== undefined) return `Prêmio grande: ${numero(premio)} fichas!`

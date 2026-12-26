@@ -64,13 +64,6 @@ const PESOS: Readonly<Record<MaquinaDoCassino, Readonly<Record<NivelDoCassino, P
   },
 }
 
-/** De cada 100 noites (60 puxadas da aposta mínima), quantas terminam no lucro. Medido por `robo.test.ts`, e dito ao mestre no painel. */
-export const NOITES_NO_LUCRO: Readonly<Record<MaquinaDoCassino, Readonly<Record<NivelDoCassino, number>>>> = {
-  antigo: { amigavel: 35, normal: 26, cassino: 18, impiedoso: 9 },
-  moderno: { amigavel: 34, normal: 25, cassino: 18, impiedoso: 10 },
-  pirata: { amigavel: 30, normal: 26, cassino: 19, impiedoso: 10 },
-}
-
 /** Os símbolos espalhados por igual na fita: o que aparece mais vezes nunca fica todo junto. */
 function montarFita(maquina: MaquinaDoCassino, pesos: Pesos, rolo: number): SimboloDoCassino[] {
   const ordem = ORDEM[maquina]

@@ -13,7 +13,8 @@ import { parseDocumentoHostMessage } from '../../net/protocoloDoDocumento'
 import { parseAlquimiaHostMessage, type AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
 import { ALQUIMIA_RECUSA_AVISO_MS, receberAlquimia } from '../estadoDaAlquimia'
 import { parseCassinoHostMessage, type CassinoPlayerMessage } from '../../net/protocoloDoCassino'
-import { CASSINO_RECUSA_AVISO_MS, FESTA_NO_MAPA_MS, receberCassino } from '../estadoDoCassino'
+import { CASSINO_RECUSA_AVISO_MS, FESTA_NO_MAPA_MS, receberCassino, textoDaRecusaDoCassino } from '../estadoDoCassino'
+import { avisarNoMapaDoCassino } from './avisoDoCassino'
 import { parsePescaHostMessage, type PescaPlayerMessage } from '../../net/protocoloDaPesca'
 import { parseJogoDeMesaHostMessage } from '../../net/protocoloDoJogoDeMesa'
 import { receberJogoDeMesa } from '../estadoDoJogoDeMesa'
@@ -246,20 +247,16 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
           return
         }
         const aberta = ctx.state.cassino
-        if (msg.type === 'cassino.maquina') {
+        if (msg.type === 'cassino.maquina' && msg.mudou !== true) {
           const sabe = { repetido: msg.volta === true, mestreATemPronta: false }
           if (!conviteAbreNaTela(ctx, 'cassino', { sessao: msg.sessao, convite: msg }, sabe, () => ctx.enviarCassino({ type: 'cassino.sair', sessao: msg.sessao }))) return
         }
         if (msg.type === 'cassino.recusado' && aberta?.convite.pinId !== msg.pinId) {
-          const id = ctx.nextNoticeId++
-          ctx.setState({ cassinoRecusado: { id, pinId: msg.pinId, motivo: msg.motivo } })
-          setTimeout(() => {
-            if (ctx.state.cassinoRecusado?.id === id) ctx.setState({ cassinoRecusado: undefined })
-          }, CASSINO_RECUSA_AVISO_MS)
+          avisarNoMapaDoCassino(ctx, textoDaRecusaDoCassino(msg.motivo), CASSINO_RECUSA_AVISO_MS)
           return
         }
         const cassino = receberCassino(aberta, msg)
-        if (cassino !== aberta) ctx.setState({ cassino, cassinoRecusado: undefined })
+        if (cassino !== aberta) ctx.setState({ cassino, avisoDoCassino: undefined })
         return
       }
       case 'pesca.convite':

@@ -66,6 +66,26 @@
 .cas-maquina { position: relative; width: min(96cqw, calc(96cqh * 760 / 720)); aspect-ratio: 760 / 720; container-type: inline-size; }
 .cas-corpo { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
+/* A batalha começou com os rolos no ar: por cima da máquina, até ela sair da frente. */
+.cas-aviso {
+  position: absolute;
+  inset: 12px 0 auto;
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin-inline: auto;
+  padding: 10px 18px;
+  border: 1px solid var(--latao);
+  border-radius: 10px;
+  background: var(--pedra-alta);
+  color: var(--pergaminho);
+  font-weight: 600;
+  transition: opacity 160ms var(--sai), transform 220ms var(--sai);
+}
+@starting-style {
+  .cas-aviso { opacity: 0; transform: translateY(-8px); }
+}
+
 .cas-letreiro {
   position: absolute;
   display: grid;
@@ -117,6 +137,7 @@
   touch-action: manipulation;
   transition: transform 110ms var(--sai), box-shadow 110ms var(--sai);
 }
+.cassino .cas-botao[data-comprido] { font-size: 1.85cqw; }
 .cassino .cas-botao:active { transform: translateY(0.7cqw); box-shadow: 0 0.2cqw 0 #6f121a; }
 .cassino .cas-botao:focus-visible { box-shadow: 0 0.9cqw 0 #6f121a, 0 0 0 0.6cqw #1a1a1e, 0 0 0 1.1cqw var(--latao); }
 .cas-alavanca__lugar { position: absolute; }
@@ -259,9 +280,10 @@
 .cassino[data-palco] .cas-mesa { height: auto; padding: 6px 14px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cas-festa__placa, .cas-bau { transition: opacity 220ms ease; }
+  .cas-festa__placa, .cas-bau, .cas-aviso { transition: opacity 220ms ease; }
   @starting-style {
     .cas-festa__placa, .cas-bau { transform: translateX(-50%); }
+    .cas-aviso { transform: none; }
   }
   .cassino :is(.cas-pequeno, .cas-acao, .cas-aposta button):active:not(:disabled) { transform: none; }
 }

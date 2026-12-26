@@ -5,9 +5,10 @@ import { ponteDoCassino, useCassinoDoMestreStore } from '../../stores/cassinoDoM
 import { useMapStore } from '../../stores/mapStore'
 import { APOSTAS_MINIMAS, FALA_MAX_LENGTH, FORCA_CHEIA, NOME_DA_PECA, NPC_MAX_LENGTH, type MinigameCassino } from '../../minigames/cassino/tipos'
 import { COMECA, comecaCom, contaComSaldo, contaDaFicha, COTACAO, cotacaoDe, modoDasFichas, saldoDaConta } from '../../regras/cassino/fichas'
-import { GRANDE_VEZES, PECAS_DO_CASSINO, type TamanhoDaFesta } from '../../regras/cassino/maquinas'
+import { custoDaAposta, FRENTE_DA_MAQUINA, GRANDE_VEZES, PECAS_DO_CASSINO, type MaquinaDoCassino, type TamanhoDaFesta } from '../../regras/cassino/maquinas'
 import { NIVEIS_DO_CASSINO, type NivelDoCassino } from '../../regras/cassino/niveis'
-import { CENTESIMOS, devolucaoMedia, NOITES_NO_LUCRO } from '../../regras/cassino/rolos'
+import { GIROS_DA_NOITE } from '../../regras/cassino/noites'
+import { CENTESIMOS, devolucaoMedia } from '../../regras/cassino/rolos'
 import { verbeteDoItemDoAcervo } from '../../regras/itemDoAcervoParaElas'
 import type { ContaDoCassino, ModoDasFichas } from '../../types/mapa/cassino'
 import { NumeroComPassos } from '../aoAcionar/LinhaDoEfeito'
@@ -15,6 +16,7 @@ import { Botao } from '../grimorio/Botao'
 import { Deslizante } from '../livro/BrilhoESomDoObjetoFicha'
 import { NomeDoPreludio } from '../livro/NomeDoPreludio'
 import { CampoDeTexto, Pastilhas } from './campos'
+import { useNoitesNoLucro } from './useNoitesNoLucro'
 
 /**
  * O PAINEL DO MESTRE de uma peça do cassino. Só aqui aparecem o nível, a vantagem da casa e as fichas de todos: a jogadora vê
@@ -70,10 +72,11 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
         <>
           <fieldset className="lb-minigame__grupo">
             <legend className="lb-label">Quanto a casa leva</legend>
-            <Pastilhas rotulo="Quanto a casa leva" opcoes={NIVEIS} valor={nivel} onChange={(novo) => mudar({ nivel: novo })} />
+            <Pastilhas rotulo="Quanto a casa leva" opcoes={NIVEIS} classe="lb-seg--grid" valor={nivel} onChange={(novo) => mudar({ nivel: novo })} />
             <span className="lb-label">
-              Só você vê: de cada 100 fichas apostadas, a casa fica com {Math.round((1 - devolucaoMedia(peca, nivel)) * 100)}. De cada 100 noites, {NOITES_NO_LUCRO[peca][nivel]} acabam no lucro. O prêmio grande sai em cerca de 1 a cada 5.000 giros.
+              Só você vê: de cada 100 fichas apostadas, a casa fica com {Math.round((1 - devolucaoMedia(peca, nivel)) * 100)}. O prêmio grande sai em cerca de 1 a cada 5.000 giros.
             </span>
+            <NoitesNoLucro maquina={peca} nivel={nivel} apostaMinima={minigame.apostaMinima} />
           </fieldset>
           <fieldset className="lb-minigame__grupo">
             <legend className="lb-label">Aposta mínima, em fichas</legend>
@@ -90,6 +93,34 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
       <QuemJoga pinId={pinId} />
       <FichasDaCena />
     </>
+  )
+}
+
+/** Quantas noites acabam no lucro com o que está escolhido agora; no moderno, com cada quantidade de linhas, porque ela escolhe. */
+function NoitesNoLucro({ maquina, nivel, apostaMinima }: { maquina: MaquinaDoCassino; nivel: NivelDoCassino; apostaMinima: number }) {
+  const cassino = useMapStore((s) => s.map.cassino)
+  // Com moedas, quem compra decide com quanto chega: a conta é a do começo de fábrica.
+  const fichas = modoDasFichas(cassino) === 'moedas' ? COMECA.padrao : comecaCom(cassino)
+  const { opcoesDeLinhas } = FRENTE_DA_MAQUINA[maquina]
+  const medidas = useNoitesNoLucro(maquina, nivel, apostaMinima, fichas)
+  const comLinhas = (linhas: number) => `com ${linhas === 1 ? '1 linha' : `${linhas} linhas`}`
+  return (
+    <span className="lb-label">
+      Uma noite são {GIROS_DA_NOITE} giros de {numero(apostaMinima)}{opcoesDeLinhas.length > 1 ? ' por linha' : ''}, chegando com {numero(fichas)} fichas. De cada 100 noites, acabam no lucro:{' '}
+      {medidas === null ? (
+        'contando.'
+      ) : opcoesDeLinhas.length === 1 ? (
+        <b>{medidas[0]}.</b>
+      ) : (
+        opcoesDeLinhas.map((linhas, i) => (
+          <span key={linhas}>
+            {i === 0 ? '' : i === opcoesDeLinhas.length - 1 ? ' e ' : ', '}
+            {fichas < custoDaAposta(maquina, { valor: apostaMinima, linhas }) ? 'nem um giro' : <b>{medidas[i]}</b>} {comLinhas(linhas)}
+          </span>
+        ))
+      )}
+      {medidas !== null && opcoesDeLinhas.length > 1 && `. A máquina abre ${comLinhas(opcoesDeLinhas[opcoesDeLinhas.length - 1])}.`}
+    </span>
   )
 }
 
@@ -161,11 +192,14 @@ function FichasDaCena() {
       <span className="lb-label">
         {modo === 'mentira' ? 'Cada um começa com o mesmo tanto, e nada vira moeda.' : 'Compram com as moedas da bolsa no balcão, e trocam de volta. As fichas de mentira ficam guardadas à parte.'}
       </span>
-      {modo === 'mentira' ? (
-        <NumeroComPassos rotulo="Cada um começa com" valor={comecaCom(cassino)} faixa={COMECA} passo={10} mostrar={(n) => `${numero(n)} fichas`} onChange={(comeca) => ajustarCassino({ comeca })} />
-      ) : (
-        <NumeroComPassos rotulo="Uma moeda vale" valor={cotacaoDe(cassino)} faixa={COTACAO} passo={1} mostrar={(n) => (n === 1 ? '1 ficha' : `${numero(n)} fichas`)} onChange={(cotacao) => ajustarCassino({ cotacao })} />
-      )}
+      <div className="lb-field">
+        <span className="lb-label" aria-hidden="true">{modo === 'mentira' ? 'Cada um começa com' : '1 moeda vale'}</span>
+        {modo === 'mentira' ? (
+          <NumeroComPassos rotulo="Cada um começa com" valor={comecaCom(cassino)} faixa={COMECA} passo={10} mostrar={(n) => `${numero(n)} fichas`} onChange={(comeca) => ajustarCassino({ comeca })} />
+        ) : (
+          <NumeroComPassos rotulo="1 moeda vale" valor={cotacaoDe(cassino)} faixa={COTACAO} passo={1} mostrar={(n) => (n === 1 ? '1 ficha' : `${numero(n)} fichas`)} onChange={(cotacao) => ajustarCassino({ cotacao })} />
+        )}
+      </div>
       <span className="lb-label">A mesa já juntou {numero(pote)} para o prêmio grande.</span>
       {contas.size === 0 ? <span className="lb-label">Nenhum personagem nesta cena ainda.</span> : [...contas.values()].map((conta) => <LinhaDaConta key={conta.de} conta={conta} />)}
     </fieldset>

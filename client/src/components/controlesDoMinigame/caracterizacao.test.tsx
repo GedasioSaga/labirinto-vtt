@@ -11,6 +11,9 @@ import { MinigameControls, type MinigameControlsProps } from '../MinigameControl
  * os painéis para `controlesDoMinigame/` não pode mudar um caractere.
  */
 
+// Com a chave do cassino ligada: o retrato é de todos os jogos, e não muda quando a chave muda.
+vi.mock('../../regras/cassino/chave', () => ({ CASSINO_COM_JOGO: true }))
+
 const PORTA = { value: null, options: [{ id: 'w1', label: 'Porta da cripta' }], onChange: vi.fn() }
 
 /** O id de `useId` muda com a ordem dos testes; o resto do HTML é o que importa. */

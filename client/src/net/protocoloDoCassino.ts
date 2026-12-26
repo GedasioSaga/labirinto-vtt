@@ -28,10 +28,11 @@ const NOME_DO_PREMIO_MAX = 120
 
 /**
  * Por que o mestre não deixou: `longe` = nenhuma ficha dela encostada; `batalha` = a cena está em combate; `fichas` = não tem
- * para esta aposta; `moedas` = a bolsa não dá, ou não cabe; `indisponivel` = o resto (cena em pausa, máquina desligada).
+ * para esta aposta; `moedas` = a bolsa não dá, ou não cabe; `aposta` = a máquina não aceita mais este valor; `pausa` = a cena
+ * está em pausa; `sumiu` = a peça saiu do mapa; `indisponivel` = o resto.
  */
-export type CassinoMotivoDaRecusa = 'longe' | 'batalha' | 'fichas' | 'moedas' | 'indisponivel'
-const MOTIVOS: readonly CassinoMotivoDaRecusa[] = ['longe', 'batalha', 'fichas', 'moedas', 'indisponivel']
+const MOTIVOS = ['longe', 'batalha', 'fichas', 'moedas', 'aposta', 'pausa', 'sumiu', 'indisponivel'] as const
+export type CassinoMotivoDaRecusa = (typeof MOTIVOS)[number]
 
 /** As fichas dela e o que vale na mesa agora. */
 export interface ContaNaTela {
@@ -72,6 +73,8 @@ export interface CassinoMaquinaMessage {
   festa: number
   /** O mestre chamou: ela escolhe entrar ou não. */
   convite?: true
+  /** O mestre mexeu na peça com ela aberta: as regras de agora, sem tocar no que está no ar. */
+  mudou?: true
   /** Repetida porque a conexão é nova; `ultimo` é a puxada que ela pode não ter visto, já paga. */
   volta?: true
   ultimo?: GiroNaTela
@@ -228,6 +231,7 @@ function lerMaquina(valor: Record<string, unknown>, sessao: string): CassinoMaqu
     festa: ehInteiro(festa, 0, 100) ? festa : 100,
     ...(isRecord(premio) && ehTexto(premio.nome, NOME_DO_PREMIO_MAX) && premio.nome !== '' ? { premio: { nome: premio.nome } } : {}),
     ...(valor.convite === true ? { convite: true as const } : {}),
+    ...(valor.mudou === true ? { mudou: true as const } : {}),
     ...(valor.volta === true ? { volta: true as const } : {}),
     ...(ultimo === null ? {} : { ultimo }),
   }

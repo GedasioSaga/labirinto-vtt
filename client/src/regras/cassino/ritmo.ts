@@ -14,6 +14,8 @@ const SUSPENSE_MS = 1100
 export const ASSENTAR_MS = 380
 /** Entre um giro grátis e o outro, com o ganho daquele à vista. */
 export const ENTRE_GIROS_MS = 700
+/** Os giros grátis depois que ela pede pressa: os rolos param quase juntos, e a pausa entre um giro e outro é um piscar. */
+export const GRATIS_LIGEIRO = { primeiroRoloMs: 420, entreRolosMs: 25, entreGirosMs: 120 } as const
 /** O baú tremendo até abrir. */
 export const TESOURO_MS = 1800
 

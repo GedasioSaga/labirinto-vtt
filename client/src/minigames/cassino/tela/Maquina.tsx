@@ -18,6 +18,8 @@ import { imagemDoSimbolo, prepararRastros, rastroDoSimbolo } from './simbolos'
 export interface MaoNaMaquina {
   /** O gesto do teclado: puxa, ou para os rolos que já correm. */
   agir(): void
+  /** Só para o que já corre. */
+  apressar(): void
 }
 
 interface MaquinaProps {
@@ -29,7 +31,7 @@ interface MaquinaProps {
   /** Muda a cada recusa do mestre: os rolos param onde estavam. */
   recusa?: number
   linhas: number
-  /** O prêmio grande de agora, em fichas: o da aposta mais o que a mesa juntou. */
+  /** O prêmio grande que ela já pode ver, em fichas: o da aposta mais o que a mesa juntou. */
   grande: number
   /** De 0 a 1. */
   festa: number
@@ -49,6 +51,10 @@ interface Vista {
   /** A rodada parada no vidro. */
   rodada: Rodada | null
   indice: number
+  /** Mandou parar antes de o mestre responder: os rolos param assim que ele disser no quê. */
+  parando: boolean
+  /** Pediu pressa nos giros grátis. */
+  ligeiro: boolean
   bau: boolean
   festa: TamanhoDaFesta
 }
@@ -70,10 +76,8 @@ export function Maquina(props: MaquinaProps): JSX.Element {
   const frente = FRENTE_DA_MAQUINA[maquina]
   const { vidro, letreiro, botao, bandeja } = MEDIDAS[maquina]
   const parada = giro !== undefined && !encenar ? (giro.giro.rodadas[giro.giro.rodadas.length - 1] ?? null) : null
-  const [vista, setVista] = useState<Vista>({ correndo: false, pararam: frente.rolos, suspense: false, rodada: parada, indice: 0, bau: false, festa: 'nada' })
+  const [vista, setVista] = useState<Vista>({ correndo: false, pararam: frente.rolos, suspense: false, rodada: parada, indice: 0, parando: false, ligeiro: false, bau: false, festa: 'nada' })
   const [linhaVista, setLinhaVista] = useState(0)
-  /** O letreiro não conta o resultado antes da hora: parado no valor de quando ela puxou. */
-  const [presoEm, setPresoEm] = useState<number | null>(null)
 
   const fitas = useRef<(HTMLDivElement | null)[]>([])
   const pintadas = useRef<string[][]>([])
@@ -140,7 +144,6 @@ export function Maquina(props: MaquinaProps): JSX.Element {
       } else {
         const tamanho = atual === undefined ? 'nada' : tamanhoDaFesta(atual.giro.premio, custoDaAposta(maquina, atual.aposta), atual.giro.grande !== undefined)
         som()?.festa(tamanho)
-        setPresoEm(null)
         setVista((v) => ({ ...v, correndo: false, bau: false, festa: tamanho }))
         aoMexer(false)
       }
@@ -155,7 +158,7 @@ export function Maquina(props: MaquinaProps): JSX.Element {
     const agora = performance.now()
     if (cena.fase === 'parada') cena.puxar(agora)
     cena.chegou(giro.giro, agora)
-    setVista((v) => ({ ...v, correndo: true, rodada: null, festa: 'nada', pararam: 0 }))
+    setVista((v) => ({ ...v, correndo: true, parando: false, rodada: null, festa: 'nada', pararam: 0 }))
     aoMexer(true)
     andar()
   }, [andar, aoMexer, cena, giro])
@@ -165,8 +168,7 @@ export function Maquina(props: MaquinaProps): JSX.Element {
     cena.desistir()
     pintar(performance.now())
     som()?.negado()
-    setPresoEm(null)
-    setVista((v) => ({ ...v, correndo: false, pararam: frente.rolos }))
+    setVista((v) => ({ ...v, correndo: false, parando: false, pararam: frente.rolos }))
     aoMexer(false)
     // Só a recusa nova importa: o resto é lido como está na hora.
   }, [recusa]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -192,10 +194,13 @@ export function Maquina(props: MaquinaProps): JSX.Element {
     return () => clearInterval(troca)
   }, [noGrande, quantosGanhos])
 
+  const apressar = useCallback(() => {
+    cena.apressar(performance.now())
+    setVista((v) => ({ ...v, parando: cena.vaiPararAoChegar, ligeiro: v.indice > 0 }))
+  }, [cena])
   const agir = useCallback(() => {
-    const agora = performance.now()
     if (cena.fase !== 'parada') {
-      cena.apressar(agora)
+      apressar()
       return
     }
     if (!aoPuxar()) {
@@ -204,25 +209,25 @@ export function Maquina(props: MaquinaProps): JSX.Element {
     }
     som()?.puxou()
     som()?.rolando()
-    setPresoEm(grande)
-    setVista((v) => ({ ...v, correndo: true, rodada: null, indice: 0, festa: 'nada', pararam: 0, suspense: false }))
+    setVista((v) => ({ ...v, correndo: true, rodada: null, indice: 0, ligeiro: false, festa: 'nada', pararam: 0, suspense: false }))
     aoMexer(true)
-    cena.puxar(agora)
+    cena.puxar(performance.now())
     andar()
-  }, [andar, aoMexer, aoPuxar, cena, grande, som])
-  useImperativeHandle(ref, () => ({ agir: () => (braco.current === null ? agir() : braco.current.puxar()) }), [agir])
+  }, [andar, aoMexer, aoPuxar, apressar, cena, som])
+  useImperativeHandle(ref, () => ({ agir: () => (braco.current === null ? agir() : braco.current.puxar()), apressar }), [agir, apressar])
 
   const ganhoVisto = quantosGanhos === 0 ? null : linhaVista % quantosGanhos
   const acesas = casasDoGanho(maquina, vista.rodada, ganhoVisto ?? -1)
   const ganho = ganhoVisto === null ? undefined : vista.rodada?.ganhos[ganhoVisto]
   const gratis = giro !== undefined && vista.indice > 0 ? `Giro grátis ${vista.indice} de ${giro.giro.rodadas.length - 1}` : null
-  const nomeDoGesto = vista.correndo ? 'Parar os rolos' : maquina === 'antigo' ? 'Puxar a alavanca' : 'Girar'
+  const acelera = gratis !== null && !vista.ligeiro
+  const nomeDoGesto = vista.correndo ? (acelera ? 'Acelerar os giros grátis' : 'Parar os rolos') : maquina === 'antigo' ? 'Puxar a alavanca' : 'Girar'
 
   return (
     <div className="cas-maquina" data-maquina={maquina} data-festa={vista.festa} data-correndo={vista.correndo || undefined} data-calmo={calmo || undefined}>
       <Corpo maquina={maquina} />
       <output className="cas-letreiro" style={{ left: pct(letreiro.x, LARGURA), top: pct(letreiro.y, ALTURA), width: pct(letreiro.w, LARGURA), height: pct(letreiro.h, ALTURA) }}>
-        {gratis ?? `Prêmio grande ${(presoEm ?? grande).toLocaleString('pt-BR')}`}
+        {gratis ?? `Prêmio grande ${grande.toLocaleString('pt-BR')}`}
       </output>
       <div className="cas-vidro" ref={vidroRef} style={{ left: pct(vidro.x, LARGURA), top: pct(vidro.y, ALTURA), width: pct(vidro.w, LARGURA), height: pct(vidro.h, ALTURA) }}>
         {Array.from({ length: frente.rolos }, (_, i) => (
@@ -245,10 +250,10 @@ export function Maquina(props: MaquinaProps): JSX.Element {
       </div>
       {botao !== undefined && (
         <button
-          type="button" className="cas-botao" aria-label={nomeDoGesto} title={nomeDoGesto} onClick={agir}
+          type="button" className="cas-botao" aria-label={nomeDoGesto} title={nomeDoGesto} data-comprido={(vista.correndo && (acelera || vista.parando)) || undefined} onClick={agir}
           style={{ left: pct(botao.x - botao.r, LARGURA), top: pct(botao.y - botao.r, ALTURA), width: pct(botao.r * 2, LARGURA), height: pct(botao.r * 2, ALTURA) }}
         >
-          {vista.correndo ? 'Parar' : 'Girar'}
+          {!vista.correndo ? 'Girar' : vista.parando ? 'Parando' : acelera ? 'Acelerar' : 'Parar'}
         </button>
       )}
       {maquina === 'antigo' && (

@@ -49,7 +49,6 @@ import type { RespostaDaFechaduraNoJogador } from '../fechadura/respostaDaFechad
 import type { DocumentoMotivoDaRecusa } from '../../net/protocoloDoDocumento'
 import type { AlquimiaMotivoDaRecusa } from '../../net/protocoloDaAlquimia'
 import type { AlquimiaDoJogador } from '../estadoDaAlquimia'
-import type { CassinoMotivoDaRecusa } from '../../net/protocoloDoCassino'
 import type { CassinoDoJogador, FestaNoMapa } from '../estadoDoCassino'
 import type { PescaMotivoDaRecusa } from '../../net/protocoloDaPesca'
 import type { MotivoDaRecusaDeMesa } from '../../net/protocoloDoJogoDeMesa'
@@ -628,8 +627,8 @@ export interface PlayerState {
   alquimiaRecusada?: { id: number; pinId: string; motivo: AlquimiaMotivoDaRecusa }
   /** CASSINO: a máquina ou o balcão aberto nesta tela (`player/estadoDoCassino.ts`). Sai com `fecharCassino`, ou com a sala. */
   cassino?: CassinoDoJogador
-  /** CASSINO: o host não abriu a peça (`cassino.recusado`); some sozinho em `CASSINO_RECUSA_AVISO_MS`. */
-  cassinoRecusado?: { id: number; pinId: string; motivo: CassinoMotivoDaRecusa }
+  /** CASSINO: o host não abriu a peça, ou a batalha a fechou; some sozinho (`avisoDoCassino.ts`). */
+  avisoDoCassino?: { id: number; texto: string }
   /** CASSINO: as máquinas à vista que vão festejar no mapa agora (`player/FestaDoCassinoNoMapa.tsx`). */
   festasDoCassino?: readonly FestaNoMapa[]
   /** MISTURA LIVRE: o caderno do grupo, lido longe da mesa (Lugares › Minhas pistas). Ausente = o grupo não achou nada ainda. */

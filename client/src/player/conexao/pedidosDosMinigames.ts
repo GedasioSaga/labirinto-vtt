@@ -23,6 +23,8 @@ import { esquecerDeixadas, fecharPartidaDeMesa, voltarAPropriaPartida } from '..
 import { pescaAceitaPronto, pescaNaAgua, registrarLance } from '../estadoDaPesca'
 import { TIRO_VIVO_INTERVALO_MS, type TiroPlayerMessage } from '../../net/protocoloDoTiro'
 import { tiroAceitaPronto, tiroAtirando } from '../estadoDoTiro'
+import { CASSINO_BATALHA_AVISO_MS, CASSINO_REPETE_MS } from '../estadoDoCassino'
+import { avisarNoMapaDoCassino } from './avisoDoCassino'
 import type { PlayerState } from './estado'
 import type { PlayerConnection } from './contrato'
 import { chaveDaChamada, type ChamadaNaTela, type ProntosDados } from './conviteNaTela'
@@ -137,8 +139,16 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
     const cassino = ctx.state.cassino
     if (cassino === undefined || cassino.esperando) return false
     const vez = cassino.vez + 1
-    if (!ctx.enviarCassino(montar(cassino.sessao, vez))) return false
+    const gesto = montar(cassino.sessao, vez)
+    if (!ctx.enviarCassino(gesto)) return false
     ctx.setState({ cassino: { ...cassino, vez, esperando: true } })
+    const repetir = (): void => {
+      const agora = ctx.state.cassino
+      if (agora?.sessao !== gesto.sessao || agora.vez !== vez || !agora.esperando) return
+      ctx.enviarCassino(gesto)
+      setTimeout(repetir, CASSINO_REPETE_MS)
+    }
+    setTimeout(repetir, CASSINO_REPETE_MS)
     return true
   }
 
@@ -421,9 +431,10 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       return gestoNoCassino((sessao, vez) => ({ type: 'cassino.pilha', sessao, vez }))
     },
 
-    fecharCassino() {
+    fecharCassino(porque) {
       const cassino = ctx.state.cassino
       if (cassino === undefined) return
+      if (porque !== undefined) avisarNoMapaDoCassino(ctx, porque, CASSINO_BATALHA_AVISO_MS)
       ctx.enviarCassino({ type: 'cassino.sair', sessao: cassino.sessao })
       ctx.prontosDados.delete('cassino')
       lembrarQueFechou(cassino)
