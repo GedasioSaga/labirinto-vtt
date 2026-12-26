@@ -203,6 +203,15 @@ export function fichaComOsDadosMudados(personagem: Personagem, mudados: readonly
   return fichaComAsFotosDosCartoes(comAsVagas, porId)
 }
 
+/** Das coisas que mudaram, as que estas fichas têm e que mudam nelas: o aviso ao mestre só diz o nome destas. */
+export function coisasQueMudamAsFichas(fichas: readonly Personagem[], itens: readonly ItemFonte[], dados: readonly DadosMudados[]): Set<string> {
+  const mudaAlguma = (aplicar: (ficha: Personagem) => Personagem): boolean => fichas.some((ficha) => aplicar(ficha) !== ficha)
+  return new Set([
+    ...itens.filter((item) => mudaAlguma((ficha) => fichaComOEfeitoDoItem(ficha, item))).map((item) => item.id),
+    ...dados.filter((mudado) => mudaAlguma((ficha) => fichaComOsDadosMudados(ficha, [mudado]))).map((mudado) => mudado.itemId),
+  ])
+}
+
 /** A foto nova do cartão ligado à coisa; `null` = fica a dele (escolhida à mão, ou a coisa não trocou de foto). */
 function fotoQueOCartaoSegue(cartao: CartaoDaFicha, porId: ReadonlyMap<string, DadosMudados>): string | null {
   const mudado = cartao.itemId === undefined ? undefined : porId.get(cartao.itemId)

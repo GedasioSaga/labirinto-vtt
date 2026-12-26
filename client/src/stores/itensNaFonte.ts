@@ -1,5 +1,6 @@
 import type { ItemDoCatalogo } from '../lib/acervoDeItens'
 import {
+  coisasQueMudamAsFichas,
   comAEscolhaDasCopias,
   comAsCopiasEmDia,
   ensaiarCopias,
@@ -42,9 +43,12 @@ function fichasQueMudam(antes: readonly Personagem[], depois: readonly Personage
 const juntos = (nomes: readonly string[]): string => [...new Set(nomes)].join(', ')
 
 /** SALVAR A COISA: as cópias de cada item cujo efeito ou dados mudaram seguem a fonte na hora. Nunca lança: a falha vira aviso. */
-async function seguirOAcervo(itens: readonly ItemDoCatalogo[], dados: readonly DadosMudados[], nomes: readonly string[]): Promise<void> {
+async function seguirOAcervo(itens: readonly ItemDoCatalogo[], dados: readonly DadosMudados[], nomePorId: ReadonlyMap<string, string>): Promise<void> {
   const aplicar = (lista: Personagem[]): Personagem[] =>
     itens.reduce((atuais, item) => atuais.map((ficha) => fichaComOEfeitoDoItem(ficha, item)), lista).map((ficha) => fichaComOsDadosMudados(ficha, dados))
+  // Contadas antes de regravar. Uma leva do Acervo (as fotos da alquimia) muda 17 coisas de uma vez, e a mochila tem uma.
+  const nelas = coisasQueMudamAsFichas([...(useMundoDoLivroStore.getState().daPasta ?? []), ...personagensAtivos(useAdventureStore.getState())], itens, dados)
+  const nomes = [...nomePorId].flatMap(([id, nome]) => (nelas.has(id) ? [nome] : []))
   try {
     const mudam = [...(await seguirNoLivro(aplicar)), ...(await seguirNaAventura(aplicar))]
     if (mudam.length > 0) useToastStore.getState().push('info', `${juntos(nomes)}: a mochila de ${juntos(mudam)} segue o Acervo.`)
@@ -87,7 +91,7 @@ useAcervoDeItensStore.subscribe((state, antes) => {
   const dados = itensComOsDadosMudados(antes.itens, state.itens)
   if (mudaram.length === 0 && dados.length === 0) return
   const ids = new Set([...mudaram.map((item) => item.id), ...dados.map((mudado) => mudado.itemId)])
-  const nomes = state.itens.filter((item) => ids.has(item.id)).map((item) => item.nome)
+  const nomes = new Map(state.itens.filter((item) => ids.has(item.id)).map((item) => [item.id, item.nome]))
   // Numa tarefa à parte: o Salvar da janela termina de pintar antes de as fichas serem regravadas (nenhum trecho longo junto).
   setTimeout(() => void seguirOAcervo(mudaram, dados, nomes), 0)
 })

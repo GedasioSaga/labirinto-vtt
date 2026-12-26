@@ -1,8 +1,9 @@
 /** F6, itens numa fonte só (ARMAS-FONTE-UNICA §9): a cópia que já segue segue sozinha; o conflito espera o mestre. */
 import { describe, expect, it } from 'vitest'
 import type { CarriedItem, EfeitoDoItem } from '../../types/map'
+import type { ItemDoCatalogo } from '../acervoDeItens'
 import type { Personagem } from '../personagem'
-import { comAEscolhaDasCopias, comAsCopiasQueSeguem, ensaiarCopias, itensComOEfeitoMudado } from './efeitoNasCopias'
+import { coisasQueMudamAsFichas, comAEscolhaDasCopias, comAsCopiasQueSeguem, ensaiarCopias, itensComOEfeitoMudado, itensComOsDadosMudados } from './efeitoNasCopias'
 
 const cura = (quanto: number): EfeitoDoItem => ({ mecanica: { versao: 1, acao: 'simples', alvo: { quem: 'aliados', forma: { tipo: 'um' } }, efeitos: [{ tipo: 'cura', recurso: 'hp', quanto: { fixo: quanto }, emQuem: 'alvo' }] }, gasta: 'um', onde: 'sempre' })
 const POCAO = { id: 'item_pocao', nome: 'Poção', efeito: cura(100) }
@@ -31,5 +32,16 @@ describe('as cópias do item nas mochilas', () => {
     expect(comAEscolhaDasCopias([alexei], POCAO, 'separar')[0]?.mochila?.[0]).toEqual({ id: 'v1', nome: 'Poção', quantidade: 2 })
     const novaPocao = { ...POCAO, efeito: cura(120) }
     expect(itensComOEfeitoMudado([POCAO, CORDA], [novaPocao, { ...CORDA, nome: 'Corda longa' }])).toEqual([novaPocao])
+  })
+})
+
+describe('o aviso ao mestre quando o Acervo muda várias coisas de uma vez', () => {
+  it('só diz o nome das coisas que a mochila tem', () => {
+    const coisa = (id: string, imagem: string | null): ItemDoCatalogo => ({ id, nome: id, imagem, descricao: '', categoria: 'Alquimia', preco: null, empilhavel: true }) as unknown as ItemDoCatalogo // só o que a cópia lê (fixture de teste)
+    const antes = [coisa('agua', null), coisa('flor', null)]
+    const depois = [coisa('agua', 'midia:agua.png'), coisa('flor', 'midia:flor.png')]
+    const dados = itensComOsDadosMudados(antes, depois)
+    expect(dados.map((mudado) => mudado.itemId)).toEqual(['agua', 'flor'])
+    expect([...coisasQueMudamAsFichas([ficha('Rute', [{ id: 'v1', nome: 'agua', itemId: 'agua', quantidade: 5 }])].map((quem) => ({ ...quem, abas: {} })), [], dados)]).toEqual(['agua'])
   })
 })
