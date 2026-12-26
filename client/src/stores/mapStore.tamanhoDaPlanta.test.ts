@@ -121,5 +121,6 @@ describe('a casa dividida que muda de tamanho', () => {
     const antes = s().map
     for (const largura of [2, 22, 220, 26 * G]) s().resizeRoomDimensions(SALA, largura, 12 * G)
     expect(vaos(antes, s().map)).toBe(0)
-  })
+    // São 100 casas inteiras: leva de 4 a 8 s com a máquina ocupada, e o limite padrão é 5.
+  }, 60_000)
 })
