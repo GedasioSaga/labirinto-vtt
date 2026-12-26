@@ -1,4 +1,5 @@
 import type { MapData } from '../../types/map'
+import type { EstadoDoMorador } from './moradores/estado'
 
 /**
  * VIDA (rotina de NPC e gente de fundo, `docs/planos/imersao/ROTINA-ARQUITETURA.md`): os
@@ -84,6 +85,11 @@ export interface Figurante {
    * figurante: nunca vai ao arquivo; à jogadora vai só o número de quem está sentado à vista (`vida.sentados`).
    */
   sentadoEm?: AssentoDoFigurante
+  /**
+   * MORADOR (População usa os cômodos, `moradores/`): tem casa, cama e hora, e quem o move é `passoDosMoradores`. A `area`
+   * dele é `casa:<id>`, que não é área de gente nenhuma: não conta no teto nem no empurrão da gente de fundo.
+   */
+  morador?: EstadoDoMorador
 }
 
 /**

@@ -38,6 +38,8 @@ export const NUMEROS_DO_FIGURANTE = 4096
  * a mesma pessoa tem sempre a mesma cara, e a cara não diz o id. O lugar e o passo entram por cima dela (R1.3).
  */
 export const APARENCIAS_DO_FIGURANTE = CARAS_DO_FIGURANTE
+/** Quantos à vista cabem numa tela (o leitor da página recusa lista maior): na praça com a cidade inteira, os primeiros. */
+export const GENTE_A_VISTA_MAX = 200
 /** Quantos números mortos a sessão lembra por jogadora: o número novo nunca repete um deles. */
 const APOSENTADOS_GUARDADOS = 256
 /** Tentativas de sorteio antes de procurar a próxima vaga em ordem. */
@@ -58,6 +60,8 @@ export interface EntradaDaGenteParaJogador {
   gente: readonly Figurante[]
   /** O mapa do piso dela nesta cena: a grade, as salas e as zonas ocultas. */
   mapa: MapData
+  /** O piso em que ela está: o morador de outro andar não aparece. Ausente = o térreo. */
+  piso?: number
   /** O recorte dela agora: a visão, os tetos fechados e as salas secretas fechadas para ela. */
   vista: Pick<PlayerMapView, 'vision' | 'roofs' | 'closedSecretRooms'>
   /** A zona oculta que o mestre revelou só a ela ("Revelar para…") não esconde nada dela. */
@@ -77,12 +81,14 @@ export interface GenteDaJogadora {
    * sempre parte da lista à vista. Nunca o assento, a reserva, o tempo sentado nem quem vai sentar.
    */
   sentados: number[]
+  /** Os números (da `lista`) de quem dorme numa cama. Nunca a casa, a cama, o nome da loja nem o motivo de quem não chegou. */
+  deitados: number[]
   numeros: NumerosDaGente
 }
 
 export function genteParaJogador(e: EntradaDaGenteParaJogador): GenteDaJogadora {
   const { mapa } = e
-  const aVista = mapa.grid > 0 ? e.gente.filter(figuranteAVista(e)) : []
+  const aVista = mapa.grid > 0 ? e.gente.filter(figuranteAVista(e)).slice(0, GENTE_A_VISTA_MAX) : []
   const porFigurante = new Map<number, number>()
   for (const f of aVista) {
     const antes = e.numeros.porFigurante.get(f.id)
@@ -105,7 +111,9 @@ export function genteParaJogador(e: EntradaDaGenteParaJogador): GenteDaJogadora 
   // Sentado de fato (o `sentado` de `lib/vida/gente/senta.ts`, sem puxar a regra do assento para o recorte).
   const sentados = aVista.filter((f) => f.sentadoEm?.fase === 'sentado').map((f) => porFigurante.get(f.id) ?? 0)
   sentados.sort((a, b) => a - b)
-  return { lista, sentados, numeros: { porFigurante, aposentados } }
+  const deitados = aVista.filter((f) => f.morador?.fase === 'dorme').map((f) => porFigurante.get(f.id) ?? 0)
+  deitados.sort((a, b) => a - b)
+  return { lista, sentados, deitados, numeros: { porFigurante, aposentados } }
 }
 
 /** O teste de "ela vê este figurante agora", com as contas do mapa feitas uma vez. */
@@ -115,12 +123,16 @@ function figuranteAVista(e: EntradaDaGenteParaJogador): (f: Figurante) => boolea
   const camadas = contextoDeCamadas(comCamadaApagadaOcultaDoJogador(mapa))
   // A sala da área tem de estar no piso dela e numa camada que os jogadores veem.
   const salasVistas = new Set(mapa.regions.filter((r) => r.room !== undefined && camadas.jogadorVeItem('regiao', r)).map((r) => r.id))
+  // O morador não tem área: anda de casa em casa e pela rua. Vale o piso dele, e a Sala que a camada esconde o esconde.
+  const piso = e.piso ?? 0
+  const salasEscondidas = mapa.regions.filter((r) => r.room !== undefined && !salasVistas.has(r.id) && r.points.length >= 3)
+  const moradorNoLugar = (f: Figurante): boolean => f.morador !== undefined && f.morador.piso === piso && !salasEscondidas.some((r) => dentroDoAnel(f, r.points))
   const zonas = activeConcealZones(mapa)
     .filter((zona) => !e.zonaReveladaAEla(zona.id))
     .map((zona) => ({ points: zona.points, reveladas: unveiledCellsOf(zona) }))
   return (f) => {
     const sala = salaDaArea.get(f.area)
-    if (sala === undefined || !salasVistas.has(sala)) return false
+    if (f.morador !== undefined ? !moradorNoLugar(f) : sala === undefined || !salasVistas.has(sala)) return false
     const p: RegionPoint = { x: f.x, y: f.y }
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false
     if (!vista.vision.some((anel) => anel.length >= 3 && dentroDoAnel(p, anel))) return false

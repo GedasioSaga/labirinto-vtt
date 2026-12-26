@@ -146,7 +146,7 @@ const inteiros = (lista: readonly unknown[]): lista is number[] => lista.every((
  */
 export function lerAvisosDaVida(valor: unknown): AvisosDaVidaNaTela | null {
   if (!isRecord(valor)) return null
-  const { cones = [], marcas = [], ondas = [], fu, sentados } = valor
+  const { cones = [], marcas = [], ondas = [], fu, sentados, deitados } = valor
   // R5.2: a furtividade da ficha dela; torta = a tela toda dos avisos fica com a de antes.
   const furtividade = lerFurtividadeNoFio(fu)
   if (furtividade === null) return null
@@ -173,13 +173,15 @@ export function lerAvisosDaVida(valor: unknown): AvisosDaVidaNaTela | null {
   }
   // Cidade viva, C4: quem está sentado; torto = os avisos ficam com os de antes.
   if (sentados !== undefined && (!Array.isArray(sentados) || sentados.length > GENTE_NO_FIO_MAX || !inteiros(sentados))) return null
+  // Quem dorme à vista dela: o mesmo cuidado.
+  if (deitados !== undefined && (!Array.isArray(deitados) || deitados.length > GENTE_NO_FIO_MAX || !inteiros(deitados))) return null
   const base: AvisosDaVidaNaTela = furtividade === undefined ? { cones: lidos, marcas: lidas, ondas: lidasOndas } : { cones: lidos, marcas: lidas, ondas: lidasOndas, furtividade }
-  return Array.isArray(sentados) && sentados.length > 0 ? { ...base, sentados } : base
+  return { ...base, ...(Array.isArray(sentados) && sentados.length > 0 ? { sentados } : {}), ...(Array.isArray(deitados) && deitados.length > 0 ? { deitados } : {}) }
 }
 
 /** Os avisos da tela: `undefined` quando não há cone, marca nem onda (como a tela sem eles). */
 export function avisosQueValemNaTela(avisos: AvisosDaVidaNaTela | null | undefined): AvisosDaVidaNaTela | undefined {
-  return avisos === null || avisos === undefined || (avisos.cones.length === 0 && avisos.marcas.length === 0 && avisos.ondas.length === 0 && avisos.furtividade === undefined && avisos.sentados === undefined) ? undefined : avisos
+  return avisos === null || avisos === undefined || (avisos.cones.length === 0 && avisos.marcas.length === 0 && avisos.ondas.length === 0 && avisos.furtividade === undefined && avisos.sentados === undefined && avisos.deitados === undefined) ? undefined : avisos
 }
 
 /** Nome de cena que o selo pode mostrar: texto não vazio, no teto do mestre. */

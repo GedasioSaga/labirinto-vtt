@@ -173,9 +173,10 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
       }
     }
     const mapa = floorMapOf(playerId, scene.map)
-    const { lista, sentados, numeros } = genteParaJogador({
+    const { lista, sentados, deitados, numeros } = genteParaJogador({
       gente: scene.gente ?? [],
       mapa,
+      piso,
       vista: view,
       zonaReveladaAEla: (zoneId) => secretReveals.get(zoneId)?.has(playerId) === true,
       numeros: numerosDaGente.get(playerId) ?? SEM_NUMEROS,
@@ -202,6 +203,7 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
     const vida: VidaNoFio = { gente: lista, ...alem.avisos }
     // Cidade viva, C4: quem está sentado, só entre os números que ela já recebe (o recorte é o da `lista`).
     if (sentados.length > 0) vida.sentados = sentados
+    if (deitados.length > 0) vida.deitados = deitados
     if (fu !== undefined) vida.fu = fu
     const sai = vidaVazia(vida) ? undefined : vida
     vidaFeita.set(playerId, { cena, piso, gente: scene.gente, cones: scene.cones, avisos: scene.avisos, furtiva: scene.furtiva, viu, visao: view.vision, feitaEm: agoraMs, vida: sai })

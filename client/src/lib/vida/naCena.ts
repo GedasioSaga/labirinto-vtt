@@ -1,5 +1,6 @@
 import type { MapData } from '../../types/map'
 import { AREA_DE_GENTE_LIGADA_PADRAO } from '../../types/mapa/vida'
+import { temMoradores } from '../../regras/moradia/quemMoraOnde'
 import type { CenaDaVida } from './tipos'
 
 /**
@@ -38,9 +39,9 @@ export function fichasComVidaNasCenas(cenas: readonly CenaDaVida[]): ReadonlySet
   return todas ?? NINGUEM
 }
 
-/** A cena tem alguma área de gente ligada. */
+/** A cena tem alguma área de gente ligada ou alguma casa com moradores. */
 export function temGente(map: MapData): boolean {
-  return (map.gente ?? []).some((area) => (area.ligada ?? AREA_DE_GENTE_LIGADA_PADRAO) && area.quantidade > 0)
+  return temMoradores(map) || (map.gente ?? []).some((area) => (area.ligada ?? AREA_DE_GENTE_LIGADA_PADRAO) && area.quantidade > 0)
 }
 
 /** Alguma cena tem vida (ficha com vida ou gente ligada). */

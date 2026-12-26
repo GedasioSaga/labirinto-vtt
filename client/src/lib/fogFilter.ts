@@ -72,7 +72,7 @@ export { type AvisosDaVidaNoFio, vidaParaJogador } from './nevoa/vidaParaJogador
 export { comAVisaoNoFio, visaoInteira } from './nevoa/visaoNoFio'
 // RASTROS (mecânica 1): as marcas no chão que caem num ponto que a jogadora vê agora.
 export { rastrosParaJogador } from './nevoa/rastrosParaJogador'
-export { aparenciaDoFigurante, type FiguranteNoFio, genteParaJogador, type NumerosDaGente, POSICAO_POR_CASA, PASSOS_DO_ANGULO, SEM_NUMEROS } from './nevoa/genteParaJogador'
+export { aparenciaDoFigurante, type FiguranteNoFio, GENTE_A_VISTA_MAX, genteParaJogador, type NumerosDaGente, POSICAO_POR_CASA, PASSOS_DO_ANGULO, SEM_NUMEROS } from './nevoa/genteParaJogador'
 import { faseDasCamadasEDosOlhos } from './nevoa/faseDasCamadasEDosOlhos'
 import { faseDasZonasOcultas } from './nevoa/faseDasZonasOcultas'
 import { mapaSemOQueMoraNaZona } from './nevoa/zonaComoChao'

@@ -244,8 +244,10 @@ export function quantosAgoraNaSala(map: MapData, salaId: string, periodo: Period
  * ou desligada leva todos na hora). A store aplica fora do tique também, porque tirar a última área desliga o relógio
  * e nenhum tique viria levá-los. Ninguém sai: a MESMA lista.
  */
-export function genteComAreaViva(map: Pick<MapData, 'gente'>, figurantes: readonly Figurante[]): readonly Figurante[] {
+export function genteComAreaViva(map: Pick<MapData, 'gente' | 'moradia'>, figurantes: readonly Figurante[]): readonly Figurante[] {
   const vivas = new Set((map.gente ?? []).filter((a) => a.ligada ?? AREA_DE_GENTE_LIGADA_PADRAO).map((a) => a.id))
-  const ficam = figurantes.filter((f) => vivas.has(f.area))
+  // O morador segue a casa dele, e não uma área: tirada a casa da lista, ele sai na hora.
+  const casas = new Set((map.moradia?.casas ?? []).map((c) => c.id))
+  const ficam = figurantes.filter((f) => (f.morador === undefined ? vivas.has(f.area) : casas.has(f.morador.casa)))
   return ficam.length === figurantes.length ? figurantes : ficam
 }

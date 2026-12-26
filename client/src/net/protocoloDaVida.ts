@@ -1,5 +1,5 @@
 import type { FurtividadeNoFio } from '../regras/vida/furtividade'
-import type { AvisosDaVidaNoFio, FiguranteNoFio } from '../lib/fogFilter'
+import { type AvisosDaVidaNoFio, type FiguranteNoFio, GENTE_A_VISTA_MAX } from '../lib/fogFilter'
 
 /**
  * VIDA NO FIO (R0.2a de `docs/planos/imersao/ROTINA-ARQUITETURA.md`): o campo `vida` da tela do jogador.
@@ -23,6 +23,8 @@ export interface VidaNoFio extends AvisosDaVidaNoFio {
    * sentado. Campo à parte (nunca um 6º número do figurante: o leitor da página derruba item com outro tamanho).
    */
   sentados?: number[]
+  /** Os números de quem dorme numa cama à vista dela (o morador, 26/12/2026), no molde de `sentados`. Ausente = ninguém. */
+  deitados?: number[]
   /** R5.2: a furtividade da ficha dela (`regras/vida/furtividade.ts`). Ausente = desligada ou sem ficha na cena. */
   fu?: FurtividadeNoFio
 }
@@ -54,7 +56,9 @@ export interface AvisosDaVidaNaTela {
   readonly furtividade?: FurtividadeNoFio
   /** Cidade viva, C4: os números dos figurantes sentados (`VidaNoFio.sentados`); ausente = ninguém sentado. */
   readonly sentados?: readonly number[]
+  /** Quem dorme (`VidaNoFio.deitados`); ausente = ninguém deitado. */
+  readonly deitados?: readonly number[]
 }
 
-/** Teto do que o leitor do jogador aceita: acima do teto de 80 por cena, com folga. */
-export const GENTE_NO_FIO_MAX = 200
+/** Teto do que o leitor do jogador aceita: acima do teto de 80 por cena; a cidade com moradores é cortada nele pelo mestre. */
+export const GENTE_NO_FIO_MAX = GENTE_A_VISTA_MAX

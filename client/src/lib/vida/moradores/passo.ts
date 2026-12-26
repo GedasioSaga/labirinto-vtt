@@ -1,0 +1,372 @@
+import type { MapData, Periodo, Wall } from '../../../types/map'
+import type { Leito } from '../../../regras/moradia/leitos'
+import { meioDaCasinha } from '../../../regras/moradia/espacoDeParedes'
+import { pontoNoLugar, type LugarDaCena, type ParteDoLugar } from '../../../regras/moradia/lugares'
+import { chaveDoMorador, moradiaDaCena, repartirAsCamas, type LojaComDono } from '../../../regras/moradia/quemMoraOnde'
+import { paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
+import { abismosDoMapa } from '../../abismoPintado'
+import { novoAndarilho, tiqueDoAndarilho } from '../../caminhamento/andarilho'
+import { distanciaAoTraco, folgaDaParede, type MapaDoCaminho } from '../../caminhamento/malha'
+import type { MotorDosNpcs, MudancaDePorta } from '../../caminhamento/tiqueDosNpcs'
+import { paredesDoNpc } from '../../obstaculosDeObjeto'
+import { mapaDoPiso, pisoDe } from '../../pisos'
+import { stairMidpoint } from '../../stairCurve'
+import { chaveDoFigurante } from '../gente/passo'
+import { salaDaVida, sortearPontoNaSala } from '../sala'
+import { CORPO_DO_FIGURANTE, type Figurante, type Ponto, type Sorte, VELOCIDADE_DO_FIGURANTE, virar } from '../tipos'
+import type { EstadoDoMorador, MetaDoMorador, MoradorPreso } from './estado'
+
+/*
+ * O PASSO DOS MORADORES (População usa os cômodos, 26/12/2026): de dia cada um anda pela própria casa (abre porta, sobe
+ * escada); quem cuida de loja vai ao balcão no horário dela e volta depois; à noite cada um vai para a sua cama e deita.
+ * Diferente da gente de fundo (`gente/passo.ts`), que não sai da sala nem abre porta: aqui quem anda é o mesmo andarilho
+ * da ficha com rotina (`lib/caminhamento/andarilho.ts`), com a mesma agenda e a mesma malha.
+ *
+ * Puro: entra a cena, saem as pessoas e as portas mexidas. Quem não chega à cama ou ao balcão guarda o motivo (`preso`).
+ */
+
+export interface EntradaDosMoradores {
+  sceneId: string
+  map: MapData
+  /** Os moradores do tique anterior (figurantes com `morador`). */
+  moradores: readonly Figurante[]
+  proximoId: number
+  agora: number
+  dtMs: number
+  periodo: Periodo
+  sorte: Sorte
+  motor: MotorDosNpcs
+}
+
+export interface PassoDosMoradores {
+  moradores: Figurante[]
+  proximoId: number
+  portas: MudancaDePorta[]
+}
+
+/** A área que eles levam no `Figurante`: não é área de gente nenhuma. */
+export const areaDaCasa = (casaId: string): string => `casa:${casaId}`
+
+/** O deslize entre o lado da cama e ela. */
+export const DESLIZE_DA_CAMA_MS = 700
+/** Quando a hora muda, cada um sai num momento diferente, até isto depois: a rua não enche num tique só. */
+const ESPERA_AO_MUDAR_MS = 9000
+/** Parado entre dois passeios pela casa. */
+const ESPERA_EM_CASA_MIN_MS = 5000
+const ESPERA_EM_CASA_SORTEIO_MS = 14000
+/** Quem não achou caminho tenta de novo depois disto. */
+const TENTAR_DE_NOVO_MS = 20_000
+/** O lado da cama: a esta distância da beira dela, em casas. */
+const LADO_DA_CAMA_CASAS = 0.3
+const GIRO_POR_SEGUNDO = 7
+const TENTATIVAS_DO_PONTO = 8
+/** Longe de todo objeto: nenhum é "o que ele está dentro". */
+const FORA_DE_TUDO: Ponto = { x: Number.NEGATIVE_INFINITY, y: Number.NEGATIVE_INFINITY }
+
+/** Um destino com o piso dele. */
+interface Destino {
+  readonly ponto: Ponto
+  readonly piso: number
+}
+
+/** O que cada morador precisa saber neste tique. */
+interface QuemE {
+  readonly casa: string
+  readonly n: number
+  readonly lugar: LugarDaCena
+  readonly leito: Leito | null
+  readonly loja: LojaComDono | null
+}
+
+/** Uma vez por tique: as paredes de cada piso como o motor as vê. */
+class Cena {
+  private readonly mapas = new Map<number, MapaDoCaminho>()
+
+  constructor(readonly e: EntradaDosMoradores) {}
+
+  mapaDoMotor(piso: number): MapaDoCaminho {
+    let mapa = this.mapas.get(piso)
+    if (mapa === undefined) {
+      const { map } = this.e
+      const walls: Wall[] = paredesDoNpc(paredesComVaoDasPortas(mapaDoPiso(map, piso).walls), map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
+      mapa = { walls, grid: map.grid, width: map.width, height: map.height }
+      this.mapas.set(piso, mapa)
+    }
+    return mapa
+  }
+
+  /** O ponto cabe um corpo: longe de toda parede que barra. */
+  livre(piso: number, p: Ponto): boolean {
+    const folga = folgaDaParede(CORPO_DO_FIGURANTE * this.e.map.grid, this.e.map.grid)
+    return this.mapaDoMotor(piso).walls.every((w) => !w.blocksMove || distanciaAoTraco(p.x, p.y, w.x1, w.y1, w.x2, w.y2) >= folga)
+  }
+
+  /** A escada que leva de `de` para mais perto de `para`: a mais perto de `aqui`. */
+  escada(de: number, para: number, aqui: Ponto): Destino | null {
+    let melhor: Destino | null = null
+    let menor = Number.POSITIVE_INFINITY
+    for (const s of this.e.map.stairs) {
+      const leva = s.levaAoPiso
+      if (leva === undefined || s.secret === true || leva === pisoDe(s)) continue
+      const outro = pisoDe(s) === de ? leva : leva === de ? pisoDe(s) : null
+      if (outro === null || Math.abs(outro - para) >= Math.abs(de - para)) continue
+      const meio = stairMidpoint(s)
+      if (meio === null) continue
+      const d = Math.hypot(meio.x - aqui.x, meio.y - aqui.y)
+      if (d < menor) {
+        menor = d
+        melhor = { ponto: { x: meio.x, y: meio.y }, piso: outro }
+      }
+    }
+    return melhor
+  }
+}
+
+/** Dorme à noite; quem trabalha à noite dorme na primeira hora em que a loja está fechada. */
+function horaDeDormir(loja: LojaComDono | null): Periodo {
+  const abre = loja === null || loja.falta !== null ? [] : loja.abre
+  return (['noite', 'dia', 'tarde'] as const).find((p) => !abre.includes(p)) ?? 'noite'
+}
+
+/** O que ele quer nesta hora. */
+export function metaDaHora(quem: { leito: Leito | null; loja: LojaComDono | null }, periodo: Periodo): MetaDoMorador {
+  if (quem.loja !== null && quem.loja.posto !== null && quem.loja.abre.includes(periodo)) return 'balcao'
+  return quem.leito !== null && horaDeDormir(quem.loja) === periodo ? 'cama' : 'casa'
+}
+
+/** Ao lado da cama: dentro da casa e longe da parede; cama cercada, deita direto de onde se chega (o meio dela). */
+export function ladoDaCama(cena: Cena, quem: QuemE, leito: Leito): Ponto {
+  const cama = quem.lugar.camas.find((p) => p.id === leito.propId)
+  if (cama === undefined) return { x: leito.x, y: leito.y }
+  const { grid } = cena.e.map
+  const giro = ((cama.rotation ?? 0) * Math.PI) / 180
+  const [meiaL, meiaA] = [cama.width / 2 + LADO_DA_CAMA_CASAS * grid, cama.height / 2 + LADO_DA_CAMA_CASAS * grid]
+  // No referencial da cama: os dois lados (o mais perto da vaga primeiro) e depois as pontas.
+  const daVaga = Math.cos(giro) * (leito.x - cama.x) + Math.sin(giro) * (leito.y - cama.y) > 0 ? 1 : -1
+  const lados: readonly Ponto[] = [{ x: meiaL * daVaga, y: 0 }, { x: -meiaL * daVaga, y: 0 }, { x: 0, y: meiaA }, { x: 0, y: -meiaA }]
+  for (const l of lados) {
+    const p = { x: cama.x + Math.cos(giro) * l.x - Math.sin(giro) * l.y, y: cama.y + Math.sin(giro) * l.x + Math.cos(giro) * l.y }
+    if (pontoNoLugar(quem.lugar, leito.piso, p.x, p.y) && cena.livre(leito.piso, p)) return p
+  }
+  return { x: leito.x, y: leito.y }
+}
+
+function pontoNaParte(cena: Cena, parte: ParteDoLugar): Ponto | null {
+  const { map, sorte } = cena.e
+  if (parte.tipo === 'sala') {
+    const sala = parte.salas[Math.floor(sorte() * parte.salas.length)] ?? parte.raiz
+    const viva = salaDaVida(map, sala.id)
+    return viva === null ? null : sortearPontoNaSala(viva, folgaDaParede(CORPO_DO_FIGURANTE * map.grid, map.grid), sorte)
+  }
+  const casinhas = [...parte.casinhas]
+  for (let k = 0; k < TENTATIVAS_DO_PONTO; k += 1) {
+    const p = meioDaCasinha(parte.espaco, casinhas[Math.floor(sorte() * casinhas.length)] ?? 0)
+    if (cena.livre(parte.piso, p)) return p
+  }
+  return null
+}
+
+/** Um ponto qualquer da casa: no piso em que ele está ou, com escada, em outro. */
+function pontoDaCasa(cena: Cena, quem: QuemE, piso: number, aqui: Ponto): Destino | null {
+  const servem = quem.lugar.partes.filter((p) => p.piso === piso || cena.escada(piso, p.piso, aqui) !== null)
+  const parte = servem[Math.floor(cena.e.sorte() * servem.length)] ?? quem.lugar.partes[0]
+  const ponto = parte === undefined ? null : pontoNaParte(cena, parte)
+  return parte === undefined || ponto === null ? null : { ponto, piso: parte.piso }
+}
+
+function nascer(cena: Cena, quem: QuemE, id: number): Figurante | null {
+  const { agora, sorte, periodo } = cena.e
+  const meta = metaDaHora(quem, periodo)
+  const comum = { id, area: areaDaCasa(quem.casa), angAlvo: null, vel: VELOCIDADE_DO_FIGURANTE * (0.8 + sorte() * 0.4), alvo: null, caminho: null, proximo: 0, aguardando: false, desisteEm: 0 }
+  const estado = { casa: quem.casa, n: quem.n, cama: quem.leito?.chave ?? null, meta, desde: agora, trecho: null }
+  if (meta === 'cama' && quem.leito !== null) {
+    // A noite já caiu: ele está na cama, e não andando até ela na frente de todos.
+    return { ...comum, x: quem.leito.x, y: quem.leito.y, ang: quem.leito.cabeca, esperaAte: 0, morador: { ...estado, piso: quem.leito.piso, fase: 'dorme' } }
+  }
+  const posto = meta === 'balcao' ? (quem.loja?.posto ?? null) : null
+  if (posto !== null) return { ...comum, x: posto.x, y: posto.y, ang: posto.olha, esperaAte: 0, morador: { ...estado, piso: posto.piso, fase: 'atende' } }
+  const pisoDele = quem.leito?.piso ?? quem.lugar.pisos[0] ?? 0
+  const parte = quem.lugar.partes.find((p) => p.piso === pisoDele) ?? quem.lugar.partes[0]
+  const ponto = parte === undefined ? null : pontoNaParte(cena, parte)
+  if (parte === undefined || ponto === null) return null
+  return { ...comum, x: ponto.x, y: ponto.y, ang: sorte() * Math.PI * 2, esperaAte: agora + sorte() * ESPERA_EM_CASA_SORTEIO_MS, morador: { ...estado, piso: parte.piso, fase: 'anda' } }
+}
+
+type Destinar = (m: EstadoDoMorador) => Destino | null
+
+/** Anda um tique rumo ao destino da meta; `chegou` diz que está nele. */
+function andar(cena: Cena, f: Figurante, m: EstadoDoMorador, destinar: Destinar, portas: MudancaDePorta[]): { f: Figurante; m: EstadoDoMorador; chegou: boolean } {
+  const { agora, dtMs, motor, map, sceneId } = cena.e
+  const { agenda } = motor
+  const chave = chaveDoFigurante(sceneId, f.id)
+  let atual = m
+  if (atual.trecho === null) {
+    const destino = destinar(atual)
+    if (destino === null) return { f: { ...f, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: atual, chegou: false }
+    const escada = destino.piso === atual.piso ? null : cena.escada(atual.piso, destino.piso, f)
+    if (destino.piso !== atual.piso && escada === null) {
+      const preso: MoradorPreso | undefined = atual.meta === 'casa' ? undefined : { meta: atual.meta, motivo: 'sem-escada', portas: [] }
+      return { f: { ...f, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: { ...atual, ...(preso === undefined ? {} : { preso }) }, chegou: false }
+    }
+    const { escadaPara: _velha, deixou = [], ...resto } = atual
+    atual = { ...resto, trecho: novoAndarilho(escada?.ponto ?? destino.ponto, f, deixou), ...(escada === null ? {} : { escadaPara: escada.piso }) }
+  }
+  const trecho = atual.trecho
+  if (trecho === null) return { f, m: atual, chegou: false }
+  const mapa = cena.mapaDoMotor(atual.piso)
+  const raio = CORPO_DO_FIGURANTE * map.grid
+  const mundo = { aqui: { x: f.x, y: f.y }, agora, passo: (f.vel * map.grid * dtMs) / 1000, malha: agenda.cache.malhaPara(mapa, raio), paredes: mapa.walls, fichas: [] }
+  let resposta = trecho.aguardando ? agenda.pegar(chave) : undefined
+  const perdido = trecho.aguardando && resposta === undefined && !agenda.pendente(chave)
+  let tique = tiqueDoAndarilho(perdido ? { ...trecho, aguardando: false } : trecho, mundo, resposta)
+  if (tique.pedido !== null) {
+    agenda.pedir(chave, mapa, raio, tique.pedido)
+    // O motor sem relógio (teste) responde já; o do app responde nos próximos tiques, no orçamento dele.
+    if (motor.orcamentoDoTique === Number.POSITIVE_INFINITY) {
+      agenda.rodar(motor.orcamentoDoTique)
+      resposta = agenda.pegar(chave)
+      if (resposta !== undefined) tique = tiqueDoAndarilho(tique.andarilho, mundo, resposta)
+      if (tique.pedido !== null) agenda.pedir(chave, mapa, raio, tique.pedido)
+    }
+  }
+  for (const acao of tique.acoes) portas.push({ wallId: acao.wallId, aberta: acao.tipo === 'abrir' })
+  const { para } = tique
+  const mexeu = para.x !== f.x || para.y !== f.y
+  const rumo = mexeu ? Math.atan2(para.y - f.y, para.x - f.x) : f.ang
+  const giro = (GIRO_POR_SEGUNDO * dtMs) / 1000
+  const andou: Figurante = { ...f, x: para.x, y: para.y, ang: f.ang + Math.max(-giro, Math.min(giro, virar(f.ang, rumo))) }
+  const { fim } = tique.andarilho
+  if (fim === null) return { f: andou, m: { ...atual, trecho: tique.andarilho }, chegou: false }
+  if (fim.tipo === 'desistiu') {
+    const semTrecho = { ...atual, ...largarTrecho({ trecho: tique.andarilho }) }
+    if (atual.meta === 'casa') return { f: { ...andou, esperaAte: agora + ESPERA_EM_CASA_MIN_MS }, m: semTrecho, chegou: false }
+    return { f: { ...andou, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: { ...semTrecho, preso: { meta: atual.meta, motivo: fim.motivo, portas: fim.portas } }, chegou: false }
+  }
+  if (atual.escadaPara !== undefined) {
+    // Subiu (ou desceu): no mesmo ponto, no outro piso, como a ficha. O trecho seguinte sai daqui.
+    const { escadaPara, ...resto } = atual
+    return { f: andou, m: { ...resto, piso: escadaPara, ...largarTrecho({ trecho: tique.andarilho }) }, chegou: false }
+  }
+  return { f: andou, m: { ...atual, ...largarTrecho({ trecho: tique.andarilho }) }, chegou: true }
+}
+
+function semPreso(m: EstadoDoMorador): EstadoDoMorador {
+  if (m.preso === undefined) return m
+  const { preso: _solto, ...resto } = m
+  return resto
+}
+
+/** Sem trecho, lembrando as portas que ele abriu e ainda não fechou: o trecho seguinte as fecha. */
+function largarTrecho(m: Pick<EstadoDoMorador, 'trecho' | 'deixou'>): Pick<EstadoDoMorador, 'trecho' | 'deixou'> {
+  const { trecho } = m
+  return trecho === null ? { trecho: null, deixou: m.deixou ?? [] } : { trecho: null, deixou: [...new Set([...trecho.fechar, ...trecho.abertas])] }
+}
+
+/** Desliza entre `de` e `ate`; `fim` = o deslize acabou. */
+function deslizar(f: Figurante, m: EstadoDoMorador, agora: number): { f: Figurante; fim: boolean } {
+  const { de, ate } = m
+  if (de === undefined || ate === undefined) return { f, fim: true }
+  const t = Math.min(1, (agora - m.desde) / DESLIZE_DA_CAMA_MS)
+  const suave = t * t * (3 - 2 * t)
+  return { f: { ...f, x: de.x + (ate.x - de.x) * suave, y: de.y + (ate.y - de.y) * suave }, fim: t >= 1 }
+}
+
+/** Levanta da cama: desliza até o lado dela (a cama que saiu do mapa: levanta onde está). */
+function levantar(cena: Cena, f: Figurante, m: EstadoDoMorador, lado: Ponto): Figurante {
+  return { ...f, esperaAte: 0, morador: { ...m, fase: 'levanta', desde: cena.e.agora, de: { x: f.x, y: f.y }, ate: lado, trecho: null } }
+}
+
+/**
+ * A hora mudou o que ele quer: cada um muda num momento seu (`mudaEm`), e até lá segue no que fazia. Trocada a meta, o
+ * caminho velho é largado.
+ */
+function comMetaDaHora(cena: Cena, f: Figurante, m: EstadoDoMorador, quer: MetaDoMorador): { f: Figurante; m: EstadoDoMorador; trocou: boolean } {
+  const { agora, sorte, motor, sceneId } = cena.e
+  const { mudaEm, ...resto } = m
+  if (quer === m.meta) return { f, m: mudaEm === undefined ? m : resto, trocou: false }
+  if (mudaEm === undefined) return { f, m: { ...m, mudaEm: agora + sorte() * ESPERA_AO_MUDAR_MS }, trocou: false }
+  if (agora < mudaEm) return { f, m, trocou: false }
+  motor.agenda.cancelar(chaveDoFigurante(sceneId, f.id))
+  const { escadaPara: _escada, ...semEscada } = semPreso(resto)
+  return { f: { ...f, esperaAte: 0 }, m: { ...semEscada, meta: quer, ...largarTrecho(m) }, trocou: true }
+}
+
+/** Um tique de um morador. */
+function mover(cena: Cena, antes: Figurante, estado: EstadoDoMorador, quem: QuemE, portas: MudancaDePorta[]): Figurante {
+  const { agora, sorte, periodo } = cena.e
+  const { leito } = quem
+  const camaDele = leito?.chave ?? null
+  const mudouDeCama = estado.cama !== camaDele
+  const pronto = comMetaDaHora(cena, antes, mudouDeCama ? { ...estado, cama: camaDele, trecho: null } : estado, metaDaHora(quem, periodo))
+  const { f, m } = pronto
+  const ficar = (): Figurante => (f === antes && m === antes.morador ? antes : { ...f, morador: m })
+
+  if (m.fase === 'dorme' || m.fase === 'deita') {
+    // A cama saiu do mapa ou virou de outro: ele levanta onde está e procura a que tem agora.
+    if (mudouDeCama) return levantar(cena, f, m, { x: f.x, y: f.y })
+    if (m.meta !== 'cama' || leito === null) return levantar(cena, f, m, leito === null ? { x: f.x, y: f.y } : ladoDaCama(cena, quem, leito))
+    // A cama foi arrastada: quem dorme vai junto.
+    if (m.fase === 'dorme') return f.x === leito.x && f.y === leito.y && f.ang === leito.cabeca ? ficar() : { ...f, x: leito.x, y: leito.y, ang: leito.cabeca, morador: m }
+  }
+  if (m.fase === 'deita' || m.fase === 'levanta') {
+    const passo = deslizar(f, m, agora)
+    if (!passo.fim) return { ...passo.f, morador: m }
+    const { de: _de, ate: _ate, ...solto } = m
+    return { ...passo.f, morador: { ...solto, fase: m.fase === 'deita' ? 'dorme' : 'anda', desde: agora } }
+  }
+  const posto = quem.loja?.posto ?? null
+  if (m.fase === 'atende' && m.meta === 'balcao' && posto !== null && Math.hypot(posto.x - f.x, posto.y - f.y) < 1) return ficar()
+  if (f.esperaAte > agora) return ficar()
+
+  const destinar: Destinar = (dele) => {
+    if (dele.meta === 'balcao') return posto === null ? null : { ponto: { x: posto.x, y: posto.y }, piso: posto.piso }
+    if (dele.meta === 'cama' && leito !== null) return { ponto: ladoDaCama(cena, quem, leito), piso: leito.piso }
+    return pontoDaCasa(cena, quem, dele.piso, f)
+  }
+  const andou = andar(cena, f, m.fase === 'anda' ? m : { ...m, fase: 'anda' }, destinar, portas)
+  if (!andou.chegou) return { ...andou.f, morador: andou.m }
+  const chegou = semPreso(andou.m)
+  if (m.meta === 'balcao' && posto !== null) return { ...andou.f, ang: posto.olha, morador: { ...chegou, fase: 'atende', desde: agora } }
+  if (m.meta === 'cama' && leito !== null) {
+    return { ...andou.f, ang: leito.cabeca, morador: { ...chegou, fase: 'deita', desde: agora, de: { x: andou.f.x, y: andou.f.y }, ate: { x: leito.x, y: leito.y } } }
+  }
+  return { ...andou.f, esperaAte: agora + ESPERA_EM_CASA_MIN_MS + sorte() * ESPERA_EM_CASA_SORTEIO_MS, morador: chegou }
+}
+
+/** Um tique dos moradores da cena. Sem casa ligada, ninguém. */
+export function passoDosMoradores(e: EntradaDosMoradores): PassoDosMoradores {
+  const { casas, lojas } = moradiaDaCena(e.map)
+  const daChave = new Map<string, Figurante>()
+  for (const f of e.moradores) if (f.morador !== undefined) daChave.set(chaveDoMorador(f.morador), f)
+  const daLoja = new Map(lojas.flatMap((l) => (l.dono === null ? [] : [[chaveDoMorador(l.dono), l] as const])))
+  const cena = new Cena(e)
+  const moradores: Figurante[] = []
+  const portas: MudancaDePorta[] = []
+  let proximoId = e.proximoId
+  for (const { casa, lugar, livres, moradores: quantos } of casas) {
+    if (lugar === null) continue
+    const tinham = new Map<number, string>()
+    for (let n = 0; n < quantos; n += 1) {
+      const cama = daChave.get(chaveDoMorador({ casa: casa.id, n }))?.morador?.cama
+      if (cama !== undefined && cama !== null) tinham.set(n, cama)
+    }
+    const camas = repartirAsCamas(livres, quantos, tinham)
+    for (let n = 0; n < quantos; n += 1) {
+      const chave = chaveDoMorador({ casa: casa.id, n })
+      const quem: QuemE = { casa: casa.id, n, lugar, leito: camas.get(n) ?? null, loja: daLoja.get(chave) ?? null }
+      const f = daChave.get(chave)
+      daChave.delete(chave)
+      if (f?.morador !== undefined) {
+        moradores.push(mover(cena, f, f.morador, quem, portas))
+        continue
+      }
+      const novo = nascer(cena, quem, proximoId)
+      if (novo === null) continue
+      moradores.push(novo)
+      proximoId += 1
+    }
+  }
+  // Quem não mora mais (a casa saiu, diminuiu) larga o pedido de caminho.
+  for (const f of daChave.values()) e.motor.agenda.cancelar(chaveDoFigurante(e.sceneId, f.id))
+  return { moradores, proximoId, portas }
+}

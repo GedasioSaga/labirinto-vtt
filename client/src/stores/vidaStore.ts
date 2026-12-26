@@ -34,6 +34,8 @@ import { depoisDosGuardas, escurosDaCena, FURTIVIDADE_DA_FICHA_ZERO, telasDaFurt
 import { type CenaDaVida, type Figurante, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS } from '../lib/vida/tipos'
 import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
 import type { MapData, Periodo } from '../types/map'
+import { semGenteNasCasas, separarMoradores } from '../lib/vida/moradores/naCena'
+import { passoDosMoradores } from '../lib/vida/moradores/passo'
 import { genteComAreaViva, sustoDaArea } from '../lib/vida/gente/area'
 import { vistaDosJogadores } from '../lib/vida/gente/aVista'
 import { assustarGente } from '../lib/vida/gente/susto'
@@ -409,9 +411,15 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       }
       ultimoPassoDaGente.set(cena.sceneId, agora)
       // R1.1: a hora da sessão escala a gente, e ninguém nasce à vista das fichas dos jogadores.
-      const passo = passoDaGente({ sceneId: cena.sceneId, map: mapaComAsZonas(cena.map, zonas), figurantes, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
+      const { deFundo, moradores } = separarMoradores(figurantes)
+      const passo = passoDaGente({ sceneId: cena.sceneId, map: mapaComAsZonas(semGenteNasCasas(cena.map), zonas), figurantes: deFundo, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
       proximoFigurante = passo.proximoId
-      if (passo.figurantes.length > 0) gente.set(cena.sceneId, passo.figurantes)
+      // QUEM MORA ONDE (26/12/2026): os moradores das casas andam no mesmo compasso, com a hora da sessão, e mexem nas portas.
+      const casas = passoDosMoradores({ sceneId: cena.sceneId, map: cena.map, moradores, proximoId: proximoFigurante, agora, dtMs: dtDaGente, periodo, sorte: Math.random, motor: motorDosNpcs })
+      proximoFigurante = casas.proximoId
+      if (casas.portas.length > 0) mudarNaCena(cena.sceneId, (map) => comPortasDoNpc(map, casas.portas))
+      const todos = casas.moradores.length === 0 ? passo.figurantes : [...passo.figurantes, ...casas.moradores]
+      if (todos.length > 0) gente.set(cena.sceneId, todos)
       if (passo.ocupacao.size > 0) assentos.set(cena.sceneId, passo.ocupacao)
     }
     // A ficha que perdeu a vida, saiu do mapa ou da cena carregada larga o pedido de caminho.
@@ -806,10 +814,10 @@ export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
 // passeios: são da sessão que saiu. A troca de cena não passa por aqui.
 const pararAoAbrir = subscribeToOpenings(() => useVidaStore.getState().reset())
 
-// Vida que aparece ou some (ficha, área de gente, a Furtividade da cena, cena que carrega): o relógio liga ou desliga.
+// Vida que aparece ou some (ficha, área de gente, casa com moradores, a Furtividade da cena, cena que carrega): o relógio liga ou desliga.
 const seguirOMapa = useMapStore.subscribe((estado, antes) => {
   if (estado.map.vidaDaCena !== antes.map.vidaDaCena) esquecerAFurtividade(estado.map)
-  if (estado.map.tokens !== antes.map.tokens || estado.map.gente !== antes.map.gente || estado.map.vidaDaCena !== antes.map.vidaDaCena) {
+  if (estado.map.tokens !== antes.map.tokens || estado.map.gente !== antes.map.gente || estado.map.moradia !== antes.map.moradia || estado.map.vidaDaCena !== antes.map.vidaDaCena) {
     acertarRelogio()
     largarOQueSaiuDoMapa()
   }

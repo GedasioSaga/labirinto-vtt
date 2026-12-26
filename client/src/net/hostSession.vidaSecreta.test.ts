@@ -885,3 +885,30 @@ describe('hostSession: quem está sentado chega à jogadora só pelo recorte (Ci
     expect(JSON.stringify(ninguem)).not.toContain('sentados')
   })
 })
+
+/**
+ * O MORADOR NA CAMA SEM VAZAR (26/12/2026): ele não tem área (vai de casa em casa), então o recorte olha a Sala onde o ponto
+ * cai, o teto, a visão e o piso. Os mesmos escondidos de sempre, agora moradores dormindo: a mesa manda as mesmas mensagens.
+ */
+describe('hostSession: o morador que dorme chega à jogadora só pelo recorte (quem mora onde)', () => {
+  const dormir = (f: Figurante): Figurante => ({ ...f, area: 'casa:casa-9', morador: { casa: 'casa-9', n: f.id, piso: 0, cama: `cama-${f.id}#0`, meta: 'cama', fase: 'dorme', desde: 0, trecho: null } })
+  const comUmDormindo = (t: number): Figurante[] => aVista(t).map((f) => (f.id === 1 ? dormir(f) : f))
+  const semEles = mesa({ gente: (t) => ({ praca: comUmDormindo(t), outra: [] }), difunde: SO_QUANDO_MUDA })
+
+  it.each([...Object.keys(ESCONDIDOS), 'tudo junto'])('morador dormindo %s: as mensagens e os instantes são os da mesa sem ele', (caso) => {
+    const escondidos = ESCONDIDOS[caso] ?? TODOS_OS_ESCONDIDOS
+    const comEles = mesa({ gente: (t) => ({ praca: [...escondidos(t).praca.map(dormir), ...comUmDormindo(t)], outra: escondidos(t).outra.map(dormir) }), difunde: A_CADA_TIQUE })
+    expect(comEles.length).toBe(semEles.length)
+    comEles.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(semEles[i]))
+  })
+
+  it('controle: o que dorme à vista chega como um dos números da gente dela, e nada da casa nem da cama vai', () => {
+    for (const v of genteDaAna(semEles)) {
+      expect(v.deitados).toHaveLength(1)
+      const numeros = v.gente.map(([n]) => n)
+      for (const n of v.deitados ?? []) expect(numeros).toContain(n)
+    }
+    const json = JSON.stringify(semEles)
+    for (const segredo of ['casa-9', 'cama-', 'morador', 'moradia']) expect(json).not.toContain(segredo)
+  })
+})
