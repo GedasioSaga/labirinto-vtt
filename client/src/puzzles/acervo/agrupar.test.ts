@@ -8,7 +8,7 @@ import { idDoItemDaPecaQueFalta, nomeDaPecaQueFalta } from '../deslizantes/desli
 import { PECAS_DESENHADAS, puzzleDoModelo } from '../padroes'
 import { idDoItemDaPlaca, nomeDaPlaca, puzzleDoRelevo, visualDoRelevo } from '../relevo/relevo'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type CenaDoRelevo, type FiguraDasCamadas, type IdDaPecaDesenhada, type Puzzle } from '../tipos'
-import { cartaoCasa, ehPecaDePuzzle, naOrdem, pecasAPor, puzzlesDoAcervo, type EntradaDosPuzzles } from './agrupar'
+import { cartaoCasa, ehPecaDePuzzle, naOrdem, pecasAPor, placaQueEntra, puzzlesDoAcervo, type EntradaDosPuzzles } from './agrupar'
 import { jogosSemUso, pecasCitadas } from './limpar'
 import { PECA_APAGADA } from './pecasDoPuzzle'
 import { contaDasPecas, ondeAPecaEsta, ondeOPuzzleEsta } from '../../components/acervoDePuzzles/frases'
@@ -137,5 +137,16 @@ describe('os puzzles do acervo', () => {
     const citadas = pecasCitadas(itens.map(({ id }) => id), [`{"mochila":[{"itemId":"${daMesa(2)[1]}"}]}`, '{"itemId":"item_comum"}'])
     expect([...citadas]).toEqual([daMesa(2)[1]])
     expect(jogosSemUso(farol, citadas).flatMap(({ pecas }) => pecas.map(({ itemId }) => itemId)).sort()).toEqual([0, 1, 3, 5, 6, 8].flatMap(daMesa).sort())
+  })
+
+  it('a placa apagada de um painel pronto: diz qual entra no lugar dela', () => {
+    const leao = puzzlesDoAcervo(entrada()).prontos.find(({ nome }) => nome === 'Leão coroado, bronze')
+    if (leao === undefined) throw new Error('sem o painel do leão')
+    const [primeira] = leao.pecas
+    const entra = placaQueEntra(leao, primeira.itemId)
+    expect(leao.outras.map(({ itemId }) => itemId)).toContain(entra?.itemId)
+    const depois = puzzlesDoAcervo(entrada({ itens: pecasDoDono().filter(({ id }) => id !== primeira.itemId) })).prontos.find(({ nome }) => nome === 'Leão coroado, bronze')
+    expect(depois?.pecas.map(({ itemId }) => itemId)).toContain(entra?.itemId)
+    expect(placaQueEntra(leao, leao.outras[0].itemId)).toBeNull()
   })
 })

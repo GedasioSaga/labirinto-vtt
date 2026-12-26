@@ -132,9 +132,15 @@ export function PuzzleAberto({ cartao, acoes, porNoMapa, onErro, onVoltar, volta
       )}
 
       <Pecas titulo="Na ordem de encaixe" pecas={cartao.pecas} acoes={acoes} />
+      {usaAsPlacasDoAcervo(cartao) && <p className="gr-nota">Este painel usa as placas que estão no acervo: apagada uma, outra desta arte entra no lugar.</p>}
       <Pecas titulo="Outras peças desta arte, que ele não pede" pecas={cartao.outras} acoes={acoes} />
     </article>
   )
+}
+
+/** O painel pronto com placa sobrando: é quando apagar uma põe outra no lugar (`placaQueEntra`). */
+function usaAsPlacasDoAcervo({ tipo, arte, outras }: CartaoDoPuzzle): boolean {
+  return tipo === 'pronto' && arte?.visual.tipo === 'relevo' && outras.length > 0
 }
 
 function porQueParou({ quantasAPor, soNoMapa, podeGravar }: { quantasAPor: number; soNoMapa: boolean; podeGravar: boolean }): string {

@@ -1,7 +1,7 @@
 import { startTransition, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import type { ItemDoCatalogo } from '../../lib/acervoDeItens'
 import { escolherImagemDoItem, imagemDoItemDoBlob } from '../../lib/imagemDoItem'
-import { cartaoCasa, grupoCasa, naOrdem, type CartaoDoPuzzle, type GrupoDePecas, type OrdemDosPuzzles } from '../../puzzles/acervo/agrupar'
+import { cartaoCasa, grupoCasa, naOrdem, placaQueEntra, type CartaoDoPuzzle, type GrupoDePecas, type OrdemDosPuzzles } from '../../puzzles/acervo/agrupar'
 import type { PecaAPor } from '../../puzzles/acervo/espalhar'
 import type { FichaComMochila } from '../../puzzles/acervo/ondeEsta'
 import { urlDaPeca } from '../../puzzles/arte/pecas'
@@ -20,6 +20,7 @@ import { JogosDaFigura } from './JogosDaFigura'
 import { useOsPuzzles } from './osPuzzles'
 import { PecaNaLinha, type AcoesDaPeca } from './PecaNaLinha'
 import { PuzzleAberto } from './PuzzleAberto'
+import { avisarSaida } from './limpezaDosJogos'
 import { guardarDesenhada } from './trazerDeVolta'
 import './acervoDePuzzles.css'
 
@@ -98,6 +99,13 @@ export function AcervoDePuzzlesPanel({ alvos, onDar, onErro, onSoltarNoMapa, onP
     buscaRef.current.select()
   }
 
+  // No painel pronto, a placa apagada dá lugar a outra da mesma arte: sem dizer, parecia que nada tinha saído.
+  const apagar = async (apagado: ItemDoCatalogo) => {
+    const entra = cartaoAberto === undefined ? null : placaQueEntra(cartaoAberto, apagado.id)
+    const desfazer = await useAcervoDeItensStore.getState().apagarItens(new Set([apagado.id]))
+    avisarSaida(`“${apagado.nome}” saiu do acervo.${entra === null ? '' : ` “${entra.nome}” entrou no lugar dela neste painel.`}`, desfazer, erro)
+  }
+
   const janelaDoItem = item !== undefined && (
     <ItemDoCatalogoDialog
       key={item.id}
@@ -106,7 +114,7 @@ export function AcervoDePuzzlesPanel({ alvos, onDar, onErro, onSoltarNoMapa, onP
       categorias={categorias}
       alvos={alvos}
       onSalvar={(salvo: ItemDoCatalogo) => useAcervoDeItensStore.getState().salvarItem(salvo)}
-      onApagar={() => useAcervoDeItensStore.getState().apagarItem(item.id)}
+      onApagar={() => apagar(item)}
       onDar={(alvo, quantidade) => onDar(item, alvo, quantidade)}
       onClose={() => setItemAberto(null)}
       imagemDoBlob={imagemDoItemDoBlob}

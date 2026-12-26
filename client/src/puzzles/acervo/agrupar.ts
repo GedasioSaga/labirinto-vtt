@@ -366,6 +366,15 @@ function painelComAsPlacas(cena: (typeof CENAS_DO_RELEVO)[number], metal: Parame
   return { ...padrao, nome: nomeDoPainel(cena, visual.metal), ...(placas.length < LACUNAS_DO_RELEVO_MIN ? {} : { encaixes: encaixesDoRelevo(visual, placas) }) }
 }
 
+/** Apagada uma placa que o painel pronto pede, outra da mesma arte entra no lugar (`painelComAsPlacas`): qual. `null` = nenhuma entra. */
+export function placaQueEntra({ tipo, pecas, outras }: Pick<CartaoDoPuzzle, 'tipo' | 'pecas' | 'outras'>, apagada: string): PecaNoAcervo | null {
+  const origem = origemDaPeca(apagada)
+  if (tipo !== 'pronto' || origem?.tipo !== 'placa' || origem.cena === null || origem.metal === null || !pecas.some(({ itemId }) => itemId === apagada)) return null
+  const ficam = [...pecas, ...outras].flatMap(({ item }) => (item === null || item.id === apagada ? [] : [item]))
+  const pedidas = new Set(pecasDoPuzzle(painelComAsPlacas(origem.cena, origem.metal, ficam)).pecas.map(({ itemId }) => itemId))
+  return outras.find(({ itemId }) => pedidas.has(itemId)) ?? null
+}
+
 function gruposDasAvulsas(dePuzzle: readonly ItemDoCatalogo[], porId: ReadonlyMap<string, unknown>, doItem: (item: ItemDoCatalogo) => PecaNoAcervo): GrupoDePecas[] {
   const itensDo = new Map<IdDoGrupoDePecas, PecaNoAcervo[]>()
   for (const item of dePuzzle) {
