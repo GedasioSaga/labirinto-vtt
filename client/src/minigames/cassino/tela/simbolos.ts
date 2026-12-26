@@ -40,8 +40,7 @@ const DESENHOS: Readonly<Record<SimboloDoCassino, string>> = {
   bau: `<path d="M12 47c0-20 9-29 22-29h32c13 0 22 9 22 29Z" fill="#8f5a2c" stroke="#4b2a10" stroke-width="3.5" stroke-linejoin="round"/><rect x="12" y="47" width="76" height="36" rx="4" fill="#7a4821" stroke="#4b2a10" stroke-width="3.5"/><path d="M28 19v64M72 19v64" stroke="#d9a33a" stroke-width="7"/><path d="M12 47h76" stroke="#d9a33a" stroke-width="6"/><rect x="41" y="40" width="18" height="20" rx="3" fill="#f0c45a" stroke="#7c5412" stroke-width="3"/><circle cx="50" cy="49" r="3" fill="#4b2a10"/>`,
 }
 
-type Nitidez = 'parada' | 'correndo'
-const imagens = new Map<string, string>()
+const imagens = new Map<SimboloDoCassino, string>()
 
 /** Quanto cada rastro pinta: o símbolo escuro pinta menos, para todos tirarem a mesma luz do vidro. Medido símbolo a símbolo. */
 const FORCA_DO_RASTRO: Readonly<Record<SimboloDoCassino, number>> = {
@@ -49,25 +48,60 @@ const FORCA_DO_RASTRO: Readonly<Record<SimboloDoCassino, number>> = {
   moeda: 0.34, garrafa: 0.26, ancora: 0.25, papagaio: 0.34, bussola: 0.42, caveira: 0.52, mapa: 0.67, bau: 0.3,
 }
 
-/**
- * O símbolo de quem passa correndo é só um rastro claro da cor dele, já pintado na imagem: a tela não filtra nada a cada quadro.
- * A 21 símbolos por segundo, desenho nítido vira pisca-pisca no vidro inteiro; o rastro quase não muda a luz de um para o outro.
- * O desenho entra três vezes, em cima e embaixo de si mesmo, para o borrão não morrer na borda da imagem. E a imagem some para
- * cima e para baixo: na fita ela ocupa duas casas, então cada cor passa aos poucos para a vizinha (`.cas-fita[data-corre]`).
- */
-const rastro = (simbolo: SimboloDoCassino): string =>
-  `<filter id="b" x="0" y="0" width="100%" height="100%"><feGaussianBlur stdDeviation="0.8 30"/></filter>
-  <linearGradient id="g" x2="0" y2="1"><stop stop-color="#000"/><stop offset="0.5" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
-  <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100" style="mask-type:luminance" color-interpolation="linearRGB"><rect width="100" height="100" fill="url(#g)"/></mask>
-  <g mask="url(#m)"><g filter="url(#b)" opacity="${FORCA_DO_RASTRO[simbolo]}"><g id="s">${DESENHOS[simbolo]}</g><use href="#s" y="-100"/><use href="#s" y="100"/></g></g>`
-
 /** A imagem do símbolo, sempre a mesma: quem compara a referência sabe se mudou. */
-export function imagemDoSimbolo(simbolo: SimboloDoCassino, nitidez: Nitidez = 'parada'): string {
-  const chave = `${simbolo}:${nitidez}`
-  const pronta = imagens.get(chave)
+export function imagemDoSimbolo(simbolo: SimboloDoCassino): string {
+  const pronta = imagens.get(simbolo)
   if (pronta !== undefined) return pronta
-  const desenho = nitidez === 'parada' ? DESENHOS[simbolo] : rastro(simbolo)
-  const nova = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200"${nitidez === 'correndo' ? ' preserveAspectRatio="none"' : ''}>${desenho}</svg>`)}`
-  imagens.set(chave, nova)
+  const nova = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200">${DESENHOS[simbolo]}</svg>`)}`
+  imagens.set(simbolo, nova)
   return nova
+}
+
+const LADO_DO_RASTRO = 64
+const rastros = new Map<SimboloDoCassino, string>()
+
+/**
+ * O símbolo de quem passa correndo: só o rastro claro da cor dele, coluna a coluna. A 21 símbolos por segundo, desenho nítido vira
+ * pisca-pisca no vidro inteiro; o rastro quase não muda a luz de um para o outro. Enquanto não está pronto, vale o desenho nítido.
+ */
+export const rastroDoSimbolo = (simbolo: SimboloDoCassino): string => rastros.get(simbolo) ?? imagemDoSimbolo(simbolo)
+
+/**
+ * Pinta os rastros antes da primeira puxada, em pixels prontos: borrar com filtro na hora de trocar segurava a tela por mais de
+ * 200 ms. Cada um some para cima e para baixo, porque na fita ele cobre duas casas e passa aos poucos para a cor vizinha
+ * (`.cas-fita[data-corre]`).
+ */
+export async function prepararRastros(simbolos: readonly SimboloDoCassino[]): Promise<void> {
+  for (const simbolo of simbolos) {
+    if (rastros.has(simbolo)) continue
+    const desenho = new Image()
+    desenho.src = imagemDoSimbolo(simbolo)
+    await desenho.decode()
+    const tela = document.createElement('canvas')
+    tela.width = tela.height = LADO_DO_RASTRO
+    const c = tela.getContext('2d', { willReadFrequently: true })
+    if (c === null) return
+    c.drawImage(desenho, 0, 0, LADO_DO_RASTRO, LADO_DO_RASTRO)
+    const pixels = c.getImageData(0, 0, LADO_DO_RASTRO, LADO_DO_RASTRO)
+    esticarEmRastro(pixels.data, LADO_DO_RASTRO, FORCA_DO_RASTRO[simbolo])
+    c.putImageData(pixels, 0, 0)
+    rastros.set(simbolo, tela.toDataURL())
+  }
+}
+
+/** Troca cada coluna pela cor média dela, forte no meio da altura e sumindo até as pontas. */
+function esticarEmRastro(dados: Uint8ClampedArray, lado: number, forca: number): void {
+  for (let x = 0; x < lado; x++) {
+    const soma = [0, 0, 0, 0]
+    for (let i = x * 4; i < dados.length; i += lado * 4) {
+      for (let cor = 0; cor < 3; cor++) soma[cor] += dados[i + cor] * dados[i + 3]
+      soma[3] += dados[i + 3]
+    }
+    if (soma[3] === 0) continue
+    for (let y = 0; y < lado; y++) {
+      const i = (y * lado + x) * 4
+      for (let cor = 0; cor < 3; cor++) dados[i + cor] = soma[cor] / soma[3]
+      dados[i + 3] = (soma[3] / lado) * forca * (1 - Math.abs((2 * (y + 0.5)) / lado - 1))
+    }
+  }
 }

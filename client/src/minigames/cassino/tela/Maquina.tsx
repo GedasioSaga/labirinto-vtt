@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type JSX, type Ref } from 'react'
 import type { GiroNaTela } from '../../../net/protocoloDoCassino'
 import { custoDaAposta, FRENTE_DA_MAQUINA, ROLOS_PARA_ABRIR, tamanhoDaFesta, type MaquinaDoCassino, type Rodada, type TamanhoDaFesta } from '../../../regras/cassino/maquinas'
-import { PuxadaEmCena, type EventoDaPuxada } from '../encenacao'
+import { PuxadaEmCena, simbolosDaMaquina, type EventoDaPuxada } from '../encenacao'
 import { casaDoAlto, VOLTA } from '../movimento'
 import { FESTA_MS } from '../som'
 import { Alavanca, type MaoNaAlavanca } from './Alavanca'
 import type { SomDaMaquina } from './audio'
 import { ALTURA, Corpo, LARGURA, MEDIDAS } from './corpos'
 import { Festa } from './Festa'
-import { imagemDoSimbolo } from './simbolos'
+import { imagemDoSimbolo, prepararRastros, rastroDoSimbolo } from './simbolos'
 
 /**
  * A MÁQUINA ABERTA: o corpo, os rolos, a alavanca (ou o botão) e a festa. Quem anda os rolos é a `PuxadaEmCena`; aqui ela é
@@ -93,7 +93,7 @@ export function Maquina(props: MaquinaProps): JSX.Element {
         fita.toggleAttribute('data-corre', corre)
         const antes = (pintadas.current[i] ??= [])
         for (let casa = 0; casa < CASAS; casa++) {
-          const imagem = imagemDoSimbolo(cena.fitas[i][casa % VOLTA], corre ? 'correndo' : 'parada')
+          const imagem = (corre ? rastroDoSimbolo : imagemDoSimbolo)(cena.fitas[i][casa % VOLTA])
           if (antes[casa] === imagem) continue
           antes[casa] = imagem
           fita.children[casa]?.setAttribute('src', imagem)
@@ -173,6 +173,10 @@ export function Maquina(props: MaquinaProps): JSX.Element {
 
   useLayoutEffect(() => pintar(performance.now()), [pintar])
   useEffect(() => () => cancelAnimationFrame(quadro.current), [])
+  useEffect(() => {
+    // Sem rastro (imagem que não abriu), os rolos correm com o desenho nítido.
+    if (!calmo) prepararRastros(simbolosDaMaquina(maquina)).catch(() => undefined)
+  }, [calmo, maquina])
 
   // A festa acaba sozinha, e as linhas que pagaram se revezam enquanto a máquina está parada; no prêmio grande, só depois da festa.
   useEffect(() => {
