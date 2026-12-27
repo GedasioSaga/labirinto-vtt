@@ -1,0 +1,4 @@
+{
+  "_o_que_e": "Testes que só valem no PC do dono. Rodam no GitHub, mas a falha não conta. `arquivo` a partir de client/; sem `teste`, vale o arquivo inteiro. Todo item diz o porquê, medido.",
+  "testes": []
+}
