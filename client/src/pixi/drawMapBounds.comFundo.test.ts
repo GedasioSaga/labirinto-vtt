@@ -10,7 +10,8 @@ const tracos = (g: Graphics) => g.context.instructions.filter((i) => i.action ==
 it('com um fundo da cena à vista, o retângulo do mapa some e ficam os quatro cantos', () => {
   const g = new Graphics()
   drawMapBounds(g, MAPA, VISTA, undefined, false)
-  expect(tracos(g)).toEqual([['rect']])
+  // O Pixi abre o traço com um `moveTo` dele antes do retângulo.
+  expect(tracos(g).map((t) => t.filter((a) => a !== 'moveTo'))).toEqual([['rect']])
   drawMapBounds(g, MAPA, VISTA, undefined, true)
   const comFundo = tracos(g)
   expect(comFundo.length).toBeGreaterThan(0)
