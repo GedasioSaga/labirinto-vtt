@@ -1,14 +1,16 @@
 /**
  * O ABISMO NA ZONA OCULTA (27/12/2026): o que mora nela não vai para a tela da jogadora, e por isso não segura o passo dela. Antes a
  * ponta que saía da zona bastava para o mestre responder "Parede no caminho" onde ela só vê chão. O que só passa pela zona está
- * inteiro na tela dela, e segura lá dentro como em volta.
+ * inteiro na tela dela, e segura lá dentro como em volta. O barranco e o vão da plataforma seguem a mesma régua.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
+import { followStep } from '../lib/carry'
 import { createEmptyMap } from '../lib/mapFactory'
 import { REVEAL_BRUSH_CELL } from '../lib/revealBrushCell'
 import { objetoViraVeiculo } from '../regras/veiculo/conversao'
 import { useMapStore } from '../stores/mapStore'
-import type { Abismo, MapData, Region, RegionPoint } from '../types/map'
+import type { Abismo, BarrancoDoMapa, MapData, Region, RegionPoint } from '../types/map'
+import type { Plataforma } from '../types/mapa/plataformas'
 import { createHostSession, type HostResult } from './hostSession'
 import { hostPlayerChanges } from './playerChanges'
 import type { HostMessage } from './protocol'
@@ -22,6 +24,18 @@ const ZONA = caixa(10, 5, 20, 15)
 const COM_A_PONTA_DE_FORA: Abismo = { id: 'segredo-abismo', pontos: caixa(9, 8, 17, 11) }
 /** O mesmo, com cinco casas de fora e três dentro. */
 const QUE_SO_PASSA: Abismo = { id: 'fenda', pontos: caixa(5, 8, 13, 11) }
+const barranco = (extra: Partial<BarrancoDoMapa>): BarrancoDoMapa => ({ quadrado: G, origem: { x: 0, y: 0 }, riscos: [], quadrados: [], rampas: [], ...extra })
+const risco = (casas: readonly (readonly [number, number])[]): BarrancoDoMapa => barranco({ riscos: [{ id: 'risco', pontos: casas.map(([x, y]) => ({ x: x * G, y: y * G })), lado: 1 }] })
+const plato = (x0: number, x1: number): BarrancoDoMapa =>
+  barranco({ quadrados: Array.from({ length: (x1 - x0) * 3 }, (_, i) => ({ x: x0 + Math.floor(i / 3), y: 8 + (i % 3), alturas: ['medio'] })) })
+/** Parada no andar de cima: aqui embaixo é o vão dela. O meio está dentro da zona, com uma ponta de fora. */
+const VAO: Plataforma = { id: 'segredo-plataforma', x: 8 * G, y: 8 * G, largura: 8 * G, altura: 3 * G, paradas: [0, 1], atual: 1, segundos: 3, aparencia: 'madeira' }
+/** O que mora na zona com uma ponta de fora, na frente da ficha: o risco do barranco, a parte alta e o vão. */
+const RELEVO_COM_A_PONTA_DE_FORA: readonly Partial<MapData>[] = [
+  { barranco: risco([[8, 7.5], [8, 11.5], [19, 11.5]]) },
+  { barranco: plato(8, 17) },
+  { plataformas: [VAO] },
+]
 const zona = (): MapData['concealZones'] => [{ id: 'z', name: 'segredo-zona', revealed: false, points: ZONA }]
 const SALA_SECRETA: Region = { id: 'segredo-sala', points: ZONA, tag: '', fillColor: '#000000', fillPattern: 'solid', data: {}, secret: true }
 
@@ -127,5 +141,31 @@ describe('o abismo na zona oculta', () => {
     const mesa = abrirMesa({ concealZones: zona().map((z) => ({ ...z, unveiledCells })), abismos: [COM_A_PONTA_DE_FORA] })
     mesa.anda(3.5, 9.5)
     expect(mesa.anda(12, 9.5)).toMatchObject({ type: 'token.move.rejected', reason: 'abismo' })
+  })
+})
+
+describe('o barranco e o vão da plataforma na zona oculta', () => {
+  beforeEach(() => useMapStore.getState().loadMap(createEmptyMap('vazio', 'Vazio', 10, 10, G)))
+
+  it('o que mora nela, ou na sala secreta fechada, não segura ninguém: a pé, de carro nem quem vai junto; o que só passa por ela segura', () => {
+    for (const relevo of RELEVO_COM_A_PONTA_DE_FORA) comparar({ concealZones: zona(), ...relevo }, {}, passeio)
+    const alto = { barranco: plato(8, 17) }
+    comparar({ regions: [SALA_SECRETA], ...alto }, {}, (mesa) => {
+      mesa.anda(3.5, 9.5)
+      expect(mesa.anda(9.5, 9.5), 'a sala secreta fechada').toMatchObject({ type: 'token.move.accepted' })
+    })
+
+    const levada = { id: 'ferido', characterId: null, name: 'ferido', x: 3.5 * G, y: 9.5 * G, size: 1, image: null }
+    const campo: MapData = { ...createEmptyMap('m', 'Campo', 30, 20, G), tokens: [levada], ...alto }
+    expect(followStep(campo, levada, 6 * G, 0).x, 'quem vai junto, com o barranco à vista').toBe(3.5 * G)
+    expect(followStep({ ...campo, concealZones: zona() }, levada, 6 * G, 0).x, 'quem vai junto, com ele na zona').toBe(9.5 * G)
+
+    const passa = { barranco: plato(5, 13) }
+    comparar({ concealZones: zona(), ...passa }, passa, (mesa) => {
+      mesa.anda(3.5, 9.5)
+      expect(mesa.anda(7, 9.5), 'o que só passa por ela').toMatchObject({ type: 'token.move.rejected', reason: 'wall' })
+      mesa.anda(12, 14)
+      expect(mesa.anda(12, 9.5), 'pelo pedaço de dentro da zona').toMatchObject({ type: 'token.move.rejected', reason: 'wall' })
+    })
   })
 })

@@ -77,7 +77,9 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   do mestre) e a memória da planta com o mesmo corte. Roda uma vez, antes das fases, e só com zona ativa.
 - `moraNaZona.ts` (27/12/2026): a régua do que MORA na zona (`reguaDaZona`), a mesma para o recorte (`zonaComoChao.ts`) e
   para a água que segura o passo (`aguaMoraNaZona`, em `escondidoDosJogadores.ts`). A do abismo é `abismoMoraEm`
-  (`lib/abismo.ts`), também uma só para o recorte e o passo. A água que só passa pela zona é uma só:
+  (`lib/abismo.ts`), também uma só para o recorte e o passo; a do barranco, `oQueMoraNoBarranco` (`lib/barranco.ts`). O passo, o
+  veículo e quem vai junto andam no mapa de `semORelevoEscondido` (`escondidoDosJogadores.ts`), sem o barranco e o vão da
+  plataforma que o recorte nunca entrega. A água que só passa pela zona é uma só:
   nunca pergunte por ponto se ela está escondida.
 - `recorteNaZona.ts`: a forma que só ENTRA na zona oculta (o corredor, o nicho) cortada na borda dela; quem chama é o
   `zonaComoChao.ts` e o mapa de papel (`roomOutlineOutsideZones`).

@@ -4,7 +4,7 @@
  * carro ali, em vez de desfazer o caminho todo, e a tela dela diz por quê (`parou`). Quem decide continua sendo o mestre. Pura.
  */
 import { moveCrossesWall } from '../../lib/collision'
-import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
+import { escondidosDosJogadores, semORelevoEscondido } from '../../lib/nevoa/escondidoDosJogadores'
 import { findOccupant, passoMaximoDaFicha, tokensOccupy } from '../../lib/movementRules'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import { passoDoVeiculo } from '../../lib/vehicle'
@@ -46,7 +46,7 @@ export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, 
   // `trilha[i]` é a pose de antes de `poses[i]`.
   if (poses.some((p, i) => Math.hypot(p.x - (trilha[i]?.x ?? p.x), p.y - (trilha[i]?.y ?? p.y)) > SALTO * grid)) return null
   const escondidos = escondidosDosJogadores(map)
-  const estrada = estradaDoVeiculo(map, veiculo, { escondidos, naTela, sobra: SOBRA })
+  const estrada = estradaDoVeiculo(semORelevoEscondido(map, pisoDe(veiculo)), veiculo, { escondidos, naTela, sobra: SOBRA })
   const boia = ondeBoia(map, veiculo, escondidos, undefined, SOBRA)
   let aqui: Pose = { x: veiculo.x, y: veiculo.y, rotation: veiculo.rotation ?? 0 }
   /** Quantas poses foram andadas até a última em que ele pode parar. */
@@ -84,7 +84,7 @@ export function caminhoDoDisco(map: MapData, veiculo: Token, quemDirige: RegionP
   if (!perto(saida, veiculo) || !perto(chegada, fim)) return undefined
   const [xs, ys] = [poses.map((p) => p.x), poses.map((p) => p.y)]
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const andar = mapaDoPiso(map, pisoDe(veiculo))
+  const andar = mapaDoPiso(semORelevoEscondido(map, pisoDe(veiculo)), pisoDe(veiculo))
   const paredes = paredesDoChaoParaAFicha(andar.walls, andar, veiculo).filter((w) => Math.max(w.x1, w.x2) >= minX && Math.min(w.x1, w.x2) <= maxX && Math.max(w.y1, w.y2) >= minY && Math.min(w.y1, w.y2) <= maxY)
   const caminho = poses.slice(1)
   return caminho.some((p, i) => paredes.some((w) => moveCrossesWall(poses[i] ?? p, p, w))) ? undefined : caminho

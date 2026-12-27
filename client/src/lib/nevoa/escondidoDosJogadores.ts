@@ -3,8 +3,9 @@
  * Saiu do recorte do jogador (`lib/fogFilter.ts`) sem mudar comportamento
  * (Fase 3 do plano de arrumação).
  */
-import type { Abismo, Agua, Carimbo, MapData, Prop, RegionPoint, Token } from '../../types/map'
+import type { Abismo, Agua, BarrancoDoMapa, Carimbo, MapData, Prop, RegionPoint, Token } from '../../types/map'
 import { abismoMoraEm } from '../abismo'
+import { barrancoSemOQueMora } from '../barranco'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
@@ -81,8 +82,14 @@ export function carimboEscondidoDosJogadores(map: MapData): (carimbo: Carimbo) =
 export function abismoEscondidoDosJogadores(map: MapData): (abismo: Abismo) => boolean {
   if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('terreno')) return () => true
   if (playerHiddenRings(map).length === 0) return () => false
+  const lugarEscondido = lugarEscondidoNoPiso(map)
+  return (abismo) => abismoMoraEm(abismo, map.grid, lugarEscondido(pisoDe(abismo)))
+}
+
+/** O ponto cai na zona oculta ativa (com o pincel de revelar) ou na sala secreta daquele piso. A conta de cada piso só é montada se alguém perguntar. */
+function lugarEscondidoNoPiso(map: MapData): (piso: number) => (p: RegionPoint) => boolean {
   const porPiso = new Map<number, (p: RegionPoint) => boolean>()
-  const lugarEscondido = (piso: number): ((p: RegionPoint) => boolean) => {
+  return (piso) => {
     const pronto = porPiso.get(piso)
     if (pronto !== undefined) return pronto
     const doPiso = mapaDoPiso(map, piso)
@@ -94,7 +101,39 @@ export function abismoEscondidoDosJogadores(map: MapData): (abismo: Abismo) => b
     porPiso.set(piso, novo)
     return novo
   }
-  return (abismo) => abismoMoraEm(abismo, map.grid, lugarEscondido(pisoDe(abismo)))
+}
+
+/** O barranco sem o que mora em lugar escondido, guardado: a ficha andando não muda nenhuma das listas, e as malhas guardam conta por ele. */
+const barrancosDoPasso = new WeakMap<BarrancoDoMapa, { zonas: MapData['concealZones']; salas: MapData['regions']; grid: number; barranco: BarrancoDoMapa }>()
+
+function barrancoDoPasso(map: MapData, barranco: BarrancoDoMapa, lugarEscondido: ReturnType<typeof lugarEscondidoNoPiso>): BarrancoDoMapa {
+  const guardado = barrancosDoPasso.get(barranco)
+  if (guardado !== undefined && guardado.zonas === map.concealZones && guardado.salas === map.regions && guardado.grid === map.grid) return guardado.barranco
+  const novo = barrancoSemOQueMora(barranco, map.grid, lugarEscondido)
+  barrancosDoPasso.set(barranco, { zonas: map.concealZones, salas: map.regions, grid: map.grid, barranco: novo })
+  return novo
+}
+
+/**
+ * BARRANCO E VÃO DA PLATAFORMA (27/12/2026), o par do abismo acima: o mapa em que quem joga anda no `piso`, sem os que o
+ * recorte nunca entrega. São os da camada que ela não vê (o barranco mora em Terreno, a plataforma em Chão) e os que MORAM na zona oculta
+ * ativa ou na sala secreta do piso: o barranco pela régua do recorte dele, a plataforma pelo meio. O que só passa por elas
+ * segura lá dentro como em volta. Nada saiu: o mesmo mapa.
+ */
+export function semORelevoEscondido(map: MapData, piso: number): MapData {
+  const { barranco, plataformas } = map
+  if (barranco === undefined && plataformas === undefined) return map
+  const camadas = contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map))
+  const temEsconderijo = playerHiddenRings(map).length > 0
+  const lugarEscondido = lugarEscondidoNoPiso(map)
+  const doPasso = barranco === undefined || !camadas.jogadorVe('terreno') ? undefined : temEsconderijo ? barrancoDoPasso(map, barranco, lugarEscondido) : barranco
+  const ficam = !camadas.jogadorVe('chao')
+    ? undefined
+    : temEsconderijo
+      ? plataformas?.filter((p) => !lugarEscondido(piso)({ x: p.x + p.largura / 2, y: p.y + p.altura / 2 }))
+      : plataformas
+  if (doPasso === barranco && ficam?.length === plataformas?.length) return map
+  return { ...map, barranco: doPasso, plataformas: ficam }
 }
 
 /**

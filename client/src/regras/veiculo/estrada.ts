@@ -13,6 +13,7 @@ import { ehParedeDeObjeto } from '../../lib/obstaculosDeObjeto'
 import { chaoQueLimita } from '../../lib/offFloor'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import type { Agua, MapData, RegionPoint, Token, Wall } from '../../types/map'
+import type { PlataformaVista } from '../../types/mapa/plataformas'
 import { atravessaAAgua, atravessaOBuraco } from '../movimento/jeito'
 import { paredesParaAndarDaFicha } from '../movimento/paredes'
 import { vaoQueBarra, vaoVistoQueBarra } from '../plataforma'
@@ -50,6 +51,8 @@ export interface QuemPergunta {
 /** O que ela não vê segura igual, e responde como a parede que ela não vê: "O bote não sai da água" contaria que ali há margem, e "Objeto no caminho", que há uma pedra. */
 export interface NaTelaDeQuemDirige {
   agua: (agua: Agua) => boolean
+  /** Os vãos de plataforma da tela dela: o outro responde como a parede. */
+  vaos: readonly PlataformaVista[]
   /** O lado de um objeto, de um carimbo ou de um abismo (o id da parede que ele vira) está na tela dela. */
   peca: (paredeId: string) => boolean
   lugar: (p: RegionPoint) => boolean
@@ -161,7 +164,7 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
     if (!saindo && !corpoCabe(ali, map, paredes, cede)) return corpoCabe(ali, map, [], cede) ? oQueSao(paredes.filter((w) => !corpoCabe(ali, map, [w], cede))) : 'wall'
     if (chao.bounds && chao.sample(para.x, para.y) > sobra * grid && conhece(para)) return 'outside_floor'
     if (aguas.some((prova) => prova(de, para) !== null)) return eAguaDaTela(de, para) ? 'agua' : 'wall'
-    if (poco(de, para)) return 'abismo'
+    if (poco(de, para)) return naTela === undefined || vaoVistoQueBarra(naTela.vaos, de, para, grid) !== null ? 'abismo' : 'wall'
     // Em terra desde o começo, ele procura a água; quem confere se chegou é `trilha.ts`, no fim.
     if (boia !== null && boiaComSobra?.(para) === false && conhece(para) && !(nasceuEmTerra && !boia(de))) return naTela?.lugar(para) === false ? 'wall' : 'fora_da_agua'
     return null

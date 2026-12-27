@@ -779,22 +779,9 @@ export function barrancoParaJogador(
     .map(({ raio: _raio, ...r }) => r)
   const q = b.quadrado
   const centro = (x: number, y: number): RegionPoint => ({ x: b.origem.x + (x + 0.5) * q, y: b.origem.y + (y + 0.5) * q })
-  const quadradosDoPiso = b.quadrados.filter(doPiso)
-  const moram = quadradosQueMoram(quadradosDoPiso, centro, mora)
-  const quadrados = quadradosDoPiso.filter((c) => !moram.has(c) && !escondido(centro(c.x, c.y)) && VIZINHOS.some(([dx, dy]) => conhece(centro(c.x + dx, c.y + dy))))
+  const { quadradoMora, rampaMora } = oQueMoraNoBarranco(b, piso, grid, mora)
+  const quadrados = b.quadrados.filter((c) => doPiso(c) && !quadradoMora(c) && !escondido(centro(c.x, c.y)) && VIZINHOS.some(([dx, dy]) => conhece(centro(c.x + dx, c.y + dy))))
   const meioVao = (RAMPA_EM_QUADRADOS * QUADRADO_DO_PROTOTIPO * escala) / 2
-  // A rampa vai com o barranco em que se abre (`geosDoBarranco`): a de dentro da sala, só se ele não mora lá
-  // (o risco pela régua do corte dos riscos, o platô pelo contorno). Sem barranco em que se abrir, não sai.
-  const geoMora = (g: GeoDoBarranco): boolean => {
-    if (g.tipo === 'area') return maioriaEm(g.lip.map((p) => ({ x: p[0], y: p[1] })), mora)
-    const risco = riscosDoPiso.find((r) => r.id === g.id)
-    return risco === undefined || caminhoMoraEm(risco, mora)
-  }
-  const rampaMora = (r: RampaDeBarranco): boolean => {
-    if (!mora(r)) return false
-    const g = geosDoBarranco(b, piso, grid).find((geo) => geo.vaos.some((v) => v.rampaId === r.id))
-    return g === undefined || geoMora(g)
-  }
   const rampas = b.rampas.filter(
     (r) =>
       doPiso(r) &&
@@ -804,6 +791,46 @@ export function barrancoParaJogador(
   )
   const recorte = { quadrado: b.quadrado, origem: b.origem, riscos, quadrados, rampas }
   return barrancoEstaVazio(recorte) ? undefined : recorte
+}
+
+/** O que MORA em `mora` (a zona oculta, a sala secreta) no barranco do piso: a régua do recorte e a do passo da ficha, uma só. */
+function oQueMoraNoBarranco(b: BarrancoDoMapa, piso: number, grid: number, mora: (p: RegionPoint) => boolean) {
+  const raio = ESPESSURA_DO_PROTOTIPO.alto * escalaDoBarranco(grid)
+  const riscoMora = (r: RiscoDeBarranco): boolean => caminhoMoraEm({ id: r.id, raio, pontos: r.pontos }, mora)
+  const centro = (x: number, y: number): RegionPoint => ({ x: b.origem.x + (x + 0.5) * b.quadrado, y: b.origem.y + (y + 0.5) * b.quadrado })
+  const moram = quadradosQueMoram(b.quadrados.filter((c) => pisoDe(c) === piso), centro, mora)
+  // A rampa vai com o barranco em que se abre (`geosDoBarranco`): a de dentro da sala, só se ele não mora lá
+  // (o risco pela régua do corte dos riscos, o platô pelo contorno). Sem barranco em que se abrir, não sai.
+  const geoMora = (g: GeoDoBarranco): boolean => {
+    if (g.tipo === 'area') return maioriaEm(g.lip.map((p) => ({ x: p[0], y: p[1] })), mora)
+    const risco = b.riscos.find((r) => pisoDe(r) === piso && r.id === g.id)
+    return risco === undefined || riscoMora(risco)
+  }
+  const rampaMora = (r: RampaDeBarranco): boolean => {
+    if (!mora(r)) return false
+    const g = geosDoBarranco(b, piso, grid).find((geo) => geo.vaos.some((v) => v.rampaId === r.id))
+    return g === undefined || geoMora(g)
+  }
+  return { riscoMora, quadradoMora: (c: QuadradoAlto): boolean => moram.has(c), rampaMora }
+}
+
+/**
+ * O barranco sem o que mora em lugar escondido, para o passo da ficha (27/12/2026): o que o recorte nunca entrega não segura.
+ * `moraNoPiso`: o lugar escondido de cada piso. Nada saiu: o mesmo objeto (as malhas guardam conta por ele).
+ */
+export function barrancoSemOQueMora(b: BarrancoDoMapa, grid: number, moraNoPiso: (piso: number) => (p: RegionPoint) => boolean): BarrancoDoMapa {
+  const porPiso = new Map<number, ReturnType<typeof oQueMoraNoBarranco>>()
+  const doPiso = (item: { piso?: number }): ReturnType<typeof oQueMoraNoBarranco> => {
+    const piso = pisoDe(item)
+    const pronto = porPiso.get(piso) ?? oQueMoraNoBarranco(b, piso, grid, moraNoPiso(piso))
+    porPiso.set(piso, pronto)
+    return pronto
+  }
+  const riscos = b.riscos.filter((r) => !doPiso(r).riscoMora(r))
+  const quadrados = b.quadrados.filter((c) => !doPiso(c).quadradoMora(c))
+  const rampas = b.rampas.filter((r) => !doPiso(r).rampaMora(r))
+  const tudoFicou = riscos.length === b.riscos.length && quadrados.length === b.quadrados.length && rampas.length === b.rampas.length
+  return tudoFicou ? b : { ...b, riscos, quadrados, rampas }
 }
 
 /** Os quatro vizinhos pelo lado: os do platô (o de quina fica em laço separado, `lacosDoNivel`). */
