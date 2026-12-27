@@ -21,7 +21,7 @@ test('o que mudou e o núcleo entram antes do que está longe, e o que não cabe
   assert.deepEqual(maquinas[0].arquivos.slice(0, 2), ['src/mudou.test.ts', 'src/puzzles/roda.test.ts'])
   assert.equal(maquinas[0].arquivos.includes('src/nadaAVer.test.ts'), false)
   assert.equal(maquinas[0].arquivos.length + fora.length, 402)
-  assert.ok(maquinas[0].gasto <= 300)
+  assert.ok(maquinas[0].gasto <= 240)
 })
 
 test('arquivo demorado só roda se ele mesmo mudou', () => {
