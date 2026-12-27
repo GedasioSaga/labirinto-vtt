@@ -72,8 +72,9 @@ export interface FloorsWire {
  * alguém. Aditivo e só quando há alguma: ausente = nenhuma ficha esperando.
  */
 export type HostMessage =
-  // `name`: nome EFETIVO na sala, que pode não ser o que o jogador digitou.
-  | { type: 'welcome'; playerId: string; resumeToken: string; name: string }
+  // `name`: nome EFETIVO na sala, que pode não ser o que o jogador digitou. `mesa`: outra a cada vez que o mestre abre a sala
+  // (`player/conexao/jogosDaMesaDeAntes.ts`). Ausente = mestre antigo.
+  | { type: 'welcome'; playerId: string; resumeToken: string; name: string; mesa?: string }
   // `motivo`: o mestre está sem mapa aberto (apagou o que estava em jogo). Ausente = falta o personagem (ou mestre antigo).
   | { type: 'lobby.waiting'; motivo?: 'sem-mapa' }
   // `batalha` (MODO BATALHA, B4): a cena DELE está em batalha. Fora do `patch`. Ausente = fora da batalha.

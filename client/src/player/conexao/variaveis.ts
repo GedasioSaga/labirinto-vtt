@@ -73,6 +73,8 @@ export interface VariaveisDaConexao {
    * lá, e morre com ela se não estiver.
    */
   chatUnreadBeforeWelcome: ChatUnread
+  /** De que abertura da sala é esta página (`welcome.mesa`). `null` = ainda nenhuma, ou mestre antigo. */
+  mesa: string | null
   socket: SocketLike | null
   pingTimer: ReturnType<typeof setInterval> | null
   /** Quando chegou a última mensagem do host no socket atual (relógio do aparelho). */
@@ -202,6 +204,7 @@ export function criarVariaveis(options: PlayerConnectionOptions): VariaveisDaCon
     lastViewRejectedAt: Number.NEGATIVE_INFINITY,
     wantsBack: false,
     chatUnreadBeforeWelcome: NO_CHAT_UNREAD,
+    mesa: null,
     socket: null,
     pingTimer: null,
     lastHeardAt: 0,

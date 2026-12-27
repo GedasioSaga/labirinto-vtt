@@ -632,6 +632,8 @@ export interface PlayerState {
   cassino?: CassinoDoJogador
   /** CASSINO: o host não abriu a peça, ou a batalha a fechou; some sozinho (`avisoDoCassino.ts`). */
   avisoDoCassino?: { id: number; texto: string }
+  /** O mestre reabriu a mesa no meio de um jogo dela, que se perdeu; some sozinho (`jogosDaMesaDeAntes.ts`). */
+  jogoPerdido?: { id: number; texto: string }
   /** CASSINO: as máquinas à vista que vão festejar no mapa agora (`player/FestaDoCassinoNoMapa.tsx`). */
   festasDoCassino?: readonly FestaNoMapa[]
   /** MISTURA LIVRE: o caderno do grupo, lido longe da mesa (Lugares › Minhas pistas). Ausente = o grupo não achou nada ainda. */

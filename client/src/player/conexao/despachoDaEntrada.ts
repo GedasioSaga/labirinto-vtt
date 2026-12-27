@@ -8,7 +8,9 @@ import { parseArrivalText } from '../../lib/arrivalText'
 import { receberCriadasDasFichas } from '../../lib/condicoes/recebidasDoMestre'
 import type { TravelNotice } from './avisos'
 import { type ChatUnread, EMPTY_CHAT_LOG, NO_CHAT_UNREAD } from './chatECorreio'
+import type { ProntosDados } from './conviteNaTela'
 import type { PlayerState } from './estado'
+import { largarOsJogosDaMesaDeAntes } from './jogosDaMesaDeAntes'
 import { travelPhaseOfSceneChange, NO_ROUTE, SENHA_NAO_CHEGOU } from './prazos'
 import type { StorageLike, PlayerConnectionOptions } from './opcoes'
 import { writeResume } from './memoriaDoAparelho'
@@ -24,6 +26,8 @@ export interface ContextoDoDespachoDaEntrada {
   readonly state: PlayerState
   received: ReceivedView | null
   chatUnreadBeforeWelcome: ChatUnread
+  mesa: string | null
+  readonly prontosDados: ProntosDados
   readonly clearSignalTimers: () => void
   nextNoticeId: number
   readonly clearMapSharedTimer: () => void
@@ -88,6 +92,11 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
         ctx.pendingBilhete = null
         // O mestre aceitou (de novo): fim da volta automática, se havia uma.
         ctx.clearReconnectTimers()
+        // A MESA REABERTA: antes de repetir pedido ou pronto de um jogo que esta mesa não tem.
+        if (typeof data.mesa === 'string') {
+          if (ctx.mesa !== null && ctx.mesa !== data.mesa) largarOsJogosDaMesaDeAntes(ctx)
+          ctx.mesa = data.mesa
+        }
         // Outro playerId: o mestre disse "É ela" e a "Ana (2)" virou a Ana. O
         // host esqueceu os pedidos da "Ana (2)"; a espera deles mentiria para sempre.
         if (ctx.state.playerId !== undefined && ctx.state.playerId !== data.playerId) ctx.forgetWaitingRequests()

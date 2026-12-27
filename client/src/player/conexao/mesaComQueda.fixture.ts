@@ -49,7 +49,10 @@ export interface PaginaDaMesa {
 /** `quem`: o nome de cada jogadora e a ficha que o mestre dá a ela. */
 export function mesaComQueda(mundo: HostWorld, quem: Readonly<Record<string, string>>, extra: Partial<Parameters<typeof createHostSession>[0]> = {}) {
   let ids = 0
-  const s = createHostSession({ code: CODE, visionRadius: 700, now: () => Date.now(), randomId: () => `id-${(ids += 1)}`, ...extra })
+  let aberturas = 0
+  const sessao = (guardada: Partial<Parameters<typeof createHostSession>[0]> = {}) =>
+    createHostSession({ code: CODE, visionRadius: 700, now: () => Date.now(), randomId: () => `id-${(ids += 1)}`, mesa: `mesa-${(aberturas += 1)}`, ...extra, ...guardada })
+  let s = sessao()
   const sockets = new Map<string, SocketDaMesa>()
   const resultados: HostResult[] = []
   /** Quanto cada mensagem do mestre demora no fio dela, uma atrás da outra. 0 = chega na hora. */
@@ -167,7 +170,14 @@ export function mesaComQueda(mundo: HostWorld, quem: Readonly<Record<string, str
     return achada
   }
   return {
-    s,
+    get s() {
+      return s
+    },
+    /** O mestre fecha o programa com todas na mesa, abre o arquivo e clica em "Retomar a mesa". Cada página volta com `volta()`. */
+    reabre(): void {
+      for (const cada of paginas.values()) cada.cai()
+      s = sessao({ restoreSeats: s.savedSeats() })
+    },
     mundo,
     pagina,
     entrega,

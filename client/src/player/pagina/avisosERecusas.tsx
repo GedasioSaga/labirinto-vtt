@@ -109,6 +109,12 @@ export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
           {state.avisoDoCassino.texto}
         </p>
       )}
+      {/* O mestre reabriu a mesa no meio de um minijogo. Some sozinho. */}
+      {state.jogoPerdido && (
+        <p key={`perdido-${state.jogoPerdido.id}`} className="pp-notice pp-notice--travel" role="status" aria-live="polite">
+          {state.jogoPerdido.texto}
+        </p>
+      )}
       {state.pescaRecusada && (
         <p key={state.pescaRecusada.id} className="pp-notice pp-notice--travel" role="status" aria-live="polite">
           {textoDaRecusaDaPesca(state.pescaRecusada.motivo)}

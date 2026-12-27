@@ -187,6 +187,8 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
         // A VISTA DO JOGADOR: o retrato montado aqui; a imagem do mestre que acaba de carregar pede outra difusão.
         comporRetrato: criarCompositorDoRetrato(() => scheduleBroadcast()),
         jogosDeMesa: deps.jogosDeMesa,
+        // Os jogos no ar não passam de uma mesa para a outra: a página sabe por aqui que a dela acabou.
+        mesa: crypto.randomUUID(),
         restoreSeats,
         restoreExploration,
         restoreNevoaDoGrupo: exploradoGuardado?.grupo,

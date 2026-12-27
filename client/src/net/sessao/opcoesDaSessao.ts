@@ -162,6 +162,8 @@ export interface HostSessionOptions {
    * (`lib/catalogoDosJogosDeMesa.ts`); o teste injeta o motor de mentira.
    */
   jogosDeMesa?: CatalogoDeJogosDeMesa
+  /** Qual mesa é esta, outra a cada abertura: vai no `welcome`. Ausente = não vai (teste). */
+  mesa?: string
   /** Chave da tela da mesa (teste). Ausente = um UUID novo por sala, fora de `randomId`. */
   tableKey?: string
   /**

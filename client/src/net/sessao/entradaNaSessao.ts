@@ -626,7 +626,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
   const welcomeAndEntry = (clientId: string, record: PlayerRecord, world: HostWorld): Outbound[] => {
     // `name` é o nome já passado por `uniqueName`: é assim que o jogador
     // descobre que entrou como "Ana (2)" em vez da "Ana" que digitou.
-    const welcome: HostMessage = { type: 'welcome', playerId: record.playerId, resumeToken: record.resumeToken, name: record.name }
+    const welcome: HostMessage = { type: 'welcome', playerId: record.playerId, resumeToken: record.resumeToken, name: record.name, ...(options.mesa === undefined ? {} : { mesa: options.mesa }) }
     // Conexão nova começa sem tela: o que a antiga recebeu não vale para ela.
     forgetSentView(record.playerId)
     vistasEnviadas.delete(record.playerId)

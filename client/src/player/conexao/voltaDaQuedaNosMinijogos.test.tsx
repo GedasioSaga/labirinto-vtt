@@ -10,6 +10,7 @@ import { conteudoVazio } from '../../lib/conteudoDoObjeto'
 import { idDoSeloDoPonto } from '../../lib/desafios'
 import { buildPin, createEmptyMap } from '../../lib/mapFactory'
 import { minigamePadrao } from '../../lib/pins'
+import { MINIGAME_ALQUIMIA_PADRAO } from '../../minigames/alquimia/tipos'
 import { MINIGAME_ALAVANCA_PADRAO } from '../../minigames/alavanca/tipos'
 import { AlavancaOverlay } from '../../minigames/alavanca/tela/AlavancaOverlay'
 import { MINIGAME_BOLHA_PADRAO } from '../../minigames/bolha/tipos'
@@ -400,6 +401,60 @@ describe('a volta da queda: o que acabou no mestre chega à tela dela', () => {
     for (const pinId of [PINO, OUTRO]) m.entrega(m.s.encerrarTiro(pinId))
     ana.volta()
     expect(ana.estado().tiro).toMatchObject({ convite: { pinId: PINO }, encerrada: 'mestre' })
+  })
+})
+
+describe('o mestre fecha o programa e reabre a mesa com ela no meio de um jogo', () => {
+  const chamada = (convida: (m: Mesa, ids: string[]) => Parameters<Mesa['entrega']>[0]) => (m: Mesa): void => m.entrega(convida(m, [m.idDe('Ana')]))
+  const pede = (pedir: (ana: PaginaDaMesa) => boolean) => (m: Mesa): void => {
+    expect(pedir(m.pagina('Ana'))).toBe(true)
+    m.escoa()
+  }
+  type NaTela = 'danca' | 'fogo' | 'bolha' | 'alavanca' | 'pesca' | 'tiro' | 'alquimia' | 'objeto' | 'jogoDeMesa'
+  const noBau: Partial<MapData> = { props: [objeto('bau-1', 'bau', { conteudo: { ...conteudoVazio(), moedas: 5 } }), objeto('mesa-1', 'mesaDeJogo')] }
+
+  it.each<{ jogo: NaTela; nome: string; mundo: HostWorld; abre(m: Mesa): void }>([
+    { jogo: 'danca', nome: 'a dança', mundo: comPino(minigamePadrao()), abre: chamada((m, ids) => m.s.convidarParaDanca(PINO, ids, m.mundo)) },
+    { jogo: 'fogo', nome: 'o incêndio', mundo: comPino({ ...MINIGAME_FOGO_PADRAO }), abre: chamada((m, ids) => m.s.convidarParaFogo(PINO, ids.map((playerId) => ({ playerId, ferramenta: 'areia' })), 'equipe', m.mundo)) },
+    { jogo: 'bolha', nome: 'o jogo da bolha', mundo: comPino({ ...MINIGAME_BOLHA_PADRAO }), abre: chamada((m, ids) => m.s.convidarParaBolha(PINO, ids, 'equipe', m.mundo)) },
+    { jogo: 'alavanca', nome: 'a alavanca', mundo: comPino({ ...MINIGAME_ALAVANCA_PADRAO }), abre: chamada((m, ids) => m.s.convidarParaAlavanca(PINO, ids, m.mundo)) },
+    { jogo: 'pesca', nome: 'a pesca', mundo: comPino({ ...MINIGAME_PESCA_PADRAO, entrada: 'pino' }), abre: pede((ana) => ana.conexao.pedirPesca(PINO)) },
+    { jogo: 'tiro', nome: 'a barraca de tiro', mundo: comPino({ ...MINIGAME_TIRO_PADRAO, entrada: 'pino' }), abre: pede((ana) => ana.conexao.pedirTiro(PINO)) },
+    { jogo: 'alquimia', nome: 'a mesa de alquimia', mundo: comPino({ ...MINIGAME_ALQUIMIA_PADRAO }), abre: pede((ana) => ana.conexao.pedirAlquimia(PINO)) },
+    { jogo: 'objeto', nome: 'a fechadura', mundo: salao(noBau), abre: pede((ana) => ana.conexao.abrirObjeto('bau-1')) },
+    { jogo: 'jogoDeMesa', nome: 'o jogo de mesa', mundo: salao(noBau), abre: pede((ana) => ana.conexao.abrirMesaDeJogo('mesa-1')) },
+  ])('$nome: sai da tela com o aviso, e dá para abrir de novo', ({ jogo, nome, mundo, abre }) => {
+    const m = mesaComQueda(mundo, AS_DUAS, { jogosDeMesa: { damas: motorDeMentira } })
+    const ana = m.pagina('Ana')
+    const aberto = () => (jogo === 'jogoDeMesa' ? ana.estado().jogoDeMesa?.mesa : ana.estado()[jogo])
+    abre(m)
+    expect(aberto()).toBeDefined()
+    // Só a rede caiu: o mestre ainda tem o jogo, e nenhum aviso aparece.
+    ana.cai()
+    ana.volta()
+    expect(ana.estado().jogoPerdido).toBeUndefined()
+    m.reabre()
+    ana.volta()
+    expect(aberto()).toBeUndefined()
+    expect(ana.estado().status).toBe('playing')
+    expect(ana.estado().jogoPerdido?.texto).toContain(`O mestre reabriu a mesa, e ${nome} parou`)
+    abre(m)
+    expect(aberto()).toBeDefined()
+    m.passa(10_000)
+    expect(ana.estado().jogoPerdido).toBeUndefined()
+  })
+
+  it('o que já tinha acabado fica na tela para ela ler, sem aviso', () => {
+    const m = mesaComQueda(salao(noBau), AS_DUAS)
+    const ana = m.pagina('Ana')
+    expect(ana.conexao.abrirObjeto('bau-1')).toBe(true)
+    m.escoa()
+    ana.conexao.venceuObjeto()
+    m.escoa()
+    m.reabre()
+    ana.volta()
+    expect(ana.estado().objeto?.desfecho?.moedas).toBe(5)
+    expect(ana.estado().jogoPerdido).toBeUndefined()
   })
 })
 
