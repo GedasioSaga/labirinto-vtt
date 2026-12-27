@@ -8,7 +8,10 @@ import { ROTULO_MOBILIA } from '../../lib/doMobilia/catalogo'
 import { removeToken } from '../../lib/mapFactory'
 import { comPiso } from '../../lib/pisos'
 import { comSoNaAgua, setVehicleSeats, vehicleOf } from '../../lib/vehicle'
+import { melhoriasDaFicha } from '../../puzzles/barco/noMapa'
 import type { MapData, Prop, Token } from '../../types/map'
+
+const emLista = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
 import { comOsDeCima } from '../interior/oQueEstaEmCima'
 import { emGraus, frenteDoObjeto, ladoMaiorEmCasas, objetoNoLugar, pecaQueAnda, temCorpo } from './corpo'
 
@@ -75,11 +78,22 @@ export function objetoViraVeiculo(map: MapData, propId: string, tokenId: string)
   return comSoNaAgua(veiculo, tokenId, peca.nada === true)
 }
 
+/** O que só a ficha guarda e o mestre perderia sem ver na volta: a mochila, as moedas e o que o puzzle do barco somou. */
+function oQueSoAFichaTem(map: MapData, token: Token): string[] {
+  return [
+    ...((token.mochila ?? []).length > 0 ? ['itens na mochila'] : []),
+    ...((token.moedas ?? 0) > 0 ? ['moedas'] : []),
+    ...(melhoriasDaFicha(map, token.id).length > 0 ? ['melhorias do puzzle do barco'] : []),
+  ]
+}
+
 /** Por que este veículo não volta a ser objeto agora; `null` = volta. */
 export function porQueNaoVolta(map: MapData, tokenId: string): string | null {
   const token = map.tokens.find((t) => t.id === tokenId)
   if (token === undefined || !temCorpo(token)) return 'Esta ficha não nasceu de um objeto.'
   if (vehicleOf(token)?.entrada !== undefined) return 'Este veículo tem um mapa de dentro. Tire o mapa de dentro antes de virar objeto.'
+  const guarda = oQueSoAFichaTem(map, token)
+  if (guarda.length > 0) return `Esta ficha tem ${emLista.format(guarda)}, e o objeto não guarda isso. Tire antes de virar objeto.`
   return null
 }
 

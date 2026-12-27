@@ -294,6 +294,9 @@ describe('lugares do veículo', () => {
     expect(original.veiculo).toEqual({ lugares: 2, passageiros: ['gui', 'bia'] })
     const comCopia = { ...cheio, tokens: [...cheio.tokens, copia] }
     expect(passengerIdsOf(comCopia, copia.id)).toEqual([])
+    // O que é do veículo vai; quem está a bordo, o volante e a porta do mapa de dentro ficam no original.
+    const barco: Token = { ...original, veiculo: { lugares: 2, passageiros: ['gui'], motorista: 'gui', motoristaVeioDe: 'leme', entrada: 'porta', soNaAgua: true, contaTripulacao: true } }
+    expect(cloneToken(barco, { dx: 0, dy: 0 }).veiculo).toEqual({ lugares: 2, soNaAgua: true, contaTripulacao: true })
     // Ficha comum copiada continua sem o campo.
     expect(cloneToken(cheio.tokens[3], { dx: 0, dy: 0 })).not.toHaveProperty('veiculo')
   })

@@ -2,6 +2,8 @@ import { useId, useState } from 'react'
 import { OBJETO_VIRA_VEICULO_LIGADO } from '../../lib/veiculo/objetoViraVeiculoLigado'
 import { pecaQueAnda } from '../../regras/veiculo/corpo'
 import { podeTerVolante } from '../../regras/veiculo/conversao'
+import { selectionSingle } from '../../lib/selectionModel'
+import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { Prop, Token } from '../../types/map'
 import '../TokenControls.css'
@@ -26,6 +28,17 @@ function BotaoDaConversao({ texto, ajuda, converter }: { texto: string; ajuda: s
   )
 }
 
+/**
+ * Vira, e a ficha nova já abre no cartão Veículo: os lugares e quem dirige são o que o mestre escolhe em seguida. Uma volta do
+ * laço depois, porque a seleção nova faz o livro abrir a Ficha pelo começo (`mostrarODiaDela`, em `vida/soltarJeito.ts`).
+ */
+function virarEAbrir(propId: string): string | null {
+  const recusa = useMapStore.getState().virarVeiculo(propId)
+  const nova = recusa === null ? selectionSingle(useMapStore.getState().selection) : null
+  if (nova?.kind === 'token') window.setTimeout(() => useLivroDoMestreStore.getState().abrirSubFicha(nova.id, 'veiculo'), 0)
+  return recusa
+}
+
 /** "VIRAR VEÍCULO" (V3 dos veículos, 26/12/2026): o objeto do mapa vira uma ficha em que se sobe e se dirige. */
 export function VirarVeiculo({ prop }: { prop: Prop }) {
   const lugares = pecaQueAnda(prop.mobilia)?.lugares ?? 0
@@ -33,7 +46,7 @@ export function VirarVeiculo({ prop }: { prop: Prop }) {
     <BotaoDaConversao
       texto="Virar veículo"
       ajuda={`Cabem ${lugares} (dá para mudar). Quem joga sobe e dirige, e o desenho vira para onde anda. "Virar objeto de novo" desfaz.`}
-      converter={() => useMapStore.getState().virarVeiculo(prop.id)}
+      converter={() => virarEAbrir(prop.id)}
     />
   )
 }
@@ -44,7 +57,7 @@ export function VirarObjeto({ token }: { token: Token }) {
     <section className="lb-section">
       <BotaoDaConversao
         texto="Virar objeto de novo"
-        ajuda="Volta a ser o objeto de antes, parado onde está. Quem vai a bordo desce."
+        ajuda="Volta a ser o objeto de antes, parado onde está. Quem vai a bordo desce, e o nome trocado nesta ficha não fica."
         converter={() => useMapStore.getState().virarObjeto(token.id)}
       />
     </section>

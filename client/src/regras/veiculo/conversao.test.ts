@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { boardVehicle } from '../../lib/vehicle'
-import type { MapData, Prop } from '../../types/map'
-import { objetoViraVeiculo, porQueNaoVira, veiculoViraObjeto } from './conversao'
+import type { Light, MapData, Prop, Token } from '../../types/map'
+import { objetoViraVeiculo, porQueNaoVira, porQueNaoVolta, veiculoViraObjeto } from './conversao'
 
 const G = 64
 function mapaCom(prop: Partial<Prop>): MapData {
@@ -39,6 +39,24 @@ describe('o objeto vira veículo e volta igual', () => {
     expect(porQueNaoVira(comSom, 'carro')).toContain('empurrar')
     expect(objetoViraVeiculo(comSom, 'carro', 'v')).toBe(comSom)
     expect(porQueNaoVira(comSom, 'mesa')).toBe('Este objeto não vira veículo.')
+  })
+
+  it('com mochila, moedas ou melhorias do puzzle do barco, a volta recusa e diz o que tirar; vazio, volta', () => {
+    const feito = objetoViraVeiculo(mapaCom({}), 'carro', 'v')
+    const com = (extra: Partial<Token>, mapa: Partial<MapData> = {}): MapData => ({ ...feito, ...mapa, tokens: feito.tokens.map((t) => (t.id === 'v' ? { ...t, ...extra } : t)) })
+    const lanterna: Light = { id: 'luz', x: 0, y: 0, radius: 128, color: '#ffcc88', intensity: 1, attachedTokenId: 'v', daMelhoria: 'puzzle' }
+    const casos: [string, MapData][] = [
+      ['itens na mochila', com({ mochila: [{ id: 'corda', nome: 'Corda' }] })],
+      ['moedas', com({ moedas: 12 })],
+      ['melhorias do puzzle do barco', com({ veiculo: { lugares: 5, melhorias: [{ id: 'velaMaior', de: 'puzzle', lugares: 1 }] } })],
+      ['melhorias do puzzle do barco', com({}, { lights: [lanterna] })],
+      ['itens na mochila, moedas e melhorias do puzzle do barco', com({ mochila: [{ id: 'corda', nome: 'Corda' }], moedas: 1 }, { lights: [lanterna] })],
+    ]
+    for (const [oQue, mapa] of casos) {
+      expect(porQueNaoVolta(mapa, 'v')).toBe(`Esta ficha tem ${oQue}, e o objeto não guarda isso. Tire antes de virar objeto.`)
+      expect(veiculoViraObjeto(mapa, 'v')).toBeNull()
+    }
+    expect(porQueNaoVolta(com({ mochila: [], moedas: 0 }), 'v')).toBeNull()
   })
 
   it('com gente a bordo, a volta deixa a pessoa a pé no mapa', () => {

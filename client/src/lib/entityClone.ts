@@ -1,3 +1,4 @@
+import type { CassinoDaCena } from '../types/mapa/cassino'
 import type { Wall, Light, Region, Token, Prop, Stair, Drawing, RegionPoint, StairSegment, FloorPiece, FloorShape, MapData, Pin, Carimbo, ConcealZone, Agua, RiscoDeBarranco, Abismo } from '../types/map'
 import type { SelectionKind } from '../types/tools'
 import { colheitaReposta } from '../regras/colheita/registro'
@@ -236,20 +237,22 @@ export function cloneRoomDescendants(
  * apontando pro mesmo arquivo é seguro porque a imagem é só LIDA no render
  * (`pixi/tokensRenderer.ts`), nunca escrita a partir do editor.
  *
- * VEÍCULO: a cópia leva os lugares e sai VAZIA — quem está a bordo continua
- * só no original, senão a mesma ficha ocuparia lugar em dois cestos. As
- * melhorias do puzzle do barco vão junto dos lugares que elas somaram: só a
- * conta, sem a lista, deixaria pôr tudo de novo por cima (25/12/2026).
+ * VEÍCULO: a cópia leva o que é dele (os lugares, "Só anda na água", contar a
+ * tripulação) e sai VAZIA — quem está a bordo e o volante continuam só no
+ * original, senão a mesma ficha ocuparia lugar em dois cestos; a porta do mapa
+ * de dentro também, que é um pino preso ao original. As melhorias do puzzle do
+ * barco vão junto dos lugares que elas somaram: só a conta, sem a lista,
+ * deixaria pôr tudo de novo por cima (25/12/2026).
  */
 export function cloneToken(token: Token, offset: Offset): Token {
   // A cópia nasce solta: dois feridos presos à mesma ficha seria um vínculo
-  // que o mestre não pediu (LEVAR FICHA JUNTO, `lib/carry.ts`). VEÍCULO: a
-  // cópia leva os lugares, não os passageiros.
+  // que o mestre não pediu (LEVAR FICHA JUNTO, `lib/carry.ts`).
   const clone: Token = { ...withoutCarrier(token), id: crypto.randomUUID(), x: token.x + offset.dx, y: token.y + offset.dy }
   if (token.corpo !== undefined) clone.corpo = structuredClone(token.corpo)
   if (token.veiculo !== undefined) {
-    const { lugares, melhorias } = token.veiculo
-    clone.veiculo = { lugares, ...(melhorias === undefined ? {} : { melhorias: melhorias.map((melhoria) => ({ ...melhoria })) }) }
+    // Pelo que FICA, e não pelo que vai: o ajuste novo do veículo vai para a cópia sem ninguém lembrar de o pôr aqui.
+    const { passageiros: _aBordo, motorista: _aoVolante, motoristaVeioDe: _deOnde, entrada: _porta, melhorias, ...doVeiculo } = token.veiculo
+    clone.veiculo = { ...doVeiculo, ...(melhorias === undefined ? {} : { melhorias: melhorias.map((melhoria) => ({ ...melhoria })) }) }
   }
   return clone
 }
@@ -456,6 +459,13 @@ export function cloneEntity(input: CloneableEntity, offset: Offset): CloneableEn
 
 const NO_OFFSET: Offset = { dx: 0, dy: 0 }
 
+/** O CASSINO na cópia: só os ajustes do mestre. As fichas de cada um e o pote ficam na original: a conta é achada pelo personagem, e a cópia dobraria o que ele comprou com moedas. */
+function ajustesDoCassino(cassino: CassinoDaCena | undefined): Pick<MapData, 'cassino'> {
+  if (cassino === undefined) return {}
+  const { contas: _contas, pote: _pote, ...ajustes } = cassino
+  return Object.keys(ajustes).length === 0 ? {} : { cassino: ajustes }
+}
+
 /**
  * Pino da cena copiada: id novo e SOLTO. Um pino de viagem ligado leva a um
  * par que só volta para o ORIGINAL (mão dupla, `lib/pinTravel.ts`); a cópia
@@ -544,9 +554,10 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
   const pinosQueVem = map.pins.filter((pin) => !isStairPin(pin) && veiculoDaPorta(map, pin) === null)
   const pins = pinosQueVem.map(cloneLoosePin)
   // GRUPOS SALVOS: todo id da cópia é novo, e os grupos apontariam para os ids da cena original. A cópia sai sem grupo.
-  const { grupos: _gruposDaOriginal, ...semGrupos } = map
+  const { grupos: _gruposDaOriginal, cassino, ...semGrupos } = map
   const copia: MapData = {
     ...semGrupos,
+    ...ajustesDoCassino(cassino),
     id: mapId,
     name,
     ...(map.gridOffset ? { gridOffset: { ...map.gridOffset } } : {}),

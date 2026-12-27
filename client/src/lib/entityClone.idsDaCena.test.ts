@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cloneSceneMap } from './entityClone'
+import type { MapData } from '../types/map'
 import { cenaQueApontaParaTudo } from './idsDaCopia.fixture'
 
 /**
@@ -21,5 +22,16 @@ describe('cloneSceneMap: tudo o que aponta para uma peça aponta para a da cópi
     expect(copia.pins[0]?.portaLigada).toBe(porta?.id)
     // A cena de origem não muda.
     expect(original).toEqual(cenaQueApontaParaTudo())
+  })
+
+  it('o cassino da cópia leva os ajustes; as fichas compradas e o pote ficam na original', () => {
+    const contas = [{ de: 'p-ana', nome: 'Ana', compradas: 655, pilhas: 1 }]
+    const original: MapData = { ...cenaQueApontaParaTudo(), cassino: { modo: 'moedas', comeca: 300, cotacao: 5, pote: 4200, contas } }
+    const copia = cloneSceneMap(original, 'map_copia', 'Salão (cópia)', new Set())
+    const compradas = [original, copia].flatMap((cena) => cena.cassino?.contas ?? []).reduce((soma, conta) => soma + (conta.compradas ?? 0), 0)
+    expect(compradas, 'as mesmas 655, e não 1.310').toBe(655)
+    expect(copia.cassino).toEqual({ modo: 'moedas', comeca: 300, cotacao: 5 })
+    // Só com fichas, sem ajuste nenhum, a cópia sai como a cena em que ninguém jogou.
+    expect(cloneSceneMap({ ...original, cassino: { pote: 4200, contas } }, 'map_copia', 'Salão (cópia)', new Set())).not.toHaveProperty('cassino')
   })
 })
