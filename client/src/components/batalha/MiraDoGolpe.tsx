@@ -48,7 +48,7 @@ import { alcanceDaMira, areaDaGrade, direcaoAoAbrirAMira, formaOlhaParaUmLado, l
 import { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira, PerguntaDaMira } from './daMiraDoGolpe/pecasDaMira'
 import { alternarNaLista, corDoGolpe, NOTA_SEM_FERIDO_DO_LADO, notaDaReacao, textoDoDanoDividido } from './daMiraDoGolpe/textosDaMira'
 import { type EscolhaDaMira, mudancaNaMira, respostasAoAbrir, respostasDoPedido } from './daMiraDoGolpe/pedidoDaMira'
-import { balaAoAbrir, OpcaoDeBala, quantidadeDaBala, SEM_BALAS } from './daMiraDoGolpe/OpcaoDeBala'
+import { OpcaoDeBala, quantidadeDaBala, SEM_BALAS } from './daMiraDoGolpe/OpcaoDeBala'
 import { LinhaDoAlvo } from './daMiraDoGolpe/LinhaDoAlvo'
 import { ChavesDosAjustes } from './daMiraDoGolpe/ChavesDosAjustes'
 import { SeloDaMira } from './daMiraDoGolpe/SeloDaMira'
@@ -169,14 +169,12 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const [armaId, setArmaId] = useState<string | null>(golpe.armas?.[0]?.id ?? null)
   const armaEscolhida = golpe.armas?.find((arma) => arma.id === armaId) ?? null
   const [foco, setFoco] = useState<string | null>(() => marcados[0] ?? null)
-  const [baseTexto, setBaseTexto] = useState(() => {
-    const dano = balaAoAbrir(golpe)?.dano ?? golpe.dano
-    return dano.valor === null ? '' : String(dano.valor)
-  })
+  // O dano do golpe já é o do tiro com a bala que sai (`balaQueSai`, a mesma conta da Mesa do mestre e do host).
+  const [baseTexto, setBaseTexto] = useState(golpe.dano.valor === null ? '' : String(golpe.dano.valor))
   const [editados, setEditados] = useState<Readonly<Record<string, string>>>({})
   const [surpresa, setSurpresa] = useState(false)
-  // Pedido de 26/11: a bala perfurante com que a mira abre (a primeira com munição) já liga o Perfurante.
-  const [perfurante, setPerfurante] = useState(() => golpe.perfurante || balaAoAbrir(golpe)?.perfurante === true)
+  // Pedido de 26/11: a bala perfurante com que a mira abre já vem no Perfurante do golpe.
+  const [perfurante, setPerfurante] = useState(golpe.perfurante)
   // Quanto perfura: o número que a habilidade diz ("perfura 50%") ou 100 (tudo direto no HP).
   const [perfuracaoTexto, setPerfuracaoTexto] = useState(String(golpe.perfuracao ?? PERFURACAO_MAX))
   const [custoTexto, setCustoTexto] = useState(golpe.custo.tipo === 'pergunta' && golpe.custo.sugestao !== null ? String(golpe.custo.sugestao) : '')
@@ -213,7 +211,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   // A bala da arma (Atacar com arma de fogo ou híbrida): `null` = sem bala especial, o dano da arma.
   const balas = golpe.balas ?? SEM_BALAS
   // MUNIÇÃO: a arma do Acervo que exige munição abre com a primeira que a mochila tem (não há "Sem bala especial").
-  const [balaId, setBalaId] = useState<string | null>(() => balaAoAbrir(golpe)?.id ?? null)
+  const [balaId, setBalaId] = useState<string | null>(golpe.balaQueSai ?? null)
   const balaEscolhida = balaId === null ? null : (balas.find((bala) => bala.id === balaId) ?? null)
   const danoAtual = balaEscolhida?.dano ?? danoDaOpcao
   const caixas = useRef<Map<string, HTMLInputElement>>(new Map())
@@ -510,7 +508,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     const dano = opcao?.dano ?? depois.dano ?? golpe.dano
     setErro(null)
     setRespostas(novas)
-    setBalaId(null)
+    setBalaId(golpe.balaQueSai ?? null)
     setBaseTexto(dano.valor === null ? '' : String(dano.valor))
     setEditados({})
     if (depois.selo !== undefined) {
@@ -536,8 +534,8 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     const dano = id === null ? danoDaOpcao : (balas.find((bala) => bala.id === id)?.dano ?? danoDaOpcao)
     setErro(null)
     setBalaId(id)
-    // Pedido de 26/11: a bala perfurante liga o Perfurante (a mesma regra do golpe perfurante); a comum volta ao do golpe.
-    setPerfurante(golpe.perfurante || (id !== null && balas.find((bala) => bala.id === id)?.perfurante === true))
+    // Pedido de 26/11: a bala perfurante liga o Perfurante; a comum volta ao do golpe (que não conta quando veio da bala com que a mira abriu).
+    setPerfurante((golpe.perfurante && golpe.balaQueSai === undefined) || (id !== null && balas.find((bala) => bala.id === id)?.perfurante === true))
     setBaseTexto(dano.valor === null ? '' : String(dano.valor))
     setEditados({})
   }

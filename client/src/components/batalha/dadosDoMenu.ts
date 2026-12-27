@@ -44,6 +44,7 @@ import {
   CAMPO_DO_EFEITO,
   CATEGORIAS_DE_ARMA,
   armasDe,
+  balaDoPedido,
   lerAcao,
   motivoDaArmaNaMao,
   motivoDoPente,
@@ -741,7 +742,9 @@ export function golpesDeAtaque(
     const lida = arma === null ? null : lerAcao(arma.campos[CAMPO_DA_ACAO] ?? '').acao
     const acaoDaFicha: AcaoDaTecnica = lida === null || lida === 'passiva' ? 'simples' : lida
     const gasta = acaoDoGolpe(acaoDaFicha, carga) ?? acaoDaFicha
-    const dano = danoCom(arma, null)
+    // B07: a bala que sai sem escolha já entra no dano e no Perfurante do golpe; a Mesa, que não abre a mira, mandava o da arma sem ela.
+    const balaQueSai = arma === null ? null : balaDoPedido(arma, undefined)
+    const dano = danoCom(arma, balaQueSai)
     const descricao = arma === null ? DESCRICAO_DO_DESARMADO : (arma.campos.descricao ?? arma.campos.efeito ?? '').trim()
     const selo = arma === null ? null : seloDaTecnica(arma)
     const perguntas = perguntasDoAtaque(arma)
@@ -765,6 +768,7 @@ export function golpesDeAtaque(
       ...(arma === null || arma.capacidade === null ? {} : { capacidade: arma.capacidade }),
       ...(balas.length === 0 ? {} : { balas }),
       ...(arma?.exigeMunicao === true ? { exigeMunicao: true as const } : {}),
+      ...(balaQueSai === null ? {} : { balaQueSai: balaQueSai.id }),
       // Rodada 3: o "Alvos" do ataque do item é o teto da mira (o host recusa mais que isso, `motivoDoTetoDaArma`).
       ...(arma?.alvos === undefined ? {} : { tetoDeAlvos: arma.alvos }),
       // Fase C do alcance: a arma pelo leitor único, como o host confere (a Mão nua fica sem, como no host).
@@ -785,7 +789,7 @@ export function golpesDeAtaque(
       dano,
       // F2b (A Caçada Começa): com a forma ligada, os tiros dele são Overload (a mira diz que o alvo não reage).
       overload: personagem !== null && golpesSaoOverload(cartoesLigados(personagem)),
-      perfurante: false,
+      perfurante: balaQueSai?.perfurante === true,
       // A arma que diz "perfura 50%" já traz o número, para quando ligarem o Perfurante.
       perfuracao: arma === null ? null : perfuracaoDe(arma),
       // R6: a mesma regra do host (`podeAgir`): depois do primeiro Atacar, o adicional da forma cabe sem a Simples.
@@ -828,7 +832,7 @@ function golpeDaArmaMontada(
 ): GolpeNaTela {
   const lida = armaNaVez(arma, personagem, sistema)
   if (lida.tipo === 'texto') return base
-  const { balas: _balas, selo: _selo, ...semOTexto } = base
+  const { balas: _balas, balaQueSai: _balaQueSai, selo: _selo, ...semOTexto } = base
   if (lida.tipo === 'recusada') return { ...semOTexto, motivo: lida.motivo }
   const { mecanica } = lida
   const tempo = [textoDoTempoDaArma(lida.tempo, combate, arma.id), lida.acao === 'simples' ? textoDoAtaqueExtra(acoes) : null].filter((texto): texto is string => texto !== null)

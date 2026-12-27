@@ -139,6 +139,11 @@ export interface GolpeNaTela {
   balas?: readonly BalaNaTela[]
   /** MUNIÇÃO: a arma do Acervo só atira gastando uma das munições que aceita; a mira tira o "Sem bala especial". */
   exigeMunicao?: true
+  /**
+   * B07 (27/12/2026): a bala que sai sem ninguém escolher (`balaDoPedido`, a conta do host: na arma de pente, a do pente).
+   * O `dano` e o `perfurante` do golpe já são os do tiro com ela, e a mira abre com ela marcada. Ausente = sem bala.
+   */
+  balaQueSai?: string
   /** Só na habilidade: o Tipo ("Reação"), o selo pequeno da tira. */
   tipoTexto?: string
   /** Só na habilidade: o Tipo veio da Ação, não do campo Tipo (o selo diz "pela Ação"). */

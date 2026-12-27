@@ -14,7 +14,7 @@ import { passivasNaCena } from '../components/batalha/PassivasDaBatalha'
 import { cartaDaVez, contrasQueSeguramAVez, tokensCaidos, type AutorDaAcao, type CartaDaOrdem, type TurnosDaCena } from '../lib/batalha/turnos'
 import { ehDoMestre, golpesDaVezDoNpc, golpesDoContraDoNpc, mesaAgora, sugestaoNaTela, type MesaDaCena } from '../components/batalha/BatalhaDoMestre'
 import { faixaDoMestre, linhasDoMestre, type RecursoNaCarta } from '../components/batalha/dadosDaFaixa'
-import { economiaEmTexto, formatarNumero, pipsDaVez, type AlvoNaMira, type GolpeNaTela } from '../components/batalha/dadosDoMenu'
+import { economiaEmTexto, formatarNumero, pipsDaVez, type AlvoNaMira, type BalaNaTela, type GolpeNaTela } from '../components/batalha/dadosDoMenu'
 import { itensDaCartaDoMestre } from '../components/batalha/menuDaCartaDoMestre'
 import { alvosDaOrdem, nomeDaFicha } from '../components/batalha/mesaDoMestre'
 import { deixarParaDepois, deveAReacao, travasDeixadas } from '../components/batalha/travaDoPassar'
@@ -65,6 +65,23 @@ function chaveDe(turnos: TurnosDaCena, carta: CartaDaOrdem): string {
   return chaveDaVez(turnos.rodada, carta.id)
 }
 
+/** A bala do pente, quando ela é a única do golpe (a mesa não pergunta qual); `null` = sem bala, ou com escolha. */
+function balaDoPenteSo(golpe: GolpeNaTela): BalaNaTela | null {
+  const bala = golpe.balas?.length === 1 ? golpe.balas[0] : undefined
+  return bala?.doPente === true ? bala : null
+}
+
+/**
+ * B07 (27/12/2026): o golpe como sai daqui, com a bala do pente. O Atacar já a traz no dano (`balaQueSai`); a técnica que
+ * diz "Dano da Bala" traz o dano sem bala especial (a mira do mapa pergunta), e a mesa a mandava assim, com dano a menos.
+ * O mostrado, o ajuste, o pedido e o registro leem todos daqui.
+ */
+function comABalaDoPente(golpe: GolpeNaTela): GolpeNaTela {
+  const bala = golpe.balaQueSai === undefined ? balaDoPenteSo(golpe) : null
+  if (bala === null || (bala.municao ?? 0) <= 0) return golpe
+  return { ...golpe, dano: bala.dano, perfurante: golpe.perfurante || bala.perfurante === true, balaQueSai: bala.id }
+}
+
 /**
  * Por que o golpe só sai pelo menu do mapa: a mesa lança com o de sempre da mira
  * (o dano da ficha, sem Surpresa, o Perfurante da técnica, o selo sugerido), e
@@ -78,9 +95,8 @@ function porQueNoMapa(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): string 
   if ((golpe.opcoes?.length ?? 0) > 0) return 'Tem opções para escolher: use o menu do mapa.'
   if ((golpe.perguntas?.length ?? 0) > 0) return 'Faz perguntas na hora: use o menu do mapa.'
   if ((golpe.armas?.length ?? 0) > 1) return 'Pede a arma: use o menu do mapa.'
-  // ITENS REFEITOS, E6a: a arma de pente atira a bala que está no pente, sem escolha (o host a acha pelo `balaDoPedido`).
-  const soOPente = golpe.balas?.length === 1 && golpe.balas[0]?.doPente === true
-  if (!soOPente && ((golpe.balas?.length ?? 0) > 0 || golpe.exigeMunicao === true)) return 'Pede a bala: use o menu do mapa.'
+  // ITENS REFEITOS, E6a: a arma de pente atira a bala que está no pente, sem escolha.
+  if (balaDoPenteSo(golpe) === null && ((golpe.balas?.length ?? 0) > 0 || golpe.exigeMunicao === true)) return 'Pede a bala: use o menu do mapa.'
   if ((golpe.area !== undefined || golpe.areaPelaGrade === true) && !aMesaMarcaAArea(golpe, alvos)) return 'Marca a área no mapa: use o menu do mapa.'
   if (golpe.dano.valor === null && !golpe.dano.semDano && golpe.dano.pelaVida !== true) return 'O dano é à mão: use o menu do mapa.'
   return null
@@ -137,7 +153,9 @@ function saltoNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): Pick<
 }
 
 function detalheDoGolpe(golpe: GolpeNaTela): string {
-  const dano = golpe.dano.semDano ? 'sem dano' : golpe.dano.valor === null ? 'dano pela vida' : `dano ${formatarNumero(golpe.dano.valor)}`
+  const bala = golpe.balas?.find((candidata) => candidata.id === golpe.balaQueSai)
+  const comBala = bala === undefined ? '' : ` com ${bala.nome}`
+  const dano = golpe.dano.semDano ? 'sem dano' : golpe.dano.valor === null ? 'dano pela vida' : `dano ${formatarNumero(golpe.dano.valor)}${comBala}`
   return [golpe.acaoTexto, dano, golpe.custoTexto, golpe.tempoTexto].filter((parte): parte is string => typeof parte === 'string' && parte !== '').join(' · ')
 }
 
@@ -174,8 +192,7 @@ function golpeNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): Golpe
     alvosMax: teto,
     alvosPermitidos: null,
     dano: comNumero ? golpe.dano.valor : null,
-    // Pedido de 26/11: a arma só com o pente (a mesa atira com a bala dele) perfura quando a bala é perfurante.
-    perfurante: golpe.perfurante || (golpe.balas?.length === 1 && golpe.balas[0]?.doPente === true && golpe.balas[0].perfurante === true),
+    perfurante: golpe.perfurante,
     ajustavel: comNumero,
     ...ladoEAreaNoEspelho(golpe, alvos),
     ...saltoNoEspelho(golpe, alvos),
@@ -226,7 +243,7 @@ function vezDoNpc(mesa: MesaDaCena, turnos: TurnosDaCena, carta: CartaDaOrdem): 
   const personagem = carta.personagemId === null ? null : (personagens.find((candidato) => candidato.id === carta.personagemId) ?? null)
   const acoes = acoesDaCarta({ turnos, carta, personagem, sistema, regras: cena.regras })
   const { trava, habilidades, armas, formas, itens } = golpesDaVezDoNpc(mesa, turnos, carta, personagem, acoes)
-  return { carta, golpes: [...habilidades, ...armas], alvos: alvosDaOrdem(mesa, turnos.cartas, carta), trava, outras: outrasAcoes(mesa, turnos, carta, personagem, acoes, { trava, formas, itens }) }
+  return { carta, golpes: [...habilidades, ...armas].map(comABalaDoPente), alvos: alvosDaOrdem(mesa, turnos.cartas, carta), trava, outras: outrasAcoes(mesa, turnos, carta, personagem, acoes, { trava, formas, itens }) }
 }
 
 /**
@@ -262,7 +279,7 @@ function outrasAcoes(
 function golpesDoContra(mesa: MesaDaCena, turnos: TurnosDaCena, carta: CartaDaOrdem): GolpeNaTela[] {
   const personagem = carta.personagemId === null ? null : (mesa.personagens.find((candidato) => candidato.id === carta.personagemId) ?? null)
   const { armas, habilidades } = golpesDoContraDoNpc(mesa, turnos, carta, personagem)
-  return [...habilidades, ...armas]
+  return [...habilidades, ...armas].map(comABalaDoPente)
 }
 
 function vezNoEspelho(mesa: MesaDaCena, turnos: TurnosDaCena, carta: CartaDaOrdem, recursosDaVez: readonly RecursoNoEspelho[], equipe: string | null, posicao: number, registro: readonly LinhaDoRegistro[]): VezNoEspelho {
@@ -498,6 +515,7 @@ function acaoDoGolpe(golpe: GolpeNaTela, alvos: readonly string[], ajuste: Ajust
     custo: null,
     acao: null,
     selo,
+    ...(golpe.balaQueSai === undefined ? {} : { balaId: golpe.balaQueSai }),
     ...alcance,
     // L8e: os saltos que o mestre escolheu na mesa (o host confere cada um, como no menu da vez).
     ...(saltos === undefined ? {} : { saltos }),
