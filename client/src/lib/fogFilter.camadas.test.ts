@@ -389,12 +389,14 @@ function idsNoPlano(view: unknown, chave: string): unknown[] {
  * Os três campos que o recorte ganhou depois de b934f2a1 (caça de 12/11/2026), conferidos e tirados para o resto ser
  * comparado com o congelado: as salas secretas FECHADAS e ABERTAS (N3, `873686fc`: internas, o snapshot não as leva)
  * e os olhares (peça D das sombras, `cde20c55`: vão no fio). Nenhum mapa congelado tem sala secreta, então as duas
- * listas saem vazias. O olhar só pode trazer o que o recorte já entrega: o centro da ficha DELE (a que está em
+ * listas saem vazias. O Chão que limita a visão dele (`chaoDaVisao`, 26/12/2026, `995d33a76`) também é interno: só traz
+ * peças que já estão no Chão do mapa. O olhar só pode trazer o que o recorte já entrega: o centro da ficha DELE (a que está em
  * `map.tokens`), o raio dela e o índice do anel de visão que ele já recebe; sem a ficha ou sem visão, nem sai.
  */
 function semCamposDaCaca(view: unknown): Record<string, unknown> {
   if (!ehRegistro(view) || !ehRegistro(view.map)) throw new Error('recorte sem mapa')
-  const { closedSecretRooms, openSecretRooms, olhares, ...resto } = view
+  const { closedSecretRooms, openSecretRooms, chaoDaVisao, olhares, ...resto } = view
+  expect(Array.isArray(chaoDaVisao), 'chaoDaVisao').toBe(true)
   expect(closedSecretRooms, 'closedSecretRooms').toStrictEqual([])
   expect(openSecretRooms, 'openSecretRooms').toStrictEqual([])
   const fichas: unknown[] = Array.isArray(view.map.tokens) ? view.map.tokens : []
