@@ -60,9 +60,11 @@ export function receberKeno(atual: KenoDoJogador | undefined, msg: KenoHostMessa
   if (msg.type === 'keno.sorteio') {
     const { rodada, bolas, dourada, passaramMs, minha } = msg
     const mesmo = antes.sorteio?.rodada === rodada ? antes.sorteio : undefined
-    const base = pedido?.rodada === rodada ? semPedido(antes) : antes
+    const { mesa, ...semMesa } = pedido?.rodada === rodada ? semPedido(antes) : antes
     return {
-      ...base,
+      ...semMesa,
+      // Esta rodada fechou: até o mestre abrir a outra não há mesa.
+      ...(mesa === undefined || mesa.rodada === rodada ? {} : { mesa }),
       emDia: true,
       // A mesma rodada outra vez (a volta de uma queda): as bolas seguem de onde estavam.
       sorteio: mesmo ?? { rodada, vez: (antes.sorteio?.vez ?? 0) + 1, bolas, dourada, comecouEm: agora - passaramMs, parado: passaramMs >= DURACAO_DO_SORTEIO_MS, ...(minha === undefined ? {} : { minha }) },

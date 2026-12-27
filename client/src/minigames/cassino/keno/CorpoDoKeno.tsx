@@ -24,7 +24,7 @@ const ESTRELA = 'M0-11l3.2 7.2 7.8.8-5.9 5.2 1.7 7.7L0 6l-6.8 3.9 1.7-7.7L-11-3l
 const EM_PE = [0.36, 0.72]
 const DEITADAS = [-0.62, -0.22, 0.22, 0.62]
 
-function Fundo(): JSX.Element {
+function Fundo({ semNome }: { semNome: boolean }): JSX.Element {
   return (
     <svg className="cas-corpo" viewBox={`0 0 ${LARGURA} ${ALTURA}`}>
       <Degrades />
@@ -38,7 +38,7 @@ function Fundo(): JSX.Element {
       <path d="M42 20h676v46H42Z" fill="url(#cas-vermelho)" />
       <path d="M42 66h676" stroke="#5a1018" strokeWidth="4" />
       {ESTRELAS.map((x) => <path key={x} d={ESTRELA} transform={`translate(${x} 43)`} fill="#f1bb35" />)}
-      {LETRAS.map((letra, i) => (
+      {!semNome && LETRAS.map((letra, i) => (
         <g key={letra}>
           <circle cx={302 + i * 52} cy="43" r="21" fill="#fbe36a" stroke="#8a5f14" strokeWidth="2.5" />
           <text x={302 + i * 52} y="53" fontSize="28" fontWeight="800" textAnchor="middle" fill="#4a1216" fontFamily="Rockwell, 'Roboto Slab', Georgia, serif">{letra}</text>
@@ -80,11 +80,11 @@ function Frente(): JSX.Element {
   )
 }
 
-/** `children` = o globo com as bolas, entre o fundo e a frente. */
-export function CorpoDoKeno({ children }: { children?: ReactNode }): JSX.Element {
+/** `children` = o globo com as bolas, entre o fundo e a frente. `semNome` = a placa do prêmio está em cima do nome. */
+export function CorpoDoKeno({ semNome = false, children }: { semNome?: boolean; children?: ReactNode }): JSX.Element {
   return (
     <>
-      <Fundo />
+      <Fundo semNome={semNome} />
       {children}
       <Frente />
     </>

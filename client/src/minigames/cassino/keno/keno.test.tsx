@@ -115,7 +115,6 @@ describe('a tela dela', () => {
     expect([acertos, douradaDela]).toEqual([5, true])
     const depois = 100 - VALOR + premio
     await chega({ type: 'keno.sorteio', sessao: 's', rodada: 'r1', bolas: CAIRAM, dourada: DOURADA, passaramMs: 0, minha: { numeros: NUMEROS, valor: VALOR, acertos, premio, douradaDela: true } }, depois)
-    await chega({ type: 'keno.mesa', sessao: 's', rodada: 'r2', naMesa: 1, prontos: 0 }, depois)
     for (let ms = 100; ms < QUEDAS_MS[BOLAS - 1]; ms += 100) {
       await passar(100)
       const jaCairam = QUEDAS_MS.filter((queda) => ms >= queda).length
@@ -127,6 +126,10 @@ describe('a tela dela', () => {
     expect(texto('.cas-saldo strong')).toBe(String(depois))
     expect(texto('.cas-recado')).toBe(`Acertou 5 de 7: ganhou ${premio} fichas, com a dourada.`)
     expect(acesos()).toHaveLength(BOLAS)
-    expect(botao('Repetir a cartela')).toBeDefined()
+    // Os outros ainda veem as bolas: a rodada dela acabou, e a outra só abre com todos.
+    expect(texto('.kn-rodada')).toBe('Acertou 5 de 7Os outros ainda estão vendo')
+    expect(botao('Repetir a cartela')?.disabled).toBe(true)
+    await chega({ type: 'keno.mesa', sessao: 's', rodada: 'r2', naMesa: 1, prontos: 0 }, depois)
+    expect(botao('Repetir a cartela')?.disabled).toBe(false)
   })
 })

@@ -28,11 +28,13 @@ interface RodadaProps extends Pick<SorteioNaTela, 'correndo' | 'pousadas' | 'ten
   mesa: MesaDoKeno | undefined
   sorteio: SorteioDoKeno | undefined
   acertos: number
+  /** O resultado do último sorteio ainda está na cartela. */
+  comResultado: boolean
 }
 
-export function RodadaDoKeno({ mesa, sorteio, correndo, pousadas, tenso, acertos }: RodadaProps): JSX.Element {
+export function RodadaDoKeno({ mesa, sorteio, correndo, pousadas, tenso, acertos, comResultado }: RodadaProps): JSX.Element {
+  const minha = sorteio?.minha
   if (correndo) {
-    const minha = sorteio?.minha
     return (
       <div className="kn-rodada">
         <strong>{tenso ? 'Falta a última' : `Bola ${pousadas} de ${BOLAS}`}</strong>
@@ -41,12 +43,22 @@ export function RodadaDoKeno({ mesa, sorteio, correndo, pousadas, tenso, acertos
       </div>
     )
   }
-  const naMesa = mesa === undefined ? '' : `${mesa.naMesa} na mesa`
+  if (mesa === undefined) {
+    return (
+      <div className="kn-rodada">
+        <strong>{minha !== undefined && comResultado ? `Acertou ${acertos} de ${minha.numeros.length}` : 'Um instante'}</strong>
+        <span>{sorteio === undefined ? '' : 'Os outros ainda estão vendo'}</span>
+        <div className="kn-barra" aria-hidden="true" />
+      </div>
+    )
+  }
+  const { fechaEm, prontos } = mesa
+  const naMesa = `${mesa.naMesa} na mesa`
   return (
     <div className="kn-rodada">
-      {mesa?.fechaEm === undefined ? <strong>{mesa === undefined ? 'Um instante' : 'Rodada aberta'}</strong> : <Contagem key={mesa.fechaEm} fechaEm={mesa.fechaEm} />}
-      <span>{mesa === undefined || mesa.prontos === 0 ? naMesa : `${naMesa}, ${mesa.prontos} ${mesa.prontos === 1 ? 'pronto' : 'prontos'}`}</span>
-      <div className="kn-barra" aria-hidden="true">{mesa?.fechaEm !== undefined && <Escoa key={mesa.fechaEm} fechaEm={mesa.fechaEm} />}</div>
+      {fechaEm !== undefined ? <Contagem key={fechaEm} fechaEm={fechaEm} /> : <strong>{minha !== undefined && comResultado ? `Acertou ${acertos} de ${minha.numeros.length}` : 'Rodada aberta'}</strong>}
+      <span>{prontos === 0 ? naMesa : `${naMesa}, ${prontos} ${prontos === 1 ? 'pronto' : 'prontos'}`}</span>
+      <div className="kn-barra" aria-hidden="true">{fechaEm !== undefined && <Escoa key={fechaEm} fechaEm={fechaEm} />}</div>
     </div>
   )
 }

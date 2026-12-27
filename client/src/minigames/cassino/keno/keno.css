@@ -14,7 +14,9 @@
 /* A espera da última: só a boca do globo fica acesa. No prêmio grande, a bandeja. */
 .kn .cas-sombra { background: radial-gradient(50cqw 13cqw at 50% 64.6%, rgba(9, 7, 9, 0) 55%, rgba(9, 7, 9, 0.86) 100%); }
 .kn .cas-maquina[data-tensa] .cas-sombra { background: radial-gradient(circle at 50% 58%, rgba(9, 7, 9, 0) 0 7cqw, rgba(9, 7, 9, 0.55) 15cqw, rgba(9, 7, 9, 0.86) 28cqw); }
-.kn[data-segura] .kn-lado { opacity: 0.45; }
+/* A cartela continua legível: é nela que está o número que falta. */
+.cassino.kn[data-tensa] .kn-lado { opacity: 0.72; }
+.kn[data-tensa] :is(.kn-tabela, .kn-por-mim) { opacity: 0.4; }
 
 /* ─── Ao lado: a rodada, a cartela e quanto paga ────────────────────────── */
 .kn .kn-lado { gap: 12px; padding: 14px 18px; }
@@ -53,7 +55,7 @@
 .kn-quadro[data-travada] button:not([aria-pressed='true'], [data-saiu]) { opacity: 0.62; }
 .kn-quadro:not([data-travada]) button:active { transform: scale(0.94); }
 /* O dela que acabou de cair dá um salto curto. */
-.kn-quadro button[aria-pressed='true'][data-saiu] { animation: kn-acertou 320ms var(--sai); }
+.kn-quadro button[aria-pressed='true'][data-saiu] { animation: kn-acertou 280ms var(--sai); }
 @keyframes kn-acertou { from { transform: scale(1.28); } }
 @media (hover: hover) and (pointer: fine) {
   .cassino .kn-quadro:not([data-travada]) button[aria-pressed='false']:not([data-saiu]):hover { background: #3d5890; }
@@ -78,9 +80,10 @@
 .kn .cas-clarao { background: radial-gradient(circle at calc(50% - 234px) 40%, #fffef6 0, #fff1c0 16%, rgba(255, 214, 118, 0.86) 40%, rgba(255, 183, 74, 0.5) 72%, rgba(255, 160, 50, 0.3) 100%); }
 
 /* Janela baixa: a cartela encolhe um fio, para a tabela aparecer sem rolar. */
-@media (max-height: 760px) {
-  .cassino .kn-quadro button { height: 29px; }
-  .kn .kn-lado { gap: 9px; padding: 10px 16px; }
+@media (max-height: 820px) {
+  .cassino .kn-quadro button { height: 28px; }
+  .kn .kn-lado { gap: 8px; padding: 10px 16px; }
+  .kn-tabela { gap: 5px; }
 }
 @media (max-width: 1240px) {
   .kn .cas-sala { grid-template-columns: minmax(0, 1fr) 400px; }

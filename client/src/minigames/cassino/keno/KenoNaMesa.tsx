@@ -103,7 +103,9 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
   const podeConfirmar = !travada && !reconectando && !emBatalha && mesa !== undefined && emDia
   const semFichas = emDia && !correndo && !naMesa && conta.saldo < apostaMinima
   const contando = festa?.fase === 'contando'
-  const sairam = sorteio === undefined ? NENHUM : correndo ? sorteio.bolas.slice(0, pousadas) : naMesa || limpou === sorteio.rodada ? NENHUM : sorteio.bolas
+  /** O último sorteio ainda está na cartela: ela não mexeu em nada depois dele. */
+  const comResultado = sorteio !== undefined && !correndo && !naMesa && limpou !== sorteio.rodada
+  const sairam = sorteio === undefined ? NENHUM : correndo ? sorteio.bolas.slice(0, pousadas) : comResultado ? sorteio.bolas : NENHUM
   const acertos = marcados.filter((n) => sairam.includes(n)).length
 
   /** Ela mexeu: o que se disse antes já foi lido, e o sorteio passado sai da cartela. */
@@ -174,7 +176,7 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
   // A aposta sai do saldo quando as bolas começam a cair; o prêmio só entra depois da última.
   const saldo = correndo && sorteio?.minha !== undefined ? conta.saldo - sorteio.minha.premio : conta.saldo
   const recado = reconectando
-    ? naMesa ? 'A conexão caiu. Sua cartela continua na mesa, e suas fichas estão guardadas.' : CAIU
+    ? naMesa ? 'A conexão caiu. Sua cartela continua na mesa, e suas fichas estão guardadas.' : correndo ? 'A conexão caiu. As bolas já estavam sorteadas, e o seu prêmio está guardado.' : CAIU
     : recusa !== undefined && recusa.id > leu.recusa
       ? textoDaRecusa(recusa)
       : tarde && !naMesa
@@ -189,7 +191,7 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
                 ? 'Suas fichas acabaram. O balcão de fichas fica nesta sala.'
                 : naMesa
                   ? `Cartela na mesa, valendo ${fichas(mesa?.minha?.valor ?? valor)}. Elas só saem quando a rodada fechar.`
-                  : sorteio !== undefined && limpou !== sorteio.rodada
+                  : comResultado
                     ? resultado(sorteio)
                     : marcados.length === 0 ? `Marque de 1 a ${MARCA_MAX} números e confirme.` : ''
 
@@ -219,7 +221,7 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
   const segura = festa?.fase === 'segura'
 
   return (
-    <div className="cassino kn" ref={tela} role="dialog" aria-modal={raiz === undefined} aria-label={convite.npc} tabIndex={-1} onKeyDown={teclar} onClick={devolverOFoco} data-segura={tenso || segura || undefined}>
+    <div className="cassino kn" ref={tela} role="dialog" aria-modal={raiz === undefined} aria-label={convite.npc} tabIndex={-1} onKeyDown={teclar} onClick={devolverOFoco} data-segura={tenso || segura || undefined} data-tensa={tenso || undefined}>
       <Topo convite={convite} aoSair={() => acoes.fecharCassino()} preferencias={{ comSom, setComSom, comFesta, setComFesta }} />
       {perguntando ? (
         <Convite convite={convite} conta={conta} acoes={acoes} titulo="O mestre chamou você para jogar" nome={nomeDaPeca(convite)} entrar="Jogar">
@@ -230,14 +232,14 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
           <div className="cas-palco">
             <div className="cas-maquina" data-correndo={correndo || undefined} data-calmo={calmo || undefined} data-festa={acesa} data-segura={tenso || segura || undefined} data-tensa={tenso || undefined} style={{ '--luzes': forcas.luzes } as CSSProperties}>
               <div className="cas-raios" />
-              <CorpoDoKeno><Globo correndo={correndo} esperando={esperando} calmo={calmo} {...(sorteio === undefined ? {} : { sorteio })} /></CorpoDoKeno>
+              <CorpoDoKeno semNome={festejando(festa) && festa.tamanho !== 'bom'}><Globo correndo={correndo} esperando={esperando} calmo={calmo} {...(sorteio === undefined ? {} : { sorteio })} /></CorpoDoKeno>
               <div className="cas-acesa" />
               <div className="cas-sombra" />
             </div>
             {emBatalha && <p className="cas-aviso" role="alert">A batalha começou. O painel já sai da frente.</p>}
           </div>
           <aside className="cas-premios kn-lado">
-            <RodadaDoKeno mesa={mesa} sorteio={sorteio} correndo={correndo} pousadas={pousadas} tenso={tenso} acertos={acertos} />
+            <RodadaDoKeno mesa={mesa} sorteio={sorteio} correndo={correndo} pousadas={pousadas} tenso={tenso} acertos={acertos} comResultado={comResultado} />
             <Cartela marcados={marcados} sairam={sairam} travada={travada} aoTocar={tocar} />
             <div className="kn-por-mim" role="group" aria-label="Escolher por mim">
               <span>Escolher por mim</span>

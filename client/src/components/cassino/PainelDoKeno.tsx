@@ -20,7 +20,7 @@ const numero = (n: number): string => n.toLocaleString('pt-BR')
 
 const deAte = (valores: readonly number[]): string => {
   const [de, ate] = [Math.min(...valores), Math.max(...valores)]
-  return de === ate ? String(de) : `de ${de} a ${ate}`
+  return de === ate ? String(de) : `${de} a ${ate}`
 }
 
 /** `fichas` = com quanto a pessoa chega. */
@@ -37,7 +37,7 @@ export function CasaDoKeno({ nivel, apostaMinima, fichas }: { nivel: NivelDoCass
         Só você vê: de cada 100 fichas apostadas, a casa fica com {deAte(linhas.map(({ casa }) => casa))}, conforme quantos números a pessoa marca.
       </span>
       <span className="lb-label">
-        Uma noite são {GIROS_DA_NOITE} rodadas de {numero(apostaMinima)}, chegando com {numero(fichas)} fichas. De cada 100 noites, acabam no lucro <b>{deAte(linhas.map(({ lucro }) => lucro))}</b>.
+        Uma noite são {GIROS_DA_NOITE} rodadas de {numero(apostaMinima)}, chegando com {numero(fichas)} fichas. De cada 100 noites, acabam no lucro: <b>{deAte(linhas.map(({ lucro }) => lucro))}</b>.
       </span>
       <GrupoAvancado rotulo="Por quantidade de números">
         <table className="pk-contas">
