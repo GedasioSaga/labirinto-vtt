@@ -413,7 +413,7 @@
  *
  * 26/12/2026 (o cassino, `protocoloDoCassino.ts`), tudo aditivo. Mestre -> jogador: `cassino.maquina`, `cassino.giro`,
  * `cassino.conta` e `cassino.recusado`, só a quem abriu a peça, e `cassino.festa` a quem vê o objeto. Jogador -> mestre:
- * `cassino.pedir`, `cassino.girar`, `cassino.comprar`, `cassino.vender`, `cassino.pilha` e `cassino.sair`. Página antiga
+ * `cassino.pedir`, `cassino.girar`, `cassino.comprar`, `cassino.vender`, `cassino.pilha`, `cassino.voltar` e `cassino.sair`. Página antiga
  * ignora; mestre antigo recusa (`error invalid_message`) e nenhuma ficha se gasta.
  *
  * 25/12/2026 (a jogadora no canhão, `protocoloDoCanhao.ts`), tudo aditivo. Campo novo na peça do recorte:

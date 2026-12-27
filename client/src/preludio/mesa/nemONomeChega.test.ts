@@ -457,7 +457,7 @@ const corpoSobre = (coisa: { id: string }, sala: Sala) => ({
   tokenId: 'ana', wallId: 'porta', stairId: 'escada', reqId: 'r1', x: 225, y: 225, to: sala.caio, text: 'Oi', on: true, moedas: 1, acesa: true, ligada: true,
 })
 /** Um gesto na máquina que a Ana abriu (`ANTES_DO_PEDIDO`): a sessão que o mestre mandou e um número que só cresce. */
-const naMaquina = (_: { id: string }, sala: Sala) => ({ sessao: /"type":"cassino\.maquina","sessao":"([^"]+)"/.exec(sala.saidas.join())?.[1], vez: sala.saidas.length, ...APOSTA })
+const naMaquina = (_: { id: string }, sala: Sala) => ({ sessao: /"type":"cassino\.maquina","sessao":"([^"]+)"/.exec(sala.saidas.join())?.[1], vez: sala.saidas.length, pinId: PINO_DO_CASSINO, tokenId: 'ana', ...APOSTA })
 /** A sessão do baú aberto, no texto que a sala mandou à tela da Ana; a vez do puzzle, no mapa do mestre. */
 const NO_BAU = (sala: Sala) => ({ propId: 'bau', sessao: [...sala.saidas.join().matchAll(/"type":"objeto\.jogo","sessao":"([^"]+)"/g)].at(-1)?.[1] })
 const NO_PUZZLE = (sala: Sala, desafioId: string, acao: Record<string, unknown>) => {
@@ -471,7 +471,7 @@ const daAna = (sala: Sala, raw: Record<string, unknown>) => {
   sala.guardar(resposta)
   return resposta
 }
-const GESTOS_NA_MAQUINA = ['cassino.girar', 'cassino.comprar', 'cassino.vender', 'cassino.pilha', 'cassino.sair']
+const GESTOS_NA_MAQUINA = ['cassino.girar', 'cassino.comprar', 'cassino.vender', 'cassino.pilha', 'cassino.voltar', 'cassino.sair']
 /** O que cada mensagem pede além do corpo de cima. */
 const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala) => Record<string, unknown>>> = {
   'token.edit': () => ({ name: 'Ana Nova' }),

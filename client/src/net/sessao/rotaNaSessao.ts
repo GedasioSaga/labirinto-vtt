@@ -353,6 +353,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'cassino.comprar':
       case 'cassino.vender':
       case 'cassino.pilha':
+      case 'cassino.voltar':
       case 'cassino.sair':
         return cassinoNaSessao.handle(clientId, msg, world)
       case 'pesca.pedir':

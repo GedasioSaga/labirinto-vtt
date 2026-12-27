@@ -482,6 +482,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'cassino.comprar':
     case 'cassino.vender':
     case 'cassino.pilha':
+    case 'cassino.voltar':
     case 'cassino.sair':
       return parseCassinoPlayerMessage(value)
     case 'pesca.pedir':

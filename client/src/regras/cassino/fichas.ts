@@ -94,6 +94,20 @@ export interface PuxadaNoAr {
   poteAntes: number
   /** Em quanto tempo a tela dela mostra tudo. */
   ms: number
+  /** O item do Acervo que entrou na mochila com esta puxada: em que ficha, em que vaga, e quantos. */
+  item?: { tokenId: string; vagaId: string; quantos: number }
+}
+
+/** A mochila como o mestre já a pode ler: sem o prêmio que os rolos dela ainda não mostraram. */
+export function mochilaSemOPremioNoAr<Vaga extends { id: string; tokenId: string; quantidade?: number }>(mochila: Vaga[], noAr: readonly PuxadaNoAr[]): Vaga[] {
+  const premios = noAr.flatMap(({ item }) => (item === undefined ? [] : [item]))
+  if (premios.length === 0) return mochila
+  return mochila.flatMap((vaga) => {
+    const chegando = premios.reduce((soma, { tokenId, vagaId, quantos }) => (tokenId === vaga.tokenId && vagaId === vaga.id ? soma + quantos : soma), 0)
+    if (chegando === 0) return [vaga]
+    const antes = (vaga.quantidade ?? 1) - chegando
+    return antes < 1 ? [] : [{ ...vaga, quantidade: antes }]
+  })
 }
 
 /** O que ainda não se pode ler no saldo desta conta. */

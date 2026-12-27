@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { receberCassino, type CassinoDoJogador } from '../../../player/estadoDoCassino'
+import { pararDeEsperar, receberCassino, type CassinoDoJogador } from '../../../player/estadoDoCassino'
 import type { CassinoGiroMessage, CassinoMaquinaMessage } from '../../../net/protocoloDoCassino'
 import { CassinoOverlay, type AcoesDoCassino } from './CassinoOverlay'
 
@@ -25,7 +25,7 @@ const acoes: AcoesDoCassino = {
   pilhaDoCassino: () => false,
   fecharCassino: fechar,
   girarNoCassino: () => {
-    cassino = { ...cassino, vez: cassino.vez + 1, esperando: true }
+    cassino = { ...cassino, vez: cassino.vez + 1, esperando: true, pedido: 'giro' }
     return true
   },
 }
@@ -117,6 +117,27 @@ it('o pedido que se perdeu na queda: os rolos param, nada foi cobrado, e ela pod
   await mostrar()
   await passar(5_000)
   expect(naTela()).toMatchObject({ saldo: '493', recado: 'Prêmio grande: 402 fichas!' })
+})
+
+it('o mestre não respondeu: os rolos param, a tela diz e dá o botão; a mesa reaberta segue na mesma tela, com a aposta dela', async () => {
+  const botao = (nome: string) => [...document.querySelectorAll<HTMLButtonElement>('.cas-mesa button')].find(({ textContent }) => textContent === nome)
+  await act(async () => botao('5')?.click())
+  await girar()
+  await passar(1_000)
+  cassino = pararDeEsperar(cassino)
+  await mostrar()
+  expect(naTela()).toMatchObject({ saldo: '100', botao: 'Girar' })
+  expect(naTela().recado).toContain('O mestre não respondeu')
+  await act(async () => botao('Tentar de novo')?.click())
+  await mostrar()
+  expect([cassino.vez, naTela().botao, botao('Tentar de novo')]).toEqual([1, 'Parar', undefined])
+  expect(document.activeElement, 'o botão saiu, e a barra de espaço ainda gira').toBe(document.querySelector('.cassino'))
+  // O mestre reabriu a mesa com este giro no ar.
+  chega({ ...MAQUINA, sessao: 's2', de: 's', volta: true, vez: 1, conta: { ...CONTA, saldo: 90 } })
+  await mostrar()
+  expect(naTela()).toMatchObject({ saldo: '90', botao: 'Girar' })
+  expect(naTela().recado).toContain('O mestre reabriu a mesa')
+  expect(botao('5')?.getAttribute('aria-checked')).toBe('true')
 })
 
 it('a batalha começa: avisa na hora, os rolos param com o que deu, e a máquina sai da frente contando o resultado', async () => {

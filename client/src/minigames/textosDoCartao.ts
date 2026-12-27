@@ -5,7 +5,7 @@
  * a prévia nunca dizer outra coisa que o cartão. Só dados, sem React.
  */
 import type { JogoDoMinigame, MinigameVisivel } from './tipos'
-import { NOME_DA_PECA } from './cassino/tipos'
+import { nomeDaPeca } from './cassino/tipos'
 
 /**
  * O REGISTRO DOS JOGOS no cartão: o que cada um diz quando o mestre não
@@ -42,7 +42,7 @@ export function textosDoJogoDoSelo(visivel: MinigameVisivel | undefined): { titu
   if (jogo === 'alavanca' && visivel?.cena === 'canhao') return TEXTOS_DA_ALAVANCA_DO_CANHAO
   if (jogo === 'cassino' && visivel?.peca !== undefined) {
     const vazio = visivel.peca === 'balcao' ? 'Aqui se pega, se compra e se troca ficha.' : TEXTOS_DO_JOGO.cassino.vazio
-    return { ...TEXTOS_DO_JOGO.cassino, titulo: NOME_DA_PECA[visivel.peca], vazio }
+    return { ...TEXTOS_DO_JOGO.cassino, titulo: nomeDaPeca({ npc: visivel.npc, peca: visivel.peca }), vazio }
   }
   return TEXTOS_DO_JOGO[jogo] ?? TEXTOS_DO_JOGO.danca
 }

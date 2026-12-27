@@ -3,6 +3,7 @@ import { esquecerDeixadas } from '../estadoDoJogoDeMesa'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import { isRoomName } from '../../net/protocol'
 import type { ObjetoPlayerMessage } from '../../net/protocoloDoObjeto'
+import type { CassinoPlayerMessage } from '../../net/protocoloDoCassino'
 import { parseArrivalText } from '../../lib/arrivalText'
 import { receberCriadasDasFichas } from '../../lib/condicoes/recebidasDoMestre'
 import type { TravelNotice } from './avisos'
@@ -66,6 +67,7 @@ export interface ContextoDoDespachoDaEntrada {
   readonly resetOwnLaser: () => void
   readonly setState: (patch: Partial<PlayerState>) => void
   readonly enviarObjeto: (message: ObjetoPlayerMessage) => boolean
+  readonly enviarCassino: (message: CassinoPlayerMessage) => boolean
   readonly clearReconnectTimers: () => void
   readonly stopWalk: () => void
   readonly forgetSceneLocals: () => void
@@ -141,6 +143,15 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
             // certa que já tinha aberto devolve o mesmo desfecho.
             if (objeto.trancado !== undefined) ctx.setState({ objeto: { ...objeto, venceuEnviado: false, senhaRecusada: { id: ctx.nextNoticeId++, texto: SENHA_NAO_CHEGOU } } })
             else ctx.enviarObjeto({ type: 'objeto.venceu', sessao: objeto.sessao, propId: objeto.propId })
+          }
+        }
+        // CASSINO: se o mestre fechou o programa e reabriu a mesa, ele não sabe que ela está na máquina. Dito já, a peça volta
+        // antes de ela puxar. O convite que ela ainda não aceitou não é uma peça aberta.
+        {
+          const cassino = ctx.state.cassino
+          if (cassino !== undefined && !cassino.perguntando) {
+            const { sessao, vez, convite: { pinId, tokenId } } = cassino
+            ctx.enviarCassino({ type: 'cassino.voltar', sessao, vez, pinId, tokenId })
           }
         }
         return

@@ -23,7 +23,7 @@ import { esquecerDeixadas, fecharPartidaDeMesa, voltarAPropriaPartida } from '..
 import { pescaAceitaPronto, pescaNaAgua, registrarLance } from '../estadoDaPesca'
 import { TIRO_VIVO_INTERVALO_MS, type TiroPlayerMessage } from '../../net/protocoloDoTiro'
 import { tiroAceitaPronto, tiroAtirando } from '../estadoDoTiro'
-import { CASSINO_BATALHA_AVISO_MS, CASSINO_REPETE_MS } from '../estadoDoCassino'
+import { CASSINO_BATALHA_AVISO_MS, CASSINO_DESISTE_MS, CASSINO_REPETE_MS, pararDeEsperar, type CassinoDoJogador } from '../estadoDoCassino'
 import { avisarNoMapaDoCassino } from './avisoDoCassino'
 import type { PlayerState } from './estado'
 import type { PlayerConnection } from './contrato'
@@ -134,21 +134,28 @@ export type PedidosDosMinigames = Pick<
 >
 
 export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosMinigames {
-  /** O gesto sai com o próximo número, e um por vez: enquanto o mestre não responde ao de antes, o segundo clique não sai. */
-  function gestoNoCassino(montar: (sessao: string, vez: number) => CassinoGestoMessage): boolean {
+  /**
+   * O gesto sai com o próximo número, e um por vez: enquanto o mestre não responde ao de antes, o segundo clique não sai. Sem
+   * resposta, repete; e depois de `CASSINO_DESISTE_MS` a espera acaba, com rede ou sem ela.
+   */
+  function gestoNoCassino(montar: (comum: Pick<CassinoGestoMessage, 'sessao' | 'vez' | 'pinId' | 'tokenId'>) => CassinoGestoMessage): boolean {
     const cassino = ctx.state.cassino
     if (cassino === undefined || cassino.esperando) return false
+    const { sessao, convite: { pinId, tokenId } } = cassino
     const vez = cassino.vez + 1
-    const gesto = montar(cassino.sessao, vez)
+    const gesto = montar({ sessao, vez, pinId, tokenId })
     if (!ctx.enviarCassino(gesto)) return false
-    ctx.setState({ cassino: { ...cassino, vez, esperando: true } })
-    const repetir = (): void => {
+    ctx.setState({ cassino: { ...cassino, vez, esperando: true, pedido: gesto.type === 'cassino.girar' ? 'giro' : 'fichas' } })
+    const noAr = (): CassinoDoJogador | null => {
       const agora = ctx.state.cassino
-      if (agora?.sessao !== gesto.sessao || agora.vez !== vez || !agora.esperando) return
-      ctx.enviarCassino(gesto)
-      setTimeout(repetir, CASSINO_REPETE_MS)
+      return agora?.sessao === sessao && agora.vez === vez && agora.esperando ? agora : null
     }
-    setTimeout(repetir, CASSINO_REPETE_MS)
+    const repetir = setInterval(() => (noAr() === null ? clearInterval(repetir) : ctx.enviarCassino(gesto)), CASSINO_REPETE_MS)
+    setTimeout(() => {
+      clearInterval(repetir)
+      const agora = noAr()
+      if (agora !== null) ctx.setState({ cassino: pararDeEsperar(agora) })
+    }, CASSINO_DESISTE_MS)
     return true
   }
 
@@ -420,15 +427,15 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
     },
 
     girarNoCassino({ valor, linhas }) {
-      return gestoNoCassino((sessao, vez) => ({ type: 'cassino.girar', sessao, vez, valor, linhas }))
+      return gestoNoCassino((comum) => ({ type: 'cassino.girar', ...comum, valor, linhas }))
     },
 
     trocarNoCassino(oQue, moedas) {
-      return gestoNoCassino((sessao, vez) => ({ type: oQue === 'comprar' ? 'cassino.comprar' : 'cassino.vender', sessao, vez, moedas }))
+      return gestoNoCassino((comum) => ({ type: oQue === 'comprar' ? 'cassino.comprar' : 'cassino.vender', ...comum, moedas }))
     },
 
     pilhaDoCassino() {
-      return gestoNoCassino((sessao, vez) => ({ type: 'cassino.pilha', sessao, vez }))
+      return gestoNoCassino((comum) => ({ type: 'cassino.pilha', ...comum }))
     },
 
     fecharCassino(porque) {

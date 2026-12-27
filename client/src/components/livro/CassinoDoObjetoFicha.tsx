@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { novaPecaDoCassino } from '../../lib/desafios'
-import { NOME_DA_PECA, pecaDoObjeto, type MinigameCassino } from '../../minigames/cassino/tipos'
+import { nomeDaPeca, nomeNoObjeto, pecaDoObjeto, type MinigameCassino } from '../../minigames/cassino/tipos'
 import type { PecaDoCassino } from '../../regras/cassino/maquinas'
 import { useMapStore } from '../../stores/mapStore'
 import type { Desafio, MapData, Prop } from '../../types/map'
@@ -21,7 +21,7 @@ const desafioDaPeca = (map: MapData, propId: string): Desafio | undefined =>
 /** O resumo da ficha fechada. */
 export function useResumoDoCassino(propId: string): string {
   const minigame = useMapStore((s) => desafioDaPeca(s.map, propId)?.minigame)
-  return minigame?.jogo === 'cassino' ? NOME_DA_PECA[minigame.peca] : 'Desligado'
+  return minigame?.jogo === 'cassino' ? nomeDaPeca(minigame) : 'Desligado'
 }
 
 export function CassinoDoObjetoFicha({ propId, peca }: { propId: string; peca: PecaDoCassino }) {
@@ -29,8 +29,8 @@ export function CassinoDoObjetoFicha({ propId, peca }: { propId: string; peca: P
   const desafio = useMapStore((s) => desafioDaPeca(s.map, propId))
   const minigame = desafio?.minigame.jogo === 'cassino' ? desafio.minigame : null
   const ligar = (vale: boolean) => {
-    const { addDesafio, removeDesafio } = useMapStore.getState()
-    if (vale) addDesafio(novaPecaDoCassino(crypto.randomUUID(), propId, peca))
+    const { addDesafio, removeDesafio, map } = useMapStore.getState()
+    if (vale) addDesafio(novaPecaDoCassino(crypto.randomUUID(), propId, peca, nomeNoObjeto(map.props.find(({ id }) => id === propId)?.mobilia, peca)))
     else if (desafio !== undefined) removeDesafio(desafio.id)
   }
   const mudar = (novo: MinigameCassino) => {

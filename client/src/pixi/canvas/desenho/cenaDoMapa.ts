@@ -227,7 +227,7 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
     // A VISTA DOS MÓVEIS da cena (Meio-Termo) vai junto, como no jogador.
     const vista = { cameraScale: ctx.camera.scale, rendererResolution: ctx.app.renderer.resolution, vistaDosMoveis: map.vistaDosMoveis, gradeDoMapa: map.grid }
     // CASSINO: a máquina em que alguém joga aparece acesa, só no desenho; o mapa guardado não muda.
-    const parados = visibleProps(mapaComMaquinasAcesas(map, maquinasAcesas(useCassinoDoMestreStore.getState())).props, map)
+    const parados = visibleProps(mapaComMaquinasAcesas(map, maquinasAcesas(useCassinoDoMestreStore.getState(), map.id)).props, map)
     const andando = passagens.acompanhar(parados, ctx.cenaAberta(), ctx.exportScene === null && !prefersReducedMotion(), map.vistaDosMoveis)
     const comPoses = temPecaViva() ? parados.map((p) => propDaPose(p, poseDaPeca(p.id))) : parados
     const propsVisiveis = andando.size === 0 ? comPoses : comPoses.map((p) => (andando.has(p.id) ? comoNoPasso(p) : p))

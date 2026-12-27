@@ -402,7 +402,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       else memory.pinosBarrados.delete(pinId)
     }
     // CASSINO: a máquina em que alguém joga sai acesa. Só na tela: nem a memória da planta nem o mapa guardado sabem.
-    const recorte = mapaComMaquinasAcesas(marcarTrancasParaJogador(view, new Set(ownTokens), trancas, memory.pinosBarrados), cassinoNoHost.acesos())
+    const recorte = mapaComMaquinasAcesas(marcarTrancasParaJogador(view, new Set(ownTokens), trancas, memory.pinosBarrados), cassinoNoHost.acesos(map.id))
     // BATALHA F1: as fichas que este recorte leva são as cartas que a ordem dos turnos pode mostrar a ele.
     fichasDaTela.set(playerId, { mapId: map.id, fichas: recorte.tokens })
     // O PASSO E A TELA DELE: este recorte é o que ele passa a ver, saia pela entrada, pela troca de ficha ou pelo broadcast.

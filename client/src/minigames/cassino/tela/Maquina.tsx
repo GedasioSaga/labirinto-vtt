@@ -171,8 +171,8 @@ export function Maquina(props: MaquinaProps): JSX.Element {
   }, [andar, aoMexer, cena, giro, maoDaFesta])
 
   useEffect(() => {
-    if (recusa === undefined) return
-    cena.desistir()
+    // Os rolos já têm resultado (a mesa reabriu no meio de um giro pago): eles param nele, e o aviso vem depois.
+    if (recusa === undefined || !cena.desistir()) return
     pintar(performance.now())
     som()?.negado()
     setVista((v) => ({ ...v, correndo: false, parando: false, pararam: frente.rolos }))

@@ -7,8 +7,10 @@ import type { CassinoFestaMessage, CassinoHostMessage, CassinoMaquinaMessage, Ca
 
 export interface CassinoDoJogador {
   sessao: string
+  /** A sessão em que esta tela abriu. O mestre que reabre a mesa troca a sessão, e a tela dela continua a mesma. */
+  tela?: string
   /** A peça como o mestre a abriu. */
-  convite: Omit<CassinoMaquinaMessage, 'type' | 'conta' | 'vez' | 'ultimo' | 'mudou'>
+  convite: Omit<CassinoMaquinaMessage, 'type' | 'conta' | 'vez' | 'ultimo' | 'mudou' | 'de'>
   /** O mestre chamou, e ela ainda não disse se entra. */
   perguntando: boolean
   /** As fichas dela depois de tudo o que já foi pago. A puxada na tela já está nesta conta. */
@@ -17,6 +19,8 @@ export interface CassinoDoJogador {
   vez: number
   /** Um gesto saiu e o mestre ainda não respondeu. */
   esperando: boolean
+  /** O que o último gesto pediu: a tela sabe se há rolos para parar. */
+  pedido?: 'giro' | 'fichas'
   giro?: GiroNaTela
   /** `false` = a puxada é de antes de a página abrir: aparece parada, sem rodar de novo. */
   encenar: boolean
@@ -24,8 +28,11 @@ export interface CassinoDoJogador {
   recusa?: { id: number; motivo: MotivoNaTela }
 }
 
-/** O que o mestre recusou, ou `perdido`: a conexão caiu antes de o gesto chegar a ele. */
-export type MotivoNaTela = CassinoMotivoDaRecusa | 'perdido'
+/**
+ * O que o mestre recusou; `perdido`: a conexão caiu antes de o gesto chegar a ele; `semResposta`: ele não disse nada a tempo, e
+ * pode ter contado; `reaberta`: a mesa é outra, e o que vale são as fichas que ela trouxe.
+ */
+export type MotivoNaTela = CassinoMotivoDaRecusa | 'perdido' | 'semResposta' | 'reaberta'
 
 /** Uma máquina que ela vê vai festejar no mapa. */
 export type FestaNoMapa = Omit<CassinoFestaMessage, 'type'> & { id: number }
@@ -35,8 +42,10 @@ export const CASSINO_RECUSA_AVISO_MS = 4000
 export const CASSINO_BATALHA_AVISO_MS = 9000
 /** Sem resposta depois disto, o mesmo gesto sai de novo: pelo número dele, o mestre não cobra duas vezes. */
 export const CASSINO_REPETE_MS = 5000
+/** E depois disto os rolos param sozinhos e a tela avisa. Uma resposta atrasada ainda vale: eles giram de novo, e param nela. */
+export const CASSINO_DESISTE_MS = 12_000
 
-/** Por que não valeu, e o que fazer. Nada foi gasto em nenhum dos casos. */
+/** Por que não valeu, e o que fazer. Só onde o texto diz é certo que nada foi gasto. */
 export function textoDaRecusaDoCassino(motivo: MotivoNaTela): string {
   switch (motivo) {
     case 'longe':
@@ -55,40 +64,64 @@ export function textoDaRecusaDoCassino(motivo: MotivoNaTela): string {
       return 'O mestre tirou esta peça do mapa. Suas fichas estão guardadas: pode sair.'
     case 'perdido':
       return 'A conexão caiu antes de o pedido chegar ao mestre. Nada foi cobrado: pode tentar de novo.'
+    case 'semResposta':
+      return 'O mestre não respondeu. Tente de novo: o mesmo pedido nunca é cobrado duas vezes.'
+    case 'reaberta':
+      return 'O mestre reabriu a mesa. Valem as fichas que estão na tela: pode continuar.'
     case 'indisponivel':
       return 'O mestre não aceitou agora. Nada foi gasto: tente de novo.'
   }
 }
 
+const recusada = (atual: CassinoDoJogador, motivo: MotivoNaTela): Pick<CassinoDoJogador, 'esperando' | 'recusa'> => ({ esperando: false, recusa: { id: (atual.recusa?.id ?? 0) + 1, motivo } })
+
+/** O tempo passou sem resposta. O próximo gesto leva o MESMO número: se o mestre já contou este, ele só repete o que respondeu. */
+export const pararDeEsperar = (atual: CassinoDoJogador): CassinoDoJogador => ({ ...atual, ...recusada(atual, 'semResposta'), vez: atual.vez - 1 })
+
+/** A peça de novo na tela que já a mostrava: o que dizer do que estava no ar. `null` = nada mudou para ela. */
+function oQueHouveNaVolta(mesma: CassinoDoJogador, { sessao, conta, vez }: CassinoMaquinaMessage): MotivoNaTela | null {
+  const semResposta = mesma.recusa?.motivo === 'semResposta'
+  if (sessao !== mesma.sessao) return mesma.esperando || semResposta || conta.saldo !== mesma.conta.saldo ? 'reaberta' : null
+  const pedido = mesma.esperando ? mesma.vez : semResposta ? mesma.vez + 1 : 0
+  return vez < pedido ? 'perdido' : null
+}
+
 /** A mensagem do cassino aplicada ao estado. O que não é da peça que está na tela é atrasado, e cai. */
 export function receberCassino(atual: CassinoDoJogador | undefined, msg: Exclude<CassinoHostMessage, { type: 'cassino.festa' }>): CassinoDoJogador | undefined {
   if (msg.type === 'cassino.maquina') {
-    const { type: _type, conta, vez, ultimo, mudou, ...convite } = msg
+    const { type: _type, conta, vez, ultimo, mudou, de, ...convite } = msg
     if (mudou === true) return atual?.sessao === msg.sessao ? { ...atual, convite, conta } : atual
-    const mesma = msg.volta === true && atual?.sessao === msg.sessao ? atual : undefined
+    const mesma = msg.volta === true && (atual?.sessao === msg.sessao || (de !== undefined && atual?.sessao === de)) && atual.convite.peca === msg.peca ? atual : undefined
     // Caiu com a puxada no ar: o mestre já a pagou, e os rolos param agora. Página nova: o resultado aparece parado.
     const novo = ultimo !== undefined && ultimo.vez !== mesma?.giro?.vez
     const giro = ultimo ?? mesma?.giro
-    // Caiu com o pedido no ar e o mestre não o tem: nada foi cobrado, e os rolos param onde estavam.
-    const perdido = mesma?.esperando === true && vez < mesma.vez
+    // Caiu com o pedido no ar e o mestre não o tem: os rolos param onde estavam, e a tela diz por quê.
+    const motivo = mesma === undefined ? null : oQueHouveNaVolta(mesma, msg)
     return {
-      sessao: msg.sessao, convite, conta, vez: Math.max(vez, mesma?.vez ?? 0), esperando: false,
+      sessao: msg.sessao, ...(mesma === undefined ? {} : { tela: mesma.tela ?? mesma.sessao }), convite, conta, vez: Math.max(vez, mesma?.vez ?? 0), esperando: false,
       perguntando: msg.convite === true && mesma?.perguntando !== false,
       encenar: novo ? mesma !== undefined : (mesma?.encenar ?? false),
       ...(giro === undefined ? {} : { giro }),
-      ...(perdido ? { recusa: { id: (mesma.recusa?.id ?? 0) + 1, motivo: 'perdido' as const } } : {}),
+      ...(mesma === undefined || motivo === null ? {} : recusada(mesma, motivo)),
     }
   }
   if (msg.type === 'cassino.recusado') {
     if (atual?.convite.pinId !== msg.pinId) return atual
-    return { ...atual, esperando: false, recusa: { id: (atual.recusa?.id ?? 0) + 1, motivo: msg.motivo } }
+    return { ...atual, ...recusada(atual, msg.motivo) }
   }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
   const { recusa: _recusa, ...resto } = atual
   // A conta também muda sem ela pedir (a aposta de outra faz o prêmio crescer): só a resposta ao gesto dela traz `vez`.
-  if (msg.type === 'cassino.conta') return msg.vez === undefined ? { ...atual, conta: msg.conta } : { ...resto, conta: msg.conta, esperando: atual.esperando && msg.vez < atual.vez }
+  if (msg.type === 'cassino.conta') {
+    if (msg.vez === undefined) return { ...atual, conta: msg.conta }
+    const respondeu = msg.vez >= atual.vez
+    // Ela girou com o número de uma troca de fichas que o mestre já tinha contado: ele repete a troca, e este giro não valeu.
+    const semGiro = atual.esperando && respondeu && atual.pedido === 'giro'
+    return { ...resto, conta: msg.conta, vez: Math.max(atual.vez, msg.vez), esperando: atual.esperando && !respondeu, ...(semGiro ? recusada(atual, 'indisponivel') : {}) }
+  }
+  const vez = Math.max(atual.vez, msg.vez)
   // A mesma puxada outra vez (a resposta repetida): já está na tela.
-  if (atual.giro?.vez === msg.vez) return { ...resto, esperando: false }
+  if (atual.giro?.vez === msg.vez) return { ...resto, vez, esperando: false }
   const { type: _type, sessao: _sessao, conta, ...giro } = msg
-  return { ...resto, conta, giro, encenar: true, esperando: false }
+  return { ...resto, conta, giro, vez, encenar: true, esperando: false }
 }

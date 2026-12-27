@@ -60,7 +60,7 @@ function sala(mapa: MapData) {
     return saidas
   }
   const difunde = () => vale(s.broadcast(mundo()))
-  const manda = (conexao: string, msg: Record<string, unknown>) => vale(s.handleMessage(conexao, JSON.stringify(msg), mundo())).filter(({ msg: m }) => m.type.startsWith('cassino.'))
+  const manda = (conexao: string, msg: Record<string, unknown>) => vale(s.handleMessage(conexao, JSON.stringify({ pinId: 'd1', tokenId: 'ana', ...msg }), mundo())).filter(({ msg: m }) => m.type.startsWith('cassino.'))
   const abre = (conexao: string) => {
     const aberta = manda(conexao, { type: 'cassino.pedir', pinId: 'd1' }).find(({ msg }) => msg.type === 'cassino.maquina')?.msg
     if (aberta?.type !== 'cassino.maquina') throw new Error('a máquina não abriu')

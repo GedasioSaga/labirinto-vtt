@@ -17,7 +17,7 @@ import type { ProgressoDoPuzzle } from '../puzzles/tipos'
 import { MINIGAME_ALQUIMIA_PADRAO } from '../minigames/alquimia/tipos'
 import { CASSINO_COM_JOGO } from '../regras/cassino/chave'
 import type { PecaDoCassino } from '../regras/cassino/maquinas'
-import { cassinoDaPeca, NOME_DA_PECA } from '../minigames/cassino/tipos'
+import { cassinoDaPeca, ehNomeDaPeca } from '../minigames/cassino/tipos'
 import { ALAVANCA_LUGAR_MAX_LENGTH, CONVITE_DA_CENA_ALAVANCA } from '../minigames/alavanca/tipos'
 import { FALA_DO_CENARIO_BOLHA, MINIGAME_BOLHA_PADRAO } from '../minigames/bolha/tipos'
 import { FALA_MAX_LENGTH, NPC_MAX_LENGTH } from '../minigames/danca/tipos'
@@ -73,7 +73,7 @@ export function nomeAutomatico(desafio: Pick<Desafio, 'minigame'>): string {
   // Na alquimia quem chama é a própria mesa, até o mestre pôr alguém para cuidar dela.
   if (minigame.jogo === 'alquimia' && npc === MINIGAME_ALQUIMIA_PADRAO.npc) return npc
   // No cassino, a própria máquina: o nome dela já diz o jogo.
-  if (minigame.jogo === 'cassino' && npc === NOME_DA_PECA[minigame.peca]) return npc
+  if (minigame.jogo === 'cassino' && ehNomeDaPeca(npc, minigame.peca)) return npc
   if (npc !== '') return `${jogo} com ${npc}`.slice(0, DESAFIO_NOME_MAX_LENGTH)
   const lugar = minigame.jogo === 'alavanca' ? '' : (lugarDoConvite(minigame) ?? '').trim()
   return (lugar === '' ? jogo : `${jogo}: ${lugar}`).slice(0, DESAFIO_NOME_MAX_LENGTH)
@@ -524,9 +524,9 @@ export function novoDesafio(id: string, jogo: JogoDoMinigame, lugar: LugarDoDesa
   return { id, nome: nomeAutomatico({ minigame }), lugar, minigame }
 }
 
-/** Uma peça do cassino ligada ao objeto dela: já nasce com o jogo e o nome da própria peça. */
-export function novaPecaDoCassino(id: string, propId: string, peca: PecaDoCassino): Desafio {
-  const minigame = cassinoDaPeca(peca)
+/** Uma peça do cassino ligada ao objeto dela: já nasce com o jogo e o nome da própria peça (`nomeNoObjeto`). */
+export function novaPecaDoCassino(id: string, propId: string, peca: PecaDoCassino, nome?: string): Desafio {
+  const minigame = cassinoDaPeca(peca, nome)
   return { id, nome: nomeAutomatico({ minigame }), lugar: { tipo: 'objeto', propId }, minigame }
 }
 

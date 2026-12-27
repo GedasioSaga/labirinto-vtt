@@ -91,11 +91,13 @@ export class PuxadaEmCena {
     return this.fase === 'correndo' && this.giro === null && this.comPressa
   }
 
-  /** O mestre recusou, ou a conexão caiu: os rolos param onde estavam. */
-  desistir(): void {
-    if (this.fase !== 'correndo' || this.giro !== null) return
+  /** O mestre recusou, não respondeu, ou a conexão caiu: os rolos param onde estavam. `false` = já sabem onde parar, e seguem. */
+  desistir(): boolean {
+    if (this.fase === 'parada') return true
+    if (this.fase !== 'correndo' || this.giro !== null) return false
     this.rolos = this.rolos.map(({ de }) => ({ de }))
     this.fase = 'parada'
+    return true
   }
 
   /** Apertou de novo com os rolos correndo: param todos agora, no que já estava decidido. Nos giros grátis, os que faltam também aceleram. */

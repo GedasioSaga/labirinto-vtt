@@ -78,7 +78,7 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
         />
       )}
       {/* CASSINO: a máquina ou o balcão por cima do mapa, até o Sair; e a festa de quem ganhou numa máquina que ela vê. */}
-      {state.cassino && <CassinoOverlay cassino={state.cassino} acoes={connection} reconectando={state.reconnecting !== undefined} emBatalha={state.batalha === true} />}
+      {state.cassino && <CassinoOverlay cassino={state.cassino} acoes={connection} reconectando={state.reconnecting !== undefined} emBatalha={state.batalha === true} {...(state.reconnecting?.manual === true ? { aoReconectar: () => connection.retryNow() } : {})} />}
       {state.festasDoCassino !== undefined && <FestaDoCassinoNoMapa festas={state.festasDoCassino} props={map?.props ?? SEM_OBJETOS} mapa={MAPA_DA_JOGADORA} />}
       {state.pesca && <PescaOverlay pesca={state.pesca} playerId={state.playerId} acoes={connection} {...ajustesDaPesca} />}
       {/* JOGOS DE MESA (F6): escolha, convites e a janela da partida, por cima do mapa. */}

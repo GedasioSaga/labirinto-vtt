@@ -4,7 +4,7 @@ import { lerOAcervoSeFaltar, useAcervoDeItensStore } from '../../stores/acervoDe
 import { ponteDoCassino, useCassinoDoMestreStore, type OQueJaSeViu, type PuxadaEscondida } from '../../stores/cassinoDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import { BotaoVerOPremioGrande } from '../../minigames/cassino/tela/VerOPremioGrande'
-import { APOSTAS_MINIMAS, FALA_MAX_LENGTH, FORCA_CHEIA, NOME_DA_PECA, NPC_MAX_LENGTH, type MinigameCassino } from '../../minigames/cassino/tipos'
+import { APOSTAS_MINIMAS, ehNomeDaPeca, FALA_MAX_LENGTH, FORCA_CHEIA, NOME_DA_PECA, NPC_MAX_LENGTH, type MinigameCassino } from '../../minigames/cassino/tipos'
 import { COMECA, comecaCom, contaComSaldo, contaDaFicha, COTACAO, cotacaoDe, modoDasFichas, premioNoAr, saldoDaConta } from '../../regras/cassino/fichas'
 import { NOME_DA_PARTE, PARTES_DA_FESTA, type ParteDaFesta } from '../../regras/cassino/festa'
 import { custoDaAposta, FRENTE_DA_MAQUINA, GRANDE_VEZES, PECAS_DO_CASSINO, type MaquinaDoCassino, type TamanhoDaFesta } from '../../regras/cassino/maquinas'
@@ -68,7 +68,7 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
       {!pecaFixa && (
         <fieldset className="lb-minigame__grupo">
           <legend className="lb-label">Peça</legend>
-          <Pastilhas rotulo="Peça" opcoes={PECAS} classe="lb-seg--grid" valor={peca} onChange={(nova) => mudar({ peca: nova, ...(minigame.npc === NOME_DA_PECA[peca] ? { npc: NOME_DA_PECA[nova] } : {}) })} />
+          <Pastilhas rotulo="Peça" opcoes={PECAS} classe="lb-seg--grid" valor={peca} onChange={(nova) => mudar({ peca: nova, ...(ehNomeDaPeca(minigame.npc, peca) ? { npc: NOME_DA_PECA[nova] } : {}) })} />
         </fieldset>
       )}
       {peca !== 'balcao' && (
@@ -172,7 +172,8 @@ function oQueSeSabe({ giros }: { giros: number }, visto: OQueJaSeViu = { giros: 
 }
 
 function QuemJoga({ pinId }: { pinId: string }) {
-  const pecas = useCassinoDoMestreStore((s) => s.pecas).filter((mesa) => mesa.pinId === pinId)
+  const cena = useMapStore((s) => s.map.id)
+  const pecas = useCassinoDoMestreStore((s) => s.pecas).filter((mesa) => mesa.pinId === pinId && mesa.mapId === cena)
   const vistas = useCassinoDoMestreStore((s) => s.vistas)
   const [recado, setRecado] = useState('')
   const chamar = () => {

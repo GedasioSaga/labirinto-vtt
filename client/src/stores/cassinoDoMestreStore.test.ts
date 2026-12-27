@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { CassinoAoVivo } from '../net/cassinoNoHost'
 import { premioNoAr } from '../regras/cassino/fichas'
-import { useCassinoDoMestreStore } from './cassinoDoMestreStore'
+import { maquinasAcesas, useCassinoDoMestreStore } from './cassinoDoMestreStore'
 
 /** O MESTRE LÊ JUNTO COM ELA: o prêmio entra no mapa na puxada, e o painel só o conta quando os rolos dela já pararam. */
 
-const MESA: CassinoAoVivo = { sessao: 's', pinId: 'd1', propId: 'maq', playerId: 'p', nome: 'Ana', status: 'jogando', giros: 0, ultima: null, ultimaMs: 0 }
+const MESA: CassinoAoVivo = { sessao: 's', mapId: 'salao', pinId: 'd1', propId: 'maq', playerId: 'p', nome: 'Ana', status: 'jogando', giros: 0, ultima: null, ultimaMs: 0 }
 const loja = () => useCassinoDoMestreStore.getState()
 const guardado = () => premioNoAr('ana', 'mentira', loja().escondidas)
 
@@ -26,6 +26,12 @@ it('o prêmio grande só aparece para o mestre depois do último rolo, e o giro 
   loja().trocar([{ ...MESA, giros: 3, ultima: 'nada', ultimaMs: 1_000 }])
   vi.advanceTimersByTime(20_000)
   expect(loja().vistas.s).toEqual({ giros: 3, ultima: 'nada' })
+})
+
+it('ela está na cena em que joga, e não na cópia dela, que tem os mesmos ids', () => {
+  loja().trocar([MESA])
+  expect([...maquinasAcesas(loja(), 'salao')]).toEqual(['maq'])
+  expect([...maquinasAcesas(loja(), 'copia')]).toEqual([])
 })
 
 it('se o mapa não aceitou a puxada, nada fica escondido', () => {

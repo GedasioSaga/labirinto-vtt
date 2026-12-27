@@ -3,7 +3,7 @@ import type { HostBridge } from '../net/hostBridge'
 import type { CassinoAoVivo } from '../net/cassinoNoHost'
 import type { FestaNoMapaDoCassino } from '../net/sessao/cassinoNaSessao'
 import { festaNoMapaMs } from '../regras/cassino/festa'
-import type { PuxadaNoAr } from '../regras/cassino/fichas'
+import { mochilaSemOPremioNoAr, type PuxadaNoAr } from '../regras/cassino/fichas'
 import type { TamanhoDaFesta } from '../regras/cassino/maquinas'
 
 /**
@@ -105,9 +105,16 @@ export const useCassinoDoMestreStore = create<EstadoDoCassinoDoMestre>((set, get
   }
 })
 
-/** As máquinas em que alguém joga agora. */
-export const maquinasAcesas = ({ pecas }: Pick<EstadoDoCassinoDoMestre, 'pecas'>): ReadonlySet<string> =>
-  new Set(pecas.flatMap(({ propId, status }) => (propId !== null && status === 'jogando' ? [propId] : [])))
+/** Os jogadores do Grupo, sem na mochila o prêmio que os rolos dela ainda não mostraram. O mapa já o tem. */
+export function useMembrosSemOPremioNoAr<M extends { mochila: { id: string; tokenId: string; quantidade?: number }[] }>(membros: M[] | undefined): M[] | undefined {
+  const noAr = useCassinoDoMestreStore((s) => s.escondidas)
+  if (noAr.every(({ item }) => item === undefined)) return membros
+  return membros?.map((membro) => ({ ...membro, mochila: mochilaSemOPremioNoAr(membro.mochila, noAr) }))
+}
+
+/** As máquinas em que alguém joga agora, nesta cena (`MapData.id`). Sem cena, as de todas. */
+export const maquinasAcesas = ({ pecas }: Pick<EstadoDoCassinoDoMestre, 'pecas'>, cena?: string): ReadonlySet<string> =>
+  new Set(pecas.flatMap(({ mapId, propId, status }) => (propId !== null && status === 'jogando' && (cena === undefined || cena === mapId) ? [propId] : [])))
 
 /** As mesmas, em texto: igual = o mapa não precisa se repintar. */
 export const acesasNoMapaDoMestre = (estado: Pick<EstadoDoCassinoDoMestre, 'pecas'>): string => [...maquinasAcesas(estado)].sort().join()

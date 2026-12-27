@@ -17,7 +17,7 @@ import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { avisarDoSegredo, avisarDosTravados, semOsItens } from './apagar'
 import { adicionarDesafio, novaPecaDoCassino } from '../../lib/desafios'
-import { pecaDoObjeto } from '../../minigames/cassino/tipos'
+import { nomeNoObjeto, pecaDoObjeto } from '../../minigames/cassino/tipos'
 import { mapaComAjustesDoCassino } from '../../regras/cassino/fichas'
 import type { MapData, Prop } from '../../types/map'
 import { oQueAMesaViu } from './oQueAMesaViu'
@@ -27,7 +27,7 @@ import { selecaoQueSobra, escolhaNoPainel, selecaoNoPainel } from './selecao'
 function comAsPecasDoCassino(map: MapData, novos: readonly Prop[]): MapData {
   return novos.reduce((atual, { id, mobilia }) => {
     const peca = pecaDoObjeto(mobilia)
-    return peca === null ? atual : adicionarDesafio(atual, novaPecaDoCassino(crypto.randomUUID(), id, peca))
+    return peca === null ? atual : adicionarDesafio(atual, novaPecaDoCassino(crypto.randomUUID(), id, peca, nomeNoObjeto(mobilia, peca)))
   }, map)
 }
 

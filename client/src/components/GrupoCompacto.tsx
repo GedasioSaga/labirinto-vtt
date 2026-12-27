@@ -59,6 +59,7 @@ import { Botao } from './grimorio/Botao'
 import { CampoSeg } from './grimorio/CampoSeg'
 import { IconeDoLivro, type NomeDoIcone } from './livro/icones'
 import { VidaNaLinhaDoGrupo } from './VidaNaLinhaDoGrupo'
+import { useMembrosSemOPremioNoAr } from '../stores/cassinoDoMestreStore'
 import { ConexaoNaFicha, MostrarAConexao, SeloDaConexao } from './conexao/SeloDaConexao'
 import { NevoaDaMesa, type NevoaDaMesaProps } from './nevoa/NevoaDaMesa'
 import { ReiniciarNevoa } from './nevoa/ReiniciarNevoa'
@@ -758,8 +759,9 @@ export function GrupoCompacto({
   const now = useOfflineClock(players.some((player) => !player.connected && player.disconnectedAt !== undefined))
   const admin: PlayerAdminProps = { ...rest, owners: tokenOwners(players), roster: players }
   const nomesDasFichas = new Map(rest.tokens.map((token) => [token.id, token.name]))
-  const { chegando, grupos } = agruparPorCena(players, party?.members, { cenaAberta, ordemDasCenas, nomeDoMapa: mapName, nomesDasFichas, busca, soPedindo })
-  const pedindo = contarPedindo(players, party?.members)
+  const members = useMembrosSemOPremioNoAr(party?.members)
+  const { chegando, grupos } = agruparPorCena(players, members, { cenaAberta, ordemDasCenas, nomeDoMapa: mapName, nomesDasFichas, busca, soPedindo })
+  const pedindo = contarPedindo(players, members)
   const esperando = players.filter(esperandoFicha).length
 
   // ACABOU DE GANHAR FICHA: quem sai de "Chegando" com ficha desce para a

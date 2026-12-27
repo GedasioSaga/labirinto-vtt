@@ -25,6 +25,9 @@ import type { CassinoFestaMessage, CassinoGestoMessage, CassinoGirarMessage, Cas
  *
  * O gesto leva um número (`vez`). Repetido (dois cliques, a mensagem que voltou da queda), ouve a mesma resposta, sem cobrar
  * outra vez. Uma pessoa tem uma peça aberta por vez, em qualquer aba: a que abriu por último vale.
+ *
+ * A PEÇA ABERTA SÓ VIVE NA MEMÓRIA. O mestre que fechou o programa e reabriu a mesa não a tem: o primeiro sinal da página
+ * reabre a mesma peça (`reabrir`), e nenhum gesto da sessão de antes é aplicado, porque ele pode já estar no que foi salvo.
  */
 
 export interface SaidaDoCassino {
@@ -36,6 +39,8 @@ export type CassinoStatus = 'convidada' | 'jogando' | 'saiu'
 
 /** O que a sessão confere e passa a cada gesto: a peça, o cassino da cena e a ficha dela como estão agora no mapa do mestre. */
 export interface PecaNaHora {
+  /** A cena da peça (`MapData.id`). */
+  mapId: string
   minigame: MinigameCassino
   cassino: CassinoDaCena | undefined
   token: Token
@@ -62,6 +67,8 @@ export interface FeitoDoCassino {
 /** O que o MESTRE lê de cada peça aberta. Nunca vai pela rede. */
 export interface CassinoAoVivo {
   sessao: string
+  /** A cena em que ela joga: a cópia de uma cena repete os ids do pino e do objeto, e ninguém está na cópia. */
+  mapId: string
   pinId: string
   propId: string | null
   playerId: string
@@ -93,6 +100,9 @@ export interface PecaAberta {
 
 interface Lugar extends PecaAberta {
   sessao: string
+  /** A mesa foi reaberta com ela aqui: a sessão que a página dela tinha. */
+  de: string | null
+  mapId: string
   propId: string | null
   /** Qual peça abriu: se o mestre a trocar por outra, é outra sessão. */
   peca: PecaDoCassino
@@ -112,6 +122,8 @@ interface Lugar extends PecaAberta {
 export interface CassinoNoHost {
   /** "Jogar" no cartão, ou o convite do mestre (`chamada`). Quem já tinha outra peça aberta troca. */
   abrir(playerId: string, pinId: string, propId: string | null, peca: PecaNaHora, chamada: boolean): SaidaDoCassino[]
+  /** A sessão que a página diz é de uma mesa de antes. A peça volta com as fichas de agora, e a contagem dos gestos segue da dela. */
+  reabrir(playerId: string, pagina: Pick<CassinoGestoMessage, 'sessao' | 'vez' | 'pinId'>, propId: string | null, peca: PecaNaHora): SaidaDoCassino[]
   abertaDe(playerId: string, sessao: string): { pinId: string; tokenId: string; chamada: boolean } | null
   gesto(playerId: string, msg: CassinoGestoMessage, peca: PecaNaHora): FeitoDoCassino
   sair(playerId: string, sessao: string): void
@@ -122,8 +134,8 @@ export interface CassinoNoHost {
   /** Vai junto de cada difusão: o prêmio que cresceu com a aposta de outra, e o que o mestre mexeu no painel (fichas, aposta mínima, prêmio, som). */
   contasQueMudaram(peca: (aberta: PecaAberta) => PecaNaHora | null): SaidaDoCassino[]
   aoVivo(): CassinoAoVivo[]
-  /** Os objetos em que alguém joga agora: ficam acesos no mapa. */
-  acesos(): ReadonlySet<string>
+  /** Os objetos em que alguém joga agora, nesta cena: ficam acesos no mapa. Sem cena, os de todas. */
+  acesos(mapId?: string): ReadonlySet<string>
 }
 
 const { acontece } = criarConviteDoMinijogo<CassinoStatus>(JOGOS_DE_CONVITE.cassino, { convidada: 'convidada', jogando: 'jogando', recusou: 'saiu', saiu: 'saiu' })
@@ -184,8 +196,12 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
     return {
       type: 'cassino.maquina', sessao: lugar.sessao, pinId: lugar.pinId, tokenId: lugar.tokenId, ...regras, conta, vez: lugar.vez,
       ...(lugar.status === 'convidada' ? { convite: true as const } : {}),
+      ...(lugar.de === null ? {} : { de: lugar.de }),
     }
   }
+
+  const contaDe = (lugar: Lugar, peca: PecaNaHora, vez?: number): SaidaDoCassino[] =>
+    para(lugar.playerId, { type: 'cassino.conta', sessao: lugar.sessao, conta: contaNaTela(peca), ...(vez === undefined ? {} : { vez }) })
 
   /** O gesto valeu: a resposta fica guardada para a repetição, com o caminho de volta se o mapa do mestre não aceitar. */
   const responder = (lugar: Lugar, vez: number, resposta: CassinoHostMessage, conta: ContaNaTela, feito: Omit<FeitoDoCassino, 'outbound'>): FeitoDoCassino => {
@@ -222,7 +238,7 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
     const tamanho = tamanhoDaFesta(giro.premio, custo, giro.grande !== undefined)
     const ms = duracaoDoGiro(minigame.peca, giro) + pausaDaFestaMs(giro, forcaDaParte(minigame.festa ?? FORCA_CHEIA, minigame.partes, 'pausa'))
     const feito = responder(lugar, msg.vez, { type: 'cassino.giro', sessao: lugar.sessao, ...visto, conta: naTela }, naTela, {
-      mudanca: { conta: nova, pote, noAr: { de: nova.de, modo: modoDasFichas(cassino), premio: giro.premio, poteAntes: cassino?.pote ?? 0, ms } },
+      mudanca: { conta: nova, pote, noAr: { de: nova.de, modo: modoDasFichas(cassino), premio: giro.premio, poteAntes: cassino?.pote ?? 0, ms, ...(recebeu === null ? {} : { item: { tokenId: token.id, vagaId: recebeu.vagaId, quantos: recebeu.entraram } }) } },
       ...(recebeu === null ? {} : { mochila: recebeu.mochila }),
       ...festaNoMapa(lugar, minigame, tamanho, ms),
     })
@@ -264,19 +280,30 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
     return lugar === undefined ? [] : para(playerId, { type: 'cassino.recusado', pinId: lugar.pinId, motivo })
   }
 
-  const abrir: CassinoNoHost['abrir'] = (playerId, pinId, propId, peca, chamada) => {
+  const sentar = (playerId: string, pinId: string, propId: string | null, peca: PecaNaHora, chamada: boolean): Lugar => {
     const lugar: Lugar = {
-      playerId, sessao: ctx.randomId(), pinId, propId, tokenId: peca.token.id, peca: peca.minigame.peca, status: 'convidada', chamada,
+      playerId, sessao: ctx.randomId(), de: null, mapId: peca.mapId, pinId, propId, tokenId: peca.token.id, peca: peca.minigame.peca, status: 'convidada', chamada,
       vez: 0, resposta: null, ultimo: null, naTela: '', poteNaTela: 0, regrasNaTela: '', giros: 0, ultimaFesta: null, ultimaMs: 0,
     }
     // Quem encostou e tocou já está jogando; quem o mestre chamou ainda vai dizer se entra.
     if (!chamada) acontece(lugar, 'aprontar')
     lugares.set(playerId, lugar)
-    return para(playerId, abertura(lugar, peca))
+    return lugar
   }
+  const abrir: CassinoNoHost['abrir'] = (playerId, pinId, propId, peca, chamada) => para(playerId, abertura(sentar(playerId, pinId, propId, peca, chamada), peca))
 
   return {
     abrir,
+
+    reabrir(playerId, { sessao, vez, pinId }, propId, peca) {
+      const agora = lugares.get(playerId)
+      // Já reabriu com a mensagem de antes desta: a página está para receber a sessão nova, e só falta não ficar sem resposta.
+      if (agora?.de === sessao && agora.status !== 'saiu') return contaDe(agora, peca)
+      const lugar = sentar(playerId, pinId, propId, peca, false)
+      lugar.de = sessao
+      lugar.vez = vez
+      return para(playerId, { ...abertura(lugar, peca), volta: true })
+    },
 
     abertaDe(playerId, sessao) {
       const lugar = lugarDe(playerId, sessao)
@@ -285,8 +312,10 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
 
     gesto(playerId, msg, peca) {
       const lugar = lugarDe(playerId, msg.sessao)
-      if (lugar === null || msg.vez < lugar.vez) return NADA
-      if (msg.vez === lugar.vez) return { outbound: lugar.resposta === null ? [] : para(playerId, lugar.resposta) }
+      if (lugar === null) return NADA
+      lugar.mapId = peca.mapId
+      // Um número que já passou: a mesma resposta de antes, ou a conta de agora com o número em que o mestre está.
+      if (msg.vez <= lugar.vez) return { outbound: msg.vez === lugar.vez && lugar.resposta !== null ? para(playerId, lugar.resposta) : contaDe(lugar, peca, lugar.vez) }
       const feito = msg.type === 'cassino.girar' ? puxar(lugar, msg, peca) : noBalcao(lugar, msg, peca)
       return typeof feito === 'string' ? { outbound: recusar(playerId, feito) } : feito
     },
@@ -329,12 +358,12 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
     },
 
     aoVivo() {
-      return [...lugares.values()].map(({ sessao, pinId, propId, playerId, status, giros, ultimaFesta, ultimaMs }) => ({ sessao, pinId, propId, playerId, nome: ctx.nomeDe(playerId), status, giros, ultima: ultimaFesta, ultimaMs }))
+      return [...lugares.values()].map(({ sessao, mapId, pinId, propId, playerId, status, giros, ultimaFesta, ultimaMs }) => ({ sessao, mapId, pinId, propId, playerId, nome: ctx.nomeDe(playerId), status, giros, ultima: ultimaFesta, ultimaMs }))
     },
 
-    acesos() {
+    acesos(cena) {
       const acesos = new Set<string>()
-      for (const { propId, status, playerId } of lugares.values()) if (propId !== null && status === 'jogando' && ctx.conexaoDe(playerId) !== null) acesos.add(propId)
+      for (const { mapId, propId, status, playerId } of lugares.values()) if (propId !== null && (cena === undefined || cena === mapId) && status === 'jogando' && ctx.conexaoDe(playerId) !== null) acesos.add(propId)
       return acesos
     },
   }

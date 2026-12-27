@@ -11,7 +11,8 @@ import type { ModoDasFichas } from '../types/mapa/cassino'
  *  - mestre → jogador: `cassino.maquina` (a máquina ou o balcão abriu), `cassino.giro` (a puxada já decidida e paga),
  *    `cassino.conta` (as fichas dela, o prêmio que cresce e as regras de agora), `cassino.recusado` e `cassino.festa` (alguém
  *    ganhou numa máquina que ela vê: o objeto e o tamanho, sem nome nem valor);
- *  - jogador → mestre: `cassino.pedir`, `cassino.girar`, `cassino.comprar`, `cassino.vender`, `cassino.pilha`, `cassino.sair`.
+ *  - jogador → mestre: `cassino.pedir`, `cassino.girar`, `cassino.comprar`, `cassino.vender`, `cassino.pilha`, `cassino.sair`, e
+ *    `cassino.voltar` (a conexão é nova, e ela estava na peça: a mesa pode ser outra, reaberta).
  *
  * O QUE NUNCA VAI: o nível, a chance, a vantagem da casa, a fita dos rolos e as fichas de outra pessoa. Do giro vão só os
  * símbolos que ela vê no vidro. Quem sorteia, cobra e paga é o mestre, antes de o primeiro rolo parar.
@@ -81,6 +82,8 @@ export interface CassinoMaquinaMessage {
   /** Repetida porque a conexão é nova; `ultimo` é a puxada que ela pode não ter visto, já paga. */
   volta?: true
   ultimo?: GiroNaTela
+  /** O mestre reabriu a mesa com ela na peça: a sessão que a página tinha, e que esta continua. */
+  de?: string
 }
 
 export interface GiroNaTela {
@@ -137,10 +140,15 @@ export interface CassinoSairMessage {
   sessao: string
 }
 
-/** O número deste gesto na sessão aberta (1, 2, 3…): a mensagem repetida leva o mesmo, e não cobra nem paga de novo. */
+/**
+ * O número deste gesto na sessão aberta (1, 2, 3…): a mensagem repetida leva o mesmo, e não cobra nem paga de novo. A peça e a
+ * ficha vão junto para o mestre que reabriu a mesa: ele não tem mais a sessão, e sem elas não saberia o que responder.
+ */
 interface ComVez {
   sessao: string
   vez: number
+  pinId: string
+  tokenId: string
 }
 
 export interface CassinoGirarMessage extends ComVez, Aposta {
@@ -156,8 +164,13 @@ export interface CassinoPilhaMessage extends ComVez {
   type: 'cassino.pilha'
 }
 
+/** "Continuo nesta peça". `vez` = o último gesto que saiu daqui. */
+export interface CassinoVoltarMessage extends ComVez {
+  type: 'cassino.voltar'
+}
+
 export type CassinoGestoMessage = CassinoGirarMessage | CassinoBalcaoMessage | CassinoPilhaMessage
-export type CassinoPlayerMessage = CassinoPedirMessage | CassinoSairMessage | CassinoGestoMessage
+export type CassinoPlayerMessage = CassinoPedirMessage | CassinoSairMessage | CassinoVoltarMessage | CassinoGestoMessage
 
 // ─── Leitura ────────────────────────────────────────────────────────────────
 
@@ -169,14 +182,15 @@ const ehSimbolo = (valor: unknown): valor is SimboloDoCassino => typeof valor ==
 /** A mensagem do jogador. `null` = torta. */
 export function parseCassinoPlayerMessage(valor: unknown): CassinoPlayerMessage | null {
   if (!isRecord(valor)) return null
-  const { type, sessao, vez } = valor
-  if (type === 'cassino.pedir') return ehId(valor.pinId) ? { type, pinId: valor.pinId } : null
+  const { type, sessao, vez, pinId, tokenId } = valor
+  if (type === 'cassino.pedir') return ehId(pinId) ? { type, pinId } : null
   if (!ehId(sessao)) return null
   if (type === 'cassino.sair') return { type, sessao }
-  if (!ehInteiro(vez, 1, VEZ_MAX)) return null
-  if (type === 'cassino.pilha') return { type, sessao, vez }
-  if (type === 'cassino.girar') return ehInteiro(valor.valor, 1) && ehInteiro(valor.linhas, 1, GANHOS_MAX) ? { type, sessao, vez, valor: valor.valor, linhas: valor.linhas } : null
-  if (type === 'cassino.comprar' || type === 'cassino.vender') return ehInteiro(valor.moedas, 1) ? { type, sessao, vez, moedas: valor.moedas } : null
+  if (!ehInteiro(vez, type === 'cassino.voltar' ? 0 : 1, VEZ_MAX) || !ehId(pinId) || !ehId(tokenId)) return null
+  const gesto = { sessao, vez, pinId, tokenId }
+  if (type === 'cassino.voltar' || type === 'cassino.pilha') return { type, ...gesto }
+  if (type === 'cassino.girar') return ehInteiro(valor.valor, 1) && ehInteiro(valor.linhas, 1, GANHOS_MAX) ? { type, ...gesto, valor: valor.valor, linhas: valor.linhas } : null
+  if (type === 'cassino.comprar' || type === 'cassino.vender') return ehInteiro(valor.moedas, 1) ? { type, ...gesto, moedas: valor.moedas } : null
   return null
 }
 
@@ -243,6 +257,7 @@ function lerMaquina(valor: Record<string, unknown>, sessao: string): CassinoMaqu
     ...(valor.mudou === true ? { mudou: true as const } : {}),
     ...(valor.volta === true ? { volta: true as const } : {}),
     ...(ultimo === null ? {} : { ultimo }),
+    ...(ehId(valor.de) ? { de: valor.de } : {}),
   }
 }
 

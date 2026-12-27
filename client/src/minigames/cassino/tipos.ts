@@ -43,8 +43,20 @@ export const NOME_DA_PECA: Readonly<Record<PecaDoCassino, string>> = {
   balcao: 'Balcão de fichas',
 }
 
-export function cassinoDaPeca(peca: PecaDoCassino): MinigameCassino {
-  return { jogo: 'cassino', peca, npc: NOME_DA_PECA[peca], fala: '', nivel: 'cassino', apostaMinima: 1 }
+/** Duas fileiras da máquina moderna num objeto só: o jogo é o dela, e o nome é o do objeto. */
+const NOME_DA_ILHA = 'Ilha de caça-níqueis'
+
+/** O nome com que a peça nasce neste objeto. */
+export const nomeNoObjeto = (mobilia: string | null | undefined, peca: PecaDoCassino): string => (mobilia === 'ilhaDeCacaNiqueis' ? NOME_DA_ILHA : NOME_DA_PECA[peca])
+
+/** Quem chama ainda é a própria peça, e não alguém que o mestre pôs. */
+export const ehNomeDaPeca = (npc: string | undefined, peca: PecaDoCassino): boolean => npc === NOME_DA_PECA[peca] || (peca === 'moderno' && npc === NOME_DA_ILHA)
+
+/** O que a peça é, para quem lê: o nome do objeto dela, se ela ainda o traz. */
+export const nomeDaPeca = ({ npc, peca }: { npc?: string; peca: PecaDoCassino }): string => (npc !== undefined && ehNomeDaPeca(npc, peca) ? npc : NOME_DA_PECA[peca])
+
+export function cassinoDaPeca(peca: PecaDoCassino, npc: string = NOME_DA_PECA[peca]): MinigameCassino {
+  return { jogo: 'cassino', peca, npc, fala: '', nivel: 'cassino', apostaMinima: 1 }
 }
 
 export const MINIGAME_CASSINO_PADRAO: MinigameCassino = cassinoDaPeca('antigo')

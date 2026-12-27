@@ -2,7 +2,7 @@ import { carriedItemsOf } from '../../lib/items'
 import { pinoDeMinigameDoMapa } from '../../lib/desafios'
 import type { MapData } from '../../types/map'
 import type { FestaDoCassino, PecaAberta, PecaNaHora, SaidaDoCassino } from '../cassinoNoHost'
-import type { CassinoPlayerMessage } from '../protocoloDoCassino'
+import type { CassinoMotivoDaRecusa, CassinoPlayerMessage } from '../protocoloDoCassino'
 import { fichaNoPino, type FichaNoPino } from './fichaNoPino'
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
 import type { HostScene, HostWorld } from './mundoDaSessao'
@@ -39,7 +39,7 @@ function objetoDaPeca(map: MapData, pinId: string): string | null {
 }
 
 const pecaNaHora = ({ scene, token, minigame }: FichaNoPino<'cassino'>): PecaNaHora => ({
-  minigame, cassino: scene.map.cassino, token, mochila: carriedItemsOf(token), temBalcao: temBalcao(scene.map),
+  mapId: scene.map.id, minigame, cassino: scene.map.cassino, token, mochila: carriedItemsOf(token), temBalcao: temBalcao(scene.map),
 })
 
 export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao {
@@ -83,15 +83,22 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
         cassinoNoHost.sair(playerId, msg.sessao)
         return { outbound: [], ...verQuemEstaAceso() }
       }
-      // Fora do jogo (mesa, removida) morre calado: não há tela para o aviso.
-      if (statusOf(playerId) !== 'playing') return { outbound: [] }
+      const recusar = (motivo: CassinoMotivoDaRecusa): HostResult => reply(clientId, { type: 'cassino.recusado', pinId: msg.pinId, motivo })
+      if (statusOf(playerId) !== 'playing') return recusar('indisponivel')
       if (msg.type === 'cassino.pedir') {
         const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId: msg.pinId }, world)
-        if (typeof achada === 'string') return reply(clientId, { type: 'cassino.recusado', pinId: msg.pinId, motivo: achada })
+        if (typeof achada === 'string') return recusar(achada)
         return { outbound: cassinoNoHost.abrir(playerId, msg.pinId, objetoDaPeca(achada.scene.map, msg.pinId), pecaNaHora(achada), false), ...verQuemEstaAceso() }
       }
       const aberta = cassinoNoHost.abertaDe(playerId, msg.sessao)
-      if (aberta === null) return { outbound: [] }
+      if (aberta === null) {
+        // O mestre fechou o programa e reabriu a mesa com ela aqui: a mesma peça e a mesma ficha, com o que o mapa diz agora.
+        const daMesa = fichaNoPino(ctx, 'cassino', { playerId, pinId: msg.pinId, tokenId: msg.tokenId }, world)
+        if (typeof daMesa === 'string') return recusar(daMesa)
+        return { outbound: cassinoNoHost.reabrir(playerId, msg, objetoDaPeca(daMesa.scene.map, msg.pinId), pecaNaHora(daMesa)), ...verQuemEstaAceso() }
+      }
+      // Foi só a rede que caiu: a peça já saiu para ela junto da entrada (`entrou`).
+      if (msg.type === 'cassino.voltar') return { outbound: [] }
       // A mesma ficha que abriu: a conta e a bolsa não trocam de dona no meio.
       const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId: aberta.pinId, tokenId: aberta.tokenId, deLonge: aberta.chamada }, world)
       if (typeof achada === 'string') return { outbound: cassinoNoHost.recusar(playerId, achada) }
@@ -121,7 +128,7 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
         if (typeof achada === 'string') continue
         peca = true
         // Quem já está nesta peça não é chamada de novo: a tela dela não pisca nem perde a puxada.
-        if (cassinoNoHost.aoVivo().some((mesa) => mesa.playerId === playerId && mesa.pinId === pinId && mesa.status === 'jogando')) continue
+        if (cassinoNoHost.aoVivo().some((mesa) => mesa.playerId === playerId && mesa.mapId === achada.scene.map.id && mesa.pinId === pinId && mesa.status === 'jogando')) continue
         outbound.push(...cassinoNoHost.abrir(playerId, pinId, objetoDaPeca(achada.scene.map, pinId), pecaNaHora(achada), true))
       }
       return { outbound, ...verQuemEstaAceso(), convite: outbound.length > 0 ? { ok: true, chamadas: outbound.length } : { ok: false, motivo: peca ? 'ninguem' : 'pino' } }
