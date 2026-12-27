@@ -74,7 +74,7 @@ function comRepeticao(primeira, segunda) {
 // Regra sem `teste` vale para o arquivo inteiro.
 const cobre = (regra, t) => regra.arquivo === t.arquivo && (!regra.teste || regra.teste === t.teste)
 
-function resumir({ testes, faltando, tipos, soNoPc }) {
+function resumir({ testes, faltando, tipos, soNoPc, comTela = true }) {
   const falhas = testes.filter((t) => t.estado === 'failed')
   const novas = falhas.filter((t) => !soNoPc.some((r) => cobre(r, t)))
   const oscilaram = testes.filter((t) => t.estado === 'oscilou')
@@ -87,7 +87,8 @@ function resumir({ testes, faltando, tipos, soNoPc }) {
     '- Falhas para olhar: ' + novas.length,
     '- Falhas que só valem no PC do dono: ' + (falhas.length - novas.length),
     '- Só passaram na 2ª tentativa: ' + oscilaram.length,
-    '- Arquivos que não rodam aqui, faltam no PC do dono: ' + soNoPc.filter((r) => !r.teste).length,
+    comTela ? '- Arquivos que não rodam aqui, faltam no PC do dono: ' + soNoPc.filter((r) => !r.teste).length
+      : '- Testes de tela: nenhum rodou aqui',
     '- Tipos e guarda do código: ' + (tipos === 'success' ? 'certos' : 'com erro, veja o job "tipos"'),
   ]
   if (faltando.length) linhas.push('- Máquinas que não entregaram o resultado: ' + faltando.join(', '))
@@ -126,7 +127,7 @@ function principal(args) {
   if (args.includes('--repetir')) return console.log(paraRepetir(testes).join(' '))
   testes = comRepeticao(testes, abrir('tela-de-novo', lerPlaywright) ?? [])
   const soNoPc = JSON.parse(fs.readFileSync(path.join(__dirname, 'so-no-pc.json'), 'utf8')).testes
-  const { ok, texto } = resumir({ testes, faltando, tipos: opcao('tipos'), soNoPc })
+  const { ok, texto } = resumir({ testes, faltando, tipos: opcao('tipos'), soNoPc, comTela: Number(opcao('tela') ?? 0) > 0 })
   console.log(texto)
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, texto)
   process.exitCode = ok ? 0 : 1

@@ -80,6 +80,13 @@ test('para repetir: cada arquivo de tela uma vez; falha demais não é oscilaç�
   assert.deepEqual(paraRepetir(muitas), [])
 })
 
+test('rodada só de código diz que a tela não rodou, em vez de contar só os arquivos do PC', () => {
+  const { ok, texto } = resumir({ ...base, soNoPc: [{ arquivo: 'e2e/a.spec.ts' }], comTela: false })
+  assert.equal(ok, true)
+  assert.match(texto, /Testes de tela: nenhum rodou aqui/)
+  assert.doesNotMatch(texto, /faltam no PC do dono/)
+})
+
 test('o resumo diz quantos arquivos ficaram para o PC, para ninguém achar que rodou tudo', () => {
   const soNoPc = [{ arquivo: 'e2e/a.spec.ts' }, { arquivo: 'e2e/b.spec.ts' }, { arquivo: 'e2e/c.spec.ts', teste: 'só um' }]
   assert.match(resumir({ ...base, soNoPc }).texto, /faltam no PC do dono: 2\n/)
