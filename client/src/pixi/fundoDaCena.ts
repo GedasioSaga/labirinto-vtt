@@ -19,7 +19,7 @@ import { Container, Graphics, type GraphicsContext, type Renderer, Sprite, Textu
 import { lugarDaPaisagem, paisagemComEfeito } from '../lib/vista/paisagemNaTela'
 import { ehFundoDaCena, FICHA_DO_FUNDO } from '../regras/fundoDaCena'
 import type { Periodo } from '../types/map'
-import type { DesenhoNoPalco, PedidoDoDesenho } from './fundo/desenhoNoPalco'
+import type { CameraDoFundo, DesenhoNoPalco, PedidoDoDesenho } from './fundo/desenhoNoPalco'
 import type { Tinta } from './mapaDeLuz'
 import { definirPorTras } from './pintarPorTras'
 
@@ -49,6 +49,8 @@ export interface LuzNoFundo {
 
 /** Arrastando a cor, o desenho espera a mão parar este tanto (ms): redesenhar a cada valor travaria o arrasto. */
 const MAO_PARADA_MS = 120
+/** O "Exportar imagem" espera o desenho que ainda está a caminho até este tanto (ms); depois sai com o que há na tela. */
+const ESPERA_DA_IMAGEM_MS = 20_000
 
 /** Sem tinta é dia, como na sombra (`definirPeriodoDaSombra`). */
 export const luzDaTinta = (tinta: Tinta | null): LuzNoFundo => ({ periodo: tinta?.periodo ?? 'dia', tinta })
@@ -67,6 +69,11 @@ export interface FundoDaCenaNoPalco {
   iluminar(luz: LuzNoFundo): void
   /** Roda `fn` com o fundo cobrindo uma imagem deste tamanho, e não a tela (o "Exportar imagem"), sem a tinta da hora. */
   comTamanho<T>(tamanho: { width: number; height: number }, fn: () => T): T
+  /**
+   * Antes do "Exportar imagem": espera o desenho a caminho e pinta o que a imagem pede e a tela não tem. O que volta solta
+   * isso, depois da imagem tirada.
+   */
+  prepararImagem(tamanho: { width: number; height: number }, camera: CameraDoFundo): Promise<() => void>
   destruir(): void
 }
 
@@ -157,6 +164,8 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
   let chaveDoMapa = ''
   /** Um desenho por vez: arrastar a cor pede dezenas, e só o último interessa. */
   let desenhando = false
+  /** Termina quando o último desenho pedido chegou (ou falhou). */
+  let aCaminho: Promise<void> = Promise.resolve()
   let mudouEm = 0
 
   const soltarVista = () => {
@@ -233,7 +242,6 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
   }
 
   async function trazerDesenho(pedido: PedidoDoDesenho, chave: string): Promise<void> {
-    if (desenhando) return
     desenhando = true
     try {
       // Só no ajuste do fundo que já está na tela; fundo novo entra na hora.
@@ -329,8 +337,9 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
       mudouEm = performance.now()
       // O que está na tela muda sozinho (cor, hora): sem desenho novo. Só se nada está a caminho, senão o velho voltaria.
       if (desenho?.aceitar(pedido) === true) chaveNaTela = chave
-      else if (chave !== chaveNaTela) {
-        trazerDesenho(pedido, chave).catch((erro: unknown) => {
+      else if (chave !== chaveNaTela && !desenhando) {
+        // Com um já a caminho, ele mesmo pega este pedido quando termina.
+        aCaminho = trazerDesenho(pedido, chave).catch((erro: unknown) => {
           // Fica a cor lisa: o mapa não pode cair por causa do fundo.
           console.error('[fundo] o desenho do fundo da cena falhou', erro)
         })
@@ -376,6 +385,11 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
         if (foraDoMapa !== null) foraDoMapa.visible = tintaAVista
         sincronizar()
       }
+    },
+    async prepararImagem(tamanho, camera) {
+      if (desenhando) await Promise.race([aCaminho, new Promise<void>((pronto) => setTimeout(pronto, ESPERA_DA_IMAGEM_MS))])
+      if (fundo === null || desenho?.prepararImagem === undefined) return () => undefined
+      return desenho.prepararImagem({ tela: tamanho, camera, mapa, efeito: fundo, dePassagem: true })
     },
     destruir() {
       destruido = true

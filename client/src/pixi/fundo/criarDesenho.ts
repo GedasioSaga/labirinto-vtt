@@ -17,7 +17,7 @@ export interface OpcoesDoDesenho {
 
 export async function criarDesenho(pedido: PedidoDoDesenho, { renderer, vale, aoMudar }: OpcoesDoDesenho): Promise<DesenhoNoPalco | null> {
   if (fundoGrande(pedido.fundo) && renderer !== undefined) {
-    const semLadrilho = ehMacio(pedido.fundo) ? await criarFundoMacio(renderer, pedido, vale) : ehPintado(pedido.fundo) ? await criarFundoPintado(pedido, vale, aoMudar) : null
+    const semLadrilho = ehMacio(pedido.fundo) ? await criarFundoMacio(renderer, pedido, vale) : ehPintado(pedido.fundo) ? await criarFundoPintado(pedido, { vale, aoMudar, densidade: () => renderer.resolution }) : null
     if (semLadrilho !== null || !vale()) return semLadrilho
   }
   return criarLadrilhoNoPalco(pedido, vale)
