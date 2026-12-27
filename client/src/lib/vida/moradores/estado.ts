@@ -8,8 +8,8 @@ import type { Ponto } from '../tipos'
  * se está deitado (`vida.deitados`); a casa, a cama e o motivo são do mestre.
  */
 
-/** O que ele quer agora. */
-export type MetaDoMorador = 'casa' | 'cama' | 'balcao'
+/** O que ele quer agora. `festa` = a festa da cidade, numa sala dela nesta cena (`regras/populacao/eventosNaCena.ts`). */
+export type MetaDoMorador = 'casa' | 'cama' | 'balcao' | 'festa'
 
 /**
  * `anda` (inclui parado entre dois passeios), `deita` e `levanta` (o deslize entre o lado da cama e ela), `dorme` e

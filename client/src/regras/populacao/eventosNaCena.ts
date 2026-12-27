@@ -1,7 +1,8 @@
+import { sementeDoTexto } from '../../lib/dados3d/acaso'
 import type { MapData, Periodo } from '../../types/map'
 import type { Cidade, PopulacaoDaCampanha } from '../../types/populacao'
 import { moradiaDaCena } from '../moradia/quemMoraOnde'
-import { eventoLigado, filaDaFeira, horaDoToque, ondeDaFesta } from './eventos'
+import { eventoLigado, filaDaFeira, horaDoToque, ondeDaFesta, USO_SEM_TOQUE } from './eventos'
 import { zonaDasCasas } from './quemE'
 
 /*
@@ -54,6 +55,8 @@ export interface EventosNasCasas {
   readonly todosEmCasa: boolean
   /** `null` = sem festa, ou ela é numa zona que não está nesta cena. */
   readonly festa: FestaNaCena | null
+  /** As zonas Militares da cidade: a ficha que mora nelas não obedece ao toque nem vai à festa. */
+  readonly militares: readonly string[]
 }
 
 function festaNaCena(cidade: Cidade, map: MapData): FestaNaCena | null {
@@ -71,10 +74,24 @@ export function eventosNasCasas(cidade: Cidade | null, map: MapData, periodo: Pe
   const feira = eventoLigado(cidade, 'feira')
   const todosEmCasa = horaDoToque(periodo) && eventoLigado(cidade, 'recolher') !== null
   const festa = festaNaCena(cidade, map)
-  return feira === null && !todosEmCasa && festa === null ? null : { filaDaFeira: feira === null ? 0 : filaDaFeira(feira.valor), todosEmCasa, festa }
+  if (feira === null && !todosEmCasa && festa === null) return null
+  return { filaDaFeira: feira === null ? 0 : filaDaFeira(feira.valor), todosEmCasa, festa, militares: cidade.zonas.filter((z) => z.uso === USO_SEM_TOQUE).map((z) => z.id) }
 }
 
-/** O mesmo, a partir da campanha. */
+const guardados = new WeakMap<MapData, { populacao: PopulacaoDaCampanha; sceneId: string; periodo: Periodo; eventos: EventosNasCasas | null }>()
+
+/** O mesmo, a partir da campanha. Guardado por mapa: o passo pergunta a cada tique, e o mapa quase nunca mudou. */
 export function eventosDaCena(populacao: PopulacaoDaCampanha | undefined, sceneId: string, map: MapData, periodo: Periodo): EventosNasCasas | null {
-  return eventosNasCasas(cidadeDosEventos(populacao, sceneId, map), map, periodo)
+  if (populacao === undefined) return null
+  const antes = guardados.get(map)
+  if (antes !== undefined && antes.populacao === populacao && antes.sceneId === sceneId && antes.periodo === periodo) return antes.eventos
+  const eventos = eventosNasCasas(cidadeDosEventos(populacao, sceneId, map), map, periodo)
+  guardados.set(map, { populacao, sceneId, periodo, eventos })
+  return eventos
+}
+
+/** Quem vai à festa entre os que podem: `valor`% deles, sempre os mesmos enquanto a lista é a mesma (o sorteio sai da chave de cada um). */
+export function quemVaiAFesta(podem: readonly string[], valor: number): ReadonlySet<string> {
+  const sorteados = podem.map((chave) => ({ chave, sorte: sementeDoTexto(`festa|${chave}`) })).sort((a, b) => a.sorte - b.sorte || (a.chave < b.chave ? -1 : 1))
+  return new Set(sorteados.slice(0, Math.round((podem.length * valor) / 100)).map((s) => s.chave))
 }

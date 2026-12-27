@@ -56,6 +56,11 @@ export interface HostScene {
    * nenhuma. Nunca vão como estão: saem só pelo `rastrosParaJogador`, sem número, ficha nem piso (`net/rastrosNoHost.ts`).
    */
   rastros?: readonly MarcaDeRastro[]
+  /**
+   * B8, o toque de recolher da cidade desta cena: as lojas dela não atendem agora (`stores/vidaStore.ts`). Ausente = cada uma pela hora dela.
+   * Nunca vai ao jogador: dele o balcão à vista só diz "fechada", como em qualquer noite (`comBalcaoParaJogador`), sem o motivo.
+   */
+  lojasFechadas?: true
 }
 
 /**
