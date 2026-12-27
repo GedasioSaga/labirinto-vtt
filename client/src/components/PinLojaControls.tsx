@@ -235,7 +235,8 @@ export function PinLojaControls({
                   <div className="lb-loja__linha">
                     <div className="lb-loja__campo">
                       <label className="lb-label" htmlFor={`${base}-preco`}>
-                        {`Preço da mercadoria ${numero}`}
+                        Preço
+                        <span className="lb-sr-only">{` da mercadoria ${numero}`}</span>
                       </label>
                       <input
                         id={`${base}-preco`}
@@ -258,7 +259,8 @@ export function PinLojaControls({
                     </div>
                     <div className="lb-loja__campo">
                       <label className="lb-label" htmlFor={`${base}-estoque`}>
-                        {`Estoque da mercadoria ${numero}`}
+                        Estoque
+                        <span className="lb-sr-only">{` da mercadoria ${numero}`}</span>
                       </label>
                       <input
                         id={`${base}-estoque`}
