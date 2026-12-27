@@ -16,6 +16,8 @@ const { PI, atan2, ceil, cos, floor, hypot, max, min, sin } = Math
 /** A praça mora perto do meio, mas fora do veículo. */
 const PRACA_PERTO_DE = [16, -14] as const
 const QUARTEIROES_GUARDADOS = 3000
+/** Até onde vai a sombra da casa mais alta, com o traço, em casas. */
+const SOMBRA_DA_CASA = 2
 
 type Uso = 'casas' | 'armazens' | 'jardim' | 'praca' | 'igreja' | 'horta' | 'pomar' | 'pasto'
 
@@ -186,15 +188,16 @@ export async function criarCidade(lado: number, cor: string, tamanho: number): P
   function casa(x: Ctx, res: number, z: Caixa, n: NoMapa, c: Casa, jeito?: JeitoDoTelhado, tinta?: string): void {
     const [um, vm] = [c.u + c.w / 2, c.v + c.h / 2]
     const [cx, cy] = noMapa(um, vm)
-    if (!naCaixa(cx, cy, 9, z)) return
     const [e, d] = [noMapa(c.u, vm), noMapa(c.u + c.w, vm)]
     const [t, p] = [noMapa(um, c.v), noMapa(um, c.v + c.h)]
+    const [w, h] = [hypot(d[0] - e[0], d[1] - e[1]), hypot(p[0] - t[0], p[1] - t[1])]
+    // Do meio até a ponta, com a sombra: um armazém tem 13 casas daí até a beira, e o bloco que só pega a ponta também o pinta.
+    if (!naCaixa(cx, cy, hypot(w, h) / 2 + SOMBRA_DA_CASA, z)) return
     const s = (m: number): number => sorte(n.q.semente % 65521, c.n, m)
     const bairro = fbm(cx / 45 + 3, cy / 45 + 8, 2, 828)
     const doBairro = bairro < 0.4 ? 2 : bairro < 0.52 ? 0 : bairro < 0.62 ? 3 : 4
     const outra = s(829)
     const telha = tinta ?? TELHAS[outra < 0.56 ? doBairro : outra < 0.72 ? 0 : outra < 0.86 ? 1 : outra < 0.95 ? 3 : 5] ?? cor
-    const [w, h] = [hypot(d[0] - e[0], d[1] - e[1]), hypot(p[0] - t[0], p[1] - t[1])]
     const feitio = jeito ?? (s(830) < 0.52 ? 'duasAguas' : s(830) < 0.9 ? 'quatroAguas' : 'terraco')
     pintarTelhado(x, res, { cx, cy, w, h, giro: atan2(d[1] - e[1], d[0] - e[0]), cor: noTom(telha, (s(831) - 0.5) * 0.07), semente: floor(s(832) * 90000), jeito: feitio, alto: 1 + s(833) * 0.7, chamine: res > PERTO && s(834) > 0.5 })
   }
