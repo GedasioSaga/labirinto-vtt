@@ -53,7 +53,6 @@ import type { GridAlignResult } from '../lib/gridAlign'
 import { contarPedindo } from '../lib/grupoPorCena'
 import { PAUSE_NPCS_SHORTCUT } from '../lib/keymap'
 import { fundoTrazSegredo, type MapImageExporter } from '../lib/mapImageExport'
-import { PRELUDIO_AO_LADO } from '../lib/preparo/preludioAoLado'
 import { PixiCanvas } from '../pixi/PixiCanvas'
 import type { Bounds } from '../pixi/world'
 import { BotaoDoPreludioAoLado, PreludioAoLado } from '../preludio/aoLado/PreludioAoLado'
@@ -198,7 +197,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         {npcsPausados ? 'Retomar NPCs' : 'Pausar NPCs'}
       </button>
     )
-  const comPreludioAoLado = PRELUDIO_AO_LADO && paginasDoPreludio !== undefined
+  const comPreludioAoLado = paginasDoPreludio !== undefined
   const pausaNoAlto = (!rightOpen || sala === undefined) && npcsPauseButton()
   return (
     <div
@@ -329,7 +328,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
             quando o botão aparece. */}
         {/* Com o livro da mesa aberto ele mora no alto da página Grupo (e no "Mais da sala"). No
             navegador puro, sem sala nem página Grupo, fica aqui também com o livro aberto. */}
-        {/* PRELÚDIO AO LADO DO MAPA (P7): o botão mora no mesmo canto, em que o painel nasce; só com a chave do Prelúdio e a dele ligadas. */}
+        {/* PRELÚDIO AO LADO DO MAPA (P7): o botão mora no mesmo canto, em que o painel nasce; só com o Prelúdio ligado. */}
         {!comPreludioAoLado ? (
           pausaNoAlto
         ) : (

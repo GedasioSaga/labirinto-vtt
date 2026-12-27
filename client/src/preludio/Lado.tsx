@@ -12,6 +12,7 @@ import { useQuadros } from './quadro/estadoDosQuadros'
 import { useNovoQuadro, useQuadrosSoltos } from './quadro/Quadros'
 import { useNovaSessao, useOrdemNaLista, useSessoes } from './sessoes/Sessoes'
 import { useLigacoes } from './estado/ligacoes'
+import { rascunhoSeguraAPagina } from './estado/rascunhos'
 import { linhaDoTempoJaVista } from './tempo/LinhaDoTempo'
 import { SUBTITULO_DO_PRELUDIO, TITULO_DO_PRELUDIO } from './textos'
 
@@ -163,6 +164,11 @@ export function Lado({ aoVoltar, aoBuscar, saida }: LadoProps) {
   }, [todasAsLigacoes, verbetes, campanhaId])
   const selarNova = lugar.secao !== 'tempo' && !linhaDoTempoJaVista()
 
+  const filtrar = (campanha: string | null) => {
+    // Só na Linha do tempo o filtro troca o que está aberto: o evento por salvar é da outra campanha.
+    if (lugar.secao === 'tempo' && rascunhoSeguraAPagina()) return
+    escolherCampanha(campanha)
+  }
   const naEnciclopedia = (tipo: TipoDeVerbete | 'todos') => lugar.secao === 'enciclopedia' && lugar.tipo === tipo && lugar.verbeteId === null
   const doTipoAberto = (tipo: TipoDeVerbete | 'todos') => lugar.secao === 'enciclopedia' && lugar.tipo === tipo
 
@@ -185,7 +191,7 @@ export function Lado({ aoVoltar, aoBuscar, saida }: LadoProps) {
       <div className="pr-lado__campanha">
         <label className="pr-campo">
           <span className="pr-campo__rotulo">Campanha</span>
-          <select className="pr-campo__entrada" value={campanhaId ?? ''} disabled={campanhas.length === 0} onChange={(evento) => escolherCampanha(evento.target.value === '' ? null : evento.target.value)}>
+          <select className="pr-campo__entrada" value={campanhaId ?? ''} disabled={campanhas.length === 0} onChange={(evento) => filtrar(evento.target.value === '' ? null : evento.target.value)}>
             <option value="">Todas</option>
             {campanhas.map((campanha) => (
               <option key={campanha.id} value={campanha.id}>

@@ -14,6 +14,7 @@ import { buildTokenPhotoData } from '../../lib/tokenPhoto'
 import { PERSONAGEM_NOME_MAX } from '../../net/protocoloDoPersonagem'
 import { sistemaPorId, useRpgStore } from '../../stores/rpgStore'
 import { usePreludio } from '../estado/preludio'
+import { useRascunhoAberto } from '../estado/rascunhos'
 import { gravarFichaNaPasta } from '../janela/mesaNaJanela'
 import { prepararMidia, urlDaMidia } from '../midia'
 import { anotarFicha } from './tiposDasFichas'
@@ -121,6 +122,9 @@ export function VirarNpc({ verbete, forma, pastaId, aoFechar, aoFeito }: VirarNp
   const [comeco, setComeco] = useState<Comeco>('minima')
   const [modeloId, setModeloId] = useState<string | null>(null)
   const [rascunho, setRascunho] = useState<Personagem | null>(null)
+  // A ficha nasce preenchida sozinha, e isso não conta: só o que o mestre mudou nela.
+  const [mexeu, setMexeu] = useState(false)
+  useRascunhoAberto(mexeu ? 'Há uma ficha de NPC que ainda não foi salva: salve ou cancele antes.' : null)
   const [erro, setErro] = useState<string | null>(null)
   const [gravando, setGravando] = useState(false)
   const tituloDaFichaId = useId()
@@ -235,8 +239,20 @@ export function VirarNpc({ verbete, forma, pastaId, aoFechar, aoFeito }: VirarNp
             Nome, retrato e descrição vieram do verbete (Resumo e Aparência).{temSegredo ? ' A seção Segredo ficou de fora.' : ''}
           </p>
           {rascunho !== null && (
-            <div className="pr-virar__ficha">
-              <FichaDoSistema personagem={rascunho} sistema={carga.sistema} editando onChange={setRascunho} escolherImagem={escolherImagemDaFicha} tituloId={tituloDaFichaId} tipoEditavel={false} />
+            // O que se escreve no construtor de técnica só chega ao `onChange` no Salvar dele: a digitação conta por si.
+            <div className="pr-virar__ficha" onInput={() => setMexeu(true)}>
+              <FichaDoSistema
+                personagem={rascunho}
+                sistema={carga.sistema}
+                editando
+                onChange={(ficha) => {
+                  setMexeu(true)
+                  setRascunho(ficha)
+                }}
+                escolherImagem={escolherImagemDaFicha}
+                tituloId={tituloDaFichaId}
+                tipoEditavel={false}
+              />
             </div>
           )}
           <footer className="pr-virar__pe">

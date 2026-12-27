@@ -3,6 +3,7 @@ import { idNovo } from '../../lib/preparo/enciclopedia'
 import { dadosDaSessao, eventoDoAcontecimento } from '../../lib/preparo/sessoes'
 import type { Acontecimento, DadosDaSessao, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
+import { useRascunhoAberto } from '../estado/rascunhos'
 
 /**
  * "O QUE ACONTECEU" (F4): depois do jogo, uma linha por acontecimento. Um
@@ -77,6 +78,7 @@ export function OQueAconteceu({ sessao, editavel }: { sessao: Verbete; editavel:
   const registrarEvento = usePreludio((estado) => estado.registrarEvento)
   const tirarEvento = usePreludio((estado) => estado.tirarEvento)
   const [nova, setNova] = useState('')
+  useRascunhoAberto(nova.trim() === '' ? null : 'Em "O que aconteceu" há uma linha que ainda não entrou na lista: aperte Enter nela ou apague antes.')
   const campoNovo = useRef<HTMLInputElement>(null)
   const dados = dadosDaSessao(sessao)
   const eventos = new Set((tempo.tempo?.eventos ?? []).map((evento) => evento.id))
