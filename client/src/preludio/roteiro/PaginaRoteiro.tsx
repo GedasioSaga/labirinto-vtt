@@ -7,6 +7,7 @@ import { paginasDaSessao, sessoesEmOrdem, type AlvoNaMesa } from '../../lib/prep
 import type { Campanha, LigaCena, Verbete } from '../../lib/preparo/tipos'
 import type { AbrirNaMesa } from '../mesa/ponte'
 import { useAdventureStore } from '../../stores/adventureStore'
+import { PRELUDIO_AO_LADO } from '../../lib/preparo/preludioAoLado'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useToastStore } from '../../stores/toastStore'
 import { usePreludio } from '../estado/preludio'
@@ -43,6 +44,10 @@ function avisar(texto: string): void {
   useToastStore.getState().push('error', texto)
 }
 
+const O_QUE_ABRE = PRELUDIO_AO_LADO
+  ? { solto: 'Abre o Prelúdio', naSessao: 'Abre esta sessão no Prelúdio, com o quadro dela' }
+  : { solto: 'Abre o Prelúdio numa janela própria', naSessao: 'Abre esta sessão no Prelúdio, numa janela própria, com o quadro dela' }
+
 /**
  * ABRIR O PRELÚDIO já na sessão, com o quadro dela, o mapa mental do mestre: em
  * janela própria (P1), ou ao lado do mapa, se foi ali que o mestre o usou por
@@ -53,7 +58,7 @@ function AbrirOPreludio({ foco, aoAbrirNaMesa }: { foco: FocoNoPreludio | null; 
     <button
       type="button"
       className="gr-bt gr-bt--latao gr-bt--p pr-roteiro__abrir"
-      title={foco === null ? 'Abre o Prelúdio' : 'Abre esta sessão no Prelúdio, com o quadro dela'}
+      title={foco === null ? O_QUE_ABRE.solto : O_QUE_ABRE.naSessao}
       onClick={() => abrirOPreludio(foco, { abrirNaMesa: aoAbrirNaMesa, avisar })}
     >
       Abrir o Prelúdio

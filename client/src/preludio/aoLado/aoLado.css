@@ -37,6 +37,12 @@
   padding: 0 calc(var(--lb-coldir-espaco) + var(--lb-layout-edge-gap)) 0 calc(var(--lb-livroesq-espaco) + var(--lb-layout-edge-gap));
 }
 
+/* A faixa do "Pôr no mapa" fica no meio do mapa que sobra: no meio da janela, ela tapava as abas do painel. */
+:root:has(.pr-ao-lado[data-aberto]) .lb-faixa-colocacao {
+  left: calc(var(--lb-livroesq-espaco, 0px) + 16px); right: calc(var(--lb-coldir-espaco, 0px) + 16px);
+  width: fit-content; max-width: 720px; margin-inline: auto; transform: none;
+}
+
 /* ------------------------------------------------------------------ o canto do alto do mapa */
 /* "Pausar NPCs" e "Prelúdio", lado a lado: antes só o primeiro morava aqui, posto direto no canto. */
 .lb-topo-direita {
