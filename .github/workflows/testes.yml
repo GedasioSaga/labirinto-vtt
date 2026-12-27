@@ -16,6 +16,12 @@ concurrency:
   group: testes-${{ github.ref }}
   cancel-in-progress: true
 
+# Cópia do repositório parada há 60 s: desiste e tenta de novo (o checkout tenta 3 vezes).
+# Sem isto, em 27/12/2026 uma máquina ficou 53 min parada na cópia, que leva menos de 1 min.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   tipos:
     runs-on: ubuntu-latest
