@@ -36,6 +36,8 @@ export interface PecaQueAbre {
   readonly segundos: number
   /** Prende numa casa só, com barras em cima: elas se desenham por cima da ficha de dentro (`quemEstaDentro.ts`). */
   readonly barrasPorCima?: true
+  /** Quanto a porta aberta passa da pegada, em lados da peça: a sombra dela no chão vai até lá. */
+  readonly portaPassa?: number
 }
 
 /** Na jaula, a grade fica rente à beira: com 0,2 casa de folga, o clique para andar ainda acha o meio dela. */
@@ -95,6 +97,7 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
     nome: 'a jaula',
     segundos: 1.1,
     barrasPorCima: true,
+    portaPassa: 1,
   },
   gaiolaSuspensa: {
     aberta: 'abertaVazia',
