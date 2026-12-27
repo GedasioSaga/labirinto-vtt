@@ -345,6 +345,18 @@
     {
       "arquivo": "e2e/vista-do-jogador-jornada.spec.ts",
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: na mesma versão passou numa rodada e falhou 2 vezes seguidas na outra, em 27/12; no PC passou em 27/12"
+    },
+    {
+      "arquivo": "e2e/lab-l7h-passo-de-tracao-no-metal.spec.ts",
+      "porque": "batalha com duas telas abertas, trava sem placa de vídeo: mesmo no melhor jeito de desenhar, falhou 4 de 6 vezes no GitHub em 27/12 (0.6.63, a mesma que também passou lá em outras rodadas); no PC passou em 27/12 (0.6.64)"
+    },
+    {
+      "arquivo": "e2e/lab-l8c-salto-escolhido-pela-lan.spec.ts",
+      "porque": "batalha com duas telas abertas, trava sem placa de vídeo: mesmo no melhor jeito de desenhar, falhou 2 de 6 vezes no GitHub em 27/12 (0.6.63, a mesma que também passou lá em outras rodadas); no PC passou em 27/12 (0.6.64)"
+    },
+    {
+      "arquivo": "e2e/comigo-bala-criada-pela-lan.spec.ts",
+      "porque": "batalha com duas telas abertas, trava sem placa de vídeo: mesmo no melhor jeito de desenhar, falhou 4 de 6 vezes no GitHub em 27/12 (0.6.63, a mesma que também passou lá em outras rodadas); no PC passou em 27/12 (0.6.64)"
     }
   ]
 }
