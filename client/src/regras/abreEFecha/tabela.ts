@@ -40,33 +40,28 @@ export interface PecaQueAbre {
   readonly portaPassa?: number
 }
 
-/** Na jaula, a grade fica rente à beira: com 0,2 casa de folga, o clique para andar ainda acha o meio dela. */
-const DENTRO_DA_JAULA = 0.46
-const BEIRA_DA_JAULA = 0.5
-
-/** A jaula e a gaiola, de uma casa: três lados de barras e a porta no sul. */
-const LADOS_DA_JAULA: readonly RetanguloDaPlanta[] = [
-  { x0: -BEIRA_DA_JAULA, y0: -BEIRA_DA_JAULA, x1: BEIRA_DA_JAULA, y1: -DENTRO_DA_JAULA },
-  { x0: -BEIRA_DA_JAULA, y0: -DENTRO_DA_JAULA, x1: -DENTRO_DA_JAULA, y1: BEIRA_DA_JAULA },
-  { x0: DENTRO_DA_JAULA, y0: -DENTRO_DA_JAULA, x1: BEIRA_DA_JAULA, y1: BEIRA_DA_JAULA },
-]
-const PORTA_DA_JAULA: RetanguloDaPlanta = { x0: -DENTRO_DA_JAULA, y0: DENTRO_DA_JAULA, x1: DENTRO_DA_JAULA, y1: BEIRA_DA_JAULA }
-
-/** Meia largura do vão do portão: duas casas de passagem, com a ficha no centro de cada uma. */
-const VAO_DO_PORTAO = 0.78
 /**
- * Meia largura do vão da cela. A porta desenhada é mais estreita (0,36 casa de cada lado do meio), mas o meio dela cai entre duas
- * casas: com o vão do desenho, a ficha no centro da casa não passaria por porta nenhuma.
+ * MEIA LARGURA DO VÃO, na peça de uma e na de duas casas de passagem. É maior que a da porta desenhada, porque quem anda sozinho guarda
+ * distância da parede: o clique da jogadora, 0,2 casa, em pontos a 0,25 casa do meio de cada casa (`lib/knownPath.ts`); o NPC, 0,4
+ * casa, pelo meio das casas (`lib/caminhamento/malha.ts`). Com menos de 0,45 e de 0,9, a passagem aberta daria "sem caminho".
  */
-const VAO_DA_CELA = 0.75
-/** A parede da cela, rente à beira das duas casas: do lado de dentro ainda cabe o clique para andar. */
-const DENTRO_DA_CELA = 0.88
-const BEIRA_DA_CELA = 0.94
-/** O portão de jaula fecha o lado norte da casa dele: a faixa da folha e a meia largura do vão, entre os postes. */
-const NORTE_DO_PORTAO_DE_JAULA = { y0: -0.47, y1: -0.38 } as const
-const VAO_DO_PORTAO_DE_JAULA = 0.38
+const VAO_DE_UMA_CASA = 0.46
+const VAO_DE_DUAS_CASAS = 0.92
+
+/** A jaula e a gaiola, de uma casa: três lados de barras rentes à beira, e a porta no sul. */
+const BEIRA_DA_JAULA = 0.5
+const LADOS_DA_JAULA: readonly RetanguloDaPlanta[] = [
+  { x0: -BEIRA_DA_JAULA, y0: -BEIRA_DA_JAULA, x1: BEIRA_DA_JAULA, y1: -VAO_DE_UMA_CASA },
+  { x0: -BEIRA_DA_JAULA, y0: -VAO_DE_UMA_CASA, x1: -VAO_DE_UMA_CASA, y1: BEIRA_DA_JAULA },
+  { x0: VAO_DE_UMA_CASA, y0: -VAO_DE_UMA_CASA, x1: BEIRA_DA_JAULA, y1: BEIRA_DA_JAULA },
+]
+const PORTA_DA_JAULA: RetanguloDaPlanta = { x0: -VAO_DE_UMA_CASA, y0: VAO_DE_UMA_CASA, x1: VAO_DE_UMA_CASA, y1: BEIRA_DA_JAULA }
+
+/** A beira de fora da cela. O meio da porta dela cai entre duas casas: a frente inteira é o vão, para a ficha no centro de cada uma passar. */
+const BEIRA_DA_CELA = 0.98
+/** O portão de jaula fecha o lado norte da casa dele, rente à parede: mais para dentro, o NPC que só passa ao longo dele empacaria. */
+const NORTE_DO_PORTAO_DE_JAULA = { y0: -0.5, y1: -0.42 } as const
 /** A grade de corredor: as travessas na linha da peça, e os batentes chumbados nas duas pontas. */
-const VAO_DA_GRADE = 0.9
 const MEIA_GRADE = 0.1
 const MEIO_BATENTE = 0.125
 
@@ -77,10 +72,10 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
     largura: 4,
     altura: 2,
     fixas: [
-      { x0: -1.96, y0: -0.94, x1: -VAO_DO_PORTAO, y1: 0.94 },
-      { x0: VAO_DO_PORTAO, y0: -0.94, x1: 1.96, y1: 0.94 },
+      { x0: -1.96, y0: -0.94, x1: -VAO_DE_DUAS_CASAS, y1: 0.94 },
+      { x0: VAO_DE_DUAS_CASAS, y0: -0.94, x1: 1.96, y1: 0.94 },
     ],
-    folha: { x0: -VAO_DO_PORTAO, y0: -0.62, x1: VAO_DO_PORTAO, y1: 0.3 },
+    folha: { x0: -VAO_DE_DUAS_CASAS, y0: -0.62, x1: VAO_DE_DUAS_CASAS, y1: 0.3 },
     eixo: 'y',
     nome: 'a grade',
     segundos: 2.4,
@@ -119,13 +114,11 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
     largura: 2,
     altura: 2,
     fixas: [
-      { x0: -BEIRA_DA_CELA, y0: -BEIRA_DA_CELA, x1: BEIRA_DA_CELA, y1: -DENTRO_DA_CELA },
-      { x0: -BEIRA_DA_CELA, y0: -DENTRO_DA_CELA, x1: -DENTRO_DA_CELA, y1: BEIRA_DA_CELA },
-      { x0: DENTRO_DA_CELA, y0: -DENTRO_DA_CELA, x1: BEIRA_DA_CELA, y1: BEIRA_DA_CELA },
-      { x0: -DENTRO_DA_CELA, y0: DENTRO_DA_CELA, x1: -VAO_DA_CELA, y1: BEIRA_DA_CELA },
-      { x0: VAO_DA_CELA, y0: DENTRO_DA_CELA, x1: DENTRO_DA_CELA, y1: BEIRA_DA_CELA },
+      { x0: -BEIRA_DA_CELA, y0: -BEIRA_DA_CELA, x1: BEIRA_DA_CELA, y1: -VAO_DE_DUAS_CASAS },
+      { x0: -BEIRA_DA_CELA, y0: -VAO_DE_DUAS_CASAS, x1: -VAO_DE_DUAS_CASAS, y1: BEIRA_DA_CELA },
+      { x0: VAO_DE_DUAS_CASAS, y0: -VAO_DE_DUAS_CASAS, x1: BEIRA_DA_CELA, y1: BEIRA_DA_CELA },
     ],
-    folha: { x0: -VAO_DA_CELA, y0: DENTRO_DA_CELA, x1: VAO_DA_CELA, y1: BEIRA_DA_CELA },
+    folha: { x0: -VAO_DE_DUAS_CASAS, y0: VAO_DE_DUAS_CASAS, x1: VAO_DE_DUAS_CASAS, y1: BEIRA_DA_CELA },
     eixo: 'y',
     nome: 'a cela',
     segundos: 1.4,
@@ -136,10 +129,10 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
     largura: 1,
     altura: 1,
     fixas: [
-      { x0: -0.5, ...NORTE_DO_PORTAO_DE_JAULA, x1: -VAO_DO_PORTAO_DE_JAULA },
-      { x0: VAO_DO_PORTAO_DE_JAULA, ...NORTE_DO_PORTAO_DE_JAULA, x1: 0.5 },
+      { x0: -0.5, ...NORTE_DO_PORTAO_DE_JAULA, x1: -VAO_DE_UMA_CASA },
+      { x0: VAO_DE_UMA_CASA, ...NORTE_DO_PORTAO_DE_JAULA, x1: 0.5 },
     ],
-    folha: { x0: -VAO_DO_PORTAO_DE_JAULA, ...NORTE_DO_PORTAO_DE_JAULA, x1: VAO_DO_PORTAO_DE_JAULA },
+    folha: { x0: -VAO_DE_UMA_CASA, ...NORTE_DO_PORTAO_DE_JAULA, x1: VAO_DE_UMA_CASA },
     eixo: 'y',
     nome: 'a grade',
     segundos: 1.1,
@@ -151,10 +144,10 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
     largura: 2,
     altura: 0.25,
     fixas: [
-      { x0: -1, y0: -MEIO_BATENTE, x1: -VAO_DA_GRADE, y1: MEIO_BATENTE },
-      { x0: VAO_DA_GRADE, y0: -MEIO_BATENTE, x1: 1, y1: MEIO_BATENTE },
+      { x0: -1, y0: -MEIO_BATENTE, x1: -VAO_DE_DUAS_CASAS, y1: MEIO_BATENTE },
+      { x0: VAO_DE_DUAS_CASAS, y0: -MEIO_BATENTE, x1: 1, y1: MEIO_BATENTE },
     ],
-    folha: { x0: -VAO_DA_GRADE, y0: -MEIA_GRADE, x1: VAO_DA_GRADE, y1: MEIA_GRADE },
+    folha: { x0: -VAO_DE_DUAS_CASAS, y0: -MEIA_GRADE, x1: VAO_DE_DUAS_CASAS, y1: MEIA_GRADE },
     eixo: 'y',
     nome: 'a grade',
     segundos: 1.8,

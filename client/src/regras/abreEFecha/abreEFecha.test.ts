@@ -1,12 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
+import { acharCaminhoNaMalha } from '../../lib/caminhamento/busca'
+import { entradaDaFicha } from '../../lib/caminhamento/daFicha'
+import { montarMalha } from '../../lib/caminhamento/marcos'
 import { moveCrossesWall } from '../../lib/collision'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { filterMapForPlayer } from '../../lib/fogFilter'
+import { caminhoConhecido } from '../../lib/knownPath'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { createEmptyMap } from '../../lib/mapFactory'
-import type { AbreEFecha, MapData, Prop, RegionPoint, TipoMobilia, Token } from '../../types/map'
-import { paredesParaAndarDaFicha } from '../movimento/paredes'
+import type { AbreEFecha, MapData, MovimentoDaFicha, Prop, RegionPoint, TipoMobilia, Token, Wall } from '../../types/map'
+import { mapaParaAndarDaFicha, paredesParaAndarDaFicha } from '../movimento/paredes'
 import { pecasComFichaDentro } from './quemEstaDentro'
+import { TIPOS_QUE_ABREM } from './tabela'
 import { comPassagemNoMapa } from './trocar'
 
 // Com a peça ligada, seja qual for a chave de hoje.
@@ -15,11 +20,25 @@ vi.mock('./chave', () => ({ GRADES_QUE_ABREM: true }))
 /** A GRADE, A JAULA E O PORTÃO (ideia 8 do dono, 26/12/2026). Cada teste foi visto vermelho antes, com a regra dele tirada. */
 
 const G = 64
+/** O lado do mapa, em casas. */
+const LADO = 12
 const casa = (x: number, y: number): RegionPoint => ({ x: x * G, y: y * G })
 const peca = (tipo: TipoMobilia, onde: RegionPoint, regras: AbreEFecha = {}): Prop => ({ ...criarMovel(tipo, onde, G, tipo), abreEFecha: regras })
 const ficha = (onde: RegionPoint): Token => ({ id: 'bia', characterId: null, name: 'Bia', image: null, size: 1, ...onde })
-const mapa = (prop: Prop, token: Token): MapData => ({ ...createEmptyMap('m', 'Castelo', 12 * G, 12 * G, G), props: [prop], tokens: [token] })
+const mapa = (prop: Prop, token: Token): MapData => ({ ...createEmptyMap('m', 'Castelo', LADO, LADO, G), props: [prop], tokens: [token] })
 const passa = (map: MapData, para: RegionPoint): boolean => !paredesParaAndarDaFicha(map.walls, map, map.tokens[0]).some((parede) => moveCrossesWall(map.tokens[0], para, parede))
+/** Uma parede de lado a lado do mapa em `y`, com um vão de `x0` a `x1`, onde a peça entra. */
+const paredeComVao = (y: number, x0: number, x1: number): Wall[] =>
+  [[0, x0], [x1, LADO]].map(([de, ate], k) => ({ id: `w${k}`, x1: de * G, y1: y * G, x2: ate * G, y2: y * G, blocksLight: true, blocksMove: true, door: null }))
+/** Quem chega a `para` desviando das paredes: a jogadora que clica para andar (só pelo que a tela dela conhece) e o NPC de rotina. */
+const chegam = (map: MapData, para: RegionPoint): { clique: boolean; npc: boolean } => {
+  const [bia] = map.tokens
+  const vista = [casa(-1, -1), casa(LADO + 1, -1), casa(LADO + 1, LADO + 1), casa(-1, LADO + 1)]
+  const clique = caminhoConhecido(mapaParaAndarDaFicha(map, bia), bia, para, { explored: undefined, vision: [vista], concealed: [] })
+  const npc = entradaDaFicha(map, bia.id)
+  if (npc === null) throw new Error('a ficha saiu do mapa')
+  return { clique: clique.tipo === 'caminho', npc: acharCaminhoNaMalha(montarMalha(npc.mapa, npc.raio), npc.mapa.walls, { de: bia, para, fichas: [] }).tipo === 'caminho' }
+}
 
 describe('a grade, a jaula e o portão', () => {
   it('a jaula fechada prende quem está dentro, e aberta solta pela porta e só por ela', () => {
@@ -52,9 +71,9 @@ describe('a grade, a jaula e o portão', () => {
     // De onde a ficha sai, para onde passa pelo vão e um passo que a parte fixa barra sempre.
     const casos: readonly { tipo: TipoMobilia; onde: RegionPoint; de: RegionPoint; peloVao: RegionPoint; barrado: readonly [RegionPoint, RegionPoint] }[] = [
       { tipo: 'celaComGrade', onde: casa(6, 6), de: casa(5.5, 6.5), peloVao: casa(5.5, 7.5), barrado: [casa(5.5, 6.5), casa(4.5, 6.5)] },
-      { tipo: 'portaoDeJaula', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), peloVao: casa(5.5, 4.5), barrado: [casa(5.95, 5.5), casa(5.95, 4.5)] },
+      { tipo: 'portaoDeJaula', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), peloVao: casa(5.5, 4.5), barrado: [casa(5.98, 5.5), casa(5.98, 4.5)] },
       { tipo: 'gaiolaSuspensa', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), peloVao: casa(5.5, 6.5), barrado: [casa(5.5, 5.5), casa(5.5, 4.5)] },
-      { tipo: 'gradeDeCorredor', onde: casa(6, 6), de: casa(5.5, 5.5), peloVao: casa(5.5, 6.5), barrado: [casa(6.95, 5.5), casa(6.95, 6.5)] },
+      { tipo: 'gradeDeCorredor', onde: casa(6, 6), de: casa(5.5, 5.5), peloVao: casa(5.5, 6.5), barrado: [casa(6.96, 5.5), casa(6.96, 6.5)] },
     ]
     for (const { tipo, onde, de, peloVao, barrado } of casos) {
       const comFicha = (map: MapData, lugar: RegionPoint): MapData => ({ ...map, tokens: [ficha(lugar)] })
@@ -63,6 +82,27 @@ describe('a grade, a jaula e o portão', () => {
       const olhar = (map: MapData) => [passa(comFicha(map, de), peloVao), passa(comFicha(map, barrado[0]), barrado[1])]
       expect([olhar(fechada), olhar(aberta)], tipo).toEqual([[false, false], [true, false]])
     }
+    // Quem vem de lado também acha o vão, e não só quem anda em linha reta por ele: as duas malhas guardam distância da parede. Fechada,
+    // nem quem escala ou voa a 1 casa passa por cima: as barras vão acima da cabeça. Peça nova na tabela entra aqui também.
+    const voltas: readonly { tipo: TipoMobilia; onde: RegionPoint; de: RegionPoint; para: RegionPoint; walls?: Wall[] }[] = [
+      { tipo: 'jaulaDeChao', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), para: casa(8.5, 2.5) },
+      { tipo: 'gaiolaSuspensa', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), para: casa(8.5, 2.5) },
+      { tipo: 'celaComGrade', onde: casa(6, 6), de: casa(5.5, 5.5), para: casa(8.5, 3.5) },
+      { tipo: 'portaoDeJaula', onde: casa(5.5, 5.5), de: casa(3.5, 8.5), para: casa(7.5, 2.5), walls: paredeComVao(5, 5, 6) },
+      { tipo: 'gradeDeCorredor', onde: casa(6, 6), de: casa(3.5, 8.5), para: casa(8.5, 3.5), walls: paredeComVao(6, 5, 7) },
+      { tipo: 'portaoComGradeLevadica', onde: casa(6, 6), de: casa(3.5, 8.5), para: casa(8.5, 2.5), walls: paredeComVao(6, 4.1, 7.9) },
+    ]
+    expect(voltas.map(({ tipo }) => tipo).sort()).toEqual([...TIPOS_QUE_ABREM].sort())
+    const porCima: readonly MovimentoDaFicha[] = [{ jeito: 'escalar' }, { jeito: 'voar', altura: 1 }]
+    const deLado = voltas.map(({ tipo, onde, de, para, walls = [] }) => {
+      const aberta = comPassagemNoMapa({ ...mapa(peca(tipo, onde), ficha(de)), walls }, tipo, true)
+      const fechada = comPassagemNoMapa(aberta, tipo, false)
+      return { tipo, aberta: chegam(aberta, para), fechada: chegam(fechada, para), porCima: porCima.map((movimento) => chegam({ ...fechada, tokens: [{ ...ficha(de), movimento }] }, para).clique) }
+    })
+    expect(deLado).toEqual(voltas.map(({ tipo }) => ({ tipo, aberta: { clique: true, npc: true }, fechada: { clique: false, npc: false }, porCima: [false, false] })))
+    // Fechado na parede de um corredor de uma casa, o portão de jaula não atrapalha quem só passa ao longo dele.
+    const corredor = { ...mapa(peca('portaoDeJaula', casa(5.5, 5.5)), ficha(casa(2.5, 5.5))), walls: [...paredeComVao(5, 5, 6), ...paredeComVao(6, LADO, LADO)] }
+    expect(chegam(corredor, casa(8.5, 5.5))).toEqual({ clique: true, npc: true })
     // A versão nova da grade de corredor sobe o formato mesmo sem a seção ligada: o app de antes a trocaria pela inteira.
     const soVersao: Prop = { ...criarMovel('gradeDeCorredor', casa(6, 6), G, 'g'), abreEFecha: undefined, mobiliaVersao: 'aberta' }
     expect(JSON.parse(serializeMap(mapa(soVersao, ficha(casa(1, 1))))).versaoDoFormato).toBe(15)

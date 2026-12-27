@@ -410,9 +410,9 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
       ctx.el.dataset.pocas = String(quantas)
     },
   })
-  // SOMBRAS (22/12/2026, itens 1, 2 e 4, `pixi/sombra/`): a do chão, embaixo de carimbo, parede e móvel, e a das fichas.
   // AS BARRAS DA JAULA por cima da ficha presa nela (27/12/2026).
   const barrasPorCima = criarBarrasPorCima()
+  // SOMBRAS (22/12/2026, itens 1, 2 e 4, `pixi/sombra/`): a do chão, embaixo de carimbo, parede e móvel, e a das fichas.
   const sombrasNoEditor = criarSombrasNoEditor({ app: ctx.app, el: ctx.el, pedir: () => ctx.desenho.pedir() })
   // GÁS PINTADO (`gasNoEditor.ts`, Perigo › Gás): a camada do gás do piso em edição e o pincel; o rascunho usa o draft.
   const gasNoEditor = criarGasNoEditor({

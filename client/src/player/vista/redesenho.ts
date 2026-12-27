@@ -527,8 +527,8 @@ export function criarRedesenho(
     })
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
     naCamada('tokens (nomes)', () => separarNomesDasFichas(scene.tokenViews, currentMap.tokens))
-    // COPAS: depois de toda ficha no lugar; a clareira é das fichas dela, só no que elas enxergam.
     naCamada('barras da jaula', () => redrawBarras(scene))
+    // COPAS: depois de toda ficha no lugar; a clareira é das fichas dela, só no que elas enxergam.
     naCamada('copas', () => abrirAsCopas(scene, currentMap, own, currentVision))
     // Já, e não no próximo quadro: o toque que chega antes dele acharia a ordem velha.
     for (const { no } of scene.pilha.nosDaFaixa('tokens')) no.sortChildren()
