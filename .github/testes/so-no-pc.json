@@ -7,6 +7,10 @@
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 1 de 1 só passou na 2ª tentativa no GitHub em 27/12"
     },
     {
+      "arquivo": "e2e/achar-os-numeros-extremos.spec.ts",
+      "porque": "mede o tempo da conta (menos de 60 s): no GitHub deu 80 e 84 s em 27/12, depois de passar em outra rodada da mesma versão"
+    },
+    {
       "arquivo": "e2e/alcance-no-site-ao-andar.spec.ts",
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 1 de 1 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 26/12"
     },
@@ -297,6 +301,10 @@
     {
       "arquivo": "e2e/task-meio-termo-mesas.spec.ts",
       "porque": "mede velocidade de desenho: 1 de 2 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 26/12"
+    },
+    {
+      "arquivo": "e2e/task-meio-termo-moveis-ligado.spec.ts",
+      "porque": "mede velocidade de desenho (até 50 ms): no GitHub deu 52 e 53 ms em 27/12, depois de passar em outra rodada da mesma versão"
     },
     {
       "arquivo": "e2e/task-meio-termo-telhado-palha.spec.ts",

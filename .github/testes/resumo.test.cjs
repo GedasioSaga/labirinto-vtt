@@ -2,7 +2,7 @@
 'use strict'
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { lerVitest, lerPlaywright, resumir } = require('./resumo.cjs')
+const { lerVitest, lerPlaywright, resumir, comRepeticao, paraRepetir } = require('./resumo.cjs')
 
 const vitest = (testResults, success = true) => lerVitest({ success, testResults })
 const caso = (fullName, status, erro) => ({ fullName, status, failureMessages: erro ? [erro] : [] })
@@ -63,6 +63,21 @@ test('falha de tela sai com o comando para repetir no PC, cada arquivo uma vez; 
   assert.equal(ok, false)
   assert.match(texto, /playwright\.conhecidas\.config\.ts e2e\/a\.spec\.ts e2e\/pasta\/b\.spec\.ts\n/)
   assert.doesNotMatch(resumir({ ...base, testes: [codigo] }).texto, /Repita no PC/)
+})
+
+test('repetição em outra máquina: passou lá vira "oscilou"; falhou de novo, não rodou ou nem existe continua falha', () => {
+  const de = (teste) => ({ ...falha, teste })
+  const primeira = [de('passa'), de('falha'), de('pulou'), de('sumiu'), { ...de('ok'), estado: 'passed' }]
+  const segunda = [['passa', 'passed'], ['falha', 'failed'], ['pulou', 'skipped'], ['ok', 'failed']].map(([teste, estado]) => ({ ...falha, teste, estado }))
+  assert.deepEqual(comRepeticao(primeira, segunda).map((t) => t.estado), ['oscilou', 'failed', 'failed', 'failed', 'passed'])
+  assert.deepEqual(comRepeticao(primeira, []), primeira)
+})
+
+test('para repetir: cada arquivo de tela uma vez; falha demais não é oscilação, então não repete', () => {
+  const muitas = Array.from({ length: 31 }, (_, i) => ({ ...falha, arquivo: 'e2e/' + i + '.spec.ts' }))
+  assert.deepEqual(paraRepetir([falha, { ...falha, teste: 'fecha' }, { ...falha, arquivo: '?' }, { ...falha, arquivo: 'e2e/b.spec.ts', estado: 'oscilou' }]), ['e2e/a.spec.ts'])
+  assert.equal(paraRepetir(muitas.slice(1)).length, 30)
+  assert.deepEqual(paraRepetir(muitas), [])
 })
 
 test('o resumo diz quantos arquivos ficaram para o PC, para ninguém achar que rodou tudo', () => {

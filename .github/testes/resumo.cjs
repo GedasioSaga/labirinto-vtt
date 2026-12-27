@@ -1,7 +1,9 @@
 // Junta o resultado de todas as máquinas num resumo só, em português simples.
 //
 //   node .github/testes/resumo.cjs <pasta> --codigo 8 --tela 20 --tipos success
+//   node .github/testes/resumo.cjs <pasta> --tela 20 --repetir   -> só os arquivos de tela que falharam, para outra máquina
 //
+// Se a pasta tem tela-de-novo.json (a repetição), quem passou lá conta como passou na 2ª tentativa.
 // Sai com 1 se houver falha nova, máquina que não entregou o resultado ou erro de tipos.
 // `so-no-pc.json` guarda o que só vale no PC do dono (placa de vídeo, medida de tempo, máquina lenta).
 // Arquivo inteiro de tela nem roda aqui (so-no-pc.cjs); item com `teste` roda, mas a falha não conta.
@@ -11,6 +13,8 @@ const path = require('node:path')
 
 const MAX_LISTADAS = 100
 const MAX_ERRO = 300
+// Falha em mais arquivos que isto não é oscilação de máquina: repetir só gastaria tempo.
+const MAX_REPETIDOS = 30
 
 const limpar = (texto) => String(texto ?? '').replace(/\u001b\[[0-9;]*m/g, '').trim().split('\n')[0].slice(0, MAX_ERRO)
 const doCliente = (arquivo) => String(arquivo).replace(/\\/g, '/').replace(/^.*\/client\//, '')
@@ -54,6 +58,19 @@ function lerPlaywright(json) {
   return testes
 }
 
+// A máquina do GitHub é lenta e oscila: de uma rodada para a outra, na mesma versão, 10 de 984 testes de
+// tela, e depois 8 de 963, mudaram de "passou" para "falhou" (27/12/2026), quase sempre nas duas tentativas da mesma
+// máquina. Por isso o que falhou roda de novo em outra máquina (job tela-de-novo).
+function paraRepetir(testes) {
+  const arquivos = [...new Set(testes.filter((t) => t.estado === 'failed' && t.arquivo.startsWith('e2e/')).map((t) => t.arquivo))]
+  return arquivos.length > MAX_REPETIDOS ? [] : arquivos
+}
+
+function comRepeticao(primeira, segunda) {
+  const passou = new Set(segunda.filter((t) => t.estado === 'passed' || t.estado === 'oscilou').map((t) => t.arquivo + '|' + t.teste))
+  return primeira.map((t) => (t.estado === 'failed' && passou.has(t.arquivo + '|' + t.teste) ? { ...t, estado: 'oscilou' } : t))
+}
+
 // Regra sem `teste` vale para o arquivo inteiro.
 const cobre = (regra, t) => regra.arquivo === t.arquivo && (!regra.teste || regra.teste === t.teste)
 
@@ -81,12 +98,10 @@ function resumir({ testes, faltando, tipos, soNoPc }) {
     if (lista.length > MAX_LISTADAS) linhas.push('- e mais ' + (lista.length - MAX_LISTADAS))
   }
   listar('Falhas para olhar', novas)
-  // A máquina do GitHub é lenta e oscila: de uma rodada para a outra, na mesma versão, 10 de 984 testes
-  // de tela mudaram de "passou" para "falhou" (27/12/2026). Passar aqui vale; falhar aqui só levanta a suspeita.
   const deTela = [...new Set(novas.map((t) => t.arquivo).filter((a) => a.startsWith('e2e/')))]
   if (deTela.length) {
     linhas.push('', '## Repita no PC antes de chamar de defeito', '',
-      'Falha de tela aqui pode ser só a máquina lenta. Dentro de client/, só estes arquivos:', '',
+      'Falha de tela aqui ainda pode ser só a máquina lenta. Dentro de client/, só estes arquivos:', '',
       '    npx playwright test --config playwright.conhecidas.config.ts ' + deTela.join(' '))
   }
   listar('Só passaram na 2ª tentativa', oscilaram)
@@ -94,16 +109,22 @@ function resumir({ testes, faltando, tipos, soNoPc }) {
 }
 
 function principal(args) {
-  const opcao = (nome) => args[args.indexOf('--' + nome) + 1]
-  const testes = []
+  const opcao = (nome) => (args.includes('--' + nome) ? args[args.indexOf('--' + nome) + 1] : undefined)
+  const abrir = (nome, ler) => {
+    const arquivo = path.join(args[0], nome + '.json')
+    return fs.existsSync(arquivo) ? ler(JSON.parse(fs.readFileSync(arquivo, 'utf8'))) : null
+  }
+  let testes = []
   const faltando = []
   for (const [tipo, ler] of [['codigo', lerVitest], ['tela', lerPlaywright]]) {
-    for (let parte = 1; parte <= Number(opcao(tipo)); parte++) {
-      const arquivo = path.join(args[0], tipo + '-' + parte + '.json')
-      if (fs.existsSync(arquivo)) testes.push(...ler(JSON.parse(fs.readFileSync(arquivo, 'utf8'))))
+    for (let parte = 1; parte <= Number(opcao(tipo) ?? 0); parte++) {
+      const lidos = abrir(tipo + '-' + parte, ler)
+      if (lidos) testes.push(...lidos)
       else faltando.push(tipo + ' ' + parte)
     }
   }
+  if (args.includes('--repetir')) return console.log(paraRepetir(testes).join(' '))
+  testes = comRepeticao(testes, abrir('tela-de-novo', lerPlaywright) ?? [])
   const soNoPc = JSON.parse(fs.readFileSync(path.join(__dirname, 'so-no-pc.json'), 'utf8')).testes
   const { ok, texto } = resumir({ testes, faltando, tipos: opcao('tipos'), soNoPc })
   console.log(texto)
@@ -112,4 +133,4 @@ function principal(args) {
 }
 
 if (require.main === module) principal(process.argv.slice(2))
-module.exports = { lerVitest, lerPlaywright, resumir }
+module.exports = { lerVitest, lerPlaywright, resumir, comRepeticao, paraRepetir }

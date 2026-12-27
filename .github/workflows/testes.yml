@@ -89,8 +89,44 @@ jobs:
         if: always()
         with: { name: 'tela-${{ matrix.parte }}', path: resultado, retention-days: 7 }
 
+  # O que falhou na tela roda de novo em outra máquina: quase toda falha solta é da máquina, não do jogo.
+  # Falhou nas duas, continua vermelho no resumo.
+  tela-de-novo:
+    needs: tela
+    if: ${{ !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: 'tela-*', path: primeira, merge-multiple: true }
+      - name: O que repetir
+        id: quais
+        shell: bash
+        run: echo "arquivos=$(node .github/testes/resumo.cjs primeira --tela 20 --repetir)" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        if: steps.quais.outputs.arquivos != ''
+        with: { node-version: 22, cache: npm }
+      - if: steps.quais.outputs.arquivos != ''
+        run: npm ci
+      - if: steps.quais.outputs.arquivos != ''
+        run: npx playwright install --no-shell chromium
+      - name: Testes de tela, de novo
+        if: steps.quais.outputs.arquivos != ''
+        continue-on-error: true
+        working-directory: client
+        shell: bash
+        run: npx playwright test --config playwright.conhecidas.config.ts $ARQUIVOS --retries=1 --trace=off --reporter=list,json
+        env:
+          ARQUIVOS: ${{ steps.quais.outputs.arquivos }}
+          PW_WORKERS: '1'
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/resultado/tela-de-novo.json
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() && steps.quais.outputs.arquivos != '' }}
+        with: { name: tela-de-novo, path: resultado, retention-days: 7 }
+
   resumo:
-    needs: [tipos, codigo, tela]
+    needs: [tipos, codigo, tela, tela-de-novo]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
