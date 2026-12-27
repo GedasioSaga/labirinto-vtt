@@ -1,5 +1,6 @@
 import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import type { AlvoDaCitacao } from '../editor/citacao'
+import type { OndeEsta } from '../estado/lugar'
 import { usePreludio } from '../estado/preludio'
 import { useQuadros } from '../quadro/estadoDosQuadros'
 import { abrirCitacao } from '../quadro/irAoQuadro'
@@ -9,6 +10,8 @@ import type { AbaDoVerbete } from './protocolo'
 /**
  * UM LINK DO MAPA CHEGOU AO PRELÚDIO: o "Abrir no Prelúdio" do Livro do mestre,
  * do pino ligado e das citações, na janela própria e no painel ao lado do mapa.
+ * E o Prelúdio que muda de uma dessas telas para a outra: a que sai diz
+ * `ondeEstou`, a que entra faz `irAoLugar`, nos dois sentidos.
  */
 
 /** A seção do pino ligado (P3): rola até ela e a marca por um instante, depois que a página desenha. */
@@ -66,9 +69,11 @@ export function irAoVerbete(verbeteId: string, aba: AbaDoVerbete | null, avisar:
   })
 }
 
+const oPreludioAbriu = () => usePreludio.getState().carga.t === 'pronta'
 /** A citação só sabe se o quadro é de uma sessão com o Prelúdio e a lista de quadros lidos. */
-function quandoOsQuadrosAbrirem(fazer: () => void): void {
-  const prontos = () => usePreludio.getState().carga.t === 'pronta' && useQuadros.getState().lista.t === 'pronta'
+const osQuadrosAbriram = () => oPreludioAbriu() && useQuadros.getState().lista.t === 'pronta'
+
+function quando(prontos: () => boolean, fazer: () => void): void {
   if (prontos()) {
     fazer()
     return
@@ -83,13 +88,39 @@ function quandoOsQuadrosAbrirem(fazer: () => void): void {
 
 /** O ponto de um quadro que o roteiro cita. */
 export function irACitacao(alvo: AlvoDaCitacao, avisar: (aviso: string | null) => void): void {
-  quandoOsQuadrosAbrirem(() => {
+  quando(osQuadrosAbriram, () => {
     avisar(null)
     abrirCitacao(alvo)
   })
 }
 
+/** Onde esta tela do Prelúdio está; `null` = ainda lendo o disco, e não está em lugar nenhum. */
+export function ondeEstou(): OndeEsta | null {
+  const { lugar, campanhaId } = usePreludio.getState()
+  return oPreludioAbriu() ? { lugar, campanhaId } : null
+}
+
+/** Conta onde esta tela está ao abrir e a cada mudança. Devolve o desligar. */
+export function aoMudarDeLugar(contar: (onde: OndeEsta) => void): () => void {
+  return usePreludio.subscribe((agora, antes) => {
+    if (agora.lugar === antes.lugar && agora.campanhaId === antes.campanhaId && agora.carga === antes.carga) return
+    const onde = ondeEstou()
+    if (onde !== null) contar(onde)
+  })
+}
+
+/** O lugar em que a outra tela do Prelúdio estava. O que não existe mais, a própria página diz. */
+export function irAoLugar({ lugar, campanhaId }: OndeEsta): void {
+  quando(oPreludioAbriu, () => {
+    const { campanhas, campanhaId: noFiltro, escolherCampanha, ir } = usePreludio.getState()
+    const campanha = campanhas.some((uma) => uma.id === campanhaId) ? campanhaId : null
+    if (campanha !== noFiltro) escolherCampanha(campanha)
+    ir(lugar)
+  })
+}
+
 export function irAoFoco(foco: FocoNoPreludio, avisar: (aviso: string | null) => void): void {
-  if ('quadroId' in foco) irACitacao(foco, avisar)
+  if ('lugar' in foco) irAoLugar(foco)
+  else if ('quadroId' in foco) irACitacao(foco, avisar)
   else irAoVerbete(foco.verbeteId, foco.aba, avisar, foco.secaoId ?? null)
 }

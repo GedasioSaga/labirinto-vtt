@@ -26,10 +26,10 @@ async function comAChave(ligada: boolean) {
   const { FEATURES } = await import('../../lib/features')
   Object.assign(FEATURES, { preparo: true })
   const { shortcutColumns } = await import('../../components/shortcutSheet')
-  const { abrirAoLado, usePainelAoLado } = await import('./estado')
+  const { abrirAoLado, receberDaJanela, usePainelAoLado } = await import('./estado')
   const { abrirOPreludio } = await import('../janela/portaDaJanela')
   const painel = await import('./PreludioAoLado')
-  return { abrirAoLado, abrirOPreludio, usePainelAoLado, painel, linhas: shortcutColumns().flat().flatMap(({ rows }) => rows.map(({ what }) => what)) }
+  return { abrirAoLado, receberDaJanela, abrirOPreludio, usePainelAoLado, painel, linhas: shortcutColumns().flat().flatMap(({ rows }) => rows.map(({ what }) => what)) }
 }
 
 beforeEach(() => {
@@ -45,11 +45,12 @@ afterEach(() => {
 })
 
 it('desligada: os links abrem a janela própria, o painel não abre e a folha de atalhos não o promete', async () => {
-  const { abrirAoLado, abrirOPreludio, usePainelAoLado, linhas } = await comAChave(false)
+  const { abrirAoLado, receberDaJanela, abrirOPreludio, usePainelAoLado, linhas } = await comAChave(false)
   abrirOPreludio(FOCO, { abrirNaMesa, avisar: vi.fn() })
   await vi.waitFor(() => expect(abrirAJanela).toHaveBeenCalledWith(FOCO))
   abrirAoLado()
-  expect(usePainelAoLado.getState()).toMatchObject({ aberto: false, montado: false })
+  receberDaJanela({ lugar: { secao: 'teia' }, campanhaId: null })
+  expect(usePainelAoLado.getState()).toMatchObject({ aberto: false, montado: false, pedido: null })
   expect(window.localStorage.getItem('lb-preparo:onde-abre')).toBe('lado')
   expect(linhas.filter((linha) => linha.includes('Prelúdio'))).toEqual([])
 })

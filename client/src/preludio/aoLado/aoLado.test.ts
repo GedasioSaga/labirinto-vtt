@@ -5,7 +5,6 @@ import { lerMemoria, ondeAbrir, SEM_MEMORIA } from './ondeAbrir'
 
 const INICIO: Lugar = { secao: 'inicio' }
 const FLUXO_DA_TRES: Lugar = { secao: 'sessoes', sessaoId: 'tres', aba: 'fluxo' }
-const TIPOS = ['personagem', 'lugar', 'item', 'faccao', 'pagina']
 
 describe('o Prelúdio ao lado do mapa', () => {
   it('volta exatamente onde estava, e só muda quando o mestre trocou a sessão do mapa', () => {
@@ -17,7 +16,7 @@ describe('o Prelúdio ao lado do mapa', () => {
     expect(ondeAbrir({ agora: { secao: 'teia' }, memoria: { ...memoria, lugar: { secao: 'teia' } }, marcada: 'tres', padrao: 'tres', existe })).toBeNull()
     expect(ondeAbrir({ agora: INICIO, memoria: { ...memoria, lugar: INICIO }, marcada: 'tres', padrao: 'tres', existe })).toBeNull()
     // Reabriu o programa: o lugar que ficou guardado neste computador.
-    const relida = lerMemoria(JSON.parse(JSON.stringify(memoria)), TIPOS)
+    const relida = lerMemoria(JSON.parse(JSON.stringify(memoria)))
     expect(ondeAbrir({ agora: INICIO, memoria: relida, marcada: 'tres', padrao: 'tres', existe })).toEqual(FLUXO_DA_TRES)
     // O mapa agora é de outra sessão: abre nela.
     expect(ondeAbrir({ agora: FLUXO_DA_TRES, memoria, marcada: 'quatro', padrao: 'quatro', existe })).toEqual({ secao: 'sessoes', sessaoId: 'quatro' })

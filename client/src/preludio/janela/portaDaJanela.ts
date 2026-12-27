@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { abrirAoLado, darLugarAJanela, prefereAoLado } from '../aoLado/estado'
 import type { AlvoDaCitacao } from '../editor/citacao'
+import type { OndeEsta } from '../estado/lugar'
 import type { AbrirNaMesa } from '../mesa/ponte'
 import type { AbaDoVerbete } from './protocolo'
 
@@ -18,8 +19,8 @@ interface FocoNoVerbete {
   readonly secaoId?: string
 }
 
-/** Onde a janela do Prelúdio abre: num verbete, ou no ponto de um quadro que o roteiro cita. */
-export type FocoNoPreludio = FocoNoVerbete | AlvoDaCitacao
+/** Onde o Prelúdio abre: num verbete, no ponto de um quadro que o roteiro cita, ou no lugar em que a outra tela dele estava. */
+export type FocoNoPreludio = FocoNoVerbete | AlvoDaCitacao | OndeEsta
 
 /** O que só o App sabe fazer pela janela do Prelúdio. */
 export interface DepsDaMesa {

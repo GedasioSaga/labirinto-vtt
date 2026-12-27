@@ -5,7 +5,9 @@ import { PAGINA_DA_JANELA_DO_PRELUDIO, SESSAO_DA_JANELA_VALIDA } from '../../lib
 import { abrirCanalDoNavegador, type Canal } from '../../net/visaoDeTeste/canal'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
+import { receberDaJanela } from '../aoLado/estado'
 import { registrarSalvarNaJanela } from '../aoFechar'
+import type { OndeEsta } from '../estado/lugar'
 import { usePreludio } from '../estado/preludio'
 import { definirAvisoDeMudanca } from './mudancas'
 import { marcarJanelaDoPreludio, type DepsDaMesa, type FocoNoPreludio } from './portaDaJanela'
@@ -214,6 +216,8 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
   let aberta = false
   let ultimoSinal = Number.NEGATIVE_INFINITY
   let focoPendente: FocoNoPreludio | null = null
+  /** Onde a janela disse que está; `null` = ela ainda não abriu o Prelúdio. */
+  let ondeElaEsta: OndeEsta | null = null
   let ultimoEstado = ''
   let relogioDoEstado: ReturnType<typeof setTimeout> | null = null
   let gravacoes = 0
@@ -251,11 +255,9 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
   }
   const mandarFoco = () => {
     if (focoPendente === null) return
-    enviar(
-      'quadroId' in focoPendente
-        ? { tipo: 'abrir-quadro', quadroId: focoPendente.quadroId, formaId: focoPendente.formaId }
-        : { tipo: 'abrir-verbete', verbeteId: focoPendente.verbeteId, aba: focoPendente.aba, secaoId: focoPendente.secaoId ?? null },
-    )
+    if ('lugar' in focoPendente) enviar({ tipo: 'abrir-lugar', onde: focoPendente })
+    else if ('quadroId' in focoPendente) enviar({ tipo: 'abrir-quadro', quadroId: focoPendente.quadroId, formaId: focoPendente.formaId })
+    else enviar({ tipo: 'abrir-verbete', verbeteId: focoPendente.verbeteId, aba: focoPendente.aba, secaoId: focoPendente.secaoId ?? null })
     focoPendente = null
   }
 
@@ -303,7 +305,11 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
     await relida
     await usePreludio.getState().salvarPendentes()
     // Outra janela abriu nesse meio: ela continua valendo.
-    if (minha === trocas) marcarAberta(false)
+    if (minha !== trocas) return
+    // Antes de o painel aparecer, e uma vez só: o aviso de fechada que chega depois não o tira de onde o mestre já foi.
+    if (ondeElaEsta !== null) receberDaJanela(ondeElaEsta)
+    ondeElaEsta = null
+    marcarAberta(false)
   }
 
   /** A janela apareceu (abriu, recarregou, ou a principal recarregou com ela aberta). */
@@ -322,7 +328,11 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
       case 'ola':
         trocas += 1
         ultimoSinal = Number.NEGATIVE_INFINITY
+        ondeElaEsta = null
         conectou()
+        return
+      case 'estou-em':
+        ondeElaEsta = pedido.onde
         return
       case 'ping':
         conectou()

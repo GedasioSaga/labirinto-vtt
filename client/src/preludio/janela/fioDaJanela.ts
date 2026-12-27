@@ -2,6 +2,7 @@ import type { Canal } from '../../net/visaoDeTeste/canal'
 import type { Personagem } from '../../lib/personagem'
 import type { LigaCena, LigaFicha } from '../../lib/preparo/tipos'
 import type { AlvoDaCitacao } from '../editor/citacao'
+import type { OndeEsta } from '../estado/lugar'
 import type { Abertura, RespostaDoNaoSalvo } from '../mesa/ponte'
 import {
   lerRecadoDaMesa,
@@ -58,6 +59,8 @@ export interface DepsDoFio {
   aoAbrirVerbete: (verbeteId: string, aba: AbaDoVerbete | null, secaoId: string | null) => void
   /** Uma citação de quadro clicada no Livro do mestre. */
   aoAbrirQuadro: (alvo: AlvoDaCitacao) => void
+  /** O painel ao lado do mapa passou para esta janela: abre onde ele estava. */
+  aoAbrirLugar: (onde: OndeEsta) => void
   /** O andamento de um "Pôr no mapa" (P3). */
   aoPondo: (pedido: number, andamento: AndamentoDoPor, motivo: string | null) => void
   /** Os pinos ligados do mapa aberto (P3). */
@@ -75,6 +78,8 @@ export interface FioDoPreludio {
   irAFicha(ficha: LigaFicha, nome: string): void
   /** Esta janela gravou algo em preparo/: a mesa relê. */
   avisarMudanca(mudanca: MudancaNoPreparo): void
+  /** Onde esta janela está agora: ao fechar, o painel ao lado do mapa abre aqui. */
+  estouEm(onde: OndeEsta): void
   /** "Pôr no mapa" (P3): a mesa espera o clique do mestre. Devolve o número do pedido. */
   porNoMapa(fonte: SecaoParaOMapa, kind: TipoParaOMapa): number
   cancelarPor(pedido: number): void
@@ -144,6 +149,9 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
       case 'abrir-quadro':
         deps.aoAbrirQuadro({ quadroId: recado.quadroId, formaId: recado.formaId })
         return
+      case 'abrir-lugar':
+        deps.aoAbrirLugar(recado.onde)
+        return
       case 'pondo':
         deps.aoPondo(recado.pedido, recado.andamento, recado.motivo)
         return
@@ -211,6 +219,9 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
     },
     avisarMudanca(mudanca) {
       enviar({ tipo: 'mudou', mudanca })
+    },
+    estouEm(onde) {
+      enviar({ tipo: 'estou-em', onde })
     },
     porNoMapa(fonte, kind) {
       pedidos += 1

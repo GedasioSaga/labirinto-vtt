@@ -120,7 +120,7 @@ const COMO_POR: Readonly<Record<ComoVaiAoMapa | TipoParaOMapa, () => Promise<voi
 /** O que o Prelúdio pede à mesa: `põe` está em `COMO_POR`; `mostra` é o "Ler agora" (`showPin`); `mapa`, o que nasce de uma moldura, tem teste próprio; o resto não leva nada aos jogadores. */
 const PEDIDOS_DO_PRELUDIO: Readonly<Record<string, 'põe' | 'mostra' | 'mapa' | 'nada'>> = {
   'por-no-mapa': 'põe', 'por-verbete': 'põe', 'ler-agora': 'mostra', 'fazer-mapa': 'mapa',
-  ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada',
+  ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada', 'estou-em': 'nada',
 }
 
 let proximo = 0

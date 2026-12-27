@@ -7,7 +7,7 @@ import { usePreludio } from '../estado/preludio'
 import { TelaDoPreludio } from '../TelaDoPreludio'
 import { ligarFioDoPreludio, type FioDoPreludio } from './fioDaJanela'
 import { aoPondo, definirFioDaMesa, useMesaNaJanela } from './mesaNaJanela'
-import { irACitacao, irAoVerbete } from './irNoPreludio'
+import { aoMudarDeLugar, irACitacao, irAoLugar, irAoVerbete, ondeEstou } from './irNoPreludio'
 import { definirAvisoDeMudanca } from './mudancas'
 import { nomeDoCanal, type EstadoDaMesa } from './protocolo'
 import './janela.css'
@@ -87,11 +87,18 @@ export function JanelaDoPreludio({ sessao }: { sessao: string }) {
       aoAviso: setAviso,
       aoAbrirVerbete: (verbeteId, aba, secaoId) => irAoVerbete(verbeteId, aba, setAviso, secaoId),
       aoAbrirQuadro: (alvo) => irACitacao(alvo, setAviso),
+      aoAbrirLugar: irAoLugar,
       aoPondo,
       aoNaMesa: (itens) => useMesaNaJanela.setState({ naMesa: itens }),
       aoMudar: (mudanca) => void usePreludio.getState().relerDoDisco(mudanca),
-      salvarTudo,
+      salvarTudo: () => {
+        // A principal que recarregou com esta janela aberta ainda não sabe onde ela está.
+        const onde = ondeEstou()
+        if (onde !== null) ligado.estouEm(onde)
+        return salvarTudo()
+      },
     })
+    const pararDeContar = aoMudarDeLugar((onde) => ligado.estouEm(onde))
     fio.current = ligado
     definirFioDaMesa(ligado)
     definirAvisoDeMudanca((mudanca) => ligado.avisarMudanca(mudanca))
@@ -99,6 +106,7 @@ export function JanelaDoPreludio({ sessao }: { sessao: string }) {
       definirAvisoDeMudanca(null)
       definirFioDaMesa(null)
       fio.current = null
+      pararDeContar()
       ligado.desligar()
       canal.fechar()
     }

@@ -1,5 +1,6 @@
-import type { TipoDeVerbete } from '../../lib/preparo/tipos'
-import type { AbaDaSessao, Lugar } from '../estado/preludio'
+import { ehRegistro } from '../../lib/preparo/molde'
+import { lerLugar } from '../estado/lugar'
+import type { Lugar } from '../estado/preludio'
 
 /**
  * ONDE O PAINEL AO LADO DO MAPA ABRE: exatamente onde estava. Só muda quando o
@@ -29,9 +30,14 @@ interface OndeAbrirArgs {
   readonly existe: (lugar: Lugar) => boolean
 }
 
+/** A sessão do mapa (ou a em jogo) mudou desde a última vez que o painel foi visto? */
+export function trocouASessao(marcada: string | null, memoria: MemoriaDoPainel): boolean {
+  return marcada !== null && marcada !== memoria.marcada
+}
+
 /** `null` = fica onde está. */
 export function ondeAbrir({ agora, memoria, marcada, padrao, existe }: OndeAbrirArgs): Lugar | null {
-  if (marcada !== null && marcada !== memoria.marcada) {
+  if (trocouASessao(marcada, memoria)) {
     const aqui = agora.secao === 'sessoes' && agora.sessaoId === marcada
     return aqui ? null : { secao: 'sessoes', sessaoId: marcada }
   }
@@ -44,41 +50,17 @@ function daSessao(sessaoId: string | null): Lugar {
   return { secao: 'sessoes', sessaoId }
 }
 
-const ABAS: readonly AbaDaSessao[] = ['roteiro', 'quadro', 'fluxo']
-
 function texto(valor: unknown): string | null {
   return typeof valor === 'string' && valor !== '' ? valor : null
 }
 
-/** O lugar que veio do localStorage, conferido; torto = `null`. O ponto do quadro (`alvo`) não volta: é de um clique só. */
-export function lerLugar(bruto: unknown, tipos: readonly string[]): Lugar | null {
-  if (typeof bruto !== 'object' || bruto === null) return null
-  const um = bruto as Record<string, unknown>
-  switch (um.secao) {
-    case 'campanhas':
-    case 'tempo':
-    case 'teia':
-      return { secao: um.secao }
-    case 'enciclopedia': {
-      const tipo = texto(um.tipo)
-      if (tipo === null || (tipo !== 'todos' && !tipos.includes(tipo))) return null
-      return { secao: 'enciclopedia', tipo: tipo as TipoDeVerbete | 'todos', verbeteId: texto(um.verbeteId) }
-    }
-    case 'escrita':
-      return { secao: 'escrita', paginaId: texto(um.paginaId) }
-    case 'sessoes': {
-      const aba = ABAS.find((uma) => uma === um.aba)
-      return { secao: 'sessoes', sessaoId: texto(um.sessaoId), ...(aba === undefined ? {} : { aba }) }
-    }
-    case 'quadros':
-      return { secao: 'quadros', quadroId: texto(um.quadroId) }
-    default:
-      return null
-  }
+/** O Início não volta (é onde a loja começa) nem o ponto do quadro (`alvo`), que é de um clique só. */
+function lugarGuardado(bruto: unknown): Lugar | null {
+  const lugar = ehRegistro(bruto) ? lerLugar({ ...bruto, alvo: undefined }) : null
+  return lugar?.secao === 'inicio' ? null : lugar
 }
 
-export function lerMemoria(bruto: unknown, tipos: readonly string[]): MemoriaDoPainel {
-  if (typeof bruto !== 'object' || bruto === null) return SEM_MEMORIA
-  const uma = bruto as Record<string, unknown>
-  return { lugar: lerLugar(uma.lugar, tipos), sessaoId: texto(uma.sessaoId), marcada: texto(uma.marcada) }
+export function lerMemoria(bruto: unknown): MemoriaDoPainel {
+  if (!ehRegistro(bruto)) return SEM_MEMORIA
+  return { lugar: lugarGuardado(bruto.lugar), sessaoId: texto(bruto.sessaoId), marcada: texto(bruto.marcada) }
 }
