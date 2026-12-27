@@ -1050,6 +1050,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
     expect(cais.gente, 'a área de gente com a zona').toEqual([GENTE_DO_CAIS])
     expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
+    expect(cais.tokens, 'o lojista que virou ficha, com quem ele é no censo e o dia dele').toEqual([LOJISTA_DO_CAIS])
     expect(hasUnsavedWork()).toBe(false)
   })
 
@@ -1702,6 +1703,25 @@ const MORADIA_DO_CAIS: NonNullable<MapData['moradia']> = {
   casas: [{ id: 'casa-1', lugar: { sala: 'r_torre' }, moradores: 5 }, { id: 'casa-2', lugar: { x: 320, y: 96, piso: 1 }, moradores: 2 }],
   lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, abre: ['tarde', 'noite'], dono: { casa: 'casa-2', n: 1 }, banca: 'pino-banca', fila: 3, equipe: { ajudantes: 2, vigia: true }, boato: { texto: 'O moinho acende sozinho.', ouviram: ['Ana'] }, paga: 0, pergunta: true, ficha: 't_lojista' }],
 }
+/** A ficha que nasceu do lojista (População, fatia 3): o endereço dela no censo é o que liga a ficha ao que ela lembra. */
+const LOJISTA_DO_CAIS: MapData['tokens'][number] = {
+  id: 't_lojista',
+  characterId: null,
+  name: 'Lojista do cais',
+  publicName: null,
+  x: 200,
+  y: 200,
+  size: 1,
+  image: null,
+  color: '#8a5a3a',
+  npc: true,
+  censo: { semente: 'tasmaturi', zona: 'z_cais', n: 12 },
+  vida: {
+    jeito: 'vendedor',
+    sala: 'r_torre',
+    dia: { dia: { faz: 'dorme', onde: { t: 'movel', id: 'cama', x: 100, y: 100 } }, tarde: { faz: 'atende', onde: { t: 'movel', id: 'balcao', x: 200, y: 200 } }, noite: { faz: 'atende', onde: { t: 'movel', id: 'balcao', x: 200, y: 200 } } },
+  },
+}
 const AVENTURA_DA_CIDADE: Adventure = {
   version: ADVENTURE_VERSION,
   id: 'adv_cidade',
@@ -1712,5 +1732,5 @@ const AVENTURA_DA_CIDADE: Adventure = {
 }
 
 function cenaDoCais(): MapData {
-  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS], predios: EFEITOS_DO_CAIS, moradia: MORADIA_DO_CAIS }
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS], predios: EFEITOS_DO_CAIS, moradia: MORADIA_DO_CAIS, tokens: [LOJISTA_DO_CAIS] }
 }

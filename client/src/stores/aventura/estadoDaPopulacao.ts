@@ -111,9 +111,10 @@ export interface EstadoDaPopulacao {
   /**
    * "Falo com aquele ali" na sessão atual (`consultar` do censo). A 1ª
    * consulta é um passo; a repetida na mesma sessão devolve a mesma cidade e
-   * não gasta passo. `null` = sem população ou cidade que não existe.
+   * não gasta passo. `null` = sem população ou cidade que não existe. O
+   * `oficio` só vale na 1ª consulta (o lojista volta ao censo como lojista).
    */
-  consultarPessoa: (cidadeId: string, endereco: EnderecoDaPessoa) => ResultadoDaConsulta | null
+  consultarPessoa: (cidadeId: string, endereco: EnderecoDaPessoa, oficio?: string) => ResultadoDaConsulta | null
   /**
    * "Falo com aquele ali" num morador ou na gente de fundo (População, fatia 3): a consulta que cria a zona das casas da cena, e a cidade se a
    * campanha não tem, num passo só. O mapa solto vira aventura, como no `criarCidade`.
