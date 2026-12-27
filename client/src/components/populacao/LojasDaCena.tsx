@@ -14,7 +14,9 @@ import { Nota } from '../grimorio/Nota'
 import { ChevronDownIcon } from '../icons'
 import { FichaDaPagina } from '../livro/FichaDaPagina'
 import { NOME_DA_HORA } from '../vida/rotulosDaVida'
+import { LOJA_COMPLETA } from '../../regras/populacao/loja/chave'
 import { enquadrarOLugar } from './CasasDaCena'
+import { LojaPorDentro } from './loja/LojaPorDentro'
 import './moradia.css'
 import * as M from './rotulosDaMoradia'
 
@@ -137,6 +139,7 @@ function CorpoDaLoja({ nome, loja, casas, lojas, nomeDaCasa }: Pick<LinhaDaLojaP
             </Acoes>
           </div>
           {loja.falta !== 'balcao' && casas.length > 0 && <QuemAtende nome={nome} loja={loja} casas={casas} lojas={lojas} nomeDaCasa={nomeDaCasa} />}
+          {LOJA_COMPLETA && <LojaPorDentro loja={loja} />}
         </>
       )}
       <Acoes>

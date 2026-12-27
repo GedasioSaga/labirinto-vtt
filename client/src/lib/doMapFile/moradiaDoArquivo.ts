@@ -1,6 +1,8 @@
 import { MORADORES_MAX } from '../../regras/moradia/quemMoraOnde'
 import type { MapData } from '../../types/map'
 import type { CasaMorada, LojaAberta, LugarDaMoradia, Moradia } from '../../types/mapa/moradia'
+import { OUVIRAM_MAX, textoDoBoato } from '../../regras/populacao/loja/boato'
+import { AJUDANTES_MAX, FILA_MAX, PAGA_MAX } from '../../regras/populacao/loja/limites'
 import { idBom } from '../../regras/vida/diaNoArquivo'
 import { leitorTolerante } from '../fio/leitorTolerante'
 import { isRecord } from '../fio/validar'
@@ -43,7 +45,29 @@ function lerLoja(valor: unknown): LojaAberta | null {
   if (Array.isArray(abre)) loja.abre = PERIODOS.filter((p) => abre.includes(p))
   if (isRecord(dono) && idBom(dono.casa) && typeof dono.n === 'number' && Number.isInteger(dono.n) && dono.n >= 0 && dono.n < MORADORES_MAX) loja.dono = { casa: dono.casa, n: dono.n }
   if (idBom(valor.balcao)) loja.balcao = valor.balcao
-  return loja
+  return { ...loja, ...lojaPorDentro(valor) }
+}
+
+const inteiroEntre = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
+
+/** A LOJA COMPLETA (População, fatia 2): cada campo torto sai sozinho, e a loja fica como era antes dele. */
+function lojaPorDentro(valor: Record<string, unknown>): Partial<LojaAberta> {
+  const dentro: Partial<LojaAberta> = {}
+  const { banca, fila, equipe, boato, paga } = valor
+  if (idBom(banca)) dentro.banca = banca
+  if (inteiroEntre(fila, 1, FILA_MAX)) dentro.fila = fila
+  if (isRecord(equipe)) {
+    const lida = { ...(inteiroEntre(equipe.ajudantes, 1, AJUDANTES_MAX) ? { ajudantes: equipe.ajudantes } : {}), ...(equipe.vigia === true ? { vigia: true as const } : {}) }
+    if (Object.keys(lida).length > 0) dentro.equipe = lida
+  }
+  const texto = isRecord(boato) && typeof boato.texto === 'string' ? textoDoBoato(boato.texto) : null
+  if (texto !== null) {
+    const ouviram = isRecord(boato) && Array.isArray(boato.ouviram) ? boato.ouviram.filter((quem: unknown): quem is string => typeof quem === 'string' && quem !== '').slice(-OUVIRAM_MAX) : []
+    dentro.boato = { texto, ...(ouviram.length === 0 ? {} : { ouviram }) }
+  }
+  if (inteiroEntre(paga, 0, PAGA_MAX)) dentro.paga = paga
+  if (valor.pergunta === true) dentro.pergunta = true
+  return dentro
 }
 
 /** As boas da lista, sem id repetido (fica a primeira). */

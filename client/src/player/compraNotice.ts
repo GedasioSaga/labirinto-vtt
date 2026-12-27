@@ -9,11 +9,11 @@ import type { CompraNotice } from './playerConnection'
 export function compraNoticeText(notice: CompraNotice): string {
   switch (notice.phase) {
     case 'sent':
-      return `Pedido enviado ao mestre: ${notice.nome}`
+      return notice.noBalcao === true ? `Você pediu ${notice.nome} ao lojista` : `Pedido enviado ao mestre: ${notice.nome}`
     case 'sold':
       return `${notice.nome} está com você`
     case 'denied':
-      return `O mestre não vendeu ${notice.nome}`
+      return `${notice.noBalcao === true ? 'O lojista' : 'O mestre'} não vendeu ${notice.nome}`
     case 'far':
       return 'Chegue mais perto da banca para pedir'
     case 'pending':

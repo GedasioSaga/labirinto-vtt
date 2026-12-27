@@ -912,3 +912,52 @@ describe('hostSession: o morador que dorme chega à jogadora só pelo recorte (q
     for (const segredo of ['casa-9', 'cama-', 'morador', 'moradia']) expect(json).not.toContain(segredo)
   })
 })
+
+/**
+ * A LOJA SEM VAZAR (27/12/2026): dono, equipe, fila, boato, quem ouviu e a mercadoria debaixo do balcão são só do mestre. Com uma isca em cada
+ * campo, a mesa manda as MESMAS mensagens da loja que só tem lojista; o boato sai uma vez, só na resposta a quem falou com ele.
+ */
+describe('hostSession: a loja da aba População não conta nada à jogadora', () => {
+  type Loja = NonNullable<NonNullable<MapData['moradia']>['lojas']>[number]
+  const movel = (id: string, mobilia: 'balcao' | 'catre', x: number, y: number): MapData['props'][number] => ({ id, x, y, width: 50, height: 50, src: '', linkedMapPath: null, mobilia })
+  const NUA: Loja = { id: 'loja-isca', lugar: { sala: 'r-praca' }, banca: 'p-banca' }
+  const ISCAS: Loja = { ...NUA, dono: { casa: 'casa-isca', n: 1 }, balcao: 'o-balcao', fila: 2, equipe: { ajudantes: 1, vigia: true }, paga: 77, boato: { texto: 'boato-isca', ouviram: ['ouvinte-isca'] } }
+  const mundo = (loja: Loja, comIscas: boolean): HostWorld => ({
+    open: {
+      sceneId: 'praca',
+      name: 'Praça',
+      map: {
+        ...praca(0),
+        props: [movel('o-balcao', 'balcao', 700, 340), ...[0, 1, 2, 3, 4, 5].map((i) => movel(`o-cama-${i}`, 'catre', 150 + 60 * i, 150))],
+        pins: [{ id: 'p-banca', x: 700, y: 360, kind: 'exclamacao', description: 'Banca', image: null, loja: [{ id: 'corda', nome: 'Corda', preco: '30' }, ...(comIscas ? [{ id: 'm-isca', nome: 'mercadoria-isca', preco: '5', escondida: true as const }] : [])] }],
+        moradia: { casas: [{ id: 'casa-isca', lugar: { sala: 'r-praca' }, moradores: 6 }], lojas: [loja] },
+      },
+      gente: aVista(0).map((f) => (comIscas && f.id === 1 ? { ...f, morador: { casa: 'casa-isca', n: 1, piso: 0, cama: null, meta: 'balcao' as const, fase: 'atende' as const, desde: 0, trecho: null, naLoja: { lojaId: 'loja-isca', papel: 'fila' as const, lugar: 0 } } } : f)),
+    },
+    background: [],
+  })
+  function mesaDaLoja(world: HostWorld) {
+    let n = 0
+    const s = createHostSession({ code: CODE, visionRadius: RADIUS, now: () => 1_000_000, randomId: () => `id-${(n += 1)}`, sorteDaGente: mulberry32(11) })
+    for (const [clientId, nome, fichaId] of [['c-ana', 'Ana', 'f-ana'], ['c-bia', 'Bia', 'f-bia']] as const) {
+      const welcome = s.handleMessage(clientId, { type: 'join', code: CODE, name: nome }, world).outbound[0]?.msg
+      if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+      s.assignToken(welcome.playerId, fichaId)
+    }
+    return { telas: () => s.broadcast(world).outbound, falar: () => s.handleMessage('c-ana', { type: 'balcao.falar', pinId: 'p-banca' }, world) }
+  }
+
+  it('uma isca em cada campo: as mensagens são as da loja sem eles, e só "há quem atenda" sai', () => {
+    const telas = mesaDaLoja(mundo(ISCAS, true)).telas()
+    expect(telas).toEqual(mesaDaLoja(mundo(NUA, false)).telas())
+    const json = JSON.stringify(telas)
+    expect(json).toContain('"balcao":{"aberta":true}')
+    for (const segredo of ['-isca', 'moradia', 'naLoja', 'ouviram', '"fila"', 'equipe', 'escondida', '"banca"']) expect(json, segredo).not.toContain(segredo)
+  })
+
+  it('o boato vai só na resposta a quem falou, sem o resto da loja', () => {
+    const { outbound } = mesaDaLoja(mundo(ISCAS, true)).falar()
+    expect(outbound.map((o) => o.clientId)).toEqual(['c-ana'])
+    expect(outbound[0]?.msg).toEqual({ type: 'balcao.conversa', pinId: 'p-banca', ofertas: [], boato: 'boato-isca' })
+  })
+})

@@ -5,6 +5,7 @@ import type { CanhaoDaPagina } from './canhaoNaConexao'
 import type { ColheitaDaPagina } from './colheitaNaConexao'
 import type { AvisoDaPassagem } from './passagemNaConexao'
 import type { VolanteDaPagina } from './volanteNaConexao'
+import type { ConversaNoBalcao } from './balcao'
 import type { VistaDoPredioHostMessage } from '../../net/protocoloDaVista'
 import type { HazardKind, MapData, PinCard, RegionPoint } from '../../types/map'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
@@ -335,6 +336,8 @@ export interface PlayerState {
   item?: ItemNotice
   /** LOJA COM PREÇOS: o último "Quero" — esperando o mestre, a resposta dele ou a recusa do host. A resposta some sozinha. */
   compra?: CompraNotice
+  /** O BALCÃO DA LOJA: a conversa com o lojista no cartão aberto. Ausente = ela ainda não falou com ele. */
+  balcao?: ConversaNoBalcao
   /**
    * MOEDAS E TROCA: a oferta do mestre aberta, e onde ela está. Fica até o
    * jogador responder e a troca acabar; o fim (`done`, `refused`...) some

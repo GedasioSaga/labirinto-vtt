@@ -12,6 +12,8 @@ import {
 import { parseMochilaResultado } from '../../net/protocoloDaMochila'
 import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaEntregue, parseTrocaResultado } from '../../net/protocoloDaTroca'
 import { parseDarDevagar, type DarDevagarMessage } from '../../net/protocoloDoDevagar'
+import { lerConversaDoBalcao } from '../../net/protocoloDoBalcao'
+import { comRespostaDoBalcao } from './balcao'
 import { cleanItemName } from '../../lib/items'
 import { cortarFrase } from '../../regras/automacao/limites'
 import type { ItemNotice, CompraPhase, LeverPhase } from './itensETrocas'
@@ -20,6 +22,7 @@ import type { PlayerState } from './estado'
 /** O que criarDespachoDosItens usa da conexão do jogador (a closure de `createPlayerConnection`). */
 export interface ContextoDoDespachoDosItens {
   readonly state: PlayerState
+  readonly setState: (patch: Partial<PlayerState>) => void
   nextNoticeId: number
   readonly usosPendentes: Map<string, (motivo: string | null) => void>
   readonly pedidosDaMochila: Map<string, (motivo: string | null) => void>
@@ -74,6 +77,11 @@ export function criarDespachoDosItens(ctx: ContextoDoDespachoDosItens) {
         const reason = PIN_BUY_REJECTIONS.find((r) => r === data.reason)
         if (reason === undefined) return
         ctx.answerCompra(reason)
+        return
+      }
+      case 'balcao.conversa': {
+        const conversa = lerConversaDoBalcao(data)
+        if (ctx.state.status === 'playing' && conversa !== null) ctx.setState({ balcao: comRespostaDoBalcao(ctx.state.balcao, conversa) })
         return
       }
       case 'item.usar.result': {

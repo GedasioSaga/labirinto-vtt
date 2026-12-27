@@ -130,6 +130,9 @@ export function precosDoAcervoMudaram(antes: readonly PrecoDoAcervo[], agora: re
   return agora.some((item) => precoAntes.get(item.id) !== item.preco)
 }
 
+/** O preço que o Acervo dá agora a esta coisa; `undefined` = ela não está nele (ou ele ainda não foi lido). */
+export const precoDoAcervoDeAgora = (itemId: string): number | null | undefined => precosDoAcervo.get(itemId)
+
 /** O preço da coisa: o do Acervo de agora; a coisa que saiu do Acervo (ou o Acervo ainda não lido) fica com a cópia. `null` = sem preço. */
 function precoDaCoisa(coisa: NonNullable<LojaItem['acervo']>): number | null {
   const agora = precosDoAcervo.get(coisa.itemId)
@@ -194,6 +197,7 @@ export function lerLojaDoArquivo(value: unknown): LojaItem[] | undefined {
     const item: LojaItem = { id, nome: nome.slice(0, LOJA_NOME_MAX), preco: typeof preco === 'string' ? precoLido(preco, acervo) : '' }
     if (isEstoque(estoque)) item.estoque = estoque
     if (acervo !== undefined) item.acervo = acervo
+    if (bruto.escondida === true) item.escondida = true
     itens.push(item)
   }
   return itens.length === 0 ? undefined : itens
@@ -202,7 +206,7 @@ export function lerLojaDoArquivo(value: unknown): LojaItem[] | undefined {
 /**
  * O que o JOGADOR recebe da banca: cada mercadoria com nome escrito, só com
  * id, nome, preço e estoque. Mercadoria sem nome (o mestre ainda escrevendo)
- * não sai; pino de viagem, alavanca e minigame não são banca. `null` = nada a mostrar.
+ * ou debaixo do balcão (`escondida`) não sai; pino de viagem, alavanca e minigame não são banca. `null` = nada a mostrar.
  *
  * Quem chama responde por o jogador PODER ver o pino: o recorte da névoa
  * (`lib/fogFilter.ts`) só chama isto para pino que já passou. O cartão do
@@ -211,7 +215,7 @@ export function lerLojaDoArquivo(value: unknown): LojaItem[] | undefined {
  */
 export function lojaParaJogador(pin: Pick<Pin, 'kind' | 'loja'>): LojaItem[] | null {
   if (pin.kind === 'viagem' || pin.kind === 'alavanca' || pin.kind === 'minigame') return null
-  const itens = (lerLojaDoArquivo(pin.loja) ?? []).filter((item) => item.nome.trim() !== '')
+  const itens = (lerLojaDoArquivo(pin.loja) ?? []).filter((item) => item.nome.trim() !== '' && item.escondida !== true)
   return itens.length === 0 ? null : itens.map(mercadoriaParaJogador)
 }
 
@@ -257,6 +261,14 @@ export function venderItem(map: MapData, pinId: string, itemId: string): MapData
   return { ...map, pins: map.pins.map((p) => (p.id === pinId ? { ...p, loja } : p)) }
 }
 
+/** O item que o lojista comprou volta à prateleira: um a mais no estoque. Sem conta de estoque, no teto ou sumido: o mesmo `map`. */
+export function reporItem(map: MapData, pinId: string, itemId: string): MapData {
+  const item = map.pins.find((p) => p.id === pinId)?.loja?.find((i) => i.id === itemId)
+  if (item?.estoque === undefined || item.estoque >= LOJA_ESTOQUE_MAX) return map
+  const estoque = item.estoque + 1
+  return { ...map, pins: map.pins.map((p) => (p.id === pinId && p.loja !== undefined ? { ...p, loja: p.loja.map((i) => (i.id === itemId ? { ...i, estoque } : i)) } : p)) }
+}
+
 /** As duas lojas são a mesma? `undefined` só é igual a `undefined`. */
 export function sameLoja(a: readonly LojaItem[] | undefined, b: readonly LojaItem[] | undefined): boolean {
   if (a === undefined || b === undefined) return a === b
@@ -270,6 +282,7 @@ export function sameLoja(a: readonly LojaItem[] | undefined, b: readonly LojaIte
         item.nome === outro.nome &&
         item.preco === outro.preco &&
         item.estoque === outro.estoque &&
+        item.escondida === outro.escondida &&
         // Fase 5: trocar a coisa do Acervo da mercadoria também é mudança (objeto pequeno e já limpo pela leitura).
         JSON.stringify(item.acervo) === JSON.stringify(outro.acervo)
       )

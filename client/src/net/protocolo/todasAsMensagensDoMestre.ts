@@ -41,6 +41,7 @@ import type { CanhaoHostMessage } from '../protocoloDoCanhao'
 import type { ColheitaHostMessage } from '../protocoloDaColheita'
 import type { PassagemHostMessage } from '../protocoloDaPassagem'
 import type { VolanteHostMessage } from '../protocoloDoVolante'
+import type { BalcaoConversaMessage } from '../protocoloDoBalcao'
 import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
@@ -163,6 +164,8 @@ export type HostMessage =
   | { type: 'pin.buy.rejected'; reason: PinBuyRejection }
   | { type: 'pin.buy.answer'; answer: 'sold'; nome: string }
   | { type: 'pin.buy.answer'; answer: 'denied' }
+  // O BALCÃO DA LOJA (27/12/2026): o que o lojista disse, só a quem falou com ele.
+  | BalcaoConversaMessage
   | { type: 'item.give.rejected'; reason: ItemGiveRejection }
   // Fase 8: a resposta ao `item.usar`, só a quem pediu; `motivo` só na recusa.
   | { type: 'item.usar.result'; reqId: string; ok: boolean; motivo?: string }

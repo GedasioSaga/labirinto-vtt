@@ -15,6 +15,7 @@ import { lojaParaJogador } from '../lib/loja'
 import { stairTravelLabel } from '../lib/stairTravel'
 import { playerExitPassageOf, unreadExitLabels } from '../lib/pinTravel'
 import { PlayerLockPad } from './PlayerLockPad'
+import { PlayerBalcao } from './cartaoDoPino/PlayerBalcao'
 import { TEXTO_LONGE_DO_ITEM } from './PlayerItemCard'
 import { TEXTO_A_BORDO_VIAGEM, type PinTravelChoice } from '../lib/pinTravelers'
 import { TEXTO_CONGELADO } from '../lib/congelar'
@@ -91,6 +92,7 @@ export function PlayerPinCard({
   onPullLever,
   onBuy,
   compra,
+  balcao,
   stairs,
   onRead,
   onTryLock,
@@ -475,7 +477,8 @@ export function PlayerPinCard({
             (escada !== null || !passagemSemTexto) && (escada !== null || (textoDoCartao !== null && textoDoCartao !== titulo)) && <p className="pp-pincard__text">{escada ?? textoDoCartao}</p>
           )}
         </div>
-        {mercadorias !== null && <PlayerLoja mercadorias={mercadorias} onBuy={onBuy} compra={compra} />}
+        {mercadorias !== null && <PlayerLoja mercadorias={mercadorias} onBuy={onBuy} compra={compra} fechada={pin.balcao?.aberta === false} />}
+        {pin.balcao !== undefined && balcao !== undefined && <PlayerBalcao aberta={pin.balcao.aberta} {...balcao} />}
         {item !== null && (
           // Pegar não pede confirmação: no modo "pede" o mestre ainda decide, e
           // no livre o item só troca do chão para a mochila — "Dar a…" desfaz.

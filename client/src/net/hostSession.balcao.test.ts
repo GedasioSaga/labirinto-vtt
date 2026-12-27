@@ -1,0 +1,160 @@
+/**
+ * O LOJISTA ATENDE (População, fatia 2). A loja da aba População com mercadorias vende sozinha a quem encosta no balcão, na hora dela, e compra
+ * da mochila. Moeda e item nunca se perdem nem se duplicam: tudo numa gravação só, e o mesmo pedido chegando de novo não vale duas vezes.
+ */
+import { describe, expect, it } from 'vitest'
+import { applyItemChange } from '../lib/items'
+import { createEmptyMap } from '../lib/mapFactory'
+import { sala } from '../lib/perigoPlanta.fixture'
+import type { MapData, Periodo, Pin, Prop, TipoMobilia, Token } from '../types/map'
+import type { LojaAberta } from '../types/mapa/moradia'
+import { createHostSession, type HostResult, type HostWorld } from './hostSession'
+import type { HostMessage } from './protocol'
+
+const CODE = 'BALC01'
+const G = 40
+const movel = (id: string, mobilia: TipoMobilia, x: number, y: number, width = G, height = 2 * G): Prop => ({ id, x, y, width, height, src: '', linkedMapPath: null, mobilia })
+const ficha = (id: string, x: number, y: number, extra: Partial<Token> = {}): Token => ({ id, characterId: null, name: `nome-${id}`, x, y, size: 1, image: null, ...extra })
+const POCAO = { itemId: 'pocao', preco: 40, empilhavel: true as const }
+
+const banca = (extra: Partial<Pin> = {}): Pin => ({
+  id: 'banca',
+  x: 200,
+  y: 200,
+  kind: 'exclamacao',
+  description: 'Armazém',
+  image: null,
+  loja: [
+    { id: 'corda', nome: 'Corda', preco: '30', estoque: 2 },
+    { id: 'pocao', nome: 'Poção', preco: '', estoque: 5, acervo: POCAO },
+    { id: 'adaga', nome: 'Adaga proibida', preco: '10', escondida: true },
+  ],
+  ...extra,
+})
+
+/** O armazém com o lojista (que mora no fundo) e a Ana encostada no balcão, com 100 moedas e 2 poções. */
+function armazem(loja: Partial<LojaAberta> = {}, ana: Partial<Token> = {}): MapData {
+  return {
+    ...createEmptyMap('mapa', 'Armazém', 1000, 1000, G),
+    externa: true,
+    regions: [sala('l', 'Armazém', 40, 40, 600, 600)],
+    props: [movel('balcao', 'balcao', 200, 170, 80, 40), movel('cama', 'catre', 500, 120)],
+    pins: [banca()],
+    tokens: [ficha('ana', 200, 230, { moedas: 100, mochila: [{ id: 'v-pocao', nome: 'Poção', ...POCAO, quantidade: 2 }, { id: 'v-pedra', nome: 'Pedra lisa' }], ...ana })],
+    moradia: { casas: [{ id: 'casa-1', lugar: { sala: 'l' }, moradores: 1 }], lojas: [{ id: 'loja-1', lugar: { sala: 'l' }, banca: 'banca', boato: { texto: 'O moinho acende sozinho.' }, ...loja }] },
+  }
+}
+
+function mesa(map: MapData = armazem()) {
+  let clock = 0
+  let n = 0
+  let periodo: Periodo = 'dia'
+  const s = createHostSession({ code: CODE, visionRadius: 700, now: () => clock, randomId: () => `id-${(n += 1)}`, getPeriodo: () => periodo })
+  let world: HostWorld = { open: { sceneId: 'cena', name: 'Armazém', map }, background: [] }
+  const entrou = s.handleMessage('c1', { type: 'join', code: CODE, name: 'Ana' }, world).outbound[0]?.msg
+  if (entrou?.type !== 'welcome') throw new Error('esperava welcome')
+  s.assignToken(entrou.playerId, 'ana')
+  const mandar = (msg: unknown): HostResult => {
+    clock += 300
+    return s.handleMessage('c1', msg, world)
+  }
+  return {
+    comprar: (itemId: string, pedido = `p-${itemId}`) => mandar({ type: 'pin.buy', pinId: 'banca', itemId, pedido }),
+    vender: (vagaId: string, pedido = `v-${vagaId}`) => mandar({ type: 'balcao.vender', pinId: 'banca', vagaId, pedido }),
+    falar: () => mandar({ type: 'balcao.falar', pinId: 'banca' }),
+    gravar: (r: HostResult) => {
+      if (r.applyItems === undefined) throw new Error('esperava applyItems')
+      world = { ...world, open: { ...world.open, map: applyItemChange(world.open.map, r.applyItems) } }
+    },
+    virar: (para: Periodo) => void (periodo = para),
+    ana: () => world.open.map.tokens[0],
+    estoque: (id: string) => world.open.map.pins[0]?.loja?.find((i) => i.id === id)?.estoque,
+    loja: () => world.open.map.moradia?.lojas?.[0],
+    tela: () => {
+      const msg = s.broadcast(world).outbound.find((o) => o.clientId === 'c1')?.msg
+      if (msg?.type !== 'snapshot') throw new Error('esperava snapshot')
+      return msg
+    },
+  }
+}
+const resposta = (r: HostResult): HostMessage | undefined => r.outbound[0]?.msg
+
+describe('comprar do lojista', () => {
+  it('vende na hora, sem perguntar ao mestre: o item, a bolsa e o estoque mudam numa gravação só, e o mestre lê o aviso', () => {
+    const t = mesa()
+    const r = t.comprar('corda')
+    expect(resposta(r)).toEqual({ type: 'pin.buy.answer', answer: 'sold', nome: 'Corda' })
+    expect(r.purchaseRequest).toBeUndefined()
+    expect(r.avisoDaLoja).toContain('Ana comprou Corda')
+    t.gravar(r)
+    expect([t.ana()?.moedas, t.estoque('corda'), t.ana()?.mochila?.map((i) => i.nome)]).toEqual([70, 1, ['Poção', 'Pedra lisa', 'Corda']])
+  })
+
+  it('o mesmo pedido chegando de novo recebe a mesma resposta e não cobra duas vezes; o que não gravou pode tentar outra vez', () => {
+    const t = mesa()
+    const r = t.comprar('corda', 'toque-1')
+    t.gravar(r)
+    const repetido = t.comprar('corda', 'toque-1')
+    expect([resposta(repetido), repetido.applyItems]).toEqual([resposta(r), undefined])
+    const falhou = t.comprar('corda', 'toque-2')
+    expect(falhou.seNaoGravar?.()[0]?.msg).toEqual({ type: 'pin.buy.rejected', reason: 'unavailable' })
+    expect(t.comprar('corda', 'toque-2').applyItems).toBeDefined()
+  })
+
+  it('fechada, sem dono ou escondida, não vende; com "perguntar a mim", o pedido vai ao mestre como sempre', () => {
+    const t = mesa()
+    expect(resposta(t.comprar('adaga'))).toEqual({ type: 'pin.buy.rejected', reason: 'unavailable' })
+    t.virar('noite')
+    expect(resposta(t.comprar('corda'))).toEqual({ type: 'pin.buy.rejected', reason: 'unavailable' })
+    const pergunta = mesa(armazem({ pergunta: true })).comprar('corda')
+    expect([pergunta.purchaseRequest?.itemName, pergunta.applyItems]).toEqual(['Corda', undefined])
+  })
+})
+
+describe('vender ao lojista', () => {
+  it('ele diz o que compra e por quanto; vender tira 1, põe o dinheiro, devolve à prateleira, e o repetido não vende de novo', () => {
+    const t = mesa()
+    expect(resposta(t.falar())).toMatchObject({ type: 'balcao.conversa', ofertas: [{ vagaId: 'v-pocao', paga: 20 }] })
+    const r = t.vender('v-pocao', 'toque')
+    expect(resposta(r)).toMatchObject({ vendeu: { vagaId: 'v-pocao', recebeu: 20 } })
+    t.gravar(r)
+    expect([t.ana()?.moedas, t.ana()?.mochila?.[0]?.quantidade, t.estoque('pocao')]).toEqual([120, undefined, 6])
+    const repetido = t.vender('v-pocao', 'toque')
+    expect([resposta(repetido), repetido.applyItems]).toEqual([resposta(r), undefined])
+  })
+
+  it('não compra o que não tem preço, nada com a compra desligada, e a bolsa cheia recusa em vez de perder moeda', () => {
+    const t = mesa()
+    expect(resposta(t.vender('v-pedra'))).toMatchObject({ recusa: 'mudou' })
+    // O preço da adaga debaixo do balcão contaria que ela existe.
+    expect(resposta(mesa(armazem({}, { mochila: [{ id: 'v-adaga', nome: 'Adaga proibida' }] })).falar())).toMatchObject({ ofertas: [] })
+    const naoCompra = mesa(armazem({ paga: 0 }))
+    expect(resposta(naoCompra.falar())).toMatchObject({ ofertas: [] })
+    expect(resposta(naoCompra.vender('v-pocao'))).toMatchObject({ recusa: 'mudou' })
+    expect(resposta(mesa(armazem({}, { moedas: 999_999 })).vender('v-pocao'))).toMatchObject({ recusa: 'bolsa' })
+  })
+})
+
+describe('o boato', () => {
+  it('só quem fala lê, e o mestre vê quem ouviu; de longe ou com a loja fechada, nada', () => {
+    const t = mesa()
+    expect(JSON.stringify(t.tela())).not.toContain('moinho')
+    const r = t.falar()
+    expect(resposta(r)).toMatchObject({ boato: 'O moinho acende sozinho.' })
+    t.gravar(r)
+    expect(t.loja()?.boato?.ouviram).toEqual(['nome-ana'])
+    expect(t.falar().applyItems).toBeUndefined()
+    t.virar('noite')
+    expect(resposta(t.falar())).toEqual({ type: 'balcao.conversa', pinId: 'banca', recusa: 'closed' })
+    expect(resposta(mesa(armazem({}, { x: 560, y: 560 })).falar())).toEqual({ type: 'balcao.conversa', pinId: 'banca', recusa: 'far' })
+  })
+
+  it('a tela dela diz só se há quem atenda: aberta de dia, fechada à noite', () => {
+    const t = mesa()
+    const pino = () => t.tela().map.pins[0]
+    expect(pino()?.balcao).toEqual({ aberta: true })
+    expect(pino()?.loja?.map((i) => i.nome)).toEqual(['Corda', 'Poção'])
+    t.virar('noite')
+    expect(pino()?.balcao).toEqual({ aberta: false })
+  })
+})

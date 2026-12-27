@@ -9,7 +9,7 @@ Os caminhos partem de `client/src/`. Só entra aqui o que o plano ou o dono pedi
 |---|---|---|
 | 1A, o prédio com andares (A0 a A6) | o dado e a regra (A0 e A1) | a fachada na tela, o corte ao entrar, a ficha da sala, a placa e a medida (A2 a A6) |
 | 1C, a gente senta (C1 a C6) | tudo | nada |
-| 2B, zonas e População (B1 a B8) | B1 a B4 | B5 pincel livre na rua, B6 a loja com dono e equipe, B7 a pessoa com memória, B8 eventos e lista da cidade |
+| 2B, zonas e População (B1 a B8) | B1 a B4 e B6 a loja (27/12) | B5 pincel livre na rua, B7 a pessoa com memória, B8 eventos e lista da cidade |
 | 2D, o continente (D1 a D5) | nada | D1 a D5 |
 | 3, categorias, época e objetos modernos | as categorias e a etiqueta de época no painel Objeto | a época da cena e os lotes M1 a M10 (104 objetos) |
 | 4, interiores prontos | tudo | nada (os candidatos modernos chegam com os lotes da parte 3) |
@@ -49,7 +49,7 @@ Os caminhos partem de `client/src/`. Só entra aqui o que o plano ou o dono pedi
    5. o desenho de quem dorme, igual no mestre e na jogadora;
    6. a tela na População, com o botão que resolve;
    7. a medida com 300 pessoas no build de produção.
-2. **B6, o resto da loja**: preço, boato, fila e "Pôr a equipe" com as fichas de verdade.
+2. **B6, o resto da loja**: preço, boato, fila e equipe. FEITA em 27/12/2026 (`regras/populacao/loja/`, `components/populacao/loja/`, `net/sessao/balcaoNaSessao.ts`). DECISÕES DO CLAUDE: a equipe e a fila são os moradores das casas da cena, e não fichas novas (a cena cheia não ganha ficha para cuidar); as mercadorias continuam no ponto "!" do balcão, que é a mesma banca de sempre; o lojista vende sozinho na hora em que a loja está aberta, e o mestre pode voltar a responder cada pedido; ele compra dos jogadores por metade do preço, e nunca por mais que o preço cheio; o boato só vai a quem fala com ele. O que ela não faz: a loja não gasta dinheiro próprio (compra sem limite), e a fila é só de moradores desta cena.
 3. **B7, a pessoa com memória**: o "Falo com aquele ali" sai do censo, com nome, ofício, casa e o que lembra do grupo.
 4. **B8, eventos e lista da cidade**: festa, feira e toque de recolher mudam o efetivo; a lista diz onde cada um está.
 5. **A2 a A6, o prédio na tela**: fachada, corte ao entrar, ficha da sala, placa (lê a loja da fatia 1) e medida.

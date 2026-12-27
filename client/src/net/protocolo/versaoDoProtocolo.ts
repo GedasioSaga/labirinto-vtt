@@ -309,6 +309,8 @@
  * `Pin.loja` do snapshot, já recortada pela névoa. Nem o pedido nem a
  * resposta levam nome ou id de cena. Mestre antigo responde `error
  * invalid_message`; jogador antigo ignora a resposta e o campo novo.
+ * 27/12/2026 (o balcão da loja, `protocoloDoBalcao.ts`), tudo aditivo: `pin.buy.pedido` (o id do toque) e `Pin.balcao` (só se há quem
+ * atenda); jogador -> mestre `balcao.falar` e `balcao.vender`; na volta `balcao.conversa`, só a quem falou.
  *
  * TRANCAR PORTA OU PASSAGEM é aditivo pelo mesmo critério: `door.bar` e
  * `pin.bar` (jogador -> mestre). Na volta, a recusa da porta é o

@@ -91,12 +91,12 @@ export function comLojaMudada(map: MapData, lojaId: string, muda: { abre?: reado
   )
 }
 
-/** A cópia da cena troca o id das Salas e dos objetos (`lib/idsDaCopia.ts`): a casa e a loja apontam para os novos. */
-export function comIdsDaMoradia(moradia: Moradia, sala: (id: string) => string, objeto: (id: string) => string): Moradia {
+/** A cópia da cena troca o id das Salas, dos objetos e dos pinos (`lib/idsDaCopia.ts`): a casa e a loja apontam para os novos. */
+export function comIdsDaMoradia(moradia: Moradia, sala: (id: string) => string, objeto: (id: string) => string, pino: (id: string) => string): Moradia {
   const vaga = (cama: string): string => (cama === '' ? '' : `${objeto(objetoDaVaga(cama))}${cama.slice(cama.lastIndexOf('#'))}`)
   const trocar = (lugar: LugarDaMoradia): LugarDaMoradia => ('sala' in lugar ? { sala: sala(lugar.sala) } : lugar)
   return {
     ...(moradia.casas === undefined ? {} : { casas: moradia.casas.map((c) => ({ ...c, lugar: trocar(c.lugar), ...(c.camas === undefined ? {} : { camas: c.camas.map(vaga) }) })) }),
-    ...(moradia.lojas === undefined ? {} : { lojas: moradia.lojas.map((l) => ({ ...l, lugar: trocar(l.lugar), ...(l.balcao === undefined ? {} : { balcao: objeto(l.balcao) }) })) }),
+    ...(moradia.lojas === undefined ? {} : { lojas: moradia.lojas.map((l) => ({ ...l, lugar: trocar(l.lugar), ...(l.balcao === undefined ? {} : { balcao: objeto(l.balcao) }), ...(l.banca === undefined ? {} : { banca: pino(l.banca) }) })) }),
   }
 }

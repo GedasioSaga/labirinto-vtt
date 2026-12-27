@@ -503,6 +503,11 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
    */
   cabine?: CabineNaParada
   /**
+   * SÓ NO RECORTE DO JOGADOR, e só no pino que é o balcão de uma loja da aba População: se há quem atenda agora. O host o monta a cada
+   * envio (`comBalcaoParaJogador`, `regras/populacao/loja/balcao.ts`) e a leitura do arquivo o apaga.
+   */
+  balcao?: { aberta: boolean }
+  /**
    * ESTADO DO MUNDO — a `passagem` do pino obedece a um estado da aventura.
    * Trocar o valor grava o efeito em `passagem`. NUNCA sai no recorte do
    * jogador (`pinForPlayer` é lista do que vai). Ausente = pino de sempre.
@@ -646,6 +651,8 @@ export interface LojaItem {
    * digitada, como antes: só o nome, e o preço em texto não cobra nada.
    */
   acervo?: DadosDoItem & { itemId: string }
+  /** DEBAIXO DO BALCÃO (27/12/2026): só o mestre vê; nunca sai ao jogador e ninguém a compra. Ausente = à vista. */
+  escondida?: true
 }
 
 /**

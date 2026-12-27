@@ -470,6 +470,12 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
    * confere de verdade é o host.
    */
   buy(pinId: string, itemId: string): boolean
+  /** O BALCÃO DA LOJA: fala com o lojista do pino `pinId`; a resposta chega em `PlayerState.balcao`. */
+  falarNoBalcao(pinId: string): boolean
+  /** Vende ao lojista 1 do item da vaga `vagaId` da mochila dela. */
+  venderNoBalcao(pinId: string, vagaId: string): boolean
+  /** Fechou o cartão: a conversa acaba. */
+  sairDoBalcao(): void
   /**
    * "Dar a…": o item `itemId` da mochila de uma ficha dele vai à ficha
    * `toTokenId`. `false` se o item não está com ele ou o socket não está aberto.

@@ -17,6 +17,8 @@ import { NO_STAIRS, withGive, RECARGA_SEM_A_FICHA, RECARGA_NA_BATALHA, PADRAO_SE
 import { PlayerPinChooser } from '../PlayerPinChooser'
 import { PlayerItemCard } from '../PlayerItemCard'
 import { isPlayerSafePinImage } from '../../lib/pins'
+import { carriedItemsOf } from '../../lib/items'
+import { moedasDe } from '../../lib/troca'
 import { revelacaoDoPino } from '../../cenario/revelacao/doPino'
 import { PlayerPeek } from '../PlayerPeek'
 import { PlayerTokenCard } from '../PlayerTokenCard'
@@ -128,6 +130,16 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
           // LOJA COM PREÇOS: o cartão fica aberto — quem compra continua olhando a banca, e o pedido aparece nela.
           onBuy={(itemId) => connection.buy(openPin.id, itemId)}
           compra={state.compra?.pinId === openPin.id ? state.compra : undefined}
+          // O BALCÃO DA LOJA: a conversa com o lojista fica no cartão e acaba quando ele fecha.
+          balcao={{
+            longe: !alcancaPinoAberto,
+            mochila: ownTokens.flatMap(carriedItemsOf),
+            moedas: ownTokens.length === 1 ? moedasDe(ownTokens[0]) : undefined,
+            conversa: state.balcao?.pinId === openPin.id ? state.balcao : undefined,
+            onFalar: () => connection.falarNoBalcao(openPin.id),
+            onVender: (vagaId) => connection.venderNoBalcao(openPin.id, vagaId),
+            onSair: connection.sairDoBalcao,
+          }}
           peekWaiting={state.pinPeek?.phase === 'waiting'}
           onPeek={() => {
             // ESPIAR: o cartão sai para o quadro do outro lado tomar o lugar

@@ -79,6 +79,8 @@ export interface CompraNotice {
   itemId: string
   nome: string
   phase: CompraPhase
+  /** A banca é o balcão de uma loja com lojista (`Pin.balcao`): quem responde é ele. */
+  noBalcao?: true
 }
 
 /**
