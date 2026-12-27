@@ -30,6 +30,18 @@ test('playwright: lê as pastas de dentro e o erro geral', () => {
   ])
 })
 
+test('playwright: o que só passou na 2ª tentativa conta como passou e aparece à parte', () => {
+  const lidos = lerPlaywright({
+    suites: [{ title: 'a.spec.ts', specs: [{ title: 'abre', file: 'a.spec.ts', tests: [{ status: 'flaky', results: [{ error: { message: 'tempo' } }, {}] }] }] }],
+  })
+  assert.equal(lidos[0].estado, 'oscilou')
+  const { ok, texto } = resumir({ ...base, testes: lidos })
+  assert.equal(ok, true)
+  assert.match(texto, /Passaram: 1\n/)
+  assert.match(texto, /Só passaram na 2ª tentativa: 1\n/)
+  assert.match(texto, /`e2e\/a\.spec\.ts`: abre\n {2}- tempo/)
+})
+
 test('verde só sem falha nova, sem máquina faltando e com os tipos certos', () => {
   assert.equal(resumir(base).ok, true)
   assert.equal(resumir({ ...base, testes: [falha] }).ok, false)

@@ -34,7 +34,8 @@ function lerVitest(json) {
   return testes
 }
 
-const DO_PLAYWRIGHT = { expected: 'passed', flaky: 'passed', unexpected: 'failed', skipped: 'skipped' }
+// "oscilou" = falhou na 1ª tentativa e passou na 2ª.
+const DO_PLAYWRIGHT = { expected: 'passed', flaky: 'oscilou', unexpected: 'failed', skipped: 'skipped' }
 
 function lerPlaywright(json) {
   const testes = []
@@ -59,7 +60,8 @@ const cobre = (regra, t) => regra.arquivo === t.arquivo && (!regra.teste || regr
 function resumir({ testes, faltando, tipos, soNoPc }) {
   const falhas = testes.filter((t) => t.estado === 'failed')
   const novas = falhas.filter((t) => !soNoPc.some((r) => cobre(r, t)))
-  const passou = testes.filter((t) => t.estado === 'passed').length
+  const oscilaram = testes.filter((t) => t.estado === 'oscilou')
+  const passou = testes.filter((t) => t.estado === 'passed').length + oscilaram.length
   const ok = novas.length === 0 && faltando.length === 0 && tipos === 'success'
   const linhas = [
     ok ? '# Tudo certo' : '# Tem coisa para olhar',
@@ -67,14 +69,18 @@ function resumir({ testes, faltando, tipos, soNoPc }) {
     '- Passaram: ' + passou,
     '- Falhas para olhar: ' + novas.length,
     '- Falhas que só valem no PC do dono: ' + (falhas.length - novas.length),
+    '- Só passaram na 2ª tentativa: ' + oscilaram.length,
     '- Tipos e guarda do código: ' + (tipos === 'success' ? 'certos' : 'com erro, veja o job "tipos"'),
   ]
   if (faltando.length) linhas.push('- Máquinas que não entregaram o resultado: ' + faltando.join(', '))
-  if (novas.length) {
-    linhas.push('', '## Falhas para olhar', '')
-    for (const t of novas.slice(0, MAX_LISTADAS)) linhas.push('- `' + t.arquivo + '`: ' + t.teste, '  - ' + t.erro)
-    if (novas.length > MAX_LISTADAS) linhas.push('- e mais ' + (novas.length - MAX_LISTADAS))
+  const listar = (titulo, lista) => {
+    if (!lista.length) return
+    linhas.push('', '## ' + titulo, '')
+    for (const t of lista.slice(0, MAX_LISTADAS)) linhas.push('- `' + t.arquivo + '`: ' + t.teste, '  - ' + t.erro)
+    if (lista.length > MAX_LISTADAS) linhas.push('- e mais ' + (lista.length - MAX_LISTADAS))
   }
+  listar('Falhas para olhar', novas)
+  listar('Só passaram na 2ª tentativa', oscilaram)
   return { ok, novas, texto: linhas.join('\n') + '\n' }
 }
 
