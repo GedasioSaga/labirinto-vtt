@@ -168,6 +168,7 @@ export function comIdsNovos(map: MapData, ids: IdsTrocados): MapData {
     ...(map.conveyors === undefined ? {} : { conveyors: map.conveyors.map((c) => ({ ...c, roomId: id('region', c.roomId) })) }),
     ...(map.gente === undefined ? {} : { gente: map.gente.map((area) => ({ ...area, sala: id('region', area.sala) })) }),
     ...(map.moradia === undefined ? {} : { moradia: comIdsDaMoradia(map.moradia, (sala) => id('region', sala), (objeto) => id('prop', objeto), (pino) => id('pin', pino), (ficha) => id('token', ficha)) }),
+    ...(map.bancasDaFeira === undefined ? {} : { bancasDaFeira: map.bancasDaFeira.map((b) => ({ ...b, sala: id('region', b.sala), ids: b.ids.map((banca) => id('prop', banca)) })) }),
     ...(map.plataformas === undefined ? {} : { plataformas: map.plataformas.map((p) => (p.sala === undefined ? p : { ...p, sala: id('region', p.sala) })) }),
     ...(map.vidaDaCena?.proibidas === undefined ? {} : { vidaDaCena: { ...map.vidaDaCena, proibidas: salas(map.vidaDaCena.proibidas) } }),
     ...(map.desafios === undefined ? {} : { desafios: map.desafios.map((desafio) => noDesafio(desafio, id)) }),

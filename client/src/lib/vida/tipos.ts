@@ -90,6 +90,12 @@ export interface Figurante {
    * dele é `casa:<id>`, que não é área de gente nenhuma: não conta no teto nem no empurrão da gente de fundo.
    */
   morador?: EstadoDoMorador
+  /**
+   * Sobrou na área (o evento acabou, a hora mudou) com um jogador olhando: `sai` = anda até a porta ou a beira da sala;
+   * `chegou` = está nela, e o tique seguinte o leva; `sem-saida` = não há beira que ele alcance, e ele segue ali até ninguém
+   * olhar. Só nas áreas com zona (`gente/passo.ts`). Ausente = fica.
+   */
+  vaiEmbora?: 'sai' | 'chegou' | 'sem-saida'
 }
 
 /**

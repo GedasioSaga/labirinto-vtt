@@ -49,6 +49,11 @@ export const lugaresComCama = ({ casas, lugares }: Pick<MoradiaDaCena, 'casas' |
 /** O nome de uma casa em qualquer tela: o mesmo da lista. */
 export const nomeDaCasa = (lugar: LugarDaCena, moradia: Pick<MoradiaDaCena, 'casas' | 'lugares'>): string => nomeDoLugar(lugar, lugaresComCama(moradia).findIndex((l) => l.id === lugar.id), 'Casa')
 
+/** Os lugares da ficha "Lojas desta cena", na ordem dela. */
+export const lugaresDeLoja = ({ lojas, lugares }: Pick<MoradiaDaCena, 'lojas' | 'lugares'>): LugarDaCena[] => lugares.filter((l) => l.balcoes.length > 0 || l.comodoDeLoja || lojas.some((j) => j.lugar?.id === l.id))
+/** O nome de uma loja em qualquer tela: o mesmo da lista. */
+export const nomeDaLoja = (lugar: LugarDaCena, moradia: Pick<MoradiaDaCena, 'lojas' | 'lugares'>): string => nomeDoLugar(lugar, lugaresDeLoja(moradia).findIndex((l) => l.id === lugar.id), 'Loja')
+
 export const dorme = (n: number): string => (n === 0 ? 'sem cama' : `dorme ${n}`)
 export const moradores = (n: number): string => quantos(n, 'morador', 'moradores')
 export const porMoradores = (n: number): string => `Pôr ${moradores(n)}`
