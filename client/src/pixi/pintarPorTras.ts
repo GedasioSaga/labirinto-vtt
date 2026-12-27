@@ -4,8 +4,8 @@ import type { BLEND_MODES, Container, Renderer } from 'pixi.js'
  * PINTAR POR TRÁS (26/12/2026): um desenho que entra depois do mapa e só aparece onde o mapa ainda não pintou nada, como se
  * estivesse atrás dele. É a mistura `destination-over` do Canvas2D, que o Pixi 8 não tem pronta.
  *
- * Quem usa: o fundo da cena na tela da jogadora (`fundoDaCena.ts`, "Fundo no lugar do escuro"). Com o canvas transparente, o
- * que escurece o mapa (penumbra, luz, lembrado) não encosta no fundo, e o que a névoa apaga (`erase`) vira fundo.
+ * Quem usa: o fundo da cena na tela da jogadora (`fundoDaCena.ts`, "Fundo no lugar do escuro"): o que a névoa apaga (`erase`)
+ * do canvas transparente vira fundo, e o que o mapa pintou, por mais escuro que esteja, fica como está.
  */
 const POR_TRAS = 'por-tras'
 

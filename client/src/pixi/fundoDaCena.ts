@@ -3,9 +3,10 @@
  * conta. Só entra no palco com fundo escolhido. É o primeiro filho dele, por baixo do mundo: aparece onde não há chão, e a
  * névoa continua valendo por cima.
  *
- * - FUNDO NO LUGAR DO ESCURO (`noEscuro`, só na tela da jogadora): ele entra logo DEPOIS do mundo, pintando por trás
- *   (`pintarPorTras.ts`). Ali o canvas é transparente e a névoa apaga o nunca visto: onde o mapa não pintou, é fundo, sempre na
- *   mesma cor, sem o véu do lembrado nem a beira preta. Como a luz da cena não o alcança, a tinta da hora vai nele inteiro.
+ * - FUNDO NO LUGAR DO ESCURO (`noEscuro`, só na tela da jogadora): o de baixo do mundo fica igual, então o que ela vê ou
+ *   lembra não muda num ponto sequer. A névoa apaga só o nunca visto, e uma segunda cópia do mesmo desenho entra logo DEPOIS
+ *   do mundo, pintando por trás (`pintarPorTras.ts`): ela só aparece nesse buraco. Como a luz da cena não a alcança, a tinta
+ *   da hora vai nela inteira. O erro que isto fechou (27/12/2026): o escuro do lembrado apagava o mapa, e o mar entrava no barco.
  * - Um dos 15 fundos: o ladrilho (`lib/vista/fundos/ladrilho.ts`) repetido na tela inteira por um `TilingSprite`. Antes de
  *   cada quadro ele lê a câmera do mundo (`onRender`): sem relógio próprio, tela parada continua sem redesenhar.
  * - Uma das três vistas do alto, só no editor (`comVistasDoAlto`): a jogadora a desenha em DOM, como antes.
@@ -53,8 +54,8 @@ export const luzDaTinta = (tinta: Tinta | null): LuzNoFundo => ({ periodo: tinta
 export const mapaDoFundo = ({ width, height, grid }: { readonly width: number; readonly height: number; readonly grid: number }): MapaDoFundo => ({ largura: width * grid, altura: height * grid, casa: grid })
 
 /**
- * O fundo no lugar do escuro: `false` = embaixo do mundo, como sempre; `true` = por trás do mapa, onde ele não pintou;
- * `'soNoNuncaVisto'` = o mesmo, mas só onde ela não conhece (no alto, o que o mapa deixa vazio mostra o piso de baixo).
+ * O fundo no lugar do escuro: `false` = só embaixo do mundo; `true` = também no nunca visto, que a névoa apagou;
+ * `'soNoNuncaVisto'` = só nele (no alto, o que o mapa deixa vazio mostra o piso de baixo, e não o fundo).
  */
 export type NoLugarDoEscuro = boolean | 'soNoNuncaVisto'
 
@@ -125,11 +126,28 @@ export function lugarDoLadrilho(
   return { escala, x: eixo(camera.x, mapa.largura, tela.width, ladrilho.casas[0]), y: eixo(camera.y, mapa.altura, tela.height, ladrilho.casas[1]) }
 }
 
+/** Uma cópia do desenho no palco. As duas usam a mesma textura. */
+interface Copia {
+  readonly no: Container
+  /** A hora da cena vai nela inteira (`true`) ou só no que passa do mapa (`foraDoMapa`). */
+  readonly comHora: boolean
+  liso: Sprite | null
+  ladrilho: TilingSprite | null
+}
+
 export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, conhecido, aoTrocar }: Opcoes): FundoDaCenaNoPalco {
   const camada = new Container()
   camada.label = 'fundoDaCena'
   camada.eventMode = 'none'
   camada.visible = false
+  const noNuncaVisto = new Container()
+  noNuncaVisto.label = 'fundoNoNuncaVisto'
+  noNuncaVisto.eventMode = 'none'
+  definirPorTras(noNuncaVisto, true)
+  const copias: readonly Copia[] = [
+    { no: camada, comHora: false, liso: null, ladrilho: null },
+    { no: noNuncaVisto, comHora: true, liso: null, ladrilho: null },
+  ]
 
   let fundo: FundoEscolhido | null = null
   let mapa: MapaDoFundo = { largura: 1, altura: 1, casa: 1 }
@@ -138,9 +156,8 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
   let mascara: Graphics | null = null
   let tamanhoDaImagem: { width: number; height: number } | null = null
   let destruido = false
-  /** O que está na tela agora: a cor lisa de espera, o ladrilho ou uma vista do alto. */
-  let liso: Sprite | null = null
-  let ladrilho: { no: TilingSprite; casas: readonly [number, number]; pontosPorCasa: number } | null = null
+  /** O que está na tela agora, além da cor lisa de espera: o ladrilho ou uma vista do alto. */
+  let ladrilho: { textura: Texture; casas: readonly [number, number]; pontosPorCasa: number } | null = null
   let vista: Sprite | null = null
   let foraDoMapa: Graphics | null = null
   let chaveNaTela = ''
@@ -150,21 +167,27 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
   let desenhando = false
   let mudouEm = 0
 
-  const soltar = (no: Sprite | TilingSprite | null) => {
-    if (no === null) return
-    const { texture } = no
-    no.destroy()
-    if (texture !== Texture.WHITE) texture.destroy(true)
+  const soltarVista = () => {
+    vista?.destroy({ texture: true, textureSource: true })
+    vista = null
+  }
+  const soltarLadrilho = () => {
+    for (const copia of copias) {
+      copia.ladrilho?.destroy()
+      copia.ladrilho = null
+    }
+    ladrilho?.textura.destroy(true)
+    ladrilho = null
   }
 
   const sincronizar = () => {
     if (fundo === null) return
     const { width, height } = tamanhoDaImagem ?? tela()
     const camera = { x: mundo.position.x, y: mundo.position.y, escala: mundo.scale.x }
-    if (liso !== null && (liso.width !== width || liso.height !== height)) liso.setSize(width, height)
-    if (ladrilho !== null) {
-      const { no } = ladrilho
-      const lugar = lugarDoLadrilho(fundo, mapa, camera, { width, height }, ladrilho)
+    const lugar = ladrilho === null ? null : lugarDoLadrilho(fundo, mapa, camera, { width, height }, ladrilho)
+    for (const { liso, ladrilho: no } of copias) {
+      if (liso !== null && (liso.width !== width || liso.height !== height)) liso.setSize(width, height)
+      if (no === null || lugar === null) continue
       if (no.width !== width || no.height !== height) no.setSize(width, height)
       no.tileScale.set(lugar.escala)
       no.tilePosition.set(lugar.x, lugar.y)
@@ -180,10 +203,11 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
     }
   }
   camada.onRender = sincronizar
+  noNuncaVisto.onRender = sincronizar
 
-  /** A tinta da cena no fundo que passa do mapa: os quatro lados em volta dele. */
+  /** A tinta da cena no fundo que passa do mapa: os quatro lados em volta dele, só na cópia de baixo do mundo. */
   function pintarForaDoMapa(): void {
-    if (luz.tinta === null || fundo === null || noEscuro !== false) {
+    if (luz.tinta === null || fundo === null) {
       if (foraDoMapa !== null) foraDoMapa.visible = false
       return
     }
@@ -207,16 +231,19 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
     foraDoMapa.tint = tintaDaHora(luz)
   }
 
-  /** O "Escuro" do painel e, com o fundo no lugar do escuro, a hora da cena no fundo inteiro. */
-  const tintaDoFundo = (): number => vezes(tintaDoEscuro(fundo?.escuro ?? 0), noEscuro === false ? BRANCO : tintaDaHora(luz))
+  /** O "Escuro" do painel e, na cópia do nunca visto, a hora da cena. */
+  const tintaDoFundo = ({ comHora }: Copia): number => vezes(tintaDoEscuro(fundo?.escuro ?? 0), comHora ? tintaDaHora(luz) : BRANCO)
 
   function porLiso(cor: string): void {
-    if (liso === null) {
-      liso = new Sprite(Texture.WHITE)
-      camada.addChildAt(liso, 0)
+    for (const copia of copias) {
+      copia.liso ??= copia.no.addChildAt(new Sprite(Texture.WHITE), 0)
+      copia.liso.tint = vezes(Number.parseInt(cor.slice(1), 16), tintaDoFundo(copia))
+      copia.liso.visible = true
     }
-    liso.tint = vezes(Number.parseInt(cor.slice(1), 16), tintaDoFundo())
-    liso.visible = true
+  }
+
+  function tirarLiso(): void {
+    for (const { liso } of copias) if (liso !== null) liso.visible = false
   }
 
   async function trazerLadrilho(pedido: PedidoDoLadrilho, chave: string): Promise<void> {
@@ -241,12 +268,15 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
     const imagem = await ladrilhoDoFundo(pedido)
     // Enquanto desenhava, o mestre já pediu outro: vale o último.
     if (imagem === null || destruido || chavePedida !== chave || fundo === null) return
-    const no = new TilingSprite({ texture: new Texture({ source: new CanvasSource({ resource: imagem, autoGenerateMipmaps: true }) }), width: 1, height: 1 })
-    no.tint = tintaDoFundo()
-    soltar(ladrilho?.no ?? null)
-    ladrilho = { no, casas: [CASAS_DE_LARGURA, CASAS_DE_ALTURA], pontosPorCasa: PONTOS_POR_CASA }
-    camada.addChildAt(no, 0)
-    if (liso !== null) liso.visible = false
+    const textura = new Texture({ source: new CanvasSource({ resource: imagem, autoGenerateMipmaps: true }) })
+    soltarLadrilho()
+    ladrilho = { textura, casas: [CASAS_DE_LARGURA, CASAS_DE_ALTURA], pontosPorCasa: PONTOS_POR_CASA }
+    for (const copia of copias) {
+      copia.ladrilho = new TilingSprite({ texture: textura, width: 1, height: 1 })
+      copia.ladrilho.tint = tintaDoFundo(copia)
+      copia.no.addChildAt(copia.ladrilho, 0)
+    }
+    tirarLiso()
     chaveNaTela = chave
     sincronizar()
     aoTrocar?.(pedido.fundo)
@@ -257,7 +287,7 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
     const pede = noEscuro === 'soNoNuncaVisto' && conhecido !== undefined
     if (pede === (mascara !== null)) return
     if (!pede) {
-      camada.mask = null
+      noNuncaVisto.mask = null
       mascara?.destroy()
       mascara = null
       return
@@ -265,7 +295,7 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
     mascara = new Graphics(conhecido)
     mascara.eventMode = 'none'
     mundo.addChildAt(mascara, 0)
-    camada.setMask({ mask: mascara, inverse: true })
+    noNuncaVisto.setMask({ mask: mascara, inverse: true })
   }
 
   function atualizar(): void {
@@ -273,30 +303,28 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
     camada.visible = mostra
     // Só entra no palco com fundo escolhido: sem fundo, o mundo continua a ser o primeiro filho dele.
     camada.removeFromParent()
-    definirPorTras(camada, noEscuro !== false)
+    noNuncaVisto.removeFromParent()
     recortar()
-    if (mostra) palco.addChildAt(camada, noEscuro !== false ? palco.getChildIndex(mundo) + 1 : 0)
+    if (mostra && noEscuro !== 'soNoNuncaVisto') palco.addChildAt(camada, 0)
+    if (mostra && noEscuro !== false) palco.addChildAt(noNuncaVisto, palco.getChildIndex(mundo) + 1)
     if (fundo === null || !mostra) {
       chavePedida = ''
       chaveNaTela = ''
-      soltar(ladrilho?.no ?? null)
-      soltar(vista)
-      ladrilho = null
-      vista = null
+      soltarLadrilho()
+      soltarVista()
       aoTrocar?.('')
       return
     }
     pintarForaDoMapa()
     const pedido = pedidoDoLadrilho(fundo, luz)
     if (pedido === null) {
-      soltar(ladrilho?.no ?? null)
-      ladrilho = null
-      if (liso !== null) liso.visible = false
+      soltarLadrilho()
+      tirarLiso()
       const chave = JSON.stringify([fundo.paisagem, fundo.cor, fundo.hora, fundo.desfoque, fundo.escuro])
       chavePedida = chave
       if (chave !== chaveNaTela) {
         const imagem = paisagemComEfeito(fundo)
-        soltar(vista)
+        soltarVista()
         vista = imagem === null ? null : new Sprite(Texture.from(imagem, true))
         if (vista !== null) camada.addChildAt(vista, 0)
         chaveNaTela = chave
@@ -305,10 +333,9 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
       sincronizar()
       return
     }
-    soltar(vista)
-    vista = null
+    soltarVista()
     const chave = JSON.stringify(pedido)
-    if (ladrilho !== null) ladrilho.no.tint = tintaDoFundo()
+    for (const copia of copias) if (copia.ladrilho !== null) copia.ladrilho.tint = tintaDoFundo(copia)
     if (ladrilho === null) porLiso(fundo.cor ?? FICHA_DO_FUNDO[pedido.fundo].cor)
     if (chave !== chavePedida) {
       chavePedida = chave
@@ -352,12 +379,12 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
     },
     destruir() {
       destruido = true
-      camada.onRender = null
-      soltar(ladrilho?.no ?? null)
-      soltar(vista)
-      ladrilho = null
-      vista = null
-      camada.destroy({ children: true })
+      soltarLadrilho()
+      soltarVista()
+      for (const { no } of copias) {
+        no.onRender = null
+        no.destroy({ children: true })
+      }
     },
   }
 }

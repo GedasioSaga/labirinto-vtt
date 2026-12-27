@@ -36,7 +36,9 @@ export function corposDaNevoa(scene: Scene, map: MapData, vision: RegionPoint[][
  *
  * `fundoNoEscuro` (26/12/2026): em vez de pintar o nunca visto, a névoa o APAGA do canvas transparente, com a mesma máscara,
  * e o que está atrás do mapa aparece ali (`pixi/pintarPorTras.ts`). Nada do que chegou sobra no ponto apagado: sala secreta,
- * sala por descobrir e lugar vazio dão a mesma cor, a do fundo. O véu do lembrado passa a escurecer só o que o mapa pintou.
+ * sala por descobrir e lugar vazio dão a mesma cor, a do fundo. SÓ o nunca visto: o que ela vê ou lembra fica igual ao de
+ * sempre, ponto a ponto (embaixo do mundo está o fundo de sempre). O véu do lembrado, que passa por cima do apagado, vira
+ * multiply só para não tampar o buraco: em cima do mapa a conta é a mesma.
  */
 export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, brightness: number, corpos: readonly CorpoDaParede[], fundoNoEscuro = false): void {
   const width = map.width * map.grid
