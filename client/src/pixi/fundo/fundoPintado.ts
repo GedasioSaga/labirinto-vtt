@@ -1,7 +1,7 @@
 /**
  * O FUNDO PINTADO (27/12/2026): o rio, o campo, a cidade... de um mapa inteiro, sem ladrilho. O plano sabe pintar qualquer
  * pedaço (`lib/vista/fundos/grandes/`); aqui se decide QUAIS:
- * - longe, uma imagem só do mapa inteiro com a margem em volta;
+ * - longe, uma imagem só do mapa inteiro com a margem em volta, que acaba numa bruma da cor média dela;
  * - de perto, blocos pequenos do que está na tela, pintados aos poucos, do meio para fora, no nível de nitidez que o zoom pede.
  *   Enquanto um bloco não chega, a imagem de longe segura o lugar dele.
  * Os blocos que saem da tela são soltos: o fundo inteiro cabe em 34 MB de placa.
@@ -11,7 +11,7 @@
  */
 import { CanvasSource, Container, Sprite, Texture } from 'pixi.js'
 import { passarAHora } from '../../lib/vista/fundos/horaDoFundo'
-import { PONTOS_POR_CASA, tela, type Ctx } from '../../lib/vista/fundos/pincel'
+import { PONTOS_POR_CASA, suave, tela, type Ctx } from '../../lib/vista/fundos/pincel'
 import { folgaDoPlano, type Caixa, type PlanoPintado } from '../../lib/vista/fundos/grandes/plano'
 import { PLANOS } from '../../lib/vista/fundos/grandes/planos'
 import { FICHA_DO_FUNDO } from '../../regras/fundoDaCena'
@@ -36,6 +36,37 @@ const APARECER_MS = 160
 /** Uma folha grande sai em faixas desta área, em casas (na imagem de longe de um mapa de 200 x 200 são 8), e nunca mais baixas que isto, em px. */
 const CASAS_DA_FAIXA = 20_000
 const PASSO_DA_FAIXA = 16
+
+/** A bruma da beira do desenho: a textura (1 MB) e quantas casas ela leva para fechar. */
+const LADO_DA_BRUMA = 512
+const CASAS_DA_BRUMA = 14
+
+/**
+ * Quem arrasta para muito longe do mapa vê o desenho sumir numa bruma da cor média dele, e nunca uma borda. Antes eram cópias
+ * espelhadas em volta: a cidade e o túnel mostravam o avesso deles mesmos.
+ */
+function pintarBruma(longe: HTMLCanvasElement, total: number): { textura: Texture; cor: number } | null {
+  const amostra = tela(32, 32)
+  const t = tela(LADO_DA_BRUMA, LADO_DA_BRUMA)
+  if (amostra === null || t === null) return null
+  amostra.x.imageSmoothingQuality = 'high'
+  amostra.x.drawImage(longe, 0, 0, 32, 32)
+  const soma = [0, 0, 0]
+  const pontos = amostra.x.getImageData(0, 0, 32, 32).data
+  for (let i = 0; i < pontos.length; i += 4) for (let c = 0; c < 3; c += 1) soma[c] += pontos[i + c]
+  const media = soma.map((v) => Math.round(v / (32 * 32)))
+  const imagem = t.x.createImageData(LADO_DA_BRUMA, LADO_DA_BRUMA)
+  const casas = total / LADO_DA_BRUMA
+  for (let j = 0; j < LADO_DA_BRUMA; j += 1) for (let i = 0; i < LADO_DA_BRUMA; i += 1) {
+    const o = (j * LADO_DA_BRUMA + i) * 4
+    // Dois pontos antes da beira já está fechada: a emenda com a cor lisa de fora não aparece.
+    const daBeira = Math.max(0, Math.min(i, j, LADO_DA_BRUMA - 1 - i, LADO_DA_BRUMA - 1 - j) - 2) * casas
+    for (let c = 0; c < 3; c += 1) imagem.data[o + c] = media[c]
+    imagem.data[o + 3] = suave(CASAS_DA_BRUMA, 0, daBeira) * 255
+  }
+  t.x.putImageData(imagem, 0, 0)
+  return { textura: new Texture({ source: new CanvasSource({ resource: t.c, scaleMode: 'linear' }) }), cor: media.reduce((n, c) => (n << 8) | c, 0) }
+}
 
 interface Bloco {
   readonly textura: Texture
@@ -130,18 +161,32 @@ export async function criarFundoPintado(pedido: PedidoDoDesenho, { vale, aoMudar
   if (longe === null || !vale()) return null
   const texturaDeLonge = new Texture({ source: new CanvasSource({ resource: longe, scaleMode: 'linear' }) })
 
+  const bruma = pintarBruma(longe, total)
+
   const montar = (porTras: boolean) => {
     const no = new Container()
     const visao = new Container()
-    // Espelhada em volta: quem arrasta para muito longe do mapa vê o desenho continuar, e nunca uma borda.
-    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
-      const s = new Sprite(texturaDeLonge)
-      s.scale.set((i === 0 ? 1 : -1) / resDeLonge, (j === 0 ? 1 : -1) / resDeLonge)
-      s.position.set(-plano.folga + (i === 0 ? 0 : i === 1 ? total * 2 : 0), -plano.folga + (j === 0 ? 0 : j === 1 ? total * 2 : 0))
-      visao.addChild(s)
+    const por = (dentro: Container, textura: Texture, x: number, y: number, w: number, h: number, cor = 0xffffff): void => {
+      const s = dentro.addChild(new Sprite(textura))
+      s.setSize(w, h)
+      s.position.set(x, y)
+      s.tint = cor
     }
+    const ini = -plano.folga
+    por(visao, texturaDeLonge, ini, ini, total, total)
     const deBlocos = new Container()
-    no.addChild(...(porTras ? [deBlocos, visao] : [visao, deBlocos]))
+    const daBruma = new Container()
+    if (bruma !== null) {
+      por(daBruma, bruma.textura, ini, ini, total, total)
+      // Fora do desenho, só a cor dela, até bem além de onde a câmera vai. Quatro faixas que não se sobrepõem.
+      const [fim, longeDaqui] = [ini + total, total * 8]
+      const comprida = total + longeDaqui * 2
+      por(daBruma, Texture.WHITE, ini - longeDaqui, ini - longeDaqui, comprida, longeDaqui, bruma.cor)
+      por(daBruma, Texture.WHITE, ini - longeDaqui, fim, comprida, longeDaqui, bruma.cor)
+      por(daBruma, Texture.WHITE, ini - longeDaqui, ini, longeDaqui, total, bruma.cor)
+      por(daBruma, Texture.WHITE, fim, ini, longeDaqui, total, bruma.cor)
+    }
+    no.addChild(...(porTras ? [daBruma, deBlocos, visao] : [visao, deBlocos, daBruma]))
     return { no, visao, deBlocos }
   }
   const copias = [montar(false), montar(true)] as const
@@ -322,6 +367,7 @@ export async function criarFundoPintado(pedido: PedidoDoDesenho, { vale, aoMudar
       for (const [k, b] of blocos) soltarBloco(k, b)
       for (const { no } of copias) no.destroy({ children: true })
       texturaDeLonge.destroy(true)
+      bruma?.textura.destroy(true)
     },
   }
 }
