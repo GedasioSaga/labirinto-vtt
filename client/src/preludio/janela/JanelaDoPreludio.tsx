@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AbrirNaMesa } from '../mesa/ponte'
 import { abrirCanalDoNavegador } from '../../net/visaoDeTeste/canal'
 import { usePreludio } from '../estado/preludio'
+import { rascunhoAberto } from '../estado/rascunhos'
 import { TelaDoPreludio } from '../TelaDoPreludio'
 import { ligarFioDoPreludio, type FioDoPreludio } from './fioDaJanela'
 import { aoPondo, definirFioDaMesa, useMesaNaJanela } from './mesaNaJanela'
@@ -21,10 +22,12 @@ import './janela.css'
 
 /** Gravar não pode segurar a janela: passado isto, ela fecha avisando. */
 const ESPERA_PARA_GRAVAR_MS = 4000
+/** Por quanto tempo o segundo X fecha sem avisar de novo: mais tarde na sessão, o que está por salvar já é outro texto. */
+const O_AVISO_VALE_MS = 60_000
 const AINDA_GRAVANDO = 'O Prelúdio ainda está gravando as últimas mudanças.'
 const FALTOU = 'Uma mudança do Prelúdio ainda não foi para o disco.'
 
-/** Tira o foco do campo (o editor segura o texto 250 ms) e grava tudo. `null` = tudo no disco. */
+/** Tira o foco do campo (o editor segura o texto 250 ms) e grava tudo. `null` = tudo no disco, e nenhum formulário por salvar. */
 async function salvarTudo(): Promise<string | null> {
   const ativo = document.activeElement instanceof HTMLElement ? document.activeElement : null
   ativo?.blur()
@@ -34,7 +37,7 @@ async function salvarTudo(): Promise<string | null> {
   })
   try {
     const gravou = await Promise.race([usePreludio.getState().salvarPendentes(), prazo])
-    if (gravou === true) return null
+    if (gravou === true) return rascunhoAberto()
     if (gravou === false) {
       const salvamento = usePreludio.getState().salvamento
       return salvamento.t === 'falhou' ? salvamento.motivo : FALTOU
@@ -44,6 +47,12 @@ async function salvarTudo(): Promise<string | null> {
     clearTimeout(relogio)
     if (ativo?.isConnected === true) ativo.focus({ preventScroll: true })
   }
+}
+
+/** Antes de fechar: a principal que recarregou com esta janela aberta ainda não sabe onde ela está, e o painel abre onde ela estiver. */
+function contarOndeEstou(fio: FioDoPreludio): void {
+  const onde = ondeEstou()
+  if (onde !== null) fio.estouEm(onde)
 }
 
 function textoDaMesa(estado: EstadoDaMesa | null): string {
@@ -92,9 +101,7 @@ export function JanelaDoPreludio({ sessao }: { sessao: string }) {
       aoNaMesa: (itens) => useMesaNaJanela.setState({ naMesa: itens }),
       aoMudar: (mudanca) => void usePreludio.getState().relerDoDisco(mudanca),
       salvarTudo: () => {
-        // A principal que recarregou com esta janela aberta ainda não sabe onde ela está.
-        const onde = ondeEstou()
-        if (onde !== null) ligado.estouEm(onde)
+        contarOndeEstou(ligado)
         return salvarTudo()
       },
     })
@@ -112,17 +119,18 @@ export function JanelaDoPreludio({ sessao }: { sessao: string }) {
     }
   }, [sessao])
 
-  // O X desta janela grava antes; se algo não gravou, avisa uma vez e o segundo X fecha.
-  const jaAvisou = useRef(false)
+  // O X desta janela grava antes; se algo não gravou, ou há um formulário por salvar, avisa uma vez e o segundo X fecha.
+  const avisouEm = useRef(Number.NEGATIVE_INFINITY)
   useEffect(() => {
     if (!isTauri()) return
     let parar: (() => void) | null = null
     let desmontou = false
     getCurrentWindow()
       .onCloseRequested(async (pedido) => {
+        if (fio.current !== null) contarOndeEstou(fio.current)
         const motivo = await salvarTudo()
-        if (motivo === null || jaAvisou.current) return
-        jaAvisou.current = true
+        if (motivo === null || Date.now() - avisouEm.current < O_AVISO_VALE_MS) return
+        avisouEm.current = Date.now()
         pedido.preventDefault()
         setAviso(`${motivo} Feche de novo para sair mesmo assim.`)
       })

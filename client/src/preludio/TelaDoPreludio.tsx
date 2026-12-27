@@ -3,10 +3,12 @@ import { LabyrinthMark } from '../components/icons'
 import { esquecerTabelaDeMidia } from '../lib/preparo/quadros'
 import type { Campanha } from '../lib/preparo/tipos'
 import { AvisoDasDuasVersoes } from './AvisoDasDuasVersoes'
+import { AvisoDoRascunho } from './AvisoDoRascunho'
 import { BuscaGeral } from './busca/BuscaGeral'
 import { PainelDaCopia } from './copia/PainelDaCopia'
 import { precarregarEditor } from './editor/sobDemanda'
 import { lugarDeCima, usePreludio } from './estado/preludio'
+import { rascunhoAberto, rascunhoSeguraAPagina } from './estado/rascunhos'
 import { PainelDaImportacao } from './importar/PainelDaImportacao'
 import { Lado } from './Lado'
 import { useCatalogoDaMesa } from './mesa/catalogo'
@@ -182,9 +184,16 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
   const temPorta = aoAbrirNaMesa !== undefined
   useEffect(() => {
     const semPorta: Promise<Abertura> = Promise.resolve({ t: 'falhou', motivo: 'O mapa só abre pelo programa do Labirinto.' })
-    definirAberturaNaMesa(temPorta ? (alvo, naoSalvo) => abrirNaMesa.current?.(alvo, naoSalvo) ?? semPorta : null)
+    const abrir: AbrirNaMesa = async (alvo, naoSalvo) => {
+      // Na tela cheia o mapa toma o lugar do Prelúdio; a janela própria continua aberta ao lado dele.
+      const porSalvar = naJanela ? null : rascunhoAberto()
+      if (porSalvar === null) return (await abrirNaMesa.current?.(alvo, naoSalvo)) ?? semPorta
+      rascunhoSeguraAPagina()
+      return { t: 'falhou', motivo: porSalvar }
+    }
+    definirAberturaNaMesa(temPorta ? abrir : null)
     return () => definirAberturaNaMesa(null)
-  }, [temPorta])
+  }, [temPorta, naJanela])
 
   // Ao abrir, a lista de mapas, cenas e fichas é relida: pode ter mudado no editor.
   useEffect(() => {
@@ -217,6 +226,7 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
   }, [carga.t])
 
   const sair = useCallback(async () => {
+    if (rascunhoSeguraAPagina()) return
     const tudoNoDisco = await salvarPendentes()
     if (!tudoNoDisco && usePreludio.getState().salvamento.t === 'falhou') setPedindoSaida(true)
     else onBack()
@@ -282,6 +292,7 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
         </nav>
       </div>
       <AvisoDasDuasVersoes />
+      <AvisoDoRascunho />
       <div className="pr-corpo">
         <Lado
           aoVoltar={gravando || naJanela ? undefined : () => void sair()}

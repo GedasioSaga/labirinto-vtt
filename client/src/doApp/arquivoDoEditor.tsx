@@ -14,6 +14,7 @@ import { levarMidiaDoMapaSolto } from '../lib/midiaDaPasta'
 import { pastaAbertaDoArquivo, type PastaAberta } from '../lib/pastasDeMapas'
 import { pedirPonto } from '../lib/pontos/pedirPonto'
 import type { Ponto } from '../lib/pontos/ponteDosPontos'
+import { oPainelTemDeFicar } from '../preludio/aoLado/estado'
 import { temEndereco, useMapaNaTela } from '../preludio/mesa/mapaNaTela'
 import type { AbrirNaMesa } from '../preludio/mesa/ponte'
 import type { PendingRecoveryCopy } from '../lib/recoveryCopy'
@@ -213,8 +214,12 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
    * mestre decide sair; no "Salvar e continuar" param ANTES de gravar, senão
    * um passo depois da gravação sujava o mapa e o "Abrir" do menu avisava
    * trabalho não salvo.
+   *
+   * O texto por salvar no Prelúdio ao lado do mapa sairia da tela junto: o
+   * mestre fica, com o painel e o motivo à vista, e decide.
    */
   const handleGoHome = () => {
+    if (oPainelTemDeFicar()) return
     askBeforeReplacingMap(
       async () => {
         pararAndancasDaSessao()

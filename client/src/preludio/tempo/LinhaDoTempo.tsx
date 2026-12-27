@@ -21,6 +21,7 @@ import { semEvento, sessoesEmOrdem, tempoVazio } from '../../lib/preparo/sessoes
 import type { Evento, Tempo, Verbete } from '../../lib/preparo/tipos'
 import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import { usePreludio } from '../estado/preludio'
+import { rascunhoSeguraAPagina } from '../estado/rascunhos'
 import { lerSimOuNao, useVistaGuardada } from '../vistaGuardada'
 import { useArrastoNaLinha } from './arrastarNaLinha'
 import { CartaoDoEvento } from './CartaoDoEvento'
@@ -265,7 +266,9 @@ export function LinhaDoTempo() {
   const ultimaEra = linha?.eras[linha.eras.length - 1]
   const semEra = linha !== null && linha.eras.length === 0 ? 'Crie uma era com + Era antes de dar a data.' : null
 
+  // Um formulário por vez: abrir outro, ou trocar de campanha, tiraria da tela o que ainda não foi salvo.
   const abrir = (eventoId: string, darData: boolean) => {
+    if (rascunhoSeguraAPagina()) return
     const evento = tempo?.eventos.find((um) => um.id === eventoId)
     if (evento === undefined) return
     const inicial = rascunhoDe(evento)
@@ -278,6 +281,7 @@ export function LinhaDoTempo() {
   const primeiraEra = linha !== null && linha.eras.length === 0 ? { id: idDaPrimeiraEra, nome: PRIMEIRA_ERA } : null
 
   const abrirNovo = (quem: readonly string[] = []) => {
+    if (rascunhoSeguraAPagina()) return
     const ultimoAno = ultimaEra?.anos[ultimaEra.anos.length - 1]?.ano
     setRenomeando(null)
     setEdicao({
@@ -359,6 +363,7 @@ export function LinhaDoTempo() {
   const irPara = (verbete: Verbete) => ir(lugarDoVerbete(verbete, verbetes))
 
   const escolher = (valor: string) => {
+    if (rascunhoSeguraAPagina()) return
     if (valor === SEM_CAMPANHA) {
       setVerSemCampanha(true)
       escolherCampanha(null)
@@ -366,6 +371,12 @@ export function LinhaDoTempo() {
     }
     setVerSemCampanha(false)
     escolherCampanha(valor)
+  }
+
+  const alternarSegredos = () => {
+    // Esconder os secretos tira da tela o que está aberto, se ele é um.
+    if (comSegredos && rascunhoSeguraAPagina()) return
+    setComSegredos(!comSegredos)
   }
 
   const formulario = (aberta: Edicao) => (
@@ -435,7 +446,7 @@ export function LinhaDoTempo() {
               {mostraSemCampanha && <option value={SEM_CAMPANHA}>Sem campanha</option>}
             </select>
           </label>
-          <button type="button" className="gr-bt gr-bt--p lt-bt-segredo" aria-pressed={comSegredos} title={comSegredos ? 'Esconder os eventos secretos' : 'Mostrar os eventos secretos'} onClick={() => setComSegredos((agora) => !agora)}>
+          <button type="button" className="gr-bt gr-bt--p lt-bt-segredo" aria-pressed={comSegredos} title={comSegredos ? 'Esconder os eventos secretos' : 'Mostrar os eventos secretos'} onClick={alternarSegredos}>
             <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
               <path d="M1.8 10s3-5.5 8.2-5.5S18.2 10 18.2 10s-3 5.5-8.2 5.5S1.8 10 1.8 10z" />
               <circle cx="10" cy="10" r="2.4" />

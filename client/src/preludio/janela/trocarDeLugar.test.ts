@@ -20,8 +20,6 @@ const disco = vi.hoisted(() => ({ verbetes: new Map<string, string>(), demora: 5
 const fio = vi.hoisted(() => ({ daMesa: null as unknown }))
 const demorar = () => new Promise<void>((pronto) => setTimeout(pronto, disco.demora))
 
-// O painel existe mesmo com a chave dele desligada: estes casos o esperam no dia em que ela ligar.
-vi.mock('../../lib/preparo/preludioAoLado', () => ({ PRELUDIO_AO_LADO: true }))
 vi.mock('../../lib/preparo/disco', async (importar) => ({
   ...(await importar<typeof import('../../lib/preparo/disco')>()),
   lerIndiceDoPreparo: async () => ({ estado: 'novo' }),
