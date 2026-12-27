@@ -2,7 +2,7 @@ import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { CenariosNaSessao } from '../cenariosNaSessao'
 import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena } from '../../lib/fogFilter'
 import { signalColor } from '../../lib/signals'
-import { type MapData, type DoorState, type Pin, type TokenContract, type Token } from '../../types/map'
+import { type FloorPiece, type MapData, type DoorState, type Pin, type TokenContract, type Token } from '../../types/map'
 import { type HostWorld, allScenes, travelLookup, tableSceneKey, type HostScene, sceneKey, type RpgDoMundo } from './mundoDaSessao'
 import { type BarrasParaJogador, barrasParaJogador } from '../../lib/vidaDaFicha'
 import { type FormasVisiveis, formasVisiveisDoMapa } from '../../lib/mudarFicha'
@@ -90,9 +90,9 @@ export interface ContextoDoRecorte {
   existingMemory: (playerId: string, map: MapData, piso?: number) => PlayerMemory | undefined
   rememberedPlaces: (playerId: string) => string[]
   memoryFor: (playerId: string, map: MapData, world: HostWorld) => PlayerMemory
-  esquecerForaDoChao: (memory: SceneMemory, floorMap: MapData, seen?: Exploration) => void
+  esquecerForaDoChao: (memory: SceneMemory, floorMap: MapData, chaoDele: () => FloorPiece[], seen?: Exploration) => void
   esquecerSalasQueAbriram: (playerId: string, map: MapData, memory: PlayerMemory, cut: PlayerMapView) => boolean
-  inheritFromTokens: (playerId: string, map: MapData, memory: PlayerMemory) => void
+  inheritFromTokens: (playerId: string, map: MapData, memory: PlayerMemory, chaoDele: () => FloorPiece[]) => void
   recordTokenMemories: (map: MapData, view: PlayerMapView, doorsById: ReadonlyMap<string, DoorState>, seq: number) => void
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
   elsewhereFor: (playerId: string, world: HostWorld, here: HostScene) => OwnTokenElsewhere[]
@@ -230,25 +230,6 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // NÉVOA DO GRUPO: o que o grupo abriu enquanto ele faltou entra na memória antes do recorte.
     nevoaDoGrupo.entregarNoRecorte(playerId, map, memory)
     const exp = memory.exp
-    // FORA DO CHÃO (N6): de "Livre" para "Bloqueado", o que ele lembra fora do Chão sai antes do recorte.
-    esquecerForaDoChao(memory, floorMapOf(playerId, map), memory.seen)
-    // MEMÓRIA POR FICHA: o que as fichas que são olho dele já viram entra antes do recorte.
-    inheritFromTokens(playerId, map, memory)
-    // Planta revelada (cena conhecida por todos, ou "Revelar planta para…"):
-    // marcada ANTES do recorte, para a planta sair já neste snapshot. Uma vez
-    // por memória: `markAll` varre o mapa inteiro e o snapshot sai a cada passo.
-    // PISOS: o veto é o do piso que ele vê (a memória é deste piso).
-    if (!memory.planMarked && planRevealedFor(playerId, scene)) {
-      const pisoDele = floorMapOf(playerId, map)
-      // SALA SECRETA (N3): a fechada entra como chão vazio (o recorte não manda nada de dentro); a aberta, não.
-      markAll(exp, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), memory.secretRooms))
-      memory.planMarked = true
-    }
-    // MEMÓRIA DA PLANTA (`memory.plan`): sem ela o explorado mostra o PRESENTE —
-    // a parede e o texto que o mestre mudou longe do jogador. Explorado que
-    // cresceu fora da visão (ver `explorationGrewSince`) ainda não tem planta
-    // lembrada: esse recorte sai sem ela (o presente) e guarda o que saiu.
-    const fromExplored = explorationGrewSince(exp, bitsAtLastCut.get(memory))
     const entered = enteredRooms.get(playerId)?.get(map.id)
     // SÓ IDA: o host enxerga a outra cena e diz, por saída, se o par é a
     // chegada oculta. Ao jogador vai só o booleano (`pinForPlayer`).
@@ -264,7 +245,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const formas = formasDoMapa(map, world)
     // PEÇA DO ACERVO LIGADA AO JOGADOR: a régua do host (`fichasDoPersonagem`) decide o que não sai `emprestada`.
     const fichasDele = new Set(fichasDoPersonagem(playerId, world).map(({ token }) => token.id))
-    const recortar = (): PlayerMapView =>
+    const recortar = (planta: PlayerMemory['plan']): PlayerMapView =>
       filterMapForPlayer(
         mapaDoRecorte,
         playerId,
@@ -279,7 +260,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
         secretReveals,
         memory.secretRooms,
         peekingFor(playerId, scene),
-        fromExplored ? undefined : memory.plan,
+        planta,
         memory.marcas,
         oneWay,
         companionMarks(),
@@ -291,10 +272,33 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
         fichasDele,
         leitorPara(playerId),
       )
-    let cut = recortar()
+    // FORA DO CHÃO (N6): de "Livre" para "Bloqueado", o que ele lembra fora do Chão sai antes do recorte. O Chão é o da
+    // visão DELE, contado por um recorte à parte, que só roda nessa troca: ele não depende do que está lembrado.
+    let chaoDaVisao: FloorPiece[] | undefined
+    const chaoDele = (): FloorPiece[] => (chaoDaVisao ??= recortar(undefined).chaoDaVisao)
+    esquecerForaDoChao(memory, floorMapOf(playerId, map), chaoDele, memory.seen)
+    // MEMÓRIA POR FICHA: o que as fichas que são olho dele já viram entra antes do recorte.
+    inheritFromTokens(playerId, map, memory, chaoDele)
+    // Planta revelada (cena conhecida por todos, ou "Revelar planta para…"):
+    // marcada ANTES do recorte, para a planta sair já neste snapshot. Uma vez
+    // por memória: `markAll` varre o mapa inteiro e o snapshot sai a cada passo.
+    // PISOS: o veto é o do piso que ele vê (a memória é deste piso).
+    if (!memory.planMarked && planRevealedFor(playerId, scene)) {
+      const pisoDele = floorMapOf(playerId, map)
+      // SALA SECRETA (N3): a fechada entra como chão vazio (o recorte não manda nada de dentro); a aberta, não.
+      markAll(exp, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), memory.secretRooms))
+      memory.planMarked = true
+    }
+    // MEMÓRIA DA PLANTA (`memory.plan`): sem ela o explorado mostra o PRESENTE —
+    // a parede e o texto que o mestre mudou longe do jogador. Explorado que
+    // cresceu fora da visão (ver `explorationGrewSince`) ainda não tem planta
+    // lembrada: esse recorte sai sem ela (o presente) e guarda o que saiu.
+    const fromExplored = explorationGrewSince(exp, bitsAtLastCut.get(memory))
+    const planta = fromExplored ? undefined : memory.plan
+    let cut = recortar(planta)
     // SALA SECRETA QUE ABRE (N3, passo 4): o lugar dela nasce PRETO, não lembrado.
     // O recorte acima já leu o explorado velho; se a memória mudou, refaz.
-    if (esquecerSalasQueAbriram(playerId, map, memory, cut)) cut = recortar()
+    if (esquecerSalasQueAbriram(playerId, map, memory, cut)) cut = recortar(planta)
     memory.secretasFechadas = new Map(cut.closedSecretRooms.map((r) => [r.id, r.points]))
     // CABINE DE TRANSPORTE: só as paradas que o recorte JÁ mandou ganham o
     // "aqui/longe" — nada da cabine além disso, nada de parada escondida.

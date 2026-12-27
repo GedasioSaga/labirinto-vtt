@@ -1,12 +1,11 @@
-import { type MapData, type RegionPoint, type DoorState, type TokenContract } from '../../types/map'
+import { type FloorPiece, type MapData, type RegionPoint, type DoorState, type TokenContract } from '../../types/map'
 import { type PlayerMemory, sceneMemoryId, dimsOf, memoryKey, worldSizeOf, blankExploration, mapIdOfMemory, type SceneMemory, touchScene, inheritMemory, rememberDoor } from '../memoriaNoHost'
 import { resizeExploration, forgetBlocked, type Exploration, forgetOutsideFloor, markRings, forgetInside } from '../../lib/exploration'
 import { emptyPlanMemory, type PlayerMapView, playerEyeTokens, memoryVetoRings } from '../../lib/fogFilter'
 import { type HostWorld, allScenes, sceneKey, type HostScene } from './mundoDaSessao'
 import { MAX_SCENE_MEMORIES_PER_PLAYER, MAX_SCENE_MEMORIES_PER_TOKEN } from './limitesDaSessao'
-import { foraDoChaoLivre, chaoQueLimita } from '../../lib/offFloor'
+import { foraDoChaoLivre } from '../../lib/offFloor'
 import { buildFloorOutline } from '../../lib/floorContour'
-import { comAsAguasDoJogador } from '../../lib/agua/comoChao'
 import { sameExploration } from '../telaEnviadaNoHost'
 import { esquecerACasaInteira } from '../../lib/nevoa/memoriaDaCasaDividida'
 
@@ -192,12 +191,16 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
    * (`forgetOutsideFloor`) no explorado e, na do jogador, também no que ele
    * viu (`seen`, o que "Dar o que o grupo viu" repassa). Só apaga, nunca marca.
    * Cena sem peça de Chão: nenhum anel, nada muda. `floorMap` é o piso dele.
+   *
+   * `chaoDele` é o Chão da visão DELE, contado pelo próprio recorte (`PlayerMapView.chaoDaVisao`): a sala secreta, a da
+   * zona oculta, a da camada escondida e a água secreta contam como Chão para o mestre, e contadas aqui a lembrança
+   * sobrava no formato delas (26/12/2026). Só é pedido quando há o que esquecer.
    */
-  const esquecerForaDoChao = (memory: SceneMemory, floorMap: MapData, seen?: Exploration): void => {
+  const esquecerForaDoChao = (memory: SceneMemory, floorMap: MapData, chaoDele: () => FloorPiece[], seen?: Exploration): void => {
     const limita = !foraDoChaoLivre(floorMap)
-    if (limita && memory.chaoLimitava !== true) {
-      // A água conta como Chão só a que ele recebe: a secreta e a da camada Chão escondida não seguram lembrança.
-      const aneis = buildFloorOutline(chaoQueLimita(comAsAguasDoJogador(floorMap))).flatMap((poligono) => [poligono.outer, ...poligono.holes])
+    const lembra = (exp: Exploration): boolean => exp.rings.length > 0 || exp.bits.some((b) => b !== 0)
+    if (limita && memory.chaoLimitava !== true && (lembra(memory.exp) || (seen !== undefined && lembra(seen)))) {
+      const aneis = buildFloorOutline(chaoDele()).flatMap((poligono) => [poligono.outer, ...poligono.holes])
       if (aneis.length > 0) {
         forgetOutsideFloor(memory.exp, aneis)
         if (seen !== undefined) forgetOutsideFloor(seen, aneis)
@@ -252,7 +255,7 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
    * escondida e ficha de outra cena não entram. Célula que hoje é área
    * proibida (sala secreta que já abriu, teto) não passa.
    */
-  const inheritFromTokens = (playerId: string, map: MapData, memory: PlayerMemory): void => {
+  const inheritFromTokens = (playerId: string, map: MapData, memory: PlayerMemory, chaoDele: () => FloorPiece[]): void => {
     let forbidden: RegionPoint[][] | null = null
     // PISOS: só a ficha que está no piso que o jogador vê — a do outro piso lembra OUTRO piso.
     const floorMap = floorMapOf(playerId, map)
@@ -261,7 +264,7 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
       const source = existingTokenMemory(t.id, map)
       if (source === undefined) continue
       // FORA DO CHÃO (N6): a ficha que viu lá fora em "Livre" não devolve isso ao jogador em "Bloqueado".
-      esquecerForaDoChao(source, floorMap)
+      esquecerForaDoChao(source, floorMap, chaoDele)
       // SALA SECRETA (N3): a fechada passa (é chão vazio na memória); a que já abriu para ele, não.
       forbidden ??= memoryVetoRings(floorMap, olhos, memory.secretRooms)
       inheritMemory(memory, source, forbidden)

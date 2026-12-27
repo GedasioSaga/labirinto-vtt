@@ -106,6 +106,13 @@ export interface PlayerMapView {
   closedSecretRooms: SalaSecreta[]
   openSecretRooms: SalaSecreta[]
   /**
+   * FORA DO CHÃO (26/12/2026) — o Chão que limita a visão DELE neste recorte, sem nada do que ele não recebe (sala
+   * secreta fechada, zona oculta, camada escondida, desenho e água secretos, casa de teto fechado). É a régua do que a
+   * memória esquece quando a cena volta a "Bloqueado": outra lista deixava a lembrança no formato do segredo. Não sai pela
+   * rede.
+   */
+  chaoDaVisao: FloorPiece[]
+  /**
    * VER PELA PORTA ABERTA — a espiada deste jogador, ou `null` quando ninguém
    * dele está no vão de uma porta aberta de prédio de teto fechado. Sai pela
    * rede (`snapshot.peek`): a tela recorta o telhado desses prédios pela visão

@@ -24,6 +24,7 @@ import { SEM_PROPS, SEM_TEXTURAS } from './listasVazias'
 import { roomHasRoof } from '../roomOps'
 import type { PinReader } from './pinosParaJogador'
 import { aguasDaVisaoDoJogador } from '../agua/comoChao'
+import { chaoQueLimita } from '../offFloor'
 import { isDoorPassable } from '../collision'
 import { tokenReachesDoor } from '../doorReach'
 import { lerCoberturas } from '../../regras/coberturas'
@@ -763,6 +764,8 @@ export function faseDasParedesTetosEVisao(ctx: {
     aguasDaVisao === map.aguas && !formasDaVisaoMudaram
       ? mapaDaVisao
       : { ...mapaDaVisao, aguas: aguasDaVisao, regions: regioesDaVisao, drawings: desenhosDaVisao, texturas: texturasDaVisao }
+  /** O Chão que limita a visão DELA, o mesmo que a visão enviada usa: é por ele que a lembrança de fora do Chão sai (`esquecerForaDoChao`). */
+  const chaoDaVisao = chaoQueLimita({ ...mapaDaVisaoDoJogador, floor: playerFloorForVision })
   /**
    * Chão da conta do cone DESTE prédio: o do jogador mais as peças que só o
    * teto dele escondia (o chão que o balde cria ao encher o interior). Sem
@@ -917,5 +920,5 @@ export function faseDasParedesTetosEVisao(ctx: {
     visionByTokenSent = ownTokens.map((t, i) => sightFrom(t, sentSegmentsOf(i), darkness))
     vision = visionByTokenSent.flat()
   }
-  return { knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, shownCells, insideClosedSecretRoom, isSecretRoomWall, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsOf, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
+  return { chaoDaVisao, knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, shownCells, insideClosedSecretRoom, isSecretRoomWall, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsOf, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
 }

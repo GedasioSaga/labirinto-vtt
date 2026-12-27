@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { decodeExploration, isPointExplored } from '../lib/exploration'
 import { createEmptyMap } from '../lib/mapFactory'
-import type { Agua, FloorPiece, MapData, RegionPoint } from '../types/map'
+import type { Agua, Drawing, FloorPiece, MapData, Region, RegionPoint } from '../types/map'
 import { createHostSession, type HostResult } from './hostSession'
 import type { HostMessage } from './protocol'
 
@@ -30,6 +30,10 @@ const lago = (extra: Partial<Agua>): Agua => ({
   cor: '#2f7f8f',
   ...extra,
 })
+
+/** Uma sala no lugar do lago: conta como Chão, como a água. */
+const sala = (extra: Partial<Region>): Region => ({ id: 'cofre', points: lago({}).pontos, tag: '', fillColor: '#2b2b2b', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Cofre' }, ...extra })
+const desenhoCheio: Drawing = { id: 'mancha', kind: 'rect', x: 620, y: 220, w: 160, h: 160, color: '#ffffff', width: 2, filled: true, fillAlpha: 1 }
 
 function cena(aguas: Agua[], extra: Partial<MapData> = {}): MapData {
   return {
@@ -71,5 +75,20 @@ describe('Fora do Chão de volta a Bloqueado: a lembrança fora do Chão', () =>
     // Com a camada Chão escondida, o Chão não limita a visão dele: a lembrança é a da mesma cena sem a água.
     const escondida: Partial<MapData> = { versaoDasCamadas: 2, ocultasDoJogador: ['chao'] }
     expect(lembraOLago(cena([lago({})], escondida)), 'lago da camada Chão escondida').toBe(lembraOLago(cena([], escondida)))
+  })
+
+  it('a sala secreta, a da zona oculta, a da camada escondida e o desenho secreto também não: a tela dela é a mesma de sem nada ali', () => {
+    expect(lembraOLago(cena([], { regions: [sala({})] })), 'a sala comum conta como Chão').toBe(true)
+    expect(lembraOLago(cena([], { drawings: [desenhoCheio] })), 'o desenho cheio conta como Chão').toBe(true)
+    const zona = { id: 'z', name: 'Emboscada', revealed: false, points: [{ x: 600, y: 200 }, { x: 800, y: 200 }, { x: 800, y: 400 }, { x: 600, y: 400 }] }
+    const escondidas: Record<string, Partial<MapData>> = {
+      'sala secreta': { regions: [sala({ secret: true })] },
+      'sala dentro da secreta': { regions: [sala({ secret: true }), sala({ id: 'nicho', parentId: 'cofre' })] },
+      'sala na zona oculta': { regions: [sala({})], concealZones: [zona] },
+      'sala da camada escondida': { regions: [sala({})], versaoDasCamadas: 2, ocultasDoJogador: ['salas'] },
+      'desenho secreto': { drawings: [{ ...desenhoCheio, secret: true }] },
+      'desenho na zona oculta': { drawings: [desenhoCheio], concealZones: [zona] },
+    }
+    expect(Object.entries(escondidas).filter(([, extra]) => lembraOLago(cena([], extra))).map(([nome]) => nome)).toEqual([])
   })
 })
