@@ -18,7 +18,14 @@ Uma página, fonte única. Quando uma memória antiga do Claude disser outra coi
 - Agente que bate no limite de passos: conferir a hora do último registro e retomar na hora.
 
 ## Onde e como gravar
-- Tudo direto na main, sem worktree. Única exceção: o worktree de release que o `publicar-versao.cjs` usa.
+- **FLECHAS E MAIN PROTEGIDA (ordem do dono, 27/12/2026 16:00; vence as linhas de baixo):** cada parte do programa tem uma equipe dona, a flecha. Cada item é um trabalho só, com ramo `flecha/<nome>` e worktree próprios, nas etapas Análise, Construir, Testar e Pull request. No máximo 5 itens ao mesmo tempo, e dois itens que precisam do mesmo arquivo rodam um depois do outro.
+  - A main só recebe pull request com o teste curto do GitHub verde e o ramo em dia com ela, um por vez. "Feito" é estar na main com o teste curto verde.
+  - Teste curto (`.github/workflows/curto.yml`, até 10 min): tipos, guarda e os testes de código mais perto da mudança, mais os de puzzle, minigame, campanha e segredo. Falhou duas vezes: o item fica bloqueado, com o motivo.
+  - A foto ou o vídeo na tela vem depois de entrar na main, no PC, um por vez, até 10 min. Passou do tempo é "não testado", nunca "passou".
+  - Quebrou a main: desfazer na hora, também por pull request.
+  - A fila, o mapa de arquivos e os defeitos ficam em `FILA.md`, `MAPA.md` e `BUGS.md`, na pasta principal, fora do git. Só quem conduz escreve neles.
+  - O retrato do HTML inteiro (`*.caracterizacao.test.tsx`) não está no teste curto, porque muda a cada botão e daria conflito entre as flechas (DECISÃO DO CLAUDE): é refeito e lido antes de cada versão.
+- O `publicar-versao.cjs` usa a sua própria worktree, do ramo `release/<versão>`.
 - Commit só dos próprios caminhos: `git commit -- <caminhos>`. Nunca `git add .` nem `commit -a`.
 - Antes de `git worktree remove`, remover as junções `node_modules`.
 - Hora nos registros sempre pelo relógio (`date`), nunca estimada.

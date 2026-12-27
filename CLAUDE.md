@@ -47,8 +47,8 @@ Rode todos de PowerShell. Os caminhos partem da raiz do repo.
 ## Pegadinhas conhecidas
 
 - **git log**: o shell reescreve `git log` e corta a saída. Use `rtk proxy git log ...`.
-- **Commit**: só dos próprios caminhos, com `git commit -- <caminhos>`. Nunca `git add .`, `commit -a` nem add + commit, porque outros agentes escrevem na main ao mesmo tempo.
-- **Main**: tudo direto na main, sem worktree. A única exceção é o worktree de release do `publicar-versao.cjs`.
+- **Commit**: só dos próprios caminhos, com `git commit -- <caminhos>`. Nunca `git add .` nem `commit -a`.
+- **Main**: protegida desde 27/12/2026 (ordem do dono). Só entra por pull request com o teste curto do GitHub verde (`.github/workflows/curto.yml`, até 10 min). Cada item tem o seu ramo `flecha/<nome>` e a sua worktree; ninguém edita a main direto. O jeito de abrir, mandar e fechar está em `docs/REGRAS-DE-TRABALHO.md`.
 - **Worktree**: antes de `git worktree remove`, remova as junções `node_modules`. Senão ele apaga o `node_modules` compartilhado.
 - **Hora**: nos registros (PEDIDOS, HANDOFF), a hora real sai do `date`. Nunca estime.
 - **Disco**: piso de 8 GB livres no C:. Confira antes de build, suíte ou workflow longo.
