@@ -140,9 +140,9 @@ function drawOutsideShade(graphics: Graphics, bounds: MapBoundsRect, viewport: V
 }
 
 /** A margem escurece aos poucos por esta distância, em casas, e em tantas faixas que nenhuma se nota. */
-const CASAS_DA_PENUMBRA = 16
+const CASAS_DA_PENUMBRA = 40
 const FAIXAS_DA_PENUMBRA = 32
-const ALFA_DA_PENUMBRA = 0.28
+const ALFA_DA_PENUMBRA = 0.12
 const COR_DA_PENUMBRA = 0x00000a
 /** As marcas de canto, em px de tela. */
 const BRACO_DO_CANTO = 26

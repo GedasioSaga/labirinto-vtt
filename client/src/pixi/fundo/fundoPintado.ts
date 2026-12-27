@@ -23,10 +23,10 @@ export const ehPintado = (fundo: IdDoFundo): boolean => PLANOS[fundo] !== undefi
 const LADO_DE_LONGE = 2048
 /** Bloco pequeno sobra pouco fora da tela: 0,26 MB cada. */
 const LADO_DO_BLOCO = 256
-const PONTOS_DO_NIVEL = [11, 17, 26, 40] as const
+const PONTOS_DO_NIVEL = [6, 11, 17, 26, 40] as const
 /** 48 blocos = 12,6 MB: com a imagem de longe, menos de 30 MB. */
 const BLOCOS_GUARDADOS = 48
-/** A imagem de longe ainda serve esticada até aqui. */
+/** Uma imagem ainda serve esticada até aqui, a de longe e a dos blocos. */
 const ESTICA_ATE = 1.3
 /** Rodando a roda do mouse os níveis passam correndo: o bloco só começa com o zoom parado este tanto (ms). */
 const ZOOM_PARADO_MS = 90
@@ -194,10 +194,12 @@ export async function criarFundoPintado(pedido: PedidoDoDesenho, vale: () => boo
 
   function escolherNivel(lugar: { x: number; y: number; escala: number }, larg: number, alt: number): number {
     if (lugar.escala < resDeLonge * ESTICA_ATE) return -1
-    for (let nivel = PONTOS_DO_NIVEL.length - 1; nivel > 0; nivel -= 1) {
-      if (PONTOS_DO_NIVEL[nivel] <= lugar.escala * 1.05 && blocosNaTela(nivel, lugar, larg, alt, -plano.folga, lado + plano.folga).quantos <= BLOCOS_GUARDADOS) return nivel
+    // O primeiro nível nítido o bastante para este zoom; se ele não cabe na conta dos blocos, o de baixo.
+    const nitido = PONTOS_DO_NIVEL.findIndex((pontos) => pontos * ESTICA_ATE >= lugar.escala)
+    for (let nivel = nitido < 0 ? PONTOS_DO_NIVEL.length - 1 : nitido; nivel >= 0; nivel -= 1) {
+      if (blocosNaTela(nivel, lugar, larg, alt, -plano.folga, lado + plano.folga).quantos <= BLOCOS_GUARDADOS) return nivel
     }
-    return blocosNaTela(0, lugar, larg, alt, -plano.folga, lado + plano.folga).quantos <= BLOCOS_GUARDADOS ? 0 : -1
+    return -1
   }
 
   /** Confere o que a tela pede. Roda antes de cada quadro, então mexer nos nós fica para depois dele. */

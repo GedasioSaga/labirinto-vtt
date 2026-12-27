@@ -5,7 +5,7 @@
  */
 import type { IdDaPaisagem } from '../../types/map'
 import { FICHA_DO_FUNDO } from '../../regras/fundoDaCena'
-import { FUNDOS_GRANDES } from '../../regras/fundosGrandes'
+import { fundoGrande } from '../../regras/fundosGrandes'
 import type { IdDoFundo } from '../../types/mapa/vista'
 import { paisagemPronta } from './arteDaVista'
 import type { CriarPlano } from './fundos/grandes/plano'
@@ -65,7 +65,7 @@ async function miniaturaDoPlano(fundo: IdDoFundo, criar: CriarPlano): Miniatura 
 
 export const miniaturaDoFundo = (fundo: IdDoFundo): Miniatura =>
   naFila(fundo, async () => {
-    const plano = FUNDOS_GRANDES ? PLANOS[fundo] : undefined
+    const plano = fundoGrande(fundo) ? PLANOS[fundo] : undefined
     if (plano !== undefined) return miniaturaDoPlano(fundo, plano)
     const c = await pintarLadrilho({ fundo, hora: 'dia' }, PONTOS_POR_CASA)
     const { x, y, w, h } = CORTE

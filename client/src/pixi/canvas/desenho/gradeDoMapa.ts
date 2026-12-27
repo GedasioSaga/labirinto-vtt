@@ -7,7 +7,7 @@ import { muralhasDasZonas } from '../../../lib/batalha/zona'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { computeAlignedGridLines, type GridAlignResult } from '../../../lib/gridAlign'
 import { visibleRegions, visibleWalls } from '../../../lib/layers'
-import { FUNDOS_GRANDES } from '../../../regras/fundosGrandes'
+import { fundoGrande } from '../../../regras/fundosGrandes'
 import { equipesAtivas, personagensAtivos, sistemaAtivo, useAdventureStore } from '../../../stores/adventureStore'
 import { mirasParaDesenhar, useMiraNoMapa } from '../../../stores/batalha/miraNoMapa'
 import { useBatalhaStore } from '../../../stores/batalhaStore'
@@ -268,7 +268,7 @@ export function criarGradeDoMapa(ctx: ContextoDaGradeDoMapa) {
       drawMapBounds(ctx.mapBoundsGraphics, map, viewport, pixel)
       return
     }
-    const comFundo = FUNDOS_GRANDES && fundoNoMapaDoMestre(map.ladoDeFora)
+    const comFundo = fundoGrande(map.ladoDeFora?.paisagem) && fundoNoMapaDoMestre(map.ladoDeFora)
     // DESEMPENHO (F8): desenhada com uma tela de folga para cada lado; o pan
     // dentro da folga não refaz o Graphics (nem o lote do mundo). Ver vistaCoberta.ts.
     const vista = portaoDaMoldura.precisa(`${ctx.camera.scale}|${ctx.app.renderer.resolution}|${map.width}|${map.height}|${map.grid}|${comFundo}`, viewport)

@@ -1,6 +1,6 @@
 /** Qual desenho cada fundo usa. Só desce para quem tem fundo na cena: a página da jogadora não carrega esta arte à toa. */
 import type { Renderer } from 'pixi.js'
-import { FUNDOS_GRANDES } from '../../regras/fundosGrandes'
+import { fundoGrande } from '../../regras/fundosGrandes'
 import type { DesenhoNoPalco, PedidoDoDesenho } from './desenhoNoPalco'
 import { criarFundoMacio, ehMacio } from './fundoMacio'
 import { criarFundoPintado, ehPintado } from './fundoPintado'
@@ -16,7 +16,7 @@ export interface OpcoesDoDesenho {
 }
 
 export async function criarDesenho(pedido: PedidoDoDesenho, { renderer, vale, aoMudar }: OpcoesDoDesenho): Promise<DesenhoNoPalco | null> {
-  if (FUNDOS_GRANDES && renderer !== undefined) {
+  if (fundoGrande(pedido.fundo) && renderer !== undefined) {
     const semLadrilho = ehMacio(pedido.fundo) ? await criarFundoMacio(renderer, pedido, vale) : ehPintado(pedido.fundo) ? await criarFundoPintado(pedido, vale, aoMudar) : null
     if (semLadrilho !== null || !vale()) return semLadrilho
   }
