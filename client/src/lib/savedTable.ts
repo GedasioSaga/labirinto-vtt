@@ -145,6 +145,11 @@ export interface SavedSceneMemory {
    * recém-aberta. Só no arquivo do mestre; nunca vai ao jogador.
    */
   secretasFechadas?: SavedSecretRoom[]
+  /**
+   * FORA DO CHÃO (N6): o Chão limitava a visão na última conferência desta memória (`SceneMemory.chaoLimitava`). `false` =
+   * gravada em "Livre": em "Bloqueado", o que está fora do Chão ainda tem de sair. Ausente = mesa de antes de 27/12/2026.
+   */
+  chaoLimitava?: boolean
 }
 
 /** Uma sala secreta fechada da memória gravada: o id e o polígono do último recorte em que estava fechada. */
@@ -301,7 +306,7 @@ function parseSecretRooms(value: unknown): SavedSecretRoom[] | undefined {
 
 function parseSceneMemory(value: unknown): SavedSceneMemory | null {
   if (!isRecord(value)) return null
-  const { mapId, width, height, grid, explored, doors, secretasFechadas } = value
+  const { mapId, width, height, grid, explored, doors, secretasFechadas, chaoLimitava } = value
   if (typeof mapId !== 'string' || mapId === '') return null
   if (!isPositiveNumber(width) || !isPositiveNumber(height) || !isPositiveNumber(grid)) return null
   const wire = parseExploredWire(explored)
@@ -312,7 +317,11 @@ function parseSceneMemory(value: unknown): SavedSceneMemory | null {
     .filter((door): door is SavedDoor => door !== null)
   // Mesa gravada por versão antiga não tem o campo: abre igual, sem ele.
   const fechadas = secretasFechadas === undefined ? undefined : parseSecretRooms(secretasFechadas)
-  return { mapId, width, height, grid, explored: wire, doors: seen, ...(fechadas === undefined ? {} : { secretasFechadas: fechadas }) }
+  return {
+    mapId, width, height, grid, explored: wire, doors: seen,
+    ...(fechadas === undefined ? {} : { secretasFechadas: fechadas }),
+    ...(typeof chaoLimitava === 'boolean' ? { chaoLimitava } : {}),
+  }
 }
 
 function parseSeatExploration(value: unknown): SavedSeatExploration | null {

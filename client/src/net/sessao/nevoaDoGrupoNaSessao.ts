@@ -4,9 +4,9 @@ import { esquecerACasaInteira } from '../../lib/nevoa/memoriaDaCasaDividida'
 import { mapaDoPiso } from '../../lib/pisos'
 import { MAX_CENAS_DO_GRUPO, type SavedGroupFog, type SavedSeatExploration } from '../../lib/savedTable'
 import { type AlvoDaNevoa, type EscopoDaNevoa, faltouNaCena, type ResultadoDoReinicio } from '../../regras/nevoaDoGrupo'
-import type { MapData, RegionPoint, TokenContract } from '../../types/map'
+import type { FloorPiece, MapData, RegionPoint, TokenContract } from '../../types/map'
 import type { HostSession, HostSessionOptions } from '../contratoDaSessao'
-import { blankExploration, dimsOf, forgetSceneMemories, type MemoryDims, type PlayerMemory, type SceneMemory, sceneMemoryId, worldSizeOf } from '../memoriaNoHost'
+import { blankExploration, copiaDoExplorado, dimsOf, forgetSceneMemories, lugaresQueAbriram, type MemoryDims, type PlayerMemory, type SceneMemory, sceneMemoryId, soNoChaoDele, worldSizeOf } from '../memoriaNoHost'
 import { encodeExplorationKept, type ViewInputs } from '../telaEnviadaNoHost'
 import { type HostMapSource, type HostScene, type HostWorld, toWorld } from './mundoDaSessao'
 import type { PlayerRecord } from './registrosDaSessao'
@@ -43,7 +43,7 @@ export interface NevoaDoGrupoNaSessao {
   /** Entrou (não é troca de aparelho): separa as cenas que o grupo abriu na ausência. `saiuEm` null = primeira vez nesta sala. */
   entrou: (playerId: string, nome: string, saiuEm: number | null) => void
   /** Antes do recorte: soma, uma vez por cena e piso, o que estava separado, se o mestre deixa. */
-  entregarNoRecorte: (playerId: string, map: MapData, memory: PlayerMemory) => void
+  entregarNoRecorte: (playerId: string, map: MapData, memory: PlayerMemory, chaoDele: () => FloorPiece[]) => void
   readonly metodosDaNevoaDoGrupo: Pick<HostSession, 'reiniciarNevoa' | 'savedGroupFog' | 'entregarNevoaDoGrupo'>
 }
 
@@ -74,22 +74,10 @@ interface Saida {
   readonly pendentes: readonly string[]
 }
 
-const copiaDoExplorado = (exp: Exploration): Exploration => ({ ...exp, bits: exp.bits.slice(), rings: [...exp.rings] })
-
 /** O explorado no tamanho que o mapa tem agora (o mesmo objeto, se já é o dele). Outra grade é outro mapa: `null`. */
 function noTamanho(exp: Exploration, de: MemoryDims, para: MemoryDims): Exploration | null {
   if (de.grid !== para.grid) return null
   return de.width === para.width && de.height === para.height ? exp : resizeExploration(exp, worldSizeOf(para))
-}
-
-/** O lugar das salas de `antes` que já não estão em `fechadas`: o polígono de então e, se a sala ainda existe, o de agora. */
-function lugaresQueAbriram(antes: ReadonlyMap<string, RegionPoint[]> | undefined, fechadas: ReadonlySet<string>, map: MapData): RegionPoint[][] {
-  if (antes === undefined) return []
-  return [...antes].flatMap(([id, points]) => {
-    if (fechadas.has(id)) return []
-    const agora = map.regions.find((r) => r.id === id)?.points
-    return agora === undefined ? [points] : [points, agora]
-  })
 }
 
 function cenasGravadas(grupo: SavedGroupFog | undefined): Map<string, CenaDoGrupo> {
@@ -137,7 +125,7 @@ export function criarNevoaDoGrupoNaSessao(ctx: ContextoDaNevoaDoGrupo): NevoaDoG
     for (const byScene of memories.values()) {
       const memory = byScene.get(memoryId)
       const visto = memory === undefined ? null : noTamanho(memory.seen, memory.dims, dims)
-      if (memory !== undefined && visto !== null) mergeExploration(exp, visto, lugaresQueAbriram(memory.secretasFechadas, fechadas, chao))
+      if (memory !== undefined && visto !== null) mergeExploration(exp, visto, lugaresQueAbriram(memory.secretasNoChao ?? memory.secretasFechadas, fechadas, chao))
     }
     const abriu = exp.bits.some((byte, i) => byte !== bitsAntes[i])
     if (antes === undefined && !abriu) return
@@ -182,7 +170,7 @@ export function criarNevoaDoGrupoNaSessao(ctx: ContextoDaNevoaDoGrupo): NevoaDoG
     if (dela.size > 0) separados.set(playerId, { cenas: dela, voltaDe: xara !== undefined && xara.clientId === null ? xara.playerId : null })
   }
 
-  const entregarNoRecorte = (playerId: string, map: MapData, memory: PlayerMemory): void => {
+  const entregarNoRecorte = (playerId: string, map: MapData, memory: PlayerMemory, chaoDele: () => FloorPiece[]): void => {
     const piso = pisoOf(playerId, map)
     const id = chaveDaCena(map.id, piso)
     recortadas.set(id, { map, piso, em: now() })
@@ -198,9 +186,7 @@ export function criarNevoaDoGrupoNaSessao(ctx: ContextoDaNevoaDoGrupo): NevoaDoG
     const chao = floorMapOf(playerId, map)
     const olhos = playerEyeTokens(chao, playerId, ownership, loansFor(playerId))
     const fechadas = new Set(salasSecretasPara(chao, olhos, memory.secretRooms).fechadas.map((sala) => sala.id))
-    mergeExplored(memory.exp, exp, [...memoryVetoRings(chao, olhos, memory.secretRooms), ...lugaresQueAbriram(cena.secretas, fechadas, chao)])
-    // O que veio de fora ainda não passou pelo limite do chão deste mapa: o recorte confere de novo.
-    memory.chaoLimitava = undefined
+    mergeExplored(memory.exp, soNoChaoDele(exp, chao, chaoDele), [...memoryVetoRings(chao, olhos, memory.secretRooms), ...lugaresQueAbriram(cena.secretas, fechadas, chao)])
   }
 
   /** A tela dele sai inteira de novo no próximo envio. */

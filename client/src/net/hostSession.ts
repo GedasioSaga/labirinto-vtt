@@ -261,7 +261,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // RECORTE: o snapshot de cada jogador, o patch contra a última tela e o cache do que já saiu (sessao/recorteNaSessao.ts).
   const {
     formasDoMapa, pastilhasDoMapa, aurasDoMapa, snapshotFor, forgetSentView, barrasDoMapa, resendView, seedSentView,
-    viewIfChanged,
+    viewIfChanged, chaoDaVisaoDe,
   } = criarRecorteNaSessao({
     leitorPara, options, now, players, ownership, papeisDaSessao, peeks, enteredRooms, bitsAtLastCut, seenPins, pinAudiences,
     secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, cassinoNoHost, sentViews, patchClients,
@@ -553,6 +553,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleRouteShow,
   } = criarPistasEMapasNaSessao({
     pistaComoElaLe,
+    chaoDaVisaoDe,
     now,
     players,
     byClient,
@@ -796,7 +797,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const { metodosDasRevelacoes } = criarRevelacoesDoMestreNaSessao({
     pinoPara, preludioEscondeDe, pinAudiences, players, audienceOf, statusOf, sceneFor, pinReceived, rememberClue, rememberPiece, inRoomOrder, pinRead,
     jogadorVePino, porNoQuemVe, cenarios, now, secretReveals, secretRevealOf, memoryFor, floorMapOf, ownership, loansFor,
-    lastViews, forgetSentView, planGrants, existingMemory, pisoOf, sentViews, giveMap, giftMemoryFor, memories, tokenMemories,
+    lastViews, forgetSentView, planGrants, existingMemory, pisoOf, sentViews, giveMap, chaoDaVisaoDe, giftMemoryFor, memories, tokenMemories,
     dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, telaDaMesaEnviada, avancarViewEpoch: () => {
       viewEpoch += 1
     },

@@ -2,7 +2,7 @@ import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { CenariosNaSessao } from '../cenariosNaSessao'
 import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena } from '../../lib/fogFilter'
 import { signalColor } from '../../lib/signals'
-import { type FloorPiece, type MapData, type DoorState, type Pin, type TokenContract, type Token } from '../../types/map'
+import { type FloorPiece, type MapData, type DoorState, type Pin, type RegionPoint, type TokenContract, type Token } from '../../types/map'
 import { type HostWorld, allScenes, travelLookup, tableSceneKey, type HostScene, sceneKey, type RpgDoMundo } from './mundoDaSessao'
 import { type BarrasParaJogador, barrasParaJogador } from '../../lib/vidaDaFicha'
 import { type FormasVisiveis, formasVisiveisDoMapa } from '../../lib/mudarFicha'
@@ -12,11 +12,12 @@ import { aurasDasFormasDoMapa } from '../../lib/batalha/transformacao'
 import { aliadosDe } from '../../lib/batalha/equipes'
 import { type FloorsWire, type HostMessage } from '../protocol'
 import { personagensCegos } from '../../lib/cegueira/fichasCegas'
-import { markAll, markRings, forgetInside, type Exploration } from '../../lib/exploration'
+import { markAll, markRings, forgetInside, ringTouchesRect, type Exploration } from '../../lib/exploration'
 import { explorationGrewSince, comParedesReveladas, planOfSent, encodeExplorationKept, esperaDoMundo, type EsperaDaTela, type SnapshotMessage, type TelaSemRev, contentOf, extrasOf, sameViewInputs, doorsKey, samePlan, type SentView, type ViewInputs } from '../telaEnviadaNoHost'
 import { type RevPorConexao } from './revPorConexao'
 import { oneWayExitsOf } from '../../lib/pinTravel'
-import { rememberDoor, type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
+import { gravarSemOSegredo, rememberDoor, type PlayerMemory, type SceneMemory, type VistaSemOSegredo } from '../memoriaNoHost'
+import { strictlyInside } from '../../lib/nevoa/salaSecreta'
 import { addToSet, inAnyRing, porAtravessarNoFio } from './utilidadesDaSessao'
 import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
 import { centroDaCasa } from '../../lib/batalha/blocos'
@@ -91,9 +92,9 @@ export interface ContextoDoRecorte {
   rememberedPlaces: (playerId: string) => string[]
   memoryFor: (playerId: string, map: MapData, world: HostWorld) => PlayerMemory
   esquecerForaDoChao: (memory: SceneMemory, floorMap: MapData, chaoDele: () => FloorPiece[], seen?: Exploration) => void
-  esquecerSalasQueAbriram: (playerId: string, map: MapData, memory: PlayerMemory, cut: PlayerMapView) => boolean
+  esquecerSalasQueAbriram: (map: MapData, memory: PlayerMemory, cut: PlayerMapView) => boolean
   inheritFromTokens: (playerId: string, map: MapData, memory: PlayerMemory, chaoDele: () => FloorPiece[]) => void
-  recordTokenMemories: (map: MapData, view: PlayerMapView, doorsById: ReadonlyMap<string, DoorState>, seq: number) => void
+  recordTokenMemories: (playerId: string, map: MapData, olhos: PlayerMapView['eyes'], vista: VistaSemOSegredo, doorsById: ReadonlyMap<string, DoorState>, seq: number) => void
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
   elsewhereFor: (playerId: string, world: HostWorld, here: HostScene) => OwnTokenElsewhere[]
   viewInputsFor: (playerId: string, world: HostWorld, here: HostScene) => ViewInputs
@@ -188,6 +189,35 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
   }
 
   /**
+   * A MEMÓRIA QUE PASSA DE MÃO EM MÃO (27/12/2026): a da ficha e o que ele viu (`seen`) vão a colegas que não descobriram
+   * as salas secretas dele. Marcada pela vista dele, a sala por dentro saía como mancha e, vetada, como buraco, os dois
+   * no formato dela. Então elas são marcadas pelo que as fichas dele veriam com TODAS fechadas; a ficha que está dentro de
+   * uma não marca nada. O segundo recorte só roda quando a visão, ou um teto, encosta numa sala que ele descobriu.
+   */
+  const vistaSemOSegredo = (playerId: string, map: MapData, view: PlayerMapView, recortarSoCom: (fichas: string[]) => PlayerMapView): VistaSemOSegredo => {
+    const abertas = view.openSecretRooms
+    if (abertas.length === 0) return view
+    const secretas = [...view.closedSecretRooms, ...abertas]
+    const encosta = (anel: RegionPoint[]): boolean =>
+      abertas.some(({ points }) => {
+        const [xs, ys] = [points.map((p) => p.x), points.map((p) => p.y)]
+        return ringTouchesRect(anel, Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1)
+      })
+    if (!view.eyes.some((olho) => encosta(olho.vision)) && !view.roofs.some(encosta)) return { ...view, closedSecretRooms: secretas }
+    const deFora = playerEyeTokens(floorMapOf(playerId, map), playerId, ownership, loansFor(playerId)).filter((t) => !abertas.some((sala) => strictlyInside(sala.points, t)))
+    if (deFora.length === 0) return { vision: [], eyes: [], blocked: [], roofs: [], closedSecretRooms: secretas }
+    const fechadas = recortarSoCom(deFora.map((t) => t.id))
+    return { ...fechadas, vision: fechadas.eyes.map((olho) => olho.vision) }
+  }
+
+  /** O Chão que limita a visão DELE agora (`PlayerMapView.chaoDaVisao`), para conferir o que chega de outra pessoa. */
+  const chaoDaVisaoDe = (playerId: string, map: MapData, memory: PlayerMemory): FloorPiece[] =>
+    filterMapForPlayer(
+      map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, enteredRooms.get(playerId)?.get(map.id),
+      loansFor(playerId), memory.seenRooms, secretReveals, memory.secretRooms,
+    ).chaoDaVisao
+
+  /**
    * Nunca manda o mapa do host: sempre o recorte de `filterMapForPlayer`. O
    * filtro usa o explorado e as portas lembradas de antes desta visão (a visão
    * atual já entra por si); a marcação vem depois e segue junto para o jogador
@@ -227,8 +257,6 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     definirCegosDoMundo(personagensCegos(world.rpg?.personagens ?? []))
     definirRpgDoMundo(world.rpg)
     const memory = memoryFor(playerId, map, world)
-    // NÉVOA DO GRUPO: o que o grupo abriu enquanto ele faltou entra na memória antes do recorte.
-    nevoaDoGrupo.entregarNoRecorte(playerId, map, memory)
     const exp = memory.exp
     const entered = enteredRooms.get(playerId)?.get(map.id)
     // SÓ IDA: o host enxerga a outra cena e diz, por saída, se o par é a
@@ -245,11 +273,12 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const formas = formasDoMapa(map, world)
     // PEÇA DO ACERVO LIGADA AO JOGADOR: a régua do host (`fichasDoPersonagem`) decide o que não sai `emprestada`.
     const fichasDele = new Set(fichasDoPersonagem(playerId, world).map(({ token }) => token.id))
-    const recortar = (planta: PlayerMemory['plan'] | undefined): PlayerMapView =>
+    /** `fichas`: só com estas no lugar das dele, e com toda sala secreta fechada (a memória que passa adiante). */
+    const recortar = (planta: PlayerMemory['plan'] | undefined, fichas?: string[]): PlayerMapView =>
       filterMapForPlayer(
         mapaDoRecorte,
         playerId,
-        ownership,
+        fichas === undefined ? ownership : { ...ownership, [playerId]: fichas },
         tokenRadiusIn(playerId, map),
         exp,
         memory.doors,
@@ -258,7 +287,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
         loansFor(playerId),
         memory.seenRooms,
         secretReveals,
-        memory.secretRooms,
+        fichas === undefined ? memory.secretRooms : undefined,
         peekingFor(playerId, scene),
         planta,
         memory.marcas,
@@ -277,6 +306,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     let chaoDaVisao: FloorPiece[] | undefined
     const chaoDele = (): FloorPiece[] => (chaoDaVisao ??= recortar(undefined).chaoDaVisao)
     esquecerForaDoChao(memory, floorMapOf(playerId, map), chaoDele, memory.seen)
+    // NÉVOA DO GRUPO: o que o grupo abriu enquanto ele faltou entra na memória antes do recorte.
+    nevoaDoGrupo.entregarNoRecorte(playerId, map, memory, chaoDele)
     // MEMÓRIA POR FICHA: o que as fichas que são olho dele já viram entra antes do recorte.
     inheritFromTokens(playerId, map, memory, chaoDele)
     // Planta revelada (cena conhecida por todos, ou "Revelar planta para…"):
@@ -298,7 +329,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     let cut = recortar(planta)
     // SALA SECRETA QUE ABRE (N3, passo 4): o lugar dela nasce PRETO, não lembrado.
     // O recorte acima já leu o explorado velho; se a memória mudou, refaz.
-    if (esquecerSalasQueAbriram(playerId, map, memory, cut)) cut = recortar(planta)
+    if (esquecerSalasQueAbriram(map, memory, cut)) cut = recortar(planta)
     memory.secretasFechadas = new Map(cut.closedSecretRooms.map((r) => [r.id, r.points]))
     // CABINE DE TRANSPORTE: só as paradas que o recorte JÁ mandou ganham o
     // "aqui/longe" — nada da cabine além disso, nada de parada escondida.
@@ -327,8 +358,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       markRings(exp, [room.points], [...view.blocked, ...view.unseenInsideRemembered, ...room.roomsInside])
     }
     // O que ele VIU, à parte: é o que "Dar o que o grupo viu" repassa.
-    markRings(memory.seen, view.vision, view.blocked)
-    forgetInside(memory.seen, view.roofs)
+    // Sem as salas secretas que ele descobriu: passa a colega que não as achou, e a mancha teria o formato delas.
+    const semOSegredo = vistaSemOSegredo(playerId, map, view, (fichas) => recortar(planta, fichas))
+    gravarSemOSegredo(memory, memory.seen, map, semOSegredo, semOSegredo.vision)
     // TETO DE CONSTRUÇÃO: o teto não entra em `view.blocked` (o contorno do
     // prédio não é segredo, e o veto de lá joga fora o anel de visão inteiro,
     // apagando a memória do jogador longe do prédio). O veto do teto é só a
@@ -351,7 +383,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       doorsSeen.set(w.id, w.door)
       rememberDoor(memory, w.id, w.door, seq)
     }
-    recordTokenMemories(map, view, doorsSeen, seq)
+    recordTokenMemories(playerId, map, view.eyes, semOSegredo, doorsSeen, seq)
     // PAINEL PISTAS: o pino que sai aqui com o texto foi RECEBIDO. O "só de
     // perto" visto de longe (`longe`) chega vazio: ainda não conta.
     for (const pin of view.map.pins) {
@@ -694,6 +726,6 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
 
   return {
     formasDoMapa, pastilhasDoMapa, aurasDoMapa, snapshotFor, forgetSentView, barrasDoMapa, resendView, seedSentView,
-    viewIfChanged,
+    viewIfChanged, chaoDaVisaoDe,
   }
 }

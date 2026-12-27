@@ -7,9 +7,9 @@ import { pecaDoPino, type PecaDeColecao } from '../../lib/colecao'
 import { pinClueForPlayer, aneisQueNaoPassam, memoryVetoRings, playerEyeTokens, type PlayerClueContent } from '../../lib/fogFilter'
 import { type PlayerRecord } from './registrosDaSessao'
 import { CLUE_SHOW_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS } from './limitesDaSessao'
-import type { MapData, Pin, TokenContract } from '../../types/map'
+import type { FloorPiece, MapData, Pin, TokenContract } from '../../types/map'
 import { mergeExploration } from '../../lib/exploration'
-import { rememberDoor, type PlayerMemory } from '../memoriaNoHost'
+import { rememberDoor, soNoChaoDele, type PlayerMemory } from '../memoriaNoHost'
 import { pointInRing } from '../../lib/floorContour'
 import { type SnapshotMessage, type TelaMontada, type ViewInputs } from '../telaEnviadaNoHost'
 import { type RevPorConexao } from './revPorConexao'
@@ -38,6 +38,8 @@ export interface ContextoDasPistasEMapas {
   statusOf: (playerId: string) => PlayerStatus
   pisoOf: (playerId: string, map: MapData) => number
   floorMapOf: (playerId: string, map: MapData) => MapData
+  /** O Chão da visão dele (`recorteNaSessao.ts`), para conferir o que chega de outra pessoa. */
+  chaoDaVisaoDe: (playerId: string, map: MapData, memory: PlayerMemory) => FloorPiece[]
   existingMemory: (playerId: string, map: MapData, piso?: number) => PlayerMemory | undefined
   memoryFor: (playerId: string, map: MapData, world: HostWorld) => PlayerMemory
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
@@ -55,7 +57,7 @@ export interface ContextoDasPistasEMapas {
 }
 
 export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
-  const { now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, revPorConexao, seedSentView, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate, pistaComoElaLe } = ctx
+  const { chaoDaVisaoDe, now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, revPorConexao, seedSentView, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate, pistaComoElaLe } = ctx
 
   /**
    * MINHAS PISTAS — o jogador abriu o cartão do pino. Só vale pino do ÚLTIMO
@@ -213,9 +215,9 @@ export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
     const memory = memoryFor(toPlayerId, map, world)
     // SALA SECRETA (N3): a fechada para quem recebe passa como chão vazio; a que já abriu para ele, não.
     const pisoDele = floorMapOf(toPlayerId, map)
-    if (!mergeExploration(memory.exp, given.seen, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, toPlayerId, ownership, loansFor(toPlayerId)), memory.secretRooms))) return false
-    // FORA DO CHÃO (N6): o doador pode lembrar o lado de fora de quando a cena era "Livre"; o próximo recorte confere de novo.
-    memory.chaoLimitava = undefined
+    // FORA DO CHÃO (N6): o doador pode lembrar o lado de fora de quando a cena era "Livre"; sai só do que chega.
+    const chegando = soNoChaoDele(given.seen, pisoDele, () => chaoDaVisaoDe(toPlayerId, map, memory))
+    if (!mergeExploration(memory.exp, chegando, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, toPlayerId, ownership, loansFor(toPlayerId)), memory.secretRooms))) return false
     for (const [wallId, door] of given.doors) {
       if (!memory.doors.has(wallId)) rememberDoor(memory, wallId, door, given.doorSeen.get(wallId) ?? 0)
     }

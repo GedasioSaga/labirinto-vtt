@@ -841,6 +841,8 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
       // A planta soma junto com as células: sem ela, o que só `fromId` viu chegaria como está agora no mapa do mestre.
       const asDuasEmDia = plantaEmDia(mine) && plantaEmDia(memory)
       inheritMemory(mine, memory, [])
+      // FORA DO CHÃO (N6): a herdada que ainda não foi conferida leva a conferência junto.
+      if (memory.chaoLimitava !== true) mine.chaoLimitava = memory.chaoLimitava
       if (asDuasEmDia) guardarPlanta(mine, somarPlantas(mine.plan, memory.plan))
       for (const room of memory.seenRooms) mine.seenRooms.add(room)
     }

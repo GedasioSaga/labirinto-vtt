@@ -1,11 +1,10 @@
 import { type FloorPiece, type MapData, type RegionPoint, type DoorState, type TokenContract } from '../../types/map'
-import { type PlayerMemory, sceneMemoryId, dimsOf, memoryKey, worldSizeOf, blankExploration, mapIdOfMemory, type SceneMemory, touchScene, inheritMemory, rememberDoor } from '../memoriaNoHost'
-import { resizeExploration, forgetBlocked, type Exploration, forgetOutsideFloor, markRings, forgetInside } from '../../lib/exploration'
+import { type PlayerMemory, sceneMemoryId, dimsOf, memoryKey, worldSizeOf, blankExploration, mapIdOfMemory, type SceneMemory, touchScene, inheritMemory, rememberDoor, aneisDoChao, gravarSemOSegredo, type VistaSemOSegredo } from '../memoriaNoHost'
+import { resizeExploration, forgetBlocked, type Exploration, forgetOutsideFloor } from '../../lib/exploration'
 import { emptyPlanMemory, type PlayerMapView, playerEyeTokens, memoryVetoRings } from '../../lib/fogFilter'
 import { type HostWorld, allScenes, sceneKey, type HostScene } from './mundoDaSessao'
 import { MAX_SCENE_MEMORIES_PER_PLAYER, MAX_SCENE_MEMORIES_PER_TOKEN } from './limitesDaSessao'
 import { foraDoChaoLivre } from '../../lib/offFloor'
-import { buildFloorOutline } from '../../lib/floorContour'
 import { sameExploration } from '../telaEnviadaNoHost'
 import { esquecerACasaInteira } from '../../lib/nevoa/memoriaDaCasaDividida'
 
@@ -141,10 +140,10 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
     return memory
   }
 
-  /** Memória vazia de um mapa. */
+  /** Memória vazia de um mapa. Sem nada lembrado, já nasce conferida (`esquecerForaDoChao`): o que chegar depois entra conferido. */
   const emptySceneMemory = (map: MapData): SceneMemory => {
     const dims = dimsOf(map)
-    return { key: memoryKey(dims), dims, exp: blankExploration(dims), doors: new Map(), doorSeen: new Map() }
+    return { key: memoryKey(dims), dims, exp: blankExploration(dims), doors: new Map(), doorSeen: new Map(), chaoLimitava: !foraDoChaoLivre(map) }
   }
 
   /**
@@ -165,7 +164,7 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
     esquecerACasaInteira(stored.exp, map.regions, piso)
     if (stored.key === key) return stored
     if (stored.dims.grid !== map.grid) return undefined
-    const memory: SceneMemory = { key, dims, exp: resizeExploration(stored.exp, worldSizeOf(dims)), doors: stored.doors, doorSeen: stored.doorSeen }
+    const memory: SceneMemory = { ...stored, key, dims, exp: resizeExploration(stored.exp, worldSizeOf(dims)) }
     byScene.set(memoryId, memory)
     return memory
   }
@@ -200,7 +199,7 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
     const limita = !foraDoChaoLivre(floorMap)
     const lembra = (exp: Exploration): boolean => exp.rings.length > 0 || exp.bits.some((b) => b !== 0)
     if (limita && memory.chaoLimitava !== true && (lembra(memory.exp) || (seen !== undefined && lembra(seen)))) {
-      const aneis = buildFloorOutline(chaoDele()).flatMap((poligono) => [poligono.outer, ...poligono.holes])
+      const aneis = aneisDoChao(chaoDele())
       if (aneis.length > 0) {
         forgetOutsideFloor(memory.exp, aneis)
         if (seen !== undefined) forgetOutsideFloor(seen, aneis)
@@ -215,15 +214,18 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
    * deixa de estar fechada para ele (a ficha entrou, o mestre desmarcou
    * "secreta" ou apagou a sala), esse "chão lembrado" viraria a lembrança de
    * um interior que ele nunca viu. Então o lugar dela (o polígono do último
-   * recorte em que estava fechada e, se mudou, o de agora) sai do explorado,
-   * do que ele viu (`seen`) e da memória de cada ficha que é olho dele, com a
-   * régua estrita de `forgetBlocked`: o interior nasce PRETO.
+   * recorte em que estava fechada e, se mudou, o de agora) sai do explorado
+   * dele, com a régua estrita de `forgetBlocked`: o interior nasce PRETO.
+   *
+   * O que ele viu (`seen`) e a memória das fichas NÃO perdem o lugar da que ele descobriu (27/12/2026): os dois passam a
+   * outra pessoa, para quem ela segue fechada, e o buraco teria o formato dela. Lá só sai a que deixou de ser secreta
+   * (`gravarSemOSegredo`).
    *
    * Sem recorte antes (memória nova ou da mesa retomada), toda sala que está
    * aberta agora conta como recém-aberta. Devolve se o explorado mudou: o
    * recorte que já o leu tem de ser refeito.
    */
-  const esquecerSalasQueAbriram = (playerId: string, map: MapData, memory: PlayerMemory, cut: PlayerMapView): boolean => {
+  const esquecerSalasQueAbriram = (map: MapData, memory: PlayerMemory, cut: PlayerMapView): boolean => {
     const antes = memory.secretasFechadas
     const lugares: RegionPoint[][] = []
     if (antes === undefined) {
@@ -241,11 +243,6 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
     const bitsAntes = memory.exp.bits.slice()
     const aneisAntes = [...memory.exp.rings]
     forgetBlocked(memory.exp, lugares)
-    forgetBlocked(memory.seen, lugares)
-    for (const t of playerEyeTokens(floorMapOf(playerId, map), playerId, ownership, loansFor(playerId))) {
-      const daFicha = existingTokenMemory(t.id, map)
-      if (daFicha !== undefined) forgetBlocked(daFicha.exp, lugares)
-    }
     return !sameExploration(memory.exp, bitsAntes, aneisAntes)
   }
 
@@ -265,6 +262,9 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
       if (source === undefined) continue
       // FORA DO CHÃO (N6): a ficha que viu lá fora em "Livre" não devolve isso ao jogador em "Bloqueado".
       esquecerForaDoChao(source, floorMap, chaoDele)
+      // Ela descobriu uma secreta aqui: a ficha que ela mesma gravou lembra o que se vê com a sala fechada, atrás das
+      // paredes dela, e o que a ficha viu com ela já está no explorado.
+      if (source.gravadaPor === playerId && memory.secretRooms.size > 0) continue
       // SALA SECRETA (N3): a fechada passa (é chão vazio na memória); a que já abriu para ele, não.
       forbidden ??= memoryVetoRings(floorMap, olhos, memory.secretRooms)
       inheritMemory(memory, source, forbidden)
@@ -275,13 +275,16 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
    * MEMÓRIA POR FICHA — depois do recorte, cada ficha que é olho do jogador
    * grava o anel DELA (nunca o das outras fichas do mesmo dono) com as mesmas
    * regras da memória do jogador: nada em área proibida, nada dentro de teto
-   * fechado.
+   * fechado. `vista` é a de quem não descobriu sala secreta nenhuma (`VistaSemOSegredo`): a ficha muda de mão.
    */
-  const recordTokenMemories = (map: MapData, view: PlayerMapView, doorsById: ReadonlyMap<string, DoorState>, seq: number): void => {
-    for (const eye of view.eyes) {
+  const recordTokenMemories = (playerId: string, map: MapData, olhos: PlayerMapView['eyes'], vista: VistaSemOSegredo, doorsById: ReadonlyMap<string, DoorState>, seq: number): void => {
+    for (const tokenId of new Set(olhos.map((olho) => olho.tokenId))) {
+      const memory = tokenMemoryFor(tokenId, map)
+      memory.gravadaPor = playerId
+      gravarSemOSegredo(memory, memory.exp, map, vista, vista.eyes.filter((olho) => olho.tokenId === tokenId).map((olho) => olho.vision))
+    }
+    for (const eye of vista.eyes) {
       const memory = tokenMemoryFor(eye.tokenId, map)
-      markRings(memory.exp, [eye.vision], view.blocked)
-      forgetInside(memory.exp, view.roofs)
       for (const doorId of eye.doorIds) {
         const door = doorsById.get(doorId)
         if (door !== undefined) rememberDoor(memory, doorId, door, seq)

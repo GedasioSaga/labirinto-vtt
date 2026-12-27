@@ -4,9 +4,11 @@
  * chave por piso. Saiu de hostSession.ts sem mudar nada; quem lê e escreve a
  * memória continua lá (`memoryFor`, `recordTokenMemories`…).
  */
-import type { DoorState, MapData, RegionPoint, Token } from '../types/map'
-import { createExploration, decodeExploration, encodeExploration, mergeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
-import { emptyPlanMemory, type PlanMemory } from '../lib/fogFilter'
+import type { DoorState, FloorPiece, MapData, RegionPoint, Token } from '../types/map'
+import { createExploration, decodeExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, markRings, mergeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
+import { buildFloorOutline } from '../lib/floorContour'
+import { emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../lib/fogFilter'
+import { foraDoChaoLivre } from '../lib/offFloor'
 import { doorStateOf, savedDoorOf, type SavedSceneMemory } from '../lib/savedTable'
 
 /**
@@ -32,10 +34,19 @@ export interface SceneMemory {
   /**
    * FORA DO CHÃO (caça de 12/11/2026, N6): o Chão limitava a visão na última
    * vez que esta memória foi conferida (`esquecerForaDoChao`). Ausente = nunca
-   * conferida (memória nova ou da mesa retomada). Quando a cena passa de
-   * "Livre" para "Bloqueado", o que ela lembra fora do Chão é apagado.
+   * conferida (memória nova, ou de mesa gravada antes de 27/12/2026). Quando a cena passa de
+   * "Livre" para "Bloqueado", o que ela lembra fora do Chão é apagado. Vai para a mesa gravada: conferir de novo na
+   * retomada apagava a sala que ela viu e que o mestre só cobriu com uma zona.
    */
   chaoLimitava?: boolean
+  /**
+   * A MEMÓRIA QUE PASSA DE MÃO EM MÃO (27/12/2026): a da ficha e o `seen` do jogador guardam o que se veria com TODAS as
+   * salas secretas fechadas, chão vazio no lugar delas (`VistaSemOSegredo`). Aqui ficam elas, com o polígono de então: a
+   * que deixa de ser secreta sai da memória, porque ninguém viu aquele interior. Ausente = nada gravado ainda.
+   */
+  secretasNoChao?: ReadonlyMap<string, RegionPoint[]>
+  /** MEMÓRIA POR FICHA: o jogador que a gravou por último. */
+  gravadaPor?: string
 }
 
 /**
@@ -163,6 +174,47 @@ export function inheritMemory(target: SceneMemory, source: SceneMemory, forbidde
   }
 }
 
+/** O que um recorte dá à memória que passa de mão em mão: o de quem não descobriu sala secreta nenhuma. */
+export type VistaSemOSegredo = Pick<PlayerMapView, 'vision' | 'eyes' | 'blocked' | 'roofs' | 'closedSecretRooms'>
+
+/** O lugar das salas de `antes` que já não estão em `fechadas`: o polígono de então e, se a sala ainda existe, o de agora. */
+export function lugaresQueAbriram(antes: ReadonlyMap<string, RegionPoint[]> | undefined, fechadas: { has: (id: string) => boolean }, map: MapData): RegionPoint[][] {
+  if (antes === undefined) return []
+  return [...antes].flatMap(([id, points]) => {
+    if (fechadas.has(id)) return []
+    const agora = map.regions.find((r) => r.id === id)?.points
+    return agora === undefined ? [points] : [points, agora]
+  })
+}
+
+/** Grava `rings` em `exp` (a memória da ficha, ou o `seen` do jogador) e solta o lugar da sala que deixou de ser secreta. */
+export function gravarSemOSegredo(memory: SceneMemory, exp: Exploration, map: MapData, vista: VistaSemOSegredo, rings: readonly RegionPoint[][]): void {
+  const secretas = new Map(vista.closedSecretRooms.map((sala) => [sala.id, sala.points]))
+  forgetBlocked(exp, lugaresQueAbriram(memory.secretasNoChao, secretas, map))
+  memory.secretasNoChao = secretas
+  if (rings.length === 0) return
+  markRings(exp, rings, vista.blocked)
+  forgetInside(exp, vista.roofs)
+}
+
+export const copiaDoExplorado = (exp: Exploration): Exploration => ({ ...exp, bits: exp.bits.slice(), rings: [...exp.rings] })
+
+/** Os anéis do Chão que limita a visão, para `forgetOutsideFloor`. */
+export const aneisDoChao = (chao: FloorPiece[]): RegionPoint[][] => buildFloorOutline(chao).flatMap((poligono) => [poligono.outer, ...poligono.holes])
+
+/**
+ * FORA DO CHÃO (N6) no que CHEGA de outra pessoa: ela pode lembrar o lado de fora de quando a cena era "Livre". Sai só da
+ * cópia que entra, nunca da memória de quem recebe: a dela já foi conferida, e conferir de novo apagava a sala que ela viu
+ * e o mestre cobriu com uma zona.
+ */
+export function soNoChaoDele(chegando: Exploration, floorMap: MapData, chaoDele: () => FloorPiece[]): Exploration {
+  const aneis = foraDoChaoLivre(floorMap) ? [] : aneisDoChao(chaoDele())
+  if (aneis.length === 0) return chegando
+  const copia = copiaDoExplorado(chegando)
+  forgetOutsideFloor(copia, aneis)
+  return copia
+}
+
 export function memoryKey(map: MemoryDims): string {
   return `${map.id}|${map.width}|${map.height}|${map.grid}`
 }
@@ -193,6 +245,8 @@ export function savedSceneOf(memory: PlayerMemory): SavedSceneMemory {
     doors: [...memory.doors].map(([wallId, door]) => savedDoorOf(wallId, door)),
     // SALA SECRETA (N3): as fechadas do último recorte vão junto, para a retomada saber quais o explorado lembra como chão.
     ...(memory.secretasFechadas === undefined ? {} : { secretasFechadas: [...memory.secretasFechadas].map(([id, points]) => ({ id, points })) }),
+    // FORA DO CHÃO (N6): sem isto a retomada não sabe se esta memória já foi conferida.
+    ...(memory.chaoLimitava === undefined ? {} : { chaoLimitava: memory.chaoLimitava }),
   }
 }
 
@@ -230,6 +284,7 @@ export function restoredMemoryOf(scene: SavedSceneMemory): Omit<PlayerMemory, 'p
     // nesse meio-tempo tem o lugar apagado no primeiro recorte (`esquecerSalasQueAbriram`): nasce preta, não
     // lembrada. Mesa de antes (sem o campo): ausente, e toda sala aberta conta como recém-aberta.
     ...(scene.secretasFechadas === undefined ? {} : { secretasFechadas: new Map(scene.secretasFechadas.map((sala) => [sala.id, sala.points])) }),
+    ...(scene.chaoLimitava === undefined ? {} : { chaoLimitava: scene.chaoLimitava }),
   }
 }
 

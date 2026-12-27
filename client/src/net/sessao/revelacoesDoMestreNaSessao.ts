@@ -8,8 +8,8 @@ import { cleanPinName } from '../../lib/pins'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { markAll, mergeExplored, markRings } from '../../lib/exploration'
 import { sameExploration, type SentView, type ViewInputs } from '../telaEnviadaNoHost'
-import { blankExploration, dimsOf, forgetSceneMemories, type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
-import { type MapData, type Pin, type TokenContract } from '../../types/map'
+import { blankExploration, dimsOf, forgetSceneMemories, soNoChaoDele, type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
+import { type FloorPiece, type MapData, type Pin, type TokenContract } from '../../types/map'
 import { type ClueEntry, type HostMessage } from '../protocol'
 import { type Ferrolho, type PlayerRecord } from './registrosDaSessao'
 import { type HostSession } from '../contratoDaSessao'
@@ -40,6 +40,8 @@ export interface ContextoDasRevelacoesDoMestre {
   secretRevealOf: (itemId: string) => string[]
   memoryFor: (playerId: string, map: MapData, world: HostWorld) => PlayerMemory
   floorMapOf: (playerId: string, map: MapData) => MapData
+  /** O Chão da visão dele (`recorteNaSessao.ts`), para conferir o que chega de outra pessoa. */
+  chaoDaVisaoDe: (playerId: string, map: MapData, memory: PlayerMemory) => FloorPiece[]
   ownership: Record<string, string[]>
   loansFor: (playerId: string) => Map<string, TokenContract>
   lastViews: Map<string, ViewInputs>
@@ -68,7 +70,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
   const {
     pinAudiences, players, audienceOf, statusOf, sceneFor, pinReceived, rememberClue, rememberPiece, inRoomOrder, pinRead,
     jogadorVePino, porNoQuemVe, cenarios, now, secretReveals, secretRevealOf, memoryFor, floorMapOf, ownership, loansFor,
-    lastViews, forgetSentView, planGrants, existingMemory, pisoOf, sentViews, giveMap, giftMemoryFor, memories, tokenMemories,
+    lastViews, forgetSentView, planGrants, existingMemory, pisoOf, sentViews, giveMap, chaoDaVisaoDe, giftMemoryFor, memories, tokenMemories,
     dropPlanGrants, ferrolhos, podarFerrolhosDe, vistaDoAndar, telaDaMesaEnviada, avancarViewEpoch, pinoPara, preludioEscondeDe,
   } = ctx
 
@@ -276,8 +278,9 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       // SALA SECRETA (N3): a fechada para ele passa como chão vazio; a que já abriu para ele, não.
       const pisoDele = floorMapOf(playerId, scene.map)
       const blocked = memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), target.secretRooms)
-      // FORA DO CHÃO (N6): o colega pode lembrar o lado de fora de quando a cena era "Livre"; o próximo recorte confere de novo.
-      target.chaoLimitava = undefined
+      // FORA DO CHÃO (N6): o colega pode lembrar o lado de fora de quando a cena era "Livre"; sai só do que chega.
+      let chaoDele: FloorPiece[] | undefined
+      const oChaoDele = (): FloorPiece[] => (chaoDele ??= chaoDaVisaoDe(playerId, scene.map, target))
       const bitsBefore = target.exp.bits.slice()
       const ringsBefore = [...target.exp.rings]
       let colleagues = 0
@@ -286,7 +289,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
         const memory = existingMemory(other, scene.map, piso)
         if (memory === undefined) continue
         colleagues += 1
-        mergeExplored(target.exp, memory.seen, blocked)
+        mergeExplored(target.exp, soNoChaoDele(memory.seen, pisoDele, oChaoDele), blocked)
       }
       // A memória mudou no lugar (mesmo objeto): sem isto, o broadcast a acharia igual.
       // Nada somado (ninguém viu, ou só o que está vetado agora): a tela fica como está.
