@@ -2,7 +2,7 @@
  * AS ROÇAS AO LONGO DE UMA ESTRADA: talhões de tamanhos e plantas diferentes, em até duas fileiras, que acompanham a curva dela. Cada
  * um tem beira torta, sulco no sentido dele e, de perto, o que está plantado. `lotear` decide onde fica cada um; `pintarTalhao`, como é.
  */
-import { alfa, bola, forma, linha, mancha, mistura, rgb, sorteio, tons, type Ctx, type Ponto } from '../pincel'
+import { alfa, bola, forma, linha, mancha, mistura, sorteio, tons, type Ctx, type Ponto } from '../pincel'
 import type { Caminho } from './caminho'
 import { PERTO } from './mato'
 import { ruido, sorte, type Caixa } from './plano'
@@ -220,6 +220,3 @@ function fardos(x: Ctx, t: Talhao, ponto: (u: number, v: number) => [number, num
     for (const q of [0.45, 0.28, 0.12]) { bola(x, a, b, q); x.stroke() }
   }
 }
-
-/** A cor média do talhão, para quem só quer saber o tom (o chão embaixo dele). */
-export const tomDoTalhao = (t: Talhao): readonly number[] => rgb(FICHA[t.planta].chao)

@@ -7,13 +7,12 @@ import { pisarNaCampina, tonsDaGrama } from './campina'
 import { criarCaminho, cruzamento, noRumo } from './caminho'
 import { pedirCopas } from './copas'
 import { misturar, PERTO, pintarBosque, pintarPedras, pintarRelva, pontoAPonto } from './mato'
-import { fbm, naCaixa, ruido, sorte, type Caixa, type PlanoPintado } from './plano'
+import { fbm, folgaDoPlano, naCaixa, ruido, sorte, type Caixa, type PlanoPintado } from './plano'
 import { lotear, noTalhao, pintarTalhao, talhaoNaCaixa } from './roca'
 import { pintarTelhado } from './telhados'
 
 const { PI, abs, cos, floor, hypot, max, min, sin } = Math
 
-const FOLGA = 60
 /** Meia largura da estrada e do riacho, em casas. */
 const MEIA_ESTRADA = 1.75
 const MEIO_RIACHO = 1.5
@@ -38,13 +37,14 @@ const SITIOS: readonly Sitio[] = [
 const TERRA = { base: rgb('#d3aa7a'), luz: rgb('#e4c698'), som: rgb('#b88b5e'), beira: rgb('#a98d5c') } as const
 const AGUA = { fundo: rgb('#4c8aa2'), meio: rgb('#64a3b6'), raso: rgb('#93c3c6'), areia: rgb('#d3bb8b'), molhada: rgb('#a48d63') } as const
 
-export async function criarCampo(lado: number, cor: string): Promise<PlanoPintado> {
-  const estrada = await criarCaminho(lado, FOLGA, { semente: 3.1, reto: 14, curvas: [[0.95, 78], [0.3, 27]] })
-  const riacho = await criarCaminho(lado, FOLGA, { semente: 8.4, passa: [RIACHO_PASSA_EM, 0], rumo: PI * 0.46, reto: 3, curvas: [[1.15, 40], [0.75, 15]] })
+export async function criarCampo(lado: number, cor: string, tamanho: number): Promise<PlanoPintado> {
+  const folga = folgaDoPlano(lado, tamanho)
+  const estrada = await criarCaminho(lado, folga, { semente: 3.1, reto: 14, curvas: [[0.95, 78], [0.3, 27]] })
+  const riacho = await criarCaminho(lado, folga, { semente: 8.4, passa: [RIACHO_PASSA_EM, 0], rumo: PI * 0.46, reto: 3, curvas: [[1.15, 40], [0.75, 15]] })
   const ponte = cruzamento(estrada, riacho)
   const sitios = SITIOS.filter((t) => t.s > estrada.de + 20 && t.s < estrada.ate - 20).map((t) => {
     const [x, y] = estrada.aoLado(t.s, t.lado * 10.5)
-    return { ...t, x, y, porteira: estrada.aoLado(t.s, 0), giro: noRumo(estrada.em(t.s).rumo) }
+    return { ...t, x, y, giro: noRumo(estrada.em(t.s).rumo) }
   })
   const longeDoSitio = (a: number, b: number): number => sitios.reduce((d, t) => min(d, hypot(a - t.x, b - t.y)), Infinity)
   const talhoes = lotear(estrada, {
@@ -278,10 +278,10 @@ export async function criarCampo(lado: number, cor: string): Promise<PlanoPintad
   const livre = (a: number, b: number, folga: number): boolean => ateAEstrada(a, b) > folga && ateOAgua(a, b) > folga && ateOTerreiro(a, b) > folga && !naRoca(a, b, folga)
 
   return {
-    folga: FOLGA,
+    folga,
     async pintarRegiao(x, res, z) {
       const perto = res > PERTO
-      await pontoAPonto(x, z, perto ? min(10, res) : res * 0.5, chao)
+      await pontoAPonto(x, z, min(10, res * 0.55), chao)
       const q = perto ? 2.5 : 8
       for (let j = 0; j < z.h; j += q) for (let i = 0; i < z.w; i += q) {
         const [a, b] = [z.x + i + q / 2, z.y + j + q / 2]

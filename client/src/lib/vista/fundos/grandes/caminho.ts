@@ -6,7 +6,7 @@
  * dela (`s`, zero no ponto de passagem). Quem desenha uma cerca, uma roça ou um dormente trabalha em `s` e `d` e a curva sai de graça.
  */
 import { limitar, respiro, suave, type Ponto } from '../pincel'
-import { ruido, type Caixa } from './plano'
+import { gradeDoCampo, ruido, type Caixa } from './plano'
 
 const { abs, ceil, cos, floor, hypot, max, min, round, sin, PI } = Math
 
@@ -14,6 +14,8 @@ const { abs, ceil, cos, floor, hypot, max, min, round, sin, PI } = Math
 const PASSO = 0.5
 /** Entra e sai bem longe da folga: a ponta nunca aparece. */
 const SOBRA = 30
+/** Teto da linha para cada lado: 15.000 casas, mais que o maior mapa no menor "Tamanho". */
+const PASSOS_DE_CADA_LADO = 30_000
 
 export interface Traco {
   readonly semente: number
@@ -45,6 +47,8 @@ export interface Perto {
 
 export interface Caminho {
   readonly pontos: readonly PontoDoCaminho[]
+  /** Os pontos por lado da tabela de `perto`: têm teto, senão um mapa gigante estouraria a memória. */
+  readonly pontosDaGrade: number
   readonly de: number
   readonly ate: number
   em(s: number): PontoDoCaminho
@@ -71,7 +75,7 @@ function tracar(lado: number, folga: number, t: Traco): PontoDoCaminho[] {
     let x = lado / 2 + passa[0]
     let y = lado / 2 + passa[1]
     const saida: { x: number; y: number; s: number }[] = []
-    for (let i = 1; i < 6000 && !passou(x, y); i += 1) {
+    for (let i = 1; i < PASSOS_DE_CADA_LADO && !passou(x, y); i += 1) {
       const r = vira((i - 0.5) * PASSO * sentido)
       x += cos(r) * PASSO * sentido
       y += sin(r) * PASSO * sentido
@@ -88,13 +92,13 @@ export async function criarCaminho(lado: number, folga: number, traco: Traco): P
   const ultimo = pontos.length - 1
   const de = pontos[0].s
   const longe2 = (k: number, a: number, b: number): number => (pontos[k].x - a) ** 2 + (pontos[k].y - b) ** 2
-  // O ponto da linha mais perto de cada casa: dali, `perto` só desce uns passos.
-  const n = ceil(lado + folga * 2) + 3
+  // O ponto da linha mais perto de cada nó da grade: dali, `perto` só desce uns passos.
+  const { passo: malha, n } = gradeDoCampo(lado + folga * 2)
   const maisPerto = new Uint16Array(n * n)
   for (let j = 0; j < n; j += 1) {
     for (let i = 0; i < n; i += 1) {
-      const a = i - folga - 1
-      const b = j - folga - 1
+      const a = (i - 1) * malha - folga
+      const b = (j - 1) * malha - folga
       let k = 0
       let menor = Infinity
       for (let q = 0; q <= ultimo; q += 8) { const d = longe2(q, a, b); if (d < menor) { menor = d; k = q } }
@@ -118,9 +122,9 @@ export async function criarCaminho(lado: number, folga: number, traco: Traco): P
     return [p.x - sin(p.rumo) * d, p.y + cos(p.rumo) * d]
   }
   return {
-    pontos, de, ate: pontos[ultimo].s, em, aoLado,
+    pontos, pontosDaGrade: n, de, ate: pontos[ultimo].s, em, aoLado,
     perto(a, b) {
-      let k = maisPerto[limitar(round(b + folga + 1), 0, n - 1) * n + limitar(round(a + folga + 1), 0, n - 1)]
+      let k = maisPerto[limitar(round((b + folga) / malha + 1), 0, n - 1) * n + limitar(round((a + folga) / malha + 1), 0, n - 1)]
       let d = longe2(k, a, b)
       for (const passo of [1, -1]) for (;;) {
         const q = k + passo
