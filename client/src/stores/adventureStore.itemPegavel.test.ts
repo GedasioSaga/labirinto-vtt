@@ -114,7 +114,7 @@ describe('applyItemsInScene: a pegada entra em todo passo do desfazer', () => {
     useMapStore.getState().moveTokenLive('diego', 160, 64)
     pegar()
     const conta = { de: 'p_diego', nome: 'Diego', mentira: 490 }
-    applyItemsInScene({ mochilas: [], cassino: { conta, pote: 12 } })
+    applyItemsInScene({ mochilas: [], cassino: { contas: [conta], pote: 12 } })
     desfazer(antes)
     const { map } = useMapStore.getState()
     expect(map.tokens.find((t) => t.id === 'diego')?.x, 'o arrasto voltou').toBe(diego().x)

@@ -7,7 +7,7 @@ import { BotaoVerOPremioGrande } from '../../minigames/cassino/tela/VerOPremioGr
 import { APOSTAS_MINIMAS, ehNomeDaPeca, FALA_MAX_LENGTH, FORCA_CHEIA, NOME_DA_PECA, NPC_MAX_LENGTH, type MinigameCassino } from '../../minigames/cassino/tipos'
 import { COMECA, comecaCom, contaComSaldo, contaDaFicha, COTACAO, cotacaoDe, modoDasFichas, premioNoAr, saldoDaConta } from '../../regras/cassino/fichas'
 import { NOME_DA_PARTE, PARTES_DA_FESTA, type ParteDaFesta } from '../../regras/cassino/festa'
-import { custoDaAposta, FRENTE_DA_MAQUINA, GRANDE_VEZES, PECAS_DO_CASSINO, type MaquinaDoCassino, type TamanhoDaFesta } from '../../regras/cassino/maquinas'
+import { custoDaAposta, ehMaquina, FRENTE_DA_MAQUINA, GRANDE_VEZES, PECAS_DO_CASSINO, type MaquinaDoCassino, type TamanhoDaFesta } from '../../regras/cassino/maquinas'
 import { NIVEIS_DO_CASSINO, type NivelDoCassino } from '../../regras/cassino/niveis'
 import { GIROS_DA_NOITE } from '../../regras/cassino/noites'
 import { CENTESIMOS, devolucaoMedia } from '../../regras/cassino/rolos'
@@ -71,7 +71,7 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
           <Pastilhas rotulo="Peça" opcoes={PECAS} classe="lb-seg--grid" valor={peca} onChange={(nova) => mudar({ peca: nova, ...(ehNomeDaPeca(minigame.npc, peca) ? { npc: NOME_DA_PECA[nova] } : {}) })} />
         </fieldset>
       )}
-      {peca !== 'balcao' && (
+      {ehMaquina(peca) && (
         <>
           <fieldset className="lb-minigame__grupo">
             <legend className="lb-label">Quanto a casa leva</legend>
@@ -253,7 +253,7 @@ function LinhaDaConta({ conta }: { conta: ContaDoCassino }) {
     const novo = Math.trunc(Number(texto.replaceAll('.', '')))
     if (!Number.isSafeInteger(novo) || novo < 0 || novo === saldo) return
     // Pela mesma porta do jogo: dar ficha não entra no desfazer, e um Ctrl+Z não some com o que ela já ganhou.
-    applyItemsInScene({ mochilas: [], cassino: { conta: contaComSaldo(cassino, conta, novo + guardado) } })
+    applyItemsInScene({ mochilas: [], cassino: { contas: [contaComSaldo(cassino, conta, novo + guardado)] } })
   }
   return (
     <div className="lb-field">

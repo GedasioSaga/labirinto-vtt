@@ -6,7 +6,7 @@ import {
   comecaCom, comprarFichas, contaComPilhaNova, contaComSaldo, contaDaFicha, cotacaoDe, modoDasFichas, podePegarPilha, saldoDaConta, venderFichas, type MudancaDoCassino,
 } from '../regras/cassino/fichas'
 import { forcaDaParte, pausaDaFestaMs, type PartesDaFesta } from '../regras/cassino/festa'
-import { custoDaAposta, FRENTE_DA_MAQUINA, tamanhoDaFesta, type PecaDoCassino, type TamanhoDaFesta } from '../regras/cassino/maquinas'
+import { custoDaAposta, ehMaquina, FRENTE_DA_MAQUINA, tamanhoDaFesta, type PecaDoCassino, type TamanhoDaFesta } from '../regras/cassino/maquinas'
 import { duracaoDoGiro } from '../regras/cassino/ritmo'
 import { CENTESIMOS, girar } from '../regras/cassino/rolos'
 import { JOGOS_DE_CONVITE } from '../regras/convite/vidaDoConvite'
@@ -158,7 +158,7 @@ export function contaNaTela({ cassino, token }: Pick<PecaNaHora, 'cassino' | 'to
 
 /** A aposta que esta máquina aceita, e não a que a página diz. */
 function apostaVale({ minigame }: PecaNaHora, { valor, linhas }: CassinoGirarMessage): boolean {
-  if (minigame.peca === 'balcao') return false
+  if (!ehMaquina(minigame.peca)) return false
   return FRENTE_DA_MAQUINA[minigame.peca].opcoesDeLinhas.includes(linhas) && MULTIPLOS_DA_APOSTA.some((vezes) => vezes * minigame.apostaMinima === valor)
 }
 
@@ -223,7 +223,7 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
 
   const puxar = (lugar: Lugar, msg: CassinoGirarMessage, peca: PecaNaHora): FeitoDoCassino | CassinoMotivoDaRecusa => {
     const { minigame, cassino, token, mochila } = peca
-    if (minigame.peca === 'balcao' || !apostaVale(peca, msg)) return 'aposta'
+    if (!ehMaquina(minigame.peca) || !apostaVale(peca, msg)) return 'aposta'
     const aposta = { valor: msg.valor, linhas: msg.linhas }
     const conta = contaDaFicha(cassino, token)
     const custo = custoDaAposta(minigame.peca, aposta)
@@ -238,7 +238,7 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
     const tamanho = tamanhoDaFesta(giro.premio, custo, giro.grande !== undefined)
     const ms = duracaoDoGiro(minigame.peca, giro) + pausaDaFestaMs(giro, forcaDaParte(minigame.festa ?? FORCA_CHEIA, minigame.partes, 'pausa'))
     const feito = responder(lugar, msg.vez, { type: 'cassino.giro', sessao: lugar.sessao, ...visto, conta: naTela }, naTela, {
-      mudanca: { conta: nova, pote, noAr: { de: nova.de, modo: modoDasFichas(cassino), premio: giro.premio, poteAntes: cassino?.pote ?? 0, ms, ...(recebeu === null ? {} : { item: { tokenId: token.id, vagaId: recebeu.vagaId, quantos: recebeu.entraram } }) } },
+      mudanca: { contas: [nova], pote, noAr: [{ de: nova.de, modo: modoDasFichas(cassino), premio: giro.premio, poteAntes: cassino?.pote ?? 0, ms, ...(recebeu === null ? {} : { item: { tokenId: token.id, vagaId: recebeu.vagaId, quantos: recebeu.entraram } }) }] },
       ...(recebeu === null ? {} : { mochila: recebeu.mochila }),
       ...festaNoMapa(lugar, minigame, tamanho, ms),
     })
@@ -267,12 +267,12 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
       if (!podePegarPilha(cassino, conta)) return 'indisponivel'
       const nova = contaComPilhaNova(cassino, conta)
       const naTela = contaNaTela({ ...peca, cassino: { ...cassino, contas: [nova] } })
-      return responder(lugar, msg.vez, { type: 'cassino.conta', sessao: lugar.sessao, vez: msg.vez, conta: naTela }, naTela, { mudanca: { conta: nova } })
+      return responder(lugar, msg.vez, { type: 'cassino.conta', sessao: lugar.sessao, vez: msg.vez, conta: naTela }, naTela, { mudanca: { contas: [nova] } })
     }
     const troca = msg.type === 'cassino.comprar' ? comprarFichas(cassino, conta, bolsa, msg.moedas) : venderFichas(cassino, conta, bolsa, msg.moedas)
     if (troca === null) return msg.type === 'cassino.comprar' ? 'moedas' : 'fichas'
     const naTela = contaNaTela({ ...peca, token: { ...token, moedas: troca.moedas }, cassino: { ...cassino, contas: [troca.conta] } })
-    return responder(lugar, msg.vez, { type: 'cassino.conta', sessao: lugar.sessao, vez: msg.vez, conta: naTela }, naTela, { mudanca: { conta: troca.conta }, bolsa: { tokenId: token.id, moedas: troca.moedas } })
+    return responder(lugar, msg.vez, { type: 'cassino.conta', sessao: lugar.sessao, vez: msg.vez, conta: naTela }, naTela, { mudanca: { contas: [troca.conta] }, bolsa: { tokenId: token.id, moedas: troca.moedas } })
   }
 
   const recusar = (playerId: string, motivo: CassinoMotivoDaRecusa): SaidaDoCassino[] => {

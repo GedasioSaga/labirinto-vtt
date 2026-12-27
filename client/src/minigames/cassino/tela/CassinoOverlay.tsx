@@ -4,7 +4,7 @@ import { useMovimentoReduzido } from '../../../fechaduras/useMovimentoReduzido'
 import type { ContaNaTela } from '../../../net/protocoloDoCassino'
 import { textoDaRecusaDoCassino, type CassinoDoJogador } from '../../../player/estadoDoCassino'
 import { valorContado } from '../../../regras/cassino/festa'
-import { custoDaAposta, FRENTE_DA_MAQUINA, GRANDE_VEZES, type Aposta, type MaquinaDoCassino } from '../../../regras/cassino/maquinas'
+import { custoDaAposta, ehMaquina, FRENTE_DA_MAQUINA, GRANDE_VEZES, type Aposta, type MaquinaDoCassino } from '../../../regras/cassino/maquinas'
 import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
 import { ganhoDaMesa } from '../../danca/tela/audioDaDanca'
 import { MULTIPLOS_DA_APOSTA, nomeDaPeca } from '../tipos'
@@ -104,7 +104,7 @@ const focoEmControle = (alvo: EventTarget | null): boolean => alvo instanceof El
 function TelaDoCassino({ cassino, acoes, reconectando = false, aoReconectar, emBatalha = false, raiz, aoMontar }: CassinoOverlayProps): JSX.Element {
   const { convite, giro, recusa, esperando, perguntando } = cassino
   const calmo = useMovimentoReduzido()
-  const maquina: MaquinaDoCassino | null = convite.peca === 'balcao' ? null : convite.peca
+  const maquina: MaquinaDoCassino | null = ehMaquina(convite.peca) ? convite.peca : null
   const opcoes = maquina === null ? [1] : FRENTE_DA_MAQUINA[maquina].opcoesDeLinhas
   /** A aposta em vezes a mínima: se o mestre mudar a mínima, a ficha escolhida continua a mesma. */
   const [vezes, setVezes] = useState<number>(() => MULTIPLOS_DA_APOSTA.find((n) => n * convite.apostaMinima === giro?.aposta.valor) ?? 1)
