@@ -55,7 +55,7 @@ export function numerosValem(numeros: readonly number[]): boolean {
 export function premioDaCartela({ numeros, valor }: CartelaDoKeno, bolas: readonly number[], dourada: number): PremioDaCartela {
   const acertos = numeros.reduce((soma, numero) => (bolas.includes(numero) ? soma + 1 : soma), 0)
   const paga = TABELA[numeros.length]?.[acertos] ?? 0
-  const douradaDela = dourada > 1 && paga > 1 && numeros.includes(bolas[BOLAS - 1] ?? 0)
+  const douradaDela = dourada > 1 && paga > 1 && numeros.includes(bolas[BOLAS - 1])
   const vezes = douradaDela ? paga * dourada : paga
   return { acertos, vezes, premio: vezes * valor, douradaDela, grande: numeros.length >= GRANDE_DESDE && acertos === numeros.length }
 }

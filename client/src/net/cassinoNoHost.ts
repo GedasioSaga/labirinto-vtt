@@ -9,10 +9,12 @@ import { forcaDaParte, pausaDaFestaMs, type PartesDaFesta } from '../regras/cass
 import { custoDaAposta, ehMaquina, FRENTE_DA_MAQUINA, tamanhoDaFesta, type PecaDoCassino, type TamanhoDaFesta } from '../regras/cassino/maquinas'
 import { duracaoDoGiro } from '../regras/cassino/ritmo'
 import { CENTESIMOS, girar } from '../regras/cassino/rolos'
+import { VEZES_DA_DOURADA } from '../regras/cassino/keno/sorteio'
 import { JOGOS_DE_CONVITE } from '../regras/convite/vidaDoConvite'
 import type { CarriedItem, Token } from '../types/map'
 import type { CassinoDaCena } from '../types/mapa/cassino'
 import { criarConviteDoMinijogo } from './conviteDoMinijogo'
+import type { KenoAoVivo, LugarNoKeno } from './kenoNoHost'
 import type { CassinoFestaMessage, CassinoGestoMessage, CassinoGirarMessage, CassinoHostMessage, CassinoMaquinaMessage, CassinoMotivoDaRecusa, ContaNaTela, GiroNaTela } from './protocoloDoCassino'
 
 /**
@@ -79,6 +81,16 @@ export interface CassinoAoVivo {
   ultima: TamanhoDaFesta | null
   /** Quanto a última puxada demora na tela dela: o painel espera isto antes de contar o que saiu. */
   ultimaMs: number
+  /** Só no painel de keno: a cartela confirmada e as bolas que caem (`kenoNoHost.ts`). */
+  keno?: KenoAoVivo
+}
+
+/** O que a rodada do keno deu a quem estava nela. */
+export interface RodadaPaga {
+  /** As fichas dela depois da rodada, que o `keno.sorteio` leva. */
+  conta: ContaNaTela
+  tamanho: TamanhoDaFesta
+  ms: number
 }
 
 export interface ContextoDoCassino {
@@ -133,6 +145,14 @@ export interface CassinoNoHost {
   esquecer(playerId: string): void
   /** Vai junto de cada difusão: o prêmio que cresceu com a aposta de outra, e o que o mestre mexeu no painel (fichas, aposta mínima, prêmio, som). */
   contasQueMudaram(peca: (aberta: PecaAberta) => PecaNaHora | null): SaidaDoCassino[]
+  /** Quem está num painel de keno: a rodada é do `kenoNoHost`, e o lugar de cada um é daqui. */
+  noKeno(): LugarNoKeno[]
+  /** Ela confirmou uma cartela: quem o mestre chamou passa a jogar. */
+  aprontar(playerId: string): void
+  /** A rodada do keno foi paga: a página dela recebe as fichas novas pelo sorteio, e não antes. Devolve como desfazer. */
+  assentar(playerId: string, paga: RodadaPaga): () => void
+  /** A festa que quem vê a peça no mapa enxerga; vazia quando o prêmio é pequeno ou o mestre a desligou. */
+  festaDaPeca(propId: string | null, minigame: MinigameCassino, tamanho: TamanhoDaFesta, emMs: number): Pick<FeitoDoCassino, 'festa'>
   aoVivo(): CassinoAoVivo[]
   /** Os objetos em que alguém joga agora, nesta cena: ficam acesos no mapa. Sem cena, os de todas. */
   acesos(mapId?: string): ReadonlySet<string>
@@ -189,6 +209,7 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
       balcaoAqui: minigame.peca === 'balcao' || !temBalcao,
       ...(premio === null ? {} : { premio: { nome: premio.nome } }),
       som: minigame.som ?? FORCA_CHEIA, festa: minigame.festa ?? FORCA_CHEIA, ...comPartes(minigame),
+      ...(minigame.peca === 'keno' ? { dourada: VEZES_DA_DOURADA[minigame.nivel] } : {}),
     }
     lugar.naTela = JSON.stringify(conta)
     lugar.poteNaTela = conta.pote
@@ -240,7 +261,7 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
     const feito = responder(lugar, msg.vez, { type: 'cassino.giro', sessao: lugar.sessao, ...visto, conta: naTela }, naTela, {
       mudanca: { contas: [nova], pote, noAr: [{ de: nova.de, modo: modoDasFichas(cassino), premio: giro.premio, poteAntes: cassino?.pote ?? 0, ms, ...(recebeu === null ? {} : { item: { tokenId: token.id, vagaId: recebeu.vagaId, quantos: recebeu.entraram } }) }] },
       ...(recebeu === null ? {} : { mochila: recebeu.mochila }),
-      ...festaNoMapa(lugar, minigame, tamanho, ms),
+      ...festaDaPeca(lugar.propId, minigame, tamanho, ms),
     })
     lugar.ultimo = visto
     lugar.giros++
@@ -250,12 +271,12 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
     return feito
   }
 
-  const festaNoMapa = (lugar: Lugar, minigame: MinigameCassino, tamanho: TamanhoDaFesta, emMs: number): Pick<FeitoDoCassino, 'festa'> => {
+  const festaDaPeca: CassinoNoHost['festaDaPeca'] = (propId, minigame, tamanho, emMs) => {
     const parte = (qual: 'mapa' | 'somNoMapa') => forcaDaParte(minigame.festa ?? FORCA_CHEIA, minigame.partes, qual)
     const forca = Math.round(FORCA_CHEIA * parte('mapa'))
     const som = Math.round((minigame.som ?? FORCA_CHEIA) * parte('somNoMapa'))
-    if (lugar.propId === null || forca + som === 0 || !FESTA_NO_MAPA.includes(tamanho)) return {}
-    return { festa: { propId: lugar.propId, tamanho, emMs, forca, som } }
+    if (propId === null || forca + som === 0 || !FESTA_NO_MAPA.includes(tamanho)) return {}
+    return { festa: { propId, tamanho, emMs, forca, som } }
   }
 
   const noBalcao = (lugar: Lugar, msg: Exclude<CassinoGestoMessage, CassinoGirarMessage>, peca: PecaNaHora): FeitoDoCassino | CassinoMotivoDaRecusa => {
@@ -356,6 +377,33 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
         return naTela === lugar.naTela ? [] : para(lugar.playerId, { type: 'cassino.conta', sessao: lugar.sessao, conta: aberta.conta, ...caiu })
       })
     },
+
+    noKeno() {
+      return [...lugares.values()].flatMap(({ playerId, sessao, tokenId, mapId, pinId, propId, chamada, peca, status }) =>
+        peca !== 'keno' || status === 'saiu' ? [] : [{ playerId, sessao, tokenId, mapId, pinId, propId, chamada, jogando: status === 'jogando', conectada: ctx.conexaoDe(playerId) !== null }],
+      )
+    },
+
+    aprontar(playerId) {
+      const lugar = lugares.get(playerId)
+      if (lugar !== undefined) acontece(lugar, 'aprontar')
+    },
+
+    assentar(playerId, { conta, tamanho, ms }) {
+      const lugar = lugares.get(playerId)
+      if (lugar === undefined) return () => undefined
+      const antes = { ...lugar }
+      lugar.naTela = JSON.stringify(conta)
+      lugar.poteNaTela = conta.pote
+      lugar.giros++
+      lugar.ultimaFesta = tamanho
+      lugar.ultimaMs = ms
+      return () => {
+        Object.assign(lugar, antes)
+      }
+    },
+
+    festaDaPeca,
 
     aoVivo() {
       return [...lugares.values()].map(({ sessao, mapId, pinId, propId, playerId, status, giros, ultimaFesta, ultimaMs }) => ({ sessao, mapId, pinId, propId, playerId, nome: ctx.nomeDe(playerId), status, giros, ultima: ultimaFesta, ultimaMs }))

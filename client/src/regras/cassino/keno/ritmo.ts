@@ -8,8 +8,8 @@ const PRIMEIRA_MS = 1_200
 const VAOS_MS: readonly number[] = [...Array<number>(14).fill(650), ...Array<number>(4).fill(900), 1_900]
 
 /** Quando cada uma das 20 bolas pousa. */
-export const QUEDAS_MS: readonly number[] = VAOS_MS.reduce<number[]>((quedas, vao) => [...quedas, (quedas[quedas.length - 1] ?? 0) + vao], [PRIMEIRA_MS])
-export const ULTIMA_QUEDA_MS = QUEDAS_MS[BOLAS - 1] ?? 0
+export const QUEDAS_MS: readonly number[] = VAOS_MS.reduce<number[]>((quedas, vao) => [...quedas, quedas[quedas.length - 1] + vao], [PRIMEIRA_MS])
+export const ULTIMA_QUEDA_MS = QUEDAS_MS[BOLAS - 1]
 /** Da última queda até o resultado escrito. */
 export const ASSENTAR_MS = 700
 export const DURACAO_DO_SORTEIO_MS = ULTIMA_QUEDA_MS + ASSENTAR_MS

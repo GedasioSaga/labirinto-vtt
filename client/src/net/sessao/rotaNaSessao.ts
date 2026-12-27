@@ -363,6 +363,10 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'cassino.voltar':
       case 'cassino.sair':
         return cassinoNaSessao.handle(clientId, msg, world)
+      case 'keno.apostar':
+      case 'keno.tirar':
+      case 'keno.vi':
+        return cassinoNaSessao.handleKeno(clientId, msg, world)
       case 'pesca.pedir':
       case 'pesca.pronto':
       case 'pesca.vivo':

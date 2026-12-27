@@ -136,7 +136,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     pendingHides, lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt,
     pendingBarDisputes, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt, lastPisoChangeAt, lastVehicleActionAt,
     lastTokenPhotoAt, lastTokenJeitoAt, lastViewSwitchAt, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastTokenActionAt, pendingTokenActions,
-    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNoHost, pescaNoHost,
+    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNoHost, kenoNoHost, sorteioDoCassino, premioDoCassino, pescaNoHost,
     tiroNoHost, jogoDeMesaNoHost, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, itemParaElas,
     documentoDaBiblioteca, ultimaLeituraEm, awayNotes, lastPartySent, pendingReturns, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, claimedSeats, lastSeatOptionsSent, caravanAt, saidasDeMesaAEnviar, avisosDepoisDaTela,
@@ -633,6 +633,10 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     alavancaNoHost,
     alquimiaNoHost,
     cassinoNoHost,
+    kenoNoHost,
+    sorteioDoCassino,
+    premioDoCassino,
+    randomId,
     telaDoJogador,
     avancarViewEpoch: () => {
       viewEpoch += 1
@@ -917,6 +921,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
     ...metodosDosConvites,
     ...metodosDosPuzzles,
+    ...cassinoNaSessao.metodosDoKeno,
 
     ...metodosDoTiro,
     ...metodosDoCanhao,

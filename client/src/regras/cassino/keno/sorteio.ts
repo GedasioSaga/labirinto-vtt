@@ -16,8 +16,8 @@ export function sortearBolas(sorteio: Sorteio): number[] {
   const globo = GLOBO_CHEIO.slice()
   for (let i = 0; i < BOLAS; i++) {
     const j = i + sortearInteiro(sorteio, NUMEROS - i)
-    const bola = globo[i] ?? 0
-    globo[i] = globo[j] ?? 0
+    const bola = globo[i]
+    globo[i] = globo[j]
     globo[j] = bola
   }
   return globo.slice(0, BOLAS)

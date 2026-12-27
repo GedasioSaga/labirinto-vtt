@@ -18,15 +18,12 @@ export function noitesNoLucro(marcados: number, nivel: NivelDoCassino, aposta: n
   for (let rodada = 0; rodada < GIROS_DA_NOITE; rodada++) {
     const depois = new Float64Array(teto + 1)
     // Quem ficou sem ficha não joga mais; quem chegou ao teto já saiu no lucro.
-    depois[0] = saldos[0] ?? 0
-    depois[teto] = saldos[teto] ?? 0
+    depois[0] = saldos[0]
+    depois[teto] = saldos[teto]
     for (let saldo = 1; saldo < teto; saldo++) {
-      const chance = saldos[saldo] ?? 0
+      const chance = saldos[saldo]
       if (chance === 0) continue
-      for (const [vezes, q] of premios) {
-        const novo = Math.min(saldo - 1 + vezes, teto)
-        depois[novo] = (depois[novo] ?? 0) + chance * q
-      }
+      for (const [vezes, q] of premios) depois[Math.min(saldo - 1 + vezes, teto)] += chance * q
     }
     saldos = depois
   }
