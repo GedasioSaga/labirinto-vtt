@@ -1,6 +1,5 @@
 import { flushSync } from 'react-dom'
 import { create } from 'zustand'
-import { PRELUDIO_AO_LADO } from '../../lib/preparo/preludioAoLado'
 import type { OndeEsta } from '../estado/lugar'
 import type { FocoNoPreludio } from '../janela/portaDaJanela'
 
@@ -30,7 +29,6 @@ let vez = 0
 
 /** Os links do mapa abrem onde o mestre usou o Prelúdio por último: ao lado, ou na janela (o de sempre). */
 export function prefereAoLado(): boolean {
-  if (!PRELUDIO_AO_LADO) return false
   if (usePainelAoLado.getState().aberto) return true
   try {
     return window.localStorage.getItem(CHAVE_DO_MODO) === 'lado'
@@ -48,7 +46,6 @@ function guardarModo(modo: 'lado' | 'janela'): void {
 }
 
 export function abrirAoLado({ foco = null, peloTeclado = false }: { foco?: FocoNoPreludio | null; peloTeclado?: boolean } = {}): void {
-  if (!PRELUDIO_AO_LADO) return
   if (foco !== null) vez += 1
   guardarModo('lado')
   usePainelAoLado.setState((antes) => ({ aberto: true, montado: true, peloTeclado, pedido: foco === null ? antes.pedido : { foco, vez, cedeASessao: false } }))
@@ -56,7 +53,6 @@ export function abrirAoLado({ foco = null, peloTeclado = false }: { foco?: FocoN
 
 /** O Prelúdio saiu da janela própria, que estava aqui: o painel à vista já abre neste lugar; o fechado, da próxima vez. */
 export function receberDaJanela(onde: OndeEsta): void {
-  if (!PRELUDIO_AO_LADO) return
   vez += 1
   usePainelAoLado.setState(({ aberto }) => ({ pedido: { foco: onde, vez, cedeASessao: !aberto } }))
 }
@@ -78,7 +74,6 @@ export function definirGravacaoDoPainel(gravar: (() => Promise<boolean>) | null)
  * `false` = algo não gravou, e o painel ficou como estava.
  */
 export async function darLugarAJanela(): Promise<boolean> {
-  if (!PRELUDIO_AO_LADO) return true
   if (gravarTudo !== null && !(await gravarTudo())) return false
   guardarModo('janela')
   // Desmonta já: o que um editor ainda segurava entra na loja agora, e a janela só abre depois de isso ir ao disco (`mesaDoPreludio.abrir`).

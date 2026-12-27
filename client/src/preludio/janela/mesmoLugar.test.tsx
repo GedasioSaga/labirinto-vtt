@@ -14,7 +14,6 @@ import type { Lugar } from '../estado/preludio'
 // Duas cópias do Prelúdio inteiro, numa máquina ocupada, passam dos 5 s de costume.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 })
 
-vi.mock('../../lib/preparo/preludioAoLado', () => ({ PRELUDIO_AO_LADO: true }))
 // As páginas não entram: o que se confere é a que lugar cada tela foi.
 vi.mock('../Palco', () => ({ classeDoPalco: () => 'pr-palco', Palco: () => null }))
 vi.mock('../Lado', () => ({ Lado: () => null }))
