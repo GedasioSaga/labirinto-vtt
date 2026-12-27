@@ -49,8 +49,8 @@ import { avisosERecusas } from './pagina/avisosERecusas'
 import { telasPorCima } from './pagina/telasPorCima'
 import { telaForaDaMesa } from './pagina/telaForaDaMesa'
 import { CorpoNaTela } from './efeitosDaTela/CorpoNaTela'
+import { fundoDaCenaDe, fundoDoPisoDela } from './vista/fundoDoPiso'
 import { efeitosDaJogadora, SEM_EFEITOS_DO_CORPO } from '../regras/corpoNaTela'
-import { ehFundoDaCena } from '../regras/fundoDaCena'
 import { efeitosDoCorpoLigados } from './painel/ajustes'
 import './player.css'
 export { welcomeName } from './pagina/memoriaDaEntrada'
@@ -126,7 +126,7 @@ export function Session(props: SessionProps) {
     const quemJoga = pedra.mirando ? state.map.tokens.find((t) => t.id === furtividade?.t) : undefined
     const alcanceDaPedra = quemJoga === undefined || furtividade?.pd === undefined ? null : { x: quemJoga.x, y: quemJoga.y, casas: furtividade.pd[0] }
     const fora = state.vistaDoPredio?.fora
-    const fundoDaCena = fora !== undefined && ehFundoDaCena(fora.paisagem) ? fora : undefined
+    const fundoDaCena = fundoDaCenaDe(fora)
     const efeitosDoCorpo = efeitosDoCorpoLigados(settings) ? efeitosDaJogadora(state.map.tokens, ownTokens, state.corpoNaTela) : SEM_EFEITOS_DO_CORPO
     return (
       <PlayerErrorBoundary onReconnect={() => connection.reconnect()}>
@@ -176,7 +176,6 @@ export function Session(props: SessionProps) {
               espelhoDaCamera={espelhoDaCamera}
               corpoNaTela={efeitosDoCorpo}
               fundoDaCena={fundoDaCena}
-              fundoNoEscuro={fora?.noEscuro}
             />
           )}
           <PlayerView
@@ -200,10 +199,8 @@ export function Session(props: SessionProps) {
             avisosDaVida={state.avisosDaVida}
             rastros={state.rastros}
             aberturasDaVista={state.vistaDoPredio?.baixo}
-            // O FUNDO DA CENA: atrás do piso mais baixo que ela vê. No lugar do escuro, também aqui: o nunca visto deste piso
-            // não pode mostrar o piso de baixo (com uma vista do alto, continua preto).
-            fundoDaCena={vistaDeBaixo === undefined || fora?.noEscuro === true ? fundoDaCena : undefined}
-            fundoNoEscuro={fora?.noEscuro === true && (vistaDeBaixo === undefined || fundoDaCena !== undefined)}
+            // O FUNDO DA CENA: atrás do piso mais baixo que ela vê, e no lugar do escuro só quando este é o mais baixo.
+            {...fundoDoPisoDela(fora, vistaDeBaixo !== undefined)}
             // SOM PELA PORTA: os arcos do lado de onde vem o som, em volta da ficha dela.
             somPelaPorta={state.somPelaPorta}
             ownTokens={ownTokens}
