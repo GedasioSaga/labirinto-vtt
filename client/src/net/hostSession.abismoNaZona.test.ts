@@ -257,7 +257,7 @@ describe('a parede na zona oculta', () => {
   it('a sala que mora na zona não segura ninguém nem muda uma mensagem: a pé pelos quatro lados, de carro, descendo lá dentro, em batalha e quem vai junto', () => {
     const divisorias = [solta('segredo-d1', 10, 10, 20, 10), solta('segredo-d2', 15, 5, 15, 15)]
     const comum = comSala(NADA, 'segredo-sala', FOLGADA)
-    const janelas = comum.walls.map((w) => ({ ...w, blocksLight: false, janela: true, grade: true }))
+    const janelas = comum.walls.map((w): Wall => ({ ...w, blocksLight: false, janela: true, grade: true }))
     const casos: Record<string, Partial<MapData>> = {
       'a zona folgada em volta da Sala': comum,
       'a zona em cima das paredes da Sala': comSala(NADA, 'segredo-sala', NO_IMA),
