@@ -13,6 +13,8 @@ import type { Ponto, Sorte } from '../tipos'
  *   a 5,8 casas, olhando para lá, e fica 12 s.
  * - trabalha: ao lado de um objeto da sala (a bancada antes; sem ela, qualquer um), olhando para ele, e fica 7 s.
  * - fila: em fila na frente do balcão (até 9 por coluna), olhando para ele, e fica 12 s.
+ * - feira (B8, só com o evento ligado; o mestre não escolhe): 1 em cada 6 atende atrás de uma banca da sala; dos outros, uma
+ *   parte passeia e o resto escolhe uma banca e espera na frente dela.
  * Sem lugar para o que faz (sala sem balcão, tudo ocupado), passeia. Puro: a sorte entra por parâmetro.
  */
 
@@ -24,6 +26,9 @@ export interface AlvoDoFazer {
   esperaMs?: number
 }
 
+/** O que o passo faz com a área: o que ela diz ou, com a feira ligada, a feira. */
+export type FazerDoPasso = FazerDaGente | 'feira'
+
 const TENTATIVAS = 14
 const ESPERA_ASSISTINDO_MS = 12000
 const ESPERA_TRABALHANDO_MS = 7000
@@ -31,6 +36,13 @@ const ESPERA_TRABALHANDO_MS = 7000
 const PASSO_DA_FILA = 0.8
 const POR_COLUNA = 9
 const ENTRE_COLUNAS = 0.9
+/** A feira: um feirante a cada 6 pessoas, a parte que só passeia, quantos esperam em cada banca e quanto o feirante fica. */
+const UM_FEIRANTE_A_CADA = 6
+const PASSEIAM_NA_FEIRA = 0.35
+const POR_BANCA = 5
+const ESPERA_NA_BANCA_MS = 20_000
+/** O feirante fica a isto da beira de trás da banca, em casas. */
+const ATRAS_DA_BANCA_CASAS = 0.45
 
 /** Os objetos da sala (no piso dela). */
 function objetosDaSala(map: MapData, sala: SalaDaVida): Prop[] {
@@ -44,7 +56,7 @@ function meioDaSala(sala: SalaDaVida): Ponto {
   return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
 }
 
-function assistir(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, aceita: AceitaPonto | undefined): AlvoDoFazer | null {
+function assistir(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, _vez: number, aceita: AceitaPonto | undefined): AlvoDoFazer | null {
   const meio = meioDaSala(sala)
   const objetos = objetosDaSala(map, sala)
   const foco = objetos.reduce<Ponto>((melhor, o) => (Math.hypot(o.x - meio.x, o.y - meio.y) < Math.hypot(melhor.x - meio.x, melhor.y - meio.y) ? o : melhor), objetos[0] ?? meio)
@@ -58,7 +70,7 @@ function assistir(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, a
   return null
 }
 
-function trabalhar(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, aceita: AceitaPonto | undefined): AlvoDoFazer | null {
+function trabalhar(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, _vez: number, aceita: AceitaPonto | undefined): AlvoDoFazer | null {
   const objetos = objetosDaSala(map, sala)
   const bancadas = objetos.filter((o) => movelServe(o, 'trabalha'))
   const lista = bancadas.length > 0 ? bancadas : objetos
@@ -89,13 +101,37 @@ function fila(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, vez: 
   return null
 }
 
+/** Atrás de uma banca (o feirante, pelo número dele) ou na frente de uma sorteada; `null` = sem banca, sem lugar ou é dos que passeiam. */
+function naFeira(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, vez: number, aceita: AceitaPonto | undefined): AlvoDoFazer | null {
+  const bancas = objetosDaSala(map, sala).filter((o) => movelServe(o, 'atende'))
+  if (bancas.length === 0) return null
+  const g = map.grid
+  const dele = vez % UM_FEIRANTE_A_CADA === 0 ? bancas[Math.floor(vez / UM_FEIRANTE_A_CADA) % bancas.length] : undefined
+  if (dele !== undefined) {
+    const ponto = { x: dele.x, y: dele.y - dele.height / 2 - ATRAS_DA_BANCA_CASAS * g }
+    if (pontoQueServe(sala, ponto, folga, aceita)) return { ponto, olha: Math.PI / 2, esperaMs: ESPERA_NA_BANCA_MS }
+  }
+  if (sorte() < PASSEIAM_NA_FEIRA) return null
+  for (let k = 0; k < TENTATIVAS; k += 1) {
+    const banca = bancas[Math.floor(sorte() * bancas.length)]
+    if (banca === undefined) continue
+    const x = banca.x + (sorte() - 0.5) * 0.3 * g
+    const y = banca.y + banca.height / 2 + 0.7 * g + Math.floor(sorte() * POR_BANCA) * PASSO_DA_FILA * g
+    const ponto = { x, y }
+    if (pontoQueServe(sala, ponto, folga, aceita)) return { ponto, olha: -Math.PI / 2, esperaMs: ESPERA_ASSISTINDO_MS }
+  }
+  return null
+}
+
+type Escolha = (map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, vez: number, aceita: AceitaPonto | undefined) => AlvoDoFazer | null
+const FAZERES: Readonly<Record<FazerDoPasso, Escolha>> = { passeia: () => null, assiste: assistir, trabalha: trabalhar, fila, feira: naFeira }
+
 /**
  * Para onde o figurante vai agora, pelo que a área faz; `null` = nem passear dá (sala sem ponto livre). `aceita` é o
  * trecho que ele alcança (ou, ao nascer, o pedaço da porta): o ponto fora dele não serve. Ausente = todo ponto livre.
  */
-export function alvoDoFazer(map: MapData, sala: SalaDaVida, fazer: FazerDaGente, folga: number, sorte: Sorte, vez: number, aceita?: AceitaPonto): AlvoDoFazer | null {
-  const doFazer =
-    fazer === 'assiste' ? assistir(map, sala, folga, sorte, aceita) : fazer === 'trabalha' ? trabalhar(map, sala, folga, sorte, aceita) : fazer === 'fila' ? fila(map, sala, folga, sorte, vez, aceita) : null
+export function alvoDoFazer(map: MapData, sala: SalaDaVida, fazer: FazerDoPasso, folga: number, sorte: Sorte, vez: number, aceita?: AceitaPonto): AlvoDoFazer | null {
+  const doFazer = FAZERES[fazer](map, sala, folga, sorte, vez, aceita)
   if (doFazer !== null) return doFazer
   const ponto = sortearPontoNaSala(sala, folga, sorte, aceita)
   return ponto === null ? null : { ponto }
