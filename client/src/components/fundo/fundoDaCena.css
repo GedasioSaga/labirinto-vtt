@@ -7,6 +7,7 @@
 
 .lb-fundo__opcao {
   display: grid;
+  position: relative;
   align-content: start;
   gap: 5px;
   min-width: 0;
@@ -36,6 +37,22 @@
 /* O fio por cima do desenho: a borda clara do desenho não some no painel. */
 .lb-fundo__figura::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--lb-color-line); pointer-events: none; }
 .lb-fundo__figura--sem { background-image: linear-gradient(to top right, transparent calc(50% - 0.75px), var(--lb-color-line-strong) 50%, transparent calc(50% + 0.75px)); }
+
+/* Na miniatura escolhida, onde o olho já está. Só depois de 400 ms: o desenho rápido não pisca aviso. */
+.lb-fundo__pintando {
+  position: absolute;
+  inset: 3px 3px auto;
+  padding: 2px 0;
+  border-radius: var(--lb-radius-sm);
+  background: color-mix(in srgb, var(--lb-color-ink) 82%, transparent);
+  color: var(--lb-color-parchment);
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0;
+  animation: lb-fundo-pintando 160ms ease-out 400ms forwards;
+  pointer-events: none;
+}
+@keyframes lb-fundo-pintando { to { opacity: 1; } }
 
 .lb-fundo__opcao[aria-checked='true'] { color: var(--lb-color-parchment); font-weight: 600; }
 .lb-fundo__opcao[aria-checked='true'] .lb-fundo__figura::after { box-shadow: inset 0 0 0 2px var(--lb-color-brass-bright), inset 0 0 0 3px var(--lb-color-ink); }
