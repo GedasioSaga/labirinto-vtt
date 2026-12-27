@@ -1,0 +1,32 @@
+# Monta as páginas (vite build) numa máquina do GitHub, para o PC do dono não ficar sem memória (27/12/2026).
+# Só para os conferentes jogarem: quem publica continua sendo o publicar-versao.cjs, no PC.
+# Repositório público: nada de segredo aqui.
+name: Montagem
+
+on:
+  push:
+    branches: ['testes/**']
+
+permissions:
+  contents: read
+
+jobs:
+  pagina:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        id: copia
+        timeout-minutes: 5
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        if: steps.copia.outcome != 'success'
+        timeout-minutes: 10
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx vite build
+        working-directory: client
+        env: { NODE_OPTIONS: --max-old-space-size=8192 }
+      - uses: actions/upload-artifact@v7
+        with: { name: dist, path: client/dist, retention-days: 3 }
