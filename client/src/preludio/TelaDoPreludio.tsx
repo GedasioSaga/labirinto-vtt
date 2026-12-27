@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { LabyrinthMark } from '../components/icons'
 import { esquecerTabelaDeMidia } from '../lib/preparo/quadros'
 import type { Campanha } from '../lib/preparo/tipos'
+import { AvisoDasDuasVersoes } from './AvisoDasDuasVersoes'
 import { BuscaGeral } from './busca/BuscaGeral'
 import { PainelDaCopia } from './copia/PainelDaCopia'
 import { precarregarEditor } from './editor/sobDemanda'
@@ -280,6 +281,7 @@ export function TelaDoPreludio({ onBack, aoAbrirNaMesa, naJanela = false }: Tela
           </span>
         </nav>
       </div>
+      <AvisoDasDuasVersoes />
       <div className="pr-corpo">
         <Lado
           aoVoltar={gravando || naJanela ? undefined : () => void sair()}

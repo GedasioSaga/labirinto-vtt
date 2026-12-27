@@ -62,6 +62,7 @@ const VIVA_MS = 6000
 const ESPERA_DA_GRAVACAO_MS = 4500
 const VIGIA_DO_POPUP_MS = 500
 
+const FALTA_GRAVAR = 'O Prelúdio não gravou a última mudança, e a janela abriria com o texto de antes. Veja se há espaço no disco e abra de novo: ele tenta gravar outra vez.'
 const NAO_RESPONDEU = 'A janela do Prelúdio não respondeu a tempo: o que ela ainda não gravou pode se perder.'
 
 interface Mesa {
@@ -216,6 +217,9 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
   let ultimoEstado = ''
   let relogioDoEstado: ReturnType<typeof setTimeout> | null = null
   let gravacoes = 0
+  /** A última releitura do que a janela gravou, e quantas vezes ela já trocou de mão (abriu, fechou): `aJanelaSaiu`. */
+  let relida: Promise<void> = Promise.resolve()
+  let trocas = 0
   const esperandoGravacao = new Map<number, (motivo: string | null) => void>()
   let popup: Window | null = null
   let vigiaDoPopup: ReturnType<typeof setInterval> | null = null
@@ -255,15 +259,19 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
     focoPendente = null
   }
 
-  /** A gravação da janela ao fechar a principal. Janela sumida não tem o que gravar. */
+  /**
+   * A janela grava tudo e responde. A que está calada há muito tempo pode só estar minimizada (o navegador segura os
+   * relógios dela): pergunta do mesmo jeito, e só sem resposta vale como sumida, que não tem o que gravar.
+   */
   const salvarNaJanela = (): Promise<string | null> => {
-    if (!aberta || !viva()) return Promise.resolve(null)
+    if (!aberta) return Promise.resolve(null)
+    const semResposta = viva() ? NAO_RESPONDEU : null
     gravacoes += 1
     const pedido = gravacoes
     return new Promise((resolver) => {
       const relogio = setTimeout(() => {
         esperandoGravacao.delete(pedido)
-        resolver(NAO_RESPONDEU)
+        resolver(semResposta)
       }, ESPERA_DA_GRAVACAO_MS)
       esperandoGravacao.set(pedido, (motivo) => {
         clearTimeout(relogio)
@@ -284,6 +292,20 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
     }
   }
 
+  /**
+   * A janela fechou. O que ela gravou é relido ANTES de o painel ao lado do mapa poder abrir: com a memória de antes, a
+   * primeira tecla nele gravava o texto velho por cima do novo.
+   */
+  const aJanelaSaiu = async () => {
+    trocas += 1
+    const minha = trocas
+    ultimoSinal = Number.NEGATIVE_INFINITY
+    await relida
+    await usePreludio.getState().salvarPendentes()
+    // Outra janela abriu nesse meio: ela continua valendo.
+    if (minha === trocas) marcarAberta(false)
+  }
+
   /** A janela apareceu (abriu, recarregou, ou a principal recarregou com ela aberta). */
   const conectou = () => {
     const nova = !viva()
@@ -298,6 +320,7 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
   const atender = (pedido: PedidoDoPreludio) => {
     switch (pedido.tipo) {
       case 'ola':
+        trocas += 1
         ultimoSinal = Number.NEGATIVE_INFINITY
         conectou()
         return
@@ -330,7 +353,8 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
         return
       }
       case 'mudou':
-        void usePreludio.getState().relerDoDisco(pedido.mudanca)
+        // Não deu para ler: a memória fica como está, e a próxima gravação junta as duas mudanças.
+        relida = usePreludio.getState().relerDoDisco(pedido.mudanca).catch(() => undefined)
         return
       case 'gravou':
         esperandoGravacao.get(pedido.pedido)?.(pedido.motivo)
@@ -409,7 +433,7 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
 
   if (isTauri()) {
     // O X do sistema na janela do Prelúdio. Se uma janela nova abrir logo depois, o `ola` dela marca de novo.
-    listen(EVENTO_FECHADA, () => marcarAberta(false)).catch(() => {
+    listen(EVENTO_FECHADA, () => void aJanelaSaiu()).catch(() => {
       // Sem o evento, a faixa e o aviso ao fechar só param pelo prazo do ping.
     })
   }
@@ -424,13 +448,18 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
       if (popup !== aberto || !aberto.closed) return
       pararDeVigiarPopup()
       popup = null
-      marcarAberta(false)
+      void aJanelaSaiu()
     }, VIGIA_DO_POPUP_MS)
   }
 
   return {
     async abrir(foco) {
       if (foco !== null) focoPendente = foco
+      // A janela que nasce lê o disco: o que esta ainda não gravou (a tela cheia que acabou de fechar, o painel que saiu) vai antes.
+      if (!aberta && !(await usePreludio.getState().salvarPendentes())) {
+        depsAtuais?.avisar(FALTA_GRAVAR)
+        return
+      }
       let nasceu = false
       try {
         if (isTauri()) nasceu = await invoke<boolean>('abrir_janela_preludio', { sessao })
@@ -442,6 +471,7 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
         depsAtuais?.avisar(`O Prelúdio não abriu em janela: ${erro instanceof Error ? erro.message : String(erro)}`)
         return
       }
+      trocas += 1
       marcarAberta(true)
       // Janela já conversando: o foco vai já. Janela nascendo: vai no `ola` dela, e o último sinal ainda é o da que fechou.
       if (nasceu) ultimoSinal = Number.NEGATIVE_INFINITY
@@ -460,7 +490,7 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
       } catch (erro) {
         return `A janela do Prelúdio não fechou: ${erro instanceof Error ? erro.message : String(erro)}`
       }
-      marcarAberta(false)
+      await aJanelaSaiu()
       return null
     },
   }

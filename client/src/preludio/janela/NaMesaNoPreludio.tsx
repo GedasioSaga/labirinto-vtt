@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
+import { useEscDesiste } from '../../components/useEscDesiste'
 import type { Forma, Secao, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { cancelarPorNoMapa, lerAgoraNaMesa, mostrarNoMapa, porNoMapa, useMesaNaJanela } from './mesaNaJanela'
@@ -43,18 +44,6 @@ function ondeEsta(item: ItemNaMesa): string {
   return item.cena === '' ? 'No mapa aberto' : `Em ${item.cena}`
 }
 
-/** Esc em qualquer lugar da janela desiste do "Pôr no mapa" em curso. */
-function useEscCancela(ativo: boolean): void {
-  useEffect(() => {
-    if (!ativo) return
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') cancelarPorNoMapa()
-    }
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
-  }, [ativo])
-}
-
 interface PorNoMapaProps {
   verbete: Verbete
   forma: Forma
@@ -73,7 +62,7 @@ export function PorNoMapaDaSecao({ verbete, forma, secao, compacto = false }: Po
   const [escolhendo, setEscolhendo] = useState(false)
   const idDasEscolhas = useId()
   const minha = pondo !== null && pondo.fonte.verbeteId === verbete.id && pondo.fonte.formaId === forma.id && pondo.fonte.secaoId === secao.id
-  useEscCancela(minha)
+  useEscDesiste(minha, cancelarPorNoMapa)
   // Um verbete que nunca vai ao jogador (a sessão) não tem o que pôr no mapa.
   if (verbete.tipo === 'sessao') return null
   const semResposta = ligada && !viva

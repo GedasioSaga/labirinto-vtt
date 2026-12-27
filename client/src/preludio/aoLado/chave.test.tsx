@@ -18,6 +18,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 let raiz: Root | null = null
 const FOCO = { verbeteId: 'vb-inventado', aba: null }
+const abrirNaMesa = async () => ({ t: 'abriu' as const })
 
 async function comAChave(ligada: boolean) {
   vi.resetModules()
@@ -45,7 +46,7 @@ afterEach(() => {
 
 it('desligada: os links abrem a janela própria, o painel não abre e a folha de atalhos não o promete', async () => {
   const { abrirAoLado, abrirOPreludio, usePainelAoLado, linhas } = await comAChave(false)
-  abrirOPreludio(FOCO, { abrirNaMesa: async () => ({ t: 'abriu' }), avisar: vi.fn() })
+  abrirOPreludio(FOCO, { abrirNaMesa, avisar: vi.fn() })
   await vi.waitFor(() => expect(abrirAJanela).toHaveBeenCalledWith(FOCO))
   abrirAoLado()
   expect(usePainelAoLado.getState()).toMatchObject({ aberto: false, montado: false })
@@ -55,12 +56,12 @@ it('desligada: os links abrem a janela própria, o painel não abre e a folha de
 
 it('ligada: os links e o Shift+R abrem o painel, e a folha de atalhos diz a tecla', async () => {
   const { abrirOPreludio, usePainelAoLado, painel, linhas } = await comAChave(true)
-  abrirOPreludio(FOCO, { abrirNaMesa: async () => ({ t: 'abriu' }), avisar: vi.fn() })
+  abrirOPreludio(FOCO, { abrirNaMesa, avisar: vi.fn() })
   expect(usePainelAoLado.getState()).toMatchObject({ aberto: true, pedido: { foco: FOCO } })
   expect(abrirAJanela).not.toHaveBeenCalled()
   usePainelAoLado.setState({ aberto: false, montado: false })
   raiz = createRoot(document.createElement('div'))
-  await act(async () => raiz?.render(createElement(painel.PreludioAoLado, { aoAbrirNaMesa: async () => ({ t: 'abriu' }), livroDaMesaAberto: false, abrirLivroDaMesa: vi.fn(), emBatalha: false })))
+  await act(async () => raiz?.render(createElement(painel.PreludioAoLado, { aoAbrirNaMesa: abrirNaMesa, livroDaMesaAberto: false, abrirLivroDaMesa: vi.fn(), emBatalha: false })))
   await act(async () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'R', shiftKey: true, bubbles: true })))
   expect(usePainelAoLado.getState().aberto).toBe(true)
   expect(linhas).toContain('Abrir ou fechar o Prelúdio ao lado do mapa')

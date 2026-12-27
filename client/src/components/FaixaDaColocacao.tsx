@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
 import { caminhoDaFonte } from '../lib/fonteNoPreludio'
 import { ehDoVerbete, terminarColocacao, useColocacaoDoPreludio, type ColocacaoDoVerbete } from '../stores/colocacaoDoPreludio'
+import { useEscDesiste } from './useEscDesiste'
 import './faixaDaColocacao.css'
 
 /**
@@ -10,14 +10,7 @@ import './faixaDaColocacao.css'
  */
 export function FaixaDaColocacao() {
   const pendente = useColocacaoDoPreludio((estado) => estado.pendente)
-  useEffect(() => {
-    if (pendente === null) return
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') terminarColocacao('cancelado')
-    }
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
-  }, [pendente])
+  useEscDesiste(pendente !== null, () => terminarColocacao('cancelado'))
   if (pendente === null) return null
   if (ehDoVerbete(pendente)) {
     return (

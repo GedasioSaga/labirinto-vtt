@@ -3,6 +3,7 @@ import { EditorContent, ReactRenderer, useEditor, useEditorState, type Editor, t
 import type { SuggestionKeyDownProps, SuggestionProps } from '@tiptap/suggestion'
 import { create } from 'zustand'
 import { compararTitulos, ROTULO_DO_TIPO, semAcento, textoPlano } from '../../lib/preparo/enciclopedia'
+import { igual } from '../../lib/preparo/juntarMudancas'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { alvoParaGravar, type AlvoNaMesa } from '../../lib/preparo/sessoes'
 import type { TextoRico, Verbete } from '../../lib/preparo/tipos'
@@ -14,6 +15,8 @@ import { urlDaMidia, useRaizDaMidia } from '../midia'
 import { EscolherNoQuadro } from '../quadro/EscolherNoQuadro'
 import { copiarEndereco, enderecoDeFora } from '../enderecoDeFora'
 import { abrirCitacao } from '../quadro/irAoQuadro'
+import { avisarDuasVersoes } from '../estado/duasVersoes'
+import { porOQueVeioDeFora } from './textoQueVeioDeFora'
 import { extensoesDoTexto, reavaliarMesa, reavaliarSoNome, textoCabeNoEditor, type EstadoDaMesaNoTexto, type ItemDaMencao } from './extensoes'
 
 /**
@@ -24,6 +27,9 @@ import { extensoesDoTexto, reavaliarMesa, reavaliarSoNome, textoCabeNoEditor, ty
  *   fechar; o salvar automático da loja espera mais 800 ms antes do disco.
  * - Só emite o que mudou de verdade: abrir, clicar e mover o cursor não contam
  *   como edição (a reimportação preserva o que o mestre editou, plano §4.7).
+ * - Acompanha a memória: o que a outra janela (ou outra parte da tela) mudou neste
+ *   texto entra no que está à vista (`textoQueVeioDeFora.ts`). Sem isso ele seguia
+ *   com o de quando abriu, e a tecla seguinte gravava o velho por cima.
  * - Documento com algo que o esquema não conhece abre só para leitura, em
  *   texto puro, e nunca é regravado.
  */
@@ -219,8 +225,8 @@ export interface EditorDeTextoProps {
 const NENHUM_SO_NOME: ReadonlyMap<string, string> = new Map()
 
 export function EditorDeTexto(props: EditorDeTextoProps) {
-  // Conferido uma vez, ao abrir: o que o próprio editor emite cabe no esquema por construção.
-  const [cabe] = useState(() => textoCabeNoEditor(props.texto))
+  // Conferido ao abrir e no que chega de fora: o que o próprio editor emite cabe no esquema por construção.
+  const [cabe, setCabe] = useState(() => textoCabeNoEditor(props.texto))
   if (!cabe) {
     return (
       <div className={`pr-texto pr-texto--plano ${props.classe ?? ''}`} aria-label={props.rotulo}>
@@ -231,20 +237,25 @@ export function EditorDeTexto(props: EditorDeTextoProps) {
       </div>
     )
   }
-  return <EditorQueCabe {...props} />
+  return <EditorQueCabe {...props} aoNaoCaber={() => setCabe(false)} />
 }
 
-function EditorQueCabe({ texto, rotulo, convite, editavel, aoMudar, classe, soNome = NENHUM_SO_NOME }: EditorDeTextoProps) {
+function EditorQueCabe({ texto, rotulo, convite, editavel, aoMudar, classe, soNome = NENHUM_SO_NOME, aoNaoCaber }: EditorDeTextoProps & { aoNaoCaber: () => void }) {
   const raiz = useRaizDaMidia()
   const raizAtual = useRef(raiz)
   const aoMudarAtual = useRef(aoMudar)
   const soNomeAtual = useRef(soNome)
+  const aoNaoCaberAtual = useRef(aoNaoCaber)
   const ultimoEmitido = useRef<string | null>(null)
   const relogio = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** O texto da memória como este editor o viu por último, e o mesmo texto como o editor o escreve. */
+  const daMemoria = useRef(texto)
+  const deOndeParti = useRef<TextoRico>(texto)
   useLayoutEffect(() => {
     aoMudarAtual.current = aoMudar
     raizAtual.current = raiz
     soNomeAtual.current = soNome
+    aoNaoCaberAtual.current = aoNaoCaber
   })
 
   const emitir = (editor: Editor) => {
@@ -254,6 +265,8 @@ function EditorQueCabe({ texto, rotulo, convite, editavel, aoMudar, classe, soNo
     const serializado = JSON.stringify(documento)
     if (serializado === ultimoEmitido.current) return
     ultimoEmitido.current = serializado
+    daMemoria.current = documento
+    deOndeParti.current = documento
     aoMudarAtual.current(documento)
   }
 
@@ -283,7 +296,8 @@ function EditorQueCabe({ texto, rotulo, convite, editavel, aoMudar, classe, soNo
       shouldRerenderOnTransaction: false,
       editorProps: { attributes: { class: 'pr-texto__campo', 'aria-label': rotulo, 'aria-multiline': 'true', role: 'textbox', spellcheck: 'true' } },
       onCreate: ({ editor: criado }) => {
-        ultimoEmitido.current = JSON.stringify(criado.getJSON())
+        deOndeParti.current = criado.getJSON() as TextoRico
+        ultimoEmitido.current = JSON.stringify(deOndeParti.current)
       },
       onUpdate: ({ editor: mudado }) => {
         if (relogio.current !== null) clearTimeout(relogio.current)
@@ -300,6 +314,23 @@ function EditorQueCabe({ texto, rotulo, convite, editavel, aoMudar, classe, soNo
   useEffect(() => {
     editor.setEditable(editavel, false)
   }, [editor, editavel])
+
+  // Antes de pintar, e na mesma volta em que a memória mudou: nenhuma tecla cabe no meio.
+  useLayoutEffect(() => {
+    if (igual(texto, daMemoria.current)) return
+    daMemoria.current = texto
+    const chegou = porOQueVeioDeFora(editor, { base: deOndeParti.current, deFora: texto, digitando: relogio.current !== null })
+    if (chegou === null) {
+      // Só leitura, como o que abre assim: gravar daqui apagaria o que este editor não sabe mostrar.
+      if (relogio.current !== null) clearTimeout(relogio.current)
+      relogio.current = null
+      aoNaoCaberAtual.current()
+      return
+    }
+    deOndeParti.current = chegou.deFora
+    ultimoEmitido.current = JSON.stringify(chegou.deFora)
+    if (chegou.bateu) avisarDuasVersoes(rotulo)
+  }, [editor, texto, rotulo])
 
   // A lista chega nova a cada gravação do texto: o editor refaz a marca só quando ela muda de verdade.
   const chaveDoSoNome = [...soNome].map(([id, le]) => `${id} ${le}`).sort().join('\n')

@@ -9,6 +9,7 @@ import { AvisoDaLista, type Aviso } from '../enciclopedia/pastas/partesDaLista'
 import { andarNoHistorico, fecharEmenda, fluxoAgora, mudarFluxo, passoAgora, useDesfazerDoFluxo } from '../estado/fluxo'
 import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
 import type { Vista } from '../parede/controleDaVista'
+import { useDesfazerPeloTeclado } from '../parede/useDesfazerPeloTeclado'
 import { useCampanhaDaRevelacao } from '../revelar/Revelar'
 import { ID_DO_PAINEL_DA_SESSAO, idDaAba } from '../sessoes/AbasDaSessao'
 import { useVistaGuardada } from '../vistaGuardada'
@@ -75,6 +76,11 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
     setAviso(null)
     andarNoHistorico(sessaoId, para)
   }
+  // Apagada uma caixa sem seta, o foco não fica em caixa nenhuma: a folha não ouvia o Ctrl+Z.
+  const raiz = useRef<HTMLDivElement>(null)
+  useDesfazerPeloTeclado(raiz, (para) => {
+    if (editavel) andar(para)
+  })
   /** N, L, P ou um número apertado era a primeira letra de um nome: a folha volta a como estava antes dele. */
   const desistirDosAtalhos = (antes: number) => {
     setLigando(null)
@@ -226,7 +232,7 @@ export function FluxoDaSessao({ sessao, editavel, abas }: FluxoDaSessaoProps) {
 
   const vazio = fluxo.caixas.length === 0
   return (
-    <div className="fx" id={ID_DO_PAINEL_DA_SESSAO} role="tabpanel" aria-labelledby={idDaAba('fluxo')}>
+    <div ref={raiz} className="fx" id={ID_DO_PAINEL_DA_SESSAO} role="tabpanel" aria-labelledby={idDaAba('fluxo')}>
       {(abas !== undefined || !vazio) && (
         <div className="fx-barra">
           {abas}

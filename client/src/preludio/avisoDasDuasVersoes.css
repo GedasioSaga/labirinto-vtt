@@ -1,0 +1,8 @@
+.pr-duas-versoes {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--lb-space-3);
+  padding: var(--lb-space-2) var(--lb-space-4); border-bottom: 1px solid var(--lb-gr-filete);
+  background: var(--lb-gr-cartao); color: var(--lb-color-parchment);
+  font: 400 var(--lb-font-size-sm)/var(--lb-font-leading-normal) var(--lb-font-sans);
+}
+.pr-duas-versoes > p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.pr-duas-versoes > button { flex: none; }

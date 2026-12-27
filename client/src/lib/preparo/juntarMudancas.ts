@@ -1,4 +1,5 @@
 import { fluxoDaSessao, comFluxo, semPontaSolta } from './fluxo'
+import { juntarTextos } from './juntarTextos'
 import type { Tempo, Verbete } from './tipos'
 
 /**
@@ -10,7 +11,9 @@ import type { Tempo, Verbete } from './tipos'
  * - campo que só uma mudou fica com a mudança dela;
  * - lista de coisas com `id` (caixas, setas, eventos) ou de ids (o caminho) se
  *   junta item a item: o que cada uma pôs fica, o que cada uma tirou sai;
- * - lista sem `id` (os parágrafos do texto) se junta por trecho;
+ * - o texto se junta parágrafo a parágrafo; o mesmo, mudado nas duas, fica com as
+ *   duas versões, e quem chama avisa (`aoBater`): o que se escreveu nunca some calado;
+ * - outra lista sem `id` se junta por trecho;
  * - só o mesmo campo, mudado nas duas, fica com uma: a de quem grava por último.
  *
  * Quem não mudou nada recebe de volta o mesmo objeto, e não uma cópia: o React
@@ -55,12 +58,12 @@ function ordemJunta(base: readonly string[], minha: readonly string[], dela: rea
   return ordem
 }
 
-function juntarPorNome(base: readonly unknown[], minha: readonly unknown[], dela: readonly unknown[], nomes: readonly [string[], string[], string[]]): unknown[] {
+function juntarPorNome(base: readonly unknown[], minha: readonly unknown[], dela: readonly unknown[], nomes: readonly [string[], string[], string[]], aoBater?: AoBater): unknown[] {
   const [daBase, meus, delas] = nomes.map((lista, qual) => new Map(lista.map((nome, indice) => [nome, [base, minha, dela][qual]?.[indice]])))
   if (daBase === undefined || meus === undefined || delas === undefined) return [...minha]
   return ordemJunta(...nomes).flatMap((nome) => {
     const [antes, meu, dela] = [daBase.get(nome), meus.get(nome), delas.get(nome)]
-    if (meu !== undefined && dela !== undefined) return [juntarMudancas(antes, meu, dela)]
+    if (meu !== undefined && dela !== undefined) return [juntarMudancas(antes, meu, dela, aoBater)]
     const quemTem = meu ?? dela
     // Uma tirou, a outra ainda tem: sai, a não ser que a outra tenha acabado de mexer nele.
     return antes === undefined || !igual(antes, quemTem) ? [quemTem] : []
@@ -89,20 +92,26 @@ function juntarPorTrecho(base: readonly unknown[], minha: readonly unknown[], de
   return minha
 }
 
+const ehTexto = (valor: unknown): valor is Objeto & { readonly content: readonly unknown[] } => ehObjeto(valor) && valor.type === 'doc' && Array.isArray(valor.content)
+
+/** Chamado quando o mesmo parágrafo mudou nas duas, e o texto ficou com as duas versões. */
+export type AoBater = () => void
+
 /** A mudança de uma e a da outra, a partir do que as duas tinham (`base`). */
-export function juntarMudancas(base: unknown, minha: unknown, dela: unknown): unknown {
+export function juntarMudancas(base: unknown, minha: unknown, dela: unknown, aoBater?: AoBater): unknown {
   if (igual(minha, dela) || igual(base, dela)) return minha
   if (igual(base, minha)) return dela
   if (Array.isArray(minha) && Array.isArray(dela)) {
     const antes: readonly unknown[] = Array.isArray(base) ? base : []
     const [daBase, meus, delas] = [nomesDe(antes), nomesDe(minha), nomesDe(dela)]
-    return daBase === null || meus === null || delas === null ? juntarPorTrecho(antes, minha, dela) : juntarPorNome(antes, minha, dela, [daBase, meus, delas])
+    return daBase === null || meus === null || delas === null ? juntarPorTrecho(antes, minha, dela) : juntarPorNome(antes, minha, dela, [daBase, meus, delas], aoBater)
   }
   if (!ehObjeto(minha) || !ehObjeto(dela)) return minha
+  if (ehTexto(minha) && ehTexto(dela)) return { ...dela, ...minha, content: juntarTextos(ehTexto(base) ? base.content : [], minha.content, dela.content, juntarMudancas, aoBater) }
   const antes: Objeto = ehObjeto(base) ? base : {}
   return Object.fromEntries(
     [...new Set([...Object.keys(dela), ...Object.keys(minha)])].flatMap((campo) => {
-      const valor = juntarMudancas(antes[campo], minha[campo], dela[campo])
+      const valor = juntarMudancas(antes[campo], minha[campo], dela[campo], aoBater)
       return valor === undefined ? [] : [[campo, valor]]
     }),
   )
@@ -110,8 +119,8 @@ export function juntarMudancas(base: unknown, minha: unknown, dela: unknown): un
 
 // Os dois lados são do mesmo tipo e a junção só escolhe ou combina o que veio deles: a forma se mantém.
 
-export function juntarVerbetes(base: Verbete, minha: Verbete, dela: Verbete): Verbete {
-  const junto = juntarMudancas(base, minha, dela) as Verbete
+export function juntarVerbetes(base: Verbete, minha: Verbete, dela: Verbete, aoBater?: AoBater): Verbete {
+  const junto = juntarMudancas(base, minha, dela, aoBater) as Verbete
   // Uma apagou a caixa a que a outra ligou uma seta: a seta não fica solta.
   return junto === minha || junto.sessao?.fluxo === undefined ? junto : comFluxo(junto, semPontaSolta(fluxoDaSessao(junto)))
 }

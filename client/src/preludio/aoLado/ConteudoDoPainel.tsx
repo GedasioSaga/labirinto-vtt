@@ -3,6 +3,7 @@ import { TIPOS_DA_ENCICLOPEDIA } from '../../lib/preparo/enciclopedia'
 import { comAsMarcadas, sessaoDoMapa } from '../../lib/preparo/sessaoDoMapa'
 import { sessoesEmOrdem } from '../../lib/preparo/sessoes'
 import { useAdventureStore } from '../../stores/adventureStore'
+import { AvisoDasDuasVersoes } from '../AvisoDasDuasVersoes'
 import { BuscaGeral } from '../busca/BuscaGeral'
 import { precarregarEditor } from '../editor/sobDemanda'
 import { lugarDeCima, usePreludio, type AbaDaSessao, type Lugar } from '../estado/preludio'
@@ -207,14 +208,20 @@ function PreludioNoPainel({ aberto, painel, aoAbrirNaMesa }: ConteudoDoPainelPro
 
   useEffect(() => {
     definirAberturaNaMesa(aoAbrirNaMesa)
-    const gravar = () => usePreludio.getState().salvarPendentes()
-    definirGravacaoDoPainel(gravar)
+    // O editor segura o texto 250 ms e alguns campos só gravam ao perder o foco: tirar o foco leva tudo à loja antes de gravar.
+    definirGravacaoDoPainel(async () => {
+      const ativo = document.activeElement instanceof HTMLElement && painel.current?.contains(document.activeElement) === true ? document.activeElement : null
+      ativo?.blur()
+      const gravou = await usePreludio.getState().salvarPendentes()
+      if (!gravou) ativo?.focus({ preventScroll: true })
+      return gravou
+    })
     return () => {
       definirAberturaNaMesa(null)
       definirGravacaoDoPainel(null)
-      void gravar()
+      void usePreludio.getState().salvarPendentes()
     }
-  }, [aoAbrirNaMesa])
+  }, [aoAbrirNaMesa, painel])
 
   // Ao aparecer, a lista de mapas, cenas e fichas é relida (o editor pode ter mudado); ao sair da tela, o que falta vai para o disco.
   useEffect(() => {
@@ -318,6 +325,7 @@ function PreludioNoPainel({ aberto, painel, aoAbrirNaMesa }: ConteudoDoPainelPro
         </button>
       </header>
       <Vistas sessaoId={sessaoDasVistas} />
+      <AvisoDasDuasVersoes />
       {salvamento.t === 'falhou' && (
         <div className="pr-ao-lado__falha" role="alert">
           <p>Não salvou: {salvamento.motivo} O texto continua aqui.</p>

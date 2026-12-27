@@ -1,6 +1,7 @@
 import { gravarTempo, gravarVerbete, lerTempo, lerVerbete } from '../../lib/preparo/disco'
 import { juntarTempos, juntarVerbetes } from '../../lib/preparo/juntarMudancas'
 import type { Tempo, Verbete } from '../../lib/preparo/tipos'
+import { avisarDuasVersoes } from './duasVersoes'
 import { umaPorVezNoApp } from './umaPorVezNoApp'
 
 /**
@@ -8,7 +9,8 @@ import { umaPorVezNoApp } from './umaPorVezNoApp'
  * janela própria têm cada um a sua memória, e a gravação espera 800 ms: nesse
  * meio, o arquivo já pode ser outro. Antes de gravar, relê o disco e junta as
  * duas mudanças (`lib/preparo/juntarMudancas.ts`), uma gravação de cada vez
- * entre as janelas do app.
+ * entre as janelas do app. O mesmo parágrafo mudado nas duas fica com as duas
+ * versões, e o mestre é avisado.
  */
 
 /** Cada verbete como esta janela o viu no disco pela última vez: é a partir dele que se sabe o que mudou aqui e o que mudou lá. */
@@ -32,12 +34,17 @@ export function gravarVerbeteJunto(id: string, naTela: () => Verbete | undefined
     const minha = naTela()
     if (minha === undefined) return
     const base = vistosNoDisco.get(id)
-    const junto = base === undefined || lido.estado !== 'ok' || lido.valor.id !== id ? minha : juntarVerbetes(base, minha, lido.valor)
+    let bateu = false
+    const aoBater = () => {
+      bateu = true
+    }
+    const junto = base === undefined || lido.estado !== 'ok' || lido.valor.id !== id ? minha : juntarVerbetes(base, minha, lido.valor, aoBater)
     await gravarVerbete(junto)
     vistosNoDisco.set(id, junto)
     const agora = naTela()
-    const naTelaJunto = agora === undefined ? undefined : juntarVerbetes(minha, agora, junto)
+    const naTelaJunto = agora === undefined ? undefined : juntarVerbetes(minha, agora, junto, aoBater)
     if (naTelaJunto !== undefined && naTelaJunto !== agora) porNaTela(naTelaJunto)
+    if (bateu) avisarDuasVersoes(junto.titulo || 'Sem nome')
   })
 }
 

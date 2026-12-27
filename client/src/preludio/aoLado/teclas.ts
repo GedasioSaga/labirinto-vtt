@@ -46,17 +46,31 @@ export function useTeclasDoPainel(painel: RefObject<HTMLElement | null>, ehDaqui
     const aoTeclar = (evento: KeyboardEvent) => {
       if (nasceuNo(painel.current, evento) && !ehDoPrograma(evento) && !ehDaqui(evento)) evento.stopPropagation()
     }
+    let espaco = false
+    const aoSegurarEspaco = (evento: KeyboardEvent) => {
+      if (evento.key === ' ') espaco = evento.type === 'keydown'
+    }
     // O mapa é um `<canvas>`, que não recebe foco: sem soltar o do painel, clicar no mapa não devolvia as teclas a ele.
     const aoPressionar = (evento: PointerEvent) => {
       if (!(evento.target instanceof HTMLCanvasElement) || nasceuNo(painel.current, evento)) return
       const ativo = document.activeElement
-      if (ativo instanceof HTMLElement && painel.current?.contains(ativo) === true) ativo.blur()
+      if (!(ativo instanceof HTMLElement) || painel.current?.contains(ativo) !== true) return
+      // Espaço já apertado (arrastar a vista): ele foi ao painel, e sem isto o arrasto movia a ficha embaixo do ponteiro.
+      const passar = (para: HTMLElement, tipo: 'keydown' | 'keyup') => para.dispatchEvent(new KeyboardEvent(tipo, { key: ' ', code: 'Space', bubbles: true, cancelable: true }))
+      const segurando = espaco
+      if (segurando) passar(ativo, 'keyup')
+      ativo.blur()
+      if (segurando) passar(document.body, 'keydown')
     }
+    document.addEventListener('keydown', aoSegurarEspaco, true)
+    document.addEventListener('keyup', aoSegurarEspaco, true)
     document.addEventListener('keydown', aoTeclar)
     document.addEventListener('keydown', segurarOFoco, true)
     document.addEventListener('click', segurarOFoco, true)
     document.addEventListener('pointerdown', aoPressionar, true)
     return () => {
+      document.removeEventListener('keydown', aoSegurarEspaco, true)
+      document.removeEventListener('keyup', aoSegurarEspaco, true)
       document.removeEventListener('keydown', aoTeclar)
       document.removeEventListener('keydown', segurarOFoco, true)
       document.removeEventListener('click', segurarOFoco, true)

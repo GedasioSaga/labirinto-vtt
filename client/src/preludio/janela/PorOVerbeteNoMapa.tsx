@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
+import { useEscDesiste } from '../../components/useEscDesiste'
 import { fichaMinima } from '../../lib/livros/combate'
 import { PERSONAGEM_NOME_MAX } from '../../net/protocoloDoPersonagem'
 import { campanhaComPastaDoVerbete, campanhaParaLigar, descricaoDoNpc, imagemDaForma } from '../../lib/preparo/doVerbeteParaOMapa'
@@ -38,17 +39,6 @@ function oQueVai(como: ComoVaiAoMapa, ficha: TipoDePersonagem | null, temImagem:
   return temImagem ? 'Põe um ! com a imagem. O jogador vê a imagem e a descrição sendo datilografada.' : 'Põe um ! com a descrição. O verbete não tem imagem: o jogador lê só o texto.'
 }
 
-function useEscCancelaOVerbete(ativo: boolean): void {
-  useEffect(() => {
-    if (!ativo) return
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') cancelarPorVerbete()
-    }
-    window.addEventListener('keydown', aoTeclar)
-    return () => window.removeEventListener('keydown', aoTeclar)
-  }, [ativo])
-}
-
 export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma: Forma }) {
   const ligada = useMesaNaJanela((estado) => estado.ligada)
   const viva = useMesaNaJanela((estado) => estado.viva)
@@ -72,7 +62,7 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
   const como = COMO_DO_TIPO[verbete.tipo]
   const minha = pondo !== null && pondo.fonte.verbeteId === verbete.id
   const tipos = useTiposDasFichasLigadas(useMemo(() => [verbete], [verbete]))
-  useEscCancelaOVerbete(minha)
+  useEscDesiste(minha, cancelarPorVerbete)
   if (como === undefined) return null
   const semResposta = ligada && !viva
 

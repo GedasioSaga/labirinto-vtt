@@ -658,7 +658,14 @@ function verbeteDoLugar(lugar: Lugar): string | null {
 /** Os avisos de outra janela, um de cada vez. */
 let filaDaReleitura: Promise<void> = Promise.resolve()
 
+/** O aviso que chega no meio da leitura espera ela acabar: o arquivo pode ter mudado depois de lido. */
+const fimDaLeitura = () =>
+  new Promise<void>((pronto) => {
+    const parar = usePreludio.subscribe(({ carga }) => (carga.t === 'lendo' ? undefined : pronto(parar())))
+  })
+
 async function reler(mudanca: MudancaNoPreparo): Promise<void> {
+  if (usePreludio.getState().carga.t === 'lendo') await fimDaLeitura()
   const minha = geracao
   if (usePreludio.getState().carga.t !== 'pronta') return
   const aindaValendo = () => minha === geracao && usePreludio.getState().carga.t === 'pronta'

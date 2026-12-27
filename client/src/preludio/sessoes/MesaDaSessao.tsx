@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { motivoDaFalhaDeDisco } from '../../lib/foraDoApp'
 import { formaDe } from '../../lib/preparo/enciclopedia'
+import { PRELUDIO_AO_LADO } from '../../lib/preparo/preludioAoLado'
 import { dadosDaSessao } from '../../lib/preparo/sessoes'
 import type { Verbete } from '../../lib/preparo/tipos'
+import { teclaSemDonoEDaqui } from '../aoLado/teclas'
 import { usePreludio } from '../estado/preludio'
 import { NaMesa, PorNoMapaDaSecao } from '../janela/NaMesaNoPreludio'
 import { oVerbeteVaiAoMapa, PorOVerbeteNoMapa } from '../janela/PorOVerbeteNoMapa'
@@ -62,18 +64,32 @@ export function MesaDaSessao({ sessao, editavel, mencionados, aoAbrirVerbete, ab
   }
   const alternar = (qual: Painel) => setPainel((antes) => (antes === qual ? null : qual))
 
-  // Esc fecha o painel e devolve o foco ao botão dele. O clique fora não fecha: escolher outro cartão no quadro troca o que o painel mostra.
+  // Esc fecha o painel e devolve o foco ao botão dele, mesmo com o foco em nada (o botão clicado saiu da tela).
   useEffect(() => {
     if (painel === null) return
-    const elemento = faixa.current
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key !== 'Escape' || evento.defaultPrevented) return
+      if (evento.key !== 'Escape' || evento.defaultPrevented || !(evento.target instanceof Element)) return
+      if (faixa.current?.contains(evento.target) !== true && !teclaSemDonoEDaqui(evento.target, faixa.current)) return
       evento.stopPropagation()
       setPainel(null)
-      elemento?.querySelector<HTMLElement>(`[data-painel="${painel}"]`)?.focus()
+      faixa.current?.querySelector<HTMLElement>(`[data-painel="${painel}"]`)?.focus()
     }
-    elemento?.addEventListener('keydown', aoTeclar)
-    return () => elemento?.removeEventListener('keydown', aoTeclar)
+    document.addEventListener('keydown', aoTeclar)
+    return () => document.removeEventListener('keydown', aoTeclar)
+  }, [painel])
+
+  /*
+   * O "Revelar hoje" também fecha com o clique fora, mas só dentro do Prelúdio: mexer no mapa ao lado, entre uma
+   * revelação e outra, não o fecha. Os outros dois ficam: escolher outro cartão no quadro troca o que eles mostram.
+   */
+  useEffect(() => {
+    if (!PRELUDIO_AO_LADO || painel !== 'revelar') return
+    const aoPressionar = (evento: PointerEvent) => {
+      const alvo = evento.target
+      if (alvo instanceof Element && faixa.current?.contains(alvo) === false && faixa.current.closest('.pr-tela')?.contains(alvo) === true) setPainel(null)
+    }
+    document.addEventListener('pointerdown', aoPressionar)
+    return () => document.removeEventListener('pointerdown', aoPressionar)
   }, [painel])
 
   return (
