@@ -91,8 +91,9 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     if (item === null || typeof entrega === 'string') return ctx.reply(clientId, { type: 'pin.buy.rejected', reason: typeof entrega === 'string' ? entrega : 'unavailable' })
     const resposta: HostMessage = { type: 'pin.buy.answer', answer: 'sold', nome: entrega.nome }
     lembrar(playerId, pedido, resposta)
+    const mochila = entrega.change.mochilas.find((m) => m.tokenId === token.id)?.mochila
     return {
-      outbound: [{ clientId, msg: resposta }],
+      outbound: [{ clientId, msg: resposta }, ...(mochila === undefined ? [] : ofertasDeNovo(scene.map, pin, token, mochila).map((msg) => ({ clientId, msg })))],
       applyItems: { ...ctx.backgroundSceneId(scene, world), ...entrega.change },
       seNaoGravar: () => {
         esquecer(playerId, pedido)
@@ -129,6 +130,18 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     ofertas: ofertasDoLojista(token.mochila ?? [], prateleira(pin), quantoPaga(loja.loja), ctx.acervo(), precoDoAcervoDeAgora),
     ...(loja.loja.boato === undefined ? {} : { boato: loja.loja.boato.texto.trim() }),
   })
+
+  /**
+   * O que ela comprou já pode ser vendido: o lojista diz de novo o que compra, da mochila de depois da compra (a tela só guarda a lista da
+   * última conversa). O boato vai junto só se ela já o ouviu; comprar não é falar. A loja que não compra não diz nada.
+   */
+  function ofertasDeNovo(map: MapData, pin: Pin, token: Token, mochila: NonNullable<Token['mochila']>): HostMessage[] {
+    const loja = lojaDoPino(map, pin.id)
+    if (loja === null || quantoPaga(loja.loja) <= 0) return []
+    const { boato, ...ofertas } = conversa(loja, pin, { mochila })
+    const jaOuviu = comQuemOuviu(loja.loja, token.name) === loja.loja
+    return [{ ...ofertas, ...(boato === undefined || !jaOuviu ? {} : { boato }) }]
+  }
 
   function handleBalcaoFalar(clientId: string, msg: BalcaoFalarMessage, world: HostWorld): HostResult {
     const aqui = noBalcao(clientId, msg.pinId, world)

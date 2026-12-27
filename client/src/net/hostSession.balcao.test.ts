@@ -45,11 +45,11 @@ function armazem(loja: Partial<LojaAberta> = {}, ana: Partial<Token> = {}): MapD
   }
 }
 
-function mesa(map: MapData = armazem()) {
+function mesa(map: MapData = armazem(), visionRadius = 700) {
   let clock = 0
   let n = 0
   let periodo: Periodo = 'dia'
-  const s = createHostSession({ code: CODE, visionRadius: 700, now: () => clock, randomId: () => `id-${(n += 1)}`, getPeriodo: () => periodo })
+  const s = createHostSession({ code: CODE, visionRadius, now: () => clock, randomId: () => `id-${(n += 1)}`, getPeriodo: () => periodo })
   let world: HostWorld = { open: { sceneId: 'cena', name: 'Armazém', map }, background: [] }
   const entrou = s.handleMessage('c1', { type: 'join', code: CODE, name: 'Ana' }, world).outbound[0]?.msg
   if (entrou?.type !== 'welcome') throw new Error('esperava welcome')
@@ -67,6 +67,10 @@ function mesa(map: MapData = armazem()) {
       world = { ...world, open: { ...world.open, map: applyItemChange(world.open.map, r.applyItems) } }
     },
     virar: (para: Periodo) => void (periodo = para),
+    /** O mestre mexe no mapa. */
+    mudar: (muda: Partial<MapData>) => void (world = { ...world, open: { ...world.open, map: { ...world.open.map, ...muda } } }),
+    /** Quantos recados a tela dela recebe agora: nada mudou para ela, nenhum. */
+    recados: () => s.broadcast(world).outbound.filter((o) => o.clientId === 'c1').length,
     ana: () => world.open.map.tokens[0],
     estoque: (id: string) => world.open.map.pins[0]?.loja?.find((i) => i.id === id)?.estoque,
     loja: () => world.open.map.moradia?.lojas?.[0],
@@ -88,6 +92,32 @@ describe('comprar do lojista', () => {
     expect(r.avisoDaLoja).toContain('Ana comprou Corda')
     t.gravar(r)
     expect([t.ana()?.moedas, t.estoque('corda'), t.ana()?.mochila?.map((i) => i.nome)]).toEqual([70, 1, ['Poção', 'Pedra lisa', 'Corda']])
+  })
+
+  it('quem comprou já pode vender o que comprou: o lojista diz de novo o que compra, com o boato só para quem já o ouviu', () => {
+    const t = mesa(armazem({}, { mochila: [] }))
+    const r = t.comprar('pocao')
+    t.gravar(r)
+    expect(r.outbound.map((o) => o.msg)).toEqual([
+      { type: 'pin.buy.answer', answer: 'sold', nome: 'Poção' },
+      { type: 'balcao.conversa', pinId: 'banca', ofertas: [{ vagaId: t.ana()?.mochila?.[0]?.id, paga: 20 }] },
+    ])
+    expect(t.comprar('pocao').outbound, 'o pedido repetido traz só a resposta da compra').toHaveLength(1)
+    t.gravar(t.falar())
+    expect(t.comprar('corda', 'outra').outbound[1]?.msg).toMatchObject({ type: 'balcao.conversa', boato: 'O moinho acende sozinho.' })
+    expect(mesa(armazem({ paga: 0 })).comprar('corda').outbound, 'a loja que não compra não diz nada').toHaveLength(1)
+
+    // De longe, com o ponto só lembrado, a loja que perde o lojista não conta nada: o cartão dela diz o horário.
+    const longe = mesa(armazem(), 200)
+    expect(longe.tela().map.pins[0]?.balcao).toEqual({ aberta: true })
+    const naBanca = longe.ana()
+    if (naBanca === undefined) throw new Error('esperava a Ana')
+    longe.mudar({ tokens: [{ ...naBanca, x: 560, y: 560 }] })
+    expect(longe.tela().map.pins[0]?.balcao, 'o ponto continua no mapa lembrado').toEqual({ aberta: true })
+    longe.mudar({ moradia: { lojas: armazem().moradia?.lojas } })
+    expect(longe.recados()).toBe(0)
+    longe.mudar({ tokens: [naBanca] })
+    expect(longe.tela().map.pins[0]?.balcao, 'de perto, ela vê o balcão vazio').toEqual({ aberta: false })
   })
 
   it('o mesmo pedido chegando de novo recebe a mesma resposta e não cobra duas vezes; o que não gravou pode tentar outra vez', () => {
