@@ -119,7 +119,11 @@ export const desistirDoKeno = (atual: CassinoDoJogador): CassinoDoJogador => ({ 
 /** A mensagem do keno aplicada ao estado. As fichas já são as do fim da rodada: quem espera a última bola é a tela. */
 export function receberDoKeno(atual: CassinoDoJogador | undefined, msg: KenoHostMessage, agora: number): CassinoDoJogador | undefined {
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
-  return { ...atual, keno: receberKeno(atual.keno, msg, agora), ...(msg.type === 'keno.sorteio' && msg.conta !== undefined ? { conta: msg.conta } : {}) }
+  const { recusa, ...semRecusa } = atual
+  // A cartela que a tela dava por perdida está na mesa, ou já jogou: "o pedido não chegou" deixou de ser verdade.
+  const chegou = msg.minha !== undefined && atual.keno?.mesa?.minha === undefined && atual.keno?.sorteio?.rodada !== msg.rodada
+  const achada = chegou && (recusa?.motivo === 'semResposta' || recusa?.motivo === 'perdido')
+  return { ...(achada ? semRecusa : atual), keno: receberKeno(atual.keno, msg, agora), ...(msg.type === 'keno.sorteio' && msg.conta !== undefined ? { conta: msg.conta } : {}) }
 }
 
 /** A mensagem do cassino aplicada ao estado. O que não é da peça que está na tela é atrasado, e cai. */

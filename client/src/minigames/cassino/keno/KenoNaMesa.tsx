@@ -61,21 +61,26 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
   const [marcados, setMarcados] = useState<readonly number[]>(NENHUM)
   /** A aposta em vezes a mínima: se o mestre mudar a mínima, a ficha escolhida continua a mesma. */
   const [vezes, setVezes] = useState<number>(1)
-  // A cartela que o mestre tem dela vale mais que a marcada aqui: a página que recarregou volta com ela.
-  const dela = mesa?.minha ?? sorteio?.minha
-  const [deOnde, setDeOnde] = useState<typeof dela>(undefined)
-  if (dela !== undefined && dela !== deOnde) {
-    setDeOnde(dela)
-    setMarcados(dela.numeros)
-    setVezes(MULTIPLOS_DA_APOSTA.find((n) => n * apostaMinima === dela.valor) ?? vezes)
+  // A cartela que o mestre tem dela vale mais que a marcada aqui: a página que recarregou volta com ela. A do sorteio entra uma vez
+  // só, quando ele chega: a cartela que sai da mesa continua marcada, e não vira a da rodada passada.
+  const posta = mesa?.minha
+  const sorteada = sorteio?.minha
+  const [vistas, setVistas] = useState<{ posta?: typeof posta; sorteada?: typeof sorteada }>({})
+  if (vistas.posta !== posta || vistas.sorteada !== sorteada) {
+    setVistas({ posta, sorteada })
+    const nova = posta ?? (vistas.sorteada === sorteada ? undefined : sorteada)
+    if (nova !== undefined) {
+      setMarcados(nova.numeros)
+      setVezes(MULTIPLOS_DA_APOSTA.find((n) => n * apostaMinima === nova.valor) ?? vezes)
+    }
   }
   const valor = vezes * apostaMinima
   const [noBalcao, setNoBalcao] = useState(false)
   const [aviso, setAviso] = useState('')
   /** Ela já mexeu na cartela depois deste sorteio: os números que caíram apagam. */
   const [limpou, setLimpou] = useState<string | null>(null)
-  /** O que a tela disse e ela já leu: some quando ela mexe na cartela. */
-  const [leu, setLeu] = useState({ recusa: 0, apostaMinima })
+  /** O que a tela disse e ela já leu: some quando ela mexe na cartela. A recusa vai inteira, porque o `id` recomeça quando o pedido seguinte a apaga. */
+  const [leu, setLeu] = useState<{ recusa: typeof recusa; apostaMinima: number }>({ recusa: undefined, apostaMinima })
   const [comSom, setComSom] = usePreferencia('som')
   const [comFesta, setComFesta] = usePreferencia('festa')
 
@@ -111,7 +116,7 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
   /** Ela mexeu: o que se disse antes já foi lido, e o sorteio passado sai da cartela. */
   const mexer = (): void => {
     setAviso('')
-    setLeu({ recusa: recusa?.id ?? 0, apostaMinima })
+    setLeu({ recusa, apostaMinima })
     if (sorteio !== undefined && !correndo) setLimpou(sorteio.rodada)
   }
   const marcar = (novos: readonly number[]): void => {
@@ -177,7 +182,7 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
   const saldo = correndo && sorteio?.minha !== undefined ? conta.saldo - sorteio.minha.premio : conta.saldo
   const recado = reconectando
     ? naMesa ? 'A conexão caiu. Sua cartela continua na mesa, e suas fichas estão guardadas.' : correndo ? 'A conexão caiu. As bolas já estavam sorteadas, e o seu prêmio está guardado.' : CAIU
-    : recusa !== undefined && recusa.id > leu.recusa
+    : recusa !== undefined && recusa !== leu.recusa
       ? textoDaRecusa(recusa)
       : tarde && !naMesa
         ? 'A rodada fechou antes de a sua cartela chegar. Nada foi cobrado.'

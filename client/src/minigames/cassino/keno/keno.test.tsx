@@ -2,9 +2,11 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarSorteio } from '../../../lib/jogosDeMesa/sorteio'
-import type { CassinoMaquinaMessage } from '../../../net/protocoloDoCassino'
-import type { KenoHostMessage } from '../../../net/protocoloDoKeno'
-import { receberDoKeno, type CassinoDoJogador } from '../../../player/estadoDoCassino'
+import { createEmptyMap } from '../../../lib/mapFactory'
+import type { CassinoHostMessage, CassinoMaquinaMessage } from '../../../net/protocoloDoCassino'
+import type { KenoHostMessage, KenoMesaMessage, MinhaCartela } from '../../../net/protocoloDoKeno'
+import { CASSINO_DESISTE_MS, receberDoKeno, textoDaRecusaDoCassino, type CassinoDoJogador } from '../../../player/estadoDoCassino'
+import { createPlayerConnection, type SocketLike } from '../../../player/playerConnection'
 import { BOLAS, premioDaCartela } from '../../../regras/cassino/keno/cartela'
 import { DURACAO_DO_SORTEIO_MS, QUEDAS_MS } from '../../../regras/cassino/keno/ritmo'
 import { sortearBolas } from '../../../regras/cassino/keno/sorteio'
@@ -60,22 +62,86 @@ const GANHO = premioDaCartela({ numeros: NUMEROS, valor: VALOR }, CAIRAM, DOURAD
 const CONTA = { saldo: 100, modo: 'mentira', cotacao: 10, bolsa: 0, pilha: 0, pote: 0 } as const
 const PAINEL: CassinoMaquinaMessage = { type: 'cassino.maquina', sessao: 's', pinId: 'k1', tokenId: 'ana', peca: 'keno', npc: 'Painel de keno', fala: '', apostaMinima: 1, dourada: DOURADA, conta: CONTA, vez: 0, balcaoAqui: true, som: 0, festa: 0 }
 
+const mesa = (rodada: string, minha?: MinhaCartela): KenoMesaMessage => ({ type: 'keno.mesa', sessao: 's', rodada, naMesa: 1, prontos: minha === undefined ? 0 : 1, ...(minha === undefined ? {} : { minha, faltaMs: 1_500 }) })
+
+/** O fio da página, com o mestre na mão do teste. */
+class Fio implements SocketLike {
+  readyState = 0
+  onopen: ((event: Event) => void) | null = null
+  onmessage: ((event: MessageEvent) => void) | null = null
+  onclose: ((event: CloseEvent) => void) | null = null
+  onerror: ((event: Event) => void) | null = null
+  send(): void {}
+  close(): void {
+    this.readyState = 3
+  }
+  recebe(msg: object): void {
+    this.onmessage?.(new MessageEvent('message', { data: JSON.stringify(msg) }))
+  }
+  abre(): void {
+    this.readyState = 1
+    this.onopen?.(new Event('open'))
+    this.recebe({ type: 'welcome', playerId: 'p1', resumeToken: 'tok', name: 'Ana' })
+    this.recebe({ type: 'snapshot', rev: 1, map: createEmptyMap('m', '', 10, 10, 50), vision: [], ownTokens: [], concealed: [] })
+  }
+}
+
 describe('a tela dela', () => {
   let raiz: Root
   let cassino: CassinoDoJogador
+  let largar: (() => void) | undefined
   const apostar = vi.fn((_cartela: { numeros: readonly number[]; valor: number }) => true)
   const viu = vi.fn()
-  const acoes: AcoesDoCassino = { entrarNoCassino: () => undefined, girarNoCassino: () => false, trocarNoCassino: () => false, pilhaDoCassino: () => false, fecharCassino: () => undefined, apostarNoKeno: apostar, tirarDoKeno: () => true, viOKeno: viu }
+  const soATela: AcoesDoCassino = { entrarNoCassino: () => undefined, girarNoCassino: () => false, trocarNoCassino: () => false, pilhaDoCassino: () => false, fecharCassino: () => undefined, apostarNoKeno: apostar, tirarDoKeno: () => true, viOKeno: viu }
+  let acoes = soATela
 
   const mostrar = () => act(async () => raiz.render(<CassinoOverlay cassino={cassino} acoes={acoes} />))
   const passar = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
   const chega = async (msg: KenoHostMessage, saldo: number) => {
-    cassino = { ...receberDoKeno(cassino, msg, performance.now()), conta: { ...CONTA, saldo } }
+    const novo = receberDoKeno(cassino, msg, performance.now())
+    if (novo === undefined) throw new Error('o painel sumiu')
+    cassino = { ...novo, conta: { ...CONTA, saldo } }
     await mostrar()
+  }
+  /** A tela ligada à conexão de verdade: é a página quem guarda, repete e esquece o que o mestre disse. */
+  const naPagina = async () => {
+    let fio = new Fio()
+    const pagina = createPlayerConnection({ url: 'ws://host/ws', code: 'PR12AB', name: 'Ana', storage: null, createSocket: () => (fio = new Fio()) })
+    largar = () => pagina.close()
+    acoes = pagina
+    const atualizar = async () => {
+      const { cassino: agora } = pagina.getState()
+      if (agora === undefined) throw new Error('o painel sumiu')
+      cassino = agora
+      await mostrar()
+    }
+    const diz = async (...msgs: (KenoHostMessage | CassinoHostMessage)[]) => {
+      for (const msg of msgs) fio.recebe(msg)
+      await atualizar()
+    }
+    fio.abre()
+    await diz(PAINEL, mesa('r1'))
+    return {
+      diz,
+      toca: async (rotulo: string) => {
+        await clicar(botao(rotulo))
+        await atualizar()
+      },
+      espera: async (ms: number) => {
+        await passar(ms)
+        await atualizar()
+      },
+      volta: () => fio.abre(),
+    }
   }
   const texto = (seletor: string): string => document.querySelector(`.kn ${seletor}`)?.textContent ?? ''
   const botao = (rotulo: string) => [...document.querySelectorAll<HTMLButtonElement>('.kn button')].find((no) => no.textContent === rotulo)
   const clicar = (no: HTMLElement | null | undefined) => act(async () => no?.click())
+  const marca = async ({ numeros, valor }: MinhaCartela) => {
+    for (const n of numeros) await clicar(document.querySelector<HTMLElement>(`.kn-quadro [data-n="${n}"]`))
+    await clicar([...document.querySelectorAll<HTMLElement>('.cas-aposta [role="radio"]')].find((no) => no.textContent === String(valor)))
+  }
+  const naCartela = (): MinhaCartela => ({ numeros: [...document.querySelectorAll('.kn-quadro [aria-pressed="true"]')].map((no) => Number(no.textContent)), valor: Number(texto('.cas-aposta [aria-checked="true"]')) })
   const acesos = () => [...document.querySelectorAll('.kn-quadro [data-saiu]')].map((no) => Number(no.textContent)).sort((a, b) => a - b)
 
   beforeEach(async () => {
@@ -91,11 +157,14 @@ describe('a tela dela', () => {
     raiz = createRoot(caixa)
     const { type: _type, conta, vez, ...convite } = PAINEL
     cassino = { sessao: 's', convite, perguntando: false, conta, vez, esperando: false, encenar: false }
-    await chega({ type: 'keno.mesa', sessao: 's', rodada: 'r1', naMesa: 1, prontos: 0 }, 100)
+    acoes = soATela
+    await chega(mesa('r1'), 100)
   })
 
   afterEach(async () => {
     await act(async () => raiz.unmount())
+    largar?.()
+    largar = undefined
     document.body.replaceChildren()
     vi.useRealTimers()
     vi.unstubAllGlobals()
@@ -103,11 +172,10 @@ describe('a tela dela', () => {
   })
 
   it('marca, confirma, e o saldo e o recado só contam o prêmio depois da última bola', async () => {
-    for (const n of NUMEROS) await clicar(document.querySelector<HTMLElement>(`.kn-quadro [data-n="${n}"]`))
-    await clicar(document.querySelector<HTMLElement>('.cas-aposta [role="radio"]:nth-of-type(2)'))
+    await marca({ numeros: NUMEROS, valor: VALOR })
     await clicar(botao('Confirmar'))
     expect(apostar).toHaveBeenCalledWith({ numeros: NUMEROS, valor: VALOR })
-    await chega({ type: 'keno.mesa', sessao: 's', rodada: 'r1', naMesa: 1, prontos: 1, faltaMs: 1_500, minha: { numeros: NUMEROS, valor: VALOR } }, 100)
+    await chega(mesa('r1', { numeros: NUMEROS, valor: VALOR }), 100)
     expect(texto('.cas-saldo strong')).toBe('100')
     expect(botao('Tirar a cartela')).toBeDefined()
 
@@ -129,7 +197,56 @@ describe('a tela dela', () => {
     // Os outros ainda veem as bolas: a rodada dela acabou, e a outra só abre com todos.
     expect(texto('.kn-rodada')).toBe('Acertou 5 de 7Os outros ainda estão vendo')
     expect(botao('Repetir a cartela')?.disabled).toBe(true)
-    await chega({ type: 'keno.mesa', sessao: 's', rodada: 'r2', naMesa: 1, prontos: 0 }, depois)
+    await chega(mesa('r2'), depois)
     expect(botao('Repetir a cartela')?.disabled).toBe(false)
+  })
+
+  it('a cartela que ela tira, ou que a pausa tira, continua marcada como estava, e não vira a da rodada passada', async () => {
+    const { diz, toca } = await naPagina()
+    const primeira = { numeros: NUMEROS, valor: VALOR }
+    await marca(primeira)
+    await toca('Confirmar')
+    await diz(mesa('r1', primeira), { type: 'keno.sorteio', sessao: 's', rodada: 'r1', bolas: CAIRAM, dourada: DOURADA, passaramMs: DURACAO_DO_SORTEIO_MS, minha: { ...primeira, acertos: GANHO.acertos, premio: GANHO.premio, douradaDela: true } }, mesa('r2'))
+    expect(naCartela()).toEqual(primeira)
+
+    const segunda = { numeros: [7, 8], valor: 5 }
+    await clicar(botao('Limpar'))
+    await marca(segunda)
+    await toca('Confirmar')
+    await diz(mesa('r2', segunda))
+    await toca('Tirar a cartela')
+    await diz(mesa('r2'))
+    expect(naCartela(), 'ela tirou').toEqual(segunda)
+    expect(botao('Confirmar')?.disabled).toBe(false)
+
+    await toca('Confirmar')
+    await diz(mesa('r2', segunda), { type: 'cassino.recusado', pinId: 'k1', motivo: 'pausa' }, mesa('r3'))
+    expect(naCartela(), 'a pausa tirou').toEqual(segunda)
+  })
+
+  it('toda recusa aparece, mesmo igual à de antes; e a cartela que chegou à mesa cala o aviso de que o pedido se perdeu', async () => {
+    const { diz, toca, espera, volta } = await naPagina()
+    const pausa = { type: 'cassino.recusado', pinId: 'k1', motivo: 'pausa' } as const
+    const cartela = { numeros: [7], valor: 1 }
+    await marca(cartela)
+    for (const vez of [1, 2]) {
+      await toca('Confirmar')
+      expect(texto('.cas-recado'), `${vez}: ela já leu a de antes`).toBe('')
+      await diz(pausa)
+      expect(texto('.cas-recado'), `${vez}: recusada`).toBe(textoDaRecusaDoCassino(pausa))
+    }
+    await toca('Confirmar')
+    await diz(mesa('r1', cartela))
+    expect(texto('.cas-recado')).toContain('Cartela na mesa')
+    await diz(pausa, mesa('r2'))
+    expect(texto('.cas-recado'), 'a rodada fechou na pausa').toBe(textoDaRecusaDoCassino(pausa))
+
+    // A cartela chegou ao mestre, e a resposta se perdeu com a conexão.
+    await toca('Confirmar')
+    await espera(CASSINO_DESISTE_MS)
+    expect(texto('.cas-recado')).toBe(textoDaRecusaDoCassino({ motivo: 'semResposta' }))
+    volta()
+    await diz({ ...PAINEL, volta: true }, mesa('r2', cartela))
+    expect(texto('.cas-recado'), 'ela está na mesa, e vai jogar').toBe('Cartela na mesa, valendo 1 ficha. Elas só saem quando a rodada fechar.')
   })
 })
