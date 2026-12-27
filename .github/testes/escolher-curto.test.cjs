@@ -31,3 +31,11 @@ test('arquivo demorado só roda se ele mesmo mudou', () => {
   assert.deepEqual(maquinas[0].arquivos, ['src/robo.test.ts'])
   assert.deepEqual(fora, ['src/outro.test.ts'])
 })
+
+test('a segunda chance acha o arquivo do erro solto mesmo com a cor no meio da frase', () => {
+  const { repetir } = require('./repetir-curto.cjs')
+  const cor = (codigo) => `${String.fromCharCode(27)}[${codigo}m`
+  const saida = `This error originated in "${cor(1)}src/player/main.x.test.tsx${cor(22)}" test file. It`
+  const resultado = { testResults: [{ status: 'failed', name: '/home/r/client/src/a.test.ts' }, { status: 'passed', name: '/home/r/client/src/b.test.ts' }] }
+  assert.deepEqual(repetir(resultado, saida), ['src/a.test.ts', 'src/player/main.x.test.tsx'])
+})
