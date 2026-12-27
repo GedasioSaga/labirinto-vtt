@@ -21,6 +21,11 @@ concurrency:
 env:
   GIT_HTTP_LOW_SPEED_LIMIT: '1000'
   GIT_HTTP_LOW_SPEED_TIME: '60'
+  # Os testes de tela desistem de um clique em 10 a 30 s. A máquina daqui às vezes demora mais que isso: em 27/12/2026
+  # foi a causa de quase toda falha solta, cada vez num clique diferente. Só aqui, a espera vira 60 s; no PC não muda.
+  MAIS_PACIENCIA: >-
+    grep -rlE 'setDefaultTimeout\([123][05]_000\)' e2e |
+    xargs sed -i -E 's/setDefaultTimeout\([123][05]_000\)/setDefaultTimeout(60_000)/'
 
 jobs:
   tipos:
@@ -62,10 +67,42 @@ jobs:
         if: always()
         with: { name: 'codigo-${{ matrix.parte }}', path: resultado, retention-days: 7 }
 
+  # Há teste de código que mede tempo e perde na máquina lenta: o que falhou roda de novo em outra.
+  codigo-de-novo:
+    needs: codigo
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: 'codigo-*', path: primeira, merge-multiple: true }
+      - name: O que repetir
+        id: quais
+        run: echo "arquivos=$(node .github/testes/resumo.cjs primeira --codigo 8 --repetir codigo)" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        if: steps.quais.outputs.arquivos != ''
+        with: { node-version: 22, cache: npm }
+      - if: steps.quais.outputs.arquivos != ''
+        run: npm ci
+      - name: Testes de código, de novo
+        if: steps.quais.outputs.arquivos != ''
+        continue-on-error: true
+        working-directory: client
+        run: >-
+          npx vitest run --project rapido $ARQUIVOS
+          --exclude '**/plantaAntes/**' --testTimeout=60000
+          --reporter=default --reporter=json --outputFile.json=../resultado/codigo-de-novo.json
+        env:
+          ARQUIVOS: ${{ steps.quais.outputs.arquivos }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() && steps.quais.outputs.arquivos != '' }}
+        with: { name: codigo-de-novo, path: resultado, retention-days: 7 }
+
   # Windows de propósito: sem placa de vídeo, o Windows desenha o mapa bem mais rápido que o Linux
   # (medido em 26/12/2026 nos mesmos 84 testes: Windows 7 falhas, Linux 68). 1 navegador por máquina.
   # Os arquivos de so-no-pc.json não rodam aqui: ficam para o PC do dono.
-  # Num ramo testes/<nome>, só tipos e código (8 min). A tela, perto de 1 h, roda em main, release/** e testes/tela**.
+  # Num ramo testes/<nome>, só tipos e código (perto de 15 min). A tela, perto de 1h20, roda em main, release/** e testes/tela**.
   tela:
     if: ${{ !startsWith(github.ref_name, 'testes/') || startsWith(github.ref_name, 'testes/tela') || github.event_name == 'workflow_dispatch' }}
     runs-on: windows-latest
@@ -88,6 +125,7 @@ jobs:
         working-directory: client
         shell: bash
         run: |
+          eval "$MAIS_PACIENCIA"
           export PW_IGNORAR="$(node ../.github/testes/so-no-pc.cjs)"
           npx playwright test --config playwright.conhecidas.config.ts --shard=$PARTE/$PARTES --retries=1 --trace=off --reporter=list,json
         env:
@@ -113,7 +151,7 @@ jobs:
       - name: O que repetir
         id: quais
         shell: bash
-        run: echo "arquivos=$(node .github/testes/resumo.cjs primeira --tela 20 --repetir)" | tee -a "$GITHUB_OUTPUT"
+        run: echo "arquivos=$(node .github/testes/resumo.cjs primeira --tela 20 --repetir tela)" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
         if: steps.quais.outputs.arquivos != ''
         with: { node-version: 22, cache: npm }
@@ -126,7 +164,9 @@ jobs:
         continue-on-error: true
         working-directory: client
         shell: bash
-        run: npx playwright test --config playwright.conhecidas.config.ts $ARQUIVOS --retries=1 --trace=off --reporter=list,json
+        run: |
+          eval "$MAIS_PACIENCIA"
+          npx playwright test --config playwright.conhecidas.config.ts $ARQUIVOS --retries=1 --trace=off --reporter=list,json
         env:
           ARQUIVOS: ${{ steps.quais.outputs.arquivos }}
           PW_WORKERS: '1'
@@ -136,7 +176,7 @@ jobs:
         with: { name: tela-de-novo, path: resultado, retention-days: 7 }
 
   resumo:
-    needs: [tipos, codigo, tela, tela-de-novo]
+    needs: [tipos, codigo, codigo-de-novo, tela, tela-de-novo]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
