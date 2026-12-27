@@ -71,9 +71,12 @@
   min-width: 0;
 }
 
-/* O palco: do tamanho do canvas do mapa, ao lado dele, sem toque (o clique continua caindo no mapa). */
+/* O palco: do tamanho do canvas do mapa, ao lado dele, sem toque (o clique continua caindo no mapa). Quem o mede é o primeiro
+   desenho; até lá, sem `top` e `left`, ele ficava embaixo do mapa e dava ao editor 150 px de sobra para rolar. */
 .lb-canhao-palco {
   position: absolute;
+  top: 0;
+  left: 0;
   pointer-events: none;
 }
 
