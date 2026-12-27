@@ -218,6 +218,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
         if (loop.ouvintes.has(clientId)) continue
         outbound.push({ clientId, msg: { type: 'som.tocar', instancia, fonte: loop.fonte, volume: naMesa(loop.volume), loop: true, ...(loop.parte === undefined ? {} : { parte: loop.parte }), deslocamentoS } })
         liberarMidias([clientId], midiasDaFonte(loop.fonte))
+        lembrarQueTocou(midiasDaFonte(loop.fonte), loop.alvo)
       }
       const falhas = falhasDosSons.get(instancia)
       for (const clientId of loop.ouvintes) {
@@ -254,7 +255,8 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     if (msg.loop) loopsAoVivo.set(instancia, { fonte: msg.fonte, volume: msg.volume, parte: msg.parte, alvo: copiaDoAlvo(alvo), inicioEmMs: now(), ouvintes: new Set(ouvintes) })
     else lembrarEfeitoCurto(instancia, new Set(ouvintes), msg.volume)
     liberarMidias(ouvintes, midiasDaFonte(msg.fonte))
-    lembrarQueTocou(midiasDaFonte(msg.fonte), alvo)
+    // Tocado sem ninguém ali, ninguém ouviu: na pré-carga, quem entrasse baixaria o que ainda não soou.
+    if (ouvintes.length > 0) lembrarQueTocou(midiasDaFonte(msg.fonte), alvo)
     if (outbound.length > 0) void dispatch({ outbound })
     return { ok: true, enviados: ouvintes.length }
   }

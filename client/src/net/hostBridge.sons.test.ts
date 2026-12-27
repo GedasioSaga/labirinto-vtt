@@ -431,6 +431,19 @@ describe('hostBridge: a pré-carga segue a audiência, e o liberado é por conex
     m.limpa()
     m.entra('c-duda2', 'Duda', 't-duda')
     expect(m.sons()).toEqual([{ clientId: 'c-duda2', msg: { type: 'som.precarregar', midias: [ID_GRITO] } }])
+
+    // Tocado com a mesa vazia, ninguém o ouviu: segue surpresa para quem entra. O loop chega a ela tocando, e daí em diante já tocou.
+    for (const clientId of ['c-ana', 'c-bia', 'c-caio', 'c-duda2', 'tv']) m.cai(clientId)
+    expect(m.bridge.tocarSomAoVivo(curto('chuva', CHUVA), { tipo: 'todos' })).toEqual({ ok: true, enviados: 0 })
+    m.limpa()
+    m.entra('c-duda3', 'Duda', 't-duda')
+    expect(m.sons().map(({ msg }) => msg)).toEqual([{ type: 'som.precarregar', midias: [ID_GRITO] }])
+    m.cai('c-duda3')
+    m.bridge.tocarSomAoVivo(loop('chuva', CHUVA), { tipo: 'todos' })
+    m.entra('c-duda4', 'Duda', 't-duda')
+    m.limpa()
+    m.entra('c-gui', 'Gui', 't-ana')
+    expect(m.sons('c-gui').map(({ msg }) => msg)).toContainEqual({ type: 'som.precarregar', midias: [ID_GRITO, ID_CHUVA] })
   })
 
   it('quem está fora da cena não recebe o id de um som "só a cena", nem o tem liberado', async () => {
