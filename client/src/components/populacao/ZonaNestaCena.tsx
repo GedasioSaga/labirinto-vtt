@@ -92,7 +92,7 @@ export function BotaoDoFalo() {
   )
   return (
     <>
-      <Botao variante="fantasma" tamanho="p" aria-pressed={armado} aria-describedby={dicaId} onClick={() => (armado ? useEscolhaNoMapaStore.getState().desarmar() : armarOFalo())}>
+      <Botao tamanho="p" aria-pressed={armado} aria-describedby={dicaId} onClick={() => (armado ? useEscolhaNoMapaStore.getState().desarmar() : armarOFalo())}>
         {G.FALO_COM_AQUELE_ALI}
       </Botao>
       <p id={dicaId} className="gr-nota">

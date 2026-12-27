@@ -162,9 +162,10 @@ function comConsultado(cidade: Cidade, endereco: EnderecoDaPessoa, trocar: (ante
 
 /**
  * "Falo com aquele ali": a pessoa e, na 1ª vez, a cidade com ela no censo (o ofício de hoje, desde e vista nesta
- * sessão). Na 2ª, só a `vista` sobe; na mesma sessão, a cidade volta a mesma.
+ * sessão). Na 2ª, só a `vista` sobe; na mesma sessão, a cidade volta a mesma. `oficio` é o que o grupo a viu fazer (quem
+ * atende na loja é lojista, não o do sorteio): só vale na 1ª, porque o emprego de quem eles já conhecem não muda.
  */
-export function consultar(cidade: Cidade, endereco: EnderecoDaPessoa, sessao: number): ResultadoDaConsulta {
+export function consultar(cidade: Cidade, endereco: EnderecoDaPessoa, sessao: number, oficio?: string): ResultadoDaConsulta {
   const zona = cidade.zonas.find((z) => z.id === endereco.zona)
   if (zona === undefined) return { ok: false, motivo: 'semZona' }
   if (!Number.isInteger(endereco.n) || endereco.n < 0 || endereco.n >= zona.moradores) return { ok: false, motivo: 'foraDosMoradores' }
@@ -175,8 +176,9 @@ export function consultar(cidade: Cidade, endereco: EnderecoDaPessoa, sessao: nu
     return { ok: true, cidade: depois, pessoa, nova: false }
   }
   if (cidade.consultados.length >= TETO_DE_CONSULTADOS) return { ok: false, motivo: 'teto' }
-  const novo: Consultado = { zona: zona.id, n: endereco.n, oficio: pessoa.oficio, desde: sessao, vista: sessao, memorias: [] }
-  return { ok: true, cidade: { ...cidade, consultados: [...cidade.consultados, novo] }, pessoa, nova: true }
+  const conhecida: PessoaDoCenso = oficio === undefined ? pessoa : { ...pessoa, oficio }
+  const novo: Consultado = { zona: zona.id, n: endereco.n, oficio: conhecida.oficio, desde: sessao, vista: sessao, memorias: [] }
+  return { ok: true, cidade: { ...cidade, consultados: [...cidade.consultados, novo] }, pessoa: conhecida, nova: true }
 }
 
 /** O texto da memória como vai ao disco: espaços juntados e cortado em `LETRAS_DA_MEMORIA`. */

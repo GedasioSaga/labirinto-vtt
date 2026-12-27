@@ -1,5 +1,6 @@
 import { MORADORES_DA_CIDADE_PADRAO, TETO_DE_CIDADES, TETO_DE_ZONAS_DA_CIDADE, type Cidade, type PopulacaoDaCampanha, type Zona } from '../../types/populacao'
 import { consultar, type ConsultaRecusada, type EnderecoDaPessoa, type PessoaDoCenso } from './censo'
+import type { PapelNaLoja } from './loja/pessoas'
 import { SEMENTE_SEM_CIDADE } from './quemE'
 
 /**
@@ -15,7 +16,12 @@ export interface ConsultaNaCena {
   readonly zona: Zona
   readonly n: number
   readonly sceneId: string
+  /** O que ela faz na loja da cena, se faz (`consultar` do censo). Ausente = o ofício do sorteio. */
+  readonly oficio?: string
 }
+
+/** O ofício de quem trabalha numa loja da cena; quem só espera na fila tem o do censo. */
+export const OFICIO_NA_LOJA: Readonly<Record<Exclude<PapelNaLoja, 'fila'>, string>> = { atende: 'lojista', ajuda: 'ajudante de loja', vigia: 'segurança' }
 
 export type ResultadoNaCena =
   | { ok: true; populacao: PopulacaoDaCampanha; cidadeId: string; semente: string; endereco: EnderecoDaPessoa; pessoa: PessoaDoCenso }
@@ -29,7 +35,7 @@ export function consultarNaCena(antes: PopulacaoDaCampanha | undefined, pedido: 
   const temZona = base.zonas.some((z) => z.id === pedido.zona.id)
   if (!temZona && base.zonas.length >= TETO_DE_ZONAS_DA_CIDADE) return { ok: false, motivo: 'teto' }
   const endereco = { zona: pedido.zona.id, n: pedido.n }
-  const consulta = consultar(temZona ? base : { ...base, zonas: [...base.zonas, pedido.zona] }, endereco, populacao.sessao)
+  const consulta = consultar(temZona ? base : { ...base, zonas: [...base.zonas, pedido.zona] }, endereco, populacao.sessao, pedido.oficio)
   if (!consulta.ok) return consulta
   const { cidade, pessoa } = consulta
   const cidades = achada === undefined ? [...populacao.cidades, cidade] : cidade === achada ? populacao.cidades : populacao.cidades.map((c) => (c.id === cidade.id ? cidade : c))

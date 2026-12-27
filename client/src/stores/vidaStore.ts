@@ -557,7 +557,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
         const lugar = lugarDaHora(cena.map, token, linha, Math.random)
         if (lugar === null) continue
         motorDosNpcs.agenda.cancelar(chaveDaVida(token.id))
-        movimentos.push({ tokenId: token.id, x: Math.round(lugar.ponto.x), y: Math.round(lugar.ponto.y) })
+        movimentos.push({ tokenId: token.id, x: Math.round(lugar.ponto.x), y: Math.round(lugar.ponto.y), ...(lugar.piso === undefined ? {} : { piso: lugar.piso }) })
         const antes = fichas.get(token.id)
         fichas.set(token.id, { sala: antes?.sala ?? null, alvo: null, esperaAte: 0, ang: antes?.ang, linha: chaveDaLinha(linha), noLugar: lugarFixo(linha.onde) !== null, ...(lugar.iRonda === undefined ? {} : { iRonda: lugar.iRonda }) })
       }

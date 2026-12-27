@@ -25,6 +25,8 @@ export function pedindoNoBalcao(antes: ConversaNoBalcao | undefined, pinId: stri
 export function comRespostaDoBalcao(antes: ConversaNoBalcao | undefined, msg: BalcaoConversaMessage): ConversaNoBalcao | undefined {
   if (antes === undefined || antes.pinId !== msg.pinId) return antes
   if ('recusa' in msg) return { ...pedindoNoBalcao(antes, msg.pinId), esperando: false, recusa: msg.recusa }
+  // A lista nova que vem depois de uma compra: a venda que ainda espera a resposta dela continua esperando.
+  if (antes.vendendo !== undefined && msg.vendeu === undefined) return { ...antes, ofertas: msg.ofertas }
   const vendeu = msg.vendeu === undefined || antes.vendendo === undefined ? {} : { vendeu: { nome: antes.vendendo, recebeu: msg.vendeu.recebeu } }
   // O boato some da tela se o lojista deixou de o contar.
   return { pinId: msg.pinId, esperando: false, ofertas: msg.ofertas, ...(msg.boato === undefined ? {} : { boato: msg.boato }), ...vendeu }
