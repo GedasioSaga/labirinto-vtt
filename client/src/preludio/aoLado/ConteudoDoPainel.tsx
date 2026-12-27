@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
 import { comAsMarcadas, sessaoDoMapa } from '../../lib/preparo/sessaoDoMapa'
 import { sessoesEmOrdem } from '../../lib/preparo/sessoes'
 import { useAdventureStore } from '../../stores/adventureStore'
@@ -47,6 +47,12 @@ function guardarMemoria(memoria: MemoriaDoPainel): void {
     // Sem armazenamento, o painel volta onde estava só até fechar o programa.
   }
 }
+
+/**
+ * O último pedido já cumprido (`pedido.vez`). No módulo, como o contador de `estado.ts`: quem sai do editor e volta monta
+ * o painel de novo, e o link de antes o tiraria de onde o mestre estava.
+ */
+let pedidoAtendido = 0
 
 /** O lugar ainda existe? Verbete e quadro podem ter ido embora desde a última vez. */
 function existe(lugar: Lugar): boolean {
@@ -227,11 +233,10 @@ function PreludioNoPainel({ aberto, painel, aoAbrirNaMesa }: ConteudoDoPainelPro
   const pronto = carga.t === 'pronta' && quadrosLidos
   const [decidido, setDecidido] = useState(false)
   if (!aberto && decidido) setDecidido(false)
-  const pedidoAtendido = useRef(0)
   useEffect(() => {
     if (!aberto || !pronto) return
-    const veioPedido = pedido !== null && pedido.vez !== pedidoAtendido.current
-    if (veioPedido) pedidoAtendido.current = pedido.vez
+    const veioPedido = pedido !== null && pedido.vez !== pedidoAtendido
+    if (veioPedido) pedidoAtendido = pedido.vez
     if (veioPedido && !(pedido.cedeASessao && trocouASessao(marcada, memoria))) {
       irAoFoco(pedido.foco, setAviso)
     } else if (!decidido) {
