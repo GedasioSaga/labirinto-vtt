@@ -438,6 +438,11 @@ export function cloneSelectionInto(
   for (const id of [...selectedRegionIds, ...coveredRegionIds]) {
     for (const agua of aguasDaSala(source, id)) vemComASala.add(chaveDoItem({ kind: 'agua', id: agua.id }))
   }
+  // A Sala copiada leva a zona, e a feira põe nela as bancas dela: as da original, copiadas juntas, sobrariam quando a feira desligasse.
+  for (const { sala, ids } of recorte ? [] : (source.bancasDaFeira ?? [])) {
+    if (!selectedRegionIds.has(sala) && !coveredRegionIds.has(sala)) continue
+    for (const banca of ids) vemComASala.add(chaveDoItem({ kind: 'prop', id: banca }))
+  }
   const camadas = contextoDeCamadas(target)
   const travadas = new Set<CamadaId>()
   const ocultas = new Set<CamadaId>()

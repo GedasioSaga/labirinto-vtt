@@ -4,7 +4,6 @@ import { linhaDoPeriodo, PERTO_DO_BICHO_CASAS } from '../../regras/vida/jeitos'
 import type { MapData, Periodo, Token } from '../../types/map'
 import type { DiaDaFicha, LinhaDoDia } from '../../types/mapa/diaDaFicha'
 import { sementeDoTexto } from '../dados3d/acaso'
-import { emCasa } from './gente/horasDoLojista'
 
 /*
  * OS EVENTOS DA CIDADE NAS FICHAS (Cidade viva, parte 2, B8): quem era morador ou gente de fundo e virou ficha (`Token.censo`) segue a
@@ -13,13 +12,18 @@ import { emCasa } from './gente/horasDoLojista'
  * mora na zona Militar. Puro.
  */
 
-/** O que ela faz em casa nesta hora: de noite, a cama; senão passeia na casa. Sem casa na cena, a linha da Noite, nunca atrás do balcão. */
+/**
+ * O que ela faz em casa nesta hora: de noite, a cama; senão passeia na casa. Sem Sala de casa, espera de pé onde dorme (ao lado da cama, ou no
+ * ponto da rua de quem não tem cama); sem hora de dormir, a linha da Noite, nunca atrás do balcão. O lugar nunca sai de onde a ficha está agora:
+ * a linha mudaria a cada passo dela, e ela largaria o destino a cada passo.
+ */
 function linhaDeCasa(map: MapData, token: Token, dia: DiaDaFicha, periodo: Periodo): LinhaDoDia | null {
-  const dorme = [dia.noite, dia.dia, dia.tarde].find((l) => l.faz === 'dorme') ?? null
-  if (periodo === 'noite' && dorme !== null) return dorme
+  const dorme = [dia.noite, dia.dia, dia.tarde].find((l) => l.faz === 'dorme')
+  if (periodo === 'noite' && dorme !== undefined) return dorme
   const sala = casaDaFicha(map, token)?.partes.flatMap((p) => (p.tipo === 'sala' ? [p.raiz.id] : []))[0]
+  if (sala !== undefined) return { faz: 'passeia', onde: { t: 'sala', id: sala } }
+  if (dorme !== undefined) return { faz: 'fica', onde: dorme.onde }
   const noite = linhaDoPeriodo(dia, 'noite')
-  if (sala !== undefined || dorme !== null) return emCasa(sala, dorme, { x: token.x, y: token.y })
   if (noite.faz !== 'atende') return noite
   // Atende também de noite e não tem cama: sai de trás do balcão e fica por perto dele.
   const { onde } = noite

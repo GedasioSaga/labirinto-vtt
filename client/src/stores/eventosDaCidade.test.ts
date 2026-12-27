@@ -3,6 +3,7 @@
  * lojista que já virou ficha; desligado, tudo volta. Uma ficha de jogadora olha a praça o tempo todo.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { SelectionSet } from '../lib/selectionModel'
 import type { MapData, Periodo } from '../types/map'
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
@@ -30,11 +31,15 @@ const { useAdventureStore } = await import('./adventureStore')
 const { useMapStore } = await import('./mapStore')
 const { cenaAbertaDaVida, useVidaStore } = await import('./vidaStore')
 const { vigiarAsBancas } = await import('./bancasDaFeira')
+const { cloneSelectionInto } = await import('./mapa/copias')
 const { createEmptyMap } = await import('../lib/mapFactory')
 const { parede, porta, sala } = await import('../lib/perigoPlanta.fixture')
 const { comFichaDoMorador } = await import('../lib/vida/gente/moradorViraFicha')
 const { PASSO_DA_VIDA_MS } = await import('../lib/vida/tipos')
 const { zonaDasCasas } = await import('../regras/populacao/quemE')
+const { bancasPedidas, bancasQueFaltam, comMudancaDasBancas } = await import('../regras/populacao/bancasDaFeira')
+const { zonasDaCampanha } = await import('../regras/populacao/efetivo')
+const { efeitoDaFeira } = await import('../components/populacao/efeitoDosEventos')
 
 const MORAM = 6
 const NA_RUA = 20
@@ -49,18 +54,26 @@ const casa = (id: string, x1: number, y1: number, x2: number, y2: number) => {
 }
 const movel = (id: string, mobilia: 'catre' | 'balcao', x: number, y: number, width: number, height: number) => ({ id, x, y, width, height, src: '', linkedMapPath: null, mobilia })
 
-/** A casa e a loja em cima, o Mercado e a Praça embaixo, a céu aberto. A lojista já virou ficha; a jogadora está na Praça. */
+/** Onde a andarilha dorme: um ponto da Praça, porque ela não tem cama. */
+const DORME_NA_RUA = { x: 1300, y: 1200 }
+
+/**
+ * A casa e a loja em cima, o Mercado e a Praça embaixo, a céu aberto. No Mercado há uma lojinha aberta feita só de paredes e um balcão solto.
+ * A lojista já virou ficha, e a andarilha, que era gente da Praça, também; a jogadora está na Praça.
+ */
 function vila(): MapData {
   const antes: MapData = {
     ...createEmptyMap('vila', 'Vila', 45, 30, 50),
-    walls: [...casa('c', 100, 100, 500, 500), ...casa('l', 600, 100, 1000, 500)],
+    walls: [...casa('c', 100, 100, 500, 500), ...casa('l', 600, 100, 1000, 500), ...casa('m', 800, 1050, 1100, 1300)],
     regions: [sala('c', 'Casa', 100, 100, 500, 500), sala('l', 'Loja', 600, 100, 1000, 500), sala('mercado', 'Mercado', 100, 700, 1100, 1300), sala('praca', 'Praça', 1200, 100, 2000, 1300)],
-    props: [...Array.from({ length: MORAM }, (_, i) => movel(`cama${i}`, 'catre', 150 + i * 60, 200, 50, 100)), movel('balcao', 'balcao', 800, 250, 100, 50)],
+    props: [...Array.from({ length: MORAM }, (_, i) => movel(`cama${i}`, 'catre', 150 + i * 60, 200, 50, 100)), movel('balcao', 'balcao', 800, 250, 100, 50), movel('balcao-m', 'balcao', 950, 1150, 100, 50), movel('balcao-solto', 'balcao', 200, 1250, 100, 50)],
     gente: [{ id: 'g1', sala: 'mercado', quantidade: NA_RUA, zona: 'z-mercado' }, { id: 'g2', sala: 'praca', quantidade: NA_RUA, zona: 'z-praca' }],
-    moradia: { casas: [{ id: 'casa-1', lugar: { sala: 'c' }, moradores: MORAM }], lojas: [{ id: 'loja-1', lugar: { sala: 'l' }, dono: { casa: 'casa-1', n: 0 }, balcao: 'balcao' }] },
+    moradia: { casas: [{ id: 'casa-1', lugar: { sala: 'c' }, moradores: MORAM }], lojas: [{ id: 'loja-1', lugar: { sala: 'l' }, dono: { casa: 'casa-1', n: 0 }, balcao: 'balcao' }, { id: 'loja-2', lugar: { sala: 'mercado' }, balcao: 'balcao-m' }] },
   }
   const ficha = comFichaDoMorador(antes, { morador: { casa: 'casa-1', n: 0 }, ponto: { x: 300, y: 350, piso: 0 }, tokenId: 'lojista', cor: '#884422', nome: 'Lojista', censo: { semente: 's', zona: zonaDasCasas('vila'), n: 0 } })
-  return { ...ficha, tokens: [...ficha.tokens, { id: 'jogadora', characterId: null, name: 'Jogadora', x: 1600, y: 700, size: 1, image: null }] }
+  const passeia = { faz: 'passeia' as const, onde: { t: 'sala' as const, id: 'praca' } }
+  const andarilha = { id: 'andarilha', characterId: null, name: 'Andarilha', ...DORME_NA_RUA, size: 1, image: null, npc: true, censo: { semente: 's', zona: 'z-praca', n: 5 }, vida: { sala: 'praca', jeito: 'morador' as const, dia: { dia: passeia, tarde: passeia, noite: { faz: 'dorme' as const, onde: { t: 'ponto' as const, ...DORME_NA_RUA } } } } }
+  return { ...ficha, tokens: [...ficha.tokens, andarilha, { id: 'jogadora', characterId: null, name: 'Jogadora', x: 1600, y: 700, size: 1, image: null }] }
 }
 
 const cidade = {
@@ -75,11 +88,12 @@ const gente = () => useVidaStore.getState().gente.get(cenaAbertaDaVida()) ?? []
 const dentro = (p: { x: number; y: number }, x1: number, y1: number, x2: number, y2: number): boolean => p.x >= x1 && p.x <= x2 && p.y >= y1 && p.y <= y2
 const naRua = () => gente().filter((f) => f.morador === undefined && f.area === 'g1').length
 const moradores = () => gente().flatMap((f) => (f.morador === undefined ? [] : [{ x: f.x, y: f.y, ...f.morador }]))
-const lojista = () => {
-  const ela = useMapStore.getState().map.tokens.find((t) => t.id === 'lojista')
-  if (ela === undefined) throw new Error('a lojista sumiu')
+const ficha = (id: 'lojista' | 'andarilha') => {
+  const ela = useMapStore.getState().map.tokens.find((t) => t.id === id)
+  if (ela === undefined) throw new Error(`a ficha ${id} sumiu`)
   return ela
 }
+const lojista = () => ficha('lojista')
 const andar = (segundos: number, periodo: Periodo) => {
   useAdventureStore.getState().setPeriodo(periodo)
   for (let i = 0; i < (segundos * 1000) / PASSO_DA_VIDA_MS; i += 1) {
@@ -113,7 +127,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('a feira enche o Mercado, põe as bancas e dá fila à loja; desligada, tudo volta', () => {
+it('a feira enche o Mercado, põe as bancas e dá fila à loja; desligada, tudo volta; sem banca, diz por quê', () => {
   andar(60, 'dia')
   const antes = guardado()
   expect(naRua()).toBe(NA_RUA)
@@ -126,17 +140,36 @@ it('a feira enche o Mercado, põe as bancas e dá fila à loja; desligada, tudo 
   expect(moradores().filter((m) => m.naLoja?.papel === 'fila' && m.fase === 'atende' && dentro(m, 600, 100, 1000, 500)).length).toBeGreaterThan(0)
   const bancas = useMapStore.getState().map.props.slice(antes.props.length)
   expect(bancas.map((b) => b.mobilia)).toEqual(['barraca', 'bancaDeFrutas', 'barracaDeEspeciarias'])
-  expect(bancas.every((b) => dentro(b, 100, 700, 1100, 1300))).toBe(true)
+  expect(bancas.every((b) => dentro(b, 100, 700, 1100, 1300) && !dentro(b, 800, 1050, 1100, 1300)), 'no Mercado, fora da lojinha').toBe(true)
   // Outra mudança no mapa não refaz nem repõe nada, e o Ctrl+Z do mapa não leva as bancas.
   useMapStore.getState().porMoradores([])
   andar(2, 'dia')
-  expect(useMapStore.getState().map.bancasDaFeira).toEqual([{ sala: 'mercado', pedidas: 3, ids: bancas.map((b) => b.id) }])
+  const { map: comBancas } = useMapStore.getState()
+  expect(comBancas.bancasDaFeira).toEqual([{ sala: 'mercado', pedidas: 3, ids: bancas.map((b) => b.id) }])
+  // Copiar o Mercado com tudo dentro deixa as bancas: a cópia leva a zona, e a feira põe as dela. A banca copiada sozinha é um objeto comum.
+  const asBancas = bancas.map((b) => ({ kind: 'prop' as const, id: b.id }))
+  const copiar = (selecao: SelectionSet) => cloneSelectionInto(comBancas, comBancas, selecao, { dx: 0, dy: 2000 }, false, 0).items.map((i) => i.kind)
+  expect(copiar([{ kind: 'region', id: 'mercado' }, ...asBancas])).toEqual(['region'])
+  expect(copiar(asBancas.slice(0, 1))).toEqual(['prop'])
 
   evento('feira', false)
   andar(90, 'dia')
   expect(guardado()).toEqual(antes)
   expect(naRua()).toBe(NA_RUA)
   expect(moradores().filter((m) => m.naLoja?.papel === 'fila')).toHaveLength(0)
+
+  // Quando nenhuma banca sai, a aba diz por quê: não coube, ou a sala é uma loja fechada por paredes.
+  const comFeira = { ...cidade, eventos: { feira: { ligado: true, valor: 50 } } }
+  const populacao = { sessao: 1, cidades: [comFeira] }
+  const efeito = (map: MapData) => {
+    const mudanca = bancasQueFaltam(map, bancasPedidas(map, zonasDaCampanha(populacao)), () => 'banca')
+    return efeitoDaFeira({ sceneId: 'vila', map: mudanca === null ? map : comMudancaDasBancas(map, mudanca), periodo: 'dia', populacao }, comFeira)
+  }
+  const mapa = vila()
+  const beco = mapa.regions.map((r) => (r.id === 'mercado' ? sala('mercado', 'Beco', 100, 700, 250, 850) : r))
+  expect(efeito({ ...mapa, regions: beco })).toMatchObject({ bancas: 0, semVao: ['Beco'], soCasaOuLoja: false })
+  expect(efeito({ ...mapa, walls: [...mapa.walls, ...casa('g', 100, 700, 1100, 1300)] })).toMatchObject({ bancas: 0, semVao: [], soCasaOuLoja: true })
+  expect(efeito(mapa)).toMatchObject({ bancas: 3, semVao: [], soCasaOuLoja: false })
 })
 
 it('o toque de recolher esvazia a rua de Tarde, fecha a loja e manda cada um para casa; desligado, a lojista volta ao balcão', () => {
@@ -155,6 +188,13 @@ it('o toque de recolher esvazia a rua de Tarde, fecha a loja e manda cada um par
   expect(moradores().every((m) => dentro(m, 100, 100, 500, 500))).toBe(true)
   expect(moradores().some((m) => m.fase === 'atende')).toBe(false)
   expect(dentro(lojista(), 100, 100, 500, 500)).toBe(true)
+  // Quem não tem cama vai para onde dorme e para lá, sem zanzar na frente da jogadora.
+  const parada = { x: ficha('andarilha').x, y: ficha('andarilha').y }
+  expect(Math.hypot(parada.x - DORME_NA_RUA.x, parada.y - DORME_NA_RUA.y)).toBeLessThanOrEqual(25)
+  for (let i = 0; i < 10; i += 1) {
+    andar(2, 'tarde')
+    expect({ x: ficha('andarilha').x, y: ficha('andarilha').y }).toEqual(parada)
+  }
 
   evento('recolher', false)
   andar(150, 'tarde')

@@ -63,7 +63,9 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   a ficha "Eventos" logo depois da cidade, com a Feira, a Festa e o Toque de recolher num botão cada. O ligado mostra a
   força e diz o que faz nesta cena agora (`efeitoDosEventos.ts`, as mesmas contas que movem a gente) ou o que falta, com
   o botão que resolve. A zona diz o evento que manda nela; a loja, "fechada: toque de recolher" e a fila da feira
-  (`useEventosDaqui`, em `cenaDaqui.ts`). Textos em `rotulosDosEventos.ts`, estilo em `eventos.css`.
+  (`useEventosDaqui`, em `cenaDaqui.ts`). Textos em `rotulosDosEventos.ts`, estilo em `eventos.css`. A feira que não põe
+  banca diz por quê (`semVao`, `soCasaOuLoja`). Com duas cidades, a zona pintada pode dar os eventos a uma e os nomes ainda
+  serem de outra: `CenaContadaNoutra` avisa, aqui e na lista, e o botão põe a cena na cidade (`cidadeQueAindaConta`).
 - "ONDE CADA UM ESTÁ" (B8; regra em `regras/populacao/ondeEsta.ts`): `OndeCadaUmEsta.tsx`, fechada de início. Uma linha
   por pessoa e uma por sala para a gente de fundo, com busca, 60 por vez e o "Ir". `ondeEstao.ts` refaz a conta a cada
   2 s, só com a lista na tela, e leva o mapa (`irAteOLugar`; o morador é relido no clique, porque ele anda).

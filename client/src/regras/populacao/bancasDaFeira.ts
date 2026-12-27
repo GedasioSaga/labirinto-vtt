@@ -2,10 +2,13 @@ import { aguaNoPonto } from '../../lib/agua/forma'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { mapaDoPiso } from '../../lib/pisos'
+import { pointInPolygonInclusive } from '../../lib/roomNesting'
+import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { dentroDaSala, salaDaVida, salaOnde, type SalaDaVida } from '../../lib/vida/sala'
 import type { MapData, Prop, TipoMobilia } from '../../types/map'
 import type { BancasNaSala } from '../../types/mapa/bancasDaFeira'
 import { ehRenteAoPiso } from '../interior/rentesAoPiso'
+import { casinhaDe, comodoFechado, type EspacoDoPiso, espacoDoPiso } from '../moradia/espacoDeParedes'
 import { moradiaDaCena } from '../moradia/quemMoraOnde'
 import type { ZonasDaCampanha } from './efetivo'
 import { bancasPorSala, USO_DA_FEIRA } from './eventos'
@@ -13,7 +16,8 @@ import { bancasPorSala, USO_DA_FEIRA } from './eventos'
 /*
  * AS BANCAS DA FEIRA (Cidade viva, parte 2, B8, 27/12/2026): com a feira ligada, cada Sala do Comércio ganha umas barracas em fileira; ao
  * desligar, elas saem. São objetos de verdade do mapa (`MapData.props`), e `MapData.bancasDaFeira` guarda só quais são da feira. Dentro de
- * casa e de loja, nunca; sem um vão livre, nenhuma. Puro: quem aplica nas cenas, fora do Ctrl+Z, é `stores/bancasDaFeira.ts`.
+ * casa e de loja, nunca: no Mercado que tem lojinhas feitas de paredes, elas ficam do lado de fora das paredes. A cama ou o balcão que ninguém
+ * usa não conta. Sem um vão livre, nenhuma. Puro: quem aplica nas cenas, fora do Ctrl+Z, é `stores/bancasDaFeira.ts`.
  */
 
 /** As que se revezam na fileira. São peças do catálogo que "atendem" (`lib/vida/jeitos/moveis.ts`), então a gente faz fila nelas. */
@@ -33,17 +37,61 @@ interface Caixa {
   readonly y2: number
 }
 
-/** Quantas bancas a feira quer em cada Sala agora. Sala de casa ou de loja fica fora: nela já mora ou trabalha alguém. */
+/** O ponto está na rua: fora de todo cômodo fechado por paredes. */
+type NaRua = (piso: number, x: number, y: number) => boolean
+
+/** Quem responde `NaRua` nesta cena; cada cômodo é medido uma vez só. */
+function ruaDaCena(map: MapData): NaRua {
+  const pisos = new Map<number, { readonly espaco: EspacoDoPiso; readonly fechadas: Set<number> }>()
+  return (piso, x, y) => {
+    const { espaco, fechadas } = pisos.get(piso) ?? { espaco: espacoDoPiso(map, piso), fechadas: new Set<number>() }
+    pisos.set(piso, { espaco, fechadas })
+    const casinha = casinhaDe(espaco, x, y)
+    if (fechadas.has(casinha)) return false
+    const comodo = comodoFechado(espaco, casinha)
+    for (const c of comodo ?? []) fechadas.add(c)
+    return comodo === null
+  }
+}
+
+/** Um pedaço da Sala está na rua: ela é a praça em volta das lojinhas, e não a loja. */
+function temRua(map: MapData, salaId: string, naRua: NaRua): boolean {
+  const sala = map.regions.find((r) => r.id === salaId)
+  if (sala === undefined) return false
+  const [xs, ys] = [sala.points.map((p) => p.x), sala.points.map((p) => p.y)]
+  const meia = map.grid / 2
+  for (let y = (Math.floor(Math.min(...ys) / meia) + 0.5) * meia; y < Math.max(...ys); y += meia) {
+    for (let x = (Math.floor(Math.min(...xs) / meia) + 0.5) * meia; x < Math.max(...xs); x += meia) {
+      if (pointInPolygonInclusive({ x, y }, sala.points) && naRua(pisoDe(sala), x, y)) return true
+    }
+  }
+  return false
+}
+
+/** As Salas em que há uma loja aberta, com as de dentro e as dos outros andares. */
+function salasComLoja(map: MapData): ReadonlySet<string> {
+  return new Set(moradiaDaCena(map).lojas.flatMap(({ lugar }) => (lugar?.partes ?? []).flatMap((p) => (p.tipo === 'sala' ? p.salas.map((s) => s.id) : []))))
+}
+
+/** Quantas bancas a feira quer em cada Sala agora. A casa com moradores e a loja aberta ficam fora: nelas já mora ou trabalha alguém. */
 export function bancasPedidas(map: MapData, zonas: ZonasDaCampanha): ReadonlyMap<string, number> {
   const pedidas = new Map<string, number>()
-  for (const area of map.gente ?? []) {
+  // A casa sem loja já saiu daqui, como para a gente de fundo.
+  for (const area of semGenteNasCasas(map).gente ?? []) {
     const achada = area.zona === undefined ? undefined : zonas.get(area.zona)
     if (achada?.emEvento === undefined || achada.zona.uso !== USO_DA_FEIRA) continue
     const quantas = bancasPorSala(achada.emEvento)
     if (quantas > 0 && map.regions.some((r) => r.id === area.sala)) pedidas.set(area.sala, quantas)
   }
   if (pedidas.size === 0) return pedidas
-  for (const lugar of moradiaDaCena(map).lugares) for (const parte of lugar.partes) if (parte.tipo === 'sala') for (const sala of parte.salas) pedidas.delete(sala.id)
+  const naRua = ruaDaCena(map)
+  for (const sala of salasComLoja(map)) if (pedidas.has(sala) && !temRua(map, sala, naRua)) pedidas.delete(sala)
+  for (const { loja, lugar, posto } of moradiaDaCena(map).lojas) {
+    const balcao = lugar?.balcoes.find((b) => b.id === (posto?.propId ?? loja.balcao))
+    // O balcão sem parede em volta: a loja é a própria Sala dele.
+    const sala = balcao !== undefined && naRua(pisoDe(balcao), balcao.x, balcao.y) ? salaOnde(map, balcao, pisoDe(balcao)) : null
+    if (sala !== null) pedidas.delete(sala)
+  }
   return pedidas
 }
 
@@ -97,8 +145,11 @@ function ocupado(map: MapData, sala: SalaDaVida): (c: Caixa) => boolean {
     (aguas.length > 0 && [c.x1, (c.x1 + c.x2) / 2, c.x2].some((x) => [c.y1, (c.y1 + c.y2) / 2, c.y2].some((y) => aguaNoPonto(aguas, map.grid, x, y) !== null)))
 }
 
-/** A fileira de `n` bancas no vão livre mais perto do meio da Sala, todas de frente para baixo; `null` = não cabe. */
-function fileira(map: MapData, sala: SalaDaVida, tapado: (c: Caixa) => boolean, n: number, novoId: () => string): Prop[] | null {
+/**
+ * A fileira de `n` bancas no vão livre mais perto do meio da Sala, todas de frente para baixo; `null` = não cabe. `naRua`: só do lado de fora
+ * das paredes; `null` = em qualquer vão.
+ */
+function fileira(map: MapData, sala: SalaDaVida, tapado: (c: Caixa) => boolean, naRua: NaRua | null, n: number, novoId: () => string): Prop[] | null {
   const g = map.grid
   const moldes = Array.from({ length: n }, (_, k) => criarMovel(TIPOS_DE_BANCA[k % TIPOS_DE_BANCA.length] ?? 'barraca', { x: 0, y: 0 }, g, ''))
   const volta = LIVRE_EM_VOLTA_CASAS * g
@@ -118,7 +169,9 @@ function fileira(map: MapData, sala: SalaDaVida, tapado: (c: Caixa) => boolean, 
   lugares.sort((a, b) => a.longe - b.longe || a.frente - b.frente || a.x - b.x)
   const livre = lugares.slice(0, LUGARES_TENTADOS).find(({ x, frente }) => {
     const centro = { x: x + largura / 2, y: frente - fundo / 2 }
-    return dentroDaSala(sala, centro) && !tapado({ x1: x - volta, y1: frente - fundo - volta, x2: x + largura + volta, y2: frente + LIVRE_NA_FRENTE_CASAS * g }) && salaOnde(map, centro, sala.piso) === sala.sala.id
+    const vao = { x1: x - volta, y1: frente - fundo - volta, x2: x + largura + volta, y2: frente + LIVRE_NA_FRENTE_CASAS * g }
+    // Nenhuma parede corta o vão, então o meio dele diz se todo ele está na rua.
+    return dentroDaSala(sala, centro) && !tapado(vao) && salaOnde(map, centro, sala.piso) === sala.sala.id && (naRua === null || naRua(sala.piso, centro.x, centro.y))
   })
   if (livre === undefined) return null
   let x = livre.x
@@ -129,17 +182,28 @@ function fileira(map: MapData, sala: SalaDaVida, tapado: (c: Caixa) => boolean, 
   })
 }
 
+/** Quantas barracas de feira a Sala tem, da feira ou do mestre. */
+const barracasNaSala = (map: MapData, sala: SalaDaVida): number =>
+  mapaDoPiso(map, sala.piso).props.filter((p) => p.mobilia !== undefined && EH_BANCA.has(p.mobilia) && dentroDaSala(sala, p)).length
+
 /** As bancas novas da Sala: as que faltam para `pedidas`, contando as barracas que o mestre já tinha ali; menos, se não couberem todas. */
-function bancasDaSala(map: MapData, salaId: string, pedidas: number, novoId: () => string): Prop[] {
+function bancasDaSala(map: MapData, salaId: string, pedidas: number, naRua: NaRua | null, novoId: () => string): Prop[] {
   const sala = salaDaVida(map, salaId)
   if (sala === null) return []
-  const jaTem = mapaDoPiso(map, sala.piso).props.filter((p) => p.mobilia !== undefined && EH_BANCA.has(p.mobilia) && dentroDaSala(sala, p)).length
   const tapado = ocupado(map, sala)
-  for (let n = pedidas - jaTem; n > 0; n -= 1) {
-    const bancas = fileira(map, sala, tapado, n, novoId)
+  for (let n = pedidas - barracasNaSala(map, sala); n > 0; n -= 1) {
+    const bancas = fileira(map, sala, tapado, naRua, n, novoId)
     if (bancas !== null) return bancas
   }
   return []
+}
+
+/** As Salas em que a feira quis bancas e nenhuma coube. A que já tinha barracas do mestre não está aqui. */
+export function salasSemVao(map: MapData): string[] {
+  return (map.bancasDaFeira ?? []).flatMap(({ sala: id, ids }) => {
+    const sala = ids.length === 0 ? salaDaVida(map, id) : null
+    return sala === null || barracasNaSala(map, sala) > 0 ? [] : [id]
+  })
 }
 
 /** O que muda nas bancas de uma cena. */
@@ -160,7 +224,9 @@ export function bancasQueFaltam(map: MapData, pedidas: ReadonlyMap<string, numbe
   const faltam = [...pedidas].filter(([sala]) => !ficam.has(sala))
   if (tira.length === 0 && faltam.length === 0) return null
   const limpo = semAsBancasDe(map, new Set(tira))
-  return { tira, poe: faltam.map(([sala, quantas]) => ({ sala, pedidas: quantas, bancas: bancasDaSala(limpo, sala, quantas, novoId) })) }
+  const comLoja = salasComLoja(limpo)
+  const naRua = ruaDaCena(limpo)
+  return { tira, poe: faltam.map(([sala, quantas]) => ({ sala, pedidas: quantas, bancas: bancasDaSala(limpo, sala, quantas, comLoja.has(sala) ? naRua : null, novoId) })) }
 }
 
 function semAsBancasDe(map: MapData, salas: ReadonlySet<string>): MapData {

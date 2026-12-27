@@ -5,8 +5,9 @@
 import { quantosAgoraNaSala } from '../../lib/vida/gente/area'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { moradiaDaCena } from '../../regras/moradia/quemMoraOnde'
+import { bancasPedidas, salasSemVao } from '../../regras/populacao/bancasDaFeira'
 import { zonasDaCampanha } from '../../regras/populacao/efetivo'
-import { ondeDaFesta, USO_DA_FEIRA, USO_SEM_TOQUE } from '../../regras/populacao/eventos'
+import { bancasPorSala, ondeDaFesta, USO_DA_FEIRA, USO_SEM_TOQUE } from '../../regras/populacao/eventos'
 import { cidadeDosEventos, eventosDaCena } from '../../regras/populacao/eventosNaCena'
 import { pessoasDasLojas } from '../../regras/populacao/loja/pessoas'
 import type { MapData, Periodo } from '../../types/map'
@@ -45,6 +46,10 @@ const eDaCidade = ({ populacao, sceneId, map }: CenaDaqui, cidade: Cidade): bool
 
 export interface EfeitoDaFeira extends GenteDoEvento {
   readonly bancas: number
+  /** Os nomes das salas em que nenhuma banca coube. */
+  readonly semVao: readonly string[]
+  /** Nenhuma banca, porque todas as salas do Comércio daqui são casas ou lojas. */
+  readonly soCasaOuLoja: boolean
   readonly lojasComFila: number
 }
 
@@ -54,11 +59,14 @@ export function efeitoDaFeira(cena: CenaDaqui, cidade: Cidade): EfeitoDaFeira {
   const comercio = cidade.zonas.filter((z) => z.uso === USO_DA_FEIRA)
   const salas = new Set(salasDasZonas(map, comercio))
   const eventos = eDaCidade(cena, cidade) ? eventosDaCena(populacao, sceneId, map, periodo) : null
+  const postas = (map.bancasDaFeira ?? []).filter((b) => salas.has(b.sala))
   const naFila = eventos === null || eventos.todosEmCasa ? [] : pessoasDasLojas(map, periodo, 0, eventos.filaDaFeira).filter((p) => p.papel === 'fila')
   return {
     ...genteDasZonas(cena, comercio),
     // A banca que o mestre apagou continua anotada (para não voltar), mas já não está no mapa.
-    bancas: (map.bancasDaFeira ?? []).reduce((soma, { sala, ids }) => soma + (salas.has(sala) ? ids.filter((id) => objetos.has(id)).length : 0), 0),
+    bancas: postas.reduce((soma, { ids }) => soma + ids.filter((id) => objetos.has(id)).length, 0),
+    semVao: salasSemVao(map).flatMap((id) => (salas.has(id) ? [map.regions.find((r) => r.id === id)?.room?.name.trim() ?? ''] : [])),
+    soCasaOuLoja: bancasPorSala(cidade) > 0 && salas.size > 0 && postas.length === 0 && ![...bancasPedidas(map, zonasDaCampanha(populacao)).keys()].some((id) => salas.has(id)),
     lojasComFila: new Set(naFila.map((p) => p.lojaId)).size,
   }
 }

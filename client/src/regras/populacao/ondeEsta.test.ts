@@ -9,6 +9,7 @@ import type { Figurante } from '../../lib/vida/tipos'
 import type { MapData } from '../../types/map'
 import type { Cidade } from '../../types/populacao'
 import { pessoaDoCenso } from './censo'
+import { cidadeQueAindaConta } from './eventosNaCena'
 import { ondeCadaUmEsta } from './ondeEsta'
 import { censoDasCasas, zonaDasCasas, zonaDasCasasNova } from './quemE'
 
@@ -67,4 +68,18 @@ it('cada pessoa aparece uma vez, no lugar certo, com nome e aonde ir; a gente de
   const parada = ondeCadaUmEsta(cidade, populacao, [{ sceneId: 'aberta', map: vila, gente: [] }, { sceneId: 'fundo', map: fundo, gente: [] }])
   expect(parada.pessoas.map((p) => p.chave).sort()).toEqual(lista.pessoas.map((p) => p.chave).sort())
   expect(zonaDasCasas(vila.id)).toBe(casas.id)
+
+  // Duas cidades, e a cena só tem zona da segunda: os eventos já são dela, mas os moradores ainda contam na primeira. A aba avisa, e pôr a
+  // cena na cidade traz todos para a lista dela.
+  const primeira = { ...cidade, id: 'primeira', semente: 'primeira', cenas: [], zonas: [longe], consultados: [] }
+  const segunda = { ...cidade, cenas: [], zonas: [largo], consultados: [] }
+  const cena = [{ sceneId: 'aberta', map: vila, gente }]
+  const separadas = { sessao: 1, cidades: [primeira, segunda] }
+  expect(ondeCadaUmEsta(segunda, separadas, cena).pessoas).toEqual([])
+  expect(cidadeQueAindaConta(separadas, 'aberta', vila, segunda)?.id).toBe('primeira')
+  expect(cidadeQueAindaConta(separadas, 'aberta', vila, primeira)).toBeNull()
+  const trazida = { ...segunda, cenas: ['aberta'] }
+  const juntas = { sessao: 1, cidades: [primeira, trazida] }
+  expect(cidadeQueAindaConta(juntas, 'aberta', vila, trazida)).toBeNull()
+  expect(ondeCadaUmEsta(trazida, juntas, cena).pessoas).toHaveLength(4)
 })

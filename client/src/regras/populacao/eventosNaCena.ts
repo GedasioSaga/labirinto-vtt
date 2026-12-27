@@ -3,7 +3,7 @@ import type { MapData, Periodo } from '../../types/map'
 import type { Cidade, PopulacaoDaCampanha } from '../../types/populacao'
 import { moradiaDaCena } from '../moradia/quemMoraOnde'
 import { eventoLigado, filaDaFeira, horaDoToque, ondeDaFesta, USO_SEM_TOQUE } from './eventos'
-import { zonaDasCasas } from './quemE'
+import { cidadeDaCena, zonaDasCasas } from './quemE'
 
 /*
  * OS EVENTOS NUMA CENA (Cidade viva, parte 2, B8): de que cidade a cena é e o que a feira, a festa e o toque de recolher fazem agora com
@@ -32,6 +32,17 @@ export function cidadeDosEventos(populacao: PopulacaoDaCampanha | undefined, sce
     cidades.find((c) => c.zonas.some((z) => pintadas.has(z.id))) ??
     (cidades.length === 1 ? (cidades[0] ?? null) : null)
   )
+}
+
+/**
+ * A outra cidade em que os moradores das casas daqui ainda são contados (`cidadeDaCena`, a dos nomes e a da lista "Onde cada um está"), quando os
+ * eventos da cena já são de `cidade` pela zona pintada; `null` = as duas contas dão a mesma, ou ninguém mora aqui. Os nomes não mudam
+ * sozinhos: quem junta as duas é o mestre, pondo a cena na cidade (`trazerACena`).
+ */
+export function cidadeQueAindaConta(populacao: PopulacaoDaCampanha | undefined, sceneId: string, map: Pick<MapData, 'id' | 'gente' | 'moradia'>, cidade: Cidade): Cidade | null {
+  if ((map.moradia?.casas ?? []).length === 0 || cidadeDosEventos(populacao, sceneId, map)?.id !== cidade.id) return null
+  const dosNomes = cidadeDaCena(populacao, sceneId, map.id)
+  return dosNomes?.id === cidade.id ? null : dosNomes
 }
 
 /** Os ids das Salas em que alguém mora: ninguém faz festa nem feira na casa dos outros. A loja com casa em cima conta como casa. */

@@ -1,8 +1,9 @@
 /** A CENA ABERTA para a aba População, na hora da sessão, e o que os eventos da cidade fazem nela agora (Cidade viva, parte 2, B8). */
-import { type EventosNasCasas, eventosDaCena } from '../../regras/populacao/eventosNaCena'
+import { cidadeQueAindaConta, type EventosNasCasas, eventosDaCena } from '../../regras/populacao/eventosNaCena'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
-import { cenaAbertaDaVida } from '../../stores/vidaStore'
+import { cenaAbertaDaVida, MAPA_SOLTO } from '../../stores/vidaStore'
+import type { Cidade } from '../../types/populacao'
 import type { CenaDaqui } from './efeitoDosEventos'
 
 export function useCenaDaqui(): CenaDaqui {
@@ -16,4 +17,14 @@ export function useCenaDaqui(): CenaDaqui {
 export function useEventosDaqui(): EventosNasCasas | null {
   const { populacao, sceneId, map, periodo } = useCenaDaqui()
   return eventosDaCena(populacao, sceneId, map, periodo)
+}
+
+/** A outra cidade em que os moradores da cena aberta ainda são contados; `null` = nenhuma. Só redesenha quem a usa quando a resposta muda. */
+export function useCidadeQueAindaConta(cidade: Cidade): Cidade | null {
+  const populacao = useAdventureStore((s) => s.adventure?.populacao)
+  return useMapStore(({ map }) => {
+    const sceneId = cenaAbertaDaVida()
+    // O mapa solto não é cena de cidade nenhuma: não há o que trazer.
+    return sceneId === MAPA_SOLTO ? null : cidadeQueAindaConta(populacao, sceneId, map, cidade)
+  })
 }

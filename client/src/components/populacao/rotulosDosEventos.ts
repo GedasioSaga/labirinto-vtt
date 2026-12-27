@@ -1,7 +1,7 @@
 /** Os TEXTOS DOS EVENTOS DA CIDADE (Cidade viva, parte 2, B8): os três botões, o que cada um faz agora e o que falta. Só texto. */
 import type { EventoDeUmBotao } from '../../regras/populacao/eventos'
 import type { EfeitoDaFeira, EfeitoDoToque, GenteDoEvento } from './efeitoDosEventos'
-import { quantos } from './rotulosDaPopulacao'
+import { quantos, SALA_SEM_NOME } from './rotulosDaPopulacao'
 
 export const EVENTOS = 'Eventos'
 export const NOME_DO_EVENTO: Readonly<Record<EventoDeUmBotao, string>> = { feira: 'Feira', festa: 'Festa', recolher: 'Toque de recolher' }
@@ -40,6 +40,11 @@ export const agoraNaFeira = (e: EfeitoDaFeira): string | null =>
     e.lojasComFila === 0 ? null : `fila em ${quantos(e.lojasComFila, 'loja', 'lojas')}`,
   ])
 
+/** Por que a feira não pôs banca nenhuma naquelas salas. */
+export const semVaoParaBancas = (salas: readonly string[]): string =>
+  `Não coube nenhuma banca em ${salas.map((nome) => nome || SALA_SEM_NOME).join(', ')}: ela precisa de um vão sem parede, objeto nem ficha.`
+export const SO_CASA_OU_LOJA = 'Nenhuma banca: aqui as salas de Comércio são casas ou lojas. Pinte também a rua ou a praça do mercado.'
+
 export const agoraNaFesta = (e: GenteDoEvento, moradores: number): string | null =>
   agora([e.salas === 0 ? null : genteEm(e, 'na festa'), moradores === 0 ? null : `${quantos(moradores, 'morador saiu', 'moradores saíram')} de casa para ela`])
 
@@ -65,6 +70,8 @@ export const RETOMAR_NPCS = 'Retomar NPCs'
 
 export const cenaDeOutra = (outra: string | null): string =>
   outra === null ? 'Esta cena ainda não é de nenhuma cidade: as casas e as lojas daqui não entram nos eventos.' : `Esta cena é de ${outra}: as casas e as lojas daqui seguem os eventos de lá.`
+/** Os eventos daqui já movem a cena, mas a lista e os nomes de quem mora nela ainda são da outra cidade. */
+export const contadaNoutra = (outra: string, cidade: string): string => `Quem mora nesta cena ainda conta como gente de ${outra}. Ponha a cena em ${cidade} para essa gente aparecer aqui: os nomes dela mudam.`
 /** Os moradores das casas já são contados na outra cidade: só lá se muda. */
 export const liguePorLa = (outra: string): string => `Para mexer com elas, escolha ${outra} no alto da página e ligue os eventos lá.`
 export const trazerParaCa = (cidade: string): string => `Pôr esta cena em ${cidade}`

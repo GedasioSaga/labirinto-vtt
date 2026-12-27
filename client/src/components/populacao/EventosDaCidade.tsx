@@ -11,7 +11,7 @@ import { useAdventureStore } from '../../stores/adventureStore'
 import { useFerramentaDaZona } from '../../stores/ferramentaDaZona'
 import { useMapStore } from '../../stores/mapStore'
 import { usePausaDosNpcsStore } from '../../stores/pausaDosNpcsStore'
-import { MAPA_SOLTO, useVidaStore } from '../../stores/vidaStore'
+import { cenaAbertaDaVida, MAPA_SOLTO, useVidaStore } from '../../stores/vidaStore'
 import { BANCAS_DA_FEIRA, type Cidade, EVENTOS_DA_CIDADE_PADRAO, type UsoDaZona, type Zona } from '../../types/populacao'
 import { Botao } from '../grimorio/Botao'
 import { CampoFaixa } from '../grimorio/CampoFaixa'
@@ -20,7 +20,7 @@ import { CampoNum } from '../grimorio/CampoNum'
 import { CampoSel } from '../grimorio/CampoTexto'
 import { Nota } from '../grimorio/Nota'
 import { FichaDaPagina } from '../livro/FichaDaPagina'
-import { useCenaDaqui } from './cenaDaqui'
+import { useCenaDaqui, useCidadeQueAindaConta } from './cenaDaqui'
 import { efeitoDaFeira, efeitoDaFesta, efeitoDoToque } from './efeitoDosEventos'
 import './eventos.css'
 import * as E from './rotulosDosEventos'
@@ -87,14 +87,14 @@ function CriarZona({ cidade, nome, uso }: { cidade: Cidade; nome: string; uso: U
   )
 }
 
-/** Nenhuma sala desta cena é da zona: põe o pincel na mão, já com ela escolhida. */
-function PintarASala({ zona }: { zona: Zona }) {
+/** Falta uma sala desta cena na zona: põe o pincel na mão, já com ela escolhida. */
+function PintarASala({ zona, texto }: { zona: Zona; texto: string }) {
   const pintar = (): void => {
     useFerramentaDaZona.getState().escolherZona(zona.id)
     useMapStore.getState().setActiveTool('zona')
   }
   return (
-    <Falta texto={E.semSalaDaZona(zona.nome)}>
+    <Falta texto={texto}>
       <Botao variante="latao" tamanho="p" onClick={pintar}>
         {E.PINTAR_COM_O_PINCEL}
       </Botao>
@@ -113,7 +113,9 @@ function AgoraDaFeira({ cidade }: { cidade: Cidade }) {
           <CriarZona cidade={cidade} nome={E.ZONA_DO_MERCADO} uso={USO_DA_FEIRA} />
         </Falta>
       )}
-      {zona !== undefined && efeito.salas === 0 && <PintarASala zona={zona} />}
+      {zona !== undefined && efeito.salas === 0 && <PintarASala zona={zona} texto={E.semSalaDaZona(zona.nome)} />}
+      {zona !== undefined && efeito.soCasaOuLoja && <PintarASala zona={zona} texto={E.SO_CASA_OU_LOJA} />}
+      {efeito.semVao.length > 0 && <Falta texto={E.semVaoParaBancas(efeito.semVao)} />}
     </>
   )
 }
@@ -131,7 +133,7 @@ function AgoraDaFesta({ cidade }: { cidade: Cidade }) {
           <CriarZona cidade={cidade} nome={E.ZONA_DA_PRACA} uso="parque" />
         </Falta>
       )}
-      {zona !== undefined && efeito.salas === 0 && <PintarASala zona={zona} />}
+      {zona !== undefined && efeito.salas === 0 && <PintarASala zona={zona} texto={E.semSalaDaZona(zona.nome)} />}
     </>
   )
 }
@@ -141,6 +143,19 @@ function AgoraDoToque({ cidade }: { cidade: Cidade }) {
   if (!horaDoToque(cena.periodo)) return <Agora texto={E.DE_DIA_NINGUEM_SE_RECOLHE} />
   const texto = E.agoraNoToque(efeitoDoToque(cena, cidade))
   return texto === null ? <Falta texto={E.NADA_PARA_RECOLHER} /> : <Agora texto={texto} />
+}
+
+/** Os moradores daqui já seguem estes eventos, mas ainda são contados noutra cidade: o botão os traz para esta. */
+export function CenaContadaNoutra({ cidade }: { cidade: Cidade }) {
+  const outra = useCidadeQueAindaConta(cidade)
+  if (outra === null) return null
+  return (
+    <Falta texto={E.contadaNoutra(outra.nome, cidade.nome)}>
+      <Botao variante="latao" tamanho="p" onClick={() => useAdventureStore.getState().trazerACena(cidade.id, cenaAbertaDaVida())}>
+        {E.trazerParaCa(cidade.nome)}
+      </Botao>
+    </Falta>
+  )
 }
 
 /** O que segura os três de uma vez: os NPCs parados, ou as casas e as lojas daqui serem de outra cidade. */
@@ -161,6 +176,7 @@ function AvisosDaCena({ cidade }: { cidade: Cidade }) {
           </Botao>
         </Falta>
       )}
+      <CenaContadaNoutra cidade={cidade} />
       {deOutra && presaNaOutra && <Falta texto={`${E.cenaDeOutra(dona.nome)} ${E.liguePorLa(dona.nome)}`} />}
       {deOutra && !presaNaOutra && (
         <Falta texto={E.cenaDeOutra(dona?.nome ?? null)}>

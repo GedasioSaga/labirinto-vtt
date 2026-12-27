@@ -14,7 +14,9 @@ import { Botao } from '../grimorio/Botao'
 import { CampoTexto } from '../grimorio/CampoTexto'
 import { Nota } from '../grimorio/Nota'
 import { FichaDaPagina } from '../livro/FichaDaPagina'
+import { useCidadeQueAindaConta } from './cenaDaqui'
 import './eventos.css'
+import { CenaContadaNoutra } from './EventosDaCidade'
 import { irAteOLugar, useOndeCadaUmEsta } from './ondeEstao'
 import * as O from './rotulosDeOndeEsta'
 
@@ -44,6 +46,7 @@ interface Linha {
 function Lista({ cidade }: { cidade: Cidade }) {
   const lista = useOndeCadaUmEsta(cidade)
   const cenas = useAdventureStore((s) => s.adventure?.scenes)
+  const contadaNoutra = useCidadeQueAindaConta(cidade) !== null
   const [busca, setBusca] = useState('')
   const [quantas, setQuantas] = useState(LINHAS_POR_VEZ)
   const { pessoas, gente } = useMemo(() => {
@@ -68,13 +71,14 @@ function Lista({ cidade }: { cidade: Cidade }) {
   const passa = (l: Linha): boolean => alvo === '' || nomeParaBusca(`${l.nome} ${l.oficio} ${l.agora}`).includes(alvo)
   const achadas = pessoas.filter(passa)
   const salas = gente.filter(passa)
-  if (pessoas.length + gente.length === 0) return <Nota>{O.NINGUEM_AQUI}</Nota>
+  if (pessoas.length + gente.length === 0) return contadaNoutra ? <CenaContadaNoutra cidade={cidade} /> : <Nota>{O.NINGUEM_AQUI}</Nota>
   const buscar = (texto: string): void => {
     setBusca(texto)
     setQuantas(LINHAS_POR_VEZ)
   }
   return (
     <div className="pop-onde">
+      <CenaContadaNoutra cidade={cidade} />
       <CampoTexto rotulo={O.BUSCAR} valor={busca} onChange={buscar} placeholder={O.DICA_DA_BUSCA} maxLength={BUSCA_MAX} />
       {achadas.length + salas.length === 0 && <p className="pop-vazio">{O.nadaCom(busca.trim())}</p>}
       {achadas.length > 0 && <Linhas rotulo={O.ONDE_CADA_UM_ESTA} linhas={achadas.slice(0, quantas)} />}
