@@ -127,8 +127,8 @@ function soleiraEPostes(c: ContextoDoMovel, cena: Cena, m: Medidas): void {
   }
 }
 
-/** A folha: as barras, os montantes, a travessa, o trilho, as dobradiças e a fechadura, girada `angulo` no eixo. */
-function folha(c: ContextoDoMovel, cena: Cena, m: Medidas, angulo: number): void {
+/** A folha: as barras, os montantes, a travessa, o trilho, as dobradiças e a fechadura, girada `angulo` no eixo. A que a tela gira vai sem a sombra do piso, que rodaria com ela. */
+function folha(c: ContextoDoMovel, cena: Cena, m: Medidas, angulo: number, comSombra = true): void {
   const P = c.peca
   const ferro = c.m.grade
   const L = cena.partes
@@ -142,10 +142,10 @@ function folha(c: ContextoDoMovel, cena: Cena, m: Medidas, angulo: number): void
   const montantes: Ponto[] = [ponto(0), ponto(m.comprido)]
   const [sx, sy] = [SOMBRA_X * m.altura, SOMBRA_Y * m.altura]
   // A sombra da folha no chão: cada barra e o trilho, deitados para baixo à direita.
-  barras.concat(montantes).forEach(([x, y], i) => sombraNoPiso(P, cena, capsula(x, y, x + sx, y + sy, m.rb * 1.1), 15020 + i))
+  if (comSombra) barras.concat(montantes).forEach(([x, y], i) => sombraNoPiso(P, cena, capsula(x, y, x + sx, y + sy, m.rb * 1.1), 15020 + i))
   const [ax, ay] = ponto(0)
   const [bx, by] = ponto(m.comprido)
-  sombraNoPiso(P, cena, barra(ax + sx, ay + sy, bx + sx, by + sy, 2 * m.mt), 15040, 2)
+  if (comSombra) sombraNoPiso(P, cena, barra(ax + sx, ay + sy, bx + sx, by + sy, 2 * m.mt), 15040, 2)
   barras.forEach(([x, y], i) => {
     const forma = elipse(x, y, m.rb, m.rb)
     cena.sombras.push({ forma, z: m.altura, ...SOMBRA_DA_BARRA })
@@ -229,3 +229,7 @@ export const montarPortaoDeJaulaAberto: MontarMovel = (c, cena) => {
   soleiraEPostes(c, cena, m)
   folha(c, cena, m, ABERTURA)
 }
+
+/** O que não se mexe enquanto a folha gira na tela, e a folha sozinha, fechada (`passagensDesenhadas.ts`). */
+export const montarPortaoDeJaulaSemFolha: MontarMovel = (c, cena) => soleiraEPostes(c, cena, medidas(c))
+export const montarFolhaDoPortaoDeJaula: MontarMovel = (c, cena) => folha(c, { partes: cena.partes, sombras: [] }, medidas(c), 0, false)

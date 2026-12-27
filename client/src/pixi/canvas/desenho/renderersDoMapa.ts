@@ -378,6 +378,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       // O mesmo mapa do halo (`paintLights` lê o piso em edição): a cache dos obstáculos serve aos dois.
       obstaculos: () => ctx.lightOccludersOf(doPiso),
       mapa: { largura: map.width * map.grid, altura: map.height * map.grid },
+      alemDaBorda: fundoDaCena.camada.parent !== null,
       vista,
       fichas: [],
       // O objeto Fogo acende luz de fogo (`mapaDeLuz.ts`).

@@ -149,6 +149,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // A SOMBRA DAS FICHAS (22/12/2026, item 4): logo embaixo delas. Fixa.
   faixa('sombrasDasFichas', [], FIXA),
   faixa('tokensContainer', ['ficha'], ['tokens']),
+  // AS BARRAS DA JAULA (27/12/2026, `pixi/passagens/barrasPorCima.ts`): por cima da ficha presa nela. Fixa.
+  faixa('barrasDasJaulas', [], FIXA),
   faixa('concealZonesContainer', [], FIXA),
   faixa('pinsContainer', ['pino'], ['anotacoes']),
   faixa('telhadosContainer', ['telhado'], ['telhados']),
@@ -308,6 +310,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // A SOMBRA DAS FICHAS (22/12/2026, item 4): logo embaixo delas. Fixa.
   faixa('sombrasDasFichas', [], FIXA, SOBRE),
   faixa('tokens', ['ficha'], ['tokens'], SOBRE),
+  // AS BARRAS DA JAULA (27/12/2026): por cima da ficha presa, só com a ficha que o recorte dela trouxe. Fixa.
+  faixa('barrasDasJaulas', [], FIXA, SOBRE),
   // A PORTA DO VEÍCULO (26/12/2026): o pino preso ao navio fica por cima do casco, senão a jogadora não acha por onde entrar.
   faixa('portasDosVeiculos', [], FIXA, SOBRE),
   // FECHADURAS G3b (docs/design/fechaduras/PLANO.md): o selo da porta trancada acima da névoa e das fichas, para a

@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest'
 import { applyItemChange } from '../lib/items'
 import { createEmptyMap } from '../lib/mapFactory'
+import { alcancePeloObjeto } from '../lib/obstaculosDeObjeto'
 import { sala } from '../lib/perigoPlanta.fixture'
+import { alcancaOBalcao } from '../regras/populacao/loja/encostar'
 import type { MapData, Periodo, Pin, Prop, TipoMobilia, Token } from '../types/map'
 import type { LojaAberta } from '../types/mapa/moradia'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
@@ -84,6 +86,28 @@ function mesa(map: MapData = armazem(), visionRadius = 700) {
   }
 }
 const resposta = (r: HostResult): HostMessage | undefined => r.outbound[0]?.msg
+
+describe('encostar no balcão', () => {
+  it('o balcão de 4 casas vale na ponta e em toda a frente, e a tela dela diz o mesmo que o mestre; a 2 casas dele, não', () => {
+    const comBalcaoLargo = (x: number, y: number, extra: Partial<MapData> = {}): MapData => {
+      const map = armazem({}, { x, y })
+      return { ...map, props: [movel('balcao', 'balcao', 200, 200, 4 * G, G), ...map.props.slice(1)], ...extra }
+    }
+    const atendida = (map: MapData): [mestre: string | undefined, tela: boolean] => {
+      const t = mesa(map)
+      const { tokens, pins, ...resto } = t.tela().map
+      const [ela, pino] = [tokens.find((f) => f.id === 'ana'), pins[0]]
+      if (ela === undefined || pino === undefined) throw new Error('esperava a Ana e o ponto na tela dela')
+      return [resposta(t.comprar('corda'))?.type, alcancaOBalcao(ela, pino, resto, alcancePeloObjeto(resto))]
+    }
+    const [vende, recusa] = [['pin.buy.answer', true], ['pin.buy.rejected', false]]
+    expect(atendida(comBalcaoLargo(300, 200)), 'na ponta').toEqual(vende)
+    expect(atendida(comBalcaoLargo(270, 240)), 'na frente, longe do ponto').toEqual(vende)
+    expect(atendida(comBalcaoLargo(200, 240)), 'na frente do ponto').toEqual(vende)
+    expect(atendida(comBalcaoLargo(360, 200)), 'a 2 casas da ponta').toEqual(recusa)
+    expect(atendida(comBalcaoLargo(300, 200, { props: [movel('mesa', 'mesa', 200, 200, 4 * G, G), movel('balcao', 'balcao', 200, 100, G, G), movel('cama', 'catre', 500, 120)] })), 'o ponto fora do balcão mede até ele mesmo').toEqual(recusa)
+  })
+})
 
 describe('comprar do lojista', () => {
   it('vende na hora, sem perguntar ao mestre: o item, a bolsa e o estoque mudam numa gravação só, e o mestre lê o aviso', () => {

@@ -9,7 +9,7 @@ import { FAIXAS_DOS_MOVEIS, entradaDoJogador, nosEmPar } from '../pilhaDoJogador
 import { objetoPassaDaBorda } from '../recorteDosMoveis'
 import { portasDeFora, portasNoTelhado, portasSemTelhadoPorCima, salasComTetoDe, type SalaComTeto } from '../../lib/telhado/portasDeFora'
 import { drawSelosDasPortas, fechaduraDoSelo } from '../../pixi/drawDoors'
-import { visibleLights, visibleProps, visibleRegions, visibleStairs } from '../../lib/layers'
+import { visibleLights, visibleProps, visibleRegions, visibleStairs, visibleTokens } from '../../lib/layers'
 import { chaoQueLimita } from '../../lib/offFloor'
 import { tokenReachesDoor } from '../../lib/doorReach'
 import { pinSizeFloorFor, pinSizeScale } from '../../lib/pins'
@@ -81,6 +81,21 @@ export function criarCamadasDoMapa(
     for (const { no, itens } of distribuir(stairs, scene.pilha.nosDaFaixa('stairs'), (s: Stair) => camadas.camadaDe('escada', s))) {
       if (no instanceof Graphics) drawStairs(no, itens, null, scale, res)
     }
+  }
+
+  /**
+   * AS BARRAS DA JAULA por cima da ficha presa (27/12/2026): depois das fichas, no zoom e quando a porta para. A conta é só com os
+   * objetos e as fichas que chegaram a ela: barra por cima nunca conta que há alguém onde ela não vê.
+   */
+  function redrawBarras(scene: Scene): void {
+    const { props, tokens, hiddenLayers, vistaDosMoveis, grid } = latestRef.current.map
+    scene.barrasPorCima.mostrar(visibleProps(props, hiddenLayers), visibleTokens(tokens, hiddenLayers), {
+      escala: scene.camera.scale,
+      resolucao: scene.app.renderer.resolution,
+      vistaDosMoveis,
+      grade: grid,
+      anda: scene.passagensAndando.anda,
+    })
   }
 
   /** Cada objeto na visão vira um retângulo chapado com o tamanho e a rotação do mestre. */
@@ -521,6 +536,7 @@ export function criarCamadasDoMapa(
   function redrawZoomLayers(scene: Scene): void {
     redrawGridLayer(scene)
     redrawPropsLayer(scene)
+    redrawBarras(scene)
     redrawStairsLayer(scene)
     redrawWallsLayer(scene)
     redrawPortasNoTelhado(scene)
@@ -567,7 +583,7 @@ export function criarCamadasDoMapa(
   }
 
   return {
-    redrawGridLayer, redrawStairsLayer, redrawPropsLayer, atualizarPilha, redrawWallsLayer, redrawSelosDasPortas,
+    redrawGridLayer, redrawStairsLayer, redrawPropsLayer, redrawBarras, atualizarPilha, redrawWallsLayer, redrawSelosDasPortas,
     redrawPortasNoTelhado, redrawLights, redrawFarLights, redrawDoorHints, paintPins, pinsForaDoZoom, redrawPinsForZoom,
     redrawSelosDosObjetos, syncLastSeen, redrawZoomLayers, redrawMuralhas,
   }

@@ -102,8 +102,10 @@ export interface QuadroDoMapaDeLuz {
   /** Lidas só quando a revisão ou o período mudam. */
   luzes: () => readonly Light[]
   obstaculos: () => Segment[]
-  /** Tamanho do mapa em px de mundo: fora dele a tela não escurece. */
+  /** Tamanho do mapa em px de mundo: fora dele a tela não escurece, salvo com `alemDaBorda`. */
   mapa: { largura: number; altura: number }
+  /** Há fundo da cena em volta do mapa: a tinta segue por ele. Uma tinta só, senão a emenda risca a borda do mapa. */
+  alemDaBorda?: boolean
   vista: Vista
   fichas: readonly FichaComContorno[]
   /**
@@ -182,6 +184,8 @@ const GIRO_POR_DESENHAR = -2
 const RITMO_POR_DESENHAR = -2
 /** De quanto em quanto tempo o mapa de luz relê o "menos movimento" do sistema (com ele, o tremor para). */
 const CONFERIR_MOVIMENTO_MS = 1000
+/** Até onde a tinta vai além do mapa quando há fundo em volta, em px de mundo: mais longe do que a câmera chega. */
+const ALEM_DA_BORDA = 200_000
 
 function prefereMenosMovimento(): boolean {
   return typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
@@ -520,12 +524,13 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   }
 
   function refazerFundo(quadro: QuadroDoMapaDeLuz, tinta: Tinta): void {
-    const chave = `${tinta.rgb}|${quadro.mapa.largura}|${quadro.mapa.altura}`
+    const alem = quadro.alemDaBorda === true ? ALEM_DA_BORDA : 0
+    const chave = `${tinta.rgb}|${quadro.mapa.largura}|${quadro.mapa.altura}|${alem}`
     if (chave === chaveDoFundo) return
     chaveDoFundo = chave
     fundo.clear()
-    // Só o mapa escurece: fora dele a textura fica branca (multiply por branco = nada muda).
-    fundo.rect(0, 0, quadro.mapa.largura, quadro.mapa.altura).fill({ color: tinta.rgb })
+    // Sem fundo em volta, só o mapa escurece: fora dele a textura fica branca (multiply por branco = nada muda).
+    fundo.rect(-alem, -alem, quadro.mapa.largura + alem * 2, quadro.mapa.altura + alem * 2).fill({ color: tinta.rgb })
   }
 
   /** O claro só no conhecido (a máscara presa ao contexto de `knownMask`), ou em todo lugar, como sempre. */

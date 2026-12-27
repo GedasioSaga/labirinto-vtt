@@ -2,6 +2,7 @@ import type { BrilhoDoObjeto, CarriedItem, Light, LuzDoItem, MapData, NaCamada, 
 import { brilhoAceso } from './brilhoESomDoObjeto'
 import { chaveDaForma } from './luzViva'
 import { chaveDoRitmo } from './ritmoDaLuz'
+import { idOpaco } from './nevoa/idOpaco'
 
 /**
  * ITEM QUE ILUMINA (pedido de 18/11/2026: "na criação do item dê para colocar
@@ -78,6 +79,11 @@ export function luzesDoItemIguais(a: LuzDoItem | undefined, b: LuzDoItem | undef
 /** A luz é de um item (não está no mapa: não se seleciona, não tem marcador). */
 export function ehLuzDeItem(light: Pick<Light, 'id'>): boolean {
   return light.id.startsWith(PREFIXO)
+}
+
+/** Outro id para a luz `id`, sem volta a ela e sempre o mesmo para esta `origem`; a luz de item segue sendo de item. */
+export function idDaLuzTrocado(id: string, origem: string): string {
+  return `${ehLuzDeItem({ id }) ? PREFIXO : ''}${idOpaco(`${origem}|${id}`)}`
 }
 
 /**
