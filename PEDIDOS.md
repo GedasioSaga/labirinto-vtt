@@ -7,6 +7,12 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **0.6.64 PUBLICADA (27/12/2026 13:28; registro 13:30):** quinze fundos da cena, com cor e hora; bote e carro viram veículo; caça-níqueis funcionando; texto do Prelúdio que não se perde; segredos antigos fechados. Saiu com um defeito conhecido, avisado nas notas: com "Fundo no lugar do escuro" ligado, num andar de cima, o chão de baixo que a jogadora já viu vira fundo quando ela anda. Conserto na 0.6.65.
+
+- **PUBLICAR LOGO (27/12/2026, tarde; por escrito, literal):** "publica logo a nova versão e dpeois trabalha no resto". FEITO: 0.6.64. Leitura do Claude: o fundo continua, e o conserto dele é o primeiro da 0.6.65.
+
+- **POR QUE O FUNDO DEU ERRADO (27/12/2026, tarde; por escrito, literal):** "mas porque o fundo da dando tão errado, milhares de teste e você não conseguiu ajeitar?" Respondido: a opção de pôr o fundo no lugar do escuro mexe na névoa, e o Claude consertou uma situação de cada vez. **Na 0.6.65, antes do conserto, um teste de tela com todas as situações de uma vez** (andar de cima, barco, noite, zona oculta, parada e andando), comparando a opção ligada e desligada.
+
 - **ABA DE PUZZLES NO ACERVO (26/12/2026 02:07; por escrito, com 3 fotos do Acervo, literal):** "eu gostaria tambem que você trabalhasse na organização dessa parte, as peças do puzzles são tantas que eu fico perdido eu não sei qual puzzle é qual, tem como criar uma amap só para essa parte de puzzle aqui e dentro você ajeitar para mim?" (as fotos: o Acervo em Itens, a pasta "Peça de puzzle" com 88 peças de nome cortado, e as abas Tokens, Itens e Jeitos). Leitura: uma aba "Puzzles" ao lado das três, com as peças juntas por puzzle. **Na fila, junto com a Teia, para a 0.6.63.**
 
 - **CASSINO (26/12/2026 01:56; por escrito, literal):** "Outra coisa eu quero que você faça minigames de cassino, vou listar alguns e você tambem faz objetos que teria em casinos, todos. Minigames: 1-Caça-níqueis 2-Keno 3-Bingo 4-Pachinko 5-Poker Texas Hold'em. Pronto você vai atrelar esses minigames a objetos e Poker tem como jogar com i.a ou comigo e com outros jogadores. O nivel desse minigames é dificil, tipo realmente dificil vencer pois é um cassino." **Na fila da frente 4, depois do "Colher";** plano, com o difícil em número, em `docs/planos/cassino-2026-12-26.md`.
