@@ -482,7 +482,7 @@ export function PlayerPinCard({
             (escada !== null || !passagemSemTexto) && (escada !== null || (textoDoCartao !== null && textoDoCartao !== titulo)) && <p className="pp-pincard__text">{escada ?? textoDoCartao}</p>
           )}
         </div>
-        {mercadorias !== null && <PlayerLoja mercadorias={mercadorias} onBuy={onBuy} compra={compra} fechada={pin.balcao?.aberta === false} />}
+        {mercadorias !== null && <PlayerLoja mercadorias={mercadorias} onBuy={onBuy} compra={compra} fechada={pin.balcao?.aberta === false} longe={balcao?.longe === true} comLojista={pin.balcao !== undefined} moedas={balcao?.moedas} />}
         {pin.balcao !== undefined && balcao !== undefined && <PlayerBalcao aberta={pin.balcao.aberta} {...balcao} />}
         {item !== null && (
           // Pegar não pede confirmação: no modo "pede" o mestre ainda decide, e

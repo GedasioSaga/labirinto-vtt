@@ -6905,9 +6905,10 @@ html.lb-arrastando-cena * {
   border-top: 0;
 }
 
+/* Lado a lado só quando os dois campos cabem inteiros; no livro estreito, um embaixo do outro. */
 .lb-loja__linha {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   gap: var(--lb-space-2);
 }
 

@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { ChevronDownIcon } from '../icons'
 import './grimorio.css'
 
@@ -32,6 +32,7 @@ export function Nota({ children, ir }: NotaProps) {
 export interface GrupoAvancadoProps {
   /** Padrão "Avançado". */
   rotulo?: string
+  /** Só vale ao montar: a conta de quem chama pode mudar enquanto se digita aqui dentro, e o grupo não fecha sozinho. */
   abertoInicial?: boolean
   children: ReactNode
 }
@@ -42,8 +43,9 @@ export interface GrupoAvancadoProps {
  * enquanto a ficha estiver montada.
  */
 export function GrupoAvancado({ rotulo = 'Avançado', abertoInicial = false, children }: GrupoAvancadoProps) {
+  const [nasceAberto] = useState(abertoInicial)
   return (
-    <details className="gr-subgrupo" open={abertoInicial}>
+    <details className="gr-subgrupo" open={nasceAberto}>
       <summary>
         <ChevronDownIcon />
         {rotulo}

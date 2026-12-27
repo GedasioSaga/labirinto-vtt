@@ -50,7 +50,7 @@ export interface PlayerPinCardProps {
   onBuy?: (itemId: string) => void
   /** O último "Quero" NESTA banca e onde ele está; ausente = nenhum. */
   compra?: CompraNotice
-  /** O BALCÃO DA LOJA: falar com o lojista e vender a ele. Ausente = o cartão só mostra as mercadorias. */
+  /** O BALCÃO DA LOJA: falar com o lojista e vender a ele; `longe` e `moedas` valem também para o "Quero". Ausente = o cartão só mostra as mercadorias. */
   balcao?: Omit<PlayerBalcaoProps, 'aberta'>
   /**
    * As escadas do recorte. OBRIGATÓRIO: quando o pino é a passagem de uma

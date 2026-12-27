@@ -126,6 +126,20 @@ describe('PlayerPinCard: loja com preços', () => {
     expect(container.textContent).toContain('Fechada agora. Volte quando alguém estiver no balcão.')
   })
 
+  it('longe, "Quero" nasce apagado com o motivo escrito uma vez; "Faltam moedas" sai quando a bolsa já paga', () => {
+    const cartao = (pin: Pin, longe: boolean, moedas: number, estado?: CompraNotice): void =>
+      act(() => root.render(<PlayerPinCard pin={pin} stairs={[]} onClose={() => {}} onBuy={() => {}} compra={estado} balcao={{ longe, moedas, mochila: [], onFalar: () => {}, onVender: () => {}, onSair: () => {} }} />))
+    const vezes = (texto: string): number => (container.textContent ?? '').split(texto).length - 1
+    cartao(banca(), true, 5)
+    expect([botao('Quero Xarope de tosse').disabled, vezes('Chegue mais perto da banca para pedir')]).toEqual([true, 1])
+    cartao(banca({ balcao: { aberta: true } }), true, 5)
+    expect([botao('Quero Xarope de tosse').disabled, vezes('Chegue mais perto')], 'com lojista, o motivo é o do balcão').toEqual([true, 1])
+    cartao(banca({ balcao: { aberta: true } }), false, 0, compra('no_coins'))
+    expect([botao('Quero Xarope de tosse').disabled, status()]).toEqual([false, 'Faltam moedas para Xarope de tosse'])
+    cartao(banca({ balcao: { aberta: true } }), false, 1, compra('no_coins'))
+    expect(status()).toBeUndefined()
+  })
+
   it('pino sem loja: o cartão é o de sempre, sem lista', () => {
     render(banca({ loja: undefined }), () => {})
     expect(container.querySelector('[aria-label="Mercadorias"]')).toBeNull()
