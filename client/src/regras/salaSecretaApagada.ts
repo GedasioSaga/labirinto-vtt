@@ -139,7 +139,7 @@ export function comOSegredoDaSala(antes: MapData, depois: MapData, viu: OQueAMes
       ...(map.plataformas === undefined ? {} : { plataformas: comSegredo(map.plataformas, (p) => noutroAndar(daPlataforma(p), lugar, antes, viu) === 'some') }),
       ...(map.aguas === undefined
         ? {}
-        : { aguas: comSegredo(map.aguas, (a) => noPiso(a, piso) && a.pontos.length > 0 && aguaEscondida(a, a.pontos[0]) && !aguaSegueEscondida(a, a.pontos[0])) }),
+        : { aguas: comSegredo(map.aguas, (a) => noPiso(a, piso) && a.pontos.length > 0 && aguaEscondida(a) && !aguaSegueEscondida(a)) }),
       ...(map.gas === undefined ? {} : { gas: { ...map.gas, gases: comSegredo(map.gas.gases, gasMoraEm(map.gas, piso, abriu)) } }),
     }
   }, depois)

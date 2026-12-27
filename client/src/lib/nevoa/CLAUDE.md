@@ -17,7 +17,9 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   (sai sempre vazio, só pelo formato antigo), nem o explorado (sem veto nem buraco), nem forma cortada na borda, nem id
   com sufixo. A prova é `net/hostSession.zonaOculta.test.ts`: a mesa com a zona e o recheio manda as mesmas mensagens
   que a mesa sem nada ali. Campo novo no recorte tem de passar nela. A exceção é o que o mestre mostra com o pincel de
-  revelar, e a ficha de colega, que continua à vista lá dentro.
+  revelar, e a ficha de colega, que continua à vista lá dentro com quem vai com ela (o veículo e todos a bordo, quem ela
+  leva junto, e o veículo que ela largou ali: `Token.largadaNaZona`, 27/12/2026). O passo segue a mesma régua: o que está
+  na tela dela segura lá dentro como em volta. Prova: `net/hostSession.veiculoNaZona.test.ts`.
 - Teste da área: `npx vitest run src/lib/fogFilter src/lib/juntarMundo.fogFilter src/lib/espiar.recorte`.
 - AVISO DE QUE DÁ PARA USAR (23/12/2026): `avisoNaTela` entra em `faseDosObjetosEPinos.ts` (objeto) e em `faseDoPacote.ts` (alavanca), só na peça vista AGORA e com o MEIO à vista (o objeto preso na parede, por um lado dela): a que chega só por uma ponta na luz não avisa, porque o aviso se desenha por cima do escuro; `avisosDeUso`, `avisoDeUso` e `avisoUsado` nunca saem. Teste: `lib/fogFilter.avisoDeUso.test.ts`.
 
@@ -73,6 +75,9 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 
 - `zonaComoChao.ts`: o mapa do recorte sem o que mora na zona oculta (parede, chão, Sala, desenho, terreno, objeto, ficha
   do mestre) e a memória da planta com o mesmo corte. Roda uma vez, antes das fases, e só com zona ativa.
+- `moraNaZona.ts` (27/12/2026): a régua do que MORA na zona (`reguaDaZona`), a mesma para o recorte (`zonaComoChao.ts`) e
+  para a água que segura o passo (`aguaMoraNaZona`, em `escondidoDosJogadores.ts`). A água que só passa pela zona é uma só:
+  nunca pergunte por ponto se ela está escondida.
 - `recorteNaZona.ts`: a forma que só ENTRA na zona oculta (o corredor, o nicho) cortada na borda dela; quem chama é o
   `zonaComoChao.ts` e o mapa de papel (`roomOutlineOutsideZones`).
 - `idOpaco.ts`: o id sem origem que o jogador recebe quando o de verdade contaria um segredo (ilha do chão cortado, luz de item).

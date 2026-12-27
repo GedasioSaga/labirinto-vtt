@@ -470,6 +470,11 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    * `lib/carry.ts`. NÃO atravessa para o jogador (`lib/fogFilter.ts`).
    */
   levadoPor?: string | null
+  /**
+   * O VEÍCULO QUE A JOGADORA LARGOU NUMA ZONA OCULTA (27/12/2026), e o NPC que ficou nele: onde estavam quando ela desceu. Parados
+   * ali, seguem à vista dela, que os trouxe (`lib/nevoa/zonaComoChao.ts`); mudou de lugar, não vale mais. Nunca vai ao jogador.
+   */
+  largadaNaZona?: { x: number; y: number }
   /** "Ficha de jogador": quem entra na sala sem personagem pode pedir esta
    *  ficha enquanto ela não tiver dono. `undefined` === false (ficha de NPC,
    *  fora da lista) — sem linha de migração. Marca opt-in de propósito: a

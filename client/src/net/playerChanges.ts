@@ -2,7 +2,7 @@ import * as mapFactory from '../lib/mapFactory'
 import { guardarDataUrl } from '../lib/midiaNoDisco'
 import { personagensAtivos, useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
-import type { MapData, MarcaNoLugar } from '../types/map'
+import type { MapData, MarcaNoLugar, Token } from '../types/map'
 import { openPinLock } from '../lib/pinLock'
 import { comNivelDaAgua } from '../lib/lever'
 import { comPassagemNoMapa } from '../regras/abreEFecha/trocar'
@@ -11,9 +11,11 @@ import { comPassagensReveladas } from '../regras/passagemQueAbre'
 import { adicionarMarca, apagarMarca } from '../lib/marcas'
 import { mapaComAuraLigada } from '../lib/auras'
 import { mapaComJeito } from '../regras/movimento/jeito'
-import { comFichaNoPiso } from '../lib/pisos'
+import { pointInRing } from '../lib/floorContour'
+import { activeConcealZones } from '../lib/nevoa/salaSecreta'
+import { comFichaNoPiso, mapaDoPiso, pisoDe } from '../lib/pisos'
 import { comEmpurraoRemoto, comMovimentoRemoto } from '../lib/movimentoRemoto'
-import { aBordoNoVolante, boardVehicle, comMotorista, leaveVehicle } from '../lib/vehicle'
+import { aBordoNoVolante, boardVehicle, comMotorista, leaveVehicle, passengerIdsOf, vehicleCarrying } from '../lib/vehicle'
 import { hopVehicleSeated } from '../lib/vehicleHop'
 import type { SeatHold } from '../lib/gatherParty'
 import type { Personagem } from '../lib/personagem'
@@ -95,6 +97,13 @@ function setTokenPiso(tokenId: string, piso: number): MapTransform {
   return (map) => comFichaNoPiso(map, tokenId, piso)
 }
 
+/** A jogadora desceu de `veiculo`: numa zona oculta, ele e quem ficou a bordo levam a marca de onde ela os deixou (`Token.largadaNaZona`). */
+function largarNaZona(map: MapData, veiculo: Token | null): MapData {
+  if (veiculo === null || !activeConcealZones(mapaDoPiso(map, pisoDe(veiculo))).some((zona) => pointInRing(veiculo, zona.points))) return map
+  const ficaram = new Set([veiculo.id, ...passengerIdsOf(map, veiculo.id)])
+  return { ...map, tokens: map.tokens.map((t) => (ficaram.has(t.id) ? { ...t, largadaNaZona: { x: t.x, y: t.y } } : t)) }
+}
+
 /**
  * VEÍCULO: o jogador subiu (`boardVehicle`, que recusa de novo se o mapa
  * mudou entre a validação e aqui — encheu, ela se afastou) ou desceu: sai da
@@ -108,7 +117,7 @@ function applyVehicleChange(change: AppliedVehicle): MapTransform {
       return result.ok ? result.map : map
     }
     if (change.op === 'leme') return change.tokenId === null ? comMotorista(map, change.vehicleId, null) : aBordoNoVolante(map, change.vehicleId, change.tokenId, change.veioDe)
-    const off = leaveVehicle(map, change.tokenId)
+    const off = largarNaZona(leaveVehicle(map, change.tokenId), vehicleCarrying(map, change.tokenId))
     const token = off.tokens.find((t) => t.id === change.tokenId)
     if (token === undefined || (token.x === change.x && token.y === change.y)) return off
     return mapFactory.setTokenPosition(off, change.tokenId, change.x, change.y)

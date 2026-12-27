@@ -14,10 +14,13 @@ import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { GasDaCena } from '../../types/mapa/gas'
 import type { PlanMemory } from './tiposDaVista'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { reguaDaZona } from './moraNaZona'
 import { drawingSamplePoints, floorPieceSamples, interiorSamples, isStrokeDrawing, mostly, propSamplePoints, stairSamples, wallMidpoint, wallSamples } from './amostras'
-import { drawingOutline, floorInCells, hasHiddenStretch, listaSemIds, type ShapeOutline, wallRunsWhere, wallStepSamples } from './pincelNoChao'
+import { drawingOutline, floorInCells, hasHiddenStretch, listaSemIds, wallRunsWhere, wallStepSamples } from './pincelNoChao'
 import { mergeSecretDoorSeams, secretDoorAsWall, vestirComoAVizinha } from './paredesDaPortaSecreta'
 import { clippedIslandId, drawingAreaRing, floorOutsideZones, regionOutsideZones, type ZoneProbe, zoneProbes, zonesRevealedByFloor, zonesRevealedByOutline } from './recorteNaZona'
+import { carrierIdOf } from '../carry'
+import { passengerIdsOf } from '../vehicle'
 import { stairMidpoint } from '../stairCurve'
 import { cellCenter } from '../concealBrush'
 import { pointInRing, signedArea } from '../floorContour'
@@ -113,13 +116,30 @@ function passagemComoParede(wall: Wall): Wall {
 }
 
 /**
+ * As fichas que seguem à vista dentro da zona: as de jogador e, desde 27/12/2026, quem vai com elas. O veículo em que uma delas vai
+ * e todos a bordo, quem uma delas leva junto, e o veículo que ela largou ali enquanto ninguém o muda de lugar
+ * (`Token.largadaNaZona`): a jogadora acabou de vê-los, e sumir só ali marcaria o lugar.
+ */
+function comQuemVaiJunto(map: MapData, deJogador: ReadonlySet<string>): ReadonlySet<string> {
+  const ficam = new Set(deJogador)
+  for (const t of map.tokens) {
+    if (t.largadaNaZona !== undefined && t.largadaNaZona.x === t.x && t.largadaNaZona.y === t.y) ficam.add(t.id)
+    if (t.veiculo === undefined) continue
+    const aBordo = passengerIdsOf(map, t.id)
+    if (aBordo.some((id) => deJogador.has(id))) for (const id of [t.id, ...aBordo]) ficam.add(id)
+  }
+  for (const t of map.tokens) if (deJogador.has(carrierIdOf(t) ?? '')) ficam.add(t.id)
+  return ficam
+}
+
+/**
  * O mapa do recorte sem o que mora na zona oculta. O que MORA (o miolo, ou a maior parte, dentro dela) sai; o que só
  * passa por ela fica INTEIRO, porque o corte na borda desenharia a zona. A forma que só ENTRA nela (o corredor, o nicho
  * que termina lá dentro) contaria o caminho do segredo: sai cortada na borda, como se acabasse ali (`recorteNaZona.ts`).
  *
  * A ficha de jogador (`fichasQueFicam`: as deste recorte, as dos colegas e as marcadas) continua à vista dentro da zona,
- * com a luz e o pino que andam com ela (decisão do dono, 0.6.39): o colega que some ao pisar marca o lugar. A ficha do
- * mestre some.
+ * com a luz e o pino que andam com ela (decisão do dono, 0.6.39): o colega que some ao pisar marca o lugar. Quem vai com
+ * ela também fica (`comQuemVaiJunto`). A ficha do mestre some.
  *
  * PINCEL DE REVELAR: a célula pintada não é escondida (`inConcealZone`), então o que cabe nela fica. A forma com um
  * pedaço pintado e outro escondido é julgada como antes do pincel, pelo anel inteiro: sai, e o chão dela volta só nas
@@ -132,12 +152,11 @@ export function mapaSemOQueMoraNaZona(ctx: {
   zonas: ReturnType<typeof faseDasZonasOcultas>
   fichasQueFicam: ReadonlySet<string>
 }): MapaSemAZona {
-  const { map, mapaInteiro, remembered, fichasQueFicam } = ctx
+  const { map, mapaInteiro, remembered } = ctx
+  const fichasQueFicam = comQuemVaiJunto(map, ctx.fichasQueFicam)
   const { playerConcealZones, zones, inConcealZone: escondido, anyInConcealZone: algumEscondido } = ctx.zonas
   const chave = chaveDasZonas(playerConcealZones)
-  const pintada = zones.some((zona) => zona.unveiled.size > 0)
-  const noAnel = (p: RegionPoint): boolean =>
-    zones.some((zona) => p.x >= zona.minX && p.x <= zona.maxX && p.y >= zona.minY && p.y <= zona.maxY && pointInRing(p, zona.ring))
+  const { pintada, noAnel, mora, aguaMora } = reguaDaZona(ctx.zonas)
   const foraDaZona = (p: RegionPoint): boolean => !escondido(p)
   /** As células que o pincel pintou e que nenhuma outra zona esconde. */
   const celulasPintadas = [
@@ -150,12 +169,6 @@ export function mapaSemOQueMoraNaZona(ctx: {
       ),
     ),
   ]
-
-  /** A forma mora na zona: a maioria das amostras lá dentro. Com pincel, pelo anel inteiro, se ainda sobra trecho escondido. */
-  const mora = (amostras: readonly RegionPoint[], contorno: () => ShapeOutline): boolean => {
-    if (!pintada) return algumEscondido(amostras) && mostly(amostras, escondido)
-    return mostly(amostras, noAnel) && hasHiddenStretch(contorno(), escondido)
-  }
 
   const sondas = zoneProbes(playerConcealZones.map((zona) => zona.points))
   /** As zonas em que a forma só ENTRA, com um pedaço que termina lá dentro. Com pincel, só se sobra trecho escondido. */
@@ -362,11 +375,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(map.aguas === undefined
       ? {}
       : {
-          aguas: ficam(map.aguas, (agua) =>
-            agua.tipo === 'rio'
-              ? !caminhoMoraEm({ id: agua.id, raio: agua.largura ?? map.grid, pontos: agua.pontos }, escondido)
-              : !mora(interiorSamples(agua.pontos, agua.pontos), () => ({ points: agua.pontos, closed: true })),
-          ),
+          aguas: ficam(map.aguas, (agua) => !aguaMora(agua, map.grid)),
         }),
     ...(map.carimbos === undefined ? {} : { carimbos: ficam(map.carimbos, foraDaZona) }),
     ...(map.pocas === undefined ? {} : { pocas: ficam(map.pocas, foraDaZona) }),

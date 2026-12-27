@@ -5,7 +5,8 @@
  */
 import type { Abismo, Agua, Carimbo, MapData, Prop, RegionPoint, Token } from '../../types/map'
 import { contextoDeCamadas } from '../camadas/consulta'
-import { activeConcealRings, playerHiddenRings, secretRoomsOf } from './salaSecreta'
+import { aguaMoraNaZona } from './moraNaZona'
+import { activeConcealZones, playerHiddenRings, secretRoomsOf } from './salaSecreta'
 import { propSamplePoints } from './amostras'
 import { pointInRing } from '../floorContour'
 import { moraEm } from '../agua/recorte'
@@ -78,8 +79,8 @@ export function abismoEscondidoDosJogadores(map: MapData): (abismo: Abismo) => b
 }
 
 /**
- * ÁGUA QUE BARRA A PASSAGEM (`lib/agua/regra.ts`), no molde do objeto acima: o
- * ponto de uma água que o host NÃO pode usar para segurar o passo do jogador,
+ * ÁGUA QUE BARRA A PASSAGEM (`lib/agua/regra.ts`), no molde do objeto acima: a
+ * água que o host NÃO pode usar para segurar o passo do jogador,
  * porque o recorte (`aguasParaJogador`) nunca o entrega e a recusa "A água barra
  * a passagem" contaria que ela existe:
  * - a água toda, com a camada Chão escondida dos jogadores ou apagada a 0% (a
@@ -87,28 +88,28 @@ export function abismoEscondidoDosJogadores(map: MapData): (abismo: Abismo) => b
  * - a água toda que MORA numa sala secreta (a maioria da curva lá, `moraEm`); a
  *   que só passa por ela sai inteira (a sala fechada é chão aberto para ele) e
  *   barra também lá dentro;
- * - o ponto em zona oculta ativa.
+ * - a água toda que mora numa zona oculta ativa (`aguaMoraNaZona`, a régua do recorte); a que só passa por ela está
+ *   inteira na tela dele, e segura lá dentro como em volta (27/12/2026).
  * A secreta fica com `aguaQueBarra`. O teto fica de fora, como no objeto: a água
  * sob o teto fechado barra, e a recusa dela é a da parede que ele não vê
  * (`TokenMoveOptions.aguaAVista`). As contas do mapa são feitas uma vez.
  */
-export function aguaEscondidaDosJogadores(map: MapData): (agua: Agua, p: RegionPoint) => boolean {
+export function aguaEscondidaDosJogadores(map: MapData): (agua: Agua) => boolean {
   if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('chao')) return () => true
-  const zonas = activeConcealRings(map).filter((anel) => anel.length >= 3)
+  const naZona = activeConcealZones(map).length === 0 ? null : aguaMoraNaZona(map)
   const salas = secretRoomsOf(map)
     .map((r) => r.points)
     .filter((anel) => anel.length >= 3)
   const naSala = (p: RegionPoint): boolean => salas.some((anel) => pointInRing(p, anel))
-  const moraNaSala = new Map<string, boolean>()
-  const mora = (agua: Agua): boolean => {
-    if (salas.length === 0) return false
-    const ja = moraNaSala.get(agua.id)
+  if (naZona === null && salas.length === 0) return () => false
+  const lembradas = new Map<string, boolean>()
+  return (agua) => {
+    const ja = lembradas.get(agua.id)
     if (ja !== undefined) return ja
-    const agora = moraEm(curvaGuardada(agua, map.grid), naSala)
-    moraNaSala.set(agua.id, agora)
+    const agora = naZona?.(agua) === true || (salas.length > 0 && moraEm(curvaGuardada(agua, map.grid), naSala))
+    lembradas.set(agua.id, agora)
     return agora
   }
-  return (agua, p) => mora(agua) || (zonas.length > 0 && zonas.some((anel) => pointInRing(p, anel)))
 }
 
 /** O que o passo de quem joga não pode contar, junto. A ponte é um objeto. */
@@ -117,7 +118,7 @@ export interface EscondidosDosJogadores {
   ponte: (prop: Prop) => boolean
   carimbo: (carimbo: Carimbo) => boolean
   abismo: (abismo: Abismo) => boolean
-  agua: (agua: Agua, p: RegionPoint) => boolean
+  agua: (agua: Agua) => boolean
 }
 
 /** As quatro contas acima de uma vez, para quem precisa de todas: o veículo que o jogador dirige e o "Descer" dele. */

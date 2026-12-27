@@ -422,8 +422,8 @@ export function validateTokenMove(
   let testeDoAbismo: ((abismo: Abismo) => boolean) | null = null
   const abismoEscondido = (abismo: Abismo): boolean => (testeDoAbismo ??= abismoEscondidoDosJogadores(map))(abismo)
   // A ÁGUA QUE BARRA, idem. Quem nada ou voa atravessa: para ela a água é como a que não existe, e a recusa nunca sai.
-  let testeDaAgua: ((agua: Agua, p: RegionPoint) => boolean) | null = null
-  const aguaEscondidaDele = (agua: Agua, p: RegionPoint): boolean => atravessaAAgua(token, agua) || (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua, p)
+  let testeDaAgua: ((agua: Agua) => boolean) | null = null
+  const aguaEscondidaDele = (agua: Agua): boolean => atravessaAAgua(token, agua) || (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua)
   const paredes =
     options.isHost && options.objetosBarram !== true
       ? semObjetos
@@ -524,14 +524,14 @@ export function validateTokenMove(
   // agora barra com a recusa da parede que ele não vê. A PONTE (08/12/2026) abre a passagem por cima dela,
   // menos a que o recorte não entrega a ele (o mesmo `escondido` do objeto que barra).
   if (!options.isHost || options.objetosBarram === true) {
-    const barraNoCaminho = (escondida: (agua: Agua, p: RegionPoint) => boolean): boolean =>
+    const barraNoCaminho = (escondida: (agua: Agua) => boolean): boolean =>
       path.some((b, i) => {
         const a = i > 0 ? path[i - 1] : undefined
         return a !== undefined && aguaQueBarra(map, pisoDe(token), a, b, escondida, escondido) !== null
       })
     if (barraNoCaminho(aguaEscondidaDele)) {
       const aVista = options.aguaAVista
-      const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua, p) => !aVista(agua) || aguaEscondidaDele(agua, p))
+      const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua) => !aVista(agua) || aguaEscondidaDele(agua))
       return { ok: false, reason: foiUmaQueEleVe ? 'agua' : 'wall' }
     }
   }

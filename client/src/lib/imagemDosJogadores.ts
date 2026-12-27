@@ -95,7 +95,7 @@ export function chaoDaImagem(
     abismoPintado: undefined,
     barranco: terreno ? barrancoParaJogador(map.barranco, piso, map.grid, SEMPRE, NUNCA, mora) : undefined,
     penhascos: terreno ? map.penhascos?.filter((t) => !caminhoMoraEm(t, naSalaSecreta)) : undefined,
-    aguas: chao ? map.aguas?.filter((a) => a.secret !== true && (a.pontos.length === 0 || !aguaEscondida(a, a.pontos[0]))) : undefined,
+    aguas: chao ? map.aguas?.filter((a) => a.secret !== true && (a.pontos.length === 0 || !aguaEscondida(a))) : undefined,
   }
 }
 
