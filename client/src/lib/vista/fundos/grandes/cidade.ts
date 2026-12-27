@@ -4,7 +4,7 @@
  *
  * Onde fica cada rua e cada casa é de `ruas.ts`; aqui se pinta. A cor escolhida é a dos telhados.
  */
-import { alfa, bola, caixa, COR, lampiao, linha, mancha, mistura, noTom, pintar, poligono, respiro, rgb, sorteio, suave, tons, type Ctx, type Ponto, type Rgb } from '../pincel'
+import { alfa, bola, caixa, COR, lampiao, linha, mancha, mistura, noTom, pintar, poligono, respiro, rgb, sorteio, suave, tons, type Ctx, type Ponto } from '../pincel'
 import { pedirCopas } from './copas'
 import { misturar, PERTO, pontoAPonto } from './mato'
 import { fbm, folgaDoPlano, naCaixa, sorte, type Caixa, type PlanoPintado } from './plano'
@@ -208,7 +208,7 @@ export async function criarCidade(lado: number, cor: string, tamanho: number): P
     }
   }
 
-  function fonte(x: Ctx, res: number, a: number, b: number, r: number): void {
+  function fonte(x: Ctx, a: number, b: number, r: number): void {
     mancha(x, a + 0.4, b + 0.5, r * 1.3, r * 1.25, '#3b322e', 0.4, 0.7)
     for (const [q, tinta] of [[1, tons(COR.pedra).traco], [0.95, COR.pedra], [0.78, tons(COR.pedra).som], [0.74, '#5f9db4']] as const) { bola(x, a, b, r * q); x.fillStyle = tinta; x.fill() }
     mancha(x, a - r * 0.2, b - r * 0.22, r * 0.5, r * 0.42, '#d8f0f4', 0.6)
@@ -250,7 +250,7 @@ export async function criarCidade(lado: number, cor: string, tamanho: number): P
     for (let k = 7; k > 0; k -= 1) { bola(x, a, b, k * 1.25 + 1.2); x.fillStyle = k % 2 === 0 ? mistura(COR.praca, '#fff4da', 0.35) : mistura(COR.praca, COR.pracaSom, 0.75); x.fill() }
     for (let k = 0; k < 16; k += 1) linha(x, [[a, b], [a + cos((k / 16) * PI * 2) * 24, b + sin((k / 16) * PI * 2) * 24]], alfa(tons(COR.pracaSom).traco, 0.3), 0.07, 'butt')
     x.restore()
-    fonte(x, res, a, b, 2)
+    fonte(x, a, b, 2)
     for (const [i, [p, q]] of ([[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [-1, 0], [1, 0.05]] as const).entries()) {
       const [c, d] = noMapa(um + p * (mu - 1.9), vm + q * (mv - 1.9))
       bola(x, c, d, 1.25)

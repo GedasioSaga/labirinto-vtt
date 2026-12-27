@@ -6,7 +6,7 @@ import { alfa, bola, COR, linha, mancha, pedra, respiro, rgb, suave, tabuas, ton
 import { pisarNaCampina, tonsDaGrama } from './campina'
 import { criarCaminho, cruzamento, noRumo } from './caminho'
 import { pedirCopas } from './copas'
-import { misturar, PERTO, pintarBosque, pintarPedras, pintarRelva, pontoAPonto } from './mato'
+import { misturar, PERTO, pintarBosque, pintarJa, pintarPedras, pintarRelva, pontoAPonto } from './mato'
 import { fbm, folgaDoPlano, naCaixa, ruido, sorte, type Caixa, type PlanoPintado } from './plano'
 import { lotear, noTalhao, pintarTalhao, talhaoNaCaixa } from './roca'
 import { pintarTelhado } from './telhados'
@@ -289,7 +289,9 @@ export async function criarCampo(lado: number, cor: string, tamanho: number): Pr
         if (abs(ateAEstrada(a, b) + 0.4) < r + 1 || abs(ateOAgua(a, b)) < r + 1) await pontoAPonto(x, { x: z.x + i, y: z.y + j, w: q, h: q }, perto ? min(26, res) : res, chao)
       }
       for (const t of talhoes) if (talhaoNaCaixa(t, z)) { pintarTalhao(x, res, z, estrada, t, cor); await respiro() }
+      await pintarJa(x)
       await pintarRelva(x, res, z, flores, (a, b) => livre(a, b, 0.5) && mata(a, b) < 0.7)
+      await pintarJa(x)
       if (perto) cascalho(x, z)
       correnteza(x, res, z)
       await respiro()

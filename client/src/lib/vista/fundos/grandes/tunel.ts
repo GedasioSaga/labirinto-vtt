@@ -6,8 +6,8 @@
  */
 import { alfa, bola, caixa, COR, limitar, linha, mancha, mistura, noTom, pedra, pintar, poligono, respiro, rgb, suave, tons, type Ctx, type Ponto } from '../pincel'
 import { criarCaminho, type Caminho } from './caminho'
-import { PERTO, pontoAPonto } from './mato'
-import { fbm, folgaDoPlano, naCaixa, ruido, sorte, type Caixa, type PlanoPintado } from './plano'
+import { PERTO, pintarJa, pontoAPonto } from './mato'
+import { fbm, folgaDoPlano, naCaixa, sorte, type Caixa, type PlanoPintado } from './plano'
 import { BRITA, pintarTrilho } from './trilhoEmCurva'
 
 const { PI, abs, ceil, cos, floor, hypot, max, min, sin, sqrt } = Math
@@ -87,12 +87,6 @@ function afinar(x: Ctx, pts: readonly Ponto[], larg: number, res: number, cor: s
 export const lampioes = (de: number, ate: number): readonly number[] => {
   const primeiro = ceil((de - LAMPIAO_A_CADA / 2) / LAMPIAO_A_CADA)
   return Array.from({ length: max(0, floor((ate - LAMPIAO_A_CADA / 2) / LAMPIAO_A_CADA) - primeiro + 1) }, (_, i) => (primeiro + i + 0.5) * LAMPIAO_A_CADA)
-}
-
-/** Ler um ponto faz o navegador pintar já o que guardou: o gelo do túnel inteiro de uma vez travava a tela por um quarto de segundo. */
-const pintarJa = async (x: Ctx): Promise<void> => {
-  x.getImageData(0, 0, 1, 1)
-  await respiro()
 }
 
 export async function criarTunelCom(lado: number, tamanho: number, estilo: EstiloDoTunel): Promise<PlanoPintado> {

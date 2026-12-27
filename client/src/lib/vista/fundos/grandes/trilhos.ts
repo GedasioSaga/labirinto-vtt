@@ -2,7 +2,7 @@
  * OS TRILHOS DE UM MAPA INTEIRO: uma linha dupla só, em curva larga, num descampado. De um lado sai um desvio até um galpão com
  * plataforma e vagões parados; uma estrada cruza a linha numa passagem de tábuas. Em volta, capim seco, moitas e capões ralos.
  */
-import { alfa, bola, caixa, COR, lampiao, linha, mancha, mistura, pintar, poligono, respiro, rgb, suave, tabuas, tons, type Ctx, type Ponto, type Rgb } from '../pincel'
+import { alfa, bola, caixa, COR, lampiao, linha, mancha, mistura, pintar, poligono, respiro, rgb, suave, tabuas, tons, type Ctx, type Rgb } from '../pincel'
 import { pisarNaCampina, tonsDaGrama } from './campina'
 import { criarCaminho, noRumo } from './caminho'
 import { pedirCopas } from './copas'
