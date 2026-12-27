@@ -1,6 +1,6 @@
 // Junta o resultado de todas as máquinas num resumo só, em português simples.
 //
-//   node .github/testes/resumo.cjs <pasta> --codigo 8 --tela 21 --tipos success
+//   node .github/testes/resumo.cjs <pasta> --codigo 8 --tela 20 --tipos success
 //
 // Sai com 1 se houver falha nova, máquina que não entregou o resultado ou erro de tipos.
 // `so-no-pc.json` guarda o que só vale no PC do dono (placa de vídeo, medida de tempo, máquina lenta).
@@ -81,6 +81,14 @@ function resumir({ testes, faltando, tipos, soNoPc }) {
     if (lista.length > MAX_LISTADAS) linhas.push('- e mais ' + (lista.length - MAX_LISTADAS))
   }
   listar('Falhas para olhar', novas)
+  // A máquina do GitHub é lenta e oscila: de uma rodada para a outra, na mesma versão, 10 de 984 testes
+  // de tela mudaram de "passou" para "falhou" (27/12/2026). Passar aqui vale; falhar aqui só levanta a suspeita.
+  const deTela = [...new Set(novas.map((t) => t.arquivo).filter((a) => a.startsWith('e2e/')))]
+  if (deTela.length) {
+    linhas.push('', '## Repita no PC antes de chamar de defeito', '',
+      'Falha de tela aqui pode ser só a máquina lenta. Dentro de client/, só estes arquivos:', '',
+      '    npx playwright test --config playwright.conhecidas.config.ts ' + deTela.join(' '))
+  }
   listar('Só passaram na 2ª tentativa', oscilaram)
   return { ok, novas, texto: linhas.join('\n') + '\n' }
 }

@@ -55,6 +55,16 @@ test('o que só vale no PC não conta, por teste ou pelo arquivo inteiro; o vizi
   assert.equal(resumir({ ...base, testes: [falha], soNoPc: [{ arquivo: falha.arquivo, teste: 'fecha' }] }).ok, false)
 })
 
+test('falha de tela sai com o comando para repetir no PC, cada arquivo uma vez; falha de código não', () => {
+  const outra = { ...falha, teste: 'fecha' }
+  const b = { ...falha, arquivo: 'e2e/pasta/b.spec.ts' }
+  const codigo = { ...falha, arquivo: 'src/a.test.ts' }
+  const { ok, texto } = resumir({ ...base, testes: [falha, outra, b, codigo, { ...falha, arquivo: '?' }] })
+  assert.equal(ok, false)
+  assert.match(texto, /playwright\.conhecidas\.config\.ts e2e\/a\.spec\.ts e2e\/pasta\/b\.spec\.ts\n/)
+  assert.doesNotMatch(resumir({ ...base, testes: [codigo] }).texto, /Repita no PC/)
+})
+
 test('o resumo diz quantos arquivos ficaram para o PC, para ninguém achar que rodou tudo', () => {
   const soNoPc = [{ arquivo: 'e2e/a.spec.ts' }, { arquivo: 'e2e/b.spec.ts' }, { arquivo: 'e2e/c.spec.ts', teste: 'só um' }]
   assert.match(resumir({ ...base, soNoPc }).texto, /faltam no PC do dono: 2\n/)

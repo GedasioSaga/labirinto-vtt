@@ -15,8 +15,20 @@
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 2 de 2 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 26/12"
     },
     {
+      "arquivo": "e2e/buraco-na-mesa.spec.ts",
+      "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: na mesma versão passou numa rodada e falhou 2 vezes seguidas na outra, em 27/12; no PC passou em 27/12"
+    },
+    {
       "arquivo": "e2e/canhao-da-jogadora.spec.ts",
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 2 de 2 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 26/12"
+    },
+    {
+      "arquivo": "e2e/cassino-jornada.spec.ts",
+      "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: na mesma versão passou numa rodada e falhou 2 vezes seguidas na outra, em 27/12; no PC passou em 26/12"
+    },
+    {
+      "arquivo": "e2e/clima-com-cor.spec.ts",
+      "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: na mesma versão passou numa rodada e falhou 2 vezes seguidas na outra, em 27/12; no PC passou em 23/12"
     },
     {
       "arquivo": "e2e/comigo-condicao-criada-pela-lan.spec.ts",
@@ -69,6 +81,10 @@
     {
       "arquivo": "e2e/lab-l2-invocacao.spec.ts",
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 1 de 1 só passou na 2ª tentativa no GitHub em 27/12"
+    },
+    {
+      "arquivo": "e2e/lab-l4-pergunta-do-acumulador-pela-lan.spec.ts",
+      "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: na mesma versão passou numa rodada e falhou 2 vezes seguidas na outra, em 27/12; no PC passou em 23/12"
     },
     {
       "arquivo": "e2e/lab-l6e-mestre-comanda-pela-lan.spec.ts",
@@ -195,6 +211,10 @@
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 1 de 2 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 23/12"
     },
     {
+      "arquivo": "e2e/task-jornada-condicao-do-editor.spec.ts",
+      "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: na mesma versão passou numa rodada e falhou 2 vezes seguidas na outra, em 27/12; no PC passou em 23/12"
+    },
+    {
       "arquivo": "e2e/task-jornada-condicoes-personalizaveis.spec.ts",
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 1 de 1 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 23/12"
     },
@@ -227,6 +247,10 @@
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 2 de 5 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 23/12"
     },
     {
+      "arquivo": "e2e/task-jornada-ligar-alavanca.spec.ts",
+      "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: na mesma versão passou numa rodada e falhou 2 vezes seguidas na outra, em 27/12; no PC passou em 23/12"
+    },
+    {
       "arquivo": "e2e/task-jornada-overload-do-editor.spec.ts",
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 1 de 1 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 23/12"
     },
@@ -255,8 +279,20 @@
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 1 de 1 só passou na 2ª tentativa no GitHub em 27/12"
     },
     {
+      "arquivo": "e2e/task-jornada-xadrez.spec.ts",
+      "porque": "mede travada de tela: na mesma versão passou numa rodada e falhou 2 vezes seguidas na outra, em 27/12; no PC passou em 27/12"
+    },
+    {
       "arquivo": "e2e/task-luz-mapa-de-luz.spec.ts",
       "porque": "mede velocidade de desenho: 1 de 1 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 26/12"
+    },
+    {
+      "arquivo": "e2e/task-meio-termo-barranco.spec.ts",
+      "porque": "mede velocidade de desenho: na mesma versão passou numa rodada e falhou 2 vezes seguidas na outra, em 27/12; no PC passou em 23/12"
+    },
+    {
+      "arquivo": "e2e/task-meio-termo-chamine-grade.spec.ts",
+      "porque": "mede velocidade de desenho: na mesma versão passou numa rodada e falhou 2 vezes seguidas na outra, em 27/12; no PC passou em 23/12"
     },
     {
       "arquivo": "e2e/task-meio-termo-mesas.spec.ts",
@@ -289,6 +325,10 @@
     {
       "arquivo": "e2e/veiculo-volante.spec.ts",
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 1 de 4 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 26/12"
+    },
+    {
+      "arquivo": "e2e/vista-do-jogador-jornada.spec.ts",
+      "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: na mesma versão passou numa rodada e falhou 2 vezes seguidas na outra, em 27/12; no PC passou em 27/12"
     }
   ]
 }
