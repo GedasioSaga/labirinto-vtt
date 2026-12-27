@@ -18,6 +18,10 @@
  *
  * Esticada ao comprido, ganha barras (uma a cada `PASSO_DA_BARRA`), nunca barras mais grossas. Material: `grade` (o
  * ferro). O sulco e o furo são fixos.
+ *
+ * ABRE E FECHA (27/12/2026): aberta, a grade corre no sulco para dentro da parede do batente esquerdo, e do vão só sai a ponta dela (a
+ * última barra e o fim da travessa). `semFolha` e `folha` são as duas metades do movimento (`passagensDesenhadas.ts`): o que fica no
+ * lugar e o que corre, na pose fechada e sem sombra no chão. A inteira segue igual à de antes, peça por peça.
  */
 import type { Rgb } from '../../ruido'
 import { caixa, capsula, elipse, uniao, type Forma } from './formas'
@@ -79,7 +83,9 @@ function tingido(m: MaterialDaPeca, f: number): MaterialDaPeca {
   return { ...m, rgb }
 }
 
-export const montarGradeDeCorredor: MontarMovel = (c, cena) => {
+type ComoEstaAGrade = 'inteira' | 'aberta' | 'semFolha' | 'folha'
+
+const montarGrade = (como: ComoEstaAGrade): MontarMovel => (c, cena) => {
   const { hw, peca: P } = c
   const ferro = c.m.grade
   const L = cena.partes
@@ -87,7 +93,10 @@ export const montarGradeDeCorredor: MontarMovel = (c, cena) => {
   const xb = hw - BATENTE_AO_COMPRIDO - 0.4
   const n = Math.max(3, Math.round((xb * 2) / PASSO_DA_BARRA))
   const barras = Array.from({ length: n - 1 }, (_, i) => -xb + ((i + 1) * xb * 2) / n)
-  const travessa = caixa(-xb, -MEIA_TRAVESSA, xb, MEIA_TRAVESSA, 0.6)
+  // Aberta, a última barra para no lugar da primeira, e o fim da travessa, no da segunda.
+  const dePe = como === 'inteira' || como === 'folha' ? barras : como === 'aberta' ? barras.slice(0, 1) : []
+  const fim = como === 'aberta' ? barras[1] : xb
+  const travessa = caixa(-xb, -MEIA_TRAVESSA, fim, MEIA_TRAVESSA, 0.6)
   const batentes = [-xb, xb].map((x) => caixa(x - BATENTE_AO_COMPRIDO, -BATENTE_DE_TRAVES, x + BATENTE_AO_COMPRIDO, BATENTE_DE_TRAVES, 0.6))
   const fb = MEIA_FUNDURA_DA_BARRA
   const naTravessa = MEIA_TRAVESSA - 0.3
@@ -97,7 +106,8 @@ export const montarGradeDeCorredor: MontarMovel = (c, cena) => {
   // A borda da sombra é curta (`SUAVE_DA_SOMBRA`): com a de sempre (0,09 por px de altura) as faixas das barras se
   // fundiam numa mancha só. As colunas e as travessas do meio têm força zero: só dão a altura da 3/4 (o motor pula
   // a passada), e a faixa de cada barra no chão já vai arrastada, uma cápsula do pé até a sombra do topo, com z = 0.
-  for (const x of barras) {
+  const comSombra = como !== 'folha'
+  for (const x of comSombra ? dePe : []) {
     const pe = caixa(x - MEIA_BARRA, -fb, x + MEIA_BARRA, fb)
     const faixa = capsula(x, 0, x + SOMBRA_X * H, SOMBRA_Y * H, MEIA_BARRA)
     cena.sombras.push(
@@ -108,16 +118,19 @@ export const montarGradeDeCorredor: MontarMovel = (c, cena) => {
       contato(pe, 0.32),
     )
   }
-  for (const b of batentes) cena.sombras.push({ forma: b, z: H, forca: 0.26, suave: SUAVE_DA_SOMBRA * 1.4 }, contato(b, 0.36))
-  cena.sombras.push({ forma: travessa, z: H, solta: true, forca: 0.24, suave: SUAVE_DA_SOMBRA * 1.6 })
-  // Cada travessa do meio leva um pino escondido atrás do batente: o meio dos rebites dela mora ali.
-  const pinos = TRAVESSAS_DO_MEIO.map(([, y]) => [xb - 1, y] as const)
-  TRAVESSAS_DO_MEIO.forEach(([f], i) => {
-    const corpo = caixa(-xb, FUNDO_DA_TRAVESSA_DO_MEIO, xb, FRENTE_DA_TRAVESSA_DO_MEIO, 0.3)
-    cena.sombras.push({ forma: uniao(corpo, elipse(pinos[i][0], pinos[i][1], 0.3, 0.3)), z: H * f, solta: true, forca: 0 })
-  })
+  if (comSombra) for (const b of batentes) cena.sombras.push({ forma: b, z: H, forca: 0.26, suave: SUAVE_DA_SOMBRA * 1.4 }, contato(b, 0.36))
+  // Cada travessa do meio leva um pino escondido atrás do batente (aberta, o da esquerda): o meio dos rebites dela mora ali.
+  const pinos = TRAVESSAS_DO_MEIO.map(([, y]) => [como === 'aberta' ? 1 - xb : xb - 1, y] as const)
+  if (comSombra && dePe.length > 0) {
+    cena.sombras.push({ forma: travessa, z: H, solta: true, forca: 0.24, suave: SUAVE_DA_SOMBRA * 1.6 })
+    TRAVESSAS_DO_MEIO.forEach(([f], i) => {
+      const corpo = caixa(-xb, FUNDO_DA_TRAVESSA_DO_MEIO, fim, FRENTE_DA_TRAVESSA_DO_MEIO, 0.3)
+      cena.sombras.push({ forma: uniao(corpo, elipse(pinos[i][0], pinos[i][1], 0.3, 0.3)), z: H * f, solta: true, forca: 0 })
+    })
+  }
 
   // ---------- no chão: o sulco, o furo de cada barra e as chapas de ancoragem dos batentes ----------
+  if (como !== 'folha') {
   const vao = (barras[0] + barras[1]) / 2
   L.push(P(comMeioEm(caixa(-xb, -MEIO_SULCO, xb, MEIO_SULCO, 1), vao, BATENTE_DE_TRAVES + 0.6), SULCO, { bisel: 0, contorno: 0, alfa: 0.55, suave: 0.8, semente: 9901 }))
   for (const x of barras) {
@@ -131,31 +144,33 @@ export const montarGradeDeCorredor: MontarMovel = (c, cena) => {
       for (const dx of [-1.5, 1.5]) L.push(P(elipse(x + dx, y0 + 0.85, 0.55, 0.55), ferro, { bisel: 0.4, contorno: 0.28, tom: 1.16, metal: 0.55, semente: 9906 }))
     }
   })
+  }
 
   // ---------- escondidas debaixo da travessa do alto: as faces das barras, as luvas e os rebites do meio ----------
   const claro = tingido(ferro, 1.32)
   const escuro = tingido(ferro, 0.8)
   const luva = tingido(ferro, 0.78)
-  barras.forEach((x, i) => {
+  dePe.forEach((x, i) => {
     L.push(P(caixa(x - MEIA_BARRA, -fb, x - 0.02, fb), claro, { tabua: 0, bisel: 0, contorno: 0, metal: 0.4, semente: 9910 + i }))
     L.push(P(caixa(x + 0.02, -fb, x + MEIA_BARRA, fb), escuro, { tabua: 0, bisel: 0, contorno: 0, metal: 0.4, semente: 9930 + i }))
     // A luva sobe com ela: o meio da caixa no fundo da luva, fora da travessa, das barras e das travessas do meio.
     const peDaLuva = caixa(x - MEIA_LUVA, -naTravessa, x + MEIA_LUVA, FRENTE_DA_LUVA, 0.3)
     L.push(P(comMeioEm(peDaLuva, x, FUNDO_DA_LUVA + 0.2), luva, { tabua: 0, bisel: 0, contorno: 0, metal: 0.3, semente: 9950 + i }))
   })
-  pinos.forEach(([px, py], i) => {
-    const rebites = barras.map((x) => elipse(x, naTravessa - 0.55, 0.55, 0.55)).reduce((soma, r) => uniao(soma, r))
+  if (dePe.length > 0) pinos.forEach(([px, py], i) => {
+    const rebites = dePe.map((x) => elipse(x, naTravessa - 0.55, 0.55, 0.55)).reduce((soma, r) => uniao(soma, r))
     L.push(P(comMeioEm(rebites, px, py), tingido(ferro, 1.08), { bisel: 0.4, contorno: 0.3, tom: 1.18, metal: 0.6, semente: 9970 + i }))
   })
 
   // ---------- a travessa do alto e as cabeças redondas das barras, com o brilho ----------
-  L.push(P(travessa, ferro, { tabua: 0, bisel: 1, contorno: 0.32, tom: 0.84, metal: 0.38, semente: 9902, projeta: { dist: 1.2, forca: 0.4 } }))
-  barras.forEach((x, i) => {
+  if (dePe.length > 0) L.push(P(travessa, ferro, { tabua: 0, bisel: 1, contorno: 0.32, tom: 0.84, metal: 0.38, semente: 9902, projeta: { dist: 1.2, forca: 0.4 } }))
+  dePe.forEach((x, i) => {
     L.push(P(comMeioEm(elipse(x, 0, RAIO_DA_CABECA, RAIO_DA_CABECA), x, naTravessa), ferro, { tabua: 0, bisel: 0.9, contorno: 0.34, tom: 1, metal: 0.6, semente: 9975 + i, projeta: { dist: 0.9, forca: 0.45 } }))
     L.push(P(comMeioEm(elipse(x - 0.45, -0.45, 0.42, 0.42), x, naTravessa), ferro, { bisel: 0, contorno: 0, tom: 1.7, metal: 0.6, alfa: 0.85, semente: 9976 }))
   })
 
   // ---------- os batentes e os chumbadores ----------
+  if (como === 'folha') return
   batentes.forEach((b, i) => {
     L.push(P(b, ferro, { tabua: 0, bisel: 1, contorno: 0.34, tom: 0.76, metal: 0.35, semente: 9990 + i, projeta: { dist: 1, forca: 0.4 } }))
     const x = i === 0 ? -xb : xb
@@ -164,3 +179,8 @@ export const montarGradeDeCorredor: MontarMovel = (c, cena) => {
     }
   })
 }
+
+export const montarGradeDeCorredor = montarGrade('inteira')
+export const montarGradeDeCorredorAberta = montarGrade('aberta')
+export const montarGradeSemFolha = montarGrade('semFolha')
+export const montarFolhaDaGradeDeCorredor = montarGrade('folha')

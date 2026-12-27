@@ -202,9 +202,10 @@ export interface DesenhoDoMovel {
 
 /**
  * A parte do móvel que mexe que a imagem pinta (`DesenhoDoMovel.parte`). `sombra:<i>` (29/11/2026) = só a sombra que
- * a i-ésima peça projeta na parte parada (`Cena.soASombraProjetada`): a tela a gira junto com a peça.
+ * a i-ésima peça projeta na parte parada (`Cena.soASombraProjetada`): a tela a gira junto com a peça. `porCima`
+ * (27/12/2026) = só as barras da jaula, coladas sobre a ficha presa nela (`passagensDesenhadas.ts`).
  */
-export type ParteDoMovel = 'parada' | `peca:${number}` | `sombra:${number}`
+export type ParteDoMovel = 'parada' | 'porCima' | `peca:${number}` | `sombra:${number}`
 
 /** A parte é a sombra projetada de uma peça? */
 function ehSombraDaPeca(parte: ParteDoMovel | undefined): parte is `sombra:${number}` {
@@ -218,6 +219,7 @@ const NADA: MontarMovel = () => undefined
 function montadorDaParte(d: DesenhoDoMovel): MontarMovel {
   const inteira = montadorDaVersao(d.tipo, d.versao) ?? MONTADORES[d.tipo]
   if (d.parte === undefined) return inteira
+  if (d.parte === 'porCima') return passagemDesenhada(d.tipo)?.porCima?.(d.versao) ?? NADA
   const mexe = movelQueMexe(d.tipo, d.versao)
   // A grade ou a porta que anda agora (26/12/2026): a folha é a única peça dela.
   const passagem = mexe === null ? passagemDesenhada(d.tipo) : null

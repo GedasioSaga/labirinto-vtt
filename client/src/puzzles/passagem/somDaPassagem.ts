@@ -56,9 +56,22 @@ function portaFecha(s: number): readonly Voz[] {
   ]
 }
 
+/** A grade no trilho: o ronco do ferro correndo, mais forte no meio do caminho, os roletes, e a batida no fim. */
+function gradeCorre(s: number, batida: readonly Voz[]): readonly Voz[] {
+  const roletes = Array.from({ length: 7 }, (_, i) => ferro(s * (0.2 + i * 0.095), 420 + (i % 3) * 52, 0.045, 0.06)).flat()
+  return [
+    { fonte: 'ruido', inicio: 0, ataque: s * 0.4, sustentar: s * 0.2, duracao: s, pico: 0.085, filtro: { tipo: 'bandpass', hz: 480, q: 0.9 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 88, hzFim: 96, inicio: 0, ataque: s * 0.4, sustentar: s * 0.2, duracao: s, pico: 0.06 },
+    ...roletes,
+    ...batida,
+  ]
+}
+
 const RECEITAS: Readonly<Record<JeitoDaFolha, { readonly abrir: (s: number) => readonly Voz[]; readonly fechar: (s: number) => readonly Voz[] }>> = {
   sobe: { abrir: gradeSobe, fechar: gradeCai },
   gira: { abrir: portaAbre, fechar: portaFecha },
+  // Aberta, ela encosta dentro do batente; fechada, bate no do outro lado e a tranca cai.
+  corre: { abrir: (s) => gradeCorre(s, ferro(s * 0.96, 240, 0.12, 0.26)), fechar: (s) => gradeCorre(s, [...ferro(s * 0.95, 196, 0.22, 0.46), ...ferro(s * 0.95 + 0.12, 610, 0.08, 0.07)]) },
 }
 
 export const receitaDaPassagem = (jeito: JeitoDaFolha, abrir: boolean, segundos: number): readonly Voz[] => RECEITAS[jeito][abrir ? 'abrir' : 'fechar'](segundos)
