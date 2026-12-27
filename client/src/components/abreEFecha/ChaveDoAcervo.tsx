@@ -26,7 +26,7 @@ export function ChaveDoAcervo({ chave, aoEscolher }: { chave: string; aoEscolher
       </div>
       {escolhendo && (
         <EscolhaDoAcervo
-          quantos={new Map(naTranca === undefined ? [] : [[naTranca, 1]])}
+          quantos={new Map<string, number>(naTranca === undefined ? [] : [[naTranca, 1]])}
           cheioDeTipos={false}
           tiposMax={1}
           noObjeto="na tranca"

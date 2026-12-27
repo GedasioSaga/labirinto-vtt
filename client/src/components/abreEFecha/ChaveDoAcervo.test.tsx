@@ -1,6 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { novoItemDoCatalogo } from '../../lib/acervoDeItens'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { criarMovel } from '../../lib/mobilia'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
@@ -40,7 +41,7 @@ const botao = (nome: string): HTMLButtonElement => {
 
 describe('ChaveDoAcervo', () => {
   it('escolher no Acervo grava o nome do item na tranca, fecha a escolha e devolve o foco', () => {
-    const itens = ['Tocha', 'Chave do carcereiro'].map((nome) => ({ id: nome, nome, descricao: '', categoria: '', maos: 0 as const }))
+    const itens = ['Tocha', 'Chave do carcereiro'].map((nome) => ({ ...novoItemDoCatalogo(), id: nome, nome }))
     useAcervoDeItensStore.setState({ itens, recarregar: async () => undefined })
     const peca: Prop = { ...criarMovel('jaulaDeChao', { x: 100, y: 100 }, 50, 'j1'), abreEFecha: { jogador: true, trancado: true } }
     useMapStore.setState({ map: { ...createEmptyMap('m1', 'Cadeia'), props: [peca] } })
