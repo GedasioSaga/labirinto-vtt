@@ -75,9 +75,9 @@ async function aberta(msg: unknown): Promise<unknown> {
   return JSON.parse(texto)
 }
 
-/** `playerId` e `resumeToken` são sorteados a cada sessão: a comparação entre duas pontes os ignora. */
+/** `playerId`, `resumeToken` e `mesa` são sorteados a cada sessão: a comparação entre duas pontes os ignora. */
 function semIdsSorteados(msg: unknown): unknown {
-  return JSON.parse(JSON.stringify(msg, (chave: string, valor: unknown) => (chave === 'playerId' || chave === 'resumeToken' ? 'sorteado' : valor)))
+  return JSON.parse(JSON.stringify(msg, (chave: string, valor: unknown) => (chave === 'playerId' || chave === 'resumeToken' || chave === 'mesa' ? 'sorteado' : valor)))
 }
 
 async function entraEJoga(accept: string[] | undefined) {
