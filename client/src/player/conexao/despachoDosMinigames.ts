@@ -253,7 +253,7 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
           if (!conviteAbreNaTela(ctx, 'cassino', { sessao: msg.sessao, convite: msg }, sabe, () => ctx.enviarCassino({ type: 'cassino.sair', sessao: msg.sessao }))) return
         }
         if (msg.type === 'cassino.recusado' && aberta?.convite.pinId !== msg.pinId) {
-          avisarNoMapaDoCassino(ctx, textoDaRecusaDoCassino(msg.motivo), CASSINO_RECUSA_AVISO_MS)
+          avisarNoMapaDoCassino(ctx, textoDaRecusaDoCassino(msg), CASSINO_RECUSA_AVISO_MS)
           return
         }
         // Outra levou o que a mesa juntou: a placa dela só desce quando os rolos da outra pararem, senão ela sabe do prêmio antes.

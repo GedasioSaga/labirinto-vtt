@@ -1,8 +1,8 @@
 import { carriedItemsOf } from '../../lib/items'
 import { pinoDeMinigameDoMapa } from '../../lib/desafios'
 import type { MapData } from '../../types/map'
-import type { FestaDoCassino, PecaAberta, PecaNaHora, SaidaDoCassino } from '../cassinoNoHost'
-import type { CassinoMotivoDaRecusa, CassinoPlayerMessage } from '../protocoloDoCassino'
+import { contaNaTela, type FestaDoCassino, type PecaAberta, type PecaNaHora, type SaidaDoCassino } from '../cassinoNoHost'
+import type { CassinoGestoMessage, CassinoMotivoDaRecusa, CassinoPlayerMessage, CassinoVoltarMessage } from '../protocoloDoCassino'
 import { fichaNoPino, type FichaNoPino } from './fichaNoPino'
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
 import type { HostScene, HostWorld } from './mundoDaSessao'
@@ -43,7 +43,7 @@ const pecaNaHora = ({ scene, token, minigame }: FichaNoPino<'cassino'>): PecaNaH
 })
 
 export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao {
-  const { byClient, players, cassinoNoHost, autoriaDosItens, statusOf, sceneFor, memoryFor, backgroundSceneId, reply, telaDoJogador, avancarViewEpoch } = ctx
+  const { byClient, players, cassinoNoHost, autoriaDosItens, ownership, statusOf, sceneFor, memoryFor, backgroundSceneId, reply, telaDoJogador, avancarViewEpoch } = ctx
   let acesasAntes = ''
 
   const verQuemEstaAceso = (): Pick<HostResult, 'acesasMudaram'> => {
@@ -75,6 +75,28 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
     return scene === null || token === undefined || minigame?.jogo !== 'cassino' ? null : pecaNaHora({ scene, token, minigame })
   }
 
+  /**
+   * O mestre fechou o programa e reabriu a mesa com ela aqui: a mesma peça e a mesma ficha, com o que o mapa diz agora. De longe,
+   * na pausa ou na batalha a peça volta igual (a distância só impede de gastar) e o motivo vai atrás. A peça que não pode voltar
+   * responde com as fichas que ela tem: a tela dela pode ser de antes do último Salvar.
+   */
+  const daMesaDeAntes = (clientId: string, playerId: string, msg: CassinoGestoMessage | CassinoVoltarMessage, world: HostWorld): HostResult => {
+    const { pinId, tokenId } = msg
+    const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId, tokenId }, world)
+    const motivo = typeof achada === 'string' ? achada : null
+    const recusa = motivo === null ? null : { type: 'cassino.recusado' as const, pinId, motivo, reaberta: true as const }
+    const ehDela = (ownership[playerId] ?? []).includes(tokenId)
+    const peca = typeof achada !== 'string' ? pecaNaHora(achada) : ehDela ? pecaDe(world)({ playerId, pinId, tokenId, chamada: false }) : null
+    const map = sceneFor(playerId, world)?.map
+    if (peca !== null && map !== undefined) {
+      const outbound = cassinoNoHost.reabrir(playerId, msg, objetoDaPeca(map, pinId), peca)
+      return { outbound: recusa === null ? outbound : [...outbound, { clientId, msg: recusa }], ...verQuemEstaAceso() }
+    }
+    const token = ehDela ? map?.tokens.find(({ id }) => id === tokenId) : undefined
+    const conta = token === undefined || map?.cassino === undefined ? {} : { conta: contaNaTela({ cassino: map.cassino, token }) }
+    return recusa === null ? { outbound: [] } : reply(clientId, { ...recusa, ...conta })
+  }
+
   return {
     handle(clientId, msg, world) {
       const playerId = byClient.get(clientId)
@@ -91,12 +113,7 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
         return { outbound: cassinoNoHost.abrir(playerId, msg.pinId, objetoDaPeca(achada.scene.map, msg.pinId), pecaNaHora(achada), false), ...verQuemEstaAceso() }
       }
       const aberta = cassinoNoHost.abertaDe(playerId, msg.sessao)
-      if (aberta === null) {
-        // O mestre fechou o programa e reabriu a mesa com ela aqui: a mesma peça e a mesma ficha, com o que o mapa diz agora.
-        const daMesa = fichaNoPino(ctx, 'cassino', { playerId, pinId: msg.pinId, tokenId: msg.tokenId }, world)
-        if (typeof daMesa === 'string') return recusar(daMesa)
-        return { outbound: cassinoNoHost.reabrir(playerId, msg, objetoDaPeca(daMesa.scene.map, msg.pinId), pecaNaHora(daMesa)), ...verQuemEstaAceso() }
-      }
+      if (aberta === null) return daMesaDeAntes(clientId, playerId, msg, world)
       // Foi só a rede que caiu: a peça já saiu para ela junto da entrada (`entrou`).
       if (msg.type === 'cassino.voltar') return { outbound: [] }
       // A mesma ficha que abriu: a conta e a bolsa não trocam de dona no meio.

@@ -144,7 +144,7 @@ const NADA: FeitoDoCassino = { outbound: [] }
 /** A partir daqui a sala inteira nota. */
 const FESTA_NO_MAPA: readonly TamanhoDaFesta[] = ['bom', 'otimo', 'grande']
 
-function contaNaTela({ cassino, token }: PecaNaHora): ContaNaTela {
+export function contaNaTela({ cassino, token }: Pick<PecaNaHora, 'cassino' | 'token'>): ContaNaTela {
   const conta = contaDaFicha(cassino, token)
   return {
     saldo: saldoDaConta(cassino, conta),

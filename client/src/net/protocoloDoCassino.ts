@@ -114,6 +114,10 @@ export interface CassinoRecusadoMessage {
   type: 'cassino.recusado'
   pinId: string
   motivo: CassinoMotivoDaRecusa
+  /** O pedido é de antes de o mestre reabrir a mesa. */
+  reaberta?: true
+  /** Com `reaberta`, e a peça já não pode voltar: as fichas dela no mapa do mestre. */
+  conta?: ContaNaTela
 }
 
 export interface CassinoFestaMessage {
@@ -271,7 +275,8 @@ export function parseCassinoHostMessage(valor: unknown): CassinoHostMessage | nu
   const { type, sessao } = valor
   if (type === 'cassino.recusado') {
     const motivo = MOTIVOS.find((nome) => nome === valor.motivo)
-    return ehId(valor.pinId) && motivo !== undefined ? { type, pinId: valor.pinId, motivo } : null
+    const conta = lerConta(valor.conta)
+    return ehId(valor.pinId) && motivo !== undefined ? { type, pinId: valor.pinId, motivo, ...(valor.reaberta === true ? { reaberta: true as const } : {}), ...(conta === null ? {} : { conta }) } : null
   }
   if (type === 'cassino.festa') {
     const tamanho = TAMANHOS.find((nome) => nome === valor.tamanho)

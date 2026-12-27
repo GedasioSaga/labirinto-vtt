@@ -22,6 +22,7 @@ const { deserializeMap, serializeMap } = await import('../../lib/mapFile')
 const { novoDesafio } = await import('../../lib/desafios')
 const { createHostSession } = await import('../../net/hostSession')
 const { createPlayerConnection } = await import('../playerConnection')
+const { textoDaRecusaDoCassino } = await import('../estadoDoCassino')
 
 const APOSTA = { valor: 1, linhas: 1 }
 const ANA: Token = { id: 'ana', characterId: null, name: 'Ana', x: 225, y: 225, size: 1, image: null }
@@ -125,13 +126,15 @@ function mesa() {
       abre()
     },
     /** O mestre salva, fecha o programa, abre o arquivo e clica em "Retomar a mesa": outra sessão, com os lugares guardados. */
-    reabre: (mexer: (map: MapData) => MapData = (map) => map) => {
-      const [arquivo, restoreSeats] = [serializeMap(useMapStore.getState().map), s.savedSeats()]
+    reabre: (mexer: (map: MapData) => MapData = (map) => map, arquivo = serializeMap(useMapStore.getState().map)) => {
+      const restoreSeats = s.savedSeats()
       cai()
       useAdventureStore.getState().reset()
       useMapStore.getState().loadMap(mexer(deserializeMap(arquivo)))
       s = sessao({ restoreSeats })
     },
+    /** O arquivo do último Salvar. */
+    salva: () => serializeMap(useMapStore.getState().map),
     /** As fichas dela no mapa do mestre. */
     fichas: () => useMapStore.getState().map.cassino?.contas?.[0]?.mentira,
     /** Um giro inteiro, com resposta: devolve quantas fichas ele mudou de verdade. */
@@ -177,6 +180,32 @@ it('o mestre reabre a mesa com ela na máquina: a página volta com as fichas ce
   expect(m.cassino()).toMatchObject({ esperando: false, recusa: { motivo: 'longe' } })
   m.puxa()
   expect(m.cassino()).toMatchObject({ esperando: false, recusa: { motivo: 'longe' } })
+})
+
+it('ela girou depois do último Salvar e o mestre reabre com a ficha longe ou sem a máquina: a tela mostra as fichas do mestre', () => {
+  const casos: [string, string, (map: MapData) => MapData][] = [
+    ['longe', 'Chegue mais perto', (map) => ({ ...map, tokens: [{ ...ANA, x: 825, y: 825 }] })],
+    ['sumiu', 'não está mais no mapa', (map) => ({ ...map, props: [], desafios: [] })],
+  ]
+  for (const [motivo, oQueFazer, mexer] of casos) {
+    useAdventureStore.getState().reset()
+    const m = mesa()
+    // O arquivo é de antes do giro: o mestre volta com 100 fichas, e a página ainda tem as de depois.
+    const salvo = m.salva()
+    m.gira()
+    m.reabre(mexer, salvo)
+    m.volta()
+    expect(m.fichas()).toBe(100)
+    expect(m.cassino(), motivo).toMatchObject({ esperando: false, conta: { saldo: 100 }, recusa: { motivo } })
+    const aviso = textoDaRecusaDoCassino(m.cassino().recusa ?? { motivo: 'perdido' })
+    expect(aviso).toContain('O mestre reabriu a mesa')
+    expect(aviso).toContain(oQueFazer)
+    expect(aviso).not.toContain('Nada foi gasto')
+    m.puxa()
+    expect(m.cassino(), 'e nada se cria nem se perde').toMatchObject({ esperando: false, conta: { saldo: 100 }, recusa: { motivo } })
+    expect(m.fichas()).toBe(100)
+    fechar?.()
+  }
 })
 
 it('sem resposta, os rolos param sozinhos e a tela avisa; de novo, o mesmo giro não é cobrado duas vezes, com ou sem queda', () => {

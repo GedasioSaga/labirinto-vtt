@@ -140,6 +140,14 @@ it('o mestre não respondeu: os rolos param, a tela diz e dá o botão; a mesa r
   expect(botao('5')?.getAttribute('aria-checked')).toBe('true')
 })
 
+it('o convite da ilha diz que é a ilha', async () => {
+  const aberta = receberCassino(undefined, { ...MAQUINA, sessao: 'ilha', npc: 'Ilha de caça-níqueis', convite: true })
+  if (aberta === undefined) throw new Error('o convite não abriu')
+  cassino = aberta
+  await mostrar()
+  expect(texto('.cas-convite__texto p')).toBe('Ilha de caça-níqueis. As fichas são de mentira.')
+})
+
 it('a batalha começa: avisa na hora, os rolos param com o que deu, e a máquina sai da frente contando o resultado', async () => {
   await girar()
   await mostrar({ emBatalha: true })

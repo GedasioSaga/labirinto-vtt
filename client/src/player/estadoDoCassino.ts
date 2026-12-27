@@ -25,7 +25,13 @@ export interface CassinoDoJogador {
   /** `false` = a puxada é de antes de a página abrir: aparece parada, sem rodar de novo. */
   encenar: boolean
   /** O gesto não valeu, com a peça aberta; `id` novo a cada vez. */
-  recusa?: { id: number; motivo: MotivoNaTela }
+  recusa?: RecusaNaTela & { id: number }
+}
+
+/** `reaberta`: o pedido é de uma mesa de antes, e as fichas na tela já são as de agora. */
+export interface RecusaNaTela {
+  motivo: MotivoNaTela
+  reaberta?: true
 }
 
 /**
@@ -45,8 +51,25 @@ export const CASSINO_REPETE_MS = 5000
 /** E depois disto os rolos param sozinhos e a tela avisa. Uma resposta atrasada ainda vale: eles giram de novo, e param nela. */
 export const CASSINO_DESISTE_MS = 12_000
 
+/** A mesa é outra: o último giro pode já estar nas fichas que ela trouxe, então não se diz que nada foi gasto. */
+function oQueFazerNaMesaReaberta(motivo: MotivoNaTela): string {
+  switch (motivo) {
+    case 'longe':
+      return 'Chegue mais perto para jogar.'
+    case 'batalha':
+      return 'Dá para jogar quando a batalha acabar.'
+    case 'pausa':
+      return 'A cena está em pausa: espere ele retomar.'
+    case 'sumiu':
+      return 'Esta peça não está mais no mapa: pode sair.'
+    default:
+      return 'Tente de novo daqui a pouco.'
+  }
+}
+
 /** Por que não valeu, e o que fazer. Só onde o texto diz é certo que nada foi gasto. */
-export function textoDaRecusaDoCassino(motivo: MotivoNaTela): string {
+export function textoDaRecusaDoCassino({ motivo, reaberta }: RecusaNaTela): string {
+  if (reaberta === true) return `O mestre reabriu a mesa. Suas fichas estão guardadas. ${oQueFazerNaMesaReaberta(motivo)}`
   switch (motivo) {
     case 'longe':
       return 'Chegue mais perto para jogar. Nada foi gasto.'
@@ -107,7 +130,8 @@ export function receberCassino(atual: CassinoDoJogador | undefined, msg: Exclude
   }
   if (msg.type === 'cassino.recusado') {
     if (atual?.convite.pinId !== msg.pinId) return atual
-    return { ...atual, ...recusada(atual, msg.motivo) }
+    const { esperando, recusa } = recusada(atual, msg.motivo)
+    return { ...atual, esperando, ...(msg.conta === undefined ? {} : { conta: msg.conta }), ...(recusa === undefined ? {} : { recusa: { ...recusa, ...(msg.reaberta === true ? { reaberta: true as const } : {}) } }) }
   }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
   const { recusa: _recusa, ...resto } = atual

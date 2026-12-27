@@ -231,6 +231,9 @@
 .cas-placa__valor { font: 800 9cqw/1 var(--sans); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.02em; color: #ffe9a6; text-shadow: 0 0.35cqw 0 #8a5209, 0 0.7cqw 0 #4a2704, 0 0 3.4cqw rgba(255, 190, 70, 0.75); }
 .cas-placa.grande strong { font-size: 6.2cqw; }
 .cas-placa.grande .cas-placa__valor { font-size: 15cqw; }
+/* Com o item do prêmio a linha cresce, sai do escuro da placa e cai na moldura e nos rolos: ela leva o fundo dela. */
+.cas-placa.grande { width: max-content; }
+.cas-placa.grande .cas-placa__fichas { max-width: 62cqw; padding: 0.7cqw 2cqw 0.9cqw; border-radius: 1cqw; background: rgba(22, 11, 4, 0.92); text-align: center; text-wrap: balance; white-space: normal; }
 .cas-placa.bom { grid-auto-flow: column; align-items: baseline; gap: 1.6cqw; padding: 1.6cqw 6cqw; translate: 0 -50%; }
 .cas-placa.bom strong { font-size: 3.4cqw; }
 .cas-placa.bom .cas-placa__valor { font-size: 5cqw; }

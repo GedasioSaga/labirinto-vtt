@@ -7,7 +7,7 @@ import { valorContado } from '../../../regras/cassino/festa'
 import { custoDaAposta, FRENTE_DA_MAQUINA, GRANDE_VEZES, type Aposta, type MaquinaDoCassino } from '../../../regras/cassino/maquinas'
 import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
 import { ganhoDaMesa } from '../../danca/tela/audioDaDanca'
-import { MULTIPLOS_DA_APOSTA, NOME_DA_PECA } from '../tipos'
+import { MULTIPLOS_DA_APOSTA, nomeDaPeca } from '../tipos'
 import { abrirSom, type SomDaMaquina } from './audio'
 import { Balcao } from './Balcao'
 import { CorpoDoBalcao } from './corpos'
@@ -235,7 +235,7 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, aoReconectar, emB
   const recado = reconectando
     ? CAIU
     : recusa !== undefined && !noAr
-      ? textoDaRecusaDoCassino(recusa.motivo)
+      ? textoDaRecusaDoCassino(recusa)
       : apostaMudou && !noAr && leuAAposta !== apostaMinima
         ? `O mestre mudou a aposta desta máquina: agora começa em ${numero(apostaMinima)}.`
         : falta && !semFichas
@@ -251,7 +251,7 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, aoReconectar, emB
   useLayoutEffect(() => {
     sair.current = () => {
       // Sem a resposta do mestre não dá para dizer que o giro não valeu.
-      const semSaber = recusa?.motivo === 'semResposta' || recusa?.motivo === 'reaberta'
+      const semSaber = recusa?.motivo === 'semResposta' || recusa?.motivo === 'reaberta' || recusa?.reaberta === true
       const daPuxada = !viuParar.current || semSaber ? 'Suas fichas estão guardadas.' : recusa === undefined ? `No último giro: ${resultado(cassino)}` : 'O último giro não valeu, e nada foi gasto.'
       acoes.fecharCassino(perguntando ? 'A batalha começou. O convite do mestre fica para depois.' : `A batalha começou, e você saiu ${maquina === null ? 'do balcão' : 'da máquina'}. ${daPuxada}`)
     }
@@ -277,7 +277,7 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, aoReconectar, emB
   )
 
   const reconectar = reconectando && aoReconectar !== undefined && <button type="button" className="cas-acao forte" onClick={aoReconectar}>Reconectar</button>
-  const recadoDoBalcao = (reconectando || recusa !== undefined) && <p className="cas-recado" role="status">{reconectando ? CAIU : recusa !== undefined && textoDaRecusaDoCassino(recusa.motivo)}</p>
+  const recadoDoBalcao = (reconectando || recusa !== undefined) && <p className="cas-recado" role="status">{reconectando ? CAIU : recusa !== undefined && textoDaRecusaDoCassino(recusa)}</p>
 
   return (
     <div className="cassino" ref={tela} role="dialog" aria-modal={raiz === undefined} aria-label={convite.npc} tabIndex={-1} onKeyDown={teclar} onClick={devolverOFoco} data-palco={raiz !== undefined || undefined} data-segura={festa?.fase === 'segura' || undefined}>
@@ -297,7 +297,7 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, aoReconectar, emB
           </div>
           <div className="cas-convite__texto">
             <h2>{maquina === null ? 'O mestre chamou você ao balcão' : 'O mestre chamou você para jogar'}</h2>
-            <p>{maquina === null ? '' : `${NOME_DA_PECA[convite.peca]}. `}{conta.modo === 'mentira' ? 'As fichas são de mentira.' : `1 moeda vale ${numero(conta.cotacao)} fichas.`}</p>
+            <p>{maquina === null ? '' : `${nomeDaPeca(convite)}. `}{conta.modo === 'mentira' ? 'As fichas são de mentira.' : `1 moeda vale ${numero(conta.cotacao)} fichas.`}</p>
             <div className="cas-convite__botoes">
               <button type="button" className="cas-acao forte" autoFocus onClick={() => acoes.entrarNoCassino()}>{maquina === null ? 'Ir ao balcão' : 'Jogar'}</button>
               <button type="button" className="cas-acao" onClick={() => acoes.fecharCassino()}>Agora não</button>
