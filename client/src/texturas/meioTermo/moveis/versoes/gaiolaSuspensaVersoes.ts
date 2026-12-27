@@ -19,8 +19,8 @@
  */
 import type { VersoesDesenhadas } from '.'
 import { rgb, type Rgb } from '../../../ruido'
-import { montarGaiolaSuspensa } from '../gaiolaSuspensa'
-import { G, QUARTO, type MontarMovel } from '../contexto'
+import { FERRO, montarGaiolaSuspensa } from '../gaiolaSuspensa'
+import { G, QUARTO, type ContextoDoMovel, type MontarMovel } from '../contexto'
 import { anel, cadeia, caixa, capsula, elipse, type Forma, type Ponto } from '../formas'
 import { ruido, texturaDaClasse, type Cena, type CriarPeca, type MaterialDaPeca, type OpcoesDaPeca, type Sombra, type Textura } from '../motor'
 
@@ -81,7 +81,8 @@ const TOM_DO_OSSO_DE_CIMA = 1.02
 /** As peças da frente da 3/4 (os aros e as tiras da frente): os ossos entram antes da primeira delas, em cada faixa. */
 const FRENTE_DA_TELA: readonly [number, number] = [8430, 8449]
 
-type Versao = 'aberta' | 'ossos'
+/** `semPorta` = a aberta sem a portinhola, que nesse instante gira por cima, na tela (`../passagensDesenhadas.ts`). */
+type Versao = 'aberta' | 'semPorta' | 'ossos'
 
 interface Gaiola {
   readonly k: number
@@ -233,12 +234,12 @@ const VAZIA = (forma: Forma): Forma => ({ b: forma.b, d: () => FORA_DA_FAIXA })
 // ---------- a portinhola aberta ----------
 
 /** O ponto da portinhola em `teta` e `z` (`fora` px além do caixilho), girado para fora em volta do eixo das dobradiças. */
-function naPortaAberta(g: Gaiola, teta: number, z: number, fora = 0): Ponto {
+function naPortaAberta(g: Gaiola, teta: number, z: number, fora = 0, abertura = ABERTURA): Ponto {
   const t0 = g.porta - Math.PI / TIRAS
   const r = raioDoCorpo(z) + SOBRA_DA_PORTA
   const [hx, hd] = [r * Math.sin(t0), r * Math.cos(t0)]
   const [vx, vd] = [(r + fora) * Math.sin(teta) - hx, (r + fora) * Math.cos(teta) - hd]
-  const [co, si] = [Math.cos(ABERTURA), Math.sin(ABERTURA)]
+  const [co, si] = [Math.cos(abertura), Math.sin(abertura)]
   const [x, d] = [hx + vx * co - vd * si, hd + vx * si + vd * co]
   return [g.gx + x * g.k, g.gy + d * g.k * ACHATADO - z * g.k]
 }
@@ -285,14 +286,14 @@ function vaoNaCintura(g: Gaiola): Forma {
 }
 
 /** A portinhola aberta vista de cima: quase de cutelo, do eixo das dobradiças para fora, com o ferrolho na ponta. */
-function portaAbertaDeCima(g: Gaiola, ferro: MaterialDaPeca): Desenho[] {
+function portaAbertaDeCima(g: Gaiola, ferro: MaterialDaPeca, abertura = ABERTURA): Desenho[] {
   const { k } = g
   const t0 = g.porta - Math.PI / TIRAS
   const t1 = g.porta + Math.PI / TIRAS
   const z = (PE_DA_PORTA + ALTO_DA_PORTA) / 2
   const r = raioDoCorpo(z) + SOBRA_DA_PORTA
   const deCima = (teta: number): Ponto => {
-    const [x, y] = naPortaAberta(g, teta, z)
+    const [x, y] = naPortaAberta(g, teta, z, 0, abertura)
     return [x, g.gy + (y - g.gy + z * k) / ACHATADO]
   }
   // De cima a porta está de cutelo: a barra reta do eixo à ponta (a travessa de cima) e, nela, o alto das três barras
@@ -370,12 +371,20 @@ function ehDaPortinhola(mat: MaterialDaPeca, o: OpcoesDaPeca): boolean {
   return mat.classe === 'liso' && o.alfa === ALFA_DO_BURACO_DA_CHAVE && o.contorno === 0
 }
 
+/** O quarto de volta que o desenho já traz: só o da 3/4. Vista de cima, a cena inteira é que gira, como no desenho-base. */
+const quartosPintados = (c: ContextoDoMovel): number => (c.vista === 'tres-quartos' ? quartosDoGiro(c.giro) : 0)
+
+/** O lugar da gaiola na pegada, com o quarto de volta `q` já pintado. */
+function gaiolaNaPegada(c: ContextoDoMovel, q: number): Gaiola {
+  const k = limitar(Math.min(c.w, c.h) / G, ESCALA_MINIMA, ESCALA_MAXIMA)
+  const [gx, gy] = girarPonto(GAIOLA_X * c.hw, LINHA_Y * c.hh, q)
+  return { k, gx, gy, porta: -q * QUARTO }
+}
+
 function montarVersao(versao: Versao): MontarMovel {
   return (c, cena) => {
-    const q = quartosDoGiro(c.giro)
-    const k = limitar(Math.min(c.w, c.h) / G, ESCALA_MINIMA, ESCALA_MAXIMA)
-    const [gx, gy] = girarPonto(GAIOLA_X * c.hw, LINHA_Y * c.hh, q)
-    const g: Gaiola = { k, gx, gy, porta: -q * QUARTO }
+    const q = quartosPintados(c)
+    const g = gaiolaNaPegada(c, q)
     const P0 = c.peca
     const naTela = pecaNaTela(P0, q)
     // A última faixa que já recebeu os ossos (a altura do pino dela).
@@ -405,9 +414,9 @@ function montarVersao(versao: Versao): MontarMovel {
     const P: CriarPeca = (forma, mat, o = {}) => {
       const s = o.semente
       if (s === PRIMEIRA_TIRA_DE_CIMA) ferroDeCima = mat
-      if (versao === 'aberta') {
+      if (versao !== 'ossos') {
         if (ehDaPortinhola(mat, o)) {
-          const f = s === PORTINHOLA[0] ? faixaAtual(cena) : null
+          const f = versao === 'aberta' && s === PORTINHOLA[0] ? faixaAtual(cena) : null
           if (f !== null) naFaixaAtual(portaAberta(g, mat), f)
           return P0(VAZIA(forma), mat, { ...o, alfa: 0 })
         }
@@ -420,7 +429,7 @@ function montarVersao(versao: Versao): MontarMovel {
           }
         }
         if (s === CADEADO_DE_CIMA) {
-          deCimaNoGrupo(portaAbertaDeCima(g, ferroDeCima ?? mat), forma)
+          if (versao === 'aberta') deCimaNoGrupo(portaAbertaDeCima(g, ferroDeCima ?? mat), forma)
           return P0(VAZIA(forma), mat, { ...o, alfa: 0 })
         }
       } else if (s !== undefined && s >= FRENTE_DA_TELA[0] && s <= FRENTE_DA_TELA[1]) {
@@ -436,6 +445,33 @@ function montarVersao(versao: Versao): MontarMovel {
       return P0(forma, mat, o)
     }
     montarGaiolaSuspensa({ ...c, peca: P }, cena)
+  }
+}
+
+export const montarGaiolaSemPorta = montarVersao('semPorta')
+/** A portinhola sozinha, fechada e vista de cima: na 3/4 a peça troca de uma vez, sem folha andando. */
+export const montarPortaDaGaiola: MontarMovel = (c, cena) => {
+  for (const { forma, mat, o } of portaAbertaDeCima(gaiolaNaPegada(c, quartosPintados(c)), FERRO, 0)) cena.partes.push(c.peca(forma, mat, o))
+}
+
+/**
+ * As peças da gaiola em si e do que passa por cima dela: as tiras, os aros, a portinhola, o capuz, a corrente e o braço, nas duas
+ * vistas. Fora ficam o fundo de chapa, a cruz, o poste, a mão-francesa e a sombra pintada do braço (a única peça borrada), que cairia
+ * na ficha. Os rebites não têm semente: seguem a peça que veio antes.
+ */
+const POR_CIMA: readonly (readonly [number, number])[] = [[8200, 8230], [8310, 8399], [8400, 8419], [8430, 8451], PORTINHOLA, [8530, 8537], [8710, 8719], [8801, 8842]]
+
+/** A gaiola por cima da ficha presa nela: o mesmo desenho, só com as peças de `POR_CIMA`. */
+export function montarGradesDaGaiola(aberta: boolean): MontarMovel {
+  const inteira = aberta ? montarVersao('semPorta') : montarGaiolaSuspensa
+  return (c, cena) => {
+    let porCima = false
+    const P: CriarPeca = (forma, mat, o = {}) => {
+      const s = o.semente
+      if (s !== undefined) porCima = POR_CIMA.some(([de, ate]) => s >= de && s <= ate)
+      return porCima && o.suave === undefined ? c.peca(forma, mat, o) : c.peca(VAZIA(forma), mat, { ...o, alfa: 0 })
+    }
+    inteira({ ...c, peca: P }, cena)
   }
 }
 

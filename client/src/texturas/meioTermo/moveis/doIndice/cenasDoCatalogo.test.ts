@@ -91,6 +91,9 @@ describe('caracterização do catálogo de móveis com textura', () => {
   })
 
   it('as cenas de todo tipo, de cima e na 3/4, com e sem o quarto de volta, ficam iguais', () => {
+    // 27/12/2026 (a chave `GRADES_QUE_ABREM` ligada), comparado tipo a tipo: `jaulaDeChao` nas quatro digitais, porque a jaula nova
+    // nasce vazia, e `gaiolaSuspensa` só em `deCimaGirada`, onde ela saía picada (as faixas da 3/4 empilhadas no chão). Com a jaula de
+    // partida e a gaiola de antes, voltam as de sempre: 2810885910, 3495312546, 2186907538 e 2406908355.
     expect({
       deCima: digitalDoCatalogo(undefined, 0),
       deCimaGirada: digitalDoCatalogo(undefined, 90),
@@ -104,7 +107,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 2810885910,
+          "digital": 3907713533,
         },
         "deCimaGirada": {
           "comPreparo": [
@@ -112,7 +115,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 3495312546,
+          "digital": 4104429461,
         },
         "tresQuartos": {
           "comPreparo": [
@@ -120,7 +123,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 2186907538,
+          "digital": 501714994,
         },
         "tresQuartosGirada": {
           "comPreparo": [
@@ -128,7 +131,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 2406908355,
+          "digital": 611589150,
         },
       }
     `)

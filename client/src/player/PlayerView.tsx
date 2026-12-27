@@ -346,7 +346,7 @@ function PlayerViewDoCanvas({
   const {
     redrawGridLayer, redrawStairsLayer, redrawPropsLayer, atualizarPilha, redrawWallsLayer, redrawPortasNoTelhado, redrawLights,
     redrawFarLights, redrawDoorHints, paintPins, pinsForaDoZoom, redrawSelosDosObjetos, syncLastSeen, redrawZoomLayers,
-    redrawMuralhas,
+    redrawMuralhas, redrawBarras,
   } = criarCamadasDoMapa(ctx)
   const {
     tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen, papelNaTela, otherTokenAtScreen, portaNaFichaAtScreen, fichaDaMiraAtScreen,
@@ -355,7 +355,7 @@ function PlayerViewDoCanvas({
   const { endOwnLaser, recenterOnDrop, reframeOnResize, pararDeSegurarAFicha, startTokenDrag } = criarGestos(ctx, { readObstacles, syncTokenDrag })
   const { redraw } = criarRedesenho(ctx, {
     readObstacles, syncMeasure, startRevisitPulse, playArrivalVeil, stopRevisitPulse, redrawGridLayer, redrawStairsLayer,
-    redrawPropsLayer, atualizarPilha, redrawWallsLayer, redrawPortasNoTelhado, redrawLights, redrawFarLights, redrawDoorHints,
+    redrawPropsLayer, redrawBarras, atualizarPilha, redrawWallsLayer, redrawPortasNoTelhado, redrawLights, redrawFarLights, redrawDoorHints,
     paintPins, pinsForaDoZoom, redrawSelosDosObjetos, syncLastSeen, startTokenDrag,
   })
 
@@ -429,7 +429,7 @@ function PlayerViewDoCanvas({
       const {
         world, camadaDasOndas, genteDaVida, rastrosDoMapa, aberturasDaVista: faixaDasAberturas, signalsLayer, laserLayer, pulseLayer, revisitLayer, personalNotesLayer, scene,
       } = montarCena(ctx, {
-        redrawPropsLayer,
+        redrawPropsLayer, redrawBarras,
       }, {
         app, el, desenho, ehVistaDeBaixo, definirConsertarQuadro, destruido,
       })
@@ -607,6 +607,7 @@ function PlayerViewDoCanvas({
         scene.naParede.chamas.destruir()
         scene.estatuasDeslizando.destruir()
         scene.passagensAndando.destruir()
+        scene.barrasPorCima.destruir()
         scene.fogos.destruir()
         scene.estrelas.destruir()
         scene.videos.destruir()
