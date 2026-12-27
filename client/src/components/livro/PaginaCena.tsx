@@ -86,6 +86,9 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
           <Nota ir={{ rotulo: 'Configurar', onClick: mapaVivo.onAbrir }}>Mapa vivo: {mapaVivo.ligado ? 'ligado' : 'desligado'}.</Nota>
         </div>
       )}
+      {/* O FUNDO DA CENA (26/12/2026): mar, campo, nuvens, túnel e os outros, atrás do mapa. No começo da página desde 27/12/2026:
+          lá embaixo, depois das molduras, o dono não achava. */}
+      <FundoDaCena />
       {/* CLICAR PARA ANDAR: a chave é desta cena e o mestre a mexe durante o jogo, então fica à vista, fora das fichas. */}
       <ChaveCliqueParaAndar />
       <div className="gr-paginas__vida">
@@ -107,8 +110,6 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
       <div className="gr-paginas gr-paginas__corpo">
         <CorpoNaTelaDaCena />
       </div>
-      {/* O FUNDO DA CENA (26/12/2026): mar, campo, nuvens, túnel e os outros, atrás do mapa. */}
-      <FundoDaCena />
       {/* A VISTA DO JOGADOR (item 10): o retrato do prédio e a abertura para o andar de baixo. */}
       <VistaDoJogadorDaCena />
       {/* A imagem de fundo do mestre também para os jogadores (item 27). */}
