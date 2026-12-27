@@ -44,8 +44,8 @@ function rotacaoDesejada(veiculo: Veiculo, para: RegionPoint, grid: number): num
   return vao < grid / 8 ? atual : direcao(para.x - traseira.x, para.y - traseira.y)
 }
 
-/** O trecho `a`-`b` passa por dentro do retângulo do corpo (já reduzido por `PARTE_QUE_BATE`)? */
-function trechoNoCorpo(corpo: Veiculo, { comprimento, largura }: { comprimento: number; largura: number }, a: RegionPoint, b: RegionPoint): boolean {
+/** O trecho `a`-`b` passa por dentro do retângulo do corpo (já reduzido por `PARTE_QUE_BATE` e por `sobra` px de cada lado)? */
+function trechoNoCorpo(corpo: Veiculo, { comprimento, largura }: { comprimento: number; largura: number }, a: RegionPoint, b: RegionPoint, sobra: number): boolean {
   const giro = ((corpo.rotation ?? 0) * Math.PI) / 180
   const local = (p: RegionPoint): readonly [number, number] => {
     const dx = p.x - corpo.x
@@ -56,7 +56,7 @@ function trechoNoCorpo(corpo: Veiculo, { comprimento, largura }: { comprimento: 
   const [b0, b1] = local(b)
   let entra = 0
   let sai = 1
-  for (const [de, ate, meio] of [[a0, b0, (comprimento / 2) * PARTE_QUE_BATE], [a1, b1, (largura / 2) * PARTE_QUE_BATE]] as const) {
+  for (const [de, ate, meio] of [[a0, b0, (comprimento / 2) * PARTE_QUE_BATE - sobra], [a1, b1, (largura / 2) * PARTE_QUE_BATE - sobra]] as const) {
     const d = ate - de
     if (Math.abs(d) < 1e-9) {
       if (Math.abs(de) >= meio) return false
@@ -71,8 +71,8 @@ function trechoNoCorpo(corpo: Veiculo, { comprimento, largura }: { comprimento: 
   return true
 }
 
-/** O corpo cabe ali: nenhuma parede passa por dentro dele e ele não sai do mapa. */
-export function corpoCabe(corpo: Veiculo, map: Pick<MapData, 'width' | 'height' | 'grid'>, paredes: readonly Wall[]): boolean {
+/** O corpo cabe ali: nenhuma parede passa por dentro dele e ele não sai do mapa. `sobra`: quantos px de parede ele pode ter para dentro (negativo: precisa ficar longe dela). */
+export function corpoCabe(corpo: Veiculo, map: Pick<MapData, 'width' | 'height' | 'grid'>, paredes: readonly Wall[], sobra = 0): boolean {
   const dentro = cantosDoCorpo(corpo, map.grid, PARTE_QUE_BATE).every((p) => p.x >= 0 && p.y >= 0 && p.x <= map.width * map.grid && p.y <= map.height * map.grid)
   if (!dentro) return false
   const medidas = medidasDoCorpo(corpo, map.grid)
@@ -80,7 +80,7 @@ export function corpoCabe(corpo: Veiculo, map: Pick<MapData, 'width' | 'height' 
   // A parede fora do círculo do veículo nem entra na conta: um mapa grande tem milhares, e o arrasto passa aqui a cada casa.
   const perto = (w: Wall): boolean =>
     Math.max(w.x1, w.x2) >= corpo.x - raio && Math.min(w.x1, w.x2) <= corpo.x + raio && Math.max(w.y1, w.y2) >= corpo.y - raio && Math.min(w.y1, w.y2) <= corpo.y + raio
-  return !paredes.some((w) => perto(w) && trechoNoCorpo(corpo, medidas, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }))
+  return !paredes.some((w) => perto(w) && trechoNoCorpo(corpo, medidas, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }, sobra))
 }
 
 /** As paredes que seguram o veículo: as do chão (parede, porta, barranco) e, para quem joga, os objetos no caminho também. */

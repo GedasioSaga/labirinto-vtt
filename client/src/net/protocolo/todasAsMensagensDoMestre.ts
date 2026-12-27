@@ -8,7 +8,7 @@ import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
 import type { LuzDoJogador } from '../../lib/periodo'
 import type { CorpoNaTela } from '../../regras/corpoNaTela'
 import type { ExploredWire } from '../../lib/exploration'
-import type { TokenMoveLanding } from '../../lib/moveValidation'
+import type { TokenMoveLanding, TokenMoveRejection } from '../../lib/moveValidation'
 import type { PointActionAnswer, PointActionKind, PointActionRejection } from '../../lib/pointActions'
 import type { ViewPatch } from '../viewPatch'
 import type { VidaNoFio } from '../protocoloDaVida'
@@ -118,7 +118,8 @@ export type HostMessage =
   // casa legal, sem motivo (`lib/batalha/movimentoEmBatalha.ts`). Ausente = fora da batalha.
   // `folego` (FURTIVIDADE, 23/12/2026): as casas que ela gastou e em quanto tempo voltam. Só com o fôlego ligado; página antiga ignora.
   // `rumo` (QUEM DIRIGE, 26/12/2026): para onde o veículo com corpo ficou olhando, em graus; página antiga ignora e o vê no snapshot.
-  | { type: 'token.move.accepted'; reqId: string; x: number; y: number; landing?: TokenMoveLanding; blocos?: number; folego?: FolegoNoFio; rumo?: number }
+  // `parou` (27/12/2026): o que segurou o veículo antes de onde ela o soltou, para a tela dizer; página antiga ignora.
+  | { type: 'token.move.accepted'; reqId: string; x: number; y: number; landing?: TokenMoveLanding; blocos?: number; folego?: FolegoNoFio; rumo?: number; parou?: TokenMoveRejection }
   // MODO BATALHA (B4): o mestre ligou a batalha na cena; vai aos jogadores da cena e à tela da
   // mesa que a mostra, uma vez. `transicao`: id da animação de abertura escolhida; `texto`: o
   // nome que aparece nela (ex.: "Royals"). Os dois opcionais: ausente = sem animação ou sem texto.

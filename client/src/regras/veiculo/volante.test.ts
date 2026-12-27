@@ -100,7 +100,7 @@ describe('o carro na mão de quem dirige', () => {
 })
 
 describe('a trilha no mestre', () => {
-  const sempre = () => true
+  const sempre = () => null
 
   it('anda de novo o que ela andou; a parede que só ele conhece segura o carro ali, com o rumo daquele ponto', () => {
     const { v, fim } = arrastar(patio([3, 3]), [[3, 3], [8, 3], [9, 3.6], [9, 9]], 3.4)
@@ -110,6 +110,7 @@ describe('a trilha no mestre', () => {
     const segredo = patio([3, 3], [parede('s', 5, 7, 13, 7, { hidden: true })])
     const parou = ateOndeATrilhaVai(segredo, oCarro(segredo), v.trilha, sempre)
     if (parou?.ok !== true) throw new Error('esperava parar no meio do caminho')
+    expect(parou.parou, 'e a tela dela diz por quê').toBe('wall')
     expect(v.trilha).toContainEqual(parou.pose)
     expect(parou.pose.y / G).toBeGreaterThan(4.5)
     expect(Math.max(...cantosDoCorpo({ ...oCarro(segredo), ...parou.pose }, G).map((c) => c.y / G))).toBeLessThan(7.15)
@@ -120,7 +121,7 @@ describe('a trilha no mestre', () => {
     const carro = oCarro(map)
     const daqui: Pose = { x: carro.x, y: carro.y, rotation: 90 }
     const deCasaEmCasa = Array.from({ length: 9 }, (_, i): Pose => ({ x: (3 + i) * G, y: 5 * G, rotation: 90 }))
-    expect(ateOndeATrilhaVai(map, carro, deCasaEmCasa, sempre)).toEqual({ ok: true, pose: deCasaEmCasa[2], caminho: deCasaEmCasa.slice(1, 3) })
+    expect(ateOndeATrilhaVai(map, carro, deCasaEmCasa, sempre)).toEqual({ ok: true, pose: deCasaEmCasa[2], caminho: deCasaEmCasa.slice(1, 3), parou: 'wall' })
     expect(ateOndeATrilhaVai(map, carro, [daqui, { x: 11 * G, y: 5 * G, rotation: 90 }], sempre)).toBeNull()
     expect(ateOndeATrilhaVai(map, carro, [daqui, { x: 1e308, y: -1e308, rotation: 90 }], sempre)).toBeNull()
     expect(ateOndeATrilhaVai(map, carro, [{ ...daqui, x: 9 * G }, { x: 11 * G, y: 5 * G, rotation: 90 }], sempre)).toBeNull()

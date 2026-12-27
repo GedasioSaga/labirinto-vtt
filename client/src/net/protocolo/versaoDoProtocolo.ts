@@ -457,5 +457,8 @@
  * 27/12/2026 (o veículo de disco na mão), aditivo. A ficha de quem dirige um veículo de disco leva `aBordo.leva`: os ids das
  * fichas que andam com ela, só entre as que já estão no recorte dela. Sem o campo (mestre antigo), o veículo vem depois de
  * soltar, como era; a página antiga o ignora.
+ *
+ * 27/12/2026 (o veículo que para antes), aditivo. `token.move.accepted` leva `parou`, um motivo de `TokenMoveRejection`, quando
+ * o arrasto de quem dirige parou antes de onde ela soltou. O que ela não vê responde `wall`. Página antiga ignora.
  */
 export const PROTOCOL_VERSION = 1

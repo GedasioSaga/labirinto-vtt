@@ -19,7 +19,7 @@ import { temCorpo } from '../../regras/veiculo/corpo'
 import type { NaTelaDeQuemDirige, Pose } from '../../regras/veiculo/estrada'
 import { terraNoCaminho } from '../../regras/veiculo/naAgua'
 import { passoDoCorpo } from '../../regras/veiculo/passoDoCorpo'
-import { ateOndeATrilhaVai, ondeOVeiculoPodeParar } from '../../regras/veiculo/trilha'
+import { ateOndeATrilhaVai, ondeOVeiculoNaoFica } from '../../regras/veiculo/trilha'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { TERRENO_NEUTRO, terrenoDaCena, type TerrenoDaCena } from '../../regras/movimento/terreno'
@@ -60,7 +60,7 @@ export interface ContextoDoMovimento {
 }
 
 /** O passo do veículo que ela dirige. `rumo`: para onde ele ficou olhando no fim do arrasto; ausente = o giro do passo reto. */
-type PassoDoVeiculo = { ok: true; vehicleId: string; x: number; y: number; rumo?: number; caminho?: readonly Pose[] } | { ok: false; reason: TokenMoveRejection }
+type PassoDoVeiculo = { ok: true; vehicleId: string; x: number; y: number; rumo?: number; caminho?: readonly Pose[]; parou?: TokenMoveRejection } | { ok: false; reason: TokenMoveRejection }
 
 export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
   const {
@@ -311,7 +311,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const noVolante = drive !== null && scene.map.tokens.some((t) => t.id === drive.vehicleId && t.corpo !== undefined)
     const chegou = noVolante ? drive : result
     const rumo = drive?.rumo === undefined ? {} : { rumo: drive.rumo }
-    const accepted: HostMessage = { type: 'token.move.accepted', reqId: msg.reqId, x: chegou.x, y: chegou.y, ...landing, ...blocos, ...doFolego, ...rumo }
+    const accepted: HostMessage = { type: 'token.move.accepted', reqId: msg.reqId, x: chegou.x, y: chegou.y, ...landing, ...blocos, ...doFolego, ...rumo, ...(drive?.parou === undefined ? {} : { parou: drive.parou }) }
     const outbound: Outbound[] = [{ clientId, msg: accepted }]
     // O motorista não anda sozinho no mapa do mestre: quem anda é o VEÍCULO, e
     // `setTokenPosition` leva todos a bordo pelo mesmo deslocamento (ele inclusive).
@@ -335,10 +335,10 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
   /** O veículo com corpo pela trilha da mão dela, até a última pose que vale (`regras/veiculo/trilha.ts`). `null` = o passo reto. */
   function arrastarOVeiculo(map: MapData, vehicle: Token, quemDirige: Token, trilha: TrilhaNoFio, occupants: readonly Token[] | undefined, naTela: NaTelaDeQuemDirige): PassoDoVeiculo | null {
     if (!temCorpo(vehicle)) return null
-    const fim = ateOndeATrilhaVai(map, vehicle, trilha.map(([x, y, rotation]) => ({ x, y, rotation })), ondeOVeiculoPodeParar(map, vehicle, quemDirige, occupants), naTela)
+    const fim = ateOndeATrilhaVai(map, vehicle, trilha.map(([x, y, rotation]) => ({ x, y, rotation })), ondeOVeiculoNaoFica(map, vehicle, quemDirige, occupants), naTela)
     if (fim === null) return null
     if (!fim.ok) return travaDoVeiculo(map, vehicle) ?? fim
-    return travaDoVeiculo(map, vehicle) ?? { ok: true, vehicleId: vehicle.id, x: fim.pose.x, y: fim.pose.y, rumo: fim.pose.rotation, caminho: fim.caminho }
+    return travaDoVeiculo(map, vehicle) ?? { ok: true, vehicleId: vehicle.id, x: fim.pose.x, y: fim.pose.y, rumo: fim.pose.rotation, caminho: fim.caminho, ...(fim.parou === undefined ? {} : { parou: fim.parou }) }
   }
 
   /**

@@ -121,7 +121,7 @@ export function criarDespachoDaTela(ctx: ContextoDoDespachoDaTela) {
         const known = ctx.pending.has(data.reqId)
         const previstos = ctx.pending.get(data.reqId)?.previstos
         guardarFolego(data.reqId, data.folego)
-        ctx.handleAccepted(data.reqId, data.x, data.y, isFiniteNumber(data.rumo) ? data.rumo : undefined)
+        ctx.handleAccepted(data.reqId, data.x, data.y, isFiniteNumber(data.rumo) ? data.rumo : undefined, data.parou)
         // MODO BATALHA (B6): o host parou antes da prévia (parede que ele não via). Vale o host, com aviso.
         const andou = typeof data.blocos === 'number' && Number.isInteger(data.blocos) && data.blocos >= 0 ? data.blocos : undefined
         if (known && previstos !== undefined && andou !== undefined && andou < previstos && ctx.state.status === 'playing') ctx.showEsbarrao(andou, previstos)

@@ -90,7 +90,7 @@ describe('o bote na água', () => {
 
   it('o arrasto pela margem para na água, com o rumo que ele tinha ali; a trilha torta vale como o passo reto', () => {
     const parou = arrasta(24.5)
-    expect(parou).toMatchObject({ type: 'token.move.accepted', x: 10.5 * G, rumo: 180 })
+    expect(parou).toMatchObject({ type: 'token.move.accepted', x: 10.5 * G, rumo: 180, parou: 'fora_da_agua' })
     expect(bote()).toMatchObject({ x: 10.5 * G, rotation: 180 })
     expect((bote()?.y ?? 0) / G, 'encostado na margem').toBeGreaterThan(19)
     expect((bote()?.y ?? 0) / G).toBeLessThan(20.5)

@@ -2,7 +2,7 @@ import type { Agua, Prop, RecorteDaAgua, RegionPoint } from '../../types/map'
 import { type CorteDoRio, corteDoRio } from './comporta'
 import { larguraDoRio } from './dados'
 import { aguaNoInstante, enchenteParaJogador, origemDaEnchente } from './enchente'
-import { curvaGuardada } from './forma'
+import { curvaGuardada, noFioDaAgua as arred } from './forma'
 import { areiaParaJogador } from './entorno'
 import { caixaDosPontos, caixasDosTrechos, type Conhecido, PONTOS_POR_TRECHO, talvezConhecido } from '../conhecidoPorCaixa'
 import type { Box } from '../nevoa/caixas'
@@ -34,8 +34,6 @@ const PROVAS = [
   [0.2, 0.8],
   [0.8, 0.8],
 ] as const
-
-const arred = (v: number): number => Math.round(v * 10) / 10
 
 /**
  * O ESCONDIDO GUARDADO (M05 da 0.5.62): a cada passo da ficha o recorte
@@ -236,6 +234,17 @@ function trechosConhecidos(xy: readonly number[], fechado: boolean, conhecido: (
   return saida
 }
 
+/** De um ponto da margem ao seguinte, em células, a que o trecho corta entre a de um e a do outro, vizinhas pela quina. `null` = nenhuma. */
+function celulaDoCanto(x0: number, y0: number, x1: number, y1: number): string | null {
+  const [col0, lin0, col1, lin1] = [Math.floor(x0), Math.floor(y0), Math.floor(x1), Math.floor(y1)]
+  if (Math.abs(col1 - col0) !== 1 || Math.abs(lin1 - lin0) !== 1) return null
+  // Quanto do trecho até trocar de coluna e até trocar de linha: a que vem antes diz por qual das duas ele passa.
+  const naColuna = (Math.max(col0, col1) - x0) / (x1 - x0)
+  const naLinha = (Math.max(lin0, lin1) - y0) / (y1 - y0)
+  if (naColuna === naLinha) return null
+  return naColuna < naLinha ? `${col1},${lin0}` : `${col0},${lin1}`
+}
+
 /** `talvez`: a recusa por caixa. O bloco e o trecho da margem longe de tudo o que ele conhece não são perguntados. */
 function recorteDaArea(xy: readonly number[], grid: number, livre: PorProva, talvez: (caixa: Box) => boolean): RecorteDaAgua | null {
   if (xy.length < 6) return null
@@ -255,9 +264,14 @@ function recorteDaArea(xy: readonly number[], grid: number, livre: PorProva, tal
       if (PROVAS.some(([fx, fy], k) => (provas & (1 << k)) !== 0 && livre(base + k, { x: (col + fx) * grid, y: (lin + fy) * grid }))) celulas.add(`${col},${lin}`)
     }
   }
-  // A célula da margem conhecida também entra (a água dela pode não ter pego nenhum ponto de prova).
+  // A célula da margem conhecida também entra (a água dela pode não ter pego nenhum ponto de prova), e a que a margem só corta
+  // no canto, entre um ponto e o seguinte: sem ela, a página achava seco um canto que é água no mestre.
   for (const m of margens) {
-    for (let i = 0; i + 1 < m.length; i += 2) celulas.add(`${Math.floor(m[i] / grid)},${Math.floor(m[i + 1] / grid)}`)
+    for (let i = 0; i + 1 < m.length; i += 2) {
+      celulas.add(`${Math.floor(m[i] / grid)},${Math.floor(m[i + 1] / grid)}`)
+      const canto = i + 3 < m.length ? celulaDoCanto(m[i] / grid, m[i + 1] / grid, m[i + 2] / grid, m[i + 3] / grid) : null
+      if (canto !== null) celulas.add(canto)
+    }
   }
   if (celulas.size === 0) return null
   return { celula: grid, celulas: [...celulas].sort(), margens }

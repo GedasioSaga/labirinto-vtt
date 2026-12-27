@@ -96,6 +96,14 @@ function rioPorCasa(tracos: readonly { s0: number; pontos: readonly number[] }[]
   }
 }
 
+/**
+ * Em cima da borda, o contorno do mestre (`dentroDoContorno`) conta a de cima e a da esquerda como água, e as outras
+ * duas como terra: é o ponto um triz para baixo e para a direita. A jogadora pergunta esse mesmo ponto, senão a prévia
+ * passava pela quina do lago reto na grade e o host dava a volta. O mestre também pergunta por ele: a pose encostada na
+ * beira cai em cima do traço, e o último bit da conta decidia para um lado aqui e para o outro lá.
+ */
+const TRIZ_DA_BORDA_PX = 1e-3
+
 /** O lago e o mar do mestre: dentro do contorno, par ou ímpar (`dentroDoContorno`), só com os trechos da linha do ponto. */
 function contornoPorCasa(xy: readonly number[], casa: number): AguaPorCasa {
   const n = xy.length / 2
@@ -123,19 +131,12 @@ function contornoPorCasa(xy: readonly number[], casa: number): AguaPorCasa {
   return {
     // Casa sem beira dentro é toda água ou toda terra: o meio dela responde.
     naCasa: (col, lin) => daCasa.has(chaveDaCasaDaAgua(col, lin)) || dentro((col + 0.5) * casa, (lin + 0.5) * casa),
-    medida: (x, y) => (dentro(x, y) ? 0 : null),
+    medida: (x, y) => (dentro(x + TRIZ_DA_BORDA_PX, y + TRIZ_DA_BORDA_PX) ? 0 : null),
   }
 }
 
 /** Dois trechos da margem a esta diferença de distância do ponto empatam (erro de arredondamento). */
 const EMPATE_DA_MARGEM_PX = 1e-6
-/**
- * Em cima da borda, o contorno do mestre (`dentroDoContorno`) conta a de cima e a da esquerda como água, e as outras
- * duas como terra: é o ponto um triz para baixo e para a direita. A jogadora pergunta esse mesmo ponto, senão a prévia
- * passava pela quina do lago reto na grade e o host dava a volta.
- */
-const TRIZ_DA_BORDA_PX = 1e-3
-
 /**
  * O lago e o mar da jogadora: as células que ela conhece com água, menos a terra da casa da beira. Nessa casa vale o lado
  * da margem conhecida mais perto, a até uma diagonal de casa (a água fica do lado positivo de quem anda na margem:

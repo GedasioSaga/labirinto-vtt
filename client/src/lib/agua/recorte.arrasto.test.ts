@@ -3,7 +3,8 @@
  * prontas por curva, e o pedaço do mar longe de tudo o que o jogador conhece
  * sai de uma vez, pela caixa. O que vai ao jogador tem de ser o mesmo.
  *
- * A conta de 13/12/2026 (célula a célula da caixa inteira) está congelada aqui.
+ * A conta de 13/12/2026 (célula a célula da caixa inteira) está congelada aqui, mais o canto que a margem corta entre dois
+ * pontos dela (27/12/2026: a página o achava seco, e o mestre não).
  * O custo é contado em perguntas ao conhecido, não em ms.
  */
 import { describe, expect, it } from 'vitest'
@@ -49,6 +50,14 @@ function celulasDeAntes(provas: ReturnType<typeof provasDeAntes>, livre: (p: Reg
   return [...celulas].sort()
 }
 
+/** A margem passa por dentro da célula, conferido a cada 400 avos do trecho. */
+function aMargemCorta(celula: string, margens: readonly (readonly number[])[]): boolean {
+  const [col, lin] = celula.split(',').map(Number)
+  return margens.some((m) =>
+    m.some((_, i) => i % 2 === 0 && i + 3 < m.length && Array.from({ length: 401 }, (_nada, k) => k / 400).some((t) => Math.floor((m[i] + (m[i + 2] - m[i]) * t) / G) === col && Math.floor((m[i + 1] + (m[i + 3] - m[i + 1]) * t) / G) === lin)),
+  )
+}
+
 function sorteio(semente: number): () => number {
   let s = semente
   return () => {
@@ -88,6 +97,7 @@ describe('o recorte da água pelas células prontas é o de antes', () => {
     const escondido = (p: RegionPoint): boolean => p.x > 1800 && p.x < 2300 && p.y > 1700 && p.y < 2100
     const provas = aguas.map(provasDeAntes)
     let celulas = 0
+    let cantos = 0
     for (let k = 0; k < 8; k += 1) {
       const { conhece, comCaixa } = discos([{ x: sorte() * 4000, y: sorte() * 4000 }, { x: sorte() * 1500 - 800, y: sorte() * 1500 - 800 }, { x: 2000, y: 2000 }], 250 + sorte() * 500)
       const livre = (p: RegionPoint): boolean => !escondido(p) && conhece(p)
@@ -97,11 +107,16 @@ describe('o recorte da água pelas células prontas é o de antes', () => {
         const agora = aguasParaJogador([agua], G, comCaixa, escondido, undefined, 'k')
         expect(JSON.stringify(agora), agua.id).toBe(JSON.stringify(semCaixa))
         const recorte = agora?.[0]?.recorte
-        expect(recorte?.celulas ?? [], agua.id).toEqual(celulasDeAntes(provas[i], livre, recorte?.margens ?? []))
+        const antes = new Set(celulasDeAntes(provas[i], livre, recorte?.margens ?? []))
+        const novas = (recorte?.celulas ?? []).filter((c) => !antes.has(c))
+        expect((recorte?.celulas ?? []).filter((c) => antes.has(c)), agua.id).toEqual([...antes])
+        expect(novas.filter((c) => !aMargemCorta(c, recorte?.margens ?? [])), agua.id).toEqual([])
         celulas += recorte?.celulas?.length ?? 0
+        cantos += novas.length
       })
     }
     expect(celulas).toBeGreaterThan(500)
+    expect(cantos).toBeGreaterThan(5)
   })
 
   it('a água editada (objeto novo) não responde pelas células da antiga', () => {

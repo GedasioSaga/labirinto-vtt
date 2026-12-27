@@ -1,7 +1,7 @@
 /**
  * A TRILHA DE QUEM DIRIGE, NO MESTRE (F1, 26/12/2026): a tela da jogadora manda por onde o carro andou na mão dela, e aqui ele
  * anda de novo, pose por pose, com as paredes que só o mestre conhece. Para na última que vale: a parede que ela não via segura o
- * carro ali, em vez de desfazer o caminho todo. Quem decide continua sendo o mestre. Pura.
+ * carro ali, em vez de desfazer o caminho todo, e a tela dela diz por quê (`parou`). Quem decide continua sendo o mestre. Pura.
  */
 import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
 import { findOccupant, passoMaximoDaFicha, tokensOccupy } from '../../lib/movementRules'
@@ -18,51 +18,66 @@ import { ondeBoia } from './naAgua'
 const MESMA_SAIDA = 0.5
 /** De uma pose à seguinte a mão nunca salta tanto, em casas. Trilha com um salto é forjada, e cada um custaria centenas de conferências. */
 const SALTO = 1
+/** Quanto a parede e a beira cedem aqui, em casas, ao que a tela dela já deixou passar (`QuemPergunta.sobra`). */
+const SOBRA = 0.08
 /** O passo máximo devolve px inteiros: até esta distância, em px, o ponto ainda é o mesmo. */
 const ARREDONDOU = 2
 
-/** `caminho`: as poses andadas, até `pose` inclusive. */
-export type FimDaTrilha = { ok: true; pose: Pose; caminho: readonly Pose[] } | { ok: false; reason: OQueSegura | 'occupied' }
+/** Parado a menos disto de onde ela soltou, em casas, não há o que explicar. */
+const VOLTOU = 0.25
+
+type PorQueParou = OQueSegura | 'occupied'
+/** `caminho`: as poses andadas, até `pose` inclusive. `parou`: o que o segurou antes de onde ela soltou; ausente = foi até lá. */
+export type FimDaTrilha = { ok: true; pose: Pose; caminho: readonly Pose[]; parou?: PorQueParou } | { ok: false; reason: PorQueParou }
+/** Por que o veículo não pode ficar num ponto por onde passa. O alcance a tela dela já mostra. `null` = pode. */
+export type PorQueNaoFica = (p: RegionPoint) => 'occupied' | 'longe' | null
 
 /**
- * Até onde a trilha leva o veículo. `podeParar`: o alcance do passo e o lugar ocupado, que só contam onde ele para. `null` = a
+ * Até onde a trilha leva o veículo. `porQueNaoFica`: o alcance do passo e o lugar ocupado, que só contam onde ele para. `null` = a
  * trilha não é deste veículo como ele está agora: vale o passo reto de sempre. `naTela`: o que a recusa pode dizer a ela.
  */
-export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, trilha: readonly Pose[], podeParar: (p: RegionPoint) => boolean, naTela?: NaTelaDeQuemDirige): FimDaTrilha | null {
+export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, trilha: readonly Pose[], porQueNaoFica: PorQueNaoFica, naTela?: NaTelaDeQuemDirige): FimDaTrilha | null {
   const { grid } = map
   const [saida, ...poses] = trilha
   if (saida === undefined || poses.length === 0 || Math.hypot(saida.x - veiculo.x, saida.y - veiculo.y) > MESMA_SAIDA * grid) return null
   // `trilha[i]` é a pose de antes de `poses[i]`.
   if (poses.some((p, i) => Math.hypot(p.x - (trilha[i]?.x ?? p.x), p.y - (trilha[i]?.y ?? p.y)) > SALTO * grid)) return null
   const escondidos = escondidosDosJogadores(map)
-  const estrada = estradaDoVeiculo(map, veiculo, { escondidos, naTela })
-  const boia = ondeBoia(map, veiculo, escondidos)
+  const estrada = estradaDoVeiculo(map, veiculo, { escondidos, naTela, sobra: SOBRA })
+  const boia = ondeBoia(map, veiculo, escondidos, undefined, SOBRA)
   let aqui: Pose = { x: veiculo.x, y: veiculo.y, rotation: veiculo.rotation ?? 0 }
   /** Quantas poses foram andadas até a última em que ele pode parar. */
   let parouEm = 0
-  let segurou: OQueSegura | null = null
+  let segurou: PorQueParou | null = null
   for (const [i, pose] of poses.entries()) {
     segurou = noTrechoInteiro(estrada, aqui, pose, grid)
-    if (segurou !== null) break
+    if (segurou !== null) {
+      // O que ela não vê responde como a parede: o motivo contaria o que há ali.
+      if (naTela?.lugar(pose) === false) segurou = 'wall'
+      break
+    }
     aqui = pose
-    if ((boia === null || boia(pose)) && podeParar(pose)) parouEm = i + 1
+    if ((boia === null || boia(pose)) && porQueNaoFica(pose) === null) parouEm = i + 1
   }
-  const parou = poses[parouEm - 1]
-  if (parou !== undefined) return { ok: true, pose: parou, caminho: poses.slice(0, parouEm) }
-  if (segurou !== null) return { ok: false, reason: segurou }
-  if (boia === null || boia(aqui)) return { ok: false, reason: 'occupied' }
-  return { ok: false, reason: naTela?.lugar(aqui) === false ? 'wall' : 'fora_da_agua' }
+  if (segurou === null && boia !== null && !boia(aqui)) segurou = naTela?.lugar(aqui) === false ? 'wall' : 'fora_da_agua'
+  const pose = poses[parouEm - 1]
+  if (pose === undefined) return { ok: false, reason: segurou ?? 'occupied' }
+  const soltou = poses[poses.length - 1] ?? pose
+  const parou = segurou ?? (porQueNaoFica(aqui) === 'occupied' ? 'occupied' : null)
+  const voltou = Math.hypot(soltou.x - pose.x, soltou.y - pose.y) > VOLTOU * grid
+  return { ok: true, pose, caminho: poses.slice(0, parouEm), ...(parou !== null && voltou ? { parou } : {}) }
 }
 
 /**
  * Onde o arrasto de quem dirige pode acabar: dentro do passo máximo dela, contado de onde o veículo saiu, e fora do lugar de
  * outra ficha. As duas regras são as do passo dela (`lib/moveValidation.ts`). `ocupantes`: as fichas que ela vê, sem o grupo dele.
  */
-export function ondeOVeiculoPodeParar(map: MapData, veiculo: Token, quemDirige: Token, ocupantes: readonly Token[] = map.tokens): (p: RegionPoint) => boolean {
+export function ondeOVeiculoNaoFica(map: MapData, veiculo: Token, quemDirige: Token, ocupantes: readonly Token[] = map.tokens): PorQueNaoFica {
   const passo = passoMaximoDaFicha(map, { ...quemDirige, passoDoBarco: Math.max(quemDirige.passoDoBarco ?? 0, passoDoVeiculo(map, quemDirige.id)) })
   const outras = tokensOccupy(map) ? ocupantes.filter((outra) => disputamACasa(outra, veiculo)) : []
   return (p) => {
     const ate = ateOndeOCustoDeixa(map, TERRENO_NEUTRO, veiculo, p, passo)
-    return Math.hypot(ate.x - p.x, ate.y - p.y) <= ARREDONDOU && findOccupant(outras, quemDirige.id, p, map.grid) === undefined
+    if (Math.hypot(ate.x - p.x, ate.y - p.y) > ARREDONDOU) return 'longe'
+    return findOccupant(outras, quemDirige.id, p, map.grid) === undefined ? null : 'occupied'
   }
 }

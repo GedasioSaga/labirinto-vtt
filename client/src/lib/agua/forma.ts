@@ -129,12 +129,19 @@ export function dentroDoContorno(xy: readonly number[], x: number, y: number): b
   return dentro
 }
 
-/** A curva amostrada de uma água, guardada pela própria água (o objeto muda quando ela muda). */
+/** Um número da água como vai no fio: em décimos de px. */
+export const noFioDaAgua = (v: number): number => Math.round(v * 10) / 10
+
+/**
+ * A curva amostrada de uma água, guardada pela própria água (o objeto muda quando ela muda). Já em décimos de px, como a
+ * jogadora a recebe (`recorte.ts`): com os pontos exatos aqui e os arredondados lá, o bote encostado na margem cabia na tela dela
+ * e não cabia no mestre, e ao soltar perdia o caminho todo (27/12/2026).
+ */
 const curvas = new WeakMap<Agua, { grid: number; xy: number[] }>()
 export function curvaGuardada(agua: Agua, grid: number): number[] {
   const guardada = curvas.get(agua)
   if (guardada !== undefined && guardada.grid === grid) return guardada.xy
-  const xy = curvaDaAgua(agua, grid)
+  const xy = curvaDaAgua(agua, grid).map(noFioDaAgua)
   curvas.set(agua, { grid, xy })
   return xy
 }

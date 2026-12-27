@@ -25,14 +25,14 @@ const EM_VOLTA = [0, 1, 2, 3, 4, 5, 6, 7].map((oitavo) => [Math.cos((oitavo * Ma
 
 /**
  * Onde o meio do veículo boia. `null` = ele anda em qualquer lugar: não é preso à água, ou o piso não tem água nenhuma (ali a
- * água é só desenho, e não dá para saber onde ela está).
+ * água é só desenho, e não dá para saber onde ela está). `sobra`: quanto a mais, em casas, ele pode passar da beira (`QuemPergunta.sobra`).
  */
-export function ondeBoia(map: MapData, veiculo: Token, { agua }: EscondidosDoVeiculo = {}, soNaAgua = vehicleOf(veiculo)?.soNaAgua === true): ((p: RegionPoint) => boolean) | null {
+export function ondeBoia(map: MapData, veiculo: Token, { agua }: EscondidosDoVeiculo = {}, soNaAgua = vehicleOf(veiculo)?.soNaAgua === true, sobra = 0): ((p: RegionPoint) => boolean) | null {
   if (!soNaAgua) return null
   const naAgua = aguaNoPiso(map, pisoDe(veiculo), agua)
   if (naAgua === null) return null
-  const folga = FOLGA_DA_MARGEM * map.grid
-  return (p) => naAgua(p) || EM_VOLTA.some(([x, y]) => naAgua({ x: p.x + x * folga, y: p.y + y * folga }))
+  const folgas = sobra === 0 ? [FOLGA_DA_MARGEM * map.grid] : [FOLGA_DA_MARGEM * map.grid, (FOLGA_DA_MARGEM + sobra) * map.grid]
+  return (p) => naAgua(p) || folgas.some((folga) => EM_VOLTA.some(([x, y]) => naAgua({ x: p.x + x * folga, y: p.y + y * folga })))
 }
 
 /**

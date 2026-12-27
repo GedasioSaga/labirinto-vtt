@@ -127,8 +127,9 @@ describe('veículo no cliente do jogador', () => {
     expect(connection.requestMove('lia', 240, 300, trilha)).toBe(true)
     expect(socket.sent.at(-1)).toMatchObject({ type: 'token.move', x: 240, y: 300, trilha })
     expect(naTela()[0]).toEqual({ id: 'carro', x: 240, y: 300, rotation: 200 })
-    socket.receive({ type: 'token.move.accepted', reqId: 'm2', x: 230, y: 230, rumo: 135 })
+    socket.receive({ type: 'token.move.accepted', reqId: 'm2', x: 230, y: 230, rumo: 135, parou: 'agua' })
     expect(naTela()[0]).toEqual({ id: 'carro', x: 230, y: 230, rotation: 135 })
+    expect(aviso(connection), 'parou antes de onde ela soltou: diz por quê').toBe('A água barra a passagem')
   })
 
   it('o veículo de disco também vai na hora, com quem a mesa disse e a porta dele, sem virar; a recusa devolve tudo', () => {
