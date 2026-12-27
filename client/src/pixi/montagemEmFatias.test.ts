@@ -60,6 +60,7 @@ function espioes(pintadas: ShapesLayer[]): Record<ShapesLayer, () => void> {
     areaTriggers: spy('areaTriggers'),
     faccoes: spy('faccoes'),
     conveyors: spy('conveyors'),
+    terrenoDificil: spy('terrenoDificil'),
     roomNames: spy('roomNames'),
     nomesDosLugares: spy('nomesDosLugares'),
     walls: spy('walls'),

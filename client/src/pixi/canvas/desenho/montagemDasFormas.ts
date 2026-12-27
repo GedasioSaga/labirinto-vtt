@@ -7,6 +7,7 @@ import { versaoDaSombraPintada } from '../../../lib/sombra'
 import { pinturaDeFaccoes } from '../../../lib/faccoes'
 import { hazardAreas } from '../../../lib/hazards'
 import { visibleDrawings, visibleRegions } from '../../../lib/layers'
+import { marcasDoTerrenoDificil } from '../../../regras/movimento/marcas'
 import { lugaresComNome, nomesDosLugaresLigados, regioesSemPilula } from '../../../lib/nomesDosLugares'
 import { nuvensLigadas } from '../../../lib/nuvens'
 import { relevoLigado } from '../../../lib/relevo'
@@ -23,6 +24,7 @@ import { drawAreaTriggers } from '../../drawAreaTriggers'
 import type { CarimbosComCopas } from '../../copas/carimbosComCopas'
 import type { createConcealZonesRenderer } from '../../drawConcealZones'
 import { drawConveyorMarks } from '../../drawConveyors'
+import { drawTerrenoDificil } from '../../drawTerrenoDificil'
 import { drawFaccoes } from '../../drawFaccoes'
 import type { PerigosDasSalas } from '../../gasDoPerigo'
 import type { createNomesDosLugaresRenderer } from '../../drawNomesDosLugares'
@@ -80,6 +82,7 @@ export interface ContextoDaMontagemDasFormas {
   readonly areaTriggersGraphics: Graphics
   readonly faccoesGraphics: Graphics
   readonly conveyorsGraphics: Graphics
+  readonly terrenoDificilGraphics: Graphics
   readonly roomNamesRenderer: ReturnType<typeof createRoomNamesRenderer>
   readonly roomNamesContainer: Container
   readonly nomesDosLugares: ReturnType<typeof createNomesDosLugaresRenderer>
@@ -217,6 +220,11 @@ export function criarMontagemDasFormas(ctx: ContextoDaMontagemDasFormas) {
       const { map } = ctx.sceneState()
       drawConveyorMarks(ctx.conveyorsGraphics, map.hiddenLayers.includes('salas') ? NO_CONVEYOR_MARKS : conveyorMarks(map), ctx.camera.scale, ctx.app.renderer.resolution)
     },
+    // TERRENO DIFÍCIL: a área em camada escondida sai junto com ela, como o gatilho.
+    terrenoDificil: () => {
+      const { map } = ctx.sceneState()
+      drawTerrenoDificil(ctx.terrenoDificilGraphics, marcasDoTerrenoDificil(visibleRegions(map.regions, map.hiddenLayers), map.grid), ctx.camera.scale, ctx.app.renderer.resolution)
+    },
     roomNames: () => {
       const { map } = ctx.sceneState()
       // Com "Nomes dos lugares" ligada, o nome com pílula não sai também na plaquinha.
@@ -294,6 +302,7 @@ export function criarMontagemDasFormas(ctx: ContextoDaMontagemDasFormas) {
     relevo: [ctx.relevoContainer],
     hazards: [ctx.hazardsGraphics],
     areaTriggers: [ctx.areaTriggersGraphics],
+    terrenoDificil: [ctx.terrenoDificilGraphics],
     roomNames: [ctx.roomNamesContainer],
     nomesDosLugares: [ctx.nomesDosLugaresContainer],
     nuvens: [ctx.nuvensContainer],

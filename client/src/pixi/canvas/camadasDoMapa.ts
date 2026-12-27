@@ -339,6 +339,9 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // cabines, sobre o perigo e sob as paredes (só o mestre desenha isto).
   const conveyorsGraphics = new Graphics()
   conveyorsGraphics.eventMode = 'none'
+  // TERRENO DIFÍCIL: triângulos finos na área que custa mais, na mesma altura das setas (só o mestre desenha isto).
+  const terrenoDificilGraphics = new Graphics()
+  terrenoDificilGraphics.eventMode = 'none'
   // Pinos acima das zonas ocultas: o pino é o chamariz da cena e o mestre
   // precisa achá-lo mesmo sobre uma área que ele mesmo escondeu.
   const pinsContainer = new Container()
@@ -489,6 +492,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     areaTriggersGraphics,
     faccoesGraphics,
     conveyorsGraphics,
+    terrenoDificilGraphics,
     // PAREDES POR CIMA DA TINTA (pedido de 03/10/2026: "as paredes é para
     // sempre ficar em cima da parte de pincel, até no balde"). O desenho
     // do Pincel e a pintura do balde de tinta entram ANTES das paredes,
@@ -668,7 +672,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,
     patrolRoutesGraphics, rastrosDoMapa, areasPresasDoMapa, genteDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
     calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
-    faccoesGraphics, conveyorsGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
+    faccoesGraphics, conveyorsGraphics, terrenoDificilGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
     gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,

@@ -40,6 +40,7 @@ export const SHAPES_LAYERS = [
   'areaTriggers',
   'faccoes',
   'conveyors',
+  'terrenoDificil',
   'roomNames',
   'nomesDosLugares',
   'walls',
@@ -255,6 +256,9 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       return conveyorsOf(map).length === 0 && !map.pins.some((p) => p.cabineContinua !== undefined)
         ? ['sem esteira']
         : [map.conveyors, map.regions, map.pins, hidden, map.grid, cameraScale, rendererResolution]
+    case 'terrenoDificil':
+      // TERRENO DIFÍCIL: triângulos na área com custo, com traço de 1 px de tela. Sem área assim, nada a repintar.
+      return map.regions.some((r) => r.custoDeAndar !== undefined) ? [map.regions, hidden, map.grid, cameraScale, rendererResolution] : ['sem terreno difícil']
     case 'roomNames':
       // Com "Nomes dos lugares" ligada, o nome com pílula sai da plaquinha (`regioesSemPilula`).
       return [map.regions, hidden, map.grid, nomesDosLugaresLigados(map)]

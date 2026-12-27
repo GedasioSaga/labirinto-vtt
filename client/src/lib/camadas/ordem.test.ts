@@ -37,6 +37,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['areaTriggersGraphics', ['salas']],
   ['faccoesGraphics', []],
   ['conveyorsGraphics', ['salas']],
+  ['terrenoDificilGraphics', ['salas']],
   // 26/11/2026: a grade passou para cima de todo o chão (o chão com material a cobria).
   ['gridFloorMask', []],
   ['gridOutsideMask', []],
@@ -403,16 +404,16 @@ function onde(ordem: readonly EntradaDaOrdem[], faixa: string, camada: CamadaId)
 }
 
 describe('as marcas do mestre no chão aparecem', () => {
-  it('gatilho, território e esteira: por cima de todo o chão pintado, embaixo da grade, das paredes, dos objetos e das fichas', () => {
+  it('gatilho, território, esteira e terreno difícil: por cima de todo o chão pintado, embaixo da grade, das paredes, dos objetos e das fichas', () => {
     const ordem = FAIXAS_EDITOR.map((f) => f.id)
-    for (const marca of ['areaTriggersGraphics', 'faccoesGraphics', 'conveyorsGraphics']) {
+    for (const marca of ['areaTriggersGraphics', 'faccoesGraphics', 'conveyorsGraphics', 'terrenoDificilGraphics']) {
       for (const chao of ['texturas', 'terrenoDoChao', 'aguaDoMapa', 'relevoContainer']) expect(ordem.indexOf(marca), `${marca} acima de ${chao}`).toBeGreaterThan(ordem.indexOf(chao))
       for (const acima of ['gridGraphics', 'regionStrokesContainer', 'wallsGraphics', 'propsContainer', 'tokensContainer']) expect(ordem.indexOf(marca), `${marca} abaixo de ${acima}`).toBeLessThan(ordem.indexOf(acima))
     }
   })
 
-  it('o jogador não ganha faixa do território nem da esteira', () => {
-    expect(FAIXAS_JOGADOR.map((f) => f.id).filter((id) => /facc|conveyor|esteira/i.test(id))).toEqual([])
+  it('o jogador não ganha faixa do território, da esteira nem do terreno difícil', () => {
+    expect(FAIXAS_JOGADOR.map((f) => f.id).filter((id) => /facc|conveyor|esteira|dificil/i.test(id))).toEqual([])
   })
 })
 

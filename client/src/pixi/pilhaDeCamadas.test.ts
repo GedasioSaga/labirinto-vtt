@@ -458,7 +458,7 @@ describe('reordenar não repinta (portões de shapesRedraw)', () => {
       floor: espia('floor'), gridMask: espia('gridMask'), floorSelection: espia('floorSelection'), mapLines: espia('mapLines'),
       mapFrame: espia('mapFrame'), regions: espia('regions'), perigos: espia('perigos'), drawings: espia('drawings'),
       texturas: espia('texturas'), relevo: espia('relevo'), carimbos: espia('carimbos'), hazards: espia('hazards'),
-      areaTriggers: espia('areaTriggers'), faccoes: espia('faccoes'), conveyors: espia('conveyors'), roomNames: espia('roomNames'),
+      areaTriggers: espia('areaTriggers'), faccoes: espia('faccoes'), conveyors: espia('conveyors'), terrenoDificil: espia('terrenoDificil'), roomNames: espia('roomNames'),
       nomesDosLugares: espia('nomesDosLugares'), walls: espia('walls'), stairs: espia('stairs'), nuvens: espia('nuvens'),
       lights: espia('lights'), watchCones: espia('watchCones'), patrolRoutes: espia('patrolRoutes'), concealZones: espia('concealZones'),
       pins: espia('pins'), textLabels: espia('textLabels'), handles: espia('handles'), areaOutline: espia('areaOutline'),

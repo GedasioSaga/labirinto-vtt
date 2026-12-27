@@ -50,7 +50,7 @@ function faixa(id: string, tipos: readonly TipoDeObjeto[], camadas: readonly Cam
 /**
  * Editor (`pixi/PixiCanvas.tsx` ~1257-1330). Notas do que o código faz hoje:
  * `mapRasterSprite` é o chão (com linhas e marcadores) em imagem, no modo raster;
- * perigo, zona de perigo, gatilho, esteira e nomes dos lugares somem com Salas
+ * perigo, zona de perigo, gatilho, esteira, terreno difícil e nomes dos lugares somem com Salas
  * (`hiddenLayers.includes('salas')` ou `visibleRegions`), por isso são de Salas;
  * cones de vigia e rotas de patrulha NÃO seguem o olho de Tokens hoje e
  * facções vêm do filtro de território: ficam fixos.
@@ -89,6 +89,7 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('areaTriggersGraphics', [], ['salas']),
   faixa('faccoesGraphics', [], FIXA),
   faixa('conveyorsGraphics', [], ['salas']),
+  faixa('terrenoDificilGraphics', [], ['salas']),
   // GRADE POR CIMA DO CHÃO (qualidade de vida, 26/11/2026): antes ficava logo acima das salas e
   // o chão com material (Tábuas), as Texturas e a água cobriam a grade que a batalha usa. Agora
   // passa por cima de todo o chão e fica abaixo da borda da sala, das paredes e das portas.
