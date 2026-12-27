@@ -12,7 +12,7 @@
 import { CanvasSource, Container, Sprite, Texture } from 'pixi.js'
 import { passarAHora } from '../../lib/vista/fundos/horaDoFundo'
 import { PONTOS_POR_CASA, tela, type Ctx } from '../../lib/vista/fundos/pincel'
-import type { Caixa, CriarPlano, PlanoPintado } from '../../lib/vista/fundos/grandes/plano'
+import { folgaDoPlano, type Caixa, type CriarPlano, type PlanoPintado } from '../../lib/vista/fundos/grandes/plano'
 import { criarRio } from '../../lib/vista/fundos/grandes/rio'
 import { FICHA_DO_FUNDO } from '../../regras/fundoDaCena'
 import type { IdDoFundo } from '../../types/mapa/vista'
@@ -26,7 +26,8 @@ export const ehPintado = (fundo: IdDoFundo): boolean => PLANOS[fundo] !== undefi
 const LADO_DE_LONGE = 2048
 /** Bloco pequeno sobra pouco fora da tela: 0,26 MB cada. */
 const LADO_DO_BLOCO = 256
-const PONTOS_DO_NIVEL = [6, 11, 17, 26, 40] as const
+/** O primeiro é o de um desenho encolhido pelo "Tamanho": a imagem de longe dele cobre mais casas e sai com menos pontos em cada uma. */
+const PONTOS_DO_NIVEL = [3.5, 6, 11, 17, 26, 40] as const
 /** Uma tela de 1920 x 1080 pede até 54 no zoom em que cada nível está no ponto. 64 blocos = 16,8 MB: com a imagem de longe, 34 MB. */
 const BLOCOS_GUARDADOS = 64
 /** Uma imagem ainda serve esticada até aqui, a de longe e a dos blocos. */
@@ -34,6 +35,9 @@ const ESTICA_ATE = 1.3
 /** Rodando a roda do mouse os níveis passam correndo: o bloco só começa com o zoom parado este tanto (ms). */
 const ZOOM_PARADO_MS = 90
 const APARECER_MS = 160
+/** Uma folha grande sai em faixas desta área, em casas (na imagem de longe de um mapa de 200 x 200 são 8), e nunca mais baixas que isto, em px. */
+const CASAS_DA_FAIXA = 20_000
+const PASSO_DA_FAIXA = 16
 
 interface Bloco {
   readonly textura: Texture
@@ -77,8 +81,29 @@ export async function criarFundoPintado(pedido: PedidoDoDesenho, { vale, aoMudar
   if (criar === undefined) return null
   const { hora, jaEscuro = false, desfoque = 0 } = pedido
   const lado = ladoDoDesenho(pedido.lado, pedido.tamanho)
-  const plano: PlanoPintado = await criar(lado, pedido.cor ?? FICHA_DO_FUNDO[pedido.fundo].cor)
+  const plano: PlanoPintado = await criar(lado, pedido.cor ?? FICHA_DO_FUNDO[pedido.fundo].cor, pedido.tamanho)
   const comHora = FICHA_DO_FUNDO[pedido.fundo].semHora === undefined
+
+  /**
+   * O navegador guarda as pinceladas e só as pinta de verdade quando alguém pede a imagem: dezenas de milhares de copas
+   * guardadas travavam a tela por meio segundo na chegada do fundo. Aqui cada faixa é pintada de verdade antes da seguinte.
+   */
+  async function pintarEmFaixas(x: Ctx, res: number, c: Caixa): Promise<void> {
+    const alta = x.canvas.height
+    const faixa = Math.max(1, Math.floor(((CASAS_DA_FAIXA / c.w) * res) / PASSO_DA_FAIXA)) * PASSO_DA_FAIXA
+    if (faixa >= alta) return plano.pintarRegiao(x, res, c)
+    for (let de = 0; de < alta; de += faixa) {
+      const z = { x: c.x, y: c.y + de / res, w: c.w, h: Math.min(faixa, alta - de) / res }
+      x.save()
+      x.beginPath()
+      x.rect(z.x, z.y, z.w, z.h)
+      x.clip()
+      await plano.pintarRegiao(x, res, z)
+      x.restore()
+      // Ler um ponto é o pedido que faz pintar já.
+      x.getImageData(0, 0, 1, 1)
+    }
+  }
 
   /** Pinta uma caixa numa folha do tamanho dela, com a hora, as luzes e o desfoque. */
   async function folha(z: Caixa, res: number, largura: number): Promise<HTMLCanvasElement | null> {
@@ -90,7 +115,7 @@ export async function criarFundoPintado(pedido: PedidoDoDesenho, { vale, aoMudar
     const c = { x: z.x - sobra / res, y: z.y - sobra / res, w: z.w + (sobra * 2) / res, h: z.h + (sobra * 2) / res }
     const noLugar = (x: Ctx) => { x.scale(res, res); x.translate(-c.x, -c.y) }
     noLugar(t.x)
-    await plano.pintarRegiao(t.x, res, c)
+    await pintarEmFaixas(t.x, res, c)
     if (comHora && !jaEscuro) passarAHora(t.x, t.c.width, t.c.height, hora)
     if (hora !== 'dia') plano.acender?.(t.x, c, hora === 'noite' ? 1 : 0.4)
     if (sobra === 0) return t.c
@@ -215,9 +240,9 @@ export async function criarFundoPintado(pedido: PedidoDoDesenho, { vale, aoMudar
   function escolherNivel(lugar: { x: number; y: number; escala: number }, larg: number, alt: number): number {
     const pedidos = lugar.escala * densidade()
     if (pedidos < resDeLonge * ESTICA_ATE) return -1
-    // O primeiro nível nítido o bastante para este zoom; se ele não cabe na conta dos blocos, o de baixo.
+    // O primeiro nível nítido o bastante para este zoom; se ele não cabe na conta dos blocos, o de baixo, enquanto ganhar da imagem de longe.
     const nitido = PONTOS_DO_NIVEL.findIndex((pontos) => pontos * ESTICA_ATE >= pedidos)
-    for (let nivel = nitido < 0 ? PONTOS_DO_NIVEL.length - 1 : nitido; nivel >= 0; nivel -= 1) {
+    for (let nivel = nitido < 0 ? PONTOS_DO_NIVEL.length - 1 : nitido; nivel >= 0 && PONTOS_DO_NIVEL[nivel] > resDeLonge; nivel -= 1) {
       if (blocosNaTela(nivel, lugar, larg, alt, -plano.folga, lado + plano.folga).quantos <= BLOCOS_GUARDADOS) return nivel
     }
     return -1
@@ -252,7 +277,10 @@ export async function criarFundoPintado(pedido: PedidoDoDesenho, { vale, aoMudar
     }, 0)
   }
 
-  const chaveDoPlano = ({ fundo, cor, hora: h, jaEscuro: j = false, desfoque: d = 0, lado: l, tamanho }: PedidoDoDesenho): string => [fundo, cor, h, j, d, ladoDoDesenho(l, tamanho)].join('|')
+  const chaveDoPlano = ({ fundo, cor, hora: h, jaEscuro: j = false, desfoque: d = 0, lado: l, tamanho }: PedidoDoDesenho): string => {
+    const doDesenho = ladoDoDesenho(l, tamanho)
+    return [fundo, cor, h, j, d, doDesenho, folgaDoPlano(doDesenho, tamanho)].join('|')
+  }
   const chave = chaveDoPlano(pedido)
 
   return {

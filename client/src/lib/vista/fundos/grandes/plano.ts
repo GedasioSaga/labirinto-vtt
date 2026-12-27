@@ -7,7 +7,7 @@
  */
 import { sorteio, type Ctx } from '../pincel'
 
-const { ceil, floor, imul, max } = Math
+const { ceil, floor, imul, max, min } = Math
 
 export interface Caixa {
   readonly x: number
@@ -32,10 +32,11 @@ export interface PlanoPintado {
 const CASAS_QUE_A_TELA_ALCANCA = 400
 
 /**
- * Quanto o desenho passa da borda, em casas, para a imagem espelhada nunca aparecer com o mapa enquadrado: meio mapa de cada
- * lado, e num mapa pequeno o bastante para o zoom mais longe. Mais que isso borraria a imagem de longe.
+ * Quanto o desenho passa da borda, em casas dele, para a imagem espelhada nunca aparecer com o mapa enquadrado: meio mapa de
+ * cada lado, e num mapa pequeno o bastante para o zoom mais longe. O "Tamanho" encolhe o desenho: a 46% (a Altura "Alta"), as
+ * 400 casas do mapa que a tela alcança são 870 do desenho. Mais que isso borraria a imagem de longe.
  */
-export const folgaDoPlano = (lado: number): number => ceil(max(lado * 2, CASAS_QUE_A_TELA_ALCANCA) / 2 - lado / 2)
+export const folgaDoPlano = (lado: number, tamanho: number): number => ceil(max(lado * 2, (CASAS_QUE_A_TELA_ALCANCA * 100) / min(100, max(1, tamanho))) / 2 - lado / 2)
 
 /** Os pontos medidos por lado: acima disto a grade abre o passo. As quatro tabelas de um mapa gigante pediriam 144 MB. */
 const PONTOS_DA_GRADE = 800
@@ -46,8 +47,8 @@ export function gradeDoCampo(total: number): { readonly passo: number; readonly 
   return { passo, n: ceil(total / passo) + 3 }
 }
 
-/** `lado` = casas do desenho, no quadrado que cobre o mapa. */
-export type CriarPlano = (lado: number, cor: string) => Promise<PlanoPintado>
+/** `lado` = casas do desenho, no quadrado que cobre o mapa; `tamanho` = o "Tamanho" do painel, que diz quanto dele a tela alcança. */
+export type CriarPlano = (lado: number, cor: string, tamanho: number) => Promise<PlanoPintado>
 
 const tabela = ((): Float32Array => {
   const r = sorteio(4021)

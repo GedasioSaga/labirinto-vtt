@@ -63,7 +63,7 @@ const CORTE_DO_PLANO = { x: 6, y: 9, w: 36, h: 27 } as const
 const PONTOS_DO_PLANO = 10
 
 async function miniaturaDoPlano(fundo: IdDoFundo, criar: CriarPlano): Miniatura {
-  const plano = await criar(LADO_DO_PLANO, FICHA_DO_FUNDO[fundo].cor)
+  const plano = await criar(LADO_DO_PLANO, FICHA_DO_FUNDO[fundo].cor, 100)
   const { x, y, w, h } = CORTE_DO_PLANO
   const t = tela(w * PONTOS_DO_PLANO, h * PONTOS_DO_PLANO)
   if (t === null) return null

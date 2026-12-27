@@ -17,13 +17,16 @@ const PASSA_EM = 0.44
 /** Meio comprimento da ilhota, em casas ao longo do leito. */
 const MEIA_ILHOTA = 9.5
 
-interface PontoDoLeito {
+interface PontoCru {
   readonly x: number
   readonly y: number
   readonly rumo: number
   readonly s: number
-  meia: number
-  dobra: number
+  readonly meia: number
+}
+
+interface PontoDoLeito extends PontoCru {
+  readonly dobra: number
 }
 
 interface Lugar {
@@ -35,27 +38,42 @@ interface Lugar {
   naIlhota: boolean
 }
 
+/** Quanto a fase anda no passo que sai de `s`. */
+const viradaEm = (s: number): number => (PASSO / (36 + 92 * ruido(s / 76, 3.3, 11))) * PI * 2
+
+/** O rumo do passo que sai de `s`: trecho quase reto, trecho que serpenteia, e um desvio largo por cima. O rio não vira cobra de seno. */
+function rumoEm(s: number, fase: number): number {
+  const forca = 0.12 + 1.5 * ruido(s / 61, 8.1, 12) ** 1.3
+  const solto = forca * sin(fase) + 1.5 * (ruido(s / 88, 5.2, 16) - 0.5) + 0.5 * (ruido(s / 15, 1.7, 13) - 0.5)
+  return INCLINA + 1.5 * tanh(solto / 1.5)
+}
+
+const meiaEm = (s: number): number => 3.4 + 3.3 * ruido(s / 34, 5.5, 14) + 0.9 * ruido(s / 9, 2.5, 15)
+
 /** A curva dos rios de verdade: o rumo vai e volta como um seno, com passos e força que mudam pelo caminho. */
-function tracarLeito(lado: number): { leito: readonly PontoDoLeito[]; ilhota: number } {
-  const folga = folgaDoPlano(lado)
-  const r = sorteio(7)
-  const crus: { x: number; y: number; rumo: number; s: number; meia: number }[] = []
-  let x = -folga - ANTES_DA_BORDA
-  let y = 0
-  let fase = r() * PI * 2
-  let s = 0
-  while (x < lado + folga + ANTES_DA_BORDA && crus.length < 30000) {
-    const onda = 36 + 92 * ruido(s / 76, 3.3, 11)
-    const forca = 0.12 + 1.5 * ruido(s / 61, 8.1, 12) ** 1.3
-    fase += (PASSO / onda) * PI * 2
-    // Trecho quase reto, trecho que serpenteia, e um desvio largo por cima: o rio não vira cobra de seno.
-    const solto = forca * sin(fase) + 1.5 * (ruido(s / 88, 5.2, 16) - 0.5) + 0.5 * (ruido(s / 15, 1.7, 13) - 0.5)
-    const rumo = INCLINA + 1.5 * tanh(solto / 1.5)
+function tracarLeito(lado: number, folga: number): { leito: readonly PontoDoLeito[]; ilhota: number } {
+  // A nascente é a do "Tamanho" 100%. Se o desenho vai mais longe, o rio também volta dali para trás: assim o "Tamanho" não muda o curso num mapa pequeno.
+  const nascente = -folgaDoPlano(lado, 100) - ANTES_DA_BORDA
+  const faseDaNascente = sorteio(7)() * PI * 2
+  const adiante: PontoCru[] = []
+  for (let x = nascente, y = 0, fase = faseDaNascente, s = 0; x < lado + folga + ANTES_DA_BORDA && adiante.length < 30000;) {
+    fase += viradaEm(s)
+    const rumo = rumoEm(s, fase)
     x += cos(rumo) * PASSO
     y += sin(rumo) * PASSO
     s += PASSO
-    crus.push({ x, y, rumo, s, meia: 3.4 + 3.3 * ruido(s / 34, 5.5, 14) + 0.9 * ruido(s / 9, 2.5, 15) })
+    adiante.push({ x, y, rumo, s, meia: meiaEm(s) })
   }
+  const paraTras: PontoCru[] = []
+  for (let x = nascente, y = 0, fase = faseDaNascente, s = 0; x > -folga - ANTES_DA_BORDA && paraTras.length < 30000;) {
+    const rumo = rumoEm(s - PASSO, fase)
+    paraTras.push({ x, y, rumo, s, meia: meiaEm(s) })
+    x -= cos(rumo) * PASSO
+    y -= sin(rumo) * PASSO
+    s -= PASSO
+    fase -= viradaEm(s)
+  }
+  const crus = [...paraTras.reverse(), ...adiante]
   const doMeio = crus.reduce((a, b) => (abs(b.x - lado / 2) < abs(a.x - lado / 2) ? b : a))
   const sobe = lado * PASSA_EM - doMeio.y
   // A ilhota mora no trecho calmo mais perto do terço da direita: ali o rio abre.
@@ -73,8 +91,7 @@ function tracarLeito(lado: number): { leito: readonly PontoDoLeito[]; ilhota: nu
 }
 
 /** A grade, de casa em casa (mais aberta num mapa gigante), com a distância ao leito: o resto só consulta, sem medir ponto a ponto. */
-async function medirCampo(lado: number, leito: readonly PontoDoLeito[]) {
-  const folga = folgaDoPlano(lado)
+async function medirCampo(lado: number, folga: number, leito: readonly PontoDoLeito[]) {
   const { passo, n } = gradeDoCampo(lado + folga * 2)
   const [q, meia, dobra, s] = [new Float32Array(n * n), new Float32Array(n * n), new Float32Array(n * n), new Float32Array(n * n)]
   const longe2 = (t: number, a: number, b: number) => (leito[t].x - a) ** 2 + (leito[t].y - b) ** 2
@@ -113,10 +130,10 @@ async function medirCampo(lado: number, leito: readonly PontoDoLeito[]) {
 const degrausDaAgua = (cor: string): readonly (readonly [number, Rgb])[] =>
   [[0, noTom(cor, 0.13, -0.03)], [0.5, noTom(cor, 0.075)], [1.3, noTom(cor, 0.025)], [2.6, cor], [4.6, noTom(cor, -0.045)], [8, noTom(cor, -0.075)]].map(([d, h]) => [Number(d), rgb(String(h))])
 
-export async function criarRio(lado: number, cor: string): Promise<PlanoPintado> {
-  const folga = folgaDoPlano(lado)
-  const { leito, ilhota } = tracarLeito(lado)
-  const campo = await medirCampo(lado, leito)
+export async function criarRio(lado: number, cor: string, tamanho: number): Promise<PlanoPintado> {
+  const folga = folgaDoPlano(lado, tamanho)
+  const { leito, ilhota } = tracarLeito(lado, folga)
+  const campo = await medirCampo(lado, folga, leito)
   const AGUA = degrausDaAgua(cor)
   const TOM = {
     luz: rgb(COR.gramaLuz), base: rgb(COR.grama), som: rgb(COR.gramaSom), seca: rgb('#b9c585'), palha: rgb('#cbbf84'), viva: rgb('#7db873'), sob: rgb('#5c9160'),
