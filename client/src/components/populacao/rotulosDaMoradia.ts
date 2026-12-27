@@ -8,7 +8,7 @@ import { MAIOR_COMODO_CASAS } from '../../regras/moradia/espacoDeParedes'
 import { nomeDaCama } from '../../regras/moradia/leitos'
 import type { LugarDaCena } from '../../regras/moradia/lugares'
 import type { CamasDoComodo } from '../../regras/moradia/porQueDorme'
-import type { CasaComGente, LojaComDono, Morador, SemLugar } from '../../regras/moradia/quemMoraOnde'
+import type { CasaComGente, LojaComDono, Morador, MoradiaDaCena, SemLugar } from '../../regras/moradia/quemMoraOnde'
 import { nomeDoUsoGravado } from '../interior/rotulosDaPlanta'
 import { NOME_DA_HORA } from '../vida/rotulosDaVida'
 import { quantos } from './rotulosDaPopulacao'
@@ -43,6 +43,11 @@ export function nomeDoLugar(lugar: LugarDaCena | null, ordem: number, tipo: 'Cas
   const nome = lugar?.nome.trim() ?? ''
   return nome === '' ? `${tipo} ${ordem + 1}` : nome
 }
+
+/** Os lugares da ficha "Casas desta cena", na ordem dela: é a ordem que numera a casa sem nome. */
+export const lugaresComCama = ({ casas, lugares }: Pick<MoradiaDaCena, 'casas' | 'lugares'>): LugarDaCena[] => lugares.filter((l) => l.leitos.length > 0 || casas.some((c) => c.lugar?.id === l.id))
+/** O nome de uma casa em qualquer tela: o mesmo da lista. */
+export const nomeDaCasa = (lugar: LugarDaCena, moradia: Pick<MoradiaDaCena, 'casas' | 'lugares'>): string => nomeDoLugar(lugar, lugaresComCama(moradia).findIndex((l) => l.id === lugar.id), 'Casa')
 
 export const dorme = (n: number): string => (n === 0 ? 'sem cama' : `dorme ${n}`)
 export const moradores = (n: number): string => quantos(n, 'morador', 'moradores')

@@ -1,7 +1,8 @@
 import { sementeDoTexto } from '../../lib/dados3d/acaso'
-import type { MapData } from '../../types/map'
-import type { Cidade, PopulacaoDaCampanha, Zona } from '../../types/populacao'
-import { chaveDoMorador, moradiaDaCena, type Morador } from '../moradia/quemMoraOnde'
+import type { MapData, Token } from '../../types/map'
+import type { CensoDaFicha, Cidade, PopulacaoDaCampanha, Zona } from '../../types/populacao'
+import type { LugarDaCena } from '../moradia/lugares'
+import { camasDasFichas, chaveDoMorador, moradiaDaCena, type Morador } from '../moradia/quemMoraOnde'
 import { pessoaDoCenso, type CidadeDoCenso, type PessoaDoCenso } from './censo'
 
 /*
@@ -24,6 +25,21 @@ export function cidadeDaCena(populacao: PopulacaoDaCampanha | undefined, sceneId
   const cidades = populacao?.cidades ?? []
   const zona = zonaDasCasas(mapaId)
   return cidades.find((c) => c.zonas.some((z) => z.id === zona)) ?? cidades.find((c) => c.cenas.includes(sceneId)) ?? cidades[0] ?? null
+}
+
+/** A cidade e a zona de quem já é ficha (`Token.censo`); `null` = uma das duas saiu da campanha, e não há mais quem lembre. */
+export function cidadeDaPessoa(populacao: PopulacaoDaCampanha | undefined, censo: CensoDaFicha): { readonly cidade: Cidade; readonly zona: Zona } | null {
+  for (const cidade of populacao?.cidades ?? []) {
+    const zona = cidade.semente === censo.semente ? cidade.zonas.find((z) => z.id === censo.zona) : undefined
+    if (zona !== undefined) return { cidade, zona }
+  }
+  return null
+}
+
+/** A casa da cena em que a ficha dorme, pela cama do dia dela; `null` = ela não dorme em cama nenhuma daqui. */
+export function casaDaFicha(map: MapData, token: Token): LugarDaCena | null {
+  const camas = camasDasFichas([token])
+  return camas.length === 0 ? null : (moradiaDaCena(map).lugares.find((l) => l.camas.some((c) => camas.includes(c.id))) ?? null)
 }
 
 /** A zona das casas como nasce. */

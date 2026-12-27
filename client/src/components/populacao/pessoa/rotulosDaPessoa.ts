@@ -22,8 +22,10 @@ export const lembranca = (texto: string, sessao: number): string => `${texto} (s
 
 // O aviso de quando o morador vira ficha.
 export const virouPessoa = (nome: string, oficio: string): string => `${nome}, ${oficio.toLowerCase()}, virou ficha. O cartão "${TITULO}" guarda o que essa pessoa lembra do grupo.`
+/** O clique em quem já é ficha: a mesma pessoa, numa conversa nova. */
+export const reencontrou = (nome: string, lembra: boolean): string => `${nome} falou de novo com o grupo.${lembra ? ` O cartão "${TITULO}" mostra o que lembra.` : ''}`
 export const CENSO_CHEIO = 'A cidade não guarda mais ninguém com nome. Esqueça alguém no censo da População e tente de novo.'
-export const DICA_DO_FALO = 'Clique em alguém no mapa, de uma casa ou da rua: vira ficha com nome, ofício e casa, e lembra do grupo.'
+export const DICA_DO_FALO = 'Clique em alguém no mapa, de uma casa ou da rua: vira ficha com nome, ofício e casa, e lembra do grupo. Quem já é ficha: marca que falaram nesta sessão.'
 export const NINGUEM_ALI = 'Ninguém ali. Clique mais perto de alguém.'
 /** O cartão na ficha do NPC. */
 export const RESUMO_DA_PESSOA = 'Nome, ofício e o que lembra'

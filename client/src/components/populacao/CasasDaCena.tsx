@@ -40,7 +40,7 @@ export function CasasDaCena() {
   const map = useMapStore((s) => s.map)
   const { casas, lugares } = moradiaDaCena(map)
   const linhas = useMemo<Linha[]>(() => {
-    const comCama = lugares.filter((l) => l.leitos.length > 0 || casas.some((c) => c.lugar?.id === l.id))
+    const comCama = M.lugaresComCama({ casas, lugares })
     const dosLugares = comCama.flatMap((lugar, i): Linha[] => {
       const nome = M.nomeDoLugar(lugar, i, 'Casa')
       const dele = casas.filter((c) => c.lugar?.id === lugar.id)
