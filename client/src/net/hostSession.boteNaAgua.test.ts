@@ -148,7 +148,7 @@ describe('o bote na água', () => {
       abrir(extra, raio)
       // Sem "Só anda na água" e sem nadar, a água que barra o segura.
       if (solto) useMapStore.getState().prenderNaAgua(bote()?.id ?? '', false)
-      if (solto) useMapStore.getState().updateToken(bote()?.id ?? '', { movimento: undefined })
+      if (solto) useMapStore.getState().mudarMovimentoDaFicha(bote()?.id ?? '', { jeito: undefined })
       expect(arrasta(24.5)).toMatchObject({ type: 'token.move.accepted' })
       return arrasta(24.5)
     }
