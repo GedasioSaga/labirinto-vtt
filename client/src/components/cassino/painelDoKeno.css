@@ -1,0 +1,10 @@
+/* O keno no painel do mestre (27/12/2026): a tabela das contas e o placar das 80 bolas. Tudo leva `pk-` no nome. */
+.pk-contas { width: 100%; border-collapse: collapse; font-size: var(--lb-font-size-sm); font-variant-numeric: tabular-nums; }
+.pk-contas :is(th, td) { padding: 3px var(--lb-space-1); border-bottom: 1px solid var(--lb-color-line); text-align: right; font-weight: var(--lb-font-weight-medium); }
+.pk-contas :is(th, td):first-child { text-align: left; }
+.pk-contas thead th { color: var(--lb-color-parchment-dim); }
+
+.pk-placar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; padding: var(--lb-space-1); border: 1px solid var(--lb-color-line); border-radius: var(--lb-radius-md); background: var(--lb-color-stone-sunken); font-variant-numeric: tabular-nums; }
+.pk-placar span { display: grid; place-items: center; min-width: 0; height: 22px; border-radius: 3px; color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-xs); transition: background-color 160ms ease, color 160ms ease; }
+.pk-placar span[data-saiu] { background: #fbe36a; color: #23262d; font-weight: 700; }
+.pk-placar span[data-ultima] { box-shadow: 0 0 0 2px var(--lb-color-brass); }
