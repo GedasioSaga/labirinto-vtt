@@ -52,5 +52,8 @@ function armazemDoNavegador(): Armazem | null {
 
 export const useFundoNoEditor = criarFundoNoEditorStore(armazemDoNavegador())
 
+/** O desenho do fundo está sendo pintado agora (os do mapa inteiro levam alguns segundos). Só desta sessão: o painel avisa enquanto dura. */
+export const useFundoSendoPintado = create<{ pintando: boolean }>()(() => ({ pintando: false }))
+
 /** O fundo da cena está à vista no mapa do mestre: a cena tem um, ligado, e ele não o escondeu. */
 export const fundoNoMapaDoMestre = (fora: MapData['ladoDeFora']): boolean => fora !== undefined && fora.desligado !== true && useFundoNoEditor.getState().mostrar

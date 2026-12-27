@@ -14,6 +14,15 @@ export const misturar = (a: Readonly<Rgb>, b: Readonly<Rgb>, t: number, sai: num
   for (let i = 0; i < 3; i += 1) sai[i] = a[i] + (b[i] - a[i]) * t
 }
 
+/**
+ * Ler um ponto faz o navegador pintar já o que guardou. Vai depois de cada camada com milhares de pinceladas: o gelo do túnel
+ * inteiro, ou as flores de um campo, de uma vez só travavam a tela por um quarto de segundo.
+ */
+export async function pintarJa(x: Ctx): Promise<void> {
+  x.getImageData(0, 0, 1, 1)
+  await respiro()
+}
+
 /** Pinta um retângulo ponto a ponto, com `k` pontos por casa, esticado no lugar. `cor` escreve em `sai`. */
 export async function pontoAPonto(x: Ctx, z: Caixa, k: number, cor: (a: number, b: number, sai: number[]) => void): Promise<void> {
   const w = round(z.w * k)
