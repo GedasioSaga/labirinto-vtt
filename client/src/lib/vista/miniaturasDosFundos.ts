@@ -4,8 +4,12 @@
  * carrega os 15 desenhos por causa dele.
  */
 import type { IdDaPaisagem } from '../../types/map'
+import { FICHA_DO_FUNDO } from '../../regras/fundoDaCena'
+import { FUNDOS_GRANDES } from '../../regras/fundosGrandes'
 import type { IdDoFundo } from '../../types/mapa/vista'
 import { paisagemPronta } from './arteDaVista'
+import type { CriarPlano } from './fundos/grandes/plano'
+import { criarRio } from './fundos/grandes/rio'
 import { pintarLadrilho } from './fundos/ladrilho'
 import { respiro, tela } from './fundos/pincel'
 
@@ -41,8 +45,28 @@ function reduzir(imagem: HTMLCanvasElement, x: number, y: number, w: number, h: 
   return t.c
 }
 
+/** Os fundos pintados do mapa inteiro mostram um pedaço do próprio plano, de um mapa pequeno. */
+const PLANOS: Partial<Readonly<Record<IdDoFundo, CriarPlano>>> = { rio: criarRio }
+const LADO_DO_PLANO = 48
+/** O pedaço à vista, em casas, e os pontos por casa (o dobro do que aparece, para reduzir macio). */
+const CORTE_DO_PLANO = { x: 6, y: 9, w: 36, h: 27 } as const
+const PONTOS_DO_PLANO = 10
+
+async function miniaturaDoPlano(fundo: IdDoFundo, criar: CriarPlano): Miniatura {
+  const plano = await criar(LADO_DO_PLANO, FICHA_DO_FUNDO[fundo].cor)
+  const { x, y, w, h } = CORTE_DO_PLANO
+  const t = tela(w * PONTOS_DO_PLANO, h * PONTOS_DO_PLANO)
+  if (t === null) return null
+  t.x.scale(PONTOS_DO_PLANO, PONTOS_DO_PLANO)
+  t.x.translate(-x, -y)
+  await plano.pintarRegiao(t.x, PONTOS_DO_PLANO, CORTE_DO_PLANO)
+  return reduzir(t.c, 0, 0, t.c.width, t.c.height)
+}
+
 export const miniaturaDoFundo = (fundo: IdDoFundo): Miniatura =>
   naFila(fundo, async () => {
+    const plano = FUNDOS_GRANDES ? PLANOS[fundo] : undefined
+    if (plano !== undefined) return miniaturaDoPlano(fundo, plano)
     const c = await pintarLadrilho({ fundo, hora: 'dia' }, PONTOS_POR_CASA)
     const { x, y, w, h } = CORTE
     return c === null ? null : reduzir(c, x * PONTOS_POR_CASA, y * PONTOS_POR_CASA, w * PONTOS_POR_CASA, h * PONTOS_POR_CASA)

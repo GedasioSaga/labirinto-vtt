@@ -485,6 +485,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     lightOccludersOf,
     claroDasJanelasContainer,
     sombrasNoEditor,
+    redrawMapBounds,
   }
   const { estrelasDosItens, videosDosObjetos, propsRenderer, propsPorNo, textLabelsRenderer, angleIndicatorRenderer, measurementIndicatorRenderer, tokenDragDistanceRenderer, regionsRenderer, telhadosRenderer, roomNamesRenderer, concealZonesRenderer, pinosPorNo, marksGraphics, documentosGraphics, selosDosObjetosDoMestre, floorRenderer, lightsRenderer, luzesPorNo, mapaDeLuz, neblinaDoEditor, particulasDoMapa, avisosNoEditor, sonsDosObjetos, fundoDaCena, tickMapaDeLuz } = criarRenderersDoMapa(contextoDosRenderersDoMapa)
   const contextoDaCenaDoMapa: ContextoDaCenaDoMapa = {

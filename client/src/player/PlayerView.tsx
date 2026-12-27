@@ -466,6 +466,7 @@ function PlayerViewDoCanvas({
         palco: app.stage,
         mundo: world,
         tela: () => app.screen,
+        renderer: app.renderer,
         conhecido: scene.knownMask.context,
         aoTrocar: (paisagem) => {
           el.dataset.fundoDaCena = paisagem

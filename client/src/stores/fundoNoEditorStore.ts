@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { MapData } from '../types/map'
 
 /**
  * O FUNDO DA CENA no mapa do mestre (26/12/2026): mostrar ou esconder enquanto ele edita. Preferência DESTE computador, como
@@ -50,3 +51,6 @@ function armazemDoNavegador(): Armazem | null {
 }
 
 export const useFundoNoEditor = criarFundoNoEditorStore(armazemDoNavegador())
+
+/** O fundo da cena está à vista no mapa do mestre: a cena tem um, ligado, e ele não o escondeu. */
+export const fundoNoMapaDoMestre = (fora: MapData['ladoDeFora']): boolean => fora !== undefined && fora.desligado !== true && useFundoNoEditor.getState().mostrar

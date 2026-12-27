@@ -46,7 +46,7 @@ import { criarNeblinaDoEditor } from '../../neblinaNoEditor'
 import { criarParticulasDoMapa } from '../../particulasDoMapa'
 import { criarFundoDaCena, luzDaTinta, mapaDoFundo } from '../../fundoDaCena'
 import { efeitoDeFora } from '../../../regras/vistaDoPredio'
-import { useFundoNoEditor } from '../../../stores/fundoNoEditorStore'
+import { fundoNoMapaDoMestre, useFundoNoEditor } from '../../../stores/fundoNoEditorStore'
 import { criarPorNo } from '../../pilhaDeCamadas'
 import type { ContextoDoPiso } from '../../pisoDesenhado'
 import { criarSelosDosObjetos } from '../../selosDosObjetos'
@@ -97,6 +97,7 @@ export interface ContextoDosRenderersDoMapa {
   /** A faixa `claroDasJanelas`: o sol que entra pela janela. */
   readonly claroDasJanelasContainer: Container
   readonly sombrasNoEditor: SombrasNoEditor
+  readonly redrawMapBounds: () => void
 }
 
 export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
@@ -238,6 +239,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     palco: ctx.app.stage,
     mundo: ctx.world,
     tela: () => ctx.app.screen,
+    renderer: ctx.app.renderer,
     comVistasDoAlto: true,
     aoTrocar: (paisagem) => {
       ctx.el.dataset.fundoDaCena = paisagem
@@ -250,8 +252,9 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     const { ladoDeFora: fora, width: largura, height: altura, grid } = map
     if (fundoLido !== null && fundoLido.fora === fora && fundoLido.mostrar === mostrar && fundoLido.largura === largura && fundoLido.altura === altura && fundoLido.grid === grid) return
     fundoLido = { fora, mostrar, largura, altura, grid }
-    const aparece = mostrar && fora !== undefined && fora.desligado !== true
-    fundoDaCena.mostrar(aparece ? { ...fora, ...efeitoDeFora(fora) } : null, mapaDoFundo(map))
+    fundoDaCena.mostrar(fora !== undefined && fundoNoMapaDoMestre(fora) ? { ...fora, ...efeitoDeFora(fora) } : null, mapaDoFundo(map))
+    // A borda do mapa muda com o fundo: o retângulo só fica sem ele.
+    ctx.redrawMapBounds()
     ctx.desenho.pedir()
   }
   // AVISO DE QUE DÁ PARA USAR (23/12/2026): o contorno e a seta, no palco, logo acima do mundo.
