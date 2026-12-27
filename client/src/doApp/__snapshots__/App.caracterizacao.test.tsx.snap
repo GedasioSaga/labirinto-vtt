@@ -26202,7 +26202,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>-hint" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-hint">No editor, a ficha vira um fantasma transparente, ainda clicável.</p>
+<p class="lb-field__hint" id="<id>-hint">Os jogadores também não veem. No seu mapa, vira um fantasma transparente, ainda clicável.</p>
 </div>
 </div>
 </section>

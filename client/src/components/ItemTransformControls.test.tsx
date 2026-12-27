@@ -68,6 +68,15 @@ describe('ItemTransformControls', () => {
     expect(container.querySelector('[hidden]')).toBeNull()
   })
 
+  it('Objeto: embaixo do "Oculto no editor", à vista, a frase diz que os jogadores também não veem', () => {
+    render({ title: 'Objeto' })
+    const frase = document.getElementById(caixa('Oculto no editor')?.getAttribute('aria-describedby') ?? 'sem-id')
+    expect(frase, '"Oculto no editor" sem frase ligada').not.toBeNull()
+    expect(texto(frase)).toBe(OCULTO_NO_EDITOR_HINT)
+    // Fixa: sem isto o painel a esconde num balão que só abre ao pairar (`lib/dicaDoPainel.ts`).
+    expect(frase?.classList.contains('lb-field__hint--fixa')).toBe(true)
+  })
+
   it('raros no Avançado: Travado e "Oculto para jogadores" à vista; Rotação e "Oculto no editor" no Avançado fechado', () => {
     render({ rarosNoAvancado: true })
     const secao = container.querySelector('section')
@@ -107,7 +116,7 @@ describe('ItemTransformControls', () => {
     const dicaDoOculto = document.getElementById(caixa('Oculto no editor')?.getAttribute('aria-describedby') ?? 'sem-id')
     expect(dicaDoOculto, '"Oculto no editor" sem frase ligada').not.toBeNull()
     expect(dicaDoOculto?.textContent).toBe(OCULTO_NO_EDITOR_HINT)
-    expect(OCULTO_NO_EDITOR_HINT).toMatch(/editor/)
+    expect(OCULTO_NO_EDITOR_HINT).toMatch(/jogadores também não veem/)
   })
 
   it('ficha girada ou oculta no editor: o Avançado nasce aberto (o que está na ficha não se esconde)', () => {
