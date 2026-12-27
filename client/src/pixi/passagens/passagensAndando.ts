@@ -13,20 +13,44 @@ import { tintaDoDesgaste } from '../moveis/tintaDoDesgaste'
 import { comoNoPasso } from './comoNoPasso'
 
 /**
- * A FOLHA QUE ANDA (ideia 8, 26/12/2026): enquanto a grade sobe ou a porta gira, o objeto sai no desenho de todos sem a folha
+ * A FOLHA QUE ANDA (ideia 8, 26/12/2026): enquanto a grade sobe, a porta gira ou a grade corre de lado, o objeto sai no desenho de todos sem a folha
  * (`comoNoPasso`), e a folha sai aqui, num nó por cima, com a imagem do mesmo raster. Por quadro só mudam posição e giro. Parou, o
  * nó some e a peça volta a ser a imagem inteira da versão dela. O mesmo módulo serve o editor e a página da jogadora.
  */
 
-/** Px de protótipo por casa, e as medidas dos desenhos (`texturas/meioTermo/moveis/`), para o nó casar com a imagem. */
+/**
+ * Px de protótipo por casa, e as medidas dos desenhos (`texturas/meioTermo/moveis/`), para o nó casar com a imagem. Copiadas de lá, e não
+ * importadas: aquela pasta só carrega quando o mapa tem móvel com textura.
+ */
 const PROTO = 56
+/** O tanto que o desenho cresce com o menor lado da pegada: `casas` é a pegada de partida; preso entre 0,8 e 1,5 onde o desenho prende. */
+const escalaDoDesenho = (w: number, h: number, casas = 1): number => Math.min(w, h) / (PROTO * casas)
+const escalaPresa = (w: number, h: number): number => Math.min(1.5, Math.max(0.8, escalaDoDesenho(w, h)))
+/** A meia largura da linha de barras da grade de corredor e a beira de dentro do batente dela. */
+const linhaDaGrade = (w: number): { readonly xb: number; readonly beira: number } => ({ xb: w / 2 - 3.2, beira: w / 2 - 6 })
 type DesenhoDaFolha =
   | { readonly jeito: 'sobe'; /** A beira de onde a folha sai e até onde vai, em casas do meio da peça. */ readonly beira: number; readonly fim: number; readonly meiaLargura: number; /** A fenda onde a cabeça da grade aparece quando ela está em cima. */ readonly fenda: { readonly y: number; readonly h: number } }
-  | { readonly jeito: 'gira'; /** Quanto a dobradiça fica para dentro do canto sudoeste, em px de protótipo. */ readonly recuo: number; readonly giro: number }
+  | { readonly jeito: 'gira'; /** Onde está a dobradiça, a partir do meio da peça, na pegada de `w` por `h` px de protótipo. */ readonly eixo: (w: number, h: number) => readonly [number, number]; readonly giro: number }
+  | { readonly jeito: 'corre'; /** Quanto a folha anda para a esquerda, e o vão em que ela aparece, em px de protótipo. */ readonly percurso: (w: number) => number; readonly beira: (w: number) => number }
+
+const GRAUS = Math.PI / 180
 
 const FOLHAS: Readonly<Partial<Record<TipoMobilia, DesenhoDaFolha>>> = {
   portaoComGradeLevadica: { jeito: 'sobe', beira: 0.5, fim: 0.95, meiaLargura: 0.44, fenda: { y: 0.232, h: 0.034 } },
-  jaulaDeChao: { jeito: 'gira', recuo: 2.6, giro: (105 * Math.PI) / 180 },
+  jaulaDeChao: { jeito: 'gira', eixo: (w, h) => [2.6 - w / 2, h / 2 - 2.6], giro: 105 * GRAUS },
+  gaiolaSuspensa: { jeito: 'gira', eixo: (w, h) => [0.06 * w - 3.9 * escalaPresa(w, h), 9.4 * escalaPresa(w, h) - 0.125 * h], giro: 165 * GRAUS },
+  celaComGrade: { jeito: 'gira', eixo: (w, h) => [-20.16 * escalaDoDesenho(w, h, 2), h / 2 - 5 * escalaDoDesenho(w, h, 2)], giro: -100 * GRAUS },
+  portaoDeJaula: { jeito: 'gira', eixo: (w, h) => [6.7 * escalaPresa(w, h) - w / 2, 4.2 * escalaPresa(w, h) - h / 2], giro: 84 * GRAUS },
+  gradeDeCorredor: {
+    jeito: 'corre',
+    // A última barra para no lugar da primeira: é o que o desenho da aberta mostra.
+    percurso: (w) => {
+      const { xb } = linhaDaGrade(w)
+      const vaos = Math.max(3, Math.round((xb * 2) / 7))
+      return ((vaos - 2) * xb * 2) / vaos
+    },
+    beira: (w) => linhaDaGrade(w).beira,
+  },
 }
 
 /** O ferro da cabeça da grade na fenda: a cor média do PREGO no desenho dela erguida. */
@@ -56,6 +80,8 @@ export interface PassagensAndando {
   acompanhar(props: readonly Prop[], mapaId: string, animar: boolean, vistaDosMoveis: MapData['vistaDosMoveis']): ReadonlySet<string>
   /** Põe a folha de cada peça que anda no nó de `pai`, já na pose deste instante. */
   desenhar(props: readonly Prop[], pai: (prop: Prop) => Container, tela: TelaDasPassagens): void
+  /** A folha desta peça está andando agora? */
+  anda(id: string): boolean
   destruir(): void
 }
 
@@ -80,8 +106,13 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
     const peca = pecaQueAbre(prop.mobilia)
     if (m === undefined || folha === undefined || peca === undefined) return
     const abertura = aberturaEm(m, agora())
+    if (folha.jeito === 'corre') {
+      pivo.position.set(-folha.percurso(prop.width / escalaDaImagem.x) * escalaDaImagem.x * abertura, 0)
+      return
+    }
     if (folha.jeito === 'gira') {
-      pivo.pivot.set(folha.recuo * escalaDaImagem.x - prop.width / 2, prop.height / 2 - folha.recuo * escalaDaImagem.y)
+      const [x, y] = folha.eixo(prop.width / escalaDaImagem.x, prop.height / escalaDaImagem.y)
+      pivo.pivot.set(x * escalaDaImagem.x, y * escalaDaImagem.y)
       pivo.position.copyFrom(pivo.pivot)
       pivo.rotation = folha.giro * abertura
       return
@@ -124,12 +155,19 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
     return { no, mascara, pivo, corpo, desenho, cabeca, escalaDaImagem: { x: 1, y: 1 }, prop }
   }
 
-  /** A beira do vão esconde o que da grade já subiu; a porta que gira não tem máscara. */
-  function recortar({ prop, mascara, pivo, cabeca }: NoDaFolha): void {
+  /** A beira do vão esconde o que da grade já subiu, e o batente, o que já correu para dentro dele; a porta que gira não tem máscara. */
+  function recortar({ prop, mascara, pivo, cabeca, escalaDaImagem }: NoDaFolha): void {
     const folha = prop.mobilia === undefined ? undefined : FOLHAS[prop.mobilia]
     const peca = pecaQueAbre(prop.mobilia)
     mascara.clear()
     cabeca.clear()
+    if (folha?.jeito === 'corre') {
+      const beira = folha.beira(prop.width / escalaDaImagem.x) * escalaDaImagem.x
+      mascara.visible = true
+      mascara.rect(-beira, -prop.height, beira * 2, prop.height * 2).fill(0xffffff)
+      pivo.mask = mascara
+      return
+    }
     if (folha?.jeito !== 'sobe' || peca === undefined) {
       pivo.mask = null
       mascara.visible = false
@@ -148,7 +186,10 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
     const raster = modulo.rasterDosMoveis()
     const { prop, desenho, corpo } = no
     raster.abrirPassada(desenho, () => {
-      if (!desenho.destroyed && nos.get(prop.id) === no) pintar(no, tela)
+      if (desenho.destroyed || nos.get(prop.id) !== no) return
+      pintar(no, tela)
+      recortar(no)
+      posar(no)
     })
     try {
       const mostrar = raster.imagemParaDesenhar(comoNoPasso(prop), tela.escala, tela.resolucao, undefined, undefined, 'peca:0')?.mostrar ?? null
@@ -200,11 +241,13 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
         no.no.position.set(prop.x, prop.y)
         no.no.rotation = rotationToRadians(prop.rotation)
         no.no.alpha = tela.alfa?.(prop) ?? 1
-        recortar(no)
+        // A imagem primeiro: é dela que saem as medidas do recorte e da pose.
         pintar(no, tela)
+        recortar(no)
         posar(no)
       }
     },
+    anda: (id) => rastro.andando.has(id),
     destruir() {
       if (noRelogio) opcoes.ticker.remove(quadro)
       noRelogio = false

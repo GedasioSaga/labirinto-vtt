@@ -91,7 +91,9 @@ describe('rasterDosMoveis: as chaves de antes do corte', () => {
     // uma com 04e2145cc), porque girada e vista de cima ela saía com o desenho da 3/4. O hash de antes era d545641d…31e8f.
     // 26/12/2026 (`ba5f02bad`): só `portaoComGradeLevadica`, 3 das 7891 linhas (`desvioDaSombraDaPeca` da folha da grade, que
     // passou a ser peça própria). A imagem dele e a de todos os outros tipos saiu igual, comparada ponto a ponto com a 0.6.63.
-    expect(await hash(linhas.join('\n'))).toBe('2e186d8f13ed23fc56b06ccb2bd4746229b24e572585a7523295431e6a6da0b5')
+    // 27/12/2026 (a chave `GRADES_QUE_ABREM` ligada): só `celaComGrade`, 3 das 7891 linhas, pelo mesmo motivo (a porta da cela
+    // passou a ser peça própria, e não projeta sombra). Comparadas uma a uma com as do hash de antes, 2e186d8f…a0b5.
+    expect(await hash(linhas.join('\n'))).toBe('3966fe3da7f7a94d6a248eea163d2ab228e1bcabc2b712dd341ad06470bd9716')
     // Com as 6312 chaves, a máquina ocupada passou dos 5 s do padrão (15/12/2026).
   }, 60_000)
 

@@ -76,6 +76,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['nomesDosLugaresContainer', ['salas']],
   ['sombrasDasFichas', []],
   ['tokensContainer', ['tokens']],
+  // 27/12/2026: as barras da jaula, por cima da ficha presa nela, faixa fixa.
+  ['barrasDasJaulas', []],
   ['concealZonesContainer', []],
   ['pinsContainer', ['anotacoes']],
   ['telhadosContainer', ['telhados']],
@@ -200,6 +202,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // 22/12/2026 (item 4): a sombra das fichas, logo embaixo delas.
   ['sombrasDasFichas', []],
   ['tokens', ['tokens']],
+  // 27/12/2026: as barras da jaula, por cima da ficha presa nela, faixa fixa.
+  ['barrasDasJaulas', []],
   // A PORTA DO VEÍCULO (26/12/2026): por cima do casco, faixa fixa.
   ['portasDosVeiculos', []],
   // FECHADURAS G3b: o selo da porta trancada acima da névoa e das fichas, faixa fixa.
@@ -233,7 +237,7 @@ describe('FAIXAS de hoje', () => {
     const sobre = FAIXAS_JOGADOR.filter((f) => f.zona === 'sobre-a-nevoa').map((f) => f.id)
     const semZona = FAIXAS_JOGADOR.filter((f) => f.zona === undefined).map((f) => f.id)
     // As construções (12/11/2026) também, logo abaixo dos telhados: o telhado da casa cobre o pilar de dentro dela.
-    expect(sobre).toEqual(['construcoes', 'farLights', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
+    expect(sobre).toEqual(['construcoes', 'farLights', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'barrasDasJaulas', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
     // E nada novo de Chão (terreno, chão molhado, água) escapa da névoa.
     for (const id of ['terrenoMask', 'terrenoContainer', 'chaoMolhadoMask', 'chaoMolhadoContainer', 'aguaParadaMask', 'aguaParadaContainer', 'aguaVivaMask', 'aguaContainer']) {
       expect(FAIXAS_JOGADOR.find((f) => f.id === id)?.zona, id).toBe('sob-a-nevoa')
@@ -311,7 +315,7 @@ describe('ordemDeRender', () => {
   it('item de outro tipo numa camada padrão no lugar fica logo acima da âncora dela', () => {
     const ordem = pares(ordemDeRender(MODELO_PADRAO, FAIXAS_EDITOR, [{ faixa: 'wallsGraphics', camada: 'tokens' }]))
     const i = ordem.findIndex(([id]) => id === 'tokensContainer')
-    expect(ordem.slice(i, i + 3)).toEqual([['tokensContainer', ['tokens']], ['wallsGraphics', ['tokens']], ['concealZonesContainer', []]])
+    expect(ordem.slice(i, i + 3)).toEqual([['tokensContainer', ['tokens']], ['wallsGraphics', ['tokens']], ['barrasDasJaulas', []]])
   })
 
   it('par que já é nativo, de faixa fixa ou de camada inexistente é ignorado', () => {
