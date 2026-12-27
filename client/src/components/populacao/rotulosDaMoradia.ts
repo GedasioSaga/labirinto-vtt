@@ -94,17 +94,20 @@ export function textoDoPreso(quem: string, preso: MoradorPreso): string {
 }
 export const textoDoDestrancar = (portas: number): string => (portas <= 1 ? 'Destrancar a porta' : `Destrancar as ${portas} portas`)
 
-/** "Aberta de Dia e Tarde · Morador 1 da Casa 2 atende", ou o que falta. */
-export function estadoDaLoja(l: LojaComDono): string {
+/** "Dia, Tarde · Rosa Lima atende", ou o que falta para ela abrir. */
+export function estadoDaLoja(l: LojaComDono, quem: string | null): string {
   if (l.falta === 'lugar') return 'lugar sumiu'
   if (l.falta === 'balcao') return 'sem balcão'
   if (l.falta === 'gente') return 'sem dono'
   if (l.abre.length === 0) return 'sem hora'
-  return l.abre.map((p) => NOME_DA_HORA[p]).join(', ')
+  const horas = l.abre.map((p) => NOME_DA_HORA[p]).join(', ')
+  return quem === null ? horas : `${horas} · ${quem} atende`
 }
-export const moradorDaCasa = (n: number, casa: string): string => `${nomeDoMorador({ n })} · ${casa}`
+export const moradorDaCasa = (nome: string, casa: string): string => (casa === '' ? nome : `${nome} · ${casa}`)
 /** A ficha que nasceu do lojista ("Falo com aquele ali"). */
 export const aFichaAtende = (nome: string): string => `${nome} (ficha)`
+/** O nome da ficha que ainda não tem nenhum. */
+export const ALGUEM = 'Alguém'
 export const oAppEscolhe = (quem: string | null): string => (quem === null ? 'Escolha automática' : `Automático: ${quem}`)
 
 /** A linha do cartão da sala: "Esta casa dorme 5 · 4 moradores". */

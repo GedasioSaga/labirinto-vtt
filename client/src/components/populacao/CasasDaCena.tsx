@@ -19,6 +19,7 @@ import { ChevronDownIcon } from '../icons'
 import { FichaDaPagina } from '../livro/FichaDaPagina'
 import { MORADOR_COM_MEMORIA } from '../../regras/populacao/chaveDaMemoria'
 import { BotaoDoFalo } from './ZonaNestaCena'
+import { useNomesDaCena } from './nomesDaCena'
 import './moradia.css'
 import * as M from './rotulosDaMoradia'
 
@@ -74,7 +75,7 @@ export function CasasDaCena() {
               </Botao>
             </Acoes>
           )}
-          {MORADOR_COM_MEMORIA && casas.length > 0 && <BotaoDoFalo />}
+          {MORADOR_COM_MEMORIA && (casas.length > 0 || map.tokens.some((t) => t.censo !== undefined)) && <BotaoDoFalo />}
           <ul className="pop-zonas" aria-label={M.CASAS_DESTA_CENA}>
             {linhas.map((linha) => (
               <LinhaDaCasa key={linha.chave} linha={linha} linhas={linhas} presos={linha.casa === null ? 0 : presos.filter((id) => id === linha.casa?.casa.id).length} aberta={aberta === linha.chave} onAlternar={() => setAberta(aberta === linha.chave ? null : linha.chave)} />
@@ -229,6 +230,7 @@ function SemCama({ casa, linhas }: { casa: CasaComGente; linhas: readonly Linha[
 /** Quem tem cama (ou balcão) e não chega: a frase com o motivo e o botão. Lê a sessão só da casa aberta. */
 function PresosDaCasa({ casa }: { casa: CasaComGente }) {
   const gente = useVidaStore((s) => s.gente.get(cenaAbertaDaVida()) ?? SEM_GENTE)
+  const nome = useNomesDaCena()
   const presos = gente.flatMap((f) => (f.morador?.casa === casa.casa.id && f.morador.preso !== undefined ? [{ id: f.id, n: f.morador.n, cama: f.morador.cama, preso: f.morador.preso }] : []))
   if (presos.length === 0) return null
   return (
@@ -237,7 +239,7 @@ function PresosDaCasa({ casa }: { casa: CasaComGente }) {
         const propId = cama?.slice(0, cama.lastIndexOf('#'))
         return (
           <li key={id} className="pop-moradia__aviso">
-            <p className="pop-moradia__falta">{M.textoDoPreso(M.nomeDoMorador({ n }), preso)}</p>
+            <p className="pop-moradia__falta">{M.textoDoPreso(nome({ casa: casa.casa.id, n }), preso)}</p>
             {preso.portas.length > 0 ? (
               <Botao tamanho="p" onClick={() => preso.portas.forEach((porta) => useMapStore.getState().setDoorLocked(porta, false))}>
                 {M.textoDoDestrancar(preso.portas.length)}
