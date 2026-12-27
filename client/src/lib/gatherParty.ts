@@ -13,6 +13,8 @@ import { seatTokenCenter, tokenSizeInSquares, type Point } from './tokenSize'
 import { passengersOf, vehicleCarrying, withRiders } from './vehicle'
 import { casasDoCasco } from './veiculo/casasDoCasco'
 import { casasAteOCorpo, temCorpo, type FichaComCorpo } from '../regras/veiculo/corpo'
+import { ondeDaPe } from '../regras/veiculo/daPe'
+import { pisoDe } from './pisos'
 
 /**
  * REUNIR O GRUPO AQUI (G5) — a parte pura: ONDE cada ficha assenta em volta
@@ -395,12 +397,21 @@ export function vehicleRiderSpots(
  * regra de `gatherSpots` (no chão, sem parede no meio, sem ficha em cima).
  * `ignore`: fichas que não contam como ocupadas — as que o jogador não vê:
  * desviar delas diria que há algo ali. Sem casa livre, fica onde está.
+ *
+ * Só em TERRA FIRME (`ondeDaPe`, 26/12/2026), como na saída pela porta: quem
+ * está em cima da água, da lava ou do abismo vai para a margem. `null` = nada
+ * de firme por perto: não dá para descer aqui.
  */
-export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set()): Point {
+export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set()): Point | null {
   const here = { x: rider.x, y: rider.y }
-  const size = tokenSizeInSquares(rider)
-  if (!seatIsTaken({ ...map, tokens: [vehicle] }, here, size)) return here
-  return gatherSpots(map, here, [size], new Set([...ignore, rider.id]))[0] ?? here
+  const daPe = ondeDaPe(map, pisoDe(rider), rider)
+  if (daPe(here) && !seatIsTaken({ ...map, tokens: [vehicle] }, here, tokenSizeInSquares(rider))) return here
+  return gatherSpots(map, here, [tokenSizeInSquares(rider)], new Set([...ignore, rider.id]), [], daPe)[0] ?? (daPe(here) ? here : null)
+}
+
+/** O MESTRE tira a ficha do veículo: em terra firme se houver, senão na casa livre mais perto, com água ou sem. */
+export function disembarkSpotDoMestre(map: MapData, vehicle: Token, rider: Token): Point {
+  return disembarkSpot(map, vehicle, rider) ?? gatherSpots(map, rider, [tokenSizeInSquares(rider)], new Set([rider.id]))[0] ?? { x: rider.x, y: rider.y }
 }
 
 /** Uma ficha que a reunião põe em volta do pino. */

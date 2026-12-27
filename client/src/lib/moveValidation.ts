@@ -67,6 +67,8 @@ export type TokenMoveRejection =
   | 'agua'
   /** ABISMO no caminho (`lib/abismo.ts`): a ficha do jogador não entra no buraco. */
   | 'abismo'
+  /** O veículo que "Só anda na água" ia para a terra (`regras/veiculo/naAgua.ts`; a sessão confere). */
+  | 'fora_da_agua'
 
 /**
  * Por que o movimento aceito parou em outro lugar que não o pedido.

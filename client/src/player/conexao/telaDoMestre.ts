@@ -114,6 +114,7 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
       }
       move.prevX = token.x
       move.prevY = token.y
+      move.antes = next
       next = withTokenAt(next, move.tokenId, move.x, move.y)
     }
     // LUGARES: o desenho sai do recorte do MESTRE (`map`), não do `next` com os

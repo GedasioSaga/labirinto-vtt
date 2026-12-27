@@ -16,6 +16,7 @@ import { carriedBy } from '../../lib/carry'
 import { vehicleCarrying, driverOf, passengerIdsOf, driveTarget, moveTokenWithVehicle, withRiders } from '../../lib/vehicle'
 import { mapaComOJeitoDoVeiculo } from '../../regras/movimento/jeito'
 import { temCorpo } from '../../regras/veiculo/corpo'
+import { andaNaAgua } from '../../regras/veiculo/naAgua'
 import { passoDoCorpo } from '../../regras/veiculo/passoDoCorpo'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
@@ -315,6 +316,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
    * CONSTRUÇÕES (12/11/2026, decisão do mestre): o objeto que barra a ficha do
    * jogador barra também o veículo que ele dirige (`objetosBarram`); a recusa
    * "Objeto no caminho" só do objeto que está na tela dele (`aVista`); a água que barra e o abismo, também.
+   * O que "Só anda na água" não vai para a terra (`andaNaAgua`, 26/12/2026).
    */
   function driveVehicleStep(
     map: MapData,
@@ -330,11 +332,12 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     if (estaCongelada(vehicle) || congeladaPresaA(map, [vehicle.id]) !== null) return { ok: false, reason: 'congelado' }
     const step = validateTokenMove(mapaDoPiso(map, pisoDe(vehicle)), { playerId: '', tokenId: vehicle.id, x: target.x, y: target.y }, {}, { isHost: true, objetosBarram: true, ...aVista })
     if (!step.ok) return { ok: false, reason: step.reason }
-    if (!temCorpo(vehicle)) return { ok: true, ...target }
+    if (!temCorpo(vehicle)) return andaNaAgua(map, vehicle, target) ? { ok: true, ...target } : { ok: false, reason: 'fora_da_agua' }
     // V3 (26/12/2026): o meio passa; o corpo inteiro também precisa passar, e chega de lado meia casa no máximo para caber. Na
     // batalha as casas mandam: sem esse acerto. A recusa é a da parede, sem dizer o que segurou.
     const passo = passoDoCorpo(map, vehicle, target, { encaixa })
-    return passo === null ? { ok: false, reason: 'wall' } : { ok: true, vehicleId: vehicle.id, x: passo.x, y: passo.y }
+    if (passo === null) return { ok: false, reason: 'wall' }
+    return andaNaAgua(map, vehicle, passo) ? { ok: true, vehicleId: vehicle.id, x: passo.x, y: passo.y } : { ok: false, reason: 'fora_da_agua' }
   }
 
   /**

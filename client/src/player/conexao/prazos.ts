@@ -68,11 +68,12 @@ export function textoDoEsbarrao(andou: number, pediu: number): string {
 export const MOVE_NOTICE_TEXT: Record<TokenMoveLanding, string> = {
   nearest_floor: 'O chão sumiu debaixo da ficha: ela foi para o chão mais perto',
 }
-/** VEÍCULO: por que o "Subir" não valeu, em uma linha curta. O resto das recusas (trava, vez) reusa a frase do passo. */
-export type VehicleNotice = 'veiculo_cheio' | 'veiculo_longe'
+/** VEÍCULO: por que o "Subir" ou o "Descer" não valeu, em uma linha curta. O resto das recusas (trava, vez) reusa a frase do passo. */
+export type VehicleNotice = 'veiculo_cheio' | 'veiculo_longe' | 'veiculo_sem_saida'
 export const VEHICLE_NOTICE_TEXT: Record<VehicleNotice, string> = {
   veiculo_cheio: 'Veículo cheio',
   veiculo_longe: 'Chegue mais perto do veículo',
+  veiculo_sem_saida: 'Não dá para sair aqui agora: não há terra firme por perto',
 }
 /**
  * O que o aviso do rodapé (`moveNotice`) pode dizer. CLICAR PARA ANDAR: as
@@ -99,6 +100,7 @@ const MOVE_REJECTIONS: readonly (TokenMoveRejection | MotivoDaCaminhada)[] = [
   'objeto',
   'agua',
   'abismo',
+  'fora_da_agua',
   'caminhada_desligada',
   'nevoa',
 ]

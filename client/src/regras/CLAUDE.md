@@ -48,6 +48,8 @@ A regra que o mestre (`net/hostSession.ts` e os módulos de `net/sessao/`, que d
     - `corpo.ts`: a tabela das peças que andam (`PECAS`: para que lado a arte olha, lugares, se nada), as medidas, os cantos, o toque, a distância até a borda e os assentos. Peça nova que vira veículo entra só ali.
     - `passoDoCorpo.ts`: o corpo contra parede, porta, água e objeto, na reta e no giro. O `rotacaoNoDestino` decide a frente nova e é determinístico: o mestre, a sessão e o desfazer chegam ao mesmo giro.
     - `conversao.ts`: `objetoViraVeiculo`, `veiculoViraObjeto` e as frases de por que não dá. Sem andar, a volta devolve a mesma lista de objetos, campo a campo (`conversao.test.ts`).
+    - `naAgua.ts`: "Só anda na água" (`TokenVehicle.soNaAgua`, ligada no bote que vem do mapa, chave no cartão Veículo). Conta o meio do veículo, com 0,4 casa de folga na beira; ponte por cima não segura; piso sem água nenhuma não prende. `daPe.ts`: onde a ficha dá pé (`ondeDaPe`), a regra única de quem sai pela porta e de quem desce.
+    - `naTela.ts`: o veículo que a jogadora dirige, só pelo que a tela dela mostra (`veiculoQueElaDirige`), e o passo dele antes da resposta do mestre (`passoNaTela`, `comoEstava`).
 - `veiculo.ts` (antes: `ridesWithoutDriving` no mestre, `vaiSemDirigir(token)` no jogador e `aboardOf` no recorte):
   - `marcaABordo(map, tokenId)`: `lib/nevoa/faseDasFichasELuzes.ts` (a marca `aBordo` do recorte) e `net/sessao/viagensNaSessao.ts`;
   - `vaiABordoSemDirigir(marca)`: `net/sessao/viagensNaSessao.ts` (`validTravel`) e `lib/pinTravelers.ts`.

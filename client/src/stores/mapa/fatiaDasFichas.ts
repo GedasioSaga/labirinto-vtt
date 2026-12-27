@@ -12,7 +12,7 @@ import { mapaComAsLigacoes } from '../../lib/ligarFicha'
 import { mapaComAura } from '../../lib/auras'
 import { mapaComFormaVisivel } from '../../lib/formaVisivel'
 import { attachCarried, releaseCarried } from '../../lib/carry'
-import { assentarNoCorpo, boardVehicle, comMotorista, comTripulacaoContada, passengerIdsOf, setVehicleSeats as setVehicleSeatsOnMap, vehicleCarrying } from '../../lib/vehicle'
+import { assentarNoCorpo, boardVehicle, comMotorista, comSoNaAgua, comTripulacaoContada, passengerIdsOf, setVehicleSeats as setVehicleSeatsOnMap, vehicleCarrying } from '../../lib/vehicle'
 import { comComando } from '../../lib/veiculo/comando'
 import { trazerABordo } from '../../lib/veiculo/trazerABordo'
 import { descerDoVeiculo } from '../../lib/veiculo/descerDoVeiculo'
@@ -162,6 +162,10 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
     },
     contarTripulacao: (vehicleId, conta) => {
       const next = comTripulacaoContada(get().map, vehicleId, conta)
+      if (next !== get().map) withHistory(() => next)
+    },
+    prenderNaAgua: (vehicleId, preso) => {
+      const next = comSoNaAgua(get().map, vehicleId, preso)
       if (next !== get().map) withHistory(() => next)
     },
     darOVolante: (vehicleId, tokenId) => {

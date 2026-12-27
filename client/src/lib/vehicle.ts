@@ -37,7 +37,7 @@ function isSeatCount(value: unknown): value is number {
 }
 
 /** O que o veículo tem além dos lugares e de quem vai nele: passa de uma versão dele para a outra (subir, descer, trocar os lugares). */
-type RestoDoVeiculo = Pick<TokenVehicle, 'melhorias' | 'entrada' | 'contaTripulacao' | 'motorista' | 'motoristaVeioDe'>
+type RestoDoVeiculo = Pick<TokenVehicle, 'melhorias' | 'entrada' | 'contaTripulacao' | 'motorista' | 'motoristaVeioDe' | 'soNaAgua'>
 
 /**
  * A marca de quem dirige que ainda vale com `ids` a bordo. Quem dirigia saiu: com mapa de dentro o volante fica VAGO, porque
@@ -64,6 +64,7 @@ function buildVehicle(lugares: number, passageiros: readonly string[], resto: Re
     ...(motorista === undefined ? {} : { motorista }),
     // De onde ela veio só vale com ela no volante: quem o larga, ou desce, não deixa a volta para o próximo.
     ...(typeof motorista === 'string' && resto.motoristaVeioDe !== undefined ? { motoristaVeioDe: resto.motoristaVeioDe } : {}),
+    ...(resto.soNaAgua === true ? { soNaAgua: true } : {}),
   }
 }
 
@@ -99,6 +100,7 @@ export function readTokenVehicle(value: unknown): TokenVehicle | undefined {
     ...(value.contaTripulacao === true ? { contaTripulacao: true } : {}),
     ...(motorista === null || (typeof motorista === 'string' && motorista.length <= PASSENGER_ID_MAX_LENGTH) ? { motorista } : {}),
     ...(ehId(motoristaVeioDe) ? { motoristaVeioDe } : {}),
+    ...(value.soNaAgua === true ? { soNaAgua: true } : {}),
   })
 }
 
@@ -244,8 +246,9 @@ export function assentarNoCorpo(map: MapData, vehicleId: string): MapData {
 /**
  * O passo do veículo com corpo: ele vira para onde anda (`rotacaoNoDestino`), o farol e a porta presos nele giram junto, e quem
  * vai a bordo senta de novo. Ninguém fica para trás: quem confere a parede é o corpo inteiro, antes (`passoDoCorpo`).
+ * A tela de quem dirige faz a mesma conta com o carro na mão (`regras/veiculo/naTela.ts`).
  */
-function andarComOCorpo(map: MapData, veiculo: Token & FichaComCorpo, x: number, y: number): MapData {
+export function andarComOCorpo(map: MapData, veiculo: Token & FichaComCorpo, x: number, y: number): MapData {
   const rotation = rotacaoNoDestino(map, veiculo, { x, y })
   const giro = ((rotation - (veiculo.rotation ?? 0)) * Math.PI) / 180
   const [cos, sin] = [Math.cos(giro), Math.sin(giro)]
@@ -375,6 +378,15 @@ export function comEntrada(map: MapData, vehicleId: string, entrada: string | nu
   if (vehicle === null || vehicle.entrada === (entrada ?? undefined)) return map
   const { entrada: _antes, ...resto } = vehicle
   return withVehicle(map, vehicleId, entrada === null ? resto : { ...resto, entrada })
+}
+
+/** "Só anda na água" (`regras/veiculo/naAgua.ts`). Desligado, a chave sai. */
+export function comSoNaAgua(map: MapData, vehicleId: string, preso: boolean): MapData {
+  const token = map.tokens.find((t) => t.id === vehicleId)
+  const vehicle = token === undefined ? null : vehicleOf(token)
+  if (vehicle === null || (vehicle.soNaAgua === true) === preso) return map
+  const { soNaAgua: _antes, ...resto } = vehicle
+  return withVehicle(map, vehicleId, preso ? { ...resto, soNaAgua: true } : resto)
 }
 
 /** "Contar a tripulação": os NPCs dentro também ocupam lugar. Desligado, a chave sai. */

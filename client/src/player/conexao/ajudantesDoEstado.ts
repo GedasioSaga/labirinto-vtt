@@ -1,7 +1,7 @@
 /** Ajudantes sobre o estado do jogador: notas e chat não lidos, listas, a ficha no mapa e a caminhada (`Walk`, `PendingMove`). Saiu do `playerConnection.ts`, que reexporta o público. */
 import type { MapData, Token } from '../../types/map'
-import { moveTokenCarryingLights } from '../../lib/lightAttachment'
 import { NOTEBOOK_MAX_NOTES, type NoteEntry } from '../../net/protocol'
+import { passoNaTela } from '../../regras/veiculo/naTela'
 import type { ChatLog } from './chatECorreio'
 import type { PlayerState } from './estado'
 
@@ -28,6 +28,8 @@ export interface PendingMove {
   prevY: number
   /** MODO BATALHA: os blocos que a prévia contou com as paredes que ele conhece; o host pode parar antes. */
   previstos?: number
+  /** O mapa da tela antes deste passo: a recusa devolve o veículo que ela dirigia ao lugar e ao giro de antes. */
+  antes: MapData
 }
 
 /**
@@ -65,8 +67,9 @@ export function appendIds(list: string[], extra: string[]): string[] {
 }
 
 /** Mesma regra do mestre: a tocha presa na ficha anda junto (`lib/lightAttachment.ts`). */
+/** O passo na tela, antes de o mestre responder: a ficha e, se ela dirige, o veículo com quem vai nele. */
 export function withTokenAt(map: MapData, tokenId: string, x: number, y: number): MapData {
-  return moveTokenCarryingLights(map, tokenId, x, y)
+  return passoNaTela(map, tokenId, x, y)
 }
 
 export function withTokenPatch(map: MapData, tokenId: string, patch: Partial<Token>): MapData {

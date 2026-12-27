@@ -113,6 +113,7 @@ describe('superfície do playerConnection', () => {
         "VEHICLE_NOTICE_TEXT": {
           "veiculo_cheio": "Veículo cheio",
           "veiculo_longe": "Chegue mais perto do veículo",
+          "veiculo_sem_saida": "Não dá para sair aqui agora: não há terra firme por perto",
         },
         "WAIT_ENDED_NOTICE_TTL_MS": 60000,
         "WAKE_PROBE_MS": 800,

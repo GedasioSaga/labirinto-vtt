@@ -152,13 +152,25 @@ function provaCom(aguas: readonly AguaNaProva[], pontes: readonly Prop[], grid: 
   }
 }
 
+/** A água do mapa do mestre pronta para a prova, com o corte da comporta dela. */
+function naProvaDoMestre(map: Pick<MapData, 'grid' | 'props'>, agua: Agua): AguaNaProva {
+  const corte = corteDoRio(agua, map.props, map.grid)
+  return { agua, porCasa: aguaPorCasa(agua, map.grid), secoDesde: corte === null ? Infinity : agua.anel === true ? -Infinity : corte.s }
+}
+
 /** As águas que barram no piso, com o corte da comporta de cada uma. */
 function aguasQueBarram(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: number, agora: number): AguaNaProva[] {
   const aguas = aguasNoInstante(map.aguas, agora).filter((a) => a.barra === true && a.secret !== true && a.recorte === undefined && pisoDe(a) === piso)
-  return aguas.map((agua): AguaNaProva => {
-    const corte = corteDoRio(agua, map.props, map.grid)
-    return { agua, porCasa: aguaPorCasa(agua, map.grid), secoDesde: corte === null ? Infinity : agua.anel === true ? -Infinity : corte.s }
-  })
+  return aguas.map((agua) => naProvaDoMestre(map, agua))
+}
+
+/**
+ * O ponto está em alguma água do piso (com ou sem "Barra a passagem"; a lava não conta)? `null` = o piso não tem água nenhuma.
+ * É do bote (`regras/veiculo/naAgua.ts`): a ponte por cima não o tira da água, e o trecho que a comporta secou não é água.
+ */
+export function aguaNoPiso(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: number, agora: number = Date.now()): ((p: RegionPoint) => boolean) | null {
+  const aguas = aguasNoInstante(map.aguas, agora).filter((a) => a.liquido !== 'lava' && a.secret !== true && pisoDe(a) === piso).map((agua) => naProvaDoMestre(map, agua))
+  return aguas.length === 0 ? null : (p) => aguas.some((a) => molha(a, p))
 }
 
 /** A água que barra em cima de cada ponto do piso (fora das pontes), ou `null` no seco: onde uma ficha não deve nascer. */

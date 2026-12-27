@@ -736,10 +736,11 @@ export interface VehicleLeaveMessage {
 
 /**
  * Por que o host não deixou subir/descer: `cheio` (sem lugar), `longe` (a ficha
- * saiu de perto antes do pedido chegar), `paused` (mesa pausada) e as travas
+ * saiu de perto antes do pedido chegar), `sem_saida` (descer sem terra firme
+ * por perto), `paused` (mesa pausada) e as travas
  * do passo (`travaDaFichaDoJogador`). Nunca quem está a bordo nem quantos lugares há.
  */
-export type VehicleRejection = 'cheio' | 'longe' | 'paused' | 'locked' | 'congelado'
+export type VehicleRejection = 'cheio' | 'longe' | 'sem_saida' | 'paused' | 'locked' | 'congelado'
 
 /**
  * JOGADOR TRANCA PORTA: `on: true` corre o ferrolho da porta `wallId` do lado

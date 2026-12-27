@@ -294,6 +294,8 @@ export interface AcoesDosObjetos {
   trazerParaOVeiculo: (vehicleId: string, tokenId: string) => boolean
   /** VEÍCULO: "Contar a tripulação" — o NPC no mapa de dentro também ocupa lugar. Com histórico. */
   contarTripulacao: (vehicleId: string, conta: boolean) => void
+  /** "Só anda na água": quem dirige não tira o veículo dela. */
+  prenderNaAgua: (vehicleId: string, preso: boolean) => void
   /** VEÍCULO: quem está a bordo passa a dirigir; `null` = ninguém dirige. Com histórico. `false` = a ficha não está a bordo. */
   darOVolante: (vehicleId: string, tokenId: string | null) => boolean
   /** VEÍCULO: "Daqui se pilota" no objeto do mapa de dentro (`lib/veiculo/comando.ts`). Com histórico. */

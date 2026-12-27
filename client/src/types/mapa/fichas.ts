@@ -198,6 +198,8 @@ export interface TokenVehicle {
    * veio de fora, e quem deixa o volante segue em cima do veículo. Sai quando o volante troca de mão. Nunca vai ao jogador.
    */
   motoristaVeioDe?: string
+  /** "SÓ ANDA NA ÁGUA" (26/12/2026): quem dirige não o tira da água (`regras/veiculo/naAgua.ts`). Ausente = anda onde der. Nunca vai ao jogador. */
+  soNaAgua?: true
 }
 
 /**

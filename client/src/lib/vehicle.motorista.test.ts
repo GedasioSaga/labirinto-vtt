@@ -95,7 +95,7 @@ describe('veículo: onde fica quem desce', () => {
     const spot = disembarkSpot(map, cesto, dan)
     expect(spot).not.toEqual({ x: 352, y: 352 })
     // Uma casa do veículo, fora das casas do Gui, da Bia e do Caio.
-    expect(Math.max(Math.abs(spot.x - 352), Math.abs(spot.y - 352))).toBe(GRADE)
+    expect(spot === null ? null : Math.max(Math.abs(spot.x - 352), Math.abs(spot.y - 352))).toBe(GRADE)
     for (const [x, y] of [[288, 352], [416, 352], [352, 416]]) expect(spot).not.toEqual({ x, y })
   })
 

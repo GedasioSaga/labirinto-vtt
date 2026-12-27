@@ -7,7 +7,7 @@
 import { ROTULO_MOBILIA } from '../../lib/doMobilia/catalogo'
 import { removeToken } from '../../lib/mapFactory'
 import { comPiso } from '../../lib/pisos'
-import { setVehicleSeats, vehicleOf } from '../../lib/vehicle'
+import { comSoNaAgua, setVehicleSeats, vehicleOf } from '../../lib/vehicle'
 import type { MapData, Prop, Token } from '../../types/map'
 import { comOsDeCima } from '../interior/oQueEstaEmCima'
 import { emGraus, frenteDoObjeto, ladoMaiorEmCasas, objetoNoLugar, pecaQueAnda, temCorpo } from './corpo'
@@ -71,7 +71,8 @@ export function objetoViraVeiculo(map: MapData, propId: string, tokenId: string)
     ...(prop.secret === undefined ? {} : { secret: prop.secret }),
     ...(prop.camada === undefined ? {} : { camada: prop.camada }),
   }
-  return setVehicleSeats({ ...map, props: map.props.filter((p) => p.id !== propId), tokens: [comPiso(ficha, prop.piso), ...map.tokens] }, tokenId, peca.lugares)
+  const veiculo = setVehicleSeats({ ...map, props: map.props.filter((p) => p.id !== propId), tokens: [comPiso(ficha, prop.piso), ...map.tokens] }, tokenId, peca.lugares)
+  return comSoNaAgua(veiculo, tokenId, peca.nada === true)
 }
 
 /** Por que este veículo não volta a ser objeto agora; `null` = volta. */

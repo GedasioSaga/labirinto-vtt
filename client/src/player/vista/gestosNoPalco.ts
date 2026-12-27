@@ -15,6 +15,7 @@ import { personalNoteAtScreen } from '../personalNotes'
 import { tokenRadius, TOKEN_HELD_CURSOR, showCursorNow } from './fichas'
 import type { Drag, Scene } from './cena'
 import { applyCamera, releaseTokenLift } from './cameraDaCena'
+import { devolverOVeiculo } from './veiculoNaMao'
 import type { ligarRelogiosDaCena } from './relogiosDaCena'
 import type { ContextoDaVista } from './contexto'
 import type { criarMedidaERotulos } from './medidaERotulos'
@@ -72,6 +73,7 @@ export function ligarGestosNoPalco(
       releaseTokenLift(scene, drag.tokenId)
       const token = latestRef.current.map.tokens.find((t) => t.id === drag.tokenId)
       if (token) scene.tokenViews.get(drag.tokenId)?.wrapper.position.set(token.x, token.y)
+      devolverOVeiculo(scene, latestRef.current.map, drag.tokenId)
     } else if (drag?.kind === 'measure') {
       scene.measure = drag.before
       syncMeasure(scene)
@@ -428,6 +430,7 @@ export function ligarGestosNoPalco(
     }
     // Toque, ou arrasto que não mudou nada: a ficha volta para onde o mapa diz.
     scene.tokenViews.get(drag.tokenId)?.wrapper.position.set(token?.x ?? drag.x, token?.y ?? drag.y)
+    devolverOVeiculo(scene, latestRef.current.map, drag.tokenId)
     if (release.kind === 'openPin') latestRef.current.onPinOpen?.(release.pinId)
     if (release.kind === 'toggleDoor') latestRef.current.onDoorToggle?.(release.doorId)
   }

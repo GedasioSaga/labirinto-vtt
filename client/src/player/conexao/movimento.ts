@@ -5,6 +5,7 @@ import { cliqueParaAndarLigado } from '../../lib/cliqueParaAndar'
 import { WALK_LEG_PAUSE_MS, isMoveRejection } from './prazos'
 import type { MapData, Token } from '../../types/map'
 import { estaCongelada } from '../../regras/congelado'
+import { comoEstava } from '../../regras/veiculo/naTela'
 import { ateOndeOFolegoDeixa } from '../../regras/vida/folego'
 import { folegoDaFicha } from './folegoDaFicha'
 import { aguaDoRecorteQueBarra } from '../../lib/agua/regra'
@@ -44,7 +45,7 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
     const previstos = previa !== null && previa.ok && previa.blocos !== undefined ? { previstos: previa.blocos } : {}
     // CLICAR PARA ANDAR: o trecho de caminhada vai marcado; o arrasto, sem a marca.
     if (!ctx.send(caminhada ? { type: 'token.move', reqId, tokenId, x, y, caminhada: true } : { type: 'token.move', reqId, tokenId, x, y })) return null
-    ctx.pending.set(reqId, { tokenId, x, y, prevX: token.x, prevY: token.y, ...previstos })
+    ctx.pending.set(reqId, { tokenId, x, y, prevX: token.x, prevY: token.y, antes: map, ...previstos })
     // Mexeu a ficha depois de mudar de lugar (chegou, foi levado ou
     // reunido): já viu onde está, o aviso sai.
     const phase = ctx.state.travel?.phase
@@ -174,9 +175,10 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
       // Um movimento mais novo do mesmo token parte desta posição: herda o "anterior".
       newer.prevX = move.prevX
       newer.prevY = move.prevY
+      newer.antes = move.antes
       return true
     }
-    if (ctx.state.map) ctx.setState({ map: withTokenAt(ctx.state.map, move.tokenId, move.prevX, move.prevY) })
+    if (ctx.state.map) ctx.setState({ map: comoEstava(ctx.state.map, move.antes, move.tokenId) })
     return true
   }
 
@@ -194,9 +196,11 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
     if (newer) {
       newer.prevX = x
       newer.prevY = y
+      newer.antes = withTokenAt(move.antes, move.tokenId, x, y)
       return
     }
-    if (ctx.state.map) ctx.setState({ map: withTokenAt(ctx.state.map, move.tokenId, x, y) })
+    // De onde o passo saiu, e não de onde a tela o pôs: o giro do veículo é o do caminho inteiro.
+    if (ctx.state.map) ctx.setState({ map: withTokenAt(comoEstava(ctx.state.map, move.antes, move.tokenId), move.tokenId, x, y) })
   }
 
   /**

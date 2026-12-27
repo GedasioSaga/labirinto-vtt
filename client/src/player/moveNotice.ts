@@ -43,6 +43,8 @@ const MOVE_NOTICE_TEXT: Record<TokenMoveRejection, string> = {
   objeto: 'Objeto no caminho',
   // ABISMO (`lib/abismo.ts`): a ficha não entra no buraco.
   abismo: 'Abismo no caminho',
+  // "SÓ ANDA NA ÁGUA" (`regras/veiculo/naAgua.ts`): quem dirige pediu terra.
+  fora_da_agua: 'O bote não sai da água',
 }
 
 export function moveNoticeText(reason: TokenMoveRejection): string {
@@ -76,7 +78,7 @@ function isLanding(reason: MoveNoticeReason): reason is TokenMoveLanding {
 }
 
 function isVehicleNotice(reason: MoveNoticeReason): reason is VehicleNotice {
-  return reason === 'veiculo_cheio' || reason === 'veiculo_longe'
+  return reason === 'veiculo_cheio' || reason === 'veiculo_longe' || reason === 'veiculo_sem_saida'
 }
 
 /**

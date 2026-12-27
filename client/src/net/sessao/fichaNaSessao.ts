@@ -180,7 +180,8 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
   /**
    * VEÍCULO — "Descer": a ficha sai da lista e fica onde está; em cima do
    * veículo, vai para a casa livre ao lado (`disembarkSpot`), contando só as
-   * fichas que ele vê — desviar de uma escondida diria que há algo ali. Fora de
+   * fichas que ele vê — desviar de uma escondida diria que há algo ali. Só com
+   * água, lava ou abismo em volta, ela segue a bordo e lê `sem_saida`. Fora de
    * veículo: nada (a tela dele estava atrasada; o snapshot corrige). Se ela era
    * a motorista, o próximo a bordo vira motorista (`driverOf`).
    */
@@ -195,6 +196,7 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
     // O próprio veículo sempre conta: ela não desce em cima dele.
     const unseen = new Set(scene.map.tokens.filter((t) => !seen.has(t.id) && t.id !== vehicle.id).map((t) => t.id))
     const spot = disembarkSpot(mapaDoPiso(scene.map, pisoDe(token)), vehicle, token, unseen)
+    if (spot === null) return reply(clientId, { type: 'vehicle.rejected', reason: 'sem_saida' })
     return { outbound: [], applyVehicle: { op: 'leave', tokenId: token.id, x: spot.x, y: spot.y, ...backgroundSceneId(scene, world) } }
   }
 

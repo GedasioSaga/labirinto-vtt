@@ -12,7 +12,7 @@ interface PecaQueAnda {
   /** Para onde a arte olha com o objeto sem giro, em graus; muda com a pegada (o bote esticado de pé olha para baixo). */
   frente: (largura: number, altura: number) => number
   lugares: number
-  /** Nasce nadando: a água não segura. */
+  /** Nasce nadando (a água não segura) e preso à água ("Só anda na água"). */
   nada?: true
 }
 
@@ -87,16 +87,19 @@ export function cantosDoCorpo(token: FichaComCorpo, grid: number, parte = 1): Re
   return [pontoDoCorpo(token, giro, f, -l), pontoDoCorpo(token, giro, f, l), pontoDoCorpo(token, giro, -f, l), pontoDoCorpo(token, giro, -f, -l)]
 }
 
-/** Quanto o ponto está fora do corpo em cada eixo, em px (0 = dentro). */
-function foraDoCorpo(token: FichaComCorpo, grid: number, ponto: RegionPoint): { frente: number; lado: number } {
-  const { comprimento, largura } = medidasDoCorpo(token, grid)
+/** Onde o ponto fica no veículo: quantos px à frente e à direita do meio dele. O contrário de `pontoDoCorpo`. */
+export function lugarNoCorpo(token: Pick<Token, 'x' | 'y' | 'rotation'>, ponto: RegionPoint): { frente: number; lado: number } {
   const e = eixos(token.rotation ?? 0)
   const dx = ponto.x - token.x
   const dy = ponto.y - token.y
-  return {
-    frente: Math.max(0, Math.abs(dx * e.frente.x + dy * e.frente.y) - comprimento / 2),
-    lado: Math.max(0, Math.abs(dx * e.lado.x + dy * e.lado.y) - largura / 2),
-  }
+  return { frente: dx * e.frente.x + dy * e.frente.y, lado: dx * e.lado.x + dy * e.lado.y }
+}
+
+/** Quanto o ponto está fora do corpo em cada eixo, em px (0 = dentro). */
+function foraDoCorpo(token: FichaComCorpo, grid: number, ponto: RegionPoint): { frente: number; lado: number } {
+  const { comprimento, largura } = medidasDoCorpo(token, grid)
+  const { frente, lado } = lugarNoCorpo(token, ponto)
+  return { frente: Math.max(0, Math.abs(frente) - comprimento / 2), lado: Math.max(0, Math.abs(lado) - largura / 2) }
 }
 
 export function pontoNoCorpo(token: FichaComCorpo, grid: number, ponto: RegionPoint): boolean {

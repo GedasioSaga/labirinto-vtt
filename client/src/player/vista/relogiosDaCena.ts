@@ -25,6 +25,7 @@ import { girarMarcadores } from './fichas'
 import type { Scene } from './cena'
 import { passoDoAnelDaVez } from './batalhaNaCena'
 import { applyCamera, syncZoomLayers, setCameraFromApp } from './cameraDaCena'
+import { levarOVeiculo } from './veiculoNaMao'
 import { obstaculosDasLuzes } from './chaoNaCena'
 import type { ContextoDaVista } from './contexto'
 import type { criarMedidaERotulos } from './medidaERotulos'
@@ -296,6 +297,13 @@ export function ligarRelogiosDaCena(
     }
   }
   app.ticker.add(tickTokenTurns)
+
+  // O VEÍCULO NA MÃO (26/12/2026): depois do deslize e do giro, que ele substitui enquanto ela o leva.
+  const tickVeiculoNaMao = () => {
+    const drag = scene.drag
+    if (drag?.kind === 'token') levarOVeiculo(scene, latestRef.current.map, drag.tokenId, drag, app.ticker.deltaMS)
+  }
+  app.ticker.add(tickVeiculoNaMao)
 
   // Pulso "você está aqui": segue a ficha na tela (arrasto, zoom) até acabar sozinho.
   const tickPulse = () => {

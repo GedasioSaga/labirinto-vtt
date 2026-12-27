@@ -1,0 +1,60 @@
+/**
+ * O VEÍCULO NA TELA DE QUEM DIRIGE (26/12/2026). O recorte não diz à jogadora quem vai a bordo; para levar o carro na mão junto
+ * com a ficha dela, sem esperar o mestre, a tela se vira com o que vê: a marca `aBordo` da própria ficha e quem está sentado em
+ * cima do corpo. Pura. O giro é o do mestre (`andarComOCorpo`), com as paredes que ela conhece; o mapa seguinte dele é que vale.
+ */
+import { moveTokenCarryingLights } from '../../lib/lightAttachment'
+import { pisoDe } from '../../lib/pisos'
+import { andarComOCorpo } from '../../lib/vehicle'
+import type { MapData, Token } from '../../types/map'
+import { lugarNoCorpo, pontoDoCorpo, pontoNoCorpo, temCorpo, type FichaComCorpo } from './corpo'
+
+/** Quem dirige senta no meio: até aqui, em px do mapa, é o mesmo lugar. */
+const MESMO_LUGAR = 1
+
+export interface VeiculoNaTela {
+  veiculo: Token & FichaComCorpo
+  /** Quem mais está em cima dele. */
+  aBordo: readonly Token[]
+}
+
+/** O veículo com corpo que a ficha `tokenId` dirige, pelo que a tela mostra. `null` = a pé, de carona, ou num veículo de disco. */
+export function veiculoQueElaDirige(map: Pick<MapData, 'tokens' | 'grid'>, tokenId: string): VeiculoNaTela | null {
+  const ela = map.tokens.find((t) => t.id === tokenId)
+  if (ela?.aBordo?.motorista !== true) return null
+  const outras = map.tokens.filter((t) => t.id !== tokenId && pisoDe(t) === pisoDe(ela))
+  const veiculo = outras.filter(temCorpo).find((t) => Math.hypot(t.x - ela.x, t.y - ela.y) <= MESMO_LUGAR)
+  if (veiculo === undefined) return null
+  return { veiculo, aBordo: outras.filter((t) => t !== veiculo && !temCorpo(t) && pontoNoCorpo(veiculo, map.grid, t)) }
+}
+
+/** O mapa da tela com a ficha em (x, y) e, se ela dirige, com o veículo já virado e cada um no banco dele. */
+export function passoNaTela(map: MapData, tokenId: string, x: number, y: number): MapData {
+  const dirige = veiculoQueElaDirige(map, tokenId)
+  if (dirige === null) return moveTokenCarryingLights(map, tokenId, x, y)
+  const { veiculo, aBordo } = dirige
+  const andou = andarComOCorpo(map, veiculo, x, y)
+  const virou = andou.tokens.find((t) => t.id === veiculo.id)?.rotation ?? 0
+  return aBordo.reduce((atual, quem) => {
+    const { frente, lado } = lugarNoCorpo(veiculo, quem)
+    const banco = pontoDoCorpo({ x, y }, virou, frente, lado)
+    return moveTokenCarryingLights(atual, quem.id, banco.x, banco.y)
+  }, moveTokenCarryingLights(andou, tokenId, x, y))
+}
+
+/** O passo não valeu: a ficha e, se ela dirigia, o veículo inteiro como estavam em `antes`. O resto do mapa fica. */
+export function comoEstava(map: MapData, antes: MapData, tokenId: string): MapData {
+  const dirigia = veiculoQueElaDirige(antes, tokenId)
+  const ela = antes.tokens.find((t) => t.id === tokenId)
+  if (ela === undefined) return map
+  if (dirigia === null) return moveTokenCarryingLights(map, tokenId, ela.x, ela.y)
+  const deAntes = new Map([ela, dirigia.veiculo, ...dirigia.aBordo].map((t) => [t.id, t]))
+  return {
+    ...map,
+    tokens: map.tokens.map((t) => {
+      const era = deAntes.get(t.id)
+      return era === undefined ? t : { ...t, x: era.x, y: era.y, ...(era.rotation === t.rotation ? {} : { rotation: era.rotation ?? 0 }) }
+    }),
+    lights: map.lights.map((l) => (l.attachedTokenId !== undefined && deAntes.has(l.attachedTokenId) ? (antes.lights.find((a) => a.id === l.id) ?? l) : l)),
+  }
+}

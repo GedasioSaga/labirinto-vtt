@@ -89,11 +89,38 @@ describe('veículo no cliente do jogador', () => {
     socket.receive({ type: 'vehicle.rejected', reason: 'longe' })
     expect(aviso(connection)).toBe('Chegue mais perto do veículo')
     vi.advanceTimersByTime(MOVE_NOTICE_TTL_MS)
+    socket.receive({ type: 'vehicle.rejected', reason: 'sem_saida' })
+    expect(aviso(connection)).toBe('Não dá para sair aqui agora: não há terra firme por perto')
+    vi.advanceTimersByTime(MOVE_NOTICE_TTL_MS)
     socket.receive({ type: 'vehicle.rejected', reason: 'locked' })
     expect(aviso(connection)).toBe('O mestre segurou sua ficha')
     vi.advanceTimersByTime(MOVE_NOTICE_TTL_MS)
     socket.receive({ type: 'vehicle.rejected', reason: 'outra-coisa' })
     expect(aviso(connection)).toBeNull()
+  })
+
+  it('quem dirige leva o carro inteiro na hora, já virado e com quem vai junto; a recusa devolve tudo como estava', () => {
+    const { connection, socket } = conectado()
+    const corpo: Token['corpo'] = { objeto: { id: '', src: '', x: 0, y: 0, width: 150, height: 75, linkedMapPath: null, mobilia: 'carroModerno' } }
+    const carro = ficha('carro', 200, { y: 200, size: 3, rotation: 90, corpo })
+    // A Bia senta uma casa atrás de quem dirige; a Rute está a pé, fora do carro.
+    const fichas = [carro, ficha('lia', 200, { y: 200, aBordo: { motorista: true } }), ficha('bia', 150, { y: 200 }), ficha('rute', 350, { y: 350 })]
+    socket.receive(snapshot(1, fichas, ['lia']))
+    const naTela = () => (connection.getState().map?.tokens ?? []).map(({ id, x, y, rotation }) => ({ id, x: Math.round(x), y: Math.round(y), rotation }))
+    const antes = naTela()
+    expect(connection.requestMove('lia', 200, 400)).toBe(true)
+    expect(naTela()).toEqual([
+      { id: 'carro', x: 200, y: 400, rotation: 180 },
+      { id: 'lia', x: 200, y: 400, rotation: undefined },
+      { id: 'bia', x: 200, y: 350, rotation: undefined },
+      { id: 'rute', x: 350, y: 350, rotation: undefined },
+    ])
+    // A tela do mestre que saiu antes do passo não puxa o carro de volta.
+    socket.receive(snapshot(2, fichas, ['lia']))
+    expect(naTela()[0]).toEqual({ id: 'carro', x: 200, y: 400, rotation: 180 })
+    socket.receive({ type: 'token.move.rejected', reqId: 'm1', reason: 'fora_da_agua' })
+    expect(naTela()).toEqual(antes)
+    expect(aviso(connection)).toBe('O bote não sai da água')
   })
 
   it('o passo de quem vai a bordo sem dirigir volta: a ficha fica e o aviso diz para descer', () => {
