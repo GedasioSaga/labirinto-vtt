@@ -3,6 +3,7 @@ import { arvoreDe, ehDaEscrita, naCampanha, verbeteNovo, type NoDaArvore } from 
 import type { Verbete } from '../../lib/preparo/tipos'
 import { PaginaDoVerbete } from '../enciclopedia/PaginaDoVerbete'
 import { usePreludio } from '../estado/preludio'
+import { rascunhoSeguraAPagina } from '../estado/rascunhos'
 
 /**
  * A ESCRITA (plano §1): cadernos livres em árvore, como no Grimório. Caderno
@@ -31,6 +32,7 @@ export function useNovoCaderno(): () => Promise<void> {
   const criarVerbete = usePreludio((estado) => estado.criarVerbete)
   const ir = usePreludio((estado) => estado.ir)
   return async () => {
+    if (rascunhoSeguraAPagina()) return
     const caderno: Verbete = verbeteNovo('pagina', 'Caderno sem nome', { campanhas: campanhaId === null ? [] : [campanhaId] })
     await criarVerbete(caderno)
     ir({ secao: 'escrita', paginaId: caderno.id })

@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { motivoDaFalhaDeDisco } from '../../lib/foraDoApp'
 import { formaDe } from '../../lib/preparo/enciclopedia'
-import { PRELUDIO_AO_LADO } from '../../lib/preparo/preludioAoLado'
 import { dadosDaSessao } from '../../lib/preparo/sessoes'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { teclaSemDonoEDaqui } from '../aoLado/teclas'
@@ -83,7 +82,7 @@ export function MesaDaSessao({ sessao, editavel, mencionados, aoAbrirVerbete, ab
    * revelação e outra, não o fecha. Os outros dois ficam: escolher outro cartão no quadro troca o que eles mostram.
    */
   useEffect(() => {
-    if (!PRELUDIO_AO_LADO || painel !== 'revelar') return
+    if (painel !== 'revelar') return
     const aoPressionar = (evento: PointerEvent) => {
       const alvo = evento.target
       if (alvo instanceof Element && faixa.current?.contains(alvo) === false && faixa.current.closest('.pr-tela')?.contains(alvo) === true) setPainel(null)

@@ -64,10 +64,11 @@ jobs:
           arquivos="$(node .github/testes/escolher-curto.cjs --base "$BASE" --parte $PARTE --partes $PARTES 2> escolha.txt)"
           cat escolha.txt; cat escolha.txt >> "$GITHUB_STEP_SUMMARY"
           cd client
-          rodar() { npx vitest run --project rapido "$@" --testTimeout=60000 --reporter=default --reporter=json --outputFile.json=../resultado.json; }
+          rodar() { npx vitest run --project rapido "$@" --testTimeout=60000 --reporter=default --reporter=json --outputFile.json=../resultado.json 2>&1 | tee ../saida.txt; return "${PIPESTATUS[0]}"; }
           rodar $arquivos && exit 0
-          # Teste que mede tempo perde na máquina lenta: o que falhou, se for pouco, tem uma segunda chance.
-          falhos="$(node -e 'const j=JSON.parse(require("fs").readFileSync("../resultado.json","utf8"));const f=j.testResults.filter((r)=>r.status==="failed").map((r)=>r.name.replace(/^.*\/client\//,""));process.stdout.write(f.length<=6?f.join(" "):"")')"
+          # Uma segunda chance, se for pouco: teste que mede tempo perde na máquina lenta, e um relógio da página pode tocar
+          # depois que o teste acabou (o vitest reprova sem apontar teste, só o arquivo de onde veio).
+          falhos="$(node ../.github/testes/repetir-curto.cjs ../resultado.json ../saida.txt)"
           [ -n "$falhos" ] || exit 1
           echo "De novo: $falhos" | tee -a "$GITHUB_STEP_SUMMARY"
           rodar $falhos

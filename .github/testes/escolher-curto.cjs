@@ -18,8 +18,8 @@ const RAIZ = path.resolve(__dirname, '..', '..')
 const CLIENTE = path.join(RAIZ, 'client')
 const FONTES = path.join(CLIENTE, 'src')
 
-/** Segundos de teste por máquina. Copiar e instalar levam mais 1 minuto; o resto até 10 é folga para a máquina lenta. */
-const ORCAMENTO_POR_MAQUINA = 300
+/** Segundos de teste por máquina. Copiar e instalar levam mais 1 minuto; o resto até 10 é folga: a mesma conta já levou de 270 a 410 s. */
+const ORCAMENTO_POR_MAQUINA = 240
 /** Medido em 27/12/2026: 405 arquivos em 330 a 460 s por máquina, com 4 processadores. */
 const CUSTO_DE_ABRIR = 1
 const TESTES_AO_MESMO_TEMPO = 3

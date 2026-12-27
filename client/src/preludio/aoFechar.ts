@@ -1,14 +1,17 @@
 import { ask } from '@tauri-apps/plugin-dialog'
+import { rascunhoAberto } from './estado/rascunhos'
 
 /**
  * O PRELÚDIO NA HORA DE FECHAR A JANELA (X, Alt+F4). Este arquivo fica no
- * pacote principal e não importa nada do Prelúdio: a loja dele (que só baixa
- * quando o mestre abre o Prelúdio) se registra aqui ao carregar, e o aviso ao
- * fechar do `App.tsx` chama `preludioDeixaFechar` antes da pergunta dele.
+ * pacote principal e só importa do Prelúdio a lista do que está por salvar,
+ * que é pequena: a loja dele (que só baixa quando o mestre abre o Prelúdio) se
+ * registra aqui ao carregar, e o aviso ao fechar do `App.tsx` chama
+ * `preludioDeixaFechar` antes da pergunta dele.
  *
  * O texto digitado espera 250 ms no editor e mais 800 ms na loja antes de ir
  * ao disco; fechar nesse meio perdia a frase. Aqui ele é gravado na hora e,
- * se algo não gravou (disco recusou), a janela pergunta antes de fechar.
+ * se algo não gravou (o disco recusou, ou há um formulário com Salvar próprio
+ * ainda aberto), a janela pergunta antes de fechar.
  *
  * Um segundo `onCloseRequested` só do Prelúdio não serviria: o do App termina
  * sem `preventDefault` e o Tauri destrói a janela antes de a gravação acabar.
@@ -44,7 +47,8 @@ async function salvarTudo(): Promise<string | null> {
   const motivoDe = (salvar: SalvarAoFechar | null): Promise<string | null> =>
     salvar === null ? Promise.resolve(null) : salvar().catch((erro: unknown) => (erro instanceof Error ? erro.message : String(erro)))
   const motivos = await Promise.all([motivoDe(salvarAoFechar), motivoDe(salvarNaJanela)])
-  return motivos.find((motivo) => motivo !== null) ?? null
+  // O formulário por salvar no Prelúdio desta tela (cheia, ou ao lado do mapa); o da janela própria já vem no motivo dela.
+  return motivos.find((motivo) => motivo !== null) ?? rascunhoAberto()
 }
 
 function depoisDe<T>(ms: number, valor: T): { promessa: Promise<T>; cancelar: () => void } {

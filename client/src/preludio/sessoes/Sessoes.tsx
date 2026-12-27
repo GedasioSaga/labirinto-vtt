@@ -3,6 +3,7 @@ import { verbeteNovo } from '../../lib/preparo/enciclopedia'
 import { comOrdem, dadosDaSessao, nomeDaProximaSessao, ordemDaProximaSessao, ordensAoMover, sessoesEmOrdem } from '../../lib/preparo/sessoes'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { usePreludio, type AbaDaSessao } from '../estado/preludio'
+import { rascunhoSeguraAPagina } from '../estado/rascunhos'
 import { abrirComONomeSelecionado, PaginaDaSessao } from './PaginaDaSessao'
 import './sessoes.css'
 
@@ -27,7 +28,7 @@ export function useNovaSessao(): () => Promise<void> {
   const sessoes = useSessoes()
   return useCallback(async () => {
     const { campanhaId, campanhas, criarVerbete, ir, travado, verbetes } = usePreludio.getState()
-    if (travado) return
+    if (travado || rascunhoSeguraAPagina()) return
     const etiquetas = campanhaId !== null ? [campanhaId] : campanhas.length === 1 && campanhas[0] !== undefined ? [campanhas[0].id] : []
     const nova = verbeteNovo('sessao', nomeDaProximaSessao(sessoes), { campanhas: etiquetas, ordem: ordemDaProximaSessao(verbetes.values(), Date.now()) })
     await criarVerbete(nova)
