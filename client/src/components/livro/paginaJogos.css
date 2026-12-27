@@ -107,7 +107,9 @@
 .mg-link { padding: 0; background: none; border: 0; color: var(--lb-color-brass-bright); font-size: var(--lb-font-size-sm); text-decoration: underline; text-decoration-color: rgba(224, 164, 74, 0.45); text-underline-offset: 2px; cursor: pointer; }
 .mg-acoes-link { display: flex; gap: 10px; }
 
-.mg-jogo-atual { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; margin: 6px 0 2px; border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao); border: 1px solid var(--lb-gr-filete); }
+/* O nome e o resumo não se espremem: sem lugar para os botões do lado, eles descem. */
+.mg-jogo-atual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; margin: 6px 0 2px; border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao); border: 1px solid var(--lb-gr-filete); }
+.mg-jogo-atual > span { flex: 1 1 8.5rem; min-width: 0; }
 .mg-jogo-atual b { font-weight: 600; display: block; line-height: 1.25; }
 .mg-jogo-atual small { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); display: block; line-height: 1.3; }
 

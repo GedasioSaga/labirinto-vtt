@@ -97,11 +97,12 @@ function ConviteDoJogador({ desafio }: { desafio: Desafio }) {
   )
 }
 
-/** Aberta ou recolhida vale para todas as fichas e para a próxima vez que o app abrir. */
+/** Aberta ou recolhida vale para todas as fichas e para a próxima vez que o app abrir; a da máquina do cassino, só enquanto a ficha está aberta. */
 const CHAVE_DA_PREVIA = 'lb-previa-do-jogador'
 
-/** localStorage pode não existir ou lançar (janela privada, dado bloqueado): sem ele, abre. */
-function lerAberta(): boolean {
+/** localStorage pode não existir ou lançar (janela privada, dado bloqueado): sem ele, abre. Na máquina do cassino a prévia diz pouco e tapa o painel: nasce recolhida. */
+function lerAberta(jogo: Desafio['minigame']['jogo']): boolean {
+  if (jogo === 'cassino') return false
   try {
     return window.localStorage.getItem(CHAVE_DA_PREVIA) !== 'recolhida'
   } catch {
@@ -119,7 +120,8 @@ function guardarAberta(aberta: boolean): void {
 }
 
 export function PreviaDoJogador({ desafio }: { desafio: Desafio }) {
-  const [aberta, setAberta] = useState(lerAberta)
+  const { jogo } = desafio.minigame
+  const [aberta, setAberta] = useState(() => lerAberta(jogo))
   return (
     <details
       className="mg-previa"
@@ -128,7 +130,7 @@ export function PreviaDoJogador({ desafio }: { desafio: Desafio }) {
         const agora = evento.currentTarget.open
         if (agora === aberta) return
         setAberta(agora)
-        guardarAberta(agora)
+        if (jogo !== 'cassino') guardarAberta(agora)
       }}
     >
       <summary className="mg-previa__t">

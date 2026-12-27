@@ -25,6 +25,8 @@ import type {
 } from '../../tipos/rede'
 import type { Desafio, Prop } from '../../types/map'
 import { useDesafiosStore } from '../../stores/desafiosStore'
+import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
+import { goToProp } from '../../stores/mapObjectNavigation'
 import { useMapStore } from '../../stores/mapStore'
 import { ObjetosQueAbrem } from './ObjetosQueAbrem'
 import { TentativasNasFechaduras } from './TentativasNasFechaduras'
@@ -627,6 +629,20 @@ interface PropsDaFicha {
   emJogo: boolean
 }
 
+/** Seleciona o objeto onde o jogo mora e abre a ficha dele. */
+function BotaoDaFichaDoObjeto({ propId }: { propId: string }) {
+  return (
+    <Botao
+      tamanho="p"
+      onClick={() => {
+        if (goToProp(propId)) useLivroDoMestreStore.getState().abrirPagina('ficha')
+      }}
+    >
+      Ficha do objeto
+    </Botao>
+  )
+}
+
 /**
  * A FICHA DO DESAFIO (protótipo aprovado em 21/11/2026, "gostei"): o nome
  * automático no título, o jogo com "Trocar", o convite, onde fica e como
@@ -687,9 +703,13 @@ function FichaDoDesafio({ desafio, props, painel, emJogo }: PropsDaFicha) {
           <b>{nomeDoJogo(jogo)}</b>
           <small>{REGISTRO_DE_MINIGAMES[jogo].resumo}</small>
         </span>
-        <Botao tamanho="p" onClick={() => useDesafiosStore.getState().abrirEscolhaDoJogo({ para: 'trocar', id: desafio.id })} disabled={trocaTravada !== null}>
-          Trocar
-        </Botao>
+        <Acoes>
+          {/* O selo cobre o objeto no mapa: sem isto, clicar nele traz sempre de volta para cá. */}
+          {desafio.lugar.tipo === 'objeto' && <BotaoDaFichaDoObjeto propId={desafio.lugar.propId} />}
+          <Botao tamanho="p" onClick={() => useDesafiosStore.getState().abrirEscolhaDoJogo({ para: 'trocar', id: desafio.id })} disabled={trocaTravada !== null}>
+            Trocar
+          </Botao>
+        </Acoes>
       </div>
       {trocaTravada !== null && <Nota>{trocaTravada}</Nota>}
       <BlocoDoConvite desafio={desafio} />
