@@ -37,7 +37,7 @@ export interface RedeDosSons {
   pararTodosOsSons(): number
   volumeDoSom(instancia: string, volume: number): number
   /**
-   * Traz os bytes antes do clique, só na AUDIÊNCIA (o alvo do seletor; o gatilho
+   * Traz os bytes do que já tocou nesta sala, para quem chega depois ouvir na hora, só na AUDIÊNCIA (o alvo do seletor; o gatilho
    * é da F5, que passa o alvo de agora — ausente = Todos, o padrão do seletor).
    * Troca a pré-carga anterior; quem passar a ser da audiência recebe depois.
    */
