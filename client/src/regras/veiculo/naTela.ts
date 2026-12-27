@@ -14,6 +14,8 @@ const MESMO_LUGAR = 1
 
 export interface VeiculoNaTela {
   veiculo: Token & FichaComCorpo
+  /** Só anda na água: na mão dela ele para na margem. */
+  soNaAgua: boolean
   /** Quem mais está em cima dele. */
   aBordo: readonly Token[]
 }
@@ -25,15 +27,15 @@ export function veiculoQueElaDirige(map: Pick<MapData, 'tokens' | 'grid'>, token
   const outras = map.tokens.filter((t) => t.id !== tokenId && pisoDe(t) === pisoDe(ela))
   const veiculo = outras.filter(temCorpo).find((t) => Math.hypot(t.x - ela.x, t.y - ela.y) <= MESMO_LUGAR)
   if (veiculo === undefined) return null
-  return { veiculo, aBordo: outras.filter((t) => t !== veiculo && !temCorpo(t) && pontoNoCorpo(veiculo, map.grid, t)) }
+  return { veiculo, soNaAgua: ela.aBordo.soNaAgua === true, aBordo: outras.filter((t) => t !== veiculo && !temCorpo(t) && pontoNoCorpo(veiculo, map.grid, t)) }
 }
 
-/** O mapa da tela com a ficha em (x, y) e, se ela dirige, com o veículo já virado e cada um no banco dele. */
-export function passoNaTela(map: MapData, tokenId: string, x: number, y: number): MapData {
+/** O mapa da tela com a ficha em (x, y) e, se ela dirige, com o veículo já virado (para `rumo`, se veio) e cada um no banco dele. */
+export function passoNaTela(map: MapData, tokenId: string, x: number, y: number, rumo?: number): MapData {
   const dirige = veiculoQueElaDirige(map, tokenId)
   if (dirige === null) return moveTokenCarryingLights(map, tokenId, x, y)
   const { veiculo, aBordo } = dirige
-  const andou = andarComOCorpo(map, veiculo, x, y)
+  const andou = andarComOCorpo(map, veiculo, x, y, rumo)
   const virou = andou.tokens.find((t) => t.id === veiculo.id)?.rotation ?? 0
   return aBordo.reduce((atual, quem) => {
     const { frente, lado } = lugarNoCorpo(veiculo, quem)

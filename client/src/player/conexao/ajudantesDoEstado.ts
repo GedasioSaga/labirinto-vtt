@@ -24,6 +24,8 @@ export interface PendingMove {
   tokenId: string
   x: number
   y: number
+  /** VEÍCULO COM CORPO: para onde ele ficou olhando no fim do arrasto. Ausente = o giro do passo reto. */
+  rumo?: number
   prevX: number
   prevY: number
   /** MODO BATALHA: os blocos que a prévia contou com as paredes que ele conhece; o host pode parar antes. */
@@ -68,8 +70,8 @@ export function appendIds(list: string[], extra: string[]): string[] {
 
 /** Mesma regra do mestre: a tocha presa na ficha anda junto (`lib/lightAttachment.ts`). */
 /** O passo na tela, antes de o mestre responder: a ficha e, se ela dirige, o veículo com quem vai nele. */
-export function withTokenAt(map: MapData, tokenId: string, x: number, y: number): MapData {
-  return passoNaTela(map, tokenId, x, y)
+export function withTokenAt(map: MapData, tokenId: string, x: number, y: number, rumo?: number): MapData {
+  return passoNaTela(map, tokenId, x, y, rumo)
 }
 
 export function withTokenPatch(map: MapData, tokenId: string, patch: Partial<Token>): MapData {

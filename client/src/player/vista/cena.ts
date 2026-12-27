@@ -9,6 +9,7 @@ import type { Pilha, PorNo } from '../../pixi/pilhaDeCamadas'
 import type { RecorteDosMoveis } from '../recorteDosMoveis'
 import type { OlharDaVisao } from '../../lib/fogFilter'
 import type { Exploration } from '../../lib/exploration'
+import type { VolanteNaMao } from './volanteNaMao'
 import type { CorpoDaParede } from '../../lib/faixasDaParede'
 import type { TelhadosRenderer } from '../../pixi/telhadosRenderer'
 import type { PlayerHazard } from '../../lib/hazards'
@@ -103,10 +104,12 @@ export type Drag =
       origin: Point
       reach: Point[] | null
       label: string | null
-      /** MODO BATALHA (B6): o caminho da prévia (centros das casas, px de mundo); `null` fora da batalha ou sem caminho. */
+      /** MODO BATALHA (B6): o caminho da prévia (centros das casas, px de mundo), ou por onde o carro andou na mão dela; `null` = a reta. */
       caminho: Point[] | null
       /** MODO BATALHA: a casa pedida da última prévia — a conta só refaz quando o dedo muda de casa. */
       previaChave: string | null
+      /** QUEM DIRIGE, fora da batalha: o carro anda atrás da mão, e `x`/`y` são o meio dele. Ausente = a ficha comum. */
+      volante?: VolanteNaMao
       /** As paradas que ela pousou no meio do arrasto (22/12/2026, item 30), na ordem, px de mundo. Ausente = arrasto direto. */
       paradas?: Point[]
       screenStart: Point

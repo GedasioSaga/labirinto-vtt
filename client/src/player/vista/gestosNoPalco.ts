@@ -16,6 +16,7 @@ import { tokenRadius, TOKEN_HELD_CURSOR, showCursorNow } from './fichas'
 import type { Drag, Scene } from './cena'
 import { applyCamera, releaseTokenLift } from './cameraDaCena'
 import { devolverOVeiculo } from './veiculoNaMao'
+import { soltarOVeiculo } from './volanteNaMao'
 import type { ligarRelogiosDaCena } from './relogiosDaCena'
 import { passagemFechada } from '../../regras/abreEFecha/estado'
 import type { ContextoDaVista } from './contexto'
@@ -420,6 +421,8 @@ export function ligarGestosNoPalco(
     }
     if (drag?.kind !== 'token') return
     const token = latestRef.current.map.tokens.find((t) => t.id === drag.tokenId) ?? null
+    // QUEM DIRIGE: o carro fica onde parou, e não onde a mão soltou.
+    const trilha = drag.edgeArmed ? soltarOVeiculo(drag) : undefined
     const release = resolveTokenRelease(
       { startScreen: drag.screenStart, endScreen: drag.screenLast, drop: { x: drag.x, y: drag.y } },
       token,
@@ -428,7 +431,8 @@ export function ligarGestosNoPalco(
       SIGNAL_LONG_PRESS_TOLERANCE_PX,
     )
     if (release.kind === 'move') {
-      latestRef.current.onMove(drag.tokenId, release.x, release.y)
+      if (trilha === undefined) latestRef.current.onMove(drag.tokenId, release.x, release.y)
+      else latestRef.current.onMove(drag.tokenId, release.x, release.y, trilha)
       // "Câmera segue minha ficha" (Painel): desligado, a câmera fica onde o jogador a deixou.
       if (token !== null && followsOwnToken(latestRef.current.settings)) {
         recenterOnDrop(scene, { x: release.x, y: release.y, radius: tokenRadius(token, latestRef.current.map.grid) })

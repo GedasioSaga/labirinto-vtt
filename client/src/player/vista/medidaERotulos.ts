@@ -23,6 +23,7 @@ import { numeroDeCasas } from '../../regras/movimento/rotulo'
 import { terrenoDaCena } from '../../regras/movimento/terreno'
 import { conhecidoDaJogadora, contornoDoFolego, previaComFolego, previewTokenDrag } from '../playerTokenDrag'
 import { passoMaximoDaFicha } from '../../lib/movementRules'
+import { levarAMao } from './volanteNaMao'
 import { REVISIT_NOTE, REVISIT_PAD_PX } from '../revisitPulse'
 import { MEASURE_LABEL_OFFSET_PX, prefersReducedMotion, VEIL_KEYFRAMES, VEIL_TIMING } from './constantes'
 import type { Drag, Scene } from './cena'
@@ -240,8 +241,9 @@ export function criarMedidaERotulos(
     if (key === scene.lastTokenDragKey) return
     scene.lastTokenDragKey = key
     // MODO BATALHA (B6): o caminho da prévia, casa a casa, no lugar da reta (e sem o contorno do alcance: o passo máximo já corta o caminho).
-    if (drag.caminho !== null) drawPlayerTokenDragCaminho(scene.tokenDragLayer, drag.caminho.map((p) => measureWorldToScreen(scene.camera, p)))
-    else drawPlayerTokenDrag(scene.tokenDragLayer, start, end, drag.reach?.map((p) => measureWorldToScreen(scene.camera, p)) ?? null)
+    const alcance = drag.reach?.map((p) => measureWorldToScreen(scene.camera, p)) ?? null
+    if (drag.caminho === null) drawPlayerTokenDrag(scene.tokenDragLayer, start, end, alcance)
+    else drawPlayerTokenDragCaminho(scene.tokenDragLayer, drag.caminho.map((p) => measureWorldToScreen(scene.camera, p)), drag.volante === undefined ? undefined : { alcance })
     if (label) showScreenLabel(scene, label, drag.label, end)
   }
 
@@ -347,12 +349,16 @@ export function criarMedidaERotulos(
       const resta = latestRef.current.folegoDa?.(drag.tokenId) ?? Number.POSITIVE_INFINITY
       const preview = previaComFolego(map, previewTokenDrag(map, drag.origin, wanted, ficha, terreno), drag.origin, ficha ?? drag.origin, resta, terreno)
       if (Number.isFinite(resta) && passoMaximoDaFicha(map, ficha ?? {}) === null) drag.reach = contornoDoFolego(map, ficha ?? drag.origin, resta)
+      // QUEM DIRIGE: a mão vai na frente, e o carro anda atrás dela a cada quadro (`tickVeiculoNaMao`).
+      if (levarAMao(drag, latestRef.current, preview.at)) return
       drag.x = preview.at.x
       drag.y = preview.at.y
       drag.label = preview.label
       drag.caminho = null
       return
     }
+    // Entrou em batalha no meio do arrasto: agora são as casas que mandam.
+    delete drag.volante
     const chave = `${Math.floor(wanted.x / map.grid)},${Math.floor(wanted.y / map.grid)}`
     if (chave === drag.previaChave) return
     drag.previaChave = chave

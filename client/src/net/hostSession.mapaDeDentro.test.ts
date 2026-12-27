@@ -159,6 +159,9 @@ describe('hostSession: o mapa de dentro do veículo', () => {
     const dentro = depois(mar, naMesa.pedir('c-ana', 'isca-fora-porta', mar))
     naMesa.s.broadcast(dentro)
     expect(recusa(naMesa.pedir('c-ana', 'isca-dentro-saida', dentro)), 'só água que barra em volta').toBe('sem_saida')
+    // O mesmo mar com a camada Chão escondida dos jogadores: a recusa contaria que há água em volta do navio.
+    const semOMar = (cena: HostWorld['open']): HostWorld['open'] => ({ ...cena, map: { ...cena.map, versaoDasCamadas: 2, ocultasDoJogador: ['chao'] } })
+    expect(recusa(naMesa.pedir('c-ana', 'isca-dentro-saida', { ...dentro, open: semOMar(dentro.open), background: dentro.background.map(semOMar) }))).toBeNull()
   })
 
   it('o fio: quem está dentro não recebe nome, id nem posição da cena de fora, e quem está na rua não recebe lotação nem quem está dentro', () => {

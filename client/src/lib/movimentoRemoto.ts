@@ -15,6 +15,9 @@
  * lá, ou o passo foi numa cena de fundo) e nenhum redraw chegou a consumi-la.
  */
 
+import { passengerIdsOf } from './vehicle'
+import type { MapData } from '../types/map'
+
 let marcadas = new Set<string>()
 const NENHUMA: ReadonlySet<string> = new Set()
 
@@ -38,6 +41,15 @@ export function consumirMovimentosRemotos(): ReadonlySet<string> {
   const consumidas = marcadas
   marcadas = new Set()
   return consumidas
+}
+
+/**
+ * Quem desliza com o passo marcado: a marca é do VEÍCULO, e quem vai a bordo anda com ele, na mesma curva e no mesmo tempo. Sem
+ * isto as fichas pulavam para o destino e o carro vazio deslizava atrás. Nada marcado = o MESMO conjunto.
+ */
+export function comQuemVaiABordo(map: MapData, andaram: ReadonlySet<string>): ReadonlySet<string> {
+  const aBordo = [...andaram].flatMap((id) => passengerIdsOf(map, id))
+  return aBordo.length === 0 ? andaram : new Set([...andaram, ...aBordo])
 }
 
 /**

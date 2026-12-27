@@ -160,7 +160,7 @@ interface TokenCut {
  * - `companion`: só a marca deste recorte (`cut.companion`, nome e cor de quem
  *   está na mesa); a gravada no mapa do mestre nunca.
  * - `fala`: o que o NPC diz agora (passo "Falar" da patrulha), só texto e no teto.
- * - `aBordo`: só na ficha do DONO e só `{ motorista }` (`cut.aBordo`) — a tela
+ * - `aBordo`: só na ficha do DONO e só `{ motorista, soNaAgua }` (`cut.aBordo`) — a tela
  *   dele diz "No veículo · motorista" e oferece "Descer"; quem mais vai a bordo, não.
  * - `embarcavel`: só a marca deste recorte (`cut.embarcavel`) no veículo que ele
  *   vê — o botão "Subir"; lugares e passageiros, não.
@@ -236,7 +236,7 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   // FALA DO NPC (passo "Falar" da patrulha): vai junto com a ficha que ele vê,
   // só texto, no teto do balão. A macro que a produziu (`patrulha`) fica.
   if (typeof token.fala === 'string' && token.fala !== '') forPlayer.fala = token.fala.slice(0, FALA_MAX_LETRAS)
-  if (cut.aBordo !== undefined) forPlayer.aBordo = { motorista: cut.aBordo.motorista }
+  if (cut.aBordo !== undefined) forPlayer.aBordo = { motorista: cut.aBordo.motorista, ...(cut.aBordo.soNaAgua === true ? { soNaAgua: true } : {}) }
   if (cut.embarcavel === true) forPlayer.embarcavel = true
   if (cut.passoDoBarco !== undefined && cut.passoDoBarco > 0) forPlayer.passoDoBarco = cut.passoDoBarco
   if (cut.pino !== undefined) forPlayer.pino = cut.pino

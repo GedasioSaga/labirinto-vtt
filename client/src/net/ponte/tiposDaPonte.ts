@@ -94,7 +94,7 @@ export interface HostBridgeDeps {
    */
   getWorld?: () => HostWorld
   /** `sceneId`: cena de FUNDO onde o token está; ausente = a cena aberta no editor. */
-  applyMove: (tokenId: string, x: number, y: number, sceneId?: string) => void
+  applyMove: (tokenId: string, x: number, y: number, sceneId?: string, rumo?: number) => void
   /**
    * VEÍCULO no ATALHO NA MESMA CENA: a motorista passou pelo pino e o veículo
    * SALTA para (x, y) com todos a bordo (o passo de `applyMove` conferiria o

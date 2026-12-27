@@ -42,6 +42,10 @@ const REACH_ALPHA = 0.55
  */
 export function drawPlayerTokenDrag(g: Graphics, start: Point, end: Point, reach: readonly Point[] | null): void {
   drawPlayerMeasure(g, start, end)
+  contornarOAlcance(g, reach)
+}
+
+function contornarOAlcance(g: Graphics, reach: readonly Point[] | null): void {
   const [first, ...rest] = reach ?? []
   if (first === undefined) return
   g.moveTo(first.x, first.y)
@@ -212,9 +216,10 @@ export function criarNumerosDasCasas(camada: Container) {
 /**
  * MODO BATALHA (B6): o arrasto da própria ficha mostra o caminho que a
  * prévia achou (casa a casa, dando a volta nas paredes que ele conhece), e
- * não a reta. Pontos de TELA, centros das casas.
+ * não a reta. Pontos de TELA, centros das casas. `veiculo`: por onde o carro
+ * andou na mão de quem dirige, sem um ponto por casa e com o alcance do passo.
  */
-export function drawPlayerTokenDragCaminho(g: Graphics, caminho: readonly Point[]): void {
+export function drawPlayerTokenDragCaminho(g: Graphics, caminho: readonly Point[], veiculo?: { alcance: readonly Point[] | null }): void {
   g.clear()
   const [primeiro, ...resto] = caminho
   if (primeiro === undefined) return
@@ -226,7 +231,8 @@ export function drawPlayerTokenDragCaminho(g: Graphics, caminho: readonly Point[
     for (const p of resto) g.lineTo(p.x, p.y)
     g.stroke({ width: largura, color: cor, alpha, cap: 'round', join: 'round' })
   }
-  for (const p of resto) g.circle(p.x, p.y, 2.5).fill({ color: LATAO, alpha: LINE_ALPHA })
+  if (veiculo === undefined) for (const p of resto) g.circle(p.x, p.y, 2.5).fill({ color: LATAO, alpha: LINE_ALPHA })
+  else contornarOAlcance(g, veiculo.alcance)
   g.circle(primeiro.x, primeiro.y, START_DOT_RADIUS).fill({ color: LINE_COLOR, alpha: LINE_ALPHA })
 }
 

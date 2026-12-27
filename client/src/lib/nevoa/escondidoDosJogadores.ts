@@ -3,7 +3,7 @@
  * Saiu do recorte do jogador (`lib/fogFilter.ts`) sem mudar comportamento
  * (Fase 3 do plano de arrumação).
  */
-import type { Abismo, Agua, Carimbo, MapData, RegionPoint, Token } from '../../types/map'
+import type { Abismo, Agua, Carimbo, MapData, Prop, RegionPoint, Token } from '../../types/map'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { activeConcealRings, playerHiddenRings, secretRoomsOf } from './salaSecreta'
 import { propSamplePoints } from './amostras'
@@ -109,6 +109,21 @@ export function aguaEscondidaDosJogadores(map: MapData): (agua: Agua, p: RegionP
     return agora
   }
   return (agua, p) => mora(agua) || (zonas.length > 0 && zonas.some((anel) => pointInRing(p, anel)))
+}
+
+/** O que o passo de quem joga não pode contar, junto. A ponte é um objeto. */
+export interface EscondidosDosJogadores {
+  objeto: (prop: Prop) => boolean
+  ponte: (prop: Prop) => boolean
+  carimbo: (carimbo: Carimbo) => boolean
+  abismo: (abismo: Abismo) => boolean
+  agua: (agua: Agua, p: RegionPoint) => boolean
+}
+
+/** As quatro contas acima de uma vez, para quem precisa de todas: o veículo que o jogador dirige e o "Descer" dele. */
+export function escondidosDosJogadores(map: MapData): EscondidosDosJogadores {
+  const objeto = objetoEscondidoDosJogadores(map)
+  return { objeto, ponte: objeto, carimbo: carimboEscondidoDosJogadores(map), abismo: abismoEscondidoDosJogadores(map), agua: aguaEscondidaDosJogadores(map) }
 }
 
 /**

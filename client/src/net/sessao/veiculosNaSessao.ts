@@ -1,5 +1,6 @@
 import { type HostScene, type HostWorld, allScenes, noLadoDeChegada } from './mundoDaSessao'
 import { type ValidTravel } from './registrosDaSessao'
+import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
 import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
 import { veiculoDaPorta, veiculosComPorta } from '../../lib/veiculo/mapaDeDentro'
 import { lotacaoDoVeiculo, veiculoSemLugar, type EhDeJogador } from '../../regras/veiculo/lotacao'
@@ -27,7 +28,7 @@ export function recusaDaPortaDoVeiculo(travel: ValidTravel, quem: readonly Token
   if (veiculoSemLugar(cenas, travel.from.sceneId, travel.to.sceneId, quem, deJogador(cenas, world, posse)) !== null) return 'cheio'
   if (veiculoDaPorta(travel.to.map, travel.partner) === null) return null
   const naChegada = noLadoDeChegada(travel.token, travel.to.map, travel.from.sceneId !== travel.to.sceneId)
-  return casaDeSaida(travel.to.map, travel.partner, naChegada, naChegada.size) === null ? 'sem_saida' : null
+  return casaDeSaida(travel.to.map, travel.partner, naChegada, naChegada.size, escondidosDosJogadores(travel.to.map)) === null ? 'sem_saida' : null
 }
 
 /** O "Subir": o veículo `vehicleId` de `scene` já não tem lugar, contando quem está no mapa de dentro. */

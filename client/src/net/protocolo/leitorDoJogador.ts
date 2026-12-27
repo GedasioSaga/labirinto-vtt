@@ -4,6 +4,7 @@ import { isCoinAmount } from '../../lib/troca'
 import { isMarcaRumo, MARCA_TEXTO_MAX, normalizarTextoDaMarca } from '../../lib/marcas'
 import { isTokenPhotoData } from '../../lib/tokenPhoto'
 import { isPointActionKind } from '../../lib/pointActions'
+import { POSES_DA_TRILHA_MAX } from '../../regras/veiculo/volante'
 import { isLetterVia, LETTER_TEXT_MAX_LENGTH } from '../../lib/correio'
 import { CHAT_TEXT_MAX_LENGTH, cleanChatText, cleanPlayerName, isChatChannel } from '../../lib/chat'
 import { APARELHO_TOKEN_PADRAO, pinValido, rotuloDoAparelho } from '../../lib/contasDosJogadores'
@@ -41,7 +42,7 @@ import { parseBatalhaAgir, parseBatalhaAjuda, parseBatalhaAjustar, parseBatalhaA
 import { parseBatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
-import { type CallRaiseMessage, type ChatSendMessage, type DestinationMessage, DOOR_REQUEST_HOWS, DOOR_REQUEST_TEXT_MAX_LENGTH, type DoorRequestHow, type DoorRequestMessage, type JoinAccept, type JoinMessage, type LetterSendMessage, type MarkPlaceMessage, PIN_TRAVEL_MAX_TOKENS, type PinTravelRequestMessage, type PlayerMessage, type RouteShowMessage, type SignalMessage, type TokenActionRequestMessage, type TokenEditMessage, type TokenMoveMessage, type TradeCounterMessage, type WaitSetMessage } from './mensagensDoJogador'
+import { type CallRaiseMessage, type ChatSendMessage, type DestinationMessage, DOOR_REQUEST_HOWS, DOOR_REQUEST_TEXT_MAX_LENGTH, type DoorRequestHow, type DoorRequestMessage, type JoinAccept, type JoinMessage, type LetterSendMessage, type MarkPlaceMessage, PIN_TRAVEL_MAX_TOKENS, type PinTravelRequestMessage, type PlayerMessage, type RouteShowMessage, type SignalMessage, type TokenActionRequestMessage, type TokenEditMessage, type TokenMoveMessage, type TradeCounterMessage, type TrilhaNoFio, type WaitSetMessage } from './mensagensDoJogador'
 import { CALL_REASONS, CALL_TEXT_MAX_LENGTH, type CallReason, CAMPOS_DA_TELA, JOIN_CODE_PATTERN, NAME_MAX_LENGTH, NAME_MIN_LENGTH, REQ_ID_MAX_LENGTH, RESUME_TOKEN_MAX_LENGTH, TABLE_KEY_MAX_LENGTH } from './limitesDoProtocolo'
 import { optionalTrimmed, parseItemIds, parseLaserBody, parseRoutePoints } from './leitoresDasAcoesEDoMapa'
 import { isRoomName, isSecretCheckResult, NAME_SUFFIX_ROOM } from './leitoresDosRecados'
@@ -127,7 +128,22 @@ function parseTokenMove(obj: Record<string, unknown>): TokenMoveMessage | null {
   if (!isBoundedString(tokenId, 1, REQ_ID_MAX_LENGTH)) return null
   if (!isFiniteNumber(x) || !isFiniteNumber(y)) return null
   // Marca torta (não `true`) não é marca: o passo segue como arrasto.
-  return obj.caminhada === true ? { type: 'token.move', reqId, tokenId, x, y, caminhada: true } : { type: 'token.move', reqId, tokenId, x, y }
+  if (obj.caminhada === true) return { type: 'token.move', reqId, tokenId, x, y, caminhada: true }
+  const trilha = lerTrilha(obj.trilha)
+  return trilha === null ? { type: 'token.move', reqId, tokenId, x, y } : { type: 'token.move', reqId, tokenId, x, y, trilha }
+}
+
+/** QUEM DIRIGE: a trilha inteira ou nada. Uma pose torta, ou poses demais, e o passo vale como o arrasto reto de sempre. */
+function lerTrilha(valor: unknown): TrilhaNoFio | null {
+  if (!Array.isArray(valor) || valor.length < 2 || valor.length > POSES_DA_TRILHA_MAX) return null
+  const poses: (readonly [number, number, number])[] = []
+  for (const pose of valor) {
+    if (!Array.isArray(pose) || pose.length !== 3) return null
+    const [x, y, giro]: unknown[] = pose
+    if (!isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(giro) || giro < 0 || giro >= 360) return null
+    poses.push([x, y, giro])
+  }
+  return poses
 }
 
 /**

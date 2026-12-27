@@ -17,7 +17,7 @@ function ficha(id: string, name: string, x: number, y: number, extra: Partial<To
   return { id, characterId: null, name, x, y, size: 1, image: null, ...extra }
 }
 
-type Pacote = Pick<MapData, 'id' | 'tokens'> & Partial<Pick<MapData, 'props'>>
+type Pacote = Pick<MapData, 'id' | 'tokens'> & Partial<Pick<MapData, 'props' | 'grid'>>
 
 function pacote(id: string, tokens: Token[]): Pacote {
   return { id, tokens }
@@ -45,6 +45,13 @@ describe('rememberSnapshot / liveGhosts', () => {
     expect(liveGhosts(virou, T0 + 1000)).toEqual([])
     const outroObjeto = lembra([comCarro, { ...pacote('cena', [ANA]), props: [{ ...objeto, id: 'p1', x: 900, y: 250 }] }])
     expect(liveGhosts(outroObjeto, T0 + 1000)).toMatchObject([{ tokenId: 'carro', x: 300, y: 250 }])
+  })
+
+  it('quem estava no carro que segue à vista não deixa disco vazio em cima dele; quem estava a pé deixa', () => {
+    const carro = ficha('carro', 'Vermelho', 300, 250, { size: 3, rotation: 90, corpo: { objeto: { id: '', src: '', x: 0, y: 0, width: 150, height: 75, linkedMapPath: null, mobilia: 'carroModerno' } } })
+    const antes = { ...pacote('cena', [ANA, carro, ficha('bruno', 'Bruno', 320, 240), ficha('caio', 'Caio', 300, 400)]), grid: 50 }
+    const memoria = lembra([antes, { ...pacote('cena', [ANA, { ...carro, x: 500 }]), grid: 50 }])
+    expect(liveGhosts(memoria, T0 + 1000).map((g) => g.tokenId)).toEqual(['caio'])
   })
 
   it('a ficha do próprio jogador nunca vira fantasma', () => {

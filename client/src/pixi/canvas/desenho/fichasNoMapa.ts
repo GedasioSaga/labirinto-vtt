@@ -4,7 +4,7 @@ import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { tokensComOsEfeitos } from '../../../lib/condicoes/efeitosNaFicha'
 import { pastilhasDasFichasDoMapa, tokensComAsPastilhas } from '../../../lib/condicoes/pastilhas'
 import { visibleTokens } from '../../../lib/layers'
-import { consumirMovimentosRemotos, estatuasEmpurradasAgora } from '../../../lib/movimentoRemoto'
+import { comQuemVaiABordo, consumirMovimentosRemotos, estatuasEmpurradasAgora } from '../../../lib/movimentoRemoto'
 import { selectionSingle } from '../../../lib/selectionModel'
 import type { VidasDaCena } from '../../../lib/vidaDaFicha'
 import type { FantasmaDeTeste } from '../../../net/visaoDeTeste/tipos'
@@ -131,7 +131,7 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
     // Passo do JOGADOR desliza; o do mestre vai direto. A marca é consumida
     // a cada redraw, desenhe ou não a ficha marcada (lib/movimentoRemoto.ts).
     // A imagem exportada sai com as fichas paradas no lugar final.
-    const remoteMoveIds = consumirMovimentosRemotos()
+    const remoteMoveIds = comQuemVaiABordo(map, consumirMovimentosRemotos())
     // ESTÁTUAS NO MAPA: a ficha que empurra uma estátua anda na curva da pedra, junto com ela.
     const empurradas = estatuasEmpurradasAgora()
     const glide = ctx.exportScene === null ? { sceneId: ctx.cenaAberta(), remoteMoveIds, ...(empurradas.size === 0 ? {} : { pesadas: new Set(empurradas.values()) }) } : undefined

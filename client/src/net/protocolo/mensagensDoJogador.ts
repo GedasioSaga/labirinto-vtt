@@ -120,6 +120,9 @@ export interface ViewRejectedMessage {
   campo: CampoDaTela
 }
 
+/** As poses do caminho do veículo: `[x, y, giro]`, em px do mapa e em graus. */
+export type TrilhaNoFio = readonly (readonly [x: number, y: number, giro: number])[]
+
 export interface TokenMoveMessage {
   type: 'token.move'
   reqId: string
@@ -133,6 +136,11 @@ export interface TokenMoveMessage {
    * vez. Leitura tolerante: só `true` vale, e host antigo ignora o campo.
    */
   caminhada?: true
+  /**
+   * QUEM DIRIGE (26/12/2026): por onde o carro andou na mão dela, da pose de onde saiu até (x, y). O mestre anda de novo com as
+   * paredes dele e para na última que vale (`regras/veiculo/trilha.ts`). Só no arrasto; torta = o passo reto de sempre.
+   */
+  trilha?: TrilhaNoFio
 }
 
 export interface PingMessage {

@@ -2,6 +2,7 @@ import type { CamadaId, MapData, Token } from '../types/map'
 import { pisoDe } from '../lib/pisos'
 import { contextoDoJogador } from '../lib/camadas/doJogador'
 import { ehCamadaPadrao } from '../lib/camadas/padrao'
+import { pontoNoCorpo, temCorpo } from '../regras/veiculo/corpo'
 
 /**
  * ONDE VI O COLEGA PELA ÚLTIMA VEZ. A ficha alheia que sai do pacote do
@@ -48,6 +49,8 @@ export interface SeenToken {
   readonly heading: number | null
   /** VEÍCULO COM CORPO: a ficha era um objeto do mapa, e pode voltar a ser. */
   readonly corpo?: true
+  /** Em cima de que veículo com corpo ela estava, por id. Ausente = a pé. */
+  readonly noVeiculo?: string
 }
 
 export interface LastSeenGhost extends SeenToken {
@@ -114,7 +117,7 @@ function camadaNoPacote(camada: CamadaId, pacote: CamposDoPacote): boolean {
  */
 export function rememberSnapshot(
   memory: LastSeenMemory,
-  snapshot: Pick<MapData, 'id' | 'tokens'> & Partial<Pick<MapData, 'props'>> & CamposDoPacote,
+  snapshot: Pick<MapData, 'id' | 'tokens'> & Partial<Pick<MapData, 'props' | 'grid'>> & CamposDoPacote,
   ownTokenIds: readonly string[],
   now: number,
 ): LastSeenMemory {
@@ -131,9 +134,12 @@ export function rememberSnapshot(
   const seen = new Map<string, SeenToken>()
   const camadas = new Map<string, CamadaId>()
   const contexto = contextoDoJogador(snapshot)
+  const { grid } = snapshot
+  const veiculos = grid === undefined ? [] : snapshot.tokens.filter(temCorpo).map((v) => ({ id: v.id, leva: (t: Token) => pontoNoCorpo(v, grid, t) }))
   for (const token of snapshot.tokens) {
     if (own.has(token.id)) continue
-    seen.set(token.id, { name: token.name, x: token.x, y: token.y, size: token.size, heading: headingOf(before.get(token.id), token.x, token.y), ...(token.corpo === undefined ? {} : { corpo: true }) })
+    const noVeiculo = token.corpo === undefined ? veiculos.find((v) => v.leva(token))?.id : undefined
+    seen.set(token.id, { name: token.name, x: token.x, y: token.y, size: token.size, heading: headingOf(before.get(token.id), token.x, token.y), ...(token.corpo === undefined ? {} : { corpo: true }), ...(noVeiculo === undefined ? {} : { noVeiculo }) })
     camadas.set(token.id, contexto.camadaDe('ficha', token))
   }
   const ghosts = new Map<string, LastSeenGhost>()
@@ -152,6 +158,8 @@ export function rememberSnapshot(
     if (seen.has(id) || own.has(id) || !camadaNoPacote(camadaAntes(id), snapshot)) continue
     // "Virar objeto de novo": ele não sumiu, está ali parado como objeto.
     if (last.corpo === true && (snapshot.props ?? []).some((p) => p.x === last.x && p.y === last.y)) continue
+    // Quem estava no carro segue nele: com o carro ainda à vista, o contorno seria um disco vazio em cima do carro.
+    if (last.noVeiculo !== undefined && seen.has(last.noVeiculo)) continue
     // O vulto que some não toma o lugar do contorno com nome.
     if (!viuQuemEra(last) && ghosts.has(id)) continue
     guardar({ tokenId: id, ...last, lostAt: now })

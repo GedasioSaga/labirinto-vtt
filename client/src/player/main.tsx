@@ -235,9 +235,9 @@ export function Session(props: SessionProps) {
             focusAnimate={focus.animate}
             focusSnap={focus.snap}
             arrivalKey={state.map.id}
-            onMove={(id, x, y) => {
+            onMove={(id, x, y, trilha) => {
               ultimaFichaArrastada.current = id
-              connection.requestMove(id, x, y)
+              connection.requestMove(id, x, y, trilha)
             }}
             // ROTA COM PARADAS (22/12/2026, item 30): o arrasto que pousou no meio do caminho.
             onRota={(id, pontos) => {

@@ -1,5 +1,5 @@
 import type { MapData, TokenAboard } from '../types/map'
-import { driverOf, vehicleCarrying } from '../lib/vehicle'
+import { driverOf, vehicleCarrying, vehicleOf } from '../lib/vehicle'
 
 /**
  * VEÍCULO — a passageira que vai a bordo sem dirigir não anda nem atravessa
@@ -13,7 +13,9 @@ import { driverOf, vehicleCarrying } from '../lib/vehicle'
 /** A marca de bordo da ficha `tokenId` no mapa inteiro: `undefined` = a pé. Sai no recorte só a marca, nem lugares nem a lista. */
 export function marcaABordo(map: MapData, tokenId: string): TokenAboard | undefined {
   const carrier = vehicleCarrying(map, tokenId)
-  return carrier === null ? undefined : { motorista: driverOf(map, carrier.id) === tokenId }
+  if (carrier === null) return undefined
+  const motorista = driverOf(map, carrier.id) === tokenId
+  return motorista && vehicleOf(carrier)?.soNaAgua === true ? { motorista, soNaAgua: true } : { motorista }
 }
 
 /** A ficha vai a bordo e NÃO é a motorista (o mestre recusa com `a_bordo`). */

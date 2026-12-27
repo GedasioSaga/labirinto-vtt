@@ -1,6 +1,7 @@
 /**
- * O VEÍCULO NA MÃO (26/12/2026): enquanto quem dirige arrasta a própria ficha, o carro vai junto, já virando para onde ela o
- * leva, com cada um no banco dele. Só nesta tela: nada vai pela rede até soltar, e aí ele já está no lugar e no giro certos.
+ * O VEÍCULO NA MÃO (26/12/2026): enquanto quem dirige arrasta a própria ficha, o carro vai junto, virado, com cada um no banco
+ * dele. Só nesta tela: nada vai pela rede até soltar, e aí ele já está no lugar e no giro certos. Fora da batalha quem diz a pose
+ * é o volante (`volanteNaMao.ts`); na batalha, as casas da prévia.
  */
 import type { Container } from 'pixi.js'
 import { apontarCorpo, sincronizarCorpo } from '../../pixi/fichas/corpoDoVeiculo'
@@ -12,24 +13,24 @@ import { shortestTurn } from '../tokenTurn'
 import { prefersReducedMotion } from './constantes'
 import type { Scene } from './cena'
 
-/** O carro vira atrás da mão: em 60 ms ele já fez dois terços do que falta. Firme na curva, sem tremer com o tremor dela. */
+/** Na batalha, o carro vira atrás da mão: em 60 ms ele já fez dois terços do que falta. Firme na curva, sem tremer com o tremor dela. */
 const TEMPO_DA_VIRADA_MS = 60
 /** Menos que isto, em radianos, já é a frente certa. */
 const VIROU = Math.PI / 720
 
 type CenaDoVeiculo = Pick<Scene, 'tokenViews' | 'tokenGlides' | 'tokenTurns'>
 
-/** Um quadro com a ficha `tokenId` na mão, em (x, y). Quem não dirige veículo com corpo: nada. */
-export function levarOVeiculo(scene: CenaDoVeiculo, map: MapData, tokenId: string, { x, y }: { x: number; y: number }, passouMs: number): void {
+/** Um quadro com a ficha `tokenId` na mão, em (x, y). `rumo`: o giro do volante, em graus; ausente = o do passo até ali. Quem não dirige veículo com corpo: nada. */
+export function levarOVeiculo(scene: CenaDoVeiculo, map: MapData, tokenId: string, { x, y }: { x: number; y: number }, passouMs: number, rumo?: number): void {
   const dirige = veiculoQueElaDirige(map, tokenId)
   const vista = dirige === null ? undefined : scene.tokenViews.get(dirige.veiculo.id)
   if (dirige === null || vista === undefined || vista.corpo === null) return
   const { veiculo, aBordo } = dirige
-  const rotation = rotacaoNoDestino(map, veiculo, { x, y })
+  const rotation = rumo ?? rotacaoNoDestino(map, veiculo, { x, y })
   const alvo = (rotation * Math.PI) / 180
   const mostrada = vista.corpo.frente + vista.corpo.desenho.rotation
   const falta = shortestTurn(mostrada, alvo)
-  const vira = prefersReducedMotion() || Math.abs(falta) < VIROU ? falta : falta * (1 - Math.exp(-passouMs / TEMPO_DA_VIRADA_MS))
+  const vira = rumo !== undefined || prefersReducedMotion() || Math.abs(falta) < VIROU ? falta : falta * (1 - Math.exp(-passouMs / TEMPO_DA_VIRADA_MS))
   // A arte sai pintada na frente que ela pede, e `apontarCorpo` mostra até onde ela já virou.
   vista.corpo = sincronizarCorpo(vista.corpo, { ...veiculo, rotation }, map.grid, vista.ring, vista.corpo.pintura, { giros: scene.tokenTurns, now: 0, animar: false })
   if (vista.corpo !== null) apontarCorpo(vista.corpo, mostrada + vira)

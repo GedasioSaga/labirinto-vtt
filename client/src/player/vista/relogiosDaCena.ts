@@ -26,6 +26,7 @@ import type { Scene } from './cena'
 import { passoDoAnelDaVez } from './batalhaNaCena'
 import { applyCamera, syncZoomLayers, setCameraFromApp } from './cameraDaCena'
 import { levarOVeiculo } from './veiculoNaMao'
+import { andarAtrasDaMao } from './volanteNaMao'
 import { obstaculosDasLuzes } from './chaoNaCena'
 import type { ContextoDaVista } from './contexto'
 import type { criarMedidaERotulos } from './medidaERotulos'
@@ -301,7 +302,14 @@ export function ligarRelogiosDaCena(
   // O VEÍCULO NA MÃO (26/12/2026): depois do deslize e do giro, que ele substitui enquanto ela o leva.
   const tickVeiculoNaMao = () => {
     const drag = scene.drag
-    if (drag?.kind === 'token') levarOVeiculo(scene, latestRef.current.map, drag.tokenId, drag, app.ticker.deltaMS)
+    if (drag?.kind !== 'token') return
+    // Até a mão passar da tremida de um toque ele não sai do lugar: tocar num pino por baixo não anda o carro.
+    if (drag.volante !== undefined && drag.edgeArmed) {
+      andarAtrasDaMao(drag, latestRef.current, app.ticker.deltaMS)
+      scene.tokenViews.get(drag.tokenId)?.wrapper.position.set(drag.x, drag.y)
+      syncTokenDrag(scene)
+    }
+    levarOVeiculo(scene, latestRef.current.map, drag.tokenId, drag, app.ticker.deltaMS, drag.volante?.volante.pose.rotation)
   }
   app.ticker.add(tickVeiculoNaMao)
 

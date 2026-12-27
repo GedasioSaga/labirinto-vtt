@@ -9,6 +9,7 @@ import {
   type CutsceneCarregandoMessage,
   type CutsceneProntaMessage,
   type CutsceneVideoDoJogador,
+  type TrilhaNoFio,
 } from '../../net/protocol'
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
 import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
@@ -54,7 +55,7 @@ export interface ContextoDosPedidosDoMapa {
   readonly setState: (patch: Partial<PlayerState>) => void
   readonly enviarPuzzle: (message: PuzzlePlayerMessage) => boolean
   readonly send: (message: PlayerMessage | SomFalhouMessage | CutsceneProntaMessage | CutsceneCarregandoMessage | CutsceneVideoDoJogador | MochilaPlayerMessage | TrocaPlayerMessage) => boolean
-  readonly sendMove: (tokenId: string, x: number, y: number, caminhada?: boolean) => string | null
+  readonly sendMove: (tokenId: string, x: number, y: number, caminhada?: boolean, trilha?: TrilhaNoFio) => string | null
   readonly stopWalk: () => void
   readonly startWalk: (tokenId: string, legs: readonly { x: number; y: number }[], arrasto?: boolean) => boolean
 }
@@ -108,10 +109,10 @@ export function criarPedidosDoMapa(ctx: ContextoDosPedidosDoMapa): PedidosDoMapa
     return foi
   }
   return {
-    requestMove(tokenId, x, y) {
+    requestMove(tokenId, x, y, trilha) {
       // O dedo manda mais que o "Andar até aqui": arrastar a ficha para a caminhada.
       ctx.stopWalk()
-      return andou(ctx.sendMove(tokenId, x, y) !== null)
+      return andou(ctx.sendMove(tokenId, x, y, false, trilha) !== null)
     },
     requestWalk(tokenId, legs) {
       return andou(ctx.startWalk(tokenId, legs))

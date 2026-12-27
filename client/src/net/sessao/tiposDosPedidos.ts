@@ -34,6 +34,8 @@ export interface AppliedMove {
   x: number
   y: number
   sceneId?: string
+  /** VEÍCULO COM CORPO: para onde ele ficou olhando, em graus. Ausente = ficha comum. */
+  rumo?: number
 }
 
 /**

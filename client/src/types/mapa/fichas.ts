@@ -566,6 +566,8 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
 export interface TokenAboard {
   /** `true` = é a motorista: o passo dela leva o veículo e todos a bordo. */
   motorista: boolean
+  /** O veículo que ela dirige só anda na água: na mão dela ele para na margem, como no mestre. Ausente = anda em terra. */
+  soNaAgua?: true
 }
 
 /** Quem joga com a ficha: nome do jogador e a cor de sinal dele (`#rrggbb`, `lib/signals.ts`). */

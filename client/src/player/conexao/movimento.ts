@@ -9,7 +9,7 @@ import { comoEstava } from '../../regras/veiculo/naTela'
 import { ateOndeOFolegoDeixa } from '../../regras/vida/folego'
 import { folegoDaFicha } from './folegoDaFicha'
 import { aguaDoRecorteQueBarra } from '../../lib/agua/regra'
-import type { PlayerMessage, SomFalhouMessage, CutsceneProntaMessage, CutsceneCarregandoMessage, CutsceneVideoDoJogador } from '../../net/protocol'
+import type { PlayerMessage, SomFalhouMessage, CutsceneProntaMessage, CutsceneCarregandoMessage, CutsceneVideoDoJogador, TrilhaNoFio } from '../../net/protocol'
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
 import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
 import { conhecidoDaJogadora } from '../playerTokenDrag'
@@ -29,9 +29,10 @@ export interface ContextoDoMovimento extends Pick<VariaveisDaConexao, 'state' | 
 export function criarMovimento(ctx: ContextoDoMovimento) {
   /**
    * Move otimista: aplica local e envia. Devolve o `reqId` do pedido, ou
-   * `null` se o token não existe ou o socket não está aberto.
+   * `null` se o token não existe ou o socket não está aberto. `trilha`: por onde
+   * o veículo andou na mão de quem dirige; a última pose diz o rumo dele.
    */
-  function sendMove(tokenId: string, pedidoX: number, pedidoY: number, caminhada = false): string | null {
+  function sendMove(tokenId: string, pedidoX: number, pedidoY: number, caminhada = false, trilha?: TrilhaNoFio): string | null {
     const map = ctx.state.map
     const token = map?.tokens.find((t) => t.id === tokenId)
     if (!map || !token) return null
@@ -44,17 +45,18 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
     const previa = ctx.state.batalha === true ? previaDoPassoEmBatalha(map, tokenId, { x, y }, ctx.state.batalhaEstado?.muralhas, conhecidoDaJogadora(ctx.state)) : null
     const previstos = previa !== null && previa.ok && previa.blocos !== undefined ? { previstos: previa.blocos } : {}
     // CLICAR PARA ANDAR: o trecho de caminhada vai marcado; o arrasto, sem a marca.
-    if (!ctx.send(caminhada ? { type: 'token.move', reqId, tokenId, x, y, caminhada: true } : { type: 'token.move', reqId, tokenId, x, y })) return null
-    ctx.pending.set(reqId, { tokenId, x, y, prevX: token.x, prevY: token.y, antes: map, ...previstos })
+    if (!ctx.send(caminhada ? { type: 'token.move', reqId, tokenId, x, y, caminhada: true } : { type: 'token.move', reqId, tokenId, x, y, ...(trilha === undefined ? {} : { trilha }) })) return null
+    const rumo = trilha?.[trilha.length - 1]?.[2]
+    ctx.pending.set(reqId, { tokenId, x, y, ...(rumo === undefined ? {} : { rumo }), prevX: token.x, prevY: token.y, antes: map, ...previstos })
     // Mexeu a ficha depois de mudar de lugar (chegou, foi levado ou
     // reunido): já viu onde está, o aviso sai.
     const phase = ctx.state.travel?.phase
     if (phase === 'gathered' || phase === 'arrived' || phase === 'moved' || phase === 'rode') {
       ctx.clearTravelTimer()
-      ctx.setState({ map: withTokenAt(map, tokenId, x, y), fichaDoFolego: tokenId, travel: undefined })
+      ctx.setState({ map: withTokenAt(map, tokenId, x, y, rumo), fichaDoFolego: tokenId, travel: undefined })
       return reqId
     }
-    ctx.setState({ map: withTokenAt(map, tokenId, x, y), fichaDoFolego: tokenId })
+    ctx.setState({ map: withTokenAt(map, tokenId, x, y, rumo), fichaDoFolego: tokenId })
     return reqId
   }
 
@@ -182,7 +184,7 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
     return true
   }
 
-  function handleAccepted(reqId: string, x: number, y: number): void {
+  function handleAccepted(reqId: string, x: number, y: number, rumo?: number): void {
     const move = ctx.pending.get(reqId)
     if (!move) return
     const newer = hasNewerPending(reqId, move.tokenId)
@@ -196,11 +198,11 @@ export function criarMovimento(ctx: ContextoDoMovimento) {
     if (newer) {
       newer.prevX = x
       newer.prevY = y
-      newer.antes = withTokenAt(move.antes, move.tokenId, x, y)
+      newer.antes = withTokenAt(move.antes, move.tokenId, x, y, rumo ?? move.rumo)
       return
     }
     // De onde o passo saiu, e não de onde a tela o pôs: o giro do veículo é o do caminho inteiro.
-    if (ctx.state.map) ctx.setState({ map: withTokenAt(comoEstava(ctx.state.map, move.antes, move.tokenId), move.tokenId, x, y) })
+    if (ctx.state.map) ctx.setState({ map: withTokenAt(comoEstava(ctx.state.map, move.antes, move.tokenId), move.tokenId, x, y, rumo ?? move.rumo) })
   }
 
   /**

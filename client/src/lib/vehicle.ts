@@ -246,10 +246,11 @@ export function assentarNoCorpo(map: MapData, vehicleId: string): MapData {
 /**
  * O passo do veículo com corpo: ele vira para onde anda (`rotacaoNoDestino`), o farol e a porta presos nele giram junto, e quem
  * vai a bordo senta de novo. Ninguém fica para trás: quem confere a parede é o corpo inteiro, antes (`passoDoCorpo`).
- * A tela de quem dirige faz a mesma conta com o carro na mão (`regras/veiculo/naTela.ts`).
+ * A tela de quem dirige faz a mesma conta com o carro na mão (`regras/veiculo/naTela.ts`). `rumo`: para onde ele ficou olhando
+ * no fim do arrasto dela (`regras/veiculo/trilha.ts`); ausente = o do passo reto.
  */
-export function andarComOCorpo(map: MapData, veiculo: Token & FichaComCorpo, x: number, y: number): MapData {
-  const rotation = rotacaoNoDestino(map, veiculo, { x, y })
+export function andarComOCorpo(map: MapData, veiculo: Token & FichaComCorpo, x: number, y: number, rumo?: number): MapData {
+  const rotation = rumo ?? rotacaoNoDestino(map, veiculo, { x, y })
   const giro = ((rotation - (veiculo.rotation ?? 0)) * Math.PI) / 180
   const [cos, sin] = [Math.cos(giro), Math.sin(giro)]
   const junto = <T extends { x: number; y: number }>(peca: T): T => {
@@ -423,12 +424,12 @@ function riderFollows(map: MapData, rider: Token, dx: number, dy: number): boole
  * Põe a ficha em (x, y) com a regra do veículo: o VEÍCULO leva quem está a
  * bordo (e as tochas presas neles) pelo mesmo deslocamento — quem a parede
  * barra (`riderFollows`) fica onde está e desce; o PASSAGEIRO que anda
- * sozinho desce. Ficha comum: só ela e a tocha dela, como sempre.
+ * sozinho desce. Ficha comum: só ela e a tocha dela, como sempre. `rumo` só vale para o veículo com corpo (`andarComOCorpo`).
  */
-export function moveTokenWithVehicle(map: MapData, tokenId: string, x: number, y: number): MapData {
+export function moveTokenWithVehicle(map: MapData, tokenId: string, x: number, y: number, rumo?: number): MapData {
   const token = map.tokens.find((t) => t.id === tokenId)
   if (token === undefined) return map
-  if (temCorpo(token)) return token.x === x && token.y === y ? map : andarComOCorpo(map, token, x, y)
+  if (temCorpo(token)) return token.x === x && token.y === y && (rumo === undefined || rumo === token.rotation) ? map : andarComOCorpo(map, token, x, y, rumo)
   const aboard = vehicleOf(token) === null ? [] : passengerIdsOf(map, tokenId)
   if (aboard.length === 0) {
     const moved = moveTokenCarryingLights(map, tokenId, x, y)

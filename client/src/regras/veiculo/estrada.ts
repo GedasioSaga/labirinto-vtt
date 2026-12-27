@@ -1,0 +1,125 @@
+/**
+ * O QUE SEGURA O VEÍCULO COM CORPO NO CAMINHO (F1, 26/12/2026): parede, barranco, objeto e abismo pelo corpo inteiro; a borda do
+ * mapa, o chão, a água e o poço da plataforma pelo meio dele. A mesma conta na mão de quem dirige (`volante.ts`, com o que a tela dela conhece) e
+ * no mestre, que confere pose por pose (`trilha.ts`). Pura.
+ */
+import { provaDaAguaDoRecorte, provaDaAguaQueBarra, type ProvaDaAgua } from '../../lib/agua/regra'
+import { moveCrossesWall, wallBlocksToken } from '../../lib/collision'
+import { compileFloor } from '../../lib/floorSdf'
+import { chaoQueLimita } from '../../lib/offFloor'
+import { mapaDoPiso, pisoDe } from '../../lib/pisos'
+import type { Agua, MapData, RegionPoint, Token, Wall } from '../../types/map'
+import { atravessaAAgua, atravessaOBuraco } from '../movimento/jeito'
+import { paredesParaAndarDaFicha } from '../movimento/paredes'
+import { vaoQueBarra, vaoVistoQueBarra } from '../plataforma'
+import { medidasDoCorpo, type FichaComCorpo } from './corpo'
+import { ondeBoia, type EscondidosDoVeiculo } from './naAgua'
+import { corpoCabe } from './passoDoCorpo'
+
+/** O lugar e o giro do veículo num ponto do caminho. O giro é o de `Token.rotation`. */
+export interface Pose {
+  x: number
+  y: number
+  rotation: number
+}
+
+/** Por que o veículo não passa. São motivos que a recusa do passo já conhece (`TokenMoveRejection`). */
+export type OQueSegura = 'wall' | 'agua' | 'abismo' | 'outside_floor' | 'outside_map' | 'fora_da_agua'
+
+export interface QuemPergunta {
+  /** O que o recorte nunca entrega à jogadora não segura (no mestre): a parada contaria que existe. */
+  escondidos?: EscondidosDoVeiculo
+  /** Na tela dela: o ponto que ela não conhece não tem beira de chão nem margem que segure. Ausente = conhece tudo (o mestre). */
+  conhece?: (p: RegionPoint) => boolean
+  /** Na tela dela: o recorte não leva os dados do veículo, e "Só anda na água" vem na marca da ficha (`TokenAboard.soNaAgua`). */
+  soNaAgua?: boolean
+  /** No mestre: o que está na tela de quem pediu. Ausente = tudo está. */
+  naTela?: NaTelaDeQuemDirige
+}
+
+/** A água e a margem que ela não vê seguram igual, e respondem como a parede que ela não vê: "O bote não sai da água" contaria que ali há margem. */
+export interface NaTelaDeQuemDirige {
+  agua: (agua: Agua) => boolean
+  lugar: (p: RegionPoint) => boolean
+}
+
+/** O que segura o veículo de uma pose à seguinte, vizinha dela; `null` = passa. */
+export type Estrada = (de: Pose, para: Pose) => OQueSegura | null
+
+/** Entre duas poses vizinhas, em casas e em graus: mais que isso o meio do caminho entre elas também é conferido. */
+const VAO_MAXIMO = 0.35
+const GIRO_MAXIMO = 20
+
+/** O que segura o veículo de uma pose a outra, com os pedaços do meio: um salto não pula parede. `null` = passa. */
+export function noTrechoInteiro(estrada: Estrada, de: Pose, para: Pose, grid: number): OQueSegura | null {
+  const giro = ((para.rotation - de.rotation + 540) % 360) - 180
+  const partes = Math.max(1, Math.ceil(Math.hypot(para.x - de.x, para.y - de.y) / (VAO_MAXIMO * grid)), Math.ceil(Math.abs(giro) / GIRO_MAXIMO))
+  let aqui = de
+  for (let i = 1; i <= partes; i += 1) {
+    const t = i / partes
+    const ali = i === partes ? para : { x: de.x + (para.x - de.x) * t, y: de.y + (para.y - de.y) * t, rotation: de.rotation + giro * t }
+    const segura = estrada(aqui, ali)
+    if (segura !== null) return segura
+    aqui = ali
+  }
+  return null
+}
+
+/** De quantas casas em volta do veículo as paredes ficam à mão: o arrasto não passa pelas do mapa inteiro a cada pedacinho. */
+const PAREDES_EM_VOLTA = 3
+
+/** As paredes perto do ponto, recolhidas de novo só quando ele sai de perto. */
+function paredesEmVolta(paredes: readonly Wall[], raio: number, grid: number): (p: RegionPoint) => readonly Wall[] {
+  let meio: RegionPoint | null = null
+  let perto: readonly Wall[] = []
+  const alcance = raio + PAREDES_EM_VOLTA * grid
+  return (p) => {
+    if (meio !== null && Math.hypot(p.x - meio.x, p.y - meio.y) <= (PAREDES_EM_VOLTA - 1) * grid) return perto
+    const centro = { x: p.x, y: p.y }
+    meio = centro
+    perto = paredes.filter(
+      (w) =>
+        Math.max(w.x1, w.x2) >= centro.x - alcance && Math.min(w.x1, w.x2) <= centro.x + alcance && Math.max(w.y1, w.y2) >= centro.y - alcance && Math.min(w.y1, w.y2) <= centro.y + alcance,
+    )
+    return perto
+  }
+}
+
+/**
+ * A estrada do veículo a partir de onde ele está. Quem já está com um canto na parede, ou em terra com "Só anda na água", sai
+ * dali: no primeiro meio comprimento dele a parede só segura o meio, e a margem só segura depois que ele boiou.
+ */
+export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, { escondidos = {}, conhece = () => true, soNaAgua, naTela }: QuemPergunta = {}): Estrada {
+  const { grid } = map
+  const piso = pisoDe(veiculo)
+  const andar = mapaDoPiso(map, piso)
+  const { comprimento, largura } = medidasDoCorpo(veiculo, grid)
+  const emVolta = paredesEmVolta(paredesParaAndarDaFicha(andar.walls, andar, veiculo, escondidos).filter(wallBlocksToken), Math.hypot(comprimento, largura) / 2, grid)
+  const chao = compileFloor(chaoQueLimita(andar))
+  const aguaEscondida = (agua: Agua, p: RegionPoint): boolean => atravessaAAgua(veiculo, agua) || escondidos.agua?.(agua, p) === true
+  // As duas águas: a inteira (mestre) e a cortada do recorte (a tela dela). Cada mapa só tem uma delas.
+  const aguas = [provaDaAguaQueBarra(andar, piso, aguaEscondida, escondidos.ponte), provaDaAguaDoRecorte(andar, piso, (agua) => atravessaAAgua(veiculo, agua))].filter((prova): prova is ProvaDaAgua => prova !== null)
+  const eAguaDaTela = (de: RegionPoint, para: RegionPoint): boolean => {
+    if (naTela === undefined) return true
+    const daTela = provaDaAguaQueBarra(andar, piso, (agua, p) => !naTela.agua(agua) || aguaEscondida(agua, p), escondidos.ponte)
+    return daTela !== null && daTela(de, para) !== null
+  }
+  const boia = ondeBoia(andar, veiculo, escondidos, soNaAgua)
+  const nasceuPreso = !corpoCabe(veiculo, map, emVolta(veiculo))
+  const nasceuEmTerra = boia !== null && !boia(veiculo)
+  const poco = atravessaOBuraco(veiculo) ? () => false : (de: RegionPoint, para: RegionPoint): boolean => (vaoQueBarra(map.plataformas, piso, de, para, grid) ?? vaoVistoQueBarra(map.plataformasVistas, de, para, grid)) !== null
+
+  return (de, para) => {
+    if (para.x < 0 || para.y < 0 || para.x > map.width * grid || para.y > map.height * grid) return 'outside_map'
+    const paredes = emVolta(para)
+    if (paredes.some((w) => moveCrossesWall(de, para, w))) return 'wall'
+    const saindo = nasceuPreso && Math.hypot(para.x - veiculo.x, para.y - veiculo.y) <= comprimento / 2
+    if (!saindo && !corpoCabe({ ...veiculo, ...para }, map, paredes)) return 'wall'
+    if (chao.bounds && chao.sample(para.x, para.y) > 0 && conhece(para)) return 'outside_floor'
+    if (aguas.some((prova) => prova(de, para) !== null)) return eAguaDaTela(de, para) ? 'agua' : 'wall'
+    if (poco(de, para)) return 'abismo'
+    // Em terra desde o começo, ele procura a água; quem confere se chegou é `trilha.ts`, no fim.
+    if (boia !== null && !boia(para) && conhece(para) && !(nasceuEmTerra && !boia(de))) return naTela?.lugar(para) === false ? 'wall' : 'fora_da_agua'
+    return null
+  }
+}

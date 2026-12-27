@@ -13,7 +13,8 @@ import { seatTokenCenter, tokenSizeInSquares, type Point } from './tokenSize'
 import { passengersOf, vehicleCarrying, withRiders } from './vehicle'
 import { casasDoCasco } from './veiculo/casasDoCasco'
 import { casasAteOCorpo, temCorpo, type FichaComCorpo } from '../regras/veiculo/corpo'
-import { ondeDaPe } from '../regras/veiculo/daPe'
+import { ondeDaPe, ondeETerra } from '../regras/veiculo/daPe'
+import type { EscondidosDoVeiculo } from '../regras/veiculo/naAgua'
 import { pisoDe } from './pisos'
 
 /**
@@ -398,15 +399,18 @@ export function vehicleRiderSpots(
  * `ignore`: fichas que não contam como ocupadas — as que o jogador não vê:
  * desviar delas diria que há algo ali. Sem casa livre, fica onde está.
  *
- * Só em TERRA FIRME (`ondeDaPe`, 26/12/2026), como na saída pela porta: quem
- * está em cima da água, da lava ou do abismo vai para a margem. `null` = nada
- * de firme por perto: não dá para descer aqui.
+ * Primeiro em TERRA FIRME (`ondeETerra`, 26/12/2026), como na saída pela
+ * porta: quem está em cima da água vai para a margem. Sem terra por perto, a
+ * água rasa que deixa passar (`ondeDaPe`). `null` = nem ela: não dá para
+ * descer aqui. `escondidos`: a água e o abismo que não contam, na resposta a quem joga.
  */
-export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set()): Point | null {
+export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set(), escondidos: EscondidosDoVeiculo = {}): Point | null {
   const here = { x: rider.x, y: rider.y }
-  const daPe = ondeDaPe(map, pisoDe(rider), rider)
-  if (daPe(here) && !seatIsTaken({ ...map, tokens: [vehicle] }, here, tokenSizeInSquares(rider))) return here
-  return gatherSpots(map, here, [tokenSizeInSquares(rider)], new Set([...ignore, rider.id]), [], daPe)[0] ?? (daPe(here) ? here : null)
+  const size = tokenSizeInSquares(rider)
+  const aoLado = !seatIsTaken({ ...map, tokens: [vehicle] }, here, size)
+  const lugar = (serve: (p: Point) => boolean): Point | null => (aoLado && serve(here) ? here : (gatherSpots(map, here, [size], new Set([...ignore, rider.id]), [], serve)[0] ?? null))
+  const daPe = ondeDaPe(map, pisoDe(rider), rider, escondidos)
+  return lugar(ondeETerra(map, pisoDe(rider), rider, escondidos)) ?? lugar(daPe) ?? (daPe(here) ? here : null)
 }
 
 /** O MESTRE tira a ficha do veículo: em terra firme se houver, senão na casa livre mais perto, com água ou sem. */

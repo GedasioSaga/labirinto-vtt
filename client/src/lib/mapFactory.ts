@@ -247,14 +247,16 @@ export function removeToken(map: MapData, tokenId: string): MapData {
  * quem chama lê a referência como "nada mudou": `moveTokenLive` não faz `set`
  * (o App não re-renderiza), `commitDragHistory` não empurra passo vazio e a
  * ponte do host não agenda snapshot para os jogadores (`mapChangeCause`).
+ *
+ * `rumo`: para onde o veículo com corpo ficou olhando no fim do arrasto da jogadora; ausente = o do passo reto.
  */
-export function setTokenPosition(map: MapData, tokenId: string, x: number, y: number): MapData {
+export function setTokenPosition(map: MapData, tokenId: string, x: number, y: number, rumo?: number): MapData {
   const moving = map.tokens.find((t) => t.id === tokenId)
   if (moving === undefined) return map
-  if (moving.x === x && moving.y === y) return map
+  if (moving.x === x && moving.y === y && (moving.corpo === undefined || rumo === undefined || rumo === moving.rotation)) return map
   const dx = x - moving.x
   const dy = y - moving.y
-  const withVehicle = moveTokenWithVehicle(map, tokenId, x, y)
+  const withVehicle = moveTokenWithVehicle(map, tokenId, x, y, rumo)
   // VEÍCULO: o grupo que anda o deslocamento inteiro é a ficha e quem continua
   // a bordo dela — o passageiro que a parede barrou já desceu e ficou.
   const group = new Set([tokenId, ...passengerIdsOf(withVehicle, tokenId)])

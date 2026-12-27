@@ -4,7 +4,7 @@ import type { PedidoDaMochila } from '../../net/protocoloDaMochila'
 import type { Ajuste } from '../../lib/ajusteDaFicha'
 import type { Personagem } from '../../lib/personagem'
 import type { MedidaCompartilhada } from '../../lib/batalha/ferramentasDoJogador'
-import type { DoorRequestHow, SignalAudience, CallReason, MotivoDaFalhaDoSom, SomHostMessage } from '../../net/protocol'
+import type { DoorRequestHow, SignalAudience, CallReason, MotivoDaFalhaDoSom, SomHostMessage, TrilhaNoFio } from '../../net/protocol'
 import type { DiceRequest } from '../../lib/dice'
 import type { PointActionKind } from '../../lib/pointActions'
 import type { LetterVia } from '../../lib/correio'
@@ -93,8 +93,9 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   /**
    * Move otimista: aplica local e envia. `false` se o token não existe ou o
    * socket não está aberto. Para a caminhada do "Andar até aqui", se houver.
+   * `trilha`: por onde o veículo andou na mão de quem dirige.
    */
-  requestMove(tokenId: string, x: number, y: number): boolean
+  requestMove(tokenId: string, x: number, y: number, trilha?: TrilhaNoFio): boolean
   /**
    * ANDAR ATÉ AQUI: `legs` são os fins de cada trecho reto (o último é o
    * destino). Sai o primeiro trecho; cada seguinte sai depois que o host

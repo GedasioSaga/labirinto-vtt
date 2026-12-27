@@ -175,16 +175,23 @@ test('o carro e o bote do mapa viram veículo; as jogadoras sobem e dirigem, e o
     expect(await doCarro(), 'no mestre, nada andou').toMatchObject({ x: meio(CARRO.x), y: meio(CARRO.y), rotation: 90 })
   })
   await foto(bia, 'bia-3b-logo-que-soltou')
-  await expect.poll(doCarro, { timeout: ESPERA, message: 'desceu a rua e o desenho aponta para baixo' }).toMatchObject({ x: meio(CARRO.x), y: meio(5), rotation: 180 })
+  /** O carro chegou onde a mão soltou, com a frente para onde ela ia: a curva do volante chega a uns poucos graus dela. */
+  const chegou = async (x: number, y: number, rotation: number): Promise<boolean> => {
+    const c = await doCarro()
+    return c !== undefined && Math.hypot(c.x - meio(x), c.y - meio(y)) <= 3 && Math.abs((((c.rotation ?? 0) - rotation + 540) % 360) - 180) < 8
+  }
+  await expect.poll(() => chegou(CARRO.x, 5, 180), { timeout: ESPERA, message: 'desceu a rua e o desenho aponta para baixo' }).toBe(true)
   await foto(bia, 'bia-3-para-baixo')
   await foto(caio, 'caio-1-ve-o-carro')
   await levar(mestre, bia, 'Lia', { x: 9, y: 5 })
-  await expect.poll(doCarro, { timeout: ESPERA }).toMatchObject({ x: meio(9), y: meio(5), rotation: 90 })
+  await expect.poll(() => chegou(9, 5, 90), { timeout: ESPERA }).toBe(true)
   await foto(bia, 'bia-4-para-a-direita')
   await levar(mestre, bia, 'Lia', { x: 15, y: 5 })
   await bia.waitForTimeout(2500)
   const naParede = await doCarro()
-  expect((naParede?.x ?? 0) + 1.5 * G, 'o para-choque para antes da parede').toBeLessThanOrEqual(13 * G + 1)
+  // O para-choque encosta: a parede segura 92% da pegada (`PARTE_QUE_BATE`, em `regras/veiculo/passoDoCorpo.ts`).
+  expect((naParede?.x ?? 0) + 1.5 * G * 0.92, 'o carro para na parede').toBeLessThanOrEqual(13 * G + 1)
+  expect((naParede?.x ?? 0) + 1.5 * G, 'encostado nela, e não de volta ao começo').toBeGreaterThan(12.5 * G)
   await foto(bia, 'bia-5-no-vao')
 
   // 3. O Caio leva o bote pela água.
@@ -196,19 +203,24 @@ test('o carro e o bote do mapa viram veículo; as jogadoras sobem e dirigem, e o
   await foto(mestre, 'mestre-3-os-dois-andando')
   const doBote = async () => (await noMestre(mestre)).fichas.Bote
   await levar(mestre, caio, 'Tomé', { x: 8, y: 9 })
-  await expect.poll(async () => (await doBote())?.y, { timeout: ESPERA, message: 'encostou na margem' }).toBe(meio(9))
+  await expect.poll(async () => Math.abs(((await doBote())?.y ?? 0) - meio(9)) <= 3, { timeout: ESPERA, message: 'encostou na margem' }).toBe(true)
   await caio.waitForTimeout(600)
-  await levar(mestre, caio, 'Tomé', { x: 8, y: 6 })
-  await expect(caio.getByText('O bote não sai da água')).toBeVisible()
-  await foto(caio, 'caio-3-nao-sai-da-agua')
-  expect(await doBote()).toMatchObject({ x: meio(8), y: meio(9), soNaAgua: true })
+  // A mão passa da margem, o bote fica, e ela lê por quê; ao soltar ele continua onde parou.
+  await levar(mestre, caio, 'Tomé', { x: 8, y: 6 }, async () => {
+    await expect(caio.getByText('O bote não sai da água')).toBeVisible()
+    await foto(caio, 'caio-3-nao-sai-da-agua')
+  })
+  await caio.waitForTimeout(1200)
+  const naMargem = await doBote()
+  expect(naMargem).toMatchObject({ soNaAgua: true })
+  expect((naMargem?.y ?? 0) / G, 'encostado na margem').toBeGreaterThan(8.4)
   await caio.getByRole('button', { name: 'Descer do veículo' }).click()
   await expect.poll(async () => (await doBote())?.aBordo, { timeout: ESPERA }).toBe(0)
   expect((await noMestre(mestre)).fichas['Tomé']?.y, 'em terra firme').toBeLessThan(9 * G)
   await foto(caio, 'caio-4-em-terra')
   await mestre.bringToFront()
   await pickTool(mestre, 'Selecionar')
-  await tocar(mestre, meio(8), meio(9))
+  await tocar(mestre, naMargem?.x ?? 0, naMargem?.y ?? 0)
   const presoNaAgua = mestre.getByRole('checkbox', { name: 'Só anda na água' })
   if (!(await presoNaAgua.isVisible())) await mestre.getByRole('button', { name: /^Veículo/ }).first().click()
   await expect(presoNaAgua).toBeChecked()
@@ -231,7 +243,9 @@ test('o carro e o bote do mapa viram veículo; as jogadoras sobem e dirigem, e o
   const voltar = mestre.getByRole('button', { name: 'Virar objeto de novo', exact: true })
   if (!(await voltar.isVisible())) await mestre.getByRole('button', { name: /^Veículo/ }).first().click()
   await voltar.click()
-  await expect.poll(async () => (await noMestre(mestre)).objetos['obj-carro']).toEqual({ x: parado?.x, y: parado?.y, rotation: 0, width: 3 * G, height: 1.5 * G })
+  // O giro é o de quem dirigiu: o desenho do carro aponta para a direita (90 graus) quando o objeto está em 0.
+  const giro = Math.round(((parado?.rotation ?? 0) + 270) * 10) / 10 % 360
+  await expect.poll(async () => (await noMestre(mestre)).objetos['obj-carro']).toEqual({ x: parado?.x, y: parado?.y, rotation: expect.closeTo(giro, 1), width: 3 * G, height: 1.5 * G })
   expect(await doCarro()).toBeUndefined()
   await foto(mestre, 'mestre-4-objeto-de-novo')
   await mestre.keyboard.press('Control+z')

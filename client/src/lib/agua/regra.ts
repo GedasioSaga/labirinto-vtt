@@ -4,7 +4,7 @@ import { pisoDe } from '../pisos'
 import { corteDoRio, noTrechoSecoDoRecorte } from './comporta'
 import { aguasNoInstante } from './enchente'
 import { larguraDoRio } from './dados'
-import { distanciaAoTraco } from './forma'
+import { curvaGuardada, distanciaAoTraco } from './forma'
 import { aguaPorCasa, chaveDaCasaDaAgua, type AguaPorCasa } from './porCasa'
 
 /**
@@ -88,8 +88,8 @@ function naPonte(pontes: readonly Prop[], p: RegionPoint): boolean {
 }
 
 /** O ponto cai numa ponte do piso que abre passagem (a mesma de `aguaQueBarra`, sem o recorte do jogador)? */
-export function naPonteDoPiso(props: readonly Prop[] | undefined, piso: number, p: RegionPoint): boolean {
-  const pontes = pontesDoPiso(props ?? [], piso, () => false)
+export function naPonteDoPiso(props: readonly Prop[] | undefined, piso: number, p: RegionPoint, ponteEscondida: (prop: Prop) => boolean = () => false): boolean {
+  const pontes = pontesDoPiso(props ?? [], piso, ponteEscondida)
   return pontes.length > 0 && naPonte(pontes, p)
 }
 
@@ -152,6 +152,11 @@ function provaCom(aguas: readonly AguaNaProva[], pontes: readonly Prop[], grid: 
   }
 }
 
+/** A água cortada que a jogadora recebeu, pronta para a prova: o trecho seco veio no recorte. */
+function naProvaDoRecorte(agua: Agua, seco: { desde: number } | undefined, grid: number): AguaNaProva {
+  return { agua, porCasa: aguaPorCasa(agua, grid), secoDesde: seco === undefined ? Infinity : agua.anel === true ? -Infinity : seco.desde }
+}
+
 /** A água do mapa do mestre pronta para a prova, com o corte da comporta dela. */
 function naProvaDoMestre(map: Pick<MapData, 'grid' | 'props'>, agua: Agua): AguaNaProva {
   const corte = corteDoRio(agua, map.props, map.grid)
@@ -167,18 +172,50 @@ function aguasQueBarram(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: nu
 /**
  * O ponto está em alguma água do piso (com ou sem "Barra a passagem"; a lava não conta)? `null` = o piso não tem água nenhuma.
  * É do bote (`regras/veiculo/naAgua.ts`): a ponte por cima não o tira da água, e o trecho que a comporta secou não é água.
+ * Vale também para a água cortada do recorte: a tela de quem rema segura o bote na margem que ela conhece.
+ * `escondida` (no mestre, a resposta a quem joga): o ponto dela é seco, e a água inteira escondida é como a que não existe.
  */
-export function aguaNoPiso(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: number, agora: number = Date.now()): ((p: RegionPoint) => boolean) | null {
-  const aguas = aguasNoInstante(map.aguas, agora).filter((a) => a.liquido !== 'lava' && a.secret !== true && pisoDe(a) === piso).map((agua) => naProvaDoMestre(map, agua))
-  return aguas.length === 0 ? null : (p) => aguas.some((a) => molha(a, p))
+export function aguaNoPiso(
+  map: Pick<MapData, 'aguas' | 'grid' | 'props'>,
+  piso: number,
+  escondida?: (agua: Agua, p: RegionPoint) => boolean,
+  agora: number = Date.now(),
+): ((p: RegionPoint) => boolean) | null {
+  const aguas = aguasNoInstante(map.aguas, agora)
+    .filter((a) => a.liquido !== 'lava' && a.secret !== true && pisoDe(a) === piso)
+    .map((agua) => (agua.recorte === undefined ? naProvaDoMestre(map, agua) : naProvaDoRecorte(agua, agua.recorte.seco, map.grid)))
+    .filter((a) => escondida === undefined || temParteAVista(a, map.grid, escondida))
+  return aguas.length === 0 ? null : (p) => aguas.some((a) => molha(a, p) && escondida?.(a.agua, p) !== true)
 }
 
-/** A água que barra em cima de cada ponto do piso (fora das pontes), ou `null` no seco: onde uma ficha não deve nascer. */
-export function aguaQueBarraNoPonto(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: number, agora: number = Date.now()): (p: RegionPoint) => Agua | null {
+/**
+ * Alguma parte da água não está escondida? De meia em meia casa, por dentro dela: a beira em cima da linha da zona, ou da borda do
+ * mapa, não é água à vista.
+ */
+function temParteAVista({ agua, porCasa }: AguaNaProva, grid: number, escondida: (agua: Agua, p: RegionPoint) => boolean): boolean {
+  const curva = curvaGuardada(agua, grid)
+  const sobra = agua.tipo === 'rio' ? (larguraDoRio(agua) * grid) / 2 : 0
+  const xs = curva.filter((_, i) => i % 2 === 0)
+  const ys = curva.filter((_, i) => i % 2 === 1)
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  for (let y = y0 - sobra + grid / 4; y < y1 + sobra; y += grid / 2) {
+    for (let x = x0 - sobra + grid / 4; x < x1 + sobra; x += grid / 2) if (porCasa.medida(x, y) !== null && !escondida(agua, { x, y })) return true
+  }
+  return false
+}
+
+/** A água que barra em cima de cada ponto do piso (fora das pontes), ou `null` no seco: onde uma ficha não deve nascer. As `escondidas` são as de `provaDaAguaQueBarra`. */
+export function aguaQueBarraNoPonto(
+  map: Pick<MapData, 'aguas' | 'grid' | 'props'>,
+  piso: number,
+  escondida: (agua: Agua, p: RegionPoint) => boolean = () => false,
+  ponteEscondida: (prop: Prop) => boolean = () => false,
+  agora: number = Date.now(),
+): (p: RegionPoint) => Agua | null {
   const aguas = aguasQueBarram(map, piso, agora)
   if (aguas.length === 0) return () => null
-  const pontes = pontesDoPiso(map.props ?? [], piso, () => false)
-  return (p) => aguas.find((a) => estaDentro(a, pontes, p))?.agua ?? null
+  const pontes = pontesDoPiso(map.props ?? [], piso, ponteEscondida)
+  return (p) => aguas.find((a) => estaDentro(a, pontes, p) && !escondida(a.agua, p))?.agua ?? null
 }
 
 /**
@@ -248,8 +285,7 @@ export function provaDaAguaDoRecorte(map: Pick<MapData, 'aguas' | 'grid' | 'prop
   const naProva: AguaNaProva[] = []
   for (const agua of map.aguas ?? []) {
     if (agua.barra !== true || agua.recorte === undefined || pisoDe(agua) !== piso || ignora(agua)) continue
-    const { seco } = agua.recorte
-    naProva.push({ agua, porCasa: aguaPorCasa(agua, map.grid), secoDesde: seco === undefined ? Infinity : agua.anel === true ? -Infinity : seco.desde })
+    naProva.push(naProvaDoRecorte(agua, agua.recorte.seco, map.grid))
   }
   if (naProva.length === 0) return null
   return provaCom(naProva, pontesDoPiso(map.props ?? [], piso, () => false), map.grid, () => false)

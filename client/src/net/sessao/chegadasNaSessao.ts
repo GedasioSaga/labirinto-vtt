@@ -15,6 +15,7 @@ import { arrivalSpot, isArrivalOnly, resolvePinTravel, SAIDA_PRINCIPAL } from '.
 import { semAsCongeladas } from '../../lib/congelar'
 import { type Seat, entourageNear, entourageSeats } from '../../lib/travelTogether'
 import { fichasNaCamadaDoJogador, filterMapForPlayer, espiadaPeloPino } from '../../lib/fogFilter'
+import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
 import { pinClearance, gatherSpots } from '../../lib/gatherParty'
 import { LOCK_ANSWER_MIN_INTERVAL_MS } from './limitesDaSessao'
 import { isLockClosed, lockAccepts } from '../../lib/pinLock'
@@ -194,7 +195,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const mudaDeCena = travel.from.sceneId !== travel.to.sceneId
     const leadNaChegada = noLadoDeChegada(lead, travel.to.map, mudaDeCena)
     // Saindo de um veículo, primeiro uma casa fora da água; sem nenhuma, o mestre deixou assim mesmo.
-    const noChao = veiculoDaPorta(travel.to.map, travel.partner) === null ? null : casaDeSaida(seen, travel.partner, leadNaChegada, leadNaChegada.size)
+    const noChao = veiculoDaPorta(travel.to.map, travel.partner) === null ? null : casaDeSaida(seen, travel.partner, leadNaChegada, leadNaChegada.size, escondidosDosJogadores(travel.to.map))
     const spot = noChao ?? arrivalSpot(seen, travel.partner, leadNaChegada.size, lead.id)
     // A cena dele passa a ser a de destino a partir daqui: é ela que o
     // próximo broadcast manda, com a memória que ele tem DELA.

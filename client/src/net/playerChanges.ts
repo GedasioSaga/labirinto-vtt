@@ -39,12 +39,9 @@ import { mapaComDocumento, type AppliedDocumento } from './documentoNoHost'
 
 export type MapTransform = (map: MapData) => MapData
 
-function moveToken(tokenId: string, x: number, y: number): MapTransform {
-  return (map) => {
-    const token = map.tokens.find((t) => t.id === tokenId)
-    if (token === undefined || (token.x === x && token.y === y)) return map
-    return mapFactory.setTokenPosition(map, tokenId, x, y)
-  }
+/** `setTokenPosition` devolve o mesmo mapa quando a ficha já está lá, ou não existe mais. */
+function moveToken(tokenId: string, x: number, y: number, rumo?: number): MapTransform {
+  return (map) => mapFactory.setTokenPosition(map, tokenId, x, y, rumo)
 }
 
 /**
@@ -216,8 +213,8 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
   const emVoltaDoPasso = destino.emVoltaDoPasso ?? ((_tokenId: string, aplicar: () => void) => aplicar())
   const emVoltaDoEmpurrao = destino.emVoltaDoEmpurrao ?? ((_propId: string, _tokenId: string, aplicar: () => void) => aplicar())
   return {
-    applyMove: (tokenId: string, x: number, y: number, sceneId?: string): void =>
-      emVoltaDoPasso(tokenId, () => destino.aplicar(sceneId, moveToken(tokenId, x, y), tokenId)),
+    applyMove: (tokenId: string, x: number, y: number, sceneId?: string, rumo?: number): void =>
+      emVoltaDoPasso(tokenId, () => destino.aplicar(sceneId, moveToken(tokenId, x, y, rumo), tokenId)),
     // VEÍCULO no ATALHO NA MESMA CENA: salta com todos a bordo, sem deslizar — é
     // passagem, não passo —, e cada um assenta numa casa livre (`hopVehicleSeated`).
     applyVehicleHop: (vehicleId: string, x: number, y: number, sceneId?: string, hold?: SeatHold): void =>

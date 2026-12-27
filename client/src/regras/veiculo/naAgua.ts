@@ -5,7 +5,17 @@
 import { aguaNoPiso } from '../../lib/agua/regra'
 import { pisoDe } from '../../lib/pisos'
 import { vehicleOf } from '../../lib/vehicle'
-import type { MapData, RegionPoint, Token } from '../../types/map'
+import type { Agua, MapData, Prop, RegionPoint, Token } from '../../types/map'
+import type { EscondidosDoPasso } from '../movimento/paredes'
+
+/**
+ * O que o recorte nunca entrega a quem joga (`escondidosDosJogadores`): não segura o veículo, não o faz boiar nem muda onde ela
+ * desce, porque a diferença contaria que existe (0.6.39). Vazio = quem pergunta é o mestre, ou a tela dela, que já não o tem.
+ */
+export interface EscondidosDoVeiculo extends EscondidosDoPasso {
+  agua?: (agua: Agua, p: RegionPoint) => boolean
+  ponte?: (prop: Prop) => boolean
+}
 
 /** Até onde o meio do veículo passa da beira, em casas: a margem torta não o segura na casa que é quase toda água. */
 const FOLGA_DA_MARGEM = 0.4
@@ -14,18 +24,27 @@ const AMOSTRA_DO_TRAJETO = 0.25
 const EM_VOLTA = [0, 1, 2, 3, 4, 5, 6, 7].map((oitavo) => [Math.cos((oitavo * Math.PI) / 4), Math.sin((oitavo * Math.PI) / 4)] as const)
 
 /**
- * O veículo pode ir a `para`? Quem conta é o meio dele: a proa sobe na margem, e quem vai a bordo desce em terra. O caminho todo
- * é na água, e a ponte por cima não o segura. Já em terra (o mestre o pôs ali, a comporta secou o rio), só anda se for para
- * chegar à água. Piso sem água nenhuma: anda, porque ali a água é só desenho e não dá para saber onde ela está.
+ * Onde o meio do veículo boia. `null` = ele anda em qualquer lugar: não é preso à água, ou o piso não tem água nenhuma (ali a
+ * água é só desenho, e não dá para saber onde ela está).
  */
-export function andaNaAgua(map: MapData, veiculo: Token, para: RegionPoint): boolean {
-  if (vehicleOf(veiculo)?.soNaAgua !== true) return true
-  const naAgua = aguaNoPiso(map, pisoDe(veiculo))
-  if (naAgua === null) return true
+export function ondeBoia(map: MapData, veiculo: Token, { agua }: EscondidosDoVeiculo = {}, soNaAgua = vehicleOf(veiculo)?.soNaAgua === true): ((p: RegionPoint) => boolean) | null {
+  if (!soNaAgua) return null
+  const naAgua = aguaNoPiso(map, pisoDe(veiculo), agua)
+  if (naAgua === null) return null
   const folga = FOLGA_DA_MARGEM * map.grid
-  const boia = (p: RegionPoint): boolean => naAgua(p) || EM_VOLTA.some(([x, y]) => naAgua({ x: p.x + x * folga, y: p.y + y * folga }))
-  if (!boia(para)) return false
-  if (!boia(veiculo)) return true
-  const passos = Math.ceil(Math.hypot(para.x - veiculo.x, para.y - veiculo.y) / (AMOSTRA_DO_TRAJETO * map.grid))
-  return Array.from({ length: Math.max(0, passos - 1) }, (_, i) => (i + 1) / passos).every((t) => boia({ x: veiculo.x + (para.x - veiculo.x) * t, y: veiculo.y + (para.y - veiculo.y) * t }))
+  return (p) => naAgua(p) || EM_VOLTA.some(([x, y]) => naAgua({ x: p.x + x * folga, y: p.y + y * folga }))
+}
+
+/**
+ * O primeiro ponto em terra no caminho do veículo até `para`; `null` = ele pode ir. Quem conta é o meio dele: a proa sobe na
+ * margem, e quem vai a bordo desce em terra. O caminho todo é na água, e a ponte por cima não o segura. Já em terra (o mestre o
+ * pôs ali, a comporta secou o rio), só anda se for para chegar à água.
+ */
+export function terraNoCaminho(map: MapData, veiculo: Token, para: RegionPoint, escondidos: EscondidosDoVeiculo): RegionPoint | null {
+  const boia = ondeBoia(map, veiculo, escondidos)
+  if (boia === null) return null
+  if (!boia(veiculo)) return boia(para) ? null : para
+  const passos = Math.max(1, Math.ceil(Math.hypot(para.x - veiculo.x, para.y - veiculo.y) / (AMOSTRA_DO_TRAJETO * map.grid)))
+  const caminho = Array.from({ length: passos }, (_, i) => (i + 1) / passos).map((t) => ({ x: veiculo.x + (para.x - veiculo.x) * t, y: veiculo.y + (para.y - veiculo.y) * t }))
+  return caminho.find((p) => !boia(p)) ?? null
 }

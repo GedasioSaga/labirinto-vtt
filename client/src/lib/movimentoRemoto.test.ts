@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { comMovimentoRemoto, consumirMovimentosRemotos } from './movimentoRemoto'
+import { comMovimentoRemoto, comQuemVaiABordo, consumirMovimentosRemotos } from './movimentoRemoto'
 import { createEmptyMap } from './mapFactory'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
@@ -48,6 +48,14 @@ describe('comMovimentoRemoto / consumirMovimentosRemotos', () => {
       }),
     ).toThrow('ponte caiu')
     expect(consumirMovimentosRemotos().size).toBe(0)
+  })
+
+  it('o veículo leva a marca a quem vai a bordo: as pessoas deslizam com ele, e quem está a pé não', () => {
+    const veiculo = { lugares: 4, passageiros: ['ana', 'bia'] }
+    const map: MapData = { ...mapa(), tokens: [{ ...heroi, id: 'carro', veiculo }, { ...heroi, id: 'ana' }, { ...heroi, id: 'bia' }, { ...heroi, id: 'rute' }] }
+    expect([...comQuemVaiABordo(map, new Set(['carro']))]).toEqual(['carro', 'ana', 'bia'])
+    const soElas = new Set(['rute'])
+    expect(comQuemVaiABordo(map, soElas)).toBe(soElas)
   })
 
   it('sem marca nenhuma: conjunto vazio', () => {

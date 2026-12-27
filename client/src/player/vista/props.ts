@@ -2,6 +2,7 @@
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { FiguranteNoFio, OlharDaVisao, RoofPeek } from '../../lib/fogFilter'
 import type { RastrosRecebidos } from '../../regras/rastrosNoFio'
+import type { TrilhaNoFio } from '../../net/protocol'
 import type { BaixoNoFio, ForaNoFio } from '../../net/protocoloDaVista'
 import type { SomPelaPortaNoFio } from '../../net/protocoloDoSomPelaPorta'
 import type { AvisosDaVidaNaTela } from './genteNaCena'
@@ -192,7 +193,8 @@ export interface PlayerViewProps {
    * reta pela tela, por cima de parede e névoa. Manda sobre `focusAnimate`.
    */
   focusSnap?: boolean
-  onMove: (tokenId: string, x: number, y: number) => void
+  /** `trilha`: por onde o veículo andou na mão de quem dirige. */
+  onMove: (tokenId: string, x: number, y: number, trilha?: TrilhaNoFio) => void
   /** A ROTA COM PARADAS (22/12/2026, item 30): o arrasto com Ctrl pousou paradas; os pontos vão na ordem, o destino por último. */
   onRota?: (tokenId: string, pontos: readonly RegionPoint[]) => void
   /** Sinais recebidos do mestre (inclui o eco dos próprios). */

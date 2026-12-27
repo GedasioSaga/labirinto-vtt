@@ -6,7 +6,7 @@
 import { moveCrossesWall, wallBlocksToken } from '../../lib/collision'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import type { MapData, RegionPoint, Token, Wall } from '../../types/map'
-import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../movimento/paredes'
+import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha, type EscondidosDoPasso } from '../movimento/paredes'
 import { cantosDoCorpo, emGraus, medidasDoCorpo, pontoDoCorpo, type FichaComCorpo } from './corpo'
 
 type Veiculo = Token & FichaComCorpo
@@ -72,7 +72,7 @@ function trechoNoCorpo(corpo: Veiculo, { comprimento, largura }: { comprimento: 
 }
 
 /** O corpo cabe ali: nenhuma parede passa por dentro dele e ele não sai do mapa. */
-function cabe(corpo: Veiculo, map: Pick<MapData, 'width' | 'height' | 'grid'>, paredes: readonly Wall[]): boolean {
+export function corpoCabe(corpo: Veiculo, map: Pick<MapData, 'width' | 'height' | 'grid'>, paredes: readonly Wall[]): boolean {
   const dentro = cantosDoCorpo(corpo, map.grid, PARTE_QUE_BATE).every((p) => p.x >= 0 && p.y >= 0 && p.x <= map.width * map.grid && p.y <= map.height * map.grid)
   if (!dentro) return false
   const medidas = medidasDoCorpo(corpo, map.grid)
@@ -84,9 +84,9 @@ function cabe(corpo: Veiculo, map: Pick<MapData, 'width' | 'height' | 'grid'>, p
 }
 
 /** As paredes que seguram o veículo: as do chão (parede, porta, barranco) e, para quem joga, os objetos no caminho também. */
-function paredesDoVeiculo(map: MapData, veiculo: Veiculo, soOChao: boolean): Wall[] {
+function paredesDoVeiculo(map: MapData, veiculo: Veiculo, soOChao: boolean, escondidos: EscondidosDoPasso): Wall[] {
   const andar = mapaDoPiso(map, pisoDe(veiculo))
-  return (soOChao ? paredesDoChaoParaAFicha(andar.walls, andar, veiculo) : paredesParaAndarDaFicha(andar.walls, andar, veiculo)).filter(wallBlocksToken)
+  return (soOChao ? paredesDoChaoParaAFicha(andar.walls, andar, veiculo) : paredesParaAndarDaFicha(andar.walls, andar, veiculo, escondidos)).filter(wallBlocksToken)
 }
 
 /** Os giros a tentar, do que ele quer ao que ele já tem: sem espaço para virar, ele vai de ré ou de lado, como numa manobra. */
@@ -97,15 +97,15 @@ function girosPossiveis(veiculo: Veiculo, para: RegionPoint, grid: number): numb
 }
 
 function giroQueCabe(map: MapData, veiculo: Veiculo, para: RegionPoint, paredes: readonly Wall[]): number | null {
-  return girosPossiveis(veiculo, para, map.grid).find((rotation) => cabe({ ...veiculo, x: para.x, y: para.y, rotation }, map, paredes)) ?? null
+  return girosPossiveis(veiculo, para, map.grid).find((rotation) => corpoCabe({ ...veiculo, x: para.x, y: para.y, rotation }, map, paredes)) ?? null
 }
 
-/** O giro dele ao chegar em `para`. Onde nada cabe (o Ctrl do mestre atravessa a parede), o que ele queria. */
-export function rotacaoNoDestino(map: MapData, veiculo: Veiculo, para: RegionPoint): number {
+/** O giro dele ao chegar em `para`. Onde nada cabe (o Ctrl do mestre atravessa a parede), o que ele queria. `escondidos`: o de `OpcoesDoPasso`. */
+export function rotacaoNoDestino(map: MapData, veiculo: Veiculo, para: RegionPoint, escondidos: EscondidosDoPasso = {}): number {
   if (para.x === veiculo.x && para.y === veiculo.y) return veiculo.rotation ?? 0
   return (
-    giroQueCabe(map, veiculo, para, paredesDoVeiculo(map, veiculo, false)) ??
-    giroQueCabe(map, veiculo, para, paredesDoVeiculo(map, veiculo, true)) ??
+    giroQueCabe(map, veiculo, para, paredesDoVeiculo(map, veiculo, false, escondidos)) ??
+    giroQueCabe(map, veiculo, para, paredesDoVeiculo(map, veiculo, true, escondidos)) ??
     rotacaoDesejada(veiculo, para, map.grid)
   )
 }
@@ -115,6 +115,8 @@ export interface OpcoesDoPasso {
   soOChao?: boolean
   /** `false` = o ponto pedido ou nada (na batalha, a casa é a casa). */
   encaixa?: boolean
+  /** O que o recorte nunca entrega a quem joga (objeto, carimbo e abismo) não segura nem muda o giro: contaria que existe. */
+  escondidos?: EscondidosDoPasso
 }
 
 /**
@@ -122,20 +124,20 @@ export interface OpcoesDoPasso {
  * lado olha. `null` = não cabe, ou alguma parede corta o trajeto. Vale também para quem já está com um canto na parede: o
  * primeiro meio comprimento do caminho não segura, senão ele nunca sairia dali.
  */
-export function passoDoCorpo(map: MapData, veiculo: Veiculo, para: RegionPoint, { soOChao = false, encaixa = true }: OpcoesDoPasso = {}): { x: number; y: number; rotation: number } | null {
-  const paredes = paredesDoVeiculo(map, veiculo, soOChao)
+export function passoDoCorpo(map: MapData, veiculo: Veiculo, para: RegionPoint, { soOChao = false, encaixa = true, escondidos = {} }: OpcoesDoPasso = {}): { x: number; y: number; rotation: number } | null {
+  const paredes = paredesDoVeiculo(map, veiculo, soOChao, escondidos)
   const reta = (direcao(para.x - veiculo.x, para.y - veiculo.y) * Math.PI) / 180
   const meio = medidasDoCorpo(veiculo, map.grid).comprimento / 2
   for (const encaixe of encaixa ? ENCAIXES : ENCAIXES.slice(0, 1)) {
     const x = para.x + Math.cos(reta) * encaixe * map.grid
     const y = para.y + Math.sin(reta) * encaixe * map.grid
     if (x === veiculo.x && y === veiculo.y) continue
-    const chegada: Veiculo = { ...veiculo, x, y, rotation: rotacaoNoDestino(map, veiculo, { x, y }) }
-    if (!cabe(chegada, map, paredes) || paredes.some((w) => moveCrossesWall(veiculo, chegada, w))) continue
+    const chegada: Veiculo = { ...veiculo, x, y, rotation: rotacaoNoDestino(map, veiculo, { x, y }, escondidos) }
+    if (!corpoCabe(chegada, map, paredes) || paredes.some((w) => moveCrossesWall(veiculo, chegada, w))) continue
     const distancia = Math.hypot(x - veiculo.x, y - veiculo.y)
     const paradas = Math.floor((distancia - meio) / (AMOSTRA_DO_TRAJETO * map.grid))
     const livre = Array.from({ length: Math.max(0, paradas) }, (_, i) => (distancia - (i + 1) * AMOSTRA_DO_TRAJETO * map.grid) / distancia).every((t) =>
-      cabe({ ...chegada, x: veiculo.x + (x - veiculo.x) * t, y: veiculo.y + (y - veiculo.y) * t }, map, paredes),
+      corpoCabe({ ...chegada, x: veiculo.x + (x - veiculo.x) * t, y: veiculo.y + (y - veiculo.y) * t }, map, paredes),
     )
     if (livre) return { x, y, rotation: chegada.rotation ?? 0 }
   }

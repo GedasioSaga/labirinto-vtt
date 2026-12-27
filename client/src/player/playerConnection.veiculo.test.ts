@@ -121,6 +121,14 @@ describe('veículo no cliente do jogador', () => {
     socket.receive({ type: 'token.move.rejected', reqId: 'm1', reason: 'fora_da_agua' })
     expect(naTela()).toEqual(antes)
     expect(aviso(connection)).toBe('O bote não sai da água')
+
+    // O ARRASTO (F1): a trilha vai com o passo, o carro fica com o rumo do fim dela, e o mestre pode parar antes.
+    const trilha = [[200, 200, 90], [230, 230, 135], [240, 300, 200]] as const
+    expect(connection.requestMove('lia', 240, 300, trilha)).toBe(true)
+    expect(socket.sent.at(-1)).toMatchObject({ type: 'token.move', x: 240, y: 300, trilha })
+    expect(naTela()[0]).toEqual({ id: 'carro', x: 240, y: 300, rotation: 200 })
+    socket.receive({ type: 'token.move.accepted', reqId: 'm2', x: 230, y: 230, rumo: 135 })
+    expect(naTela()[0]).toEqual({ id: 'carro', x: 230, y: 230, rotation: 135 })
   })
 
   it('o passo de quem vai a bordo sem dirigir volta: a ficha fica e o aviso diz para descer', () => {
