@@ -3,12 +3,15 @@
  * anda de novo, pose por pose, com as paredes que só o mestre conhece. Para na última que vale: a parede que ela não via segura o
  * carro ali, em vez de desfazer o caminho todo, e a tela dela diz por quê (`parou`). Quem decide continua sendo o mestre. Pura.
  */
+import { moveCrossesWall } from '../../lib/collision'
 import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
 import { findOccupant, passoMaximoDaFicha, tokensOccupy } from '../../lib/movementRules'
+import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import { passoDoVeiculo } from '../../lib/vehicle'
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import { disputamACasa } from '../movimento/altura'
 import { ateOndeOCustoDeixa } from '../movimento/custo'
+import { paredesDoChaoParaAFicha } from '../movimento/paredes'
 import { TERRENO_NEUTRO } from '../movimento/terreno'
 import type { FichaComCorpo } from './corpo'
 import { estradaDoVeiculo, noTrechoInteiro, type NaTelaDeQuemDirige, type OQueSegura, type Pose } from './estrada'
@@ -66,6 +69,25 @@ export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, 
   const parou = segurou ?? (porQueNaoFica(aqui) === 'occupied' ? 'occupied' : null)
   const voltou = Math.hypot(soltou.x - pose.x, soltou.y - pose.y) > VOLTOU * grid
   return { ok: true, pose, caminho: poses.slice(0, parouEm), ...(parou !== null && voltou ? { parou } : {}) }
+}
+
+/**
+ * O CAMINHO DO VEÍCULO DE DISCO na tela do mestre (27/12/2026): por onde a mão dela o levou, para ele repetir a curva em vez de
+ * cortar por cima do cais. Só desenho: quem anda é o passo reto, já conferido, que acaba em `fim`. `undefined` = a trilha não é
+ * deste passo, ou atravessa uma parede, e ele desliza em linha reta. A mão leva a ficha de quem dirige; o veículo vai ao lado.
+ */
+export function caminhoDoDisco(map: MapData, veiculo: Token, quemDirige: RegionPoint, trilha: readonly Pose[], fim: RegionPoint): Pose[] | undefined {
+  const { grid } = map
+  const poses = trilha.map(({ x, y }): Pose => ({ x: x + veiculo.x - quemDirige.x, y: y + veiculo.y - quemDirige.y, rotation: 0 }))
+  const [saida, chegada] = [poses[0], poses[poses.length - 1]]
+  const perto = (p: RegionPoint | undefined, de: RegionPoint): boolean => p !== undefined && Math.hypot(p.x - de.x, p.y - de.y) <= MESMA_SAIDA * grid
+  if (!perto(saida, veiculo) || !perto(chegada, fim)) return undefined
+  const [xs, ys] = [poses.map((p) => p.x), poses.map((p) => p.y)]
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const andar = mapaDoPiso(map, pisoDe(veiculo))
+  const paredes = paredesDoChaoParaAFicha(andar.walls, andar, veiculo).filter((w) => Math.max(w.x1, w.x2) >= minX && Math.min(w.x1, w.x2) <= maxX && Math.max(w.y1, w.y2) >= minY && Math.min(w.y1, w.y2) <= maxY)
+  const caminho = poses.slice(1)
+  return caminho.some((p, i) => paredes.some((w) => moveCrossesWall(poses[i] ?? p, p, w))) ? undefined : caminho
 }
 
 /**

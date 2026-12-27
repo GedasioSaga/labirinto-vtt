@@ -8,8 +8,8 @@ import type { TrilhaNoFio } from '../../net/protocol'
 import type { Point } from '../../pixi/world'
 import type { Exploration } from '../../lib/exploration'
 import { estradaDoVeiculo, type Estrada } from '../../regras/veiculo/estrada'
-import { veiculoQueElaDirige } from '../../regras/veiculo/naTela'
-import { dirigir, pegarOVolante, soltarOVolante, type Volante } from '../../regras/veiculo/volante'
+import { quemVaiNoDisco, veiculoQueElaDirige } from '../../regras/veiculo/naTela'
+import { dirigir, pegarOVolante, POSES_DA_TRILHA_MAX, soltarOVolante, type Volante } from '../../regras/veiculo/volante'
 import type { MapData, RegionPoint } from '../../types/map'
 import { moveNoticeText } from '../moveNotice'
 import { conhecidoDaJogadora, previewTokenDrag } from '../playerTokenDrag'
@@ -40,7 +40,12 @@ export interface ArrastoDeQuemDirige {
   label: string | null
   caminho: Point[] | null
   volante?: VolanteNaMao
+  /** No veículo de disco: por onde a mão a levou, para o mestre o ver fazer a mesma curva. */
+  caminhoDoDisco?: Point[]
 }
+
+/** De quanto em quanto o caminho do veículo de disco guarda um ponto, em casas. */
+const PASSO_DO_CAMINHO = 0.25
 
 /** Com a mão mais longe do carro que isto, em casas, o rótulo diz o que o segura. */
 const MAO_LONGE = 0.75
@@ -73,6 +78,14 @@ export function levarAMao(drag: ArrastoDeQuemDirige, tela: TelaDeQuemDirige, mao
   return true
 }
 
+/** No veículo de disco a ficha vai na mão, sem volante: aqui só se guarda por onde ela passou. Quem anda a pé não guarda nada. */
+export function guardarCaminhoDoDisco(drag: ArrastoDeQuemDirige, map: MapData): void {
+  if (drag.caminhoDoDisco === undefined && quemVaiNoDisco(map, drag.tokenId).length === 0) return
+  const caminho = (drag.caminhoDoDisco ??= [drag.origin])
+  const ultimo = caminho[caminho.length - 1] ?? drag.origin
+  if (Math.hypot(drag.x - ultimo.x, drag.y - ultimo.y) >= PASSO_DO_CAMINHO * map.grid) caminho.push({ x: drag.x, y: drag.y })
+}
+
 /** Um quadro do arrasto: o carro anda atrás da mão, e a ficha dela vai no meio dele. */
 export function andarAtrasDaMao(drag: ArrastoDeQuemDirige, tela: TelaDeQuemDirige, passouMs: number): void {
   const naMao = drag.volante
@@ -91,7 +104,11 @@ export function andarAtrasDaMao(drag: ArrastoDeQuemDirige, tela: TelaDeQuemDirig
 
 /** A mão soltou: o carro acaba de chegar, ou fica onde algo o segurou. O caminho vai com o passo; `undefined` = ele não saiu do lugar. */
 export function soltarOVeiculo(drag: ArrastoDeQuemDirige): TrilhaNoFio | undefined {
-  if (drag.volante === undefined) return undefined
+  if (drag.volante === undefined) {
+    const { caminhoDoDisco: disco, x, y } = drag
+    // Comprido demais para o mestre ler: vai sem o caminho, e lá ele desliza em linha reta.
+    return disco === undefined || disco.length < 2 || disco.length >= POSES_DA_TRILHA_MAX ? undefined : [...disco, { x, y }].map((p) => [p.x, p.y, 0] as const)
+  }
   const { volante, mao, estrada, tela } = drag.volante
   const { x, y } = soltarOVolante(volante, mao, tela.map.grid, estrada)
   drag.x = x

@@ -110,6 +110,8 @@ export type Drag =
       previaChave: string | null
       /** QUEM DIRIGE, fora da batalha: o carro anda atrás da mão, e `x`/`y` são o meio dele. Ausente = a ficha comum. */
       volante?: VolanteNaMao
+      /** O mesmo, no veículo de disco: por onde a mão o levou (`guardarCaminhoDoDisco`). */
+      caminhoDoDisco?: Point[]
       /** As paradas que ela pousou no meio do arrasto (22/12/2026, item 30), na ordem, px de mundo. Ausente = arrasto direto. */
       paradas?: Point[]
       screenStart: Point

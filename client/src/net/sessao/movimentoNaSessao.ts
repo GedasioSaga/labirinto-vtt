@@ -19,7 +19,7 @@ import { temCorpo } from '../../regras/veiculo/corpo'
 import type { NaTelaDeQuemDirige, Pose } from '../../regras/veiculo/estrada'
 import { terraNoCaminho } from '../../regras/veiculo/naAgua'
 import { passoDoCorpo } from '../../regras/veiculo/passoDoCorpo'
-import { ateOndeATrilhaVai, ondeOVeiculoNaoFica } from '../../regras/veiculo/trilha'
+import { ateOndeATrilhaVai, caminhoDoDisco, ondeOVeiculoNaoFica } from '../../regras/veiculo/trilha'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { TERRENO_NEUTRO, terrenoDaCena, type TerrenoDaCena } from '../../regras/movimento/terreno'
@@ -184,6 +184,12 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     return (abismo) => (ids ??= new Set((recorte.abismos ?? []).map((a) => a.id))).has(abismo.id)
   }
 
+  /** O que segura o veículo e não é parede do mapa (objeto, carimbo, abismo): o lado dele, pelo id, está na última tela dela? */
+  function pecaNaTela(playerId: string, mapId: string, veiculo: Token | null): (paredeId: string) => boolean {
+    let ids: Set<string> | null = null
+    return (id) => (ids ??= new Set(veiculo === null ? [] : (paredesDoRecorte(playerId, mapId, veiculo) ?? []).map((w) => w.id))).has(id)
+  }
+
   /** O lugar que ela conhece, na conta da tela dela: fora daí, a margem em que o bote para responde como a parede (F1, 27/12/2026). */
   function lugarNaTela(playerId: string, map: MapData): (p: { x: number; y: number }) => boolean {
     const memory = existingMemory(playerId, map)
@@ -254,6 +260,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // A água também: a que ele não está vendo barra igual, sem dizer que é água.
     const aguaAVista = aguaNaTela(playerId, scene.map.id)
     const abismoAVista = abismoNaTela(playerId, scene.map.id)
+    const pecaAVista = pecaNaTela(playerId, scene.map.id, carrier)
     // O FÔLEGO DA FURTIVIDADE (23/12/2026, `folegoNaSessao.ts`): fora da batalha e a pé, o passo para no último ponto que
     // ele paga, como no passo máximo. Sem nenhuma casa, a recusa de sempre: a página antiga já sabe ler.
     const folego = ficha === undefined || carrier !== null || batalha !== undefined ? null : folegoDoPasso(scene, msg.tokenId)
@@ -261,7 +268,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // O ARRASTO DE QUEM DIRIGE (26/12/2026): quem anda é o veículo, pose por pose. A ficha dela só responde pela posse e pela
     // trava, no lugar em que está. Sem trilha que sirva (página antiga, o mapa mudou no meio do gesto), o passo reto de sempre.
     const deQuemE = (ownership[playerId] ?? []).includes(msg.tokenId)
-    const arrasto = msg.trilha === undefined || !deQuemE || ficha === undefined || carrier === null || batalha !== undefined ? null : arrastarOVeiculo(scene.map, carrier, ficha, msg.trilha, occupants, { agua: aguaAVista, lugar: lugarNaTela(playerId, scene.map) })
+    const arrasto = msg.trilha === undefined || !deQuemE || ficha === undefined || carrier === null || batalha !== undefined ? null : arrastarOVeiculo(scene.map, carrier, ficha, msg.trilha, occupants, { agua: aguaAVista, peca: pecaAVista, lugar: lugarNaTela(playerId, scene.map) })
     const alvo = arrasto === null || ficha === undefined ? { x: ate.x, y: ate.y, occupants } : { x: ficha.x, y: ficha.y, occupants: [] }
     const result = validateTokenMove(floorMap, { playerId, tokenId: msg.tokenId, x: alvo.x, y: alvo.y }, ownership, { occupants: alvo.occupants, batalha, objetoAVista, aguaAVista, abismoAVista, terreno })
     if (!result.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: result.reason })
@@ -279,7 +286,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     if (congeladaPresaA(scene.map, [msg.tokenId]) !== null) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'congelado' })
     // VEÍCULO: o passo do motorista vira o passo do veículo (`driveTarget`), ou o arrasto dele, já andado.
     const lugarConhecido = lugarNaTela(playerId, scene.map)
-    const drive = carrier === null ? null : arrasto !== null && result.landing === undefined ? arrasto : driveVehicleStep(scene.map, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista, lugarConhecido, encaixa: batalha === undefined })
+    const drive = carrier === null ? null : arrasto !== null && result.landing === undefined ? arrasto : driveVehicleStep(scene.map, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista, pecaAVista, lugarConhecido, encaixa: batalha === undefined })
     if (drive !== null && !drive.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: drive.reason })
     // MODO BATALHA: os blocos aceitos somam no caminho andado (no mestre; com terreno que pesa, o custo) e vão na resposta.
     const blocos = result.blocos === undefined ? {} : { blocos: result.blocos }
@@ -316,7 +323,9 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // O motorista não anda sozinho no mapa do mestre: quem anda é o VEÍCULO, e
     // `setTokenPosition` leva todos a bordo pelo mesmo deslocamento (ele inclusive).
     const moved = drive === null ? { tokenId: msg.tokenId, x: result.x, y: result.y } : { tokenId: drive.vehicleId, x: drive.x, y: drive.y }
-    const applyMove: AppliedMove = { ...moved, ...backgroundSceneId(scene, world), ...rumo, ...(drive?.caminho === undefined ? {} : { caminho: drive.caminho }) }
+    const doDisco = drive === null || carrier === null || temCorpo(carrier) || ficha === undefined || msg.trilha === undefined || batalha !== undefined ? undefined : caminhoDoDisco(scene.map, carrier, ficha, msg.trilha.map(([x, y, rotation]) => ({ x, y, rotation })), drive)
+    const caminho = drive?.caminho ?? doDisco
+    const applyMove: AppliedMove = { ...moved, ...backgroundSceneId(scene, world), ...rumo, ...(caminho === undefined ? {} : { caminho }) }
     // VEÍCULO: dirigindo, quem anda é o grupo inteiro a bordo — o pedido de
     // passagem conta cada ficha dele no lugar novo, não só a motorista.
     const cancelled = travelLeftBehind(playerId, scene, drive === null ? new Map([[msg.tokenId, { x: result.x, y: result.y }]]) : drivenTo(scene.map, drive))
@@ -360,7 +369,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     driverId: string,
     x: number,
     y: number,
-    { encaixa, lugarConhecido, ...aVista }: Pick<TokenMoveOptions, 'objetoAVista' | 'aguaAVista' | 'abismoAVista'> & { encaixa: boolean; lugarConhecido: (p: { x: number; y: number }) => boolean },
+    { encaixa, lugarConhecido, pecaAVista, ...aVista }: Pick<TokenMoveOptions, 'objetoAVista' | 'aguaAVista' | 'abismoAVista'> & { encaixa: boolean; lugarConhecido: (p: { x: number; y: number }) => boolean; pecaAVista: (paredeId: string) => boolean },
   ): PassoDoVeiculo | null {
     const target = driveTarget(map, driverId, x, y)
     const vehicle = target === null ? undefined : map.tokens.find((t) => t.id === target.vehicleId)
@@ -376,9 +385,9 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     }
     if (!temCorpo(vehicle)) return emTerra(target) ?? { ok: true, ...target }
     // V3 (26/12/2026): o meio passa; o corpo inteiro também precisa passar, e chega de lado meia casa no máximo para caber. Na
-    // batalha as casas mandam: sem esse acerto. A recusa é a da parede, sem dizer o que segurou.
+    // batalha as casas mandam: sem esse acerto. A recusa só diz que foi um objeto se passaria sem os que ela está vendo.
     const passo = passoDoCorpo(map, vehicle, target, { encaixa, escondidos })
-    if (passo === null) return { ok: false, reason: 'wall' }
+    if (passo === null) return { ok: false, reason: passoDoCorpo(map, vehicle, target, { encaixa, escondidos, ignora: pecaAVista }) === null ? 'wall' : 'objeto' }
     return emTerra(passo) ?? { ok: true, vehicleId: vehicle.id, x: passo.x, y: passo.y, rumo: passo.rotation }
   }
 

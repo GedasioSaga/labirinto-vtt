@@ -23,7 +23,7 @@ import { numeroDeCasas } from '../../regras/movimento/rotulo'
 import { terrenoDaCena } from '../../regras/movimento/terreno'
 import { conhecidoDaJogadora, contornoDoFolego, previaComFolego, previewTokenDrag } from '../playerTokenDrag'
 import { passoMaximoDaFicha } from '../../lib/movementRules'
-import { levarAMao } from './volanteNaMao'
+import { guardarCaminhoDoDisco, levarAMao } from './volanteNaMao'
 import { REVISIT_NOTE, REVISIT_PAD_PX } from '../revisitPulse'
 import { MEASURE_LABEL_OFFSET_PX, prefersReducedMotion, VEIL_KEYFRAMES, VEIL_TIMING } from './constantes'
 import type { Drag, Scene } from './cena'
@@ -355,10 +355,12 @@ export function criarMedidaERotulos(
       drag.y = preview.at.y
       drag.label = preview.label
       drag.caminho = null
+      guardarCaminhoDoDisco(drag, map)
       return
     }
     // Entrou em batalha no meio do arrasto: agora são as casas que mandam.
     delete drag.volante
+    delete drag.caminhoDoDisco
     const chave = `${Math.floor(wanted.x / map.grid)},${Math.floor(wanted.y / map.grid)}`
     if (chave === drag.previaChave) return
     drag.previaChave = chave

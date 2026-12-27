@@ -460,5 +460,8 @@
  *
  * 27/12/2026 (o veículo que para antes), aditivo. `token.move.accepted` leva `parou`, um motivo de `TokenMoveRejection`, quando
  * o arrasto de quem dirige parou antes de onde ela soltou. O que ela não vê responde `wall`. Página antiga ignora.
+ *
+ * 27/12/2026 (o caminho do veículo de disco), aditivo. `token.move.trilha` vai também no arrasto dele, com o giro em 0: o mestre
+ * só a desenha, e o passo continua reto. O mestre antigo a ignora; sem ela, ele desliza em linha reta.
  */
 export const PROTOCOL_VERSION = 1

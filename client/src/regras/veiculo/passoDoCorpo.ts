@@ -3,7 +3,10 @@
  * arrasto do mestre, no passo pedido pela jogadora (`net/sessao/movimentoNaSessao.ts`) e na porta de todo passo
  * (`setTokenPosition`): com o mesmo mapa e o mesmo destino, o giro é sempre o mesmo.
  */
+import { ehParedeDeAbismo } from '../../lib/abismo'
+import { ehParedeDeCarimbo } from '../../lib/carimbosQueBarram'
 import { moveCrossesWall, wallBlocksToken } from '../../lib/collision'
+import { ehParedeDeObjeto } from '../../lib/obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import type { MapData, RegionPoint, Token, Wall } from '../../types/map'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha, type EscondidosDoPasso } from '../movimento/paredes'
@@ -117,6 +120,8 @@ export interface OpcoesDoPasso {
   encaixa?: boolean
   /** O que o recorte nunca entrega a quem joga (objeto, carimbo e abismo) não segura nem muda o giro: contaria que existe. */
   escondidos?: EscondidosDoPasso
+  /** O lado de um objeto, de um carimbo ou de um abismo, pelo id da parede que ele vira, que desta vez não segura: para saber se foi ele. */
+  ignora?: (paredeId: string) => boolean
 }
 
 /**
@@ -124,8 +129,9 @@ export interface OpcoesDoPasso {
  * lado olha. `null` = não cabe, ou alguma parede corta o trajeto. Vale também para quem já está com um canto na parede: o
  * primeiro meio comprimento do caminho não segura, senão ele nunca sairia dali.
  */
-export function passoDoCorpo(map: MapData, veiculo: Veiculo, para: RegionPoint, { soOChao = false, encaixa = true, escondidos = {} }: OpcoesDoPasso = {}): { x: number; y: number; rotation: number } | null {
-  const paredes = paredesDoVeiculo(map, veiculo, soOChao, escondidos)
+export function passoDoCorpo(map: MapData, veiculo: Veiculo, para: RegionPoint, { soOChao = false, encaixa = true, escondidos = {}, ignora }: OpcoesDoPasso = {}): { x: number; y: number; rotation: number } | null {
+  const todas = paredesDoVeiculo(map, veiculo, soOChao, escondidos)
+  const paredes = ignora === undefined ? todas : todas.filter(({ id }) => !((ehParedeDeObjeto(id) || ehParedeDeCarimbo(id) || ehParedeDeAbismo(id)) && ignora(id)))
   const reta = (direcao(para.x - veiculo.x, para.y - veiculo.y) * Math.PI) / 180
   const meio = medidasDoCorpo(veiculo, map.grid).comprimento / 2
   for (const encaixe of encaixa ? ENCAIXES : ENCAIXES.slice(0, 1)) {

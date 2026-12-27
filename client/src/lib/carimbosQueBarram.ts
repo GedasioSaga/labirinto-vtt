@@ -26,6 +26,11 @@ const MEIA_PEGADA_DO_TRONCO = 0.1
 /** Começo do id de toda parede de carimbo: `carimbo:<id>:<lado>`. */
 const PREFIXO_DO_ID = 'carimbo:'
 
+/** O id é da pegada de um carimbo (e não de uma parede do mapa)? */
+export function ehParedeDeCarimbo(id: string): boolean {
+  return id.startsWith(PREFIXO_DO_ID)
+}
+
 /** Um trecho que segura o olhar (o `Segment` de `lib/visibility.ts`, sem importá-lo). */
 export interface TrechoDoCarimbo {
   readonly x1: number

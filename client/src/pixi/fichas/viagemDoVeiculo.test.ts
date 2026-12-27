@@ -9,7 +9,7 @@ import { TOKEN_GLIDE_MS } from '../../player/tokenGlide'
 import { createTokenTurns } from '../../player/tokenTurn'
 import type { Pose } from '../../regras/veiculo/estrada'
 import type { Token } from '../../types/map'
-import { andarAsViagens, criarViagens, seguirViagem } from './viagemDoVeiculo'
+import { andarAsViagens, criarViagens, poseNaTela, seguirViagem } from './viagemDoVeiculo'
 
 const G = 50
 const ficha = (id: string, x: number, y: number, extra: Partial<Token> = {}): Token => ({ id, characterId: null, name: id, x, y, size: 1, image: null, ...extra })
@@ -58,6 +58,25 @@ describe('a viagem do veículo na tela do mestre', () => {
     expect(quadro(TOKEN_GLIDE_MS)).toEqual(antes)
     expect(viagens.size).toBe(0)
     expect(fichas.find((t) => t.id === 'bia')).toMatchObject({ x: 400, y: 200 })
+  })
+
+  it('o barco de disco faz a curva da mão dela sem virar, com cada um no mesmo afastamento; sem caminho, desliza reto como sempre', () => {
+    const quina: Pose[] = [{ x: 200, y: 500, rotation: 0 }]
+    const barco = ficha('barco', 500, 500, { size: 2, veiculo: { lugares: 3, passageiros: ['ana'] } })
+    const fichas = [barco, ficha('ana', 450, 480)]
+    const vistas = new Map(fichas.map((t) => [t.id, { wrapper: new Container(), corpo: null }]))
+    const viagens = criarViagens()
+    const antes = poseNaTela(barco, { x: 200, y: 200 }, null)
+    const andou = () => fichas.forEach((t) => seguirViagem(viagens, t, fichas, G, t.id === 'barco' ? antes : { x: 150, y: 180, rotation: 0 }, { desliza: true, andou: t.id === 'barco', now: 0 }))
+    andou()
+    expect(viagens.size).toBe(0)
+    comMovimentoRemoto('barco', andou, quina)
+    for (const t of QUADROS) {
+      andarAsViagens(viagens, createTokenTurns(), t, (id) => vistas.get(id))
+      const [b, a] = [vistas.get('barco')?.wrapper.position, vistas.get('ana')?.wrapper.position]
+      expect(Math.min(Math.abs((b?.x ?? 0) - 200), Math.abs((b?.y ?? 0) - 500)), `${t} ms`).toBeLessThan(1)
+      expect([(a?.x ?? 0) - (b?.x ?? 0), (a?.y ?? 0) - (b?.y ?? 0)].map(Math.round)).toEqual([-50, -20])
+    }
   })
 
   it('a passageira que o mestre pôs noutro lugar no meio da viagem fica onde ele pôs', () => {

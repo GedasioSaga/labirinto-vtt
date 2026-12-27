@@ -6,7 +6,10 @@
 import { provaDaAguaDoRecorte, provaDaAguaQueBarra, type ProvaDaAgua } from '../../lib/agua/regra'
 import { moveCrossesWall, wallBlocksToken } from '../../lib/collision'
 import { compileFloor } from '../../lib/floorSdf'
+import { ehParedeDeAbismo } from '../../lib/abismo'
+import { ehParedeDeCarimbo } from '../../lib/carimbosQueBarram'
 import { distanciaAoTrecho } from '../../lib/linhaDeVisao'
+import { ehParedeDeObjeto } from '../../lib/obstaculosDeObjeto'
 import { chaoQueLimita } from '../../lib/offFloor'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import type { Agua, MapData, RegionPoint, Token, Wall } from '../../types/map'
@@ -25,7 +28,7 @@ export interface Pose {
 }
 
 /** Por que o veículo não passa. São motivos que a recusa do passo já conhece (`TokenMoveRejection`). */
-export type OQueSegura = 'wall' | 'agua' | 'abismo' | 'outside_floor' | 'outside_map' | 'fora_da_agua'
+export type OQueSegura = 'wall' | 'objeto' | 'agua' | 'abismo' | 'outside_floor' | 'outside_map' | 'fora_da_agua'
 
 export interface QuemPergunta {
   /** O que o recorte nunca entrega à jogadora não segura (no mestre): a parada contaria que existe. */
@@ -44,9 +47,11 @@ export interface QuemPergunta {
   sobra?: number
 }
 
-/** A água e a margem que ela não vê seguram igual, e respondem como a parede que ela não vê: "O bote não sai da água" contaria que ali há margem. */
+/** O que ela não vê segura igual, e responde como a parede que ela não vê: "O bote não sai da água" contaria que ali há margem, e "Objeto no caminho", que há uma pedra. */
 export interface NaTelaDeQuemDirige {
   agua: (agua: Agua) => boolean
+  /** O lado de um objeto, de um carimbo ou de um abismo (o id da parede que ele vira) está na tela dela. */
+  peca: (paredeId: string) => boolean
   lugar: (p: RegionPoint) => boolean
 }
 
@@ -126,6 +131,19 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
   const nasceuEmTerra = boia !== null && !boia(veiculo)
   const poco = atravessaOBuraco(veiculo) ? () => false : (de: RegionPoint, para: RegionPoint): boolean => (vaoQueBarra(map.plataformas, piso, de, para, grid) ?? vaoVistoQueBarra(map.plataformasVistas, de, para, grid)) !== null
 
+  /**
+   * A pedra, a árvore e o buraco dizem o que são, como a quem vai a pé; com uma parede do mapa no mesmo lugar, é a parede.
+   */
+  const oQueSao = (barram: readonly Wall[]): OQueSegura => {
+    let motivo: OQueSegura = 'wall'
+    for (const { id } of barram) {
+      const peca = ehParedeDeAbismo(id) ? 'abismo' : ehParedeDeObjeto(id) || ehParedeDeCarimbo(id) ? 'objeto' : null
+      if (peca === null) return 'wall'
+      if (naTela === undefined || naTela.peca(id)) motivo = peca
+    }
+    return motivo
+  }
+
   const encostaOMeio = (de: RegionPoint, para: RegionPoint, w: Wall): boolean => {
     const perto = distanciaAoTrecho(para.x, para.y, w)
     return perto < MEIO_LONGE * grid && perto < distanciaAoTrecho(de.x, de.y, w)
@@ -134,10 +152,13 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
   return (de, para) => {
     if (para.x < 0 || para.y < 0 || para.x > map.width * grid || para.y > map.height * grid) return 'outside_map'
     const paredes = emVolta(para)
-    if (paredes.some((w) => moveCrossesWall(de, para, w))) return 'wall'
+    const cruza = paredes.filter((w) => moveCrossesWall(de, para, w))
+    if (cruza.length > 0) return oQueSao(cruza)
     const saindo = nasceuPreso && Math.hypot(para.x - veiculo.x, para.y - veiculo.y) <= comprimento / 2
-    if (saindo && sobra === 0 && paredes.some((w) => encostaOMeio(de, para, w))) return 'wall'
-    if (!saindo && !corpoCabe({ ...veiculo, ...para }, map, paredes, cede)) return 'wall'
+    const encosta = saindo && sobra === 0 ? paredes.filter((w) => encostaOMeio(de, para, w)) : []
+    if (encosta.length > 0) return oQueSao(encosta)
+    const ali = { ...veiculo, ...para }
+    if (!saindo && !corpoCabe(ali, map, paredes, cede)) return corpoCabe(ali, map, [], cede) ? oQueSao(paredes.filter((w) => !corpoCabe(ali, map, [w], cede))) : 'wall'
     if (chao.bounds && chao.sample(para.x, para.y) > sobra * grid && conhece(para)) return 'outside_floor'
     if (aguas.some((prova) => prova(de, para) !== null)) return eAguaDaTela(de, para) ? 'agua' : 'wall'
     if (poco(de, para)) return 'abismo'

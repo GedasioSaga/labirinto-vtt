@@ -692,7 +692,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       entry.wrapper.position.set(at.x, at.y)
       // Na mão do mestre ele vira junto com o ponteiro; o passo do jogador e o Ctrl+Z giram até a frente nova.
       const animar = token.corpo !== undefined && sameScene && token.id !== handId && canAnimate()
-      seguirViagem(viagens, token, tokens, gridSize, poseNaTela(shown, entry.corpo), { desliza: animate, andou: remoteMoveIds.has(token.id), now })
+      seguirViagem(viagens, token, tokens, gridSize, poseNaTela(token, shown, entry.corpo), { desliza: animate, andou: remoteMoveIds.has(token.id), now })
       entry.corpo = sincronizarCorpo(entry.corpo, pinos.has(token.id) ? { ...token, corpo: undefined } : token, gridSize, entry.ring, { escala: lastCameraScale, resolucao: 1, ...aparencia.corpo }, { giros: girosDoCorpo, now, animar })
       // O zoom de `draw` vale para todo nome, repintado ou não (só escala; o texto não muda).
       applyLabelSizing(entry)

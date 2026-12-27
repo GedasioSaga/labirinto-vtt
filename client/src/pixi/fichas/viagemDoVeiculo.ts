@@ -35,9 +35,10 @@ interface VistaDaFicha {
 
 const emGraus = (radianos: number): number => (radianos * 180) / Math.PI
 
-/** Como o veículo está desenhado agora; `null` = ele acabou de aparecer, ou não é um veículo com corpo. */
-export function poseNaTela(onde: GlidePoint | null, corpo: CorpoNaTela | null): Pose | null {
-  return onde === null || corpo === null ? null : { ...onde, rotation: emGraus(corpo.frente + corpo.desenho.rotation) }
+/** Como a ficha está desenhada agora; o disco não tem frente. `null` = ela acabou de aparecer, ou o corpo dela não está na tela. */
+export function poseNaTela({ corpo: temCorpoNoMapa }: Pick<Token, 'corpo'>, onde: GlidePoint | null, corpo: CorpoNaTela | null): Pose | null {
+  if (onde === null || (corpo === null && temCorpoNoMapa !== undefined)) return null
+  return { ...onde, rotation: corpo === null ? 0 : emGraus(corpo.frente + corpo.desenho.rotation) }
 }
 
 /**
@@ -50,9 +51,14 @@ export function seguirViagem(viagens: Viagens, ficha: Token, fichas: readonly To
     for (const [id, viagem] of viagens) if (viagem.bancos.has(ficha.id)) viagens.set(id, { ...viagem, bancos: new Map([...viagem.bancos].filter(([quem]) => quem !== ficha.id)) })
     return
   }
-  if (!passo.andou || antes === null || !temCorpo(ficha)) return
+  if (!passo.andou || antes === null) return
+  const caminho = caminhoDoPassoAgora(ficha.id)
+  const comCorpo = temCorpo(ficha)
+  // O disco não vira: sem o caminho da mão dela, o deslize reto de cada um já é o dele.
+  if (!comCorpo && caminho.length === 0) return
+  const chegada: Pose = { x: ficha.x, y: ficha.y, rotation: comCorpo ? (ficha.rotation ?? 0) : 0 }
   const poses = [antes]
-  for (const pose of [...caminhoDoPassoAgora(ficha.id), { x: ficha.x, y: ficha.y, rotation: ficha.rotation ?? 0 }]) {
+  for (const pose of [...caminho, chegada]) {
     const ultima = poses[poses.length - 1] ?? antes
     poses.push({ x: pose.x, y: pose.y, rotation: ultima.rotation + emGraus(shortestTurn(0, ((pose.rotation - ultima.rotation) * Math.PI) / 180)) })
   }
@@ -63,7 +69,7 @@ export function seguirViagem(viagens: Viagens, ficha: Token, fichas: readonly To
     return soma
   })
   const passageiros = new Set(ficha.veiculo?.passageiros ?? [])
-  viagens.set(ficha.id, { poses, ate, inicio: passo.now, bancos: new Map(fichas.filter((t) => passageiros.has(t.id)).map((t) => [t.id, lugarNoCorpo(ficha, t)])) })
+  viagens.set(ficha.id, { poses, ate, inicio: passo.now, bancos: new Map(fichas.filter((t) => passageiros.has(t.id)).map((t) => [t.id, lugarNoCorpo(chegada, t)])) })
 }
 
 function poseEm({ poses, ate }: Viagem, parte: number): Pose | undefined {
