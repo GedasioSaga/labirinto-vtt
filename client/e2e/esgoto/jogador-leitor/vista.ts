@@ -89,6 +89,7 @@ const FRASE_DO_PASSO: Record<TokenMoveRejection, string> = {
   unknown_token: 'Essa ficha não está mais aqui',
   occupied: 'Lugar ocupado',
   agua: 'A água barra a passagem',
+  fora_da_agua: 'O bote não sai da água',
   a_bordo: 'A bordo: desça para andar',
   objeto: 'Objeto no caminho',
   abismo: 'Abismo no caminho',
