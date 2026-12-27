@@ -11,9 +11,11 @@ import { doorForPlayer, unseenDoor, withoutLock } from './pecasParaJogador'
 import { pieceBounds, pieceDistance } from '../floorSdf'
 import { distanceToWall } from '../doorReach'
 import { cellsWhere } from './vislumbres'
+import { amostrasDaPeca, bordaDoConhecidoEntraNaPeca } from './chaoConhecido'
+import { foraDoChaoLivre } from '../offFloor'
 import { REVEAL_BRUSH_CELL } from '../revealBrushCell'
 import { cellKeyAt } from '../concealBrush'
-import { amostrasDoTerreno, semMaterial, temMaterial } from '../terrenoDoChao'
+import { semMaterial, temMaterial } from '../terrenoDoChao'
 import type { PlayerOnlyView } from './tiposDaVista'
 import type { faseDosComodos } from './faseDosComodos'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
@@ -34,6 +36,7 @@ export function faseDaMemoria(ctx: {
   closedRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofIds']
   closedRoofs: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofs']
   cobertoDeCima: ReturnType<typeof faseDosComodos>['cobertoDeCima']
+  conhecidoSemASalaSecreta: ReturnType<typeof faseDosComodos>['conhecidoSemASalaSecreta']
   explored: Exploration | undefined
   exploredShapeOpen: ReturnType<typeof faseDosComodos>['exploredShapeOpen']
   glimpses: ReturnType<typeof faseDasParedesTetosEVisao>['glimpses']
@@ -75,7 +78,7 @@ export function faseDaMemoria(ctx: {
   swallowedByClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['swallowedByClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
 }) {
-  const { authorityByToken, brokenRoofIds, camadas, closedRoofIds, closedRoofs, cobertoDeCima, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, swallowedByClosedRoof, underRoofIds } = ctx
+  const { authorityByToken, brokenRoofIds, camadas, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, swallowedByClosedRoof, underRoofIds } = ctx
 
 
   /**
@@ -482,11 +485,11 @@ export function faseDaMemoria(ctx: {
    */
   const floorCells = peekCells.length === 0 ? glimpseCells : [...new Set([...peekCells, ...glimpseCells])]
   /**
-   * TERRENO onde ele não conhece nada (F-N02 e F-N14 da 0.5.62): o chão do
-   * lugar ainda não visto vai (a forma, como o Liso de lá), mas o MATERIAL é a
-   * textura dele e segue a regra das Texturas, que não saem do lugar que ele
-   * não conhece (`texturasDoJogador`). A peça vai Lisa até ele conhecer algum
-   * pedaço dela: vista agora, explorada ou num cômodo lembrado. Sem isso a
+   * TERRENO onde ele não conhece nada (F-N02 e F-N14 da 0.5.62): o MATERIAL é a
+   * textura da peça e segue a regra das Texturas, que não saem do lugar que ele
+   * não conhece (`texturasDoJogador`). A peça que a visão dele só raspou vai Lisa
+   * até ele conhecer algum pedaço dela: vista agora, explorada ou num cômodo
+   * lembrado; a que ele nunca viu nem vai (`vaiNoFio`, 27/12/2026). Sem isso a
    * praça do cômodo nunca visto viajava com o material, e trocar só ele mudava
    * as beiradas do terreno visível (a escala da máscara e a ordem dos
    * materiais saem do terreno inteiro, `lib/terrenoDoChao.ts`).
@@ -499,7 +502,7 @@ export function faseDaMemoria(ctx: {
   const conheceOTerreno = (p: RegionPoint): boolean => talvezConheca(p) && isPointKnown(p) && !inHiddenPlace(p)
   // "Vista agora" é a resposta de `floorSeenNow` que `recallItems` já deu (`floor`): não refaz a conta.
   const chaoVistoAgora = new Set(floor.items.filter((i) => i.source === 'agora').map((i) => i.item.id))
-  const terrenoConhecido = (f: FloorPiece): boolean => chaoVistoAgora.has(f.id) || amostrasDoTerreno(f, map.grid).some(conheceOTerreno)
+  const terrenoConhecido = (f: FloorPiece): boolean => chaoVistoAgora.has(f.id) || amostrasDaPeca(f, map.grid).some(conheceOTerreno)
   // MEMÓRIA SEM SPOILER: com memória, o chão sai na versão lembrada (`floor`); o recortado pelo pincel é o de agora.
   // CAMADAS: chão de camada escondida dos jogadores não sai (antes saía e só a tela dele escondia).
   const floorForPlayer = (f: FloorPiece): FloorPiece[] => {
@@ -508,10 +511,27 @@ export function faseDaMemoria(ctx: {
     const clipped = floorCells.length > 0 ? floorInCells(f, floorCells) : null
     return clipped === null ? [] : [clipped]
   }
-  const playerFloor = naCamadaDoJogador('peca', recalledList(map.floor, floor, memoryMode, (f) => hiddenFloorIds.has(f.id))).flatMap(floorForPlayer)
+  const chaoDaCamada = naCamadaDoJogador('peca', recalledList(map.floor, floor, memoryMode, (f) => hiddenFloorIds.has(f.id)))
+  const nuncaVistas = new Set(floor.items.filter((i) => i.source === 'nunca-visto').map((i) => i.item.id))
+  // Sem as da sala secreta fechada, que não seguram o olhar dele: citá-las aqui faria o buraco atrás dela faltar.
+  const limitesDoOlhar = {
+    grid: map.grid,
+    paredes: foraDoChaoLivre(map) ? null : map.walls.filter((w) => w.regionId === undefined || !secretRoomIds.has(w.regionId)),
+  }
+  /**
+   * A peça que ele nunca viu não vai, nem lisa. Vai a que tem um pedaço no que ele conhece, até a lasca que a visão ou a lembrança
+   * dele raspou, que a tela a pinta. A sala secreta fechada conta como chão aberto (`conhecidoSemASalaSecreta`).
+   */
+  const vaiNoFio = (f: FloorPiece): boolean =>
+    !nuncaVistas.has(f.id) ||
+    amostrasDaPeca(f, map.grid).some((p) => talvezConheca(p) && conhecidoSemASalaSecreta(p)) ||
+    bordaDoConhecidoEntraNaPeca(f, rings, explored?.rings ?? [], limitesDoOlhar)
+  const chaoPronto = chaoDaCamada.map((f) => ({ vai: vaiNoFio(f), pecas: floorForPlayer(f) }))
+  const playerFloor = chaoPronto.flatMap(({ vai, pecas }) => (vai ? pecas : []))
   /**
    * O CHÃO DO CÉU das nuvens (`ceuDasNuvensDoRecorte`), só a caixa, nunca o
-   * chão. Mapa antigo: o de ANTES do corte por camada (`shown` de sempre, sem
+   * chão: com o que ele nunca viu dentro, senão o céu mudaria a cada lugar
+   * novo. Mapa antigo: o de ANTES do corte por camada (`shown` de sempre, sem
    * olhar camada) — com Salas escondida o chão não sai, mas o céu segue a caixa
    * do chão conhecido, como em b934f2a1 (sem chão nenhum ele viraria o
    * retângulo do mapa inteiro). Mapa v2 com Chão escondido dos jogadores: céu
@@ -520,10 +540,10 @@ export function faseDaMemoria(ctx: {
   const chaoDoCeu: FloorPiece[] | null =
     map.versaoDasCamadas === 2
       ? camadas.jogadorVe('chao')
-        ? playerFloor
+        ? chaoPronto.flatMap(({ pecas }) => pecas)
         : null
       : nadaOcultoDoJogador
-        ? playerFloor
+        ? chaoPronto.flatMap(({ pecas }) => pecas)
         : recalledList(map.floor, recallItems(map.floor, remembered?.floor, { ...regrasDoChao, shown: () => true }), memoryMode, (f) => hiddenFloorIds.has(f.id)).flatMap(floorForPlayer)
   return { memoryMode, exploredPoint, comodoSeenPoint, markers, lines, stairs, drawingInHiddenPlace, touchesSecretRoom, knownFromInside, drawingKnownFromInside, drawings, ringEntersRegion, regions, currentRegions, visibleDoorIds, walls, recalledWall, forgottenWallsStillRemembered, eyeDoorIds, doorWallForPlayer, floor, pinPoint, peekedWallForPlayer, occupiedRooms, glimpseCells, playerFloor, chaoDoCeu }
 }

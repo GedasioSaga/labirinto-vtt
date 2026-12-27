@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CamadaId, CamadaPadraoId, LayerId, MapData, ModeloDeCamadas, PinceladaDeTextura, Region, TracoDePenhasco } from '../types/map'
 import { CAMADAS_PADRAO, MODELO_PADRAO } from './camadas/padrao'
+import { pointInRing } from './floorContour'
 import { filterMapForGroup, filterMapForPlayer, planOfWholeMap, type PlayerMapView } from './fogFilter'
 import { nuvensLigadas } from './nuvens'
 import { relevoLigado } from './relevo'
@@ -439,6 +440,20 @@ function semAbrivel(prop: unknown): unknown {
   return resto
 }
 
+/**
+ * O congelado sem o chão que ninguém vê: desde 27/12/2026 a peça nunca vista não vai
+ * (`nevoa/chaoConhecido.ts`). Só perdoa a que falta em `agora` e tem o meio fora de toda visão do recorte.
+ */
+function semOChaoNaoVisto(congelado: unknown, agora: unknown): unknown {
+  if (!ehRegistro(congelado) || !ehRegistro(congelado.plan)) throw new Error('recorte sem plano')
+  const mapa = mapaDoRecorte(congelado)
+  const sairam = new Set(JSON.stringify(mapaDoRecorte(agora).floor).match(/"id":"[^"]+"/g))
+  const aneis = congelado.vision as { x: number; y: number }[][] // as: o congelado é o JSON de um recorte
+  const pecas = mapa.floor as { id: string; shape: { cx: number; cy: number } }[] // as: idem; as peças dele são retângulos
+  const floor = pecas.filter((f) => sairam.has(`"id":"${f.id}"`) || aneis.some((anel) => pointInRing({ x: f.shape.cx, y: f.shape.cy }, anel)))
+  return { ...congelado, map: { ...mapa, floor } }
+}
+
 /** O recorte sem a lista `chave` no mapa e na memória da planta. */
 function semCampoDoMapa(view: unknown, chave: string): unknown {
   if (!ehRegistro(view) || !ehRegistro(view.plan)) throw new Error('recorte sem mapa')
@@ -451,8 +466,8 @@ describe('mapa antigo: o recorte é o de b934f2a1', () => {
   for (const caso of MAPAS_CONGELADOS) {
     for (const [nome, ocultas] of Object.entries(OCULTAS_CONGELADAS)) {
       it(`${caso.nome}, oculta: ${nome}`, () => {
-        const congelado = CONGELADOS[caso.nome][nome]
         const agora = semCamposDaCaca(recorteEmJson(caso, ocultas))
+        const congelado = semOChaoNaoVisto(CONGELADOS[caso.nome][nome], agora)
         const chave = CORTADOS_AGORA.get(nome)
         if (chave === undefined) {
           expect(agora).toStrictEqual(congelado)
@@ -500,8 +515,8 @@ describe('mapa completo antigo: o recorte é o de b934f2a1, menos chão, linha e
   for (const caso of MAPAS_COMPLETOS) {
     for (const [nome, ocultas] of Object.entries(OCULTAS_DO_COMPLETO)) {
       it(`${caso.nome}, oculta: ${nome}`, () => {
-        const congelado = CONGELADOS_COMPLETOS[caso.nome][nome]
         const agora = semCamposDaCaca(recorteEmJson(caso, ocultas))
+        const congelado = semOChaoNaoVisto(CONGELADOS_COMPLETOS[caso.nome][nome], agora)
         const chaves = ocultas.flatMap((camada) => CORTE_NOVO_NO_ANTIGO[camada] ?? [])
         for (const chave of chaves) expect(mapaDoRecorte(agora)[chave], chave).toEqual([])
         expect(semCampos(agora, chaves)).toStrictEqual(semCampos(congelado, chaves))

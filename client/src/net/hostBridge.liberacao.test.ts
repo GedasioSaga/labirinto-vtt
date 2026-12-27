@@ -104,6 +104,8 @@ describe('hostBridge: net_send libera o áudio só a quem recebe a mensagem', ()
 
   it('a pré-carga libera só à audiência dela', async () => {
     const { bridge, para } = await mesa()
+    // Só o que já tocou para ela é pré-carregado.
+    for (const midia of [ID_SINO, ID_GRITO]) bridge.tocarSomAoVivo({ instancia: midia.slice(0, 8), fonte: { tipo: 'arquivo', midia }, volume: 1, loop: false }, { tipo: 'cena', sceneId: CRIPTA })
     expect(bridge.precarregarSonsAoVivo([ID_SINO, ID_GRITO], { tipo: 'cena', sceneId: CRIPTA })).toBe(1)
     await vi.waitFor(() => expect(para('c-caio').some((e) => e.msg.type === 'som.precarregar')).toBe(true))
     expect(para('c-caio').find((e) => e.msg.type === 'som.precarregar')?.liberar).toEqual([ID_SINO, ID_GRITO])

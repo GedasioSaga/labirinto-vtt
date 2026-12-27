@@ -72,7 +72,7 @@ export interface SomVolumeMessage {
   volume: number
 }
 
-/** Traz os bytes antes do clique (os favoritos pequenos, ao receber o mapa: F5). */
+/** Traz os bytes antes do clique (os favoritos pequenos, ao receber o mapa: F5). Desde 27/12/2026, só os que já tocaram na sala. */
 export interface SomPrecarregarMessage {
   type: 'som.precarregar'
   midias: string[]

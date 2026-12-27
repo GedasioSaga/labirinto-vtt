@@ -1,5 +1,7 @@
 import type { MapData, Token } from '../types/map'
 import { validateTokenMove } from './moveValidation'
+import { semORelevoEscondido } from './nevoa/escondidoDosJogadores'
+import { pisoDe } from './pisos'
 
 /**
  * LEVAR FICHA JUNTO — a parte pura: quem leva quem (`Token.levadoPor`), as
@@ -44,7 +46,9 @@ export function carriedBy(map: MapData, carrierId: string): Token[] {
  * enxergar de dentro de uma sala que o grupo nunca alcançou.
  */
 export function followStep(map: MapData, carried: Token, dx: number, dy: number): Token {
-  const verdict = validateTokenMove(map, { playerId: '', tokenId: carried.id, x: carried.x + dx, y: carried.y + dy }, {}, { isHost: true })
+  // O barranco escondido dos jogadores não segura quem dirige nem quem leva: segurar só a levada contaria que ele existe.
+  // Dentro da sala secreta, ela já abriu para o dono da levada, e lá ele segura.
+  const verdict = validateTokenMove(semORelevoEscondido(map, pisoDe(carried), { olhos: [carried] }), { playerId: '', tokenId: carried.id, x: carried.x + dx, y: carried.y + dy }, {}, { isHost: true })
   return verdict.ok ? { ...carried, x: verdict.x, y: verdict.y } : carried
 }
 
