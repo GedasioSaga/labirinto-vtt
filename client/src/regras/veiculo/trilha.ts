@@ -46,7 +46,7 @@ export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, 
   // `trilha[i]` é a pose de antes de `poses[i]`.
   if (poses.some((p, i) => Math.hypot(p.x - (trilha[i]?.x ?? p.x), p.y - (trilha[i]?.y ?? p.y)) > SALTO * grid)) return null
   const escondidos = escondidosDosJogadores(map)
-  const estrada = estradaDoVeiculo(semORelevoEscondido(map, pisoDe(veiculo)), veiculo, { escondidos, naTela, sobra: SOBRA })
+  const estrada = estradaDoVeiculo(semORelevoEscondido(map, pisoDe(veiculo), { olhos: [], descobertas: naTela?.salasAbertas }), veiculo, { escondidos, naTela, sobra: SOBRA })
   const boia = ondeBoia(map, veiculo, escondidos, undefined, SOBRA)
   let aqui: Pose = { x: veiculo.x, y: veiculo.y, rotation: veiculo.rotation ?? 0 }
   /** Quantas poses foram andadas até a última em que ele pode parar. */
@@ -75,8 +75,9 @@ export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, 
  * O CAMINHO DO VEÍCULO DE DISCO na tela do mestre (27/12/2026): por onde a mão dela o levou, para ele repetir a curva em vez de
  * cortar por cima do cais. Só desenho: quem anda é o passo reto, já conferido, que acaba em `fim`. `undefined` = a trilha não é
  * deste passo, ou atravessa uma parede, e ele desliza em linha reta. A mão leva a ficha de quem dirige; o veículo vai ao lado.
+ * `salasAbertas`: as secretas que ela já descobriu.
  */
-export function caminhoDoDisco(map: MapData, veiculo: Token, quemDirige: RegionPoint, trilha: readonly Pose[], fim: RegionPoint): Pose[] | undefined {
+export function caminhoDoDisco(map: MapData, veiculo: Token, quemDirige: RegionPoint, trilha: readonly Pose[], fim: RegionPoint, salasAbertas?: ReadonlySet<string>): Pose[] | undefined {
   const { grid } = map
   const poses = trilha.map(({ x, y }): Pose => ({ x: x + veiculo.x - quemDirige.x, y: y + veiculo.y - quemDirige.y, rotation: 0 }))
   const [saida, chegada] = [poses[0], poses[poses.length - 1]]
@@ -84,7 +85,7 @@ export function caminhoDoDisco(map: MapData, veiculo: Token, quemDirige: RegionP
   if (!perto(saida, veiculo) || !perto(chegada, fim)) return undefined
   const [xs, ys] = [poses.map((p) => p.x), poses.map((p) => p.y)]
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const andar = mapaDoPiso(semORelevoEscondido(map, pisoDe(veiculo)), pisoDe(veiculo))
+  const andar = mapaDoPiso(semORelevoEscondido(map, pisoDe(veiculo), { olhos: [], descobertas: salasAbertas }), pisoDe(veiculo))
   const paredes = paredesDoChaoParaAFicha(andar.walls, andar, veiculo).filter((w) => Math.max(w.x1, w.x2) >= minX && Math.min(w.x1, w.x2) <= maxX && Math.max(w.y1, w.y2) >= minY && Math.min(w.y1, w.y2) <= maxY)
   const caminho = poses.slice(1)
   return caminho.some((p, i) => paredes.some((w) => moveCrossesWall(poses[i] ?? p, p, w))) ? undefined : caminho

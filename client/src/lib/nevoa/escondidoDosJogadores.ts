@@ -10,12 +10,14 @@ import { contextoDeCamadas } from '../camadas/consulta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { aguaMoraNaZona } from './moraNaZona'
-import { activeConcealZones, playerHiddenRings, secretRoomsOf } from './salaSecreta'
+import { activeConcealZones, playerHiddenRings, salasSecretasPara, secretRoomsOf, type QuemVe } from './salaSecreta'
 import { propSamplePoints } from './amostras'
 import { pointInRing } from '../floorContour'
 import { moraEm } from '../agua/recorte'
 import { curvaGuardada } from '../agua/forma'
 import { ehCamadaId } from '../camadas/padrao'
+
+const NENHUMA: ReadonlySet<string> = new Set()
 
 /**
  * CAMADAS NO RECORTE (`lib/camadas/consulta.ts`): o que sai para o jogador
@@ -86,8 +88,11 @@ export function abismoEscondidoDosJogadores(map: MapData): (abismo: Abismo) => b
   return (abismo) => abismoMoraEm(abismo, map.grid, lugarEscondido(pisoDe(abismo)))
 }
 
-/** O ponto cai na zona oculta ativa (com o pincel de revelar) ou na sala secreta daquele piso. A conta de cada piso só é montada se alguém perguntar. */
-function lugarEscondidoNoPiso(map: MapData): (piso: number) => (p: RegionPoint) => boolean {
+/**
+ * O ponto cai na zona oculta ativa (com o pincel de revelar) ou na sala secreta daquele piso, menos as `abertas`. A conta de cada
+ * piso só é montada se alguém perguntar.
+ */
+function lugarEscondidoNoPiso(map: MapData, abertas: ReadonlySet<string> = NENHUMA): (piso: number) => (p: RegionPoint) => boolean {
   const porPiso = new Map<number, (p: RegionPoint) => boolean>()
   return (piso) => {
     const pronto = porPiso.get(piso)
@@ -95,38 +100,44 @@ function lugarEscondidoNoPiso(map: MapData): (piso: number) => (p: RegionPoint) 
     const doPiso = mapaDoPiso(map, piso)
     const { inConcealZone } = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: () => false })
     const salas = secretRoomsOf(doPiso)
+      .filter((r) => !abertas.has(r.id) && r.points.length >= 3)
       .map((r) => r.points)
-      .filter((anel) => anel.length >= 3)
     const novo = (p: RegionPoint): boolean => inConcealZone(p) || salas.some((anel) => pointInRing(p, anel))
     porPiso.set(piso, novo)
     return novo
   }
 }
 
-/** O barranco sem o que mora em lugar escondido, guardado: a ficha andando não muda nenhuma das listas, e as malhas guardam conta por ele. */
-const barrancosDoPasso = new WeakMap<BarrancoDoMapa, { zonas: MapData['concealZones']; salas: MapData['regions']; grid: number; barranco: BarrancoDoMapa }>()
+/** O barranco sem o que mora em lugar escondido, guardado por quais salas já abriram: a ficha andando não muda nenhuma das listas, e as malhas guardam conta por ele. */
+const barrancosDoPasso = new WeakMap<BarrancoDoMapa, { zonas: MapData['concealZones']; salas: MapData['regions']; grid: number; porAbertas: Map<string, BarrancoDoMapa> }>()
 
-function barrancoDoPasso(map: MapData, barranco: BarrancoDoMapa, lugarEscondido: ReturnType<typeof lugarEscondidoNoPiso>): BarrancoDoMapa {
-  const guardado = barrancosDoPasso.get(barranco)
-  if (guardado !== undefined && guardado.zonas === map.concealZones && guardado.salas === map.regions && guardado.grid === map.grid) return guardado.barranco
-  const novo = barrancoSemOQueMora(barranco, map.grid, lugarEscondido)
-  barrancosDoPasso.set(barranco, { zonas: map.concealZones, salas: map.regions, grid: map.grid, barranco: novo })
-  return novo
+function barrancoDoPasso(map: MapData, barranco: BarrancoDoMapa, abertas: ReadonlySet<string>, lugarEscondido: ReturnType<typeof lugarEscondidoNoPiso>): BarrancoDoMapa {
+  let guardado = barrancosDoPasso.get(barranco)
+  if (guardado === undefined || guardado.zonas !== map.concealZones || guardado.salas !== map.regions || guardado.grid !== map.grid) {
+    guardado = { zonas: map.concealZones, salas: map.regions, grid: map.grid, porAbertas: new Map() }
+    barrancosDoPasso.set(barranco, guardado)
+  }
+  const chave = [...abertas].sort().join()
+  const pronto = guardado.porAbertas.get(chave) ?? barrancoSemOQueMora(barranco, map.grid, lugarEscondido)
+  guardado.porAbertas.set(chave, pronto)
+  return pronto
 }
 
 /**
  * BARRANCO E VÃO DA PLATAFORMA (27/12/2026), o par do abismo acima: o mapa em que quem joga anda no `piso`, sem os que o
  * recorte nunca entrega. São os da camada que ela não vê (o barranco mora em Terreno, a plataforma em Chão) e os que MORAM na zona oculta
  * ativa ou na sala secreta do piso: o barranco pela régua do recorte dele, a plataforma pelo meio. O que só passa por elas
- * segura lá dentro como em volta. Nada saiu: o mesmo mapa.
+ * segura lá dentro como em volta. A sala secreta que já abriu para `quem` está na tela dele, e o que há nela segura. Nada
+ * saiu: o mesmo mapa.
  */
-export function semORelevoEscondido(map: MapData, piso: number): MapData {
+export function semORelevoEscondido(map: MapData, piso: number, quem: QuemVe): MapData {
   const { barranco, plataformas } = map
   if (barranco === undefined && plataformas === undefined) return map
   const camadas = contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map))
   const temEsconderijo = playerHiddenRings(map).length > 0
-  const lugarEscondido = lugarEscondidoNoPiso(map)
-  const doPasso = barranco === undefined || !camadas.jogadorVe('terreno') ? undefined : temEsconderijo ? barrancoDoPasso(map, barranco, lugarEscondido) : barranco
+  const abertas = temEsconderijo ? new Set(salasSecretasPara(mapaDoPiso(map, piso), quem.olhos, quem.descobertas).abertas.map((sala) => sala.id)) : NENHUMA
+  const lugarEscondido = lugarEscondidoNoPiso(map, abertas)
+  const doPasso = barranco === undefined || !camadas.jogadorVe('terreno') ? undefined : temEsconderijo ? barrancoDoPasso(map, barranco, abertas, lugarEscondido) : barranco
   const ficam = !camadas.jogadorVe('chao')
     ? undefined
     : temEsconderijo

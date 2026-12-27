@@ -142,6 +142,8 @@ export interface TokenMoveOptions {
   abismoAVista?: (abismo: Abismo) => boolean
   /** O VÃO DA PLATAFORMA, o par de `abismoAVista`: os da última tela dele. Ausente = todos à vista. */
   vaosAVista?: readonly PlataformaVista[]
+  /** As salas secretas que ele já descobriu (`PlayerMemory.secretRooms`): o barranco e o vão de dentro delas estão na tela dele, e seguram. A que ele pisa abre sozinha. */
+  salasAbertas?: ReadonlySet<string>
   /** TERRENO CUSTA MAIS (22/12/2026, item 22): o custo para ESTE jogador (o host monta na tela dele). Ausente = o do próprio mapa. */
   terreno?: TerrenoDaCena
 }
@@ -398,7 +400,8 @@ export function validateTokenMove(
   }
 
   // BARRANCO E VÃO DA PLATAFORMA que o recorte nunca entrega: para quem joga, não estão ali.
-  const map = options.isHost && options.objetosBarram !== true ? mapa : semORelevoEscondido(mapa, pisoDe(token))
+  // O veículo não abre sala: quem abre é a ficha, e o host já sabe quais (`salasAbertas`).
+  const map = options.isHost && options.objetosBarram !== true ? mapa : semORelevoEscondido(mapa, pisoDe(token), { olhos: options.isHost ? [] : [token], descobertas: options.salasAbertas })
   if (!isInsideMap(map, request.x, request.y)) return { ok: false, reason: 'outside_map' }
 
   const from = { x: token.x, y: token.y }

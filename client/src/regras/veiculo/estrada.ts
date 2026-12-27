@@ -56,6 +56,8 @@ export interface NaTelaDeQuemDirige {
   /** O lado de um objeto, de um carimbo ou de um abismo (o id da parede que ele vira) está na tela dela. */
   peca: (paredeId: string) => boolean
   lugar: (p: RegionPoint) => boolean
+  /** As salas secretas que ela já descobriu: o barranco de dentro delas está na tela dela, e segura. */
+  salasAbertas?: ReadonlySet<string>
 }
 
 /** O que segura o veículo de uma pose à seguinte, vizinha dela; `null` = passa. */

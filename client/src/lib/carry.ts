@@ -47,7 +47,8 @@ export function carriedBy(map: MapData, carrierId: string): Token[] {
  */
 export function followStep(map: MapData, carried: Token, dx: number, dy: number): Token {
   // O barranco escondido dos jogadores não segura quem dirige nem quem leva: segurar só a levada contaria que ele existe.
-  const verdict = validateTokenMove(semORelevoEscondido(map, pisoDe(carried)), { playerId: '', tokenId: carried.id, x: carried.x + dx, y: carried.y + dy }, {}, { isHost: true })
+  // Dentro da sala secreta, ela já abriu para o dono da levada, e lá ele segura.
+  const verdict = validateTokenMove(semORelevoEscondido(map, pisoDe(carried), { olhos: [carried] }), { playerId: '', tokenId: carried.id, x: carried.x + dx, y: carried.y + dy }, {}, { isHost: true })
   return verdict.ok ? { ...carried, x: verdict.x, y: verdict.y } : carried
 }
 

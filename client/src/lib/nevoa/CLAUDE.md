@@ -79,7 +79,8 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   para a água que segura o passo (`aguaMoraNaZona`, em `escondidoDosJogadores.ts`). A do abismo é `abismoMoraEm`
   (`lib/abismo.ts`), também uma só para o recorte e o passo; a do barranco, `oQueMoraNoBarranco` (`lib/barranco.ts`). O passo, o
   veículo e quem vai junto andam no mapa de `semORelevoEscondido` (`escondidoDosJogadores.ts`), sem o barranco e o vão da
-  plataforma que o recorte nunca entrega. A água que só passa pela zona é uma só:
+  plataforma que o recorte nunca entrega. A sala secreta que já abriu para ele não esconde: `salasAbertas`
+  (`TokenMoveOptions`) leva as descobertas, e a ficha dentro dela a abre. A água que só passa pela zona é uma só:
   nunca pergunte por ponto se ela está escondida.
 - `chaoConhecido.ts` (27/12/2026): a peça de chão que ela nunca viu não vai, nem lisa. Vai a que a borda da visão, ou da
   lembrança, raspou por dentro. O buraco (`subtract`) de cena bloqueada segura o olhar na beira dele: encostar nela já conta,

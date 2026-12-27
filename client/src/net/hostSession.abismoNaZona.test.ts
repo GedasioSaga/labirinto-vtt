@@ -147,7 +147,7 @@ describe('o abismo na zona oculta', () => {
 describe('o barranco e o vão da plataforma na zona oculta', () => {
   beforeEach(() => useMapStore.getState().loadMap(createEmptyMap('vazio', 'Vazio', 10, 10, G)))
 
-  it('o que mora nela, ou na sala secreta fechada, não segura ninguém: a pé, de carro nem quem vai junto; o que só passa por ela segura', () => {
+  it('o que mora nela, ou na sala secreta fechada, não segura ninguém: a pé, de carro nem quem vai junto; o que só passa por ela segura, e a sala que ela já abriu também', () => {
     for (const relevo of RELEVO_COM_A_PONTA_DE_FORA) comparar({ concealZones: zona(), ...relevo }, {}, passeio)
     const alto = { barranco: plato(8, 17) }
     comparar({ regions: [SALA_SECRETA], ...alto }, {}, (mesa) => {
@@ -167,5 +167,26 @@ describe('o barranco e o vão da plataforma na zona oculta', () => {
       mesa.anda(12, 14)
       expect(mesa.anda(12, 9.5), 'pelo pedaço de dentro da zona').toMatchObject({ type: 'token.move.rejected', reason: 'wall' })
     })
+
+    // A sala secreta abriu quando ela entrou, e o relevo de dentro está na tela dela: segura ali e, depois de sair, por fora também.
+    for (const relevo of RELEVO_COM_A_PONTA_DE_FORA) {
+      const reason = relevo.plataformas === undefined ? 'wall' : 'abismo'
+      const mesa = abrirMesa({ regions: [SALA_SECRETA], ...relevo })
+      expect(mesa.anda(19.5, 14), 'entrar nela').toMatchObject({ type: 'token.move.accepted' })
+      expect(mesa.anda(19.5, 6), 'pelo lado sem relevo').toMatchObject({ type: 'token.move.accepted' })
+      mesa.anda(14, 6)
+      expect(mesa.anda(14, 13), 'dentro dela').toMatchObject({ type: 'token.move.rejected', reason })
+      mesa.anda(3.5, 6)
+      mesa.anda(3.5, 9.5)
+      expect(mesa.anda(9.5, 9.5), 'por fora, depois de sair').toMatchObject({ type: 'token.move.rejected', reason })
+      mesa.anda(3.5, 14.5)
+      mesa.sobe()
+      mesa.dirige(4, 9.5)
+      expect(mesa.dirige(18.5, 9.5), 'de carro, depois de sair').toHaveProperty('parou', reason)
+    }
+    const naSala = { ...levada, x: 14 * G, y: 13 * G }
+    const comSala: MapData = { ...campo, regions: [SALA_SECRETA] }
+    expect(followStep(comSala, levada, 6 * G, 0).x, 'quem vai junto, com a sala fechada').toBe(9.5 * G)
+    expect(followStep(comSala, naSala, 0, -7 * G).y, 'quem vai junto, dentro da sala').toBe(13 * G)
   })
 })
