@@ -40,6 +40,8 @@ export interface SeenToken {
   readonly size: number
   /** Direção do último passo visto, em radianos (`atan2`, y para baixo); `null` = nunca a viu andar. */
   readonly heading: number | null
+  /** VEÍCULO COM CORPO: a ficha era um objeto do mapa, e pode voltar a ser. */
+  readonly corpo?: true
 }
 
 export interface LastSeenGhost extends SeenToken {
@@ -106,7 +108,7 @@ function camadaNoPacote(camada: CamadaId, pacote: CamposDoPacote): boolean {
  */
 export function rememberSnapshot(
   memory: LastSeenMemory,
-  snapshot: Pick<MapData, 'id' | 'tokens'> & CamposDoPacote,
+  snapshot: Pick<MapData, 'id' | 'tokens'> & Partial<Pick<MapData, 'props'>> & CamposDoPacote,
   ownTokenIds: readonly string[],
   now: number,
 ): LastSeenMemory {
@@ -125,7 +127,7 @@ export function rememberSnapshot(
   const contexto = contextoDoJogador(snapshot)
   for (const token of snapshot.tokens) {
     if (own.has(token.id)) continue
-    seen.set(token.id, { name: token.name, x: token.x, y: token.y, size: token.size, heading: headingOf(before.get(token.id), token.x, token.y) })
+    seen.set(token.id, { name: token.name, x: token.x, y: token.y, size: token.size, heading: headingOf(before.get(token.id), token.x, token.y), ...(token.corpo === undefined ? {} : { corpo: true }) })
     camadas.set(token.id, contexto.camadaDe('ficha', token))
   }
   const ghosts = new Map<string, LastSeenGhost>()
@@ -140,6 +142,8 @@ export function rememberSnapshot(
   }
   for (const [id, last] of before) {
     if (seen.has(id) || own.has(id) || !camadaNoPacote(camadaAntes(id), snapshot)) continue
+    // "Virar objeto de novo": ele não sumiu, está ali parado como objeto.
+    if (last.corpo === true && (snapshot.props ?? []).some((p) => p.x === last.x && p.y === last.y)) continue
     guardar({ tokenId: id, ...last, lostAt: now })
   }
   return { mapId: snapshot.id, ...(piso === 0 ? {} : { piso }), seen, ghosts, camadas }

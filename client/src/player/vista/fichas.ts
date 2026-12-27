@@ -371,7 +371,8 @@ export function separarNomesDasFichas(tokenViews: ReadonlyMap<string, TokenView>
     const comCompanheiro = view.companionLabel.visible
     const texto = comCompanheiro && view.companionLabel.text.length > view.label.text.length ? view.companionLabel.text : view.label.text
     vistas.push(view)
-    nomes.push({ x: token.x, topo: token.y + view.label.position.y, texto, fonte: LABEL_FONT_SIZE * view.label.scale.y, linhas: comCompanheiro ? 2 : 1, tamanho: token.size })
+    // O nome do veículo com corpo cede a vez: fica embaixo dos de quem vai a bordo, e cada um deles junto da própria ficha.
+    nomes.push({ x: token.x, topo: token.y + view.label.position.y, texto, fonte: LABEL_FONT_SIZE * view.label.scale.y, linhas: comCompanheiro ? 2 : 1, tamanho: temCorpo(token) ? 0 : token.size })
   }
   descidaDosNomes(nomes).forEach((descida, i) => {
     if (descida === 0) return

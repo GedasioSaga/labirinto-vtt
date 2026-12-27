@@ -516,7 +516,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       entry.label.y = entry.nomeTopo
       if (!entry.label.visible || entry.label.text === '') continue
       labels.push(entry.label)
-      nomes.push({ x: token.x, topo: token.y + entry.nomeTopo, texto: entry.label.text, fonte: TOKEN_LABEL_FONT_SIZE * entry.label.scale.y, tamanho: token.size })
+      // O nome do veículo com corpo cede a vez: fica embaixo dos de quem vai a bordo, e cada um deles junto da própria ficha.
+      nomes.push({ x: token.x, topo: token.y + entry.nomeTopo, texto: entry.label.text, fonte: TOKEN_LABEL_FONT_SIZE * entry.label.scale.y, tamanho: temCorpo(token) ? 0 : token.size })
     }
     descidaDosNomes(nomes).forEach((descida, i) => {
       labels[i].y += descida

@@ -17,7 +17,9 @@ function ficha(id: string, name: string, x: number, y: number, extra: Partial<To
   return { id, characterId: null, name, x, y, size: 1, image: null, ...extra }
 }
 
-function pacote(id: string, tokens: Token[]): Pick<MapData, 'id' | 'tokens'> {
+type Pacote = Pick<MapData, 'id' | 'tokens'> & Partial<Pick<MapData, 'props'>>
+
+function pacote(id: string, tokens: Token[]): Pacote {
   return { id, tokens }
 }
 
@@ -25,7 +27,7 @@ const ANA = ficha('ana', 'Ana', 200, 200)
 const MINHAS = ['ana']
 
 /** Snapshots em sequência, um segundo entre cada. */
-function lembra(snapshots: Pick<MapData, 'id' | 'tokens'>[], own: readonly string[] = MINHAS, from = T0): LastSeenMemory {
+function lembra(snapshots: Pacote[], own: readonly string[] = MINHAS, from = T0): LastSeenMemory {
   return snapshots.reduce((memory, snap, k) => rememberSnapshot(memory, snap, own, from + k * 1000), EMPTY_LAST_SEEN)
 }
 
@@ -33,6 +35,16 @@ describe('rememberSnapshot / liveGhosts', () => {
   it('ficha alheia que some do pacote deixa o fantasma no último ponto recebido, com o nome que chegou', () => {
     const memory = lembra([pacote('cena', [ANA, ficha('bruno', 'Bruno', 300, 250)]), pacote('cena', [ANA])])
     expect(liveGhosts(memory, T0 + 1000)).toEqual([{ tokenId: 'bruno', name: 'Bruno', x: 300, y: 250, size: 1, heading: null, lostAt: T0 + 1000 }])
+  })
+
+  it('o carro que volta a ser objeto à vista não deixa contorno; o que sai da vista deixa', () => {
+    const objeto = { id: '', src: '', x: 0, y: 0, width: 150, height: 75, linkedMapPath: null, mobilia: 'carroModerno' as const }
+    const carro = ficha('carro', 'Vermelho', 300, 250, { size: 3, corpo: { objeto } })
+    const comCarro = pacote('cena', [ANA, carro])
+    const virou = lembra([comCarro, { ...pacote('cena', [ANA]), props: [{ ...objeto, id: 'p1', x: 300, y: 250 }] }])
+    expect(liveGhosts(virou, T0 + 1000)).toEqual([])
+    const outroObjeto = lembra([comCarro, { ...pacote('cena', [ANA]), props: [{ ...objeto, id: 'p1', x: 900, y: 250 }] }])
+    expect(liveGhosts(outroObjeto, T0 + 1000)).toMatchObject([{ tokenId: 'carro', x: 300, y: 250 }])
   })
 
   it('a ficha do próprio jogador nunca vira fantasma', () => {
