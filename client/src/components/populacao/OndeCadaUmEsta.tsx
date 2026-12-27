@@ -58,7 +58,7 @@ function Lista({ cidade }: { cidade: Cidade }) {
     }
     return {
       pessoas: lista.pessoas.map((p): Linha => {
-        const agora = p.onde === null ? O.FORA_DAS_CENAS : p.onde.destino === null ? O.CASA_ABERTA : O.agoraDaPessoa(p, lugarEscrito(p.onde))
+        const agora = p.onde === null ? O.FORA_DAS_CENAS : p.onde.destino === null ? O.CASA_ABERTA : O.agoraDaPessoa(p, lugarEscrito(p.onde), p.onde.lugar.tipo === 'rua')
         return { chave: p.chave, nome: p.nome, conhecida: p.conhecida, oficio: p.oficio, agora, onde: p.onde }
       }),
       gente: lista.gente.map((g): Linha => ({ chave: g.chave, nome: lugarEscrito(g.onde), conhecida: false, oficio: O.pessoas(g.quantos), agora: '', onde: g.onde })),

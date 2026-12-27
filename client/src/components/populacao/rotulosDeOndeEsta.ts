@@ -32,8 +32,11 @@ const FAZ: Readonly<Record<FazAgora, readonly [string, string]>> = {
 }
 const oQueFazAgora = ({ faz, chegou }: Pick<PessoaNaLista, 'faz' | 'chegou'>): string => FAZ[faz][chegou ? 0 : 1]
 
-/** "Na fila · Loja 2", "Voltando para casa · na rua", "Costuma estar em Largo". */
-export const agoraDaPessoa = (pessoa: Pick<PessoaNaLista, 'faz' | 'chegou'>, lugar: string): string => `${oQueFazAgora(pessoa)}${pessoa.faz === 'vive' ? ' ' : ' · '}${lugar}`
+/** "Na fila · Loja 2", "Costuma estar em Largo", "Indo para a festa · passando por Loja 2": a caminho, o lugar é por onde passa, e não o destino. */
+export function agoraDaPessoa(pessoa: Pick<PessoaNaLista, 'faz' | 'chegou'>, lugar: string, naRua: boolean): string {
+  if (pessoa.faz === 'vive') return `${oQueFazAgora(pessoa)} ${lugar}`
+  return `${oQueFazAgora(pessoa)} · ${pessoa.chegou || naRua ? '' : 'passando por '}${lugar}`
+}
 
 /** O nome do lugar, o mesmo das fichas "Casas" e "Lojas desta cena". */
 export function nomeDoLugarDeAgora(lugar: LugarDeAgora, moradia: MoradiaDaCena): string {

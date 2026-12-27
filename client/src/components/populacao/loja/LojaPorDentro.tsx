@@ -180,7 +180,7 @@ function GenteDaLoja({ loja }: { loja: LojaComDono }) {
         {temFila && (
           <>
             {fila !== undefined && <CampoNum rotulo={L.FREGUESES} valor={fila} min={1} max={FILA_MAX} onChange={(n) => mudarLojaPorDentro(id, { fila: n })} />}
-            {daFeira > (fila ?? 0) && <p className="gr-nota">{FILA_DA_FEIRA}</p>}
+            {aberta && daFeira > (fila ?? 0) && <p className="gr-nota">{FILA_DA_FEIRA}</p>}
             {semLugar ? (
               <p className="pop-moradia__falta">{L.FILA_SEM_LUGAR}</p>
             ) : !aberta ? (
