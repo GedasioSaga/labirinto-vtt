@@ -14,6 +14,8 @@ const ANTES_DA_BORDA = 26
 const INCLINA = -0.2
 /** Por onde ele cruza o meio do mapa, de cima para baixo. */
 const PASSA_EM = 0.44
+/** Meio comprimento da ilhota, em casas ao longo do leito. */
+const MEIA_ILHOTA = 9.5
 
 interface PontoDoLeito {
   readonly x: number
@@ -131,10 +133,12 @@ export async function criarRio(lado: number, cor: string): Promise<PlanoPintado>
     let d = abs(q) - meia + dentro * 1.5 + (fbm(a / 3.4, b / 3.4, 2, 21) - 0.5) * 1.7
     if (miudo) d += (ruido(a * 1.7, b * 1.7, 24) - 0.5) * 0.26
     saida.naIlhota = false
-    if (abs(q) < 6) {
-      const s = (campo.s(a, b) - ilhota) / 9.5
-      if (abs(s) < 1) {
-        const seco = 2.3 * sqrt(1 - s * s) - abs(q - 0.3 * sin(s * 4)) + (fbm(a / 2.2, b / 2.2, 2, 26) - 0.5) * 1.1
+    // Para além das pontas e dos lados dela a conta segue, pela distância: parar em 1 cortava o fundo da água em linha reta.
+    if (abs(q) < 12) {
+      const s = (campo.s(a, b) - ilhota) / MEIA_ILHOTA
+      if (abs(s) < 2) {
+        const t = limitar(s, -1, 1)
+        const seco = 2.3 * sqrt(1 - t * t) - sqrt((q - 0.3 * sin(t * 4)) ** 2 + ((s - t) * MEIA_ILHOTA) ** 2) + (fbm(a / 2.2, b / 2.2, 2, 26) - 0.5) * 1.1
         if (seco > d) { d = seco; saida.naIlhota = true }
       }
     }
