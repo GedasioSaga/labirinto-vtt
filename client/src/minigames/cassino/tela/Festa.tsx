@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, type JSX, type RefObject } from 'react'
 import { duracaoDaFesta, valorContado } from '../../../regras/cassino/festa'
-import type { MaquinaDoCassino, TamanhoDaFesta } from '../../../regras/cassino/maquinas'
+import type { TamanhoDaFesta } from '../../../regras/cassino/maquinas'
 import { ChuvaDeFichas } from './ChuvaDeFichas'
-import { ALTURA, LARGURA, MEDIDAS } from './corpos'
+import { ALTURA, LARGURA, type LugarDaFesta } from './corpos'
 import { festejando, type FestaEmCena, type ForcasDaFesta } from './useFestaEmCena'
 
 /**
@@ -34,7 +34,7 @@ function tremer(tela: HTMLElement, pixels: number): Animation {
 }
 
 interface FestaProps {
-  maquina: MaquinaDoCassino
+  medidas: LugarDaFesta
   festa: FestaEmCena
   premio: number
   /** O nome do item do Acervo que saiu junto. */
@@ -44,7 +44,7 @@ interface FestaProps {
   raiz: RefObject<HTMLElement | null>
 }
 
-export function Festa({ maquina, festa, premio, item, forcas, calmo, raiz }: FestaProps): JSX.Element | null {
+export function Festa({ medidas, festa, premio, item, forcas, calmo, raiz }: FestaProps): JSX.Element | null {
   const { tamanho, fase, vez } = festa
   const clarao = useRef<HTMLDivElement>(null)
   const estourou = useRef(0)
@@ -63,13 +63,13 @@ export function Festa({ maquina, festa, premio, item, forcas, calmo, raiz }: Fes
   return (
     <>
       {forcas.fichas > 0 && TITULO[tamanho] !== undefined && (
-        <ChuvaDeFichas key={vez} maquina={maquina} tamanho={tamanho} forca={forcas.fichas} contagemMs={festa.contagemMs} contando={fase === 'contando'} some={fase === 'some'} calmo={calmo} raiz={raiz} />
+        <ChuvaDeFichas key={vez} medidas={medidas} tamanho={tamanho} forca={forcas.fichas} contagemMs={festa.contagemMs} contando={fase === 'contando'} some={fase === 'some'} calmo={calmo} raiz={raiz} />
       )}
       <div className="cas-clarao" ref={clarao} aria-hidden="true" />
       {festejando(festa) && TITULO[tamanho] !== undefined && (
         <div className="cas-frente" aria-hidden="true">
           <div>
-            <Placa key={vez} maquina={maquina} festa={festa} premio={premio} calmo={calmo} {...(item === undefined ? {} : { item })} />
+            <Placa key={vez} medidas={medidas} festa={festa} premio={premio} calmo={calmo} {...(item === undefined ? {} : { item })} />
           </div>
         </div>
       )}
@@ -78,7 +78,7 @@ export function Festa({ maquina, festa, premio, item, forcas, calmo, raiz }: Fes
 }
 
 /** O valor, grande: sobe com o som, dá um salto quando chega, e sai com a festa. */
-function Placa({ maquina, festa, premio, item, calmo }: Pick<FestaProps, 'maquina' | 'festa' | 'premio' | 'item' | 'calmo'>): JSX.Element {
+function Placa({ medidas, festa, premio, item, calmo }: Pick<FestaProps, 'medidas' | 'festa' | 'premio' | 'item' | 'calmo'>): JSX.Element {
   const { tamanho, fase, contagemMs } = festa
   const placa = useRef<HTMLDivElement>(null)
   const valor = useRef<HTMLElement>(null)
@@ -104,7 +104,7 @@ function Placa({ maquina, festa, premio, item, calmo }: Pick<FestaProps, 'maquin
     return () => saida?.cancel()
   }, [calmo, contagemMs, fase, premio, tamanho])
   // Sobre o meio dos rolos, que não é o meio do desenho. O prêmio menor não os tapa: a placa dele fica na bandeja, de onde as fichas saem.
-  const { vidro, bandeja } = MEDIDAS[maquina]
+  const { vidro, bandeja } = medidas
   return (
     <div className={`cas-placa ${tamanho}`} ref={placa} style={{ left: `${((vidro.x + vidro.w / 2) / LARGURA) * 100}%`, ...(tamanho === 'bom' ? { top: `${(bandeja.y / ALTURA) * 100}%` } : {}) }}>
       <strong>{TITULO[tamanho]}</strong>

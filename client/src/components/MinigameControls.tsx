@@ -540,7 +540,8 @@ export function MinigameControls(props: MinigameControlsProps) {
         {trocaTravada !== null && <span className="lb-label">{trocaTravada}</span>}
       </fieldset>
       )}
-      <VerETestar jogo={minigame.jogo} teste={props.testeSozinho} />
+      {/* O exemplo do cassino é uma máquina de rolos: o keno tem o dele no próprio painel, "Ver o prêmio grande". */}
+      {!(minigame.jogo === 'cassino' && minigame.peca === 'keno') && <VerETestar jogo={minigame.jogo} teste={props.testeSozinho} />}
       {painelDoJogo(minigame.jogo, props, minigame)}
     </div>
   )

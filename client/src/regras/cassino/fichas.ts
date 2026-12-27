@@ -76,10 +76,11 @@ export function venderFichas(cassino: CassinoDaCena | undefined, conta: ContaDoC
 
 /** O que muda no cassino da cena, com valores inteiros e não diferenças. */
 export interface MudancaDoCassino {
-  conta?: ContaDoCassino
+  /** Uma por pessoa: a rodada do keno muda várias de uma vez. */
+  contas?: readonly ContaDoCassino[]
   pote?: number
-  /** Só na puxada: o que os rolos dela ainda vão mostrar. Não vai ao mapa. */
-  noAr?: PuxadaNoAr
+  /** Só na puxada e no sorteio do keno: o que a tela de cada uma ainda vai mostrar. Não vai ao mapa. */
+  noAr?: readonly PuxadaNoAr[]
 }
 
 /**
@@ -114,17 +115,15 @@ export function mochilaSemOPremioNoAr<Vaga extends { id: string; tokenId: string
 export const premioNoAr = (de: string, modo: ModoDasFichas, noAr: readonly PuxadaNoAr[]): number =>
   noAr.reduce((soma, puxada) => (puxada.de === de && puxada.modo === modo ? soma + puxada.premio : soma), 0)
 
-export function mapaComCassino(map: MapData, { conta, pote }: MudancaDoCassino): MapData {
-  const antes = map.cassino ?? {}
-  const contas = antes.contas ?? []
-  return {
-    ...map,
-    cassino: {
-      ...antes,
-      ...(pote === undefined ? {} : { pote }),
-      ...(conta === undefined ? {} : { contas: contas.some(({ de }) => de === conta.de) ? contas.map((uma) => (uma.de === conta.de ? conta : uma)) : [...contas, conta] }),
-    },
-  }
+/** O cassino com esta conta no lugar da que ela tinha. */
+export function cassinoComConta(cassino: CassinoDaCena | undefined, conta: ContaDoCassino): CassinoDaCena {
+  const contas = cassino?.contas ?? []
+  return { ...cassino, contas: contas.some(({ de }) => de === conta.de) ? contas.map((uma) => (uma.de === conta.de ? conta : uma)) : [...contas, conta] }
+}
+
+export function mapaComCassino(map: MapData, { contas = [], pote }: MudancaDoCassino): MapData {
+  const antes: CassinoDaCena = { ...map.cassino, ...(pote === undefined ? {} : { pote }) }
+  return { ...map, cassino: contas.reduce<CassinoDaCena>((cassino, conta) => cassinoComConta(cassino, conta), antes) }
 }
 
 /** O que o mestre escolhe no painel: o modo, com quanto se começa e a cotação. O padrão não se grava. */

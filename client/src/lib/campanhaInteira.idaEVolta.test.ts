@@ -138,7 +138,7 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
-import { AVENTURA_DO_CASSINO, CARRO_NO_SALAO, FICHAS_DO_SALAO, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
+import { AVENTURA_DO_CASSINO, CARRO_NO_SALAO, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComKeno, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
 import { AVENTURA_DO_NAVIO, CARRO_NO_CAIS, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
@@ -1308,7 +1308,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     await abrirComoOApp(caminho)
     // Uma jogada no meio da sessão: a conta, a bolsa e o prêmio mudam juntos, fora do desfazer.
     const conta = { de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 655, pilhas: 2 }
-    expect(applyItemsInScene({ mochilas: [], cassino: { conta, pote: 12_355 } })).toBe(true)
+    expect(applyItemsInScene({ mochilas: [], cassino: { contas: [conta], pote: 12_355 } })).toBe(true)
     await salvarComoOApp()
     expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o app de antes abre só para leitura e avisa').toMatchObject({ versaoDoFormato: 12 })
     esvaziarAMemoria()
@@ -1339,6 +1339,27 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     esvaziarAMemoria()
     await abrirComoOApp(caminho)
     expect(guardado()).toEqual(antes)
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
+  it('o painel de keno ligado grava no formato 16 e volta igual, com o nível, a aposta, o prêmio e o som; desligado, é só um móvel e o mapa fica no formato de antes (keno, J01)', async () => {
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_keno`
+    const caminho = `${pasta}/map.json`
+    const comKeno = salaoComKeno()
+    await saveAdventureToDisk(pasta, AVENTURA_DO_CASSINO, [{ file: 'map.json', map: { ...comKeno, desafios: comKeno.desafios?.filter(({ id }) => id !== KENO_DO_SALAO.id) } }])
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o painel parado é só um móvel').toMatchObject({ versaoDoFormato: 13 })
+    await saveAdventureToDisk(pasta, AVENTURA_DO_CASSINO, [{ file: 'map.json', map: comKeno }])
+    await abrirComoOApp(caminho)
+    // Uma rodada com duas pessoas: as duas contas mudam na mesma jogada.
+    const contas = [{ de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 700, pilhas: 2 }, { de: 't_npc', nome: 'Rosa', compradas: 35 }]
+    expect(applyItemsInScene({ mochilas: [], cassino: { contas } })).toBe(true)
+    await salvarComoOApp()
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o app de antes leria o painel como um caça-níquel: ele abre só para leitura').toMatchObject({ versaoDoFormato: 16 })
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    const { cassino, desafios, props } = useMapStore.getState().map
+    expect({ cassino, desafios, props }).toEqual({ cassino: { ...FICHAS_DO_SALAO, contas }, desafios: comKeno.desafios, props: comKeno.props })
     expect(hasUnsavedWork()).toBe(false)
   })
 

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 /**
  * A TABELA DA MISTURA NÃO VAI NA PÁGINA (docs/design/alquimia/DESENHO.md): quem abre o código da página do jogador não acha o que cada
  * planta faz. Anda por todos os imports a partir da entrada dela, os adiados também, e nenhum chega em `regras/alquimia/livre/`.
+ * Vale o mesmo para o keno (docs/planos/keno-2026-12-27.md): quem sorteia, a chance e as noites de cada nível são só do mestre.
  */
 
 /** `import type` e `import { type A }` somem na compilação; o resto do `from` e o `import()` vão no pacote. */
@@ -31,7 +32,8 @@ async function andarilho(): Promise<(entrada: string) => Map<string, string>> {
   }
 }
 
-const ehSecreto = (arquivo: string): boolean => arquivo.includes('/regras/alquimia/livre/')
+const SO_DO_MESTRE = ['/regras/alquimia/livre/', '/regras/cassino/keno/sorteio.ts', '/regras/cassino/keno/noites.ts']
+const ehSecreto = (arquivo: string): boolean => SO_DO_MESTRE.some((parte) => arquivo.includes(parte))
 
 describe('o segredo da mistura livre', () => {
   it('a página do jogador não importa a tabela, e o app do mestre importa', async () => {
