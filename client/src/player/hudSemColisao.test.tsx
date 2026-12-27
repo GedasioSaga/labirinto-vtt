@@ -605,7 +605,7 @@ describe('selo de estado: a "Tela acesa"', () => {
 })
 
 describe('gaveta do painel: da largura da barra e das abas, com teto na janela', () => {
-  // Em 390 a gaveta tinha uns 275 px e a barra de cima (Painel, Minha ficha,
+  // Em 390 a gaveta tinha uns 275 px e a barra de cima (Painel, Centralizar em mim,
   // Inventário) uns 355: a barra passava da gaveta. Nome, Foto ("Nenhum arquivo
   // escolhido"), Por quem e Onde passavam da borda direita, e em 1280 a fileira
   // de abas rolava de lado. A largura fixa era menor que a fileira de abas.
@@ -663,7 +663,7 @@ describe('gaveta do painel: da largura da barra e das abas, com teto na janela',
 })
 
 describe('barra de cima em tela estreita', () => {
-  // Em 320 x 568 a barra (Painel, Minha ficha, Inventário) media 338 px e
+  // Em 320 x 568 a barra (Painel, Centralizar em mim, Inventário) media 338 px e
   // passava da borda da tela. Em pé ela é a faixa de couro (fatia 19a): de
   // borda a borda, uma coluna igual por atalho e o rótulo embaixo do ícone. O
   // e2e confere, a 320 x 568 com os quatro atalhos, que cada rótulo cabe no botão.

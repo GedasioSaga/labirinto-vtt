@@ -408,7 +408,13 @@ test('a tinta do período e a luz quente: editor e jogador, dia, tarde e noite',
 
   const painel = mestre.locator('#lb-rail-panel-room')
   const radio = (nome: string) => painel.getByRole('radiogroup', { name: 'Período' }).getByRole('radio', { name: nome })
-  const comoJogador = painel.getByRole('checkbox', { name: 'Ver como jogador' })
+  // Desde 27/12/2026 a chave mora só no sol da barra; o balão fecha antes da foto.
+  const alternarComoJogador = async () => {
+    await mestre.getByRole('button', { name: 'Luz', exact: true }).click()
+    await mestre.getByRole('dialog', { name: 'Luz da cena' }).getByRole('checkbox', { name: 'Cores como o jogador vê' }).click()
+    await mestre.keyboard.press('Escape')
+    await expect(mestre.getByRole('dialog', { name: 'Luz da cena' })).toBeHidden()
+  }
   const editor = mestre.locator('[data-light-gradients]')
   const telaDaAna = ana.locator('[data-own-tokens]')
   // Zoom em 100% com a câmera na origem: px de mundo = px do canvas do editor.
@@ -453,10 +459,10 @@ test('a tinta do período e a luz quente: editor e jogador, dia, tarde e noite',
   await foto(ana, 'Jogadora · tarde')
   const tardeNoMestre = await brilhoMedio(mestre, vistaDoEditor)
   const tardeNaAna = await brilhoMedio(ana, telaInteira)
-  await comoJogador.click()
-  await foto(mestre, 'Editor · tarde · Ver como jogador', vistaDoEditor)
+  await alternarComoJogador()
+  await foto(mestre, 'Editor · tarde · Cores como o jogador vê', vistaDoEditor)
   const tardeComoJogador = await brilhoMedio(mestre, vistaDoEditor)
-  await comoJogador.click()
+  await alternarComoJogador()
 
   // ── NOITE.
   await radio('Noite').click()
@@ -467,8 +473,8 @@ test('a tinta do período e a luz quente: editor e jogador, dia, tarde e noite',
   await foto(mestre, 'Editor · noite (tinta a 50%)', vistaDoEditor)
   const brilhoDoMestre = await brilhoMedio(mestre, vistaDoEditor)
   const [frenteMestre, atrasMestre] = await brilhoNosPontos(mestre, [naTela(PROVA.frenteDaParede), naTela(PROVA.atrasDaParede)])
-  await comoJogador.click()
-  await foto(mestre, 'Editor · noite · Ver como jogador', vistaDoEditor)
+  await alternarComoJogador()
+  await foto(mestre, 'Editor · noite · Cores como o jogador vê', vistaDoEditor)
   const brilhoComoJogador = await brilhoMedio(mestre, vistaDoEditor)
   const [frente, atras, chaoSobOPoste, telhado] = await brilhoNosPontos(mestre, [naTela(PROVA.frenteDaParede), naTela(PROVA.atrasDaParede), naTela(PROVA.chaoSobOPoste), naTela(PROVA.telhado)])
   await foto(mestre, 'Fogueira (5 casas) · como jogador', recorte({ x: PROVA.fogueira.x, y: PROVA.fogueira.y - 70 }, 260))
@@ -501,7 +507,7 @@ test('a tinta do período e a luz quente: editor e jogador, dia, tarde e noite',
   const refazerDoEditor = Number(await editor.getAttribute('data-mapa-de-luz-maior-ms'))
 
   // ── De volta ao dia: o mapa de luz sai.
-  await comoJogador.click()
+  await alternarComoJogador()
   await radio('Dia').click()
   await expect(ana.locator('.pp-estado')).toHaveAttribute('data-periodo', 'dia', { timeout: 5_000 })
   await foto(mestre, 'Editor · dia de novo (DEPOIS = ANTES)', vistaDoEditor)

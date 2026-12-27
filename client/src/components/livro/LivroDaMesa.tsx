@@ -97,6 +97,14 @@ export function useLivroDaMesaAberto(salaAberta: boolean): [boolean, (aberto: bo
       // Sem armazenamento a escolha vale só nesta sessão.
     }
   }, [])
+  // "Ir para Grupo" de uma frase do livro do mestre: recolhido, o livro abre (o pedido de antes de montar não conta).
+  const pedidos = useLivroDaMesaStore((estado) => estado.pedidosDeAbrir)
+  const atendidos = useRef(pedidos)
+  useEffect(() => {
+    if (pedidos === atendidos.current) return
+    atendidos.current = pedidos
+    mudar(true)
+  }, [pedidos, mudar])
   return [escolha ?? abertoNaFaixa(faixa, salaAberta), mudar]
 }
 

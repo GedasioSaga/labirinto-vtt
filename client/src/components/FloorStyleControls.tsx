@@ -1,10 +1,11 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import type { FloorStyle, MapFrame } from '../types/map'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { useMapStore } from '../stores/mapStore'
 import { AJUDA_DO_CHAO_LEVE, useChaoLeveStore } from '../stores/chaoLeveStore'
 import { AdvancedField, AdvancedSection } from './AdvancedSection'
 import { Toggle } from './Toggle'
+import { ControleParado } from './controleParado/ControleParado'
 import './FloorStyleControls.css'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 
@@ -79,8 +80,9 @@ function ChaoLeveDaMaquina() {
  * (trecho "Imagem de fundo e conversão"), que só a oferece quando há imagem.
  *
  * Peça mapa-inteiro-enxuto (laudo do painel, rodada 2): cada cor mora na
- * linha do rótulo (`FloorStyleControls.css`), e a frase de mapa sem chão é a
- * explicação de "Cor do chão" e de "Contorno", no "?" deles.
+ * linha do rótulo (`FloorStyleControls.css`). Num mapa sem chão por peças nem
+ * minimapa a cor e o contorno não mudam nada na tela: ficam parados, com o
+ * motivo à vista e o botão que pega a ferramenta Chão (27/12/2026).
  */
 export function FloorStyleControls({
   style,
@@ -99,18 +101,27 @@ export function FloorStyleControls({
   const tituloDaMolduraId = 'lb-map-frame-title'
   /** Sem chão no mapa, cor e contorno não aparecem na tela: os dois apontam a frase que diz por quê. */
   const explicaSemChao = hasFloorContent ? undefined : semChaoId
+  const apagada = hasFloorContent ? undefined : ''
+  // O botão pega uma ferramenta: quem fica com o foco é o mapa, não um campo daqui.
+  const semControle = useRef<HTMLElement>(null)
 
   // Sem <section>/título próprios: quem envolve é a `CollapsibleSection`
   // "Chão" do PropertiesPanel, que já é a seção e o cabeçalho.
   return (
     <>
-      <div className="lb-field lb-floor-linha">
+      {!hasFloorContent && (
+        <ControleParado id={semChaoId} botao="Pegar a ferramenta Chão" aoResolver={() => useMapStore.getState().setActiveTool('floor')} controle={semControle}>
+          Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.
+        </ControleParado>
+      )}
+      <div className="lb-field lb-floor-linha" data-apagada={apagada}>
         <label className="lb-label" htmlFor={corDoChaoId}>
           Cor do chão
         </label>
         <CampoDeCorComPipeta
           id={corDoChaoId}
           value={style.fillColor}
+          disabled={!hasFloorContent}
           aria-describedby={explicaSemChao}
           rotuloDaPipeta="Pegar do mapa a cor do chão"
           onChange={(cor) => onStyleChange({ fillColor: cor })}
@@ -120,33 +131,24 @@ export function FloorStyleControls({
       <Toggle
         label="Contorno"
         checked={style.strokeColor !== null}
+        disabled={!hasFloorContent}
         describedBy={explicaSemChao}
         onChange={(checked) => onStyleChange({ strokeColor: checked ? DEFAULT_STROKE_COLOR : null })}
       />
       {style.strokeColor !== null && (
-        <div className="lb-field lb-floor-linha">
+        <div className="lb-field lb-floor-linha" data-apagada={apagada}>
           <label className="lb-label" htmlFor={corDoContornoId}>
             Cor do contorno
           </label>
           <CampoDeCorComPipeta
             id={corDoContornoId}
             value={style.strokeColor}
+            disabled={!hasFloorContent}
             rotuloDaPipeta="Pegar do mapa a cor do contorno"
             onChange={(cor) => onStyleChange({ strokeColor: cor })}
           />
         </div>
       )}
-      {!hasFloorContent && (
-        // Num mapa sem chão estes controles não mudam nada na tela; a frase
-        // evita que pareçam quebrados e aponta onde o chão nasce. Ligada aos
-        // dois por `aria-describedby`, ela sai da coluna e vira o balão do "?"
-        // deles (dica sob demanda, `lib/dicaDoPainel.ts`): o leitor de tela
-        // continua lendo a frase como descrição de cada um.
-        <p className="lb-field__hint" id={semChaoId}>
-          Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.
-        </p>
-      )}
-
       {/* As manchas só existem no desenho do Meio-Termo (`texturas/meioTermo/chaoNoMundo.ts`). */}
       {meioTermoLigado() && <ManchasDoChaoDoMapa />}
       {/* O chão em pedaços também só existe no Meio-Termo: desligado, o chão já é o leve. */}

@@ -1,9 +1,7 @@
 import { useId } from 'react'
 import { nomeDoPiso } from '../lib/pisos'
 import { TEMAS_DO_AMBIENTE, corEForcaDoTema, temaPronto, type EscolhaDoTema } from '../lib/temasDoAmbiente'
-import { useTintaNoEditor } from '../stores/tintaNoEditor'
 import { andarPelosRadios } from './grimorio/comum'
-import { Toggle } from './Toggle'
 import { umPassoPorEscolha } from './umPassoPorEscolha'
 
 /** O andar de que é o tema, no mapa com andares. */
@@ -33,8 +31,6 @@ const PASSO_DA_FORCA = 0.05
 const JUNTAR_FORCA = 'tema:forca'
 const JUNTAR_COR = 'tema:cor'
 
-/** No mapa o tema aparece pela metade, como a tarde e a noite. */
-const VER_COMO_JOGADOR_DICA = 'No seu mapa o tema aparece pela metade. Ligado, você vê a cor inteira, como os jogadores veem.'
 
 function porcento(forca: number): string {
   return `${Math.round(forca * 100)}%`
@@ -66,10 +62,7 @@ export function TemaDoAmbienteControls({ tema, onTemaChange, andar }: TemaDoAmbi
   const dicaId = `${id}-dica`
   const corId = `${id}-cor`
   const forcaId = `${id}-forca`
-  const comoJogadorDicaId = `${id}-como-jogador`
   const emTodosDicaId = `${id}-em-todos`
-  const comoJogador = useTintaNoEditor((estado) => estado.comoJogador)
-  const setComoJogador = useTintaNoEditor((estado) => estado.setComoJogador)
 
   const escolhido = tema?.id ?? 'normal'
   const pronto = temaPronto(escolhido)
@@ -150,12 +143,9 @@ export function TemaDoAmbienteControls({ tema, onTemaChange, andar }: TemaDoAmbi
         </div>
       )}
 
-      <div className="lb-ambiente__grupo">
-        <Toggle label="Ver como jogador" checked={comoJogador} describedBy={comoJogadorDicaId} onChange={setComoJogador} />
-        <p id={comoJogadorDicaId} className="lb-field__hint">
-          {VER_COMO_JOGADOR_DICA} Só a cor muda: a visão dos jogadores fica igual, e as luzes do mapa continuam acendendo.
-        </p>
-      </div>
+      <p className="lb-field__hint">
+        No seu mapa o tema aparece pela metade, para você enxergar; na tela dos jogadores, inteiro. Só a cor muda: a visão dos jogadores fica igual, e as luzes do mapa continuam acendendo.
+      </p>
     </div>
   )
 }

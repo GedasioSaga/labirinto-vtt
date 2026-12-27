@@ -4,6 +4,7 @@ import { AvisoDeCliqueNoMapa, EscolherTokenParaAtribuir, gruposDeAtribuir, nomes
 import { usePaginaAVista } from '../livro/paginaAVista'
 import { abrirDestaqueNoMapa, esperarTokenNoMapa, type DestaqueNoMapa } from '../../stores/destaqueNoMapa'
 import { ChevronDownIcon, CursorIcon } from '../icons'
+import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { NO_TOKENS_HINT } from './textos'
 import { quickAssignTokens, tokenDotColor, quickAssignLabel } from './fichas'
 import type { AssignControlsProps } from '../RoomPanel'
@@ -134,7 +135,17 @@ export function AssignControls({ player, tokens, owners, onAssign }: AssignContr
   }, [podeEscolher])
 
   // Sem ficha nenhuma para dar, a lista seria um controle que não faz nada: quem espera lê o porquê.
-  if (list.length === 0) return waiting ? <p className="lb-player__note">{NO_TOKENS_HINT}</p> : null
+  if (list.length === 0) {
+    if (!waiting) return null
+    return (
+      <p className="lb-player__note">
+        {NO_TOKENS_HINT}{' '}
+        <button type="button" className="gr-link" onClick={() => useLivroDoMestreStore.getState().abrirNovoToken()}>
+          Adicionar token
+        </button>
+      </p>
+    )
+  }
 
   return (
     <>

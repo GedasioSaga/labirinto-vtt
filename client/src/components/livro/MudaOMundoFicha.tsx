@@ -4,6 +4,8 @@ import { automacaoDe, useMapStore } from '../../stores/mapStore'
 import type { GatilhoDoMundo } from '../../types/map'
 import { novoGatilho } from '../../regras/mundoQueMuda'
 import { EFEITOS_MAX } from '../../regras/automacao/limites'
+import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
+import { Nota } from '../grimorio/Nota'
 import { Toggle } from '../Toggle'
 // A frase do que o clique fez usa a mesma linha do "Acionar agora" (`.lb-ao-acionar__feito`: some vazia).
 import '../aoAcionar/aoAcionar.css'
@@ -55,10 +57,9 @@ export function MudaOMundoFicha({ alvo }: MudaOMundoFichaProps) {
   if (lista.length === 0) {
     return (
       <section className="lb-section">
-        <p className="lb-field__hint">
-          Para {quem} mudar o mundo, crie antes um estado da aventura (Livro › Aventura › Estados do mundo), como Energia: Ligada,
-          Desligada.
-        </p>
+        <Nota ir={{ rotulo: 'Ir para Aventura', onClick: (evento) => useLivroDoMestreStore.getState().abrirPagina('aventura', evento.detail > 0) }}>
+          Para {quem} mudar o mundo, crie antes um estado em Estado do mundo, como Energia: Ligada, Desligada.
+        </Nota>
       </section>
     )
   }

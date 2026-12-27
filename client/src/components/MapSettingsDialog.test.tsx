@@ -1,6 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useConfiguracoesDoMapaStore } from '../stores/configuracoesDoMapaStore'
 import type { MeasurementMode } from '../types/map'
 import { MapSettingsButton, type MapSettingsProps } from './MapSettingsDialog'
 import { MEASUREMENT_MODE_DESCRIPTIONS } from './MapScaleControls'
@@ -76,6 +77,23 @@ describe('MapSettingsButton / MapSettingsDialog', () => {
     gear().focus()
     act(() => gear().click())
   }
+
+  it('"Alinhar à imagem" sem imagem tem o botão que a importa', () => {
+    const onImportarFundo = vi.fn()
+    render({ ...makeProps().props, onImportarFundo })
+    openDialog()
+    const botao = [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Importar imagem de fundo')
+    act(() => botao?.click())
+    expect(onImportarFundo).toHaveBeenCalledOnce()
+  })
+
+  it('aberta pela frase do Jumpscare, vai direto a Armadilhas; saindo do editor, a janela não fica pedida', () => {
+    render(makeProps().props)
+    act(() => useConfiguracoesDoMapaStore.getState().abrir('armadilhas'))
+    expect(document.body.querySelector('.gr-dlg-duas__secao[data-gr-foco]')?.id).toMatch(/-armadilhas$/)
+    act(() => root.render(null))
+    expect(useConfiguracoesDoMapaStore.getState().aberta).toBe(false)
+  })
 
   it('a engrenagem abre a janela modal com título e foco no primeiro campo', () => {
     render(makeProps().props)
@@ -201,7 +219,7 @@ describe('MapSettingsButton / MapSettingsDialog', () => {
     render(makeProps({ withImage: false }).props)
     openDialog()
     expect(document.body.querySelector('#lb-gridalign-cols')).toBeNull()
-    expect(dialog()?.textContent).toContain('Importe uma imagem de fundo')
+    expect(dialog()?.textContent).toContain('Este mapa ainda não tem nenhuma')
 
     act(() => dialog()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
     render(makeProps({ withImage: true }).props)

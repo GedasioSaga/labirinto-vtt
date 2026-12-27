@@ -2,7 +2,6 @@ import { useId, useRef, useState } from 'react'
 import type { Periodo } from '../types/map'
 import { PERIODOS, PERIODO_NA_FRASE } from '../lib/periodo'
 import { Toggle } from './Toggle'
-import { useTintaNoEditor } from '../stores/tintaNoEditor'
 import { CenaPresaNoPeriodo } from './controleParado/CenaPresaNoPeriodo'
 import { LinhaDoSol } from './sol/LinhaDoSol'
 import { EscolhaDaHora } from './vida/EscolhaDaHora'
@@ -29,9 +28,6 @@ export const PERIODO_LABEL: Readonly<Record<Periodo, string>> = { dia: 'Dia', ta
 
 export const PERIODO_HINT = 'Vale para as cenas externas. As outras cenas não mudam.'
 
-/** O mestre vê a tinta da tarde e da noite pela metade (D5); ligado, vê como os jogadores. */
-export const VER_COMO_JOGADOR_HINT = 'No mapa, a tarde e a noite aparecem pela metade. Ligado, você vê a cor inteira e só as luzes que os jogadores veem.'
-
 /** O que a cena ABERTA mostra aos jogadores agora, em uma frase. A presa num período já diz isso no aviso dela. */
 function estadoDaCenaAberta(periodo: Periodo, externa: boolean): string {
   if (externa) return `Esta cena segue o período: agora está ${PERIODO_NA_FRASE[periodo]}.`
@@ -50,10 +46,7 @@ export function PeriodoDaSessaoSection({ periodo, externa, periodoFixo, onPeriod
   const headingId = useId()
   const hintId = useId()
   const estadoId = useId()
-  const verComoJogadorId = useId()
   const periodos = useRef<HTMLDivElement>(null)
-  const comoJogador = useTintaNoEditor((estado) => estado.comoJogador)
-  const setComoJogador = useTintaNoEditor((estado) => estado.setComoJogador)
   // A hora pedida que espera a resposta da pergunta da vida (R2.3).
   const [pendente, setPendente] = useState<{ para: Periodo; quantos: number } | null>(null)
   const escolher = (opcao: Periodo) => {
@@ -103,12 +96,6 @@ export function PeriodoDaSessaoSection({ periodo, externa, periodoFixo, onPeriod
       </div>
       {/* O SOL (24/12/2026): da cena aberta, como a Cena externa; os ajustes abrem numa janela por cima do mapa. */}
       <LinhaDoSol />
-      <div className="lb-field">
-        <Toggle label="Ver como jogador" checked={comoJogador} describedBy={verComoJogadorId} onChange={setComoJogador} />
-        <p id={verComoJogadorId} className="lb-field__hint">
-          {VER_COMO_JOGADOR_HINT}
-        </p>
-      </div>
     </section>
   )
 }

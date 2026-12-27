@@ -28,7 +28,7 @@ export const TUNNEL_WARNING = 'Quem tiver o link e o código entra na mesa onlin
 
 export const EMPTY_GROUP_HINT = 'Nenhum jogador ainda. Passe o código da mesa online ou mostre o QR do Convidar, no alto.'
 
-export const NO_TOKENS_HINT = 'Nenhuma ficha no mapa para dar. Crie uma com "Adicionar token", na aba Mapa.'
+export const NO_TOKENS_HINT = 'Nenhuma ficha no mapa para dar.'
 
 /** SVG vindo do Rust vira data URL: `<img>` não executa script do SVG. */
 export function qrDataUrl(qrSvg: string): string {

@@ -1,6 +1,6 @@
 /**
  * AMBIENTE DA CENA (Luz L4c), o painel da página Cena: Tarde/Noite com cor, força e visão em casas,
- * os atalhos da noite, e a prévia no mapa com "Ver como jogador" (só no
+ * os atalhos da noite, e a prévia no mapa (só no
  * editor, nada vai ao arquivo nem ao jogador).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -139,12 +139,6 @@ describe('AmbienteDaCenaControls', () => {
     act(() => root.unmount())
     root = createRoot(container)
     expect(useTintaNoEditor.getState().previa).toBeNull()
-  })
-
-  it('"Ver como jogador" é o mesmo do painel Período', () => {
-    render({ cena: {} })
-    act(() => campoPorRotulo('Ver como jogador').click())
-    expect(useTintaNoEditor.getState().comoJogador).toBe(true)
   })
 })
 

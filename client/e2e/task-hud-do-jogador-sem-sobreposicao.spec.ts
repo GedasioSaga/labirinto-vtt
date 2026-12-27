@@ -250,7 +250,7 @@ const AVISOS_QUE_FICAM = '.pp-notice--pause, .pp-notice--congelado, .pp-notice--
 
 const FLUTUANTES: readonly Flutuante[] = [
   { nome: 'Painel', seletor: '.pp-bar > .pp-toggle', toque: true },
-  { nome: 'Minha ficha', seletor: '.pp-bar > .pp-mine', toque: true },
+  { nome: 'Centralizar em mim', seletor: '.pp-bar > .pp-mine', toque: true },
   // Sem o "Inventário" da barra desde o 60442c11e (04/12): o dono pediu o inventário no painel e o botão fora da barra de cima.
   { nome: 'Ficha', seletor: '.pp-bar > .pp-ficha-btn', toque: true },
   { nome: 'gaveta do painel', seletor: '.pp-panel', toque: false },
@@ -275,7 +275,7 @@ const FLUTUANTES: readonly Flutuante[] = [
 /** A barra é o cabeçalho da gaveta, e os pedidos moram na faixa da porta: morar dentro é o desenho, não sobreposição. */
 const JUNTOS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
   ['Painel', 'gaveta do painel'],
-  ['Minha ficha', 'gaveta do painel'],
+  ['Centralizar em mim', 'gaveta do painel'],
   ['Ficha', 'gaveta do painel'],
   ['faixa da porta', 'pedido da porta'],
 ]
@@ -377,7 +377,7 @@ const nomeDaTela = (tela: Tela): string => `${tela.width}x${tela.height}${tela.t
 /** Tudo o que o recorte cheio acende tem de estar medido: sem isso o teste passaria com a tela vazia. */
 const ACESOS = [
   'Painel',
-  'Minha ficha',
+  'Centralizar em mim',
   'abas de andar',
   'Onde estou',
   'tela acesa',
@@ -554,7 +554,7 @@ for (const tela of TELAS) {
 
       // Só a barra (o cabeçalho da gaveta) e a gaveta: o zoom, a mão, o som, a coluna do canto e as ações do lugar saíram de cena.
       const comAGaveta = await medir(page)
-      expect(comAGaveta.map((m) => m.nome).filter((nome) => !['Painel', 'Minha ficha', 'Ficha', 'gaveta do painel'].includes(nome))).toEqual([])
+      expect(comAGaveta.map((m) => m.nome).filter((nome) => !['Painel', 'Centralizar em mim', 'Ficha', 'gaveta do painel'].includes(nome))).toEqual([])
       expect(comAGaveta.some((m) => m.nome === 'Ficha'), 'a "Ficha" na barra, com a gaveta aberta').toBe(comAFicha(tela))
       expect(problemas(comAGaveta, tela, alvoMinimo(tela))).toEqual([])
       expect(await rotulosDaBarraParaFora(page), 'com a gaveta aberta, cada rótulo da barra dentro do seu botão').toEqual([])

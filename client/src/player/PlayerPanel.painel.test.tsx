@@ -7,7 +7,7 @@ const FABIO: PlayerCharacter = { id: 'tok-fabio', name: 'Capa azul' }
 /** O mesmo corte de player.css: abaixo de 700 px o painel vira gaveta. */
 const CELULAR = '(max-width: 699px)'
 
-describe('PlayerPanel: painel que recolhe em qualquer largura e "Minha ficha" sempre à mão', () => {
+describe('PlayerPanel: painel que recolhe em qualquer largura e "Centralizar em mim" sempre à mão', () => {
   let container: HTMLDivElement
   let root: Root
 
@@ -127,24 +127,24 @@ describe('PlayerPanel: painel que recolhe em qualquer largura e "Minha ficha" se
     expect(alternar?.closest('[hidden]')).toBeNull()
   })
 
-  it('"Minha ficha" fica fora do painel, continua com ele recolhido e pede a câmera na própria ficha', () => {
+  it('"Centralizar em mim" fica fora do painel, continua com ele recolhido e pede a câmera na própria ficha', () => {
     janela('notebook')
     const onFocusToken = vi.fn()
     render({ onFocusToken })
-    const minhaFicha = botao('Minha ficha')
-    expect(minhaFicha, 'deveria haver um botão "Minha ficha" sem abrir painel nenhum').toBeDefined()
+    const minhaFicha = botao('Centralizar em mim')
+    expect(minhaFicha, 'deveria haver um botão "Centralizar em mim" sem abrir painel nenhum').toBeDefined()
     expect(painel().contains(minhaFicha ?? null)).toBe(false)
 
     clicar(botao('Fechar painel'))
-    expect(botao('Minha ficha')?.closest('[hidden]')).toBeNull()
-    clicar(botao('Minha ficha'))
+    expect(botao('Centralizar em mim')?.closest('[hidden]')).toBeNull()
+    clicar(botao('Centralizar em mim'))
     expect(onFocusToken).toHaveBeenCalledWith(FABIO.id)
   })
 
-  it('sem personagem no mapa não há "Minha ficha": não existe ficha para achar', () => {
+  it('sem personagem no mapa não há "Centralizar em mim": não existe ficha para achar', () => {
     janela('notebook')
     render({ characters: [] })
-    expect(botao('Minha ficha')).toBeUndefined()
+    expect(botao('Centralizar em mim')).toBeUndefined()
   })
 
   it('no notebook, centralizar, Sinalizar e Medir não recolhem o painel (ele não cobre o mapa inteiro)', () => {
@@ -152,7 +152,7 @@ describe('PlayerPanel: painel que recolhe em qualquer largura e "Minha ficha" se
     const onFocusToken = vi.fn()
     render({ onFocusToken })
     clicar(botao(`Centralizar em ${FABIO.name}`))
-    clicar(botao('Minha ficha'))
+    clicar(botao('Centralizar em mim'))
     clicar(botao('Sinalizar'))
     clicar(botao('Medir'))
     expect(onFocusToken).toHaveBeenCalledTimes(2)
@@ -184,7 +184,7 @@ describe('PlayerPanel: painel que recolhe em qualquer largura e "Minha ficha" se
     expect(document.activeElement).toBe(alternar)
   })
 
-  it('no celular, "Centralizar em" e "Minha ficha" fecham a gaveta para mostrar o mapa', () => {
+  it('no celular, "Centralizar em" e "Centralizar em mim" fecham a gaveta para mostrar o mapa', () => {
     janela('celular')
     const onFocusToken = vi.fn()
     render({ onFocusToken })
@@ -193,7 +193,7 @@ describe('PlayerPanel: painel que recolhe em qualquer largura e "Minha ficha" se
     expect(aberto()).toBe(false)
 
     clicar(botao('Painel'))
-    clicar(botao('Minha ficha'))
+    clicar(botao('Centralizar em mim'))
     expect(aberto()).toBe(false)
     expect(onFocusToken).toHaveBeenCalledTimes(2)
   })
@@ -205,6 +205,6 @@ describe('PlayerPanel: painel que recolhe em qualquer largura e "Minha ficha" se
     render({ panelRef, barRef })
     expect(panelRef.current).toBe(painel())
     expect(barRef.current?.contains(botao('Fechar painel') ?? null)).toBe(true)
-    expect(barRef.current?.contains(botao('Minha ficha') ?? null)).toBe(true)
+    expect(barRef.current?.contains(botao('Centralizar em mim') ?? null)).toBe(true)
   })
 })

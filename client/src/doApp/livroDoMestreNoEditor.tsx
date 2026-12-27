@@ -151,7 +151,7 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
     room, roomPanelWorld, hostBridgeRef, periodoAtual, liveSliderChange, setConfiguringSecao, setConfiguringSceneId, filtroFaccoes, legendaFaccoes, activeTool,
     propertyGroups, selectedDrawing, selectedTextLabel, drawCap, drawDash, regionFillEnabled, drawColor, drawWidth, drawFilled, drawFillAlpha, drawFontSize,
     drawFontFamily, pathColor, pathWidthCells, setSelection, mapGroups, alignableCount, toggleLayerVisibility, alternarOlhoDosJogadores, toggleLayerLock,
-    definirOpacidadeDaCamada, acoesDoModeloDeCamadas, selectionSecret, setSelectionSecret, handleAddToken, removeSelected, doorKind, doorMode, wallKind,
+    definirOpacidadeDaCamada, acoesDoModeloDeCamadas, selectionSecret, setSelectionSecret, handleAddToken, removeSelected, doorKind, doorMode, wallKind, wallFeitio,
     wallThickness, wallLineStyle, wallMaterial, wallAcabamento, selectedProp, selectedTokenCarry, updateToken, setTokenImage, setLightAttachment,
     handleChangeTokenImage, handleTokenImageBlob, handleSaveTokenToLibrary, mochilaQueAcende, acenderItemDaFicha, patrulhasAndando, pontoDaPatrulhaAberto,
     secretRevealFor, temRpg, personagensEmUso, roomFillColor, regionFillColor, regionFillPattern, regionStrokeWidth, regionStrokeJoin, conveyorRadii,
@@ -190,6 +190,7 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
           <MapSettingsButton
             aparencia="livro"
             grid={gridControls}
+            onImportarFundo={() => void handleImportBackground()}
             mapScale={{
               scale: map.scale,
               onScaleChange: (patch) => setMapScale({ ...map.scale, ...patch }),
@@ -404,7 +405,7 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
               onAddToken: handleAddToken,
               onRemoveSelected: removeSelected,
             }}
-            {...propsDaParedeNoPainel({ map, selectedWall, doorKind, doorMode, wallKind, wallThickness, wallLineStyle, wallMaterial, wallAcabamento })}
+            {...propsDaParedeNoPainel({ map, selectedWall, doorKind, doorMode, wallKind, wallThickness, wallLineStyle, wallMaterial, wallAcabamento, wallFeitio })}
             {...propsDoObjetoNoPainel(selectedProp)}
             {...propsDaFichaNoPainel({
               map,

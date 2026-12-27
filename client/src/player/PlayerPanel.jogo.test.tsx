@@ -1,6 +1,6 @@
 /**
  * ABA JOGO do painel do jogador depois das melhorias de 08/10/2026: saíram o
- * "Centralizar no meu personagem" ("Minha ficha", na barra, já centra), o
+ * "Centralizar no meu personagem" ("Centralizar em mim", na barra, já centra), o
  * "Bilhete" (Escrever bilhete) e o "Encontro" (Esperar aqui); "Marcar
  * destino", "Anotar" e "Deixar marca aqui…" viraram um botão "Marcações".
  * Medir, Laser, "Mostrar meu mapa a…" e "Volto já" ficam como estavam.

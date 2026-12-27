@@ -176,7 +176,7 @@ describe('PlayerView — tocar num ponto conhecido centra a câmera nele', () =>
 
   it('o pedido mais novo manda: ponto depois da ficha vai ao ponto, ficha depois do ponto volta à ficha', async () => {
     await monta({ focusSeq: 0 })
-    // "Minha ficha": a Eva no meio.
+    // "Centralizar em mim": a Eva no meio.
     await mostra({ focusTokenId: EVA, focusSeq: 1 })
     expect(naTela({ x: 500, y: 500 }).x).toBeCloseTo(TELA.width / 2, 0)
 

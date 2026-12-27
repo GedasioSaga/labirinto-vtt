@@ -32,7 +32,7 @@ const VISAO_TODA: RegionPoint[][] = [
  * Os atalhos que o recorte acende, na ordem da barra, com o nome que o balão diz. 04/12/2026: o "Inventário (I)"
  * saiu da barra (pedido do dono); a tecla I e o expandir moram no "Inventário" do painel.
  */
-const DICAS_FORA = ['Minha ficha', 'Documentos (D)', 'Ficha de personagem']
+const DICAS_FORA = ['Centralizar em mim', 'Documentos (D)', 'Ficha de personagem']
 const DICAS_NA_BATALHA = ['Centralizar em mim', 'Documentos (D)', 'Ficha de personagem']
 /** A batalha mais curta que o jogador aceita: rodada 1, sem vez e sem cartas (como playerConnection.recusaDaBatalha.test.ts). */
 const BATALHA_VAZIA = { rodada: 1, turno: { n: 0, m: 0 }, vez: null, proxima: null, minhaVez: false, vezForaDaVista: false, cartas: [], registro: [], regras: null }

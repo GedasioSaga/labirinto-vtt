@@ -1,7 +1,7 @@
 /**
  * FICHA DE PERSONAGEM: o botão "Ficha" na barra de cima. Só existe onde o
  * host serve ficha (numa aventura); o nome acessível diz que é a ficha de
- * PERSONAGEM — "Minha ficha", ao lado, centra a câmera no token.
+ * PERSONAGEM — "Centralizar em mim", ao lado, centra a câmera no token.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -121,12 +121,12 @@ describe('PlayerPanel: botão "Ficha"', () => {
     render(() => {})
     // Sem o "Inventário (I)": saiu da barra em 04/12/2026 (mora no painel).
     const dicas = ['.pp-mine', '.pp-ficha-btn'].map((seletor) => container.querySelector(`.pp-bar ${seletor}`)?.getAttribute('data-dica'))
-    expect(dicas).toEqual(['Minha ficha', 'Ficha de personagem'])
+    expect(dicas).toEqual(['Centralizar em mim', 'Ficha de personagem'])
     const css = await lerPlayerCss()
     expect(regraNaMidia(css, SO_ICONE, '.pp-bar [data-dica]::after').get('display')).toBe('block')
   })
 
-  it('abaixo de 380 px, na barra de pílulas, "Minha ficha" e "Ficha" viram alvos quadrados; o nome fica para o leitor de tela', async () => {
+  it('abaixo de 380 px, na barra de pílulas, "Centralizar em mim" e "Ficha" viram alvos quadrados; o nome fica para o leitor de tela', async () => {
     const css = await lerPlayerCss()
     for (const seletor of ['.pp-mine', '.pp-ficha-btn']) {
       const regra = regraNaMidia(css, ESTREITA_E_BAIXA, seletor)
@@ -137,6 +137,6 @@ describe('PlayerPanel: botão "Ficha"', () => {
       expect(regraNaMidia(css, ESTREITA_E_BAIXA, rotulo).get('position'), rotulo).toBe('absolute')
     }
     render(() => {})
-    expect(container.querySelector('.pp-mine')?.textContent).toBe('Minha ficha')
+    expect(container.querySelector('.pp-mine')?.textContent).toBe('Centralizar em mim')
   })
 })

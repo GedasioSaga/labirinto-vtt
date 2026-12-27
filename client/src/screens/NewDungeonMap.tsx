@@ -194,7 +194,7 @@ export function NewDungeonMap({ onCreate, onBack }: NewDungeonMapProps) {
             <p className="lb-field__hint" id={gridHintId}>
               {showGrid
                 ? 'O mapa abre com a grade desenhada, igual à prévia ao lado.'
-                : 'O mapa abre liso, no estilo minimapa — igual à prévia ao lado. Dá para ligar depois, no painel Mapa.'}
+                : 'O mapa abre liso, no estilo minimapa — igual à prévia ao lado. Dá para ligar depois: engrenagem do mapa, em Grade.'}
             </p>
           </div>
 

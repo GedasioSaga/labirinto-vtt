@@ -130,10 +130,15 @@ test('mexer na força muda a tinta do mapa no quadro seguinte, e um Ctrl+Z desfa
   // O número ao lado do deslizante; o resumo da cabeça da ficha ("Noite 80%, sempre à noite") também diz 80% (L11).
   await expect(ficha.getByText('80%', { exact: true })).toBeVisible()
 
-  // "Ver como jogador" deste painel: a tinta cheia.
-  await ficha.getByLabel('Ver como jogador').check()
+  // "Cores como o jogador vê", no sol da barra: a tinta cheia.
+  const comoJogador = async (ligado: boolean) => {
+    await page.getByRole('button', { name: 'Luz', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Luz da cena' }).getByRole('checkbox', { name: 'Cores como o jogador vê' }).setChecked(ligado)
+    await page.keyboard.press('Escape')
+  }
+  await comoJogador(true)
   await expect(editor).toHaveAttribute('data-mapa-de-luz-tinta', /^noite [0-9a-f]{6} 1$/)
-  await ficha.getByLabel('Ver como jogador').uncheck()
+  await comoJogador(false)
 
   // Arrasto de verdade pelo trilho, medindo tarefas longas durante o gesto. Antes, o passo da seta
   // fecha sozinho (400 ms parado): o arrasto é outro Ctrl+Z.

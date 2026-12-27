@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { SettingsIcon } from './icons'
 import { GridControls, type GridControlsProps } from './GridControls'
 import { GridAlignControls, type GridAlignControlsProps } from './GridAlignControls'
@@ -21,6 +21,7 @@ import { VisualNovoSempreControls } from './VisualNovoSempreControls'
 import { VistaDosMoveisDoMapa } from './VistaDosMoveisControls'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { FEATURES } from '../lib/features'
+import { useConfiguracoesDoMapaStore, type SecaoDasConfiguracoes } from '../stores/configuracoesDoMapaStore'
 
 export interface MapSettingsProps {
   grid: GridControlsProps
@@ -36,6 +37,8 @@ export interface MapSettingsProps {
   arrivalText?: ArrivalTextControlsProps
   /** MAPA POR ANDARES: prédio e rótulo do andar da cena; ausente, a seção não aparece. */
   sceneFloor?: SceneFloorControlsProps
+  /** O "Imagem de fundo" do menu Arquivo do livro; ausente, o botão não aparece. */
+  onImportarFundo?: () => void
 }
 
 export interface MapSettingsDialogProps extends MapSettingsProps {
@@ -69,9 +72,11 @@ export function MapSettingsDialog({
   mapSize,
   arrivalText,
   sceneFloor,
+  onImportarFundo,
+  secaoInicial,
   showScenarioLink = FEATURES.scenarioLink,
   showSceneFloor = FEATURES.andarDoPredio,
-}: MapSettingsDialogProps & ScenarioLinkVisibility) {
+}: MapSettingsDialogProps & ScenarioLinkVisibility & { secaoInicial?: SecaoDasConfiguracoes }) {
   const hasBackgroundImage = gridAlign.imageWidth !== null && gridAlign.imageHeight !== null
   const secoes: SecaoDaNavegacao[] = [
     { id: 'grade', rotulo: 'Grade', conteudo: <GridControls {...grid} /> },
@@ -83,7 +88,12 @@ export function MapSettingsDialog({
       ) : (
         <section className="lb-section">
           <h2 className="lb-eyebrow">Alinhar grade à imagem</h2>
-          <p className="lb-field__hint">Importe uma imagem de fundo pela barra de baixo para ajustar a grade às casas desenhadas nela.</p>
+          <p className="lb-field__hint">Com uma imagem de fundo, a grade se ajusta às casas desenhadas nela. Este mapa ainda não tem nenhuma.</p>
+          {onImportarFundo && (
+            <Botao variante="latao" tamanho="p" onClick={onImportarFundo}>
+              Importar imagem de fundo
+            </Botao>
+          )}
         </section>
       ),
     },
@@ -118,7 +128,7 @@ export function MapSettingsDialog({
 
   return (
     <Dialogo aberto titulo="Configurações do mapa" onFechar={onClose}>
-      <NavegacaoVertical rotulo="Seções das configurações do mapa" secoes={secoes} />
+      <NavegacaoVertical rotulo="Seções das configurações do mapa" secoes={secoes} secaoInicial={secaoInicial} />
     </Dialogo>
   )
 }
@@ -133,15 +143,19 @@ export function MapSettingsButton({
     /** `livro`: a engrenagem do topo do livro do mestre (Grimório), com balão. */
     aparencia?: 'painel' | 'livro'
   }) {
-  const [open, setOpen] = useState(false)
+  const open = useConfiguracoesDoMapaStore((estado) => estado.aberta)
+  const secaoInicial = useConfiguracoesDoMapaStore((estado) => estado.secao)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  // Saiu do editor com a janela aberta: o próximo mapa não nasce com ela na frente.
+  useEffect(() => () => useConfiguracoesDoMapaStore.getState().fechar(), [])
 
   function close() {
-    setOpen(false)
-    buttonRef.current?.focus()
+    useConfiguracoesDoMapaStore.getState().fechar()
+    // Aberta pelo botão de uma frase (com a seção dita), o foco volta àquela frase: o `Dialogo` já cuida.
+    if (secaoInicial === undefined) buttonRef.current?.focus()
   }
 
-  const janela = open && <MapSettingsDialog {...props} showScenarioLink={showScenarioLink} onClose={close} />
+  const janela = open && <MapSettingsDialog {...props} showScenarioLink={showScenarioLink} secaoInicial={secaoInicial} onClose={close} />
   if (aparencia === 'livro') {
     return (
       <>
@@ -158,7 +172,7 @@ export function MapSettingsButton({
                 gatilho.ref(no)
                 buttonRef.current = no
               }}
-              onClick={() => setOpen(true)}
+              onClick={() => useConfiguracoesDoMapaStore.getState().abrir()}
             >
               <IconeDoLivro nome="engrenagem" />
             </Botao>
@@ -183,7 +197,7 @@ export function MapSettingsButton({
         data-tip="Configurações do mapa"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        onClick={() => useConfiguracoesDoMapaStore.getState().abrir()}
       >
         <SettingsIcon size={18} />
       </button>

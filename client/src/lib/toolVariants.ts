@@ -81,6 +81,11 @@ export type ToolVariantGroupInativo =
       soNoEstilo: 'desenhado'
       motivo: string
     }
+  | {
+      /** O grupo não vale com a próxima parede de pedra: estilo Desenhado, Desenho em Pedra e sem textura. */
+      paredeDePedra: true
+      motivo: string
+    }
 
 /**
  * Um eixo de variante dentro de uma ferramenta (uma ferramenta pode ter mais
@@ -168,9 +173,13 @@ const WALL_KIND_GROUP: ToolVariantGroup = {
   storeKey: 'wallKind',
   label: 'Tipo de parede',
   options: [
-    { id: 'exterior', label: 'Externa', value: 'exterior', description: 'Traço grosso e claro — aparência padrão.' },
-    { id: 'interior', label: 'Interna', value: 'interior', description: 'Traço mais fino, cor diferente.' },
+    { id: 'exterior', label: 'Externa', value: 'exterior', description: 'Cor cheia — aparência padrão.' },
+    { id: 'interior', label: 'Interna', value: 'interior', description: 'A mesma parede, mais apagada, na mesma cor e espessura.' },
   ],
+  inativoQuando: {
+    paredeDePedra: true,
+    motivo: 'A parede de pedra sai igual nos dois tipos. Vale com o Desenho da parede em Linha ou com textura.',
+  },
 }
 
 /**

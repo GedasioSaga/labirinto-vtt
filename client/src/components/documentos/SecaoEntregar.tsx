@@ -8,6 +8,7 @@ import { DOCUMENTOS_NA_FICHA_MAX, type Documento } from '../../documentos/tipos'
 import type { Personagem } from '../../lib/personagem'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { personagensAtivos, temRpgNoMapa } from '../../stores/donoDasFichas'
+import { useLivroDaMesaStore } from '../../stores/livroDaMesaStore'
 import { useToastStore } from '../../stores/toastStore'
 
 /**
@@ -142,7 +143,9 @@ export function SecaoEntregar({ documento, antesDeEntregar }: { documento: Docum
         {!temOndeGuardar ? (
           <Nota>Este mapa não é uma aventura: não há ficha onde guardar a lista. Abra-o como aventura para entregar documentos.</Nota>
         ) : jogadores.length === 0 ? (
-          <Nota>Nenhum personagem de jogador nesta aventura. Crie as fichas na página Aventura para entregar documentos.</Nota>
+          <Nota ir={{ rotulo: 'Ir para Grupo', onClick: (evento) => useLivroDaMesaStore.getState().levarAPagina('grupo', evento.detail > 0) }}>
+            Nenhum personagem de jogador nesta aventura. Crie as fichas para entregar documentos.
+          </Nota>
         ) : (
           <>
             <Botao variante="primario" largo onClick={() => dar(jogadores)}>

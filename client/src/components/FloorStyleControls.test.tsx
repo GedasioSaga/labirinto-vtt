@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { classificarDicas } from '../lib/dicaDoPainel'
 import { DEFAULT_FLOOR_STYLE } from '../lib/mapFile'
+import { useMapStore } from '../stores/mapStore'
 import { FloorStyleControls, type FloorStyleControlsProps } from './FloorStyleControls'
 
 /**
@@ -33,7 +34,7 @@ afterEach(() => {
   container.remove()
 })
 
-const FRASE_SEM_CHAO = 'Este mapa ainda não tem nenhum'
+const FRASE_SEM_CHAO = 'Este mapa ainda não tem chão'
 
 function renderChao(overrides: Partial<FloorStyleControlsProps> = {}): FloorStyleControlsProps {
   const props: FloorStyleControlsProps = {
@@ -42,7 +43,7 @@ function renderChao(overrides: Partial<FloorStyleControlsProps> = {}): FloorStyl
     frame: null,
     onFrameChange: vi.fn(),
     defaultFrameRect: { x: 0, y: 0, w: 1920, h: 1280 },
-    hasFloorContent: false,
+    hasFloorContent: true,
     ...overrides,
   }
   act(() => root.render(<FloorStyleControls {...props} />))
@@ -134,14 +135,16 @@ describe('FloorStyleControls — "Chão do mapa" enxuto', () => {
     expect(props.onStyleChange).toHaveBeenLastCalledWith({ fillColor: '#336699' })
   })
 
-  it('mapa sem chão: a frase de por que a cor não aparece vira a dica de "Cor do chão" e de "Contorno", fora do fluxo', () => {
-    renderChao({ hasFloorContent: false })
+  it('mapa sem chão: cor e contorno ficam parados, com o motivo à vista e o botão que pega a ferramenta Chão', () => {
+    renderChao({ hasFloorContent: false, style: { ...DEFAULT_FLOOR_STYLE, strokeColor: '#222222' } })
+    for (const controle of [amostra('lb-floor-fill-color'), interruptor('Contorno'), amostra('lb-floor-stroke-color')]) expect(controle.disabled).toBe(true)
     const [frase] = descricoes(amostra('lb-floor-fill-color'))
     expect(frase?.textContent).toContain(FRASE_SEM_CHAO)
-    expect(frase?.textContent).toContain('ferramenta Chão ou o menu da imagem de fundo')
-    expect(frase?.classList.contains('lb-field__hint')).toBe(true)
-    expect(descricoes(interruptor('Contorno')), 'sem chão o contorno também não aparece: a mesma frase explica').toContain(frase)
-    expect(classificarDicas(container).sobDemanda, 'ligada a controles ativos, a frase vira balão e sai da coluna').toContain(frase)
+    expect(descricoes(interruptor('Contorno'))).toContain(frase)
+    expect(classificarDicas(container).sobDemanda, 'à vista, não no "?"').not.toContain(frase)
+    const botao = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Pegar a ferramenta Chão')
+    act(() => botao?.click())
+    expect(useMapStore.getState().activeTool).toBe('floor')
   })
 
   it('mapa com chão: nenhuma frase e nada descrito, porque a cor aparece na hora', () => {

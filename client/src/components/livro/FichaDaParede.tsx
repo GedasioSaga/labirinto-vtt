@@ -12,7 +12,8 @@ import './fichaDoItem.css'
  * decisão 4.1: a gramática da porta, sem perder controle). Abaixo da cabeça, o
  * essencial — Cor da parede, Espessura, Ajuste fino e o Avançado com "Ponta e
  * canto" — e as fichas recolhidas "O que a parede deixa" (Janela, Deixa passar,
- * Deixa ver) e "Tipo" (Parede interna). "Virar porta" mora no "Mais ações" da
+ * Deixa ver) e "Tipo" (Parede interna; a de pedra não tem, porque o desenho
+ * dela não muda com isso). "Virar porta" mora no "Mais ações" da
  * cabeça (`virarPortaAction`). Os controles e os handlers são os de
  * `WallStyleControls`, que segue inteiro na ferramenta Parede e na ficha
  * "Parede em volta" da porta. Parede presa a um desenho não chega aqui: o
@@ -60,10 +61,12 @@ export function FichaDaParede({ estilo, parede }: FichaDaParedeProps) {
             <WallStyleControls {...estilo} parte="deixa" />
           </FichaDaParedeLembrada>
         )}
-        <FichaDaParedeLembrada id="tipo" titulo="Tipo" icone="parede" resumo={estilo.wallKind === 'interior' ? 'Interna' : 'Externa'}>
-          <WallStyleControls {...estilo} parte="tipo" />
-          <AlturaDaSombra alvo={{ tipo: 'parede', id: parede.id }} valor={parede.alturaDaSombra} doTipo={alturaDaParede({ thickness: parede.thickness })} />
-        </FichaDaParedeLembrada>
+        {!estilo.emPedra && (
+          <FichaDaParedeLembrada id="tipo" titulo="Tipo" icone="parede" resumo={estilo.wallKind === 'interior' ? 'Interna' : 'Externa'}>
+            <WallStyleControls {...estilo} parte="tipo" />
+            <AlturaDaSombra alvo={{ tipo: 'parede', id: parede.id }} valor={parede.alturaDaSombra} doTipo={alturaDaParede({ thickness: parede.thickness })} />
+          </FichaDaParedeLembrada>
+        )}
       </Fichas>
     </section>
   )

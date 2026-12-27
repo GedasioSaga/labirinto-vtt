@@ -211,6 +211,16 @@ describe('useLivroDaMesaAberto ao redimensionar', () => {
     vi.restoreAllMocks()
   })
 
+  it('o "Ir para Grupo" de uma frase do livro do mestre abre o livro recolhido; o pedido de antes de montar não', () => {
+    useLivroDaMesaStore.getState().levarAPagina('grupo')
+    window.localStorage.setItem('lb-coldir:aberta', '0')
+    act(() => root.render(<Sonda salaAberta={false} />))
+    expect(abertoVisto).toBe(false)
+    act(() => useLivroDaMesaStore.getState().levarAPagina('grupo'))
+    expect(abertoVisto).toBe(true)
+    expect(useLivroDaMesaStore.getState().pagina).toBe('grupo')
+  })
+
   it('74 pixels de arrasto dentro da faixa larga não renderizam; cruzar 1366 renderiza uma vez e recolhe', () => {
     act(() => root.render(<Sonda salaAberta={false} />))
     expect(renderizacoes).toBe(1)

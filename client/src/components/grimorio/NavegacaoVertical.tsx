@@ -37,6 +37,8 @@ export function NavegacaoVertical({ rotulo, secoes, secaoInicial }: NavegacaoVer
   const raiz = useRef<HTMLDivElement>(null)
   const [daVez, setDaVez] = useState(secaoInicial ?? secoes[0]?.id ?? '')
   const idDe = (secao: string) => `${prefixo}-${secao}`
+  /** A seção escolhida, até passar a rolagem que ela mesma causou: perto do fim, a conta abaixo acenderia a última no lugar dela. */
+  const escolhida = useRef<string | null>(null)
 
   const irPara = (secao: string) => {
     const alvo = document.getElementById(idDe(secao))
@@ -44,6 +46,7 @@ export function NavegacaoVertical({ rotulo, secoes, secaoInicial }: NavegacaoVer
     if (alvo === null || no === null) return
     const rolagem = rolagemDe(no)
     // Pulo seco, sem rolagem suave: quem escolheu a seção quer lê-la já.
+    escolhida.current = secao
     rolagem.scrollTop += alvo.getBoundingClientRect().top - rolagem.getBoundingClientRect().top
     setDaVez(secao)
   }
@@ -59,6 +62,11 @@ export function NavegacaoVertical({ rotulo, secoes, secaoInicial }: NavegacaoVer
     if (no === null) return
     const rolagem = rolagemDe(no)
     const acompanhar = () => {
+      if (escolhida.current !== null) {
+        setDaVez(escolhida.current)
+        escolhida.current = null
+        return
+      }
       const topo = rolagem.getBoundingClientRect().top + FOLGA_DA_SECAO_PX
       let atual = secoes[0]?.id ?? ''
       for (const secao of secoes) {

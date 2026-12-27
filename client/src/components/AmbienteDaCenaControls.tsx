@@ -16,7 +16,7 @@ import {
 import { SCENE_VISION_CELLS_MAX } from '../lib/sceneVision'
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
-import { PERIODO_LABEL, VER_COMO_JOGADOR_HINT } from './PeriodoDaSessaoSection'
+import { PERIODO_LABEL } from './PeriodoDaSessaoSection'
 import { Toggle } from './Toggle'
 import { andarPelosRadios } from './grimorio/comum'
 
@@ -68,7 +68,7 @@ function periodoInicial(cena: CenaDoAmbiente, sessao: Periodo): PeriodoConfigura
  * AMBIENTE DA CENA (Luz L4c, pedido D7 do usuário): como esta cena fica à
  * tarde e à noite. Em cima, Tarde ou Noite com cor, força e visão em casas
  * (e os atalhos da noite); embaixo, o que só o editor vê: a prévia do período
- * no mapa e "Ver como jogador" (o mesmo do painel Período). Prender a cena num
+ * no mapa. "Cores como o jogador vê" mora só no sol da barra (27/12/2026). Prender a cena num
  * período e soltar é no sol da barra (`LuzDaCenaRapida.tsx`, 24/12/2026).
  *
  * Os controles são os do painel de sempre (segmentado, amostra de cor com
@@ -85,13 +85,10 @@ export function AmbienteDaCenaControls({ periodoDaSessao, cena, onCorChange, onF
   const atalhosId = `${id}-atalhos`
   const atalhosDicaId = `${id}-atalhos-dica`
   const previaDicaId = `${id}-previa-dica`
-  const comoJogadorDicaId = `${id}-como-jogador-dica`
 
   const [ajustando, setAjustando] = useState<PeriodoConfiguravel>(() => periodoInicial(cena, periodoDaSessao))
   const previa = useTintaNoEditor((estado) => estado.previa)
   const setPrevia = useTintaNoEditor((estado) => estado.setPrevia)
-  const comoJogador = useTintaNoEditor((estado) => estado.comoJogador)
-  const setComoJogador = useTintaNoEditor((estado) => estado.setComoJogador)
   const previaLigada = previa !== null
 
   // A prévia é deste painel: fechou a ficha ou saiu da página, o mapa volta ao período de verdade.
@@ -217,10 +214,6 @@ export function AmbienteDaCenaControls({ periodoDaSessao, cena, onCorChange, onF
         <Toggle label="Prévia no mapa" checked={previaLigada} describedBy={previaDicaId} onChange={(ligada) => setPrevia(ligada ? ajustando : null)} />
         <p id={previaDicaId} className="lb-field__hint">
           {previaLigada ? `O seu mapa mostra ${NA_FRASE[ajustando]} desta cena.` : `Mostra ${NA_FRASE[ajustando]} no seu mapa, agora.`} Só no seu editor: os jogadores não recebem a prévia.
-        </p>
-        <Toggle label="Ver como jogador" checked={comoJogador} describedBy={comoJogadorDicaId} onChange={setComoJogador} />
-        <p id={comoJogadorDicaId} className="lb-field__hint">
-          {VER_COMO_JOGADOR_HINT}
         </p>
       </div>
     </div>

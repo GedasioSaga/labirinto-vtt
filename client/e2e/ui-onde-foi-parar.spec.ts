@@ -290,7 +290,7 @@ test('jogador no celular (390 px): barra de cima, cantos e aba Jogo', async ({ p
   if (id === null) throw new Error('o mestre de mentira não mandou welcome')
   sessao.assignToken(id, 'tok-a')
   enviar(sessao.broadcast(mapa).outbound)
-  await expect(page.getByRole('button', { name: 'Minha ficha' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Centralizar em mim' })).toBeVisible()
   for (const bloco of blocosDa('jogador')) await conferirBloco(page, bloco)
   expect(erros).toEqual([])
 })

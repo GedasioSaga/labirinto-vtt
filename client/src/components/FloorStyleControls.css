@@ -33,3 +33,8 @@
   font-weight: var(--lb-font-weight-regular);
   color: var(--lb-color-parchment);
 }
+
+/* Mapa sem chão: a linha parada apaga junto com o controle, como a régua da chave. */
+.lb-field.lb-floor-linha[data-apagada] {
+  opacity: 0.5;
+}

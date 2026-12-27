@@ -684,7 +684,7 @@
 /* ==================================================== painel sobre o canvas */
 
 /*
- * Barra e painel dividem a mesma geometria. A barra ("Painel" e "Minha ficha")
+ * Barra e painel dividem a mesma geometria. A barra ("Painel" e "Centralizar em mim")
  * mora no canto de cima à esquerda, em QUALQUER largura; o painel aberto é um
  * cartão que a abraça — ela vira o cabeçalho dele. Recolhido, o cartão some e
  * a barra fica exatamente onde estava: o botão que traz o painel de volta não
@@ -2076,7 +2076,7 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
  * tela (`pp-bar--batalha`, de `PlayerPanel`), a barra fica com "Painel" e três
  * ícones: "Centralizar em mim", "Inventário (I)" e "Ficha de personagem". O nome
  * de cada um mora no balão e no leitor de tela (o rótulo escondido continua no
- * botão). Sai a dupla "Minha ficha" / "Ficha" e o vão da faixa cresce.
+ * botão). A barra fica mais curta e o vão da faixa cresce.
  */
 .pp-bar--batalha .pp-mine__rotulo,
 .pp-bar--batalha .pp-bag__rotulo,
@@ -2178,11 +2178,20 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
 }
 
 /*
+ * "Centralizar em mim" inteiro só onde a barra não chega no cartão de chegada, no meio do alto (450 px): com menos de
+ * 1440 px de tela ele cobria a "Ficha". Estreita, fica "Centralizar"; o nome inteiro continua para o leitor de tela.
+ */
+@media (max-width: 1439px) {
+  .pp-mine__em-mim {
+    display: none;
+  }
+}
+
+/*
  * CELULAR EM PÉ: a barra vira a FAIXA DE COURO do protótipo — a largura toda,
  * colada no alto (abaixo do alarme, quando há), os atalhos em colunas iguais
  * com o ícone sobre o rótulo. Os rótulos cabem até a 320 px: quatro colunas
- * de 73 px, e o mais largo ("Minha ficha") tem uns 52 (74 com a letra de
- * 15 px, medido no Chrome). O e2e task-hud-do-jogador-sem-sobreposicao
+ * de 73 px, e o mais largo ("Centralizar", regra acima) cabe inteiro. O e2e task-hud-do-jogador-sem-sobreposicao
  * confere, com a "Ficha", cada rótulo dentro do seu botão. A faixa mede
  * 8 + 44 + 8 = 60 px e acaba antes de `--pp-abaixo-da-barra` (77 px): quem
  * mora embaixo dela não se mexe. A folha (o painel aberto) desce logo abaixo
@@ -8274,7 +8283,7 @@ button.pp-colecao__casa:focus-visible {
  */
 @media (max-width: 379px) and (max-height: 480px) {
   /* Com a "Ficha" de personagem (entrega 2 dos sistemas de RPG) a barra media
-     324 px numa tela de 320: "Minha ficha" e "Ficha" ficam só com o ícone,
+     324 px numa tela de 320: "Centralizar em mim" e "Ficha" ficam só com o ícone,
      como a bolsa. Medido com o Chrome a 320 x 568. */
   .pp-mine,
   .pp-bag,

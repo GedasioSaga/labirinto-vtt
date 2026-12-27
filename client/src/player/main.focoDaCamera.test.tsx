@@ -2,7 +2,7 @@
  * O PEDIDO DE CÂMERA montado na página do jogador (`main.tsx`), sem navegador:
  * quem pede diz como a câmera vai até a ficha.
  *
- * - O toque (ou clique) no "Onde estou" e no "Minha ficha" pede o deslize;
+ * - O toque (ou clique) no "Onde estou" e no "Centralizar em mim" pede o deslize;
  *   Enter e Espaço (clique com `detail` 0) pedem o salto.
  * - A chegada pelo atalho na MESMA cena (`scene.changed` + snapshot do mesmo
  *   mapa) pede a ficha direto do outro lado (`focusSnap`), sem deslize.
@@ -208,7 +208,7 @@ describe('main.tsx: o pedido de câmera diz como ir até a ficha', () => {
     expect(camera.snap).toBe(false)
   })
 
-  it('"Minha ficha" pelo toque: desliza; pelo teclado: salta', () => {
+  it('"Centralizar em mim" pelo toque: desliza; pelo teclado: salta', () => {
     tocar(botao('button.pp-mine'))
     expect(camera.animate).toBe(true)
     expect(camera.snap).toBe(false)

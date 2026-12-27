@@ -12,7 +12,7 @@ import { RECENTER_MS } from './edgeFollow'
 /**
  * A CÂMERA VAI À FICHA (`focusSeq`) na PlayerView montada, de três jeitos:
  *
- * - pedido do dedo ou do mouse ("Minha ficha", "Onde estou", "Centralizar"):
+ * - pedido do dedo ou do mouse ("Centralizar em mim", "Onde estou", "Centralizar"):
  *   a câmera DESLIZA até a ficha em `RECENTER_MS`, e o jogador vê para que
  *   lado ela estava;
  * - pedido do teclado, pinça em curso ou sistema pedindo menos movimento: SALTA;
@@ -318,7 +318,7 @@ describe('PlayerView — a câmera vai à ficha: desliza pelo dedo, salta pelo t
       expect(distancia(naTela(PONTA_B), CENTRO)).toBeLessThan(1)
     })
 
-    it('"Minha ficha" com a ficha andando pela sala (sem atalho): o deslize dela continua', async () => {
+    it('"Centralizar em mim" com a ficha andando pela sala (sem atalho): o deslize dela continua', async () => {
       const chegada = await chegaPeloAtalho()
       await mostra({ ...chegada, focusTokenId: ANA.id, focusSeq: 1 })
       // Logo depois do pedido a ficha ainda está saindo da ponta A.

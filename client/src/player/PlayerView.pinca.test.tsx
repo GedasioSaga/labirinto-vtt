@@ -12,7 +12,7 @@ import { ZOOM_STEP_FACTOR, ZOOM_STEP_MS, type ZoomStepRequest } from './playerZo
 /**
  * A PINÇA E O + NA PlayerView MONTADA — a costura do zoom do celular com o que
  * a tela do jogador já fazia com um dedo só: arrastar a própria ficha, apontar
- * o laser, "Minha ficha" e chegar a outra cena por um pino de viagem.
+ * o laser, "Centralizar em mim" e chegar a outra cena por um pino de viagem.
  *
  * `playerZoom.test.ts` prova a conta da pinça e do degrau; a régua e2e
  * (`task-jornada-zoom-no-celular.spec.ts`) prova o pixel num celular. Aqui a
@@ -72,7 +72,7 @@ type Props = Parameters<typeof PlayerView>[0]
 
 const GRADE = 40
 const ANA: Token = { id: 'tok-ana', characterId: null, name: 'Ana', x: 500, y: 500, size: 1, image: null, color: '#3cff00' }
-/** O meio da tela de 800 x 600: onde "Minha ficha" põe a ficha (sem painel cobrindo nada). */
+/** O meio da tela de 800 x 600: onde "Centralizar em mim" põe a ficha (sem painel cobrindo nada). */
 const CENTRO: Ponto = { x: tela.largura / 2, y: tela.altura / 2 }
 /** Margem do enquadramento de mapa novo (`FIT_MARGIN` da PlayerView). */
 const MARGEM = 24
@@ -315,7 +315,7 @@ describe('PlayerView — a pinça e o + convivem com o gesto de um dedo', () => 
     expect(onLaserMove).toHaveBeenCalledTimes(2)
   })
 
-  it('botão Minha ficha no meio do degrau do +: centraliza na escala em que o degrau ia parar, e o degrau não puxa de volta', async () => {
+  it('botão Centralizar em mim no meio do degrau do +: centraliza na escala em que o degrau ia parar, e o degrau não puxa de volta', async () => {
     await monta(BASE)
     const escala0 = mundo().scale.x
 

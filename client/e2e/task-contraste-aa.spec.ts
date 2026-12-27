@@ -204,7 +204,7 @@ async function entrarComoJogador(page: Page): Promise<void> {
   if (id === null) throw new Error('o mestre de mentira não mandou welcome')
   sessao.assignToken(id, 'tok-a')
   enviar(sessao.broadcast(mapa).outbound)
-  await expect(page.getByRole('button', { name: 'Minha ficha' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Centralizar em mim' })).toBeVisible()
 }
 
 test('contraste AA nas telas principais do mestre (1440) e do jogador (390)', async ({ page, browser }) => {

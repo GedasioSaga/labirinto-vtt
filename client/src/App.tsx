@@ -821,7 +821,7 @@ function App() {
     periodoAtual, liveSliderChange, setConfiguringSecao, setConfiguringSceneId, filtroFaccoes, legendaFaccoes, activeTool, propertyGroups, selectedDrawing,
     selectedTextLabel, drawCap, drawDash, regionFillEnabled, drawColor, drawWidth, drawFilled, drawFillAlpha, drawFontSize, drawFontFamily, pathColor, pathWidthCells,
     setSelection, mapGroups, alignableCount, toggleLayerVisibility, alternarOlhoDosJogadores, toggleLayerLock, definirOpacidadeDaCamada, acoesDoModeloDeCamadas,
-    selectionSecret, setSelectionSecret, handleAddToken, removeSelected, doorKind, doorMode, wallKind, wallThickness, wallLineStyle, wallMaterial, wallAcabamento,
+    selectionSecret, setSelectionSecret, handleAddToken, removeSelected, doorKind, doorMode, wallKind, wallFeitio, wallThickness, wallLineStyle, wallMaterial, wallAcabamento,
     selectedProp, selectedTokenCarry, updateToken, setTokenImage, setLightAttachment, handleChangeTokenImage, handleTokenImageBlob, handleSaveTokenToLibrary,
     mochilaQueAcende, acenderItemDaFicha, patrulhasAndando, pontoDaPatrulhaAberto, secretRevealFor, temRpg, personagensEmUso, roomFillColor, regionFillColor,
     regionFillPattern, regionStrokeWidth, regionStrokeJoin, conveyorRadii, selectedStair, pinAudiences, revealBrushMode, revealBrushWidth, pinKind, gatherListFor,

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { BAR_WIDTH_VAR, DEFAULT_PLAYER_SETTINGS, PlayerPanel, type PlayerCharacter } from './PlayerPanel'
 
 /*
- * A barra de cima (Painel, Minha ficha, Inventário) é o cabeçalho da gaveta,
+ * A barra de cima (Painel, Centralizar em mim, Inventário) é o cabeçalho da gaveta,
  * mas é `fixed`, fora dela: em 390 ela passava da borda direita da gaveta. O
  * painel publica a largura da barra em `--pp-bar-w`, e o player.css não deixa
  * a gaveta mais estreita que isso (a folha é conferida em hudSemColisao.test.tsx).
@@ -16,7 +16,7 @@ import { BAR_WIDTH_VAR, DEFAULT_PLAYER_SETTINGS, PlayerPanel, type PlayerCharact
 
 const FABIO: PlayerCharacter = { id: 'tok-fabio', name: 'Capa azul' }
 
-/** A barra com Painel, Minha ficha e Inventário, do tamanho relatado em 390 px. */
+/** A barra com Painel, Centralizar em mim e Inventário, do tamanho relatado em 390 px. */
 const BARRA_CHEIA = 355
 /** A barra depois de mudar (o ponto de recado que sai, por exemplo). */
 const BARRA_MENOR = 311
@@ -110,7 +110,7 @@ describe('PlayerPanel: a gaveta sabe a largura da barra de cima', () => {
     expect(painel().style.getPropertyValue(BAR_WIDTH_VAR)).toBe(`${BARRA_CHEIA}px`)
   })
 
-  it('a barra muda (ponto de recado, fonte que chega, "Minha ficha" que aparece) e a gaveta acompanha', () => {
+  it('a barra muda (ponto de recado, fonte que chega, "Centralizar em mim" que aparece) e a gaveta acompanha', () => {
     render()
     larguraDaBarra = BARRA_MENOR
     act(() => daBarra().avisar())

@@ -60,7 +60,7 @@ const IGNORE_SWITCH = (): void => {}
 // Painel do jogador: meus personagens, ajustes de visão e centralizar a câmera.
 // Fica sobre o canvas (não ao lado) para o enquadramento do mapa não depender
 // da largura do painel. Em QUALQUER largura ele recolhe pelo botão "Painel",
-// que mora numa barra fora do painel junto com "Minha ficha": no notebook o
+// que mora numa barra fora do painel junto com "Centralizar em mim": no notebook o
 // painel começa aberto, como coluna; abaixo de 700 px é gaveta e começa fechado.
 
 /** Variável CSS (no painel) com a largura da barra de cima: `player.css` não deixa o cartão mais estreito que o cabeçalho dele. */
@@ -261,7 +261,7 @@ export function PlayerPanel({
 
   // A barra é o cabeçalho do cartão, mas é `fixed`, fora dele: a largura dela
   // vai para `--pp-bar-w`, e o cartão nunca fica mais estreito que ela. O
-  // observador acompanha o ponto de recado, a fonte que chega e o "Minha ficha"
+  // observador acompanha o ponto de recado, a fonte que chega e o "Centralizar em mim"
   // que aparece com a primeira ficha.
   useLayoutEffect(() => {
     const bar = barElRef.current
@@ -430,7 +430,7 @@ export function PlayerPanel({
   // único, e "qual dos meus" só faria sentido com uma escolha na tela que
   // ninguém pediu. Ajudante e NPC emprestados nunca são editáveis (o NPC é do mestre).
   const mine = characters.find((character) => character.contrato === undefined && character.emprestada !== true)
-  // Centralizar e "Minha ficha": o personagem próprio; só com o ajudante, ele.
+  // Centralizar e "Centralizar em mim": o personagem próprio; só com o ajudante, ele.
   const first = mine ?? characters[0]
   const myTokenId = mine?.id ?? null
   const myTokenName = mine?.name ?? ''
@@ -521,11 +521,13 @@ export function PlayerPanel({
           {chatMention && <UnreadDot />}
         </button>
         {first !== undefined && (
-          <button type="button" className="pp-mine" data-dica={barraDaBatalha ? 'Centralizar em mim' : 'Minha ficha'} onClick={(event) => focusToken(first.id, event)}>
+          <button type="button" className="pp-mine" aria-label="Centralizar em mim" data-dica="Centralizar em mim" onClick={(event) => focusToken(first.id, event)}>
             <IconeDoJogador nome="mira" className="pp-mine__icon" />
             {/* Abaixo de 380 px só a mira fica à vista: com a "Ficha" de personagem, a barra passava da tela de 320 (player.css).
-                Na batalha, só a mira e o nome que diz o que ela faz (no balão e no leitor de tela). */}
-            <span className="pp-mine__rotulo">{barraDaBatalha ? 'Centralizar em mim' : 'Minha ficha'}</span>
+                O nome diz o que ela faz: até 27/12/2026 era "Minha ficha", vizinha de "Ficha". */}
+            <span className="pp-mine__rotulo">
+              Centralizar<span className="pp-mine__em-mim"> em mim</span>
+            </span>
           </button>
         )}
         {documentos !== undefined && (
@@ -559,7 +561,7 @@ export function PlayerPanel({
             type="button"
             className="pp-ficha-btn"
             aria-haspopup="dialog"
-            // "Minha ficha", ao lado, centra a câmera no token: o nome diz que esta é a ficha de PERSONAGEM.
+            // "Centralizar em mim", ao lado, centra a câmera no token: o nome diz que esta é a ficha de PERSONAGEM.
             aria-label="Ficha de personagem"
             data-dica="Ficha de personagem"
             onClick={(event) => onOpenFicha(event.detail === 0)}

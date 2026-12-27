@@ -15,14 +15,14 @@ export type PropsDaParedeNoPainel = Pick<PropsDoPainel, 'selectedWall' | 'wallDo
 
 /** O que as props da parede leem do App: a parede selecionada e as preferências da próxima parede e porta. */
 export interface ContextoDaParedeNoPainel
-  extends Pick<MapStoreState, 'doorKind' | 'doorMode' | 'wallKind' | 'wallThickness' | 'wallLineStyle' | 'wallMaterial' | 'wallAcabamento'> {
+  extends Pick<MapStoreState, 'doorKind' | 'doorMode' | 'wallKind' | 'wallThickness' | 'wallLineStyle' | 'wallMaterial' | 'wallAcabamento' | 'wallFeitio'> {
   map: MapData
   selectedWall: Wall | null
 }
 
 /** Os controles da parede e da porta: cada mudança na parede selecionada passa pelo histórico (Ctrl+Z), como antes de sair do App. */
 export function propsDaParedeNoPainel(ctx: ContextoDaParedeNoPainel): PropsDaParedeNoPainel {
-  const { map, selectedWall, doorKind, doorMode, wallKind, wallThickness, wallLineStyle, wallMaterial, wallAcabamento } = ctx
+  const { map, selectedWall, doorKind, doorMode, wallKind, wallThickness, wallLineStyle, wallMaterial, wallAcabamento, wallFeitio } = ctx
   const acoes = useMapStore.getState()
 
   const handleToggleDoor = () => {
@@ -183,6 +183,10 @@ export function propsDaParedeNoPainel(ctx: ContextoDaParedeNoPainel): PropsDaPar
         selectedWall && estiloDoMapa(map) === 'desenhado'
           ? { valor: selectedWall.feitio ?? 'pedra', onChange: (feitio) => acoes.definirFeitioDaParede(selectedWall.id, feitio) }
           : undefined,
+      // Pedra por cima de tudo: só no Desenhado e sem textura (a textura cobre a pedra).
+      emPedra:
+        estiloDoMapa(map) === 'desenhado' &&
+        (selectedWall ? (selectedWall.feitio ?? 'pedra') === 'pedra' && !selectedWall.material : wallFeitio === 'pedra' && wallAcabamento !== 'textura'),
       // Só linhas ou Com textura: na parede selecionada (com Ctrl+Z, a parede partida
       // por porta vai junta) ou, sem seleção, a preferência da próxima parede da ferramenta.
       // Sem seleção, a escolha mora na ficha da ferramenta (os eixos do menu dela) e aqui

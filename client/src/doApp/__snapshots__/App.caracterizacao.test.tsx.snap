@@ -93,15 +93,7 @@ exports[`App: caracterização antes de partir o arquivo > a configuração da c
 </div>
 <p id="<id>-dica" class="lb-field__hint" role="status">Sem tema: o mapa segue o período (dia, tarde ou noite).</p>
 </div>
-<div class="lb-ambiente__grupo">
-<label class="lb-switch">
-<span>Ver como jogador</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-como-jogador" type="checkbox">
-</span>
-</label>
-<p id="<id>-como-jogador" class="lb-field__hint">No seu mapa o tema aparece pela metade. Ligado, você vê a cor inteira, como os jogadores veem. Só a cor muda: a visão dos jogadores fica igual, e as luzes do mapa continuam acendendo.</p>
-</div>
+<p class="lb-field__hint">No seu mapa o tema aparece pela metade, para você enxergar; na tela dos jogadores, inteiro. Só a cor muda: a visão dos jogadores fica igual, e as luzes do mapa continuam acendendo.</p>
 </div>
 </div>
 <div id="<id>-tamanho" class="gr-dlg-duas__secao">
@@ -1209,10 +1201,14 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -1224,16 +1220,15 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -3573,10 +3568,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -3588,16 +3587,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -5593,10 +5591,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -5608,16 +5610,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -7735,10 +7736,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -7750,16 +7755,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -9721,10 +9725,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -9736,16 +9744,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -11829,10 +11836,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -11844,16 +11855,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -13922,10 +13932,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -13937,16 +13951,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -16023,10 +16036,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -16038,16 +16055,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -18126,10 +18142,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -18141,16 +18161,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -20113,10 +20132,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -20128,16 +20151,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -22126,10 +22148,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -22141,16 +22167,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -24161,10 +24186,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -24176,16 +24205,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -26625,10 +26653,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -26640,16 +26672,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -28721,10 +28752,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -28736,16 +28771,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -30904,10 +30938,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -30919,16 +30957,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -33264,10 +33301,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -33279,16 +33320,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -35461,10 +35501,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -35476,16 +35520,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -37535,10 +37578,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -37550,16 +37597,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -39249,7 +39295,8 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <span id="lb-pin-lever-door-efeito" class="lb-label">Ponha uma porta ou uma água no mapa para ligar a alavanca.</span>
 </div>
 <section class="lb-section">
-<p class="lb-field__hint">Para a alavanca mudar o mundo, crie antes um estado da aventura (Livro › Aventura › Estados do mundo), como Energia: Ligada, Desligada.</p>
+<p class="gr-nota">Para a alavanca mudar o mundo, crie antes um estado em Estado do mundo, como Energia: Ligada, Desligada. <button type="button" class="gr-link">Ir para Aventura</button>
+</p>
 </section>
 <div role="group" aria-labelledby="lb-pin-ao-acionar">
 <h3 class="lb-label" id="lb-pin-ao-acionar">Ao acionar</h3>
@@ -39811,10 +39858,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -39826,16 +39877,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -42060,10 +42110,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -42075,16 +42129,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -44292,10 +44345,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -44307,16 +44364,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -46585,10 +46641,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -46600,16 +46660,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">
@@ -48815,10 +48874,14 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-ficha__corpo" id="<id>">
 <div class="gr-ficha__miolo">
 <div class="gr-ficha__dentro">
-<div class="lb-field lb-floor-linha">
+<div class="lb-parado">
+<p id="<id>-sem-chao" role="status">Este mapa ainda não tem chão: a cor e o contorno não aparecem na tela.</p>
+<button type="button" class="gr-bt gr-bt--latao gr-bt--p">Pegar a ferramenta Chão</button>
+</div>
+<div class="lb-field lb-floor-linha" data-apagada="">
 <label class="lb-label" for="lb-floor-fill-color">Cor do chão</label>
 <span class="lb-campo-cor">
-<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão">
+<button type="button" class="lb-iconbtn lb-campo-cor__pipeta" aria-label="Pegar do mapa a cor do chão" aria-pressed="false" title="Pegar do mapa a cor do chão" disabled="">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M4 20l1.5-1.5">
 </path>
@@ -48830,16 +48893,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 </button>
-<input id="lb-floor-fill-color" class="lb-swatch" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
+<input id="lb-floor-fill-color" class="lb-swatch" disabled="" aria-describedby="<id>-sem-chao" type="color" value="#a8776a">
 </span>
 </div>
 <label class="lb-switch">
 <span>Contorno</span>
 <span class="lb-switch__track">
-<input class="lb-switch__input" aria-describedby="<id>-sem-chao" type="checkbox">
+<input class="lb-switch__input" disabled="" aria-describedby="<id>-sem-chao" type="checkbox">
 </span>
 </label>
-<p class="lb-field__hint" id="<id>-sem-chao">Vale para o chão por peças e para o minimapa recriado. Este mapa ainda não tem nenhum: use a ferramenta Chão ou o menu da imagem de fundo.</p>
 <label class="lb-switch">
 <span>Manchas do chão</span>
 <span class="lb-switch__track">

@@ -87,6 +87,15 @@ describe('FichaDaParede', () => {
     expect(titulosDasFichas()).toEqual(['Tipo'])
     expect(ficha('Tipo')?.textContent).toContain('Interna')
   })
+
+  it('parede de pedra: sem "Parede interna" nem o Avançado da ponta, que não mudam o desenho dela', () => {
+    montar(
+      <FichaDaParede parede={{ id: 'w1' }} estilo={{ wallKind: 'interior', onWallKindChange: vi.fn(), onThicknessChange: vi.fn(), emPedra: true, avancado: <button type="button">Avançado</button> }} />,
+    )
+    expect(titulosDasFichas()).toEqual([])
+    expect(container.querySelector('#lb-wall-thickness')).not.toBeNull()
+    expect(container.textContent).not.toContain('Avançado')
+  })
 })
 
 describe('FichaDoObjeto', () => {

@@ -4,7 +4,7 @@
 // O ITEM: no notebook (1280x800) o painel do jogador fica fixo sobre a faixa
 // esquerda, sem fechar, escondendo a ficha; na chegada a câmera enquadra o mapa
 // inteiro. Pedido: painel recolhível em qualquer largura, câmera na área livre
-// e centrada na própria ficha ao entrar ou trocar de cena, botão "Minha ficha"
+// e centrada na própria ficha ao entrar ou trocar de cena, botão "Centralizar em mim"
 // fixo, aro de dono de contraste (branco). O jogador nunca lê o nome da cena.
 //
 // ONDE ISSO MORRE HOJE:
@@ -15,7 +15,7 @@
 //     cena) faz `fitCamera` do mapa INTEIRO: a ficha na borda esquerda cai
 //     debaixo do painel;
 //   - client/src/player/PlayerPanel.tsx:216 — centralizar só existe DENTRO do
-//     painel ("Centralizar no meu personagem"); não há "Minha ficha" fixo;
+//     painel ("Centralizar no meu personagem"); não há "Centralizar em mim" fixo;
 //   - client/src/player/PlayerView.tsx:237 — o aro da ficha própria com cor
 //     escolhida é AZUL (`OWN_TOKEN_COLOR`): numa ficha azul, some.
 //
@@ -32,7 +32,7 @@
 //     "Abrir painel", "Mostrar painel" ou "Esconder painel" (`BOTAO_PAINEL`);
 //     o painel é o `complementary` "Painel do jogador"; recolhido = escondido
 //     ou fora da janela;
-//   - "Minha ficha" é um botão com esse nome, visível sem abrir o painel;
+//   - "Centralizar em mim" é um botão com esse nome, visível sem abrir o painel;
 //   - "centrada" = a ficha a menos de 15% do menor lado da tela do centro da
 //     tela OU do centro da área que o painel não cobre;
 //   - o aro branco fica na metade de CIMA da ficha, entre o raio dela e 1,8
@@ -88,7 +88,7 @@ const PERTO_DO_CENTRO = 0.15 * Math.min(TELA.width, TELA.height)
 const TETO_DO_TESTE = 240_000
 
 const BOTAO_PAINEL = /^(Painel|Fechar painel|Recolher painel|Abrir painel|Mostrar painel|Esconder painel)$/
-const MINHA_FICHA = /^Minha ficha$/
+const MINHA_FICHA = /^Centralizar em mim$/
 /** Arrasto do MAPA: de um chão vazio, longe da ficha no centro, para cima e para a direita. */
 const CHAO_VAZIO = { x: 1000, y: 600 }
 const CHAO_PUXADO = { x: 1150, y: 450 }
@@ -469,7 +469,7 @@ async function distanciaAoCentro(page: Page, tela: Tela): Promise<number> {
 
 // ─────────────────────────────────────────────── as jornadas
 
-test('1. controle: Fábio entra, o painel está na tela e "Minha ficha" traz a ficha azul ao centro', async ({ browser, page, baseURL }) => {
+test('1. controle: Fábio entra, o painel está na tela e "Centralizar em mim" traz a ficha azul ao centro', async ({ browser, page, baseURL }) => {
   test.setTimeout(TETO_DO_TESTE)
   const fabio = await mesaMontada(browser, page, baseURL ?? '')
 
@@ -516,14 +516,14 @@ test('3. chegada com a ficha na borda esquerda: sem mexer na câmera, a ficha fi
     .toBeGreaterThan(passo / 2)
 })
 
-test('4. a própria ficha se acha: aro branco em volta da ficha azul e "Minha ficha" fixo traz a câmera de volta', async ({ browser, page, baseURL }) => {
+test('4. a própria ficha se acha: aro branco em volta da ficha azul e "Centralizar em mim" fixo traz a câmera de volta', async ({ browser, page, baseURL }) => {
   test.setTimeout(TETO_DO_TESTE)
   const fabio = await mesaMontada(browser, page, baseURL ?? '')
 
   // Fábio entra com a ficha no centro da área livre: o aro é lido longe do painel.
   await expect.poll(async () => distanciaAoCentro(fabio, await lerTela(fabio)), { timeout: ESPERA_TELA }).toBeLessThan(PERTO_DO_CENTRO)
 
-  // O aro pode pulsar: guarda a MAIOR leitura em até 15 s. Suave, para o "Minha ficha" também ser julgado.
+  // O aro pode pulsar: guarda a MAIOR leitura em até 15 s. Suave, para o "Centralizar em mim" também ser julgado.
   let aro = 0
   const ate = Date.now() + ESPERA_TELA
   while (aro < PIXELS_DE_ARO && Date.now() < ate) aro = Math.max(aro, (await lerTela(fabio)).aroBranco)
@@ -537,10 +537,10 @@ test('4. a própria ficha se acha: aro branco em volta da ficha azul e "Minha fi
   if (longe.centroDaFicha) expect(Math.hypot(longe.centroDaFicha.x - antes.x, longe.centroDaFicha.y - antes.y), 'arrastar o chão deveria mover a câmera (controle do gesto)').toBeGreaterThan(100)
 
   const minhaFicha = fabio.getByRole('button', { name: MINHA_FICHA })
-  await expect(minhaFicha, 'deveria haver um botão "Minha ficha" fixo na tela, sem abrir painel nenhum').toBeVisible({ timeout: ESPERA })
+  await expect(minhaFicha, 'deveria haver um botão "Centralizar em mim" fixo na tela, sem abrir painel nenhum').toBeVisible({ timeout: ESPERA })
   await minhaFicha.click()
   await expect
-    .poll(async () => distanciaAoCentro(fabio, await lerTela(fabio)), { timeout: ESPERA_TELA, message: '"Minha ficha" deveria trazer a ficha de volta ao centro' })
+    .poll(async () => distanciaAoCentro(fabio, await lerTela(fabio)), { timeout: ESPERA_TELA, message: '"Centralizar em mim" deveria trazer a ficha de volta ao centro' })
     .toBeLessThan(PERTO_DO_CENTRO)
 })
 

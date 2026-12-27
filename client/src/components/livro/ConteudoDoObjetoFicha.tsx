@@ -23,6 +23,7 @@ import { itemParaDar, type ItemDoCatalogo } from '../../lib/acervoDeItens'
 import { ITEM_QUANTIDADE_MAX } from '../../lib/items'
 import { movimentoReduzido } from '../../lib/primitivosDaTela'
 import { puzzleTranca, trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
+import { useConfiguracoesDoMapaStore } from '../../stores/configuracoesDoMapaStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
 import { esperaODesenho, itemComODesenho } from '../../stores/desenhosDaAlquimia'
@@ -166,7 +167,12 @@ function CamposDaArmadilha({ armadilha, aoMudar, jumpscare }: { armadilha: Armad
           <p className="lb-conteudo__nota">
             Padrão da cobra: 8 PV na hora e Envenenado por 3 turnos, perdendo 4 PV em cada.{voltar}
           </p>
-          <p className="lb-conteudo__nota">Jumpscare {jumpscare ? 'ligado' : 'desligado'} neste mapa (Configurações do mapa, Armadilhas).</p>
+          <p className="lb-conteudo__nota">
+            Jumpscare {jumpscare ? 'ligado' : 'desligado'} neste mapa.{' '}
+            <button type="button" className="gr-link" onClick={() => useConfiguracoesDoMapaStore.getState().abrir('armadilhas')}>
+              Mudar nas Configurações do mapa
+            </button>
+          </p>
         </>
       ) : (
         <p className="lb-conteudo__nota">

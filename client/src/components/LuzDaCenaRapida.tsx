@@ -175,9 +175,9 @@ export function LuzDaCenaRapida({ onClose, onPorLuz, saindo }: LuzDaCenaRapidaPr
       </div>
 
       <div className="lb-field">
-        <Toggle label="Ver como jogador" checked={comoJogador} describedBy={verId} onChange={setComoJogador} />
+        <Toggle label="Cores como o jogador vê" checked={comoJogador} describedBy={verId} onChange={setComoJogador} />
         <p id={verId} className="lb-field__hint">
-          Você vê o escuro pela metade, para enxergar o mapa. Ligado, vê igual aos jogadores.
+          No seu mapa, o escuro e o tema aparecem pela metade, para você enxergar. Ligado, você vê as cores e as luzes como os jogadores; a névoa deles não aparece.
         </p>
       </div>
 

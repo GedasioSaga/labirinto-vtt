@@ -161,6 +161,11 @@ export interface WallStyleControlsProps {
    * fechado a cada parede).
    */
   avancado?: ReactNode
+  /**
+   * A parede sai de pedra (estilo Desenhado, sem textura): `pixi/paredesDesenhadas.ts` não usa a opacidade da interna
+   * nem a ponta da linha, então "Parede interna" e "Ponta e canto" não entram (27/12/2026).
+   */
+  emPedra?: boolean
   /** Sem o título "Parede": dentro da ficha "Parede em volta" da porta, que já tem o seu. */
   semTitulo?: boolean
   /**
@@ -200,6 +205,7 @@ export function WallStyleControls({
   feitio,
   acabamento,
   avancado,
+  emPedra = false,
   semTitulo = false,
   parte,
 }: WallStyleControlsProps) {
@@ -219,7 +225,7 @@ export function WallStyleControls({
   return (
     <section className="lb-section">
       {parte === undefined && !semTitulo && <h2 className="lb-eyebrow">Parede</h2>}
-      {mostra('tipo') && (
+      {mostra('tipo') && !emPedra && (
         <Toggle
           label="Parede interna"
           checked={wallKind === 'interior'}
@@ -399,8 +405,8 @@ export function WallStyleControls({
               onChange={(event) => onThicknessChange?.(Number(event.target.value))}
             />
           </div>
-          {/* O Avançado é "Ponta e canto" da linha: a parede com textura tem ponta reta e quina em esquadro sempre. */}
-          {!comTextura && avancado}
+          {/* O Avançado é "Ponta e canto" da linha: a parede com textura tem ponta reta e quina em esquadro sempre, e a de pedra tem a da alvenaria. */}
+          {!comTextura && !emPedra && avancado}
         </>
       )}
     </section>

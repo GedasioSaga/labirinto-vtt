@@ -140,6 +140,9 @@ const GrupoInativo = createContext(false)
 /** A regra `inativoQuando` vale agora? Pelo valor de outro eixo, ou pelo estilo do mapa aberto. */
 export function grupoInativo(regra: ToolVariantGroupInativo, bindings: ToolVariantBindings): boolean {
   if ('soNoEstilo' in regra) return bindings.estiloDoMapa.value !== regra.soNoEstilo
+  if ('paredeDePedra' in regra) {
+    return bindings.estiloDoMapa.value === 'desenhado' && bindings.wallFeitio.value === 'pedra' && bindings.wallAcabamento.value !== 'textura'
+  }
   return readVariantValue(bindings, regra.storeKey) === regra.value
 }
 

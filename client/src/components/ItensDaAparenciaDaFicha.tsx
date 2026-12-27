@@ -162,7 +162,7 @@ function AroDaCena() {
  * da seleção (`MenuDaSelecao`, com um token só) e ao menu do token de jogador
  * (`TokenContextMenu`).
  *
- * "Mudar ficha ›": a imagem base e cada transformação com imagem da ficha de
+ * "Transformação ›" (até 27/12/2026, "Mudar ficha ›"): a imagem base e cada transformação com imagem da ficha de
  * personagem ligada. Escolher troca a imagem do token e marca a transformação
  * como Ativa na ficha, sem custo (`mudarFichaDoToken`); a base desmarca.
  * Token sem ficha, ficha sem transformação com imagem, ou token na batalha
@@ -180,7 +180,7 @@ export function ItensDaAparenciaDaFicha({ tokenId, aberta, onAbrir, formaRef, au
   const personagens = useAdventureStore(personagensAtivos)
   const idDoSistema = useAdventureStore(sistemaAtivo)
   const sistema = useRpgStore((state) => sistemaPorId(state.biblioteca, idDoSistema))
-  // A cena aberta, como o `App.tsx` a chama (`chaveDaCenaAberta`), e as batalhas da mesa: na batalha, "Mudar ficha" apaga.
+  // A cena aberta, como o `App.tsx` a chama (`chaveDaCenaAberta`), e as batalhas da mesa: na batalha, "Transformação" apaga.
   const idDaCena = useAdventureStore((state) => state.activeSceneId)
   const idDoMapa = useMapStore((state) => state.map.id)
   const batalhasOnePiece = useBatalhaStore((state) => state.cenas)
@@ -314,14 +314,14 @@ export function ItensDaAparenciaDaFicha({ tokenId, aberta, onAbrir, formaRef, au
         onClick={() => abrir('forma', true)}
         onKeyDown={teclaNoPai('forma')}
       >
-        <span>Mudar ficha</span>
+        <span>Transformação</span>
         <span className="lb-menusel__seta" aria-hidden="true">
           ›
         </span>
       </button>
       {motivoDaForma !== null && <p className="lb-menusel__motivo">{motivoDaForma}</p>}
       {aberta?.qual === 'forma' && motivoDaForma === null && (
-        <SubmenuDeMiniaturas rotulo="Mudar ficha" itens={opcoesDeForma} ancora={formaRef.current} focar={aberta.focar} onFechar={() => fechar('forma')} onSair={onClose} />
+        <SubmenuDeMiniaturas rotulo="Transformação" itens={opcoesDeForma} ancora={formaRef.current} focar={aberta.focar} onFechar={() => fechar('forma')} onSair={onClose} />
       )}
       <button
         ref={auraRef}

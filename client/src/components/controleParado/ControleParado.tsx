@@ -10,20 +10,24 @@ export interface ControleParadoProps {
   aoResolver: () => void
   /** O controle explicado: o aviso some com o clique, e o foco vai à escolha dele, não ao nada. */
   controle: RefObject<HTMLElement | null>
+  /** Vai na frase, para o `aria-describedby` do controle parado. */
+  id?: string
 }
 
 /**
  * PARADO, ELE MOSTRA ALI O MOTIVO E O BOTÃO QUE RESOLVE (regra de todo controle, 24/12/2026). Quem chama só o monta com o
  * controle parado: valendo, ninguém lê aviso.
  */
-export function ControleParado({ children, botao, aoResolver, controle }: ControleParadoProps) {
+export function ControleParado({ children, botao, aoResolver, controle, id }: ControleParadoProps) {
   const resolver = () => {
     aoResolver()
     requestAnimationFrame(() => controle.current?.querySelector<HTMLElement>('[aria-checked="true"], input')?.focus())
   }
   return (
     <div className="lb-parado">
-      <p role="status">{children}</p>
+      <p id={id} role="status">
+        {children}
+      </p>
       <Botao variante="latao" tamanho="p" onClick={resolver}>
         {botao}
       </Botao>

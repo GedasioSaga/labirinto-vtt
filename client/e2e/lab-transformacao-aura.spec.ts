@@ -10,7 +10,7 @@
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts): o mestre é o app inteiro com o disco de mentira, a jogadora é o
 // `player.html` inteiro noutro contexto, e só o transporte Rust é falso. Nenhum setState, evaluate, dispatchEvent nem
-// store: clique, tecla e texto. O ponto do disco na tela dela sai da mesma conta da câmera do "Minha ficha"
+// store: clique, tecla e texto. O ponto do disco na tela dela sai da mesma conta da câmera do "Centralizar em mim"
 // (`freeAreaCenter`, com a caixa do painel lida pelo DOM).
 //
 // VERMELHO (visto em 06/12, com os consertos da M4b desfeitos à mão): ver o PLANO, "M4b: o que entrou".
@@ -108,7 +108,7 @@ async function mestreAperta(mestre: Page, forma: string): Promise<void> {
   await ficha.getByRole('button', { name: `Ativar ${forma}` }).click()
 }
 
-/** A Bia centraliza a ficha dela (o "Minha ficha" pelo teclado: a câmera salta) e aperta o botão direito no disco. */
+/** A Bia centraliza a ficha dela (o "Centralizar em mim" pelo teclado: a câmera salta) e aperta o botão direito no disco. */
 async function biaAbreOMenuDaFicha(jogadora: Page): Promise<void> {
   await jogadora.locator('button.pp-mine').press('Enter')
   const painel = jogadora.locator('aside.pp-panel')
