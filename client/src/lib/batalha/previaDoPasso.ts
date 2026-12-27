@@ -4,6 +4,7 @@ import { paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
 import { terrenoDaCena } from '../../regras/movimento/terreno'
 import type { KnownArea } from '../knownPath'
 import { validateTokenMove, type TokenMoveResult } from '../moveValidation'
+import { semAParedeSobEla } from '../nevoa/escondidoDosJogadores'
 import type { MuralhaDaZona } from './combate'
 import { casasDasMuralhas, paredesDaMuralha } from './zona'
 
@@ -32,7 +33,7 @@ export function previaDoPassoEmBatalha(recorte: MapData, tokenId: string, para: 
   // OBJETO QUE BARRA: o objeto grande que ele vê também; a ficha que está dentro de um sai.
   const ficha = recorte.tokens.find((t) => t.id === tokenId)
   if (ficha === undefined) return { ok: false, reason: 'unknown_token' }
-  const paredes = paredesParaAndarDaFicha(recorte.walls, recorte, ficha)
+  const paredes = paredesParaAndarDaFicha(semAParedeSobEla(recorte.walls, ficha), recorte, ficha)
   const muralha = paredesDaMuralha(casasDasMuralhas(muralhas), recorte.grid)
   return validateTokenMove(
     recorte,

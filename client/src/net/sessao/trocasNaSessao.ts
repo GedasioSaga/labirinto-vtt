@@ -15,6 +15,8 @@ import { limiteDeArmas } from '../../lib/batalha/leituraDaFicha'
 import { ladoNaBatalha, mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { equiparNaMochila, guardarNaMochila, ehRecusa, recarregarForaDaBatalha, mochilaComArmaPadrao, type AcervoDaMochila, vagaQueSai, mochilaComOPenteDevolvido } from '../../lib/mochila/armaNaMochila'
 import { motivoParaNaoSoltar, centroDaCasaDoMapa } from '../../lib/soltarNaCasa'
+import { semParedesDaZonaPara } from '../../lib/nevoa/escondidoDosJogadores'
+import { pisoDe } from '../../lib/pisos'
 import { dropItemChange } from '../../lib/itemNoMapa'
 import { type TrocaPlayerMessage, type TrocaEntregueMessage, type EstadoDaTroca, type TrocaResultadoMessage, TROCA_MOTIVO_MAX } from '../protocoloDaTroca'
 import { type HostSessionOptions } from '../contratoDaSessao'
@@ -36,6 +38,7 @@ export interface ContextoDasTrocas {
   lastItemGiveAt: Map<string, number>
   pendingTrades: Map<string, PendingTrade>
   lastCoinsGiveAt: Map<string, number>
+  secretReveals: ReadonlyMap<string, ReadonlySet<string>>
   loansFor: (playerId: string) => Map<string, TokenContract>
   emBatalha: (scene: HostScene) => boolean
   tokenRadiusIn: (playerId: string, map: MapData) => ((tokenId: string) => number)
@@ -57,7 +60,7 @@ export interface ContextoDasTrocas {
 export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
   const {
     options, randomId, players, byClient, ownership, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt,
-    loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
+    secretReveals, loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
     esperaDaJanela, darDevagar, backgroundSceneName, fichasDoPersonagem, autoriaDosItens, itemParaElas,
   } = ctx
 
@@ -334,8 +337,8 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
         return largarDaMochila(msg, ficha, acervo, recusa, feito)
       case 'mochila.soltar': {
         // Inventário no painel (04/12/2026): o item arrastado cai na casa onde o jogador soltou, até 1 casa da ficha;
-        // a mesma régua que acendeu as casas na tela, conferida de novo aqui com o mapa inteiro (paredes que ele não vê).
-        const motivo = motivoParaNaoSoltar(scene.map, token, { col: msg.col, row: msg.row })
+        // a mesma régua que acendeu as casas na tela, conferida de novo aqui no mapa do mestre, sem as paredes da zona oculta.
+        const motivo = motivoParaNaoSoltar(semParedesDaZonaPara(scene.map, pisoDe(token), playerId, secretReveals), token, { col: msg.col, row: msg.row })
         if (motivo !== null) return recusa(motivo)
         return largarDaMochila(msg, ficha, acervo, recusa, feito, centroDaCasaDoMapa({ col: msg.col, row: msg.row }, scene.map.grid))
       }
