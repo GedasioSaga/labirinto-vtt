@@ -2,6 +2,7 @@ import type { CamadaId, MapData, Token } from '../types/map'
 import { pisoDe } from '../lib/pisos'
 import { contextoDoJogador } from '../lib/camadas/doJogador'
 import { ehCamadaPadrao } from '../lib/camadas/padrao'
+import { VULTO_NAME, ehVulto } from '../lib/nomeDoVulto'
 import { pontoNoCorpo, temCorpo } from '../regras/veiculo/corpo'
 
 /**
@@ -24,10 +25,11 @@ import { pontoNoCorpo, temCorpo } from '../regras/veiculo/corpo'
  */
 
 /**
- * O VULTO NÃO APAGA O CONTORNO. A ficha que chega sem rosto (`asShadow`: nome em branco) tem o mesmo id da que sumiu com
- * nome: apagar "Barão · há 12 s" no instante em que um vulto aparece longe diria quem ele é.
+ * O VULTO NÃO APAGA O CONTORNO. Apagar "Barão · há 12 s" no instante em que um vulto aparece longe diria quem ele é. Fora da batalha o
+ * vulto que aparece vem com id próprio (`net/apelidosDoVulto.ts`), que vale só até ele sair da tela: daí o contorno dele, e o de quem ele
+ * mostrou ser, saem pelo nome (`contornosQueAcabam`).
  */
-const viuQuemEra = (visto: Pick<SeenToken, 'name'>): boolean => visto.name !== ''
+const viuQuemEra = (visto: Pick<SeenToken, 'name'>): boolean => visto.name !== '' && visto.name !== VULTO_NAME
 
 /** Quanto tempo o contorno fica na tela depois que a ficha sai da visão. */
 export const LAST_SEEN_TTL_MS = 120_000
@@ -51,6 +53,8 @@ export interface SeenToken {
   readonly corpo?: true
   /** Em cima de que veículo com corpo ela estava, por id. Ausente = a pé. */
   readonly noVeiculo?: string
+  /** Chegou sem rosto: o id dela acaba quando ela sai da tela, e a volta vem com outro. */
+  readonly foiVulto?: true
 }
 
 export interface LastSeenGhost extends SeenToken {
@@ -109,6 +113,32 @@ function camadaNoPacote(camada: CamadaId, pacote: CamposDoPacote): boolean {
 }
 
 /**
+ * Os contornos que este pacote acaba e o id não diz, porque o do vulto muda a cada passagem:
+ * - o vulto ganhou rosto na frente dela: some o contorno daquele nome;
+ * - quem foi vulto volta de rosto: some o contorno que ele deixou com esse nome;
+ * - um vulto aparece: some o do último vulto que saiu. Sem isto, quem entra e sai do escuro deixaria um contorno a cada volta.
+ * O contorno de um xará que nunca foi vulto fica.
+ */
+function contornosQueAcabam(ghosts: LastSeenMemory['ghosts'], before: LastSeenMemory['seen'], seen: LastSeenMemory['seen']): ReadonlySet<string> {
+  const revelados = new Set<string>()
+  const voltaramDeRosto = new Set<string>()
+  let vultosNovos = 0
+  for (const [id, agora] of seen) {
+    const antes = before.get(id)
+    if (antes === undefined && viuQuemEra(agora)) voltaramDeRosto.add(agora.name)
+    else if (antes === undefined && agora.foiVulto === true && !ghosts.has(id)) vultosNovos += 1
+    else if (antes !== undefined && agora.foiVulto === true && !viuQuemEra(antes) && viuQuemEra(agora)) revelados.add(agora.name)
+  }
+  const deVulto = [...ghosts.values()].filter((ghost) => ghost.foiVulto === true)
+  const semRosto = deVulto.filter((ghost) => !viuQuemEra(ghost))
+  return new Set([
+    ...[...ghosts.values()].filter((ghost) => revelados.has(ghost.name)).map((ghost) => ghost.tokenId),
+    ...deVulto.filter((ghost) => voltaramDeRosto.has(ghost.name)).map((ghost) => ghost.tokenId),
+    ...semRosto.slice(Math.max(0, semRosto.length - vultosNovos)).map((ghost) => ghost.tokenId),
+  ])
+}
+
+/**
  * Lembra o pacote que acabou de chegar. Ficha alheia que estava no pacote
  * anterior e não está neste vira contorno; a que voltou apaga o dela; a do
  * próprio jogador nunca entra. Cena nova começa do zero: o contorno é de um
@@ -139,7 +169,9 @@ export function rememberSnapshot(
   for (const token of snapshot.tokens) {
     if (own.has(token.id)) continue
     const noVeiculo = token.corpo === undefined ? veiculos.find((v) => v.leva(token))?.id : undefined
-    seen.set(token.id, { name: token.name, x: token.x, y: token.y, size: token.size, heading: headingOf(before.get(token.id), token.x, token.y), ...(token.corpo === undefined ? {} : { corpo: true }), ...(noVeiculo === undefined ? {} : { noVeiculo }) })
+    const antes = before.get(token.id)
+    const foiVulto = antes === undefined ? ehVulto(token) : antes.foiVulto === true
+    seen.set(token.id, { name: token.name, x: token.x, y: token.y, size: token.size, heading: headingOf(antes, token.x, token.y), ...(token.corpo === undefined ? {} : { corpo: true }), ...(noVeiculo === undefined ? {} : { noVeiculo }), ...(foiVulto ? { foiVulto: true } : {}) })
     camadas.set(token.id, contexto.camadaDe('ficha', token))
   }
   const ghosts = new Map<string, LastSeenGhost>()
@@ -148,9 +180,10 @@ export function rememberSnapshot(
     if (!seen.has(ghost.tokenId)) camadas.set(ghost.tokenId, camadaAntes(ghost.tokenId))
   }
   if (sameScene) {
+    const acabam = contornosQueAcabam(memory.ghosts, before, seen)
     for (const [id, ghost] of memory.ghosts) {
       const agora = seen.get(id)
-      const segue = agora === undefined || (viuQuemEra(ghost) && !viuQuemEra(agora))
+      const segue = !acabam.has(id) && (agora === undefined || (viuQuemEra(ghost) && !viuQuemEra(agora)))
       if (segue && !own.has(id) && isLive(ghost, now) && camadaNoPacote(camadaAntes(id), snapshot)) guardar(ghost)
     }
   }

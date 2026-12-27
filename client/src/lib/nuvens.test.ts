@@ -108,9 +108,9 @@ describe('o céu do jogador sai só do recorte dele', () => {
     expect(ceuDoMapa(doJogador)).toEqual(ceuDoMapa({ ...doJogador, ceuDasNuvens: undefined }))
   })
 
-  it('abrir a zona entrega a peça, e só então o céu do jogador a conta (fica igual ao do mestre)', () => {
+  it('com a zona aberta o céu do jogador conta a peça e fica igual ao do mestre; a peça em si só vai quando ele a vê', () => {
     const aberta = recorte(mestre(true))
-    expect(aberta.floor.some((f) => f.id === 'beira')).toBe(true)
+    expect(aberta.floor.some((f) => f.id === 'beira')).toBe(false)
     expect(ceuDoMapa(aberta)).toEqual(ceuDoMapa(mestre(true)))
   })
 

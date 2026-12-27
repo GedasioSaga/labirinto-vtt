@@ -35,6 +35,7 @@ interface LoopAoVivo {
  * SONS AO VIVO: a pré-carga de agora. Segue a audiência do seletor (como o
  * toque): quem está fora dela não recebe nem o id do áudio, que é o hash do
  * conteúdo e, com um pacote público de sons, diria qual é o som antes da hora.
+ * Para quem está nela, idem: só vai o que já tocou para ela (`paraPreCarregar`).
  */
 interface PreCargaAoVivo {
   midias: string[]
@@ -85,6 +86,8 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
   const midiasLiberadas = new Map<string, Set<string>>()
   /** SONS AO VIVO: a pré-carga de agora; `null` = nenhuma (a F5 chama com a audiência do seletor). */
   let preCargaAoVivo: PreCargaAoVivo | null = null
+  /** SONS AO VIVO: para que alvos cada áudio já tocou nesta sala: só esse é pré-carregado (27/12/2026). */
+  const jaTocouPara = new Map<string, Set<string>>()
   /** Tira o registro desta ponte da aba Sons; `null` = não registrada (sala fechada ou Visão de jogador). */
   let tirarRegistroDosSons: (() => void) | null = null
   /**
@@ -114,6 +117,20 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     const session = lerSessao()
     return session === null ? [] : destinatarios(alvo, session.listPlayers(world()), telasDaMesa())
   }
+
+  const chaveDoAlvo = (alvo: AlvoDosSons): string =>
+    alvo.tipo === 'escolhidos' ? `escolhidos:${[...alvo.playerIds].sort().join(',')}` : alvo.tipo === 'cena' ? `cena:${alvo.sceneId}` : alvo.tipo
+
+  const lembrarQueTocou = (midias: readonly string[], alvo: AlvoDosSons) => {
+    for (const midia of midias) jaTocouPara.set(midia, (jaTocouPara.get(midia) ?? new Set<string>()).add(chaveDoAlvo(alvo)))
+  }
+
+  /**
+   * O que da pré-carga pode descer: só o que já tocou para esse alvo, ou para todos. Quem estava ali já o tem; serve a quem
+   * chega depois. O favorito que nunca tocou chega com o toque.
+   */
+  const paraPreCarregar = (midias: readonly string[], alvo: AlvoDosSons): string[] =>
+    midias.filter((midia) => jaTocouPara.get(midia)?.has('todos') === true || jaTocouPara.get(midia)?.has(chaveDoAlvo(alvo)) === true)
 
   /** Só a quem ainda está conectado: mandar a conexão que caiu viraria o toast de falha de envio. */
   const enviarSom = (clientIds: Iterable<string>, msg: SomHostMessage): number => {
@@ -187,10 +204,11 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     if (preCarga !== null) {
       // A pré-carga também é estado da audiência: quem passou a ser dela recebe; quem saiu fica com o que já tinha.
       const agora = new Set(destinatarios(preCarga.alvo, jogadores, telas))
-      const novos = [...agora].filter((clientId) => !preCarga.recebedores.has(clientId))
-      const msg: SomHostMessage = { type: 'som.precarregar', midias: preCarga.midias }
+      const midias = paraPreCarregar(preCarga.midias, preCarga.alvo)
+      const novos = midias.length === 0 ? [] : [...agora].filter((clientId) => !preCarga.recebedores.has(clientId))
+      const msg: SomHostMessage = { type: 'som.precarregar', midias }
       for (const clientId of novos) outbound.push({ clientId, msg })
-      liberarMidias(novos, preCarga.midias)
+      liberarMidias(novos, midias)
       preCarga.recebedores = agora
     }
     for (const [instancia, loop] of loopsAoVivo) {
@@ -200,6 +218,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
         if (loop.ouvintes.has(clientId)) continue
         outbound.push({ clientId, msg: { type: 'som.tocar', instancia, fonte: loop.fonte, volume: naMesa(loop.volume), loop: true, ...(loop.parte === undefined ? {} : { parte: loop.parte }), deslocamentoS } })
         liberarMidias([clientId], midiasDaFonte(loop.fonte))
+        lembrarQueTocou(midiasDaFonte(loop.fonte), loop.alvo)
       }
       const falhas = falhasDosSons.get(instancia)
       for (const clientId of loop.ouvintes) {
@@ -236,6 +255,8 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     if (msg.loop) loopsAoVivo.set(instancia, { fonte: msg.fonte, volume: msg.volume, parte: msg.parte, alvo: copiaDoAlvo(alvo), inicioEmMs: now(), ouvintes: new Set(ouvintes) })
     else lembrarEfeitoCurto(instancia, new Set(ouvintes), msg.volume)
     liberarMidias(ouvintes, midiasDaFonte(msg.fonte))
+    // Tocado sem ninguém ali, ninguém ouviu: na pré-carga, quem entrasse baixaria o que ainda não soou.
+    if (ouvintes.length > 0) lembrarQueTocou(midiasDaFonte(msg.fonte), alvo)
     if (outbound.length > 0) void dispatch({ outbound })
     return { ok: true, enviados: ouvintes.length }
   }
@@ -286,15 +307,17 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
   }
   usePausaDosSonsDaMesa.subscribe((agora) => pausarCena(agora.cena))
 
-  /** Só à audiência (o seletor); a pré-carga nova troca a anterior, e quem passar a ser dela recebe na reconciliação. */
+  /** Só à audiência (o seletor), e só o que já tocou para ela; a pré-carga nova troca a anterior, e quem passar a ser dela recebe na reconciliação. */
   const precarregarSonsAoVivo = (midias: readonly string[], alvo: AlvoDosSons = { tipo: 'todos' }): number => {
     if (somSemSala()) return 0
     const msg = parseSomHostMessage({ type: 'som.precarregar', midias: [...midias] })
     if (msg === null || msg.type !== 'som.precarregar') return 0
     const destinos = ouvintesDoAlvo(alvo)
     preCargaAoVivo = { midias: msg.midias, alvo: copiaDoAlvo(alvo), recebedores: new Set(destinos) }
-    liberarMidias(destinos, msg.midias)
-    return enviarSom(destinos, msg)
+    const jaTocadas = paraPreCarregar(msg.midias, alvo)
+    if (jaTocadas.length === 0) return 0
+    liberarMidias(destinos, jaTocadas)
+    return enviarSom(destinos, { ...msg, midias: jaTocadas })
   }
 
   /** Sem `clientId`: a união (o que a sala liberou a alguém); a F5 confere por conexão. */
@@ -410,6 +433,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     esquecerFalhasDosJogadores()
     janelasDeFalhaDeSom.clear()
     midiasLiberadas.clear()
+    jaTocouPara.clear()
     preCargaAoVivo = null
   }
 
