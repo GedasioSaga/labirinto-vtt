@@ -536,6 +536,7 @@ exports[`tipos dos puzzles: o que sai em tempo de execução > as constantes exp
     "casa_guardada": "Essa casa está guardada por uma sentinela preta: a peça não pode parar ali.",
     "casa_tapada": "A peça que faltava tapa a casa vazia. Tire-a para deslizar.",
     "com_ingredientes": "Com ingredientes dentro, ele só vai para o receptáculo ou para a pia.",
+    "desconhecida": "Você ainda não sabe o que é isto. Peça ao mestre para revelar.",
     "estatua_longe": "Encoste a ficha na estátua, de frente para o lado em que ela vai.",
     "estatua_travada": "A estátua não sai do lugar para esse lado: falta espaço na frente dela ou atrás, onde você ficaria.",
     "estatuas_no_mapa": "Estas estátuas estão no mapa: encoste numa delas e empurre.",

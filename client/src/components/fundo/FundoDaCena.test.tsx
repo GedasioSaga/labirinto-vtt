@@ -27,7 +27,7 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', NuncaAVista)
   caixa = document.body.appendChild(document.createElement('div'))
   raiz = createRoot(caixa)
-  useMapStore.setState({ map: { ...createEmptyMap('Convés', 800, 600), floor: [CONVES], offFloor: 'blocked', ladoDeFora: { paisagem: 'mar', altura: 'media' } } })
+  useMapStore.setState({ map: { ...createEmptyMap('m_conves', 'Convés', 800, 600, 50), floor: [CONVES], offFloor: 'blocked', ladoDeFora: { paisagem: 'mar', altura: 'media' } } })
   act(() => raiz.render(<FundoDaCena />))
   const cabecalho = caixa.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')
   if (cabecalho !== null) act(() => cabecalho.click())
