@@ -45,6 +45,8 @@ export interface LojaAberta {
   paga?: number
   /** Cada compra espera o "Vender" do mestre. Ausente = o lojista vende sozinho. */
   pergunta?: true
+  /** A ficha que cuida da loja: o morador que atendia virou ficha com "Falo com aquele ali" (fatia 3). Fora do mapa, volta a ser um morador. */
+  ficha?: string
 }
 
 export interface Moradia {

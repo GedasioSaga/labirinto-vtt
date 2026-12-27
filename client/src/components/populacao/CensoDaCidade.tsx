@@ -1,13 +1,14 @@
 import { pessoaDoCenso } from '../../regras/populacao/censo'
 import { TABELA_DOS_PADROES } from '../../regras/populacao/zonas'
 import { quantosComNome } from '../../stores/aventura/seletores'
-import { framePlace } from '../../stores/mapObjectNavigation'
+import { mapObjectKey, mapObjectOf } from '../../lib/mapObjects'
+import { framePlace, goToMapObject } from '../../stores/mapObjectNavigation'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
 import type { Cidade, Consultado, Zona } from '../../types/populacao'
 import { Botao } from '../grimorio/Botao'
 import { Nota } from '../grimorio/Nota'
-import { balaoDoAchar, DICA_DO_ACHAR, DICA_DO_CENSO, SEM_CONSULTADOS, quantos } from './rotulosDaPopulacao'
+import { acharAFicha, balaoDoAchar, DICA_DO_ACHAR, DICA_DO_CENSO, SEM_CONSULTADOS, quantos } from './rotulosDaPopulacao'
 
 /** Quem o grupo viu por último vem primeiro; empate, quem ganhou nome por último (a ordem do protótipo). */
 function naOrdemDaMesa(consultados: readonly Consultado[]): Consultado[] {
@@ -40,6 +41,13 @@ function PessoaComNome({ cidade, zona, consultado }: { cidade: Cidade; zona: Zon
   const gente = useMapStore((s) => s.map.gente)
   const regions = useMapStore((s) => s.map.regions)
   const sala = salaDaZonaNaCena(gente, regions, zona.id)
+  // Quem já virou ficha (População, fatia 3) se acha pela ficha; senão, pela sala da zona.
+  const fichaId = useMapStore((s) => s.map.tokens.find((t) => t.censo?.zona === zona.id && t.censo.n === consultado.n && t.censo.semente === cidade.semente)?.id)
+  const achar = (): void => {
+    const ficha = fichaId === undefined ? null : mapObjectOf(useMapStore.getState().map, mapObjectKey('token', fichaId))
+    if (ficha !== null) goToMapObject(ficha)
+    else if (sala !== null) framePlace(sala.id)
+  }
   return (
     <li className="pop-pessoa">
       <span className="pop-ponto" style={{ background: TABELA_DOS_PADROES[zona.padrao].roupa.paleta[0] }} aria-hidden="true" />
@@ -50,14 +58,14 @@ function PessoaComNome({ cidade, zona, consultado }: { cidade: Cidade; zona: Zon
         </small>
         {lembra !== '' && <small className="pop-pessoa__lembra">{lembra}</small>}
       </span>
-      {/* O Achar (parte 6, fatia e): o "Enquadrar" da sala da zona nesta cena (seleciona a sala, desliga o Seguir). */}
+      {/* O Achar (parte 6, fatia e): a ficha dela, ou o "Enquadrar" da sala da zona nesta cena (seleciona, desliga o Seguir). */}
       <Botao
         tamanho="p"
-        disabled={sala === null}
-        title={balaoDoAchar(sala?.nome ?? null, zona.nome)}
+        disabled={fichaId === undefined && sala === null}
+        title={fichaId === undefined ? balaoDoAchar(sala?.nome ?? null, zona.nome) : acharAFicha(pessoa.primeiro)}
         aria-label={`Achar ${pessoa.primeiro} no mapa`}
         aria-describedby="pop-achar-dica"
-        onClick={() => sala !== null && framePlace(sala.id)}
+        onClick={achar}
       >
         Achar
       </Botao>

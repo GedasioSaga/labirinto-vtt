@@ -18,6 +18,7 @@ import type { FazerDaGente, GenteNaHora, SentaDaGente, SustoDaGente } from '../.
 import type { BalancoDaGente } from '../../types/mapa/vida'
 import type { PopulacaoDaCampanha, UsoDaZona } from '../../types/populacao'
 import type { EnderecoDaPessoa, ResultadoDaConsulta } from '../../regras/populacao/censo'
+import type { ConsultaNaCena, ResultadoNaCena } from '../../regras/populacao/consultaDoMorador'
 import type { ZonaLevada } from '../../regras/populacao/levar'
 
 /** Uma foto da população num passo do desfazer; `null` = a aventura sem a chave `populacao`. */
@@ -113,6 +114,11 @@ export interface EstadoDaPopulacao {
    * não gasta passo. `null` = sem população ou cidade que não existe.
    */
   consultarPessoa: (cidadeId: string, endereco: EnderecoDaPessoa) => ResultadoDaConsulta | null
+  /**
+   * "Falo com aquele ali" num morador ou na gente de fundo (População, fatia 3): a consulta que cria a zona das casas da cena, e a cidade se a
+   * campanha não tem, num passo só. O mapa solto vira aventura, como no `criarCidade`.
+   */
+  consultarNaCena: (pedido: ConsultaNaCena) => ResultadoNaCena
   /** A lembrança da pessoa nesta sessão (`lembrar` do censo); vazio apaga. `false` = não consultada ou nada mudou. */
   lembrarPessoa: (cidadeId: string, endereco: EnderecoDaPessoa, texto: string, chave?: string) => boolean
   /** "Tirar do censo". `false` = a pessoa não estava no censo (sem passo). */

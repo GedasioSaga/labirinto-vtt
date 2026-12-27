@@ -98,6 +98,8 @@ export function estadoDaLoja(l: LojaComDono): string {
   return l.abre.map((p) => NOME_DA_HORA[p]).join(', ')
 }
 export const moradorDaCasa = (n: number, casa: string): string => `${nomeDoMorador({ n })} · ${casa}`
+/** A ficha que nasceu do lojista ("Falo com aquele ali"). */
+export const aFichaAtende = (nome: string): string => `${nome} (ficha)`
 export const oAppEscolhe = (quem: string | null): string => (quem === null ? 'Escolha automática' : `Automático: ${quem}`)
 
 /** A linha do cartão da sala: "Esta casa dorme 5 · 4 moradores". */

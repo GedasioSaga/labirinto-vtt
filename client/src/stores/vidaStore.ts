@@ -599,10 +599,11 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const sceneId = sceneIdPedido ?? cenaAbertaDaVida()
     const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
     const lista = antes.gente.get(sceneId) ?? []
-    if (!lista.some((f) => f.id === id)) return
+    const saiu = lista.find((f) => f.id === id)
+    if (saiu === undefined) return
     motorDosNpcs.agenda.cancelar(chaveDoFigurante(sceneId, id))
     regarAgenda()
-    mudarAGente(sceneId, lista.filter((f) => f.id !== id))
+    mudarAGente(sceneId, semEste(lista, saiu))
   },
   reset: () => {
     const { gente, fichas, cones, avisos, suspeitas, ouvidos, juizes, vistos, alarmes } = get()
@@ -694,6 +695,16 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
 /** R2.3: quantas fichas com dia mudam de lugar se a hora da sessão for para `para` (a pergunta "Ir andando / Já estar lá"). */
 export function quantosMudamNaHoraDaSessao(para: Periodo): number {
   return quantosMudamNaHora(cenasDaVida(), periodoDaSessao(useAdventureStore.getState()), para)
+}
+
+/** A gente sem quem virou ficha. Se morava numa casa, os que vinham depois dele descem um número, como no mapa (`semOMorador`). */
+function semEste(lista: readonly Figurante[], saiu: Figurante): Figurante[] {
+  const casa = saiu.morador
+  return lista.flatMap((f) => {
+    if (f.id === saiu.id) return []
+    const { morador } = f
+    return casa === undefined || morador === undefined || morador.casa !== casa.casa || morador.n < casa.n ? [f] : [{ ...f, morador: { ...morador, n: morador.n - 1 } }]
+  })
 }
 
 /**

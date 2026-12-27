@@ -921,7 +921,7 @@ describe('hostSession: a loja da aba População não conta nada à jogadora', (
   type Loja = NonNullable<NonNullable<MapData['moradia']>['lojas']>[number]
   const movel = (id: string, mobilia: 'balcao' | 'catre', x: number, y: number): MapData['props'][number] => ({ id, x, y, width: 50, height: 50, src: '', linkedMapPath: null, mobilia })
   const NUA: Loja = { id: 'loja-isca', lugar: { sala: 'r-praca' }, banca: 'p-banca' }
-  const ISCAS: Loja = { ...NUA, dono: { casa: 'casa-isca', n: 1 }, balcao: 'o-balcao', fila: 2, equipe: { ajudantes: 1, vigia: true }, paga: 77, boato: { texto: 'boato-isca', ouviram: ['ouvinte-isca'] } }
+  const ISCAS: Loja = { ...NUA, dono: { casa: 'casa-isca', n: 1 }, balcao: 'o-balcao', fila: 2, equipe: { ajudantes: 1, vigia: true }, paga: 77, boato: { texto: 'boato-isca', ouviram: ['ouvinte-isca'] }, ficha: 'ficha-isca' }
   const mundo = (loja: Loja, comIscas: boolean): HostWorld => ({
     open: {
       sceneId: 'praca',

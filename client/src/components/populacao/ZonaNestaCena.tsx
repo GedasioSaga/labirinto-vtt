@@ -22,6 +22,8 @@ import { armarOFalo, DONO_DO_FALO } from '../gente/faloComAqueleAli'
 import * as G from '../gente/rotulosDaGente'
 import { Botao } from '../grimorio/Botao'
 import { Nota } from '../grimorio/Nota'
+import { MORADOR_COM_MEMORIA } from '../../regras/populacao/chaveDaMemoria'
+import { DICA_DO_FALO } from './pessoa/rotulosDaPessoa'
 import * as R from './rotulosDaPopulacao'
 
 export function ZonaNestaCena({ zona }: { zona: Zona }) {
@@ -78,8 +80,8 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
   )
 }
 
-/** "Falo com aquele ali": arma o clique no mapa; a aba que fecha (ou outra zona aberta) desarma. */
-function BotaoDoFalo() {
+/** "Falo com aquele ali": arma o clique no mapa; a aba que fecha (ou outra zona aberta) desarma. Mora também nas Casas desta cena. */
+export function BotaoDoFalo() {
   const dicaId = useId()
   const armado = useEscolhaNoMapaStore((s) => s.escolha?.dono === DONO_DO_FALO)
   useEffect(
@@ -94,7 +96,7 @@ function BotaoDoFalo() {
         {G.FALO_COM_AQUELE_ALI}
       </Botao>
       <p id={dicaId} className="gr-nota">
-        {G.DICA_DO_FALO}
+        {MORADOR_COM_MEMORIA ? DICA_DO_FALO : G.DICA_DO_FALO}
       </p>
     </>
   )

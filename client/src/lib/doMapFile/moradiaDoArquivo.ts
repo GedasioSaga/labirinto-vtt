@@ -67,6 +67,7 @@ function lojaPorDentro(valor: Record<string, unknown>): Partial<LojaAberta> {
   }
   if (inteiroEntre(paga, 0, PAGA_MAX)) dentro.paga = paga
   if (valor.pergunta === true) dentro.pergunta = true
+  if (idBom(valor.ficha)) dentro.ficha = valor.ficha
   return dentro
 }
 

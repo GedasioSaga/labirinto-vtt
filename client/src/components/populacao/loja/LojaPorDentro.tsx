@@ -146,6 +146,7 @@ function GenteDaLoja({ loja }: { loja: LojaComDono }) {
   const nome = (m: PessoaDaLoja['quem']): string => pessoaDaCasa(censo, m)?.nome ?? 'Alguém'
   const chegou = (m: PessoaDaLoja['quem']): boolean => doRelogio.get(chaveDoMorador(m))?.chegou === true
   const falta = (equipe?.ajudantes ?? 0) + (equipe?.vigia === true ? 1 : 0) - equipeDele.length
+  const daFicha = map.tokens.find((t) => t.id === loja.ficha)
   const balcao = map.props.find((p) => p.id === loja.posto?.propId)
   const semLugar = fila !== undefined && balcao !== undefined && lugaresDaFila(map, balcao, 1).length === 0
   const aberta = loja.falta === null && loja.abre.includes(periodo)
@@ -154,7 +155,13 @@ function GenteDaLoja({ loja }: { loja: LojaComDono }) {
       <Parte titulo={L.EQUIPE}>
         <CampoNum rotulo={L.AJUDANTES} valor={equipe?.ajudantes ?? 0} min={0} max={AJUDANTES_MAX} onChange={(n) => mudarLojaPorDentro(id, { ajudantes: n })} />
         <CampoLiga rotulo={L.VIGIA} ligado={equipe?.vigia === true} onChange={(vigia) => mudarLojaPorDentro(id, { vigia })} />
-        <ListaDaLoja rotulo={L.EQUIPE} pessoas={[...(loja.dono === null ? [] : [{ quem: loja.dono, papel: 'atende' as const }]), ...equipeDele].map((p) => ({ chave: chaveDoMorador(p.quem), nome: nome(p.quem), faz: L.oQueFaz(p.papel, !aberta || chegou(p.quem)) }))} />
+        <ListaDaLoja
+          rotulo={L.EQUIPE}
+          pessoas={[
+            ...(daFicha === undefined ? [] : [{ chave: daFicha.id, nome: daFicha.name, faz: L.oQueFaz('atende', true) }]),
+            ...[...(loja.dono === null ? [] : [{ quem: loja.dono, papel: 'atende' as const }]), ...equipeDele].map((p) => ({ chave: chaveDoMorador(p.quem), nome: nome(p.quem), faz: L.oQueFaz(p.papel, !aberta || chegou(p.quem)) })),
+          ]}
+        />
         {falta > 0 && loja.falta === null && <p className="pop-moradia__falta">{L.faltaNaEquipe(falta)}</p>}
       </Parte>
       <Parte titulo={L.FILA} resumo={fila === undefined || naFila.length === 0 ? undefined : `${naFila.length}`}>

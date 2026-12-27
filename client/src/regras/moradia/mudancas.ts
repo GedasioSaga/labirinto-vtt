@@ -84,19 +84,20 @@ export function comLojaMudada(map: MapData, lojaId: string, muda: { abre?: reado
     casasDe(map),
     lojasDe(map).map((l) => {
       if (l.id !== lojaId) return l
-      const { dono, ...resto } = l
+      const { dono, ficha, ...resto } = l
       const novo = muda.dono === undefined ? dono : muda.dono === null ? undefined : { casa: muda.dono.casa, n: muda.dono.n }
-      return { ...resto, ...(muda.abre === undefined ? {} : { abre: [...muda.abre] }), ...(novo === undefined ? {} : { dono: novo }) }
+      // Escolher quem atende tira a ficha que atendia.
+      return { ...resto, ...(ficha === undefined || muda.dono !== undefined ? {} : { ficha }), ...(muda.abre === undefined ? {} : { abre: [...muda.abre] }), ...(novo === undefined ? {} : { dono: novo }) }
     }),
   )
 }
 
 /** A cópia da cena troca o id das Salas, dos objetos e dos pinos (`lib/idsDaCopia.ts`): a casa e a loja apontam para os novos. */
-export function comIdsDaMoradia(moradia: Moradia, sala: (id: string) => string, objeto: (id: string) => string, pino: (id: string) => string): Moradia {
+export function comIdsDaMoradia(moradia: Moradia, sala: (id: string) => string, objeto: (id: string) => string, pino: (id: string) => string, ficha: (id: string) => string): Moradia {
   const vaga = (cama: string): string => (cama === '' ? '' : `${objeto(objetoDaVaga(cama))}${cama.slice(cama.lastIndexOf('#'))}`)
   const trocar = (lugar: LugarDaMoradia): LugarDaMoradia => ('sala' in lugar ? { sala: sala(lugar.sala) } : lugar)
   return {
     ...(moradia.casas === undefined ? {} : { casas: moradia.casas.map((c) => ({ ...c, lugar: trocar(c.lugar), ...(c.camas === undefined ? {} : { camas: c.camas.map(vaga) }) })) }),
-    ...(moradia.lojas === undefined ? {} : { lojas: moradia.lojas.map((l) => ({ ...l, lugar: trocar(l.lugar), ...(l.balcao === undefined ? {} : { balcao: objeto(l.balcao) }), ...(l.banca === undefined ? {} : { banca: pino(l.banca) }) })) }),
+    ...(moradia.lojas === undefined ? {} : { lojas: moradia.lojas.map((l) => ({ ...l, lugar: trocar(l.lugar), ...(l.balcao === undefined ? {} : { balcao: objeto(l.balcao) }), ...(l.banca === undefined ? {} : { banca: pino(l.banca) }), ...(l.ficha === undefined ? {} : { ficha: ficha(l.ficha) }) })) }),
   }
 }

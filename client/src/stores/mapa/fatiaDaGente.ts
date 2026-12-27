@@ -6,6 +6,7 @@
 import type { MapData } from '../../types/map'
 import { SENTA_LIGADO, type NivelDaGente } from '../../types/mapa/genteDeFundo'
 import { areaDaSala, comAreaMudada, comGenteNaSala, comZonaNasSalas, type MudancaDaArea, semArea, semZonaNaArea } from '../../lib/vida/gente/area'
+import { comFichaDoMorador, type MoradorQueViraFicha } from '../../lib/vida/gente/moradorViraFicha'
 import { comFichaDoFigurante, type FiguranteQueViraFicha } from '../../lib/vida/gente/virarFicha'
 import type { ContextoDaStore } from './contexto'
 import { type AcoesDaMoradia, criarFatiaDaMoradia } from './fatiaDaMoradia'
@@ -31,6 +32,8 @@ export interface AcoesDaGente extends AcoesDaMoradia {
   tirarAGente: (areaId: string) => void
   /** "Falo com aquele ali": o figurante vira uma ficha no mesmo lugar. Devolve se a ficha nasceu. */
   faloComAqueleAli: (e: FiguranteQueViraFicha) => boolean
+  /** O mesmo com quem mora numa casa da cena: a casa fica com um a menos, e a ficha dorme na cama dele (População, fatia 3). */
+  faloComOMorador: (e: MoradorQueViraFicha) => boolean
   /**
    * O PINCEL DE ZONA (Cidade viva, B4): a pincelada inteira (todas as salas tocadas) é UM passo do Ctrl+Z. Cada sala
    * passa a apontar para a zona; desde a parte 6, fatia c, a sala sem gente ganha a área no mesmo passo. Devolve as
@@ -56,6 +59,11 @@ export function criarFatiaDaGente(ctx: ContextoDaStore) {
     faloComAqueleAli: (e: FiguranteQueViraFicha) => {
       const antes = ctx.get().map
       ctx.passoSeMudou((map) => comFichaDoFigurante(map, e))
+      return ctx.get().map !== antes
+    },
+    faloComOMorador: (e: MoradorQueViraFicha) => {
+      const antes = ctx.get().map
+      ctx.passoSeMudou((map) => comFichaDoMorador(map, e))
       return ctx.get().map !== antes
     },
     pintarZonaNasSalas: (salaIds: readonly string[], zonaId: string) => {

@@ -181,13 +181,14 @@ function QuemAtende({ nome, loja, casas, lojas, nomeDaCasa }: Pick<LinhaDaLojaPr
     const casa = casas.find((c) => c.casa.id === m.casa)
     return M.moradorDaCasa(m.n, casa === undefined ? '' : nomeDaCasa(casa))
   }
+  const daFicha = useMapStore((s) => s.map.tokens.find((t) => t.id === loja.ficha)?.name)
   const doMestre = loja.loja.dono !== undefined && pessoas.has(chaveDoMorador(loja.loja.dono))
   return (
     <CampoSel
       rotulo={`${M.QUEM_ATENDE} em ${nome}`}
-      opcoes={[{ valor: AUTOMATICO, rotulo: M.oAppEscolhe(doMestre || loja.dono === null ? null : rotulo(loja.dono)) }, ...[...pessoas].map(([valor, m]) => ({ valor, rotulo: rotulo(m) }))]}
-      valor={doMestre && loja.loja.dono !== undefined ? chaveDoMorador(loja.loja.dono) : AUTOMATICO}
-      onChange={(valor) => useMapStore.getState().mudarLoja(loja.loja.id, { dono: pessoas.get(valor) ?? null })}
+      opcoes={[...(loja.ficha === null ? [] : [{ valor: loja.ficha, rotulo: M.aFichaAtende(daFicha ?? 'Alguém') }]), { valor: AUTOMATICO, rotulo: M.oAppEscolhe(doMestre || loja.dono === null ? null : rotulo(loja.dono)) }, ...[...pessoas].map(([valor, m]) => ({ valor, rotulo: rotulo(m) }))]}
+      valor={loja.ficha !== null ? loja.ficha : doMestre && loja.loja.dono !== undefined ? chaveDoMorador(loja.loja.dono) : AUTOMATICO}
+      onChange={(valor) => valor !== loja.ficha && useMapStore.getState().mudarLoja(loja.loja.id, { dono: pessoas.get(valor) ?? null })}
     />
   )
 }

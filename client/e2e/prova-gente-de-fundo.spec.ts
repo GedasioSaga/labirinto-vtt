@@ -179,7 +179,8 @@ test('o mestre põe gente Média no pátio pela População, ela anda, um figura
   await mestre.mouse.click(naTela(alvo).x, naTela(alvo).y)
   await expect.poll(async () => (await lerAGente(mestre)).fichas.length, { message: 'o figurante clicado deveria virar ficha', timeout: ESPERA }).toBe(3)
   const nova = (await lerAGente(mestre)).fichas.find((n) => n !== 'Marco verde' && n !== 'Marco vermelho')
-  expect(nova, 'a ficha nova tem nome de gente').toMatch(/^(Moça do cesto|Homem do chapéu|Rapaz da feira|Senhora do xale|Moço do balde|Menina da trança|Velho do cachimbo)/)
+  expect(nova, 'o nome sai do censo, e não da roda de antes (População, fatia 3)').not.toMatch(/^(Moça do cesto|Homem do chapéu|Rapaz da feira|Senhora do xale|Moço do balde|Menina da trança|Velho do cachimbo)/)
+  expect(nova, 'nome e sobrenome').toMatch(/^[^ ]+ [^ ]+/)
   await expect(mestre.getByRole('status').filter({ hasText: 'Clique no figurante com quem quer falar' })).toHaveCount(0)
 
   // 3. "Tirar" a sala da zona, na aba: a área sai e a gente some; a ficha nova fica. A ficha nova veio selecionada e o

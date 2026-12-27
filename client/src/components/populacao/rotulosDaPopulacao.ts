@@ -87,7 +87,9 @@ export const SEM_CIDADE = 'Nenhuma cidade ainda. A cidade guarda as zonas e quem
 export const DICA_DA_SESSAO = 'Sobe 1 a cada "Abrir sala" (o Retomar não sobe). Corrija se abriu uma sala só para testar.'
 export const DICA_DO_CENSO = 'Ninguém tem nome até o grupo falar com a pessoa. O mesmo lugar devolve sempre a mesma pessoa, e só quem ganhou nome fica no arquivo da campanha.'
 export const SEM_CONSULTADOS = 'Ninguém com nome ainda.'
-export const DICA_DO_ACHAR = 'Achar leva o mapa à sala da zona da pessoa nesta cena. Sem sala da zona aqui, ele fica cinza: pinte uma sala com o pincel Zona (Sala › Zona).'
+export const DICA_DO_ACHAR = 'Achar leva o mapa à ficha da pessoa ou à sala da zona dela nesta cena. Sem ficha nem sala da zona aqui, ele fica cinza: pinte uma sala com o pincel Zona (Sala › Zona).'
+/** O balão do Achar de quem já é ficha nesta cena. */
+export const acharAFicha = (nome: string): string => `Leva o mapa à ficha de ${nome}`
 /** O balão do Achar: aonde ele leva, ou por que está cinza. */
 export function balaoDoAchar(sala: string | null, zona: string): string {
   return sala === null ? `Nenhuma sala desta cena segue a zona ${zona}` : `Leva o mapa a ${sala}, sala da zona ${zona}`
