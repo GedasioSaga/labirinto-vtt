@@ -6,6 +6,7 @@ import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { createEmptyMap } from '../../lib/mapFactory'
 import type { AbreEFecha, MapData, Prop, RegionPoint, TipoMobilia, Token } from '../../types/map'
 import { paredesParaAndarDaFicha } from '../movimento/paredes'
+import { pecasComFichaDentro } from './quemEstaDentro'
 import { comPassagemNoMapa } from './trocar'
 
 // Com a peça ligada, seja qual for a chave de hoje.
@@ -45,5 +46,32 @@ describe('a grade, a jaula e o portão', () => {
     expect(dela.passagemNaTela).toEqual({ toca: true, segundos: 3 })
     expect(JSON.stringify(dela)).not.toMatch(/carcereiro|trancado|dano|abreEFecha/)
     expect(deserializeMap(serializeMap(antes)).props[0].abreEFecha).toEqual(regras)
+  })
+
+  it('a cela, o portão de jaula, a gaiola e a grade de corredor: fechadas barram, abertas deixam passar pelo vão e só por ele', () => {
+    // De onde a ficha sai, para onde passa pelo vão e um passo que a parte fixa barra sempre.
+    const casos: readonly { tipo: TipoMobilia; onde: RegionPoint; de: RegionPoint; peloVao: RegionPoint; barrado: readonly [RegionPoint, RegionPoint] }[] = [
+      { tipo: 'celaComGrade', onde: casa(6, 6), de: casa(5.5, 6.5), peloVao: casa(5.5, 7.5), barrado: [casa(5.5, 6.5), casa(4.5, 6.5)] },
+      { tipo: 'portaoDeJaula', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), peloVao: casa(5.5, 4.5), barrado: [casa(5.95, 5.5), casa(5.95, 4.5)] },
+      { tipo: 'gaiolaSuspensa', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), peloVao: casa(5.5, 6.5), barrado: [casa(5.5, 5.5), casa(5.5, 4.5)] },
+      { tipo: 'gradeDeCorredor', onde: casa(6, 6), de: casa(5.5, 5.5), peloVao: casa(5.5, 6.5), barrado: [casa(6.95, 5.5), casa(6.95, 6.5)] },
+    ]
+    for (const { tipo, onde, de, peloVao, barrado } of casos) {
+      const comFicha = (map: MapData, lugar: RegionPoint): MapData => ({ ...map, tokens: [ficha(lugar)] })
+      const fechada = mapa(peca(tipo, onde), ficha(de))
+      const aberta = comPassagemNoMapa(fechada, tipo, true)
+      const olhar = (map: MapData) => [passa(comFicha(map, de), peloVao), passa(comFicha(map, barrado[0]), barrado[1])]
+      expect([olhar(fechada), olhar(aberta)], tipo).toEqual([[false, false], [true, false]])
+    }
+    // A versão nova da grade de corredor sobe o formato mesmo sem a seção ligada: o app de antes a trocaria pela inteira.
+    const soVersao: Prop = { ...criarMovel('gradeDeCorredor', casa(6, 6), G, 'g'), abreEFecha: undefined, mobiliaVersao: 'aberta' }
+    expect(JSON.parse(serializeMap(mapa(soVersao, ficha(casa(1, 1))))).versaoDoFormato).toBe(15)
+    // Quem está preso: o meio da ficha na casa da jaula, no mesmo piso. É o que diz de que peça as barras vão por cima.
+    const [jaula, gaiola] = [peca('jaulaDeChao', casa(5.5, 5.5)), peca('gaiolaSuspensa', casa(8.5, 5.5))]
+    const dentro = (...tokens: readonly Token[]) => pecasComFichaDentro([jaula, gaiola, peca('celaComGrade', casa(3, 3))], tokens).map(({ mobilia }) => mobilia)
+    expect(dentro(ficha(casa(5.6, 5.4)))).toEqual(['jaulaDeChao'])
+    expect(dentro(ficha(casa(5.5, 6.5)))).toEqual([])
+    expect(dentro({ ...ficha(casa(8.5, 5.5)), piso: 1 })).toEqual([])
+    expect(dentro(ficha(casa(8.5, 5.5)), ficha(casa(2.5, 2.5)))).toEqual(['gaiolaSuspensa'])
   })
 })
