@@ -160,7 +160,8 @@ describe('veículo pela tela do jogador: subir, dirigir, descer', () => {
     await esperarSnapshot()
 
     expect(aBordo()).toEqual(['gui'])
-    expect(recebida(t.enviados, 'c-gui', 'gui')?.aBordo).toEqual({ motorista: true })
+    // `leva`: o veículo redondo e quem ele já vê a bordo, só para quem dirige (vão juntos na mão).
+    expect(recebida(t.enviados, 'c-gui', 'gui')?.aBordo).toEqual({ motorista: true, leva: ['cesto'] })
     await t.fim()
   })
 
@@ -174,7 +175,7 @@ describe('veículo pela tela do jogador: subir, dirigir, descer', () => {
 
     expect(aBordo()).toEqual(['gui', 'bia'])
     expect(recebida(t.enviados, 'c-bia', 'bia')?.aBordo).toEqual({ motorista: false })
-    expect(recebida(t.enviados, 'c-gui', 'gui')?.aBordo).toEqual({ motorista: true })
+    expect(recebida(t.enviados, 'c-gui', 'gui')?.aBordo).toEqual({ motorista: true, leva: ['cesto', 'bia'] })
     expect(respostas(t.enviados, 'c-caio', antes)).toEqual([{ type: 'vehicle.rejected', reason: 'cheio' }])
     expect(recebida(t.enviados, 'c-caio', 'caio')?.aBordo).toBeUndefined()
     // A marca de bordo só vai na ficha do DONO: o Caio vê o Gui, mas não que ele está a bordo.
@@ -258,7 +259,7 @@ describe('veículo pela tela do jogador: subir, dirigir, descer', () => {
     expect(aBordo()).toEqual(['bia'])
     expect(posicoes().gui).toEqual([256, 320])
     expect(recebida(t.enviados, 'c-gui', 'gui')?.aBordo).toBeUndefined()
-    expect(recebida(t.enviados, 'c-bia', 'bia')?.aBordo).toEqual({ motorista: true })
+    expect(recebida(t.enviados, 'c-bia', 'bia')?.aBordo).toEqual({ motorista: true, leva: ['cesto'] })
 
     t.anda('c-bia', 'bia', 448, 384)
     expect(posicoes().bia).toEqual([448, 384])
