@@ -4,8 +4,9 @@
 // O QUE PROVA:
 //   1. O mestre clica no carro que já está no mapa e em "Virar veículo"; faz o mesmo com o bote que está na água.
 //   2. A Bia sobe e dirige: o carro vira para onde ela anda, nas telas das duas, e o corpo inteiro bate na parede (o vão de uma
-//      casa, por onde ela passa a pé, segura o carro).
-//   3. O Caio sobe no bote e anda na água.
+//      casa, por onde ela passa a pé, segura o carro). Com o carro ainda na mão, ele inteiro já está embaixo dela, virado.
+//   3. O Caio sobe no bote e anda na água. Encosta na margem; mandado para a rua, o bote fica e o Caio lê por quê; "Descer" o
+//      põe em terra. O mestre solta o bote na chave "Só anda na água".
 //   4. A Bia desce ao lado. "Virar objeto de novo" devolve o carro parado onde está; Ctrl+Z o faz veículo outra vez.
 // VISTA VERMELHA: CARRO_SEM_GIRO=1 faz o corpo andar sem virar: cai no passo 2.
 // COMO RODAR: npx playwright test e2e/veiculo-objeto-vira.spec.ts --workers=1 --trace=off
@@ -14,7 +15,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Prop, Token, Wall } from '../src/types/map'
-import { fotoEm, naTela } from './helpers/corNaTela'
+import { coresNoChao, fotoEm, naTela, type Cor } from './helpers/corNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 import { pickTool } from './helpers/tools'
 
@@ -48,7 +49,7 @@ function disco(): Record<string, string> {
 }
 
 interface NoMestre {
-  fichas: Record<string, { x: number; y: number; rotation: number; corpo: boolean; aBordo: number }>
+  fichas: Record<string, { x: number; y: number; rotation: number; corpo: boolean; aBordo: number; soNaAgua: boolean }>
   objetos: Record<string, { x: number; y: number; rotation: number; width: number; height: number }>
 }
 
@@ -58,7 +59,7 @@ const noMestre = (mestre: Page): Promise<NoMestre> => mestre.evaluate(async () =
   const { useMapStore } = await import(/* @vite-ignore */ achar('/src/stores/mapStore.ts'))
   const { map } = useMapStore.getState()
   const saida: NoMestre = { fichas: {}, objetos: {} }
-  for (const t of map.tokens) saida.fichas[t.name] = { x: t.x, y: t.y, rotation: t.rotation ?? 0, corpo: t.corpo !== undefined, aBordo: t.veiculo?.passageiros?.length ?? 0 }
+  for (const t of map.tokens) saida.fichas[t.name] = { x: t.x, y: t.y, rotation: t.rotation ?? 0, corpo: t.corpo !== undefined, aBordo: t.veiculo?.passageiros?.length ?? 0, soNaAgua: t.veiculo?.soNaAgua === true }
   for (const p of map.props) saida.objetos[p.id] = { x: p.x, y: p.y, rotation: p.rotation ?? 0, width: p.width, height: p.height }
   return saida
 })
@@ -71,8 +72,8 @@ const tocar = async (pagina: Page, x: number, y: number): Promise<void> => {
   await pagina.waitForTimeout(120)
   await pagina.mouse.up()
 }
-/** Arrasta a ficha até a casa, com o mouse. */
-const levar = async (mestre: Page, pagina: Page, ficha: string, casa: { x: number; y: number }): Promise<void> => {
+/** Arrasta a ficha até a casa, com o mouse. `naMao`: o que se confere antes de soltar. */
+const levar = async (mestre: Page, pagina: Page, ficha: string, casa: { x: number; y: number }, naMao?: () => Promise<void>): Promise<void> => {
   const onde = (await noMestre(mestre)).fichas[ficha]
   if (onde === undefined) throw new Error(`sem ${ficha}`)
   await pagina.bringToFront()
@@ -83,8 +84,10 @@ const levar = async (mestre: Page, pagina: Page, ficha: string, casa: { x: numbe
   await pagina.waitForTimeout(150)
   await pagina.mouse.move(ate.x, ate.y, { steps: 14 })
   await pagina.waitForTimeout(150)
+  await naMao?.()
   await pagina.mouse.up()
 }
+const diferenca = (a: Cor | undefined, b: Cor | undefined): number => Math.max(...[0, 1, 2].map((c) => Math.abs((a?.[c] ?? 0) - (b?.[c] ?? 255))))
 const foto = async (pagina: Page, nome: string): Promise<void> => {
   if (FOTOS === '') return
   await pagina.bringToFront()
@@ -163,7 +166,15 @@ test('o carro e o bote do mapa viram veículo; as jogadoras sobem e dirigem, e o
   const doCarro = async () => (await noMestre(mestre)).fichas['Carro moderno']
   expect(await doCarro()).toMatchObject({ x: meio(CARRO.x), y: meio(CARRO.y), aBordo: 1 })
 
-  await levar(mestre, bia, 'Lia', { x: CARRO.x, y: 5 })
+  await levar(mestre, bia, 'Lia', { x: CARRO.x, y: 5 }, async () => {
+    await foto(bia, 'bia-3a-na-mao')
+    // O para-choque de antes virou rua, e o capô de agora está à frente dela, antes de qualquer resposta do mestre.
+    const [deAntes, rua, capo] = await coresNoChao(bia, [{ x: 3.3 * G, y: 2.5 * G }, { x: 8.5 * G, y: 4.5 * G }, { x: 4.5 * G, y: 6.6 * G }], 6)
+    expect(diferenca(deAntes, rua), 'o carro saiu do lugar com ela').toBeLessThan(25)
+    expect(diferenca(capo, rua), 'e já aponta para baixo na mão').toBeGreaterThan(40)
+    expect(await doCarro(), 'no mestre, nada andou').toMatchObject({ x: meio(CARRO.x), y: meio(CARRO.y), rotation: 90 })
+  })
+  await foto(bia, 'bia-3b-logo-que-soltou')
   await expect.poll(doCarro, { timeout: ESPERA, message: 'desceu a rua e o desenho aponta para baixo' }).toMatchObject({ x: meio(CARRO.x), y: meio(5), rotation: 180 })
   await foto(bia, 'bia-3-para-baixo')
   await foto(caio, 'caio-1-ve-o-carro')
@@ -183,6 +194,28 @@ test('o carro e o bote do mapa viram veículo; as jogadoras sobem e dirigem, e o
   expect(Math.abs(((await noMestre(mestre)).fichas.Bote?.rotation ?? 0) - 90), 'a proa segue apontando para onde ele rema').toBeLessThan(3)
   await foto(caio, 'caio-2-no-bote')
   await foto(mestre, 'mestre-3-os-dois-andando')
+  const doBote = async () => (await noMestre(mestre)).fichas.Bote
+  await levar(mestre, caio, 'Tomé', { x: 8, y: 9 })
+  await expect.poll(async () => (await doBote())?.y, { timeout: ESPERA, message: 'encostou na margem' }).toBe(meio(9))
+  await caio.waitForTimeout(600)
+  await levar(mestre, caio, 'Tomé', { x: 8, y: 6 })
+  await expect(caio.getByText('O bote não sai da água')).toBeVisible()
+  await foto(caio, 'caio-3-nao-sai-da-agua')
+  expect(await doBote()).toMatchObject({ x: meio(8), y: meio(9), soNaAgua: true })
+  await caio.getByRole('button', { name: 'Descer do veículo' }).click()
+  await expect.poll(async () => (await doBote())?.aBordo, { timeout: ESPERA }).toBe(0)
+  expect((await noMestre(mestre)).fichas['Tomé']?.y, 'em terra firme').toBeLessThan(9 * G)
+  await foto(caio, 'caio-4-em-terra')
+  await mestre.bringToFront()
+  await pickTool(mestre, 'Selecionar')
+  await tocar(mestre, meio(8), meio(9))
+  const presoNaAgua = mestre.getByRole('checkbox', { name: 'Só anda na água' })
+  if (!(await presoNaAgua.isVisible())) await mestre.getByRole('button', { name: /^Veículo/ }).first().click()
+  await expect(presoNaAgua).toBeChecked()
+  await presoNaAgua.scrollIntoViewIfNeeded()
+  await foto(mestre, 'mestre-3b-a-chave')
+  await presoNaAgua.click()
+  await expect.poll(async () => (await doBote())?.soNaAgua).toBe(false)
 
   // 4. A Bia desce, e o mestre devolve o objeto.
   await bia.bringToFront()
