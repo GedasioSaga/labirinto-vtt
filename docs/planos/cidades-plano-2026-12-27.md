@@ -62,7 +62,7 @@ Fora de `regions` e `walls`, porque toda conta do programa percorre essas listas
 ## 4. Rua e muralha
 **Rua. DECISÃO: é o Caminho que já existe**, com a marca `rua` e "só pintura". Curva pronta (`pontosDoCorredor`, `lib/floorSdf.ts:38`), traço pronto (`buildCaminhoShape`, `lib/terrenoDoChao.ts:312`) e cruzamento que já se funde no mesmo material (`FUSAO_EM_CASAS`, `:328`). Falta: a marca, as casas abrirem espaço e o corte do jogador.
 
-A rua sai cortada em trechos conhecidosA rua sai cortada em trechos conhecidos, como o rio (`aguaParaJogador`, `lib/agua/recorte.ts:376`), entregues como corredores comuns com id opaco. A página dela desenha sem mudar.
+A rua sai cortada em trechos conhecidos, como o rio (`aguaParaJogador`, `lib/agua/recorte.ts:376`), entregues como corredores comuns com id opaco. A página dela desenha sem mudar.
 
 **Muralha:** objeto próprio, não uma pilha de paredes.
 - **Do rio:** curva, ponto mais perto e corte por trecho (`lib/agua/forma.ts:16,87`).
