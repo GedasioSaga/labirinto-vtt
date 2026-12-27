@@ -58,13 +58,17 @@ jobs:
 
   # Windows de propósito: sem placa de vídeo, o Windows desenha o mapa bem mais rápido que o Linux
   # (medido em 26/12/2026 nos mesmos 84 testes: Windows 7 falhas, Linux 68). 1 navegador por máquina.
+  # Os arquivos de so-no-pc.json não rodam aqui. A máquina 21 roda só o mais longo (LONGO, 29 min
+  # sozinho): dentro de uma das 20 ele dobrava a espera. Ela vem primeiro para não ficar no fim da fila.
   tela:
     runs-on: windows-latest
     timeout-minutes: 90
+    env:
+      LONGO: buraco-na-mesa.spec.ts
     strategy:
       fail-fast: false
       matrix:
-        parte: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        parte: [21, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -76,10 +80,14 @@ jobs:
         continue-on-error: true
         working-directory: client
         shell: bash
-        run: >-
-          npx playwright test --config playwright.conhecidas.config.ts
-          --shard=${{ matrix.parte }}/${{ strategy.job-total }} --retries=1 --trace=off --reporter=list,json
+        run: |
+          if [ "$PARTE" = 21 ]; then QUAIS="e2e/$LONGO"; else
+            QUAIS="--shard=$PARTE/20"
+            export PW_IGNORAR="$LONGO;$(node ../.github/testes/so-no-pc.cjs)"
+          fi
+          npx playwright test --config playwright.conhecidas.config.ts $QUAIS --retries=1 --trace=off --reporter=list,json
         env:
+          PARTE: ${{ matrix.parte }}
           PW_WORKERS: '1'
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/resultado/tela-${{ matrix.parte }}.json
       - uses: actions/upload-artifact@v7
@@ -96,4 +104,4 @@ jobs:
         with: { sparse-checkout: .github }
       - uses: actions/download-artifact@v8
         with: { path: resultado, merge-multiple: true }
-      - run: node .github/testes/resumo.cjs resultado --codigo 8 --tela 20 --tipos ${{ needs.tipos.result }}
+      - run: node .github/testes/resumo.cjs resultado --codigo 8 --tela 21 --tipos ${{ needs.tipos.result }}

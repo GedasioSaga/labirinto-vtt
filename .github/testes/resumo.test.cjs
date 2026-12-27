@@ -54,3 +54,8 @@ test('o que só vale no PC não conta, por teste ou pelo arquivo inteiro; o vizi
   assert.equal(resumir({ ...base, testes: [falha], soNoPc: [{ arquivo: falha.arquivo }] }).ok, true)
   assert.equal(resumir({ ...base, testes: [falha], soNoPc: [{ arquivo: falha.arquivo, teste: 'fecha' }] }).ok, false)
 })
+
+test('o resumo diz quantos arquivos ficaram para o PC, para ninguém achar que rodou tudo', () => {
+  const soNoPc = [{ arquivo: 'e2e/a.spec.ts' }, { arquivo: 'e2e/b.spec.ts' }, { arquivo: 'e2e/c.spec.ts', teste: 'só um' }]
+  assert.match(resumir({ ...base, soNoPc }).texto, /faltam no PC do dono: 2\n/)
+})

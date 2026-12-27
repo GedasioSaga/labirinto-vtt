@@ -1,10 +1,10 @@
 // Junta o resultado de todas as máquinas num resumo só, em português simples.
 //
-//   node .github/testes/resumo.cjs <pasta> --codigo 8 --tela 16 --tipos success
+//   node .github/testes/resumo.cjs <pasta> --codigo 8 --tela 21 --tipos success
 //
 // Sai com 1 se houver falha nova, máquina que não entregou o resultado ou erro de tipos.
-// `so-no-pc.json` guarda o que só vale no PC do dono (placa de vídeo, medida de tempo, Windows):
-// continua rodando aqui, mas a falha não conta.
+// `so-no-pc.json` guarda o que só vale no PC do dono (placa de vídeo, medida de tempo, máquina lenta).
+// Arquivo inteiro de tela nem roda aqui (so-no-pc.cjs); item com `teste` roda, mas a falha não conta.
 'use strict'
 const fs = require('node:fs')
 const path = require('node:path')
@@ -70,6 +70,7 @@ function resumir({ testes, faltando, tipos, soNoPc }) {
     '- Falhas para olhar: ' + novas.length,
     '- Falhas que só valem no PC do dono: ' + (falhas.length - novas.length),
     '- Só passaram na 2ª tentativa: ' + oscilaram.length,
+    '- Arquivos que não rodam aqui, faltam no PC do dono: ' + soNoPc.filter((r) => !r.teste).length,
     '- Tipos e guarda do código: ' + (tipos === 'success' ? 'certos' : 'com erro, veja o job "tipos"'),
   ]
   if (faltando.length) linhas.push('- Máquinas que não entregaram o resultado: ' + faltando.join(', '))
