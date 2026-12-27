@@ -1,0 +1,64 @@
+import { sementeDoTexto } from '../../lib/dados3d/acaso'
+import type { MapData } from '../../types/map'
+import type { Cidade, PopulacaoDaCampanha, Zona } from '../../types/populacao'
+import { chaveDoMorador, moradiaDaCena, type Morador } from '../moradia/quemMoraOnde'
+import { pessoaDoCenso, type CidadeDoCenso, type PessoaDoCenso } from './censo'
+
+/*
+ * QUEM É AQUELE MORADOR (População, fatias 2 e 3): cada morador das casas da cena tem um número no censo, e o número dá sempre a mesma
+ * pessoa (`censo.ts`). A pessoa é a que dorme naquela cama: mudar a planta não troca ninguém. Nada é gravado aqui: só o "Falo com aquele
+ * ali" guarda. Puro.
+ */
+
+/** A zona dos moradores das casas de um mapa no censo (pelo id do mapa, que não muda quando ele vira cena de uma aventura). Nasce na cidade só quando o mestre fala com um deles. */
+export const zonaDasCasas = (mapaId: string): string => `casas-${mapaId}`
+/** Quantos números a zona das casas tem: folga para a cena cheia, sem repetir gente. */
+export const MORADORES_DAS_CASAS = 400
+/** A semente dos nomes enquanto a campanha não tem cidade; a que nasce da primeira conversa usa a mesma, e ninguém muda de nome. */
+export const SEMENTE_SEM_CIDADE = 'casas'
+
+const SEM_CIDADE: CidadeDoCenso = { semente: SEMENTE_SEM_CIDADE, epoca: 'medieval', consultados: [] }
+
+/** A cidade desta cena: a que a lista, senão a primeira da campanha; `null` = a campanha não tem nenhuma. */
+export function cidadeDaCena(populacao: PopulacaoDaCampanha | undefined, sceneId: string, mapaId: string): Cidade | null {
+  const cidades = populacao?.cidades ?? []
+  const zona = zonaDasCasas(mapaId)
+  return cidades.find((c) => c.zonas.some((z) => z.id === zona)) ?? cidades.find((c) => c.cenas.includes(sceneId)) ?? cidades[0] ?? null
+}
+
+/** A zona das casas como nasce. */
+export function zonaDasCasasNova({ id, name }: Pick<MapData, 'id' | 'name'>): Zona {
+  return { id: zonaDasCasas(id), nome: name.trim() === '' ? 'Casas' : `Casas de ${name.trim()}`, uso: 'moradia', padrao: 'medio', moradores: MORADORES_DAS_CASAS }
+}
+
+export interface CensoDasCasas {
+  readonly cidade: Cidade | null
+  readonly zona: Zona
+  /** O número de cada morador na zona, pela chave dele (`chaveDoMorador`). */
+  readonly numeros: ReadonlyMap<string, number>
+}
+
+/** Os números de todos os moradores da cena. Dois que cairiam no mesmo número: o segundo pega o próximo livre. */
+export function censoDasCasas(map: MapData, sceneId: string, populacao: PopulacaoDaCampanha | undefined): CensoDasCasas {
+  const cidade = cidadeDaCena(populacao, sceneId, map.id)
+  const zona = cidade?.zonas.find((z) => z.id === zonaDasCasas(map.id)) ?? zonaDasCasasNova(map)
+  // Quem já virou ficha continua com o número dele: ninguém mais o usa.
+  const usados = new Set(map.tokens.flatMap((t) => (t.censo?.zona === zona.id ? [t.censo.n] : [])))
+  const numeros = new Map<string, number>()
+  for (const { casa, quem, camas } of moradiaDaCena(map).casas) {
+    for (const n of quem) {
+      const morador = { casa: casa.id, n }
+      let numero = sementeDoTexto(`${zona.id}|${camas.get(n)?.chave ?? chaveDoMorador(morador)}`) % Math.max(1, zona.moradores)
+      for (let k = 0; k < zona.moradores && usados.has(numero); k += 1) numero = (numero + 1) % zona.moradores
+      usados.add(numero)
+      numeros.set(chaveDoMorador(morador), numero)
+    }
+  }
+  return { cidade, zona, numeros }
+}
+
+/** A pessoa que aquele morador é; `null` = ele não mora mais na cena. */
+export function pessoaDaCasa(censo: CensoDasCasas, morador: Morador): PessoaDoCenso | null {
+  const n = censo.numeros.get(chaveDoMorador(morador))
+  return n === undefined ? null : pessoaDoCenso(censo.cidade ?? SEM_CIDADE, censo.zona, n)
+}

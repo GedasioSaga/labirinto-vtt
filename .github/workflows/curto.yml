@@ -1,0 +1,90 @@
+# O TESTE CURTO: até 10 minutos, e é ele que deixa ou não uma mudança entrar na main (ordem do dono, 27/12/2026).
+# Tipos do projeto inteiro, a guarda do código e os testes de código mais perto do que mudou (.github/testes/escolher-curto.cjs).
+# A main só aceita pull request com o job "curto" verde. O teste grande, com a tela, é o testes.yml.
+# Repositório público: nada de segredo aqui, e nada da campanha do dono nos testes.
+name: Teste curto
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'flecha/**']
+
+permissions:
+  contents: read
+
+# Ramo de flecha: envio novo cancela o de antes. Na main cada entrada tem o seu resultado.
+concurrency:
+  group: curto-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
+jobs:
+  tipos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: node --test .github/testes/escolher-curto.test.cjs .github/testes/resumo.test.cjs
+      - run: npm ci
+      - name: Guarda do código
+        run: node scripts/guarda-do-codigo.cjs
+      - name: Tipos
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+        env: { NODE_OPTIONS: --max-old-space-size=12288 }
+
+  codigo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      # A base da comparação: num ramo de flecha, a main de agora; na main, o que ela era antes desta entrada.
+      - name: Buscar a base
+        id: base
+        run: |
+          if [ "$REF" = refs/heads/main ]; then alvo="$ANTES"; else alvo=main; fi
+          if git fetch -q --depth=1 origin "$alvo"; then echo "commit=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"; fi
+        env:
+          REF: ${{ github.ref }}
+          ANTES: ${{ github.event.before }}
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Testes de código
+        run: |
+          arquivos="$(node .github/testes/escolher-curto.cjs --base "$BASE" --parte $PARTE --partes $PARTES 2> escolha.txt)"
+          cat escolha.txt; cat escolha.txt >> "$GITHUB_STEP_SUMMARY"
+          cd client
+          rodar() { npx vitest run --project rapido "$@" --testTimeout=60000 --reporter=default --reporter=json --outputFile.json=../resultado.json 2>&1 | tee ../saida.txt; return "${PIPESTATUS[0]}"; }
+          rodar $arquivos && exit 0
+          # Uma segunda chance, se for pouco: teste que mede tempo perde na máquina lenta, e um relógio da página pode tocar
+          # depois que o teste acabou (o vitest reprova sem apontar teste, só o arquivo de onde veio).
+          falhos="$(node ../.github/testes/repetir-curto.cjs ../resultado.json ../saida.txt)"
+          [ -n "$falhos" ] || exit 1
+          echo "De novo: $falhos" | tee -a "$GITHUB_STEP_SUMMARY"
+          rodar $falhos
+        env:
+          BASE: ${{ steps.base.outputs.commit }}
+          PARTE: ${{ matrix.parte }}
+          PARTES: ${{ strategy.job-total }}
+
+  # O nome que a proteção da main cobra.
+  curto:
+    needs: [tipos, codigo]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "$TIPOS" = success && test "$CODIGO" = success
+        env:
+          TIPOS: ${{ needs.tipos.result }}
+          CODIGO: ${{ needs.codigo.result }}

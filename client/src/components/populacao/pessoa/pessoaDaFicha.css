@@ -1,0 +1,10 @@
+/*
+ * QUEM É ESTA FICHA (População, fatia 3): o cartão da pessoa no painel da ficha. O filete de latão à esquerda é o das fichas do livro do
+ * mestre; o texto comprido quebra a linha em vez de sair do painel. Nada anima.
+ */
+.lb-pessoa { display: flex; flex-direction: column; gap: 6px; margin: 0 0 var(--lb-space-3); padding: 10px 12px; border: 1px solid var(--lb-gr-filete-latao, var(--lb-color-brass)); border-left-width: 3px; border-radius: var(--lb-radius-sm); }
+.lb-pessoa__nome { display: flex; flex-direction: column; gap: 1px; margin: 0; font-size: var(--lb-font-size-md, 1rem); line-height: 1.25; color: var(--lb-color-parchment); overflow-wrap: anywhere; }
+.lb-pessoa__quem { font-size: var(--lb-font-size-sm); font-weight: 400; color: var(--lb-color-parchment-dim); }
+.lb-pessoa__linha { margin: 0; font-size: var(--lb-font-size-sm); line-height: 1.4; color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; }
+.lb-pessoa__quando { color: var(--lb-color-brass-bright); }
+.lb-pessoa__lembra { display: flex; flex-direction: column; gap: 4px; max-height: 12em; margin: 0; padding: 0; overflow-y: auto; list-style: none; font-size: var(--lb-font-size-sm); line-height: 1.4; color: var(--lb-color-parchment); overflow-wrap: anywhere; }

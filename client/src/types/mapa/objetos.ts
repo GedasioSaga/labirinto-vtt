@@ -348,9 +348,8 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   /** Prop não pode ser movido/editado. `undefined` === false (comportamento
    *  idêntico ao de hoje) — sem linha de migração. */
   locked?: boolean
-  /** Não renderiza NO EDITOR — organização de cena para o próprio mestre.
-   *  NÃO significa "invisível para o jogador": este app não tem segunda
-   *  tela/modo jogador, então essa promessa não existe. `undefined` === false
+  /** "Oculto no editor": fantasma transparente no mapa do mestre, e o
+   *  jogador nunca o recebe (`lib/nevoa/`). `undefined` === false
    *  (visível, comportamento idêntico ao de hoje) — sem linha de migração. */
   hidden?: boolean
   /** MOBÍLIA DESENHADA: o objeto é um móvel do catálogo (`lib/mobilia.ts`),

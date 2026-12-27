@@ -90,8 +90,8 @@ function IconeDaTrava({ rotulo, icone, ligado, onChange, dica }: IconeDaTravaPro
 /** O que a Rotação muda numa ficha: a foto gira; o disco sem foto é redondo e fica igual. */
 export const ROTACAO_DA_FICHA_HINT = 'Gira a foto da ficha. Sem foto, o disco fica igual.'
 
-/** "Oculto no editor" é arrumação do mestre: a ficha vira fantasma no editor (`tokensRenderer.ts`), e segue clicável. */
-export const OCULTO_NO_EDITOR_HINT = 'No editor, a ficha vira um fantasma transparente, ainda clicável.'
+/** O que "Oculto no editor" faz nos dois lados: o nome só conta o do mestre, e o recorte do jogador nunca entrega o item (F26, 27/12/2026). */
+export const OCULTO_NO_EDITOR_HINT = 'Os jogadores também não veem. No seu mapa, vira um fantasma transparente, ainda clicável.'
 
 /** O que separa "Congelado" do "Travado" logo acima: este segura o mestre também; aquele, só o jogador. */
 export const CONGELADO_HINT = 'O jogador não move esta ficha; você continua movendo.'
@@ -147,10 +147,10 @@ function CampoDeRotacao({ id, rotation, onRotationChange, describedBy, travado }
  * nunca `=== null`) antes de passar pra cá — este componente só exibe e
  * repassa o valor editado, não faz a checagem de opcional.
  *
- * "Oculto no editor" é o rótulo do toggle de propósito, não "Invisível":
- * `hidden` aqui é só organização de cena do mestre (ver Token.hidden em
- * types/map.ts). "Oculto para jogadores" (`secret`, A5) é o outro toggle:
- * o item fica no editor, só não sai no recorte do jogador.
+ * "Oculto no editor" (`hidden`) esconde dos dois: fantasma no editor, e fora
+ * do recorte do jogador. A frase embaixo diz isso. "Oculto para jogadores"
+ * (`secret`, A5) é o outro toggle: o item segue inteiro no editor, só não sai
+ * no recorte, e dá para revelar a alguns.
  */
 export function ItemTransformControls({
   title,
@@ -175,6 +175,7 @@ export function ItemTransformControls({
   // `htmlFor`/`id` e quebraria o clique no <label>. useId() gera um id único
   // por instância, mesmo padrão recomendado pra componente reusável do React.
   const rotationId = useId()
+  const ocultoHintId = useId()
   const campoDeRotacao = (describedBy?: string) =>
     rotation !== undefined && onRotationChange !== undefined ? (
       <CampoDeRotacao id={rotationId} rotation={rotation} onRotationChange={onRotationChange} describedBy={describedBy} travado={locked} />
@@ -254,7 +255,14 @@ export function ItemTransformControls({
           </p>
         </div>
       )}
-      {!rarosNoAvancado && chaveOcultoNoEditor()}
+      {!rarosNoAvancado && hidden !== undefined && onHiddenChange !== undefined && (
+        <div>
+          {chaveOcultoNoEditor(ocultoHintId)}
+          <p id={ocultoHintId} className="lb-field__hint lb-field__hint--fixa">
+            {OCULTO_NO_EDITOR_HINT}
+          </p>
+        </div>
+      )}
       {secret !== undefined && onSecretChange !== undefined && (
         <Toggle label="Oculto para jogadores" checked={secret} onChange={onSecretChange} />
       )}

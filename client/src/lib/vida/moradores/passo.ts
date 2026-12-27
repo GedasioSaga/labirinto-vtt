@@ -4,6 +4,7 @@ import type { Leito } from '../../../regras/moradia/leitos'
 import { meioDaCasinha } from '../../../regras/moradia/espacoDeParedes'
 import { pontoNoLugar, type LugarDaCena, type ParteDoLugar } from '../../../regras/moradia/lugares'
 import { camasGravadas, chaveDoMorador, moradiaDaCena, repartirAsCamas, type CasaComGente, type LojaComDono } from '../../../regras/moradia/quemMoraOnde'
+import { type PessoaDaLoja, pessoasDasLojas } from '../../../regras/populacao/loja/pessoas'
 import { paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { abismosDoMapa } from '../../abismoPintado'
 import { novoAndarilho, tiqueDoAndarilho } from '../../caminhamento/andarilho'
@@ -15,7 +16,7 @@ import { stairMidpoint } from '../../stairCurve'
 import { chaveDoFigurante } from '../gente/passo'
 import { salaDaVida, sortearPontoNaSala } from '../sala'
 import { CORPO_DO_FIGURANTE, type Figurante, type Ponto, type Sorte, VELOCIDADE_DO_FIGURANTE, virar } from '../tipos'
-import type { EstadoDoMorador, MetaDoMorador, MoradorPreso } from './estado'
+import type { EstadoDoMorador, LugarNaLoja, MetaDoMorador, MoradorPreso } from './estado'
 
 /*
  * O PASSO DOS MORADORES (População usa os cômodos, 26/12/2026): de dia cada um anda pela própria casa (abre porta, sobe
@@ -77,6 +78,8 @@ interface QuemE {
   readonly lugar: LugarDaCena
   readonly leito: Leito | null
   readonly loja: LojaComDono | null
+  /** Atende, ajuda, vigia ou espera na fila de uma loja (`regras/populacao/loja/pessoas.ts`). */
+  readonly naLoja: LugarNaLoja | null
 }
 
 /** O ponto cai em cima do móvel, com o giro dele. */
@@ -309,8 +312,10 @@ function comMetaDaHora(cena: Cena, f: Figurante, m: EstadoDoMorador, quer: MetaD
   const { agora, sorte, motor, sceneId } = cena.e
   const { mudaEm, ...resto } = m
   if (quer === m.meta) return { f, m: mudaEm === undefined ? m : resto, trocou: false }
-  if (mudaEm === undefined) return { f, m: { ...m, mudaEm: agora + sorte() * ESPERA_AO_MUDAR_MS }, trocou: false }
-  if (agora < mudaEm) return { f, m, trocou: false }
+  // Quem já foi atendido sai na hora: o de trás anda para o lugar dele.
+  const daFila = m.naLoja?.papel === 'fila'
+  if (mudaEm === undefined && !daFila) return { f, m: { ...m, mudaEm: agora + sorte() * ESPERA_AO_MUDAR_MS }, trocou: false }
+  if (mudaEm !== undefined && agora < mudaEm) return { f, m, trocou: false }
   motor.agenda.cancelar(chaveDoFigurante(sceneId, f.id))
   const { escadaPara: _escada, ...semEscada } = semPreso(resto)
   return { f: { ...f, esperaAte: 0 }, m: { ...semEscada, meta: quer, ...largarTrecho(m) }, trocou: true }
@@ -401,12 +406,24 @@ function comNumero(f: Figurante, morador: EstadoDoMorador, { casa, n }: QuemE): 
   return { f: { ...f, area: areaDaCasa(casa), morador: m }, m }
 }
 
+const naLojaDe = (p: PessoaDaLoja | undefined): LugarNaLoja | null => (p === undefined ? null : { lojaId: p.lojaId, papel: p.papel, lugar: p.lugar })
+
+/** A pessoa com o que ela faz na loja agora; nada mudou, a MESMA. */
+function comLugarNaLoja(f: Figurante, agora: LugarNaLoja | null): Figurante {
+  const { morador } = f
+  if (morador === undefined) return f
+  const { naLoja: antes, ...resto } = morador
+  if (agora === null) return antes === undefined ? f : { ...f, morador: resto }
+  return antes?.lojaId === agora.lojaId && antes.papel === agora.papel && antes.lugar === agora.lugar ? f : { ...f, morador: { ...resto, naLoja: agora } }
+}
+
 /** Um tique dos moradores da cena. Sem casa ligada, ninguém. */
 export function passoDosMoradores(e: EntradaDosMoradores): PassoDosMoradores {
-  const { casas, lojas } = moradiaDaCena(e.map)
+  const { casas } = moradiaDaCena(e.map)
   const daChave = new Map<string, Figurante>()
   for (const f of e.moradores) if (f.morador !== undefined) daChave.set(chaveDoMorador(f.morador), f)
-  const daLoja = new Map(lojas.flatMap((l) => (l.dono === null ? [] : [[chaveDoMorador(l.dono), l] as const])))
+  // Quem atende, a equipe e a fila: cada um com o lugar dele no balcão.
+  const daLoja = new Map(pessoasDasLojas(e.map, e.periodo, e.agora).map((p) => [chaveDoMorador(p.quem), p]))
   const cena = new Cena(e)
   const moradores: Figurante[] = []
   const portas: MudancaDePorta[] = []
@@ -416,7 +433,10 @@ export function passoDosMoradores(e: EntradaDosMoradores): PassoDosMoradores {
     const { casa, lugar, quem } = c
     if (lugar === null) return []
     const camas = camasDaCasa(c, daChave)
-    return quem.map((n): QuemE => ({ casa: casa.id, n, lugar, leito: camas.get(n) ?? null, loja: daLoja.get(chaveDoMorador({ casa: casa.id, n })) ?? null }))
+    return quem.map((n): QuemE => {
+      const pessoa = daLoja.get(chaveDoMorador({ casa: casa.id, n }))
+      return { casa: casa.id, n, lugar, leito: camas.get(n) ?? null, loja: pessoa?.loja ?? null, naLoja: naLojaDe(pessoa) }
+    })
   })
   const eram = reconhecer(e.moradores, daChave, pedidos)
   const foram = new Set(e.moradores)
@@ -425,12 +445,12 @@ export function passoDosMoradores(e: EntradaDosMoradores): PassoDosMoradores {
     if (antes?.morador !== undefined) {
       foram.delete(antes)
       const { f, m } = comNumero(antes, antes.morador, quem)
-      moradores.push(mover(cena, f, m, quem, portas))
+      moradores.push(comLugarNaLoja(mover(cena, f, m, quem, portas), quem.naLoja))
       continue
     }
     const novo = nascer(cena, quem, proximoId)
     if (novo === null) continue
-    moradores.push(novo)
+    moradores.push(comLugarNaLoja(novo, quem.naLoja))
     proximoId += 1
   }
   // Quem não mora mais (a casa saiu, diminuiu) larga o pedido de caminho.

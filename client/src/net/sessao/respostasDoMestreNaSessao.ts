@@ -4,9 +4,9 @@ import { acharItemNoMapa, type ItemNoMapa } from '../../lib/itemNoMapa'
 import { MOTIVO_PADRAO_DA_RECUSA, type TrocaPlayerMessage, type EstadoDaTroca, type TrocaResultadoMessage, type TrocaEntregueMessage } from '../protocoloDaTroca'
 import { nomeOuAlguem } from './utilidadesDaSessao'
 import { itemAVenda } from '../../lib/loja'
-import { cleanItemName, carriedItemsOf, type ItemChange, type ItemParaDar } from '../../lib/items'
-import { vendaNaFicha } from '../../lib/vendaDaLoja'
-import { moedasDe, tradeTooBig, cleanTradeTerms, canPay, type TradeAsk } from '../../lib/troca'
+import { carriedItemsOf, type ItemChange, type ItemParaDar } from '../../lib/items'
+import { entregaDaVenda } from './vendaDaBanca'
+import { tradeTooBig, cleanTradeTerms, canPay, type TradeAsk } from '../../lib/troca'
 import { type TradeProposeRefusal, type HostResult, type TradeUpdate } from './resultadoDaSessao'
 import { clampNoteText, type HostMessage, type SeatOption, type SeatClaimState } from '../protocol'
 import { MASTER_ROLLER_NAME, type HostDiceRoll, type DiceRequest } from '../../lib/dice'
@@ -247,21 +247,12 @@ export function criarRespostasDoMestreNaSessao(ctx: ContextoDasRespostasDoMestre
       if (scene === undefined || pin === undefined || item === null || token === undefined || !stillHis) {
         return reply(record.clientId, { type: 'pin.buy.rejected', reason: 'unavailable' })
       }
-      const daBanca = cleanItemName(item.nome)
-      const nome = item.acervo === undefined ? daBanca : itemParaElas({ ...item.acervo, nome: daBanca }).nome
-      // Id NOVO na mochila: a mesma mercadoria pode ser comprada de novo, e cada uma é um item (a do Acervo empilhável soma na vaga).
-      // Fase 5: a do Acervo chega inteira e o preço sai da bolsa NA MESMA mudança (`vendaNaFicha`).
-      const vendida = vendaNaFicha(carriedItemsOf(token), moedasDe(token), item, randomId(), itemParaElas)
-      if (vendida === 'semMoedas') return reply(record.clientId, { type: 'pin.buy.rejected', reason: 'no_coins' })
-      if (vendida === null) return reply(record.clientId, { type: 'pin.buy.rejected', reason: 'unavailable' })
+      // Fase 5: a do Acervo chega inteira e o preço sai da bolsa NA MESMA mudança; a conta é a do lojista que vende sozinho.
+      const entrega = entregaDaVenda(pin.id, item, token, randomId(), itemParaElas)
+      if (typeof entrega === 'string') return reply(record.clientId, { type: 'pin.buy.rejected', reason: entrega })
       return {
-        outbound: [{ clientId: record.clientId, msg: { type: 'pin.buy.answer', answer: 'sold', nome } }],
-        applyItems: {
-          ...backgroundSceneId(scene, world),
-          venda: { pinId: pin.id, itemId: item.id },
-          mochilas: [{ tokenId: token.id, mochila: vendida.mochila }],
-          ...(vendida.moedas === null ? {} : { bolsas: [{ tokenId: token.id, moedas: vendida.moedas }] }),
-        },
+        outbound: [{ clientId: record.clientId, msg: { type: 'pin.buy.answer', answer: 'sold', nome: entrega.nome } }],
+        applyItems: { ...backgroundSceneId(scene, world), ...entrega.change },
       }
     },
 

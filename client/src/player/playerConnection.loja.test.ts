@@ -83,7 +83,8 @@ describe('loja no cliente do jogador', () => {
   it('"Quero" manda o pedido e mostra que espera o mestre, sem prazo', () => {
     const { connection, socket } = jogando()
     expect(connection.buy('botica', 'xarope')).toBe(true)
-    expect(socket.sent).toEqual([{ type: 'pin.buy', pinId: 'botica', itemId: 'xarope' }])
+    // O número do pedido faz o mesmo toque chegando duas vezes valer uma compra só; o mestre antigo o ignora.
+    expect(socket.sent).toEqual([{ type: 'pin.buy', pinId: 'botica', itemId: 'xarope', pedido: expect.stringMatching(/./) }])
     expect(connection.getState().compra).toMatchObject({ pinId: 'botica', itemId: 'xarope', nome: 'Xarope', phase: 'sent' })
     expect(texto(connection)).toBe('Pedido enviado ao mestre: Xarope')
     vi.advanceTimersByTime(COMPRA_NOTICE_TTL_MS * 3)
@@ -105,9 +106,12 @@ describe('loja no cliente do jogador', () => {
     connection.buy('botica', 'xarope')
     socket.receive({ type: 'pin.buy.answer', answer: 'denied' })
     expect(texto(connection)).toBe('O mestre não vendeu Xarope')
+    const primeiro = socket.sent
     socket.sent = []
     expect(connection.buy('botica', 'xarope')).toBe(true)
-    expect(socket.sent).toEqual([{ type: 'pin.buy', pinId: 'botica', itemId: 'xarope' }])
+    // Pedir de novo é outro pedido: com o mesmo número, o mestre repetiria a resposta de antes.
+    expect(socket.sent).toEqual([{ type: 'pin.buy', pinId: 'botica', itemId: 'xarope', pedido: expect.stringMatching(/./) }])
+    expect(socket.sent).not.toEqual(primeiro)
   })
 
   it('a recusa do host vira aviso: longe, esperando, cedo demais, indisponível', () => {

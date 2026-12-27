@@ -1059,7 +1059,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const pasta = `${MAPAS}/adv_torta`
     const sala = (id: string, predio: unknown) => ({ ...TORRE_DO_CAIS, id, room: { ...TORRE_DO_CAIS.room, predio } })
     const cidade = POPULACAO_DA_CIDADE.cidades[0]
-    const mapa = { ...cenaDoCais(), regions: [sala('r_alta', { andares: 99, jeito: 'torre' }), sala('r_inventada', { andares: 2, jeito: 'castelo' })], gente: [{ ...GENTE_DO_CAIS, zona: 42 }], moradia: { casas: [...(MORADIA_DO_CAIS.casas ?? []), { id: 'casa-3', lugar: { sala: 7 }, moradores: 1 }], lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, dono: { casa: 'casa-1', n: -1 } }] } }
+    const mapa = { ...cenaDoCais(), regions: [sala('r_alta', { andares: 99, jeito: 'torre' }), sala('r_inventada', { andares: 2, jeito: 'castelo' })], gente: [{ ...GENTE_DO_CAIS, zona: 42 }], moradia: { casas: [...(MORADIA_DO_CAIS.casas ?? []), { id: 'casa-3', lugar: { sala: 7 }, moradores: 1 }], lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, dono: { casa: 'casa-1', n: -1 }, banca: 7, fila: 99, equipe: { ajudantes: 0 }, boato: { texto: '  ' }, paga: 101, pergunta: 'sim', ficha: 7 }] } }
     const aventura = { ...AVENTURA_DA_CIDADE, id: 'adv_torta', populacao: { ...POPULACAO_DA_CIDADE, cidades: [{ ...cidade, zonas: [...cidade.zonas, { ...cidade.zonas[0], id: 7 }] }] } }
     // Os arquivos como alguém os editou à mão: direto no disco, sem passar pelo gravador do app.
     disco.textos.set(`${pasta}/map.json`, JSON.stringify(mapa))
@@ -1697,10 +1697,10 @@ const TORRE_DO_CAIS: MapData['regions'][number] = {
 const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel' }
 const EFEITOS_DO_CAIS: EfeitosDosPredios = { veu: { ligado: true, valor: 50 }, janelas: { ligado: false, valor: 60 } }
 const GENTE_DO_CAIS: NonNullable<MapData['gente']>[number] = { id: 'g_cais', sala: 'r_torre', quantidade: 12, zona: 'z_cais' }
-/** QUEM MORA ONDE (26/12/2026): a casa numa Sala, outra num espaço só de paredes no 1º piso, e a loja com hora e dono fora do padrão. */
+/** QUEM MORA ONDE (26/12/2026): a casa numa Sala, outra num espaço só de paredes no 1º piso, e a loja com hora e dono fora do padrão, com tudo da LOJA COMPLETA (27/12). */
 const MORADIA_DO_CAIS: NonNullable<MapData['moradia']> = {
   casas: [{ id: 'casa-1', lugar: { sala: 'r_torre' }, moradores: 5 }, { id: 'casa-2', lugar: { x: 320, y: 96, piso: 1 }, moradores: 2 }],
-  lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, abre: ['tarde', 'noite'], dono: { casa: 'casa-2', n: 1 } }],
+  lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, abre: ['tarde', 'noite'], dono: { casa: 'casa-2', n: 1 }, banca: 'pino-banca', fila: 3, equipe: { ajudantes: 2, vigia: true }, boato: { texto: 'O moinho acende sozinho.', ouviram: ['Ana'] }, paga: 0, pergunta: true, ficha: 't_lojista' }],
 }
 const AVENTURA_DA_CIDADE: Adventure = {
   version: ADVENTURE_VERSION,

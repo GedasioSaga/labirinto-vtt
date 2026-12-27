@@ -23,6 +23,7 @@ import { parseObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { parseColheitaPlayerMessage } from '../protocoloDaColheita'
 import { parsePassagemPlayerMessage } from '../protocoloDaPassagem'
 import { parseVolantePlayerMessage } from '../protocoloDoVolante'
+import { lerPedidoDoBalcao } from '../protocoloDoBalcao'
 import { parsePuzzlePlayerMessage } from '../protocoloDoPuzzle'
 import { parseDocumentoPlayerMessage } from '../protocoloDoDocumento'
 import { parseFogoPlayerMessage } from '../protocoloDoFogo'
@@ -551,8 +552,11 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return isBoundedString(value.pinId, 1, REQ_ID_MAX_LENGTH) ? { type: 'pin.take', pinId: value.pinId } : null
     case 'pin.buy':
       return isBoundedString(value.pinId, 1, REQ_ID_MAX_LENGTH) && isBoundedString(value.itemId, 1, REQ_ID_MAX_LENGTH)
-        ? { type: 'pin.buy', pinId: value.pinId, itemId: value.itemId }
+        ? { type: 'pin.buy', pinId: value.pinId, itemId: value.itemId, ...(isBoundedString(value.pedido, 1, REQ_ID_MAX_LENGTH) ? { pedido: value.pedido } : {}) }
         : null
+    case 'balcao.falar':
+    case 'balcao.vender':
+      return lerPedidoDoBalcao(value)
     case 'item.acender':
       return isBoundedString(value.tokenId, 1, REQ_ID_MAX_LENGTH) && isBoundedString(value.itemId, 1, REQ_ID_MAX_LENGTH) && typeof value.acesa === 'boolean'
         ? { type: 'item.acender', tokenId: value.tokenId, itemId: value.itemId, acesa: value.acesa }

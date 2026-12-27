@@ -1,0 +1,33 @@
+// node --test .github/testes/escolher-curto.test.cjs
+'use strict'
+const assert = require('node:assert/strict')
+const { test } = require('node:test')
+const { distancias, escolher } = require('./escolher-curto.cjs')
+
+test('a distância segue quem importa quem, sem dar volta', () => {
+  const donos = new Map([
+    ['src/regra.ts', new Set(['src/tela.tsx', 'src/regra.test.ts'])],
+    ['src/tela.tsx', new Set(['src/tela.test.tsx', 'src/regra.ts'])],
+  ])
+  const longe = distancias(['src/regra.ts'], donos)
+  assert.deepEqual([...longe], [['src/regra.ts', 0], ['src/tela.tsx', 1], ['src/regra.test.ts', 1], ['src/tela.test.tsx', 2]])
+})
+
+test('o que mudou e o núcleo entram antes do que está longe, e o que não cabe é contado', () => {
+  const longes = Array.from({ length: 400 }, (_, i) => `src/longe${i}.test.ts`)
+  const longe = new Map([['src/mudou.test.ts', 0], ...longes.map((a) => [a, 3])])
+  const testes = [...longes, 'src/mudou.test.ts', 'src/puzzles/roda.test.ts', 'src/nadaAVer.test.ts']
+  const { maquinas, fora } = escolher({ testes, longe, tempos: {}, partes: 1 })
+  assert.deepEqual(maquinas[0].arquivos.slice(0, 2), ['src/mudou.test.ts', 'src/puzzles/roda.test.ts'])
+  assert.equal(maquinas[0].arquivos.includes('src/nadaAVer.test.ts'), false)
+  assert.equal(maquinas[0].arquivos.length + fora.length, 402)
+  assert.ok(maquinas[0].gasto <= 240)
+})
+
+test('arquivo demorado só roda se ele mesmo mudou', () => {
+  const tempos = { 'src/robo.test.ts': 300, 'src/outro.test.ts': 300 }
+  const longe = new Map([['src/robo.test.ts', 0], ['src/outro.test.ts', 1]])
+  const { maquinas, fora } = escolher({ testes: Object.keys(tempos), longe, tempos, partes: 1 })
+  assert.deepEqual(maquinas[0].arquivos, ['src/robo.test.ts'])
+  assert.deepEqual(fora, ['src/outro.test.ts'])
+})

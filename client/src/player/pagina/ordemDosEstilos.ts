@@ -183,3 +183,5 @@ import './campanha/DataDaCampanha'
 import '../AvisoDeViagem'
 // A frase do Narrador no alto da tela e a letra dela no chat (`narracaoNaTela.css`).
 import '../narracao/NarracaoNaTela'
+// O balcão da loja no cartão do pino (`playerBalcao.css`).
+import '../cartaoDoPino/PlayerBalcao'

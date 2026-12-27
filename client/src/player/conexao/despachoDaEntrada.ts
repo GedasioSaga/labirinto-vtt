@@ -134,6 +134,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           ctx.clearCompraTimer()
           ctx.setState({ compra: undefined })
         }
+        if (ctx.state.balcao !== undefined) ctx.setState({ balcao: undefined })
         // TROCA: a oferta também morre no host com a queda — o cartão ofereceria o que ninguém espera.
         ctx.forgetTrade()
         // FICHA DE PERSONAGEM: o pedido que estava no ar não terá resposta; a tela continua com o rascunho.
@@ -201,6 +202,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           item: undefined,
           // Sem ficha, não há "Quero" que chegue: o host também o esqueceu com a ficha.
           compra: undefined,
+          balcao: undefined,
           lever: undefined,
           // Sem ficha, não há o que esconder: a espera e a recusa saem.
           hide: undefined,

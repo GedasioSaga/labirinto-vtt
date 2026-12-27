@@ -385,6 +385,18 @@ export function amostrasDoAbismo(abismo: Pick<Abismo, 'pontos' | 'ilhas'>, passo
   return amostras
 }
 
+/** O passo das amostras que o recorte e o passo da ficha perguntam: o mesmo, para os dois nunca discordarem. */
+const passoDasAmostras = (grid: number): number => Math.max(4, grid / 2)
+
+/** O abismo MORA em `mora` (a zona oculta, a sala secreta): a maioria das amostras dele está lá. */
+export function abismoMoraEm(abismo: Pick<Abismo, 'pontos' | 'ilhas'>, grid: number, mora: (p: RegionPoint) => boolean): boolean {
+  return amostrasQueMoram(amostrasDoAbismo(abismo, passoDasAmostras(grid)), mora)
+}
+
+function amostrasQueMoram(amostras: readonly RegionPoint[], mora: (p: RegionPoint) => boolean): boolean {
+  return amostras.filter(mora).length * 2 > amostras.length
+}
+
 /**
  * Os abismos que vão ao jogador: os do piso do grupo que encostam no que ele
  * conhece (`conhece`: visão, explorado, cômodo lembrado), fora de lugar
@@ -402,12 +414,12 @@ export function abismosParaJogador(
   mora: (p: RegionPoint) => boolean = () => false,
 ): Abismo[] | undefined {
   if (lista === undefined || lista.length === 0) return undefined
-  const passo = Math.max(4, grid / 2)
+  const passo = passoDasAmostras(grid)
   const saem = lista.filter((abismo) => {
     if (pisoDe(abismo) !== piso || abismo.pontos.length < 3) return false
     const amostras = amostrasDoAbismo(abismo, passo)
     if (amostras.length === 0) return false
-    if (amostras.filter(mora).length * 2 > amostras.length) return false
+    if (amostrasQueMoram(amostras, mora)) return false
     return amostras.some((p) => !escondido(p) && conhece(p))
   })
   return saem.length === 0 ? undefined : saem

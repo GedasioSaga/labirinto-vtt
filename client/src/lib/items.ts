@@ -2,10 +2,11 @@ import type { CarriedItem, DadosDoItem, MapData, Pin, PinItem, Prop, Token } fro
 import { tokenRadiusOf } from './doorReach'
 import { cleanItemName, dadosDoItemLidos, ITEM_QUANTIDADE_MAX } from './leituraDoItem'
 import { penteDaVagaLido } from './itens/leitura'
-import { venderItem } from './loja'
+import { reporItem, venderItem } from './loja'
 import { ALCANCE_DE_TOQUE_CASAS } from '../regras/alcance'
 import { mapaComColhido, type ColhidoNoObjeto } from '../regras/colheita/registro'
 import { mapaComCassino, type MudancaDoCassino } from '../regras/cassino/fichas'
+import { mapaComBoatoOuvido } from '../regras/populacao/loja/boato'
 
 // A leitura do item mora em `lib/leituraDoItem.ts` (a loja lê por lá sem ciclo); daqui ela segue exportada como antes.
 export {
@@ -139,6 +140,10 @@ export interface ItemChange {
   colhido?: ColhidoNoObjeto
   /** O CASSINO: a conta e o prêmio que cresce, novos, na MESMA mudança da bolsa e da mochila (`regras/cassino/fichas.ts`). */
   cassino?: MudancaDoCassino
+  /** O LOJISTA COMPRA (População, fatia 2): a mercadoria que ganha um no estoque, na MESMA mudança da mochila e da bolsa de quem vendeu. */
+  reposta?: { pinId: string; itemId: string }
+  /** O BOATO DO LOJISTA: a loja da cena anota quem ouviu (`regras/populacao/loja/boato.ts`). */
+  boatoOuvido?: { lojaId: string; quem: string }
 }
 
 /** A bolsa nova de uma ficha (MOEDAS E TROCA). */
@@ -267,7 +272,10 @@ export function giveTargets(map: MapData, ownTokenIds: readonly string[], partyT
 export function applyItemChange(map: MapData, change: ItemChange): MapData {
   const venda = change.venda
   const vendido = venda === undefined ? map : venderItem(map, venda.pinId, venda.itemId)
-  const comColhido = change.colhido === undefined ? vendido : mapaComColhido(vendido, change.colhido)
+  const { reposta, boatoOuvido } = change
+  const comReposta = reposta === undefined ? vendido : reporItem(vendido, reposta.pinId, reposta.itemId)
+  const comBoato = boatoOuvido === undefined ? comReposta : mapaComBoatoOuvido(comReposta, boatoOuvido)
+  const comColhido = change.colhido === undefined ? comBoato : mapaComColhido(comBoato, change.colhido)
   const comFichas = change.cassino === undefined ? comColhido : mapaComCassino(comColhido, change.cassino)
   return applyBackpacksAndPins(comFichas, change)
 }

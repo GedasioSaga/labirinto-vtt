@@ -86,7 +86,7 @@ describe('a imagem para os jogadores não conta o segredo', () => {
     const plataforma = (id: string, x: number, extra: object = {}) => ({ id, x: x * G, y: 5 * G, largura: 2 * G, altura: 2 * G, paradas: [0, 1], atual: 0, segundos: 3, aparencia: 'madeira' as const, ...extra })
     const imagem = mapForImageExport(
       cena({
-        regions: [sala('Salão', 2, 2, 10, 8, { room: { shape: 'rect', name: 'Salão', faccao: 'Culto', dentroVeFora: true } }), sala('Cofre', 10, 3, 14, 8, { secret: true })],
+        regions: [sala('Salão', 2, 2, 10, 8, { room: { shape: 'rect', name: 'Salão', faccao: 'Culto', dentroVeFora: true } }), { ...sala('Lama', 14, 10, 16, 12), room: undefined, custoDeAndar: 2 }, sala('Cofre', 10, 3, 14, 8, { secret: true })],
         walls: [parede('trancada', 2, 8, 3, 8, { door: porta({ locked: true }) })],
         tokens: [guarda],
         pocas: [poca('fora', 4, 6), poca('secreta', 5, 6, { secret: true }), poca('no-cofre', 12, 5)],
@@ -108,6 +108,8 @@ describe('a imagem para os jogadores não conta o segredo', () => {
     expect(imagem.tokens[0].vigia).toBeUndefined()
     expect(imagem.regions[0].room).toEqual({ shape: 'rect', name: 'Salão' })
     expect([imagem.conveyors, imagem.gatilhos]).toEqual([undefined, []])
+    // A marca do terreno difícil é do mestre: a área sai na imagem sem o custo que a desenha.
+    expect(imagem.regions.map((r) => r.custoDeAndar)).toEqual([undefined, undefined])
   })
 
   it('a textura da sala vizinha fica; a da sala secreta sai', () => {

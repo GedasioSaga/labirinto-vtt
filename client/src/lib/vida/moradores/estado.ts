@@ -1,3 +1,4 @@
+import type { PapelNaLoja } from '../../../regras/populacao/loja/pessoas'
 import type { Andarilho, MotivoDoAndarilho } from '../../caminhamento/andarilho'
 import type { Ponto } from '../tipos'
 
@@ -24,6 +25,13 @@ export interface MoradorPreso {
   readonly portas: readonly string[]
 }
 
+/** O que ele faz numa loja agora (População, fatia 2): a tela do mestre lê daqui quem está na fila. */
+export interface LugarNaLoja {
+  readonly lojaId: string
+  readonly papel: PapelNaLoja
+  readonly lugar: number
+}
+
 export interface EstadoDoMorador {
   /** O id da `CasaMorada` e o número dele nela. */
   readonly casa: string
@@ -47,4 +55,6 @@ export interface EstadoDoMorador {
   readonly mudaEm?: number
   /** As portas que ele abriu e ainda não fechou, do trecho anterior. */
   readonly deixou?: readonly string[]
+  /** Ausente = não trabalha nem espera em loja nenhuma agora. Só do mestre. */
+  readonly naLoja?: LugarNaLoja
 }

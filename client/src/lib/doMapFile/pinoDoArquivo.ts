@@ -142,6 +142,8 @@ export function lerPinoDoArquivo(p: Pin): Pin {
     // CABINE DE TRANSPORTE: `cabine` é só do recorte do jogador (a cabine mora
     // na aventura). Arquivo editado à mão que o traga não o põe no mapa do mestre.
     cabine: undefined,
+    // O BALCÃO DA LOJA (População, fatia 2): `balcao` é só do recorte do jogador, montado a cada envio.
+    balcao: undefined,
     // ESTADO DO MUNDO: regra torta volta AUSENTE (o pino de sempre); o `...p` copiaria o valor cru.
     porEstado: regraDePinoDoArquivo(p.porEstado),
     // CHAVE ABRE PORTA no pino trancado: campo NOVO e OPCIONAL, com a mesma

@@ -2,10 +2,11 @@
  * Fatia da store do mapa: QUEM MORA ONDE (População usa os cômodos, 26/12/2026). Cada botão é um passo do Ctrl+Z; a conta é
  * `regras/moradia/mudancas.ts`. Entra na store junto da gente de fundo (`fatiaDaGente.ts`), que é o mesmo assunto.
  */
-import type { Periodo } from '../../types/map'
+import type { Periodo, Pin } from '../../types/map'
 import type { LugarDaMoradia } from '../../types/mapa/moradia'
 import { comCasas, comLoja, comLojaMudada, comMoradores, comMudancaDeCasa, semCasa, semLoja } from '../../regras/moradia/mudancas'
 import type { Morador } from '../../regras/moradia/quemMoraOnde'
+import { comLojaPorDentro, comMercadorias, type MudancaDaLoja } from '../../regras/populacao/loja/mudancas'
 import type { ContextoDaStore } from './contexto'
 
 export interface AcoesDaMoradia {
@@ -19,6 +20,10 @@ export interface AcoesDaMoradia {
   abrirLoja: (lugar: LugarDaMoradia) => void
   fecharLoja: (lojaId: string) => void
   mudarLoja: (lojaId: string, muda: { abre?: readonly Periodo[]; dono?: Morador | null }) => void
+  /** A LOJA COMPLETA (População, fatia 2): a fila, a equipe, o boato e a compra. Mexer seguido no mesmo campo é um Ctrl+Z só. */
+  mudarLojaPorDentro: (lojaId: string, muda: MudancaDaLoja) => void
+  /** O ponto "!" das mercadorias entra no balcão já ligado à loja, num passo só. */
+  porMercadorias: (lojaId: string, pino: Pin) => void
 }
 
 export function criarFatiaDaMoradia(ctx: ContextoDaStore): AcoesDaMoradia {
@@ -30,5 +35,7 @@ export function criarFatiaDaMoradia(ctx: ContextoDaStore): AcoesDaMoradia {
     abrirLoja: (lugar) => ctx.passoSeMudou((map) => comLoja(map, lugar)),
     fecharLoja: (lojaId) => ctx.passoSeMudou((map) => semLoja(map, lojaId)),
     mudarLoja: (lojaId, muda) => ctx.passoSeMudou((map) => comLojaMudada(map, lojaId, muda)),
+    mudarLojaPorDentro: (lojaId, muda) => ctx.passoSeMudou((map) => comLojaPorDentro(map, lojaId, muda), `loja:${lojaId}:${Object.keys(muda).join()}`),
+    porMercadorias: (lojaId, pino) => ctx.passoSeMudou((map) => comMercadorias(map, lojaId, pino)),
   }
 }

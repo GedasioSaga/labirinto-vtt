@@ -3,6 +3,8 @@ import { criarEstadoPorConexao, criarEstadoPorJogador } from './registroDeEstado
 import type { HostSession, HostSessionOptions } from './contratoDaSessao'
 import type { CenarioLidoMessage } from './protocol'
 import type { MapData } from '../types/map'
+import { ACERVO_DA_VAGA } from '../lib/nuvem/mochilaDoJogador'
+import { periodoDaCena } from '../lib/periodo'
 import { type LoanTerms } from '../lib/tokenLoan'
 import { pisoDoJogador, type SceneAlarm } from '../lib/fogFilter'
 import { type HostDiceRoll } from '../lib/dice'
@@ -512,13 +514,16 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
     handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever, handleObjetoAcionar,
-    findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
+    handleBalcaoFalar, handleBalcaoVender, memoriaDoBalcao, findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
   } = criarPortasEPinosNaSessao({
     now, randomId, players, byClient, ownership, lastDoorToggleAt, pendingDoors, lastDoorRequestAt, pendingHides,
     lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt, pinAudiences,
     loans, helperLoans, pendingBarDisputes, loansFor, ferrolhoAtivo, tirarFerrolho, correrFerrolho, mudarBarra,
-    barraAtiva, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, tocarNaLista,
+    barraAtiva, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, tocarNaLista, itemParaElas,
+    periodoAqui: (map) => periodoDaCena(map, sessionPeriod()), acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA,
   })
+  porJogador.registrar('jogador', memoriaDoBalcao.ultimoPedido)
+  porJogador.registrar('jogador', memoriaDoBalcao.atendidos)
 
   // TROCAS: dar item e moedas, a troca entre jogadores, a mochila e o NPC (sessao/trocasNaSessao.ts). Depois das portas.
   const {
@@ -743,7 +748,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleTokenEdit, handleTokenAura, handleItemAcender, handleItemUsar, handlePersonagemCriar, handlePersonagemEditar,
     handlePersonagemImagem, handlePersonagemAjustar, handleLivroPedir, handleTravelRequest, handlePeek, handleTravelCancel,
     handleCabineCall, handlePlayerLaser, handleMedidaDoJogador, handleMiraDaBatalha, handleBatalha, handleBatalhaDBT,
-    handleClueRead, handleCluePeers, handleClueShow, handlePinTake, handlePinBuy, handleItemGive, handleCoinsGive,
+    handleClueRead, handleCluePeers, handleClueShow, handlePinTake, handlePinBuy, handleBalcaoFalar, handleBalcaoVender, handleItemGive, handleCoinsGive,
     handleTradeAnswer, handleTradeCounter, handleCallRaise, handleMyNotesSet, handleCallLower, handlePointAction, handleDiceRoll,
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,

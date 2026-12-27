@@ -1,0 +1,13 @@
+/*
+ * A LOJA POR DENTRO (População, fatia 2): mercadorias, equipe, fila e boato dentro da linha da loja. Um filete separa cada parte; o título é
+ * o do livro. Escopado em `.pop`; nada anima além do que o Grimório já anima.
+ */
+.pop .pop-loja { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--lb-gr-filete-latao); }
+.pop .pop-loja__titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; font-size: var(--lb-font-size-sm); font-weight: 600; color: var(--lb-color-brass-bright); }
+.pop .pop-loja__titulo small { font-weight: 400; color: var(--lb-color-parchment-dim); font-variant-numeric: tabular-nums; }
+.pop .pop-loja__gente { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; counter-reset: vez; }
+.pop .pop-loja__gente li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px; font-size: var(--lb-font-size-sm); }
+.pop .pop-loja__gente b { font-weight: 500; overflow-wrap: anywhere; color: var(--lb-color-parchment); }
+.pop .pop-loja__gente small { color: var(--lb-color-parchment-dim); text-align: right; }
+.pop .pop-loja__gente[data-ordem='true'] li { grid-template-columns: 1.4em minmax(0, 1fr) auto; counter-increment: vez; }
+.pop .pop-loja__gente[data-ordem='true'] li::before { content: counter(vez); color: var(--lb-color-brass); font-variant-numeric: tabular-nums; }

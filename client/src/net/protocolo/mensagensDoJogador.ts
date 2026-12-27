@@ -29,6 +29,7 @@ import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
 import type { ColheitaPlayerMessage } from '../protocoloDaColheita'
 import type { PassagemPlayerMessage } from '../protocoloDaPassagem'
 import type { VolantePlayerMessage } from '../protocoloDoVolante'
+import type { BalcaoFalarMessage, BalcaoVenderMessage } from '../protocoloDoBalcao'
 import type { DiceRolarMessage } from '../protocoloDosDados'
 import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
 import type { NarracaoSubiuMessage } from '../protocoloDaNarracao'
@@ -411,6 +412,8 @@ export interface PinBuyMessage {
   type: 'pin.buy'
   pinId: string
   itemId: string
+  /** O id do toque: na loja que vende sozinha, o mesmo pedido chegando de novo não cobra duas vezes. Ausente = página antiga. */
+  pedido?: string
 }
 
 /**
@@ -812,6 +815,9 @@ export type PlayerMessage =
   | PinTravelRequestMessage
   | PinTakeMessage
   | PinBuyMessage
+  // O BALCÃO DA LOJA (27/12/2026): falar com o lojista e vender a ele (`protocoloDoBalcao.ts`).
+  | BalcaoFalarMessage
+  | BalcaoVenderMessage
   | ItemGiveMessage
   | PinTravelCancelMessage
   | CoinsGiveMessage

@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { create } from 'zustand'
 import { PRELUDIO_AO_LADO } from '../../lib/preparo/preludioAoLado'
+import type { OndeEsta } from '../estado/lugar'
 import type { FocoNoPreludio } from '../janela/portaDaJanela'
 
 /**
@@ -15,8 +16,11 @@ interface PainelAoLado {
   readonly montado: boolean
   /** Abriu ou fechou pelo teclado: aparece parado (ação de teclado não anima). */
   readonly peloTeclado: boolean
-  /** Um link do mapa pediu este lugar; `vez` distingue dois pedidos iguais. */
-  readonly pedido: { readonly foco: FocoNoPreludio; readonly vez: number } | null
+  /**
+   * Um link do mapa pediu este lugar, ou a janela própria fechou nele; `vez` distingue dois pedidos iguais.
+   * `cedeASessao` = se a sessão do mapa mudou até o painel abrir, ele abre nela.
+   */
+  readonly pedido: { readonly foco: FocoNoPreludio; readonly vez: number; readonly cedeASessao: boolean } | null
 }
 
 export const usePainelAoLado = create<PainelAoLado>()(() => ({ aberto: false, montado: false, peloTeclado: false, pedido: null }))
@@ -47,7 +51,14 @@ export function abrirAoLado({ foco = null, peloTeclado = false }: { foco?: FocoN
   if (!PRELUDIO_AO_LADO) return
   if (foco !== null) vez += 1
   guardarModo('lado')
-  usePainelAoLado.setState((antes) => ({ aberto: true, montado: true, peloTeclado, pedido: foco === null ? antes.pedido : { foco, vez } }))
+  usePainelAoLado.setState((antes) => ({ aberto: true, montado: true, peloTeclado, pedido: foco === null ? antes.pedido : { foco, vez, cedeASessao: false } }))
+}
+
+/** O Prelúdio saiu da janela própria, que estava aqui: o painel à vista já abre neste lugar; o fechado, da próxima vez. */
+export function receberDaJanela(onde: OndeEsta): void {
+  if (!PRELUDIO_AO_LADO) return
+  vez += 1
+  usePainelAoLado.setState(({ aberto }) => ({ pedido: { foco: onde, vez, cedeASessao: !aberto } }))
 }
 
 export function fecharAoLado(peloTeclado = false): void {

@@ -105,8 +105,11 @@ function fichaDaImagem(token: Token): Token {
   return ficha
 }
 
-/** A sala sem o que é do mestre e o mapa desenha: quem manda nela, "Ver através das paredes" e o nome que ele escondeu. */
-function salaDaImagem(region: Region): Region {
+/** A área sem o que é do mestre e o mapa desenha: o custo do terreno, quem manda nela, "Ver através das paredes" e o nome que ele escondeu. */
+function salaDaImagem(comCusto: Region): Region {
+  // O custo do terreno sai de toda área: é ele que desenha os triângulos do "Terreno difícil".
+  const { custoDeAndar: _custo, ...semCusto } = comCusto
+  const region = comCusto.custoDeAndar === undefined ? comCusto : semCusto
   if (region.room === undefined) return region
   const { faccao: _faccao, dentroVeFora: _dentro, foraVeDentro: _fora, ...room } = region.room
   return { ...region, room: room.nameHiddenFromPlayers === true ? { ...room, name: '' } : room }

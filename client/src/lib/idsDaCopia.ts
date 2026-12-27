@@ -167,7 +167,7 @@ export function comIdsNovos(map: MapData, ids: IdsTrocados): MapData {
     ...(map.gatilhos === undefined ? {} : { gatilhos: map.gatilhos.map((g) => ({ ...g, regionId: id('region', g.regionId) })) }),
     ...(map.conveyors === undefined ? {} : { conveyors: map.conveyors.map((c) => ({ ...c, roomId: id('region', c.roomId) })) }),
     ...(map.gente === undefined ? {} : { gente: map.gente.map((area) => ({ ...area, sala: id('region', area.sala) })) }),
-    ...(map.moradia === undefined ? {} : { moradia: comIdsDaMoradia(map.moradia, (sala) => id('region', sala), (objeto) => id('prop', objeto)) }),
+    ...(map.moradia === undefined ? {} : { moradia: comIdsDaMoradia(map.moradia, (sala) => id('region', sala), (objeto) => id('prop', objeto), (pino) => id('pin', pino), (ficha) => id('token', ficha)) }),
     ...(map.plataformas === undefined ? {} : { plataformas: map.plataformas.map((p) => (p.sala === undefined ? p : { ...p, sala: id('region', p.sala) })) }),
     ...(map.vidaDaCena?.proibidas === undefined ? {} : { vidaDaCena: { ...map.vidaDaCena, proibidas: salas(map.vidaDaCena.proibidas) } }),
     ...(map.desafios === undefined ? {} : { desafios: map.desafios.map((desafio) => noDesafio(desafio, id)) }),

@@ -97,6 +97,24 @@ describe('o passo dos moradores', () => {
     expect(c.map().walls.filter((w) => w.door?.open === true)).toEqual([])
   })
 
+  it('a loja completa: a ajudante atrás do balcão e a fila na frente, que anda; fechou a loja, a fila volta para casa', () => {
+    const c = cena(vila(false, { moradia: { casas: [{ id: 'casa-1', lugar: { sala: 'c' }, moradores: 6 }], lojas: [{ id: 'loja-1', lugar: { sala: 'l' }, equipe: { ajudantes: 1 }, fila: 2 }] } }), 'dia')
+    c.andar(200, 'dia')
+    const naLoja = (papel: string): Figurante[] => c.gente().filter((f) => f.morador?.naLoja?.papel === papel)
+    expect([naLoja('atende').length, naLoja('ajuda').length, naLoja('fila').length]).toEqual([1, 1, 2])
+    for (const f of [...naLoja('atende'), ...naLoja('ajuda')]) expect([f.morador?.fase, f.y < 250]).toEqual(['atende', true])
+    // A fila é de quem chegou na frente do balcão, e daqui a pouco é outra gente.
+    const vistos = new Set<number | undefined>()
+    for (let i = 0; i < 10; i += 1) {
+      c.andar(20, 'dia')
+      for (const f of naLoja('fila')) if (f.morador?.fase === 'atende' && f.y > 275 && f.x > 1000) vistos.add(f.morador.n)
+    }
+    expect(vistos.size).toBeGreaterThan(2)
+    c.andar(150, 'noite')
+    expect(c.gente().filter((f) => f.morador?.naLoja?.papel === 'fila')).toEqual([])
+    expect(c.gente().filter((f) => f.x > 1000)).toEqual([])
+  })
+
   it('de dia ninguém para em cima de cama, mesa ou balcão; no tapete, pode', () => {
     const mesa = movel('mesa', 'mesa', 200, 400, { width: 150, height: 100, piso: 1 })
     const c = cena(vila(false, { props: [...vila().props, mesa], moradia: { casas: [{ id: 'casa-1', lugar: { sala: 'c' }, moradores: 6 }] } }), 'dia')

@@ -74,6 +74,8 @@ export interface LojaComDono {
   readonly lugar: LugarDaCena | null
   readonly posto: PostoDoBalcao | null
   readonly dono: Morador | null
+  /** A ficha que atende no lugar de um morador (`LojaAberta.ficha`, se ela está no mapa); `null` = quem atende é o `dono`. */
+  readonly ficha: string | null
   readonly abre: readonly Periodo[]
   readonly falta: FaltaNaLoja | null
 }
@@ -97,11 +99,12 @@ export function camasDasFichas(tokens: readonly Token[]): string[] {
   })
 }
 
-/** As vagas sem as que as fichas ocupam: cada ficha tira uma vaga da cama dela. */
-function semAsDasFichas(leitos: readonly Leito[], ocupadas: readonly string[]): Leito[] {
+/** As vagas sem as que as fichas ocupam: cada ficha tira uma vaga da cama dela, de preferência a que nenhum morador tem gravada. */
+function semAsDasFichas(leitos: readonly Leito[], ocupadas: readonly string[], gravadas: ReadonlySet<string>): Leito[] {
   const livres = [...leitos]
   for (const propId of ocupadas) {
-    const i = livres.findIndex((l) => l.propId === propId)
+    const semDono = livres.findIndex((l) => l.propId === propId && !gravadas.has(l.chave))
+    const i = semDono >= 0 ? semDono : livres.findIndex((l) => l.propId === propId)
     if (i >= 0) livres.splice(i, 1)
   }
   return livres
@@ -180,10 +183,11 @@ function porQueSemLugar(map: MapaDaMoradia, casa: CasaMorada): SemLugar {
 
 /** Reparte as vagas de cada lugar entre os moradores dele: primeiro a cama gravada de cada um, depois as que sobram. */
 function casasComGente(map: MapaDaMoradia, grupos: readonly Grupo[], ocupadas: readonly string[]): CasaComGente[] {
+  const comDono = new Set(grupos.flatMap(({ casa }) => casa.camas ?? []))
   const doLugar = new Map<LugarDaCena, { vagas: Leito[]; semFichas: number }>()
   for (const { lugar } of grupos) {
     if (lugar === null || doLugar.has(lugar)) continue
-    const vagas = semAsDasFichas(lugar.leitos, ocupadas)
+    const vagas = semAsDasFichas(lugar.leitos, ocupadas, comDono)
     doLugar.set(lugar, { vagas, semFichas: vagas.length })
   }
   // Duas casas no mesmo lugar: a cama gravada de uma não sobra para a outra.
@@ -276,19 +280,21 @@ function lojasComDono(map: MapaDaMoradia, lojas: readonly LojaAberta[], lugares:
     return { loja, lugar, posto }
   })
   // Quem o mestre escolheu tem a vez: o automático de outra loja não o leva.
+  const daFicha = (loja: LojaAberta): string | null => (loja.ficha !== undefined && map.tokens.some((t) => t.id === loja.ficha) ? loja.ficha : null)
   const donos = new Map<LojaAberta, Morador | null>()
   for (const comEscolha of [true, false]) {
     for (const { loja, lugar, posto } of prontas) {
       if ((loja.dono !== undefined) !== comEscolha) continue
-      const dono = posto === null ? null : donoDaLoja(loja, lugar, posto, casas, ocupados)
+      const dono = posto === null || daFicha(loja) !== null ? null : donoDaLoja(loja, lugar, posto, casas, ocupados)
       donos.set(loja, dono)
       if (dono !== null) ocupados.add(chaveDoMorador(dono))
     }
   }
   return prontas.map(({ loja, lugar, posto }) => {
     const dono = donos.get(loja) ?? null
-    const falta: FaltaNaLoja | null = lugar === null ? 'lugar' : posto === null ? 'balcao' : dono === null ? 'gente' : null
-    return { loja, lugar, posto, dono, abre: loja.abre ?? HORAS_DA_LOJA, falta }
+    const ficha = daFicha(loja)
+    const falta: FaltaNaLoja | null = lugar === null ? 'lugar' : posto === null ? 'balcao' : dono === null && ficha === null ? 'gente' : null
+    return { loja, lugar, posto, dono, ficha, abre: loja.abre ?? HORAS_DA_LOJA, falta }
   })
 }
 
@@ -313,7 +319,8 @@ export function moradiaDaCena(map: MapaDaMoradia): MoradiaDaCena {
   const lojas = map.moradia?.lojas ?? []
   const lugares = refsDaMoradia(map)
   const ocupadas = camasDasFichas(map.tokens)
-  const fichas = ocupadas.join('|')
+  const queAtendem = lojas.flatMap((l) => (l.ficha !== undefined && map.tokens.some((t) => t.id === l.ficha) ? [l.ficha] : []))
+  const fichas = [...ocupadas, '>', ...queAtendem].join('|')
   const antes = guardadas.find((g) => g.moradia === map.moradia && g.lugares === lugares && g.fichas === fichas && (lojas.length === 0 || g.walls === map.walls))
   if (antes !== undefined) return antes.pronta
   const daCama = new Map(lugares.lugares.flatMap((l) => l.camas.map((c) => [c.id, l] as const)))

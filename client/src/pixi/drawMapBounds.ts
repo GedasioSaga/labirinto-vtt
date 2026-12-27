@@ -139,6 +139,43 @@ function drawOutsideShade(graphics: Graphics, bounds: MapBoundsRect, viewport: V
   graphics.fill({ color: OUTSIDE_SHADE_COLOR, alpha: OUTSIDE_SHADE_ALPHA })
 }
 
+/** A margem escurece aos poucos por esta distância, em casas, e em tantas faixas que nenhuma se nota. */
+const CASAS_DA_PENUMBRA = 16
+const FAIXAS_DA_PENUMBRA = 32
+const ALFA_DA_PENUMBRA = 0.28
+const COR_DA_PENUMBRA = 0x00000a
+/** As marcas de canto, em px de tela. */
+const BRACO_DO_CANTO = 26
+const TRACOS_DO_CANTO = [{ px: 3, color: 0x0a0e18, alpha: 0.35 }, { px: 1.25, color: 0xf4f0e4, alpha: 0.8 }] as const
+
+/**
+ * A borda do mapa por cima de um fundo da cena: o escuro nasce na beira e cresce devagar para fora, sem degrau, e só os
+ * quatro cantos têm marca. `umPx` = 1 px de tela em px de mundo.
+ */
+function desenharBordaSobreOFundo(graphics: Graphics, bounds: MapBoundsRect, casa: number, viewport: Viewport, umPx: number): void {
+  const suave = (t: number) => t * t * (3 - 2 * t)
+  let coberto = 0
+  for (let i = 0; i < FAIXAS_DA_PENUMBRA; i += 1) {
+    const longe = ((i + 0.5) / FAIXAS_DA_PENUMBRA) * CASAS_DA_PENUMBRA * casa
+    const aberto = { minX: bounds.minX - longe, minY: bounds.minY - longe, maxX: bounds.maxX + longe, maxY: bounds.maxY + longe }
+    const faixas = outsideShadeRects(aberto, viewport)
+    if (faixas.length === 0) break
+    // Cada faixa cobre as de fora também: só soma o que falta para o escuro daquela distância.
+    const alvo = ALFA_DA_PENUMBRA * suave((i + 1) / FAIXAS_DA_PENUMBRA)
+    const alpha = (alvo - coberto) / (1 - coberto)
+    coberto = alvo
+    for (const r of faixas) graphics.rect(r.x, r.y, r.w, r.h)
+    graphics.fill({ color: COR_DA_PENUMBRA, alpha })
+  }
+  const braco = Math.min(BRACO_DO_CANTO * umPx, (bounds.maxX - bounds.minX) / 6, (bounds.maxY - bounds.minY) / 6)
+  for (const { px, color, alpha } of TRACOS_DO_CANTO) {
+    for (const [x, dx] of [[bounds.minX, braco], [bounds.maxX, -braco]] as const) {
+      for (const [y, dy] of [[bounds.minY, braco], [bounds.maxY, -braco]] as const) graphics.moveTo(x + dx, y).lineTo(x, y).lineTo(x, y + dy)
+    }
+    graphics.stroke({ width: px * umPx, color, alpha, cap: 'round', join: 'round' })
+  }
+}
+
 /**
  * Desenha a moldura do mapa (item 21) em `graphics`: sombra da área fora
  * (recortada ao `viewport` visível) + contorno fino do retângulo
@@ -150,11 +187,18 @@ function drawOutsideShade(graphics: Graphics, bounds: MapBoundsRect, viewport: V
  * `width`/`height`/`grid` — mesmo gatilho de `drawGrid` (o `viewport` em px
  * de mundo já é recomputado ali a cada redraw; reusar o mesmo valor evita
  * uma segunda fonte de verdade pro "o que está visível agora").
+ *
+ * `comFundo` (27/12/2026): com um fundo da cena à vista, o retângulo e a
+ * margem escura cortavam o desenho; no lugar deles, `desenharBordaSobreOFundo`.
  */
-export function drawMapBounds(graphics: Graphics, map: MapBoundsSize, viewport: Viewport, pixel?: PixelGrid): void {
+export function drawMapBounds(graphics: Graphics, map: MapBoundsSize, viewport: Viewport, pixel?: PixelGrid, comFundo = false): void {
   graphics.clear()
   const bounds = mapBoundsRect(map)
   if (!bounds) return
+  if (comFundo) {
+    desenharBordaSobreOFundo(graphics, bounds, map.grid, viewport, pixel ? strokeWidthInWorld(pixel) : MAP_BOUNDS_STROKE_WIDTH)
+    return
+  }
 
   drawOutsideShade(graphics, bounds, viewport)
 

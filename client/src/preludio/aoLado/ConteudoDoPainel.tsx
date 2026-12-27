@@ -1,5 +1,4 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { TIPOS_DA_ENCICLOPEDIA } from '../../lib/preparo/enciclopedia'
 import { comAsMarcadas, sessaoDoMapa } from '../../lib/preparo/sessaoDoMapa'
 import { sessoesEmOrdem } from '../../lib/preparo/sessoes'
 import { useAdventureStore } from '../../stores/adventureStore'
@@ -7,8 +6,8 @@ import { AvisoDasDuasVersoes } from '../AvisoDasDuasVersoes'
 import { BuscaGeral } from '../busca/BuscaGeral'
 import { precarregarEditor } from '../editor/sobDemanda'
 import { lugarDeCima, usePreludio, type AbaDaSessao, type Lugar } from '../estado/preludio'
-import { irAoFoco } from '../janela/irNoPreludio'
-import { fecharAJanela, mostrarAJanela, useJanelaDoPreludio, type FocoNoPreludio } from '../janela/portaDaJanela'
+import { irAoFoco, ondeEstou } from '../janela/irNoPreludio'
+import { fecharAJanela, mostrarAJanela, useJanelaDoPreludio } from '../janela/portaDaJanela'
 import { Lado } from '../Lado'
 import { useCatalogoDaMesa, useChaveDoMapaNaMemoria } from '../mesa/catalogo'
 import { PerguntasDaMesa } from '../mesa/PerguntasDaMesa'
@@ -19,7 +18,7 @@ import { useTrilha } from '../trilha'
 import { useVoltarUmPasso } from '../voltar'
 import { definirGravacaoDoPainel, usePainelAoLado } from './estado'
 import { NoPainel } from './noPainel'
-import { lerMemoria, ondeAbrir, SEM_MEMORIA, type MemoriaDoPainel } from './ondeAbrir'
+import { lerMemoria, ondeAbrir, SEM_MEMORIA, trocouASessao, type MemoriaDoPainel } from './ondeAbrir'
 import '../../components/grimorio/grimorio.css'
 import '../preludio.css'
 
@@ -35,7 +34,7 @@ const CHAVE_DA_MEMORIA = 'lb-preparo:ao-lado'
 function memoriaGuardada(): MemoriaDoPainel {
   try {
     const bruto = window.localStorage.getItem(CHAVE_DA_MEMORIA)
-    return bruto === null ? SEM_MEMORIA : lerMemoria(JSON.parse(bruto), TIPOS_DA_ENCICLOPEDIA)
+    return bruto === null ? SEM_MEMORIA : lerMemoria(JSON.parse(bruto))
   } catch {
     return SEM_MEMORIA
   }
@@ -135,14 +134,6 @@ function Vistas({ sessaoId }: { sessaoId: string | null }) {
   )
 }
 
-/** O que a janela própria sabe abrir: a sessão na aba e o verbete. O resto abre onde a janela estava. */
-function focoDoLugar(lugar: Lugar): FocoNoPreludio | null {
-  if (lugar.secao === 'sessoes' && lugar.sessaoId !== null) return { verbeteId: lugar.sessaoId, aba: lugar.aba ?? null }
-  if (lugar.secao === 'enciclopedia' && lugar.verbeteId !== null) return { verbeteId: lugar.verbeteId, aba: null }
-  if (lugar.secao === 'escrita' && lugar.paginaId !== null) return { verbeteId: lugar.paginaId, aba: null }
-  return null
-}
-
 /** O Prelúdio está na janela própria: um lugar por vez, porque o quadro não junta o que duas telas desenham. */
 function EstaNaJanela() {
   const [trazendo, setTrazendo] = useState(false)
@@ -240,8 +231,8 @@ function PreludioNoPainel({ aberto, painel, aoAbrirNaMesa }: ConteudoDoPainelPro
   useEffect(() => {
     if (!aberto || !pronto) return
     const veioPedido = pedido !== null && pedido.vez !== pedidoAtendido.current
-    if (veioPedido) {
-      pedidoAtendido.current = pedido.vez
+    if (veioPedido) pedidoAtendido.current = pedido.vez
+    if (veioPedido && !(pedido.cedeASessao && trocouASessao(marcada, memoria))) {
       irAoFoco(pedido.foco, setAviso)
     } else if (!decidido) {
       const destino = ondeAbrir({ agora: usePreludio.getState().lugar, memoria, marcada, padrao, existe })
@@ -318,7 +309,7 @@ function PreludioNoPainel({ aberto, painel, aoAbrirNaMesa }: ConteudoDoPainelPro
             <path d="m12.5 12.5 4 4" />
           </svg>
         </button>
-        <button type="button" className="pr-topo__voltar" aria-label="Pôr em janela própria" title="Pôr em janela própria (dá para levar ao segundo monitor)" onClick={() => mostrarAJanela(focoDoLugar(usePreludio.getState().lugar))}>
+        <button type="button" className="pr-topo__voltar" disabled={aCaminho} aria-label="Pôr em janela própria" title="Pôr em janela própria (dá para levar ao segundo monitor)" onClick={() => mostrarAJanela(ondeEstou())}>
           <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
             <path d="M8 4.5H4.5v11h11V12M11 4.5h4.5V9M15 5l-6 6" />
           </svg>

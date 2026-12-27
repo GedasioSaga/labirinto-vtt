@@ -81,7 +81,7 @@ export interface ContextoDasMensagens {
   announceNamedJoin: (entrou: FichasPeloNome) => void
   announceUndelivered: (playerId: string, nome: string, semToken: readonly PersonagemSemToken[], jaComOutro: readonly string[]) => void
   announceReclaim: (reclaimed: ReclaimedSeat) => void
-  completeItems: (result: HostResult, change: AppliedItems) => void
+  completeItems: (result: HostResult, change: AppliedItems) => boolean
   askSeatClaim: (claim: SeatClaim) => void
   askItem: (request: ItemRequest) => void
   askPedidoAoNpc: (pedido: PedidoAoNpc) => void
@@ -351,7 +351,11 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     // mesma conclusão do "Deixar ir".
     if (result.applyTransfer !== undefined) completeTransfer(result, result.applyTransfer)
     // Item livre ou "Dar a…": grava antes de responder, pelo mesmo motivo.
-    else if (result.applyItems !== undefined) completeItems(result, result.applyItems)
+    else if (result.applyItems !== undefined) {
+      const gravou = completeItems(result, result.applyItems)
+      // O LOJISTA ATENDEU sem o mestre: ele lê o que saiu e o que entrou.
+      if (gravou && result.avisoDaLoja !== undefined) toastSink.push('info', result.avisoDaLoja)
+    }
     // O volante: a ficha vai para cima do veículo (ou volta para dentro) antes de qualquer tela.
     else if (result.volante !== undefined) concluirVolante(result, result.volante)
     else {

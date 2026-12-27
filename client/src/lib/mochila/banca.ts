@@ -6,6 +6,7 @@ import { MOEDAS_MAX, moedasDe } from '../troca'
 import { mochilaComOPenteDevolvido, type AcervoDaMochila, type Recusa } from './armaNaMochila'
 import { darAVarias, desfazerDarAVarias, type RecebidoNaFicha } from './darAVarias'
 import { fichaComMochila } from './juncao'
+import { PAGA_PADRAO } from '../../regras/populacao/loja/limites'
 
 /**
  * A BANCA DO MESTRE (docs/design/itens-rework/PLANO.md, etapa E3; decisão 16): o mestre escolhe quem
@@ -72,9 +73,9 @@ export function precoDaBancaPara(vaga: Pick<CarriedItem, 'itemId' | 'preco'>, lo
   return vaga.preco ?? null
 }
 
-/** A banca paga metade do preço dela (decisão 16), para baixo. */
-export function precoDeVenda(precoDaBanca: number): number {
-  return Math.floor(precoDaBanca / 2)
+/** A banca paga metade do preço dela (decisão 16), para baixo; o lojista da aba População paga os `porcento` dele. */
+export function precoDeVenda(precoDaBanca: number, porcento: number = PAGA_PADRAO): number {
+  return Math.floor((precoDaBanca * porcento) / 100)
 }
 
 /** A venda que deu: a ficha nova, quanto recebeu e quantas balas do pente voltaram. */
@@ -88,23 +89,29 @@ export interface Venda {
 
 /** VENDER 1 do item da vaga `vagaId` à banca. A arma equipada recusa: guarde antes. */
 export function venderABanca(personagem: Personagem, vagaId: string, loja: readonly LojaItem[], acervo: Pick<AcervoDaMochila, 'paraDar'>, precoDoAcervo: (itemId: string) => number | null | undefined, freshId: string): Venda | Recusa {
-  const mochila = personagem.mochila ?? []
+  const venda = vendaDaVaga(personagem.mochila ?? [], vagaId, loja, acervo, precoDoAcervo, freshId)
+  if ('recusa' in venda) return venda
+  const { mochila, ...resto } = venda
+  return { personagem: fichaComMochila(personagem, mochila, Math.min(moedasDe(personagem) + venda.recebeu, MOEDAS_MAX)), ...resto }
+}
+
+/** A mesma venda só com a mochila: quem chama decide onde o dinheiro entra (o lojista grava a ficha da cena, `balcao.ts`). */
+export interface VendaDaVaga extends Omit<Venda, 'personagem'> {
+  mochila: CarriedItem[]
+}
+
+export function vendaDaVaga(mochila: readonly CarriedItem[], vagaId: string, loja: readonly LojaItem[], acervo: Pick<AcervoDaMochila, 'paraDar'>, precoDoAcervo: (itemId: string) => number | null | undefined, freshId: string, porcento: number = PAGA_PADRAO): VendaDaVaga | Recusa {
   const vaga = mochila.find((item) => item.id === vagaId)
   if (vaga === undefined) return { recusa: 'O item já não está na mochila.' }
   if (vaga.equipado === true) return { recusa: `Guarde ${vaga.nome} antes de vender.` }
   const precoBanca = precoDaBancaPara(vaga, loja, precoDoAcervo)
   if (precoBanca === null) return { recusa: `${vaga.nome} não tem preço: a banca não compra.` }
-  const recebeu = precoDeVenda(precoBanca)
+  const recebeu = precoDeVenda(precoBanca, porcento)
   const devolvido = mochilaComOPenteDevolvido(mochila, vagaId, acervo, freshId)
   const resta = quantidadeDe(vaga) - 1
   const semUm = devolvido.mochila.flatMap((item): CarriedItem[] => (item.id !== vagaId ? [item] : resta >= 1 ? [comQuantidade(item, resta)] : []))
   const mercadoria = vaga.itemId === undefined ? undefined : loja.find((candidata) => candidata.acervo?.itemId === vaga.itemId)
-  return {
-    personagem: fichaComMochila(personagem, semUm, Math.min(moedasDe(personagem) + recebeu, MOEDAS_MAX)),
-    recebeu,
-    devolvidas: devolvido.devolvidas,
-    mercadoriaId: mercadoria?.id ?? null,
-  }
+  return { mochila: semUm, recebeu, devolvidas: devolvido.devolvidas, mercadoriaId: mercadoria?.id ?? null }
 }
 
 /** A loja com o estoque da mercadoria `mercadoriaId` mudado em `delta` (sem conta de estoque: a MESMA loja). */

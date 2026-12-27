@@ -420,9 +420,8 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    */
   semRastro?: true
   rastroSempre?: true
-  /** Não renderiza NO EDITOR — organização de cena para o próprio mestre.
-   *  NÃO significa "invisível para o jogador": este app não tem segunda
-   *  tela/modo jogador, então essa promessa não existe. `undefined` === false
+  /** "Oculto no editor": fantasma transparente no mapa do mestre, e o
+   *  jogador nunca o recebe (`lib/nevoa/`). `undefined` === false
    *  (visível, comportamento idêntico ao de hoje) — sem linha de migração. */
   hidden?: boolean
   /** Ficha de personagem do mestre (NPC): não vira botão de "Atribuir" de um

@@ -27,6 +27,9 @@ import { Cartao, Cartoes, SubFicha } from '../grimorio/Cartoes'
 import { Fichas } from '../grimorio/Ficha'
 import { ItemTransformControls, type ItemTransformControlsProps } from '../ItemTransformControls'
 import { PisoControls } from '../PisoControls'
+import { MORADOR_COM_MEMORIA } from '../../regras/populacao/chaveDaMemoria'
+import { PessoaDaFicha } from '../populacao/pessoa/PessoaDaFicha'
+import { RESUMO_DA_PESSOA, TITULO as QUEM_E } from '../populacao/pessoa/rotulosDaPessoa'
 import { DiaDaFichaControls } from '../vida/DiaDaFichaControls'
 import { RESUMO_COM_VIDA, RESUMO_SEM_VIDA, ROTULO_DO_CARTAO } from '../vida/rotulosDaVida'
 import type { PisosWiring } from '../PropertiesPanel'
@@ -251,6 +254,10 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
       ligado: token.rotina !== undefined,
       corpo: props.rotinaDaFicha,
     })
+  }
+  // O MORADOR COM MEMÓRIA (População, fatia 3): a pessoa do censo que esta ficha é, e o que ela lembra do grupo.
+  if (MORADOR_COM_MEMORIA && token.censo !== undefined) {
+    cartoes.push({ id: 'pessoa', rotulo: QUEM_E, icone: 'pessoa', resumo: RESUMO_DA_PESSOA, ligado: true, corpo: <PessoaDaFicha token={token} /> })
   }
   // O NPC ENTREGA (N2, 02/12): a mochila do NPC (com ficha, a da cópia; sem ficha, `Token.mochila`) e o "Entregar item".
   // Mostra no token que não é de jogador (a marca "Ficha de jogador" ou a ficha ligada do tipo Jogador ficam de fora).

@@ -7,7 +7,8 @@ name: Testes
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'release/**', 'testes/**']
+    # A main fica com o teste curto (curto.yml): com várias entradas por dia, este daqui prenderia as 20 máquinas.
+    branches: ['release/**', 'testes/**']
 
 permissions:
   contents: read
@@ -100,7 +101,7 @@ jobs:
   # Windows de propósito: sem placa de vídeo, o Windows desenha o mapa bem mais rápido que o Linux
   # (medido em 26/12/2026 nos mesmos 84 testes: Windows 7 falhas, Linux 68). 1 navegador por máquina.
   # Os arquivos de so-no-pc.json não rodam aqui: ficam para o PC do dono.
-  # Num ramo testes/<nome>, só tipos e código (perto de 15 min). A tela, perto de 1h20, roda em main, release/** e testes/tela**.
+  # Num ramo testes/<nome>, só tipos e código (perto de 15 min). A tela, perto de 1h20, roda em release/** e testes/tela**.
   tela:
     if: ${{ !startsWith(github.ref_name, 'testes/') || startsWith(github.ref_name, 'testes/tela') || github.event_name == 'workflow_dispatch' }}
     runs-on: windows-latest

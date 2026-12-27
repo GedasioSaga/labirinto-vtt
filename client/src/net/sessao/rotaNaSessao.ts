@@ -1,3 +1,4 @@
+import type { criarBalcaoNaSessao } from './balcaoNaSessao'
 import { type PlayerMessage, type CenarioLidoMessage, type PinReadMessage, type ViewRejectedMessage, type JoinMessage, type TokenMoveMessage, type SignalMessage, type DoorToggleMessage, type DoorPeekMessage, type TokenEditMessage, type TokenAuraMessage, type ItemAcenderMessage, type ItemUsarMessage, type PinTravelRequestMessage, type CabineCallMessage, type PinPeekRequestMessage, type ClueReadMessage, type ClueShowMessage, type DoorRequestMessage, type PinTakeMessage, type PinBuyMessage, type DoorUseKeyMessage, type PinLeverMessage, type ItemGiveMessage, type CoinsGiveMessage, type TradeAnswerMessage, type TradeCounterMessage, type CallRaiseMessage, type PointActionMessage, type LetterSendMessage, type ChatSendMessage, type DestinationMessage, type DiceRollMessage, type SeatClaimMessage, type ViewSwitchMessage, type MapShareMessage, type PinAnswerMessage, type MarkPlaceMessage, type TokenActionRequestMessage, type WaitSetMessage, type AwayMessage, type RouteShowMessage, type TokenPisoMessage, type TokenHideRequestMessage, type VehicleBoardMessage, type VehicleLeaveMessage, type DoorBarMessage, type PinBarMessage, type MyNotesSetMessage, type SecretCheckAnswerMessage, type LaserMessage, type HostMessage } from '../protocol'
 import { type HostWorld } from './mundoDaSessao'
 import { type HostResult } from './resultadoDaSessao'
@@ -73,6 +74,8 @@ export interface ContextoDaRota {
   handleClueShow: (clientId: string, msg: ClueShowMessage, world: HostWorld) => HostResult
   handlePinTake: (clientId: string, msg: PinTakeMessage, world: HostWorld) => HostResult
   handlePinBuy: (clientId: string, msg: PinBuyMessage, world: HostWorld) => HostResult
+  handleBalcaoFalar: ReturnType<typeof criarBalcaoNaSessao>['handleBalcaoFalar']
+  handleBalcaoVender: ReturnType<typeof criarBalcaoNaSessao>['handleBalcaoVender']
   handleItemGive: (clientId: string, msg: ItemGiveMessage, world: HostWorld) => HostResult
   handleCoinsGive: (clientId: string, msg: CoinsGiveMessage, world: HostWorld) => HostResult
   handleTradeAnswer: (clientId: string, msg: TradeAnswerMessage, world: HostWorld) => HostResult
@@ -133,7 +136,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
     handleTokenEdit, handleTokenAura, handleItemAcender, handleItemUsar, handlePersonagemCriar, handlePersonagemEditar,
     handlePersonagemImagem, handlePersonagemAjustar, handleLivroPedir, handleTravelRequest, handlePeek, handleTravelCancel,
     handleCabineCall, handlePlayerLaser, handleMedidaDoJogador, handleMiraDaBatalha, handleBatalha, handleBatalhaDBT,
-    handleClueRead, handleCluePeers, handleClueShow, handlePinTake, handlePinBuy, handleItemGive, handleCoinsGive,
+    handleClueRead, handleCluePeers, handleClueShow, handlePinTake, handlePinBuy, handleBalcaoFalar, handleBalcaoVender, handleItemGive, handleCoinsGive,
     handleTradeAnswer, handleTradeCounter, handleCallRaise, handleMyNotesSet, handleCallLower, handlePointAction, handleDiceRoll,
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
@@ -256,6 +259,10 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
         return handlePinTake(clientId, msg, world)
       case 'pin.buy':
         return handlePinBuy(clientId, msg, world)
+      case 'balcao.falar':
+        return handleBalcaoFalar(clientId, msg, world)
+      case 'balcao.vender':
+        return handleBalcaoVender(clientId, msg, world)
       case 'item.give':
         return handleItemGive(clientId, msg, world)
       case 'coins.give':

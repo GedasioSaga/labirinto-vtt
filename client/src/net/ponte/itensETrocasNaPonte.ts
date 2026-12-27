@@ -99,21 +99,22 @@ export function criarItensETrocasNaPonte(ctx: ContextoDosItensETrocas) {
    * Item que troca de lugar: grava pela store (a cena de fundo quando é lá)
    * ANTES de mandar o "está com você", e o snapshot sai na hora — o pino
    * some para todos que o viam. Sem quem grave, a resposta vira "disse não":
-   * "está com você" com a mochila vazia seria mentira.
+   * "está com você" com a mochila vazia seria mentira. Devolve se gravou.
    */
-  const completeItems = (result: HostResult, change: AppliedItems) => {
+  const completeItems = (result: HostResult, change: AppliedItems): boolean => {
     const { seNaoGravar } = result
     if (deps.applyItems === undefined) {
       void dispatch({ outbound: seNaoGravar?.() ?? result.outbound.map(({ clientId }) => ({ clientId, msg: { type: 'pin.take.answer', answer: 'denied' } })) })
-      return
+      return false
     }
     // CASSINO: a ficha recusada não mudou, então a puxada também não aconteceu.
     if (deps.applyItems(change) === false && seNaoGravar !== undefined) {
       void dispatch({ outbound: seNaoGravar() })
-      return
+      return false
     }
     void dispatch(result)
     broadcastNow()
+    return true
   }
 
   /** Resposta ao pedido de item: "Deixar" revalida na sessão e grava; "Não" avisa o jogador. */

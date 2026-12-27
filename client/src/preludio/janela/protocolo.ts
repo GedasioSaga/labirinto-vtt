@@ -5,6 +5,7 @@ import { idDePastaValido } from '../../lib/pastasDeMapas'
 import { personagemDoArquivo, type Personagem } from '../../lib/personagem'
 import { midiaDoPacote } from '../../lib/preparo/pacoteDoJogador'
 import type { LigaCena, LigaFicha, TipoDeVerbete } from '../../lib/preparo/tipos'
+import { lerOndeEsta, type OndeEsta } from '../estado/lugar'
 import type { RespostaDoNaoSalvo } from '../mesa/ponte'
 
 /**
@@ -23,10 +24,12 @@ import type { RespostaDoNaoSalvo } from '../mesa/ponte'
  * (cena e pino, como os links do roteiro), `mudou` (gravei algo em preparo/),
  * `gravou` (resposta ao `salvar-agora`), `por-no-mapa` (P3: a seção que o
  * mestre vai cravar no mapa com um clique), `cancelar-por` e `ler-agora` (P4: o
- * "Ler agora" de um "!" da lista "Na mesa"), e `ir-a-ficha` (o link de ficha de
- * um cartão do quadro: escolher o boneco dela no mapa aberto).
+ * "Ler agora" de um "!" da lista "Na mesa"), `ir-a-ficha` (o link de ficha de
+ * um cartão do quadro: escolher o boneco dela no mapa aberto) e `estou-em` (a
+ * cada mudança de lugar, para o painel ao lado do mapa abrir onde a janela fechou).
  * Da mesa para o Prelúdio: `estado` (mapa, cena e pino selecionado), `pong`,
  * `abrir-verbete` (o "Abrir no Prelúdio" do mapa, com a seção do pino ligado),
+ * `abrir-lugar` (o painel ao lado do mapa passou para a janela: abre onde ele estava),
  * `resposta` (ao `ir-a-mesa`), `mudou` (o Livro do mestre revelou),
  * `salvar-agora` (a janela principal vai fechar), `pondo` (o andamento do
  * "Pôr no mapa") e `na-mesa` (os pinos ligados do mapa aberto).
@@ -154,6 +157,7 @@ export type PedidoDoPreludio =
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'gravar-ficha'; readonly pedido: number; readonly pastaId: string; readonly personagem: Personagem }
   /** P6 "Fazer um mapa daqui": a mesa cria e salva o mapa, sem abrir nada. Responde com `resposta`. */
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'fazer-mapa'; readonly pedido: number; readonly mapa: PedidoDeMapa }
+  | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'estou-em'; readonly onde: OndeEsta }
 
 export type RecadoDaMesa =
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'estado'; readonly estado: EstadoDaMesa }
@@ -161,6 +165,7 @@ export type RecadoDaMesa =
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'abrir-verbete'; readonly verbeteId: string; readonly aba: AbaDoVerbete | null; readonly secaoId: string | null }
   /** A citação de um quadro, clicada no Roteiro do Livro (`formaId` = o ponto; `null` = o quadro inteiro). */
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'abrir-quadro'; readonly quadroId: string; readonly formaId: string | null }
+  | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'abrir-lugar'; readonly onde: OndeEsta }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'pondo'; readonly pedido: number; readonly andamento: AndamentoDoPor; readonly motivo: string | null }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'na-mesa'; readonly itens: readonly ItemNaMesa[] }
   | { readonly de: 'mesa'; readonly v: number; readonly sessao: string; readonly tipo: 'resposta'; readonly pedido: number; readonly ok: boolean; readonly motivo: string | null }
@@ -373,6 +378,10 @@ export function lerPedidoDoPreludio(dado: unknown, sessao: string): PedidoDoPrel
       const mapa = lerPedidoDeMapa(dado.mapa)
       return mapa === null || !numeroValido(dado.pedido) ? null : { ...envelope, tipo: 'fazer-mapa', pedido: dado.pedido, mapa }
     }
+    case 'estou-em': {
+      const onde = lerOndeEsta(dado.onde)
+      return onde === null ? null : { ...envelope, tipo: 'estou-em', onde }
+    }
     default:
       return null
   }
@@ -422,6 +431,10 @@ export function lerRecadoDaMesa(dado: unknown, sessao: string): RecadoDaMesa | n
     case 'abrir-quadro': {
       const formaId = dado.formaId === null ? null : idDentroDoVerbete(dado.formaId) ? dado.formaId : undefined
       return formaId === undefined || !idDoPreparoValido(dado.quadroId) ? null : { ...envelope, tipo: 'abrir-quadro', quadroId: dado.quadroId, formaId }
+    }
+    case 'abrir-lugar': {
+      const onde = lerOndeEsta(dado.onde)
+      return onde === null ? null : { ...envelope, tipo: 'abrir-lugar', onde }
     }
     case 'pondo': {
       const andamento = lerAndamento(dado.andamento)

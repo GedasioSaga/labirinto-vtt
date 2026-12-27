@@ -11,10 +11,12 @@ import type { ItemNotice, TradeOfferState, CompraNotice } from './itensETrocas'
 import type { PlayerState } from './estado'
 import { USAR_ITEM_ESPERA_MS } from './prazos'
 import type { PlayerConnection } from './contrato'
+import { pedindoNoBalcao } from './balcao'
 
 /** O que criarPedidosDeItens usa da conexão do jogador (a closure de `createPlayerConnection`). */
 export interface ContextoDosPedidosDeItens {
   readonly state: PlayerState
+  readonly setState: (patch: Partial<PlayerState>) => void
   readonly lembrarAcionado: (propId: string | null) => void
   nextReqId: number
   nextNoticeId: number
@@ -35,6 +37,9 @@ export type PedidosDeItens = Pick<
   PlayerConnection,
   | 'takePin'
   | 'buy'
+  | 'falarNoBalcao'
+  | 'venderNoBalcao'
+  | 'sairDoBalcao'
   | 'usarItemFora'
   | 'pedirNaMochila'
   | 'giveItem'
@@ -63,9 +68,29 @@ export function criarPedidosDeItens(ctx: ContextoDosPedidosDeItens): PedidosDeIt
       // A mesma leitura do cartão: o mapa da rede não é conferido campo a campo.
       const item = pin === undefined ? undefined : (lojaParaJogador(pin) ?? []).find((i) => i.id === itemId)
       if (item === undefined || item.estoque === 0) return false
-      if (!ctx.send({ type: 'pin.buy', pinId, itemId })) return false
-      ctx.showCompra({ id: ctx.nextNoticeId++, pinId, itemId, nome: item.nome, phase: 'sent' })
+      if (!ctx.send({ type: 'pin.buy', pinId, itemId, pedido: crypto.randomUUID() })) return false
+      ctx.showCompra({ id: ctx.nextNoticeId++, pinId, itemId, nome: item.nome, phase: 'sent', ...(pin?.balcao === undefined ? {} : { noBalcao: true }) })
       return true
+    },
+
+    falarNoBalcao(pinId) {
+      if (ctx.state.status !== 'playing' || ctx.state.balcao?.esperando === true) return false
+      if (!ctx.send({ type: 'balcao.falar', pinId })) return false
+      ctx.setState({ balcao: pedindoNoBalcao(ctx.state.balcao, pinId) })
+      return true
+    },
+
+    venderNoBalcao(pinId, vagaId) {
+      if (ctx.state.status !== 'playing' || ctx.state.balcao?.esperando === true) return false
+      const vaga = ctx.ownTokensNow().flatMap(carriedItemsOf).find((item) => item.id === vagaId)
+      if (vaga === undefined) return false
+      if (!ctx.send({ type: 'balcao.vender', pinId, vagaId, pedido: crypto.randomUUID() })) return false
+      ctx.setState({ balcao: pedindoNoBalcao(ctx.state.balcao, pinId, vaga.nome) })
+      return true
+    },
+
+    sairDoBalcao() {
+      if (ctx.state.balcao !== undefined) ctx.setState({ balcao: undefined })
     },
 
     usarItemFora(tokenId, vagaId, alvoTokenId) {

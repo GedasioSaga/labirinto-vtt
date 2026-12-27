@@ -17,6 +17,8 @@ import { CampoNum } from '../grimorio/CampoNum'
 import { Nota } from '../grimorio/Nota'
 import { ChevronDownIcon } from '../icons'
 import { FichaDaPagina } from '../livro/FichaDaPagina'
+import { MORADOR_COM_MEMORIA } from '../../regras/populacao/chaveDaMemoria'
+import { BotaoDoFalo } from './ZonaNestaCena'
 import './moradia.css'
 import * as M from './rotulosDaMoradia'
 
@@ -72,6 +74,7 @@ export function CasasDaCena() {
               </Botao>
             </Acoes>
           )}
+          {MORADOR_COM_MEMORIA && casas.length > 0 && <BotaoDoFalo />}
           <ul className="pop-zonas" aria-label={M.CASAS_DESTA_CENA}>
             {linhas.map((linha) => (
               <LinhaDaCasa key={linha.chave} linha={linha} linhas={linhas} presos={linha.casa === null ? 0 : presos.filter((id) => id === linha.casa?.casa.id).length} aberta={aberta === linha.chave} onAlternar={() => setAberta(aberta === linha.chave ? null : linha.chave)} />

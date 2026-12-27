@@ -7,6 +7,8 @@ interface PlayerLojaProps {
   mercadorias: readonly LojaItem[]
   onBuy?: (itemId: string) => void
   compra?: CompraNotice
+  /** A loja tem hora e agora não há quem atenda: a lista se lê, e nada se pede. */
+  fechada?: boolean
 }
 
 /**
@@ -17,7 +19,7 @@ interface PlayerLojaProps {
  * mestre, nenhum "Quero" liga: um pedido por vez, como o host exige. A do
  * preço a conferir também não: o host não a vende (`itemAVenda`).
  */
-export function PlayerLoja({ mercadorias, onBuy, compra }: PlayerLojaProps) {
+export function PlayerLoja({ mercadorias, onBuy, compra, fechada = false }: PlayerLojaProps) {
   const esperando = compra?.phase === 'sent'
   return (
     <section className="pp-loja" aria-labelledby="pp-loja-titulo">
@@ -40,7 +42,7 @@ export function PlayerLoja({ mercadorias, onBuy, compra }: PlayerLojaProps) {
                   type="button"
                   className="pp-loja__quero"
                   aria-label={`Quero ${mercadoria.nome}`}
-                  disabled={esperando || mercadoria.estoque === 0 || preco === null}
+                  disabled={fechada || esperando || mercadoria.estoque === 0 || preco === null}
                   onClick={() => onBuy(mercadoria.id)}
                 >
                   Quero

@@ -7,6 +7,10 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **DE 5 A 7 NOVIDADES ATÉ O FIM DO DIA (27/12/2026, registro 14:05; por escrito, literal):** "Até o final do dia de hoje eu quero pelo menos 5-7 features das flechas que eu lhe passei, como ta a população ?" Lista do Claude: (1) Prelúdio ao lado do mapa, (2) grade, jaula e portão, (3) fundos novos, (4) loja completa e (5) morador com memória, da População, (6) keno, (7) eco do mecanismo. Reserva: feira e festa.
+
+- **O VISUAL NOVO DOS FUNDOS FOI APROVADO (27/12/2026, registro 14:30; por escrito, vendo o antes e depois de Nuvens, Rio e Estrelas num mapa de 200 x 200, literal):** "perfeito, boa finalmente o fundo da bom". Vale para o protótipo; entra no programa em três pedaços: Nuvens (versão Céu aberto), Rio e Estrelas; depois os mares, Deserto e Neve; por fim Campo, Mata, Cidade, Trilhos, túneis e Ponte.
+
 - **OS FUNDOS ESTÃO FEIOS EM MAPA GRANDE (27/12/2026, registro 13:42; por escrito, com 3 fotos de um mapa dele de 200 x 200 casas na 0.6.64, literal):** Nuvens: "isso ta bem horrivel"; Rio: "isso ta horrivel tambem"; Estrelas: "isso ta horrivel". Antes: "como eu coloco o fundo ?" (não achava a seção). Causa: o desenho tem só 40 x 30 casas e se repete; as fotos aprovadas eram de perto, num mapa pequeno. **PRIMEIRO DA 0.6.65:** uma técnica nova para os 15 fundos, sem repetição que se note, julgada num mapa de 200 x 200 visto inteiro; um rio só, um céu só; protótipo e foto no enquadramento dele antes de publicar. "Fundo da cena" sobe para o começo da página Cena.
 
 - **0.6.64 PUBLICADA (27/12/2026 13:28; registro 13:30):** quinze fundos da cena, com cor e hora; bote e carro viram veículo; caça-níqueis funcionando; texto do Prelúdio que não se perde; segredos antigos fechados. Saiu com um defeito conhecido, avisado nas notas: com "Fundo no lugar do escuro" ligado, num andar de cima, o chão de baixo que a jogadora já viu vira fundo quando ela anda. Conserto na 0.6.65.

@@ -26,6 +26,12 @@ function semEstoque(item: LojaItem): LojaItem {
   return resto
 }
 
+/** À vista ou debaixo do balcão: à vista é o campo ausente. */
+function comEscondida(item: LojaItem, escondida: boolean): LojaItem {
+  const { escondida: _antes, ...resto } = item
+  return escondida ? { ...resto, escondida: true } : resto
+}
+
 /**
  * Fase 5 (uma porta para criar item): a mercadoria vira a coisa do Acervo
  * escolhida: nome, os dados da coisa e o preço dela, que passa a seguir o
@@ -272,6 +278,7 @@ export function PinLojaControls({
                       />
                     </div>
                   </div>
+                  <Toggle label="Debaixo do balcão (só você vê)" checked={item.escondida === true} onChange={(on) => trocar(indice, comEscondida(item, on))} />
                   {aConferir !== null && (
                     <p className="lb-field__error" id={conferirId}>
                       {`O preço antigo “${aConferir}” não é número: escreva em berries (0 = grátis). ${vendaAteConferir(item)}`}
@@ -293,7 +300,7 @@ export function PinLojaControls({
             + Mercadoria
           </button>
           <p className="lb-label" id={HINT_ID}>
-            O jogador vê nome, preço e estoque no cartão e toca “Quero”; o pedido chega a você com Vender e Não. Vender baixa o estoque, põe a mercadoria na mochila dele e tira o preço da bolsa dele. Preço vazio segue o Acervo (a digitada sai grátis); um número vale só nesta banca. Estoque vazio não acaba. A coisa do Acervo chega com foto e empilha.
+            O jogador vê nome, preço e estoque no cartão e toca “Quero”; o pedido chega a você com Vender e Não (na loja da aba População, o lojista vende sozinho). Vender baixa o estoque, põe a mercadoria na mochila dele e tira o preço da bolsa dele. Preço vazio segue o Acervo (a digitada sai grátis); um número vale só nesta banca. Estoque vazio não acaba. A coisa do Acervo chega com foto e empilha.
           </p>
         </>
       )}

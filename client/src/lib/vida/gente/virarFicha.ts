@@ -1,4 +1,5 @@
 import type { MapData, Token } from '../../../types/map'
+import type { CensoDaFicha } from '../../../types/populacao'
 import { pisoDe } from '../../pisos'
 import { vidaComJeito } from '../jeitos/palpite'
 import { salaDaVida } from '../sala'
@@ -32,6 +33,8 @@ export interface FiguranteQueViraFicha {
   tokenId: string
   /** A cor da roupa dele (`pixi/gente/desenhoDoBoneco.ts`, `ROUPAS_DO_LUGAR`): a ficha fica com a mesma cara. */
   cor: string
+  /** A pessoa do censo que ele é (População, fatia 3). Ausente = um nome da roda, sem memória. */
+  pessoa?: { nome: string; censo: CensoDaFicha }
 }
 
 /** O mapa com a ficha que nasceu do figurante; área ou sala que não existe mais: o mesmo mapa. */
@@ -43,7 +46,9 @@ export function comFichaDoFigurante(map: MapData, e: FiguranteQueViraFicha): Map
   const ficha: Token = {
     id: e.tokenId,
     characterId: null,
-    name: nomeDoFigurante(map),
+    name: e.pessoa?.nome ?? nomeDoFigurante(map),
+    // O nome do censo é do mestre até ele o mostrar em "Nome para os jogadores".
+    ...(e.pessoa === undefined ? {} : { publicName: null, censo: e.pessoa.censo }),
     x: Math.round(e.figurante.x),
     y: Math.round(e.figurante.y),
     size: 1,

@@ -25,7 +25,8 @@ export function CustoDaAreaControls({ regiaoId, custo }: { regiaoId: string; cus
           <p className="lb-movimento__frase">
             {cenaCobra
               ? `Andar 1 casa aqui gasta ${numeroDeCasas(custo)} do passo. Quem voa não paga.`
-              : 'Não vale agora: ligue "Terreno custa mais" nas Configurações do mapa, em Movimento dos jogadores.'}
+              : 'Não vale agora: ligue "Terreno custa mais" nas Configurações do mapa, em Movimento dos jogadores.'}{' '}
+            Os triângulos no mapa só você vê.
           </p>
         </>
       )}

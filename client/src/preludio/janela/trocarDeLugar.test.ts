@@ -96,6 +96,7 @@ async function osDoisLados() {
       aoAviso: nada,
       aoAbrirVerbete: nada,
       aoAbrirQuadro: nada,
+      aoAbrirLugar: nada,
       aoPondo: nada,
       aoNaMesa: nada,
       aoMudar: (mudanca) => void janela.getState().relerDoDisco(mudanca),

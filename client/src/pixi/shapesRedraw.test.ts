@@ -65,6 +65,7 @@ function setup() {
     areaTriggers: spy('areaTriggers'),
     faccoes: spy('faccoes'),
     conveyors: spy('conveyors'),
+    terrenoDificil: spy('terrenoDificil'),
     roomNames: spy('roomNames'),
     nomesDosLugares: spy('nomesDosLugares'),
     walls: spy('walls'),
@@ -537,6 +538,21 @@ describe('createShapesRedrawer', () => {
       ],
     }
     expect(redraw(snapshot(comCabine))).toEqual(['conveyors', 'pins'])
+  })
+
+  it('terreno difícil: ligar pinta a marca, a sala que anda e o zoom repintam, e desligar apaga', () => {
+    const { redraw, take } = setup()
+    const map = buildMap()
+    redraw(snapshot(map))
+    take()
+    const dificil: MapData = { ...map, regions: map.regions.map((r) => (r.id === 'r1' ? { ...r, custoDeAndar: 2 } : r)) }
+    expect(redraw(snapshot(dificil))).toContain('terrenoDificil')
+    expect(redraw(snapshot(dificil))).toEqual([])
+    expect(redraw(snapshot(dificil, { cameraScale: 2 }))).toContain('terrenoDificil')
+    expect(redraw(snapshot(moveRegion(dificil, 'r1', 10, 0)))).toContain('terrenoDificil')
+    expect(redraw(snapshot(map))).toContain('terrenoDificil')
+    // Sem área difícil, a sala anda sem acordar a camada.
+    expect(redraw(snapshot(moveRegion(map, 'r1', 10, 0)))).not.toContain('terrenoDificil')
   })
 
   it('camada de texto pintada pede a sincronização da resolução dos Text', () => {

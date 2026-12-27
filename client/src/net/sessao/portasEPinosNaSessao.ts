@@ -26,12 +26,13 @@ import { nomeComSinalParaOMestre } from '../../regras/nomeDoVerbete'
 import { fichaAlcancaObjeto } from '../objetoNoHost'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { type ToqueDaAutomacao, type ToqueNaLista, type ToqueParaALista } from './automacaoNaSessao'
+import { BALCAO_MIN_INTERVAL_MS, type ContextoDoBalcao, criarBalcaoNaSessao, type PinoAoAlcance } from './balcaoNaSessao'
 
 // PORTAS E PINOS NA SESSÃO: abrir e fechar porta, a chave, o ferrolho e a barra do pino,
 // o pedido da porta trancada, e no pino o esconder-se, pegar, comprar e a alavanca.
 // Saiu de hostSession.ts (Fase 3).
 
-export interface ContextoDasPortasEPinos {
+export interface ContextoDasPortasEPinos extends Pick<ContextoDoBalcao, 'periodoAqui' | 'acervo' | 'itemParaElas'> {
   now: () => number
   randomId: () => string
   players: Map<string, PlayerRecord>
@@ -540,21 +541,12 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
    * mercadoria inventada respondem o mesmo `unavailable`.
    */
   const buyCheck = (playerId: string, map: MapData, msg: PinBuyMessage, world: HostWorld): { pin: Pin; nome: string; preco: string; token: Token } | PinBuyRejection => {
-    const pin = map.pins.find((p) => p.id === msg.pinId)
-    if (pin === undefined) return 'unavailable'
-    const memory = memoryFor(playerId, map, world)
-    const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
-    const noRecorte = view.map.pins.find((p) => p.id === pin.id)
+    const achado = pinoAoAlcance(playerId, map, msg.pinId, world)
     // A mercadoria vem do pino COMO O JOGADOR O RECEBE: o que o recorte não leva não se pede.
-    const item = noRecorte === undefined ? null : itemAVenda(noRecorte, msg.itemId)
-    if (item === null) return 'unavailable'
-    const owned = new Set(ownership[playerId] ?? [])
-    // ALCANCE PELO OBJETO (J9): a banca no meio do objeto que barra, pelo recorte dele.
-    const pelosObjetos = alcancePeloObjeto(view.map)
-    const reaching = view.map.tokens.filter((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, pelosObjetos))
-    // A ficha do MAPA DO MESTRE, não a do recorte: é a mochila dela que cresce.
-    const token = reaching.map((t) => map.tokens.find((m) => m.id === t.id)).find((t): t is Token => t !== undefined)
-    if (token === undefined) return 'far'
+    const item = achado === null ? null : itemAVenda(achado.noRecorte, msg.itemId)
+    if (achado === null || item === null) return 'unavailable'
+    const { pin, token } = achado
+    if (token === null) return 'far'
     // Fase 5: a mercadoria do Acervo cobra a bolsa; sem moedas, nem chega ao mestre.
     if (!bolsaPaga(moedasDe(token), item)) return 'no_coins'
     // Quem lê o pedido é o mestre: o nome da banca dele, e não o que ela recebeu ("Item desconhecido" no verbete oculto).
@@ -562,23 +554,54 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     return { pin, nome, preco: textoDoPrecoDaBanca(precoEmMoedas(item)), token }
   }
 
+  /** O pino que o jogador vê agora e a ficha dele encostada nele (`null` = longe); `null` = não existe ou ele não o vê. */
+  function pinoAoAlcance(playerId: string, map: MapData, pinId: string, world: HostWorld): PinoAoAlcance | null {
+    const pin = map.pins.find((p) => p.id === pinId)
+    if (pin === undefined) return null
+    const memory = memoryFor(playerId, map, world)
+    const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
+    const noRecorte = view.map.pins.find((p) => p.id === pin.id)
+    if (noRecorte === undefined) return null
+    const owned = new Set(ownership[playerId] ?? [])
+    // ALCANCE PELO OBJETO (J9): a banca no meio do objeto que barra, pelo recorte dele.
+    const pelosObjetos = alcancePeloObjeto(view.map)
+    const reaching = view.map.tokens.filter((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, pelosObjetos))
+    // A ficha do MAPA DO MESTRE, não a do recorte: é a mochila dela que cresce.
+    const token = reaching.map((t) => map.tokens.find((m) => m.id === t.id)).find((t): t is Token => t !== undefined)
+    return { pin, noRecorte, token: token ?? null }
+  }
+
+  // O LOJISTA ATENDE (População, fatia 2): a loja que vende sozinha, a conversa e a compra da mochila (sessao/balcaoNaSessao.ts).
+  const { periodoAqui, acervo, itemParaElas } = ctx
+  const balcao = criarBalcaoNaSessao({
+    now, randomId, byClient, sceneFor, inPausedScene, backgroundSceneId, reply, pinoAoAlcance, periodoAqui, acervo, itemParaElas,
+    nomeDoJogador: (playerId) => players.get(playerId)?.name ?? '', jogando: (playerId) => players.has(playerId) && statusOf(playerId) === 'playing',
+  })
+  const { handleBalcaoFalar, handleBalcaoVender, memoriaDoBalcao } = balcao
+
   function handlePinBuy(clientId: string, msg: PinBuyMessage, world: HostWorld): HostResult {
     const playerId = byClient.get(clientId)
     if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
     const record = players.get(playerId)
     const reject = (reason: PinBuyRejection): HostResult => reply(clientId, { type: 'pin.buy.rejected', reason })
     if (record === undefined || statusOf(playerId) !== 'playing') return reject('unavailable')
+    const repetido = balcao.jaAtendido(playerId, msg.pedido)
+    if (repetido !== null) return reply(clientId, repetido)
     if (pendingPurchases.has(playerId)) return reject('pending')
+    const scene = sceneFor(playerId, world)
+    // O lojista que vende sozinho não faz ninguém esperar entre uma compra e outra.
+    const naHora = scene !== null && balcao.vendeSozinha(scene.map, msg.pinId) !== null
     // O limite vem antes do recorte, que é a parte cara: barato e de tamanho fixo por jogador.
     const at = now()
     const last = lastPurchaseAt.get(playerId)
-    if (last !== undefined && at - last < PEDIDO_LOJA_MIN_INTERVAL_MS) return reject('too_soon')
+    if (last !== undefined && at - last < (naHora ? BALCAO_MIN_INTERVAL_MS : PEDIDO_LOJA_MIN_INTERVAL_MS)) return reject('too_soon')
     lastPurchaseAt.set(playerId, at)
-    const scene = sceneFor(playerId, world)
     // Cena pausada: a banca também para.
     if (scene === null || inPausedScene(scene)) return reject('unavailable')
     const found = buyCheck(playerId, scene.map, msg, world)
     if (typeof found === 'string') return reject(found)
+    if (balcao.fechada(scene.map, found.pin.id)) return reject('unavailable')
+    if (naHora) return balcao.venderNaHora(clientId, playerId, scene, world, { pin: found.pin, token: found.token, itemId: msg.itemId, pedido: msg.pedido })
 
     const requestId = randomId()
     pendingPurchases.set(playerId, { requestId, playerId, pinId: found.pin.id, itemId: msg.itemId, tokenId: found.token.id, mapId: sceneKey(scene) })
@@ -710,6 +733,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
   return {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
     handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever, handleObjetoAcionar,
+    handleBalcaoFalar, handleBalcaoVender, memoriaDoBalcao,
     findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
   }
 }

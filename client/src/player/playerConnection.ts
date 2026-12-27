@@ -714,6 +714,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'pin.take.rejected':
       case 'pin.buy.answer':
       case 'pin.buy.rejected':
+      case 'balcao.conversa':
       case 'item.usar.result':
       case 'mochila.resultado':
       case 'troca.resultado':

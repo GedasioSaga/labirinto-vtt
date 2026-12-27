@@ -22,6 +22,7 @@ import { addToSet, inAnyRing, porAtravessarNoFio } from './utilidadesDaSessao'
 import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
 import { centroDaCasa } from '../../lib/batalha/blocos'
 import { terrenoAltoDoJogador } from '../../lib/terrenoAlto'
+import { comBalcaoParaJogador } from '../../regras/populacao/loja/balcao'
 import { luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
 import { reuseUnchanged, type LeituraDoPatch, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
 import { type HostResult } from './resultadoDaSessao'
@@ -333,7 +334,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     memory.secretasFechadas = new Map(cut.closedSecretRooms.map((r) => [r.id, r.points]))
     // CABINE DE TRANSPORTE: só as paradas que o recorte JÁ mandou ganham o
     // "aqui/longe" — nada da cabine além disso, nada de parada escondida.
-    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comCabineParaJogador(cut.map.pins, scene.sceneId, world.cabines, ocupadasPorOutros(playerId, world)) } }
+    // O BALCÃO DA LOJA (População, fatia 2): o pino que já saiu ganha só "há quem atenda agora".
+    const pinosComCabine = comCabineParaJogador(cut.map.pins, scene.sceneId, world.cabines, ocupadasPorOutros(playerId, world))
+    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comBalcaoParaJogador(pinosComCabine, map, periodoDaCena(map, sessionPeriod())) } }
     // DENTRO DA SALA SECRETA: a sala onde a ficha dele está fica descoberta por
     // ele — continua no mapa lembrado depois que ele sai. Só dele: é a memória
     // desta cena, deste jogador.
