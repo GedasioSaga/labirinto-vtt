@@ -21,12 +21,8 @@ concurrency:
 env:
   GIT_HTTP_LOW_SPEED_LIMIT: '1000'
   GIT_HTTP_LOW_SPEED_TIME: '60'
-  # Só nas máquinas daqui, sem placa de vídeo; no PC nada muda. Medido em 27/12/2026 nos 8 arquivos que mais travavam:
-  # 1. Botões e textos desenhados pelo processador: 12 falhas em 54, contra 25 em 54 do jeito do PC.
-  # 2. O clique espera até 60 s em vez de 10 a 30 s. Sozinho não resolve: a tela às vezes para mais de 1 min.
+  # Só nas máquinas daqui, sem placa de vídeo; no PC nada muda. O clique espera até 60 s em vez de 10 a 30 s.
   PREPARAR_TELA: |
-    sed -i 's/--enable-gpu-rasterization/--disable-gpu-rasterization/' playwright.config.ts
-    grep -q -- --disable-gpu-rasterization playwright.config.ts
     grep -rlE 'setDefaultTimeout\([123][05]_000\)' e2e | xargs sed -i -E 's/setDefaultTimeout\([123][05]_000\)/setDefaultTimeout(60_000)/'
 
 jobs:
@@ -116,7 +112,14 @@ jobs:
       matrix:
         parte: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     steps:
+      # A cópia do projeto às vezes trava de vez no Windows (57 min em 27/12/2026): desiste em 5 min e tenta outra.
       - uses: actions/checkout@v7
+        id: copia
+        timeout-minutes: 5
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        if: steps.copia.outcome != 'success'
+        timeout-minutes: 5
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
@@ -139,7 +142,9 @@ jobs:
         if: always()
         with: { name: 'tela-${{ matrix.parte }}', path: resultado, retention-days: 7 }
 
-  # O que falhou na tela roda de novo em outra máquina: quase toda falha solta é da máquina, não do jogo.
+  # O que falhou na tela roda de novo em outra máquina, com botões e textos desenhados pelo processador.
+  # Medido em 27/12/2026: cada jeito de desenhar trava em testes diferentes. Nos 8 que mais travavam do jeito do PC,
+  # este caiu de 25 para 12 falhas em 54; mas 3 que sempre passavam do jeito do PC falham neste. Por isso um em cada vez.
   # Falhou nas duas, continua vermelho no resumo.
   tela-de-novo:
     needs: tela
@@ -147,7 +152,14 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
+      # A cópia do projeto às vezes trava de vez no Windows (57 min em 27/12/2026): desiste em 5 min e tenta outra.
       - uses: actions/checkout@v7
+        id: copia
+        timeout-minutes: 5
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        if: steps.copia.outcome != 'success'
+        timeout-minutes: 5
       - uses: actions/download-artifact@v8
         with: { pattern: 'tela-*', path: primeira, merge-multiple: true }
       - name: O que repetir
@@ -168,6 +180,8 @@ jobs:
         shell: bash
         run: |
           eval "$PREPARAR_TELA"
+          sed -i 's/--enable-gpu-rasterization/--disable-gpu-rasterization/' playwright.config.ts
+          grep -q -- --disable-gpu-rasterization playwright.config.ts
           npx playwright test --config playwright.conhecidas.config.ts $ARQUIVOS --retries=1 --trace=off --reporter=list,json
         env:
           ARQUIVOS: ${{ steps.quais.outputs.arquivos }}
