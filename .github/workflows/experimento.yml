@@ -1,4 +1,5 @@
-# Experimento (ramo testes/experimento): qual jeito de rodar os testes de tela funciona nas máquinas do GitHub.
+# Experimento (ramo testes/experimento): os testes de tela que falharam na 0.6.63 passavam na 0.6.58?
+# A mesma máquina, os mesmos testes, duas versões, duas vezes cada. Passa na antiga e falha na nova = falha real.
 name: Experimento de tela
 
 on:
@@ -14,45 +15,45 @@ concurrency:
 
 jobs:
   tela:
-    name: ${{ matrix.nome }}
-    runs-on: ${{ matrix.maquina }}
-    timeout-minutes: 40
+    name: ${{ matrix.versao.nome }} (${{ matrix.parte }})
+    runs-on: windows-latest
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { nome: linux-2, maquina: ubuntu-latest, trabalhadores: 2, canal: '', args: '' }
-          - { nome: linux-1, maquina: ubuntu-latest, trabalhadores: 1, canal: '', args: '' }
-          - { nome: linux-1-inteiro, maquina: ubuntu-latest, trabalhadores: 1, canal: chromium, args: '--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist' }
-          - { nome: linux-1-lavapipe, maquina: ubuntu-latest, trabalhadores: 1, canal: chromium, args: '--use-angle=vulkan --enable-features=Vulkan --disable-vulkan-surface --ignore-gpu-blocklist' }
-          - { nome: mac-1, maquina: macos-latest, trabalhadores: 1, canal: chromium, args: '--use-angle=metal --ignore-gpu-blocklist --enable-gpu-rasterization' }
-          - { nome: windows-1, maquina: windows-latest, trabalhadores: 1, canal: chromium, args: '--use-angle=d3d11 --ignore-gpu-blocklist --enable-gpu-rasterization' }
-    env:
-      TELA_CANAL: ${{ matrix.canal }}
-      TELA_ARGS: ${{ matrix.args }}
-      PW_WORKERS: ${{ matrix.trabalhadores }}
+        versao:
+          - { nome: v0658, ref: v0.6.58 }
+          - { nome: v0663, ref: 015a3cfbb505fb98d1f4b0cfb7c73f84b7122f6d }
+        parte: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
+        with: { ref: '${{ matrix.versao.ref }}' }
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - if: contains(matrix.nome, 'lavapipe')
-        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
-      - run: npx playwright install --with-deps chromium
-      - name: Placa
-        run: node .github/testes/placa.mjs
+      - run: npx playwright install --no-shell chromium
       - name: Testes de tela
         continue-on-error: true
         working-directory: client
         shell: bash
         run: >-
-          npx playwright test --config ../.github/testes/tela.config.mts --reporter=list,json
-          e2e/task-player- fechadura-cofre dados-3d-jornada task-jornada-encruzilhada task-jornada-seguir-jogador
-          task-hud-do-jogador task-meio-termo-moveis-ligado veiculo-volante task-jornada-barra-de-vida
-          lc3-condicao cartaz-de-procurado task-conceal-zone task-jornada-so-a-propria task-jornada-ficha-anda-suave
+          npx playwright test --shard=${{ matrix.parte }}/8 --repeat-each=2 --retries=0 --trace=off --reporter=list,json
+          e2e/comigo-condicao-criada-pela-lan.spec.ts e2e/dados-3d-teste-no-mapa.spec.ts
+          e2e/inventario-no-painel.spec.ts e2e/lab-l6e-mestre-comanda-pela-lan.spec.ts
+          e2e/lab-l7-muralha-no-mapa-da-aventura.spec.ts e2e/lab-l7e-agarrado-e-oportunidade.spec.ts
+          e2e/lab-l7f-primeiro-arrasto.spec.ts e2e/lab-l8d-armadilha-pela-lan.spec.ts
+          e2e/lab-l8f-item-que-salta-pela-lan.spec.ts e2e/lab-transformacao-aura.spec.ts
+          e2e/lab-transformacao-dano-alcance-jogadora.spec.ts e2e/lc3c-bando-pela-lan.spec.ts
+          e2e/npc-entrega-item.spec.ts e2e/task-jornada-condicoes-personalizaveis.spec.ts
+          e2e/task-jornada-edicao-em-massa.spec.ts e2e/task-jornada-esquecidos-alcance.spec.ts
+          e2e/task-jornada-overload-do-editor.spec.ts e2e/task-jornada-caminho-com-cor-propria.spec.ts
+          e2e/task-map-settings.spec.ts e2e/task-jornada-laser-do-jogador.spec.ts
+          e2e/task-jornada-plataformas.spec.ts e2e/task-jornada-ponte-sobre-a-agua.spec.ts
+          e2e/task-jornada-controles-que-se-explicam.spec.ts e2e/task-jornada-danca.spec.ts
+          e2e/task-veiculo-jogador.spec.ts e2e/task-veiculo-motorista-viaja.spec.ts
         env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/resultado/tela-1.json
-          PORTAO_ARTEFATOS: ${{ github.workspace }}/resultado/fotos
+          PW_WORKERS: '1'
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/resultado/${{ matrix.versao.nome }}-${{ matrix.parte }}.json
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: 'exp-${{ matrix.nome }}', path: resultado, retention-days: 3 }
+        with: { name: 'par-${{ matrix.versao.nome }}-${{ matrix.parte }}', path: resultado, retention-days: 3 }
