@@ -15,6 +15,10 @@
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 1 de 1 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 26/12"
     },
     {
+      "arquivo": "e2e/alquimia-livre-jornada.spec.ts",
+      "porque": "um robô joga a alquimia em tempo real, com prazo: nas duas máquinas do GitHub falhou as 4 tentativas em 27/12; na mesma versão passou no PC em 26/12"
+    },
+    {
       "arquivo": "e2e/automacao-jornada.spec.ts",
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 2 de 2 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 26/12"
     },
@@ -25,6 +29,10 @@
     {
       "arquivo": "e2e/canhao-da-jogadora.spec.ts",
       "porque": "não se sustenta nas máquinas do GitHub, lentas e sem placa de vídeo: 2 de 2 falharam 2 vezes seguidas no GitHub em 27/12; no PC passou em 26/12"
+    },
+    {
+      "arquivo": "e2e/canhao-jornada.spec.ts",
+      "porque": "a bala cai em tempo real e a jogadora precisa desenhar a queda a tempo: nas duas máquinas do GitHub falhou as 4 tentativas em 27/12; na mesma versão passou no PC em 26/12"
     },
     {
       "arquivo": "e2e/cassino-jornada.spec.ts",
