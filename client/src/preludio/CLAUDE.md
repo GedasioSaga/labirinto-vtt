@@ -37,6 +37,10 @@ Tela cheia dentro do app (`TelaDoPreludio.tsx`), painel ao lado do mapa (`aoLado
 - Verbete na Lixeira não chega aos jogadores: a caixa avisa, o Revelar fica parado com o motivo e `TrazerDaLixeira` o traz de volta ali mesmo.
 - `CaminhoDoGrupo.tsx` (agora e a seguir) é um só, ao lado da folha e no Roteiro do Livro. O que foi jogado vai à linha do tempo por `estado/acontecidosDoFluxo.ts`, com o id `ev-<caixa>`: levar de novo não repete.
 
+## O quadro (`quadro/`, 27/12/2026)
+- Abre em partes (`montagemEmPartes.ts`): a tela, as barras do tldraw, depois as formas em levas. Nada que meça ou desenhe forma pode rodar para o quadro inteiro numa tarefa só: a moldura mede o nome quando entra (`molduraDoQuadro.ts`).
+- Abrir não grava. O que o quadro ajusta sozinho (a altura do cartão pela imagem) entra por `store.mergeRemoteChanges`, que não agenda gravação nem deixa passo no desfazer.
+
 ## Ao lado do mapa (`aoLado/`, 26/12/2026)
 - Aparece com o Prelúdio ligado (`preparoLigado`), sem chave própria desde 27/12/2026. Quem nunca abriu o painel continua com os links do mapa na janela própria (`prefereAoLado`).
 - Formulário com Salvar próprio chama `useRascunhoAberto` (`estado/rascunhos.ts`), senão a troca de casa ou de página perde o que se digitou. Com rascunho aberto, `ir` e `voltarUmPasso` ficam onde estão (o motivo é o `AvisoDoRascunho.tsx`), "Pôr em janela", "Trazer para cá" e voltar ao menu esperam e dizem por quê, o X da janela avisa uma vez, e fechar o programa pergunta. O que cria algo e vai a ele pergunta `rascunhoSeguraAPagina` antes de criar. O aviso é frase fixa, sem título nem trecho do texto.
