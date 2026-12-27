@@ -6,11 +6,12 @@ import { avisarCamadaTravada } from '../../../lib/avisoCamadaTravada'
 import { gestoNoPino } from '../../../lib/camadas/trava'
 import { carimboDestravado, carimboPorId } from '../../../lib/carimbos'
 import { seloDoPonto } from '../../../lib/desafios'
+import { donoTapado } from '../../../lib/donoTapado'
 import { canInteract } from '../../../lib/itemTransform'
 import { visibleRegions } from '../../../lib/layers'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../../lib/nomesDosLugares'
 import { tokenBoundingBox } from '../../../lib/objectTransform'
-import { pinSizeFloor, pinSizeScale } from '../../../lib/pins'
+import { pinSizeFloor, pinSizeScale, pinTapTolerance } from '../../../lib/pins'
 import { camadaTravadaNoPiso } from '../../../lib/pisoEmEdicao'
 import { findConcealZoneForSelect, findSelectableAt } from '../../../lib/selectionHitTest'
 import { EMPTY_SELECTION, selectionHas, selectionOfItem, selectionToAreaSelection, type SelectionItem, type SelectionSet } from '../../../lib/selectionModel'
@@ -18,14 +19,14 @@ import { isStairPin } from '../../../lib/stairTravel'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
 import { useMapStore } from '../../../stores/mapStore'
-import type { MapData } from '../../../types/map'
+import type { MapData, Pin } from '../../../types/map'
 import type { DrawingTool } from '../../../types/tools'
 import { findRoomLabelAt } from '../../drawRoomNames'
 import type { Point } from '../../world'
 import { pegarAlcaDaSelecaoUnica } from './alcasDaSelecao'
 import { segurarNoArrasto } from './arrastoDaFicha'
 import type { ContextoDoPonteiro } from './contexto'
-import { SELECTED_TOKEN_GRAB_SLOP } from './folgas'
+import { PIN_TAP_TOLERANCE_PX, SELECTED_TOKEN_GRAB_SLOP } from './folgas'
 import type { FederatedPointerEvent } from 'pixi.js'
 
 /**
@@ -54,6 +55,16 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   // Aperto numa alça do item escolhido sozinho (canto, raio, ponto, ponta, chip, bolinha de girar, alças da Sala):
   // o gesto da alça, antes do arrasto do corpo. Mora em `canvas/ponteiro/alcasDaSelecao.ts`.
   if (pegarAlcaDaSelecaoUnica(ctx.alcasDaSelecao, { activeTool, single, button: event.button, worldPoint, map })) return
+
+  /** O pino ou o selo sob o clique tapa o meio do dono, e o dono ainda não está escolhido: este clique é do dono. */
+  const cedeAoDono = (preso: Pin): boolean => {
+    if (event.button !== 0 || event.shiftKey) return false
+    const escala = ctx.camera.scale
+    const dono = donoTapado(map, preso, pinTapTolerance(PIN_TAP_TOLERANCE_PX, escala), pinSizeScale(escala), pinSizeFloor(escala))
+    if (dono === null || (single?.kind === dono.kind && single.id === dono.id)) return false
+    const embaixo = findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map))
+    return embaixo?.kind === dono.kind && embaixo.id === dono.id
+  }
 
   // A4 — arrastar o nome da Sala move só o rótulo, e só quando a Sala
   // JÁ ESTÁ SELECIONADA. Vem antes do hit-test de corpo: o nome fica
@@ -197,7 +208,9 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     // arrasto, que leva o selo e não abre nada (`seloNoMapaGesture.ts`). O
     // selo num objeto anda com o objeto: o clique abre a ficha na hora.
     const selo = ctx.seloAt(map, worldPoint)
-    if (selo !== null) {
+    // O DONO VEM PRIMEIRO (`lib/donoTapado.ts`): o que tapa o meio do objeto pequeno cede o primeiro clique a ele. Na
+    // página Jogos o mestre está mexendo nos jogos, e o selo segue na frente.
+    if (selo !== null && !(useLivroDoMestreStore.getState().pagina !== 'jogos' && cedeAoDono(selo))) {
       // O selo é exclusivo, como o papel escolhido: o conjunto, o pino e o papel soltam.
       const escolha = useMapStore.getState()
       if (escolha.selection.length > 0) escolha.setSelection(EMPTY_SELECTION)
@@ -228,7 +241,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       ctx.updateCursor()
       return
     }
-    if (pin) {
+    if (pin && !cedeAoDono(pin)) {
       const abriu = ctx.abrirETalvezArrastarPino(map, pin, worldPoint)
       // Pino de viagem: soltar sem arrastar atravessa a passagem (no
       // pointerup); arrastar continua movendo o pino, como qualquer pino.

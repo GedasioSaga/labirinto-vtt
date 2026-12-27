@@ -18,6 +18,18 @@
 
 .lb-vehicle__linha > .lb-gather__item {
   flex: 1;
+  min-width: 0;
+}
+
+/* O motivo embaixo do nome: na mesma linha ele comia o nome no painel estreito ("Do…"). */
+.lb-gather__item:has(> .lb-vehicle__far) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: 0;
+}
+
+.lb-gather__item > .lb-vehicle__far {
+  grid-column: 2;
 }
 
 .lb-vehicle__linha > .lb-btn {

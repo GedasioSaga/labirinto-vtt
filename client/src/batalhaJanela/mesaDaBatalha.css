@@ -641,4 +641,6 @@ button.mb-linha__quem:focus-visible,
  */
 /* O mesmo recuo da página Batalha logo abaixo (`.gr-livro--dir .lb-batalha-pagina`, livro.css): o seletor alinha com ela. */
 .mb-abrir { display: flex; flex-direction: column; gap: var(--lb-space-2); margin-bottom: var(--lb-space-3); padding: var(--lb-space-2) 12px 0 14px; }
+/* "Como jogador" encostava nas bordas: cada opção fica ao menos do tamanho do nome dela, e as curtas cedem. */
+.mb-abrir .gr-seg__op { min-width: min-content; }
 .mb-abrir > .gr-bt { align-self: flex-start; max-width: 100%; white-space: normal; }

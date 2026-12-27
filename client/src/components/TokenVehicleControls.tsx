@@ -65,7 +65,7 @@ export function TokenVehicleControls({ vehicle, options, onSeatsChange, onPassen
                     />
                     <span className="lb-party__name">{option.nome}</span>
                     {/* Embarcar exige proximidade: o "Trazer" ao lado põe a ficha perto e a embarca. */}
-                    {option.longe && <span className="lb-vehicle__far"> — longe do veículo</span>}
+                    {option.longe && <span className="lb-vehicle__far">longe do veículo</span>}
                   </label>
                   {option.longe && porFora < vehicle.lugares && onTrazer !== undefined && (
                     <button type="button" className="lb-btn" aria-label={`Trazer ${option.nome} a bordo`} onClick={() => onTrazer(option.id)}>

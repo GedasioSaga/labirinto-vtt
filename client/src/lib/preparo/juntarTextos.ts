@@ -90,11 +90,18 @@ export function juntarTextos(base: readonly unknown[], minha: readonly unknown[]
       })
       return
     }
-    // Um pôs ou tirou blocos no meio: entra o que cada um escreveu. O que um tirou e o outro não mexeu, sai.
+    // Um pôs, tirou ou trocou blocos de lugar: entra o que cada um escreveu. O que um tirou e o outro não mexeu, sai. O que
+    // continua nos dois lados fica, na ordem do disco: um lado pode tê-lo movido, e movido não é apagado.
     const deLetras = (texto: string | undefined) => texto !== undefined && (eraB.length === 0 || texto !== LINHA_EM_BRANCO)
     const novosDela = dela.slice(...d).filter((_no, indice) => deLetras(delaB[indice]) && !eraB.includes(delaB[indice] ?? ''))
+    const doDisco = delaB.flatMap((texto, indice) => {
+      const dele = dela[d[0] + indice]
+      if (!eraB.includes(texto)) return deLetras(texto) ? [dele] : []
+      const meu = meuB.indexOf(texto)
+      return meu < 0 ? [] : [juntar(base[b[0] + eraB.indexOf(texto)], minha[m[0] + meu], dele, aoBater)]
+    })
     const meusNovos = minha.slice(...m).filter((_no, indice) => deLetras(meuB[indice]) && !eraB.includes(meuB[indice] ?? '') && !delaB.includes(meuB[indice] ?? ''))
-    saida.push(...novosDela, ...meusNovos)
+    saida.push(...doDisco, ...meusNovos)
     if (eraB.length > 0 && novosDela.length > 0 && meusNovos.length > 0) aoBater?.()
   }
 

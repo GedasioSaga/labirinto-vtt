@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ehMovelDasSalas } from '../lib/mobilia/doMovelDeImagem/todos'
 import { tipoDoGlifo } from '../lib/mobilia/moveisDeImagem'
 import { TIPOS_MOBILIA } from '../lib/mobilia/tipos'
+import { glifoDoCassino } from './glifosDoCassino'
 import { MobiliaIcon } from './icons'
 
 /** O desenho do ícone sem o `<svg>` de fora: só os traços. */
@@ -21,7 +22,11 @@ describe('MobiliaIcon: um desenho para cada tipo de objeto', () => {
     const proprios = TIPOS_MOBILIA.filter((tipo) => !ehMovelDasSalas(tipo))
     const desenhos = proprios.map(tracos)
     expect(new Set(desenhos).size).toBe(proprios.length)
-    for (const tipo of TIPOS_MOBILIA.filter(ehMovelDasSalas)) expect(tracos(tipo), tipo).toBe(tracos(tipoDoGlifo(tipo)))
+    for (const tipo of TIPOS_MOBILIA.filter((t) => ehMovelDasSalas(t) && glifoDoCassino(t) === null)) expect(tracos(tipo), tipo).toBe(tracos(tipoDoGlifo(tipo)))
+  })
+
+  it('o caça-níquel, o pachinko e o cofre se separam no menu', () => {
+    expect(new Set([tracos('cacaNiquelModerno'), tracos('maquinaDePachinko'), tracos('cofre')]).size).toBe(3)
   })
 
   it('revisão da MT4: cada peça nova tem o traço que a separa da vizinha parecida no menu', () => {

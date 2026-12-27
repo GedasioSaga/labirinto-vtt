@@ -170,6 +170,10 @@
   position: absolute; left: 0; top: 0; z-index: 5; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 99px; pointer-events: none;
   background: var(--tp-parede); box-shadow: inset 0 0 0 1px var(--tp-fio); color: var(--tp-tinta); font: 500 var(--lb-font-size-sm)/1.2 var(--lb-font-sans); white-space: nowrap;
 }
+/* O nome do fio cresce com o do rosto quando a parede fica pequena na tela. Bem de longe ele sai: o painel ao lado diz todos. */
+.tp-parede[data-letra='1'] .tp-rotulo { font-size: 17px; }
+.tp-parede[data-letra='2'] .tp-rotulo { font-size: 22px; }
+.tp-parede[data-letra='3'] .tp-rotulo { visibility: hidden; }
 .tp-rotulo svg { width: 9px; height: 9px; fill: var(--tp-fio); transform: rotate(var(--rumo, 0rad)); }
 
 /* ------------------------------------------------------------------ o que flutua sobre a parede */

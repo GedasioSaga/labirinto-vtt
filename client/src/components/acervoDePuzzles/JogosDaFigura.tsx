@@ -155,7 +155,7 @@ function Limpar({ cartao, fichas, onErro }: Pick<PropsDosJogos, 'cartao' | 'fich
         onFechar={() => setPerguntando(false)}
       >
         <p className="gr-nota">
-          {saem.length === 1 ? 'Não aparece' : 'Não aparecem'} em nenhum mapa, mochila, baú, colheita nem puzzle das aventuras guardadas no programa.{ficam > 0 ? ` ${contar(ficam, 'outro está em uso e fica', 'outros estão em uso e ficam')}.` : ''}
+          {saem.length === 1 ? 'Não aparece' : 'Não aparecem'} em nenhum mapa, mochila, baú, colheita nem puzzle das aventuras guardadas no programa.{ficam > 0 ? ` ${contar(ficam, 'outro fica', 'outros ficam')}: um puzzle, uma ficha ou um baú ainda fala ${ficam === 1 ? 'dele' : 'deles'}.` : ''}
         </p>
         <p className="gr-nota">Mapa salvo em outra pasta e fechado agora não foi conferido: se você usa um, abra-o antes de apagar.</p>
         {/* Rola aqui dentro: os botões ficam à vista com nove jogos ou com quarenta. */}
