@@ -134,7 +134,8 @@ test('duas jogadoras em duas máquinas: convite, compra, alavanca, queda no meio
   await porNoMapa(mestre, 'Caça-níquel antigo', ANTIGO)
   await porNoMapa(mestre, 'Caça-níquel moderno', MODERNO)
   await clicar(mestre, MODERNO)
-  await expect(mestre.getByRole('radio', { name: 'Caça-níquel moderno', exact: true })).toBeChecked()
+  // O primeiro clique é do objeto (o selo do jogo dá a vez a ele): a ficha dele já traz as opções da máquina.
+  await expect(mestre.getByRole('checkbox', { name: 'Jogar nesta máquina' })).toBeChecked()
   await mestre.getByRole('radio', { name: 'Com moedas' }).click()
   await fotoEm(PROVAS, mestre, '1-mestre-painel')
   await mestre.getByRole('button', { name: 'Chamar quem está na sala' }).click()
